@@ -160,7 +160,7 @@ export function meetCars(g: Game) {
       if (met && ahead && (speed < DOWN || s.time - (s.counters[`car/hit/${p.id}`] ?? -AGAIN) < 4)) {
         // The push only grows, and of a blow three quarters are left in his next step.
         const pushed = Math.max(0, Math.min(push[0] * fx + push[1] * fz, was[0] * fx + was[1] * fz + most)), goes = Math.max(0, p.velocity[0] * fx + p.velocity[2] * fz) * (p.motion?.thrown && !p.floored ? 0.7 : 1),
-          far = Math.min(0.6, Math.max(0, front) + Math.max(0, speed - goes - pushed) / 30 + 0.02);
+          far = Math.min(p.floored ? 0.6 : CRAWLS, Math.max(0, front) + Math.max(0, speed - goes - pushed) / 30 + 0.02);
         if (free(fx, fz, far)) {
           p.position[0] += fx * far;
           p.position[2] += fz * far;
@@ -171,7 +171,7 @@ export function meetCars(g: Game) {
       const deep = Math.min(front, flank);
       if (deep > (p.floored ? 0.2 : 0.35) && (beside || other)) {
         const way = beside ? 1 : -1,
-          step = Math.min(0.45, beside ? flank : h.width + BODY + Math.abs(side));
+          step = Math.min(p.floored ? 0.45 : CRAWLS, beside ? flank : h.width + BODY + Math.abs(side));
         if (free(sx * way, sz * way, step)) {
           p.position[0] = x + sx * way * step;
           p.position[2] = z + sz * way * step;
@@ -224,7 +224,7 @@ function hit(g: Game, v: VehicleState, p: PlayerState, blow: number, to: Vec3, o
     aside = 1.4 + 3 * wide;
   s.counters[`brush/${p.id}`] = s.time;
   pushed(g, p);
-  if (!soft && blow >= DOWN && fell(g, p, { x: to[0] * along + out[0] * aside, z: to[2] * along + out[2] * aside, up: Math.min(5, 2.4 + (blow - DOWN) * 0.2), cause: 'vehicle', at }, 'car')) {
+  if (!soft && speed > DOWN && blow >= DOWN && fell(g, p, { x: to[0] * along + out[0] * aside, z: to[2] * along + out[2] * aside, up: Math.min(5, 2.4 + (blow - DOWN) * 0.2), cause: 'vehicle', at }, 'car')) {
     pays(g, v, 0.12);
     return;
   }

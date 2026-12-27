@@ -3,7 +3,7 @@ import type { BodyEvent, PlayerState, Vec3 } from '../shared/types.ts';
 import { gait } from '../shared/gait.ts';
 import { handling, withinVehicle } from '../shared/vehicle.ts';
 import { anim as A, counter, unit as U, type Cause, type Part } from './state.ts';
-import { mayControl, resting, took } from './control.ts';
+import { resting } from './control.ts';
 import { topple } from './kick.ts';
 import { run } from './nerve.ts';
 import { mayHurl } from './slabs.ts';
@@ -252,28 +252,12 @@ export function sway(g: Game, i: number) {
   return false;
 }
 
-/** A push that a player feels. With his back to a drop a hard one takes him off his feet, but never twice in a row (control.ts). True if it has.
- * Any other hard one is a matter for jostle.ts. */
+/** A ledge behind him is not an impact. Let him step over it and fall only if the ground actually drops away. */
 export function shoved(g: Game, p: PlayerState, i: number, dx: number, dz: number, speed: number, hard: boolean) {
+  if (hard && gait.on) return false;
   const d = Math.max(0.01, Math.hypot(dx, dz)),
     push: Vec3 = [(dx / d) * speed, 0, (dz / d) * speed],
-    [x, y, z] = p.position,
     by = g.s.army.view.id[i];
-  if (hard && p.health > 0 && p.vehicle === null && !p.swimming && !p.floored) {
-    let drop = false;
-    for (const r of [0.5, 0.9, 1.3]) if (g.world.groundHeight(x + (dx / d) * r, z + (dz / d) * r, y + 0.4) < y - 0.2 - r * 0.24) drop = true;
-    if (drop && mayControl(g, p, i)) {
-      took(g, p);
-      const kit = g.s.kit[g.playerIndex(p.id)];
-      p.floored = 20;
-      p.reloading = false;
-      kit.reload = kit.stage = 0;
-      contactPlayer(g, p, { what: 'fall', cause: 'hands', by, push, ticks: 20, metres: speed * 0.05 });
-      counter(g.s, 'body/playerFell');
-      return true;
-    }
-  }
-  if (hard && gait.on) return false;
   contactPlayer(g, p, { what: 'shove', part: 'torso', cause: 'hands', by, push, metres: speed * 0.035 });
   return false;
 }

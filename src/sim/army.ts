@@ -13,7 +13,7 @@ import type { Game } from './index.ts';
 import { slot } from './slots.ts';
 import { explode, hurt, launch, wound } from './combat.ts';
 import { HOLD, hold, nerveTick, ringing, standing } from './nerve.ts';
-import { spareHim } from './jostle.ts';
+import { shove, spareHim } from './jostle.ts';
 import { draws, lands, ridden, through } from './lance.ts';
 import { flying, shy } from './kick.ts';
 import { heeding } from './heed.ts';
@@ -560,10 +560,14 @@ function strike(g: Game, i: number, p: PlayerState) {
     if (u === U.cavalry) {
       pushed(g, p);
       if (ridden(g, i, p)) return;
-      knock(p, dx, dz, 9, 2.6);
     }
-    else if (u !== U.dog) knock(p, px, pz, nudge(damage[u] > 30 ? 13 : damage[u] > 20 ? 9 : 6));
-    if (u !== U.dog) shoved(g, p, i, px, pz, damage[u] > 30 ? 13 : damage[u] > 20 ? 9 : 6, false);
+    // A stationary rider can strike, but only a charge can lift a man.
+    if (u === U.dog) return;
+    if (gait.on) { shove(g, p, i, px, pz); return; }
+    const power = damage[u] > 30 ? 13 : damage[u] > 20 ? 9 : 6;
+    if (u === U.cavalry) knock(p, dx, dz, 9, 2.6);
+    else knock(p, px, pz, nudge(power));
+    shoved(g, p, i, px, pz, power, false);
   }
 }
 

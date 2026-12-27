@@ -1,4 +1,4 @@
-import { gait, REEL, reels } from '../shared/gait.ts';
+import { gait, PACE, REEL, reels } from '../shared/gait.ts';
 import { strike } from '../shared/movement.ts';
 import type { BodyEvent, PlayerState, Vec3 } from '../shared/types.ts';
 import { contact, contactPlayer } from './body.ts';
@@ -10,17 +10,17 @@ import { ANIMS } from '../shared/constants.ts';
 
 // Who pushes a player, and how far. A shield, the shoulder of a man who runs for his life, the flank of a horse, the wave of a blast, a
 // friend who does not look where he runs, a crowd that heaves. What he gets of it follows from the mass and the speed of whoever
-// pushes, as two bodies share their speed when they meet. A light push costs him half a step, a heavy one three. He stays on his feet and
+// pushes, as two bodies share their speed when they meet. A light push costs him half a step, a heavy one at most two. He stays on his feet and
 // can walk and shoot all the time, only his aim waits until he has his balance (REEL in gait.ts). Nobody is hurt by it.
 //
-// A player who runs into somebody shoulders him aside: into(). Blows with a weapon do not come here: pressure.ts, nudge. Cars: cars.ts. Whoever has a drop behind him and is shoved hard: shoved() in body.ts.
+// A player who runs into somebody shoulders him aside: into(). Weapon blows and a rider at rest: shove(). Cars: cars.ts.
 
 /** Kilograms with what he carries: the player, a man without armour, in mail, in plate, a horse with its rider. A shield as large as a door is as much as mail. */
 const HIMSELF = 100, BARE = 80, MAIL = 95, PLATE = 115, HORSE = 560, SHIELD = 12;
 /** People are neither balls nor sacks of flour. */
 const SPRINGS = 1.2,
   /** Metres per second. More he does not get, or he would have to fall. Up to LIGHT it is a light one, and below FELT nobody notices. */
-  MOST = 5.5, LIGHT = 2.4, FELT = 0.7,
+  MOST = PACE.sprint, LIGHT = 2.4, FELT = 0.7,
   /** Ticks between two pushes, and after a heavy one all others are light for so long. Nobody is passed on from shield to shield. */
   APART = 30, HEAVY = 60,
   /** Whoever brushes past pulls him along a little. */
@@ -73,7 +73,10 @@ export function jostle(g: Game, p: PlayerState, push: Push) {
   if (free < 0.12) return false;
   if (free < far) for (let n = 0; n < 6 && reels(speed, lasts(speed)) > free; n++) speed *= 0.8;
   const steps = lasts(speed), v = p.velocity;
-  strike(p, v[0] + x * speed, v[2] + z * speed, 0, steps);
+  // A shove from behind must not add another sprint to the one in progress.
+  const vx = v[0] + x * speed, vz = v[2] + z * speed;
+  const k = MOST / Math.max(MOST, Math.hypot(vx, vz));
+  strike(p, vx * k, vz * k, 0, steps);
   s.counters[last] = s.time;
   if (speed > LIGHT) s.counters[hard] = s.time;
   contactPlayer(g, p, { what: 'stagger', part: 'torso', cause: push.cause, push: [x * speed, 0, z * speed], ticks: steps, metres: reels(speed, steps), ...(push.by !== undefined && { by: push.by }), ...(push.at && { at: push.at }) });
@@ -132,6 +135,34 @@ export function jostleTick(g: Game) {
   const was = before(g);
   for (const p of s.players) if (!busy(p)) { into(g, p); if (was) meets(g, p, was); }
   mates(g);
+  if (s.people.length) yieldPath(g);
+}
+/** Someone on foot can see a runner coming. Take a short step to the
+ * nearer side of his line. Never displace a casualty or a scripted hold. */
+function yieldPath(g: Game) {
+  const { s, world } = g;
+  for (const h of s.people) {
+    if (h.kind === 'wounded' || h.hang || h.grip !== undefined || h.mode === 'carry' || h.mode === 'drag' ||
+        h.kind === 'prisoner' && h.mode === 'wait' || s.climbs.has(h.id)) continue;
+    const pos = h.position;
+    for (const p of s.players) {
+      if (busy(p) || Math.abs(pos[1] - p.position[1]) > 0.65) continue;
+      const dx = pos[0] - p.position[0], dz = pos[2] - p.position[2];
+      if (dx * dx + dz * dz > 5) continue;
+      const [vx, , vz] = p.velocity, speed = Math.hypot(vx, vz);
+      const t = speed > 0.2 ? Math.min(0.32, Math.max(0, (dx * vx + dz * vz) / (speed * speed))) : 0;
+      const x = dx - vx * t, z = dz - vz * t, d = Math.hypot(x, z);
+      if (d >= 0.62) continue;
+      const step = Math.min(0.08, 0.62 - d);
+      const X = pos[0] + step * (d > 0.01 ? x / d : speed ? -vz / speed : 1);
+      const Z = pos[2] + step * (d > 0.01 ? z / d : speed ? vx / speed : 0);
+      const y = world.groundHeight(X, Z, pos[1] + 0.25);
+      if (Math.abs(y - pos[1]) > 0.22 || world.blocked(X, y, Z, 0.25, 1.6)) continue;
+      if (s.people.some((o) => o !== h && Math.abs(o.position[1] - y) < 0.7 && Math.hypot(X - o.position[0], Z - o.position[2]) < 0.5)) continue;
+      pos[0] = X; pos[1] = y; pos[2] = Z;
+      break;
+    }
+  }
 }
 function meets(g: Game, p: PlayerState, was: Were) {
   const s = g.s, a = s.army, b = a.view, [px, py, pz] = p.position;

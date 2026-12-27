@@ -59,19 +59,23 @@ export function squadTick(g: Game, k: number, usual: (u: number) => boolean) {
     p = s.players[k],
     q = p.position;
   let n = 0,
-    far = 0;
+    nearby = 0;
   for (let j = 0; j < c.count; j++) {
     const i = c.index[j],
       d = c.distance[i];
     if (d > 45) break;
-    if (c.near[i] !== k || !a.hp[i] || a.passive[i] || a.panic[i] || b.engine[i] || a.boss[i] || a.band[i] || !usual(b.unit[i])) continue;
-    if (n === MOST) {
-      far++;
-      break;
+    if (!a.hp[i] || a.passive[i] || a.panic[i] || b.engine[i] || a.boss[i] || a.band[i] || !usual(b.unit[i])) continue;
+    // Nearby friends share the crowd (front.ts). Counting just the nearest
+    // player used to divide one crowd into several squads that rushed together.
+    if (c.near[i] !== k) {
+      const near = s.players[c.near[i]].position;
+      if ((near[0] - q[0]) ** 2 + (near[2] - q[2]) ** 2 >= 196) continue;
     }
+    if (++nearby > MOST) break;
+    if (c.near[i] !== k) continue;
     men[n++] = i;
   }
-  if (n < 2 || far || p.vehicle !== null || p.health <= 0 || s.casts[p.id]?.indoors) {
+  if (n < 2 || nearby > MOST || p.vehicle !== null || p.health <= 0 || s.casts[p.id]?.indoors) {
     delete s.squads[p.id];
     return false;
   }

@@ -172,6 +172,14 @@ export function peopleTick(g: Game) {
       const x = pos[0] + (dx * c - dz * sin) * step,
         z = pos[2] + (dx * sin + dz * c) * step,
         y = w.groundHeight(x, z, pos[1] + 0.4);
+      // A follower or someone heading for cover uses the same sidestep
+      // around a player as around a companion. Leave room to move apart.
+      if (s.players.some((p) => {
+        const [a, b, c] = p.position;
+        if (!p.health || p.vehicle !== null || Math.abs(b - y) > 0.65) return false;
+        const d = (a - x) ** 2 + (c - z) ** 2;
+        return d < 0.56 ** 2 && d < (a - pos[0]) ** 2 + (c - pos[2]) ** 2;
+      })) continue;
       if (Math.abs(y - pos[1]) >= 0.6 || closer(x, z) || w.blocked(x, y, z, 0.25, 1.6)) continue;
       pos[0] = x;
       pos[1] = y;

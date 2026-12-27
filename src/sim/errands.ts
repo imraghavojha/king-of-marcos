@@ -68,8 +68,30 @@ export function errandTick(g: Game) {
       d = Math.max(0.001, Math.hypot(dx, dz)),
       // Each keeps to his own side of the way, so that friends do not run inside each other.
       side = Math.min(0.3, d * 0.5) * ((n % 3) - 1);
-    const x = spot[0] - (dz / d) * side,
+    let x = spot[0] - (dz / d) * side,
       z = spot[2] + (dx / d) * side;
+    // The route advances independently of a person standing in it. Walk
+    // around that person, then rejoin at walking speed instead of snapping
+    // back to the route on the next tick.
+    for (const p of g.s.players) {
+      if (!p.health || p.vehicle !== null || Math.abs(p.position[1] - spot[1]) > 0.65) continue;
+      const u = p.position[0] - x, v = p.position[2] - z;
+      const range = Math.hypot(u, v);
+      if (range > 1.45) continue;
+      const ax = dx / d, az = dz / d, off = ax * v - az * u;
+      const room = Math.min(0.68, 1.45 - range) - Math.abs(off);
+      if (room <= 0) continue;
+      const turn = off < 0 ? 1 : -1;
+      const X = x - turn * az * room, Z = z + turn * ax * room;
+      const y = g.world.groundHeight(X, Z, spot[1] + 0.25);
+      if (Math.abs(y - spot[1]) < 0.25 && !g.world.blocked(X, y, Z, 0.25, 1.6)) { x = X; z = Z; }
+    }
+    const step = (e.pace ?? (e.run ? 4.3 : 1.4)) / 30;
+    const distance = Math.hypot(x - h.position[0], z - h.position[2]);
+    if (distance > step * 1.35) {
+      x = h.position[0] + (x - h.position[0]) * step * 1.35 / distance;
+      z = h.position[2] + (z - h.position[2]) * step * 1.35 / distance;
+    }
     h.position = [x, g.world.groundHeight(x, z, spot[1] + 0.6), z];
   }
 }

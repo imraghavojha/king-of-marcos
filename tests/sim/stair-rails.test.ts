@@ -74,3 +74,21 @@ test('a rail ends where its posts stand: one can walk close round its foot and i
   const p = at(x - 0.6, end + 0.1); assert.equal(world.ray(p[0], 1, p[2], along[1], 0, -along[0], 1.2), -1);
   const q = at(x - 0.6, end - 0.3); assert.ok(world.ray(q[0], q[1] + 1, q[2], along[1], 0, -along[0], 1.2) >= 0);
 });
+
+test('a shoulder cannot pass through the side of the return flight, but the landing stays open', () => {
+  for (const yaw of [0, 0.6, -2.34]) {
+    const { building, at } = flight(yaw);
+    delete building.panels[1].furniture; // test the slab independently of the handrail
+    const world = new World([building]);
+    const blocked = (x: number, z: number) => {
+      const [a, , b] = at(x, z);
+      return world.blocked(a, 0, b, 0.4, 1.75);
+    };
+    for (const sign of [-1, 1]) {
+      assert.ok(blocked(sign * (WIDE + 0.2), 0));
+      assert.ok(!blocked(sign * (WIDE + 0.43), 0));
+      assert.ok(!blocked(sign * (WIDE + 0.2), -LONG * C - 0.18));
+      assert.ok(!blocked(sign * (WIDE + 0.2), -1.8)); // clear headroom
+    }
+  }
+});

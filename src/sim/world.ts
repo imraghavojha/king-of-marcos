@@ -338,6 +338,8 @@ export class World implements MovementWorld {
   }
   boats?: readonly VehicleState[];
   crew?: MovementWorld['crew'];
+  people?: MovementWorld['people'];
+  soldiers?: MovementWorld['soldiers'];
   deckAt(x: number, y: number, z: number) {
     if (this.boats)
       for (const v of this.boats) {
@@ -593,7 +595,13 @@ export class World implements MovementWorld {
       // adjacent return flight to the capsule radius pins actors at landings.
       if (isFlat(p.kind) && cp > 0.1) {
         const top = (p.half[1] - v * sp) / cp;
-        if (!panelCovers(p, dx * c - dz * s, v * cp - top * sp)) continue;
+        // The outside shoulder can be in a return flight even when his
+        // centre is alongside it. Extend only across the slope, never
+        // along it: the top and bottom landings must remain passable.
+        const u = dx * c - dz * s;
+        const across = p.kind === 'stair' && r >= 0.35 && h >= 1.29 && !eye
+          ? Math.max(-p.half[0], Math.min(p.half[0], u)) : u;
+        if (!panelCovers(p, across, v * cp - top * sp)) continue;
         if (p.center[1] + top > y + 0.39 && p.center[1] + top - (2 * p.half[1]) / cp < y + h - 0.025) {
           this.stopped = i;
           return true;

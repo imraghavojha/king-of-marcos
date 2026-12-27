@@ -193,7 +193,22 @@ export class Hook {
     this.flight.step(dt, this.rig, a.pose, s, a.yaw, ground, this.seen, air);
     if (a.armed) this.carry(a, mount);
   }
+  private peak = -Infinity;
   private play(dt: number, ctx: ClientContext, a: Animator, s: Shown, mount: Object3D) {
+    // The simulator owns knockdowns. A body that merely touched a box used to
+    // lose balance here, even when the simulator still let its owner walk.
+    const state = s.state, air = state.stance === 'air';
+    this.peak = air ? Math.max(this.peak, s.position[1]) : s.position[1];
+    const longDrop = air && this.peak - s.position[1] > 3.5;
+    // The explicit body=1/2 lab modes still exercise the old standing solver
+    // in isolation. Live characters only enter it for a throw or a long fall.
+    if (ctx.params.get('body') === null && !state.floored && !longDrop && !this.falls && !this.flight.active) {
+      if (!asked) engine(); // warm the module so the first throw gets its event
+      if (this.awake && this.body?.busy) { this.fade = 1; this.fadeFor = 0.18; }
+      this.stance = state.stance;
+      this.rest(a); this.leave(dt, a);
+      return;
+    }
     if (!wanted(ctx) || !engine() || dt <= 0) { this.told.length = 0; return; }
     if (!whole(a.pose) || !Number.isFinite(a.yaw + mount.position.x + mount.position.y + mount.position.z + mount.quaternion.x + mount.quaternion.w)) { const lost = !Number.isFinite(a.yaw), where = cleans(a); if (lost) a.yaw = s.yaw; this.mend(a); mount.position.copy(this.gunAt); mount.quaternion.copy(this.gunTurn); breaks(`player ${s.state.character}`, `came to his physical body without a pose, no number: ${where.slice(0, 12).join(', ')}`); } else { this.gunAt.copy(mount.position); this.gunTurn.copy(mount.quaternion); }
     if (recorded(ctx, s.state)) { this.stance = s.state.stance; if (this.awake && this.body?.busy) { this.fade = 1; this.fadeFor = 0.22; } this.rest(a); this.leave(dt, a); return; }
@@ -229,7 +244,7 @@ export class Hook {
     if (!this.body) { this.physics = new Physics(api!); this.body = new PlayerBody(this.physics, this.rig, new Pose(), 1, 80, true); this.body.body.who = this.id + 1; }
     const me = this.body, st = this.state, [vx, , vz] = p.velocity; ground.ctx = ctx; ground.me = this.id; ground.offFeet = (p.floored ?? 0) > 0;
     const dy = s.position[1] - this.lay[1];
-    st.x = s.position[0]; st.y = s.position[1]; st.z = s.position[2]; st.vx = vx; st.vz = vz; st.yaw = a.yaw; { const n = p.floored ?? 0; if (n !== st.ticks) st.rises = n > 0 && n <= RISE.moves && n < (st.ticks ?? 0); st.ticks = n; if (n && this.awake) { st.vy = p.velocity[1]; st.vx = (st.x - this.lay[0]) / dt; st.vz = (st.z - this.lay[2]) / dt; } } for (let i = 0; i < 3; i++) this.lay[i] = s.position[i]; st.floored = st.ticks > 0 || this.sinks > 0; st.dead = p.stance === 'dead'; st.spent = this.sinks > 0; st.aims = Math.max(s.zoom, p.aiming ? 1 : 0); st.armed = !!a.armed; if (!this.awake) this.late = (st.floored && this.sinks <= 0) || (st.dead && !this.dies) ? 1 : 0; this.awake = true;
+    st.x = s.position[0]; st.y = s.position[1]; st.z = s.position[2]; st.vx = vx; st.vz = vz; st.yaw = a.yaw; { const n = p.floored ?? 0; if (n !== st.ticks) st.rises = n > 0 && n <= RISE.moves && n < (st.ticks ?? 0); st.ticks = n; if (n && this.awake) { st.vy = p.velocity[1]; st.vx = (st.x - this.lay[0]) / dt; st.vz = (st.z - this.lay[2]) / dt; } } for (let i = 0; i < 3; i++) this.lay[i] = s.position[i]; st.floored = st.ticks > 0 || this.sinks > 0; st.dead = p.stance === 'dead'; st.spent = this.sinks > 0; st.aims = Math.max(s.zoom, p.aiming ? 1 : 0); st.armed = !!a.armed; if (!this.awake) this.late = (!was && st.floored && this.sinks <= 0) || (st.dead && !this.dies) ? 1 : 0; this.awake = true;
     const buttons = p.motion?.buttons ?? 0;
     // A tap during flight counts, even when the game suppresses his wish
     // to move. A thrown body's velocity alone says nothing about intent.

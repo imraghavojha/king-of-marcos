@@ -362,9 +362,12 @@ def stair_halls(b):
                     if abs(un) + w_ / 2 < p["size"][0] / 2 - 0.02:
                         m.add(n, side, card, un, z, w_, h_)
                 m.done()
-                put("bike_blue", P + 0.42, 4.7, out - math.pi / 2 + 0.03, depth="big")
-                put("cardboard_box_01", P + 0.5, 6.4, 0.3)
-                put("mattress_leaning", P + 0.08, 5.9, FROM_LEFT, depth="big") if k else None
+                # The home block's south stair has a walkable recess. Loose
+                # storage here would intersect the crouching man and his lens.
+                if not (k and b.info["slug"] == "arba"):
+                    put("bike_blue", P + 0.42, 4.7, out - math.pi / 2 + 0.03, depth="big")
+                    put("cardboard_box_01", P + 0.5, 6.4, 0.3)
+                    put("mattress_leaning", P + 0.08, 5.9, FROM_LEFT, depth="big") if k else None
             # The gallery: people use it as a second balcony
             mid = (P + W) / 2
             if s:

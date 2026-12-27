@@ -256,7 +256,7 @@ export class Film implements FilmControl {
   /** The lens of somebody who stands still and looks. */
   gaze: Gaze | null = null;
   walks: Walks | null = null;
-  get pace() { return Math.min(this.touch?.pace ?? 1, this.walks?.pace ?? 1); }
+  get pace() { return this.walks?.pace ?? 1; }
 
   private speak(scene: Scene, t: number) {
     const { origin, yaw } = this.place, c = Math.cos(yaw), q = Math.sin(yaw), say = this.dom!.say, lines = scene.lines ?? [], noises = scene.noises ?? [];

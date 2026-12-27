@@ -27,12 +27,12 @@ function run(g: Game, ticks: number, keys: (t: number, i: number) => Partial<Inp
 }
 const far = (g: Game, i = 0, from = [0, 0]) => Math.hypot(g.s.players[i].position[0] - from[0], g.s.players[i].position[2] - from[1]);
 
-test('mass and speed decide: a light push is half a step, a heavy one three, and none lasts longer than 0.6 s', () => {
-  for (const [speed, least, most] of [[2, 0.2, 0.45], [3.5, 0.55, 1], [5.5, 1.3, 1.9], [30, 1.3, 1.9]]) {
+test('mass and speed decide: a light push is half a step, a heavy one at most two, and none lasts longer than 0.4 s', () => {
+  for (const [speed, least, most] of [[2, 0.2, 0.45], [3.5, 0.55, 1], [5.5, 0.95, 1.06], [30, 0.95, 1.06]]) {
     const g = yard(); run(g, 2);
     assert.ok(jostle(g, g.s.players[0], { x: speed, z: 0, cause: 'body' }));
     let reeling = 0; run(g, 40, undefined, () => { if (g.s.players[0].motion?.thrown) reeling++; });
-    assert.ok(far(g) > least && far(g) < most, `${speed} m/s: ${far(g).toFixed(2)} m`); assert.ok(reeling <= 18, `${reeling}`);
+    assert.ok(far(g) > least && far(g) < most, `${speed} m/s: ${far(g).toFixed(2)} m`); assert.ok(reeling <= 12, `${reeling}`);
   }
   assert.ok(gives(560, 5) > 1.8 * gives(80, 5) && gives(120, 5) > gives(80, 5));
 });
@@ -44,7 +44,7 @@ test('the aim waits for his balance and comes back by itself, and he can go wher
   const g = yard(); run(g, 5, () => ({ buttons: B.aim })); const p = g.s.players[0]; assert.ok(p.aiming);
   jostle(g, p, { x: 5, z: 0, cause: 'body' });
   const aims: boolean[] = []; run(g, 25, () => ({ buttons: B.aim }), () => aims.push(p.aiming));
-  assert.ok(aims.slice(1, 6).every((a) => !a)); assert.ok(aims.slice(13).every((a) => a), aims.map(Number).join(''));
+  assert.ok(aims.slice(1, 4).every((a) => !a)); assert.ok(aims.slice(5).every((a) => a), aims.map(Number).join(''));
   const q = yard(); run(q, 5, () => ({ buttons: B.aim })); jostle(q, q.s.players[0], { x: 2, z: 0, cause: 'body' }); assert.ok(run(q, 12, () => ({ buttons: B.aim }), () => assert.ok(q.s.players[0].aiming)));
   // Against the push he is on his way again before it is over.
   const r = yard(); run(r, 2); jostle(r, r.s.players[0], { x: 5.5, z: 0, cause: 'body' }); run(r, 18, () => ({ moveX: -1 })); assert.ok(r.s.players[0].velocity[0] < 0);
@@ -86,17 +86,17 @@ test('somebody who runs for his life runs into him', () => {
 test('the wave of a blast throws him back in the open and not behind a wall, and a fire throws nobody', () => {
   const at = (d: number, kind: string, panels: ReturnType<typeof wall>[] = []) => { const g = yard([], 1, panels); run(g, 2); explode(g, [0, 1, -d], 6, kind as never, 0); const told = g.events.filter((e): e is BodyEvent => e.type === 'body').map((e) => structuredClone(e)); run(g, 40); return { far: far(g), told }; };
   const near = at(3, 'grenade'), edge = at(9.5, 'grenade'), off = at(14, 'grenade'); if (process.env.SAY) console.log(near.far, edge.far, off.far);
-  assert.ok(near.far > 1.2 && edge.far > 0.1 && edge.far < 0.6 && off.far < 0.01, `${near.far} ${edge.far} ${off.far}`); assert.ok(near.told[0].push[2] > 0);
+  assert.ok(near.far > 0.95 && near.far < 1.06 && edge.far > 0.1 && edge.far < 0.6 && off.far < 0.01, `${near.far} ${edge.far} ${off.far}`); assert.ok(near.told[0].push[2] > 0);
   assert.ok(at(3, 'grenade', [wall([0, 1.5, -1.5], [3, 1.5, 0.2], { health: 1e9 })]).far < 0.05); assert.ok(at(3, 'firePot').far < 0.05);
 });
-test('two friends who run into each other both feel it, and it takes neither speed nor aim from anybody', () => {
+test('two friends who run into each other both feel it, one goes around the other and aim stays up', () => {
   const meet = (apart: number) => {
-    const g = yard([], 2), [p, q] = g.s.players, told: BodyEvent[] = []; let aimed = 0; p.position = [0, 0, 4]; q.position = [0.1 + apart, 0, 0];
-    for (let n = 0; n < 60; n++) { told.push(...run(g, 1, (_t, i) => (i ? { buttons: B.aim } : { moveY: 1, buttons: B.sprint }))); if (q.aiming) aimed++; }
-    return { told, aimed, places: g.s.players.map((x) => [...x.position]) };
+    const g = yard([], 2), [p, q] = g.s.players, told: BodyEvent[] = []; let aimed = 0, nearest = Infinity; p.position = [0, 0, 4]; q.position = [0.1 + apart, 0, 0];
+    for (let n = 0; n < 60; n++) { told.push(...run(g, 1, (_t, i) => (i ? { buttons: B.aim } : { moveY: 1, buttons: B.sprint }))); if (q.aiming) aimed++; nearest = Math.min(nearest, Math.hypot(p.position[0] - q.position[0], p.position[2] - q.position[2])); }
+    return { told, aimed, nearest, places: g.s.players.map((x) => [...x.position]) };
   }, one = meet(0), none = meet(1.5);
   assert.ok(one.told.some((e) => e.who === 1 && e.what === 'shove') && one.told.some((e) => e.who === 0 && e.what === 'shove'), 'both feel it');
-  assert.ok(!one.told.some((e) => e.what === 'stagger')); for (const i of [0, 1]) assert.ok(Math.abs(one.places[i][2] - none.places[i][2]) < 0.02, `${one.places[i]} ${none.places[i]}`); assert.equal(one.aimed, none.aimed);
+  assert.ok(!one.told.some((e) => e.what === 'stagger')); assert.ok(one.nearest > 0.59, String(one.nearest)); assert.ok(one.places[0][2] < -2.9); assert.equal(one.places[1][2], none.places[1][2]); assert.equal(one.aimed, none.aimed);
   const h = yard([], 2); h.s.players[0].position = [0, 0, 0]; h.s.players[1].position = [0.5, 0, 0]; assert.equal(run(h, 60, () => ({ moveY: 1 })).length, 0);
 });
 test('after a hard push nobody begins a blow for 0.7 s, and the next push does not make it longer', () => {
@@ -123,4 +123,60 @@ test('whoever he runs into gives way with a step to the side, and he is slower m
     const what = `${unit} at ${off}: `; assert.ok(told, `${what}he is told nothing`); assert.equal(told.cause, 'body'); assert.ok(Math.hypot(told.push[0], told.push[2]) > 1.5, `${what}${told.push}`); assert.ok(told.push[0] * off > 0, `${what}he goes to the wrong side`);
     assert.ok(Math.abs(b.x[0] - from) > 0.3, `${what}he moved ${Math.abs(b.x[0] - from).toFixed(2)} m`); assert.ok(least > 0.5, `${what}${least.toFixed(2)} m apart`); assert.ok(slow < 2.6, `${what}never slower than ${slow.toFixed(1)}`); assert.ok(past, `${what}he never got past`);
   }
+});
+
+test('a bystander sees the line of a sprint and steps clear without throwing the runner', () => {
+  const g = yard(), p = g.s.players[0];
+  g.s.people.push({ id: 'student', kind: 'student', mode: 'wait', position: [0, 0, -6] });
+  const pos = g.s.people[0].position;
+  let closest = Infinity;
+  const hits = run(g, 80, () => ({ moveY: 1, buttons: B.sprint }), () => {
+    closest = Math.min(closest, Math.hypot(p.position[0] - pos[0], p.position[2] - pos[2]));
+    assert.ok(!p.floored);
+  });
+  assert.ok(closest > 0.5 && closest < 0.8, String(closest));
+  assert.ok(p.position[2] < -8);
+  assert.equal(hits.length, 0);
+});
+
+test('a shove from behind cannot add a second sprint or lift the runner', () => {
+  const g = yard(), p = g.s.players[0];
+  p.velocity[2] = -4.8;
+  assert.ok(jostle(g, p, { x: 1, z: -9, cause: 'hands' }));
+  assert.ok(Math.hypot(...p.velocity) <= 5.20001);
+  assert.equal(p.velocity[1], 0);
+  assert.ok(!p.floored);
+  assert.ok(lasts(9) <= 12);
+});
+
+test('someone crossing the corridor clears a stationary player, then finishes the errand', () => {
+  for (const pace of ['walk', 'run', 'hide'] as const) {
+    const g = yard();
+    g.runtime.act({ person: 'passing', kind: 'student', at: [0, 0, 4] });
+    if (pace === 'hide') g.runtime.act({ person: 'passing', to: [0, 0, -4], pace: 'run' });
+    else g.s.errands.passing = { way: [0, 0, 4, 0, 0, -4], done: 0, run: pace === 'run' };
+    let nearest = Infinity;
+    run(g, 230, undefined, () => {
+      const [x, , z] = g.s.people[0].position;
+      nearest = Math.min(nearest, Math.hypot(x, z));
+    });
+    assert.ok(nearest >= 0.45, pace + ' closest ' + nearest);
+    assert.ok(g.s.people[0].position[2] < -3.4, pace + ' ' + g.s.people[0].position);
+  }
+});
+
+test('two people approaching down a corridor leave the runner room to pass', () => {
+  const g = yard(), p = g.s.players[0];
+  for (const [id, z] of [['one', -5], ['two', -10]] as const) {
+    g.runtime.act({ person: id, kind: 'student', at: [0, 0, z] });
+    g.s.errands[id] = { way: [0, 0, z, 0, 0, 5], done: 0, run: false };
+  }
+  let nearest = Infinity;
+  run(g, 112, () => ({ moveY: 1, buttons: B.sprint }), () => {
+    for (const { position: [x, , z] } of g.s.people)
+      nearest = Math.min(nearest, Math.hypot(x - p.position[0], z - p.position[2]));
+    assert.ok(!p.floored);
+  });
+  assert.ok(nearest >= 0.45, String(nearest));
+  assert.ok(p.position[2] < -10, String(p.position));
 });

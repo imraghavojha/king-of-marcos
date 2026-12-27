@@ -127,7 +127,7 @@ export function jerked(p: PlayerState, was: Readonly<Vec3>, now: Readonly<Vec3>)
   const k = (hard - SHOES) / hard;
   p.velocity[0] += a * k;
   p.velocity[2] += b * k;
-  if (hard < OFF_FEET) return Math.min(18, Math.round(3 + 5 * hard));
+  if (hard < OFF_FEET) return Math.min(REEL.steps, Math.round(3 + 5 * hard));
   hurl(p, [0, 0, 0]);
   p.floored = rises(hard * 0.6);
   return -1;

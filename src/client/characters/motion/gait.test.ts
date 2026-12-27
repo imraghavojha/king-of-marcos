@@ -17,7 +17,7 @@ withGait('speed builds up and runs out', () => {
   const stop = go(go(man(), 60, 1, Button.sprint), 9, 0); assert.ok(speed(stop) > 1, 'nobody stops from a sprint in 0.3 s'); assert.ok(speed(go(stop, 24, 0)) < 0.05);
   const run = go(man(), 60, 1, Button.sprint), steps = (keys: number) => { let p = run, n = 0; while (speed(p) > 0.05 && n < 60) { p = go(p, 1, 0, keys); n++; } return n; };
   assert.ok(steps(0) >= 24 && steps(0) <= 29, `a free stop takes ${steps(0)} steps of 1/30 s`); assert.ok(steps(Button.aim) <= 20, 'who aims stands sooner');
-  let p = go(man(), 60, 1), n = 0; while (speed(p) > 0.15 && n < 60) { p = go(p, 1, 0); n++; } assert.ok(n >= 13 && n <= 16, `from a jog ${n} steps`);
+  let p = go(man(), 60, 1), n = 0; while (speed(p) > 0.15 && n < 60) { p = go(p, 1, 0); n++; } assert.ok(n >= 11 && n <= 13, `from a jog ${n} steps`);
 });
 withGait('a walk takes its time, and turning back there is a moment without a push', () => {
   const calm = { ...man(), stroll: true }; assert.ok(speed(go(calm, 9, 1)) < PACE.walk * 0.85); assert.ok(speed(go(calm, 19, 1)) > PACE.walk * 0.95);
@@ -25,7 +25,7 @@ withGait('a walk takes its time, and turning back there is a moment without a pu
 });
 withGait('stairs and slopes cost speed, down more than up', () => {
   const on = (rise: number, buttons = 0) => speed(go(man(), 70, 1, buttons, { groundHeight: (_x, z) => -z * rise }));
-  assert.ok(on(-0.586) > 1.8 && on(-0.586) < 2.05, `down ${on(-0.586)}`); assert.ok(on(0.586) > on(-0.586)); assert.ok(on(-0.25) < PACE.jog * 0.85); assert.ok(on(-0.586, Button.sprint) < 2.5);
+  assert.ok(on(-0.586) > PACE.jog * 0.52 && on(-0.586) < PACE.jog * 0.59, `down ${on(-0.586)}`); assert.ok(on(0.586) > on(-0.586)); assert.ok(on(-0.25) < PACE.jog * 0.85); assert.ok(on(-0.586, Button.sprint) < 2.5);
 });
 withGait('a blow makes him stagger and not skate', () => {
   for (const [blow, most] of [[6, 0.75], [9, 1.1], [13, 1.6]]) { const p = go(man(), 1, 0); strike(p, blow, 0); const end = go(p, 45, 0); assert.ok(end.position[0] > 0.2 && end.position[0] < most, `${blow} m/s carried him ${end.position[0].toFixed(2)} m`); assert.equal(end.motion!.thrown, undefined); }
@@ -68,4 +68,55 @@ withGait('who comes gliding and then leans straight on a wall stays there', () =
 });
 withGait('in a crowd he pushes with all he has from the first step', () => {
   const p = { ...man(), crush: 0 }, q = { ...man(), crush: 0x5555 }; assert.ok(speed(go(p, 4, 1, Button.sprint)) < 0.8); assert.ok(speed(go(q, 4, 1, Button.sprint)) > 1);
+});
+
+withGait('one speed ladder, a jog under a low roof and a planted reversal', () => {
+  const shift = Button.sprint;
+  const roof: MovementWorld = { groundHeight: () => 0, blocked: (_x, y, _z, _r, h) => y + h > 2.7 };
+  assert.ok(Math.abs(speed(go({ ...man(), stroll: true }, 60, 1)) - 1.6) < 0.015);
+  assert.ok(Math.abs(speed(go(man(), 60, 1)) - 3.2) < 0.015);
+  assert.ok(Math.abs(speed(go(man(), 60, 1, shift, roof)) - 3.2) < 0.015);
+  let p = go(man(), 2, 1, shift);
+  assert.ok(p.position[2] < -0.01, 'a visible answer within two ticks');
+  p = go(p, 37, 1, shift);
+  assert.ok(Math.abs(speed(p) - 5.2) < 0.12);
+  let elapsed = 0;
+  while (p.velocity[2] < 0 && elapsed < 30) { p = go(p, 1, -1, shift); elapsed++; }
+  assert.ok(elapsed >= 11 && elapsed <= 15, String(elapsed));
+});
+
+withGait('an overlap from a moving obstacle resolves at most four cm per tick', () => {
+  const world: MovementWorld = { groundHeight: () => 0, blocked: (x, _y, _z, radius) => x < radius };
+  let p = man();
+  for (let i = 0; i < 16; i++) {
+    const [x, , z] = p.position;
+    p = go(p, 1, 0, 0, world);
+    assert.ok(Math.hypot(p.position[0] - x, p.position[2] - z) <= 0.04);
+    assert.ok(!p.floored);
+  }
+  assert.ok(p.position[0] >= 0.309);
+});
+withGait('same-storey neighbours separate both in prediction and in the in-place simulation', () => {
+  const person = { id: 'one', kind: 'student' as const, mode: 'wait' as const, position: [0, 0, -3] as [number, number, number] };
+  const world: MovementWorld = { ...flat, people: [person] };
+  let predicted = man(), local = man();
+  for (let i = 0; i < 80; i++) {
+    const frame = { seq: i, moveX: 0, moveY: 1, yaw: 0, pitch: 0, buttons: Button.sprint, weaponSlot: 0 };
+    predicted = stepMovement(predicted, frame, world);
+    local = stepMovement(local, frame, world, local);
+    assert.deepEqual(predicted.position, local.position);
+    assert.deepEqual(predicted.velocity, local.velocity);
+    assert.ok(Math.hypot(local.position[0], local.position[2] + 3) >= 0.45);
+  }
+  assert.ok(local.position[2] < -6);
+  person.position[1] = 3;
+  assert.deepEqual(go(man(), 80, 1, Button.sprint, world).position, go(man(), 80, 1, Button.sprint).position);
+});
+
+withGait('rounding a wall contact to the network grid does not collapse the shoulder clearance', () => {
+  const world: MovementWorld = { ...flat, blocked: (_x, _y, z, radius) => z < radius };
+  const p = man();
+  p.position[2] = Math.floor(0.4 * 4096) / 4096;
+  const end = go(p, 45, 1, Button.sprint, world);
+  assert.ok(end.position[2] >= p.position[2] - 1 / 4096, String(end.position[2]));
 });

@@ -18,7 +18,7 @@ const HEAD = 1.32, CROUP = 1.12,
   /** The most it gives way in one tick, metres. */
   SHIES = 0.24,
   /** A horse that stands: metres a tick at which it makes him room when it turns into him. Whoever walks into it stops there. */
-  ROOMS = 0.07,
+  ROOMS = 0.04,
   /** Metres per second into its flank from which one that walks sheds him, at most how fast, and from which one that stands does. */
   PRESSES = 0.8, SHEDS = 3.2, RUNS = 1.2,
   /** A soldier gives way sooner than he is touched, but not much: they ride through their own ranks. */
@@ -48,13 +48,13 @@ export function hoofTick(g: Game) {
           if (!led && ahead > 0 && ahead < SEES && Math.abs(side) < WIDE + 0.08 && speed > 2) move(g, i, -fz * right, fx * right, p.floored || p.health <= 0 ? LEAPS : speed > HARD ? LEANS : BENDS);
           continue;
         }
-        const nx = d > 0.05 ? nx0 / d : fx, nz = d > 0.05 ? nz0 / d : fz, rx = vx - p.velocity[0], rz = vz - p.velocity[2], meets = Math.hypot(rx, rz), at = rx * nx + rz * nz;
+        const nx = d > 0.05 ? nx0 / d : fx, nz = d > 0.05 ? nz0 / d : fz, intoStride = Math.max(0, -(p.velocity[0] * nx + p.velocity[2] * nz)) / 30, rx = vx - p.velocity[0], rz = vz - p.velocity[2], meets = Math.hypot(rx, rz), at = rx * nx + rz * nz;
         // Not one whom it has passed already, and not one who runs into it himself.
         if (at > 0.4 && vx * nx + vz * nz > 0.3 && !p.floored && p.health > 0) {
           const by = b.id[i], chest = on === HEAD && nx * fx + nz * fz > 0.6, beside = [fz * right, -fx * right];
           // Whom a scene sends its riders over from behind never saw them: him they shoulder aside. In mission 1 that was two falls in every game, at the same spot.
           const unseen = led && ox * Math.sin(p.yaw) + oz * Math.cos(p.yaw) < 0;
-          if (!(meets > HARD && chest && !a.boss[i] && !unseen && fell(g, p, { x: fx * meets * 0.75 + beside[0] * 2.6, z: fz * meets * 0.75 + beside[1] * 2.6, up: 2.6, cause: 'body', by }, 'horse'))) {
+          if (!(speed > HARD && meets > HARD && chest && !a.boss[i] && !unseen && fell(g, p, { x: fx * meets * 0.75 + beside[0] * 2.6, z: fz * meets * 0.75 + beside[1] * 2.6, up: 2.6, cause: 'body', by }, 'horse'))) {
             const k = gives(massOf(g, i), Math.max(at, meets > HARD ? 3.4 : 0)), rub = 0.35 * (meets - at);
             jostle(g, p, { x: nx * k + fx * rub, z: nz * k + fz * rub, cause: 'body', by });
           }
@@ -71,7 +71,9 @@ export function hoofTick(g: Game) {
         }
         const qx = p.position[0] - b.x[i], qz = p.position[2] - b.z[i], q = Math.max(-CROUP, Math.min(HEAD, qx * hx + qz * hz)), left = WIDE - Math.hypot(qx - hx * q, qz - hz * q);
         if (left > 0.02 && (led || left > 0.05)) {
-          const step = Math.min(SHIES, left), tx = led && chestOn(nx, nz, fx, fz) ? fz * right : nx, tz = led && chestOn(nx, nz, fx, fz) ? -fx * right : nz, x = p.position[0] + tx * step, z = p.position[2] + tz * step, y = w.groundHeight(x, z, p.position[1] + 0.42);
+          // Reject the portion of his own stride into the horse before
+          // allowing up to four centimetres of additional separation.
+          const step = Math.min(p.floored ? SHIES : ROOMS + intoStride, left), tx = led && chestOn(nx, nz, fx, fz) ? fz * right : nx, tz = led && chestOn(nx, nz, fx, fz) ? -fx * right : nz, x = p.position[0] + tx * step, z = p.position[2] + tz * step, y = w.groundHeight(x, z, p.position[1] + 0.42);
           if (Math.abs(y - p.position[1]) < 0.5 && !w.blocked(x, Math.max(y, p.position[1]), z, 0.28, 1.5, true)) { p.position[0] = x; p.position[2] = z; }
         }
       }
@@ -98,7 +100,9 @@ function stands(g: Game, i: number) {
     const side = ox * hz - oz * hx >= 0 ? 1 : -1, nx = d > 0.05 ? nx0 / d : hz * side, nz = d > 0.05 ? nz0 / d : -hx * side, into = Math.max(0, -(p.velocity[0] * nx + p.velocity[2] * nz)) / 30, step = Math.min(deep, into + ROOMS), x = p.position[0] + nx * step, z = p.position[2] + nz * step, y = w.groundHeight(x, z, p.position[1] + 0.42);
     // Whoever runs into it comes off it: it leans against him, and he takes a step to catch himself. Walking up to it he only stops.
     if (into > 0 && p.health > 0) { const k = into * 30 > RUNS ? 1 + 0.35 * into * 30 : 0; sheds(g, p, nx, nz, into * 30, nx * k, nz * k, b.id[i], true); }
-    if (Math.abs(y - p.position[1]) < 0.5 && !w.blocked(x, Math.max(y, p.position[1]), z, 0.28, 1.5, true)) { p.position[0] = x; p.position[2] = z; }
+    if (Math.abs(y - p.position[1]) < 0.5 && !w.blocked(x, Math.max(y, p.position[1]), z, 0.28, 1.5, true)) { p.position[0] = x; p.position[2] = z;
+      if (deep > step && !s.army.herd[i] && !b.pose[i] && !s.army.boss[i]) move(g, i, -nx, -nz, Math.min(SHIES, deep - step));
+    }
     else if (!s.army.herd[i] && !b.pose[i] && !s.army.boss[i]) move(g, i, -nx, -nz, ROOMS);
   }
 }

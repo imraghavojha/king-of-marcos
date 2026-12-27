@@ -22,7 +22,7 @@ export type Floor = (x: number, y: number, z: number) => number;
 const PULL = JUMPS, FALLS = G;
 type Body = { id: number; position: Vec3; velocity: Vec3 };
 
-function emptyView(capacity: number): SoldierView {
+export function emptyView(capacity: number): SoldierView {
   return {
     count: 0, id: new Uint16Array(capacity), unit: new Uint8Array(capacity), anim: new Uint8Array(capacity), phase: new Float32Array(capacity),
     x: new Float32Array(capacity), y: new Float32Array(capacity), z: new Float32Array(capacity), yaw: new Float32Array(capacity),

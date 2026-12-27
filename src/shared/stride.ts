@@ -20,7 +20,8 @@ export function fit(v: number): number {
   if (v <= WAS.walk) return (v * PACE.walk) / WAS.walk;
   if (v <= WAS.jog) return PACE.walk + ((v - WAS.walk) * (PACE.jog - PACE.walk)) / (WAS.jog - WAS.walk);
   if (v <= WAS.sprint) return PACE.jog + ((v - WAS.jog) * (PACE.sprint - PACE.jog)) / (WAS.sprint - WAS.jog);
-  return (v * PACE.sprint) / WAS.sprint;
+  // Above a human sprint keep the extra speed of the mount.
+  return PACE.sprint + (v - WAS.sprint);
 }
 /** What has to stand in the code so that somebody goes at `v` as it is. For whoever gets out of the way of a car: cars are as fast as ever. */
 export function unfit(v: number): number {
@@ -28,7 +29,7 @@ export function unfit(v: number): number {
   if (v <= PACE.walk) return (v * WAS.walk) / PACE.walk;
   if (v <= PACE.jog) return WAS.walk + ((v - PACE.walk) * (WAS.jog - WAS.walk)) / (PACE.jog - PACE.walk);
   if (v <= PACE.sprint) return WAS.jog + ((v - PACE.jog) * (WAS.sprint - WAS.jog)) / (PACE.sprint - PACE.jog);
-  return (v * WAS.sprint) / PACE.sprint;
+  return WAS.sprint + (v - PACE.sprint);
 }
 /** What legs hold against a speed `v`: hard first and soft at the end. */
 const hold = (v: number) => PUSH.brake + PUSH.harder * v;
@@ -71,11 +72,11 @@ export const heed = () => (gait.on ? HEED : 0);
  */
 export interface Gear { top: number; start: number; brake: number; bend: number; spin: number }
 export const GEARS = {
-  light: { top: 0.92, start: 0.95, brake: 0.95, bend: 0.9, spin: 8 },
-  mail: { top: 0.82, start: 0.72, brake: 0.8, bend: 0.76, spin: 7 },
-  plate: { top: 0.7, start: 0.55, brake: 0.68, bend: 0.6, spin: 5.5 },
+  light: { top: 0.97, start: 0.95, brake: 0.95, bend: 0.9, spin: 8 },
+  mail: { top: 0.9, start: 0.72, brake: 0.8, bend: 0.76, spin: 7 },
+  plate: { top: 0.8, start: 0.55, brake: 0.68, bend: 0.6, spin: 5.5 },
   /** Behind a shield as large as a door. */
-  wall: { top: 0.55, start: 0.45, brake: 0.62, bend: 0.5, spin: 4 },
+  wall: { top: 0.65, start: 0.45, brake: 0.62, bend: 0.5, spin: 4 },
   dog: { top: 1.5, start: 1.3, brake: 1.1, bend: 1.15, spin: 9 },
   horse: { top: 1.6, start: 0.7, brake: 0.55, bend: 0.65, spin: 2.6 },
 } satisfies Record<string, Gear>;

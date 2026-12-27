@@ -2,9 +2,9 @@ import { chest, stepUnder, stillUnder, TALL } from './under.ts';
 import { borne, fall, G, hurl, jerked, OFF_FEET, pull as takes, rises, struck, taken, topple } from './bodies.ts';
 import { drop, grab, stepStunt, swept } from './stunts.ts';
 import { vehicleHeight, withinVehicle } from './vehicle.ts';
-import { TICK_DT as dt } from './constants.ts';
+import { ANIMS, TICK_DT as dt, UNITS } from './constants.ts';
 import { drive, facing, gait, PACE, packWish, REEL, reel, reeling, stagger, steepness } from './gait.ts';
-import { Button as B, type InputFrame, type PlayerState, type Vec3 } from './types.ts';
+import { Button as B, type InputFrame, type PlayerState, type Snapshot, type Vec3 } from './types.ts';
 import { CHEST, CLIMB, edge, over, VAULT } from './over.ts';
 
 export interface MovementWorld {
@@ -25,6 +25,8 @@ export interface MovementWorld {
   wavePush?(x: number, y: number, z: number): number;
   /** What he lies on, for how it rubs. */
   surfaceBelow?(x: number, y: number, z: number): import('./types.ts').SurfaceId | undefined;
+  people?: Snapshot['people'];
+  soldiers?: Snapshot['soldiers'];
   /** Everybody who plays. */
   crew?: readonly Pick<PlayerState, 'id' | 'position' | 'velocity' | 'health' | 'vehicle' | 'stunt'>[];
   ladder?(x: number, y: number, z: number): boolean;
@@ -119,8 +121,8 @@ export function support(w: MovementWorld, x: number, z: number, limit: number) {
   return w.vehicleTop ? Math.max(h, w.vehicleTop(x, z, limit)) : h;
 }
 
-/** Metres in a tick by which somebody who lies gets out of what stands over him. */
-const SQUIRMS = 0.04;
+/** Maximum correction per tick, including rounding to the network grid. */
+const SQUIRMS = 0.0398;
 /** Recover from an overlap caused by a moving object, spawn or correction.
  * Test the current storey first. Refine the first clear ring so a grazing
  * overlap moves by millimetres instead of a whole grid cell. */
@@ -206,11 +208,49 @@ const SLIDES = Array.from({ length: 11 }, (_, j) => [Math.cos(((j + 1) * 7 * Mat
 
 /** One 30 Hz step. Omit out for pure prediction. The sim may reuse its state as out. */
 export function stepMovement(state: PlayerState, input: InputFrame, world: MovementWorld = flatWorld, out?: PlayerState): PlayerState {
+  const [x, , z] = state.position;
   const p = walk(state, input, world, out);
+  if (gait.on && (world.crew || world.people || world.soldiers) && (p.position[0] !== x || p.position[2] !== z)) passCrew(p, world, x, z);
   // Whoever wants to go somewhere is on his way, even if his legs have only just begun.
   if (world.crew && Math.abs(input.moveX) + Math.abs(input.moveY) < 0.1) makeRoom(p, world);
   onGrid(p);
   return p;
+}
+/** Slide a walking step around a friend. Do not move the other player or
+ * spend more distance than this tick had. At a head-on meeting both take
+ * their own right. Check the new step for a wall or a drop. */
+function passCrew(p: PlayerState, w: MovementWorld, x: number, z: number) {
+  if (!p.health || p.vehicle !== null || p.deck !== undefined || p.swimming || p.stunt || p.floored || p.dragging !== undefined || p.draggedBy !== undefined ||
+      (p.stance !== 'stand' && p.stance !== 'crouch')) return;
+  const q = p.position;
+  function pass(X0: number, Y0: number, Z0: number, gap: number) {
+    if (Math.abs(Y0 - q[1]) > 0.65) return;
+    const dx = X0 - x, dz = Z0 - z, d = Math.sqrt(dx * dx + dz * dz);
+    const u = q[0] - x, v = q[2] - z, step = Math.sqrt(u * u + v * v);
+    if (d < 0.001 || d >= gap + step || step > 0.25 || u * dx + v * dz <= 0) return;
+    const into = Math.min((u * dx + v * dz) / d, Math.max(0, d - gap));
+    const side = (v * dx < u * dz ? -1 : 1) * Math.sqrt(Math.max(0, step * step - into * into)) * 0.76;
+    const X = x + (into * dx - side * dz) / d, Z = z + (into * dz + side * dx) / d;
+    const floor = support(w, X, Z, q[1] + 0.32);
+    const free = Math.abs(floor - q[1]) < 0.32 && !w.blocked?.(X, floor, Z, 0.4, p.stance === 'stand' ? 1.75 : 1.29);
+    q[0] = free ? X : x; q[2] = free ? Z : z;
+    if (p.motion?.thrown) return;
+    p.velocity[0] += ((q[0] - x) / dt - p.velocity[0]) * 0.09;
+    p.velocity[2] += ((q[2] - z) / dt - p.velocity[2]) * 0.09;
+  }
+  if (w.crew) for (const other of w.crew) {
+    if (other.id !== p.id && other.health && other.vehicle === null && !other.stunt) pass(...other.position, 0.64);
+  }
+  if (w.people) for (const h of w.people) {
+    if (h.mode !== 'carry' && h.mode !== 'drag' && !h.hang && h.grip === undefined && h.kind !== 'wounded') pass(...h.position, 0.6);
+  }
+  const b = w.soldiers;
+  if (b) for (let i = 0; i < b.count; i++) {
+    if (Math.abs(b.x[i] - x) > 1 || Math.abs(b.z[i] - z) > 1 || b.flags[i] & 8 || b.engine?.[i]) continue;
+    const stance = ANIMS[b.anim[i]];
+    if (stance === 'death' || stance === 'knockdown' || stance === 'climb' || UNITS[b.unit[i]] === 'dog') continue;
+    pass(b.x[i], b.y[i], b.z[i], 0.59);
+  }
 }
 /** Slower than this he stands, as far as others are concerned. */
 const still = (v: Vec3) => v[0] * v[0] + v[2] * v[2] < 0.36;
@@ -239,13 +279,13 @@ const FACING = Array.from({ length: 5 }, (_, j) => [Math.cos(((j + 4) * 15 * Mat
  * wish points that way, and speed he brought along is gone in a few steps. How the wall runs is seen from both sides of his wish, so that
  * the gap of a hair between him and it does not matter. False: it is not square, or not a wall.
  */
-function leanOn(w: MovementWorld, p: PlayerState, x: number, y: number, z: number, askX: number, askZ: number, goX: number, goZ: number, height: number) {
+function leanOn(w: MovementWorld, p: PlayerState, x: number, y: number, z: number, askX: number, askZ: number, goX: number, goZ: number, height: number, radius: number) {
   const ask = Math.sqrt(askX * askX + askZ * askZ), far = 0.1;
   if (ask < 0.05) return false;
   const ax = askX / ask, az = askZ / ask;
   const free = (c: number, s: number) => {
     const X = x + (ax * c - az * s) * far, Z = z + (az * c + ax * s) * far, h = support(w, X, Z, y + 0.39);
-    return h <= y + 0.39 && !w.blocked!(X, Math.max(h, y), Z, 0.31, height);
+    return h <= y + 0.39 && !w.blocked!(X, Math.max(h, y), Z, radius, height);
   };
   if (free(1, 0)) return false;
   const edge = (side: number): [number, number] | undefined => {
@@ -262,7 +302,7 @@ function leanOn(w: MovementWorld, p: PlayerState, x: number, y: number, z: numbe
     return undefined;
   };
   // A door and whatever moves he holds, however it stands: who throws himself against it does not want to glide past.
-  const moves = w.course, holds = !!moves && moves.overlap(x + ax * far, y, z + az * far, 0.31, height) > 0 && (moves.def.pieces?.[moves.found]?.hinge !== undefined || moves.moving(moves.found));
+  const moves = w.course, holds = !!moves && moves.overlap(x + ax * far, y, z + az * far, radius, height) > 0 && (moves.def.pieces?.[moves.found]?.hinge !== undefined || moves.moving(moves.found));
   const right: [number, number] | undefined = holds ? [0, 1] : edge(1),
     left: [number, number] | undefined = holds ? [0, 1] : right && edge(-1);
   if (!right || !left) return false;
@@ -272,7 +312,7 @@ function leanOn(w: MovementWorld, p: PlayerState, x: number, y: number, z: numbe
   let goes = has * wants < 0 || Math.abs(has) > Math.abs(wants) ? wants + (has - wants) * 0.5 : wants;
   if (Math.abs(goes) < 0.03) goes = 0;
   const X = x + tx * goes * dt, Z = z + tz * goes * dt, h = support(w, X, Z, y + 0.39);
-  if (goes && (h > y + 0.39 || w.blocked!(X, Math.max(h, y), Z, 0.31, height))) goes = 0;
+  if (goes && (h > y + 0.39 || w.blocked!(X, Math.max(h, y), Z, radius, height))) goes = 0;
   p.position[0] = goes ? X : x;
   p.position[2] = goes ? Z : z;
   p.velocity[0] = tx * goes;
@@ -371,7 +411,13 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   }
   const pos = p.position,
     v = p.velocity;
-  const radius = 0.31;
+  // Allow for the shoulders when walking. Keep the previous clearance on
+  // ladders, in stunts and when leaving an already tight space.
+  // A rounded coordinate can be a fraction of a millimetre into a wall.
+  // That must not collapse the shoulder clearance for the entire next step.
+  const shoulders = b & B.sprint || p.stance === 'air' ? 0.4 : 0.36;
+  const radius = gait.on && (p.stance === 'stand' || p.stance === 'crouch' || p.stance === 'air') && !p.stunt && !p.floored &&
+    !world.blocked?.(pos[0], pos[1], pos[2], shoulders - 2 / GRID, 1.29) ? shoulders : 0.31;
   const sin = Math.sin(p.yaw),
     cos = Math.cos(p.yaw);
   const len = Math.sqrt(input.moveX ** 2 + input.moveY ** 2);
@@ -463,8 +509,14 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   const [wasX, wasY, wasZ] = pos;
   // A position that came over the wire is rounded, and beside a wall it can lie a hair inside. That is no collision and costs no speed.
   if (!onRung && !wedged && freePosition(world, pos, radius, clearance) && Math.hypot(pos[0] - wasX, pos[1] - wasY, pos[2] - wasZ) > 0.01) {
-    // A car has stopped over him and its driver has got out: whoever lies there works his way clear, he is not put beside it.
-    if (gait.on && floored && !world.blocked!(wasX, wasY, wasZ, radius, clearance, true)) { const far = Math.hypot(pos[0] - wasX, pos[2] - wasZ), k = far > SQUIRMS ? SQUIRMS / far : 1; pos[0] = wasX + (pos[0] - wasX) * k; pos[2] = wasZ + (pos[2] - wasZ) * k; if (k < 1) pos[1] = wasY; }
+    // Recover a moving obstacle overlap gradually. A floor correction or a
+    // step up is vertical and remains the responsibility of support().
+    const far = Math.hypot(pos[0] - wasX, pos[2] - wasZ);
+    if (gait.on && far > SQUIRMS) {
+      pos[0] = wasX + (pos[0] - wasX) * SQUIRMS / far;
+      pos[2] = wasZ + (pos[2] - wasZ) * SQUIRMS / far;
+      pos[1] = wasY;
+    }
     v[0] = v[1] = v[2] = 0;
     m.ticks = m.buffered = 0;
     m.action = '';
@@ -488,6 +540,8 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   // Unless he aims or shoots his body turns to where he goes, so he can run any way.
   const faces = p.aiming || !!(b & B.fire);
   const sprint = !!(b & B.sprint) && !p.aiming && (gait.on ? len > 0.2 && !faces : input.moveY > 0.2) && wet < 0.32;
+  // Under a low ceiling the lens is close and there is no room for a full stride.
+  const run = sprint && gait.on && grounded && deck < 0 && world.blocked?.(x, y + 1.8, z, 0.15, 1.55) ? PACE.jog : fastest;
   m.grace = grounded ? 3 : Math.max(0, m.grace - 1);
   m.buffered = pressed & B.jump ? 4 : Math.max(0, m.buffered - 1);
   if (m.cooldown) --m.cooldown;
@@ -599,7 +653,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   }
   if (m.ticks && (m.action === 'vault' || m.action === 'climb')) {
     const far = Math.sqrt((m.x - x) ** 2 + (m.z - z) ** 2),
-      ask = len > 0.2 ? (far > 0.02 ? (dx * (m.x - x) + dz * (m.z - z)) / far : 0) * (sprint ? fastest : walking) : 0,
+      ask = len > 0.2 ? (far > 0.02 ? (dx * (m.x - x) + dz * (m.z - z)) / far : 0) * (sprint ? run : walking) : 0,
       goes = over(ways, m, pos, v, ask, dt, len > 0.2);
     if (goes === 'off') m.ticks = 0;
     else {
@@ -627,7 +681,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   } else {
     const speed =
       (p.carrying ? 0.6 : 1) *
-      (trapped ? 0.32 : down ? (gait.on ? PACE.crawl : 1.3) : crouch ? (gait.on && p.aiming ? PACE.creep : creeping) : p.aiming ? aimed : sprint ? fastest : walking) *
+      (trapped ? 0.32 : down ? (gait.on ? PACE.crawl : 1.3) : crouch ? (gait.on && p.aiming ? PACE.creep : creeping) : p.aiming ? aimed : sprint ? run : walking) *
       (wet > 0.6 ? 0.45 : wet > 0.15 ? 0.72 : 1);
     const a = grounded ? (len || slip > 0.3 ? 0.49 : 0.64) * (1 - 0.91 * slip) : gait.on && floored ? 0 : 0.091;
     // Somebody else's arms move him, at the velocity the host gave him.
@@ -788,7 +842,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     if (v[0]) v[0] = along(v[0], askX);
     if (v[2]) v[2] = along(v[2], askZ);
   }
-  const leans = gait.on && touches && grounded && !swimming && !m.ticks && !down && !m.thrown && !!world.blocked && leanOn(world, p, x, y, z, askX, askZ, goX / dt, goZ / dt, height);
+  const leans = gait.on && touches && grounded && !swimming && !m.ticks && !down && !m.thrown && !!world.blocked && leanOn(world, p, x, y, z, askX, askZ, goX / dt, goZ / dt, height, radius);
   // A wall that is turned against both axes stops both steps. Then he goes along it: the smallest turn to either side that is free, and as
   // much of his speed as points that way.
   if (gait.on && !leans && grounded && !swimming && !m.ticks && !down && world.blocked && goX * goX + goZ * goZ > 1e-6 && (v[0] === 0 && goX || v[2] === 0 && goZ)) {
@@ -842,7 +896,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   else if (m.pressing) delete m.pressing;
   if (pressedIntoWall && ((m.pressing ?? 0) >= 12 || input.moveY < 0) && world.blocked) {
     const stride =
-      dt * (trapped ? 0.32 : crouch ? creeping : p.aiming ? aimed : sprint ? fastest : walking) * (p.carrying ? 0.6 : 1);
+      dt * (trapped ? 0.32 : crouch ? creeping : p.aiming ? aimed : sprint ? run : walking) * (p.carrying ? 0.6 : 1);
     for (let j = 1; j <= 14; j++) {
       const [c, s] = spokes[((j % 2 ? 1 : -1) * Math.ceil(j / 2) + 32) & 31];
       const u = (dx * c - dz * s) * stride * c,
@@ -916,7 +970,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       p.stance = 'dive';
       return p;
     }
-    if (differs > 1) m.thrown = REEL.mark + Math.min(18, Math.round(3 + 5 * differs));
+    if (differs > 1) m.thrown = REEL.mark + Math.min(REEL.steps, Math.round(3 + 5 * differs));
     if (!down && (v[1] < -7.6 || (m.action === 'dive' && v[1] < -2))) {
       m.action = 'roll';
       m.ticks = 8;

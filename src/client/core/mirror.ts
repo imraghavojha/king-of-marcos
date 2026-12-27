@@ -1,3 +1,5 @@
+import { Col, GONE, POS_SCALE, ROW, writeSoldier } from '../../shared/codec.ts';
+import { emptyView } from './net-playout.ts';
 import type { HeroSets } from '../../shared/city.ts';
 import { inOtherHands } from '../../shared/movement.ts';
 import type { InputFrame, PlayerState, Quat, SimEvent, Snapshot, Vec3, VehicleState } from '../../shared/types.ts';
@@ -9,13 +11,14 @@ import { DrivePredictor, Predictor } from './predict.ts';
 import { carried, carryRiders } from './riders.ts';
 import type { NetTransport } from './transport.ts';
 
-type Ground = Pick<Snapshot, 'parked' | 'course' | 'heroSets' | 'ladders' | 'flood' | 'felled'>;
+type Ground = Pick<Partial<Snapshot>, 'parked' | 'course' | 'heroSets' | 'ladders' | 'flood' | 'felled' | 'people' | 'soldiers'>;
 
 /**
  * What this machine knows about the ground the player moves on, and where that puts the player. The simulation answers later and
  * is always right. The better the two agree, the less anybody is pulled about. No graphics here: the network tests run it as it is.
  */
 export class Mirror {
+  private nearby = emptyView(32);
   readonly predictor: Predictor;
   readonly drive: DrivePredictor;
   private level: Pick<Level, 'world' | 'cityIndex'>;
@@ -52,6 +55,8 @@ export class Mirror {
     if (now.flood && world.ground) Object.assign(world.ground.flood, now.flood);
     world.boats = vehicles;
     world.crew = players;
+    world.people = now.people;
+    world.soldiers = now.soldiers;
     if (cityIndex && now.heroSets && Object.entries(now.heroSets).some(([slug, sets]) => Object.entries(sets).some(([name, shown]) => this.sets[slug]?.[name] !== shown)))
       applyHeroSets(world, cityIndex, this.sets, now.heroSets);
   }
@@ -78,6 +83,19 @@ export class Mirror {
     if (!self || !newest || newest === this.confirmed) return false;
     this.confirmed = newest;
     this.ground(newest.world, newest.vehicles, newest.players);
+    // Prediction replays against the last authoritative positions. The
+    // interpolated display is several ticks behind and would stop him late.
+    const { rows, ids, channels } = newest;
+    if (this.nearby.id.length < ids.length) this.nearby = emptyView(ids.length);
+    const near = this.nearby;
+    near.count = 0;
+    for (let i = 0; i < ids.length; i++) {
+      const o = i * ROW;
+      if (rows[o + Col.tick] === GONE || Math.abs(rows[o] / POS_SCALE - self.position[0]) > 8 ||
+          Math.abs(rows[o + 2] / POS_SCALE - self.position[2]) > 8) continue;
+      writeSoldier(near, near.count++, ids[i], rows, o, channels);
+    }
+    this.level.world.soldiers = near;
     if (newest.world.weather) this.level.world.rain = rainOf(newest.world.weather);
     this.predictor.answer(self, inOtherHands(self));
     this.drive.answer(net.vehicle?.occupants[0] === self.id ? net.vehicle : null, self.ackSeq);

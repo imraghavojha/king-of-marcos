@@ -363,12 +363,11 @@ export function pressing(g: Game, i: number) {
     counter(s, 'press/grab');
   } else {
     pushed(g, p);
-    // With his back to a flight of stairs this throws him. Else he has to catch himself.
+    // A shove takes a recovery step, including at the head of the stairs.
     if (!gait.on) {
       knock(p, dx, dz, nudge(b.shield[i] ? 12 : 9));
       shoved(g, p, i, dx, dz, b.shield[i] ? 12 : 9, true);
-    } else if (shoved(g, p, i, dx, dz, b.shield[i] ? 12 : 9, true)) knock(p, dx, dz, nudge(b.shield[i] ? 12 : 9));
-    else shove(g, p, i, dx, dz);
+    } else shove(g, p, i, dx, dz);
     hurt(g, p, 3, [b.x[i], b.y[i] + 1.4, b.z[i]], false, true);
     counter(s, 'press/shove');
   }
