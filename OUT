@@ -1,0 +1,25 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1338; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+T 109.7 man 85 drawn -396.0,9.6,11.9 floor 5.9/-1 game -396.1,9.8,12.0 floor 5.9/-1 ride {"bones":true,"moving":false} body
+T 110.1 man 85 drawn -396.0,9.6,11.9 floor 5.9/-1 game -396.8,8.6,7.9 floor 8.6/-1 ride {"high":3.8268216809929605,"bones":true,"moving":false} body
+T 110.5 man 85 drawn -396.0,9.6,11.9 floor 5.9/-1 game -396.8,8.6,7.9 floor 8.6/-1 ride {"high":3.8268216809929605,"bones":true,"moving":false} body
+T 110.9 man 85 drawn -396.0,9.6,11.9 floor 5.9/-1 game -396.8,8.6,7.9 floor 8.6/-1 ride {"high":3.8268216809929605,"bones":true,"moving":false} body
+T 111.3 man 85 drawn -396.0,9.6,11.9 floor 5.9/-1 game -396.8,8.6,7.9 floor 8.6/-1 ride {"high":3.8268216809929605,"bones":true,"moving":false} body
+T 111.7 man 85 drawn -396.0,9.6,11.9 floor 5.9/-1 game -396.8,8.6,7.9 floor 8.6/-1 ride {"high":3.8268216809929605,"bones":true,"moving":false} body
+T 112.1 man 85 drawn -396.0,9.6,11.9 floor 5.9/-1 game -396.8,8.6,7.9 floor 8.6/-1 ride {"high":3.8268216809929605,"bones":true,"moving":false} body
+T 112.5 man 85 drawn -396.0,9.6,11.9 floor 5.9/-1 game -396.8,8.6,7.9 floor 8.6/-1 ride {"high":3.8268216809929605,"bones":true,"moving":false} body
+T 112.9 man 85 drawn -396.0,9.6,11.9 floor 5.9/-1 game -396.8,8.6,7.9 floor 8.6/-1 ride {"high":3.8268216809929605,"bones":true,"moving":false} body
+T 113.3 man 85 drawn -396.0,9.6,11.9 floor 5.9/-1 game -396.8,8.6,7.9 floor 8.6/-1 ride {"high":3.8268216809929605,"bones":true,"moving":false} body
+T 113.7 man 85 drawn -396.0,9.6,11.9 floor 5.9/-1 game -396.8,8.6,7.9 floor 8.6/-1 ride {"high":3.8268216809929605,"bones":true,"moving":false} body
+T 114.1 man 85 drawn -396.0,9.6,11.9 floor 5.9/-1 game -396.8,8.6,7.9 floor 8.6/-1 ride {"high":3.8268216809929605,"bones":true,"moving":false} body
+T 114.5 man 85 drawn -396.0,9.6,11.9 floor 5.9/-1 game -396.8,8.6,7.9 floor 8.6/-1 ride {"high":3.8268216809929605,"bones":true,"moving":false} body
+T 114.9 man 85 drawn -396.0,9.6,11.9 floor 5.9/-1 game -396.8,8.6,7.9 floor 8.6/-1 ride {"high":3.8268216809929605,"bones":true,"moving":false} body
+T 115.3 man 85 drawn -396.0,9.6,11.9 floor 5.9/-1 game -396.8,8.6,7.9 floor 8.6/-1 ride {"high":3.8268216809929605,"bones":true,"moving":false} body
+T 311.3 man 99 drawn -395.0,10.2,13.1 floor 5.9/-1 game -395.7,10.0,14.5 floor 10.0/17m ride {"rides":true,"high":0.16186032995283028,"bones":true,"moving":true} body
+T 311.6 man 53 drawn -395.9,10.6,14.1 floor 8.3/17m game -396.1,10.1,14.1 floor 9.4/17m ride {"rides":true,"high":0.09999999999999964,"bones":true,"moving":true} body
+T 311.7 man 99 drawn -395.0,9.2,13.3 floor 5.9/-1 game -395.7,8.9,14.7 floor 6.5/-1 ride {"rides":true,"high":0.16186032995283028,"bones":true,"moving":true} body
+T 312.0 man 53 drawn -395.9,8.7,14.1 floor 6.1/-1 game -396.1,8.2,14.1 floor 6.1/-1 ride {"rides":true,"high":0.09999999999999964,"bones":true,"moving":true} body
+HANG 12-quiet-floor seed 1 crew 1 538 s dead 75 hang 4 seconds 587.2 above 1 m 3
+   110 s man 85 -396.0,9.6,11.9, 3.7 m up, NaN m from the game's; 345.3 s, at most 3.7 m, nearest 0 m
+   311 s man 99 -395.0,10.2,13.1, 4.3 m up, 1.6 m from the game's; 168.0 s, at most 4.3 m, nearest 1 m
+   438 s man 202 -428.4,-1.5,70.2, 0.6 m up, NaN m from the game's; 73.2 s, at most 0.6 m, nearest 6 m
+   312 s man 53 -395.9,10.6,14.1, 2.3 m up, 0.2 m from the game's; 0.7 s, at most 3.6 m, nearest 6 m
