@@ -43,8 +43,8 @@ export const CONE: [number, number] = [3589.8, -345.4];
 /** Two who hammer on the shutter, at its two ends: whoever runs there never covers them with their own back. */
 export const BANG: Vec3[] = [front4(-1, -5), front4(-1.05, 0.9)];
 /** Somebody who got theirs to run drives off without looking back, and as far as the torches at the edge. */
-// Start one bay edge further left, already facing into the open lane.
-export const DEPARTURE: Vec3 = [3607.8, GROUND, -367.7], DEPARTURE_YAW = 0.48 - Math.PI;
+// Keep the parked car clear of the runners crossing the lot, with the pole on its right.
+export const DEPARTURE: Vec3 = [3607.3, GROUND, -373.7], DEPARTURE_YAW = -3 * Math.PI / 4;
 export const GETAWAY: Vec3[] = [[3620, GROUND, -361], [3633, GROUND, -352], [3637, GROUND, -336]];
 /** Where the water comes out of the ground when the wing has fallen. */
 export const PIPE: Vec3 = court(6.5, MOUTH - 3.2, -0.6);
@@ -78,7 +78,7 @@ export const THINGS: Thing[] = [
   inside('pipe_burst', 6.5, MOUTH - 3.2, 0.4, 0),
   // On to the truck. Somebody has let themselves down from the first floor.
   thing('bedsheet_hung', 3593.15, -374.75, 3.93, 0, { y: -27.67 }),
-  thing('shopping_cart', 3597.2, -365.2, 0.7, 0), thing('metal_toolbox', 3611.8, -376.8, 0.6, 1), thing('adjustable_wrench', 3612.5, -376.1, 1.2, 2), thing('trashbag', 3604.4, -374.6, 0.4, 1), thing('trashbag', 3605.2, -375.3, 2, 1), thing('leaves_patch', 3601.2, -369.6, 0.7, 1),
+  thing('shopping_cart', 3597.2, -365.2, 0.7, 0), thing('metal_toolbox', 3611.8, -376.8, 0.6, 1), thing('adjustable_wrench', 3612.5, -376.1, 1.2, 2), thing('trashbag', 3603.7, -375.3, 0.4, 1), thing('trashbag', 3604.5, -376, 2, 1), thing('leaves_patch', 3601.2, -369.6, 0.7, 1),
 ];
 /** What is large enough to run into: half sizes along x, up and z before turning. One can jump all of it. */
 const SOLID: [x: number, z: number, turn: number, half: Vec3][] = [
@@ -99,7 +99,7 @@ const SOLID: [x: number, z: number, turn: number, half: Vec3][] = [
   [3589.1, -323.21, 0.6, [0.25, 0.18, 0.22]],
   [3585.43, -358.69, 1.1, [0.25, 0.18, 0.19]],
   [3580.86, -361.68, 0, [0.18, 0.19, 0.18]],
-  [3604.8, -374.95, 0.4, [0.5, 0.19, 0.3]],
+  [3604.1, -375.65, 0.4, [0.5, 0.19, 0.3]],
   [3611.8, -376.8, 0.6, [0.2, 0.15, 0.13]],
 ];
 const DEEP = 60;
@@ -150,7 +150,7 @@ export function getaway(c: C) {
   }
 }
 /** Along the wall of building 4, none of them closer than nine metres to a fire: no horse stands beside one. */
-const GATE: Vec3 = [3562, GROUND, -338], HORSE: Vec3[] = [[3568.5, GROUND, -347], [3574.5, GROUND, -351.5], GATE, [3584, GROUND, -356]];
+const GATE: Vec3 = [3562, GROUND, -338], HORSE: Vec3[] = [[3568.5, GROUND, -350], [3574.5, GROUND, -351.5], GATE, [3584, GROUND, -356]];
 /** The loose horse goes to the next of its places when somebody comes within eight metres, or when something blows up. */
 export function shy(c: C) {
   const horse = c.vehicle('loose');
@@ -162,10 +162,22 @@ export function shy(c: C) {
     far = (p: readonly number[]) => Math.hypot(p[0] - horse.position[0], p[2] - horse.position[2]),
     // By eye, not by the way there: c.nearest() knows nobody when no way leads to the horse.
     close = c.players.filter((p) => p.health > 0 && p.vehicle === null && p.stance !== 'crouch' && far(p.position) < 8).sort((a, b) => far(a.position) - far(b.position))[0];
+  const { army } = host(c).s, men = army?.view, [hx, , hz] = horse.position;
+  /** A man on his feet beside the line from the horse to there. */
+  const inWay = (to: readonly number[], reach: number) => {
+    const u = to[0] - hx, v = to[2] - hz, d = Math.hypot(u, v) || 1;
+    if (men) for (let i = 0; i < men.count; i++) {
+      const x = men.x[i] - hx, z = men.z[i] - hz, on = (x * u + z * v) / d;
+      if (army.hp[i] > 0 && on > -1 && on < Math.min(reach, d) && Math.abs(x * v - z * u) / d < 1.7 && Math.abs(men.y[i] - horse.position[1]) < 2) return true;
+    }
+    return false;
+  };
   if (horse.route && far(horse.route[0]) < 5) {
     delete horse.route;
     counters['horse/rests'] = c.tick;
   }
+  // Nobody holds it, but it does not run into a man it sees: it ran down one of the two who come out of the dust, and the first fight had one man less.
+  if (horse.route) horse.cruise = inWay(horse.route[0], 6) ? 1.2 : 7.5;
   // While houses fall it never stands: a horse beside a fire is a horse that runs.
   const wild = c.id === 'run' && !!c.big && c.big !== 'corner' && c.big !== 'front',
     from = close ?? (wild ? c.players.find((q) => q.health > 0) : undefined);
@@ -173,7 +185,7 @@ export function shy(c: C) {
     // Away from whoever is nearest, and never through them.
     const p = from,
       // In the run the pairs gallop through the gate of the garden: not to that side of their way, and never across it.
-      to = HORSE.filter((q) => far(q) > 6 && !(c.id === 'run' && q === GATE)).sort((a, b) => Math.hypot(b[0] - p.position[0], b[2] - p.position[2]) - Math.hypot(a[0] - p.position[0], a[2] - p.position[2]))[0];
+      to = HORSE.filter((q) => far(q) > 6 && !(c.id === 'run' && q === GATE)).sort((a, b) => Number(inWay(a, 40)) - Number(inWay(b, 40)) || Math.hypot(b[0] - p.position[0], b[2] - p.position[2]) - Math.hypot(a[0] - p.position[0], a[2] - p.position[2]))[0];
     horse.route = [to];
     horse.waypoint = 0;
     horse.cruise = 7.5;

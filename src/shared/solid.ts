@@ -8,5 +8,6 @@ export const cars = { on: /[?&]car=2\b/.test(`${asked.location?.search ?? ''}${t
 /** Slower than this a car stands, and is a wall like any parked one, whoever sits in it. Metres per second. */
 export const STANDS = 0.6;
 export const standing = (v: Pick<VehicleState, 'velocity'>) => v.velocity[0] ** 2 + v.velocity[2] ** 2 < STANDS * STANDS;
-/** Is there anybody in it who may drive off? Then it is not simply a thing that stands there. */
-export const manned = (v: Pick<VehicleState, 'velocity' | 'occupants'>) => v.occupants.length > 0 && !(cars.on && standing(v));
+/** Is it being driven? Then it is not simply a thing that stands there. As long as it stands it is a wall, whoever sits in it:
+ * friends walked through the car somebody was waiting in. */
+export const manned = (v: Pick<VehicleState, 'velocity' | 'occupants'>) => v.occupants.length > 0 && !standing(v);

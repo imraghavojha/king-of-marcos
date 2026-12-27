@@ -309,7 +309,7 @@ function cleaner(c: C) {
   if (gave && mark(c, 'life/cleaner/gave')) c.act({ reward: 'heal', at: spot(6, PANE[0] + 0.3, PANE[1] + 1.3, 0.05) });
   if (!shy && to === levels[5] && living(c).some((q) => floorOf(q) === 6 && c.posture(q.id) === 'fire' && near(PANE, inTower(q.position[0], q.position[2])) < 7) && mark(c, 'life/cleaner/shy')) c.act({ signal: 'six/lets-go' });
   // Once he is down he goes round the building, the long way, while nobody is looking, and is at the van before them.
-  if (c.id === 'out' && y <= levels[2] + 0.06 && !c.looks(p.position, 70) && !c.near('van', 45) && mark(c, 'life/cleaner/home')) {
+  if (c.id === 'out' && y <= levels[2] + 0.06 && !c.sees(p.position, 70) && !c.near('van', 45) && mark(c, 'life/cleaner/home')) {
     const [x, , z] = areas.van.center, q: Vec3 = [x + 3.4, 0, z + 0.4];
     q[1] = host(c).world.groundHeight(q[0], q[2], areas.van.center[1] + 2);
     p.position = q;

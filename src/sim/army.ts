@@ -44,6 +44,7 @@ import { wallTick } from './walls.ts';
 import { driveTick, goRound } from './drive.ts';
 import { campOf, frontTick, holdBack, inFront, leanOf, Mood, narrow } from './front.ts';
 import { breakIn, flank as wayRound, waysTick } from './ways.ts';
+import { besideCar } from './horse-car.ts';
 import { fit, heed, horsey, storm, stretch, nudge } from '../shared/stride.ts';
 import { gait } from '../shared/gait.ts';
 import { carryOn, face, gear, keep, legs, nearing, uphill, went } from './legs.ts';
@@ -223,7 +224,9 @@ export function spawn(g: Game, spec: Spawn) {
         // Somebody in a pose stands where he was written, also right at a wall. But not in the kerb he hung over until now, and
         // nobody who is on his feet in the middle of a column. Who sits, eats or works may well have a chair or a bench round him.
         room = !spec.pose || oy < y - 0.1 ? 0.28 : ON_FEET.has(spec.pose) ? 0.12 : 0,
-        walled = room > 0 && g.world.blocked(ox, oy, oz, room, 1.66);
+        walled = room > 0 ? g.world.blocked(ox, oy, oz, room, 1.66) :
+          // Not in the middle of a column, a parked car or a piece that has come down, though: a chair is furniture.
+          g.world.blocked(ox, oy + 0.15, oz, 0.05, 0.9) && !(g.world.stopped >= 0 && g.world.boxes[g.world.stopped].panel.furnishing);
       if (walled || !free(ox, oy, oz))
         for (let n = 0; n < 40; n++) {
           const radius = 0.48 * (1 + (n >> 3)),
@@ -344,8 +347,8 @@ function runFrom(g: Game, i: number) {
   if (down && lowest > -Infinity && !full(x, z, x, z) && !g.world.blocked(x, v.y[i], z, 0.06, 1.6)) {
     v.phase[i] = 0.5;
     if (a.attempt[i] < TRIES + DOWN) return void a.attempt[i]++;
-    // He gets up again only for a way that leads somewhere: three steps of it, away from the player.
-    if (!ASIDE.slice(0, 3).some((turn) => [1, 2, 3].every((n) => {
+    // He gets up again only for a way that leads somewhere: three steps of it, away from the player or past him. Whoever was only in the way of others for a moment does not stay down for good.
+    if (!ASIDE.slice(0, 5).some((turn) => [1, 2, 3].every((n) => {
       const X = x + Math.sin(away + turn * side) * STRIDE * n, Z = z + Math.cos(away + turn * side) * STRIDE * n, y = g.world.groundHeight(X, Z, v.y[i] + 0.4);
       return y >= lowest && !full(x, z, X, Z) && !g.world.blocked(X, y, Z, 0.25, 1.6);
     }))) return;
@@ -504,6 +507,7 @@ function strike(g: Game, i: number, p: PlayerState) {
     dx = a.aimX[i] - x,
     dz = a.aimZ[i] - z;
   const d = Math.sqrt(dx * dx + dz * dz);
+  if (u === U.cavalry && p.vehicle !== null && !besideCar(g.s.vehicles[p.vehicle], x, y, z, b.yaw[i])) return;
   if (a.hurl[i]) return hurl(g, i, o);
   if (u >= U.pavise && specialStrike(g, i, p, o)) return;
   if (e === 1 || e === 2 || range(g, i) >= 8) {

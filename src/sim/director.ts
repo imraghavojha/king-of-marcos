@@ -15,7 +15,8 @@ import { formBand } from './bands.ts';
 import { guardOf } from './pressure.ts';
 import { isAlone, strayDone } from './crew.ts';
 import { crewFactor, levelOf, menFactor } from './difficulty.ts';
-import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
+import { WEAPON_STATS } from '../shared/weapons.ts';
+import { carries } from '../shared/supplies.ts';
 import { fit } from '../shared/stride.ts';
 
 export const combinations: Encounter[] = [
@@ -281,7 +282,7 @@ function weak(g: Game) {
     k.guns.forEach((id, j) => {
       const w = WEAPON_STATS[id];
       if (w.reload.length && k.clips[j] >= 0)
-        left += (j === k.slot ? p.ammo + p.reserve : k.clips[j] + k.spare[j]) / startingReserve(id);
+        left += (j === k.slot ? p.ammo + p.reserve : k.clips[j] + k.spare[j]) / carries(id, g.mission.supplies);
     });
     return left / guns.length < 0.3;
   });

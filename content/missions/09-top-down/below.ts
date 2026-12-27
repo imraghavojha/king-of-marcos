@@ -4,7 +4,7 @@ import { anim, unit } from '../../../src/sim/state.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, clearance, floorOf, inTower, spot } from './places.ts';
+import { areas, clearance, floorOf, inTower, moves, spot } from './places.ts';
 import { COLUMNS, near, stay, turn, unaware } from './life.ts';
 import { lines } from './lines.ts';
 import { calm } from './voice.ts';
@@ -63,9 +63,13 @@ export function fetch(c: C) {
     const h = c.person(person);
     if (!h || fetched(c, k)) return;
     if (h.mode === 'carry' && mark(c, 'ward/lifted')) c.act({ signal: 'ward/lifted' });
-    if (near(BEDS[k], inTower(h.position[0], h.position[2])) > 3.2 || Math.abs(h.position[1] - spot(3, 0, 0)[1]) > 2) return;
-    if (h.mode === 'carry') c.act({ person, mode: 'drop' });
-    h.position = spot(3, ...BEDS[k], 0.02);
+    if (since(c, 'ward/down/' + k) < 0) {
+      if (near(BEDS[k], inTower(h.position[0], h.position[2])) > (h.mode === 'carry' ? 2.4 : 3.2) || Math.abs(h.position[1] - spot(3, 0, 0)[1]) > 2) return;
+      if (h.mode === 'carry') c.act({ person, mode: 'drop' });
+      mark(c, 'ward/down/' + k);
+    }
+    // From the shoulders down onto it.
+    if (!moves(h, spot(3, ...BEDS[k], 0.02))) return;
     // Nobody lifts him again: for the engine somebody has him already.
     h.mode = 'drag';
     mark(c, 'ward/bed/' + k);
@@ -120,7 +124,7 @@ export function alone(c: C) {
   const beds = g.s.army.groups.indexOf('wounded');
   for (let i = 0; i < v.count; i++) if (g.s.army.hp[i] > 0 && !v.pose[i] && !v.engine[i] && g.s.army.group[i] !== beds) {
     const [x, y] = inTower(v.x[i], v.z[i]);
-    if (Math.abs(x + 3) < 15 && Math.abs(y + 2) < 15 && v.y[i] > areas.surgeon.center[1] - 1 && !c.looks([v.x[i], v.y[i] + 1.4, v.z[i]], 30)) c.retire(v.id[i]);
+    if (Math.abs(x + 3) < 15 && Math.abs(y + 2) < 15 && v.y[i] > areas.surgeon.center[1] - 1 && !c.sees([v.x[i], v.y[i], v.z[i]], 40)) c.retire(v.id[i]);
   }
 }
 
@@ -283,11 +287,11 @@ export function bearers(c: C) {
   if (h?.mode === 'carry' && mark(c, 'last/up')) c.act({ signal: 'last/up' });
   if (h && !carried(c) && since(c, 'last/up') >= 0 && Math.hypot(h.position[0] - areas.litter.center[0], h.position[2] - areas.litter.center[2]) < 4.4) {
     if (h.mode === 'carry') c.act({ person: 'last', mode: 'drop' });
-    h.position = [...areas.litter.center];
-    h.position[1] += 0.3;
     mark(c, 'last/home');
     c.act({ signal: 'last/home' });
   }
+  // Over the edge of the boot and in, and not there all at once.
+  if (h && carried(c) && c.id !== 'drive' && h.mode !== 'carry' && Math.hypot(h.position[0] - areas.litter.center[0], h.position[2] - areas.litter.center[2]) < 6) moves(h, [areas.litter.center[0], areas.litter.center[1] + 0.3, areas.litter.center[2]]);
   // Somebody has raised a gun. Then it was a war after all.
   if (!g.s.weaponsLowered && since(c, 'ward/pact') > 0.2 && mark(c, 'pact/broken')) {
     c.act({ signal: 'pact/broken' });

@@ -135,7 +135,7 @@ export function hush(c: C) {
     // Those who belong further down stay there, and stand still. The house makes noises they do not like.
     if (OURS.includes(a.groups[a.group[i]])) continue;
     if (LOWER.includes(a.groups[a.group[i]])) freeze(c, i);
-    else if (!c.looks([v.x[i], v.y[i] + 1.4, v.z[i]], 30)) c.retire(v.id[i]);
+    else if (!c.sees([v.x[i], v.y[i], v.z[i]], 45)) c.retire(v.id[i]);
     else freeze(c, i);
   }
 }

@@ -63,7 +63,7 @@ function moves(w: World, x: number, y: number, z: number): number[] {
     for (const k of [0.3, 0.5, 0.7]) rail = Math.max(rail, w.groundHeight(x + a * k, z + b * k, y + 1.94));
     if (rail > y + 0.39 && (rail > y + 1.9 || shut(x + a * 0.6, rail, z + b * 0.6) || shut(x, rail, z))) continue;
     if (rail < y + 0.39 && shut(x + a / 2, y, z + b / 2)) continue;
-    if (up > y + 0.39) { if (!shut(X, up, Z) && !shut(x, up, z)) out.push(X, up, Z, 8 + (up - y) * 2); }
+    if (up > y + 0.39) { if (![0, 0.25, 0.5, 0.75, 1].some((k) => shut(x + a * k, up, z + b * k))) out.push(X, up, Z, 8 + (up - y) * 2); }
     else if (up < y - 0.6 && !shut(X, y, Z) && !shut(X, up, Z)) out.push(X, up, Z, 4 + Math.min(8, y - up));
   }
   return out;

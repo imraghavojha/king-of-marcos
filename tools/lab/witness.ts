@@ -12,6 +12,7 @@ import { isPerson } from '../../src/client/stage/folk/roles.ts';
 import { common } from '../../src/client/stage/common.ts';
 import { Timeline, type Frame, type Score } from '../../src/client/stage/score.ts';
 import { Shock } from '../../src/client/stage/shock.ts';
+import { Arrivals, type Sees } from '../../src/client/stage/arrivals.ts';
 import type { Game } from '../../src/sim/index.ts';
 import { actOf } from '../../src/lab/adapter.ts';
 
@@ -49,14 +50,16 @@ export class Stage {
   private before: Snapshot | null = null;
   private readonly score: Score;
   private readonly shock: Shock | null;
+  private readonly arrivals = new Arrivals();
   constructor(score: Score, shock: Shock | null = new Shock()) { this.score = score; this.shock = shock; }
   /** `film`: a scene is playing. Then everybody does what the scene says. */
-  read(g: Game, s: Snapshot, events: SimEvent[], film = false): Frame {
+  read(g: Game, s: Snapshot, events: SimEvent[], film = false, view?: { sees: Sees; eyes: Vec3[] }): Frame {
     const f = this.line.read(g.mission, s, events);
     common(f, this.before, 1);
     this.score(f);
     this.shock?.events(events);
     if (film) this.shock?.reset(); else this.shock?.apply(f, g.world);
+    if (view) this.arrivals.apply(f, view.sees, view.eyes, g.world, film);
     // The simulation goes on writing into the same objects.
     this.before = { ...s, people: s.people?.map((p) => ({ ...p, position: [...p.position] })) };
     return f;

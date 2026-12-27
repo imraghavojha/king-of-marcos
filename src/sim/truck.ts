@@ -74,6 +74,34 @@ export function runaway(g: Game, v: Car): InputFrame | null {
   return straight;
 }
 
+type Tank = Game['s']['tanks'][number];
+/** The `n`th tank on a car, behind the seats. */
+function lay(v: Car, tank: Tank, n: number) {
+  const back = 1.25 + 0.7 * (n >> 1),
+    side = n % 2 ? 0.35 : -0.35;
+  tank.position = [
+    v.position[0] + Math.sin(v.yaw) * back + Math.cos(v.yaw) * side,
+    v.position[1] + 1.15,
+    v.position[2] + Math.cos(v.yaw) * back - Math.sin(v.yaw) * side,
+  ];
+  tank.velocity = [...v.velocity];
+}
+/**
+ * What lies on a car is where the car is, whoever moved it: a car that a mission holds, or that somebody pushes out of the way, is not
+ * asked in drive(), and two bottles of gas hung in the air where it had stood.
+ */
+export function laden(g: Game) {
+  const { tanks, vehicles } = g.s;
+  if (!tanks.length) return;
+  const many = new Map<number, number>();
+  for (const tank of tanks) {
+    const v = tank.on === undefined ? undefined : vehicles[tank.on];
+    if (!v) continue;
+    const n = many.get(v.id) ?? 0;
+    many.set(v.id, n + 1);
+    lay(v, tank, n);
+  }
+}
 /** After it has moved. `before` and `after`: how fast it went, and how fast it will go once it has lost what it is losing. */
 export function rolled(g: Game, v: Car, before: number, after: number) {
   const s = g.s;
@@ -91,15 +119,7 @@ export function rolled(g: Game, v: Car, before: number, after: number) {
       }
     }
     if (tank.on !== v.id) continue;
-    const back = 1.25 + 0.7 * (cargo >> 1),
-      side = cargo % 2 ? 0.35 : -0.35;
-    cargo++;
-    tank.position = [
-      v.position[0] + Math.sin(v.yaw) * back + Math.cos(v.yaw) * side,
-      v.position[1] + 1.15,
-      v.position[2] + Math.cos(v.yaw) * back - Math.sin(v.yaw) * side,
-    ];
-    tank.velocity = [...v.velocity];
+    lay(v, tank, cargo++);
   }
   if (!v.runaway || s.time <= v.runaway - LASTS) return;
   const lost = before - after;

@@ -6,7 +6,7 @@ import { areas, beside, coldLine, HEAD, indoors } from './places.ts';
 import { alive, bring, endSupper, finish, flat, gestures, how, over } from './table.ts';
 import { beaten, rise, settle } from './boss.ts';
 import { LEAD, letGo, T, upend, YET } from './sign.ts';
-import { lull, slotsOf, walk } from './ride.ts';
+import { lull, slotsOf, tries, walk } from './ride.ts';
 import { cutNets } from './life.ts';
 import { lines } from './lines.ts';
 
@@ -210,10 +210,10 @@ export function van(c: C) {
   const v = c.vehicle('van');
   if (!v) return;
   const g = host(c);
-  for (const p of g.s.players) if (p.vehicle === v.id) {
-    exit(g, p);
-    if (mark(c, 'said/van')) c.act(lines.van1);
-  }
+  // Shut for everybody: who got in was put out again on the other side of it, four metres further.
+  c.counters['shut/' + v.id] = c.tick + 2;
+  for (const p of g.s.players) if (p.vehicle === v.id) exit(g, p);
+  if (tries(c, v) && mark(c, 'said/van')) c.act(lines.van1);
   if (c.counters['van/go'] === undefined) return;
   if (mark(c, 'van/left')) {
     g.s.people = g.s.people.filter((h) => h.id !== 'cook' && !(h.id === 'boy' && c.counters['boy/ours'] !== undefined));

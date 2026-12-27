@@ -240,7 +240,8 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
       u = w = r = vy = vp = vr = 0;
       for (const k of TREAD) c[k] = 0;
       c.yaw = yaw; c.yawRate = c.rise = c.pitchRate = c.rollRate = 0;
-      return finish(v, c, x0, y0, z0, x0, z0, 0, 0);
+      partly(v, W, x0, y0, z0, s0, c0, m);
+      return finish(v, c, x0, y0, z0, x0 + freed.x, z0 + freed.z, 0, 0);
     }
   }
 
@@ -367,7 +368,9 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   const water = W.waterHeight?.(body.x, body.z) ?? -Infinity;
   if (water > up + 0.65) { u *= 0.89; w *= 0.89; }
   c.yaw = yaw; c.yawRate = body.turn; c.pitch = pitch; c.pitchRate = vp; c.roll = roll; c.rollRate = vr; c.rise = vy;
-  finish(v, c, x0, y0, z0, body.x + sine(yaw) * ahead, body.z + cosine(yaw) * ahead, u, w, up);
+  const sy = sine(yaw), cy = cosine(yaw), ex = body.x + sy * ahead, ez = body.z + cy * ahead;
+  partly(v, W, ex, up, ez, sy, cy, m);
+  finish(v, c, x0, y0, z0, ex + freed.x, ez + freed.z, u, w, up);
 }
 
 /** Centre of mass, heading and yaw rate while a step looks for its end. */
@@ -447,6 +450,47 @@ function meet<T extends DrivingState>(v: T, s: CarSpec, W: VehicleWorld, oldX: n
       const push = hit.push / M, lat = (x - way.x * r - o.position[0]) * way.z - (z - way.z * r - o.position[2]) * way.x;
       shove?.(o, -way.x * push, -way.z * push, (-lat * hit.push) / (M * O.length * O.length * 0.45), blow);
     }
+  }
+}
+/** How much of a step goes into getting out of another car, metres at most and as a share of what is still in it, and what they may touch. */
+const OUT = 0.12, EASES = 0.6, TOUCHING = 0.03;
+/** So deep two cars nobody sits in may stand in each other: a mission has put them there. */
+const PLACED = 0.2;
+export const freed = { x: 0, z: 0 };
+/**
+ * A blow changes how fast two cars go, and not where they are: whoever kept his foot down stood two metres deep in the other one, and both
+ * stayed there after everybody had got out. So whoever is in another car goes out of it by the shortest way, the lighter one more of it,
+ * unless a wall is there. Two horses do the same; a horse and a car are sim/horse-car.ts. Into `freed`, metres. The other one does its own part when its turn comes.
+ */
+export function partly(v: DrivingState, W: VehicleWorld, x: number, y: number, z: number, sy: number, cy: number, m: number) {
+  freed.x = freed.z = 0;
+  if (!W.boats) return;
+  const H = handling[v.kind];
+  for (const o of W.boats) {
+    if (o.id === v.id || o.held !== undefined || o.kind === 'glassBoat' || (o.kind === 'horse') !== (v.kind === 'horse')) continue;
+    // Whoever a mission sends along a way of its own follows that and nothing else. The empty car in front of it gives way.
+    const empty = !v.occupants.length && !o.occupants.length, comes = empty && !!(o as { route?: unknown }).route;
+    if (empty && (v as { route?: unknown }).route) continue;
+    const O = handling[o.kind], dx = x + freed.x - o.position[0], dz = z + freed.z - o.position[2], near = H.length + H.width + O.length + O.width;
+    if (dx * dx + dz * dz > near * near || Math.abs(o.position[1] - y) > 1.6) continue;
+    const exact = o.chassis && hasTyres(o.kind) ? yawOf(o.chassis) : null;
+    const os = exact === null ? 2 * o.rotation[1] * o.rotation[3] : sine(exact), oc = exact === null ? 1 - 2 * o.rotation[1] * o.rotation[1] : cosine(exact);
+    // Two boxes seen from above: the side on which they are the least in each other.
+    const turned = Math.abs(sy * os + cy * oc), aside = Math.abs(cy * os - sy * oc);
+    let deep = 99, nx = 0, nz = 0;
+    for (let k = 0; k < 4; k++) {
+      const ax = k === 0 ? sy : k === 1 ? cy : k === 2 ? os : oc, az = k === 0 ? cy : k === 1 ? -sy : k === 2 ? oc : -os, along = k % 2 === 0;
+      const mine = k < 2 ? (along ? H.length : H.width) : along ? H.length * turned + H.width * aside : H.length * aside + H.width * turned;
+      const his = k > 1 ? (along ? O.length : O.width) : along ? O.length * turned + O.width * aside : O.length * aside + O.width * turned;
+      const far = dx * ax + dz * az, over = mine + his - Math.abs(far);
+      if (over < deep) { deep = over; nx = far < 0 ? -ax : ax; nz = far < 0 ? -az : az; }
+      if (over <= 0) break;
+    }
+    if (deep <= (empty && !comes ? PLACED : TOUCHING)) continue;
+    const M = heft(o), step = Math.min(OUT, deep * EASES * (comes ? 1 : Math.min(1, (1.4 * M) / (m + M)))), X = x + freed.x + nx * step, Z = z + freed.z + nz * step, reach = Math.max(0, H.length - H.width);
+    let free = true;
+    for (let k = -1; k < 2 && free; k++) if (W.blocked?.(X - sy * reach * k, y, Z - cy * reach * k, H.width, 1.5, true)) free = false;
+    if (free) { freed.x += nx * step; freed.z += nz * step; }
   }
 }
 const hit = { push: 0 };

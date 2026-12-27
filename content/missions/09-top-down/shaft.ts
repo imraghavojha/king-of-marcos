@@ -111,7 +111,7 @@ function chase(c: C) {
   if (loaded(c) || !living(c).some((p) => floorOf(p) === 5)) return;
   for (const [lot, { at, units }] of AFTER.entries()) {
     const many = c.players.length > 2, k = many ? 1 - lot : lot, x = k ? HILL : POND, starts = many && lot ? at - SOONER : at;
-    if (t < starts || t > starts + 25 || c.looks(spot(6, x, 0.6, 1.4), 40) || !mark(c, 'five/after/' + k)) continue;
+    if (t < starts || t > starts + 25 || c.sees(spot(6, x, 0.6, 0), 40) || !mark(c, 'five/after/' + k)) continue;
     c.act({ signal: 'five/after/' + k });
     if (k) c.act({ collapse: HEAP6 });
     // One more for each friend.
@@ -157,7 +157,7 @@ function lose(c: C) {
   if (mark(c, 'lift/lost')) c.act({ director: false });
   if (c.tick % 15) return;
   const { army: a } = host(c).s, v = a.view;
-  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && v.y[i] > levels[3] - 0.5 && Math.hypot(...inTower(v.x[i], v.z[i])) < 24 && !c.looks([v.x[i], v.y[i] + 1.4, v.z[i]], 30)) c.retire(v.id[i]);
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && v.y[i] > levels[3] - 0.5 && Math.hypot(...inTower(v.x[i], v.z[i])) < 24 && !c.sees([v.x[i], v.y[i], v.z[i]], 30)) c.retire(v.id[i]);
 }
 /** It does not leave without anybody. Whoever dawdles is pulled on by the collar. */
 function board(c: C) {
@@ -273,7 +273,10 @@ function ride(c: C) {
   // He stands beside them, wherever that is by now.
   if (guard && since(c, 'guard/follows') >= 0) {
     guard.mode = 'wait';
-    guard.position = spot(5, SHAFT.x + 1.2, SHAFT.front - 2.7, -depth(c));
+    const to = spot(5, SHAFT.x + 1.2, SHAFT.front - 2.7, -depth(c)), dx = to[0] - guard.position[0], dz = to[2] - guard.position[2], far = Math.hypot(dx, dz);
+    // The last steps to it he runs. From another floor nobody sees him come.
+    const k = far > 0.12 && far < 9 && Math.abs(guard.position[1] - to[1]) < 2.4 ? 3.6 / 30 / far : 1;
+    guard.position = k < 1 ? [guard.position[0] + dx * k, to[1], guard.position[2] + dz * k] : to;
   }
   if (!fast && t < ENDS) loaders(c, t);
   if (!fast) falls(c, t), caught(c, t), hands(c, t);

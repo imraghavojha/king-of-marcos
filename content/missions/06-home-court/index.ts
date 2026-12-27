@@ -43,7 +43,7 @@ const life = [laces, register, pilgrim, saint, father, ring, ball, hound, horn, 
 const AROUND = ['outside', 'yard', 'northSide', 'jowers'];
 
 export default {
-  id: '06-home-court', voices,
+  id: '06-home-court', supplies: 'army', voices,
   day: 4,
   contingent: 'pilgrims',
   // In the dark one listens for the doors. Nobody rings.

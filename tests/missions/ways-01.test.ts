@@ -69,3 +69,24 @@ test('every runner lane clears the trunks and posts between the car row and the 
     }
   }
 });
+
+test('whoever drops from the balcony and comes in again below is led out, and not up the stairs again', { skip: built ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
+  const { levelFor } = await import('../../tools/lab/level.ts'), { Session } = await import('../../src/lab/session.ts'), level = await levelFor('01-quiet-hours');
+  for (const act of ['home', 'run']) {
+    const { game } = new Session({ mission: '01-quiet-hours', seed: 1, players: [{ id: 0, character: 'raghav', name: '' }], act }, level()), me = game.s.players[0], mate = () => game.s.people.find((p) => p.id === 'mate')!;
+    for (let i = 0; i < (act === 'home' ? 760 : 60); i++) game.tick();
+    me.position = [3508.5, -31.86, -278.2]; me.velocity = [0, 0, 0];
+    let met = 0, high = -99;
+    for (let i = 0; i < 1500; i++) {
+      game.tick(); const [x, y, z] = mate().position, d = Math.hypot(x - me.position[0], z - me.position[2]);
+      if (!met && Math.abs(y - me.position[1]) < 0.6 && d < 8) met = i + 1;
+      // Eight seconds beside somebody who does not move, and he waits: a step, and he goes on.
+      if (met && i === met + 60) me.position = [3509.6, -31.86, -278.2];
+      if (met) high = Math.max(high, y);
+    }
+    const [x, y, z] = mate().position;
+    assert.ok(met && met < 1200, `${act}: he comes down to him: ${met}`);
+    assert.ok(high < -31, `${act}: he goes up again to ${high.toFixed(1)}`);
+    assert.ok(x > 3511 && Math.abs(y + 31.86) < 0.6, `${act}: he waits at ${x.toFixed(1)} ${y.toFixed(1)} ${z.toFixed(1)}`);
+  }
+});

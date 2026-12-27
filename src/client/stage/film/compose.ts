@@ -86,12 +86,18 @@ export const bus = (v: Car) => v.kind === 'bus' && v.health > 0;
 export const face = (goal: Vec3): Shot['place'] => seated(goal, 1.05);
 /** The same, but in a car the frame is the car's own, z to its back: `from: [0.44, -0.1, -0.7]` is a camera on the dashboard, inside the glass. */
 export const cab = (goal: Vec3): Shot['place'] => seated(goal, 0);
-const seated = (goal: Vec3, turn: number): Shot['place'] => (ctx, head) => {
+/** Where a head is in the car it sits in. Both as they are drawn in one and the same picture: a car goes half a metre from one to the next, and the lens stood in his neck instead of on the dashboard. */
+export interface Riding { car: number; at: Vec3 }
+export function riding(ctx: ClientContext, head: Vec3): Riding | null {
+  const car = ctx.local?.state.vehicle ?? null; if (car === null || !ctx.snapshot?.vehicles.some((v) => v.id === car)) return null;
+  const { origin: o, yaw } = aboard(ctx, (v) => v.id === car, { origin: head, yaw: 0 }), c = Math.cos(yaw), q = Math.sin(yaw), dx = head[0] - o[0], dz = head[2] - o[2];
+  return { car, at: [dx * c - dz * q, head[1] - o[1], dx * q + dz * c] };
+}
+const seated = (goal: Vec3, turn: number): Shot['place'] => (ctx, head, last) => {
   const id = ctx.local?.state.vehicle ?? null, car = id === null ? undefined : ctx.snapshot?.vehicles.find((v) => v.id === id);
   if (!car) return { origin: head, yaw: Math.atan2(head[0] - goal[0], head[2] - goal[2]) };
-  // Where the head is in the car. The camera rides along if it still rolls.
-  const still = aboard(ctx, (v) => v.id === id, { origin: head, yaw: 0 }), o = still.origin, c = Math.cos(still.yaw), q = Math.sin(still.yaw), dx = head[0] - o[0], dz = head[2] - o[2];
-  const seat = aboard(ctx, (v) => v.id === id, { origin: head, yaw: 0 }, [dx * c - dz * q, head[1] - o[1], dx * q + dz * c]);
+  // The camera rides along if it still rolls.
+  const at = (last?.car === id ? last : riding(ctx, head))?.at, seat = aboard(ctx, (v) => v.id === id, { origin: head, yaw: 0 }, at);
   return { get origin() { return seat.origin; }, get yaw() { return seat.yaw + turn; } };
 };
 /** For scenes that happen wherever the player stands: x to their right, y up from their feet, z behind them. */

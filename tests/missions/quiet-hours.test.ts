@@ -202,7 +202,7 @@ test('the roommate, and the friend of a crew, are heard from where they stand', 
   frame.s.players.push({ ...frame.s.players[0], id: 1 });
   assert.equal(voice().entity, 'person:runner0');
 });
-test('with the cables the friend leads round the shutter that has come down, not into it', { skip: built ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
+test('with the cables the friend leads through the street doors to the front drive', { skip: built ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
   const { Session } = await import('../../src/lab/session.ts'), { levelFor } = await import('../../tools/lab/level.ts'), { front4 } = await import('../../content/missions/01-quiet-hours/places.ts'), { Button: B } = await import('../../src/shared/types.ts');
   const s = new Session({ mission: M.id, seed: 1, act: 'armed', players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor(M.id))()), g = s.game.s, door = front4(-1.75, -2.2), me = g.players[0];
   s.do({ do: 'god', on: true });
@@ -220,24 +220,46 @@ test('with the cables the friend leads round the shutter that has come down, not
     if (taken < 0 && g.props.find((p) => p.id === 'leads')?.active === false) taken = t;
     if (taken < 0) continue;
     nearest = Math.min(nearest, Math.hypot(mate.position[0] - door[0], mate.position[2] - door[2]));
-    end = Math.hypot(mate.position[0] - 3616.8, mate.position[2] + 374.6);
+    end = Math.hypot(mate.position[0] - 3494, mate.position[2] + 397);
   }
   assert.ok(taken >= 0, 'the cables were never taken');
   assert.ok(nearest > 6, `he came within ${nearest.toFixed(1)} m of the closed shutter`);
   assert.ok(end < 12, `he got no nearer to the truck than ${end.toFixed(0)} m`);
 });
-// The marker once pointed through steel: 24 m to the truck in a straight line, and between them the shutter that had come down. Whoever trusted it stood there for ever.
-test('whoever came through building 4 is shown round it, never through the closed shutter', async () => {
-  const { homeward } = await import('../../content/missions/01-quiet-hours/guide.ts'), { front4 } = await import('../../content/missions/01-quiet-hours/places.ts');
-  const truck: Vec3 = [3612.5, -32.8, -372], at = (position: Vec3, came = 1) => homeward({ counters: { 'way/came': came }, players: [{ id: 0, health: 100, position }] } as never, truck);
-  const far = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
-  // All over the hall and the corridor: out by the west door, not to the shutter.
-  for (const [a, c] of [[-3, -2], [-6, 0], [-10, -3], [-12.6, 2.6], [-12.6, 20], [-12.6, -10]]) assert.ok(far(at(front4(a, c)), front4(-2, -2.2)) > 25, `${a},${c}: ${at(front4(a, c))}`);
-  // Outside, by the pool, the way goes on, and across the car park it is the truck.
-  assert.notDeepEqual(at([3550, -32, -354]), truck);
-  assert.deepEqual(at([3592, -32, -353]), truck);
-  // Whoever came another way has no shutter before them.
-  assert.deepEqual(at(front4(-6, 0), 0), truck);
+test('the pickup, bonnet, family and lead car line up before ignition', async () => {
+  const { START, FAMILY, truckAt, truckYaw, on, along, areas } = await import('../../content/missions/01-quiet-hours/places.ts');
+  const { departure, S } = await import('../../content/missions/01-quiet-hours/drive.ts');
+  assert.deepEqual(on(START).at, truckAt);
+  assert.ok(Math.abs(on(START).yaw - truckYaw) < 1e-8);
+  assert.ok(START > 165 && START < 166 && FAMILY > START && FAMILY < START + 23);
+  assert.ok(S.patrol > START + 60);
+  assert.ok(Math.abs(along(areas.hood.center).s - START - 3.1) < 0.01);
+  for (const tag of ['theirs', 'escape', 'patrol']) {
+    const car = departure.find((a) => 'vehicle' in a && a.tag === tag);
+    assert.ok(car && 'vehicle' in car && typeof car.at !== 'string');
+    assert.ok(along(car.at).s > START + 10);
+  }
+});
+test('the cables cross the lounge, turn at the porch and pass west of the sign', async () => {
+  const { homeward } = await import('../../content/missions/01-quiet-hours/guide.ts');
+  const { truckAt } = await import('../../content/missions/01-quiet-hours/places.ts');
+  const at = (position: Vec3) => homeward({ counters: {}, players: [{ id: 0, health: 100, position }] } as never, truckAt);
+  assert.deepEqual(at([3514.8, -31.9, -363.3]), [3509.5, -31.9, -363.5]);
+  assert.deepEqual(at([3509, -31.9, -364]), [3503.5, -32.1, -370.5]);
+  assert.deepEqual(at([3504, -32, -371]), [3504.5, -32.3, -382.5]);
+  assert.deepEqual(at([3504, -32.3, -383]), truckAt);
+});
+test('the header waits for the last body, even when dragged or carried', async () => {
+  const { clearOfClub } = await import('../../content/missions/01-quiet-hours/index.ts');
+  const lounge = [3514, -31.9, -363], desk = [3524, -31.9, -366];
+  const trailer = { position: desk, health: 0, stance: 'downed', draggedBy: 0 };
+  const carried = { position: desk };
+  const crew = { players: [{ position: lounge, carrying: 'ana' }, trailer], person: () => carried };
+  assert.equal(clearOfClub(crew as never), false);
+  trailer.position = lounge;
+  assert.equal(clearOfClub(crew as never), false);
+  carried.position = lounge;
+  assert.equal(clearOfClub(crew as never), true);
 });
 // In the first fight five neighbours, the mechanic and the friend stood between the rifle and the men it was for.
 for (const crew of [1, 2])
@@ -400,5 +422,21 @@ test('the lead car clears the parked escape car, the fallen wreck and the bus', 
         return Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) > radius(p.yaw, CARS.sedan!) + radius(q.yaw, q.spec) + 0.25;
       }), 'body overlap at ' + s);
     }
+  }
+});
+
+test('the mechanic takes 90 s alone or 75 with the clips held, even with four hands', async () => {
+  const { charge } = await import('../../content/missions/01-quiet-hours/index.ts');
+  const level = (elapsed: number, work: number) => charge({ elapsed, work: () => work } as never);
+  assert.ok(level(74.99, 1) < 1);
+  assert.equal(level(75, 1), 1);
+  assert.ok(level(89.99, 0) < 1);
+  assert.equal(level(90, 0), 1);
+});
+
+test('time in earlier acts cannot complete the later truck objective', () => {
+  const truck = M.acts!.find((a) => a.id === 'truck')!;
+  for (const id of ['home', 'run', 'armed']) {
+    assert.equal(truck.done({ id, elapsed: 120, work: () => 0 } as never), false);
   }
 });

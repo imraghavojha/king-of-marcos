@@ -414,7 +414,7 @@ function people(c: C) {
     const h = c.person(id)!;
     if (climbsOut(c, id)) return;
     const back = Math.floor(k / 2) * 1.15 + 0.2, base = along(c, n['rd/at'] - back / STEP), next = along(c, n['rd/at'] - back / STEP + 1.5);
-    const d = Math.max(0.01, flat(base, next)), side = (k % 2 ? 0.45 : -0.45) * (walkers.length > 1 ? 1 : 0), car = towardsCar(c, id), to: Vec3 = car ?? (d < 0.05 ? base : [base[0] + ((next[2] - base[2]) / d) * side, base[1], base[2] - ((next[0] - base[0]) / d) * side]);
+    const d = Math.max(0.01, flat(base, next)), side = (k % 2 ? 0.45 : -0.45) * (walkers.length > 1 ? 1 : 0), car = towardsCar(c, id), to: Vec3 = car ?? roundCars(c, d < 0.05 ? base : [base[0] + ((next[2] - base[2]) / d) * side, base[1], base[2] - ((next[0] - base[0]) / d) * side], 9);
     const far = flat(h.position, to), errand = g.s.errands[id];
     if (why === 'down' || why === 'fear') { h.mode = 'hide'; h.hideAt = [...h.position]; delete g.s.errands[id]; return; }
     if (h.mode !== 'wait') h.mode = 'wait';
@@ -479,13 +479,14 @@ function climbsOut(c: C, id: string) {
   else for (const q of ['', 'x', 'z']) delete n['rd/off/' + q + id];
   return true;
 }
-/** Nobody walks through a car, also not through one with somebody at the wheel. */
-function roundCars(c: C, p: Vec3): Vec3 {
+/** Nobody walks through a car, also not through one with somebody at the wheel. `most`: metres in one step. A place where somebody is to stand goes
+ *  all the way out at once: they walked into the standing cart as fast as they were pushed out of it. */
+function roundCars(c: C, p: Vec3, most = 0.12): Vec3 {
   for (const v of host(c).s.vehicles) {
     if (v.kind === 'horse' || Math.abs(v.position[1] - p[1]) > 1.6 || flat(v.position, p) > 6) continue;
     const [x, z] = fromCar(v, p), dx = handling[v.kind].width + 0.32 - Math.abs(x), dz = handling[v.kind].length + 0.32 - Math.abs(z);
     if (dx <= 0 || dz <= 0) continue;
-    const by = Math.min(0.12, dx, dz), out = dx < dz ? inCar(v, [x + (x < 0 ? -by : by), 0, z]) : inCar(v, [x, 0, z + (z < 0 ? -by : by)]);
+    const by = Math.min(most, dx, dz), out = dx < dz ? inCar(v, [x + (x < 0 ? -by : by), 0, z]) : inCar(v, [x, 0, z + (z < 0 ? -by : by)]);
     if (!host(c).world.blocked(out[0], p[1] + 0.05, out[2], 0.24, 1.5)) p = [out[0], p[1], out[2]];
   }
   return p;

@@ -62,12 +62,12 @@ const looks: Record<number, Look> = {
     hang: [{ model: 'sheet', up: 2.2, size: 0.62 }],
     cover: { model: 'sheet', size: 2.3 },
   },
-  // Nobody ever used this one. Chairs still in their plastic, in rows, and the windows are clean.
+  // Nobody ever used this one. New chairs in rows, parcels nobody has opened, and the windows are clean.
   9: {
-    walls: [[['parcel', 0, 0.02, 0.1, 0.4, 1.3]], [['chair', 0, 0, 0, 0], ['sheet', 0, 0.62, 0.05, 0, 0.42]], [['parcel', -0.2, 0.02, 0, 0.2, 1.4], ['parcel', 0.25, 0.02, 0.05, 0.9, 1.2]]],
+    walls: [[['parcel', 0, 0.02, 0.1, 0.4, 1.3]], [['chair', 0, 0, 0, 0]], [['parcel', -0.2, 0.02, 0, 0.2, 1.4], ['parcel', 0.25, 0.02, 0.05, 0.9, 1.2]]],
     room: [
-      ...along((x): Piece[] => [-0.8, 0, 0.8].flatMap((s): Piece[] => [['chair', x + s, WALL, 0, Math.PI], ['sheet', x + s, WALL + 0.02, 0.58, Math.PI, 0.32, 0.25]])),
-      ...offices((x): Piece[] => [['chair', x - 0.5, 7.7, 0, Math.PI], ['sheet', x - 0.5, 7.72, 0.58, Math.PI, 0.32, 0.25], ['chair', x + 0.5, 7.7, 0, Math.PI], ['sheet', x + 0.5, 7.72, 0.58, Math.PI, 0.32, 0.25], ['parcel', x + 1.9, 10.8, 0, 0.1, 1.5]]),
+      ...along((x): Piece[] => [-0.8, 0, 0.8].flatMap((s): Piece[] => [['chair', x + s, WALL, 0, Math.PI]])),
+      ...offices((x): Piece[] => [['chair', x - 0.5, 7.7, 0, Math.PI], ['chair', x + 0.5, 7.7, 0, Math.PI], ['parcel', x + 1.9, 10.8, 0, 0.1, 1.5]]),
     ],
   },
   // The floor they barricaded. Desks and doors on their edge, planks over every window but the eastern ones.

@@ -6,6 +6,7 @@ import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { ahead, along, FAMILY, lane, leg, on, progress, START, truckAt } from './places.ts';
 import { lead } from '../../../src/sim/mover.ts';
+import { watched } from '../../../src/sim/entrance.ts';
 import { leaves } from './riders.ts';
 import { lines } from './lines.ts';
 import { hard } from './ease.ts';
@@ -13,7 +14,7 @@ import { hard } from './ease.ts';
 // The drive. Model: the first drive in The Last of Us. Every hundred metres something is going on, and it has a cause.
 // Most of it happens whether somebody looks or not. All distances are metres from the lot, see `out` in places.ts.
 //
-//   90 family     They load a car and wave. The riders are there before you are.
+//  178 family     They load a car and wave. The riders are there before you are.
 //  230 patrol     A police car on its side. Its lights still turn.
 //  330 column     Thirty men cross the road. Through them, or behind them.
 //  430 house      The end of a block burns from the ground to the roof.
@@ -61,7 +62,7 @@ export function onward(c: C): Vec3 {
     return door();
   const here = along(p, reached(c));
   if (here.off > 45 && reached(c) < 208 && (p[2] > -235 || p[0] > 3645)) return ahead(p, c.counters.leg ?? leg(p));
-  // Shorter round the corner of building 4, or people cut it.
+  // Keep the first turn at the gate in sight.
   const s = Math.max(reached(c) - 20, here.s);
   return here.s < 200 ? on(s + 22).at : roadBeacon(s);
 }
@@ -147,6 +148,8 @@ function scare(c: C, at: Vec3) {
     near = new Set<string>(),
     close = (i: number) => far(at, [v.x[i], 0, v.z[i]]) < 45 || c.players.some((p) => far(p.position, [v.x[i], 0, v.z[i]]) < 25);
   for (let i = 0; i < v.count; i++) if (army.hp[i] > 0 && close(i)) near.add(army.groups[army.group[i]]);
+  // Those four come for the truck, whatever it sounds like. Afterwards they are like all others.
+  if (c.counters['drive/ridersIn'] !== undefined && c.counters['drive/after'] === undefined) near.delete('overrun');
   for (const group of near) if (group) c.act({ group, pose: 'flee' });
 }
 /** Counts how far they have come. Never less than before. */
@@ -176,24 +179,27 @@ const gallop = (c: C, i: number, from: number, side: number, pace: number, back 
 const ride = (c: C, group: string, count: number, s: number) =>
   c.act({ spawn: { unit: 'cavalry', at: on(s, 5).at, count, fixed: true, group, contingent: 'orsola', pose: 'guard', yaw: on(s).yaw } });
 
-/** They come round the corner ahead, in front of everybody's eyes, and the family is in between. Then they are yours. */
+// Ride in along Aquarena. The first part of the approach is beyond the
+// gate. Sound the warning when the riders reach the bend, not at ignition.
+const approach = S.family + 108;
 function overrun(c: C) {
-  if (reached(c) < S.family - 58 || reached(c) > S.family + 120) return;
-  if (mark(c, 'drive/overrun')) {
-    ride(c, 'overrun', 4, S.family + 42);
-    c.act({ signal: 'road/overrun' });
+  if (c.counters['drive/ridersIn'] === undefined) {
+    if (reached(c) > START + 12 || c.players.some((p) => far(p.position, on(approach, 5).at) < 85)) return;
+    mark(c, 'drive/ridersIn');
+    ride(c, 'overrun', 4, approach);
   }
-  const t = since(c, 'drive/overrun');
+  const t = since(c, 'drive/ridersIn') - (approach - S.family - 42) / 15;
   if (t > 4.6) {
     if (mark(c, 'drive/after')) c.act({ group: 'overrun', pose: 'join' });
     return;
   }
-  // Two of them have torches for whoever will not open, and a car full of blankets.
+  if (t >= 0 && mark(c, 'drive/overrun')) c.act({ signal: 'road/overrun' });
   if (t > 3.2 && mark(c, 'drive/burns')) {
     c.act({ blast: on(S.family + 4, 7).at, radius: 3, kind: 'firePot', damage: 0 });
-    c.vehicle('theirs')!.health = 0;
+    const car = c.vehicle('theirs');
+    if (car) car.health = 0;
   }
-  men(c, 'overrun').forEach((i, k) => gallop(c, i, S.family + 42 + 3.5 * k, [2.6, -2.6, 0.4, -4.4][k % 4], 15));
+  men(c, 'overrun').forEach((i, k) => gallop(c, i, approach + 3.5 * k, [2.6, -2.6, 0.4, -4.4][k % 4], 15));
   if (t > 2.1) for (const person of ['father', 'daughter']) if (c.person(person) && mark(c, 'drive/' + person)) c.act({ person, mode: 'hide' });
 }
 /** A stone comes down on an empty car ahead of them. The car turns over once in the air and lies across the right lane. */
@@ -222,21 +228,29 @@ function stone(c: C) {
     turn = yaw + 1.45 * t,
     roll = Math.PI * t,
     [sy, cy, sr, cr] = [Math.sin(turn / 2), Math.cos(turn / 2), Math.sin(roll), Math.cos(roll)];
+  // placed: the truck on its way through the air, a point of one curve after another.
   car.position = [at[0], host(c).world.groundHeight(at[0], at[2], at[1] + 1.4) + 2.7 * Math.sin(Math.PI * t), at[2]];
   car.yaw = turn;
   // Once round, and back on what is left of its wheels.
   car.rotation = t > 0.99 ? [0, sy, 0, cy] : [sy * sr, cr * sy, cy * sr, cy * cr];
 }
+/** Metres along the road where riders can begin who come from behind: here, or so much further back that nobody sees it. With one car there is
+ * nobody behind it. With two they stood there all at once, a horse's length before the second. */
+function unseenBack(c: C, s: number) {
+  for (let far = 0; far <= 90; far += 5) if ([0, 6, 12].every((more) => !watched(host(c), ...on(s - far - more, 0).at))) return s - far;
+  return s;
+}
 /** The hunt comes up the verge from behind the runners. */
 function hunters(c: C) {
   if (reached(c) < S.runners - 76) return;
-  if (mark(c, 'drive/hunters')) ride(c, 'hunters1', 4, S.runners - 82);
+  const n = c.counters, begin = S.runners - 82, lasts = 6.5;
+  if (mark(c, 'drive/hunters')) ride(c, 'hunters1', 4, (n['drive/hunters/at'] = unseenBack(c, begin)));
   const t = since(c, 'drive/hunters');
-  if (t > 6.5) {
+  if (t > lasts) {
     if (mark(c, 'drive/hunters2')) c.act({ group: 'hunters1', pose: 'join' });
     return;
   }
-  men(c, 'hunters1').forEach((i, k) => gallop(c, i, S.runners - 82 - 4 * k, [-3.9, 4.6, -5.6, 6.4][k % 4], 11.5, false));
+  men(c, 'hunters1').forEach((i, k) => gallop(c, i, n['drive/hunters/at'] - 4 * k, [-3.9, 4.6, -5.6, 6.4][k % 4], 11.5 + (begin - n['drive/hunters/at']) / lasts, false));
 }
 /** They overtake on the verge, look into the car, cross over in front of the bonnet and jump the ditch. */
 function overtake(c: C) {
@@ -245,13 +259,14 @@ function overtake(c: C) {
   if (counters['drive/beside'] === undefined) {
     if (reached(c) < S.riders || !car) return;
     mark(c, 'drive/beside');
-    counters['drive/at'] = reached(c) - 23;
-    ride(c, 'beside', 4, reached(c) - 23);
+    ride(c, 'beside', 4, (counters['drive/at'] = unseenBack(c, reached(c) - 23)));
+    // They have to make up for it before they are beside the car.
+    counters['drive/more'] = (reached(c) - 23 - counters['drive/at']) / 4.6;
     c.act({ signal: 'road/riders' });
   }
   const t = since(c, 'drive/beside');
   // As fast as the car and a little more, whatever it does. Nobody can shake them off for these seconds. Behind the ditch they ride on until nobody sees them.
-  const pace = t > 9.5 ? 7 : Math.max(7, Math.min(24, (car?.speed ?? 0) + (t < 4.6 ? 6.5 : 8)));
+  const pace = t > 9.5 ? 7 : Math.max(7, Math.min(24, (car?.speed ?? 0) + (t < 4.6 ? 6.5 : 8))) + (t < 4.6 ? counters['drive/more'] : 0);
   men(c, 'beside').forEach((i, k) => {
     const over = Math.max(0, Math.min(1, (t - 5.2 - 0.35 * k) / 1.5)),
       gone = Math.max(0, t - 6.7 - 0.35 * k),
@@ -308,10 +323,7 @@ export function convoyPose(travel: number) {
   const center = (s: number) => {
     const bend = (at: number, width: number) => 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, Math.abs(s - at) / width));
     const side =
-      -2 * bend(70, 17) -
-      3.2 * bend(103, 20) +
-      1.1 * bend(162, 16) -
-      7.3 * bend(S.stone + 2, 36) +
+      -7.3 * bend(S.stone + 2, 36) +
       0.75 * bend(777, 18) -
       3.7 * bend(524, 24) -
       3 * bend(881, 28) -
@@ -328,7 +340,16 @@ export function convoyPose(travel: number) {
   const yaw = Math.atan2(from.x - to.x, from.z - to.z);
   return { x, y, z, yaw };
 }
+export function tipPatrol(c: C) {
+  if (!mark(c, 'drive/patrol')) return;
+  const car = c.vehicle('patrol');
+  if (!car) return;
+  const half = Math.SQRT1_2, turn = car.yaw;
+  car.position[1] += 0.95;
+  car.rotation = [Math.sin(turn / 2) * half, Math.sin(turn / 2) * half, Math.cos(turn / 2) * half, Math.cos(turn / 2) * half];
+}
 export function drive(c: C) {
+  tipPatrol(c);
   measure(c);
   board(c);
   // As in the act before: it is not lost while they still fight for it in the lot. Four men once broke it in nine seconds beside
@@ -336,23 +357,10 @@ export function drive(c: C) {
   const truck = c.vehicle('truck');
   if (truck && (truck.health > 0 || crew(c)) && inLot(truck)) truck.health = Math.max(truck.health, 150);
   if (mark(c, 'drive/set')) {
-    // On its side since the night. It stands where one passes it, not where one drives.
-    const { at, yaw } = on(S.patrol, 5.4),
-      turn = yaw + 0.9;
-    c.act({ vehicle: 'sedan', at: [at[0], at[1] + 0.95, at[2]], yaw: turn, tag: 'patrol' });
-    const car = c.vehicle('patrol')!,
-      half = Math.SQRT1_2;
-    car.rotation = [Math.sin(turn / 2) * half, Math.sin(turn / 2) * half, Math.cos(turn / 2) * half, Math.cos(turn / 2) * half];
-    car.held = 0;
     c.act({ vehicle: 'sedan', at: on(S.stone, 1.4).at, yaw: on(S.stone).yaw, tag: 'hit' });
     c.vehicle('hit')!.held = 0;
-    c.act({ vehicle: 'suburban', at: on(S.family + 4, 7).at, yaw: on(S.family + 4).yaw + 0.12, tag: 'theirs' });
-    c.vehicle('theirs')!.held = 0;
     c.act({ vehicle: 'bus', at: on(S.bus, 1).at, yaw: on(S.bus).yaw + 1.35, tag: 'bus' });
     c.vehicle('bus')!.held = 0;
-    const escape = on(START + 23);
-    c.act({ vehicle: 'sedan', ...escape, tag: 'escape' });
-    c.vehicle('escape')!.held = 0;
   }
   convoy(c);
   overrun(c);
@@ -367,15 +375,20 @@ const crowd = (group: string, s: number, side: number, count: number, turn: numb
   spawn: { unit, at: on(s, side).at, count, group, pose: 'guard', yaw: on(s).yaw + turn, wakes: 'hurt' },
 });
 const RUN = ['neighbour', 'student', 'student', 'neighbour', 'student', 'neighbour', 'student'] as const;
+// The crew can look over the drive from the porch long before ignition.
+const patrol = on(S.patrol, 5.4);
+const lower = ([x, y, z]: Vec3, by: number): Vec3 => [x, y - by, z];
+export const departure: Action[] = [
+  { vehicle: 'sedan', at: patrol.at, yaw: patrol.yaw + 0.9, tag: 'patrol', parked: { held: 0 } },
+  { vehicle: 'suburban', at: on(FAMILY + 4, 7).at, yaw: on(FAMILY + 4).yaw + 0.12, tag: 'theirs', parked: { held: 0 } },
+  { vehicle: 'sedan', ...on(START + 23), tag: 'escape', parked: { held: 0 } },
+  // The verge lies lower than the road there.
+  { person: 'father', kind: 'neighbour', at: lower(on(FAMILY, 4.4).at, 0.27), hideAt: on(FAMILY + 6, 12).at },
+  { person: 'daughter', kind: 'student', at: lower(on(FAMILY + 2.4, 5.2).at, 0.385), hideAt: on(FAMILY + 8, 13).at },
+];
 export const sights = [
-  at('family', START - 1, [
-    { person: 'father', kind: 'neighbour', at: on(S.family, 4.4).at, hideAt: on(S.family + 6, 12).at },
-    { person: 'daughter', kind: 'student', at: on(S.family + 2.4, 5.2).at, hideAt: on(S.family + 8, 13).at },
-    { signal: 'road/family' },
-  ]),
-  at('stop', S.family - 62, [lines.stop]),
-  at('patrol', 150, [{ signal: 'road/patrol' }]),
-  // Behind each other across the road, already walking. When somebody gets there the road is full of them.
+  at('stop', START + 2, [lines.stop], 18),
+  at('patrol', S.patrol - 42, [{ signal: 'road/patrol' }]),
   at('column', S.column - 135, [
     ...[2, 7, 12, 17, 22].map((side, i) => crowd('column', S.column + (i % 2), side, 6, Math.PI / 2, i === 2 ? 'manAtArms' : 'levy')),
     { herd: 'column', way: [on(S.column, -9).at, on(S.column - 6, -26).at], pace: 1.7, width: 5 },

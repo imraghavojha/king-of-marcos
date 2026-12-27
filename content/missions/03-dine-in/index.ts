@@ -14,6 +14,7 @@ import { handles, kindness, life, peopled } from './life.ts';
 import { askRound, covered, how, manners, over, roundDone, ruined, sits, spoons } from './table.ts';
 import { course, propUp, signTick, T } from './sign.ts';
 import { keepFires } from '../02-toll-road/fires.ts';
+import { fromAfar } from '../../../src/sim/entrance.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { cold, fires4, first, warden, warmProps } from './fires.ts';
 import { burnt, choreProps, idle } from './chores.ts';
@@ -77,17 +78,17 @@ function arriving(c: C) {
 }
 function surround(c: C) {
   const { ring, nets } = from(c), at = base(c);
-  c.act({ spawn: { unit: 'cavalry', at: ring, group: 'ring', count: 2, pose: 'guard', yaw: Math.atan2(ring[0] - at[0], ring[2] - at[2]) } });
+  c.act({ spawn: { unit: 'cavalry', at: fromAfar(host(c), ring, at), group: 'ring', count: 2, pose: 'guard', yaw: Math.atan2(ring[0] - at[0], ring[2] - at[2]) } });
   if (nets[0] === areas.cook.center) {
     c.act({ group: 'nets', pose: 'join' });
     return;
   }
-  for (const net of nets) c.act({ spawn: { unit: 'netter', at: net, group: 'nets', count: 2 } });
+  for (const net of nets) c.act({ spawn: { unit: 'netter', at: fromAfar(host(c), net, at), group: 'nets', count: 2 } });
 }
 /** Through a door, not only round the corner of the house. */
 const entered = (c: C) => c.players.some((p) => p.health > 0 && indoors(p.position, -0.5) && Math.abs(p.position[1] - areas.hall.center[1]) < 2);
 export default {
-  id: '03-dine-in', voices,
+  id: '03-dine-in', supplies: 'army', voices,
   // He is a guest, and later somebody in a dark hall and under a car. Nobody rings.
   phone: false,
   day: 1,
@@ -365,7 +366,7 @@ export default {
       enter: 'done',
       beacon: heading,
       quiet: true,
-      beats: [alive('van', van), alive('now', now), alive('ride', ride), alive('life', life)],
+      beats: [alive('van', van), alive('now', now), alive('ride', ride), alive('soaped', soaped), alive('life', life)],
       done: washOver,
     },
     {

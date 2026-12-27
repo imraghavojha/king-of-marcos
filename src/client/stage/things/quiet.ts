@@ -12,7 +12,7 @@ const black = look('plastic', 0x232529, { under: 0x5f6165, wear: 0.12 }), tyre =
 const bark = look('wood', (x, y, z) => (noise(x * 5, y * 2, z * 5) > 0.3 ? 0x4b3a2a : 0x634d37), { under: 0xa98a60, wear: 0.12 });
 
 /** The five bars stand in five slots of the case: 0.04 apart, 0.79 over the floor when the monitor stands on a chair. */
-const bar = (c: number): Draw => (m) => { m.box(look('plastic', c, { glow: c, edge: 0 }), [0, 0, 0], [0.018, 0.034, 0.004], [0, 0, 0], 0.001); m.box(look('plastic', blend(c, 0xffffff, 0.55), { glow: blend(c, 0xffffff, 0.4), edge: 0 }), [0, 0, -0.0022], [0.007, 0.022, 0.001], [0, 0, 0], 0); };
+const bar = (c: number): Draw => (m) => { m.box(look('plastic', c, { glow: 24, edge: 0 }), [0, 0, 0], [0.018, 0.034, 0.004], [0, 0, 0], 0.001); m.box(look('plastic', blend(c, 0xffffff, 0.55), { glow: 30, edge: 0 }), [0, 0, -0.0022], [0.007, 0.022, 0.001], [0, 0, 0], 0); };
 
 export const quiet = {
   /** A pram, its hood half up, nobody in it: a blanket thrown back, a cloth rabbit, the small unit that listens. Head and hood at -z, handle at +z. */
@@ -51,6 +51,12 @@ export const quiet = {
     // Somebody's sticker: a moon.
     m.at([-0.088, 0.062, -0.0172], [0, Math.PI, 0], () => m.flat(look('paper', 0xd9b84a, { edge: 0 }), [...Array.from({ length: 9 }, (_, i): P2 => { const a = 0.9 + (i / 8) * 4.5; return [0.013 * Math.cos(a), 0.013 * Math.sin(a)]; }), [0.0, -0.007], [-0.004, 0], [0.001, 0.008]] as P2[], 0));
   }),
+  /** The flashing lamp on the roof of a maintenance truck: a rubber foot and an amber hood with ribs, and the bulb behind it. It stands on its origin. */
+  roofBeacon: thing('stand', [0.2, 0.19, 0.2], (m) => {
+    m.turn(look('rubber', 0x1b1b1c, { edge: 0 }), [0, 0, 0], [[0.1, 0], [0.1, 0.022], [0.088, 0.036], [0, 0.036]], 20);
+    m.turn(look('plastic', (_x, y) => blend(0xff9a1f, 0xffc861, clamp((y - 0.05) * 9)), { glow: 40, edge: 0 }), [0, 0.034, 0], [[0.079, 0], [0.079, 0.07], [0.072, 0.108], [0.05, 0.136], [0.022, 0.148], [0, 0.15]], 20);
+    for (let i = 0; i < 10; i++) { const t = (i / 10) * Math.PI * 2; m.box(look('plastic', 0xd86a08, { glow: 16, edge: 0 }), [Math.cos(t) * 0.079, 0.07, Math.sin(t) * 0.079], [0.005, 0.066, 0.009], [0, -t, 0], 0); }
+  }),
   /** A bar that is lit, green; the last two are amber. Its middle is the origin, the light looks towards -z. */
   monitorBar: thing('hand', [0.018, 0.034, 0.005], bar(0x6fe08a)),
   monitorBarHigh: thing('hand', [0.018, 0.034, 0.005], bar(0xffa53a)),
@@ -83,7 +89,7 @@ export const quiet = {
     for (let i = 0; i < 4; i++) m.box(look('cloth', 0xb9b4a0, { edge: 0 }), [0, 4.15 + 0.02 * i, 0], [0.042, 0.016, 0.044], [0, 0, 0.12 * w(i)], 0.003); m.tube(look('rubber', 0x254234, { edge: 0 }), [[0.0, 4.3, 0.02], [0.03, 3.2, 0.025], [-0.022, 2, 0.026], [0.024, 0.9, 0.024], [0.05, 0.32, 0.05], [0.24, 0.1, 0.12], [0.34, 0.008, 0.18]], 0.009, 5, 26);
   }),
   /** Its light, when the battery holds: a ring of bulbs on the star. Put it at the place of the pole. */
-  starLit: thing('stand', [0.725, 0.696, 0.189], (m) => { const glow = look('glass', 0xffe2a8, { glow: 0xffc060, edge: 0 }); for (let i = 0; i < 10; i++) { const a = HALF + (i / 10) * Math.PI * 2, r = i % 2 ? 0.145 : 0.36; for (const f of sides) m.ball(glow, [r * Math.cos(a), 4.42 + r * Math.sin(a), f * 0.03], [0.045, 0.045, 0.06], [0, 0, 0], 7, 5); } for (const f of sides) m.ball(look('glass', 0xfff0cc, { glow: 0xffd080, edge: 0 }), [0, 4.42, f * 0.06], [0.1, 0.1, 0.07], [0, 0, 0], 9, 6); }),
+  starLit: thing('stand', [0.725, 0.696, 0.189], (m) => { const glow = look('glass', 0xffe2a8, { glow: 60, edge: 0 }); for (let i = 0; i < 10; i++) { const a = HALF + (i / 10) * Math.PI * 2, r = i % 2 ? 0.145 : 0.36; for (const f of sides) m.ball(glow, [r * Math.cos(a), 4.42 + r * Math.sin(a), f * 0.03], [0.045, 0.045, 0.06], [0, 0, 0], 7, 5); } for (const f of sides) m.ball(look('glass', 0xfff0cc, { glow: 90, edge: 0 }), [0, 4.42, f * 0.06], [0.1, 0.1, 0.07], [0, 0, 0], 9, 6); }),
   /** A cooking place on asphalt: stones, two forked sticks, a bar with a hook, ash. The bar is along x at 0.56, the hook at 0.47. The fire itself comes from the mission. */
   cookFire: thing('stand', [0.98, 0.648, 0.68], (m) => {
     const stone = (i: number) => look('earth', (x, y, z) => blend([0x7a7268, 0x8a7f70, 0x6a6660][i % 3], 0x1f1a17, clamp(1.15 - Math.hypot(x, z) * 3.4) + (noise(x * 3, y * 3, z * 3) > 0.6 ? 0.12 : 0)), { edge: 0, under: 0xa79d8e, wear: 0.1 });

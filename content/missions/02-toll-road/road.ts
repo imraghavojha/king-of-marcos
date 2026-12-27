@@ -321,6 +321,24 @@ export function noRiders(c: C) {
   const g = host(c), a = g.s.army, v = a.view;
   for (let i = 0; i < v.count; i++) if (v.unit[i] === unit.cavalry && a.hp[i] > 0 && !v.pose[i]) { if (hidden(g, v.x[i], v.y[i], v.z[i])) c.retire(v.id[i]); else pose(g, i, 'flee'); }
 }
+/** A car somebody has left in the road, up to thirteen metres ahead, and the place beside it where one gets past, if there is one. */
+function leftThere(c: C, v: { id: number; position: Vec3; yaw: number }): { far: number; round?: Vec3 } | undefined {
+  const g = host(c), rx = Math.cos(v.yaw), rz = -Math.sin(v.yaw), fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw);
+  let found: { far: number; round?: Vec3 } | undefined;
+  for (const o of g.s.vehicles) {
+    const dx = o.position[0] - v.position[0], dz = o.position[2] - v.position[2], far = dx * fx + dz * fz, side = dx * rx + dz * rz;
+    if (o.id === v.id || o.kind === 'horse' || far <= 0 || far > 13 || far >= (found?.far ?? 99) || Math.abs(side) > 1.9 || Math.abs(o.position[1] - v.position[1]) > 2) continue;
+    const round = [side > 0 ? -1 : 1, side > 0 ? 1 : -1].map((s): Vec3 => {
+      const at: Vec3 = [o.position[0] + rx * s * 3, o.position[1], o.position[2] + rz * s * 3];
+      at[1] = g.world.groundHeight(at[0], at[2], at[1] + 1);
+      return at;
+    }).find((at) => Math.abs(at[1] - o.position[1]) < 0.7 && [-2.2, 0, 2.2].every((k) => !g.world.blocked(at[0] + fx * k, at[1], at[2] + fz * k, 1.05, 1.4)) && !g.s.vehicles.some((q) => q !== o && q.id !== v.id && Math.hypot(q.position[0] - at[0], q.position[2] - at[2]) < 3));
+    found = { far, round };
+  }
+  return found;
+}
+/** Another car stands there already. */
+const taken = (c: C, v: { id: number }, at: Vec3) => host(c).s.vehicles.some((o) => o.id !== v.id && flat(o.position, at) < 5 && Math.abs(o.position[1] - at[1]) < 2);
 export function convoy(c: C) {
   if (!open(c) || !ready(c)) return;
   const g = host(c),
@@ -344,6 +362,8 @@ export function convoy(c: C) {
     }
     // It has died in the gate, and moves as fast as somebody pushes it.
     if (k === 0 && stalled(c)) { counters['stuck/' + id] = c.tick; continue; }
+    // The one behind it is held as well. It has not been stuck all that time: let go, both were put on the same place of the road.
+    if (v.held !== undefined) { counters['stuck/' + id] = c.tick; continue; }
     if (!v.health) {
       // They run what is left of it.
       if (mark(c, 'afoot/' + id)) {
@@ -368,8 +388,8 @@ export function convoy(c: C) {
       const drives = d > 4.5 && !(counters['ride/' + id] !== undefined && d < 9);
       if (!still || !drives) { counters['x/' + id] = X; counters['z/' + id] = Z; counters['stuck/' + id] = c.tick; }
       // Caught in what is left of the gate: past it, as on the rest of the way.
-      else if (c.tick - (counters['stuck/' + id] ??= c.tick) > 120) { const k = Math.min(1, 9 / d), at = onWay([X + (stop[0] - X) * k, stop[1], Z + (stop[2] - Z) * k]); v.position = [at[0], g.world.groundHeight(at[0], at[2], at[1] + 2), at[2]]; v.speed = 0; counters['stuck/' + id] = c.tick; }
-      if (drives) { v.route = [stop]; v.waypoint = 0; v.cruise = d < 16 ? 5 : 11; continue; }
+      else if (c.tick - (counters['stuck/' + id] ??= c.tick) > 120) { const at = [9, 15, 21].map((far): Vec3 => { const k = Math.min(1, far / d); return onWay([X + (stop[0] - X) * k, stop[1], Z + (stop[2] - Z) * k]); }).find((q) => !taken(c, v, q)); if (at) v.position = [at[0], g.world.groundHeight(at[0], at[2], at[1] + 2), at[2]]; v.speed = 0; counters['stuck/' + id] = c.tick; }
+      if (drives) { const round = leftThere(c, v)?.round; v.route = [round ?? stop]; v.waypoint = 0; v.cruise = round || d < 16 ? 5 : 11; if (round && v.speed > 5.5) v.speed *= 0.9; continue; }
       delete v.route;
       v.speed *= 0.7;
       if (mark(c, 'ride/' + id)) c.act({ signal: 'convoy/stops/' + id });
@@ -412,18 +432,25 @@ export function convoy(c: C) {
       const dx = p.position[0] - v.position[0], dz = p.position[2] - v.position[2], on = -dx * Math.sin(v.yaw) - dz * Math.cos(v.yaw);
       return p.health > 0 && p.vehicle === null && on > 0 && Math.abs(dx * Math.cos(v.yaw) - dz * Math.sin(v.yaw)) < 1.7 && Math.abs(p.position[1] - v.position[1]) < 2 ? on : 99;
     }));
+    // Somebody has left a car in the way. They drive round it. Where that is too narrow they stop behind it, and after six seconds they push it aside, at a walk.
+    const parked = close ? undefined : leftThere(c, v), held = !!parked && !parked.round && parked.far < 8, key = 'blocked/' + id;
+    if (held) counters[key] ??= c.tick; else delete counters[key];
+    const waits = held ? c.tick - counters[key] : 0;
     const lost = c.id !== 'stall' && !c.near(v.position, 55);
-    v.route = [[...convoyWay[i]]];
+    v.route = [[...(parked?.round ?? convoyWay[i])]];
     v.waypoint = 0;
-    v.cruise = close || ahead < 6 ? 0 : ahead < 11 ? 3.5 : lost ? 4 : 8.5;
-    if (ahead < 5 && v.speed > 0) v.speed *= 0.86;
+    v.cruise = close || ahead < 6 || (held && waits < 180) ? 0 : held ? 2 : ahead < 11 ? 3.5 : parked || lost ? 4 : 8.5;
+    // Letting go of the pedal was not enough: from this speed it rolled on for fifteen metres, into the one in front.
+    if ((ahead < 5 || close || (parked && v.speed > (held ? 2 : 4.5))) && v.speed > 0) v.speed *= 0.86;
     const x = 'x/' + id, z = 'z/' + id, t = 'stuck/' + id;
-    if (close || ahead < 6 || Math.hypot(v.position[0] - (counters[x] ?? 0), v.position[2] - (counters[z] ?? 0)) > 1.5) {
+    if (close || ahead < 6 || (waits < 420 && Math.hypot(v.position[0] - (counters[x] ?? 0), v.position[2] - (counters[z] ?? 0)) > 1.5)) {
       counters[x] = v.position[0];
       counters[z] = v.position[2];
       counters[t] = c.tick;
     } else if (c.tick - counters[t] > 180) {
-      const to = convoyWay[i];
+      delete counters[key];
+      const next = Math.min(i + 1, last), to = !taken(c, v, convoyWay[i]) ? convoyWay[i] : !taken(c, v, convoyWay[next]) ? convoyWay[next] : undefined;
+      if (!to) continue;
       v.position = [to[0], g.world.groundHeight(to[0], to[2], to[1] + 2), to[2]];
       v.speed = 0;
       counters[t] = c.tick;

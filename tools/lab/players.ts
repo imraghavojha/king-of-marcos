@@ -92,6 +92,8 @@ export class Body {
   /** Walks a heading. When something is in the way: jump, slide along it, turn back, as people do. */
   walk(f: InputFrame, s: Snapshot, i: number, yaw: number, run = false) {
     const p = s.players[i].position, t = s.tick;
+    // Back at a checkpoint the clock is an earlier one: what he wanted until then is over.
+    if (t < this.since) { this.detourUntil = 0; this.no = []; }
     if (Math.hypot(p[0] - this.spot[0], p[1] - this.spot[1], p[2] - this.spot[2]) > 0.9 || t < this.since) { this.spot = [...p]; this.since = t; }
     const stuck = t - this.since;
     // Hung up for good: look round properly and leave by the way that works.

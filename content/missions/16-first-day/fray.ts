@@ -72,14 +72,18 @@ export function fray(c: C, freed: Campaign['freed']) {
     else keep(i, id, t < 16 ? anim.brace : t < 27 ? anim.attackHigh : t < 52 ? anim.shieldWall : t < 62 ? anim.shove : anim.brace, (t % 27) / 27, yaw);
   }
 
+  /** The place he was kept at is an old one, if a blow, the heap or the gate has moved him since. Back there would be a jump. */
+  function moved(i: number, id: number) { const x = counters[`fray/${id}/x`]; if (x !== undefined && flat(v.x[i], v.z[i], x, counters[`fray/${id}/z`]) > 0.4) let_go(id); }
   function let_go(id: number) { delete counters[`fray/${id}/x`]; delete counters[`fray/${id}/z`]; }
   /** He stays where he is, whatever the engine would like him to do. */
   function keep(i: number, id: number, how: number, phase: number, yaw: number) {
+    moved(i, id);
     v.x[i] = counters[`fray/${id}/x`] ??= v.x[i];
     v.z[i] = counters[`fray/${id}/z`] ??= v.z[i];
     [v.anim[i], v.phase[i], v.yaw[i]] = [how, phase, yaw];
   }
   function step(i: number, id: number, x: number, z: number, pace: number, how: number, backwards = false) {
+    moved(i, id);
     const x0 = (counters[`fray/${id}/x`] ??= v.x[i]), z0 = (counters[`fray/${id}/z`] ??= v.z[i]), d = flat(x, z, x0, z0) || 1;
     const x1 = x0 + ((x - x0) / d) * (pace / 30), z1 = z0 + ((z - z0) / d) * (pace / 30), y = g.world.groundHeight(x1, z1, v.y[i] + 0.6);
     // Something in his way: then the engine finds a way for him.

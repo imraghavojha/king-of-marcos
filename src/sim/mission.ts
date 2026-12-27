@@ -115,7 +115,8 @@ export type Action =
   | { group: string; pose: TrucePose | 'join' | 'resume' }
   | { boss: Boss; role: BossRole; at?: Vec3 | string }
   | { ladder: string | number; state: 'disable' | 'topple' | 'enable' }
-  | { person: string; kind: PersonKind; at: Vec3 | string; hideAt?: Vec3 | string }
+  /** `unseen`: if a player would see him appear at `at`, he begins at the nearest place where nobody does, from which he can walk there. */
+  | { person: string; kind: PersonKind; at: Vec3 | string; hideAt?: Vec3 | string; unseen?: true }
   | { person: string; mode: 'follow' | 'hide' | 'wait' | 'carry' | 'drop'; player?: number }
   /** Sends somebody to a place on foot, however far, by a real way. He waits there. Acts only. */
   | { person: string; to: Vec3 | string; pace?: 'walk' | 'run' }
@@ -197,6 +198,9 @@ export interface MissionContext {
   near(at: string | Vec3, radius: number): PlayerState | undefined;
   /** A living player who looks at a place with a clear line to it. */
   looks(at: string | Vec3, distance: number): PlayerState | undefined;
+  /** Somebody whose picture shows this place, feet or head: for whoever comes, goes or is moved while nobody sees it. `looks` is the middle
+   * of the picture only, and from the head: people stood there all at once at the edge of it. */
+  sees(at: string | Vec3, distance: number): PlayerState | undefined;
   /** Progress of a prop with `work`, 0 to 1. */
   work(prop: string): number;
   used(id: string): boolean;
@@ -426,6 +430,8 @@ export interface Mission {
   breath?: number;
   /** Plants of the city that are gone in this mission, by x and z, each within half a metre. Only drawn away: what is left of one is a thing of the mission. */
   felled?: readonly (readonly [number, number])[];
+  /** How much ammunition lies about (shared/supplies.ts). Nothing said: as much as anybody could want. */
+  supplies?: import('../shared/supplies.ts').Supplies;
   /** Groups that do nothing at all when somebody dies beside them, because their scene must not move. 'extras*' stands for all that begin with it. See ranks.ts. */
   unmoved?: readonly string[];
   /** Groups that a scene holds in a pose, and that are let go at the first warning of something large that comes down near them: from then on they run, fall and hold on by themselves (dread.ts), and do not kneel down again. */

@@ -38,7 +38,7 @@ const street = { limit: 9, rest: [14, 24] as [number, number], mix: horse, mobs:
 export function lastMile(state: Campaign = {}): Mission {
   const freed = state.freed ?? {};
   return {
-    id: '11-last-mile',
+    id: '11-last-mile', supplies: 'army',
     day: 10,
     contingent: 'orsola',
     start,

@@ -1,4 +1,5 @@
 import type { MissionContext, Spawn } from '../../../src/sim/mission.ts';
+import { watched } from '../../../src/sim/entrance.ts';
 import { host } from '../06-home-court/host.ts';
 import { driven } from './bed.ts';
 import { THIEF } from './wheel.ts';
@@ -41,6 +42,8 @@ export function ahead(c: C) {
     const next = thief ? KINDS[n % 2 ? 3 : 2] : KINDS[n < 2 ? n * 3 : (n * 3 + ((s.n + Math.floor(at / EVERY)) % 2)) % KINDS.length], flip = (n + s.n) % 2 ? -1 : 1;
     const near = at < 1 || at > s.t.x.length - 2 ? undefined : spotOn(c, s.t, at, 0, climb(c, s.t, s.at, at, car.position[1]));
     if (!near) continue;
+    // Four people are not always in the same street. Nobody rises out of the asphalt before the one who stands there.
+    if (watched(g, ...near.at)) continue;
     const [x, , z] = areas.wall.center, kind = SHOOT.includes(next.id) && Math.hypot(near.at[0] - x, near.at[2] - z) < NO_BOWS ? KINDS[0] : next;
     for (const [unit, side, fore] of kind.men) {
       const p = spotOn(c, s.t, at + (fore * s.way) / 2, side * flip, near.at[1]);

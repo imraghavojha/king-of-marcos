@@ -2,6 +2,7 @@ import type { Block, CourseDef, Key, Piece } from '../../../src/shared/course.ts
 import type { Big, MissionContext, Spot } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { wound } from '../../../src/sim/combat.ts';
+import { LOOSE } from '../../../src/sim/rest.ts';
 import { handling } from '../../../src/shared/vehicle.ts';
 import { enter, exit } from '../../../src/sim/vehicles.ts';
 import { host, mark } from '../06-home-court/host.ts';
@@ -16,8 +17,10 @@ export const HORSES = 4, GAP = 3.9;
 const WADE = 19.95;
 /** Measured in the real building: wide enough for a horse everywhere. Height is where the hooves are. */
 const WAY: Vec3[] = [
-  hall(26, -1.5), hall(12, -1.5), hall(-4, -1.5), [-1114.6, 21.09, 73.6], [-1125.6, 21.09, 64], [-1131, 21.09, 61.8], [-1138, 21.09, 62.6], [-1144.4, 21.09, 62], [-1150, 21.09, 57.6], [-1152.6, 21.09, 54.6], [-1155, 21.09, 51.7], [-1158.6, 21.09, 50],
-  [-1161.7, 21.09, 51.7], [-1164, 21.09, 54], [-1168, 21.09, 58.2], [-1174, 21.09, 64.1], [-1178, 21.09, 68.1], [-1181.2, 21.09, 71.6], [-1184, 21.12, 74.2], [-1186.6, 21.15, 75.2], [-1189.4, 20.3, 75.7], [-1192, WADE, 75.9], [-1198.4, WADE, 76], [-1200.8, 20.5, 76], [-1202.4, 21.2, 75.9], [-1206.4, 21.45, 75.8], [-1209.6, 21.95, 75.8],
+  hall(26, -1.5), hall(12, -1.5), hall(-4, -1.5), [-1114.6, 21.09, 73.6], [-1125.6, 21.09, 64], [-1131, 21.09, 61.8], [-1135, 21.09, 62], [-1139.6, 21.09, 63.1], [-1144.4, 21.09, 62.2], [-1150, 21.09, 57.6], [-1152.6, 21.09, 54.6], [-1155, 21.09, 51.7], [-1157.5, 21.09, 49.8],
+  [-1160.1, 21.09, 49.8], [-1162.1, 21.09, 51.6], [-1164.3, 21.09, 54], [-1168, 21.09, 58.2], [-1174, 21.09, 64.1], [-1178, 21.09, 68.1], [-1181, 21.09, 71.8], [-1182.5, 21.1, 73.4], [-1184.4, 21.12, 74.6], [-1186.6, 21.15, 75.2], [-1189.4, 20.3, 75.7], [-1192, WADE, 76.6], [-1195.2, WADE, 78.1], [-1197.8, WADE, 78.7],
+  // Up the steps of the pool between their handrail and the wall. Straight on it went through the rail.
+  [-1200, 20.12, 77.95], [-1201.5, 20.6, 76.6], [-1202.95, 21.1, 75.5], [-1204.9, 21.35, 75.05], [-1207.2, 21.55, 75.3], [-1209.6, 21.95, 75.8],
   [-1213, 21.2, 76], [-1217.4, 18.3, 76.6], [-1222, 17.55, 75.4], [-1225.5, 17.8, 70], [-1223.6, 18.8, 61], [-1220, 20.3, 51], [-1220.6, 21.7, 41.5], [-1228, 21.86, 30], [-1241, 21.88, 14], [-1250, 21.8, 0], [-1258, 21.8, -8],
 ];
 const step = 0.5, points: Vec3[] = [], at: number[] = [0];
@@ -66,6 +69,10 @@ export function rider(k: number, t: number): { at: Vec3; yaw: number } {
   return { at: p, yaw: Math.atan2(a[0] - b[0], a[2] - b[2]) };
 }
 const rail = (at: Vec3, half: Vec3): Block => ({ at, half, look: 'none', surface: 'dirt' });
+/** Metres to each side that the middle of a horse has. With more it went wide in the bends, through a column and the jamb of a door. */
+const SLACK = 0.5;
+/** Metres a tick with which somebody dead slides off a pen. */
+const OFF = 0.3;
 const pen = (k: number): Piece => {
   const from = rider(k, 0), keys: Key[] = [];
   let last = from.yaw, turned = 0;
@@ -76,7 +83,7 @@ const pen = (k: number): Piece => {
     keys.push({ t: +t.toFixed(2), move: [r.at[0] - from.at[0], r.at[1] - from.at[1], r.at[2] - from.at[2]], turn: [turned, 0, 0], ease: 'linear' });
   }
   // Level all the way, or the horse would slide out of it on every ramp. Low rails: they hold the hooves, and nobody shoots into them.
-  return { id: 'pen' + k, at: [from.at[0], from.at[1] + 0.03, from.at[2]], yaw: from.yaw, keys, blocks: [rail([0, -0.06, 0], [1.1, 0.06, 1.85]), rail([-1.15, 0.17, 0], [0.05, 0.2, 1.9]), rail([1.15, 0.17, 0], [0.05, 0.2, 1.9]), rail([0, 0.17, -1.9], [1.15, 0.2, 0.05]), rail([0, 0.17, 1.9], [1.15, 0.2, 0.05])] };
+  return { id: 'pen' + k, at: [from.at[0], from.at[1] + 0.03, from.at[2]], yaw: from.yaw, keys, blocks: [rail([0, -0.06, 0], [1.1, 0.06, 1.85]), rail([-SLACK, 0.17, 0], [0.05, 0.2, 1.9]), rail([SLACK, 0.17, 0], [0.05, 0.2, 1.9]), rail([0, 0.17, -1.9], [1.15, 0.2, 0.05]), rail([0, 0.17, 1.9], [1.15, 0.2, 0.05])] };
 };
 export const course: CourseDef = { pieces: Array.from({ length: HORSES }, (_, k) => pen(k)) };
 export const stands = Array.from({ length: HORSES }, (_, k) => rider(k, 0));
@@ -138,8 +145,19 @@ export function ride(c: C) {
   for (let k = 0; k < HORSES; k++) {
     // Where it belongs at its own tick: while its rider's line is stuck it waits, and it comes after by itself.
     const h = horseOf(c, k), late = h?.clock === undefined ? 0 : Math.max(0, s.time - h.clock) / 30, r = rider(k, Math.max(0, t - late));
-    if (!h || late > 0.12 || (Math.hypot(h.position[0] - r.at[0], h.position[2] - r.at[2]) < 1.5 && h.position[1] > r.at[1] - 0.4)) continue;
-    h.position = [r.at[0], r.at[1] + 0.05, r.at[2]];
+    if (!h || late > 0.12) continue;
+    if (Math.hypot(h.position[0] - r.at[0], h.position[2] - r.at[2]) < 1.5 && h.position[1] > r.at[1] - 0.4) {
+      // Whoever danced about in front of the stand came onto its pen from the side, and went the whole way on the edge of it, a metre beside the way. She comes in step by step.
+      const rx = Math.cos(r.yaw), rz = -Math.sin(r.yaw), aside = (h.position[0] - r.at[0]) * rx + (h.position[2] - r.at[2]) * rz, back = Math.sign(aside) * Math.min(0.07, Math.max(0, Math.abs(aside) - 0.3));
+      // placed: seven centimetres a tick at most.
+      if (back) h.position = [h.position[0] - rx * back, h.position[1], h.position[2] - rz * back];
+      continue;
+    }
+    // It gets there at a gallop and not in one picture: four metres at once went through the eyes of whoever sat on it.
+    const dx = r.at[0] - h.position[0], dz = r.at[2] - h.position[2], dy = r.at[1] + 0.05 - h.position[1], k0 = Math.min(1, 0.45 / (Math.hypot(dx, dy, dz) || 1));
+    // placed: forty-five centimetres a tick at most, a gallop.
+    h.position = [h.position[0] + dx * k0, h.position[1] + dy * k0, h.position[2] + dz * k0];
+    if (k0 < 1) { h.yaw += Math.atan2(Math.sin(r.yaw - h.yaw), Math.cos(r.yaw - h.yaw)) * 0.2; continue; }
     h.yaw = r.yaw;
     h.speed = 0;
     c.counters['ride/caught'] = (c.counters['ride/caught'] ?? 0) + 1;
@@ -149,8 +167,17 @@ export function ride(c: C) {
   for (let k = 0; k < HORSES; k++) {
     const r = rider(k, t), c0 = Math.cos(r.yaw), s0 = Math.sin(r.yaw);
     for (let i = 0; i < v.count; i++) {
-      if (!(s.army.hp[i] > 0) || v.engine[i] || Math.abs(v.y[i] - r.at[1]) > 1.6) continue;
+      if (v.engine[i] || Math.abs(v.y[i] - r.at[1]) > 1.6) continue;
       const x = v.x[i] - r.at[0], z = v.z[i] - r.at[2], across = x * c0 - z * s0, along = x * s0 + z * c0;
+      if (!(s.army.hp[i] > 0)) {
+        // Whoever lies dead on the pen slips off its side and stays where he fell: two of them went with the horse from the lobby to the pool.
+        if (Math.abs(across) > 1.5 || Math.abs(along) > 2.3) continue;
+        const side = across > 0 ? OFF : -OFF;
+        // placed: a dead man slides off the pen, step by step.
+        v.x[i] += side * c0; v.z[i] -= side * s0;
+        s.army.aboard[i] = LOOSE;
+        continue;
+      }
       if (Math.abs(across) < 1.35 && Math.abs(along) < 2.2) wound(g, i, 400, [(across > 0 ? 5 : -5) * c0 - s0 * 3, 2.5, (across > 0 ? -5 : 5) * s0 - c0 * 3], 'vehicle');
     }
   }

@@ -38,7 +38,7 @@ const lamp = (open: boolean): Draw => (m) => {
   m.tube(steel, [[-0.083, 0.2, 0], [-0.105, 0.3, 0], [-0.06, 0.39, 0], [0, 0.405, 0], [0.06, 0.39, 0], [0.105, 0.3, 0], [0.083, 0.2, 0]], 0.0055, 5, 18); m.rod(look('wood', 0x7c5a36, { under: 0xb98f5c, wear: 0.4 }), [-0.04, 0.4025, 0], [0.04, 0.4025, 0], 0.017, 0.017, 8);
   // The round window in front, its brass ring, and behind it four slats that turn all at once.
   m.turn(brass, [0, 0.135, -0.072], [[0.072, 0], [0.072, 0.012], [0.067, 0.018], [0.057, 0.018], [0.056, 0.004]], 20, [-HALF, 0, 0]);
-  m.disc(open ? look('glass', (x, y) => blend(0xfff0c0, 0xf0a040, clamp(Math.hypot(x, y - 0.135) * 20)), { glow: 0xffb050, edge: 0 }) : soot, [0, 0.135, -0.0745], 0.057, 18, [-HALF, 0, 0]);
+  m.disc(open ? look('glass', (x, y) => blend(0xfff0c0, 0xf0a040, clamp(Math.hypot(x, y - 0.135) * 20)), { glow: 90, edge: 0 }) : soot, [0, 0.135, -0.0745], 0.057, 18, [-HALF, 0, 0]);
   for (let i = 0; i < 4; i++) { const y = 0.135 + (i - 1.5) * 0.0265, half = Math.sqrt(0.055 ** 2 - (Math.abs(y - 0.135) + 0.009) ** 2); m.box(tin, [0, y, -0.081], [half * 2, 0.0275, 0.0018], [open ? 1.45 : 0.12, 0, 0], 0.0004); }
   // The key at the side with which it is done. The paint is off where the thumb lies.
   m.rod(brass, [0.08, 0.135, -0.05], [0.11, 0.135, -0.05], 0.009, 0.009, 7); m.at([0.108, 0.135, -0.05], [open ? 1.4 : 0, 0, 0], () => m.box(brass, [0, 0.02, 0], [0.005, 0.05, 0.016], [0, 0, 0], 0.002));

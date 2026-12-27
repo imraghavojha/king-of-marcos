@@ -15,7 +15,7 @@ import { bandGroup, orderGroup } from './bands.ts';
 import { habitOf } from './habits.ts';
 import type { HabitId } from '../shared/habits.ts';
 import { startHerd, stopHerd } from './herd.ts';
-import { comeIn, leads } from './entrance.ts';
+import { comeIn, leads, unseenNear } from './entrance.ts';
 import { GONE } from './body.ts';
 import { hurlAt, openCourse, openPiece, removePiece, runs, startPiece, sweepOff } from './heave.ts';
 import { explode, wound } from './combat.ts';
@@ -24,6 +24,8 @@ import type { Action, Area, MissionContext } from './mission.ts';
 import { anim, dist, unit } from './state.ts';
 import { addVehicle } from './vehicles.ts';
 
+/** Cosine of half the picture's width, with a little more for somebody who is just turning. */
+const WIDE = Math.cos((58 * Math.PI) / 180);
 export class Runtime implements MissionContext {
   private g: Game;
   constructor(g: Game) {
@@ -136,6 +138,19 @@ export class Runtime implements MissionContext {
       ({ health, position: p }) =>
         health > 0 && Math.abs(p[1] - y) < 2.5 && (p[0] - x) ** 2 + (p[2] - z) ** 2 <= radius ** 2,
     );
+  }
+  sees(at: Vec3 | string, distance: number) {
+    const [x, y, z] = this.g.point(at), w = this.g.world;
+    return this.players.find((p) => {
+      if (p.stance === 'dead') return false;
+      const [px, py, pz] = p.position, sin = Math.sin(p.yaw), cos = Math.cos(p.yaw);
+      // From the head, and from the lens behind it.
+      return [0, 2.6].some((back) => {
+        const X = px + sin * back, Z = pz + cos * back, dx = x - X, dz = z - Z, d = Math.hypot(dx, dz);
+        if (d > distance || (d > 1 && -dx * sin - dz * cos < d * WIDE)) return false;
+        return !w.covered(X, py + 1.7, Z, x, y + 1.6, z) || !w.covered(X, py + 1.7, Z, x, y + 0.3, z);
+      });
+    });
   }
   looks(at: Vec3 | string, distance: number) {
     const [x, y, z] = this.g.point(at);
@@ -397,7 +412,7 @@ export class Runtime implements MissionContext {
           s.people.push({
             id: action.person,
             kind: action.kind,
-            position: [...g.point(action.at)],
+            position: [...((action.unseen && s.time && unseenNear(g, g.point(action.at))) || g.point(action.at))],
             mode: 'wait',
             hideAt: action.hideAt !== undefined ? g.point(action.hideAt) : undefined,
           });

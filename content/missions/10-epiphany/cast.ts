@@ -62,10 +62,21 @@ export function tread(g: Game, i: number, ux: number, uz: number, step: number, 
   return false;
 }
 /** One step towards a place, over the ground as it is. True when he is there. */
+const SLIDES = [0, 0.6, -0.6, 1.1, -1.1, 1.5, -1.5];
+/** One step that way, or along the wall that is in it. Whoever finds no way round one for two seconds is let through that one, and the next one stops him again. */
+function past(c: C, i: number, dx: number, dz: number): [number, number] {
+  const { world } = host(c), v = host(c).s.army.view, { counters: n } = c, key = 'slid/' + v.id[i], to = (a: number): [number, number] => [v.x[i] + dx * Math.cos(a) + dz * Math.sin(a), v.z[i] + dz * Math.cos(a) - dx * Math.sin(a)];
+  const free = ([x, z]: [number, number]) => !(world.blocked(x, world.groundHeight(x, z, v.y[i] + 0.6), z, 0.3, 1.7) && world.stopped >= 0);
+  if ((n[key] ?? 0) > 60) { n[key] = n[key] > 85 ? 0 : n[key] + 1; return to(0); }
+  if (!free([v.x[i], v.z[i]])) return to(0);
+  const a = SLIDES.find((s) => free(to(s)));
+  if (a !== 0) n[key] = (n[key] ?? 0) + 1; else if (n[key]) n[key]--;
+  return to(a ?? 0);
+}
 export function towards(c: C, i: number, [X, , Z]: Vec3, pace = 1.35): boolean {
   const g = host(c), v = g.s.army.view, dx = X - v.x[i], dz = Z - v.z[i], d = Math.hypot(dx, dz);
   if (d < 0.12) return true;
-  const k = Math.min(1, pace / 30 / d), x = v.x[i] + dx * k, z = v.z[i] + dz * k, y = g.world.groundHeight(x, z, v.y[i] + 0.6);
+  const k = Math.min(1, pace / 30 / d), [x, z] = past(c, i, dx * k, dz * k), y = g.world.groundHeight(x, z, v.y[i] + 0.6);
   [v.x[i], v.z[i]] = [x, z];
   v.y[i] += Math.max(-0.12, Math.min(0.12, y - v.y[i]));
   turn(c, i, -dx, -dz);
@@ -126,21 +137,39 @@ export function rise(c: C, group: string, only?: number) {
   const a = host(c).s.army;
   for (const i of only === undefined ? cast(c, group) : [only]) { a.steady[i] = 0; pose(host(c), i, 'join'); }
 }
-/** Off they go, and once nobody can see them they are gone. */
+/** Three abreast, the next three behind them. */
+const ABREAST = 0.95, BEHIND = 1.15, /** From here on the engine leads him away, out of sight (src/sim/entrance.ts). */ LOST = 28, /** So near somebody has to be for them to run from him and not only on. */ SCARES = 14;
+/** His own place at a point of the way, where there is room for one beside it: a door is passed one after the other. */
+function beside(g: Game, k: number, way: readonly Vec3[], leg: number): Vec3 {
+  const to = way[leg], [a, b] = leg ? [way[leg - 1], to] : [to, way[1] ?? to], { world: w } = g, d = Math.hypot(b[0] - a[0], b[2] - a[2]);
+  if (k % 9 === 0 || d < 0.1) return to;
+  const ux = (b[0] - a[0]) / d, uz = (b[2] - a[2]) / d, side = [0, 1, -1][k % 3] * ABREAST, back = Math.floor((k % 9) / 3) * BEHIND;
+  const X = to[0] - uz * side - ux * back, Z = to[2] + ux * side - uz * back, low = w.groundHeight(to[0], to[2], to[1] + 0.8), h = w.groundHeight(X, Z, low + 0.6);
+  return Math.abs(h - low) > 0.5 || w.blocked(X, h + 0.05, Z, 0.3, 1.7) || !straight(g, to[0], low, to[2], X, Z) ? to : [X, h, Z];
+}
+/** Off they go, each on his own line, and on from the end of the way until nobody can see them. Then they are gone. */
 export function leave(c: C, group: string, way: readonly Vec3[], pace = 3.2) {
-  const g = host(c), a = g.s.army, v = a.view;
-  cast(c, group).forEach((i, n) => {
-    if (a.stun[i] || a.vy[i]) return;
+  const g = host(c), a = g.s.army, v = a.view, men = cast(c, group), end = way.length - 1;
+  for (const i of men) {
+    if (a.stun[i] || a.vy[i]) continue;
     // The way is walked one point after another.
-    const next = 'leg/' + v.id[i], leg = Math.min(way.length - 1, c.counters[next] ?? 0);
-    if (towards(c, i, way[leg], pace - n * 0.25)) {
-      if (leg < way.length - 1) c.counters[next] = leg + 1;
-      // At the end of it, and somebody still looks: on into the dark.
-      else if (c.players.every((p) => flat(p.position, [v.x[i], 0, v.z[i]]) > 28)) { g.runtime.retire(v.id[i]); return; }
-      else doing(c, i, 'salute');
-    }
-    if (c.tick % 15 === 0 && (leg > 0 || way.length === 1) && hidden(g, v.x[i], v.y[i], v.z[i])) g.runtime.retire(v.id[i]);
-  });
+    const id = v.id[i], next = 'leg/' + id, on = 'runs-on/' + id, leg = Math.min(end, c.counters[next] ?? 0), fast = Math.max(pace * 0.65, pace - (id % 4) * 0.25);
+    if (c.counters[on] === undefined) {
+      if (towards(c, i, beside(g, id, way, leg), fast)) { if (leg < end) c.counters[next] = leg + 1; else c.counters[on] = 0; }
+    } else if (c.tick >= c.counters[on]) {
+      const from = way[end - 1] ?? way[end], near = c.players.reduce<{ d: number; x: number; z: number }>((n, p) => { const x = v.x[i] - p.position[0], z = v.z[i] - p.position[2], d = Math.hypot(x, z); return d < n.d ? { d, x, z } : n; }, { d: Infinity, x: 0, z: 0 });
+      const long = Math.hypot(way[end][0] - from[0], way[end][2] - from[2]) || 1, flees = near.d < SCARES ? 1.5 / Math.max(0.3, near.d) : 0;
+      let x = (way[end][0] - from[0]) / long + near.x * flees, z = (way[end][2] - from[2]) / long + near.z * flees;
+      const d = Math.hypot(x, z);
+      if (d > 0.05) { x /= d; z /= d; }
+      if (d > 0.05 && tread(g, i, x, z, fast / 30, (X, Z, room) => men.some((j) => j !== i && a.hp[j] > 0 && Math.abs(v.y[j] - v.y[i]) < 1 && Math.hypot(v.x[j] - X, v.z[j] - Z) < Math.min(room, Math.hypot(v.x[j] - v.x[i], v.z[j] - v.z[i]))))) {
+        turn(c, i, -x, -z);
+        [v.pose[i], v.anim[i]] = [8, fast > 2.4 ? anim.run : anim.walk];
+        v.phase[i] = (v.phase[i] + (0.65 + fast * 0.3) / 30) % 1;
+      } else c.counters[on] = c.tick + 45;
+    } else doing(c, i, pace > 2.4 ? 'duck' : 'stand');
+    if (c.tick % 15 === 0 && (leg > 0 || !end) && (hidden(g, v.x[i], v.y[i], v.z[i]) || (c.counters[on] !== undefined && c.players.every((p) => flat(p.position, [v.x[i], 0, v.z[i]]) > LOST)))) g.runtime.retire(id);
+  }
 }
 export const dismiss = (c: C, group: string) => { const g = host(c); for (const i of slots(c, group)) if (g.s.army.hp[i] > 0) g.runtime.retire(g.s.army.view.id[i]); };
 

@@ -56,7 +56,7 @@ export function unfold(name: Garment, rail: Rail, blob: ArrayBuffer): Piece {
     name, hides: new Set(k.hides), sways: k.sways, head: k.head ?? null, levels: k.levels.map(([at, count]) => new Uint32Array(blob, at, count)), covers: k.covers.map((c) => ({ ...c, far: new Uint8Array(blob, c.far, c.rows * c.cols) })),
     attributes: {
       position: new THREE.BufferAttribute(new Float32Array(blob, k.position, n * 3), 3), normal: new THREE.BufferAttribute(new Int8Array(blob, k.normal, n * 4), 4, true), uv: new THREE.BufferAttribute(new Float32Array(blob, k.uv, n * 2), 2),
-      skinIndex: new THREE.BufferAttribute(new Uint8Array(blob, k.skinIndex, n * 4), 4), skinWeight: new THREE.BufferAttribute(new Uint8Array(blob, k.skinWeight, n * 4), 4, true), tint: new THREE.BufferAttribute(new Uint8Array(blob, k.color, n * 4), 4, true), extra: new THREE.BufferAttribute(new Uint8Array(blob, k.extra, n * 4), 4, true),
+      skinIndex: new THREE.BufferAttribute(Uint32Array.from(new Uint8Array(blob, k.skinIndex, n * 4)), 4), skinWeight: new THREE.BufferAttribute(new Uint8Array(blob, k.skinWeight, n * 4), 4, true), tint: new THREE.BufferAttribute(new Uint8Array(blob, k.color, n * 4), 4, true), extra: new THREE.BufferAttribute(new Uint8Array(blob, k.extra, n * 4), 4, true),
     },
   };
 }

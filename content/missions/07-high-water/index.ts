@@ -48,7 +48,7 @@ const back = (c: C) => {
 const atDam = (c: C) => !!c.near('crown', 14) || !!c.near('foot', 7) || wedges.some((_, k) => c.work('wedge' + k) > 0 || out(c, k)) || begun(c);
 
 export default {
-  id: '07-high-water', voices,
+  id: '07-high-water', supplies: 'army', voices,
   day: 5,
   contingent: 'guild',
   start,

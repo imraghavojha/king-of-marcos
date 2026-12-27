@@ -34,7 +34,8 @@ test('one who goes alone, and the first of several, goes where he was sent', () 
     run(g, 260);
     return g.s.people[0].position;
   });
-  assert.deepEqual(ends[0], ends[1]);
+  // Among others he keeps half a metre from whoever runs beside him, and stops that little to the side of it.
+  assert.ok(Math.hypot(ends[0][0] - ends[1][0], ends[0][2] - ends[1][2]) < 0.2, `${ends}`);
 });
 test('five who follow somebody come to stand round him, and nobody keeps moving', () => {
   const g = yard();

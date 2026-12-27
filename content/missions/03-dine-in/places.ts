@@ -153,8 +153,8 @@ export const BENCH = { left: -1.99, right: -1.11, from: -8.3, to: -2.95 };
 export const beside: Vec3[] = [room(-2.05, -8.35), room(0.8, -8.2), room(-3.3, -6.6), room(0.3, -5.2)];
 /** Later: against the wall by the counter, between two men who sit there. */
 export const GAP: Vec3 = room(1.8, -3.05);
-/** One, two and four. Three is the gap. */
-export const counted: readonly Vec3[] = [room(0.3, -6.1), room(3.25, -3.1), room(0.3, -3.1)];
+/** One, two and four. Three is the gap. None of them where the sign has come to lie: it reaches from -6.4 to -2.6 and to 1.1 on the right. */
+export const counted: readonly Vec3[] = [room(0.3, -7), room(3.25, -3.1), room(0.2, -2.3)];
 /** Where he has hung up her keys: on the wall by the counter, beside the man who counts his sacks. */
 export const HOOK: Vec3 = room(2.6, -0.9, 1.1);
 /** Tables and benches. They go over when everybody jumps up. */
@@ -205,7 +205,9 @@ export const stoves = ([[17, -1], [32, 1], [63, -1], [79, 1]] as const).map(([s,
       const off = side * (1.9 + row * 1.25 + ((n * 13) % 5) * 0.12), along = d + ((n * 5) % 7) * 0.09, [far] = lane([x0 + dx * along, 0, z0 + dz * along]);
       // Where somebody sits by a fire of his own they have left a gap.
       if (stoves.some((q) => q.side === side && Math.abs(q.s - far) < 1.7)) continue;
-      avenue.push({ at: [x0 + dx * along - dz * off, -32.3, z0 + dz * along + dx * off], yaw: Math.atan2(-dz * off, dx * off), row });
+      // Half way the lawn dips by a man's height. Written at the height of the road, fourteen of them stood in the air.
+      const x = x0 + dx * along - dz * off;
+      avenue.push({ at: [x, x > 2666 ? -34 : -32.3, z0 + dz * along + dx * off], yaw: Math.atan2(-dz * off, dx * off), row });
     }
   }
 }

@@ -49,7 +49,7 @@ const towerParts = [
 ] satisfies Beat[];
 
 export default {
-  id: '13-bus-loop', voices,
+  id: '13-bus-loop', supplies: 'army', voices,
   day: 12,
   contingent: 'guild',
   start,

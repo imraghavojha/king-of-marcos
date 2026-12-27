@@ -77,3 +77,37 @@ test('where there is no room to stand on it he comes down close behind it', () =
     assert.ok(o.y === 0 && o.z > deep + 0.3 && o.z < deep + 1.4, `${high} m high, ${deep} m deep: y ${o.y.toFixed(2)}, ${o.z.toFixed(2)} m in`);
   }
 });
+test('on a stair a jump is a jump: steps are no wall to climb, but a wall at the head of the stair is', () => {
+  for (const [rise, tread] of [[0.18, 0.28], [0.2, 0.25], [0.12, 0.3]]) for (const keys of [0, B.sprint]) for (const wall of [0, 1.3]) {
+    const steps = 9, foot = -3, head = foot - steps * tread, high = steps * rise, on = (z: number, r = 0) => !!wall && z < head - 1.4 + r && z > head - 1.8 - r;
+    const stair = (z: number) => (z > foot ? 0 : z < head ? high : Math.min(high, Math.ceil((foot - z) / tread) * rise));
+    const world: MovementWorld = { groundHeight: (_x, z, max) => (on(z) && high + wall <= max ? high + wall : stair(z)), blocked: (_x, y, z, r) => on(z, r) && high + wall > y + 0.39 };
+    let p = { id: 0, position: [0, 0, 0], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'rifle', motion: newMotion(), hands: {}, aiming: false, vehicle: null, ackSeq: 0 } as unknown as PlayerState, over = false, jumps = 0;
+    for (let t = 0; t < 400 && p.position[2] > head - 3; t++) {
+      const z = p.position[2], steep = z < foot - 0.1 && z > head + 0.6;
+      p = stepMovement(p, { seq: t, moveX: 0, moveY: 1, yaw: 0, pitch: 0, buttons: keys | (z < foot - 0.1 && t % 10 === 0 ? B.jump : 0), weaponSlot: 0 } as never, world);
+      if (steep) assert.notEqual(p.stance, 'mantle', `${rise} by ${tread}: he climbs the steps`);
+      if (p.stance === 'air') jumps++;
+      over ||= p.stance === 'mantle';
+    }
+    assert.ok(jumps, 'he jumps');
+    assert.equal(over, !!wall, `${rise} by ${tread}, wall ${wall}: ${over ? 'climbs' : 'does not climb'}`);
+  }
+});
+// The river of mission 7: a bridge 1.4 m above the bed, and on its edge the railing of the city, which stops him and has no top. He pulled
+// himself up behind it, could not get over and fell flat on his back, again and again.
+test('under a railing he cannot get over he does not begin to climb', () => {
+  const deck = (z: number, r = 0) => z < -3 + r, rail = (z: number, r = 0) => z < -3 + r && z > -3.4 - r;
+  for (const railing of [false, true]) {
+    const world: MovementWorld = { groundHeight: (_x, z, max) => (deck(z) && 1.4 <= max ? 1.4 : 0), blocked: (_x, y, z, r) => (deck(z, r) && 1.4 > y + 0.39) || (railing && rail(z, r) && 2.3 > y + 0.39 && y + 1.75 > 1.4) };
+    for (const keys of [0, B.sprint]) {
+      let p = { id: 0, position: [0, 0, 0], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'rifle', motion: newMotion(), hands: {}, aiming: false, vehicle: null, ackSeq: 0 } as unknown as PlayerState, climbs = 0;
+      for (let t = 0; t < 200; t++) {
+        p = stepMovement(p, { seq: t, moveX: 0, moveY: 1, yaw: 0, pitch: 0, buttons: keys | (p.position[2] < -2.2 && t % 20 < 3 ? B.jump : 0), weaponSlot: 0 } as never, world);
+        if (p.motion!.action === 'climb' || p.motion!.action === 'vault') climbs++;
+      }
+      assert.equal(climbs > 0, !railing, `${climbs} ticks of climbing ${railing ? 'under the railing' : 'without one'}`);
+      assert.equal(p.position[1] > 1.3, !railing);
+    }
+  }
+});

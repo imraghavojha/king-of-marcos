@@ -98,6 +98,7 @@ export function jumpers(c: C, list: readonly Jump[], ends: number) {
       v.phase[i] = (t + AIR + LOAD + 1) / (LOAD + AIR + LAND);
     }
     if (t < -AIR) {
+      // placed: he waits at the edge he leaps from.
       [v.x[i], v.y[i], v.z[i]] = foot;
       if (t < -AIR - LOAD) {
         v.anim[i] = t < -AIR - READY ? anim.idle : anim.brace;
@@ -109,6 +110,7 @@ export function jumpers(c: C, list: readonly Jump[], ends: number) {
     v.pose[i] = 0;
     if (t < 0) {
       a.deck[i] = 0;
+      // placed: his leap, a point of one curve after another.
       [v.x[i], v.y[i], v.z[i]] = flies(foot, speed, AIR + t);
       a.vx[i] = speed[0]; a.vz[i] = speed[2];
       return;

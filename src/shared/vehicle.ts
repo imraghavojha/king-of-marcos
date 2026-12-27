@@ -1,6 +1,6 @@
 import { Button as B, type Vec3, type VehicleState, type VehicleId, type InputFrame, type WeatherId } from './types.ts';
 import type { MovementWorld } from './movement.ts';
-import { hasTyres, heft, rollCar } from './car.ts';
+import { freed, hasTyres, heft, partly, rollCar } from './car.ts';
 import { yawOf } from './car-grid.ts';
 import { GROUND, ROAD } from './car-specs.ts';
 interface Handling {
@@ -408,6 +408,12 @@ export function integrateVehicle<T extends DrivingState>(
 
   v.velocity[0] = (p[0] - oldX) * 30;
   v.velocity[2] = (p[2] - oldZ) * 30;
+  // The blow has changed how fast they go. What is still in the other one comes out of it now.
+  if (!boat && v.held === undefined && W.boats) {
+    partly(v, W, p[0], p[1], p[2], Math.sin(v.yaw), Math.cos(v.yaw), heft(v));
+    p[0] += freed.x;
+    p[2] += freed.z;
+  }
   v.driveSpeed = v.speed;
   v.wheelSpin += v.speed / 10.5;
   v.rotation[1] = Math.sin(v.yaw / 2);

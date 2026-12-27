@@ -40,7 +40,7 @@ const next = (c: C) => {
 };
 
 export default {
-  id: '15-open-gym',
+  id: '15-open-gym', supplies: 'army',
   day: 14,
   contingent: 'orsola',
   start,

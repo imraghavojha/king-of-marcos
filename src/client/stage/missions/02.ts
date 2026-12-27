@@ -45,6 +45,8 @@ function hazards(f: Frame, key: string, at: (x: number, y: number, z: number) =>
   for (const z of [-2.5, 2.5]) f.light(key + z, at(0, 0.75, z), slow ? 260 : 520, 7.5, AMBER);
 }
 /** Turns a vehicle's place into a function of metres: right, up, forward is minus. It may stand on its nose. */
+/** How far somebody on the seat of a car goes down until nobody sees him from outside. */
+const LOW = 0.35;
 const frame = (v: { position: Vec3; rotation: readonly number[] }) => ({
   at: (x: number, y: number, z: number): Vec3 => {
     const [a, b, c, w] = v.rotation, tx = 2 * (b * z - c * y), ty = 2 * (c * x - a * z), tz = 2 * (a * y - b * x);
@@ -300,9 +302,28 @@ export const tollRoad: Score = (f) => {
 
   // Nobody has pushed. So Walt does, and somebody else steers.
   const back = f.s.props?.find((p) => p.id === 'stall/push')?.position;
-  if (dead && back && f.has('stall/walt')) f.actor('person:walt', 'neighbour', [back[0] + 0.1, back[1] - 1.2, back[2] + 0.35], 'push', -Math.PI / 2, { ground: true });
+  if (dead && back && f.s.vehicles[1] && f.has('stall/walt')) {
+    // Out of the driver's door and along the side of it: he is sixty-three.
+    const { at } = frame(f.s.vehicles[1]), door = at(-0.5, 0, -0.35), place: Vec3 = [back[0] + 0.1, back[1] - 1.2, back[2] + 0.35], side = Math.sign(door[2] - place[2]) || 1, u = clamp(f.age('stall/walt') / 2.6);
+    const by: Vec3[] = [door, [door[0], door[1], door[2] - side * 1.05], [place[0] - 0.3, place[1], door[2] - side * 1.05], place], k = Math.min(2, Math.floor(u * 3)), to = mix(by[k], by[k + 1], u * 3 - k);
+    f.actor('person:walt', 'neighbour', to, u < 1 ? 'walk' : 'push', u < 1 ? face(by[k], by[k + 1]) : -Math.PI / 2, { ground: true });
+  }
   // And everybody who had been lying under a blanket: two more at the back, one at each side.
-  if (dead && back && f.has('stall/all')) [[0.15, -0.45, 0], [0.05, 0.95, 0.25], [2, -1.25, -0.45], [2.4, 1.25, 0.45]].forEach(([x, z, turn], i) => f.actor('pushes' + i, 'neighbour', [back[0] + x, back[1] - 1.2, back[2] + z], 'push', -Math.PI / 2 + turn, { ground: true }));
+  // They get out of the car by its doors, and when it has started they run after it and get in again.
+  const came = f.age('stall/all'), goes = f.has('stall/starts') ? f.age('stall/starts') : -1;
+  if (f.is('stall', 'out') && !late && back && f.s.vehicles[1] && came >= 0 && goes < 1.7) {
+    const { at } = frame(f.s.vehicles[1]);
+    [[0.15, -0.45, 0], [0.05, 0.95, 0.25], [2, -1.25, -0.45], [2.4, 1.25, 0.45]].forEach(([x, z, turn], i) => {
+      const place: Vec3 = [back[0] + x, back[1] - 1.2, back[2] + z], [a, b] = [-0.5, 0.5].map((side) => at(side, 0, i < 2 ? 0.9 : 0)), door = Math.abs(a[2] - place[2]) < Math.abs(b[2] - place[2]) ? a : b;
+      const beside: Vec3 = [door[0], door[1], door[2] + Math.sign(z) * 1.05], k = goes >= 0 ? clamp(goes / 1.6) : clamp((came - i * 0.35) / 1.5);
+      if (goes < 0 && came < i * 0.35) return;
+      // Out of the door, along the side of the car, and behind it. The other way round when it goes.
+      const u = goes >= 0 ? 1 - k : k, to = u < 0.35 ? mix(door, beside, u / 0.35) : mix(beside, place, (u - 0.35) / 0.65);
+      // From under the blanket up onto the seat, and out. Nobody stands in a car.
+      if (u < 0.2) { f.actor('pushes' + i, 'neighbour', [door[0], door[1] + 0.02 - LOW * (1 - u / 0.2), door[2]], 'sitDuck', -Math.PI / 2); return; }
+      f.actor('pushes' + i, 'neighbour', to, u < 1 ? 'run' : 'push', u < 1 ? (goes >= 0 ? face(place, door) : face(door, place)) : -Math.PI / 2 + turn, { ground: true });
+    });
+  }
   // The clerk counts in the light of two cars and one lantern, and it is in his way.
   const purse = f.s.props?.find((p) => (p.id === 'fare/pay' || p.id === 'fare/paper') && p.active)?.position;
   if (purse) f.light('fareLight', purse, 380, 5, CANDLE);
@@ -399,9 +420,17 @@ export const tollRoad: Score = (f) => {
   }
   // They run for the cars as soon as somebody opens.
   const out = f.age('people/out');
-  if (out >= 0 && out < 9) for (let i = 0; i < 8; i++) {
-    const t = clamp((out - i * 0.45) / 6), a: Vec3 = [2387.5, -28.2, -358.8], b: Vec3 = [2404 + (i % 4) * 2.2, -28.9, -383 - (i >> 2) * 3];
+  if (out >= 0 && out < 11) for (let i = 0; i < 8; i++) {
+    const ran = out - i * 0.45, t = clamp(ran / 6), a: Vec3 = [2387.5, -28.2, -358.8], car = f.s.vehicles[1 + (i >> 2)];
+    if (!car) continue;
+    const { at: inCar } = frame(car), sides = [-1.25, 1.25].map((side) => inCar(side, 0, i % 2 ? 0.9 : 0)), b: Vec3 = Math.hypot(sides[0][0] - a[0], sides[0][2] - a[2]) < Math.hypot(sides[1][0] - a[0], sides[1][2] - a[2]) ? sides[0] : sides[1];
     if (t > 0 && t < 1) f.actor('runs' + i, ROLES[i], mix(a, b, t), 'run', face(a, b), { ground: true });
+    // At the door he bends and gets in, and goes down under the blanket with the others. He does not end where he stood.
+    const s = ran - 6, front = inCar(0, 0, -1);
+    if (s >= 0 && s < 1.4) {
+      const seat = inCar(b === sides[0] ? -0.42 : 0.42, 0.02, i % 2 ? 0.9 : 0), k = clamp(s / 0.5), yaw = Math.atan2(car.position[0] - front[0], car.position[2] - front[2]);
+      f.actor('runs' + i, ROLES[i], [b[0] + (seat[0] - b[0]) * k, seat[1] - LOW * clamp((s - 0.7) / 0.6), b[2] + (seat[2] - b[2]) * k], k < 0.45 ? 'hide' : 'sitDuck', yaw);
+    }
   }
 
   // ---- The gate

@@ -31,7 +31,8 @@ export function crown(c: C) {
     k++;
     if (a.hp[i] <= 0 || (k === RUNNER && m['crown/runs'] !== undefined)) continue;
     if (k === RUNNER && since(c, 'gives') > 1.3) { mark(c, 'crown/runs'); a.passive[i] = 0; pose(g, i, 'flee'); continue; }
-    if (gone > Math.max(0, Math.abs((k % 6) - 2.5) * 0.6 - 0.2)) { wound(g, i, 9999, [1.2 * Math.sin(k * 2), 2.8, 6 + Math.cos(k)], 'fall'); continue; }
+    // With the bay he stands on, and no later: some of them stood in the air for a second.
+    if (gone > Math.max(0, Math.abs((k % 6) - 2.5) * 0.6 - 0.2) || (gone >= 0 && g.world.groundHeight(v.x[i], v.z[i], crownY + 0.4) < crownY - 0.25)) { wound(g, i, 9999, [1.2 * Math.sin(k * 2), 2.8, 6 + Math.cos(k)], 'fall'); continue; }
     a.passive[i] = a.calm[i] = 1;
     a.steady[i] = 4e9;
     v.y[i] = crownY;

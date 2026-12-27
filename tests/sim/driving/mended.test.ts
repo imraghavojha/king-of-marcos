@@ -43,9 +43,11 @@ test('a car against a wall holds whoever pushes it, and he gets away backwards',
 test('whoever is put into another car drives out of it', () => {
   for (const f of [{ moveY: 1 }, { moveY: -1 }]) { const { go, v } = lot('pickup', [saloon([0.5, 0, 0.8], 0.3)]); go(150, f); assert.ok(Math.hypot(v.position[0], v.position[2]) > 6, `${f.moveY}: ${v.position}`); }
 });
-test('two cars without a soul in them are left alone, as missions send them', () => {
+test('a car that a mission sends gets past an empty one in its way: that one gives way as far as it must, and no further', () => {
   const { go, g } = lot('bus', [saloon([40, 0, -20], 0, { tag: 'a' }), saloon([40, 0, -45], 0), { patrol: 'a', route: [[40, 0, -80]], speed: 9 }]);
-  go(240, {}); assert.equal(g.s.vehicles[2].position[2], -45); assert.ok(g.s.vehicles[1].position[2] < -60);
+  go(240, {}); const [, a, b] = g.s.vehicles;
+  assert.ok(a.position[2] < -60, `it came to ${a.position[2].toFixed(1)}`); assert.ok(Math.hypot(b.position[0] - 40, b.position[2] + 45) < 6, `the empty one went to ${b.position.map((n) => n.toFixed(1))}`);
+  assert.ok(Math.abs(a.position[0] - b.position[0]) > 1.7 || Math.abs(a.position[2] - b.position[2]) > 4.3, 'they stand in each other');
 });
 test('the driver\'s own machine sees the same blow as the host, to the last digit', () => {
   const { go, g, v, o } = lot('pickup', [saloon([0.4, 0, -22])]); v.speed = v.driveSpeed = 14;

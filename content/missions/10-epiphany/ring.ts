@@ -3,7 +3,6 @@ import type { Key, Piece } from '../../../src/shared/course.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { DOME } from './places.ts';
 import { brought, flat } from './trial.ts';
 import { mode, who } from './captain.ts';
 
@@ -118,7 +117,8 @@ export function ring(c: C) {
   a.hp[boss] = Math.max(60, a.hp[boss] - 700);
   counters['captain/knee'] = c.tick;
   counters['captain/long'] = 8;
-  const d = Math.max(0.1, flat([v.x[boss], 0, v.z[boss]], DOME)), x = DOME[0] + ((v.x[boss] - DOME[0]) / d) * 3.4, z = DOME[2] + ((v.z[boss] - DOME[2]) / d) * 3.4;
+  // On his knees beside the ring. The planks reach further out than the ring does, and nobody kneels inside of them.
+  const d = Math.max(0.1, off), dx = (v.x[boss] - HUNG[0]) / d, dz = (v.z[boss] - HUNG[2]) / d, far = Math.abs(dx * Math.sin(ALONG) + dz * Math.cos(ALONG)) * 3.4 < WIDE + 0.5 ? 4.2 : 3.4, x = HUNG[0] + dx * far, z = HUNG[2] + dz * far;
   if (!g.world.blocked(x, FLOOR, z, 0.3, 1.8)) [v.x[boss], v.z[boss]] = [x, z];
   c.act({ signal: 'captain/buried' });
 }

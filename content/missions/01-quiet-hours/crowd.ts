@@ -12,6 +12,13 @@ const Y = -32.2;
 type Spot = [x: number, z: number, room?: number];
 /** Past the last row of cars and onto the grass. The turn at the pickup is still in full view of the shutter. */
 const EAST = [[3632, -368], [3638, -364], [3642, -359], [3659, -348], [3680, -346]] satisfies Spot[];
+// Funnel into single file at the computer room, pass the cables and leave
+// through the street doors. The last turn carries them away past the gate.
+const STREET: Spot[] = [
+  [3535.5, -366, 0.21], [3527, -369, 0.2], [3522, -368.5, 0.2],
+  [3517.5, -364, 0.18], [3506.5, -369, 0.18], [3489, -400.5, 0.22],
+  [3472.5, -411.5, 0.2], [3440, -420, 0.35],
+];
 /** Ways that stay clear of the abandoned cars, of the corner of the clubhouse and of the rail behind it. Those with a third number were found and measured in the built mission. The first is the way of the players, and goes on past the shutter to the next light. */
 export const WAYS = {
   main: [[3589.4, -321.5], [3588.4, -328.5], [3584.6, -335.2], [3584.2, -341.4], [3587.6, -347.8], [3589.4, -353], [3591, -360.4], [3598, -365.6], [3609, -367.6], [3624, -369], ...EAST],
@@ -23,14 +30,14 @@ export const WAYS = {
   /** The shutter is locked: from there past the players, along the house to the pool. */
   pool: [[3597, -368, 0.85], [3584, -353], [3569.5, -342.1, 1.3], [3558.6, -341.6, 1], [3555.5, -343.5, 0.7], [3554.5, -347, 0.6]],
   /** And back again when that way is gone, past the shutter and round the corner. */
-  /** With the players from the shutter to the pool and past the clubhouse, away to the south. In three parts, each from where they are by then. */
-  yard: [[3604, -366.5], [3591.8, -351.5], [3579.5, -344.3], [3569, -342.7, 1.3], [3558.45, -341.3, 1], [3552.9, -348.9, 0.9], [3542.5, -362, 0.7], [3535.7, -366.1, 0.35], [3530, -370.3, 0.9], [3528.3, -372.3, 0.9], [3529, -387.3, 1.5], [3527, -392]],
-  corner: [[3584, -345], [3569, -342.7, 1.3], [3558.45, -341.3, 1], [3552.9, -348.9, 0.9], [3542.5, -362, 0.7], [3535.7, -366.1, 0.35], [3530, -370.3, 0.9], [3528.3, -372.3, 0.9], [3529, -387.3, 1.5], [3527, -392]],
-  club: [[3560, -342.5, 0.5], [3557.8, -342.8, 0.5], [3549, -352.5, 0.9], [3547.5, -355.3, 1.3], [3542, -362.5, 0.7], [3536.3, -365.5, 0.7], [3528.3, -372.5, 0.7], [3529, -387.5, 1.5], [3527, -392]],
+  /** From the shutter and pool through the clubhouse. Each starts where the preceding group has reached. */
+  yard: [[3604, -366.5], [3591.8, -351.5], [3579.5, -344.3], [3569, -342.7, 1.3], [3558.45, -341.3, 1], [3552.9, -348.9, 0.9], [3542.5, -362, 0.7], ...STREET],
+  corner: [[3584, -345], [3569, -342.7, 1.3], [3558.45, -341.3, 1], [3552.9, -348.9, 0.9], [3542.5, -362, 0.7], ...STREET],
+  club: [[3560, -342.5, 0.5], [3557.8, -342.8, 0.5], [3549, -352.5, 0.9], [3547.5, -355.3, 1.3], [3542, -362.5, 0.7], ...STREET],
   /** The other way out of building 4, by the back, as people walk it. */
   garden: [[3579, -379, 0.6], [3580, -380.5, 0.3], [3574.3, -386.6, 0.4], [3573.3, -386.6, 0.4], [3561.3, -375.5, 0.7], [3559.3, -372.8, 0.4], [3558, -372, 0.3], [3552, -377.8, 0.3], [3551.2, -377.9, 0.3], [3541.5, -368.5, 0.4], [3537.5, -365.3, 0.6], [3536.5, -365.3, 0.6], [3528.3, -372.3, 0.7], [3529, -387.3, 1.5], [3527, -392]],
   /** Along the corridor of building 4 and out by its west door: ahead of whoever goes through the hall. */
-  four: [[3571.5, -372, 0.6], [3557.8, -357.3, 0.6], [3554.3, -353.8, 0.3], [3539.8, -364.3, 0.7], [3536.3, -365.5, 0.7], [3528.3, -372.5, 0.7], [3529, -387.5, 1.5], [3527, -392]],
+  four: [[3571.5, -372, 0.6], [3557.8, -357.3, 0.6], [3554.3, -353.8, 0.3], [3539.8, -364.3, 0.7], ...STREET],
   back: [[3562, -341.6], [3570, -343], [3578, -347.4], [3586, -355], [3592.4, -361.4], [3600, -366.4], [3609, -368], [3624, -369], ...EAST],
   left: [[3575.8, -332.3, 0.6], [3579.3, -347.3, 0.6], [3589, -362.3], [3596, -367.6, 1.2], [3603.8, -366.1], [3618.8, -367.1], [3624, -369], ...EAST],
 } satisfies Record<string, Spot[]>;
@@ -101,11 +108,11 @@ export const RUNNERS: Runner[] = [
   run('flow/yard', 'yard', 3, 6.8, 2),
   run('flow/yard', 'yard', 5.2, 6.6, -1.9),
   run('flow/yard', 'yard', 7.6, 6.9, 1.5),
-  run('flow/pool', 'corner', -1.4, 6.5, 1.7),
-  run('flow/pool', 'corner', -0.4, 6.8, -1.6),
-  run('flow/pool', 'corner', 1.2, 6.3, 1.4),
-  run('flow/pool', 'corner', 3, 6.7, -1.3),
-  run('flow/pool', 'corner', 5.4, 6.5, 1.8),
+  run('flow/pool', 'corner', -1.4, 6.7, 1.7),
+  run('flow/pool', 'corner', -0.4, 6.7, -1.6),
+  run('flow/pool', 'corner', 1.2, 6.6, 1.4),
+  run('flow/pool', 'corner', 3, 6.5, -1.3),
+  run('flow/pool', 'corner', 5.4, 6.4, 1.8),
   run('flow/club', 'club', -1, 6.6, 1.5),
   run('flow/club', 'club', 0.6, 6.4, -1.4),
   run('flow/club', 'club', 2.8, 6.8, 1.2),
@@ -123,6 +130,25 @@ export const RUNNERS: Runner[] = [
   run('flow/back', 'garden', 4.4, 6.7, -1.2),
   run('flow/back', 'garden', 7, 6.5, 1.4),
 ];
+/** Since when those of a step are already there, low behind the cars, in the corridor or beside the shutter, before they get up and run (nothing: since the running begins). Whoever begins in the open would come out of nothing. */
+const LOW: Partial<Record<`${Runner['step']} ${Runner['way']}`, string>> = { 'lot right': '', 'wing right': '', 'wing pool': 'big/lot', 'wing across': 'big/lot', 'quiet back': 'big/lot', 'flow/yard yard': 'big/wing', 'flow/four four': 'big/wing' };
+/** In the corridor of building 4 that line leads into the wall: there they sit along the middle of it. */
+const FOUR: [number, number][] = [[3572.3, -372.3], [3573, -373.1], [3573.7, -373.9], [3574.4, -374.7], [3575.1, -375.5]];
+/** Where each of them waits, one behind the other on the line of their first steps, and the signal since when. */
+const waits = new Map<number, { since: string; at: Vec3; yaw: number; off: [x: number, z: number] }>();
+export function crouches(n: number) {
+  let w = waits.get(n);
+  if (w) return w;
+  const me = RUNNERS[n], since = LOW[`${me.step} ${me.way}`];
+  if (since === undefined) return;
+  const starts = runner(n, Math.max(me.from, 0) + 0.01);
+  if (!starts) return;
+  const mates = RUNNERS.filter((r, k) => k < n && r.way === me.way && LOW[`${r.step} ${r.way}`] !== undefined).length, back = me.from < 0 ? 0 : 0.75 * mates,
+    spot = me.way === 'four' ? FOUR[RUNNERS.filter((r, k) => k < n && r.way === 'four').length] : undefined,
+    off: [number, number] = spot ? [spot[0] - starts.at[0], spot[1] - starts.at[2]] : [Math.sin(starts.yaw) * back, Math.cos(starts.yaw) * back];
+  waits.set(n, (w = { since, at: [starts.at[0] + off[0], starts.at[1], starts.at[2] + off[1]], yaw: starts.yaw, off }));
+  return w;
+}
 /** Seconds of a fall: down, on the ground, being pulled up. */
 export const FALL = { down: 0.7, lies: 1, up: 1.6 }; // up: FRIGHT.haul in src/client/stage/folk/mind.ts
 /** So far they slide on while they go down. */
@@ -269,7 +295,7 @@ export const LINE = {
 /** Before the first shot nobody of theirs is between the door and the line. A few run in, through the hall and round the corner of the corridor behind it. */
 export const IN: Record<string, Vec3> = { bang0: front4(-11.9, -6.4), bang1: front4(-13, -7.4), runner0: front4(-12.6, 5), runner1: front4(-13.1, -9.6), runner5: front4(-11.9, -8.5), pullsUp: front4(-11.9, -10.6) };
 /** All others along the front, away from the line, and round the corner of the house. */
-export const OUT: Record<string, Vec3> = { runner2: AROUND[2], runner3: AROUND[3], runner4: AROUND[4], runner6: AROUND[5], runner7: AROUND[0], cross0: AROUND[1], cross1: AROUND[6], parent: AROUND[7], drags: front4(6.4, -21.4), starter: AWAY[0] };
+export const OUT: Record<string, Vec3> = { runner2: AROUND[2], runner3: AROUND[3], runner4: AROUND[4], runner6: AROUND[5], runner7: AROUND[0], cross0: AROUND[1], cross1: AROUND[6], parent: AROUND[7], drags: [3550, -32.04, -359], starter: AWAY[0] };
 /** Where the friend waits while they fight: inside, round the other corner, where the way goes on. */
 export const NOOK: Vec3 = front4(-12.6, 5);
 /** The mechanic stands behind whoever has the rifle, never before him. */

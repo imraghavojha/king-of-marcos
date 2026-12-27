@@ -133,7 +133,7 @@ const always = [...tower, ...talk, alive('apart', apart), alive('dazed', dazed)]
 export default {
   // Nobody rings in there: half of the way down is somebody holding his breath.
   phone: false,
-  id: '09-top-down', voices, day: 7, contingent: 'guild', start, starts, yaw: START_YAW, areas, structures, course, ladders,
+  id: '09-top-down', supplies: 'army', voices, day: 7, contingent: 'guild', start, starts, yaw: START_YAW, areas, structures, course, ladders,
   objectives: [],
   setup: [
     { weather: 'overcast', hour: 9.2 }, { collapse: building, panels: OPEN }, cue('roof/wind'), cue('roof/flags'),

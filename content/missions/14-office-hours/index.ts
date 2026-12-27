@@ -48,7 +48,7 @@ const wave = (id: string, after: number, from: string, still: (c: C) => boolean,
   }));
 
 export default {
-  id: '14-office-hours', voices,
+  id: '14-office-hours', supplies: 'army', voices,
   day: 13,
   contingent: 'guild',
   armedLooters: true,

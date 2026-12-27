@@ -71,9 +71,10 @@ test('the water has a shape: over the lawns, never into the river centre, and dr
   let above = 0;
   for (let k = 0; k < bed.length; k++) if (position[k * 3 + 1] > bed[k] + 0.6) above++;
   assert.ok(above < bed.length * 0.02, `${above} of ${bed.length} corners show`);
+  // Whoever comes to the picture after the water draws the same lake: he saw a boat float above dry lawns.
   spread(h);
-  assert.equal(squares(h).size, 0);
-  assert.equal(meadows(h).index.length, 0);
+  assert.equal(squares(h).size, found.size);
+  assert.deepEqual(meadows(h), { position, bed, index });
   Object.assign(h.flood, flood(LAKE - RIVER));
   const surface = h.waterLevel(494, 176);
   assert.ok(surface !== null && Math.abs(surface - LAKE) < 0.25, `${surface}`);

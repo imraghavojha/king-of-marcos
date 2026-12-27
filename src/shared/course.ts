@@ -587,6 +587,11 @@ export class Course {
     const end = this.state.ends?.find((e) => e[0] === i)?.[1];
     return (end === undefined ? !this.state.gone.includes(i) : this.now < end) && ((!this.def.pieces![i].from && !this.def.pieces![i].late) || this.begun(i));
   }
+  /** Is this a board or a stair somebody laid there to be walked on? It never moves, so its slope is no floor that tips over. */
+  laid(i: number) {
+    const p = this.def.pieces?.[i];
+    return !!p && !p.keys.length && !p.then && p.on === undefined && p.vehicle === undefined && !p.hinge;
+  }
   /** By piece, the panels of its building that it takes along. Filled in by World.install. */
   taken: number[][] = [];
 

@@ -26,6 +26,8 @@ import * as small from './small.ts';
 import { dayShaft, foamFront, foamRing, poolWake, roofMap, sprite, wetWalls } from './sprites.ts';
 import { bore, crest, gush, sparse } from './flood.ts';
 import { Shock } from './shock.ts';
+import { Arrivals, type Sees } from './arrivals.ts';
+import { solidRay } from '../core/aim.ts';
 import { Sift } from './sift.ts';
 import { around } from './folk/mind.ts';
 import { Siege } from './siege/index.ts';
@@ -52,6 +54,20 @@ export { onStageCut, onStageLine, onStageSound, type Sound, type Speech } from '
 const catalogue = { ...models, ...supplies, ...street, ...effects, ...business, ...crossing, ...arena, ...river, ...workshops };
 /** Cloth and wood of mission 2. Made when the first of it is drawn. */
 let weave: ReturnType<typeof material> | undefined;
+const spot = new T.Vector3(), ray: [number, number, number] = [0, 0, 0];
+/** Is any of a man who stands there in this picture, and nothing solid before him? */
+const seen = (ctx: ClientContext): Sees => ([x, y, z]) => {
+  const { camera } = ctx, { position: o } = camera;
+  for (const up of [1.6, 1.05, 0.5]) {
+    ray[0] = x - o.x; ray[1] = y + up - o.y; ray[2] = z - o.z;
+    const far = Math.hypot(...ray);
+    spot.set(x, y + up, z).project(camera);
+    if (Math.abs(spot.x) > 1.06 || Math.abs(spot.y) > 1.06 || spot.z > 1 || spot.z < -1) continue;
+    for (let k = 0; k < 3; k++) ray[k] /= far;
+    if (solidRay(ctx.level!.world, [o.x, o.y, o.z], ray, far, true) > far - 0.35) return true;
+  }
+  return false;
+};
 interface Item {
   signature: string;
   seen: number;
@@ -105,6 +121,7 @@ export function create(): ClientModule & { film(id: string): void } {
     torch = new Torch(),
     company = new Company(),
     shock = new Shock(),
+    arrivals = new Arrivals(),
     sift = new Sift(),
     heaving = new Heaving(),
     stand = new Stand(),
@@ -122,6 +139,7 @@ export function create(): ClientModule & { film(id: string): void } {
   let libraryBanner: import('./missions/12-banner.ts').LibraryBanner | undefined;
   let morning: Morning | null = null,
     signals: string[] = [],
+    brought = false,
     filmed = -99;
   let asked: string | null = null;
   let ignite: ((at: Note['position'], size: number, seed: number) => void) | undefined;
@@ -153,6 +171,7 @@ export function create(): ClientModule & { film(id: string): void } {
     timeline.reset();
     torch.reset();
     shock.reset();
+    arrivals.reset();
     sift.reset();
     venues.reset(broken);
     if (libraryBanner) libraryBanner.mesh.visible = false;
@@ -361,8 +380,9 @@ export function create(): ClientModule & { film(id: string): void } {
       heaving.events(events, ctx);
       siege.events(events, ctx);
       for (const e of events) {
+        if (e.type === 'brought' && e.player === ctx.local?.state.id) brought = true;
         if (e.type === 'mission' && e.id === ctx.level?.mission.id) {
-          if (e.phase === 'restore') { timeline.reset(); torch.reset(); }
+          if (e.phase === 'restore') { timeline.reset(); torch.reset(); arrivals.reset(); }
           if (e.phase.startsWith('film/')) asked = e.phase.slice(5);
           if (e.phase === 'complete' && ENDS[e.id] && !film.active) film.play(ENDS[e.id], ctx);
           if (e.phase.startsWith('moment/')) signals.push(e.phase.slice(7));
@@ -392,6 +412,8 @@ export function create(): ClientModule & { film(id: string): void } {
       else shock.apply(f, ctx.level.world);
       around.struck = shock.eyes;
       film.staged(f);
+      arrivals.apply(f, seen(ctx), [f.eye], ctx.level.world, film.active || f.t - filmed < 0.5 || brought);
+      brought = false;
       if (f.m.id === '11-last-mile') trunk(f.cargo?.id, f.cargo?.kind === 'sedan' ? 'trunk' : 'tailgate');
       speaking.update(ctx.snapshot, f.t);
       for (const e of pending)

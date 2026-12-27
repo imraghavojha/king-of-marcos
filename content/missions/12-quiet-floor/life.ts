@@ -566,7 +566,7 @@ function tally(c: C, now: Sound[]) {
   const near = j >= 0 && g.s.army.hp[j] > 0 && Math.hypot(v.x[j] - areas.southUp.center[0], v.z[j] - 84) < (n[key + '/says'] === 2 ? 38 : 33), says = near ? 2 : 1;
   if (n[key + '/says'] !== says) { n[key + '/says'] = says; c.act({ signal: key + (near ? '/holds' : '/waves') }); }
   // He has one more thing to do here: to get out. When nobody looks he has done it.
-  if (gave && since(c, key + '/gives') > 40 && !c.near(TALLY, 16) && !c.looks(TALLY, 60)) {
+  if (gave && since(c, key + '/gives') > 40 && !c.near(TALLY, 16) && !c.sees(TALLY, 60)) {
     const at: Vec3 = [-372, 0, 58];
     p.position = [at[0], g.world.groundHeight(at[0], at[2], 3), at[2]];
     n[key + '/out'] = c.tick;

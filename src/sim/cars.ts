@@ -1,3 +1,4 @@
+import { horseCars } from './horse-car.ts';
 import { flankedAsleep } from './truck.ts';
 import type { Game } from './index.ts';
 import type { PlayerState, Vec3, VehicleState } from '../shared/types.ts';
@@ -255,7 +256,7 @@ export function meetMen(g: Game) {
     const h = handling[v.kind], [X, Y, Z] = v.position, fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw), reach = (h.length + BODY) ** 2 + (h.width + BODY) ** 2;
     for (let i = 0; i < b.count; i++) {
       const ox = b.x[i] - X, oz = b.z[i] - Z;
-      if (ox * ox + oz * oz > reach || !(a.hp[i] > 0) || a.drag[i] || a.deck[i] || a.climb[i] || b.engine[i] || a.aboard[i] || (alone && (b.pose[i] || a.herd[i] || a.boss[i])) || b.y[i] > Y + vehicleHeight[v.kind] - 0.35 || b.y[i] < Y - 1.2) continue;
+      if ((b.flags[i] & 8) || ox * ox + oz * oz > reach || !(a.hp[i] > 0) || a.drag[i] || a.deck[i] || a.climb[i] || b.engine[i] || a.aboard[i] || (alone && (b.pose[i] || a.herd[i] || a.boss[i])) || b.y[i] > Y + vehicleHeight[v.kind] - 0.35 || b.y[i] < Y - 1.2) continue;
       const side = oz * fx - ox * fz, along = ox * fx + oz * fz, flank = h.width + BODY - Math.abs(side), front = h.length + BODY - Math.abs(along);
       if (flank <= 0 || front <= 0) continue;
       // Out by the nearer way, in one step: a car does not wait for him. If there is a wall, by the other.
@@ -282,6 +283,7 @@ export function meetMen(g: Game) {
       }
     }
   }
+  horseCars(g);
 }
 /** Soldiers who are still in the outline of a car that stands: in which tick they were moved last, and where to. */
 const inside = new WeakMap<object, Map<number, [tick: number, x: number, z: number]>>();

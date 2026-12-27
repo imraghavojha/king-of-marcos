@@ -42,7 +42,7 @@ export function watched(g: Game, x: number, y: number, z: number) {
 // Each restored state begins a new search budget, even when the tick number repeats.
 const searches = new WeakMap<State, { at: number; n: number; found: { key: string; to: number }[] }>();
 /** The nearest square on foot from here that no player sees, or -1. The way there is land.route() of it, until the next spread. */
-function cover(g: Game, x: number, y: number, z: number, exit = false): number {
+function cover(g: Game, x: number, y: number, z: number, exit = false, /** A horse needs more room, and between two places of the land there are two metres and perhaps a thin leaf. */ wide = false): number {
   const { land, s } = g;
   let last = searches.get(s);
   if (!last || last.at !== s.time) {
@@ -52,7 +52,7 @@ function cover(g: Game, x: number, y: number, z: number, exit = false): number {
   const start = land.near([x, y, z], 3);
   if (start < 0) return -1;
   // A whole company in one tick asks for the same corner.
-  const key = `${exit}/${Math.round(x / 4)}/${Math.round(y / 3)}/${Math.round(z / 4)}`,
+  const key = `${exit}/${wide}/${Math.round(x / 4)}/${Math.round(y / 3)}/${Math.round(z / 4)}`,
     known = last.found.find((f) => f.key === key);
   if (known) {
     if (known.to >= 0) land.spread(start, REACH + 8, known.to);
@@ -64,7 +64,7 @@ function cover(g: Game, x: number, y: number, z: number, exit = false): number {
     // The land does not know what moves: a gate that has come down, a board across a tunnel. Where he stands himself does not count.
     { course } = g.world,
     ways = new Map([[start, true]]),
-    shut = (i: number) => course!.overlap(land.x[i], land.y[i], land.z[i], 0.3, 1.6) > 0.03;
+    shut = (i: number) => course!.overlap(land.x[i], land.y[i], land.z[i], wide ? 1 : 0.3, 1.6) > 0.03;
   let best = clearance(g, x, z), to = -1,
     px = Infinity,
     pz = Infinity;
@@ -96,23 +96,50 @@ export function unseenNear(g: Game, at: Vec3): Vec3 | undefined {
   const to = cover(g, ...at);
   return to < 0 ? undefined : g.land.point(to);
 }
+/** Straight on first, then more and more to the side: round the corner of a gate or a house nobody sees him, however long the street behind it is. */
+const FANS = [0, 0.6, -0.6, 1.1, -1.1, 1.57, -1.57];
+/** On the line from `from` over `at` and on, as far as a man can walk it: the first place there that no player sees. If the whole line is open to view, one to the side from which
+ * he comes to `at` as straight. Else the last place of the first line. For somebody a mission walks in straight. */
+export function fromAfar(g: Game, at: Vec3, from: Vec3): Vec3 {
+  if (!watched(g, ...at)) return at;
+  const dx = at[0] - from[0], dz = at[2] - from[2], d = Math.hypot(dx, dz) || 1;
+  let first: Vec3 | undefined;
+  for (const turn of FANS) {
+    const sin = Math.sin(turn), cos = Math.cos(turn), ux = (dx * cos + dz * sin) / d, uz = (dz * cos - dx * sin) / d;
+    let [x, y, z] = [at[0], g.world.groundHeight(at[0], at[2], at[1] + 0.8), at[2]], best: Vec3 = at;
+    for (let k = 1; k < 60; k++) {
+      const X = x + ux, Z = z + uz, Y = g.world.groundHeight(X, Z, y + 0.5);
+      if (Math.abs(Y - y) > 0.45 || g.world.blocked(X, Y, Z, 0.6, 1.9)) break;
+      best = [([x, y, z] = [X, Y, Z])[0], y, z];
+      if (!watched(g, x, y, z) && !g.s.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - x, p.position[2] - z) < NEAR)) return best;
+    }
+    first ??= best;
+  }
+  return first ?? at;
+}
 /** They were just put down, `first` to the last. Those who are there to fight, and whom somebody would see appear, start behind the next corner. */
 export function comeIn(g: Game, first: number) {
   const s = g.s,
     a = s.army,
     v = a.view;
   if (!g.mission.acts || !s.time) return;
-  let n = 0, to = -1;
+  let n = 0, to = -1, corner = false;
   for (let i = first; i < v.count; i++) {
     if (v.pose[i] || a.passive[i] || a.boss[i] || v.engine[i] || a.deck[i] || a.diver[i] || a.aboard[i] || !(a.hp[i] > 0) || carried(g, v.x[i], v.y[i], v.z[i]) || outside(g, v.x[i], v.y[i], v.z[i])) continue;
-    if (to < 0) to = approachFrom(g, g.land.near([v.x[i], v.y[i], v.z[i]], 3));
+    if (to < 0) {
+      to = approachFrom(g, g.land.near([v.x[i], v.y[i], v.z[i]], 3));
+      // Shut in, or open country on all sides: then round the nearest corner, and not in the middle of the picture.
+      if (to < 0) corner = (to = cover(g, v.x[i], v.y[i], v.z[i])) >= 0;
+      // Not from below a stage or off a roof: whoever walks in a formation does not find the stairs.
+      if (corner && Math.abs(g.land.y[to] - v.y[i]) > 0.9) corner = !(to = -1);
+    }
     if (to < 0) continue;
     // One behind the other around that place, on squares that hang together with it.
     const { land } = g,
       room = land.spread(to, 7);
     for (let k = Math.min(room - 1, n * 2); k < room; k++) {
       const j = land.reached[k];
-      if (!outside(g, land.x[j], land.y[j], land.z[j], ARRIVAL) || taken(g, i, land.x[j], land.y[j], land.z[j])) continue;
+      if ((corner ? watched(g, land.x[j], land.y[j], land.z[j]) : !outside(g, land.x[j], land.y[j], land.z[j], ARRIVAL)) || taken(g, i, land.x[j], land.y[j], land.z[j])) continue;
       const [x, z] = [v.x[i], v.z[i]];
       [v.x[i], v.y[i], v.z[i]] = land.point(j);
       v.yaw[i] = Math.atan2(v.x[i] - x, v.z[i] - z);
@@ -155,7 +182,7 @@ function goes(g: Game, i: number): boolean {
     return s.time - o.since < 20 && k >= 0 && a.hp[k] > 0 && Math.hypot(v.x[k] - v.x[i], v.z[k] - v.z[i]) < 6 && Math.abs(v.y[k] - v.y[i]) < 1.5;
   });
   if (!l) {
-    const to = cover(g, v.x[i], v.y[i], v.z[i], true),
+    const to = cover(g, v.x[i], v.y[i], v.z[i], true, (v.flags[i] & 8) > 0),
       way = to < 0 ? undefined : g.land.route(to);
     l = { group: free(g), last: [], since: s.time, x: v.x[i], z: v.z[i], ids: [], was: [] };
     list.push(l);
@@ -259,7 +286,7 @@ export function leaveTick(g: Game) {
       }
       if (herd && a.herd[i] >= herd.way.length / 2 - 1 && v.anim[i] === anim.idle) there = true;
       if (there && herd && s.time - l.since > 45) {
-        const to = cover(g, v.x[i], v.y[i], v.z[i], true),
+        const to = cover(g, v.x[i], v.y[i], v.z[i], true, (v.flags[i] & 8) > 0),
           way = to < 0 ? undefined : g.land.route(to);
         [l.since, l.x, l.z] = [s.time, v.x[i], v.z[i]];
         if (way) {

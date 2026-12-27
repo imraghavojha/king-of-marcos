@@ -140,7 +140,10 @@ export function ride(c: C, i: number, k: string, { t, way, pace, side }: Wish): 
   /** Goes there, if a whole horse has room there and halfway, and he is in nobody deeper than he is already because that one came to him. */
   const go = (a: number, q: number, yaw: number) => {
     if (a < 0 || a > end) return false;
-    const p = along(t, a, q), h = g.world.groundHeight(p.x, p.z, y + 0.8), d = Math.hypot(p.x - here.x, p.z - here.z);
+    const p = along(t, a, q), jump = Math.hypot(p.x - here.x, p.z - here.z);
+    // No horse gets on faster than this: a blow or a bend has taken him off his line, and he rides back to it.
+    if (jump > 0.6) { p.x = here.x + ((p.x - here.x) * 0.6) / jump; p.z = here.z + ((p.z - here.z) * 0.6) / jump; }
+    const h = g.world.groundHeight(p.x, p.z, y + 0.8), d = Math.min(jump, 0.6);
     if (Math.abs(h - y) > 0.8 || walled(g, p.x, h, p.z, yaw) || inCars(near, p.x, p.z, yaw) > wasCar || inBodies(list, p.x, p.z, yaw) > wasBody) return false;
     if (d > 0.5 && walled(g, (p.x + here.x) / 2, (h + y) / 2, (p.z + here.z) / 2, yaw)) return false;
     // placed: a whole horse has room there and halfway; walls, cars and bodies were asked above.

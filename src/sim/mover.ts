@@ -1,6 +1,7 @@
 import type { Game } from './index.ts';
 import type { World } from './world.ts';
 import { withinVehicle } from '../shared/vehicle.ts';
+import { crossesCar } from './horse-car.ts';
 import { pose } from './roles.ts';
 import { anim } from './state.ts';
 
@@ -127,8 +128,18 @@ export function lead(g: Game, i: number, w: Way, key: string, { pace, side = 0, 
     height = (x: number, z: number) => g.world.groundHeight(x, z, ground + 0.6),
     list = near(g, i, 3 + Math.max(LEAST, v * SEES[4]) + 1.4);
   // Roused or hurt he would begin to walk by himself as well, and be in two places. Whoever is led stays led until his mission lets him go.
-  if (!b.pose[i]) pose(g, i, 'guard');
+  // Whoever is made to run away meanwhile (7) ran one way and was put back on his line in the next step: two metres, beside the truck.
+  if (!b.pose[i] || b.pose[i] === 7) pose(g, i, 'guard');
   v = pace < v ? Math.max(pace, v - PULLS / 30) : Math.min(pace, v + GATHERS / 30);
+  // A moving chassis may have displaced him at the end of the last tick.
+  // Rejoin from the actual saddle instead of snapping back into the vehicle.
+  const shift = 'horse/shift/' + b.id[i];
+  if (!first && n[shift] === g.s.time - 1) {
+    const here = on(w, s, o), dx = b.x[i] - here.x, dz = b.z[i] - here.z;
+    s = Math.max(w.s[0], Math.min(w.length, s - dx * Math.sin(here.yaw) - dz * Math.cos(here.yaw)));
+    o += dx * Math.cos(here.yaw) - dz * Math.sin(here.yaw);
+    delete n[shift];
+  }
   /** Where he would like to ride, as near to his own line as it is wide enough, from the furthest place to the nearest. */
   const floors = WIDTHS.map(() => 0), fits = (m: number, y: number, q: number) => { const p = at(m, q, 0); return !stands(g, p.x, y, p.z, p.yaw, ELBOW); },
     kept = n[key + '/keep'], keeps = kept !== undefined && dir * (kept - s) > 0;
@@ -152,7 +163,7 @@ export function lead(g: Game, i: number, w: Way, key: string, { pace, side = 0, 
     let k = 0;
     for (const t of SEES) {
       const d = Math.max(LEAST * (t / SEES[4]), v * t), reach = d * ASIDE, q = o + Math.max(-reach, Math.min(reach, to - o)), p = at(s + dir * d, q, Math.abs(to - o) > reach ? Math.sign(to - o) * ASIDE : 0);
-      if (deep(list, p.x, p.z, p.yaw) > 0 || !room(p, s + dir * d, q)) break;
+      if (deep(list, p.x, p.z, p.yaw) > 0 || crossesCar(g, p.x, ground, p.z, p.yaw, t) || !room(p, s + dir * d, q)) break;
       k++;
     }
     return k;

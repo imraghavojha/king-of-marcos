@@ -135,7 +135,8 @@ export function peopleTick(g: Game) {
       continue;
     }
     // Those who follow somebody are no crowd in one spot. Who stands still in another steps out of him.
-    const near = hiding ? [] : s.people.filter((o) => o !== h && o.mode === 'follow' && Math.abs(o.position[1] - pos[1]) < 1 && Math.hypot(o.position[0] - pos[0], o.position[2] - pos[2]) < 0.7),
+    // Those who run for cover keep clear of each other too, as long as the other one is still on his way: who has arrived never holds up a door.
+    const near = s.people.filter((o) => o !== h && o.health !== 0 && (hiding ? !!g.s.errands[o.id] || (o.mode === 'hide' && !!o.hideAt && dist(o.position, o.hideAt) > 0.4) : o.mode === 'follow') && Math.abs(o.position[1] - pos[1]) < 1 && Math.hypot(o.position[0] - pos[0], o.position[2] - pos[2]) < 0.7),
       closer = (x: number, z: number) => near.some(({ position: o }) => { const d = Math.hypot(o[0] - x, o[2] - z); return d < 0.5 && d < Math.hypot(o[0] - pos[0], o[2] - pos[2]); });
     if (!dest || dist(pos, dest) < (hiding ? 0.15 : 2.56)) {
       const o = near.find(({ position: q }) => Math.hypot(q[0] - pos[0], q[2] - pos[2]) < 0.45);

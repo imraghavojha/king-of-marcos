@@ -9,6 +9,7 @@ import { Timeline } from '../../src/client/stage/score.ts';
 import { CHARACTERS } from '../../src/shared/constants.ts';
 import { Button } from '../../src/shared/types.ts';
 import type { SimEvent, Snapshot, Vec3 } from '../../src/shared/types.ts';
+import { spawn } from '../../src/sim/army.ts';
 import { Game, type Mission } from '../../src/sim/index.ts';
 import { level } from './m1/level.ts';
 
@@ -201,7 +202,10 @@ test('lamp: it goes on for whoever passes, turned round it costs them a second, 
   ready();
   const before = said(r, 'lamp/trips'); stay(r, 0.6, from(life.LAMP, 3, 0)); assert.equal(said(r, 'lamp/trips'), before + 1, 'nobody is seen'); assert.ok(lit()); assert.equal(note(r, 'dweller')!.pose, 'cower');
   stay(r, 2.4, from(life.LAMP, 1, 0), Button.use); assert.equal(said(r, 'lamp'), 1, 'it cannot be turned'); ready();
-  r.g.runtime.act({ spawn: { unit: 'levy', at: from(life.LAMP, -4, -3), group: 'test', pose: 'join' as never, fixed: true } }); stay(r, 0.4, far);
+  // Exercise the lamp on somebody already beside it. A mission reinforcement
+  // would now be routed in from outside the player's sight before it passed.
+  spawn(r.g, { unit: 'levy', at: from(life.LAMP, -4, -3), group: 'test', fixed: true });
+  stay(r, 0.4, far);
   const a = r.g.s.army, i = [...Array(a.view.count).keys()].find((n) => a.groups[a.group[n]] === 'test')!; assert.ok(a.dazed[i] > 0 || a.stun[i] > 0, 'he walks on');
   r.g.runtime.activate(r.g.s.props.findIndex((p) => p.id === 'life/bulb')); stay(r, 1, far); assert.equal(said(r, 'lamp/spoiled'), 1); assert.ok(!lit()); stay(r, 9, far); assert.equal(note(r, 'dweller'), undefined);
 });
@@ -224,7 +228,7 @@ test('none of it stands where the mission needs the ground', () => {
   const areas = M.areas as Record<string, { center: Vec3; radius: number }>, closed: [string, number][] = [['lane1', 12], ['lane2', 12], ['lane3', 12], ['lane4', 12], ['lane5', 12], ['court', 6], ['passage', 6], ['hall', 40], ['lounge', 20], ['pool', 8]], SHUTTER: Vec3 = [3584.8, -32.2, -367.3];
   for (const [id, s] of Object.entries(life.scenes)) for (const at of [s.at, s.tool ?? s.at]) {
     assert.ok(flat(at, SHUTTER) > 60, `${id}: ${flat(at, SHUTTER).toFixed(0)} m from the shutter`);
-    assert.ok(flat(at, [3622, 0, -376]) > 60, id + ' is at the truck');
+    assert.ok(flat(at, areas.lot.center) > 60, id + ' is at the truck');
     for (const [area, r] of closed) assert.ok(flat(at, areas[area].center) > r + areas[area].radius, `${id} is in ${area}`);
   }
   assert.equal(Object.keys(life.scenes).length, 10);

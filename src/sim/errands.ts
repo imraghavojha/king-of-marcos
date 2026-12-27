@@ -51,6 +51,8 @@ export function sendPerson(g: Game, id: string, to: Vec3, run: boolean) {
   delete h.player;
   g.s.errands[id] = { way: [...h.position, ...route], done: 0, run };
 }
+/** Radius with which somebody passes a wall, and the turns he tries beside it: first straight for his way, then more and more along the wall. */
+const SLIM = 0.2, ALONG = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.57, -1.57];
 export function errandTick(g: Game) {
   const { errands, people } = g.s;
   for (const id in errands) {
@@ -88,12 +90,32 @@ export function errandTick(g: Game) {
       const y = g.world.groundHeight(X, Z, spot[1] + 0.25);
       if (Math.abs(y - spot[1]) < 0.25 && !g.world.blocked(X, y, Z, 0.25, 1.6)) { x = X; z = Z; }
     }
+    // Somebody else on his way: half a metre between their middles, each to the side he is on already.
+    for (const [m, o] of people.entries()) {
+      if (o === h || o.health === 0 || o.mode === 'carry' || o.mode === 'drag' || Math.abs(o.position[1] - spot[1]) > 0.65) continue;
+      const u = o.position[0] - x, v = o.position[2] - z, range = Math.hypot(u, v);
+      if (range >= 0.5) continue;
+      const ax = dx / d, az = dz / d, off = ax * v - az * u, turn = off < -0.01 || (off < 0.01 && n < m) ? 1 : -1, room = 0.5 - Math.abs(off);
+      const X = x - turn * az * room * 0.5, Z = z + turn * ax * room * 0.5, y = g.world.groundHeight(X, Z, spot[1] + 0.25);
+      if (Math.abs(y - spot[1]) < 0.25 && !g.world.blocked(X, y, Z, 0.25, 1.6)) { x = X; z = Z; }
+    }
     const step = (e.pace ?? (e.run ? 4.3 : 1.4)) / 30;
     const distance = Math.hypot(x - h.position[0], z - h.position[2]);
     if (distance > step * 1.35) {
       x = h.position[0] + (x - h.position[0]) * step * 1.35 / distance;
       z = h.position[2] + (z - h.position[2]) * step * 1.35 / distance;
     }
-    h.position = [x, g.world.groundHeight(x, z, spot[1] + 0.6), z];
+    const w = g.world, [X, Y, Z] = h.position;
+    // The line back to the way, or a step to his own side of it, can lead through the end of a wall. He goes along the wall then.
+    // Whoever is in one already, or far behind his way, only gets out of there.
+    const free = (u: number, v: number) => { const y = w.groundHeight(u, v, spot[1] + 0.6); return Math.abs(y - Y) < 0.6 && !w.blocked(u, y, v, SLIM, 1.6); };
+    if (!free(x, z) && Math.hypot(spot[0] - X, spot[2] - Z) < 3 && free(X, Z)) {
+      const ways = Math.atan2(x - X, z - Z), far = Math.hypot(x - X, z - Z), way = Math.atan2(spot[0] - X, spot[2] - Z);
+      for (const turn of ALONG) {
+        const u = X + Math.sin((turn ? ways : way) + turn) * far, v = Z + Math.cos((turn ? ways : way) + turn) * far;
+        if (free(u, v)) { x = u; z = v; break; }
+      }
+    }
+    h.position = [x, w.groundHeight(x, z, spot[1] + 0.6), z];
   }
 }

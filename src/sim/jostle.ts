@@ -39,6 +39,9 @@ export const gives = (mass: number, speed: number) => (SPRINGS * speed * mass) /
 export const lasts = (speed: number) => Math.min(REEL.steps, Math.round(4 + speed * 2.6));
 
 const KNOCKED = ANIMS.indexOf('knockdown');
+/** His place is his own: nothing carries him, holds him or leads him along an edge. */
+const loose = (p: PlayerState) =>
+  p.health > 0 && p.vehicle === null && p.deck === undefined && p.draggedBy === undefined && p.dragging === undefined && !p.stunt && !(p.motion?.ticks && p.motion.action !== 'dive' && p.motion.action !== 'roll' && p.motion.action !== 'slide');
 const busy = (p: PlayerState) =>
   p.health <= 0 || p.vehicle !== null || p.deck !== undefined || p.draggedBy !== undefined || p.dragging !== undefined || !!p.swimming || !!p.stunt || !!p.motion?.ticks || !!p.motion?.thrown || (p.stance !== 'stand' && p.stance !== 'crouch');
 /** How far he can go that way: to a wall, to somebody's body, to an edge. */
@@ -89,15 +92,15 @@ export function jostle(g: Game, p: PlayerState, push: Push) {
 export const spareHim = (g: Game, p: PlayerState) => resting(g, p) || g.s.time < (g.s.counters[`jostle/grace/${p.id}`] ?? 0);
 
 /** Where everybody was when this tick began. Taken from the state itself, so a replay from a checkpoint knows the same speeds from its first tick on. */
-export interface Were { time: number; id: Int32Array; x: Float32Array; z: Float32Array; count: number }
+export interface Were { time: number; id: Int32Array; x: Float32Array; z: Float32Array; yaw: Float32Array; count: number }
 const were = new WeakMap<Game, Were>();
 /** Before anybody moves. */
 export function stoodAt(g: Game) {
   const b = g.s.army.view;
   let was = were.get(g);
-  if (!was || was.id.length !== b.id.length) were.set(g, (was = { time: -9, id: new Int32Array(b.id.length), x: new Float32Array(b.id.length), z: new Float32Array(b.id.length), count: 0 }));
+  if (!was || was.id.length !== b.id.length) were.set(g, (was = { time: -9, id: new Int32Array(b.id.length), x: new Float32Array(b.id.length), z: new Float32Array(b.id.length), yaw: new Float32Array(b.id.length), count: 0 }));
   was.time = g.s.time; was.count = b.count;
-  was.id.set(b.id); was.x.set(b.x); was.z.set(b.z);
+  was.id.set(b.id); was.x.set(b.x); was.z.set(b.z); was.yaw.set(b.yaw);
 }
 /** In this tick, or nothing. */
 export const before = (g: Game) => { const was = were.get(g); return was?.time === g.s.time ? was : undefined; };
@@ -137,6 +140,8 @@ export function jostleTick(g: Game) {
   mates(g);
   if (s.people.length) yieldPath(g);
 }
+/** Metres from the middle of somebody who makes room to a wall, and the ways he tries, from straight aside to along the wall. */
+const AIR = 0.32, ASIDE = [0, 0.8, -0.8, 1.45, -1.45];
 /** Someone on foot can see a runner coming. Take a short step to the
  * nearer side of his line. Never displace a casualty or a scripted hold. */
 function yieldPath(g: Game) {
@@ -146,7 +151,8 @@ function yieldPath(g: Game) {
         h.kind === 'prisoner' && h.mode === 'wait' || s.climbs.has(h.id)) continue;
     const pos = h.position;
     for (const p of s.players) {
-      if (busy(p) || Math.abs(pos[1] - p.position[1]) > 0.65) continue;
+      // Also from somebody who drags a thing or a friend: he looks behind him least of all.
+      if ((busy(p) && !(p.health > 0 && p.dragging !== undefined)) || Math.abs(pos[1] - p.position[1]) > 0.65) continue;
       const dx = pos[0] - p.position[0], dz = pos[2] - p.position[2];
       if (dx * dx + dz * dz > 5) continue;
       const [vx, , vz] = p.velocity, speed = Math.hypot(vx, vz);
@@ -154,12 +160,17 @@ function yieldPath(g: Game) {
       const x = dx - vx * t, z = dz - vz * t, d = Math.hypot(x, z);
       if (d >= 0.62) continue;
       const step = Math.min(0.08, 0.62 - d);
-      const X = pos[0] + step * (d > 0.01 ? x / d : speed ? -vz / speed : 1);
-      const Z = pos[2] + step * (d > 0.01 ? z / d : speed ? vx / speed : 0);
-      const y = world.groundHeight(X, Z, pos[1] + 0.25);
-      if (Math.abs(y - pos[1]) > 0.22 || world.blocked(X, y, Z, 0.25, 1.6)) continue;
-      if (s.people.some((o) => o !== h && Math.abs(o.position[1] - y) < 0.7 && Math.hypot(X - o.position[0], Z - o.position[2]) < 0.5)) continue;
-      pos[0] = X; pos[1] = y; pos[2] = Z;
+      const ux = d > 0.01 ? x / d : speed ? -vz / speed : 1, uz = d > 0.01 ? z / d : speed ? vx / speed : 0;
+      // With a wall behind him he goes along it, and does not let himself be pushed into it.
+      const wide = world.blocked(pos[0], pos[1], pos[2], AIR, 1.6) ? 0.25 : AIR;
+      const turn = ASIDE.find((r) => {
+        const X = pos[0] + step * (ux * Math.cos(r) + uz * Math.sin(r)), Z = pos[2] + step * (uz * Math.cos(r) - ux * Math.sin(r)), y = world.groundHeight(X, Z, pos[1] + 0.25);
+        return Math.abs(y - pos[1]) <= 0.22 && !world.blocked(X, y, Z, wide, 1.6) &&
+          !s.people.some((o) => o !== h && Math.abs(o.position[1] - y) < 0.7 && Math.hypot(X - o.position[0], Z - o.position[2]) < 0.5);
+      });
+      if (turn === undefined) continue;
+      pos[0] += step * (ux * Math.cos(turn) + uz * Math.sin(turn)); pos[2] += step * (uz * Math.cos(turn) - ux * Math.sin(turn));
+      pos[1] = world.groundHeight(pos[0], pos[2], pos[1] + 0.25);
       break;
     }
   }
@@ -199,13 +210,29 @@ function meets(g: Game, p: PlayerState, was: Were) {
     jostle(g, p, { x: (x / d) * speed, z: (z / d) * speed, cause: 'body', light: true });
   }
 }
+/** Metres between the middles of two friends, and how much of what is missing each of them gives in one step: less than anybody walks, so nobody is thrown off his line. */
+const ROOM = 0.56, GIVES = 0.03;
+/** Nobody stands in a friend. Both step half of it aside, whoever has a wall behind him leaves it to the other. */
+function makeRoom(g: Game, p: PlayerState, q: PlayerState, dx: number, dz: number, d: number) {
+  const a = p.id * 2.4 + 0.7, x = d > 0.03 ? dx / d : Math.cos(a), z = d > 0.03 ? dz / d : Math.sin(a), step = Math.min(GIVES, (ROOM - d) / 2);
+  for (const [who, side] of [[p, -1], [q, 1]] as const) {
+    const { position: at } = who, X = at[0] + x * step * side, Z = at[2] + z * step * side, y = who.swimming ? at[1] : g.world.groundHeight(X, Z, at[1] + 0.25);
+    // On a ramp or a stair the floor beside him is a little higher or lower, and his shoulder may touch it where he is already.
+    if (Math.abs(y - at[1]) > 0.25 || (g.world.blocked(X, y, Z, 0.3, 1.6) && !g.world.blocked(at[0], at[1], at[2], 0.3, 1.6))) continue;
+    at[0] = X; at[1] = y; at[2] = Z;
+  }
+}
 /** Two friends who run into each other. Both feel it, and it takes neither speed nor aim from anybody. */
 function mates(g: Game) {
   const all = g.s.players;
   for (let i = 0; i < all.length; i++)
     for (let j = i + 1; j < all.length; j++) {
       const p = all[i], q = all[j], dx = q.position[0] - p.position[0], dz = q.position[2] - p.position[2], d = Math.hypot(dx, dz);
-      if (d > TOUCH || Math.abs(p.position[1] - q.position[1]) > 1 || busy(p) || busy(q)) continue;
+      if (d > TOUCH || Math.abs(p.position[1] - q.position[1]) > 1) continue;
+      // Side by side in the water, in a dive or on their way through the air they come apart as well, and nothing more: four who got out of
+      // the way of the same thing in the same moment ran on inside each other.
+      if (d < ROOM && loose(p) && loose(q) && !p.swimming === !q.swimming) makeRoom(g, p, q, dx, dz, d);
+      if (busy(p) || busy(q)) continue;
       const l = Math.max(0.05, d), rx = p.velocity[0] - q.velocity[0], rz = p.velocity[2] - q.velocity[2], r = Math.hypot(rx, rz), nx = d > 0.05 ? dx / l : rx / (r || 1), nz = d > 0.05 ? dz / l : rz / (r || 1), on = rx * nx + rz * nz;
       // Side by side or at a walk they make room for each other.
       if (on < 2.6) continue;

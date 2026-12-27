@@ -41,10 +41,10 @@ const RIDER = 8,
   /** Further than this in a tick somebody has put him there. */
   PUT = 1.5;
 
-/** Cars that a mission has put there and holds. World.blocked() does not know them. */
-const car = (w: World, x: number, y: number, z: number, wide: number) => w.boats?.some((v) => v.held !== undefined && v.kind !== 'horse' && Math.abs(v.position[1] - y) < 1.6 && withinVehicle(v, x, z, wide)) ?? false;
+/** World.blocked leaves held and manned cars to the contact solver. A horse needs both before it turns. */
+const car = (w: World, x: number, y: number, z: number, wide: number) => w.boats?.some((v) => v.kind !== 'horse' && Math.abs(v.position[1] - y) < 1.6 && withinVehicle(v, x, z, wide)) ?? false;
 /** Above a kerb or a low step, under the ears. `firm`: against those cars as well. */
-const solid = (w: World, x: number, y: number, z: number, firm: boolean) => w.blocked(x, Math.max(y, w.groundHeight(x, z, y + 0.5)) + 0.3, z, WIDE, 1.5) || (firm && car(w, x, y, z, WIDE));
+const solid = (w: World, x: number, y: number, z: number) => w.blocked(x, Math.max(y, w.groundHeight(x, z, y + 0.5)) + 0.3, z, WIDE, 1.5) || car(w, x, y, z, WIDE);
 /** No room for the saddle and whoever sits on it. */
 const shut = (w: World, x: number, y: number, z: number, firm: boolean) => w.blocked(x, y + 0.4, z, 0.42, 2) || (firm && car(w, x, y, z, 0.42));
 /** Between head and croup: breast, saddle with somebody on it, flank. Metres before the saddle and how high. */
@@ -56,9 +56,22 @@ const middle = (w: World, x: number, y: number, z: number, yaw: number) =>
   });
 /** Is there room for the whole horse? `firm`: for its middle and its rider too, which else only the steps of the rider ask for. */
 export const fits = (w: World, x: number, y: number, z: number, yaw: number, firm = false) =>
-  !solid(w, x - Math.sin(yaw) * HEAD, y, z - Math.cos(yaw) * HEAD, firm) && !solid(w, x + Math.sin(yaw) * CROUP, y, z + Math.cos(yaw) * CROUP, firm) && !(firm && middle(w, x, y, z, yaw));
+  !solid(w, x - Math.sin(yaw) * HEAD, y, z - Math.cos(yaw) * HEAD) && !solid(w, x + Math.sin(yaw) * CROUP, y, z + Math.cos(yaw) * CROUP) && !(firm && middle(w, x, y, z, yaw));
 const between = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
+/** Ticks a light fence holds half a ton, and what counts as one: what a lance or two would break as well. */
+const LEANS_ON = 6, LIGHT = 60;
+/** A hurdle in its way goes down. It stood in the fence with its breast for as long as he wanted to get through. */
+function breaks(g: Game, x: number, y: number, z: number, yaw: number) {
+  const w = g.world, sin = Math.sin(yaw), cos = Math.cos(yaw);
+  for (const f of [HEAD, 0.66, 0, -0.56, -CROUP]) {
+    const X = x - sin * f, Z = z - cos * f;
+    if (!w.blocked(X, Math.max(y, w.groundHeight(X, Z, y + 0.5)) + 0.3, Z, WIDE + 0.1, 1.5) || w.stopped < 0) continue;
+    const own = w.boxes[w.stopped].owner, { panel } = w.boxes[own];
+    if (panel.kind !== 'rail' || panel.surface !== 'wood' || panel.health > LIGHT || !(w.hp[own] > 0)) continue;
+    w.damage(g, own, 999, [-sin * 3, 1.2, -cos * 3], [X, y + 0.9, Z]);
+  }
+}
 /** Everybody who sits on a horse, in this tick. */
 const riders: number[] = [];
 /** How deep its head and neck are in another horse, metres. Whoever has the lower number goes first, and the other one waits for him. */
@@ -106,7 +119,7 @@ export function stable(g: Game) {
     b = a.view,
     w = g.world,
     firm = !!g.mission.firmHorses,
-    walls = w.boxes.length > 0 || !!w.lot || !!w.trees;
+    walls = w.boxes.length > 0 || !!w.lot || !!w.trees || !!w.boats?.length;
   riders.length = 0;
   for (let i = 0; i < b.count; i++) if (b.flags[i] & RIDER && a.hp[i] > 0) riders.push(i);
   for (const i of riders) {
@@ -267,6 +280,7 @@ export function stable(g: Game) {
     }
     b.yaw[i] = yaw = between(0, yaw);
     a.rein[i] = yaw || 1e-6;
+    if (walls && a.pinned[i] >= LEANS_ON && a.pinned[i] % LEANS_ON === 0) breaks(g, px, y, pz, yaw);
     a.reinX[i] = px;
     a.reinZ[i] = pz;
     if (firm) {

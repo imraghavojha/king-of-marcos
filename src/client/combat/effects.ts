@@ -591,7 +591,10 @@ export class Effects {
       f.life=f.shown=0;
     }
     f.pos[0]=pos[0]; f.pos[1]=pos[1]; f.pos[2]=pos[2];
-    f.size=size;f.column=column??size>=2.5;f.trail=column===undefined;f.embers=embers;f.fade=Math.min(1,seconds);
+    // In Quiet Hours the one high plume belongs to the overpass. A local
+    // blaze may light the street, but only its low smoke follows the wind.
+    const low = this.ctx.level?.mission.id === '01-quiet-hours';
+    f.size=size;f.column=!low && (column??size>=2.5);f.trail=!low && column===undefined;f.embers=embers;f.fade=Math.min(1,seconds);
     if (f.lamp) f.lamp.firePower=firePower;
     f.life=Math.max(f.life,seconds);
   }
@@ -656,8 +659,13 @@ export class Effects {
           soot.vel.y=1.61; soot.growth=1.28;
         }
       }
-      for (const v of snap.vehicles) if (v.health<=0 && v.kind!=='horse')
-        this.ignite(v.position,v.kind==='bus'?3:1.6,.6,v.id,true);
+      for (const v of snap.vehicles) if (v.health<=0 && v.kind!=='horse') {
+        // A wreck parked cold in the mission setup has already burned out.
+        const cold = v.held === 0 && ctx.level?.mission.setup?.some((a) => 'vehicle' in a &&
+          a.parked?.health === 0 && a.vehicle === v.kind && typeof a.at !== 'string' &&
+          Math.hypot(a.at[0] - v.position[0], a.at[2] - v.position[2]) < 0.2);
+        if (!cold) this.ignite(v.position,v.kind==='bus'?3:1.6,.6,v.id,true);
+      }
     }
     for (const s of this.lamps) {
       const t=s.age/Math.max(.001,s.life);

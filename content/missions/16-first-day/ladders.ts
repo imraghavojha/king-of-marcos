@@ -19,12 +19,18 @@ const RUNS = 5, CLIMBS_AT = 1.9, CROSSES = 3.4,
   /** And nobody calls longer than this, whether anybody has come or not. */
   LONGEST = 22,
   /** Between two men on one ladder. */
-  GAP = 1.7;
+  GAP = 1.7,
+  /** The same on the ground. */
+  FILE = 1,
+  /** Ticks after which the next one may let himself go from the sill, and for which whoever lands stays down on his knees. */
+  NEXT = 34, SINKS = 10;
 /** Every way as one line, with the distance at which he stands at the foot, and the whole length. */
 const WAYS = CLIMBS.map(({ run, top, land, bridge, through = [] }) => {
   const points = [...run, top, land, ...through], at = [0];
   for (let n = 1; n < points.length; n++) at.push(at[n - 1] + Math.hypot(...points[n].map((v, j) => v - points[n - 1][j])));
-  return { points, at, foot: bridge ? 0 : at[run.length - 1], over: at[run.length + 1], bridge: !!bridge, climbs: run.length };
+  // The way out of the window: he falls as fast as anybody falls. At a running pace he came down like a man on a parachute.
+  const leap = points.findIndex((p, n) => n > run.length + 1 && points[n - 1][1] - p[1] > 1.5);
+  return { points, at, leap, falls: leap < 0 ? 0 : (at[leap] - at[leap - 1]) / Math.sqrt((2 * (points[leap - 1][1] - points[leap][1])) / 9.81), foot: bridge ? 0 : at[run.length - 1], over: at[run.length + 1], bridge: !!bridge, climbs: run.length };
 });
 export const ladderProps: Prop[] = CLIMBS.slice(0, LADDERS).map(({ hand }, k) => ({ id: 'ladder' + k, at: hand, via: 'use', radius: 2.3, work: 0.8, repeat: true, actions: [] }));
 
@@ -36,6 +42,16 @@ const CREWS: UnitId[][] = [['levy', 'manAtArms', 'levy'], ['spearman', 'levy', '
   /** For three and four players: whoever is hit once at thirty metres does not arrive, and a wall nobody reaches is no siege. */
   STRONG: UnitId[][] = [['knight', 'manAtArms', 'spearman'], ['manAtArms', 'knight', 'manAtArms'], ['penitent', 'manAtArms', 'knight']];
 
+/** Metres beside the middle of their way on which the file for each ladder runs: all four have the same way round the corner, and ran it inside each other. */
+const LANES = [-0.9, 0.3, -0.3, 0.9];
+/** Where he is so far along his way, level, and beside its middle as long as he is on the ground. Round a corner it turns over two metres, and at the foot of the ladder all are in the middle. */
+export function lane(k: number, d: number, x: number, z: number): [number, number] {
+  const { points, at, foot, bridge } = WAYS[k], far = bridge ? 0 : LANES[k] * Math.min(1, Math.max(0, (foot - d) / 4));
+  if (!far) return [x, z];
+  const on = (q: number): [number, number] => { let n = 1; while (n < at.length - 1 && q > at[n]) n++; const a = points[n - 1], b = points[n], t = (q - at[n - 1]) / (at[n] - at[n - 1]); return [a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t]; };
+  const [ax, az] = on(d - 1), [bx, bz] = on(Math.min(foot, d + 1)), l = Math.hypot(bx - ax, bz - az) || 1;
+  return [x - ((bz - az) / l) * far, z + ((bx - ax) / l) * far];
+}
 /** Whether they may start now: nobody of you has the place in sight. After three seconds they come all the same, the siege does not wait. */
 export function unseen(c: C, key: string, places: () => Vec3[]): boolean {
   const g = host(c), due = (c.counters['dark/' + key] ??= c.tick);
@@ -62,6 +78,9 @@ export function send(c: C, k: number, count: number) {
     while (start > -90 && close()) start -= 2;
     if (close()) return;
   }
+  // Nor among those who are on their way to the same ladder already.
+  if (!CLIMBS[k].bridge) for (const i of climbers(c)) if (c.counters[`up/${v.id[i]}/w`] === k && c.counters['up/' + v.id[i]] <= WAYS[k].foot) start = Math.min(start, c.counters['up/' + v.id[i]] - 2.2);
+  if (start < -110) return;
   const behind = (j: number) => (CLIMBS[k].bridge ? (count - 1 - j) * 1.4 : start - j * 2.2);
   for (let j = 0; j < count; j++) {
     const first = v.count, was = new Set<number>();
@@ -75,6 +94,7 @@ function release(c: C, i: number) {
   delete c.counters['up/' + id];
   delete c.counters[`up/${id}/w`];
   delete c.counters[`up/${id}/hp`];
+  delete c.counters[`up/${id}/sinks`];
   a.passive[i] = a.gap[i] = 0;
 }
 const climbers = (c: C) => {
@@ -141,34 +161,54 @@ function moves(c: C) {
       continue;
     }
     counters[key + '/hp'] = a.hp[i];
+    // Down in the yard. The knees take it, and then he is up.
+    const sinks = counters[key + '/sinks'];
+    if (sinks !== undefined) {
+      if (c.tick >= sinks) release(c, i);
+      else v.anim[i] = anim.kneel;
+      continue;
+    }
+    const sill = way.leap < 0 ? Infinity : way.at[way.leap - 1];
     // On the ground he is anybody's. Whoever comes out to meet him has a fight.
-    if (!on && (!way.bridge || d > way.over) && c.near([v.x[i], v.y[i], v.z[i]], 5)) { release(c, i); continue; }
+    if (!on && d <= sill && (!way.bridge || d > way.over) && c.near([v.x[i], v.y[i], v.z[i]], 5)) { release(c, i); continue; }
     if (d >= way.foot && d < way.over && up === undefined && !way.bridge) {
       if (c.tick < (counters[`lad/${k}/down`] ?? 0)) { release(c, i); continue; }
       raise(c, k);
     }
     let n = 1;
     while (n < way.at.length - 1 && d > way.at[n]) n++;
-    const climbs = !way.bridge && n === way.climbs, pace = climbs ? CLIMBS_AT : n === way.climbs + 1 || (way.bridge && n === 1) ? CROSSES : RUNS;
+    const climbs = !way.bridge && n === way.climbs, pace = climbs ? CLIMBS_AT : n === way.climbs + 1 || (way.bridge && n === 1) ? CROSSES : n === way.leap ? way.falls : RUNS;
     let next = d + pace / 30;
     // One after the other, and not before it stands.
     if (d <= way.foot && next > way.foot && !way.bridge && !(since(c, 'lad/' + k) > 2)) next = way.foot;
-    if (next >= way.foot) next = Math.max(d, Math.min(next, last[k] - GAP));
+    // On the ladder a rung apart, and before it in a file: all of them used to wait on the one spot at its foot, inside each other.
+    next = Math.max(d, Math.min(next, last[k] - (next >= way.foot ? GAP : FILE)));
+    // Out of the window one at a time, whichever ladder he came by: nobody lands on the neck of the one before him.
+    if (d <= sill && next > sill) {
+      const soon = (counters['sill/next'] ?? 0) - c.tick;
+      if (soon > 0 && soon <= NEXT) next = d;
+      else counters['sill/next'] = c.tick + NEXT;
+    }
     const waits = next === d;
     // Somebody goes through the pane first.
-    if (d < end - 4 && next >= end - 4 && d > way.over) pane(c, OUT_OF);
+    if (d < sill - 0.6 && next >= sill - 0.6) pane(c, OUT_OF);
     counters[key] = d = next;
     last[k] = d;
     if (d >= end) {
       counters[`lad/${k}/over`] = (counters[`lad/${k}/over`] ?? 0) + 1;
-      release(c, i);
+      if (way.leap < 0) { release(c, i); continue; }
+      const [x, y, z] = way.points[way.leap];
+      [v.x[i], v.y[i], v.z[i]] = [x, g.world.groundHeight(x, z, y + 0.5), z];
+      a.vy[i] = a.gap[i] = 0; v.anim[i] = anim.kneel;
+      counters[key + '/sinks'] = c.tick + SINKS;
       continue;
     }
     const p = way.points[n - 1], q = way.points[n], t = Math.min(1, (d - way.at[n - 1]) / (way.at[n] - way.at[n - 1]));
     // Out of the window he drops: slowly at first, and then faster.
-    const drops = n > way.climbs + 1 && p[1] - q[1] > 1.5, x = p[0] + (q[0] - p[0]) * t, z = p[2] + (q[2] - p[2]) * t, y = p[1] + (q[1] - p[1]) * (drops ? t * t : t);
+    const drops = n === way.leap, [x, z] = lane(k, d, p[0] + (q[0] - p[0]) * t, p[2] + (q[2] - p[2]) * t), y = p[1] + (q[1] - p[1]) * (drops ? t * t : t);
     // Everywhere else behind the wall he has a floor under his soles: a step, a stair, the yard.
     const under = n > way.climbs + 1 && !drops ? g.world.groundHeight(x, z, y + 0.5) : y;
+    // placed: the next centimetres of his ladder, his window or his stair.
     [v.x[i], v.z[i]] = [x, z];
     // Onto a kerb he steps, in four or five steps of the game, and is not suddenly up there.
     const ground = n < way.climbs && !way.bridge ? g.world.groundHeight(x, z, y + 0.8) : NaN, was = v.y[i];
@@ -177,7 +217,7 @@ function moves(c: C) {
     // Through a window he ducks: it is a metre and twenty high. The engine's own men are in the same state there.
     const house = k < 2 || k === 4, window = house && (n === way.climbs + 1 || (Math.abs(y - OUT_OF[1]) < 0.7 && Math.hypot(x - OUT_OF[0], z - OUT_OF[2]) < 0.6));
     a.gap[i] = window ? 1 : 0;
-    v.anim[i] = climbs ? anim.climb : window ? anim.kneel : waits ? anim.idle : anim.run;
+    v.anim[i] = climbs ? anim.climb : window || drops ? anim.kneel : waits ? anim.idle : anim.run;
     v.phase[i] = climbs ? (d * 1.1) % 1 : ((c.tick + i * 5) / 19) % 1;
     a.vy[i] = drops ? -9 * t : 0;
     a.passive[i] = 1;

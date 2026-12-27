@@ -272,6 +272,11 @@ const cheeks = ([['cheekSouth', 7.55], ['cheekNorth', -6.55]] as const).map(([id
   id, at: court(-18.1, 0, z), yaw: HALL, keys: [],
   blocks: Array.from({ length: 13 }, (_, i): Block => { const x = -12.4 - i * 0.98, half = Math.max(0.05, (row(x + 0.49) - 0.06) / 2); return { at: [x + 18.1, half, 0], half: [0.49, half, 0.04], surface: 'wood', look: 'wood' }; }),
 }));
+/** And those of the tunnel, under the same rows. The first of the crowd wait there and come out into the tunnel, so it is open until they are gone (flood in army.ts). Later whoever left spread out under the seats, and the rows shut through forty men. */
+const sides = ([['sideSouth', 1.38], ['sideNorth', -1.22]] as const).map(([id, z]): Piece => ({
+  id, late: true, at: court(-15.3, 0, z), yaw: HALL, keys: [],
+  blocks: Array.from({ length: 7 }, (_, i): Block => { const x = -12.3 - i * 0.98, half = Math.max(0.05, (row(x + 0.49) - 0.06) / 2); return { at: [x + 15.3, half, 0], half: [0.49, half, 0.04], surface: 'wood', look: 'wood' }; }),
+}));
 /** The seats of the mess table. The house draws them and knows only the table, so one ran through them. One piece for each part of the table, see `seats` in life.ts. */
 const places = [-1, 0, 1].map((j): Piece => ({
   id: 'bench' + j, late: true, at: court(j * PART, 0, 0), yaw: HALL, keys: [],
@@ -285,7 +290,7 @@ const foundation: Piece = {
 /** Inside the outer wall by the pool the map has a crack, a hand wide and half a metre deep. A hurt man slid into it and stayed. */
 const sill: Piece = { id: 'sill', at: [593.1, -36.155, 162.62], yaw: HALL, keys: [], blocks: [{ at: [0, 0, 0], half: [2.7, 0.045, 0.22], surface: 'concrete', look: 'none' }] };
 export const course: CourseDef = {
-  pieces: [foundation, sill, joint, bannister, ...cheeks, ...stairs, ...ways, span, ...shutters, board, torn, stub, ...rows('South', 1.7, 7.5), ...rows('North', -6.4, -0.9), ...places],
+  pieces: [foundation, sill, joint, bannister, ...cheeks, ...sides, ...stairs, ...ways, span, ...shutters, board, torn, stub, ...rows('South', 1.7, 7.5), ...rows('North', -6.4, -0.9), ...places],
   // Its upper rim, all the way round. Whoever slides off it hangs from it.
   // West is where it tips to, and there it goes on over the end of the step: there everybody hangs until the jerk has thrown it level, and nobody lets go. On the others he comes up when he likes, and after five seconds by himself. In the south, where the frame ends, he waits for the jerk as in the west: sooner, and it throws him off again. After it he comes up at once.
   edges: ([['west', -1, 0], ['east', 1, 0], ['north', 0, -1], ['south', 0, 1]] as const).map(([id, x, z]) => ({ id, on: 'board', reach: 1.7, out: [x, z] as [number, number], a: [x ? x * 2.52 : -2.4, 1.95, z ? (z > 0 ? 3.05 : -2.52) : -2.4] as Vec3, b: [x ? x * 2.52 : 2.4, 1.95, z ? (z > 0 ? 3.05 : -2.52) : id === 'west' ? 2.95 : 2.4] as Vec3, ...(id === 'west' ? { up: T.up, holds: true as const, apart: true as const } : id === 'south' ? { up: T.up } : { climbs: 5 }) })),

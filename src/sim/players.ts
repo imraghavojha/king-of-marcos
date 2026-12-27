@@ -3,7 +3,8 @@ import { noHand, oneHand, sway } from '../shared/stunts.ts';
 import { hanging, stuntChanged } from './heave.ts';
 import { stepWithReaction } from '../shared/backstep.ts';
 import { inOtherHands, eyeHeight, flatWorld, newMotion } from '../shared/movement.ts';
-import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
+import { WEAPON_STATS } from '../shared/weapons.ts';
+import { carries, comesWith, grenades, inBox, type Supplies } from '../shared/supplies.ts';
 import { blade, rage, isGun } from './specialists.ts';
 import { launch, melee, shoot } from './combat.ts';
 import { canReach, haul } from './drag.ts';
@@ -21,7 +22,7 @@ import type { Game } from './index.ts';
 import { ownTick } from './own-tick.ts';
 import { thrown } from './felled.ts';
 
-export function inventory(guns: WeaponId[], yaw: number): Inventory {
+export function inventory(guns: WeaponId[], yaw: number, plan?: Supplies): Inventory {
   const clips = guns.map((id) => WEAPON_STATS[id].magazine);
   return {
     frame: { seq: 0, moveX: 0, moveY: 0, yaw, pitch: 0, buttons: 0, weaponSlot: 0 },
@@ -30,7 +31,7 @@ export function inventory(guns: WeaponId[], yaw: number): Inventory {
     lastFirearm: guns.length && firearm(guns[0]) ? 0 : -1,
     guns,
     clips,
-    spare: guns.map(startingReserve),
+    spare: guns.map((id) => comesWith(id, plan)),
     cooldown: 0,
     reload: 0,
     stage: 0,
@@ -44,7 +45,7 @@ export function inventory(guns: WeaponId[], yaw: number): Inventory {
     tend: 0,
     jam: 0,
     self: true,
-    grenades: guns.length ? 3 : 0,
+    grenades: guns.length ? grenades(plan) : 0,
     netSafe: 0,
     meleeTick: -1,
     fireTick: -1,
@@ -56,7 +57,7 @@ export function firearm(id: WeaponId) {
 }
 // The standard loadout defines the reserve capacity, including loose shells
 // and bolts. Prefer the current/last gun, then the fewest magazines left.
-function ammoSlot(p: PlayerState, k: Inventory) {
+function ammoSlot(p: PlayerState, k: Inventory, plan?: Supplies) {
   let slot = -1,
     least = Infinity;
   for (let i = 0; i < k.guns.length; i++) {
@@ -64,7 +65,7 @@ function ammoSlot(p: PlayerState, k: Inventory) {
       active = i === k.slot;
     if (!firearm(gun) || k.clips[i] < 0) continue;
     const reserve = active ? p.reserve : k.spare[i];
-    if (reserve >= startingReserve(gun)) continue;
+    if (reserve >= carries(gun, plan)) continue;
     if (active || i === k.lastFirearm) return i;
     const left = (reserve + (active ? p.ammo : k.clips[i])) / WEAPON_STATS[gun].magazine;
     if (left < least) {
@@ -85,14 +86,22 @@ function collect(g: Game, p: PlayerState, k: Inventory) {
     if (reward !== 'heal' && reward !== 'ammo' && reward !== 'repair') continue;
     if (!reachable(g, p, position)) continue;
     if (reward === 'ammo') {
-      const slot = ammoSlot(p, k);
+      const plan = g.mission.supplies, shared = plan && plan !== 'full';
+      // Where little lies about there is a share for each of them in it. Before, the first one there took it all.
+      if (shared && items[i].had?.includes(p.id)) continue;
+      const slot = ammoSlot(p, k, plan);
       if (slot < 0) continue;
       const weapon = k.guns[slot],
         available = slot === k.slot ? p.reserve : k.spare[slot];
-      const amount = Math.min(startingReserve(weapon) - available, 3 * WEAPON_STATS[weapon].magazine);
+      const amount = Math.min(carries(weapon, plan) - available, inBox(weapon, plan));
       if (slot === k.slot) p.reserve += amount;
       else k.spare[slot] += amount;
       g.events.push({ type: 'supply', player: p.id, reward, amount, weapon });
+      if (shared) {
+        const had = (items[i].had ??= []);
+        had.push(p.id);
+        if (g.s.players.some((q) => q.health > 0 && !had.includes(q.id))) continue;
+      }
     } else if (reward === 'heal') {
       if (p.health >= 100) continue;
       const amount = 100 - p.health;

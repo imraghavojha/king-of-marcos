@@ -192,6 +192,12 @@ export function flood(c: C) {
     // Out of the tunnel they spread.
     if (f > (k < 2 ? 3.4 : 4.8) + k * 0.6 && t < T.snaps + 1.2 && mark(c, 'flood/wide' + k)) c.act({ herd: 'flood' + k, way: [court(to[0], 0, to[1])], pace: 2.6, width: 5 });
   });
+  // The room under the seats is shut as soon as the last of them is out of it. Whoever is still in there when the cable goes has stayed away.
+  if (t > WAITS && c.counters['sides'] === undefined && c.tick % 5 === 0) {
+    const under: number[] = [];
+    eachSoldier(c, (i, x, y, z) => { const [X, Y, Z] = inHall([x, y, z]); if (Y < 0.6 && X < -12 && X > -18.6 && (Z > 1.2 || Z < -1.05) && Z < 7.6 && Z > -6.6) under.push(g.s.army.view.id[i]); });
+    if ((!under.length || t > T.snaps + 0.6) && mark(c, 'sides')) { for (const id of under) c.retire(id, true); for (const piece of ['sideSouth', 'sideNorth']) c.act({ piece, do: 'start' }); }
+  }
   // Whoever is round the corner is away, and nobody goes while somebody sees down the tunnel.
   if (t > RUN + 2 && c.tick % 10 === 0) eachSoldier(c, (i, x, y, z) => { const a = g.s.army, name = a.groups[a.group[i]] ?? '', at = inHall([x, y, z]); if ((name.startsWith('flood') || (name === LATE && t > T.hits + 1)) && at[0] < -14.5 && at[1] < 1) leaves(c, i, x, y, z); });
   // Those outside have heard nothing of it and still push in, just as it comes their way.

@@ -14,6 +14,13 @@ export const building = 75;
 export const levels = [-32.94, -29, -25.69, -22.03, -18.37, -14.71, -11.05, -7.39, -3.73, -0.07, 3.59, 8.15];
 export const TURN = 2.509524, C = Math.cos(TURN), S = Math.sin(TURN), MID = [141.855, 59.71] as const;
 /** Tower metres to the world, and back. */
+/** One tick of being laid down, or of getting in: so far and no further, because nobody is suddenly somewhere else. True when he is there. */
+export function moves(p: { position: Vec3 }, to: Vec3, step = 0.12) {
+  const d = [0, 1, 2].map((k) => to[k] - p.position[k]), l = Math.hypot(...d), k = l > step ? step / l : 1;
+  // placed: twelve centimetres a tick at most.
+  p.position = [p.position[0] + d[0] * k, p.position[1] + d[1] * k, p.position[2] + d[2] * k];
+  return k === 1;
+}
 export const flat = (x: number, y: number): [number, number] => [MID[0] + x * C - y * S, MID[1] - x * S - y * C];
 export const inTower = (X: number, Z: number): [number, number] => [(X - MID[0]) * C - (Z - MID[1]) * S, -(X - MID[0]) * S - (Z - MID[1]) * C];
 export const spot = (level: number, x: number, y: number, up = 0): Vec3 => {

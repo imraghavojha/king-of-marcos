@@ -13,6 +13,7 @@ import type { Touch } from './touch.ts';
 import type { Gaze } from './gaze.ts';
 import type { Walks } from './walk.ts';
 import { Actor, type Performance, type Place } from './actor.ts';
+import { riding, type Riding } from './compose.ts';
 import { drift, number, point, type Key } from './tracks.ts';
 
 /** One take. Times count from the start of the scene, so that a take can start in the middle of an action. */
@@ -29,7 +30,7 @@ export interface Shot {
   /** How much the operator's hands move: 0 a tripod, 1 held still, 3 hurried. */
   hand?: number;
   /** This take happens somewhere else than the scene, for example at the player's head. Asked when the take starts. */
-  place?: (ctx: ClientContext, head: Vec3) => Place;
+  place?: (ctx: ClientContext, head: Vec3, riding?: Riding | null) => Place;
   /** The look of this take alone, over the scene's: a brighter face, thinner mist. */
   grade?: Look;
 }
@@ -177,6 +178,7 @@ export class Film implements FilmControl {
   private yield() { this.skipping = true; }
 
   camera(dt: number, ctx: ClientContext) {
+    this.now = ctx;
     const d = this.dom!, scene = this.scene;
     // Out of the dark again after a skip.
     if (!this.dark) this.black = Math.max(0, this.black - dt / 0.4); d.dark.style.opacity = String(this.black);
@@ -208,7 +210,7 @@ export class Film implements FilmControl {
 
     // ---- the take
     let n = scene.shots.length - 1; while (n > 0 && t < scene.shots[n].at) n--;
-    if (n !== this.shot) { this.shot = n; render.cut(); this.spot = scene.shots[n].place?.(ctx, [...this.head]) ?? null; }
+    if (n !== this.shot) { this.shot = n; render.cut(); this.spot = scene.shots[n].place?.(ctx, [...this.head], this.riding) ?? null; }
     const s = scene.shots[n], { origin, yaw } = this.spot ?? this.place, c = Math.cos(yaw), q = Math.sin(yaw);
     const world = (p: Vec3, out: T.Vector3) => out.set(origin[0] + p[0] * c + p[2] * q, origin[1] + p[1], origin[2] - p[0] * q + p[2] * c);
     const fov = number(s.lens, t), hand = s.hand ?? 1, wide = fov / 30, from = point(s.eye, t), to = point(s.look, t);
@@ -238,7 +240,7 @@ export class Film implements FilmControl {
   staged(f: Frame) { if (this.touch) this.touch.asked = this.walks?.holds ?? null; if (this.scene) this.set?.staged?.(f, this.t); }
   body(id: number, animator: Animator, rig: Rig, group: T.Group): boolean {
     if (id !== this.me) return false;
-    { const h = animator.pose.p; away.set(h[15], h[16] + 0.06, h[17]).applyMatrix4(group.matrixWorld); this.head = [away.x, away.y, away.z]; }
+    { group.updateWorldMatrix(true, false); const h = animator.pose.p; away.set(h[15], h[16] + 0.06, h[17]).applyMatrix4(group.matrixWorld); this.head = [away.x, away.y, away.z]; this.riding = this.now ? riding(this.now, this.head) : null; }
     // Seen through his own eyes: his hands would stand right in front of the lens.
     const own = !!this.scene?.unseen && this.active; if (own || this.hidden) group.visible = !own; this.hidden = own; if (own) return true;
     const star = this.scene?.star, p = group.position;
@@ -250,7 +252,7 @@ export class Film implements FilmControl {
   /** A close-up of this player. The game would make a body so near the lens see-through. */
   private close = false;
   /** This player's head in the world, from the last frame. */
-  private head: Vec3 = [0, 0, 0]; private spot: Place | null = null;
+  private head: Vec3 = [0, 0, 0]; /** And in the car he sits in. */ private riding: Riding | null = null; private now: ClientContext | null = null; private spot: Place | null = null;
   /** Hands on walls and railings while nothing is wrong. */
   touch: Touch | null = null;
   /** The lens of somebody who stands still and looks. */

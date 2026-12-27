@@ -11,6 +11,8 @@ import { lines } from './lines.ts';
 // A sergeant is one of his own. And at a tree he stops, because it is the only thing here with a place to hang his helmet.
 type C = MissionContext;
 const LINE = areas.dockWest.center as Vec3, FROM: Vec3 = areas.shop.center as Vec3;
+/** The way in from the workshop, round the end of the partition and not through it. */
+const DOOR: Vec3 = [144.8, LINE[1], 250.3];
 /** Where the last one of them stands, for the light. */
 export const queueUp = (c: C): Vec3 | null => (c.id === 'call' ? LINE : null);
 export const passed = (c: C) => c.counters['call/done'] !== undefined;
@@ -35,6 +37,7 @@ export function call(c: C) {
   // Nobody has to hold still for longer than one can bear. He goes off when he has seen everybody, or the horn goes.
   if (!p || since(c, 'call/came') > 40) { m['call/done'] = c.tick; c.act({ signal: 'call/through' }); c.act(lines.through); c.act({ group: 'inspector', pose: 'flee' }); return; }
   const here = p.health > 0 && Math.hypot(p.position[0] - LINE[0], p.position[2] - LINE[2]) < 4.5;
+  if (m['call/in'] === undefined) { if (go(DOOR, 0.3)) m['call/in'] = c.tick; return; }
   if (!go(here ? p.position : [LINE[0] + 1.2, LINE[1], LINE[2]], 1.15)) return;
   if (!here) return;
   const as = part(c, p.id), key = 'call/at' + n;

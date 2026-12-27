@@ -89,7 +89,7 @@ const outOfDoors = (c: MissionContext): Vec3 => {
 };
 
 export default {
-  id: '10-epiphany', voices,
+  id: '10-epiphany', supplies: 'army', voices,
   // The shot already sets this whole group running. A second startle
   // can stop a runner at his previous position as he changes pace.
   unmoved: ['crowd'],

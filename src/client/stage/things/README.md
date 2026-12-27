@@ -407,6 +407,7 @@ the place of `07`. A patch that is in is deleted here.
 | `babyMonitor` | The receiver, five dark slots | 0.242 × 0.349 × 0.085 | 756 | standing |  | its foot; front towards -z; slots 0.17 up, 0.04 apart, first at x -0.08 |
 | `monitorBar` | A bar that is lit, green | 0.018 × 0.034 × 0.005 | 56 | the hand | comes and goes | its middle; put it at z -0.021 of the monitor |
 | `monitorBarHigh` | The same, amber, for the last two | 0.018 × 0.034 × 0.005 | 56 | the hand |  | as above |
+| `roofBeacon` | The flashing lamp on the roof of the maintenance truck: rubber foot, amber hood with ribs | 0.2 × 0.19 × 0.2 | 400 | its foot |  | mission 1 |
 | `iceMachine` | The ice machine of a house like this | 0.724 × 1.825 × 0.68 | 1548 | standing |  | ground; front towards **+z**; chute at 0.98, grate at 0.3 |
 | `iceCube` | One piece of ice | 0.028 × 0.026 × 0.028 | 51 | the hand | falls, lies about | its middle |
 | `starPole` | A star of tent poles and tin on a pipe | 0.704 × 4.79 × 0.53 | 858 | standing |  | ground; the star's middle at 4.42 |

@@ -40,30 +40,43 @@ interface Ways {
  *  `stays`: he holds no key, so he wants up there and not over it, if there is room to stand. */
 export function edge(w: Ways, x: number, y: number, z: number, sin: number, cos: number, run: number, to: { x: number; y: number; z: number }, stays = false): number {
   const limit = y + REACH, far = Math.min(EDGE.far, EDGE.near + Math.max(0, run) * EDGE.ahead);
-  let top = w.top(x - sin * EDGE.near, z - cos * EDGE.near, limit), at = top > y + STEP ? EDGE.near : 0;
+  // What rises step by step is a stair or a slope and no edge: his feet take it. `floor` is as high as they have come on the way there.
+  let floor = y, at = 0, top = w.top(x - sin * EDGE.near, z - cos * EDGE.near, limit);
+  const rises = (h: number) => {
+    if (h > y + STEP && h > floor + STEP) return true;
+    floor = Math.max(y, h);
+    return false;
+  }, end = top;
+  for (const d of [0.12, 0.21]) rises(w.top(x - sin * d, z - cos * d, limit));
   // Probe the span before it too, so a narrow rail can be vaulted.
   for (let d = 0.3; d < EDGE.near; d += 0.09) {
     const h = w.top(x - sin * d, z - cos * d, limit);
-    if (h > y + STEP && (!at || d < at)) at = d;
+    if (!at && rises(h)) at = d;
     top = Math.max(top, h);
   }
+  if (!at && rises(end)) at = EDGE.near;
   // At a run he sees it earlier, if the ground goes on until there.
   if (!at)
     for (let d = EDGE.near; d < far; d += 0.09) {
       const h = w.top(x - sin * d, z - cos * d, limit);
       if (h < y - STEP) break;
-      if (h <= y + STEP) continue;
+      if (!rises(h)) continue;
       at = d;
       top = h;
       break;
     }
   if (!at || w.blocked(x, top, z)) return 0;
+  // The way there at the height of the edge. A railing of the city stops him and has no top: he pulled himself up behind it and fell down again.
+  const clear = (X: number, Y: number, Z: number) => {
+    for (let k = 1; k < 6; k++) if (w.blocked(x + ((X - x) * k) / 6, Y, z + ((Z - z) * k) / 6)) return false;
+    return true;
+  };
   if (stays) {
     const near = Math.max(EDGE.near, at), floor = (d: number) => w.top(x - sin * d, z - cos * d, top + 0.05);
     // Something broad first. On a garden wall he stands only where his reach ends on it, else it is behind him.
     for (const [d, room] of [[near, 0.12], [at + EDGE.past, 0.12], [at + 0.3, 0.12], [at + 0.2, 0.12], [near, 0]]) {
       const high = floor(d), X = x - sin * d, Z = z - cos * d;
-      if (high < top - 0.35 || high <= y + STEP || w.blocked(X, high, Z) || Math.min(floor(d - room), floor(d + room)) < high - STEP) continue;
+      if (high < top - 0.35 || high <= y + STEP || w.blocked(X, high, Z) || !clear(X, top, Z) || Math.min(floor(d - room), floor(d + room)) < high - STEP) continue;
       to.x = X;
       to.y = high;
       to.z = Z;
@@ -71,7 +84,7 @@ export function edge(w: Ways, x: number, y: number, z: number, sin: number, cos:
     }
   }
   for (const d of [at + EDGE.past, Math.max(EDGE.near, at)])
-    if (!w.blocked(x - sin * d, top, z - cos * d)) {
+    if (!w.blocked(x - sin * d, top, z - cos * d) && clear(x - sin * d, top, z - cos * d)) {
       to.x = x - sin * d;
       to.y = top;
       to.z = z - cos * d;

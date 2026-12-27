@@ -559,7 +559,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   let slip = 0,
     downX = 0,
     downZ = 0;
-  if (course && grounded && !swimming && course.top(x, z, y + 0.39) > ground - 0.01) {
+  if (course && grounded && !swimming && course.top(x, z, y + 0.39) > ground - 0.01 && !course.laid(course.found)) {
     [downX, , downZ] = course.normal;
     slip = Math.max(0, Math.min(1, (Math.hypot(downX, downZ) - 0.2) / 0.22));
     downX *= course.normal[1];
@@ -668,10 +668,13 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   const push = Math.hypot(dx, dz),
     nx = x + (dx / push) * 0.4,
     nz = z + (dz / push) * 0.4;
+  // What only his shoulder brushes, like the next flight of a stair beside him, is a wall to slide along. He ducks for it when he gets no further.
+  const skull = gait.on && (m.pressing ?? 0) < 12 ? 0.15 : radius;
   const beam =
-    grounded && !swimming && !down && !low && push > 0.3 && !!world.blocked?.(nx, y, nz, radius, 1.75) && !world.blocked(nx, y, nz, radius, 1.29);
-  const crouch = low || beam || world.blocked?.(x, y, z, radius, 1.75);
-  const height = down || floored || (m.ticks && m.action !== 'gap') ? 0.89 : crouch ? 1.29 : 1.75;
+    grounded && !swimming && !down && !low && push > 0.3 && !!world.blocked?.(nx, y, nz, skull, 1.75) && !world.blocked(nx, y, nz, radius, 1.29);
+  const under = !!world.blocked?.(x, y, z, radius, 1.75);
+  const crouch = low || beam || (under && (skull === radius || world.blocked!(x, y, z, skull, 1.75)));
+  const height = down || floored || (m.ticks && m.action !== 'gap') ? 0.89 : crouch || under ? 1.29 : 1.75;
   if (m.ticks) {
     const drag = m.action === 'dive' ? 0.994 : 0.953;
     v[0] *= drag;

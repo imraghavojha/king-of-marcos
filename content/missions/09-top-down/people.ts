@@ -247,8 +247,9 @@ export function guard(c: C) {
     const far = Math.abs(p.position[1] - friend.position[1]) > 6;
     n['guard/lost'] = far ? (n['guard/lost'] ?? 0) + 1 : 0;
     if (n['guard/lost'] > 150 && friend.stance === 'stand') {
-      const level = floorOf(friend), at = level < 12 && level > 1 ? (Math.hypot(...[0, 2].map((k) => friend.position[k] - areas.eightA.center[k])) > 6 ? spot(level, -7.1, -0.4) : spot(level, 1.1, -0.4)) : friend.position;
-      if (!c.looks(at, 40)) {
+      const level = floorOf(friend), at = level < 12 && level > 1 ? (Math.hypot(...[0, 2].map((k) => friend.position[k] - areas.eightA.center[k])) > 6 ? spot(level, -7.1, -0.4) : spot(level, 1.1, -0.4)) : behind(c, friend);
+      // After fifteen seconds without him it matters more that he is there than that nobody sees him come.
+      if (!c.sees(at, 40) || n['guard/lost'] > 450) {
         p.position = [...at];
         n['guard/lost'] = 0;
       }
@@ -257,6 +258,15 @@ export function guard(c: C) {
 }
 
 const SURGEON = unit.surgeon;
+/** Three steps behind somebody, if one can stand there, else where he stands himself. */
+export function behind(c: C, p: { position: Vec3; yaw: number }): Vec3 {
+  const { world } = host(c), [x, y, z] = p.position;
+  for (const far of [3.6, 2.8, 2]) {
+    const X = x + Math.sin(p.yaw) * far, Z = z + Math.cos(p.yaw) * far, Y = world.groundHeight(X, Z, y + 0.5);
+    if (Math.abs(Y - y) < 0.6 && !world.blocked(X, Y, Z, 0.3, 1.7) && !world.covered(x, y + 1, z, X, Y + 1, Z)) return [X, Y, Z];
+  }
+  return [x, y, z];
+}
 /** However loud it gets now: whoever cannot stand cannot stand. */
 function stayDown(c: C) {
   const g = host(c), a = g.s.army, v = a.view, code = a.groups.indexOf('wounded');

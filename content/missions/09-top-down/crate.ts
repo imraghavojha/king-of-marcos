@@ -55,7 +55,7 @@ function due(c: C) {
   if (c.id !== 'down' || began(c) || warned(c, 3) || highest(c) !== 9 || lowest(c) !== 9) return false;
   // At his last place, so that their light goes past the stairs when he shuts the book.
   const open = ['pane', 'book'].filter((k) => since(c, 'guard/' + k) < 0).length;
-  return (!signing(c) || !open || (open < 2 && since(c, 'guard/way') > 9)) && !c.looks(world(WAY[0], 1.4), 40);
+  return (!signing(c) || !open || (open < 2 && since(c, 'guard/way') > 9)) && !c.sees(world(WAY[0], 0), 40);
 }
 /** One of them has him in the light, or has walked into him in the dark, or has heard boots. */
 function notices(c: C, i: number, p: PlayerState, lamp: Vec3) {

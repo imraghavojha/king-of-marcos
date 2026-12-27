@@ -64,6 +64,9 @@ export function bridge(c: C) {
   const g = host(c), a = g.s.army, v = a.view, n = c.counters, list = men(c);
   if (!list.length) return;
   const carrier = living(c).find((p) => p.carrying === 'last'), walks = living(c).filter((p) => { const [x] = own(p); return x > 8 && x < 40 && floorOf(p) === 3; });
+  // They stand here now. As long as they still had their round to walk, it pulled them away from their places and this put them back, ten metres at a time.
+  const group = a.groups.indexOf('bridge');
+  for (const q of g.s.acts.squads) if ((q.going || q.awake) && a.group[q.first] === group) Object.assign(q, { awake: false, going: undefined, way: [], calm: true, wary: true });
   const on = carrier && walks.includes(carrier) ? own(carrier) : undefined, first = walks[0];
   if (walks.length && mark(c, 'bridge/raised')) c.act({ signal: 'bridge/raised' });
   // ---- The boy
@@ -106,7 +109,8 @@ export function bridge(c: C) {
     // Out of the heap they have stood in, to either side, before anybody is out there.
     if (i !== friend || up < 0 || pushed > 4) {
       if (near([x, y], post) > 0.1) {
-        if (!c.looks([v.x[i], v.y[i] + 1.4, v.z[i]], 60)) [v.x[i], v.y[i], v.z[i]] = spot(3, ...post);
+        const there = spot(3, ...post);
+        if (!c.sees([v.x[i], v.y[i], v.z[i]], 60) && !c.sees(there, 60)) [v.x[i], v.y[i], v.z[i]] = there;
         else if (!walk(c, i, 3, post)) return;
       }
     }

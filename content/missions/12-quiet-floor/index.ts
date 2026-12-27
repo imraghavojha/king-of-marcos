@@ -39,7 +39,7 @@ const goHome = (c: C) => {
 };
 
 export default {
-  id: '12-quiet-floor', voices,
+  id: '12-quiet-floor', supplies: 'lean', voices,
   day: 11,
   contingent: 'lantern',
   start,

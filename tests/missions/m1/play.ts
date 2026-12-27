@@ -18,7 +18,7 @@ export function play(name: string, seed: number) {
   let snap: Snapshot = g.tick().snapshot;
   if (from) {
     // Straight to a later act, armed, where that act usually begins.
-    const spot: Record<string, Vec3> = { truck: [3619, -32.8, -372], drive: [3619, -32.8, -372], overpass: [2600, -25.6, -456] };
+    const spot: Record<string, Vec3> = { truck: [A.lot.center[0] - 2, A.lot.center[1], A.lot.center[2] + 4], drive: [A.lot.center[0] - 2, A.lot.center[1], A.lot.center[2] + 4], overpass: [2600, -25.6, -456] };
     snap.players.forEach((p, i) => { p.position = [...(spot[from] ?? M.start)] as Vec3; p.position[0] += i; const k = g.s.kit[i]; k.guns.push('huntingRifle'); k.clips.push(5); k.spare.push(30); });
     g.runtime.act({ goto: from }); snap = g.tick().snapshot;
   }

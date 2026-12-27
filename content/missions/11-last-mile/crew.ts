@@ -48,7 +48,7 @@ export function locked(c: C) {
     const k = 'foot/' + p.id, was = [counters[k + '/x'], counters[k + '/y'], counters[k + '/z']] as Vec3;
     if (p.vehicle === car.id) {
       exit(g, p);
-      // He stands where he stood before he tried. Getting out put him on the left, whichever door he had tried: through the truck.
+      // placed: he stands where he stood before he tried. Getting out put him on the left, whichever door he had tried: through the truck.
       if (Math.hypot(was[0] - car.position[0], was[2] - car.position[2]) < 6 && !withinVehicle(car, was[0], was[2], 0.31) && !g.world.blocked(...was, 0.31, 1.75)) p.position = was;
       if (c.tick - (counters['shoved/' + p.id] ?? -99) > 40) c.act({ signal: 'crew/shoves' });
       counters['shoved/' + p.id] = c.tick;
@@ -75,7 +75,9 @@ export function theft(c: C) {
     const x = counters['run/' + v.id[i] + '/x'], z = counters['run/' + v.id[i] + '/z'], to = point(car, [n ? 1.6 : -1.6, n > 1 ? -2 : 0.2, 0]);
     own(g, i);
     v.yaw[i] = Math.atan2(v.x[i] - to[0], v.z[i] - to[2]);
+    // placed: one step of his way into the car.
     v.x[i] = x + (to[0] - x) * u;
+    // placed: the same step.
     v.z[i] = z + (to[2] - z) * u;
     v.y[i] = g.world.groundHeight(v.x[i], v.z[i], car.position[1] + 1);
     v.anim[i] = anim.run;

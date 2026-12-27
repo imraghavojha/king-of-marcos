@@ -519,3 +519,15 @@ for (const hz of [20,30,60]) test(`the truck carrying a standing player never wa
     }
   }
 });
+
+test('an on-foot shoulder swing clears the near plane above a parked cab', async () => {
+  const { overCab } = await import('./camera.ts');
+  const car = { kind: 'pickup', position: [0, 0, 0], rotation: [0, 0, 0, 1], velocity: [0, 0, 0] } as import('../../shared/types.ts').VehicleState;
+  for (const yaw of [0, 0.65, -1.3]) {
+    car.rotation = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)];
+    for (const d of [-1.1, -0.4, 0, 0.9, 1.2])
+      assert.ok(overCab([d * Math.cos(yaw), 1.61, -d * Math.sin(yaw)], [car]) >= 0.48);
+    assert.equal(overCab([0, 3, 0], [car]), 0);
+    assert.equal(overCab([12, 1.4, 0], [car]), 0);
+  }
+});

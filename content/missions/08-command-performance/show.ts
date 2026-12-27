@@ -78,12 +78,14 @@ function mishap(c: C) {
   c.act(lines.accident);
   if (mark(c, 'said/why')) c.act(lines.why);
 }
+/** Where the four of them go to. In the left wing the ramp begins behind them, and two stood on nothing. */
+const stands = (at: keyof typeof areas) => (at === 'wingL' ? [141.5, STAGE, 255] : areas[at].center) as Vec3;
 function perform(c: C) {
   // It has been going for a while when the party arrives. The opening scene looks in as the four run down to the footlights.
   if (c.counters['play/began'] === undefined) { c.counters['play/began'] = c.tick - 15 * 30; c.counters['play/line'] = 0; }
   const g = host(c), t = minute(c);
   let at = areas.wingR.center as Vec3, last = at, k = 0, beat = 0;
-  scene.forEach((s, n) => { if (t >= s.from) { last = n ? (areas[scene[n - 1].at].center as Vec3) : (areas.wingR.center as Vec3); at = areas[s.at].center as Vec3; k = clamp((t - s.from) / (s.to - s.from)); beat = n; } });
+  scene.forEach((s, n) => { if (t >= s.from) { last = n ? stands(scene[n - 1].at) : (areas.wingR.center as Vec3); at = stands(s.at); k = clamp((t - s.from) / (s.to - s.from)); beat = n; } });
   if (scene[beat].line && t >= scene[beat].to && c.counters['play/line'] !== beat) { c.counters['play/line'] = beat; c.act(scene[beat].line!); c.act({ signal: 'play/beat' + beat }); }
   if (t < 1) c.counters['play/line'] = -1;
   const middle = between(last, at, k);

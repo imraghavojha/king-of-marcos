@@ -116,7 +116,7 @@ export async function loadPerson(assets: AssetStore, who: CharacterId, look: 'st
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(blob, k.position, n * 3), 3));
     g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(blob, k.normal, n * 4), 4, true));
     g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(blob, k.uv, n * 2), 2));
-    g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(blob, k.skinIndex, n * 4), 4));
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(Uint32Array.from(new Uint8Array(blob, k.skinIndex, n * 4)), 4));
     g.setAttribute('skinWeight', new THREE.BufferAttribute(new Uint8Array(blob, k.skinWeight, n * 4), 4, true));
     g.setAttribute('tint', new THREE.BufferAttribute(new Uint8Array(blob, k.color, n * 4), 4, true));
     g.setAttribute('extra', new THREE.BufferAttribute(new Uint8Array(blob, k.extra, n * 4), 4, true));

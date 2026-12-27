@@ -190,7 +190,7 @@ const CREW: UnitId[] = ['pavise', 'manAtArms', 'crossbowman', 'spearman', 'cross
 export function company(c: C, wave: number, least = 2, each = 2) {
   // The stage has room for twenty. Whoever kneels on the gantry does not take up any of it.
   const below = c.alive('company') - high(c).length;
-  const n = Math.min(4, Math.max(1, c.players.length)), west = wave % 2 === 0, many = Math.min(CALLED.length, least + 1 + each * (n - 1), 6 + 3 * n - below, 19 - below - c.alive('extras'));
+  const n = Math.min(4, Math.max(1, c.players.length)), west = wave % 2 === 0, many = Math.min(CALLED.length, least + 1 + each * (n - 1), 6 + 3 * n - below, 18 - below - c.alive('extras'));
   // Up one ramp, up the other, and one in four through the side of the house, so that no single place holds all of them.
   const doors = west ? [areas.dockWest, areas.dockEast, areas.dockWest, areas.gantryEast] : [areas.dockEast, areas.dockWest, areas.dockEast, areas.gantryWest];
   for (let k = 0; k < many; k++) {
@@ -254,6 +254,8 @@ export function above(c: C) {
     v.anim[i] = ANIMS.indexOf('run'); a.wind[i] = 0;
   }
   if (c.tick % 30 || silenced(c) || !(c.id === 'herald' ? hits(c) > 0 || (c.players.length > 1 && since(c, 'fight') > 14) : c.id === 'swords' && c.counters['swords/wave2'] !== undefined && c.counters['swords/done'] === undefined)) return;
+  // Whoever comes along up there may be down among the others a minute later.
+  if (c.alive('company') + c.alive('extras') >= 20) return;
   if (up.length >= archers(c) || (c.counters['above'] !== undefined && since(c, 'above') < 5 - 0.75 * (c.players.length - 1))) return;
   // So many between two wounds, and fewer after a restart. Then it is quiet up there, and whoever has cleared it has really cleared it.
   const lot = 'above/lot/' + c.id + hits(c);

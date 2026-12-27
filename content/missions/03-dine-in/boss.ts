@@ -1,3 +1,4 @@
+import { unseenNear } from '../../../src/sim/entrance.ts';
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { wound } from '../../../src/sim/combat.ts';
@@ -49,7 +50,9 @@ export function rise(c: C) {
   for (let i = 0; i < n; i++) c.act({ group: 'eater' + i, pose: 'join' });
   if (n < eaters.length) c.act(cue('guards/stay'));
   for (const group of ['door', 'guard']) c.act({ group, pose: 'join' });
-  c.act({ spawn: { unit: 'boss', boss: 'quartermaster', at: COVER, group: 'host', contingent: 'redBoar', pose: 'patrol', yaw: 0 } });
+  // From the table nobody sees that corner. Whoever stands right in front of it does: then he comes from where nobody is looking.
+  const from = alive(c).some((p) => flat(p.position, COVER) < 6) ? unseenNear(host(c), COVER) : undefined;
+  c.act({ spawn: { unit: 'boss', boss: 'quartermaster', at: from && flat(from, COVER) < 26 ? from : COVER, group: 'host', contingent: 'redBoar', pose: 'patrol', yaw: 0 } });
   c.act({ spawn: { unit: 'pavise', at: room(-0.3, 2.3), group: 'shields', count: Math.min(3, 1 + c.players.length), contingent: 'redBoar', fixed: true } });
   enter(c, HIDES);
 }

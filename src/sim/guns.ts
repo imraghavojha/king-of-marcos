@@ -1,6 +1,7 @@
 import { WEAPONS } from '../shared/constants.ts';
 import type { PlayerState, WeaponId } from '../shared/types.ts';
-import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
+import { WEAPON_STATS } from '../shared/weapons.ts';
+import { comesWith, type Supplies } from '../shared/supplies.ts';
 import type { Game } from './index.ts';
 import { equip, firearm, reachable } from './players.ts';
 import type { Inventory, State } from './state.ts';
@@ -25,11 +26,11 @@ export function ownGun(g: Game, p: PlayerState, k: Inventory, rises?: { gun: Wea
   return best;
 }
 /** Only pickups add slots to the player's wheel. Keep the unannounced loan at the end. */
-function addGun(k: Inventory, id: WeaponId) {
+function addGun(k: Inventory, id: WeaponId, plan?: Supplies) {
   const at = k.lent ? k.guns.indexOf('pistol') : k.guns.length;
   k.guns.splice(at, 0, id);
   k.clips.splice(at, 0, WEAPON_STATS[id].magazine);
-  k.spare.splice(at, 0, startingReserve(id));
+  k.spare.splice(at, 0, comesWith(id, plan));
   if (k.slot >= at) k.slot++;
   if (k.lastFirearm >= at) k.lastFirearm++;
   if (k.fell !== undefined && k.fell >= at) k.fell++;
@@ -40,7 +41,7 @@ export function takeGun(g: Game, p: PlayerState, k: Inventory, i: number) {
     r = pickups[i].reward as WeaponId,
     n = WEAPON_STATS[r].magazine;
   if (!k.guns.includes(r)) {
-    addGun(k, r);
+    addGun(k, r, g.mission.supplies);
   } else if (k.clips[k.guns.indexOf(r)] < 0) k.clips[k.guns.indexOf(r)] = n;
   else if (p.weapon === r) p.reserve += n;
   else k.spare[k.guns.indexOf(r)] += n;
@@ -110,7 +111,7 @@ export function giveBack(g: Game, before: State) {
     // In the order in which he found them: his own machine counts the slots the same way.
     for (const id of had.guns) {
       if (!firearm(id) || k.guns.includes(id) || (id === 'pistol' && had.lent)) continue;
-      addGun(k, id);
+      addGun(k, id, g.mission.supplies);
       // It lies again where he found it, and it is the same gun. What was dropped since on that very spot is not.
       const n = s.pickups.findIndex(
         (q) =>

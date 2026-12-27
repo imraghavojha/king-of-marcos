@@ -75,7 +75,8 @@ function clears(c: C, at: Vec3) {
     if (Math.abs(v.speed) > 2 || Math.abs(v.position[1] - at[1]) > 2 || !withinVehicle(v, at[0], at[2], M)) continue;
     const h = handling[v.kind], dx = at[0] - v.position[0], dz = at[2] - v.position[2], s = 2 * v.rotation[1] * v.rotation[3], k = 1 - 2 * v.rotation[1] ** 2, side = dx * k - dz * s, end = dx * s + dz * k;
     const a = h.width + M - Math.abs(side), b = h.length + M - Math.abs(end), [u, w] = a < b ? [Math.sign(side || 1) * Math.min(a, 0.2), 0] : [0, Math.sign(end || 1) * Math.min(b, 0.2)], x = at[0] + u * k + w * s, z = at[2] - u * s + w * k;
-    if (!g.world.blocked(x, at[1] + 0.15, z, 0.25, 1.5)) [at[0], at[2]] = [x, z];
+    // Whoever is in it already, because it was pushed over her, may leave it.
+    if (!g.world.blocked(x, at[1] + 0.15, z, 0.25, 1.5) || g.world.blocked(at[0], at[1] + 0.15, at[2], 0.25, 1.5)) [at[0], at[2]] = [x, z];
   }
 }
 /** She is on her feet where she got down, and walks to the kerb from there. Only where there is no room for her feet she stands a step farther on. */

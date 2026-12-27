@@ -68,9 +68,15 @@ export function flow(c: C) {
       c.act({ orders: 'after', apart: true });
     }
   }
-  if ((yard > 4 || since(c, 'flow/pool') > 0.4) && c.counters['flow/rider'] === undefined && begin(c, 'passes', WAYS.gardenCorner)) {
+  if (c.counters['flow/gate'] === undefined && (yard > 4 || since(c, 'flow/pool') > 0.4) && c.counters['flow/rider'] === undefined && begin(c, 'passes', WAYS.gardenCorner)) {
     mark(c, 'flow/rider');
     c.act({ signal: 'flow/rider' });
+  }
+  const pastGate = (c.counters['led/passes/s'] ?? 0) > 16;
+  const noRider = c.counters['flow/rider'] === undefined && since(c, 'flow/pool') > 5;
+  if ((pastGate || noRider) && c.players.every(({ position: [x, , z] }) =>
+    Math.hypot(x - 3557.1, z + 337.4) > 3) && mark(c, 'flow/gate')) {
+    c.act({ piece: 'threeGate', do: 'start' });
   }
   if (who.some(atPool) && mark(c, 'flow/pool')) {
     c.act({ signal: 'flow/pool' });

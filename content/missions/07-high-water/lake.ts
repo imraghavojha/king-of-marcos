@@ -266,12 +266,22 @@ function reins(c: C) {
   h.throttleLocked = true;
   h.health = Math.max(h.health, 100);
   h.speed = 0;
-  if (is === undefined) { if (since(c, 'lake/jam') > DOWN) { m['lake/horse/free'] = c.tick; h.throttleLocked = false; } return; }
+  // As deep as she swims, or on the ground. She goes under and comes up like something that weighs half a ton, and a jetty over her head is no ground.
+  const deep = (x: number, z: number): Vec3 => {
+    const was = h.position[1], high = Math.max(g.world.groundHeight(x, z, Math.min(LAKE + 0.5, was + 0.8)), RIVER + height(c) - 1.15 + 0.05 * Math.sin(c.tick * 0.17));
+    return [x, Math.max(was - 0.09, Math.min(was + 0.09, high)), z];
+  };
+  if (is === undefined) {
+    if (since(c, 'lake/jam') > DOWN) { m['lake/horse/free'] = c.tick; h.throttleLocked = false; }
+    // Until somebody comes she treads water where she is. She stood on the bottom of the lake, and came up a metre at once.
+    else { h.position = deep(h.position[0], h.position[2]); h.velocity = [0, 0, 0]; }
+    return;
+  }
   const to: Vec3 = is === 1 ? b.position : [STALL[0], 0, STALL[1]], dx = to[0] - h.position[0], dz = to[2] - h.position[2], d = Math.hypot(dx, dz), least = is === 1 ? 5.2 : 0.2;
   // As fast as she can and no faster. Whoever wants more gets the rope round his own hands.
   if (is === 1 && b.speed > SWIMS) { if (b.speed > SWIMS + 0.6 && mark(c, 'lake/slow')) c.act(lines.slow); b.speed = SWIMS; }
   const step = Math.min(Math.max(0, d - least), (is === 1 ? SWIMS + 0.6 : 2.2) / 30), x = h.position[0] + (d ? (dx / d) * step : 0), z = h.position[2] + (d ? (dz / d) * step : 0);
-  h.position = [x, Math.max(g.world.groundHeight(x, z, LAKE + 0.5), RIVER + height(c) - 1.15 + 0.05 * Math.sin(c.tick * 0.17)), z];
+  h.position = deep(x, z);
   if (step > 0.004) { const want = Math.atan2(-dx, -dz), turn = Math.atan2(Math.sin(want - h.yaw), Math.cos(want - h.yaw)); h.yaw += turn * 0.08; }
   h.rotation = [0, Math.sin(h.yaw / 2), 0, Math.cos(h.yaw / 2)];
   h.velocity = [(dx / (d || 1)) * step * 30, 0, (dz / (d || 1)) * step * 30];
@@ -386,6 +396,7 @@ function adrift(c: C) {
     for (const at of [b.position, ...g.s.players.flatMap((p) => (p.deck === b.id ? [p.position] : []))]) { at[0] += pull[0]; at[2] += pull[1]; }
     // Round until she lies along it, bow or stern first, whichever is less. The deck turns, and those on it with it.
     const askew = 0.5 * Math.atan2(Math.sin(2 * (v.yaw - b.yaw)), Math.cos(2 * (v.yaw - b.yaw))), swing = Math.max(-0.35 / 30, Math.min(0.35 / 30, askew)), i = Math.cos(swing), j = Math.sin(swing);
+    // placed: the deck he stands on turns, and he with it.
     for (const p of g.s.players) if (p.deck === b.id) { const dx = p.position[0] - b.position[0], dz = p.position[2] - b.position[2]; p.position[0] = b.position[0] + dx * i + dz * j; p.position[2] = b.position[2] - dx * j + dz * i; }
     goes(b.position);
     b.yaw += by + swing;

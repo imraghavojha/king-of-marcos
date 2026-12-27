@@ -93,9 +93,80 @@ const scar = (id: string, a: number, c: number, up: number, dress: Broken[]): Pi
 /** Something to stand on, run into and be hit by. What one sees are the real walls. */
 const plate = (at: Vec3, half: Vec3): Block => ({ at, half, look: 'none' });
 
+// The clubhouse uses the axes of its own floor plan. Its partition has two
+// openings, one to the office, one from the computers into the lounge.
+const clubYaw = 0.78987514;
+const door = (id: string, x: number, z: number, yaw: number, width: number, height = 2.35): Piece => ({
+  id, at: [x, -31.94, z], yaw, keys: [], cues: [],
+  blocks: [
+    { at: [0, height / 2, 0], half: [width / 2, height / 2, 0.06], look: 'wood' },
+    { at: [width * 0.32, 1, 0.07], half: [0.11, 0.025, 0.05], look: 'steel' },
+  ],
+});
+// Fence orientation at each existing opening. Steel bars let the pool read
+// as one courtyard while keeping the walk on the street side of the rail.
+const gate = (id: string, at: Vec3, yaw: number): Piece => ({
+  id, at, yaw, keys: [], cues: [],
+  blocks: [
+    ...[0.18, 1.98].map((y): Block => ({ at: [0, y, 0], half: [1.04, 0.04, 0.04], look: 'steel', surface: 'metal' })),
+    ...Array.from({ length: 12 }, (_, i): Block => ({ at: [i * 0.18 - 0.99, 1, 0], half: [0.025, 1, 0.025], look: 'steel', surface: 'metal' })),
+  ],
+});
+// Battery signs are fitted to the ceiling, separate from the leaves. Use
+// the dark steel covers on both sides of each sign above a blocked exit.
+// Leave the sign over the street double doors at 3507.003, -367.977 lit.
+const cover = (id: string, x: number, z: number, yaw: number): Piece => ({
+  id, at: [x, -28.8, z], yaw, keys: [], cues: [],
+  blocks: [{ at: [0, 0, 0], half: [0.183, 0.112, 0.041], look: 'steel', surface: 'metal' }],
+});
+const club: Piece[] = [
+  cover('poolExitCover', 3516.333, -359.491, clubYaw),
+  cover('officeExitCover', 3512.93, -369.34, clubYaw + Math.PI / 2),
+  cover('officeReturnCover', 3513.704, -370.121, clubYaw + Math.PI / 2),
+  cover('hallExitCover', 3510.022, -355.397, clubYaw + Math.PI / 2),
+  cover('computerExitCover', 3523.531, -370.448, clubYaw + Math.PI / 2),
+  cover('mailExitCover', 3518.967, -379.054, clubYaw + Math.PI / 2),
+  gate('streetGate', [3532.76, -31.99, -366.31], -0.42),
+  gate('fourGate', [3550.2, -32.03, -348.55], -0.84),
+  // The riders cross here in the first rush. The leaf slides along the
+  // fixed fence, then closes after the last horse clears it.
+  {
+    ...gate('threeGate', [3558.05, -32.11, -335.47], -1.1),
+    keys: [{ t: 0.85, move: [-0.96, 0, -1.91], ease: 'stop' }],
+    cues: [{ t: 0.85, what: 'hit', at: [0, 0, 0], energy: 0.15 }],
+  },
+  gate('parkingGate', [3542.39, -31.81, -329.96], -0.46),
+  door('gamesLeaf', 3520.33, -348.22, clubYaw + Math.PI / 2, 2.1),
+  door('poolGlass', 3517.09, -359.31, clubYaw, 2.08),
+  door('secondBay', 3524.32, -370.9, clubYaw + Math.PI / 2, 2.08),
+  door('studyLeaf', 3520.95, -370.37, clubYaw, 1.65),
+  door('officeLeaf', 3513.42, -369.63, clubYaw + Math.PI / 2, 1.64),
+  door('gymLeaf', 3507.41, -358.84, clubYaw + Math.PI / 2, 1.65),
+  // At the end of the lounge the bar is closed off by its timber shutter.
+  {
+    ...door('barShutter', 3511.57, -356.9, clubYaw + Math.PI / 2, 4.72, 2.7),
+    // The cabinet bracing the bar is on the far side. Its footprint keeps
+    // heads, shields and hands back from the face of the shutter.
+    blocks: [
+      { at: [0, 1.35, 0], half: [2.36, 1.35, 0.07], look: 'wood' },
+      { at: [0, 1.05, -0.44], half: [2.29, 1.05, 0.38], look: 'wood' },
+    ],
+  },
+  {
+    id: 'clubHeader', at: [3518.4, -29.52, -364.7], yaw: clubYaw,
+    blocks: [
+      { at: [0, 1, 0], half: [0.18, 1, 0.89], look: 'wall' },
+      { at: [0, 0.1, 0], half: [0.28, 0.12, 1.02], look: 'concrete' },
+    ],
+    keys: [{ t: 0.74, move: [0, -2.38, 0], ease: 'fall' }],
+    cues: [{ t: 0, what: 'creak', at: [0, 0, 0], energy: 0.3 }, { t: 0.74, what: 'hit', at: [0, 0, 0], energy: 0.45 }],
+  },
+];
+
 export const course: CourseDef = {
   pieces: [
     things,
+    ...club,
     // Two storeys and the roof of the east corner. They turn inwards over it and lie down across the garden door.
     // Its dust fills the court and shoves nobody: a shove put some behind what lies there, where they saw nothing of the next two steps.
     { ...piece(

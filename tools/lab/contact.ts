@@ -254,7 +254,7 @@ export class Contact {
     if (isRestore(events)) { this.rest = t + 10; this.before.clear(); this.cast.clear(); for (const k of [...this.open.keys()]) this.close(k); }
     const staged = t % 3 === 0;
     if (staged) {
-      if (this.set) try { this.frame = this.set.read(g, s, this.queue, t < this.scene); } catch (error) { this.stage = String(error).split('\n')[0]; this.frame = null; }
+      if (this.set) try { this.frame = this.set.read(g, s, this.queue, t < this.scene || t < this.rest, { eyes: this.eyes.map((e) => e.at), sees: (at) => this.watched(t, { shape: 'man', at, yaw: 0, high: 1.8 } as Being) }); } catch (error) { this.stage = String(error).split('\n')[0]; this.frame = null; }
       this.queue = [];
     }
     const all = this.everybody(s), near = all.filter((b) => s.players.some((p) => flat(p.position, b.at) < REACH)), now = new Map(all.map((b) => [b.key, b]));
@@ -469,7 +469,7 @@ export class Contact {
   }
   /** The people of the stage, every third step. */
   private actors(t: number, w: World, s: Snapshot) {
-    const now = new Map<string, Being>(), hurt = new Set((s.people ?? []).filter((p) => p.kind === 'wounded').map((p) => `person:${p.id}`));
+    const now = new Map<string, Being>(), hurt = new Set((s.people ?? []).filter((p) => p.kind === 'wounded' || p.hang).map((p) => `person:${p.id}`));
     for (const n of this.frame?.notes ?? []) {
       if (n.model !== 'actor' || n.carrier !== undefined || !n.role) continue;
       const floor = n.ground ? w.groundHeight(n.position[0], n.position[2], n.position[1] + 0.65) : n.position[1], pose = n.pose ?? 'wait', tipped = Math.abs(n.pitch ?? 0) + Math.abs(n.roll ?? 0) > 0.7 || (n.fall ?? 0) > 0;

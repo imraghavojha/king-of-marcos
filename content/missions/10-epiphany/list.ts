@@ -169,8 +169,8 @@ function harvers(c: C) {
   if (t > TALKED) free(c, 2);
 }
 export const TALKED = 15.5;
-/** Between the tables, and out of the front door. */
-const OUT: Vec3[] = [[-158.5, -25.9, 648], [-158.5, -25.9, 657], [-157.5, -25.9, 660.5], [-155.8, -25.9, 663.2], [-155.8, -25.9, 667.4], [-150, -26, 676]];
+/** Through the door of the back room, between the tables, out of the front door and past the column of the porch: each point lies in the middle of the way that is free. */
+const OUT: Vec3[] = [[-157, -25.9, 649.5], [-157, -25.9, 652], [-155.4, -25.9, 655.4], [-155.2, -25.9, 661.8], [-154.5, -25.9, 662.8], [-154.5, -25.9, 667], [-150, -26, 676]];
 // ---- The Barfish kitchen. An oven that speaks. Once, and they come to look. Once more, when they stand in front of it.
 function barfish(c: C) {
   const { counters } = c, here = up(c).filter((p) => barAt(p.position) === 3), v = host(c).s.army.view, men = cast(c, key(3));

@@ -2,40 +2,26 @@ import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { along, spot } from '../../../src/sim/population.ts';
 import { WEAPON_STATS } from '../../../src/shared/weapons.ts';
+import { handful } from '../../../src/shared/supplies.ts';
 import { host } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
-import { cos, DOOR, sin } from './places.ts';
+import { DOOR, truckAt } from './places.ts';
 
 // A friend instead of a marker. Two of twenty games stood still where nobody would have known where to go: in the hall of
 // building 4 after a restart, with the friend already gone, and 24 m from a truck that had stopped charging without a word.
 type C = MissionContext;
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 /** Through building 4 to where one sees the clubhouse, and in. */
-export const LEAD: Vec3[] = [[3577.5, -31.94, -374.2], [3566, -31.94, -366.5], [3555.5, -32.1, -355], [3547, -32, -357], [3516, -31.9, -364]];
-/** Beside the truck, out of the way of its doors. */
-const BESIDE: Vec3 = [3616.8, -32.8, -374.6];
-/** Back with the cables. The way they came is shut by then, and his legs know nothing of a shutter: whoever came through 4 goes back past the pool and across the car park. */
-const THROUGH: Vec3[] = [[3547, -32, -357], [3566, -31.94, -366.5], [3577.5, -31.94, -374.2], BESIDE];
-export const ROUND: Vec3[] = [[3547, -32, -352], [3560, -32, -341], [3590, -32, -353], BESIDE];
-/** Metres out of building 4 and along its front, as front4() counts them. */
-const beside4 = (p: Vec3) => {
-  const x = p[0] - DOOR[0], z = p[2] - DOOR[2];
-  return [x * cos - z * sin, x * sin + z * cos];
-};
-/**
- * The marker on the way back. It once pointed straight at the truck, and between them was the shutter that had come down: whoever trusted it
- * ran against steel for ever. Whoever came through 4 is shown out by the west door, past the pool and across the car park.
- */
+export const ENTRY: Vec3[] = [[3547, -32, -357], [3533.4, -32, -367.5], [3526.3, -31.9, -369], [3524, -31.9, -368], [3514.8, -31.9, -363.3]];
+export const LEAD: Vec3[] = [[3577.5, -31.94, -374.2], [3566, -31.94, -366.5], [3555.5, -32.1, -355], ...ENTRY];
+/** Straight across the lounge. Keep the west side of the sign and both cab doors clear. */
+export const ROUND: Vec3[] = [[3509.5, -31.9, -363.5], [3506.5, -32, -368.5], [3503.5, -32.1, -370.5], [3504.5, -32.3, -382.5], [3498, -32.3, -395]];
 export function homeward(c: C, truck: Vec3): Vec3 {
-  if (c.counters['way/came'] !== 1) return truck;
   const has = (id: number) => Number(!!c.counters['leads/' + id]),
     p = c.players.filter((q) => q.health > 0).sort((a, b) => has(b.id) - has(a.id) || flat(a.position, truck) - flat(b.position, truck))[0]?.position;
-  if (!p) return truck;
-  const [out, along] = beside4(p);
-  // Inside, between the shutter and the west door.
-  if (out < -1.8 && out > -14 && along > -16 && along < 29) return LEAD[2];
-  if (out < 0 && along > 10 && flat(p, ROUND[1]) > COMES) return ROUND[1];
-  return along > 10 ? ROUND[2] : truck;
+  if (!p || p[2] < -380) return truck;
+  if (p[2] < -369) return ROUND[3];
+  return p[0] > 3511 ? ROUND[0] : ROUND[2];
 }
 const COMES = 5;
 /** Somebody who fights is so near, and not in the street below a balcony. */
@@ -55,12 +41,11 @@ function call(c: C, line: Action) {
   return true;
 }
 const prompts: Record<string, (Action | undefined)[]> = {
-  flat: [lines.kitchen, lines.gallery, lines.stairs],
+  flat: [lines.kitchen, lines.gallery, lines.stairs, undefined, undefined, lines.lot],
   home: [lines.kitchen, lines.gallery, undefined, lines.stairs, lines.stairs, lines.lot, lines.arch, lines.bend, lines.court],
-  there: [undefined, lines.hall, lines.hall, lines.garden, lines.glass, lines.cables],
-  deck: [undefined, lines.deck, lines.glass, lines.cables],
-  pool: [lines.out, lines.deck, undefined, lines.truck],
-  back: [lines.out, lines.backDoor, undefined, lines.truck],
+  there: [undefined, lines.hall, lines.hall, lines.garden, undefined, lines.glass, undefined, undefined, lines.cables],
+  deck: [undefined, lines.deck, undefined, lines.glass, undefined, undefined, lines.cables],
+  back: [undefined, lines.out, undefined, undefined, lines.truck],
 };
 // Spoken lines go to the whole crew. The clubhouse has two adjoining rooms.
 export function atClub(c: C) {
@@ -72,7 +57,7 @@ function directions(c: C, leg: string, step: number, p: Vec3, q: Vec3, destinati
   if (!line || c.counters[key] || (line === lines.deck && atClub(c))) return;
   // Call when both the speaker and the thing they name have cleared the wall.
   const landmark: Vec3 =
-    line === lines.truck ? [3622, -32.2, -376] : line === lines.glass ? [3521, -31.8, -360.5] : line === lines.lot ? [3546, -31.9, -284] : destination;
+    line === lines.truck ? truckAt : line === lines.glass ? ENTRY[2] : line === lines.lot ? [3546, -31.9, -284] : destination;
   if (flat(landmark, p) > 22 || !clear(c, p, landmark)) return;
   const me = c.players.find((a) => a.position === p);
   if (!me || (p[0] - q[0]) * Math.sin(me.yaw) + (p[2] - q[2]) * Math.cos(me.yaw) < 0.48 * flat(p, q)) return;
@@ -94,20 +79,28 @@ const OUTSIDE: Vec3[] = [
   [3562.5, -31.3, -302.5],
   [3577.5, -31.3, -309.5],
 ];
-const POOL: Vec3[] = [[3588, -32, -345], [3561, -32, -342], [3546, -32, -357], LEAD[4]];
+/** Before anything has happened: down the south stairs and as far as the door to the lot. Under the open sky it begins (`left` in index.ts).
+ * It ended at the head of the stairs once, and whoever had gone down them was led up again. */
+const QUIET: Vec3[] = [...OUTSIDE.slice(0, HALL.length + 2), [3552, -31.9, -284.5]];
+const POOL: Vec3[] = [[3588, -32, -345], [3561, -32, -342], ...ENTRY];
 const CROSSING: Vec3[] = [DOOR, ...LEAD];
 
 /** Rejoin from an alternate entrance or a checkpoint. Never have him go straight
  * for the end just because the player overtook him on the inside of a bend. */
 function join(path: Vec3[], p: Vec3) {
   let i = 0;
-  for (let j = 1; j < path.length; j++) if (distance(p, path[j]) < distance(p, path[i])) i = j;
+  // The way out goes down. Whoever dropped from the balcony and came in again below was led up to the third floor, because a point
+  // up there was nearer than the foot of the other stairs: a floor up counts as a long way, a floor down as a short one.
+  const far = (q: Vec3) => flat(p, q) + (q[1] > p[1] + 1.5 ? 12 : 1) * Math.abs(q[1] - p[1]);
+  for (let j = 1; j < path.length; j++) if (far(path[j]) < far(path[i])) i = j;
   return Math.min(path.length - 1, i + Number(distance(p, path[i]) < 4));
 }
 function clear(c: C, p: Vec3, q: Vec3) {
   return Math.abs(p[1] - q[1]) < 2.4 && !host(c).world.covered(p[0], p[1] + 1.55, p[2], q[0], q[1] + 1.32, q[2]);
 }
 
+/** Ticks he waits before a corner for somebody who stands off, and how long he then stands behind it before he comes back to look. */
+const HOLDS = 40, BEHIND = 42, ROUNDS = 3;
 /** Follow the fastest player still in reach. An empty stretch is good for
  * running. At a blind corner, wait on this side until someone catches up. */
 function escort(c: C, path: Vec3[], leg: string, quiet = false) {
@@ -128,12 +121,23 @@ function escort(c: C, path: Vec3[], leg: string, quiet = false) {
   const p = me.position,
     d = distance(p, q),
     visible = clear(c, p, q);
-  const arrived = visible && d < 5;
+  // A post interrupts sight for a moment at the street doors. Keep going
+  // to the lit side of the sign while the crew crosses the threshold.
+  const crossing = leg === 'back' && p[0] < 3511 && p[2] < -364 && p[2] > -373 &&
+    q[0] < 3508 && q[2] < -366 && q[2] > -377 && d < 8;
+  const arrived = crossing || (visible && d < 5);
   if (visible) n[k + 'seen'] = c.tick;
   // A player at the guide's shoulder can briefly disappear behind a
   // chair or a door jamb. Turning round here loops them round the chair.
-  const close = (leg === 'pool' || leg === 'back') && d <= 2.8;
-  if (!visible && !close && c.tick - (n[k + 'seen'] ?? c.tick) > 12 && !n[k + 'fetch']) n[k + 'fetch'] = 1;
+  const close = crossing || (leg === 'back' && d <= 2.8);
+  // Whoever keeps three metres behind him stood before every corner for good, and so did he: each waited for the other. Now he goes
+  // round it after a while, stands there, and comes back only if nobody follows.
+  const unseen = c.tick - (n[k + 'seen'] ?? c.tick), round = (n[k + 'held'] ?? 0) > HOLDS;
+  if (!visible && !close && unseen > (round ? BEHIND : 12) && !n[k + 'fetch']) {
+    n[k + 'fetch'] = 1;
+    // Once is enough. For somebody who just stands there he went in and out at the kitchen door for as long as they stood.
+    if (round) n[k + 'rounds'] = ROUNDS + 1;
+  }
   const send = (to: Vec3) => c.act({ person: who, to: [...to], pace: 'run' });
   let i = n[k + 'step'] ?? join(path, p);
   if (n[k + 'step'] === undefined) {
@@ -149,6 +153,7 @@ function escort(c: C, path: Vec3[], leg: string, quiet = false) {
     n[k + 'gap'] = d;
     n[k + 'x'] = p[0];
     n[k + 'z'] = p[2];
+    n[k + 'rounds'] = 0;
   }
   const delay = c.tick - n[k + 'since'],
     fighting = !quiet && busy(c, p, 9);
@@ -156,8 +161,12 @@ function escort(c: C, path: Vec3[], leg: string, quiet = false) {
     n[k + 'fetch'] = 1;
   }
   if (n[k + 'fetch']) {
-    if (visible && (d < 2.8 || (delay >= 240 && d <= 8))) {
-      if (delay >= 240 || !n[k + 'seen'] || d > 2.3) {
+    // On the same floor: standing on the stairs he showed the way up.
+    if (visible && (delay >= 240 ? d <= 8 && Math.abs(p[1] - q[1]) < 0.5 : d < 2.8)) {
+      // Three times he shows the way to somebody who does not move, then he waits for them.
+      if (delay >= 240) n[k + 'rounds'] = (n[k + 'rounds'] ?? 0) + 1;
+      n[k + 'held'] = 0;
+      if (n[k + 'rounds'] > ROUNDS) {
         n[k + 'waitFor'] = me.id + 1;
         n[k + 'besideX'] = p[0];
         n[k + 'besideZ'] = p[2];
@@ -186,7 +195,8 @@ function escort(c: C, path: Vec3[], leg: string, quiet = false) {
     n[k + 'since'] = c.tick;
   }
   const at = distance(q, path[i]) < 2.2;
-  if (arrived && at && i < path.length - 1) {
+  const atPorch = leg === 'back' && i === 2 && visible && d < 8;
+  if ((arrived || atPorch) && at && i < path.length - 1) {
     n[k + 'step'] = ++i;
     send(path[i]);
   }
@@ -203,7 +213,11 @@ function escort(c: C, path: Vec3[], leg: string, quiet = false) {
   const blind = !close && d > 1.6 && (!visible || !clear(c, p, beyond));
   const together = up.filter((a) => distance(p, a.position) < 3 && clear(c, a.position, q));
   const splits = together.some((a) => distance(a.position, q) > (close ? 2.8 : 1.6) && !clear(c, a.position, beyond));
-  const pause = (ahead && d >= 5.4) || blind || splits;
+  // From the porch he has to get past the near post, where the truck
+  // first comes into view. Keep moving while the crew can see his back.
+  const porch = leg === 'back' && i >= 3 && p[2] < -367 && p[2] > -384;
+  n[k + 'held'] = blind || splits ? (n[k + 'held'] ?? 0) + 3 : 0;
+  const pause = !crossing && ((ahead && d >= (porch ? 8 : 5.4)) || ((blind || splits) && (n[k + 'held'] <= HOLDS || unseen > 27)));
   if (pause || (n[k + 'wait'] && !arrived && ahead)) {
     e.pace = 0;
     n[k + 'wait'] = 1;
@@ -216,6 +230,46 @@ function escort(c: C, path: Vec3[], leg: string, quiet = false) {
 // A running errand keeps its momentum even after its pace is set to zero.
 // Cancel it before he can cross a raised rifle. Check every player, even
 // when the leader has picked a different listener or is coming back.
+// Keep both the eye-to-shoulder line and the line of fire clear. Choose
+// a real place beside the player with walkable floor all the way to it.
+export function makeRoom(c: C) {
+  const id = leader(c), h = c.person(id);
+  if (!h || h.mode === 'carry') return false;
+  const g = host(c), w = g.world;
+  for (const p of c.players) {
+    if (p.health <= 0 || p.vehicle !== null || Math.abs(h.position[1] - p.position[1]) > 1.5) continue;
+    const [x, y, z] = h.position, dx = x - p.position[0], dz = z - p.position[2];
+    const sx = Math.sin(p.yaw), sz = Math.cos(p.yaw);
+    const along = -dx * sx - dz * sz, side = dx * sz - dz * sx;
+    const raised = p.aiming || c.posture(p.id) === 'fire';
+    if (!raised || along <= -3 || along >= 9 || Math.abs(side) >= 1.2) continue;
+    const sign = side < 0 ? -1 : 1;
+    for (const [right, forward] of [[sign * 1.85, Math.max(0.5, along)], [side, Math.max(2.1, along + 1.7)], [-sign * 1.85, Math.max(0.5, along)]]) {
+      if (raised && Math.abs(right) < 1.18) continue;
+      const X = p.position[0] + sz * right - sx * forward, Z = p.position[2] - sx * right - sz * forward;
+      const ground = w.groundHeight(X, Z, y + 0.45);
+      if (Math.abs(ground - y) > 0.42 || c.players.some(q => Math.hypot(q.position[0] - X, q.position[2] - Z) < 1.25)) continue;
+      let clear = true;
+      for (let j = 1; j <= 8; j++) {
+        const a = x + (X - x) * j / 8, b = z + (Z - z) * j / 8;
+        if (w.blocked(a, y + 0.12, b, 0.33, 1.68)) { clear = false; break; }
+      }
+      if (!clear) continue;
+      // Whoever is in the way steps aside at once, as fast as a man does. He stood two metres further from one picture to the next.
+      const far = Math.hypot(X - x, Z - z);
+      if (Math.hypot(dx, dz) < 1.2 && far > 0.1) {
+        h.position[0] = x + (X - x) * 0.1 / far;
+        h.position[2] = z + (Z - z) * 0.1 / far;
+      }
+      if (c.tick >= (c.counters['lead/passing'] ?? 0) || !g.s.errands[id]) {
+        c.act({ person: id, to: [X, ground, Z], pace: 'run' });
+        c.counters['lead/passing'] = c.tick + 12;
+      }
+      return true;
+    }
+  }
+  return c.tick < (c.counters['lead/passing'] ?? 0) && !!g.s.errands[id];
+}
 function holdFireLane(c: C) {
   const who = leader(c), h = c.person(who);
   if (!h) return false;
@@ -235,13 +289,13 @@ function holdFireLane(c: C) {
 }
 export function leave(c: C, quiet = false) {
   if (holdFireLane(c)) return;
-  escort(c, quiet ? HALL : OUTSIDE, quiet ? 'flat' : 'home', quiet);
+  escort(c, quiet ? QUIET : OUTSIDE, quiet ? 'flat' : 'home', quiet);
 }
 export function guide(c: C) {
   if (c.used('leads')) return back(c);
   // The first gun and the charge belong together. When the party commits
   // to the deck instead, the same person joins them by that entrance.
-  if (holdFireLane(c) || c.elapsed < 3) return;
+  if (makeRoom(c) || holdFireLane(c) || c.elapsed < 3) return;
   const outside = c.counters['flow/pool'] !== undefined || c.counters['flow/yard'] !== undefined;
   if (c.elapsed < 22 && c.players.some((p) => busy(c, p.position, 12))) {
     // Keep down in the recess while shots cross the corridor. Going
@@ -253,9 +307,8 @@ export function guide(c: C) {
   escort(c, outside ? POOL : CROSSING, outside ? 'deck' : 'there');
 }
 export function back(c: C) {
-  if (holdFireLane(c)) return;
-  const round = c.counters['way/came'] === 1;
-  escort(c, round ? ROUND : THROUGH, round ? 'pool' : 'back');
+  if (makeRoom(c) || holdFireLane(c)) return;
+  escort(c, ROUND, 'back');
 }
 /** The battery stands still when everybody is out hunting. The mechanic says so, from the bonnet, and the starter is heard. */
 export function alarm(c: C, beside: boolean) {
@@ -268,11 +321,11 @@ export function alarm(c: C, beside: boolean) {
 }
 
 /** So near a soldier has to be, so near the next box, so long until the next one for the same person. */
-const NEAR = 26, REACH = 6, PAUSE = 12 * 30, /** With no round left at all. */ EMPTY = 5 * 30, HAND = 4 * 30, ON_FOOT = 90 * 30;
+const NEAR = 26, REACH = 6, PAUSE = 12 * 30, SCARCE = 40 * 30, /** With no round left at all. */ EMPTY = 5 * 30, HAND = 4 * 30, ON_FOOT = 90 * 30;
 /** Nobody stands among them with an empty gun and nothing to do: whoever has less than one magazine for all his guns together finds a box on his way, a few steps off. (At a third he stood there with five rounds in the wrong gun, and nothing came for a minute.) */
 export function feed(c: C) {
   if (c.tick % 10) return;
-  const { s, land, world } = host(c),
+  const g = host(c), { s, land, world } = g,
     { army } = s,
     v = army.view;
   c.players.forEach((p, i) => {
@@ -288,15 +341,16 @@ export function feed(c: C) {
       full = Math.max(full, WEAPON_STATS[w].magazine);
     });
     // On the road the truck is the answer. With a full gun people stood and fought there for minutes instead of getting on.
-    const pause = s.objective?.id === 'drive' ? ON_FOOT : PAUSE, dry = 'feed/dry/' + p.id;
+    const scarce = g.mission.supplies && g.mission.supplies !== 'full', pause = s.objective?.id === 'drive' ? ON_FOOT : scarce ? SCARCE : PAUSE, dry = 'feed/dry/' + p.id;
     if (left || !full) delete c.counters[dry];
-    if (!full || left >= full || (left && (c.tick < (c.counters[key] ?? 0) || s.pickups.some((q) => q.reward === 'ammo' && flat(q.position, p.position) < REACH)))) return;
+    // Where little lies about he counts his rounds, looks for more, or uses his hands. Only an empty gun is answered.
+    if (!full || left >= (scarce ? 1 : full) || (left && (c.tick < (c.counters[key] ?? 0) || s.pickups.some((q) => q.reward === 'ammo' && flat(q.position, p.position) < REACH)))) return;
     let near = false;
     for (let k = 0; k < v.count && !near; k++) near = army.hp[k] > 0 && !v.pose[k] && flat([v.x[k], 0, v.z[k]], p.position) < NEAR;
     if (!near) return;
     // In the pool there is nowhere to put a box, and a friend may have been quicker. Four seconds without a round are enough: a magazine goes from hand to hand.
     if (!left && c.tick - (c.counters[dry] ??= c.tick) >= HAND) {
-      const slot = [kit.slot, ...kit.guns.keys()].find((k) => WEAPON_STATS[kit.guns[k]].reload.length && (k === kit.slot || kit.clips[k] >= 0))!, weapon = kit.guns[slot], amount = 2 * WEAPON_STATS[weapon].magazine;
+      const slot = [kit.slot, ...kit.guns.keys()].find((k) => WEAPON_STATS[kit.guns[k]].reload.length && (k === kit.slot || kit.clips[k] >= 0))!, weapon = kit.guns[slot], amount = handful(weapon, g.mission.supplies) ?? 2 * WEAPON_STATS[weapon].magazine;
       if (slot === kit.slot) p.reserve += amount;
       else kit.spare[slot] += amount;
       host(c).events.push({ type: 'supply', player: p.id, reward: 'ammo', amount, weapon });

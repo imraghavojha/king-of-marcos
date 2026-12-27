@@ -155,7 +155,7 @@ export function create(): ClientModule {
         lost = snapshot.tick - progressTick >= 450 && !!objective && id !== 'overpass' && (id !== 'home' || inside(ctx.level!.mission.areas.flat, ...me.position));
       }
       const back = guided && id === 'armed' && !snapshot.props?.some(q => q.id === 'leads' && q.active);
-      goal.textContent = guided ? (back ? 'Return to the truck' : words || 'Leave the apartment') :
+      goal.textContent = guided ? (back ? 'Take the street doors to the truck out front' : words || 'Leave the apartment') :
         returning ? [names[me.character], words].filter(Boolean).join(' · ') : words || (asking && !objective?.act ? id : '');
       goal.classList.toggle('on', guided ? lost : returning || asking || now < goalUntil);
       const above = target ? target[1] - me.position[1] : 0, flat = target ? Math.hypot(target[0] - me.position[0], target[2] - me.position[2]) : 0;

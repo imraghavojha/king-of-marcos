@@ -48,8 +48,12 @@ test('nobody on his feet is put down in the middle of a column, and who leans on
   // 60 cm from the middle of the column: his shoulder is at it, he is not in it.
   const near = game(hall, { unit: 'levy', at: [0.6, 0, 0], fixed: true, pose: 'guard' }).s.army.view;
   assert.ok(Math.abs(near.x[0] - 0.6) < 0.01 && Math.abs(near.z[0]) < 0.01, `${near.x[0]} ${near.z[0]}`);
-  const sits = game(hall, { unit: 'levy', at: [0.3, 0, 0], fixed: true, pose: 'sit' }).s.army.view;
-  assert.ok(Math.abs(sits.x[0] - 0.3) < 0.01, `${sits.x[0]}`);
+  // His back against it.
+  const sits = game(hall, { unit: 'levy', at: [0.5, 0, 0], fixed: true, pose: 'sit' }).s.army.view;
+  assert.ok(Math.abs(sits.x[0] - 0.5) < 0.01, `${sits.x[0]}`);
+  // Written into the middle of it he sits beside it.
+  const within = game(hall, { unit: 'levy', at: [0.3, 0, 0], fixed: true, pose: 'sit' }).s.army.view;
+  assert.ok(Math.hypot(within.x[0], within.z[0]) > 0.4, `${within.x[0]} ${within.z[0]}`);
 });
 
 // What must not come down: whoever is held up there on purpose, or by something that is not the ground.

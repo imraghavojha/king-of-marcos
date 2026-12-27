@@ -15,10 +15,9 @@ export const starts: Vec3[] = [
 /** On the wall of the flat, and the parcel box it opens, beside the north door two floors down. Both 0.9 m above the floor. */
 export const BUZZER: Vec3 = [3518.4, -24.46, -289.2],
   BOX: Vec3 = [3506, -30.96, -283];
-/** Behind building 4: every way there crosses the clubhouse, the pool or the east lot. */
-export const truckAt: Vec3 = [3622, -32.8, -376];
-/** Nose along the north lane, which leads round building 4 to the front. */
-export const truckYaw = 0.81;
+/** Front drive. Keep the truck, bonnet and supplies in the same frame as the road. */
+export const truckAt: Vec3 = [3494, -32.37, -397];
+export const truckYaw = Math.atan2(13, 17);
 
 /** Building 3 in its own straight metres: a along the hole wall to the south-east, c out of it into the court, up from the floor. */
 export const O: Vec3 = [3579.523, -31.3, -309.685],
@@ -103,21 +102,15 @@ export const road: Vec3[] = [
   [2645, -26.4, -512],
   [2578, -25.5, -428],
 ];
-/** The way out by the front: round building 4 on the lane, past the family, onto Aquarena, and from there along the road above. 1.4 km. */
+/** Out through the front gate, then 1.2 km along Aquarena and the interstate. */
 export const out: Vec3[] = [
-  [3622, -32.8, -376],
-  [3603, -32.5, -403],
-  [3578, -32.3, -426],
-  [3561, -32.3, -417],
-  [3535, -32.3, -392],
-  [3511, -32.3, -399],
-  [3494, -32.3, -397],
+  truckAt,
   [3481, -32.4, -414],
   ...road.slice(7),
 ];
 /** Metres along it. Aquarena begins at 208, so that the sights keep their numbers when the first part is moved. */
 const miles = out.reduce<number[]>((m, p, i) => [...m, i ? m[i - 1] + Math.hypot(p[0] - out[i - 1][0], p[2] - out[i - 1][2]) : 0], []);
-const shift = 208 - miles[8];
+const shift = 208 - miles[2];
 for (let i = 0; i < miles.length; i++) miles[i] += shift;
 export const START = miles[0];
 /** The same road for whoever rides on it, with round corners. */
@@ -149,8 +142,8 @@ export function along(p: Vec3, from = START): { s: number; off: number } {
   }
   return { s, off };
 }
-/** Where the family loads its car: at the end of the straight along building 4. */
-export const FAMILY = along([3541, -32.3, -397.8]).s;
+/** Loading on the verge between the truck and the gate. */
+export const FAMILY = START + 13;
 const stretch = Object.fromEntries(
   road.slice(0, 20).map((center, i): [string, Area] => ['road' + i, { center, radius: 45 }]),
 );
@@ -225,8 +218,11 @@ export const areas: Record<string, Area> = {
   eastLot: { center: [3622, -32.6, -300], radius: 26 },
   shelter: { center: [3566, -31.6, -372], radius: 2 },
   gym: { center: [3500.76, -31.9, -356.27], radius: 2 },
-  hood: { center: [3619.6, -32.8, -378.3], radius: 1.6 },
+  hood: { center: on(START + 3.1, 0.35).at, radius: 1.6 },
   verge: { center: [3650, -36, -452], radius: 12 },
+  clubLane: { center: [3544, -32.3, -395], radius: 5 },
+  clubWalk: { center: [3529, -32.3, -384], radius: 4 },
+  clubSouth: { center: [3488, -32.3, -346], radius: 6 },
   lot: { center: truckAt, radius: 24 },
   block: { center: on(575).at, radius: 8 },
   camp: { center: [2906, -30.3, -262], radius: 12 },

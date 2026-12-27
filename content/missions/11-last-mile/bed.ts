@@ -92,6 +92,7 @@ export function thrown(c: C, i: number, car: Car, side: number) {
   const bed = (c.counters[`on/${v.id[i]}/s`] ?? 0) > 0, step = Math.hypot(v.x[i] - car.position[0], v.z[i] - car.position[2]) < 4 && bed;
   forget(c, v.id[i]);
   a.deck[i] = 0;
+  // placed: half a metre over the side of the bed he stands on.
   if (step) { v.x[i] += side * 0.5 * k; v.z[i] -= side * 0.5 * s; v.y[i] = Math.max(v.y[i], car.position[1] + 0.5); }
   else {
     v.x[i] = car.position[0] + side * out * k;
@@ -162,6 +163,7 @@ export function beds(c: C, takes?: (i: number, car: Car, soon?: boolean) => bool
     // Over the side and down, in a third of a second. He was two metres further in one step.
     if (counters[k + '/off'] !== undefined) {
       const u = Math.min(1, (c.tick - counters[k + '/off']) / DOWN), to = (q: string) => counters[k + '/a' + q] + (counters[k + '/b' + q] - counters[k + '/a' + q]) * u;
+      // placed: one curve from the bed to the street, a third of a second long.
       [v.x[i], v.y[i], v.z[i]] = [to('x'), to('y') + ARC(DOWN) * u * (1 - u), to('z')];
       a.vy[i] = 0;
       own(g, i);
@@ -174,6 +176,7 @@ export function beds(c: C, takes?: (i: number, car: Car, soon?: boolean) => bool
       continue;
     }
     const at = seat(car, slot), rise = Math.min(1, t / CLIMB);
+    // placed: the car carries him on his seat.
     [v.x[i], v.y[i], v.z[i]] = [at[0], at[1] - (1 - rise) * 0.45, at[2]];
     // The first moments he is on his way to it, in an arc from where he was. Everything else about him has already begun.
     const jumps = (c.tick - counters[k + '/t']) / JUMPS;

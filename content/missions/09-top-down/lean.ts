@@ -8,7 +8,7 @@ import { inside } from '../../../src/sim/region.ts';
 import { eachSoldier, forget, host, mark, since } from '../06-home-court/host.ts';
 import { lead } from '../../../src/sim/plays.ts';
 import { anim as A } from '../../../src/sim/state.ts';
-import { areas, BAY8, BRINK, building, clearance, floorOf, HALF, HANGS, HELD, HOARDING, inTower, piles, spot, storey, TIPPING } from './places.ts';
+import { areas, BAY8, BRINK, building, clearance, floorOf, HALF, HANGS, HELD, HOARDING, inTower, levels, moves, piles, spot, storey, TIPPING } from './places.ts';
 import { lines } from './lines.ts';
 import { crowned, drop, fell, hurl, living, standing, warned } from './tower.ts';
 
@@ -112,6 +112,8 @@ function haul(c: C, p: PlayerState, at: Vec3) {
   delete p.stunt;
   p.motion = newMotion();
   delete c.counters['air/' + p.id];
+  // His picture is another one now, and does not fly after him through a floor.
+  g.events.push({ type: 'brought', player: p.id, yaw: p.yaw });
   c.act({ signal: 'eight/hauled' });
 }
 /** Panels that still stand. By position, because panel numbers change with the model. */
@@ -133,10 +135,18 @@ function panels(c: C, from: number, to: number, take: (x: number, y: number, kin
 function caught(c: C) {
   living(c).forEach((p, i) => { if (p.velocity[1] < -9 && floorOf(p) < 8 && clearance(p.position[0], p.position[2]) > 0) haul(c, p, spot(8, 2 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1)); });
 }
+/** He has had enough of the eighth floor and takes the stairs as soon as nobody looks. What is left of his floor falls a little later. */
+function masonGoes(c: C) {
+  const him = c.person('mason'), g = host(c);
+  if (!him || him.hang || !(since(c, 'mason/up') > 14)) return;
+  const [x, y, z] = him.position;
+  if (!c.sees(him.position, 60) || g.world.groundHeight(x, z, y + 0.5) < y - 1) g.s.people = g.s.people.filter((h) => h !== him);
+}
 export function lean(c: C) {
+  masonGoes(c);
   if (settled(c)) return;
   if (acting(c) === 'lean') caught(c);
-  if (!split(c)) return gather(c);
+  if (!split(c)) { comesDown(c); return gather(c); }
   const t = c.piece('half'), at = (key: string, seconds: number) => t >= seconds && mark(c, 'lean/' + key);
   if (since(c, 'lean/go') > FLIGHT - 0.4 && mark(c, 'lean/start')) {
     // The stone goes through all the thin walls between the desks. After that the room is open from the windows to the crack, and nobody
@@ -169,9 +179,10 @@ export function lean(c: C) {
     // The edge comes up to where the ninth floor was, so there is none any more on the other side of the gap.
     drop(c, panels(c, 9, 9, (x, y, kind) => kind === 'floor' && x > HALF.crack && x < 3 && (y > 1.5 || y < -8.3)));
     const guard = c.person('guard');
-    if (guard && since(c, 'guard/follows') >= 0 && inTower(guard.position[0], guard.position[2])[0] < 0) guard.position = spot(8, 1.6, 3.2);
+    if (guard && since(c, 'guard/follows') >= 0 && inTower(guard.position[0], guard.position[2])[0] < 0) mark(c, 'lean/guard');
   }
   if (at('last', AT.last)) c.act({ signal: 'eight/hangs' });
+  climbs(c);
   breach(c, t);
   mason(c, t);
   // Nobody goes down with it. Whoever is still on it is drawn up the slope and across by the others, without a cut. Only who lies under it is set back.
@@ -386,6 +397,21 @@ function go(c: C) {
   hurl(c, 'engineWest', spot(8, -15, 9.2, 1.4), FLIGHT);
 }
 
+/** The night guard gets across as well, on his own legs and in sight: up the slope and over the edge, one step after another. */
+function climbs(c: C) {
+  const guard = c.person('guard');
+  if (since(c, 'lean/guard') < 0 || since(c, 'lean/guard/over') >= 0 || !guard) return;
+  guard.mode = 'wait';
+  if (moves(guard, spot(8, 1.6, 3.2), 0.13) && mark(c, 'lean/guard/over')) guard.mode = 'follow';
+}
+/** Whoever follows them and could not get down a hole stands on the floor above. While nobody sees either place he takes the stairs. */
+function comesDown(c: C) {
+  const guard = c.person('guard');
+  if (!guard || since(c, 'guard/follows') < 0 || c.tick % 10 || Math.abs(guard.position[1] - levels[7]) < 1.5 || !living(c).some((p) => floorOf(p) === 8 && landed(p)) || c.sees(guard.position, 40)) return;
+  const { world } = host(c), to = [[1.6, 3.2], [1.6, 6], [3, 3.2], [3, 6], [5, 3.2], [1.6, 0.5], [5, 6], [7, 3.2]].map(([x, y]) => spot(8, x, y)).find((q) => !c.sees(q, 40) && !world.blocked(q[0], q[1] + 0.1, q[2], 0.3, 1.6) && Math.abs(world.groundHeight(q[0], q[2], q[1] + 0.6) - q[1]) < 0.4);
+  // placed: neither the floor he leaves nor the one he comes to is seen by anybody.
+  if (to) guard.position = to;
+}
 /** From this step on the half is no longer part of the building. */
 function swap(c: C) {
   const g = host(c), v = g.s.army.view, retired: number[] = [];

@@ -6,7 +6,7 @@ import { sunDirection } from './astronomy.ts';
 import { DecalPass } from './decal-pass.ts';
 import { fogOver } from './fog.ts';
 import { Gpu, isLit } from './gpu.ts';
-import { BLACK, BLACKS, FIRES, RIFTS, STEADY, SUN_TURN } from './grade.ts';
+import { BLACK, BLACKS, bridgeFire, FIRES, RIFTS, STEADY, SUN_TURN } from './grade.ts';
 import { LampShadows } from './lamp-shadows.ts';
 import { SceneLighting } from './lighting.ts';
 import { createNoises } from './noise.ts';
@@ -23,7 +23,7 @@ import { tsl, type Node } from './tsl.ts';
 import { environment, frame, skyLight } from './uniforms.ts';
 import { Underwater, WaterPass, waterOver } from './under.ts';
 import { depthAt } from '../../shared/under.ts';
-import { Forge, Parade } from './warm.ts';
+import { Forge, Parade, sender } from './warm.ts';
 import { guardBuffers } from './whole.ts';
 import { bolt, struck, WEATHER, approach, weatherAt, type Weather } from './weather.ts';
 import { hourAfter, hoursTo } from '../core/hours.ts';
@@ -474,10 +474,11 @@ export function create(): ClientModule {
       if (fires && start) {
         // Around the bearing of the sun when the mission begins, because smoke looks best with the light behind it.
         const first = ctx.level!.mission.setup?.find((a) => 'weather' in a) as { hour?: number } | undefined, sun = sunDirection(e.day, first?.hour ?? e.hour), bearing = Math.atan2(sun[0], -sun[2]);
-        render.setSmoke(fires.map(([turn, away, width, height, soot], i) => {
+        const columns = fires.map(([turn, away, width, height, soot], i) => {
           const a = bearing + turn * Math.PI / 180, x = start[0] + Math.sin(a) * away, z = start[2] - Math.cos(a) * away;
-          return { position: [x, (ctx.world.groundHeight(x, z) || start[1]) - 4, z], width, height, soot, seed: i * 0.37 + 0.1 };
-        }));
+          return { position: [x, (ctx.world.groundHeight(x, z) || start[1]) - 4, z] as [number, number, number], width, height, soot, seed: i * 0.37 + 0.1 };
+        });
+        render.setSmoke(mission.startsWith('01-') ? [bridgeFire, ...columns] : columns);
       }
       follow(0);
       render.snap = true;
@@ -487,6 +488,7 @@ export function create(): ClientModule {
       await sky.draw(true);
       mark('sky twice');
       parade = new Parade(scene);
+      parade.send = sender(renderer);
       guardBuffers(renderer, (params.has('lab') || params.has('film')) && !params.has('timing'));
       // Only where a title card hides the picture until everything is there. Tests look at once.
       if (ctx.preroll || (!params.has('play') && !params.has('only'))) forge.start(renderer);

@@ -1,3 +1,5 @@
+import { watched } from '../../../src/sim/entrance.ts';
+import type { Game } from '../../../src/sim/index.ts';
 import type { Action, MissionContext, Prop } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { pose } from '../../../src/sim/roles.ts';
@@ -60,6 +62,17 @@ function his(c: C) {
   if (n['book/taken'] !== undefined) return ROBBED;
   return n.ate !== undefined || n['tray/his'] === 3 ? FED : 0;
 }
+/** They come along the front of the house, from where its wall begins: through the glass nobody sees them there. */
+function beside(g: Game, k: number, now = false): Vec3 | undefined {
+  let best: Vec3 | undefined, off = -1;
+  for (let x = 0.4; x > -19; x -= 1) {
+    const at = room(x - (x < 0 ? k * 1.1 : 0), -11.8 - (x < 0 ? 0 : k * 1.1)), d = Math.min(...g.s.players.map((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2])));
+    if (!watched(g, ...at) && d > 5) return at;
+    if (d > off) [best, off] = [at, d];
+  }
+  // Somebody stands out there and looks along the wall. They wait for him to look away, and after a while they come from the far end.
+  return now ? best : undefined;
+}
 export function keys(c: C) {
   if (c.id !== 'keys') return;
   const g = host(c), a = g.s.army, v = a.view, { counters: n } = c, t = c.elapsed;
@@ -71,8 +84,11 @@ export function keys(c: C) {
     c.act({ setProp: 'keys', active: true });
     c.act(cue('hall/creaks'));
     c.act(lines.out);
-    counted.forEach((at, k) => c.act({ spawn: { unit: k === 1 ? 'spearman' : 'levy', at, group: 'counted', pose: 'sit', fixed: true, yaw: Math.atan2(at[0] - FRONT[0], at[2] - FRONT[2]), contingent: 'redBoar' } }));
   }
+  // Each of them is there as soon as nobody looks at his place.
+  counted.forEach((at, k) => {
+    if (t < 20 && n['counted/' + k] === undefined && !c.sees(at, 40) && !c.near(at, t < 12 ? 6 : 3) && mark(c, 'counted/' + k)) c.act({ spawn: { unit: k === 1 ? 'spearman' : 'levy', at, group: 'counted', pose: 'sit', fixed: true, yaw: Math.atan2(at[0] - FRONT[0], at[2] - FRONT[2]), contingent: 'redBoar' } });
+  });
   if (t > 2.4 && mark(c, 'said/keys')) c.act(lines.keys);
   // Whoever has not beaten him: he sits down now, because everybody else runs and his flour cannot.
   if (t > 1.4) staysBehind(c);
@@ -84,9 +100,9 @@ export function keys(c: C) {
   if (n['keys/seen'] === undefined) for (const i of slotsOf(c, 'counted')) { a.calm[i] = 1; if (!v.pose[i] && a.hp[i] >= a.max[i]) pose(g, i, 'sit'); }
   // ---- The lanterns
   // Not under a sign that is still on its way down: that is so where somebody begins with this act.
-  if (t > COMES && (!c.piece('sign') || since(c, 'sign/down') > 0.5) && mark(c, 'party/at')) {
-    const count = Math.min(4, 2 + c.players.length);
-    for (let k = 0; k < count; k++) c.act({ spawn: { unit: k ? 'levy' : 'sergeant', at: room(0.4, -11.8 - k * 1.1), group: 'party', pose: 'patrol', fixed: true, contingent: 'redBoar' } });
+  const count = Math.min(4, 2 + c.players.length), places = t > COMES && n['party/at'] === undefined ? Array.from({ length: count }, (_, k) => beside(g, k, t > COMES + 14)) : [];
+  if (places.length && places.every(Boolean) && (!c.piece('sign') || since(c, 'sign/down') > 0.5) && mark(c, 'party/at')) {
+    for (let k = 0; k < count; k++) c.act({ spawn: { unit: k ? 'levy' : 'sergeant', at: places[k]!, group: 'party', pose: 'patrol', fixed: true, contingent: 'redBoar' } });
     c.act(cue('party/at'));
     c.act({ course: 'gap', open: true });
     if (alive(c).some((p) => indoors(p.position))) c.act(lines.sit);
@@ -117,10 +133,10 @@ function walks(c: C, party: number[], leave: number) {
     const at: Vec3 = [v.x[i], v.y[i], v.z[i]], d = depthOf(at), first = !k;
     if (leave >= 0) { walk(c, i, leave < k * 1.1 ? at : d > -9 && Math.abs(across(at) - 0.4) > 0.6 ? WITHIN : OUTSIDE, 1.9, GAP, anim.idle); continue; }
     // Through the door one after the other.
-    if (d < -9.2) { walk(c, i, Math.abs(across(at) - 0.4) > 0.35 ? room(0.4, Math.min(-10.6, d)) : WITHIN, 1.9, GAP, anim.idle); continue; }
+    if (d < -9.2) { walk(c, i, Math.abs(across(at) - 0.4) > 0.55 ? room(0.4, Math.min(-10.6, d)) : WITHIN, Math.abs(across(at) - 0.4) > 3 ? 2.8 : 1.9, GAP, anim.idle); continue; }
     if (!first) {
       const looks = n['party/looks'] !== undefined, strolls = k === 1 && c.players.length > 2;
-      walk(c, i, looks && k === 1 ? room(-0.8, 3) : strolls ? WRECK[Math.floor(since(c, 'party/in') / 5.5) % 2] : DOOR[(k - 1) % DOOR.length], 1.6, strolls ? room(-1, -4) : HOOK, anim.idle);
+      walk(c, i, looks && k === 1 ? room(-0.8, 3) : strolls ? WRECK[Math.floor(Math.max(0, since(c, 'party/in')) / 5.5) % 2] : DOOR[(k - 1) % DOOR.length], 1.6, strolls ? room(-1, -4) : HOOK, anim.idle);
       continue;
     }
     if (mark(c, 'party/in')) { c.act(cue('party/in')); c.act(lines.whoLives); }

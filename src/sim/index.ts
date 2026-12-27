@@ -15,7 +15,8 @@ import { ghostsOf } from './ghost-trunks.ts';
 import type { InputFrame, PlayerId, SessionConfig, SimEvent, Snapshot, Vec3 } from '../shared/types.ts';
 import { MAX_PLAYERS } from '../shared/constants.ts';
 import { onGrid, newMotion } from '../shared/movement.ts';
-import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
+import { WEAPON_STATS } from '../shared/weapons.ts';
+import { comesWith } from '../shared/supplies.ts';
 import { loadCityTile } from '../shared/city-load.ts';
 import { loadHeight, type HeightField } from '../shared/height.ts';
 import type { CompiledBuilding, Panel } from '../shared/city.ts';
@@ -54,6 +55,7 @@ import { dreadTick } from './dread.ts';
 import { heedTick } from './heed.ts';
 import { beginPieces, heaveTick, stayAboard } from './heave.ts';
 import { restTick } from './rest.ts';
+import { laden } from './truck.ts';
 import { Course } from '../shared/course.ts';
 import { foresee } from '../shared/blow.ts';
 import { hazards, hurt, wound } from './combat.ts';
@@ -295,7 +297,7 @@ export class Game implements Sim {
       use: null,
       weapon,
       ammo,
-      reserve: bare ? 0 : startingReserve(weapon),
+      reserve: bare ? 0 : comesWith(weapon, this.mission.supplies),
       ...(bare && { unarmed: true }),
       reloading: false,
       aiming: false,
@@ -303,7 +305,7 @@ export class Game implements Sim {
       ackSeq: 0,
       motion: newMotion(),
     });
-    s.kit.push(inventory([...guns], yaw));
+    s.kit.push(inventory([...guns], yaw, this.mission.supplies));
     recall(this, member.id, member.habits ?? this.mission.habits);
     if (friend && friend.vehicle !== null) enter(this, s.players[i]);
     return true;
@@ -542,6 +544,7 @@ export class Game implements Sim {
     errandTick(this);
     if (s.props.length)
       for (const car of s.vehicles) if (Math.abs(car.speed) > 3) this.runtime.interact(car.position, 'vehicle');
+    laden(this);
     unseen(this, 1, hazards);
     mapTick(this);
     if (!s.openingHold) {

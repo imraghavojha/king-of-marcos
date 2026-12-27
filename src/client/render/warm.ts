@@ -22,6 +22,10 @@ export class Parade {
   private readonly group = new THREE.Group();
   private readonly scene: THREE.Scene;
   private rest = 0; private pace = 16; private started = 0;
+  /** Shapes that are measured, and those that are with the chip or on their way. */
+  private readonly measured = new WeakSet<THREE.BufferGeometry>(); private readonly carried = new WeakSet<THREE.BufferGeometry>();
+  /** Takes a shape to the chip ahead of its first picture. False: it is there already, or this renderer cannot. Set by whoever draws. */
+  send: (shape: THREE.BufferGeometry) => boolean = () => false;
 
   constructor(scene: THREE.Scene) { this.scene = scene; this.group.name = 'Parade'; this.group.matrixAutoUpdate = false; }
 
@@ -33,6 +37,7 @@ export class Parade {
       const shape = (o as THREE.Mesh).geometry;
       if (root !== this.scene && this.active && shape) shape.userData.warmGeometry = true;
       const kind = kindOf(o as THREE.Mesh);
+      if (root === this.scene && this.active && shape) this.carry(o as THREE.Mesh);
       if (this.seen.has(kind)) return;
       // Made for none, so its list is empty, and one stand-in would ask the chip for more than there is. The next of its kind gets the chance.
       if ((o as THREE.InstancedMesh).isInstancedMesh && !(o as THREE.InstancedMesh).instanceMatrix.array.length) return;
@@ -49,6 +54,20 @@ export class Parade {
       }
     });
     return found;
+  }
+
+  /**
+   * What stands around the player is there from the first picture, but three.js measures a shape and carries it to the chip when it first comes into view.
+   * The first look over the shoulder brought forty megabytes of walls and skyline and measured every parked car, and that picture took 57 to 100 ms.
+   * So it is done here. Measured is everything; carried only what is shown, for a piece of a later act may never come.
+   */
+  private carry(o: THREE.Mesh): void {
+    const shape = o.geometry, place = shape.attributes.position as THREE.BufferAttribute | undefined;
+    if (!place?.count || place.usage !== THREE.StaticDrawUsage) return;
+    if (!this.measured.has(shape)) { this.measured.add(shape); if (!shape.boundingSphere) shape.computeBoundingSphere(); }
+    if (this.carried.has(shape)) return;
+    for (let p: THREE.Object3D | null = o; p && p !== this.scene; p = p.parent) if (!p.visible) return;
+    this.carried.add(shape); this.send(shape);
   }
 
   private add(twin: THREE.Object3D, kind: string): void {
@@ -139,6 +158,21 @@ export class Forge {
 function nameOf(o: Node): string {
   const names: string[] = []; for (let at = o.object; at && names.length < 6; at = at.parent) names.push(at.name || at.type);
   return `${names.join(' < ')} (${o.material?.name || o.material?.type})`;
+}
+
+/** three.js's own bookkeeping of shapes, so that a shape carried early is known, renewed and thrown away like any other. */
+export function sender(renderer: THREE.WebGPURenderer): (shape: THREE.BufferGeometry) => boolean {
+  const { _geometries: shapes, backend } = renderer as unknown as { _geometries?: { has(g: object): boolean; initGeometry(g: object): void; updateAttribute(a: object, type: number): void }; backend: { isWebGPUBackend?: boolean } };
+  if (!backend.isWebGPUBackend || !shapes?.initGeometry || !shapes.updateAttribute) return () => false;
+  return (shape) => {
+    const all = Object.values(shape.attributes) as (THREE.BufferAttribute & { data?: { array: ArrayLike<number> }; isStorageBufferAttribute?: boolean; isStorageInstancedBufferAttribute?: boolean })[];
+    // Numbers that are not there yet, or that a shader writes, are left to the first real picture.
+    if (shapes.has(shape) || shape.index?.array.length === 0 || all.some((a) => !(a.data?.array ?? a.array)?.length || a.isStorageBufferAttribute || a.isStorageInstancedBufferAttribute)) return false;
+    shapes.initGeometry(shape);
+    for (const a of all) shapes.updateAttribute(a, 1);
+    if (shape.index) shapes.updateAttribute(shape.index, 2);
+    return true;
+  };
 }
 
 /** Two meshes of one kind need the same shaders. */

@@ -135,10 +135,11 @@ test('the life jackets: one is left on its hook, and whoever takes it keeps more
 });
 
 test('the one in the mud: a pair of hands more and he is out, and nobody fights afterwards', () => {
-  const g = start(), rope = inBed(MUD, 3.4, -43.6), ammo = g.s.pickups.length;
+  const g = start(), rope = inBed(MUD, 3.4, -43.6), ammo = g.s.pickups.length, rounds = () => JSON.stringify(g.s.players[0].reserve), had = rounds();
   const e = hold(g, 9, rope, { buttons: Button.use });
   assert.ok(said(e, 'life/rope') && said(e, 'life/stuck/free'));
-  assert.ok(g.s.pickups.length > ammo);
+  // Whoever is short of it has it in his bag at once: it lies within reach of him.
+  assert.ok(g.s.pickups.length > ammo || rounds() !== had);
   hold(g, 40, rope);
   for (const m of crowd(g, 'stuck')) assert.ok(m.pose === 8 && m.z > 170 && Math.abs(m.y - g.world.groundHeight(m.x, m.z, m.y + 0.6)) < 0.1, `${m.z} ${m.pose}`);
 });

@@ -321,7 +321,17 @@ function step(g: Game, m: Glance): boolean {
     if (!m.x && !m.z && Math.abs(m.turn) < 0.04) return false;
   }
   m.turn = angle(m.turn + angle(want - m.turn) * 0.22);
-  if (m.x || m.z) m.y = g.world.groundHeight(X + m.x, Z + m.z, Y + m.y + 0.42) - Y;
+  if (m.x || m.z) {
+    const y = g.world.groundHeight(X + m.x, Z + m.z, Y + m.y + 0.42) - Y;
+    // The floor has gone from under him. He falls from where he is seen, as everybody falls: here he was on the floor below at once.
+    if (y < m.y - 0.6) {
+      v.x[i] = X + m.x;
+      v.y[i] = Y + m.y;
+      v.z[i] = Z + m.z;
+      return false;
+    }
+    m.y = y;
+  }
   v.x[i] = X + m.x;
   v.y[i] = Y + m.y;
   v.z[i] = Z + m.z;

@@ -24,10 +24,12 @@ function call(position: Vec3, counters: Record<string, number> = {}, covered = f
   return actions;
 }
 
-test('after eight seconds in sight the guide stops without calling', () => {
+test('for somebody who does not move the guide leads off three times, then he stops, and never calls', () => {
   const p: Vec3 = [-7, 0, 0];
   assert.deepEqual(call(p, { 'lead/back/since': 61 }), []);
-  assert.deepEqual(call(p), [{ person: 'mate', mode: 'wait' }]);
+  // Each waited for the other: he used to stop beside them the first time already.
+  for (const rounds of [0, 2]) assert.ok(call(p, { 'lead/back/rounds': rounds }).every((a) => 'to' in a && !('line' in a)));
+  assert.deepEqual(call(p, { 'lead/back/rounds': 3 }), [{ person: 'mate', mode: 'wait' }]);
 });
 
 test('the guide stops a running errand at either player’s firing lane, even between escort updates', () => {
@@ -60,9 +62,9 @@ test('a fetch behind a wall, upstairs or too far away starts without a disembodi
 test('a visible guide still leaves six seconds between landmark directions', () => {
   const actions: Action[] = [];
   const c = {
-    tick: 300, counters: { 'lead/back/step': 0, 'lead/back/since': 295, 'lead/lastCall': 121 },
-    person: () => ({ position: [3541, -32, -357] }),
-    players: [{ id: 0, health: 100, position: [3536, -32, -357], yaw: -Math.PI / 2 }],
+    tick: 300, counters: { 'lead/back/step': 1, 'lead/back/since': 295, 'lead/lastCall': 121 },
+    person: () => ({ position: [3508, -31.9, -366] }),
+    players: [{ id: 0, health: 100, position: [3513, -31.9, -366], yaw: Math.PI / 2 }],
     posture: () => 'lowered',
     g: { world: { covered: () => false }, s: { errands: {}, army: { view: { count: 0 } } } },
     act: (a: Action) => actions.push(a),

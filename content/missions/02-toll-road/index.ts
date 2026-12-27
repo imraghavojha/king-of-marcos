@@ -244,7 +244,15 @@ const trusted = (c: C) => {
 };
 
 /** Lives in every act from the start: the gate can be opened and the people let out in any order. */
+/** They stand there before anybody can look up at the bridge: from the push at the gate on, as soon as nobody sees it. */
+const bridge = (c: C) => {
+  if (!['stall', 'out'].includes(c.id)) return;
+  if (c.counters['column/there'] === undefined && (c.id === 'out' || ![5, 12, 19, 26, 33].some((along) => c.sees(deck(0, along), 140)))) { mark(c, 'column/there'); for (const x of column) c.act(x); }
+  // Nobody over there goes to the gate for one shot. Their turn comes when somebody wants their bridge.
+  if (c.id === 'stall') { const a = game(c).s.army; a.view.id.forEach((_, i) => { if (i < a.view.count && a.groups[a.group[i]] === 'column') a.calm[i] = 1; }); }
+};
 const always: Beat[] = [
+  alive('bridge', bridge),
   alive('gate', gate),
   alive('caltrops', caltrops),
   alive('trodden', trodden),
@@ -293,7 +301,7 @@ const always: Beat[] = [
 ];
 
 export default {
-  id: '02-toll-road', voices,
+  id: '02-toll-road', supplies: 'army', voices,
   /* The four trees that stood where they built the ramp: cut for it. */ felled: FELLED,
   day: 1,
   contingent: 'household',
@@ -598,7 +606,7 @@ export default {
       // Round the foot and then up its middle. From beside it, the shortest way to the bridge would lead underneath.
       beacon: (c) => wayOut(c) ?? doorOpen(c) ?? stretch(c) ?? (c.counters['ramp/foot'] !== undefined && c.near('foot', 45) ? rampAt(76) : 'foot'),
       // Nobody new on the road between the gate and the ramp. Those who stand there are enough, and with four it was a fight without an end.
-      arrive: [{ director: false }, { weather: 'rain', hour: clock(17, 38) }, { reward: 'ammo', at: [2590, -31.9, -404.4] }, { reward: 'heal', at: [2592.4, -31.9, -404] }, { reward: 'ammo', at: 'corner' }, { reward: 'ammo', at: [2733.6, -32.1, -421] }, { reward: 'ammo', at: [2639.6, -32, -418.4] }, { reward: 'ammo', at: landing }, { reward: 'heal', at: [landing[0], landing[1], landing[2] - 0.8] }, ...column, { piece: 'leaf', do: 'start' }, cue('leaf/down')],
+      arrive: [{ director: false }, { weather: 'rain', hour: clock(17, 38) }, { reward: 'ammo', at: [2590, -31.9, -404.4] }, { reward: 'heal', at: [2592.4, -31.9, -404] }, { reward: 'ammo', at: 'corner' }, { reward: 'ammo', at: [2733.6, -32.1, -421] }, { reward: 'ammo', at: [2639.6, -32, -418.4] }, { reward: 'ammo', at: landing }, { reward: 'heal', at: [landing[0], landing[1], landing[2] - 0.8] }, { piece: 'leaf', do: 'start' }, cue('leaf/down')],
       population: [
         { id: 'cornermen', kind: 'guard', pastime: true, at: 'corner', count: [3, 5, 6, 7], units: ['levy', 'levy', 'manAtArms'] },
         { id: 'stores', kind: 'camp', pastime: true, at: 'pumps', count: [4, 7, 8, 10], units: ['levy', 'levy', 'looter', 'priest'] },

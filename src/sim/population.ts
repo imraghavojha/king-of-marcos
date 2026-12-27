@@ -16,7 +16,7 @@ import { anim, type State } from './state.ts';
 import type { Ground } from './land.ts';
 import { newMotion } from '../shared/movement.ts';
 import { handling } from './vehicles.ts';
-import { startingReserve } from '../shared/weapons.ts';
+import { carries } from '../shared/supplies.ts';
 import { fit } from '../shared/stride.ts';
 
 /** Men who belong together, until the first of them notices something. */
@@ -822,7 +822,7 @@ export function regroup(g: Game) {
     }
     // Enough to get through what killed them.
     k.guns.forEach((id, j) => {
-      const half = Math.ceil(startingReserve(id) / 2);
+      const half = Math.ceil(carries(id, g.mission.supplies) / 2);
       if (j === k.slot) p.reserve = Math.max(p.reserve, half);
       else if (k.clips[j] >= 0) k.spare[j] = Math.max(k.spare[j], half);
     });

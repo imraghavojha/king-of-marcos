@@ -153,8 +153,9 @@ export function jobTick(g: Game) {
     const at = onWay(job, RUN),
       there = at === null || !along(job.way, at) || s.time > job.until,
       gone = at ?? job.done;
+    // A horse is longer than a man.
     men.forEach((i, rank) => {
-      if (!along(job.way, Math.max(0, gone - rank * 1.25))) return;
+      if (!along(job.way, Math.max(0, gone - rank * (v.flags[i] & 8 ? 3.2 : 1.25)))) return;
       const dx = spot[0] - v.x[i],
         dz = spot[2] - v.z[i],
         d = Math.hypot(dx, dz);

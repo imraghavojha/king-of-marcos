@@ -1,3 +1,4 @@
+import { wound } from '../../../src/sim/combat.ts';
 import type { CourseDef, Key } from '../../../src/shared/course.ts';
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
@@ -72,9 +73,17 @@ export function signTick(c: C) {
   at('sign/through', T.through - 0.12, { signal: 'sign/through' }, { collapse: 1965, panels: [89, 40, 41] });
   // Those who come down with it sit where they land, from the moment the floor is gone under them: none of them gets up and fights while it falls. They have had enough of signs.
   if (t >= T.roof && t < T.hangs + 0.8) seat(c);
-  at('sign/riggers', T.hangs + 0.8, { group: 'riggers', pose: 'sit' }, { group: 'roofmen', pose: 'flee' });
+  // It hangs over them now, and they have three seconds. Whoever stayed sat inside it afterwards.
+  // Whoever sat right under it is under it now.
+  if (t >= T.through + 0.2 && t < T.down + 1) under(c);
+  at('sign/riggers', T.hangs + 0.8, { group: 'riggers', pose: 'flee' }, { group: 'roofmen', pose: 'flee' });
   // The front doors go too: a man who runs at the edge of an open one does not get round it.
   at('sign/down', T.down, { signal: 'sign/down' }, { collapse: 1965, panels: [72, 73] });
+}
+function under(c: C) {
+  const g = host(c), a = g.s.army, v = a.view, w = g.world, group = a.groups.indexOf('riggers');
+  for (let i = 0; i < v.count; i++)
+    if (a.group[i] === group && a.hp[i] > 0 && (w.course?.overlap(v.x[i], v.y[i] + 0.2, v.z[i], 0.3, 1) ?? 0) > 0.08) wound(g, i, 999, [0, -4, 0], 'crush');
 }
 /** Whoever of the riggers has lost his pose with his floor. The others go on with their work until they fall too. */
 function seat(c: C) {

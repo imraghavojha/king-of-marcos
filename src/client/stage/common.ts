@@ -1,7 +1,32 @@
 import { clamp, face, mix, type Frame, type Model } from './score.ts';
-import type { Snapshot } from '../../shared/types.ts';
+import type { Snapshot, Vec3 } from '../../shared/types.ts';
 import { facing, type Pose } from './people.ts';
 import { hands, help, helping } from './hand.ts';
+/** Who hangs at an edge with both hands, or has just come up over it: where the lip is and which way he looks, and when he let go of it. */
+const hanging = new Map<string, { t: number; lip: Vec3; along: [number, number]; yaw: number; from: number; up: number | null }>();
+const DOWN = 1.92, HALFWAY = 0.95, OVER = 0.85;
+/** True as long as he is drawn here and nowhere else. */
+function hangs(f: Frame, p: NonNullable<Snapshot['people']>[number], at: Vec3, alpha: number) {
+  const key = 'person:' + p.id, course = hands.course, on = p.hang && course ? course.def.edges!.findIndex((e) => e.id === p.hang) : -1;
+  let h = hanging.get(key);
+  if (h && f.t < h.t) h = void hanging.delete(key);
+  if (on >= 0) {
+    const e = course!.edge(on), u = e.length / 2, helper = f.s.players.find((q) => q.stunt?.kind === 'grip' && q.stunt.on === on);
+    // Whoever has him by the wrist takes half of it. The rest he does himself.
+    const pulled = helper ? smooth(0, 40, helper.stunt!.t + alpha) : 0;
+    h = { t: f.t, lip: [e.a[0] + e.tx * u, e.a[1] + e.ty * u, e.a[2] + e.tz * u], along: [e.tx, e.tz], yaw: Math.atan2(e.ox, e.oz), from: DOWN + (HALFWAY - DOWN) * pulled, up: null };
+    hanging.set(key, h);
+  } else if (!h) return false;
+  else h.up ??= f.t;
+  const k = h.up === null ? 0 : clamp((f.t - h.up) / OVER), rise = smooth(0, 0.7, k), into = smooth(0.35, 1, k);
+  if (k >= 1) return hanging.delete(key), false;
+  h.t = f.t;
+  const out: Vec3 = [h.lip[0] + Math.sin(h.yaw) * 0.3, h.lip[1] - h.from * (1 - rise), h.lip[2] + Math.cos(h.yaw) * 0.3], grip = (side: number): Vec3 => [h.lip[0] + h.along[0] * side - Math.sin(h.yaw) * 0.06, h.lip[1] + 0.02, h.lip[2] + h.along[1] * side - Math.cos(h.yaw) * 0.06];
+  const side = Math.sign(h.along[0] * Math.cos(h.yaw) - h.along[1] * Math.sin(h.yaw)) || 1;
+  f.actor(key, p.kind, mix(out, [at[0], Math.max(at[1], out[1]), at[2]], into), 'wait', h.yaw, { pitch: -0.5 * Math.sin(Math.PI * rise) * (1 - into), roll: h.up === null ? 0.05 * Math.sin(f.t * 1.9) : 0, ...(k < 0.6 && { leftHand: grip(-0.24 * side), rightHand: grip(0.24 * side) }) });
+  return true;
+}
+const smooth = (a: number, b: number, v: number) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
 export function common(f: Frame, previous: Snapshot | null, alpha: number) {
   f.m.ladders?.forEach(({ foot, height }, i) => {
     if (f.s.ladders?.[i] === 1 || f.m.id === '03-dine-in') return; // Steel hatch ladder is part of the Tapo interior.
@@ -86,6 +111,7 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number) {
       f.actor('person:' + p.id, p.kind, mix(before, p.position, alpha), 'wait', Math.atan2(-e.ox, -e.oz));
       continue;
     }
+    if (hangs(f, p, p.position, alpha)) continue;
     // His step is backwards, still facing the friend he just pulled up.
     if (p.id === 'lee' && f.m.id === '13-bus-loop' && hands.course && helping('person:lee')) {
       const e = hands.course.edge(0);

@@ -148,6 +148,25 @@ const BEHIND = 1.5;
 const OVER_WATER = 0.62, NEAR_WATER = 0.4;
 /** Radians a second the picture goes up or down at most while he falls, and altogether, sides and height. */
 const NODS = 5.8, WHIRL = 6;
+/** Space for the lens and its near plane when the shoulder swings past a
+ * stationary cab. Reach the roof before the lens reaches the metal. */
+export function overCab(eye: Vec3, cars: readonly VehicleState[]) {
+  let rise = 0;
+  for (const v of cars) {
+    if (v.kind === 'horse' || v.kind === 'glassBoat' || Math.hypot(v.velocity[0], v.velocity[2]) > 3) continue;
+    const dy = eye[1] - v.position[1], high = vehicleHeight[v.kind] + 0.28;
+    if (dy < 0 || dy >= high) continue;
+    const h = handling[v.kind], dx = eye[0] - v.position[0], dz = eye[2] - v.position[2];
+    if (dx * dx + dz * dz > (h.length + h.width + 1) ** 2) continue;
+    const [x, y, z, w] = v.rotation;
+    const yaw = Math.atan2(2 * (y * w + x * z), 1 - 2 * (y * y + x * x)), c = Math.cos(yaw), t = Math.sin(yaw);
+    const edge = Math.max(Math.abs(dx * c - dz * t) - h.width, Math.abs(dx * t + dz * c) - h.length);
+    const fade = Math.min(1, Math.max(0, (0.98 - edge) / 0.7));
+    rise = Math.max(rise, (high - dy) * fade * fade * (3 - 2 * fade));
+  }
+  return rise;
+}
+
 export class ChaseCamera {
   yaw = 0;
   pitch = 0;
@@ -190,6 +209,7 @@ export class ChaseCamera {
   /** 1 in the middle of a crowd. The lens then rises and looks over the heads, or the picture is full of other men's backs. */
   private crush = 0;
   private lift = 0;
+  private cabLift = 0;
   /** How far the raised lens looks down, in radians. What was under the crosshair a few steps ahead stays under it. Belongs to the aim. */
   tip = 0;
   /** Radians the lens has gone round him and up because there is no room behind him, where it is going, as a yaw in the world, and how long it has wanted to. */
@@ -636,10 +656,20 @@ export class ChaseCamera {
     const riding = !grip && (falling || ahead || this.steady.holding) &&
       aboard(player, shown, ledge, this.drawTick ?? ledge?.now ?? 0);
     if (riding) this.steady.release();
+    // The last part of a shoulder swap can still sweep through the roof
+    // after the ordinary wall check. Do not lift the driver's view or a fall.
+    const walking = !driving && !falling && !stunt && !riding && !player.swimming && !player.under;
+    const riseOver = walking && this.others ? overCab(this.position, this.others.vehicles) : 0;
+    this.cabLift = !walking || jumped ? riseOver : Math.max(riseOver, ease(this.cabLift, riseOver, 10, dt));
+    if (this.cabLift > 0.001) {
+      const ceiling = solidRay(world, this.position, [0, 1, 0], this.cabLift + 0.25, true);
+      this.cabLift = Math.max(0, Math.min(this.cabLift, ceiling - 0.24));
+      this.position[1] += this.cabLift;
+    }
     const [heading, elevation] = this.steady.frame(dt,shown,this.down,falling && !riding,this.position,hand[0]+this.glance,hand[1]-this.bows,input[0],input[1],this.clearFall,jumped,ahead && !riding,grip,sidling,crowded && !riding,!!this.guide && !calm.matches);
     this.glance = wrap(heading-hand[0]); this.bows = hand[1]-elevation; this.tip = this.lifted+this.bows;
     camera.position.fromArray(this.position);
-    camera.rotation.set(elevation, heading, cant * punch + (road?.roll ?? 0) + this.slant * (driving ? 0 : 1), 'YXZ');
+    camera.rotation.set(elevation - Math.atan2(this.cabLift, 7), heading, cant * punch + (road?.roll ?? 0) + this.slant * (driving ? 0 : 1), 'YXZ');
     const scope = SCOPED[player.weapon] ?? 0.72;
     let fov = settings.fov * (1 + (scope - 1) * z) + 1.25 * this.pace + this.wider * (1 - z) + this.close * (17 - 6 * z) + (road ? road.wider : driving ? Math.min(8, speed * 0.3) : 0);
     // A wall brought it in at once: then the picture grows wider for that moment, and he becomes larger little by little and not by a leap.
@@ -1185,9 +1215,10 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
       const x = a[0] - p[0], z = a[2] - p[2], A = d[0] * d[0] + d[2] * d[2]; if (A < 1e-6 || x * x + z * z > (free + 2) ** 2) return; const B = x * d[0] + z * d[2], C = x * x + z * z - r * r, D = B * B - A * C; if (C < 0 || D < 0) return;
       const t = (-B - Math.sqrt(D)) / A, y = a[1] + d[1] * t - p[1]; if (t > 0 && t < free && y > 0 && y < h) free = t;
     };
-    // Only a horse is something to look over: people, cars and what the stage puts down go away for the lens, see near.ts.
+    // Look over the bodies of stopped vehicles as well as horses. A fast passing car has its own impact view.
     for (const v of o.vehicles) {
-      if (v.kind !== 'horse') continue;
+      if (v.kind === 'glassBoat' || v.id === me.vehicle || v.id === me.deck ||
+          (v.kind !== 'horse' && Math.hypot(v.velocity[0], v.velocity[2]) > 3)) continue;
       if (Math.hypot(v.position[0] - a[0], v.position[2] - a[2]) > free + 7) continue;
       const top = v.position[1] + (v.kind === 'horse' ? 1.75 : vehicleHeight[v.kind]);
       for (let t = 0.1; t < free; t += 0.12) if (a[1] + d[1] * t < top && a[1] + d[1] * t > v.position[1] && withinVehicle(v, a[0] + d[0] * t, a[2] + d[2] * t, 0.05)) { free = t; break; }

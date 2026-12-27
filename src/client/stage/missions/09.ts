@@ -61,26 +61,50 @@ function siblings(f: Frame) {
   // Somebody is at the wheel, or somebody has come in later: both of them sit.
   const t = since(f, 'siblings', f.elapsed < 1.5);
   if (off || t < 0) {
-    rides(f, she, van, true);
+    jumpsIn(f, she, van, true);
     // Once he gets out, to somebody who kneels beside it, and in again.
-    if (he && Math.hypot(he.position[0] - van.position[0], he.position[2] - van.position[2]) < 1.35) rides(f, he, van, false);
+    // The same line as in drive.ts of the mission: past the door he stands in the road. Measured across the van, for at speed its picture is a little ahead of him.
+    const yaw = heading(van), dx = he ? he.position[0] - van.position[0] : 9, dz = he ? he.position[2] - van.position[2] : 9, over = dx * Math.cos(yaw) - dz * Math.sin(yaw), across = Math.abs(over);
+    if (he && across < 1.05 && Math.hypot(dx, dz) < 3) {
+      jumpsIn(f, he, van, false);
+      // On his way to a door he slides along the seat, and from its edge his feet go down to the street.
+      if (Math.abs(over + 0.45) > 0.06) he.position = f.at(van.position, over, 0.47 * (1 - clamp((across - 0.65) / 0.4)), dx * Math.sin(yaw) + dz * Math.cos(yaw), yaw);
+    }
     else if (he) for (const n of f.notes) if (n.key === 'person:last') he.yaw = face(he.position, n.position);
     // Among his own people again, and he looks back.
     if (f.has('drive/home')) for (const n of f.notes) if (n.key === 'person:last') n.yaw = face(n.position, van.position);
     return;
   }
-  let left = t - 2.2, from = home;
   she.position = [...home];
+  greets(f, she, he, van, t, near);
+  for (const n of [she, he]) if (n) stood.set(n === she, { t: f.t, at: [...n.position] });
+}
+/** They have found each other, and then they get in. */
+function greets(f: Frame, she: Note, he: Note | undefined, van: Van, t: number, near: Vec3 | null) {
+  let left = t - 2.2, from = LENA;
   if (he && near) {
     he.position = [...near];
-    const far = Math.hypot(near[0] - home[0], near[2] - home[2]);
+    const far = Math.hypot(near[0] - from[0], near[2] - from[2]);
     left = embrace(f, 'siblings/hug', she, he, Math.max(2, 4.2 - far / 3), Math.max(1.4, far / 4));
     if (left <= 0) return;
     from = [...she.position];
-  } else if (he) rides(f, he, van, false);
-  if (left <= 0) { she.pose = 'mouth'; she.yaw = face(home, areas.litter.center as Vec3); return; }
+  } else if (he && Math.hypot(he.position[0] - van.position[0], he.position[2] - van.position[2]) < 1.35) rides(f, he, van, false);
+  if (left <= 0) { she.pose = 'mouth'; she.yaw = face(from, areas.litter.center as Vec3); return; }
   aboard(f, she, van, from, 2.1 * left, true);
   if (he && near) aboard(f, he, van, [...he.position], 1.8 * left, false);
+}
+/** Where the two of them were drawn last while they were not in it yet, and when. */
+const stood = new Map<boolean, { t: number; at: Vec3 }>();
+/** Whoever starts the engine at once does not wait for them. Then they are in with a few quick steps, and not from one picture to the next. */
+function jumpsIn(f: Frame, n: Note, van: Van, front: boolean) {
+  rides(f, n, van, front);
+  const was = stood.get(front), k = was ? (f.t - was.t) / 0.8 : 1;
+  if (!was || k < 0 || k >= 1) return void stood.delete(front);
+  const to = n.position;
+  if (Math.hypot(was.at[0] - to[0], was.at[2] - to[2]) < 0.4) return;
+  n.position = [0, 1, 2].map((q) => was.at[q] + (to[q] - was.at[q]) * k) as Vec3;
+  n.pose = 'walk';
+  n.yaw = face(was.at, to);
 }
 type Van = Frame['s']['vehicles'][number];
 const heading = ({ rotation: [x, y, z, w] }: Van) => Math.atan2(2 * (x * z + w * y), 1 - 2 * (y * y + x * x));

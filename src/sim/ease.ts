@@ -1,4 +1,5 @@
 import { WEAPON_STATS } from '../shared/weapons.ts';
+import { handful } from '../shared/supplies.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import type { Game } from './index.ts';
 import { secondOf } from './second.ts';
@@ -153,7 +154,7 @@ function supply(g: Game, p: PlayerState, i: number, m: Ease, near: number) {
   m.dry++;
   if (m.dry >= HAND) {
     // In the water and in what he drives there is nowhere to put a box, and a friend may have been quicker. Whoever does well gets one magazine.
-    const weapon = kit.guns[slot], amount = (grade(g, p) < 0 ? 1 : 2) * WEAPON_STATS[weapon].magazine;
+    const weapon = kit.guns[slot], amount = handful(weapon, g.mission.supplies) ?? (grade(g, p) < 0 ? 1 : 2) * WEAPON_STATS[weapon].magazine;
     if (slot === kit.slot) p.reserve += amount;
     else kit.spare[slot] += amount;
     g.events.push({ type: 'supply', player: p.id, reward: 'ammo', amount, weapon });
