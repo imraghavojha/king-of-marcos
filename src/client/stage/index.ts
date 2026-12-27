@@ -23,7 +23,7 @@ import { river } from './river.ts';
 import { workshops } from './workshops.ts';
 import { build, isThing } from './things/index.ts';
 import * as small from './small.ts';
-import { dayShaft, foamFront, foamRing, roofMap, sprite, wetWalls } from './sprites.ts';
+import { dayShaft, foamFront, foamRing, poolWake, roofMap, sprite, wetWalls } from './sprites.ts';
 import { bore, crest, gush, sparse } from './flood.ts';
 import { Shock } from './shock.ts';
 import { Sift } from './sift.ts';
@@ -69,6 +69,7 @@ function make(n: Note, signature: string): Item {
   if (n.model === 'spring') return { signature, seen: 0, object: spring(n.key === 'otherSide') };
   if (n.model === 'bore' || n.model === 'crest' || n.model === 'gush') return { signature, seen: 0, object: n.model === 'bore' ? bore() : n.model === 'crest' ? crest() : gush() };
   if (n.model === 'surge') return { signature, seen: 0, object: foamFront() };
+  if (n.model === 'poolWake') return { signature, seen: 0, object: poolWake() };
   if (n.model === 'foamRing') return { signature, seen: 0, object: foamRing(1.9, 1.7) };
   if (n.model === 'dayShaft') return { signature, seen: 0, object: dayShaft() };
   if (n.model === 'roofMap' || n.model === 'lidMap') return { signature, seen: 0, object: roofMap(n.model === 'lidMap') };
@@ -315,6 +316,7 @@ export function create(): ClientModule & { film(id: string): void } {
       );
       const effects = (['torchFire', 'flame', 'steam', 'fume', 'spume', 'silt'] as const).map(sprite);
       const early = withFades(props, effects, !!ctx.level.mission.acts?.some((act) => act.big));
+      if (day === 15 && ctx.tier !== 'low') early.push(poolWake());
       // The wreck is a big thing: made in the moment it sinks, it stops the picture for half a second.
       if (day === 5) early.push(spring(true), spring(false), build('glassWreck'), build('deepBack'), build('knockedTiles'), build('longBack'), foamFront(), foamRing(1.9, 1.7), dayShaft(), wetWalls(), roofMap(false), roofMap(true));
       if (day === 7) { sparse(ctx.tier === 'low'); early.push(bore(), crest(), gush()); }

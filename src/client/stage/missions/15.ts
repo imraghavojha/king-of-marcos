@@ -81,12 +81,23 @@ export const openGym: Score = (f) => {
     const WATER = 20.97;
     for (let k = 0; k < crew; k++) {
       const r = rider(k, Math.min(rode, RIDE)), back = rider(k, Math.max(0, Math.min(rode, RIDE) - 0.22)), wet = r.at[1] < WATER - 0.25 && r.at[0] > -1203 && r.at[0] < -1186;
-      // Spray to both sides of its chest, and a wall of it where the first one goes in.
-      if (wet) for (const side of [-1, 1]) for (let i = 0; i < 3; i++) f.put('spray' + k + side + i, 'spume', f.at([r.at[0], WATER, r.at[2]], side * (0.7 + i * 0.55), 0.25 + 0.5 * i + 0.25 * Math.sin(w * 23 + i * 2 + k), 0.3 + i * 0.5, r.yaw), { size: 0.75 + i * 0.35, far: 90 });
+      // The horse faces local -z. Launch from its breast, then fan out over the bow instead of hovering to either side.
+      if (!f.low && r.at[0] < -1185 && r.at[0] > -1216) f.put('wake' + k, 'poolWake', [r.at[0] - 0.93, WATER + 0.045, r.at[2]], { yaw: Math.PI / 2, far: 65 });
+      if (wet) for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
+        const lift = 0.085 * Math.sin(w * 17 + 1.6 * i + k + side);
+        const p = f.at([r.at[0], WATER, r.at[2]], side * (0.33 + i * 0.34), 0.17 + 0.18 * i + lift, -0.69 + i * 0.38, r.yaw);
+        f.put('spray' + k + side + i, 'spume', p, { size: 0.68 + 0.21 * i, far: 90 });
+      }
       else if (rode < RIDE && k % 2 === 0) f.put('hoofDust' + k, 'silt', [back.at[0], back.at[1] + 0.35, back.at[2]], { size: r.at[0] < -1212 ? 1.9 : 1.1, far: 120 });
     }
     const dive = rode - AT.pool - 0.25;
-    if (dive > 0 && dive < 1.1) for (let i = 0; i < 8; i++) f.put('dive' + i, 'spume', f.at([-1191, WATER, 75.9], Math.sin(i * 2.4) * (0.6 + dive * 2), 0.4 + Math.sin(Math.min(1, dive) * 3) * (1.2 + (i % 3) * 0.5), Math.cos(i * 2.4) * (0.5 + dive * 1.6)), { size: 1.1 + dive * 1.2, far: 90 });
+    // The crest breaks up on the way out. Each spray falls back into the pool before it disappears.
+    if (dive > 0 && dive < 1.3) for (let i = 0; i < 8; i++) {
+      const t = dive - (i % 4) * 0.04, up = 3.8 + (i % 3) * 0.8, height = t * (up - 4.905 * t);
+      if (height <= 0) continue;
+      const size = (0.78 + t * 0.86) * clamp(height / 0.32);
+      f.put('dive' + i, 'spume', f.at([-1191, WATER, 75.9], Math.sin(i * 2.4) * (0.6 + t * 2), height, Math.cos(i * 2.4) * (0.5 + t * 1.6)), { size, far: 90 });
+    }
     // The low sun through the glass. It falls on the water before anybody can see where it comes from.
     if (rode > AT.pool - 4 && rode < AT.grass + 1) { f.light('sunIn', [-1205, 23.6, 75.8], 9000, 16, 0xffb060, 160); f.light('sunWater', [-1196, 21.8, 76], 4200, 11, 0xffa850, 120); }
     const burst = f.age('ride/glass');

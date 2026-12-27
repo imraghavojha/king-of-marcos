@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu';
-import { Layer, nits, surfaceNoise } from '../render/api.ts';
+import { Layer, nits, particleLight, softEdge, surfaceNoise } from '../render/api.ts';
 import { tsl } from '../render/tsl.ts';
 
 // Fire, steam and spray as upright pictures that turn towards the camera. One quad each, all of a kind share a material.
@@ -7,6 +7,8 @@ import { tsl } from '../render/tsl.ts';
 const { Fn, cameraPosition, float, mix, modelWorldMatrix, mx_noise_float: noise, positionGeometry, positionLocal, time, uv, vec2, vec3, vec4 } = tsl;
 const quad = new T.PlaneGeometry(1, 1).translate(0, 0.5, 0);
 const middle = new T.PlaneGeometry(1, 1);
+// Low shares a program for mist and spray. Keep spray in its own interval like the wick below.
+const spray = middle.clone(); { const at = spray.attributes.uv; for (let i = 0; i < 4; i++) at.setX(i, at.getX(i) + 2); }
 // The flame of a wick, 19 cm high round its origin. Its picture coordinates begin at 2: by that src/client/lean knows it from a torch, whose shader it shares.
 const wick = new T.PlaneGeometry(0.19, 0.19); { const at = wick.attributes.uv; for (let i = 0; i < 4; i++) at.setX(i, at.getX(i) + 2); }
 const made: Partial<Record<Kind, T.MeshBasicNodeMaterial>> = {};
@@ -18,7 +20,21 @@ function material(kind: Kind) {
   const at = modelWorldMatrix.mul(vec4(0, 0, 0, 1)).xyz, to = cameraPosition.sub(at), side = vec3(to.z, 0, to.x.negate()).normalize();
   // Every one of them burns in its own time.
   const own = at.x.mul(3.7).add(at.z.mul(2.3)).add(positionLocal.z), x = uv().x.sub(0.5).mul(2), y = uv().y;
-  if (kind === 'flame') {
+  if (kind === 'spume') {
+    m.lights = false;
+    m.positionNode = side.mul(positionLocal.x).add(vec3(0, positionLocal.y, 0));
+    // A thin fan of backlit drops. Air between the drops still shows the horse and the water.
+    const u = uv().x.sub(2.5).mul(2), v = y.sub(0.5).mul(2);
+    const seed = at.x.mul(0.07).add(at.z.mul(0.13)), drift = y.sub(time.mul(1.4));
+    const curl = surfaceNoise(vec2(u.mul(0.28).add(seed), drift.mul(0.25))).toConst();
+    const fleck = surfaceNoise(vec2(u.mul(0.62).add(curl.r.mul(0.13)), drift.mul(0.76).sub(seed))).toConst();
+    const rim = float(1).sub(u.mul(u)).sub(v.mul(v)).clamp().toConst();
+    const drops = fleck.b.add(fleck.g.mul(0.51)).add(curl.g.mul(0.64)).add(rim.mul(0.32));
+    const white = particleLight(vec3(0.84, 0.93, 1), { thickness: 0.12 }).toConst();
+    const shine = white.dot(vec3(0.3, 0.59, 0.11)).mul(1.5).clamp(0.42, 2.5);
+    m.colorNode = mix(vec3(0.84, 0.94, 1).mul(shine), white.min(3), 0.22).mul(fleck.g.add(0.68));
+    m.opacityNode = drops.smoothstep(1.12, 1.6).mul(rim.smoothstep(0, 0.56)).mul(0.74).mul(softEdge(0.28));
+  } else if (kind === 'flame') {
     // Calm: a drop that stands on its wick, blue and thin at the foot, nearly white in the middle. Only its tip wanders.
     m.blending = T.AdditiveBlending; m.positionNode = side.mul(positionLocal.x.mul(0.62)).add(vec3(0, positionLocal.y, 0));
     const u = uv().x.sub(2.5).mul(2), body = Fn(() => {
@@ -55,8 +71,8 @@ function material(kind: Kind) {
       const round = float(1).sub(x.mul(x).add(y.sub(0.5).mul(2).pow(2)).sqrt()).max(0);
       return round.mul(steam ? 1.5 : 1.15).add(a.mul(steam ? 0.6 : 0.75)).add(b.mul(steam ? 0.2 : 0.95)).smoothstep(steam ? 0.12 : 0.42, steam ? 1.1 : 0.78);
     })();
-    m.colorNode = nits(kind === 'fume' ? vec3(0.62, 0.5, 0.06) : steam ? vec3(0.62, 0.58, 0.54) : kind === 'silt' ? mix(vec3(0.16, 0.11, 0.07), vec3(0.46, 0.36, 0.26), cloud.mul(y)) : mix(vec3(0.3, 0.24, 0.18), vec3(0.74, 0.68, 0.6), cloud), 4);
-    m.opacityNode = cloud.mul(steam ? 0.5 : 0.5);
+    m.colorNode = nits(kind === 'fume' ? vec3(0.62, 0.5, 0.06) : steam ? vec3(0.62, 0.58, 0.54) : mix(vec3(0.16, 0.11, 0.07), vec3(0.46, 0.36, 0.26), cloud.mul(y)), 4);
+    m.opacityNode = cloud.mul(0.5);
   }
   return m;
 }
@@ -143,7 +159,35 @@ export function wetWalls() {
   return walls;
 }
 export function sprite(kind: Kind) {
-  const mesh = new T.Mesh(kind === 'torchFire' ? quad : kind === 'flame' ? wick : middle, (made[kind] ??= material(kind)));
+  const mesh = new T.Mesh(kind === 'torchFire' ? quad : kind === 'flame' ? wick : kind === 'spume' ? spray : middle, (made[kind] ??= material(kind)));
   mesh.renderOrder = kind === 'torchFire' || kind === 'flame' ? 22 : 21;
+  return mesh;
+}
+
+let wake: T.Mesh | undefined;
+/** Chest first, a low bow to either side, then bubbles left on the water for 13 m (1.5 s at the gallop).
+ * Across the pool the path runs west. Clip to the water at both ramps, including after the horse gets out. */
+export function poolWake() {
+  if (!wake) {
+    const g = new T.PlaneGeometry(5, 13.5, 24, 44).rotateX(-Math.PI / 2).translate(0, 0, 6.5);
+    const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide });
+    m.lights = false; m.forceSinglePass = true;
+    const x = positionGeometry.x.abs(), z = positionGeometry.z, age = z.max(0);
+    const bank = age.add(0.04).sqrt().mul(0.52).add(0.08), distance = x.sub(bank).abs();
+    const rise = distance.smoothstep(0.49, 0).mul(age.smoothstep(3.6, 0)).mul(z.smoothstep(-0.25, 0.32));
+    m.positionNode = positionGeometry.add(vec3(0, rise.mul(0.23), 0));
+    const p = tsl.positionWorld, water = p.x.smoothstep(-1186, -1187.4).mul(p.x.smoothstep(-1203, -1201.5));
+    const cell = surfaceNoise(p.xz.mul(0.51).add(vec2(time.mul(0.1), 0))).toConst();
+    const ripple = surfaceNoise(p.xz.mul(0.21).sub(vec2(time.mul(0.04), 0))).toConst();
+    const lip = distance.add(ripple.r.sub(0.5).mul(0.48)).smoothstep(0.57, 0.04);
+    // The bow breaks after a metre. Bubbles churn in the middle and disperse into the pool.
+    const spread = age.smoothstep(0, 2.6), churn = x.smoothstep(bank.add(0.36), 0.12).mul(spread.mul(0.5).add(0.45));
+    const trail = churn.add(lip.mul(spread.mul(-0.68).add(0.96))).clamp();
+    const foam = cell.g.mul(0.9).add(cell.a.oneMinus().mul(0.38)).add(ripple.g.mul(0.88)).add(trail.mul(0.32)).smoothstep(1.22, 1.69);
+    m.colorNode = mix(vec3(0.18, 0.38, 0.43), vec3(1.1, 1.29, 1.36), foam);
+    m.opacityNode = water.mul(z.smoothstep(-0.25, 0.32)).mul(age.smoothstep(13.25, 1)).mul(trail).mul(foam.mul(0.64).add(0.1));
+    wake = new T.Mesh(g, m);
+  }
+  const mesh = new T.Mesh(wake.geometry, wake.material); mesh.renderOrder = 20;
   return mesh;
 }

@@ -234,7 +234,13 @@ void main() {
     float core = smoothstep(.14, .84, fuel) * (1. - .6 * y);
     color = vec4(mix(vec3(.88, .16, .03), vec3(1., .72, .24), core * core), body); }
 #elif KIND == 8
-  { float x = (vUv.x - .5) * 2., y = vUv.y; float r = max(0., 1. - length(vec2(x, (y - .5) * 2.))); a = smoothstep(.12, 1.1, r * 1.5 + (noise(vec2(x * 1.7 + vExtra.x, y * 2.8 - uTime * .5)) - .5) * 1.1) * .5; if (a < .01) discard; color = screen(cloud(vec3(.6, .58, .55), .3), a); }
+  if (vUv.x > 1.5) {
+    vec2 p = vec2(vUv.x - 2.5, vUv.y - .5) * 2.;
+    float rim = max(0., 1. - dot(p, p)), drops = noise(p * vec2(17., 9.) - vec2(0., uTime * 12.));
+    a = smoothstep(.38, .82, drops + .14 * rim) * smoothstep(0., .68, rim) * .67;
+    if (a < .01) discard;
+    color = screen(vec3(.78, .89, .98) * (.65 + drops), a);
+  } else { float x = (vUv.x - .5) * 2., y = vUv.y; float r = max(0., 1. - length(vec2(x, (y - .5) * 2.))); a = smoothstep(.12, 1.1, r * 1.5 + (noise(vec2(x * 1.7 + vExtra.x, y * 2.8 - uTime * .5)) - .5) * 1.1) * .5; if (a < .01) discard; color = screen(cloud(vec3(.6, .58, .55), .3), a); }
 #elif KIND == 17
   a = smoothstep(.5, .07, length(vUv - .5)) * vTint.a; if (a < .004) discard; color = screen(cloud(vTint.rgb, .3), a);
 #elif KIND == 22

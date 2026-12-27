@@ -49,6 +49,7 @@ export type Model =
   | 'surge'
   /** The hem of foam round the bandstand of the ballroom once the lake stands there. Origin on the water. */
   | 'foamRing'
+  | 'poolWake'
   /** Daylight that stands in a hall under a hole in its roof, with dust in it: origin in the hole, it goes down, `size` 1 is 3.4 m. */
   | 'dayShaft'
   /** Where water stands in a room: a wet, dark band on the walls above it and a ragged edge of foam along them. Origin on the water. For a room of 22 by 9.8 m. */
