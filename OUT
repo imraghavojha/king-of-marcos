@@ -1,0 +1,43 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+✔ it waits until somebody stands there and looks, and leads the view to it (116.605301ms)
+✔ step after step, then the act may end (98.176458ms)
+✔ a step that must be seen waits for eyes, but not for ever (132.557009ms)
+✔ the friend who is far away is brought in after a few seconds, facing it, and so is one behind the gate (135.424956ms)
+✔ whoever is on his way is waited for, and nobody fetches him (206.788501ms)
+✔ nobody waits for ever, not even for somebody who comes (112.801296ms)
+✔ whoever stays away is fetched once, out of sight of all the others, and comes in walking (62.359092ms)
+✔ in the middle of it somebody counts as lost only when he has not come nearer for six seconds (140.380906ms)
+✔ a moment one may walk out of brings nobody back, and gives back what it took (160.395717ms)
+✔ dying costs one step, and the fallen friend is up again for the next (89.712451ms)
+✔ weapons are down: the others see the hand move, and then the scene answers (104.345092ms)
+✔ a restart leaves him on the piece he stood on, above the ground (96.353114ms)
+✔ nobody throws smoke in front of a big moment, though he stands still and shoots (1189.021786ms)
+✔ the place it waits for may ride on a piece (46.455565ms)
+✔ mistakes are named at load (14.933873ms)
+✔ the idle fourth is there on the very tick of the first action (116.880982ms)
+✔ a friend looking straight at a late player never sees him disappear, even after ten seconds (166.425533ms)
+✔ a player crossing the closed area gets time to walk back out, even long after it closed (53.93302ms)
+✔ a late player on a short moving deck stays on the designated deck (46.750498ms)
+✔ a moving point of interest is in view even when the observer faces the other way (40.893622ms)
+✔ a shallow closed corner is left on foot, even in sight, and the stick cancels the step (49.71641ms)
+✔ walking in leaves shoulder room, including the last step after letting go (17.031121ms)
+✔ a blow already aimed at the late player lands or misses before the cut, up to 18 ticks (117.911685ms)
+✔ a change of focus beside the front player cannot reveal the late arrival behind him (10.48925ms)
+✔ up a ledge that is near he is seen making the step, no faster than he runs: no leap, over the edge and not through it, and he looks where he should (6.404285ms)
+✔ through a wall or too far the picture goes dark first, and only then he is there (0.724268ms)
+✔ told again while it goes dark he is covered once (0.253573ms)
+✔ into a car the picture closes, and he is there at once (0.143077ms)
+✔ a mission that says it in every tick does not hold him up: he is there in time and keeps up with it (6.405878ms)
+✔ moved without a word he keeps looking where he looked, and after a checkpoint the picture closes (0.286453ms)
+✔ the breach shows the haul when clear and covers a blocked step for at most 150 ms including the fade (0.294353ms)
+✔ the breach only covers an obstruction and cannot flash again for two seconds (0.267379ms)
+✔ missing positions in the breach are no reason to flash the cover (0.272664ms)
+✔ the first frame in a new place is fully covered even if frames arrive late (0.506269ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3800.040866
