@@ -1,0 +1,7 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+{"mission":"10-epiphany","crew":1,"seed":1,"ticks":23646,"end":true,"finished":true,"helped":[],"n":9,"hits":{},"seated":{},"on":{},"samples":{}}
+{"mission":"10-epiphany","crew":1,"seed":2,"ticks":24088,"end":true,"finished":true,"helped":[],"n":9,"hits":{},"seated":{},"on":{},"samples":{}}
+{"mission":"10-epiphany","crew":1,"seed":3,"ticks":22657,"end":true,"finished":true,"helped":[],"n":9,"hits":{},"seated":{},"on":{},"samples":{}}
+{"mission":"10-epiphany","crew":4,"seed":1,"ticks":20140,"end":true,"finished":true,"helped":[],"n":9,"hits":{"328/1204":1},"seated":{},"on":{"328/1204":5},"samples":{"328/1204":[2810,1,-209.584716796875,-25.567138671875,727.6650390625,"mantle",null]}}
+{"mission":"10-epiphany","crew":4,"seed":2,"ticks":20920,"end":true,"finished":true,"helped":[],"n":9,"hits":{},"seated":{},"on":{},"samples":{}}
+{"mission":"10-epiphany","crew":4,"seed":3,"ticks":19554,"end":true,"finished":true,"helped":[],"n":9,"hits":{},"seated":{},"on":{},"samples":{}}
