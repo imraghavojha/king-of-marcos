@@ -111,6 +111,7 @@ export class Mover {
     if ((changed || bridge) && !this.fresh) this.handoff = .2;
     const crossing = !this.fresh && (kneeling || this.handoff > 0 || p.stance === 'mantle' || p.stance === 'slide');
     if (crossing || this.falling) this.outgoing.copy(a.pose);
+    if (changed && use && !this.fresh) this.outgoing.q.set(a.pose.q);
     this.active = use;
     this.masked = use && !fall && (gesture || s.helping || !!p.carrying || !!p.holding || !!p.arming ||
       p.dragging !== undefined || p.hooked !== undefined || !!p.netTicks);
@@ -131,7 +132,9 @@ export class Mover {
         this.x = this.shownX = x; this.z = this.shownZ = z; this.yaw = this.fresh ? s.yaw : a.yaw;
         this.turn = this.locomotionFrame = this.timer = this.lower = this.lastWish = 0;
         this.left.reset(); this.right.reset(); this.blend.reset(); this.limits.reset();
-        if (changed && !this.fresh) this.limits.follow(a.pose,oldYaw);
+        // A masked action may already have written the other animator's
+        // legs into a.pose. Measure speed from the last pose on screen.
+        if (changed && !this.fresh) this.limits.follow(this.outgoing,oldYaw);
       }
       // Keep the same sampling and support integration on a slow display.
       const steps = !this.fresh && !crossing && !this.falling &&

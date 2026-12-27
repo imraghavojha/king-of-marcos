@@ -527,3 +527,27 @@ test('standing up keeps the crouch clearance until the legs have extended', { sk
     }
   }
 });
+
+test('a masked handoff measures leg speed from the last drawn pose even on a paused frame', { skip }, () => {
+  const { a,s,rig } = fixture();
+  const mover = a.mover!;
+  s.state.holding = 'brick';
+  s.state.stance = 'crouch';
+  s.state.stunt = { kind:'grip', on:0, u:.55, t:0, n:0, face:0 };
+  for(let t=0;t<40;t++) {
+    s.state.stunt.t = t;
+    a.update(1/30,s,null,null);
+  }
+  const before = a.pose.p.slice();
+  s.state.stunt = undefined;
+  // The upper-body provider also writes its source legs. Only its arms
+  // should be visible, even on the first picture of the new stance.
+  mover.update(0,s,null,null,a,()=>{
+    rig.sample(a.pose,rig.motion.clips.deathKnees,.84,1,0);
+    rig.solve(a.pose);
+  },false,true);
+  for(const j of [23,27]) {
+    const gap = Math.hypot(...a.pose.p.slice(j*3,j*3+3).map((v,k)=>v-before[j*3+k]));
+    assert.ok(gap<.02,`toe ${j} moved ${gap} m on the paused handoff`);
+  }
+});
