@@ -1,5 +1,6 @@
 // Puts the bodies into the game, in two steps (ON_FEET, FALLING). One line in players/index.ts between the animator and the hands' things; the engine is only loaded when it is
-// wanted. Until it is there, and for everybody who sits, climbs, swims or hangs on a rope, the animator's pose goes through untouched.
+// wanted. Until it is there, and for everybody who sits, climbs, swims or hangs on a rope, the animator supplies the pose. EdgeCatch runs independently.
+import { EdgeCatch } from './edge.ts';
 import { Quaternion, Vector3, type Object3D } from 'three/webgpu';
 import { RISE } from '../../../shared/bodies.ts';
 import { ANIMS } from '../../../shared/constants.ts';
@@ -111,7 +112,7 @@ export class Hook {
     if (e.type === 'playerHurt' && e.player === this.id && this.body && this.body.rising >= 0) this.body.up.hit();
     if (e.type === 'playerRevived' && e.player === this.id) this.alone = e.by === null; if (e.type === 'body' && e.player && e.who === this.id) { this.told.push(e); if (this.told.length > 6) this.told.shift(); } }
   /** Has him let go: another mission, a checkpoint, a car door. */
-  rest(a?: Animator, dropping = false) { if (!dropping) this.flight.clear(); if (a) a.holds = null; this.activeFall = false; this.heldHelp = 0; this.recovery.clear(); this.firing = 0; this.told.length = 0; this.sinks = 0; this.dies = false; if (this.body) this.body.stood = false; if (this.awake && this.body) { this.body.body.end(); this.body.rising = this.body.turning = -1; } this.awake = false; }
+  rest(a?: Animator, dropping = false) { if (!a) this.edge.clear(); if (!dropping) this.flight.clear(); if (a) a.holds = null; this.activeFall = false; this.heldHelp = 0; this.recovery.clear(); this.firing = 0; this.told.length = 0; this.sinks = 0; this.dies = false; if (this.body) this.body.stood = false; if (this.awake && this.body) { this.body.body.end(); this.body.rising = this.body.turning = -1; } this.awake = false; }
 
   /** Is he being thrown, does he lie, or is he getting up? For the lens. */ get falls(): boolean { const b = this.body; return !!b && this.awake && (b.body.losing || b.body.state === 'down' || b.turning >= 0 || (b.rising >= 0 && b.up.gone < 0.5)); }
 
@@ -120,6 +121,7 @@ export class Hook {
   /** How the game had him last; whether he died while we looked; and seconds he may still go down after his health is gone, before he crawls. */
   private stance: PlayerState['stance'] | '' = ''; private dies = false; private sinks = 0;
   /** He has helped himself up; nobody was there. */ private alone = false;
+  private readonly edge = new EdgeCatch();
   private activeFall = false;
   /** Where the game had him in the last picture. What he lies on may move, so his own speed is not all of it. */ private readonly lay = [0, 0, 0];
   private slides = false;
@@ -134,7 +136,9 @@ export class Hook {
     a.flesh = this.awake && !!this.body?.busy; // then the body keeps its own balance and the legs do not correct it, see mass.ts
     this.play(dt, ctx, a, s, mount); if (this.body && dt > 0 && falling(ctx)) this.bed(dt, ctx, a, s, mount);
     const p = s.state;
-    if (!ctx.film?.active && !p.unarmed && (this.body?.busy || this.flight.active || this.recovery.active ||
+    const catching = this.edge.step(dt, ctx, this.rig, a, s, frame);
+    a.edgeGrip = catching && p.stunt?.kind === 'hang';
+    if (!ctx.film?.active && !p.unarmed && (catching || this.body?.busy || this.flight.active || this.recovery.active ||
         this.fade > 0 || s.recovering || p.floored || p.stunt?.kind === 'skid')) this.attach(a, s, mount, frame);
     this.seen.set(a.pose.local);
   }

@@ -161,6 +161,8 @@ export class Animator {
 
   /** Hanging, climbing, being swept away and held by a hand. */
   private readonly plane = new ClimbPlane();
+  /** While a caught edge carries both hands, an aim input must not turn the chest away or draw the weapon. */
+  edgeGrip = false;
   readonly stunts = new Stunts(); readonly vaults = new Vaults(this.stunts.hands); private stunt: StuntKind | null = null; private readonly doing: StuntFrame = { kind: 'hang', time: 0, part: 0, side: 0, rise: 0, armed: false, slope: 0, out: 0, up: 0, shift: 0, top: 9, look: 0, lift: 0, deep: 0 }; private along = 0; private alongOn = -1; private gone = 0; private gunOut = 0; private lift = 0; private steep = 0; private reachOut = 0; private gives = 0; private fell = 0; private rises = 0; private springs = 0; private tucks = 0; private towed = false; private haul = 0; private cock = 0; private bring = 0;
   /** The thing off the street: how much of it is in the hand rather than at the belt, and which hand. */
   readonly junk = { hand: 'L' as Side, held: 0 };
@@ -762,7 +764,7 @@ export class Animator {
   private readonly bar: Flat = new Float32Array(6);
   /** Fills `base` with the pose of whatever holds him. Returns how much of his arms belongs to it: less when he has the pistol out. */
   private stuntPose(dt: number, s: Shown, st: NonNullable<PlayerState['stunt']>, kind: StuntKind, world: World | null, toBody: (x: number, z: number, out: Flat) => void): number {
-    const { rig, base, doing: d } = this, p = s.state, inv = 1 / Math.max(dt, 1e-3), one = kind === 'hang' || kind === 'climb' || kind === 'held' || kind === 'grip', out = one && (p.aiming || this.sinceShot < 1.1 || p.reloading) ? 1 : 0;
+    const { rig, base, doing: d } = this, p = s.state, inv = 1 / Math.max(dt, 1e-3), one = (kind === 'hang' && !this.edgeGrip) || kind === 'climb' || kind === 'held' || kind === 'grip', out = one && (p.aiming || this.sinceShot < 1.1 || p.reloading) ? 1 : 0;
     this.gunOut = ease(this.gunOut, out, out ? 14 : 9, dt);
     // Speed along the lip comes from the hold itself: the whole building may be moving with him.
     const course = world?.course; let at = st.u; if (course && (kind === 'hang' || kind === 'pull')) { const e = course.edge(st.on); at = (s.position[0] - e.a[0]) * e.tx + (s.position[1] + HANG - e.a[1]) * e.ty * (kind === 'hang' ? 1 : 0) + (s.position[2] - e.a[2]) * e.tz; }
