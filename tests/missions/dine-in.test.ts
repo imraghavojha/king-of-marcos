@@ -469,6 +469,10 @@ test('somebody who joins in the middle of any act sees the same place, and it go
     if (act !== 'supper' && act !== 'among') enterAct(g, g.mission.acts!.findIndex((a) => a.id === act));
     dine(g, 9, [act === 'supper' ? {} : { stays: act === 'house' || act === 'keys' ? room(3, -2.4) : areas.homeward.center }]);
     g.join({ id: 1, name: '', character: 'aadin' });
+    if (act === 'supper') {
+      const p = g.s.players[1];
+      assert.ok(!g.world.blocked(...p.position, 0.31, 1.75), 'a late guest has room to stand');
+    }
     const events = dine(g, act === 'supper' ? 90 : 4, [{}, {}], act === 'supper' ? ended : undefined);
     assert.equal(g.s.players.length, 2, act);
     if (act === 'supper') assert.ok(ended(events) && said(events, 'ask/1'), 'he is never asked anything');
@@ -1712,5 +1716,24 @@ test('supper keeps asking after a guest leaves mid-question', () => {
     g.s.time += 12 * 30;
     askRound(c, 0);
     assert.equal(n['tb/ask'], undefined);
+  }
+});
+
+test('supper table: the recorded gaps between pedestals support a guest until their own section falls', () => {
+  const g = start(), w = g.world;
+  // Room coordinates from the supper recording, seconds 36, 42 and 59. The oak is 1.075 m above the
+  // building origin, the tiles 0.26 m. A line seat is scripted, but a walker cannot stand here.
+  for (const [across, depth] of [[-1.75, -5.11], [-1.9, -3.81], [-1.57, -3.82]]) {
+    const [x, floor, z] = room(across, depth);
+    assert.ok(w.blocked(x, floor, z, 0.31, 1.74), `open at ${across}, ${depth}`);
+    assert.ok(Math.abs(w.groundHeight(x, z, floor + 1) - floor - 0.815) < 0.003);
+    assert.ok(!w.blocked(x, floor + 0.815, z, 0.31, 1.74));
+  }
+  for (let i = 0; i < 4; i++) {
+    const [x, floor, z] = room(-1.18, -7.09 + 1.3 * i);
+    assert.ok(w.navBlocked(Math.round(2 * x) / 2, floor, Math.round(2 * z) / 2, false));
+    assert.ok(Math.abs(w.groundHeight(x, z, floor + 1) - floor - 0.815) < 0.003);
+    w.collapse(g, 1965, [8 + i]);
+    assert.ok(Math.abs(w.groundHeight(x, z, floor + 1) - floor) < 0.003);
   }
 });
