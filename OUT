@@ -1,0 +1,65 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+not ok 1 - on a tipped climb the head and hips stay in the middle 80 percent, aiming=false
+  failureType: 'testCodeFailure'
+  error: 'tick 2275.61: -0.8878704891857995,-0.07010667511506916,0.8397034144460258'
+not ok 2 - on a tipped climb the head and hips stay in the middle 80 percent, aiming=true
+  failureType: 'testCodeFailure'
+  error: |-
+m2 null 1311
+1..70
+# tests 70
+# suites 0
+# pass 70
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10176.280798
+
+> typecheck
+> tsc --noEmit
+
+src/client/ui/index.ts(96,13): error TS2451: Cannot redeclare block-scoped variable 'target'.
+src/client/ui/index.ts(141,13): error TS2451: Cannot redeclare block-scoped variable 'target'.
+m2 null 1311
+non-climb differences 0 target changed 0
+all 948 in80 362 shoulders 366 max 99 aim err 0.0598937 solid 11 fov max 73.72
+slab 812 in80 239 shoulders 242 max 99 aim err 0.0598937 solid 0 fov max 68.09
+10s 505 in80 204 shoulders 207 max 99 aim err 0.0598937 solid 0 fov max 68.09
+side 520 in80 12 shoulders 12 max 99 aim err 0.0598937 solid 0 fov max 63.7
+aim 107 in80 2 shoulders 2 max 99 aim err 0.0598937 solid 0 fov max 60.47
+group False 1984 2063 136 in80 123 max 99
+group True 2064 2064 2 in80 2 max 0.59
+group False 2065 2297 380 in80 237 max 99
+group True 2298 2326 56 in80 0 max 99
+group False 2327 2508 325 in80 0 max 99
+group True 2509 2534 49 in80 0 max 99
+2064 9.47 0.77 -0.6 0.42 60.47 5.05 19.09
+2308 17.61 1.48 0.13 99 43.3 0.9 601.41
+2318 17.94 1.45 0.14 99 43.15 0.87 25.8
+2510 24.34 1.55 -0.12 99 52.93 1.38 28.11
+2521 24.71 1.45 0.07 99 43.04 0.95 26.51
+2531 25.04 1.46 0.07 99 42.87 0.95 26.67
+all 948 in80 948 shoulders 948 max 0.464 aim err 0.75012919 solid 11 fov max 101.55
+slab 812 in80 812 shoulders 812 max 0.464 aim err 0.75012919 solid 0 fov max 101.55
+10s 505 in80 505 shoulders 505 max 0.464 aim err 0.75012919 solid 0 fov max 101.55
+side 520 in80 520 shoulders 520 max 0.464 aim err 0.75012919 solid 0 fov max 101.55
+aim 107 in80 107 shoulders 107 max 0.464 aim err 0.75012919 solid 0 fov max 101.55
+group False 1984 2063 136 in80 136 max 0.18
+group True 2064 2064 2 in80 2 max 0.16
+group False 2065 2297 380 in80 380 max 0.25
+group True 2298 2326 56 in80 56 max 0.46
+group False 2327 2508 325 in80 325 max 0.45
+group True 2509 2534 49 in80 49 max 0.45
+2064 9.47 0.79 -0.83 0.08 60.47 3.93 17.99
+2308 17.61 1.48 -0.62 0.46 100.71 3.97 602.38
+2318 17.94 1.46 -0.67 0.45 95.44 3.97 26.87
+2510 24.34 1.54 -0.79 0.42 82.06 3.96 29.58
+2521 24.71 1.47 -0.7 0.45 92.27 3.97 27.74
+2531 25.04 1.46 -0.7 0.45 92.77 3.97 27.88
+reticle target mismatch 0 reticle outside 0
+truck null 822 fall 0 changed 0 fall changed 0 undefined
+kellam null 1745 fall 59 changed 0 fall changed 0 undefined
+board1 null 784 fall 66 changed 0 fall changed 0 undefined
+board null 771 fall 63 changed 0 fall changed 0 undefined
+bridge2 null 1263 fall 75 changed 0 fall changed 0 undefined
