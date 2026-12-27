@@ -4,14 +4,13 @@ import { anim, unit } from '../../../src/sim/state.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, clearance, floorOf, inTower, spot, TO } from './places.ts';
+import { areas, clearance, floorOf, inTower, spot } from './places.ts';
 import { COLUMNS, near, stay, turn, unaware } from './life.ts';
 import { lines } from './lines.ts';
 import { calm } from './voice.ts';
 import { freeze, run } from './people.ts';
 import { living, standing, warned } from './tower.ts';
 import { bridge, keep, through } from './bridge.ts';
-import { taken } from './cloth.ts';
 
 // Three, two and three again. The saws on two are under their own hospital, and nobody has told them. Whoever stops them, quietly or
 // not, is asked to carry the last man out, over a bridge full of crossbows that nobody lifts. The way out is the way up.
@@ -190,7 +189,6 @@ export function archive(c: C) {
   const n = c.counters, down = here(c, 2);
   if (down.length && c.id !== 'lift' && mark(c, 'two/seen')) {
     c.act({ signal: 'two/saws' });
-    for (const s of [-1, 1]) c.act({ spawn: { unit: 'engineer', at: windlass(taken(c, 'front'), 1.4 * s), group: 'windlass', fixed: true, pose: 'work', yaw: TO.back } });
     c.act({ weaponsLowered: false });
   }
   if (!down.length || c.tick % 30 === 0) posts(c);

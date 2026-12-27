@@ -97,10 +97,8 @@ export function strays(c: C) {
     if (n['stray/' + i] === undefined) {
       n['stray/' + i] = c.tick;
       c.act((n.fetched ?? 0) ? lines.back2 : lines.back);
-      const k = 13 / Math.max(1, far), at: Vec3 = [p.position[0] + (areas.booth.center[0] - p.position[0]) * k, p.position[1], p.position[2] + (areas.booth.center[2] - p.position[2]) * k];
-      at[1] = g.world.groundHeight(at[0], at[2], at[1] + 3);
       c.act(cue('stray/horn'));
-      if (!g.world.blocked(at[0], at[1], at[2], 1, 1.7)) c.act({ spawn: { unit: 'cavalry', at, group: 'fetch', count: 2, fixed: true, pose: 'guard', contingent: 'orsola', yaw: Math.atan2(at[0] - p.position[0], at[2] - p.position[2]) } });
+      c.act({ group: 'fetch', pose: 'join' });
       return;
     }
     const t = since(c, 'stray/' + i), player = g.s.players[i];
@@ -244,11 +242,11 @@ export function van(c: C) {
 export function melt(c: C) {
   const a = host(c).s.army, v = a.view;
   for (let i = 0; i < v.count; i++) {
-    if (!(a.hp[i] > 0) || a.groups[a.group[i]] === 'soaped') continue;
+    if (!(a.hp[i] > 0) || ['soaped','nets'].includes(a.groups[a.group[i]])) continue;
     const at: Vec3 = [v.x[i], v.y[i], v.z[i]], near = Math.min(...alive(c).map((p) => flat(p.position, at)));
     if (near > 26 || (indoors(at) && !alive(c).some((p) => indoors(p.position)))) c.retire(v.id[i]);
   }
-  for (const group of new Set(a.groups)) if (group && group !== 'soaped') c.act({ group, pose: 'flee' });
+  for (const group of new Set(a.groups)) if (group && group !== 'soaped' && group !== 'nets') c.act({ group, pose: 'flee' });
 }
 
 /** And they go on walking until nobody can see them. */

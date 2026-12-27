@@ -1,4 +1,4 @@
-import { casts } from '../core/near.ts';
+import { HALF } from '../core/near.ts';
 import * as THREE from 'three/webgpu';
 import { Layer } from '../render/api.ts';
 import { slice, type Library, type Model } from './library.ts';
@@ -46,8 +46,10 @@ export class Pool {
   }
 
   take(name: string): number {
-    const model = this.library.models.get(name), row = this.free.pop();
-    if (!model || row === undefined) return -1;
+    const model = this.library.models.get(name);
+    if (!model) return -1;
+    const row = this.free.pop();
+    if (row === undefined) return -1;
     this.models[row] = model; this.data.fill(0, row * this.width * 4, (row + 1) * this.width * 4);
     let batch = this.batches.get(model);
     if (!batch) this.batches.set(model, batch = this.prepare(model));
@@ -84,7 +86,7 @@ export class Pool {
       shadow.count = 0;
       if ((camera as THREE.OrthographicCamera).isOrthographicCamera) {
         this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
-        for (const row of batch.members) if ((!this.live || casts(this.gone.get(row) ?? 0)) && this.frustum.intersectsSphere(this.ball(row))) this.push(shadow, row);
+        for (const row of batch.members) if (this.frustum.intersectsSphere(this.ball(row))) this.push(shadow, row);
       }
       this.finish(shadow);
     };
@@ -111,7 +113,7 @@ export class Pool {
       for (const d of batch.clear) if (d) d.count = 0;
       const { model } = batch, levels = model.class === 'parked' ? this.reach.parked : this.reach.hero, big = Math.max(1, model.radius / 3.2);
       // Of many cars, those far out of reach are only looked for now and then: in twelve pictures nobody comes thirty metres closer.
-      const few = batch.members.length < 24; if (few || --batch.stale < 0 || lens > batch.lens * 1.02 || lens < batch.lens * 0.98 || eye.distanceToSquared(batch.at) > 100) {
+      const few = this.live || batch.members.length < 24; if (few || --batch.stale < 0 || lens > batch.lens * 1.02 || lens < batch.lens * 0.98 || eye.distanceToSquared(batch.at) > 100) {
         batch.stale = 12; batch.lens = lens; batch.at.copy(eye); const { near } = batch; near.length = 0;
         for (const row of batch.members) { const o = row * 4; if (few || Math.hypot(s[o] - eye.x, s[o + 1] - eye.y, s[o + 2] - eye.z) - s[o + 3] * 0.6 < levels[4] * big / lens * 1.03 + 30) near.push(row); }
       }
@@ -123,7 +125,10 @@ export class Pool {
         if (far > levels[4]) break;
         if ( !this.frustum.intersectsSphere(this.ball(row))) continue;
         let level = model.first; while (level < 4 && far > levels[level]) level++;
-        const gone = this.gone.get(row) ?? 0; if (gone < 1) { this.push(batch.open[level], row, gone); if (batch.clear[level]) this.push(batch.clear[level], row, gone); }
+        // Lens clearance is a material effect. The row and shadow never leave the draw lists for it.
+        const gone = Math.min(HALF, this.gone.get(row) ?? 0);
+        this.push(batch.open[level], row, gone);
+        if (batch.clear[level]) this.push(batch.clear[level], row, gone);
         if (far < 70 && shaded < 200 && model.name !== 'glassBoat') {
           const wide = model.class === 'parked' || model.parts.length > 15 ? 0.9 : 0.62;
           (slots.array as Float32Array)[shaded] = row; (size.array as Float32Array).set([model.max.x * wide, (model.max.z - model.min.z) / 2, (model.max.z + model.min.z) / 2, Math.min(1, (70 - far) / 25)], shaded++ * 4);

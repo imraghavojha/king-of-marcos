@@ -336,7 +336,7 @@ function play(c: C, s: Scene) {
       v.z[i] += (dz / d) * step;
       turnTo(v, i, Math.atan2(-dx, -dz));
     } else if (to.yaw !== undefined) turnTo(v, i, to.yaw);
-    if (c.tick % 3 === 0 || walks || low !== to.low) v.y[i] = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + low + 0.7) - low;
+    if (c.tick <= 1 || c.tick % 3 === 0 || walks || low !== to.low) v.y[i] = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + low + 0.7) - low;
     v.anim[i] = code(walks ? (to.moves ? to.anim : 'walk') : to.anim);
     v.phase[i] = !walks && ['knockdown', 'getUp', 'stagger', 'flinch'].includes(to.anim) ? (to.holds ? 0.99 : Math.min(0.99, to.share)) : (v.phase[i] + (walks ? (to.pace > 2 ? 0.043 : 0.03 * to.pace) : 0.02)) % 1;
   }

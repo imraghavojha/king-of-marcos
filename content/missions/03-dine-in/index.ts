@@ -78,6 +78,10 @@ function arriving(c: C) {
 function surround(c: C) {
   const { ring, nets } = from(c), at = base(c);
   c.act({ spawn: { unit: 'cavalry', at: ring, group: 'ring', count: 2, pose: 'guard', yaw: Math.atan2(ring[0] - at[0], ring[2] - at[2]) } });
+  if (nets[0] === areas.cook.center) {
+    c.act({ group: 'nets', pose: 'join' });
+    return;
+  }
   for (const net of nets) c.act({ spawn: { unit: 'netter', at: net, group: 'nets', count: 2 } });
 }
 /** Through a door, not only round the corner of the house. */
@@ -143,6 +147,11 @@ export default {
     { reward: 'ammo', at: { ...areas.roof }.center },
     { reward: 'heal', at: 'window' },
     { reward: 'ammo', at: 'speaker' },
+    // The three camp posts close in on the horn. They do not materialise
+    // beside the player at the end of the truce.
+    ...['cook', 'kettle', 'queue'].map((at): Action => ({ spawn: { unit: 'netter', at, group: 'nets', count: at === 'cook' ? 2 : 1, pose: 'guard' } })),
+    // The mounted detail already guards the back road when the horn calls.
+    { spawn: { unit: 'cavalry', at: 'behind', group: 'fetch', count: 2, pose: 'guard', contingent: 'orsola', fixed: true } },
   ],
   props: [
     ...bowlProps, ...warmProps, ...choreProps,

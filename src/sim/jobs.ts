@@ -108,7 +108,7 @@ export function jobTick(g: Game) {
   for (let n = list.length - 1; n >= 0; n--) {
     const job = list[n],
       q = s.acts.squads.find((o) => o.first === job.first && mine(g, o.first, job.ids[0])),
-      men = job.ids.map((_, k) => job.first + k).filter((i, k) => mine(g, i, job.ids[k]) && a.hp[i] > 0);
+      men = job.ids.map((_, k) => job.first + k).filter((i, k) => mine(g, i, job.ids[k]) && !a.exiting[i] && a.hp[i] > 0);
     // Somebody drove it away under their hands, or was quicker.
     const car = s.vehicles.find((o) => o.id === job.car),
       crates = () => s.pickups.findIndex((o) => Math.hypot(o.position[0] - job.to[0], o.position[2] - job.to[2]) < 1.5),

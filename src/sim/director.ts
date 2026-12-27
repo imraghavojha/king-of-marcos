@@ -2,6 +2,7 @@ import type { Game } from './index.ts';
 import type { Contingent, Encounter } from './mission.ts';
 import type { PlayerState, UnitId, Vec3 } from '../shared/types.ts';
 import { spawn } from './army.ts';
+import { outside } from './continuity.ts';
 import { groupOf } from './entrance.ts';
 import { counter } from './state.ts';
 import { close, open } from './slots.ts';
@@ -141,7 +142,7 @@ function deploy(g: Game, combo: Encounter, entry: Vec3) {
     const x = entry[0] + side * Math.cos(yaw) + row * Math.sin(yaw),
       z = entry[2] - side * Math.sin(yaw) + row * Math.cos(yaw);
     const y = g.world.groundHeight(x, z, entry[1] + 0.45);
-    if (Math.abs(y - entry[1]) > 2 || g.world.blocked(x, y, z, 0.4, 1.95) || !hidden(g, x, y, z)) return false;
+    if (Math.abs(y - entry[1]) > 2 || g.world.blocked(x, y, z, 0.4, 1.95) || !outside(g, x, y, z)) return false;
     sites.push([x, y, z]);
   }
   for (let j = 0; j < n; j++)
@@ -683,8 +684,8 @@ function warn(g: Game, p: { position: Vec3; velocity: Vec3; yaw: number }) {
   s.acts.warned = s.time;
   for (let t = 0; t < 12; t++) {
     // Beside and behind him: nobody appears in view. He hears the horn, looks there, and on the hill stands a rider.
-    const angle = p.yaw + Math.PI + (t % 2 ? 1 : -1) * (1.8 + 0.09 * t), r = 95 - 3 * t, x = px + r * Math.sin(angle), z = pz + r * Math.cos(angle), y = w.groundHeight(x, z, py + 8);
-    if (Math.abs(y - py) > 4 + r * 0.25 || w.blocked(x, y, z, 0.4, 2.2) || w.waterHeight(x, z) > y + 0.5 || !hidden(g, x, y, z)) continue;
+    const angle = p.yaw + Math.PI + (t % 2 ? 1 : -1) * (1.8 + 0.09 * t), r = 119 - 3 * t, x = px + r * Math.sin(angle), z = pz + r * Math.cos(angle), y = w.groundHeight(x, z, py + 8);
+    if (Math.abs(y - py) > 4 + r * 0.25 || w.blocked(x, y, z, 0.4, 2.2) || w.waterHeight(x, z) > y + 0.5 || !outside(g, x, y, z)) continue;
     const first = open(g, ['cavalry']);
     if (first >= 0) {
       spawn(g, { unit: 'cavalry', contingent: 'orsola', group: 'hunt', at: [x, y, z], yaw: Math.atan2(x - px, z - pz), fixed: true, pose: 'guard' });
@@ -738,7 +739,7 @@ export function hunt(g: Game) {
   for (let t = 0; t < 14; t++) {
     // A driver meets them ahead of him. On foot they may come from anywhere.
     const angle = speed > fit(7) ? Math.atan2(p.velocity[0], p.velocity[2]) + (chance(g) - 0.5) * 1.6 : chance(g) * Math.PI * 2,
-      r = speed > fit(7) ? 75 + 55 * chance(g) : 38 + 35 * chance(g);
+      r = speed > fit(7) ? 85 + 55 * chance(g) : 85 + 35 * chance(g);
     const spots: Vec3[] = [];
     for (let k = 0; k < n; k++) {
       const side = (k - (n - 1) / 2) * 2.6,
@@ -747,7 +748,7 @@ export function hunt(g: Game) {
         y = w.groundHeight(x, z, p.position[1] + 8);
       if (Math.abs(y - p.position[1]) > 4 + r * 0.25 || w.blocked(x, y, z, 0.4, 2.2) || w.waterHeight(x, z) > y + 0.5) break;
       // On a bare plain nobody can hide. Far enough away they are only dots on the horizon.
-      if (!hidden(g, x, y, z) && (t < 9 || r < 60)) break;
+      if (!outside(g, x, y, z)) break;
       spots.push([x, y, z]);
     }
     if (spots.length < n) continue;

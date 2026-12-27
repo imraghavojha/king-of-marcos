@@ -110,7 +110,7 @@ export class Band {
     this.men.length = this.role.length = 0;
     for (let n = 0; n < data.men.length; n++) {
       const i = data.slots[n];
-      if (b.id[i] !== data.men[n] || !(a.hp[i] > 0) || a.panic[i]) continue;
+      if (b.id[i] !== data.men[n] || a.exiting[i] || !(a.hp[i] > 0) || a.panic[i]) continue;
       this.men.push(i);
       this.role.push(data.roles[n]);
     }

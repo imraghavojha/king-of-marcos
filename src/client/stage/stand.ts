@@ -179,7 +179,7 @@ export class Stand {
     const { Army } = await import('../characters/army/index.ts');
     this.extra = { ...ctx, tier: ctx.tier, snapshot: null, previous: null, alpha: 1 };
     const army = new Army();
-    await army.init(this.extra);
+    await army.init(this.extra, this.view.id.length);
     this.army = army;
   }
   reset() {

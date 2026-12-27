@@ -280,7 +280,7 @@ export function wall(c: C) {
   if (t > 11 && !breath && last > (c.players.length > 2 ? 9 : 12) && fighting(c) <= most(c) - 4 && (n % 2 || unseen(c, 'wave', () => DARK.concat([[-283.8, -9.6, 14.8]])))) wave(c);
   if (counters.towers === undefined && t > 78) {
     mark(c, 'towers');
-    towerWays.forEach((way, k) => men(c, 'siegeTower', way[0], 'tower' + k, 1, { contingent: 'guild' }));
+    // The scripted route and bridge crew own both towers throughout the assault.
     c.act({ signal: 'towers/roll' });
     c.act({ reward: 'ammo', at: 'rack' });
     c.act({ checkpoint: true });

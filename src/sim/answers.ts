@@ -251,7 +251,7 @@ function nearest(g: Game, ok: (i: number) => boolean, reach: number) {
 export function carried(g: Game) {
   const { on, row, last, bearers } = army(g);
   // Never two at once, whoever brings the second: as long as men of another answer stand there, there is no new one.
-  if (on && bearers.some((b) => b.id !== on.id && b.slots.some((i, k) => g.s.army.view.id[i] === b.ids[k] && g.s.army.hp[i] > 0))) return null;
+  if (on && bearers.some((b) => b.id !== on.id && b.slots.some((i, k) => g.s.army.view.id[i] === b.ids[k] && !g.s.army.exiting[i] && g.s.army.hp[i] > 0))) return null;
   // After a minute and a half without one nobody remembers how many there were in a row.
   return begun(g) && (row < 2 || g.s.time - last > 2700) ? on : null;
 }
@@ -545,7 +545,7 @@ function scatter(g: Game, { slots, ids }: Bearers) {
   const a = g.s.army,
     b = a.view,
     w = g.world,
-    free = slots.filter((i, k) => b.id[i] === ids[k] && a.hp[i] > 0 && !b.pose[i] && !a.wind[i] && !a.stun[i] && !a.climb[i] && !a.rail[i] && !a.deck[i] && !a.panic[i] && !a.narrow[i]);
+    free = slots.filter((i, k) => b.id[i] === ids[k] && !a.exiting[i] && a.hp[i] > 0 && !b.pose[i] && !a.wind[i] && !a.stun[i] && !a.climb[i] && !a.rail[i] && !a.deck[i] && !a.panic[i] && !a.narrow[i]);
   for (const i of free) {
     if (g.crowd.distance[i] < 6 || g.crowd.distance[i] > 45) continue;
     let x = 0,
@@ -654,7 +654,7 @@ function pretend(g: Game, m: Army) {
       real = v.id[slot] === mask.real && a.hp[slot] > 0;
     if (!real || v.pose[slot]) continue;
     const group = m.bearers.find((b) => b.id === 'officer' && b.slots.includes(slot)),
-      men = group?.slots.filter((i, k) => v.id[i] === group.ids[k] && a.hp[i] > 0 && i !== slot && !a.wind[i] && !a.stun[i] && !a.panic[i]) ?? [];
+      men = group?.slots.filter((i, k) => v.id[i] === group.ids[k] && !a.exiting[i] && a.hp[i] > 0 && i !== slot && !a.wind[i] && !a.stun[i] && !a.panic[i]) ?? [];
     if (v.id[coat] === mask.worn && a.hp[coat] > 0 && s.time >= mask.cry && g.crowd.distance[coat] > BREATH && !a.wind[coat] && !a.stun[coat] && !a.panic[coat] && !a.rage[coat]) {
       const seen = visible(g, coat, 45);
       // The first time is for somebody to see.
@@ -756,7 +756,7 @@ export function answersTick(g: Game) {
     if (b.corner) storm(g, b, b.corner);
     if (s.time % 5 === 0 && (b.shown === undefined || s.time < b.shown + SHOW)) show(g, b);
     if (s.time % 10) continue;
-    const left = b.slots.filter((i, k) => v.id[i] === b.ids[k] && a.hp[i] > 0);
+    const left = b.slots.filter((i, k) => v.id[i] === b.ids[k] && !a.exiting[i] && a.hp[i] > 0);
     // A wall of planks that nobody pushes any more says nothing about anybody.
     if (!left.some((i) => !v.engine[i])) {
       m.bearers.splice(n, 1);

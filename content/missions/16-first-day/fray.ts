@@ -116,8 +116,12 @@ export function fray(c: C, freed: Campaign['freed']) {
     const to: Vec3 = [GONE + 4, 0, v.z[i] * 0.98 + 0.7];
     if (v.x[i] > GONE) { c.retire(mate, true); return done(); }
     if (!step(i, id, to[0], to[2], 1.25, anim.grab, true)) return done();
-    [counters[`fray/${mate}/x`], counters[`fray/${mate}/z`]] = [v.x[i] - 1.1, v.z[i]];
-    v.y[j] = v.y[i];
+    // Take up the slack without snapping a man two metres across his rescuer.
+    const dx = v.x[i] - 1.1 - v.x[j], dz = v.z[i] - v.z[j];
+    const pull = Math.min(1, (3.4 / 30) / (Math.hypot(dx, dz) || 1));
+    counters[`fray/${mate}/x`] = v.x[j] + dx * pull;
+    counters[`fray/${mate}/z`] = v.z[j] + dz * pull;
+    v.y[j] += Math.max(-0.12, Math.min(0.12, v.y[i] - v.y[j]));
     v.yaw[j] = Math.PI / 2;
     return true;
   }

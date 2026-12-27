@@ -119,7 +119,7 @@ export class Runtime implements MissionContext {
       code = group === undefined ? -1 : a.groups.indexOf(group);
     let n = 0;
     for (let i = 0; i < a.view.count; i++)
-      if (a.hp[i] > 0 && inWorld(a.view, i) && !(a.view.flags[i] & 16) && (group === undefined || a.group[i] === code)) n++;
+      if (!a.exiting[i] && a.hp[i] > 0 && inWorld(a.view, i) && !(a.view.flags[i] & 16) && (group === undefined || a.group[i] === code)) n++;
     // Men who still wait for a place out of sight are not dead.
     for (const w of this.g.s.acts.pending) if (w.act === this.g.s.step && w.name === group) n += w.count;
     return n;
@@ -303,6 +303,7 @@ export class Runtime implements MissionContext {
     for (let i = 0; i < b.count; i++)
       if (
         a.hp[i] > 0 &&
+        !a.exiting[i] &&
         inWorld(b, i) &&
         !b.pose[i] &&
         !(b.flags[i] & 16) &&
@@ -440,7 +441,12 @@ export class Runtime implements MissionContext {
         if (wakes === 'hurt') s.army.calm.fill(1, first, s.army.view.count);
       }
     }
-    else if ('vehicle' in action) addVehicle(g, action.vehicle, g.point(action.at), action.yaw, action.tag);
+    else if ('vehicle' in action) {
+      const at = g.point(action.at);
+      const position: Vec3 = action.parked ? [at[0], g.world.groundHeight(at[0], at[2], at[1] + 0.7), at[2]] : at;
+      addVehicle(g, action.vehicle, position, action.yaw, action.tag);
+      if (action.parked) Object.assign(s.vehicles.at(-1)!, action.parked);
+    }
     else if ('weather' in action) {
       s.weather = action.weather;
       s.hour = action.hour ?? s.hour;

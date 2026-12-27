@@ -161,6 +161,7 @@ export function wound(g: Game, i: number, amount: number, impulse: Vec3, cause: 
   if (kind === U.falconer) counter(s, 'handlerStopped');
   v.anim[i] = anim.death;
   v.phase[i] = 0;
+  a.fallen[i] = s.time + 1;
   g.s.kills++;
   g.events.push({
     type: 'soldierDeath',

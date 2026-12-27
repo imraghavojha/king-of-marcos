@@ -123,6 +123,11 @@ export function army(capacity: number) {
     dragTime: u(),
     dragSide: f(),
     pile: u(),
+    /** Already detached from combat, even if still walking through a squad's former positions. */
+    exiting: u(),
+    away: [] as number[],
+    /** Time of actual death, plus one. Zero includes scripted departures. */
+    fallen: new Uint32Array(capacity),
     deployed: new Uint8Array(capacity),
     ...nerves(capacity),
     ...crowdings(capacity),

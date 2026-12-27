@@ -156,13 +156,16 @@ export function station(ctx: MissionContext) {
   if (c.broken !== undefined) return;
   for (const [id, wave] of all) if (wave.after && c['let/' + id] === undefined && ctx.tick - (c['let/' + wave.after] ?? Infinity) >= HALF) letIn(ctx, id);
   if (round && ctx.tick % 3) return;
-  let looks = round ? 2 : 6;
+  // Staff the first two rounds before the first picture. The gates still
+  // open on the same cues, including the second file of each group.
+  const opening = ctx.tick <= 1;
+  let looks = opening ? Infinity : round ? 2 : 6;
   if (round < 4 && c.champion === undefined && c['wait/champion'] === undefined) {
     const at = free(ctx, { ...MOUNTS, unit: 'cavalry' });
     if (hidden(g, ...at)) { mark(ctx, 'wait/champion'); ctx.act({ spawn: { unit: 'boss', boss: 'champion', role: 'mounted', at, group: 'champion', contingent: 'household', yaw: north, pose: 'guard', fixed: true } }); }
   }
   for (const [id, wave] of all) {
-    if (wave.round < round || wave.round > round + 1 || c['let/' + id] !== undefined) continue;
+    if (wave.round < round || wave.round > (opening ? 2 : round + 1) || c['let/' + id] !== undefined) continue;
     const men = wave.men(ctx);
     let struck = false;
     for (let n = 0; n < men.length; n++) {
@@ -176,7 +179,7 @@ export function station(ctx: MissionContext) {
       if (looks <= 0 || c[k + '/in'] !== undefined) continue;
       looks--;
       const at = free(ctx, men[n]);
-      if (!hidden(g, ...at)) continue;
+      if (!opening && !hidden(g, ...at)) continue;
       c[k] = army.view.id[put(ctx, men[n], at, 'wait/' + wave.group, true)];
     }
     if (struck && wave.group !== 'r2') letIn(ctx, id);

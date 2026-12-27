@@ -215,8 +215,19 @@ function round(c: C, b: Brother, i: number, at: Vec3) {
     }
     return;
   }
-  const n = counters[key + '/n'] ?? 1, d = (counters[key + '/d'] = (counters[key + '/d'] ?? 0) + 1.05 / 30);
-  if (step(c, i, wayTo(c, [counters[key + '/x'], counters[key + '/y'], counters[key + '/z']], b.way[n % b.way.length]), d, false)) {
+  const n = counters[key + '/n'] ?? 1, to = b.way[n % b.way.length];
+  let d = counters[key + '/d'] ?? 0;
+  let route = wayTo(c, [counters[key + '/x'], counters[key + '/y'], counters[key + '/z']], to);
+  // After an alarm or a lure he can be a whole floor away. Rejoin the
+  // patrol from his actual position instead of restoring the old sample.
+  const last = along(route, d).at;
+  if (flat(last, at) > 0.4 || Math.abs(last[1] - at[1]) > 1) {
+    [counters[key + '/x'], counters[key + '/y'], counters[key + '/z']] = at;
+    route = wayTo(c, at, to);
+    d = 0;
+  }
+  counters[key + '/d'] = d + 1.05 / 30;
+  if (step(c, i, route, counters[key + '/d'], false)) {
     counters[key + '/n'] = n + 1;
     counters[key + '/p'] = 90;
   }

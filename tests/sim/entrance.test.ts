@@ -23,7 +23,7 @@ function street(players = 1) {
 const tick = (g: Game) => { g.s.players.forEach((p, i) => { p.health = 100; p.position = [i * 1.5, 0, 60]; p.yaw = 0; g.s.kit[i].frame.yaw = 0; }); g.tick(); };
 const at = (g: Game, i: number): Vec3 => { const v = g.s.army.view; return [v.x[i], v.y[i], v.z[i]]; };
 
-test('whoever is brought in to fight in the middle of his picture starts where nobody sees him, not far away, and comes', () => {
+test('whoever is brought in to fight in the middle of his picture starts beyond the neighbourhood under cover, and comes', () => {
   for (const players of [1, 4]) {
     const g = street(players);
     assert.ok(watched(g, 0, 0, 30), 'the street is in the picture');
@@ -33,15 +33,15 @@ test('whoever is brought in to fight in the middle of his picture starts where n
     assert.equal(v.count, f + 5);
     for (const i of five) {
       assert.ok(!watched(g, ...at(g, i)), `man ${i} appears before him at ${at(g, i)}`);
-      assert.ok(Math.hypot(v.x[i], v.z[i] - 30) < 50, `man ${i} starts too far away: ${at(g, i)}`);
+      assert.ok(Math.hypot(v.x[i], v.z[i] - 60) > 80, `man ${i} starts too close: ${at(g, i)}`);
       for (let j = f; j < i; j++) assert.ok(Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) > 0.5, 'not inside each other');
     }
     let came = 0;
-    for (let t = 0; t < 600 && !came; t++) { tick(g); for (const i of five) if (Math.hypot(v.x[i], v.z[i] - 60) < 15) came++; }
+    for (let t = 0; t < 1500 && !came; t++) { tick(g); for (const i of five) if (Math.hypot(v.x[i], v.z[i] - 60) < 15) came++; }
     assert.ok(came, 'he comes to the fight');
   }
 });
-test('whoever is taken away before his eyes runs off, counts no longer, never vanishes in sight, and is gone within half a minute', () => {
+test('whoever is taken away before his eyes runs off, counts no longer, never vanishes in sight, and keeps his identity on the street', () => {
   const g = street(), v = g.s.army.view, a = g.s.army, f = v.count, four = [f, f + 1, f + 2, f + 3];
   g.runtime.act({ spawn: { unit: 'levy', at: [0, 0, 36], count: 4, fixed: true, pose: 'guard', group: 'post' } });
   for (let t = 0; t < 5; t++) tick(g);
@@ -62,10 +62,10 @@ test('whoever is taken away before his eyes runs off, counts no longer, never va
       was[k] = now;
     }
   }
-  assert.ok(!there, `${there} still there after half a minute`);
-  assert.ok(!g.s.herds.some((h) => a.groups[h.group].startsWith('sim/leaves')));
+  assert.equal(there, four.length);
+  assert.ok(four.every((i) => Math.hypot(v.x[i], v.z[i]-60) > 75), "they actually run away");
 });
-test('whoever cannot get away waits for ever behind nobody: two seconds later he is gone as soon as he is in no picture', () => {
+test('turning away does not erase somebody who cannot get away', () => {
   const g = street(), a = g.s.army, v = a.view, i = v.count;
   g.runtime.act({ spawn: { unit: 'levy', at: [0, 0, 36], fixed: true, pose: 'guard', group: 'post' } });
   for (let t = 0; t < 5; t++) tick(g);
@@ -74,7 +74,8 @@ test('whoever cannot get away waits for ever behind nobody: two seconds later he
   // He is held where he is, eight metres behind the player, who looks the other way.
   let t = 0;
   for (; t < 300 && a.hp[i] > 0; t++) { [v.x[i], v.y[i], v.z[i]] = t < 40 ? [0, 0, 40] : [0, 0, 68]; tick(g); if (t === 45) assert.ok(a.hp[i] > 0 && watched(g, 0, 0, 68), 'the strict rule would keep him'); }
-  assert.ok(t > 45 && t < 90, `gone after ${t} steps`);
+  assert.equal(t, 300);
+  assert.ok(a.hp[i] > 0);
 });
 test('whoever cannot get away and stands nearly beside a player stays: the lens that trails behind him in a dive still shows him', () => {
   const g = street(), a = g.s.army, v = a.view, i = v.count;
@@ -89,7 +90,7 @@ test('whoever cannot get away and stands nearly beside a player stays: the lens 
   hold(150, [5.5, 0, 62.2]);
   assert.ok(a.hp[i] > 0, 'he vanished a little behind the player');
   hold(12, [0, 0, 68]);
-  assert.ok(!(a.hp[i] > 0), 'behind him he is gone');
+  assert.ok(a.hp[i] > 0, 'still there behind him');
 });
 test('whoever cannot get away stays while the lens may still be coming round after a fast turn', () => {
   const g = street(), a = g.s.army, v = a.view, i = v.count;
@@ -101,7 +102,7 @@ test('whoever cannot get away stays while the lens may still be coming round aft
   hold(150, [4.6, 0, 64.6]);
   assert.ok(a.hp[i] > 0, 'he vanished while the lens was coming round');
   hold(12, [0, 0, 68]);
-  assert.ok(!(a.hp[i] > 0), 'straight behind him he is gone');
+  assert.ok(a.hp[i] > 0, 'still there straight behind him');
 });
 test('a squad whose first man runs off still hears its name, while he runs and afterwards', () => {
   const g = street(), a = g.s.army, v = a.view, f = v.count, post = () => a.groups.indexOf('post');
@@ -113,10 +114,21 @@ test('a squad whose first man runs off still hears its name, while he runs and a
   const hears = (when: string) => { a.hp[f + 1] = 1; g.runtime.act({ group: 'post', pose: 'resume' }); assert.equal(a.hp[f + 1], a.max[f + 1], when); };
   hears('while he runs');
   for (let t = 0; t < 900 && a.hp[f] > 0; t++) tick(g);
-  assert.ok(!(a.hp[f] > 0));
+  assert.ok(a.hp[f] > 0);
+  const id = v.id[f], look = v.look[f], health = a.hp[f] = 7;
+  for (let t = 0; t < 915; t++) {
+    [v.x[f], v.y[f], v.z[f]] = [40, 0, -78];
+    tick(g);
+    if (t < 885) assert.ok(!a.away.includes(f), 'less than 30 seconds away');
+  }
+  assert.ok(a.away.includes(f));
+  hears('when he is away');
+  // Turn back towards him after closing the distance.
+  [v.x[f], v.y[f], v.z[f]] = [40, 0, -42];
   for (let t = 0; t < 6; t++) tick(g);
-  assert.equal(a.group[f], post(), 'his place has its old name');
-  hears('when he is gone');
+  assert.ok(!a.away.includes(f));
+  assert.deepEqual([v.id[f], v.look[f], a.hp[f]], [id, look, health]);
+  assert.equal(v.pose[f], 7, 'he resumes the retreat');
 });
 test('a man of the stage goes on in his place: then he is gone at once', () => {
   const g = street(), a = g.s.army, i = a.view.count;
@@ -173,7 +185,7 @@ test('a gate that has come down is no way out: they take another one, and nobody
     tick(g);
     for (const i of six) if (a.hp[i] > 0) assert.ok(g.world.course!.overlap(v.x[i], v.y[i], v.z[i], 0.2, 1.6) <= 0.03, `man ${i} stands in the gate at ${at(g, i)}`);
   }
-  assert.ok(six.every((i) => !(a.hp[i] > 0)), 'all of them have found another way');
+  assert.ok(six.every((i) => a.hp[i] > 0 && Math.hypot(v.x[i], v.z[i]-60) > 70), 'all of them have found another way');
 });
 test('who is brought in at an edge, over nothing, stays there: he has a way of his own', () => {
   const g = street(), v = g.s.army.view, i = v.count;
@@ -201,4 +213,26 @@ test('a different game and an abandoned timeline cannot change where a reinforce
   assert.equal(ask(g, 5), undefined);
   g.restore(checkpoint);
   assert.deepEqual(spawn(30), first);
+});
+
+test('a retirement while everyone faces away keeps the same wounded man, even on the search budget boundary', () => {
+  const g = street(4), a = g.s.army, v = a.view, f = v.count;
+  for (let j = 0; j < 6; j++) {
+    g.runtime.act({ spawn: { unit: 'levy', at: [j * 6 - 15, 0, 78], fixed: true, pose: 'guard', group: 'rear' } });
+    a.hp[f+j] = 12+j;
+  }
+  const ids = [...v.id.slice(f,f+6)];
+  for (const id of ids) assert.ok(g.runtime.retire(id));
+  assert.equal(g.runtime.alive('rear'),0);
+  for (let t = 0; t < 600; t++) {
+    for (const [i,p] of g.s.players.entries()) {
+      p.health = 100;
+      g.s.kit[i].frame.yaw = Math.PI * Math.min(1,(t % 16) / 6);
+    }
+    g.tick();
+    for (let j = 0; j < 6; j++) {
+      assert.equal(v.id[f+j],ids[j]);
+      assert.equal(a.hp[f+j],12+j);
+    }
+  }
 });

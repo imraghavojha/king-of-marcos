@@ -1,7 +1,7 @@
 import type { Game } from './index.ts';
 import type { Army } from './state.ts';
 import { anim, unit, counter, ACTIVE } from './state.ts';
-import { hidden } from './director.ts';
+import { outside } from './continuity.ts';
 import { hold, HOLD } from './nerve.ts';
 import type { Vec3 } from '../shared/types.ts';
 import { fit } from '../shared/stride.ts';
@@ -81,7 +81,7 @@ function ride(g: Game, i: number) {
       if (a.stalls[i] < 4) return false;
       const own = land.near([x, y, z], 1);
       a.stalls[i] = 0;
-      if (own >= 0 && hidden(g, x, y, z) && hidden(g, ...land.point(own))) [b.x[i], b.y[i], b.z[i]] = land.point(own);
+      if (own >= 0 && outside(g, x, y, z) && outside(g, ...land.point(own))) [b.x[i], b.y[i], b.z[i]] = land.point(own);
       // In plain sight he stands guard. Better than walking against a wall.
       else a.sentry[i] = 150;
       return false;
@@ -219,11 +219,11 @@ export function balk(g: Game) {
     else if (b.look[i] % 3 === 0 && !a.balked[i]) hold(g, i, HOLD.shout, 24);
     else a.sentry[i] = a.balked[i] > 2 ? 200 : 45 + (b.look[i] % 60);
     if (a.balked[i] === 3) counter(s, 'sim/stuck');
-    if (a.balked[i] < 3 || !hidden(g, x, b.y[i], z)) continue;
+    if (a.balked[i] < 3 || !outside(g, x, b.y[i], z)) continue;
     const own = g.land ? g.land.near([x, b.y[i], z], 4) : -1;
     if (own === undefined || own < 0) continue;
     const to = g.land!.point(own);
-    if (!hidden(g, ...to) || g.world.blocked(to[0], to[1], to[2], 0.28, 1.6)) continue;
+    if (!outside(g, ...to) || g.world.blocked(to[0], to[1], to[2], 0.28, 1.6)) continue;
     [b.x[i], b.y[i], b.z[i]] = to;
     a.balked[i] = 0;
   }

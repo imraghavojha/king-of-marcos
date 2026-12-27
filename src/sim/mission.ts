@@ -127,7 +127,7 @@ export type Action =
   /** Acts: how people move when they do not sprint. */
   | { pace: 'walk' | 'run' }
   | { spawn: Spawn }
-  | { vehicle: VehicleId; at: Vec3 | string; yaw?: number; tag?: string }
+  | { vehicle: VehicleId; at: Vec3 | string; yaw?: number; tag?: string; parked?: { held?: number; health?: number } }
   | { weather: WeatherId; hour?: number }
   /** must: he cannot go on without it. It waits for its turn instead of being dropped (client/core/turns.ts). For questions he answers, and where he has to be. */
   | { line: string; speaker: string; must?: boolean }

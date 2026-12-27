@@ -1,6 +1,8 @@
 import type { Game } from './index.ts';
 import type { Vec3 } from '../shared/types.ts';
-import { DOT, hidden, pictured } from './director.ts';
+import { approachFrom, ARRIVAL, clearance, outside, DEPARTURE } from './continuity.ts';
+import { DOT, hidden } from './director.ts';
+import { pose } from './roles.ts';
 import { anim, type State } from './state.ts';
 
 // Nobody comes out of nothing or goes into nothing before a player's eyes. Whoever a mission or the director brings in to
@@ -20,8 +22,8 @@ const PACE = 4.6;
 interface Leaving {
   /** Index in army.groups. */
   group: number;
-  /** When they left, and when somebody last looked how far they have come. */
-  from: number;
+  /** Last possible sighting per man, then the last progress check for the group. */
+  last: number[];
   since: number;
   /** Where the first of them was then. */
   x: number;
@@ -40,7 +42,7 @@ export function watched(g: Game, x: number, y: number, z: number) {
 // Each restored state begins a new search budget, even when the tick number repeats.
 const searches = new WeakMap<State, { at: number; n: number; found: { key: string; to: number }[] }>();
 /** The nearest square on foot from here that no player sees, or -1. The way there is land.route() of it, until the next spread. */
-function cover(g: Game, x: number, y: number, z: number): number {
+function cover(g: Game, x: number, y: number, z: number, exit = false): number {
   const { land, s } = g;
   let last = searches.get(s);
   if (!last || last.at !== s.time) {
@@ -50,7 +52,7 @@ function cover(g: Game, x: number, y: number, z: number): number {
   const start = land.near([x, y, z], 3);
   if (start < 0) return -1;
   // A whole company in one tick asks for the same corner.
-  const key = `${Math.round(x / 4)}/${Math.round(y / 3)}/${Math.round(z / 4)}`,
+  const key = `${exit}/${Math.round(x / 4)}/${Math.round(y / 3)}/${Math.round(z / 4)}`,
     known = last.found.find((f) => f.key === key);
   if (known) {
     if (known.to >= 0) land.spread(start, REACH + 8, known.to);
@@ -63,7 +65,7 @@ function cover(g: Game, x: number, y: number, z: number): number {
     { course } = g.world,
     ways = new Map([[start, true]]),
     shut = (i: number) => course!.overlap(land.x[i], land.y[i], land.z[i], 0.3, 1.6) > 0.03;
-  let to = -1,
+  let best = clearance(g, x, z), to = -1,
     px = Infinity,
     pz = Infinity;
   for (let k = 1; k < n; k += every) {
@@ -74,6 +76,13 @@ function cover(g: Game, x: number, y: number, z: number): number {
     if ((X - px) ** 2 + (Z - pz) ** 2 < 9 || s.players.some((p) => p.health > 0 && (p.position[0] - X) ** 2 + (p.position[2] - Z) ** 2 < NEAR * NEAR)) continue;
     [px, pz] = [X, Z];
     if (course && !land.passable(i, shut, ways)) continue;
+    if (exit) {
+      // Prefer a street leading away from everyone, even when the whole
+      // street is visible. Look for the next stretch when they reach it.
+      const d = clearance(g, X, Z);
+      if (d > best) { to = i; best = d; }
+      continue;
+    }
     if (watched(g, X, land.y[i], Z)) continue;
     to = i;
     break;
@@ -92,18 +101,18 @@ export function comeIn(g: Game, first: number) {
   const s = g.s,
     a = s.army,
     v = a.view;
-  if (!g.mission.acts || s.time < 30) return;
-  let n = 0;
+  if (!g.mission.acts || !s.time) return;
+  let n = 0, to = -1;
   for (let i = first; i < v.count; i++) {
-    if (v.pose[i] || a.passive[i] || a.boss[i] || v.engine[i] || a.deck[i] || a.diver[i] || a.aboard[i] || !(a.hp[i] > 0) || carried(g, v.x[i], v.y[i], v.z[i]) || !watched(g, v.x[i], v.y[i], v.z[i])) continue;
-    const to = cover(g, v.x[i], v.y[i], v.z[i]);
+    if (v.pose[i] || a.passive[i] || a.boss[i] || v.engine[i] || a.deck[i] || a.diver[i] || a.aboard[i] || !(a.hp[i] > 0) || carried(g, v.x[i], v.y[i], v.z[i]) || outside(g, v.x[i], v.y[i], v.z[i])) continue;
+    if (to < 0) to = approachFrom(g, g.land.near([v.x[i], v.y[i], v.z[i]], 3));
     if (to < 0) continue;
     // One behind the other around that place, on squares that hang together with it.
     const { land } = g,
       room = land.spread(to, 7);
     for (let k = Math.min(room - 1, n * 2); k < room; k++) {
       const j = land.reached[k];
-      if (watched(g, land.x[j], land.y[j], land.z[j]) || taken(g, i, land.x[j], land.y[j], land.z[j])) continue;
+      if (!outside(g, land.x[j], land.y[j], land.z[j], ARRIVAL) || taken(g, i, land.x[j], land.y[j], land.z[j])) continue;
       const [x, z] = [v.x[i], v.z[i]];
       [v.x[i], v.y[i], v.z[i]] = land.point(j);
       v.yaw[i] = Math.atan2(v.x[i] - x, v.z[i] - z);
@@ -127,13 +136,12 @@ export function leads(g: Game, i: number): boolean {
   const s = g.s,
     a = s.army,
     v = a.view;
-  if (!g.mission.acts || s.time < 30) return false;
+  if (!g.mission.acts || !s.time) return false;
   // Asked again with every tick, he is on his way already.
-  if (leaving(g).some((l) => l.group === a.group[i])) return true;
-  // On something that drives, swims, falls or flies he cannot walk off, and a horse needs a road.
-  if (a.boss[i] || v.engine[i] || a.deck[i] || a.diver[i] || a.aboard[i] || a.thrown[i] || a.vy[i] || a.climb[i] || v.flags[i] & 8 || v.water[i] || v.anim[i] === anim.death) return false;
-  const at: Vec3 = [v.x[i], v.y[i], v.z[i]];
-  if (Math.abs(g.world.groundHeight(at[0], at[2], at[1] + 0.4) - at[1]) > 0.5 || !watched(g, ...at)) return false;
+  if (a.exiting[i]) return true;
+  // Actors attached to a set piece are handed back to that set piece.
+  // Riders, people out of view, and people with no exit still have to stay.
+  if (a.boss[i] || v.engine[i] || a.deck[i] || a.diver[i] || a.aboard[i] || v.anim[i] === anim.death) return false;
   return goes(g, i);
 }
 function goes(g: Game, i: number): boolean {
@@ -147,21 +155,22 @@ function goes(g: Game, i: number): boolean {
     return s.time - o.since < 20 && k >= 0 && a.hp[k] > 0 && Math.hypot(v.x[k] - v.x[i], v.z[k] - v.z[i]) < 6 && Math.abs(v.y[k] - v.y[i]) < 1.5;
   });
   if (!l) {
-    const to = cover(g, v.x[i], v.y[i], v.z[i]),
+    const to = cover(g, v.x[i], v.y[i], v.z[i], true),
       way = to < 0 ? undefined : g.land.route(to);
-    if (!way) return false;
-    l = { group: free(g), from: s.time, since: s.time, x: v.x[i], z: v.z[i], ids: [], was: [] };
+    l = { group: free(g), last: [], since: s.time, x: v.x[i], z: v.z[i], ids: [], was: [] };
     list.push(l);
-    s.herds.push({ group: l.group, press: false, pace: PACE, width: 1.6, way: way.filter((_, k) => k % 3 !== 1) });
+    if (way) s.herds.push({ group: l.group, press: false, pace: PACE, width: 1.6, way: way.filter((_, k) => k % 3 !== 1) });
   }
+  l.last.push(s.time);
   l.ids.push(v.id[i]);
   l.was.push(a.group[i]);
   // The more there are the wider they run, or they would run in each other.
   const { group } = l,
     herd = s.herds.find((h) => h.group === group);
   if (herd) herd.width = Math.min(3.6, 1.3 + 0.3 * l.ids.length);
+  a.exiting[i] = 1;
   a.group[i] = l.group;
-  a.herd[i] = 1;
+  a.herd[i] = herd ? 1 : 0;
   a.coast[i] = a.passive[i] = a.wind[i] = a.hold[i] = a.cast[i] = a.special[i] = 0;
   v.pose[i] = FLEEING;
   s.lures = s.lures.filter((o) => o.slot !== i);
@@ -170,9 +179,8 @@ function goes(g: Game, i: number): boolean {
 }
 /** The group a squad belongs to. While its first man runs off under a name of his own, that of the next one. */
 export function groupOf(g: Game, q: { first: number; count: number }): number {
-  const { group } = g.s.army,
-    away = leaving(g);
-  for (let i = q.first; away.length && i < q.first + q.count; i++) if (!away.some((l) => l.group === group[i])) return group[i];
+  const { group, exiting } = g.s.army;
+  for (let i = q.first; i < q.first + q.count; i++) if (!exiting[i]) return group[i];
   return group[q.first];
 }
 /** A name nobody leaves under any more, or a new one. */
@@ -184,18 +192,38 @@ function free(g: Game): number {
     if (!leaving(g).some((l) => l.group === j)) return j;
   }
 }
-/** He is on his way for two seconds: now it is enough if he is in nobody's picture and nobody is beside him. Before a gate that has shut he
- * would otherwise wait for ever behind a player's back. In a dive or a leap the lens trails four metres behind him and
- * still shows at its edge who stands 118 degrees beside him, so here only what is well behind him counts as out of it. */
-function lost(g: Game, l: Leaving, x: number, y: number, z: number) {
-  return g.s.time - l.from > 60 && g.s.players.every((p) => p.stance === 'dead' || ((p.position[0] - x) ** 2 + (p.position[1] - y) ** 2 + (p.position[2] - z) ** 2 > 25 && !pictured(g, p, x, y, z, -0.5)));
+/** Dormant men keep their original slot. That row already carries ID,
+ * position, appearance, wounds and equipment and survives checkpoints. No
+ * second copy, simulated death, or new ID on coming round the corner. */
+function rest(g: Game, i: number) {
+  const a = g.s.army;
+  let group = a.groups.indexOf('sim/away');
+  if (group < 0) group = a.groups.push('sim/away') - 1;
+  a.group[i] = group;
+  a.herd[i] = a.coast[i] = 0;
+  pose(g, i, 'guard');
+  a.exiting[i] = 2;
+  a.calm[i] = 1;
+  a.away.push(i);
 }
-/** Whoever is on his way out is gone as soon as nobody sees him. If somebody comes after him he looks for another way. */
+
+/** Keep the original actor and equipment all the way out. A player
+ * following the retreat, even at a distance, postpones retirement. */
 export function leaveTick(g: Game) {
   const s = g.s as State & { leaving?: Leaving[] };
-  if (!s.leaving?.length || s.time % 6) return;
-  const a = s.army,
-    v = a.view;
+  if (s.time % 6) return;
+  const a = s.army, v = a.view;
+  // Even while waiting he is a real, hittable man. Resume the retreat
+  // before any player can reach the street where he stopped.
+  for (let k = a.away.length - 1; k >= 0; k--) {
+    const i = a.away[k];
+    if (a.hp[i] > 0 && a.exiting[i] === 2 && clearance(g,v.x[i],v.z[i]) > DEPARTURE ** 2) continue;
+    a.away.splice(k, 1);
+    if (a.exiting[i] !== 2) continue;
+    a.exiting[i] = 0;
+    if (a.hp[i] > 0) goes(g, i);
+  }
+  if (!s.leaving?.length) return;
   s.leaving = s.leaving.filter((l) => {
     const herd = s.herds.find((h) => h.group === l.group);
     let left = 0,
@@ -203,15 +231,16 @@ export function leaveTick(g: Game) {
       first = -1;
     for (const [k, id] of l.ids.entries()) {
       const i = v.id.indexOf(id);
-      if (i < 0 || a.group[i] !== l.group) continue;
+      if (i < 0) continue;
+      if (a.group[i] !== l.group) { a.exiting[i] = 0; continue; }
       if (!(a.hp[i] > 0)) {
+        a.exiting[i] = 0;
         a.group[i] = l.was[k];
         continue;
       }
-      if (!watched(g, v.x[i], v.y[i], v.z[i]) || lost(g, l, v.x[i], v.y[i], v.z[i])) {
-        g.runtime.retire(id, true);
-        // A squad is known by the group of its first man, also when he is dead or gone.
-        a.group[i] = l.was[k];
+      if (!outside(g, v.x[i], v.y[i], v.z[i], DEPARTURE)) l.last[k] = s.time;
+      else if (s.time - l.last[k] >= 30 * 30) {
+        rest(g, i);
         continue;
       }
       left++;
@@ -226,11 +255,11 @@ export function leaveTick(g: Game) {
       // Hurt or roused on the way: he goes on all the same.
       if (!a.herd[i] && !a.thrown[i] && !a.stun[i]) {
         v.pose[i] = FLEEING;
-        a.herd[i] = 1;
+        if (herd) a.herd[i] = 1;
       }
       if (herd && a.herd[i] >= herd.way.length / 2 - 1 && v.anim[i] === anim.idle) there = true;
       if (there && herd && s.time - l.since > 45) {
-        const to = cover(g, v.x[i], v.y[i], v.z[i]),
+        const to = cover(g, v.x[i], v.y[i], v.z[i], true),
           way = to < 0 ? undefined : g.land.route(to);
         [l.since, l.x, l.z] = [s.time, v.x[i], v.z[i]];
         if (way) {

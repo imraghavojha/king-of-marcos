@@ -1,6 +1,6 @@
 import type { Game } from './index.ts';
 import { withinVehicle } from '../shared/vehicle.ts';
-import { hidden } from './director.ts';
+import { outside } from './continuity.ts';
 import { poses } from './roles.ts';
 import type { World } from './world.ts';
 
@@ -90,12 +90,12 @@ function clears(w: World, x: number, y: number, z: number, was: number, firm: bo
 /** A place further along the way to whoever he is after, with room for the whole horse, if nobody sees him here or there. */
 function further(g: Game, i: number): [x: number, y: number, z: number, yaw: number] | undefined {
   const { land, world: w, crowd } = g, { x, y, z, yaw } = g.s.army.view, at = [x[i], y[i], z[i]] as const;
-  if (!land || !hidden(g, ...at)) return;
+  if (!land || !outside(g, ...at)) return;
   const from = land.near([...at], 2);
   if (from < 0) return;
   for (const k of (crowd.flows[crowd.near[i]]?.field?.way(from, 26) ?? []).slice(4)) {
     const p = land.point(k), turn = clears(w, ...p, yaw[i], true);
-    if (turn !== undefined && !shut(w, ...p, true) && hidden(g, ...p)) return [...p, yaw[i] + turn];
+    if (turn !== undefined && !shut(w, ...p, true) && outside(g, ...p)) return [...p, yaw[i] + turn];
   }
   return;
 }
@@ -260,7 +260,10 @@ export function stable(g: Game) {
     if (px !== x || pz !== z) {
       b.x[i] = px;
       b.z[i] = pz;
-      b.y[i] = w.groundHeight(px, pz, y + 0.42);
+      // Turning the reins can move him beyond a ledge. Let armyTick
+      // continue the fall instead of snapping him to the lower floor.
+      const ground = w.groundHeight(px, pz, y + 0.42);
+      if (ground >= y - 0.42) b.y[i] = ground;
     }
     b.yaw[i] = yaw = between(0, yaw);
     a.rein[i] = yaw || 1e-6;

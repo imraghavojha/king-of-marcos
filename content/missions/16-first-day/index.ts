@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { Campaign, Captain } from '../campaign.ts';
 import { ranks } from './ranks.ts';
-import { areas, aisles, EAST, files, inStakes, ladders, mass, start, starts, structures, WEST } from './places.ts';
+import { areas, aisles, EAST, files, inStakes, ladders, mass, start, starts, structures, towerWays, WEST } from './places.ts';
 import { atQuad, atWall, decided, hour, keepers, openQuad, quad, wall } from './night.ts';
 import { fray } from './fray.ts';
 import { atBreach, big, breach, course, ruins } from './breach.ts';
@@ -75,6 +75,8 @@ export function firstDay(state: Campaign = {}): FirstDay {
       { reward: 'heal', at: [-350, -3.7, 46] },
       { reward: 'grenadeLauncher', at: [-341.6, -3.7, 41.4] },
       ...lifeSetup,
+      // They wait behind the stakes in the dark until the signal to roll.
+      ...towerWays.map((way, k): Action => ({ spawn: { unit: 'siegeTower', at: way[0], group: 'tower' + k, contingent: 'guild', passive: true, pose: 'guard', fixed: true } })),
     ],
     props: [
       { id: 'basket', at: 'basket', via: 'use', radius: 2.4, actions: [] },

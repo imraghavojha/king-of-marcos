@@ -16,7 +16,7 @@ import { door, doorGoal, heard, mast, opened, roofGoal, hush, sleepers, spoken, 
 import { arrived, BALES, cut, lift, liftGoal, liftTalk, LOADING, LOADS, NEAR, riding } from './shaft.ts';
 import { crate, edge, waits } from './crate.ts';
 import { delivered, drive, driveGoal, driveTalk, strays } from './drive.ts';
-import { alone, archive, bearers, belowTalk, carried, empties, fetch, lastGoal, leaves, light, pact, ROPES, sawsDone, sawsGoal, BEAM, beam, FRAME, wardDone, wardGoal } from './below.ts';
+import { alone, archive, bearers, belowTalk, carried, empties, fetch, lastGoal, leaves, light, pact, ROPES, sawsDone, sawsGoal, BEAM, beam, FRAME, wardDone, wardGoal, windlass } from './below.ts';
 
 // You use their engines. They throw at whatever hangs red. See PLAN.md, and tower.ts, cloth.ts and people.ts for how.
 type C = MissionContext;
@@ -154,6 +154,8 @@ export default {
     { reward: 'ammo', at: spot(7, 4.2, 4.2) }, { reward: 'grenadeLauncher', at: spot(7, 6.2, 9) },
     { reward: 'ammo', at: spot(4, -10, 3.4) }, { reward: 'ammo', at: spot(4, 4, 4) }, { reward: 'heal', at: spot(4, -3, 3.2) },
     { reward: 'heal', at: spot(3, 3.6, 3.8) }, { reward: 'heal', at: spot(3, -8, 3.6) },
+    // The crew is already visible through the archive windows on the way down.
+    ...[-1, 1].map((side): Action => ({ spawn: { unit: 'engineer', at: windlass(false, 1.4 * side), group: 'windlass', fixed: true, passive: true, pose: 'work', yaw: TO.back } })),
     { reward: 'ammo', at: 'lobbyStair' }, { reward: 'heal', at: 'counter' },
   ],
   props: [

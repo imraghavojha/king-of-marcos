@@ -1,3 +1,4 @@
+import { clearance, ARRIVAL } from '../../../src/sim/continuity.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import type { MissionContext, Prop } from '../../../src/sim/mission.ts';
 import { wound } from '../../../src/sim/combat.ts';
@@ -47,7 +48,21 @@ export function send(c: C, k: number, count: number) {
   const g = host(c), a = g.s.army, v = a.view, [x, y, z] = CLIMBS[k].run[0], n = (c.counters['lad/sent'] = (c.counters['lad/sent'] ?? 0) + 1);
   // Where his way begins for each of them: one behind the other. moves() takes him from there. On a tower they queue inside it.
   const [X, , Z] = CLIMBS[k].run[1] ?? CLIMBS[k].top, l = Math.hypot(X - x, Z - z), at = (d: number, h: number): Vec3 => [x + ((X - x) / l) * d, h, z + ((Z - z) / l) * d];
-  const behind = (j: number) => (CLIMBS[k].bridge ? (count - 1 - j) * 1.4 : -j * 2.2);
+  // A defender can run along the wall towards the bend. Start the file
+  // farther back on the same approach, keeping the tower bridge queue inside.
+  let start = 0;
+  if (!CLIMBS[k].bridge) {
+    const close = () => {
+      for (let j = 0; j < count; j++) {
+        const [px, , pz] = at(start - j * 2.2, y);
+        if (clearance(g, px, pz) <= (ARRIVAL + 3) ** 2) return true;
+      }
+      return false;
+    };
+    while (start > -90 && close()) start -= 2;
+    if (close()) return;
+  }
+  const behind = (j: number) => (CLIMBS[k].bridge ? (count - 1 - j) * 1.4 : start - j * 2.2);
   for (let j = 0; j < count; j++) {
     const first = v.count, was = new Set<number>();
     for (let i = 0; i < first; i++) if (a.hp[i] > 0) was.add(v.id[i]);
@@ -162,7 +177,7 @@ function moves(c: C) {
     // Through a window he ducks: it is a metre and twenty high. The engine's own men are in the same state there.
     const house = k < 2 || k === 4, window = house && (n === way.climbs + 1 || (Math.abs(y - OUT_OF[1]) < 0.7 && Math.hypot(x - OUT_OF[0], z - OUT_OF[2]) < 0.6));
     a.gap[i] = window ? 1 : 0;
-    v.anim[i] = climbs ? anim.climb : window ? anim.kneel : waits || d < 0 ? anim.idle : anim.run;
+    v.anim[i] = climbs ? anim.climb : window ? anim.kneel : waits ? anim.idle : anim.run;
     v.phase[i] = climbs ? (d * 1.1) % 1 : ((c.tick + i * 5) / 19) % 1;
     a.vy[i] = drops ? -9 * t : 0;
     a.passive[i] = 1;
@@ -198,7 +213,8 @@ function topples(c: C, k: number, seconds: number) {
     if (!on) continue;
     const id = v.id[i], foot = CLIMBS[k].run.at(-1)!;
     a.passive[i] = 1;
-    counters['clings/' + id] = c.tick + 7 + ((id * 7) % 9);
+    // The shove takes 0.8 s. Release within the next 0.4 s for every roster order.
+    counters['clings/' + id] = c.tick + 7 + ((id * 7) % 5);
     counters[`clings/${id}/w`] = k * 1000 + Math.round(100 * Math.min(9.9, Math.max(0.3, Math.hypot(v.x[i] - foot[0], v.y[i] - foot[1], v.z[i] - foot[2]))));
   }
 }

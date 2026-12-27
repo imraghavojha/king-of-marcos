@@ -6,6 +6,7 @@ import { spawn } from './army.ts';
 import { groupOf } from './entrance.ts';
 import { formBand, type Mission as Task } from './bands.ts';
 import { distant } from './choice.ts';
+import { approachFrom, ARRIVAL, outside } from './continuity.ts';
 import { hidden, hunters, inTurns, limitOf, residentsOf } from './director.ts';
 import { close, open } from './slots.ts';
 import { appoint } from './officers.ts';
@@ -103,7 +104,10 @@ function ranks(g: Game, square: number, n: number, ring: boolean, secret: boolea
   const { land, world: w } = g,
     out: Vec3[] = [],
     [x, , z] = land.point(square);
-  const free = (at: Vec3) => (open ? g.s.players.every((p) => p.health <= 0 || distant(p, at[0], at[2])) : hidden(g, ...at));
+  const free = (at: Vec3) => {
+    if (open) return g.s.players.every(p => distant(p, at[0], at[2]));
+    return g.s.time ? outside(g, ...at, ARRIVAL + 3) : hidden(g, ...at);
+  };
   if (land.gone(square) || (secret && !free(land.point(square)))) return out;
   const found = land.spread(square, 7);
   for (let k = ring ? 1 : 0; k < found && out.length < n; k++) {
@@ -172,6 +176,8 @@ export interface Orders extends Task {
 }
 export function muster(g: Game, units: readonly UnitId[], square: number, group: string, contingent?: Contingent, { plan, stay, open: far, ...task }: Orders = {}) {
   if (!plan && stay === undefined) units = armed(g, units);
+  if (g.s.time && !far) square = approachFrom(g, square);
+  if (square < 0) return false;
   const spots = ranks(g, square, units.length, false, true, far);
   const come = units.slice(0, spots.length),
     // A plan needs all of its roles. Others may come with a few men less.
@@ -261,7 +267,7 @@ function perch(g: Game, at: Vec3, count: number, yaw: number) {
       z = at[2] - side * Math.sin(yaw),
       y = w.groundHeight(x, z, at[1] + 0.8);
     if (Math.abs(y - at[1]) > 0.8 || w.blocked(x, y, z, 0.3, 1.75)) continue;
-    if (g.s.time > 0 && !hidden(g, x, y, z)) return [];
+    if (g.s.time > 0 && !outside(g, x, y, z)) return [];
     out.push([x, y, z]);
   }
   return out;
@@ -304,7 +310,7 @@ function place(g: Game, { act, name, group, count, filler }: Waiting, tries: num
     const moved = !perched && land.gone(square);
     if (moved && (square = instead(g, square)) < 0) continue;
     nowhere = false;
-    if (!perched && land.acts[square] & taken) continue;
+    if (!perched && (s.time || filler) && land.acts[square] & taken) continue;
     if (!perched && filler && crowded(g, square, AIR * 0.7)) return true;
     if (!exact && !perched) {
       // Leave air between groups, less of it as places run out.
@@ -431,7 +437,7 @@ export function populate(g: Game, tries: number, most = Infinity) {
 const leader = (s: State, q: Squad) => {
   let any = -1;
   for (let i = q.first; i < q.first + q.count; i++)
-    if (s.army.hp[i] > 0) {
+    if (!s.army.exiting[i] && s.army.hp[i] > 0) {
       if (s.army.view.pose[i]) return i;
       if (any < 0) any = i;
     }
@@ -445,7 +451,7 @@ export function wake(g: Game, q: Squad) {
   if (!q.hired) g.s.acts.seen = true;
   for (let i = q.first; i < q.first + q.count; i++) {
     a.calm[i] = 0;
-    if (a.hp[i] <= 0 || !a.view.pose[i]) continue;
+    if (a.exiting[i] || a.hp[i] <= 0 || !a.view.pose[i]) continue;
     pose(g, i, 'join');
     // They were sitting a moment ago.
     a.delay[i] = Math.max(a.delay[i], 8 + (a.view.look[i] % 24));
@@ -556,9 +562,9 @@ function apart(g: Game, q: Squad) {
     v = a.view,
     w = g.world;
   for (let i = q.first; i < q.first + q.count; i++) {
-    if (a.hp[i] <= 0 || !v.pose[i]) continue;
+    if (a.exiting[i] || a.hp[i] <= 0 || !v.pose[i]) continue;
     for (let j = q.first; j < i; j++) {
-      if (a.hp[j] <= 0 || !v.pose[j] || Math.abs(v.y[i] - v.y[j]) > 0.8) continue;
+      if (a.exiting[j] || a.hp[j] <= 0 || !v.pose[j] || Math.abs(v.y[i] - v.y[j]) > 0.8) continue;
       const dx = v.x[i] - v.x[j],
         dz = v.z[i] - v.z[j],
         d = Math.hypot(dx, dz);
@@ -580,7 +586,7 @@ function apart(g: Game, q: Squad) {
 function grounded(g: Game, q: Squad) {
   const v = g.s.army.view;
   for (let i = q.first; i < q.first + q.count; i++) {
-    if (g.s.army.hp[i] <= 0 || !v.pose[i]) continue;
+    if (g.s.army.exiting[i] || g.s.army.hp[i] <= 0 || !v.pose[i]) continue;
     const y = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.6);
     if (Math.abs(y - v.y[i]) < 0.6) v.y[i] = y;
   }
@@ -599,7 +605,7 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
     grounded(g, q);
   }
   for (let i = q.first; i < q.first + q.count; i++) {
-    if (a.hp[i] <= 0) continue;
+    if (a.exiting[i] || a.hp[i] <= 0) continue;
     // Something made him jerk. The others stop too, look, and go on. Men who are on their way to a fight expect to hear one:
     // if every shot stopped them, they would never arrive while anybody shoots.
     if (!hunting && (a.startle[i] || a.flinch[i])) q.pause = s.time + 75;
@@ -609,7 +615,7 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
   }
   if (s.time < q.pause) return;
   if (up) {
-    for (let i = q.first; i < q.first + q.count; i++) if (a.hp[i] > 0 && v.pose[i]) pose(g, i, 'patrol');
+    for (let i = q.first; i < q.first + q.count; i++) if (!a.exiting[i] && a.hp[i] > 0 && v.pose[i]) pose(g, i, 'patrol');
     if (hunting && !s.players.some((p) => p.health > 0)) return;
   }
   if (!q.way.length || (hunting && s.time >= q.stop)) {
@@ -620,7 +626,7 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
       // No way to them from here. From close by he finds one himself.
       if (hunting && away(g, v.x[lead], v.z[lead]) < 40) return wake(g, q);
       q.pause = s.time + 150;
-      for (let i = q.first; i < q.first + q.count; i++) if (a.hp[i] > 0) v.anim[i] = anim.idle;
+      for (let i = q.first; i < q.first + q.count; i++) if (!a.exiting[i] && a.hp[i] > 0) v.anim[i] = anim.idle;
       return;
     }
   }
@@ -638,7 +644,7 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
       const other = leader(s, o);
       if (other >= 0 && (v.x[other] - v.x[lead]) ** 2 + (v.z[other] - v.z[lead]) ** 2 < 2.2 && Math.abs(v.y[other] - v.y[lead]) < 1) {
         q.pause = s.time + 30 * o.count * 1.4;
-        for (let i = q.first; i < q.first + q.count; i++) if (a.hp[i] > 0 && v.pose[i]) v.anim[i] = anim.idle;
+        for (let i = q.first; i < q.first + q.count; i++) if (!a.exiting[i] && a.hp[i] > 0 && v.pose[i]) v.anim[i] = anim.idle;
         return;
       }
     }
@@ -647,7 +653,7 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
   if (along(q.way, q.done + pace * ticks)) q.done += pace * ticks;
   else if (hunting) return wake(g, q);
   for (let i = q.first; i < q.first + q.count; i++) {
-    if (a.hp[i] <= 0 || !v.pose[i]) continue;
+    if (a.exiting[i] || a.hp[i] <= 0 || !v.pose[i]) continue;
     const behind = q.done - rank++ * gap;
     if (behind < 0 || !along(q.way, behind)) continue;
     const dx = spot[0] - v.x[i],
@@ -670,18 +676,19 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
       for (const [u, w] of [[dx, dz], [-dz, dx]]) y = Math.max(y, g.world.groundHeight(x + (u / d) * 0.05, z + (w / d) * 0.05, spot[1] + 0.6));
       if (low - y > 1.5) return wake(g, q);
     }
-    // A route on the street map may go through a solid ramp. Hunters can
-    // steer for themselves. A quiet patrol must replan without starting a fight.
-    if (g.world.course) {
-      const horse = !!(v.flags[i] & 8);
-      if (g.world.course.overlap(x, Math.max(y, v.y[i]), z, horse ? 0.42 : 0.28, horse ? 2.5 : 1.66) > 0.03) {
-        if (hunting) return wake(g, q);
-        q.way = [];
-        q.pause = s.time + 60;
-        for (let j = q.first; j < q.first + q.count; j++)
-          if (a.hp[j] > 0 && v.pose[j]) v.anim[j] = v.flags[j] & 8 ? anim.mounted : anim.idle;
-        return;
-      }
+    // A follower can be on another storey than the route sample (ramp,
+    // grandstand, stairwell). Probe from his own feet too. Never accept a
+    // shortcut onto the floor below and back onto the roof next tick.
+    if (Math.abs(y - v.y[i]) > 0.6) y = g.world.groundHeight(x, z, v.y[i] + 0.45);
+    const horse = !!(v.flags[i] & 8);
+    if (Math.abs(y - v.y[i]) > 0.6 ||
+        (g.world.course && g.world.course.overlap(x, Math.max(y, v.y[i]), z, horse ? 0.42 : 0.28, horse ? 2.5 : 1.66) > 0.03)) {
+      if (hunting) return wake(g, q);
+      q.way = [];
+      q.pause = s.time + 60;
+      for (let j = q.first; j < q.first + q.count; j++)
+        if (!a.exiting[j] && a.hp[j] > 0 && v.pose[j]) v.anim[j] = v.flags[j] & 8 ? anim.mounted : anim.idle;
+      return;
     }
     v.x[i] = x;
     v.y[i] = y;
@@ -697,7 +704,7 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
     plan(g, q, lead);
     q.pause = s.time + 60 + Math.floor(chance(g) * 120);
     for (let i = q.first; i < q.first + q.count; i++)
-      if (a.hp[i] > 0) v.anim[i] = mounted ? anim.mounted : i % 2 ? anim.idle : anim.brace;
+      if (!a.exiting[i] && a.hp[i] > 0) v.anim[i] = mounted ? anim.mounted : i % 2 ? anim.idle : anim.brace;
   }
 }
 /** Men who lost the players go back to walking about, or home if the director had sent them. */
@@ -708,14 +715,14 @@ function settle(g: Game, q: Squad, lead: number) {
   if (away(g, v.x[lead], v.z[lead]) < 90) q.lost = s.time;
   if (s.time - q.lost < 360 || v.engine[lead] || a.boss[lead]) return;
   if (q.hired) {
-    for (let i = q.first; i < q.first + q.count; i++) if (a.hp[i] > 0 && !hidden(g, v.x[i], v.y[i], v.z[i])) return;
-    for (let i = q.first; i < q.first + q.count; i++) if (a.hp[i] > 0) g.runtime.retire(v.id[i]);
+    for (let i = q.first; i < q.first + q.count; i++) if (!a.exiting[i] && a.hp[i] > 0 && !hidden(g, v.x[i], v.y[i], v.z[i])) return;
+    for (let i = q.first; i < q.first + q.count; i++) if (!a.exiting[i] && a.hp[i] > 0) g.runtime.retire(v.id[i]);
     return;
   }
   // The fight has scattered them, so everybody finds his own way.
   s.acts.squads.splice(s.acts.squads.indexOf(q), 1);
   for (let i = q.first; i < q.first + q.count; i++) {
-    if (a.hp[i] <= 0) continue;
+    if (a.exiting[i] || a.hp[i] <= 0) continue;
     pose(g, i, 'patrol');
     a.alarm[i] = 0;
     enlist(g, i, q.act, { count: 1, going: 'walk' });
@@ -729,7 +736,7 @@ export function resume(g: Game, group: string) {
     if (groupOf(g, q) !== code) continue;
     Object.assign(q, { awake: false, notice: 0, way: [], done: 0, life: life(g.s, q) });
     for (let i = q.first; i < q.first + q.count; i++) {
-      if (a.hp[i] <= 0) continue;
+      if (a.exiting[i] || a.hp[i] <= 0) continue;
       a.hp[i] = a.max[i];
       pose(g, i, poses[q.usual[i - q.first] || 3] as TrucePose);
     }
@@ -917,7 +924,7 @@ export function watch(g: Game) {
     v = a.view,
     w = g.world,
     { squads } = s.acts;
-  // Quickly while an act fills up. Those left over wait for somebody to look away.
+  // Quickly while an act fills up. Those left over wait for an unoccupied approach.
   if (s.time - s.since < 150 || s.time % 6 === 0) populate(g, 8, 1);
   if (g.mission.acts![s.step]?.refill && s.director.enabled) refill(g);
   if (s.time % 20 === 0) summon(g);
@@ -937,6 +944,9 @@ export function watch(g: Game) {
       squads.splice(n--, 1);
       continue;
     }
+    // A group sharing an earlier act's street can be there from the
+    // beginning. Its orders wait for its act, unless somebody attacks.
+    if (q.act > s.step && !q.awake && life(s, q) >= q.life) continue;
     if (q.awake) {
       settle(g, q, lead);
       continue;

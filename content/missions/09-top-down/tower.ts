@@ -71,18 +71,18 @@ export function occupied(c: C, n: number) {
     return x > a && x < X && y > b && y < Y;
   });
 }
-/** Nobody falls out of the sky. Whoever of theirs is still up there is gone before it goes. */
+/** The collapsing floor takes the men on it with it. Use the normal crush and fall so they leave bodies and dropped equipment. */
 function clear(c: C, n: number) {
-  const g = host(c), v = g.s.army.view, gone: number[] = [];
+  const g = host(c), gone: number[] = [];
   eachSoldier(c, (i, x, y, z) => {
     if (storey(y) < from[n] || clearance(x, z) > 1) return;
     if (n < 2) {
       const [a, b] = inTower(x, z), q = CORNERS[n];
       if (a < q[0] || a > q[2] || b < q[1] || b > q[3]) return;
     }
-    gone.push(v.id[i]);
+    gone.push(i);
   });
-  for (const id of gone) c.retire(id, true);
+  for (const i of gone) wound(g, i, 400, [0, -6, 0], 'crush');
 }
 /** A stone from one of their engines that is really in the air, and lands there after `seconds`. */
 export function hurl(c: C, engine: 'engineWest' | 'engineSouth' | 'engineHill', to: Vec3, seconds: number, radius = 0, damage = 0) {

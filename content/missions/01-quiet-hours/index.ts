@@ -2,7 +2,7 @@ import type { Action, Encounter, Mission, MissionContext } from '../../../src/si
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, away, BOX, BUZZER, court, front4, HUDDLE, CROSS, look, on, PARENT, PORCH, starts, truckAt, truckYaw } from './places.ts';
 import { drive, lingers, onward, shut, sights, waits } from './drive.ts';
-import { dress, press, shy } from './dropped.ts';
+import { dress, parked, press, shy } from './dropped.ts';
 import { alarm, atClub, back, feedBeat, guide, homeward, leave, leader } from './guide.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { AROUND, AWAY, BEHIND, GUIDE, LINE, NOOK, ROOTED, ROUND, SCATTER } from './crowd.ts';
@@ -220,6 +220,9 @@ export default {
     { reward: 'doubleBarrel', at: [3619.4, -32.8, -374.2] },
     { reward: 'heal', at: [3617.6, -32.8, -377] },
     ...lifeSetup,
+    ...parked(),
+    // Stand behind the court wall from the start. Orders to charge still arrive with the shutter.
+    ...(['charge', 'left', 'right'] as const).flatMap((side) => LINE[side].map(([x, z], i): Action => ({ spawn: { unit: side === 'charge' ? 'penitent' : (['manAtArms', 'levy', 'spearman', 'levy', 'levy'] as const)[i], at: [x, -31.9, z], yaw: Math.atan2(x - 3587, z + 362), group: 'line/' + side, fixed: true, pose: 'guard', wakes: 'hurt' } }))),
   ],
   props: [
     { id: 'leads', at: 'lounge', via: 'use', radius: 2.4, actions: [cue('office/cables')] },
@@ -380,13 +383,6 @@ export default {
         { id: 'parent', when: (c) => c.big === 'lot', actions: [{ person: 'parent', kind: 'neighbour', at: PARENT.from }, { person: 'parent', to: PARENT.to, pace: 'run' }] },
         // The friend and the mechanic go ahead, through the hall and round the corner. Nobody stands in the door when the line comes. The others: gone() in crowd.ts.
         { id: 'inside/first', when: (c) => c.big === 'quiet' && c.tick - c.counters['run/quiet'] > 80, actions: [{ person: 'mechanic', to: BEHIND, pace: 'run' }, { person: 'mate', to: NOOK, pace: 'run' }] },
-        {
-          // The intact wall of the court hides the whole rank. The falling wing's dust
-          // leaves gaps through which the two charging men and the right flank could appear.
-          id: 'line/stands',
-          when: (c) => c.big === 'corner',
-          actions: (['charge', 'left', 'right'] as const).flatMap((side) => LINE[side].map(([x, z], i): Action => ({ spawn: { unit: side === 'charge' ? 'penitent' : (['manAtArms', 'levy', 'spearman', 'levy', 'levy'] as const)[i], at: [x, -31.9, z], yaw: Math.atan2(x - 3587, z + 362), group: 'line/' + side, fixed: true, pose: 'guard', wakes: 'hurt' } }))),
-        },
         // The first two come out of the dust before the shutter is up. Nobody stands and waits for the next act.
         { id: 'line/charge', when: (c) => c.big === 'quiet' && c.tick - c.counters['run/quiet'] > 42, actions: [{ group: 'line/charge', pose: 'join' }, { orders: 'line/charge', apart: true }] },
         // Those behind them set off while the shutter is still going up, so that they are at the door when the rifle is in his hands. Later, and he was gone.

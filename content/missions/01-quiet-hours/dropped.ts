@@ -4,7 +4,7 @@ import { launch } from '../../../src/sim/combat.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { lines } from './lines.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import type { MissionContext } from '../../../src/sim/mission.ts';
+import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import { gone, IN, OUT } from './crowd.ts';
 import { court, front4, LANE, MOUTH, WAYS } from './places.ts';
 import { begin, crossings, galloping, search } from './riders.ts';
@@ -113,20 +113,23 @@ export const things: Piece = {
   cues: [],
 };
 
+/** These are parked outside the flat before the first look through a window.
+ * Starting the scene only wakes the neighbours and starts the action. */
+export function parked(): Action[] {
+  return [
+    ...Object.entries(CARS).map(([id, { kind, at, yaw, health }]): Action => ({
+      vehicle: kind, at: [at[0], GROUND, at[1]], yaw, tag: 'left/' + id,
+      parked: health ? { held: 0, health } : { held: 0 },
+    })),
+    { vehicle: 'horse', at: HORSE[0], yaw: 0.3, tag: 'loose', parked: {} },
+    { vehicle: 'suburban', at: DEPARTURE, yaw: DEPARTURE_YAW, tag: 'left/away', parked: {} },
+  ];
+}
+
 /** Once. For whoever begins in a later act as well. */
 export function dress(c: C) {
   if (!mark(c, 'dressed')) return;
-  const { world, s } = host(c);
-  for (const [id, { kind, at, yaw, health }] of Object.entries(CARS)) {
-    c.act({ vehicle: kind, at: [at[0], world.groundHeight(at[0], at[1], GROUND + 0.7), at[1]], yaw, tag: 'left/' + id });
-    const car = s.vehicles[s.vehicles.length - 1];
-    car.held = 0;
-    if (health) car.health = health;
-  }
-  // Its rider lies somewhere. It lets nobody come close, unless somebody is patient or quick.
-  c.act({ vehicle: 'horse', at: [HORSE[0][0], world.groundHeight(HORSE[0][0], HORSE[0][2], GROUND + 0.7), HORSE[0][2]], yaw: 0.3, tag: 'loose' });
   c.act({ piece: 'things', do: 'start', in: 0 });
-  c.act({ vehicle: 'suburban', at: [DEPARTURE[0], world.groundHeight(DEPARTURE[0], DEPARTURE[2], GROUND + 0.7), DEPARTURE[2]], yaw: DEPARTURE_YAW, tag: 'left/away' });
   BANG.forEach((at, i) => c.act({ person: 'bang' + i, kind: 'neighbour', at, hideAt: IN['bang' + i] }));
   c.act({ person: 'drags', kind: 'neighbour', at: [3590.8, GROUND, -355.4], hideAt: OUT.drags });
   c.act({ person: 'starter', kind: 'neighbour', at: STARTER, hideAt: OUT.starter });

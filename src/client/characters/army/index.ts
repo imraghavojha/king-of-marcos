@@ -28,7 +28,7 @@ import { bits, Crowd } from './crowd.ts';
 import { dressUp, PartFlag } from './outfit.ts';
 import { FIRST_LIFE, Man, pose, seatOf, type SoldierPose } from './march.ts';
 import { MORE, armed, gestured, type Hands } from '../../stage/gestures.ts';
-import { arm, casts, CHARGE, crosses, Gone, HALF, HOLDS, HORSE, INSIDE, over, parts, stands, struck, TAKES, touches } from '../../core/near.ts';
+import { arm, casts, CHARGE, crosses, Gone, HALF, HORSE, INSIDE, over, parts, stands, struck, TAKES, touches } from '../../core/near.ts';
 
 export const CrowdPose = {
   snapshot: 0,
@@ -128,7 +128,7 @@ export class Army implements ClientModule {
   drill?: Drill;
   private ranks!: Ranks;
   private bands = [12, 24, 40, 55].map((far) => ({ far, end: 0 }));
-  async init(ctx: ClientContext) {
+  async init(ctx: ClientContext, rosterSize = 3000) {
     active.set(ctx, this);
     if (this.main) prepareWater(ctx);
     this.speech = dialogue(ctx);
@@ -137,7 +137,9 @@ export class Army implements ClientModule {
     // As many as the lean renderer has rows for: on the hill of mission 16 one sees 1250 men, in the stadium 900. tests/render/lean-all.test.ts counts them.
     this.limit = isLean(ctx) ? 1500 : ctx.tier === 'low' ? 600 : ctx.tier === 'medium' ? 1500 : 3000;
     if (ctx.params.has('only') && !ctx.params.has('play') && ctx.params.has('army')) this.drill = new Drill(ctx, this.limit);
-    this.ranks = new Ranks(this.limit);
+    // The quality budget limits animated meshes. The independent stadium cast
+    // has more members than the combat roster, each needing a possible outline.
+    this.ranks = new Ranks(Math.max(this.limit, rosterSize));
     ctx.scene.add(this.ranks.mesh);
     const data = ctx.params.has('armyStandin')
       ? null
@@ -299,7 +301,7 @@ export class Army implements ClientModule {
       if (m.slot >= 0) c.redress(m.slot);
     }
   }
-  /** 0 to 1: a man goes away, wholly and within 0.15 s, when he fills the lens or hides the player. */
+  /** Keep the silhouette, shadow and equipment when somebody crosses the near plane. */
   private readonly gone = new Gone<Man>();
   private between(m: Man, ctx: ClientContext, dt: number) {
     const me = ctx.local, eye = ctx.camera.position;
@@ -308,17 +310,17 @@ export class Army implements ClientModule {
       // Even a cut straight into the hood must clear it on the first picture.
       const distance = ([x, y, z]: readonly number[]) => Math.hypot(x - eye.x, y - eye.y, z - eye.z);
       const far = Math.min(distance(m.head), distance(m.chest));
-      return Math.max(0, Math.min(1, (1.05 - far) / 0.45));
+      return HALF * Math.max(0, Math.min(1, (1.05 - far) / 0.45));
     }
     if (!me || ctx.film?.active) return 0;
     // He drives: the lens goes past people as fast as the car, so they go sooner, and only for the lens itself.
-    if (me.state.vehicle !== null) { const { position: p, velocity: v } = me.state, far = stands([eye.x, eye.y, eye.z], [p], m.position, m.yaw, m.unit === 10 ? 'dog' : m.flags & 8 || m.outfit.look.mount ? 'rider' : 'man').far; return this.gone.ask(m, far - TAKES * Math.hypot(v[0] - m.vx, v[2] - m.vz), dt); }
+    if (me.state.vehicle !== null) { const { position: p, velocity: v } = me.state, far = stands([eye.x, eye.y, eye.z], [p], m.position, m.yaw, m.unit === 10 ? 'dog' : m.flags & 8 || m.outfit.look.mount ? 'rider' : 'man').far; return this.gone.ask(m, far - TAKES * Math.hypot(v[0] - m.vx, v[2] - m.vz), dt, false, 0, HALF); }
     const { far, hides, now } = crosses([eye.x, eye.y, eye.z], parts(me), m.position, m.yaw, m.unit === 10 ? 'dog' : m.flags & 8 || m.outfit.look.mount ? 'rider' : 'man', !!me.down?.falls, m.vx, m.vz);
     const lies = this.atLens(m, ctx);
     // The horse that is about to run into him stays whole until the two are apart: the lens goes aside for it. The one that hit him, and one he lies beside: never gone, half clear at most.
-    if (m.unit !== 10 && (m.flags & 8 || m.outfit.look.mount)) { const hips = me.down?.hips ?? [0, 1, 0], near = Math.hypot(m.position[0] - me.position[0] - hips[0], m.position[2] - me.position[2] - hips[2]) - 0.8, it = !!me.hit && !me.hit.car && me.hit.id === m.id; if ((it && me.hit!.whole) || touches(m.position, m.yaw, HORSE, [m.vx, 0, m.vz], me.position, me.state.velocity, arm(m.anim)) < CHARGE) return this.gone.ask(m, it && me.hit!.met && over([eye.x, eye.y, eye.z], m.position, m.yaw, m.vx - me.state.velocity[0], m.vz - me.state.velocity[2]) ? 0 : 9, dt); if (it || (!lies && struck(me.down?.falls, near))) return this.gone.ask(m, far < INSIDE ? 0 : 9, dt, now, 0, HALF); }
-    // Whoever has gone stays gone for a moment, or a soldier on the border flashes up for three pictures.
-    return this.gone.ask(m, far, dt, hides || lies, me.down?.falls || lies ? 0.5 : HOLDS);
+    if (m.unit !== 10 && (m.flags & 8 || m.outfit.look.mount)) { const hips = me.down?.hips ?? [0, 1, 0], near = Math.hypot(m.position[0] - me.position[0] - hips[0], m.position[2] - me.position[2] - hips[2]) - 0.8, it = !!me.hit && !me.hit.car && me.hit.id === m.id; if ((it && me.hit!.whole) || touches(m.position, m.yaw, HORSE, [m.vx, 0, m.vz], me.position, me.state.velocity, arm(m.anim)) < CHARGE) return this.gone.ask(m, it && me.hit!.met && over([eye.x, eye.y, eye.z], m.position, m.yaw, m.vx - me.state.velocity[0], m.vz - me.state.velocity[2]) ? 0 : 9, dt, false, 0, HALF); if (it || (!lies && struck(me.down?.falls, near))) return this.gone.ask(m, far < INSIDE ? 0 : 9, dt, now, 0, HALF); }
+    // Clear only the obstruction. Holding a fade after turning hides him again on the return.
+    return this.gone.ask(m, far, dt, hides || lies, 0, HALF);
   }
 
   /**
@@ -468,6 +470,7 @@ export class Army implements ClientModule {
         z = p[2] - eye.z;
       m.distance = Math.sqrt(x * x + y * y + z * z);
       this.sphere.center.set(p[0], p[1] + 1, p[2]);
+      this.sphere.radius = v.engine?.[i] ? 12 : m.flags & 8 ? 3.5 : 2.5;
       if (m.distance > 510 || (m.distance > 12 && !this.frustum.intersectsSphere(this.sphere))) continue;
       if (m.distance < 16) closeCount++;
       if (m.alive && m.unit >= 16 && m.unit <= 29 && m.distance < 123) priority++;
@@ -494,17 +497,22 @@ export class Army implements ClientModule {
       fine = 0,
       rich = 0,
       some = 0;
-    for (let k = 0; k < this.first.length && count < this.limit; k++) {
+    for (let k = 0; k < this.first.length; k++) {
       if (c && band < this.bands.length && k === this.bands[band].far) {
         const b = this.bands[band++];
         b.end = c.shadow.written;
         c.bands.push(b);
       }
-      for (let i = this.first[k]; i !== -1 && count < this.limit; ) {
+      for (let i = this.first[k]; i !== -1; ) {
         const m = this.men[v.id[i]]!,
           outfit = m.outfit,
           seat = m.staging,
           mask = v.shield?.[i] ?? 15;
+        if (count >= this.limit) {
+          this.ranks.add(m);
+          i = m.next;
+          continue;
+        }
         if (stadium && this.mounts && stadiumLoose(v, i)) {
           this.mounts.escaped(ctx, m, dt, this.frame);
           i = m.next;
@@ -516,7 +524,7 @@ export class Army implements ClientModule {
         i = m.next;
         // Keep a distant specialist visible even if nearer passive ranks fill this tier.
         if (m.alive && m.unit >= 16 && m.unit <= 29 && m.distance < 123) priority--;
-        else if (count + priority >= this.limit && k >= 12) continue;
+        else if (count + priority >= this.limit && k >= 12) { this.ranks.add(m); continue; }
         m.seatX = m.alive ? m.shiftX : 0;
         m.seatY = 0;
         m.seatZ = m.alive ? m.shiftZ : 0;
@@ -552,7 +560,6 @@ export class Army implements ClientModule {
         // Two who quarrel (src/sim/pastime.ts, duo.ts) have eyes for nobody else.
         if ((seat === MORE.argue || seat === MORE.answer) && m.distance < 16 && m.turned < this.time + 0.3) this.quarrel(m, seat === MORE.argue ? MORE.answer : MORE.argue, v);
         if (!c) {
-          if (!m.alive && m.veil >= 0.5) continue;
           if (this.gl!.available(m)) {
             if (outfit.look.unit === 'manAtArms' || outfit.look.unit === 'porter') m.shield = mask;
             this.gl!.add(m, ctx, dt, this.time, fresh, seat);
@@ -562,7 +569,7 @@ export class Army implements ClientModule {
           continue;
         }
         if (m.slot < 0) m.slot = c.alloc(outfit);
-        if (m.slot < 0) continue;
+        if (m.slot < 0) { this.ranks.add(m); count++; continue; }
         const near = count < c.budget.near || (!!outfit.look.boss && k < 14);
 
         // Detail by how tall he stands in the picture, in pixels of a 1080 line screen, so a rifle sight asks for more and a crowd at the
@@ -630,18 +637,14 @@ export class Army implements ClientModule {
         // Or it was shot out of his hand, or he has thrown it down (snapshot.maimed, src/sim/BODY.md: 4 his weapon, 32 he has given up).
         const lost = m.alive && ctx.snapshot?.maimed?.length ? ctx.snapshot.maimed.some((o) => o.id === m!.id && o.what & 36) : false;
         const aside = m.alive ? lost || (seat >= FIRST_LIFE && !armed(seat)) : m.aside;
-        // Two limits, or it would flicker. A dead man has his shield again.
-        const bared = m.alive && thinned > (m.bared ? 0.2 : 0.4);
-        if (aside !== m.aside || bared !== m.bared) {
-          const was = [m.aside, m.aside || m.bared],
-            is = [aside, aside || bared];
+        // A camera obstruction never changes what he carries.
+        if (aside !== m.aside) {
           m.aside = aside;
-          m.bared = bared;
-          [outfit.heldAt, outfit.shieldAt].forEach((k, n) => {
-            if (k < 0 || was[n] === is[n]) return;
-            outfit.dress[k] = (is[n] ? outfit.dress[k] | PartFlag.hidden : outfit.dress[k] & ~PartFlag.hidden) >>> 0;
+          for (const k of [outfit.heldAt, outfit.shieldAt]) {
+            if (k < 0) continue;
+            outfit.dress[k] = (aside ? outfit.dress[k] | PartFlag.hidden : outfit.dress[k] & ~PartFlag.hidden) >>> 0;
             c.redress(m.slot, k, k + 1);
-          });
+          }
         }
         if (m.physics || (!m.alive && m.frozen)) {
           // No pose command writes the fade for a sleeping or physical body.

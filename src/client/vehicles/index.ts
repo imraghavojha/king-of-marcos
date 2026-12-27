@@ -68,22 +68,22 @@ export function create(): VehiclesModule {
     for (const [id, car] of cars) if (!seen.has(id)) { drop(car); cars.delete(id); }
   }
 
-  /** An empty car right before the lens, or between it and the player, goes away. One with people in it stays, or they would sit in the air. So does the one that threw him: what knocked him down is the thing to see in that second. */
+  /** An empty car right before the lens, or between it and the player, stays at least half solid. One with people in it stays, or they would sit in the air. So does the one that threw him: what knocked him down is the thing to see in that second. */
   const STILL: Vec3 = [0, 0, 0], going = new Gone<string>(), low: Vec3 = [0, 0, 0], high: Vec3 = [0, 0, 0], eye: Vec3 = [0, 0, 0]; let falling = 0;
   function aside(ctx: ClientContext, dt: number): void {
     for (const p of [pool, still]) p.gone.clear(); marks.away.value = stillMarks.away.value = -1;
     const me = ctx.local; if (!me || ctx.film?.active || me.state.vehicle !== null) { going.clear(); return; }
     ctx.camera.position.toArray(eye); falling = me.down?.falls ? falling + dt : 0; const tall = me.state.stance === 'crouch' ? 0.65 : 1;
-    const ask = (key: string, in_: Pool, on: Marks, row: number, model: Model, body: THREE.Matrix4, goes: Readonly<Vec3> = STILL) => {
+    const ask = (key: string, in_: Pool, row: number, model: Model, body: THREE.Matrix4, goes: Readonly<Vec3> = STILL) => {
       const e = body.elements, reach = model.radius + 5; if (Math.abs(e[12] - eye[0]) > reach || Math.abs(e[14] - eye[2]) > reach) { going.forget(key); return; }
       // During a fall the camera moves around the car. Do not dissolve it across his hands.
       if (me.down?.falls || me.state.floored) { going.forget(key); return; }
       const { far, hides } = boxed(e, model.min.toArray(low), model.max.toArray(high), eye, me.seen, tall, me.blow), hips: Vec3 | null = me.down?.falls ? [me.position[0] + me.down.hips[0], me.position[1] + me.down.hips[1], me.position[2] + me.down.hips[2]] : null, near = hips ? boxed(e, low, high, hips, null).far : 9;
       // What is about to hit him stays whole until the two are apart, the lens goes aside for it. After that, and what he lies beside: never gone, half clear where the lens stands in it, or where it still hides his hips.
-      const it = !!me.hit?.car && key === `${me.hit.id}`, stays = struck(me.down?.falls, near, it), solid = it && !!me.hit?.whole, over = stays && !solid && (hips ? veils(e, low, high, eye, hips, [goes[0] - me.state.velocity[0], goes[2] - me.state.velocity[2]], falling) : hides), share = stays ? going.ask(key, far < INSIDE && !solid ? 0 : 9, dt, over, 0, HALF) : going.ask(key, far, dt, hides); if (share) in_.gone.set(row, share); if (share > 0.5) on.away.value = row;
+      const it = !!me.hit?.car && key === `${me.hit.id}`, stays = struck(me.down?.falls, near, it), solid = it && !!me.hit?.whole, over = stays && !solid && (hips ? veils(e, low, high, eye, hips, [goes[0] - me.state.velocity[0], goes[2] - me.state.velocity[2]], falling) : hides), share = stays ? going.ask(key, far < INSIDE && !solid ? 0 : 9, dt, over, 0, HALF) : going.ask(key, far, dt, hides, 0, HALF); if (share) in_.gone.set(row, share);
     };
-    for (const v of ctx.snapshot!.vehicles) { const car = cars.get(v.id); const it = !!me.hit?.car && me.hit.id === v.id; if (car && (it || (Math.abs(car.speed) < 3 && !v.occupants.some((o) => o !== null && o >= 0))) && v.kind !== 'glassBoat' && me.state.deck !== v.id) ask(`${v.id}`, pool, marks, car.row, car.model, car.body, v.velocity); }
-    parked.beside(eye[0], eye[2], (s) => ask(`parked ${s.id}`, s.slide ? pool : still, s.slide ? marks : stillMarks, s.slide?.row ?? s.row, s.model, s.body));
+    for (const v of ctx.snapshot!.vehicles) { const car = cars.get(v.id); const it = !!me.hit?.car && me.hit.id === v.id; if (car && (it || (Math.abs(car.speed) < 3 && !v.occupants.some((o) => o !== null && o >= 0))) && v.kind !== 'glassBoat' && me.state.deck !== v.id) ask(`${v.id}`, pool, car.row, car.model, car.body, v.velocity); }
+    parked.beside(eye[0], eye[2], (s) => ask(`parked ${s.id}`, s.slide ? pool : still, s.slide?.row ?? s.row, s.model, s.body));
   }
 
   return {

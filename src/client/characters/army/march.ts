@@ -181,8 +181,6 @@ export class Man implements SoldierPose {
   unease = 0;
   /** Weapon and shield are laid aside for a staged scene. */
   aside = false;
-  /** He is thinned out at the lens, and his shield is gone altogether: a flat board at a seventh of its pixels is a hard-edged patch of blur. */
-  bared = false;
   /** His outline in the far ranks. */
   far?: Far;
   /** Whole-body scenes for a man with nothing to do: leaning, squatting, tightening a strap. */
