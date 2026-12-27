@@ -1,6 +1,6 @@
 import { panelContact, splash, contactSound } from './land.ts';
 import { clamp01, floorAt, type DeathMotion } from './impact.ts';
-import { Quaternion, Vector3 } from 'three/webgpu';
+import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import type { ClientContext } from '../../core/context.ts';
 import { PartFlag } from './outfit.ts';
 import type { Vec3 } from '../../../shared/types.ts';
@@ -65,6 +65,14 @@ const cell = (x: number, z: number) => Math.floor(x * 3) * 65536 + Math.floor(z 
 
 const trunk = [0, 3, 5];
 const closest = (a: Man, b: Man) => a.distance - b.distance;
+type Rest = Ride & {
+  next?: number; support?: number; missed?: number;
+  base?: number;
+  footprint?: Map<number, number>;
+  release?: Vec3;
+  free?: Vec3;
+};
+
 class Fall {
   man?: Man;
   private start = vectors();
@@ -88,8 +96,38 @@ class Fall {
   private grounded = 0;
   private due = 0;
   private limb = -1;
+  /** Resume the solver from the palette he came to rest in. No new hit,
+   * starting pose, delay or random impulse. Give every joint the speed
+   * of the support at the moment it let him go. */
+  resume(m: Man, rig: Rig, rows: Float32Array, speed: Vec3) {
+    this.man = m;
+    this.motion = m.dying!;
+    this.time = this.due = this.grounded = this.quiet = 0;
+    this.sounded = 0;
+    this.water = false;
+    this.limb = -1;
+    const matrix = new Matrix4();
+    for (let i = 0; i < BONES; i++) {
+      const j = i * 12;
+      matrix.set(rows[j], rows[j+1], rows[j+2], rows[j+3],
+        rows[j+4], rows[j+5], rows[j+6], rows[j+7],
+        rows[j+8], rows[j+9], rows[j+10], rows[j+11], 0, 0, 0, 1);
+      const p = this.p[i].copy(rig.rest[i]).applyMatrix4(matrix);
+      this.start[i].copy(p);
+      this.initial[i].setFromRotationMatrix(matrix.extractRotation(matrix));
+      this.turn[i].identity();
+      this.prev[i].set(p.x - speed[0]*step, p.y - speed[1]*step, p.z - speed[2]*step);
+    }
+    for (let i = 0; i < links.length; i++) this.lengths[i] = this.p[links[i][0]].distanceTo(this.p[links[i][1]]);
+    this.shoulder.subVectors(this.start[14], this.start[7]).normalize();
+    this.resumed = m.physics = true;
+    m.frozen = false;
+    m.ride = undefined;
+  }
+  private resumed = false;
   begin(m: Man, rig: Rig, time: number, motion: DeathMotion) {
     this.man = m;
+    this.resumed = false;
     this.time = this.due = 0;
     this.motion = motion;
     this.sounded = this.quiet = 0;
@@ -181,7 +219,7 @@ class Fall {
     while (this.due >= step) {
       this.due -= step;
       this.time += step;
-      const holding = this.time < hit.delay,
+      const holding = !this.resumed && this.time < hit.delay,
         progress = holding ? this.time / hit.delay : 0;
       const water = world?.waterHeight(p[0].x, p[0].z) ?? -Infinity;
       if (!this.water && p[0].y <= water + 0.05) {
@@ -198,7 +236,7 @@ class Fall {
         delta.subVectors(a, old).multiplyScalar(submerged ? 0.88 : 0.996);
         old.copy(a);
         a.add(delta);
-        a.y -= (submerged ? -2.4 : hit.heavy ? 12.5 : 10.6) * step * step;
+        a.y -= (submerged ? -2.4 : this.resumed ? 9.81 : hit.heavy ? 12.5 : 10.6) * step * step;
         if (holding && i < 30) {
           // Two or three fading recovery steps, one hand drawn to the hit.
           const phase = progress * hit.stepCount,
@@ -296,6 +334,8 @@ class Fall {
       else if (end >= 0 && end !== this.limb) {
         direction.subVectors(this.start[end], this.start[i]).normalize();
         this.turn[i].setFromUnitVectors(direction, delta.subVectors(p[end], p[i]).normalize());
+      } else if (this.resumed && (i === 30 || i === 31)) {
+        this.turn[i].identity();
       } else if (i === 30 || i === 31) {
         this.turn[i].setFromAxisAngle(axis, this.time * (i === 30 ? 9 : 5)).slerp(
           restTurn
@@ -326,10 +366,21 @@ class Fall {
         // ride() never lets his chest come lower than this. Drawn it may lie a little lower, and the first move would lift him by that.
         m.chest[1] = Math.max(m.chest[1], floorAt(ctx, m.chest[0], m.chest[1] + 0.5, m.chest[2]) + 0.1);
       }
+      const rest: Rest | undefined = m.ride;
+      if (rest) {
+        rest.footprint = new Map();
+        // Only a pile already there before he landed can support him.
+        const [x, y, z] = m.chest, ground = floorAt(ctx, x, y + 0.1, z);
+        const top = pile.get(cell(x, z)) ?? -Infinity;
+        if (top > ground && top <= ground + 0.85 && Math.abs(y - top) <= 0.25) rest.base = ground;
+      }
       for (const i of [0, 3, 4, 20, 24]) {
         const a = p[i],
           k = cell(a.x, a.z);
-        pile.set(k, Math.max(pile.get(k) ?? -Infinity, a.y + 0.09));
+        if ((pile.get(k) ?? -Infinity) < a.y + 0.09) {
+          pile.set(k, a.y + 0.09);
+          rest?.footprint?.set(k, a.y + 0.09);
+        }
       }
     }
   }
@@ -451,6 +502,50 @@ export class Falls {
       }
   }
   private riders: Man[] = [];
+  /** Probe where the body is drawn, even if the simulation anchor hasn't
+   * moved. Its hips can still be on a ledge below a projecting chest. */
+  private unsupported(m: Man, r: Rest, ctx: ClientContext, at: Vec3) {
+    const world = ctx.level!.world, course = world.course!;
+    const [x, y, z] = at, floor = floorAt(ctx, x, y + 0.1, z);
+    const above = y - floor, high = r.bones ? 0.135 : 0;
+    r.high ??= above;
+    let contact: Vec3 | undefined;
+    if (above <= high + 0.25 || (r.base !== undefined && floor >= r.base - 0.25)) {
+      contact = [x, floor, z];
+    } else if (r.bones && r.bones.length >= BONES * 12) {
+      const rows = r.bones, v = this.rig.rest[0];
+      const n = (i: number) => rows[i]*v.x + rows[i+1]*v.y + rows[i+2]*v.z + rows[i+3];
+      const a = n(0), b = n(4), c = n(8), under = floorAt(ctx, a, b + 0.1, c);
+      if (b - 0.135 - under <= 0.25) contact = [a, under, c];
+    }
+    if (contact || !Number.isFinite(above) || (world.waterHeight?.(x, z) ?? -Infinity) >= y - high - 0.25) {
+      r.support = contact ? course.under?.(contact, course.now) ?? -1 : -1;
+      r.release = undefined;
+      r.missed = 0;
+      return false;
+    }
+    // Save the speed on the first lost contact. By the time we confirm
+    // that the gap persists, the piece may have stopped or disappeared.
+    if (!r.missed && r.support !== undefined && r.support >= 0) {
+      r.release = course.speedAt(r.support, at, course.now);
+    }
+    r.missed = (r.missed ?? 0) + 1;
+    if (r.missed < 4) return false;
+    const speed: Vec3 = r.release ?? [0, 0, 0];
+    this.vacate(r);
+    if (r.bones && r.bones.length >= BONES * 12 && m.dying && !m.dying.sever && m.slot >= 0) {
+      for (const f of this.pool) if (!f.man) {
+        f.resume(m, this.rig, r.bones, speed);
+        return true;
+      }
+    }
+    // No solver slot, a severed limb, or a prepared pose. Keep the
+    // existing pose and integrate the flight once per drawn picture.
+    r.free = speed;
+    r.high = high;
+    return true;
+  }
+
   /**
    * The simulation carries the dead on ground that moves and lets them fall when it is gone. A body at rest follows by as much as
    * its place there has changed, without turning. Call it right after Man.sample, while m.position is still that place.
@@ -461,14 +556,42 @@ export class Falls {
       if (!m.frozen && !m.dying?.sleeping) return;
       m.ride = { moving: false, gone: false };
     }
-    const r = m.ride,
-      [x, y, z] = m.position;
+    const r: Rest = m.ride, course = ctx.level.world.course, tick = course.now;
+
+    const [x, y, z] = m.position;
+    if (r.free) {
+      const at = lies(m)!, v = r.free;
+      v[1] -= 9.81 * dt;
+      const dx = v[0] * dt, dz = v[2] * dt;
+      const floor = Math.max(floorAt(ctx, at[0]+dx, at[1]+0.1, at[2]+dz),
+        ctx.level.world.waterHeight?.(at[0]+dx, at[2]+dz) ?? -Infinity);
+      const gap = at[1] - (r.high ?? 0) - floor;
+      r.moving = true;
+      this.shift(m, r, dx, Math.max(-Math.max(0, gap), v[1]*dt), dz);
+      if (gap <= -v[1]*dt) {
+        r.free = r.release = undefined;
+        r.at = [x, y, z];
+        r.rides = false;
+        r.tick = tick;
+        r.missed = 0;
+        r.support = -1;
+        r.next = tick;
+      }
+      return;
+    }
     if (!r.at) {
       r.at = [x, y, z];
+      r.tick = tick;
+      r.next = tick + 1 + m.id % 8;
       const at = lies(m);
-      if (at) r.high = at[1] - floorAt(ctx, at[0], at[1] + 0.1, at[2]);
-      r.tick = ctx.level.world.course.now;
+      if (at) this.unsupported(m, r, ctx, at);
       return;
+    }
+    if (!r.gone && r.rides !== false && tick !== r.tick &&
+        (tick >= (r.next ?? 0) || r.missed || (r.support !== undefined && r.support >= 0 && course.moving(r.support)))) {
+      r.next = tick + 8;
+      const at = lies(m);
+      if (at && this.unsupported(m, r, ctx, at)) return;
     }
     // Apart from the game's man only the floor he lies on carries him, and what he lay on may be gone.
     if (r.rides === false) {
@@ -497,6 +620,7 @@ export class Falls {
     r.at[2] = z;
     r.moving = true;
     // His body may have come to rest lower than the simulation had him then. It must not end up inside the ground.
+    r.tick = tick;
     const low = r.bones ? m.chest : m.dying,
       from = r.bones ? m.chest[1] - 0.1 : (m.dying?.y ?? y),
       ground = low ? floorAt(ctx, (r.bones ? m.chest[0] : m.dying!.x) + dx, y + 0.5, (r.bones ? m.chest[2] : m.dying!.z) + dz) : y;
@@ -527,7 +651,14 @@ export class Falls {
     // One more upload after the last move, as above.
     if (was && !r.moving && r.bones) this.riders.push(m);
   }
+  private vacate(r: Rest) {
+    if (!r.footprint) return;
+    for (const [k, top] of r.footprint) if (this.pile.get(k) === top) this.pile.delete(k);
+    r.footprint = undefined;
+    r.base = undefined;
+  }
   private shift(m: Man, r: Ride, dx: number, dy: number, dz: number) {
+    this.vacate(r);
     if (r.bones) {
       for (const p of [m.head, m.chest]) {
         p[0] += dx;

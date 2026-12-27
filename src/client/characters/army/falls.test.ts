@@ -463,3 +463,67 @@ test('a bullet lifts nobody: one foot stays within 12 centimetres of the ground 
           }
   assert.deepEqual(rows, []);
 });
+
+for (const edge of [false, true]) test('a resting body falls ' + (edge ? 'outside the edge of a bridge' : 'when the floor disappears under him'), () => {
+  const course = { now: 0, under: () => -1, carry: () => false };
+  let floor = edge ? 0 : 4;
+  const c = { ...ctx(), world: { groundHeight: () => floor }, level: { world: { course } } } as unknown as ClientContext;
+  const renderer = crowd(), falls = new Falls(renderer), m = soldier();
+  const d = fire(m, c);
+  m.alive = false;
+  m.frozen = d.sleeping = true;
+  m.position = [2, 4, -5];
+  d.x = 0; d.y = 4; d.z = -5;
+  falls.ride(m, c);
+  floor = 0;
+  let last = d.y;
+  for (let i = 0; i < 120; i++) {
+    course.now = Math.floor(i / 2);
+    falls.ride(m, c);
+    assert.ok(last >= d.y && last - d.y < 0.16, 'no snap');
+    last = d.y;
+  }
+  assert.ok(d.y >= 0 && d.y < 0.01, 'still aloft at ' + d.y);
+  assert.equal(m.position[1], 4);
+});
+
+test('a sleeping pose takes the speed of the deck on its last moving tick just once', () => {
+  const course = {
+    now: 0, under: () => course.now ? -1 : 0, moving: () => course.now === 1,
+    speedAt: (_: number, _p: Vec3, tick: number) => [tick === 1 ? 3 : 0, 0, 0],
+  };
+  const c = { ...ctx(), world: { groundHeight: () => course.now ? 0 : 2 }, level: { world: { course } } } as unknown as ClientContext;
+  const falls = new Falls(crowd()), m = soldier(), d = fire(m, c);
+  m.alive = false;
+  m.frozen = d.sleeping = true;
+  m.position = [0, 2, -5];
+  d.x = 0; d.y = 2; d.z = -5;
+  for (let i = 0; i < 120; i++) {
+    course.now = Math.floor(i / 2);
+    falls.ride(m, c);
+  }
+  assert.ok(d.x > 1.8 && d.x < 2 && d.y === 0, 'land from two metres at 3 m/s, got ' + [d.x, d.y]);
+});
+
+test('a shallow drop clears his own pile entry and starts every joint where it stopped', () => {
+  const course = { now: 0, under: () => -1 };
+  let floor = 0.55, rows = new Float32Array(0);
+  const c = { ...ctx(), world: { groundHeight: () => floor },
+    level: { world: { course, waterHeight: () => -Infinity, panelsNear: () => [] } } } as unknown as ClientContext;
+  const renderer = crowd(), falls = new Falls(renderer), m = soldier();
+  renderer.setBones = (_slot, b) => { rows = b.slice(); };
+  m.position = [0, floor, -5];
+  falls.start(m, renderer, 0, fire(m, c));
+  m.alive = false;
+  for (let i = 0; i < 450 && !m.frozen; i++) falls.update(dt, c, renderer);
+  assert.ok(m.frozen && m.ride?.bones && !m.dying!.sever);
+  const first = rows.slice(), y = m.chest[1];
+  falls.ride(m, c);
+  floor = 0;
+  while (++course.now < 16 && !m.physics) falls.ride(m, c);
+  assert.ok(m.physics);
+  falls.update(dt, c, renderer);
+  assert.ok(rows.length && rows.every((x, i) => Math.abs(first[i] - x) < 0.004), 'no new impulse or rotation');
+  for (let i = 0; i < 450 && !m.frozen; i++) falls.update(dt, c, renderer);
+  assert.ok(m.frozen && m.chest[1] < y - 0.35, 'the old pile did not catch him');
+});
