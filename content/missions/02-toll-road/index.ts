@@ -294,7 +294,7 @@ const always: Beat[] = [
 
 export default {
   id: '02-toll-road', voices,
-  /* The three trees that stood where they built the ramp: cut for it. */ felled: FELLED,
+  /* The four trees that stood where they built the ramp: cut for it. */ felled: FELLED,
   day: 1,
   contingent: 'household',
   start: starts[0],

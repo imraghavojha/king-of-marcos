@@ -56,3 +56,8 @@ test('no tree stands in what they felled', { skip }, () => {
     assert.ok(far > 1.1, `${id} and the tree at ${t[0].toFixed(1)}, ${t[2].toFixed(1)}: ${far.toFixed(2)} m`);
   }
 });
+test('no tree of the town stands in the ramp', { skip }, () => {
+  // Its side is 4.6 m from its middle, and a live oak leans: one with 7 cm of room at its foot went through the wall higher up.
+  for (const t of trunks()) if (!felled.some(([x, z]) => Math.hypot(t[0] - x, t[2] - z) < 0.5) && t[0] > 2640 && t[0] < 2722 && t[1] < -28)
+    assert.ok(Math.abs(t[2] + 428) - t[3] > 5.1, `the tree at ${t[0].toFixed(1)}, ${t[2].toFixed(1)} grows into it`);
+});

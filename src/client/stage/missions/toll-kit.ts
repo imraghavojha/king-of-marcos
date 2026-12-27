@@ -126,7 +126,7 @@ function chips(p: Part, x: number, z: number, many: number) {
  * What gets the grain, the weave and the mud of `material()` in ../bowl/kit.ts: cloth and wood that stand on the ground. The mud there reaches
  * almost a metre up from a model's own foot, so nothing small, nothing that is carried or lies on something, and nothing of tin.
  */
-export const rough = new Set<string>(['tollTentA', 'tollTentB', 'tollTentC', 'tollFallen', 'tollScrap', 'tollLeaf', 'tollWicket', 'tollPatch', 'tollPallets', 'tollTree', 'tollTrunk', 'tollStump', 'tollDesk', 'tollCart', 'tollBatteries', 'tollWashing', 'tollPicket'] satisfies (keyof typeof tollKit)[]);
+export const rough = new Set<string>(['tollTentA', 'tollTentB', 'tollTentC', 'tollFallen', 'tollScrap', 'tollLeaf', 'tollWicket', 'tollPatch', 'tollPallets', 'tollTree', 'tollTrunk', 'tollCrown', 'tollStump', 'tollDesk', 'tollCart', 'tollBatteries', 'tollWashing', 'tollPicket'] satisfies (keyof typeof tollKit)[]);
 export const tollKit = {
   tollLeaf(p: Part) {
     // Roof beams on end, no two alike, sharpened with an axe.
@@ -451,6 +451,23 @@ export const tollKit = {
     timber(p, 6.9, mid, (t, r) => thick(t) * (1 + 0.05 * Math.sin(2 * r + t * 5) + knots.reduce((n, [k, a]) => n + 0.34 * Math.exp(-(((t - k) * 6.9) ** 2) / 0.05 - (1 - Math.cos(r - a)) * 5), 0)), [0.2, 0.15], 1.3);
     for (const [i, [k, a]] of knots.entries()) { const [x, y, z] = mid(k), r = thick(k), l = r + 0.1 + 0.07 * Math.abs(w(i, 3)), o = new Vector3(0.5, Math.sin(a), Math.cos(a)).normalize(), wood = 0.1 - i * 0.008, e = (q: number): Vec3 => [x + o.x * q, y + o.y * q, z + o.z * q]; timber(p, l, (t) => e(r * 0.6 + t * (l - r * 0.6)), () => wood, [0, 0.05], i, 16); }
     chips(p, -3.75, 0.1, 26); chips(p, 3.6, 0, 14);
+  },
+  /** The top of one, thrown on its side: a limb that forks, bare in December, with the ends hacked short and the twigs under it broken. 5 m, cut end at -x. */
+  tollCrown(p: Part) {
+    const mid = (t: number): Vec3 => [-2.4 + 4.7 * t, 0.17 + 0.3 * t * t + 0.05 * Math.sin(t * 9), 0.16 * Math.sin(t * 5.2)], thick = (t: number) => 0.2 - 0.14 * t;
+    timber(p, 4.7, mid, (t, r) => thick(t) * (1 + 0.06 * Math.sin(2 * r + t * 6)), [0.12, 0.04], 2.7, 40);
+    for (let i = 0; i < 11; i++) {
+      const t = 0.24 + i * 0.066, from = mid(t), side = i % 2 ? 1 : -1, long = (1.55 - 0.75 * t) * (1 + 0.22 * w(i)), up = i % 3 ? 0.35 + 0.35 * Math.abs(w(i, 3)) : -0.02, thin = thick(t) * 0.52;
+      // They leave it forward, bend up, and the ones below lie on the ground.
+      const arm = (q: number): Vec3 => [from[0] + long * (0.72 * q + 0.12 * q * q), Math.max(thin * 0.8, from[1] + long * up * q + 0.16 * long * q * q * (up > 0 ? 1 : -1)), from[2] + side * long * (0.66 * q - 0.1 * q * q)];
+      timber(p, long, arm, (q) => thin * (1 - 0.62 * q), [0, 0.03], i + 3, 12);
+      for (let k = 0; k < 4; k++) {
+        const a = arm(0.4 + 0.17 * k), l = 0.62 - 0.07 * k, turn = (k % 2 ? 1 : -1) * 0.5 + 0.3 * w(i * 4 + k), b: Vec3 = [a[0] + l * (0.7 - 0.2 * Math.abs(turn)), Math.max(0.03, a[1] + l * (0.32 + 0.3 * w(k + i, 3))), a[2] + l * (side * 0.35 + turn)];
+        p.rod(0x3b322a, a, b, 0.03);
+        for (const n of [-1, 1]) { const m: Vec3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; p.rod(0x3b322a, m, [m[0] + 0.24, Math.max(0.02, m[1] + 0.12 * w(i + k, 5) + 0.06), m[2] + n * 0.2], 0.014); }
+      }
+    }
+    chips(p, -2.7, 0, 16);
   },
   /** What they left of one: knee high, cut from two sides, a splinter where it broke, roots running into the ground. */
   tollStump(p: Part) {
