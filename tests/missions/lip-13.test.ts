@@ -16,7 +16,7 @@ function falls(a: number, tilted: boolean) {
   c.state.gone = [0]; c.state.shut = c.state.shut.filter((id) => id !== 'lip');
   c.state.starts[KEEP] = g.s.time - 900; if (tilted) c.state.thens[KEEP] = g.s.time - 144;
   // The parapet it came down on is gone.
-  const w = g.world; for (const x of [15.8, 10.5]) w.boxes.forEach(({ panel, b }, j) => { if (panel.kind === 'wall' && Math.hypot(...panel.center.map((v, k) => v - edge(x, 0, 25.3)[k])) < 1.2) g.runtime.act({ collapse: b, panels: [j - w.panelBase(b)!] }); });
+  const w = g.world; for (const x of [15.8, 10.5]) w.boxes.forEach(({ panel, b }, j) => { if (panel.kind === 'wall' && Math.hypot(...panel.center.map((v, k) => v - edge(x, 0, 25.3)[k])) < 1.2) g.runtime.act({ collapse: b, panels: [j - w.panelBase(b)!], alone: true }); });
   let lee = g.s.people.find((h) => h.id === 'lee');
   if (!lee) { g.runtime.act({ person: 'lee', kind: 'student', at: [-615.8, 24.91, -36.9] }); lee = g.s.people.find((h) => h.id === 'lee'); }
   const out = { a, tilted, caught: false, up: false, at: a, him: 9, held: 9, lee: 9 }, near = (q: number[], heights: number[]) => Math.min(...heights.map((h) => c.near(KEEP, q[0], q[1] + h, q[2]))) - BODY;

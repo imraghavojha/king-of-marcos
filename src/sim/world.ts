@@ -762,11 +762,11 @@ export class World implements MovementWorld {
     const base = this.offsets.get(building);
     return base !== undefined && this.boxes[base]?.b === building ? base : undefined;
   }
-  collapse(fx: Effects, b: number, ids?: number[]) {
+  collapse(fx: Effects, b: number, ids?: number[], alone = false) {
     const base = this.offsets.get(b);
     if (base === undefined) return;
     for (let i = base; i < this.boxes.length && this.boxes[i].b === b && this.boxes[i].owner === i; i++)
-      if (!ids || ids.includes(i - base)) this.damage(fx, i, Infinity, [0, -10, 0], this.boxes[i].panel.center);
+      if (!ids || ids.includes(i - base)) this.damage(fx, i, Infinity, [0, -10, 0], this.boxes[i].panel.center, alone);
   }
   /** Stop a vertical fall at the first solid floor, stair or roof. */
   sheltered(x: number, y: number, z: number, from: number) {
@@ -819,7 +819,7 @@ export class World implements MovementWorld {
     const p = this.boxes[i].panel;
     return this.hp[i] === 0 && p.kind === 'partition' && p.surface === 'drywall' && !this.hiddenHp.has(i);
   }
-  damage(fx: Effects, i: number, amount: number, impulse: Vec3, point: Vec3) {
+  damage(fx: Effects, i: number, amount: number, impulse: Vec3, point: Vec3, alone = false) {
     if (this.boxes[i].owner !== i) {
       const owner = this.boxes[i].owner;
       if (!this.boxes[owner].panel.furnishing) return false;
@@ -835,7 +835,7 @@ export class World implements MovementWorld {
     if (!shot) fx.events.push({ type: 'panelBreak', building: box.b, panel: box.id, point, impulse, seed: fx.random() });
     const queue = this.queue;
     queue.length = 0;
-    queue.push(i);
+    if (!alone) queue.push(i);
     const panels: number[] = [];
     let mass = 0;
     for (let j = 0; j < queue.length; j++) {

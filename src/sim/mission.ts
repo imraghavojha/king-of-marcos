@@ -131,7 +131,8 @@ export type Action =
   | { weather: WeatherId; hour?: number }
   /** must: he cannot go on without it. It waits for its turn instead of being dropped (client/core/turns.ts). For questions he answers, and where he has to be. */
   | { line: string; speaker: string; must?: boolean }
-  | { collapse: number; panels?: number[] }
+  /** `alone`: what leans on them stands on by itself, like the next piece of a parapet. */
+  | { collapse: number; panels?: number[]; alone?: true }
   | { blast: Vec3 | string; radius: number; kind?: import('./state.ts').Blast; damage?: number }
   | { reward: WeaponId | 'heal' | 'repair' | 'ammo' | import('../shared/toss.ts').Junk; at: Vec3 | string }
   | { alert: boolean }

@@ -445,7 +445,7 @@ export class Runtime implements MissionContext {
       s.weather = action.weather;
       s.hour = action.hour ?? s.hour;
     } else if ('line' in action) g.events.push({ type: 'line', speaker: action.speaker, id: action.line, ...(action.must && { must: true }) });
-    else if ('collapse' in action) g.world.collapse(g, action.collapse, action.panels);
+    else if ('collapse' in action) g.world.collapse(g, action.collapse, action.panels, action.alone);
     else if ('blast' in action)
       explode(g, g.point(action.blast), action.radius, action.kind ?? 'boulder', action.damage);
     else if ('reward' in action) s.pickups.push({ reward: action.reward, position: g.point(action.at) });

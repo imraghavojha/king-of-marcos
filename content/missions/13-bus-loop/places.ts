@@ -1,7 +1,7 @@
 import type { CompiledBuilding, Panel } from '../../../src/shared/city.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { polygon } from '../../../src/sim/region.ts';
-import { edge } from './bridge.ts';
+import { edge, RUIN } from './bridge.ts';
 
 // Heights: level 1 is 5.12, level 2 is 9.56, level 3 is 14.27. The loop is 13 to 14, the garage 14.05 to 24.91.
 const spot = (center: Vec3, radius = 4, height = 2.25) => ({ center, radius, height });
@@ -126,7 +126,10 @@ export const RAMP: { at: Vec3; yaw: number }[] = [
   ...Array.from({ length: 4 }, (_, i) => ({ at: edge(4.5, -14.7 - i * 1.66), yaw: 0.781 })),
 ];
 const ramp = RAMP.map(({ at: [x, y, z], yaw }): Panel => ({ kind: 'rail', surface: 'metal', build: 'railing', storey: 0, center: [x, y + 0.52, z], half: [0.83, 0.54, 0.035], yaw, pitch: 0, health: 300, mass: 30, need: 0, supports: [], outline: null, opening: null }));
+/** What is left at the right end of the parapet once the bridge has come through it (`RUIN`). It stands inside the whole one, so until then nobody can meet it. */
+const ruin: Panel = { kind: 'wall', surface: 'concrete', build: 'concrete', storey: 0, center: edge((RUIN[0] + RUIN[1]) / 2, 0.02, 25.25), half: [(RUIN[1] - RUIN[0]) / 2, 0.53, 0.13], yaw: 2.352, pitch: 0, health: 9000, mass: 900, need: 0, supports: [], outline: null, opening: null };
 export const structures: CompiledBuilding[] = [
+  { id: 130005, name: 'End of the parapet', hero: false, enterable: false, min: [-616, 24, -52], max: [-608, 27, -44], panels: [ruin] },
   { id: 130004, name: 'Rail at the ramp', hero: false, enterable: false, min: [-640, 24, -85], max: [-580, 27, -10], panels: ramp },
   { id: 130003, name: 'What they hid behind', hero: false, enterable: false, min: [-660, 24, -90], max: [-570, 27, 20], panels: cover },
   { id: 130002, name: 'Stair railing', hero: false, enterable: false, min: [-610, 13, -7], max: [-605, 27, -2], panels: railing },

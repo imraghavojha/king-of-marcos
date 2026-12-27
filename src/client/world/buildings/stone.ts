@@ -42,6 +42,8 @@ export class StoneWall {
   private readonly dustStride: number;
   private base = 0;
   private planned = 0;
+  /** Walls of others inside this one, still solid when it is gone. What they hold stays where it is. */
+  private ruins: Panel[] = [];
   private left = Infinity;
   private right = -Infinity;
   private feet = 0;
@@ -141,6 +143,11 @@ export class StoneWall {
       c = Math.cos(yaw),
       s = Math.sin(yaw);
     const world = ctx.level!.world;
+    this.ruins = [];
+    for (const j of world.around(center[0], center[2], half[0] + 0.5)) {
+      const { panel: p, owner } = world.boxes[j], x = p.center[0] - center[0], z = p.center[2] - center[2];
+      if (owner === j && p !== this.source && p.kind === 'wall' && world.hp[j] > 0 && Math.abs(p.center[1] - center[1]) < half[1] && Math.abs(x * s + z * c) < half[2] && Math.abs(x * c - z * s) < half[0]) this.ruins.push(p);
+    }
     // Keep the ragged ends only where they butt against sound masonry. Never leave
     // the cut suspended over an opening, or across the path of the blow.
     for (let end = 0; end < 2; end++) {
@@ -185,7 +192,7 @@ export class StoneWall {
       // A buried footing should not rise through the deck as the wall breaks.
       const footing = arch && left <= right && y < feet - 0.5 &&
         y <= (ctx.world.floorBelow?.(x, z, feet, true) ?? this.base);
-      f.done = anchored || footing;
+      f.done = this.held(x, z) || anchored || footing;
       if (f.done) continue;
       f.start = Math.max(0, distance - radius * 0.9) / 18 + f.delay;
       const force = f.power * (0.75 + 5.2 / (1 + distance * 0.6));
@@ -228,6 +235,9 @@ export class StoneWall {
     this.planned = end;
   }
 
+  private held(x: number, z: number) {
+    return this.ruins.some((p) => Math.abs((x - p.center[0]) * Math.cos(p.yaw) - (z - p.center[2]) * Math.sin(p.yaw)) < p.half[0]);
+  }
   /** First support is computed at the landing point. Use the actual lowest vertex,
    * not the centre of the slab or its bounding box (especially the arch). */
   update(clock: number, ctx: ClientContext, puff: (at: Vec3, drift?: Pick<Flight, 'dx' | 'dz'>) => void) {

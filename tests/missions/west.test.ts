@@ -235,11 +235,15 @@ test('it hangs until somebody who is still outside the wall is back on the roof,
   g.runtime.activate(g.mission.props!.findIndex((p) => p.id === 'eye'));
   for (let n = 0; n < 200 && step(g) !== 'tips'; n++) watch(g, 0.1, aboard(0, 12, 0));
   assert.equal(step(g), 'tips');
+  // It does not begin while somebody hangs there (lip-13.test.ts), so he goes over the edge when it is on its way.
+  for (let n = 0; n < 30 && fallen() < 0.3; n++) watch(g, 0.1, aboard(0, 12, 0));
   // He hangs on the edge, two metres below it.
   watch(g, 7.5, edge(11, 0.6, 22.9));
   assert.equal(step(g), 'tips');
   assert.ok(Math.abs(fallen() - 4.8) < 0.1, 'it did not wait: ' + fallen());
-  watch(g, 1);
+  // The broken edge reaches as far as here now: left alone he would go on hanging on it.
+  delete g.s.players[0].stunt;
+  watch(g, 1, edge(11, -1.5));
   assert.equal(step(g), 'falls');
   // Its sounds are counted from this step (told.ts), so it may not have waited anywhere else.
   assert.ok(fallen() > 4.7 && fallen() < 5.9, 'it is at ' + fallen());

@@ -31,8 +31,10 @@ const blocks: Block[] = [
   // Wet hides over boards on three sides. The fourth is open, so that one can see how it is held together.
   wood([0, 5.4, -2.5], [2.1, 4.9, 0.07]), ...both.map((x) => wood([x * 2.2, 6.2, 0], [2.3, 5.2, 0.07], { yaw: Math.PI / 2 })),
   ...[4, 8].map((y) => wood([0, y, 0], [2.1, 0.09, 2.3])), wood([0, 0.9, 0], [2.4, 0.22, 2.7]),
-  // The fighting floor, and the bridge: nine metres of oak without a rail.
+  // The fighting floor, and the bridge: nine metres of oak without a rail,
   wood([0, TOP - 0.15, 0], [2.35, 0.15, 2.65]), wood([0, TOP - 0.15, -7.05], [1.9, 0.15, 4.5], { torn: ['z0'] }),
+  // but for one shield on its right side at the end: nobody is caught there, so nobody steps off it beside the wall.
+  wood([1.84, TOP + 0.52, -9.25], [0.06, 0.52, 1.4]),
   wood([0, TOP + 0.65, 2.55], [2.35, 0.65, 0.08]), ...both.map((x) => wood([x * 2.3, TOP + 0.45, 0.6], [1.9, 0.45, 0.07], { yaw: Math.PI / 2 })),
   // The beam with the iron eye. Over their heads one more floor for the bowmen, behind hides, and the roof.
   wood([0, TOP + 1.42, 2.4], [2.1, 0.12, 0.14]), wood([0, 15.2, 0], [2.5, 0.12, 2.8]),
@@ -73,6 +75,9 @@ const lean = (t: number, angle: number, ease: Key['ease']): Key => {
 };
 /** Seconds into its fall at which it hangs still for a moment. The sounds of the rest are counted from there (`tower/falls` in told.ts). It stays like that until everybody stands on the roof again (`home`). */
 const HANGS = 4.8;
+/** Metres along the edge, from the right side of the bridge to the side wall at 18.4: there the end of the parapet stands on, broken but as high as it was. Nobody is caught
+ * so near the bridge, so nobody may fall there. Solid in places.ts, and stone.ts leaves the stones in it where they are. */
+export const RUIN = [17, 18.4] as const;
 export const course: CourseDef = {
   pit: -30,
   pieces: [
@@ -166,7 +171,7 @@ export function tower(c: C) {
   }
   if (c.big === 'rams') quake(c);
   // Before that the parapet stands on it, and nobody can take hold of the floor behind it.
-  if (since(c, 'big/rammed') >= 0 && state.shut.includes('lip')) c.act({ course: 'lip', open: true });
+  if ((since(c, 'big/rammed') >= 0 || c.id !== 'tower') && state.shut.includes('lip')) c.act({ course: 'lip', open: true });
   waits(c);
   // While somebody hangs on the edge or climbs back over it, nobody watches a tower. It hangs too, and its beams creak.
   if (c.big === 'taut') mark(c, 'taut/began');
@@ -267,9 +272,10 @@ function clearDecks(c: C, near: number) {
 function crush(c: C) {
   const w = host(c).world;
   // Its left side comes down on the joint at 13.15: the piece beside it goes too, 7.9 to 18.4 m in all.
+  // Alone: in the plan of the garage the side wall of the gap at 18.4 leans on it, and fell with it, so that the roof was open there for another five metres.
   for (const [x, y, z] of [edge(15.8, 0, 25.3), edge(10.5, 0, 25.3)]) for (const j of w.around(x, z, 3.4)) {
     const { panel, owner, b } = w.boxes[j];
-    if (panel.kind === 'wall' && owner === j && w.hp[j] > 0 && Math.hypot(panel.center[0] - x, panel.center[1] - y, panel.center[2] - z) < 1.2) c.act({ collapse: b, panels: [j - w.panelBase(b)!] });
+    if (panel.kind === 'wall' && owner === j && w.hp[j] > 0 && Math.hypot(panel.center[0] - x, panel.center[1] - y, panel.center[2] - z) < 1.2) c.act({ collapse: b, panels: [j - w.panelBase(b)!], alone: true });
   }
 }
 

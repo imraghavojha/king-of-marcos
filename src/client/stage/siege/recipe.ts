@@ -147,6 +147,9 @@ export const PARTS: Record<string, Draw> = {
   bridgeTip(b) {
     for (const x of both) b.beam('wood', dark, [x * 1.55, 11.55, -7.4], [x * 1.55, 11.55, -11.2], 0.26, 0.3, 0, 0.16);
     boards(b, 72, 11, (i, t) => [-1.92 + 3.84 * t, TOP - 0.035, -7.65 - i * 0.375], { w: 0.06, h: 0.355, miss: 0, joints: 1 });
+    // The one shield that is left on it, as high as a man's belt, on the right side beside the wall. Solid in `blocks`.
+    boards(b, 73, 3, (i, t) => [1.84, TOP + 0.19 + i * 0.345, -10.62 + 2.75 * t], { w: 0.33, miss: 0, joints: 1 });
+    for (const z of [-10.35, -9.25, -8.1]) b.beam('wood', dark, [1.76, TOP - 0.1, z], [1.76, TOP + 1.08, z], 0.09, 0.1, 0, 0.05);
     if (b.fine === 2) return;
     for (let i = 0; i < 5; i++) b.beam('wood', raw, [-1.5, TOP + 0.012, -7.9 - i * 0.8], [1.5, TOP + 0.012, -7.9 - i * 0.8], 0.09, 0.05);
     // Iron claws that bite into the parapet, and a splintered end.

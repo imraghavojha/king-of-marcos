@@ -28,7 +28,7 @@ function lies(seed: number, reach: [number, number] | null) {
       const specs: PanelSpec[] = [];
       for (const a of [15.8, 10.5]) w.boxes.forEach(({ panel, b }, j) => {
         if (panel.kind !== 'wall' || Math.hypot(...panel.center.map((v, k) => v - edge(a, 0, 25.3)[k])) > 1.2) return;
-        g.runtime.act({ collapse: b, panels: [j - w.panelBase(b)!] });
+        g.runtime.act({ collapse: b, panels: [j - w.panelBase(b)!], alone: true });
         specs.push({ build: panel.build, kind: 'wall', center: [...panel.center], half: [...panel.half], yaw: panel.yaw, pitch: panel.pitch, mass: 1800, outline: null, opening: null, outer: look, inner: look, slabs: [] } as unknown as PanelSpec);
       });
       assert.equal(specs.length, 2);
