@@ -4,7 +4,7 @@ import { inside } from '../../../src/sim/region.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { cast, doing, engage, hurt, leave, one, play, rise, seek, tell, towards, type Step } from './cast.ts';
 import { lines, type Said } from './lines.ts';
-import { areas, DOCK, JUDGE, VIEW } from './places.ts';
+import { ANSWER, areas, DOCK, JUDGE, VIEW } from './places.ts';
 import { flat, say, slots, stopped } from './trial.ts';
 
 // The market in the snow. Hood up, weapons under the coat. One learns by standing next to people who are talking, and one
@@ -58,12 +58,17 @@ const among = (p: PlayerState) => p.health > 0 && p.vehicle === null && (inside(
 export const low = (p: PlayerState) => p.stance === 'crouch' || p.stance === 'slide' || p.stance === 'dive';
 
 // ---- The sergeant
-const ROUND: Vec3[] = [[-207, -24.8, 691], [-203.5, -25.4, 710], [-207.5, -26.3, 725.4], [-200, -26.4, 723.5]];
+const ROUND: Vec3[] = [[-207, -24.8, 691], [-202, -25.4, 711], [-207.5, -26.3, 725.4], [-200, -26.4, 723.5]];
 const WALKS = 0, COMES = 1, LOOKS = 2, GOES = 3;
 function hoods(c: C) {
   const { counters } = c, g = host(c), v = g.s.army.view, [boss, mate] = cast(c, 'hoods');
   if (boss === undefined) return;
-  const now = counters['hoods/does'] ?? WALKS, set = (n: number) => { counters['hoods/does'] = n; counters['hoods/at'] = c.tick; }, t = since(c, 'hoods/at'), here: Vec3 = [v.x[boss], v.y[boss], v.z[boss]];
+  const now = counters['hoods/does'] ?? WALKS, t = since(c, 'hoods/at'), here: Vec3 = [v.x[boss], v.y[boss], v.z[boss]];
+  const set = (n: number) => {
+    counters['hoods/does'] = n;
+    counters['hoods/at'] = c.tick;
+    if (n === GOES) c.act({ signal: 'hoods/goes' });
+  };
   const p = c.players[counters['hoods/who'] ?? 0] ?? c.players[0];
   if (mate !== undefined) { if (kneeling(c, here)) doing(c, mate, 'kneel', DOCK); else if (flat([v.x[mate], 0, v.z[mate]], here) > 1.9) seek(c, 'mate', mate, by(here, 0.9, 1.1), 1.7); else doing(c, mate, 'stand', now >= COMES && now < GOES ? p.position : by(here, 0, -8)); }
   if (now === WALKS) {
@@ -150,6 +155,9 @@ export function market(c: C) {
     for (const talk of TALKS) if (t > 0.8 && cast(c, talk.id).length) { if (stopped(c)) leave(c, talk.id, AWAY, 4.4); else rise(c, talk.id); }
     return;
   }
+  // Address the person called, then listen to the judge before the next name.
+  const t = age(c);
+  for (const i of cast(c, 'reader')) doing(c, i, t >= 0 && t < 3 ? 'talk' : 'stand', t < 8 ? (counters.name ? ANSWER : DOCK) : JUDGE);
   coat(c);
   rail(c);
   knees(c);
@@ -176,12 +184,14 @@ function one2one(c: C, talk: Talk) {
     if (line) c.act(line[1]);
     if (n >= LONG * 30 - 1) tell(c, 'heard/' + talk.id);
   }
-  const says = talk.says[Math.min(talk.says.length - 1, Math.floor(Math.max(0, n - 12) / BEAT))][0], shows = n > 0 && !done && n % BEAT > 45;
+  const says = talk.says[Math.min(talk.says.length - 1, Math.floor(Math.max(0, n - 12) / BEAT))][0], shows = busy && n % BEAT >= 42 && n % BEAT < 60;
   men.forEach((i, k) => {
     if (host(c).s.army.hp[i] <= 0) return;
     if (reading) { if (towards(c, i, talk.at[k])) doing(c, i, 'kneel', DOCK); return; }
     // At each other, and at what they are talking about. At whoever stands between them.
-    const step: Step = close ? [0, 'stand', talk.at[k], close.position] : shows && k === says ? [0, 'point', talk.at[k], talk.to] : [0, 'talk', talk.at[k], talk.at[1 - k]];
+    const step: Step = close ? [0, 'stand', talk.at[k], close.position]
+      : shows && k === says ? [0, 'point', talk.at[k], talk.to]
+      : [0, k === says && busy ? 'talk' : 'stand', talk.at[k], shows && n % BEAT > 50 ? talk.to : talk.at[1 - k]];
     play(c, talk.id, k, [step], 0);
   });
 }
@@ -206,7 +216,7 @@ export function placed(c: C): number {
 
 export const stalls: Action[] = [
   one('rows', 'looter', TALKS[0].at[0]), one('rows', 'levy', TALKS[0].at[1]),
-  one('rope', 'porter', TALKS[1].at[0]), one('rope', 'spearman', TALKS[1].at[1]),
+  one('rope', 'looter', TALKS[1].at[0]), one('rope', 'spearman', TALKS[1].at[1]),
   one('chair', 'levy', TALKS[2].at[0]), one('chair', 'spearman', TALKS[2].at[1]),
   one('book', 'levy', TALKS[3].at[0]), one('book', 'penitent', TALKS[3].at[1]),
   one('hoods', 'sergeant', ROUND[0]), one('hoods', 'levy', by(ROUND[0], 0.9, 1.1)),

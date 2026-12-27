@@ -1,0 +1,208 @@
+import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
+import type { Campaign, Captain } from '../campaign.ts';
+import { ranks } from './ranks.ts';
+import { areas, aisles, EAST, files, inStakes, ladders, mass, start, starts, structures, WEST } from './places.ts';
+import { atQuad, atWall, decided, hour, keepers, openQuad, quad, wall } from './night.ts';
+import { fray } from './fray.ts';
+import { atBreach, big, breach, course, ruins } from './breach.ts';
+import { friends } from './friends.ts';
+import { hill } from './hill.ts';
+import { king, morning, release, wayUp } from './king.ts';
+import { mark, since } from '../06-home-court/host.ts';
+import { ladderProps } from './ladders.ts';
+import { lines, voices } from './lines.ts';
+import { life, lifeProps, lifeSetup } from './life.ts';
+
+// The last night of the siege, and the morning after it. PLAN.md has the reasons, NOTES.md says what is where.
+type C = MissionContext;
+const cue = (signal: string): Action => ({ signal });
+/** Not an event: something that lives while its act runs. */
+const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { for (const part of parts) part(c); return false; }, actions: [] });
+const inAisle = (x: number, z: number) =>
+  aisles.some((way) => way.slice(1).some((b, i) => {
+    const a = way[i], dx = b[0] - a[0], dz = b[2] - a[2], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - a[0] - t * dx, z - a[2] - t * dz) < 2.6;
+  }));
+
+const camp: Encounter[] = [
+  { id: 'camp', contingent: 'pilgrims', units: ['levy', 'spearman', 'levy', 'penitent'] },
+  { id: 'pavises', contingent: 'redBoar', units: ['pavise', 'crossbowman', 'levy', 'manAtArms'] },
+  { id: 'household', contingent: 'household', units: ['knight', 'manAtArms', 'spearman'] },
+  { id: 'guildmen', contingent: 'guild', units: ['climber', 'firePot', 'engineer', 'manAtArms'] },
+];
+const CAPTAINS = {
+  orsola: ['orsolaCaptain', 'trail'],
+  guild: ['guildCaptain', 'comal'],
+  redBoar: ['boarCaptain', 'fire2'],
+  pilgrims: ['pilgrimCaptain', 'fire1'],
+} as const;
+
+export type FirstDay = Mission & { homecoming: Campaign };
+export function firstDay(state: Campaign = {}): FirstDay {
+  const freed = state.freed, fighting = (Object.keys(CAPTAINS) as Captain[]).filter((house) => (state.captains?.[house] ?? 'fighting') === 'fighting');
+  const siege = alive('siege', wall, quad, (c) => friends(c, freed), (c) => { if ((c.id === 'wall' && c.counters.lamps !== undefined) || c.big === 'hold') fray(c, freed); if (c.id === 'breach') breach(c, freed); else if (c.id === 'quad') ruins(c); }, life);
+  return {
+    id: '16-first-day', voices,
+    // Whatever the host on the hill hears, it stays as it is.
+    unmoved: ['hill'],
+    // The stage reads what earlier missions decided from here, on entry and after a restart.
+    homecoming: { freed: { ...state.freed }, captains: { ...state.captains }, bus: state.bus, car: state.car },
+    day: 15,
+    contingent: 'household',
+    start,
+    starts,
+    yaw: EAST,
+    areas,
+    structures,
+    course,
+    ladders,
+    weapons: ['battleRifle', 'pumpShotgun', 'poleaxe'],
+    objectives: [],
+    setup: [
+      { weather: 'clear', hour: 5.85 },
+      { setProp: 'rack', active: false },
+      { setProp: 'rope', active: false },
+      { setProp: 'bench', active: false },
+      { setProp: 'bar', active: false },
+      { setProp: 'seat', active: false },
+      ...ladderProps.map((p): Action => ({ setProp: p.id, active: false })),
+      { ladder: 'hatch', state: 'disable' },
+      { ladder: 'household', state: 'disable' },
+      ...ranks(files, 'hill', 1250, inAisle),
+      // Four blocks behind the towers. Only seen when something burns.
+      ...ranks(mass, 'mass', 220, inStakes).map((a, i): Action => ('spawn' in a ? { spawn: { ...a.spawn, group: 'mass' + (i % 4), pose: 'guard', yaw: WEST } } : a)),
+      { reward: 'ammo', at: 'soup' },
+      { reward: 'heal', at: [-350, -3.7, 46] },
+      { reward: 'grenadeLauncher', at: [-341.6, -3.7, 41.4] },
+      ...lifeSetup,
+    ],
+    props: [
+      { id: 'basket', at: 'basket', via: 'use', radius: 2.4, actions: [] },
+      { id: 'rack', at: 'rack', via: 'use', radius: 2.6, actions: [] },
+      { id: 'bar', at: 'bar', via: 'use', radius: 2.6, work: 6, actions: [] },
+      { id: 'rope', at: 'rope', via: 'use', radius: 3.2, repeat: true, actions: [] },
+      { id: 'seat', at: 'seat', via: 'use', radius: 1.9, actions: [] },
+      { id: 'bench', at: 'bench', via: 'use', radius: 1.7, actions: [] },
+      ...ladderProps,
+      ...lifeProps,
+    ],
+    acts: [
+      {
+        id: 'wall',
+        goal: 'Hold the wall',
+        region: ['west', 'field'],
+        beacon: atWall,
+        // The siege has its own rhythm. The director only looks after people who leave.
+        quiet: true,
+        arrive: [cue('film/siege')],
+        beats: [siege],
+        nudge: (c) => (c.counters['rack/ready'] !== undefined && c.counters.seen === undefined && !c.used('rack') ? [lines.idleWall] : undefined),
+        done: decided,
+      },
+      {
+        // One way, three minutes. Nobody can walk round it: `quad` only begins behind it.
+        id: 'breach',
+        goal: 'Up on the wall',
+        region: ['west', 'field'],
+        enter: 'done',
+        beacon: atBreach,
+        quiet: true,
+        arrive: [{ setProp: 'rack', active: false }, { reward: 'ammo', at: [-321.8, -6.4, 43.6] }, { reward: 'heal', at: [-322.6, -6.4, 42.6] }],
+        beats: [siege],
+        big,
+        settle: [cue('wall/blown')],
+        done: (c) => c.big === 'over',
+      },
+      {
+        id: 'quad',
+        goal: 'Their signal fire',
+        enter: 'done',
+        // Not our own camp: nobody may be put there any more.
+        region: ['low', 'north', 'south', 'field'],
+        beacon: atQuad,
+        breath: 9,
+        arrive: [
+          { spawn: { unit: 'trebuchet', at: 'engine', group: 'gun', passive: true, contingent: 'guild', yaw: EAST } },
+          { reward: 'ammo', at: 'field1' },
+          { reward: 'heal', at: 'fire1' },
+          { reward: 'ammo', at: 'engineWest' },
+          cue('quad/out'),
+          { setProp: 'rack', active: false },
+          { setProp: 'basket', active: false },
+          { setProp: 'bar', active: true },
+          ...fighting.map((house): Action => ({
+            spawn: { unit: 'boss', boss: CAPTAINS[house][0], at: CAPTAINS[house][1], group: 'captain/' + house, contingent: house, pose: 'guard', wakes: 'seen' },
+          })),
+        ],
+        population: [
+          { id: 'cooks', kind: 'camp', pastime: true, at: 'fire1', count: [5, 6, 8, 9], contingent: 'pilgrims' },
+          { id: 'smiths', kind: 'camp', pastime: true, at: 'fire2', count: [5, 6, 8, 9], contingent: 'redBoar', units: ['crossbowman', 'levy', 'manAtArms'] },
+          { id: 'gunners', kind: 'guard', at: 'engine', count: [3, 4, 5, 6], contingent: 'guild', units: ['engineer', 'engineer', 'manAtArms'], pose: 'work' },
+          { id: 'bows', kind: 'guard', at: [-150.5, -9.6, 3], count: [3, 4, 5, 6], contingent: 'household', units: ['longbowman', 'crossbowman'] },
+          { id: 'lanemen', kind: 'patrol', pastime: true, at: 'lane', count: [3, 4, 5, 6], contingent: 'redBoar' },
+          { id: 'riders', kind: 'horses', at: 'trail', count: [2, 3, 4, 5], contingent: 'orsola' },
+          { id: 'letters', kind: 'camp', pastime: true, at: 'letters', count: [4, 5, 6, 7], contingent: 'pilgrims' },
+          { kind: 'patrol', groups: 2 },
+        ],
+        pressure: { limit: 13, rest: [9, 15], mix: camp, things: { hold: 'stockade' } },
+        beats: [
+          siege,
+          alive('night', keepers, (c) => hour(c, 6.75, 0.006)),
+          { id: 'where', when: (c) => c.elapsed > 6, actions: [lines.fire] },
+          { id: 'engine', gap: 4, when: (c) => !!c.near('engine', 26), actions: [lines.engine] },
+          { id: 'round', gap: 4, when: (c) => c.elapsed > 70 && !c.near('engine', 26) && !c.near('stockade', 14), actions: [lines.round] },
+        ],
+        // Each of them once more at most: in one game it was seven times. Whoever stands at the gate has been told what is there.
+        nudge: (c) => (c.near('stockade', 14) ? undefined : c.near('engine', 40) ? (mark(c, 'again/engine') ? [lines.engine] : undefined) : mark(c, 'again/round') ? [lines.round] : undefined),
+        settle: [cue('stockade/falls')],
+        done: openQuad,
+      },
+      {
+        id: 'hill',
+        goal: 'Old Main',
+        region: ['slope', 'hill'],
+        beacon: 'westDoor',
+        quiet: true,
+        breath: 30,
+        arrive: [{ setProp: 'bar', active: false }, { reward: 'heal', at: 'behind' }, { reward: 'ammo', at: 'behind' }],
+        beats: [alive('host', hill, quad, ruins, life)],
+        nudge: () => [lines.quiet],
+        settle: [cue('sky/opens')],
+        done: (c) => c.inside('westDoor') || c.inside('southDoors') || c.inside('eastPorch') || c.inside('main'),
+      },
+      {
+        id: 'king',
+        goal: 'The king',
+        region: ['main', 'ridge', 'hill'],
+        beacon: wayUp,
+        quiet: true,
+        arrive: [{ weather: 'clear', hour: 7.95 }, { reward: 'heal', at: 'upper' }],
+        beats: [alive('king', (c) => king(c, freed), release, life)],
+        // Before he has asked he goes on by himself.
+        // The surgeon says how it is held, in `king`.
+        nudge: () => undefined,
+        done: (c) => c.id === 'king' && c.counters.sky2 !== undefined && (c.tick - c.counters.sky2) / 30 > 5,
+      },
+      {
+        id: 'class',
+        // Not the town around it: whoever is in there has been put there.
+        region: ['main'],
+        beacon: 'seat',
+        quiet: true,
+        pace: 'walk',
+        arrive: [
+          { director: false },
+          { weaponsLowered: true, allowRaise: false },
+          { setProp: 'seat', active: true },
+          { setProp: 'rope', active: false },
+          { ladder: 'household', state: 'disable' },
+          cue('film/swords'),
+        ],
+        beats: [alive('class', morning, life)],
+        nudge: () => [lines.coming],
+        done: (c) => c.id === 'class' && since(c, 'seated') > 15.5,
+      },
+    ],
+  };
+}
+export default firstDay();

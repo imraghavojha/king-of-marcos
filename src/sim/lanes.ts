@@ -11,12 +11,17 @@ const FLEEING = 7,
   WIDEST = 0.95,
   /** Closer than this they are in each other. Ranks may be placed almost as close on purpose, so not more. */
   ROOM = 0.42,
-  SEEN = 95;
+  SEEN = 95,
+  /** Metres to the side in one step at most. When his line turned, or a wall came up beside it, he stood a metre further on in the next picture. */
+  SIDESTEP = 0.11;
 const cells = new Map<number, number>();
 let chain = new Int32Array(0),
   // In this tick: something solid beside him.
   walled = new Uint8Array(0),
-  still = new Uint8Array(0);
+  still = new Uint8Array(0),
+  // Where beside his line he was in the last picture.
+  wasX = new Float32Array(0),
+  wasZ = new Float32Array(0);
 
 /** Is somebody else moving him along a way? Some missions do that with men who are told to stand. */
 function moved(g: Game, i: number) {
@@ -27,7 +32,13 @@ function moved(g: Game, i: number) {
 export function leaveLanes(g: Game) {
   const a = g.s.army,
     b = a.view;
+  if (wasX.length < b.count) {
+    wasX = new Float32Array(b.id.length);
+    wasZ = new Float32Array(b.id.length);
+  }
   for (let i = 0; i < b.count; i++) {
+    wasX[i] = a.laneX[i];
+    wasZ[i] = a.laneZ[i];
     if (!a.laneX[i] && !a.laneZ[i]) continue;
     // Whoever has got up stays where he is seen.
     if (a.hp[i] > 0 && b.pose[i]) {
@@ -63,7 +74,7 @@ export function takeLanes(g: Game) {
     for (const p of s.players) if (Math.abs(p.position[0] - b.x[i]) < SEEN && Math.abs(p.position[2] - b.z[i]) < SEEN) near = true;
     if (!near) continue;
     walled[i] = 0;
-    if (a.lane[i] || a.lag[i]) put(i);
+    if (a.lane[i] || a.lag[i] || wasX[i] || wasZ[i]) put(i);
     still[i] = goes ? 0 : 1;
     const u = Math.floor(b.x[i] / 0.8),
       v = Math.floor(b.z[i] / 0.8);
@@ -103,12 +114,19 @@ export function takeLanes(g: Game) {
     chain[i] = cells.get(key) ?? -1;
     cells.set(key, i);
   }
-  /** Beside his line, as far as there is ground to stand on. */
+  /** Beside his line, as far as there is ground to stand on, and never further from where he was seen than a step to the side. */
   function put(i: number) {
+    const ox = wasX[i] ?? 0,
+      oz = wasZ[i] ?? 0;
     for (const share of [1, 0.6, 0.3, 0]) {
       if (share < 1 && a.lane[i]) walled[i] = 1;
-      const x = Math.cos(b.yaw[i]) * a.lane[i] * share + Math.sin(b.yaw[i]) * a.lag[i],
+      let x = Math.cos(b.yaw[i]) * a.lane[i] * share + Math.sin(b.yaw[i]) * a.lag[i],
         z = -Math.sin(b.yaw[i]) * a.lane[i] * share + Math.cos(b.yaw[i]) * a.lag[i];
+      const far = Math.hypot(x - ox, z - oz);
+      if (far > SIDESTEP) {
+        x = ox + ((x - ox) / far) * SIDESTEP;
+        z = oz + ((z - oz) / far) * SIDESTEP;
+      }
       if (w.boxes.length || w.ground || w.lot) {
         const y = w.groundHeight(b.x[i] + x, b.z[i] + z, b.y[i] + 0.4);
         if (Math.abs(y - b.y[i]) > 0.45 || w.blocked(b.x[i] + x, Math.max(y, b.y[i]), b.z[i] + z, 0.26, 1.6)) continue;
@@ -120,5 +138,9 @@ export function takeLanes(g: Game) {
     }
     // A wall on that side. He keeps to his line, and the other one makes room.
     a.lane[i] = a.lag[i] = 0;
+    const back = Math.hypot(ox, oz);
+    if (back <= SIDESTEP) return;
+    b.x[i] += a.laneX[i] = ox * (1 - SIDESTEP / back);
+    b.z[i] += a.laneZ[i] = oz * (1 - SIDESTEP / back);
   }
 }

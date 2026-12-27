@@ -9,7 +9,8 @@ import { had, type Told, play, has, men } from './answers-play.ts';
 test('no place for an answer is no reason for peace: as many groups come as without the habit', () => {
   const came = (habits: number[][]) => {
     let n = 0;
-    for (let seed = 1; seed <= 4; seed++) {
+    // With four seeds it was green by luck: over forty only 75 of 100 came to whoever shoots from far.
+    for (let seed = 1; seed <= 8; seed++) {
       const g = town({ habits, seed, difficulty: 'hard' });
       n += play(g, 200, () => false, () => defend(g, 34, 45)).filter((l) => /^encounter\/(?!none)/.test(l.phase)).length;
     }

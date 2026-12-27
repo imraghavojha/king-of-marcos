@@ -21,6 +21,8 @@ export class Blanket {
   }
   /** The next frame takes the shape at once instead of sinking into it. */
   reset() { this.height.fill(-1); }
+  /** Nobody is under it any more: flat at once, the hem at `edge`. */
+  leave(edge: number) { this.update(new Float32Array((Math.max(...LIMBS.flat()) + 1) * 3), edge, 10); }
   /** `edge` is where the top hem lies, along the bed. */
   update(joints: Float32Array, edge: number, dt: number) {
     const { bed, height, next, at } = this, x0 = bed.x0 - 0.13, x1 = bed.x1 + 0.03, fresh = height[0] < 0;

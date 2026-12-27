@@ -2,6 +2,7 @@ import * as T from 'three/webgpu';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { surface } from '../render/api.ts';
 import { tsl } from '../render/tsl.ts';
+import { SMALL_ROUGH, shape } from '../world/buildings/pieces.ts';
 import type { Vec3 } from '../../shared/types.ts';
 
 export const steel = 0xb7b8b5,
@@ -27,6 +28,7 @@ const unit = {
   rod: new T.CylinderGeometry(0.5, 0.5, 1, 12),
   hoop: new T.TorusGeometry(0.5, 0.085, 5, 16),
 };
+const stones: T.BufferGeometry[] = [];
 const up = new T.Vector3(0, 1, 0);
 type Rotation = Vec3 | T.Quaternion;
 
@@ -47,14 +49,16 @@ export class Part {
     const matrix = new T.Matrix4().compose(new T.Vector3(...at), q, new T.Vector3(...size)),
       normals = new T.Matrix3().getNormalMatrix(matrix);
     const v = new T.Vector3(),
-      { position, normal } = g.attributes,
+      { position, normal, own } = g.attributes,
       start = this.pos.length / 3;
     for (let i = 0; i < position.count; i++) {
       v.fromBufferAttribute(position, i).applyMatrix4(matrix);
       this.pos.push(v.x, v.y, v.z);
       v.fromBufferAttribute(normal, i).applyNormalMatrix(normals);
       this.norm.push(v.x, v.y, v.z);
-      this.col.push(c.r, c.g, c.b);
+      // Where stone broke it has a colour of its own.
+      const k = own ? own.getW(i) : 0;
+      this.col.push(...([c.r, c.g, c.b] as const).map((v, n) => (k ? v * (1 - k) + own.getComponent(i, n) * k : v)));
       this.finish.push(metal ? 0.36 : color === paper ? 0.91 : 0.68, metal ? 0.86 : 0, glow);
     }
     if (g.index) for (let i = 0; i < g.index.count; i++) this.idx.push(start + g.index.getX(i));
@@ -66,6 +70,15 @@ export class Part {
   }
   fragment(c: number, at: Vec3, size: Vec3, r: Rotation) {
     this.add(unit.fracture, c, at, size, r);
+  }
+  /** The same broken concrete that houses leave behind, thin along its own y. Whoever stands next to it wants a `fine` one. */
+  stone(c: number, at: Vec3, size: Vec3, r: Vec3, n: number, fine = false) {
+    const v = fine ? n % SMALL_ROUGH : SMALL_ROUGH + (n % 3);
+    this.add((stones[v] ??= shape('rough', v).rotateX(-Math.PI / 2)), c, at, size, r);
+  }
+  /** A mesh of its own, metres, with `own` for the colour of each corner (r, g, b, share). */
+  mesh(c: number, g: T.BufferGeometry) {
+    this.add(g, c, [0, 0, 0], [1, 1, 1]);
   }
   egg(c: number, at: Vec3, size: Vec3, r?: Rotation, glow = 0) {
     this.add(unit.sphere, c, at, size, r, glow);
@@ -128,6 +141,11 @@ export function piece(key: string, draw: (p: Part) => void) {
     g = p.bake();
     geometry.set(key, g);
   }
+  return painted(key, g);
+}
+
+/** A single folded mesh with the same finish channels as the other stage pieces. */
+export function painted(key: string, g: T.BufferGeometry) {
   const m = new T.Mesh(g, paint);
   m.name = key;
   m.receiveShadow = true;

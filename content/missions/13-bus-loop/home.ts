@@ -1,6 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Piece } from '../../../src/shared/course.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { hidden } from '../../../src/sim/director.ts';
 import { kickAway } from '../../../src/sim/kick.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim as A, unit as U } from '../../../src/sim/state.ts';
@@ -27,9 +28,17 @@ const seen = (bus: { position: Vec3; yaw: number }, x: number, z: number): [ahea
   const dx = -Math.sin(bus.yaw), dz = -Math.cos(bus.yaw), u = x - bus.position[0], v = z - bus.position[2];
   return [u * dx + v * dz, -u * dz + v * dx];
 };
+/** They stand by the road before anybody drives along it: after the tower has gone down each comes where nobody looks, and whoever is still missing when the bus sets off comes then. */
 export function gawk(c: C) {
-  const units = ['levy', 'engineer', 'levy', 'manAtArms', 'levy', 'engineer'] as const;
-  GAWKERS.forEach(([at, yaw], i) => c.act({ spawn: { unit: units[i], at, yaw, count: 1, fixed: true, group: 'gawkers', contingent: 'guild', pose: 'spectate', wakes: 'hurt' } }));
+  const goes = c.id === 'out' && (driven(c)?.speed ?? 0) > 1.5;
+  if (!goes && ((c.id === 'tower' && c.counters['tower/down'] === undefined) || c.tick % 5)) return;
+  const g = host(c), units = ['levy', 'engineer', 'levy', 'manAtArms', 'levy', 'engineer'] as const;
+  GAWKERS.forEach(([[x, near, z], yaw], i) => {
+    const y = g.world.groundHeight(x, z, near + 0.8);
+    if (c.counters['gawk/' + i] !== undefined || (!goes && !(hidden(g, x, y, z) && c.players.every((p) => Math.hypot(p.position[0] - x, p.position[2] - z) > 30)))) return;
+    mark(c, 'gawk/' + i);
+    c.act({ spawn: { unit: units[i], at: [x, y, z], yaw, count: 1, fixed: true, group: 'gawkers', contingent: 'guild', pose: 'spectate', wakes: 'hurt' } });
+  });
 }
 /** Nobody stands still in front of a bus. Some look up later than others, and one or two too late. */
 function jumps(c: C, bus: { position: Vec3; yaw: number; speed: number }) {
@@ -55,7 +64,7 @@ function jumps(c: C, bus: { position: Vec3; yaw: number; speed: number }) {
 
 // ---- The one at the door
 /** Outside, on the right, behind the front wheel: where the door is. */
-const HOLD: Vec3 = [WIDE + 0.32, 0.5, -3.4], CLINGS = 11;
+const HOLD: Vec3 = [WIDE + 0.32, 0.5, -3.4], CLINGS = 11, LEAPS = 0.6;
 const slot = (c: C) => { const id = c.counters['door/id'], v = host(c).s.army.view; if (id === undefined) return -1; for (let i = 0; i < v.count; i++) if (v.id[i] === id) return i; return -1; };
 export const clinging = (c: C) => c.counters['door/on'] !== undefined && c.counters['door/off'] === undefined;
 /** One of those who jumped aside has found something to hold on to. He goes when it brakes hard, when he is hurt, or when his arms do. */
@@ -97,10 +106,17 @@ function door(c: C, bus: NonNullable<ReturnType<typeof coach>>) {
     return;
   }
   c.counters['door/hp'] = army.hp[i];
-  const s = Math.sin(bus.yaw), k = Math.cos(bus.yaw), swing = 0.1 * Math.sin(c.tick * 0.31), [x, y, z] = HOLD;
-  v.x[i] = bus.position[0] + (x + swing) * k + z * s;
-  v.y[i] = bus.position[1] + y + 0.05 * Math.sin(c.tick * 0.5);
-  v.z[i] = bus.position[2] - (x + swing) * s + z * k;
+  const s = Math.sin(bus.yaw), k = Math.cos(bus.yaw), swing = 0.1 * Math.sin(c.tick * 0.31);
+  // From where he stood he leaps at it, and only then he hangs there.
+  if (c.counters['door/x'] === undefined) {
+    const [ahead, side] = seen(bus, v.x[i], v.z[i]);
+    [c.counters['door/x'], c.counters['door/y'], c.counters['door/z']] = [side, v.y[i] - bus.position[1], -ahead];
+  }
+  const u = Math.min(1, t / LEAPS), e = u * u * (3 - 2 * u), way = (from: number, to: number) => from + (to - from) * e;
+  const x = way(c.counters['door/x'], HOLD[0] + swing), z = way(c.counters['door/z'], HOLD[2]);
+  v.x[i] = bus.position[0] + x * k + z * s;
+  v.y[i] = bus.position[1] + way(c.counters['door/y'], HOLD[1] + 0.05 * Math.sin(c.tick * 0.5)) + 1.2 * u * (1 - u);
+  v.z[i] = bus.position[2] - x * s + z * k;
   v.yaw[i] = bus.yaw + Math.PI / 2;
   v.anim[i] = A.climb;
   v.phase[i] = 0.5 + 0.2 * Math.sin(c.tick * 0.23);

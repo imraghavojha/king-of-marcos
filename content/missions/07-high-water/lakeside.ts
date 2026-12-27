@@ -77,8 +77,8 @@ export const spots: Spot[] = [
   { id: 'roof', at: [473.6, -35.6, 154], men: 1, work: 2.5, anim: 'spot', after: lines.roof },
   // In the big drum. It turns.
   { id: 'drum', at: [420, LAKE, 118], men: 1, work: 3, floats: true, anim: 'shout', after: lines.tubman },
-  // At the end of the footbridge, up to her belly, with a saddle on. She does not get into boats.
-  { id: 'horse', at: [457.4, LAKE - 1, 140.6], men: 0, work: 4, first: lines.easy, after: lines.swims },
+  // Beside the footbridge, clear of the submerged rail.
+  { id: 'horse', at: [457.8, LAKE - 1, 138.8], men: 0, work: 4, first: lines.easy, after: lines.swims },
   // The same bus. The one who drove it here is still in charge of it.
   { id: 'bus', at: [466, LAKE, 30], men: 4, work: 7, stand: [[-0.4, -1.6], [0.5, -0.4], [-0.45, 0.9], [0.4, 2]], anim: 'cower', first: lines.driver, after: lines.signed },
   // He has been sitting on it the whole evening, and now it is going somewhere he does not want to go.
@@ -86,10 +86,10 @@ export const spots: Spot[] = [
 ];
 /** Down the river, over the lawn past both footbridges, and out of sight towards the jam. */
 export const LANE: P[] = [[467, 26], [466, 52], [467.5, 80], [469, 104], [467, 126], [463, 150], [457, 174], [450, 190], [438, 203], [418, 207], [392, 206], [352, 208], [326, 210]];
-/** What a hull cannot go over: the shed, the footbridge, the timber bridge. A line, and how far from it one has to stay. */
-const BARS: { a: P; b: P; r: number }[] = [{ a: [475, 153.5], b: [481, 153.5], r: 9.5 }, { a: [445, 125.5], b: [455, 141], r: 5.5 }, { a: [423, 186.5], b: [443, 188], r: 6 }, { a: [407, 148.5], b: [413, 148.5], r: 5 }, { a: [497, 178], b: [481, 192], r: 5 }, { a: [481, 192], b: [476, 206], r: 5 }];
+/** What a hull cannot go over: the shed, the footbridge, the timber bridge, and the garden wall in the east, whose top looks out of the water. A line, and how far from it one has to stay. */
+const BARS: { a: P; b: P; r: number }[] = [{ a: [475, 153.5], b: [481, 153.5], r: 9.5 }, { a: [445, 125.5], b: [455, 141], r: 5.5 }, { a: [423, 186.5], b: [443, 188], r: 6 }, { a: [407, 148.5], b: [413, 148.5], r: 5 }, { a: [497, 178], b: [481, 192], r: 5 }, { a: [481, 192], b: [476, 206], r: 5 }, { a: [505.8, 125.4], b: [511, 118.5], r: 4 }];
 /** Open water beside them. */
-const PASSES: P[] = [[463.5, 146], [463, 162], [476, 142], [489, 143], [490.5, 160], [478, 165], [438, 122], [448, 118], [462, 139], [452, 148], [417, 180], [420, 150], [401, 148], [430, 179], [449, 179], [452, 190]];
+const PASSES: P[] = [[463.5, 146], [463, 162], [476, 142], [489, 143], [490.5, 160], [478, 165], [438, 122], [448, 118], [462, 139], [452, 148], [417, 180], [420, 150], [401, 148], [430, 179], [449, 179], [452, 190], [500, 119], [450, 201], [424, 200]];
 const off = ([x, z]: P, { a, b }: { a: P; b: P }) => { const dx = b[0] - a[0], dz = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a[0] - dx * k, z - a[1] - dz * k); };
 /** Whoever is beside one of them already may go away from it, and to somebody who sits on it. */
 const open = (from: P, to: P) => {
@@ -106,7 +106,8 @@ export function sail(from: P, to: P): P {
   const far = PASSES.map((p) => (open(p, to) ? Math.hypot(p[0] - to[0], p[1] - to[1]) : Infinity));
   for (let n = 0; n < 3; n++) PASSES.forEach((p, i) => PASSES.forEach((q, k) => { const d = far[k] + Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < far[i] && open(p, q)) far[i] = d; }));
   let best = to, least = Infinity;
-  PASSES.forEach((p, i) => { const d = Math.hypot(p[0] - from[0], p[1] - from[1]); if (d > 6 && d + far[i] < least && open(from, p)) { least = d + far[i]; best = p; } });
+  // One she is at already is no next one. But if she lies in a corner and it is the only one she can reach, it is, and not the wall between her and them.
+  for (const beside of [6, 2.5]) if (least === Infinity) PASSES.forEach((p, i) => { const d = Math.hypot(p[0] - from[0], p[1] - from[1]); if (d > beside && d + far[i] < least && open(from, p)) { least = d + far[i]; best = p; } });
   return best;
 }
 /** What lies about in the park, floats while it can, and lies about again. With the ground under each of them. A test compares it. */
@@ -117,15 +118,17 @@ export const FLOTSAM: readonly [x: number, z: number, ground: number][] = [
 /** Where the drum turns, `t` seconds after the water began to rise. */
 export const turns = (t: number): P => [420 + 3 * Math.sin(Math.max(0, t) * 0.05), 118 + 3.5 * Math.cos(Math.max(0, t) * 0.065)];
 export const SWIMMERS: { from: P; to: P; starts: number }[] = [
-  { from: [462, 176], to: [483.5, 190], starts: 20 }, { from: [458, 184], to: [482.6, 193], starts: 26 }, { from: [466, 196], to: [482.8, 201.6], starts: 18 }, { from: [470, 150], to: [500, 137], starts: 34 },
-  { from: [452, 158], to: [480, 188], starts: 38 }, { from: [448, 128], to: [408, 128], starts: 40 }, { from: [474, 122], to: [507, 120], starts: 30 }, { from: [456, 84], to: [404, 90], starts: 44 },
+  { from: [462, 176], to: [483.5, 190], starts: 20 }, { from: [458.4, 180.6], to: [482.6, 193], starts: 26 }, { from: [466, 196], to: [482.8, 201.6], starts: 18 }, { from: [470, 150], to: [500, 137], starts: 34 },
+  { from: [452, 158], to: [480, 188], starts: 38 }, { from: [448, 128], to: [408, 128], starts: 40 }, { from: [474, 122], to: [507, 120], starts: 30 }, { from: [456, 84], to: [404, 88.8], starts: 44 },
 ];
 /** The timber bridge is just awash. On it stand those who would rather have the boat than a place in it. */
 export const DECK = { from: [427, 186.9] as P, to: [439.6, 186.9] as P, y: -39.5 };
 export const HOLDS: (typeof UNITS)[number][] = ['levy', 'crossbowman', 'levy', 'spearman', 'levy', 'levy', 'spearman', 'levy', 'levy', 'spearman', 'levy', 'levy', 'crossbowman', 'levy', 'hookman'];
+/** How many hold it. */
+export const holding = (players: number) => Math.min(HOLDS.length, 11 + players);
 /** Every soldier of the lake, in the order in which they come. */
 export const crew: { spot: string; unit: (typeof UNITS)[number]; at: Vec3 }[] = [
-  ...spots.flatMap((s) => Array.from({ length: s.men }, (_, k) => ({ spot: s.id, unit: (({ roof: ['crossbowman'], post: ['levy', 'spearman'], table: ['knight'], drum: ['sergeant'], bus: ['levy', 'levy', 'engineer', 'spearman'] }) as Record<string, (typeof UNITS)[number][]>)[s.id][k], at: [s.at[0] + (s.stand?.[k][0] ?? 0), -41, s.at[2] + (s.stand?.[k][1] ?? 0)] as Vec3 }))),
+  ...spots.flatMap((s) => Array.from({ length: s.men }, (_, k) => ({ spot: s.id, unit: (({ roof: ['crossbowman'], post: ['levy', 'spearman'], table: ['knight'], drum: ['sergeant'], bus: ['levy', 'levy', 'engineer', 'spearman'] }) as Record<string, (typeof UNITS)[number][]>)[s.id][k], at: [s.at[0] + (s.stand?.[k][0] ?? 0), s.id === 'roof' ? s.at[1] : -41, s.at[2] + (s.stand?.[k][1] ?? 0)] as Vec3 }))),
   // Those who take hold of the door, tide.ts.
   ...HANDS.map((h) => ({ spot: '', unit: h.unit, at: [h.from[0], -41, h.from[1]] as Vec3 })),
   ...SWIMMERS.map((s) => ({ spot: '', unit: 'levy' as const, at: [s.from[0], -41, s.from[1]] as Vec3 })),

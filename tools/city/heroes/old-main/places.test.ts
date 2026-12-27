@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync, readdirSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { areas, CLASS, corridorStarts, ladders, UP } from '../../../../content/missions/16-first-day/places.ts';
+import { areas, CLASS, corridorStarts, ladders } from '../../../../content/missions/16-first-day/places.ts';
 import { INDEX_PATH, cutGround } from '../../../../src/shared/city-load.ts';
 import { GROUND_PATH, loadHeight } from '../../../../src/shared/height.ts';
 import type { Vec3 } from '../../../../src/shared/types.ts';
@@ -42,6 +42,8 @@ const local = ([x, y, z]: readonly number[]): Vec3 => [(x + 4.04) * C - (z + 10.
 const WARD: Vec3[] = [[-23, 0.02, -5], [-19.5, 0.02, -8.6], [-15.5, 0.02, -9.6], [-12, 0.02, -8.7], [-8, 0.02, -10.6], [-3, 0.02, -9.8], [2, 0.02, -12], [7, 0.02, -11.2], [-3.6, 0.02, -2], [-0.6, 0.02, 1], [-20, 4.97, -5.2], [-17, 4.97, -9.4], [-12, 4.97, -8.9], [-6, 4.97, -9.7], [3, 4.97, -10.4]];
 const spots: Record<string, Vec3> = {};
 for (const name of ['westDoor', 'southDoors', 'eastPorch', 'foyer', 'hall', 'westStair', 'eastStair', 'upper', 'studio', 'walk', 'corridor', 'door', 'seat', 'king', 'rope', 'crack'] as const) spots[name] = areas[name].center;
+/** The way up through the house. The mission no longer keeps it as a list, and people still walk it. */
+const UP: Vec3[] = [areas.foyer.center, areas.westStair.center, areas.upper.center, [-26.163, 10.72, -0.3007], areas.studio.center, areas.walk.center];
 UP.forEach((p, i) => (spots['up/' + i] = p));
 corridorStarts.forEach((p, i) => (spots['corridor/' + i] = p));
 CLASS.others.forEach((p, i) => (spots['class/other' + i] = p as Vec3));

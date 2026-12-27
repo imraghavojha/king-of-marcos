@@ -167,6 +167,7 @@ export class Company {
     if (this.actors && this.extra && (was || this.view.count)) {
       this.extra.snapshot = { ...f.s, soldiers: this.view, birds: [] };
       this.extra.previous = this.extra.snapshot;
+      this.extra.local = ctx.local; this.extra.film = ctx.film; // The player and a film, too: a copy from the time of loading knows neither, and nobody would go out of the lens's way.
       this.actors.update(dt, this.extra);
     }
   }

@@ -10,16 +10,19 @@ import { captain, key, who } from './captain.ts';
 import { KNOT, ring } from './ring.ts';
 import { big, course, moment, passed, pointer } from './moment.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { lines } from './lines.ts';
+import { lines, voices } from './lines.ts';
 import { life, props, QUARTERS, setup } from './life.ts';
 import * as list from './list.ts';
-import { market4, props as stands, setup as four } from './stalls.ts';
-import { enough, hands, listened, market, next, placed, ROOF, stalls, waits } from './market.ts';
+import { FIRE, market4, props as stands, setup as four } from './stalls.ts';
+import { enough, hands, listened, market, middleOf, next, placed, ROOF, stalls, TALKS, waits } from './market.ts';
 
 // A trial in the snow, a crowd that is a wall and then a river, a row of bars, and one large man in a quiet hall. See PLAN.md.
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 /** Not an event: something that lives while its act runs. */
+const jukebox: Vec3 = [-184.6, -23.6, 648.5];
+const atMarket: NonNullable<import('../../../src/shared/fittings.ts').Fitting['visible']> =
+  s => ['market', 'reader', 'place', 'shot'].includes(s.objective?.id ?? '');
 const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (tick(c), false), actions: [] });
 
 /** The Square goes on with its evening whatever act it is. One can come to it from every side, and in every order. */
@@ -89,7 +92,20 @@ const outOfDoors = (c: MissionContext): Vec3 => {
 };
 
 export default {
-  id: '10-epiphany',
+  id: '10-epiphany', voices,
+  fittings: [
+    { model: 'juke', at: [jukebox[0], jukebox[1] - 0.65, jukebox[2]], yaw: 0.14 },
+    // Ground levels at the three braziers, including the stage's 15 mm clearance.
+    { model: 'fireBasket', at: [FIRE[0], -24.73, FIRE[2]], yaw: 0 },
+    ...[0, 2].map((k) => {
+      const { near } = TALKS[k], [x, , z] = middleOf(TALKS[k]);
+      const at: Vec3 = [x + (near[0] - x) * 0.46 + 0.55 * Math.cos(2*k), k ? -25.86 : -24.59, z + (near[2] - z) * 0.46 + 0.55 * Math.sin(2*k)];
+      return { model: 'fireBasket' as const, at, yaw: 0, visible: atMarket };
+    }),
+  ],
+  // The shot already sets this whole group running. A second startle
+  // can stop a runner at his previous position as he changes pace.
+  unmoved: ['crowd'],
   day: 8,
   contingent: 'pilgrims',
   // They have collected every telephone in town. The only one that rings tonight lies in Root Collar.
@@ -97,6 +113,20 @@ export default {
   start,
   starts,
   yaw: 3.4,
+  approach(act, [x, y, z], player, snapshot) {
+    if ((act !== 'market' && act !== 'reader') || !snapshot.weaponsLowered || player.aiming || Math.hypot(player.velocity[0], player.velocity[2]) > 0.01) return null;
+    // A visitor has priority over the conversation, including after a checkpoint.
+    const came = snapshot.told?.find((s) => s.id === 'hoods/comes')?.at;
+    if (came !== undefined && came > (snapshot.told?.find((s) => s.id === 'hoods/goes')?.at ?? -1)) return null;
+    for (const pair of TALKS) {
+      const [a, b, c] = pair.near;
+      if (Math.abs(y - b) > 2.5 || Math.hypot(x - a, z - c) >= 2.2 || !snapshot.props?.some((p) => p.id === pair.id && p.active)) continue;
+      const at = middleOf(pair);
+      at[1] += 1.28;
+      return { at, pull: 0.56, wider: 5, back: 0.18 };
+    }
+    return null;
+  },
   areas,
   ladders,
   structures,
@@ -130,7 +160,7 @@ export default {
     { id: 'stay', at: [-209.6, -13.1, 652.2], via: 'shot', radius: 0.55, actions: [] },
     { id: 'awning', at: STAY, via: 'shot', radius: 1.1, actions: [] },
     { id: 'charge', at: [-187.4, -23.2, 654.5], via: 'use', radius: 2.6, actions: [] },
-    { id: 'jukebox', at: [-184.6, -23.6, 648.5], via: 'shot', radius: 0.8, repeat: true, actions: [cue('saloon/plays')] },
+    { id: 'jukebox', at: jukebox, via: 'shot', radius: 0.8, repeat: true, actions: [cue('saloon/plays')] },
     { id: 'phone', at: [-139.6, -25.2, 648.5], via: 'use', radius: 2.4, actions: [cue('root/up')] },
     { id: 'waiting', at: [-169.95, -24.2, 718.02], via: 'use', radius: 2.4, work: 6, actions: [] },
     // Goes wherever he goes. See captain.ts.

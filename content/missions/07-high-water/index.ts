@@ -1,4 +1,7 @@
+import { fittings } from './fittings.ts';
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
+import { crown } from './crown.ts';
+import { marooned } from './marooned.ts';
 import { across, areas, BEHIND, BANK, dam as wall, ladders, look, PIN, start, starts, wedges } from './places.ts';
 import { bed, column, head, turned } from './bed.ts';
 import { broken, calm, closed, dam, loose, out, over } from './dam.ts';
@@ -17,13 +20,13 @@ import { edge } from './edge.ts';
 import { room } from './room.ts';
 import { drained, heading, lake, landed, truce } from './lake.ts';
 import { spots } from './lakeside.ts';
-import { lines } from './lines.ts';
+import { lines, voices } from './lines.ts';
 
 // The army drained a river to march in it. All of it is behind the road bridge. See PLAN.md.
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 /** Not an event: the men in the bed and the dam live in every act. */
-const always: Beat = { id: 'river', when: (c) => (moment(c), pins(c), dam(c), braces(c), drum(c), bed(c), life(c), lake(c), edge(c), room(c), false), actions: [] };
+const always: Beat = { id: 'river', when: (c) => (moment(c), pins(c), dam(c), crown(c), marooned(c), braces(c), drum(c), bed(c), life(c), lake(c), edge(c), room(c), false), actions: [] };
 
 const wet: Encounter[] = [
   { id: 'pickets', contingent: 'pilgrims', units: ['levy', 'spearman', 'levy'] },
@@ -46,7 +49,7 @@ const back = (c: C) => {
 const atDam = (c: C) => !!c.near('crown', 14) || !!c.near('foot', 7) || wedges.some((_, k) => c.work('wedge' + k) > 0 || out(c, k)) || begun(c);
 
 export default {
-  id: '07-high-water',
+  id: '07-high-water', voices, fittings,
   day: 5,
   contingent: 'guild',
   start,
@@ -74,7 +77,7 @@ export default {
     ...spots.map((s) => ({ setProp: 'save/' + s.id, active: false })),
     // Nobody needs it before the wall stands, and whoever tried it earlier had the whole act behind him without seeing it.
     { setProp: 'bigDrum', active: false },
-    ...['lake/tent', 'lake/push', 'lake/tube', 'raft/hand', ...PLANKS.map((_, n) => 'raft/plank' + n)].map((setProp) => ({ setProp, active: false })),
+    ...['lake/tent', 'lake/push', 'lake/tube', 'drift/rope0', 'drift/rope1', 'raft/hand', ...PLANKS.map((_, n) => 'raft/plank' + n)].map((setProp) => ({ setProp, active: false })),
     { person: 'ranger', kind: 'neighbour', at: 'hire' },
     { vehicle: 'bus', at: BUS.at, yaw: BUS.yaw, tag: BUS.tag },
     { vehicle: 'pickup', at: [470, -37.8, 246], yaw: 0.9, tag: 'truck' },
@@ -104,6 +107,8 @@ export default {
     // On the door, tide.ts: somebody's wrist, and the planks that lie there.
     { id: 'raft/hand', at: [447, -38.8, 207] as [number, number, number], via: 'use' as const, radius: 2, work: 1.5, repeat: true, actions: [] },
     ...PLANKS.map((_, n) => ({ id: 'raft/plank' + n, at: [447, -38.8, 207] as [number, number, number], via: 'use' as const, radius: 1.1, work: 0.6, actions: [] })),
+    // The ropes of the pontoon at both ends of the bus, drift.ts.
+    ...[0, 1].map((k) => ({ id: 'drift/rope' + k, at: [466, -39, 24 + 11 * k] as [number, number, number], via: 'use' as const, radius: 4.2, work: 3, actions: [] })),
     { id: 'lake/tent', at: [470, -39.6, 160], via: 'use', radius: 3.4, work: 6, actions: [] },
     ...things,
   ],
@@ -327,7 +332,8 @@ export default {
         { id: 'all', when: (c) => c.elapsed > 6, actions: [lines.boot] },
         // The third time in the same place: mud, straw, a boat on the grass, and everybody sits down.
         { id: 'kayaks', gap: 4, when: (c) => c.elapsed > 10, actions: [lines.kayaks] },
-        { id: 'tomorrow', gap: 4, when: (c) => c.elapsed > 14, actions: [lines.tomorrow] },
+        // Said to somebody who stands with him, not across the whole park.
+        { id: 'tomorrow', gap: 4, when: (c) => c.elapsed > 14 && !!c.person('angler') && !!c.near(c.person('angler')!.position, 12), actions: [lines.tomorrow] },
       ],
       done: (c) => c.id === 'after' && over(c) && broken(c) && c.elapsed > 19,
     },

@@ -5,10 +5,10 @@ import type { MeshData } from './mesh.ts';
 // Nothing is lost, and gzip then finds far more to share. Positions are whole numbers of 1/1024 m.
 const MAGIC = 0x32534d4b;
 const GRID = 1024;
-const TYPES = { position: Float32Array, normal: Int8Array, uv: Uint16Array, tint: Uint8Array, info: Uint8Array, index: Uint32Array, ranges: Uint32Array, coarse: Uint32Array } as const;
+const TYPES = { position: Float32Array, normal: Int8Array, uv: Uint16Array, tint: Uint8Array, info: Uint8Array, index: Uint32Array, ranges: Uint32Array, coarse: Uint32Array, lowIndex: Uint32Array, lowRanges: Uint32Array } as const;
 type Field = keyof typeof TYPES;
 /** Values per item, so x is compared with x. */
-const STRIDE: Record<Field, number> = { position: 3, normal: 4, uv: 2, tint: 4, info: 4, index: 1, ranges: 2, coarse: 1 };
+const STRIDE: Record<Field, number> = { position: 3, normal: 4, uv: 2, tint: 4, info: 4, index: 1, ranges: 2, coarse: 1, lowIndex: 1, lowRanges: 2 };
 const FIELDS = Object.keys(TYPES) as Field[];
 type Header = Record<string, Partial<Record<Field, [offset: number, length: number]>>>;
 
@@ -57,12 +57,17 @@ export function writeMeshes(meshes: Record<string, MeshData>): Uint8Array {
   return out;
 }
 
-export function readMeshes(data: ArrayBuffer, selection: boolean | 'exterior' | 'interior' = false): Record<string, MeshData> {
+export function readMeshes(data: ArrayBuffer, selection: boolean | 'exterior' | 'interior' = false, low = false): Record<string, MeshData> {
   const view = new DataView(data), length = view.getUint32(4, true), base = 8 + length;
   if (view.getUint32(0, true) !== MAGIC) throw new Error('Not a mesh file, or one from before it was packed. Run hero.ts build again');
   const header = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 8, length))) as Header;
   const needed = (name: string) => selection === 'exterior' ? name !== 'inside'
     : selection === 'interior' ? name === 'inside' : !selection || name === 'far' || name === 'glass';
   return Object.fromEntries(Object.entries(header).filter(([name]) => needed(name)).map(([name, fields]) =>
-    [name, Object.fromEntries(FIELDS.flatMap((f) => { const e = fields[f]; return e ? [[f, unpack(new Uint8Array(data, base + e[0], e[1] * TYPES[f].BYTES_PER_ELEMENT), f, e[1])]] : []; })) as unknown as MeshData]));
+    [name, Object.fromEntries(FIELDS.flatMap((f) => {
+      if (f === 'lowIndex' || f === 'lowRanges') return [];
+      const reduced = low && fields.lowIndex && fields.lowRanges;
+      const e = reduced && f === 'index' ? fields.lowIndex : reduced && f === 'ranges' ? fields.lowRanges : fields[f];
+      return e ? [[f, unpack(new Uint8Array(data, base + e[0], e[1] * TYPES[f].BYTES_PER_ELEMENT), f, e[1])]] : [];
+    })) as unknown as MeshData]));
 }

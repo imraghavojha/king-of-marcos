@@ -11,8 +11,9 @@ COPY src src
 COPY content content
 COPY server server
 COPY assets/built/city assets/built/city
-# Two files from other folders that the simulation reads itself: the parked cars, and the pool of the club in Arba.
+# Three files from other folders that the simulation reads itself: the parked cars, the trunks of the trees, and the pool of the club in Arba.
 COPY assets/built/vehicles/parked.json assets/built/vehicles/parked.json
+COPY assets/built/vegetation/trunks.bin assets/built/vegetation/trunks.bin
 COPY tools/city/heroes/arba-club/fixtures.json tools/city/heroes/arba-club/fixtures.json
 COPY dist dist
 USER node

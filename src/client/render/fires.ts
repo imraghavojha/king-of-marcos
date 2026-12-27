@@ -8,9 +8,12 @@ interface Hearth { light: LocalLight; x: number; y: number; z: number; /** Sum o
 const FLAME = new Color().setRGB(1, 0.3, 0.045);
 
 /** Smaller flames keep the light they came with. */
-const BIG = 1.2, TOGETHER = 20;
+export const BIG = 1.2;
+const TOGETHER = 20;
 /** Six with a reach of 88 m cost 4 ms at 1920x1200. So only the three that matter most from where one stands, and one shadow. */
 const MOST = 3, FARTHEST = 60;
+/** From this size on a fire counts in full. Twenty small ones along a fence are not one burning house: each lights what stands beside it, and together they would paint a whole square orange. */
+const WHOLE = 3;
 /** How far out of the wall the light stands, in sizes of the fire. Any closer and the wall glares while the street stays dark. */
 const OUT = 1.15;
 /** Half the width of the flames as a source of light, in sizes of the fire. */
@@ -39,7 +42,7 @@ export class Hearths {
     for (const h of all) h.goal = 0;
     for (const light of lights) {
       if (!Hearths.takes(light) || light.candela <= 0) continue;
-      const { x, y, z } = light.position, [ox, oz] = this.outward(light), far = light.fire * OUT, a = x + ox * far, b = y + light.fire * 0.35, c = z + oz * far, area = light.fire ** 2;
+      const { x, y, z } = light.position, [ox, oz] = this.outward(light), far = light.fire * OUT, a = x + ox * far, b = y + light.fire * 0.35, c = z + oz * far, area = light.fire ** 2 * Math.min(1, (light.fire / WHOLE) ** 2);
       let near = all.find((h) => Math.hypot(h.x - a, h.y - b, h.z - c) < TOGETHER);
       if (!near) {
         near = { light: new LocalLight({ position: [a, b, c], color: FLAME, candela: 0, radius: 1, shadow: false }), x: a, y: b, z: c, goal: 0, now: 0, beat: Math.random() * 60 };
@@ -55,7 +58,7 @@ export class Hearths {
     const first = all.filter((h) => h.goal > 0).sort((p, q) => worth(q) - worth(p));
     first.forEach((h, i) => { h.light.shadow = i === 0; if (i >= MOST) h.goal = 0; });
     // Candela per square metre of flame. At dawn a burning house has to stand up to the sky, and at night the same light would be a sheet of white.
-    const strength = Math.min(50_000, 350 + 28 * sky) * spared ** 0.28, ease = 1 - Math.exp(-dt * 2.2);
+    const strength = Math.min(50_000, 350 + 28 * sky) * spared ** 0.28 * 0.25, ease = 1 - Math.exp(-dt * 2.2);
     for (let i = all.length - 1; i >= 0; i--) {
       const h = all[i], { light } = h, t = time + h.beat;
       h.now += (h.goal - h.now) * ease;

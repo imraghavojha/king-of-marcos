@@ -5,6 +5,8 @@ import json
 import math
 from pathlib import Path
 
+from kit import NAMES
+
 BRONZE, STALLION, STONE = "steel#5e4a38@0.35", "steel#4b4642@0.3", "concreteWorn#bfae95@0.55"
 PAVERS = ("concreteWorn#86604f@0.4", "concreteWorn#7a5546@0.45", "concreteWorn#94695a@0.35", "concreteWorn#8c5443@0.4", "concreteWorn#6f4d41@0.5")
 
@@ -36,11 +38,29 @@ def octagon(kit, name, at, r, z0, z1, supports=None):
     return kit.panel(name, "floor", "limestone", (at[0], at[1], (low + z1) / 2), 0.0, 0.0, (2 * k, 2 * k, z1 - low), 0, outline=pts, supports=supports)
 
 
+def carved(m, words, r, z, high, facing, material, raised=0.022):
+    """Raised letters round a drum, each square to its own place on it, the middle of the line at `facing`."""
+    from kit import LETTERS
+    glyphs, gap = LETTERS["serif"], 0.14; wide = [glyphs[c]["w"] * high + gap * high for c in words]; at = -sum(wide) / 2
+    for c, w in zip(words, wide):
+        a = facing + (at + w / 2) / r; at += w; q = (math.cos(a), math.sin(a))
+        if c != " ": m.text(c, (q[0] * (r + 0.001), q[1] * (r + 0.001), z), high, material, raised, right=(-q[1], q[0], 0), fit=high * 3, font="serif", solid=raised)
+
+
+def masonry(m, r, z0, z1, n, seed=0):
+    """What makes a ring of stone out of blocks: joints of paler mortar, no two blocks quite as long."""
+    for i in range(n):
+        a = 2 * math.pi * (i + 0.24 * math.sin(i * 2.7 + seed)) / n; b, c = a - 0.0055 / r, a + 0.0055 / r; p = lambda t, z: ((r + 0.0025) * math.cos(t), (r + 0.0025) * math.sin(t), z)
+        m.quad(p(b, z0), p(c, z0), p(c, z1), p(b, z1), "concreteWorn#8d8371@0.6", (math.cos(a), math.sin(a), 0))
+
+
 def stallions(kit):
     """The Fighting Stallions on their two round seats, ridden horse to the south, as in the university's photographs."""
     (x, y, z), turn = local(kit, "stallions"); t = turn + math.pi / 2
     a = octagon(kit, "stallions.seat", (x, y), 4.06, z - 0.5, z + 0.48); m = a.mesh((x, y, z))
     m.lathe([(3.74, -0.2), (3.74, 0.12), (3.90, 0.12), (3.93, 0.16), (3.93, 0.44), (3.89, 0.48)], (0, 0, 0), STONE, 44); disc(m, 0, 0, 0.48, 3.89, STONE, 44, 2.8); m.lathe([(3.735, -0.2), (3.735, 0.125)], (0, 0, 0), "paint#5d3b2c@0.6", 44)
+    # The one sign of the place: the university's name in raised letters round the lower seat, towards whoever comes down from the library, in stone and mortar.
+    masonry(m, 3.93, 0.16, 0.44, 26); carved(m, NAMES["TEXAS STATE UNIVERSITY"], 3.932, 0.205, 0.19, math.pi, "steel#3a332c@0.3")
     disc(m, 0, 0, 0.010, 5.35, "brickRed#86604f@0.4", 44, 3.7); ring(m, (0, 0), 5.35, 5.56, 0.012); ring(m, (0, 0), 3.98, 4.19, 0.013, seed=3)
     b = octagon(kit, "stallions.slab", (x, y), 3.13, z + 0.40, z + 0.84, "stallions.seat"); m = b.mesh((x, y, z))
     m.lathe([(2.86, 0.48), (2.86, 0.54), (3.00, 0.54), (3.03, 0.58), (3.03, 0.80), (2.99, 0.84)], (0, 0, 0), STONE, 40); disc(m, 0, 0, 0.84, 2.99, STONE, 40)

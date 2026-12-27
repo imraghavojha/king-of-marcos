@@ -22,7 +22,7 @@ export const weight = (speed: number, crouched: boolean) => (crouched ? -11 : -3
 
 /** Metres somebody goes without a word from his feet before the distance counts again: nobody draws him, or whoever does says nothing yet. */
 const PATIENCE = 2.6;
-interface Walker { x: number; z: number; speed: number; best: number; way: number; silent: number; told: boolean; landed: number; feet: [Print, Print] }
+interface Walker { kitAt: number; x: number; z: number; speed: number; best: number; way: number; silent: number; told: boolean; landed: number; feet: [Print, Print] }
 interface Print { x: number; z: number; at: number }
 
 /** Steps of the four players. Each belongs to the foot that comes down, and lies where it does. */
@@ -39,17 +39,22 @@ export class Steps {
   update(p: PlayerState, x: number, y: number, z: number, own: boolean, dt: number, walks: boolean) {
     const now = this.scene.mixer.now;
     let w = this.all.get(p.id);
-    if (!w) this.all.set(p.id, (w = { x, z, speed: 0, best: 0, way: 0, silent: 0, told: false, landed: -1, feet: [{ x: 1e9, z: 0, at: now }, { x: 1e9, z: 0, at: now }] }));
+    if (!w) this.all.set(p.id, (w = { kitAt: 0, x, z, speed: 0, best: 0, way: 0, silent: 0, told: false, landed: -1, feet: [{ x: 1e9, z: 0, at: now }, { x: 1e9, z: 0, at: now }] }));
     const moved = Math.hypot(x - w.x, z - w.z);
     w.x = x; w.z = z;
-    if (moved > 1) return;
+    if (moved > 1) {
+      // A correction, checkpoint or teleport is neither a sprint nor a hard stop.
+      w.best = w.way = w.silent = w.speed = 0; w.told = false;
+      w.feet[0].x = w.feet[1].x = 1e9;
+      return;
+    }
     w.speed += (moved / Math.max(dt, 0.001) - w.speed) * Math.min(1, dt * 14);
-    if (!walks) { w.way = w.silent = 0; return; }
+    if (!walks) { w.best = w.way = w.silent = w.speed = 0; return; }
     // Whoever stops hard has his mail arrive after him. `best`: how fast he was just now.
     w.best = Math.max(w.speed, w.best - 3 * dt);
     if (w.best - w.speed > 2) { w.best = w.speed; this.scene.mixer.play('mail.move', x, y + 1, z, (own ? -3 : 0) - 6, own ? FLAT : 0, 1, 0.12); }
     if ((w.silent += moved) > PATIENCE) w.told = false;
-    if (w.told) return;
+    if (w.told || now - w.landed < 0.18) return;
     const crouched = p.stance === 'crouch';
     if ((w.way += moved) > reach(w.speed, crouched)) { w.way = 0; this.sound(p, w, x, y, z, own); }
   }
@@ -73,7 +78,13 @@ export class Steps {
 
   private sound(p: PlayerState, w: Walker, x: number, y: number, z: number, own: boolean, less = 0) {
     const { mixer, ground } = this.scene, f = own ? FLAT : 0, trim = (own ? -3 : 0) + less;
-    mixer.play(ground(x, y, z), x, y, z, trim + weight(w.speed, p.stance === 'crouch'), f);
-    if (w.speed > 3 && p.stance === 'stand' && Math.random() < 0.5) mixer.play('mail.move', x, y + 1, z, trim - 12 + 3 * Math.min(1, (w.speed - 3) / 3), f);
+    const low = p.stance === 'crouch', effort = Math.min(1, w.speed / 6);
+    // Weight settles through the heel. A walking shoe rolls off a little more quickly.
+    mixer.play(ground(x, y, z), x, y, z, trim + weight(w.speed, low) - 0.8, f, 1.035 - 0.105 * effort);
+    if (low || w.speed < 1.1 || mixer.now < w.kitAt || (!own && mixer.distance(x, y, z) > 8)) return;
+    // Fabric and the sling catch up after the foot. No bright ring of armour on a civilian.
+    w.kitAt = mixer.now + (0.51 + Math.random() * 0.43) / (0.55 + effort);
+    const cloth = Math.random() < 0.65;
+    mixer.play(cloth ? 'duck' : 'gear', x, y + 1.2, z, trim + (cloth ? -20 : -14) + 6 * effort, f, 0.86 + 0.15 * Math.random(), 0.06 + Math.random() * 0.055);
   }
 }

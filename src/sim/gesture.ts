@@ -188,6 +188,13 @@ export function gestureOf(g: Game, i: number): Gesture | '' {
   const d = doingOf(g, i);
   return d && (d.stage === 'does' || d.stage === 'late') ? d.does : '';
 }
+/** How he sits or stands with it, for whoever wants to disturb him a little. bound: he cannot let go of it, or somebody else depends on him. */
+export function stance(g: Game, i: number): { from: Kind['from']; full: boolean; bound: boolean } | undefined {
+  const d = doingOf(g, i);
+  if (!d || d.stage === 'up') return undefined;
+  const k = kindOf(d.does);
+  return { from: k.from, full: !!k.full, bound: d.stage !== 'does' || !!(k.once || k.stays || k.sleeps) || d.mate !== undefined };
+}
 /** By hand: man number i does this, or with null nothing any more. May be said in every tick, for example by a scene that leads its
  * people itself. True: he does it; with null, his hands are free. False: he is still getting up, or cannot. Do not walk him anywhere then. */
 export function gesture(g: Game, i: number, does: Gesture | null, more: { cue?: number; yaw?: number; until?: number; mate?: number; to?: Vec3 } = {}) {

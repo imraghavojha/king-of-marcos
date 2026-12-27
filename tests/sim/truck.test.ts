@@ -64,6 +64,14 @@ test('without a brick, or anywhere else, use still means drive', () => {
   run(h, 1, { buttons: B.use });
   assert.equal(h.s.players[0].vehicle, 0);
 });
+test('the car that a mission locks and gives back is for getting in, brick or no brick', () => {
+  const g = lot([{ throttle: 'truck', enabled: false }, { throttle: 'truck', enabled: true }]);
+  run(g, 1);
+  assert.equal(g.s.players[0].use, 'drive');
+  run(g, 1, { buttons: B.use });
+  assert.equal(g.s.players[0].vehicle, 0);
+  assert.equal(g.s.vehicles[0].runaway, undefined);
+});
 test('whoever gets in pulls the brick out', () => {
   const g = lot(),
     v = g.s.vehicles[0];

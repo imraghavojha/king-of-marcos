@@ -4,8 +4,11 @@ import { cutGround, INDEX_PATH, loadCityTile, tilePath } from '../../shared/city
 import { missionTiles } from '../../shared/mission-tiles.ts';
 import { GROUND_PATH, loadHeight } from '../../shared/height.ts';
 import { Course } from '../../shared/course.ts';
+import { foresee } from '../../shared/blow.ts';
 import { installUnder } from '../../shared/under.ts';
 import { PARKED_PATH, type ParkedFile } from '../../shared/parked.ts';
+import { PROPS_PATH, TRUNKS_PATH } from '../../shared/trunks.ts';
+import { ghostsOf } from '../../sim/ghost-trunks.ts';
 import type { SimEvent, Vec3 } from '../../shared/types.ts';
 import type { Mission } from '../../sim/mission.ts';
 import { appendStructures } from '../../sim/structures.ts';
@@ -19,6 +22,8 @@ export interface Level {
   ground: ArrayBufferLike | null;
   tiles: ArrayBufferLike[];
   parked: ParkedFile | null;
+  trunks: ArrayBufferLike | null;
+  props: ArrayBufferLike | null;
   /** Hills lowered to make room for hero interiors. */
   cuts: GroundCut[];
   world: World;
@@ -40,10 +45,13 @@ function shared(bytes: ArrayBuffer): ArrayBufferLike {
 /** Everything the simulation and the local prediction both need to agree on. */
 export async function loadLevel(id: string, assets: AssetStore, campaign?: Campaign): Promise<Level> {
   const mission = await missionFor(id, campaign);
-  const [ground, index, parked] = await Promise.all([
+  const [ground, index, parked, trunks, props] = await Promise.all([
     optional('terrain', assets.buffer(GROUND_PATH).then(shared)),
     optional('buildings', assets.json<CityIndex>(INDEX_PATH)),
     optional('parked cars', assets.json<ParkedFile>(PARKED_PATH)),
+    // The picture reads the same bytes later, so they are copied and never handed over.
+    optional('solid trees', assets.buffer(TRUNKS_PATH).then((b) => b.slice(0))),
+    optional('solid posts', assets.buffer(PROPS_PATH).then((b) => b.slice(0))),
   ]);
   const tiles = await Promise.all((index ? missionTiles(index, mission) : []).map((name) => assets.buffer(tilePath(name)).then(shared)));
   const buildings: CompiledBuilding[] = tiles.flatMap((tile) => loadCityTile(tile).buildings);
@@ -51,10 +59,15 @@ export async function loadLevel(id: string, assets: AssetStore, campaign?: Campa
   if (field) cutGround(field, cuts);
   const world = new World(appendStructures(buildings, mission), field, mission.ladders);
   if (parked) world.installParked(parked, mission);
-  if (mission.course || mission.acts?.some((a) => a.big)) world.install(new Course(mission.course ?? {}));
+  if (trunks) world.installTrees(trunks, props ?? undefined, ghostsOf(mission.id), mission.felled);
+  if (mission.course || mission.acts?.some((a) => a.big)) {
+    const course = new Course(mission.course ?? {});
+    world.install(course);
+    foresee(course);
+  }
   installUnder(world, mission);
   undamaged.set(world, world.hp.slice());
-  return { mission, cityIndex: index, ground, tiles, parked, cuts, world };
+  return { mission, cityIndex: index, ground, tiles, parked, trunks, props, cuts, world };
 }
 
 /** Keeps the client's copy of the walls in step with the simulation. */
@@ -84,7 +97,8 @@ export function applyDamage(world: World, events: SimEvent[]) {
 export function worldQuery(world: World): WorldQuery {
   return {
     groundHeight: (x, z) => world.groundHeight(x, z),
-    floorBelow: (x, z, maxY) => world.groundHeight(x, z, maxY),
+    floorBelow: (x, z, maxY, bare) => world.groundHeight(x, z, maxY, bare),
+    bark: (o, d, far) => (world.trees && world.trees.ray(o[0], o[1], o[2], d[0], d[1], d[2], far) >= 0 ? world.trees.distance : far),
     raycast(origin, direction, maxDistance) {
       const hit = world.ray(...origin, ...direction, maxDistance), wall = world.distance, normal: Vec3 = [...world.normal];
       const ground = world.terrainRay(origin, direction, maxDistance), distance = Math.min(wall, ground);

@@ -5,13 +5,21 @@ import { hidden } from '../../../src/sim/director.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, corridorStarts, ROUND, STOPS } from './places.ts';
+import { areas, CLASS, corridorStarts, ROUND, STOPS } from './places.ts';
+import type { Campaign } from '../campaign.ts';
+import { FRIENDS, here } from './friends.ts';
 import { hour, slots } from './night.ts';
 import { lines } from './lines.ts';
 
 type C = MissionContext;
-/** Seconds of pulling until each of them is through. */
-export const LITTER = 4, HORSE = 8, LAST = 11, ALL = 13;
+/** Seconds of pulling until each of them is through. Two pairs of hands are twice as fast. */
+export const LITTER = 7, HORSE = 17, LAST = 23, ALL = 26;
+/** So long nobody else touches it, so that leaving it is something one has decided. And so long after somebody has let go. */
+const ALONE_AT_ROPE = 60, LET_GO = 12,
+  /** Without a hand on it, until the surgeon says how. Once before the first time, and once for whoever has only tapped it. */
+  SAYS_HOW = 6,
+  /** The first of those who were freed takes hold behind him, and then one after the other. */
+  FIRST = 2, NEXT = 2.6;
 
 /** Nobody in this house fights any more. */
 export function truce(c: C) {
@@ -88,7 +96,16 @@ function round(c: C, i: number): boolean {
   return false;
 }
 
-export function king(c: C) {
+/** Whoever was set free is up here as well. While one of the players holds the rope they take hold behind him, and one of each place says a word. */
+function behind(c: C, freed: Campaign['freed']) {
+  const theirs = FRIENDS.filter((f) => here(f, freed)), k = Math.floor((c.counters.pull - FIRST) / NEXT), f = theirs[k];
+  if (k < 0 || !f || !mark(c, 'rope/with/' + f.id)) return;
+  c.act({ signal: 'rope/with/' + f.id });
+  const word = lines.rope[f.id as keyof typeof lines.rope];
+  if (word) c.act(word);
+}
+
+export function king(c: C, freed: Campaign['freed']) {
   const g = host(c), { s } = g, a = s.army, v = a.view, { counters } = c;
   if (mark(c, 'house')) {
     hatch(c);
@@ -141,10 +158,12 @@ export function king(c: C) {
     c.act({ signal: 'rope/out' });
     c.act({ checkpoint: true });
   }
+  // What is asked of him stands on the screen as long as it is asked.
+  if (s.objective) s.objective.goal = counters.leaves === undefined ? 'Hold the rope' : 'The king';
   if (counters.gone !== undefined) return;
-  // Anybody's hands will do. Without them his own men take it, and it takes three times as long.
+  // Anybody's hands will do. Without them his own men take it, after a minute in which nothing goes on.
   const [x, y, z] = areas.rope.center;
-  const held = c.players.some((p) => p.health > 0 && (p.motion?.buttons ?? 0) & Button.use && Math.hypot(p.position[0] - x, p.position[1] - y, p.position[2] - z) < 3.4);
+  const hands = Math.min(2, c.players.filter((p) => p.health > 0 && (p.motion?.buttons ?? 0) & Button.use && Math.hypot(p.position[0] - x, p.position[1] - y, p.position[2] - z) < 3.4).length), held = hands > 0;
   if (held && mark(c, 'said/hand')) {
     c.act(lines.hand);
     c.act({ signal: 'sky/arrows-rise' });
@@ -156,14 +175,19 @@ export function king(c: C) {
   }
   const sits = counters.sits !== undefined;
   counters.idle = held ? 0 : (counters.idle ?? 0) + 1;
-  counters.pull = (counters.pull ?? 0) + (held || sits ? 1 : since(c, 'rope/out') > 12 || counters.idle > 360 ? 0.5 : 0) / 30;
+  // Counted from when somebody is up here to be told.
+  counters.beside = held || !up.length ? 0 : (counters.beside ?? 0) + 1;
+  const touched = counters['said/hand'] !== undefined;
+  if (!sits && alive && counters.beside > SAYS_HOW * 30 && mark(c, touched ? 'said/how/again' : 'said/how')) c.act(lines.idleRope);
+  counters.pull = (counters.pull ?? 0) + (held ? hands : sits ? 1 : touched ? (counters.idle > LET_GO * 30 ? 0.5 : 0) : since(c, 'rope/out') > ALONE_AT_ROPE ? 1 : 0) / 30;
+  if (held) behind(c, freed);
   if (s.objective) s.objective.progress = Math.min(1, counters.pull / ALL);
   if (counters.pull > LITTER && mark(c, 'litter')) c.act({ signal: 'sky/litter' });
   if (counters.pull > HORSE && mark(c, 'horse')) {
     c.act({ signal: 'sky/unridden-horse' });
     c.act(lines.horse);
   }
-  if (alive && counters.pull > LAST && mark(c, 'last')) c.act(lines.last);
+  if (alive && counters.pull > LAST && mark(c, 'king/last')) c.act(lines.last);
   if (counters.pull < ALL) return;
   mark(c, 'leaves');
   if (alive) {
@@ -179,7 +203,7 @@ export function king(c: C) {
       return;
     }
     mark(c, 'king/crossed');
-    c.retire(v.id[i]);
+    c.retire(v.id[i], true);
     c.act({ signal: 'king/crossed' });
   }
   // Nobody closes the sky over that sentence.
@@ -190,7 +214,9 @@ export function king(c: C) {
 export function release(c: C) {
   const { counters } = c, t = since(c, 'gone');
   if (t < 0 || counters.sky2 !== undefined) return;
-  const held = c.players.some((p) => p.health > 0 && (p.motion?.buttons ?? 0) & Button.use && c.near('rope', 5));
+  const [x, y, z] = areas.rope.center;
+  const held = c.players.some((p) => p.health > 0 && ((p.motion?.buttons ?? 0) & Button.use) &&
+    Math.abs(p.position[1] - y) < 2.5 && Math.hypot(p.position[0] - x, p.position[2] - z) <= 5);
   if (held && t < 5) return;
   counters.sky2 = c.tick;
   c.act({ signal: t >= 5 ? 'sky/thread' : 'sky/closes' });
@@ -198,6 +224,8 @@ export function release(c: C) {
   c.act({ setProp: 'bench', active: false });
 }
 
+/** The one beside him, the one behind him, and with four of you the one of a classmate, who then has none. */
+const CHAIRS = [CLASS.crew[1], CLASS.crew[2], CLASS.crew[0]];
 /** Half past nine. */
 export function morning(c: C) {
   const g = host(c), { s } = g;
@@ -219,13 +247,16 @@ export function morning(c: C) {
   // The first half of the scene still needs the kneeling host.
   if (since(c, 'class') > 7.35 && mark(c, 'empty')) {
     const { view } = s.army;
-    for (let i = 0; i < view.count; i++) if (s.army.hp[i] > 0) c.retire(view.id[i]);
+    for (let i = 0; i < view.count; i++) if (s.army.hp[i] > 0) c.retire(view.id[i], true);
     view.count = 0;
     s.hour = 9.42;
     c.act({ signal: 'class/fluorescents' });
   }
   if (c.near('door', 4.5) && mark(c, 'said/coming')) c.act(lines.coming);
   if (c.used('seat') && mark(c, 'seated')) {
+    // The first one takes the chair beside the free one. For each of the others there is a chair as well, and the film begins with all of them on theirs.
+    const [x, , z] = areas.seat.center, first = [...s.players].sort((p, q) => Math.hypot(p.position[0] - x, p.position[2] - z) - Math.hypot(q.position[0] - x, q.position[2] - z) || p.id - q.id)[0];
+    s.players.filter((p) => p !== first).forEach((p, i) => { p.position = [...CHAIRS[i % CHAIRS.length]]; p.velocity = [0, 0, 0]; p.motion = newMotion(); p.yaw = CLASS.yaw; });
     c.act({ signal: 'film/lesson' });
     c.act({ signal: 'class/bag-under-chair' });
   }

@@ -5,6 +5,8 @@ import type { Vec3, WeaponId } from '../../shared/types.ts';
 import type { EventOf } from './effects.ts';
 import type { Armory } from './models.ts';
 import type { Particles } from './particles.ts';
+import { render } from '../render/api.ts';
+import { arms, parts } from '../stage/small.ts';
 
 type Kind=EventOf<'projectile'>['kind']|'propane'|'dynamite';
 
@@ -40,6 +42,14 @@ const junk={
     [new T.BoxGeometry(.11,.025,.044),0x2b2b2b],[new T.BoxGeometry(.068,.14,.012).translate(0,0,.026),0x17191d],[new T.BoxGeometry(.058,.118,.003).translate(0,0,.034),0xbfe4ff]]),
 };
 
+/** The model from tools/models/things for each kind, and how it is turned to fly: arrows point along y, the rest turns about its middle. */
+const MODELS:Partial<Record<Kind,[name:string,turn?:(g:T.BufferGeometry)=>T.BufferGeometry]>>={
+  arrow:['arrow'],bolt:['bolt'],firePot:['firePot'],boulder:['boulder'],brick:['brick'],
+  bottle:['junkBottle',g=>g.scale(.82,.82,.82).translate(0,-.13,0)],phone:['junkPhone',g=>g.rotateX(Math.PI/2).scale(.8,.8,.8).translate(0,0,-.019)],
+};
+/** Further than this from the lens an arrow has the coarse shape: hundreds may stick in one square. */
+const FAR=9;
+
 class Flight {
   pos=new T.Vector3();
   vel=new T.Vector3();
@@ -74,6 +84,9 @@ export class Flights {
   private readonly slots: Flight[];
   private cursor=0;
   private readonly meshes: Record<Kind,T.InstancedMesh>;
+  /** Arrows and bolts that are far away, once there are models. */
+  private readonly far:Partial<Record<Kind,T.InstancedMesh>>={};
+  readonly ready:Promise<void>;
   private readonly d=new T.Object3D();
   private readonly unit=new T.Vector3();
   private readonly pos: Vec3=[0,0,0];
@@ -116,12 +129,29 @@ export class Flights {
         new T.Vector2(.055,.111),new T.Vector2(.061,.14)],12),0xa54c25),
       bottle:make(junk.bottle(),0xffffff,true),brick:make(junk.brick(),0xffffff,true),phone:make(junk.phone(),0xffffff,true),
       grenade:carried('grenade'),rocket:carried('rocket')};
+    this.ready=arms(ctx).then(came=>{if(came&&!render.playing)this.furnish(n);});
+  }
+
+  private furnish(n:number) {
+    const low=this.ctx.tier==='low',all:T.InstancedMesh[]=[];
+    for(const kind of Object.keys(MODELS) as Kind[]) {
+      const [name,turn]=MODELS[kind]!,got=parts(name,low);if(!got)continue;
+      const batch=(geometry:T.BufferGeometry,count:number)=>{
+        const mesh=new T.InstancedMesh(turn?turn(geometry.clone()):geometry,got.look,count);
+        mesh.name=name;mesh.frustumCulled=mesh.visible=false;mesh.receiveShadow=true;mesh.count=0;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+        this.ctx.scene.add(mesh);all.push(mesh);return mesh;
+      };
+      this.meshes[kind].removeFromParent();
+      this.meshes[kind]=batch(got.levels[0],n);
+      if(kind==='arrow'||kind==='bolt')this.far[kind]=batch(got.levels[2],n);
+    }
+    render.prepare(...all);
   }
 
   reset(){
     this.cursor=0;this.tankSpin.fill(0);
     for(const f of this.slots)f.age=-1;
-    for(const mesh of Object.values(this.meshes)){mesh.count=0;mesh.visible=false;}
+    for(const mesh of [...Object.values(this.meshes),...Object.values(this.far)]){mesh.count=0;mesh.visible=false;}
   }
 
   launch(e: EventOf<'projectile'>, released?:WeaponId) {
@@ -155,6 +185,8 @@ export class Flights {
 
   update(dt: number, fx: Particles) {
     for (const k in this.meshes) this.meshes[k as Kind].count=0;
+    for(const k in this.far)this.far[k as Kind]!.count=0;
+    const eye=this.ctx.camera.position;
     const d=this.d;
     for (let i=0;i<this.slots.length;i++) {
       const f=this.slots[i];
@@ -166,15 +198,16 @@ export class Flights {
         f.vel.y-=(f.kind==='rocket'?1:9.81)*dt;
         this.unit.copy(f.vel).normalize().toArray(this.dir);
         f.pos.toArray(this.pos);
-        const hit=this.ctx.world.raycast(this.pos,this.dir,f.vel.length()*dt);
-        if (hit) {f.pos.fromArray(hit.point);f.stuck=true;}
+        const far=f.vel.length()*dt,bark=this.ctx.world.bark?.(this.pos,this.dir,far)??far,hit=this.ctx.world.raycast(this.pos,this.dir,bark);
+        if (!hit&&bark<far) {f.pos.addScaledVector(this.unit,bark);f.stuck=true;}
+        else if (hit) {f.pos.fromArray(hit.point);f.stuck=true;}
         else f.pos.addScaledVector(f.vel,dt);
         if (!this.ctx.level && f.pos.y<=0) { f.stuck=true; f.pos.y=0; }
         const profile=massMotion[f.kind as Thrown];
         if (f.stuck && profile?.rebound) {
           // A visual contact can precede its authoritative explosion by a tick.
           // Never delay the blast or produce an extra gameplay impact.
-          const normal=hit?this.normal.fromArray(hit.normal).normalize():this.normal.set(0,1,0);
+          const normal=hit?this.normal.fromArray(hit.normal).normalize():bark<far?this.normal.set(-this.dir[0],0,-this.dir[2]).normalize():this.normal.set(0,1,0);
           if(normal.dot(f.vel)>0)normal.negate();
           const approach=f.vel.dot(normal);
           f.pos.addScaledVector(normal,profile.radius);
@@ -194,9 +227,16 @@ export class Flights {
         if ((f.kind==='firePot'||f.kind==='rocket') && (f.trail-=dt)<=0) {
           f.trail+=.022;
           fx.random.seed=f.id+Math.floor(f.age*1000);
-          fx.emit(4,this.pos,0xffce6e,.59,.21,.97,4);
-          const puff=fx.emit(f.id%4,this.pos,0x928779,.19,.79,.56);
-          puff.growth=.43;
+          if(f.kind==='firePot') {
+            // A rag burns in its neck, no larger than a hand, and leaves a thin dark thread. Larger, it was read as a man on fire.
+            fx.emit(4,this.pos,0xffc060,.17,.05,.9,3);
+            const thread=fx.emit(32+f.id%4,this.pos,0x3b3733,.07,.55,.5);
+            thread.growth=.22;thread.wind=.3;
+          } else {
+            fx.emit(4,this.pos,0xffce6e,.59,.21,.97,4);
+            const puff=fx.emit(f.id%4,this.pos,0x928779,.19,.79,.56);
+            puff.growth=.43;
+          }
         }
       }
       d.position.copy(f.pos);
@@ -207,9 +247,9 @@ export class Flights {
       else d.rotation.set(-f.angle,f.yaw,.23*Math.sin(f.angle*.7),'YXZ');
       if (f.kind==='propane') {d.translateY(.265);d.translateZ(-.1);}
       if (f.kind==='grenade')d.translateY(-.01);
-      d.scale.set(1,f.kind==='bolt'?.56:1,1);
+      d.scale.set(1,f.kind==='bolt'&&!this.far.bolt?.56:1,1);
       d.updateMatrix();
-      const mesh=this.meshes[f.kind];
+      const far=this.far[f.kind],mesh=far&&d.position.distanceToSquared(eye)>FAR*FAR?far:this.meshes[f.kind];
       mesh.setMatrixAt(mesh.count++,d.matrix);
     }
     const tanks=this.ctx.snapshot?.tanks;
@@ -237,8 +277,7 @@ export class Flights {
       const body=bodyOf(this.models,kind);
       if(mesh.geometry!==body.geometry){mesh.geometry=body.geometry;mesh.material=body.material;}
     }
-    for (const k in this.meshes) {
-      const mesh=this.meshes[k as Kind];
+    for (const mesh of [...Object.values(this.meshes),...Object.values(this.far)]) {
       mesh.visible=mesh.count>0;
       if (mesh.visible) mesh.instanceMatrix.needsUpdate=true;
     }

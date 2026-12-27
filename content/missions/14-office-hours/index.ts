@@ -1,9 +1,10 @@
+import { voices } from './lines.ts';
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId } from '../../../src/shared/types.ts';
-import { areas, hall, start, starts, structures } from './places.ts';
-import { aimed, bell, boiler, calm, doors, fired, forging, gun, hammer, impact, peace, printing, regroup, store, stored } from './works.ts';
-import { bound, course, crane, loadAt, ride } from './crane.ts';
-import { bench, off, rule, things } from './bench.ts';
+import { areas, FELLED, hall, start, starts, structures } from './places.ts';
+import { aimed, bell, boiler, calm, doors, fired, forging, gun, hammer, impact, keeps, peace, printing, regroup, store, stored } from './works.ts';
+import { bound, course, crane, ride } from './crane.ts';
+import { MASTER, TANK, bench, off, rule, things } from './bench.ts';
 import { since } from '../06-home-court/host.ts';
 import { gone, OTHER, stair } from './stair.ts';
 import { idle, voice } from './voice.ts';
@@ -13,6 +14,8 @@ import { life, lifeOff, lifeProps, lifeSetup } from './life.ts';
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 /** Not an event: something that lives while its act runs. */
+const atGun: NonNullable<import('../../../src/shared/fittings.ts').Fitting['visible']> =
+  s => s.objective?.id === 'gun' && !s.told?.some(e => e.id === 'gun/fired');
 const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (tick(c), false), actions: [] });
 const free = (c: C) => c.used('chain');
 /** A second of it, and not just a corner cut. */
@@ -37,7 +40,7 @@ const learned: Encounter[] = [
 ];
 
 /** The machines work in every act, so that they can be broken in any order. */
-const works: Beat[] = [alive('stair', stair), alive('crane', crane), alive('doors', doors), alive('bell', bell), alive('boiler', boiler), alive('store', store), alive('gun', gun), alive('impact', impact), alive('regroup', regroup), alive('bench', bench), alive('life', life), alive('hammer', hammer), alive('voice', voice)];
+const works: Beat[] = [alive('stair', stair), alive('crane', crane), alive('doors', doors), alive('bell', bell), alive('boiler', boiler), alive('store', store), alive('gun', gun), alive('impact', impact), alive('keeps', keeps), alive('regroup', regroup), alive('bench', bench), alive('life', life), alive('hammer', hammer), alive('voice', voice)];
 /** One attack on the gun, `after` seconds after the chain began to run. With a workshop still working it is a worse one. */
 const wave = (id: string, after: number, from: string, still: (c: C) => boolean, bad: UnitId[], good: UnitId[], horn = false): Beat[] =>
   [true, false].map((worse) => ({
@@ -47,15 +50,30 @@ const wave = (id: string, after: number, from: string, still: (c: C) => boolean,
   }));
 
 export default {
-  id: '14-office-hours',
+  id: '14-office-hours', voices,
+  fittings: [
+    { model: 'greenTank', at: [TANK[0], -5.07, TANK[2]], yaw: Math.atan2(TANK[0] - MASTER[0], TANK[2] - MASTER[2]),
+      visible: s => !s.told?.some(e => e.id === 'boiler/burst') },
+    { model: 'fireBasket', at: [-730.4, 15.65, 80.6], yaw: 0, visible: atGun },
+    { model: 'fireBasket', at: [-738.6, 15.9, 78.4], yaw: 0, visible: atGun },
+  ],
   day: 13,
   contingent: 'guild',
   armedLooters: true,
   start,
   starts,
   yaw: 1.09,
+  approach(act, [x, y, z], player) {
+    if (act !== 'site' || x < -798.2 || x > -790 || z < 266.3 || z > 270 || y < -1.6 || y > 24.8 || player.velocity[1] < -0.1) return null;
+    // From either flight keep the next illuminated landing beyond the rail.
+    const floor = Math.floor((y + 1.4 + 0.05) / 4.4) * 4.4 - 1.4;
+    const west = z > 268.18;
+    if (west ? x < -796.4 : x > -792.6) return null;
+    return { at: west ? [-797.2, floor + 3.6, 268.85] : [-791.8, floor + 5.8, 267.35], pull: 0.34, wider: 6, back: -0.3 };
+  },
   areas,
   structures,
+  felled: FELLED,
   course,
   weapons: ['battleRifle', 'autoShotgun', 'knife'],
   objectives: [],
@@ -100,7 +118,7 @@ export default {
       // They have a routine. It goes on until somebody sees a stranger, or hears one.
       quiet: true,
       region: ['site', 'street', 'road'],
-      beacon: (c) => (c.big === 'hook' ? [-787.3, 25, 266.35] : c.big ? bound(c) : gone(c) ? OTHER : 'top'),
+      beacon: (c) => (c.big === 'hook' ? [-786.3, 25, 266.35] : c.big ? bound(c) : gone(c) ? OTHER : 'top'),
       arrive: [cue('film/printer')],
       population: [
         { id: 'yardmen', kind: 'camp', pastime: true, at: 'yard', count: [4, 5, 6, 7], units: ['levy', 'engineer', 'spearman', 'levy'] },

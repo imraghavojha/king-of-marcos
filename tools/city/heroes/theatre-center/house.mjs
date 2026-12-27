@@ -5,7 +5,6 @@ export async function dressHouse(root, hero) {
   local.position.fromArray(hero.origin);
   local.rotation.y = hero.yaw;
   root.add(local);
-  const placed = new T.Object3D();
   const map = await new T.TextureLoader().loadAsync(mirrorUrl);
   map.colorSpace = T.SRGBColorSpace;
   const reflection = new T.MeshStandardNodeMaterial({
@@ -29,41 +28,13 @@ export async function dressHouse(root, hero) {
       mirror.position.set(x + 1.31 * i, 1.97, y - 0.28);
       local.add(mirror);
     }
-  // Contact and elongated cast shapes projected away from the nearest footlight.
-  const shadowMat = new T.MeshBasicNodeMaterial({ color: 0x090509, transparent: true, opacity: 0.39, depthWrite: false });
-  const shadows = new T.InstancedMesh(new T.CircleGeometry(1, 12).rotateX(-Math.PI / 2), shadowMat, 32);
-  shadows.frustumCulled = false;
-  shadows.count = 0;
-  local.add(shadows);
-  const point = new T.Vector3();
-  function project(x, y, z) {
-    point.set(x, y, z).sub(local.position).applyAxisAngle(T.Object3D.DEFAULT_UP, -hero.yaw);
-    if (Math.abs(point.x) > 6.96 || point.z > 2.85 || point.z < -6.9 || Math.abs(point.y - 1.88) > 0.35 || shadows.count >= 32)
-      return;
-    const d = Math.min(2.31, 0.31 + 0.37 * (2.83 - point.z), 0.5 * (point.z + 7));
-    const a = 0.13 * Math.sin(point.x * 4);
-    placed.position.set(point.x - d * Math.sin(a), 1.893, point.z - d * Math.cos(a));
-    placed.rotation.y = a;
-    placed.scale.set(0.249, 1, d);
-    placed.updateMatrix();
-    shadows.setMatrixAt(shadows.count++, placed.matrix);
-  }
   return {
-    tick(snapshot, on) {
+    tick(_snapshot, on) {
       reflection.emissiveIntensity = on ? 112 : 0;
-      shadows.count = 0;
-      if (on && snapshot) {
-        for (const p of snapshot.players) project(...p.position);
-        const mob = snapshot.soldiers;
-        for (let i = 0; i < mob.count && shadows.count < 32; i++) project(mob.x[i], mob.y[i], mob.z[i]);
-        if (shadows.count) shadows.instanceMatrix.needsUpdate = true;
-      }
     },
     dispose() {
       map.dispose();
       reflection.dispose();
-      shadowMat.dispose();
-      shadows.dispose();
     },
   };
 }

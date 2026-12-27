@@ -11,7 +11,7 @@ type C = MissionContext;
 /** On the road behind Blanco Hall, side by side, and the hill in front of them. Beyond the low wall at z = 97, which stops a horse. */
 export const ROAD: Vec3[] = [[-1379.4, 22.6, 87], [-1376.6, 22.6, 87.8], [-1382.2, 22.6, 87.8], [-1385, 22.6, 88.8]];
 /** Where the road turns towards the hill. The straight line there goes through gardens, and a horse stops at the first wall. */
-export const BEND: Vec3 = [-1379, 24.3, 6];
+export const BEND: Vec3 = [-1378.6, 24.3, 6];
 export const wayHome = (c: C): Vec3 | string => ((c.players.find((p) => p.health > 0) ?? c.players[0]).position[2] > 22 ? BEND : 'ridge');
 /** In the saddle, after a blink. Somebody on the ground gets up for it. */
 export function saddleUp(c: C) {

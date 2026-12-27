@@ -1,0 +1,672 @@
+import { easeTick } from './ease.ts';
+import { remember } from './told.ts';
+import { holdTick } from './blocks.ts';
+import { crewTick } from './crew.ts';
+import { voicesTick } from './voices.ts';
+import { jobTick } from './jobs.ts';
+import { leaveTick } from './entrance.ts';
+import { answersTick } from './answers.ts';
+import { habitsTick, recall, tell } from './habits.ts';
+import { initialSets, applyHeroSets } from './hero-sets.ts';
+import { approach } from './approach.ts';
+import { parkingTick } from './parked-combat.ts';
+import { treesTick } from './trees.ts';
+import { ghostsOf } from './ghost-trunks.ts';
+import type { InputFrame, PlayerId, SessionConfig, SimEvent, Snapshot, Vec3 } from '../shared/types.ts';
+import { MAX_PLAYERS } from '../shared/constants.ts';
+import { onGrid, newMotion } from '../shared/movement.ts';
+import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
+import { loadCityTile } from '../shared/city-load.ts';
+import { loadHeight, type HeightField } from '../shared/height.ts';
+import type { CompiledBuilding, Panel } from '../shared/city.ts';
+import { appendStructures } from './structures.ts';
+export { appendStructures, missionStructures } from './structures.ts';
+import { waterTick } from './water.ts';
+import { installUnder } from '../shared/under.ts';
+import { sought, torches } from './lost.ts';
+import { breath, underTick, unseen } from './under.ts';
+import { peopleTick, withdrawReserves } from './roles.ts';
+import { reserves } from './reserves.ts';
+import { direct, hunt, press } from './director.ts';
+import { comeBack, goAway, keepSafe, type Away } from './away.ts';
+import { disown, giveBack, risen } from './guns.ts';
+import { actTick, mapTick, remap, retryAct, sound, startActs } from './acts.ts';
+import type { Land } from './land.ts';
+import { errandTick } from './errands.ts';
+import { gestures } from './gesture.ts';
+import { pastimes } from './pastime.ts';
+import { specialistTick } from './specialists.ts';
+import { armyTick } from './army.ts';
+import { bereftTick } from './bereft.ts';
+import { stable } from './horse.ts';
+import { leaveLanes, takeLanes } from './lanes.ts';
+import { leaveRanks, takeRanks } from './ranks.ts';
+import { leaveGlances, takeGlances } from './glance.ts';
+import { leaveShock, takeShock } from './shock.ts';
+import { brushed, maimedList, tellBodies } from './body.ts';
+import { meetCars, meetMen, stepOut } from './cars.ts';
+import { jostleTick, stoodAt } from './jostle.ts';
+import { hoofTick } from './hoof.ts';
+import './groups/index.ts';
+import { finite, places } from './finite.ts';
+import { dustTick, houseDust } from './gust.ts';
+import { dreadTick } from './dread.ts';
+import { heedTick } from './heed.ts';
+import { beginPieces, heaveTick, stayAboard } from './heave.ts';
+import { restTick } from './rest.ts';
+import { Course } from '../shared/course.ts';
+import { foresee } from '../shared/blow.ts';
+import { hazards, hurt, wound } from './combat.ts';
+import type { Mission } from './mission.ts';
+import { Crowd } from './navigation.ts';
+import { interact, inventory, playerTick } from './players.ts';
+import { Runtime } from './runtime.ts';
+import { initial, LIMIT, type State } from './state.ts';
+import { letGo } from './drag.ts';
+import { enter, drive, exit, parkedFootprints } from './vehicles.ts';
+import { World } from './world.ts';
+import { Walls } from './panels.ts';
+export { emptySoldiers } from './state.ts';
+export type {
+  Mission,
+  Action,
+  MissionContext,
+  Spawn,
+  Objective,
+  ReadyEarly,
+  Contingent,
+  Director,
+  Encounter,
+  Prop,
+  BossPhase,
+  TrucePose,
+  BossRole,
+  PersonKind,
+  Posture,
+  Act,
+  Beat,
+  Group,
+  Pressure,
+  Area,
+} from './mission.ts';
+
+type Member = SessionConfig['players'][number];
+export interface SimOptions {
+  cityIndex?: import('../shared/city.ts').CityIndex;
+  parked?: import('../shared/parked.ts').ParkedFile;
+  /** vegetation/trunks.bin and city/ground/props.bin */
+  trunks?: ArrayBufferLike;
+  props?: ArrayBufferLike;
+  mission?: Mission;
+  buildings?: readonly CompiledBuilding[];
+  tiles?: readonly ArrayBufferLike[];
+  ground?: HeightField | ArrayBufferLike;
+  capacity?: number;
+}
+export interface Checkpoint {
+  /** A room can give an empty slot to another player, even with the same character. */
+  departures?: Record<number, number>;
+  mission: string;
+  state: State;
+}
+export interface Sim {
+  input(player: PlayerId, frame: InputFrame, moves?: readonly InputFrame[]): void;
+  /** Borrowed until next tick. Copy before storing or queueing asynchronously. */
+  tick(): { snapshot: Snapshot; events: SimEvent[] };
+  join(member: Member): boolean;
+  leave(id: PlayerId): void;
+  save(): Checkpoint;
+  restore(checkpoint?: Checkpoint): void;
+}
+const missions = new Map<string, Mission>();
+export function registerMission(mission: Mission) {
+  missions.set(mission.id, mission);
+}
+
+/** Ticks from the first crack until it lets go. Falling takes it another half a second for each storey: time to run out from under it. */
+const CREAKS = 45;
+/** What a mission brings down has been told by the mission, and everybody in the scene moves by it: as long as ever, and it strikes when it lets go. */
+const STAGED = 30;
+/** What a falling piece takes at most, and ticks until the next one can strike the same person. */
+const STRIKES = 50, AGAIN = 90;
+const clean = (f: InputFrame) => ({
+  moveX: Math.min(1, Math.max(-1, f.moveX || 0)),
+  moveY: Math.min(1, Math.max(-1, f.moveY || 0)),
+  pitch: Math.max(-1.56, Math.min(1.56, f.pitch || 0)),
+  yaw: Number.isFinite(f.yaw) ? f.yaw : 0,
+});
+export class Game implements Sim {
+  lag: { rewind(player: number, id: number, out: Float32Array): boolean; /** Ticks by which it goes back for him. */ depth?(player: number): number } | null = null;
+  past = new Float32Array(4);
+  get viewDistance() {
+    return this.s.weather === 'fog' ? 95 : this.s.weather === 'mist' ? 180 : 500;
+  }
+  addPlayer(member: Member) {
+    this.join(member);
+  }
+  removePlayer(id: number) {
+    this.leave(id);
+  }
+  s: State;
+  mission: Mission;
+  cityIndex?: import('../shared/city.ts').CityIndex;
+  world: World;
+  crowd = new Crowd();
+  autoDrive: InputFrame = { seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 };
+  steering = { x: 0, z: 0, pace: 0 };
+  runtime: Runtime;
+  /** Where men can walk. Only for missions made of acts. */
+  land!: Land;
+  events: SimEvent[] = [];
+  private checkpoint?: Checkpoint;
+  private walls: Walls;
+  private restored = false;
+  /** It has made its first step. */
+  ran = false;
+  private output: { snapshot: Snapshot; events: SimEvent[] };
+  private departures: Record<number, number> = {};
+  private roster = new Map<number, Member>();
+  constructor(config: SessionConfig, opts: SimOptions = {}) {
+    this.mission = opts.mission ??
+      missions.get(config.mission) ?? {
+        id: config.mission,
+        start: [0, 0, 0],
+        areas: {},
+        objectives: [],
+      };
+    const buildings = [...(opts.buildings ?? [])];
+    if (opts.tiles) for (const tile of opts.tiles) buildings.push(...loadCityTile(tile).buildings);
+    this.world = new World(
+      appendStructures(buildings, this.mission),
+      opts.ground && 'byteLength' in opts.ground ? loadHeight(opts.ground) : opts.ground,
+      this.mission.ladders,
+    );
+    this.walls = new Walls(this.world, opts.cityIndex);
+    if (opts.parked) this.world.installParked(opts.parked, this.mission);
+    if (opts.trunks) this.world.installTrees(opts.trunks, opts.props, ghostsOf(this.mission.id), this.mission.felled);
+    installUnder(this.world, this.mission);
+    this.s = initial(config.seed, Math.max(0, Math.min(opts.capacity ?? LIMIT, LIMIT)), this.world.hp);
+    this.world.syncTrees(this.s.felled);
+    this.s.difficulty = config.difficulty ?? 'regular';
+    this.world.hiddenHp = this.s.hiddenHp;
+    if (this.mission.course || this.mission.acts?.some((a) => a.big)) {
+      const course = new Course(this.mission.course ?? {});
+      foresee(course);
+      this.world.install(course);
+      this.s.course = course.state;
+    }
+    this.cityIndex = opts.cityIndex;
+    if (opts.cityIndex)
+      applyHeroSets(this.world, opts.cityIndex, this.s.heroSets, initialSets(opts.cityIndex, this.mission.id));
+    if (this.mission.heroSets) applyHeroSets(this.world, opts.cityIndex, this.s.heroSets, this.mission.heroSets);
+    const opening = this.mission.objectives[0];
+    this.s.openingHold = !!opening?.holdForInput;
+    this.world.ladderState = this.s.ladders = new Array(this.mission.ladders?.length ?? 0).fill(0);
+    this.world.boats = this.s.vehicles;
+    this.s.flood = this.world.ground?.flood;
+    for (const member of config.players) this.join(member);
+    this.runtime = new Runtime(this);
+    this.runtime.breath = (id) => breath(this, id);
+    this.s.director.next = Math.round((this.mission.director?.initialDelay ?? 6) * 30);
+    for (const prop of this.mission.props ?? [])
+      this.s.props.push({ id: prop.id, position: this.point(prop.at), active: !prop.phase });
+    this.runtime.run(this.mission.setup);
+    if (this.mission.acts) startActs(this);
+    else if (this.mission.objectives.length) this.runtime.begin(0);
+    // Charge the expensive first column rasterization to level loading.
+    if (this.world.columns && this.world.boxes.length > 500) {
+      for (let i = 0; i < this.s.players.length; i++) {
+        const field = this.crowd.flows[i];
+        field.update(this.world, ...this.s.players[i].position);
+        field.layers?.expand();
+      }
+    }
+    this.s.checkpoint = false;
+    if (this.mission.acts || this.mission.objectives.length) this.checkpoint = this.save();
+    this.output = {
+      snapshot: {
+        tick: 0,
+        players: this.s.players,
+        vehicles: this.s.vehicles,
+        soldiers: this.s.army.view,
+        objective: this.s.objective,
+      },
+      events: this.events,
+    };
+  }
+  point(at: string | Vec3) {
+    return typeof at === 'string' ? this.mission.areas[at].center : at;
+  }
+  random() {
+    let x = this.s.seed | 0;
+    x = Math.imul(x, 1664525) + 1013904223;
+    return (this.s.seed = x >>> 0);
+  }
+  /** Players without a line, and what they had, see away.ts. Not part of a save: a checkpoint does not bring a line back. */
+  readonly gone = new Map<number, Away>();
+  /** Who has come back since the last tick. */
+  readonly back: { id: number; yaw: number }[] = [];
+  away(id: number) { goAway(this, id, () => this.removeBody(id, true)); }
+  /** False: there is no place for him yet. */
+  comeBack(id: number) { return comeBack(this, id); }
+  playerIndex(id: number) {
+    const ps = this.s.players;
+    for (let i = 0; i < ps.length; i++) if (ps[i].id === id) return i;
+    return -1;
+  }
+  /** A different guest can take the same slot between two simulation ticks. */
+  slotVersion(id: number) {
+    return this.departures[id] ?? 0;
+  }
+  join(member: Member) {
+    const s = this.s,
+      i = s.players.length;
+    if (i >= MAX_PLAYERS || this.playerIndex(member.id) >= 0) return false;
+    this.roster.set(member.id, member);
+    // Whoever comes later comes to a friend who is on his feet, or into the car if they are driving. On the road he would only see them leave.
+    const friend = s.time ? (s.players.find((q) => q.health > 0 && q.vehicle !== null) ?? s.players.find((q) => q.health > 0) ?? s.players[0]) : undefined;
+    // A seated friend's position can be underneath a solid table. A late guest
+    // enters at the scene's own free place, and walks to the bench as usual.
+    const scene = friend?.stunt?.kind === 'squeeze' && !s.acts.big?.over ? this.mission.acts?.[s.step]?.big : undefined;
+    const late = (scene?.steps[s.acts.big?.step ?? -1]?.late ?? scene?.late)?.[i];
+    const own = !s.time ? this.mission.starts?.[i] : Array.isArray(late) ? late : undefined;
+    const [x, y, z] = own ?? friend?.position ?? this.mission.start;
+    const yaw = this.mission.yaw ?? 0,
+      side = i % 2 ? 1 : -1;
+    let X = own ? x : x + side * Math.ceil(i / 2) * 1.22;
+    if (this.world.blocked(X, y, z, 0.31, 1.75)) X = x;
+    const bare = this.mission.acts && this.mission.weapons?.length === 0;
+    const guns = bare
+      ? []
+      : this.mission.weapons?.length
+        ? [...this.mission.weapons]
+        : (['pistol', 'pumpShotgun', 'huntingRifle', 'knife'] as const);
+    const weapon = guns[0] ?? 'knife',
+      ammo = bare ? 0 : WEAPON_STATS[weapon].magazine;
+    s.players.push({
+      id: member.id,
+      character: member.character,
+      position: [X, Math.max(y, this.world.groundHeight(X, z, y + 0.4)), z],
+      velocity: [0, 0, 0],
+      yaw,
+      pitch: 0,
+      stance: 'stand',
+      health: 100,
+      use: null,
+      weapon,
+      ammo,
+      reserve: bare ? 0 : startingReserve(weapon),
+      ...(bare && { unarmed: true }),
+      reloading: false,
+      aiming: false,
+      vehicle: null,
+      ackSeq: 0,
+      motion: newMotion(),
+    });
+    s.kit.push(inventory([...guns], yaw));
+    recall(this, member.id, member.habits ?? this.mission.habits);
+    if (friend && friend.vehicle !== null) enter(this, s.players[i]);
+    return true;
+  }
+  leave(id: number) {
+    this.gone.delete(id);
+    if (this.roster.delete(id)) this.departures[id] = (this.departures[id] ?? 0) + 1;
+    this.removeBody(id);
+  }
+  private removeBody(id: number, returns = false) {
+    const i = this.playerIndex(id);
+    // Whoever is only away keeps what is his. When he does not come back it goes, though his body went long ago.
+    if (!returns) {
+      delete this.s.ease[id];
+      disown(this.s, id);
+    }
+    if (i < 0) return;
+    exit(this, this.s.players[i]);
+    letGo(this, this.s.players[i]);
+    if (this.s.hook?.player === id) this.s.hook = null;
+    const holder = this.s.players.find((q) => q.dragging === id);
+    if (holder) letGo(this, holder);
+    this.s.players.splice(i, 1);
+    this.s.kit.splice(i, 1);
+  }
+  /** `moves`: the steps he takes in this tick, if it is not just this one. A friend's line can be stuck, and then come free. */
+  input(id: number, frame: InputFrame, moves?: readonly InputFrame[]) {
+    const i = this.playerIndex(id);
+    if (i < 0) return;
+    if (moves && !(moves.length === 1 && moves[0].seq === frame.seq)) this.s.kit[i].moves = moves.map((m) => ({ ...m, ...clean(m) }));
+    else delete this.s.kit[i].moves;
+    const f = this.s.kit[i].frame;
+    f.seq = frame.seq;
+    f.buttons = frame.buttons | 0;
+    f.weaponSlot = frame.weaponSlot | 0;
+    Object.assign(f, clean(frame));
+  }
+  save() {
+    return { mission: this.mission.id, state: structuredClone(this.s), departures: { ...this.departures } };
+  }
+  restore(checkpoint = this.checkpoint) {
+    if (!checkpoint) return;
+    if (checkpoint.mission !== this.mission.id || checkpoint.state.hp.length !== this.world.hp.length)
+      throw new Error('Checkpoint level mismatch');
+    // A fresh host loading a saved game starts with the departures known at the save.
+    if (!this.ran && checkpoint.departures && !Object.keys(this.departures).length) this.departures = { ...checkpoint.departures };
+    this.s = structuredClone(checkpoint.state);
+    this.world.hp = this.s.hp;
+    this.world.hiddenHp = this.s.hiddenHp;
+    this.s.drops ??= [];
+    this.s.ease ??= {};
+    this.world.restoreFalls(this.s.falls);
+    this.walls.restore();
+    this.world.lot?.sync(this.s.parked, true);
+    this.world.syncTrees((this.s.felled ??= []));
+    this.world.boats = this.s.vehicles;
+    this.world.ladderState = this.s.ladders;
+    if (this.world.course && this.s.course) {
+      this.world.course.state = this.s.course;
+      // Whether a wall has left with its piece is a question about a tick. Asked for the one before the restart, the map would remember a wrong answer.
+      this.world.course.now = this.s.time;
+    }
+    if (this.world.ground && this.s.flood) this.s.flood = Object.assign(this.world.ground.flood, this.s.flood);
+    this.world.revision++;
+    // The ways it has worked out belong to what is being forgotten. Kept, the same checkpoint would go on differently each time.
+    this.crowd = new Crowd();
+    remap(this);
+    for (const k of this.s.kit) delete k.moves;
+    for (const p of [...this.s.players]) {
+      const member = this.roster.get(p.id);
+      if (!member || member.character !== p.character || checkpoint.departures?.[p.id] !== this.departures[p.id]) this.removeBody(p.id);
+    }
+    for (const id of this.gone.keys()) this.removeBody(id, true);
+    for (const member of this.roster.values()) if (this.playerIndex(member.id) < 0 && !this.gone.has(member.id)) this.join(member);
+    this.events.length = 0;
+    this.restored = true;
+  }
+  /**
+   * Thirty places in the missions put somebody somewhere, and each would have to say so, or online his own machine shows him the jump.
+   * So whoever is further away than any step or fall could take him is told here.
+   */
+  private unsaid(before: { id: number; seat: number | null; at: Vec3 }[]) {
+    for (const { id, seat, at } of before) {
+      const i = this.playerIndex(id), p = this.s.players[i];
+      if (!p || p.vehicle !== seat) continue;
+      const steps = Math.max(1, this.s.kit[i].moves?.length ?? 1);
+      // In a car he may change seats. What counts is where the car is.
+      const [x, y, z] = (seat === null ? p : this.s.vehicles[seat]).position;
+      if (Math.hypot(x - at[0], y - at[1], z - at[2]) < 1.3 + 1.2 * steps) continue;
+      // He stands there now, on what is there now, and not where it was a few ticks ago.
+      if (this.world.course) p.clock = this.s.time;
+      if (!this.events.some((e) => e.type === 'brought' && e.player === id)) this.events.push({ type: 'moved', player: id });
+    }
+  }
+  warnFall(building: number, panels: number[], position: Vec3, seed: number, staged = false) {
+    const ticks = staged ? STAGED : CREAKS;
+    this.s.falls.push({ at: this.s.time + ticks, building, panels, seed, ...(staged && { staged }) });
+    this.s.falls.sort((a, b) => a.at - b.at);
+    this.events.push({ type: 'collapseWarning', building, panels, position, seed, ticks });
+    const base = this.world.panelBase(building);
+    if (base !== undefined) {
+      const panel = this.world.boxes[base + panels[0]].panel;
+      this.events.push({
+        type: 'impact',
+        position: [position[0], position[1] - panel.half[1], position[2]],
+        normal: [0, -1, 0],
+        surface: panel.surface,
+        energy: 60,
+        seed,
+      });
+    }
+  }
+  /** A piece has let go. It strikes whoever is under it when it arrives, not when it starts. */
+  crush(p: Panel, building?: number, panel?: number) {
+    const [x, y, z] = p.center, air = y - p.half[1] - (this.world.groundHeight(x, z, y - 0.3) + 1.7), ticks = air > 0 ? Math.min(45, Math.round(30 * Math.sqrt((2 * air) / 9.8))) : 0;
+    if (!ticks || building === undefined || panel === undefined) return this.lands(p);
+    // Whoever stands on it, or beside it on the same floor, falls with it. When it arrives he is lower than it was, but it never came down on him.
+    const { army: { view: v, hp }, players } = this.s, reach = Math.hypot(p.half[0], p.half[2]) + 2,
+      above = (u: number, h: number, w: number) => h >= y && h < y + 4 && Math.hypot(u - x, w - z) < reach, men: number[] = [];
+    for (let i = 0; i < v.count; i++) if (hp[i] > 0 && above(v.x[i], v.y[i], v.z[i])) men.push(v.id[i]);
+    this.s.drops.push({ at: this.s.time + ticks, building, panel, men, players: players.filter((q) => above(...q.position)).map((q) => q.id) });
+  }
+  private lands(p: Panel, came?: { men: number[]; players: number[] }) {
+    const s = this.s,
+      a = s.army,
+      b = a.view;
+    const [x, y, z] = p.center,
+      c = Math.cos(p.yaw),
+      sin = Math.sin(p.yaw);
+    // Where those are now who came down with it.
+    const fell: (readonly [number, number])[] = [];
+    for (const q of s.players) if (came?.players.includes(q.id)) fell.push([q.position[0], q.position[2]]);
+    for (let i = 0; i < b.count; i++) if (came?.men.includes(b.id[i])) fell.push([b.x[i], b.z[i]]);
+    const under = (u: number, h: number, v: number) =>
+      h < y && !fell.some((q) => q[0] === u && q[1] === v) &&
+      y - h < 12 &&
+      Math.abs((u - x) * c - (v - z) * sin) < p.half[0] + 0.36 &&
+      Math.abs((v - z) * c + (u - x) * sin) < p.half[2] + 0.36 &&
+      !this.world.sheltered(u, h, v, y);
+    // Who sat on it has come down with it, and lies on it and not under it. See bereft.ts.
+    const rode = (i: number) => a.thrown[i] > 0 && a.thrownTop[i] > y;
+    for (let i = 0; i < b.count; i++)
+      if (a.hp[i] > 0 && under(b.x[i], b.y[i], b.z[i]) && !rode(i)) wound(this, i, Math.max(115, p.mass), [0, -9, 0], 'crush');
+    for (const player of s.players) {
+      if (!under(...player.position)) continue;
+      // Of thirty pieces that come down together one strikes him.
+      const key = 'crushed/' + player.id, last = s.counters[key];
+      if (last !== undefined && s.time >= last && s.time - last < AGAIN) continue;
+      s.counters[key] = s.time;
+      hurt(this, player, Math.min(STRIKES, p.mass), p.center);
+    }
+  }
+  tick() {
+    this.ran = true;
+    remember(this);
+    if (this.output.snapshot.tick !== 0) this.events.length = 0;
+    if (this.s.retry) {
+      const retries = this.s.director.recovering + 1,
+        again = this.s.acts.retries + 1,
+        { said } = this.s.acts,
+        { ease } = this.s,
+        lost = this.s;
+      this.restore();
+      // The players remember what came before they fell. So nothing of that comes first now.
+      this.s.acts.said = said;
+      // And how it went for them.
+      this.s.ease = ease;
+      this.s.director.recovering = retries;
+      withdrawReserves(this);
+      giveBack(this, lost);
+      if (this.mission.acts) retryAct(this, again);
+      // A save can contain an arrow in flight or a half-finished attack.
+      // Give a solo player time to leave the checkpoint under their own power.
+      if (retries >= 2 && this.s.players.length === 1) {
+        const a = this.s.army;
+        const player = this.s.players[0];
+        if (player.health > 0) player.health = 100;
+        this.s.director.nextVolley = this.s.time + 180;
+        this.s.missiles = this.s.missiles.filter((m) => !m.enemy);
+        for (let i = 0; i < a.view.count; i++) {
+          if (!a.hp[i] || a.view.pose[i] || a.boss[i] || a.view.engine[i]) continue;
+          a.wind[i] = a.special[i] = 0;
+          a.delay[i] = Math.max(a.delay[i], 75 + (a.view.look[i] % 75));
+        }
+      }
+    }
+    if (this.restored) {
+      this.restored = false;
+      this.events.push({ type: 'mission', id: this.mission.id, phase: 'restore' });
+    }
+    const s = this.s;
+    if (s.step !== 0) s.openingHold = false;
+    if (s.openingHold) {
+      // Let the party take in the opening before an authored ambush starts.
+      // Looking around alone never counts as accepting the fight.
+      for (const kit of s.kit) {
+        const f = kit.frame;
+        if (Math.abs(f.moveX) + Math.abs(f.moveY) > 0.15 || f.buttons) {
+          s.openingHold = false;
+          break;
+        }
+      }
+    }
+    for (const { id, yaw } of this.back.splice(0)) this.events.push({ type: 'brought', player: id, yaw });
+    s.time++;
+    s.noise = 0;
+    const before = s.players.map((p) => ({ id: p.id, seat: p.vehicle, at: [...(p.vehicle === null ? p : s.vehicles[p.vehicle]).position] as Vec3 }));
+    const kept = places(this);
+    beginPieces(this);
+    stoodAt(this);
+    for (let i = 0; i < s.players.length; i++) playerTick(this, i);
+    if (this.world.under) underTick(this);
+    heaveTick(this);
+    heedTick(this);
+    restTick(this);
+    while (s.falls.length && s.falls[0].at <= s.time) {
+      const fall = s.falls.shift()!;
+      this.world.settle(this, fall.building, fall.panels, fall.seed, fall.staged);
+      houseDust(this, fall.building, fall.panels);
+    }
+    if (s.dust.length) dustTick(this);
+    if (s.drops.length) {
+      const down = s.drops.filter((d) => d.at <= s.time);
+      if (down.length) s.drops = s.drops.filter((d) => d.at > s.time);
+      for (const d of down) {
+        const base = this.world.panelBase(d.building);
+        if (base !== undefined) this.lands(this.world.boxes[base + d.panel].panel, d);
+      }
+    }
+    drive(this);
+    // Before anybody aims at them, and again before anybody is told.
+    finite(this, kept);
+    if (this.world.lot) parkingTick(this);
+    if (this.world.trees) treesTick(this);
+    peopleTick(this);
+    errandTick(this);
+    if (s.props.length)
+      for (const car of s.vehicles) if (Math.abs(car.speed) > 3) this.runtime.interact(car.position, 'vehicle');
+    unseen(this, 1, hazards);
+    mapTick(this);
+    if (!s.openingHold) {
+      sought(this, (g) => {
+        specialistTick(g);
+        armyTick(g);
+      });
+      stayAboard(this);
+    }
+    leaveGlances(this);
+    leaveShock(this);
+    leaveRanks(this);
+    leaveLanes(this);
+    waterTick(this);
+    if (!s.openingHold) {
+      habitsTick(this);
+      answersTick(this);
+      jobTick(this);
+      leaveTick(this);
+      if (this.mission.acts) {
+        crewTick(this);
+        holdTick(this);
+      }
+      if (this.mission.acts) {
+        press(this);
+        hunt(this);
+      }
+      else {
+        direct(this);
+        reserves(this);
+      }
+    }
+    if (this.mission.acts) actTick(this);
+    else if (s.objective && !s.openingHold) this.runtime.advance();
+    else if (s.openingHold) s.since = s.time;
+    dreadTick(this);
+    easeTick(this);
+    takeLanes(this);
+    takeRanks(this);
+    takeShock(this);
+    stable(this);
+    if (this.mission.acts) pastimes(this);
+    // Whoever has knelt gets up again, also where the mission forgets to ask. A second call in the same tick costs nothing.
+    if ((s as { gestures?: unknown }).gestures) gestures(this);
+    takeGlances(this);
+    hoofTick(this);
+    jostleTick(this);
+    if (s.vehicles.length) {
+      meetCars(this);
+      meetMen(this);
+      stepOut(this);
+      brushed(this);
+    }
+    bereftTick(this);
+    keepSafe(this);
+    tellBodies(this);
+    tell(this);
+    // Mission hooks can govern the motor after the physics step.
+    finite(this, kept);
+    for (const v of s.vehicles) v.driveSpeed = v.speed;
+    parkedFootprints(this);
+    risen(this);
+    if (this.checkpoint && s.players.length) {
+      let dead = true;
+      for (let i = 0; i < s.players.length; i++)
+        if (s.players[i].stance !== 'dead') {
+          dead = false;
+          break;
+        }
+      // Friends on the ground cannot help each other.
+      const helpless = s.players.length > 1 && s.players.every((p) => p.health <= 0);
+      s.wiped = helpless ? s.wiped + 1 : 0;
+      if (dead || s.wiped >= 60) s.retry = true;
+    }
+    if (s.checkpoint && (!this.mission.acts || sound(this) || s.acts.big?.save)) {
+      s.checkpoint = false;
+      s.acts.lastSave = s.time;
+      if (s.acts.big) s.acts.big.save = false;
+      // One retry affects a single checkpoint. Multiple wipes keep the
+      // remaining solo mission on a slower volley cadence.
+      if (s.director.recovering < 2) s.director.recovering = 0;
+      for (const k of s.kit) k.self = true;
+      this.checkpoint = this.save();
+    }
+    this.unsaid(before);
+    voicesTick(this);
+    // Others have moved them since their step.
+    for (const p of s.players) onGrid(p);
+    this.walls.check(this.events, s.heroSets);
+    for (let i = 0; i < s.players.length; i++) s.players[i].use = interact(this, s.players[i], s.kit[i]);
+    const snap = this.output.snapshot;
+    snap.weaponsLowered = s.weaponsLowered;
+    if (this.cityIndex) snap.heroSets = s.heroSets;
+    snap.tick = s.time;
+    snap.players = s.players;
+    snap.soldiers = s.army.view;
+    snap.vehicles = s.vehicles;
+    if (this.world.lot) snap.parked = s.parked;
+    if (s.felled.length) snap.felled = s.felled;
+    else delete snap.felled;
+    snap.objective = approach(this);
+    if (snap.objective) snap.objective.startTick = s.since;
+    snap.pickups = s.pickups;
+    snap.fires = s.fires;
+    snap.weather = s.weather;
+    snap.hour = s.hour;
+    snap.people = s.people;
+    snap.tanks = s.tanks;
+    snap.maimed = maimedList(this);
+    snap.phones = s.phones;
+    snap.ladders = s.ladders;
+    snap.flood = s.flood;
+    if (s.course) snap.course = s.course;
+    snap.duel = s.duel;
+    snap.props = s.props;
+    snap.bossPhase = this.runtime.phase;
+    snap.smoke = s.smoke;
+    snap.birds = s.birds;
+    snap.lightsOut = s.lightsOut;
+    remember(this);
+    snap.told = s.told;
+    if (this.world.under) torches(this, snap);
+    return this.output;
+  }
+}
+export async function createSim(config: SessionConfig, options?: SimOptions): Promise<Game> {
+  return new Game(config, options);
+}

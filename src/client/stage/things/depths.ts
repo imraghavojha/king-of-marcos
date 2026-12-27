@@ -20,18 +20,18 @@ function blade(m: Make, l: Look, n: number, way: (t: number) => Vec3, wide: (t: 
 /** Ribs, fin, skin. Nine metres of it, along z. */
 const back: Draw = (m) => {
   const L = 9, thick = (z: number): number => { const k = Math.abs(z) / (L / 2); return k > 0.999 ? 0 : k < 0.62 ? 1 - 0.06 * (k / 0.62) ** 2 : 0.94 * Math.sqrt(1 - ((k - 0.62) / 0.38) ** 2 * 0.98 - (k > 0.98 ? 0.02 * (k - 0.98) / 0.02 : 0)); };
-  const groove = (z: number): number => 1 - 0.055 * Math.max(0, Math.cos((z / 1.286) * Math.PI * 2)) ** 5;
-  const skin = look('leather', (x, y, z) => { const n = noise(x, y, z), up = clamp((y + 1.5) / 2.2), c = blend(0x8c8a78, n > 0.55 ? 0x333d33 : n < -0.7 ? 0x141a18 : 0x202823, up); return Math.cos((z / 1.286) * Math.PI * 2) > 0.8 ? blend(c, 0x0c100f, 0.55) : c; }, { rough: 0.26, edge: 0, under: 0x6d7466, wear: (x, y) => 0.12 * clamp(y) });
+  const groove = (z: number): number => 1 - 0.03 * Math.max(0, Math.cos((z / 1.286) * Math.PI * 2)) ** 5;
+  const skin = look('leather', (x, y, z) => { const n = noise(x, y, z), up = clamp((y + 1.5) / 2.2), c = blend(0x8c8a78, n > 0.55 ? 0x333d33 : n < -0.7 ? 0x141a18 : 0x202823, up); return Math.cos((z / 1.286) * Math.PI * 2) > 0.8 ? blend(c, 0x0c100f, 0.55) : c; }, { rough: 0.6, edge: 0, under: 0x6d7466, wear: (x, y) => 0.12 * clamp(y) });
   m.sheet(skin, 26, 42, (u, t) => {
     const a = u * Math.PI * 2, z = (t - 0.5) * L, r = thick(z) * groove(z), s = Math.sin(a);
     // Flatter below than above, and never quite the same on both sides.
     return [3.0 * r * Math.cos(a) * (1 + 0.02 * Math.sin(z * 1.7)), -0.2 + r * s * (s > 0 ? 2.3 : 1.9), z];
   }, 'u');
   // The fin: low, soft, torn in two places.
-  const fin = look('leather', (_x, y, z) => (y > 2.2 ? 0x6d6a58 : Math.sin(z * 9) > 0.7 ? 0x4a4c40 : 0x272e28), { rough: 0.3, edge: 0 });
+  const fin = look('leather', (_x, y, z) => (y > 2.2 ? 0x6d6a58 : Math.sin(z * 9) > 0.7 ? 0x4a4c40 : 0x272e28), { rough: 0.7, edge: 0 });
   m.sheet(fin, 3, 44, (u, t) => { const z = mix(-3.9, 3.9, t), top = -0.2 + 2.3 * thick(z), k = Math.round(u * 3) % 3, torn = Math.exp(-(((z - 1.1) / 0.1) ** 2)) + Math.exp(-(((z + 2.2) / 0.16) ** 2)), h = (0.3 + 0.05 * Math.sin(z * 5.3)) * (1 - 0.8 * torn) * Math.sin(Math.PI * clamp(t * 0.94 + 0.03)); return k === 2 ? [0.07 * Math.sin(z * 2.1), top + h, z] : [k ? 0.11 : -0.11, top - 0.16, z]; }, 'u');
   // Pores in a row along its flank, one for each rib. They are pale, and each looks as if it were an eye.
-  for (const s of sides) for (let i = 0; i < 6; i++) { const z = (i - 2.5) * 1.286, r = thick(z), a = 0.3; m.ball(look('leather', (_x, _y, zz) => (Math.abs(zz) < 0.1 ? 0x1a1d1a : 0xa8a48e), { rough: 0.2, edge: 0 }), [s * 3.0 * r * Math.cos(a), -0.2 + 2.3 * r * Math.sin(a), z], [0.16, 0.24, 0.36], [0, 0, s * 0.4], 8, 5); }
+  for (const s of sides) for (let i = 0; i < 6; i++) { const z = (i - 2.5) * 1.286, r = thick(z), a = 0.3; m.ball(look('leather', (_x, _y, zz) => (Math.abs(zz) < 0.1 ? 0x1a1d1a : 0x5f5d50), { rough: 0.5, edge: 0 }), [s * 3.0 * r * Math.cos(a), -0.2 + 2.3 * r * Math.sin(a), z], [0.16, 0.24, 0.36], [0, 0, s * 0.4], 8, 5); }
 };
 
 const slate = look('cloth', (x, y, z) => { const n = Math.sin(z * 60 + y * 25) * Math.sin(x * 70 + z * 9); return n > 0.45 ? 0x8693a0 : n < -0.5 ? 0x505c69 : 0x6b7885; }, { edge: 0, rough: 0.85 }), pale = look('cloth', (_x, y, z) => (Math.sin(y * 90) * Math.sin(z * 70) > 0.4 ? 0x9aa0a4 : 0xc9c8c0), { edge: 0, rough: 0.85 }), black = look('cloth', 0x20262c, { edge: 0 });
@@ -83,6 +83,17 @@ const fibre = (a: number, b: number): Look => look('lacquer', (x, y, z) => { con
 export const depths = {
   /** A piece of the one in the lake, 9 m, without beginning or end. Several in a row, 5.4 m apart, are one body. Its back is 2.1 m above the origin, its belly 2.1 m below. */
   deepBack: thing('stand', [6.087, 4.526, 9], back),
+  /** The one in the lake, as much of it as comes out of the water: one smooth back, 12 m, highest a third behind its front (-z), and under water at both ends. The water stands 0.6 m below its top, which is at the origin's height plus 0.75. */
+  longBack: thing('stand', [2.178, 3.326, 12], (m) => {
+    // Slate, in long stripes, with pale old scars across it.
+    const slate = look('leather', (x, y, z) => { const n = noise(x * 5, y * 5, z * 0.5), c = blend(0x262f2c, 0x0b0f0e, clamp(n * 0.9 + 0.5)); return blend(c, 0x6a6f5e, clamp((noise(x * 2.2 + z * 0.7, y * 2, z * 3.1) - 0.62) * 4) * 0.7 + clamp((noise(x * 9, y * 9, z * 9) - 0.7) * 5) * 0.4); }, { rough: 0.46, edge: 0 });
+    const top = (t: number): number => { const z = (t - 0.36) / (t < 0.36 ? 0.36 : 0.64); return 0.75 - 2.1 * Math.abs(z) ** (t < 0.36 ? 2.2 : 1.7); }, thick = (t: number): number => 0.98 * Math.sin(Math.PI * clamp(t * 0.86 + 0.11)) ** 0.6;
+    m.sheet(slate, 20, 96, (u, t) => { const a = u * Math.PI * 2, s = Math.sin(a), r = thick(t); return [r * 1.05 * Math.cos(a) + 0.32 * Math.sin(t * 5.2 - 0.8), top(t) - r + r * s + (s > 0.86 ? (s - 0.86) * (0.7 + (t > 0.4 ? 1.1 * Math.max(0, Math.cos((t - 0.4) * 88)) * Math.max(0, 1 - (t - 0.4) / 0.42) : 0)) : 0) + 0.035 * Math.sin(t * 31 + a * 2) * Math.max(0, s), (t - 0.36) * 12]; }, 'u');
+  }),
+  /** Five roof tiles that lie loose over the place where somebody knocks from below. */
+  knockedTiles: thing('stand', [0.642, 0.066, 0.554], (m) => {
+    for (const [x, z, yaw, tip, c] of [[-0.12, -0.1, 0.2, 0.1, 0x7d5a4e], [0.04, -0.15, 1.4, -0.12, 0x6a4b42], [0.15, 0.03, 0.5, 0.05, 0x8c6a5c], [-0.03, 0.1, 2.2, 0.16, 0x54423c], [-0.17, 0.12, 0.9, -0.06, 0x7d5a4e]] as const) m.at([x, 0.03, z], [tip, yaw, 0], () => m.box(look('earth', c, { rough: 0.85 }), [0, 0, 0], [0.2, 0.016, 0.28]));
+  }),
   /** Real iron, from the mermaid show: three barbs, and gold paint that is nearly gone. Stands on its foot. */
   trident: thing('hand', [0.366, 1.8, 0.068], (m) => {
     const gold = look('metal', (x, y, z) => (Math.sin(y * 31 + x * 40) * Math.sin(y * 13 + z * 50 + 2) > 0.1 ? 0x6b4a2c : 0x9c7a34), { rough: 0.6, under: 0x7d5a38, wear: 0.25 });
@@ -157,6 +168,12 @@ export const depths = {
     m.box(steel, [-0.55, 0.17, -3.2], [0.62, 1.0, 0.3], [0, 0, 0], 0.03); m.tube({ ...steel, c: 0x2a2a28 }, Array.from({ length: 12 }, (_, i): Vec3 => [-0.55 + 0.2 * Math.cos(i * 0.5236), 0.72 + 0.17 * Math.sin(i * 0.5236), -2.98 + 0.08 * Math.sin(i * 0.5236)]), 0.03, 6, 24, true); m.rod(steel, [-0.55, 0.6, -3.1], [-0.55, 0.72, -2.98], 0.05, 0.04, 7); m.box(steel, [0, -0.02, 4.1], [0.8, 0.56, 0.9], [0, 0, 0], 0.04);
     // Where it was hit.
     m.at([1.312, 0.02, -1.6], [0, HALF, 0], () => m.at([0, 0, 0], [0.146, 0, 0], () => { m.flat(look('earth', 0x0b0d0c), [[-0.55, -0.2], [-0.3, -0.32], [0.1, -0.22], [0.5, -0.3], [0.62, 0.02], [0.3, 0.16], [0.34, 0.3], [-0.1, 0.2], [-0.42, 0.28], [-0.36, 0.05]], 0.012); for (let i = 0; i < 7; i++) m.box(look('wood', 0x8a7552, { under: 0xb8a078, wear: 0.4 }), [-0.5 + 0.17 * i, 0.12 * Math.sin(i * 2.6), 0.024], [0.05, 0.36, 0.02], [0.1 * w(i), 0, 0.5 * w(i, 2)], 0.003); }));
+  }),
+  /** What the boardwalk stands on: two piles and the beam across them, 2.6 m high. The lake has eaten at them where it rises and falls. */
+  walkPile: thing('hand', [2.0, 2.6, 0.16], (m) => {
+    const pile = { ...old, c: (_x: number, y: number) => (y < 0.35 ? 0x33402c : 0x5a4c38) };
+    for (const s of sides) m.rod(pile, [s * 0.84, 0, 0], [s * 0.8, 2.5, 0], 0.075, 0.085, 8);
+    m.box(old, [0, 2.53, 0], [2.0, 0.14, 0.16]); m.rod(old, [-0.8, 1.5, 0.05], [0.8, 2.36, 0.05], 0.03, 0.03, 6);
   }),
   /** A stake in the lake with a nail in it, 2.85 m. The nail points to +x at 2.62 m. */
   stringStake: thing('hand', [0.192, 2.85, 0.128], (m) => {

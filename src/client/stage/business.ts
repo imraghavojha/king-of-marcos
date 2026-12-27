@@ -376,41 +376,21 @@ export const business = {
     for (let r = 0; r < 5; r++) p.box(0x756961, [-0.009, 0.002, 0.02 * r - 0.08], [0.136, 0.001, 0.003]);
   },
   scree(p: Part) {
-    // Build a continuous dark core. Rest the chipped floor plates and
-    // scattered bricks on that slope so their undersides never hover.
-    p.fragment(0x716259, [0, -0.29, 0], [22, 4.28, 22], [0, 0.72, 0]);
-    const masonry = [0xb3a18e, 0x98897d, 0x756d63, 0x615b57, 0x94796b, 0x7e5643];
-    for (let i = 0; i < 196; i++) {
-      const a = i * 2.4,
-        r = 10.9 * Math.sqrt((i + 0.5) / 196),
-        x = r * Math.sin(a),
-        z = r * Math.cos(a);
-      const compact = 1 - r / 11,
-        h = 0.22 + 1.62 * compact;
-      const c = masonry[i % masonry.length],
-        tilt = 0.34 * Math.cos(i * 4);
-      p.fragment(
-        c,
-        [x, h - 0.25, z],
-        [2.4 + 0.57 * Math.cos(i), 0.68 + 0.56 * compact, 2.84],
-        [tilt, a, 0.29 * Math.sin(i)],
-      );
-      if (i % 6 === 0) {
-        p.box(0x9f978c, [x, h + 0.046, z], [1.6, 0.178, 2.25], [tilt, a, 0.14]);
-        p.rod(0x654536, [x, h - 0.16, z], [x + 0.27, h + 0.45, z + 0.6], 0.033);
-        p.rod(0x654536, [x + 0.27, h + 0.45, z + 0.6], [x + 0.45, h + 0.47, z + 0.94], 0.033);
+    // A dark core, and on its slope broken concrete: a few large pieces low down, many small ones between them, bars out of the large ones.
+    p.fragment(0x4a443d, [0, -0.29, 0], [22, 4.28, 22], [0, 0.72, 0]);
+    const tones = [0x8d867b, 0x77716a, 0x69635b, 0x7e766b, 0x5c564f, 0x74695c];
+    for (let i = 0; i < 230; i++) {
+      const dice = (k: number) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+      const a = i * 2.4, r = 10.9 * Math.sqrt((i + 0.5) / 230) * (0.9 + 0.2 * dice(1)), x = r * Math.sin(a), z = r * Math.cos(a);
+      const compact = Math.max(0, 1 - r / 11), h = 0.02 + 1.7 * compact, big = i % 9 === 4, s = big ? 2.3 + 1.5 * dice(2) : 0.5 + 1.5 * dice(2) ** 2;
+      const tilt = 0.75 * (dice(3) - 0.5) - 0.15, roll = 0.8 * (dice(4) - 0.5);
+      p.stone(tones[i % tones.length], [x, h + s * 0.08, z], [s * (0.8 + 0.7 * dice(5)), s * (0.24 + 0.3 * dice(6)), s], [tilt + (dice(7) < 0.35 ? Math.PI : 0), a, roll], i, big && i % 2 === 0);
+      if (big) {
+        p.rod(0x4b352a, [x, h, z], [x + 0.3, h + 0.6, z + 0.7], 0.06);
+        p.rod(0x4b352a, [x + 0.3, h + 0.6, z + 0.7], [x + 0.75, h + 0.55, z + 1.1], 0.06);
       }
-      if (i % 3 === 0) p.fragment(0x784337, [x + 0.26, h + 0.14, z + 0.077], [0.43, 0.19, 0.26], [0.47 * i, a, -0.44]);
+      if (i % 11 === 0) p.stone(0x784337, [x + 0.26, h + 0.3, z + 0.2], [0.8, 0.3, 0.5], [0.47 * i, a, -0.44], i);
     }
-  },
-  dust(p: Part) {
-    for (let i = 0; i < 32; i++)
-      p.box(
-        i % 2 ? paper : 0xc3ad91,
-        [Math.sin(i * 3) * 1.72, Math.sin(i * 7) * 0.72, Math.sin(i * 31) * 0.91],
-        [0.036, 0.034, 0.039],
-        [i, 0, i],
-      );
   },
 };
 function birdFlight(p: Part, beat: number) {

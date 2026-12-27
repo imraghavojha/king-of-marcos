@@ -14,7 +14,7 @@ import { roads, WALL } from '../../content/missions/11-last-mile/places.ts';
 import { past } from '../../content/missions/11-last-mile/wall.ts';
 import { track } from '../../content/missions/11-last-mile/wheel.ts';
 import { HER } from '../../content/missions/11-last-mile/guest.ts';
-import { BEAM, COVER, GATE, PIN, right, spot, STAKES, WHEEL, YOKE } from '../../content/missions/11-last-mile/wagons.ts';
+import { BEAM, COVER, GATE, inside, PIN, right, spot, STAKES, WHEEL, YOKE } from '../../content/missions/11-last-mile/wagons.ts';
 
 // The wagons, on foot, in the real town: two ways to open the wall, three ways to get there, and a minute in which she drives.
 const level = await levelFor('11-last-mile');
@@ -97,6 +97,12 @@ test('up the middle of the street they shoot, and behind the wagon and in the ga
   const h = start(), quiet = [...run(h, 8, { at: [...COVER] as Vec3 }), ...run(h, 5, { at: spot(28, 1, -1) })];
   assert.equal(said(quiet, 'wall/volley'), 0);
 });
+test('alone nobody on the wall shoots while he has his air after a fall', () => {
+  const h = start();
+  h.s.counters['air/until'] = h.s.time + 240;
+  assert.equal(said(run(h, 7.5, { at: spot(1, -15) }), 'wall/volley'), 0);
+  assert.ok(said(run(h, 5, { at: spot(1, -15) }), 'wall/volley') >= 1, 'and then they do again');
+});
 test('through the gardens, crouched, nobody notices, and one slap opens the wall', () => {
   const g = start();
   for (const at of [spot(18, -22, -0.7), spot(23.5, -12, -0.8), spot(28, 1, -1), spot(33, 3, -1), spot(33, 15, -1), spot(27, 26, -0.9)]) assert.equal(said(run(g, 3, { at, buttons: Button.crouch }), 'camp/alarm'), 0);
@@ -173,11 +179,39 @@ test('she drives for about a minute, by a way of her own, and gives the wheel ba
 });
 test('they come for her while she drives, and she has a brake', () => {
   const g = start(1, 'ride'), riders: number[] = [];
-  const e = run(g, 90, { until: () => act(g) === 'gold', each: (g) => { const { view, groups, group, hp } = g.s.army; let n = 0; for (let i = 0; i < view.count; i++) if (hp[i] > 0 && /pack|camp.meet/.test(groups[group[i]])) n++; riders.push(n); if (g.s.players[0].vehicle === null && g.s.players[0].health > 0) g.s.players[0].position = tailgate(g); } });
+  // docs/CONTACT.md: whoever comes from the front begins as a dot, 62 m away or more, and not out of nothing.
+  const met = new Map<number, number>();
+  const e = run(g, 90, { until: () => act(g) === 'gold', each: (g) => { const { view, groups, group, hp } = g.s.army; let n = 0; for (let i = 0; i < view.count; i++) if (hp[i] > 0 && /pack|camp.meet/.test(groups[group[i]])) { n++; if (groups[group[i]] === 'camp/meet' && !met.has(view.id[i])) met.set(view.id[i], Math.hypot(view.x[i] - g.s.players[0].position[0], view.z[i] - g.s.players[0].position[2])); } riders.push(n); if (g.s.players[0].vehicle === null && g.s.players[0].health > 0) g.s.players[0].position = tailgate(g); } });
   assert.equal(act(g), 'gold');
   assert.ok(Math.max(...riders) >= 3, 'nobody comes');
+  assert.ok(met.size >= 2 && Math.min(...met.values()) > 60, `from the front, first seen at ${[...met.values()].map((d) => d.toFixed(0)).join()} m`);
   assert.ok(said(e, 'bed/lands') >= 1 && said(e, 'hers/brakes') >= 1 && says(e, 'Hold on, dears.'));
   assert.ok(g.s.counters.her === HER.car && hers(g).health > 0, 'she is as safe as she ever was');
+});
+test('her truck was left with its nose in a wagon: she gets it onto the street, and nobody sees it jump', () => {
+  // As in a counted game with four: 13.6 m beside the street, against the wood. After two and a half seconds it stood in the lane.
+  for (const [x, z] of [[-1110.7, 0.9], [-1109, -2]]) {
+    const g = start(1, 'bed');
+    run(g, 0.2, { each: alone });
+    const car = hers(g), t = track(roads.round);
+    car.position = [x, g.world.groundHeight(x, z, 21), z];
+    car.yaw = Math.atan2(x - t.x[24], z - t.z[24]);
+    car.rotation = [0, Math.sin(car.yaw / 2), 0, Math.cos(car.yaw / 2)];
+    car.speed = 0;
+    let was: Vec3 = [...car.position], worst = 0, held = false;
+    for (let i = 0; i < 25 * 30 && Math.hypot(car.position[0] - x, car.position[2] - z) < 60; i++) {
+      const p = g.s.players[0];
+      p.health = 100;
+      if (p.vehicle === null) p.position = [x + 8, g.world.groundHeight(x + 8, z, 21), z];
+      // She has had her foot down for two and a half seconds already, and it does not move.
+      if (g.s.counters['hers/stuck'] > 0 && !held) [held, car.speed, g.s.counters['hers/stuck']] = [true, 0, 76];
+      const events = tick(g), d = flat(car.position, was);
+      if (!events.some((e) => e.type === 'brought')) worst = Math.max(worst, d);
+      was = [...car.position];
+    }
+    assert.ok(held, 'she was stuck');
+    assert.ok(worst < 1.2, `from ${x} ${z}: ${worst.toFixed(1)} m in one step`);
+  }
 });
 test('four of them: one drives nobody, all four are on it, and all four get to `gold`', () => {
   const g = start(4);
@@ -354,4 +388,19 @@ test('whoever stands about in a garden is told of a way in, and whoever goes on 
   delete h.s.counters['camp/near'];
   // The first of the two everybody hears once, three seconds after they have seen the wall. The second is only for whoever stands about.
   assert.equal(run(h, 20, { each: (h) => { alone(h); h.s.players[0].position = spot(-13, -60 + (t += 1 / 30) * 1.6); } }).filter((x) => x.type === 'line' && /all the way through/.test(x.id)).length, 0);
+});
+
+test('beside the gardens the mark does not jump to and fro: once past the ditch it stays on the chain', () => {
+  const g = start(), mark = () => inside(g.runtime as never), at = (on: number) => { run(g, 0.1, { at: spot(13, on), each: alone }); return flat(mark(), PIN) < 1; };
+  assert.equal(at(-20), false, 'from the street first to the end of the ditch');
+  assert.equal(at(-0.5), true);
+  for (const on of [-1.3, -0.8, -2.6, -4.5]) assert.equal(at(on), true, `${on} m past the wall`);
+  assert.equal(at(-20), false, 'and from the street again the same way as before');
+});
+
+test('whoever stands at the mark beside the gardens is sent on to the chain, and so is whoever stands at the wagons', () => {
+  // He stops a step before the mark, as everybody does. It lay on the line behind which it goes on, and he stood there till he crossed it by chance.
+  const to = (right: number, on: number) => { const g = start(); run(g, 0.2, { at: spot(right, on), each: alone }); return flat(inside(g.runtime as never), PIN) < 1; };
+  for (const [right, on] of [[14, -2], [13.4, -2.1], [15, -2.6], [2, -1.3], [-4.8, -1.1]]) assert.ok(to(right, on), `${right} ${on}: goes on`);
+  for (const [right, on] of [[14, -8], [4, -9], [9, -25]]) assert.ok(!to(right, on), `${right} ${on}: first past the end of the ditch`);
 });

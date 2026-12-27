@@ -82,7 +82,7 @@ function clear(c: C, n: number) {
     }
     gone.push(v.id[i]);
   });
-  for (const id of gone) c.retire(id);
+  for (const id of gone) c.retire(id, true);
 }
 /** A stone from one of their engines that is really in the air, and lands there after `seconds`. */
 export function hurl(c: C, engine: 'engineWest' | 'engineSouth' | 'engineHill', to: Vec3, seconds: number, radius = 0, damage = 0) {
