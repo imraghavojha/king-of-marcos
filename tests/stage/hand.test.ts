@@ -44,7 +44,7 @@ for (const [mission, who, edge] of [['13-bus-loop', 'lee', 'lip'], ['07-high-wat
   let snapshot = session.step([idle]).snapshot;
   course.state.shut = course.state.shut.filter((id) => id !== edge);
   // He hangs at the middle of the edge, and the helper stands beside it.
-  let e = course.edge(on); const u = e.length / 2, at = (off: number, down: number) => [e.a[0] + e.tx * u + e.ox * off, e.a[1] + e.ty * u - down, e.a[2] + e.tz * u + e.oz * off] as [number, number, number], p = g.s.players[0];
+  let e = course.edge(on); const u = mission === '13-bus-loop' ? 2.4 : e.length / 2, at = (off: number, down: number) => [e.a[0] + e.tx * u + e.ox * off, e.a[1] + e.ty * u - down, e.a[2] + e.tz * u + e.oz * off] as [number, number, number], p = g.s.players[0];
   p.position = at(OFF, HANG); p.velocity = [0, 0, 0]; p.stance = 'air'; p.vehicle = null; p.stunt = { kind: 'hang', on, u, t: 0, n: 0, face: Math.atan2(e.ox, e.oz) };
   let h = g.s.people.find((q) => q.id === who);
   if (!h) g.s.people.push((h = { id: who, kind: 'neighbour', position: at(-1.5, 0), mode: 'wait' } as never));

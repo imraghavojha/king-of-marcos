@@ -80,8 +80,10 @@ interface Spot { ground: number; pile: number; /** From this height down it is k
 /** A loose piece on something that moves. `away`: how fast it slides, in the world. */
 interface Rider { face: Face; away: Vec3; grip: number; last: Vec3; sinks: number; /** Metres it still has to come down onto the floor, because nothing is under it. Below 0: not looked at yet, and that much less one is the floor higher than thought. */ hollow: number }
 
-/** An edge that has to stay free, and so many metres round it. */
-export interface Clear { edge: { a: Vec3; tx: number; ty: number; tz: number; ox: number; oz: number; length: number }; reach: number }
+/** An edge that has to stay free, so many metres out from it and past its ends, and so many in behind it. */
+export interface Clear { edge: { a: Vec3; tx: number; ty: number; tz: number; ox: number; oz: number; length: number }; out: number; in: number }
+/** What two people need where one draws the other up: he kneels, steps back 1.1 m, and has feet. What rolled 1.2 m in and stopped there was a row of blocks he stood in. */
+export const HELPED = { out: 1.2, in: 2.4 };
 
 export class Debris {
   private readonly meshes: THREE.InstancedMesh[];
@@ -486,10 +488,13 @@ export class Debris {
   keep: readonly Clear[] = [];
   /** Which way it rolls on, or null where it may lie. */
   private rolls(a: Float32Array, at: number, floor: number): [x: number, z: number] | null {
-    for (const { edge: e, reach } of this.keep) {
+    for (const { edge: e, out, in: back } of this.keep) {
       const x = a[at] - e.a[0], z = a[at + 2] - e.a[2], u = x * e.tx + z * e.tz, off = x * e.ox + z * e.oz, r = Math.hypot(a[at + 13], a[at + 14], a[at + 15]) / 2;
-      if (u < -reach - r || u > e.length + reach + r || Math.abs(off) > reach + r || Math.abs(floor - e.a[1] - e.ty * u) > 1.2) continue;
-      const way = off < -0.6 * reach ? -1 : 1;
+      // On something that lies over the edge, a bridge: off its nearer side. Rolled outwards it stopped on the planks, a step before the lip.
+      const over = this.bed && off < 3.2 + r && off > -back - r && u > -out - r && u < e.length + out + r && Math.abs(floor - e.a[1] - e.ty * u) < 1.2 ? this.bed.under(a[at], a[at + 2], floor + 0.1).piece : -1;
+      if (over >= 0) for (let d = 0.3; d < 5; d += 0.3) for (const way of [1, -1]) if (this.bed!.under(a[at] + e.tx * way * d, a[at + 2] + e.tz * way * d, floor + 0.3).piece !== over) return [e.tx * way, e.tz * way];
+      if (u < -out - r || u > e.length + out + r || off > out + r || off < -back - r || Math.abs(floor - e.a[1] - e.ty * u) > 1.2) continue;
+      const way = off < -0.6 * out ? -1 : 1;
       return [e.ox * way, e.oz * way];
     }
     return null;

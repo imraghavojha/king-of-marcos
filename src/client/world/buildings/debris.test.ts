@@ -4,7 +4,7 @@ import * as THREE from 'three/webgpu';
 import type { Vec3 } from '../../../shared/types.ts';
 import type { WorldQuery } from '../../core/context.ts';
 import type { PanelSpec } from './chunks.ts';
-import { Debris, knocks } from './debris.ts';
+import { Debris, HELPED, knocks } from './debris.ts';
 
 const skin = { layer: 1, tint: [0.4, 0.4, 0.4] as const };
 const wall = (build: PanelSpec['build'], center: Vec3, half: Vec3 = [1.5, 1.35, 0.09], yaw = 0, kind: PanelSpec['kind'] = 'wall'): PanelSpec =>
@@ -156,7 +156,7 @@ test('nothing comes to rest where somebody is pulled over an edge by the hand', 
   const under = (_x: number, z: number, top = Infinity) => (z < 0.05 && top > 7.5 ? 8 : 0);
   const near = (keep: boolean) => [1, 2, 3, 4, 5, 6].reduce((n, seed) => n + once(keep, seed), 0), once = (keep: boolean, seed: number) => {
     const debris = new Debris(new THREE.Scene(), new THREE.MeshStandardMaterial(), 'high', () => ({ groundHeight: under, floorBelow: under, raycast: () => null }) as unknown as WorldQuery, () => false);
-    if (keep) debris.keep = [{ edge: { a: [-3, 8, 0], tx: 1, ty: 0, tz: 0, ox: 0, oz: 1, length: 6 }, reach: 1.2 }];
+    if (keep) debris.keep = [{ edge: { a: [-3, 8, 0], tx: 1, ty: 0, tz: 0, ox: 0, oz: 1, length: 6 }, ...HELPED }];
     debris.spawn([wall('concrete', [0, 8.4, 0], [2.6, 0.55, 0.14])], seed, [0, -1, 0], null);
     for (let t = 0; t < 8; t += 1 / 60) debris.update(1 / 60);
     const all = lying(debris).length;

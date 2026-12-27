@@ -94,7 +94,9 @@ export const course: CourseDef = {
     },
   ],
   // What is left of the parapet after the bridge has come down on it. Whoever slides past it can catch it, and somebody has not gone to the bus yet.
-  edges: [{ id: 'lip', a: edge(12.6, 0.04), b: edge(18.6, 0.04), out: [0.71, -0.704], hand: 'lee', reach: 2.4, climbs: 4 }],
+  // The bridge covers 13.1 to 16.9 of it while it lies there, and more to the right as it tips. Nobody is held or comes up within 1.2 m of it, so beside
+  // its right side, where the parapet stands again at 18.4, nobody is caught until it is gone.
+  edges: [{ id: 'lip', a: edge(8.1, 0.04), b: edge(18.3, 0.04), out: [0.71, -0.704], hand: 'lee', reach: 2.4, climbs: 4, clear: 1.2, shut: true }],
 };
 
 // ---- The simulation's side
@@ -163,6 +165,9 @@ export function tower(c: C) {
     overboard(c);
   }
   if (c.big === 'rams') quake(c);
+  // Before that the parapet stands on it, and nobody can take hold of the floor behind it.
+  if (since(c, 'big/rammed') >= 0 && state.shut.includes('lip')) c.act({ course: 'lip', open: true });
+  waits(c);
   // While somebody hangs on the edge or climbs back over it, nobody watches a tower. It hangs too, and its beams creak.
   if (c.big === 'taut') mark(c, 'taut/began');
   if (c.big === 'tips') {
@@ -260,8 +265,9 @@ function clearDecks(c: C, near: number) {
 }
 /** The parapet where the bridge comes down. By place: panel numbers change with every build of the garage. */
 function crush(c: C) {
-  const w = host(c).world, [x, y, z] = edge(15.8, 0, 25.3);
-  for (const j of w.around(x, z, 3.4)) {
+  const w = host(c).world;
+  // Its left side comes down on the joint at 13.15: the piece beside it goes too, 7.9 to 18.4 m in all.
+  for (const [x, y, z] of [edge(15.8, 0, 25.3), edge(10.5, 0, 25.3)]) for (const j of w.around(x, z, 3.4)) {
     const { panel, owner, b } = w.boxes[j];
     if (panel.kind === 'wall' && owner === j && w.hp[j] > 0 && Math.hypot(panel.center[0] - x, panel.center[1] - y, panel.center[2] - z) < 1.2) c.act({ collapse: b, panels: [j - w.panelBase(b)!] });
   }
@@ -400,6 +406,11 @@ const off = (c: C) => c.players.every((p) => p.health <= 0 || p.stunt !== undefi
 const gives = (c: C) => (off(c) ? since(c, 'taut/began') > 2.5 && (upright(c).some((p) => faces(p, SHORT)) || since(c, 'taut/began') > 4.5) : c.players.some((p) => p.health > 0 && faces(p, edge(15, 2.6))));
 /** Below the lip or on the way up over it. The deck itself is before the lens then, and hides the tower. */
 const OVER_EDGE = new Set(['hang', 'pull', 'held', 'lift']);
+/** Nothing of it begins to move while somebody hangs on the edge or is drawn up: not the tipping, and not the fall after it has hung there. */
+function waits(c: C) {
+  const g = host(c), { starts, thens } = g.world.course!.state, at = (g.s.time - thens[1]) / 30;
+  if (thens[1] && c.big !== '' && (at < 0.1 || (c.big === 'falls' && at >= HANGS && at < HANGS + 0.1)) && c.players.some((p) => p.health > 0 && p.stunt && OVER_EDGE.has(p.stunt.kind))) { starts[1]++; thens[1]++; }
+}
 /** Everybody alive is off the bridge and stands on the deck, a step inside the wall. Whoever still stands on the end of the bridge would turn round to get down while it falls. */
 const home = (c: C) => off(c) && c.players.every((p) => p.health <= 0 || (p.stunt !== undefined && !OVER_EDGE.has(p.stunt.kind)) || (p.position[1] > 24.3 && p.position[1] < 25.4 && p.stance !== 'mantle' && 0.71 * (p.position[0] + 600) - 0.704 * (p.position[2] + 36.1) < -0.9));
 /** At the wall, right of where the bridge will come down. From here one looks straight down on all of them. */

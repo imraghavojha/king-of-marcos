@@ -16,6 +16,8 @@ import { LOOSE, RIDES } from './rest.ts';
 
 /** Ticks between the order and the first movement, so that every machine knows before it happens. */
 export const LEAD = 12;
+/** Metres behind a lip at which whoever comes to help runs along it, past the end of what lies there. */
+const AROUND = 2.4;
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
 /** How far a door stands open, 0 to 1. */
@@ -166,7 +168,7 @@ function room(g: Game, on: number, u: number): number | null {
   const { length } = g.world.course!.edge(on), rim = Math.min(0.25, length / 2);
   for (let d = 0; d <= length; d += 0.25)
     for (const k of d ? [u + d, u - d] : [u])
-      if (k >= rim && k <= length - rim && !g.world.blocked(...lip(g, on, k, -0.5, -0.02), 0.31, 1.29)) return k;
+      if (k >= rim && k <= length - rim && g.world.course!.free(on, k) && !g.world.blocked(...lip(g, on, k, -0.5, -0.02), 0.31, 1.29)) return k;
   return null;
 }
 /** Room behind somebody who holds a friend, in tenths of a metre: ground at about that height, and nothing in the way. */
@@ -212,12 +214,14 @@ function handTick(g: Game) {
     if (!s0) return;
     const def = c.def.edges?.[s0.on];
     if (s0.kind === 'hang' && def?.hand && s0.t > 6) {
-      const h = g.runtime.person(def.hand), at = lip(g, s0.on, s0.u, -0.4);
+      const h = g.runtime.person(def.hand), goal = c.freeNear(s0.on, s0.u) ?? s0.u, near = lip(g, s0.on, goal, -0.4), side = def.clear && h ? Math.abs((h.position[0] - near[0]) * c.edge(s0.on).tx + (h.position[2] - near[2]) * c.edge(s0.on).tz) : 0;
+      // Round whatever lies over the edge, not through it.
+      const at = side > 0.8 ? lip(g, s0.on, goal, -AROUND) : near;
       if (!h || h.hang || h.mode === 'carry' || h.mode === 'drag' || h.health === 0 || Math.hypot(...h.position.map((v, n) => v - at[n])) > 25) return;
       delete s.errands[h.id];
       const d = Math.hypot(...h.position.map((v, n) => v - at[n]));
       // Where nobody could get up, a hand would hold him for ever.
-      if (d <= 0.3 && room(g, s0.on, s0.u) === null) return;
+      if (d <= 0.3 && (at !== near || goal !== s0.u || room(g, s0.on, s0.u) === null)) return;
       // He comes running, however he can.
       if (d > 0.3) h.position = h.position.map((v, n) => v + ((at[n] - v) / d) * Math.min(d, 0.27)) as Vec3;
       else {

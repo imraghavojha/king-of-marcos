@@ -66,6 +66,8 @@ const even = (k: number) => { const c = Math.max(0, Math.min(1, k)), a = 0.15, t
 /** So far is the lip above his feet when his chest lies on it and a knee comes over, m. */
 const KNEE = 0.95;
 /** Whoever catches a lip: metres a second at which his arms draw him to it, how much they change his speed in one tick, and how far they give. */
+/** Hand over hand away from under something, metres a second. */
+const ALONG = 1.3;
 const DRAWS = 5, TAKES = 2.5, GIVES = 0.12;
 
 /** Metres he has gone back `t` ticks after his friend began to come up. He waits until there is a knee over the lip. */
@@ -218,6 +220,8 @@ export function grab(p: PlayerState, buttons: number, wish: Wish, course: Course
   const edge = reach(p, course, wish);
   // Crouched he does not want to hang. Where nobody can let go (`holds`) that key says nothing, and he grabs it all the same.
   if (!edge || (buttons & B.crouch && !course.def.edges![edge.on].holds)) return false;
+  // Nothing to hold on to where something lies over it and no free part is near.
+  if (course.freeNear(edge.on, edge.u) === null) return false;
   const e = course.edge(edge.on);
   p.stunt = { kind: 'hang', on: edge.on, u: beside(p, edge.on, edge.u, e.length, crew), t: 0, n: 0, face: Math.atan2(e.ox, e.oz) };
   return true;
@@ -424,7 +428,11 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
   const toward = -(wish.x * e.ox + wish.z * e.oz), side = wish.x * e.tx + wish.z * e.tz;
   // Also while a friend has him by the arm: they go there hand in hand, or he would hang for good where somebody else belongs. After that heave.ts looks for room above him.
   if (kind === 'held' && def.apart && s.t < 26) s.u = ownPlace(p, s.u, e.length);
-  if (kind === 'hang') {
+  // Something lies over the lip here: along it to where it is free, before anything else.
+  const aside = kind === 'hang' && def.clear ? course.freeNear(s.on, s.u) : null, shut = aside !== null && Math.abs(aside - s.u) > 0.01;
+  if (shut) s.u += Math.max(-ALONG * dt, Math.min(ALONG * dt, aside - s.u));
+  if (kind === 'hang' && !shut) {
+    const at = s.u;
     if (def.apart) s.u = ownPlace(p, s.u, e.length);
     // Too close to somebody: hand over hand away from him, as long as there is lip. The one with the smaller number goes to the beginning.
     else for (const q of hanging(p, s.on, crew)) {
@@ -451,6 +459,7 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
         s.u = Math.max(rim, Math.min(e.length - rim, s.u));
       }
     }
+    if (def.clear && s.u !== at && !course.free(s.on, s.u)) s.u = at;
     if (s.t > 4 && pressed & B.crouch && !def.holds) {
       // Below the reach of his own hands, so that he does not catch it again at once.
       p.position[1] -= 0.3;

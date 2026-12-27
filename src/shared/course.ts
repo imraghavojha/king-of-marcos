@@ -139,6 +139,8 @@ export interface Edge {
   holds?: true;
   /** Each of the four has a place of his own on it, and goes there hand over hand: nobody hangs inside somebody else. */
   apart?: true;
+  /** Metres he keeps from every piece but the one it is on. Whoever catches it nearer than that goes hand over hand to the next free part, and only there he comes up. */
+  clear?: number;
   /** Not usable until { course: id, open: true }. */
   shut?: true;
 }
@@ -370,6 +372,10 @@ function mended(p: Piece): Piece {
 
 /** A bar or a post, no thicker than a leg. */
 const thin = (h: Vec3) => +(h[0] <= 0.07) + +(h[1] <= 0.07) + +(h[2] <= 0.07) > 1;
+/** Ticks ahead at which a part of an edge has to be free as well: what is on its way there counts as there. */
+const AHEAD = [0, 45, 90];
+/** Whom it has to be free for: [metres out from the lip, metres up]. He who hangs, both on the lip, and the one who kneels and steps back. */
+const COLUMN = [[0.4, -1.5], [0.4, -0.6], [0, 0.2], [-0.5, 0.9], [-1.2, 0.9]] as const;
 export class Course {
   readonly def: CourseDef;
   /** Pieces with a number in them that is none. They stay where they last had a place, or away if they never had one. */
@@ -770,6 +776,37 @@ export class Course {
     }
     const l = Math.hypot(ox, oz) || 1, length = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
     return { a, b, ox: ox / l, oz: oz / l, length, tx: (b[0] - a[0]) / length, ty: (b[1] - a[1]) / length, tz: (b[2] - a[2]) / length };
+  }
+  /** Is this part of an edge clear of every other piece (`clear`), from where he hangs to where he stands, now and for the next three seconds? */
+  free(i: number, u: number) {
+    const def = this.def.edges![i], own = def.on === undefined ? -1 : this.piece(def.on), now = this.now;
+    if (!def.clear) return true;
+    try {
+      for (const ahead of AHEAD) {
+        this.now = now + ahead;
+        const e = this.edge(i), x = e.a[0] + e.tx * u, y = e.a[1] + e.ty * u, z = e.a[2] + e.tz * u;
+        for (let k = 0; k < this.count; k++) if (k !== own && this.here(k) && COLUMN.some(([off, up]) => this.near(k, x + e.ox * off, y + up, z + e.oz * off) < def.clear!)) return false;
+      }
+      return true;
+    } finally { this.now = now; }
+  }
+  /** The free part of an edge that is nearest to `u`, or null if there is none within `most` metres: further he would hang under it all the way. */
+  freeNear(i: number, u: number, most = 1.6): number | null {
+    if (!this.def.edges![i].clear) return u;
+    const { length } = this.edge(i), rim = Math.min(0.25, length / 2);
+    for (let d = 0; d <= most; d += 0.1) for (const at of d ? [u - d, u + d] : [u]) if (at >= rim && at <= length - rim && this.free(i, at)) return at;
+    return null;
+  }
+  /** Metres from a point to the nearest block of a piece, 9 for anything further off. */
+  near(i: number, x: number, y: number, z: number) {
+    const { min, max, solids } = this.placed(i, this.now);
+    let best = 9;
+    if (Math.hypot(Math.max(min[0] - x, 0, x - max[0]), Math.max(min[1] - y, 0, y - max[1]), Math.max(min[2] - z, 0, z - max[2])) >= best) return best;
+    for (const s of solids) {
+      const X = x - s.c[0], Y = y - s.c[1], Z = z - s.c[2];
+      best = Math.min(best, Math.hypot(...[0, 1, 2].map((k) => Math.max(0, Math.abs(s.r[k * 3] * X + s.r[k * 3 + 1] * Y + s.r[k * 3 + 2] * Z) - s.h[k]))));
+    }
+    return best;
   }
   /** Does this line begin in the air: in a vehicle, or at the end of another one? */
   hangs(id: string) {

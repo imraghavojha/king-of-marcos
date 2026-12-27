@@ -12,7 +12,7 @@ import type { PanelSpec } from './chunks.ts';
 import { CourseBed, drawnAt } from './carry.ts';
 import { StoneWall } from './stone.ts';
 import { prepared, strikes, type Strike } from './strike.ts';
-import { Debris } from './debris.ts';
+import { Debris, HELPED } from './debris.ts';
 import { createMaterials, type Materials } from './material.ts';
 import { Arena, type Field, type Lane, type Piece as ArenaPiece } from '../arena.ts';
 import { readSky, skyBlock, skyPath } from './skyline.ts';
@@ -105,7 +105,7 @@ class Buildings implements ClientModule, CityHost {
     if (course?.def.pieces?.length) this.bed = new CourseBed(course);
     this.debris = new Debris(ctx.scene, materials.loose, ctx.tier, () => ctx.world, (building, panel) => this.spots.get(building)?.broken.has(panel) ?? false, this.bed);
     // Where somebody of the story kneels and pulls a player up nothing lies about. An edge on a piece that moves has no rubble of a house on it.
-    this.debris.keep = (course?.def.edges ?? []).flatMap((e, i) => (e.hand && e.on === undefined ? [{ edge: course!.edge(i), reach: 1.2 }] : []));
+    this.debris.keep = (course?.def.edges ?? []).flatMap((e, i) => (e.hand && e.on === undefined ? [{ edge: course!.edge(i), ...HELPED }] : []));
     this.index.buildings.forEach((_, id) => materials.states.set(id, 2, 0.45));
     city.attach(this);
     void this.skyline();
