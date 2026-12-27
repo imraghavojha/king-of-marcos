@@ -139,6 +139,8 @@ export class Steps {
 
   private edge(mx: number, mz: number, qx: number, qz: number) { const x = qx - mx, z = qz - mz, l = Math.hypot(x, z), k = l > EDGE ? EDGE / l : 1; this.px = mx + x * k; this.pz = mz + z * k; }
 
+  /** See Feet.goesWith: `at` says how far the floor moved at a place. */
+  goesWith(at: (x: number, y: number, z: number) => ArrayLike<number>) { for (const f of this.feet) { const d = at(f.sx, f.sy, f.sz); f.x += d[0]; f.y += d[1]; f.z += d[2]; f.fx += d[0]; f.fy += d[1]; f.fz += d[2]; f.tx += d[0]; f.ty += d[1]; f.tz += d[2]; f.sx += d[0]; f.sy += d[1]; f.sz += d[2]; } }
   private swing(f: Foot, h: number, ground: Ground, floor: number) {
     f.at = Math.min(1, f.at + h / f.took); const t = f.at, u = t * t * (3 - 2 * t);
     f.sx = f.fx + (f.tx - f.fx) * u; f.sz = f.fz + (f.tz - f.fz) * u; f.syaw = f.fyaw + turn(f.tyaw - f.fyaw) * u;

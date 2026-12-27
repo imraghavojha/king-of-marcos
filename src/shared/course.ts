@@ -152,6 +152,9 @@ export interface Line {
   out?: [x: number, z: number];
   /** Metres per second. Default 1.6 climb, 0.9 squeeze, 7 sweep. */
   speed?: number;
+  /** At the foot of a ladder: horizontal reach in metres, ticks for hands
+   * to take the weight and maximum speed onto it in metres per second. */
+  mount?: { reach: number; ticks: number; speed: number };
   /** The line or edge that he goes over to at its end, without touching the ground. After a sweep he is there where it has left him along it. */
   next?: string;
   /** sweep: he goes on his own feet, bent low, and is not tossed about. */

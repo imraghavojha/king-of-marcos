@@ -95,6 +95,8 @@ function turnOf(A: Flat, a: number, C: Flat, c: number, out: Flat) { qmulinv(q0,
 /** A turn as an axis times an angle, so much of it; and so much of a turn. */
 const spun = (out: Flat, t: Flat, o: number, much: number) => { const l = Math.hypot(t[o], t[o + 1], t[o + 2]); if (l < 1e-6) { out[0] = out[1] = out[2] = 0; out[3] = 1; } else qaxis(out, 0, t[o] / l, t[o + 1] / l, t[o + 2] / l, l * much); }, lent = (q: Flat, much: number) => qblend(q, 0, ONE, 0, q, 0, much);
 /** Metres his hips go along with every radian he leans on a floor that drives. */ const RIDES = 0.5;
+/** Seconds in which whoever lands goes into a duck that has begun without him. */
+const BOWS = 0.25;
 /** Metres he gives ground on the bed of a truck, at most: there stands the load, and there it ends. */
 const BED = 0.16;
 /** Metres the heel stands out behind the ankle, the tip before the ball, and what stays free between a shoe and a board. */
@@ -188,7 +190,8 @@ export class Animator {
     const w = this.seen, p = this.last, x = p[0] - g.x, y = p[1], z = p[2] - g.z; return g.blow(wrap(yaw - this.yaw), above, this.yaw, (a, b) => this.deck.on ? Math.hypot(a, b) < BED && this.roomy(x + a, z + b) : !w || (!w.blocked?.(x + a, y + 0.05, z + b, 0.3, 1.6) && Math.abs(w.groundHeight(x + a, z + b, y + 0.4) - y) < 0.3), size);
   }
   /** He gets onto a floor that drives, or off it: from now on places are told in another frame. He himself goes on as he was. */
-  crosses() { this.crossed = this.started; this.started = false; } private crossed = false;
+  crosses() { this.crossed = this.started; this.started = false; this.lay = null; if (this.laid) { qeuler(q0, 0, -this.yaw, 0, 0); qmul(q0, 0, q0, 0, this.laid, 0); this.lay = q0.slice(0, 4); this.laid = null; } } private crossed = false;
+  /** How his figure lay in the world in the last picture, while a leaning floor carried it: that picture of him is turned into the new frame. */ laid: Float32Array | null = null; private lay: Float32Array | null = null; private moved_ = false;
   private seen: World | null = null; /** The player holds a key to go somewhere. */ private wants = false;
   readonly reaction = new Reaction();
   private afterRise = 0;
@@ -218,6 +221,7 @@ export class Animator {
   /** How he goes, for whoever moves the body after this (../physical). Filled again every frame. */
   readonly going = { down: [true, true] as [boolean, boolean], vx: 0, vz: 0, wishX: 0, wishZ: 0, recorded: false };
   /** What swings on him feels this: pack, straps, hem, holster. Body frame, metres per second and second, before any smoothing; lean in radians, forward and to the right. */
+  /** How far the moving floor under him took any place in this picture, while he is worked out in the world and not in its frame. */ floorWent: ((x: number, y: number, z: number) => ArrayLike<number>) | null = null;
   readonly carried = { wind: 0, ahead: 0, right: 0, up: 0, phase: 0, down: this.going.down, pitch: 0, roll: 0, speed: 0 }; private rawX = 0; private rawY = 0; private rawZ = 0;
   private readonly bank = new Bank();
   readonly water = new Water();
@@ -287,6 +291,8 @@ export class Animator {
     // Under a blow the picture of him steps aside, and that is no speed of his: what he does with it is all in motion/gives.ts.
     const away = this.yielded; { wished(p.motion?.wish, WISH); const goes = this.wants = Math.hypot(WISH.x, WISH.z) > 0.1; this.seen = world; if (away.on) { if (this.mode !== 'ground' && this.mode !== '' || s.seat) away.forget(); else away.step(dt, this.yaw, goes, s.zoom); s.position[0] += away.x; s.position[2] += away.z; } else away.dx = away.dz = 0; this.stays = away.on && !goes && (away.since < 0.7 || away.much > 0.01); this.peril.ward.yields = away.much; if (this.walk) this.walk.holds = this.stays; }
     { const x = (s.position[0] - this.last[0]) * inv, y = (s.position[1] - this.last[1]) * inv, z = (s.position[2] - this.last[2]) * inv, ax = (x - this.rawX) * inv, az = (z - this.rawZ) * inv, c = Math.cos(this.yaw), n = Math.sin(this.yaw), k = this.carried; k.right = ax * c - az * n; k.ahead = -ax * n - az * c; k.up = (y - this.rawY) * inv; if (this.deck.on) { const [px, , pz] = this.deck.pull; k.right += px * c - pz * n; k.ahead -= px * n + pz * c; } this.rawX = x; this.rawY = y; this.rawZ = z; }
+    // What a floor does with him is no step and no stair of his: only what he does on it himself counts. Where it is level enough he is worked out in its frame and `world` is null, see boards().
+    this.floorWent = null; { const c = world?.course, i = c?.def.pieces && !s.seat && (p.stance === 'stand' || p.stance === 'crouch') ? c.under(p.position, p.clock ?? c.now) : -1; if (i >= 0) { const now = p.clock ?? c!.now, at = (x: number, y: number, z: number) => { const v = c!.speedAt(i, [x, y, z], now); v[0] *= dt; v[1] *= dt; v[2] *= dt; return v; }, d = at(...p.position); if (d[0] || d[1] || d[2]) { this.floorWent = at; for (let k = 0; k < 3; k++) this.last[k] += d[k]; this.own?.goesWith(d, at); this.walk?.strides.goesWith(d[1], at); } } }
     this.vx = ease(this.vx, (s.position[0] - this.last[0] - away.dx) * inv, 16, dt); this.vz = ease(this.vz, (s.position[2] - this.last[2] - away.dz) * inv, 16, dt);
     const moved = Math.hypot(s.position[0] - this.last[0], s.position[2] - this.last[2]); const climbed = s.position[1] - this.last[1]; for (let i = 0; i < 3; i++) this.last[i] = s.position[i];
     this.ax = ease(this.ax, (this.vx - ovx) * inv, 8, dt); this.az = ease(this.az, (this.vz - ovz) * inv, 8, dt);
@@ -296,8 +302,8 @@ export class Animator {
     const landed = this.drop.step(dt, s, world, this.yaw, !this.deck.on && !this.towed && !s.recovering);
     const st = !driving && stance !== 'dead' && stance !== 'downed' && p.stunt && p.stunt.kind !== 'rise' && !(p.stunt.kind === 'borne' && (p.stunt.t > ROLLED || (this.mode !== 'borne' && Math.hypot(p.velocity[0], p.velocity[2]) < 2.5))) && !(p.stunt.kind === 'swept' && world?.course?.def.lines?.[p.stunt.on]?.foot) ? p.stunt : null, kind = this.stunt = st && st.kind !== 'skid' ? st.kind : null, mode = kind ? kind : st ? 'slide' : this.towed ? (p.hooked !== undefined ? 'hooked' : 'hauled') : p.floored && !driving ? 'floored' : driving ? (s.seat!.pose === 'ride' ? 'ride' : s.seat!.pose === 'stand' ? 'ground' : 'drive') : stance === 'dead' ? 'dead' : stance === 'downed' ? 'downed' : p.swimming ? 'swim' : stance === 'mantle' ? (p.motion?.action === 'ladder' ? 'ladder' : p.motion?.action === 'climb' ? 'mantle' : 'vault') : stance === 'slide' ? 'slide' : landed ? 'ground' : stance === 'dive' ? (p.motion?.action === 'roll' ? 'roll' : 'dive') : stance === 'air' ? 'air' : s.helping && speed < 0.6 ? 'revive' : 'ground';
     this.water.step(dt, s, world?.waterHeight?.(s.position[0], s.position[2]) ?? -Infinity, mode);
-    if (mode !== this.mode) {
-      const was = this.mode; this.mode = mode; this.jolt(mode === 'slide' || mode === 'dive' || mode === 'vault' || mode === 'mantle' ? 0.17 : mode === 'roll' ? 0.08 : mode === 'swept' ? 0.24 : mode === 'hang' && was !== 'pull' ? 0.13 : kind || STUNT.has(was) ? 0.2 : was === 'air' ? 0.1 : 0.22);
+    let leaps = false; if (mode !== this.mode) {
+      const was = this.mode; this.mode = mode; leaps = (was === 'air' && mode === 'ground') || (was === 'ground' && mode === 'air'); this.jolt(mode === 'slide' || mode === 'dive' || mode === 'vault' || mode === 'mantle' ? 0.17 : mode === 'roll' ? 0.08 : mode === 'swept' ? 0.24 : mode === 'hang' && was !== 'pull' ? 0.13 : kind || STUNT.has(was) ? 0.2 : was === 'air' ? 0.1 : 0.22);
       if (was === 'swept' && mode === 'ground') { this.act = { clip: this.find('getUp'), t: 0.35 }; this.span = 0.55; } if (was === 'grip' || was === 'lift') this.span = 0.42; if (st?.kind === 'skid') this.span = 0.34; if (kind || STUNT.has(was) || this.towed || was === 'hooked' || was === 'hauled') this.handOver = true; if (!kind) this.stunts.end();
       this.vaultBegins(mode, was, s, world, inv);
       if (mode === 'roll' || (mode === 'dead' && !this.fall)) { if (mode === 'roll') { this.act = { clip: this.find('roll'), t: 0 }; } else this.fall = this.find(['deathBack', 'deathKnees', 'deathSide', 'deathSpin'][(Math.random() * 4) | 0], 'dive'); }
@@ -361,10 +367,10 @@ export class Animator {
     // ---- base pose
     const base = this.base; before.set(pose.local);
     // What lies over every picture, a duck, a blow, a hanging hip, goes on by itself when the clip under it changes. So the change is measured without it, or it would be there twice.
-    const lies = this.lies && ground && !(this.act && WHOLE.has(this.act.clip.name)), under = this.under, oldRoot = this.oldRoot, was = this.wasRoot; oldRoot.set(lies ? this.bareRoot : pose.root); was.set(lies ? this.barerRoot : this.earlierRoot);
+    const lies = this.lies && ground && !(this.act && WHOLE.has(this.act.clip.name)), under = this.under, oldRoot = this.oldRoot, was = this.wasRoot; oldRoot.set(lies ? this.bareRoot : pose.root); was.set(lies ? this.barerRoot : this.earlierRoot); const over = this.moved_; this.moved_ = false; if (over) { if (this.lay) { for (const r of [oldRoot, was]) { rotate(v0, 0, this.lay, 0, rig.rest[0] + r[0], rig.rest[1] + r[1], rig.rest[2] + r[2]); for (let c = 0; c < 3; c++) r[c] = v0[c] - rig.rest[c]; } for (const q of [before, this.earlier]) qmul(q, 0, this.lay, 0, q, 0); } }
     // How the planned feet let his hips lean over the leg that carries ends with them, and the takes have a sway of their own.
     if (lies && this.walk?.started && this.own) { const [x, z] = this.own.feet.sway, X = x * cy - z * sy, Z = x * sy + z * cy; oldRoot[0] += X; oldRoot[2] += Z; was[0] += X; was[2] += Z; }
-    under.local.set(pose.local); under.root.set(oldRoot); if (lies) under.local.set(this.plain.subarray(0, B.thighL * 4));
+    under.local.set(pose.local); under.root.set(oldRoot); if (lies || over) under.local.set(this.plain.subarray(0, B.thighL * 4));
     this.earlierRoot.set(pose.root);
     let mixed = 0, stretch = 1, full = 0, arms = 0; const window_ = this.window; window_.fill(0);
     const taken = ground && !!this.walk?.on;
@@ -427,8 +433,10 @@ export class Animator {
       const inv0 = 1 / Math.max(this.lastDt, 1e-3);
       // Into the takes and out of them the shoulders reach for the gun before and after. Taken from the finished picture they would reach twice, and drop by 5 cm at once.
       const arms_ = !!this.walk && (this.walk.started || this.walk.ended) && !full;
-      for (let i = 0; i < STORED; i++) { const own = i < B.thighL && (i >= B.clavL ? arms_ : lies); turnOf(own ? this.plain : before, i * 4, base.local, i * 4, v0); turnOf(own ? this.plainer : this.earlier, i * 4, base.local, i * 4, v1); for (let c = 0; c < 3; c++) { this.inertia[i * 3 + c] = v0[c]; this.inertiaV[i * 3 + c] = clamp((v0[c] - v1[c]) * inv0, -9, 9); } }
+      for (let i = 0; i < STORED; i++) { const own = i < B.thighL && !(over && !i) && (i >= B.clavL ? arms_ : lies || over); turnOf(own ? this.plain : before, i * 4, base.local, i * 4, v0); turnOf(own ? this.plainer : this.earlier, i * 4, base.local, i * 4, v1); for (let c = 0; c < 3; c++) { this.inertia[i * 3 + c] = v0[c]; this.inertiaV[i * 3 + c] = clamp((v0[c] - v1[c]) * inv0, -9, 9); } }
       for (let c = 0; c < 3; c++) { this.inertiaRoot[c] = oldRoot[c] - base.root[c]; this.inertiaRootV[c] = clamp((oldRoot[c] - was[c]) * inv0, -2.2, 2.2); }
+      // How far a short leg pulls his hips down is in the picture before, and his legs take it off again below.
+      if (leaps && !lies && !over && !this.walk?.on) this.inertiaRoot[1] += this.own?.sunk ?? 0;
       this.settle = 0;
     }
     this.fresh = false; this.shown = true; this.earlier.set(before.subarray(0, STORED * 4)); this.lastDt = dt;
@@ -453,6 +461,7 @@ export class Animator {
     this.dipV += (-this.dip * 190 - this.dipV * 19) * dt; this.dip += this.dipV * dt; const body = gunMotion?.body; this.tall = ease(this.tall, this.walk?.on && this.walk.against === 'along' ? UPRIGHT * (1 - this.low) : 0, this.walk?.against === 'along' ? 9 : 5, dt); if (this.walk) this.walk.carriage.beside = this.walk.side * this.tall / UPRIGHT; this.gives = moving && !whole ? clamp(this.dip, -0.26, 0.05) + (body ? body.hips[1] : 0) - (Math.max(this.peril.drop + this.shock.drop, this.reaction.drop)) * (1 - this.low * 0.7) - away.drop - (this.deck.on ? this.deck.drop * this.ride.rest + this.ride.drop : 0) + this.tall - this.bank.sink : 0; pose.root[1] += this.gives;
     if (moving && !whole) pose.root[2] += 0.085 * this.reaction.check - 0.12 * this.reaction.shove;
     if (moving) { const tip = this.roll * (1 - bent); qeuler(q0, 0, 0, -this.lean * 0.6, tip * 0.7); qmul(pose.local, 0, q0, 0, pose.local, 0); pose.root[0] -= tip * 0.42; if (bent > 0.001) { toBody(this.vx / speed, this.vz / speed, v0); this.walk!.bend.apply(rig, pose, v0[0], v0[2], bent, this.low > 0.05 ? 9 : mix(0.36, 0.6, smooth(3.6, 5.5, speed)) + this.walk!.bows, dt); } pose.root[2] -= Math.max(0, this.lean) * 0.12; }
+    this.bows = moving && !whole ? Math.min(1, this.bows + dt / BOWS) : 0; if (moving && !whole && this.bows < 1) { /* all but the give of the landing itself */ const late = (1 - this.bows) * Math.max(0, clamp(this.dip, -0.26, 0.05) - this.gives); this.gives += late; pose.root[1] += late; }
     // At rest he does not stand like a soldier on parade: the weight is on the leg that stopped him, the other hip hangs and its knee gives.
     { const rests = moving && !whole && !taken && speed < 0.3 ? Math.max(this.rest, this.calm) * (1 - this.low) * (1 - s.zoom) : 0; this.onOne = ease(this.onOne, rests, rests > this.onOne ? 5 : 11, dt); const side = 1 - 2 * this.lean2, k = this.onOne;
       if (k > 0.002) { const over = Math.abs(side); pose.root[0] += side * 0.045 * k; pose.root[1] += (over * 0.012 - 0.008) * k; qeuler(q0, 0, 0, 0, side * 0.085 * k); qmul(pose.local, 0, q0, 0, pose.local, 0); qeuler(q0, 0, 0, 0, side * -0.045 * k); for (const b of [B.spine1, B.spine2]) qmul(pose.local, b * 4, q0, 0, pose.local, b * 4); } }
@@ -467,11 +476,14 @@ export class Animator {
     if (moving && !whole && away.on) { const t = away.turns; spun(q1, t, 0, 1); qmul(pose.local, 0, q1, 0, pose.local, 0); spun(q2, t, 3, 1); qmulinv(q1, 0, q2, 0, q1, 0); lent(q1, 1 / 3); for (const b of [B.spine1, B.spine2, B.chest]) { rig.solve(pose, 0, b + 1); const o = rig.parent[b] * 4; qmul(q2, 0, q1, 0, pose.q, o); qinvmul(q2, 0, pose.q, o, q2, 0); qmul(pose.local, b * 4, q2, 0, pose.local, b * 4); } }
     // The kick of a gun and the work of loading it go down to the hips.
     if (body && moving && !whole) { const a = wrap(s.yaw - this.yaw), c = Math.cos(a), n = Math.sin(a), x = body.hips[0] * s.shoulder, z = body.hips[2]; pose.root[0] += x * c + z * n; pose.root[2] += z * c - x * n; }
+    // What lowers his hips lowered them in the other frame as well: he goes on from the hips that were drawn, and it does not count twice.
+    if (over) for (let c = 0; c < 3; c++) { const d = oldRoot[c] - pose.root[c]; pose.root[c] += d; this.inertiaRoot[c] += d; }
     rig.solve(pose, 0, 1);
 
     // ---- feet
     if (taken && !whole) { this.walk!.legs(dt, rig, pose, s, this.vx, this.vz, world, this.gives, this.feet); this.absorb = true; for (const f of this.feet) f.planted = false; this.sink = 0; } else if (this.own?.step(dt, s, world, stretch, ground, (ground || mode === 'air') && !whole)) this.absorb = true; else if ((ground || mode === 'air') && !whole) this.stand(dt, s, world, toBody, cy, sy, stretch, moving); else { this.sink = ease(this.sink, 0, 10, dt); rig.solve(pose, B.thighL, B.toeR + 1); for (const f of this.feet) { const o = (f.S === 'L' ? B.toeL : B.toeR) * 3; f.planted = false; f.fx = s.position[0] + pose.p[o] * cy + pose.p[o + 2] * sy; f.fz = s.position[2] - pose.p[o] * sy + pose.p[o + 2] * cy; f.fyaw = this.yaw; } this.absorb = true; }
     if (driving && s.seat!.pose !== 'stand') this.sit(s);
+    this.planks(dt, s, world, (ground || mode === 'slide') && !driving && !this.deck.on, cy, sy);
 
     // ---- spine towards the aim
     this.full = ease(this.full, full, 14, dt); this.handsFull = ease(this.handsFull, arms, arms > this.handsFull ? 22 : 14, dt);
@@ -620,8 +632,8 @@ export class Animator {
     this.started2 = false; this.swung = 0; this.lies = false; this.trunk.forget(); this.yielded.forget();
     this.own?.forget(); this.started = true; this.shown = false; this.last = [...s.position]; this.vx = this.vz = this.ax = this.az = 0; this.yaw = this.lastYaw = s.yaw; this.settle = 9; this.fresh = false; this.legs = 0; this.phase = 0.05; this.mode = ''; for (const f of this.feet) { f.planted = false; f.step = 1; f.ox = f.oz = f.oyaw = f.ground = f.tilt = f.slope = 0; f.set = f.loose = false; f.fx = s.position[0]; f.fz = s.position[2]; f.fyaw = s.yaw; } this.sink = 0;
     this.fresh = false; this.inertia.fill(0); this.inertiaV.fill(0); this.inertiaRoot.fill(0); this.inertiaRootV.fill(0);
-    if (goes) { this.shown = true; this.yaw = yaw; this.legs = legs; this.phase = phase; this.walk?.forget(); this.jolt(0.3);
-      const c = Math.cos(yaw), n = Math.sin(yaw), { p } = this.pose; for (const f of this.feet) { const o = (f.S === 'L' ? B.toeL : B.toeR) * 3; f.fx = s.position[0] + p[o] * c + p[o + 2] * n; f.fz = s.position[2] - p[o] * n + p[o + 2] * c; f.fyaw = yaw; const o_ = this.own?.feet.foot[f.S === 'L' ? 0 : 1]; if (o_) { o_.x = f.fx; o_.z = f.fz; o_.yaw = yaw; o_.down = true; } } }
+    if (goes) { this.shown = true; this.yaw = yaw; this.legs = legs; this.phase = phase; this.walk?.forget(); this.jolt(0.3); this.moved_ = true;
+      const c = Math.cos(yaw), n = Math.sin(yaw), { p } = this.pose; for (const f of this.feet) { const o = (f.S === 'L' ? B.toeL : B.toeR) * 3; v0[0] = p[o]; v0[1] = p[o + 1]; v0[2] = p[o + 2]; if (this.lay) rotate(v0, 0, this.lay, 0, p[o], p[o + 1], p[o + 2]); f.fx = s.position[0] + v0[0] * c + v0[2] * n; f.fz = s.position[2] - v0[0] * n + v0[2] * c; f.fyaw = yaw; const o_ = this.own?.feet.foot[f.S === 'L' ? 0 : 1]; if (o_) { o_.x = f.fx; o_.z = f.fz; o_.yaw = yaw; o_.down = true; } } }
   }
 
   /** Feet: stretched and turned to the real direction of travel, locked where they land, resting on the real ground. */
@@ -693,6 +705,19 @@ export class Animator {
       rig.place(pose, foot, q1, 0); rig.joint(pose, foot); rig.place(pose, toe, q2, 0); rig.joint(pose, toe);
     }
   }
+
+  /** On a leaning piece that he is not drawn in the frame of: no shoe goes into its boards, whatever clip has his legs. It comes up at once and goes down again slowly. */
+  private planks(dt: number, s: Shown, world: World | null, on: boolean, cy: number, sy: number) {
+    const { rig, pose, shod } = this, { p } = pose, c = world?.course, [x, y, z] = s.position; if (!on || !c?.def.pieces || c.under(s.state.position, s.state.clock ?? c.now) < 0) { shod[0] = shod[1] = 0; return; }
+    for (let n = 0; n < 2; n++) {
+      const hip = n ? B.thighR : B.thighL, foot = hip + 2, toe = hip + 3, h = hip * 3, k = h + 3, f = h + 6, t = h + 9, over = (o: number, room: number) => { const g = world!.groundHeight(x + p[o] * cy + p[o + 2] * sy, z - p[o] * sy + p[o + 2] * cy, y + 0.8); return g < y - 1.5 ? 0 : g - y + room - p[o + 1]; };
+      const up = shod[n] = Math.max(Math.min(Math.max(0, over(t, 0), over(f, 0.03)), shod[n] + 6 * dt), ease(shod[n], 0, 10, dt)); if (up < 0.004) continue;
+      q1.set(pose.q.subarray(foot * 4, foot * 4 + 4)); q2.set(pose.q.subarray(toe * 4, toe * 4 + 4)); const kx = p[k] - (p[h] + p[f]) / 2, ky = p[k + 1] - (p[h + 1] + p[f + 1]) / 2, kz = p[k + 2] - (p[h + 2] + p[f + 2]) / 2 - 0.03;
+      rig.reach(pose, hip, hip + 1, foot, 'leg', n ? 'R' : 'L', p[f], p[f + 1] + up, p[f + 2], kx, ky, kz); rig.place(pose, foot, q1, 0); rig.joint(pose, foot); rig.place(pose, toe, q2, 0); rig.joint(pose, toe);
+    }
+  }
+  /** Metres each shoe is held up out of the boards, left and right. */ private readonly shod = [0, 0];
+  /** 0 to 1: how much of a duck his knees take. Whoever lands in the middle of one goes into it, and is not in it at once. */ private bows = 1;
 
   /** A jump is a push, a gathering and a reach for the ground, all by how fast he really rises or falls. */
   private spring(dt: number, air: boolean, up: number) {

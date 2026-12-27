@@ -192,7 +192,8 @@ export function grab(p: PlayerState, buttons: number, wish: Wish, course: Course
     if (def.rail) return;
     const l = course.line(i), [first, second] = l.points, last = l.points[l.points.length - 1], before = l.points[l.points.length - 2];
     for (const [end, inner, at] of [[first, second, 0], [last, before, l.length]] as const) {
-      if (Math.abs(end[1] - y) > 0.6 || Math.hypot(end[0] - x, end[2] - z) > 0.55) continue;
+      const radius = at === 0 && def.mount ? def.mount.reach : 0.55;
+      if (Math.abs(end[1] - y) > 0.6 || Math.hypot(end[0] - x, end[2] - z) > radius) continue;
       // Straight up a wall means into the wall, and back down over the lip means towards it.
       let dx = inner[0] - end[0], dz = inner[2] - end[2], d = Math.hypot(dx, dz);
       if (d < 0.25) [dx, dz, d] = [-l.out[0], -l.out[1], Math.hypot(...l.out) || 1];
@@ -332,6 +333,14 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
         return true;
       }
     }
+    // The hands take hold before the boots leave the ground. The line
+    // can move under him, so only pause here at a stationary foot.
+    const mount = kind === 'climb' ? def.mount : undefined;
+    // onGrid rounds the 50 mm grab up to 205/4096 m before the first step.
+    if (mount && s.t <= mount.ticks && s.u <= 0.051 && drive >= 0) {
+      p.velocity[0] = p.velocity[1] = p.velocity[2] = 0;
+      return true;
+    }
     // Nobody climbs through the one before him. He slows down below his shoes, and goes on when that one does.
     const room = kind === 'climb' && drive && !def.apart ? Math.max(0, Math.min(1, (others(p, s.on, s.u, crew, drive > 0) - CLEAR) / 0.4)) : 1;
     s.u += room * Math.max(-1, Math.min(1, drive)) * (def.speed ?? (kind === 'climb' ? 1.6 : 0.9)) * (p.aiming ? 0 : 1) * dt;
@@ -340,7 +349,13 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
     // In a seat, or where another line led here, there is no ground to step back on to. Whoever still pushes forward stays.
     if (s.u < 0 && course.hangs(def.id)) s.u = 0;
     const end = (s.u <= 0 && !course.hangs(def.id)) || s.u >= l.length;
-    to(p, along(l.points, l.along, s.u).at, s.t < SETTLE && !end ? 0.4 : 1);
+    const target = along(l.points, l.along, s.u).at;
+    let gain = s.t < SETTLE && !end ? 0.4 : 1;
+    if (mount) {
+      const gap = Math.hypot(target[0] - p.position[0], target[1] - p.position[1], target[2] - p.position[2]);
+      if (gap > 0) gain = Math.min(gain, mount.speed * dt / gap);
+    }
+    to(p, target, gain);
     p.stance = kind === 'climb' ? 'mantle' : 'crouch';
     if (s.u >= l.length && s.t > 1 && def.next) {
       const on = course.def.lines!.findIndex((o) => o.id === def.next), edge = course.def.edges?.findIndex((o) => o.id === def.next) ?? -1;

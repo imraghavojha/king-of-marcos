@@ -338,6 +338,27 @@ function stepsOut(c: C, h: { position: Vec3 }, k: number, others: Vec3[]) {
     return;
   }
 }
+// The map can join a landing and the ramp below in one straight line. The
+// errand looks for a floor at most 60 cm above that line. Keep the level
+// part in the route so a walker cannot fall through to the room underneath.
+function keepLanding(c: C, id: string) {
+  const g = host(c), way = g.s.errands[id]?.way;
+  if (!way) return;
+  for (let i = way.length - 3; i >= 3; i -= 3) {
+    const x = way[i - 3], y = way[i - 2], z = way[i - 1], dy = way[i + 1] - y;
+    if (dy >= -0.6) continue;
+    const dx = way[i] - x, dz = way[i + 2] - z, steps = Math.ceil(Math.hypot(dx, dz) / STEP);
+    let floor = y;
+    const points: number[] = [];
+    for (let k = 1; k < steps; k++) {
+      const t = k / steps, X = x + t * dx, Z = z + t * dz, Y = g.world.groundHeight(X, Z, floor + 0.4);
+      if (Math.abs(Y - floor) > 0.6) break;
+      floor = Y;
+      if (Y > y + t * dy + 0.3) points.push(X, Y, Z);
+    }
+    if (points.length) way.splice(i, 0, ...points);
+  }
+}
 function people(c: C) {
   const n = c.counters, g = host(c);
   joins(c);
@@ -405,7 +426,13 @@ function people(c: C) {
       return;
     }
     // Still on the way out of the building, or left behind somewhere.
-    if (far > 5 && Math.abs(h.position[1] - to[1]) < 40) { if (!errand || (c.tick + k * 7) % 45 === 0) c.act({ person: id, to, pace: far > 12 ? 'run' : 'walk' }); return; }
+    if (far > 5 && Math.abs(h.position[1] - to[1]) < 40) {
+      if (!errand || (c.tick + k * 7) % 45 === 0) {
+        c.act({ person: id, to, pace: far > 12 ? 'run' : 'walk' });
+        if (!outside(h.position)) keepLanding(c, id);
+      }
+      return;
+    }
     if (errand) delete g.s.errands[id];
     if (far < 0.01) return;
     const w = g.world, most = Math.min(far, ((far > 1 ? 2.9 : 2.5) + (hunting(c) ? 1 : 0)) / 30) / far, x = h.position[0] + (to[0] - h.position[0]) * most, z = h.position[2] + (to[2] - h.position[2]) * most, y = w.groundHeight(x, z, h.position[1] + 0.7);

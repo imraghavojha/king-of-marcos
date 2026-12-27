@@ -213,6 +213,7 @@ export class Body {
     this.mount.position.fromArray(a.mountPosition); this.mount.quaternion.fromArray(a.mountQuaternion);
     if (seated) { this.group.matrix.copy(this.seat).multiply(shift.makeTranslation(-SEATED[0], -SEATED[1], -SEATED[2])); this.group.matrix.decompose(this.group.position, this.group.quaternion, this.group.scale); this.mount.position.applyMatrix4(this.group.matrix); this.mount.quaternion.premultiply(this.group.quaternion); }
     else { this.group.position.fromArray(s.position); this.group.quaternion.setFromAxisAngle(UP, a.yaw); }
+    if (a.deck.on) { const { x, y, z, w } = this.group.quaternion; a.laid = Float32Array.of(x, y, z, w); }
     this.flesh.update(dt, ctx, a, s, this.mount); if (ctx.local && this.id === ctx.transport.playerId) this.tells(ctx.local, a);
     if (a.water.splash && !ctx.film?.active) {
       disturb(ctx, [s.position[0], a.water.at, s.position[2]], a.water.splash, true);

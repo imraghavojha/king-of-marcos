@@ -52,6 +52,7 @@ export class Body {
   private ankles = [new Float32Array(4), new Float32Array(4)]; private lower = 0; private lowerV = 0; private wasYaw = 0; private homes: Record<string, Float32Array> = {}; private ahead = -1; private cycle = 0.8; private climb = 0;
   private floor = (x: number, z: number, max: number) => this.world?.groundHeight(x, z, max) ?? this.y;
   constructor(animator: object) { this.a = animator as Inner; }
+  /** The floor he stands on moved him so far: that is no speed of his. */ goesWith(d: ArrayLike<number>, at: (x: number, y: number, z: number) => ArrayLike<number>) { if (!this.set) return; this.x += d[0]; this.z += d[2]; this.feet.goesWith(d[1], at); }
   /** For whoever takes the legs over: metres his hips ride above the place the game has him, and how far a short leg pulls them down. */
   rides(y: number) { return this.set ? clamp(this.feet.level - y, -0.4, 0.4) : 0; } get sinks() { return this.set ? this.lower : 0; }
   /** He begins, joined late or was moved through space: the next frame has the feet under him. */
@@ -75,6 +76,8 @@ export class Body {
   aside = 0;
   /** Where in the cycle he begins to walk: with the foot that is further back. */
   get begins() { return on.feet ? this.contactOf(this.feet.first(this.going)) : 0.05; }
+
+  /** Metres his hips are down because a leg is short or he turns on the spot. */ get sunk() { return on.feet && this.takes >= 1 ? this.lower + this.squat : 0; }
 
   /** The legs of this frame, `legs` while they are his and not those of a clip of the whole body. Returns false when the animator should do it itself. */
   step(dt: number, s: Shown, world: World | null, stretch: number, floor: boolean, legs: boolean): boolean {

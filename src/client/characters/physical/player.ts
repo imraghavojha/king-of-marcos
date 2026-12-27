@@ -108,7 +108,7 @@ export class PlayerBody {
     this.left = brace ? ticks : 0;
     if (brace || helping) { t.falls = false; this.over = 0; }
     // While he fights for his balance the animator already lies on the floor. What his body wants then is still how he stood.
-    if (!t.falls) { this.kept.p.set(pose.p); this.kept.q.set(pose.q); this.stood = true; this.into(pose, this.want); } else if (this.stood && this.body.state !== 'down') this.into(this.kept, this.want); else this.into(pose, this.want); t.acts = !t.falls; t.dead = s.dead; t.spent = !!s.spent; t.aims = s.aims; t.x = s.x; t.z = s.z; t.vx = s.vx; t.vz = s.vz; t.led = ticks > 0; t.vy = s.vy ?? 0;
+    if (!t.falls) { this.kept.p.set(pose.p); this.kept.q.set(pose.q); this.stood = true; this.into(pose, this.want); } else if (this.stood && this.body.state !== 'down') this.into(this.kept, this.want); else this.into(pose, this.want); t.acts = !t.falls; t.dead = s.dead; t.spent = !!s.spent; t.aims = s.aims; t.x = s.x; t.z = s.z; t.vx = s.vx; t.vz = s.vz; t.led = ticks > 0; t.vy = s.vy ?? 0; t.y = s.y;
     const b = this.body;
     this.dt = dt; if (this.rising >= 0 && t.falls) { this.rising = -1; this.want.p.set(this.up.out.p); this.want.q.set(this.up.out.q); } // struck down again: from where he is
     // A broken hold gives the exact last pose back to gravity.

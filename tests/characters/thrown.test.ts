@@ -89,3 +89,34 @@ test('up the way he lies: he does not spin on two feet that stand, he turns with
   for (let i = 6; i < hips.length; i++) most = Math.max(most, Math.abs(Math.atan2(Math.sin(hips[i] - hips[i - 6]), Math.cos(hips[i] - hips[i - 6]))) * 57.3);
   assert.ok(hips.length > 60 && most < 28, `${most.toFixed(0)} degrees in a tenth of a second`);
 });
+
+test('whoever is knocked down on the way up does not stay under the flight that the game sees', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {
+  const { moved, SCENES } = await import('../../tools/characters/physical/moved.ts'), at: [number, number, number] = [0, 0, 0];
+  SCENES.knocked = { course: { pieces: [{ id: 'ground', at: [0, 0, 0], blocks: [{ at: [0, -0.5, 0], half: [60, 0.5, 60] }], keys: [] }] }, start: at, act: (g, t) => { if (t === 20) g.runtime.act({ throw: [0, 6.2, -4.3] }); }, seconds: 3 };
+  try {
+    for (const knocks of [false, true]) {
+      let under = 0, done = false;
+      await moved('knocked', undefined, (t, joints, p, body) => {
+        if (p.velocity[1] === 0 || !p.floored) return; // only while the game has him in the air
+        const parts = (body!.body as unknown as { parts: { linvel(): { x: number; y: number; z: number }; setLinvel(v: object, wake: boolean): void }[] }).parts;
+        if (knocks && !done && p.velocity[1] < 5) { done = true; for (const b of parts) { const v = b.linvel(); b.setLinvel({ x: v.x, y: -1, z: v.z }, true); } }
+        under = Math.max(under, p.position[1] - joints[1]);
+      });
+      assert.equal(done, knocks); assert.ok(under < 0.35, `${knocks ? 'knocked down' : 'thrown'}: his hips were ${under.toFixed(2)} m under the feet of the game's man`);
+    }
+  } finally { delete SCENES.knocked; }
+});
+
+test('whoever falls past an edge does not leave his body lying on it', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {
+  const { moved, SCENES } = await import('../../tools/characters/physical/moved.ts');
+  SCENES.edge = { course: { pieces: [{ id: 'ground', at: [0, 0, 0], blocks: [{ at: [0, -0.5, 0], half: [60, 0.5, 60] }], keys: [] }, { id: 'deck', at: [0, 9, 0], blocks: [{ at: [0, -0.2, 3], half: [4, 0.2, 3], surface: 'metal' }], keys: [] }] }, start: [0, 9, 0.35], act: (g, t) => { if (t === 20) g.runtime.act({ throw: [0, 0.5, -1.4] }); }, seconds: 3 };
+  try {
+    let above = 0, back = 0;
+    await moved('edge', undefined, (_, joints, p, body) => {
+      if (!p.floored) return; const parts = (body!.body as unknown as { parts: { linvel(): { x: number; y: number; z: number }; setLinvel(v: object, wake: boolean): void }[] }).parts;
+      if (back++ < 14) for (const b of parts) { const v = b.linvel(); b.setLinvel({ x: v.x, y: v.y, z: 0.6 }, true); } // something holds him back on the deck
+      above = Math.max(above, joints[1] - p.position[1]);
+    });
+    assert.ok(above < 2, `his hips were ${above.toFixed(2)} m above the feet of the game's man`);
+  } finally { delete SCENES.edge; }
+});

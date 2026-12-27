@@ -137,7 +137,7 @@ test('off an edge he falls like everything else, and a jump of his own is what i
 test('who is still towed: only the lines that were there on 26 December, and fewer from now on', () => {
   const found: string[] = [], look = (dir: string) => { for (const e of readdirSync(dir, { withFileTypes: true })) if (e.isDirectory()) look(`${dir}/${e.name}`); else if (e.name.endsWith('.ts')) { const n = readFileSync(`${dir}/${e.name}`, 'utf8').match(/kind: 'sweep'/g)?.length ?? 0; if (n) found.push(`${dir.replace('content/missions/', '')}/${e.name} ${n}`); } };
   look('content/missions'); say(found);
-  const most: Record<string, number> = { '04-new-year/moment.ts': 3, '05-still-water/house.ts': 1, '05-still-water/room.ts': 2, '05-still-water/walk.ts': 1, '06-home-court/board.ts': 7, '06-home-court/ladder.ts': 2, '07-high-water/course.ts': 2, '09-top-down/places.ts': 2, '10-epiphany/mast.ts': 3, '12-quiet-floor/well.ts': 2, '16-first-day/breach.ts': 2, 'yard/tower.ts': 1 };
+  const most: Record<string, number> = { '05-still-water/house.ts': 1, '05-still-water/room.ts': 2, '05-still-water/walk.ts': 1, '06-home-court/board.ts': 7, '06-home-court/ladder.ts': 2, '07-high-water/course.ts': 2, '09-top-down/places.ts': 2, '10-epiphany/mast.ts': 3, '12-quiet-floor/well.ts': 2, '16-first-day/breach.ts': 2, 'yard/tower.ts': 1 };
   for (const f of found) { const [file, n] = f.split(' '); assert.ok(+n <= (most[file] ?? 0), `${file} tows somebody along ${n} lines, ${most[file] ?? 0} are allowed: use { throw } or a stream, src/shared/bodies.ts`); }
 });
 

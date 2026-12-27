@@ -121,7 +121,7 @@ export class Hook {
   private heldHelp = 0;
   private leave(dt: number, a: Animator) { if (this.fade <= 0) return; this.fade -= dt / this.fadeFor; if (this.fade <= 0) return; { const by = wrap(this.yaw0 - a.yaw); this.yaw0 = a.yaw; if (by) { qeuler(turned, 0, by, 0, 0); rotate(aside, 0, turned, 0, this.root0[0] + this.rig.rest[0], 0, this.root0[2] + this.rig.rest[2]); this.root0[0] = aside[0] - this.rig.rest[0]; this.root0[2] = aside[2] - this.rig.rest[2]; qmul(this.local0, 0, turned, 0, this.local0, 0); } } const k = this.fade * this.fade * (3 - 2 * this.fade), { local, root } = a.pose; for (let i = 0; i < BONES; i++) qblend(local, i * 4, local, i * 4, this.local0, i * 4, k); for (let i = 0; i < 3; i++) root[i] += (this.root0[i] - root[i]) * k; this.rig.solve(a.pose);
     // Half way from his back to his hands and knees he would be standing in the ground.
-    if (this.slides) return; /* down a slope his feet are lower than he is, and in no ground */ let low = 0.04; const { p } = a.pose; for (let i = 0; i < 28; i++) low = Math.min(low, p[i * 3 + 1]); if (low < 0.04) { root[1] += (0.04 - low) * Math.min(1, this.fade * 6); this.rig.solve(a.pose); } }
+    if (this.slides) return; /* down a slope, and in the air over one, his feet are lower than he is, and in no ground */ let low = 0.04; const { p } = a.pose; for (let i = 0; i < 28; i++) low = Math.min(low, p[i * 3 + 1]); if (low < 0.04) { root[1] += (0.04 - low) * Math.min(1, this.fade * 6); this.rig.solve(a.pose); } }
 
   /** After the animator, before anything is hung on the hands. Changes his pose and the gun's mount. */
   update(dt: number, ctx: ClientContext, a: Animator, s: Shown, mount: Object3D) {
@@ -147,7 +147,7 @@ export class Hook {
     if (!wanted(ctx) || !engine() || dt <= 0) { this.told.length = 0; return; }
     if (!whole(a.pose) || !Number.isFinite(a.yaw + mount.position.x + mount.position.y + mount.position.z + mount.quaternion.x + mount.quaternion.w)) { const lost = !Number.isFinite(a.yaw), where = cleans(a); if (lost) a.yaw = s.yaw; this.mend(a); mount.position.copy(this.gunAt); mount.quaternion.copy(this.gunTurn); breaks(`player ${s.state.character}`, `came to his physical body without a pose, no number: ${where.slice(0, 12).join(', ')}`); } else { this.gunAt.copy(mount.position); this.gunTurn.copy(mount.quaternion); }
     if (recorded(ctx, s.state)) { this.stance = s.state.stance; if (this.awake && this.body?.busy) { this.fade = 1; this.fadeFor = 0.22; } this.rest(a); this.leave(dt, a); return; }
-    const p = s.state, was = this.stance; this.slides = p.stunt?.kind === 'skid'; this.stance = p.stance; if (p.stance !== was) { if (was && p.stance === 'dead') this.dies = true; else if (p.stance !== 'dead') this.dies = false; this.sinks = was && was !== 'dead' && p.stance === 'downed' ? 2.4 : 0; }
+    const p = s.state, was = this.stance; this.slides = p.stunt?.kind === 'skid' || p.stance === 'air'; this.stance = p.stance; if (p.stance !== was) { if (was && p.stance === 'dead') this.dies = true; else if (p.stance !== 'dead') this.dies = false; this.sinks = was && was !== 'dead' && p.stance === 'downed' ? 2.4 : 0; }
     // Out of strength he goes down like anybody else; the moment he crawls or aims he is his own man again.
     // The way there is one movement: down, on to his belly, and on.
     if (this.sinks > 0 && this.body) {
@@ -203,6 +203,7 @@ export class Hook {
       else if (st.ticks && me.stood && !st.dead && me.want.p[1] > st.y + 0.62) { me.body.shove(me.want, 'torso', 0, 0, 0, undefined, 0.5, 0.2); me.body.lose(0.4, 0.4, true, true); }
       else this.drops(); } else return; } else if (!st.floored) this.late = 0;
     const rose = me.rising >= 0;
+    if (a.floorWent) me.body.goesWith(a.floorWent(st.x, st.y, st.z)[1], a.floorWent);
     me.before(dt, a.pose, st, ground);
     // Thrown again while he was getting up: from how he was just then, and in this picture.
     if (rose && st.ticks && !me.busy && !this.told.length) { me.body.shove(me.want, 'torso', 0, 0, 0, undefined, 0.5, 0.2); me.body.lose(0.4, 0.4, true, true); me.body.topples(); }
