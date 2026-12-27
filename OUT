@@ -1,0 +1,17 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: 13: sounding the horn does not erase the people at the kerb before the group boards
+ok 1 - 13: sounding the horn does not erase the people at the kerb before the group boards
+  ---
+  duration_ms: 207.518012
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 664.48509
