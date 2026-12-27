@@ -551,3 +551,21 @@ test('a masked handoff measures leg speed from the last drawn pose even on a pau
     assert.ok(gap<.02,`toe ${j} moved ${gap} m on the paused handoff`);
   }
 });
+
+test('a blend onto a moving deck respects the local floor under both boots', { skip }, () => {
+  const { a,s,rig } = fixture();
+  for(let i=0;i<30;i++) a.update(1/30,s,null,null);
+  const incoming = new Pose();
+  incoming.copy(a.pose);
+  incoming.root[1] -= .17;
+  a.deck.on = true;
+  for(let i=0;i<5;i++) {
+    a.mover!.update(1/30,s,null,null,a,()=>{
+      a.pose.copy(incoming);
+      rig.solve(a.pose);
+    },true,false);
+    const p = a.pose.p;
+    const sole = Math.min(p[67]-.072,p[70]-.012,p[79]-.072,p[82]-.012);
+    assert.ok(sole>-.01 && sole<.08,`frame ${i} deck clearance ${sole}`);
+  }
+});

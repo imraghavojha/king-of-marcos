@@ -184,14 +184,21 @@ export class Mover {
     if (kneeling && this.kneel === .84) this.handoff = .2+h;
     // A blend between two supported poses can put the toe below both
     // originals. Preserve ankle rotation and bend the knee until it clears.
+    // On a moving floor both poses are in the deck frame. During a
+    // standing transfer keep the lower sole in contact in that frame.
+    const deck = a.deck.on && this.handoff > 0 && (p.stance === 'stand' || p.stance === 'crouch');
     if ((this.falling || kneeling || rescue || !use && (s.helping || this.handoff > 0)) &&
-      !s.seat && (!p.stunt || rescue) && !p.swimming && p.stance !== 'mantle' && !a.deck.on && !a.scripted) {
+      !s.seat && (!p.stunt || rescue) && !p.swimming && p.stance !== 'mantle' && (!a.deck.on || deck) && !a.scripted) {
       const { pose } = a, { p: joints, q } = pose;
       this.rig.solve(pose,0,28);
+      const left = Math.min(joints[67]-.072,joints[70]-.012);
+      const right = Math.min(joints[79]-.072,joints[82]-.012);
+      const support = left <= right ? 20 : 24;
       for (const j of [20,24]) {
         const i = j*3, y = joints[i+7];
-        const lift = Math.min(.25,Math.max(.065-y,.01-joints[i+10]));
-        if (lift <= 0) continue;
+        const height = j===20 ? left : right;
+        const lift = deck ? clamp(-height,-.25,.25) : Math.min(.25,Math.max(.065-y,.01-joints[i+10]));
+        if (lift <= 0 && !(deck && j===support && height>.065)) continue;
         this.next.q.set(q.subarray(4*j+8,4*j+12),0);
         this.rig.reach(pose,j,j+1,j+2,'leg',j===20?'L':'R',joints[i+6],y+lift,joints[i+8],
           joints[i+3]-joints[i],joints[i+4]-joints[i+1],joints[i+5]-joints[i+2]);
