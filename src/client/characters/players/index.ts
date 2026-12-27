@@ -326,7 +326,11 @@ export class Body {
   private boards(dt: number, ctx: ClientContext): boolean {
     const s = this.shown, p = s.state, c = ctx.level?.world.course, was = this.bed; this.bed = -1; const holds = c?.def.pieces && p.vehicle === null ? clings(c, p) : -1; this.clung = holds >= 0;
     if (!c?.def.pieces || p.vehicle !== null || p.stunt && !this.clung || p.swimming || p.hooked !== undefined || p.draggedBy !== undefined || p.floored || ctx.film?.active || !this.clung && (p.stance !== 'stand' && p.stance !== 'crouch' && p.stance !== 'air')) return false;
-    const now = drawnAt(ctx, c), clock = p.clock ?? c.now, [x, y, z] = p.position; /* His own place at his own tick: close to the tailgate a picture ahead of it has no bed under him any more, and he fell out of the frame for that picture. */ if (this.clung) this.bed = holds; else if (p.stance === 'air') this.bed = was; else if (c.top(x, z, y + 0.35, clock) > y - 0.35) { const i = c.found; this.bed = drives(c, i); if (this.bed < 0) this.bed = moves(c, i, p.position, clock); }
+    const now = drawnAt(ctx, c), clock = p.clock ?? c.now, [x, y, z] = p.position; /* His own place at his own tick: close to the tailgate a picture ahead of it has no bed under him any more, and he fell out of the frame for that picture. */ if (this.clung) this.bed = holds; else if (p.stance === 'air') {
+      // A jump keeps the deck frame. In free fall a tilting board must not keep turning his hips.
+      if (p.velocity[1] < 0 && !p.motion?.leap && p.motion?.action !== 'gap') return false;
+      this.bed = was;
+    } else if (c.top(x, z, y + 0.35, clock) > y - 0.35) { const i = c.found; this.bed = drives(c, i); if (this.bed < 0) this.bed = moves(c, i, p.position, clock); }
     if (this.bed < 0) return false; const pose = c.poseAt(this.bed, now), { r, p: at } = pose, step = Math.ceil(now), then = c.poseAt(this.bed, step).p, late = c.poseAt(this.bed, step - 1).p, l = toLocal(c.poseAt(this.bed, clock), p.position); if (p.stance === 'air' && Math.hypot(l[0], l[2]) > 4) { this.bed = -1; return false; }
     this.carGoes = [(then[0] - late[0]) * 30, (then[1] - late[1]) * 30, (then[2] - late[2]) * 30]; this.frame.set(r[0], r[3], r[6], at[0], r[1], r[4], r[7], at[1], r[2], r[5], r[8], at[2], 0, 0, 0, 1); this.tread(c, p, s.position, was, this.id === ctx.local?.state.id ? phaseOf(ctx) : ctx.alpha, dt); walls(c, this.bed, this.place, this.animator.deck.walls); return true;
   }
