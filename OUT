@@ -1,0 +1,49 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+FAILS  tests/missions/water.test.ts
+       a group goes on as before after a save
+       The expression evaluated to a falsy value: assert.ok(a.includes('dam/mended0'))
+FAILS  tests/missions/water.test.ts
+       whoever carries a timber is one of them, also to those with the hammers
+       'they let a stranger be'
+FAILS  tests/missions/water.test.ts
+       the reversal: the wave they made is the one that takes them, and the player with them
+       'only 17 ran in front of him'
+FAILS  tests/missions/water.test.ts
+       a repair crew puts the wedge back in
+       The expression evaluated to a falsy value: assert.ok(said(events, 'band/wedge/drive') && said(events, 'dam/mended0'))
+FAILS  tests/missions/water.test.ts
+       the post: a timber on the shoulder is a pass, and whoever has none is a stranger
+       The expression evaluated to a falsy value: assert.ok(said(e, 'post/hold') && quiet(g) && !e.some((o) => o.type === 'playerHurt'))
+FAILS  tests/missions/water.test.ts
+       one that is half out is closed as well, once nobody stands at it
+       The expression evaluated to a falsy value: assert.ok(said(events, 'dam/mended0') && said(events, 'dam/mended1'))
+FAILS  tests/missions/water.test.ts
+       a company behind its cloth runs without it
+       'nobody came up the stairs'
+FAILS  tests/missions/quiet-hours.test.ts
+       for two: when the first shot can fall, nobody of theirs is between them and the men, or in the door
+       before the first shot: runner0 4 !== 0
+FAILS  tests/missions/moved-by-hand.test.ts
+       no mission moves anybody by hand in a new place
+       use tread() or lead(), or say why on the line: "placed: ..." + actual - expected + [ +   '01-quiet-hours/drive.ts: 2 before, now 3, on lines 124, 231, 315', +   '07-high-water/lake.ts: 23 before, now 24, on lines 99, 160, 160, 203, 204, 205, 228, 233, 277, 284, 312, 313, 333, 333, 334, 334, 346, 399, 399, 405, 427, 427, 468, 468', +   '09-top-down/places.ts: 0 before, now 1, on lines 20', +   '11-last-mile/bed.ts: 4 before, now 6, on lines 95, 95, 97, 98, 165, 177', +   '11-last-mile/crew.ts: 6 before, now 9, on lines 52, 78, 79, 184, 325, 367, 413, 415, 437', +   '11-last-mile/jumpers.ts: 1 before, now 3, on lines 101, 112, 119',
+FAILS  tests/missions/top-down-crate.test.ts
+       over the low wall between the flights, while the two of them talk
+       The expression evaluated to a falsy value: assert.ok(!has('crate/heard'))
+FAILS  tests/missions/tug.test.ts
+       one sees them come before they pull, and they really pull it back
+       The expression evaluated to a falsy value: assert.ok(came && on(g, 'tug/pull'))
+FAILS  tests/missions/tug.test.ts
+       alone one holds it, two win it
+       '1: they get there before the cart does'
+FAILS  tests/missions/tug.test.ts
+       whoever is hit lets go, and the last one ends it
+       The expression evaluated to a falsy value: assert.ok(g.s.army.panic[i] > 0)
+FAILS  tests/missions/tug.test.ts
+       nobody at the shafts: they have it back at the fence, let go, and Walt still brings it
+       Expected values to be strictly equal: 0 !== 1
+FAILS  tests/missions/quiet-hours.test.ts
+       alone: when the first shot can fall, nobody of theirs is between them and the men, or in the door
+       '12 of 157: mate'
+
+slowest: tests/missions/quiet-hours.test.ts 1943.2 s, tests/missions/water.test.ts 1535.7 s, tests/missions/dead-lie-a.test.ts 1430.3 s, tests/missions/life-04.test.ts 663.8 s, tests/missions/tug.test.ts 281.6 s, tests/missions/every-1.test.ts 208.0 s
+13 files: 158 pass, 15 fail, 0 skip, in 1960 s with 4 at once
