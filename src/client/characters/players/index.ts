@@ -37,6 +37,8 @@ import { B } from './data.ts';
 import { toWorld } from '../../../shared/course.ts';
 import type { World } from '../../../sim/world.ts';
 
+/** The floor of the pickup's bed between its sides, the cab and the tailgate, as the boxes in vehicles/specs.ts have it: from and to on the right, from and to at the back. Every other floor is open. */
+const BOARDS = [-0.85, 0.85, 0.86, 2.75] as const, OPEN = [-Infinity, Infinity, -Infinity, Infinity] as const;
 const direction = new THREE.Vector3(), eye = new THREE.Vector3(), from = new THREE.Vector3(), turn = new THREE.Quaternion(), other = new THREE.Quaternion(), shift = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
 /** Metres at which each level of detail takes over, for a 60 degree lens. */
 const REACH = { low: [-1, 7, 24], medium: [4, 14, 40], high: [7, 20, 55] } as const;
@@ -194,7 +196,7 @@ export class Body {
     s.recovering = this.flesh.falls || !!physical && physical.rising >= 0;
     s.simple = ctx.tier === 'low';
     this.boarding.before(ctx, s, this.group, a.pose);
-    let seated = this.ride(ctx); this.mount.userData.armed = s.seat !== null && !s.seat.drives && a.armed;
+    let seated = this.ride(ctx); { const e = this.seat.elements; if (seated && s.seat!.pose === 'sit') a.ride.sits(dt, [e[12], e[13], e[14]], [e[0], e[1], e[2]], [e[8], e[9], e[10]], this.id, this.carGoes); else if (!s.seat && !a.deck.on) a.ride.forget(); } this.mount.userData.armed = s.seat !== null && !s.seat.drives && a.armed;
     const toil = this.works(a); this.mien.breathe(dt, toil); s.breath = this.mien.breath; this.fears(dt, ctx); this.wards(ctx); if (ctx.tier === 'low') this.animator.clear.off = true; else this.close(ctx, bodies); this.room(dt, ctx, bodies);
     if (this.stands(dt, ctx)) { this.onDeck(() => a.update(dt, s, null, this.gun ? this.gunMotion : null), ctx.level?.world); /* From here on he is drawn like one who sits: with the vehicle, whichever way it tips. */ this.seat.copy(this.frame).multiply(shift.makeTranslation(this.place.x, this.place.y, this.place.z)).multiply(shift.makeRotationY(a.yaw - this.heads)).multiply(shift.makeTranslation(SEATED[0], SEATED[1], SEATED[2])); seated = true; s.seat ??= STOOD; } else a.update(dt, s, ctx.level?.world ?? null, this.gun ? this.gunMotion : null); this.hang.update(dt, a.carried, this.rig, a.pose, -this.mien.breath * this.mien.spent);
     this.mount.position.fromArray(a.mountPosition); this.mount.quaternion.fromArray(a.mountQuaternion);
@@ -313,15 +315,18 @@ export class Body {
     const s = this.shown, p = s.state, c = ctx.level?.world.course, was = this.bed; this.bed = -1; const holds = c?.def.pieces && p.vehicle === null ? clings(c, p) : -1; this.clung = holds >= 0;
     if (!c?.def.pieces || p.vehicle !== null || p.stunt && !this.clung || p.swimming || p.hooked !== undefined || p.draggedBy !== undefined || p.floored || ctx.film?.active || !this.clung && (p.stance !== 'stand' && p.stance !== 'crouch' && p.stance !== 'air')) return false;
     const now = drawnAt(ctx, c), clock = p.clock ?? c.now, [x, y, z] = p.position; /* His own place at his own tick: close to the tailgate a picture ahead of it has no bed under him any more, and he fell out of the frame for that picture. */ if (this.clung) this.bed = holds; else if (p.stance === 'air') this.bed = was; else if (c.top(x, z, y + 0.35, clock) > y - 0.35) { const i = c.found; this.bed = drives(c, i); if (this.bed < 0) this.bed = moves(c, i, p.position, clock); }
-    if (this.bed < 0) return false; const pose = c.poseAt(this.bed, now), { r, p: at } = pose, l = toLocal(c.poseAt(this.bed, clock), p.position); if (p.stance === 'air' && Math.hypot(l[0], l[2]) > 4) { this.bed = -1; return false; }
-    this.frame.set(r[0], r[3], r[6], at[0], r[1], r[4], r[7], at[1], r[2], r[5], r[8], at[2], 0, 0, 0, 1); this.tread(c, p, s.position, was, this.id === ctx.local?.state.id ? phaseOf(ctx) : ctx.alpha, dt); walls(c, this.bed, this.place, this.animator.deck.walls); return true;
+    if (this.bed < 0) return false; const pose = c.poseAt(this.bed, now), { r, p: at } = pose, step = Math.ceil(now), then = c.poseAt(this.bed, step).p, late = c.poseAt(this.bed, step - 1).p, l = toLocal(c.poseAt(this.bed, clock), p.position); if (p.stance === 'air' && Math.hypot(l[0], l[2]) > 4) { this.bed = -1; return false; }
+    this.carGoes = [(then[0] - late[0]) * 30, (then[1] - late[1]) * 30, (then[2] - late[2]) * 30]; this.frame.set(r[0], r[3], r[6], at[0], r[1], r[4], r[7], at[1], r[2], r[5], r[8], at[2], 0, 0, 0, 1); this.tread(c, p, s.position, was, this.id === ctx.local?.state.id ? phaseOf(ctx) : ctx.alpha, dt); walls(c, this.bed, this.place, this.animator.deck.walls); return true;
   }
   /** Is he standing on something that drives? Then what it does goes into his legs, see motion/deck.ts. The way he faces is told in the world, but while he is worked out in the frame of the floor. */
+  private onBed = false; /** Metres a second of what he rides on, as the simulation has it. */ private carGoes: readonly number[] = [0, 0, 0];
   private stands(dt: number, ctx: ClientContext) {
-    const a = this.animator, { deck } = a, s = this.shown, seat = s.seat?.pose === 'stand'; if (!seat && (s.seat || !this.boards(dt, ctx))) { if (deck.on) { deck.forget(); a.crosses(); } this.heads = 0; return false; }
+    const a = this.animator, { deck } = a, s = this.shown, seat = s.seat?.pose === 'stand'; if (!seat && (s.seat || !this.boards(dt, ctx))) { if (deck.on) { deck.forget(); a.ride.forget(); a.crosses(); } this.heads = 0; return false; }
     const e = this.frame.elements, turned = Math.atan2(e[8], e[10]); if (!deck.on) a.crosses(); else a.yaw = wrap(a.yaw - this.heads + turned); /* He turns with the floor. */ this.heads = turned;
     // A walk along the bed is his own doing: only what the floor does counts.
-    if (seat) { from.copy(this.place).applyMatrix4(this.frame).toArray(s.position); deck.walls[0] = deck.walls[2] = -Infinity; deck.walls[1] = deck.walls[3] = Infinity; } deck.step(dt, seat ? s.position : [e[12], e[13], e[14]], [e[0], e[1], e[2]], [e[4], e[5], e[6]], [e[8], e[9], e[10]], a.yaw - turned); return true;
+    if (seat) { from.copy(this.place).applyMatrix4(this.frame).toArray(s.position); const w = this.onBed ? BOARDS : OPEN; for (let i = 0; i < 4; i++) deck.walls[i] = w[i]; }
+    const at = seat ? s.position : [e[12], e[13], e[14]], X = [e[0], e[1], e[2]], Y = [e[4], e[5], e[6]], Z = [e[8], e[9], e[10]], { half } = a.ride, x = this.place.x; deck.step(dt, at, X, Y, Z, a.yaw - turned); half[0] = seat && this.onBed && x > 0 ? 0 : -Infinity; half[1] = seat && this.onBed && x < 0 ? 0 : Infinity;
+    a.ride.step(dt, deck, at, X, Z, [x, this.place.y, this.place.z], a.yaw - turned, this.id, -s.shoulder, s.zoom, this.carGoes, s.state.aiming); return true;
   }
   /** Something that asks which way he faces, on a floor that drives: he is told it in the frame of the floor meanwhile. */
   private within(work: () => void) { const a = this.animator; a.yaw -= this.heads; try { work(); } finally { a.yaw = wrap(a.yaw + this.heads); } }
@@ -343,11 +348,11 @@ export class Body {
     // The vehicles module moves its cars after us, so last frame's seat is carried over to where the car is now.
     const known = this.aboard === id && vehicles.seat(id, index, this.offset); shift.copy(this.offset).invert();
     if (known) this.offset.premultiply(this.frame.invert()); else this.offset.makeTranslation(seat.hip[0], seat.hip[1], seat.hip[2]);
-    this.aboard = id; from.fromArray(old.position).lerp(eye.fromArray(now.position), ctx.alpha); turn.fromArray(old.rotation).slerp(other.fromArray(now.rotation), ctx.alpha); this.frame.compose(from, turn, ONE); this.seat.multiplyMatrices(this.frame, this.offset);
+    this.aboard = id; this.carGoes = now.velocity; from.fromArray(old.position).lerp(eye.fromArray(now.position), ctx.alpha); turn.fromArray(old.rotation).slerp(other.fromArray(now.rotation), ctx.alpha); this.frame.compose(from, turn, ONE); this.seat.multiplyMatrices(this.frame, this.offset);
     const near = (p: readonly number[]): Vec3 => [p[0] - seat.hip[0] + SEATED[0], p[1] - seat.hip[1] + SEATED[1], p[2] - seat.hip[2] + SEATED[2]], hands: [Vec3, Vec3] = [near(seat.hands[0]), near(seat.hands[1])];
     if (known && index === 0 && vehicles.grips(id, eye, from)) { eye.applyMatrix4(shift); from.applyMatrix4(shift); hands[0] = [eye.x + SEATED[0], eye.y + SEATED[1], eye.z + SEATED[2]]; hands[1] = [from.x + SEATED[0], from.y + SEATED[1], from.z + SEATED[2]]; }
     s.seat = { hands, feet: [near(seat.feet[0]), near(seat.feet[1])], pose: seat.pose, drives: index === 0, window: seat.pose === 'sit' && seat.door ? Math.sign(seat.hip[0]) : 0, recline: seat.lean, ...(seat.pose === 'sit' && now.kind !== 'horse' && { room: SPECS[now.kind].size[1] - ROOF - seat.hip[1] }) };
-    if (seat.pose === 'stand') { this.seat.decompose(from, other, eye); s.position = [from.x, from.y - (seat.hip[1] - seat.feet[0][1]), from.z]; this.place.fromArray(seat.hip).setY(seat.feet[0][1]); return false; }
+    if (seat.pose === 'stand') { this.onBed = now.kind === 'pickup'; this.seat.decompose(from, other, eye); s.position = [from.x, from.y - (seat.hip[1] - seat.feet[0][1]), from.z]; this.place.fromArray(seat.hip).setY(seat.feet[0][1]); return false; }
     // The aim, seen from the seat.
     direction.set(-Math.sin(s.yaw) * Math.cos(s.pitch), Math.sin(s.pitch), -Math.cos(s.yaw) * Math.cos(s.pitch)).applyQuaternion(other.setFromRotationMatrix(this.seat).invert()); s.yaw = Math.atan2(-direction.x, -direction.z); s.pitch = Math.asin(clamp(direction.y, -1, 1)); return true;
   }

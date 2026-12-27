@@ -7,6 +7,7 @@ import { clamp, ease, mix, rotate, smooth, wrap, qblend } from '../players/maths
 import type { Pose, Rig } from '../players/skeleton.ts';
 import { carry, Feet, going, shoe, SOLE } from './feet.ts';
 import type { Deck } from './deck.ts';
+import type { Ride } from '../players/ride.ts';
 import { SHOES, STEP, type Gives } from './gives.ts';
 import { Balance, Hips } from './mass.ts';
 import { Reach } from './reach.ts';
@@ -17,7 +18,9 @@ type World = NonNullable<Parameters<Animator['update']>[2]>;
 
 /** What is read of the animator, by the names it has there. They are private, so the compiler does not see when one goes: switch.test.ts does. */
 export const READS = ['rig', 'pose', 'over', 'yaw', 'angle', 'legs', 'low', 'gait', 'phase', 'pace', 'window', 'rest', 'calm', 'lean2', 'sinceShot', 'gives', 'gesture', 'mode', 'walk', 'span', 'trots', 'find', 'yielded', 'stays'] as const;
-interface Inner { deck: Deck;
+/** Metres his pelvis is under where it stands when he is on one knee, at most. */
+const LOWEST = -0.49;
+interface Inner { deck: Deck; ride: Ride;
   rig: Rig; pose: Pose; over: Pose; yaw: number; angle: number; legs: number; low: number; gait: number; phase: number; pace: number; window: Float32Array; rest: number; calm: number; lean2: number; sinceShot: number; gives: number;
   gesture: { kind: string; t: number } | null; mode: string; walk: { on: boolean } | null; span: number; trots: number; find(...names: string[]): Clip; yielded: Gives; stays: boolean;
 }
@@ -132,8 +135,8 @@ export class Body {
     rig.solve(pose, B.thighL, B.toeR + 1); for (let n = 0; n < 2; n++) { const o = (n ? B.footR : B.footL) * 3; wasX[n] = pose.p[o] - pose.p[o - 6]; wasY[n] = pose.p[o + 1] - pose.p[o - 5]; wasZ[n] = pose.p[o + 2] - pose.p[o - 4]; }
     this.tell(dt, s, vx, vz, cy, sy, turn, stretch, floor); feet.step(dt, this.going, this.floor);
     // On stairs and slopes the hips ride on an even line. Longer steps need lower hips.
-    if (floor) pose.root[1] += feet.level - s.position[1] - a.legs * Math.max(0, stretch - 1) * 0.07; { const to = floor && !this.halts ? TURNS * smooth(0.6, 2.6, Math.abs(this.going.spin)) * (1 - a.low) * (1 - a.legs) : 0; this.squat += (to - this.squat) * (1 - Math.exp(-(to > this.squat ? 18 : 8) * dt)); } pose.root[1] -= this.lower + this.squat; if (on.weight) { pose.root[0] += feet.sway[0] * cy - feet.sway[1] * sy; pose.root[2] += feet.sway[0] * sy + feet.sway[1] * cy; } if (floor) { const q = s.position, bal = this.balance, [l, r] = feet.foot, hx = pose.root[0] * cy + pose.root[2] * sy + q[0], hz = pose.root[2] * cy - pose.root[0] * sy + q[2], mid = 0.45 * SOLE; bal.step(dt, hx, hz, [mix(l.tx, l.x, l.load) + Math.sin(l.yaw) * mid, mix(l.tz, l.z, l.load) + Math.cos(l.yaw) * mid, 0.5 + l.load / 2, mix(r.tx, r.x, r.load) + Math.sin(r.yaw) * mid, mix(r.tz, r.z, r.load) + Math.cos(r.yaw) * mid, 0.5 + r.load / 2], vx, vz, 1); pose.root[0] += bal.x * cy - bal.z * sy; pose.root[2] += bal.x * sy + bal.z * cy; }
-    if (floor) this.mass.step(dt, pose.root, this.a.yaw, s.position[1]); else this.mass.forget(); rig.solve(pose, 0, 1); rig.joint(pose, B.thighL); rig.joint(pose, B.thighR);
+    if (floor) pose.root[1] += feet.level - s.position[1] - a.legs * Math.max(0, stretch - 1) * 0.07; { const to = floor && !this.halts ? TURNS * smooth(0.6, 2.6, Math.abs(this.going.spin)) * (1 - a.low) * (1 - a.legs) : 0; this.squat += (to - this.squat) * (1 - Math.exp(-(to > this.squat ? 18 : 8) * dt)); } pose.root[1] -= this.lower + this.squat; if (on.weight) { pose.root[0] += feet.sway[0] * cy - feet.sway[1] * sy; pose.root[2] += feet.sway[0] * sy + feet.sway[1] * cy; } if (floor) { const q = s.position, bal = this.balance, [l, r] = feet.foot, hx = pose.root[0] * cy + pose.root[2] * sy + q[0], hz = pose.root[2] * cy - pose.root[0] * sy + q[2], mid = 0.45 * SOLE, /* In a bend the lean is what keeps him on his feet: his hips are judged as if he stood upright. */ sways = a.deck.on ? a.ride.sways : null; bal.step(dt, hx - (sways ? sways[0] : 0), hz - (sways ? sways[1] : 0), [mix(l.tx, l.x, l.load) + Math.sin(l.yaw) * mid, mix(l.tz, l.z, l.load) + Math.cos(l.yaw) * mid, 0.5 + l.load / 2, mix(r.tx, r.x, r.load) + Math.sin(r.yaw) * mid, mix(r.tz, r.z, r.load) + Math.cos(r.yaw) * mid, 0.5 + r.load / 2], vx, vz, 1); pose.root[0] += bal.x * cy - bal.z * sy; pose.root[2] += bal.x * sy + bal.z * cy; }
+    if (floor) this.mass.step(dt, pose.root, this.a.yaw, s.position[1]); else this.mass.forget(); /* On his knee on the bed of a car: no lower than that leg is long. */ if (a.deck.on && a.ride.knee > 0) pose.root[1] = Math.max(pose.root[1], LOWEST); rig.solve(pose, 0, 1); rig.joint(pose, B.thighL); rig.joint(pose, B.thighR);
     let short = 0; const y = s.position[1], stamps = floor && a.gesture?.kind === 'stamp' && a.legs < 0.5 ? a.gesture.t : -1;
     for (let n = 0; n < 2; n++) {
       const S = n ? 'R' : 'L', f = feet.foot[n], foot = n ? B.footR : B.footL, toe = foot + 1, hip = (foot - 2) * 3, ankle = this.ankles[n], leg = (rig.length[`thigh${S}`] + rig.length[`calf${S}`]) * 0.985; q1.set(pose.q.subarray(foot * 4, foot * 4 + 4)); q2.set(pose.q.subarray(toe * 4, toe * 4 + 4));
