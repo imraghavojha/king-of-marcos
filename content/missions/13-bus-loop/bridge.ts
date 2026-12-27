@@ -6,7 +6,8 @@ import { hidden } from '../../../src/sim/director.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
-import { kickAway } from '../../../src/sim/kick.ts';
+import { contact, reel } from '../../../src/sim/body.ts';
+import { kickAway, topple } from '../../../src/sim/kick.ts';
 import { lines } from './lines.ts';
 
 // Their siege tower, nineteen metres high, with its bridge held out in front of it like a boom. It rolls up the drive, drives the
@@ -161,6 +162,7 @@ export function tower(c: C) {
     crush(c);
     overboard(c);
   }
+  if (c.big === 'rams') quake(c);
   // While somebody hangs on the edge or climbs back over it, nobody watches a tower. It hangs too, and its beams creak.
   if (c.big === 'taut') mark(c, 'taut/began');
   if (c.big === 'tips') {
@@ -423,16 +425,41 @@ const BURNS = 2.6;
 /** The piece begins 0.4 s after it is told to, and stands in the stone 1.9 s later. Two ticks before that its end is at his shins. */
 const HITS = 0.4 + 1.9 - 2 / 30;
 /**
- * Eight tons of oak come through the wall and to a stop a metre in on the roof, as high as his shins. Everybody within eleven metres has it in the floor under him: he
- * reels back from it, the nearer the more, and keeps his feet. Whoever stands where its end comes in has his legs struck away as well, and goes the way it goes, with
- * nearly its seven metres a second. (`throw: 'keep'` never meets him: thirty centimetres are a step to the engine, and it lifts him onto the bridge.)
+ * Eight tons of oak come through the wall and to a stop a metre in on the roof, as high as his shins. The whole deck jumps under everybody `REELS` metres round: he
+ * catches himself for 0.6 s and most of a metre, and keeps his feet. Within `FELLS` metres nobody does, and he goes back from the wall, the nearer the faster, never
+ * faster than the bridge itself, which has seven metres a second. (`throw: 'keep'` never meets him: thirty centimetres are a step to the engine, and it lifts him onto
+ * the bridge.) His men get the same from `quake`.
  */
+const STOPS = edge(15, 0), REELS = 12.3, FELLS = 6, SHOVE = 3.1, THROWS = 3;
 export const STRIKES: Action[] = [
-  { throw: [-0.71 * 4.6, 0, 0.704 * 4.6], near: edge(15.8, 0), radius: 11, fades: true, stands: true, in: HITS },
-  // One circle round a place outside the wall: on the roof it is as wide as the bridge, and 1.4 m deep in the middle. It comes after the reeling in the same tick, else
-  // that would strike him once more as he lies. Never as late as the stop itself: the bridge has him on it by then, and its dead stop threw him twelve metres.
-  { throw: [-0.71 * 2.4, 0, 0.704 * 2.4], near: edge(15, 1.9), radius: 3.3, still: 1.1, in: HITS },
+  // As far out as here it is the full 0.6 s: 3 + 5 * 3.1 steps, see `struck` in bodies.ts.
+  { throw: [-0.71 * SHOVE, 0, 0.704 * SHOVE], near: STOPS, radius: REELS, stands: true, in: HITS },
+  // It comes after the reeling in the same tick and adds to it, else that would strike him once more as he lies. Never as late as the stop itself: the bridge has him
+  // on it by then, and its dead stop threw him twelve metres.
+  { throw: [-0.71 * THROWS, 0, 0.704 * THROWS], near: STOPS, radius: FELLS, fades: true, still: 0.8, in: HITS },
 ];
+/** Ticks in which the deck still takes the balance of a man on it. More than eight at once and army.ts shows him lying. */
+const SWAYS = 11, STAGGERS = 8;
+/** The same blow for his own men on the roof, none of whom it hurts. */
+export function quake(c: C) {
+  const past = Math.round(since(c, 'big/rammed') * 30);
+  if (past < 0 || past >= SWAYS) return;
+  const g = host(c), a = g.s.army, v = a.view;
+  for (let i = 0; i < v.count; i++) {
+    const x = v.x[i] - STOPS[0], z = v.z[i] - STOPS[2], far = Math.hypot(x, z);
+    // Those on the tower itself have its own jerk (`crewed`).
+    if (!(a.hp[i] > 0) || v.pose[i] || a.passive[i] || a.thrown[i] || a.climb[i] || far > REELS || Math.abs(v.y[i] - STOPS[1]) > 0.6 || 0.71 * x - 0.704 * z > 0.3) continue;
+    if (!past && far < FELLS && topple(g, i, -0.71, 0.704, SHOVE + THROWS * (1 - far / FELLS))) continue;
+    a.stun[i] = Math.max(a.stun[i], STAGGERS);
+    a.wind[i] = 0;
+    // One movement over the whole time: army.ts begins at eight ticks, so it would stand still in its middle while those are renewed.
+    v.phase[i] = (past / SWAYS) * (1 - STAGGERS / 15);
+    if (past) continue;
+    a.vx[i] = -0.71 * SHOVE;
+    a.vz[i] = 0.704 * SHOVE;
+    contact(g, i, { what: 'stagger', cause: 'floor', push: [a.vx[i], 0.3, a.vz[i]], ticks: SWAYS + STAGGERS, metres: reel(SHOVE, SWAYS + STAGGERS) });
+  }
+}
 export const bridge: Big = {
   // Not the whole edge: along the wall. Whoever goes up to it sees the street once in full, before anything else happens.
   place: 'wallside',
