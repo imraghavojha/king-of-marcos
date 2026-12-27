@@ -24,6 +24,8 @@ const EDGE = 0.075;
 /** Seconds from a push to the foot leaving the ground, for somebody who did not expect it. */
 export const REACT = 0.16;
 const LONGEST = 0.82;
+/** A drop beyond a step down is an edge. The simulation decides when he falls. */
+export const STEP_DOWN = 0.55;
 /** So many metres behind his weight a foot can no longer hold him. */
 const LEAP = 0.5;
 /** A push this fast, m/s, ends the quiet way home of a foot. */
@@ -77,11 +79,24 @@ export class Steps {
    * x z vx vz: the weight. rx rz rvx rvz: where the game has him and how that moves. Returns nothing; read px, pz for the force and the feet for the legs.
    * `keen` 0 to 1 is how much of himself he still has; `short` the share by which his steps miss, `most` metres the longest of them.
    */
-  step(h: number, W: number, x: number, z: number, vx: number, vz: number, rx: number, rz: number, rvx: number, rvz: number, yaw: number, floor: number, keen: number, ground: Ground, short = 0, most = 9) {
+  step(h: number, W: number, x: number, z: number, vx: number, vz: number, rx: number, rz: number, rvx: number, rvz: number, yaw: number, floor: number, keen: number, ground: Ground, short = 0, most = 9, stance?: { x: number; z: number; falls: boolean }) {
     this.most = most;
     const [L, R] = this.feet, cx = x + vx / W, cz = z + vz / W, wx = rx + rvx / W, wz = rz + rvz / W; this.wx = wx; this.wz = wz;
     this.wait = Math.max(0, this.wait - h); this.tripped = false;
-    for (const f of this.feet) if (f.at < 1) this.swing(f, h, ground, floor);
+    for (const f of this.feet) {
+      if (!stance?.falls) {
+        const x = stance?.x ?? rx, z = stance?.z ?? rz;
+        if (f.at < 1) {
+          // A piece can break after take-off. Check again before putting weight on it.
+          if (f.ty < floor - STEP_DOWN || (f.at + h / f.took >= 1 && ground.floor(f.tx, f.tz, floor + 0.6) < floor - STEP_DOWN)) this.shorten(f, x, z, ground, floor);
+        } else if (f.planted && f.y < floor - STEP_DOWN) {
+          // Coming out of a run, one shoe may already be beyond the lip.
+          this.go(f, f.sx, f.sz, f.syaw, 0.16, 0.04, ground, floor + 0.5);
+          this.shorten(f, x, z, ground, floor);
+        }
+      }
+      if (f.at < 1) this.swing(f, h, ground, floor);
+    }
     // It counts as standing from that moment, so it has to get there, and the other one waits for it. Else he hangs in the air between two steps.
     for (const f of this.feet) if (f.planted && f.sy > f.y) { f.sy = Math.max(f.y, f.sy - SETS * h); if (f.sy > f.y + 0.02) this.wait = Math.max(this.wait, 2 * h); }
     // Where he would like to press: beyond the capture point, seen from where he wants to be, which sends him back.
@@ -141,6 +156,16 @@ export class Steps {
 
   /** See Feet.goesWith: `at` says how far the floor moved at a place. */
   goesWith(at: (x: number, y: number, z: number) => ArrayLike<number>) { for (const f of this.feet) { const d = at(f.sx, f.sy, f.sz); f.x += d[0]; f.y += d[1]; f.z += d[2]; f.fx += d[0]; f.fy += d[1]; f.fz += d[2]; f.tx += d[0]; f.ty += d[1]; f.tz += d[2]; f.sx += d[0]; f.sy += d[1]; f.sz += d[2]; } }
+  /** Shorten the stride towards his support until there is a real tread under it. */
+  private shorten(f: Foot, x: number, z: number, ground: Ground, floor: number) {
+    for (let i = 1; i <= 6; i++) {
+      const tx = f.tx + (x - f.tx) * i / 6, tz = f.tz + (z - f.tz) * i / 6;
+      const y = ground.floor(tx, tz, floor + 0.5);
+      if (y < floor - STEP_DOWN || y > floor + 0.5) continue;
+      f.tx = tx; f.tz = tz; f.ty = y;
+      return;
+    }
+  }
   private swing(f: Foot, h: number, ground: Ground, floor: number) {
     f.at = Math.min(1, f.at + h / f.took); const t = f.at, u = t * t * (3 - 2 * t);
     f.sx = f.fx + (f.tx - f.fx) * u; f.sz = f.fz + (f.tz - f.fz) * u; f.syaw = f.fyaw + turn(f.tyaw - f.fyaw) * u;

@@ -5,7 +5,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import { clamp, qblend, qeuler, qinvmul, qmul, qturn, rotate, smooth } from '../players/maths.ts';
 import { closest, newThing, type Ground, type Thing } from './ground.ts';
 import { BONES, HANGS, J, LIMIT, LIMP, MASS, MUSCLE, newPose, P, PARENT, PARTS, PLACE, still, TURN, UPPER, type Bones, type Place, type Pose } from './parts.ts';
-import { Steps } from './steps.ts';
+import { Steps, STEP_DOWN } from './steps.ts';
 
 type Api = typeof RAPIER;
 type V3 = { x: number; y: number; z: number };
@@ -555,7 +555,12 @@ export class Body {
     const { com, cv, tcom, tv, ta, steps } = this, M = this.moved(), tall = 0.98 * this.size, W = Math.sqrt(G / tall), F = this.floorV;
     // A floor that moves takes his feet along, and only his feet: his weight comes after, or does not.
     F[0] = F[1] = F[2] = 0; if (ground.drift?.(com[0], tcom[1] - this.pelvisUp, com[2], F)) for (const g of steps.feet) { const x = F[0] * h, y = F[1] * h, z = F[2] * h; g.x += x; g.sx += x; g.fx += x; g.tx += x; g.y += y; g.sy += y; g.fy += y; g.ty += y; g.z += z; g.sz += z; g.fz += z; g.tz += z; }
-    const slow = Math.hypot(tv[0] - F[0], tv[2] - F[2]), floor = ground.floor(com[0], com[2], Math.max(com[1], truth.falls ? -1e9 : (truth.y ?? -1e9) + 0.5)); /* a floor that jerks up under him may be over his middle for a moment: it is still the one he stands on */
+    const slow = Math.hypot(tv[0] - F[0], tv[2] - F[2]); let floor = ground.floor(com[0], com[2], Math.max(com[1], truth.falls ? -1e9 : (truth.y ?? -1e9) + 0.5)); /* a floor that jerks up under him may be over his middle for a moment: it is still the one he stands on */
+    // He can lean beyond the edge while the game still has him on the deck.
+    // The street below his chest is not the floor under his feet.
+    if (!truth.falls && truth.y !== undefined && floor < truth.y - STEP_DOWN) {
+      floor = Math.max(floor, ground.floor(truth.x, truth.z, truth.y + 0.5));
+    }
     this.caught = Math.max(0, this.caught - h); this.goes = slow > 0.85 ? this.goes + h : 0; // An animation that goes back to its stance after a push is not walking yet.
     const gait = slow > (this.gait ? 0.55 : 0.85) && truth.acts && !(this.caught > 0 && !this.ran) && (this.gait || !this.moves || this.ran || this.quiet > 2 || this.goes > SURE); if (gait !== this.gait) { this.gait = gait; this.loose.fill(0); if (gait) for (let i = 0; i < 2; i++) { const g = steps.feet[i]; this.carry[i][0] = clamp(g.sx - g.hx, -1.1, 1.1); this.carry[i][1] = clamp(g.sz - g.hz, -1.1, 1.1); } else { const air = [steps.feet[0].up, steps.feet[1].up]; for (const g of steps.feet) { g.up = false; g.hy = ground.floor(g.hx, g.hz, floor + 0.5); } const keep = steps.count, al = steps.alarm; for (let i = 0; i < 2; i++) { const g = steps.feet[i]; g.x = g.sx; g.z = g.sz; g.y = ground.floor(g.sx, g.sz, floor + 0.5); g.yaw = g.syaw; g.at = 1; g.planted = true; } steps.count = keep; steps.alarm = al; if (this.caught > 0 && air[0] !== air[1]) steps.lands(air[0] ? 0 : 1, (cv[0] - F[0]) * 0.16, (cv[2] - F[2]) * 0.16, this.yaw, ground, floor); } }
     let fx: number, fz: number; const keen = clamp(this.life * 1.2);
@@ -575,7 +580,7 @@ export class Body {
       // The pose he is in is one he can stand in, even with his weight a little beside the line between his feet: that much is taken off, and given back below.
       const [l, r] = steps.feet, wx = r.hx - l.hx, wz = r.hz - l.hz, u = clamp(((tcom[0] - l.hx) * wx + (tcom[2] - l.hz) * wz) / (wx * wx + wz * wz || 1e-6)); let bx = tcom[0] - l.hx - wx * u, bz = tcom[2] - l.hz - wz * u; const b = Math.hypot(bx, bz), k = slow < 0.25 && !l.up && !r.up ? Math.min(1, 0.12 / (b || 1)) : 0; bx = this.bias[0] = ease(this.bias[0], bx * k, 5, h); bz = this.bias[1] = ease(this.bias[1], bz * k, 5, h);
       const rests = this.quiet + (this.moves && this.caught < AFTER ? SOONER : 0); steps.patience = 0.06 * smooth(0.7, 1.5, rests); // Caught by the game he comes to rest after half of the way that his speed would take him in the time that is left (reel in shared/gait.ts), and there his feet have to be.
-      const ends = this.caught > 0 ? clamp(Math.max(0, this.caught - AFTER) * W * 0.5) : 1, sx = (tv[0] - F[0]) * ends, sz = (tv[2] - F[2]) * ends; steps.within = this.moves && this.stood && this.quiet < 1.6 && !this.dying ? WITHIN : 9; steps.step(h, W, com[0] - bx, com[2] - bz, cv[0] - tv[0] + sx, cv[2] - tv[2] + sz, tcom[0] - bx, tcom[2] - bz, sx, sz, yawT, floor, keen, ground, this.dying ? 0.12 : 0, this.dying ? 0.42 + 0.4 * smooth(0, 0.6, this.doom) : 9); steps.px += bx; steps.pz += bz;
+      const ends = this.caught > 0 ? clamp(Math.max(0, this.caught - AFTER) * W * 0.5) : 1, sx = (tv[0] - F[0]) * ends, sz = (tv[2] - F[2]) * ends; steps.within = this.moves && this.stood && this.quiet < 1.6 && !this.dying ? WITHIN : 9; steps.step(h, W, com[0] - bx, com[2] - bz, cv[0] - tv[0] + sx, cv[2] - tv[2] + sz, tcom[0] - bx, tcom[2] - bz, sx, sz, yawT, floor, keen, ground, this.dying ? 0.12 : 0, this.dying ? 0.42 + 0.4 * smooth(0, 0.6, this.doom) : 9, truth); steps.px += bx; steps.pz += bz;
       if (steps.tripped) this.say('trips');
       // Hips and arms take out what the feet leave over, the more the longer it lasts; without it small steps answer each other for ever.
       const calm = truth.acts ? Math.max(4 * smooth(0.6, 1.5, rests), this.caught > 0 ? HOLDS * smooth(0.08, 0.25, this.quiet) : 0) : 0;
