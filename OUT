@@ -1,0 +1,31 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: marching cavalry leave the street route before it leads inside the ramp
+not ok 1 - marching cavalry leave the street route before it leads inside the ramp
+  ---
+  duration_ms: 1457.515175
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00031818-66139/tree/tests/missions/toll-road.test.ts:61:1'
+  failureType: 'testCodeFailure'
+  error: 'step 5 at 2708.5, -423.0859680175781'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00031818-66139/tree/tests/missions/toll-road.test.ts:70:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1959.35652
