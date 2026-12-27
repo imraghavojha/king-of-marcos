@@ -1,6 +1,7 @@
 import { berthOf, relieve, strands, waits } from './marooned.ts';
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
+import { roundTrunks } from '../../../src/shared/trunks.ts';
 import { ANIMS, UNITS } from '../../../src/shared/constants.ts';
 import { wound, launch } from '../../../src/sim/combat.ts';
 import { gesture } from '../../../src/sim/gesture.ts';
@@ -12,7 +13,7 @@ import { ANGLER } from './places.ts';
 import { lines } from './lines.ts';
 import { EDGE } from './shallows.ts';
 import { carries, drift, end, pulled, ready, riders, ropes, shoots, swings } from './drift.ts';
-import { berth, LONG } from './pontoon.ts';
+import { busWay, LONG } from './pontoon.ts';
 import { believes, tide } from './tide.ts';
 import { risen, shoots as archer } from './bolts.ts';
 import { crew, DECK, DECK_Y, DOOR, door, DOWN, ebb, FLOATS, goes, holding, HOLDS, MOORED, sail, SHORE, SLIP, spots, STALL, SWIMMERS, turns, UP, type Spot } from './lakeside.ts';
@@ -164,7 +165,11 @@ export function put(c: C, i: number, to: Vec3, yaw: number, anim: (typeof ANIMS)
 const onRoof = (c: C, [u, w]: P): P => { const yaw = bus(c)?.yaw ?? 0, s = Math.sin(yaw), k = Math.cos(yaw); return [u * k + w * s, w * k - u * s]; };
 /** From the boat over the wet grass, up to where it is dry, one after the other. */
 function ashore(c: C, s: Spot, n: number, now: ArrayLike<number>): { at: Vec3; yaw: number; walks: boolean } {
-  const g = host(c), to = SHORE[(first(s) < 0 ? (s.id === 'rice' ? 9 : 10) : first(s) + n) % SHORE.length], dx = to[0] - now[0], dz = to[1] - now[2], d = Math.hypot(dx, dz), step = Math.min(d, (1.5 - 0.08 * n) / 30), x = now[0] + (d ? (dx / d) * step : 0), z = now[2] + (d ? (dz / d) * step : 0);
+  const g = host(c), to = SHORE[(first(s) < 0 ? (s.id === 'rice' ? 9 : 10) : first(s) + n) % SHORE.length];
+  // Once ashore they choose the same way around a trunk as the walking ranks.
+  const dx0 = to[0] - now[0], dz0 = to[1] - now[2], d = Math.hypot(dx0, dz0);
+  const { x: dx, z: dz } = g.world.trees ? roundTrunks(g.world.trees, now[0], now[1], now[2], dx0, dz0, 0.44, 0.31, Math.min(2, d), first(s) + n) : { x: dx0, z: dz0 };
+  const step = Math.min(d, (1.5 - 0.08 * n) / 30), x = now[0] + (d ? (dx / d) * step : 0), z = now[2] + (d ? (dz / d) * step : 0);
   // Where it is deep they are in it up to the chest, and hold each other by the belt.
   return { at: [x, Math.max(g.world.groundHeight(x, z, Math.max(now[1], -39) + 0.6), RIVER + height(c) - 1), z], yaw: d > 0.05 ? Math.atan2(-dx, -dz) : Math.atan2(to[0] - SLIP[0], to[1] - SLIP[1]), walks: d > 0.05 };
 }
@@ -339,7 +344,7 @@ function fouls(c: C, b: NonNullable<ReturnType<typeof boat>>) {
 }
 /** Metres a second it drifts while somebody sits on its roof, and after that. */
 const DRIFTS = 1.7, RUNS = 9;
-export const along = (s: number) => berth(s);
+export const along = busWay;
 function adrift(c: C) {
   const g = host(c), m = c.counters, v = bus(c), b = boat(c), s = spots.find((o) => o.id === 'bus')!;
   if (!v) return;
@@ -363,8 +368,8 @@ function adrift(c: C) {
   // Whoever has fallen off her just now is waited for: they hold her line, and the bus drags over the lawn. Half a minute, then nobody can hold it any longer.
   const swims = b !== undefined && since(c, 'lake/stood') >= 0 && since(c, 'lake/stood') < 30 && g.s.players.some((p) => p.health > 0 && p.vehicle === null && p.deck === undefined && p.position[1] < RIVER + height(c) + 0.3 && flat(p.position, b.position) < 16);
   const off = state(c, s) !== undefined, last = m['lake/way'] ?? 0, held = !off && (m['work/save/bus'] ?? 0) > 0;
-  const now = (m['lake/way'] = Math.min(LONG, last + (off || last > LONG - 95 ? Math.min(RUNS, DRIFTS + 0.02 * (m['lake/fast'] = (m['lake/fast'] ?? 0) + 1)) : held || swims ? 0.8 : DRIFTS + 0.45 * ropes(c)) / 30)), to = along(now), turn = 0.35 * Math.sin(now * 0.07) + swings(c);
-  const y = RIVER + height(c) - FLOATS + 0.07 * Math.sin(c.tick * 0.05), yaw = to.yaw + 0.5 + turn;
+  const now = (m['lake/way'] = Math.min(LONG, last + (off || last > LONG - 95 ? Math.min(RUNS, DRIFTS + 0.02 * (m['lake/fast'] = (m['lake/fast'] ?? 0) + 1)) : held || swims ? 0.8 : DRIFTS + 0.45 * ropes(c)) / 30)), to = along(now, swings(c));
+  const y = RIVER + height(c) - FLOATS + 0.07 * Math.sin(c.tick * 0.05), yaw = to.yaw;
   // Somebody up there has her rope in his hands as soon as she is near enough.
   const roof = riders(c, v), on = roof.length > 0 || g.s.players.some((p) => p.deck === b?.id);
   if (on) m['lake/stood'] = c.tick;

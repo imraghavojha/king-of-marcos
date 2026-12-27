@@ -152,10 +152,11 @@ function theirs(c: C, at: { x: number; z: number; yaw: number }, deck: number, m
   const armed = (n: number) => (n > 1 ? turn(n) : since(c, 'drift/whirled/' + n) > 2 && !(since(c, 'drift/caught/' + n) > 5));
   // Five seconds on his rope, then the current is stronger than he is. He has that one hook.
   for (const n of [0, 1]) if ((men[n] ?? -1) >= 0 && g.s.players.some((p) => p.hooked === v.id[men[n]]) && mark(c, 'drift/caught/' + n)) c.act(cue('drift/catches/' + n));
-  // While he aims, she drifts on, and his eye goes with her. Whoever takes a step on her deck, or the wheel, is missed.
+  // His eye follows the drifting deck during the wind-up. Once the hook leaves his
+  // hand it cannot follow another turn or step. Allow a third of a second in flight.
   const b = g.s.vehicles.find((o) => o.tag === 'glass'), goes = b && !b.occupants.length && m['drift/at/x'] !== undefined ? [b.position[0] - m['drift/at/x'], b.position[2] - m['drift/at/z']] : [0, 0];
   if (b) { m['drift/at/x'] = b.position[0]; m['drift/at/z'] = b.position[2]; }
-  for (const n of [0, 1]) { const i = men[n] ?? -1; if (i >= 0 && a.wind[i] > 0 && !a.passive[i]) { a.aimX[i] += goes[0]; a.aimZ[i] += goes[1]; } }
+  for (const n of [0, 1]) { const i = men[n] ?? -1; if (i >= 0 && a.wind[i] > 10 && !a.passive[i]) { a.aimX[i] += goes[0]; a.aimZ[i] += goes[1]; } }
   const lies = since(c, 'lake/jam') > DOWN * 0.8;
   men.forEach((i, n) => {
     if (i < 0) return;

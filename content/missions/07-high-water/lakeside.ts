@@ -77,8 +77,8 @@ export const spots: Spot[] = [
   { id: 'roof', at: [473.6, -35.6, 154], men: 1, work: 2.5, anim: 'spot', after: lines.roof },
   // In the big drum. It turns.
   { id: 'drum', at: [420, LAKE, 118], men: 1, work: 3, floats: true, anim: 'shout', after: lines.tubman },
-  // At the end of the footbridge, up to her belly, with a saddle on. She does not get into boats.
-  { id: 'horse', at: [457.4, LAKE - 1, 140.6], men: 0, work: 4, first: lines.easy, after: lines.swims },
+  // Beside the footbridge, clear of the submerged rail.
+  { id: 'horse', at: [457.8, LAKE - 1, 138.8], men: 0, work: 4, first: lines.easy, after: lines.swims },
   // The same bus. The one who drove it here is still in charge of it.
   { id: 'bus', at: [466, LAKE, 30], men: 4, work: 7, stand: [[-0.4, -1.6], [0.5, -0.4], [-0.45, 0.9], [0.4, 2]], anim: 'cower', first: lines.driver, after: lines.signed },
   // He has been sitting on it the whole evening, and now it is going somewhere he does not want to go.
@@ -119,7 +119,7 @@ export const FLOTSAM: readonly [x: number, z: number, ground: number][] = [
 export const turns = (t: number): P => [420 + 3 * Math.sin(Math.max(0, t) * 0.05), 118 + 3.5 * Math.cos(Math.max(0, t) * 0.065)];
 export const SWIMMERS: { from: P; to: P; starts: number }[] = [
   { from: [462, 176], to: [483.5, 190], starts: 20 }, { from: [458.4, 180.6], to: [482.6, 193], starts: 26 }, { from: [466, 196], to: [482.8, 201.6], starts: 18 }, { from: [470, 150], to: [500, 137], starts: 34 },
-  { from: [452, 158], to: [480, 188], starts: 38 }, { from: [448, 128], to: [408, 128], starts: 40 }, { from: [474, 122], to: [507, 120], starts: 30 }, { from: [456, 84], to: [404, 90], starts: 44 },
+  { from: [452, 158], to: [480, 188], starts: 38 }, { from: [448, 128], to: [408, 128], starts: 40 }, { from: [474, 122], to: [507, 120], starts: 30 }, { from: [456, 84], to: [404, 88.8], starts: 44 },
 ];
 /** The timber bridge is just awash. On it stand those who would rather have the boat than a place in it. */
 export const DECK = { from: [427, 186.9] as P, to: [439.6, 186.9] as P, y: -39.5 };

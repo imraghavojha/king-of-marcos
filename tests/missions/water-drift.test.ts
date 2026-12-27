@@ -7,7 +7,8 @@ import { levelFor } from '../../tools/lab/level.ts';
 import { startAt } from '../../src/lab/adapter.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { vehicleHeight } from '../../src/shared/vehicle.ts';
-import { berth, CREW, farAlong, HOOKS, LONG, pontoon, RAFT } from '../../content/missions/07-high-water/pontoon.ts';
+import { berth, busWay, CREW, farAlong, HOOKS, LONG, pontoon, RAFT } from '../../content/missions/07-high-water/pontoon.ts';
+import { SWIMMERS } from '../../content/missions/07-high-water/lakeside.ts';
 import { ropes, swings } from '../../content/missions/07-high-water/drift.ts';
 
 // Mission 7, act `drift`: they want the bus as well. One test for each way to get the ropes off it, and for doing nothing.
@@ -228,4 +229,46 @@ test('its way has no jumps and no corners, and it never lies in the bus', () => 
     assert.ok(Math.abs(farAlong(a.x, a.z) - s) < 1.1, `${s}`);
   }
   for (let t = 0; t < 30; t += 0.1) { const p = pontoon(1.7 * t, t), q = pontoon(1.7 * (t + 0.1), t + 0.1); assert.ok(Math.hypot(p.x - q.x, p.z - q.z) < 0.9, `${t}`); }
+});
+
+test('both ends of the drifting bus clear the two stands of trees, with either rope or neither', () => {
+  // Half the drawn length is 6.1 m. Allow space for the roll as well as the trunk and 20 cm of water.
+  const trees = [[461.41, 143.58, 0.35], [467.77, 149.48, 0.30], [454.03, 147.56, 0.29],
+    [460.48, 180.13, 0.37], [456.08, 188.94, 0.20], [445.70, 188.88, 0.21]];
+  for (const swing of [-0.6, -0.35, 0, 0.85, 2.05, 2.4]) {
+    let a = busWay(90, swing);
+    for (let s = 90.1; s < 201; s += 0.1) {
+      const b = busWay(s, swing), sn = Math.sin(b.yaw), cs = Math.cos(b.yaw);
+      assert.ok(Math.hypot(b.x - a.x, b.z - a.z) < 0.12 && Math.abs(Math.sin(b.yaw - a.yaw)) < 0.02);
+      for (const [x, z, r] of trees) {
+        const u = Math.abs((x - b.x) * cs - (z - b.z) * sn), v = Math.abs((x - b.x) * sn + (z - b.z) * cs);
+        assert.ok(Math.hypot(Math.max(0, u - 1.29), Math.max(0, v - 6.1)) >= r + 0.4, `tree ${x}, ${z} at ${s}, turn ${swing}`);
+      }
+      a = b;
+    }
+  }
+});
+
+test('the last swimmer clears the trunk on the way to dry ground', () => {
+  const { from: [x, z], to: [u, v] } = SWIMMERS[7];
+  const dx = u - x, dz = v - z, t = Math.max(0, Math.min(1, ((411.02 - x) * dx + (89.2 - z) * dz) / (dx * dx + dz * dz)));
+  assert.ok(Math.hypot(x + t * dx - 411.02, z + t * dz - 89.2) > 0.52 + 0.31 + 0.15);
+  const w = start().world, y = w.groundHeight(u, v, -39);
+  assert.ok(y > -39.6 && !w.blocked(u, y, v, 0.31, 1.75), 'he can stand at the landing');
+});
+
+test('the pontoon clears the trunks with both ropes and without them, with room for the crew to aim', () => {
+  const trees = [[467.77, 149.48, 0.30], [460.48, 180.13, 0.37], [456.08, 188.94, 0.21]];
+  for (let n = 800; n <= 2000; n++) {
+    const s = n / 10, bus = busWay(s);
+    assert.ok(Math.abs(farAlong(bus.x, bus.z) - s) < 0.02);
+    const deck = pontoon(s, 40), free = pontoon(s, 40, 10, s - 23);
+    assert.ok(Math.hypot(deck.x - free.x, deck.z - free.z) < 0.001);
+    const sn = Math.sin(deck.yaw), cs = Math.cos(deck.yaw);
+    for (const [x, z, r] of trees) {
+      const u = (x - deck.x) * cs - (z - deck.z) * sn, v = (x - deck.x) * sn + (z - deck.z) * cs;
+      assert.ok(Math.hypot(Math.max(0, Math.abs(u) - RAFT.half[0]), Math.max(0, Math.abs(v) - RAFT.half[1])) > r + 0.18);
+      for (const { at: [a, b] } of CREW) assert.ok(Math.hypot(a - u, b - v) > r + Math.SQRT2 * 0.3 + 0.31);
+    }
+  }
 });
