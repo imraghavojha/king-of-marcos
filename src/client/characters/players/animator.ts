@@ -148,6 +148,8 @@ export class Animator {
   private side = 1; /** 0 to 1: he runs sideways or backwards. */ private trots = 0; private rest = 0; private sinceShot = 10; private shots = 0; private push = 0; private pushV = 0; private reload = 0; private inserts = 1; private swap = 1; private weapon = '';
   readonly feet = [newFoot('L'), newFoot('R')]; private absorb = false; private window = new Float32Array(4); private dip = 0; private heading = 0; private since = 1; private gait = 0; private strode = false; private dipV = 0; private sink = 0; private lean = 0; private roll = 0; private lastYaw = 0; private turnRate = 0;
   private mode = ''; private clip: Clip | null = null; private clock = 0; private full = 0; private handsFull = 0; private pace = 0; private net = 0; private dazzle = 0; private load = 0; private stow = 0; private bare = 0; private headAt = 0; private headUp = 0; private out = 0; private hurt = 0; private hurtYaw = 0;
+  private burden?: string;
+  private gather = 1;
   private carry = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
   /** Difference between the pose that was showing and the one that took over, faded out. Stops every pop. */
   private inertia = new Float32Array(STORED * 3); private inertiaV = new Float32Array(STORED * 3); private inertiaRoot = new Float32Array(3); private inertiaRootV = new Float32Array(3); private settle = 9; private fresh = true;
@@ -334,7 +336,15 @@ export class Animator {
     else this.afterRise = 0;
     const ground = mode === 'ground'; this.net = ease(this.net, p.netTicks ? 1 : 0, 9, dt); this.dazzle = ease(this.dazzle, p.blindTicks ? 1 : 0, p.blindTicks ? 16 : 4, dt); this.load = ease(this.load, p.carrying ? 1 : 0, 6, dt);
     // He goes down and comes up by his own weight: slowly first, then fast, and slowly again.
-    { const to = stance === 'crouch' ? 1 : p.netTicks ? 0.45 : 0, w = 13, h = Math.min(dt, 1 / 30); this.lowV += ((to - this.low) * w * w - 2 * w * this.lowV) * h; this.low = clamp(this.low + this.lowV * h); if (this.low === to) this.lowV = 0; }
+    // Bend before he takes the weight, then stand up with it. Use the
+    // normal crouch so a step during the lift still has planted feet.
+    if (this.burden !== p.carrying) {
+      this.gather = this.mode === 'ground' && ground ? 0 : 1;
+      this.burden = p.carrying;
+    }
+    this.gather = Math.min(1, this.gather + dt / (p.carrying ? 0.94 : 0.79));
+    const gather = ground ? smooth(0, 0.18, this.gather) * (1 - smooth(0.37, 0.8, this.gather)) : 0;
+    { const to = stance === 'crouch' ? 1 : p.netTicks ? 0.45 : gather, w = 13, h = Math.min(dt, 1 / 30); this.lowV += ((to - this.low) * w * w - 2 * w * this.lowV) * h; this.low = clamp(this.low + this.lowV * h); if (this.low === to) this.lowV = 0; }
     this.sprint = ease(this.sprint, ground && speed > (newGait.on ? PACE.sprint * 0.8 : 5.6) && !p.aiming && stance === 'stand' && !(newGait.on && this.handsFull > 0.3 && this.sprint < 0.5) ? 1 : 0, newGait.on ? 5 : 8, dt);
     this.legs = ease(this.legs, ground && speed > 0.35 && !this.stays ? 1 : 0, speed > 0.35 ? 14 : 9, dt); this.labours(dt, speed, p.health);
 
@@ -941,7 +951,16 @@ export class Animator {
       this.closing[S] = ease(this.closing[S], (p.unarmed ? 0.95 : S === 'L' ? 0.95 * Math.max(low, runsFree) : 0) * smooth(1.4, 2.4, speed), 15, dt); fist = Math.max(fist, this.closing[S]);
       // The free hand: up against a blinding light, or steadying a friend across the shoulders.
       const spare = (1 - main) * Math.max(this.dazzle, this.load) * (1 - taken);
-      if (spare > 0.01) { const l = this.load > this.dazzle, h = l ? B.upperarmL * 3 : B.head * 3; rotate(v0, 0, pose.q, l ? B.chest * 4 : B.head * 4, l ? sgn * 0.03 : sgn * 0.09, l ? -0.17 : 0.055, l ? -0.3 : -0.17); if (l && S === 'R') v0[0] += pose.p[B.upperarmR * 3] - pose.p[h]; qturn(q2, 0, rig.forward[S], rig.fist[S], l ? -sgn * 0.75 : -sgn * 0.8, l ? 0.1 : 0.12, l ? -0.25 : -0.1, l ? 0.1 : 0.0, l ? 0.9 : 0.55, l ? -0.2 : 0.8); x = mix(x, pose.p[h] + v0[0], spare); y = mix(y, pose.p[h + 1] + v0[1], spare); z = mix(z, pose.p[h + 2] + v0[2], spare); qblend(q1, 0, q1, 0, q2, 0, spare); loose = Math.max(loose, spare); }
+      if (spare > 0.01) {
+        const l = this.load > this.dazzle, h = l ? B[`upperarm${S}`] * 3 : B.head * 3;
+        // Scoop low beside his hip before bringing the forearm round both legs.
+        if (l) {
+          const take = this.burden ? smooth(0.28, 0.84, this.gather) : 1;
+          v0[0] = sgn * mix(0.23, 0.15, take);
+          v0[1] = mix(-0.5, -0.25, take);
+          v0[2] = mix(0.22, -0.24, take);
+        } else rotate(v0, 0, pose.q, B.head * 4, sgn * 0.09, 0.055, -0.17);
+        qturn(q2, 0, rig.forward[S], rig.fist[S], l ? -sgn * 0.75 : -sgn * 0.8, l ? 0.1 : 0.12, l ? -0.25 : -0.1, l ? 0.1 : 0.0, l ? 0.9 : 0.55, l ? -0.2 : 0.8); x = mix(x, pose.p[h] + v0[0], spare); y = mix(y, pose.p[h + 1] + v0[1], spare); z = mix(z, pose.p[h + 2] + v0[2], spare); qblend(q1, 0, q1, 0, q2, 0, spare); loose = Math.max(loose, spare); }
       // Waiting: a hand at the strap on his shoulder, or at his cap.
       const fetch = S === 'L' && spareS === 'L' ? this.fetch * (1 - taken) * (1 - s.zoom) : 0;
       if (fetch > 0.001) { const c = this.toCap, pull = Math.sin(this.time * 5) * 0.008 * smooth(0.9, 1, fetch); if (c) { const h = B.head * 3; rotate(v0, 0, pose.q, B.head * 4, -0.125, 0.01 + pull, -0.165); for (let k = 0; k < 3; k++) v0[k] += pose.p[h + k]; rotate(v1, 0, pose.q, B.head * 4, 0.7, 0.7, 0.1); rotate(v2, 0, pose.q, B.head * 4, -0.7, 0.7, 0); } else { const h = B.upperarmL * 3; rotate(v0, 0, pose.q, B.chest * 4, -0.01, -0.12 + pull * 1.5, -0.17); for (let k = 0; k < 3; k++) v0[k] += pose.p[h + k]; rotate(v1, 0, pose.q, B.chest * 4, 0.8, 0.25, 0.2); rotate(v2, 0, pose.q, B.chest * 4, -0.2, 0.95, 0.1); }

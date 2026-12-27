@@ -10,6 +10,7 @@ import { Casting, hash, isPerson, ROLES, roles } from './folk/roles.ts';
 import { Troupe, type Seen } from './folk/troupe.ts';
 import type { Frame, Note } from './score.ts';
 import { inHand } from './gestures.ts';
+import { Transfer, drape } from './folk/transfer.ts';
 import { forget } from './meet.ts';
 
 export type { Pose } from './folk/mind.ts';
@@ -89,6 +90,9 @@ class Actor extends T.Object3D {
   private to: Vec3 | null = null;
   private kind: 'player' | 'person' | null = null;
   private carried = false;
+  private transfer?: Transfer;
+  private landing?: Vec3;
+  private falling = 0;
   private fall = 0;
   private asked = false;
   private readonly at: Vec3 = [0, 0, 0];
@@ -122,6 +126,16 @@ class Actor extends T.Object3D {
   say(pose: Pose, talk: boolean, carried: boolean, fall: number) {
     this.pose = pose;
     this.talk = talk;
+    if (this.carried !== carried && this.body && !this.fresh) {
+      this.transfer = new Transfer(this.body, all.get(this)!.world, carried, this.falling);
+      // The drop mark is between the rescuer's feet. On the open roof,
+      // let him set the man on the same side that took his weight.
+      this.landing = undefined;
+      if (!carried && this.key === 'person:wallHurt') {
+        const x = this.at[0] - this.position.x, z = this.at[2] - this.position.z, d = Math.hypot(x, z);
+        if (d > 0.04 && d < 0.85) this.landing = [0.83 * x / d, 0, 0.83 * z / d];
+      }
+    }
     this.carried = carried;
     this.fall = fall;
     this.asked = true;
@@ -144,6 +158,7 @@ class Actor extends T.Object3D {
     let dx = x - this.at[0],
       dz = z - this.at[2];
     const gap = Math.hypot(dx, dz);
+    this.falling = this.carried && !this.fresh && dt > 0.001 ? (this.at[1] - y) / dt : 0;
     if (this.fresh || gap > 1.6 || attached) {
       this.at[0] = x;
       this.at[1] = y;
@@ -163,7 +178,10 @@ class Actor extends T.Object3D {
       this.speed = ease(this.speed, dt > 0 ? Math.hypot(mx, mz) / dt : 0, 9, dt);
     }
     // Two who hold on to each other are not parted, and nobody lets a player push them off their suitcase.
-    this.giveWay(dt, attached || still || paired);
+    if (this.landing && this.transfer) {
+      this.aside[0] = this.landing[0];
+      this.aside[2] = this.landing[2];
+    } else this.giveWay(dt, attached || still || paired);
     // A body turns with its feet, not like a compass needle. Who drags a case along walks backwards, with the face to it.
     let toward = this.rotation.y + (this.pose === 'case' && this.speed > 0.15 ? Math.PI : 0);
     if (this.talk) {
@@ -195,6 +213,10 @@ class Actor extends T.Object3D {
       this.rest = 0;
     }
     this.asked = false;
+    if (this.transfer) {
+      if (this.transfer.step(body, seen.world, dt, y)) this.transfer = undefined;
+      else seen.floor = null;
+    }
     if (inHand.bearers.size && inHand.bearers.has(this.key)) inHand.serve(this.key, body, seen.world, troupe!.motion.clips);
   }
   private think(dt: number) {
@@ -377,29 +399,6 @@ function grime(key: string, role: string, seed: number): [number, number, number
 /** 0 to 1: how much of this mission has burned so far. Set by gather(). */
 let soot = 0;
 
-/** Over a shoulder: hips on it, arms and legs hanging down on either side. */
-function drape(b: Body, time: number) {
-  const sway = 0.061 * Math.sin(time * 4.5),
-    q = new T.Quaternion(),
-    e = new T.Euler(),
-    set = (i: number, x: number, y = 0, z = 0) => q.setFromEuler(e.set(x, y, z, 'XYZ')).toArray(b.local, i * 4);
-  for (let i = 0; i < BONES; i++) b.local.set([0, 0, 0, 1], i * 4);
-  b.root.fill(0);
-  set(0, -0.71);
-  set(1, -0.56);
-  set(2, -0.32);
-  set(3, -0.165 + sway * 0.35);
-  set(4, -0.57);
-  set(5, 0, 0.47);
-  for (const side of [-1, 1]) {
-    const i = side < 0 ? 7 : 14;
-    set(i, 1.76 + sway, 0, -side * 0.74);
-    set(i + 1, -0.39, 0.62 * side);
-    set(side < 0 ? 20 : 24, 0.93 + side * 0.09 + sway);
-    set(side < 0 ? 21 : 25, -0.46);
-  }
-  b.again();
-}
 /** Falling: arms fly out, knees give way. */
 function tumble(b: Body, fall: number) {
   const bend = Math.sin(fall * Math.PI),

@@ -140,7 +140,9 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number) {
       pose,
       // Nobody turns to the player with the whole body. Who comes close is looked at, see folk/mind.ts.
       walk ? face(before, p.position) : facing('person:' + p.id, pos),
-      {},
+      // Released in a jump, the drop mark still has the airborne player's
+      // height until the next errand. He lands on the roof under that mark.
+      p.id === 'wallHurt' ? { ground: true } : {},
     );
   }
   const used = new Map<string, number>();

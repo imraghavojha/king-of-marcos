@@ -29,7 +29,11 @@ export function shoulderPose(ctx: ClientContext, carrier: PlayerState, object: T
     socket.z -= side * 0.19 * Math.sin(yaw);
   }
   object.rotation.set(0, yaw + Math.PI, 0);
-  offset.set(-side * 0.092, 0.047, 0.258).applyQuaternion(object.quaternion);
+  // The belly lies on the shoulder, outside the head. Preserve the old
+  // grip for objects, which have their own origins.
+  if (object.name.startsWith('stage/person:')) offset.set(-side * 0.115, 0.115, 0.167);
+  else offset.set(-side * 0.092, 0.047, 0.258);
+  offset.applyQuaternion(object.quaternion);
   object.position.copy(socket).add(offset);
 }
 
