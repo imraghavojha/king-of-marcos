@@ -10,6 +10,7 @@ import { bits, half2, unorm2 } from './crowd.ts';
 import type { MotionData, Clip } from './data.ts';
 import type { Outfit } from './outfit.ts';
 import type { Deck } from '../motion/deck.ts';
+import { Reaction, surroundings } from '../motion/reaction.ts';
 import { putFeet, treadOf, type Tread } from '../motion/army.ts';
 import { on } from '../motion/switch.ts';
 
@@ -110,6 +111,10 @@ export class Man implements SoldierPose {
   tread?: Tread; rides?: Deck; leans?: [number, number];
   staging = 0;
   duck = 0;
+  nearby?: Reaction;
+  cover?: Clip;
+  coverWeight = 0;
+  coverFromReady = false;
   freeze = 0;
   trip = 0;
   shiftX = 0;
@@ -371,7 +376,8 @@ export function pose(
   const stepping = !!dying && dying.age < dying.delay;
   if (!m.alive) clip = stepping ? m.clips[1] : c.data.clip.get(m.fall)!;
   else if (m.flags & 8 || l.mount) clip = m.clips[anim === 20 || m.speed > 3 ? 20 : 19];
-  else if (hurry) clip = m.clips[15];
+  // A blocked evacuee crouches until there is room for a step.
+  else if (hurry) clip = m.speed < (m.body === m.clips[COWER] ? 0.46 : 0.2) ? m.clips[COWER] : m.clips[15];
   else if (l.unit === 'surgeon' && anim === 17 && m.speed < 0.18) clip = m.clips[18];
   else if (wall) clip = m.speed > 0.12 ? m.clips[1] : m.wall;
   else if (anim === 11) clip = c.data.clip.get(m.reaction)!;
@@ -447,16 +453,27 @@ export function pose(
   const target = load ? 1 : m.kept ? 0 : wall || anim === 3 || charge || (m.unease > 0.12 && !seat) ? 1 : 0;
   m.guard = fresh ? target : m.guard + clamp(target - m.guard, dt * 5);
   m.armMix = m.recovery ? Math.min(1, ((1 - m.recoveryPhase) * m.recovery.seconds) / 0.18) : m.guard;
+  // Preserve gait and attack phase. Borrow only the arms of the cower
+  // take for his own weapon class. No new animation, timer or simulation stun.
+  const field = m.alive && m.distance < 44 && !(m.flags & 8) && !l.mount && anim !== COWER && anim !== 16
+    ? surroundings(ctx) : undefined;
+  if (field?.list.length) m.nearby ??= new Reaction();
+  const r = m.nearby;
+  r?.step(field, p, m.yaw, m.id + 0x4000, dt, action ? 1 : 0);
+  m.cover = r && r.guard > 0.002 && !action && !m.recovery && !load ? m.clips[COWER] : undefined;
+  m.coverWeight = m.cover ? r!.guard : 0;
+  m.coverFromReady = m.armMix > 0.5;
   const drive = charge && !m.recovery ? 1 : 0;
   m.drive = fresh ? drive : m.drive + clamp(drive - m.drive, dt * (action ? 10 : 5));
   const high = anim === 5 && m.phase < 0.94 ? Math.sin(Math.min(1, m.phase / 0.94) * Math.PI) : 0;
   a[o + 27] =
-    m.alive && !clip.unit && !m.recovery && !seat && !hurry && !reaction && (m.drive > 0 || high > 0 || action || wall || anim === 3) ? style : 0;
+    m.alive && !m.cover && !clip.unit && !m.recovery && !seat && !hurry && !reaction && (m.drive > 0 || high > 0 || action || wall || anim === 3) ? style : 0;
   a[o + 28] = half2(m.drive, high * high * 0.86);
   const fa = key(a, o + 4, m.body, m.cycle),
     fb = key(a, o + 5, m.old, m.oldCycle);
-  const ua = key(a, o + 6, m.arms, m.offset + time / m.arms.seconds),
-    ub = key(a, o + 7, arm, m.recovery ? m.recoveryPhase : m.offset + time / arm.seconds);
+  const first = m.cover && m.coverFromReady ? arm : m.arms, second = m.cover ?? arm;
+  const ua = key(a, o + 6, first, m.offset + time / first.seconds),
+    ub = key(a, o + 7, second, m.recovery ? m.recoveryPhase : m.offset + time / second.seconds);
   const cs = Math.cos(m.yaw),
     sn = Math.sin(m.yaw);
   if (near && m.alive) {
@@ -508,24 +525,27 @@ export function pose(
   const trip = m.trip > 0.32 ? Math.sin((m.trip - 0.32) * 7.14) : 0;
   const duck = Math.min(1, m.duck * 4) * (m.freeze ? 0.2 : 1);
   const f = m.flinch,
-    gaze = near && m.alive ? m.gaze : 0,
-    pitch = near && m.alive ? m.pitch : 0;
+    gaze = clamp((near && m.alive ? m.gaze : 0) + (r?.away ?? 0), 1.3),
+    pitch = (near && m.alive ? m.pitch : 0) - (r?.nod ?? 0);
+  const overlay = was + (arms - was) * t;
   a[o] = bits(p[0] + m.seatX + (m.alive ? m.staggerX : 0));
   a[o + 1] = bits(p[1] + m.seatY);
   a[o + 2] = bits(p[2] + m.seatZ + (m.alive ? m.staggerZ : 0));
   a[o + 3] = bits(tread ? tread.hips : m.yaw);
   putFeet(a, o + 36, tread);
+  // Planted feet use their own hip correction instead of the stumble channel.
+  if (tread && r?.drop) a[o + 41] = half2(tread.out[10] - r.drop, tread.out[12]);
   a[o + 8] = unorm2(fa, fb);
   a[o + 9] = unorm2(ua, ub);
-  a[o + 10] = unorm2(1 - t, was + (arms - was) * t);
-  a[o + 11] = half2(m.armMix, m.offset);
+  a[o + 10] = unorm2(1 - t, Math.max(overlay, m.coverWeight));
+  a[o + 11] = half2(m.cover ? m.coverWeight / Math.max(overlay, m.coverWeight) : m.armMix, m.offset);
   a[o + 12] = half2(gaze * 0.8, pitch * 0.8);
-  a[o + 13] = m.alive ? half2(-l.posture * 0.065 + trip * 0.35 + duck * 0.31 + (tread ? tread.forward : m.rides?.on ? m.leans![0] : 0), tread ? tread.right : m.rides?.on ? m.leans![1] : m.turn) : 0;
-  a[o + 14] = half2(m.side * f, m.side * f * 0.4 + m.squeeze + m.recoil.shoulder);
+  a[o + 13] = m.alive ? half2(-l.posture * 0.065 + trip * 0.35 + Math.max(duck * 0.31, r?.tip ?? 0) + (tread ? tread.forward : m.rides?.on ? m.leans![0] : 0), (tread ? tread.right : m.rides?.on ? m.leans![1] : m.turn) - (r?.roll ?? 0)) : 0;
+  a[o + 14] = half2(m.side * f, m.side * f * 0.4 + m.squeeze + m.recoil.shoulder + (r?.turn ?? 0));
   // On a horse that goes another way than he looks his hips go with it.
   a[o + 15] = half2(m.push * f, m.beast?.riding ? m.beast.aside : 0);
   a[o + 29] = half2(m.recoil.head - duck * 0.31, m.recoil.arm * m.recoil.side);
-  a[o + 30] = half2(Math.min(0.29, m.recoil.knee + trip * 0.11 + duck * 0.105), trip);
+  a[o + 30] = half2(Math.min(0.29, m.recoil.knee + trip * 0.11 + Math.max(duck * 0.105, r?.drop ?? 0)), trip);
   a[o + 31] = bits(m.cycle % 1);
   const plant = l.shield === 'pavise' && m.speed < 0.3 && m.alive ? 1 : 0;
   m.planted = fresh ? plant : m.planted + clamp(plant - m.planted, dt * 4);

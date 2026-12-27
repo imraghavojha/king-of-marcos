@@ -166,6 +166,9 @@ export class Walk {
   arrives(dt: number, out: Pose, low = 0) { if (this.on || this.rests > 2) return 0; this.brake *= Math.exp(-12 * dt); this.carriage.brake = this.brake; this.carriage.sits *= Math.exp(-SITS[2] * dt); this.carriage.step(dt, out, 0, 0, 1 - low, 0); this.load.brake(dt, out, 0); return this.carriage.drop; }
   /** 0 to 1: he has let go of the keys at a run and brakes with his whole body: hips down, chest back, arms out. */ brake = 0; private fast = 0;
   readonly carriage = new Carriage(); /** How he lies in a bend. */ readonly bend = new Bend();
+  // Quicker, shorter steps. Mover fits their length back to ground speed
+  // before Strides fixes each planted foot in world space.
+  set check(k: number) { this.mover.check = k; }
   /** 0 to 1: how far he ducks just now. */ ducks = 0;
   /** What the simulation asks of him, metres per second in the world. */
   get wish() { return wish_(this.hadX, this.hadZ); }

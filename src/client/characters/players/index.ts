@@ -26,6 +26,7 @@ import { Hook, wanted } from '../physical/hook.ts';
 import { Mien, NEAR, type Sight, type Toil } from './mien.ts';
 import { Outfits, Worn, type Piece } from './wear.ts';
 import { CLOSE, YIELDS } from '../motion/shock.ts';
+import { surroundings } from '../motion/reaction.ts';
 import { heatOf, heavesOf, type Alarm } from './alarm.ts';
 import { embersOf, type Embers } from './embers.ts';
 import { frame } from '../../render/uniforms.ts';
@@ -151,7 +152,7 @@ export class Body {
   private fears(dt: number, ctx: ClientContext) {
     const s = this.shown, on = ctx.film?.active || s.seat ? undefined : this.alarm; s.alarm = on; if (!on || (this.feels -= dt) > 0) return; this.feels = 0.1;
     heatOf(render.lights.all, s.position, on); const course = ctx.level?.world.course, gaze = course?.state.gaze;
-    heavesOf(course, (s.state.clock ?? course?.now ?? 1) - 1 + (this.id === ctx.local?.state.id ? phaseOf(ctx) : ctx.alpha), s.position, on, (i, tick) => { const pose = course!.poseAt(i, tick); return gaze?.on !== undefined && course!.piece(gaze.on) === i ? toWorld(pose, gaze.at) : [pose.p[0], pose.p[1], pose.p[2]]; }, this.bed < 0 ? undefined : (i) => drives(course!, i) === this.bed);
+    heavesOf(course, (s.state.clock ?? course?.now ?? 1) - 1 + (this.id === ctx.local?.state.id ? phaseOf(ctx) : ctx.alpha), s.position, on, (i, tick) => { const pose = course!.poseAt(i, tick); return gaze?.on !== undefined && course!.piece(gaze.on) === i ? toWorld(pose, gaze.at) : [pose.p[0], pose.p[1], pose.p[2]]; }, (i) => surroundings(ctx).announced(i) || (this.bed >= 0 && drives(course!, i) === this.bed));
   }
   /** Who strikes at him, and how far the blow has come: motion/ward.ts ducks under it. */
   private wards(ctx: ClientContext) {
@@ -180,6 +181,9 @@ export class Body {
     if (e.type === 'shot' && e.shooter === this.id) this.keeps = false;
     if (e.type === 'shot' && e.shooter === this.id) { if (e.weapon === 'knife') a.play('slash'); else if (e.weapon === 'poleaxe') a.play('poleChop'); else if (e.weapon === 'grenade' || e.weapon === 'dynamite' || e.weapon === 'propane' || e.weapon === 'firework') a.play('throw'); else a.shot(WEAPON_STATS[e.weapon].recoil[0][1]); }
     else if (e.type === 'tug' && e.player === this.id) a.tug();
+    else if (e.type === 'body' && e.player && e.who === this.id && e.cause === 'blast' &&
+      (e.what === 'stagger' || e.what === 'shove')) a.reaction.contact(e.push, a.yaw);
+    // A fall belongs to flesh.event above, starting with the braced pose.
     else if (e.type === 'shot') a.waits.hears(...this.told(e.origin)); else if (e.type === 'explosion') { const at = this.told(e.position); a.waits.hears(...at); this.within(() => a.blast(...at, e.radius)); }
     else if (e.type === 'playerHurt' && e.player === this.id) { const p = this.shown.position, yaw = Math.atan2(-(e.from[0] - p[0]), -(e.from[2] - p[2])); a.hit(yaw - this.heads, e.amount); this.mark(yaw, e.amount); /* One he did not see coming takes the step when it lands. */ if (Math.hypot(e.from[0] - p[0], e.from[2] - p[2]) < REACHES) this.within(() => a.struck(yaw - this.heads, true)); }
   }
@@ -193,11 +197,18 @@ export class Body {
     if ((this.search -= dt) <= 0) { this.gun = ctx.scene.getObjectByName(`weapon:${this.id}`); this.search = 0.5; }
     if (this.gun) { this.gun.position.toArray(this.gunMotion.position); this.gun.quaternion.toArray(this.gunMotion.quaternion); this.gunMotion.body = this.gun.userData.body; this.gunMotion.load = this.gun.userData.load; }
     const physical = this.flesh.body;
-    s.recovering = this.flesh.falls || !!physical && physical.rising >= 0;
+    s.rising = !!physical && physical.rising >= 0;
+    s.recovering = this.flesh.falls || s.rising;
     s.simple = ctx.tier === 'low';
     this.boarding.before(ctx, s, this.group, a.pose);
     let seated = this.ride(ctx); { const e = this.seat.elements; if (seated && s.seat!.pose === 'sit') a.ride.sits(dt, [e[12], e[13], e[14]], [e[0], e[1], e[2]], [e[8], e[9], e[10]], this.id, this.carGoes); else if (!s.seat && !a.deck.on) a.ride.forget(); } this.mount.userData.armed = s.seat !== null && !s.seat.drives && a.armed;
     const toil = this.works(a); this.mien.breathe(dt, toil); s.breath = this.mien.breath; this.fears(dt, ctx); this.wards(ctx); if (ctx.tier === 'low') this.animator.clear.off = true; else this.close(ctx, bodies); this.room(dt, ctx, bodies);
+    // Sample before changing to the deck's local coordinates. A voluntary
+    // jump frees the feet, but the face still needs protection.
+    const free = !s.seat && !p.floored && !s.recovering && !p.swimming && !p.stunt && p.hooked === undefined &&
+      (p.stance === 'stand' || p.stance === 'crouch' || p.stance === 'air');
+    a.reaction.step(free ? surroundings(ctx) : undefined, s.position, a.yaw, this.id, dt,
+      Math.max(s.zoom, p.aiming || p.reloading || a.firing ? 1 : 0), p.stance !== 'air', p.stance === 'air');
     if (this.stands(dt, ctx)) { this.onDeck(() => a.update(dt, s, null, this.gun ? this.gunMotion : null), ctx.level?.world); /* From here on he is drawn like one who sits: with the vehicle, whichever way it tips. */ this.seat.copy(this.frame).multiply(shift.makeTranslation(this.place.x, this.place.y, this.place.z)).multiply(shift.makeRotationY(a.yaw - this.heads)).multiply(shift.makeTranslation(SEATED[0], SEATED[1], SEATED[2])); seated = true; s.seat ??= STOOD; } else a.update(dt, s, ctx.level?.world ?? null, this.gun ? this.gunMotion : null); this.hang.update(dt, a.carried, this.rig, a.pose, -this.mien.breath * this.mien.spent);
     this.mount.position.fromArray(a.mountPosition); this.mount.quaternion.fromArray(a.mountQuaternion);
     if (seated) { this.group.matrix.copy(this.seat).multiply(shift.makeTranslation(-SEATED[0], -SEATED[1], -SEATED[2])); this.group.matrix.decompose(this.group.position, this.group.quaternion, this.group.scale); this.mount.position.applyMatrix4(this.group.matrix); this.mount.quaternion.premultiply(this.group.quaternion); }

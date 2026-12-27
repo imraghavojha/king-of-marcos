@@ -1,7 +1,8 @@
 import { Button as B, type PlayerState, type Vec3, type WeaponId, type UseAction } from '../shared/types.ts';
 import { noHand, oneHand, sway } from '../shared/stunts.ts';
 import { hanging, stuntChanged } from './heave.ts';
-import { inOtherHands, eyeHeight, flatWorld, newMotion, stepMovement } from '../shared/movement.ts';
+import { stepWithReaction } from '../shared/backstep.ts';
+import { inOtherHands, eyeHeight, flatWorld, newMotion } from '../shared/movement.ts';
 import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
 import { blade, rage, isGun } from './specialists.ts';
 import { launch, melee, shoot } from './combat.ts';
@@ -420,7 +421,7 @@ export function playerTick(g: Game, i: number) {
   const moves = inOtherHands(p) ? [f] : (k.moves ?? [f]);
   moves.forEach((move) => {
     if (world.course) p.clock = ownTick(p.clock, g.s.time, world.course, p.position);
-    stepMovement(p, move, bare ? { ...flatWorld, crew: world.crew } : world, p);
+    stepWithReaction(p, move, bare ? { ...flatWorld, crew: world.crew } : world, p);
   });
   // What has thrown him in this step was the ground, the piece or the push of a mission (bodies.ts). Everybody is told, and he is left alone until he stands.
   if (p.floored && !lay && p.vehicle === null) thrown(g, p);

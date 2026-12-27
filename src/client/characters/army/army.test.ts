@@ -412,3 +412,24 @@ test('a horse whose middle is on a kerb is drawn on the ground its hooves have, 
   assert.ok(Math.abs(on((_x, z) => (z < 0.3 ? 0.4 : 0)) - 0.4) < 0.01, 'with its hind hooves over a step');
   assert.ok(Math.abs(on((_x, z) => (Math.abs(z) < 0.4 ? 1.2 : 0)) - 1.2) < 0.01, 'on something higher than a step');
 });
+
+test('a soldier shields his head in the pose commands without changing the action clock', async () => {
+  const { Course } = await import('../../../shared/course.ts');
+  const course = new Course({});
+  course.state.calls = [{ id: 1, from: 30, hit: 90, at: [3, 2, 2], out: [3, 10, 2], radius: 1, force: 1, kind: 'above' }];
+  const m = man(), a = view(), c = { data, commands: new Uint32Array(COMMAND_WORDS) };
+  const ctx = { level: { world: { course } }, alpha: 1 } as unknown as ClientContext;
+  for (let i = 30; i <= 115; i++) {
+    course.now = i;
+    m.sample(a, 0, a, 0, 1, 1 / 30, i === 30);
+    pose(c, m, 0, ctx, 1 / 30, i / 30, i === 30, false, 0);
+  }
+  assert.ok(m.coverWeight > 0.8);
+  assert.equal(m.anim, 1);
+  assert.ok(c.commands[30] !== 0);
+  a.anim[0] = 5;
+  m.sample(a, 0, a, 0, 1, 1 / 30, false);
+  pose(c, m, 0, ctx, 1 / 30, 4, false, false, 0);
+  assert.equal(m.coverWeight, 0);
+  assert.equal(m.anim, 5);
+});

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CourseDef } from '../../src/shared/course.ts';
-import type { Vec3 } from '../../src/shared/types.ts';
+import { Button, type Vec3 } from '../../src/shared/types.ts';
 import { spawn } from '../../src/sim/army.ts';
 import { dread, dreads } from '../../src/sim/dread.ts';
 import { glance } from '../../src/sim/glance.ts';
@@ -119,4 +119,20 @@ test('unmoved groups know the play, and a game in which nothing falls is the sam
 test('every machine and every replay sees the same', () => {
   const run = () => { const g = stage([...under(), ...ring(7, 10, 'guard')], { seed: 7 }), out: number[] = []; until(g, HIT + 80, () => { for (const i of all(g)) out.push(v(g).x[i], v(g).z[i], v(g).yaw[i], v(g).anim[i], g.s.army.hp[i]); }); return out; };
   assert.deepEqual(run(), run());
+});
+
+test('a strong landing pushes a nearby player through the body solver, once, without taking aim', () => {
+  const g = stage([]), p = g.s.players[0];
+  p.position = [4, 0, 0];
+  let steps = 0;
+  for (let t = 0; t < HIT + 20; t++) {
+    g.input(0, { seq: t + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: Button.aim, weaponSlot: 0 });
+    for (const e of g.tick().events) if (e.type === 'body' && e.player && e.what === 'stagger') {
+      assert.ok(e.push[0] > 0 && e.metres > 0.1);
+      steps++;
+    }
+    if (t > HIT) assert.ok(p.aiming);
+  }
+  assert.equal(steps, 1);
+  assert.ok(p.position[0] > 4.1);
 });

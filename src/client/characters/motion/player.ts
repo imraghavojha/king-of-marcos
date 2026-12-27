@@ -17,10 +17,10 @@ const V: [number, number, number] = [0, 0, 0];
 type World = NonNullable<Parameters<Animator['update']>[2]>;
 
 /** What is read of the animator, by the names it has there. They are private, so the compiler does not see when one goes: switch.test.ts does. */
-export const READS = ['rig', 'pose', 'over', 'yaw', 'angle', 'legs', 'low', 'gait', 'phase', 'pace', 'window', 'rest', 'calm', 'lean2', 'sinceShot', 'gives', 'gesture', 'mode', 'walk', 'span', 'trots', 'find', 'yielded', 'stays'] as const;
+export const READS = ['rig', 'pose', 'over', 'yaw', 'angle', 'legs', 'low', 'gait', 'phase', 'pace', 'window', 'rest', 'calm', 'lean2', 'sinceShot', 'gives', 'gesture', 'mode', 'walk', 'span', 'trots', 'find', 'yielded', 'stays', 'reaction'] as const;
 /** Metres his pelvis is under where it stands when he is on one knee, at most. */
 const LOWEST = -0.49;
-interface Inner { deck: Deck; ride: Ride;
+interface Inner { deck: Deck; ride: Ride; reaction: Animator['reaction'];
   rig: Rig; pose: Pose; over: Pose; yaw: number; angle: number; legs: number; low: number; gait: number; phase: number; pace: number; window: Float32Array; rest: number; calm: number; lean2: number; sinceShot: number; gives: number;
   gesture: { kind: string; t: number } | null; mode: string; walk: { on: boolean } | null; span: number; trots: number; find(...names: string[]): Clip; yielded: Gives; stays: boolean;
 }
@@ -70,7 +70,7 @@ export class Body {
   /** The foot he stopped with, 0 left and 1 right. */
   get leads() { return this.ahead; }
   /** Seconds for two steps. On stairs they are shorter. */
-  paced(cycle: number) { return (this.cycle = on.feet ? cycle * (1 - 0.6 * this.climb) * (1 - QUICK * this.aside) : cycle); }
+  paced(cycle: number) { return (this.cycle = on.feet ? cycle * (1 - 0.18 * this.a.reaction.check) * (1 - 0.6 * this.climb) * (1 - QUICK * this.aside) : cycle); }
   /** 0 to 1: he goes sideways with the gun up. Then he does not turn his hips and walk: one foot goes out, the other comes after it, and they never cross. */
   aside = 0;
   /** Where in the cycle he begins to walk: with the foot that is further back. */
@@ -125,7 +125,8 @@ export class Body {
       stands[1] -= stagger; stands[4] += stagger;
     }
     // On a floor that drives he stands wider, and one foot goes where he would fall.
-    const d_ = a.deck; if (d_.on) { stands[0] -= d_.wide; stands[3] += d_.wide; }
+    const d_ = a.deck, brace = Math.max(d_.on ? d_.wide : 0, a.reaction.balance * 0.155);
+    stands[0] -= brace; stands[3] += brace;
     for (let n = 0; n < 2; n++) { const x = stands[n * 3], z = stands[n * 3 + 1], out = d_.on && d_.foot === n ? 1 : 0; g.home[n * 3] = g.x + x * cy + z * sy + d_.out[0] * out; g.home[n * 3 + 1] = g.z - x * sy + z * cy + d_.out[1] * out; g.home[n * 3 + 2] = a.yaw + stands[n * 3 + 2]; }
   }
 
