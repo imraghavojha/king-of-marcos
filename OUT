@@ -1,0 +1,15 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+01-quiet-hours crew 4 seed 1: ends 8.8 min (312 s here), downs 0, restores 1, big pulls 31
+  did: 27 wanders, 72 stands still, 150 leader reloads the page, 204 everybody dies, 258 line gone 40 s in the big moment, 270 one leaves, another comes, 302 dies in a scene
+  acts: home 178, run 119, armed 61, truck 75, drive 85, overpass 7, end 0
+  then: one loses his line as the next begins
+file:///root/.cache/kom-run/1227-00081637-75782/tree/tests/net/time.ts:45
+    while (!until()) { if (now.call(performance) - from > ms) throw new Error('waited too long'); await new Promise((r) => later(r, 1)); }
+                                                                    ^
+
+Error: waited too long
+    at Time.wait (file:///root/.cache/kom-run/1227-00081637-75782/tree/tests/net/time.ts:45:69)
+    at async Evening.run (file:///root/.cache/kom-run/1227-00081637-75782/tree/tests/net/friends.ts:173:49)
+    at async file:///root/.cache/kom-run/1227-00081637-75782/tree/tests/net/campaign.ts:46:3
+
+Node.js v22.24.0
