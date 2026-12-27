@@ -1,0 +1,7 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+{"mission":"11-last-mile","crew":1,"seed":1,"ticks":19198,"end":true,"orders":0,"steps":0,"drops":0,"recovered":0,"floor":0,"vaults":88,"peak":0}
+{"mission":"12-quiet-floor","crew":1,"seed":1,"ticks":16134,"end":true,"orders":10,"steps":5197,"drops":0,"recovered":0,"floor":0,"vaults":39,"peak":0}
+{"mission":"13-bus-loop","crew":1,"seed":1,"ticks":13720,"end":true,"orders":9,"steps":2499,"drops":0,"recovered":0,"floor":0,"vaults":224,"peak":0}
+{"mission":"14-office-hours","crew":1,"seed":1,"ticks":19396,"end":true,"orders":4,"steps":3305,"drops":0,"recovered":0,"floor":0,"vaults":77,"peak":0}
+{"mission":"15-open-gym","crew":1,"seed":1,"ticks":13780,"end":true,"orders":0,"steps":0,"drops":0,"recovered":0,"floor":0,"vaults":83,"peak":0}
+{"mission":"16-first-day","crew":1,"seed":1,"ticks":18836,"end":true,"orders":0,"steps":0,"drops":0,"recovered":0,"floor":0,"vaults":135,"peak":0}
