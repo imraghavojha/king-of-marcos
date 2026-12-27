@@ -1,0 +1,19 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+FAILS  tests/missions/west.test.ts
+       it hangs until somebody who is still outside the wall is back on the roof, and lands five seconds after that
+       'the view jerks as he comes over the wall'
+FAILS  tests/missions/last-mile.test.ts
+       she never gets out into a wreck
+       'she stands in pickup'
+FAILS  tests/missions/breach.test.ts
+       whoever runs off the wall while the light comes is held up there, and the blow hits him wherever he is and takes him nowhere
+       'he lies behind the wall: -324.809326171875,-6.91552734375,48.722412109375'
+FAILS  tests/missions/breach.test.ts
+       nothing lies or stands where the lens has to be: the wreck is out in the field, the lane behind him is free, and what he is carried to stays ahead of him
+       '61 of 281'
+FAILS  tests/missions/breach.test.ts
+       the burning tower: all of it is in the picture for more than two and a half seconds with nothing round him, and then it comes down beside him
+       the wreck of the second tower stands round him like two walls 1310 !== 0
+
+slowest: tests/missions/breach.test.ts 502.8 s, tests/missions/top-down-1.test.ts 265.7 s, tests/missions/life-15.test.ts 218.8 s, tests/missions/wagons-11.test.ts 169.1 s, tests/missions/every-6.test.ts 94.1 s, tests/missions/water-shallows.test.ts 77.7 s
+14 files: 201 pass, 5 fail, 0 skip, in 503 s with 4 at once
