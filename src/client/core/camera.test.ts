@@ -352,3 +352,76 @@ test('looking down at a target while sliding over a moving rim keeps head and hi
     }
   }
 });
+
+test('a rider on the truck stays with it from the roof to one second after landing', async () => {
+  const { World } = await import('../../sim/world.ts'), { Course, toWorld } = await import('../../shared/course.ts');
+  const { garage, at } = await import('../../../content/missions/11-last-mile/garage.ts');
+  const world = new World(), course = new Course(garage);
+  world.install(course);
+  const truck = course.piece('truck'), bed = course.piece('bed');
+  course.state.starts[truck] = course.state.starts[bed] = 1;
+  const line = garage.lines!.findIndex(l => l.id === 'grip0');
+  const player = { id: 0, position: [0,0,0], velocity: [0,0,0], health: 100, stance: 'mantle',
+    vehicle: null, aiming: false, weapon: 'pistol', motion: newMotion(), yaw: 0 } as import('../../shared/types.ts').PlayerState;
+  const chase = new ChaseCamera(), eye = new PerspectiveCamera(56,16/9,0.08,800);
+  chase.own = true;
+  let start = 0;
+  for (let i = -60; i <= (at.lands-at.lip+1)*60; i++) {
+    const t = at.lip+i/60, tick = 1+30*t;
+    course.now = Math.ceil(tick);
+    const pose = course.poseAt(truck,tick), yaw = Math.atan2(pose.r[6],pose.r[8]);
+    const held = t < at.lands+0.35;
+    player.position = toWorld(pose,[-0.35,0.73,2.2]);
+    player.stance = held ? 'mantle' : 'stand';
+    player.stunt = held ? {kind:'climb',on:line,t:i+60,n:0,u:0.3,face:yaw} : undefined;
+    chase.others = {tick:course.now, vehicles:[{id:7,kind:'pickup',held:truck,position:pose.p,
+      rotation:[0,Math.sin(yaw/2),0,Math.cos(yaw/2)],velocity:course.speedAt(truck,pose.p,tick)}]} as never;
+    chase.guide = {at:toWorld(pose,[0,1.3,-0.3]),pull:0.9,wider:9,back:1.4,low:0.55};
+    chase.yaw = yaw;
+    chase.pitch = -0.12;
+    chase.strikes(course,tick,player.position,1/60);
+    // A nearby impact is predicted as the truck starts its descent.
+    // The warning ends before the truck lands, while the hold would still be active.
+    const secs = at.lip + 1.45 - t;
+    if (secs > 0 && secs < 0.38) chase.strike = {secs, within: () => true} as never;
+    chase.update(1/60,player,player.position,world,eye);
+    if (i < 0) continue;
+    const height = eye.position.y - player.position[1];
+    if (i === 0) start = height;
+    if (t <= at.lands) assert.ok(Math.abs(height-start) <= 1.5, `frame ${i}, lag ${height-start} m`);
+    for (const v of [new Vector3(...pose.p).add(new Vector3(0,1,0)), ...[0.9,1.65].map(h => new Vector3(...player.position).add(new Vector3(0,h,0)))]) {
+      v.project(eye);
+      assert.ok(Math.max(Math.abs(v.x),Math.abs(v.y)) <= 0.8 && Math.abs(v.z) <= 1,
+        `frame ${i} at ${t}s: ${v.x},${v.y}`);
+    }
+  }
+});
+
+test('a warning holds the walking shot but follows a floor falling under both boots', async () => {
+  const { World } = await import('../../sim/world.ts'), { Course } = await import('../../shared/course.ts');
+  for (const moving of [false, true]) {
+    const world = new World(), lens = new PerspectiveCamera(56,16/9,0.08,100), chase = new ChaseCamera();
+    const course = new Course({pieces:[{id:'lift',at:[0,20,0],blocks:[{at:[0,-0.1,0],half:[6,0.1,6]}],
+      keys:[{t:1,move:[0,-7,0],ease:'linear'}]}]});
+    world.install(course);
+    const player = {id:0,position:[0,20,0],velocity:[0,0,0],health:100,stance:'stand',
+      vehicle:null,aiming:false,weapon:'pistol',motion:newMotion(),yaw:0} as import('../../shared/types.ts').PlayerState;
+    chase.own = true;
+    chase.guide = {at:[0,20,-5],pull:0,wider:0,back:0};
+    chase.pitch = -0.12;
+    let start = 0;
+    for (let i=-30;i<=60;i++) {
+      course.now = 16 + Math.floor(i/2);
+      if (moving) course.state.starts[0] = 16;
+      player.position[1] = course.poseAt(0,16+i/2).p[1];
+      chase.strikes(course,16+i/2,player.position,1/60);
+      if (i>=0) chase.strike = {secs:0.25,within:()=>true} as never;
+      chase.update(1/60,player,player.position,world,lens);
+      if (i===0) start = lens.position.y;
+      if (i>0) {
+        const lag = lens.position.y-start + 20-player.position[1];
+        assert.ok(Math.abs(lag)<(moving ? 1.5 : 0.01), `moving=${moving}, draw ${i}, lag ${lag}`);
+      }
+    }
+  }
+});

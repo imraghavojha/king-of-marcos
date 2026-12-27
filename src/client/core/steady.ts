@@ -27,6 +27,10 @@ export class Steady {
   private left = 0;
   private age = 0;
   private bearing = 0;
+  // The return after a catch belongs to its orbit, not to a fall.
+  private catching = false;
+  get holding() { return this.left > 0 && !this.catching; }
+  release() { this.left = this.catchTime = this.closeUp = 0; }
   remember(eye: Vec3) { this.last = [...eye]; }
 
   frame(dt: number, foot: Vec3, body: Down | null, falling: boolean, eye: Vec3, yaw: number, pitch: number,
@@ -45,6 +49,7 @@ export class Steady {
     }
 
     if (falling || impending || grip) {
+      this.catching = !!grip;
       if (!this.left) {
         this.height = old[1];
         this.takeoff = was[1];

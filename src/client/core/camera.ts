@@ -21,6 +21,25 @@ import { cover, covered, surface } from './surface.ts';
 import { BlowLens, Strikes, rides, type Sees, type Strike } from './strikes.ts';
 import type { Course } from '../../shared/course.ts';
 
+// The warning for a car about to hit a pedestrian can also fire for
+// the truck carrying him. Its bed can be a child piece of the vehicle.
+function aboard(player: PlayerState, at: Vec3, course: Course | undefined, tick: number): boolean {
+  if (player.vehicle !== null || player.deck !== undefined) return true;
+  if (!course?.def?.pieces?.length) return false;
+  const stunt = player.stunt;
+  const on = stunt && (stunt.kind === 'climb' || stunt.kind === 'carried' || stunt.kind === 'swept' || stunt.kind === 'squeeze')
+    ? course.def.lines?.[stunt.on]?.on : undefined;
+  const floor = on === undefined ? course.under(at,tick) : course.piece(on);
+  if (floor < 0) return false;
+  for (let i = floor; ; ) {
+    const piece = course.def.pieces[i];
+    if (piece.vehicle !== undefined) return true;
+    if (piece.on === undefined) break;
+    i = course.piece(piece.on);
+  }
+  return course.moving(floor,tick) && course.speedAt(floor,at,tick)[1] < -0.1;
+}
+
 const SCOPED: Partial<Record<WeaponId, number>> = { huntingRifle: 0.42, battleRifle: 0.5, fiftyCal: 0.36 };
 /** How far back and how high the camera rides, in metres. */
 const SEAT: Record<VehicleId, [back: number, height: number]> = {
@@ -597,7 +616,12 @@ export class ChaseCamera {
     // In a narrow room moves() already steers the eye and shows() keeps him
     // inside the frame. A second lag on the view alone would lose him.
     const sidling = !lies && (blow ? !this.guide?.pull : !!(this.round || this.raise));
-    const [heading, elevation] = this.steady.frame(dt,shown,this.down,falling,this.position,hand[0]+this.glance,hand[1]-this.bows,input[0],input[1],this.clearFall,jumped,ahead,grip,sidling,crowded);
+    // A rider needs the normal chase height even if a blow was already
+    // expected before takeoff. Keep the catch orbit for somebody hanging.
+    const riding = !grip && (falling || ahead || this.steady.holding) &&
+      aboard(player, shown, ledge, this.drawTick ?? ledge?.now ?? 0);
+    if (riding) this.steady.release();
+    const [heading, elevation] = this.steady.frame(dt,shown,this.down,falling && !riding,this.position,hand[0]+this.glance,hand[1]-this.bows,input[0],input[1],this.clearFall,jumped,ahead && !riding,grip,sidling,crowded && !riding);
     this.glance = wrap(heading-hand[0]); this.bows = hand[1]-elevation; this.tip = this.lifted+this.bows;
     camera.position.fromArray(this.position);
     camera.rotation.set(elevation, heading, cant * punch + (road?.roll ?? 0) + this.slant * (driving ? 0 : 1), 'YXZ');
@@ -757,8 +781,9 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
     this.blowLens = new BlowLens();
     this.fallen = new FallLens();
   }
+  private drawTick?: number;
   /** The big blow: where it is and when, see strikes.ts. The game says it before each picture, and so does whoever measures the lens. */
-  strikes(course: Course | null | undefined, tick: number, feet: Vec3, dt: number): void { this.finds.poor = this.blowLens.poor; this.strike = this.finds.find(course, tick, feet, dt); this.course = course ?? null; }
+  strikes(course: Course | null | undefined, tick: number, feet: Vec3, dt: number): void { this.drawTick = tick; this.finds.poor = this.blowLens.poor; this.strike = this.finds.find(course, tick, feet, dt); this.course = course ?? null; }
   /** This mission has a lens of its own in its big moment: what it wants to be seen comes before the blow. */ own = false;
   /** What his mouse has turned since the last picture. */ private pushed: [number, number] = [0, 0];
   /** Who stands here hides what comes down, see near.ts. Empty as long as nothing does. */ hides(eye: Readonly<Vec3>): Vec3[] { return this.blowLens.before(eye, this.strike, this.apart > 0.5); }
