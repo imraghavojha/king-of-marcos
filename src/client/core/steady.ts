@@ -34,7 +34,7 @@ export class Steady {
   remember(eye: Vec3) { this.last = [...eye]; }
 
   frame(dt: number, foot: Vec3, body: Down | null, falling: boolean, eye: Vec3, yaw: number, pitch: number,
-    turn: number, tilt: number, free: Free, reset: boolean, impending: boolean, grip?: {lip: Vec3; normal: number; slide?: boolean}, shoulder = false, crowded = false): [number, number] {
+    turn: number, tilt: number, free: Free, reset: boolean, impending: boolean, grip?: {lip: Vec3; normal: number; slide?: boolean}, shoulder = false, crowded = false, guided = false): [number, number] {
     const old = this.last, was = this.previous;
     if (reset) this.closeUp = 0;
     const approach = crowded || (falling && this.closeUp > 0);
@@ -209,7 +209,10 @@ export class Steady {
         // still be on the opposite side of him as the arc clears a wall.
         const face = Math.atan2(x,z);
         yaw = face + (1-k)*limit(wrap(yaw-face),0.24);
-        pitch += k*(Math.atan2(at[1]-eye[1],Math.max(0.1,Math.hypot(x,z)))-pitch);
+        // After getting up during a guided scene, lift the view back onto
+        // the action before the orbit settles. Keep the usual angular limit.
+        const hold = guided && !falling && !impending ? k*k : k;
+        pitch += hold*(Math.atan2(at[1]-eye[1],Math.max(0.1,Math.hypot(x,z)))-pitch);
       }
     }
     // Apply the hand immediately. Only the correction has to fit the angular budget.

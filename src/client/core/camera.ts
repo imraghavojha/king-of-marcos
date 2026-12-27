@@ -636,7 +636,7 @@ export class ChaseCamera {
     const riding = !grip && (falling || ahead || this.steady.holding) &&
       aboard(player, shown, ledge, this.drawTick ?? ledge?.now ?? 0);
     if (riding) this.steady.release();
-    const [heading, elevation] = this.steady.frame(dt,shown,this.down,falling && !riding,this.position,hand[0]+this.glance,hand[1]-this.bows,input[0],input[1],this.clearFall,jumped,ahead && !riding,grip,sidling,crowded && !riding);
+    const [heading, elevation] = this.steady.frame(dt,shown,this.down,falling && !riding,this.position,hand[0]+this.glance,hand[1]-this.bows,input[0],input[1],this.clearFall,jumped,ahead && !riding,grip,sidling,crowded && !riding,!!this.guide && !calm.matches);
     this.glance = wrap(heading-hand[0]); this.bows = hand[1]-elevation; this.tip = this.lifted+this.bows;
     camera.position.fromArray(this.position);
     camera.rotation.set(elevation, heading, cant * punch + (road?.roll ?? 0) + this.slant * (driving ? 0 : 1), 'YXZ');

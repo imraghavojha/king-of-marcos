@@ -46,7 +46,7 @@ export class Mirror {
     }));
   }
   /** Everything he can stand on or run into, as the server had it when it moved him last. */
-  ground(now: Ground, vehicles: Snapshot['vehicles'], players: Snapshot['players']) {
+  ground(now: Ground, vehicles: Snapshot['vehicles'], players: Snapshot['players'], online = false) {
     const { world, cityIndex } = this.level;
     world.syncParked(now.parked ?? []);
     world.syncTrees([...(now.felled ?? [])]);
@@ -54,6 +54,7 @@ export class Mirror {
     if (now.ladders) world.ladderState = now.ladders;
     if (now.flood && world.ground) Object.assign(world.ground.flood, now.flood);
     world.boats = vehicles;
+    world.steerCrew = !online;
     world.crew = players;
     world.people = now.people;
     world.soldiers = now.soldiers;
@@ -82,7 +83,7 @@ export class Mirror {
     const { self, newest } = net;
     if (!self || !newest || newest === this.confirmed) return false;
     this.confirmed = newest;
-    this.ground(newest.world, newest.vehicles, newest.players);
+    this.ground(newest.world, newest.vehicles, newest.players, true);
     // Prediction replays against the last authoritative positions. The
     // interpolated display is several ticks behind and would stop him late.
     const { rows, ids, channels } = newest;

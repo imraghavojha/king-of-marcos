@@ -415,6 +415,9 @@ export function playerTick(g: Game, i: number) {
   const world = g.world,
     before = p.stunt?.kind,
     lay = !!p.floored;
+  // A remote friend is several ticks away from his last snapshot. Do
+  // not bend a predicted step around two different versions of him.
+  world.steerCrew = !g.lag;
   world.crew = g.s.players;
   world.people = g.s.people;
   world.soldiers = g.s.army.view;
@@ -423,7 +426,7 @@ export function playerTick(g: Game, i: number) {
   const moves = inOtherHands(p) ? [f] : (k.moves ?? [f]);
   moves.forEach((move) => {
     if (world.course) p.clock = ownTick(p.clock, g.s.time, world.course, p.position);
-    stepWithReaction(p, move, bare ? { ...flatWorld, crew: world.crew, people: world.people, soldiers: world.soldiers } : world, p);
+    stepWithReaction(p, move, bare ? { ...flatWorld, steerCrew: world.steerCrew, crew: world.crew, people: world.people, soldiers: world.soldiers } : world, p);
   });
   // What has thrown him in this step was the ground, the piece or the push of a mission (bodies.ts). Everybody is told, and he is left alone until he stands.
   if (p.floored && !lay && p.vehicle === null) thrown(g, p);

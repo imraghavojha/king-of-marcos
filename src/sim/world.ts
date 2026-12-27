@@ -337,6 +337,7 @@ export class World implements MovementWorld {
     return this.lot?.overlap(x, y, z, r, 1.5)?.home.id ?? -1;
   }
   boats?: readonly VehicleState[];
+  steerCrew?: boolean;
   crew?: MovementWorld['crew'];
   people?: MovementWorld['people'];
   soldiers?: MovementWorld['soldiers'];

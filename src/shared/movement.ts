@@ -27,6 +27,8 @@ export interface MovementWorld {
   surfaceBelow?(x: number, y: number, z: number): import('./types.ts').SurfaceId | undefined;
   people?: Snapshot['people'];
   soldiers?: Snapshot['soldiers'];
+  /** Only steer round friends when everyone shares the same clock. */
+  steerCrew?: boolean;
   /** Everybody who plays. */
   crew?: readonly Pick<PlayerState, 'id' | 'position' | 'velocity' | 'health' | 'vehicle' | 'stunt'>[];
   ladder?(x: number, y: number, z: number): boolean;
@@ -238,7 +240,7 @@ function passCrew(p: PlayerState, w: MovementWorld, x: number, z: number) {
     p.velocity[0] += ((q[0] - x) / dt - p.velocity[0]) * 0.09;
     p.velocity[2] += ((q[2] - z) / dt - p.velocity[2]) * 0.09;
   }
-  if (w.crew) for (const other of w.crew) {
+  if (w.steerCrew && w.crew) for (const other of w.crew) {
     if (other.id !== p.id && other.health && other.vehicle === null && !other.stunt) pass(...other.position, 0.64);
   }
   if (w.people) for (const h of w.people) {
@@ -683,7 +685,10 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       (p.carrying ? 0.6 : 1) *
       (trapped ? 0.32 : down ? (gait.on ? PACE.crawl : 1.3) : crouch ? (gait.on && p.aiming ? PACE.creep : creeping) : p.aiming ? aimed : sprint ? run : walking) *
       (wet > 0.6 ? 0.45 : wet > 0.15 ? 0.72 : 1);
-    const a = grounded ? (len || slip > 0.3 ? 0.49 : 0.64) * (1 - 0.91 * slip) : gait.on && floored ? 0 : 0.091;
+    // A jump keeps its takeoff velocity. There is a little steering in
+    // flight, but releasing the stick cannot plant a foot in mid-air.
+    const air = !gait.on || swimming ? 0.091 : floored || !len ? 0 : 0.012;
+    const a = grounded ? (len || slip > 0.3 ? 0.49 : 0.64) * (1 - 0.91 * slip) : air;
     // Somebody else's arms move him, at the velocity the host gave him.
     if (!hauled) {
       const pace = (floored ? 0 : hauling ? Math.min(speed, pull(p.hands)) : speed) * (p.crush && len ? crowdLeaves(p.crush, dx, dz) : 1);

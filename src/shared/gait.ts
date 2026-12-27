@@ -23,7 +23,7 @@ export const SIDEWAYS = 0.88, BACKWARDS = 0.72;
 /** Metres per second and second. */
 export const PUSH = {
   /** Into a jog or a sprint, what is left of it at full sprint, and into a walk. */
-  start: 8.5, late: 2.35, stroll: 4.3,
+  start: 9.2, late: 2.35, stroll: 4.6,
   /** The first step is a lean and not yet a push: so much of it from rest, all of it from `off` metres per second. Turning back he goes through this too, so there is a moment in which he hardly moves. */
   rest: 0.45, off: 1.2,
   /** Against the way he goes: letting go of the keys, or turning back. So much, and a little more for every metre per second he has. */
