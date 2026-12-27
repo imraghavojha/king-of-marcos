@@ -1,0 +1,278 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# docked 8.6>8.6 caught true up true him 4.19 held 4.19 Lee 4.01
+# docked 10.0>10.0 caught true up true him 2.79 held 2.79 Lee 2.68
+# docked 11.5>11.5 caught true up true him 1.29 held 1.29 Lee 1.28
+# docked 12.4>11.9 caught true up true him 0.39 held 0.91 Lee 0.91
+# docked 12.9>11.9 caught true up true him 0.00 held 0.91 Lee 0.91
+# docked 13.6>13.6 caught false up false him 9.00 held 9.00 Lee 9.00
+# docked 14.4>14.4 caught false up false him 9.00 held 9.00 Lee 9.00
+# docked 15.0>15.0 caught false up false him 9.00 held 9.00 Lee 9.00
+# docked 15.6>15.6 caught false up false him 9.00 held 9.00 Lee 9.00
+# docked 16.4>16.4 caught false up false him 9.00 held 9.00 Lee 9.00
+# docked 17.0>17.0 caught false up false him 9.00 held 9.00 Lee 9.00
+# docked 17.5>17.5 caught false up false him 9.00 held 9.00 Lee 9.00
+# docked 18.0>18.0 caught false up false him 9.00 held 9.00 Lee 9.00
+# tilted 9.0>9.0 caught true up true him 6.92 held 6.92 Lee 6.71
+# tilted 11.0>11.0 caught true up true him 4.92 held 4.92 Lee 4.87
+# tilted 12.4>12.4 caught true up true him 3.53 held 3.53 Lee 3.53
+# tilted 13.2>13.2 caught true up true him 2.73 held 2.73 Lee 2.73
+# tilted 14.0>14.0 caught true up true him 1.93 held 1.93 Lee 1.93
+# tilted 14.6>14.6 caught true up true him 1.33 held 1.33 Lee 1.33
+# tilted 15.2>15.0 caught true up true him 0.86 held 0.90 Lee 0.90
+# tilted 15.8>15.0 caught true up true him 0.38 held 0.90 Lee 0.90
+# tilted 16.4>15.0 caught true up true him 0.17 held 0.91 Lee 0.91
+# tilted 17.0>17.0 caught false up false him 9.00 held 9.00 Lee 9.00
+# tilted 17.6>17.6 caught false up false him 9.00 held 9.00 Lee 9.00
+# tilted 18.2>18.2 caught false up false him 9.00 held 9.00 Lee 9.00
+# Lee after release 10 back 0.6206996616201652 longest step in a tick 0.039591390728203744
+# Lee after release 14.4 back 0.6206996616201652 longest step in a tick 0.03959139072819874
+# Subtest: while the bridge lies on the deck nobody is held or drawn up within a metre and a fifth of it, and whoever is caught comes up
+ok 1 - while the bridge lies on the deck nobody is held or drawn up within a metre and a fifth of it, and whoever is caught comes up
+  ---
+  duration_ms: 39454.601579
+  type: 'test'
+  ...
+# Subtest: while the bridge hangs tilted nobody is held or drawn up within a metre and a fifth of it, and whoever is caught comes up
+ok 2 - while the bridge hangs tilted nobody is held or drawn up within a metre and a fifth of it, and whoever is caught comes up
+  ---
+  duration_ms: 34348.888506
+  type: 'test'
+  ...
+# Subtest: Lee makes room after he releases the wrist, on the roof and clear of the bridge
+ok 3 - Lee makes room after he releases the wrist, on the roof and clear of the bridge
+  ---
+  duration_ms: 5316.705218
+  type: 'test'
+  ...
+# Subtest: whoever walks onto the loop skips the student centre, and its people still wait
+ok 4 - whoever walks onto the loop skips the student centre, and its people still wait
+  ---
+  duration_ms: 150.013847
+  type: 'test'
+  ...
+# Subtest: whoever walks south along the street misses neither the queue nor the tower
+ok 5 - whoever walks south along the street misses neither the queue nor the tower
+  ---
+  duration_ms: 568.637412
+  type: 'test'
+  ...
+# Subtest: people can be fetched in any order, and before anybody has seen the bus
+ok 6 - people can be fetched in any order, and before anybody has seen the bus
+  ---
+  duration_ms: 2393.849929
+  type: 'test'
+  ...
+# Subtest: if nobody fetches them they come by themselves
+ok 7 - if nobody fetches them they come by themselves
+  ---
+  duration_ms: 342.45036
+  type: 'test'
+  ...
+# Subtest: a man in their way holds them up, but not for ever
+ok 8 - a man in their way holds them up, but not for ever
+  ---
+  duration_ms: 824.08378
+  type: 'test'
+  ...
+# Subtest: the tower waits in front of the garage until somebody looks over the wall
+ok 9 - the tower waits in front of the garage until somebody looks over the wall
+  ---
+  duration_ms: 853.530093
+  type: 'test'
+  ...
+# Subtest: bridge, cable, tilt, fall: every step once, and then the way is free
+ok 10 - bridge, cable, tilt, fall: every step once, and then the way is free
+  ---
+  duration_ms: 2071.995705
+  type: 'test'
+  ...
+# Subtest: while the towers come somebody has to be fetched from where the bridge will lie, and the bridge waits for that, but not for ever
+ok 11 - while the towers come somebody has to be fetched from where the bridge will lie, and the bridge waits for that, but not for ever
+  ---
+  duration_ms: 2618.128343
+  type: 'test'
+  ...
+# Subtest: two hold the wall with him, and go back from it before the bridge comes down on it
+ok 12 - two hold the wall with him, and go back from it before the bridge comes down on it
+  ---
+  duration_ms: 526.288158
+  type: 'test'
+  ...
+# Subtest: nothing stands loose where the lens is when he turns round at the eye, and all of it slides off when the tower goes
+ok 13 - nothing stands loose where the lens is when he turns round at the eye, and all of it slides off when the tower goes
+  ---
+  duration_ms: 2.041988
+  type: 'test'
+  ...
+# Subtest: it tips while whoever runs at once is still on it, not after he is on the roof with his back to it
+ok 14 - it tips while whoever runs at once is still on it, not after he is on the roof with his back to it
+  ---
+  duration_ms: 1033.72667
+  type: 'test'
+  ...
+# Subtest: whoever hangs below the lip is not home: it does not fall while the deck is before his lens
+ok 15 - whoever hangs below the lip is not home: it does not fall while the deck is before his lens
+  ---
+  duration_ms: 1641.476982
+  type: 'test'
+  ...
+# Subtest: it hangs until somebody who is still outside the wall is back on the roof, and lands five seconds after that
+ok 16 - it hangs until somebody who is still outside the wall is back on the roof, and lands five seconds after that
+  ---
+  duration_ms: 1209.069677
+  type: 'test'
+  ...
+# Subtest: if nobody dares to cross, the tower does not stand there for ever
+ok 17 - if nobody dares to cross, the tower does not stand there for ever
+  ---
+  duration_ms: 3053.311667
+  type: 'test'
+  ...
+# Subtest: a wrecked bus is replaced, and the empty one follows whoever walks home
+ok 18 - a wrecked bus is replaced, and the empty one follows whoever walks home
+  ---
+  duration_ms: 3188.647974
+  type: 'test'
+  ...
+# Subtest: whoever tries the wheel again and again while the tower stands does not walk the bus up the drive
+ok 19 - whoever tries the wheel again and again while the tower stands does not walk the bus up the drive
+  ---
+  duration_ms: 250.419867
+  type: 'test'
+  ...
+# Subtest: while people are being fetched nobody can take the bus away: whoever came to the mark on it left it behind the brick house
+ok 20 - while people are being fetched nobody can take the bus away: whoever came to the mark on it left it behind the brick house
+  ---
+  duration_ms: 173.870789
+  type: 'test'
+  ...
+# Subtest: the empty bus never drives away from whoever runs after it, and a friend far ahead does not take it from him
+ok 21 - the empty bus never drives away from whoever runs after it, and a friend far ahead does not take it from him
+  ---
+  duration_ms: 1371.84737
+  type: 'test'
+  ...
+# Subtest: the empty bus waits for people on foot, but not for ever
+ok 22 - the empty bus waits for people on foot, but not for ever
+  ---
+  duration_ms: 266.583972
+  type: 'test'
+  ...
+# Subtest: whoever is still on the garage after fifty seconds has its stair to himself, and the chase begins again at its foot
+ok 23 - whoever is still on the garage after fifty seconds has its stair to himself, and the chase begins again at its foot
+  ---
+  duration_ms: 168.095769
+  type: 'test'
+  ...
+# Subtest: whoever has been on the way up the garage for twenty-five seconds has its stair to himself
+ok 24 - whoever has been on the way up the garage for twenty-five seconds has its stair to himself
+  ---
+  duration_ms: 357.98229
+  type: 'test'
+  ...
+# Subtest: from the roof the mark leads down the stair and never back up, and the bus is still there at its foot
+ok 25 - from the roof the mark leads down the stair and never back up, and the bus is still there at its foot
+  ---
+  duration_ms: 682.296217
+  type: 'test'
+  ...
+# Subtest: down the garage the mark waits at the foot for twelve seconds, and then leads whoever is left behind
+ok 26 - down the garage the mark waits at the foot for twelve seconds, and then leads whoever is left behind
+  ---
+  duration_ms: 12.965333
+  type: 'test'
+  ...
+# Subtest: nobody can shoot the garage down under the big moment, but its walls and the houses beside it still break
+ok 27 - nobody can shoot the garage down under the big moment, but its walls and the houses beside it still break
+  ---
+  duration_ms: 32.817485
+  type: 'test'
+  ...
+# Subtest: up the garage the mark goes before whoever is highest, whatever the first player does, and nobody can lose the way
+ok 28 - up the garage the mark goes before whoever is highest, whatever the first player does, and nobody can lose the way
+  ---
+  duration_ms: 15.870621
+  type: 'test'
+  ...
+# Subtest: nobody can catch the roof through the whole parapet before the bridge strikes
+ok 29 - nobody can catch the roof through the whole parapet before the bridge strikes
+  ---
+  duration_ms: 39.126115
+  type: 'test'
+  ...
+# Subtest: whoever catches the broken edge is up again after a few seconds, also when nobody gives him a hand
+ok 30 - whoever catches the broken edge is up again after a few seconds, also when nobody gives him a hand
+  ---
+  duration_ms: 86.112977
+  type: 'test'
+  ...
+# Subtest: a ladder that is pushed off brings nobody up any more, and the winch gives in by itself
+ok 31 - a ladder that is pushed off brings nobody up any more, and the winch gives in by itself
+  ---
+  duration_ms: 2149.881112
+  type: 'test'
+  ...
+# Subtest: one ladder for somebody who is alone, two for a crew
+ok 32 - one ladder for somebody who is alone, two for a crew
+  ---
+  duration_ms: 630.20935
+  type: 'test'
+  ...
+# Subtest: the cover on the roof is where the stage draws it
+ok 33 - the cover on the roof is where the stage draws it
+  ---
+  duration_ms: 219.167826
+  type: 'test'
+  ...
+# Subtest: fires that burn together are one light, and it replaces theirs
+ok 34 - fires that burn together are one light, and it replaces theirs
+  ---
+  duration_ms: 146.217501
+  type: 'test'
+  ...
+# Subtest: of many fires the three that matter most are lights, one of them with a shadow
+ok 35 - of many fires the three that matter most are lights, one of them with a shadow
+  ---
+  duration_ms: 123.511094
+  type: 'test'
+  ...
+# Subtest: the light stands on the open side of the wall
+ok 36 - the light stands on the open side of the wall
+  ---
+  duration_ms: 70.295067
+  type: 'test'
+  ...
+# Subtest: at night a fire is weaker than at dawn, and it dies down when nobody feeds it
+ok 37 - at night a fire is weaker than at dawn, and it dies down when nobody feeds it
+  ---
+  duration_ms: 165.159614
+  type: 'test'
+  ...
+# Subtest: a small flame keeps the lamp it came with
+ok 38 - a small flame keeps the lamp it came with
+  ---
+  duration_ms: 19.269771
+  type: 'test'
+  ...
+# Subtest: a brighter burning tower still casts one moving shadow, without enlarging its flames or brightening another fire
+ok 39 - a brighter burning tower still casts one moving shadow, without enlarging its flames or brightening another fire
+  ---
+  duration_ms: 184.677322
+  type: 'test'
+  ...
+# Subtest: one hotter part of a fire draws the light to its side without enlarging the fire
+ok 40 - one hotter part of a fire draws the light to its side without enlarging the fire
+  ---
+  duration_ms: 86.783903
+  type: 'test'
+  ...
+1..40
+# tests 40
+# suites 0
+# pass 40
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 80100.181993
