@@ -286,7 +286,12 @@ export function person(g: Game, seed: number, i = 0, skill?: Skill) {
           if (goal && far > 3 && t > avoid + 180) { avoid = forwards = t + 30; back = 0; drawn = false; } else { way[0] = way[1] = 0; f.buttons &= ~B.jump; }
         } else if (back > BACKWARDS + WATCH) back = 0;
         // A few steps backwards now and then, so that he gets on.
-        else if (back > BACKWARDS) way[0] = way[1] = 0;
+        else if (back > BACKWARDS) {
+          // Waiting to watch is intentional. Don't let the route follower
+          // count these ticks as a failed attempt to move past an obstacle.
+          way[0] = way[1] = 0;
+          legs.body.since = t;
+        }
       } else if (back > BACKWARDS) { forwards = t + FORWARDS; back = 0; }
       if (t < forwards && Math.hypot(way[0], way[1]) > 0.2) { glance = null; yaw = onward && Math.abs(wrap(yaw - course)) < 1 ? yaw : course; pitch = clamp(pitch, -0.45, 0.3); urge = 7; limit = 4.5; }
       // Nobody looks at a wall from close by. Look along it, towards the way on.
