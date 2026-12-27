@@ -398,3 +398,22 @@ test('the trigger wrist carries the mount through a throw, a fall, an interrupte
     }
   }
 });
+
+test('a snapshot arriving between pose steps still seats the recoiling gun in the drawn wrist', { skip }, () => {
+  for (const weapon of ['pistol', 'carbine'] as const) {
+    const { a,s,rig } = fixture();
+    s.state.weapon = weapon;
+    s.shoulder = 1;
+    s.position = s.state.position = [2700,-27,-580];
+    const motion = { position:new Float32Array(3), quaternion:Float32Array.of(0,0,0,1) };
+    for(let i=0;i<30;i++) a.update(1/30,s,null,motion);
+    const before = a.pose.p.slice();
+    motion.position[2] = .038;
+    a.update(0,s,null,motion);
+    assert.deepEqual(a.pose.p,before);
+    assert.equal(a.socket.weapon,weapon);
+    const grip = rig.grips[weapon].main.R.p, v = new Float32Array(3);
+    rotate(v,0,a.mountQuaternion,0,grip[0],grip[1],grip[2]+motion.position[2]);
+    assert.ok(Math.hypot(...v.map((x,k)=>x+a.mountPosition[k]-a.socket.wrist[k])) < .002);
+  }
+});

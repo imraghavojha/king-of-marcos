@@ -268,7 +268,9 @@ export class Animator {
     this.socket.weapon = '';
     if (!this.mover) return this.legacy(dt, s, world, gunMotion);
     const m = this.mover;
-    if (m.active && dt <= 0) return;
+    // A shot can arrive with a new snapshot on a paused frame. Keep the
+    // pose frozen, but publish the wrist for the new recoil transform.
+    if (m.active && dt <= 0) return this.attach(s,gunMotion,m.masked);
     if (s.state.stance === 'downed' || s.state.stance === 'dead') this.act = null;
     if (m.active && s.state.stance === 'mantle' && s.state.motion?.action !== 'ladder' && world) {
       // The vault already has an inertial handoff and a pair of planted feet.
