@@ -1,0 +1,10 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+FAILS  tests/missions/dead-lie.test.ts
+       mission 4 from beginning to end: no dead man hangs in the air
+       'only 56 have died, that says little'
+FAILS  tests/missions/road-04.test.ts
+       camp: somebody who runs is noticed, and it goes from fire to fire and runs out
+       '0.16,0.15,0.12,0.10,0.10,0.09,0.05'
+
+slowest: tests/missions/road-04.test.ts 758.9 s, tests/missions/dead-lie.test.ts 724.7 s, tests/missions/life-13.test.ts 608.0 s, tests/missions/top-down-life.test.ts 200.0 s, tests/missions/floats.test.ts 108.5 s, tests/missions/every-4.test.ts 79.0 s
+14 files: 161 pass, 2 fail, 0 skip, in 842 s with 4 at once
