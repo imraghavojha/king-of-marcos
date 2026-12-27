@@ -88,7 +88,8 @@ export function person(g: Game, seed: number, i = 0, skill?: Skill) {
     return (s.pickups ?? []).filter((q) => q.owner === p.id && misses(q.reward) && !hopeless.has(q.reward as WeaponId) && flat(q.position, at) < far && Math.abs(q.position[1] - at[1]) < 3 && !foes.some((e) => flat(e.at, q.position) < ARM))
       .sort((a, b) => flat(a.position, at) - flat(b.position, at))[0];
   };
-  const clear = (a: Vec3, b: Vec3) => !world.covered(a[0], a[1], a[2], b[0], b[1], b[2]);
+  /** Nothing in the way of a shot. Somebody who stands behind a trunk is not shot at through it: he waits, or goes on until he sees him beside it. */
+  const clear = (a: Vec3, b: Vec3) => !world.stops(a[0], a[1], a[2], b[0], b[1], b[2]);
   /** At the edge of a car's roof somebody can hang in the air and never fall (freePosition puts him back up): how high, and since when. */
   let hung = [0, 0];
   const ahead = (yaw: number, pitch = -0.04) => { const c = camera.position, d = direction(yaw, pitch), e = g.s.players[i].position, /** From him on, wherever the lens stands just now. */ skip = Math.max(0, (e[0] - c[0]) * d[0] + (e[1] + 1.4 - c[1]) * d[1] + (e[2] - c[2]) * d[2]) + 0.3; return solidRay(world, [c[0] + d[0] * skip, c[1] + d[1] * skip, c[2] + d[2] * skip], d, 40); };

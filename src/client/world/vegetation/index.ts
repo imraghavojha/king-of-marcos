@@ -93,8 +93,9 @@ export function create(): Vegetation {
 
   /** People, horses and vehicles bend the grass; vehicles also push trees over. */
   function movers(ctx: ClientContext): void {
+    const s = ctx.snapshot; if (s) damage.show(s.felled);
     if (hollow.ploughs) damage.plough(hollow.ploughs);
-    const s = ctx.snapshot; if (!s) return; const eye = shared.eye.value as THREE.Vector3, near: { x: number; z: number; radius: number; d: number }[] = [], see = (x: number, z: number, radius: number) => { const d = Math.hypot(x - eye.x, z - eye.z); if (d < 28) near.push({ x, z, radius, d }); };
+    if (!s) return; const eye = shared.eye.value as THREE.Vector3, near: { x: number; z: number; radius: number; d: number }[] = [], see = (x: number, z: number, radius: number) => { const d = Math.hypot(x - eye.x, z - eye.z); if (d < 28) near.push({ x, z, radius, d }); };
     for (const p of s.players) see(p.position[0], p.position[2], 0.55);
     for (const v of s.vehicles) see(v.position[0], v.position[2], (MASS[v.kind]?.[1] ?? 1) + 0.6);
     for (let i = 0; i < s.soldiers.count; i++) see(s.soldiers.x[i], s.soldiers.z[i], 0.5);

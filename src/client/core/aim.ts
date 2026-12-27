@@ -43,7 +43,9 @@ export function solidRay(world: World | null, o: Vec3, d: Vec3, limit: number, e
   world.ray(o[0], o[1], o[2], d[0], d[1], d[2], limit);
   const wall = Math.min(world.distance, world.terrainRay(o, d, Math.min(limit, 400)));
   world.lot?.ray(o[0], o[1], o[2], d[0], d[1], d[2], wall);
-  const near = world.lot ? Math.min(wall, world.lot.distance) : wall;
+  let near = world.lot ? Math.min(wall, world.lot.distance) : wall;
+  // Shots end at a trunk. The lens goes past it.
+  if (!eye && world.trees && world.trees.ray(o[0], o[1], o[2], d[0], d[1], d[2], near) >= 0) near = world.trees.distance;
   const moved = world.course && world.course.ray(o[0], o[1], o[2], d[0], d[1], d[2], near, eye) >= 0 ? world.course.distance : near;
   return eye ? supperRay(world, o, d, leafRay(o, d, moved)) : moved;
 }

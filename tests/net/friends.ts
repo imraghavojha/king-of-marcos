@@ -377,7 +377,7 @@ export class Friend {
     if (stage) {
       const { mission, buildings = [] } = stage, world = new World(appendStructures([...buildings], mission), undefined, mission.ladders);
       if (mission.course || mission.acts?.some((a) => a.big)) world.install(new Course(mission.course ?? {}));
-      this.level = { mission, cityIndex: null, ground: null, tiles: [], parked: null, cuts: [], world };
+      this.level = { mission, cityIndex: null, ground: null, tiles: [], parked: null, trunks: null, props: null, cuts: [], world };
     } else this.level = await loadLevel(this.net.mission, assets);
     // What the page of this mission does while it loads, in stage/film/scenes/high-water.ts.
     if (this.net.mission === '07-high-water' && this.level.world.ground) spread(this.level.world.ground);

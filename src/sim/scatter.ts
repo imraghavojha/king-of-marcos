@@ -1,3 +1,4 @@
+import { roundTrunks } from '../shared/trunks.ts';
 import type { Vec3 } from '../shared/types.ts';
 import { contact, LEG_L } from './body.ts';
 import { wound } from './combat.ts';
@@ -153,6 +154,7 @@ function step(g: Game, m: Man, X: number, Z: number, pace: number, soon: readonl
       dx += (ax / a) * much;
       dz += (az / a) * much;
     }
+    if (g.world.trees) { const to = roundTrunks(g.world.trees, x, v.y[i], z, dx, dz, 0.42, 0.3, 4, m.id); dx = to.x; dz = to.z; }
     const want = Math.atan2(dx, dz),
       side = m.id & 1 ? 1 : -1;
     m.turn = 99;

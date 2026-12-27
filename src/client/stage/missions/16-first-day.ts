@@ -186,7 +186,8 @@ function below(f: Frame, k: number, role: string, key: string, one: (typeof FRIE
   const from = stands(one, 0), lands = LANDS[one.id], crowd = crowdOf(f), others = taken(f);
   if (!lands) {
     if (one.id !== 'cook' && one.id !== 'groundsman') { f.actor(key, role, from, 'hide', face(from, areas.stockade.center), { ground: true }); return from; }
-    const q = crowd.go(key, age < 0.5 + 0.3 * k ? { x: from[0], z: from[2] } : { x: CORNER.x - 0.6 * k, z: CORNER.z - 5, from: { x: from[0], z: from[2] } }, others);
+    // 0.9 m further east than the corner: the groundsman's straight way led through the elm at (-339.7, 34.8).
+    const q = crowd.go(key, age < 0.5 + 0.3 * k ? { x: from[0], z: from[2] } : { x: CORNER.x - 0.6 * k + 0.9, z: CORNER.z - 5, from: { x: from[0], z: from[2] } }, others);
     if (q.z < 33) return undefined;
     const at: Vec3 = [q.x, floor(q.x) + 0.12, q.z]; f.actor(key, role, at, q.speed > 0.6 ? 'run' : 'wait', q.speed > 0.6 ? q.yaw : -Math.PI / 2, { ground: true });
     return at;

@@ -65,6 +65,10 @@ export type VehicleWorld = MovementWorld & {
   rain?: number;
   /** Parked cars, by the number that parkedAt() gives. */
   lot?: { bodies: ReadonlyMap<number, { state: { x: number; z: number }; c: number; s: number; hulls: readonly { width: number; front: number; back: number }[] }> };
+  /** Trunks and posts. blocked() knows them too. */
+  trees?: import('./trunks.ts').Trees;
+  /** `bare`: without trunks and posts, for a hull that has glanced off them already. */
+  blocked?(x: number, y: number, z: number, radius: number, height: number, sceneryOnly?: boolean, bare?: boolean): boolean;
   /** All cars that somebody can drive, himself included. */
   boats?: readonly VehicleState[];
 };
@@ -115,7 +119,10 @@ function fouls(W: VehicleWorld, x: number, y: number, z: number, yaw: number, le
  * Whoever stands in one already is never held in it: only what makes it worse is refused.
  */
 function clear(p: ArrayLike<number>, x: number, z: number, was: number, yaw: number, length: number, width: number, W: VehicleWorld) {
-  const y = p[1], least = fouls(W, p[0], y, p[2], was, length, width), fits = (X: number, Z: number, turn: number) => fouls(W, X, y, Z, turn, length, width) <= least;
+  const y = p[1], least = fouls(W, p[0], y, p[2], was, length, width), trees = least ? W.trees : undefined,
+    // A post is thinner than the points are apart: their number stays the same while it goes in deeper and deeper. So of trunks and posts it is the depth that counts.
+    bark = (X: number, Z: number, turn: number) => trees!.inside(X, y, Z, -Math.sin(turn), -Math.cos(turn), length, width), held = trees ? bark(p[0], p[2], was) + 0.0005 : 0,
+    fits = (X: number, Z: number, turn: number) => fouls(W, X, y, Z, turn, length, width) <= least && (!trees || bark(X, Z, turn) <= held);
   if (fits(x, z, yaw)) return;
   if (fits(x, z, was)) return { x, z, yaw: was, stops: false, aside: 0, inside: least > 0 };
   // Never farther aside than it goes ahead in this step: a car that hardly moves does not creep along a wall sideways.
@@ -322,11 +329,26 @@ export function integrateVehicle<T extends DrivingState>(
   const water = W.waterHeight?.(x, z) ?? -Infinity,
     floor = Math.max(W.groundHeight(x, z, p[1] + 0.64, true), course ? course.top(x, z, p[1] + 0.64) : -Infinity);
   const front = Math.sign(v.speed) * Math.max(0, h.length - h.width);
-  let blocked = W.blocked?.(x + dx * front, p[1], z + dz * front, h.width, 1.5, true);
+  // A hull is round and rides on water: at a trunk in a flooded park it glances off, turns aside and goes on.
+  if (boat && W.trees) {
+    const t = W.trees, half = h.length - h.width;
+    let deep = 0;
+    for (const k of [half, 0, -half, half]) {
+      if (t.nearest(x + dx * k, p[1], z + dz * k, h.width) < 0) continue;
+      const push = h.width - t.distance + 0.002, aside = t.nx * dz - t.nz * dx;
+      x += t.nx * push;
+      z += t.nz * push;
+      if (k) v.yaw += Math.max(-0.05, Math.min(0.05, (aside * push) / k));
+      deep = Math.max(deep, -(t.nx * vx + t.nz * vz));
+    }
+    // What went straight into the bark is lost.
+    if (deep > 0) v.speed *= 1 - Math.min(0.5, (0.5 * deep * deep) / (vx * vx + vz * vz + 1));
+  }
+  let blocked = W.blocked?.(x + dx * front, p[1], z + dz * front, h.width, 1.5, true, boat);
 
   if (blocked && impact && Math.abs(v.speed) > 4) {
     impact(v, dx, dz, vx, vz);
-    blocked = W.blocked?.(x + dx * front, p[1], z + dz * front, h.width, 1.5, true);
+    blocked = W.blocked?.(x + dx * front, p[1], z + dz * front, h.width, 1.5, true, boat);
   }
   if (course && !blocked)
     for (const side of [0, -0.7, 0.7])

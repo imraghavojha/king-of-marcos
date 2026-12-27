@@ -36,6 +36,7 @@ import { person } from './person.ts';
 import { pool, worker } from './pool.ts';
 import { Lens, project, type Eye } from './view.ts';
 import { HANDS, Stage } from './witness.ts';
+import { GHOSTS } from '../../src/sim/ghost-trunks.ts';
 import { TALL } from '../../src/shared/under.ts';
 import { CLIMBS } from '../../content/missions/16-first-day/places.ts';
 
@@ -84,6 +85,8 @@ export function thing(w: World, x: number, y: number, z: number, r: number, h: n
   const car = w.lot?.overlap(x, y, z, r, h);
   if (car) return { what: `parked car ${car.home.id}` };
   if (w.blocked(x, y, z, r, h, true)) {
+    // Trees and posts are measured by themselves, round and to the centimetre, whether the rules know them or not: see walls(). So a count before and one after can be compared.
+    if (w.post >= 0) return null;
     if (w.stopped < 0) return { what: 'kerb, wall or trunk of the ground' };
     const { panel: p, b } = w.boxes[w.stopped];
     return { what: `${p.furnishing ? 'furniture' : p.kind} (${p.build}) of ${b}`, furniture: !!p.furnishing };
@@ -349,8 +352,14 @@ export class Contact {
     const line = b.box ? [-0.9, -0.45, 0, 0.45, 0.9].map((k) => k * b.box![1]) : b.shape === 'rider' ? [-1, -0.6, -0.2, 0.2, 0.6, 1, 1.4] : [0];
     let post: ReturnType<Posts['at']> = null;
     for (const f of line) { const p = this.posts.at(x - s * f, y, z - c * f); if (p && (!post || p.deep > post.deep)) post = p; }
-    const half = b.box ? b.box[0] : b.shape === 'rider' ? TRUNK : MAN;
-    if (post && post.deep + half > 0.1) this.note('wall', t, b, `${post.post.what}, only drawn`, post.deep + half, b.box || b.shape === 'rider' ? post.deep + half > 0.25 : post.deep > 0);
+    if (b.box && post) {
+      // Of a vehicle: its own box, to the centimetre. As a row of circles it was half its width longer at each end, and a nose that stops at the bark counted as 0.8 m deep.
+      const dx = post.post.x - x, dz = post.post.z - z, over = Math.abs(dx * c - dz * s) - b.box[0], far = Math.abs(dx * s + dz * c) - b.box[1], deep = post.post.r - (Math.hypot(Math.max(0, over), Math.max(0, far)) || Math.max(over, far));
+      if (deep > 0.1) this.note('wall', t, b, `${post.post.what}, only drawn`, deep, deep > 0.25);
+      post = null;
+    }
+    const half = b.shape === 'rider' ? TRUNK : MAN;
+    if (post && post.deep + half > 0.1) this.note('wall', t, b, `${post.post.what}, only drawn`, post.deep + half, b.shape === 'rider' ? post.deep + half > 0.25 : post.deep > 0);
     if (b.box) {
       // Its own body is in the list of cars, so only what stands is asked.
       let deep = 0, name = '', part: number | undefined;
@@ -599,14 +608,18 @@ export function table(games: readonly Played[], most = 10): string {
 
 export async function contact(args: string[]): Promise<number> {
   const option = (name: string, or = '') => { const i = args.indexOf(`--${name}`); return i < 0 ? or : args[i + 1]; }, at = args.indexOf('--table');
-  if (at >= 0) { console.log(table(args.slice(at + 1).filter((f) => !f.startsWith('--')).flatMap((f) => JSON.parse(readFileSync(f, 'utf8')) as Played[]).map((g) => ({ ...g, cases: handed(g.cases) })))); return 0; }
-  const named = args.filter((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--')), missions = named[0] === 'all' ? CAMPAIGN : CAMPAIGN.filter((id) => named.some((n) => id === n || id.startsWith(`${n.padStart(2, '0')}-`)));
+  const named = args.filter((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--'));
+  // Trunks that a scripted vehicle may still pass. Empty by Sunday 27 December, 09:00.
+  const ghosts = () => { const list = GHOSTS.filter((g) => !named.length || named.includes('all') || named.some((n) => g.mission.startsWith(n.padStart(2, '0').slice(0, 2)))); console.log(`\nGhost trunks left: ${list.length}${list.map((g) => `\n- ${g.mission}: trunk ${g.trunk}, ${g.what} (${g.owner})`).join('')}`); };
+  if (at >= 0) { console.log(table(args.slice(at + 1).filter((f) => !f.startsWith('--')).flatMap((f) => JSON.parse(readFileSync(f, 'utf8')) as Played[]).map((g) => ({ ...g, cases: handed(g.cases) })))); ghosts(); return 0; }
+  const missions = named[0] === 'all' ? CAMPAIGN : CAMPAIGN.filter((id) => named.some((n) => id === n || id.startsWith(`${n.padStart(2, '0')}-`)));
   if (!missions.length) { console.error(`Which mission? npm run lab -- contact 01\n${CAMPAIGN.join('\n')}`); return 2; }
   const minutes = Number(option('minutes', '25')), act = option('act'), write = (games: Played[]) => { const file = option('out') || (process.env.OUT_DIR ? join(process.env.OUT_DIR, `contact-${missions.length > 1 ? 'all' : missions[0]}-${games.length > 1 ? 'games' : `${games[0]?.crew}-${games[0]?.seed}`}.json`) : ''); if (file) writeFileSync(file, JSON.stringify(games)); };
   if (option('seed')) {
     const one = await play({ mission: missions[0], seed: Number(option('seed')), crew: Number(option('crew', '1')), minutes, houses: !args.includes('--no-houses') && !args.includes('--look'), ...(args.includes('--look') && { look: option('look').split(',') }), ...(act && { act }) }, await levelFor(missions[0]), Number(process.env.CONTACT_SECONDS) || 2000);
     write([one]);
     console.log(`${(one.ticks / 1800).toFixed(1)} min in ${one.seconds} s\n${table([one])}`);
+    ghosts();
     return 0;
   }
   const crews = option('crews', '4').split(',').map(Number).filter((n) => n > 1);
@@ -614,6 +627,7 @@ export async function contact(args: string[]): Promise<number> {
   await pool<Turn, Played>(fileURLToPath(import.meta.url), turns, simBuild(), (t, r) => { done.push(r); console.error(`${t.mission} ${t.crew} seed ${t.seed}: ${(r.ticks / 1800).toFixed(1)} min in ${r.seconds} s, ${r.cases.length} cases${r.stopped ? `, stopped: ${r.stopped}` : ''}${!r.stage.startsWith('yes') ? `, stage: ${r.stage}` : ''}`); }, true);
   write(done);
   console.log(table(done));
+  ghosts();
   return 0;
 }
 

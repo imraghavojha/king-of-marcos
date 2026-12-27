@@ -462,8 +462,11 @@ function solid(W: VehicleWorld, x: number, y: number, z: number, r: number, a: n
 /** Which way the wall faces that somebody has run into who went along mx, mz. */
 function facing(W: VehicleWorld, x: number, y: number, z: number, r: number, mx: number, mz: number) {
   way.x = -mx; way.z = -mz;
-  if (!W.ray || !W.normal) return;
   let near = r + 1.4;
+  // A trunk is round: it throws him off to the side on which he meets it.
+  const t = W.trees;
+  if (t && t.nearest(x, y, z, near) >= 0 && t.nx * mx + t.nz * mz < -0.05) { near = Math.max(0.01, t.distance); way.x = t.nx; way.z = t.nz; }
+  if (!W.ray || !W.normal) return;
   for (let k = 0; k < 5; k++) for (let e = 0.55; e < 1.4; e += 0.7) {
     // Ahead, half left, half right, left, right.
     const co = k === 0 ? 1 : k < 3 ? 0.7071 : 0.1736, si = k === 0 ? 0 : (k % 2 ? 1 : -1) * (k < 3 ? 0.7071 : 0.9848);

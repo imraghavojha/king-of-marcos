@@ -32,6 +32,8 @@ export interface WorldQuery {
   /** Highest support below a piece, using the local collision grid when available. `bare`: only ground and buildings, nothing that moves. */
   floorBelow?(x: number, z: number, maxY: number, bare?: boolean): number;
   raycast(origin: Vec3, direction: Vec3, maxDistance: number): Hit | null;
+  /** How far to the bark of the first tree or post on a line, at most `maxDistance`. raycast() goes past them, because the lens does. */
+  bark?(origin: Vec3, direction: Vec3, maxDistance: number): number;
 }
 
 /** This machine's own player, predicted ahead of the snapshot. Draw this one from here, everyone else from the snapshot. */

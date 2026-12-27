@@ -2,6 +2,7 @@ import { manned } from '../shared/solid.ts';
 import { inPool, poolLevel } from './pool.ts';
 import type { ParkedChange, ParkedFile, ParkingArea } from '../shared/parked.ts';
 import { Parking } from './parking.ts';
+import { Trees, roundThings } from '../shared/trunks.ts';
 import type { VehicleState } from '../shared/types.ts';
 import { vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 import { onDeck } from './water.ts';
@@ -310,6 +311,28 @@ export class World implements MovementWorld {
   syncParked(changes: readonly ParkedChange[]) {
     this.lot?.sync(changes);
   }
+  /** Every tree of the town, and every post in its streets. Solid as long as it stands. */
+  trees?: Trees;
+  /** `ghosts`: trunks that have no body in this mission (ghost-trunks.ts). */
+  installTrees(file: ArrayBufferLike, props?: ArrayBufferLike, ghosts: readonly number[] = [], gone?: Mission['felled']) {
+    const trees = (this.trees = new Trees(roundThings(file, props), gone));
+    trees.onFell = () => this.syncTrees(trees.felled);
+    for (const id of ghosts) this.trees.ghosts.add(id);
+    this.revision++;
+  }
+  /** Exactly these stems lie. The map looks again at the places that have changed. */
+  syncTrees(felled: number[]) {
+    const t = this.trees;
+    if (!t) return;
+    const changed = t.sync(felled);
+    if (!changed.length) return;
+    this.revision++;
+    for (const i of changed) {
+      const x = t.data[i * 6], z = t.data[i * 6 + 2], r = t.data[i * 6 + 3] + 0.4;
+      this.columns?.forget(this, x, z, r);
+      if (this.land) { this.land.columns.forget(this, x, z, r); this.stale.push([x - r, z - r, x + r, z + r]); }
+    }
+  }
   parkedAt(x: number, y: number, z: number, r: number) {
     return this.lot?.overlap(x, y, z, r, 1.5)?.home.id ?? -1;
   }
@@ -534,9 +557,13 @@ export class World implements MovementWorld {
   }
 /** The box that blocked() found last, or -1 when it was a car, a boat, the ground or nothing. */
   stopped = -1;
+  /** The trunk that blocked() found last, or -1. */
+  post = -1;
   /** `eye`: for the lens, which does not mind a rail. */
   blocked(x: number, y: number, z: number, r: number, h: number, sceneryOnly = false, eye = false) {
-    this.stopped = -1;
+    this.stopped = this.post = -1;
+    // The lens looks past trunks: the picture takes them away before it.
+    if (this.trees && !eye && (this.post = this.trees.hit(x, y, z, r, h)) >= 0) return true;
     if (!sceneryOnly && this.lot?.overlap(x, y, z, r, h)) return true;
     if (this.course && !sceneryOnly && this.course.overlap(x, y, z, r, h, eye) > 0.03) return true;
     if (!sceneryOnly && this.boats)
@@ -694,6 +721,17 @@ export class World implements MovementWorld {
       }
     }
     return hit;
+  }
+  /**
+   * Does something stop a shot or a blast on its way? covered(), and trunks and posts as well, from this radius on. Only for what flies: a trunk hides nobody from
+   * anybody's eyes, and whoever sees somebody past a trunk needs no other way to him, or he would change his mind with every step.
+   */
+  stops(x: number, y: number, z: number, X: number, Y: number, Z: number, ignore = -1, source = -1, thick = 0) {
+    if (this.trees) {
+      const dx = X - x, dy = Y - y, dz = Z - z, d = Math.sqrt(dx * dx + dy * dy + dz * dz), i = d > 0.01 ? this.trees.ray(x, y, z, dx / d, dy / d, dz / d, d) : -1;
+      if (i >= 0 && this.trees.data[i * 6 + 3] >= thick) return true;
+    }
+    return this.covered(x, y, z, X, Y, Z, ignore, -1, source);
   }
   covered(x: number, y: number, z: number, X: number, Y: number, Z: number, ignore = -1, ignoreCar = -1, source = -1) {
     const dx = X - x,

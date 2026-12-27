@@ -714,7 +714,8 @@ test('the crossbows at the end of the causeway look at whoever makes noise, not 
     const post = g.s.army.groups.indexOf('post'), a = g.s.army;
     assert.ok(post >= 0 && heard.includes('post/seen'), 'nobody stands there');
     let shots = 0;
-    for (let i = 0; i < 300; i++) {
+    // Whose turn it is first is chance: the first bolt comes after 8 to 14 seconds, whatever the seed.
+    for (let i = 0; i < 480; i++) {
       s.step(g.s.players.map((p, n) => ({ seq: 0, moveX: 0, moveY: 0, yaw: Math.PI, pitch: 0.6, buttons: n === 0 && loud && i % 20 === 0 ? Button.fire : 0, weaponSlot: 0 })));
       for (let k = 0; k < a.view.count; k++) if (a.group[k] === post && a.wind[k] === 1) shots++;
     }

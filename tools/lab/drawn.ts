@@ -16,28 +16,33 @@ import { ROOT } from './level.ts';
 
 const read = (path: string): ArrayBuffer | null => { const file = join(ROOT, 'assets/built', path); if (!existsSync(file)) return null; let b: Buffer = readFileSync(file); if (b[0] === 0x1f && b[1] === 0x8b) b = gunzipSync(b); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
 
-export interface Post { what: string; x: number; y: number; z: number; r: number; high: number }
+export interface Post { id: number; what: string; x: number; y: number; z: number; r: number; high: number }
 /** Radius at the height of a hip, by kind of street furniture, as geometry.ts of the terrain draws it. */
 const STREET: Record<number, [string, number, number]> = { 0: ['mast of a traffic light', 0.12, 7.8], 1: ['power pole', 0.142, 8.6], 2: ['street lamp', 0.09, 8], 3: ['hydrant', 0.13, 0.8], 5: ['lamp post', 0.07, 4.8], 6: ['parking meter', 0.05, 1.4] };
 /** Everything thin and upright that stands in the open and that the simulation does not know. */
 export class Posts {
   private readonly cells = new Map<number, Post[]>();
   count = 0; known = 0;
+  /** The rules may know the trees and posts themselves (shared/trunks.ts). What lies is gone, and so is what the mission took away. */
+  private readonly trees: World['trees'];
   constructor(w: World) {
+    this.trees = w.trees; w.trees = undefined;
     const add = (p: Post) => {
       // Somebody may have given it a box since.
       if (w.blocked(p.x, p.y + 0.45, p.z, 0.02, 0.6, true)) { this.known++; return; }
       const k = this.key(p.x, p.z), l = this.cells.get(k); if (l) l.push(p); else this.cells.set(k, [p]); this.count++;
     };
+    let trees = 0;
     const trunks = read('vegetation/trunks.bin'), props = read('city/ground/props.bin');
-    if (trunks) { const t = readTrunks(trunks); for (let i = 0; i < t.count; i++) { const [x, y, z, r, high] = t.data.subarray(i * 6, i * 6 + 5); if (r > 0.05) add({ what: 'tree trunk', x, y, z, r, high }); } }
-    if (props) { const d = new Float32Array(props); for (let i = 0; i < d.length; i += 8) { const s = STREET[d[i + 5]]; if (s) add({ what: s[0], x: d[i], y: d[i + 1], z: d[i + 2], r: s[1], high: s[2] }); if (d[i + 5] === 4) add({ what: 'sign post', x: d[i], y: d[i + 1], z: d[i + 2], r: 0.06, high: 3.9 }); } }
+    if (trunks) { const t = readTrunks(trunks); trees = t.count; for (let i = 0; i < t.count; i++) { const [x, y, z, r, high] = t.data.subarray(i * 6, i * 6 + 5); if (r > 0.05) add({ id: i, what: 'tree trunk', x, y, z, r, high }); } }
+    if (props) { const d = new Float32Array(props); for (let i = 0; i < d.length; i += 8) { const s = STREET[d[i + 5]]; if (s) add({ id: trees + i / 8, what: s[0], x: d[i], y: d[i + 1], z: d[i + 2], r: s[1], high: s[2] }); if (d[i + 5] === 4) add({ id: trees + i / 8, what: 'sign post', x: d[i], y: d[i + 1], z: d[i + 2], r: 0.06, high: 3.9 }); } }
+    w.trees = this.trees;
   }
   private key(x: number, z: number) { return Math.floor(x / 4) + 65536 * Math.floor(z / 4); }
   /** The post whose surface is nearest to this point, and how deep the point is in it: negative outside. */
   at(x: number, y: number, z: number): { post: Post; deep: number } | null {
     let best: { post: Post; deep: number } | null = null;
-    for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) for (const p of this.cells.get(this.key(x + i * 4, z + k * 4)) ?? []) { if (y > p.y + p.high || y < p.y - 1.5) continue; const deep = p.r - Math.hypot(p.x - x, p.z - z); if (!best || deep > best.deep) best = { post: p, deep }; }
+    for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) for (const p of this.cells.get(this.key(x + i * 4, z + k * 4)) ?? []) { if (y > p.y + p.high || y < p.y - 1.5 || (this.trees && !this.trees.there(p.id))) continue; const deep = p.r - Math.hypot(p.x - x, p.z - z); if (!best || deep > best.deep) best = { post: p, deep }; }
     return best;
   }
 }

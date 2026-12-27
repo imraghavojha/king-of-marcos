@@ -9,7 +9,7 @@ import { DrivePredictor, Predictor } from './predict.ts';
 import { carried, carryRiders } from './riders.ts';
 import type { NetTransport } from './transport.ts';
 
-type Ground = Pick<Snapshot, 'parked' | 'course' | 'heroSets' | 'ladders' | 'flood'>;
+type Ground = Pick<Snapshot, 'parked' | 'course' | 'heroSets' | 'ladders' | 'flood' | 'felled'>;
 
 /**
  * What this machine knows about the ground the player moves on, and where that puts the player. The simulation answers later and
@@ -46,6 +46,7 @@ export class Mirror {
   ground(now: Ground, vehicles: Snapshot['vehicles'], players: Snapshot['players']) {
     const { world, cityIndex } = this.level;
     world.syncParked(now.parked ?? []);
+    world.syncTrees([...(now.felled ?? [])]);
     if (world.course && now.course) world.course.state = now.course;
     if (now.ladders) world.ladderState = now.ladders;
     if (now.flood && world.ground) Object.assign(world.ground.flood, now.flood);

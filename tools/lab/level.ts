@@ -10,6 +10,7 @@ import { cutGround, INDEX_PATH, tilePath } from '../../src/shared/city-load.ts';
 import { GROUND_PATH, loadHeight } from '../../src/shared/height.ts';
 import { missionTiles } from '../../src/shared/mission-tiles.ts';
 import { PARKED_PATH, type ParkedFile } from '../../src/shared/parked.ts';
+import { PROPS_PATH, TRUNKS_PATH } from '../../src/shared/trunks.ts';
 import { steadyMath } from '../../src/lab/math.ts';
 import type { Mission, SimOptions } from '../../src/sim/index.ts';
 
@@ -23,11 +24,12 @@ const json = <T>(path: string) => JSON.parse(new TextDecoder().decode(read(path)
 /** The same level the browser and the server load. Ground is new each time, because a flood changes it. */
 export async function levelFor(id: string, campaign?: Campaign): Promise<() => SimOptions & { mission: Mission }> {
   const mission = await missionFor(id, campaign), cityIndex = json<CityIndex>(INDEX_PATH), parked = json<ParkedFile>(PARKED_PATH);
-  const tiles = missionTiles(cityIndex, mission).map((name) => read(tilePath(name))), heights = read(GROUND_PATH);
+  const tiles = missionTiles(cityIndex, mission).map((name) => read(tilePath(name))), heights = read(GROUND_PATH), // TREES=0: the same games without solid trees and posts, for a count before and after on the same code.
+    [trunks, props] = process.env.TREES === '0' ? [] : [read(TRUNKS_PATH), read(PROPS_PATH)];
   return () => {
     const ground = loadHeight(heights.slice(0));
     cutGround(ground, cityIndex.cuts ?? []);
-    return { mission, ground, tiles, parked, cityIndex };
+    return { mission, ground, tiles, parked, trunks, props, cityIndex };
   };
 }
 
@@ -46,7 +48,7 @@ function cityBuild(): string {
   const root = join(ROOT, 'assets/built'), tiles = `${CITY_ROOT}/tiles`;
   let names: string[] = [];
   try { names = readdirSync(join(root, tiles)).filter((f) => f.endsWith('.bin')).sort().map((f) => `${tiles}/${f}`); } catch { /* No city here. */ }
-  const paths = [INDEX_PATH, PARKED_PATH, GROUND_PATH, ...names], stats = paths.map((p) => statSync(join(root, p), { throwIfNoEntry: false }));
+  const paths = [INDEX_PATH, PARKED_PATH, GROUND_PATH, TRUNKS_PATH, PROPS_PATH, ...names], stats = paths.map((p) => statSync(join(root, p), { throwIfNoEntry: false }));
   const stamp = paths.map((p, i) => `${p} ${stats[i]?.size} ${stats[i]?.mtimeMs}`).join();
   if (city?.stamp !== stamp) {
     const hash = createHash('sha1');

@@ -172,6 +172,8 @@ export interface Snapshot {
   /** Which big pieces have begun to move, and what is shut. Where they are follows from course.ts. */
   course?: import('./course.ts').CourseState;
   ladders?: number[];
+  /** Trees and posts that lie: number (see shared/trunks.ts) and direction in hundredths of a radian, 0 is +z. The picture shows exactly these. */
+  felled?: number[];
   /** `on`: the vehicle in whose bed it stands. */
   tanks?: {position:Vec3;velocity:Vec3;on?:EntityId}[];
   /** Soldiers with a wound that lasts, or who have given up. Bits of `what` in src/sim/BODY.md. */

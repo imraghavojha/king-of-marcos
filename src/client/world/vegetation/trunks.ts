@@ -1,20 +1,12 @@
-import { clearSteps } from './alkek.ts';
-
-/** Trunk collision. Plain data and maths with no three.js or DOM, so the simulation can use it as it is. */
-export interface Trunks {
-  count: number;
-  /** Per trunk: x, ground y, z, radius, height, strength (1 is a typical hardwood). */
-  data: Float32Array;
-  cells: Map<number, number[]>;
-}
+import { trunkRows, type Trunks as Rows } from '../../../shared/trunks.ts';
+export { breakEnergy } from '../../../shared/trunks.ts';
+/** What the picture asks about trunks. What is solid, and which stem breaks, is decided in src/shared/trunks.ts and src/sim/trees.ts. */
+export interface Trunks extends Rows { cells: Map<number, number[]> }
 const CELL = 16;
 const key = (x: number, z: number) => (Math.floor(x / CELL) + 4096) * 16384 + Math.floor(z / CELL) + 4096;
 
 export function readTrunks(buffer: ArrayBuffer): Trunks {
-  const [magic, count, stride] = new Uint32Array(buffer, 0, 4);
-  if (magic !== 0x54474556 || stride !== 6) throw new Error('Not a trunk file');
-  const data = new Float32Array(buffer, 16, count * stride), cells = new Map<number, number[]>();
-  clearSteps(data, 6);
+  const { count, data } = trunkRows(buffer), cells = new Map<number, number[]>();
   for (let i = 0; i < count; i++) { const k = key(data[i * 6], data[i * 6 + 2]); const c = cells.get(k); if (c) c.push(i); else cells.set(k, [i]); }
   return { count, data, cells };
 }
@@ -28,9 +20,6 @@ export function nearTrunks(t: Trunks, x: number, z: number, radius: number, visi
     }
   }
 }
-
-/** Energy in joules that snaps a trunk. Grows with the cube of its width, as bending strength does. */
-export const breakEnergy = (radius: number, strength: number) => 4.2e7 * strength * radius ** 3;
 
 /** First trunk hit by a ray, or null. */
 export function rayTrunks(t: Trunks, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, max: number): { index: number; distance: number } | null {
