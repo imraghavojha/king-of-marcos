@@ -1,1 +1,0 @@
-[["columns of the covered drive", "^porch\\.-?[0-9]", 3], ["columns of the ground floor", "^(col0|hallcol)", 60], ["columns along the south corridor", "^(col0|hallcol)\\..*\\.-1\\.4$|^col0\\..*\\.0\\.6$|^hallcol", 12], ["columns under the flat ceiling", "^col1", 6]]

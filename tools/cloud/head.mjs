@@ -11,6 +11,13 @@ const asked = JSON.parse(readFileSync('tools/cloud/inputs.json', 'utf8')), core 
 const root = existsSync('assets/built') ? join(realpathSync('assets/built'), '../..') : process.cwd(), here = (f) => join(root, f);
 const has = existsSync(here('.cloud-core')) ? readFileSync(here('.cloud-core'), 'utf8').trim() : 'none';
 if (has !== core.sha256) wrong.push(`packs ${has.slice(0, 8)}, wanted ${core.sha256.slice(0, 8)} (${core.release})`);
+// Two sets of houses since 26 December, 13:00: "rails" (stair rails, the machine hall, the new arena) and "plain" (before). A tree says itself which it is made for:
+// only code for the new houses knows noRails. A game with the other houses still plays, with people on stairs that are not there, and its numbers look like any others.
+const needs = (() => { try { return readFileSync('tools/city/buildings/overrides.json', 'utf8').includes('noRails') ? 'rails' : 'plain'; } catch { return 'plain'; } })(), gets = asked.houses ?? 'plain';
+if (needs !== gets) {
+  console.log(`REFUSED, this code does not fit these houses: the code is made for the ${needs === 'rails' ? 'NEW houses (from 26 December 13:00)' : 'OLD houses (before 26 December 13:00)'}, the order was sent with the ${gets === 'rails' ? 'new' : 'old'} ones. No numbers from a mixed pair. ${needs === 'plain' ? 'Base is the 13:00 join now; whoever needs the old side' : 'Whoever sends this'} takes tools/cloud/send.sh from origin/cloud/next, it chooses the right houses by itself.`);
+  process.exit(75);
+}
 const said = [];
 for (const [file, sum] of Object.entries(asked.sums ?? {})) {
   if (!existsSync(here(file))) { wrong.push(`${file} is missing`); continue; }

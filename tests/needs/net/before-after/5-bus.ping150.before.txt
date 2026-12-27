@@ -1,3 +1,0 @@
-# 08-command-performance --act page --minutes 0.7 --ping 150, before
-  PULL put somewhere                 4  >5cm     4  >30cm    4  middle 57.55  worst 58.17
-  JERKS a minute: on foot 0, riding 203.7 in 1.2 minutes, worst 5.02 m

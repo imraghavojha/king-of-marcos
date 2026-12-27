@@ -1,4 +1,0 @@
-# cloth
-cotton_jersey stretch_poplin knitted_fleece polar_fleece denim_fabric terry_cloth rough_linen ribbed_corduroy wool_boucle gingham_check jogging_melange poly_wool_herringbone waffle_pique_cotton fabric_leather_02 dirty_carpet curly_teddy_natural
-# wood
-oak_veneer_01 black_walnut_veneer_02 kitchen_wood white_maple_veneer wood_table plywood

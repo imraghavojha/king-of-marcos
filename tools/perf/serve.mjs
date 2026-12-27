@@ -1,7 +1,0 @@
-// A small file server for measuring builds: node tools/perf/serve.mjs <port> <folder> [reports]. With the game's isolation headers, and lab recordings under /lab/reports.
-import { createServer } from 'node:http'; import { createReadStream, existsSync, statSync } from 'node:fs'; import { extname, join } from 'node:path';
-const [port, dir, reports = 'reports'] = process.argv.slice(2), mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
-createServer((q, r) => {
-  const p = decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/^\/$/, '/index.html'), lab = p.startsWith('/lab/reports/'), f = lab ? join(reports, p.slice(13)) : join(dir, p); if (p.includes('..') || !existsSync(f) || !statSync(f).isFile()) return r.writeHead(404).end();
-  const size = statSync(f).size, m = /^bytes=(\d+)-(\d*)$/.exec(q.headers.range ?? ''), a = m ? +m[1] : 0, b = m?.[2] ? +m[2] : size - 1; r.writeHead(m ? 206 : 200, { 'Content-Type': mime[extname(f)] ?? 'application/octet-stream', 'Content-Length': b - a + 1, 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp', 'Cross-Origin-Resource-Policy': 'same-origin', ...(m ? { 'Content-Range': `bytes ${a}-${b}/${size}` } : {}) }); createReadStream(f, { start: a, end: b }).pipe(r);
-}).listen(+port, '127.0.0.1');

@@ -1,7 +1,0 @@
-# Named places in the world, for the mission and for the walk test. Runs inside model.py.
-pl = kit.place; X = lambda F, u, v, z: (*F(u, v), z)
-for n, p, note in (("Canopy", X(T_, 0, 1.6, L[0]), "between the grey boxes"), ("Walk to the court", X(T_, 0, 9.0, 1.36), ""), ("Square", X(SQ, 0, -0.6, 1.76), "tables and benches"), *((k, (*p, land(*p)), "") for k, p in FEET.items())): pl("Outside", n, p, note)
-for n, p, note in (("Desk", X(DC, 0, 4.4, Z), "in front of the bow of birch"), ("Behind the desk", X(DC, 0, 1.4, Z), "STAY CARDS on the counter"), ("Maroon wall", X(MW, 0, 1.8, Z), "ALAMITO in birch"), ("Board", X(MB, 0, 1.8, Z), "WHO IS STILL HERE"), ("Lifts", X(T_, 4.6, -4.5, Z), "out of order"),
-                   ("Lounge, the red bow", X(SC, 0, 0.95, Z), "under the tubes of light"), ("Lounge, by the glass", X(LF, 5.6, 6.3, Z), ""), ("Kitchen, at the stone", X(KF, KU - 1.7, -4.0, Z), "two steel hoods"), ("Kitchen, long table", X(KF, 0.75, -4.2, Z), "twelve places"), ("Laundry", X(B.F, 2.2, 5.2, Z), "two rows of washers"), ("Post room", X(A.F, 4.9, -5.2, Z), "parcels held for January")): pl("Ground floor", n, p, note)
-for k in range(1, 7): pl("Floor lounges", f"Level {k + 1}, by the glass", X(FL, 0.6, 1.0 if k % 3 != 2 else 3.4, L[k]), ("television", "study tables", "game table")[(k - 1) % 3]); pl("Floor lounges", f"Level {k + 1}, at the board", X(GM, -4.0, 8.4, L[k]), "")
-named("Alamito Hall", (("a", "west wing"), ("b", "north-east wing")))

@@ -1,5 +1,0 @@
-[out:json][timeout:180];
-(way(29.8745,-97.9625,29.9025,-97.8975);
-node[~"^(name|natural|barrier|highway|railway|crossing|amenity|shop|tourism|traffic_signals)$"~"."](29.8745,-97.9625,29.9025,-97.8975);
-rel["type"="multipolygon"](29.8745,-97.9625,29.9025,-97.8975););
-out geom;

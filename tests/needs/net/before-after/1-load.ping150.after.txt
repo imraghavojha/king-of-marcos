@@ -1,7 +1,0 @@
-# 14-office-hours --ping 150 --minutes 2 --pulls, after 1-load + 1b-dragged-on-the-load
-  PULL on a moving piece           122  >5cm    35  >30cm   16  middle 0.03  worst 0.75
-  PULL downed                       42  >5cm    42  >30cm   33  middle 0.40  worst 2.25
-  PULL put somewhere                35  >5cm    32  >30cm   21  middle 0.42  worst 33.81
-  PULL on foot                      13  >5cm    11  >30cm    0  middle 0.08  worst 0.14
-  PULL dragging                      7  >5cm     3  >30cm    0  middle 0.04  worst 0.12
-  JERKS a minute: on foot 11.9, riding 0 in 0 minutes, worst 2.36 m

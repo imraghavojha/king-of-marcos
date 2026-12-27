@@ -1,9 +1,0 @@
-Unzip this folder first, then open the Play file for your computer. The game opens in your browser. Chrome works best.
-Leave the small window open while you play. Close it to stop.
-
-Mac: the first time, the Mac may refuse to open the file. Go to System Settings, Privacy & Security, scroll down and
-choose Open Anyway.
-
-Windows: if a blue box appears, choose More info, then Run anyway.
-
-To join a friend, choose Join and paste the link they sent you.

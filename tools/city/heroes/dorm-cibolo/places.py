@@ -1,8 +1,0 @@
-# Named places in the world, for the mission and for the walk test. Runs inside model.py.
-pl = kit.place; X = lambda F, u, v, z: (*F(u, v), z)
-for n, p, note in (("Canopy", X(T_, MIDG, 2.4, ZP), "at the head of the front steps"), ("Court", (2.0, 10.0, land(2.0, 10.0)), "tables and benches"), *((k, (*p, land(*p)), "") for k, p in FEET.items())): pl("Outside", n, p, note)
-for n, p, note in (("Desk", X(DC, 0.0, 3.6, Z), "in front of the bow of birch"), ("Behind the desk", X(DC, 0, 1.1, Z), "STAY CARDS on the counter"), ("Maroon wall", X(MW0, 0, 1.8, Z), "CIBOLO in birch"), ("Board", X(by(B.F, -0.075, -3.6, "u-"), 0, 1.7, Z), "WHO COOKS WHEN"), ("Lifts", X(T_, 5.3, -6.2, Z), "out of order"),
-                   ("Long table, kitchen end", X(KF, TU, 1.6, Z), "laid for thirty"), ("Long table, glass end", X(KF, TU, 13.9, Z), "under the strings of light"), ("Glass room", (GR.x + 1.6, GR.y - 1.4, Z), "a red sofa, plants"), ("Kitchen, at the stone", X(KF, KU - 1.5, 4.1, Z), "two steel hoods"),
-                   ("Lounge, the red bow", X(SC, 0, 0.95, Z), "SUPPER AT SIX on the wall"), ("Lounge, by the glass", X(LF, 5.4, 6.4, Z), ""), ("Laundry", X(B.F, 2.2, -5.2, Z), "two rows of washers"), ("Post room", X(A.F, 2.2, 5.3, Z), "parcels held for January")): pl("Ground floor", n, p, note)
-for k in range(1, 7): pl("Floor lounges", f"Level {k + 1}, floor lounge", X(FL, 0.2, (3.3, 4.6, 4.6)[(k - 1) % 3], L[k]), ("study tables", "game table", "television")[(k - 1) % 3]); pl("Floor lounges", f"Level {k + 1}, at the board", X(MW0, 0, 1.6, L[k]), "")
-named("Cibolo Hall", (("a", "east wing"), ("b", "south wing")))

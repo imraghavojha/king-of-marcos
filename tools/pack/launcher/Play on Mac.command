@@ -1,2 +1,0 @@
-#!/bin/sh
-cd "$(dirname "$0")" && exec /usr/bin/perl launcher/serve.pl

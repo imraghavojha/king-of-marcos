@@ -1,7 +1,0 @@
-# 15-open-gym --act ride --minutes 1.2 --ping 20, before
-  PULL on a moving piece            50  >5cm    15  >30cm    0  middle 0.02  worst 0.10
-  PULL at the wheel                 35  >5cm    24  >30cm   13  middle 0.09  worst 1.91
-  PULL getting in or out            15  >5cm    15  >30cm   15  middle 0.92  worst 1.41
-  PULL put somewhere                 6  >5cm     6  >30cm    6  middle 47.52  worst 48.10
-  PULL on foot                       1  >5cm     1  >30cm    0  middle 0.08  worst 0.08
-  JERKS a minute: on foot 11.2, riding 30.6 in 2 minutes, worst 1.95 m
