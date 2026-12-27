@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { CHARACTERS, TICK_RATE } from '../../src/shared/constants.ts';
+import { blows } from '../../src/shared/blow.ts';
 import { Game } from '../../src/sim/index.ts';
 import office from '../../content/missions/14-office-hours/index.ts';
 import { areas, targets, TURN } from '../../content/missions/14-office-hours/places.ts';
 import { aimed, barrel, fired, forging, printing, stored } from '../../content/missions/14-office-hours/works.ts';
-import { loadAt, seat } from '../../content/missions/14-office-hours/crane.ts';
+import { Course } from '../../src/shared/course.ts';
+import { course, loadAt, ride, seat } from '../../content/missions/14-office-hours/crane.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
-// Mission 14 on flat, empty ground. The lab plays it in the real city.
+// The workshop rules use flat ground. The ride below uses the actual city.
 function start() {
   const g = new Game({ seed: 5, mission: office.id, players: [{ id: 0, name: '', character: 'raghav' }] }, { mission: office, capacity: 400 });
   g.runtime.act({ director: false });
@@ -26,7 +29,10 @@ const act = (g: Game) => g.s.objective?.id;
 const said = (events: SimEvent[], phase: string) => events.filter((e) => e.type === 'mission' && e.phase === phase).length;
 const use = (g: Game, id: string) => g.runtime.activate(g.mission.props!.findIndex((p) => p.id === id));
 /** Nobody who could walk up to the chain. */
-const clear = (g: Game) => { g.s.army.hp.fill(0, 0, g.s.army.view.count); };
+function clear(g: Game) {
+  const a = g.s.army;
+  for (let i = 0; i < a.view.count; i++) if (!a.view.engine[i]) a.hp[i] = 0;
+}
 const LAWN: Vec3 = [-728, 15.4, 66];
 /** The first act is over: they have come over the street on the crane, or on foot. */
 const past = (g: Game) => { g.runtime.act({ goto: 'forge' }); run(g, 0.1, areas.atrium.center); };
@@ -39,7 +45,11 @@ test('whoever gets into Ingram on foot and frees the prisoner has the mission th
   use(g, 'chain');
   run(g, 0.2, areas.atrium.center);
   assert.equal(act(g), 'forge');
+  const fuse = g.world.course!.state.calls!.find(b => b.at[0] === areas.forge.center[0])!;
+  assert.ok(fuse);
+  assert.equal(blows(g.world.course, fuse.hit - 60).filter(b => b.id === fuse.id).length, 1);
   const events = run(g, 12, areas.gallery3.center);
+  assert.equal(g.s.counters['boiler/burst'], fuse.hit);
   assert.equal(said(events, 'boiler/burst'), 1);
   assert.equal(act(g), 'store');
   assert.ok(!forging(g.runtime));
@@ -57,6 +67,9 @@ for (const [k, target] of targets.entries())
     past(g);
     run(g, 0.2, LAWN);
     clear(g);
+    const a = g.s.army, v = a.view, tower = v.engine.subarray(0, v.count).indexOf(4);
+    assert.ok(tower >= 0 && a.hp[tower] > 0);
+    const x = v.x[tower], z = v.z[tower];
     run(g, 0.1, LAWN);
     use(g, 'hoist');
     for (let s = 0; s < TURN + 8 && aimed(g.runtime) < k; s++) { clear(g); run(g, 1, LAWN); }
@@ -67,7 +80,20 @@ for (const [k, target] of targets.entries())
     const events = run(g, 3, LAWN);
     assert.ok(fired(g.runtime));
     assert.equal(said(events, 'gun/hits'), 1);
+    assert.equal(g.s.counters['gun/at'], k);
+    if (target.id === 'watch') {
+      assert.ok(a.hp[tower] <= 0, 'a direct hit destroys the watch');
+    } else {
+      assert.ok(a.hp[tower] > 0);
+      // Wake it after the shot. The rooftop tower must not chase anyone.
+      a.hp[tower]--;
+      a.passive[tower] = 0;
+    }
     run(g, 6, LAWN);
+    if (target.id !== 'watch') {
+      assert.ok(a.hp[tower] > 0);
+      assert.ok(Math.hypot(v.x[tower] - x, v.z[tower] - z) < 0.3, 'the watch moved after hitting ' + target.id);
+    }
     assert.equal(act(g), 'learned');
   });
 test('a man at the chain stops it, and it can be started again where it stopped', () => {
@@ -115,37 +141,114 @@ test('the store takes its window with it, once', () => {
   assert.ok(!stored(g.runtime));
 });
 
-test('the crane waits until somebody is on the load, goes once round, and ends in the forge', () => {
-  const g = start(), floor: Vec3 = [-791.2, 25, 266.8], events: SimEvent[] = [];
-  // The empty world has no Sima Hall: he is held on its floor, and then left to the load.
-  for (let i = 0; i < 30 * 5; i++) {
-    g.s.players[0].position = [...floor]; g.s.players[0].velocity = [0, 0, 0];
-    const to = loadAt(0);
-    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: Math.atan2(floor[0] - to[0], floor[2] - to[2]), pitch: 0, weaponSlot: 0, buttons: 0 });
-    events.push(...g.tick().events);
+test('the four corners stay underfoot until a single stop against the porch', () => {
+  // Measure where people actually stand, over 65 m from the rotation axis.
+  for (const side of [-1.3, 1.3]) for (const end of [-2, 2]) {
+    const feet = seat(side, end);
+    let last = loadAt(0, feet), speed = [0, 0, 0], strikes = 0;
+    for (let i = 1; i <= 23 * TICK_RATE; i++) {
+      const at = loadAt(i / TICK_RATE, feet), next = at.map((x, j) => (x - last[j]) * TICK_RATE);
+      const change = Math.hypot(next[0] - speed[0], next[2] - speed[2]);
+      if (i / TICK_RATE < 21.75) {
+        assert.ok(change <= 5 / TICK_RATE, 'slips at tick ' + i);
+        assert.ok(next[1] - speed[1] >= -9.81 / TICK_RATE, 'drops faster than gravity at tick ' + i);
+      }
+      if (change > 3.5) {
+        assert.ok(Math.abs(i / TICK_RATE - 21.77) < 0.05, 'hit far from the porch');
+        strikes++;
+      }
+      last = at;
+      speed = next;
+    }
+    assert.equal(strikes, 1);
   }
-  assert.equal(g.runtime.big, 'hook');
-  assert.equal(g.runtime.piece('load'), 0);
-  events.push(...run(g, 0.3, loadAt(0, seat(-0.4, 0.3))));
-  while (g.runtime.piece('load') < 16) events.push(...run(g, 0.1));
-  const p = g.s.players[0].position, there = loadAt(g.runtime.piece('load'));
-  assert.ok(Math.hypot(p[0] - there[0], p[2] - there[2]) < 3, p.map((v) => v.toFixed(1)).join() + ' and the load at ' + there.map((v) => v.toFixed(1)).join());
-  // The street is lower than the empty world's ground. Down there he is held on it.
-  events.push(...run(g, 9, loadAt(25, seat(0, 0))));
-  for (const id of ['out', 'round', 'rope', 'street', 'in']) assert.equal(said(events, 'big/' + id), 1, id);
-  events.push(...run(g, 14, [-655.5, -5, 230.6]));
-  assert.equal(said(events, 'big/over'), 1);
-  assert.equal(act(g), 'forge');
 });
-test('whoever jumps off the load in the street, a second before the door, goes through it all the same', () => {
-  const g = start();
-  // He has to look at it before it goes.
-  for (let i = 0; i < 30 * 5; i++) { g.s.players[0].position = [-791.2, 25, 266.8]; g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: Math.atan2(-791.2 - loadAt(0)[0], 266.8 - loadAt(0)[2]), pitch: 0, weaponSlot: 0, buttons: 0 }); g.tick(); }
-  for (let i = 0; i < 500 && g.runtime.piece('load') < 21.1; i++) run(g, 0.1, loadAt(Math.max(0, g.runtime.piece('load')), seat(-0.4, 0.3)));
-  assert.equal(g.runtime.big, 'in');
-  delete g.s.counters['crane/off/0'];
-  const p = g.s.players[0], off = loadAt(21.1);
-  p.position = [off[0] + 8, off[1], off[2] + 3];
-  const back = run(g, 1).findLast((e) => e.type === 'brought');
-  assert.ok(back, 'he stands in the street and hears it');
+
+test('the crane slings leave room for a jump as the drum slips', () => {
+  const deck = new Course(course), load = deck.piece('load');
+  deck.state.starts[load] = 1;
+  deck.now = 1 + 477;
+  // Seed 1, second tick of the jump. The capsule also needs clearance
+  // halfway through its split X and Z move, before it catches the deck.
+  for (const [u, v, w] of [[0.844, 0.466, -1.128], [1.026, 0.471, -0.939], [1, 1.3, -1]]) {
+    const local = seat(u, w);
+    local[1] = v;
+    const [x, y, z] = loadAt(477 / TICK_RATE, local);
+    assert.ok(deck.overlap(x, y, z, 0.31, 1.75) <= 0.03);
+  }
+});
+
+// From the open floor to the workshop. Only the initial position is set.
+// In particular there is no help at the gangway, the drop or the door.
+async function crossing(count: number, seed: number, idle = -1) {
+  const { levelFor } = await import('../../tools/lab/level.ts');
+  const level = await levelFor(office.id);
+  const players = Array.from({ length: count }, (_, id) => ({ id, name: '', character: CHARACTERS[id] }));
+  const g = new Game({ seed, mission: office.id, players }, level()), crew = g.s.players;
+  const events: SimEvent[] = [], deck = g.world.course!, load = deck.piece('load');
+  const aboard = new Set<number>(), through = new Set<number>();
+  crew.forEach((p, i) => {
+    p.position = [-791.2 - Math.floor(i / 2) * 1.15, 25, 266.6 + (i % 2) * 1.2];
+    p.yaw = -Math.PI / 2;
+  });
+  const waits = idle >= 0 ? [...crew[idle].position] : [];
+  let warned = false, rail = false, braced = false;
+  for (let k = 0; k < 45 * 30 && act(g) === 'site'; k++) {
+    const t = g.runtime.piece('load'), step = g.runtime.big;
+    if (k === 150) {
+      assert.equal(step, 'hook');
+      assert.equal(t, 0);
+    }
+    crew.forEach((p, i) => {
+      const here = deck.under(p.position, g.s.time) === load;
+      if (here && t > 19 && t < 21) aboard.add(i);
+      if (here && t > 20 && t < 21) {
+        const warning = blows(deck, g.s.time).some(b => b.piece === load && b.force === 1 && b.hit > g.s.time);
+        const hold = deck.handhold(p.position, g.s.time, 0.8);
+        warned ||= warning;
+        rail ||= hold !== null;
+        braced ||= warning && hold !== null;
+      }
+      if (p.position[2] < 237.4 && p.position[1] < -4.9 && !here) through.add(i);
+      const off = t > 23.95, board = step === 'hook' && k >= 150;
+      const target = off ? [-654.6 + (i % 2) * 1.1, -5.07, 235.85 + Math.floor(i / 2)] : loadAt(0, seat(i < 2 ? 1.1 : -0.9, i % 2 ? -0.8 : 1.2));
+      const dx = p.position[0] - target[0], dz = p.position[2] - target[2], d = Math.hypot(dx, dz);
+      const move = i !== idle && (off || board) && d > 0.2;
+      const r = deck.pose(load, g.s.time).r;
+      const yaw = move || !step ? Math.atan2(dx, dz) : Math.atan2(-r[6], -r[8]);
+      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: move ? Math.min(d, 1) : 0, yaw, pitch: 0, weaponSlot: 0, buttons: 0 });
+    });
+    events.push(...g.tick().events);
+    assert.ok(!g.s.retry && !g.s.acts.retries);
+    if (idle >= 0 && t > 1) assert.ok(Math.hypot(...crew[idle].position.map((x, k) => x - waits[k])) < 1, 'idle teammate stays on the roof');
+  }
+  assert.equal(events.filter(e => e.type === 'brought').length, 0);
+  for (const id of ['out', 'round', 'rope', 'street', 'in', 'over']) assert.equal(said(events, 'big/' + id), 1, id);
+  assert.ok(warned, 'a warning before the hit');
+  assert.ok(rail, 'a rail within 80 cm');
+  assert.ok(braced, 'the warned rider can reach a rail at the same time');
+  assert.equal(aboard.size, count - Number(idle >= 0));
+  assert.equal(through.size, aboard.size, crew.map(p => p.position.join()).join(' / '));
+  assert.equal(act(g), 'forge');
+}
+test('a rider boards on foot and walks off through the broken door', () => crossing(1, 5));
+test('all four can board and walk through the door', () => crossing(4, 5));
+test('an idle teammate stays behind without stopping the ride', () => crossing(2, 5, 1));
+
+test('off the load above the street, a rider falls and stays where he lands', () => {
+  const g = start(), p = g.s.players[0], deck = g.world.course!;
+  run(g, 1 / 30);
+  // Start partway through the street approach, already clear of the rail.
+  g.s.time = p.clock = deck.now = 634;
+  deck.state.starts[deck.piece('load')] = 1;
+  g.s.acts.big!.step = ride.steps.findIndex(step => step.id === 'in');
+  g.s.acts.big!.since = g.s.time;
+  const [x, , z] = loadAt(21.1);
+  p.position = [x + 8, 2, z + 3];
+  p.velocity = [0, 0, 0];
+  const fall = run(g, 0.2);
+  assert.ok(p.position[1] > 0 && p.position[1] < 2 && p.velocity[1] < 0);
+  fall.push(...run(g, 1.5));
+  assert.ok(!fall.some(e => e.type === 'brought'));
+  assert.ok(Math.hypot(p.position[0] - x - 8, p.position[1], p.position[2] - z - 3) < 0.1);
 });

@@ -1,3 +1,4 @@
+import { supperRay } from './supper.ts';
 // Is a place inside something one sees? The lens asks it of the plane on which the picture begins: a wall that this plane goes through is cut open, and one looks into it.
 // The simulation's own `blocked` is made for bodies and takes a floor for as thick as a step is high. Here every slab is exactly as large as it is drawn.
 import { faceCovers } from '../../shared/city-load.ts';
@@ -19,7 +20,7 @@ export function inside(world: World, p: Readonly<Vec3>): boolean {
     const y = p[1] - q.center[1], v = x * s + z * c, up = y * cp + v * sp, along = v * cp - y * sp; if (Math.abs(up) < q.half[1] + SKIN && Math.abs(along) < q.half[2] + SKIN && world.active(i) && faceCovers(q, u, isFlat(q.kind) ? along : up)) return true;
   }
   if (world.boxes && world.course && world.course.overlap(p[0], p[1] - 0.4, p[2], SKIN, 0.4 + SKIN, true) > 0.005) return true;
-  return awnings().at(p, undefined, world) || atLeaf(p[0], p[1], p[2], SKIN) || covered(p, UP, 0.12) < 0.12;
+  return supperRay(world, p, [0, 0, 0], 0.001, SKIN) === 0 || awnings().at(p, undefined, world) || atLeaf(p[0], p[1], p[2], SKIN) || covered(p, UP, 0.12) < 0.12;
 }
 /** Under the ground. In a cellar he is there himself: then only what the ground hides from him. */
 export function sunk(world: World, from: Vec3, p: Readonly<Vec3>): boolean {

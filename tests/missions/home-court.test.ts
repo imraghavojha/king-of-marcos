@@ -5,14 +5,14 @@ import { Game } from '../../src/sim/index.ts';
 import { hidden } from '../../src/sim/director.ts';
 import { problems } from '../../src/sim/population.ts';
 import { guideOf, led, startAt } from '../../src/lab/adapter.ts';
-import { toWorld } from '../../src/shared/course.ts';
+import { toLocal, toWorld } from '../../src/shared/course.ts';
 import { inTheWay, Lens, sight } from '../../tools/lab/view.ts';
 import { PACE } from '../../src/shared/gait.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { areas, court, held, inHall, LINE, row, seat, sides, start, table, WALK, type Side } from '../../content/missions/06-home-court/places.ts';
-import { HOLDS, LEANS } from '../../content/missions/06-home-court/army.ts';
+import { HOLDS, LEANS, unseen } from '../../content/missions/06-home-court/army.ts';
 import { boardAt, CLOCK, course, T } from '../../content/missions/06-home-court/board.ts';
 import { BARS, BELT, BOX, FRONT, HOOP, HORN, LEASH, LINE as THROW, PHONES, SAINT, WALL } from '../../content/missions/06-home-court/life.ts';
 import { lines } from '../../content/missions/06-home-court/lines.ts';
@@ -34,7 +34,7 @@ import { halted } from '../../content/missions/06-home-court/people.ts';
 const level = await levelFor('06-home-court');
 const CREW = ['raghav', 'aadin', 'mohit', 'dhruv'] as const, ACTS = ['yard', 'doors', 'keys', 'pens', 'out', 'missing', 'ready', 'board', 'dark', 'zero', 'roof', 'star'] as const, STEPS = ['brake', 'snaps', 'tears', 'drops', 'swings', 'runs', 'hits', 'shuts', 'quiet'] as const;
 const BRIDGE = court(-1, WALK, LINE), BOARD = court(0, 9.5, 0), UP = seat(-21.4, 5), STAR = areas.star.center;
-const begin = (players = 1) => new Game({ seed: 3, mission: '06-home-court', players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: CREW[id] })) }, level());
+const begin = (players = 1, seed = 3) => new Game({ seed, mission: '06-home-court', players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: CREW[id] })) }, level());
 const ctx = (g: Game) => g.runtime as unknown as MissionContext;
 const shown = (g: Game) => (g as unknown as { output: { snapshot: Snapshot } }).output.snapshot;
 const act = (g: Game) => g.runtime.id;
@@ -65,8 +65,8 @@ const indoors = (at: Vec3) => { const [x, y, z] = inHall(at); return Math.abs(x)
 const clear = (g: Game) => { const v = g.s.army.view; for (const i of soldiers(g, () => true).reverse()) ctx(g).retire(v.id[i]); };
 const use = (g: Game, id: string) => g.runtime.activate(g.mission.props!.findIndex((q) => q.id === id));
 /** From an act on, as a checkpoint or somebody's save would begin it. */
-function from(id: (typeof ACTS)[number], players = 1) {
-  const g = begin(players);
+function from(id: (typeof ACTS)[number], players = 1, seed = 3) {
+  const g = begin(players, seed);
   startAt(g, id);
   run(g, 0.2);
   assert.equal(act(g), id);
@@ -107,7 +107,7 @@ test('what they left in the stands lies on the stands, and goes in and out with 
     }
   }
   const moving = (key: string) => inHall(notes().find((n) => n.key === key)!.position)[0], before = moving('campRows-11');
-  ctx(g).act({ piece: 'rowsSouth', do: 'start' });
+  for (const piece of ['rowsSouth', 'slideSouth']) ctx(g).act({ piece, do: 'start' });
   run(g, 7);
   assert.ok(Math.abs(before - moving('campRows-11') - 6.2) < 0.2, `in by ${(before - moving('campRows-11')).toFixed(2)} m`);
   assert.ok(Math.abs(moving('campRows-1-1') - before) < 0.01, 'the other side has gone too');
@@ -252,6 +252,37 @@ test('two hundred men in the yard, and all of them march off', () => {
   run(g, 72, { at: court(20, 7, -20), each: tidy(1) });
   assert.equal(alive(g, 'host'), 0);
 });
+test('two hundred men on the march: whoever ducks from a shot falls in again and goes on', () => {
+  const g = begin(), v = g.s.army.view;
+  blows(g);
+  run(g, 6, { at: court(0, 0, -14) });
+  for (const i of soldiers(g, (name) => name === 'host')) v.pose[i] = 0;
+  run(g, 62, { at: court(20, 7, -20), each: tidy(1) });
+  const left = soldiers(g, (name, at) => name === 'host' && at[0] > 520).length;
+  assert.ok(left < 20, `${left} still stand in the yard`);
+});
+test('seventy seconds after the horn those of them who are still in the yard go only when nobody sees them', () => {
+  const g = begin(), v = g.s.army.view, still = () => soldiers(g, (name, at) => name === 'host' && at[0] > 506);
+  blows(g);
+  run(g, 5, { at: court(0, 0, -14) });
+  // The horn was long ago, and he stands behind them and looks after them.
+  g.s.counters['host/leaves'] -= 62 * 30;
+  const men = still(), [x, z] = [v.x, v.z].map((l) => men.reduce((n, i) => n + l[i], 0) / men.length), at: Vec3 = [x + 26, v.y[men[0]], z];
+  let before = new Map<number, Vec3>(), seen = 0;
+  const lost: string[] = [];
+  run(g, 9, { at, look: [x, at[1] + 1, z], each: (h) => {
+    const now = new Map(still().map((i) => [v.id[i], [v.x[i], v.y[i], v.z[i]] as Vec3]));
+    for (const [id, p] of before) if (!now.has(id) && p[0] > 507 && !hidden(h, ...p)) lost.push(p.map(Math.round).join());
+    before = now;
+    seen = Math.max(seen, [...now.values()].filter((p) => !hidden(h, ...p)).length);
+    tidy(1)(h);
+  } });
+  assert.ok(seen > 10, `he sees only ${seen} of ${men.length}`);
+  assert.equal(lost.length, 0, `${lost.length} of ${men.length} go before his eyes: ${lost.slice(0, 4).join(' | ')}`);
+  // Nobody stays for ever.
+  run(g, 60, { at: court(20, 7, -20), each: tidy(1) });
+  assert.equal(alive(g, 'host'), 0);
+});
 /** Whoever hunts them outside is gone, the yard and the hall stay as they are. */
 const clearOut = (g: Game) => { const v = g.s.army.view; for (const i of soldiers(g, (name, at) => !indoors(at) && name !== 'host').reverse()) ctx(g).retire(v.id[i]); };
 const clearHall = (g: Game) => { const v = g.s.army.view; for (const i of soldiers(g, (_, at) => indoors(at)).reverse()) ctx(g).retire(v.id[i]); };
@@ -375,24 +406,23 @@ test('while the rope goes nobody on the lid looks down at his own feet through t
   }
   assert.ok(shut.every((n, i) => n < 0.05 * pictures[i]), `${shut} of ${pictures} pictures`);
 });
-test('the second cable: whoever slides over the rim hangs from it by his hands, comes up after the jerk, and nobody is held inside anybody', () => {
-  const keys: [string, How][] = [['nothing', {}], ['forward', { forward: 1 }], ['back', { forward: -1 }], ['jump', { buttons: Button.jump }], ['crouch', { buttons: Button.crouch, forward: 1 }]];
-  for (const players of [1, 4]) for (const [does, how] of keys) {
-    const g = from('board', players), course = g.world.course!, board = course.piece('board'), edges = course.def.edges!, inside = new Map<string, number>(), hung = new Set<number>(), stood = new Set<number>();
-    drop(g, 'snaps', g.s.players.map((_, i) => court(-1.8 + i * 1.1, WALK, LINE)));
-    run(g, 40, { ...how, look: BOARD, until: () => course.age(board) > T.hits + 3, each: () => {
-      const t = course.age(board), pose = course.poseAt(board, g.s.time);
-      for (const p of g.s.players) {
-        if (p.stunt?.kind === 'hang' && edges[p.stunt.on].on === 'board' && t > T.tears && t < T.up) hung.add(p.id);
-        if (t > T.up && t < T.hits && p.stunt?.kind !== 'hang' && p.position[1] > toWorld(pose, [0, 1.2, 0])[1]) stood.add(p.id);
-      }
-      g.s.players.forEach((p, i) => g.s.players.slice(i + 1).forEach((q) => { const key = `${p.id} ${q.id}`; if (p.stunt && q.stunt && Math.hypot(...p.position.map((v, k) => v - q.position[k])) < 0.25) inside.set(key, (inside.get(key) ?? 0) + 1); }));
-    } });
-    // Whoever hangs comes up again. Whoever found a hold on the lid needs no rim.
-    for (const id of hung) assert.ok(stood.has(id), `${players} ${does}: ${id} hung there and never came up`);
-    assert.ok(stood.size >= players - 1, `${players} ${does}: ${[...stood]} of ${players} are on it after the jerk, ${[...hung]} hung`);
-    assert.ok([...inside.values()].every((n) => n < 15), `${players} ${does}: in each other ${[...inside].join(' ')}`);
-  }
+// One test for each case, so that they can run beside each other.
+const CABLE: [string, How][] = [['nothing', {}], ['forward', { forward: 1 }], ['back', { forward: -1 }], ['jump', { buttons: Button.jump }], ['crouch', { buttons: Button.crouch, forward: 1 }]];
+for (const players of [1, 4]) for (const [does, how] of CABLE) test(`the second cable: whoever slides over the rim hangs from it by his hands, comes up after the jerk, and nobody is held inside anybody (${players} ${does})`, () => {
+  const g = from('board', players), course = g.world.course!, board = course.piece('board'), edges = course.def.edges!, inside = new Map<string, number>(), hung = new Set<number>(), stood = new Set<number>();
+  drop(g, 'snaps', g.s.players.map((_, i) => court(-1.8 + i * 1.1, WALK, LINE)));
+  run(g, 40, { ...how, look: BOARD, until: () => course.age(board) > T.hits + 3, each: () => {
+    const t = course.age(board), pose = course.poseAt(board, g.s.time);
+    for (const p of g.s.players) {
+      if (p.stunt?.kind === 'hang' && edges[p.stunt.on].on === 'board' && t > T.tears && t < T.up) hung.add(p.id);
+      if (t > T.up && t < T.hits && p.stunt?.kind !== 'hang' && p.position[1] > toWorld(pose, [0, 1.2, 0])[1]) stood.add(p.id);
+    }
+    g.s.players.forEach((p, i) => g.s.players.slice(i + 1).forEach((q) => { const key = `${p.id} ${q.id}`; if (p.stunt && q.stunt && Math.hypot(...p.position.map((v, k) => v - q.position[k])) < 0.25) inside.set(key, (inside.get(key) ?? 0) + 1); }));
+  } });
+  // Whoever hangs comes up again. Whoever found a hold on the lid needs no rim.
+  for (const id of hung) assert.ok(stood.has(id), `${players} ${does}: ${id} hung there and never came up`);
+  assert.ok(stood.size >= players - 1, `${players} ${does}: ${[...stood]} of ${players} are on it after the jerk, ${[...hung]} hung`);
+  assert.ok([...inside.values()].every((n) => n < 15), `${players} ${does}: in each other ${[...inside].join(' ')}`);
 });
 test('everything that lies on a piece or belongs to it is something the stage can draw', () => {
   const missing: string[] = [];
@@ -417,6 +447,72 @@ test('eighty men come in under it, stare, and run apart as it falls; the last wh
   assert.ok(killed >= 3, `it hits ${killed}`);
   run(g, 8, { at: UP });
   assert.equal(men().length, 0);
+});
+test('four at the rim of the board: each has a place of his own, also while a friend holds one of them by the arm', () => {
+  const g = from('board', 4), course = g.world.course!, board = course.piece('board'), rim = course.def.edges!.findIndex((e) => e.id === 'west');
+  drop(g, 'drops', [0, 1, 2, 3].map(() => BRIDGE));
+  // One of them is still up there. He gets hold of the second while that one is on his way along the rim, in the middle of the first one's place.
+  const e = course.edge(rim), at = (u: number, up = 0): Vec3 => [e.a[0] + e.tx * u - e.ox * up, e.a[1] + e.ty * u, e.a[2] + e.tz * u - e.oz * up], face = Math.atan2(e.ox, e.oz), [a, b, c, d] = g.s.players;
+  a.stunt = { kind: 'hang', on: rim, u: 4.1, t: 8, n: 0, face };
+  b.stunt = { kind: 'held', on: rim, u: 3.24, t: 0, n: 0, face, with: c.id };
+  c.stunt = { kind: 'grip', on: rim, u: 3.24, t: 0, n: 0, face: face + Math.PI, with: b.id };
+  d.stunt = { kind: 'hang', on: rim, u: 2.1, t: 8, n: 0, face };
+  for (const [p, u, up] of [[a, 4.1, 0], [b, 3.24, 0], [c, 3.24, 0.4], [d, 2.1, 0]] as const) p.position = at(u, up);
+  let near = Infinity, steps = 0, held = 0;
+  run(g, 2.2, { buttons: Button.use, holds: true, until: () => {
+    const all = g.s.players.filter((p) => p.stunt?.on === rim && ['hang', 'held', 'pull', 'lift'].includes(p.stunt.kind));
+    held += Number(b.stunt?.kind === 'held');
+    // Half a second for everybody to get where he belongs.
+    if (++steps > 15) for (const p of all) for (const q of all) if (p.id < q.id) near = Math.min(near, Math.abs(p.stunt!.u - q.stunt!.u));
+    return course.age(board) > T.up - 0.1;
+  } });
+  assert.ok(held > 15, `he is held for ${held} steps only`);
+  assert.ok(near > 0.8, `two of them ${near.toFixed(2)} m apart`);
+  assert.ok(c.stunt?.kind !== 'grip' || Math.abs(c.stunt.u - g.s.players[c.stunt.with!].stunt!.u) < 0.1, 'his friend has stayed behind');
+});
+test('nobody of the crowd goes while a picture can still show him: the lens hangs four metres off and looks at the board, not where the man faces', () => {
+  const g = from('board'), v = g.s.army.view, up = court(-20, 5, -2);
+  drop(g, 'hits');
+  // In the upper stand over the tunnel. The floor under his feet hides the concourse from him, and the lens beside him looks down past it.
+  const spot: Vec3 = [up[0], g.world.groundHeight(up[0], up[2], up[1]), up[2]], look: Vec3 = [spot[0] - 7, spot[1] + 1.6, spot[2] - 7];
+  run(g, 1, { at: spot, look });
+  const lens = (k: number): Vec3 => [spot[0] + 3.8 * Math.cos((k * Math.PI) / 4), spot[1] + 2, spot[2] + 3.8 * Math.sin((k * Math.PI) / 4)], shows = (at: Vec3, k = 3) => !g.world.covered(spot[0], spot[1] + 1.6, spot[2], ...lens(k)) && [0.54, 1.08, 1.62].some((h) => !g.world.covered(...lens(k), at[0], at[1] + h, at[2]));
+  const cells = Array.from({ length: 11 * 22 }, (_, k) => court(-25 + (k % 11), 0, -10 + Math.floor(k / 11))).filter((at) => !g.world.blocked(...at, 0.4, 1.8)), nobody = cells.filter((at) => inHall(at)[0] < -15 && unseen(ctx(g), ...at));
+  const seen = nobody.filter((at) => shows(at)).slice(0, 8), dark = nobody.filter((at) => ![0, 1, 2, 3, 4, 5, 6, 7].some((k) => shows(at, k))).slice(0, 8);
+  const men = soldiers(g, (name) => name.startsWith('flood')).slice(0, Math.min(seen.length, dark.length)), ids = men.map((i) => v.id[i]), here = (k: number) => v.id[men[k]] === ids[k] && g.s.army.hp[men[k]] > 0, wrong = new Set<number>();
+  assert.ok(men.length >= 4, `${men.length} men, ${seen.length} places only the lens sees, ${dark.length} nobody sees`);
+  const stay = (at: readonly Vec3[]) => () => men.forEach((i, k) => { if (here(k)) { [v.x[i], v.y[i], v.z[i]] = at[k]; g.s.army.herd[i] = 0; } });
+  run(g, 3, { at: spot, look, each: stay(seen), until: () => { men.forEach((_, k) => { if (!here(k) && shows(seen[k])) wrong.add(k); }); return false; } });
+  assert.equal(wrong.size, 0, `${wrong.size} of ${men.length} go in the picture`);
+  run(g, 4, { at: spot, look, each: stay(dark) });
+  assert.equal(men.filter((_, k) => here(k)).length, 0, 'they never go');
+});
+test('whoever of the crowd would come where one of us sees it waits, and stays away if nobody turns round', () => {
+  for (const turns of [true, false]) {
+    // One is on the bridge. The other stands below in the mouth of the tunnel, between the places where they wait.
+    const g = from('board', 2), v = g.s.army.view, was = new Set<number>(), wrong: string[] = [], below = court(-15, 0, 0.4), age = () => g.world.course!.age(g.world.course!.piece('board'));
+    // After the step, where he really is: some versions of the moment fetch him up to the bridge, and from up there the floor hides them.
+    const looks = () => {
+      const p = g.s.players[1], sees = (at: Vec3) => p.position[1] < below[1] + 2 && !hidden({ s: { ...g.s, players: [p] }, world: g.world } as unknown as Game, ...at);
+      for (const i of soldiers(g, (name) => name.startsWith('flood'))) if (!was.has(v.id[i])) { was.add(v.id[i]); const at: Vec3 = [v.x[i], v.y[i], v.z[i]]; if (sees(at)) wrong.push(`${g.s.army.groups[g.s.army.group[i]]} ${inHall(at).map(Math.round)} at ${age().toFixed(1)}`); }
+      return false;
+    };
+    assert.ok(said(run(g, 75, { at: [BRIDGE, below], look: court(-30, 1, 0), until: (e) => (looks(), said(e, 'big/brake')) }), 'big/brake'), 'it has not begun');
+    run(g, turns ? 2.5 : 7, { at: [BRIDGE, below], look: court(-30, 1, 0), until: looks });
+    if (turns) run(g, 3, { at: [BRIDGE, court(20, 0, 10)], look: court(40, 1, 10), until: looks });
+    assert.equal(wrong.length, 0, `${wrong.length} come out of nothing: ${wrong.slice(0, 4).join(' | ')}`);
+    assert.ok(!turns || was.size > 20, `he has turned round, and only ${was.size} have come`);
+  }
+});
+test('the last who push in come only where nobody sees them, and stay away if somebody stands there', () => {
+  for (const there of [true, false]) {
+    const g = from('board', 2), course = g.world.course!, board = course.piece('board'), v = g.s.army.view, spot = court(-26, 0, -1), seen = new Set<number>();
+    drop(g, 'tears', [BRIDGE, BRIDGE]);
+    // One of them round the corner on the concourse, right before the place, or far up in the other stand.
+    const p = g.s.players[1]; delete p.stunt; delete p.floored; p.stance = 'stand';
+    run(g, 11, { at: [undefined, there ? spot : seat(21.4, 5)], look: court(-27.4, 1, -7.4), until: () => { for (const i of soldiers(g, (name) => name === 'pushers')) seen.add(v.id[i]); return course.age(board) > T.runs - 1; } });
+    assert.ok(there ? !seen.size : seen.size >= 10, `${seen.size} come ${there ? 'before his eyes' : 'though nobody is there'}`);
+  }
 });
 test('nobody of the crowd under the board comes out of nothing or goes into nothing while somebody sees the place', () => {
   const g = from('board'), was = new Map<number, Vec3>(), wrong: string[] = [], stuck: string[] = [];
@@ -450,24 +546,111 @@ test('somebody alone who stays on the court finds rounds at the foot of the way 
     for (const p of foot()) { const [x, y, z] = p.position; assert.ok(Math.abs(g.world.groundHeight(x, z, y + 0.3) - y) < 0.1, 'it hangs in the air or lies in the step'); }
   }
 });
-test('whoever jumps down while it swings is fetched before it goes in, and it goes in without anybody missing it', () => {
-  const g = from('board');
+for (const players of [1, 2]) test(`whoever falls off it is on the court and stays there: nobody puts him back, and it goes in and ends all the same (${players})`, () => {
+  // Demanded until 26 December: that he is fetched. The law of the movements (reports/handoff/STUNTS.md) forbids it, and a friend saw a black picture for it in the middle of the moment.
+  const g = from('board', players), p = g.s.players[0];
   drop(g, 'swings');
-  // Up again after the jerk and not yet at the rail: later both his hands are on it and nobody can let go.
   run(g, 1);
-  assert.ok(!g.s.players[0].stunt, 'he hangs on to something and cannot jump');
-  g.s.players[0].position = court(-4.7, 0, 0.4);
-  const events = run(g, 4.5, { until: (e) => e.some((x) => x.type === 'brought') });
-  assert.ok(events.some((e) => e.type === 'brought'), 'he stands on the court and it goes without him');
-  assert.ok(inHall(g.s.players[0].position)[1] > 2.5);
+  if (p.stunt?.kind === 'pull') run(g, 0.5, { until: () => !p.stunt }); // he is just coming up over the rim: let him finish
+  assert.ok(!p.stunt, 'he hangs on to something and cannot jump');
+  p.position = court(-4.7, 0, 0.4);
+  let was = [...p.position], leap = 0;
+  const events = run(g, 45, { until: (e) => said(e, 'big/over'), each: () => { leap = Math.max(leap, Math.hypot(...p.position.map((v, k) => v - was[k]))); was = [...p.position]; } });
+  assert.ok(!events.some((e) => e.type === 'brought'), 'somebody is put somewhere');
+  assert.ok(leap < 0.8, `he goes ${leap.toFixed(1)} m in one tick`);
+  assert.ok(said(events, 'big/hits') && said(events, 'big/over'), 'it does not go on without him');
 });
-test('whoever is somewhere else when it begins is brought, and an outer end of the bridge is no hiding place', () => {
-  const g = from('board', 2), events = drop(g, 'brake', [BRIDGE, areas.lockers.center]);
-  assert.ok(events.some((e) => e.type === 'brought' && e.player === 1));
-  const far = from('board');
-  drop(far, 'brake', court(-10.5, WALK, LINE));
-  run(far, 4);
-  assert.ok(Math.abs(inHall(far.s.players[0].position)[0]) < 3.5);
+test('whoever falls off it climbs up again by the frame under the step, is up there before it runs, and is thrown with the others', () => {
+  const g = from('board', 1), p = g.s.players[0], c = g.world.course!, board = c.piece('board');
+  drop(g, 'swings');
+  while (c.age(board) < T.up - 0.7) run(g, 1 / 30);
+  delete p.stunt; p.position = court(1, 0, 7); p.velocity = [0, 0, 0];
+  let was = [...p.position], leap = 0, rungs = false, up = -1;
+  const events: SimEvent[] = [];
+  while (c.age(board) < T.hits + 5) {
+    const pose = c.pose(board, g.s.time), up0 = toLocal(pose, p.position)[1] > 1.9;
+    if (up0 && up < 0) up = c.age(board);
+    const held = g.s.players[0].stunt;
+    if (held?.kind === 'climb' && c.def.lines![held.on].id.startsWith('rungs')) rungs = true;
+    events.push(...run(g, 1 / 30, { look: toWorld(pose, up0 ? [0.7, 3, 2.5] : [0, 0, 2.4]), forward: up0 && c.age(board) > T.hits - 1 ? 0 : 1 }));
+    leap = Math.max(leap, Math.hypot(...p.position.map((v, k) => v - was[k]))); was = [...p.position];
+  }
+  assert.ok(rungs, 'he never took hold of the frame');
+  assert.ok(up > 0 && up < T.hits - 0.5, `up there at ${up.toFixed(1)} s, it goes in at ${T.hits}`);
+  assert.ok(!events.some((e) => e.type === 'brought'), 'somebody is put somewhere');
+  assert.ok(leap < 0.8, `he goes ${leap.toFixed(1)} m in one tick`);
+  assert.ok(inHall(p.position)[0] < -13, `after the blow he is at ${inHall(p.position).map((n) => n.toFixed(1))}`);
+});
+test('whoever stands under it as it comes down is struck aside, and is hurt', () => {
+  const g = from('board', 2), p = g.s.players[0], course = g.world.course!, board = course.piece('board');
+  drop(g, 'drops');
+  p.position = court(-1.5, 0, 0.5); p.velocity = [0, 0, 0]; delete p.stunt;
+  let down = false;
+  // The helper keeps everybody healthy, so the blow itself is asked for and not what is left of him.
+  const events = run(g, 3, { until: () => course.age(board) > T.swings + 1, each: () => { down ||= !!p.floored; } });
+  assert.ok(events.some((e) => e.type === 'playerHurt' && e.player === p.id), 'four tons come down on him and nothing happens');
+  assert.ok(down, 'they hurt him, and he stands');
+});
+test('whoever has slid over the rim and is in the air beside it is not struck by it: that is for those who stand under it', () => {
+  const g = from('board', 4), course = g.world.course!, board = course.piece('board');
+  drop(g, 'drops');
+  while (course.age(board) < T.drops + 0.35) run(g, 1 / 30);
+  g.s.players.forEach((p, i) => { delete p.stunt; delete p.floored; p.position = toWorld(course.pose(board, g.s.time), [-2.85, -0.6, -1.5 + i]); p.velocity = [0, -5, 0]; });
+  const events = run(g, 0.4);
+  assert.ok(!events.some((e) => e.type === 'playerHurt'), 'it strikes somebody who was on it');
+});
+test('the rows wait for whoever still flies: they go only when he has landed and is up, or has had his time', () => {
+  // Alone he flew higher than the edge of the upper stand when they looked for the first time, counted as up, and the edge swept him down twice.
+  const g = from('board'), course = g.world.course!, board = course.piece('board'), slide = course.piece('slideSouth');
+  drop(g, 'hits');
+  let early = '';
+  run(g, 10, { until: () => course.age(slide) > 0, each: () => { const p = g.s.players[0], t = course.age(board); if (course.age(slide) > 0 && t < T.hits + 6.4 && (p.floored || inHall(p.position)[0] > -18.2)) early = `${(t - T.hits).toFixed(1)} s after the blow, he is ${inHall(p.position).map((v) => v.toFixed(1))}`; } });
+  assert.equal(early, '');
+  assert.ok(course.age(slide) > 0, 'they never go');
+});
+test('the brake holds for whoever is still on his way up, and nobody is ever put on the board: not at the beginning, and not from an outer end of the bridge', () => {
+  // Demanded until 26 December: that he is brought. For him that was a black picture in the middle of the moment. Now it waits half a minute and then goes without him.
+  const late = from('board', 2), lockers = areas.lockers.center, events = run(late, 40, { at: [BRIDGE, lockers], look: BOARD, until: (e) => said(e, 'big/brake') });
+  assert.ok(said(events, 'big/brake'), 'it waits for ever');
+  assert.ok(events.length && late.s.players.length === 2 && !events.some((e) => e.type === 'brought'), 'somebody is put somewhere');
+  events.push(...run(late, 45, { until: (e) => said(e, 'big/over') }));
+  assert.ok(said(events, 'big/over') && !events.some((e) => e.type === 'brought'), 'it does not end without him, or it fetches him');
+  const quick = from('board', 2);
+  let waits = 0;
+  run(quick, 20, { at: BRIDGE, look: BOARD, until: (e) => said(e, 'big/brake'), each: () => { waits++; } });
+  assert.ok(waits < 15 * 30, 'both are there and it still waits');
+  const far = from('board'), log = drop(far, 'brake', court(-10.5, WALK, LINE));
+  let was = [...far.s.players[0].position], leap = 0;
+  log.push(...run(far, 14, { each: () => { const p = far.s.players[0].position; leap = Math.max(leap, Math.hypot(...p.map((v, k) => v - was[k]))); was = [...p]; } }));
+  assert.ok(!log.some((e) => e.type === 'brought') && leap < 0.8, `from the end of the bridge he goes ${leap.toFixed(1)} m in one tick`);
+});
+test('at the rails: four hold on in four places, nobody inside anybody, all with their faces to the stand, and it is torn from them one after the other', () => {
+  const g = from('board', 4), course = g.world.course!, board = course.piece('board'), lost = new Map<number, number>(), places = new Set<string>(), wrong: string[] = [];
+  let most = 0, slid = 0;
+  const was = new Map<number, Vec3>();
+  drop(g, 'brake', g.s.players.map((_, i) => court(-1.8 + i * 1.1, WALK, LINE)));
+  plays(g, 60, () => course.age(board) > T.hits + 0.3, () => {
+    const t = course.age(board), pose = course.pose(board, g.s.time), hold = g.s.players.filter((p) => p.stunt?.kind === 'climb');
+    if (t < T.runs - 2.3) return;
+    most = Math.max(most, hold.length);
+    for (const p of hold) {
+      places.add(course.def.lines![p.stunt!.on].id);
+      lost.set(p.id, t);
+      const on = toLocal(pose, p.position), old = was.get(p.id);
+      // Once he has it he stays there.
+      if (old && p.stunt!.t > 10) slid = Math.max(slid, Math.hypot(...on.map((v, k) => v - old[k])));
+      was.set(p.id, on);
+      const west = inHall([p.position[0] - Math.sin(p.stunt!.face), p.position[1], p.position[2] - Math.cos(p.stunt!.face)])[0] - inHall(p.position)[0];
+      if (p.stunt!.t > 10 && west > -0.8) wrong.push(`${t.toFixed(1)} ${p.id} looks away from the stand`);
+      for (const q of hold) if (q.id > p.id && Math.hypot(...p.position.map((v, k) => v - q.position[k])) < 0.9) wrong.push(`${t.toFixed(1)} ${p.id} and ${q.id} in one place`);
+    }
+  });
+  assert.ok(most >= 3, `${most} of four hold on`);
+  assert.ok(places.size >= 2, `all at one rail: ${[...places]}`);
+  assert.equal(wrong.length, 0, wrong.slice(0, 5).join('; '));
+  assert.ok(slid < 0.05, `drawn along the rail, ${slid.toFixed(2)} m in a tick`);
+  const ends = [...lost.values()].sort((p, q) => p - q);
+  assert.ok(ends.every((t, i) => !i || t - ends[i - 1] > 0.05) && ends.at(-1)! - ends[0] > 0.2, `they let go together: ${ends.map((t) => t.toFixed(2))}`);
 });
 test('nobody goes up: the door holds for as long as it can, then they are in, and the way up stays open', () => {
   const g = from('board'), keep = (h: Game) => { if (h.s.time % 90 === 0) clearHall(h); }, floor = court(6, 0, 12);

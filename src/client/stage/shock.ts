@@ -9,11 +9,11 @@
 //
 // Whoever is asleep, ill, held or holding somebody moves the eyes only. A scene that needs its people still sets `f.nerve = 'eyes'` (or 'still', then nothing
 // at all) for as long as it lasts, or `nerve` on a single person. It is asked anew in every picture, so nobody can forget to take it back.
-import { blows, grave } from '../../shared/blow.ts';
+import { beside as edgeDistance, blows, grave, type Blow } from '../../shared/blow.ts';
 import { ANIMS } from '../../shared/constants.ts';
 import type { Course } from '../../shared/course.ts';
 import type { SimEvent, Vec3 } from '../../shared/types.ts';
-import { chance, type Pose } from './folk/mind.ts';
+import { chance, startledFor, type Pose } from './folk/mind.ts';
 import { isPerson } from './folk/roles.ts';
 import { clamp, face, type Frame, type Note } from './score.ts';
 
@@ -29,7 +29,7 @@ export interface Level {
 /** Metres: how far it reaches. */
 const REACH = { blast: 24, death: 13, fall: 16 } as const;
 type What = keyof typeof REACH;
-interface News { what: What; at: Vec3; weight: number; /** It is still on its way, and so many metres across from its middle: they look up at it, and only who stands under it steps aside. The blow itself comes on top of that. */ warns?: number }
+interface News { what: What; at: Vec3; weight: number; /** It is still on its way, and so many metres across from its middle: they look up at it, and only who stands under it steps aside. The blow itself comes on top of that. */ warns?: number; blow?: Blow }
 
 type Kind = 'stands' | 'sits' | 'low' | 'walks' | 'shields' | 'eyes' | 'done';
 const kinds = (k: Kind, ...p: Pose[]) => p.map((q) => [q, k] as const);
@@ -93,7 +93,10 @@ export class Shock {
       const nerve = n.nerve ?? f.nerve;
       if (nerve === 'still') { p.fright = null; continue; }
       const eyes = nerve === 'eyes' || hurt.has(n.key), before = p.fright;
-      for (const x of news) this.strike(f, n, p, x, level);
+      for (const x of news) {
+        if (x.blow && level && !eyes && this.escape(f, n, p, x.blow, level)) break;
+        this.strike(f, n, p, x, level);
+      }
       if (p.fright && p.fright !== before && !eyes) struck.push({ n, p });
       todo.push(() => this.act(f, n, p!, eyes, dt, level));
     }
@@ -111,9 +114,32 @@ export class Shock {
       const key = b.id + '/' + b.hit;
       if (c!.now >= b.hit || !grave(b) || this.warned.has(key)) continue;
       this.warned.add(key);
-      out.push({ what: 'fall', at: b.at, weight: 0.25 + 0.15 * b.force, warns: b.radius });
+      out.push({ what: 'fall', at: b.at, weight: 0.25 + 0.15 * b.force, warns: b.radius, blow: b });
     }
     return out;
+  }
+  // Use the same checked walking path and crowd avoidance as going to
+  // cover. Only free extras may leave. A rescue target has a simulation root.
+  private escape(f: Frame, n: Note, p: Person, b: Blow, level: Level) {
+    const base = n.pose ?? 'wait', [x, y, z] = n.position;
+    if (p.leave || p.speed > 0.3 || KIND.get(base) !== 'stands' || n.leftHand || n.rightHand ||
+        n.key.startsWith('person:') || Math.abs(y - b.at[1]) > 2.6 || level.course?.under(n.position, level.course.now) === b.piece) return false;
+    const out: [number, number] = [0, 0];
+    if (edgeDistance(b, x, z, out) > 0.25) return false;
+    const angle = Math.atan2(out[1], out[0]), delay = 0.11 + chance(n.key) * 0.23;
+    for (const turn of [0, 0.65, -0.65, 1.3, -1.3, Math.PI]) {
+      const way: Vec3[] = [[x, y, z]], dx = Math.cos(angle + turn), dz = Math.sin(angle + turn);
+      for (let i = 1; i <= 13; i++) {
+        const long = i * 0.36, X = x + long * dx, Z = z + long * dz;
+        if (!this.free(f, n, long * dx, long * dz, level)) break;
+        way.push([X, y, Z]);
+        if (edgeDistance(b, X, Z) < 0.88) continue;
+        p.leave = { way, long, gone: 0, pace: 0, from: [...n.position], base, home: false, since: f.t + delay, yaw: n.yaw + p.turned, stop: null };
+        p.fright = null;
+        return true;
+      }
+    }
+    return false;
   }
   private strike(f: Frame, n: Note, p: Person, { what, at, weight, warns }: News, level?: Level) {
     const d = flat(n.position, at), reach = REACH[what];
@@ -272,6 +298,7 @@ export class Shock {
   }
   private walk(f: Frame, n: Note, p: Person, dt: number) {
     const l = p.leave!, own = chance(n.key + '>'), called = (n.pose ?? 'wait') !== l.base || flat(n.position, l.from) > 0.3;
+    if (f.t < l.since && !l.stop && !l.gone) return;
     // The minute behind the corner does not run while somebody keeps them from getting there: they never turn back into the crowd because of him.
     if (l.stop) l.since += dt;
     // Back when the mission wants something else of them, or after a good minute.
@@ -342,8 +369,12 @@ export class Shock {
     return [o.position[0] + by[0], o.position[1], o.position[2] + by[1]];
   }
   private stands(s: Fright, t: number, own: number, base: Pose): Pose {
-    // Down and up again is one movement of 1.1 seconds, see `startle` in folk/mind.ts. It has its own small delay, so ours is shorter there.
-    if (s.how === 'duck') return t < 1.9 ? 'startle' : s.pair ? 'cower' : s.quick ? base : s.force > 0.7 && own < 0.45 ? 'cower' : own < 0.7 ? 'frozen' : own < 0.88 ? 'mouth' : 'head';
+    // Startle already contains the duck and rise. Sending them to
+    // cower afterwards made them drop a second time and stay down.
+    if (s.how === 'duck') {
+      if (t < startledFor(own)) return 'startle';
+      return s.quick ? base : own < 0.7 ? 'frozen' : own < 0.88 ? 'mouth' : 'head';
+    }
     if (s.how === 'back') return t < 2.6 || !s.quick ? (own < 0.6 ? 'mouth' : 'head') : base;
     if (s.how === 'hold') return own < 0.4 ? 'frozen' : own < 0.75 ? 'mouth' : 'head';
     return s.force > 0.3 || base === 'work' ? 'frozen' : base;

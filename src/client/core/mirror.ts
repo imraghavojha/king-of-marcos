@@ -1,6 +1,7 @@
 import type { HeroSets } from '../../shared/city.ts';
 import { inOtherHands } from '../../shared/movement.ts';
 import type { InputFrame, PlayerState, Quat, SimEvent, Snapshot, Vec3, VehicleState } from '../../shared/types.ts';
+import { rainOf } from '../../shared/vehicle.ts';
 import { applyHeroSets } from '../../sim/hero-sets.ts';
 import { ram } from '../../sim/ram.ts';
 import { applyDamage, resetWorld, type Level } from './level.ts';
@@ -76,6 +77,7 @@ export class Mirror {
     if (!self || !newest || newest === this.confirmed) return false;
     this.confirmed = newest;
     this.ground(newest.world, newest.vehicles, newest.players);
+    if (newest.world.weather) this.level.world.rain = rainOf(newest.world.weather);
     this.predictor.answer(self, inOtherHands(self));
     this.drive.answer(net.vehicle?.occupants[0] === self.id ? net.vehicle : null, self.ackSeq);
     return true;

@@ -139,6 +139,8 @@ export interface VehicleState {
   slip?: number;
   /** After a tug at the handbrake: for so many steps its tail still slides. Only a player's own hand sets it, see vehicle.ts. */
   slide?: number;
+  /** 1 while the handbrake holds its rear wheels and it still moves. Only for the picture and the sound. */
+  hand?: number;
   /** What a car with tyres remembers besides, as whole numbers in the order of FIELDS in car-grid.ts. Only there while car.ts moves it. */
   chassis?: number[];
   throttleLocked?: boolean;

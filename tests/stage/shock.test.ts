@@ -226,3 +226,17 @@ test('something large is on its way: they look up before it strikes, and the blo
   assert.ok(before.size >= 15, `${before.size} of 30 show something before it strikes`);
   assert.ok([...after].some((k) => k.endsWith('startle') || k.endsWith('cower')), 'and some go down when it does');
 });
+
+test('after the blast standing bystanders come up separately by four seconds and do not duck again', () => {
+  const all = many('wait'), out = play(all, { [T0]: [bang(AT)] }, 8);
+  const rises = [];
+  for (const { key } of all()) {
+    const low = out.map(m => ['startle', 'cower'].includes(m.get(key)!.pose!));
+    if (!low.includes(true)) continue;
+    const up = low.lastIndexOf(true) + 1;
+    assert.ok(up >= T0 + 60 && up <= T0 + 120, key + ' up at ' + (up - T0) / 30);
+    assert.ok(low.slice(low.indexOf(true), up).every(Boolean));
+    rises.push(up);
+  }
+  assert.ok(rises.length > 10 && new Set(rises).size >= 8);
+});

@@ -123,6 +123,11 @@ export class Strides {
     let edges = 0, was = ground(x - dx * 0.3, z - dz * 0.3, y + 0.2); for (let d = -0.22; d < 0.45 + speed * 0.16; d += 0.08) { const h = ground(x + dx * d, z + dz * d, y + 1.4); if (h - was > 0.08 && h - was < CLIMB) edges++; else if (h - was >= CLIMB || was - h > 0.08) break; was = h; }
     return edges > 1 ? 1 : 0;
   }
+  /** See Feet.goesWith. */
+  goesWith(y: number, at: (x: number, y: number, z: number) => ArrayLike<number>) {
+    if (!this.set) return; this.level += y; this.wanted += y;
+    for (const f of this.foot) { const d = at(f.x, f.floor, f.z); f.x += d[0]; f.z += d[2]; f.sx += d[0]; f.sz += d[2]; f.tx += d[0]; f.tz += d[2]; f.lx += d[0]; f.lz += d[2]; f.nx += d[0]; f.nz += d[2]; f.floor += d[1]; f.next += d[1]; f.lf += d[1]; f.shoe.y += d[1]; f.shoe.base += d[1]; }
+  }
   /** This shoe stands or hangs somewhere else than where it was put last. */
   move(n: number, x: number, z: number, yaw: number) { const f = this.foot[n]; f.ox += x - f.x; f.oz += z - f.z; f.oyaw = wrap(f.oyaw + yaw - f.yaw); f.x = x; f.z = z; f.yaw = yaw; }
 

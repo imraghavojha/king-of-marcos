@@ -86,13 +86,19 @@ export const packWish = (x: number, z: number) => { const a = Math.round(x * 8),
 export function wished(wish: number | undefined, out: { x: number; z: number }) { out.x = wish ? ((wish >> 7) - 64) / 8 : 0; out.z = wish ? ((wish & 127) - 64) / 8 : 0; }
 
 /** One step of somebody who has been struck: three quarters of the speed is left, and his own will comes back slowly. */
-/** Somebody who was thrown (sim/felled.ts): in the air he keeps his speed, coming down costs him so much of it, and what is left runs out along the ground, metres a second each second. */
-export const TUMBLE = { keeps: 0.6, brake: 4 };
-export function tumble(v: [number, number, number], dt: number) { const now = Math.sqrt(v[0] * v[0] + v[2] * v[2]), k = now > 1e-3 ? Math.max(0, now - TUMBLE.brake * dt) / now : 0; v[0] *= k; v[2] *= k; }
-/** Metres a throw takes him that begins with `speed` and `up`, on the flat, and the speed that takes him so far. */
-const floats = (up: number) => up / 9 + 1 / 60;
-export const thrownFar = (speed: number, up: number) => speed * floats(up) + (speed * TUMBLE.keeps) ** 2 / (2 * TUMBLE.brake);
-export const thrownBy = (metres: number, up: number) => { const a = TUMBLE.keeps ** 2 / (2 * TUMBLE.brake), b = floats(up); return (Math.sqrt(b * b + 4 * a * Math.max(0, metres)) - b) / (2 * a); };
+/** Somebody who was thrown (sim/felled.ts), on the flat, as bodies.ts moves him: what rubs, what of it while only his feet drag, and what pulls him down. */
+const RUBS = 0.6, DRAG = 0.7 * RUBS, FALLS = 9.81, SLAMS = 4, comes = (up: number) => (up + Math.sqrt(up * up + 1.6 * FALLS)) / FALLS;
+/** Metres a throw takes him that begins with `speed` and `up`: in the air he keeps his speed, then his feet drag until his trunk is down, that costs him so much as goes into the ground, and the rest runs out. */
+export const thrownFar = (speed: number, up: number) => {
+  const air = (2 * up) / FALLS, less = DRAG * FALLS * (comes(up) - air), down = Math.max(0, speed - less), left = Math.max(0, down - RUBS * SLAMS);
+  return speed * air + (speed * speed - down * down) / (2 * DRAG * FALLS) + (left * left) / (2 * RUBS * FALLS);
+};
+/** The speed that takes him so far. */
+export const thrownBy = (metres: number, up: number) => {
+  let low = 0, high = 40;
+  for (let i = 0; i < 24; i++) { const v = (low + high) / 2; if (thrownFar(v, up) < metres) low = v; else high = v; }
+  return metres > 0 ? high : 0;
+};
 export function stagger(v: [number, number, number], wantX: number, wantZ: number) { v[0] = v[0] * 0.73 + wantX * 0.05; v[2] = v[2] * 0.73 + wantZ * 0.05; }
 /**
  * A push that he takes on his feet (sim/jostle.ts): no jerk as from a blow, but steps to catch himself. It lasts at most `steps`, and the speed he was

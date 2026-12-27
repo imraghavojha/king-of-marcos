@@ -11,6 +11,7 @@ import { across, men, stagePoint, STAGE, SWING, SPIN } from './machines.ts';
 import { areas } from './places.ts';
 import { HIDE } from './sets.ts';
 import { lines } from './lines.ts';
+import { turns } from './turns.ts';
 
 // The Herald, once he has nobody left to act for him. The man himself is src/sim/bosses/herald.ts: he reads scenes, he
 // drops weights, he comes with the staff. What is ours is the stage, and one rule that everybody understands who has ever met an actor:
@@ -315,6 +316,7 @@ export function fight(c: C) {
     v.yaw[i] = Math.atan2(v.x[i] - h[0], v.z[i] - h[2]);
   }
   house(c);
+  if (!silenced(c)) turns(c);
   if (silenced(c) && mark(c, 'herald/quiet')) c.act({ signal: 'herald/silent' });
   offers(c);
 }

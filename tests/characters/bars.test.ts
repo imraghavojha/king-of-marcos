@@ -17,7 +17,7 @@ test('whoever is thrown on while he runs does not sail along on his feet', { ski
   for (const r of await bars('throw-run', 7)) { assert.ok(+r.seat > 0.3 && +r.seat <= 0.65, `${r.to}: his hips were on the ground after ${r.seat} s`); assert.ok(+r.steps <= 1, `${r.to}: he took ${r.steps} steps`); assert.ok(+r['off the way'] <= 45, `${r.to}: lies ${r['off the way']} degrees off the way`); }
 });
 test('dead means limp: no strength after 0.4 s, on the ground and flat after 1.5 s', { skip }, async () => {
-  const rows = await bars('dead', 15); for (const r of rows) { assert.ok(+r.limp >= 0 && +r.limp <= 0.4, `${r.to}: strength for ${r.limp} s`); assert.ok(+r['at 1.5'] < 0.35, `${r.to}: chest or head ${r['at 1.5']} m up after 1.5 s`); assert.ok(+r.end < 0.35, `${r.to}: ${r.end} m up at the end`); }
+  const rows = await bars('dead', 45); /* fifteen were too few: the middle of them swung by half a second */ for (const r of rows) { assert.ok(+r.limp >= 0 && +r.limp <= 0.4, `${r.to}: strength for ${r.limp} s`); assert.ok(+r['at 1.5'] < 0.35, `${r.to}: chest or head ${r['at 1.5']} m up after 1.5 s`); assert.ok(+r.end < 0.35, `${r.to}: ${r.end} m up at the end`); }
   assert.ok(middle(rows.map((r) => (+r.still < 0 ? 9 : +r.still))) < 1.7, 'half of them lie still');
 });
 test('a pushed man keeps a foot on the ground and goes on looking where he looked', { skip }, async () => {

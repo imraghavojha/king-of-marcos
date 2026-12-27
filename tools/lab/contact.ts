@@ -9,6 +9,7 @@
 //
 // Two sorts of proof for a wall. A body that is long (a horse) is a line from croup to nose: what of it lies behind the first wall counts, so a fence as thin as a
 // hand is found as well as a house. A body that is round (a man) has its middle in a box, or has gone from one side of a wall to the other between two steps.
+// A piece that moves is asked in its own frame: whoever stands still on a load goes through nothing, however fast it flies.
 //
 // WHO DID IT: as soon as a case is severe, the next steps are run with the places of the army watched, and the line of code that wrote this man's place is kept.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -105,13 +106,31 @@ function out(w: World, x: number, y: number, z: number, h: number): number {
   return 2;
 }
 /** Metres to the first wall, piece or parked car. The ground is none. */
-function free(w: World, x: number, y: number, z: number, dx: number, dz: number, limit: number): { far: number; what: string; piece?: number } {
+function free(w: World, x: number, y: number, z: number, dx: number, dz: number, limit: number, pieces = true): { far: number; what: string; piece?: number } {
   let far = limit, what = '', piece: number | undefined;
   const i = w.ray(x, y, z, dx, 0, dz, limit);
   if (i >= 0) { const { panel: p, b } = w.boxes[i]; far = w.distance; what = `${p.furnishing ? 'furniture' : p.kind} (${p.build}) of ${b}`; }
   const car = w.lot?.ray(x, y, z, dx, 0, dz, far); if (car) { far = w.lot!.distance; what = `parked car ${car.home.id}`; }
-  const c = w.course ? w.course.ray(x, y, z, dx, 0, dz, far) : -1; if (c >= 0) { far = w.course!.distance; what = `piece ${w.course!.def.pieces?.[c]?.id ?? c}`; piece = c; }
+  const c = pieces && w.course ? w.course.ray(x, y, z, dx, 0, dz, far) : -1; if (c >= 0) { far = w.course!.distance; what = `piece ${w.course!.def.pieces?.[c]?.id ?? c}`; piece = c; }
   return { far, what, piece };
+}
+/**
+ * What stands between the place where he was and the place where he is, at height `up`. A piece that moves is asked in its own frame: the place where he was goes
+ * along with it, so that both belong to the tick in which it stands where it stands now. In the frame of the world the rail of a moving load lies between the two
+ * places of everybody who stands still beside it (Mission 14: 15 cm inside the rail, 0.44 m in a step, and counted as gone through it), and whoever walks through
+ * that rail while it flies the other way was never found. Houses do not go along: they are asked in the world.
+ */
+function crossed(w: World, was: Vec3, at: Vec3, up: number): ReturnType<typeof free> {
+  const none = { far: 0, what: '' } as ReturnType<typeof free>, c = w.course, between = (a: Vec3, pieces = true) => { const dx = at[0] - a[0], dz = at[2] - a[2], d = Math.hypot(dx, dz); return d > 0.02 && d < 0.7 ? free(w, a[0], up, a[2], dx / d, dz / d, d, pieces) : none; };
+  const seen = between(was); if (!c || (seen.what && seen.piece === undefined)) return seen;
+  // The one he stands on, and whatever lies on his way.
+  const ask = [seen.piece ?? -1, Math.max(c.under(at, c.now), c.under(was, c.now - 1))];
+  for (let k = 0; k < ask.length && k < 8; k++) {
+    const i = ask[k]; if (i < 0 || ask.indexOf(i) < k) continue;
+    const a: Vec3 = [...was]; c.carry(i, a); const m = between(a); if (m.piece === i) return m;
+    if (m.piece !== undefined) ask.push(m.piece);
+  }
+  return between(was, false);
 }
 /** Is it in the picture of this lens, and does anything of it arrive there? */
 export function insight(w: World, eye: Eye, b: Being): boolean {
@@ -363,10 +382,7 @@ export class Contact {
       const m = thing(w, x, y + low, z, 0.12, high);
       if (m && !(m.furniture && b.free.furniture)) { const middle = w.blocked(x, y + low, z, 0.02, high) && solid(w, x, y, z, low + high); tell(m.what, m.piece, middle ? MAN + out(w, x, y + low, z, high) : 0.11, middle); if (middle) return; }
     }
-    if (was && !b.free.leap) {
-      const dx = x - was.at[0], dz = z - was.at[2], d = Math.hypot(dx, dz);
-      if (d > 0.02 && d < 0.7) { const up = y + Math.min(1.1, b.high * 0.6), m = free(w, was.at[0], up, was.at[2], dx / d, dz / d, d); if (m.what && m.far > 0.001 && !(b.free.furniture && m.what.startsWith('furniture'))) this.note('wall', t, b, `${m.what}, from one side to the other`, MAN * 2, true, 2); }
-    }
+    if (was && !b.free.leap) { const m = crossed(w, was.at, b.at, y + Math.min(1.1, b.high * 0.6)); if (m.what && m.far > 0.001 && !(b.free.furniture && m.what.startsWith('furniture'))) this.note('wall', t, b, `${m.what}, from one side to the other`, MAN * 2, true, 2); }
   }
   private floor(t: number, w: World, b: Being) {
     const [x, y, z] = b.at;

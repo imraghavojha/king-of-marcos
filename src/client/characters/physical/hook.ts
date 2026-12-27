@@ -1,6 +1,8 @@
 // Puts the bodies into the game, in two steps (ON_FEET, FALLING). One line in players/index.ts between the animator and the hands' things; the engine is only loaded when it is
-// wanted. Until it is there, and for everybody who sits, climbs, swims or hangs on a rope, the animator's pose goes through untouched.
+// wanted. Until it is there, and for everybody who sits, climbs, swims or hangs on a rope, the animator supplies the pose. EdgeCatch runs independently.
+import { EdgeCatch } from './edge.ts';
 import { Quaternion, Vector3, type Object3D } from 'three/webgpu';
+import { RISE } from '../../../shared/bodies.ts';
 import { ANIMS } from '../../../shared/constants.ts';
 import { handling, vehicleHeight } from '../../../shared/vehicle.ts';
 import { Button, type PlayerState, type SimEvent } from '../../../shared/types.ts';
@@ -10,8 +12,10 @@ import { surface } from '../../core/surface.ts';
 import { footing, newFooting } from '../../../shared/footing.ts';
 import type { Animator, Shown } from '../players/animator.ts';
 import { B, BONES } from '../players/data.ts';
+import { HOLDS } from '../players/holds.ts';
+import { Flight } from './flight.ts';
 import { apart } from './body.ts';
-import { clamp, qblend, qinvmul, qmul, rotate } from '../players/maths.ts';
+import { clamp, qblend, qeuler, qinvmul, qmul, rotate, wrap } from '../players/maths.ts';
 import { press } from '../players/hands.ts';
 import { Pose, type Rig } from '../players/skeleton.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
@@ -44,12 +48,14 @@ const recorded = (ctx: ClientContext, p: PlayerState) => !falling(ctx) && ((p.fl
 
 /** What of the game a body can feel. One for everybody; `me` is whoever is being asked for. */
 export class GameGround implements Ground {
+  /** Thrown off his feet: a place to hold on to is nothing he can stay hanging on. */ offFeet = false;
   ctx!: ClientContext; me = -1; soldier = -1; who = 0; private readonly far = new Float32Array(16);
   floor(x: number, z: number, max: number) { const w = this.ctx.world, y = w.floorBelow?.(x, z, max) ?? w.groundHeight(x, z); return Number.isFinite(y) ? y : w.groundHeight(x, z); }
   grip() { const e = this.ctx.environment; return clamp(0.95 - (e.wetness ?? 0) * 0.3 - (e.snow ?? 0) * 0.45, 0.2, 1); }
   /** Floors that tip, slide and stop: shared/footing.ts. Everybody is asked at the moment that is being drawn. */
   private readonly under = newFooting(); private readonly at: [number, number, number] = [0, 0, 0];
   private foot(x: number, y: number, z: number, reach: number) { const c = this.ctx.level?.world.course, now = this.ctx.local?.state.clock; if (!c || now === undefined || !Number.isFinite(x + y + z)) return false; this.at[0] = x; this.at[1] = y; this.at[2] = z; return footing(c, this.at, now - 1 + this.ctx.alpha, this.under, reach); }
+  braced(x: number, y: number, z: number) { return this.foot(x, y, z, 0) && !!this.ctx.level?.world.course?.def.pieces?.[this.under.piece]?.braceAt; }
   drift(x: number, y: number, z: number, out: Float32Array) { if (!this.foot(x, y, z, 0)) return false; const { v } = this.under; for (let i = 0; i < 3; i++) out[i] = v[i]; return true; }
   near(x: number, y: number, z: number, r: number, out: Thing[]) {
     const { ctx, far } = this, w = ctx.level?.world; let n = 0; y = this.floor(x, z, y); // asked at his weight, answered from his feet
@@ -61,7 +67,7 @@ export class GameGround implements Ground {
     };
     if (w) for (const i of w.nearby(x, z)) { const b = w.boxes[i], p = b.panel; if (b.rail) { if (w.active(i) && b.maxY > y + 0.3 && b.minY < y + 1.9) this.slope(b, x, z, put); continue; } if (!(w.hp[i] > 0) || b.cp < 0.98 || p.kind === 'roof' || p.kind === 'floor' || b.maxY < y + 0.3 || b.minY > y + 1.9) continue; const door = p.opening; if (door && this.through(b, x, z, door)) continue; const top = p.center[1] + p.half[1]; put(top < y + 1.25 ? 'rail' : 'wall', p.center[0], p.center[1], p.center[2], p.half[0], p.half[1], p.half[2], Math.atan2(b.s, b.c), 0, 0); }
     { const course = w?.course, now = ctx.local?.state.clock; if (course && now !== undefined) course.around(x, y, z, r, now - 1 + ctx.alpha, (X, Y, Z, hx, hy, hz, yaw) => put(Y + hy < y + 1.25 ? 'rail' : 'wall', X, Y, Z, hx, hy, hz, yaw, 0, 0)); }
-    if (this.foot(x, y, z, r) && this.under.hold) { const { at, n } = this.under.hold, { v } = this.under; put('rail', at[0], at[1], at[2], 0.05, 0.35, 0.05, Math.atan2(n[0], n[2]), v[0], v[2]); }
+    if (!this.offFeet && this.foot(x, y, z, r) && this.under.hold) { const { at, n } = this.under.hold, { v } = this.under; put('rail', at[0], at[1], at[2], 0.05, 0.35, 0.05, Math.atan2(n[0], n[2]), v[0], v[2]); }
     for (const v of ctx.snapshot?.vehicles ?? []) { const h = handling[v.kind]; if (Math.abs(v.position[0] - x) + Math.abs(v.position[2] - z) > r + 8) continue; const [qx, qy, qz, qw] = v.rotation, tall = (vehicleHeight[v.kind] || 1) / 2; put('car', v.position[0], v.position[1] + tall, v.position[2], h.width, tall, h.length, Math.atan2(2 * (qx * qz + qw * qy), 1 - 2 * (qx * qx + qy * qy)), v.velocity[0], v.velocity[2]); }
     for (const p of ctx.snapshot?.players ?? []) if (p.id !== this.me && p.stance === 'stand') put('man', p.position[0], p.position[1] + 0.85, p.position[2], 0.22, 0.85, 0.22, 0, p.velocity[0], p.velocity[2]);
     const m = ctx.snapshot?.soldiers; if (m) for (let i = 0; i < m.count; i++) if (m.id[i] !== this.soldier && !LIES[m.anim[i]] && Math.abs(m.x[i] - x) < r + 1.5 && Math.abs(m.z[i] - z) < r + 1.5) { if (m.flags?.[i] & 8) put('wall', m.x[i] - Math.sin(m.yaw[i]) * 0.1, m.y[i] + 1.1, m.z[i] - Math.cos(m.yaw[i]) * 0.1, FLANK, 0.45, 1.15, m.yaw[i], 0, 0, true); else put('man', m.x[i], m.y[i] + 0.85, m.z[i], 0.22, 0.85, 0.22, 0, 0, 0); }
@@ -75,13 +81,14 @@ export class GameGround implements Ground {
   /** Nobody leans on the air in a doorway. */
   private through(b: { panel: { center: readonly number[] }; c: number; s: number }, x: number, z: number, hole: readonly number[]) { const u = (x - b.panel.center[0]) * b.c - (z - b.panel.center[2]) * b.s; return u > hole[0] && u < hole[2]; }
 }
+/** What takes him along and lays him down. */ const LAID = new Set(['swept', 'carried', 'borne']);
 /** What he does with his whole body and by himself. */ const MOVES = new Set<PlayerState['stance']>(['air', 'slide', 'dive', 'downed']);
 /** Half the width of a horse, metres. */ const FLANK = 0.31;
 /** Whoever is dead or on the ground is nobody to lean on or to run into. */
 const LIES = ANIMS.map((a) => a === 'death' || a === 'knockdown');
 /** What one sees of the ground: whoever lies in the churned field of the stadium lies on the mud that is drawn, not up to 13 cm inside of it. */
 class DrawnGround extends GameGround { override floor(x: number, z: number, max: number) { return Math.max(super.floor(x, z, max), surface(null, x, z, max)); } }
-const drawn = new DrawnGround();
+const drawn = new DrawnGround(), turned = new Float32Array(4), aside = new Float32Array(3);
 const ground = new GameGround(), KEPT = [B.handL, B.handR];
 const v = new Float32Array(3), q = new Float32Array(4), Y = new Float32Array(4), gunP = new Float32Array(3), gunQ = new Float32Array(4);
 
@@ -96,6 +103,8 @@ export class Hook {
   private readonly rig: Rig; private readonly id: number;
   constructor(id: number, rig: Rig) { this.id = id; this.rig = rig; }
 
+  private readonly flight = new Flight();
+  private jumped = false;
   private readonly recovery = new Recovery();
   private firing = 0;
   event(e: SimEvent) {
@@ -103,28 +112,63 @@ export class Hook {
     if (e.type === 'playerHurt' && e.player === this.id && this.body && this.body.rising >= 0) this.body.up.hit();
     if (e.type === 'playerRevived' && e.player === this.id) this.alone = e.by === null; if (e.type === 'body' && e.player && e.who === this.id) { this.told.push(e); if (this.told.length > 6) this.told.shift(); } }
   /** Has him let go: another mission, a checkpoint, a car door. */
-  rest() { this.activeFall = false; this.heldHelp = 0; this.recovery.clear(); this.firing = 0; this.told.length = 0; this.sinks = 0; this.dies = false; if (this.body) this.body.stood = false; if (this.awake && this.body) { this.body.body.end(); this.body.rising = this.body.turning = -1; } this.awake = false; }
+  rest(a?: Animator, dropping = false) { if (!a) this.edge.clear(); if (!dropping) this.flight.clear(); if (a) a.holds = null; this.activeFall = false; this.heldHelp = 0; this.recovery.clear(); this.firing = 0; this.told.length = 0; this.sinks = 0; this.dies = false; if (this.body) this.body.stood = false; if (this.awake && this.body) { this.body.body.end(); this.body.rising = this.body.turning = -1; } this.awake = false; }
 
   /** Is he being thrown, does he lie, or is he getting up? For the lens. */ get falls(): boolean { const b = this.body; return !!b && this.awake && (b.body.losing || b.body.state === 'down' || b.turning >= 0 || (b.rising >= 0 && b.up.gone < 0.5)); }
 
   /** What was last drawn, and how much of it is left when something else takes him over in the middle: a car seat, a ladder, a scene. */
-  private readonly local0 = new Float32Array(BONES * 4); private readonly root0 = new Float32Array(3); private fade = 0; private fadeFor = 0.22;
+  private readonly local0 = new Float32Array(BONES * 4); private readonly root0 = new Float32Array(3); /** Where he looked then: what takes him over may turn him. */ private yaw0 = 0; private fade = 0; private fadeFor = 0.22;
   /** How the game had him last; whether he died while we looked; and seconds he may still go down after his health is gone, before he crawls. */
   private stance: PlayerState['stance'] | '' = ''; private dies = false; private sinks = 0;
   /** He has helped himself up; nobody was there. */ private alone = false;
+  private readonly edge = new EdgeCatch();
   private activeFall = false;
+  /** Where the game had him in the last picture. What he lies on may move, so his own speed is not all of it. */ private readonly lay = [0, 0, 0];
+  private slides = false;
   private heldHelp = 0;
-  private leave(dt: number, a: Animator) { if (this.fade <= 0) return; this.fade -= dt / this.fadeFor; if (this.fade <= 0) return; const k = this.fade * this.fade * (3 - 2 * this.fade), { local, root } = a.pose; for (let i = 0; i < BONES; i++) qblend(local, i * 4, local, i * 4, this.local0, i * 4, k); for (let i = 0; i < 3; i++) root[i] += (this.root0[i] - root[i]) * k; this.rig.solve(a.pose);
+  private leave(dt: number, a: Animator) { if (this.fade <= 0) return; this.fade -= dt / this.fadeFor; if (this.fade <= 0) return; { const by = wrap(this.yaw0 - a.yaw); this.yaw0 = a.yaw; if (by) { qeuler(turned, 0, by, 0, 0); rotate(aside, 0, turned, 0, this.root0[0] + this.rig.rest[0], 0, this.root0[2] + this.rig.rest[2]); this.root0[0] = aside[0] - this.rig.rest[0]; this.root0[2] = aside[2] - this.rig.rest[2]; qmul(this.local0, 0, turned, 0, this.local0, 0); } } const k = this.fade * this.fade * (3 - 2 * this.fade), { local, root } = a.pose; for (let i = 0; i < BONES; i++) qblend(local, i * 4, local, i * 4, this.local0, i * 4, k); for (let i = 0; i < 3; i++) root[i] += (this.root0[i] - root[i]) * k; this.rig.solve(a.pose);
     // Half way from his back to his hands and knees he would be standing in the ground.
-    let low = 0.04; const { p } = a.pose; for (let i = 0; i < 28; i++) low = Math.min(low, p[i * 3 + 1]); if (low < 0.04) { root[1] += (0.04 - low) * Math.min(1, this.fade * 6); this.rig.solve(a.pose); } }
+    if (this.slides) return; /* down a slope, and in the air over one, his feet are lower than he is, and in no ground */ let low = 0.04; const { p } = a.pose; for (let i = 0; i < 28; i++) low = Math.min(low, p[i * 3 + 1]); if (low < 0.04) { root[1] += (0.04 - low) * Math.min(1, this.fade * 6); this.rig.solve(a.pose); } }
 
   /** After the animator, before anything is hung on the hands. Changes his pose and the gun's mount. */
-  update(dt: number, ctx: ClientContext, a: Animator, s: Shown, mount: Object3D) {
+  update(dt: number, ctx: ClientContext, a: Animator, s: Shown, mount: Object3D, frame?: Object3D) {
     this.firing = Math.max(0, this.firing - dt);
     a.flesh = this.awake && !!this.body?.busy; // then the body keeps its own balance and the legs do not correct it, see mass.ts
     this.play(dt, ctx, a, s, mount); if (this.body && dt > 0 && falling(ctx)) this.bed(dt, ctx, a, s, mount);
+    const p = s.state;
+    const catching = this.edge.step(dt, ctx, this.rig, a, s, frame);
+    a.edgeGrip = catching && p.stunt?.kind === 'hang';
+    if (!ctx.film?.active && !p.unarmed && (catching || this.body?.busy || this.flight.active || this.recovery.active ||
+        this.fade > 0 || s.recovering || p.floored || p.stunt?.kind === 'skid')) this.attach(a, s, mount, frame);
     this.seen.set(a.pose.local);
   }
+  /** The animated skeleton no longer carries him. Use the last pose, including
+   * floor contact, and the actual drawing frame as he steps back onto a deck. */
+  private attach(a: Animator, s: Shown, mount: Object3D, frame?: Object3D) {
+    const { weapon } = s.state;
+    if (frame) frame.quaternion.toArray(Y);
+    else { Y[0] = Y[2] = 0; Y[1] = Math.sin(a.yaw / 2); Y[3] = Math.cos(a.yaw / 2); }
+    if (!a.armed) {
+      a.sling(HOLDS[weapon], gunP, gunQ);
+      qmul(q, 0, Y, 0, gunQ, 0);
+      mount.quaternion.fromArray(q);
+    } else {
+      // Keep the direction of fire and the existing grip. When his wrist
+      // has left the animated grip, bring that socket to the drawn wrist.
+      for (let k = 0; k < 3; k++) gunP[k] = a.pose.p[B.handR * 3 + k];
+    }
+    rotate(v, 0, Y, 0, gunP[0], gunP[1], gunP[2]);
+    const at = this.attachment.fromArray(v);
+    if (frame) at.add(frame.position);
+    else { at.x += s.position[0]; at.y += s.position[1]; at.z += s.position[2]; }
+    if (a.armed) {
+      at.sub(this.wrist.fromArray(this.rig.grips[weapon].main.R.p).applyQuaternion(mount.quaternion));
+      if (at.distanceToSquared(mount.position) <= 0.04 ** 2) return;
+    }
+    mount.position.copy(at);
+  }
+  private readonly attachment = new Vector3();
+  private readonly wrist = new Vector3();
   /** Every joint as it was drawn last. */ private readonly seen = new Float32Array(BONES * 4);
   /** Who has just been thrown lets go of the gun no faster than any other joint of his turns. */
   private slows(a: Animator, mount: Object3D) {
@@ -133,16 +177,27 @@ export class Hook {
   }
   /** However he lies, crawls or gets up, and whoever has him: the floor is asked where his parts are, not where the game has his feet. */
   private bed(dt: number, ctx: ClientContext, a: Animator, s: Shown, mount: Object3D) {
-    const me = this.body!, p = s.state, st = this.state, held = !!s.seat || p.vehicle !== null || !!p.stunt || p.swimming || p.hooked !== undefined || !!ctx.film?.active, lies = !held && (p.stance === 'downed' || p.stance === 'dead' || (p.floored ?? 0) > 0 || me.body.state === 'down' || me.rising >= 0 || me.turning >= 0);
+    // Until impact the physical solver owns collisions. The lying pass would push him sideways off nearby walls.
+    const me = this.body!, p = s.state, st = this.state, held = !!s.seat || p.vehicle !== null || !!p.stunt || p.swimming || p.hooked !== undefined || !!ctx.film?.active, lies = !held && !this.flight.airborne && (p.stance === 'downed' || p.stance === 'dead' || (p.floored ?? 0) > 0 || me.body.state === 'down' || me.rising >= 0 || me.turning >= 0);
     if (held) { me.rests.clear(); return; } if (!lies && !me.rests.on) return;
     drawn.ctx = ctx; drawn.me = this.id; const [x, y, z] = s.position; st.x = x; st.y = y; st.z = z; const aims = Math.max(s.zoom, p.aiming ? 1 : 0), armed = a.armed; if (armed) this.keep(a, mount);
     if (me.bed(dt, a.pose, x, y, z, a.yaw, drawn, lies, armed && aims > 0.5) && armed) this.grip(a, mount, aims > 0.5 ? 1 : 0, false); // the other hand lies where the ground is, and does not go back to the gun through it
   }
+  // A free fall has no physical impulse yet. Save the animated weapon grip in world space,
+  // then let the falling pose (including the gun) be the one the impact solver inherits.
+  private drop(dt: number, ctx: ClientContext, a: Animator, s: Shown, mount: Object3D, air: boolean) {
+    ground.ctx = ctx; ground.me = this.id; ground.offFeet = true;
+    const st = this.state;
+    [st.x, st.y, st.z] = s.position;
+    if (a.armed) this.keep(a, mount);
+    this.flight.step(dt, this.rig, a.pose, s, a.yaw, ground, this.seen, air);
+    if (a.armed) this.carry(a, mount);
+  }
   private play(dt: number, ctx: ClientContext, a: Animator, s: Shown, mount: Object3D) {
     if (!wanted(ctx) || !engine() || dt <= 0) { this.told.length = 0; return; }
     if (!whole(a.pose) || !Number.isFinite(a.yaw + mount.position.x + mount.position.y + mount.position.z + mount.quaternion.x + mount.quaternion.w)) { const lost = !Number.isFinite(a.yaw), where = cleans(a); if (lost) a.yaw = s.yaw; this.mend(a); mount.position.copy(this.gunAt); mount.quaternion.copy(this.gunTurn); breaks(`player ${s.state.character}`, `came to his physical body without a pose, no number: ${where.slice(0, 12).join(', ')}`); } else { this.gunAt.copy(mount.position); this.gunTurn.copy(mount.quaternion); }
-    if (recorded(ctx, s.state)) { this.stance = s.state.stance; if (this.awake && this.body?.busy) { this.fade = 1; this.fadeFor = 0.22; } this.rest(); this.leave(dt, a); return; }
-    const p = s.state, was = this.stance; this.stance = p.stance; if (p.stance !== was) { if (was && p.stance === 'dead') this.dies = true; else if (p.stance !== 'dead') this.dies = false; this.sinks = was && was !== 'dead' && p.stance === 'downed' ? 2.4 : 0; }
+    if (recorded(ctx, s.state)) { this.stance = s.state.stance; if (this.awake && this.body?.busy) { this.fade = 1; this.fadeFor = 0.22; } this.rest(a); this.leave(dt, a); return; }
+    const p = s.state, was = this.stance; this.slides = p.stunt?.kind === 'skid' || p.stance === 'air'; this.stance = p.stance; if (p.stance !== was) { if (was && p.stance === 'dead') this.dies = true; else if (p.stance !== 'dead') this.dies = false; this.sinks = was && was !== 'dead' && p.stance === 'downed' ? 2.4 : 0; }
     // Out of strength he goes down like anybody else; the moment he crawls or aims he is his own man again.
     // The way there is one movement: down, on to his belly, and on.
     if (this.sinks > 0 && this.body) {
@@ -160,17 +215,28 @@ export class Hook {
       this.alone = false;
     }
     if (p.aiming || Math.hypot(p.velocity[0], p.velocity[2]) > 0.35) this.body?.hurry(0.7);
-    if (!this.fit(p, s) || ctx.film?.active) { if (this.awake && this.body?.busy) { this.fade = 1; this.fadeFor = p.stance === 'downed' && !p.aiming ? 0.55 : 0.22; } this.rest(); this.leave(dt, a);
+    // A deliberate jump may outlive its leap timer on a long descent.
+    this.jumped = p.stance === 'air' && (was === 'air' && this.jumped || !!p.motion?.leap || p.motion?.action === 'gap');
+    if (!this.fit(p, s) || ctx.film?.active) {
+      const drop = p.stance === 'air' && !this.jumped && !s.seat && !p.stunt && !p.swimming && p.vehicle === null
+        && p.hooked === undefined && p.draggedBy === undefined && p.dragging === undefined && !ctx.film?.active && falling(ctx);
+      if (this.awake && this.body?.busy) { this.fade = 1; this.fadeFor = p.stance === 'downed' && !p.aiming ? 0.55 : 0.22; }
+      this.rest(a, drop); this.leave(dt, a);
+      if (drop) this.drop(dt, ctx, a, s, mount, true);
       // In a jump, a slide, a dive or a roll the clips have him. How he looked there is remembered: what throws him then takes him from there, and not from the first picture of a clip.
-      if (this.body && !ctx.film?.active && !s.seat && !p.stunt && !p.swimming && p.vehicle === null && p.hooked === undefined && p.draggedBy === undefined && p.dragging === undefined && MOVES.has(p.stance)) this.body.saw(dt, a.pose, s.position, a.yaw);
+      if (this.body && !ctx.film?.active && !s.seat && (!p.stunt || LAID.has(p.stunt.kind)) && !p.swimming && p.vehicle === null && p.hooked === undefined && p.draggedBy === undefined && p.dragging === undefined && MOVES.has(p.stance)) this.body.saw(dt, a.pose, s.position, a.yaw);
       return; }
     if (!this.body) { this.physics = new Physics(api!); this.body = new PlayerBody(this.physics, this.rig, new Pose(), 1, 80, true); this.body.body.who = this.id + 1; }
-    const me = this.body, st = this.state, [vx, , vz] = p.velocity; ground.ctx = ctx; ground.me = this.id;
-    st.x = s.position[0]; st.y = s.position[1]; st.z = s.position[2]; st.vx = vx; st.vz = vz; st.yaw = a.yaw; st.ticks = p.floored ?? 0; st.floored = st.ticks > 0 || this.sinks > 0; st.dead = p.stance === 'dead'; st.spent = this.sinks > 0; st.aims = Math.max(s.zoom, p.aiming ? 1 : 0); st.armed = !!a.armed; if (!this.awake) this.late = (st.floored && this.sinks <= 0) || (st.dead && !this.dies) ? 1 : 0; this.awake = true;
+    const me = this.body, st = this.state, [vx, , vz] = p.velocity; ground.ctx = ctx; ground.me = this.id; ground.offFeet = (p.floored ?? 0) > 0;
+    const dy = s.position[1] - this.lay[1];
+    st.x = s.position[0]; st.y = s.position[1]; st.z = s.position[2]; st.vx = vx; st.vz = vz; st.yaw = a.yaw; { const n = p.floored ?? 0; if (n !== st.ticks) st.rises = n > 0 && n <= RISE.moves && n < (st.ticks ?? 0); st.ticks = n; if (n && this.awake) { st.vy = p.velocity[1]; st.vx = (st.x - this.lay[0]) / dt; st.vz = (st.z - this.lay[2]) / dt; } } for (let i = 0; i < 3; i++) this.lay[i] = s.position[i]; st.floored = st.ticks > 0 || this.sinks > 0; st.dead = p.stance === 'dead'; st.spent = this.sinks > 0; st.aims = Math.max(s.zoom, p.aiming ? 1 : 0); st.armed = !!a.armed; if (!this.awake) this.late = (st.floored && this.sinks <= 0) || (st.dead && !this.dies) ? 1 : 0; this.awake = true;
     const buttons = p.motion?.buttons ?? 0;
     // A tap during flight counts, even when the game suppresses his wish
     // to move. A thrown body's velocity alone says nothing about intent.
     const hit = this.told.some(e => e.what === 'fall');
+    // A moving floor can launch him into free flight. An impact already has its own
+    // take-off, fold and landing, even when it gives him vertical speed.
+    if (hit) for (const event of this.told) if (event.what === 'fall') this.flight.launch(event.cause === 'floor');
     if (hit || !st.ticks || p.health <= 0) this.activeFall = false;
     if (st.ticks && p.health > 0 && (buttons || p.aiming)) this.activeFall = true;
     st.brace = this.activeFall && !hit;
@@ -193,15 +259,60 @@ export class Hook {
       }
     }
     // He has no body yet when somebody joins and finds him already lying there: then the animator has him, until he gets up.
-    if ((st.floored || st.dead) && !me.busy && !this.told.length) { this.late += dt; if (this.late < 0.1) { me.before(dt, a.pose, st, ground); if (this.sinks > 0 && me.stood) { me.body.shove(me.want, 'torso', st.vx * 0.4 - Math.sin(st.yaw) * 0.3, 0, st.vz * 0.4 - Math.cos(st.yaw) * 0.3, undefined, 0.5, 0.2); me.body.lose(0.8, 0.4); } else this.drops(); } else return; } else if (!st.floored) this.late = 0;
+    if ((st.floored || st.dead) && !me.busy && !this.told.length) { this.late += dt; if (this.late < 0.1) { me.before(dt, a.pose, st, ground); if (this.sinks > 0 && me.stood) { me.body.shove(me.want, 'torso', st.vx * 0.4 - Math.sin(st.yaw) * 0.3, 0, st.vz * 0.4 - Math.cos(st.yaw) * 0.3, undefined, 0.5, 0.2); me.body.lose(0.8, 0.4); }
+      // Laid down by a script, without a blow: he lets himself fall, and does not hang in his own joints.
+      else if (st.ticks && me.stood && !st.dead && me.want.p[1] > st.y + 0.62) { me.body.shove(me.want, 'torso', 0, 0, 0, undefined, 0.5, 0.2); me.body.lose(0.4, 0.4, true, true); }
+      else this.drops(); } else return; } else if (!st.floored) this.late = 0;
+    if (this.flight.active && !st.floored && !st.dead) this.drop(dt, ctx, a, s, mount, false);
+    const rose = me.rising >= 0;
+    // Only the simulator knows how far the support went since the last
+    // picture. Its displacement can span more ticks than the capped dt.
+    const course = ctx.level?.world.course, clock = p.clock ?? course?.now ?? 0;
+    // Only the falling mast and the bridge under the star carry him
+    // through a knockdown. A passing vehicle must not catch a loose body.
+    const mission = ctx.level?.mission?.id;
+    // A planted foot can also pull him below the tipping scoreboard.
+    // Stop that while he stands, before the slide inherits this pose.
+    const board = mission === '06-home-court' && me.body.state === 'up' && !this.flight.active;
+    const floor = me.busy && (mission === '10-epiphany' || board) && course ? course.under(p.position, clock) : -1;
+    const support = floor >= 0 ? course?.def.pieces?.[floor]?.id : undefined;
+    const aboard = (board ? support === 'board' : support === 'bridge' || /^mast\d*$/.test(support ?? '')) && course!.moving(floor, clock);
+    if (aboard && !p.velocity[1] && st.ticks && me.body.state === 'down' && dy) me.body.carryBy(0, dy, 0);
+    if (a.floorWent) me.body.goesWith(a.floorWent(st.x, st.y, st.z)[1], a.floorWent);
     me.before(dt, a.pose, st, ground);
+    // Thrown again while he was getting up: from how he was just then, and in this picture.
+    if (rose && st.ticks && !me.busy && !this.told.length) { me.body.shove(me.want, 'torso', 0, 0, 0, undefined, 0.5, 0.2); me.body.lose(0.4, 0.4, true, true); me.body.topples(); }
     if ((st.floored || st.dead) && !me.stood && !me.busy) this.drops();
     for (const e of this.told) if (e.what !== 'fall' || falling(ctx)) this.tell(e, st); this.told.length = 0;
-    if (!me.busy) { this.aim = st.aims; this.leave(dt, a); return; }
-    const armed = a.armed; if (armed) this.keep(a, mount); this.physics!.step(dt, this.pose, this.truth, ground); if (!this.sound()) return; me.after(a.pose); if (!whole(a.pose)) { this.mend(a); this.lose('a limb is nowhere'); return; } const aims = me.rising >= 0 ? st.aims * me.up.sights : st.aims; this.aim += (aims - this.aim) * (1 - Math.exp(-dt * 22)); if (Math.abs(aims - this.aim) < 0.02) this.aim = aims; if (armed) { this.grip(a, mount, this.aim); this.slows(a, mount); }
+    if (!me.busy) { a.holds = null; this.aim = st.aims; this.leave(dt, a); return; }
+    // Up the way he lies. Where his view is he turns once he stands on his feet, unless he has to be there at once.
+    if (me.rising < 0 || buttons || p.aiming || Math.hypot(p.velocity[0], p.velocity[2]) > 0.35) a.holds = null; else if (!rose && Math.abs(me.up.turns) > 0.9) a.holds = me.up.faces;
+    if (me.rising >= 0) a.gotUp();
+    const armed = a.armed; if (armed) this.keep(a, mount); this.physics!.step(dt, this.pose, this.truth, ground);
+    if (aboard && !this.physics!.broken && me.body.state !== 'off') {
+      // On an edge a planted foot can pull the pelvis below the moving
+      // surface. Settle the whole body before the slide inherits that pose.
+      const [x, y, z] = me.body.out.p, dx = x - st.x, dz = z - st.z;
+      // His hip may be raised while rolling onto his side, but once he
+      // lies still a descending support must not lift him back into a sit.
+      const settled = me.body.state === 'down' && st.ticks && !p.velocity[1] ? clamp((me.body.down - 0.95) / 0.25) : 0;
+      const k = Math.max(0, 1 - (0.145 - 0.07 * settled) / Math.hypot(dx, dz));
+      const up = clamp(y - st.y, me.body.state === 'up' ? 0.45 : 0.1, me.body.state === 'down' && st.ticks && !p.velocity[1] ? clamp(1 - (me.body.down - 0.22) * 2, 0.32 - 0.12 * settled, 1) : 1) - (y - st.y);
+      if (k || up) me.body.carryBy(-dx * k, up, -dz * k);
+    }
+    if (!this.sound()) return; me.after(a.pose);
+    if (aboard && me.body.state === 'off') {
+      // He can already be getting up. His planted hands still remember the
+      // previous floor when more than one tick arrived in this picture.
+      const { p, root } = a.pose, d = Math.hypot(p[0], p[2]);
+      if (d > 0.145) { root[0] -= p[0] * (1 - 0.145 / d); root[2] -= p[2] * (1 - 0.145 / d); }
+      root[1] += clamp(p[1], 0.1, 1) - p[1];
+      this.rig.solve(a.pose);
+    }
+    this.flight.step(dt, this.rig, a.pose, s, a.yaw, ground, this.seen); if (!whole(a.pose)) { this.mend(a); this.lose('a limb is nowhere'); return; } const aims = me.rising >= 0 ? st.aims * me.up.sights : st.aims; this.aim += (aims - this.aim) * (1 - Math.exp(-dt * 22)); if (Math.abs(aims - this.aim) < 0.02) this.aim = aims; if (armed) { this.grip(a, mount, this.aim); this.slows(a, mount); }
     // Fingers of a palm that lies on something. The one that holds the gun keeps holding it.
     for (let i = armed ? 0 : 1; i >= 0; i--) { const h = me.body.hands[i], k = me.rising >= 0 ? me.up.palms[i] : me.body.state === 'off' ? 0 : h.palm * clamp(h.on) / 0.9 * (armed ? 1 - this.aim : 1); if (k > 0.02) { const wall = me.rising < 0 && h.on_ === 'wall'; press(this.rig, a.pose, i ? 'R' : 'L', wall ? 0 : k, wall ? k : 0); }; }
-    this.local0.set(a.pose.local); this.root0.set(a.pose.root); this.fade = 0;
+    this.local0.set(a.pose.local); this.root0.set(a.pose.root); this.yaw0 = a.yaw; this.fade = 0;
     if (!me.busy) a.adopt(a.pose); // his own steps go on from here
   }
   private readonly pose = () => this.body!.want; private readonly truth = () => this.body!.truth;
@@ -227,8 +338,9 @@ export class Hook {
       if (firm < 1) b.shove(me.want, 'torso', x * firm, 0, z * firm, undefined, 0.5, e.metres); else b.blast(me.want, e.at[0], e.at[1], e.at[2], x || (dx / d) * speed, y, z || (dz / d) * speed, e.metres); }
     else if (e.cause === 'bullet') b.hurt(me.want, part, x, 0, z, clamp(0.4 + Math.hypot(x, z) * 0.16), e.at, e.metres); else if (e.what === 'stagger' || e.what === 'shove' || e.what === 'fall') b.shove(me.want, part, x, e.what === 'fall' ? y : 0, z, e.at, 0.5, e.metres);
     if (e.what === 'fall' && e.cause === 'vehicle') b.rams(x, z);
+    if (e.what === 'fall') b.braced = e.cause === 'floor' && ground.braced(st.x, st.y, st.z);
     if (catches) b.catches(e.ticks / 30);
-    if (falls) b.lose(st.dead ? 1.35 : struggle(st.ticks || e.ticks || (this.sinks > 0 ? 32 : 24), e.push), st.dead ? 1.1 : e.metres, !(e.cause === 'blast' && e.push[1] < STAGGERS)), b.topples();
+    if (falls) b.lose(st.dead ? 1.35 : struggle(st.ticks || e.ticks || (this.sinks > 0 ? 32 : 24), e.push), st.dead ? 1.1 : e.metres, (st.ticks! > 0 && !st.dead) || !(e.cause === 'blast' && e.push[1] < STAGGERS), st.ticks! > 0 && !st.dead), b.topples();
   }
   private carry(a: Animator, mount: Object3D) {
     const h = B.handR, { pose } = a, st = this.state;

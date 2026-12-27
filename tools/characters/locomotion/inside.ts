@@ -43,9 +43,16 @@ function indoors(world: World, places: Vec3[], metres = 110): { at: Vec3; legs: 
   }
   if (!best || best.long < 25) throw new Error('no way through these rooms'); return best;
 }
+/** Whoever would begin on a table or on the stairs begins on the first level floor of his way: the walk is there for the lens in rooms, and a fall at its start only shifts every step after it by a hair, until he goes round some corner the other way. */
+function grounded(world: World, { at, legs }: { at: Vec3; legs: Leg[] }): { at: Vec3; legs: Leg[] } {
+  const spots: Vec3[] = [at]; let y = at[1]; for (const { to } of legs.slice(0, 24)) { if (!to) break; const x = at[0] + to[0], z = at[2] - to[1]; y = world.groundHeight(x, z, y + 0.4); spots.push([x, y, z]); }
+  const n = spots.findIndex((p, i) => spots.slice(i, i + 5).every((q) => Math.abs(q[1] - p[1]) < 0.06)); if (n < 1) return { at, legs };
+  const from = spots[n], dx = from[0] - at[0], dz = from[2] - at[2];
+  return { at: from, legs: legs.slice(n).map((l) => (l.to ? { ...l, to: [l.to[0] - dx, l.to[1] + dz, l.to[2]] as Leg['to'] } : l)) };
+}
 const known = new Map<string, Promise<{ world: World; at: Vec3; legs: Leg[] }>>();
 export function way(name: string) {
-  const make = async () => { const mission = WAYS[name] ?? name, game = new Game({ mission, seed: 1, players: [{ id: 0, name: '', character: 'raghav' }] }, (await levelFor(mission))()), { world } = game; if (name === 'arba') { const at: Vec3 = [...HOME]; at[1] = world.groundHeight(at[0], at[2], at[1] + 1); return { world, at, legs: REAL }; } return { world, ...indoors(world, [game.s.players[0].position, ...named(game.mission)]) }; };
+  const make = async () => { const mission = WAYS[name] ?? name, game = new Game({ mission, seed: 1, players: [{ id: 0, name: '', character: 'raghav' }] }, (await levelFor(mission))()), { world } = game; if (name === 'arba') { const at: Vec3 = [...HOME]; at[1] = world.groundHeight(at[0], at[2], at[1] + 1); return { world, at, legs: REAL }; } return { world, ...grounded(world, indoors(world, [game.s.players[0].position, ...named(game.mission)])) }; };
   if (!known.has(name)) known.set(name, make()); return known.get(name)!;
 }
 class Lens { p: Vec3 = [0, 0, 0]; r = [0, 0]; fov = 60; near = 0.08; position = { fromArray: (a: number[]) => { this.p = [a[0], a[1], a[2]]; } }; rotation = { set: (x: number, y: number) => { this.r = [x, y]; } }; updateProjectionMatrix() {} updateMatrixWorld() {} }

@@ -51,6 +51,8 @@ const KEEP: Partial<Record<Pose, string>> = { child: 'child', bag: 'bag', film: 
 const VARIED: Partial<Record<Pose, string[]>> = { kerb: ['kerb', 'kerb', 'kerbHead'], floor: ['floor', 'floorHug'], huddle: ['kerbWrap', 'kerbWrap', 'kerb'], head: ['handsHead', 'mouth', 'handsHead'], mouth: ['mouth', 'mouth', 'holdSelf'], film: ['phoneFilm', 'phoneFilm', 'phoneFilm', 'mouth'], cough: ['cough', 'knees'], breathless: ['knees', 'cough', 'knees'], listen: ['listen', 'bang'], bang: ['bang', 'bang', 'listen'], shawl: ['wrap', 'wrap', 'holdSelf'] };
 /** Seconds the parts of a fright take, for whoever plans one: how long at most until somebody starts, the duck, from the stumble to the hands and knees, the whole fall, being pulled up. */
 export const FRIGHT = { late: 0.35, duck: 1.1, down: 0.7, trip: 1.5, haul: 1.6 } as const;
+/** Time from the first startle to standing, including the individual delay. */
+export const startledFor = (own: number) => 1.95 + 1.1 * own;
 /** These happen where they happen, also while the body still slides along. */
 const FALLS = new Set<Pose>(['trip', 'haul', 'hauled']);
 /** Both hands flat against the back of a car that rolls, as far ahead of the feet as in the clip where it does not. */
@@ -93,6 +95,7 @@ export class Mind {
       now = around.time;
     wish.talk = talk || pose === 'lines';
     wish.reach = null;
+    wish.duckPhase = undefined;
     wish.lean = 0;
     wish.shake = pose === 'shake' || pose === 'sitShake' ? 1 : 0;
     wish.still = still;
@@ -130,7 +133,19 @@ export class Mind {
       // Each a little later than the other. Then down, then up again, staring at it.
       const t = now - this.began,
         late = pose === 'startle' ? FRIGHT.late * chance(key) : 0;
-      wish.clip = pose === 'startle' ? (t < late ? wish.clip : t < late + FRIGHT.duck ? 'duck' : chance(key + '!') < 0.66 ? 'frozen' : 'mouth') : pose === 'trip' && t > FRIGHT.trip ? 'fallen' : PLAIN[pose]!;
+      if (pose === 'startle') {
+        if (t >= late) {
+          // Preserve the speed of the descent and rise. Stretch only the
+          // low middle of the clip, where the eyes turn back to the danger.
+          const end = startledFor(chance(key + '?'));
+          const enter = late + 0.3 * FRIGHT.duck, leave = end - 0.4 * FRIGHT.duck;
+          if (t < end) {
+            wish.clip = 'duck';
+            wish.duckPhase = t < enter ? (t - late) / FRIGHT.duck : t < leave
+              ? 0.3 + 0.3 * (t - enter) / (leave - enter) : 1 - (end - t) / FRIGHT.duck;
+          } else wish.clip = chance(key + '!') < 0.66 ? 'frozen' : 'mouth';
+        }
+      } else wish.clip = pose === 'trip' && t > FRIGHT.trip ? 'fallen' : PLAIN[pose]!;
       if (t >= late) wish.arms = null;
       wish.fade = wish.clip === 'duck' ? 0.1 : wish.clip === 'mouth' ? 0.5 : 0.16;
       doing.set(key, wish.clip);
