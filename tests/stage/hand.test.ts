@@ -58,7 +58,7 @@ for (const [mission, who, edge] of [['13-bus-loop', 'lee', 'lip'], ['07-high-wat
   const info = JSON.parse(readFileSync('assets/built/characters/players/motion.json', 'utf8')), rest = new Float32Array(info.rest.flat()), rig = new Rig({ frames: new Int16Array(await read('characters/players/motion.bin')), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest, tips: info.tips } as never, data.grips(JSON.parse(readFileSync('assets/built/characters/players/grips.json', 'utf8'))));
   const a = new Animator(rig), bones = new DirectSkeleton(), mesh = new T.SkinnedMesh(new T.BufferGeometry()), body = new T.Group(); mesh.skeleton = bones; body.name = 'player:0'; body.add(mesh); scene.add(body);
   const s = { state: p, position: [...p.position], yaw: p.yaw, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: false, cold: false, friend: null, watched: false };
-  let before = snapshot, worst = 0, when = '', pictures = 0, lifted = false, upright = 0, seen = 0, jump = 0, kneels = 0, sinks = 1, bowed = 0, edgeKnee = 0, edgeFoot = 0, back = 0; const gaps: string[] = [], was = new T.Vector3(), hip = new T.Vector3();
+  let before = snapshot, worst = 0, when = '', pictures = 0, lifted = false, upright = 0, seen = 0, jump = 0, kneels = 0, sinks = 1, bowed = 0, edgeKnee = 0, edgeFoot = 0, back = 0; let raised = -9, under = 9; const gaps: string[] = [], was = new T.Vector3(), hip = new T.Vector3();
   for (let n = 0; n < 200; n++) {
     before = structuredClone(snapshot); snapshot = structuredClone(session.step([idle]).snapshot);
     for (const alpha of [0.5, 1]) {
@@ -75,6 +75,7 @@ for (const [mission, who, edge] of [['13-bus-loop', 'lee', 'lip'], ['07-high-wat
       const joint = (i: number) => new T.Vector3().fromArray(me.body.p, i * 3).multiplyScalar(me.body.tall).applyMatrix4(me.world), fist = new T.Vector3(...rig.grip.L).applyQuaternion(new T.Quaternion().fromArray(me.body.q, data.B.handL * 4)).add(new T.Vector3().fromArray(me.body.p, data.B.handL * 3)).multiplyScalar(me.body.tall).applyMatrix4(me.world);
       const wrist = new T.Vector3().fromArray(a.pose.p, data.B.handL * 3).applyAxisAngle(new T.Vector3(0, 1, 0), a.yaw).add(new T.Vector3(...s.position as [number, number, number])), d = wrist.distanceTo(fist); pictures++;
       const knee = joint(data.B.calfL), sole = joint(data.B.footR), chest = joint(data.B.upperarmL), pelvis = joint(0), out = (q: T.Vector3) => (q.x - e.a[0]) * e.ox + (q.z - e.a[2]) * e.oz; const floor = me.world.elements[13]; kneels = Math.max(kneels, knee.y - floor); sinks = Math.min(sinks, knee.y - floor); if (!lift) { edgeKnee = Math.max(edgeKnee, -out(knee)); edgeFoot = Math.max(edgeFoot, -out(sole)); } back = out(chest) - out(pelvis); if (!lift) bowed = back; if (d > worst) [worst, when] = [d, `${st.kind} ${st.t}`];
+      { const free = joint(data.B.handR); raised = Math.max(raised, free.y - joint(data.B.upperarmR).y); under = Math.min(under, free.y - e.a[1]); }
       if (n % 8 === 0 && alpha === 1) gaps.push(`${st.kind[0]}${st.t}:${(d * 100).toFixed(1)}/${((knee.y - floor) * 100).toFixed(0)}/${(back * 100).toFixed(0)}`);
       hip.fromArray(me.body.p, 0).applyMatrix4(me.world); if (hip.y - e.a[1] > 0.75) upright++; if (pictures > 1) jump = Math.max(jump, hip.distanceTo(was)); was.copy(hip);
     }
@@ -83,6 +84,8 @@ for (const [mission, who, edge] of [['13-bus-loop', 'lee', 'lip'], ['07-high-wat
   assert.ok(lifted && pictures > 60, `held and lifted in only ${pictures} pictures`);
   assert.ok(worst <= LIMIT, `hand and wrist ${(worst * 100).toFixed(1)} cm apart at ${when}`);
   assert.ok(kneels < 0.2 && sinks > 0.03 && edgeKnee < 0.6 && edgeFoot < 0.4, 'no knee on the floor at the edge');
+  console.log(`free hand at most ${(raised * 100).toFixed(0)} cm over its shoulder, at least ${(under * 100).toFixed(0)} cm over the edge`);
+  assert.ok(raised < 0.15 && under > 0, `his free hand is ${(raised * 100).toFixed(0)} cm over its shoulder, ${(under * 100).toFixed(0)} over the edge`);
   assert.ok(back < bowed - 0.15, 'he does not lean back on the pull');
   assert.equal(upright, 0, 'he stands upright while he holds');
   assert.ok(jump < 0.12, `his hips jump ${(jump * 100).toFixed(1)} cm in one picture`);

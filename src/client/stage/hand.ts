@@ -90,7 +90,9 @@ export function pull(key: string, body: Body, motion: Motion, world: T.Matrix4, 
   }
   // The other hand pushes on the raised knee.
   const knee = (B.thighR + 1) * 3; r.joint(pose, B.clavR); r.joint(pose, B.upperarmR);
-  r.reach(pose, B.upperarmR, B.forearmR, B.handR, 'arm', 'R', pose.p[knee] + 0.02, pose.p[knee + 1] + 0.1, pose.p[knee + 2] + 0.05, 1, 0.1, 0.4);
+  // The other hand is on his knee. While his shoulder is lower than that he leans on the edge with it, or it would point at the sky.
+  const s0 = B.upperarmR * 3, up = smooth(-0.02, 0.22, pose.p[s0 + 1] - pose.p[knee + 1]);
+  r.reach(pose, B.upperarmR, B.forearmR, B.handR, 'arm', 'R', mix(pose.p[s0] + (pose.p[s0] > 0 ? 0.12 : -0.12), pose.p[knee] + 0.02, up), mix(0.05, pose.p[knee + 1] + 0.1, up), mix(edge - 0.08, pose.p[knee + 2] + 0.05, up), 1, mix(0.8, 0.1, up), mix(-0.5, 0.4, up));
   r.solve(pose, B.neck, B.head + 1); r.joint(pose, B.upperarmL);
   const knees = (B.thighL + 1) * 3;
   r.reach(pose, B.upperarmL, B.forearmL, B.handL, 'arm', 'L', mix(pose.p[knees] - 0.04, x, on), mix(pose.p[knees + 1] + 0.2, y, on), mix(pose.p[knees + 2], z, on), -1, mix(0.2, -0.6, lean), 0.4);
