@@ -1,0 +1,40 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+not ok 1 - the final lens travels instead of cutting after clearance at 30 Hz
+  error: |-
+not ok 2 - the final lens travels instead of cutting after clearance at 60 Hz
+  error: |-
+not ok 3 - the final lens travels instead of cutting after clearance at 120 Hz
+  error: |-
+not ok 34 - the final lens travels instead of cutting after clearance at 30 Hz
+  error: |-
+not ok 35 - the final lens travels instead of cutting after clearance at 60 Hz
+  error: |-
+not ok 36 - the final lens travels instead of cutting after clearance at 120 Hz
+  error: |-
+not ok 38 - indoors, 9: the lens is calm
+  error: |-
+not ok 42 - a wall at his back: the lens goes round him and up, keeps its distance, and what he looks at stays in the picture
+# tests 74
+# suites 0
+# pass 67
+# fail 7
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 13808.705517
+Broken body: player raghav, hips 2.2 m from his place in ground Broken body: player 0, his physical body was lost and is made again (4.1 m) 10 0 null 3565 {   jumps: 12,   turns: 0,   rel: 48,   peak: 267,   clip: 18,   hidden: 19,   out: 1174,   max: 12,   changed: 0 } 10 1 null 3565 {   jumps: 0,   turns: 0,   rel: 1,   peak: 23,   clip: 13,   hidden: 15,   out: 1234,   max: 12,   changed: 738 } 
+02 0 null 3260 {   jumps: 8,   turns: 20,   rel: 53,   peak: 421,   clip: 7,   hidden: 0,   out: 627,   max: 0,   changed: 0 } 02 1 null 3260 {   jumps: 1,   turns: 1,   rel: 0,   peak: 0,   clip: 0,   hidden: 0,   out: 646,   max: 0,   changed: 339 } 
+06 0 1560 1005 {   jumps: 1,   turns: 1,   rel: 3,   peak: 77,   clip: 0,   hidden: 0,   out: 14,   max: 0,   changed: 0 } 06 1 1560 1005 {   jumps: 0,   turns: 0,   rel: 0,   peak: 0,   clip: 0,   hidden: 0,   out: 10,   max: 0,   changed: 49 } 
+11 0 null 3032 {   jumps: 19,   turns: 3,   rel: 34,   peak: 172,   clip: 0,   hidden: 1,   out: 525,   max: 1,   changed: 0 } 11 1 null 3032 {   jumps: 3,   turns: 0,   rel: 1,   peak: 23,   clip: 0,   hidden: 2,   out: 675,   max: 1,   changed: 760 } 
+15 0 null 2597 {   jumps: 17,   turns: 2,   rel: 72,   peak: 196,   clip: 0,   hidden: 8,   out: 114,   max: 8,   changed: 0 } 15 1 null 2597 {   jumps: 5,   turns: 0,   rel: 3,   peak: 25,   clip: 0,   hidden: 35,   out: 142,   max: 27,   changed: 491 } 
+03 0 null 3970 {   jumps: 1,   turns: 1,   rel: 5,   peak: 100,   clip: 28,   hidden: 35,   out: 564,   max: 11,   changed: 0 } 03 1 null 3970 {   jumps: 0,   turns: 0,   rel: 1,   peak: 28,   clip: 28,   hidden: 39,   out: 551,   max: 11,   changed: 107 } 
+09 0 null 1607 {   jumps: 10,   turns: 3,   rel: 19,   peak: 64,   clip: 1,   hidden: 37,   out: 423,   max: 28,   changed: 0 } 09 1 null 1607 {   jumps: 0,   turns: 0,   rel: 0,   peak: 0,   clip: 1,   hidden: 37,   out: 478,   max: 28,   changed: 140 } 
+12 0 null 3068 {   jumps: 5,   turns: 7,   rel: 14,   peak: 92,   clip: 14,   hidden: 13,   out: 1212,   max: 5,   changed: 0 } 12 1 null 3068 {   jumps: 7,   turns: 1,   rel: 5,   peak: 92,   clip: 8,   hidden: 27,   out: 1243,   max: 14,   changed: 299 } 
+08 0 null 2018 {   jumps: 7,   turns: 4,   rel: 8,   peak: 76,   clip: 0,   hidden: 0,   out: 216,   max: 0,   changed: 0 } 08 1 null 2018 {   jumps: 5,   turns: 1,   rel: 1,   peak: 68,   clip: 0,   hidden: 0,   out: 215,   max: 0,   changed: 124 } 
+14 0 null 347 {   jumps: 0,   turns: 0,   rel: 0,   peak: 0,   clip: 0,   hidden: 0,   out: 5,   max: 0,   changed: 0 } 14 1 null 347 {   jumps: 0,   turns: 0,   rel: 0,   peak: 0,   clip: 0,   hidden: 0,   out: 5,   max: 0,   changed: 6 } 
+01 0 null 5740 {   jumps: 0,   turns: 0,   rel: 5,   peak: 31,   clip: 19,   hidden: 33,   out: 856,   max: 8,   changed: 0 } 01 1 null 5740 {   jumps: 0,   turns: 0,   rel: 0,   peak: 0,   clip: 19,   hidden: 33,   out: 854,   max: 8,   changed: 83 } 
+04 0 null 5740 {   jumps: 0,   turns: 0,   rel: 0,   peak: 0,   clip: 4,   hidden: 3,   out: 136,   max: 2,   changed: 0 } 04 1 null 5740 {   jumps: 0,   turns: 0,   rel: 0,   peak: 0,   clip: 4,   hidden: 3,   out: 136,   max: 2,   changed: 0 } 
+05 0 null 5740 {   jumps: 1,   turns: 0,   rel: 19,   peak: 38,   clip: 0,   hidden: 10,   out: 188,   max: 6,   changed: 0 } 05 1 null 5740 {   jumps: 1,   turns: 0,   rel: 1,   peak: 38,   clip: 0,   hidden: 10,   out: 228,   max: 6,   changed: 150 } 
+07 0 null 5740 {   jumps: 1,   turns: 0,   rel: 10,   peak: 94,   clip: 0,   hidden: 1,   out: 1790,   max: 1,   changed: 0 } 07 1 null 5740 {   jumps: 0,   turns: 0,   rel: 0,   peak: 0,   clip: 0,   hidden: 0,   out: 1787,   max: 0,   changed: 55 } 
+13 0 1650 5740 {   jumps: 5,   turns: 7,   rel: 54,   peak: 147,   clip: 4,   hidden: 41,   out: 1025,   max: 10,   changed: 0 } 13 1 1650 5740 {   jumps: 0,   turns: 0,   rel: 10,   peak: 27,   clip: 4,   hidden: 50,   out: 1034,   max: 10,   changed: 708 } 
+16 0 null 5740 {   jumps: 1,   turns: 0,   rel: 30,   peak: 93,   clip: 9,   hidden: 15,   out: 881,   max: 7,   changed: 0 } 16 1 null 5740 {   jumps: 0,   turns: 0,   rel: 0,   peak: 0,   clip: 9,   hidden: 16,   out: 949,   max: 9,   changed: 296 } 
