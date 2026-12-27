@@ -94,7 +94,7 @@ export const LOOKS = {
 /** What stands on the deck. */
 export const DECK: Prop[] = [
   // Cover in front of the bridge, none of it higher than 1.1 m, so that the head of the tower stays in sight.
-  { kind: 'sandbags', a: 7, o: -11.4, turn: 0.05, seed: 1 }, { kind: 'table', a: 11.8, o: -12, turn: -0.12, seed: 2 }, { kind: 'blocks', a: 17.6, o: -11.6, turn: 0.1, seed: 3 },
+  { kind: 'sandbags', a: 9.4, o: -5.7, turn: 0.08, seed: 47 }, { kind: 'sandbags', a: 7, o: -11.4, turn: 0.05, seed: 1 }, { kind: 'table', a: 11.8, o: -12, turn: -0.12, seed: 2 }, { kind: 'blocks', a: 17.6, o: -11.6, turn: 0.1, seed: 3 },
   // Left end: where they slept and what they parked.
   { kind: 'burntCar', a: -8.5, o: -4.6, turn: 1.15, seed: 5 }, { kind: 'shelter', a: -18.2, o: -4.2, turn: 0.08, seed: 6 }, { kind: 'crates', a: -14.2, o: -3.2, turn: 0.4, seed: 7 }, { kind: 'generator', a: -3.4, o: -8.6, turn: 0.2 }, { kind: 'tyres', a: -4.6, o: -2.2, turn: 1, seed: 8 }, { kind: 'crates', a: -19.4, o: -10.5, turn: 1.3, seed: 9 },
   // Right end: a barricade somebody gave up.

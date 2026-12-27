@@ -6,6 +6,7 @@ import { Game } from '../../src/sim/index.ts';
 import { Button } from '../../src/shared/types.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { edge, RUIN } from '../../content/missions/13-bus-loop/bridge.ts';
+import { structures } from '../../content/missions/13-bus-loop/places.ts';
 
 const level = await levelFor('13-bus-loop'), KEEP = 1;
 type Way = [from: [number, number], to: [number, number], how: 'walks' | 'runs'];
@@ -35,8 +36,11 @@ function all(tilted: boolean, ruin = true) {
 const say = (r: ReturnType<typeof all>[number]) => `${r.from}>${r.to} ${r.how}${r.tilted ? ' tilted' : ''}: down to ${r.low.toFixed(1)} at ${r.a.toFixed(1)}`;
 /** Whoever leaps over it on purpose falls as he does over the whole parapet. */
 test('nobody walks or runs the right side of the bridge down to the street while it lies there', () => {
-  assert.ok(RUIN[1] - RUIN[0] > 1);
   const none = all(false, false).filter((r) => r.low < 22); console.log('without the ruin', none.length, 'fall');
   assert.ok(none.length > 5, 'the test finds no gap');
   for (const tilted of [false, true]) { const rows = all(tilted).filter((r) => r.low < 22); rows.forEach((r) => console.log(say(r))); console.log(tilted ? 'tilted' : 'lies', rows.length, 'fall'); assert.equal(rows.length, 0); }
+});
+test('a waist-high piece of cover at least two metres long is left within six metres of where the parapet broke', () => {
+  const near = structures.find((b) => b.id === 130003)!.panels.filter((p) => Math.hypot(p.center[0] - edge(10.5, 0)[0], p.center[2] - edge(10.5, 0)[2]) < 6 && p.half[0] >= 1 && p.half[1] >= 0.4 && p.half[1] < 0.65);
+  assert.ok(near.length); assert.ok(RUIN[1] - RUIN[0] > 1);
 });
