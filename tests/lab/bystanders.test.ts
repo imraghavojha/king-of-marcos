@@ -84,6 +84,7 @@ test('groups that know the play are apart when something falls and not at a deat
   assert.deepEqual(man(falls).map((p) => p.held), [false]); assert.deepEqual(man(falls, plays).map((p) => p.held), [true]); assert.deepEqual(man(dies, plays).map((p) => p.held), [false]);
   const boss = (last: number) => man(dies, (s, t) => { const a = s.game.s.army; a.boss[0] = 1; if (t === last) a.view.anim[0] = ANIMS.indexOf('attackHigh'); });
   assert.equal(boss(999).length, 1); assert.equal(boss(27).length, 0);
-  const shock = (from: number) => man(falls, (s, t) => { const g = s.game.s as unknown as { shock?: { slot: number; what: string }[] }; if (t >= from) { g.shock = [{ slot: 0, what: 'jump' }]; s.game.s.army.steady[0] = from + 90; } });
+  // A whole entry of src/sim/shock.ts: one without the id of the man is thrown out in the same tick. He only understands it long afterwards, so nothing is seen of it here.
+  const shock = (from: number) => man(falls, (s, t) => { const g = s.game.s as unknown as { shock?: object[] }, v = s.game.s.army.view; if (t >= from) { g.shock = [{ id: v.id[0], slot: 0, what: 'starts', from: 1e6, to: 1e6 + 88, sx: 0, sz: -20, x: 0, y: 0, z: 0, tx: 0, tz: 0, turn: 0, pose: v.pose[0] }]; s.game.s.army.steady[0] = from + 90; } });
   assert.deepEqual(shock(30).map((p) => p.held), [false]); assert.equal(shock(3).length, 0, 'frightened by something before');
 });

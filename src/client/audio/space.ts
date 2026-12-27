@@ -107,9 +107,11 @@ export class Space {
     const w = this.world;
     if (!w) return;
     if (Number.isNaN(this.height)) this.height = footY;
-    const climb = Math.abs(footY - this.height) / Math.max(dt, 0.001);
+    const climb = (footY - this.height) / Math.max(dt, 0.001);
     this.height = footY;
-    this.climbing += ((climb > 0.5 && climb < 6 ? 1 : 0) - this.climbing) * Math.min(1, dt * 0.8);
+    // A jump or a rocking deck rises and falls. A staircase carries you consistently in one direction.
+    const rising = Math.abs(climb) > 0.5 && Math.abs(climb) < 4;
+    this.climbing += ((rising ? Math.sign(climb) : 0) - this.climbing) * Math.min(1, dt * 1.6);
     const k = (this.turn = (this.turn + 1) % (AROUND + 2));
     if (k >= AROUND) {
       const hit = w.ray(x, y, z, 0, 1, 0, 40);
@@ -130,7 +132,7 @@ export class Space {
     const wide = (middle[3] + middle[4]) / 2;
     if (roofed && near >= 4) {
       const h = this.hero;
-      if (this.climbing > 0.25 && wide < 9 && this.roof < 9) guess = 'stair';
+      if (Math.abs(this.climbing) > 0.48 && wide < 6 && this.roof < 9 && h?.[1] !== 'diner') guess = 'stair';
       // Two close walls, a low roof of concrete, and a long way to the end. Wet only where it is under the ground.
       else if (this.roof < 5 && this.hard > 0.5 && middle[2] < 3.5 && middle[7] > middle[1] * 3 && (!h || h[1] === 'tunnel')) guess = h ? 'tunnel' : 'corridor';
       else if (h) guess = this.roof > h[3] || wide > h[4] ? h[2] : h[1];
@@ -138,10 +140,9 @@ export class Space {
       this.tone = h ? h[5] : wide > 9 ? 'tone.hall' : 'tone.room';
       this.pitch = 0.86 + ((guess.charCodeAt(0) * 7 + guess.length * 13) % 29) / 100;
     }
-    else if (near >= 5 && this.climbing > 0.25) guess = 'stair';
     else guess = this.outside ?? (near >= 3 ? 'street' : near ? 'open' : 'field');
     if (guess === this.candidate) this.held += dt; else { this.candidate = guess; this.held = 0; }
-    if (this.held > 0.3) this.place = guess;
+    if (this.held > (guess === 'stair' ? 0.55 : 0.3)) this.place = guess;
   }
 
   /** The budget of this frame may be gone. Then the last answer for that spot counts, and before there is one: what is far beyond the walls of a room is behind them. */

@@ -1,10 +1,12 @@
 import type { HeroSets } from '../../shared/city.ts';
 import { inOtherHands } from '../../shared/movement.ts';
 import type { InputFrame, PlayerState, Quat, SimEvent, Snapshot, Vec3, VehicleState } from '../../shared/types.ts';
+import { rainOf } from '../../shared/vehicle.ts';
 import { applyHeroSets } from '../../sim/hero-sets.ts';
 import { ram } from '../../sim/ram.ts';
 import { applyDamage, resetWorld, type Level } from './level.ts';
 import { DrivePredictor, Predictor } from './predict.ts';
+import { carried, carryRiders } from './riders.ts';
 import type { NetTransport } from './transport.ts';
 
 type Ground = Pick<Snapshot, 'parked' | 'course' | 'heroSets' | 'ladders' | 'flood'>;
@@ -23,6 +25,8 @@ export class Mirror {
   private led = false;
   private rest: Vec3 = [0, 0, 0];
   private last: Vec3 | null = null;
+  /** Ticks by which he, and the ground he stands on, are ahead of what the snapshots show of the others. */
+  private lead = NaN;
   /** Panels he has just driven through as far as this machine can tell, and for how many more steps it believes that without an answer. */
   private expected = new Map<number, { hp: number; steps: number }>();
   constructor(level: Pick<Level, 'world' | 'cityIndex'>) {
@@ -65,6 +69,7 @@ export class Mirror {
     this.predictor.forget();
     this.drive.forget();
     this.confirmed = this.last = null;
+    this.lead = NaN;
   }
   /** Online, at the top of each frame: takes the newest answer of the server. */
   answer(net: NetTransport): boolean {
@@ -72,6 +77,7 @@ export class Mirror {
     if (!self || !newest || newest === this.confirmed) return false;
     this.confirmed = newest;
     this.ground(newest.world, newest.vehicles, newest.players);
+    if (newest.world.weather) this.level.world.rain = rainOf(newest.world.weather);
     this.predictor.answer(self, inOtherHands(self));
     this.drive.answer(net.vehicle?.occupants[0] === self.id ? net.vehicle : null, self.ackSeq);
     return true;
@@ -89,6 +95,7 @@ export class Mirror {
    */
   show(dt: number, alpha: number, net: NetTransport | null, previous: Snapshot | null, snapshot: Snapshot | null, blend: number): Vec3 {
     const position = this.predictor.show(dt, alpha), me = this.predictor.current, id = me?.vehicle;
+    if (net && me?.clock !== undefined && snapshot) { const lead = me.clock + alpha - snapshot.tick - blend; this.lead = Math.abs(lead - this.lead) < 3 ? this.lead + (lead - this.lead) * 0.1 : lead; }
     if (net && me && snapshot) this.follow(dt, position, me, previous ?? snapshot, snapshot, blend);
     if (!net?.self || !net.vehicle || !snapshot || id === null || id === undefined || net.vehicle.id !== id) return position;
     let car = this.drive.show(dt, alpha);
@@ -104,6 +111,11 @@ export class Mirror {
     position[2] = car.position[2] + z * c - x * s;
     return position;
   }
+  /** What the playout has to know of the moving ground, see NetTransport.carries. */
+  readonly carries = (p: PlayerState, at: Vec3, from: number, to: number) => { const { course } = this.level.world; return course ? carried(course, p, at, from, to) : null; };
+  readonly floor = (x: number, y: number, z: number) => { const { world } = this.level; return Math.max(world.groundHeight(x, z, y + 0.39), world.vehicleTop?.(x, z, y + 0.39) ?? -Infinity); };
+  /** Online, for each snapshot as it is given out: who stands on a big moving piece is shown on it where it is drawn. */
+  aboard(snapshot: Snapshot, self: number, previous?: Snapshot | null) { const { course } = this.level.world; if (course && Number.isFinite(this.lead)) carryRiders(course, snapshot, self, Math.min(20, this.lead), previous); }
   /** Puts `position` where the others see him, as long as he is in other hands. */
   private follow(dt: number, position: Vec3, me: PlayerState, previous: Snapshot, snapshot: Snapshot, blend: number) {
     const led = inOtherHands(me), a = led && previous.players.find((p) => p.id === me.id), b = led && snapshot.players.find((p) => p.id === me.id);

@@ -1,3 +1,5 @@
+import type { Voices } from '../../../src/sim/voices.ts';
+
 export const lines = {
   bill: { speaker: 'mohit', line: 'Is that supposed to be me?' },
   laugh: { speaker: 'aadin', line: 'My mom came to mine. That was the audience.' },
@@ -8,22 +10,22 @@ export const lines = {
   storm: { speaker: 'herald', line: 'The first scene. They flee across the sea.' },
   wood: { speaker: 'herald', line: 'The second. They are lost, in a wood.' },
   battle: { speaker: 'herald', line: 'The third. They dare to give us battle.' },
-  cueMast: { speaker: 'prompter', line: 'Psst. The light. Hold on to the mast.' },
-  cueShip: { speaker: 'prompter', line: 'Go with it, left to right. Like you’re seasick.' },
-  cueLow: { speaker: 'prompter', line: 'Down on your knees. He likes knees.' },
-  cueTree: { speaker: 'prompter', line: 'You hide. Don’t move. Don’t even breathe.' },
-  cueWalk: { speaker: 'prompter', line: 'Now you creep. Slower. Stay in the light.' },
-  cueLantern: { speaker: 'prompter', line: 'Lanterns. Get down! There’s a rope behind you, if you’d rather.' },
-  cueRun: { speaker: 'prompter', line: 'They charge from the back. Other side, quick!' },
-  cueTurn: { speaker: 'prompter', line: 'Floor’s going round. Keep walking, you’ll look fine.' },
-  cueArrows: { speaker: 'prompter', line: 'Arrows! Down! Those are real, I think.' },
+  cueMast: { speaker: 'prompter', line: 'Psst. The light. Hold on to the mast.', must: true },
+  cueShip: { speaker: 'prompter', line: 'Go with it, left to right. Like you’re seasick.', must: true },
+  cueLow: { speaker: 'prompter', line: 'Down on your knees. He likes knees.', must: true },
+  cueTree: { speaker: 'prompter', line: 'You hide. Don’t move. Don’t even breathe.', must: true },
+  cueWalk: { speaker: 'prompter', line: 'Now you creep. Slower. Stay in the light.', must: true },
+  cueLantern: { speaker: 'prompter', line: 'Lanterns. Get down! There’s a rope behind you, if you’d rather.', must: true },
+  cueRun: { speaker: 'prompter', line: 'They charge from the back. Other side, quick!', must: true },
+  cueTurn: { speaker: 'prompter', line: 'Floor’s going round. Keep walking, you’ll look fine.', must: true },
+  cueArrows: { speaker: 'prompter', line: 'Arrows! Down! Those are real, I think.', must: true },
   ends: { speaker: 'herald', line: 'And now, friends. How the four of them died.' },
-  duck: { speaker: 'prompter', line: 'That one’s not painted. Duck when it comes!' },
-  fall: { speaker: 'prompter', line: 'This time don’t duck. Fall down. Stay down.' },
+  duck: { speaker: 'prompter', line: 'That one’s not painted. Duck when it comes!', must: true },
+  fall: { speaker: 'prompter', line: 'This time don’t duck. Fall down. Stay down.', must: true },
   ours: { speaker: 'herald', line: 'And the town … was ours.' },
   getUp: { speaker: 'prompter', line: 'Get up. Get up! Look at them!' },
-  burns: { speaker: 'prompter', line: 'I’ve told them about that wiring since August. Go!' },
-  light2: { speaker: 'prompter', line: 'Stand in the light! For once, trust me!' },
+  burns: { speaker: 'prompter', line: 'I’ve told them about that wiring since August. Stay in the light!', must: true },
+  light2: { speaker: 'prompter', line: 'Stand in the light! For once, trust me!', must: true },
   chorus: { speaker: 'prompter', line: 'Two of you! There’s a second light!' },
   bolt: { speaker: 'mohit', line: 'Hold that door! I’ve got these!' },
   post: { speaker: 'aadin', line: 'They shoot at whoever’s loud. So be loud.' },
@@ -51,7 +53,8 @@ export const lines = {
   coats: { speaker: 'raghav', line: 'These are ours.' },
   reliefKing: { speaker: 'neighbour', line: 'Your Majesty. We were just leaving.' },
   reliefSergeant: { speaker: 'neighbour', line: 'Yes, sir. Gladly, sir.' },
-  relief: { speaker: 'neighbour', line: 'Oh, thank God. Stage left.' },
+  // Why anybody should go on with it: the only sentence that says so.
+  why: { speaker: 'neighbour', line: 'Keep them looking. We need the bus.', must: true },
   begin: { speaker: 'herald', line: 'Friends! They have come in person.' },
   met: { speaker: 'neighbour', line: 'He made us do it eleven times.' },
   trapdoor: { speaker: 'dhruv', line: 'There’s a lever for that floor.' },
@@ -81,4 +84,14 @@ export const lines = {
   idleBridge: { speaker: 'mohit', line: 'She’s going to sit on that horn all night.' },
   last: { speaker: 'neighbour', line: 'It just stops. Where’s the last page?' },
   torn: { speaker: 'prompter', line: 'I tore it out Tuesday. He never noticed.' },
+};
+
+/** Whose mouth it comes out of where the name alone does not say it, see src/sim/voices.ts. */
+export const voices: Voices = {
+  neighbour: 'cast*',
+  'In here! The dressing room!': ['cast*', 'others/*'],
+  'It just stops. Where’s the last page?': 'cast1',
+  prompter: ['prompter', 'prompterRides'],
+  sergeant: 'inspector',
+  'They were dead! I saw them dead!': ['company:sergeant', 'sergeant', 'company'],
 };

@@ -9,6 +9,7 @@ import { hurt, wound } from '../../src/sim/combat.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
 import type { Panel } from '../../src/shared/city.ts';
 import { arena, building, config, wall } from './arenas.ts';
+import { easeMen } from '../../src/sim/ease.ts';
 
 /** Nine houses in a grid of streets. Each has a door to the south, except the sealed one in the middle. */
 const panels: Panel[] = [];
@@ -119,6 +120,19 @@ test('patrols walk real ways, never through a wall, and cover ground', () => {
   });
   const covered = seen.map((s) => s.size).sort((a, b) => a - b);
   assert.ok(covered[8] >= 8, 'half of them see eight places or more: ' + covered);
+});
+
+test('a patrol that has stopped far away stands on the ground once somebody comes near', () => {
+  const g = town({ population: [{ id: 'walkers', kind: 'patrol', groups: 1, count: 5 }], pressure: { limit: 0 } }),
+    v = g.s.army.view,
+    [q] = g.s.acts.squads,
+    men = [...Array(q.count).keys()].map((k) => q.first + k);
+  // As the height of a way over a slope leaves them, and then a noise makes them wait.
+  for (const i of men) v.y[i] += 0.3;
+  q.pause = g.s.time + 300;
+  g.s.players[0].position = [v.x[q.first] + 30, 0, v.z[q.first]];
+  run(g, 6);
+  for (const i of men) assert.ok(Math.abs(v.y[i] - g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4)) < 0.05, `man ${i} stands ${v.y[i].toFixed(2)} m up`);
 });
 
 test('an authored route is followed in order', () => {
@@ -368,7 +382,7 @@ test('a restart puts everybody on his feet, away from the crowd that killed them
       assert.ok(g.land.near(p.position, 1) >= 0);
     }
     // On regular they get clumsier first, then fewer.
-    assert.ok(Math.abs(limitOf(g) - 14 * 1.5 * (round === 1 ? 1 : 0.75)) < 0.01);
+    assert.ok(Math.abs(limitOf(g) / easeMen(g) - 14 * 1.5 * (round === 1 ? 1 : 0.75)) < 0.01);
     let harm = 0;
     for (let t = 0; t < 120; t++) harm += g.tick().events.filter((e) => e.type === 'playerHurt').length;
     assert.equal(harm, 0, 'four seconds to breathe');
@@ -634,7 +648,7 @@ test('a rest is a checkpoint, and none is saved in mid-air', () => {
   g.s.checkpoint = true;
   g.tick();
   assert.ok(g.s.checkpoint, 'it waits');
-  run(g, 90);
+  run(g, 130); // twelve metres take him 1.6 seconds now, and then he lies and gets up
   assert.ok(!g.s.checkpoint);
   g.restore();
   assert.ok(g.s.players[0].position[1] < 1, 'and saved on the ground');
@@ -828,4 +842,24 @@ test('a patrol walks up a flight of steps in peace, and notices when the floor i
   };
   assert.equal(walk(0, 4), false);
   assert.equal(walk(3, 4), true);
+});
+test('a patrol does not wake at a crack between two pieces of floor, and does at a hole in it', () => {
+  /** A floor 3.4 m up, in pieces of 1.5 m, with this much air between them. */
+  const crosses = (gap: number) => {
+    const floor = Array.from({ length: 24 }, (_, n) => wall([-15, 3.3, 44 - n * (1.5 + gap)], [2, 0.1, 0.75], { kind: 'floor', health: 1e9 })),
+      g = new Game(config(11), { mission: arena({ start: [15, 0, 45], areas, acts: [act({ population: [] })] }), buildings: [building(...panels, ...floor)] });
+    g.runtime.act({ spawn: { unit: 'levy', at: [-15, 3.4, 44], count: 3, fixed: true, pose: 'patrol' } });
+    const v = g.s.army.view, first = v.count - 3, q = enlist(g, first, 0, { count: 3, going: 'walk' });
+    q.way = [-15, 3.4, 40, -15, 3.4, 20];
+    let low = 9;
+    for (let t = 0; t < 30 * 18 && !q.awake; t++) {
+      g.tick();
+      g.s.players[0].health = 100;
+      g.s.army.wits.fill(0);
+      if (!q.awake) low = Math.min(low, v.y[first], v.y[first + 1], v.y[first + 2]);
+    }
+    return { awake: q.awake, low };
+  };
+  assert.deepEqual(crosses(0.04), { awake: false, low: Math.fround(3.4) });
+  assert.equal(crosses(0.5).awake, true);
 });

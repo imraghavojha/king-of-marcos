@@ -1,0 +1,134 @@
+// Plays one mission as four people would and looks at every body near a lens: weapons and shields in walls, cars, comrades and the man himself, hands off the weapon, feet that slide or float, riders, packs.
+// No browser, no graphics chip. The recording it leaves can be filmed.
+// node --experimental-strip-types --no-warnings tools/characters/contact/play.ts 01-quiet-hours [--seed 1] [--minutes 8] [--players 4] [--out folder] [--act id]
+import './asked.ts';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import * as THREE from 'three/webgpu';
+import { aimPoint, direction, solidRay } from '../../../src/client/core/aim.ts';
+import { ChaseCamera } from '../../../src/client/core/camera.ts';
+import type { ClientContext } from '../../../src/client/core/context.ts';
+import { B } from '../../../src/client/characters/players/data.ts';
+import type { Man } from '../../../src/client/characters/army/march.ts';
+import { PartFlag } from '../../../src/client/characters/army/outfit.ts';
+import { Session } from '../../../src/lab/session.ts';
+import { led } from '../../../src/lab/adapter.ts';
+import { ANIMS, CHARACTERS, UNITS } from '../../../src/shared/constants.ts';
+import { eyeHeight } from '../../../src/shared/movement.ts';
+import type { SimEvent, Snapshot, Vec3 } from '../../../src/shared/types.ts';
+import { levelFor, simBuild } from '../../lab/level.ts';
+import { person } from '../../lab/person.ts';
+import { Crew, UNEVEN } from './crew.ts';
+import { chord, solids, through, within, type P3, type Solid } from './solid.ts';
+import { Troop, points } from './troop.ts';
+import { Cases, type Case } from './cases.ts';
+import { draw, shots, type Print } from './draw.ts';
+
+/** Two middles nearer than this: the men stand in each other, and no hand can keep a weapon out. That is a case of the ways, not of the weapon. */ const CLOSE = 0.4;
+/** Half the width of a horse at the girth, and how high the hips of a rider are over the middle of the saddle: measured on the built ones. Metres. */ const BARREL = 0.36, SEAT = [0.02, 0.28];
+const STEP = 1 / 30, NEAR = 25, DEATH = ANIMS.indexOf('death'), UPRIGHT = new Set(['idle', 'walk', 'run', 'brace', 'shieldWall', 'shoot', 'reload', 'flee', 'cheer', 'flinch', 'shout', 'spot', 'point', 'attackHigh', 'attackLow', 'thrust', 'throw']), STRIKES = new Set(['attackHigh', 'attackLow', 'thrust', 'shove', 'grab', 'throw']);
+type V = [number, number, number];
+/** Whether he is drawn with it: who has thrown his weapon down, or had it shot out of his hand, still has the part, but hidden. */ const shown = (m: Man, part: number) => part >= 0 && !(m.outfit.dress[part] & PartFlag.hidden);
+const far = (a: P3, b: P3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), flat = (a: P3, b: P3) => Math.hypot(a[0] - b[0], a[2] - b[2]), mid = (a: V, b: V, t: number): V => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+/** A stance of one foot: where it began, how far it has gone, how long. */
+interface Stance { x: number; z: number; x0: number; z0: number; t: number; n: number }
+
+export interface Result { mission: string; seed: number; ticks: number; build: string; near: number; cases: Case[]; /** Man-seconds looked at. */ looked: number; players: number; ends: string; took: number }
+export interface Options { seed?: number; minutes?: number; players?: number; act?: string; reach?: number; quiet?: boolean; /** What the game would find behind the ? of its address. */ params?: string; /** Pictures of single moments, see draw.ts: 'step:who:round:metres:look ...', into this folder. */ draw?: string; folder?: string }
+export async function play(mission: string, { seed = 1, minutes = 8, players = 4, act, quiet, params, draw: wanted, folder = '' }: Options = {}): Promise<{ result: Result; recording: unknown }> {
+  const began = Date.now(), crewList = CHARACTERS.slice(0, players).map((character, id) => ({ id, character, name: '' })), session = new Session({ mission, seed, players: crewList, difficulty: 'regular', ...(act ? { act } : {}) } as never, (await levelFor(mission))()), { game } = session, { world } = game, people = crewList.map((_, i) => person(game, seed + i * 31, i));
+  let snap = { tick: 0, players: game.s.players, soldiers: game.s.army.view, vehicles: game.s.vehicles, objective: game.s.objective, props: game.s.props, people: game.s.people, pickups: game.s.pickups } as unknown as Snapshot;
+  const lenses = crewList.map((_, i) => { const c = new ChaseCamera(); c.yaw = game.mission.yaw ?? game.s.players[i].yaw; return { chase: c, camera: new THREE.PerspectiveCamera(56, 16 / 9, 0.05, 900), frustum: new THREE.Frustum() }; }), matrix = new THREE.Matrix4(), spot = new THREE.Vector3();
+  const local: Record<string, unknown> = { state: null, position: [0, 0, 0], yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, depth: -Infinity, seen: [0, 0, 0], shake() {} };
+  const ctx = { renderer: { backend: {} }, scene: new THREE.Scene(), camera: lenses[0].camera, tier: 'high', environment: { weather: 'clear', hour: 12, day: 363, wetness: 0, snow: 0, wind: [1.5, 0, 0.6] }, assets: {}, transport: { playerId: 0 }, params: new URLSearchParams(params), alpha: 1, snapshot: null, previous: null, local, level: { world, mission: game.mission },
+    world: { groundHeight: (x: number, z: number) => world.groundHeight(x, z), floorBelow: (x: number, z: number, y: number) => world.groundHeight(x, z, y), raycast: (o: Vec3, d: Vec3, l: number) => { const t = solidRay(world, o, d, l); return t < l ? { distance: t, point: [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t], normal: [0, 1, 0] } : null; } } } as unknown as ClientContext;
+  const troop = new Troop(ctx), crew = new Crew(), cases = new Cases(mission, seed), feet = new Map<string, Stance>(), haste = new Map<string, [number, number]>(), was = new Map<string, V>(), copy = (s: Snapshot): Snapshot => ({ ...s, players: structuredClone(s.players), vehicles: structuredClone(s.vehicles), soldiers: Object.fromEntries(Object.entries(s.soldiers).map(([k, a]) => [k, ArrayBuffer.isView(a) ? (a as Uint8Array).slice(0, s.soldiers.count) : a])) }) as Snapshot;
+  /** What hangs on a hand: the two ends of a weapon, the points of a shield. */
+  const ends = new Map<number, [number[], number[]]>(), plates = new Map<number, number[][]>();
+  const weapon = (id: number) => { let e = ends.get(id); if (!e) { const all = points(troop.data, troop.data.parts[id], 30), hand = [0.52, 1.06, -0.26]; let a = hand, b = hand, d = 0; for (const p of all) { const l = far(p, hand); if (l > d) { d = l; a = p; } } d = 0; for (const p of all) { const l = far(p, a); if (l > d) { d = l; b = p; } } ends.set(id, (e = [a, b])); } return e; };
+  const plate = (id: number) => { let e = plates.get(id); if (!e) { const all = points(troop.data, troop.data.parts[id], 31); e = []; const c = [0, 1, 2].map((k) => all.reduce((s, p) => s + p[k], 0) / Math.max(1, all.length)); e.push(c); for (let k = 0; k < 14; k++) { const a = k * 2.399963, y = 1 - (2 * (k + 0.5)) / 14, r = Math.sqrt(1 - y * y), d = [r * Math.cos(a), y, r * Math.sin(a)]; let best = all[0], m = -1e9; for (const p of all) { const q = p[0] * d[0] + p[1] * d[1] + p[2] * d[2]; if (q > m) { m = q; best = p; } } if (best && !e.includes(best)) e.push(best); } plates.set(id, e); } return e; };
+  let looked = 0, end = 'time'; const pictures = shots(wanted ?? ''), prints: Print[] = [];
+  /** The four are looked at by each other's lenses. The army is drawn for the first lens alone, as on every player's own machine: who is near another one's lens has neither feet of his own nor a weapon that gives way here. */ const sight = (at: V, army: boolean): [number, boolean] => { let best = 1e9, seen = false; for (const l of army ? lenses.slice(0, 1) : lenses) { const c = l.camera.position, d = Math.hypot(at[0] - c.x, at[1] - c.y, at[2] - c.z); if (d < best) best = d; if (!seen && d < 60 && l.frustum.containsPoint(spot.set(at[0], at[1], at[2])) && !world.covered(c.x, c.y, c.z, at[0], at[1] + 0.05, at[2])) seen = true; } return [best, seen]; };
+  while (session.tick < minutes * 1800 && game.s.objective) {
+    let events: SimEvent[]; const old = copy(snap);
+    try { const out = session.step(people.map((p) => p.play(led(game, snap))), ...people.map((p) => p.look)); snap = out.snapshot; events = out.events; } catch (e) { end = String(e).slice(0, 200); break; }
+    const t = session.tick, now = snap, name = game.s.objective?.id ?? '', soldiers = now.soldiers, hits = UNEVEN ? events : events.filter((e) => e.type === 'explosion' || e.type === 'impact' || e.type === 'shot');
+    lenses.forEach((l, i) => { const p = now.players[i]; [l.chase.yaw, l.chase.pitch] = people[i].look; l.chase.update(STEP, p, p.position, world, l.camera, p.vehicle === null ? null : now.vehicles.find((c) => c.id === p.vehicle)?.kind ?? null); l.camera.updateMatrixWorld(); l.frustum.setFromProjectionMatrix(matrix.multiplyMatrices(l.camera.projectionMatrix, l.camera.matrixWorldInverse), l.camera.coordinateSystem); });
+    const me = now.players[0], c = lenses[0].chase, eye: V = [me.position[0], me.position[1] + eyeHeight(me), me.position[2]];
+    Object.assign(local, { state: me, position: [...me.position], yaw: c.yaw, pitch: c.pitch, zoom: c.zoom, shoulder: c.shoulder, aim: aimPoint(world, soldiers, DEATH, c.position.slice() as unknown as V, direction(c.yaw, c.pitch), eye), seen: [...me.position] });
+    Object.assign(ctx, { snapshot: now, previous: old }); ctx.environment.hour = game.s.hour ?? 12;
+    for (const e of hits) crew.event(e); troop.army.update(STEP, ctx); crew.update(STEP, ctx, now);
+    const bodies = [...crew.bodies.values()].filter((b) => b.shown.state.stance !== 'dead'), men = [...troop.men(soldiers.count, soldiers.id)].filter((m) => far(m.position, lenses[0].camera.position.toArray()) < NEAR), often = t % 3 === 0;
+    for (const [key, p] of [...men.map((m) => [`s${m.id}`, m.position] as const), ...bodies.map((b) => [`p${b.id}`, b.group.position.toArray()] as const)]) { const w = was.get(key); haste.set(key, w ? [(p[0] - w[0]) / STEP, (p[2] - w[2]) / STEP] : [0, 0]); was.set(key, [p[0], p[1], p[2]]); }
+    looked += (men.length + bodies.length) * STEP;
+    for (const o of pictures) if (o.tick === t) draw(`${folder}/${mission.slice(0, 2)}-${o.tick}-${o.who}-${o.round}${params ? '-before' : ''}.png`, o, troop, men, bodies, (x, y, z, r) => solids(world, x, y, z, r, now.vehicles), (x, z, y) => world.groundHeight(x, z, y), prints.filter((q) => q.who === o.who && t - q.t <= 24)); if (pictures.length && t >= Math.max(...pictures.map((o) => o.tick))) break;
+    /** Trunk of everybody, for whatever goes into it. */
+    const trunks = often ? [...men.filter((m) => m.unit !== 10).map((m) => ({ key: `s${m.id}`, team: 1, low: troop.at(m.slot, 0), high: troop.at(m.slot, 4), alive: m.alive })), ...bodies.map((b) => ({ key: `p${b.id}`, team: 0, low: Crew.at(b, B.pelvis), high: Crew.at(b, B.neck), alive: true }))] : [];
+    const horses = often ? men.filter((m) => m.beast?.riding && m.beast.slot >= 0).map((m) => ({ key: `s${m.id}`, low: troop.at(m.beast!.slot, 0, undefined, 1), high: troop.at(m.beast!.slot, 3, undefined, 1) })) : [];
+    const note = (cause: string, key: string, who: string, does: string, deep: number, at: V, more = '') => { const [d, seen] = sight(at, key[0] === 's'); cases.add({ cause, key, who, does, more, deep, act: name, tick: t, at, lens: d, seen }); };
+    const line = (key: string, team: number, who: string, does: string, hand: V, tip: V, butt: V, near: Solid[], own: string, strikes: boolean, reach = 0) => { const own_ = trunks.find((b) => b.key === key)?.low ?? hand, inside = within(near, own_[0], own_[1], own_[2]);
+      // He is in there himself: that is the simulation's business, and no weapon can give way to it.
+      if (inside) note(`stands in ${inside.kind} himself`, `${key}self`, who, does, least(inside, own_), own_, inside.what); else for (const [end, part] of [[tip, 'front'], [butt, 'back']] as const) { const h = through(near, hand, end); if (h.deep > 0.02) note(`${own} in ${h.solid!.kind}`, `${key}${h.solid!.kind}`, who, does, h.deep, end as V, `${part} ${h.solid!.what}`); }
+      if (strikes) return;
+      for (const b of trunks) { if (b.key === key || (b.team !== team && team === 0 && reach) || flat(b.low, hand) > far(tip, hand) + 0.8 && flat(b.low, hand) > far(butt, hand) + 0.8) continue; const k = chord(butt, tip, b.low, b.high, 0.13); if (k > 0.02) note(`${own} in ${b.team === team ? 'comrade' : 'enemy'}${b.alive ? '' : ' (dead)'}${flat(b.low, own_) < CLOSE ? ', bodies too close' : ''}`, `${key}${b.key}`, who, does, k, b.high, b.key); }
+      for (const b of horses) if (b.key !== key && flat(b.low, hand) < 4) { const k = chord(butt, tip, b.low, b.high, 0.24); if (k > 0.03) note(`${own} in horse`, `${key}${b.key}`, who, does, k, b.high, b.key); }
+    };
+    /** What he holds in his own trunk, head and thighs. The first hand's breadth by the grip is not asked: there his fist and his sleeve are. */
+    const ownBody = (own: string, key: string, who: string, does: string, grip: V, tip: V, butt: V, low: V, high: V, head: V, thighs: [V, V][]) => {
+      const part = (to: V, from = 0.16): [V, V] | null => { const l = far(grip, to); return l < from + 0.05 ? null : [mid(grip, to, from / l), to]; };
+      for (const stick of [part(tip), part(butt, 0.45)]) if (stick) { for (const [what, a, b, r] of [['trunk', low, high, 0.1], ['head', head, mid(high, head, 1.6), 0.08], ['left thigh', ...thighs[0], 0.055], ['right thigh', ...thighs[1], 0.055]] as const) { const k = chord(stick[0], stick[1], a as V, b as V, r as number); if (k > 0.03) note(`${own} in own body`, `${key}${what}`, who, does, k, a as V, what as string); } }
+    };
+    /** Metres from a point to the line through two others, between them. */
+    const away = (p: V, a: V, b: V) => { const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], t = Math.max(-0.2, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y + (p[2] - a[2]) * z) / (x * x + y * y + z * z || 1))); return Math.hypot(p[0] - a[0] - x * t, p[1] - a[1] - y * t, p[2] - a[2] - z * t); };
+    /** One foot: does it slide while it stands, and how high is it? */
+    const tread = (key: string, side: string, who: string, does: string, ball: V, ground: number, limit: number) => {
+      if (pictures.length && ball[1] - ground < 0.05) prints.push({ who: key, side, t, at: [ball[0], ground, ball[2]] });
+      const id = key + side, high = ball[1] - ground, s = feet.get(id), h = haste.get(key) ?? [0, 0], v = Math.hypot(h[0], h[1]);
+      // Put somewhere else by the game, off the ground, or on its way forward: while it swings, a toe passes only one to three centimetres over the ground.
+      const dx = s ? (ball[0] - s.x) / STEP : 0, dz = s ? (ball[2] - s.z) / STEP : 0, ahead = v > 0.25 ? ((dx - h[0]) * h[0] + (dz - h[1]) * h[1]) / v : 0;
+      if (!s || t - s.t > 1 || high > 0.035 || v > 12 || Math.hypot(dx, dz) > 14 || ahead > 0.12 * v) { feet.set(id, { x: ball[0], z: ball[2], x0: ball[0], z0: ball[2], t, n: 0 }); return; }
+      s.t = t; s.x = ball[0]; s.z = ball[2]; if (++s.n < 2) { s.x0 = s.x; s.z0 = s.z; return; } const d = Math.hypot(s.x - s.x0, s.z - s.z0); if (d > limit) note('foot slides', id, who, `${does}${v < 0.25 ? ' still' : v < 1 ? ' slow' : ''}`, d, ball, side);
+    };
+    for (const b of bodies) {
+      const p = b.shown.state, key = `p${b.id}`, who = p.character, does = `${p.stance}${b.shown.zoom > 0.5 ? ' aims' : b.shown.lowered ? ' lowered' : b.shown.safe ? ' safe' : ''}${Math.hypot(p.velocity[0], p.velocity[2]) > 4 ? ' runs' : ''}`;
+      if (p.vehicle !== null || p.stance === 'downed' || p.swimming || p.floored) continue; const at = p.position, gun = often ? Crew.gun(b) : null;
+      if (often) {
+        const near = solids(world, at[0], at[1], at[2], 1.8, now.vehicles);
+        if (gun && gun.long) line(key, 0, `${who} ${p.weapon}`, does, gun.grip, gun.muzzle, gun.butt, near, 'gun', false); else if (gun) { const h = through(near, gun.grip, gun.muzzle); if (h.deep > 0.02) note(`gun in ${h.solid!.kind}`, `${key}${h.solid!.kind}`, `${who} ${p.weapon}`, does, h.deep, gun.muzzle, h.solid!.what); }
+        if (gun && b.animator.stow < 0.1) { ownBody('gun', key, who, does, gun.grip, gun.muzzle, gun.long ? gun.butt : gun.grip, Crew.at(b, B.pelvis), Crew.at(b, B.neck), Crew.at(b, B.head), [[Crew.at(b, B.thighL), Crew.at(b, B.calfL)], [Crew.at(b, B.thighR), Crew.at(b, B.calfR)]]); if (b.animator.handsFull < 0.1 && !p.reloading) { /* One hand may leave it, for a wall he passes or a strap, as long as the other one holds it. */ const h = Crew.at(b, B.handR), d = away(h, gun.grip, gun.muzzle); if (d > 0.2 && away(Crew.at(b, B.handL), gun.grip, gun.muzzle) > 0.2) note('hand off the gun', key, who, does, d - 0.1, h); } }
+        const chest = Crew.at(b, B.chest), pelvis = Crew.at(b, B.pelvis); for (const [n, joint] of [['left hand', B.handL], ['right hand', B.handR], ['head', B.head], ['chest', B.chest], ['left elbow', B.forearmL], ['right elbow', B.forearmR]] as const) { const j = Crew.at(b, joint), s = within(near, j[0], j[1], j[2]); if (s) note(`body in ${s.kind}`, `${key}${n}`, who, does, least(s, j), j, `${n} ${s.what}`); }
+        if (!p.stunt) { const h = through(near, chest, Crew.at(b, B.pack)); if (h.deep > 0.02) note(`pack in ${h.solid!.kind}`, `${key}pack`, who, does, h.deep, chest, h.solid!.what); } void pelvis;
+      }
+      if (p.stance === 'air' || p.stunt || b.bed >= 0) continue; const g = world.groundHeight(at[0], at[2], at[1] + 0.5); for (const [side, ankle, toe] of [['left', B.footL, B.toeL], ['right', B.footR, B.toeR]] as const) { const q = Crew.at(b, toe), f = Crew.at(b, ankle), h = world.groundHeight(q[0], q[2], at[1] + 0.5); tread(key, side, who, does, [q[0], q[1] - 0.02, q[2]], h, 0.03); void f; } void g;
+    }
+    for (const m of men) {
+      if (!m.alive || m.dying || m.physics || m.unit === 10) continue; const key = `s${m.id}`, look = m.outfit.look, unit = UNITS[m.unit], anim = ANIMS[m.anim] ?? '', who = `${unit} ${look.held}${look.shield !== 'none' ? '+' + look.shield : ''}`, ride = !!m.beast?.riding, does = `${ride ? 'rides ' : ''}${m.staging ? 'poses ' : ''}${anim}`, at = m.position as V;
+      if (often) {
+        const near = solids(world, at[0], at[1], at[2], look.held === 'lance' || look.held === 'spear' ? 3.4 : 2.4, now.vehicles), hand = troop.at(m.slot, 16);
+        if (shown(m, m.outfit.heldAt)) { const w = m.outfit.parts[m.outfit.heldAt], [a, b] = weapon(w.id); if (far(a, b) > 0.25) line(key, 1, who, does, hand, troop.at(m.slot, 30, a), troop.at(m.slot, 30, b), near, 'weapon', STRIKES.has(anim)); const J = (k: number) => troop.at(m.slot, k); if (far(a, b) > 0.25) ownBody('weapon', key, who, does, hand, troop.at(m.slot, 30, a), troop.at(m.slot, 30, b), J(0), J(4), J(5), [[J(20), J(21)], [J(24), J(25)]]); if (['pole', 'great', 'aim'].includes(m.outfit.stance) && !m.staging && !['idle', 'flee', 'cheer', 'shout', 'point', 'spot'].includes(anim)) { const d = away(J(10), troop.at(m.slot, 30, a), troop.at(m.slot, 30, b)); if (d > 0.16) note('left hand off the weapon', key, who, does, d - 0.06, J(10)); } }
+        if (shown(m, m.outfit.shieldAt)) { const all = plate(m.outfit.parts[m.outfit.shieldAt].id).map((p) => troop.at(m.slot, 31, p)), chest = troop.at(m.slot, 3); let deep = 0, what = '', kind = '', mark = all[0]; for (const p of all) { const h = through(near, chest, p); if (h.deep > deep) { deep = h.deep; what = h.solid!.what; kind = h.solid!.kind; mark = p; } } if (deep > 0.03 && !within(near, chest[0], chest[1], chest[2])) note(`shield in ${kind}`, `${key}sh${kind}`, who, does, deep, mark, what);
+          if (!STRIKES.has(anim)) for (const b of trunks) if (b.key !== key && flat(b.low, all[0]) < 1.2) { let k = 0; for (const p of all.slice(1)) k = Math.max(k, chord(all[0], p, b.low, b.high, 0.13)); if (k > 0.03) note(`shield in ${b.team ? 'comrade' : 'enemy'}${b.alive ? '' : ' (dead)'}${flat(b.low, troop.at(m.slot, 0)) < CLOSE ? ', bodies too close' : ''}`, `${key}sh${b.key}`, who, does, k, all[0], b.key); } }
+        // Hanging cloth: the ends of the cape against the calves or the horse, the front hem against the thighs.
+        { const r = troop.data.skeletons[0].rest, parts = m.outfit.parts.map((p) => p.name), end = (bone: number, down: number) => troop.at(m.slot, bone, [r[bone * 3], r[bone * 3 + 1] - down, r[bone * 3 + 2]]), J = (k: number) => troop.at(m.slot, k);
+          if (parts.some((n) => /^cloak/.test(n))) { for (const [bone, down] of [[37, 0.2], [37, 0.38], [38, 0.3]] as const) { const p = end(bone, down); for (const [a, b] of [[20, 21], [24, 25], [21, 22], [25, 26]]) { const k = 0.07 - away(p, J(a), J(b)); if (k > 0.02) note('cape in own legs', `${key}cape`, who, does, k, p); } if (ride) { const H = (k: number): V => { const h = troop.at(m.beast!.slot, k, undefined, 1); return [h[0], h[1] - 0.1, h[2]]; }, k = BARREL - away(p, H(0), H(2)); if (k > 0.03) note('cape in the horse', `${key}cape`, who, does, k, p); } } } }
+        // The short cape of a rider: its real points against the croup, an oval 42 cm to a side and 53 cm high round the back of the horse. The lines above ask only the joints of the long one.
+        if (ride) { const cape = m.outfit.parts.find((p) => /^riding_/.test(p.name)); if (cape) { const h = troop.data.skeletons[1].rest, B = (p: V) => troop.at(m.beast!.slot, 0, p, 1), o = B([0, 1.2, h[2]]), axis = [B([1, 1.2, h[2]]), B([0, 2.2, h[2]]), B([0, 1.2, h[2] + 1])].map((q) => [q[0] - o[0], q[1] - o[1], q[2] - o[2]]); let k = 0, mark = o; for (let i = 0; i < cape.vertexCount; i += 23) { const p = troop.skin(m.slot, cape, i), [x, y, z] = axis.map((q) => ((p[0] - o[0]) * q[0] + (p[1] - o[1]) * q[1] + (p[2] - o[2]) * q[2]) / (q[0] ** 2 + q[1] ** 2 + q[2] ** 2)); if (z < -0.87 || z > 0.48) continue; const d = 0.5 * (1 - Math.hypot(x / 0.42, y / 0.53)); if (d > k) { k = d; mark = p; } } if (k > 0.03) note('cape in the horse', `${key}cape`, who, does, k, mark); } }
+        for (const [n, joint] of [['left hand', 9], ['right hand', 16], ['head', 5], ['chest', 3]] as const) { const j = troop.at(m.slot, joint), s = within(near, j[0], j[1], j[2]); if (s) note(`body in ${s.kind}`, `${key}${n}`, who, does, least(s, j), j, `${n} ${s.what}`); }
+        if (ride) { const saddle = troop.at(m.beast!.slot, 30, undefined, 1), pelvis = troop.at(m.slot, 0), back = troop.at(m.beast!.slot, 1, undefined, 1); note('rider seat', key, who, does, Math.abs(far(pelvis, saddle)), pelvis, `over ${(pelvis[1] - saddle[1]).toFixed(2)} beside ${flat(pelvis, saddle).toFixed(2)}`); void back; const H = (k: number): V => { const h = troop.at(m.beast!.slot, k, undefined, 1); return [h[0], h[1] - 0.1, h[2]]; }, over = pelvis[1] - saddle[1]; if (over < SEAT[0] || over > SEAT[1]) note(over < SEAT[0] ? 'rider sunk in the saddle' : 'rider over the saddle', key, who, does, over < SEAT[0] ? SEAT[0] - over : over - SEAT[1], pelvis); for (const [n, knee, foot] of [['left', 21, 22], ['right', 25, 26]] as const) for (const j of [knee, foot]) { const p = troop.at(m.slot, j), k = BARREL - away(p, H(0), H(2)); if (k > 0.03) note('leg in the horse', `${key}${n}`, who, does, k, p, j === knee ? 'knee' : 'foot'); } }
+      }
+      if (!ride && UPRIGHT.has(anim) && !m.staging) { const y = at[1]; let low = 1e9; for (const [side, ankle, toe] of [['left', 22, 23], ['right', 26, 27]] as const) { const r = troop.data.skeletons[0].rest, ball = troop.at(m.slot, toe, [r[toe * 3], 0, r[toe * 3 + 2]]), heel = troop.at(m.slot, ankle, [r[ankle * 3], 0, r[ankle * 3 + 2] + 0.06]), h = world.groundHeight(ball[0], ball[2], y + 0.5), k = world.groundHeight(heel[0], heel[2], y + 0.5); low = Math.min(low, ball[1] - h, heel[1] - k); if (ball[1] - h < -0.06 && h - y < 0.45) note('foot in the ground', key + side, who, does, h - ball[1], ball, side); tread(key, side, who, does, ball, h, 0.03); } if (low > 0.06 && low < 5 && anim !== 'run' && anim !== 'flee') { const on = now.vehicles.find((c) => flat(c.position as V, at) < 3.2 && Math.abs(c.position[1] - at[1]) < 2.4), piece = solids(world, at[0], at[1], at[2], 0.5, [], -0.5, 0.25).find((s) => s.kind === 'piece'); note(on ? 'stands on a car' : 'stands in the air', key, who, does, low, at, on ? `${on.kind} ${(at[1] - on.position[1]).toFixed(2)} over its middle` : piece ? 'piece under him' : ''); } }
+      if (ride && often) for (const hoof of [10, 17, 23, 27]) { const r = troop.data.skeletons[1].rest, p = troop.at(m.beast!.slot, hoof, [r[hoof * 3], 0, r[hoof * 3 + 2] - 0.06], 1), h = world.groundHeight(p[0], p[2], at[1] + 0.6); if (h - p[1] > 0.06 && h - at[1] < 0.6) note('hoof in the ground', key + hoof, who, does, h - p[1], p, `${hoof}`); }
+      if (ride) for (const hoof of [10, 17, 23, 27]) { const r = troop.data.skeletons[1].rest, p = troop.at(m.beast!.slot, hoof, [r[hoof * 3], 0, r[hoof * 3 + 2] - 0.06], 1); tread(key, `h${hoof}`, who, does, p, world.groundHeight(p[0], p[2], at[1] + 0.6), 0.05); }
+    }
+    if (!quiet && t % 900 === 0) console.log(`${mission} ${(t / 1800).toFixed(1)} min ${name} men ${men.length} cases ${cases.done.length} ${((Date.now() - began) / 1000) | 0} s`);
+    if (events.some((e) => e.type === 'mission' && e.phase === 'complete')) { end = 'finished'; break; }
+  }
+  const result: Result = { mission, seed, ticks: session.tick, build: simBuild(), near: NEAR, cases: cases.finish(), looked, players, ends: end, took: (Date.now() - began) / 1000 }; return { result, recording: session.recording(simBuild()) };
+}
+/** The shortest way out of a box. */
+function least(s: Solid, p: P3): number { const a = p[0] - s.c[0], b = p[1] - s.c[1], c = p[2] - s.c[2]; return Math.min(...[0, 1, 2].map((k) => s.h[k] - Math.abs(s.r[k * 3] * a + s.r[k * 3 + 1] * b + s.r[k * 3 + 2] * c))); }
+
+if (process.argv[1]?.endsWith('contact/play.ts')) {
+  const arg = process.argv, value = (n: string, d: string) => { const i = arg.indexOf(n); return i > 0 ? arg[i + 1] : d; }, mission = arg[2], seed = +value('--seed', '1'), out = value('--out', process.env.OUT_DIR ?? 'reports/contact');
+  const { result, recording } = await play(mission, { seed, minutes: +value('--minutes', '8'), players: +value('--players', '4'), act: value('--act', '') || undefined, params: value('--params', ''), draw: value('--draw', ''), folder: out }), name = `${mission}${value('--act', '') && '.' + value('--act', '').replace(/\W/g, '_')}-${seed}`; mkdirSync(out, { recursive: true }); writeFileSync(`${out}/${name}.json`, JSON.stringify(result)); writeFileSync(`${out}/${name}.recording.json`, JSON.stringify(recording));
+  const { table } = await import('./cases.ts'); console.log(`${mission} seed ${seed}: ${(result.ticks / 1800).toFixed(1)} min, ${result.ends}, ${result.looked | 0} s of bodies, took ${result.took | 0} s`); console.log(table([result]));
+}

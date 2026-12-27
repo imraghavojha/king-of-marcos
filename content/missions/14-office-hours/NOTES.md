@@ -111,7 +111,7 @@ A way through `gun` without a shot (`way.ts`, drawn by `14-way.ts`, held to it b
 | 9 to 13, the wagons | The arm goes down, all of them put their hands over their ears, **and the match goes out**. They laugh | Whoever has jumped aside has 2.6 s to come back |
 | 13 to 21 | It turns twice as fast | 2.6 m/s, a jog, past the recruits and the queue |
 | 21 to 25, the camp | The arm goes down, and this time it burns | 3.5 s to step aside. Whoever stays is hit: 75 |
-| after | They have hit their own camp, and run | |
+| after | They have hit their own camp, and run, those of the flag and of the stamp queue as well (until 25 December these stood up and threw things at whoever had stepped aside) | |
 
 - Out of the line: 2.2 s in which they shout and point back at it, then they fight. Back in it: 0.4 s, and they watch again.
 - A shot by anybody ends it, and for 5 s nobody falls for it. The master dead: it is over for good, and everything is as it was before.

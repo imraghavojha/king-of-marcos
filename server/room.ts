@@ -15,12 +15,16 @@ import type { HostedSim, SimFactory } from './sim-contract.ts';
 const BYTES_PER_TICK = 37_000 / TICK_RATE, OVERHEAD = 44, SAVED_BYTES = 14_000, MAX_PACKET = 6_000;
 /** A dropped player's body waits this long for them. */
 const HOLD_SECONDS = 120;
+/** After this long without a word from his machine he is away: he is taken out of the game until it speaks again. */
+const AWAY_SECONDS = 3;
 /** After this long, a new player may take their place in a full room. */
 const SPARE_SECONDS = 10;
 /** When no input arrives, a player waits this long for it, and what comes late is played step by step. After that he stands still. */
 const WAIT_TICKS = 30;
 /** His friends see him go on for this long. Further than that nobody can guess. */
 const GO_ON_TICKS = 15;
+/** His line works again, and what is missing has not come after this long: it never will. */
+const HOPE_TICKS = 3;
 /** One input is kept back for the next small delay, once there has been one. */
 const CUSHION = 1, QUEUE_TARGET = 2, QUEUE_LIMIT = 5;
 /** A machine that stands still for longer than this many ms does not make up for it. The steps of the players still count, see MOST_MISSED. */
@@ -60,6 +64,12 @@ interface Slot {
   lastSeq: number;
   /** Ticks he has waited for input. So many late steps he may still take at once, and then he is where his own screen has long had him. */
   owed: number;
+  /** When his machine last said anything, and whether he is out of the game for its silence. */
+  heardAt: number;
+  away: boolean;
+  /** Steps his friends have to add to see him where he is at home, and for how many more ticks what is missing may still come. */
+  stuck: number;
+  hopes: number;
   spare: number;
   idle: number;
   /** What the army remembers of him from the mission before. */
@@ -129,7 +139,7 @@ export class Room {
     const still: TimedInput = { ...STILL, seq: 0, yaw: 0, pitch: 0, weaponSlot: 0, view: 0 };
     const slot: Slot = {
       id, character, name: hello.name || character[0].toUpperCase() + character.slice(1), token: randomBytes(18).toString('base64url'),
-      link: null, lostAt: now, queue: [], last: still, lastSeq: -1, owed: 0, spare: SPARE_STEPS, idle: 0, habits: hello.habits,
+      link: null, lostAt: now, queue: [], last: still, lastSeq: -1, owed: 0, heardAt: now, away: false, stuck: 0, hopes: 0, spare: SPARE_STEPS, idle: 0, habits: hello.habits,
     };
     this.slots[id] = slot;
     this.connect(slot, connection);
@@ -156,11 +166,12 @@ export class Room {
     const slot = this.find(connection);
     if (!slot?.link) return;
     const link = slot.link, now = this.now();
+    slot.heardAt = now;
     if (typeof data === 'string') {
       const m = link.texts.take(now) ? parseText(data) : null;
       if (m?.t === 'leave') { this.remove(slot); this.out.close(connection, 1000, 'left'); return; }
       // Only the longest-present player may change the mission.
-      if (m?.t === 'mission') { if (slot === this.slots.find((s) => s?.link) && this.has(m.id)) { this.mission = m.id; void this.restart(); } return; }
+      if (m?.t === 'mission') { if (slot === this.slots.find((s) => s?.link && !s.away) && this.has(m.id)) { this.mission = m.id; void this.restart(); } return; }
       this.mistake(slot);
       return;
     }
@@ -194,7 +205,8 @@ export class Room {
     if (this.next < 0) this.next = now;
     if (now - this.next > LONG_PAUSE) {
       const missed = Math.min(MOST_MISSED, Math.floor((now - this.next) / length));
-      for (const slot of this.slots) if (slot?.link) slot.owed += missed;
+      // It was the room that was silent, not they.
+      for (const slot of this.slots) if (slot) { if (slot.link) slot.owed += missed; slot.heardAt += now - this.next; }
       this.next = now;
     }
     while (this.next <= now) { this.step(); this.next += length; }
@@ -209,6 +221,12 @@ export class Room {
     for (const slot of this.slots) {
       if (!slot) continue;
       if (!slot.link && now - slot.lostAt > HOLD_SECONDS * 1000) { this.remove(slot); continue; }
+      if (sim.away) this.presence(slot, sim, now);
+    }
+    // Nobody is here. The room waits, and nothing moves.
+    if (!this.slots.some((s) => s && !s.away)) return;
+    for (const slot of this.slots) {
+      if (!slot || slot.away) continue;
       const { frame, moves } = this.nextInput(slot);
       if (slot.link) this.lag.look(slot.id, frame.view, (slot.link.rtt / 1000) * TICK_RATE + 6);
       const { view: _, ...input } = frame;
@@ -234,9 +252,21 @@ export class Room {
     stat.ticks++; stat.total += ms; stat.max = Math.max(stat.max, ms);
   }
 
+  /** Is he here? Whoever is not for three seconds is taken out, and put back beside a friend when his machine speaks again. */
+  private presence(slot: Slot, sim: HostedSim, now: number) {
+    const quiet = now - slot.heardAt > AWAY_SECONDS * 1000, silent = quiet || (slot.away && !slot.link);
+    if (silent === slot.away) return;
+    if (silent) { sim.away!(slot.id); this.lag.forget(slot.id); } else if (!sim.comeBack!(slot.id)) { slot.queue.length = 0; return; }
+    slot.away = silent;
+    // What he pressed while he was away belongs to a place where he no longer is.
+    slot.queue.length = slot.owed = slot.idle = slot.stuck = 0;
+    slot.last = { ...slot.last, ...STILL };
+    this.roster();
+  }
+
   /** Says of everybody whose line is stuck for how many ticks, so that his friends see him go on instead of stopping dead. */
   private behind(snapshot: Snapshot): Snapshot {
-    const waits = (id: number) => { const s = this.slots[id]; return s?.link && s.idle <= WAIT_TICKS ? Math.min(s.idle, GO_ON_TICKS) : 0; };
+    const waits = (id: number) => { const s = this.slots[id]; return s?.link ? Math.min(s.stuck, GO_ON_TICKS) : 0; };
     if (!snapshot.players.some((p) => waits(p.id))) return snapshot;
     return {
       ...snapshot, players: snapshot.players.map((p) => (p.vehicle === null && waits(p.id) && !inOtherHands(p) ? { ...p, behind: waits(p.id) } : p)),
@@ -277,6 +307,8 @@ export class Room {
         const sim = await this.createSim({ mission: this.mission, difficulty: this.difficulty, seed: this.seed, players });
         if (this.closed) return;
         this.sim = sim;
+        // A new game begins with everybody in it.
+        for (const slot of this.slots) if (slot) { slot.away = false; slot.heardAt = this.now(); }
         sim.lag = this.lag = new LagHistory();
       } while (this.startAgain);
       this.broken.clear();
@@ -298,9 +330,9 @@ export class Room {
       // Inputs come 30 times a second, but a stalled line delivers several seconds of them at once.
       packets: before?.packets ?? new RateLimit(70, 400, now), texts: before?.texts ?? new RateLimit(1, 5, now), mistakes: before?.mistakes ?? 0, resync: false,
     };
-    if (!before) slot.lastSeq = -1;
+    if (!before) { slot.lastSeq = -1; slot.heardAt = now; }
     slot.queue.length = 0;
-    slot.owed = slot.idle = 0;
+    slot.owed = slot.idle = slot.stuck = 0;
   }
 
   private welcome(slot: Slot) {
@@ -310,7 +342,7 @@ export class Room {
       mission: this.mission, seed: this.seed, roster: this.entries(), broken,
     });
   }
-  private entries(): RosterEntry[] { return this.slots.filter((s) => s !== null).map((s) => ({ id: s.id, name: s.name, character: s.character, connected: s.link !== null })); }
+  private entries(): RosterEntry[] { return this.slots.filter((s) => s !== null).map((s) => ({ id: s.id, name: s.name, character: s.character, connected: s.link !== null && !s.away })); }
   private roster() { for (const s of this.slots) if (s?.link) this.text(s.link.connection, { t: 'roster', roster: this.entries() }); }
   private text(connection: number, message: ServerText) { this.out.send(connection, JSON.stringify(message)); }
   private refuse(connection: number, reason: Refusal) { this.text(connection, { t: 'refused', reason }); this.out.close(connection, CLOSE_REFUSED, reason); }
@@ -337,9 +369,10 @@ export class Room {
     slot.spare = Math.min(SPARE_STEPS, slot.spare + SPARE_PER_TICK);
     if (!queue.length) {
       slot.idle++;
-      if (slot.idle <= WAIT_TICKS && slot.link) { slot.owed++; uneven.waited++; return { frame: slot.last, moves: [] }; }
+      if (slot.idle <= WAIT_TICKS && slot.link) { slot.owed++; slot.stuck = slot.hopes > 0 ? slot.stuck + 1 : 1; slot.hopes = HOPE_TICKS; uneven.waited++; return { frame: slot.last, moves: [] }; }
       // He stands where he was, so what comes later still begins in the right place.
       slot.last = { ...slot.last, ...STILL };
+      slot.stuck = 0;
       if (slot.link) slot.owed = Math.min(MOST_MISSED, slot.owed + 1);
       return { frame: slot.last, moves: [slot.last] };
     }
@@ -348,6 +381,10 @@ export class Room {
     slot.idle = 0;
     let extra = queue.length - late > QUEUE_LIMIT ? Math.min(Math.floor(slot.spare), queue.length - late - QUEUE_TARGET) : 0;
     slot.spare -= extra;
+    // The first packet after a gap often brings one step, and the next one all the others. Until then he is still behind.
+    const left = slot.stuck - late - extra;
+    slot.stuck = slot.hopes > 0 && left > (late ? CUSHION : 0) ? left : 0;
+    slot.hopes--;
     const moves = queue.splice(0, 1 + late + extra);
     // More than he has a right to. A machine that slept a while sends it all at once.
     if (queue.length > QUEUE_LIMIT) { const lost = queue.splice(0, queue.length - QUEUE_TARGET); uneven.dropped += lost.length; moves.push(lost.reduce(fold)); }

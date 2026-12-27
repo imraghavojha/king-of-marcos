@@ -1,3 +1,5 @@
+import { Course } from '../../src/shared/course.ts';
+import { blows } from '../../src/shared/blow.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { onRoomClock } from '../../server/room-clock.ts';
@@ -55,4 +57,15 @@ test('everything in a snapshot that names a tick moves to the room\'s clock, and
   assert.deepEqual([room.course!.starts, room.course!.thens, room.course!.sweeps[0].at], [[0, 1090], [0, 1095], 1080]);
   assert.deepEqual([room.players[0].clock, room.players[0].hookedAt, room.players[1].clock, room.vehicles[0].clock, room.vehicles[1].clock], [1099, 1060, undefined, 1099, undefined]);
   assert.deepEqual(sim, before);
+});
+
+test('a falling object announced after a retry still warns the room before impact', () => {
+  const host = new Course({});
+  host.state.calls = [{ id: 42, from: 0, hit: 45, kind: 'above', radius: 3, force: 0.9, at: [0, 0, 0], out: [0, 12, 0] }];
+  const sim = { tick: 30, players: [], vehicles: [], course: host.state } as unknown as Snapshot;
+  const room = onRoomClock(sim, 1030), view = new Course({});
+  view.state = room.course!;
+  assert.deepEqual(blows(view, room.tick).map((b) => [b.id, b.hit - room.tick]), [[42, 15]]);
+  assert.equal(view.state.calls![0].from, 1000);
+  assert.deepEqual(host.state.calls.map(({ from, hit }) => [from, hit]), [[0, 45]]);
 });

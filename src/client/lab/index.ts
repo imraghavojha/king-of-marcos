@@ -11,6 +11,7 @@ import type { Level } from '../core/level.ts';
 import type { Broken, SoloTransport } from '../core/solo.ts';
 import { bodies } from '../characters/players/api.ts';
 import { Anatomy } from './anatomy.ts';
+import { between } from './look.ts';
 import type { FromLab, ToLab } from './worker.ts';
 import { Panel } from './panel.ts';
 import { picture, reports } from './report.ts';
@@ -171,8 +172,8 @@ export class Lab {
   look(view: View, alpha: number) {
     const { tape } = this;
     if (!tape || this.flying || !this.tick) return;
-    const [a, b] = tape.look(Math.max(0, Math.min(tape.length, this.tick) - 2), this.as), [c, d] = tape.look(Math.min(tape.length, this.tick) - 1, this.as);
-    view.yaw = a + (c - a) * alpha; view.pitch = b + (d - b) * alpha;
+    const last = Math.min(tape.length, this.tick);
+    [view.yaw, view.pitch] = between(tape.look(Math.max(0, last - 2), this.as), tape.look(last - 1, this.as), alpha);
   }
   camera(camera: THREE.PerspectiveCamera, dt: number) {
     if (!this.flying || !this.game) return;

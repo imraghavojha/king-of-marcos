@@ -372,10 +372,10 @@ export const course: CourseDef = {
       keys: TIPS,
       cues: [
         { t: 0.1, what: 'crack', at: [7.8, 5, -6], energy: 0.5 }, { t: 1.4, what: 'creak', at: [2, 7, -5], energy: 0.5 }, { t: 2.7, what: 'crack', at: [7.8, 3.7, -8], energy: 0.35 },
-        { t: 3.6, what: 'creak', at: [0, 7, -5], energy: 0.6 }, { t: 4.4, what: 'hit', at: [-7, 0, -4], energy: 0.7 }, { t: 5.8, what: 'creak', at: [3, 7, -4], energy: 0.6 },
-        { t: 6.9, what: 'crack', at: [7.8, 3.7, -5], energy: 0.6 }, { t: 7.9, what: 'hit', at: [-7, 0, -4], energy: 0.9 }, { t: 9.2, what: 'crack', at: [0, 7, -7], energy: 0.5 },
-        { t: 10.2, what: 'creak', at: [0, 7, -5], energy: 0.8 }, { t: 11.1, what: 'hit', at: [-7.8, 0, 0], energy: 1 }, { t: 13, what: 'creak', at: [4, 7, -5], energy: 0.8 },
-        { t: 15.8, what: 'hit', at: [-7, 0, 3], energy: 0.7 }, { t: 17.6, what: 'creak', at: [0, 7, -5], energy: 1 }, { t: 24, what: 'creak', at: [0, 7, -5], energy: 0.7 }, { t: 28.5, what: 'crack', at: [4, 7, -5], energy: 0.6 }, { t: 33.5, what: 'creak', at: [0, 7, -5], energy: 0.9 }, { t: 39, what: 'crack', at: [5, 5, -6], energy: 0.7 }, { t: CLINGS - 0.3, what: 'crack', at: [7, 5, -6], energy: 1 }, { t: CLINGS, what: 'hit', at: [0, 0, 0], energy: 1 }, { t: CLINGS + 1.5, what: 'hit', at: [0, 6, 0], energy: 1 }, { t: HANGS + 3.6, what: 'break', at: [0, 6, 0], energy: 1 },
+        { t: 3.6, what: 'creak', at: [0, 7, -5], energy: 0.6 }, { t: 4.4, what: 'hit', at: [-7, 0, -4], energy: 0.7, dust: 0.3 }, { t: 5.8, what: 'creak', at: [3, 7, -4], energy: 0.6 },
+        { t: 6.9, what: 'crack', at: [7.8, 3.7, -5], energy: 0.6 }, { t: 7.9, what: 'hit', at: [-7, 0, -4], energy: 0.9, dust: 0.3 }, { t: 9.2, what: 'crack', at: [0, 7, -7], energy: 0.5 },
+        { t: 10.2, what: 'creak', at: [0, 7, -5], energy: 0.8 }, { t: 11.1, what: 'hit', at: [-7.8, 0, 0], energy: 1, dust: 0.3 }, { t: 13, what: 'creak', at: [4, 7, -5], energy: 0.8 },
+        { t: 15.8, what: 'hit', at: [-7, 0, 3], energy: 0.7, dust: 0.2 }, { t: 17.6, what: 'creak', at: [0, 7, -5], energy: 1 }, { t: 24, what: 'creak', at: [0, 7, -5], energy: 0.7 }, { t: 28.5, what: 'crack', at: [4, 7, -5], energy: 0.6 }, { t: 33.5, what: 'creak', at: [0, 7, -5], energy: 0.9 }, { t: 39, what: 'crack', at: [5, 5, -6], energy: 0.7 }, { t: CLINGS - 0.3, what: 'crack', at: [7, 5, -6], energy: 1 }, { t: CLINGS, what: 'hit', at: [0, 0, 0], energy: 1 }, { t: CLINGS + 1.5, what: 'hit', at: [0, 6, 0], energy: 1 }, { t: HANGS + 3.6, what: 'break', at: [0, 6, 0], energy: 1 },
       ],
     },
     // What is left of a wall hangs from the ceiling at the torn edge of eight, beside the way out. It goes over with the half and down with it, both sides

@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { releasePixels } from '../../world/texture-array.ts';
 import { releaseBytes } from '../../core/bytes.ts';
 import type { AssetStore } from '../../core/context.ts';
+import { settleFlesh } from './flesh.ts';
 
 /** One modelled piece of kit. Index offsets are into a shared list of 16-bit vertex numbers, local to the part. */
 export interface Part {
@@ -45,6 +46,8 @@ export interface ArmyData {
   part: Map<string, Part>;
   /** Per head: scale and offset for x, y, z of the skull, then of the jaw. */
   headFit: number[][];
+  /** Per head: middle of the right eyeball, and how far from it its lids lie. See flesh.ts. */
+  eyes?: number[][];
   frames: Uint32Array;
   clips: Clip[];
   clip: Map<string, Clip>;
@@ -176,7 +179,7 @@ export async function loadArmy(assets: AssetStore, low: boolean, bare = false): 
       parents: s.parents,
       rest: Float32Array.from(s.rest.flat()),
     }));
-  return {
+  const data: ArmyData = {
     range: info.range,
     vertices: new Uint32Array(blob, 0, info.vertexWords),
     morphs: new Uint32Array(blob, v, info.morphWords),
@@ -190,4 +193,6 @@ export async function loadArmy(assets: AssetStore, low: boolean, bare = false): 
     skeletons,
     textures,
   };
+  settleFlesh(data);
+  return data;
 }

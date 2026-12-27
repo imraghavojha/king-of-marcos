@@ -18,6 +18,8 @@ Whoever has a turn on it stays awake first, those who may go first before the ot
 Heavy means: whatever runs through `tools/heavy.sh` or the picture queue, and long tests, simulations, renders and encodes started in the project. Frozen jobs keep their memory and lose nothing. Agents, cloud sessions and the game server go on.
 If your command says it is waiting, do nothing: it starts by itself. Don't work around it.
 
+**Charging pause.** Filming takes up to 78 W and this charger gives 45. `echo $(( $(date +%s) + 1800 )) > ~/.cache/kingofmarcos/guard/hold` lets nothing heavy start for half an hour; `rm` of that file ends it at once. Only the lead does this, before a release.
+
 **Memory.** While macOS warns that memory is short, `tools/heavy.sh` and the picture queue start nothing new. More than four git clean-ups at once are ended (they took the Mac down on 24 December; `gc.auto` and `maintenance.auto` are off in this repository for the same reason). The log names the three largest programs.
 
 **Storage,** every 30 minutes. At least 30 GB stay free. Removed are only: browser profiles of finished tests, raw frames of finished films, builds nobody serves, and folders whose maker gave them up:

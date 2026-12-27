@@ -22,7 +22,7 @@ const done = new WeakMap<Car, number>();
 
 export function hurt(car: Car): void {
   if (car.kind === 'glassBoat' || car.kind === 'dirtBike' || car.kind === 'golfCart') return;
-  const now = step(car.health); let was = done.get(car) ?? 0;
+  const now = Math.max(step(car.health), car.wrecked ? 0 : car.worn); let was = done.get(car) ?? 0;
   if (now < was) { car.mend(); was = 0; }
   for (; was < now; was++) MARKS[was](car, car.model.min.z, car.model.max.z);
   done.set(car, now);

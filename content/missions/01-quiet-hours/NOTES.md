@@ -36,7 +36,25 @@ The buzzer in the flat opens the parcel box beside the north door, only while so
 
 ## The run
 
-`run.ts`, six steps: the corner falls, the wall opens under three storeys that lean, the ceiling of the passage comes down, the car park with riders crossing, the wing you came out of goes, quiet. It takes real wall panels out of building 3 by boxes. If that building is rebuilt, the mission says at load when a box catches nothing, and `npm run lab -- moments 01` says whether everybody still sees it.
+`run.ts`, six steps: the corner falls, the wall opens under three storeys that lean, the ceiling of the passage comes down, the car park with riders crossing and a door that is locked, the wing goes, quiet. It takes real wall panels out of building 3 by boxes. If that building is rebuilt, the mission says at load when a box catches nothing, and `npm run lab -- moments 01` says whether everybody still sees it.
+
+The pieces wait for people. The wall (`front`) leans until nobody stands under it, the ceiling of the passage (`slab`) goes all the way down behind the last one, the wing waits until the passage is empty, and the second stone waits until whoever stands behind the fallen corner has walked round it (16 s at most). Nobody is set down anywhere else. While the corner falls people walk: the view is led up to it, and whoever only holds forward would run under it. Sprinting works.
+
+**One way forward at the shutter** (25 December). It was half a minute within eight metres: hammering, waiting, a look back. Now the door is locked, somebody shouts that it goes round by the pool, everybody turns, and as they turn the wing falls before their eyes and not in their backs. Its air throws them down for 0.8 s (`thrown`, the fall of the physical bodies), a neighbour who was already on the way pulls them up (`hurry`), and the shutter goes up over a warm hall some seventeen metres away. It has to be up when they are on their feet: before a closed door one runs the other way. They turn out into the open (`TURN`) and not along the house, from where one sees the door edge on. The neighbours run on past the pool (`AWAY`) and do not come back between them and the men.
+
+**From the shutter to the clubhouse** is `flow.ts`. It hangs on where they are and not on a clock: the yard, a rider, the corner of the pool, the clubhouse. Whoever calls overtakes them and calls from six to eight metres ahead, and from nowhere else. Three soldiers come after them only if fewer than three of the first line are left.
+
+**The first fight has an end**, alone. Six seconds and a half after the second group has come everybody who still stands off at a distance loses heart and runs (`breaks` in `flow.ts`): with somebody always in sight at twenty metres one stood at the shutter for a minute. The director keeps quiet for forty seconds (`breath`).
+
+**Two at a time.** Six men with `rage` made one clump. `charging` in `dropped.ts` gives it to the nearest two of the first line for each player and takes it from the rest, for eighty seconds.
+
+`crowd.ts` holds everybody who flees: about thirty neighbours who are only drawn, on four ways, each a function of the seconds since the step began. One falls and is pulled up. It also keeps people out of the lens and holds the places of the first line.
+
+The first fight: eleven on foot and a rider. Two run out of the dust while the shutter is still going up (`line/charge`), four follow when the act begins (`line/left`), five more (`line/right`) four seconds after the last of those has fallen, after 26 s at the latest, and at once with friends. With friends the rider gallops in as soon as somebody is in the open; alone only for whoever still stands about fourteen seconds after the line has broken. The neighbours leave during the quiet, each as late as they can and still be gone before the shutter is up (`gone` in `crowd.ts`): six through the hall and round the corner of the corridor, the others along the front and round the corner of the house. There they stay low. The mechanic waits behind whoever has the rifle, the friend round the other corner, where the way goes on. A test counts who stands between him and the men.
+
+The way back with the cables: whoever came through building 4 is shown out by its west door, past the pool and across the car park (`homeward` in `guide.ts`). The straight line to the truck goes through the shutter that has come down.
+
+The horn that begins the run follows curiosity: whoever goes on finding things gets up to three minutes, whoever has found nothing new for 26 s hears it earlier.
 
 The act is `quiet`: no director and no filler groups. Men who stand about near the shutter pull the view away from the wing.
 
@@ -63,6 +81,8 @@ The way they came by is shut when they have the leads: a shutter falls, or a ban
 
 By people first: your roommate (solo) and eight neighbours run into building 3. By light and sound: one warm lamp over the shutter, later an amber beacon and a dragging starter behind building 4. By text last: a goal of at most four words, once.
 
+**Whoever plays alone and does not read the marker** (25 December). The roommate runs ahead, and when nobody follows he stops, points, calls and comes back to fetch him: from home to the court, through 4 to the clubhouse, round by the pool when the shutter has come down behind them, and back to the truck (`lead` in `guide.ts`). He calls only on the same floor, stays beside a fight for 20 s and comes ten times at most in one act. With friends he does not fetch: four players needed more help that way, not less. Before the corner falls, battery lamps burn at the stairs and at both doors of building 3, and one over the door of the clubhouse. Nothing here is a marker.
+
 ## Guns
 
 None at first, and none in the flat. The hunting rifle leans behind the shutter and appears when the run is over. Pistols by the parked midsize under carport 1 and on the north way, shotgun with the leads in the lounge, an old double barrel at the maintenance truck.
@@ -79,6 +99,8 @@ None at first, and none in the flat. The hunting rifle leans behind the shutter 
 Thirteen sights in 1.4 km, a hundred metres apart, listed at the top of `drive.ts` with their distances. At the usual 16 m/s that is one every six seconds and 85 s in all. Most of them happen whether somebody looks or not, and those that move are moved by hand, so that they are where the car is: riders round the corner at the family, a stone that throws a car across the lane, riders who overtake and jump the ditch, three volleys into the bed.
 
 `out` in places.ts is the way, `on(s, side)` a place on it, `along(p)` how far somebody is. `drive/s` only grows. While the truck runs and nobody sits in it, the beacon is the truck. Whoever leaves by the back gate follows the old way (`road`, `leg`) until it meets this one, and misses the first three sights.
+
+**With two to four players** (`shut`, `waits`, `board` in `drive.ts`; alone none of it happens). Before the engine runs the doors stay shut and the truck cannot be lost: whoever sat in it, waiting, drew every blow into it, twice as hard. Once it runs it is repaired, stands still with every other car in the lot, and the marker stays on its door until all of them are in, 60 s at most. When one sits in it and the others stand within 9 m, they are pulled in together; when the minute is over, whoever is within 14 m. If it is empty at that moment, that happens with the first who sits down. Whoever fights near it runs from the engine.
 
 The host is 1,740 men in nine blocks, front rank first. After a long game with four players about 1,000 of the 3,000 slots are taken, so do not add more.
 

@@ -12,11 +12,11 @@ export interface Sight {
 /** What everybody on the stage can see and hear in this frame. company.ts fills it. */
 export interface Around {
   sights: Sight[];
-  people: { key: string; at: Vec3 }[];
+  people: { key: string; at: Vec3; yaw: number }[];
   players: { at: Vec3; head: number; vx: number; vz: number }[];
   time: number;
   /** Whom something terrible has just frightened, and where it was. Belongs to shock.ts. */
-  struck: ReadonlyMap<string, { at: Vec3; back: boolean }>;
+  struck: ReadonlyMap<string, { at: Vec3; back: boolean; /** Whom they hold by the shoulder. */ hand?: string }>;
 }
 export const around: Around = { sights: [], people: [], players: [], time: 0, struck: new Map() };
 
@@ -39,20 +39,24 @@ export type Pose = (typeof POSES)[number];
 
 /** Pose to clip, for everything that is one clip whatever happens around it. */
 const PLAIN: Partial<Record<Pose, string>> = {
-  hide: 'hide', sit: 'chair', write: 'desk', wrap: 'desk', eat: 'desk', work: 'work', read: 'phoneFilm', wave: 'waveOn', pull: 'pull', vault: 'hide', cold: 'cold', mouth: 'mouth', head: 'handsHead', film: 'phoneFilm', call: 'phoneCall', talk: 'talk', point: 'point', beckon: 'waveOn',
+  carry: 'carry', hide: 'hide', sit: 'chair', write: 'desk', wrap: 'desk', eat: 'desk', work: 'work', read: 'phoneFilm', wave: 'waveOn', pull: 'pull', vault: 'hide', cold: 'cold', mouth: 'mouth', head: 'handsHead', film: 'phoneFilm', call: 'phoneCall', talk: 'talk', point: 'point', beckon: 'waveOn',
   help: 'waveHelp', cough: 'cough', breathless: 'knees', bang: 'bang', listen: 'listen', shawl: 'wrap', child: 'child', bag: 'bag', hug: 'hugA', hugged: 'hugB', comfort: 'armRound', kerb: 'kerb', despair: 'kerbHead', huddle: 'kerbWrap', floor: 'floor', floorHug: 'floorHug', tend: 'tend', lie: 'lie', cower: 'cower', yield: 'yield',
   swim: 'swim', afloat: 'afloat', vest: 'vest', lead: 'restR', led: 'restL', clutch: 'restR', case: 'case', start: 'start', push: 'push', lines: 'lines', shake: 'cold', bread: 'bread', asleep: 'asleep', hark: 'restR', sitShake: 'chair', sitHold: 'chair',
   sitDuck: 'chair', sitMouth: 'chair', sitHead: 'chair',
   startle: 'duck', frozen: 'frozen', trip: 'trip', haul: 'haul', hauled: 'hauled', urge: 'waveOn', against: 'against',
 };
 /** Arms that go on doing what they did when the legs begin to walk. */
-const KEEP: Partial<Record<Pose, string>> = { child: 'child', bag: 'bag', film: 'phoneFilm', call: 'phoneCall', shawl: 'wrap', cold: 'cold', support: 'armRound', limp: 'holdSelf', carry: 'haul', mouth: 'mouth', head: 'handsHead', yield: 'handsHead', comfort: 'armRound', case: 'case', lines: 'lines', shake: 'cold' };
+const KEEP: Partial<Record<Pose, string>> = { child: 'child', bag: 'bag', film: 'phoneFilm', call: 'phoneCall', shawl: 'wrap', cold: 'cold', support: 'armRound', limp: 'holdSelf', carry: 'carry', mouth: 'mouth', head: 'handsHead', yield: 'handsHead', comfort: 'armRound', case: 'case', lines: 'lines', shake: 'cold' };
 /** Several clips that say the same thing. People change from one to another after a while, so nothing is seen to repeat. */
 const VARIED: Partial<Record<Pose, string[]>> = { kerb: ['kerb', 'kerb', 'kerbHead'], floor: ['floor', 'floorHug'], huddle: ['kerbWrap', 'kerbWrap', 'kerb'], head: ['handsHead', 'mouth', 'handsHead'], mouth: ['mouth', 'mouth', 'holdSelf'], film: ['phoneFilm', 'phoneFilm', 'phoneFilm', 'mouth'], cough: ['cough', 'knees'], breathless: ['knees', 'cough', 'knees'], listen: ['listen', 'bang'], bang: ['bang', 'bang', 'listen'], shawl: ['wrap', 'wrap', 'holdSelf'] };
 /** Seconds the parts of a fright take, for whoever plans one: how long at most until somebody starts, the duck, from the stumble to the hands and knees, the whole fall, being pulled up. */
 export const FRIGHT = { late: 0.35, duck: 1.1, down: 0.7, trip: 1.5, haul: 1.6 } as const;
+/** Time from the first startle to standing, including the individual delay. */
+export const startledFor = (own: number) => 1.95 + 1.1 * own;
 /** These happen where they happen, also while the body still slides along. */
 const FALLS = new Set<Pose>(['trip', 'haul', 'hauled']);
+/** Both hands flat against the back of a car that rolls, as far ahead of the feet as in the clip where it does not. */
+const PUSHES = { L: [-0.21, 1.04, -0.62], R: [0.21, 1.04, -0.62] } as const;
 /** Nobody's shoes on the feet. */
 const BARE = new Set(['barefoot', 'oneshoe']);
 const WRAPPED = new Set(['shawl', 'robe', 'parka', 'nightcoat']);
@@ -85,12 +89,13 @@ export class Mind {
     return this.seed / 2147483647;
   }
 
-  /** `here`: feet in the world, `yaw`: where the body faces, `speed`: over the ground. */
-  think(pose: Pose, here: Vec3, yaw: number, speed: number, talk: boolean, key: string, motion: Motion, still = false): Wish {
+  /** `here`: feet in the world, `yaw`: where the body faces, `speed`: over the ground, `to`: whom it is speaking to. */
+  think(pose: Pose, here: Vec3, yaw: number, speed: number, talk: boolean, key: string, motion: Motion, still = false, to: Vec3 | null = talk ? (listener(key, here, yaw)?.at ?? null) : null): Wish {
     const { wish, who } = this,
       now = around.time;
     wish.talk = talk || pose === 'lines';
     wish.reach = null;
+    wish.duckPhase = undefined;
     wish.lean = 0;
     wish.shake = pose === 'shake' || pose === 'sitShake' ? 1 : 0;
     wish.still = still;
@@ -119,12 +124,28 @@ export class Mind {
       wish.clip = this.gait(pose, speed);
       wish.arms = KEEP[pose] ?? null;
       wish.fade = 0.35;
+      // On the way already: they go on, bent low, with the arms over the head for a moment.
+      if (pose === 'startle' && now - this.began < FRIGHT.late + FRIGHT.duck) { wish.arms = 'handsHead'; wish.lean = 0.6; }
+      // The car rolls: they walk behind it, and the hands stay on it.
+      if (pose === 'push') { wish.reach = PUSHES; wish.lean = 0.5; }
       this.until = 0;
     } else if (FALLS.has(pose) || (pose === 'startle' && !this.running)) {
       // Each a little later than the other. Then down, then up again, staring at it.
       const t = now - this.began,
         late = pose === 'startle' ? FRIGHT.late * chance(key) : 0;
-      wish.clip = pose === 'startle' ? (t < late ? wish.clip : t < late + FRIGHT.duck ? 'duck' : chance(key + '!') < 0.66 ? 'frozen' : 'mouth') : pose === 'trip' && t > FRIGHT.trip ? 'fallen' : PLAIN[pose]!;
+      if (pose === 'startle') {
+        if (t >= late) {
+          // Preserve the speed of the descent and rise. Stretch only the
+          // low middle of the clip, where the eyes turn back to the danger.
+          const end = startledFor(chance(key + '?'));
+          const enter = late + 0.3 * FRIGHT.duck, leave = end - 0.4 * FRIGHT.duck;
+          if (t < end) {
+            wish.clip = 'duck';
+            wish.duckPhase = t < enter ? (t - late) / FRIGHT.duck : t < leave
+              ? 0.3 + 0.3 * (t - enter) / (leave - enter) : 1 - (end - t) / FRIGHT.duck;
+          } else wish.clip = chance(key + '!') < 0.66 ? 'frozen' : 'mouth';
+        }
+      } else wish.clip = pose === 'trip' && t > FRIGHT.trip ? 'fallen' : PLAIN[pose]!;
       if (t >= late) wish.arms = null;
       wish.fade = wish.clip === 'duck' ? 0.1 : wish.clip === 'mouth' ? 0.5 : 0.16;
       doing.set(key, wish.clip);
@@ -141,7 +162,7 @@ export class Mind {
       wish.lean = pose === 'sitDuck' ? 0.85 : pose === 'sitHead' ? 0.22 : pose === 'sitMouth' ? 0.1 : 0;
       doing.set(key, this.choice);
     }
-    this.eyes(pose, here, yaw, key, fear, moving);
+    this.eyes(pose, here, yaw, key, fear, moving, to);
     const m = wish.mood;
     m.fill(0);
     m[FACE.worry] = Math.min(0.9, 0.12 + fire * 0.5 + fear * 0.6);
@@ -172,7 +193,7 @@ export class Mind {
     // Who pulls looks back again and again. Who is pulled stumbles after.
     if (pose === 'lead') return speed < 0.55 ? 'stroll' : speed < 1.9 ? 'lookBack' : this.fast ? 'panic' : 'hasten';
     if (pose === 'led') return speed < 1.5 ? 'limp' : this.fast ? 'flail' : 'trot';
-    if (pose === 'case') return 'walk';
+    if (pose === 'case' || (pose === 'push' && speed < 1.9)) return 'walk';
     if (pose === 'urge' && speed > 1.9) return 'urge';
     if (speed < 0.55) return 'scared';
     if (old && speed > 1.2 && speed < 3.4) return 'hurry';
@@ -200,7 +221,7 @@ export class Mind {
   }
 
   /** Eyes go to a bang at once, to the fire again and again, to each other, to the ground, and to a player only if one is close and in front. */
-  private eyes(pose: Pose, here: Vec3, yaw: number, key: string, fear: number, moving: boolean) {
+  private eyes(pose: Pose, here: Vec3, yaw: number, key: string, fear: number, moving: boolean, to: Vec3 | null) {
     const { wish } = this,
       now = around.time;
     const bang = around.sights.find((s) => s.kind === 'bang');
@@ -247,6 +268,10 @@ export class Mind {
       } else this.glance = now + 1 + this.dice() * 2.2;
       void fear;
     }
+    // Whoever speaks looks at the one he speaks to, as long as his line lasts. Only a bang comes before that.
+    if (wish.talk && pose !== 'lines' && now - this.noticed > 1.6) {
+      if (to) { this.target = to; this.glance = now + 0.5; }
+    }
     // Some poses say themselves where the head is.
     const own = pose === 'bread' || pose === 'asleep' || pose === 'push' || pose === 'lines' || pose === 'shake' || pose === 'sitShake' || pose === 'start' || pose === 'case' || pose === 'afloat' || pose === 'vest' || pose === 'despair' || pose === 'floorHug' || pose === 'cower' || pose === 'tend' || pose === 'hug' || pose === 'hugged' || pose === 'write' || pose === 'eat' || pose === 'work' || pose === 'wrap' || pose === 'cough' || pose === 'breathless' || FALLS.has(pose) || pose === 'startle' || pose === 'frozen' || pose === 'urge' || pose === 'against' || wish.clip === 'panic' || wish.clip === 'hasten' || wish.clip === 'lookBack' || wish.clip === 'kerbHead' || wish.clip === 'listen';
     const struck = around.struck.get(key);
@@ -269,6 +294,19 @@ export class Mind {
       wish.look = this.aim;
     } else wish.look = null;
   }
+}
+/** Whom somebody who speaks is speaking to: another one, if the mission has put the two face to face and no player is nearer still, otherwise the nearest player. `kept`: what it was when the sentence began. */
+export function listener(key: string, here: Vec3, place: number, kept: 'player' | 'person' | null = null): { at: Vec3; kind: 'player' | 'person' } | null {
+  let best: Vec3 | null = null, near = 14;
+  for (const { at } of around.players) { const d = Math.hypot(at[0] - here[0], at[2] - here[2]); if (d < near) { near = d; best = at; } }
+  if (kept === 'player' && best) return { at: best, kind: 'player' };
+  near = kept === 'person' ? 2.4 : Math.min(near, 2.4);
+  let other: Vec3 | null = null;
+  for (const o of around.people) {
+    const x = o.at[0] - here[0], z = o.at[2] - here[2], d = Math.hypot(x, z), faces = (yaw: number) => (-Math.sin(yaw) * x - Math.cos(yaw) * z) / d;
+    if (o.key !== key && d > 0.3 && d < near && Math.abs(o.at[1] - here[1]) < 1 && faces(place) > 0.8 && faces(o.yaw) < -0.8) { near = d; other = o.at; }
+  }
+  return other ? { at: other, kind: 'person' } : best && { at: best, kind: 'player' };
 }
 /** 0 to 1. Names that differ in the last digit only, as those of a crowd do, are far apart. */
 export const chance = (key: string) => {

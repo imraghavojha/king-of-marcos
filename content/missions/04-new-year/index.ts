@@ -4,9 +4,10 @@ import { seated } from './crowd.ts';
 import { camp, ladders, RING } from './camp.ts';
 import { first, whereabouts } from './champion.ts';
 import { PLACE } from './siege.ts';
+import { SHOULDERS } from './runners.ts';
 import { course, heed, LADDER, big } from './moment.ts';
 import { areas, bowl, doors, east, local, outside, south, start, west, yaw } from './places.ts';
-import { lines } from './lines.ts';
+import { lines, voices } from './lines.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
 import { camped, roadAct, roadAreas, roadProps, roadSetup } from './road.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
@@ -37,6 +38,21 @@ function fight(ctx: MissionContext): Vec3 {
   // What the round is about, and it is over when that is: Sir Anselm, the last rider, the tower, him.
   return (of === null ? whereabouts(ctx) : of ? first(ctx, of) : null) || bowl(RING.x, RING.z, 0.3);
 }
+/** Out of the cell by its door, down the passage, into the tunnel. A light behind two walls tells nobody where the door is. */
+function way(ctx: MissionContext): Vec3 {
+  const p = ctx.players.find((q) => q.health > 0) ?? ctx.players[0];
+  const light = areas.light.center;
+  if (!p) return light;
+  const [x, y, z] = local(p.position);
+  if (y > 3 || x < 51 || outside(p.position)) return light;
+  // Out by the back door of a cell one stands behind the cells. From there round their north end: straight on is a wall, and the marker once jumped to and fro there.
+  if (x > 69.6) return z < 38 ? bowl(70.7, 39.5, 0.2) : bowl(66, 41.5, 0.2);
+  if (x > 60 && z > 38) return bowl(57.8, 41.5, 0.2);
+  // While it is shut it is the door itself: somebody who shakes it three times is let out sooner.
+  // The walls are at z 9 and 19. Beside the lockers one can stand right against the first.
+  if (x > 61 && z > 9 && z < 19) return bowl(ctx.counters.gate === undefined ? 62 : 59.2, 13.1, 0.3);
+  return z < 42 ? bowl(57.4, 45.6, 0.2) : light;
+}
 const exits = ['southOut', 'eastOut', 'westOut'] as const;
 /** The nearest way out for whoever is furthest from one. */
 function nearestExit(ctx: MissionContext) {
@@ -50,7 +66,17 @@ function nearestExit(ctx: MissionContext) {
       [a, , b] = local(areas[name].center);
     return Math.hypot(a - x, b - z);
   };
-  return exits.reduce((a, b) => (far(b) < far(a) - 12 ? b : a));
+  const out = exits.reduce((a, b) => (far(b) < far(a) - 12 ? b : a));
+  return out === 'eastOut' ? (through(p.position) ?? out) : out;
+}
+/** Under the east stand the door is behind two walls, and the only gap in the second one is at its north end. One corner after another. */
+function through(at: Vec3): Vec3 | null {
+  const [x, y, z] = local(at);
+  if (y > 3 || x < 51 || x > 73.4 || z < 0 || z > 48 || outside(at)) return null;
+  // Behind the cells, in a cell with its back door open, or out in the passage.
+  if (x > 69.6) return z > 38 ? bowl(75.5, 39.5, 0.2) : bowl(70.7, 39.5, 0.2);
+  if (x > 61 && z < 37 && z > 9) return bowl(70.7, z < 23 ? 14 : 32, 0.2);
+  return z < 39 ? bowl(57.8, 41.5, 0.2) : x < 64 ? bowl(66, 41.5, 0.2) : bowl(75.5, 39.5, 0.2);
 }
 
 /** Walking out is not the end of the evening. Only the evening is. So the outside belongs to every act. */
@@ -60,7 +86,7 @@ const acts: Act[] = [
   {
     id: 'Below',
     region: ['under', ...AROUND],
-    beacon: 'light',
+    beacon: way,
     quiet: true,
     beats: [always(life, evening, below)],
     nudge: (ctx) => (ctx.counters.gate === undefined ? [lines.edge] : [lines.walk]),
@@ -89,7 +115,7 @@ const acts: Act[] = [
     // Its own top, and outside, so that somebody out there is not taken for having left already. Not the bowl: the engine
     // moves on to the furthest act whose ground somebody enters, and this one has to be begun.
     region: ['towerTop', ...AROUND],
-    beacon: (ctx) => (ctx.big === '' ? LADDER : ctx.big === 'over' ? null : heed(ctx.big)),
+    beacon: (ctx) => (ctx.big === '' ? LADDER : ctx.big === 'over' ? null : heed(ctx.big, ctx)),
     quiet: true,
     big,
     beats: [always(life, evening, climbing)],
@@ -115,7 +141,7 @@ const acts: Act[] = [
 ];
 
 export default {
-  id: '04-new-year',
+  id: '04-new-year', voices,
   day: 2,
   contingent: 'household',
   start,
@@ -153,6 +179,7 @@ export default {
     { spawn: { unit: 'levy', at: bowl(27.2, 39.6), group: 'r1', count: 3, yaw: east, contingent: 'pilgrims', pose: 'guard' } },
     { vehicle: 'pickup', at: 'truck', tag: 'truck', yaw },
     { vehicle: 'golfCart', at: 'cart', tag: 'cart', yaw: west },
+    ...SHOULDERS.map((id): Action => ({ setProp: id, active: false })),
     ...[0, 1, 2, 3, 4, 5, 6].map((k): Action => ({ setProp: 'mood' + k, active: false })),
     ...['grilleA', 'grilleB', 'grilleS'].map((id): Action => ({ setProp: id, active: false })),
     { setProp: 'wire', active: false },
@@ -192,6 +219,8 @@ export default {
     ...['laneA0', 'laneB0', 'laneA1', 'laneB1'].map((id): Prop => ({ id, at: bowl(12, 31), via: 'shot', radius: 0.01, actions: [] })),
     // What the whole stand thinks of them, -40 to 100, in x.
     { id: 'love', at: [0, 0, 0], via: 'shot', radius: 0.01, actions: [] },
+    // Only occupied as a runner turns aside. These are never targets.
+    ...SHOULDERS.map((id): Prop => ({ id, at: [0, 0, 0], via: 'shot', radius: 0.01, actions: [] })),
     // The mood of each block, as a number in x. It is never touched, only read. See crowd.ts and stage/stand.ts.
     ...[0, 1, 2, 3, 4, 5, 6].map((k): Prop => ({ id: 'mood' + k, at: [1, 0, 0], via: 'shot', radius: 0.01, actions: [] })),
     ...lifeProps,
