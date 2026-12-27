@@ -1,4 +1,5 @@
 import './style.css';
+import { inside } from '../../sim/region.ts';
 import { climbAim } from '../core/aim.ts';
 import * as THREE from 'three/webgpu';
 import { ANIMS } from '../../shared/constants.ts';
@@ -151,7 +152,7 @@ export function create(): ClientModule {
           lastTask = task; progressTick = snapshot.tick; best = away;
           x = me.position[0]; z = me.position[2];
         }
-        lost = snapshot.tick - progressTick >= 450 && !!objective && id !== 'overpass';
+        lost = snapshot.tick - progressTick >= 450 && !!objective && id !== 'overpass' && (id !== 'home' || inside(ctx.level!.mission.areas.flat, ...me.position));
       }
       const back = guided && id === 'armed' && !snapshot.props?.some(q => q.id === 'leads' && q.active);
       goal.textContent = guided ? (back ? 'Return to the truck' : words || 'Leave the apartment') :
