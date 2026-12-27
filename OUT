@@ -1,0 +1,29 @@
+Machine at fd7d57fc32 of 2026-12-26 08:04, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: a standing blast stagger moves a foot under him in 0.2 seconds
+not ok 1 - a standing blast stagger moves a foot under him in 0.2 seconds
+  ---
+  duration_ms: 1779.821757
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00031846-53277/tree/src/client/characters/motion/catch-step.test.ts:13:1'
+  failureType: 'testCodeFailure'
+  error: 'no bent-knee catch step in the direction of the blow'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00031846-53277/tree/src/client/characters/motion/catch-step.test.ts:43:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2168.753254
