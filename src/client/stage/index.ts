@@ -428,7 +428,7 @@ export function create(): ClientModule & { film(id: string): void } {
       aside.begin(ctx, leaving?.(ctx));
       for (const n of f.notes) {
         const o = items.get(n.key)?.object;
-        if (o instanceof T.Mesh && !(o instanceof T.SkinnedMesh) && n.carrier === undefined) aside.ask(o);
+        if (o instanceof T.Mesh && !(o instanceof T.SkinnedMesh) && n.carrier === undefined) aside.ask(o, n.loaded);
       }
       aside.settle(dt);
       drawn(f.notes);

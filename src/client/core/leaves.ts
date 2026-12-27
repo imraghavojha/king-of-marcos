@@ -39,6 +39,19 @@ let moving: Leaf[] = [];
 export let folk: readonly Readonly<Vec3>[] = [];
 /** The stage says each frame what it has put down. Boards that lie or lean are no doors. */
 export function drawn(notes: readonly { model: string; position: Vec3; yaw?: number; pitch?: number; roll?: number; size?: number }[]) {
+  cloth.length = 0;
+  for (const n of notes) {
+    if (n.model !== 'velvetRed' && n.model !== 'velvetDark') continue;
+    const red = n.model === 'velvetRed', yaw = n.yaw ?? 0, c = Math.cos(yaw), s = Math.sin(yaw);
+    for (const l of LEGS) {
+      if (!!l.red !== red) continue;
+      // Include the loose 70 cm strip at the inner edge. The folded
+      // curtain behind it is baked into the building and cannot fade.
+      const u = l.u - Math.sign(l.u) * 0.3, v = red ? 0 : l.v;
+      cloth.push(panel(n.position[0] + c*u + s*v, n.position[1] + l.high / 2,
+        n.position[2] - s*u + c*v, yaw, l.wide + 0.66, l.high, 0.62));
+    }
+  }
   moving = []; folk = notes.filter((n) => n.model === 'actor').map((n) => n.position);
   for (const n of notes) { const s = DRAWN[n.model]; if (s && Math.abs(n.pitch ?? 0) + Math.abs(n.roll ?? 0) < 0.25) moving.push(leafAt(n.position[0], n.position[1], n.position[2], n.yaw ?? 0, s[0] * (n.size ?? 1), s[1] * (n.size ?? 1))); }
 }
@@ -46,6 +59,7 @@ export function drawn(notes: readonly { model: string; position: Vec3; yaw?: num
 /** Metres along a line of length 1 to the first leaf, or `limit`. */
 export function leafRay(o: Vec3, d: Vec3, limit: number): number {
   let near = limit;
+  if (cloth.length) near = panelsRay(cloth, o, d, near);
   for (const list of [fixed, moving]) for (const l of list) {
     const x = l.x - o[0], z = l.z - o[2]; if (x * x + z * z > (near + 1.3) ** 2) continue;
     const across = d[0] * l.uz - d[2] * l.ux; if (Math.abs(across) < 1e-5) continue;
@@ -57,9 +71,47 @@ export function leafRay(o: Vec3, d: Vec3, limit: number): number {
 }
 /** Does a leaf stand within `r` of that place? */
 export function atLeaf(x: number, y: number, z: number, r: number): boolean {
+  if (cloth.length && panelsRay(cloth, [x, y, z], still, 1e-6, r) === 0) return true;
   for (const list of [fixed, moving]) for (const l of list) {
     const px = x - l.x, pz = z - l.z; if (px * px + pz * pz > 4 || y < l.y - r || y > l.y + l.h + r) continue;
     const on = Math.max(0, Math.min(l.w, px * l.ux + pz * l.uz)); if (Math.hypot(px - l.ux * on, pz - l.uz * on) < r) return true;
   }
   return false;
 }
+
+// Drawn panels with appreciable depth. Use the same box for a sight line
+// and for the clearance around the near plane (a stationary ray).
+function panel(x: number, y: number, z: number, angle: number, width: number, height: number, depth: number) {
+  return { x, y, z, c: Math.cos(angle), s: Math.sin(angle), half: [width / 2, height / 2, depth / 2] };
+}
+type Panel = ReturnType<typeof panel>;
+const still: Vec3 = [0, 0, 0];
+function panelsRay(list: Panel[], o: Vec3, d: Vec3, far: number, margin = 0): number {
+  outer: for (const q of list) {
+    const x = o[0] - q.x, z = o[2] - q.z;
+    if (Math.max(Math.abs(x), Math.abs(z)) > far + q.half[0] + q.half[2] + margin * 2) continue;
+    let lo = 0, hi = far;
+    for (let i = 0; i < 3; i++) {
+      const p = i === 0 ? x*q.c - z*q.s : i === 1 ? o[1] - q.y : x*q.s + z*q.c;
+      const v = i === 0 ? d[0]*q.c - d[2]*q.s : i === 1 ? d[1] : d[0]*q.s + d[2]*q.c;
+      const h = q.half[i] + margin;
+      if (Math.abs(v) < 1e-9) {
+        if (Math.abs(p) > h) continue outer;
+      } else {
+        const t = -p / v, span = h / Math.abs(v);
+        lo = Math.max(lo, t - span);
+        hi = Math.min(hi, t + span);
+        if (hi < lo) continue outer;
+      }
+    }
+    far = lo;
+  }
+  return far;
+}
+
+/** Where they hang: u and v of the stage, how high the hem is, how wide, how many folds. The same numbers as in workroom.mjs and model.mjs. */
+export const LEGS: { u: number; v: number; low: number; high: number; wide: number; folds: number; red?: true }[] = [-1, 1].flatMap((s) => [
+  { u: s * 6.54, v: 4.51, low: 0, high: 7.94, wide: 1.58, folds: 6, red: true as const },
+  ...[0.9, -4.32].map((v) => ({ u: s * 7.77, v, low: -1.61, high: 8.84, wide: 1.86, folds: 5 })),
+]);
+const cloth: Panel[] = [];

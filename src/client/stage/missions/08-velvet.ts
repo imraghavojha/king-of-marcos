@@ -1,3 +1,4 @@
+import { LEGS } from '../../core/leaves.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { TURN, across, stagePoint, STAGE } from '../../../../content/missions/08-command-performance/machines.ts';
 import { blend, clamp, look, mix, thing, w, type Look, type Make } from '../things/make.ts';
@@ -53,11 +54,7 @@ function free(m: Make, wide: number, folds: number, steps: number, deep: number,
   }
 }
 
-/** Where they hang: u and v of the stage, how high the hem is, how wide, how many folds. The same numbers as in workroom.mjs and model.mjs. */
-export const LEGS: { u: number; v: number; low: number; high: number; wide: number; folds: number; red?: true }[] = [-1, 1].flatMap((s) => [
-  { u: s * 6.54, v: 4.51, low: 0, high: 7.94, wide: 1.58, folds: 6, red: true as const },
-  ...[0.9, -4.32].map((v) => ({ u: s * 7.77, v, low: -1.61, high: 8.84, wide: 1.86, folds: 5 })),
-]);
+export { LEGS };
 const VALANCE = { v: 4.55, low: 6.85, high: 1.54, wide: 14.8, folds: 39 };
 export const drapery = {
   velvetRed: thing('stand', [14.72, 7.94, 0.62], (m) => { for (const l of LEGS) if (l.red) still(m, [l.u, l.low, 0], l.wide, l.folds, [0, 0.12, 0.45, 2, 4.6, l.high], RED, true); }),

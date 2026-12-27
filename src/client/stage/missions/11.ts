@@ -45,11 +45,11 @@ export const lastMile: Score = (f) => {
     if (f.has('crew/drives') || over(f)) worn(f, truck, fixed);
     if (truck.health > 0) {
       const knock = f.age('trunk/knock'), beat = knock >= 0 && !out && knock % 1.4 < 0.5 ? Math.abs(Math.sin(knock * 21)) : 0, open = f.age('trunk/opens'), lid = open >= 0 ? clamp(open / 0.4) * (1 - clamp((open - 2.6) / 0.5)) : beat * 0.05;
-      f.put('hamper', 'wickerHamper', back(slip * 0.3, 0.74 + beat * 0.012, 1.1), { yaw, pitch, roll });
-      f.put('lid', 'wickerLid', back(slip * 0.3, 1.35 + beat * 0.02, 0.79), { yaw, pitch: pitch - lid * 1.9, roll });
+      f.put('hamper', 'wickerHamper', back(slip * 0.3, 0.74 + beat * 0.012, 1.1), { loaded: true, yaw, pitch, roll });
+      f.put('lid', 'wickerLid', back(slip * 0.3, 1.35 + beat * 0.02, 0.79), { loaded: true, yaw, pitch: pitch - lid * 1.9, roll });
       for (let n = 1; n <= 4; n++) if (!f.has(`cask/${n}/gone`) && !(n === casks(f) + 1 && f.recent('crew/lifts', 0.8))) {
         // Two and two, one on top of the other, behind the hamper: the top ones go first. The last of them goes through the back window when the truck comes down.
-        if (n === 4 && over(f)) { f.put('cask4', 'oakCask', back(0.3, 1.27, 0.62), { yaw: yaw + 0.4, pitch: pitch - 1.25, roll: roll + 0.2, size: 0.8 }); continue; }
+        if (n === 4 && over(f)) { f.put('cask4', 'oakCask', back(0.3, 1.27, 0.62), { loaded: true, yaw: yaw + 0.4, pitch: pitch - 1.25, roll: roll + 0.2, size: 0.8 }); continue; }
         const top = n < 3, side = n % 2 ? -0.63 : 0.63, gone = f.age('truck/spills');
         if (top && (over(f) || gone >= 0)) {
           // Outward, down, and in pieces.
@@ -58,7 +58,7 @@ export const lastMile: Score = (f) => {
           else if (gone >= 0 && t >= 0.75 && t < 1.4) f.put('spilt' + n, 'dust', back(side * 3.6, 0.2, 5.4 + 9 * (t - 0.75)), { size: 1.4 });
           continue;
         }
-        f.put('cask' + n, 'oakCask', back(side + slip * (top ? 0.2 : 0.1), top ? 1.32 : 0.74, 1.62), { yaw: yaw + n * 0.3, pitch, roll: roll + (top ? slip * 0.25 : 0), size: 0.8 });
+        f.put('cask' + n, 'oakCask', back(side + slip * (top ? 0.2 : 0.1), top ? 1.32 : 0.74, 1.62), { loaded: true, yaw: yaw + n * 0.3, pitch, roll: roll + (top ? slip * 0.25 : 0), size: 0.8 });
       }
     }
     // Over his head, and then where you are, or were.
@@ -74,7 +74,7 @@ export const lastMile: Score = (f) => {
 
   // Mrs. Ybarra and the cooler. She does not let go of it.
   if (!f.has('cooler/up')) f.put('cold', 'iceChest', 'cooler', { ground: true });
-  else if (!out && truck) f.put('cold', 'iceChest', bolted(truck).at(0.5 + slides(f, truck, bolted(truck).yaw), 0.74, 0.75), { yaw: bolted(truck).yaw + 1.57 });
+  else if (!out && truck) f.put('cold', 'iceChest', bolted(truck).at(0.5 + slides(f, truck, bolted(truck).yaw), 0.74, 0.75), { loaded: true, yaw: bolted(truck).yaw + 1.57 });
   const walks = f.s.people?.find((p) => p.id === 'ybarra');
   if (walks) her = { how: 'feet', since: f.t, t: f.t, at: [...walks.position], from: undefined };
   if (out && guest && !walks) {
