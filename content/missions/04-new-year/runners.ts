@@ -140,7 +140,7 @@ export function runners(seconds: number, players: readonly Body[], props: Props,
         bend = state[1] + Math.min(0.075, Math.max(-0.075, bend - state[1]));
         stagger = state[2] + Math.min(0.24, Math.max(-0.125, stagger - state[2]));
         if (bend || stagger) {
-          props[slot].position = [id + 1, bend, stagger];
+          props[slot].position = [id + 1, bend, stagger]; // placed: nobody. The hidden prop keeps his number, bend and stagger for the clients.
           used |= 1 << (slot - first);
         }
       } else {
@@ -158,7 +158,7 @@ export function runners(seconds: number, players: readonly Body[], props: Props,
     count++;
   }
   if (simulate) for (let j = first; j < first + SHOULDERS.length; j++) {
-    if (!(used & (1 << (j - first))) && props[j].position[0]) props[j].position = [0, 0, 0];
+    if (!(used & (1 << (j - first))) && props[j].position[0]) props[j].position = [0, 0, 0]; // placed: nobody. The hidden prop keeps his number, bend and stagger for the clients.
   }
   return count;
 }
