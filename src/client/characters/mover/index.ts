@@ -116,8 +116,12 @@ export class Mover {
     this.masked = use && !fall && (gesture || s.helping || !!p.carrying || !!p.holding || !!p.arming ||
       p.dragging !== undefined || p.hooked !== undefined || !!p.netTicks);
     if (this.masked) {
+      // A turn reads the previous toe positions before sampling a new
+      // stride. The upper-body source has its own feet in this buffer.
+      this.outgoing.p.set(a.pose.p);
       legacy();
       this.upper.copy(a.pose);
+      a.pose.p.set(this.outgoing.p);
     }
     // A single stalled draw should not spend all its time on the next
     // picture. Pay back animation time gradually, keeping actual support
@@ -212,6 +216,8 @@ export class Mover {
     if (!a.scripted && !a.deck.on)
       this.limits.solve(this.rig, a.pose, a.yaw, h, !!p.aiming);
     else this.rig.solve(a.pose);
+    if (use && !this.masked && !crossing && this.upperWeight <= .001 && gun?.stroke)
+      this.arms.seat(a.pose,a.mountQuaternion);
     if (use && !this.stepping.active) {
       this.left.plant(a.pose,s.position);
       this.right.plant(a.pose,s.position);

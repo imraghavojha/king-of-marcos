@@ -196,7 +196,10 @@ export class Body {
     // The thing in his hand flies when he lets go of the key, not when he presses it.
     if (this.armed && !p.arming && !p.holding && p.stance !== 'downed') a.toss(); this.armed = !!p.arming;
     if ((this.search -= dt) <= 0) { this.gun = ctx.scene.getObjectByName(`weapon:${this.id}`); this.search = 0.5; }
-    if (this.gun) { this.gun.position.toArray(this.gunMotion.position); this.gun.quaternion.toArray(this.gunMotion.quaternion); this.gunMotion.body = this.gun.userData.body; this.gunMotion.load = this.gun.userData.load; }
+    if (this.gun) {
+      this.gunMotion.stroke = a.mover && !p.reloading ? this.gun.userData.stroke?.(p.weapon,dt) : undefined;
+      this.gun.position.toArray(this.gunMotion.position); this.gun.quaternion.toArray(this.gunMotion.quaternion); this.gunMotion.body = this.gun.userData.body; this.gunMotion.load = this.gun.userData.load;
+    }
     a.scripted = !!ctx.film?.active;
     const physical = this.flesh.body;
     s.rising = !!physical && physical.rising >= 0;

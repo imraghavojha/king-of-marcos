@@ -569,3 +569,53 @@ test('a blend onto a moving deck respects the local floor under both boots', { s
     assert.ok(sole>-.01 && sole<.08,`frame ${i} deck clearance ${sole}`);
   }
 });
+
+test('a turn with busy hands starts from the feet that were drawn', { skip }, () => {
+  const { a,s,rig } = fixture();
+  for(let i=0;i<40;i++) a.update(1/30,s,null,null);
+  const feet = a.pose.p.slice(), previous = a.yaw;
+  s.yaw = Math.PI;
+  s.state.holding = 'brick';
+  a.mover!.update(1/60,s,null,null,a,()=>{
+    rig.sample(a.pose,rig.motion.clips.deathKnees,.84,1,0);
+    rig.solve(a.pose);
+  },false,true);
+  const c=Math.cos(a.yaw-previous),n=Math.sin(a.yaw-previous);
+  for(const i of [69,81]) {
+    const p=a.pose.p;
+    const move=Math.hypot(c*p[i]+n*p[i+2]-feet[i],c*p[i+2]-n*p[i]-feet[i+2]);
+    assert.ok(move<.06,`toe ${i/3} moved ${move} before stepping`);
+  }
+});
+
+test('a sliding fore-end moves the support wrist and a moving bolt leaves the stock in it', { skip }, () => {
+  for (const weapon of ['pumpShotgun','huntingRifle','leverAction','fiftyCal'] as const) {
+    const { a,s,rig } = fixture();
+    s.state.weapon = weapon;
+    const held = rig.grips[weapon], pump = weapon === 'pumpShotgun';
+    const stroke: [number,number,number] = [0,0,0];
+    const motion = { stroke, position: new Float32Array(3), quaternion: Float32Array.of(0,0,0,1) };
+    const v = new Float32Array(3);
+    for (let i=-30;i<=48;i++) {
+      if (i===0) a.shot(.05);
+      const k = Math.sin(Math.PI*Math.min(1,Math.max(0,(i-6)/36)));
+      // Supply the rig's moving contact directly, independent of the animator's timer.
+      stroke[0] = pump || weapon==='leverAction' ? 0 : .05*k;
+      stroke[1] = pump ? 0 : weapon==='leverAction' ? -.15*k : .08*k;
+      stroke[2] = (pump ? .089 : weapon==='leverAction' ? -.12 : -.04)*k;
+      a.update(1/60,s,null,motion);
+      for (const wrist of [9,16]) {
+        const t = wrist===9 ? held.support!.L.p : held.main.R.p;
+        const work = (wrist===9) === pump;
+        for (let j=0;j<3;j++) v[j] = t[j]+(work ? stroke[j] : 0);
+        rotate(v,0,a.mountQuaternion,0,v[0],v[1],v[2]);
+        const b = wrist*3, p = a.pose.p, c = Math.cos(a.yaw), n = Math.sin(a.yaw);
+        const error = Math.hypot(
+          v[0]+a.mountPosition[0]-c*p[b]-n*p[b+2],
+          v[1]+a.mountPosition[1]-p[b+1],
+          v[2]+a.mountPosition[2]-c*p[b+2]+n*p[b]);
+        assert.ok(error<=.03,`${weapon} frame ${i} wrist ${wrist} missed by ${error}`);
+      }
+    }
+  }
+});

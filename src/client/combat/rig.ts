@@ -16,7 +16,9 @@ const clamp=T.MathUtils.clamp;
 const unit=(x:number)=>clamp(x,0,1);
 const SHORT=new Set<WeaponId>(['pistol','revolver']);
 /** Seconds until the hand goes to pump, bolt or lever. The animator waits just as long. */
-const CYCLE=.11;
+const CYCLE=.11, PUMP=.089, BOLT=.069;
+const manual=(w:WeaponId)=>w==='huntingRifle'||w==='fiftyCal'||w==='pumpShotgun'||w==='leverAction';
+const duration=(w:WeaponId)=>Math.min(.59,46/WEAPON_STATS[w].rpm);
 /** Seconds a muzzle smokes after a single shot. */
 const BREATH=.5;
 const isThrown=(w:WeaponId)=>w==='propane'||w==='grenade'||w==='dynamite'||w==='firework';
@@ -29,6 +31,7 @@ export class Rig {
   private mount?: T.Object3D;
   private weapon: WeaponId='pistol';
   private age=10;
+  private drawnAge=10;
   private rounds=0;
   private seed=0;
   private eject=-1;
@@ -61,6 +64,7 @@ export class Rig {
     this.id=id;
     this.mountName='weaponMount:'+id;
     this.root.name='weapon:'+id;
+    this.root.userData.stroke=(w:WeaponId,dt:number)=>this.stroke(w,dt);
     this.root.userData.load=this.load;this.root.userData.body=this.brace.out;
     for (const w of WEAPONS) this.models[w]=source[w].clone();
     this.root.add(this.models[this.weapon]);
@@ -78,7 +82,7 @@ export class Rig {
     if(this.seen&&!isThrown(this.weapon)){this.leaving.add(old);this.leave=0;this.toHip=SHORT.has(this.weapon);}
     this.root.add(this.models[w]);
     this.weapon=w;
-    this.age=10; this.rounds=0; this.eject=-1;
+    this.age=this.drawnAge=10; this.rounds=0; this.eject=-1;
     // It comes up from the sling or the belt, turned in, and swings into the hands.
     this.heft.equip(w);this.heft.jump([-.22,.34,.62,.01,-.04,.05]);this.fresh=true;
   }
@@ -103,7 +107,7 @@ export class Rig {
     ++this.rounds;
     const w=e.weapon;
     this.eject=SIGNATURES[w].eject;
-    this.cycled=w!=='huntingRifle'&&w!=='fiftyCal'&&w!=='pumpShotgun'&&w!=='leverAction';
+    this.cycled=!manual(w);
     if(feel.flash)this.heat=Math.min(1,this.heat+.045+feel.flash*.13);
     fx.report(e);
     this.fired.push(e);
@@ -114,8 +118,46 @@ export class Rig {
 
   /** How far the hand is with bolt, pump or lever after a shot, 0 to 1 and back. Self-loading guns: 0. */
   private working(t:number) {
-    const w=this.weapon,by=w==='huntingRifle'||w==='fiftyCal'||w==='pumpShotgun'||w==='leverAction';
-    return by?Math.sin(Math.PI*unit((t-CYCLE)/Math.min(.59,46/WEAPON_STATS[w].rpm))):0;
+    return manual(this.weapon)?Math.sin(Math.PI*unit((t-CYCLE)/duration(this.weapon))):0;
+  }
+
+  private readonly offset:Vec3=[0,0,0];
+
+  // Players draw before combat. Sample the same recoil and moving part at
+  // the age combat will draw, without advancing the clock a second time.
+  private stroke(w:WeaponId,dt:number) {
+    if(w!==this.weapon||!manual(w))return;
+    // A snapshot (including a shot) can arrive on a zero-time redraw.
+    // Keep the last displayed action while the skeleton is frozen.
+    const age=dt>0?this.age:this.drawnAge;
+    this.recoil(age);
+    const k=this.working(age),v=this.v.set(0,0,0);
+    const end=CYCLE+duration(w);
+    if(age<end+CYCLE) {
+      const model=this.models[w];
+      if(w==='pumpShotgun')v.z=PUMP*k;
+      else if(w==='leverAction') {
+        const lever=model.getObjectByName('lever');
+        if(!lever)return;
+        this.lever(lever,k);
+        // Follow the finger loop about its authored hinge.
+        lever.updateMatrix();
+        v.set(0,-.032,0).applyMatrix4(lever.matrix);v.y+=.032;
+      } else {
+        const bolt=model.getObjectByName('bolt');
+        if(!bolt)return;
+        bolt.position.z=BOLT*k;bolt.updateMatrix();
+        // Centre of the knob, including the hunting rifle's lift before travel.
+        if(w==='huntingRifle')v.set(.052,.019,-.043);
+        else v.set(.049,.085,-.112);
+        v.applyMatrix4(bolt.matrix).multiplyScalar(T.MathUtils.smoothstep(Math.min(age,end+CYCLE-age),0,CYCLE));
+      }
+    }
+    return v.toArray(this.offset);
+  }
+
+  private lever(part:T.Object3D,k:number) {
+    part.rotation.x=.92*k;part.position.y=-.078*k;
   }
 
   /** Gun in the hands `t` seconds after the shot. */
@@ -257,11 +299,12 @@ export class Rig {
     // An empty gun is held to be looked at, until somebody does something about it.
     if(empty&&!p.reloading&&t>.16){this.goal[0]+=.05;this.goal[2]+=.2;this.goal[4]-=.02;}
     this.heft.update(dt,this.goal);
-    this.recoil(t);
+    if(dt>0||!manual(w))this.drawnAge=t;
+    this.recoil(this.drawnAge);
     seatGrip(this.mount,w,group,this.root,this.v);
     // Slides and bolts are already back on the frame of the shot. Nothing that quick can be seen starting.
     const travel=t<.03?1:Math.max(0,1-(t-.03)/.055);
-    const handCycle=this.working(t);
+    const handCycle=this.working(this.drawnAge);
     const rack=Math.sin(Math.PI*chamber);
     const shell=model.getObjectByName('shell');
     if (shell) {
@@ -273,14 +316,13 @@ export class Rig {
     if (slide) slide.position.z=.04*Math.min(1,Math.max(travel+rack,(p.ammo===0||gone)&&chamber===0?1:0));
     const bolt=model.getObjectByName('bolt');
     if (bolt) {
-      const hand=w==='huntingRifle'||w==='fiftyCal'||w==='pumpShotgun'||w==='leverAction';
-      bolt.position.z=.069*((hand?handCycle:travel)+rack);
+      bolt.position.z=BOLT*((manual(w)?handCycle:travel)+rack);
       if (w==='crossbow') bolt.visible=p.ammo>0 || insert>.7;
     }
     const pump=model.getObjectByName('pump');
-    if (pump) pump.position.z=.089*(handCycle+rack);
+    if (pump) pump.position.z=PUMP*(handCycle+rack);
     const lever=model.getObjectByName('lever');
-    if (lever) { lever.rotation.x=.92*handCycle; lever.position.y=-.078*handCycle; }
+    if (lever) this.lever(lever,handCycle);
     const cylinder=model.getObjectByName('cylinder');
     if (cylinder) {
       const angle=(this.rounds-1+unit(t/.104))*Math.PI/3;

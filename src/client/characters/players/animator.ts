@@ -83,7 +83,16 @@ export interface Shown {
 /** Where the hips are in the body frame while seated. The seat's own frame has them at zero. */
 export const SEATED: Vec3 = [0, 0.508, 0.013];
 /** The gun's own movement within its mount: recoil, reload tilt. Read back from the combat module. */
-export interface GunMotion { position: Flat; quaternion: Flat; /** What recoil and loading do to chest, head, hips and shoulder. */ body?: Braced; /** The clock of a reload, shared with the gun. */ load?: Loader }
+export interface GunMotion {
+  position: Flat;
+  quaternion: Flat;
+  /** Displacement in gun space of the hand working the action. */
+  stroke?: Vec3;
+  /** What recoil and loading do to chest, head, hips and shoulder. */
+  body?: Braced;
+  /** The clock of a reload, shared with the gun. */
+  load?: Loader;
+}
 const reachFor: Reach = { at: [0, 0, 0], reach: 0 };
 
 type Side = 'L' | 'R';
@@ -326,7 +335,13 @@ export class Animator {
       qmulinv(turn,0,q1,0,grasp.q,0);
       if (motion) qmulinv(turn,0,turn,0,motion.quaternion,0);
     }
-    const i = 3*hand, h = grasp.p;
+    const i = 3*hand, h = this.socket.grip;
+    h.set(grasp.p);
+    // With a bolt or lever the trigger wrist has moved. Seating the
+    // original grip here would drag the stock out of the other hand.
+    const stroke = !follow && motion?.stroke;
+    if (stroke && HOLDS[p.weapon].cycle && HOLDS[p.weapon].cycle !== 'pump')
+      for (let k=0;k<3;k++) h[k] += stroke[k];
     rotate(v0,0,q0,0,joints[i],joints[i+1],joints[i+2]);
     if (motion) {
       rotate(v1,0,motion.quaternion,0,h[0],h[1],h[2]);
@@ -334,7 +349,6 @@ export class Animator {
     } else v1.set(h);
     rotate(v2,0,turn,0,v1[0],v1[1],v1[2]);
     this.socket.weapon = p.weapon;
-    this.socket.grip.set(h);
     for (let k=0;k<3;k++) {
       this.socket.wrist[k] = s.position[k]+v0[k];
       at[k] = this.socket.wrist[k]-v2[k];
