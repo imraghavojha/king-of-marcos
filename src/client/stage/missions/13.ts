@@ -131,7 +131,12 @@ export const busLoop: Score = (f) => {
   if (stands) {
     const docked = f.has('tower/bridge') && f.age('tower/bridge') > 2.3, foot = came < ROLL ? rolling(Math.max(0, came)) : rolling(ROLL), top: Vec3 = docked ? aboard(0, 13.6, 0.8) : [foot[0], foot[1] + 13.6, foot[2]];
     f.light('towerFire', top, 1500 + Math.sin(f.t * 11) * 260, 15, 0xff822e, 220);
-    if (docked && !f.has('bridge/tips')) { f.light('bridgeFire', aboard(0, 13.4, -5.5), 420 + Math.sin(f.t * 9) * 80, 9, 0xff9b55, 120); f.put('towerBlaze', 'blaze', aboard(-1.7, 12, 2), { size: 0.5 }); }
+    if (docked && !f.has('bridge/tips')) {
+      // Firelight reflected off the stone at the near end, behind the crossing.
+      const firePower = 1 + 36 * clamp(f.age('tower/bridge') - 2.3) * (f.has('hook/taut') ? clamp(1 - f.age('hook/taut')) : 1);
+      f.light('bridgeFire', edge(12.8, -0.7, 27.4), (420 + Math.sin(f.t * 9) * 80) * firePower, 10, 0xffb47b, 120);
+      f.put('towerBlaze', 'blaze', aboard(-1.7, 12, 2), { size: 0.5 });
+    }
     // While he winds, the eye hangs up under the roof and shakes. Then it comes down on its chain, past where it belongs and back.
     const loose = f.age('winch/free');
     if (f.has('winch/turns') && !f.has('hook/taut') && !(loose > 0.55)) {
