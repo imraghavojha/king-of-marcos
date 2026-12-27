@@ -62,6 +62,7 @@ for (const [mission, who, edge] of [['13-bus-loop', 'lee', 'lip'], ['07-high-wat
   const a = new Animator(rig), bones = new DirectSkeleton(), mesh = new T.SkinnedMesh(new T.BufferGeometry()), body = new T.Group(); mesh.skeleton = bones; body.name = 'player:0'; body.add(mesh); scene.add(body);
   const s = { state: p, position: [...p.position], yaw: p.yaw, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: false, cold: false, friend: null, watched: false };
   let before = snapshot, worst = 0, when = '', pictures = 0, lifted = false, upright = 0, seen = 0, jump = 0, kneels = 0, sinks = 1, bowed = 0, edgeKnee = 0, edgeFoot = 0, back = 0; let raised = -9, under = 9; const mine: number[][] = [], arms = [new T.Vector3(), new T.Vector3(), new T.Vector3()]; let pressed = 0, inside = 0, deepest = 0, whereIn = '', bend = 9, elbow = 0, swing = 0; const lastArm = new T.Vector3(); const gaps: string[] = [], was = new T.Vector3(), hip = new T.Vector3();
+  const rise: number[] = [], feet: number[][] = [];
   for (let n = 0; n < 200; n++) {
     before = structuredClone(snapshot); snapshot = structuredClone(session.step([idle]).snapshot);
     for (const alpha of [0.5, 1]) {
@@ -69,6 +70,15 @@ for (const [mission, who, edge] of [['13-bus-loop', 'lee', 'lip'], ['07-high-wat
       a.update(1 / 60, s as never, g.world as never, null); rig.write(a.pose, bones.boneMatrices as never); body.position.fromArray(s.position); body.rotation.y = a.yaw;
       Object.assign(ctx, { snapshot, previous: before, alpha }); stage.update!(1 / 60, ctx); scene.updateMatrixWorld();
       const held = snapshot.people?.find((q) => q.id === who)?.grip !== undefined, me = onStage().find((o) => 'person:' + who === o.key);
+      if (mission === '13-bus-loop' && lifted && !held && rise.length < 61) {
+        assert.ok(me, 'Lee disappeared when he let go');
+        feet.push([data.B.footL, data.B.footR].flatMap((i) => {
+          const q = new T.Vector3().fromArray(me.body.p, i * 3).multiplyScalar(me.body.tall).applyMatrix4(me.world);
+          return [(q.x - e.a[0]) * e.ox + (q.z - e.a[2]) * e.oz, q.y - e.a[1]];
+        }));
+        rise.push(new T.Vector3().fromArray(me.body.p, 0).multiplyScalar(me.body.tall).applyMatrix4(me.world).y - e.a[1]);
+        continue;
+      }
       if (!held || !me) { if (lifted && !held) break; continue; }
       // The edge may be on a piece that moves.
       e = structuredClone(g.world.course!.edge(on));
@@ -96,6 +106,19 @@ for (const [mission, who, edge] of [['13-bus-loop', 'lee', 'lip'], ['07-high-wat
       if (n % 8 === 0 && alpha === 1) gaps.push(`${st.kind[0]}${st.t}:${(d * 100).toFixed(1)}/${((knee.y - floor) * 100).toFixed(0)}/${(back * 100).toFixed(0)}`);
       hip.fromArray(me.body.p, 0).applyMatrix4(me.world); if (hip.y - e.a[1] > 0.75) upright++; if (pictures > 1) jump = Math.max(jump, hip.distanceTo(was)); was.copy(hip);
     }
+  }
+  if (mission === '13-bus-loop') {
+    console.log('Lee hip after release at 0, 0.3, 0.6 s', rise[0], rise[18], rise[36]);
+    assert.equal(rise.length, 61);
+    const drift = (start: number, end: number, side: number) => {
+      const z = feet.slice(start, end + 1).map((row) => row[side]);
+      return Math.max(...z) - Math.min(...z);
+    };
+    assert.ok(drift(5, 26, 0) < 0.04 && drift(30, 48, 2) < 0.04, 'the planted boot slides');
+    assert.ok(feet[20][3] > 0.13 && feet[40][1] > 0.13, 'each boot must lift before it moves');
+    assert.ok(drift(50, 60, 0) < 0.08 && drift(50, 60, 2) < 0.08, 'the boots slide into the standing pose');
+    assert.ok(rise[18] > rise[0] + 0.1 && rise[36] > 0.75, 'still kneeling after release');
+    assert.ok(rise.every((y, i) => !i || Math.abs(y - rise[i - 1]) < 0.06), 'snaps upright');
   }
   if (process.env.MINE) console.log(mine.map((m) => m.map((x, i) => i ? x.toFixed(2) : x).join('/')).join(' '));
   console.log(`${mission}: ${pictures} of ${seen} pictures, worst ${(worst * 100).toFixed(1)} cm at ${when}, hips jump ${(jump * 100).toFixed(1)} cm, upright ${upright}, knee ${(sinks * 100).toFixed(0)} to ${(kneels * 100).toFixed(0)} cm up, knee ${(edgeKnee * 100).toFixed(0)} and foot ${(edgeFoot * 100).toFixed(0)} cm behind the edge, shoulder ${(back * 100).toFixed(0)} cm before the hips at the end; ${gaps.join(' ')}`);

@@ -48,9 +48,10 @@ export function pull(key: string, body: Body, motion: Motion, world: T.Matrix4, 
   if (!h.asked) h.gone += dt;
   h.asked = false;
   // Up he is. A moment to breathe on his knee, unless the story calls him away.
-  const over = h.gone > 0.5 || (h.gone > 0 && speed > 0.5);
-  h.k = over ? h.k - dt / 0.4 : Math.min(1, h.k + dt / 0.2);
-  if (h.k <= 0) return helps.delete(key), false;
+  const backStep = key === 'person:lee' && h.gone > 0 && h.part > 0.85;
+  const over = backStep || h.gone > 0.5 || (h.gone > 0 && speed > 0.5);
+  h.k = over ? h.k - dt / (backStep ? 0.54 : 0.4) : Math.min(1, h.k + dt / 0.2);
+  if (h.k <= 0 && !(backStep && h.gone < 1)) return helps.delete(key), false;
   const r = rigOf(motion), tall = body.tall, u = h.gone ? 1 : h.part, lean = smooth(0.05, 0.6, u), k = smooth(0, 1, h.k);
   inverse.copy(world).invert();
   const edge = lip.fromArray(h.lip).applyMatrix4(inverse).z / tall, holds = !h.gone && wristOf(h.player, motion.rest, spot), on = holds ? 1 - smooth(0.9, 1, u) : 0;
@@ -102,6 +103,20 @@ export function pull(key: string, body: Body, motion: Motion, world: T.Matrix4, 
   const knees = (B.thighL + 1) * 3;
   r.reach(pose, B.upperarmL, B.forearmL, B.handL, 'arm', 'L', mix(pose.p[knees] - 0.04, x, on), mix(pose.p[knees + 1] + 0.2, y, on), mix(pose.p[knees + 2], z, on), ...pole);
   body.take(pose, k, () => {
+    if (backStep) {
+      // Stand on the tucked foot first. Bring the braced boot back under the hip,
+      // then set down the other foot behind it where the standing pose takes over.
+      const b = body as unknown as Pose, travel = Math.max(0, -edge * tall - 1.5);
+      for (const S of ['L', 'R'] as const) {
+        const left = S === 'L', thigh = left ? B.thighL : B.thighR, ankle = (thigh + 2) * 3;
+        const step = left ? smooth(0.47, 0.85, h.gone) : smooth(0.2, 0.49, h.gone);
+        // If the way back is blocked the feet stay under him.
+        const away = left ? 0.25 + Math.min(0.62, travel * 1.35) : Math.min(0.38, travel * 2.4);
+        const w = smooth(0, 0.12, h.gone) * (1 - smooth(0.83, 1, h.gone));
+        const z = (mix(left ? 0.25 : -0.16, away, step) - travel) / tall;
+        r.reach(b, thigh, thigh + 1, thigh + 2, 'leg', S, mix(b.p[ankle], left ? -0.13 : 0.17, w), mix(b.p[ankle + 1], 0.09 + 0.09 * Math.sin(Math.PI * step), w), mix(b.p[ankle + 2], z, w), left ? -0.12 : 0.2, 0.3, -1);
+      }
+    }
     if (on <= 0) return;
     const { p } = body as unknown as Pose, h0 = B.handL * 3;
     r.reach(body as unknown as Pose, B.upperarmL, B.forearmL, B.handL, 'arm', 'L', mix(p[h0], x, on), mix(p[h0 + 1], y, on), mix(p[h0 + 2], z, on), ...pole);

@@ -8,7 +8,7 @@ import { edge } from '../../content/missions/13-bus-loop/bridge.ts';
 const level = await levelFor('13-bus-loop'), KEEP = 1, BODY = 0.31;
 const along = (p: readonly number[]) => -0.704 * (p[0] + 600) - 0.71 * (p[2] + 36.1);
 /** He falls past the edge `a` metres along it, the bridge lies there (`docked`) or hangs tilted as before the tower's fall. What the next nine seconds bring. */
-function falls(a: number, tilted: boolean) {
+function falls(a: number, tilted: boolean, follow = false) {
   const g = new Game({ seed: 3, mission: '13-bus-loop', players: [{ id: 0, name: '', character: 'raghav' }] }, level()), p = g.s.players[0], c = g.world.course!;
   g.runtime.act({ director: false }); g.runtime.act({ goto: 'tower' });
   g.tick(); g.tick();
@@ -30,6 +30,23 @@ function falls(a: number, tilted: boolean) {
     out.lee = Math.min(out.lee, near(g.s.people.find((h) => h.id === 'lee')!.position, [BODY, 0.7, 1.1, 1.45]));
     if (kind !== 'hang') out.held = Math.min(out.held, near(p.position, [BODY, 0.7, 1.1, 1.45]));
   }
+  if (follow) {
+    assert.ok(out.up && lee);
+    const inward = (x: number, z: number) => -0.71 * x + 0.704 * z;
+    const [x, y, z] = lee.position;
+    let last = lee.position, jump = 0;
+    for (let t = 0; t < 30; t++) {
+      if (tilted) { c.state.starts[KEEP]++; c.state.thens[KEEP]++; }
+      g.tick();
+      const q = lee.position;
+      jump = Math.max(jump, Math.hypot(q[0] - last[0], q[1] - last[1], q[2] - last[2]));
+      assert.ok(Math.abs(q[1] - y) < 0.1 && near(q, [BODY, 1, 1.5]) > 0);
+      last = q;
+    }
+    const back = inward(last[0] - x, last[2] - z);
+    console.log('Lee after release', a, 'back', back, 'longest step in a tick', jump);
+    assert.ok(back > 0.45 && back < 0.85 && jump < 0.08, 'he has to take a step back under his own feet');
+  }
   return out;
 }
 const say = (r: ReturnType<typeof falls>) => `${r.tilted ? 'tilted' : 'docked'} ${r.a.toFixed(1)}>${r.at.toFixed(1)} caught ${r.caught} up ${r.up} him ${r.him.toFixed(2)} held ${r.held.toFixed(2)} Lee ${r.lee.toFixed(2)}`;
@@ -41,3 +58,8 @@ for (const [name, tilted, places] of [['lies on the deck', false, [8.6, 10, 11.5
     // Beside it, where one falls off it to the left, he is caught.
     for (const r of rows.filter((q) => q.a < (tilted ? 16 : 13.2))) assert.ok(r.caught, 'not caught: ' + say(r));
   });
+
+test('Lee makes room after he releases the wrist, on the roof and clear of the bridge', () => {
+  falls(10, false, true);
+  falls(14.4, true, true);
+});

@@ -1,7 +1,7 @@
 import { clamp, face, mix, type Frame, type Model } from './score.ts';
 import type { Snapshot } from '../../shared/types.ts';
 import { facing, type Pose } from './people.ts';
-import { hands, help } from './hand.ts';
+import { hands, help, helping } from './hand.ts';
 export function common(f: Frame, previous: Snapshot | null, alpha: number) {
   f.m.ladders?.forEach(({ foot, height }, i) => {
     if (f.s.ladders?.[i] === 1 || f.m.id === '03-dine-in') return; // Steel hatch ladder is part of the Tapo interior.
@@ -84,6 +84,12 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number) {
       const e = hands.course.edge(held.stunt.on), u = held.stunt.u, up = held.stunt.kind === 'lift' ? clamp((held.stunt.t + alpha) / held.stunt.n) : 0;
       help('person:' + p.id, held.id, [e.a[0] + e.tx * u, e.a[1] + e.ty * u, e.a[2] + e.tz * u], up);
       f.actor('person:' + p.id, p.kind, mix(before, p.position, alpha), 'wait', Math.atan2(-e.ox, -e.oz));
+      continue;
+    }
+    // His step is backwards, still facing the friend he just pulled up.
+    if (p.id === 'lee' && f.m.id === '13-bus-loop' && hands.course && helping('person:lee')) {
+      const e = hands.course.edge(0);
+      f.actor('person:lee', p.kind, mix(before, p.position, alpha), 'wait', Math.atan2(-e.ox, -e.oz));
       continue;
     }
     const pose: Pose =

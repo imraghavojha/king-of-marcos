@@ -173,6 +173,7 @@ export function tower(c: C) {
   // Before that the parapet stands on it, and nobody can take hold of the floor behind it.
   if (since(c, 'big/rammed') >= 0 && state.shut.includes('lip')) c.act({ course: 'lip', open: true });
   waits(c);
+  makeRoom(c);
   // While somebody hangs on the edge or climbs back over it, nobody watches a tower. It hangs too, and its beams creak.
   if (c.big === 'taut') mark(c, 'taut/began');
   if (c.big === 'tips') {
@@ -408,6 +409,27 @@ const HEAD = { on: 'keep', at: [0, 16, 0] as Vec3, half: [2.6, 4.1, 2.9] as Vec3
 /** Nobody of the living stands on it any more. */
 const off = (c: C) => c.players.every((p) => p.health <= 0 || p.stunt !== undefined || (p.position[0] - DOCK[0]) * 0.71 + (p.position[2] - DOCK[2]) * -0.704 < -10.4);
 
+/** After a lift Lee pushes off his knee, then takes one walking step into the roof.
+ * Never start across a drop, into cover or into another player. A second rescue takes precedence (heave cancels the errand). */
+function makeRoom(c: C) {
+  const lee = c.person('lee'), key = 'lee/lifting';
+  if (lee?.grip !== undefined) {
+    if (c.players.some((p) => p.id === lee.grip && p.stunt?.kind === 'lift')) c.counters[key] = c.tick;
+    return;
+  }
+  const age = c.tick - c.counters[key];
+  if (!(age >= 6)) return;
+  delete c.counters[key];
+  if (!lee || age > 6 || lee.mode !== 'wait' || c.players.some((p) => p.stunt?.kind === 'hang')) return;
+  const { world, s } = host(c), [x, y, z] = lee.position, e = world.course!.edge(0);
+  if (s.errands.lee) return;
+  for (let i = 1; i <= 7; i++) {
+    const a = x - e.ox * i / 10, b = z - e.oz * i / 10;
+    if (Math.abs(world.groundHeight(a, b, y + 0.6) - y) > 0.08 || world.blocked(a, y + 0.02, b, 0.32, 1.7)) return;
+    if (c.players.some((p) => Math.abs(p.position[1] - y) < 1.6 && Math.hypot(p.position[0] - a, p.position[2] - b) < 0.6)) return;
+  }
+  s.errands.lee = { way: [x, y, z, x - e.ox * 0.65, y, z - e.oz * 0.65], done: 0, run: false, pace: 1.2 };
+}
 /** Somebody runs along the bridge, or nobody is on it any more and one of them looks back at the tower. */
 const gives = (c: C) => (off(c) ? since(c, 'taut/began') > 2.5 && (upright(c).some((p) => faces(p, SHORT)) || since(c, 'taut/began') > 4.5) : c.players.some((p) => p.health > 0 && faces(p, edge(15, 2.6))));
 /** Below the lip or on the way up over it. The deck itself is before the lens then, and hides the tower. */
