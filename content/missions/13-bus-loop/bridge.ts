@@ -179,10 +179,12 @@ export function tower(c: C) {
   // At the end of the bridge the player turns all the way round. Give the
   // shoulder view time to follow him before looking back at the falling roof.
   if (state.gaze && (c.big === 'tips' || c.big === 'falls')) {
-    if (c.big === 'tips' && home(c)) mark(c, 'bridge/return');
+    if (c.big === 'tips' && off(c) && upright(c).some((p) => (p.position[0] + 600) * 0.71 - (p.position[2] + 36.1) * 0.704 < -0.15)) mark(c, 'bridge/return');
     if (c.big === 'falls') mark(c, 'bridge/turn');
     const t = since(c, c.big === 'tips' ? 'bridge/return' : 'bridge/turn');
-    state.gaze.pull = t >= 0 && t < (c.big === 'tips' ? 3 : 1.1) ? 0 : 1;
+    // Ease out while he is finishing his turn, and back in over twelve ticks.
+    const ease = (s: number) => { const x = Math.min(1, Math.max(0, s / 0.4)); return x * x * (3 - 2 * x); };
+    state.gaze.pull = c.big === 'tips' ? 1 - ease(t) + ease(t - 3) : ease(t - 1.1);
   }
   if (c.big === 'tips') {
     const { starts, thens } = state;

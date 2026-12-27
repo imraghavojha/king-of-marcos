@@ -244,7 +244,8 @@ test('it hangs until somebody who is still outside the wall is back on the roof,
   // The broken edge reaches as far as here now: left alone he would go on hanging on it.
   delete g.s.players[0].stunt;
   watch(g, 0.2, edge(11, -1.5));
-  assert.equal(g.world.course!.state.gaze?.pull, 0, 'the view leaves his shoulder as he comes over the wall');
+  const pull = g.world.course!.state.gaze?.pull;
+  assert.ok(pull !== undefined && pull > 0 && pull < 1, 'the view jerks as he comes over the wall');
   watch(g, 0.8, edge(11, -1.5));
   assert.equal(step(g), 'falls');
   assert.equal(g.world.course!.state.gaze?.pull, 0, 'the change of step turns him too soon');
