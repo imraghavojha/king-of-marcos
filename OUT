@@ -1,0 +1,45 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+02-toll-road 1 seed 1: 15.5 min in 174 s, 262 cases
+02-toll-road 1 seed 2: 13.8 min in 164 s, 259 cases
+02-toll-road 1 seed 3: 12.8 min in 116 s, 272 cases
+02-toll-road 4 seed 1: 0.7 min in 11 s, 47 cases, stopped: ReferenceError: Cannot access 'speedOf' before initialization     at steer (file:///tmp/king-of-marcos-lab-Ngbd3u/tools/lab/players.ts:542:222)     at Object.play (file:///tmp/king-of-marcos-lab-Ngbd3u/tools/lab/players.ts:448:38)
+02-toll-road 4 seed 2: 0.7 min in 9 s, 60 cases, stopped: ReferenceError: Cannot access 'speedOf' before initialization     at steer (file:///tmp/king-of-marcos-lab-Ngbd3u/tools/lab/players.ts:542:222)     at Object.play (file:///tmp/king-of-marcos-lab-Ngbd3u/tools/lab/players.ts:448:38)
+02-toll-road 4 seed 3: 0.7 min in 9 s, 50 cases, stopped: ReferenceError: Cannot access 'speedOf' before initialization     at steer (file:///tmp/king-of-marcos-lab-Ngbd3u/tools/lab/players.ts:542:222)     at Object.play (file:///tmp/king-of-marcos-lab-Ngbd3u/tools/lab/players.ts:448:38)
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **02-toll-road** | **all** | **104** | 168 | 267 | 782 | 0 | 6, 44 min, 3 not to the end |
+| 02 | people of the stage vanishes in sight | 24 | 24 | 0 | 0 | | |
+| 02 | people of the stage in another body | 14 | 15 | 0 | 0 | | |
+| 02 | cars in another body | 13 | 15 | 2 | 2 | | |
+| 02 | people of the stage appears in sight | 12 | 12 | 0 | 0 | | |
+| 02 | soldiers in a wall, house or prop | 11 | 33 | 0 | 0 | | |
+| 02 | people of the stage in a wall, house or prop | 9 | 31 | 0 | 0 | | |
+| 02 | cars in a wall, house or prop | 7 | 15 | 9 | 9 | | |
+| 02 | horses in a wall, house or prop | 4 | 9 | 1 | 1 | | |
+| 02 | cars jumps | 3 | 4 | 0 | 0 | | |
+| 02 | players jumps | 2 | 2 | 1 | 1 | | |
+| 02 | soldiers jumps | 2 | 2 | 0 | 0 | | |
+| 02 | people of the stage jumps | 1 | 3 | 0 | 0 | | |
+| 02 | soldiers in the floor | 1 | 1 | 0 | 0 | | |
+| 02 | players in a wall, house or prop | 1 | 1 | 0 | 0 | | |
+| 02 | soldiers turns at once | 0 | 0 | 251 | 762 | | |
+| 02 | soldiers in another body | 0 | 0 | 1 | 4 | | |
+| 02 | cars turns at once | 0 | 0 | 1 | 2 | | |
+| 02 | soldiers in a moving piece | 0 | 1 | 1 | 1 | | |
+
+### 02-toll-road
+Stopped (4 players, seed 1, at 0:40): ReferenceError: Cannot access 'speedOf' before initialization     at steer (file:///tmp/king-of-marcos-lab-Ngbd3u/tools/lab/players.ts:542:222)     at Object.play (file:///tmp/king-of-marcos-lab-Ngbd3u/tools/lab/players.ts:448:38)
+Stopped (4 players, seed 2, at 0:41): ReferenceError: Cannot access 'speedOf' before initialization     at steer (file:///tmp/king-of-marcos-lab-Ngbd3u/tools/lab/players.ts:542:222)     at Object.play (file:///tmp/king-of-marcos-lab-Ngbd3u/tools/lab/players.ts:448:38)
+Stopped (4 players, seed 3, at 0:41): ReferenceError: Cannot access 'speedOf' before initialization     at steer (file:///tmp/king-of-marcos-lab-Ngbd3u/tools/lab/players.ts:542:222)     at Object.play (file:///tmp/king-of-marcos-lab-Ngbd3u/tools/lab/players.ts:448:38)
+1. **somebody of the stage runs#** vanishes in sight, act fare: 15 cases, 15 severe, 15 of them in sight, in 3 of 6 games. for 0.0 s, 3 m from a player at 7:22 (step 13278), alone, seed 1. At 2403.9 -28.9 -382.9.
+2. **somebody of the stage runs#** in a wall, house or prop, act fare: 25 cases, 25 severe, 9 of them in sight, in 2 of 6 games. In wall (studStucco) of 1053, 0.32 m for 0.2 s, 32.4 m from a player at 7:14 (step 13038), alone, seed 1. At 2388.2 -28.1 -359.9.
+3. **pickup** in another body, act ines, batteries, out: 6 cases, 6 severe, 6 of them in sight, in 3 of 6 games. In car driven sedan, 0.37 m for 4.2 s, 4 m from a player at 3:53 (step 7006), alone, seed 3. At 2389.3 -28.2 -358.5; 2665.0 -32.3 -410.4.
+4. **somebody of the stage held#** in another body, act batteries: 5 cases, 5 severe, 5 of them in sight, in 3 of 6 games. In person somebody of the stage person:ines (wait), 0.15 m for 80.4 s, 0.4 m from a player at 4:04 (step 7338), alone, seed 2. At 2376.0 -28.1 -361.0.
+5. **somebody of the stage pushes#** appears in sight, act stall: 5 cases, 5 severe, 5 of them in sight, in 2 of 6 games. for 0.0 s, 2.2 m from a player at 10:39 (step 19173), alone, seed 2. At 2555.3 -31.3 -410.1.
+6. **somebody of the stage stranded/hides** appears in sight, act strip: 4 cases, 4 severe, 4 of them in sight, in 4 of 6 games. for 0.0 s, 56.6 m from a player at 0:23 (step 690), 4 players, seed 3. At 2489.9 -26.2 -324.4.
+7. **somebody of the stage lamp** in another body, act motel: 3 cases, 3 severe, 3 of them in sight, in 3 of 6 games. In car suburban, 0.84 m for 35.9 s, 3.4 m from a player at 14:55 (step 26853), alone, seed 1. At 2744.5 -32.0 -437.5.
+8. **suburban** in another body, act stall, gate: 5 cases, 5 severe, 3 of them in sight, in 3 of 6 games. In car driven sedan, 0.49 m for 6.6 s, 4 m from a player at 9:03 (step 16319), alone, seed 2. At 2590.3 -32.0 -411.0; 2519.0 -31.3 -405.7; 2536.0 -31.3 -410.7.
+9. **driven sedan** in another body, act batteries, out, gate: 5 cases, 3 severe, 3 of them in sight, in 3 of 6 games. In car pickup, 0.7 m for 2.0 s, 0.6 m from a player at 5:06 (step 9184), alone, seed 1. At 2393.2 -28.2 -360.0; 2660.8 -32.4 -409.1; 2514.5 -31.3 -406.8.
+10. **somebody of the stage keeperOfRooms** vanishes in sight, act out: 3 cases, 3 severe, 3 of them in sight, in 3 of 6 games. for 0.0 s, 17.1 m from a player at 11:30 (step 20721), alone, seed 2. At 2746.6 -31.8 -453.4; 2738.6 -32.0 -443.8.
+
+Ghost trunks left: 0
