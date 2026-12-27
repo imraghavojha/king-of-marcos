@@ -555,6 +555,17 @@ export class World implements MovementWorld {
       if (top <= maxY && (p.kind === 'floor' || p.kind === 'stair')) interior = Math.max(interior, top);
     }
     let base = interior > -Infinity ? best : this.threshold(x, z, Math.max(terrain, best));
+    // At the edge of a landing the centre may briefly be over the
+    // lower floor while the leading boot is already on the door sill.
+    if (interior > -Infinity && Number.isFinite(maxY) && maxY - base > 0.79) {
+      const doors = this.entries.get(cell(x, z));
+      if (doors) for (const i of doors) {
+        const { panel: p, c, s } = this.boxes[i], hole = p.opening!, sill = p.center[1] + hole[1];
+        if (sill - base > 1.2 || sill > maxY || maxY - sill > 0.45 || !this.standing(i)) continue;
+        const dx = x - p.center[0], dz = z - p.center[2], side = dx * c - dz * s;
+        if (side >= hole[0] && side <= hole[2] && Math.abs(dx * s + dz * c) <= p.half[2] + 0.2) base = sill;
+      }
+    }
     if (this.course && !sceneryOnly) base = Math.max(base, this.course.top(x, z, maxY));
     return this.lot && !sceneryOnly ? Math.max(base, this.lot.top(x, z, maxY, 0.31)) : base;
   }
@@ -610,6 +621,13 @@ export class World implements MovementWorld {
         continue;
       }
       if (Math.abs(dx * c - dz * s) >= p.half[0] + r) continue;
+      // The end post is a corner. A round capsule can slide around
+      // it without losing its clearance along either side of the rail.
+      if (p.kind === 'rail' && r >= 0.35 && !eye && (cp === 1 || this.boxes[i].rail)) {
+        const across = Math.max(0, Math.abs(dx * c - dz * s) - p.half[0]);
+        const along = Math.max(0, Math.abs(v) - p.half[2] * cp);
+        if (across * across + along * along >= r * r) continue;
+      }
       if (this.boxes[i].rail) {
         // Its posts stand upright and end where the flight ends, so it is no tilted box: that would reach half a metre out over the foot.
         const long = p.half[2] * cp;
