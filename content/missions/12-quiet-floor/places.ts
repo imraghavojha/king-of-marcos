@@ -79,7 +79,7 @@ export const BROTHERS: Brother[] = [
   { id: 'maps', at: [-412, 8.6, 9.6], rope: 'rope3', pose: 'work', yaw: -1.2 },
   { id: 'stairhead', at: [-401, 8.6, 17], rope: 'rope3', pose: 'guard', yaw: 1.4, lamp: true, way: [[-401, 8.6, 17], [-402, 8.6, 5], [-414, 8.6, 5], [-416, 8.6, 20], [-402.6, 8.6, 26.4]] },
   { id: 'tongues', at: [-423, 8.6, 25], rope: 'rope3', pose: 'sit', yaw: -0.8 },
-  { id: 'atlas', at: [-402.7, 8.6, 68.3], rope: 'rope3', pose: 'work', yaw: 0.2, lamp: true },
+  { id: 'atlas', at: [-402.6, 8.6, 68.79], rope: 'rope3', pose: 'work', yaw: 0.2, lamp: true },
   { id: 'ringer', at: [-398.8, 13, 21.6], rope: 'rope4', pose: 'sit', yaw: -0.6, lamp: true },
   { id: 'ink', at: [-408, 13, 12.5], rope: 'rope4', pose: 'work', yaw: -1.9 },
   { id: 'rounds', at: [-405, 13, 46], rope: 'rope4', pose: 'guard', yaw: 3.0, lamp: true, way: [[-405, 13, 46], [-398, 13, 54], [-400, 13, 70], [-393, 13, 80], [-398, 13, 62], [-410, 13, 58]] },

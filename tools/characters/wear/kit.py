@@ -217,6 +217,9 @@ def king(p):
     solid = [(np.asarray(D.K.REF), np.array(tris_of(body_faces())))]
     for c in chunks:
         c.v = c.v - np.array([0, 1, 0]) * (0.022 * smooth(-0.04, -0.11, c.v[:, 2]) * smooth(1.42, 1.47, c.v[:, 1]))[:, None]; first, inv = welded(c); f = [[int(inv[i]) for i in q] for q in c.f]; high = c.v[first][:, 1] > 1.22; moved = C.clear(c.v[first], np.array(tris_of(f)), solid, 0.012 if c is body else 0.020); d = C.even((moved - c.v[first]) * high[:, None], f, 4, 0.5); c.v = c.v + d[inv]
+        # Behind the upper arms it stands off a little more: at the wheel the arms come forward and the folds of a sleeve would look out.
+        if c is body:
+            x, y = np.abs(c.v[:, 0]), c.v[:, 1]; c.v = c.v + np.stack([np.sign(c.v[:, 0]) * 0.5, 0 * y, 0 * y + 0.85], 1) * (0.014 * smooth(0.13, 0.20, x) * smooth(1.02, 1.14, y) * smooth(1.42, 1.32, y) * smooth(-0.06, 0.0, c.v[:, 2]))[:, None]
     # A hand's breadth of white along the hem and a cord of gold above it.
     low = body.uv[:, 1].max(); p.add(dye(body, lambda q, u: u[:, 1] > low - 0.105, ERMINE, "fur")); col.mat, col.slot = "fur", ERMINE; nc = weld_normals(col); col.v = col.v + nc * (0.008 * smooth(-0.13, -0.05, col.v[:, 2]) + 0.004 * np.sin(col.v[:, 0] * 55 + col.v[:, 1] * 40) * np.sin(col.v[:, 2] * 60 - col.v[:, 1] * 35))[:, None]
     # Beside the jaw it lies flat: whoever takes aim lays his cheek there.

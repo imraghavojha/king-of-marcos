@@ -7,7 +7,15 @@ percent=$(/usr/bin/pmset -g batt | /usr/bin/grep -o '[0-9]*%' | /usr/bin/head -1
 level=$(cat "$home/level" 2>/dev/null || echo 0)
 [ -n "$percent" ] && echo "$(date '+%F %T'),$percent,$level" >> "$home/battery.csv"
 node=/opt/homebrew/bin/node; [ -x "$node" ] || node=$(command -v node)
-if [ "${percent:-100}" -lt 10 ] || [ "$level" != 0 ]; then "$node" "$here/guard.mjs" battery "${percent:-100}" >> "$home/guard.log" 2>&1; fi
+# A charging pause: `hold` holds the second until which nothing heavy may start, for example so that a release finds enough charge.
+# What runs goes on and nothing is frozen. When the time is over or the file is gone, the guard goes on as always.
+until=$(cat "$home/hold" 2>/dev/null)
+if [ -n "$until" ] && [ "$until" -gt "$(date +%s)" ] && [ "${percent:-100}" -ge 6 ]; then
+  if [ ! -e "$home/held" ]; then echo "$level" > "$home/held"; echo "$(date '+%F %T') charging pause until $(date -r "$until" +%T), $percent%" >> "$home/guard.log"; fi
+  echo 4 > "$home/level"
+elif [ -e "$home/held" ]; then
+  cat "$home/held" > "$home/level"; rm -f "$home/held" "$home/hold"; echo "$(date '+%F %T') charging pause over, $percent%" >> "$home/guard.log"
+elif [ "${percent:-100}" -lt 10 ] || [ "$level" != 0 ]; then "$node" "$here/guard.mjs" battery "${percent:-100}" >> "$home/guard.log" 2>&1; fi
 # Memory. tools/heavy.sh and the picture queue start nothing new while macOS warns. Git clean-ups that start each other are ended:
 # more than fifty at once took all 64 GB on 24 December. Ending one loses nothing, git only throws its half-written pack away.
 pressure=$(/usr/sbin/sysctl -n kern.memorystatus_vm_pressure_level 2>/dev/null || echo 1)

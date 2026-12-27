@@ -1,3 +1,4 @@
+import { belayMarker, waitingAtBelay } from '../../src/shared/belay.ts';
 import { gait, PACE, PUSH } from '../../src/shared/gait.ts';
 import { ANIMS, UNITS } from '../../src/shared/constants.ts';
 import { Button as B, type InputFrame, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
@@ -9,6 +10,7 @@ import type { PlayerState } from '../../src/shared/types.ts';
 import { WEAPON_STATS } from '../../src/shared/weapons.ts';
 import { courseState, route } from './route.ts';
 import { Swimmer } from './under.ts';
+import { stops } from '../../src/shared/vehicle.ts';
 import { breathOf } from '../../src/shared/under.ts';
 
 const DEATH = ANIMS.indexOf('death'), DOG = UNITS.indexOf('dog');
@@ -375,7 +377,7 @@ function backtracker(g: Game, seed: number): Bot {
     act = now;
     if (!back || !p.health) return keen.play(s, i);
     const f = body.blank(s, i);
-    if (p.vehicle !== null) { f.buttons = B.crouch | body.tap(s, i, 20); return f; }
+    if (p.vehicle !== null) { const car = s.vehicles.find((v) => v.id === p.vehicle); f.buttons = body.tap(s, i, 20); if (car) stops(f, car); return f; }
     if (body.go(f, s, i, home, 2, true) >= 2 && s.tick - since < 2400) return f;
     if (s.tick - since > 300) { back = false; since = s.tick; }
     return body.blank(s, i);
@@ -439,12 +441,15 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
     play(s, i) {
       const body = bodies[(busy = i)], p = s.players[i];
       if (!p.health) return down(body, s, i);
-      const f = body.blank(s, i), now = goalOf(s), key = `${now?.id} ${now?.target?.map((v) => Math.round(v / 3))}`;
+      const f = body.blank(s, i), now = goalOf(s);
+      if (now) now.target = belayMarker(g.world.course, p, now.target);
+      const key = `${now?.id} ${now?.target?.map((v) => Math.round(v / 3))}`;
       if (key !== goal || s.tick < since) { goal = key; since = closer = s.tick; closest = Infinity; least.fill(Infinity); thrown.fill(0); idle = 0; plan = null; tried.clear(); }
       const target = now?.target ? footing(now.target) : null, age = s.tick - since;
       if (p.vehicle !== null) return steer(f, s, i, target, age);
       const friend = s.players.find((q) => q.stance === 'downed' && q.id !== p.id);
       if (friend) { if (body.go(f, s, i, friend.position, 1.6, true) < 1.6) f.buttons |= B.use; return f; }
+      if (waitingAtBelay(g.world.course, p, now?.target ?? null, s.players)) { idle++; return f; }
       // Empty hands, and something to fight with lies about. Or hurt, and there is a bandage. Nobody walks past that.
       const guns = g.s.kit[i], empty = !!p.unarmed || !(p.ammo + p.reserve > 0 || guns.guns.some((w, k) => k !== guns.slot && WEAPON_STATS[w].reload.length > 0 && guns.clips[k] + guns.spare[k] > 0));
       if (empty || p.health < 55) {
@@ -540,7 +545,7 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
     if (flat(car.position, drive.at) > 3 || s.tick < drive.since) { drive.at = [...car.position]; drive.since = s.tick; }
     const stuck = s.tick - drive.since;
     const runs = !!target && flees(i, s.tick, target);
-    if (!target || (flat(car.position, target) < 5 && !runs) || stuck > 500) { f.buttons |= speed > 1 ? B.crouch : bodies[i].tap(s, i, 30); if (stuck > 500) dead[i] = { car: car.id, until: s.tick + 600 }; if (stuck > 560) drive.since = s.tick; return f; }
+    if (!target || (flat(car.position, target) < 5 && !runs) || stuck > 500) { if (speed > 1) stops(f, car); else f.buttons |= bodies[i].tap(s, i, 30); if (stuck > 500) dead[i] = { car: car.id, until: s.tick + 600 }; if (stuck > 560) drive.since = s.tick; return f; }
     const off = wrap(bearing(car.position, target) - yaw), back = stuck > 60 && stuck % 120 > 60;
     f.yaw = yaw; f.moveX = Math.max(-1, Math.min(1, -off * 2)) * (back ? -1 : 1);
     f.moveY = back ? -1 : speed > (Math.abs(off) > 0.5 ? 5 : 16) ? 0 : 1;

@@ -1,7 +1,8 @@
 import { Button as B, type PlayerState, type Vec3, type WeaponId, type UseAction } from '../shared/types.ts';
 import { noHand, oneHand, sway } from '../shared/stunts.ts';
 import { hanging, stuntChanged } from './heave.ts';
-import { inOtherHands, eyeHeight, flatWorld, newMotion, stepMovement } from '../shared/movement.ts';
+import { stepWithReaction } from '../shared/backstep.ts';
+import { inOtherHands, eyeHeight, flatWorld, newMotion } from '../shared/movement.ts';
 import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
 import { blade, rage, isGun } from './specialists.ts';
 import { launch, melee, shoot } from './combat.ts';
@@ -14,9 +15,11 @@ import { alone, canFree } from './hook.ts';
 import { jamming, pedal } from './truck.ts';
 import { isJunk } from '../shared/toss.ts';
 import { enter, exit, handling } from './vehicles.ts';
+import { ownGun, takeGun } from './guns.ts';
 import { counter, dist, type Inventory } from './state.ts';
 import type { Game } from './index.ts';
 import { ownTick } from './own-tick.ts';
+import { thrown } from './felled.ts';
 
 export function inventory(guns: WeaponId[], yaw: number): Inventory {
   const clips = guns.map((id) => WEAPON_STATS[id].magazine);
@@ -48,7 +51,7 @@ export function inventory(guns: WeaponId[], yaw: number): Inventory {
     hits: [-100, -100],
   };
 }
-function firearm(id: WeaponId) {
+export function firearm(id: WeaponId) {
   return isGun(id) || id === 'crossbow' || id === 'grenadeLauncher';
 }
 // The standard loadout defines the reserve capacity, including loose shells
@@ -71,7 +74,7 @@ function ammoSlot(p: PlayerState, k: Inventory) {
   }
   return slot;
 }
-function reachable(g: Game, p: PlayerState, pos: Vec3) {
+export function reachable(g: Game, p: PlayerState, pos: Vec3) {
   const [x, y, z] = p.position;
   return dist(p.position, pos) <= 4 && !g.world.covered(x, y + 1, z, pos[0], pos[1] + 0.16, pos[2]);
 }
@@ -123,7 +126,7 @@ function collect(g: Game, p: PlayerState, k: Inventory) {
     items.splice(i--, 1);
   }
 }
-function equip(p: PlayerState, k: Inventory, slot: number) {
+export function equip(p: PlayerState, k: Inventory, slot: number) {
   if (k.slot === slot || !k.guns[slot] || k.clips[slot] < 0) return;
   if (p.weapon === 'propane') k.cooldown = Math.min(k.cooldown, 7);
   if (k.slot >= 0) {
@@ -213,7 +216,10 @@ export function interact(g: Game, p: PlayerState, k: Inventory, apply = false): 
     }
   if (heavyNear(g, p) >= 0) return 'drag';
   if (g.runtime.interact(p.position, 'use', apply)) return 'work';
-  for (let i = 0; i < g.s.pickups.length; i++) {
+  // Of two rifles side by side he takes his own.
+  for (let n = -1, own = ownGun(g, p, k); n < g.s.pickups.length; n++) {
+    const i = n < 0 ? own : n;
+    if (i < 0) continue;
     const pick = g.s.pickups[i],
       r = pick.reward;
     if (r === 'heal' || r === 'repair' || r === 'ammo' || r === p.holding || !reachable(g, p, pick.position)) continue;
@@ -222,18 +228,7 @@ export function interact(g: Game, p: PlayerState, k: Inventory, apply = false): 
       pocket(g, p, i);
       return 'take';
     }
-    {
-      const n = WEAPON_STATS[r].magazine;
-      if (!k.guns.includes(r)) {
-        k.guns.push(r);
-        k.clips.push(n);
-        k.spare.push(startingReserve(r));
-      } else if (k.clips[k.guns.indexOf(r)] < 0) k.clips[k.guns.indexOf(r)] = n;
-      else if (p.weapon === r) p.reserve += n;
-      else k.spare[k.guns.indexOf(r)] += n;
-      g.events.push({ type: 'pickup', player: p.id, weapon: r });
-    }
-    g.s.pickups.splice(i, 1);
+    takeGun(g, p, k, i);
     return 'take';
   }
   // A captured trebuchet fires along the operator's current bearing.
@@ -418,15 +413,18 @@ export function playerTick(g: Game, i: number) {
   if (g.s.stroll) p.stroll = true;
   else if (p.stroll) delete p.stroll;
   const world = g.world,
-    before = p.stunt?.kind;
+    before = p.stunt?.kind,
+    lay = !!p.floored;
   world.crew = g.s.players;
   const bare = !world.course && !world.boxes.length && !world.ground && !world.lot && !world.ladders?.length && !world.boats?.length && !world.under;
   // Online there can be none, or some that come late. Each belongs to a tick, and so does the ground under it.
   const moves = inOtherHands(p) ? [f] : (k.moves ?? [f]);
   moves.forEach((move) => {
     if (world.course) p.clock = ownTick(p.clock, g.s.time, world.course, p.position);
-    stepMovement(p, move, bare ? { ...flatWorld, crew: world.crew } : world, p);
+    stepWithReaction(p, move, bare ? { ...flatWorld, crew: world.crew } : world, p);
   });
+  // What has thrown him in this step was the ground, the piece or the push of a mission (bodies.ts). Everybody is told, and he is left alone until he stands.
+  if (p.floored && !lay && p.vehicle === null) thrown(g, p);
   if (world.course) stuntChanged(g, p, before);
   haul(g, p, k);
   if (g.s.people.length) tend(g, p, k);
@@ -462,6 +460,7 @@ export function playerTick(g: Game, i: number) {
       side = k.guns.push('pistol') - 1;
       k.clips.push(15);
       k.spare.push(0);
+      k.lent = true;
     }
     equip(p, k, side);
   } else equip(p, k, f.weaponSlot);

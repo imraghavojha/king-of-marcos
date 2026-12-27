@@ -1,7 +1,9 @@
 import type { Game } from './index.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { counter, unit as U } from './state.ts';
+import { runsFrom } from './chase.ts';
 import { HOLD, hold, shelter } from './nerve.ts';
+import { smokeAt } from './pots.ts';
 
 // Two to twelve men are not a crowd and cannot afford to stand like one. Some keep his
 // eyes busy from behind something. The others go round him on both sides. Whoever he aims
@@ -12,6 +14,10 @@ export interface Squad {
   /** Going round, or going in. */
   rush: boolean;
   since: number;
+  /** When they last went in, or met him. A new plan because he has moved on does not begin that again. */
+  idle: number;
+  /** drive.ts: fewer press the players than should. They wait less long for each other. */
+  short?: boolean;
   /** Where most of them stood when this began. */
   base: number;
   /** Where he was. Their plan is good for this place only. */
@@ -26,6 +32,7 @@ const PIN = 1,
   RIGHT = 3,
   MOST = 12,
   LONGEST = 270,
+  SOON = 135,
   SMOKE = 230,
   AGAIN = 660,
   RUSH = 165;
@@ -80,7 +87,7 @@ export function squadTick(g: Game, k: number, usual: (u: number) => boolean) {
       x += (b.x[men[j]] - q[0]) / Math.max(1, c.distance[men[j]]);
       z += (b.z[men[j]] - q[2]) / Math.max(1, c.distance[men[j]]);
     }
-    squad = s.squads[p.id] = { rush: false, since: s.time, base: Math.atan2(x, z), spot: [q[0], q[2]], lost: moved ? s.time + 50 : 0, smoke: squad?.smoke ?? 0 };
+    squad = s.squads[p.id] = { rush: false, since: s.time, idle: squad && !squad.rush ? squad.idle : s.time, short: squad?.short, base: Math.atan2(x, z), spot: [q[0], q[2]], lost: moved ? s.time + 50 : 0, smoke: squad?.smoke ?? 0 };
     const pins = n < 4 ? 1 : Math.max(1, Math.round(n / 4));
     let pinned = 0,
       l = 0,
@@ -94,7 +101,8 @@ export function squadTick(g: Game, k: number, usual: (u: number) => boolean) {
       }
     for (let j = 0, seen = 0; j < n; j++) {
       const i = men[j];
-      a.cast[i] = 0;
+      // Whom drive.ts has sent is on his way already.
+      if (!a.sent[i]) a.cast[i] = 0;
       if (a.part[i] === PIN && seen < pins) {
         seen++;
         continue;
@@ -122,7 +130,7 @@ export function squadTick(g: Game, k: number, usual: (u: number) => boolean) {
       pots.forEach((turn, j) => {
         const X = q[0] + Math.sin(squad.base + turn) * r,
           Z = q[2] + Math.cos(squad.base + turn) * r;
-        s.smoke.push({ soldier: 60000 + (s.serial++ % 5000), position: [X, g.world.groundHeight(X, Z, q[1] + 1) + 1, Z], radius: 3.6, ticks: SMOKE });
+        smokeAt(g, (s.casts[p.id].growing ??= []), X, g.world.groundHeight(X, Z, q[1] + 1), Z, 3.6, SMOKE);
         if (hands[j]) hold(g, hands[j], HOLD.toss, 12);
       });
       squad.smoke = s.time + AGAIN;
@@ -136,10 +144,12 @@ export function squadTick(g: Game, k: number, usual: (u: number) => boolean) {
     const hidden = smoky(s.time, squad);
     let ready = 0,
       gathered = 0,
-      near = 0;
+      near = 0,
+      left = 0;
     for (let j = 0; j < n; j++) {
       const i = men[j],
         d = c.distance[i];
+      if (squad.short && runsFrom(g, i, p)) left++;
       if (d > 15) continue;
       near++;
       if (d < 8.6) gathered++;
@@ -150,7 +160,10 @@ export function squadTick(g: Game, k: number, usual: (u: number) => boolean) {
       thin = hidden && s.time - squad.since > SMOKE - 65,
       // In the smoke they wait for each other, so that they come out of it as one.
       together = hidden ? gathered >= Math.ceil(n * 0.75) : ready >= Math.max(2, Math.ceil(n * 0.4));
-    if ((empty && (!hidden || gathered > 1)) || thin || together || (near >= 2 && s.time - squad.since > LONGEST)) {
+    // He runs from most of them: that stays a chase, and they get out of breath.
+    const short = squad.short && left * 2 < n,
+      soon = short && !hidden && near >= 2 && s.time - squad.idle > SOON;
+    if ((empty && (!hidden || gathered > 1)) || thin || together || soon || (near >= 2 && s.time - squad.since > LONGEST)) {
       squad.rush = true;
       squad.since = s.time;
       counter(s, empty ? 'squad/reload' : 'squad/rush');
@@ -163,6 +176,8 @@ export function squadTick(g: Game, k: number, usual: (u: number) => boolean) {
           if (a.cast[i] || c.distance[i] > 24 || (pass === 0 && !unseen)) continue;
           a.cast[i] = p.id + 1;
           a.coverUntil[i] = 0;
+          // These go through with it, also when he moves on.
+          if (short && sent < 3) a.sent[i] = s.time;
           sent++;
         }
     }

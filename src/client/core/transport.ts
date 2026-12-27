@@ -1,6 +1,6 @@
 import { encodeInput, MAX_INPUT_FRAMES, PROTOCOL, SnapshotDecoder, type StatePacket, type TimedInput } from '../../shared/codec.ts';
 import type { CharacterId, InputFrame, PlayerId, PlayerState, SessionConfig, SimEvent, Snapshot, Transport, VehicleState } from '../../shared/types.ts';
-import { Playout } from './net-playout.ts';
+import { Playout, type Carries, type Floor } from './net-playout.ts';
 import { CLOSE_REFUSED, normalizeCode, type Hello, type Refusal, type RosterEntry, type ServerText, type Welcome } from './net-protocol.ts';
 
 /** Solo play: the simulation runs in a worker on this machine. */
@@ -61,6 +61,10 @@ export interface NetTransport extends Transport {
   /** The newest packet as it came. `self` belongs to it, and so must the ground he is predicted on. */
   readonly newest: StatePacket | null;
   readonly stats: { bytesDown: number; packets: number; bytesUp: number; delayTicks: number; viewTick: number };
+  /** What carries the others along, see Mirror.carries. */
+  carries: Carries | null;
+  /** The ground they fall to, see Mirror.floor. */
+  floor: Floor | null;
   /** Where the picture stands between the last two snapshots, 0 to 1. */
   blend(now?: number): number;
   onStatus(listener: (status: NetStatus, reason?: Refusal | 'unreachable') => void): void;
@@ -128,6 +132,10 @@ class NetClient implements NetTransport {
   private socket: WebSocket | null = null;
   private decoder: SnapshotDecoder | null = null;
   private playout = new Playout(0);
+  get carries() { return this.playout.carries; }
+  set carries(to: Carries | null) { this.playout.carries = to; }
+  get floor() { return this.playout.floor; }
+  set floor(to: Floor | null) { this.playout.floor = to; }
   /** Inputs that have not gone out yet. */
   private frames: TimedInput[] = [];
   private echo: { stamp: number; at: number } | null = null;
@@ -247,7 +255,10 @@ class NetClient implements NetTransport {
   private welcome(m: Welcome) {
     this.code = m.code; this.token = m.token; this.playerId = m.playerId; this.mission = m.mission; this.seed = m.seed; this.roster = m.roster;
     this.decoder = new SnapshotDecoder(m.epoch);
+    const { carries, floor } = this;
     this.playout = new Playout(m.playerId);
+    this.carries = carries;
+    this.floor = floor;
     this.echo = null;
     this.tries = 0;
     this.frames.length = 0;

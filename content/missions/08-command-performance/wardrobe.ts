@@ -46,7 +46,7 @@ export function dresses(c: C) {
     m['wears/' + who.id] = PARTS.indexOf(which) + 1;
     c.act({ signal: 'wears/' + which });
     if (first) { mark(c, 'cast/coats'); c.act({ signal: 'part/coats' }); }
-    c.act(say);
+    if (mark(c, 'said/' + which)) c.act(say);
   }
   // The others do not stand about: each of them takes what is left, and can change it like anybody else. So does somebody who joins late.
   if (costume(c)) for (const p of c.players) if (m['wears/' + p.id] === undefined) {
@@ -89,7 +89,7 @@ function shows(c: C) {
  * At a tree nobody looks. When a scene goes wrong the extras fight, and the rest of the house thinks it is the best one yet.
  * As soon as somebody has stopped acting they remember what they are for.
  */
-const HELD = 4e9, NOT = ['company', 'extras', 'herald/company'];
+const FLEES = poses.indexOf('flee'), HELD = 4e9, NOT = ['company', 'extras', 'herald/company'];
 export function manners(c: C) {
   const g = host(c), a = g.s.army, v = a.view, wild = played(c) && brawl(c), on = wild || c.id === 'death' || (g.s.weaponsLowered && played(c));
   for (let i = 0; i < v.count; i++) {
@@ -106,7 +106,8 @@ export function manners(c: C) {
     const held = v.pose[i] === 8 && a.steady[i] === HELD;
     if (!on) { if (held && (c.id !== 'page') && !NOT.includes(group)) { pose(g, i, 'join'); a.steady[i] = 0; } continue; }
     if (!v.pose[i] && a.passive[i] === 0) { pose(g, i, 'patrol'); a.steady[i] = HELD; a.calm[i] = 1; c.act({ signal: 'men/stop' }); }
-    if (!v.pose[i]) continue;
+    // Whoever runs off does not kneel on the way.
+    if (!v.pose[i] || v.pose[i] === FLEES) continue;
     const p = c.near([v.x[i], v.y[i], v.z[i]], 4.5), as = p && part(c, p.id);
     if (as && as !== 'tree') v.yaw[i] = Math.atan2(v.x[i] - p.position[0], v.z[i] - p.position[2]);
     if (as === 'king') v.anim[i] = ANIMS.indexOf('kneel');
@@ -127,6 +128,15 @@ export function haunted(c: C) {
 export function clears(c: C) {
   const a = host(c).s.army, v = a.view;
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !a.boss[i] && (a.groups[a.group[i]] ?? '').endsWith('/street') && Math.hypot(v.x[i] - areas.wings.center[0], v.z[i] - areas.wings.center[2]) < 8 && Math.abs(v.y[i] - areas.wings.center[1]) < 2.5) { pose(host(c), i, 'flee'); a.passive[i] = a.steady[i] = 0; }
+}
+/** The last scene has no part for ushers and carters. Whoever of them has been drawn up here by the fight before it, or comes later, goes off. */
+export function off(c: C) {
+  if (c.id !== 'death') return;
+  const g = host(c), a = g.s.army, v = a.view, { center: [x, , z], radius } = areas.theatre;
+  for (let i = 0; i < v.count; i++) {
+    if (a.hp[i] <= 0 || a.boss[i] || v.engine[i] || v.flags[i] & 8 || !v.pose[i] || v.pose[i] === FLEES || a.steady[i] !== HELD) continue;
+    if (Math.hypot(v.x[i] - x, v.z[i] - z) < radius) { pose(g, i, 'flee'); a.steady[i] = 0; }
+  }
 }
 /** Whoever has run away has got away as soon as nobody sees him. Otherwise they all end up in the same corner of the workshop. */
 export function gone(c: C) {

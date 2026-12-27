@@ -55,8 +55,9 @@ def line_walls(b, find, ceiling, names, pitch=3.25):
     made = set()
     b.lined = getattr(b, "lined", set())
     for name, p in list(b.panels.items()):
-        if p["kind"] not in ("wall", "partition") or p["size"][1] < 2 or not name.startswith(names):
+        if p["kind"] not in ("wall", "partition") or p["size"][1] < 1.55 or not name.startswith(names):
             continue
+        full, ceiling = ceiling, min(ceiling, p["size"][1])  # a partition may end below the ceiling
         W, T = p["size"][0] / 2, p["size"][2] / 2
         c, turn, storey = p["centre"], p["obj"].turn, p["storey"]
         ux, uy = math.cos(turn), math.sin(turn)
@@ -86,7 +87,7 @@ def line_walls(b, find, ceiling, names, pitch=3.25):
 
                 def sheet(x0, x1, za, zb, off, spec, ao=None):
                     if ao is None:  # darker towards the ceiling, the same at one height on every piece of wall
-                        cut = ceiling - 1.0
+                        cut = full - 1.0
                         if za < cut < zb:
                             sheet(x0, x1, za, cut, off, spec)
                             za = cut
@@ -115,13 +116,19 @@ def line_walls(b, find, ceiling, names, pitch=3.25):
                             slab(*q, 0.026, TRIM)
                     if not door:
                         slab(a - 0.1, e + 0.1, z - 0.035, z, 0.09, TRIM)
-                if look.cornice:
+                if look.cornice and ceiling == full:
                     slab(lo, hi, ceiling - 0.09, ceiling, 0.035, look.cornice, "we")
                 kept = s.save()
                 if kept:
                     made.add(kept)
                     b.lined.add((name, side))
                     look.d.raw(kept, c.x, c.y, c.z, turn, name, depth="big")
+        if ceiling < full and spans:
+            # A board on top, worn by hands
+            cap = Skin()
+            cap.box((-W - 0.01, -T - 0.03, z0 + ceiling), (W + 0.01, T + 0.03, z0 + ceiling + 0.035), DARKWOOD)
+            spans[0][2].d.raw(cap.save(), c.x, c.y, c.z, turn, name, depth="big")
+        ceiling = full
     print(f"linings: {len(made)} shapes")
 
 
@@ -159,7 +166,7 @@ class WallMarks:
         """u along the panel from its middle, z above its floor: the middle of the mark."""
         self.on.setdefault((panel, side), []).append((card, u, z, w, h, flip))
 
-    def done(self, pitch=3.25):
+    def done(self, pitch=3.25, depth="home"):
         for (name, side), marks in self.on.items():
             p = self.b.panels[name]
             c, T, z0 = p["centre"], p["size"][2] / 2, p["storey"] * pitch - p["centre"].z
@@ -169,4 +176,4 @@ class WallMarks:
                 pts = [(u - w / 2, y, z0 + z - h / 2), (u + w / 2, y, z0 + z - h / 2), (u + w / 2, y, z0 + z + h / 2), (u - w / 2, y, z0 + z + h / 2)]
                 k = flip != (side > 0)
                 s.quad(pts, (0, side, 0), f"card:{card}", [(1, 0), (0, 0), (0, 1), (1, 1)] if k else [(0, 0), (1, 0), (1, 1), (0, 1)])
-            self.d.raw(s.save(), c.x, c.y, c.z, p["obj"].turn, name, depth="home")
+            self.d.raw(s.save(), c.x, c.y, c.z, p["obj"].turn, name, depth=depth)

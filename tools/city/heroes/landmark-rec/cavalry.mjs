@@ -2,7 +2,9 @@
 // the weight racks, washing on the climbing ropes, a chapel in the studio, a guard at the desk. The ways for horses stay open:
 // 4 m through the lobby, the court gate and the east hall, and the whole middle of the hall.
 import { seq, sides, between, PI, sin, cos, hypot, atan2, min, max, abs } from '../theatre-center/kit.mjs';
+import { stamp } from './gear/stamp.mjs';
 import { helpers } from './dress.mjs';
+import { level } from './weights.mjs';
 const wood = 'planks#7d5f40@0.5', rail = 'lumber#8a6a47@0.4', dark = 'planks#4d3a29@0.5', straw = ['carpet#a5803a@0.3', 'carpet#8a682c@0.4', 'carpet#cfae62@0.2'], hay = 'carpet#b99c58@0.3', dung = 'carpet#3f3020@0.6', mud = 'carpet#5d4a35@0.6',
   iron = 'steel#3a3a3c@0.6', leather = 'paint#4b2c1c@0.4', hide = 'paint#6d4427@0.4', linen = 'canvas#cfc4a8@0.3', wool = 'canvas#7b6a55@0.4', cloth = 'canvas#6f1a24@0.25', edge = 'canvas#d9cda9@0.25', gilt = 'canvas#c99a33@0.15', foam = 'canvas#e4dcc4@0.2', rope = 'canvas#a08a5c@0.4', flame = 'paint#ffb35a!0.9', wax = 'paint#e9dfc2@0.1';
 
@@ -11,12 +13,12 @@ export function cavalry(c) {
   s.set = 'cavalry';
   const { thing, slab, ball } = helpers(s), rnd = () => s.random(), pick = (list) => list[Math.floor(rnd() * list.length)];
   /** Things that lie on the floor go with the panel they belong to. */
-  const flat = (g, x, y, z, r, m, a = rnd() * 6, n = 8, squash = 0.7) => g.at(x, y, z, a).face(m, ...seq(n).map((i) => { const t = (i * 2 * PI) / n, k = r * (0.72 + 0.4 * rnd()); return [k * cos(t), k * squash * sin(t), 0]; }));
+  const flat = (g, x, y, z, r, m, a = rnd() * 6, n = 8, squash = 0.7) => g.at(x, y, z, a).face(m, ...level(seq(n).map((i) => { const t = (i * 2 * PI) / n, k = r * (0.72 + 0.4 * rnd()); return [k * cos(t), k * squash * sin(t), 0]; })));
   /** Straw: a few low heaps where it lies thick, many crossing stalks over them, thinner towards the edge. */
   const litter = (g, x0, y0, x1, y1, z, n, stalks) => {
     const middle = () => (rnd() + rnd() + rnd()) / 3;
     for (let i = 0; i < n * 5; i++) flat(g, x0 + (x1 - x0) * (rnd() * 0.6 + middle() * 0.4), y0 + (y1 - y0) * (rnd() * 0.6 + middle() * 0.4), z + 0.012 + 0.001 * i, 0.2 + 0.26 * rnd(), straw[i % 3], undefined, 6, 0.5);
-    for (let i = 0; i < stalks * 3; i++) { const w = i % 3 ? middle() : rnd() * 1.2 - 0.1, h = g.at(x0 + (x1 - x0) * w, y0 + (y1 - y0) * (i % 3 ? middle() : rnd() * 1.2 - 0.1), z + 0.04 + 0.05 * rnd(), rnd() * 6), l = 0.1 + 0.17 * rnd(), up = 0.05 * rnd(); h.face(straw[(i * 7) % 3], [-l, -0.007, 0], [l, -0.007, up], [l, 0.007, up], [-l, 0.007, 0]); }
+    for (let i = 0; i < stalks * 3; i++) { const w = i % 3 ? middle() : rnd() * 1.2 - 0.1, h = g.at(x0 + (x1 - x0) * w, y0 + (y1 - y0) * (i % 3 ? middle() : rnd() * 1.2 - 0.1), z + 0.04 + 0.05 * rnd(), rnd() * 6), l = 0.1 + 0.17 * rnd(), up = 0.05 * rnd(); h.face(straw[(i * 7) % 3] + (i % 3 ? '~' : ''), [-l, -0.007, 0], [l, -0.007, up], [l, 0.007, up], [-l, 0.007, 0]); }
   };
   /** Mud carried in on hooves: broken crumbs and smears along a line, never one shape. */
   const trail = (g, path, wide, n, z) => { for (let i = 0; i < n; i++) { const t = rnd() * (path.length - 1), k = Math.min(Math.floor(t), path.length - 2), p = between(path[k], path[k + 1], t - k), off = (rnd() + rnd() - 1) * wide; flat(g, p[0] + off * 0.6, p[1] + off, z + 0.008 + 0.00004 * i, i % 9 ? 0.02 + 0.05 * rnd() : 0.09 + 0.09 * rnd(), mud, undefined, 5, 0.6); } };
@@ -71,7 +73,7 @@ export function cavalry(c) {
   { const x = -33.6, y = 17.2, f = thing('forge', x, y, W, 0, [1.5, 1.1, 0.85], 'brick', { health: 260 }).foot; f.box(0, 0, 0.36, 1.4, 1, 0.72, 'brickOld#8a5f4b@0.6'); f.box(0, 0, 0.75, 1.5, 1.1, 0.1, 'concreteWorn#6d655b@0.6'); for (let i = 0; i < 26; i++) f.at((rnd() - 0.5) * 0.7, (rnd() - 0.5) * 0.5, 0.8 + rnd() * 0.08, rnd() * 3).box(0, 0, 0.04, 0.11, 0.09, 0.08, i % 3 ? 'paint#2a2422@0.3' : 'paint#ff7a2c!0.8'); f.rod([-0.5, 0.2, 0.88], [0.1, 0, 0.92], 0.012, iron, 5); fire(x, y, W + 1.4, 1500, 11);
     const a = thing('anvil', x + 1.9, y - 0.2, W, 0.2, [0.6, 0.4, 0.85], 'woodPost').foot; a.rod([0, 0, 0], [0, 0, 0.55], 0.26, dark, 11, 0.23); a.box(0, 0, 0.6, 0.3, 0.2, 0.1, iron); a.box(0, 0, 0.68, 0.16, 0.12, 0.1, iron); a.box(0, 0, 0.79, 0.5, 0.17, 0.14, iron); a.rod([0.25, 0, 0.81], [0.52, 0, 0.84], 0.07, iron, 7, 0.01); a.rod([-0.1, 0.02, 0.88], [0.22, 0.12, 0.9], 0.014, rail, 5); a.box(-0.12, 0.01, 0.89, 0.07, 0.15, 0.07, iron);
     const g = f; for (let i = 0; i < 9; i++) { const u = 1.1 + rnd() * 1.6, v = -0.9 + rnd() * 0.5; for (let t = 0; t < 6; t++) { const p = (n) => [u + 0.065 * cos(0.5 + n * 0.72), v + 0.075 * sin(0.5 + n * 0.72), 0.02 + 0.004 * i]; g.rod(p(t), p(t + 1), 0.011, iron, 4, 0.011, false); } }
-    barrel('quench barrel', x - 1.3, y + 0.3, W, 'paint#2c3a3c'); const sack = (u, v, a) => { const h = thing('charcoal sack', u, v, W, a, [0.8, 0.5, 0.42], 'woodFloor').foot; h.rod([-0.38, 0, 0.2], [0, 0, 0.21], 0.1, wool, 8, 0.21); h.rod([0, 0, 0.21], [0.38, 0, 0.2], 0.21, wool, 8, 0.1); }; sack(x - 1.1, y - 1, 0.3); sack(x - 0.2, y - 1.3, -0.4); }
+    barrel('quench barrel', x - 1.3, y + 0.3, W, 'paint#2c3a3c'); const sack = (u, v, a) => { const h = thing('charcoal sack', u, v, W, a, [0.8, 0.5, 0.42], 'woodFloor').foot; stamp(h, 'Sack'); }; sack(x - 1.1, y - 1, 0.3); sack(x - 0.2, y - 1.3, -0.4); }
   // Bedrolls in rows between the machines: the grooms sleep here.
   for (let i = 0; i < 6; i++) { const f = thing('bedroll', -31.4 + i * 1.5, 30.9 + 0.2 * rnd(), W, 0.1 * (rnd() - 0.5), [0.8, 1.9, 0.18], 'woodFloor').foot; f.box(0, 0, 0.05, 0.8, 1.9, 0.09, i % 2 ? 'paint#26427d@0.2' : straw[0]); f.box(0, -0.2, 0.12, 0.74, 1.4, 0.08, [wool, cloth, linen][i % 3]); f.rod([-0.28, 0.76, 0.14], [0.28, 0.76, 0.14], 0.1, linen, 8); }
 
@@ -95,5 +97,24 @@ export function cavalry(c) {
   { const f = thing('yoke rack', -42, -34.25, F, 0, [2.6, 0.4, 1.2], 'woodPost').foot; for (const e of sides) f.box(e * 1.2, 0, 0.6, 0.08, 0.3, 1.2, rail); f.box(0, 0, 1.14, 2.6, 0.08, 0.08, rail); for (let i = 0; i < 7; i++) f.rod([-1 + i * 0.33, 0.06, 1.1], [-1 + i * 0.33 + 0.04, 0.09, 0.4], 0.016, i % 2 ? leather : rope, 5); }
   // Outside the court gate: a hitching rail either side, a muck heap, a hay wain by the arcade.
   for (const x of [24.4, 43.6]) { const q = thing('hitching rail', x, 36.7, F - 0.06, 0, [3.4, 0.14, 1.15], 'woodPost', { inside: 0 }), f = q.foot; for (const u of [-1.6, 0, 1.6]) f.box(u, 0, 0.58, 0.12, 0.12, 1.16, rail); f.rod([-1.8, 0, 1.08], [1.8, 0, 1.08], 0.055, wood, 7); for (const u of [-1, 0.7]) f.rod([u, 0.06, 1.1], [u + 0.05, 0.1, 0.5], 0.012, rope, 4); litter(f, -1.6, -0.5, 1.6, 0.9, 0, 6, 24); }
+
+  // ============================================================ the weight floor after four months of horses. Last, so that the dice of everything above fall as before.
+  // Nothing here is taller than a bucket or stands in a way; each piece goes with the nearest thing of the camp.
+  { const camp = s.panels.filter((q) => q.props.set === 'cavalry' && /^(forge|anvil|quench|charcoal|bedroll)/.test(q.name)), g = (x, y) => nearest(camp, x, y, 1)[0].global, z = W + 0.004;
+    const way = [[-14.6, 13.6], [-19, 14.6], [-25.4, 16.2], [-30.4, 19.6], [-34, 23.4], [-37.4, 24.4]];
+    for (let k = 0; k < way.length - 1; k++) trail(g((way[k][0] + way[k + 1][0]) / 2, (way[k][1] + way[k + 1][1]) / 2), [way[k], way[k + 1]], 1, 74, z);
+    for (let i = 0; i < 74; i++) { const t = rnd() * (way.length - 1.001), k = Math.floor(t), p = between(way[k], way[k + 1], t - k), x = p[0] + (rnd() - 0.5) * 1.7, y = p[1] + (rnd() - 0.5) * 1.7, a = atan2(way[k + 1][1] - way[k][1], way[k + 1][0] - way[k][0]) + (rnd() < 0.5 ? 0 : PI) - PI / 2 + (rnd() - 0.5) * 0.5, h = g(x, y).at(x, y, z + 0.011 + 0.00006 * i, a), m = (i % 4 ? mud : 'carpet#7a6448@0.6') + '~';
+      for (const e of sides) { h.face(m, ...(e > 0 ? [[0.028, -0.07, 0], [0.066, -0.055, 0], [0.07, 0.02, 0], [0.04, 0.03, 0]] : [[-0.04, 0.03, 0], [-0.07, 0.02, 0], [-0.066, -0.055, 0], [-0.028, -0.07, 0]])); } h.face(m, [-0.07, 0.02, 0], [-0.04, 0.03, 0], [0.04, 0.03, 0], [0.07, 0.02, 0], [0.045, 0.07, 0], [0, 0.085, 0], [-0.045, 0.07, 0]); }
+    // where a horse waits to be shod, and the straw between the bedrolls
+    litter(g(-30.4, 20.4), -32, 19.3, -28.6, 21.6, z, 6, 46); litter(g(-31, 29.4), -32.2, 29.2, -28, 32.2, z, 5, 40); litter(g(-26, 30), -28, 29.2, -23.4, 32.2, z, 5, 40); dropped(g(-29.4, 21.8), -29.3, 22, z); dropped(g(-23, 15.5), -22.8, 15.5, z);
+    // single stalks trodden all over the place, thickest along the way
+    for (let i = 0; i < 260; i++) { const p = way[Math.floor(rnd() * way.length)], far = 1.2 + 6 * rnd() * rnd(), a = rnd() * 6.283, x = max(-52, min(-14.5, p[0] + far * cos(a) * 1.5)), y = max(6.2, min(33, p[1] + far * sin(a))), l = 0.06 + 0.13 * rnd(), b = (rnd() - 0.5) * 0.05; g(x, y).at(x, y, z + 0.016, rnd() * 6.283).face(straw[i % 3] + '~', [-l, -0.005, 0], [0, b - 0.005, 0.004], [l, -0.004, 0], [l, 0.004, 0], [0, b + 0.005, 0.004], [-l, 0.005, 0]); }
+    // ash and cinders round the fire, scale round the anvil
+    for (const [x, y, r, n] of [[-33.6, 17.2, 1.7, 90], [-31.7, 17, 0.9, 40]]) { const q = g(x, y); for (let i = 0; i < n; i++) { const a = rnd() * 6.283, d = r * (0.35 + 0.65 * rnd()); flat(q, x + d * cos(a), y + d * sin(a), z + 0.012 + 0.00005 * i, i % 7 ? 0.015 + 0.03 * rnd() : 0.12 + 0.12 * rnd(), i % 7 ? 'paint#1d1a19@0.5~' : i % 2 ? 'carpet#3b3431@0.8' : 'carpet#6a6059@0.8', undefined, 6, 0.8); } }
+    bucket(g(-31, 18.6), -30.9, 18.4, W); bucket(g(-35, 18.4), -35.2, 18.5, W); bucket(g(-24, 29), -22.9, 29.6, W);
+    // tongs and a hammer on the floor, halters in coils, blankets folded on two of the benches
+    { const q = g(-32.4, 16.2).at(-32.3, 16.1, W, 0.7); for (const e of sides) { q.rod([e * 0.03, 0, 0.02], [-e * 0.012, 0.36, 0.02], 0.008, iron, 5); q.rod([-e * 0.012, 0.36, 0.02], [e * 0.025, 0.46, 0.02], 0.01, iron, 5); } const h = g(-32, 16).at(-31.5, 16.2, W, -0.5); h.rod([0, 0, 0.03], [0, 0.34, 0.025], 0.014, rail, 6); h.box(0, 0.34, 0.035, 0.13, 0.045, 0.05, iron); }
+    for (const [x, y, r] of [[-29, 18.7, 0.16], [-24.2, 29.2, 0.14], [-36.6, 19.2, 0.17]]) { const q = g(x, y); for (let i = 0; i < 34; i++) { const p = (n) => [x + (r + 0.02 * sin(n * 0.7)) * cos(n * 0.56), y + (r + 0.02 * sin(n * 0.7)) * sin(n * 0.56), W + 0.014 + 0.0016 * n]; q.rod(p(i), p(i + 1), 0.011, i % 9 ? rope : leather, 4, 0.011, false); } }
+    for (const [i, q] of s.panels.filter((v) => v.name.startsWith('exercise bench')).entries()) if (i === 0 || i === 4) { stamp(g(q.p[0], q.p[1]).at(q.p[0], q.p[1], W, q.a), 'Drape', { dirt: 0.15, gain: i ? 0.8 : 0.95 }); } }
   delete s.set;
 }

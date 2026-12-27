@@ -1,0 +1,124 @@
+import { WEAPONS } from '../shared/constants.ts';
+import type { PlayerState, WeaponId } from '../shared/types.ts';
+import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
+import type { Game } from './index.ts';
+import { equip, firearm, reachable } from './players.ts';
+import type { Inventory, State } from './state.ts';
+
+// Whose gun is whose. Who goes down drops the one in his hand (hurt() in combat.ts), and the pickup remembers him.
+// Until he has it back, its slot stays his, with clips -1. Nobody loses a gun for good: he takes it up again as he
+// gets up, he goes back for it, or the next restart returns it.
+
+/** The nearest gun of his own on the ground that he misses and can reach from here. -1: none. `rises`: the one he has just dropped lies beside him, and he has it as long as he gets up near where he fell. */
+export function ownGun(g: Game, p: PlayerState, k: Inventory, rises?: { gun: WeaponId; beside: [number, number] }) {
+  let best = -1,
+    near = Infinity;
+  g.s.pickups.forEach((q, i) => {
+    const [x, y, z] = q.position, by = q.reward === rises?.gun ? rises.beside : undefined;
+    if (q.owner !== p.id || !(k.clips[k.guns.indexOf(q.reward as WeaponId)] < 0) || !reachable(g, p, by ? [x + by[0], y, z + by[1]] : q.position)) return;
+    const d = Math.hypot(...q.position.map((v, n) => v - p.position[n]));
+    if (d < near) {
+      near = d;
+      best = i;
+    }
+  });
+  return best;
+}
+/** Only pickups add slots to the player's wheel. Keep the unannounced loan at the end. */
+function addGun(k: Inventory, id: WeaponId) {
+  const at = k.lent ? k.guns.indexOf('pistol') : k.guns.length;
+  k.guns.splice(at, 0, id);
+  k.clips.splice(at, 0, WEAPON_STATS[id].magazine);
+  k.spare.splice(at, 0, startingReserve(id));
+  if (k.slot >= at) k.slot++;
+  if (k.lastFirearm >= at) k.lastFirearm++;
+  if (k.fell !== undefined && k.fell >= at) k.fell++;
+}
+/** He takes gun number `i` from the ground. */
+export function takeGun(g: Game, p: PlayerState, k: Inventory, i: number) {
+  const { pickups } = g.s,
+    r = pickups[i].reward as WeaponId,
+    n = WEAPON_STATS[r].magazine;
+  if (!k.guns.includes(r)) {
+    addGun(k, r);
+  } else if (k.clips[k.guns.indexOf(r)] < 0) k.clips[k.guns.indexOf(r)] = n;
+  else if (p.weapon === r) p.reserve += n;
+  else k.spare[k.guns.indexOf(r)] += n;
+  if (r === 'pistol') delete k.lent;
+  g.events.push({ type: 'pickup', player: p.id, weapon: r });
+  pickups.splice(i, 1);
+  // He has one like it again. If this was another man's, his own now belongs to whoever finds it.
+  for (const q of pickups) if (q.owner === p.id && q.reward === r) delete q.owner;
+}
+/** At the end of every tick, whoever has got him up: he himself, a friend, the mission or a restart. */
+export function risen(g: Game) {
+  g.s.players.forEach((p, i) => {
+    const k = g.s.kit[i],
+      { fell, beside } = k;
+    if (fell === undefined || p.health <= 0) return;
+    delete k.fell;
+    delete k.beside;
+    if (p.vehicle !== null) return;
+    const rises = beside && { gun: k.guns[fell], beside };
+    for (let n = ownGun(g, p, k, rises); n >= 0; n = ownGun(g, p, k, rises)) takeGun(g, p, k, n);
+    equip(p, k, fell);
+  });
+}
+/** Somebody has left. What he dropped is anybody's. */
+export function disown(s: State, id: number) {
+  for (const q of s.pickups) if (q.owner === id) delete q.owner;
+  if (s.looted) s.looted = Object.fromEntries(Object.entries(s.looted).filter(([, owner]) => owner !== id));
+}
+/** His gun leaves the ground, or the sack of whoever took it from there. */
+function claim(s: State, owner: number, id: WeaponId) {
+  const n = s.pickups.findIndex((q) => q.owner === owner && q.reward === id);
+  if (n >= 0) return void s.pickups.splice(n, 1);
+  const a = s.army,
+    sack = WEAPONS.indexOf(id) + 1;
+  for (let i = 0; i < a.view.count; i++) {
+    if (a.loot[i] !== sack || s.looted?.[a.view.id[i]] !== owner) continue;
+    a.loot[i] = 0;
+    delete s.looted[a.view.id[i]];
+    return;
+  }
+}
+/**
+ * After a restart, `s` being what was saved and `before` what has just been given up. Everybody has the guns he had at the save,
+ * also the ones he was already missing then, and those he has come by since. Each has a full magazine.
+ * Who had no gun at all at the save begins without one again, and where the mission gives no sidearm nobody drops
+ * anything: there it stays with what was saved.
+ */
+export function giveBack(g: Game, before: State) {
+  const { s } = g;
+  s.players.forEach((p, i) => {
+    const k = s.kit[i];
+    if (!k.guns.length) return;
+    k.guns.forEach((id, j) => {
+      if (!firearm(id)) return;
+      const full = WEAPON_STATS[id].magazine;
+      if (k.clips[j] < 0) claim(s, p.id, id);
+      if ((j === k.slot ? p.ammo : k.clips[j]) >= full) return;
+      k.clips[j] = full;
+      if (k.half) delete k.half[id];
+      if (j !== k.slot) return;
+      p.ammo = full;
+      p.reloading = false;
+      k.reload = k.stage = 0;
+    });
+    const had = before.kit[before.players.findIndex((q) => q.id === p.id)];
+    if (!had || g.mission.sidearm === false) return;
+    // In the order in which he found them: his own machine counts the slots the same way.
+    for (const id of had.guns) {
+      if (!firearm(id) || k.guns.includes(id) || (id === 'pistol' && had.lent)) continue;
+      addGun(k, id);
+      // It lies again where he found it, and it is the same gun. What was dropped since on that very spot is not.
+      const n = s.pickups.findIndex(
+        (q) =>
+          q.reward === id &&
+          (q.owner === undefined || q.owner === p.id) &&
+          !before.pickups.some((o) => o.reward === id && o.owner === q.owner && o.position.every((v, a) => v === q.position[a])),
+      );
+      if (n >= 0) s.pickups.splice(n, 1);
+    }
+  });
+}

@@ -159,7 +159,8 @@ class Street:
             a, b = sorted((side * 0.08, side * 0.70))
             for o in (1, -1):
                 m.face([(a, 0.008 * o, 1.97), (b, 0.008 * o, 1.97), (b, 0.008 * o, 3.03), (a, 0.008 * o, 3.03)], "canvas#501214@0.1", (0, o, 0))
-                [m.text(word, ((a + b) / 2, 0.01 * o, 2.62 - 0.17 * i), 0.13, CREAMY, 0.003, right=(-o, 0, 0), fit=b - a, font="serif") for i, word in enumerate(NAMES["TEXAS STATE"].split())]
+                # A pair reads as one: the name on the first, the year on the second. The same words on both looked like a printing error.
+                [m.text(word, ((a + b) / 2, 0.01 * o, 2.62 - 0.17 * i), 0.13 if k == 0 or i else 0.075, CREAMY, 0.003, right=(-o, 0, 0), fit=b - a, font="serif") for i, word in enumerate(NAMES["TEXAS STATE"].split() if k == 0 else ("SINCE", "1899"))]
         return p
 
     def bench(self, x, y, z, turn=0.0, set_=None):

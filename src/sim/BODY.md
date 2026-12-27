@@ -20,11 +20,36 @@ For whoever draws them ([client/characters/physical](../client/characters/physic
 
 * `who`: soldier id, or player id with `player: true`. `by`: the soldier who shoved him, or ran or fell into him.
 * `part`: `head`, `torso`, `armL`, `armR`, `legL`, `legR`, his own left and right. `at`: where he was touched. For a blast: where it was.
-* A car that brushes a player on foot is a `shove` with cause `vehicle` and `ticks` 0, at most twice a second. With `?car=2` the car is solid for him: from 3 m/s it is a `stagger` (11 ticks), from 7 m/s a `fall` (36 ticks), both with cause `vehicle` and the speed he is thrown with in `push`. See "Cars and players on foot" in [README.md](README.md).
+* A car that brushes a player on foot is a `shove` with cause `vehicle` and `ticks` 0, at most twice a second, and no more once its middle has passed him. The car is solid for him: from 2.5 m/s it is a `stagger` (11 ticks), from 15 km/h a `fall` (36 ticks), both with cause `vehicle` and the speed he is thrown with in `push`. See "Cars and players on foot" in [README.md](README.md).
 * `push`: metres per second at the moment of contact, world axes, with its upward part for a blast.
 * `cause`: `bullet`, `blast`, `vehicle`, `hands`, `body`, `kerb` (the ground fell away), `floor` (the ground under him moves, see below).
 * A stagger loses 21% of its speed with every tick, so `metres` is about 0.159 × speed. A man in a pose or a herd is told with `metres` 0.
 * One `stagger` per man and tick, the last one with the whole speed. At most 24 events per tick, those nearest to a player. None further than 60 m away.
+
+## What takes a player off his feet
+
+[felled.ts](felled.ts), one rule for three things, only with the new walk. Each is a `fall` with `ticks` 36, `metres` as far as he flies, and the speed he is thrown with in `push`:
+
+| What | When | `cause` | Tally |
+| --- | --- | --- | --- |
+| A car | it meets him at 15 km/h or more with its front or back ([cars.ts](cars.ts)) | `vehicle` | `fall/car` |
+| A horse | it meets him at more than 5 m/s with its chest ([hoof.ts](hoof.ts)); with its flank it only knocks him aside. Or its rider strikes in passing at 6 m/s and more ([lance.ts](lance.ts)): the blow lands as the nose of the horse reaches him (1.6 m, `POINT`) and takes him the way it rides, outwards; slower it is a push | `body`, `by` | `fall/horse` |
+| A blast | within 3 m, in the open ([combat.ts](combat.ts)): nearer than 1.6 m (`THROWS`) it throws him, further off he reels and folds; to 6 m he staggers | `blast`, `at` | `fall/blast` |
+
+It costs no health beyond what the thing itself does. While he lies and for 0.7 s after he stands nobody strikes him and no blast wounds him (`resting()` in [control.ts](control.ts)). Within 8 s he falls once at most: a second car, horse or blast only pushes him. A horse or a rider also waits for the twenty seconds the king's men leave him between two losses of control ([control.ts](control.ts)). He is not thrown over an edge deeper than 1.2 m. All of it stands in `s.counters` (`fall/last/`, `fall/rest/`), so a replay from a checkpoint is exact.
+
+**How he flies and lands.** In the air he keeps his speed, 60 % of it is left as he comes down, and that runs out at 4 m/s² (`TUMBLE` in [gait.ts](../shared/gait.ts)): 0.3 m along the ground after a car at 25 km/h, 0.6 to 0.9 at 40. How far depends on the speed and on where on the bonnet it takes him; on top comes ±14 % and ±7°, from the tick and his number, so every machine has the same.
+
+**His last health.** What takes it throws him as well (`lastThrow` in [felled.ts](felled.ts)): he lies, and waits for his friends, where it threw him.
+
+**Horses and people on foot.** A horse is solid from its nose to its tail, also one that stands or is stunned. A horse bends away from 2.6 m before him and shies beside him, so it does not run through him; soldiers make room and get a `shove`. One that a mission leads keeps its way and the man gives way. A boss's horse goes the same way: nobody is in it, it pushes him out, and the charge keeps its own warning and blow. A horse that is led and comes from behind, where he cannot see it, never takes him off his feet.
+
+## Who pushes a player
+
+[jostle.ts](jostle.ts), only with the new walk (`gait.on`). A shield or two hands, a man who runs for his life, the flank of a horse, a heaving crowd, the wave of a blast: mass and speed decide how much of it he gets, 0.7 to 5.5 m/s. He is told `stagger` with `ticks` (at most 18) and the real `metres`, keeps his feet and can walk and shoot; above 2.4 m/s his aim waits until he has his balance (`REEL` in [gait.ts](../shared/gait.ts)). At most one push in 30 ticks, one hard one in 60, and after a hard one nobody begins a blow at him for 21 ticks (`spareHim`). It never sends him into a wall or over an edge, and it hurts nobody. Behind a wall, on the floor or held, a blast is still only a `shove`.
+
+* **Two friends who run into each other** get a `shove` with cause `body`, `ticks` 0: seen, never felt in speed or aim.
+* **A player who runs into a soldier** (1.5 m/s or more) is told nothing; that he is slower among people is pressure.ts. The soldier gives way to the side he stands on, about 6 cm a tick, and is told a `shove` with cause `body`; a blow he has begun goes on (`into()` in jostle.ts).
 
 ## `snapshot.maimed`
 

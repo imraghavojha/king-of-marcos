@@ -3,7 +3,6 @@ import type { Vec3 } from '../../../../shared/types.ts';
 import { court, HALL, seat, start } from '../../../../../content/missions/06-home-court/places.ts';
 import { boardAt } from '../../../../../content/missions/06-home-court/board.ts';
 import { city } from '../../../world/buildings/api.ts';
-import { surface } from '../../../render/api.ts';
 import { clamp, face, type Frame } from '../../score.ts';
 import { ending, opening, take } from '../compose.ts';
 import type { SetPiece } from '../film.ts';
@@ -17,7 +16,7 @@ const SEGMENTS: [x: number, y: number, tall: boolean][] = [[0, 0.24, false], [0.
 /** Three seconds of a game, on the face towards the camera. Then it stays at nothing. */
 function counts(root: T.Group): SetPiece {
   // A small clock of its own over the painted 00:00, under the names and the score. On the west face and on the south one.
-  const black = surface(new T.MeshStandardNodeMaterial({ color: 0x060505, roughness: 0.5 }), { sheltered: true, porosity: 0 }), glow = new T.MeshStandardNodeMaterial({ color: 0x1a0604, emissive: 0xff3414, emissiveIntensity: 420 });
+  const black = new T.MeshBasicMaterial({ color: 0x030202 }), glow = new T.MeshStandardNodeMaterial({ color: 0x1a0604, emissive: 0xff3414, emissiveIntensity: 420 });
   const last: T.Mesh[][] = [-1, 0].map((side) => {
     const face = new T.Group(), box = (w: number, h: number, x: number, y: number, m: T.Material, z = 0.035) => { const b = new T.Mesh(new T.BoxGeometry(w, h, 0.03), m); b.position.set(x, y, z); face.add(b); return b; };
     face.position.fromArray(hung(side ? [-2.64, -1.38, 0] : [0, -1.38, 2.64])); face.rotation.y = HALL + (side ? -Math.PI / 2 : 0);

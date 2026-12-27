@@ -15,7 +15,8 @@ const args = process.argv.slice(2), flag = (name) => args.includes(name) && !!ar
 const quick = flag('--quick'), table = flag('--table'), reverse = flag('--reverse'), at = args.indexOf('--jobs');
 // Somebody else is usually working on the Mac at the same time.
 const jobs = at >= 0 ? Number(args.splice(at, 2)[1]) : Math.min(process.platform === 'darwin' ? 3 : 4, availableParallelism());
-const LIMIT = 240_000;
+// A lending machine in the cloud (CI, see tools/cloud/runner.sh) runs two or three jobs at once and takes three times as long as the Mac.
+const LIMIT = process.env.CI ? 900_000 : 240_000;
 /** Seconds of work a part of a long file should hold. */
 const PART = 25;
 // Measures real time: thirty snapshots a second for four players. Next to other tests it may be measuring those.

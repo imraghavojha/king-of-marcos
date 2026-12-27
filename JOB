@@ -1,0 +1,2 @@
+40
+node tools/cloud/head.mjs || exit 75; bash -c $'rc=0\nfor mode in normal hold long minute down fallen;do node tools/zz-hem-check.mjs "$mode" > "$OUT_DIR/$mode" 2>&1 || rc=1; done\nexit "$rc"' 

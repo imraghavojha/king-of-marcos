@@ -86,6 +86,15 @@ for (let i = 0; i < count; i++) {
   const o = i * 8; if (i === trees) { for (const a of added[0]) { kept.push(a.row); keptPoles.push(a.pole); } low = kept.length; }
   if (before.has(key(rows, o))) { taken++; continue; }
   const row = rows.slice(o, o + 8);
+  // Ingram's east corridor exit. Re-space three yaupons along the dirt bed,
+  // shifting the one on the threshold 1.50 m north. Match the old roots
+  // only, so republishing the tile never shifts them a second time.
+  if (mine(row[0], row[2]) && YAUPON.includes(row[7]) && Math.abs(row[0] + 676) < 2 && !onRoof.has(i)) {
+    for (const [x, z, u, v] of [[-677.172, 236.844, -676.175, 237.968], [-676.094, 237.922, -675.488, 238.602], [-675.203, 238.891, -674.854, 239.283]]) {
+      if (Math.hypot(row[0] - x, row[2] - z) > 0.02 || !SOFT.has(rooms.land.surfaceAt(u, v, 'ground'))) continue;
+      row[0] = u; row[2] = v; row[1] = rooms.land.heightAt(u, v, 'ground'); slid++; break;
+    }
+  }
   if (beds && i >= trees && row[7] <= WILD[1] && row[7] >= WILD[0] && mine(row[0], row[2]) && !onRoof.has(i)) {
     // Bushes that nobody planted grow by walls, under trees and next to each other. Alone in the middle of a mown lawn one in five stays.
     if (alone(i, row) && chance(row[6], row[3]) > 0.2) { lonely++; continue; }

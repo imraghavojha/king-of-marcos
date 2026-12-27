@@ -1,10 +1,12 @@
 import * as T from 'three/webgpu';
-import { attribute, float, materialColor, mix, smoothstep, texture, vec4, vec3, screenUV, sin, time, uv, viewportSharedTexture, vec2 } from 'three/tsl';
+import { attribute, float, materialColor, mix, smoothstep, texture, output, vec4, vec3, screenUV, sin, time, uv, viewportSharedTexture, vec2, positionWorld, positionView } from 'three/tsl';
 import type { ClientContext } from '../core/context.ts';
 import type { Vec3, Hit } from '../../shared/types.ts';
+import { clear } from './clear.ts';
 import { lighting } from './lighting.ts';
 import type { DecalOptions } from '../render/api.ts';
-import { openView } from './haze.ts';
+import { dull, openView } from './haze.ts';
+import { greyer } from './pall.ts';
 import atlasUrl from './fx.png';
 
 /** Tiles of fx.png, 8 x 8. bake/atlas.py draws them and lists what is where. */
@@ -36,6 +38,7 @@ class Batch {
   readonly positions: T.BufferAttribute;
   readonly colors: T.BufferAttribute;
   readonly uvs: T.BufferAttribute;
+  readonly bare: T.BufferAttribute;
   cursor = 0;
   constructor(scene: T.Scene, capacity: number, material: T.Material, order: number) {
     const geo = new T.BufferGeometry();
@@ -45,6 +48,8 @@ class Batch {
     geo.setAttribute('position', this.positions);
     geo.setAttribute('color', this.colors);
     geo.setAttribute('uv', this.uvs);
+    this.bare = new T.BufferAttribute(new Uint8Array(capacity*16), 4, true).setUsage(T.DynamicDrawUsage);
+    geo.setAttribute('bare', this.bare);
     const indices = new Uint16Array(capacity*6);
     for (let i = 0; i < capacity; i++) {
       const j = i*4;
@@ -57,7 +62,7 @@ class Batch {
     scene.add(this.mesh);
   }
 
-  quad(tile: number, x: number, y: number, z: number, u: T.Vector3, v: T.Vector3, color: T.Color, power: number, alpha: number, taper=1) {
+  quad(tile: number, x: number, y: number, z: number, u: T.Vector3, v: T.Vector3, color: T.Color, power: number, alpha: number, taper=1, bare=false) {
     const i = this.cursor++ * 4;
     this.positions.setXYZ(i,x-taper*u.x-v.x,y-taper*u.y-v.y,z-taper*u.z-v.z);
     this.positions.setXYZ(i+1,x+taper*u.x-v.x,y+taper*u.y-v.y,z+taper*u.z-v.z);
@@ -68,14 +73,14 @@ class Batch {
     this.uvs.setXY(i+1,s+.123,t);
     this.uvs.setXY(i+2,s+.123,t+.123);
     this.uvs.setXY(i+3,s,t+.123);
-    for (let j = i; j < i+4; j++) this.colors.setXYZW(j,color.r*power,color.g*power,color.b*power,alpha);
+    for (let j = i; j < i+4; j++) { this.colors.setXYZW(j,color.r*power,color.g*power,color.b*power,alpha); this.bare.array[j*4]=bare?255:0; }
   }
 
   flush() {
     this.mesh.visible = this.cursor > 0;
     if (this.cursor) {
       this.mesh.geometry.setDrawRange(0,this.cursor*6);
-      this.positions.needsUpdate = this.colors.needsUpdate = this.uvs.needsUpdate = true;
+      this.positions.needsUpdate = this.colors.needsUpdate = this.uvs.needsUpdate = this.bare.needsUpdate = true;
     }
     this.cursor = 0;
   }
@@ -89,6 +94,8 @@ class Puff {
   censer=-1;
   /** Metres it is drawn nearer to the camera than it is, so that a body does not hide what comes out of it. */
   nearer=0;
+  /** Smoke so thin that it hides nothing: it does not give way to the eye. At the muzzle nothing would be left of it. */
+  bare=false;
   /** Height it skips off, for sparks. */
   floor=-Infinity;
   /** Metres it reaches from `pos` along `along`, with the bottom of the tile at `pos`. 0 faces the camera. */
@@ -129,21 +136,32 @@ export class Particles {
     // MeshBasicNodeMaterial defaults to lights=true. The scene pass would apply
     // exposure a second time to particleLight and to display-referred sparks.
     smoke.name="particles"; smoke.lights=false;
-    if (api) {
-      smoke.colorNode=materialColor.mul(vec4(api.particleLight(vec3(1),{thickness:.61}),1));
-    }
     // It tears open as it thins, thin parts first. Fading evenly is what makes smoke look like a disc.
     const gone=attribute<'vec4'>('color','vec4').a.oneMinus().mul(.42);
     const torn=smoothstep(gone,gone.add(.55),texture(this.atlas).a);
+    // The smoke at a muzzle is two fingers wide. Drawn out that far, the torn edge of a cloud is a rag: it has a soft one of its own.
+    const bare=attribute<'vec4'>('bare','vec4').x,cell=uv().mul(8).fract().sub(.5).mul(2),round=cell.dot(cell).oneMinus().max(0);
+    const shape=mix(torn,round.mul(round).mul(texture(this.atlas).a.mul(.6).add(.4)),bare);
     // Blood, chips and leaves come out of the same sheet. Only smoke gives way to the eye.
     const cloud=smoothstep(.5,.502,uv().y).oneMinus().mul(smoothstep(.375,.377,uv().y));
-    smoke.opacityNode=api?api.softEdge(.37).mul(torn).mul(mix(float(1),openView(),cloud)):torn;
+    if(api)smoke.colorNode=materialColor.mul(vec4(greyer(api.particleLight(vec3(1),{thickness:.61}),cloud.mul(dull).mul(.85)),1));
+    smoke.opacityNode=api?api.softEdge(.37).mul(shape).mul(mix(float(1),openView().mul(clear(positionWorld)),cloud.mul(bare.oneMinus()))):shape;
     this.smoke = new Batch(ctx.scene,n,smoke,20);
-    const hot=new T.MeshBasicNodeMaterial({...options,blending:T.AdditiveBlending,fog:false});
+    const covers=!!api&&ctx.tier!=='low';
+    const hot=new T.MeshBasicNodeMaterial({...options,...covers?{premultipliedAlpha:true}:{blending:T.AdditiveBlending},fog:false});
     hot.name="hot particles"; hot.lights=false;
     // The upper edge of the flame tiles holds loose scraps. Blown up to the size of a car they are squares in the air.
-    const flames=smoothstep(.499,.5,uv().x).mul(smoothstep(.75,.749,uv().x)).mul(smoothstep(.874,.875,uv().y)),scraps=smoothstep(.97,.938,uv().y);
+    const flames=smoothstep(.499,.5,uv().x).mul(smoothstep(.75,.749,uv().x)).mul(smoothstep(.874,.875,uv().y)),scraps=smoothstep(.965,.918,uv().y);
     if(api)hot.opacityNode=api.softEdge(.095).mul(mix(float(1),scraps,flames));
+    // Light alone is glass: before a bright field one sees the field through the flame. So a flame also hides what is behind it, and a spark does not.
+    if(covers)hot.outputNode=vec4(output.rgb,output.a.mul(flames).mul(.85));
+    if(api) {
+      // Flames are many sprites on top of one another. Beside the lens their sum is one yellow blob, so there all of them are dark in the same places:
+      // the folds stand in the air, not on the sprite, and climb with the fire.
+      const p=positionWorld,close=smoothstep(7,3,positionView.z.negate()).mul(flames).toConst(),up=p.y.sub(time.mul(1.7));
+      const curl=api.surfaceNoise(vec2(p.x.add(p.z.mul(.7)),up.mul(.55)).mul(.42)).toConst(),fold=smoothstep(.4,.6,curl.g.mul(.5).add(api.surfaceNoise(vec2(p.x.sub(p.z.mul(.7)).add(curl.r.mul(.5)),up.mul(.6)).mul(1.15)).g.mul(.5))).toConst();
+      hot.colorNode=materialColor.mul(vec4(mix(vec3(1),mix(vec3(.3,.09,.02),vec3(.85,.62,.42),fold),close),1));
+    }
     this.hot=new Batch(ctx.scene,n,hot,30);
     // A flash metres wide would end in a line where it meets the road. This one gives way to whatever is close behind it.
     const glare=new T.MeshBasicNodeMaterial({...options,blending:T.AdditiveBlending,fog:false});
@@ -182,7 +200,7 @@ export class Particles {
     p.wind=isSmoke(tile) ? .68 : 0;
     p.spin=isSmoke(tile) ? this.random.signed()*.37 : 0;
     p.angle=tile===4 || tile===5 ? this.random.signed()*.24 : this.random.next()*6.283;
-    p.flat=p.anchored=p.wide=false;p.censer=-1;p.floor=-Infinity;
+    p.flat=p.anchored=p.wide=p.bare=false;p.censer=-1;p.floor=-Infinity;
     return p;
   }
 
@@ -218,7 +236,10 @@ export class Particles {
       p.age+=dt;
       if (age<0) continue;
       const t=age/p.life;
-      const rad=(p.size+p.growth*t)*.5;
+      let rad=(p.size+p.growth*t)*.5;
+      // A spark that flies past the lens is a thin line, not a glowing disc as large as a head.
+      const spark=p.glow&&p.tile===TILE.streak?p.pos.distanceTo(camera.position):0;
+      if(spark)rad=Math.min(rad,spark*.004);
       const drag=1/(1+dt*p.drag);
       const {pos,vel}=p;
       let x=pos.x,y=pos.y,z=pos.z;
@@ -236,6 +257,7 @@ export class Particles {
         v.set(0,0,-rad);
       } else if (p.stretch) {
         v.copy(vel).multiplyScalar(p.stretch*.5);
+        if(spark)v.clampLength(0,spark*.07);
         u.subVectors(pos,camera.position).cross(v).normalize().multiplyScalar(rad);
       } else {
         const c=Math.cos(p.angle)*rad,s=Math.sin(p.angle)*rad;
@@ -264,7 +286,7 @@ export class Particles {
         const cooling=p.glow && soft ? 1-t*.91 : near;
         // Sparks leave white and cool to orange.
         const heat=p.glow && p.tile===TILE.streak ? p.glow*Math.max(.12,1-t*1.5) : p.glow;
-        batch.quad(p.tile,x,y,z,u,v,p.color,heat || daylight,p.opacity*fade*cooling,p.anchored?.1:1);
+        batch.quad(p.tile,x,y,z,u,v,p.color,heat || daylight,p.opacity*fade*(p.bare?1:cooling),p.anchored?.1:1,p.bare);
       }
       pos.addScaledVector(vel,dt);
       pos.x+=env.wind[0]*dt*p.wind;

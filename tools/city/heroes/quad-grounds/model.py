@@ -148,7 +148,7 @@ def furniture():
     for px, py in ((378, 797), (406, 793), (632, 779), (724, 808), (787, 799), (814, 797), (1136, 766), (1155, 802), (1433, 770), (1513, 714), (1571, 703)): x, y = at(px, py); lo, hi = (-14.9, -3.6) if x < 10 else (-12.8, -6.2); y = hi - 0.6 if y > -8 else lo + 0.6; s.bin(x, y, top(x, y, y) - 0.03)
     for i in range(6): x = -4.5 + i * 2.6; s.bollard(x, 2.0, H(x, 2.0))
     # The terrain already lights the walk in pairs; these fill the student circle and the west flights.
-    for x, y in ((57.6, -1.7), (90, -1.4), (104, -14.6), (-97, -16.6), (-107.8, -16.3)): s.lamp(x, y, H(x, y), 2 if x > 50 else 1, 2, circuit="walk")
+    for x, y in ((57.6, -1.7), (90, -1.4), (104, -14.6), (-97, -16.6), (-107.8, -16.3)): s.lamp(x, y, H(x, y), 2 if x > 50 else 1, 1, circuit="walk")  # one flag each: a pair said the same words side by side
     # Brick planter before the History building, iron rails along the beds.
     x, y = L(-237, 13.0); r = 2.1; z = H(x, y); s.wall([(x + r * math.cos(math.pi / 3 * k), y + r * math.sin(math.pi / 3 * k)) for k in range(7)], z - 0.6, z + 0.62, 0.3, BRICKWALL, CAPSTONE, build="brick", step=3); s.pad(x - 1.4, y - 1.5, x + 1.4, y + 1.5, z + 0.42, 0.9, MULCH, MULCH)
     for (x0, y0), (x1, y1) in (((-14.5, 0.2), (-3.0, 0.2)), ((-12.0, -15.8), (-30.0, -15.8)), ((12, -16.0), (26.0, -16.0))):
@@ -178,8 +178,44 @@ def furniture():
 TIMBER, ROPE, STEELY, HAY = "lumber#7d6243@0.6", "canvas#a08a5c@0.4", "steel#5a5c5f@0.5", "gravelRoof#b89c55@0.4"
 
 
-def stake(m, x, y, z, h, r=0.13, point=0.35, lean=(0, 0)):
-    m.tube((x, y, z - 0.4), (x + lean[0] * (h - point), y + lean[1] * (h - point), z + h - point), r, TIMBER, 7, r * 0.92, caps=False); m.tube((x + lean[0] * (h - point), y + lean[1] * (h - point), z + h - point), (x + lean[0] * h, y + lean[1] * h, z + h), r * 0.92, "lumber#c2a06c@0.3", 7, 0.01, caps=False)
+TURNED = []
+
+
+def logs(p, origin, stakes):
+    """Logs that stand. hero.ts lays the grain along a part's own x wherever a face looks sideways, so standing logs were ringed like a cake.
+    They are drawn lying along x in a part of their own, and stand_up() turns that part upright: the same faces in the same places."""
+    m = p.mesh(origin, tag="logs"); TURNED.append((p, m))
+    for x, y, z, h in stakes: stake(m, x, y, z, h)
+
+
+def boards(p, origin, parts):
+    """The same for posts and boards that stand: (low, high, material, sides left out), given upright as everywhere else."""
+    m = p.mesh(origin, tag="logs"); TURNED.append((p, m)); lies = {"x-": "z-", "x+": "z+", "y-": "y+", "y+": "y-", "z-": "x-", "z+": "x+"}
+    for (x0, y0, z0), (x1, y1, z1), wood, skip in parts: m.box((z0, -y1, x0), (z1, -y0, x1), wood, " ".join(lies[k] for k in skip.split()))
+
+
+def stake(m, x, y, z, h, r=0.13, point=0.35):
+    """A pointed log, lying along x. hero.ts mirrors the picture between two kinds of faces; one that has a corner in each would be smeared, so it is cut there."""
+    turn = lambda i: (0.0, math.cos(2 * math.pi * i / 7), math.sin(2 * math.pi * i / 7)); at = lambda up, n, q: (up, -y + n[1] * q, x + n[2] * q); mix = lambda n, o, t: tuple(i + (j - i) * t for i, j in zip(n, o))
+    for i in range(7):
+        n, o = turn(i), turn(i + 1); parts = [(n, o)]
+        for k in (1, -1):
+            g, e = n[1] + k * n[2], o[1] + k * o[2]; c = mix(n, o, g / (g - e)) if g * e < 0 else None
+            if c and c[1] < 0 < k * c[2]: parts = [(n, c), (c, o)]
+        for f, l in parts:
+            steep = abs(f[1] + l[1]) > abs(f[2] + l[2]); lit = [(0, q[1] * (1 if steep else 0.999), q[2] * (0.999 if steep else 1)) if len(parts) > 1 and q is parts[0][1] else q for q in (f, l)]
+            for z0, z1, r0, r1, wood in ((z - 0.4, z + h - point, r, r * 0.92, TIMBER), (z + h - point, z + h, r * 0.92, 0.01, "lumber#c2a06c@0.3")):
+                m.face([at(z0, f, r0), at(z0, l, r0), at(z1, l, r1), at(z1, f, r1)], wood, add(f, l), [lit[0], lit[1], lit[1], lit[0]])
+
+
+def stand_up():
+    """The kit only moves its parts. This turns those of logs() upright, in the file it has just written."""
+    names = {f"{p.name}:{list(p.meshes.values()).index(m)}" for p, m in TURNED}; out = HERE / "model.glb"; data = out.read_bytes()
+    size = int.from_bytes(data[12:16], "little"); doc = json.loads(data[20:20 + size]); rest = data[20 + size:]; found = [n for n in doc["nodes"] if n.get("name") in names]
+    assert len(found) == len(names), "a part of the palisade is missing"
+    for n in found: n["rotation"] = [math.sqrt(0.5), math.sqrt(0.5), 0, 0]  # x goes up
+    text = json.dumps(doc, separators=(",", ":")).encode(); text += b" " * (-len(text) % 4)
+    out.write_bytes(data[:8] + (20 + len(text) + len(rest)).to_bytes(4, "little") + len(text).to_bytes(4, "little") + b"JSON" + text + rest)
 
 
 def timber_wall():
@@ -190,26 +226,26 @@ def timber_wall():
         for i in range(n):
             a, b = y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n; g = H(X, (a + b) / 2)
             def draw(m, w, d, h, a=a, b=b, g=g):
-                k = round(w / 0.27)
-                for j in range(k): u = -w / 2 + w * (j + 0.5) / k; stake(m, u, (j * 37 % 5 - 2) * 0.012, -h / 2, h - (j * 53 % 7) * 0.05)
                 for zz in (-h / 2 + 1.0, h / 2 - 0.9): m.box((-w / 2, -0.24, zz - 0.09), (w / 2, -0.12, zz + 0.09), TIMBER)
-            c = (a + b) / 2; s.block(X - (b - a) / 2, c - 0.14, X + (b - a) / 2, c + 0.14, g - 0.1, z + tall, TIMBER, kind="wall", build="woodPost", turn=math.pi / 2, set_=S, draw=draw)
+            c = (a + b) / 2; w, h = b - a, z + tall - g + 0.1; k = round(w / 0.27); p = s.block(X - (b - a) / 2, c - 0.14, X + (b - a) / 2, c + 0.14, g - 0.1, z + tall, TIMBER, kind="wall", build="woodPost", turn=math.pi / 2, set_=S, draw=draw)
+            logs(p, (X, c, (g - 0.1 + z + tall) / 2), [(-w / 2 + w * (j + 0.5) / k, (j * 37 % 5 - 2) * 0.012, -h / 2, h - (j * 53 % 7) * 0.05) for j in range(k)])
     GATE = (-22.6, -18.8); fence(-31.6, GATE[0] - 0.5); fence(GATE[1] + 0.5, -15.9)
     zg = top(X, *GATE)
     for y in (GATE[0] - 0.25, GATE[1] + 0.25):  # gate towers' posts
-        s.block(X - 0.25, y - 0.25, X + 0.25, y + 0.25, zg - 0.2, zg + 5.2, TIMBER, kind="column", build="woodPost", set_=S, draw=lambda m, w, d, h: (m.box((-0.22, -0.22, -h / 2 - 0.3), (0.22, 0.22, h / 2), TIMBER, "z-"), m.lathe([(0.34, h / 2), (0.0, h / 2 + 0.5)], (0, 0, 0), "lumber#5f4a33@0.6", 4)))
+        p = s.block(X - 0.25, y - 0.25, X + 0.25, y + 0.25, zg - 0.2, zg + 5.2, TIMBER, kind="column", build="woodPost", set_=S, draw=lambda m, w, d, h: (m.lathe([(0.34, h / 2), (0.0, h / 2 + 0.5)], (0, 0, 0), "lumber#5f4a33@0.6", 4),))
+        boards(p, (X, y, zg + 2.5), [((-0.22, -0.22, -3.0), (0.22, 0.22, 2.7), TIMBER, "z-")])
     beam = kit.panel("gate.beam", "parapet", "woodPost", (X, sum(GATE) / 2, zg + 4.4), math.pi / 2, 0, (4.6, 0.4, 0.4), 1, set=S, supports=f"block.{s.count - 1},block.{s.count}"); beam.mesh().box((-2.3, -0.2, -0.2), (2.3, 0.2, 0.2), TIMBER)
     for k, (y, d) in enumerate(((GATE[0], 1), (GATE[1], -1))):  # two leaves, swung back so that a player can pass
         a = math.radians(68) * d; w = 1.85; c = (X - 0.5 * w * math.sin(abs(a)), y + d * 0.5 * w * math.cos(a), zg + 1.85)
         p = kit.panel(f"gate.leaf{k}", "door", "woodDoor", c, math.atan2(d * math.cos(a), -math.sin(abs(a))), 0, (w, 3.6, 0.16), 0, set=S, supports=f"block.{s.count - 1 + k}", health=900, surface="wood"); m = p.mesh()
-        for j in range(7): u = -w / 2 + w * (j + 0.5) / 7; m.box((u - 0.125, -0.05, -1.8), (u + 0.125, 0.05, 1.75 - (j * 29 % 5) * 0.03), "lumber#8a6d49@0.55")
+        boards(p, c, [((-w / 2 + w * (j + 0.5) / 7 - 0.125, -0.05, -1.8), (-w / 2 + w * (j + 0.5) / 7 + 0.125, 0.05, 1.75 - (j * 29 % 5) * 0.03), "lumber#8a6d49@0.55", "") for j in range(7)])
         for zz in (-1.2, 1.1): m.box((-w / 2, 0.05, zz - 0.1), (w / 2, 0.12, zz + 0.1), TIMBER); m.box((-w / 2, -0.07, zz - 0.04), (w / 2, -0.05, zz + 0.04), STEELY)
         m.beam((-w / 2 + 0.1, 0.09, -1.1), (w / 2 - 0.1, 0.09, 1.0), 0.05, 0.16, TIMBER, up=(0, 1, 0))
     for y0, y1 in ((-30.4, -25.2),):  # fighting step on the west side
         zf = zg + 1.6; ps = []
         for x in (X - 0.5, X - 2.0):
             for y in (y0 + 0.2, y1 - 0.2):
-                p = kit.panel(s.name("prop"), "column", "woodPost", (x, y, (0.2 + zf - 0.14) / 2), 0, 0, (0.18, zf - 0.34, 0.18), 0, set=S); ps.append(p.name); p.mesh((0, 0, 0)).box((x - 0.09, y - 0.09, H(x, y) - 0.4), (x + 0.09, y + 0.09, zf - 0.14), TIMBER, "z- z+")
+                p = kit.panel(s.name("prop"), "column", "woodPost", (x, y, (0.2 + zf - 0.14) / 2), 0, 0, (0.18, zf - 0.34, 0.18), 0, set=S); ps.append(p.name); boards(p, (x, y, 0), [((-0.09, -0.09, H(x, y) - 0.4), (0.09, 0.09, zf - 0.14), TIMBER, "z- z+")])
         p = kit.slab(s.name("step"), X - 2.15, y0, X - 0.35, y1, zf, 0.14, "woodFloor", 1, "planks#8b6c47@0.6", "planks#6d5437@0.6", edge=TIMBER, inside=False, supports=",".join(ps), set=S)
         yc = (y0 + y1) / 2; g = H(X - 4.5, yc); s.steps((X - 2.15 - (zf - g) / 0.70, yc, g), (X - 2.15, yc, zf), 1.3, 8, "planks#8b6c47@0.6", TIMBER, set_=S)
     for y in (GATE[0] - 0.25, GATE[1] + 0.25): standard(kit, s, (X, y, zg + 5.1), 2.6, S, support="gate.beam")
@@ -313,4 +349,4 @@ def far(m):
 
 paving(); levels(); furniture(); timber_wall(); camp(); engines(); horses()
 for n, (x, y), note in (("Middle of the Quad, low point", (0, -8), "flat, 12 wide"), ("Stallions plaza", (-86, -14), ""), ("Foot of the west flights", (-101.5, -22.5), "two flights up, then Alkek's"), ("Foot of the student circle steps", (60, -8.6), ""), ("Between the twin flights and Old Main", (100, -8), ""), ("Head of the walk, Old Main plaza", (156, -8), ""), ("Lane between History and Comal", (6, 10), "way north"), ("Gap between Evans and Flowers", (18, -30), "way south to the Bobcat Trail")): kit.place("The walk", n, (x, y, top(x, y - 0.5, y + 0.5)), note)
-kit.far.append(far); kit.write()
+kit.far.append(far); kit.write(); stand_up()

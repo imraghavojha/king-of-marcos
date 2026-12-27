@@ -170,6 +170,10 @@ export const evening = {
     m.tube(strap, [[-0.168, -0.262, 0.01], [-0.09, -0.12, 0.012], [-0.012, -0.004, 0.006], [0.012, -0.004, -0.006], [0.09, -0.13, -0.006], [0.172, -0.262, -0.002]], 0.012, 5, 20);
     for (const [x, y, d] of [[-0.168, -0.3, 0.104], [0.176, -0.281, 0.05]]) m.at([x, y, 0.003], [0, 0, x < 0 ? 0.85 : -0.55], () => m.turn(strap, [0, 0, 0], [[d / 2 - 0.002, -0.009], [d / 2 + 0.004, -0.007], [d / 2 + 0.004, 0.007], [d / 2 - 0.002, 0.009]], 12));
   }),
+  /** Same strap origin as oxHorn. The stake and its peg stay behind when this is taken. */
+  hungHorn: thing('stand', [0.467, 0.431, 0.118], (m) => {
+    m.at([0, 1.32, -0.16], [0, 0, 0], () => evening.oxHorn.draw(m));
+  }),
   /** A painted sheet that somebody meant to unroll at half-time, 1.5 m, tied twice. Lies along x. */
   bannerRoll: thing('stand', [1.524, 0.127, 0.193], (m) => {
     const cloth = look('cloth', (x, y, z) => (Math.sin(x * 9) * Math.sin(Math.atan2(y - 0.065, z) * 3 + x * 5) > 0.45 ? 0xa8362c : Math.sin(x * 60 + y * 90) > 0.8 ? 0xb8b0a0 : 0xcac3b2), { edge: 0, under: 0xe0dacc });

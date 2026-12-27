@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu';
 import { tsl } from '../../render/tsl.ts';
+import { outside } from '../inside.ts';
 import { api,shared,scan,finish,asClass,type Scans } from './finish.ts';
 
 // Vertical cast faces carry timber grain across adjacent spans. Road lines,
@@ -50,5 +51,7 @@ export function masonry(set:Scans){
     const dusk=float(1).sub(api.environment.solarDirection.y.smoothstep(-.04,.035));
     mat.emissiveNode=api.nits(0xffdbab,asClass(kind,5).mul(dusk).mul(api.poweredNode(ends)).mul(7600));
   }
+  // A railing or a path that a travelling room passes over is not in that room.
+  const free=outside();if(free)mat.maskNode=free;
   return finish(mat,f.c.a.sub(line.mul(.26)),.75,.8,asphalt.mul(.55));
 }

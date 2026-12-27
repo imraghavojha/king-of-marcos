@@ -74,17 +74,20 @@ const offset=(set:Scans,cell:Node)=>texture(set.macro,cell.mul(.0731)).level(0).
 /** How far `sampleGround` moves the scan at this place. */
 export const moved=(set:Scans,p:Node)=>offset(set,patch(p));
 /** `flat` is the place before relief moved it. The size of a pixel and the patches are taken from there, because the moved one has edges. */
-export function sampleGround(set:Scans,p:Node,layer:Node,regular:Node,edge:Node,flat:Node=p){
+/** `edge` is where the second reading shows the ground `under` this one instead of the same again. `share` is how much of that comes through, half where two soils meet. */
+export function sampleGround(set:Scans,p:Node,layer:Node,regular:Node,edge:Node,flat:Node=p,under:Node=float(0),share:Node=float(0)){
   const grid=flat.mul(.295),center=patch(flat);
   const weight=grid.sub(center).abs();
   const cross=weight.x.max(weight.y).smoothstep(.16,.48);
   const uv=p.mul(.5);
   const dx=flat.mul(.5).dFdx(),dy=flat.mul(.5).dFdy();
   const a=scan(set,uv.add(offset(set,center).mul(float(1).sub(regular))),layer,dx,dy);
-  const b=scan(set,uv.add(offset(set,grid.floor()).mul(float(1).sub(regular))),edge.select(0,layer),dx,dy);
+  const b=scan(set,uv.add(offset(set,grid.floor()).mul(float(1).sub(regular))),edge.select(under,layer),dx,dy);
   // Use a height-biased fade to keep stones and leaves defined.
   const t=cross.add(b.c.a.sub(a.c.a).mul(cross.mul(float(1).sub(cross)).mul(2))).clamp();
-  const fade=edge.select(0,t);
+  // The higher grain wins, by the same rule from both sides, so the line where first and second change places does not show.
+  const between=share.add(b.c.a.sub(a.c.a).mul(share.mul(share.oneMinus())).mul(3)).clamp();
+  const fade=edge.select(between,t);
   return {c:mix(a.c,b.c,fade),n:mix(a.n,b.n,fade),ground:b};
 }
 export function perturb(xy:Node,strength:Node){

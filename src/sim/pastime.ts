@@ -4,6 +4,7 @@ import type { Vec3 } from '../shared/types.ts';
 import { doing, gesture, type Gesture } from './gesture.ts';
 import { turnTo } from './lure.ts';
 import { pose, poses } from './roles.ts';
+import { groupOf } from './entrance.ts';
 import { anim, unit as U, type State } from './state.ts';
 
 // What soldiers do of their own accord, before they notice anybody and between two attacks: they warm their hands, drag a chest,
@@ -288,7 +289,7 @@ const ordinary = (g: Game, i: number) => {
 };
 /** A group its mission calls by name has something to do in it. */
 const own = (g: Game, q: Squad) => {
-  const name = g.s.army.groups[g.s.army.group[q.first]] ?? '',
+  const name = g.s.army.groups[groupOf(g, q)] ?? '',
     act = g.mission.acts?.[q.act];
   if (!act || !name.startsWith(act.id + '/')) return !!act?.population?.some((p) => p.id === name && p.pastime);
   return name.endsWith('/street') || !act.population?.some((p) => p.id === name);
