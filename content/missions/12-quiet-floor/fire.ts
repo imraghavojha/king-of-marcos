@@ -7,7 +7,7 @@ import { inside } from '../../../src/sim/region.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { along, alarmed, own, slot, step as paces, wayTo } from './ears.ts';
 import { things } from './life.ts';
-import { readers, wayDown } from './door.ts';
+import { apart, readers, wayDown } from './door.ts';
 import { DOWN } from './places.ts';
 import { at, CANE, CANE_IN, CANE_ON, DESK, DOMINO, fireAreas, FIVE, FOUR, HOLE, inWell, LEADS, ROWS, SEVEN, SHEET, SIX, STANDS, T } from './well.ts';
 
@@ -45,11 +45,11 @@ export const climbs: Big = {
     { id: 'beam', after: 3, place: 'doorway', when: (c) => passed(c) && minds(c), atMost: 12, matters: box(-19.5, -11.2, SEVEN + 1.8, [1.4, 2.1, 2.8], 1), stand: STANDS.door, late: STANDS.door, behind: 'west', men: 'busy', actions: [cue('fire/beam'), { piece: 'beam', do: 'start', in: 1 }] },
     { id: 'spark', after: 4.2, when: minds, atMost: 12, matters: { on: 'spark', at: [0, 0, 0], half: [1.4, 1.3, 1.4], pull: 1, wider: 4 }, stand: STANDS.door, late: STANDS.door, behind: 'scribes', men: 'busy', actions: [cue('fire/out'), { piece: 'shut', do: 'start', in: 1 }, words.shut] },
     // The middle of the house, with everything on it that they have finished.
-    { id: 'far', after: 3.4, place: 'brink', when: minds, atMost: 12, lost: 9, matters: box(0.9, 2, SEVEN + 1.3, [2.2, 2.3, 3.6], 1, 6), stand: STANDS.brink, late: STANDS.brink, behind: 'passage', men: 'busy', actions: [cue('fire/far'), { piece: 'far7', do: 'start' }, ...['stack0', 'stack1', 'stack2'].map((piece): Action => ({ piece, do: 'start' })), { piece: 'far6', do: 'start', in: T.far + T.six }, { piece: 'far5', do: 'start', in: T.far + T.five }] },
-    { id: 'banner', after: 5, when: minds, atMost: 9, matters: box(0.9, -5.6, SEVEN + 1.5, [1.5, 1.7, 1.4], 1, 6), stand: STANDS.brink, late: STANDS.brink, men: 'busy', actions: [cue('fire/near'), { piece: 'near7', do: 'start' }, { piece: 'near6', do: 'start', in: T.near + T.six }, { piece: 'near5', do: 'start', in: T.near + T.five }, words.cloth] },
+    { id: 'far', unassisted: true, after: 3.4, place: 'brink', when: minds, atMost: 12, matters: box(0.9, 2, SEVEN + 1.3, [2.2, 2.3, 3.6], 1, 6), stand: STANDS.brink, late: STANDS.brink, behind: 'passage', men: 'busy', actions: [cue('fire/far'), { piece: 'far7', do: 'start' }, ...['stack0', 'stack1', 'stack2'].map((piece): Action => ({ piece, do: 'start' })), { piece: 'far6', do: 'start', in: T.far + T.six }, { piece: 'far5', do: 'start', in: T.far + T.five }] },
+    { id: 'banner', unassisted: true, after: 5, when: (c) => minds(c) && crew(c).every(p => inWell(p.position)[1] < HOLE.north - 0.45), atMost: 9, matters: box(0.9, -5.6, SEVEN + 1.5, [1.5, 1.7, 1.4], 1, 6), stand: STANDS.brink, late: STANDS.brink, men: 'busy', actions: [cue('fire/near'), { piece: 'near7', do: 'start' }, { piece: 'near6', do: 'start', in: T.near + T.six }, { piece: 'near5', do: 'start', in: T.near + T.five }, words.cloth] },
     // Past three floors, and at each of them the shelves come over the edge.
-    { id: 'slide', after: 2.4, when: (c) => sliding(c, 'cloth'), atMost: 10, matters: box(0.4, 3.4, SIX - 1, [2.2, 5.6, 9], 1, 9, 0.6), men: 'busy', actions: [cue('fire/slide')] },
-    { id: 'smoke', after: 1, when: arrives, atMost: 3.4, matters: { on: 'cane', at: [0, 1.1, 0.4], half: [1, 1.1, 1.6], pull: 1, wider: 2 }, stand: STANDS.five, late: STANDS.five, men: 'busy', actions: [cue('fire/smoke'), { piece: 'cane', do: 'start' }, words.hand] },
+    { id: 'slide', unassisted: true, after: 2.4, when: (c) => crew(c).some(p => p.stunt?.kind === 'belay'), atMost: 10, late: STANDS.brink, matters: box(0.4, 3.4, SIX - 1, [2.2, 5.6, 9], 1, 9, 0.6), men: 'busy', actions: [cue('fire/slide')] },
+    { id: 'smoke', unassisted: true, after: 1, when: acrossBanner, matters: { on: 'cane', at: [0, 1.1, 0.4], half: [1, 1.1, 1.6], pull: 1, wider: 2 }, stand: STANDS.five, late: STANDS.five, men: 'busy', actions: [{ course: 'cloth', open: false }, cue('fire/clear'), cue('fire/smoke'), { piece: 'cane', do: 'start' }, words.hand] },
     { id: 'rows', after: 5.4, place: 'corner', when: minds, atMost: 12, matters: box(-8, 16, FIVE + 1.4, [2.6, 1.5, 1.6], 1, 5), stand: STANDS.corner, late: STANDS.corner, behind: 'landed', men: 'busy', actions: [cue('fire/rows'), ...ROWS.map((_, k): Action => ({ piece: 'row' + k, do: 'start', in: DOMINO * k }))] },
     { id: 'cane', after: 4.4, when: minds, atMost: 12, matters: { on: 'cane', at: [0, 1.1, 0], half: [1.1, 1.1, 1.1], pull: 1, wider: 2 }, late: STANDS.between, men: 'busy', actions: [cue('fire/cane'), { piece: 'cane', do: 'then' }] },
     // Four metres and forty, onto a cloth that two men hold who have never dropped anything.
@@ -92,16 +92,14 @@ function watched(c: C) {
 
 // ---- Players
 const crew = (c: C) => c.players.filter((p) => p.health > 0);
-const swept = (c: C, p: PlayerState, line?: string) => p.stunt?.kind === 'swept' && (!line || host(c).world.course!.def.lines![p.stunt.on].id === line);
-const sliding = (c: C, line: string) => crew(c).some((p) => swept(c, p, line));
 const landed = (p: PlayerState) => !p.stunt && p.stance !== 'air' && Math.abs(p.velocity[1]) < 2;
 const level = (p: PlayerState, y: number) => Math.abs(p.position[1] - y) < 1;
 const down = (c: C, y: number) => crew(c).every((p) => landed(p) && level(p, y));
-/** All are on floor 5, or the first has stood there for a moment and the others are on their way. He has the hole behind him, and what happens there he does not see. */
-function arrives(c: C) {
-  const { counters } = c, first = crew(c).some((p) => landed(p) && level(p, FIVE));
-  counters['fire/first'] = first ? (counters['fire/first'] ?? 0) + 1 : 0;
-  return down(c, FIVE) || (counters['fire/first'] > 20 && crew(c).every((p) => swept(c, p, 'cloth') || level(p, FIVE)));
+/** Give a straggler the same crossing as the first man. If somebody has already
+ * fallen through the lower floor, the others can still reach the next checkpoint. */
+function acrossBanner(c: C) {
+  return down(c, FIVE) || (since(c, 'fire/slide') >= 16 && crew(c).every(p =>
+    p.position[1] < FIVE + 1 && p.stunt?.kind !== 'belay'));
 }
 /** Among the others again, in the blink of an eye. */
 function haul(c: C, p: PlayerState, to: Vec3, look: Vec3) {
@@ -116,11 +114,11 @@ function haul(c: C, p: PlayerState, to: Vec3, look: Vec3) {
 }
 /** An order to sweep counts 0.4 s later. Where he will be by then. */
 const soon = (p: PlayerState): Vec3 => [p.position[0] + p.velocity[0] * 0.4, p.position[1] + (p.stance === 'air' ? p.velocity[1] * 0.4 - 0.8 : 0), p.position[2] + p.velocity[2] * 0.4];
-function take(c: C, p: PlayerState, line: 'cloth' | 'jump') {
+function take(c: C, p: PlayerState, line: 'jump') {
   const key = `fire/${line}/${p.id}`;
   if (p.stunt || since(c, key) >= 0 && since(c, key) < 0.7) return;
   c.counters[key] = c.tick;
-  c.act({ sweep: line, near: soon(p), radius: p.position[1] < (line === 'cloth' ? SEVEN : FIVE) - 0.5 ? 4 : 1.6 });
+  c.act({ sweep: line, near: soon(p), radius: p.position[1] < FIVE - 0.5 ? 4 : 1.6 });
   c.act(cue(`fire/${line}`));
 }
 /** Heat. It drives him on, and it never kills him. */
@@ -143,11 +141,6 @@ function pulled(c: C, p: PlayerState, i: number, u: number, v: number) {
     if (c.big === 'nods' && v < -9.4) to(STANDS.list, DESK);
     if (c.big === 'beam' && t('beam') < 1 && (u < -18.4 || (v > -7.6 && idle > 0.3))) to(STANDS.door, at(-19.6, -11.2, SEVEN));
     if (c.big === 'spark' && t('out') > 0.3 && idle > 0.3 && v > -8) to(STANDS.door, at(-6, -10.6, SEVEN));
-    if (c.big === 'spark' && t('out') > 3 && idle > 1 && u < -6) to(STANDS.brink, at(0.9, 3, SEVEN));
-    if (c.big === 'far' && t('far') > 0.4 && idle > 0.3 && u < -6) to(STANDS.brink, at(0.9, 3, SEVEN));
-  } else if (c.big === 'smoke' && level(p, FIVE)) {
-    if (v < 6) to(STANDS.five, at(-2, 17, FIVE));
-    if (v < 12.4 && idle > 1 && t('smoke') > 3.4) to(STANDS.corner, at(-9, 15.6, FIVE));
   } else if (c.big === 'sheet' && level(p, FIVE)) {
     if (v > 6 && t('sheet') > 0.4) to(STANDS.ledge, SHEET);
   } else if (c.big === 'cane' && level(p, FIVE)) {
@@ -156,20 +149,21 @@ function pulled(c: C, p: PlayerState, i: number, u: number, v: number) {
   }
 }
 function players(c: C) {
-  const n = reached(c), is = (id: string) => c.big === id, t = (key: string) => since(c, 'fire/' + key);
+  const n = reached(c), t = (key: string) => since(c, 'fire/' + key);
+  // Start reaching nine ticks before the first seam is taut. Waiting until it
+  // takes weight loses anyone already falling with the floor.
+  if (past(c, 'banner') && !past(c, 'smoke') && t('near') >= 1.5 && mark(c, 'fire/reach')) {
+    c.act({ course: 'cloth', open: true });
+    c.act(cue('fire/cloth'));
+  }
+  // The first ones down can already see the man with the cane beyond the
+  // corner. Give them somewhere to go while the last one gets a grip.
+  if (c.big === 'slide' && crew(c).some(p => level(p, FIVE) && inWell(p.position)[1] >= 12.4))
+    mark(c, 'fire/atCorner');
   crew(c).forEach((p, i) => {
     pulled(c, p, i, ...inWell(p.position));
     const [u, v] = inWell(p.position), y = p.position[1], over = u > HOLE.west && u < HOLE.east && v > HOLE.north && v < HOLE.south;
-    if (past(c, 'far') && !past(c, 'banner') && !past(c, 'slide')) {
-      // Ahead of it, on the field that goes. Somebody has him by the collar.
-      if (y < SEVEN - 1.2 || (v > HOLE.north + 0.2 && u > HOLE.west - 0.2 && !p.stunt)) haul(c, p, STANDS.brink[i % 4], at(0.9, 3, SEVEN));
-    } else if (past(c, 'banner') && !past(c, 'smoke') && y > FIVE + 1.4) {
-      // Whoever runs at it has it. Whoever falls gets hold of it. And under whoever does neither the last of the floor goes.
-      const late = is('slide') && t('slide') > 0.6 + 0.35 * i, near = t('near') > (minds(c) ? 1.9 : 5) && level(p, SEVEN) && v > HOLE.north - 1.1 && u > -2.6 && u < 4.2;
-      if (near || late || (over && y < SEVEN - 0.6)) take(c, p, 'cloth');
-    } else if (past(c, 'smoke') && !past(c, 'sheet')) {
-      if (y < FIVE - 1.2) haul(c, p, (is('cane') ? STANDS.ledge : STANDS.five)[i % 4], at(-3, 14, FIVE));
-    } else if (past(c, 'sheet') && !past(c, 'pages') && y > FOUR + 1.4) {
+    if (past(c, 'sheet') && !past(c, 'pages') && y > FOUR + 1.4) {
       const near = t('sheet') > 2 && level(p, FIVE) && u > -2.9 && u < 0 && v > 0.8 && v < 5.4, late = level(p, FIVE) && t('sheet') > (c.counters['fire/rests/' + p.id] > 30 ? 2.6 : 7) + 0.6 * i;
       if (near || (over && y < FIVE - 0.4)) take(c, p, 'jump');
       else if (late && !p.stunt) { haul(c, p, STANDS.ledge[0], SHEET); take(c, p, 'jump'); }
@@ -190,7 +184,20 @@ const master = (c: C): One[] => { const him = c.boss('archivist'), i = him ? hos
 /** Hand on shoulder. If somebody has killed the blind man, a novice goes in front with his handbell, and knows it almost as well. */
 const chain = (c: C): One[] => [...master(c), ...alive(c, 'novice/0'), ...alive(c, 'life/sleeper/0'), ...alive(c, 'copyists'), ...alive(c, 'novice/1')];
 /** The two with the chest. If one of them is dead, whoever comes by. */
-const holders = (c: C): One[] => ['life/chest/0', 'life/chest/1', 'life/exam/0', 'life/chess/0', 'monk/reader', 'monk/rounds', 'monk/ink', 'monk/ringer', 'life/priest/0', 'monk/atlas', 'monk/tongues'].flatMap((id) => alive(c, id)).slice(0, 2);
+const holders = (c: C): One[] => {
+  const all = ['life/chest/0', 'life/chest/1', 'life/exam/0', 'life/chess/0', 'monk/reader', 'monk/rounds', 'monk/ink', 'monk/ringer', 'life/priest/0', 'monk/atlas', 'monk/tongues'].flatMap((id) => alive(c, id));
+  // Once two have the sheet it is those two. Nobody comes out of nothing into the place of a dead man.
+  return c.counters['fire/holds'] ? all.filter(({ i }) => c.counters['fire/holds/' + host(c).s.army.view.id[i]] !== undefined) : all.slice(0, 2);
+};
+/** Everybody keeps the number he got first, by his id. When one of them dies the others stay where they are, and nobody moves up into his place. */
+function numbered(c: C, key: string, list: One[]): (One & { k: number })[] {
+  const n = c.counters, { id } = host(c).s.army.view;
+  return list.map((o) => {
+    const mine = `${key}/${id[o.i]}`;
+    if (n[mine] === undefined) { n[mine] = n[key] ?? 0; n[key] = n[mine] + 1; }
+    return { ...o, k: n[mine] };
+  });
+}
 const keep = (c: C) => [...chain(c), ...holders(c), ...alive(c, 'life/novice/0')];
 function stands(c: C, i: number, to: Vec3, how: keyof typeof anim, looks?: Vec3) {
   const g = host(c), v = g.s.army.view, a = anim[how];
@@ -224,7 +231,7 @@ function scribes(c: C) {
     return;
   }
   if (past(c, 'smoke')) return;
-  for (const [k, { i }] of all.entries()) {
+  for (const { i, k } of numbered(c, 'fire/runs', all)) {
     own(c, i);
     const v = host(c).s.army.view, key = 'fire/scribe/' + v.id[i], t = since(c, 'fire/line') - 0.4 - 0.25 * k;
     if (t < 0) { stands(c, i, [v.x[i], v.y[i], v.z[i]], 'shout'); continue; }
@@ -243,14 +250,18 @@ function blindLeads(c: C) {
   // He waits at the edge until the last of them has heard where to go. Then he goes on with his own.
   if (past(c, 'sheet') && since(c, 'fire/sheet') > 1.4) mark(c, 'fire/gone');
   const d = led(c), v = host(c).s.army.view, on = d < HEAD + IN + ON - 0.05 || since(c, 'fire/gone') >= 0, all = chain(c);
+  // Whoever has come to the end of it goes on towards the stair. They waited there for the last one, all in the same spot.
+  const way = [...CANE, ...wayTo(c, CANE[CANE.length - 1], STAIR).slice(1)];
   all.forEach(({ i }, k) => {
-    const place = along(CANE, Math.max(0, Math.min(ALL, d - 1.05 * k)));
+    // One step behind the other. When one of them falls, those behind him close up walking, not in one jump.
+    const key = 'fire/behind/' + v.id[i], behind = c.counters[key] ?? 1.05 * k, close = Math.max(-0.04, Math.min(0.04, 1.05 * k - behind)), place = along(way, Math.max(0, d - behind - close));
+    c.counters[key] = behind + close;
     own(c, i);
     v.pose[i] = 3;
     [v.x[i], v.y[i], v.z[i]] = place.at;
     if (!place.end) v.yaw[i] = place.yaw;
     if (!on && k === 0) v.yaw[i] = Math.atan2(place.at[0] - SHEET[0], place.at[2] - SHEET[2]);
-    v.anim[i] = !on && k === 0 ? anim.point : on ? anim.walk : anim.cower;
+    v.anim[i] = !on && k === 0 ? anim.point : on || Math.abs(close) > 0.001 ? anim.walk : anim.cower;
     v.phase[i] = ((c.tick + k * 7) / 26) % 1;
   });
   // Iron on concrete, left, right. All week it meant: stand still. Now it means: this way.
@@ -259,27 +270,29 @@ function blindLeads(c: C) {
 }
 function carriers(c: C) {
   if (!past(c, 'smoke')) return;
-  holders(c).forEach(({ i }, k) => stands(c, i, at(1 + (k ? 1.9 : -1.75), 3.8, FOUR), past(c, 'pages') ? 'kneel' : 'brace', SHEET));
-  if (sliding(c, 'jump') && mark(c, 'fire/caught')) c.act(words.caught);
+  numbered(c, 'fire/holds', holders(c)).forEach(({ i, k }) => stands(c, i, at(1 + (k ? 1.9 : -1.75), 3.8, FOUR), past(c, 'pages') ? 'kneel' : 'brace', SHEET));
+  if (crew(c).some((p) => p.stunt?.kind === 'swept' && host(c).world.course!.def.lines![p.stunt.on].id === 'jump') && mark(c, 'fire/caught')) c.act(words.caught);
 }
 
 // ---- Outside. They sit in the grass with what they have carried out, and count each other.
 /** Where they sit: two loose rows round the bags, a good step apart. Drawn by 12-fire.ts once the soldiers are gone. */
-export const SEATS: Vec3[] = Array.from({ length: 14 }, (_, k) => { const a = -1.5 + 0.5 * (k % 7) + (k > 6 ? 0.25 : 0), r = k > 6 ? 7 : 4.9; return [-336 + r * Math.cos(a), -4, 42 + r * Math.sin(a)]; });
+/** Two of them would sit in the low brick wall that runs through the grass there. */
+const BESIDE: Record<number, Vec3> = { 1: [-334.5, -4, 38.8], 7: [-337.7, -4, 36.4] };
+export const SEATS: Vec3[] = Array.from({ length: 14 }, (_, k) => { const a = -1.5 + 0.5 * (k % 7) + (k > 6 ? 0.25 : 0), r = k > 6 ? 7 : 4.9; return BESIDE[k] ?? [-336 + r * Math.cos(a), -4, 42 + r * Math.sin(a)]; });
 export const BAGS: Vec3 = [-336.2, -4, 42.4];
 function home(c: C) {
   if (!mark(c, 'fire/home')) return;
   c.act(cue('fire/home'));
   // Who has come out, for the stage: seat by seat.
-  chain(c).forEach((o, k) => c.act(cue(`fire/saved/${o.group === 'archivist' ? 'blind' : k}`)));
+  numbered(c, 'fire/seat', chain(c)).forEach((o) => c.act(cue(`fire/saved/${o.group === 'archivist' ? 'blind' : o.k}`)));
 }
 /** Once they are down there, and in every act after it. */
 function camp(c: C) {
   if (since(c, 'fire/home') < 0) return;
   const g = host(c), ground = (p: Vec3): Vec3 => [p[0], g.world.groundHeight(p[0], p[2], -2), p[2]], middle: Vec3 = BAGS;
   // He stands with his face to it. He is the only one who hears which shelf it is.
-  chain(c).forEach(({ i, group }, k) => { stands(c, i, ground(SEATS[k % SEATS.length]), group === 'archivist' ? 'spot' : 'idle', group === 'archivist' ? [-400, 0, 30] : middle); if (group !== 'archivist') g.s.army.view.pose[i] = 1; });
-  if (past(c, 'pages') || c.id !== 'fire') holders(c).forEach(({ i }, k) => {
+  numbered(c, 'fire/seat', chain(c)).forEach(({ i, group, k }) => { stands(c, i, ground(SEATS[k % SEATS.length]), group === 'archivist' ? 'spot' : 'idle', group === 'archivist' ? [-400, 0, 30] : middle); if (group !== 'archivist') g.s.army.view.pose[i] = 1; });
+  if (past(c, 'pages') || c.id !== 'fire') numbered(c, 'fire/holds', holders(c)).forEach(({ i, k }) => {
     // They still have the last chest to fetch. Nobody has told them to stop.
     if (c.id === 'fire' && !past(c, 'over')) return;
     stands(c, i, ground([-338.6, -4, 46.4 + 1.6 * k]), 'kneel', ground([-338.6, -4, 47.2]));
@@ -289,7 +302,7 @@ function camp(c: C) {
 const OUT = 12, INSIDE: Vec3 = [-394.2, 3.18, 29.9], OUTSIDE: Vec3 = [-394.4, 3.18, 32.3], GRASS: Vec3 = [-337.4, -4, 42.6];
 function slotted(c: C) {
   const n = c.counters, t = since(c, 'fire'), him = alive(c, 'life/novice/0')[0], given = Math.min(OUT, Math.floor(Math.max(0, t - 8) / 4)), her = c.person('returns');
-  if (him) { if (given < OUT) stands(c, him.i, INSIDE, 'operate', OUTSIDE); else c.retire(host(c).s.army.view.id[him.i]); }
+  if (him) { if (given < OUT) stands(c, him.i, INSIDE, 'operate', OUTSIDE); else c.retire(host(c).s.army.view.id[him.i], true); }
   if (him && given > (n['fire/slot'] ?? 0)) { n['fire/slot'] = given; c.act(cue('fire/slot/' + given)); }
   if (mark(c, 'fire/her')) { if (!her) c.act({ person: 'returns', kind: 'neighbour', at: OUTSIDE }); else her.position = [...OUTSIDE]; c.act({ person: 'returns', mode: 'wait' }); }
   if ((given >= OUT || !him) && mark(c, 'fire/bag')) c.act({ person: 'returns', to: GRASS, pace: 'walk' });
@@ -302,7 +315,7 @@ function students(c: C) {
   const readers = [0, 1, 2, 3].map((k) => c.person('reader/' + k));
   if (mark(c, 'fire/readers')) {
     if (!c.counters.readers) { c.counters.readers = 1; c.act({ signal: 'readers/free' }); }
-    for (let k = 0; k < 4; k++) if (readers[k]) c.act({ person: 'reader/' + k, to: STAIR, pace: 'run' });
+    for (let k = 0; k < 4; k++) if (readers[k]) c.act({ person: 'reader/' + k, to: [STAIR[0] + 1.2 * (k % 2), STAIR[1], STAIR[2] + 1.2 * (k >> 1)], pace: 'run' });
   }
   // Down the corner stairs while nobody looks. They have practised it on the wall for a week.
   if (since(c, 'fire/readers') > 3 && !past(c, 'pages') || since(c, 'fire/done') >= 0) readers.forEach((h, k) => {
@@ -389,10 +402,11 @@ export function ashes(c: C) {
     home(c);
   }
   // Nobody is left who could be seen running.
-  if (c.id !== 'names' && mark(c, 'fire/empty')) { const mine = new Set(keep(c).map((o) => o.i)), a = host(c).s.army; [...a.view.id.subarray(0, a.view.count)].forEach((id, i) => { if (a.hp[i] > 0 && !mine.has(i)) c.retire(id); }); }
+  if (c.id !== 'names' && mark(c, 'fire/empty')) { const mine = new Set(keep(c).map((o) => o.i)), a = host(c).s.army; [...a.view.id.subarray(0, a.view.count)].forEach((id, i) => { if (a.hp[i] > 0 && !mine.has(i)) c.retire(id, !/street|^door/.test(a.groups[a.group[i]] ?? '')); }); }
   camp(c);
   slotted(c);
   students(c);
+  if (c.id === 'names') apart(c);
 }
 
 /** Where one has to go now. */
@@ -401,8 +415,8 @@ export function wayFire(c: C): Vec3 {
   if (!c.big || c.big === 'nods') return STANDS.list[0];
   if (!past(c, 'beam')) return at(-15.6, -10.4, SEVEN);
   if (!past(c, 'spark')) return at(-14, -11.4, SEVEN);
-  if (!past(c, 'banner')) return STANDS.brink[0];
-  if (!past(c, 'smoke')) return at(0.8, -7.6, SEVEN);
+  if (!past(c, 'banner') || since(c, 'fire/near') < 1.7) return at(0.4, -10.75, SEVEN);
+  if (!past(c, 'smoke') && since(c, 'fire/atCorner') < 0) return STANDS.corner[0];
   if (!past(c, 'sheet')) return past(c, 'cane') && led(c) > HEAD + IN + ON - 1.5 ? STANDS.ledge[0] : piece('cane');
   return past(c, 'bell') ? STANDS.four[0] : at(-1.7, 2.9, FIVE);
 }

@@ -1,6 +1,7 @@
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { fit } from '../../../src/shared/stride.ts';
 import { eachSoldier, host, mark, since } from './host.ts';
+import { unseen } from './army.ts';
 import { apart, cue, flat, on, pressed, rest, up, violence, type C } from './small.ts';
 import { EDGE, FOOT, HATCH, HORNS, roofAt } from './ladder.ts';
 import { areas, court, inHall, HALL, WALK } from './places.ts';
@@ -19,18 +20,24 @@ const STAND = 190;
 export const SILENCE = 7;
 const theirs = (group: string | undefined) => !!group && !/^(host|home|hound|cutter|torch)/.test(group);
 /** And more of them come in, in single file, with torches, look at the clock, and stop. Between them stands the table with the button. */
+const CORNER = court(21, 0, 9);
 const FILES: { from: Vec3; way: Vec3[] }[] = [
-  { from: [628, -36.1, 79.2], way: [court(14, 0, -0.4), court(9.6, 0, -3.4)] }, { from: [625.6, -36.1, 79.2], way: [court(14, 0, -0.4), court(10, 0, 6.4)] },
-  { from: [599.6, -36.2, 44.6], way: [court(0.4, 0, -20), court(2.6, 0, -5.4)] }, { from: [599.6, -36.2, 47.4], way: [court(0.4, 0, -20), court(-5.4, 0, -7.6)] }, { from: [599.6, -36.2, 50.2], way: [court(0.4, 0, -20), court(1.8, 0, 6.6)] },
+  { from: [628, -36.1, 79.2], way: [court(14, 0, 0), court(10.6, 0, 0), court(9.6, 0, -3.4)] }, { from: CORNER, way: [CORNER, court(20, 0, 0.4), court(10.4, 0, 0.4), court(10.2, 0, 6.4)] },
+  // Round the basket, down the lane between the pens, and never into one of them.
+  ...([[44.6, [2.4, -3]], [47.4, [-4.4, -2.8]], [50.2, [0.3, 6.4]]] as const).map(([z, to]) => ({ from: [599.6, -36.2, z] as Vec3, way: [court(0, 0, -20), court(-1.7, 0, -18), court(-1.3, 0, -15), court(-1.3, 0, -4), court(to[0], 0, to[1])] })),
 ];
 /** He walks among them. Whoever runs, or strikes, is not one who waits. */
 export function among(c: C) {
   const { s } = host(c), a = s.army, v = a.view, k = c.counters;
   FILES.forEach((f, i) => {
     const id = 'torch' + i;
-    if (mark(c, id)) { c.act({ spawn: { at: f.from, unit: 'levy', count: 3, group: id, pose: 'guard', fixed: true, yaw: HALL } }); c.act({ spawn: { at: f.from, unit: 'bearer', group: id, pose: 'guard', fixed: true, yaw: HALL } }); }
-    if (since(c, id) > 0.5 + i * 0.6 && mark(c, id + '/goes')) c.act({ herd: id, way: f.way, pace: 1.9, width: 1 });
-    if (since(c, id + '/goes') > 26 && mark(c, id + '/stops')) { c.act({ herd: id, way: null }); c.act({ group: id, pose: 'guard' }); }
+    // Through an open door one sees far out. Whoever would stand in the picture from one moment to the next waits until nobody looks. If somebody keeps looking out at the east door, the first file comes round the corner as well, behind the second.
+    const far = [-1.5, 0, 1.5].every((x) => unseen(c, f.from[0] + x, f.from[1], f.from[2])), near = !i && since(c, 'torch1/goes') > 4 && [-1.5, 0, 1.5].every((x) => unseen(c, CORNER[0] + x, CORNER[1], CORNER[2]));
+    if (c.counters[id] === undefined && (far || near) && mark(c, id)) { if (!far) mark(c, id + '/corner'); for (const unit of ['levy', 'bearer'] as const) c.act({ spawn: { at: far ? f.from : CORNER, unit, count: unit === 'levy' ? 3 : 1, group: id, pose: 'guard', fixed: true, yaw: HALL } }); }
+    if (since(c, id) > 0.5 + i * 0.6 && mark(c, id + '/goes')) c.act({ herd: id, way: k[id + '/corner'] === undefined ? f.way : [CORNER, court(20, 0, 0.4), ...f.way], pace: 1.9, width: 1 });
+    // Once all are near they stop. Whoever comes to the end of his way out of sight is taken for one who has left (herd.ts), so the first of them never gets there.
+    const to = f.way.at(-1)!, ds = Array.from({ length: v.count }, (_, j) => j).filter((j) => a.group[j] === a.groups.indexOf(id) && a.hp[j] > 0).map((j) => Math.hypot(v.x[j] - to[0], v.z[j] - to[2])), there = since(c, id + '/goes') > 0 && ds.length > 0 && Math.min(...ds) < 2.2 && (Math.max(...ds) < 3.6 || Math.min(...ds) < 0.8);
+    if ((there || since(c, id + '/goes') > 26) && mark(c, id + '/stops') && k['torch/up/' + i] === undefined) { c.act({ herd: id, way: null }); c.act({ group: id, pose: 'guard' }); }
   });
   // They mind their own business until the wait is over, whichever way the last of them happens to look.
   if (k['torch0/stops'] !== undefined) for (let j = 0; j < v.count; j++) { const i = FILES.findIndex((_, n) => a.group[j] === a.groups.indexOf('torch' + n)); if (i >= 0 && k['torch/up/' + i] === undefined) a.calm[j] = k['wait/over'] === undefined ? 1 : 0; }
@@ -43,10 +50,11 @@ export function among(c: C) {
     const act = c.posture(p.id);
     if (act === 'fire' || act === 'melee') for (const x of nearest(p.position, 15, true)) wakes(x.i);
     else if (Math.hypot(p.velocity[0], p.velocity[2]) > fit(5.2) && !(since(c, 'torch/looks') < 5 && since(c, 'torch/looks') >= 0)) {
-      const [x] = nearest(p.position, 6);
+      // Once somebody turns his head. The next time he turns round: he himself, as long as he is near, and not whoever happens to stand a step nearer.
+      const close = nearest(p.position, 6, true), x = close.find((y) => y.i === k['torch/who']) ?? close[0];
       if (!x) continue;
-      // Once somebody turns his head. The next time he turns round.
       k['torch/looks'] = c.tick;
+      k['torch/who'] = x.i;
       k['torch/n'] = (k['torch/n'] ?? 0) + 1;
       cue(c, 'torch/looks');
       if (k['torch/n'] === 1) c.act(lines.slowly); else wakes(x.i);
@@ -62,6 +70,8 @@ export function button(c: C) {
 export function wait(c: C) {
   const { s } = host(c), a = s.army;
   if (mark(c, 'wait')) {
+    // Whoever was sent and is still outside, because there was no room, does not come in after the horn and begin again.
+    s.acts.sends = s.acts.sends.filter((o) => !/^night/.test(o.group));
     const names = new Set<string>();
     eachSoldier(c, (i, x, y, z) => { const p = inHall([x, y, z]), name = a.groups[a.group[i]]; if (theirs(name) && p[1] < 13) names.add(name); });
     for (const name of names) {

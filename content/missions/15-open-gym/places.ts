@@ -12,6 +12,9 @@ export const starts: Vec3[] = [start, [-1080, 18.65, 5], [-1088, 18.85, 7], [-10
 export const hall = (u: number, v: number, y = 21.09): Vec3 => [-1096.812 + 0.7133 * u - 0.7009 * v, y, 85.856 + 0.7009 * u + 0.7133 * v];
 const flat = (p: Vec3): [number, number] => [p[0], p[2]];
 
+/** The two leaves of each barred door. */
+export const GATE: Record<'front' | 'court' | 'east', Vec3[]> = { front: [[-1110.9, 22.2, 42.4], [-1108.7, 22.2, 44.6]], court: [[-1088.5, 22.6, 69.8], [-1086.8, 22.6, 71.5]], east: [[-1058.8, 22.7, 122], [-1060, 22.7, 123.7]] };
+
 export const areas = {
   // Ground of the acts
   front: polygon([[-1000, 24], [-1050, -18], [-1130, -16], [-1172, -14], [-1180, 24], [-1148, 6], [-1108, 44], [-1054, 98], [-1050, 150], [-1008, 150], [-990, 90]], 20, 5),
@@ -68,9 +71,13 @@ export const areas = {
   // Blanco
   read: spot([-1240, 17.2, 99], 9, 4),
   circle: spot([-1262, 17.6, 140], 10, 4),
+  /** On the slope below the lawn, where the way from the field and the way from the captain meet. */
+  slope: spot([-1298, 22.5, 122], 7, 3),
   /** On the roof over the middle portal. */
   banner: spot([-1326.6, 32.25, 212.59], 3),
   lawn: spot([-1284, 20.8, 194], 11, 4),
+  /** At the first of the three fires on it (15.ts), beside the way to the open portal. */
+  fire: spot([-1302, 22, 189], 5, 4),
   wing: spot([-1240, 20.4, 196], 7, 4),
   deck: spot([-1352, 17.6, 205], 9, 4),
   portal: spot([-1322.8, 23.57, 209.4], 5, 4),
@@ -83,7 +90,7 @@ export const areas = {
   road: spot([-1345, 24.2, 10], 9, 4),
   freedom: spot([-1372, 22.3, -45], 9, 4),
   bend: spot([-1400, 27.2, -110], 9, 4),
-  ridge: spot([-1472, 26.4, -188], 11, 4),
+  ridge: spot([-1472.6, 26.4, -188], 11, 4),
 };
 
 /** Where riders wait, and which way they look: at the gym, over the whole field. */

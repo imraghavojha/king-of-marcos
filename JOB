@@ -1,0 +1,2 @@
+40
+node tools/cloud/head.mjs || exit 75; bash -c $'rc=0\nTRACE=1 node --experimental-strip-types --test tests/characters/belay.test.ts tests/missions/fire-12.test.ts tests/sim/bodies.test.ts > "$OUT_DIR/test" 2>&1 || rc=1\nnpm run -s typecheck > "$OUT_DIR/types" 2>&1 || rc=1\nfor i in 4 1; do\n  node tools/zz-hem-six.mjs "$i" > "$OUT_DIR/whole$i" 2>&1 || rc=1\n  node --experimental-strip-types tests/characters/zz-hem-rig.mjs "$OUT_DIR"/sample-"$i"-* > "$OUT_DIR/rig$i" 2>&1 || rc=1\ndone\nexit "$rc"' 

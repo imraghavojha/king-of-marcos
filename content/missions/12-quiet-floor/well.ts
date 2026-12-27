@@ -153,7 +153,7 @@ export const fireCourse: CourseDef = {
     marker('cane', CANE_IN[0], run(CANE_IN[0], CANE_IN, 1.9), run(CANE_IN[0], CANE_ON, LEADS)),
   ],
   lines: [
-    { id: 'cloth', kind: 'sweep', points: CLOTH, speed: 5.6, width: 0.9 },
+    { id: 'cloth', kind: 'belay', points: CLOTH, shut: true, belay: { half: 0.994, lift: -0.08, push: 1, taut: 6.5, tail: 2.7, approach: at(0.8, -7.45, SEVEN) } },
     { id: 'jump', kind: 'sweep', points: JUMP, speed: 5.4, width: 0.5 },
   ],
 };

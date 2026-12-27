@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { CityIndex } from '../../../shared/city.ts';
+import { TICK_RATE } from '../../../shared/constants.ts';
 import { INDEX_PATH, loadCityIndex, tilePath } from '../../../shared/city-load.ts';
 import type { SimEvent, TierName, Vec3 } from '../../../shared/types.ts';
 import type { ClientContext, ClientModule } from '../../core/context.ts';
@@ -8,6 +9,9 @@ import { heroId, placePanels, setPanels } from '../../../shared/city-load.ts';
 import { city, type CityHost, type Part, type Zone } from './api.ts';
 import { isBurnt, type Dress } from './occupation.ts';
 import type { PanelSpec } from './chunks.ts';
+import { CourseBed, drawnAt } from './carry.ts';
+import { StoneWall } from './stone.ts';
+import { prepared, strikes, type Strike } from './strike.ts';
 import { Debris } from './debris.ts';
 import { createMaterials, type Materials } from './material.ts';
 import { Arena, type Field, type Lane, type Piece as ArenaPiece } from '../arena.ts';
@@ -22,7 +26,7 @@ const FADE = 0.35, INSIDE = 7;
 interface Piece { solid: ArenaPiece | null; glass: ArenaPiece | null; inside: ArenaPiece | null; far: boolean; rooms: boolean; signs: string[]; ranges: (Uint32Array | undefined)[]; parts: (Map<number, Uint32Array> | undefined)[] }
 /** Must match the names in material.ts. */
 const FIELDS: Field[] = [{ name: 'position', type: Float32Array, size: 3 }, { name: 'normal', type: Int8Array, size: 4, normalized: true }, { name: 'uv', type: Uint16Array, size: 2, normalized: true }, { name: 'tint', type: Uint8Array, size: 4, normalized: true }, { name: 'info', type: Uint8Array, size: 4, normalized: true }, { name: 'slot', type: Uint16Array, size: 2, normalized: true }];
-interface Spot { holes: Vec3[]; piece: Piece | null; asked: boolean; around: Vec3 | null; broken: Set<number>; stale: boolean; fade: number }
+interface Spot { holes: Vec3[]; piece: Piece | null; asked: boolean; around: Vec3 | null; broken: Set<number>; pending?: Set<number>; stale: boolean; fade: number }
 interface Skyline { piece: Piece; tiles: Tile[] }
 interface Tile { skyline?: Skyline; stale: number; name: string; ids: number[]; min: Vec3; max: Vec3; piece: Piece | null; asked: boolean; fade: number }
 
@@ -55,6 +59,14 @@ class Buildings implements ClientModule, CityHost {
   private skylineLeft = 1;
   private readonly changedSky = new Set<Skyline>();
   debris!: Debris;
+  // This landmark is on both ends of the crane ride. Keep its interior and cut faces
+  // ready throughout, even when the camera swings outside the near radius.
+  private craneHouse = -1;
+  private readonly walls = new Map<number, StoneWall>();
+  private readonly cut = new Set<number>();
+  private readonly falling = new Set<StoneWall>();
+  /** The big moving pieces, for the rubble that lies on them. */
+  private bed: CourseBed | null = null;
   private readonly changed = new THREE.Box3();
 
   async init(ctx: ClientContext) {
@@ -89,10 +101,22 @@ class Buildings implements ClientModule, CityHost {
       worker.onerror = (e) => console.error('City worker failed:', e.message);
       this.workers.push({ worker, busy: 0, loaded: new Set() });
     }
-    this.debris = new Debris(ctx.scene, materials.loose, ctx.tier, () => ctx.world, (building, panel) => this.spots.get(building)?.broken.has(panel) ?? false);
+    const course = ctx.level?.world.course;
+    if (course?.def.pieces?.length) this.bed = new CourseBed(course);
+    this.debris = new Debris(ctx.scene, materials.loose, ctx.tier, () => ctx.world, (building, panel) => this.spots.get(building)?.broken.has(panel) ?? false, this.bed);
     this.index.buildings.forEach((_, id) => materials.states.set(id, 2, 0.45));
     city.attach(this);
     void this.skyline();
+    if (this.bed && ctx.level?.mission.id === '14-office-hours') {
+      const id = heroId(this.index, 'landmark-ingram');
+      if (id >= 0) {
+        this.craneHouse = id;
+        const spot: Spot = { holes: [], piece: null, asked: false, around: null, broken: new Set(), stale: false, fade: 0 };
+        this.spots.set(id, spot);
+        // Let the normal loading parade see the actual meshes, including their shadow passes.
+        await this.loadNear(id, spot, null);
+      }
+    }
   }
 
   /**
@@ -210,9 +234,19 @@ class Buildings implements ClientModule, CityHost {
   private async loadNear(id: number, spot: Spot, around: Vec3 | null) {
     spot.asked = true; spot.stale = false; spot.around = around;
     const { tile } = this.index.buildings[id];
-    const rooms = around || spot.holes.length ? [...(around ? [{ at: around, radius: 20 }] : []), ...spot.holes.map((at) => ({ at, radius: 8 }))] : null;
-    const body = { kind: 'near', tile, data: null, heroes: await this.heroFiles([id], this.lane(tile), !!rooms), id, around: rooms, broken: this.gone(id), army: this.army.get(id) } satisfies Ask;
+    const rooms = id === this.craneHouse ? [] : around || spot.holes.length ? [...(around ? [{ at: around, radius: 20 }] : []), ...spot.holes.map((at) => ({ at, radius: 8 }))] : null;
+    const body = { kind: 'near', low: this.ctx.tier === 'low', tile, data: null, precut: this.bed && !this.cut.has(id) ? this.ctx.tier : undefined, heroes: await this.heroFiles([id], this.lane(tile), !!rooms), id, around: rooms, broken: this.gone(id), army: this.army.get(id) } satisfies Ask;
     const made = await this.build(body, this.lane(tile)) ?? await this.build({ ...body, heroes: await this.heroFiles([id], this.lane(tile)), data: await this.ctx.assets.buffer(tilePath(tile)) }, this.lane(tile));
+    if (made?.cuts?.length && this.ctx.level) {
+      const world = this.ctx.level.world, base = world.panelBase(id);
+      if (base !== undefined) for (const cut of made.cuts) {
+        const wall = new StoneWall(id, cut, world.boxes[base + cut.panel].panel, this.materials.solid);
+        this.walls.set(id * 65536 + cut.panel, wall);
+        this.ctx.scene.add(wall.mesh);
+        prepared(this.ctx, id, cut.panel);
+      }
+      this.cut.add(id);
+    }
     if (made && this.spots.get(id) === spot) { this.drop(spot.piece); spot.piece = this.show(made); this.blank(spot, this.gone(id)); }
     spot.asked = false;
   }
@@ -261,6 +295,9 @@ class Buildings implements ClientModule, CityHost {
         if (e < near) {
           if (!spot) this.spots.set(id, (spot = { holes: [], piece: null, asked: false, around: null, broken: new Set(), stale: false, fade: 0 }));
           const inside = e < INSIDE ? roomSpot(eye) : null;
+          // A landmark supplies its entire interior in one mesh. After a breach
+          // the rooms stay loaded, even as the camera crosses the room grid.
+          if (b.hero && spot.piece?.rooms && (id === this.craneHouse || spot.holes.length)) spot.around = inside;
           const moved = inside ? !spot.around || inside.some((v, i) => v !== spot!.around![i]) : spot.around !== null && e > INSIDE * 2;
           if (!spot.asked && (!spot.piece || spot.stale || moved)) { const s = spot; wanted.push({ d: spot.stale ? -1 : e, run: () => void this.loadNear(id, s, inside) }); }
           if (spot.piece && spot.fade < 1) { spot.fade = Math.min(1, spot.fade + dt / FADE); states.set(id, 0, spot.fade); }
@@ -269,6 +306,10 @@ class Buildings implements ClientModule, CityHost {
     }
     wanted.sort((a, b) => a.d - b.d);
     for (const w of wanted) { if (budget-- <= 0) break; w.run(); }
+    if (this.bed) { this.bed.clock = drawnAt(ctx, this.bed.course); this.bed.gone = (ctx.snapshot?.course ?? this.bed.course.state).gone; }
+    if (this.bed) for (const wall of this.falling) {
+      if (!wall.update(this.bed.clock, ctx, (at, drift) => this.debris.stoneDust(at, drift))) this.falling.delete(wall);
+    }
     this.debris.update(dt);
     this.swapMaterials(); this.arena.update();
     if (!this.changed.isEmpty()) { render.staticChanged(this.changed.clone()); this.changed.makeEmpty(); }
@@ -277,9 +318,9 @@ class Buildings implements ClientModule, CityHost {
     const spot = this.spots.get(id)!;
     spot.fade = Math.max(0, spot.fade - dt / FADE);
     this.materials.states.set(id, 0, spot.fade);
-    if (spot.fade > 0 || spot.asked) return;
+    if (spot.fade > 0 || spot.asked || id === this.craneHouse) return;
     this.drop(spot.piece); spot.piece = null;
-    if (!spot.broken.size) this.spots.delete(id);
+    if (!spot.broken.size && !spot.pending?.size) this.spots.delete(id);
   }
   /** Dissolving costs early depth rejection, so only pieces in transition use that material. */
   private swapMaterials() {
@@ -320,7 +361,7 @@ class Buildings implements ClientModule, CityHost {
     for (let p = 0; p < b.panels; p++) if (!wanted.has(p)) others.push(p);
     const middle = [0, 1, 2].map((n) => (b.min[n] + b.max[n]) / 2) as Vec3, radius = Math.hypot(...b.max.map((v, n) => v - b.min[n]));
     const data = () => this.ctx.assets.buffer(tilePath(tile));
-    const near = { kind: 'near', tile, id, around: [{ at: middle, radius }], broken: others, army: this.army.get(id) } satisfies Partial<Ask>;
+    const near = { kind: 'near', low: this.ctx.tier === 'low', tile, id, around: [{ at: middle, radius }], broken: others, army: this.army.get(id) } satisfies Partial<Ask>;
     const made = await this.build({ ...near, data: await data(), heroes: await this.heroFiles([id], lane, true) }, lane);
     const list = await this.ask({ kind: 'panels', tile, id, panels: [...panels], data: await data() }, lane);
     if (!made) return null;
@@ -346,7 +387,7 @@ class Buildings implements ClientModule, CityHost {
     if (away) { if (spot) this.blank(spot, panels); this.blankFar(this.tiles.get(this.index.buildings[id].tile), id, panels); }
     this.touch(id);
   }
-  rubble(specs: PanelSpec[], seed: number, push: Vec3, dusty = true) { this.debris.spawn(specs, seed, push, null, dusty); }
+  rubble(specs: PanelSpec[], seed: number, push: Vec3, dusty = true) { this.debris.spawn(specs, seed, push, null, dusty, true); }
   light(building: string | number, share: number) { this.materials.states.set(typeof building === 'string' ? heroId(this.index, building) : building, 2, share); }
   zones(zones: readonly Zone[]) {
     this.index.buildings.forEach((b, id) => {
@@ -367,7 +408,12 @@ class Buildings implements ClientModule, CityHost {
   /** Back to a checkpoint: every wall stands again except those listed. */
   reset(broken: Record<number, number[]>) {
     this.debris.clear();
-    for (const [id, spot] of this.spots) if (spot.broken.size) { spot.broken.clear(); spot.holes.length = 0; this.touch(id); }
+    this.falling.clear();
+    for (const wall of this.walls.values()) wall.reset();
+    for (const [id, spot] of this.spots) {
+      spot.pending = undefined; // Also invalidate worker replies from before the checkpoint.
+      if (spot.broken.size) { spot.broken.clear(); spot.holes.length = 0; this.touch(id); }
+    }
     for (const [key, panels] of Object.entries(broken)) {
       const id = Number(key);
       // A mission's own doors and barriers are not in the city index, and are drawn elsewhere.
@@ -378,32 +424,85 @@ class Buildings implements ClientModule, CityHost {
     }
   }
 
+  // The spreader tears through the porch cover when it takes out the arches.
+  // Only this roof loses its supports to the same blow. Keep the normal
+  // countdown for other collapses, even at the same building.
+  private porch(e: Extract<SimEvent, { type: 'collapseWarning' }>, hits: Map<SimEvent, Strike>) {
+    if (e.building !== this.craneHouse || e.panels.length !== 1 || !this.bed) return;
+    const world = this.ctx.level?.world, base = world?.panelBase(e.building);
+    const roof = base === undefined ? undefined : world?.boxes[base + e.panels[0]]?.panel;
+    if (roof?.kind !== 'roof' || roof.build !== 'slab') return;
+    const course = this.bed.course, load = course.piece('load'), deck = course.def.pieces?.[load]?.blocks[0];
+    if (!deck) return;
+    for (const [event, hit] of hits) {
+      if (event.type !== 'panelBreak' || event.building !== e.building || !roof.supports.includes(event.panel)) continue;
+      const delay = Math.max(0, (hit.tick - drawnAt(this.ctx, course)) / TICK_RATE);
+      return { roof, deck, delay, stop: course.poseAt(load, hit.tick + TICK_RATE) };
+    }
+  }
+
   /** Asks what broke, then lets the pieces go. */
-  private async shatter(id: number, spot: Spot, panels: number[], e: Extract<SimEvent, { type: 'panelBreak' | 'collapse' }>) {
-    const { tile } = this.index.buildings[id], body = { kind: 'panels', tile, data: null, id, panels } satisfies Ask;
+  private async shatter(id: number, spot: Spot, panels: number[], e: Extract<SimEvent, { type: 'panelBreak' | 'collapse' | 'collapseWarning' }>, hit?: Strike, porch?: ReturnType<Buildings['porch']>) {
+    // Keep the panel in both levels (including rebuilds) until its replacement is actually drawn.
+    const pending = spot.pending!, { tile } = this.index.buildings[id];
+    const reveal = (i: number) => {
+      const p = panels[i];
+      if (pending !== spot.pending || !pending.delete(p)) return;
+      spot.broken.add(p);
+      this.blank(spot, [p]);
+      this.blankFar(this.tiles.get(tile), id, [p]);
+      // Hero meshes have no procedural wounds. The indices above are the same
+      // ones the worker would blank. Avoid copying the entire house on impact.
+      const b = this.index.buildings[id];
+      if (!b.hero || !spot.piece?.rooms) this.touch(id);
+      else this.changed.union(new THREE.Box3(new THREE.Vector3(...b.min), new THREE.Vector3(...b.max)));
+    };
+    if (e.type === 'collapseWarning') {
+      if (porch) this.debris.porch(porch.roof, porch.deck, porch.stop, e.seed, porch.delay, () => reveal(0));
+      return;
+    }
+    const breach = id === this.craneHouse && e.type === 'panelBreak' && e.impulse[1] === -10 && !e.impulse[0] && !e.impulse[2];
+    const body = { kind: 'panels', tile, data: null, id, panels, breachSeed: breach ? e.seed : undefined } satisfies Ask;
+    const wall = hit?.seam !== undefined && this.walls.get(id * 65536 + panels[0]);
+    if (hit && wall) {
+      if (spot.holes.length < 8) spot.holes.push(hit.at);
+      wall.start(hit, () => {
+        reveal(0);
+        if (hit.seam !== undefined) {
+          this.debris.seam(hit.at, hit.seam);
+          hit.seam = undefined;
+        }
+      }, this.ctx);
+      this.falling.add(wall);
+      return;
+    }
     let reply = await this.ask(body, this.lane(tile));
     if (reply && 'missing' in reply) reply = await this.ask({ ...body, data: await this.ctx.assets.buffer(tilePath(tile)) }, this.lane(tile));
-    if (!reply || !('specs' in reply)) return;
+    if (pending !== spot.pending) return;
+    if (!reply || !('specs' in reply) || !reply.specs.length) {
+      panels.forEach((_, i) => reveal(i));
+      return;
+    }
     const specs: PanelSpec[] = reply.specs;
     for (const s of specs) if (spot.holes.length < 8 && !spot.holes.some((h) => Math.hypot(h[0] - s.center[0], h[1] - s.center[1], h[2] - s.center[2]) < 6)) spot.holes.push(s.center);
-    spot.stale = true;
-    if (specs.length) this.debris.spawn(specs, e.seed, e.type === 'panelBreak' ? e.impulse : [0, -1, 0], e.type === 'panelBreak' ? e.point : null);
+    this.debris.spawn(specs, e.seed, e.type === 'panelBreak' ? e.impulse : [0, -1, 0], e.type === 'panelBreak' ? e.point : null, !breach, false, reveal, reply.chunks);
   }
 
   events(events: SimEvent[]) {
+    const hits = strikes(events, this.ctx);
     for (const e of events) {
-      if (e.type !== 'panelBreak' && e.type !== 'collapse') continue;
+      if (e.type !== 'panelBreak' && e.type !== 'collapse' && e.type !== 'collapseWarning') continue;
+      const porch = e.type === 'collapseWarning' ? this.porch(e, hits) : undefined;
+      if (e.type === 'collapseWarning' && !porch) continue;
       const id = e.building, panels = e.type === 'panelBreak' ? [e.panel] : e.panels;
       if (!this.index.buildings[id]?.panels) continue;
       let spot = this.spots.get(id);
       if (!spot) this.spots.set(id, (spot = { holes: [], piece: null, asked: false, around: null, broken: new Set(), stale: false, fade: 0 }));
-      const fresh = panels.filter((p) => !spot!.broken.has(p));
-      for (const p of fresh) spot.broken.add(p);
-      void this.shatter(id, spot, fresh, e);
-      this.blank(spot, panels); this.blankFar(this.tiles.get(this.index.buildings[id].tile), id, panels);
-      this.touch(id);
-      const b = this.index.buildings[id];
-      this.changed.union(new THREE.Box3(new THREE.Vector3(...b.min), new THREE.Vector3(...b.max)));
+      const pending = spot.pending ??= new Set<number>();
+      const fresh = panels.filter((p) => !spot.broken.has(p) && !pending.has(p));
+      if (!fresh.length) continue;
+      for (const p of fresh) pending.add(p);
+      void this.shatter(id, spot, fresh, e, hits.get(e), porch);
     }
   }
 }

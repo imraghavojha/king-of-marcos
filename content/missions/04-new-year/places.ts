@@ -58,8 +58,9 @@ export const areas = {
   southMouth: mark(0, 84, 4),
   northEnd: mark(14, -24, 4),
   thirty: mark(10, 8.7, 5),
-  truck: mark(24, 64, 3),
-  cart: mark(31, 56, 2),
+  // Beside the saddle rack and beside the crates, and not in them.
+  truck: mark(24, 61.8, 3),
+  cart: mark(32.6, 56, 2),
   sled: mark(16, 66, 3),
   striper: mark(22, 13, 2),
   cannon: mark(29.4, 31, 2),

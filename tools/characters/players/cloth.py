@@ -339,12 +339,15 @@ class Surface:
     def stitch(self, points, color, width=0.0022, lift=0.0012):
         return self.band(points, width, "stitch", color, lift, step=0.014)
 
-    def pouch(self, centre, size, layer, color, flap=True, tilt=0.0, bulge=0.12):
+    def pouch(self, centre, size, layer, color, flap=True, tilt=0.0, bulge=0.12, slack=None):
         """A soft box sewn to the garment: size is width, height, depth."""
         p, n = self.near(centre); up = unit(np.array([np.sin(tilt), 1, 0]) - n * (np.array([np.sin(tilt), 1, 0]) @ n)); r = unit(np.cross(up, n)); w, h, d = size; a = np.linspace(0, 2 * np.pi, 24, endpoint=False); sup = lambda t, e: np.sign(t) * np.abs(t) ** e; rows = []
         for t, k in ((-0.5, 0.0), (-0.5, 0.82), (-0.46, 0.97), (-0.25, 1.0 + bulge * 0.5), (0.05, 1.0 + bulge * 0.4), (0.35, 0.98), (0.47, 0.94), (0.5, 0.82), (0.5, 0.0)):
             rows.append([p + up * (t * h) + r * (sup(np.sin(q), 0.35) * w / 2 * min(k, 1.03)) + n * (d / 2 + sup(np.cos(q), 0.35) * d / 2 * k) for q in a])
-        c = outward(grid(rows, close=True, mat=layer, slot=color, sharp=48), p + n * d / 2); c.w = np.repeat(self.weights([p]), len(c.v), 0); out = [c]
+        if slack is not None:
+            # Cloth that is not filled to the brim: finer rows, and its outside lies in rolls. They are paler on their backs, darker between, with earth below.
+            R_ = np.array(rows); at = np.linspace(0, len(R_) - 1, 34); b_ = np.linspace(0, 24, 60, endpoint=False); R_ = np.concatenate([R_, R_[:, :1]], 1); R_ = np.stack([np.stack([np.interp(b_, np.arange(25), r[:, x]) for x in range(3)], 1) for r in np.stack([np.stack([np.interp(at, np.arange(len(R_)), R_[:, j, x]) for x in range(3)], 1) for j in range(25)], 1)]); u_, v_, o_ = (R_ - p) @ r, (R_ - p) @ up, smooth(0.35, 0.85, ((R_ - p) @ n) / d) * smooth(0.5, 0.40, np.abs((R_ - p) @ up) / h) * smooth(0.5, 0.42, np.abs((R_ - p) @ r) / w); f_ = slack(u_, v_) * o_; rows = R_ + f_[..., None] * n
+        c = outward(grid(rows, close=True, mat=layer, slot=color, sharp=48 if slack is None else 180), p + n * d / 2); c.w = np.repeat(self.weights([p]), len(c.v), 0); out = [c]
         if flap:
             f = [[p + up * (h * 0.5 + 0.003 - (0 if j < 2 else (j - 1) * h * 0.16)) + r * (x * w * 0.53) + n * (d * (0.1 if j == 0 else 1.0 + 0.03 * j) + 0.003) for x in np.linspace(-1, 1, 7)] for j in range(5)]
             g = outward(grid(f, mat=layer, slot=tuple(int(q * 0.92) for q in color), sharp=50), p - n * 0.1); g = thick(g, 0.002); g.w = np.repeat(self.weights([p]), len(g.v), 0); out.append(g)

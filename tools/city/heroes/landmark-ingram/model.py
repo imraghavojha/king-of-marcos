@@ -100,7 +100,7 @@ run("e7", (40.7, 20.9), (45.2, 20.9), (0, 1, 2, 3, 4), lambda k, n: [(0, n, slot
 run("e8", (45.2, 20.9), (45.2, 5.8), (0, 1, 2, 3, 4), lambda k, n: [(0, 3.7, None), (3.7, 7.4, None), (7.4, 11.2, None), (11.2, n, door(1.1) if k == 0 else None)], foot=low)
 run("e9", (45.2, 5.8), (40.7, 5.8), (0, 1, 2, 3, 4), lambda k, n: [(0, n, None)], foot=low)
 dock = dict(w=4.4, h=3.9, door=True, build="rollDoor", solid="corrugated#a7a9a6@0.35", cols=1, rows=1, frame=FRAME, deep=0.2)
-run("e10", (40.7, 5.8), (40.7, -21.1), (0, 1, 2, 3, 4), lambda k, n: [(0, 2.6, None), (2.6, 5.4, door(1.1)), (5.4, 11.4, dock), (11.4, 15.2, None), (15.2, 19, None), (19, 23, None), (23, n, None)] if k == 0 else even(n, 3.6, win(k), skip=(0,) if k < 1 else ()), foot=low)
+run("e10", (40.7, 5.8), (40.7, -21.1), (0, 1, 2, 3, 4), lambda k, n: [(0, 2.6, None), (2.6, 5.4, door(1.1, reveal="concreteWorn#8a8273@0.62")), (5.4, 11.4, dock), (11.4, 15.2, None), (15.2, 19, None), (19, 23, None), (23, n, None)] if k == 0 else even(n, 3.6, win(k), skip=(0,) if k < 1 else ()), foot=low)
 run("e11", (40.7, -21.1), (30.6, -21.1), (0, 1, 2, 3), lambda k, n: even(n, 3.4, win(k) if k > 1 else None), foot=low)
 run("e11+", (40.7, -21.1), (24.7, -21.1), (4,), lambda k, n: [(0, 3.2, win(4)), (3.2, 6.4, win(4)), (6.4, 9.6, win(4)), (9.6, 12.8, door(1.1)), (12.8, n, None)])
 run("e12", (30.6, -21.1), (30.6, -24), (0, 1, 2, 3), lambda k, n: [(0, n, None)], foot=low)

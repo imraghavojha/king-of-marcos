@@ -200,6 +200,8 @@ function eats(c: C, at: Vec3) {
 
 // ---- Ten
 function boots(c: C) {
+  // His floor goes with the half: from then on he falls with it like everybody else there (swap() in lean.ts), and nobody poses him again in the air.
+  if (split(c)) return;
   const p = play('boots'), q = perform(c, p);
   if (!q) return;
   const [i] = q.men, { key } = q, taken = q.step >= 4 && q.step <= 7 && !(q.step === 7 && q.t > 40);
@@ -254,7 +256,7 @@ function sweeper(c: C) {
   const ahead = spot(9, ...sweeps((n['life/sweeper'] ?? 0) + 0.45));
   if (!living(c).some((p) => Math.abs(p.position[1] - ahead[1]) < 1 && Math.hypot(p.position[0] - ahead[0], p.position[2] - ahead[2]) < 0.5)) n['life/sweeper'] = (n['life/sweeper'] ?? 0) + SWEEP;
   else if (since(c, 'life/sweeper/bump') < 0 && mark(c, 'life/sweeper/bump')) c.act({ signal: 'sweeper/bump' });
-  lies(c, 'sweeper', spot(9, ...sweeps(n['life/sweeper']), 0.1), true);
+  lies(c, 'sweeper', spot(9, ...sweeps(n['life/sweeper'] ?? 0), 0.1), true);
 }
 function candles(c: C) {
   lies(c, 'candles', spot(9, CANDLES[0], CANDLES[1] + 0.3, 0.9), !warned(c, 3));

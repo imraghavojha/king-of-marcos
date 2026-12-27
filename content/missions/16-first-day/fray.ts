@@ -1,10 +1,10 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { anim } from '../../../src/sim/state.ts';
+import { anim, unit as U } from '../../../src/sim/state.ts';
 import { guardOf } from '../../../src/sim/pressure.ts';
 import type { Campaign } from '../campaign.ts';
 import { host, since } from '../06-home-court/host.ts';
-import { FRIENDS, here, stands } from './friends.ts';
+import { FRIENDS, HEAP, here, stands } from './friends.ts';
 import { climbing } from './ladders.ts';
 
 // Many at the wall, and few at you. Two may strike or shoot at one player at the same time, and after a wound there is a moment before the next.
@@ -13,6 +13,8 @@ type C = MissionContext;
 const AT_ONCE = 2,
   /** So many may come up to one player. Two of them strike, the others are what one sees over their shoulders. */
   COME = 4,
+  /** And one with a crossbow further back, who needs no place beside him. Among the nearest four he never was, and so nobody ever shot at the wall. */
+  SHOOTS = 1, FAR = 42,
   /** Seconds after a wound in which nobody begins a blow at him. Alone there is nobody who could take one off you. */
   AFTER = [1.2, 0.8], ON_THE_HEAP = [2.6, 1.8],
   /** A friend at arm's length, and from how far off he is worth a fight. */
@@ -29,7 +31,7 @@ export function fray(c: C, freed: Campaign['freed']) {
   const men: number[] = [];
   for (const name of ['assault', 'holders', 'press']) {
     const group = a.groups.indexOf(name);
-    if (group > 0) for (let i = 0; i < v.count; i++) if (a.group[i] === group && a.hp[i] > 0 && !v.pose[i] && !a.panic[i] && !climbing(c, v.id[i])) men.push(i);
+    if (group > 0) for (let i = 0; i < v.count; i++) if (a.group[i] === group && a.hp[i] > 0 && !(c.big === 'hold' && a.passive[i]) && !v.pose[i] && !a.panic[i] && !climbing(c, v.id[i])) men.push(i);
   }
   const still = breath(c);
   // Wounded, and the ones who may.
@@ -39,15 +41,16 @@ export function fray(c: C, freed: Campaign['freed']) {
     counters[key] = p.health;
     if (p.health < was - 2) guard.strike = Math.max(guard.strike, (guard.shot = Math.max(guard.shot, c.tick + (c.big === 'hold' ? ON_THE_HEAP : AFTER)[lone ? 0 : 1] * 30)));
     if (!(p.health > 0)) continue;
-    men.filter((i) => counters['drag/' + v.id[i]] === undefined).map((i) => [i, flat(v.x[i], v.z[i], p.position[0], p.position[2]) + Math.abs(v.y[i] - p.position[1]) * 2 - (a.wind[i] ? 50 : 0)])
-      .sort((m, n) => m[1] - n[1] || m[0] - n[0]).slice(0, COME).forEach(([i]) => { may.add(i); counters['fray/' + v.id[i]] = c.tick; });
+    const order = men.filter((i) => counters['drag/' + v.id[i]] === undefined).map((i) => [i, flat(v.x[i], v.z[i], p.position[0], p.position[2]) + Math.abs(v.y[i] - p.position[1]) * 2 - (a.wind[i] ? 50 : 0)])
+      .sort((m, n) => m[1] - n[1] || m[0] - n[0]);
+    for (const [i] of [...order.slice(0, COME), ...order.slice(COME).filter(([i, far]) => v.unit[i] === U.crossbowman && far < FAR).slice(0, c.id === 'wall' ? SHOOTS : 0)]) { may.add(i); counters['fray/' + v.id[i]] = c.tick; }
   }
   // Two blows or shots at one player are under way: whoever else stands ready waits.
   for (const p of c.players) {
     const at = men.filter((i) => flat(v.x[i], v.z[i], p.position[0], p.position[2]) < 40 && g.crowd.near[i] === g.s.players.findIndex((q) => q.id === p.id));
     if (at.filter((i) => a.wind[i] > 0).length >= AT_ONCE) for (const i of at) if (!a.wind[i]) a.delay[i] = Math.max(a.delay[i], 8);
   }
-  const posts = FRIENDS.filter((f) => here(f, freed)).map((f) => stands(f, 0)), taken = new Set<number>();
+  const posts = FRIENDS.filter((f) => here(f, freed)).map((f) => stands(f, c.big === 'hold' ? HEAP : 0)), taken = new Set<number>();
   for (const i of men) {
     const id = v.id[i];
     if (still) {
@@ -61,7 +64,7 @@ export function fray(c: C, freed: Campaign['freed']) {
     if (a.wind[i] || a.stun[i] || a.climb[i] || c.near([v.x[i], v.y[i], v.z[i]], 2.6)) { let_go(id); continue; }
     if (drags(i, id)) continue;
     let post = -1, near = WORTH;
-    posts.forEach((p, k) => { const d = flat(v.x[i], v.z[i], p[0], p[2]); if (!taken.has(k) && d < near && Math.abs(v.y[i] - p[1]) < 1.6) [post, near] = [k, d]; });
+    posts.forEach((p, k) => { const d = flat(v.x[i], v.z[i], p[0], p[2]); if (!taken.has(k) && d < near && Math.abs(v.y[i] - p[1]) < (c.big === 'hold' ? 2.6 : 1.6)) [post, near] = [k, d]; });
     if (post < 0) { let_go(id); continue; }
     taken.add(post);
     const [px, , pz] = posts[post], yaw = Math.atan2(v.x[i] - px, v.z[i] - pz), t = (c.tick + id * 17) % 84;
@@ -111,7 +114,7 @@ export function fray(c: C, freed: Campaign['freed']) {
     if (j < 0 || !(a.hp[j] > 0)) return done();
     if (flat(v.x[i], v.z[i], v.x[j], v.z[j]) > 1.5) return step(i, id, v.x[j], v.z[j], 3.4, anim.run) || done();
     const to: Vec3 = [GONE + 4, 0, v.z[i] * 0.98 + 0.7];
-    if (v.x[i] > GONE) { c.retire(mate); return done(); }
+    if (v.x[i] > GONE) { c.retire(mate, true); return done(); }
     if (!step(i, id, to[0], to[2], 1.25, anim.grab, true)) return done();
     [counters[`fray/${mate}/x`], counters[`fray/${mate}/z`]] = [v.x[i] - 1.1, v.z[i]];
     v.y[j] = v.y[i];

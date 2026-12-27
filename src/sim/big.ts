@@ -4,6 +4,7 @@ import { Button as B, type PlayerState, type Vec3 } from '../shared/types.ts';
 import { newMotion } from '../shared/movement.ts';
 import { along, toWorld } from '../shared/course.ts';
 import { start as onLine } from '../shared/stunts.ts';
+import { heeds } from './heed.ts';
 import { inside } from './region.ts';
 import { anim as A, counter } from './state.ts';
 import { exit } from './vehicles.ts';
@@ -138,12 +139,12 @@ function enter(g: Game, index: number) {
     g.events.push({ type: 'mission', id: g.mission.id, phase: 'big/over' });
     return;
   }
-  const { at, on, half, pull, wider, back } = step.matters;
-  g.world.course!.state.gaze = { step: step.id, at: on ? (at as Vec3) : spot(g, at), ...(on && { on }), ...(half && { half }), pull: pull ?? 0.6, wider: wider ?? 5, back: back ?? 0.4 };
+  const { at, on, half, pull, wider, back, low, stands } = step.matters;
+  g.world.course!.state.gaze = { step: step.id, at: on ? (at as Vec3) : spot(g, at), ...(on && { on }), ...(half && { half }), pull: pull ?? 0.6, wider: wider ?? 5, back: back ?? 0.4, ...(low && { low }), ...(stands && { stands: spot(g, stands) }) };
   s.weaponsLowered = !!step.truce;
   s.allowRaise = false;
-  // Whoever is down or dead gets up. Nobody lies through this.
-  s.players.forEach((p, i) => {
+  // Some crossings require real rescues, even when the next piece starts moving.
+  if (!step.unassisted) s.players.forEach((p, i) => {
     if (p.stance !== 'dead' && p.stance !== 'downed') return;
     const at = step.stand?.length ? step.stand[i % step.stand.length] : p.position;
     settle(g, p, p.stance === 'dead' ? at : p.position, 45, undefined);
@@ -170,6 +171,7 @@ export function bigRetry(g: Game) {
 /** Somebody who died comes back where the step wants him. False: it does not say. */
 export function bigRaise(g: Game, i: number) {
   const step = now(g);
+  if (step?.unassisted) return true; // Defer the respawn while the crossing is in view.
   if (!step?.stand?.length || g.s.acts.big!.over) return false;
   const p = g.s.players[i];
   settle(g, p, step.stand[i % step.stand.length], 55, step);
@@ -216,10 +218,10 @@ export function bigTick(g: Game) {
     const waited = (s.time - b.since) / 30;
     b.faced = here.some((p) => faces(p, at)) ? b.faced + 1 : 0;
     // Together, or after a few seconds without the last one. And always with somebody looking, unless he will not.
-    if ((b.faced < 10 && waited < 12) || (here.length < crew.length && waited < WAIT)) return;
+    if ((b.faced < 10 && waited < 12) || (here.length < crew.length && waited < (big.waits ?? WAIT))) return;
     b.director = s.director.enabled;
     s.director.enabled = false;
-    if (!big.pass) for (const p of crew) if (!here.includes(p)) bring(g, p, big.steps[0]);
+    if (!big.pass && big.waits === undefined) for (const p of crew) if (!here.includes(p)) bring(g, p, big.steps[0]);
     return enter(g, 0);
   }
   const step = big.steps[b.step], age = (s.time - b.since) / 30, c = g.runtime;
@@ -254,7 +256,7 @@ export function bigTick(g: Game) {
       return enter(g, big.steps.findIndex((o) => o.id === step.drawn));
     }
   } else for (const p of s.players) delete p.reaching;
-  if (s.time % 15 === 0 && !big.pass) {
+  if (s.time % 15 === 0 && !big.pass && !step.unassisted) {
     const from = step.stand?.length ? spot(g, step.stand[0]) : null,
       // What has closed behind them stays closed.
       closed = big.steps.flatMap((o, i) => (o.behind && (i < b.step || (i === b.step && age > 3)) ? [o.behind] : []));
@@ -289,7 +291,7 @@ function soldiers(g: Game, step: BigStep) {
       a.wind[i] = 0;
       a.delay[i] = Math.max(a.delay[i], 20);
       // Not all at once. Somebody notices, then his neighbour does.
-      if (men === 'look' && (!v.pose[i] || v.pose[i] === 3) && !a.stun[i] && s.time - s.acts.big!.since > v.look[i] % 50) {
+      if (men === 'look' && !heeds(g, i) && (!v.pose[i] || v.pose[i] === 3) && !a.stun[i] && s.time - s.acts.big!.since > v.look[i] % 50) {
         const to = Math.atan2(v.x[i] - at[0], v.z[i] - at[2]), left = Math.atan2(Math.sin(to - v.yaw[i]), Math.cos(to - v.yaw[i]));
         v.yaw[i] += Math.max(-0.12, Math.min(0.12, left));
         v.anim[i] = Math.abs(left) < 0.4 ? A.spot : A.brace;

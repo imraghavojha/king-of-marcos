@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import gym from '../../content/missions/15-open-gym/index.ts';
-import { rider, RIDE } from '../../content/missions/15-open-gym/ride.ts';
+import { ride, rider, RIDE } from '../../content/missions/15-open-gym/ride.ts';
 import { exit } from '../../src/sim/vehicles.ts';
 import { REST } from '../../content/missions/15-open-gym/passes.ts';
 import { lines, type LineId } from '../../content/missions/15-open-gym/lines.ts';
@@ -102,12 +102,6 @@ test('the ride: everybody in a saddle, through the pool and the glass, and out o
   // And the horses are theirs.
   assert.ok(g.s.vehicles.filter((v) => v.tag?.startsWith('ride') && v.health > 0).length === 4);
 });
-test('whoever walks out onto the field instead has the next act there', () => {
-  const g = start();
-  g.runtime.act({ goto: 'ride' });
-  run(g, 13, [-1196, 21.4, -4]);
-  assert.equal(act(g), 'field');
-});
 test('somebody who stands in its way is run over, but not ground to dust', () => {
   const g = start();
   run(g, 0.2, areas.middle.center);
@@ -206,10 +200,27 @@ test('whoever goes back to the hall instead does not wait for them for ever', ()
   run(g, 1, HERE);
   assert.ok(passed(g, areas.middle.center) < 135, act(g));
 });
+test('nobody walks past the ride and the captain: not over the lawn, not by the road to Holland, not over the field', () => {
+  for (const from of ['stable', 'ready', 'stampede', 'ride', 'duel']) {
+    const g = start();
+    if (from !== 'stable') g.runtime.act({ goto: from });
+    run(g, 0.2);
+    for (const at of [areas.lawn.center, areas.freedom.center, areas.ridge.center, ...(from === 'duel' ? [] : [HERE])]) { run(g, 3, at); assert.equal(act(g), from, `${from} at ${at}`); }
+    assert.ok(!g.runtime.prop('rope')!.active, from);
+  }
+  // Out on the field on foot, for longer than anybody stays there: the four still stand in the hall.
+  const g = start();
+  g.runtime.act({ goto: 'ride' });
+  run(g, 60, HERE);
+  assert.equal(act(g), 'ride');
+  const events = run(g, 6, areas.horses.center);
+  assert.equal(said(events, 'ride/saddles'), 1);
+});
 test('the banner falls once, and only then is Holland the way home', () => {
   const g = start();
   run(g, 0.5, areas.ridge.center);
   assert.equal(act(g), 'stable');
+  g.runtime.act({ goto: 'officers' });
   run(g, 0.2, areas.lawn.center);
   assert.equal(act(g), 'officers');
   use(g, 'rope');
@@ -337,4 +348,28 @@ test('the way home: all four in the saddle, and nobody has anything against it',
   g.runtime.act({ goto: 'ridge' });
   run(g, 20);
   assert.ok(g.s.players.every((p) => p.vehicle !== null && p.health === 100), g.s.players.map((p) => p.health + ' ' + p.vehicle).join(' | '));
+});
+
+test('riders keep their saddles when the lead player leaves and a replacement joins', () => {
+  const g = start(), c = g.runtime;
+  for (const [i, character] of (['aadin', 'dhruv', 'mohit'] as const).entries()) g.join({ id: i + 1, name: '', character });
+  c.act({ goto: 'ride' });
+  run(g, 1 / 30);
+  for (let i = 0; i < 4; i++) c.act({ piece: 'pen' + i, do: 'start' });
+  g.s.time += 150;
+  ride(c);
+  ride(c);
+  const seats = g.s.players.map((p) => p.vehicle);
+  assert.ok(!seats.includes(null) && new Set(seats).size === 4);
+  g.leave(0);
+  g.events.length = 0;
+  ride(c);
+  assert.deepEqual(g.s.players.map((p) => p.vehicle), seats.slice(1));
+  assert.ok(!g.events.some((e) => e.type === 'brought'));
+  assert.ok(g.join({ id: 0, name: '', character: 'raghav' }));
+  ride(c);
+  for (const p of g.s.players) {
+    assert.equal(p.vehicle, seats[p.id]);
+    assert.deepEqual(g.s.vehicles[p.vehicle!].occupants, [p.id]);
+  }
 });

@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import test from 'node:test';
 import mission from '../../content/missions/12-quiet-floor/index.ts';
 import { climbs } from '../../content/missions/12-quiet-floor/fire.ts';
-import { fireCourse, FIVE, FOUR, SEVEN, SIX } from '../../content/missions/12-quiet-floor/well.ts';
+import { inWell, fireCourse, FIVE, FOUR, SEVEN, SIX } from '../../content/missions/12-quiet-floor/well.ts';
 import { led } from '../../src/lab/adapter.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import type { SimEvent, Snapshot, Vec3 } from '../../src/shared/types.ts';
@@ -18,16 +18,20 @@ const { levelFor } = await import('../../tools/lab/level.ts');
 const { Session } = await import('../../src/lab/session.ts');
 const level = built.skip ? null : await levelFor(M.id);
 
-interface How { act?: string; crew?: number; seed?: number; bell?: boolean; blind?: boolean; until?: (p: Play) => boolean; each?: (p: Play) => void; seconds?: number }
+interface How { hold?: number; rescue?: boolean; act?: string; crew?: number; seed?: number; bell?: boolean; blind?: boolean; until?: (p: Play) => boolean; each?: (p: Play) => void; seconds?: number }
 interface Play { g: InstanceType<typeof Session>['game']; s: Snapshot; events: SimEvent[]; heard: string[]; steps: [string, number][]; t: number; low: number }
 /** Somebody plays it who does nothing wrong. */
-function play({ act = 'fire', crew = 1, seed = 1, bell = false, blind = true, until = (p) => p.heard.includes('big/over'), each, seconds = 200 }: How = {}): Play {
+function play({ hold = 0, rescue, act = 'fire', crew = 1, seed = 1, bell = false, blind = true, until = (p) => p.heard.includes('big/over'), each, seconds = 200 }: How = {}): Play {
   const names = ['raghav', 'aadin', 'mohit', 'dhruv'] as const, players = names.slice(0, crew).map((character, id) => ({ id, character, name: '' }));
   const session = new Session({ mission: M.id, seed, players, act }, level!()), g = session.game, who = players.map((_, i) => person(g, seed + 31 * i, i));
   const p: Play = { g, s: { tick: 0, players: g.s.players, soldiers: g.s.army.view, vehicles: g.s.vehicles, objective: g.s.objective, props: g.s.props, people: g.s.people, pickups: g.s.pickups }, events: [], heard: [], steps: [], t: 0, low: 100 };
   if (bell) g.runtime.act({ signal: 'alkek/dark' });
   for (; p.t < seconds * 30 && !until(p); p.t++) {
-    ({ snapshot: p.s, events: p.events } = session.step(who.map((w) => w.play(led(g, p.s))), ...who.map((w) => w.look)));
+    const moves = who.map((w) => w.play(led(g, p.s)));
+    const age = g.s.time - (g.s.counters['fire/near'] ?? Infinity);
+    if (age >= 0 && age < hold) Object.assign(moves[1], { buttons: 0, moveX: 0, moveY: 0 });
+    if (rescue && age === 29) session.do({ do: 'down', player: 1 });
+    ({ snapshot: p.s, events: p.events } = session.step(moves, ...who.map((w) => w.look)));
     for (const e of p.events) {
       if (e.type === 'brought') who[g.s.players.findIndex((q) => q.id === e.player)]?.brought(e.yaw);
       if (e.type === 'mission' && e.phase) { p.heard.push(e.phase); if (e.phase.startsWith('big/')) p.steps.push([e.phase.slice(4), p.t / 30]); }
@@ -90,6 +94,13 @@ test('after the fire the way is open: down, the four students and the boy with t
   assert.ok(p.heard.indexOf('fire/home') < p.heard.indexOf('door'));
   for (const id of ['reader/0', 'reader/1', 'reader/2', 'reader/3', 'tally']) { const at = p.g.runtime.person(id)!.position; assert.ok(at[0] > -386 && at[1] < 3.4, `${id} is not out on the steps, but at ${at}`); }
 });
+test('whoever reads the names in the very moment the last act begins has saved the copyists all the same', built, () => {
+  const players = [{ id: 0, character: 'raghav' as const, name: '' }], session = new Session({ mission: M.id, seed: 1, players, act: 'names' }, level!()), g = session.game, bench = g.s.props.find((q) => q.id === 'names')!;
+  g.runtime.activate(g.s.props.indexOf(bench));
+  const heard: string[] = [];
+  for (let t = 0; t < 60 && g.s.objective; t++) for (const e of session.step([{ seq: t, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 }]).events) if (e.type === 'mission' && e.phase) heard.push(e.phase);
+  assert.ok(heard.includes('names/read') || g.s.used.includes('names')); assert.ok(heard.includes('stacks/safe'), heard.join(' '));
+});
 test('whoever starts behind the fire finds the house as it has left it', built, () => {
   const p = play({ act: 'door', until: (q) => q.t > 8 * 30 });
   assert.deepEqual(fields(p), [[false, false], [false, false], [false, false]]);
@@ -137,4 +148,42 @@ test('two who run off in different directions before it begins do not hold it up
   run(14);
   assert.notEqual(g.runtime.big, '', 'it has begun');
   for (const p of g.s.players) assert.ok(Math.abs(p.position[1] - SEVEN) < 1, 'both are there');
+});
+
+for (const [crew, mode, hold] of [
+  [1, 'alone', 0], [4, 'together', 0], [4, 'late', 519], [4, 'rescue', 0],
+  [4, '30 seconds late', 900], [4, 'one minute late', 1800],
+] as const)
+test(`banner, ${mode}: ${crew} descend by hand without a cut`, built, () => {
+  const caught = new Set<number>(), left = new Set<number>(), last = new Map<number, Vec3>();
+  let worst = 0, nearest = Infinity;
+  const result = play({ crew, hold, rescue: mode === 'rescue', until: (p) => p.heard.includes('big/smoke'), each: ({ g, t, heard }) => {
+    if (!heard.includes('big/far')) return;
+    // The first man can be airborne by 1.37 s. His arm needs another
+    // nine ticks to reach the cloth before the first seam takes weight.
+    if (g.s.time - g.s.counters['fire/near'] === 46)
+      assert.ok(g.world.course!.open({ id: 'cloth' }), 'already within reach');
+    for (const p of g.s.players) {
+      const [x, y, z] = p.position, old = last.get(p.id);
+      const step = old ? Math.hypot(x - old[0], y - old[1], z - old[2]) : 0;
+      if (process.env.TRACE && (t % 6 === 0 || step > 0.35 || p.stunt?.t === 1)) console.log('frame', crew, t, p.id, ...[...inWell(p.position), y, step, ...p.velocity].map(n => +n.toFixed(2)), p.stunt?.kind ?? p.stance, p.stunt?.t ?? 0);
+      worst = Math.max(worst, step);
+      last.set(p.id, [...p.position]);
+      if (p.stunt?.kind === 'belay') {
+        caught.add(p.id);
+        for (const q of g.s.players) if (q !== p && q.stunt?.kind === 'belay') nearest = Math.min(nearest, Math.hypot(x-q.position[0], y-q.position[1], z-q.position[2]));
+      } else if (caught.has(p.id) && Math.abs(y - FIVE) < 0.2 && p.stance !== 'air') left.add(p.id);
+    }
+  } });
+  if (process.env.TRACE) console.log('summary', crew, caught.size, left.size, nearest, worst, result.steps.slice(-4));
+  assert.ok(result.heard.includes('big/smoke'));
+  if (hold) {
+    const start = result.steps.find(([step]) => step === 'banner')![1];
+    const end = result.steps.find(([step]) => step === 'smoke')![1];
+    assert.ok(end - start > hold / 30, 'the cloth stays up for the last person');
+  }
+  assert.equal(caught.size, crew);
+  assert.equal(left.size, crew);
+  assert.ok(worst <= 0.35, 'step ' + worst);
+  assert.ok(nearest >= 1.3, 'apart ' + nearest);
 });
