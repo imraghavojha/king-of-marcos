@@ -1,0 +1,45 @@
+Machine at 179d32fcda of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+01-quiet-hours, 4, seed 1: 9:57 finished
+02-toll-road, 4, seed 1: 11:39 finished
+03-dine-in, 4, seed 1: 10:04 finished
+04-new-year, 4, seed 1: 11:07 finished
+05-still-water, 4, seed 1: 10:29 finished
+06-home-court, 4, seed 1: 12:40 finished
+07-high-water, 4, seed 1: 14:52 finished
+08-command-performance, 4, seed 1: 13:28 finished
+09-top-down, 4, seed 1: 10:01 finished
+10-epiphany, 4, seed 1: 11:46 finished
+11-last-mile, 4, seed 1: 14:39 finished
+12-quiet-floor, 4, seed 1: 6:44 finished
+13-bus-loop, 4, seed 1: 11:10 finished
+14-office-hours, 4, seed 1: 10:03 finished
+15-open-gym, 4, seed 1: 8:10 finished
+16-first-day, 4, seed 1: 12:53 finished
+01-quiet-hours, 1, seed 1: 7:59 finished
+02-toll-road, 1, seed 1: 15:04 finished
+03-dine-in, 1, seed 1: 12:32 finished
+04-new-year, 1, seed 1: 14:31 finished
+05-still-water, 1, seed 1: 10:12 finished
+06-home-court, 1, seed 1: 12:24 finished
+07-high-water, 1, seed 1: 16:01 finished
+08-command-performance, 1, seed 1: 12:25 finished
+09-top-down, 1, seed 1: 12:05 finished
+10-epiphany, 1, seed 1: 14:09 finished
+11-last-mile, 1, seed 1: 11:10 finished
+12-quiet-floor, 1, seed 1: 10:11 finished
+13-bus-loop, 1, seed 1: 9:47 finished
+14-office-hours, 1, seed 1: 11:25 finished
+15-open-gym, 1, seed 1: 9:47 finished
+16-first-day, 1, seed 1: 10:54 finished
+[eval]:1
+const a=require(process.env.OUT_DIR+\u0027/after.json\u0027);console.log(a.length);process.exitCode=+(a.length!==32)
+                                    ^^^^^^
+Invalid character in identifier
+
+SyntaxError: Invalid or unexpected token
+    at makeContextifyScript (node:internal/vm:185:14)
+    at compileScript (node:internal/process/execution:383:10)
+    at evalTypeScript (node:internal/process/execution:256:22)
+    at node:internal/main/eval_string:74:3
+
+Node.js v22.24.0
