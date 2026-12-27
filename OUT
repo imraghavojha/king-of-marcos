@@ -1,0 +1,5 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+red
+{"name":"r02-235921","mission":"02-toll-road","ticks":3193,"end":false,"apart":30,"counts":{"p":0,"h":0,"s":262},"max":[0,0,0.5931],"act":"out"}
+{"name":"r09-235328","mission":"09-top-down","ticks":1642,"end":false,"apart":1230,"counts":{"p":0,"h":6,"s":19},"max":[0,21.4555,5.9208],"act":"cloth"}
+{"name":"r13-232155","mission":"13-bus-loop","ticks":4234,"end":false,"apart":null,"counts":{"p":0,"h":6,"s":0},"max":[0,1.0139,0],"act":"out"}
