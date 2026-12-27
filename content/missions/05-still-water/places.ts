@@ -22,12 +22,16 @@ export const inHall = ([x, y, z]: Vec3): Vec3 => { const a = x - O[0], b = z - O
 export const FLOOR = 3.66;
 /** Middle of the part that breaks out, along the hall, and half its length. Seven bays of 3.2 m. */
 export const MID = -1.46, HALF = 11.2;
+/** The lobby and the stairs in the path of the falling ballroom, in hall coordinates. */
+export const underBallroom = (x: number, y: number, z: number) => Math.abs(x - MID) <= HALF + 2 && z <= 7.5 && z >= -30 && y <= FLOOR - 1.5;
 /** The bandstand under the glass in the roof. */
 export const STAND = { x: -4.66, z: 1.24, half: [1.9, 0.42, 1.7] as Vec3 };
 
 // ---- The theatre under the light. In its own metres x runs across it, +z is the stage, y = 0 the surface of the lake.
 const S: Vec3 = [645, LAKE, -375];
 export const STAGE = -0.489;
+/** The wooden beam across the top of the old stage. */
+export const BEAM = { z: 8.3, half: [5.85, 0.2, 0.25] as Vec3 };
 const sc = Math.cos(STAGE), ss = Math.sin(STAGE);
 export const house = (x: number, y: number, z: number): Vec3 => [S[0] + x * sc + z * ss, LAKE + y, S[2] - x * ss + z * sc];
 /** The same the other way. */

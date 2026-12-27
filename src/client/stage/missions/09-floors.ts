@@ -86,7 +86,7 @@ const looks: Record<number, Look> = {
     room: [
       ...rows(6, (i): Piece[] => [['wire', -11.5 + 3.3 * i, 6.3, 2.3, 0.4 * i, 0.5, 0.5 + 0.2 * (i % 2)]]),
       ['wire', -1.4, -9.2, 0.7, 0.6, 0.6, 0.1], ['wire', -3.2, -8.9, 0.5, 2.2, 0.5, 0.1],
-      ['spool', 3.4, -8.9, 0.29, 0.4, 1.4], ['spool', -11.4, -9.4, 0.29, 1.9, 1.4],
+      ['spool', 3.4, -8.9, 0.29, 0.4, 1.4], ['spool', -13.4, -9.4, 0.29, 1.9, 1.4],
     ],
     walls: [[['spool', 0, 0.3, 0, 0, 1.3]], [['battery', -0.2, 0, 0], ['battery', 0.2, 0, 0.1, 0.3], ['tools', 0, 0.2, 0]]],
     hang: [{ model: 'wire', up: 2.45, size: 0.8, tilt: 0.9 }, { model: 'wire', up: 2.2, size: 0.6, turn: 1.1, tilt: 1.2 }],
@@ -173,7 +173,8 @@ const BOARD = { x: 141.7, z: 64.99, yaw: 5.651 };
 /** Wherever the pond half went: with four storeys of its own, and with the walls and lamps of the floor it leant on. */
 export function swept(f: Frame, level: number, x: number, _y: number) {
   // And on eight whatever stood behind the boards: the room there has to be free for whoever comes over the gap, and for the eye behind him.
-  return f.has('eight/goes') && ((level === 8 && x < 8 && _y > 0.3 && _y < 9.2) || (level >= 7 && level <= 10 && x < HALF.crack + 0.4) || (level === 6 && x < -8.5));
+  // On nine and ten the floor is torn off three metres further in. Whoever climbs the slope looks down on it.
+  return f.has('eight/goes') && ((level === 8 && x < 8 && _y > 0.3 && _y < 9.2) || (level >= 9 && level <= 10 && x < 3.4) || (level >= 7 && level <= 8 && x < HALF.crack + 0.4) || (level === 6 && x < -8.5));
 }
 const flicker = (t: number, k: number) => 0.84 + 0.1 * Math.sin(t * 11 + k * 3) + 0.06 * Math.sin(t * 27 + k * 5);
 

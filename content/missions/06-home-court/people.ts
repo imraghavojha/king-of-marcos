@@ -67,7 +67,8 @@ export function pens(c: C) {
     c.act({ collapse: building, panels: [gates[s]] });
     for (const id of held[s]) if (c.id === 'pens') gather(c, id); else c.act({ person: id, to: benches[id], pace: 'run' });
     helps[s](c);
-    if (c.id === 'pens') answers[s](c);
+    // The last one calls nobody: the eight go out now, and whoever came would run into them in the passage.
+    if (c.id === 'pens' && !sides.every((q) => open(c, q))) answers[s](c);
   }
   halts(c);
   // As long as somebody of theirs has a bag, there is always something by the bench.

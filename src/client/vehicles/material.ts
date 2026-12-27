@@ -17,6 +17,8 @@ export const LIVE = { width: 16 + MOST_PARTS * 7, parts: 16, stride: 7, dents: 8
 export const STILL = { width: 22, parts: 12, dents: 4 } as const;
 /** Part numbers in a still row. Below 10: swing in radians, or for glass how cracked, 0 to 1. */
 export const GONE = 100;
+/** The number of its row also says how far a car has gone away before the lens: by this much more when it is all gone. */
+export const GOES = 0.45;
 /** A pane's number also says how far it is wound down: whole steps of 2 cm up to its upper edge, plus the cracks. */
 export const WOUND = 0.02;
 const SCALE = 16;
@@ -166,7 +168,7 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
     return out;
   })();
 
-  const snowed: Node = live ? cell(5, row).z : float(1);
+  const snowed: Node = live ? cell(5, row).z : select(cell(4, row).y.lessThan(0), 0, 1);
   const color: Node = Fn(() => {
     const base = textureLoad(looks, ivec2(mat.toInt(), int(0))).toConst(), metal = textureLoad(looks, ivec2(mat.toInt(), int(1))).x.toVar();
     const paint = head(0).toConst(), second = head(1).toConst(), grime = head(2).toConst(), misc = head(4).toConst();
@@ -231,7 +233,7 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
     c.assign(mix(c, vec3(0.74, 0.78, 0.84), lying)); rough.assign(mix(rough, 0.85, lying)); metal.mulAssign(lying.oneMinus()); height.addAssign(lying.mul(near.r).mul(0.004));
 
     glow.addAssign(lamps().mul(mud.max(burnt).max(lying).oneMinus()));
-    glow.addAssign(c.mul(misc.y).mul(ao).mul(select(is('headliner').or(is('cloth')).or(is('plastic')).or(is('carpet')), 9, 0)));
+    glow.addAssign(c.mul(misc.y.max(0)).mul(ao).mul(select(is('headliner').or(is('cloth')).or(is('plastic')).or(is('carpet')), 9, 0)));
     look.assign(vec4(rough.clamp(0.05, 1), metal, height, body));
     return vec4(c.mul(ao.mul(0.45).add(0.55)), 1);
   })();
@@ -262,10 +264,13 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
   const open = new THREE.MeshStandardNodeMaterial(); open.name = live ? 'Vehicles' : 'Parked cars';
   open.positionNode = position(false, false); open.colorNode = color; open.roughnessNode = look.x; open.metalnessNode = look.y; open.emissiveNode = glow; open.aoNode = vInfo.y;
   if (!cheap) open.normalNode = bumped;
+  // Before the lens a car goes away within 0.15 s. Nearly always this is one comparison.
+  const gone: Node = vInfo.w.sub(vInfo.w.round()).div(GOES), stays: Node = gone.lessThan(0.01).or(gone.lessThan(interleavedGradientNoise(screenCoordinate.xy)));
+  open.maskNode = stays;
   surface(open, { sheltered: true, puddles: 0 });
 
   const far = new THREE.MeshStandardNodeMaterial(); far.name = `${open.name}, far`;
-  far.positionNode = position(false, false); far.colorNode = plain; far.roughnessNode = look.x; far.metalnessNode = look.y; far.emissiveNode = glow; far.aoNode = vInfo.y;
+  far.positionNode = position(false, false); far.colorNode = plain; far.roughnessNode = look.x; far.metalnessNode = look.y; far.emissiveNode = glow; far.aoNode = vInfo.y; far.maskNode = stays;
 
   const clear = seeThrough(new THREE.MeshStandardNodeMaterial({ transparent: true, depthWrite: false })); clear.name = live ? 'Vehicle glass' : 'Parked glass';
   clear.positionNode = position(true, false);
@@ -306,11 +311,26 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
     alpha.assign(mix(alpha, 1, rim.mul(0.75)));
     return vec4(tint.mul(alpha), alpha.clamp());
   })();
-  clear.roughnessNode = look.x; clear.metalnessNode = float(0); clear.emissiveNode = glow;
+  clear.maskNode = stays; clear.roughnessNode = look.x; clear.metalnessNode = float(0); clear.emissiveNode = glow;
 
   const shadow = new THREE.MeshStandardNodeMaterial(); shadow.name = 'Vehicle shadow'; shadow.positionNode = position(false, true); shadow.colorNode = vec4(0.05, 0.05, 0.05, 1);
   // What the lean renderer reads instead of the shaders above.
   for (const m of [open, far, clear]) m.userData.lean = { kind: m === clear ? 'carGlass' : 'car', rows, rig: library.rig, looks, live };
   shadow.userData.lean = { skip: true };
   return { open, far, clear, shadow };
+}
+
+/** One template per mission. Every boat shares its prepared geometry and glass. */
+export function glassFloor(): THREE.Mesh {
+  const pane = new THREE.PlaneGeometry(1.46, 5.2).rotateX(-Math.PI / 2).translate(0, -0.06, 0.7);
+  const mesh = new THREE.Mesh(pane, wellMaterial());
+  mesh.matrixAutoUpdate = false;
+  mesh.renderOrder = -2;
+  mesh.frustumCulled = false;
+  mesh.name = 'Glass floor';
+  return mesh;
+}
+
+export function prepareWell(mission?: string): THREE.Mesh | undefined {
+  return mission === '05-still-water' || mission === '07-high-water' ? glassFloor() : undefined;
 }

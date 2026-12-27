@@ -17,7 +17,7 @@ import { keepFires } from '../02-toll-road/fires.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { cold, fires4, first, warden, warmProps } from './fires.ts';
 import { burnt, choreProps, idle } from './chores.ts';
-import { lines } from './lines.ts';
+import { lines, voices } from './lines.ts';
 import { voiced } from './voice.ts';
 
 // Supper with a man who counts. NOTES.md says how it holds together: table.ts is the supper, sign.ts what ends it, boss.ts
@@ -83,7 +83,7 @@ function surround(c: C) {
 /** Through a door, not only round the corner of the house. */
 const entered = (c: C) => c.players.some((p) => p.health > 0 && indoors(p.position, -0.5) && Math.abs(p.position[1] - areas.hall.center[1]) < 2);
 export default {
-  id: '03-dine-in',
+  id: '03-dine-in', voices,
   // He is a guest, and later somebody in a dark hall and under a car. Nobody rings.
   phone: false,
   day: 1,
@@ -92,6 +92,11 @@ export default {
   start,
   starts,
   yaw: campYaw,
+  approach(act, [x, , z]) {
+    // Keep the first lit post and the lane in view coming out of the trees.
+    if (act !== 'among' || x < 2725 || x > 2741 || Math.abs(z + 400) > 11) return null;
+    return { at: [2705.5, -30.8, -383.3], pull: 0.4, wider: 4, back: 0 };
+  },
   course,
   areas,
   ladders,

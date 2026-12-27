@@ -110,6 +110,13 @@ function men(c: C, age: number, at: Pose, rides: boolean) {
       // Nobody swims through the door: it pushes him along.
       const [u, , w] = toLocal(at, [x, at.p[1], z]), deepU = GRIP - Math.abs(u), deepW = HALF[1] + 0.35 - Math.abs(w);
       if (deepU > 0.02 && deepW > 0) { const out = toWorld(at, deepU < deepW ? [u + Math.sign(u) * Math.min(0.12, deepU), 0, w] : [u, 0, w + Math.sign(w) * Math.min(0.12, deepW)]); x = out[0]; z = out[2]; }
+      // Two who swim the same way swim beside each other.
+      HANDS.forEach((_, j) => {
+        const o = j === k ? -1 : hand(c, j), other = isAt(c, j);
+        if (o < 0 || a.hp[o] <= 0 || (other !== COMES && other !== SWIMS)) return;
+        const ex = x - v.x[o], ez = z - v.z[o], far = Math.hypot(ex, ez);
+        if (far < 0.7 && far > 0.01) { const out = Math.min(0.02, (0.7 - far) * 0.3) / far; x += ex * out; z += ez * out; }
+      });
       put(c, i, [x, Math.max(ground < at.p[1] - 0.3 ? ground : -99, water - LOW), z], Math.atan2(-dx, -dz), 'walk');
       gesture(g, i, wade ? null : adrift ? 'float' : 'swim', { yaw: v.yaw[i] });
       v.water[i] = 1;

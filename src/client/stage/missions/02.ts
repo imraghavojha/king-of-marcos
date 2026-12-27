@@ -29,9 +29,17 @@ function lantern(f: Frame, key: string, at: Vec3, cd = 210, radius = 5.5) {
   f.light(key + 'candle', f.at(at, 0, 0.18), cd * flicker(f, at[2]), radius, CANDLE);
 }
 /** Four lenses that blink together, as long as the battery lasts. `slow`: this one is nearly empty. */
-function hazards(f: Frame, key: string, at: (x: number, y: number, z: number) => Vec3, yaw: number, k: number, slow = false) {
+function hazards(f: Frame, key: string, at: (x: number, y: number, z: number) => Vec3, yaw: number, k: number, slow = false, queueCar?: number) {
   const beat = Math.sin(f.t * (slow ? 4.1 : 6.3) + k * 1.7);
   if (beat < 0 || (slow && Math.sin(f.t * 0.9 + k) < -0.3)) return;
+  if (queueCar !== undefined) {
+    for (const side of [-1, 1]) {
+      for (const x of [-0.687, 0.687])
+        f.put(key + 'lens' + side + '/' + x, 'tollBlinker', at(x, 0.72, side * 2.093), { yaw, queueCar, size: 0.64 });
+      if (!f.s.lightsOut) f.put(key + side, 'light', at(0, 0.75, side * 2.32), { cd: slow ? 260 : 520, radius: 7.5, color: AMBER, queueCar });
+    }
+    return;
+  }
   for (const [n, [x, z]] of ([[-0.72, -2.18], [0.72, -2.18], [-0.72, 2.2], [0.72, 2.2]] as const).entries()) f.put(key + 'lens' + n, 'tollBlinker', at(x, 0.72, z), { yaw });
   for (const z of [-2.5, 2.5]) f.light(key + z, at(0, 0.75, z), slow ? 260 : 520, 7.5, AMBER);
 }
@@ -210,10 +218,10 @@ function missing(f: Frame) {
   if (near(f, stoppedAt[11], 170)) {
     for (const [k, at] of stoppedAt.entries()) {
       const yaw = stoppedYaw(k), on = (x: number, y: number, z: number) => f.at(at, x, y, z, yaw), stuck = k === HORN && f.has('horn/stuck') && f.age('horn/stuck') < 14;
-      f.put('stopped' + k, 'sedan', at, { yaw, ground: true, far: 190 });
+      f.put('stopped' + k, 'sedan', at, { yaw, queueCar: k, far: 190 });
       if (!up) continue;
-      if (stuck) hazards(f, 'stoppedHazard' + k, on, yaw, 2.2 * f.t);
-      else if (k % 5 === 1) hazards(f, 'stoppedHazard' + k, on, yaw, k, k % 2 === 0);
+      if (stuck) hazards(f, 'stoppedHazard' + k, on, yaw, 2.2 * f.t, false, k);
+      else if (k % 5 === 1) hazards(f, 'stoppedHazard' + k, on, yaw, k, k % 2 === 0, k);
       // What was in it, on the road beside it. Further along somebody has begun to sort.
       if (k % 4 === 2) f.put('takenOut' + k, stopped[k][0] > -8 ? 'tollSorted' : 'tollLuggage', on(k % 3 ? 2.6 : -2.6, 0, 1), { yaw: yaw + k, ground: true, far: 90 });
     }
@@ -291,9 +299,9 @@ export const tollRoad: Score = (f) => {
 
   // Nobody has pushed. So Walt does, and somebody else steers.
   const back = f.s.props?.find((p) => p.id === 'stall/push')?.position;
-  if (dead && back && f.has('stall/walt')) f.actor('person:walt', 'neighbour', [back[0] + 0.1, back[1] - 1.2, back[2] + 0.35], 'work', -Math.PI / 2, { ground: true });
+  if (dead && back && f.has('stall/walt')) f.actor('person:walt', 'neighbour', [back[0] + 0.1, back[1] - 1.2, back[2] + 0.35], 'push', -Math.PI / 2, { ground: true });
   // And everybody who had been lying under a blanket: two more at the back, one at each side.
-  if (dead && back && f.has('stall/all')) [[0.15, -0.45], [-0.75, 0.8], [2, -1.35], [2.4, 1.35]].forEach(([x, z], i) => f.actor('pushes' + i, 'neighbour', [back[0] + x, back[1] - 1.2, back[2] + z], 'work', -Math.PI / 2, { ground: true }));
+  if (dead && back && f.has('stall/all')) [[0.15, -0.45, 0], [0.05, 0.95, 0.25], [2, -1.25, -0.45], [2.4, 1.25, 0.45]].forEach(([x, z, turn], i) => f.actor('pushes' + i, 'neighbour', [back[0] + x, back[1] - 1.2, back[2] + z], 'push', -Math.PI / 2 + turn, { ground: true }));
   // The clerk counts in the light of two cars and one lantern, and it is in his way.
   const purse = f.s.props?.find((p) => (p.id === 'fare/pay' || p.id === 'fare/paper') && p.active)?.position;
   if (purse) f.light('fareLight', purse, 380, 5, CANDLE);
@@ -303,7 +311,7 @@ export const tollRoad: Score = (f) => {
     const lies = f.s.props?.find((p) => p.id === 'load/' + id)?.position;
     if (!f.has('load/' + id)) {
       if (near(f, stacks[id], 90)) f.put('heap' + id, model, stacks[id], { yaw: 0.5, ground: true });
-      if (f.active('load/' + id)) lantern(f, 'heapLight' + id, f.at(stacks[id], -0.75, 0, 0.35), 420, 4);
+      if (f.active('load/' + id)) lantern(f, 'heapLight' + id, [stacks[id][0] - 0.75, -28.76, stacks[id][2] + 0.35], 420, 4);
       continue;
     }
     // The bottles in the bed are drawn by whoever draws bottles.

@@ -40,7 +40,7 @@ class Dress:
         if not hasattr(b, "props"):
             b.props, b.prop_rooms = [], {}
 
-    def room(self, windows=True, near=1.0, flat=None, bounds=None, open=True, yard=False, court=False):
+    def room(self, windows=True, near=1.0, flat=None, bounds=None, open=True, yard=False, court=False, behind=False, front=False):
         """Who can see this room. `flat` names the home it belongs to and `bounds` (x0, y0, x1, y1) is that home's outline.
 
         Inside a home only that home is drawn, and the corridor. From the corridor a home shows close by, if its door is `open`.
@@ -51,6 +51,10 @@ class Dress:
             r["yard"] = 1  # outdoors: seen from anywhere, also through an open door upstairs
         if windows:
             r["windows"] = 1
+        if front:
+            r["front"] = 1  # on the outside of the block: seen from the yards and from other blocks
+        if behind:
+            r["behind"] = 1  # further in than one can see through the flat's door
         if court:
             r["court"] = 1  # can be seen through the windows towards the court
         if flat:
@@ -75,6 +79,9 @@ class Dress:
         o["furniture"] = 1
 
     def raw(self, name, x, y, z, turn, panel, tint=None, scale=1.0, rx=0.0, ry=0.0, depth="home"):
+        if name == "backpack_slump" and not tint:
+            # Its cloth is white and waits for a tone. The place decides, so that a new build gives the same one.
+            tint = ("#39506b", "#2f3a33", "#6b2f33", "#3a3a3f", "#7a6a48", "#4a3f5c")[int(abs(x) * 10 + abs(y) * 7 + z * 3) % 6]
         X, Y, Z = self.b.world(x, y, z)
         self.b.props.append([name, round(X, 3), round(Y, 3), round(Z, 3), round((self.b.info["yaw"] + turn) % math.tau, 4), round(math.radians(rx), 4), round(math.radians(ry), 4), scale,
                              tone(tint) if tint else 0, panel, self.cell, DEPTH[depth]] + ([self.set] if self.set else []))
@@ -172,6 +179,16 @@ def _doors(b):
             for (s, side, _), (x, y) in b.doors.items():
                 if abs(oy + s * 3.25 - r["floor"]) < 0.5 and x0 - 0.3 < x < x1 + 0.3 and y0 - 0.3 < y < y1 + 0.3 and min(abs(x - x0), abs(x - x1), abs(y - y0), abs(y - y1)) < 0.3:
                     r["door"], r["way"] = [round(x, 2), round(y, 2)], {-1: "n", 1: "s"}.get(side, side)
+    # Each room's outline in the block's own axes, from what stands in it
+    for row in b.props:
+        r = b.prop_rooms.get(row[10])
+        if r is not None and not r.get("yard") and not r.get("front"):
+            x, y = b.local(row[1], row[3])
+            o = r.setdefault("box", [x, y, x, y])
+            r["box"] = [min(o[0], x), min(o[1], y), max(o[2], x), max(o[3], y)]
+    for r in b.prop_rooms.values():
+        if "box" in r:
+            r["box"] = [round(v, 2) for v in r["box"]]
     return area
 
 
@@ -182,5 +199,5 @@ def write(b, ids):
     paint(b)
     ways = _doors(b)
     rows = [p[:9] + [ids[p[9]]] + p[10:] for p in b.props]
-    (b.folder / "props.json").write_text(json.dumps(dict(slug=b.info["slug"], panels=len(ids), origin=b.info["origin"], yaw=b.info["yaw"], outline=[round(v, 2) for v in (min(p[0] for p in b.ring), min(p[1] for p in b.ring), max(p[0] for p in b.ring), max(p[1] for p in b.ring))], top=round(b.levels * 3.25, 2), **({} if getattr(b, "halls", None) else {"court": False}), **({"ways": ways} if ways else {}), rooms=b.prop_rooms, props=rows), separators=(",", ":")) + "\n")
+    (b.folder / "props.json").write_text(json.dumps(dict(slug=b.info["slug"], panels=len(ids), origin=b.info["origin"], yaw=b.info["yaw"], outline=[round(v, 2) for v in (min(p[0] for p in b.ring), min(p[1] for p in b.ring), max(p[0] for p in b.ring), max(p[1] for p in b.ring))], top=round(b.levels * 3.25, 2), **({} if getattr(b, "hall_frames", None) else {"court": False}), **({"ways": ways} if ways else {}), **({"shows": b.shows} if getattr(b, "shows", None) else {}), rooms=b.prop_rooms, props=rows), separators=(",", ":")) + "\n")
     print(f"{len(rows)} props of {len({p[0] for p in rows})} kinds")

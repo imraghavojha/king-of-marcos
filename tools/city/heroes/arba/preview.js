@@ -5,10 +5,13 @@ const arba = await install(ctx, city), infos = {};
 for (const s of ['arba', 'arba-one', 'arba-three', 'arba-four', 'arba-club']) infos[s] = await fetch(`/tools/city/heroes/${s}/hero.json`).then((r) => r.json());
 game.arba = arba;
 let aim = () => {};
-game.modules.unshift({ name: 'arba', update: (dt) => { aim(); arba.update(dt); }, events: (e) => arba.events(e) });
+// game.tell = ['run/dressed']: as if the mission had given these signals. The game writes a new snapshot every tick, so it is said again before each picture.
+game.tell = [];
+game.modules.unshift({ name: 'arba', update: (dt) => { aim(); if (game.tell.length) ctx.snapshot = { ...(ctx.snapshot ?? {}), told: game.tell.map((id) => ({ id, at: 1 })) }; arba.update(dt); }, events: (e) => arba.events(e) });
 const world = (s, [x, y, z]) => { const { origin: o, yaw } = infos[s], c = Math.cos(yaw), q = Math.sin(yaw); return [o[0] + x * c - y * q, o[1] + z, o[2] - x * q - y * c]; };
 game.toWorld = world;
 game.look = async (slug, eye, target, state = 'on', hour = 12, fov = 65, weather = 'clear') => {
+  game.tell = [];
   const a = slug === 'world' ? eye : world(slug, eye), b = slug === 'world' ? target : world(slug, target);
   aim = game.view.update = () => { ctx.camera.position.set(...a); ctx.camera.lookAt(...b); ctx.camera.fov = fov; ctx.camera.updateProjectionMatrix(); ctx.camera.updateMatrixWorld(); };
   aim();

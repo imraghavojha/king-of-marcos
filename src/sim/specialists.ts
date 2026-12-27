@@ -243,6 +243,8 @@ export function utility(g: Game, i: number, p: PlayerState, d: number) {
         pos = pick.position;
       if ((x - pos[0]) ** 2 + (z - pos[2]) ** 2 > 3) return true;
       a.loot[i] = WEAPONS.findIndex((id) => id === pick.reward) + 1;
+      if (pick.owner !== undefined) (s.looted ??= {})[b.id[i]] = pick.owner;
+      else if (s.looted) delete s.looted[b.id[i]];
       s.pickups.splice(j, 1);
       a.delay[i] = 18;
     }

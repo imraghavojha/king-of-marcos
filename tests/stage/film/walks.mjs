@@ -26,8 +26,8 @@ export const walks = {
     { hears: 'Come here', look: [-651.6, -3.5, 222.4] }, { to: [-652.3, 231.5] }, { to: [-650.9, 230.2] }, { to: [-649.7, 228.3] }, { to: [-650.6, 226.4] }, { to: [-651.5, 225.3] }, { to: [-651.85, 224.35] },
     { hears: 'Are you smiths', look: FACES }, { wait: 1.6, look: FACES }, { shake: 1.9, look: FACES }, { hears: 'for my scholar', look: FACES }, { wait: 1.4, look: FACES }, { shake: 1.9, look: FACES },
     { hears: 'look left', look: THEM }, { wait: 2.4, look: THEM }, { wait: 1.5, look: [-654.3, -3.9, 225.1] }, { hears: 'I was gone', look: THEM }, { wait: 1.6, look: THEM }, { shake: 1.9, look: THEM },
-    { hears: 'Look at the handle', look: THEM }, { wait: 1, look: [-648.3, -4.2, 223.9] }, { to: [-649.6, 224.9] }, { press: 128, times: 6, look: [-648.3, -4.2, 223.9] },
-    { to: [-650.8, 224.4] }, { press: 128, times: 6, look: [-650.75, -4.2, 223.7] }, { hears: 'You’re sure', look: THEM }, { wait: 2, look: THEM }, { nod: 1.9, look: THEM },
+    { hears: 'Look at the handle', look: THEM }, { wait: 1, look: [-648.3, -4.2, 223.9] }, { to: [-649.6, 224.9] }, { press: 128, times: 8, look: [-648.3, -4.2, 223.9] },
+    { to: [-650.8, 224.4] }, { press: 128, times: 8, look: [-650.75, -4.2, 223.7] }, { hears: 'You’re sure', look: THEM }, { wait: 2, look: THEM }, { nod: 1.9, look: THEM },
     { wait: 5, look: [-652.5, -3.9, 222.5] }, { to: [-654, 231.5] }, { to: [-654.4, 239] }, { to: [-655, 247] }, { wait: 6, look: [-655, -4, 228] },
   ],
   balcony: [
@@ -47,9 +47,9 @@ export function walker(steps) {
   const g = window.__game; g.__walk ??= { n: 0, t: 0, stuck: 0 }; const w = g.__walk, s = steps[w.n], l = g.ctx.local; if (!l) return 'waiting';
   const turnTo = (x, y, z, rate) => { const dx = x - l.position[0], dz = z - l.position[2], yaw = Math.atan2(-dx, -dz), pitch = y === null ? -0.05 : Math.atan2(y - l.position[1] - 1.6, Math.hypot(dx, dz)); let d = yaw - g.view.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); w.v = (w.v ?? 0) + (Math.max(-rate, Math.min(rate, d * 0.09)) - (w.v ?? 0)) * 0.16; return { yaw: w.v, pitch: (pitch - g.view.pitch) * 0.05, off: Math.abs(d) }; };
   if (!s) { g.input.scripted = { moveX: 0, moveY: 0, yaw: 0, pitch: 0 }; return 'done'; }
-  // A button of the game (128 is use) pressed `times` times, twice a second, while he looks at something.
+  // A button of the game (128 is use), held for 0.8 s of every second while he looks at something, `times` half seconds long. The gun and its place want it held for 0.4 s.
   if (s.press) {
-    const beat = Math.floor(w.t * 30) % 15; if (beat === 6) g.input.press(s.press); if (beat === 9) g.input.release(s.press);
+    const beat = Math.floor(w.t * 30 + 0.01) % 30; if (beat === 3) g.input.press(s.press); if (beat === 27) g.input.release(s.press);
   }
   w.t += 1 / 30; let turn = { yaw: 0, pitch: 0, off: 0 }, moveY = 0, side = 0;
   if (s.to) {

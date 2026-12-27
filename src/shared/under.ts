@@ -1,3 +1,4 @@
+import { CLIMB, edge, over } from './over.ts';
 import { TICK_DT as dt } from './constants.ts';
 import { freePosition, type MovementWorld } from './movement.ts';
 import { Button as B, type InputFrame, type PlayerState, type Vec3, type VehicleState } from './types.ts';
@@ -40,7 +41,7 @@ const R = 0.31, STEP = 0.39,
   /** Less water than this and there is nowhere to go down to. */
   SHALLOW = 1.7,
   /** Whoever falls in faster than this goes under. */
-  PLUNGE = -11,
+  PLUNGE = -8.1,
   /** As much of a step as he takes in one tick. */
   GLIDE = 0.12,
   /** The point of a body that says which water it is in. */
@@ -109,6 +110,12 @@ function pressed(w: MovementWorld, x: number, y: number, z: number) {
   const c = w.course, deep = c ? c.overlap(x, y, z, R, 1.29) : 0;
   return deep > 0.005 && c!.normal[1] < 0 && c!.moving(c!.found) ? deep : 0;
 }
+/** Does he go under water here, or is he already so deep that his head is? `low`: he holds the key for it. */
+export function goesUnder(p: PlayerState, w: MovementWorld, low: boolean) {
+  if (!w.under || !w.waterHeight) return false;
+  const [x, y, z] = p.position, level = w.waterHeight(x, z, chest(y));
+  return mayGoUnder(w.under, x, y + 0.45, z) && ((low && p.stance !== 'downed' && !p.netTicks && p.hooked === undefined && p.carrying === undefined && level - support(w, x, z, y + STEP) > SHALLOW) || p.velocity[1] < PLUNGE || level - y > FLOAT + 0.45);
+}
 const shut = (w: MovementWorld, x: number, y: number, z: number) => !!w.blocked?.(x, y, z, R, TALL) || hull(w, x, y, z);
 
 /**
@@ -150,16 +157,18 @@ export function stepUnder(p: PlayerState, input: InputFrame, b: number, fresh: n
   if (!here) Y = SPEEDS.out;
   // Just below the surface the head comes out by itself, unless he means to stay down.
   else if (!low && level - pos[1] < FLOAT + 0.35 && Y > -0.6) Y = Math.max(Y, 1.2);
-  v[0] += (X - v[0]) * GRIP;
-  v[1] += (Y - v[1]) * GRIP;
-  v[2] += (Z - v[2]) * GRIP;
+  // What flows takes him with it, slowly at first, and he swims in it.
+  const flow = w.course?.state.streams?.length ? w.course.flow([pos[0], pos[1] + 0.45, pos[2]]) : null, [a, e, c] = flow?.kind === 'water' ? flow.v : [0, 0, 0], grip = flow?.kind === 'water' ? GRIP * 0.4 : GRIP;
+  v[0] += (X + a - v[0]) * grip;
+  v[1] += (Y + e - v[1]) * grip;
+  v[2] += (Z + c - v[2]) * grip;
 
   const push = pressed(w, ...pos);
   if (push) {
     pos[1] = Math.max(pos[1] - push, Math.min(pos[1], support(w, pos[0], pos[2], pos[1] + STEP)));
     v[1] = Math.min(v[1], 0);
   }
-  const move = [v[0] * dt, 0, (v[2] + (w.wavePush?.(pos[0], pos[1], pos[2]) ?? 0)) * dt];
+  const move = [v[0] * dt, 0, (v[2] + (flow?.kind === 'water' ? 0 : (w.wavePush?.(pos[0], pos[1], pos[2]) ?? 0))) * dt];
   let lifted = false;
   const go = (dx: number, dz: number) => {
     const floor = support(w, pos[0] + dx, pos[2] + dz, pos[1] + STEP), h = Math.max(pos[1], floor);
@@ -227,32 +236,24 @@ const RIM = Array.from({ length: 8 }, (_, k) => [Math.cos((k * Math.PI) / 4) * 0
 
 /** Out of the water over an edge: a jetty, the rim of a hatch, the floor of a dry room. Up to 0.7 m above the water. */
 function heave(p: PlayerState, input: InputFrame, fresh: number, w: MovementWorld): boolean {
-  const m = p.motion!, pos = p.position, [x, y, z] = pos;
+  const m = p.motion!, pos = p.position, [x, y, z] = pos, ways = { top: (X: number, Z: number, limit: number) => support(w, X, Z, limit), blocked: (X: number, Y: number, Z: number) => !!w.blocked?.(X, Y, Z, R, 1.75) };
   if (!(m.ticks && m.action === 'climb')) {
     if (!(fresh & B.jump) || w.ladder?.(x, y, z)) return false;
     const sin = Math.sin(p.yaw), cos = Math.cos(p.yaw), length = Math.hypot(input.moveX, input.moveY) || 1, f = length === 1 && !input.moveX && !input.moveY ? 1 : input.moveY / length, side = input.moveX / length;
-    const X = x + (side * cos - f * sin) * 0.86, Z = z + (-side * sin - f * cos) * 0.86, top = support(w, X, Z, y + 1.94);
-    if (top <= y + STEP || w.blocked?.(X, top, Z, R, 1.75) || w.blocked?.(x, top, z, R, 1.75)) return false;
+    const ax = side * cos - f * sin, az = -side * sin - f * cos;
+    if (!edge(ways, x, y, z, -ax, -az, 0, m)) return false;
     m.action = 'climb';
-    m.ticks = 16;
+    m.ticks = CLIMB;
     m.buffered = m.grace = 0;
-    m.x = X;
-    m.y = top;
-    m.z = Z;
   }
   // As in movement.ts, which takes over as soon as he is out of the water.
-  const lift = m.ticks > 8, rise = lift ? Math.min(0.24, m.y - y) : m.y - y, dx = lift ? 0 : (m.x - x) / m.ticks, dz = lift ? 0 : (m.z - z) / m.ticks;
-  if (w.blocked?.(x + dx, y + rise, z + dz, R, 1.75)) {
+  const goes = over(ways, m, pos, p.velocity, 0, dt);
+  if (goes === 'off') {
     m.ticks = 0;
     m.action = '';
     return false;
   }
-  pos[0] += dx;
-  pos[1] += rise;
-  pos[2] += dz;
-  p.velocity[0] = dx / dt;
-  p.velocity[1] = rise / dt;
-  p.velocity[2] = dz / dt;
+  if (goes === 'up') m.ticks = 1;
   p.swimming = false;
   p.stance = --m.ticks ? 'mantle' : 'stand';
   return true;

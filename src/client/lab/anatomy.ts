@@ -1,5 +1,6 @@
 import type * as THREE from 'three/webgpu';
 import { bodies } from '../characters/players/api.ts';
+import { broken } from '../characters/broken.ts';
 import type { ClientContext, ClientModule } from '../core/context.ts';
 
 /**
@@ -90,8 +91,9 @@ export class Anatomy {
   private busy = false;
   private read: GPUBuffer | null = null;
 
+  /** How many of those the net caught have been told. */ private caught = 0;
   look(ctx: ClientContext, modules: readonly ClientModule[], tick: number) {
-    this.turn++;
+    this.turn++; for (; this.caught < broken.length; this.caught++) if (this.wounds.length < 200) this.wounds.push({ who: broken[this.caught].who, what: `caught by the net: ${broken[this.caught].what}`, tick, at: broken[this.caught].at });
     const characters = modules.find((m) => m.name === 'characters') as (ClientModule & { army?: ArmyInside }) | undefined;
     if (ctx.film?.active) return;
     try { this.people(ctx, tick); if (characters?.army) this.army(ctx, characters.army, tick); } catch (error) { this.problem ||= String(error); }

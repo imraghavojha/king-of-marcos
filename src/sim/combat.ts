@@ -1,7 +1,11 @@
+import { jostle, wave } from './jostle.ts';
+import { blown, lastThrow, THROWS } from './felled.ts';
+import { resting } from './control.ts';
 import { blastParked, strikeParked } from './parked-combat.ts';
 import { bandsHear } from './bands.ts';
 import { withdrawReserves } from './roles.ts';
 import { UNITS, WEAPONS } from '../shared/constants.ts';
+import { toLocal, toWorld } from '../shared/course.ts';
 import { eyeHeight } from '../shared/movement.ts';
 import { damageAt, WEAPON_STATS } from '../shared/weapons.ts';
 import type { PlayerState, Vec3, WeaponId } from '../shared/types.ts';
@@ -9,12 +13,13 @@ import type { Game } from './index.ts';
 import { anim, counter, dist, unit as U, type Blast, type Cause, type Missile, type Part } from './state.ts';
 import { rage, isGun } from './specialists.ts';
 import { exit } from './vehicles.ts';
-import { knock, spare } from './pressure.ts';
+import { knock, pushed, spare } from './pressure.ts';
 import { blasted } from './nerve.ts';
 import { contactPlayer, limb, maim, struck, type Limb } from './body.ts';
 import { MAIL, strength, wears } from './armour.ts';
 import { leads } from './answers.ts';
 import { kickAway } from './kick.ts';
+import { LOOSE } from './rest.ts';
 import { jolt } from './burden.ts';
 import { landed } from './toss.ts';
 import { isJunk } from '../shared/toss.ts';
@@ -28,11 +33,24 @@ export function rangedHit(g: Game, p: PlayerState) {
   times[1] = g.s.time;
   return true;
 }
+/** Where the gun of somebody who goes down comes to lie: an arm's length to his right or left, on the same floor, with nothing between. Not on him: he lies there. */
+function besideHim(g: Game, p: PlayerState): Vec3 {
+  const [x, y, z] = p.position, c = Math.cos(p.yaw), s = Math.sin(p.yaw);
+  for (const [side, on] of [[1.15, 0], [-1.15, 0], [0.8, 0.8], [-0.8, 0.8], [0.8, -0.8], [-0.8, -0.8]]) {
+    const X = x + c * side - s * on, Z = z - s * side - c * on, h = g.world.groundHeight(X, Z, y + 0.4);
+    if (Math.abs(h - y) < 0.3 && !g.world.blocked(X, h + 0.1, Z, 0.35, 0.5) && !g.world.covered(x, y + 1, z, X, h + 0.16, Z)) return [X, h, Z];
+  }
+  return [x, y, z];
+}
 /** `soft`: blows, arrows and fire, which together can take only so much per second. Falls, blasts and vehicles are not. */
 export function hurt(g: Game, whom: PlayerState, amount: number, from: Vec3, pierce = false, soft = false) {
   // A mission may hold a copy of him, from a list of its own. The blow is for the man himself.
   const p = g.s.players[g.playerIndex(whom.id)];
   if (!p || p.health <= 0) return;
+  // Whoever has been thrown is not struck before he stands again.
+  if (soft && resting(g, p)) return;
+  const { safe } = g.s.kit[g.s.players.indexOf(p)];
+  if (safe && g.s.time < safe.until) return;
   if (p.vehicle !== null) {
     const car = g.s.vehicles[p.vehicle];
     car.health = Math.max(0, car.health - amount * 2);
@@ -49,8 +67,12 @@ export function hurt(g: Game, whom: PlayerState, amount: number, from: Vec3, pie
   jolt(g, p, amount, from);
   if (!p.health) {
     const k = g.s.kit[g.s.players.indexOf(p)];
+    k.fell = k.slot;
+    delete k.beside;
     if (isGun(p.weapon) && p.weapon !== 'pistol' && p.weapon !== 'revolver' && g.mission.sidearm !== false) {
-      g.s.pickups.push({ position: [...p.position], reward: p.weapon });
+      const lies = besideHim(g, p);
+      k.beside = [p.position[0] - lies[0], p.position[2] - lies[2]];
+      g.s.pickups.push({ position: lies, reward: p.weapon, owner: p.id });
       // Preserve the host's slot numbers until the dropped gun is recovered.
       k.clips[k.slot] = -1;
       k.spare[k.slot] = p.reserve;
@@ -59,6 +81,7 @@ export function hurt(g: Game, whom: PlayerState, amount: number, from: Vec3, pie
         side = k.guns.push('pistol') - 1;
         k.clips.push(15);
         k.spare.push(0);
+        k.lent = true;
       }
       k.slot = side;
       p.weapon = k.guns[side];
@@ -104,7 +127,9 @@ export function wound(g: Game, i: number, amount: number, impulse: Vec3, cause: 
     a.disabled[i] = 1;
   }
   if (kind === U.looter && a.loot[i]) {
-    s.pickups.push({ position: [v.x[i], v.y[i], v.z[i]], reward: WEAPONS[a.loot[i] - 1] });
+    const owner = s.looted?.[v.id[i]];
+    s.pickups.push({ position: [v.x[i], v.y[i], v.z[i]], reward: WEAPONS[a.loot[i] - 1], ...(owner !== undefined && { owner }) });
+    if (s.looted) delete s.looted[v.id[i]];
     a.loot[i] = 0;
     a.disabled[i] = 1;
     counter(s, 'gunRecovered');
@@ -124,6 +149,9 @@ export function wound(g: Game, i: number, amount: number, impulse: Vec3, cause: 
   }
   a.hp[i] = 0;
   a.stun[i] = 0;
+  // Wherever he was, on a rung, in a throw, led by a script: what does not hold him lets him fall. See rest.ts.
+  a.aboard[i] = LOOSE;
+  a.vy[i] = 0;
   if (kind === U.duelist && s.duel?.soldier === i + 1) {
     if (s.duel.accepted) counter(s, 'duelWon');
     s.duel = null;
@@ -215,6 +243,20 @@ function armor(g: Game, i: number, part: Part, point: Vec3, d: Vec3, side: numbe
   return -1;
 }
 
+/**
+ * Online: where the shooter saw soldier i, in g.past. False: where he is. A piece of the course that carries the man has moved on since then, and on the
+ * shooter's screen he stands on it where it is by now (client/core/riders.ts), so he is looked for there. `last`: the tick at which the men stand.
+ */
+export function sawAt(g: Game, shooter: number, i: number, last = g.s.time - 1) {
+  if (!g.lag?.rewind(shooter, g.s.army.view.id[i], g.past)) return false;
+  const c = g.world.course, v = g.s.army.view;
+  if (!c?.def.pieces?.length || !g.lag.depth) return true;
+  const on = c.under([v.x[i], v.y[i], v.z[i]], last);
+  if (on < 0 || (!c.moving(on, last) && !c.moving(on, last + 1))) return true;
+  const at = toWorld(c.pose(on, g.s.players.find((p) => p.id === shooter)?.clock ?? g.s.time), toLocal(c.poseAt(on, last - g.lag.depth(shooter)), [g.past[0], g.past[1], g.past[2]]));
+  for (let k = 0; k < 3; k++) g.past[k] = at[k];
+  return true;
+}
 /** Walk intersections in increasing depth, spending energy once per body or panel. */
 export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1) {
   const w = WEAPON_STATS[weapon],
@@ -254,7 +296,7 @@ export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1)
       part: Part = 'torso';
     for (let i = 0; i < v.count; i++) {
       if (a.hp[i] <= 0) continue;
-      const past = g.lag?.rewind(shooter, v.id[i], g.past);
+      const past = sawAt(g, shooter, i);
       const x = (past ? g.past[0] : v.x[i]) - o[0],
         z = (past ? g.past[2] : v.z[i]) - o[2];
       const t = (x * d[0] + z * d[2]) / Math.max(0.001, d[0] ** 2 + d[2] ** 2);
@@ -307,7 +349,7 @@ export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1)
     let charge = -1;
     for (let i = 0; i < v.count; i++) {
       if (!a.wind[i] || a.hp[i] <= 0) continue;
-      const past = g.lag?.rewind(shooter, v.id[i], g.past);
+      const past = sawAt(g, shooter, i);
       const t = chargeOnPath(g, i, o, d, past ? g.past : null);
       if (t >= start && (t < nearest || (i === id && part === 'arm' && prop < 0 && bird < 0))) {
         charge = i;
@@ -420,7 +462,7 @@ export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1)
         seed: g.random(),
       });
       world.damage(g, panel, air ? base * 0.1 : base, impulse, point);
-      if (p.furnishing) return;
+      if (p.furnishing && !air) return;
       pen -= air ? cost : cost * Math.max(0.6, Math.min(...p.half) * 10);
       scale *= air ? 0.97 : 0.82;
       ignore = panel;
@@ -443,7 +485,7 @@ export function melee(g: Game, p: PlayerState, kick: boolean, weapon?: WeaponId)
     min = r * r;
   for (let i = 0; i < v.count; i++) {
     if (g.s.army.hp[i] <= 0) continue;
-    const past = g.lag?.rewind(p.id, v.id[i], g.past);
+    const past = sawAt(g, p.id, i);
     const a = (past ? g.past[0] : v.x[i]) - x,
       b = (past ? g.past[2] : v.z[i]) - z,
       d = a * a + b * b;
@@ -502,6 +544,7 @@ export function melee(g: Game, p: PlayerState, kick: boolean, weapon?: WeaponId)
           army.stun[best] = 9;
           army.delay[best] = 0;
           knock(p, x - v.x[best], z - v.z[best], 9, 2);
+          pushed(g, p);
         }
       }
       return;
@@ -516,6 +559,7 @@ export function ignite(g: Game, p: Vec3, r = 2) {
   if (g.s.fires.length >= 64 || g.s.fires.some((f) => dist(f.position, p) < 1)) return;
   g.s.fires.push({ position: p, radius: r, ticks: 220 });
 }
+/** How fast the blast that kills somebody takes him along, m/s, and how much of that is gone at its edge. Under 4 the body fights for its balance (FLIES in physical/body.ts), and nobody does who was just killed. */ const GOES = 8, FADES = 0.45;
 export function explode(g: Game, o: Vec3, r: number, kind: Blast, damage = 210, enemy = false, source = -1) {
   const [x, y, z] = o,
     s = g.s,
@@ -545,17 +589,20 @@ export function explode(g: Game, o: Vec3, r: number, kind: Blast, damage = 210, 
   }
   blasted(g, o, r, kind);
   for (const p of s.players) {
-    const d = Math.sqrt(dist(o, p.position));
+    const d = Math.sqrt(dist(o, p.position)), lies = resting(g, p), lived = p.health > 0;
     if (
+      !lies &&
       d < r &&
       !W.covered(x, y, z, p.position[0], p.position[1] + 1, p.position[2], -1, source) &&
       (!enemy || rangedHit(g, p))
     )
       hurt(g, p, damage * 0.52 * (1 - d / r), o);
-    // Nothing is taken from him by the wave alone. It is only seen.
+    // Whom it took the last of his health from goes over with it, and lies where it threw him.
+    if (lived && p.health <= 0 && kind !== 'firePot') { const far = Math.max(0.3, Math.hypot(p.position[0] - x, p.position[2] - z)), near = d < THROWS, k = (GOES * (1 - (d / r) * FADES)) / far; lastThrow(g, p, { x: (p.position[0] - x) * k, z: (p.position[2] - z) * k, up: near ? 2.8 : 1.8, cause: 'blast', at: o }); }
+    // Out in the open the wave moves him. Behind something, or already on the floor, it is only seen. A fire has none.
     if (d < r * 2.2 && p.health > 0) {
-      const k = (1 - d / (r * 2.2)) * 9;
-      contactPlayer(g, p, { what: 'shove', cause: 'blast', at: o, push: [((p.position[0] - x) / Math.max(0.3, d)) * k, k * 0.4, ((p.position[2] - z) / Math.max(0.3, d)) * k] });
+      const k = wave(d, r), far = Math.max(0.3, Math.hypot(p.position[0] - x, p.position[2] - z)), push = { x: ((p.position[0] - x) / far) * k, z: ((p.position[2] - z) / far) * k, cause: 'blast' as const, at: o };
+      if (kind === 'firePot' || W.covered(x, y, z, p.position[0], p.position[1] + 1, p.position[2], -1, source) || !(blown(g, p, o, d, r) || jostle(g, p, push))) contactPlayer(g, p, { what: 'shove', cause: 'blast', at: o, push: [((p.position[0] - x) / Math.max(0.3, d)) * k, k * 0.4, ((p.position[2] - z) / Math.max(0.3, d)) * k] });
     }
   }
   for (const car of s.vehicles) {

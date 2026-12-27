@@ -4,9 +4,12 @@ import { TILE } from '../combat/particles.ts';
 import type { PanelSpec } from '../world/buildings/chunks.ts';
 import { hex, layerOf } from '../world/buildings/mesh.ts';
 import type { Block, Piece, Pose } from '../../shared/course.ts';
+import { TICK_RATE } from '../../shared/constants.ts';
 import { toLocal, toWorld } from '../../shared/course.ts';
 import type { Vec3 } from '../../shared/types.ts';
 import type { ClientContext } from '../core/context.ts';
+import { falls } from './squares.ts';
+import { holds, on, rests, way, type Way, type Ways } from './fall.ts';
 import { LITTER } from './heave-look.ts';
 
 // The small things that tell the eye how far a floor has tipped. Only for show: every machine works them out for itself.
@@ -15,11 +18,14 @@ type Own = (model: string) => T.Mesh;
 const UP = new T.Vector3(1, 1, 1);
 const turn = (r: number[], [x, y, z]: Vec3): Vec3 => [r[0] * x + r[3] * y + r[6] * z, r[1] * x + r[4] * y + r[7] * z, r[2] * x + r[5] * y + r[8] * z];
 
-interface Scrap { x: number; z: number; vx: number; vz: number; yaw: number; grip: number; /** Seconds since it went over the edge. */ gone: number; from: Vec3; push: Vec3; spin: number }
+/** Paper 0, tile 1, stone 2, folder 3, and how many outlines there are of each. */
+const KIND = LITTER.map((l) => ['paper', 'tile', 'chunk', 'folder'].indexOf(l.split('/')[0])), ALIKE = KIND.map((k) => KIND.filter((o) => o === k).length);
+interface Scrap { x: number; z: number; vx: number; vz: number; yaw: number; grip: number; /** Seconds since it went over the edge. */ gone: number; from: Vec3; push: Vec3; spin: number; /** Where on its piece it left. */ own?: Vec3; /** The way down (fall.ts). */ way?: Way }
 /** Paper, tiles and rubble on one floor. */
 export class Litter {
   private readonly meshes: T.InstancedMesh[];
   private readonly scraps: Scrap[][];
+  private looks = 0;
   private readonly block: Block;
   private readonly m = new T.Matrix4();
   private readonly q = new T.Quaternion();
@@ -30,9 +36,10 @@ export class Litter {
   constructor(block: Block, r: () => number, own: Own, group: T.Group) {
     this.block = block;
     const [w, , d] = block.half, n = Math.min(260, Math.round(w * d * 2.2));
-    this.scraps = LITTER.map((_, k) => Array.from({ length: Math.ceil(n * [0.42, 0.16, 0.34, 0.08][k]) }, () => ({ x: (r() * 2 - 1) * (w - 0.5), z: (r() * 2 - 1) * (d - 0.5), vx: 0, vz: 0, yaw: r() * 6.3, grip: [0.3, 0.2, 0.26, 0.22][k] * (0.6 + r() * 0.9), gone: 0, from: [0, 0, 0], push: [0, 0, 0], spin: r() * 8 - 4 })));
+    this.scraps = LITTER.map((_, k) => Array.from({ length: Math.ceil((n * [0.42, 0.16, 0.34, 0.08][KIND[k]]) / ALIKE[k]) }, () => ({ x: (r() * 2 - 1) * (w - 0.5), z: (r() * 2 - 1) * (d - 0.5), vx: 0, vz: 0, yaw: r() * 6.3, grip: [0.3, 0.2, 0.26, 0.22][KIND[k]] * (0.6 + r() * 0.9), gone: 0, from: [0, 0, 0], push: [0, 0, 0], spin: r() * 8 - 4 })));
     this.meshes = LITTER.map((model, k) => {
-      const one = own(model), mesh = new T.InstancedMesh(one.geometry, one.material as T.Material, this.scraps[k].length);
+      const one = own(model), some = this.scraps[k].length, mesh = new T.InstancedMesh(one.geometry, one.material as T.Material, Math.max(1, some));
+      mesh.count = some;
       mesh.frustumCulled = false;
       mesh.castShadow = model !== 'paper';
       mesh.receiveShadow = true;
@@ -40,25 +47,33 @@ export class Litter {
       return mesh;
     });
   }
-  /** `wind`: in the world, metres per second squared, for what is light enough. */
-  update(dt: number, piece: T.Matrix4, pose: Pose, started: boolean, visible: boolean, wind: Vec3 | null) {
+  /** `wind`: in the world, metres per second squared, for what is light enough. `later`: where the piece is so many seconds from now. */
+  update(dt: number, piece: T.Matrix4, pose: Pose, started: boolean, visible: boolean, wind: Vec3 | null, world: Ways, later: (seconds: number) => Pose = () => pose) {
     for (const mesh of this.meshes) mesh.visible = visible;
     if (!visible || (!started && !this.moved && !wind)) return;
     const blow = wind && toLocal({ r: pose.r, p: [0, 0, 0] }, wind);
     this.time += dt;
+    this.looks++;
     this.moved = false;
     const { at, half: [w, h, d], torn = [] } = this.block, gx = -pose.r[1] * 9.8, gz = -pose.r[7] * 9.8;
     this.scraps.forEach((list, k) => {
       list.forEach((s, i) => {
         if (s.gone) {
-          // Paper sails, stone falls.
+          // Paper sails, stone falls, and never slower than the floor it lay on. All of it ends on the ground, and stays there.
           s.gone += dt;
-          const t = s.gone, flat = k === 0, fall = flat ? 1.6 * t * t / (1 + 0.5 * t) : 4.9 * t * t, sway = flat ? Math.sin(t * 5 + s.yaw) * 0.6 : 0;
-          this.q.setFromEuler(this.e.set(s.spin * t, s.yaw, s.spin * 0.7 * t));
-          this.m.compose(this.v.set(s.from[0] + s.push[0] * t + sway, s.from[1] - fall, s.from[2] + s.push[2] * t), this.q, UP);
-          if (t > 7) this.m.makeScale(0, 0, 0);
+          const flat = KIND[k] === 0, since = s.gone, from = s.from, push = s.push;
+          const go = (t: number): Vec3 => [from[0] + push[0] * t + (flat ? (Math.sin(t * 5 + s.yaw) - Math.sin(s.yaw)) * 0.6 : 0), flat ? from[1] - (1.6 * t * t) / (1 + 0.5 * t) : Math.min(from[1] + push[1] * t - 4.9 * t * t, s.own ? toWorld(later(t - since), s.own)[1] : Infinity), from[2] + push[2] * t];
+          s.way ??= way(go, world, flat ? 0.3 : 0.15, 0.02);
+          // One of them each picture: is its floor still there?
+          if (i === this.looks % list.length && since > s.way.t + 0.5 && !holds(s.way, world, 0.02)) { s.from = [...s.way.at]; s.push = [0, 0, 0]; s.own = undefined; s.gone = 0.001; s.way = undefined; }
+          else {
+            const at = on(s.way, go, since), t = Math.min(since, s.way.t);
+            this.q.setFromEuler(this.e.set(rests(s.spin * t, since - s.way.t, true), s.yaw, rests(s.spin * 0.7 * t, since - s.way.t, true)));
+            this.m.compose(this.v.set(...at), this.q, UP);
+            if (s.way.t === Infinity && since > 9) this.m.makeScale(0, 0, 0);
+          }
         } else {
-          if (blow && k !== 2) {
+          if (blow && KIND[k] !== 2) {
             // It comes in gusts that run across the floor, and a tile hardly notices.
             const gust = Math.max(0, Math.sin(this.time * 2.1 + s.x * 0.5 + s.yaw) * 0.6 + 0.4) * (k ? 0.12 : 1);
             s.vx += blow[0] * gust * dt;
@@ -77,8 +92,11 @@ export class Litter {
               if (Math.abs(at) < limit) continue;
               if (torn.includes(`${axis}${at > 0 ? 1 : 0}` as 'x0')) {
                 s.gone = 0.001;
-                s.from = toWorld(pose, [this.block.at[0] + s.x, this.block.at[1] + h, this.block.at[2] + s.z]);
-                s.push = turn(pose.r, [s.vx, 0, s.vz]);
+                s.own = [this.block.at[0] + s.x, this.block.at[1] + h, this.block.at[2] + s.z];
+                s.from = toWorld(pose, s.own);
+                // It keeps the speed of its floor.
+                const before = toWorld(later(-1 / TICK_RATE), s.own);
+                s.push = turn(pose.r, [s.vx, 0, s.vz]).map((v, n) => v + (s.from[n] - before[n]) * TICK_RATE) as Vec3;
               } else {
                 s[axis] = Math.sign(at) * (limit - 0.05);
                 s.vx = s.vz = 0;
@@ -124,7 +142,7 @@ export class Swing {
   update(dt: number, pose: Pose, visible: boolean, eye: T.Vector3) {
     const { at, yaw = 0, model } = this.def, top = toWorld(pose, at), { r } = pose;
     // The camera may rise through a lamp. Then the lamp steps out of the way, or it fills the picture for a moment.
-    this.mesh.visible = visible && (model !== 'lamp' || Math.hypot(eye.x - top[0], eye.z - top[2]) > 1.3 || Math.abs(eye.y - top[1] + 0.6) > 1);
+    this.mesh.visible = visible && ((model !== 'lamp' && model !== 'lantern') || Math.hypot(eye.x - top[0], eye.z - top[2]) > 1.3 || Math.abs(eye.y - top[1] + 0.6) > 1);
     if (!visible || !dt) return;
     if (model === 'door') {
       // How the piece turns throws the door about as well.
@@ -175,6 +193,7 @@ export class Sign {
   private readonly r: () => number;
   private readonly m = new T.Matrix4();
   private readonly e = new T.Euler();
+  private lay = false;
   constructor(def: NonNullable<Piece['signs']>[number], own: Own, material: T.Material, piece: T.Group, r: () => number) {
     this.def = def;
     this.r = r;
@@ -191,6 +210,21 @@ export class Sign {
       mesh!.geometry.setDrawRange(0, Math.floor((total * run) / 6) * 6);
     } else if ('model' in def) {
       const slide = Math.max(0, Math.min(1, t / 2.2)), fall = Math.max(0, t - 2.2), y = Math.max(def.floor, def.to[1] - 4.9 * fall * fall), down = y <= def.floor && fall > 0, k = slide * slide;
+      if (def.model.startsWith('square')) {
+        const { a, turn, high, lies } = falls(def.to[1], def.floor, t, def.at[0] > 1 ? 1 : -1), z = def.at[2] + (def.to[2] - def.at[2]) * k + Math.min(fall, 0.4) * 0.4, x = def.at[0] + (def.to[0] - def.at[0]) * k;
+        this.e.set(a, turn, 0);
+        mesh!.matrix.makeRotationFromEuler(this.e).setPosition(x, slide < 1 ? def.at[1] : high, z);
+        const fx = visible && lies && !this.lay && t < 5 && combatFor(ctx)?.fx;
+        if (fx) for (let i = 0; i < 7; i++) {
+          const puff = fx.particles.emit(TILE.smoke, toWorld(pose, [x + (this.r() - 0.5) * 0.6, def.floor + 0.05, z + (this.r() - 0.5) * 0.6]), 0xe6dcc6, 0.16 + this.r() * 0.16, 1.1 + this.r() * 0.7, 0.4);
+          puff.vel.set((this.r() - 0.5) * 1.6, 0.25 + this.r() * 0.3, (this.r() - 0.5) * 1.6);
+          puff.drag = 2.4;
+          puff.growth = 0.7;
+          puff.wind = 0;
+        }
+        this.lay = lies;
+        return;
+      }
       this.e.set(fall > 0 ? Math.min(1.5, fall * 5) : Math.sin(t * 30) * 0.02 * (t > 0 && slide < 1 ? 1 : 0), 0, down ? 0.4 : 0);
       mesh!.matrix.makeRotationFromEuler(this.e).setPosition(def.at[0] + (def.to[0] - def.at[0]) * k, slide < 1 ? def.at[1] : y, def.at[2] + (def.to[2] - def.at[2]) * k + Math.min(fall, 0.4) * 0.4 * Math.sign(def.to[2] - def.at[2] || 1));
     } else if (visible && t > 0 && t < (def.lasts ?? 4)) {
@@ -263,27 +297,41 @@ export function broken(b: Block, pose: Pose, yaw: number): PanelSpec[] {
   return out;
 }
 
-/** Inside the cloud: brown for two seconds, but never blind. Whoever is close stays a shape, somebody holds up a lit phone, and there is daylight where the wall is gone. Then it thins from above. */
+/** Blocks that come out of a break: two or three that a man could not lift, and they fall before all the dust and the crumbs. */
+export function lumps(at: Vec3, r: () => number): PanelSpec[] {
+  const slab = { layer: layerOf('concreteBroken'), tint: hex('#a39c8e') };
+  return Array.from({ length: 2 + Math.floor(r() * 2) }, (): PanelSpec => {
+    const half: Vec3 = [0.3 + r() * 0.45, 0.1 + r() * 0.08, 0.25 + r() * 0.35];
+    return { build: 'slab', kind: 'floor', center: [at[0] + (r() - 0.5) * 1.6, at[1] + 0.3 + r() * 0.8, at[2] + (r() - 0.5) * 1.6], half, yaw: r() * 6.28, pitch: 0, mass: 250, outline: null, opening: null, outer: slab, inner: slab, slabs: [] };
+  });
+}
+
+/** Inside the cloud: grey for two seconds, darker over the ground, and brown only where the light of a fire comes through, but never blind. Whoever is close stays a shape, somebody holds up a lit phone, and there is daylight where the wall is gone. Then it thins from above. */
 export class DustWave {
   private veil: HTMLDivElement | null = null;
   private lamp!: HTMLDivElement;
   private day!: HTMLDivElement;
   private age = -1;
+  private brief = false;
   private readonly at = new T.Vector3();
   /** It blows from where the players look, hard at first, and then the air stays restless. */
   wind(ctx: ClientContext): Vec3 | null {
     const t = this.age;
-    if (t < 0 || t > 24) return null;
+    if (t < 0 || t > (this.brief ? 4 : 24)) return null;
     this.at.set(0, 0, 1).applyQuaternion(ctx.camera.quaternion).setY(0).normalize();
     const force = t < 2.2 ? 15 : 4.6 * Math.max(0.35, 1 - (t - 2.2) / 20);
     return [this.at.x * force + force * 0.35, 0, this.at.z * force];
   }
-  begin(ctx: ClientContext) {
+  /** `brief`: one that passes, of src/shared/gust.ts. It takes the sight for a second and a half and is gone after four. Pale like the clouds that bring it, and thinner: they are there as well. */
+  begin(ctx: ClientContext, brief = false) {
+    // A small one does not cut a big one short.
+    if (brief && this.veil) return;
     this.end();
+    this.brief = brief;
     const veil = (this.veil = document.createElement('div'));
     veil.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0;overflow:hidden';
     // Two sheets of soft noise drift over each other. One flat colour would look like a fault.
-    const low = ctx.environment.hour < 8 || ctx.environment.hour > 16, tint = low ? [124, 92, 58] : [138, 122, 100];
+    const low = ctx.environment.hour < 8 || ctx.environment.hour > 16, tint = brief ? (low ? [118, 111, 101] : [150, 143, 131]) : low ? [93, 95, 100] : [138, 130, 118];
     for (let k = 0; k < 2; k++) {
       const n = 96, canvas = document.createElement('canvas'), pen = canvas.getContext('2d')!, image = pen.createImageData(n, n);
       canvas.width = canvas.height = n;
@@ -303,8 +351,16 @@ export class DustWave {
       veil.append(div);
       return div;
     };
+    // Light comes from above. Down where people stand it is darkest.
+    const floor = document.createElement('div');
+    floor.style.cssText = 'position:absolute;inset:0;background:linear-gradient(rgba(14,16,20,0) 30%,rgba(14,16,20,.5))';
+    if (!brief) veil.append(floor);
     this.day = glow('rgba(255,205,140,.55),rgba(255,190,120,.22) 40%,transparent 70%', '95vh');
-    this.lamp = glow('#fff 0 2.5%,rgba(226,240,255,.85) 5%,rgba(200,225,255,.3) 16%,transparent 60%', '34vh');
+    // The light of a phone held up: a small glare, and a short soft cone down to where he walks.
+    this.lamp = glow('rgba(236,244,255,.8) 0 1.2%,rgba(210,228,255,.26) 5%,rgba(200,225,255,.08) 16%,transparent 45%', '34vh');
+    const cone = document.createElement('div'), soft = 'conic-gradient(from 152deg,transparent,#000 24deg 40deg,transparent 64deg)';
+    cone.style.cssText = `position:absolute;inset:-20%;background:radial-gradient(rgba(214,230,255,.62),rgba(200,222,255,.3) 24%,rgba(200,222,255,.08) 46%,transparent 62%);mask-image:${soft};-webkit-mask-image:${soft};filter:blur(5px)`;
+    this.lamp.append(cone);
     ctx.ui.prepend(veil);
     this.age = 0;
   }
@@ -320,15 +376,15 @@ export class DustWave {
     this.age += dt;
     if (this.age > 24) this.age = -1;
     if (!this.veil) return;
-    const t = this.age, thick = t < 0.45 ? t / 0.45 : t < 2.3 ? 1 : Math.max(0, 1 - (t - 2.3) / 3.6);
-    this.veil.style.opacity = String(0.93 * thick * (t < 2.3 ? 1 : thick));
+    const t = this.age, [comes, stays, thins] = this.brief ? [0.25, 1.5, 2.5] : [0.45, 2.3, 3.6], thick = t < comes ? t / comes : t < stays ? 1 : Math.max(0, 1 - (t - stays) / thins);
+    this.veil.style.opacity = String((this.brief ? 0.72 : 0.87) * thick * (t < stays ? 1 : thick));
     [...this.veil.children].slice(0, 2).forEach((sheet, k) => { (sheet as HTMLElement).style.transform = `translate(${(k ? -1 : 1) * t * 26}px,${-t * (18 + 14 * k)}px) scale(${1 + t * 0.05})`; });
-    // A friend, or somebody of the story, holds up his phone after a moment, and moves it.
+    // A friend, or somebody of the story, holds up his phone after a moment, and moves it. Not in one that passes: there it is a cone of light without a lamp.
     const me = ctx.local?.position, near = [...(ctx.snapshot?.people ?? []).map((h) => h.position), ...(ctx.snapshot?.players ?? []).filter((p) => p.id !== ctx.transport.playerId).map((p) => p.position)].filter((p) => me && Math.hypot(p[0] - me[0], p[1] - me[1], p[2] - me[2]) < 9)[0];
-    if (near) this.put(this.lamp, [near[0] + 0.32 + Math.sin(t * 2.3) * 0.12, near[1] + 1.42 + Math.sin(t * 3.1) * 0.07, near[2]], ctx, Math.max(0, Math.min(1, (t - 0.8) * 2.5)) * (0.9 + Math.sin(t * 17) * 0.06));
+    if (near && !this.brief) this.put(this.lamp, [near[0] + 0.32 + Math.sin(t * 2.3) * 0.12, near[1] + 1.42 + Math.sin(t * 3.1) * 0.07, near[2]], ctx, Math.max(0, Math.min(1, (t - 0.8) * 2.5)) * (0.9 + Math.sin(t * 17) * 0.06));
     const gaze = ctx.snapshot?.course?.gaze;
     if (gaze && !gaze.on) this.put(this.day, gaze.at, ctx, 0.75);
-    if (t > 6) this.drop();
+    if (t > stays + thins + 0.1) this.drop();
   }
   private drop() {
     this.veil?.remove();

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { Course, type CourseDef } from '../../../src/shared/course.ts';
 import { newMotion, stepMovement, type MovementWorld } from '../../../src/shared/movement.ts';
-import { HANG, OFF, type Stunt } from '../../../src/shared/stunts.ts';
+import { HANG, OFF, hands, type Stunt } from '../../../src/shared/stunts.ts';
 import { Button as K, type PlayerState, type Vec3 } from '../../../src/shared/types.ts';
 import { Animator, type Shown } from '../../../src/client/characters/players/animator.ts';
 import { shapes, type HandShape } from '../../../src/client/characters/players/hands.ts';
@@ -45,7 +45,7 @@ export const SCENES: Record<string, Scene> = {
   jump: { start: [80, 20, 0], seconds: 2.0, view: [1.2, 0.15, 3.4], steps: [[0, 0, 0, 0], [0.4, K.jump, 0, 0], [0.5, 0, 0, 0]] },
   reverse: { start: [80, 20, 0], seconds: 3.2, view: [1.2, 0.15, 3.6], steps: [[0, 0, 0, 1], [1.2, 0, 0, -1], [2.4, 0, 0, 0]] },
   floored: { start: [80, 20, 0], seconds: 3, view: [1.2, 0.3, 3.8], steps: [[0, 0, 0, 0]], host: (p, t) => { if (Math.abs(t - 0.5) < 0.017) p.floored = 24; } },
-  held: { start: [0, 20 - HANG - 0.3, -4 + OFF], seconds: 4.2, view: [1.35, 0.45, 4.4], stunt: lip('held', { with: 1 }), other: { stunt: lip('grip', { face: Math.PI, with: 0 }), lifts: 2.6 }, steps: [[0, 0, 0, 0]] },
+  held: { start: [0, 20 - HANG - 0.3, -4 + OFF], seconds: 4.9, view: [1.35, 0.45, 4.4], stunt: lip('held', { with: 1 }), other: { stunt: lip('grip', { face: Math.PI, with: 0 }), lifts: 2.6 }, steps: [[0, 0, 0, 0]] },
 };
 
 function load(folder: string, who: string) {
@@ -102,7 +102,7 @@ export function run(name: string, o: { folder: string; size: number; every: numb
   for (let f = 0; f * dt < scene.seconds; f++) {
     const t = f * dt, step = scene.steps.filter((q) => q[0] <= t).pop()!; yaw += (step[4] ?? 0) * dt; if (scene.other) yaw = cast[0].p.yaw;
     if (f % 2 === 0) for (const x of cast) {
-      x.before = [...x.p.position]; const lifts = scene.other?.lifts, due = lifts !== undefined && Math.abs(t - lifts) < dt / 2; if (due && x.p.id === 0) x.p = { ...x.p, stunt: { ...x.p.stunt!, kind: 'lift', t: 0, n: 24 } }; if (lifts !== undefined && x.p.id === 1 && t > lifts + 0.8) x.p = { ...x.p, stunt: undefined };
+      x.before = [...x.p.position]; const lifts = scene.other?.lifts, due = lifts !== undefined && Math.abs(t - lifts) < dt / 2; if (due && x.p.id === 0) x.p = { ...x.p, stunt: { ...x.p.stunt!, kind: 'lift', t: 0, n: hands.LIFT } }; if (lifts !== undefined && x.p.id === 1 && t > lifts + hands.LIFT / 30) x.p = { ...x.p, stunt: undefined };
       if (!x.p.id) scene.host?.(x.p, t); if (scene.drag) { const [me, him] = cast; if (!x.p.id) { if (t > 0.4) me.p.dragging = 1; } else { const dx = me.p.position[0] - him.p.position[0], dz = me.p.position[2] - him.p.position[2], d = Math.hypot(dx, dz), pull = Math.min(4, Math.max(0, d - 0.95) * 30) / Math.max(0.01, d); him.p.velocity[0] = dx * pull; him.p.velocity[2] = dz * pull; } }
       c.now = (x.p.clock ?? 0) + 1; x.p = stepMovement(x.p, { seq: f, moveX: x.p.id ? 0 : step[2], moveY: x.p.id ? 0 : step[3], yaw: x.p.id ? Math.PI : yaw, pitch: 0, buttons: x.p.id ? K.use : step[1], weaponSlot: 0 }, world);
       if (x.p.id === 0 && x.p.stunt) kinds.add(x.p.stunt.kind);
@@ -143,7 +143,7 @@ function draw(pic: Picture, x: { a: Animator; s: Shown; body: ReturnType<typeof 
   }
 }
 
-type Ready = { pose: Pose; rig: Rig; s: Shown; bends: number[]; groups: string[]; kinds: { name: string; v: Float32Array; w: Float32Array; c: Uint8Array; levels: Uint32Array[][] }[] };
+type Ready = { pose: Pose; rig: Rig; s: Shown; bends: number[]; groups: string[]; kinds: { name: string; v: Float32Array; w: Float32Array; c: Uint8Array; /** On the sheet, and layer, stubble and so on as the shader gets them. */ uv: Float32Array; x: Uint8Array; levels: Uint32Array[][] }[] };
 const ready = new Map<string, Ready>();
 /** Somebody in a pose of play, every point in the world. Kept, because it is asked for many times. */
 export interface Mask { face: ArrayLike<number>; /** Radians: to his left, up. */ eyes: [number, number] }
@@ -182,7 +182,7 @@ export function posed(folder: string, who: string, pose: string, mask?: Mask, ha
     const c = new Uint8Array(blob, k.color, n * 4).slice();
     // The iris is painted by the game's shader. Here it is a dark disc, so that one sees where he looks.
     if (mask && k.name === 'skin') { const L = new Uint8Array(blob, k.extra, n * 4); for (let i = 0; i < n; i++) if (L[i * 4] === 14) { const e = (P[i * 3] < 0 ? B.eyeL : B.eyeR) * 3, x = P[i * 3] - rig.rest[e], y = P[i * 3 + 1] - rig.rest[e + 1], z = P[i * 3 + 2] - rig.rest[e + 2], off = Math.atan2(Math.hypot(x, y), -z), shade = off < 0.20 ? 8 : off < 0.46 ? 62 : 215; if (Math.hypot(x, y, z) < 0.016) c[i * 4] = c[i * 4 + 1] = c[i * 4 + 2] = shade; } }
-    kinds.push({ name: k.name, v, w, c, levels: k.levels.map((g: [number, number][]) => g.map(([at, count]) => new Uint32Array(blob, at, count))) });
+    kinds.push({ name: k.name, v, w, c, uv: new Float32Array(blob, k.uv, n * 2), x: new Uint8Array(blob, k.extra, n * 4), levels: k.levels.map((g: [number, number][]) => g.map(([at, count]) => new Uint32Array(blob, at, count))) });
   }
   const out = { pose: a.pose, rig, s, bends, groups: j.groups as string[], kinds }; ready.set(key, out); return out;
 }

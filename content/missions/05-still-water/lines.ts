@@ -1,3 +1,5 @@
+import type { Voices } from '../../../src/sim/voices.ts';
+
 const say = (speaker: string, line: string) => ({ speaker, line });
 // What somebody would really say, and mostly in half a voice. Nobody describes the lake.
 export const lines = {
@@ -80,4 +82,13 @@ export const lines = {
   idleCall: say('mohit', 'He knocks, it’s on. They ring, it’s off. That’s the whole job.'),
   idleRide: say('student', 'Up the back of the tower. The stairs fell off in like, June.'),
   idleFar: say('dhruv', 'One lamp left. It’s that one.'),
+};
+
+/** Whose mouth it comes out of where the name alone does not say it, see src/sim/voices.ts. */
+export const voices: Voices = {
+  student: 'swimmer',
+  // She sits behind the shutter, and it stays shut.
+  'We open at ten.': '@booth',
+  'That’s my coat on the bell out there. Take it.': 'skipper',
+  'That’s the last one. Now you can turn that damn thing off.': ['skipper', 'ferried'],
 };

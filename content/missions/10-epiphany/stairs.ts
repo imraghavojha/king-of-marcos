@@ -49,10 +49,11 @@ const up = (c: C) => c.players.filter((p) => p.health > 0);
 /** `t` seconds of her work are done, of `all`. */
 export function climbers(c: C, t: number, all: number) {
   const { counters } = c, g = host(c), a = g.s.army, v = a.view, n = counters['wire/sent'] ?? 0;
-  const free = (far: number) => YARD.find(([x, y, z]) => hidden(g, x, y, z) && up(c).every((p) => flat(p.position, [x, 0, z]) > far));
+  // All of the row, not only the first of it: nobody comes out of nothing in front of somebody.
+  const free = (far: number, row = 1) => YARD.find(([x, y, z]) => up(c).every((p) => flat(p.position, [x, 0, z]) > far) && Array.from({ length: row }, (_, i) => i).every((i) => hidden(g, x, y, z - i * 0.9)));
   if (n > 1 && t > 22) beam(c);
   if (n < FILE.length && t > FILE[n].at && t < all - 6 && (n !== 2 || (counters['beam/s'] ?? 0) > 9 || t > 34)) {
-    const from = free(9), file = FILE[n], k = many(n, c.players.length);
+    const file = FILE[n], k = many(n, c.players.length), from = free(9, 2 * k) ?? (t > file.at + 5 ? free(9) : undefined);
     if (from) {
       counters['wire/sent'] = n + 1;
       file.lit.slice(0, k).forEach((unit, i) => c.act(one(UP, unit, [from[0], from[1], from[2] - i * 0.9])));

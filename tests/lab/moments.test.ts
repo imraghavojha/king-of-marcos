@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { ANIMS } from '../../src/shared/constants.ts';
 import test from 'node:test';
 import type { CompiledBuilding, Panel } from '../../src/shared/city.ts';
 import type { Piece } from '../../src/shared/course.ts';
@@ -34,6 +35,19 @@ test('seen, large and not at the edge', () => {
   const floor = sight(open, eye, me, box([0, -0.2, -2], [8, 0.2, 8]));
   assert.ok(floor.around && floor.good, 'the floor he stands on is around him');
 });
+test('not seen: what stands behind the boards of an engine, and what fills the picture as one flat wall', () => {
+  const open = new World([]), tower = box([0, 6, -20], [4, 6, 3]);
+  // The wreck of a siege tower lies to the right of its wheels. Turned a quarter, its floors stand across the picture.
+  const wreck = (x: number, z: number, yaw: number, dead = true) => ({ count: 1, x: [x], y: [0], z: [z], yaw: [yaw], anim: [dead ? ANIMS.indexOf('death') : 0], engine: [4], flags: [0] }) as never;
+  assert.equal(sight(open, { ...eye, at: [0, 1.6, 0] }, me, { ...tower, middle: [0, 2, -20], half: [2, 2, 2] }, undefined, wreck(0, -3, Math.PI / 2)).good, false, 'behind the wreck');
+  assert.ok(sight(open, { ...eye, at: [0, 1.6, 0] }, me, { ...tower, middle: [0, 2, -20], half: [2, 2, 2] }, undefined, wreck(-7, -8, 0)).reached > 0.6, 'between its floors one looks through');
+  assert.ok(sight(open, eye, me, tower, undefined, wreck(-30, -8, 0)).good, 'the wreck lies elsewhere');
+  assert.equal(sight(open, eye, me, tower, undefined, wreck(0, -8, 0, false)).good, false, 'behind one that stands');
+  assert.ok(sight(open, eye, me, tower, undefined, wreck(0, -20, 0, false)).good, 'it is the engine itself');
+  const side = { ...box([0, 0, -9], [30, 30, 0.5]), rest: [] as [Vec3, Vec3][] };
+  const flat = sight(open, eye, me, side as Matter); assert.ok(flat.flat && !flat.good, 'one side of it from edge to edge');
+  const near = sight(new World(house(wall(0, -1.5, 20, 12))), eye, me, box([0, -0.2, -2], [8, 0.2, 8])); assert.ok(near.flat && !near.good, 'planks right before the lens, though it lies all round him');
+});
 test('the camera of the lab follows a player as the game does', () => {
   const s = new Session({ mission: 'm', seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, { mission: { id: 'm', start: [0, 0, 0], areas: {}, objectives: [] } }), lens = new Lens(s.game.world);
   let at: Eye = eye;
@@ -61,7 +75,8 @@ test('the box follows the piece, and only while it moves', () => {
   assert.ok(boxes[200][0].middle[2] > boxes[120][0].middle[2] + 0.5, 'it leans towards the player');
 });
 test('something large in front of everybody is not missed by somebody who plays along', () => { const w = play(mission({}, 0.4, -16), 'plays along'); assert.deepEqual(w.misses, []); assert.ok(w.seen.length === 1 && w.seen[0].peak > 0.4); });
-test('somebody who has run past it before it begins has missed it', () => assert.equal(play(mission({}, 6, -60), 'plays along').misses[0]?.rule, 'moment missed'));
+test('somebody who has run far past it before it begins has missed it', () => { for (const [secs, goal] of [[12, -120], [18, -160]] as const) assert.equal(play(mission({}, secs, goal), 'plays along').misses[0]?.rule, 'moment missed', `${goal} m`); });
+test('ran past it, but not far: the lens shows it to him all the same', () => assert.deepEqual(play(mission({}, 6, -60), 'plays along').misses.map((m) => m.what), []));
 test('whoever looks away, runs back or shoots elsewhere misses what does not wait for him', () => {
   for (const habit of ['looks away', 'runs back', 'shoots elsewhere'] as const) { const w = play(mission({}), habit); assert.equal(w.misses[0]?.rule, 'moment missed', habit); assert.match(w.misses[0].picture, /^<svg/); assert.ok(w.misses[0].tick > 60); }
 });
