@@ -22,7 +22,7 @@ const BURST: Vec3 = [-2.7, 6.4, -2.2];
  */
 const SPOTS: { part: string; at: Vec3; size: number; from: number; until?: number; column?: true }[] = [
   { part: 'sideL', at: [-3, 5.6, -1.4], size: 1.25, from: 0.02, until: 0.5 }, { part: 'front', at: [-1.7, 6, -3.3], size: 1.3, from: 0.06, until: 0.56 }, { part: 'sideL', at: [-2.95, 8.3, 0.4], size: 1.5, from: 0.12, until: 0.8 },
-  { part: 'front', at: [0.9, 8.4, -3.05], size: 1.5, from: 0.18, until: 0.86 }, { part: 'sideR', at: [3, 7.2, -0.3], size: 1.6, from: 0.24 }, { part: 'sideL', at: [-2.6, 10.6, 1.8], size: 1.3, from: 0.29 },
+  { part: 'front', at: [0.9, 8.4, -3.05], size: 1.5, from: 0.18, until: 0.86 }, { part: 'sideR', at: [3, 7.2, -0.3], size: 1.6, from: 0.24 }, { part: 'sideL', at: [-2.6, 10.6, 1.8], size: 1.3, from: 0.29, until: 0.86 },
   { part: 'headFront', at: [-1.5, 15.3, -3.3], size: 1.6, from: 0.35 }, { part: 'sideR', at: [2.6, 10.6, -1.8], size: 1.3, from: 0.42 }, { part: 'headSides', at: [2.95, 15.4, 0.7], size: 1.7, from: 0.5 },
   { part: 'headFront', at: [1.3, 16.6, -3.25], size: 1.8, from: 0.57 }, { part: 'headSides', at: [-2.95, 16.2, -0.4], size: 1.7, from: 0.64 }, { part: 'roof', at: [-0.6, 18.7, -0.8], size: 2.4, from: 0.8, column: true }, { part: 'roof', at: [0.9, 19.3, 1.5], size: 2.5, from: 0.9 },
 ];
