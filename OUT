@@ -1,0 +1,7 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+{"mission":"01-quiet-hours","crew":1,"seed":1,"ticks":14725,"end":true,"finished":true,"helped":[],"n":7,"hits":{},"seated":{},"on":{},"samples":{}}
+{"mission":"01-quiet-hours","crew":1,"seed":2,"ticks":17279,"end":true,"finished":true,"helped":[447],"n":7,"hits":{},"seated":{},"on":{},"samples":{}}
+{"mission":"01-quiet-hours","crew":1,"seed":3,"ticks":14745,"end":true,"finished":true,"helped":[],"n":7,"hits":{},"seated":{},"on":{},"samples":{}}
+{"mission":"01-quiet-hours","crew":4,"seed":1,"ticks":14963,"end":true,"finished":true,"helped":[],"n":7,"hits":{},"seated":{},"on":{},"samples":{}}
+{"mission":"01-quiet-hours","crew":4,"seed":2,"ticks":12337,"end":true,"finished":true,"helped":[],"n":7,"hits":{},"seated":{},"on":{},"samples":{}}
+{"mission":"01-quiet-hours","crew":4,"seed":3,"ticks":15058,"end":true,"finished":true,"helped":[],"n":7,"hits":{},"seated":{},"on":{},"samples":{}}
