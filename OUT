@@ -1,0 +1,7 @@
+Machine at fd7d57fc32 of 2026-12-26 08:04, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+{"mission":"04-new-year","crew":4,"seed":3,"ticks":17677,"end":true,"orders":116,"steps":4552,"drops":0,"recovered":0,"floor":0,"vaults":96,"peak":0}
+{"mission":"01-quiet-hours","crew":1,"seed":1,"ticks":14725,"end":true,"orders":158,"steps":43921,"drops":0,"recovered":0,"floor":0,"vaults":93,"peak":0}
+{"mission":"02-toll-road","crew":1,"seed":1,"ticks":25949,"end":true,"orders":17,"steps":3774,"drops":0,"recovered":0,"floor":0,"vaults":25,"peak":0}
+{"mission":"03-dine-in","crew":1,"seed":1,"ticks":22576,"end":true,"orders":6,"steps":1309,"drops":0,"recovered":0,"floor":0,"vaults":18,"peak":0}
+{"mission":"04-new-year","crew":1,"seed":1,"ticks":22082,"end":true,"orders":164,"steps":6739,"drops":0,"recovered":0,"floor":0,"vaults":62,"peak":0}
+{"mission":"05-still-water","crew":1,"seed":1,"ticks":18189,"end":true,"orders":0,"steps":0,"drops":0,"recovered":0,"floor":0,"vaults":6,"peak":0}
