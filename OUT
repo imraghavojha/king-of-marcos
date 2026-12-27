@@ -1,0 +1,266 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+start
+TAP version 13
+# Subtest: four die alone: whoever of the household the fight has left in the house is off before the first blow, and nobody kneels on the way
+not ok 1 - four die alone: whoever of the household the fight has left in the house is off before the first blow, and nobody kneels on the way
+  ---
+  duration_ms: 5429.945686
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00022107-63380/tree/tests/missions/command.test.ts:483:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   '-0.4,-4.9'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: '-0.4,-4.9'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00022107-63380/tree/tests/missions/command.test.ts:497:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: the gate goes down: their own winch
+ok 2 - the gate goes down: their own winch
+  ---
+  duration_ms: 7806.206229
+  type: 'test'
+  ...
+# Subtest: saved and restored in the middle of it: batteries
+ok 3 - saved and restored in the middle of it: batteries
+  ---
+  duration_ms: 11674.541258
+  type: 'test'
+  ...
+# Subtest: saved and restored in the middle of it: gate
+ok 4 - saved and restored in the middle of it: gate
+  ---
+  duration_ms: 5997.327358
+  type: 'test'
+  ...
+# Subtest: the chain and the winch together are quicker than the chain alone
+ok 5 - the chain and the winch together are quicker than the chain alone
+  ---
+  duration_ms: 7702.775795
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 4
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 34994.727351
+variant 1
+TAP version 13
+# Subtest: four die alone: whoever of the household the fight has left in the house is off before the first blow, and nobody kneels on the way
+not ok 1 - four die alone: whoever of the household the fight has left in the house is off before the first blow, and nobody kneels on the way
+  ---
+  duration_ms: 3263.881141
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00022107-63380/tree/tests/missions/command.test.ts:483:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   '-0.5,-4.9'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: '-0.5,-4.9'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00022107-63380/tree/tests/missions/command.test.ts:497:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: the gate goes down: their own winch
+not ok 2 - the gate goes down: their own winch
+  ---
+  duration_ms: 4377.749085
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00022107-63380/tree/tests/missions/toll-road.test.ts:113:3'
+  failureType: 'testCodeFailure'
+  error: 'their own winch'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00022107-63380/tree/tests/missions/toll-road.test.ts:132:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: saved and restored in the middle of it: batteries
+ok 3 - saved and restored in the middle of it: batteries
+  ---
+  duration_ms: 7678.214526
+  type: 'test'
+  ...
+# Subtest: saved and restored in the middle of it: gate
+ok 4 - saved and restored in the middle of it: gate
+  ---
+  duration_ms: 5373.302635
+  type: 'test'
+  ...
+# Subtest: the chain and the winch together are quicker than the chain alone
+not ok 5 - the chain and the winch together are quicker than the chain alone
+  ---
+  duration_ms: 11126.565377
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00022107-63380/tree/tests/missions/toll-road.test.ts:1020:1'
+  failureType: 'testCodeFailure'
+  error: '1233 ticks with somebody at the winch, 1233 without'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00022107-63380/tree/tests/missions/toll-road.test.ts:1035:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    node:internal/test_runner/test:981:31
+    node:internal/process/task_queues:149:7
+    AsyncResource.runInAsyncScope (node:async_hooks:214:14)
+    AsyncResource.runMicrotask (node:internal/process/task_queues:146:8)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 2
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 29722.80557
+variant 2
+TAP version 13
+# Subtest: four die alone: whoever of the household the fight has left in the house is off before the first blow, and nobody kneels on the way
+ok 1 - four die alone: whoever of the household the fight has left in the house is off before the first blow, and nobody kneels on the way
+  ---
+  duration_ms: 2326.360809
+  type: 'test'
+  ...
+# Subtest: the gate goes down: their own winch
+ok 2 - the gate goes down: their own winch
+  ---
+  duration_ms: 3201.641634
+  type: 'test'
+  ...
+# Subtest: saved and restored in the middle of it: batteries
+ok 3 - saved and restored in the middle of it: batteries
+  ---
+  duration_ms: 7315.475864
+  type: 'test'
+  ...
+# Subtest: saved and restored in the middle of it: gate
+ok 4 - saved and restored in the middle of it: gate
+  ---
+  duration_ms: 5129.275711
+  type: 'test'
+  ...
+# Subtest: the chain and the winch together are quicker than the chain alone
+ok 5 - the chain and the winch together are quicker than the chain alone
+  ---
+  duration_ms: 7745.838574
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 24092.679958
+variant 3
+TAP version 13
+# Subtest: four die alone: whoever of the household the fight has left in the house is off before the first blow, and nobody kneels on the way
+not ok 1 - four die alone: whoever of the household the fight has left in the house is off before the first blow, and nobody kneels on the way
+  ---
+  duration_ms: 2423.521917
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00022107-63380/tree/tests/missions/command.test.ts:483:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   '-0.5,-4.9'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: '-0.5,-4.9'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00022107-63380/tree/tests/missions/command.test.ts:497:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: the gate goes down: their own winch
+ok 2 - the gate goes down: their own winch
+  ---
+  duration_ms: 3501.634701
+  type: 'test'
+  ...
+# Subtest: saved and restored in the middle of it: batteries
+ok 3 - saved and restored in the middle of it: batteries
+  ---
+  duration_ms: 6250.996155
+  type: 'test'
+  ...
+# Subtest: saved and restored in the middle of it: gate
+ok 4 - saved and restored in the middle of it: gate
+  ---
+  duration_ms: 4711.513497
+  type: 'test'
+  ...
+# Subtest: the chain and the winch together are quicker than the chain alone
+ok 5 - the chain and the winch together are quicker than the chain alone
+  ---
+  duration_ms: 20680.365345
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 4
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 36200.663745
