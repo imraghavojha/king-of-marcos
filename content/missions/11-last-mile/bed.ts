@@ -83,17 +83,22 @@ export function board(c: C, i: number, car: Car, slot: number) {
   }
 }
 export function forget(c: C, id: number) {
-  for (const s of ['', '/s', '/t', '/g', '/b', '/sways', '/x', '/f', '/y']) delete c.counters[`on/${id}${s}`];
+  for (const s of ['', '/s', '/t', '/g', '/b', '/sways', '/x', '/f', '/y', '/off', '/ax', '/ay', '/az', '/bx', '/by', '/bz']) delete c.counters[`on/${id}${s}`];
 }
 /** Off he goes, the way the car was not going. */
 export function thrown(c: C, i: number, car: Car, side: number) {
   const g = host(c), a = g.s.army, v = a.view, s = Math.sin(car.yaw), k = Math.cos(car.yaw), out = handling[car.kind].width + 0.9;
+  // From the bed he goes over the side from where he stands. Only out of the cab he is set down beside the door: there is a roof over him.
+  const bed = (c.counters[`on/${v.id[i]}/s`] ?? 0) > 0, step = Math.hypot(v.x[i] - car.position[0], v.z[i] - car.position[2]) < 4 && bed;
   forget(c, v.id[i]);
   a.deck[i] = 0;
-  v.x[i] = car.position[0] + side * out * k;
-  v.z[i] = car.position[2] - side * out * s;
-  v.y[i] = car.position[1] + 0.5;
-  wound(g, i, 400, [car.velocity[0] * 0.7 + side * 4 * k, 3.4, car.velocity[2] * 0.7 - side * 4 * s], 'vehicle');
+  if (step) { v.x[i] += side * 0.5 * k; v.z[i] -= side * 0.5 * s; v.y[i] = Math.max(v.y[i], car.position[1] + 0.5); }
+  else {
+    v.x[i] = car.position[0] + side * out * k;
+    v.z[i] = car.position[2] - side * out * s;
+    v.y[i] = car.position[1] + 0.5;
+  }
+  wound(g, i, 400, [car.velocity[0] + side * 3 * k, 2.4, car.velocity[2] - side * 3 * s], 'vehicle');
   c.act({ signal: 'bed/falls' });
 }
 /** Whoever of you is nearest as the crow flies. */
@@ -113,7 +118,9 @@ export const BEAT = 110;
 /** Ticks for which the one at the wheel keeps his head down after a bullet. */
 export const DUCKS = 45;
 /** Ticks from the saddle, or from the kerb, to his place on the car. */
-const JUMPS = 14;
+const JUMPS = 14, /** And from there down to the ground beside it. */ DOWN = 11;
+/** Metres, times u (1 - u): the arc of a body that is so many ticks in the air. Nothing but its weight bends it. */
+export const ARC = (ticks: number) => 0.5 * 9.81 * (ticks / 30) ** 2;
 const CLIMB = 1.2, /** Seconds after which his hand is on her. */ REACHES = 11,
   /** Then his arms get tired, and so long later he lets go, even of somebody who only ever drives straight on. */
   TIRED = 11, SPENT = 11;
@@ -146,10 +153,23 @@ export function beds(c: C, takes?: (i: number, car: Car, soon?: boolean) => bool
       continue;
     }
     const walks = c.players.some((p) => p.health > 0 && p.vehicle === null && Math.hypot(p.position[0] - car.position[0], p.position[2] - car.position[2]) < 14);
-    if (!(car.health > 0) || (Math.abs(car.speed) < 1.2 && walks && t > 2 && !(wheel && car.occupants[0] === THIEF))) {
-      const [x, , z] = point(car, [slot % 2 ? 2 : -2, -1, 0]);
+    if (counters[k + '/off'] === undefined && (!(car.health > 0) || (Math.abs(car.speed) < 1.2 && walks && t > 2 && !(wheel && car.occupants[0] === THIEF)))) {
+      counters[k + '/off'] = c.tick;
+      [counters[k + '/ax'], counters[k + '/ay'], counters[k + '/az']] = [v.x[i], v.y[i], v.z[i]];
+      const side = slot % 2 ? 2 : -2, spots = ([[side, -1, 0], [-side, -1, 0], [side, 1, 0], [-side, 1, 0]] as Vec3[]).map((q) => { const [x, , z] = point(car, q); return [x, g.world.groundHeight(x, z, car.position[1] + 1), z] as Vec3; });
+      [counters[k + '/bx'], counters[k + '/by'], counters[k + '/bz']] = spots.find((q) => !g.world.blocked(q[0], q[1] + 0.3, q[2], 0.3, 1.5)) ?? spots[0];
+    }
+    // Over the side and down, in a third of a second. He was two metres further in one step.
+    if (counters[k + '/off'] !== undefined) {
+      const u = Math.min(1, (c.tick - counters[k + '/off']) / DOWN), to = (q: string) => counters[k + '/a' + q] + (counters[k + '/b' + q] - counters[k + '/a' + q]) * u;
+      [v.x[i], v.y[i], v.z[i]] = [to('x'), to('y') + ARC(DOWN) * u * (1 - u), to('z')];
+      a.vy[i] = 0;
+      own(g, i);
+      v.anim[i] = anim.climb;
+      v.phase[i] = 0;
+      if (u < 1) continue;
       forget(c, id);
-      [v.x[i], v.y[i], v.z[i]] = [x, g.world.groundHeight(x, z, car.position[1] + 1), z];
+      a.deck[i] = 0;
       loose(g, i);
       continue;
     }
@@ -158,9 +178,9 @@ export function beds(c: C, takes?: (i: number, car: Car, soon?: boolean) => bool
     // The first moments he is on his way to it, in an arc from where he was. Everything else about him has already begun.
     const jumps = (c.tick - counters[k + '/t']) / JUMPS;
     if (jumps < 1 && counters[k + '/x'] !== undefined) {
-      const from = point(car, [counters[k + '/x'], counters[k + '/f'], counters[k + '/y']]), u = jumps * jumps * (3 - 2 * jumps);
+      const from = point(car, [counters[k + '/x'], counters[k + '/f'], counters[k + '/y']]), u = jumps;
       // placed: on the car that carries him, in an arc to his seat.
-      [v.x[i], v.y[i], v.z[i]] = [from[0] + (v.x[i] - from[0]) * u, from[1] + (v.y[i] - from[1]) * u + (wheel ? 0.2 : 1.6) * u * (1 - u), from[2] + (v.z[i] - from[2]) * u];
+      [v.x[i], v.y[i], v.z[i]] = [from[0] + (v.x[i] - from[0]) * u, from[1] + (v.y[i] - from[1]) * u + (wheel ? 0.2 : ARC(JUMPS)) * u * (1 - u), from[2] + (v.z[i] - from[2]) * u];
     }
     a.deck[i] = car.id + 1;
     a.vy[i] = 0;

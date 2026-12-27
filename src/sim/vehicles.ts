@@ -142,6 +142,35 @@ function onBoat(v: Car, p: PlayerState, seat: number) {
   p.position[2] = v.position[2] + z * c - x * s;
 }
 
+/**
+ * Where he stands when he has got out: at his own door. All seats had one place, left of the middle, and four who got out stood in each other.
+ * If somebody is there already, or a wall, a parked car or a drop, he takes the next door, on his own side first. Any place without a wall is
+ * the last way out, as it always was. Null: there is none.
+ */
+function beside(g: Game, p: PlayerState, v: Car, seat: number): Vec3 | null {
+  const h = handling[v.kind], W = g.world, sin = Math.sin(v.yaw), cos = Math.cos(v.yaw), [vx, vy, vz] = v.position;
+  // The first seat is on the left, the second on the right, two rows. On the bus everybody uses its left side, one behind the other.
+  const own = v.kind !== 'bus' && seat % 2 ? 1 : -1, rows = v.kind === 'bus' ? [0, -0.8, -1.6, -2.4] : h.length > 1.3 ? [0, -0.8, 0.8, -1.6] : [0, -0.7];
+  const first = rows[(v.kind === 'bus' ? seat : seat >> 1) % rows.length], fores = [first, ...rows.filter((r) => r !== first)];
+  const at = (side: number, fore: number): Vec3 => {
+    const x = vx + side * (h.width + 0.58) * cos - fore * sin, z = vz - side * (h.width + 0.58) * sin - fore * cos;
+    return [x, W.groundHeight(x, z, vy + 0.4), z];
+  };
+  const { view: b, hp } = g.s.army;
+  const taken = ([x, y, z]: Vec3) => {
+    for (const q of g.s.players) if (q !== p && q.vehicle === null && q.stance !== 'dead' && Math.abs(q.position[1] - y) < 1.2 && Math.hypot(q.position[0] - x, q.position[2] - z) < 0.6) return true;
+    for (const o of g.s.vehicles) if (o !== v && Math.abs(o.position[1] - y) < 2 && withinVehicle(o, x, z, 0.31)) return true;
+    for (let i = 0; i < b.count; i++) if (hp[i] > 0 && Math.abs(b.y[i] - y) < 1.2 && Math.abs(b.x[i] - x) < 0.5 && Math.abs(b.z[i] - z) < 0.5) return true;
+    return false;
+  };
+  for (const side of [own, -own])
+    for (const fore of fores) {
+      const to = at(side, fore), [x, y, z] = to;
+      if (Math.abs(y - vy) < 1.2 && !W.blocked(x, y, z, 0.31, 1.75) && !W.covered(vx - fore * sin, vy + 1, vz - fore * cos, x, y + 1, z) && !taken(to)) return to;
+    }
+  for (const side of [own, -own]) { const to = at(side, 0); if (!W.blocked(...to, 0.31, 1.75)) return to; }
+  return null;
+}
 export function exit(g: Game, p: PlayerState) {
   if (p.vehicle === null) return;
   const v = g.s.vehicles[p.vehicle],
@@ -162,15 +191,7 @@ export function exit(g: Game, p: PlayerState) {
     p.velocity = [0, 0, 0];
     return;
   }
-  for (let side = -1; side <= 1; side += 2) {
-    const x = v.position[0] + side * (h.width + 0.58) * Math.cos(v.yaw);
-    const z = v.position[2] - side * (h.width + 0.58) * Math.sin(v.yaw);
-    const y = g.world.groundHeight(x, z, v.position[1] + 0.4);
-    if (!g.world.blocked(x, y, z, 0.31, 1.75)) {
-      p.position = [x, y, z];
-      break;
-    }
-  }
+  p.position = beside(g, p, v, Math.max(0, index)) ?? p.position;
   p.vehicle = null;
   p.stance = 'stand';
   p.velocity = [0, 0, 0];
