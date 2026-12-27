@@ -474,7 +474,7 @@ class Buildings implements ClientModule, CityHost {
           this.debris.seam(hit.at, hit.seam);
           hit.seam = undefined;
         }
-      }, this.ctx);
+      }, this.ctx, this.debris.keep);
       this.falling.add(wall);
       return;
     }

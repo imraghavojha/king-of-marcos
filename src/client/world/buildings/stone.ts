@@ -4,6 +4,7 @@ import { TICK_RATE } from '../../../shared/constants.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import type { ClientContext } from '../../core/context.ts';
 import { render } from '../../render/api.ts';
+import type { Clear } from './debris.ts';
 import type { Fracture } from './fracture.ts';
 import type { Strike } from './strike.ts';
 import { seeded } from './wounds.ts';
@@ -24,6 +25,8 @@ interface Flight {
   axis: T.Vector3;
   tumble: number;
   ground: number;
+  /** Seconds on its way before the floor can stop it: a stone that is driven off its footing begins below the floor. */
+  rises: number;
   done: boolean;
 }
 
@@ -42,6 +45,8 @@ export class StoneWall {
   private readonly dustStride: number;
   private base = 0;
   private planned = 0;
+  /** Edges over which somebody is pulled up by the hand, see `Debris.keep`: no stone comes to rest there. */
+  private keep: readonly Clear[] = [];
   /** Walls of others inside this one, still solid when it is gone. What they hold stays where it is. */
   private ruins: Panel[] = [];
   private left = Infinity;
@@ -61,7 +66,7 @@ export class StoneWall {
       return {
         radius, delay: random() * 0.018, power: (0.7 + random() * 0.55) / (0.72 + 0.44 * radius),
         jitterX: 0.5 - random(), jitterZ: 0.5 - random(), rise: random() * 0.55 - 0.15,
-        start: 0, stop: 0, dx: 0, dz: 0, lift: 0, ground: 0, done: false,
+        start: 0, stop: 0, dx: 0, dz: 0, lift: 0, ground: 0, rises: 0, done: false,
         axis: new T.Vector3(), tumble: tilt() * 2 - 1,
         spin: ((random() < 0.23 ? -1 : 1) * (0.8 + 1.8 * random())) / Math.max(0.65, radius) * (p.build === 'limestone' ? 2.1 : 1),
       };
@@ -111,8 +116,9 @@ export class StoneWall {
     this.mesh.geometry.attributes.position.needsUpdate = this.mesh.geometry.attributes.normal.needsUpdate = true;
   }
 
-  start(hit: Strike, reveal: () => void, ctx: ClientContext) {
+  start(hit: Strike, reveal: () => void, ctx: ClientContext, keep: readonly Clear[] = []) {
     this.hit = hit;
+    this.keep = keep;
     this.reveal = reveal;
     const [x, y, z] = this.source.center;
     this.base = ctx.world.floorBelow?.(x, z, y + 0.1, true) ?? ctx.world.groundHeight(x, z);
@@ -192,7 +198,8 @@ export class StoneWall {
       // A buried footing should not rise through the deck as the wall breaks.
       const footing = arch && left <= right && y < feet - 0.5 &&
         y <= (ctx.world.floorBelow?.(x, z, feet, true) ?? this.base);
-      f.done = this.held(x, z) || anchored || footing;
+      // A loose end would hang over the lip, where only a ruin is solid.
+      f.done = this.held(x, z) || (anchored && !this.at(x, z)) || footing;
       if (f.done) continue;
       f.start = Math.max(0, distance - radius * 0.9) / 18 + f.delay;
       const force = f.power * (0.75 + 5.2 / (1 + distance * 0.6));
@@ -228,6 +235,8 @@ export class StoneWall {
           f.dz += kick * acrossZ;
         }
       }
+      f.rises = 0;
+      if (this.keep.length) this.drive(f, stone.half[1], x, y, z);
       if (!arch) f.axis.set(f.dz, f.jitterZ, -f.dx).normalize();
       f.stop = Infinity;
       f.ground = -Infinity;
@@ -238,6 +247,30 @@ export class StoneWall {
   private held(x: number, z: number) {
     return this.ruins.some((p) => Math.abs((x - p.center[0]) * Math.cos(p.yaw) - (z - p.center[2]) * Math.sin(p.yaw)) < p.half[0]);
   }
+  /** The edge that has to stay free and has this place in it. */
+  private at(x: number, z: number, more = 0) {
+    return this.keep.find(({ edge: e, out, in: back }) => {
+      const X = x - e.a[0], Z = z - e.a[2], u = X * e.tx + Z * e.tz, off = X * e.ox + Z * e.oz;
+      return u > -out - more && u < e.length + out + more && off < out + more && off > -back - more && Math.abs(this.source.center[1] - e.a[1]) < 1.2;
+    });
+  }
+  /** What drives the wall in goes on for a step behind it, and takes along whatever would come down where two people need the floor: in front of itself, never back out. */
+  private drive(f: Flight, tall: number, x: number, y: number, z: number) {
+    const clear = this.at(x, z);
+    if (!clear) return;
+    const { edge: e, in: back } = clear, floor = e.a[1];
+    // Off its footing with a hop, so that there is time for the way: at seven or eight metres a second, no faster than its ram.
+    f.lift = Math.max(f.lift, Math.sqrt(19.62 * (0.12 + Math.max(0, floor - y + tall))) + 0.4 * Math.abs(f.tumble));
+    f.rises = f.lift / 9.81;
+    const top = y + (f.lift * f.lift) / 19.62, time = f.rises + Math.sqrt(Math.max(0, top - floor - f.radius * 0.7) / 4.905), way = time / (1 + 0.45 * time);
+    const off = (x - e.a[0]) * e.ox + (z - e.a[2]) * e.oz, now = f.dx * e.ox + f.dz * e.oz, most = -(back + f.radius + 0.1 + 1.4 * Math.abs(f.jitterZ) + off) / way, more = Math.max(most - 1.2 / way, Math.min(most, now)) - now;
+    f.dx += more * e.ox; f.dz += more * e.oz;
+    // And ahead, not along the wall, unless it is sent round a player there.
+    if (this.left <= this.right) return;
+    const along = f.dx * e.tx + f.dz * e.tz, less = Math.max(-1 / way, Math.min(1 / way, along)) - along;
+    f.dx += less * e.tx; f.dz += less * e.tz;
+  }
+
   /** First support is computed at the landing point. Use the actual lowest vertex,
    * not the centre of the slab or its bounding box (especially the arch). */
   update(clock: number, ctx: ClientContext, puff: (at: Vec3, drift?: Pick<Flight, 'dx' | 'dz'>) => void) {
@@ -286,7 +319,7 @@ export class StoneWall {
         Y = y + time * (f.lift - 4.905 * time);
       const r = this.rotation.makeRotationAxis(f.axis, f.spin * time).elements;
       const bottom = transform(cut, position, this.normal, first, end, x, y, z, X, Y, Z, r);
-      if (f.stop === Infinity && bottom <= f.ground) {
+      if (f.stop === Infinity && t >= f.rises && bottom <= f.ground) {
         // The predicted landing can be on the high side of a step.
         // Keep falling if there is still air beneath the actual footprint.
         f.ground = ctx.world.floorBelow?.(X, Z, y + 0.1, true) ?? f.ground;
