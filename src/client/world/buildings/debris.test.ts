@@ -132,3 +132,21 @@ test('what breaks while it is falling is all there within a tenth of a second', 
   console.log(`all there after ${n} pictures, ${debris.moving} pieces, slowest ${slowest.toFixed(1)} ms`);
   assert.ok(debris.moving > 1000 && n <= 6, `${n} pictures`);
 });
+
+test('each standing panel leaves only when its rubble appears, including delayed upper courses and resets', () => {
+  const world = () => ({ groundHeight: () => 0, raycast: () => null }) as unknown as WorldQuery;
+  const d = new Debris(new THREE.Scene(), new THREE.MeshStandardMaterial(), 'low', world, () => false);
+  const shown: number[] = [];
+  const spawn = () => d.spawn([wall('limestone', [0, 12, 0]), wall('limestone', [0, 1.5, 0])], 12, [0, -1, 0], null, false, false, i => shown.push(i));
+  spawn();
+  d.update(0.01);
+  assert.deepEqual(shown, []);
+  d.update(0.25);
+  assert.deepEqual(shown, [1]);
+  d.clear();
+  d.update(2);
+  assert.deepEqual(shown, [1]);
+  spawn();
+  for (let i = 0; i < 90; i++) d.update(1 / 60);
+  assert.deepEqual(shown, [1, 1, 0]);
+});

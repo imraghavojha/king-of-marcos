@@ -8,7 +8,7 @@ import { particleLight, softEdge, surfaceNoise } from '../../render/api.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
 import type { Bed, Face } from './carry.ts';
 import { bend } from './material.ts';
-import { SHAPES, cutPanel, type PanelSpec, type Shape, type Slab } from './chunks.ts';
+import { SHAPES, cutPanel, type Chunk, type PanelSpec, type Shape, type Slab } from './chunks.ts';
 import { drawnLayer } from './mesh.ts';
 import { SMALL_ROUGH, STONY, VARIANTS, shape } from './pieces.ts';
 import { seeded } from './wounds.ts';
@@ -92,7 +92,7 @@ export class Debris {
   /** What lies under each cell: the ground, a floor or the roof of a car, and how high the rubble reaches on it. One entry for every storey. */
   private readonly cells = new Map<number, Spot[]>();
   private probes = 0;
-  private readonly queue: { spec: PanelSpec; seed: number; delay: number; push: Vec3; from: Vec3 | null; detail: number; falling?: boolean }[] = [];
+  private readonly queue: { spec: PanelSpec; seed: number; delay: number; push: Vec3; from: Vec3 | null; detail: number; falling?: boolean; reveal?: () => void; chunks?: Chunk[] }[] = [];
   private readonly limit: (typeof LIMIT)[TierName];
   private readonly puffs: THREE.InstancedMesh;
   private readonly puffData: Float32Array;
@@ -179,11 +179,11 @@ export class Debris {
    * Breaks panels. `from` is where the blow landed; without it they simply fall, lowest first. `falling`: they were part of something that
    * was already on its way down and is gone from this picture on, so all of them have to be there at once and keep its speed.
    */
-  spawn(specs: PanelSpec[], seed: number, push: Vec3, from: Vec3 | null, dusty = true, falling = false) {
+  spawn(specs: PanelSpec[], seed: number, push: Vec3, from: Vec3 | null, dusty = true, falling = false, reveal?: (index: number) => void, chunks?: Chunk[]) {
     const r = seeded(seed), low = Math.min(...specs.map((s) => s.center[1]));
     // A whole building goes to larger pieces, so its rubble fits and stays instead of pushing itself out.
     const detail = Math.min(this.limit.detail, Math.max(0.34, (this.limit.pieces * 0.42) / (specs.length * 120)));
-    specs.forEach((spec, i) => this.queue.push({ spec, seed: (seed + i * 7919) >>> 0, push, from, detail, falling, delay: from || falling ? 0 : 0.05 + (spec.center[1] - low) * 0.07 + r() * 0.18 }));
+    specs.forEach((spec, i) => this.queue.push({ spec, seed: (seed + i * 7919) >>> 0, push, from, detail, falling, chunks: specs.length === 1 ? chunks : undefined, reveal: reveal && (() => reveal(i)), delay: from || falling ? 0 : 0.05 + (spec.center[1] - low) * 0.07 + r() * 0.18 }));
     this.queue.sort((a, b) => a.delay - b.delay);
     this.askAbove(specs);
     // Dust sized to what broke, a few puffs per panel at most.
@@ -209,12 +209,24 @@ export class Debris {
   /** The same, for a wall that only loses some of its skin: `share` of the pieces nearest to a point. It stands on. */
   shed(spec: PanelSpec, seed: number, at: Vec3, out: Vec3, most: number) { this.release({ spec, seed, delay: 0, push: out, from: at, detail: 1 }, most); }
 
-  private puff(at: Vec3, size: number, r: () => number, stuff: Vec3, count = 2, up = 1) {
+  private readonly grit = seeded(257);
+  stoneDust(at: Vec3) { this.puff(at, 1.16 + 0.6 * this.grit(), this.grit, [0.88, 0.82, 0.74], 2, 1.35, 1.55 + this.grit() * 0.36); }
+  seam(at: Vec3, yaw: number) {
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    // The short pressure wave crosses the point of contact. Longer plumes
+    // start at the separating faces so the dust follows the actual opening.
+    for (let i = -2; i <= 2; i++) {
+      const d = i * 0.34;
+      this.puff([at[0] + c * d, at[1] + 0.15, at[2] - s * d], 0.86, this.grit, [0.93, 0.88, 0.8], 2, 1.4, 0.19);
+    }
+  }
+
+  private puff(at: Vec3, size: number, r: () => number, stuff: Vec3, count = 2, up = 1, life?: number) {
     for (let k = 0; k < count; k++) {
       const i = this.puffNext++ % this.limit.puffs, g = this.puffs.geometry;
       (g.attributes.place.array as Float32Array).set([at[0] + (r() - 0.5) * size, at[1] + (r() - 0.5) * size * 0.6, at[2] + (r() - 0.5) * size, size * (0.8 + r() * 0.8)], i * 4);
       // Thick for a second, then one sees through it. What stays standing is the point of the picture.
-      (g.attributes.age.array as Float32Array).set([0.001, 1.9 + r() * 2.1 + size * 0.5, 1, r() * 6.28], i * 4);
+      (g.attributes.age.array as Float32Array).set([0.001, life ?? (1.9 + r() * 2.1 + size * 0.5), life === undefined ? 1 : 0, r() * 6.28], i * 4);
       (g.attributes.stuff.array as Float32Array).set(stuff, i * 3);
       this.puffData.set([(r() - 0.5) * 2.6 * up, (0.25 + r() * 0.6) * up, (r() - 0.5) * 2.6 * up, 0, 0, 0], i * 6);
       this.puffs.count = Math.min(this.limit.puffs, Math.max(this.puffs.count, i + 1));
@@ -253,7 +265,7 @@ export class Debris {
 
   private release(job: (typeof this.queue)[number], most = Infinity) {
     const { spec, push, from } = job, r = seeded(job.seed ^ 0x5bd1e995), turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(spec.pitch, spec.yaw, 0, 'YXZ'));
-    let chunks = cutPanel(spec, job.seed, job.detail);
+    let chunks = job.chunks ?? cutPanel(spec, job.seed, job.detail);
     const force = Math.hypot(...push), { v, q, q2 } = this, flat = spec.kind === 'floor' || spec.kind === 'roof' || spec.kind === 'stair';
     if (chunks.length > most && from) {
       // Only the skin round the blow.
@@ -321,7 +333,11 @@ export class Debris {
     for (const job of this.queue) job.delay -= dt;
     // Until they are there one looks through a hole in the air.
     if (this.queue[0]?.falling) budget *= 2;
-    while (this.queue.length && this.queue[0].delay <= 0 && budget > 0) budget -= this.release(this.queue.shift()!);
+    while (this.queue.length && this.queue[0].delay <= 0 && budget > 0) {
+      const job = this.queue.shift()!;
+      budget -= this.release(job);
+      job.reveal?.();
+    }
     // As long as the picture before, up to a tenth of a second. Cut at a thirtieth, everything fell at half its speed on a slow machine and seemed to float.
     const step = Math.min(dt, 0.1);
     this.probes = this.limit.perFrame;
@@ -780,6 +796,8 @@ function puffMaterial(): THREE.Material {
   const right = vec3(cameraViewMatrix.element(0).x, cameraViewMatrix.element(1).x, cameraViewMatrix.element(2).x), up = vec3(cameraViewMatrix.element(0).y, cameraViewMatrix.element(1).y, cameraViewMatrix.element(2).y);
   m.positionNode = Fn(() => { const c = cos(age.w), s = sin(age.w), q = positionGeometry.xy, t = vec2(q.x.mul(c).sub(q.y.mul(s)), q.x.mul(s).add(q.y.mul(c))).mul(place.w); return place.xyz.add(right.mul(t.x)).add(up.mul(t.y)); })();
   m.userData.lean = { kind: 'dust' };
+  // Keep the close camera clear as it passes through the broken line.
+  const clearance = varying(tsl.max(age.z, smoothstep(1.1, 3.1, place.xyz.sub(tsl.cameraPosition).length())));
   const life = varying(age.x), stuff = varying(attribute('stuff', 'vec3')), turn = varying(age.w);
   // Plaster dust in the last sun is grey, not a glowing orange patch.
   m.colorNode = Fn(() => { const c = particleLight(stuff, { thickness: 0.45 }).toConst(); return mix(c, vec3(c.dot(vec3(0.2126, 0.7152, 0.0722))), 0.65); })();
@@ -787,7 +805,7 @@ function puffMaterial(): THREE.Material {
     // Two sizes of cloud pattern that drift through each other. The thin parts go first.
     const d = uv().sub(0.5).length().mul(2), at = uv().mul(0.42).add(turn), big = surfaceNoise(at.add(life.mul(0.09))).r, small = surfaceNoise(at.mul(3.1).sub(life.mul(0.16))).g;
     const body = big.mul(0.65).add(small.mul(0.35)).add(d.oneMinus().mul(0.9)).sub(0.55), gone = life.mul(0.55);
-    return smoothstep(gone, gone.add(0.5), body).mul(smoothstep(1, 0.72, d)).mul(smoothstep(0, 0.03, life)).mul(float(1).sub(life).pow(1.3)).mul(0.62).mul(softEdge(0.8));
+    return smoothstep(gone, gone.add(0.5), body).mul(smoothstep(1, 0.72, d)).mul(smoothstep(0, 0.03, life)).mul(float(1).sub(life).pow(1.3)).mul(0.62).mul(clearance).mul(softEdge(0.8));
   })();
   return m;
 }
