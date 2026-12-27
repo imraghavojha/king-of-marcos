@@ -8,7 +8,7 @@ import { ride, RIDES } from './bench/horses.ts';
 import { rises } from './bench/rises.ts';
 import { film, WALKS } from './bench/soldiers.ts';
 import { clipsHere } from './bench/today.ts';
-import { MAN, MOST, O, ORDER, OUT, Ranks } from './crowd.ts';
+import { CLIMB, LEVEL, MAN, MOST, O, ORDER, OUT, Ranks } from './crowd.ts';
 import { Feet, going } from './feet.ts';
 import { half2 } from './half.ts';
 import { Heft } from './heft.ts';
@@ -58,6 +58,29 @@ test('you see a friend sprint, brake and turn: his foot swings with him, it does
     for (let n = 0; n < 2; n++) { g.at[n] = (phase + n * 0.5) % 1; g.clip[n * 4 + 2] = Math.max(0, Math.sin((g.at[n] - 0.23) / 0.77 * Math.PI)) * 0.4; g.home[n * 3] = x + (n ? 0.1 : -0.1); g.home[n * 3 + 1] = z; } f.step(dt, g, flat);
     f.foot.forEach((o, n) => { const s = seen[n]; if (o.down && !down[n]) steps++; down[n] = o.down; s.push(o.x - x, o.z - z); if (k < 30) return; const l = s.length; most = Math.max(most, Math.hypot(s[l - 2], s[l - 1])); const d = Math.hypot(s[l - 2] - 2 * s[l - 4] + s[l - 6], s[l - 1] - 2 * s[l - 3] + s[l - 5]); jolt = Math.max(jolt, d); if (k < 180) steady = Math.max(steady, d); });
   } assert.ok(steps > 20, `${steps} steps`); assert.ok(most < 0.95, `a foot is ${most.toFixed(2)} m from the hips`); assert.ok(jolt < 0.15, `a jolt of ${(jolt * 100).toFixed(1)} cm in one picture`); assert.ok(steady < 0.06, `running evenly ${(steady * 100).toFixed(1)} cm`);
+});
+test('he runs up a stair along its open edge: no foot goes over the edge to the ground far below and pulls him down into the step', () => {
+  // The stair rises three in five towards -z and ends 6 cm beside his middle. Beyond that the ground lies deeper and deeper under it.
+  const sinks = (deep: number, rate: number) => { const r = new Ranks(1), rise = (z: number) => -z * 0.6, ground = (x: number, z: number) => (x < 0.06 ? rise(z) : rise(z) - deep); let sunk = 0; for (let f = 0; f < rate * 4; f++) { const t = f / rate, z = -2.5 * t; tell(r.orders, 0, 0, z, 0, 0, -2.5, t / 0.8); r.orders[O.y] = rise(z); r.step(0, 1 / rate, ground); if (t > 0.6) sunk = Math.max(sunk, -r.out[10]); } return sunk; };
+  for (const rate of [30, 60]) { const plain = sinks(0, rate); for (const deep of [0.7, 1.5]) assert.ok(sinks(deep, rate) < plain + 0.08, `${sinks(deep, rate).toFixed(2)} m down beside an edge of ${deep} m, ${plain.toFixed(2)} without one, ${rate} pictures a second`); }
+});
+test('he gets up and runs off while his hips still rise: his feet stay on the flat ground', () => {
+  for (const rate of [20, 30, 60]) { const r = new Ranks(1); tell(r.orders, 0, 0, 0, 0, 0, 0, 0); for (let f = 0; f < rate; f++) r.step(0, 1 / rate, flat); r.men[LEVEL] = -0.27; r.men[CLIMB] = 0.24; let high = 0, z = 0; for (let f = 0; f < rate; f++) { const t = f / rate, v = Math.min(2.6, t * 4); z -= v / rate; tell(r.orders, 0, 0, z, 0, 0, -v, t / 0.8); if (t > 0.1 && t < 0.3) { r.men[CLIMB] = 2.5; } r.step(0, 1 / rate, flat); high = Math.max(high, r.men[9], r.men[25]); } assert.ok(high < 0.01, `a foot lands ${high.toFixed(2)} m above the ground, ${rate} pictures a second`); }
+});
+test('he turns off in the middle of a run: he does not go down to his knees over the foot he left behind', () => {
+  // Metres per second before and after, and how far he turns.
+  for (const [one, two, turn] of [[2.2, 1.5, 2], [2.2, 2.2, 1.4], [3.4, 1.6, -1.7], [3.4, 1.6, 2.6]]) { let worst = 0; for (let first = 0; first < 1; first += 0.05) { const r = new Ranks(1); let x = 0, z = 0, yaw = 0, down = 0; for (let f = 0; f < 90; f++) { const t = f / 30, on = t < 1 ? 0 : Math.min(1, (t - 1) / 0.25); yaw += Math.max(-0.3, Math.min(0.3, (t < 1 ? 0 : turn) - yaw)); const vx = -Math.sin(turn) * two * on, vz = -Math.cos(turn) * two * on - (1 - on) * one; x += vx / 30; z += vz / 30; tell(r.orders, 0, x, z, yaw, vx, vz, first + t); r.step(0, 1 / 30, flat); if (t > 0.5) down = Math.max(down, -r.out[10]); } worst = Math.max(worst, down); } assert.ok(worst < 0.26, `${worst.toFixed(2)} m down after a turn of ${turn}`); }
+});
+test('from a stand into a thrust: his feet go over to the clip in two small steps, one after the other, and do not slide there', () => {
+  for (const rate of [30, 60]) { const r = new Ranks(1); tell(r.orders, 0, 0, 0, 0, 0, 0, 0); for (let f = 0; f < rate; f++) r.step(0, 1 / rate, flat); // The clip of the thrust has his feet 30 cm further apart.
+    r.orders[O.lock] = 0; r.orders[O.clip + 1] = -0.3; r.orders[O.clip + 4] = 0.3; let slid = 0, fast = 0, last = [...r.out]; for (let f = 0; f < rate; f++) { r.step(0, 1 / rate, flat); for (const a of [0, 4]) { const d = Math.hypot(r.out[a] - last[a], r.out[a + 1] - last[a + 1]); fast = Math.max(fast, d * rate); if (r.out[a + 2] < 0.02) slid += d; } last = [...r.out]; }
+    assert.ok(slid < 0.16, `${slid.toFixed(2)} m flat on the ground, both feet, ${rate} pictures a second`); assert.ok(fast < 6.5, `${fast.toFixed(1)} m a second`); assert.ok(Math.abs(r.out[1] + 0.3) < 0.01 && Math.abs(r.out[5] - 0.3) < 0.01); }
+});
+test('he comes down from the roof of a car: his feet do not stay up there', () => {
+  for (const rate of [30, 60]) { const r = new Ranks(1); let above = 0, late = 0; for (let f = 0; f < rate * 2; f++) { const t = f / rate, y = Math.max(0, 1.4 - Math.max(0, t - 0.8) * 6), z = -1.5 * t; tell(r.orders, 0, 0, z, 0, 0, -1.5, t / 0.9); r.orders[O.y] = y; r.step(0, 1 / rate, (_x, at) => (at > -1.2 ? 1.4 : 0)); const low = Math.min(r.out[2] - r.out[13], r.out[6] - r.out[14]); above = Math.max(above, low); if (t > 1.15) late = Math.max(late, low); } assert.ok(above < 0.65, `${above.toFixed(2)} m above him, ${rate} pictures a second`); assert.ok(late < 0.06, `${late.toFixed(2)} m above him a tenth of a second after he landed`); }
+});
+test('he walks off a ledge of 1.2 m: no foot waits for him up there', () => {
+  for (const rate of [30, 60]) for (let first = 0; first < 1; first += 0.1) { const r = new Ranks(1); let above = 0; for (let f = 0; f < rate * 2; f++) { const t = f / rate, z = -2 * t, fell = Math.max(0, t - 0.8), y = -Math.min(1.2, fell * fell * 24); tell(r.orders, 0, 0, z, 0, 0, -2, first + t / 0.9); r.orders[O.y] = y; r.step(0, 1 / rate, (_x, at) => (at > -1.65 ? 0 : -1.2)); above = Math.max(above, Math.min(r.out[2] - r.out[13], r.out[6] - r.out[14])); } assert.ok(above < 0.45, `both feet ${above.toFixed(2)} m above him, ${rate} pictures a second`); }
 });
 test('two hundred and twenty men walk for five seconds and leave no garbage behind', () => {
   const r = new Ranks(220); const go = (n: number) => { for (let f = 0; f < n; f++) for (let i = 0; i < 220; i++) { r.orders[i * ORDER + O.phase] = (f / 66 + i * 0.1) % 1; r.orders[i * ORDER + O.z] = -f * 0.023; r.step(i, 1 / 60, flat); } }; for (let i = 0; i < 220; i++) tell(r.orders, i * ORDER, i, 0, 0, 0, -1.4, 0); go(200);

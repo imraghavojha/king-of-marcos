@@ -4,6 +4,7 @@ import { rotate, qaxis, qmul } from '../players/maths.ts';
 import type { Ground } from './feet.ts';
 import { settle } from './heft.ts';
 import { Hooves, STAND } from './horse.ts';
+import { share } from './span.ts';
 import { on } from './switch.ts';
 
 interface V { x: number; y: number; z: number } interface Q extends V { w: number }
@@ -38,7 +39,7 @@ export class Hoofed {
   /** All joints `p` and `q` of this frame in the world, changed in place. Returns false when nothing was changed. */
   show(horse: Horse, clock: number, p: V[], q: Q[], rest: readonly V[]): boolean {
     const [x, y, z] = [horse.position[0], horse.position[1], horse.position[2]], dt = Math.min(0.1, clock - this.clock), far = this.clock < 0 || Math.hypot(x - this.x, z - this.z) > 3; if (dt <= 0) return false; this.clock = clock;
-    const k = far ? 1 : Math.min(1, dt * 16); if (far) { this.vx = this.vz = 0; this.hooves.reset(); } else { this.vx += ((x - this.x) / dt - this.vx) * k; this.vz += ((z - this.z) / dt - this.vz) * k; } this.x = x; this.z = z;
+    const k = far ? 1 : share(16, dt); if (far) { this.vx = this.vz = 0; this.hooves.reset(); } else { this.vx += ((x - this.x) / dt - this.vx) * k; this.vz += ((z - this.z) / dt - this.vz) * k; } this.x = x; this.z = z;
     const stands = horse.alive && horse.gait !== 'rear' && horse.air < 0.05; if (!stands && this.weight <= 0) return false; if (stands && this.weight <= 0) this.hooves.reset();
     this.weight = far ? +stands : Math.min(1, Math.max(0, this.weight + (stands ? dt : -dt) / 0.2)); const h = this.hooves, w = this.weight * this.weight * (3 - 2 * this.weight), { yaw } = horse; h.step(dt, x, y, z, yaw, this.vx, this.vz, ground); this.miss = 0;
     const c = Math.cos(yaw), s = Math.sin(yaw), px = x + TIP_Z * s, py = y + TIP_Y, pz = z + TIP_Z * c, v = Math.hypot(this.vx, this.vz), lift = (h.lift - 0.06 * smooth(0.3, 1.5, v)) * w;

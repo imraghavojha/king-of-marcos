@@ -1,6 +1,6 @@
 import { ANIMS, UNITS } from '../../src/shared/constants.ts';
 import { eyeHeight } from '../../src/shared/movement.ts';
-import { Button as B, type InputFrame, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
+import { Button as B, type InputFrame, type Snapshot, type Vec3, type WeaponId } from '../../src/shared/types.ts';
 import { WEAPON_STATS } from '../../src/shared/weapons.ts';
 import type { Game } from '../../src/sim/index.ts';
 import { aimPoint, anglesTo, direction, solidRay } from '../../src/client/core/aim.ts';
@@ -16,9 +16,21 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v: nu
 const STILL = 75, BACKWARDS = 25, FORWARDS = 75, /** Standing between two short ways backwards, while the picture is drawn to something. */ WATCH = 45;
 /** Metres within which somebody awake is more important than what the picture is drawn to, and ticks after a hit. */
 const CLOSE = 8, SORE = 45;
+/** His own gun on the ground: metres from which he goes back for it, with nobody about and with enemies in view, and how close to him or to it nobody may stand. Ticks without getting nearer, and ticks altogether, after which he lets it be. */
+const FETCH = 20, FETCH_CHASED = 8, ARM = 3, HOPELESS = 150, ENOUGH = 750;
 
 /** What the camera shows at one step, for choosing the moments worth filming. */
 export interface Seen { near: number; crowd: number; wall: number; fighting: boolean; driving: boolean }
+
+/** 'ordinary': somebody who is no good shot. Without it he is the good shot the lab has always had, to the bit. */
+export type Skill = 'ordinary';
+/**
+ * The ordinary player, everything he does worse (ticks of 1/30 s, radians, metres). README, "The players", says what it is tuned to.
+ * notice: in view before an enemy counts, from to; edge: ticks more at the edge of the picture. first: how far the first aim is off (yaw, pitch), settle: ticks
+ * until that is gone. wander: what his hand never gets right, as an angle, and more of it up close, as metres at the man. lag: ticks behind a man who moves.
+ * early: how far off the crosshair may be when he shoots, times the man. late: share of magazines he only changes when empty. step: share of wounds after which he steps aside.
+ */
+export const ORDINARY = { notice: [11, 18], edge: 8, first: [0.09, 0.045], settle: 18, wander: 0.009, near: 0.95, lag: 6, early: 3.2, late: 0.5, step: 0.55 };
 
 /**
  * Somebody who plays the game the way people do. The hand is a spring, not a servo. Enemies count only once they were in view for a
@@ -27,27 +39,59 @@ export interface Seen { near: number; crowd: number; wall: number; fighting: boo
  * aims or reloads, and walks backwards only for the length of a glance. (Since 24 December, 16:00. README, "The players", has what that changed.)
  * It uses the game's own camera, so it can also tell when the picture would be nothing but wall.
  */
-export function person(g: Game, seed: number, i = 0) {
+export function person(g: Game, seed: number, i = 0, skill?: Skill) {
   const { world } = g, legs = seeker(g, seed, { fight: false, smooth: true }), camera = new ChaseCamera();
   const lens = { position: { fromArray() {} }, rotation: { set() {} }, fov: 56, updateProjectionMatrix() {}, updateMatrixWorld() {} } as never;
   let state = seed * 7919 + 17;
   const rnd = () => (state = (state * 16807) % 2147483647) / 2147483647, bell = () => (rnd() + rnd() + rnd() + rnd() - 2) / 0.58;
   camera.yaw = g.mission.yaw ?? g.s.players[i].yaw;
+  // The ordinary player has dice of his own, so that the good one throws what he always threw.
+  const no = skill === 'ordinary' ? ORDINARY : null;
+  let other = seed * 104729 + 5;
+  const dice = () => (other = (other * 16807) % 2147483647) / 2147483647, curve = () => (dice() + dice() + dice() + dice() - 2) / 0.58;
+  /** Where the man he shoots at was in the last ticks, and what his hand gets wrong just now. */
+  const trail: Vec3[] = [], wander = [0, 0];
+  let trailed = -1, magazine = 0, tops = true;
   const speed = [0, 0], hand = [0, 0], noticed = new Map<number, number>();
   let target = -1, chosen = 0, miss = [0, 0], burst = 0, pause = 0, step = 1, stepUntil = 0;
   let glance: { at: Vec3; until: number } | null = null, nextGlance = 60, stop = 0, act = '', since = 0, cover: Vec3 | null = null, coverUntil = 0, nextCover = 0, peek = 0, health = 100, hurtFrom: Vec3 | null = null, hurtAt = -999, holdUse = 0, slot = 0, last = 0, gaze: [yaw: number, pitch: number] | null = null, rest = false, dodge: { x: number; z: number; until: number } | null = null, stood: { at: Vec3; since: number } | null = null, fired = -999, back = 0, forwards = 0, drawn = false, impatient = false, /** Until then he looks at what he nearly walked into. */ avoid = 0, sideways = 0, used = 0, enough = 2, seen: Seen = { near: 0, crowd: 0, wall: 99, fighting: false, driving: false };
 
+  /** Metres to the right of his eye and above it at which the line of the crosshair passes him just now: between walls the lens stands nearer to his head, and he sees that. */
+  const beside = (eye: Vec3): [number, number] => {
+    const c = camera.position, d = direction(camera.yaw, camera.pitch), o = [c[0] - eye[0], c[1] - eye[1], c[2] - eye[2]], far = Math.hypot(...o); if (!(far > 0.05 && far < 8)) return [(0.5 - 0.1 * camera.zoom) * camera.shoulder, 0.08];
+    const l = o[0] * d[0] + o[1] * d[1] + o[2] * d[2]; return [(o[0] - d[0] * l) * Math.cos(camera.yaw) - (o[2] - d[2] * l) * Math.sin(camera.yaw), (o[1] - d[1] * l) / Math.max(0.3, Math.cos(camera.pitch))];
+  };
+  /** Whether a marker hangs in the air: no floor less than 6 m below it, neither under it nor up to 4 m beside it. Looked at twice a second, floors break. */
+  let hangs = { mark: '', until: 0, is: false };
+  const aloft = (m: Vec3, t: number) => {
+    const mark = m.join(); if (mark === hangs.mark && t < hangs.until) return hangs.is;
+    const none = (x: number, z: number) => m[1] - world.groundHeight(x, z, m[1] + 1.2) > 6;
+    return (hangs = { mark, until: t + 15, is: none(m[0], m[2]) && [2, 4].every((r) => Array.from({ length: 8 }, (_, k) => k * Math.PI / 4).every((a) => none(m[0] + Math.cos(a) * r, m[2] + Math.sin(a) * r))) }).is;
+  };
   /** The angles that put a point under the crosshair. The camera stands beside the player, so start from the shoulder. */
   const lookAt = (from: Vec3, to: Vec3): [number, number] => {
     let yaw = Math.atan2(from[0] - to[0], from[2] - to[2]);
     let pitch = 0;
-    for (let n = 0; n < 2; n++) { const side = (0.5 - 0.1 * camera.zoom) * camera.shoulder, base: Vec3 = [from[0] + Math.cos(yaw) * side, from[1] + 0.08, from[2] - Math.sin(yaw) * side]; [yaw, pitch] = anglesTo(base, to); }
+    for (let n = 0; n < 2; n++) { const o = beside(from), base: Vec3 = [from[0] + Math.cos(yaw) * o[0], from[1] + o[1], from[2] - Math.sin(yaw) * o[0]]; [yaw, pitch] = anglesTo(base, to); }
     return [yaw, pitch];
+  };
+  /** The gun he goes back for, how near he has come, for how many ticks no nearer, and for how many in all. And those he cannot get to. */
+  let fetch: { gun: WeaponId; nearest: number; stuck: number; spent: number } | null = null;
+  const hopeless = new Set<WeaponId>();
+  /** The nearest gun that he dropped, misses and would go back for just now. */
+  const missed = (s: Snapshot, foes: { d: number; at: Vec3 }[]) => {
+    const p = s.players[i], kit = g.s.kit[i], at = p.position, misses = (w: string) => kit.clips[kit.guns.indexOf(w as WeaponId)] < 0;
+    for (const w of hopeless) if (!misses(w)) hopeless.delete(w);
+    if (fetch && !misses(fetch.gun)) fetch = null;
+    if (p.vehicle !== null || p.carrying || p.dragging !== undefined || p.play || p.under || p.hooked !== undefined || s.players.some((q) => q !== p && q.stance === 'downed') || foes.some((e) => e.d < ARM)) return undefined;
+    const far = foes.length ? FETCH_CHASED : FETCH;
+    return (s.pickups ?? []).filter((q) => q.owner === p.id && misses(q.reward) && !hopeless.has(q.reward as WeaponId) && flat(q.position, at) < far && Math.abs(q.position[1] - at[1]) < 3 && !foes.some((e) => flat(e.at, q.position) < ARM))
+      .sort((a, b) => flat(a.position, at) - flat(b.position, at))[0];
   };
   const clear = (a: Vec3, b: Vec3) => !world.covered(a[0], a[1], a[2], b[0], b[1], b[2]);
   /** At the edge of a car's roof somebody can hang in the air and never fall (freePosition puts him back up): how high, and since when. */
   let hung = [0, 0];
-  const ahead = (yaw: number, pitch = -0.04) => { const c = camera.position, d = direction(yaw, pitch), skip = 2.6; return solidRay(world, [c[0] + d[0] * skip, c[1] + d[1] * skip, c[2] + d[2] * skip], d, 40); };
+  const ahead = (yaw: number, pitch = -0.04) => { const c = camera.position, d = direction(yaw, pitch), e = g.s.players[i].position, /** From him on, wherever the lens stands just now. */ skip = Math.max(0, (e[0] - c[0]) * d[0] + (e[1] + 1.4 - c[1]) * d[1] + (e[2] - c[2]) * d[2]) + 0.3; return solidRay(world, [c[0] + d[0] * skip, c[1] + d[1] * skip, c[2] + d[2] * skip], d, 40); };
 
   return {
     get seen() { return seen; },
@@ -62,7 +106,7 @@ export function person(g: Game, seed: number, i = 0) {
     brought(yaw: number) { camera.yaw = yaw; camera.pitch = 0; speed[0] = speed[1] = 0; cover = glance = dodge = stood = null; back = forwards = sideways = 0; },
     play(s: Snapshot): InputFrame {
       const t = s.tick, p = s.players[i], at = p.position, v = s.soldiers, eye: Vec3 = [at[0], at[1] + eyeHeight(p) - 0.09, at[2]], kit = g.s.kit[i];
-      if (t < last) { noticed.clear(); target = -1; glance = null; cover = null; nextGlance = t + 40; nextCover = pause = burst = stepUntil = stop = back = forwards = avoid = sideways = 0; dodge = stood = null; hurtAt = fired = -999; }
+      if (t < last) { noticed.clear(); target = -1; glance = null; cover = null; nextGlance = t + 40; nextCover = pause = burst = stepUntil = stop = back = forwards = avoid = sideways = 0; dodge = stood = null; hurtAt = fired = -999; fetch = null; hopeless.clear(); }
       last = t;
       const f: InputFrame = { seq: 0, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, buttons: 0, weaponSlot: slot };
       if (p.stance !== 'air' || p.vehicle !== null || Math.abs(at[1] - hung[0]) > 0.03) hung = [at[1], t];
@@ -74,7 +118,7 @@ export function person(g: Game, seed: number, i = 0) {
       if (actOf(s) !== act) { act = actOf(s); since = t; stop = Math.max(stop, t + 40); }
       if (p.health < health - 1) { hurtAt = t; let d = 12, k = -1; for (let j = 0; j < v.count; j++) if (v.anim[j] !== DEATH) { const e = Math.hypot(v.x[j] - at[0], v.z[j] - at[2]); if (e < d) { d = e; k = j; } } hurtFrom = k < 0 ? null : [v.x[k], v.y[k] + 1, v.z[k]];
         // Nobody stays where it hurt. The place was no cover either.
-        if (p.health > 0 && !(dodge && t < dodge.until + 12)) { aside(at, hurtFrom ? Math.atan2(at[0] - hurtFrom[0], at[2] - hurtFrom[2]) : camera.yaw, t, 11 + rnd() * 8); cover = null; nextCover = Math.max(nextCover, t + 20); }
+        if (p.health > 0 && !(dodge && t < dodge.until + 12) && (!no || dice() < no.step)) { aside(at, hurtFrom ? Math.atan2(at[0] - hurtFrom[0], at[2] - hurtFrom[2]) : camera.yaw, t, 11 + rnd() * 8); cover = null; nextCover = Math.max(nextCover, t + 20); }
       }
       health = p.health;
 
@@ -91,14 +135,32 @@ export function person(g: Game, seed: number, i = 0) {
         if (inView) { if (d < 6.5) seen.near++; else if (d < 34) seen.crowd++; }
         if (v.pose?.[j] || v.anim[j] === FLEE || v.anim[j] === DOWN || v.anim[j] === COWER) continue;
         // Things at the edge of the eye and far away take longer.
-        if (!noticed.has(v.id[j])) noticed.set(v.id[j], t + 7 + rnd() * 5 + d * 0.12);
+        if (!noticed.has(v.id[j])) noticed.set(v.id[j], t + (no ? no.notice[0] + dice() * (no.notice[1] - no.notice[0]) + no.edge * Math.min(1, Math.abs(wrap(Math.atan2(-x, -z) - camera.yaw)) / 0.72) ** 2 : 7 + rnd() * 5) + d * 0.12);
         if (noticed.get(v.id[j])! <= t) foes.push({ j, id: v.id[j], d: Math.hypot(v.x[j] - at[0], v.z[j] - at[2]), at: chest, ranged: RANGED.includes(v.unit[j]) });
       }
       foes.sort((a, b) => a.d - b.d);
       // On the ground he has nothing to do but look.
       if (p.health <= 0) { drawn = !impatient && !!camera.guide && !gaze; f.buttons = B.use; return finish(f, s, camera.yaw, -0.2, 3, 1.5); }
 
-      const go = legs.play(s, i);
+      // Nobody walks off and leaves his rifle lying.
+      const own = missed(s, foes);
+      if (own) {
+        const gun = own.reward as WeaponId, left = legs.body.go(f, s, i, own.position, 0.8, true);
+        if (fetch?.gun !== gun) fetch = { gun, nearest: left, stuck: 0, spent: 0 };
+        if (left < fetch.nearest - 0.5) { fetch.nearest = left; fetch.stuck = 0; }
+        if (++fetch.stuck > HOPELESS || ++fetch.spent > ENOUGH) { hopeless.add(gun); fetch = null; }
+        slot = f.weaponSlot = kit.guns.indexOf(gun);
+        const yaw = f.yaw, way: [number, number] = [f.moveX * Math.cos(yaw) - f.moveY * Math.sin(yaw), -f.moveX * Math.sin(yaw) - f.moveY * Math.cos(yaw)];
+        f.buttons = (f.buttons & (B.jump | B.crouch)) | (p.use === 'take' && t % 12 < 2 ? B.use : 0) | (left > 4 && Math.abs(wrap(yaw - camera.yaw)) < 0.5 ? B.sprint : 0);
+        glance = cover = null;
+        return finish(f, s, yaw, left < 3 ? -0.5 : -0.1, 9, 5.5, way);
+      }
+
+      // A marker high over his head with nothing to stand on says: look up. He goes to the floor under it, stands there and looks.
+      // Where only the floor under it has broken away, and beside it there still is some, it is a place to get to as before.
+      const mark = s.objective?.target ?? null, floor = mark && mark[1] - at[1] > 6 && aloft(mark, t) ? world.groundHeight(mark[0], mark[2], mark[1] + 1.2) : null;
+      const go = legs.play(floor === null ? s : { ...s, objective: { ...s.objective!, target: [mark![0], floor, mark![2]] } }, i);
+      if (floor !== null && p.vehicle === null && Math.abs(at[1] - floor) < 1.5 && flat(at, mark!) < 3.5 && !foes.some((e) => e.d < 15)) { const [y, q] = lookAt(eye, mark!); return finish(f, s, flat(at, mark!) > 1 ? y : camera.yaw, Math.min(1.1, q), 4.6, 2.6); }
       // Under water he looks where he swims.
       if (world.under && (p.under || (p.swimming && go.pitch))) { camera.yaw = go.yaw; camera.pitch = go.pitch; return go; }
       const armed = !p.unarmed && kit.guns.some((w, k) => WEAPON_STATS[w].reload.length > 0 && (k === kit.slot ? p.ammo + p.reserve > 0 : kit.clips[k] + kit.spare[k] > 0));
@@ -122,7 +184,7 @@ export function person(g: Game, seed: number, i = 0) {
       if (!held || t - chosen > 75 || (foes[0] && foes[0].d < 4 && held.d > 6)) {
         // The nearest, and somebody who shoots back counts as nearer.
         const best = foes.filter((e) => e.d < 45).sort((a, b) => a.d - (a.ranged ? 8 : 0) - b.d + (b.ranged ? 8 : 0))[0];
-        if (best && best.id !== target) { chosen = t; miss = [bell() * 0.045, bell() * 0.025]; pause = t + 6 + rnd() * 5; }
+        if (best && best.id !== target) { chosen = t; miss = no ? [curve() * no.first[0], curve() * no.first[1]] : [bell() * 0.045, bell() * 0.025]; pause = t + 6 + rnd() * 5; }
         target = best?.id ?? -1;
       }
       const foe = calm || drawn ? undefined : foes.find((e) => e.id === target), many = foes.filter((e) => e.d < 12).length;
@@ -138,10 +200,17 @@ export function person(g: Game, seed: number, i = 0) {
         if (t % 45 === 0 && !p.reloading) slot = guns.sort((a, b) => like(b.w) - like(a.w) || b.n - a.n)[0]?.k ?? slot;
         f.weaponSlot = slot;
         // The first aim is off and settles. The hand never holds quite still.
-        const fade = Math.exp(-(t - chosen) / 11), [yaw, pitch] = lookAt(eye, foe.at), off = Math.hypot(wrap(yaw - camera.yaw) * Math.cos(pitch), pitch - camera.pitch), size = 0.27 / Math.max(1.5, foe.d);
-        const stats = WEAPON_STATS[p.weapon], quick = stats.rpm > 420, low = p.ammo === 0 || (p.ammo < stats.magazine * 0.25 && foe.d > 9);
+        const fade = Math.exp(-(t - chosen) / (no?.settle ?? 11)), mark = no ? lastSeen(foe.id, foe.at) : foe.at, [yaw, pitch] = lookAt(eye, mark);
+        // What the ordinary hand takes for the man is beside him, and he does not know it: he shoots when he thinks he is on.
+        if (no) { const much = no.wander + no.near / Math.max(4, foe.d); for (let k = 0; k < 2; k++) wander[k] = wander[k] * 0.9 + curve() * much * (k ? 0.26 : 0.44); }
+        const aimed = [yaw + miss[0] * fade + (no ? wander[0] : 0), pitch + miss[1] * fade + (no ? wander[1] : 0)], off = Math.hypot(wrap((no ? aimed[0] : yaw) - camera.yaw) * Math.cos(pitch), (no ? aimed[1] : pitch) - camera.pitch), size = 0.27 / Math.max(1.5, foe.d);
+        const stats = WEAPON_STATS[p.weapon], quick = stats.rpm > 420;
+        // Whether he changes this magazine in time is decided when he has a fresh one.
+        if (no && p.ammo > magazine) tops = dice() >= no.late;
+        magazine = p.ammo;
+        const low = p.ammo === 0 || (tops && p.ammo < stats.magazine * 0.25 && foe.d > 9);
         if (low && p.reserve > 0 && !p.reloading && t % 6 === 0) f.buttons |= B.reload;
-        if (off < size * 1.6 + 0.01 && t > pause && !p.reloading && t - chosen > 7) {
+        if (off < size * (no?.early ?? 1.6) + 0.01 && t > pause && !p.reloading && t - chosen > (no ? 4 : 7)) {
           if (burst <= 0) burst = quick ? 6 + rnd() * 8 : 2;
           f.buttons |= B.fire; fired = t;
           if (--burst <= 0 && cover && flat(at, cover) < 0.6) used++;
@@ -177,7 +246,7 @@ export function person(g: Game, seed: number, i = 0) {
         if (back > (cover ? 6 : BACKWARDS)) { back = 0; if (cover && flat(at, cover) > 1.5) forwards = t + 20; else sideways = t + 40; }
         // To a cover behind him he turns round and runs, and does not shoot on the way.
         if (cover && moves && t < forwards) { f.buttons = (f.buttons & ~(B.fire | B.aim)) | (flat(at, cover) > 3 ? B.sprint : 0); return finish(f, s, course, -0.05, 11, 6, move); }
-        return finish(f, s, yaw + miss[0] * fade, pitch + miss[1] * fade, 15, 7.5, move);
+        return finish(f, s, aimed[0], aimed[1], 15, 7.5, move);
       }
 
       // ---- Nobody to shoot: walk, look, wonder ----
@@ -230,6 +299,13 @@ export function person(g: Game, seed: number, i = 0) {
     },
   };
 
+  /** The ordinary player's hand goes where the man was a moment ago. */
+  function lastSeen(id: number, at: Vec3): Vec3 {
+    if (id !== trailed) { trailed = id; trail.length = 0; }
+    trail.push(at);
+    if (trail.length > ORDINARY.lag + 1) trail.shift();
+    return trail[0];
+  }
   function toward(a: Vec3, b: Vec3): [number, number] { const d = flat(a, b) || 1; return [(b[0] - a[0]) / d, (b[2] - a[2]) / d]; }
 
   /** A hand on a mouse: speeds up, slows down, never quite still. Returns the turn of this step. */

@@ -1,0 +1,597 @@
+diff --git a/content/missions/13-bus-loop/bridge.ts b/content/missions/13-bus-loop/bridge.ts
+index d5050e7ed..f325dcd1d 100644
+--- a/content/missions/13-bus-loop/bridge.ts
++++ b/content/missions/13-bus-loop/bridge.ts
+@@ -6,7 +6,8 @@ import { hidden } from '../../../src/sim/director.ts';
+ import { pose } from '../../../src/sim/roles.ts';
+ import { host, mark, since } from '../06-home-court/host.ts';
+ import { exit } from '../../../src/sim/vehicles.ts';
+-import { kickAway } from '../../../src/sim/kick.ts';
++import { contact, reel } from '../../../src/sim/body.ts';
++import { kickAway, topple } from '../../../src/sim/kick.ts';
+ import { lines } from './lines.ts';
+ 
+ // Their siege tower, nineteen metres high, with its bridge held out in front of it like a boom. It rolls up the drive, drives the
+@@ -30,8 +31,10 @@ const blocks: Block[] = [
+   // Wet hides over boards on three sides. The fourth is open, so that one can see how it is held together.
+   wood([0, 5.4, -2.5], [2.1, 4.9, 0.07]), ...both.map((x) => wood([x * 2.2, 6.2, 0], [2.3, 5.2, 0.07], { yaw: Math.PI / 2 })),
+   ...[4, 8].map((y) => wood([0, y, 0], [2.1, 0.09, 2.3])), wood([0, 0.9, 0], [2.4, 0.22, 2.7]),
+-  // The fighting floor, and the bridge: nine metres of oak without a rail.
++  // The fighting floor, and the bridge: nine metres of oak without a rail,
+   wood([0, TOP - 0.15, 0], [2.35, 0.15, 2.65]), wood([0, TOP - 0.15, -7.05], [1.9, 0.15, 4.5], { torn: ['z0'] }),
++  // but for one shield on its right side at the end: nobody is caught there, so nobody steps off it beside the wall.
++  wood([1.84, TOP + 0.52, -9.25], [0.06, 0.52, 1.4]),
+   wood([0, TOP + 0.65, 2.55], [2.35, 0.65, 0.08]), ...both.map((x) => wood([x * 2.3, TOP + 0.45, 0.6], [1.9, 0.45, 0.07], { yaw: Math.PI / 2 })),
+   // The beam with the iron eye. Over their heads one more floor for the bowmen, behind hides, and the roof.
+   wood([0, TOP + 1.42, 2.4], [2.1, 0.12, 0.14]), wood([0, 15.2, 0], [2.5, 0.12, 2.8]),
+@@ -72,6 +75,9 @@ const lean = (t: number, angle: number, ease: Key['ease']): Key => {
+ };
+ /** Seconds into its fall at which it hangs still for a moment. The sounds of the rest are counted from there (`tower/falls` in told.ts). It stays like that until everybody stands on the roof again (`home`). */
+ const HANGS = 4.8;
++/** Metres along the edge, from the right side of the bridge to the side wall at 18.4: there the end of the parapet stands on, broken but as high as it was. Nobody is caught
++ * so near the bridge, so nobody may fall there. Solid in places.ts, and stone.ts leaves the stones in it where they are. */
++export const RUIN = [17, 18.4] as const;
+ export const course: CourseDef = {
+   pit: -30,
+   pieces: [
+@@ -84,7 +90,7 @@ export const course: CourseDef = {
+       keys: [{ t: 0.5, move: [0, 0, 0] }, { t: 1.9, move: RAM, ease: 'fall' }],
+       cues: [{ t: 0, what: 'creak', at: [0, 8, 0], energy: 0.7 }, { t: 1.9, what: 'hit', at: [0, TOP, -11], energy: 0.9 }],
+       then: {
+-        keys: [lean(0.7, 0.05, 'fall'), lean(2.7, 0.085, 'linear'), lean(3.4, 0.2, 'fall'), lean(HANGS - 0.4, 0.26, 'linear'), lean(HANGS + 0.5, 0.26, 'linear'), lean(6.2, 0.43, 'fall'), lean(7.4, 0.5, 'linear'), lean(9.8, 1.52, 'fall')],
++        keys: [lean(0.7, 0.05, 'fall'), lean(2.7, 0.085, 'linear'), lean(3.4, 0.2, 'fall'), lean(HANGS - 0.4, 0.26, 'linear'), lean(HANGS + 0.5, 0.26, 'linear'), lean(6.2, 0.39, 'fall'), lean(7.4, 0.5, 'linear'), lean(9.8, 1.52, 'fall')],
+         cues: [
+           { t: 0.7, what: 'crack', at: [0, TOP, -2.6], energy: 0.5 }, { t: 1.8, what: 'creak', at: [0, 8, 0], energy: 0.7 }, { t: 3.4, what: 'hit', at: [0, TOP, -10], energy: 0.7 }, { t: 4.6, what: 'crack', at: [0, 5, 0], energy: 0.6 },
+           { t: 6.2, what: 'hit', at: [1.8, TOP, -8], energy: 0.9 }, { t: 8.2, what: 'crack', at: [0, 9, 0], energy: 0.9 }, { t: 9.8, what: 'break', at: [2, 11, 0], energy: 1 },
+@@ -93,7 +99,9 @@ export const course: CourseDef = {
+     },
+   ],
+   // What is left of the parapet after the bridge has come down on it. Whoever slides past it can catch it, and somebody has not gone to the bus yet.
+-  edges: [{ id: 'lip', a: edge(12.6, 0.04), b: edge(18.6, 0.04), out: [0.71, -0.704], hand: 'lee', reach: 2.4, climbs: 4 }],
++  // The bridge covers 13.1 to 16.9 of it while it lies there, and more to the right as it tips. Nobody is held or comes up within 1.2 m of it, so beside
++  // its right side, where the parapet stands again at 18.4, nobody is caught until it is gone.
++  edges: [{ id: 'lip', a: edge(8.1, 0.04), b: edge(18.3, 0.04), out: [0.71, -0.704], hand: 'lee', reach: 2.4, climbs: 4, clear: 1.2, shut: true }],
+ };
+ 
+ // ---- The simulation's side
+@@ -161,6 +169,10 @@ export function tower(c: C) {
+     crush(c);
+     overboard(c);
+   }
++  if (c.big === 'rams') quake(c);
++  // Before that the parapet stands on it, and nobody can take hold of the floor behind it.
++  if ((since(c, 'big/rammed') >= 0 || c.id !== 'tower') && state.shut.includes('lip')) c.act({ course: 'lip', open: true });
++  waits(c);
+   // While somebody hangs on the edge or climbs back over it, nobody watches a tower. It hangs too, and its beams creak.
+   if (c.big === 'taut') mark(c, 'taut/began');
+   if (c.big === 'tips') {
+@@ -258,10 +270,12 @@ function clearDecks(c: C, near: number) {
+ }
+ /** The parapet where the bridge comes down. By place: panel numbers change with every build of the garage. */
+ function crush(c: C) {
+-  const w = host(c).world, [x, y, z] = edge(15.8, 0, 25.3);
+-  for (const j of w.around(x, z, 3.4)) {
++  const w = host(c).world;
++  // Its left side comes down on the joint at 13.15: the piece beside it goes too, 7.9 to 18.4 m in all.
++  // Alone: in the plan of the garage the side wall of the gap at 18.4 leans on it, and fell with it, so that the roof was open there for another five metres.
++  for (const [x, y, z] of [edge(15.8, 0, 25.3), edge(10.5, 0, 25.3)]) for (const j of w.around(x, z, 3.4)) {
+     const { panel, owner, b } = w.boxes[j];
+-    if (panel.kind === 'wall' && owner === j && w.hp[j] > 0 && Math.hypot(panel.center[0] - x, panel.center[1] - y, panel.center[2] - z) < 1.2) c.act({ collapse: b, panels: [j - w.panelBase(b)!] });
++    if (panel.kind === 'wall' && owner === j && w.hp[j] > 0 && Math.hypot(panel.center[0] - x, panel.center[1] - y, panel.center[2] - z) < 1.2) c.act({ collapse: b, panels: [j - w.panelBase(b)!], alone: true });
+   }
+ }
+ 
+@@ -398,6 +412,11 @@ const off = (c: C) => c.players.every((p) => p.health <= 0 || p.stunt !== undefi
+ const gives = (c: C) => (off(c) ? since(c, 'taut/began') > 2.5 && (upright(c).some((p) => faces(p, SHORT)) || since(c, 'taut/began') > 4.5) : c.players.some((p) => p.health > 0 && faces(p, edge(15, 2.6))));
+ /** Below the lip or on the way up over it. The deck itself is before the lens then, and hides the tower. */
+ const OVER_EDGE = new Set(['hang', 'pull', 'held', 'lift']);
++/** Nothing of it begins to move while somebody hangs on the edge or is drawn up: not the tipping, and not the fall after it has hung there. */
++function waits(c: C) {
++  const g = host(c), { starts, thens } = g.world.course!.state, at = (g.s.time - thens[1]) / 30;
++  if (thens[1] && c.big !== '' && (at < 0.1 || (c.big === 'falls' && at >= HANGS && at < HANGS + 0.1)) && c.players.some((p) => p.health > 0 && p.stunt && OVER_EDGE.has(p.stunt.kind))) { starts[1]++; thens[1]++; }
++}
+ /** Everybody alive is off the bridge and stands on the deck, a step inside the wall. Whoever still stands on the end of the bridge would turn round to get down while it falls. */
+ const home = (c: C) => off(c) && c.players.every((p) => p.health <= 0 || (p.stunt !== undefined && !OVER_EDGE.has(p.stunt.kind)) || (p.position[1] > 24.3 && p.position[1] < 25.4 && p.stance !== 'mantle' && 0.71 * (p.position[0] + 600) - 0.704 * (p.position[2] + 36.1) < -0.9));
+ /** At the wall, right of where the bridge will come down. From here one looks straight down on all of them. */
+@@ -408,7 +427,8 @@ export const WALL: Vec3 = edge(4, -1.5);
+  * the tower when it rams. `AFTER`: where they come off the bridge. The parapet is gone there,
+  * and one sees how it goes. `OVER`: a few steps on, what is left of it. All before the wall, somebody jumped after the marker.
+  */
+-export const SIGN: Vec3 = edge(4, 2.5), STANDS: Vec3 = edge(4, -1), AFTER: Vec3 = edge(14, -2), NEARER: Vec3 = edge(7, -1.2), OVER: Vec3 = edge(17.5, -2);
++/** `COMES`: the same sign, three metres nearer to where the bridge will come down, once the tower rolls. */
++export const SIGN: Vec3 = edge(4, 2.5), COMES: Vec3 = edge(7, 2.5), STANDS: Vec3 = edge(4, -1), AFTER: Vec3 = edge(14, -2), NEARER: Vec3 = edge(10, -1.2), OVER: Vec3 = edge(17.5, -2);
+ const wall: Spot[] = [WALL, edge(5.6, -1.5), edge(2.4, -1.5), edge(7.2, -1.5)];
+ /** What there is to see from the wall: the street behind the tower, full of torches. */
+ const STREET = edge(5, 36, 20.5);
+@@ -419,6 +439,44 @@ const faces = (p: { position: Vec3; yaw: number }, at: Vec3) => { const x = at[0
+ const looked = (c: C) => { const all = upright(c), age = since(c, 'street/began') * 30; return all.length > 0 && all.every((p) => (c.counters['street/looked/' + p.id] ?? 0) > Math.max(75, age * 0.55)); };
+ /** Seconds into 'across' at which somebody on the roof has had enough of that tower. */
+ const BURNS = 2.6;
++/** The piece begins 0.4 s after it is told to, and stands in the stone 1.9 s later. Two ticks before that its end is at his shins. */
++const HITS = 0.4 + 1.9 - 2 / 30;
++/**
++ * Eight tons of oak come through the wall and to a stop a metre in on the roof, as high as his shins. The whole deck jumps under everybody `REELS` metres round: he
++ * catches himself for 0.6 s and most of a metre, and keeps his feet. Within `FELLS` metres nobody does, and he goes back from the wall, the nearer the faster, never
++ * faster than the bridge itself, which has seven metres a second. (`throw: 'keep'` never meets him: thirty centimetres are a step to the engine, and it lifts him onto
++ * the bridge.) His men get the same from `quake`.
++ */
++const STOPS = edge(15, 0), REELS = 12.3, FELLS = 6, SHOVE = 3.1, THROWS = 3;
++export const STRIKES: Action[] = [
++  // As far out as here it is the full 0.6 s: 3 + 5 * 3.1 steps, see `struck` in bodies.ts.
++  { throw: [-0.71 * SHOVE, 0, 0.704 * SHOVE], near: STOPS, radius: REELS, stands: true, in: HITS },
++  // It comes after the reeling in the same tick and adds to it, else that would strike him once more as he lies. Never as late as the stop itself: the bridge has him
++  // on it by then, and its dead stop threw him twelve metres.
++  { throw: [-0.71 * THROWS, 0, 0.704 * THROWS], near: STOPS, radius: FELLS, fades: true, still: 0.8, in: HITS },
++];
++/** Ticks in which the deck still takes the balance of a man on it. More than eight at once and army.ts shows him lying. */
++const SWAYS = 11, STAGGERS = 8;
++/** The same blow for his own men on the roof, none of whom it hurts. */
++export function quake(c: C) {
++  const past = Math.round(since(c, 'big/rammed') * 30);
++  if (past < 0 || past >= SWAYS) return;
++  const g = host(c), a = g.s.army, v = a.view;
++  for (let i = 0; i < v.count; i++) {
++    const x = v.x[i] - STOPS[0], z = v.z[i] - STOPS[2], far = Math.hypot(x, z);
++    // Those on the tower itself have its own jerk (`crewed`).
++    if (!(a.hp[i] > 0) || v.pose[i] || a.passive[i] || a.thrown[i] || a.climb[i] || far > REELS || Math.abs(v.y[i] - STOPS[1]) > 0.6 || 0.71 * x - 0.704 * z > 0.3) continue;
++    if (!past && far < FELLS && topple(g, i, -0.71, 0.704, SHOVE + THROWS * (1 - far / FELLS))) continue;
++    a.stun[i] = Math.max(a.stun[i], STAGGERS);
++    a.wind[i] = 0;
++    // One movement over the whole time: army.ts begins at eight ticks, so it would stand still in its middle while those are renewed.
++    v.phase[i] = (past / SWAYS) * (1 - STAGGERS / 15);
++    if (past) continue;
++    a.vx[i] = -0.71 * SHOVE;
++    a.vz[i] = 0.704 * SHOVE;
++    contact(g, i, { what: 'stagger', cause: 'floor', push: [a.vx[i], 0.3, a.vz[i]], ticks: SWAYS + STAGGERS, metres: reel(SHOVE, SWAYS + STAGGERS) });
++  }
++}
+ export const bridge: Big = {
+   // Not the whole edge: along the wall. Whoever goes up to it sees the street once in full, before anything else happens.
+   place: 'wallside',
+@@ -429,7 +487,7 @@ export const bridge: Big = {
+     { id: 'street', late: wall, matters: { at: STREET, half: [10, 6, 10], pull: 0.9, wider: 6 }, stand: wall, men: 'busy', actions: [{ signal: 'tower/street' }] },
+     // It stands there with its bridge in the air, and everybody can see where that will come down.
+     { id: 'comes', after: 5.2, atMost: 10, when: looked, matters: HEAD, stand: deck, behind: 'below', men: 'busy', actions: [{ signal: 'tower/comes' }, lines.bridge, lines.hurt, { reward: 'ammo', at: edge(13, -6.5) }, { reward: 'heal', at: edge(10.5, -7.5) }] },
+-    { id: 'rams', after: 3.4, atMost: 100, when: (c) => rolled(c) && !busy(c) && ((c.counters['comes/seen'] ?? 0) > 170 || since(c, 'keep/ready') > 17), faces: true, matters: { on: 'keep', at: [0, 14.6, -1], half: [2.6, 4.6, 4], pull: 1, wider: 4 }, stand: deck, men: 'busy', actions: [{ piece: 'keep', do: 'start' }, { signal: 'tower/bridge' }] },
++    { id: 'rams', after: 3.4, atMost: 100, when: (c) => rolled(c) && !busy(c) && ((c.counters['comes/seen'] ?? 0) > 170 || since(c, 'keep/ready') > 17), faces: true, matters: { on: 'keep', at: [0, 14.6, -1], half: [2.6, 4.6, 4], pull: 1, wider: 4 }, stand: deck, men: 'busy', actions: [{ piece: 'keep', do: 'start' }, { signal: 'tower/bridge' }, ...STRIKES] },
+     {
+       id: 'across', after: 4.6, matters: { on: 'keep', at: [0, 15, 0], half: [2.5, 3, 2.8], pull: 0.7, wider: 4 }, stand: deck,
+       actions: [
+diff --git a/content/missions/13-bus-loop/index.ts b/content/missions/13-bus-loop/index.ts
+index ec75b3872..bf665df14 100644
+--- a/content/missions/13-bus-loop/index.ts
++++ b/content/missions/13-bus-loop/index.ts
+@@ -1,7 +1,7 @@
+ import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
+ import { areas, busYaw, groups, ids, start, starts, structures } from './places.ts';
+ import { ahead, board, called, calm, coach, everybody, people, place, queued, ride, climb, downstairs, upstairs, volley } from './crowd.ts';
+-import { aboard, bridge, course, down, edge, errand, posts, rolled, rolling, tower, AFTER, LADDERS, NEARER, OVER, SIGN, STANDS } from './bridge.ts';
++import { COMES, aboard, bridge, course, down, edge, errand, posts, rolled, rolling, tower, AFTER, LADDERS, NEARER, OVER, SIGN, STANDS } from './bridge.ts';
+ import { mark, since } from '../06-home-court/host.ts';
+ import { lines, voices } from './lines.ts';
+ import { drive, gawk, jolt } from './home.ts';
+@@ -172,7 +172,7 @@ export default {
+       goal: 'Up on the garage',
+       region: ['deckEdge'],
+       // First the lit stair at the corner, then the edge, then their side of the bridge, and back.
+-      beacon: (c) => (c.big === 'rams' ? NEARER : c.big === 'street' ? STANDS : c.big === 'comes' ? (errand(c) ?? SIGN) : ['tips', 'falls'].includes(c.big) ? AFTER : c.big === 'look back' ? OVER : c.big === 'across' ? aboard(0, 12, 1) : c.big ? 'deckEdge' : c.players.some((p) => p.health > 0 && p.position[1] > 24) ? SIGN : upstairs(c, areas.launcher.center)),
++      beacon: (c) => (c.big === 'rams' ? NEARER : c.big === 'street' ? STANDS : c.big === 'comes' ? (errand(c) ?? COMES) : ['tips', 'falls'].includes(c.big) ? AFTER : c.big === 'look back' ? OVER : c.big === 'across' ? aboard(0, 12, 1) : c.big ? 'deckEdge' : c.players.some((p) => p.health > 0 && p.position[1] > 24) ? SIGN : upstairs(c, areas.launcher.center)),
+       // Dusk. What is left of the day is a strip behind the tower.
+       arrive: [{ weather: 'storm', hour: 16.9 }, { reward: 'ammo', at: 'queue' }, { reward: 'heal', at: 'queue' }, { reward: 'ammo', at: 'launcher' }],
+       quiet: true,
+diff --git a/content/missions/13-bus-loop/places.ts b/content/missions/13-bus-loop/places.ts
+index d7e71581d..948835808 100644
+--- a/content/missions/13-bus-loop/places.ts
++++ b/content/missions/13-bus-loop/places.ts
+@@ -1,7 +1,7 @@
+ import type { CompiledBuilding, Panel } from '../../../src/shared/city.ts';
+ import type { Vec3 } from '../../../src/shared/types.ts';
+ import { polygon } from '../../../src/sim/region.ts';
+-import { edge } from './bridge.ts';
++import { edge, RUIN } from './bridge.ts';
+ 
+ // Heights: level 1 is 5.12, level 2 is 9.56, level 3 is 14.27. The loop is 13 to 14, the garage 14.05 to 24.91.
+ const spot = (center: Vec3, radius = 4, height = 2.25) => ({ center, radius, height });
+@@ -112,7 +112,7 @@ const railing = RAILS.flatMap(({ at: [x, y, z] }): Panel[] =>
+ // from it, turn, half sizes. tests/missions/west.test.ts keeps both lists the same.
+ const SIZES = { burntCar: [0.9, 0.68, 2.15], sandbags: [1.5, 0.48, 0.3], table: [1.1, 0.42, 0.18], blocks: [1.6, 0.46, 0.26], crates: [0.95, 0.42, 0.45], generator: [0.55, 0.45, 0.35], tyres: [0.6, 0.36, 0.5], lampPost: [0.35, 0.36, 0.35], car: [0.95, 0.75, 2.35] } satisfies Record<string, Vec3>;
+ export const COVER: [kind: keyof typeof SIZES, a: number, o: number, turn: number][] = [
+-  ['sandbags', 7, -11.4, 0.05], ['table', 11.8, -12, -0.12], ['blocks', 17.6, -11.6, 0.1], ['burntCar', -8.5, -4.6, 1.15], ['crates', -14.2, -3.2, 0.4], ['generator', -3.4, -8.6, 0.2], ['tyres', -4.6, -2.2, 1], ['crates', -19.4, -10.5, 1.3],
++  ['sandbags', 9.4, -5.7, 0.08], ['sandbags', 7, -11.4, 0.05], ['table', 11.8, -12, -0.12], ['blocks', 17.6, -11.6, 0.1], ['burntCar', -8.5, -4.6, 1.15], ['crates', -14.2, -3.2, 0.4], ['generator', -3.4, -8.6, 0.2], ['tyres', -4.6, -2.2, 1], ['crates', -19.4, -10.5, 1.3],
+   ['burntCar', 30.4, -5.4, -0.5], ['sandbags', 31.6, -9.2, 0.35], ['lampPost', 38.5, -8.8, 1.35], ['tyres', 33.8, -2.6, 2], ['blocks', 45.6, -4.4, 1.2], ['crates', 47, -9.4, 0.2], ['burntCar', 25, -32.6, 1.6], ['crates', 3.5, -34, 0.1],
+   ['car', 15, -33.4, 0.03], ['car', 19, -33.2, -0.04], ['car', 33.5, -33.4, 0], ['car', 41, -33.3, 0.05], ['car', -20, -17.5, 1.6],
+ ];
+@@ -126,7 +126,10 @@ export const RAMP: { at: Vec3; yaw: number }[] = [
+   ...Array.from({ length: 4 }, (_, i) => ({ at: edge(4.5, -14.7 - i * 1.66), yaw: 0.781 })),
+ ];
+ const ramp = RAMP.map(({ at: [x, y, z], yaw }): Panel => ({ kind: 'rail', surface: 'metal', build: 'railing', storey: 0, center: [x, y + 0.52, z], half: [0.83, 0.54, 0.035], yaw, pitch: 0, health: 300, mass: 30, need: 0, supports: [], outline: null, opening: null }));
++/** What is left at the right end of the parapet once the bridge has come through it (`RUIN`). It stands inside the whole one, so until then nobody can meet it. */
++const ruin: Panel = { kind: 'wall', surface: 'concrete', build: 'concrete', storey: 0, center: edge((RUIN[0] + RUIN[1]) / 2, 0.02, 25.25), half: [(RUIN[1] - RUIN[0]) / 2, 0.53, 0.13], yaw: 2.352, pitch: 0, health: 9000, mass: 900, need: 0, supports: [], outline: null, opening: null };
+ export const structures: CompiledBuilding[] = [
++  { id: 130005, name: 'End of the parapet', hero: false, enterable: false, min: [-616, 24, -52], max: [-608, 27, -44], panels: [ruin] },
+   { id: 130004, name: 'Rail at the ramp', hero: false, enterable: false, min: [-640, 24, -85], max: [-580, 27, -10], panels: ramp },
+   { id: 130003, name: 'What they hid behind', hero: false, enterable: false, min: [-660, 24, -90], max: [-570, 27, 20], panels: cover },
+   { id: 130002, name: 'Stair railing', hero: false, enterable: false, min: [-610, 13, -7], max: [-605, 27, -2], panels: railing },
+diff --git a/src/shared/course.ts b/src/shared/course.ts
+index 437520cc9..db86a92c0 100644
+--- a/src/shared/course.ts
++++ b/src/shared/course.ts
+@@ -137,6 +137,8 @@ export interface Edge {
+   holds?: true;
+   /** Each of the four has a place of his own on it, and goes there hand over hand: nobody hangs inside somebody else. */
+   apart?: true;
++  /** Metres he keeps from every piece but the one it is on. Whoever catches it nearer than that goes hand over hand to the next free part, and only there he comes up. */
++  clear?: number;
+   /** Not usable until { course: id, open: true }. */
+   shut?: true;
+ }
+@@ -150,9 +152,6 @@ export interface Line {
+   out?: [x: number, z: number];
+   /** Metres per second. Default 1.6 climb, 0.9 squeeze, 7 sweep. */
+   speed?: number;
+-  /** At the foot of a ladder: horizontal reach in metres, ticks for hands
+-   * to take the weight and maximum speed onto it in metres per second. */
+-  mount?: { reach: number; ticks: number; speed: number };
+   /** The line or edge that he goes over to at its end, without touching the ground. After a sweep he is there where it has left him along it. */
+   next?: string;
+   /** sweep: he goes on his own feet, bent low, and is not tossed about. */
+@@ -366,6 +365,10 @@ function mended(p: Piece): Piece {
+ 
+ /** A bar or a post, no thicker than a leg. */
+ const thin = (h: Vec3) => +(h[0] <= 0.07) + +(h[1] <= 0.07) + +(h[2] <= 0.07) > 1;
++/** Ticks ahead at which a part of an edge has to be free as well: what is on its way there counts as there. */
++const AHEAD = [0, 45, 90];
++/** Whom it has to be free for: [metres out from the lip, metres up]. He who hangs, both on the lip, and the one who kneels and steps back. */
++const COLUMN = [[0.4, -1.5], [0.4, -0.6], [0, 0.2], [-0.5, 0.9], [-1.2, 0.9]] as const;
+ export class Course {
+   readonly def: CourseDef;
+   /** Pieces with a number in them that is none. They stay where they last had a place, or away if they never had one. */
+@@ -767,6 +770,37 @@ export class Course {
+     const l = Math.hypot(ox, oz) || 1, length = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+     return { a, b, ox: ox / l, oz: oz / l, length, tx: (b[0] - a[0]) / length, ty: (b[1] - a[1]) / length, tz: (b[2] - a[2]) / length };
+   }
++  /** Is this part of an edge clear of every other piece (`clear`), from where he hangs to where he stands, now and for the next three seconds? */
++  free(i: number, u: number) {
++    const def = this.def.edges![i], own = def.on === undefined ? -1 : this.piece(def.on), now = this.now;
++    if (!def.clear) return true;
++    try {
++      for (const ahead of AHEAD) {
++        this.now = now + ahead;
++        const e = this.edge(i), x = e.a[0] + e.tx * u, y = e.a[1] + e.ty * u, z = e.a[2] + e.tz * u;
++        for (let k = 0; k < this.count; k++) if (k !== own && this.here(k) && COLUMN.some(([off, up]) => this.near(k, x + e.ox * off, y + up, z + e.oz * off) < def.clear!)) return false;
++      }
++      return true;
++    } finally { this.now = now; }
++  }
++  /** The free part of an edge that is nearest to `u`, or null if there is none within `most` metres: further he would hang under it all the way. */
++  freeNear(i: number, u: number, most = 1.6): number | null {
++    if (!this.def.edges![i].clear) return u;
++    const { length } = this.edge(i), rim = Math.min(0.25, length / 2);
++    for (let d = 0; d <= most; d += 0.1) for (const at of d ? [u - d, u + d] : [u]) if (at >= rim && at <= length - rim && this.free(i, at)) return at;
++    return null;
++  }
++  /** Metres from a point to the nearest block of a piece, 9 for anything further off. */
++  near(i: number, x: number, y: number, z: number) {
++    const { min, max, solids } = this.placed(i, this.now);
++    let best = 9;
++    if (Math.hypot(Math.max(min[0] - x, 0, x - max[0]), Math.max(min[1] - y, 0, y - max[1]), Math.max(min[2] - z, 0, z - max[2])) >= best) return best;
++    for (const s of solids) {
++      const X = x - s.c[0], Y = y - s.c[1], Z = z - s.c[2];
++      best = Math.min(best, Math.hypot(...[0, 1, 2].map((k) => Math.max(0, Math.abs(s.r[k * 3] * X + s.r[k * 3 + 1] * Y + s.r[k * 3 + 2] * Z) - s.h[k]))));
++    }
++    return best;
++  }
+   /** Does this line begin in the air: in a vehicle, or at the end of another one? */
+   hangs(id: string) {
+     return !!this.def.pieces?.some((p) => p.aboard === id) || !!this.def.lines?.some((l) => l.next === id);
+diff --git a/src/shared/movement.ts b/src/shared/movement.ts
+index 45d7017ec..9e2a802d5 100644
+--- a/src/shared/movement.ts
++++ b/src/shared/movement.ts
+@@ -566,7 +566,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
+     m.action = '';
+     if (m.buffered && m.grace) {
+       m.grace = m.buffered = 0;
+-      const high = edge(ways, x, y, z, sin, cos, grounded ? -v[0] * sin - v[2] * cos : 0, m, len <= 0.2);
++      const high = edge(ways, x, y, z, sin, cos, grounded ? -v[0] * sin - v[2] * cos : 0, m);
+       if (high) {
+         m.action = high < CHEST ? 'vault' : 'climb';
+         m.ticks = high < CHEST ? VAULT : CLIMB;
+@@ -600,7 +600,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
+   if (m.ticks && (m.action === 'vault' || m.action === 'climb')) {
+     const far = Math.sqrt((m.x - x) ** 2 + (m.z - z) ** 2),
+       ask = len > 0.2 ? (far > 0.02 ? (dx * (m.x - x) + dz * (m.z - z)) / far : 0) * (sprint ? fastest : walking) : 0,
+-      goes = over(ways, m, pos, v, ask, dt, len > 0.2);
++      goes = over(ways, m, pos, v, ask, dt);
+     if (goes === 'off') m.ticks = 0;
+     else {
+       p.stance = goes === 'up' || !--m.ticks ? 'stand' : 'mantle';
+diff --git a/src/shared/over.ts b/src/shared/over.ts
+index f28bf823c..13ce441b8 100644
+--- a/src/shared/over.ts
++++ b/src/shared/over.ts
+@@ -26,19 +26,14 @@ const EDGE = {
+   sinks: 9.81, legs: 0.41, lowest: 0.36,
+   /** Over the top of a wall, once nothing holds him up any more. */
+   through: 3,
+-  /** Who holds no key stays on top: he brakes with so many m/s2 to the place, and behind something too narrow to stand on he goes on no faster than this. */
+-  brakes: 7, drops: 1,
+-  /** And he stops so many metres before the place if it is broad: his feet stand close behind the edge, and he may not lean out over them. */
+-  short: 0.2,
+ };
+ interface Ways {
+   /** Highest thing under this place that is not above `limit`. */
+   top(x: number, z: number, limit: number): number;
+   blocked(x: number, y: number, z: number): boolean;
+ }
+-/** Is there an edge he can take? `run` is how fast he goes that way. Fills `to` with the place on top and says how high it is above his feet, 0 for none.
+- *  `stays`: he holds no key, so he wants up there and not over it, if there is room to stand. */
+-export function edge(w: Ways, x: number, y: number, z: number, sin: number, cos: number, run: number, to: { x: number; y: number; z: number }, stays = false): number {
++/** Is there an edge he can take? `run` is how fast he goes that way. Fills `to` with the place on top and says how high it is above his feet, 0 for none. */
++export function edge(w: Ways, x: number, y: number, z: number, sin: number, cos: number, run: number, to: { x: number; y: number; z: number }): number {
+   const limit = y + REACH, far = Math.min(EDGE.far, EDGE.near + Math.max(0, run) * EDGE.ahead);
+   let top = w.top(x - sin * EDGE.near, z - cos * EDGE.near, limit), at = top > y + STEP ? EDGE.near : 0;
+   // Probe the span before it too, so a narrow rail can be vaulted.
+@@ -58,18 +53,6 @@ export function edge(w: Ways, x: number, y: number, z: number, sin: number, cos:
+       break;
+     }
+   if (!at || w.blocked(x, top, z)) return 0;
+-  if (stays) {
+-    const near = Math.max(EDGE.near, at), floor = (d: number) => w.top(x - sin * d, z - cos * d, top + 0.05);
+-    // Something broad first. On a garden wall he stands only where his reach ends on it, else it is behind him.
+-    for (const [d, room] of [[near, 0.12], [at + EDGE.past, 0.12], [at + 0.3, 0.12], [at + 0.2, 0.12], [near, 0]]) {
+-      const high = floor(d), X = x - sin * d, Z = z - cos * d;
+-      if (high < top - 0.35 || high <= y + STEP || w.blocked(X, high, Z) || Math.min(floor(d - room), floor(d + room)) < high - STEP) continue;
+-      to.x = X;
+-      to.y = high;
+-      to.z = Z;
+-      return top - y;
+-    }
+-  }
+   for (const d of [at + EDGE.past, Math.max(EDGE.near, at)])
+     if (!w.blocked(x - sin * d, top, z - cos * d)) {
+       to.x = x - sin * d;
+@@ -81,24 +64,16 @@ export function edge(w: Ways, x: number, y: number, z: number, sin: number, cos:
+ }
+ /**
+  * One tick over the edge. `pos` and `v` are changed. `ask` is the pace he wants in the direction he goes, less than 0 when he pulls back.
+- * `keys`: he holds a key to go somewhere. Without one he comes to rest on the place, if it has a floor.
+  * Says 'on' while he is on his way, 'up' when he stands on it or behind it, and 'off' when he lets go or something is in his way.
+  */
+-export function over(w: Ways, m: { action: string; x: number; y: number; z: number }, pos: number[], v: number[], ask: number, dt: number, keys = true): 'on' | 'up' | 'off' {
++export function over(w: Ways, m: { action: string; x: number; y: number; z: number }, pos: number[], v: number[], ask: number, dt: number): 'on' | 'up' | 'off' {
+   const [x, y, z] = pos, climbs = m.action === 'climb';
+   let ax = m.x - x, az = m.z - z;
+   const left = Math.sqrt(ax * ax + az * az), rise = m.y - y, now = Math.sqrt(v[0] * v[0] + v[2] * v[2]);
+-  const rests = !keys && w.top(m.x, m.z, m.y + 0.1) > m.y - 0.1;
+   // Past it: down on the other side, the way he goes.
+-  const past = !rests && (left < 0.02 || (now > 0.5 && ax * v[0] + az * v[2] <= 0));
++  const past = left < 0.02 || (now > 0.5 && ax * v[0] + az * v[2] <= 0);
+   if (past) {
+     if (now < 0.1) return 'up';
+-    // He only wanted up, and there is no room: down close behind it, as soon as nothing is under him any more.
+-    if (!keys && now > EDGE.drops && !w.blocked(x, w.top(x, z, y + STEP), z)) {
+-      const k = Math.max(EDGE.drops, now - EDGE.give) / now;
+-      v[0] *= k;
+-      v[2] *= k;
+-    }
+     const X = x + v[0] * dt, Z = z + v[2] * dt, floor = w.top(X, Z, y + STEP), drop = m.y - floor, up = v[1] - (EDGE.sinks * dt * drop) / Math.max(EDGE.lowest, drop - EDGE.legs, drop * 0.45);
+     if (floor < y - 1.5 || w.blocked(X, Math.max(floor, y + up * dt), Z)) return 'off';
+     v[1] = up;
+@@ -109,10 +84,8 @@ export function over(w: Ways, m: { action: string; x: number; y: number; z: numb
+     v[1] = 0;
+     return 'up';
+   }
+-  ax /= Math.max(left, 1e-6);
+-  az /= Math.max(left, 1e-6);
+-  const flat = (d: number) => Math.abs(w.top(m.x - ax * d, m.z - az * d, m.y + 0.1) - m.y) < 0.03;
+-  const stop = rests && left > 0.02 && flat(EDGE.short) && flat(EDGE.short + 0.12) ? Math.max(0, left - EDGE.short) : left;
++  ax /= left;
++  az /= left;
+   if (ask < 0 && rise > EDGE.arms * 0.6) return 'off';
+   const along = Math.max(0, v[0] * ax + v[2] * az), want = Math.max(EDGE.slow, Math.min(climbs ? 2.6 : 9, ask * EDGE.keeps));
+   /** Metres to go up before the edge lets him over it, and metres forward until it stops him. */
+@@ -131,7 +104,6 @@ export function over(w: Ways, m: { action: string; x: number; y: number; z: numb
+   // A run ends in a planted step and not in one tick, except where the wall is.
+   on = Math.max(on, along - EDGE.plant);
+   if (need) on = Math.min(on, room / dt);
+-  if (rests) on = Math.min(on, Math.sqrt(2 * EDGE.brakes * stop), stop / dt);
+   const ny = y + Math.min(rise, up * dt);
+   let step = on * dt;
+   if (w.blocked(x + ax * step, ny, z + az * step)) {
+@@ -145,9 +117,8 @@ export function over(w: Ways, m: { action: string; x: number; y: number; z: numb
+   pos[1] = ny;
+   pos[2] = z + az * step;
+   // On something broad he is up as soon as it is under him; over a rail he goes on.
+-  if (m.y - ny > 0.02 || (rests ? stop - step > 0.03 : left - step > 0.3) || w.top(m.x, m.z, ny + 0.1) < ny - 0.1) return 'on';
++  if (m.y - ny > 0.02 || left - step > 0.3 || w.top(m.x, m.z, ny + 0.1) < ny - 0.1) return 'on';
+   pos[1] = m.y;
+   v[1] = 0;
+-  if (rests) v[0] = v[2] = 0;
+   return 'up';
+ }
+diff --git a/src/shared/stunts.ts b/src/shared/stunts.ts
+index 10711b233..bce281642 100644
+--- a/src/shared/stunts.ts
++++ b/src/shared/stunts.ts
+@@ -66,6 +66,8 @@ const even = (k: number) => { const c = Math.max(0, Math.min(1, k)), a = 0.15, t
+ /** So far is the lip above his feet when his chest lies on it and a knee comes over, m. */
+ const KNEE = 0.95;
+ /** Whoever catches a lip: metres a second at which his arms draw him to it, how much they change his speed in one tick, and how far they give. */
++/** Hand over hand away from under something, metres a second. */
++const ALONG = 1.3;
+ const DRAWS = 5, TAKES = 2.5, GIVES = 0.12;
+ 
+ /** Metres he has gone back `t` ticks after his friend began to come up. He waits until there is a knee over the lip. */
+@@ -190,8 +192,7 @@ export function grab(p: PlayerState, buttons: number, wish: Wish, course: Course
+     if (def.kind === 'sweep' || line >= 0 || !course.open(def)) return;
+     const l = course.line(i), [first, second] = l.points, last = l.points[l.points.length - 1], before = l.points[l.points.length - 2];
+     for (const [end, inner, at] of [[first, second, 0], [last, before, l.length]] as const) {
+-      const radius = at === 0 && def.mount ? def.mount.reach : 0.55;
+-      if (Math.abs(end[1] - y) > 0.6 || Math.hypot(end[0] - x, end[2] - z) > radius) continue;
++      if (Math.abs(end[1] - y) > 0.6 || Math.hypot(end[0] - x, end[2] - z) > 0.55) continue;
+       // Straight up a wall means into the wall, and back down over the lip means towards it.
+       let dx = inner[0] - end[0], dz = inner[2] - end[2], d = Math.hypot(dx, dz);
+       if (d < 0.25) [dx, dz, d] = [-l.out[0], -l.out[1], Math.hypot(...l.out) || 1];
+@@ -215,6 +216,8 @@ export function grab(p: PlayerState, buttons: number, wish: Wish, course: Course
+   if (grounded || buttons & B.crouch || p.velocity[1] > 3) return false;
+   const edge = reach(p, course, wish);
+   if (!edge) return false;
++  // Nothing to hold on to where something lies over it and no free part is near.
++  if (course.freeNear(edge.on, edge.u) === null) return false;
+   const e = course.edge(edge.on);
+   p.stunt = { kind: 'hang', on: edge.on, u: beside(p, edge.on, edge.u, e.length, crew), t: 0, n: 0, face: Math.atan2(e.ox, e.oz) };
+   return true;
+@@ -330,14 +333,6 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
+         return true;
+       }
+     }
+-    // The hands take hold before the boots leave the ground. The line
+-    // can move under him, so only pause here at a stationary foot.
+-    const mount = kind === 'climb' ? def.mount : undefined;
+-    // onGrid rounds the 50 mm grab up to 205/4096 m before the first step.
+-    if (mount && s.t <= mount.ticks && s.u <= 0.051 && drive >= 0) {
+-      p.velocity[0] = p.velocity[1] = p.velocity[2] = 0;
+-      return true;
+-    }
+     // Nobody climbs through the one before him. He slows down below his shoes, and goes on when that one does.
+     const room = kind === 'climb' && drive && !def.apart ? Math.max(0, Math.min(1, (others(p, s.on, s.u, crew, drive > 0) - CLEAR) / 0.4)) : 1;
+     s.u += room * Math.max(-1, Math.min(1, drive)) * (def.speed ?? (kind === 'climb' ? 1.6 : 0.9)) * (p.aiming ? 0 : 1) * dt;
+@@ -346,13 +341,7 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
+     // In a seat, or where another line led here, there is no ground to step back on to. Whoever still pushes forward stays.
+     if (s.u < 0 && course.hangs(def.id)) s.u = 0;
+     const end = (s.u <= 0 && !course.hangs(def.id)) || s.u >= l.length;
+-    const target = along(l.points, l.along, s.u).at;
+-    let gain = s.t < SETTLE && !end ? 0.4 : 1;
+-    if (mount) {
+-      const gap = Math.hypot(target[0] - p.position[0], target[1] - p.position[1], target[2] - p.position[2]);
+-      if (gap > 0) gain = Math.min(gain, mount.speed * dt / gap);
+-    }
+-    to(p, target, gain);
++    to(p, along(l.points, l.along, s.u).at, s.t < SETTLE && !end ? 0.4 : 1);
+     p.stance = kind === 'climb' ? 'mantle' : 'crouch';
+     if (s.u >= l.length && s.t > 1 && def.next) {
+       const on = course.def.lines!.findIndex((o) => o.id === def.next), edge = course.def.edges?.findIndex((o) => o.id === def.next) ?? -1;
+@@ -419,7 +408,11 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
+   }
+   // Hanging, by his own hands or somebody else's.
+   const toward = -(wish.x * e.ox + wish.z * e.oz), side = wish.x * e.tx + wish.z * e.tz;
+-  if (kind === 'hang') {
++  // Something lies over the lip here: along it to where it is free, before anything else.
++  const aside = kind === 'hang' && def.clear ? course.freeNear(s.on, s.u) : null, shut = aside !== null && Math.abs(aside - s.u) > 0.01;
++  if (shut) s.u += Math.max(-ALONG * dt, Math.min(ALONG * dt, aside - s.u));
++  if (kind === 'hang' && !shut) {
++    const at = s.u;
+     if (def.apart) s.u = ownPlace(p, s.u, e.length);
+     // Too close to somebody: hand over hand away from him, as long as there is lip. The one with the smaller number goes to the beginning.
+     else for (const q of hanging(p, s.on, crew)) {
+@@ -446,6 +439,7 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
+         s.u = Math.max(rim, Math.min(e.length - rim, s.u));
+       }
+     }
++    if (def.clear && s.u !== at && !course.free(s.on, s.u)) s.u = at;
+     if (s.t > 4 && pressed & B.crouch && !def.holds) {
+       // Below the reach of his own hands, so that he does not catch it again at once.
+       p.position[1] -= 0.3;
+diff --git a/src/sim/heave.ts b/src/sim/heave.ts
+index 37057893b..22cdea4c3 100644
+--- a/src/sim/heave.ts
++++ b/src/sim/heave.ts
+@@ -16,6 +16,8 @@ import { LOOSE, RIDES } from './rest.ts';
+ 
+ /** Ticks between the order and the first movement, so that every machine knows before it happens. */
+ export const LEAD = 12;
++/** Metres behind a lip at which whoever comes to help runs along it, past the end of what lies there. */
++const AROUND = 2.4;
+ const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+ 
+ /** How far a door stands open, 0 to 1. */
+@@ -166,7 +168,7 @@ function room(g: Game, on: number, u: number): number | null {
+   const { length } = g.world.course!.edge(on), rim = Math.min(0.25, length / 2);
+   for (let d = 0; d <= length; d += 0.25)
+     for (const k of d ? [u + d, u - d] : [u])
+-      if (k >= rim && k <= length - rim && !g.world.blocked(...lip(g, on, k, -0.5, -0.02), 0.31, 1.29)) return k;
++      if (k >= rim && k <= length - rim && g.world.course!.free(on, k) && !g.world.blocked(...lip(g, on, k, -0.5, -0.02), 0.31, 1.29)) return k;
+   return null;
+ }
+ /** Room behind somebody who holds a friend, in tenths of a metre: ground at about that height, and nothing in the way. */
+@@ -212,12 +214,14 @@ function handTick(g: Game) {
+     if (!s0) return;
+     const def = c.def.edges?.[s0.on];
+     if (s0.kind === 'hang' && def?.hand && s0.t > 6) {
+-      const h = g.runtime.person(def.hand), at = lip(g, s0.on, s0.u, -0.4);
++      const h = g.runtime.person(def.hand), goal = c.freeNear(s0.on, s0.u) ?? s0.u, near = lip(g, s0.on, goal, -0.4), side = def.clear && h ? Math.abs((h.position[0] - near[0]) * c.edge(s0.on).tx + (h.position[2] - near[2]) * c.edge(s0.on).tz) : 0;
++      // Round whatever lies over the edge, not through it.
++      const at = side > 0.8 ? lip(g, s0.on, goal, -AROUND) : near;
+       if (!h || h.hang || h.mode === 'carry' || h.mode === 'drag' || h.health === 0 || Math.hypot(...h.position.map((v, n) => v - at[n])) > 25) return;
+       delete s.errands[h.id];
+       const d = Math.hypot(...h.position.map((v, n) => v - at[n]));
+       // Where nobody could get up, a hand would hold him for ever.
+-      if (d <= 0.3 && room(g, s0.on, s0.u) === null) return;
++      if (d <= 0.3 && (at !== near || goal !== s0.u || room(g, s0.on, s0.u) === null)) return;
+       // He comes running, however he can.
+       if (d > 0.3) h.position = h.position.map((v, n) => v + ((at[n] - v) / d) * Math.min(d, 0.27)) as Vec3;
+       else {
+diff --git a/src/sim/mission.ts b/src/sim/mission.ts
+index 69169fc6c..e701b1225 100644
+--- a/src/sim/mission.ts
++++ b/src/sim/mission.ts
+@@ -131,7 +131,8 @@ export type Action =
+   | { weather: WeatherId; hour?: number }
+   /** must: he cannot go on without it. It waits for its turn instead of being dropped (client/core/turns.ts). For questions he answers, and where he has to be. */
+   | { line: string; speaker: string; must?: boolean }
+-  | { collapse: number; panels?: number[] }
++  /** `alone`: what leans on them stands on by itself, like the next piece of a parapet. */
++  | { collapse: number; panels?: number[]; alone?: true }
+   | { blast: Vec3 | string; radius: number; kind?: import('./state.ts').Blast; damage?: number }
+   | { reward: WeaponId | 'heal' | 'repair' | 'ammo' | import('../shared/toss.ts').Junk; at: Vec3 | string }
+   | { alert: boolean }
+diff --git a/src/sim/runtime.ts b/src/sim/runtime.ts
+index 6dcca5b8e..f2211f472 100644
+--- a/src/sim/runtime.ts
++++ b/src/sim/runtime.ts
+@@ -445,7 +445,7 @@ export class Runtime implements MissionContext {
+       s.weather = action.weather;
+       s.hour = action.hour ?? s.hour;
+     } else if ('line' in action) g.events.push({ type: 'line', speaker: action.speaker, id: action.line, ...(action.must && { must: true }) });
+-    else if ('collapse' in action) g.world.collapse(g, action.collapse, action.panels);
++    else if ('collapse' in action) g.world.collapse(g, action.collapse, action.panels, action.alone);
+     else if ('blast' in action)
+       explode(g, g.point(action.blast), action.radius, action.kind ?? 'boulder', action.damage);
+     else if ('reward' in action) s.pickups.push({ reward: action.reward, position: g.point(action.at) });
+diff --git a/src/sim/world.ts b/src/sim/world.ts
+index f6b2a5b2c..d0b31fe3f 100644
+--- a/src/sim/world.ts
++++ b/src/sim/world.ts
+@@ -724,11 +724,11 @@ export class World implements MovementWorld {
+     const base = this.offsets.get(building);
+     return base !== undefined && this.boxes[base]?.b === building ? base : undefined;
+   }
+-  collapse(fx: Effects, b: number, ids?: number[]) {
++  collapse(fx: Effects, b: number, ids?: number[], alone = false) {
+     const base = this.offsets.get(b);
+     if (base === undefined) return;
+     for (let i = base; i < this.boxes.length && this.boxes[i].b === b && this.boxes[i].owner === i; i++)
+-      if (!ids || ids.includes(i - base)) this.damage(fx, i, Infinity, [0, -10, 0], this.boxes[i].panel.center);
++      if (!ids || ids.includes(i - base)) this.damage(fx, i, Infinity, [0, -10, 0], this.boxes[i].panel.center, alone);
+   }
+   /** Stop a vertical fall at the first solid floor, stair or roof. */
+   sheltered(x: number, y: number, z: number, from: number) {
+@@ -781,7 +781,7 @@ export class World implements MovementWorld {
+     const p = this.boxes[i].panel;
+     return this.hp[i] === 0 && p.kind === 'partition' && p.surface === 'drywall' && !this.hiddenHp.has(i);
+   }
+-  damage(fx: Effects, i: number, amount: number, impulse: Vec3, point: Vec3) {
++  damage(fx: Effects, i: number, amount: number, impulse: Vec3, point: Vec3, alone = false) {
+     if (this.boxes[i].owner !== i) {
+       const owner = this.boxes[i].owner;
+       if (!this.boxes[owner].panel.furnishing) return false;
+@@ -797,7 +797,7 @@ export class World implements MovementWorld {
+     if (!shot) fx.events.push({ type: 'panelBreak', building: box.b, panel: box.id, point, impulse, seed: fx.random() });
+     const queue = this.queue;
+     queue.length = 0;
+-    queue.push(i);
++    if (!alone) queue.push(i);
+     const panels: number[] = [];
+     let mass = 0;
+     for (let j = 0; j < queue.length; j++) {

@@ -9,6 +9,9 @@ PLAN.md says what it is. This says where things are.
 | `bed.ts` | Men on a moving car: where they stand, how they shoot, strike, lose their grip and fall |
 | `crew.ts` | The thieves: kerb, theft, flight, casks. Jumping across, cars that touch, the top speed, spare cars, the second truck |
 | `riders.ts` | Riders beside a car, who board or reach for her. `street()`: which street a car is on |
+| `garage.ts`, `into.ts`, `jumpers.ts` | The one big moment: up through the car park on the bed, over the edge, and how the truck gets in there and back out |
+| `lens.ts` | What the camera thinks of the ride |
+| `src/client/stage/missions/11-truck.ts` | What the truck looks like after all that, from the signals alone |
 | `ahead.ts` | What stands on the street, 124 m ahead of you, whichever street you take |
 | `guest.ts` | Mrs. Ybarra, and where the goal is |
 | `wall.ts` | The five wagons in chains, and which wagons are firewood |
@@ -21,9 +24,33 @@ All memory is in saved counters: `on/<soldier>` stands on a car, `ride/<soldier>
 - Regions must stay small. The engine surveys every square metre of them, and a whole town takes minutes.
 - `army.deck` must be set for everybody who stands on a car, or the car runs its own passengers over.
 - The mission runs at the end of a tick, so whoever stands on a car is put there last. Anything that moves soldiers later than that breaks it.
+- The chase (25 December). Nobody after them for 10 s: they stall it (`CARELESS` in crew.ts). With somebody of yours on the bed the thief does 25 m/s and takes the corners harder, the first riders come a second after you got on and then every 16 s instead of 30, and behind the last wagon he leaves the street and drives over the lawns (`roads.grass`, `IN` in into.ts). The kerb can be crossed only from point 975 of the river road on. If the truck hangs for two seconds with somebody on it, it is set back into the middle of its way (`truck/hangs`). After any change of that way: `tools/lab/zz-in.ts` says whether the truck still fits, `zz-cut.ts` looks for a way over open ground. The engine knows only the houses near an area, so a new way needs areas as well as a road.
+- Two of the four casks fall by themselves (`loses` in crew.ts, 25 December): the thief tries to get the stalled truck going when somebody comes on foot, and later he jumps the kerb onto the lawns. Those were the two places in the chase where nothing was seen or heard for 21 s. They hit nobody, because nobody has lifted them.
+- The way home, act `run` (25 December). `roads.home` is 2.1 km: Comanche, Hopkins, North, Mary, Lindsey, Academy. After the garage everybody has at least 75 health (`rested` in index.ts): the ride with the thief and the garage cost about 60, and without it one started with 27 to 41. She is taken once alone and twice with friends (`wanted` in guest.ts), then they only want the car. Riders (`homeHunt` in index.ts): three turns alone, 50 s apart; with two people five, 33 s apart; with three or four ten, 21 s apart. In the build of 24 December it was five turns alone as well, but only about two reached the car, because they fell behind when the street changed its name. Now a rider keeps his place behind the car there, and tries another lane before he counts as stuck (riders.ts), so all of them arrive. The mark keeps to the street round corners (`corner` in guest.ts), or it leads into a house. After any change of the way: `tools/lab/zz-home.ts` says where there is no room for a car. Points 223, 382 and 850 are half wagons that belong there.
+- Quiet on the way home (25 December, up to 48 s, now below 20). Four reasons, all old. A street here climbs 18 m in 200, and `ahead` and `pack` asked for the ground 124 m away with the height of the car: on a third of the way nobody was ever put there. Now they follow the street (`climb` in riders.ts). The mark led back to the street through garden walls, and the car stood against one (`open` in guest.ts). It sent a driver on to the wall of wagons while she ran after his car; now it stays on her while somebody drives near her (`toward`). And riders came only after a car that drives: whoever stands for 8 s with nobody near now gets one of them from behind, two with friends, three times at most (`halted` in riders.ts).
+- The wall is reached from Academy Street since the garage. What `ahead.ts` puts beside the street there is driven past, and whoever has a crossbow then shoots everybody at the chain in the back from 45 to 55 m. So nobody with a crossbow is put there in the last 150 m (`NO_BOWS`): neither the bows nor the big shields.
+- Beside the gardens the mark went to and fro between the end of the ditch and the chain, once a second. Now it stays on the chain till everybody is 14 m back in the street (`camp/yard` in wagons.ts).
 - Every act has `enter: 'done'`. They share their streets.
 - No car goes faster than 26 m/s (`TOP`). At 36 a wall takes a sedan in one hit.
 - Cars do not know each other in the engine. `touch` does it here, for this mission only.
+
+- The truck keeps what happens to it (25 December). `knocks` in crew.ts: at each of the four half wagons on the thieves' way it scrapes along, `truck/scrapes` for ear and eye and `truck/knock/<n>` for what stays: 1 the tailgate hangs on one hinge and drags, 2 a lamp is out. In the car park the top casks go over the side (`truck/spills`), and after the leap the hood stands on its catch, the front bumper hangs, a rear tyre is flat, and a cask lies in the back window. All of that is drawn from signals, so whoever joins late sees the same truck. It drives as before. `back()` in into.ts gives you the same vehicle again and not a new one: vehicles are found by their place in the list, so none may ever be taken out of it.
+- Whatever lies on a car is drawn with `bolted(car)` (11-truck.ts), never with `car.position`: that is where it was at the last tick, up to 0.8 m from where one sees it.
+- The lens (`lens.ts`): closer and lower while a rider is level with you, wider while half a wagon or three men stand ahead, one look back at the car park. Never two changes within four seconds, nothing on foot, and only the look back turns the view.
+- Beside the street stand men for whoever rides along with the thieves too, bows and dogs in turn, every 184 m. Nothing in the ride is longer than about seven seconds without something.
+- A rider loses the pose of a guard 14 m behind you. Before, the lab's player shot at nobody who had not climbed onto the bed.
+
+## The car park
+
+`tools/lab/zz-way.ts` says whether the truck still fits. Measured from the foot of the ramps: `u` along them, `v` to the right.
+
+- The truck comes down on the open ground to the left of the way out, because nothing stands between there and the house. Straight on and to the right a tree stood before the lens for the whole of the look back. The simulation knows trunks but no crowns: a new place has to be looked at.
+- It stops across, so that whoever is on the bed looks over the side and not over the roof of the cab.
+- The boards of the bed are as high as one sees them. While it drives the piece `sides` holds whoever is on it (`holds`: no floor, no cover), and it is gone the moment the truck stands. Before, the boards were 40 cm wider and 60 cm higher than drawn, and whoever got off stood on air.
+- The parapet is two pieces of the real wall. On the second round the deck above the lane falls with the floor, for the daylight.
+- The corner falls when everybody stands and has had it in the picture for 0.9 s (`LOOKS`), at the latest 3.5 s after the truck has come to rest. It is `ruin`: three decks in two halves each, their front walls, and the rows of pillars. The numbers in `DECKS` say how far each has come down by which second; the test in `keeps-11.test.ts` sees to it that none goes through the one below.
+- What is parked in there (`CARS` in `src/client/stage/missions/11-cars.ts`) and the camp on the second storey are only for the eye: nobody is on foot in there. The two beside the lane are 0.35 and 1 m from the truck, so ask `zz-way.ts` again before moving either. What stands on a piece falls with it.
+- Floors and ceilings of this one house have their own concrete (`src/client/world/buildings/decks.ts`), measured in `u` and `v` like everything else here.
 
 ## The wagons
 
@@ -79,7 +106,7 @@ Small situations after docs/LIFE.md, in `life.ts`, drawn by `src/client/stage/mi
 - **Where a round is follows from the tick alone** (`turn`), and what has happened is a signal: `told` in the state keeps the last time of each. So a checkpoint, whoever joins late and the stage know the same, and nothing has to be sent again. The counters keep only what may happen once.
 - **`own` and no lures** (`engage`), every tick. A breaking board anywhere else sends the men of a queue to have a look, and they walk on the spot between two wills.
 - **Nothing to use lies within four metres of a car.** The engine asks for props before it asks for doors, and somebody who wants to drive would stroke a dog.
-- `rest` in index.ts retires every soldier when the act `porch` begins. `life` comes after it in the same beat, and sets the dog down again in the same tick.
+- When the garage or the act `porch` begins, whoever is still there comes no further (away.ts): in front of the garage they stay, at her door they turn round. They are taken away when nobody sees them. The people of `life` are left alone if somebody sees them.
 - **The mare and the drum are props that move** (`moveProp`), so that one uses them where they are. The stage reads her place from the snapshot and her legs from how far she has come. The drum is computed twice from the same function, `rolling`: once from the memory of the game, once from the cues.
 - **A shot at any of these people is an accident, not a fight.** They run, duck or let go. None of them counts for `remaining`, and no act waits for one.
 

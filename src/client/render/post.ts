@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { Pass, internalUv, luma, pixelNoise, readRows, target, worldDirection, type Gpu } from './gpu.ts';
+import { Pass, distanceFromDepth, internalUv, luma, pixelNoise, readRows, target, worldDirection, type Gpu } from './gpu.ts';
 import { NEUTRAL, type Grade } from './grade.ts';
 import type { Probes } from './probes.ts';
 import type { Quality } from './quality.ts';
@@ -22,6 +22,8 @@ export class Post {
   private readonly tiles: THREE.RenderTarget; private readonly tilePass: Pass;
   private readonly blurred: THREE.RenderTarget; private readonly blurPass: Pass | null; private readonly blurIn: Node;
   private readonly focused: THREE.RenderTarget; private readonly focusPass: Pass; private readonly focusIn: Node;
+  /** What is out of focus, smaller and smaller, without the sharp things in front of it. */
+  private readonly soft: THREE.RenderTarget[] = []; private readonly softPasses: Pass[] = [];
   private readonly downs: THREE.RenderTarget[] = []; private readonly ups: THREE.RenderTarget[] = [];
   private readonly downPasses: Pass[] = []; private readonly upPasses: Pass[] = []; private readonly bloomIn: Node;
   private readonly meterTarget = target('Meter', 1, 1); private readonly meterPass: Pass; private reading = false; private count = 0; private turn = 0; private era = 0; private asked = -Infinity;
@@ -43,6 +45,8 @@ export class Post {
     drain: own(new THREE.Vector2()), cool: own(0),
     /** Contrast in the deepest shade, without what a low sun adds. */
     foot: own(1) };
+  /** Share of a pixel that is new where something `grainy` rolls past the lens, on top of the usual. With thirteen old pictures in it the dust of a house was drawn out into rays. */
+  readonly swift = own(0);
   private readonly gpu: Gpu; private ready = false; private readonly quality: Quality;
 
   constructor(gpu: Gpu, quality: Quality, screen: Screen, cover: Cover, probes: Probes, width: number, height: number) {
@@ -57,16 +61,17 @@ export class Post {
       const load = (t: THREE.Texture, p: Node): Node => textureLoad(t, ivec2(p.clamp(vec2(0), last)));
       // Motion of the nearest thing around the pixel, so that edges move with their object.
       const reversed = gpu.renderer.reversedDepthBuffer;
-      const best = float(reversed ? -1 : 2).toVar(), where = middle.toVar();
-      const sum = vec3(0).toVar(), weight = float(0).toVar(), m1 = vec3(0).toVar(), m2 = vec3(0).toVar(), least = vec3(1e4).toVar(), most = vec3(0).toVar();
+      const murk = float(0).toVar(), best = float(reversed ? -1 : 2).toVar(), where = middle.toVar();
+      const sum = vec3(0).toVar(), tent = vec3(0).toVar(), weight = float(0).toVar(), m1 = vec3(0).toVar(), m2 = vec3(0).toVar(), least = vec3(1e4).toVar(), most = vec3(0).toVar();
       const ratio = outSize.div(frame.size).min(2).toConst();
       for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) {
         const p = middle.add(vec2(x, y)).toConst(), d = x && y && !quality.settleOcclusion ? null : load(screen.depth, p).r.toConst();
         if (d) If(reversed ? d.greaterThan(best) : d.lessThan(best), () => { best.assign(d); where.assign(p); });
-        const c = squeeze(load(screen.lit.texture, p).rgb.max(0)).toConst();
+        const seen = load(screen.lit.texture, p).toConst(), c = squeeze(seen.rgb.max(0)).toConst();
+        murk.addAssign(seen.a.oneMinus().mul((2 - Math.abs(x)) * (2 - Math.abs(y)) / 16));
         const off = spot.sub(p.add(0.5).add(frame.jitter)).mul(ratio).toConst(), dd = off.dot(off).toConst();
         const w = dd.mul(0.25).oneMinus().max(0).pow(3).mul(dd.oneMinus()).toConst();
-        sum.addAssign(c.mul(w)); weight.addAssign(w); m1.addAssign(c); m2.addAssign(c.mul(c));
+        sum.addAssign(c.mul(w)); tent.addAssign(c.mul((2 - Math.abs(x)) * (2 - Math.abs(y)) / 16)); weight.addAssign(w); m1.addAssign(c); m2.addAssign(c.mul(c));
         least.assign(least.min(c)); most.assign(most.max(c));
       }
       const background = reversed ? best.lessThanEqual(0) : best.greaterThanEqual(1);
@@ -75,7 +80,12 @@ export class Post {
       const then = background.select(skyBefore, at.sub(load(screen.motion, where).xy)).toConst();
       const shift = at.sub(then).mul(outSize).length().toConst();
       const mean = m1.div(9).toConst(), spreadOf = m2.div(9).sub(mean.mul(mean)).max(0).sqrt().toConst();
-      const now = weight.greaterThan(0.02).select(sum.div(weight.max(0.02)), mean).clamp(least, most).toConst();
+      // Fire and smoke are full of the grain of their steps. Over three by three pixels it cancels out.
+      // All of them say how much there is: a pixel that the flame just missed knows nothing of it.
+      const grain = smoothstep(0.02, 0.25, murk).toConst();
+      // The plain average of nine leaves less of that grain than the weighted one: the noise is made so that nine neighbours are spread evenly.
+      tent.assign(mix(tent, mean, grain));
+      const now = mix(weight.greaterThan(0.02).select(sum.div(weight.max(0.02)), mean).clamp(least, most), tent, grain).toConst();
 
       // Sharp history lookup in five taps.
       const p = then.mul(outSize).toConst(), c = p.sub(0.5).floor().add(0.5).toConst(), f = p.sub(c).toConst(), f2 = f.mul(f).toConst(), f3 = f2.mul(f).toConst();
@@ -93,7 +103,33 @@ export class Post {
       const clipped = centre.add(away.div(far));
       const inside = then.x.min(then.y).greaterThan(0).and(then.x.max(then.y).lessThan(1)).and(this.keep.greaterThan(0.5));
       const fresh = weight.clamp(0.12, 1).mul(0.075).add(smoothstep(1, 40, shift).mul(0.1)).add(smoothstep(1.5, 6, far).mul(0.06));
-      return vec4(inside.select(mix(clipped, now, fresh.min(1)), now), 1);
+      // Where the past does not fit, one sample per pixel is all there is, and the edge of a cap in front of a moving street turns into steps.
+      // There the neighbours are averaged, but only on edges.
+      const edge = spreadOf.x.max(spreadOf.y).max(spreadOf.z), lost = inside.select(smoothstep(1.5, 8, shift).max(smoothstep(1.3, 3.5, far)), 1).mul(smoothstep(0.02, 0.09, edge)).mul(0.85).toConst(), calm = mix(now, tent, lost).toVar();
+      // Where the dust only stands there, less of the new grain gets in, or it looks woven. What rolls past is new at once, or it is drawn out into rays.
+      const other = clipped.sub(tent).abs().toConst(), turned = smoothstep(0.03, 0.12, other.x.max(other.y).max(other.z));
+      const share = fresh.add(lost.mul(0.12)).add(grain.mul(this.swift).mul(mix(0.3, 2.4, turned))).min(1).toVar();
+      // In dust the nine pixels differ so much that an old plank passes for a part of it, and it left a fan of pale copies. So the alpha of the past
+      // holds how near a thing was that moved by itself (1 / metres, 0 for all that only the camera moves). Where that was clearly nearer than what is
+      // there now, the thing has moved on, and the past is no use: for this one picture the average of 25 pixels stands in for it. What stands still
+      // must not count. The picture is shifted by part of a pixel each time, its edges come and go, and the skyline was drawn on the dust.
+      const mover = float(0).toVar();
+      If(grain.greaterThan(0.01).and(background.not()), () => {
+        const far = distanceFromDepth(best).max(0.1).toConst(), near = float(1).div(far).toConst(), here = where.add(0.5).add(frame.jitter).div(frame.size).toConst();
+        const last = frame.previousViewProjection.mul(vec4(frame.cameraPosition.add(worldDirection(here).mul(far)), 1)).toConst();
+        const still = here.sub(last.xy.div(last.w).mul(vec2(0.5, -0.5)).add(0.5));
+        mover.assign(near.mul(smoothstep(0.75, 2, load(screen.motion, where).xy.sub(still).mul(outSize).length())));
+      });
+      If(grain.greaterThan(0.01).and(inside), () => {
+        const now = background.select(float(1e-5), float(1).div(distanceFromDepth(best).max(0.1)));
+        const gone = smoothstep(1.12, 1.35, this.oldNode.sample(then).level(0).a.div(now)).mul(grain).toConst();
+        If(gone.greaterThan(0.01), () => {
+          const wide = vec3(0).toVar();
+          for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) wide.addAssign(squeeze(load(screen.lit.texture, middle.add(vec2(x, y))).rgb.max(0)));
+          calm.assign(mix(calm, wide.div(25), gone)); share.assign(mix(share, 0.94, gone));
+        });
+      });
+      return vec4(inside.select(mix(clipped, calm, share), calm), mover);
     })());
 
     // Largest motion in each 16 pixel block.
@@ -143,23 +179,71 @@ export class Post {
 
     this.focused = target('Focus', width, height);
     this.focusIn = texture(this.fresh.texture);
+    const blurOf = (d: Node): Node => {
+      const off = d.sub(this.focus.distance);
+      return off.abs().sub(this.focus.range).max(0).div(d).clamp(0, 1).mul(off.lessThan(0).select(this.focus.near, 0.75)).mul(this.focus.amount).clamp();
+    }, farAt = (spot: Node): Node => texture(screen.far.texture, internalUv(spot)).level(0).r;
+    // The places of a wide disc lie many pixels apart. If each gave one sharp pixel, an edge back there would turn into a row of copies. So each
+    // gives the mean of its surroundings, from pictures that only hold what is out of focus. The share of that is in the alpha: a sharp cheek must
+    // not colour the wall behind it.
+    for (let i = 0; i < 4; i++) {
+      const w = Math.max(2, width >> i + 1), h = Math.max(2, height >> i + 1), from = i ? this.soft[i - 1] : null, texel = vec2(1).div(from ? vec2(from.width, from.height) : outSize);
+      this.soft.push(target(`Focus soft ${i}`, w, h));
+      this.softPasses.push(new Pass('Focus soft', Fn(() => {
+        const at = uv().toConst(), sum = vec4(0).toVar();
+        for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+          const spot = at.add(texel.mul(vec2(x, y)).mul(from ? 0.9 : 0.7)).toConst();
+          if (from) sum.addAssign(texture(from.texture, spot).level(0));
+          else { const w = smoothstep(0.02, 0.08, blurOf(farAt(spot))).toConst(); sum.addAssign(vec4(this.focusIn.sample(spot).level(0).rgb.mul(w), w)); }
+        }
+        return sum.div(4);
+      })()));
+    }
     // Only what lies behind the target blurs. The gun, the hands and the player stay sharp.
     this.focusPass = new Pass('Focus', Fn(() => {
-      const at = uv().toConst(), blurOf = (d: Node): Node => {
-        const off = d.sub(this.focus.distance);
-        return off.abs().sub(this.focus.range).max(0).div(d).clamp(0, 1).mul(off.lessThan(0).select(this.focus.near, 0.75)).mul(this.focus.amount).clamp();
+      const at = uv().toConst(), mine = farAt(at).toConst(), bare = blurOf(mine).toConst(), sharp = this.focusIn.sample(at).level(0).rgb.toConst(), result = sharp.toVar();
+      const most: Node = this.focus.spread.mul(height * 0.0065);
+      const taken = (spot: Node, level: Node): Node => {
+        const c = vec4(0).toVar();
+        this.soft.forEach((t, i) => { const k = (i ? level.sub(i) : level.sub(i).max(0)).abs().oneMinus().max(0).toConst(); If(k.greaterThan(0.001), () => { c.addAssign(texture(t.texture, spot).level(0).mul(k)); }); });
+        return c.toConst();
       };
-      const mine = texture(screen.far.texture, internalUv(at)).level(0).r.toConst(), own3 = blurOf(mine).toConst();
-      const sum = this.focusIn.sample(at).level(0).rgb.toVar(), total = float(1).toVar(), most: Node = this.focus.spread.mul(height * 0.0065);
-      // Nothing smooths the picture after this step, so a disc that is turned at random would stay on it as a pattern of dots. More places, always the same ones.
-      for (let i = 0; i < 22; i++) {
-        const r = Math.sqrt((i + 0.5) / 22), a = i * 2.39996;
-        const spot = at.add(vec2(Math.cos(a), Math.sin(a)).mul(most.mul(r)).div(outSize)).toConst(), d = texture(screen.far.texture, internalUv(spot)).level(0).r.toConst();
-        // A sharp leaf in front must not smear over the soft background, so whatever is nearer counts only by its own blur.
-        const reach = blurOf(d), w = smoothstep(r - 0.25, r + 0.25, d.greaterThan(mine.mul(1.02)).select(own3.min(reach), d.lessThan(mine.mul(0.98)).select(reach, reach.max(own3)))).toConst();
-        sum.addAssign(this.focusIn.sample(spot).level(0).rgb.mul(w)); total.addAssign(w);
-      }
-      return vec4(sum.div(total), 1);
+      // How far apart the places are decides how much each one stands for.
+      const levelOf = (radius: Node, places: number): Node => radius.mul(1.77 / Math.sqrt(places) / 2.2).max(1e-3).log2().clamp(0, 3).toConst();
+      // How wide the disc is follows the surroundings that are out of focus too. By its own distance alone, a gap of one pixel between two slats of a
+      // blind, with the street behind it, would get a much wider disc than the slats and stand there as a sharp line.
+      const own3 = Fn(() => {
+        const sum = bare.toVar(), total = float(1).toVar();
+        If(bare.mul(most).greaterThan(0.4), () => {
+          for (let i = 0; i < 10; i++) {
+            const r = Math.sqrt((i + 0.5) / 10) * 0.8, a = i * 2.39996 + 0.5, b = blurOf(farAt(at.add(vec2(Math.cos(a), Math.sin(a)).mul(bare.mul(most).mul(r)).div(outSize)))).toConst();
+            const near = smoothstep(bare.mul(0.2), bare.mul(0.5), b).toConst(); sum.addAssign(b.mul(near)); total.addAssign(near);
+          }
+        });
+        return sum.div(total);
+      })().toConst(), radius = own3.mul(most).toConst();
+      If(radius.greaterThan(0.4), () => {
+        const level = levelOf(radius, 22), here = taken(at, level), first = smoothstep(0.02, 0.2, here.a).toConst(), sum = here.rgb.div(here.a.max(1e-3)).mul(first).toVar(), total = first.toVar();
+        // Always the same places: nothing smooths the picture after this step, and a disc that is turned at random would stay on it as dots.
+        for (let i = 0; i < 22; i++) {
+          const r = Math.sqrt((i + 0.5) / 22), a = i * 2.39996, spot = at.add(vec2(Math.cos(a), Math.sin(a)).mul(radius.mul(r)).div(outSize)).toConst(), wide = own3.mul(r).toConst();
+          // Everything counts only by its own blur, so that a sharp leaf in front does not smear over the soft background.
+          const w = smoothstep(wide.mul(0.3), wide.mul(0.7).add(0.01), blurOf(farAt(spot))).toConst();
+          If(w.greaterThan(0.001), () => { const c = taken(spot, level), k = w.mul(smoothstep(0.02, 0.2, c.a)).toConst(); sum.addAssign(c.rgb.div(c.a.max(1e-3)).mul(k)); total.addAssign(k); });
+        }
+        result.assign(mix(sharp, sum.div(total.max(1e-3)), smoothstep(0.4, 1.6, radius).mul(smoothstep(0, 0.3, total))));
+      });
+      // Something out of focus in front of the target lies over what is sharp behind it.
+      If(this.focus.near.greaterThan(0.01), () => {
+        const level = levelOf(most.mul(this.focus.near), 10), sum = vec3(0).toVar(), total = float(0).toVar();
+        for (let i = 0; i < 10; i++) {
+          const r = Math.sqrt((i + 0.5) / 10), a = i * 2.39996 + 1, spot = at.add(vec2(Math.cos(a), Math.sin(a)).mul(most.mul(r)).div(outSize)).toConst(), d = farAt(spot).toConst();
+          const w = d.lessThan(mine.mul(0.9)).and(d.lessThan(this.focus.distance)).select(smoothstep(r - 0.2, r + 0.1, blurOf(d)), 0).toConst();
+          If(w.greaterThan(0.001), () => { const c = taken(spot, level); sum.addAssign(c.rgb.div(c.a.max(1e-3)).mul(w)); total.addAssign(w); });
+        }
+        result.assign(mix(result, sum.div(total.max(1e-3)), total.div(10).mul(1.6).clamp()));
+      });
+      return vec4(result, 1);
     })());
 
     // Glare: shrink the picture step by step, then add the steps back together.
@@ -232,7 +316,9 @@ export class Post {
       const s = (x: number, y: number): Node => this.finalIn.sample(at.add(texel.mul(vec2(x, y)))).level(0).rgb.max(0);
       const middle = s(0, 0).toConst(), a = s(0, -1).toConst(), b = s(-1, 0).toConst(), c = s(1, 0).toConst(), d = s(0, 1).toConst();
       const low = middle.min(a).min(b).min(c).min(d), high = middle.max(a).max(b).max(c).max(d);
-      const sharp = middle.add(middle.mul(4).sub(a).sub(b).sub(c).sub(d).mul(this.look.sharp)).clamp(low.mul(0.9), high.mul(1.06).add(0.002)).min(0.997);
+      // Dust and flames have nothing to sharpen but what is left of their grain.
+      const misty = smoothstep(0.02, 0.25, texture(screen.lit.texture, internalUv(at)).level(0).a.oneMinus()).mul(0.85).oneMinus();
+      const sharp = middle.add(middle.mul(4).sub(a).sub(b).sub(c).sub(d).mul(this.look.sharp).mul(misty)).clamp(low.mul(0.9), high.mul(1.06).add(0.002)).min(0.997);
       const light = unsqueeze(sharp).toVar();
       If(this.falling.greaterThan(0.5), () => { const drops = texture(screen.air.texture, internalUv(at)).level(0).toConst(); light.assign(light.mul(drops.a.oneMinus()).add(drops.rgb)); });
       light.assign(mix(light, glow.sample(at).level(0).rgb, float(0.055).mul(this.look.bloom).min(0.4)));
@@ -240,7 +326,7 @@ export class Post {
       light.mulAssign(smoothstep(0.35, 0.85, corner).mul(this.look.vignette).oneMinus());
       // Before sunrise and at night the whole picture is pushed to blue. Firelight pushed with it turns pink where it is weak, so whatever is
       // clearly warm keeps its own colour.
-      const warmth = smoothstep(1.15, 2.1, light.r.div(light.b.max(1e-5))).mul(this.look.cool).toConst();
+      const warmth = smoothstep(1.8, 3.5, light.r.div(light.b.max(1e-5))).mul(this.look.cool).toConst();
       light.assign(light.mul(mix(this.look.gain, vec3(luma(this.look.gain)).mul(vec3(1.04, 1, 0.8)), warmth)));
       // Film shows strong orange light as salmon. A flame is yellow before it is white.
       light.assign(light.mul(mix(vec3(1), vec3(1, 1.055, 0.905), warmth)));
@@ -273,7 +359,9 @@ export class Post {
     look.drain.value.set(0.3 * drama, drama);
     look.calm.value.set(0.24 - 0.16 * drama, 0.2 - 0.07 * drama);
     look.contrast.value = grade.contrast * contrast; look.foot.value = look.contrast.value / (1 + 0.24 * drama); look.saturation.value = grade.saturation * saturation;
-    look.shadows.value.set(...grade.shadows).addScalar(-black); look.highlights.value.set(...grade.highlights);
+    look.shadows.value.set(...grade.shadows).addScalar(-Math.max(black, 0));
+    // Film shows the dark of a morning as deep blue grey. Less than nothing lifts it, and lifts blue the most.
+    if (black < 0) look.shadows.value.add(new THREE.Vector3(0.8, 1, 1.4).multiplyScalar(-black)); look.highlights.value.set(...grade.highlights);
     look.bloom.value = grade.bloom; look.clarity.value = grade.clarity; look.vignette.value = grade.vignette; look.grain.value = grade.grain;
   }
   /** A new camera position in the same place and light: no history, but the eye stays adapted. */
@@ -311,6 +399,7 @@ export class Post {
     }
     if (this.focus.amount.value > 0.01) {
       this.focusIn.value = last.texture;
+      gpu.begin('Focus soft'); this.softPasses.forEach((pass, i) => pass.render(gpu, this.soft[i], undefined, undefined, false)); gpu.end();
       this.focusPass.render(gpu, this.focused); last = this.focused;
     }
     this.bloomIn.value = this.fresh.texture;
@@ -333,8 +422,8 @@ export class Post {
   }
 
   dispose(): void {
-    for (const t of [this.old, this.fresh, this.tiles, this.blurred, this.focused, ...this.downs, ...this.ups, this.meterTarget]) t.dispose();
-    for (const p of [this.resolve, this.tilePass, this.blurPass, this.focusPass, this.meterPass, this.finalPass, ...this.downPasses, ...this.upPasses]) p?.dispose();
+    for (const t of [this.old, this.fresh, this.tiles, this.blurred, this.focused, ...this.soft, ...this.downs, ...this.ups, this.meterTarget]) t.dispose();
+    for (const p of [this.resolve, this.tilePass, this.blurPass, this.focusPass, ...this.softPasses, this.meterPass, this.finalPass, ...this.downPasses, ...this.upPasses]) p?.dispose();
   }
 }
 

@@ -1,5 +1,6 @@
 import { ANIMS, UNITS } from '../../src/shared/constants.ts';
 import { Button as B, type InputFrame, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
+import { stops } from '../../src/shared/vehicle.ts';
 import type { Mission } from '../../src/sim/mission.ts';
 
 import { route } from './b-path.ts';
@@ -181,7 +182,7 @@ export function pilot(m: Mission, skill: number, seed: number, world?: import('.
         if (Math.cos(yaw - (m.yaw ?? 0)) * (south ? -1 : 1) < 0.1) f.moveX = south ? 1 : -1;
       }
       f.moveY = speed < limit ? 1 : 0;
-      if (speed > limit + 1) f.buttons = B.crouch;
+      if (speed > limit + 1) stops(f, car);
       if (number === 2 && !risk && id === 'Break the toll line') f.buttons |= pulse;
       return f;
     }

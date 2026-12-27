@@ -17,7 +17,9 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 | `dark.ts` | Who comes while they start the generator. They walk only while it is dark, and whatever is lit stands still |
 | `stairs.ts` | Who comes up her stairs, the way of the beam (`WAY`), and the way round for those without a light (`ROUND`) |
 | `door.ts` | The front door of the taproom: who shuts it, who comes in meanwhile, and the way of the generator once it is shut (`next`) |
-| `moment.ts` | The big moment. The mast, her star, the platform behind them, the stone, and when each of them moves. `course` is all of it. Who is where, who is pulled in, what they look at |
+| `moment.ts` | The big moment. Her star, the platform behind them, the stone, and when each of them moves. `course` is all of it. Who is where, who is pulled in, what they look at |
+| `mast.ts` | The mast: six lengths of 10 m out of one bending line (`bends`), when it strikes and gives (`SLAM`, `SINKS`), how each length tears off (`torn`), the slides into the dome (`lines`) |
+| `yard.ts` | Thirteen men under it who look up, point, shout and run |
 | `ring.ts` | The planks in the dome, the iron ring under them, the chain, what it does when it lands |
 | `court.ts` | The wooden door, the knocking, soldiers who wait, riders who ride home, the ten, the names |
 | `index.ts` | The acts. `square` is what goes on in every one of them. `before` prepares whoever is set down in a later one |
@@ -80,7 +82,12 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 - **On the planks nobody is thrown back for walking.** At the open end they stand on the last board (`END`). Only who jumps over the side is fetched, or who is left above on a gallery.
 - **Her stairs can be gone** (`stairs`), or only the floor at the top of them. Then the arrow goes to the ladder behind the saloon, or right below her, where `withHer` counts twelve seconds.
 - **A ladder's foot belongs into the wall.** The engine does not climb with somebody who walks away from the foot, and between ladder and wall every step forward is away from it.
-- **`falls` names metres 2 to 14 of the mast, not the mast.** Its foot is behind the platform and its tip too fast, and the lab counts what cannot be seen.
+- **`falls` names metres 2 to 10 of the mast, not the mast.** Its foot is behind the platform and its tip too fast, and the lab counts what cannot be seen. `bridge` names the far half of the first length, the way onto it, which is near enough to be a quarter of the picture, and `sinks` the last, from its deck upwards (`AHEAD`): the lengths before it hide what is lower.
+- **Every length of the mast is worked out from the same seven joints.** Change `SHAPES`, never the keys of one length, or there is a gap to step into. The test measures it.
+- **The lengths are `gentle`:** a floor that jolts pushes into whoever stands on it, and without that word the engine counts it as being crushed, 30 a time.
+- **Nobody is set down on the way over.** Whoever waits is pushed on by a slide (`on0` to `on3`, they ride on their length), at the end the slide `in` takes everybody who is still out there, and `back` whoever strolls about on the gallery. `haul` is a black picture and only the last resort.
+- **A slide begins 0.4 s after it is asked for.** Say where he will be then, not where he is, or it finds nobody.
+- **A length waits for whoever stands on it** (`letGo`), 4.2 s at most, and they go in order from the foot.
 - Whoever opens the waiting room at the very beginning (`OPENED`) has no use for the key, but still has to bring him down: nobody walks out past him.
 - **While `big` is `light` nothing of the moment has begun.** `begin` runs with the step `whistle`. After that the clock of the mast decides when a step starts, `after` is 0.
 - **The crowd is pose 8 (`patrol`), never 6.** The renderer plays its own clips for spectators and lets a third of them cheer. In pose 8 a man shows exactly the `anim` he is given. The same is true for the captain.

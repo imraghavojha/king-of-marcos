@@ -1,4 +1,5 @@
 import type { Action } from '../../../src/sim/mission.ts';
+import type { Voices } from '../../../src/sim/voices.ts';
 
 // People who have been wet for two days. `player` is whoever is closest.
 const say = (speaker: string, line: string): Action => ({ speaker, line });
@@ -144,3 +145,10 @@ export const lines = {
   outside: say('player', 'There’s a guy in the parking lot. By himself.'),
   tray: say('steward', 'The Quartermaster asks if you have eaten.'),
 } satisfies Record<string, Action>;
+
+/** Whose mouth it comes out of where the name alone does not say it, see src/sim/voices.ts. */
+export const voices: Voices = {
+  clerk: 'fare/clerk:sergeant',
+  'One wagon, no horses. Write it down.': 'clerk',
+  keeper: 'keeperOfRooms',
+};

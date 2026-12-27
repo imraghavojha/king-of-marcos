@@ -230,3 +230,18 @@ test('none of it stands where the mission needs the ground', () => {
   assert.equal(Object.keys(life.scenes).length, 10);
   const { acts } = mission as unknown as { acts: { id: string }[] }; for (const s of Object.values(life.scenes)) for (const a of s.acts) assert.ok(acts.some((x) => x.id === a) && a !== 'run' && a !== 'drive');
 });
+
+test('a neighbour led through the broken passage stays on his own side of the partition', () => {
+  const r = start(1, 'run'), line = new Timeline();
+  const leader = r.snap.people!.find((p) => p.id === 'runner2')!, follower = r.snap.people!.find((p) => p.id === 'runner3')!;
+  leader.position = [3582, -31.4, -314];
+  follower.position = [3586, -31.4, -315];
+  r.snap.players[0].position = [...FAR];
+  const f = line.read(M, r.snap, []);
+  line.cues.set('big/corner', r.snap.tick - 120);
+  line.cues.set('big/front', r.snap.tick - 30);
+  quietHours(f);
+  const led = f.notes.find((p) => p.key === 'person:runner3')!;
+  assert.equal(led.pose, 'led');
+  assert.ok(flat(led.position, follower.position) < 0.01, 'the leader cannot pull him across a wall');
+});

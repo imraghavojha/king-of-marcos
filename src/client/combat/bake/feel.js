@@ -3,7 +3,7 @@
 if (!game) return;
 const { ctx, input, view, modules } = game, { renderer, params } = ctx, combat = modules.find((m) => m.name === 'combat');
 // `carbine.hip.low.cut`: words after the gun. hip, low (crouched), walk, empty (fires until nothing is left), swap (changes to
-// the pistol, or from it to the carbine, instead of loading), cut (breaks the reload off with another gun and comes back).
+// the pistol, or from it to the carbine, instead of loading), late (waits a second longer before the first shot), cut (breaks the reload off with another gun and comes back).
 const wanted = (params.get('guns') ?? 'pistol').split(','), all = params.get('weapons').split(','), units = params.get('units')?.split(',') ?? null;
 const seconds = Number(params.get('seconds') ?? 3.2), near = Number(params.get('near') ?? 10), W = Number(params.get('w') ?? 960), H = Math.round(W * 9 / 16);
 /** `count`: no pictures, only the question whether anything had to be made on the GPU while playing. */
@@ -92,6 +92,22 @@ if (params.has('on')) {
     if (good) { at.splice(0, 3, x, y, z); console.log(`PLAY ground ${params.get('on')} ${at.map((v) => v.toFixed(1))}`); break search; }
   }
 }
+// `roof`: the nearest floor inside a building with a ceiling 2.4 to 5 m above him and above the men, and nothing between them.
+if (params.has('roof')) {
+  const ray = (x, y, z, up, far) => ctx.world.raycast([x, y, z], [0, up, 0], far), room = (x, z, top) => {
+    const floor = ray(x, top, z, -1, 4); if (!floor || floor.building < 0 || floor.normal[1] < .7) return null;
+    const y = floor.point[1], lid = ray(x, y + 1, z, 1, 5); return lid && lid.building >= 0 && lid.distance > 1.4 ? y : null;
+  };
+  let found = null;
+  search: for (let r = 4; r < 240; r += 3) for (let a = 0; a < 6.28; a += 3 / r) for (const h of [2, 5.5, 9]) {
+    const x = start[0] + Math.cos(a) * r, z = start[2] + Math.sin(a) * r, y = room(x, z, start[1] + h); if (y === null) continue;
+    let good = true;
+    for (let d = -2.6; d <= near + 2 && good; d += .8) good = Math.abs((room(x, z - d, y + 1.6) ?? 1e9) - y) < .2 && [-.7, 0, .7].every((s) => !ctx.level.world.blocked(x + s, y + .3, z - d, .35, 1.4));
+    if (good) { found = [x, y + .05, z]; break search; }
+  }
+  if (!found) { console.log('PLAY no room here'); return; }
+  at.splice(0, 3, ...found); console.log(`PLAY room at ${found.map((v) => v.toFixed(1))}`);
+}
 // `wall=brick`: the nearest wall of that build, from eight metres in front of it, shot at until it is gone.
 let target = null;
 if (params.has('wall')) {
@@ -107,26 +123,33 @@ if (params.has('wall')) {
   if (!target) { console.log(`PLAY no ${params.get('wall')} of ${list.length} can be reached`); return; }
 }
 const report = [];
+/** Pictures since the scene was set up again. Something that always comes at the same count has nothing to do with the shot. */
+let since = 0;
+{ const old = combat.update.bind(combat); combat.update = (...a) => { since++; return old(...a); }; }
 // Who throws up clouds larger than half a metre: one line for each caller and gun, with where and how large the first one was.
 {
   const told = new Set(), tell = (what, size, pos) => {
-    if (!(size > .5) || where.startsWith('load')) return;
+    if (!(size > .5)) return;
     const from = (new Error().stack ?? '').split('\n').slice(3, 6).map((l) => l.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+\/(src\/client\/)?/, '').replace(/\?[^:)]*/, '')).join(' < '), key = where + what + from;
     if (told.has(key)) return;
     told.add(key); const p = pos?.toArray ? pos.toArray() : [...(pos ?? [])], me = ctx.local.position;
-    console.log(`PLAY cloud ${where} ${what} ${size.toFixed(1)} m, from the player ${p.map((v, i) => (v - me[i]).toFixed(1))} by ${from}`);
+    console.log(`PLAY cloud ${where} picture ${since} after the restart ${what} ${size.toFixed(1)} m, from the player ${p.map((v, i) => (v - me[i]).toFixed(1))} by ${from}`);
   };
   const spy = (o, name, what, size, pos) => { if (!o?.[name]) { console.log('PLAY cloud: nothing to watch at ' + what); return; } const old = o[name]; o[name] = function (...a) { try { tell(what, size(a), pos(a)); } catch { /* a diagnosis must not stop a film */ } return old.apply(this, a); }; };
   spy(combat.fx.haze, 'puff', 'haze', (a) => a[2] + (a[6] ?? 1) * .5, (a) => a[0]);
   spy(combat.fx.particles, 'emit', 'sprite', (a) => a[3], (a) => a[1]);
   const city = modules.find((m) => m.name === 'buildings'); if (city?.debris) spy(city.debris, 'puff', 'rubble', (a) => a[1], (a) => a[0]);
+  spy(combat.fx.plumes, 'spawn', 'plume', (a) => a[1], (a) => a[0]); spy(combat.fx.bursts, 'spawn', 'burst', (a) => a[2], (a) => a[1]);
+  // These two live in classes of other modules that they do not hand out: their classes are watched instead.
+  const { Puffs } = await import('/src/client/vehicles/puffs.ts'), { Particles: Plants } = await import('/src/client/world/vegetation/particles.ts');
+  spy(Puffs.prototype, 'add', 'vehicle smoke', (a) => a[0].size + a[0].grow, (a) => a[0].at); spy(Plants.prototype, 'soft', 'plant dust', (a) => a[1], (a) => a[0]);
 }
 { const old = combat.events.bind(combat); combat.events = (batch, c) => { if (where.startsWith('load')) for (const e of batch) if (e.type === 'explosion') console.log('PLAY before ' + JSON.stringify([e.kind, e.radius, e.position.map((v) => +v.toFixed(1))])); old(batch, c); }; }
 for (const name of wanted) {
   const [gun, ...words] = name.split('.'), is = (word) => words.includes(word);
   where = `load ${gun}`;
   worker.postMessage({ type: 'again', recipe });
-  await frame(false);
+  await frame(false); since = 0;
   for (const what of params.has('reload') ? ['god'] : ['god', 'ammo']) worker.postMessage({ type: 'command', command: { do: what, on: true } });
   worker.postMessage({ type: 'command', command: { do: 'teleport', player: 0, to: at } });
   if (units) worker.postMessage({ type: 'command', command: { do: 'spawn', units, at: [at[0], at[1], at[2] - near - 1] } });
@@ -141,7 +164,8 @@ for (const name of wanted) {
     await frame(close || i % 30 === 0);
     if (close && i > 24) break;
   }
-  for (let i = 0; i < 14; i++) { if (!target) aim(14); await frame(); }
+  // `late`: a second longer until the first shot, to tell what the shot does from what the restart does.
+  for (let i = 0; i < (is('late') ? 74 : 14); i++) { if (!target) aim(14); await frame(); }
   const events = [], old = combat.events.bind(combat);
   let marks = ''; const died = [];
   combat.events = (batch, c) => { for (const e of batch) if (e.type === 'soldierDeath') died.push(e.soldier), marks += 'D'; else if (['shot', 'soldierHit', 'soldierDeath', 'explosion', 'panelBreak'].includes(e.type)) { if (e.type === 'panelBreak') marks += 'B'; else marks += e.type === 'soldierHit' ? { none: 'h', pierce: 'p', deflect: 'x' }[e.armor] : e.type[0] === 's' && e.type !== 'shot' ? 'D' : e.type[0]; } old(batch, c); };
@@ -167,8 +191,9 @@ for (const name of wanted) {
     }
     if (i === (lob === null ? Math.round((seconds - .9) * 60) : 16)) input.release(1);
     // `fake=propane`: looks only, for what a player cannot set off alone. Everybody hears of it, but nobody is hurt.
-    if (i === 12 && params.has('fake')) {
-      const [x, , z] = ctx.local.position, d = near + 2, e = { type: 'explosion', position: [x - 1, ctx.world.groundHeight(x - 1, z - d) + .4, z - d], radius: { propane: 6, firePot: 4, boulder: 4, grenade: 5 }[params.get('fake')] ?? 4, kind: params.get('fake'), seed: .37 };
+    // `twice`: a second one .7 s later, two metres beside it.
+    if (params.has('fake') && (i === 12 || i === 54 && params.has('twice'))) {
+      const d = near + 2, side = i === 12 ? -1 : 1, x = ctx.local.position[0] - Math.sin(view.yaw) * d + Math.cos(view.yaw) * side, z = ctx.local.position[2] - Math.cos(view.yaw) * d - Math.sin(view.yaw) * side, e = { type: 'explosion', position: [x, ctx.world.groundHeight(x, z) + .4, z], radius: { propane: 6, firePot: 4, boulder: 4, grenade: 5 }[params.get('fake')] ?? 4, kind: params.get('fake'), seed: .37 };
       for (const m of modules) m.events?.([e], ctx);
       view.shake(Math.max(0, .9 - d / (e.radius * 5))); marks += 'e';
     }

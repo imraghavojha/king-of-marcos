@@ -27,7 +27,7 @@ export const ROLES: Record<string, readonly string[]> = {
   woken: ['robe', 'nightcoat', 'barefoot', 'shawl', 'oneshoe', 'bun', 'nightdress', 'heavy'],
   resident: ['robe', 'nightcoat', 'barefoot', 'shawl', 'oneshoe', 'nightdress', 'parka', 'heavy', 'cardigan', 'hoodie', 'runner', 'vest'],
   /** Whoever runs for their life faster than 4.6 m/s. Nobody over fifty, also when all of them are out already: then one is seen twice. */
-  sprinter: ['barefoot', 'oneshoe', 'parka', 'nightcoat', 'runner', 'hoodie', 'bun', 'heavy', 'denim', 'scarf', 'courier', 'shirtless'],
+  sprinter: ['barefoot', 'oneshoe', 'parka', 'nightcoat', 'runner', 'hoodie', 'bun', 'heavy', 'denim', 'scarf', 'courier'],
   elder: ['shawl', 'vest', 'cardigan', 'robe', 'rancher'],
   child: ['child'],
   someone: [],

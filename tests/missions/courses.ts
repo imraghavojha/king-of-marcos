@@ -1,0 +1,2 @@
+/** Every level that may have moving pieces, for the tests that go through all of them. */
+export const COURSES = ['yard-corner', 'yard-deck', 'yard-hunted', 'yard-street', 'yard-tower', '01-quiet-hours', '02-toll-road', '03-dine-in', '04-new-year', '05-still-water', '06-home-court', '07-high-water', '08-command-performance', '09-top-down', '10-epiphany', '11-last-mile', '12-quiet-floor', '13-bus-loop', '14-office-hours', '15-open-gym', '16-first-day'];

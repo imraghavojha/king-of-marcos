@@ -20,9 +20,16 @@ def beard_mask(v):
     return m * smooth(0.7, 1.3, (np.abs(v[:, 0]) / 0.029) ** 2 + ((y - 1.5835) / 0.0085) ** 2)
 
 
+def hairline(v):
+    """Metres above the line where hair begins, all round the head."""
+    a = np.degrees(np.arctan2(np.abs(v[:, 0]), -(v[:, 2] - SKULL[2]))); x = v[:, 0]
+    # Nobody's hair begins on a drawn line: over the forehead it goes in and out by up to five millimetres, not alike on both sides, and at the temples it goes back.
+    wave = (0.0024 * np.sin(x * 135 + 0.8) + 0.0017 * np.sin(x * 330 + 2.1) + 0.0010 * np.sin(x * 760 + 4.0)) * smooth(74, 58, a)
+    return v[:, 1] - wave - np.interp(a, [0, 26, 42, 54, 64, 70, 75, 79, 87, 91, 104, 116, 130, 150, 180], [1.719, 1.723, 1.725, 1.715, 1.693, 1.674, 1.652, 1.634, 1.634, 1.652, 1.656, 1.640, 1.603, 1.583, 1.576])
+
+
 def scalp_mask(v):
-    a = np.degrees(np.arctan2(np.abs(v[:, 0]), -(v[:, 2] - SKULL[2])))
-    return smooth(-0.006, 0.008, v[:, 1] - np.interp(a, [0, 26, 42, 54, 64, 70, 75, 79, 87, 91, 104, 116, 130, 150, 180], [1.720, 1.721, 1.719, 1.710, 1.692, 1.674, 1.652, 1.634, 1.634, 1.652, 1.656, 1.640, 1.603, 1.583, 1.576]))
+    return smooth(-0.006, 0.008, hairline(v))
 
 
 def skin_mesh(points, sel, tone=(255, 255, 255), shade=None, fine=False):
@@ -58,8 +65,9 @@ class Head:
     def skin(self, neck=1.44, wide=0.125):
         m = (B.REF[:, 1] > neck) & (np.abs(B.REF[:, 0]) < wide) & (B.WEIGHTS[:, NECK_HEAD].sum(1) + (B.REF[:, 1] > neck + 0.03) > 0.02)
         c = skin_mesh(self.v, m[BF].all(1), fine=True); base = c.carry(B.to_world(B._ref.copy())); c.wear = beard_mask(base)
-        c.colors = np.repeat(np.array([self.cfg.get("tone", (255.0, 255, 255))], float), len(c.v), 0); hair = scalp_mask(base)[:, None] * self.cfg.get("scalp", 0.94)
-        c.colors = c.colors * (1 - hair) + np.array([19.0, 16, 15]) * hair
+        c.colors = np.repeat(np.array([self.cfg.get("tone", (255.0, 255, 255))], float), len(c.v), 0); hair = smooth(-0.011, 0.015, hairline(base))[:, None] * self.cfg.get("scalp", 0.94)
+        # Two centimetres before the line the skin darkens already: roots under it, hairs too short to be drawn.
+        c.colors = c.colors * (1 - 0.34 * smooth(-0.020, 0.0, hairline(base))[:, None] * (1 - hair)); c.colors = c.colors * (1 - hair) + np.array([19.0, 16, 15]) * hair
         # The scalp sits a little under its hair, and well under a hat.
         c.v = c.v - unit(c.v - SKULL) * hair * (0.011 if self.cfg.get("hat") else 0.002)
         # Below the hairline at the neck the clippers leave a shadow that thins out downwards. It is drawn like stubble.
@@ -156,9 +164,24 @@ class Head:
 
 
 def roots(h, field, count, seed, least=0.12):
-    """Random points on the head, dense where field is high. Returns points and normals."""
-    g = np.random.default_rng(seed); t = tris_of([[int(i) for i in q if i >= 0] for q in BF]); base = B.to_world(B._ref.copy()); f = field(base); k = f[t].mean(1); area = np.linalg.norm(np.cross(h.v[t[:, 1]] - h.v[t[:, 0]], h.v[t[:, 2]] - h.v[t[:, 0]]), axis=1); p = area * np.where(k > least, k, 0); i = g.choice(len(t), count, p=p / p.sum()); r = np.sqrt(g.random(count)); s = g.random(count); w = np.stack([1 - r, r * (1 - s), r * s], 1); n = normals(h.v, [[int(i) for i in q if i >= 0] for q in BF])
-    return np.einsum("ij,ijk->ik", w, h.v[t[i]]), unit(np.einsum("ij,ijk->ik", w, n[t[i]])), (w * f[t[i]]).sum(1), t[i][:, 0], g
+    """Random points on the head, dense where field is high. Returns points and normals.
+
+    Every root is asked by itself how dense the hair is where it stands. The triangles of the head are up to 15 mm wide: asked as a whole they gave a hairline
+    with their own edges, and one of them by itself in front of the ear became a floating tuft."""
+    g = np.random.default_rng(seed); t = tris_of([[int(i) for i in q if i >= 0] for q in BF]); base = B.to_world(B._ref.copy()); f = field(base); n = normals(h.v, [[int(i) for i in q if i >= 0] for q in BF])
+    area = np.linalg.norm(np.cross(h.v[t[:, 1]] - h.v[t[:, 0]], h.v[t[:, 2]] - h.v[t[:, 0]]), axis=1); mid = np.concatenate([base[t], base[t].mean(1)[:, None], (base[t] + base[t[:, [1, 2, 0]]]) / 2], 1); own = len(field(mid[:, 0])) == len(mid)
+    high = np.stack([field(mid[:, k]) for k in range(mid.shape[1])], 1).max(1) * 1.15 if own else f[t].mean(1); p = area * np.where(high > least, high, 0); p = p / p.sum()
+    if own:
+        # A narrow band covers little of its triangles, so it goes on until there are enough.
+        got, left = [], count
+        for _ in range(60):
+            i = g.choice(len(t), count * 4, p=p); w = g.dirichlet((1, 1, 1), len(i)); here = field(np.einsum("ij,ijk->ik", w, base[t[i]])); stay = np.nonzero((here > least) & (g.random(len(i)) * high[i] < here))[0][:left]; got.append((i[stay], w[stay], here[stay])); left -= len(stay)
+            if left <= 0:
+                break
+        i, w, here = (np.concatenate(x) for x in zip(*got))
+    else:
+        i = g.choice(len(t), count, p=p); w = g.dirichlet((1, 1, 1), count); here = (w * f[t[i]]).sum(1)
+    return np.einsum("ij,ijk->ik", w, h.v[t[i]]), unit(np.einsum("ij,ijk->ik", w, n[t[i]])), here, t[i][:, 0], g
 
 
 def locks(h, field, count, seed, flow, length, width, lift=0.35, gravity=0.35, steps=3, color=(30, 26, 25), keep=None, curl=0.0, columns=(0, 8), least=0.12, clear=0.0015, press=0.7, stray=0.16, wild=0.24):
@@ -173,19 +196,32 @@ def locks(h, field, count, seed, flow, length, width, lift=0.35, gravity=0.35, s
             if out < low and dist < 0.05:
                 x = hit + hn * low
             way.append(x); dd = unit(dd - hn * up * press * t + np.array([0, -gravity * t, 0]) + np.cross(d, hn) * curl * (g.random() - 0.5)); 
-        way = np.array(way); T = unit(np.gradient(way, axis=0)); col = g.integers(*columns); j = len(V); a = (col + 0.03) / 8, (col + 0.97) / 8; tilt = g.normal(0, wild)
+        way = np.array(way); T = unit(np.gradient(way, axis=0)); col = g.integers(*(columns(p) if callable(columns) else columns)); j = len(V); a = (col + 0.03) / 8, (col + 0.97) / 8; tilt = g.normal(0, wild)
         if g.random() < 0.5:
             a = a[::-1]
         for s in range(steps + 1):
             q, hn, _, _ = h.bvh.find_nearest(Vector(way[s])); nn = unit(np.array(hn) * 0.6 + unit(way[s] - SKULL) * 0.4); side = unit(np.cross(T[s], nn)); side = unit(side * np.cos(tilt) + nn * np.sin(tilt)); ww = w * (1 - 0.25 * s / steps) / 2
             for e in (-1, 1):
-                V.append(way[s] + side * ww * e); NN.append(unit(nn + side * e * 0.5)); U.append((a[0] if e < 0 else a[1], (0.02 + 0.96 * s / steps) * 0.5)); S.append(src[i])
+                V.append(way[s] + side * ww * e); NN.append(unit(nn + side * e * 0.18)); U.append((a[0] if e < 0 else a[1], (0.02 + 0.96 * s / steps) * 0.5)); S.append(src[i])
         F += [[j + s * 2, j + s * 2 + 1, j + s * 2 + 3, j + s * 2 + 2] for s in range(steps)]
-    c = Chunk(V, F, U, mat="hair", slot=color, sharp=180); c.normals = np.array(NN); head_rigid(c); shade = g.uniform(0.86, 1.16, len(V) // (2 * steps + 2)).repeat(2 * steps + 2); c.colors = np.clip(np.array(color, float)[None] * shade[:, None], 0, 255); c.src = np.array(S); return c
+    c = Chunk(V, F, U, mat="hair", slot=color, sharp=180); c.normals = np.array(NN); head_rigid(c); shade = g.uniform(0.94, 1.07, len(V) // (2 * steps + 2)).repeat(2 * steps + 2); c.colors = np.clip(np.array(color, float)[None] * shade[:, None], 0, 255); c.src = np.array(S); return c
+
+
+def off_ear(v):
+    """0 on the ear and just above where it begins. Hairs rooted there lay across it. Behind it the hair goes on down to the neck."""
+    return 1 - smooth(0.0705, 0.0735, np.abs(v[:, 0])) * smooth(1.684, 1.674, v[:, 1]) * smooth(-0.084, -0.075, v[:, 2]) * smooth(-0.002, -0.013, v[:, 2])
+
+
+def before_ear(p):
+    """1 on the strip in front of the ear and just above it. What grows there hangs straight down and is cut short, or it lies over the ear."""
+    return smooth(1.692, 1.676, p[1]) * smooth(-0.112, -0.096, p[2]) * smooth(-0.030, -0.050, p[2])
 
 
 CROWN = A3(0.012, 1.775, 0.018)
 CUTS = {"crop": (0.034, 0.42), "wave": (0.046, 0.34), "swept": (0.052, 0.30)}  # length on top in metres, and how far it stands off
+
+
+SWEEP = {"crop": 0.35, "wave": -0.8, "swept": 0.9}  # which way the first rows over the forehead lie
 
 
 def wander(p, size, seed):
@@ -196,46 +232,69 @@ def wander(p, size, seed):
 def cropped_hair(h, style, color, count=1500, seed=3, hat=False, bed=False):
     """A short cut of several thousand fine cards in three layers: a dark one on the skin, the cut itself, and loose hairs that break
     the outline. bed: slept on. One side is flat, the crown stands up, tufts go their own way."""
-    side = lambda p: smooth(1.755, 1.68, p[1]); o = np.array([0, 1.675, -0.045]); front = lambda p: smooth(-0.02, -0.10, p[2]); top, high = CUTS[style]; back = lambda p: smooth(0.0, 0.06, p[2]) * smooth(1.68, 1.74, p[1]); flat = lambda p: smooth(0.02, 0.07, p[0]) * smooth(1.64, 1.70, p[1])
+    side = lambda p: smooth(1.755, 1.68, p[1]); o = np.array([0, 1.675, -0.045]); front = lambda p: smooth(-0.02, -0.10, p[2]); top, high = CUTS[style]; back = lambda p: smooth(0.0, 0.06, p[2]) * smooth(1.68, 1.74, p[1]); flat = lambda p: smooth(0.035, 0.075, p[0]) * smooth(1.63, 1.68, p[1]) * smooth(1.765, 1.715, p[1])
 
     def flow(p, n):
-        d = (p - CROWN) * [1.0, 0.6, 1.0]; whorl = np.exp(-(np.linalg.norm(d) / 0.022) ** 2); d = d + np.cross(n, d) * 1.4 * whorl + np.array([0.5, 0, -0.8]) * 0.02 * whorl; d = d / max(np.linalg.norm(d), 0.02) * (1 - 0.75 * side(p)) + [0, -0.10 - 1.25 * side(p), 0.35 * side(p) * smooth(0.0, -0.06, p[2])]; top_ = front(p) * (1 - side(p))
+        d = (p - CROWN) * [1.0, 0.6, 1.0]; whorl = np.exp(-(np.linalg.norm(d) / 0.022) ** 2); d = d + np.cross(n, d) * 1.4 * whorl + np.array([0.5, 0, -0.8]) * 0.02 * whorl; d = d / max(np.linalg.norm(d), 0.02)
+        # Combed forward in front of the crown. Straight away from it, the two halves of the head parted along a ridge from front to back.
+        ahead = smooth(0.012, -0.030, p[2]) * (1 - side(p)); d = d * [1 - 0.72 * ahead, 1, 1] + [0, 0, -0.55 * ahead]; d = d * (1 - 0.75 * side(p)) + [0, -0.10 - 1.25 * side(p), (0.35 * (1 - before_ear(p)) - 0.30 * before_ear(p)) * side(p) * smooth(0.0, -0.06, p[2])]; top_ = front(p) * (1 - side(p))
         if style == "swept":
             d = d + np.array([0.85, 0.1, 0.0]) * top_
         if style == "wave":
             d = d + np.array([-0.5 * np.sign(p[0] + 0.02), 0.05, -0.3]) * top_
         if style == "crop":
             d = d + np.array([0.25, 0.0, -0.2]) * top_
-        turn = wander(p, 0.030, seed) * (1.2 if bed else 0.45) * (1 - 0.75 * side(p)); x = np.cross(n, d); d = d * np.cos(turn) + x * np.sin(turn)
+        turn = (wander(p, 0.030, seed) * (0.8 if bed else 0.45) + 0.35 * wander(p, 0.011, seed + 21)) * (1 - 0.6 * side(p)); x = np.cross(n, d); d = d * np.cos(turn) + x * np.sin(turn)
+        # All combed forward, the tips of the first rows ended side by side: a fringe cut along a bowl. At the line every lock goes its own way, one down over the forehead, the next to the side or up. All of them up showed the row of roots, which is a line again.
+        e = rise(p)
+        if e > 0:
+            w_ = wander(p, 0.009, seed + 41); d = lerp(d / max(np.linalg.norm(d), 1e-6), unit(np.array([0.75 * SWEEP[style] + 0.55 * w_, -0.12 + 0.60 * wander(p, 0.007, seed + 43), -0.22])), 0.62 * e)
         if bed:
-            d = d + np.array([0.0, -0.5, 0.75]) * flat(p) + np.array([0, 0.35, 0.25]) * back(p) * (0.6 + 0.6 * wander(p, 0.02, seed + 5))
+            d = d + np.array([0.0, -0.5, 0.45]) * flat(p) + np.array([0, 0.35, 0.25]) * back(p) * (0.6 + 0.6 * wander(p, 0.02, seed + 5))
         return d
-    length = lambda p, k: lerp(top, 0.021, side(p)) * lerp(1, 0.45, smooth(1.645, 1.585, p[1])) * (1 + 0.22 * wander(p, 0.02, seed + 9)); length = (lambda p, k: 0.017 * lerp(1, 0.6, smooth(1.63, 1.585, p[1]))) if hat else length; width = lambda p: lerp(0.0080, 0.0056, side(p)) * (0.62 if hat else 1)
-    field = lambda v: scalp_mask(v) * 0.92 + 0.10 * smooth(1.565, 1.60, v[:, 1]) * smooth(100, 125, np.degrees(np.arctan2(np.abs(v[:, 0]), -(v[:, 2] - SKULL[2])))); keep = None
+    length = lambda p, k: lerp(top, 0.021, side(p)) * lerp(1, 0.45, smooth(1.690, 1.582, p[1])) * (1 + 0.22 * wander(p, 0.02, seed + 9)) * (1 - 0.45 * before_ear(p)); length = (lambda p, k: 0.017 * lerp(1, 0.6, smooth(1.63, 1.585, p[1]))) if hat else length; width = lambda p: lerp(0.0066, 0.0050, side(p)) * (0.75 if hat else 1)
+    # Full only a finger's breadth behind the line. Before it stands a fringe of short, fine, single hairs, further apart towards the skin.
+    thick = lambda v: smooth(-0.003, 0.017, hairline(v)) * (1 - 0.55 * ahead_of(v) * smooth(0.020, 0.004, hairline(v))); fringe = lambda v: off_ear(v) * smooth(-0.017, -0.001, hairline(v)) * smooth(0.020, 0.006, hairline(v)); down = lambda v: off_ear(v) * smooth(-0.013, -0.002, hairline(v)) * smooth(0.010, 0.002, hairline(v))
+    # The dark layer on the skin begins behind that over the forehead, or its broad cards end in a cut edge like a cap. At the nape it goes down to the line, or the skin shows.
+    ahead_of = lambda v: smooth(-0.045, -0.085, v[:, 2])
+    below = lambda v: lerp(thick(v) * 0.92 * off_ear(v), smooth(0.006, 0.030, hairline(v)) * 0.92 * off_ear(v), ahead_of(v))
+    # At the line a hair is half as long as behind it, and at the forehead it stands up a little, so that one sees where it grows.
+    rise = lambda p: smooth(0.024, 0.002, float(hairline(np.asarray(p)[None])[0])) * smooth(-0.045, -0.085, p[2]) * smooth(1.690, 1.708, p[1])
+    field = lambda v: (scalp_mask(v) if hat else thick(v)) * 0.92 * off_ear(v) + 0.10 * smooth(1.565, 1.60, v[:, 1]) * smooth(100, 125, np.degrees(np.arctan2(np.abs(v[:, 0]), -(v[:, 2] - SKULL[2])))); keep = None
     if hat and getattr(h, "rim", None) is not None:
-        rim = h.rim; ra = np.arctan2(rim[:, 0], -(rim[:, 2] - o[2])); k = np.argsort(ra); keep = lambda p: p[1] < np.interp(np.arctan2(p[0], -(p[2] - o[2])), ra[k], rim[k, 1], period=2 * np.pi) + 0.012
+        rim = h.rim; ra = np.arctan2(rim[:, 0], -(rim[:, 2] - o[2])); k = np.argsort(ra); keep = lambda p: p[1] < np.interp(np.arctan2(p[0], -(p[2] - o[2])), ra[k], rim[k, 1], period=2 * np.pi) + 0.001
 
     def lift(p):
         a = lerp(high, 0.10, side(p))
         if bed:
             a = a * (1 - 0.55 * flat(p)) * (1 + 1.1 * max(0, wander(p, 0.024, seed + 2))) + 0.55 * back(p) * max(0, wander(p, 0.02, seed + 5) + 0.35)
-        return a * (0.25 if hat else 1)
-    dark = tuple(int(c * 0.72) for c in color); steps = 3 if hat else 4; n = int(count * (4.6 if hat else 2.4)); curl = 0.9 if style == "wave" else 0.35
-    parts = [locks(h, field, int(n * 0.55), seed + 1, flow, lambda p, k: length(p, k) * 0.62, lambda p: width(p) * 1.25, lift=0.06, gravity=0.3, steps=2, color=dark, keep=keep, columns=(0, 6)),
-             locks(h, field, n, seed, flow, length, width, lift=lift, press=0.95 if not hat else 1.3, gravity=0.42, steps=steps, color=color, keep=keep, curl=curl, columns=(0, 6), stray=0.20, wild=0.15)]
+        return a * (0.25 if hat else 1 + 0.45 * rise(p))
+    # The last locks before the skin are thin ones. A full card there is a dark square from three metres, where its picture has become one grey spot.
+    lane = lambda p: (6, 7) if float(hairline(np.asarray(p)[None])[0]) < 0.010 + 0.004 * wander(p, 0.006, seed + 51) else (0, 6)
+    dark = tuple(int(c * 0.90) for c in color); curl = 0.9 if style == "wave" else 0.35; n = int(count * (4.6 if hat else 1.9))
+    # Together no more cards than the pack keeps near by (31,000 triangles). There were twice as many, every second one was thrown away by chance, and the skin showed in the gaps.
+    parts = [locks(h, field if hat else below, int(count * (2.5 if hat else 1.2)), seed + 1, flow, lambda p, k: length(p, k) * 0.62, lambda p: width(p) * 1.55, lift=0.06, gravity=0.3, steps=2, color=dark, keep=keep, columns=lane),
+             locks(h, field, n, seed, flow, length if hat else (lambda p, k: length(p, k) * (1 - rise(p) * (0.22 + 0.50 * wander(p, 0.0045, seed + 31)))), width, lift=lift, press=0.95 if not hat else 1.3, gravity=0.42, steps=3, color=color, keep=keep, curl=curl, columns=lane, stray=0.13, wild=0.15)]
     if not hat:
-        parts.append(locks(h, field, int(n * 0.42), seed + 3, flow, lambda p, k: length(p, k) * 1.12, lambda p: 0.0075, lift=lambda p: lift(p) * 1.5 + 0.12, press=0.75, gravity=0.38, steps=steps, color=color, keep=keep, curl=1.3, columns=(6, 8), stray=0.45))
+        parts.append(locks(h, field, int(count * 0.5), seed + 3, flow, lambda p, k: length(p, k) * 1.12, lambda p: 0.0070, lift=lambda p: lift(p) * 1.5 + 0.12, press=0.75, gravity=0.38, steps=3, color=color, keep=keep, curl=1.3, columns=(6, 7), stray=0.40))
+        soft = tuple(int(c * 1.10 + 4) for c in color); parts.append(locks(h, fringe, count, seed + 17, flow, lambda p, k: 0.0105, lambda p: 0.0050, lift=0.14, gravity=0.35, steps=1, color=soft, keep=keep, curl=0.9, columns=(6, 7), least=0.04, stray=0.36))
+        # Before those the finest: single hairs six millimetres long that go every way.
+        parts.append(locks(h, down, int(count * 0.9), seed + 23, flow, lambda p, k: 0.0065, lambda p: 0.0036, lift=0.22, gravity=0.25, steps=1, color=tuple(int(c * 1.2 + 8) for c in color), keep=keep, curl=1.2, columns=(7, 8), least=0.04, stray=0.62))
+    else:
+        # Under a hat only the nape and the strip before the ear are seen. They end in single hairs as well, not in a line.
+        for f_, much, long_, wide_, lane, s_ in ((fringe, 1.0, 0.0085, 0.0046, (6, 7), 17), (down, 0.9, 0.0060, 0.0036, (7, 8), 23)):
+            parts.append(locks(h, f_, int(count * much), seed + s_, flow, lambda p, k, L=long_: L, lambda p, w=wide_: w, lift=0.12, gravity=0.3, steps=1, color=tuple(int(c * 1.1 + 5) for c in color), keep=keep, columns=lane, least=0.04, stray=0.45))
     # Over the forehead one looks along the hair onto the skin, so it stands closer there.
     if not hat:
-        parts.append(locks(h, lambda v: scalp_mask(v) * np.exp(-(np.linalg.norm((v - [0, 1.765, -0.085]) * [0.7, 1, 1], axis=1) / 0.042) ** 2), int(count * 1.1), seed + 13, flow, lambda p, k: top * 0.8, lambda p: 0.0080, lift=lambda p: lift(p) * 1.25 + 0.10, press=0.8, gravity=0.38, steps=3, color=color, curl=curl, columns=(0, 6), least=0.10))
+        parts.append(locks(h, lambda v: scalp_mask(v) * np.exp(-(np.linalg.norm((v - [0, 1.765, -0.085]) * [0.7, 1, 1], axis=1) / 0.042) ** 2), int(count * 0.6), seed + 13, flow, lambda p, k: top * 0.8, lambda p: 0.0080, lift=lambda p: lift(p) * 1.25 + 0.10, press=0.8, gravity=0.38, steps=3, color=color, curl=curl, columns=(0, 6), least=0.10))
     # Hair combed to one side leaves the corner it is combed away from bare.
     if style == "swept" and not hat:
-        parts.append(locks(h, lambda v: scalp_mask(v) * np.exp(-(np.linalg.norm(v - [-0.052, 1.738, -0.105], axis=1) / 0.034) ** 2), int(count * 0.45), seed + 11, flow, lambda p, k: 0.026, lambda p: 0.0085, lift=0.12, gravity=0.3, steps=2, color=dark, columns=(0, 6), least=0.10))
+        parts.append(locks(h, lambda v: scalp_mask(v) * np.exp(-(np.linalg.norm(v - [-0.052, 1.738, -0.105], axis=1) / 0.034) ** 2), int(count * 0.3), seed + 11, flow, lambda p, k: 0.026, lambda p: 0.0085, lift=0.12, gravity=0.3, steps=2, color=dark, columns=(0, 6), least=0.10))
     # The hair turns round the crown. Without more of it there the skin shows.
     if not hat:
-        parts.append(locks(h, lambda v: np.exp(-(np.linalg.norm(v - CROWN, axis=1) / 0.03) ** 2), int(count * 0.28), seed + 7, flow, lambda p, k: top * 0.6, lambda p: 0.009, lift=0.10, gravity=0.3, steps=2, color=dark, columns=(0, 6)))
+        parts.append(locks(h, lambda v: np.exp(-(np.linalg.norm(v - CROWN, axis=1) / 0.03) ** 2), int(count * 0.2), seed + 7, flow, lambda p, k: top * 0.6, lambda p: 0.009, lift=0.10, gravity=0.3, steps=2, color=dark, columns=(0, 6)))
     # Loose ends along the hairline, the neck and in front of the ears.
-    edge = lambda v: np.exp(-((scalp_mask(v) - 0.35) / 0.28) ** 2); parts.append(locks(h, edge, int(count * 0.7), seed + 2, flow, lambda p, k: 0.0095 + 0.006 * front(p), lambda p: 0.0055, lift=0.12, gravity=0.35, steps=2, color=color, keep=keep, columns=(6, 8), least=0.22)); return parts
+    edge = lambda v: np.exp(-((scalp_mask(v) - 0.35) / 0.28) ** 2) * off_ear(v); parts.append(locks(h, edge, int(count * (0.7 if hat else 0.45)), seed + 2, flow, lambda p, k: 0.0095 + 0.006 * front(p), lambda p: 0.0055, lift=0.12, gravity=0.35, steps=2 if hat else 1, color=color, keep=keep, columns=(6, 7), least=0.22)); return parts
 
 
 def brows(h, card, color, seed=21, count=260):
@@ -244,11 +303,12 @@ def brows(h, card, color, seed=21, count=260):
 
     def field(_):
         a = np.abs(h.v[:, 0]); return np.exp(-((h.v[:, 1] - np.interp(a, at, mid)) / np.maximum(np.interp(a, at, tall) * 0.42, 0.0018)) ** 2) * smooth(lo - 0.002, lo + 0.003, a) * smooth(hi + 0.002, hi - 0.006, a) * (h.v[:, 2] < -0.09)
-    flow = lambda p, n: (lambda u: np.array([np.sign(p[0]) * smooth(0.0, 0.3, u), lerp(1.0, 0.25, smooth(0.05, 0.4, u)) - 0.8 * smooth(0.6, 0.95, u), 0.15]))((abs(p[0]) - lo) / (hi - lo)); return h.settle(locks(h, field, count, seed, flow, lambda p, k: 0.0080, lambda p: 0.0034, lift=0.08, gravity=0.0, steps=2, color=color, columns=(6, 8), least=0.2, clear=0.0008, stray=0.18), 0.0008)
+    flow = lambda p, n: (lambda u: np.array([np.sign(p[0]) * smooth(0.0, 0.3, u), lerp(1.0, 0.25, smooth(0.05, 0.4, u)) - 0.8 * smooth(0.6, 0.95, u), 0.15]))((abs(p[0]) - lo) / (hi - lo)); return h.settle(locks(h, field, count, seed, flow, lambda p, k: 0.0080, lambda p: 0.0034, lift=0.08, gravity=0.0, steps=2, color=color, columns=(7, 8), least=0.2, clear=0.0008, stray=0.18), 0.0008)
 
 
-def beard(h, color, count=2600, length=0.0042, seed=9):
-    flow = lambda p, n: np.array([p[0] * 0.5, -1.0, 0.25]); c = locks(h, lambda v: beard_mask(v) ** 1.5, count, seed, flow, lambda p, k: length * (0.6 + 0.6 * k), lambda p: 0.0042, lift=0.45, gravity=0.1, steps=1, color=color, columns=(6, 8), least=0.15, clear=0.0004, stray=0.25); return h.settle(c, 0.0004)
+def beard(h, color, count=2600, length=0.0024, seed=9):
+    # Two days old: hairs of two millimetres. At four they lay on each other in tufts, and by day the jaw was blotched.
+    flow = lambda p, n: np.array([p[0] * 0.5, -1.0, 0.25]); c = locks(h, lambda v: beard_mask(v) ** 1.5, count, seed, flow, lambda p, k: length * (0.6 + 0.6 * k), lambda p: 0.0034, lift=0.45, gravity=0.1, steps=1, color=color, columns=(7, 8), least=0.15, clear=0.0004, stray=0.45); return h.settle(c, 0.0004)
 
 
 def far_hair(c):
@@ -260,7 +320,7 @@ def head_rigid(c):
     c.w = np.zeros((len(c.v), len(B.NAMES))); c.w[:, B.INDEX["head"]] = 1; return c
 
 
-def cap(h, color=(34, 42, 66), layer="indigo", tilt=1):
+def cap(h, color=(37, 40, 47), layer="indigo", tilt=1):
     """A soft washed baseball cap with a curved peak."""
     seg = 72; rows = np.radians([0.5, 7, 15, 24, 33, 43, 53, 62, 69, 75, 80]); o = np.array([0, 1.676, -0.045]); out = []; lean = rot((1, 0, 0), tilt * 0.6); thread = tuple(int(c * 1.15 + 6) for c in color)
 

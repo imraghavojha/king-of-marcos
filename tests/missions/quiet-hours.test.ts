@@ -87,3 +87,257 @@ for (const [name, at] of Object.entries(SPOTS))
     for (let k = 0; k < 90 && !target; k++) target = !!g.tick().snapshot.objective?.target;
     assert.ok(target, 'nobody shows the way');
   });
+
+test('the dust of both falls starts on the ground, and that of the wing reaches the shutter', { skip: built ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
+  const { Course } = await import('../../src/shared/course.ts'), { starts } = await import('../../src/shared/gust.ts'), { course } = await import('../../content/missions/01-quiet-hours/run.ts'), { PORCH } = await import('../../content/missions/01-quiet-hours/places.ts');
+  const { World } = await import('../../src/sim/world.ts'), { level } = await import('./m1/level.ts'), l = level(mission), w = new World(l.buildings, l.ground, []), c = new Course(course);
+  for (const id of ['corner', 'wing']) {
+    const i = course.pieces!.findIndex((p) => p.id === id), [front] = course.pieces![i].fronts!;
+    c.state.starts[i] = 1;
+    const at = starts(c, i, front);
+    assert.ok(Math.abs(at[1] - w.groundHeight(at[0], at[2], at[1] + 0.6)) < 0.25, `${id}: starts at ${at.map((v) => v.toFixed(2))}`);
+    if (id === 'wing') assert.ok(Math.hypot(at[0] - PORCH[0], at[2] - PORCH[2]) < front.far - 3);
+  }
+});
+
+// He once stood behind the fallen corner and was ten metres further on in the next picture. The pieces wait for people, not the other way round.
+for (const seed of [1, 2])
+  test(`alone, seed ${seed}: from the court to the shutter nobody is moved further than he can step`, { skip: built ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
+    const { Session } = await import('../../src/lab/session.ts'), { levelFor } = await import('../../tools/lab/level.ts'), { person } = await import('../../tools/lab/person.ts');
+    const s = new Session({ mission: M.id, seed, act: 'run', players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor(M.id))()), g = s.game.s, who = person(s.game, seed);
+    let snap = { tick: 0, players: g.players, soldiers: g.army.view, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups } as Parameters<typeof who.play>[0], was = [...g.players[0].position], most = 0;
+    const steps = new Set<number>(), rank = new Set<number>();
+    for (let t = 0; t < 30 * 150 && g.objective?.id !== 'armed'; t++) {
+      snap = s.step([who.play(snap)], who.look).snapshot;
+      const p = g.players[0].position, step = g.acts.big?.step ?? -1;
+      // Look straight at each new man, even when the lab player is looking elsewhere.
+      // Smoke provides no cover for this check. A solid must hide head, chest and legs.
+      const v = g.army.view;
+      for (let i = 0; i < v.count; i++) {
+        if (!g.army.groups[g.army.group[i]]?.startsWith('line/') || rank.has(v.id[i])) continue;
+        rank.add(v.id[i]);
+        for (const h of [0.4, 1.1, 1.8])
+          assert.ok(s.game.world.covered(p[0], p[1] + 1.55, p[2], v.x[i], v.y[i] + h, v.z[i]), `man ${v.id[i]} appears at tick ${t}, height ${h}`);
+      }
+      if (step >= 0) { steps.add(step); most = Math.max(most, Math.hypot(p[0] - was[0], p[2] - was[2])); }
+      was = [...p];
+    }
+    assert.equal(rank.size, 11, 'two charging and nine on the flanks');
+    assert.equal(steps.size, 6, 'steps seen: ' + [...steps]);
+    assert.ok(most < 0.7, `moved ${most.toFixed(2)} m in one tick`);
+  });
+
+// Both once stood among rubble and never took a step, and the first fight had no beginning.
+test('the two who run out of the dust get to him, alone', { skip: built ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
+  const { Session } = await import('../../src/lab/session.ts'), { levelFor } = await import('../../tools/lab/level.ts'), { person } = await import('../../tools/lab/person.ts');
+  const s = new Session({ mission: M.id, seed: 1, act: 'run', players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor(M.id))()), g = s.game.s, who = person(s.game, 1), v = g.army.view;
+  let snap = { tick: 0, players: g.players, soldiers: v, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups } as Parameters<typeof who.play>[0], armed = 0;
+  const near = new Map<number, number>();
+  for (let t = 0; t < 30 * 160 && armed < 30 * 15; t++) {
+    snap = s.step([who.play(snap)], who.look).snapshot;
+    if (g.objective?.id === 'armed') armed++;
+    const p = g.players[0].position, code = g.army.groups.indexOf('line/charge');
+    for (let i = 0; i < v.count; i++) if (code >= 0 && g.army.group[i] === code) near.set(v.id[i], Math.min(near.get(v.id[i]) ?? 99, Math.hypot(v.x[i] - p[0], v.z[i] - p[2])));
+  }
+  assert.equal(near.size, 2);
+  assert.ok([...near.values()].some((d) => d < 4), 'nearest they came: ' + [...near.values()].map((d) => d.toFixed(1)));
+});
+
+// A stranger who never looks at the marker was lost in five of six games: the friend ran ahead and waited where nobody came, and
+// called from the clubhouse instead of from where he stood.
+test('whoever stays behind is fetched by the friend, alone', { skip: built ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
+  const { Session } = await import('../../src/lab/session.ts'), { levelFor } = await import('../../tools/lab/level.ts');
+  const s = new Session({ mission: M.id, seed: 1, act: 'run', players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor(M.id))()), g = s.game.s;
+  s.do({ do: 'god', on: true });
+  const away = () => { const p = g.players[0].position, q = g.people.find((h) => h.id === 'mate')!.position; return Math.hypot(p[0] - q[0], p[2] - q[2]) + 2 * Math.abs(p[1] - q[1]); };
+  // He stands still in the flat for forty seconds. The friend goes off, notices, and is back beside him.
+  g.players[0].position = [3524, -25.36, -291];
+  let left = 0, back = 99;
+  for (let t = 0; t < 30 * 40; t++) {
+    s.step([]);
+    if (away() > 8) left = t;
+    else if (left) back = Math.min(back, away());
+  }
+  assert.ok(left > 0, 'he never ran ahead');
+  assert.ok(back < 5.5, `the friend came no nearer than ${back.toFixed(1)} m`);
+});
+test('the roommate, and the friend of a crew, are heard from where they stand', async () => {
+  const { locate } = await import('../../src/client/stage/lines.ts');
+  const at = [3570, -32, -366] as const, frame = { m: M, s: { players: [{ id: 0, character: 'raghav', health: 100, position: [3500, -32, -300] }], soldiers: { count: 0, boss: [], id: [] }, objective: { target: [3515, -32, -363] } }, notes: [{ key: 'person:mate', model: 'actor', role: 'resident', position: at }, { key: 'person:runner0', model: 'actor', role: 'resident', position: at }], from: () => false };
+  for (const speaker of ['mate', 'student']) {
+    const { position } = locate({ type: 'line', id: 'In here!', speaker } as never, frame as never);
+    assert.ok(Math.hypot(position![0] - at[0], position![2] - at[2]) < 0.5, `${speaker}: ${position}`);
+  }
+});
+test('with the cables the friend leads round the shutter that has come down, not into it', { skip: built ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
+  const { Session } = await import('../../src/lab/session.ts'), { levelFor } = await import('../../tools/lab/level.ts'), { front4 } = await import('../../content/missions/01-quiet-hours/places.ts'), { Button: B } = await import('../../src/shared/types.ts');
+  const s = new Session({ mission: M.id, seed: 1, act: 'armed', players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor(M.id))()), g = s.game.s, door = front4(-1.75, -2.2), me = g.players[0];
+  s.do({ do: 'god', on: true });
+  const idle = { seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 };
+  s.step([idle]);
+  const mate = g.people.find((h) => h.id === 'mate')!;
+  // They came through building 4, and he takes the cables.
+  g.counters['way/came'] = 1;
+  let taken = -1, nearest = 99, end = 99;
+  for (let t = 0; t < 30 * 75 && end > 3; t++) {
+    if (taken < 0) { me.position = [3514.8, -31.9, -362.4]; mate.position = [3519, -32, -362]; }
+    // Whoever follows is always just behind him.
+    else if (t % 6 === 0) me.position = [mate.position[0] - 1.5, mate.position[1], mate.position[2]];
+    s.step([{ ...idle, buttons: taken < 0 && t % 20 < 10 ? B.use : 0 }]);
+    if (taken < 0 && g.props.find((p) => p.id === 'leads')?.active === false) taken = t;
+    if (taken < 0) continue;
+    nearest = Math.min(nearest, Math.hypot(mate.position[0] - door[0], mate.position[2] - door[2]));
+    end = Math.hypot(mate.position[0] - 3616.8, mate.position[2] + 374.6);
+  }
+  assert.ok(taken >= 0, 'the cables were never taken');
+  assert.ok(nearest > 6, `he came within ${nearest.toFixed(1)} m of the closed shutter`);
+  assert.ok(end < 12, `he got no nearer to the truck than ${end.toFixed(0)} m`);
+});
+// The marker once pointed through steel: 24 m to the truck in a straight line, and between them the shutter that had come down. Whoever trusted it stood there for ever.
+test('whoever came through building 4 is shown round it, never through the closed shutter', async () => {
+  const { homeward } = await import('../../content/missions/01-quiet-hours/guide.ts'), { front4 } = await import('../../content/missions/01-quiet-hours/places.ts');
+  const truck: Vec3 = [3612.5, -32.8, -372], at = (position: Vec3, came = 1) => homeward({ counters: { 'way/came': came }, players: [{ id: 0, health: 100, position }] } as never, truck);
+  const far = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+  // All over the hall and the corridor: out by the west door, not to the shutter.
+  for (const [a, c] of [[-3, -2], [-6, 0], [-10, -3], [-12.6, 2.6], [-12.6, 20], [-12.6, -10]]) assert.ok(far(at(front4(a, c)), front4(-2, -2.2)) > 25, `${a},${c}: ${at(front4(a, c))}`);
+  // Outside, by the pool, the way goes on, and across the car park it is the truck.
+  assert.notDeepEqual(at([3550, -32, -354]), truck);
+  assert.deepEqual(at([3592, -32, -353]), truck);
+  // Whoever came another way has no shutter before them.
+  assert.deepEqual(at(front4(-6, 0), 0), truck);
+});
+// In the first fight five neighbours, the mechanic and the friend stood between the rifle and the men it was for.
+for (const crew of [1, 2])
+  test(`${crew === 1 ? 'alone' : 'for two'}: when the first shot can fall, nobody of theirs is between them and the men, or in the door`, { skip: built ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
+    const { Session } = await import('../../src/lab/session.ts'), { levelFor } = await import('../../tools/lab/level.ts'), { person } = await import('../../tools/lab/person.ts');
+    const s = new Session({ mission: M.id, seed: 1, act: 'run', players: ['raghav', 'aadin'].slice(0, crew).map((character, id) => ({ id, character, name: '' })) } as never, (await levelFor(M.id))()), g = s.game.s, who = Array.from({ length: crew }, (_, i) => person(s.game, 1 + i * 31, i)), v = g.army.view;
+    let snap = { tick: 0, players: g.players, soldiers: v, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups } as Parameters<(typeof who)[0]['play']>[0], armed = 0, line = 0, looked = 0, shot = false, before = 0;
+    const names = new Set<string>();
+    for (let t = 0; t < 30 * 160 && armed < 30 * 20; t++) {
+      const out = s.step(who.map((w) => w.play(snap)), ...who.map((w) => w.look));
+      snap = out.snapshot;
+      if (g.objective?.id === 'armed' && out.events.some((e) => e.type === 'shot')) shot = true;
+      if (g.objective?.id !== 'armed' || armed++ % 6) continue;
+      for (const p of g.players) for (let i = 0; i < v.count; i++) {
+        const dx = v.x[i] - p.position[0], dz = v.z[i] - p.position[2], d = Math.hypot(dx, dz);
+        if (!(p.health > 0) || !(g.army.hp[i] > 0) || v.pose[i] || d > 30 || d < 1.5 || Math.abs(v.y[i] - p.position[1]) > 3 || s.game.world.covered(p.position[0], p.position[1] + 1.55, p.position[2], v.x[i], v.y[i] + 1.2, v.z[i])) continue;
+        looked++;
+        for (const h of g.people) {
+          const a = h.position[0] - p.position[0], b = h.position[2] - p.position[2], u = (a * dx + b * dz) / d;
+          if (u > 0.4 && u < d - 0.3 && Math.abs(a * dz - b * dx) / d < 0.45) {
+            // Later the men are everywhere. Whoever has got away lies low by then, and one shoots over them.
+            if (!shot) before++;
+            else if (h.mode !== 'hide') line++;
+            else continue;
+            names.add(h.id); break;
+          }
+        }
+      }
+    }
+    assert.ok(looked > 20, 'no man was in sight: ' + looked);
+    assert.equal(before, 0, 'before the first shot: ' + [...names]);
+    assert.ok(line / looked < 0.02, `${line} of ${looked}: ${[...names]}`);
+  });
+
+// He once spent half a minute within eight metres of the locked door, and then half a minute alone.
+test('from the locked door on it goes one way, alone: down, up, off, and somebody to meet', { skip: built ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
+  const { Session } = await import('../../src/lab/session.ts'), { levelFor } = await import('../../tools/lab/level.ts'), { person } = await import('../../tools/lab/person.ts');
+  const s = new Session({ mission: M.id, seed: 1, act: 'run', players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor(M.id))()), g = s.game.s, who = person(s.game, 1), v = g.army.view, p = g.players[0];
+  const { arrives, starts } = await import('../../src/shared/gust.ts');
+  let hit: [number, number] | undefined, moved = 0;
+  let snap = { tick: 0, players: g.players, soldiers: v, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups } as Parameters<typeof who.play>[0], locked = -1, down = -1, floor = 0, armed = -1, press = 0;
+  for (let t = 0; t < 30 * 150 && (armed < 0 || t < armed + 30 * 15); t++) {
+    const out = s.step([who.play(snap)], who.look);
+    snap = out.snapshot;
+    if (locked < 0 && out.events.some((e) => e.type === 'mission' && e.phase === 'run/locked')) locked = t;
+    if (g.acts.big?.step === 5 && p.floored) {
+      if (down < 0) {
+        const course = s.game.world.course!, i = course.piece('wing'), wave = course.def.pieces![i].fronts![0], at = starts(course, i, wave);
+        const distance = Math.hypot(at[0] - p.position[0], at[2] - p.position[2]);
+        assert.ok(course.age(i, g.time) - wave.t >= arrives(wave, distance), 'he fell before the front reached him');
+        hit = [p.position[0], p.position[2]];
+        down = t;
+      }
+      assert.equal(t, down + floor, 'the fall was interrupted');
+      assert.equal(p.stance, 'dive');
+      moved = Math.max(moved, Math.hypot(p.position[0] - hit![0], p.position[2] - hit![1]));
+      floor++;
+    }
+    if (armed < 0 && g.objective?.id === 'armed') armed = t;
+    let n = 0;
+    for (let i = 0; i < v.count; i++) if (/^line/.test(g.army.groups[g.army.group[i]] ?? '') && g.army.hp[i] > 0 && !v.pose[i] && g.army.rage[i] > 0) n++;
+    if (armed >= 0 && n > 2) press++;
+  }
+  assert.ok(moved > 1, 'the front did not carry his momentum into the fall');
+  assert.ok(floor >= 33, `only ${floor} ticks from the front to standing`);
+  assert.ok(locked >= 0 && down > locked && down - locked < 30 * 10, `locked ${locked}, down ${down}`);
+  // He falls, slides and gets up by himself now (bodies.ts): 0.8 s at least from where he lies still.
+  assert.ok(floor >= 24 && floor <= 75, `on the ground for ${floor} ticks`);
+  assert.ok(armed > 0 && armed - down < 30 * 9, `down ${down}, armed ${armed}`);
+  // Somebody whose friend has just been killed beside him may lose his temper on top of that, for a moment.
+  assert.ok(press < 30 * 15 * 0.15, `more than two of the line pressed him at once for ${press} ticks of ${30 * 15}`);
+});
+
+// Four of them once lay under the floor of building 4, among them the cartridges for the first fight.
+test('whatever lies about for the errand can be taken', { skip: built ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
+  const { Session } = await import('../../src/lab/session.ts'), { levelFor } = await import('../../tools/lab/level.ts');
+  const s = new Session({ mission: M.id, seed: 1, act: 'armed', players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor(M.id))()), w = s.game.world;
+  for (let t = 0; t < 10; t++) s.step([]);
+  const under = s.game.s.pickups.filter(({ position: [x, y, z] }) => ![0, 1, 2, 3, 4, 5, 6, 7].some((k) => {
+    const px = x + Math.cos(k * 0.785) * 1.5, pz = z + Math.sin(k * 0.785) * 1.5;
+    return !w.covered(px, w.groundHeight(px, pz, y + 0.8) + 1, pz, x, y + 0.16, z);
+  }));
+  assert.deepEqual(under.map((q) => `${q.reward} ${q.position.map((n) => n.toFixed(1))}`), []);
+});
+
+// In three of four games one drove off with three still in a fight, or the truck was a wreck before they had the cables.
+test('a crew gets its truck: nobody sits in it before it runs, nobody breaks it, and it waits for all of them, but not for ever', { skip: built ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
+  const { Session } = await import('../../src/lab/session.ts'), { levelFor } = await import('../../tools/lab/level.ts'), { enter } = await import('../../src/sim/vehicles.ts'), level = await levelFor(M.id);
+  const game = (act: string, crew: number) => {
+    const s = new Session({ mission: M.id, seed: 1, act, players: ['raghav', 'aadin', 'raghav', 'aadin'].slice(0, crew).map((character, id) => ({ id, character, name: '' })) } as never, level()), g = s.game, truck = g.s.vehicles.find((v) => v.tag === 'truck')!;
+    // They cannot be hurt here and stay where they are put.
+    const stay = (i: number, away: number) => { const p = g.s.players[i]; if (p.vehicle === null) p.position = [truck.position[0] - away, truck.position[1], truck.position[2] + 1]; p.health = 100; };
+    const run = (seconds: number, each: () => void) => { for (let t = 0; t < seconds * 30; t++) { each(); s.step([]); } };
+    return { g, truck, stay, run };
+  };
+  for (const act of ['armed', 'truck']) {
+    const { g, truck, stay, run } = game(act, 4);
+    run(1, () => stay(0, 2.4));
+    assert.equal(enter(g, g.s.players[0], false), false, `${act}: the doors are open`);
+    truck.health = 0;
+    run(0.2, () => stay(0, 2.4));
+    assert.ok(truck.health >= 300, `${act}: broken, ${truck.health}`);
+  }
+  // Alone everything is as it was.
+  { const { g, stay, run } = game('armed', 1); run(1, () => stay(0, 2.4)); assert.equal(enter(g, g.s.players[0], false), true); }
+  const { g, truck, stay, run } = game('drive', 4), all = (away: number) => () => [0, 1, 2, 3].forEach((i) => stay(i, i ? away : 2.4));
+  run(1, all(40));
+  assert.ok(enter(g, g.s.players[0]), 'it runs, and he cannot get in');
+  truck.health = 0;
+  run(5, all(40));
+  assert.ok(truck.throttleLocked && truck.health >= 440, `it does not wait, or it is a wreck: ${truck.health}`);
+  assert.ok(Math.hypot(g.s.objective!.target![0] - truck.position[0], g.s.objective!.target![2] - truck.position[2]) < 3, 'the others are not shown the truck');
+  // A wreck puts out whoever sat in it, and it runs again.
+  enter(g, g.s.players[0]);
+  // Two at the doors and one still on his way: it stands. All of them there: they are pulled in, and it goes.
+  run(1, () => [0, 1, 2, 3].forEach((i) => stay(i, i === 3 ? 20 : 2.4)));
+  assert.ok(truck.throttleLocked, 'it leaves one of them behind');
+  run(0.2, all(2.4));
+  assert.deepEqual(g.s.players.map((p) => p.vehicle), [truck.id, truck.id, truck.id, truck.id], 'not all of them sit in it');
+  assert.ok(!truck.throttleLocked, 'all sit in it, and it stands');
+  // Somebody who never comes holds up nobody for more than a minute.
+  const late = game('drive', 2);
+  late.run(1, () => { late.stay(0, 2.4); late.stay(1, 60); });
+  enter(late.g, late.g.s.players[0]);
+  late.run(55, () => { late.stay(0, 2.4); late.stay(1, 60); });
+  assert.ok(late.truck.throttleLocked, 'it leaves too early');
+  late.run(6, () => { late.stay(0, 2.4); late.stay(1, 60); });
+  assert.ok(!late.truck.throttleLocked, 'one man holds up everybody');
+  // Empty when the minute is over: it still takes along whoever stands beside it.
+  const free = game('drive', 3), near = () => [0, 1, 2].forEach((i) => free.stay(i, i ? 7 : 2.4));
+  free.run(65, near);
+  assert.ok(free.truck.throttleLocked, 'free for the first who comes, and the others stand beside it');
+  enter(free.g, free.g.s.players[0]);
+  free.run(0.2, near);
+  assert.deepEqual(free.g.s.players.map((p) => p.vehicle), [free.truck.id, free.truck.id, free.truck.id], 'one of three drives off alone');
+});

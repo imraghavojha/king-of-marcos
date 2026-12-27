@@ -33,11 +33,11 @@ Grooms, farriers in the weight room, washing on the climbing ropes, a chaplain i
 
 | They | Then |
 |---|---|
-| walk round the gym to the field | act 3, with the full cavalry. The stable can still be opened behind them, and that ends the charge |
+| walk round the gym to the field | the four saddled horses wait in the hall, and somebody says so. Nothing on the field begins without the ride |
 | shoot in the stable at once | the horses do the rest |
 | ride away | they may. Horn, dogs, other riders |
 | climb Blanco from outside by the garage | they start on the roof, at the banner, and have to come down |
-| go straight up to Holland | the officers ride after them. Same view at the top, with company |
+| go straight up to Holland | they may look. The mission goes on in the stable, where the marker stays |
 
 **New mechanics, at most two** (docs/references/mechanics.md): *a leg up* (13) onto the track and the roofs, and *the driverless truck* (7) with the groundsman's cart, against the line of riders.
 

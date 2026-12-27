@@ -1,0 +1,194 @@
+diff --git a/src/client/core/camera.ts b/src/client/core/camera.ts
+index 819f5baae8..fa88959257 100644
+--- a/src/client/core/camera.ts
++++ b/src/client/core/camera.ts
+@@ -348,6 +348,7 @@ export class ChaseCamera {
+     // The orbit needs the full recorded turn. Only treat it as an override
+     // of a guided impact while he is on his feet: during a catch that would
+     // also take away the wide view as the other hand reaches for him.
++    if (!again) this.elapsed = dt;
+     let input = this.pushed;
+     if (!again) {
+       const prev = this.previousLook;
+@@ -628,7 +629,8 @@ export class ChaseCamera {
+     const [heading, elevation] = this.steady.frame(dt,shown,this.down,falling && !riding,this.position,hand[0]+this.glance,hand[1]-this.bows,input[0],input[1],this.clearFall,jumped,ahead && !riding,grip,sidling,crowded && !riding);
+     this.glance = wrap(heading-hand[0]); this.bows = hand[1]-elevation; this.tip = this.lifted+this.bows;
+     camera.position.fromArray(this.position);
+-    camera.rotation.set(elevation, heading, cant * punch + (road?.roll ?? 0) + this.slant * (driving ? 0 : 1), 'YXZ');
++    const roll = cant * punch + (road?.roll ?? 0) + this.slant * (driving ? 0 : 1);
++    camera.rotation.set(elevation, heading, roll, 'YXZ');
+     const scope = SCOPED[player.weapon] ?? 0.72;
+     let fov = settings.fov * (1 + (scope - 1) * z) + 3 * this.pace + this.wider * (1 - z) + this.close * (17 - 6 * z) + (road ? road.wider : driving ? Math.min(8, speed * 0.3) : 0);
+     // A wall brought it in at once: then the picture grows wider for that moment, and he becomes larger little by little and not by a leap.
+@@ -638,29 +640,149 @@ export class ChaseCamera {
+     fov = mix(mix(fov, settings.fov, lies), Math.max(settings.fov, Math.min(fov, settings.fov + 8)) + this.blowLens.wider, blow);
+     fov += (Math.min(fov,48)-fov)*this.steady.closeUp;
+     let near = driving || down || lies || blow || this.apart > 0.05 || !world ? NEAR : Math.min(swims ? NEAR_WATER : Infinity, this.thin(dt, world, player, shown, hand[1] - this.bows, hand[0] + this.glance, fov));
++    const eye: Vec3 = [...this.position];
+     if (world && this.cleans) {
+       // What follows is only for the picture: where the lens would stand without it goes on by itself, or one would push the other.
+-      const eye: Vec3 = [this.position[0], this.position[1], this.position[2]]; this.widened = Math.max(this.widened - 25 * dt, 0); fov = Math.min(Math.max(fov, WIDEST), fov + this.widened); this.wider_ = 0; near = this.began = this.clean(dt, eye, world, near, shown, player, hand[1] - this.bows, hand[0] + this.glance, fov, driving, !driving && (player.aiming || z > 0.05)); camera.position.fromArray(eye); this.steady.remember(eye);
++      this.widened = Math.max(this.widened - 25 * dt, 0); fov = Math.min(Math.max(fov, WIDEST), fov + this.widened); this.wider_ = 0; near = this.began = this.clean(dt, eye, world, near, shown, player, hand[1] - this.bows, hand[0] + this.glance, fov, driving, !driving && (player.aiming || z > 0.05));
+       // Nearer to him for that he is not larger at once: the picture grows wider and narrows again within a second.
+       fov = Math.min(Math.max(fov, WIDEST), fov + this.wider_); }
+-    else this.steady.remember(this.position);
+     if (this.previousLook) { this.previousLook[2] = this.yaw; this.previousLook[3] = this.pitch; }
+     climbAim.delete(camera);
+     if (world && stunt?.kind === 'climb') {
+-      const climbing = this.climbView(camera, world, player, shown, stunt.on, fov);
++      const climbing = this.climbView(camera, world, player, shown, stunt.on, fov, eye);
+       if (climbing !== undefined) { fov = climbing; near = NEAR; }
+     }
++    if (world && this.cleans) {
++      const follow = !driving && !player.aiming && !climbAim.has(camera) && this.apart === 0;
++      if (this.travel(world,this.elapsed,shown,eye,heading,elevation,roll,camera,follow,fov)) near = NEAR;
++    } else this.lastDraw = undefined;
++    this.steady.remember(eye);
++    camera.position.fromArray(eye);
+     this.high = fov;
+     if (Math.abs(camera.fov - fov) > 0.01 || camera.near !== near) { camera.fov = fov; camera.near = near; camera.updateProjectionMatrix(); }
+     camera.updateMatrixWorld();
+   }
+ 
++  // clean(), a climb and the fall can each choose a new position in one
++  // picture. Budget their combined travel here, after the last choice. The
++  // uncorrected gun ray stays in this.position for the next simulation step.
++  private lastDraw?: { eye: Vec3; feet: Vec3; yaw: number; pitch: number; speed: number; moving: boolean };
++  private elapsed = 0;
++
++  private travel(world: World, dt: number, feet: Vec3, eye: Vec3, yaw: number, pitch: number,
++    roll: number, camera: THREE.PerspectiveCamera, follow: boolean, fov: number) {
++    const last = this.lastDraw;
++    const frame: NonNullable<typeof this.lastDraw> = this.lastDraw = { eye, feet: [...feet] as Vec3, yaw, pitch, speed: 0, moving: false };
++    if (!last) return false;
++    const step: Vec3 = [feet[0]-last.feet[0],feet[1]-last.feet[1],feet[2]-last.feet[2]];
++    const walk = Math.hypot(...step);
++    if (walk > 2.5) return false; // checkpoint or cut
++    const old = last.eye;
++    const from: Vec3 = [old[0]+step[0],old[1]+step[1],old[2]+step[2]];
++    const dx = eye[0]-from[0], dy = eye[1]-from[1], dz = eye[2]-from[2];
++    const gap = Math.hypot(dx,dy,dz), stride = Math.hypot(dx+step[0],dy+step[1],dz+step[2]);
++    const limit = 20*dt, far = Math.max(walk,24*dt);
++    if (gap <= limit && stride <= far && !last.moving) {
++      frame.speed = dt ? gap/dt : 0;
++      return false;
++    }
++
++    // Accelerate into the move and brake over its last metre. The first
++    // sphere travels with the player, the second stays in world space.
++    const speed = Math.min(20, Math.max(7,last.speed+120*dt), Math.sqrt(320*gap));
++    const distance = (a: Vec3,b: Vec3) => Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
++    const approach = (a: Vec3,b: Vec3,k: number): Vec3 =>
++      [mix(a[0],b[0],k),mix(a[1],b[1],k),mix(a[2],b[2],k)];
++    // Keep the previous shoulder until both the turn and the move can
++    // be made together. A chord through his back would lose him halfway.
++    const chest: Vec3 = [feet[0],feet[1]+1.15,feet[2]];
++    if (this.down) for (let i=0;i<3;i++) chest[i] = feet[i]+mix(this.down.hips[i],this.down.head[i],0.55);
++    const target: Vec3 = [...eye];
++    if (follow) {
++      const [a] = anglesTo(from,chest), [b] = anglesTo(eye,chest);
++      const before = Math.hypot(from[0]-chest[0],from[2]-chest[2]);
++      const wanted = Math.hypot(eye[0]-chest[0],eye[2]-chest[2]);
++      const reach = 1.45*dt;
++      const angle = a+Math.max(-reach,Math.min(reach,wrap(b-a)));
++      const r = Math.max(before-7*dt,Math.min(before+5*dt,wanted));
++      target[0] = chest[0]+Math.sin(angle)*r;
++      target[2] = chest[2]+Math.cos(angle)*r;
++      target[1] = Math.max(from[1]-5*dt,Math.min(from[1]+5*dt,eye[1]));
++    }
++    const remaining = distance(from,target);
++    const aim = approach(from,target,remaining ? Math.min(1,speed*dt/remaining) : 1);
++    const span = distance(old,aim);
++    if (span > far) {
++      // Project towards 'from' so that both limits still hold.
++      let lo = 0, hi = 1;
++      for (let i=0;i<9;i++) {
++        const t = (lo+hi)/2;
++        if (distance(old,approach(from,aim,t)) > far) hi = t;
++        else lo = t;
++      }
++      for (let i=0;i<3;i++) aim[i] = mix(from[i],aim[i],lo);
++    }
++
++    // A straight interpolation can cut a corner even when both ends
++    // are clear. Feel along the travel direction and around either side.
++    const clear = (p: Vec3) => !inside(world,p) && !sunk(world,chest,p);
++    const trapped = !clear(old);
++    const path = (p: Vec3) => {
++      const length = distance(old,p);
++      if (trapped || length < 0.001) return clear(p);
++      const ray: Vec3 = [(p[0]-old[0])/length,(p[1]-old[1])/length,(p[2]-old[2])/length];
++      return solidRay(world,old,ray,length+0.07,true) >= length+0.065 && clear(p);
++    };
++    let next = aim;
++    if (!path(aim)) {
++      let best = Infinity;
++      // Try sliding along the face, then a shorter step, then holding.
++      const tryStep = (p: Vec3) => {
++        const cost = distance(p,aim)+0.15*distance(p,chest);
++        if (cost >= best || distance(p,from)>limit || distance(p,old)>far || !path(p)) return;
++        best = cost;
++        next = p;
++      };
++      tryStep(old);
++      tryStep(from);
++      for (const t of [1,0.5]) {
++        const r = limit*t;
++        tryStep(approach(old,aim,t*0.8));
++        for (let i=0;i<3;i++) for (const sign of [-1,1]) {
++          const p: Vec3 = [...aim];
++          p[i] = old[i];
++          tryStep(p);
++          p[i] = from[i]+sign*r;
++          tryStep(approach(from,p,Math.min(1,r/(distance(p,from)||1))));
++        }
++      }
++    }
++    frame.speed = dt ? distance(from,next)/dt : 0;
++    frame.moving = distance(next,eye)>0.001;
++    for (let i=0;i<3;i++) eye[i] = next[i];
++    if (follow) {
++      // Hold the man inside the frame while the old shoulder catches up.
++      const [face,tilt] = anglesTo(eye,chest);
++      const half = Math.tan(fov*Math.PI/360);
++      const excess = (a: number,k: number) => Math.sign(a)*Math.max(0,Math.abs(a)-Math.atan(k*half));
++      yaw += excess(wrap(face-yaw),0.85);
++      pitch += excess(tilt-pitch,0.42);
++      const x = wrap(yaw-last.yaw), y = pitch-last.pitch;
++      const scale = Math.min(1,dt*Math.PI/2/(Math.hypot(x,y)||1));
++      frame.yaw = last.yaw + x*scale;
++      frame.pitch = last.pitch + y*scale;
++      frame.moving ||= Math.hypot(x,y)*(1-scale)>0.002;
++      camera.rotation.set(frame.pitch,frame.yaw,roll,'YXZ');
++    }
++    return frame.moving;
++  }
++
+   private readonly plane = new ClimbPlane();
+   private readonly axis = new Float32Array(3);
+ 
+   /** A climber's torso follows the slope. The hand and gun keep their
+    * original ray. Only the picture moves around the drawn body. */
+-  private climbView(camera: THREE.PerspectiveCamera, world: World, player: PlayerState, shown: Vec3, line: number, fov: number) {
++  private climbView(camera: THREE.PerspectiveCamera, world: World, player: PlayerState, shown: Vec3, line: number, fov: number, eye: Vec3) {
+     const course = world.course, plane = this.plane;
+     if (!course || !plane.read(course, line, shown, this.drawTick)) return;
+     plane.orient(0);
+@@ -683,8 +805,7 @@ export class ChaseCamera {
+     chest[0] += z*shift;
+     chest[2] -= x*shift;
+     const distance = Math.max(0.1, solidRay(world, chest, ray, 3.98, true)-0.18);
+-    const eye: Vec3 = [chest[0]+distance*ray[0], chest[1]+distance*ray[1], chest[2]+distance*ray[2]];
+-    camera.position.fromArray(eye);
++    for (let i=0;i<3;i++) eye[i] = chest[i]+distance*ray[i];
+ 
+     // Fit his body and the sight line in one picture. Leave the reticle on
+     // the target even when the camera must look between him and the target.
+@@ -822,6 +943,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
+ 
+   /** A checkpoint can replay the very same piece and hit ID. Forget the old fall and the player's override of that one shot. */
+   resetImpacts() {
++    this.lastDraw = undefined;
+     this.previousLook = undefined;
+     this.steady = new Steady();
+     this.sliding = 0;

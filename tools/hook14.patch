@@ -1,0 +1,384 @@
+diff --git a/src/client/characters/players/boarding.ts b/src/client/characters/players/boarding.ts
+index ad4a15741c..4ffe0de422 100644
+--- a/src/client/characters/players/boarding.ts
++++ b/src/client/characters/players/boarding.ts
+@@ -72,6 +72,7 @@ export class Boarding {
+   private duration = 0;
+   private car = -1;
+   private entering = false;
++  private thrown = 0;
+   private door = -1;
+   private readonly route = new Doorway();
+   private readonly start = new Pose();
+@@ -88,16 +89,36 @@ export class Boarding {
+     this.previous = id;
+     const oldSlot = this.slot;
+     if (id !== null) this.slot = ctx.snapshot?.vehicles.find(v=>v.id===id)?.occupants.indexOf(p.id) ?? -1;
+-    if (ctx.film?.active || p.floored || p.stance === 'dead' || p.stance === 'downed' || p.aiming || p.stunt || p.swimming) {
++    if (ctx.film?.active || p.stance === 'dead' || p.stance === 'downed' || p.aiming || p.stunt || p.swimming) {
+       this.elapsed = -1; return;
+     }
+-    if (last === undefined || last === id) return;
++    if (last === undefined || last === id) {
++      if (p.floored && !this.thrown) this.elapsed = -1;
++      return;
++    }
+     this.elapsed = -1;
+     if (last !== null && id !== null) return;
+     this.entering = id !== null;
+     this.car = id ?? last!;
+     const car = vehicles.car(this.car), seat = car?.spec.seats[this.entering ? this.slot : oldSlot];
+-    if (!car || !seat || seat.pose !== 'sit' || car.wrecked || Math.abs(car.speed) > 5) return;
++    if (!car || !seat || seat.pose !== 'sit' || car.wrecked) return;
++    this.thrown = 0;
++    if (p.floored) {
++      if (this.entering || !seat.door || car.kind === 'bus') return;
++      // The exit has already released the wheel. Start from the last visible hip,
++      // even if the physical fall is already under way outside the door.
++      group.updateMatrix();
++      this.source.fromArray(pose.p).applyMatrix4(group.matrix);
++      point.fromArray(p.position).applyMatrix4(local.copy(car.body).invert());
++      if (Math.abs(point.x) > 3 || Math.abs(point.z) > car.spec.size[2] / 2 + 1) return;
++      this.thrown = Math.sign(point.x) || Math.sign(seat.hip[0]) || -1;
++      this.rotation.copy(group.quaternion);
++      this.start.copy(pose);
++      this.elapsed = 0;
++      this.duration = 0.12;
++      return;
++    }
++    if (Math.abs(car.speed) > 5) return;
+     const boat = car.kind === 'glassBoat';
+     if (!boat && (!seat.door || !car.has(seat.door) || car.kind === 'bus')) return;
+     this.door = seat.door ? car.part(seat.door) : -1;
+@@ -122,6 +143,12 @@ export class Boarding {
+     this.duration = (boat ? 0.36 : 0.42) + route.approach/5.4;
+   }
+ 
++  private place(group: Group, mount: Object3D, draw: Pose) {
++    group.position.copy(hip).sub(point.fromArray(draw.p).applyQuaternion(group.quaternion));
++    group.updateMatrix(); shift.copy(group.matrix).multiply(local.copy(this.saved).invert());
++    mount.position.applyMatrix4(shift); mount.quaternion.premultiply(spin.setFromRotationMatrix(shift));
++  }
++
+   /** Separate pose buffer so legs placed here never feed back into a step on the next frame. */
+   show(dt: number, s: Shown, rig: Rig, pose: Pose, group: Group, mount: Object3D): Pose {
+     if (this.elapsed < 0) return pose;
+@@ -130,9 +157,27 @@ export class Boarding {
+     if (!car || car.wrecked || this.elapsed >= this.duration) { this.elapsed = -1; return pose; }
+     const route = this.route, u = this.elapsed/this.duration, t = this.entering ? u : 1-u;
+     const k = clamp((t*route.length-route.approach)/Math.max(0.01,route.length-route.approach));
+-    const seat = smooth(0,0.93,k), blend = this.entering ? seat : 1-seat;
++    const seat = smooth(0,0.93,k), blend = this.thrown ? smooth(0,1,u) : this.entering ? seat : 1-seat;
+     group.updateMatrix(); this.saved.copy(group.matrix);
+     this.destination.fromArray(pose.p).applyMatrix4(group.matrix);
++    if (this.thrown) {
++      // Keep moving with the cab while the shoulders lead the hips over the sill.
++      // Join the live falling pose and its velocity before the first landing.
++      const draw = this.draw, turn = Math.sin(Math.PI*u);
++      for (let i=0;i<BONES*4;i+=4) qblend(draw.local,i,this.start.local,i,pose.local,i,blend);
++      for (const b of [B.spine1,B.spine2,B.chest]) {
++        qeuler(q,0,-this.thrown*0.16,-0.12,-this.thrown*0.16);
++        qblend(draw.local,b*4,draw.local,b*4,q,0,turn);
++      }
++      rig.solve(draw);
++      hip.copy(this.source).addScaledVector(axis.set(0,0,-1).transformDirection(car.body),car.speed*this.elapsed);
++      hip.lerp(this.destination,1-(1-u)**1.35);
++      hip.y += 0.12*turn;
++      spin.copy(group.quaternion);
++      group.quaternion.copy(this.rotation).slerp(spin,blend); group.rotateY(-this.thrown*0.56*turn);
++      this.place(group, mount, draw);
++      return draw;
++    }
+     route.at(t,hip).applyMatrix4(car.body);
+     if (this.entering) hip.lerp(this.destination,smooth(0.65,1,k));
+     else hip.lerp(this.destination,smooth(0.33,1,u));
+@@ -147,9 +192,7 @@ export class Boarding {
+     // Turn to back into the opening before sitting down. Carry the weapon mount with the body.
+     spin.copy(group.quaternion);
+     group.quaternion.copy(this.rotation).slerp(spin,smooth(0,1,u));
+-    group.position.copy(hip).sub(point.fromArray(draw.p).applyQuaternion(group.quaternion));
+-    group.updateMatrix(); shift.copy(group.matrix).multiply(local.copy(this.saved).invert());
+-    mount.position.applyMatrix4(shift); mount.quaternion.premultiply(spin.setFromRotationMatrix(shift));
++    this.place(group, mount, draw);
+     local.copy(group.matrix).invert();
+     if (!s.simple && this.door >= 0 && k < 0.89 && car.has(car.model.parts[this.door].name)) {
+       const part = car.model.parts[this.door], S = route.side < 0 ? 'L' : 'R', hand = B[`hand${S}`];
+diff --git a/src/client/characters/players/ejection.test.ts b/src/client/characters/players/ejection.test.ts
+new file mode 100644
+index 0000000000..bc25d2e94a
+--- /dev/null
++++ b/src/client/characters/players/ejection.test.ts
+@@ -0,0 +1,38 @@
++import assert from 'node:assert/strict';
++import test from 'node:test';
++import { Group, Matrix4, Vector3 } from 'three/webgpu';
++import type { ClientContext } from '../../core/context.ts';
++import { vehicles } from '../../vehicles/api.ts';
++import type { Car } from '../../vehicles/car.ts';
++import { SPECS } from '../../vehicles/specs.ts';
++import type { Shown } from './animator.ts';
++import { Boarding } from './boarding.ts';
++import { Pose, type Rig } from './skeleton.ts';
++
++test('the moving pickup loses its driver over four steps with his shoulders turning out', () => {
++  const id = 91, car = { spec: SPECS.pickup, kind: 'pickup', speed: 7, body: new Matrix4() } as unknown as Car;
++  vehicles.cars.set(id, car);
++  try {
++    const ctx = { snapshot: { vehicles: [{ id, occupants: [0] }] } } as unknown as ClientContext;
++    const s = { state: { id: 0, vehicle: id, position: [-0.48, 0.15, 0.2] } } as Shown;
++    const b = new Boarding(), group = new Group(), mount = new Group(), pose = new Pose();
++    const rig = { solve(p: Pose) { p.p.set(p.root); } } as Rig;
++    group.position.fromArray(car.spec.seats[0].hip);
++    b.before(ctx, s, group, pose);
++    const prev = group.position.clone(), at = new Vector3();
++    Object.assign(s.state, { vehicle: null, floored: 24, position: [-1.58, 0, 0.2] });
++    let turn = 0;
++    for (let step = 0; step < 5; step++) {
++      b.before(ctx, s, group, pose);
++      group.position.set(-1.58 - step * 0.18, 0.83, 0.2 - step * 7 / 30);
++      group.quaternion.identity();
++      const draw = b.show(1 / 30, s, rig, pose, group, mount);
++      at.fromArray(draw.p).applyQuaternion(group.quaternion).add(group.position);
++      assert.ok(at.distanceTo(prev) < 0.65, `step ${step}: ${at.distanceTo(prev)} m`);
++      turn = Math.max(turn, group.quaternion.y);
++      prev.copy(at);
++    }
++    assert.ok(turn > 0.16);
++    assert.ok(Math.abs(at.x + 2.30) < 0.001 && Math.abs(group.quaternion.y) < 0.001);
++  } finally { vehicles.cars.delete(id); }
++});
+diff --git a/src/sim/players.ts b/src/sim/players.ts
+index a0b424db75..4bf965512c 100644
+--- a/src/sim/players.ts
++++ b/src/sim/players.ts
+@@ -418,10 +418,18 @@ export function playerTick(g: Game, i: number) {
+   world.crew = g.s.players;
+   const bare = !world.course && !world.boxes.length && !world.ground && !world.lot && !world.ladders?.length && !world.boats?.length && !world.under;
+   // Online there can be none, or some that come late. Each belongs to a tick, and so does the ground under it.
++  let ground = world;
++  if (lay) {
++    const door = `car/through/${p.id}`, id = g.s.counters[door];
++    if (id !== undefined) {
++      if (g.s.time - g.s.counters[`car/left/${p.id}`] <= 4) ground = world.withoutCar(id);
++      else delete g.s.counters[door];
++    }
++  }
+   const moves = inOtherHands(p) ? [f] : (k.moves ?? [f]);
+   moves.forEach((move) => {
+     if (world.course) p.clock = ownTick(p.clock, g.s.time, world.course, p.position);
+-    stepWithReaction(p, move, bare ? { ...flatWorld, crew: world.crew } : world, p);
++    stepWithReaction(p, move, bare ? { ...flatWorld, crew: world.crew } : ground, p);
+   });
+   // What has thrown him in this step was the ground, the piece or the push of a mission (bodies.ts). Everybody is told, and he is left alone until he stands.
+   if (p.floored && !lay && p.vehicle === null) thrown(g, p);
+diff --git a/src/sim/specialists.ts b/src/sim/specialists.ts
+index f2853eafab..0f287a6956 100644
+--- a/src/sim/specialists.ts
++++ b/src/sim/specialists.ts
+@@ -1,5 +1,7 @@
+ import { THICK } from '../shared/trunks.ts';
+ import { strike } from '../shared/movement.ts';
++import { hurl } from '../shared/bodies.ts';
++import { gait } from '../shared/gait.ts';
+ import type { Game } from './index.ts';
+ import type { PlayerState, Vec3 } from '../shared/types.ts';
+ import { WEAPONS } from '../shared/constants.ts';
+@@ -310,17 +312,37 @@ export function specialStrike(g: Game, i: number, p: PlayerState, o: Vec3): bool
+         if (p.health > 0) hookOn(g, i, p);
+         break;
+       }
+-      exit(g, p);
++      const car = p.vehicle === null ? undefined : s.vehicles[p.vehicle], goes = car && car.kind !== 'glassBoat' ? ([...car.velocity] as Vec3) : undefined;
++      const seat = car?.occupants.indexOf(p.id) ?? -1, inside = p.position;
++      const side = car && (o[0] - car.position[0]) * Math.cos(car.yaw) - (o[2] - car.position[2]) * Math.sin(car.yaw) > 0 ? 1 : -1;
++      exit(g, p, side);
+       hurt(g, p, 11, o, false, true);
+-      const pulled = p.position;
+-      for (let k = 0; k < 16; k++) {
+-        const X = pulled[0] - (0.22 * dx) / d,
+-          Z = pulled[2] - (0.22 * dz) / d;
+-        if ((X - o[0]) ** 2 + (Z - o[2]) ** 2 < 1 || g.world.blocked(X, pulled[1], Z, 0.3, 1.6)) break;
+-        pulled[0] = X;
+-        pulled[2] = Z;
+-      }
+-      strike(p, (-dx / d) * 6, (-dz / d) * 6);
++      const x = o[0] - p.position[0],
++        z = o[2] - p.position[2],
++        far = Math.max(0.1, Math.hypot(x, z)),
++        // He lands and slides before the hookman, not behind him.
++        jerk = Math.min(6, Math.max(2, (far - 0.6) * 1.15));
++      if (goes && gait.on) {
++        // Out of the seat over the sill, with the speed the car has, and the rope jerks him to its side. The rest is a fall like any other.
++        // At the near door the first step is just to the sill. The pull itself
++        // clears the rest in three ticks. Preserve the safe exit chosen for a
++        // blocked door, a pull across the cab, a bed rider or a different mount.
++        if (car && (car.kind === 'pickup' || car.kind === 'sedan' || car.kind === 'suburban') &&
++            seat === (side < 0 ? 0 : 1) && p.position !== inside) {
++          const nx = side * Math.cos(car.yaw), nz = -side * Math.sin(car.yaw);
++          const reach = (p.position[0] - inside[0]) * nx + (p.position[2] - inside[2]) * nz;
++          const pull = (x * nx + z * nz) * jerk / far;
++          const X = inside[0] + nx * 0.44, Z = inside[2] + nz * 0.44;
++          if (reach > 0.44 && pull > 4 && Math.abs(p.position[1] - inside[1]) < 0.4 &&
++              !g.world.withoutCar(car.id).blocked(X, inside[1], Z, 0.31, 1.75) && !g.world.covered(X, inside[1] + 1, Z, p.position[0], p.position[1] + 1, p.position[2])) {
++            p.position = [X, inside[1], Z];
++            s.counters[`car/through/${p.id}`] = car.id;
++          }
++        }
++        p.velocity = goes;
++        hurl(p, [(x / far) * jerk, 1.6, (z / far) * jerk]);
++        p.reloading = false;
++      } else strike(p, (x / far) * jerk, (z / far) * jerk, 0, 18);
+       took(g, p);
+       break;
+     }
+diff --git a/src/sim/vehicles.ts b/src/sim/vehicles.ts
+index 1405efe05e..c834385d3a 100644
+--- a/src/sim/vehicles.ts
++++ b/src/sim/vehicles.ts
+@@ -147,10 +147,10 @@ function onBoat(v: Car, p: PlayerState, seat: number) {
+  * If somebody is there already, or a wall, a parked car or a drop, he takes the next door, on his own side first. Any place without a wall is
+  * the last way out, as it always was. Null: there is none.
+  */
+-function beside(g: Game, p: PlayerState, v: Car, seat: number): Vec3 | null {
++function beside(g: Game, p: PlayerState, v: Car, seat: number, firstSide?: 1 | -1): Vec3 | null {
+   const h = handling[v.kind], W = g.world, sin = Math.sin(v.yaw), cos = Math.cos(v.yaw), [vx, vy, vz] = v.position;
+   // The first seat is on the left, the second on the right, two rows. On the bus everybody uses its left side, one behind the other.
+-  const own = v.kind !== 'bus' && seat % 2 ? 1 : -1, rows = v.kind === 'bus' ? [0, -0.8, -1.6, -2.4] : h.length > 1.3 ? [0, -0.8, 0.8, -1.6] : [0, -0.7];
++  const own = firstSide ?? (v.kind !== 'bus' && seat % 2 ? 1 : -1), rows = v.kind === 'bus' ? [0, -0.8, -1.6, -2.4] : h.length > 1.3 ? [0, -0.8, 0.8, -1.6] : [0, -0.7];
+   const first = rows[(v.kind === 'bus' ? seat : seat >> 1) % rows.length], fores = [first, ...rows.filter((r) => r !== first)];
+   const at = (side: number, fore: number): Vec3 => {
+     const x = vx + side * (h.width + 0.58) * cos - fore * sin, z = vz - side * (h.width + 0.58) * sin - fore * cos;
+@@ -171,7 +171,8 @@ function beside(g: Game, p: PlayerState, v: Car, seat: number): Vec3 | null {
+   for (const side of [own, -own]) { const to = at(side, 0); if (!W.blocked(...to, 0.31, 1.75)) return to; }
+   return null;
+ }
+-export function exit(g: Game, p: PlayerState) {
++/** The hook pulls him to its side. An ordinary exit still uses his own door. */
++export function exit(g: Game, p: PlayerState, firstSide?: 1 | -1) {
+   if (p.vehicle === null) return;
+   const v = g.s.vehicles[p.vehicle],
+     h = handling[v.kind];
+@@ -191,7 +192,7 @@ export function exit(g: Game, p: PlayerState) {
+     p.velocity = [0, 0, 0];
+     return;
+   }
+-  p.position = beside(g, p, v, Math.max(0, index)) ?? p.position;
++  p.position = beside(g, p, v, Math.max(0, index), firstSide) ?? p.position;
+   p.vehicle = null;
+   p.stance = 'stand';
+   p.velocity = [0, 0, 0];
+diff --git a/src/sim/world.ts b/src/sim/world.ts
+index dc47364e22..697bd4289b 100644
+--- a/src/sim/world.ts
++++ b/src/sim/world.ts
+@@ -337,6 +337,13 @@ export class World implements MovementWorld {
+     return this.lot?.overlap(x, y, z, r, 1.5)?.home.id ?? -1;
+   }
+   boats?: readonly VehicleState[];
++  /** An open door is passable for its rider alone. This short-lived view shares
++   * the map without removing the vehicle from anyone else's collision checks. */
++  withoutCar(id: number): World {
++    const view: World = Object.create(this);
++    view.boats = this.boats?.filter((v) => v.id !== id);
++    return view;
++  }
+   crew?: MovementWorld['crew'];
+   deckAt(x: number, y: number, z: number) {
+     if (this.boats)
+diff --git a/tests/sim/hook.test.ts b/tests/sim/hook.test.ts
+index d0c45373c1..f170585905 100644
+--- a/tests/sim/hook.test.ts
++++ b/tests/sim/hook.test.ts
+@@ -188,3 +188,92 @@ test('his own machine drags him exactly as the host does, and it survives the wi
+   run(g, 50);
+   assert.equal(g.s.players[0].position[2], z);
+ });
++/** A hookman beside the road and somebody with a friend at hand, so that it is the short pull. */
++function torn(car: { yaw: number; speed?: number } | null, side: 1 | -1) {
++  const g = new Game(config(3, 2), { mission: arena({ weapons: ['pistol'], setup: [...(car ? [{ vehicle: 'pickup' as const, at: [0, 0, 0] as Vec3 }] : []), { spawn: { unit: 'hookman', at: [side * 7, 0, 0], yaw: (side * Math.PI) / 2, count: 1, fixed: true } }] }) });
++  const [p, q] = g.s.players;
++  g.s.army.delay.fill(0);
++  q.position = [0, 0, 5];
++  if (car) {
++    g.s.vehicles[0].yaw = car.yaw;
++    p.vehicle = 0;
++    p.stance = 'driving';
++    g.s.vehicles[0].occupants.push(p.id);
++  }
++  const way: Vec3[] = [], down: number[] = [];
++  let before: Vec3 = [...p.position], at = -1;
++  const hp = p.health;
++  for (let t = 0; t < 260 && (at < 0 || t < at + 90); t++) {
++    before = [...p.position];
++    run(g, 1);
++    if (at < 0 && p.health < hp) { at = t; way.push(before); }
++    if (at >= 0) { way.push([...p.position]); down.push(p.floored ?? 0); }
++  }
++  assert.ok(at >= 0, 'he caught him');
++  assert.equal(g.s.hook, null, 'the short pull');
++  return { g, p, way, down, steps: way.slice(1).map((b, i) => Math.hypot(b[0] - way[i][0], b[1] - way[i][1], b[2] - way[i][2])) };
++}
++test('whoever is torn out of a car comes out on the side of the hookman, flies, lands and gets up: no leap', () => {
++  for (const side of [1, -1] as const) for (const yaw of [0, Math.PI]) {
++    const { p, way, down, steps } = torn({ yaw }, side), what = `side ${side} yaw ${yaw} ` + steps.slice(0, 30).map((n) => n.toFixed(2)).join(' ');
++    assert.equal(p.vehicle, null);
++    assert.ok(way[1][0] * side > 0.9, 'out on his side: ' + way[1][0]);
++    // The first step is the one through the door.
++    assert.ok(Math.max(...steps.slice(1)) < 0.5, what);
++    assert.ok(Math.max(...way.map((w) => w[1])) > 0.08, 'he flies');
++    assert.ok(down.some((n) => n > 0) && down.at(-1) === 0, 'he lies, and stands again: ' + down.join(' '));
++    const far = way.at(-1)![0] * side;
++    assert.ok(far > 2.2 && far < 6.6, 'towards him and not past him: ' + far);
++  }
++});
++test('on foot the short pull drags him stumbling, not in one leap', () => {
++  const { p, way, steps } = torn(null, 1);
++  assert.ok(Math.max(...steps) < 0.5, steps.slice(0, 30).map((n) => n.toFixed(2)).join(' '));
++  assert.ok(way.at(-1)![0] > 1.2 && way.at(-1)![0] < 6, String(way.at(-1)![0]));
++  assert.equal(p.floored ?? 0, 0);
++});
++test('torn out of a car that goes: he takes its speed along, comes down once and is not set anywhere', () => {
++  for (const speed of [6, 12]) for (const from of [4, 5, 7]) {
++    const g = new Game(config(3, 2), { mission: arena({ weapons: ['pistol'], setup: [{ vehicle: 'pickup' as const, at: [0, 0, from] as Vec3 }, { spawn: { unit: 'hookman', at: [7, 0, 0], yaw: Math.PI / 2, count: 1, fixed: true } }] }) });
++    const [p, q] = g.s.players, v = g.s.vehicles[0];
++    g.s.army.delay.fill(0);
++    q.position = [0, 0, 9];
++    p.vehicle = 0; p.stance = 'driving'; v.occupants.push(p.id);
++    const way: Vec3[] = [], hp = p.health, down: number[] = [];
++    let at = -1, before: Vec3 = [...p.position], went = 0;
++    for (let t = 0; t < 400 && (at < 0 || t < at + 110); t++) {
++      // The driver holds this speed until the hook has him.
++      if (at < 0) { v.speed = speed; v.velocity = [0, 0, -speed]; }
++      if (at < 0 && v.position[2] < -5) v.position[2] = from;
++      if (at < 0) {
++        q.position = [-3, 0, v.position[2]];
++        // He aims well: at whatever speed, the hook is where the car is.
++        g.s.army.aimX[0] = p.position[0] + (v.velocity[0] / 30);
++        g.s.army.aimZ[0] = p.position[2] + (v.velocity[2] / 30);
++      }
++      before = [...p.position];
++      run(g, 1);
++      if (at < 0 && p.vehicle === null) { at = t; went = -v.velocity[2]; way.push(before); }
++      if (at >= 0) { way.push([...p.position]); down.push(p.floored ?? 0); }
++    }
++    const steps = way.slice(1).map((b, i) => Math.hypot(b[0] - way[i][0], b[1] - way[i][1], b[2] - way[i][2]));
++    const what = `${speed} m/s from ${from}: ` + steps.map((n) => n.toFixed(2)).join(' ');
++    assert.ok(at >= 0 && p.health < hp, 'torn out, the short pull: ' + what);
++    // The first step is the one through the door. After it nothing faster than the car and the rope together.
++    assert.ok(Math.max(...steps.slice(1)) < Math.hypot(went, 6) / 30 + 0.05, what);
++    // What the rope adds to the speed of the car is one jerk of 6 m/s at most, whichever way it points.
++    assert.ok(Math.hypot(way[3][0] - way[2][0], way[3][2] - way[2][2] + went / 30) * 30 < 6.3, 'he keeps the speed of the car: ' + what);
++    assert.ok(down.some((n) => n > 0) && down.at(-1) === 0 && p.velocity.every((n) => Math.abs(n) < 0.1), 'he lies still and stands again: ' + down.join(' '));
++  }
++});
++
++test('pulled through the near door, the driver crosses the sill in four ticks', () => {
++  for (const yaw of [0, Math.PI]) {
++    const side = yaw === 0 ? -1 : 1;
++    const { way, steps } = torn({ yaw }, side);
++    assert.ok(steps[0] < 0.5, `first step through the door: ${steps[0]} m`);
++    for (let j = 1; j <= 4; j++)
++      assert.ok(way[j][0] * side > way[j - 1][0] * side, `tick ${j}: ${way[j][0]}`);
++    assert.ok(way[4][0] * side > 1.45);
++  }
++});

@@ -40,6 +40,8 @@ export function fleeing(g: Game, i: number, p: PlayerState) {
   if (x * Math.sin(p.yaw) + z * Math.cos(p.yaw) > FACES * Math.hypot(x, z)) return 0;
   return (x * p.velocity[0] + z * p.velocity[2]) / Math.max(0.3, Math.hypot(x, z));
 }
+/** Does he run away from this man, so that it is a chase and no fight? */
+export const runsFrom = (g: Game, i: number, p: PlayerState) => fleeing(g, i, p) > fit(FLEES);
 /** His pace, given the one he would have. */
 export function chase(g: Game, i: number, p: PlayerState, d: number, pace: number) {
   const s = g.s,

@@ -79,6 +79,27 @@ SPECIAL = {  # warnings and set pieces
  'falconer.call': ('fr', ['Va, ma belle ! Trouve-les !'], 'Go, my beauty! Find them!'),
  'whisper.archivist': ('it', ['Silentium. Silentium. Legimus.', 'Quis est? Quis est inter libros?', 'Audio te. Audio te respirare.'], 'I hear you breathing.'),
 }
+# He has thrown his weapon down and speaks to whoever stands in front of him, so in the only words of theirs he knows. Under a second and a half, and nothing about the story.
+BEG = {
+ P: ['Please, no!', 'Don\'t! Don\'t!', 'Mercy! Mercy!', 'I have nothing!', 'No, no, please!'],
+ B: ['Don\'t!', 'I yield!', 'Look, it\'s down!', 'All right! All right!', 'Enough! Enough!'],
+ O: ['I yield, I yield!', 'See? Empty hands!', 'Wait! Wait!', 'Please, don\'t!', 'It\'s down! Look!'],
+ G: ['I\'m not a soldier!', 'Here, take it!', 'No, no, no!', 'Please! My hands!', 'Stop! I\'m done!'],
+ H: ['I yield!', 'It\'s down, it\'s down!', 'Don\'t shoot!', 'Quarter! Quarter!', 'Please, not here!'],
+}
+for c, ts in BEG.items(): ARMY[c][1]['beg'] = (ts, 'Please, no!')
+ENGLISH = {'beg'}
+# Two who have not noticed anybody and are quarrelling, low, so that the others do not wake. (who, what), 2 to 4 seconds. Spoken by army.py.
+ARGUE = {
+ P: [[(0, 'That\'s my blanket.'), (1, 'It was mine yesterday.')], [(0, 'You snore.'), (1, 'I pray.'), (0, 'You snore.')], [(0, 'You took the big half.'), (1, 'There is no big half.')]],
+ B: [[(0, 'You owe me two.'), (1, 'One. I paid you one.')], [(0, 'It\'s your watch.'), (1, 'It was my watch last night.')], [(0, 'You said turn left.'), (1, 'I said wait.')]],
+ O: [[(0, 'You fed him twice.'), (1, 'He was hungry twice.')], [(0, 'That\'s my saddle.'), (1, 'Then you carry it.')], [(0, 'You left the gate open.'), (1, 'You left it open.')]],
+ G: [[(0, 'It\'s crooked.'), (1, 'The floor is crooked.')], [(0, 'Where is the hammer?'), (1, 'You had the hammer.')], [(0, 'Measure it again.'), (1, 'I measured it twice.')]],
+ H: [[(0, 'Stand up straight.'), (1, 'I am straight.')], [(0, 'You were late.'), (1, 'The bell was late.')], [(0, 'Give me the lamp.'), (1, 'Say please.'), (0, 'No.')]],
+}
+def shorts():
+    """{ id: (who, text) } of what army.py speaks: line 3 of the pilgrims' .beg is `pilgrims.beg.30`, as generate.py would call its first take of it."""
+    return {**{f'{c}.beg.{i}0': (c, t) for c, ts in BEG.items() for i, t in enumerate(ts)}, **{f'{c}.argue.{i}0': (c, ' '.join(t for _, t in q)) for c, qs in ARGUE.items() for i, q in enumerate(qs)}}
 PLAYER = {  # plain, useful, never a joke
  'reload': ['Reloading!', 'I\'m reloading, cover me.'], 'down': ['I\'m down! Over here!', 'I\'m hit bad, I need help.'], 'revive': ['Come on, get up. I got you.', 'You\'re okay. On your feet.'],
  'grenade': ['Grenade out!', 'Fire in the hole!'], 'behind': ['Behind you!', 'Behind us, behind us!'], 'horse': ['Horses! Horses coming!'], 'roof': ['On the roof!', 'Up top, look up!'], 'arrows': ['Arrows! Get inside!'], 'empty': ['I\'m out!'], 'collapse': ['It\'s coming down! Move, move!'],

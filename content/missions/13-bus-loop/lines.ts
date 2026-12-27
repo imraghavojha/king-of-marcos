@@ -1,3 +1,5 @@
+import type { Voices } from '../../../src/sim/voices.ts';
+
 const say = (speaker: string, line: string) => ({ speaker, line });
 export const lines = {
   // Rain
@@ -27,6 +29,7 @@ export const lines = {
   seat: say('driver', 'That’s my seat. The garage is that way.'),
   idleTower: say('driver', 'Top deck! It’s going to put that bridge down on the top deck!'),
   bridge: say('raghav', 'It’s aiming at us. That whole bridge is aiming at us.'),
+  hurt: say('student', 'He’s hurt, and it’ll come down right on him! Get him back from the wall!'),
   hook: say('driver', 'There’s the eye. Get my cable on it and I’ll do the rest!'),
   fire: say('student', 'That was for the car.'),
   winch: say('driver', 'I need that iron eye, and somebody’s winding it up! Get him off that winch!'),
@@ -42,4 +45,14 @@ export const lines = {
   late: say('driver', 'My sister’s got a van. She’ll get the others. Go!'),
   spare: say('driver', 'I’ve got the keys to another one. Don’t ask.'),
   idleOut: say('driver', 'Tower Hall. Down Comanche, left on Woods.'),
+};
+
+/** Whose mouth it comes out of where the name alone does not say it, see src/sim/voices.ts. */
+export const voices: Voices = {
+  'Is it a real bus?': 'ballroom',
+  'We thought you were them.': 'jackson',
+  'I am not leaving the car. Okay. I’m leaving the car.': 'deck',
+  'That was for the car.': 'deck',
+  'He’s hurt, and it’ll come down right on him! Get him back from the wall!': 'wall*',
+  'There’s one on the door! There’s one on the DOOR!': 'rider*',
 };

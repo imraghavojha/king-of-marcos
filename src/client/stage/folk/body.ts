@@ -1,3 +1,5 @@
+import { Reaction, type Surroundings } from '../../characters/motion/reaction.ts';
+import type { Vec3 } from '../../../shared/types.ts';
 import type * as T from 'three/webgpu';
 import { clamp, ease, qblend, qeuler, qinvmul, qmul, qturn, rotate, smooth, wrap, type Flat } from '../../characters/players/maths.ts';
 import { BONES, FACE, FACES, FRAME, STORED, type Clip, type GripName, type Motion, type Who } from './data.ts';
@@ -21,12 +23,15 @@ const SIDED = new Set(['phoneFilm', 'phoneCall', 'bag', 'child', 'hugA', 'hugB',
 /** Two steps with each foot instead of one before they begin again. */
 const TWICE = new Set(['panic', 'hasten', 'urge', 'lookBack']);
 const PAIRS = [[6, 13], [7, 14], [8, 15], [9, 16], [10, 17], [11, 18], [12, 19], [20, 24], [21, 25], [22, 26], [23, 27]];
+/** How far chest and hips turn against each other: freely, and what is left after that. Radians, 30 and 12 degrees. */
+const FREE = 0.52, REST = 0.21;
 const HANDS = new Set([9, 10, 11, 12, 40, 41, 42, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 16, 17, 18, 19, 43, 44, 45, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74]);
 
 const t0 = new Float32Array(4), t1 = new Float32Array(4), t2 = new Float32Array(4), v0 = new Float32Array(3), ONE = Float32Array.of(0, 0, 0, 1);
 
 /** What somebody should be doing right now. mind.ts decides it, a body carries it out. */
 export interface Wish {
+  duckPhase?: number;
   clip: string;
   /** Arms from another clip, for example a phone held up while walking. */
   arms: string | null;
@@ -82,6 +87,11 @@ export class Body {
   private look = { yaw: 0, pitch: 0, on: 0, eye: 0, up: 0 };
   private blink = 0;
   private sway = { x: 0, z: 0, vx: 0, vz: 0 };
+  private readonly reaction = new Reaction();
+  react(field: Surroundings | undefined, at: Vec3, yaw: number, dt: number) {
+    this.reaction.step(field, at, yaw, this.seed, dt, 0, true);
+  }
+  get bracing() { return this.reaction.lower > 0.15; }
   private flinch = 9;
   private hit = 0;
   private readonly seed: number;
@@ -148,8 +158,10 @@ export class Body {
     if (clip !== this.clip) {
       const both = this.clip?.at === 'move' && clip.at === 'move';
       if (this.clip) {
-        this.from.set(this.local);
-        this.fromRoot.set(this.root);
+        // From what the clips alone made of them. The finished pose has the look over the shoulder, the posture and the lean in it already, and
+        // they come on top again below: whoever changed clips three times in a second was wound up like a spring, by a hundred degrees.
+        this.from.set(this.bare);
+        this.fromRoot.set(this.bareRoot);
         this.fading = this.fade = both ? 0.25 : wish.fade;
       }
       // From one run into another the same foot stays in front. What happens once begins at the beginning.
@@ -160,7 +172,7 @@ export class Body {
     }
     // A step covers as much ground as the body does, so shoes hold the floor at any speed and height.
     this.phase += clip.stride ? (speed * dt) / (Math.abs(clip.stride) * this.tall) : (dt * (clip.loop ? 0.86 + (this.seed % 29) / 100 : 1)) / clip.seconds;
-    this.sample(clip, this.phase, this.local, 0, STORED - 1, this.root);
+    this.sample(clip, wish.duckPhase ?? this.phase, this.local, 0, STORED - 1, this.root);
     if (this.mirrored) this.mirror();
     if (arms) {
       this.arms = arms;
@@ -180,6 +192,8 @@ export class Body {
       for (let j = 0; j < STORED; j++) qblend(this.local, j * 4, this.from, j * 4, this.local, j * 4, k);
       for (let c = 0; c < 3; c++) this.root[c] = this.fromRoot[c] + (this.root[c] - this.fromRoot[c]) * k;
     }
+    this.bare.set(this.local);
+    this.bareRoot.set(this.root);
     if (!wish.still) this.posture(clip);
     // A bang goes through the whole body: knees, back, shoulders, then the head turns. It dies away within a second.
     this.flinch += dt;
@@ -196,6 +210,20 @@ export class Body {
       for (const i of [1, 2, 3]) this.bend(i, -0.13 * jolt);
       this.lift(6, -0.2 * jolt);
       this.lift(13, 0.2 * jolt);
+    }
+    const r = this.reaction;
+    // Seated people can fold over their laps without sinking through the seat.
+    if (r.tip || r.turn || r.roll) {
+      if (clip.at === 'move' || clip.at === 'stand') {
+        const d = Math.max(0, r.drop - 0.075 * jolt);
+        this.root[1] -= d;
+        const angle = Math.acos(1 - d / 0.9);
+        for (const i of [20, 24]) {
+          this.bend(i, angle); this.bend(i + 1, -2 * angle); this.bend(i + 2, angle);
+        }
+      }
+      qeuler(t0, 0, r.turn / 3, -Math.max(0, r.tip - jolt * 0.34) / 3, r.roll / 3);
+      for (const i of [1, 2, 3]) qmul(this.local, i * 4, t0, 0, this.local, i * 4);
     }
     this.leaned = ease(this.leaned, wish.lean ?? 0, 5, dt);
     if (Math.abs(this.leaned) > 0.004) for (const i of [1, 2, 3]) this.bend(i, -this.leaned / 3);
@@ -219,6 +247,20 @@ export class Body {
     this.bend(15, 0.022 * a * one);
   }
   private readonly kept: Flat = new Float32Array(BONES * 4);
+  /** The pose of the clips, before anything of this person's own comes on top. */
+  private readonly bare: Flat = new Float32Array(BONES * 4);
+  private readonly bareRoot: Flat = new Float32Array(3);
+  /** A back turns so far against the hips and no further, however many reasons there are to turn. Gently from FREE on, never beyond FREE + REST. */
+  private unwind() {
+    const { local } = this;
+    qmul(t0, 0, local, 4, local, SPINE2 * 4);
+    t2.set(local.subarray(CHEST * 4, CHEST * 4 + 4));
+    qmul(t1, 0, t0, 0, t2, 0);
+    const a = wrap(2 * Math.atan2(t1[1], t1[3])), most = Math.abs(a);
+    if (most <= FREE) return;
+    const back = -Math.sign(a) * (most - FREE - REST * (1 - Math.exp((FREE - most) / REST))) / 2;
+    for (const i of [SPINE2, CHEST]) this.tip(i, 0, back, 0);
+  }
 
   /** The same clip seen in a mirror. */
   private mirror() {
@@ -378,6 +420,7 @@ export class Body {
         qmul(local, i * 4, t0, 0, t2, 0);
       }
     }
+    if (!wish.still) this.unwind();
     for (let i = 0; i <= CHEST; i++) this.joint(i);
     for (const [i, share, tilt] of [[NECK, 0.55, 0.4], [HEAD, 1, 1]] as const) {
       this.joint(i);
@@ -387,6 +430,14 @@ export class Body {
       qblend(q, i * 4, q, i * 4, t0, 0, l.on * (i === HEAD ? 0.88 : 0.6));
       qinvmul(local, i * 4, q, this.motion.parent[i] * 4, q, i * 4);
     }
+    const r = this.reaction;
+    if (r.away || r.nod) {
+      for (const i of [NECK, HEAD]) {
+        qeuler(t0, 0, r.away * 0.48, -r.nod * 0.5, 0);
+        qmul(local, i * 4, t0, 0, local, i * 4);
+        this.joint(i);
+      }
+    }
     for (const e of EYES) qeuler(local, e * 4, l.eye * l.on, l.up * l.on, 0);
     for (let i = HEAD + 1; i < BONES; i++) this.joint(i);
     let moved = false;
@@ -395,6 +446,12 @@ export class Body {
       this.reached[side] = ease(this.reached[side], goal ? 1 : 0, 6, dt);
       if (goal && this.reached[side] > 0.01) {
         this.stretch(t, side, goal, this.reached[side]);
+        moved = true;
+      } else if (!goal && !this.holds && (r.guard > 0.001 || r.spread > 0.001 || r.rail > 0.001)) {
+        const sign = side ? 1 : -1, h = HEAD * 3, k = this.tall;
+        if (!side && r.rail > 0.01) this.stretch(t, side, r.hand, r.rail);
+        else if (r.spread > r.guard) this.stretch(t, side, [sign * 0.58 * k, 1.04 * k, -0.24 * k], r.spread);
+        else this.stretch(t, side, [(p[h] + sign * 0.115) * k, (p[h + 1] + 0.10) * k, (p[h + 2] - 0.19) * k], r.guard);
         moved = true;
       }
     });
