@@ -3,6 +3,8 @@ import test from 'node:test';
 import { registerHooks } from 'node:module';
 import { Game } from '../../src/sim/index.ts';
 import type { Checkpoint } from '../../src/sim/index.ts';
+import { recover } from '../../src/sim/recovery.ts';
+import { Field } from '../../src/sim/land.ts';
 import { problems } from '../../src/sim/population.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { seeker } from '../../tools/lab/players.ts';
@@ -32,6 +34,28 @@ function start(players = 1, act?: string, seed = 5) {
   if (act) { g.runtime.act({ goto: act }); stand(g, act === 'motel' ? [2690, -32.1, -404] : act === 'out' ? [2590, -31.7, -411] : act === 'gate' ? [2500, -30.8, -411] : act === 'stall' ? [2560, -31.1, -407] : [2380, -28.1, -366]); hold(g, 0.1); }
   return g;
 }
+test('a recovery route through the ramp stops at the concrete before a soldier needs moving out', () => {
+  const g = start(1, 'out'), { land, world } = g, a = g.s.army, b = a.view;
+  const x = 2707.5, z = -422.5, y = world.groundHeight(x, z, -31.7);
+  const i = b.count;
+  g.runtime.act({ spawn: { unit: 'levy', at: [x, y, z], fixed: true } });
+  assert.equal(b.count, i + 1);
+  // The street map leads straight south through the fill of the new ramp (four, seed 1).
+  const goal: Vec3 = [x, y, -435.5], field = new Field();
+  field.fill(land, land.near(goal, 2), x, goal[2], 0, 0, 0);
+  g.crowd.near[i] = 0;
+  g.crowd.flows[0].field = field;
+  a.rail[i] = 7;
+  a.railTo[i] = land.at(x, y, z);
+  assert.ok(field.cost[a.railTo[i]] > 0);
+  for (let t = 0; t < 60 && a.rail[i]; t++) {
+    recover(g, i, goal, true);
+    assert.ok(!world.blocked(b.x[i], b.y[i], b.z[i], 0.28, 1.66), `step ${t} at ${b.x[i]}, ${b.z[i]}`);
+  }
+  assert.ok(b.z[i] < z - 0.2 && b.z[i] > -423.3);
+  assert.equal(a.rail[i], 0);
+});
+
 /** Out of the truck and to a place, one beside the other. */
 function stand(g: Game, at: Vec3) {
   for (const v of g.s.vehicles) v.occupants = [];
