@@ -5,6 +5,54 @@ import { ChaseCamera, CLIMBS } from './camera.ts';
 import { follow } from './fallen.ts';
 import { newMotion } from '../../shared/movement.ts';
 
+for (const aiming of [false,true]) test(`on a tipped climb the head and hips stay in the middle 80 percent, aiming=${aiming}`, async () => {
+  const { World } = await import('../../sim/world.ts'), { Course, toWorld } = await import('../../shared/course.ts');
+  const { course: flyover } = await import('../../../content/missions/02-toll-road/flyover.ts');
+  const world = new World(), course = new Course(flyover);
+  world.install(course);
+  const span = course.piece('span'), line = flyover.lines!.findIndex(l => l.id === 'slab');
+  course.state.starts[span] = 1738;
+  course.state.starts[course.piece('truck')] = 1972;
+  // Film 02-toll-road 20261227-002519. Tick, feet, look, aim, then the
+  // drawn head, chest, left and right shoulders and hips in world coordinates.
+  const track = [
+    [2199.68,[2622.2214,-22.9778,-428.1152],[-4.2619,-0.542],false,[[2623.1809,-21.7878,-428.048],[2622.8759,-22.2506,-428.0674],[2623.0894,-22.0949,-428.2381],[2623.0501,-22.0775,-427.8617]]],
+    [2226,[2623.0847,-22.8767,-428.0525],[-4.2619,-0.542],false,[[2623.9264,-21.5849,-428.0234],[2623.659,-22.0789,-428.0345],[2623.8415,-21.8984,-428.2131],[2623.8268,-21.8936,-427.835]]],
+    [2275.61,[2623.1409,-22.8018,-428.094],[-4.2619,-0.6696],false,[[2623.9831,-21.5087,-428.0788],[2623.7147,-22.0021,-428.0812],[2623.8905,-21.8118,-428.2676],[2623.8891,-21.8188,-427.888]]],
+    [2339.84,[2623.5586,-22.1362,-428.4409],[-4.823,0.1257],false,[[2624.3891,-20.8215,-428.4165],[2624.1372,-21.3236,-428.4377],[2624.3222,-21.1279,-428.6226],[2624.311,-21.1439,-428.2432]]],
+    [2402.75,[2623.231,-22.6953,-428.156],[-4.8226,-0.6666],false,[[2624.0831,-21.3754,-428.1665],[2623.8153,-21.8694,-428.1646],[2623.9936,-21.6688,-428.3597],[2623.9945,-21.6913,-427.9801]]],
+    [2470.79,[2623.5339,-22.2139,-428.407],[-4.8226,-0.67],false,[[2624.3619,-20.9221,-428.352],[2624.0974,-21.418,-428.3721],[2624.3096,-21.2296,-428.5469],[2624.3053,-21.2234,-428.1718]]],
+    [2534,[2624.4441,-20.7925,-428.2656],[-4.8236,0.071],true,[[2625.2682,-19.4689,-428.2966],[2625.0176,-19.9726,-428.2966],[2625.2704,-19.7354,-428.4779],[2625.0396,-19.7229,-428.3156]]],
+  ] as const;
+  const chase = new ChaseCamera(), eye = new PerspectiveCamera(56,16/9,0.08,800);
+  const player = {id:0, position:[0,0,0], velocity:[0,0,0], health:100, stance:'mantle',
+    vehicle:null, aiming:false, weapon:'pistol', motion:newMotion(), yaw:0} as import('../../shared/types.ts').PlayerState;
+  for (const [tick,feet,look,aim,points] of track) {
+    if (aim !== aiming) continue;
+    course.now = Math.ceil(tick);
+    player.position = [...feet];
+    player.aiming = aim;
+    player.stunt = {kind:'climb', on:line, t:60, n:0, u:2, face:look[0]};
+    chase.guide = {at:toWorld(course.poseAt(span,tick),[0,0.8,-4.5]), pull:0.9, wider:7, back:0.8};
+    [chase.yaw,chase.pitch] = look;
+    chase.strikes(course,tick,player.position,1/60);
+    chase.update(1/60,player,player.position,world,eye);
+    if (aim) {
+      const { aimPoint, climbAim, direction } = await import('./aim.ts'), { eyeHeight } = await import('../../shared/movement.ts');
+      const hit = aimPoint(world,undefined,0,chase.position,direction(chase.yaw+chase.glance,chase.pitch-chase.tip),
+        [feet[0],feet[1]+eyeHeight(player)-0.09,feet[2]]);
+      const target = new Vector3(...hit).project(eye);
+      assert.deepEqual(climbAim.get(eye),hit);
+      assert.ok(Math.max(Math.abs(target.x),Math.abs(target.y)) < 1, 'the crosshair left the frame');
+    }
+    for (const point of points) {
+      const v = new Vector3(...point).project(eye);
+      assert.ok(Math.max(Math.abs(v.x),Math.abs(v.y)) <= 0.8 && Math.abs(v.z) <= 1,
+        `tick ${tick}: ${v.x},${v.y},${v.z}`);
+    }
+  }
+});
+
 /** Somebody beside a siege tower that stands at the origin with its front towards -z. Where does the lens end up? */
 function behind(z: number, yaw: number, anim = 0): number[] {
   const camera = new ChaseCamera(), at = [0.6, 0, z] as [number, number, number];

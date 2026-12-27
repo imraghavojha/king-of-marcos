@@ -2,6 +2,9 @@ import { leafRay } from './leaves.ts';
 import type { SoldierView, Vec3 } from '../../shared/types.ts';
 import type { World } from '../../sim/world.ts';
 
+/** A sloping climb can put the gun's target off centre in the finished picture. */
+export const climbAim = new WeakMap<object, Vec3>();
+
 export const direction = (yaw: number, pitch: number): Vec3 => [-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
 
 export function anglesTo(from: Vec3, to: Vec3): [yaw: number, pitch: number] {

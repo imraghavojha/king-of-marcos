@@ -1,5 +1,6 @@
 import type { World } from '../../../sim/world.ts';
 import type { PlayerState, Vec3, VehicleState } from '../../../shared/types.ts';
+import { ClimbPlane } from './climb-plane.ts';
 import { Vaults } from './vaults.ts';
 import { TICK_RATE } from '../../../shared/constants.ts';
 import { WEAPON_STATS } from '../../../shared/weapons.ts';
@@ -45,6 +46,7 @@ function bare(world: World, x: number, y: number, z: number) {
 
 /** What one player is doing this frame, already smoothed. */
 export interface Shown {
+  /** The tick used to draw moving pieces between snapshots. */ climbTick?: number;
   state: PlayerState;
   simple?: boolean;
   recovering?: boolean;
@@ -158,6 +160,7 @@ export class Animator {
   private act: { clip: Clip; t: number } | null = null;
 
   /** Hanging, climbing, being swept away and held by a hand. */
+  private readonly plane = new ClimbPlane();
   readonly stunts = new Stunts(); readonly vaults = new Vaults(this.stunts.hands); private stunt: StuntKind | null = null; private readonly doing: StuntFrame = { kind: 'hang', time: 0, part: 0, side: 0, rise: 0, armed: false, slope: 0, out: 0, up: 0, shift: 0, top: 9, look: 0, lift: 0, deep: 0 }; private along = 0; private alongOn = -1; private gone = 0; private gunOut = 0; private lift = 0; private steep = 0; private reachOut = 0; private gives = 0; private fell = 0; private rises = 0; private springs = 0; private tucks = 0; private towed = false; private haul = 0; private cock = 0; private bring = 0;
   /** The thing off the street: how much of it is in the hand rather than at the belt, and which hand. */
   readonly junk = { hand: 'L' as Side, held: 0 };
@@ -301,6 +304,9 @@ export class Animator {
     this.towed = !driving && stance !== 'dead' && !p.swimming && ((p.hooked !== undefined && stance !== 'downed') || (p.draggedBy !== undefined && stance === 'downed'));
     const landed = this.drop.step(dt, s, world, this.yaw, !this.deck.on && !this.towed && !s.recovering);
     const st = !driving && stance !== 'dead' && stance !== 'downed' && p.stunt && p.stunt.kind !== 'rise' && !(p.stunt.kind === 'borne' && (p.stunt.t > ROLLED || (this.mode !== 'borne' && Math.hypot(p.velocity[0], p.velocity[2]) < 2.5))) && !(p.stunt.kind === 'swept' && world?.course?.def.lines?.[p.stunt.on]?.foot) ? p.stunt : null, kind = this.stunt = st && st.kind !== 'skid' ? st.kind : null, mode = kind ? kind : st ? 'slide' : this.towed ? (p.hooked !== undefined ? 'hooked' : 'hauled') : p.floored && !driving ? 'floored' : driving ? (s.seat!.pose === 'ride' ? 'ride' : s.seat!.pose === 'stand' ? 'ground' : 'drive') : stance === 'dead' ? 'dead' : stance === 'downed' ? 'downed' : p.swimming ? 'swim' : stance === 'mantle' ? (p.motion?.action === 'ladder' ? 'ladder' : p.motion?.action === 'climb' ? 'mantle' : 'vault') : stance === 'slide' ? 'slide' : landed ? 'ground' : stance === 'dive' ? (p.motion?.action === 'roll' ? 'roll' : 'dive') : stance === 'air' ? 'air' : s.helping && speed < 0.6 ? 'revive' : 'ground';
+    const slope = kind === 'climb' && world?.course && this.plane.read(world.course, st!.on, s.position, s.climbTick) ? this.plane : undefined;
+    const transfer = !!slope !== !!this.doing.plane || (slope && this.alongOn !== st!.on);
+    this.doing.plane = slope;
     this.water.step(dt, s, world?.waterHeight?.(s.position[0], s.position[2]) ?? -Infinity, mode);
     let leaps = false; if (mode !== this.mode) {
       const was = this.mode; this.mode = mode; leaps = (was === 'air' && mode === 'ground') || (was === 'ground' && mode === 'air'); this.jolt(mode === 'slide' || mode === 'dive' || mode === 'vault' || mode === 'mantle' ? 0.17 : mode === 'roll' ? 0.08 : mode === 'swept' ? 0.24 : mode === 'hang' && was !== 'pull' ? 0.13 : kind || STUNT.has(was) ? 0.2 : was === 'air' ? 0.1 : 0.22);
@@ -315,6 +321,8 @@ export class Animator {
     }
     // The simulation goes up stairs in jumps. The feet stay where they are in the world and the hips follow smoothly.
     if (mode === 'ground' && Math.abs(climbed) < 0.45) { const jump = Math.sign(climbed) * Math.max(0, Math.abs(climbed) - (0.55 * speed * dt + 0.004)); if (jump) { for (const f of this.feet) f.ground -= jump; this.sink = clamp(this.sink - jump, -0.5, 0.4); } }
+    // Leaving a bed for a slab can change both the plane and the holds without changing stunt kind.
+    if (transfer) { this.jolt(0.17); this.handOver = true; }
     this.clock += dt; this.calm = ease(this.calm, s.lowered && !driving && stance !== 'downed' && stance !== 'dead' ? 1 : 0, 7, dt); this.idle(dt, s, speed);
     // Lower the rifle while the hands are still taking weight. The physical
     // solver blends back to this grip, then the legs are free for a full step.
@@ -347,7 +355,7 @@ export class Animator {
     if (driving) this.yaw = s.seat!.pose === 'stand' ? this.yaw : 0;
     else if (mode === 'dead') { /* stays as he fell */ }
     else if (this.towed) { const o = s.other, dx = o ? o[0] - s.position[0] : -Math.sin(this.yaw), dz = o ? o[2] - s.position[2] : -Math.cos(this.yaw), turn = p.hooked !== undefined ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz); this.yaw += wrap(turn - this.yaw) * (1 - Math.exp(-9 * dt)); }
-    else if (kind) this.yaw += wrap(st!.face - this.yaw) * (1 - Math.exp(-(kind === 'leap' ? 9 : 16) * dt));
+    else if (kind) this.yaw += wrap((slope?.yaw ?? st!.face) - this.yaw) * (1 - Math.exp(-(kind === 'leap' ? 9 : 16) * dt));
     else if (!ground && mode !== 'air') this.yaw += wrap((speed > 1.5 && (mode === 'dive' || mode === 'roll' || mode === 'slide') ? Math.atan2(-this.vx, -this.vz) : s.yaw) - this.yaw) * (1 - Math.exp(-18 * dt));
     else if (recorded) { this.swung = clamp(wrap(this.walk!.yaw - this.yaw) * inv, -11, 11); this.yaw = this.walk!.yaw; this.turning = false; this.angle = 0; this.back = false; }
     else if (speed > 0.35 && !this.stays || mode === 'air') {
@@ -531,6 +539,10 @@ export class Animator {
       qeuler(q0, 0, mix(clamp(this.headAt, -1.7, 1.7) + drift, clamp(wrap(this.glanceYaw - this.yaw), -1.35, 1.35), this.glance) + this.peril.away * (1 - s.zoom) + this.shock.away * (1 - 0.7 * s.zoom) + this.ride.shake + this.reaction.away + cheek * 0.10 * this.side + (body ? body.head[1] * this.side : 0), mix(this.headUp * 0.9 + nodding, this.glancePitch, this.glance) - nod - this.ducks - this.peril.nod * (1 - 0.8 * s.zoom) - this.shock.nod - this.ride.nod - this.reaction.nod - cheek * 0.05 + (body ? body.head[0] : 0), -cheek * 0.2 * this.side + this.roll * 0.2 + neck + tip + (body ? body.head[2] * this.side : 0));
       if (moving && !whole && away.on) { spun(q1, away.turns, 6, 0.8); qmul(q0, 0, q1, 0, q0, 0); }
       if (kind) { const chest = Math.atan2(-2 * (pose.q[B.chest * 4] * pose.q[B.chest * 4 + 2] + pose.q[B.chest * 4 + 3] * pose.q[B.chest * 4 + 1]), 1 - 2 * (pose.q[B.chest * 4] ** 2 + pose.q[B.chest * 4 + 1] ** 2)) * -1, turned = clamp(wrap(this.headAt - chest), -1.25, 1.25); qeuler(q0, 0, chest + turned, clamp(this.headUp + (kind === 'held' ? 0.45 : 0), -0.9, 0.8), 0); }
+      if (slope) {
+        qeuler(q1, 0, clamp(this.headAt, -0.65, 0.65), 0.96 + clamp(this.headUp, -0.36, 0.28), 0);
+        qmul(q0, 0, slope.rotation, 0, q1, 0);
+      }
       qblend(q1, 0, pose.q, B.head * 4, q0, 0, looks * mix(1, 0.85, this.sprint)); qblend(q2, 0, pose.q, B.chest * 4, q1, 0, 0.42); rig.place(pose, B.neck, q2, 0); rig.joint(pose, B.neck); rig.place(pose, B.head, q1, 0); rig.joint(pose, B.head);
     }
     qeuler(pose.local, B.eyeL * 4, this.eyeX, this.eyeY, 0); pose.local.copyWithin(B.eyeR * 4, B.eyeL * 4, B.eyeL * 4 + 4);
@@ -772,6 +784,7 @@ export class Animator {
     }
     // How far the lip still is above his feet while he goes up.
     let high = 0; if (course && (kind === 'pull' || kind === 'lift' || kind === 'held')) { const e = course.edge(st.on); high = clamp(e.a[1] + e.ty * st.u - s.position[1], 0, HANG + 0.4); }
+    d.plane?.orient(this.yaw);
     this.stunts.show(kind, rig, base, d, dt, high, this.gone); return 1 - this.gunOut;
   }
 

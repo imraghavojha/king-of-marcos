@@ -1,4 +1,6 @@
 import type * as THREE from 'three/webgpu';
+import { ClimbPlane } from '../characters/players/climb-plane.ts';
+import { rotate } from '../characters/players/maths.ts';
 import { eyeHeight } from '../../shared/movement.ts';
 import { depthAt, lensDip } from '../../shared/under.ts';
 import { sway } from '../../shared/stunts.ts';
@@ -10,7 +12,7 @@ import { arm, blocks, CHARGE, gap, HORSE, touches, whole } from './near.ts';
 import { Steady } from './steady.ts';
 import { DriveEye } from '../vehicles/view.ts';
 import type { World } from '../../sim/world.ts';
-import { direction, solidRay as solid } from './aim.ts';
+import { aimPoint, anglesTo, climbAim, direction, solidRay as solid } from './aim.ts';
 import { kickCurve, SIGNATURES } from '../combat/signatures.ts';
 import { settings } from './settings.ts';
 import { awnings } from './awnings.ts';
@@ -641,9 +643,57 @@ export class ChaseCamera {
       fov = Math.min(Math.max(fov, WIDEST), fov + this.wider_); }
     else this.steady.remember(this.position);
     if (this.previousLook) { this.previousLook[2] = this.yaw; this.previousLook[3] = this.pitch; }
+    climbAim.delete(camera);
+    if (world && stunt?.kind === 'climb') {
+      const climbing = this.climbView(camera, world, player, shown, stunt.on, fov);
+      if (climbing !== undefined) { fov = climbing; near = NEAR; }
+    }
     this.high = fov;
     if (Math.abs(camera.fov - fov) > 0.01 || camera.near !== near) { camera.fov = fov; camera.near = near; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
+  }
+
+  private readonly plane = new ClimbPlane();
+  private readonly axis = new Float32Array(3);
+
+  /** A climber's torso follows the slope. The hand and gun keep their
+   * original ray. Only the picture moves around the drawn body. */
+  private climbView(camera: THREE.PerspectiveCamera, world: World, player: PlayerState, shown: Vec3, line: number, fov: number) {
+    const course = world.course, plane = this.plane;
+    if (!course || !plane.read(course, line, shown, this.drawTick)) return;
+    plane.orient(0);
+    const v = this.axis;
+    rotate(v, 0, plane.rotation, 0, 0, 1.2, 0.25 - plane.gap);
+    const chest: Vec3 = [...shown];
+    for (let i = 0; i < 3; i++) chest[i] += this.down ? mix(this.down.hips[i], this.down.head[i], 0.56) : v[i];
+
+    // Keep the gun's target, including when he looks down the ramp from
+    // under its lip. Stand back on the free side of the plane.
+    const origin: Vec3 = [player.position[0], player.position[1]+eyeHeight(player)-0.09, player.position[2]];
+    const target = aimPoint(world, this.army ?? undefined, DEATH, this.position,
+      direction(this.yaw+this.glance, this.pitch-this.tip), origin);
+    const [yaw,pitch] = anglesTo(chest,target);
+    rotate(v, 0, plane.rotation, 0, 0, 0, 1);
+    const x = Math.sin(yaw), z = Math.cos(yaw), along = x*v[0]+z*v[2];
+    const lift = Math.min(1.38, Math.max(-pitch, Math.atan2(-along,v[1]) + 0.14));
+    const ray: Vec3 = [x*Math.cos(lift), Math.sin(lift), z*Math.cos(lift)];
+    const shift = 0.42*this.zoom*this.shoulder;
+    chest[0] += z*shift;
+    chest[2] -= x*shift;
+    const distance = Math.max(0.1, solidRay(world, chest, ray, 3.98, true)-0.18);
+    const eye: Vec3 = [chest[0]+distance*ray[0], chest[1]+distance*ray[1], chest[2]+distance*ray[2]];
+    camera.position.fromArray(eye);
+
+    // Fit his body and the sight line in one picture. Leave the reticle on
+    // the target even when the camera must look between him and the target.
+    const [face,tilt] = anglesTo(eye,target);
+    const gap = tilt+lift, body = Math.atan2(0.85,distance);
+    const half = Math.max(0,(Math.abs(gap)-body)*0.5);
+    const turn = Math.sign(gap)*half;
+    camera.rotation.set(turn-lift,face,0,'YXZ');
+    climbAim.set(camera,target);
+    const need = Math.min(1.25,half+body);
+    return Math.min(108,Math.max(fov,360/Math.PI*Math.atan(Math.tan(need)/0.75)));
   }
 
   /** What hit him, until half a second after he is up again: a car or a horse. It stays in the picture and does not fade, see near.ts. */

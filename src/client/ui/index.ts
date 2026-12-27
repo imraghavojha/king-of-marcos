@@ -1,4 +1,5 @@
 import './style.css';
+import { climbAim } from '../core/aim.ts';
 import * as THREE from 'three/webgpu';
 import { ANIMS } from '../../shared/constants.ts';
 import type { UseAction } from '../../shared/types.ts';
@@ -92,6 +93,14 @@ export function create(): ClientModule {
       // Hands are down during a truce. Nothing on screen should suggest otherwise.
       const calm = (!!snapshot.weaponsLowered && !me.aiming) || !!snapshot.players.find((p) => p.id === me.id)?.unarmed;
       cross.style.opacity = alive && me.vehicle === null && !me.reloading && !calm ? '1' : '0';
+      const sight = climbAim.get(ctx.camera);
+      if (sight) {
+        at.fromArray(sight).project(ctx.camera);
+        cross.style.left = `${50 + 50*at.x}%`;
+        cross.style.top = `${50 - 50*at.y}%`;
+      } else if (cross.style.left) {
+        cross.style.left = cross.style.top = '';
+      }
       ticks[0].style.left = `${-gap - 8}px`; ticks[1].style.left = `${gap}px`; ticks[2].style.top = `${-gap - 8}px`; ticks[3].style.top = `${gap}px`;
 
       const text = armed && alive ? `${me.ammo}|${me.reserve}` : '';

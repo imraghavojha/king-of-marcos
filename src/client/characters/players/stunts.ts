@@ -1,5 +1,6 @@
 import { HANG, OFF, hands as REACH } from '../../../shared/stunts.ts';
 import type { StuntKind } from '../../../shared/stunts.ts';
+import type { ClimbPlane } from './climb-plane.ts';
 import { B, BONES } from './data.ts';
 import { clamp, ease, mix, qaxis, qblend, qeuler, qmul, qturn, rotate, smooth, type Flat } from './maths.ts';
 import type { Pose, Rig } from './skeleton.ts';
@@ -13,6 +14,7 @@ const SIDES = ['L', 'R'] as const, q = new Float32Array(4), r = new Float32Array
 interface Hold { x: number; y: number; fx: number; fy: number; tx: number; ty: number; t: number; took: number; wait: number }
 const newHold = (): Hold => ({ x: 0, y: 0, fx: 0, fy: 0, tx: 0, ty: 0, t: 1, took: 0.3, wait: 0 });
 export interface StuntFrame {
+  plane?: ClimbPlane;
   /** climb: the bar he braces himself against, both ends in the body's frame, and metres per second at which the floor carries him forwards. See `rail` in shared/course.ts. */ rail?: Flat; rush?: number; /** Which of the four he is: no two brace themselves alike. */ who?: number;
   /** Swept down a river: metres the water stands above his feet. 0 everywhere else. */ deep: number;
   /** swept: how the line carries him, see `as` in shared/course.ts. */ as?: 'rungs' | 'aloft';
@@ -123,6 +125,7 @@ export class Stunts {
   /** Hand over hand up a wall, a pipe or rubble: opposite hand and foot move together, and the hips go from side to side over the foot that carries. */
   climb(rig: Rig, pose: Pose, f: StuntFrame, dt: number) {
     if (f.rail) { this.brace(rig, pose, f, dt); return; }
+    if (f.plane) { this.scramble(rig, pose, f, f.plane); return; }
     this.pull += f.rise * dt / 0.62; const beat = this.pull * Math.PI * 2, going = clamp(Math.abs(f.rise) / 0.4), sway = Math.sin(beat) * going; this.effort = 0.35 + going * 0.4 + (f.armed ? 0.2 : 0);
     pose.root[0] = sway * 0.05; pose.root[1] = 0.02 * Math.cos(beat * 2) * going; pose.root[2] = 0.02; qeuler(q, 0, sway * 0.12 + (f.armed ? 0.5 : 0), -0.05, sway * 0.08); pose.local.set(q, 0); qeuler(r, 0, -sway * 0.05, 0.02, -sway * 0.06); for (const b of [B.spine1, B.spine2, B.chest]) pose.local.set(r, b * 4); rig.solve(pose, 0, B.chest + 1);
     for (const S of SIDES) {
@@ -131,6 +134,45 @@ export class Stunts {
       const [fy, fl] = at(S === 'L' ? 0 : 0.5), [hy, hl] = at(S === 'L' ? 0.5 : 0), foot = S === 'L' ? B.footL : B.footR;
       rig.joint(pose, foot - 2); rig.reach(pose, foot - 2, foot - 1, foot, 'leg', S, s * 0.15, 0.34 + fy * going, -OFF + 0.15 + fl * 0.07 * going, s * 0.75, 0.45, -0.8); qeuler(q, 0, -s * 0.35, 0.3, 0); rig.place(pose, foot, q, 0); rig.joint(pose, foot); rig.joint(pose, foot + 1);
       const want = 1.66 + (S === 'L' ? 0.08 : -0.04) + hy * going, over = smooth(-0.05, 0.25, want - f.top); this.lay(rig, S, s * 0.22, Math.min(want, f.top + 0.02 + hl * 0.05), -OFF - 0.01 + hl * 0.08 * going * (1 - over) - over * 0.16, mix(0.75 - hl * 0.5, 0.05, over)); this.hands[S].pole[1] = mix(-0.6, 0.5, over * smooth(1.5, 1.1, f.top)); this.hands[S].on = S === 'R' ? 1 - f.out : 1;
+    }
+  }
+
+  /** Work in the plane of the climb. +y runs uphill, +z away from the surface. Contact is
+   * indexed by distance, so a pause, a reversal or motion of the whole piece can't advance a hand. */
+  private scramble(rig: Rig, pose: Pose, f: StuntFrame, plane: ClimbPlane) {
+    const { rotation, distance, gap } = plane, stride = 0.72, phase = distance / stride;
+    const moving = smooth(0, 0.35, Math.abs(f.rise)), beat = 2 * Math.PI * phase, sway = Math.sin(beat) * moving;
+    this.effort = 0.35 + moving * 0.4 + (f.armed ? 0.2 : 0);
+    rotate(v, 0, rotation, 0, 0.045 * sway + 0.009 * Math.sin(f.time * 2), 0.77 + 0.02 * moving * Math.cos(2 * beat), 0.225 - gap);
+    for (let i = 0; i < 3; i++) pose.root[i] = v[i] - rig.rest[i];
+    qeuler(q, 0, sway * 0.13, -0.09, sway * 0.06); qmul(pose.local, 0, rotation, 0, q, 0);
+    qeuler(q, 0, -sway * 0.075, 0.045, -sway * 0.04);
+    for (const b of [B.spine1, B.spine2, B.chest]) pose.local.set(q, b * 4);
+    rig.solve(pose, 0, B.chest + 1);
+
+    // Diagonal pairs share a beat. Remain planted for 56%, then move to the next hold.
+    for (const S of SIDES) {
+      const sign = S === 'L' ? -1 : 1, t = phase + (S === 'L' ? 0 : 0.5), u = t - Math.floor(t);
+      const step = smooth(0.56, 1, u), lift = Math.sin(Math.PI * step) * moving;
+      const dy = stride * (0.28 - u + step), dx = plane.lateral(dy);
+      const foot = B[`foot${S}`], other = S === 'L' ? 'R' : 'L', hand = this.hands[other];
+      rotate(v, 0, rotation, 0, dx + sign * 0.205, 0.265 + dy, 0.0723 + lift * 0.024 - gap);
+      rotate(r, 0, rotation, 0, sign, 0.32, -0.22);
+      rig.joint(pose, foot - 2);
+      rig.reach(pose, foot - 2, foot - 1, foot, 'leg', S, v[0], v[1], v[2], r[0], r[1], r[2]);
+      // Turn the toes out while keeping heel and ball on the same plane.
+      qaxis(r, 0, 0, 0, 1, -sign * 1.1); qaxis(q, 0, 1, 0, 0, Math.PI / 2); qmul(q, 0, r, 0, q, 0);
+      qmul(r, 0, rotation, 0, q, 0); rig.place(pose, foot, r, 0); rig.joint(pose, foot);
+      qeuler(pose.local, (foot + 1) * 4, 0, 0, 0); rig.joint(pose, foot + 1);
+
+      // Fingers uphill, open palm against the surface. Solve for the wrist behind that palm.
+      qturn(q, 0, rig.forward[other], rig.fist[other], -sign * 0.16, 1, 0, sign, 0, 0);
+      qmul(hand.q, 0, rotation, 0, q, 0);
+      rotate(hand.p, 0, rotation, 0, dx - sign * 0.26, 1.46 + dy, lift * 0.024 - gap);
+      const grip = rig.grip[other]; rotate(v, 0, hand.q, 0, grip[0], grip[1], grip[2]);
+      for (let i = 0; i < 3; i++) hand.p[i] -= v[i];
+      rotate(hand.pole, 0, rotation, 0, -sign * 0.8, -0.55, 0.35);
+      hand.wall = 1; hand.fist = 0; hand.on = other === 'R' ? 1 - f.out : 1;
     }
   }
 
