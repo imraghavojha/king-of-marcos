@@ -119,6 +119,8 @@ export class Reaction {
   nod = 0; away = 0; guard = 0; balance = 0; lower = 0;
   spread = 0; check = 0; shove = 0;
   rail = 0;
+  brace = 0;
+  facing = 0;
   readonly hand: Vec3 = [0, 0, 0];
   private last = -Infinity;
   private hitAge = Infinity;
@@ -133,6 +135,7 @@ export class Reaction {
   }
 
   step(field: Surroundings | undefined, at: Vec3, yaw: number, id: number, dt: number, busy = 0, grips = false, airborne = false) {
+    this.brace = 0;
     if (!field || field.tick < this.last || field.tick - this.last > 10) {
       this.drop = this.tip = this.turn = this.roll = this.nod = this.away = this.guard = this.balance = this.spread = this.check = this.shove = this.lower = this.rail = 0;
       this.last = field?.tick ?? -Infinity;
@@ -175,9 +178,14 @@ export class Reaction {
       const score = power * Math.max(0.42 * watch, high ? 0 : 0.6 * ready, high ? 0 : stay + catchStep * 0.42, high ? 0 : back * 0.36);
       if (score <= best) continue;
       best = score;
-      const target = course && watch && !riding ? field.centre(b) : b.at;
+      const opening = riding && floor && b.force === 1 && grips ? course?.def.pieces?.[b.piece]?.braceAt : undefined;
+      const target = opening ?? (course && watch && !riding ? field.centre(b) : b.at);
       const dx = at[0] - target[0], dz = at[2] - target[2];
       const angle = wrap(Math.atan2(dx, dz) - yaw), look = clamp(angle, -1.3, 1.3);
+      // Look into the stop as soon as the warning reaches the rider. Give
+      // the hand and knees time to take the weight before the last second.
+      this.brace = opening ? smooth(0, 0.55, age) * smooth(0.16, 0, -f.in) * (1 - busy) : 0;
+      if (opening) this.facing = Math.atan2(dx, dz);
       // As the top passes across the sightline the nearer shoulder changes.
       // Shift the load through centre instead of snapping from left to right.
       const side = clamp(Math.sin(angle) * 2.25 + (h & 65536 ? 0.32 : -0.32), -1, 1);
@@ -217,7 +225,13 @@ export class Reaction {
       // On a distant floor impact the knees prepare first. Only somebody
       // riding the moving floor reaches out before it actually jerks.
       spread = riding ? balance : floor && !high ? power * catchStep * 0.68 : 0;
-      lower = bend;
+      if (this.brace > 0) {
+        drop = Math.max(drop, 0.19 * this.brace);
+        tip = Math.max(tip, 0.26 * this.brace);
+        nod = Math.max(nod, 0.29 * this.brace);
+        balance = spread = Math.max(balance, this.brace);
+      }
+      lower = Math.max(bend, this.brace);
     }
     const blend = 1 - Math.exp(-dt * (kick ? 32 : best ? 21 : 10));
     tip += kick * 0.23;

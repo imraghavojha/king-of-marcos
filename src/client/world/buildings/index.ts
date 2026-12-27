@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { CityIndex } from '../../../shared/city.ts';
+import { TICK_RATE } from '../../../shared/constants.ts';
 import { INDEX_PATH, loadCityIndex, tilePath } from '../../../shared/city-load.ts';
 import type { SimEvent, TierName, Vec3 } from '../../../shared/types.ts';
 import type { ClientContext, ClientModule } from '../../core/context.ts';
@@ -307,7 +308,7 @@ class Buildings implements ClientModule, CityHost {
     for (const w of wanted) { if (budget-- <= 0) break; w.run(); }
     if (this.bed) { this.bed.clock = drawnAt(ctx, this.bed.course); this.bed.gone = (ctx.snapshot?.course ?? this.bed.course.state).gone; }
     if (this.bed) for (const wall of this.falling) {
-      if (!wall.update(this.bed.clock, ctx, at => this.debris.stoneDust(at))) this.falling.delete(wall);
+      if (!wall.update(this.bed.clock, ctx, (at, drift) => this.debris.stoneDust(at, drift))) this.falling.delete(wall);
     }
     this.debris.update(dt);
     this.swapMaterials(); this.arena.update();
@@ -423,10 +424,27 @@ class Buildings implements ClientModule, CityHost {
     }
   }
 
+  // The spreader tears through the porch cover when it takes out the arches.
+  // Only this roof loses its supports to the same blow. Keep the normal
+  // countdown for other collapses, even at the same building.
+  private porch(e: Extract<SimEvent, { type: 'collapseWarning' }>, hits: Map<SimEvent, Strike>) {
+    if (e.building !== this.craneHouse || e.panels.length !== 1 || !this.bed) return;
+    const world = this.ctx.level?.world, base = world?.panelBase(e.building);
+    const roof = base === undefined ? undefined : world?.boxes[base + e.panels[0]]?.panel;
+    if (roof?.kind !== 'roof' || roof.build !== 'slab') return;
+    const course = this.bed.course, load = course.piece('load'), deck = course.def.pieces?.[load]?.blocks[0];
+    if (!deck) return;
+    for (const [event, hit] of hits) {
+      if (event.type !== 'panelBreak' || event.building !== e.building || !roof.supports.includes(event.panel)) continue;
+      const delay = Math.max(0, (hit.tick - drawnAt(this.ctx, course)) / TICK_RATE);
+      return { roof, deck, delay, stop: course.poseAt(load, hit.tick + TICK_RATE) };
+    }
+  }
+
   /** Asks what broke, then lets the pieces go. */
-  private async shatter(id: number, spot: Spot, panels: number[], e: Extract<SimEvent, { type: 'panelBreak' | 'collapse' }>, hit?: Strike) {
+  private async shatter(id: number, spot: Spot, panels: number[], e: Extract<SimEvent, { type: 'panelBreak' | 'collapse' | 'collapseWarning' }>, hit?: Strike, porch?: ReturnType<Buildings['porch']>) {
     // Keep the panel in both levels (including rebuilds) until its replacement is actually drawn.
-    const pending = spot.pending!;
+    const pending = spot.pending!, { tile } = this.index.buildings[id];
     const reveal = (i: number) => {
       const p = panels[i];
       if (pending !== spot.pending || !pending.delete(p)) return;
@@ -439,8 +457,12 @@ class Buildings implements ClientModule, CityHost {
       if (!b.hero || !spot.piece?.rooms) this.touch(id);
       else this.changed.union(new THREE.Box3(new THREE.Vector3(...b.min), new THREE.Vector3(...b.max)));
     };
+    if (e.type === 'collapseWarning') {
+      if (porch) this.debris.porch(porch.roof, porch.deck, porch.stop, e.seed, porch.delay, () => reveal(0));
+      return;
+    }
     const breach = id === this.craneHouse && e.type === 'panelBreak' && e.impulse[1] === -10 && !e.impulse[0] && !e.impulse[2];
-    const { tile } = this.index.buildings[id], body = { kind: 'panels', tile, data: null, id, panels, breachSeed: breach ? e.seed : undefined } satisfies Ask;
+    const body = { kind: 'panels', tile, data: null, id, panels, breachSeed: breach ? e.seed : undefined } satisfies Ask;
     const wall = hit?.seam !== undefined && this.walls.get(id * 65536 + panels[0]);
     if (hit && wall) {
       if (spot.holes.length < 8) spot.holes.push(hit.at);
@@ -469,7 +491,9 @@ class Buildings implements ClientModule, CityHost {
   events(events: SimEvent[]) {
     const hits = strikes(events, this.ctx);
     for (const e of events) {
-      if (e.type !== 'panelBreak' && e.type !== 'collapse') continue;
+      if (e.type !== 'panelBreak' && e.type !== 'collapse' && e.type !== 'collapseWarning') continue;
+      const porch = e.type === 'collapseWarning' ? this.porch(e, hits) : undefined;
+      if (e.type === 'collapseWarning' && !porch) continue;
       const id = e.building, panels = e.type === 'panelBreak' ? [e.panel] : e.panels;
       if (!this.index.buildings[id]?.panels) continue;
       let spot = this.spots.get(id);
@@ -478,7 +502,7 @@ class Buildings implements ClientModule, CityHost {
       const fresh = panels.filter((p) => !spot.broken.has(p) && !pending.has(p));
       if (!fresh.length) continue;
       for (const p of fresh) pending.add(p);
-      void this.shatter(id, spot, fresh, e, hits.get(e));
+      void this.shatter(id, spot, fresh, e, hits.get(e), porch);
     }
   }
 }

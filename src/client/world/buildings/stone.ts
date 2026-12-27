@@ -230,7 +230,7 @@ export class StoneWall {
 
   /** First support is computed at the landing point. Use the actual lowest vertex,
    * not the centre of the slab or its bounding box (especially the arch). */
-  update(clock: number, ctx: ClientContext, puff: (at: Vec3) => void) {
+  update(clock: number, ctx: ClientContext, puff: (at: Vec3, drift?: Pick<Flight, 'dx' | 'dz'>) => void) {
     const hit = this.hit;
     if (!hit) return false;
     const age = (clock - hit.tick) / TICK_RATE;
@@ -254,7 +254,7 @@ export class StoneWall {
       const { first, end, center } = cut.stones[i],
         [x, y, z] = center;
       if (f.ground === -Infinity) {
-        if (i % this.dustStride === 0) puff(center);
+        if (i % this.dustStride === 0) puff(center, this.source.build === 'limestone' && this.left <= this.right ? f : undefined);
         const floor = this.base;
         const fall = Math.sqrt(Math.max(0, y - floor) / 5),
           travel = fall / (1 + 0.45 * fall);

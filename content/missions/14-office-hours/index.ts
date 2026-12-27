@@ -3,7 +3,7 @@ import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../
 import type { UnitId } from '../../../src/shared/types.ts';
 import { areas, FELLED, hall, start, starts, structures } from './places.ts';
 import { aimed, bell, boiler, calm, doors, fired, forging, gun, hammer, impact, keeps, peace, printing, regroup, store, stored } from './works.ts';
-import { bound, course, crane, loadAt, ride } from './crane.ts';
+import { bound, course, crane, ride } from './crane.ts';
 import { bench, off, rule, things } from './bench.ts';
 import { since } from '../06-home-court/host.ts';
 import { gone, OTHER, stair } from './stair.ts';
@@ -110,7 +110,7 @@ export default {
       // They have a routine. It goes on until somebody sees a stranger, or hears one.
       quiet: true,
       region: ['site', 'street', 'road'],
-      beacon: (c) => (c.big === 'hook' ? [-787.3, 25, 266.35] : c.big ? bound(c) : gone(c) ? OTHER : 'top'),
+      beacon: (c) => (c.big === 'hook' ? [-786.3, 25, 266.35] : c.big ? bound(c) : gone(c) ? OTHER : 'top'),
       arrive: [cue('film/printer')],
       population: [
         { id: 'yardmen', kind: 'camp', pastime: true, at: 'yard', count: [4, 5, 6, 7], units: ['levy', 'engineer', 'spearman', 'levy'] },

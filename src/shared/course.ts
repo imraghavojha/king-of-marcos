@@ -94,6 +94,8 @@ export interface Piece {
   late?: true;
   keys: Key[];
   cues?: Cue[];
+  /** Point to watch when this floor is about to take a full-force hit. Visual only. */
+  braceAt?: Vec3;
   /** What it does when you say so, { piece, do: 'then' }, from wherever it is at that moment. Times count from then. */
   then?: { keys: Key[]; cues?: Cue[] };
   loose?: Loose[];

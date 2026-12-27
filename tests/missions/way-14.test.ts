@@ -250,3 +250,10 @@ test('the chalk lies on the grass, and the whole way is free and in sight of the
   }
   assert.deepEqual([0, 9, 13.5, 21, 27, 33].map(resting), [-1, 0, -1, 1, -1, 2]);
 });
+
+test('the chalk stays between the muzzle and the tree as the barrel turns past the wagons', () => {
+  for (let k = 13 * 30; k <= 21 * 30; k++) {
+    const [x, , z] = chalk(k / 30);
+    assert.ok(Math.hypot(x + 729.976, z - 88.234) > 0.27 + 0.35 + 0.2, 'trunk clearance at tick ' + k);
+  }
+});
