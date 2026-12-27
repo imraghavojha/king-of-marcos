@@ -63,6 +63,13 @@ export class Car {
   part(name: string): number { return this.model.part.get(name) ?? -1; }
   /** Metres by which something heavy presses the back down at the moment: a man who has jumped on. The springs do the rest. */
   laden = 0;
+  /** One impact, even when the same snapshot is drawn twice. The suspension
+   * takes the impulse. The load that remains is still set by the stage. */
+  cabAge = Infinity;
+  landOnCab(age: number) {
+    if (age >= 0 && age < 0.1 && this.cabAge > 0.4) this.heave.speed -= 0.61;
+    this.cabAge = age >= 0 ? age : Infinity;
+  }
   /** So badly hurt it looks at least, whatever its health says: steps of hurt.ts. For a car a story has been hard on. */
   worn = 0;
   /** Its lamps burn although it is day: a cellar, a car park. */
@@ -158,7 +165,7 @@ export class Car {
       const flies = air > hub.length - 2, sinks = this.falls; this.grounded = !flies; this.falls = velocity.y;
       if (jumped) for (const s of [this.heave, this.dive, this.lateral]) s.at = s.speed = 0;
       if (!flies && sinks < -5 && velocity.y > sinks * 0.5) { this.heave.speed = Math.max(-3.4, sinks * 0.24); this.dive.speed -= 0.7; }
-      this.heave.step(flies ? 0.07 : -this.laden, hz, damping, dt); this.heave.at = clamp(this.heave.at, -0.2, 0.12);
+      this.heave.step(flies ? 0.07 : -this.laden, hz, this.cabAge < 0.5 ? 0.45 : damping, dt); this.heave.at = clamp(this.heave.at, -0.2, 0.12);
       this.dive.step(flies ? 0 : clamp(along, -14, 12) * dip, hz, damping, dt); this.lateral.step(flies ? 0 : clamp(across, -12, 12) * lean, hz, damping, dt);
     } else if (this.kind === 'glassBoat') {
       const t = around.time, loose = 0.4 + Math.min(1, Math.abs(this.speed) / 5) * 0.6;

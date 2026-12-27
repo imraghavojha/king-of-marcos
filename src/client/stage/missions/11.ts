@@ -31,22 +31,41 @@ export const lastMile: Score = (f) => {
   }
 
   // Whoever jumps on is felt before he is seen: the back goes down hard, comes up, and stays a little lower. Each step towards the cab a little more.
+  const age = f.age('bed/lands');
+  let roof = -1;
+  if (truck?.held !== undefined && f.is('garage') && age >= 0 && age < 0.5) {
+    for (let i = 0; i < soldiers.count; i++) {
+      if (soldiers.anim[i] !== ANIMS.indexOf('climb') || soldiers.phase[i] < 0.68 || soldiers.y[i] - truck.position[1] < 1.25) continue;
+      if (Math.hypot(soldiers.x[i] - truck.position[0], soldiers.z[i] - truck.position[2]) < 1.2) roof = i;
+    }
+  }
+  const hit = roof >= 0, hop = (delay: number, up: number) => {
+    const t = age - delay;
+    return hit && t > 0 ? Math.max(0, t * (up - 4.905 * t)) : 0;
+  };
+  if (truck?.held !== undefined) springs.car(truck.id)?.landOnCab(hit ? age : -1);
   for (const car of vehicles) {
     let men = 0;
     for (let i = 0; i < soldiers.count; i++) if (soldiers.anim[i] !== dead && !(soldiers.flags[i] & 8) && Math.hypot(soldiers.x[i] - car.position[0], soldiers.z[i] - car.position[2]) < 2.9 && soldiers.y[i] > car.position[1] + 0.3) men++;
     const pulse = (cue: string, metres: number) => (men && f.recent(cue, 0.26) ? metres : 0);
-    springs.load(car.id, Math.min(0.06, men * 0.025) + pulse('bed/lands', 0.3) + pulse('bed/steps', 0.12));
+    springs.load(car.id, Math.min(0.06, men * 0.025) + (hit ? 0 : pulse('bed/lands', 0.3)) + pulse('bed/steps', 0.12));
   }
 
   // The bed of the truck: what was on it from the beginning, and what you put there.
   const guest = f.s.props?.find((p) => p.id === 'her'), out = !!guest?.active;
   if (truck) {
     const fixed = bolted(truck), { yaw, pitch, roll } = fixed, back = fixed.at, slip = slides(f, truck, yaw);
+    if (hit && age < 0.34) {
+      const u = age / 0.34;
+      const x = (soldiers.x[roof] - truck.position[0]) * Math.cos(yaw) - (soldiers.z[roof] - truck.position[2]) * Math.sin(yaw);
+      for (const side of [-1, 1]) f.put('cabDust' + side, 'dust',
+        back(x + side * (0.18 + u * 0.2), 1.84 + 0.14 * u, -0.3 + 0.64 * u), { size: 0.46 * Math.sin(Math.PI * Math.sqrt(u)) });
+    }
     if (f.has('crew/drives') || over(f)) worn(f, truck, fixed);
     if (truck.health > 0) {
       const knock = f.age('trunk/knock'), beat = knock >= 0 && !out && knock % 1.4 < 0.5 ? Math.abs(Math.sin(knock * 21)) : 0, open = f.age('trunk/opens'), lid = open >= 0 ? clamp(open / 0.4) * (1 - clamp((open - 2.6) / 0.5)) : beat * 0.05;
-      f.put('hamper', 'wickerHamper', back(slip * 0.3, 0.74 + beat * 0.012, 1.1), { yaw, pitch, roll });
-      f.put('lid', 'wickerLid', back(slip * 0.3, 1.35 + beat * 0.02, 0.79), { yaw, pitch: pitch - lid * 1.9, roll });
+      f.put('hamper', 'wickerHamper', back(slip * 0.3, 0.74 + beat * 0.012 + hop(0.025, 0.68), 1.1), { yaw, pitch, roll });
+      f.put('lid', 'wickerLid', back(slip * 0.3, 1.35 + beat * 0.02 + hop(0.025, 0.68), 0.79), { yaw, pitch: pitch - lid * 1.9, roll });
       for (let n = 1; n <= 4; n++) if (!f.has(`cask/${n}/gone`) && !(n === casks(f) + 1 && f.recent('crew/lifts', 0.8))) {
         // Two and two, one on top of the other, behind the hamper: the top ones go first. The last of them goes through the back window when the truck comes down.
         if (n === 4 && over(f)) { f.put('cask4', 'oakCask', back(0.3, 1.27, 0.62), { yaw: yaw + 0.4, pitch: pitch - 1.25, roll: roll + 0.2, size: 0.8 }); continue; }
@@ -58,7 +77,7 @@ export const lastMile: Score = (f) => {
           else if (gone >= 0 && t >= 0.75 && t < 1.4) f.put('spilt' + n, 'dust', back(side * 3.6, 0.2, 5.4 + 9 * (t - 0.75)), { size: 1.4 });
           continue;
         }
-        f.put('cask' + n, 'oakCask', back(side + slip * (top ? 0.2 : 0.1), top ? 1.32 : 0.74, 1.62), { yaw: yaw + n * 0.3, pitch, roll: roll + (top ? slip * 0.25 : 0), size: 0.8 });
+        f.put('cask' + n, 'oakCask', back(side + slip * (top ? 0.2 : 0.1), (top ? 1.32 : 0.74) + hop(0.045, top ? 0.95 : 0.82), 1.62), { yaw: yaw + n * 0.3, pitch, roll: roll + (top ? slip * 0.25 : 0), size: 0.8 });
       }
     }
     // Over his head, and then where you are, or were.

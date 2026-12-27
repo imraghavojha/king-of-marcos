@@ -1,5 +1,6 @@
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { vehicles } from '../../vehicles/api.ts';
+import { Deck } from '../motion/deck.ts';
 import type { Man } from './march.ts';
 import type { Rig } from './rig.ts';
 
@@ -9,6 +10,16 @@ const up = new Vector3(0, 1, 0), x = new Vector3(1, 0, 0);
 const yaw = new Quaternion(), pitch = new Quaternion(), turn = new Quaternion();
 const origin = new Vector3(), bind = new Vector3(), aim = new Vector3();
 const deck = new Matrix4(), inverse = new Matrix4(), flat = new Quaternion(), local = new Vector3(), anchor = new Vector3();
+const balance = new WeakMap<Man, Deck>();
+/** Sample acceleration once per picture, independently of the number of skinning passes. */
+export function supportOnCab(m: Man, dt: number) {
+  if (m.truck === undefined || m.anim === 16 && m.phase < 32 / 46 || !vehicles.frame(m.truck, deck)) return;
+  let d = balance.get(m);
+  if (!d) balance.set(m, d = new Deck());
+  const e = deck.elements;
+  d.step(dt, [e[12], e[13], e[14]], [e[0], e[1], e[2]], [e[4], e[5], e[6]], [e[8], e[9], e[10]]);
+}
+
 const facing = new WeakMap<Man, Quaternion>();
 const smooth = (a: number, b: number, phase: number) => {
   const t = Math.min(1, Math.max(0, (phase - a) / (b - a)));
@@ -30,9 +41,10 @@ export function board(rig: Rig, m: Man, truck = m.truck !== undefined && vehicle
   const land = smooth(26, 34, t) * (1 - smooth(39, 46, t));
   const guard = smooth(39, 46, t);
   const brace = m.anim === 14 ? Math.sin(Math.min(1, beat / 45) * Math.PI) : 0;
-  const drop = 0.24 * load + 0.525 * land + (0.36 - 0.12 * wind + 0.05 * cut + 0.05 * brace) * guard;
-  const back = 0.15 * load + 0.22 * land + (0.17 - 0.09 * cut) * guard;
-  const lean = 0.13 + 0.53 * load + 0.32 * knees + 1.17 * land + (0.55 - 0.4 * wind + 0.27 * cut + 0.15 * brace) * guard;
+  const d = balance.get(m), sway = guard * (d?.x ?? 0), fore = guard * (d?.z ?? 0);
+  const drop = 0.24 * load + 0.525 * land + (0.33 + (d?.drop ?? 0) * 0.85 - 0.12 * wind + 0.05 * cut + 0.05 * brace) * guard;
+  const back = 0.15 * load + 0.22 * land + (0.17 + 0.18 * fore - 0.09 * cut) * guard;
+  const lean = 0.13 + 0.53 * load + 0.32 * knees + 1.17 * land + (0.55 + 0.58 * fore - 0.4 * wind + 0.27 * cut + 0.15 * brace) * guard;
   yaw.setFromAxisAngle(up, m.yaw);
   anchor.fromArray(m.position);
   if (truck && t > 9) {
@@ -84,8 +96,8 @@ export function board(rig: Rig, m: Man, truck = m.truck !== undefined && vehicle
     }
     if (i === 7 || i === 8 || i === 14 || i === 15) {
       bind.subVectors(rest[i + 1], rest[i]).normalize();
-      if (i === 7) aim.set(-0.54 - knees, -0.64, -0.15);
-      if (i === 8) aim.set(0.22, 0.14 + knees * 0.4, -0.77);
+      if (i === 7) aim.set(-0.54 - knees + 1.4 * sway, -0.64 + 0.65 * brace - 1.2 * fore, -0.15 - 0.18 * guard);
+      if (i === 8) aim.set(0.22 - sway, 0.14 + knees * 0.4 + 0.34 * guard - 0.32 * brace, -0.77);
       if (i === 14) aim.set(0.44 * (1 - land) - 0.28 * cut, -0.86 + 1.27 * wind + 0.37 * cut, load * 0.63 - knees * 0.55 + 0.45 * wind - 0.9 * cut);
       if (i === 15) aim.set(0.05 + 0.22 * guard - 0.16 * brace - 0.42 * cut, -0.22 - land + 0.32 * guard - 0.18 * brace + 0.84 * wind - 0.75 * cut, -0.75 + 0.62 * land + 0.39 * wind);
       turn.setFromUnitVectors(bind, aim.normalize()).premultiply(yaw);

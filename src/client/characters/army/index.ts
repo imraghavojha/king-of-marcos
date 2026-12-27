@@ -1,3 +1,4 @@
+import { supportOnCab } from './board.ts';
 import { prepareWater } from './land.ts';
 import { DeathMotion, shock, type Strike } from './impact.ts';
 export { onFallContact, type FallSound } from './land.ts';
@@ -449,6 +450,7 @@ export class Army implements ClientModule {
       m.boarding = !!garage && m.alive && m.outfit.look.unit === 'manAtArms' &&
         (m.anim === 16 && m.phase > 0 || m.boarding && !fresh && (m.anim === 14 || m.anim === 3 || m.anim === 5));
       m.truck = m.boarding ? truck?.id : undefined;
+      if (m.boarding) supportOnCab(m, dt);
       if (m.flags & 8 && m.unit !== 10) m.hooves(ctx.world, dt, fresh || ((this.frame + id) & 3) === 0 && m.distance < 60);
       m.seen = this.frame;
       if (c && !m.alive) this.falls.ride(m, ctx, dt);

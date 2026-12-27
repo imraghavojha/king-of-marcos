@@ -334,7 +334,15 @@ export class Body {
       this.bed = was;
     } else if (c.top(x, z, y + 0.35, clock) > y - 0.35) { const i = c.found; this.bed = drives(c, i); if (this.bed < 0) this.bed = moves(c, i, p.position, clock); }
     if (this.bed < 0) return false; const pose = c.poseAt(this.bed, now), { r, p: at } = pose, step = Math.ceil(now), then = c.poseAt(this.bed, step).p, late = c.poseAt(this.bed, step - 1).p, l = toLocal(c.poseAt(this.bed, clock), p.position); if (p.stance === 'air' && Math.hypot(l[0], l[2]) > 4) { this.bed = -1; return false; }
-    this.carGoes = [(then[0] - late[0]) * 30, (then[1] - late[1]) * 30, (then[2] - late[2]) * 30]; this.frame.set(r[0], r[3], r[6], at[0], r[1], r[4], r[7], at[1], r[2], r[5], r[8], at[2], 0, 0, 0, 1); this.tread(c, p, s.position, was, this.id === ctx.local?.state.id ? phaseOf(ctx) : ctx.alpha, dt); walls(c, this.bed, this.place, this.animator.deck.walls); return true;
+    this.carGoes = [(then[0] - late[0]) * 30, (then[1] - late[1]) * 30, (then[2] - late[2]) * 30]; this.frame.set(r[0], r[3], r[6], at[0], r[1], r[4], r[7], at[1], r[2], r[5], r[8], at[2], 0, 0, 0, 1);
+    this.tread(c, p, s.position, was, this.id === ctx.local?.state.id ? phaseOf(ctx) : ctx.alpha, dt);
+    // The lens uses his place on the course. Only his body rides the springs.
+    const truck = ctx.snapshot?.vehicles[0];
+    if (ctx.level?.mission.id === '11-last-mile' && truck?.held === this.bed && truck.kind === 'pickup') {
+      const car = vehicles.car(truck.id);
+      if (car) this.frame.elements[13] += car.body.elements[13] - car.position.y;
+    }
+    walls(c, this.bed, this.place, this.animator.deck.walls); return true;
   }
   /** Is he standing on something that drives? Then what it does goes into his legs, see motion/deck.ts. The way he faces is told in the world, but while he is worked out in the frame of the floor. */
   private onBed = false; /** Metres a second of what he rides on, as the simulation has it. */ private carGoes: readonly number[] = [0, 0, 0];
@@ -344,7 +352,13 @@ export class Body {
     // A walk along the bed is his own doing: only what the floor does counts.
     if (seat) { from.copy(this.place).applyMatrix4(this.frame).toArray(s.position); const w = this.onBed ? BOARDS : OPEN; for (let i = 0; i < 4; i++) deck.walls[i] = w[i]; }
     const at = seat ? s.position : [e[12], e[13], e[14]], X = [e[0], e[1], e[2]], Y = [e[4], e[5], e[6]], Z = [e[8], e[9], e[10]], { half } = a.ride, x = this.place.x; deck.step(dt, at, X, Y, Z, a.yaw - turned); half[0] = seat && this.onBed && x > 0 ? 0 : -Infinity; half[1] = seat && this.onBed && x < 0 ? 0 : Infinity;
-    a.ride.step(dt, deck, at, X, Z, [x, this.place.y, this.place.z], a.yaw - turned, this.id, -s.shoulder, s.zoom, this.carGoes, s.state.aiming); return true;
+    a.ride.step(dt, deck, at, X, Z, [x, this.place.y, this.place.z], a.yaw - turned, this.id, -s.shoulder, s.zoom, this.carGoes, s.state.aiming);
+    const truck = ctx.snapshot?.vehicles[0];
+    if (!seat && !this.clung && ctx.level?.mission.id === '11-last-mile' && truck?.held === this.bed && truck.kind === 'pickup') {
+      const age = vehicles.car(truck.id)?.cabAge ?? Infinity;
+      if (age < 0.4) a.ride.drop = Math.max(a.ride.drop, 0.112 * Math.sin(Math.PI * Math.sqrt(age / 0.4)));
+    }
+    return true;
   }
   /** Something that asks which way he faces, on a floor that drives: he is told it in the frame of the floor meanwhile. */
   private within(work: () => void) { const a = this.animator; a.yaw -= this.heads; try { work(); } finally { a.yaw = wrap(a.yaw + this.heads); } }
