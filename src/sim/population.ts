@@ -660,6 +660,9 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
     // Nobody can tell from far away how exactly a foot meets the ground: there every fourth step will do. But the straight line of his way
     // may run metres above a hollow, and whoever is stopped there, by the end of an act for example, would stand in the air for whoever comes.
     let y = seen || (s.time + i) % 4 === 0 ? g.world.groundHeight(x, z, spot[1] + 0.6) : v.y[i];
+    // A ramp can rise above the street map's search height. Look one step up
+    // from the last foothold before accepting the street beneath the slab.
+    if (g.world.course && y < v.y[i] - 0.39) y = Math.max(y, g.world.course.top(x, z, v.y[i] + 0.42));
     // The floor is gone. From here on they find out for themselves. A straight line over a flight of steps runs high above
     // most of them, so only what lies below both of its ends is a hole.
     if (near && low - y > 1.5) {

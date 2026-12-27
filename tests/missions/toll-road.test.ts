@@ -90,6 +90,20 @@ test('a patrol stops and replans outside the ramp without starting a fight', () 
   assert.deepEqual(q.way, []);
 });
 
+test('a patrol climbing the ramp never drops through it when the street file stays level', () => {
+  const g = start(1, 'out', 2), { s, world } = g, b = s.army.view, i = b.count;
+  const x = 2722.5, z = -427.32, y = world.groundHeight(x, z, -31.7);
+  g.runtime.act({ spawn: { unit: 'manAtArms', at: [x, y, z], fixed: true, pose: 'patrol' } });
+  const q = enlist(g, i, s.step, { going: 'walk', way: [x, y, z, 2700, y, z] });
+  for (let t = 0; t < 180 && q.way.length; t++) {
+    s.time++;
+    watch(g);
+    assert.ok(!world.blocked(b.x[i], b.y[i], b.z[i], 0.28, 1.66), `step ${t} at ${b.x[i]}, ${b.y[i]}`);
+    assert.ok(b.y[i] >= rampAt(b.x[i] - 2640)[1] - 0.08);
+  }
+  assert.ok(b.x[i] < 2720);
+});
+
 /** Out of the truck and to a place, one beside the other. */
 function stand(g: Game, at: Vec3) {
   for (const v of g.s.vehicles) v.occupants = [];
