@@ -3,11 +3,11 @@ import { AWAY, BEAM, BOLT, FIRE, GATE, LINES, PIN, ROUND, seatOn, spot, STAKES, 
 import { WAGONS, wagon } from '../../../../content/missions/11-last-mile/places.ts';
 import { nearest, track } from '../../../../content/missions/11-last-mile/wheel.ts';
 import { clamp, mix, type Frame } from '../score.ts';
+import { bolted } from './11-truck.ts';
 
 // Behind the wagons (content/missions/11-last-mile/wagons.ts). Soldiers are the simulation's. Here is what they sit on, what the wall
 // hangs on, and two oxen. Every state comes from the age of a cue, so whoever joins late sees the wall as open as it is.
 type Car = Frame['s']['vehicles'][number];
-const heading = ([x, y, z, w]: readonly number[]) => Math.atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y));
 const face = (a: Vec3, b: Vec3) => Math.atan2(a[0] - b[0], a[2] - b[2]);
 const near = (f: Frame, at: Vec3, far: number) => f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < far);
 /** She drives. */
@@ -142,7 +142,7 @@ function mare(f: Frame) {
 }
 /** She has both hands on it. Beside her sits the cooler, as long as nobody has to. */
 export function wheel(f: Frame, car: Car) {
-  const yaw = heading(car.rotation), on = (x: number, y: number, z: number) => f.at(car.position, x, y, z, yaw), speed = Math.hypot(car.velocity[0], car.velocity[2]);
+  const fixed = bolted(car), yaw = fixed.yaw, on = fixed.at, speed = Math.hypot(car.velocity[0], car.velocity[2]);
   const bed = car.kind === 'pickup', side = bed ? -0.42 : -0.4, low = bed ? 0.62 : 0.55;
   f.actor('ybarra', 'shawl', on(side, low + 0.012 * Math.sin(f.t * 13) * clamp(speed / 8), -0.12), 'sit', yaw + 0.05 * Math.sin(f.t * 1.7));
   if (f.s.players.length < 3) f.put('cold', 'iceChest', on(-side, low + 0.05, -0.1), { yaw, size: 0.8 });

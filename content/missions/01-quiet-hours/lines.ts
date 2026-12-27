@@ -1,4 +1,5 @@
 import type { Action } from '../../../src/sim/mission.ts';
+import type { Voices } from '../../../src/sim/voices.ts';
 
 // Said out loud at 6:41 in the morning by people who have not slept enough.
 // `player` is whoever is closest. The words of the phone call belong to film/wake.
@@ -7,7 +8,6 @@ export const lines = {
   // Home
   // The roommate is only there for somebody who plays alone.
   mate1: say('mate', 'You hear the dogs?'),
-  mate2: say('mate', 'Power’s doing it again.'),
   tv: say('mate', 'Was that us? That wasn’t us.'),
   dogs: say('player', 'Okay. That’s weird.'),
   horse: say('player', 'Nope.'),
@@ -31,6 +31,14 @@ export const lines = {
   inHere: say('mate', 'In here! Come on, come on!'),
   inHereCrew: say('student', 'In here! Come on, come on!'),
   clubhouse: say('mate', 'The clubhouse. Through four, this way!'),
+  /** From the locked shutter: the other way. */
+  round: say('student', 'Round by the pool! Go, go!'),
+  /** Whoever runs ahead of them from the shutter to the clubhouse. */
+  thisWay: say('ahead', 'This way! Keep up!'),
+  pastPool: say('ahead', 'Past the pool! Don’t stop!'),
+  dontStop: say('ahead', 'They’re behind you! Run!'),
+  here2: say('mate', 'Over here. Stay close.'),
+  onward: say('mate', 'Not far. Keep going.'),
   move: say('student', 'Move! You can’t stay here!'),
   safe: say('mechanic', 'That was my kitchen.'),
   runner: say('student', 'My keys. I don’t have my keys!'),
@@ -58,6 +66,8 @@ export const lines = {
   block: say('player', 'I’m not stopping.'),
   stop: say('father', 'Hey! Hey! We’ve got a kid here!'),
   wrongWay: say('student', 'Wrong way! You’re going the wrong way!'),
+  /** Whoever sits in the running truck while a friend is still outside. It does not leave without them. */
+  getIn: say('player', 'Get in! Everybody in!'),
   dead: say('player', 'No. No no no. Come on.'),
   // Said by a person who has been standing around for 45 seconds
   idleHome: say('player', 'I should see what that was.'),
@@ -68,3 +78,17 @@ export const lines = {
   idleTruck: say('mechanic', 'Hey! I can’t do this alone!'),
   idleRoad: say('player', 'The interstate. Get up on the interstate.'),
 } satisfies Record<string, Action>;
+
+/** Whose mouth it comes out of where the name alone does not say it, see src/sim/voices.ts. */
+export const voices: Voices = {
+  // Whoever runs ahead calls the others. In a crew that is the first of the runners.
+  student: ['runner0', 'mate'],
+  'My keys. I don’t have my keys!': ['starter', 'runner*'],
+  'Move! You can’t stay here!': ['pulls*', 'runner0', 'mate'],
+  'Wrong way! You’re going the wrong way!': 'flees*',
+  ahead: 'ahead',
+  dryer: 'dryer',
+  homesick: 'homesick',
+  priest: 'flock:priest',
+  looter: 'thieves',
+};

@@ -100,12 +100,23 @@ def note(name, m, dur, vel=.7, env=None, bend=None, vib=0, vibr=5.2, rel=.25, at
     bendc = np.interp(t, *zip(*bend)) if bend else np.zeros(n)
     if vib: bendc = bendc + vib * np.sin(2 * np.pi * (vibr * t + rng.random()) + .4 * np.sin(2 * np.pi * .7 * t)) * np.clip((t - .25) / .5, 0, 1)
     dyn = np.full(n, float(vel)) if env is None else np.interp(t / dur, *zip(*env)) * vel
+    if dur > .65:
+        dyn *= np.interp(t / dur, [0, rng.uniform(.34, .62), 1], [.89, 1.04, .78])
     L = len(order); q = np.clip(dyn, 0, 1) * (L - 1); out = np.zeros((n, 2))
     for li in range(L):
         w = np.clip(1 - np.abs(q - li), 0, 1)
         if w.max() < .02: continue
         c = [s for s in d if s['v'] == order[li]]; best = min(abs(s['m'] + off - m) for s in c)
-        c = [s for s in c if abs(s['m'] + off - m) < best + .6]; k = (name, li, round(c[0]['m'])); _rr[k] = _rr.get(k, seed) + 1; s = c[_rr[k] % len(c)]
+        # A single recorded pitch often has just one bow per dynamic.
+        # Use the nearest other recording for the next bow of that desk.
+        key = ('last', name, li, off)
+        other = [take for take in c if take['p'] != _rr.get(key)] or c
+        best = min(abs(take['m'] + off - m) for take in other)
+        close = [take for take in other if abs(take['m'] + off - m) < best + .6]
+        k = (name, li, round(close[0]['m']))
+        _rr[k] = _rr.get(k, seed) + 1
+        s = close[_rr[k] % len(close)]
+        _rr[key] = s['p']
         long = dur > .5 and looped
         x, lp_ = loop(s['p'], s['on']) if long else (sample(s['p'], s['on']), None)
         r = 2 ** ((m - s['m'] + bendc) / 12); pos = np.cumsum(r) + 1

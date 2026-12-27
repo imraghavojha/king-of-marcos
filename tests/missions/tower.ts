@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import mission from '../../content/missions/09-top-down/index.ts';
 import { MOMENT } from '../../content/missions/09-top-down/lean.ts';
-import { building, floorOf, HALF, HANGS, inTower, levels } from '../../content/missions/09-top-down/places.ts';
+import { building, floorOf, HALF, HANGS, inTower, levels, spot } from '../../content/missions/09-top-down/places.ts';
 import { toLocal } from '../../src/shared/course.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import { Button } from '../../src/shared/types.ts';
@@ -146,3 +146,50 @@ export const played = (crew: number, seed: number) =>
     assert.equal(t.act(), 'end');
     assert.ok(falls >= 7, falls + ' falls');
   });
+
+/** The crown is down and nobody has to be waited for: the moment comes as soon as they are all in the room on eight. */
+export function crownless({ g }: Tower) {
+  for (const id of ['throw/0', 'fell/0', 'fell/1', 'fell/2']) g.s.counters[id] = g.s.time;
+  // And the man behind the door on nine has had his time.
+  g.s.counters['guard/found'] = g.s.time - 1500;
+}
+
+/**
+ * They let go over the rim as the half goes down, hang from it, pull themselves up, and stand there for the rest of nine seconds. Checked for everybody in every
+ * game: nobody's hold is taken from him, nobody falls, and neither a fall nor the building takes any health. `downs`: so many may be struck down by soldiers.
+ */
+export async function tornEdge(crew: number, seed: number, downs: number) {
+  const t = await tower(crew, seed), { g } = t, n = g.s.counters, a = g.s.army.view, hung = new Set<number>(), dropped = new Set<number>(), down = new Set<number>(), stood: { x: Float32Array; z: Float32Array }[] = [];
+  crownless(t);
+  g.s.players.forEach((p, i) => t.put(p, spot(8, 3 + i, 3)));
+  for (let k = 0; k < 30 * 70 && !(g.runtime.piece('half') >= HANGS + 3); k++) t.step();
+  assert.equal(n['lean/rest'], undefined);
+  // Over the rim, 0.7 s before the end. It has tipped inwards by then, and whoever let go there came down exactly where the panels of all storeys meet.
+  g.s.players.forEach((p, i) => t.put(p, spot(8, -1.5, [2.2, 3, 7, -10][i], 0.3)));
+  const low = g.s.players.map(() => 100);
+  for (let k = 0; k < 30 * 9; k++) {
+    // Where the soldiers were in the last three seconds: a blow comes from one of them, a shot from where he let it go. A fall and a stone come from elsewhere.
+    stood.push({ x: Float32Array.from(a.x.subarray(0, a.count)), z: Float32Array.from(a.z.subarray(0, a.count)) });
+    if (stood.length > 90) stood.shift();
+    const events = t.step(undefined, false), theirs = ([x, , z]: Vec3) => [...stood, a].some((s) => { for (let i = 0; i < s.x.length; i++) if (Math.hypot(s.x[i] - x, s.z[i] - z) < 1) return true; return false; });
+    for (const e of events) {
+      assert.ok(!(e.type === 'mission' && e.phase === 'restore'), `seed ${seed}: nobody is put back`);
+      if (e.type === 'playerDowned') down.add(e.player);
+      if (e.type !== 'playerHurt') continue;
+      const p = g.s.players.find((q) => q.id === e.player)!;
+      assert.ok(flat(e.from, p.position) > 0.2 && theirs(e.from), `seed ${seed}: nobody dies of it, player ${e.player} loses ${e.amount} from ${e.from.map((v) => v.toFixed(1))}, he is at ${p.position.map((v) => v.toFixed(1))}`);
+    }
+    for (const [i, p] of g.s.players.entries()) {
+      low[i] = Math.min(low[i], p.health);
+      if (p.stunt?.kind === 'hang') hung.add(p.id);
+      if (floorOf(p) < 8 && !p.stunt && hung.has(p.id)) dropped.add(p.id);
+    }
+    if (n['lean/rest'] === g.s.time) assert.ok(g.s.players.every((p) => !p.stunt), `seed ${seed}: it is over when the last of them is up`);
+  }
+  assert.equal(hung.size, crew, `seed ${seed}: all of them have hung there`);
+  assert.deepEqual([...dropped], [], `seed ${seed}`);
+  assert.equal(t.act(), 'cloth', `seed ${seed}: and it goes on`);
+  for (const p of g.s.players) assert.ok(floorOf(p) === 8 && (p.health > 0 || down.has(p.id)), `seed ${seed}, player ${p.id}: ${p.health} on ${floorOf(p)}`);
+  assert.ok(down.size <= downs, `seed ${seed}: ${[...down]} struck down`);
+  return { down: down.size, lost: low.reduce((all, h) => all + 100 - h, 0) };
+}

@@ -219,7 +219,12 @@ export class Site {
       pitch,
       props: { panel, build, storey, size, ...rest, ...(supports ? { supports: supports.map((v) => v.name).join(',') } : {}) },
     });
-    obj.global = new Draw(obj.channels, ([x, y, z]) => turn([x - p[0], y - p[1], z - p[2]], -a));
+    // Out of the turn first, then out of the tilt: a flight drawn in building axes lies on its own slab.
+    const c = cos(pitch), t = sin(pitch);
+    obj.global = new Draw(obj.channels, (q) => {
+      const [x, y, z] = turn([q[0] - p[0], q[1] - p[1], q[2] - p[2]], -a);
+      return pitch ? [x, y * c + z * t, z * c - y * t] : [x, y, z];
+    });
     this.panels.push(obj);
     return obj;
   }
@@ -336,16 +341,22 @@ export class Site {
       mats = {};
     function emit(q) {
       const mesh = doc.createMesh();
-      for (const [name, { p, n, i }] of Object.entries(q.channels)) {
+      for (const [key, { p, n, i, s }] of Object.entries(q.channels)) {
+        // A material with ~ behind it is drawn on High only (hero.ts): stains, crumbs, what nobody misses on a slow machine.
+        const high = key.endsWith('~'), name = high ? key.slice(0, -1) : key;
         const attr = (data, type) => doc.createAccessor().setBuffer(buf).setArray(data).setType(type);
-        mesh.addPrimitive(
+        // Shade, dirt and brightness of the corners, where a part brought its own (landmark-rec/gear/stamp.mjs).
+        while (s && s.length < p.length) s.push(1, -1, 1);
+        const prim = (
           doc
             .createPrimitive()
             .setMaterial((mats[name] ??= doc.createMaterial(name)))
             .setAttribute('POSITION', attr(new Float32Array(p), 'VEC3'))
             .setAttribute('NORMAL', attr(new Float32Array(n), 'VEC3'))
-            .setIndices(attr(new Uint32Array(i), 'SCALAR')),
+            .setIndices(attr(new Uint32Array(i), 'SCALAR'))
         );
+        if (high) prim.setExtras({ high: true });
+        mesh.addPrimitive(s ? prim.setAttribute('_SHADE', attr(new Float32Array(s), 'VEC3')) : prim);
       }
       const node = doc.createNode(q.name ?? 'far').setMesh(mesh);
       if (q.props) {

@@ -77,8 +77,8 @@ export const SPECS = {
     seats: [
       seat('driver', [-0.42, 0.91, 0.2], -1.55, 'doorFL', { hands: grips(pickupWheel.center, 0.2, 0.55) }),
       seat('passenger', [0.42, 0.91, 0.2], 1.55, 'doorFR'),
-      seat('bedLeft', [-0.45, 0.72, 1.35], -1.6, null, { pose: 'stand', lean: 0, feet: [[-0.6, 0.72, 1.35], [-0.3, 0.72, 1.35]], hands: [[-0.6, 1.8, 0.72], [-0.3, 1.8, 0.72]] }),
-      seat('bedRight', [0.45, 0.72, 1.35], 1.6, null, { pose: 'stand', lean: 0, feet: [[0.3, 0.72, 1.35], [0.6, 0.72, 1.35]], hands: [[0.3, 1.8, 0.72], [0.6, 1.8, 0.72]] }),
+      /* Not side by side like two bottles: the one stands a foot further back. */ seat('bedLeft', [-0.45, 0.72, 1.32], -1.6, null, { pose: 'stand', lean: 0, feet: [[-0.6, 0.72, 1.32], [-0.3, 0.72, 1.32]], hands: [[-0.6, 1.8, 0.72], [-0.3, 1.8, 0.72]] }),
+      seat('bedRight', [0.45, 0.72, 1.42], 1.6, null, { pose: 'stand', lean: 0, feet: [[0.3, 0.72, 1.42], [0.6, 0.72, 1.42]], hands: [[0.3, 1.8, 0.72], [0.6, 1.8, 0.72]] }),
     ],
     steering: pickupWheel,
     points: { exhaust: [-0.72, 0.3, 2.62], engine: [0, 1.02, -1.75], fuel: [-0.95, 0.95, 0.98], headL: [-0.74, 0.86, -2.48], headR: [0.74, 0.86, -2.48], tailL: [-0.93, 0.9, 2.86], tailR: [0.93, 0.9, 2.86], tow: [0, 0.45, 2.95] },

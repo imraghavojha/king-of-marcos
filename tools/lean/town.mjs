@@ -78,7 +78,7 @@ for (const name of names) {
   if (!distant) {
   const heroes = ids.filter((id) => index.buildings[id].hero), mid = answer({ kind: 'mid', tile: name, data, heroes: meshes(), origin: [0, 0, 0], gone: heroes.map((id) => [id, Array.from({ length: index.buildings[id].panels }, (_, i) => i)]), army: [] });
   ids.forEach((id, n) => {
-    const b = index.buildings[id], middle = [0, 1, 2].map((k) => (b.min[k] + b.max[k]) / 2), whole = answer({ kind: 'near', tile: name, data, heroes: meshes(), id, around: [{ at: middle, radius: 400 }], broken: [] }); if (!whole) return;
+    const b = index.buildings[id], middle = [0, 1, 2].map((k) => (b.min[k] + b.max[k]) / 2), whole = answer({ kind: 'near', low: true, tile: name, data, heroes: meshes(), id, around: [{ at: middle, radius: 400 }], broken: [] }); if (!whole) return;
     if (b.hero) { put(0, whole.solid, whole.origin, false, n, whole.solid.ranges); put(3, whole.glass, whole.origin, true, n, whole.glass.ranges); }
     else { put(0, mid.solid, mid.origin, false, n, mid.solid.parts?.get(id)); put(3, mid.glass, mid.origin, true, n, mid.glass.parts?.get(id)); }
     if (whole.inside) put(2, whole.inside, whole.origin, false, n, whole.inside.ranges, true);

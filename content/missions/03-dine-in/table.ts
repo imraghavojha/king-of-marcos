@@ -152,6 +152,7 @@ function put(c: C, ask: Ask, to: number) {
   const { counters: n } = c, one = to < 0 ? 0 : Math.min(to, c.players.length - 1);
   n['tb/ask'] = ASKS.indexOf(ask) + 1;
   n['tb/to'] = to < 0 ? -1 : c.players[one].health > 0 ? one : Math.max(0, c.players.findIndex((p) => p.health > 0));
+  if (to >= 0) n['tb/guest'] = c.players[n['tb/to']].id;
   n['tb/asked'] = c.tick;
   n['tb/away'] = 0;
   delete n['tb/writes'];
@@ -163,7 +164,15 @@ export function askRound(c: C, r: number) {
   const { counters: n } = c;
   if (ruined(c) || (n['tb/round'] ?? 0) !== r || (r === 1 && !(since(c, 'boy/said') > 2.8))) return;
   if (n['tb/ask']) {
-    const ask = ASKS[n['tb/ask'] - 1], t = since(c, 'tb/asked'), talk = spoken(questions[ask].ask), to = n['tb/to'], from = n['tb/asked'] + Math.round(talk * 0.55 * 30);
+    const ask = ASKS[n['tb/ask'] - 1];
+    // A departure can move the guest to another seat, or leave his seat empty.
+    if (n['tb/to'] >= 0 && c.players[n['tb/to']]?.id !== n['tb/guest']) {
+      const seat = c.players.findIndex((p) => p.id === n['tb/guest']);
+      if (seat < 0) return put(c, ask, 0);
+      n['tb/to'] = seat;
+      c.act(cue('ask/' + seat));
+    }
+    const t = since(c, 'tb/asked'), talk = spoken(questions[ask].ask), to = n['tb/to'], from = n['tb/asked'] + Math.round(talk * 0.55 * 30);
     // Eyes. He asks a face.
     if (to >= 0 && t > talk * 0.6 && !eyes(c.players[to])) n['tb/away']++;
     if (n['tb/away'] > 75 && mark(c, 'tb/eyes/' + to)) { uneasy(c, 0.8); c.act(lines.eyes); }

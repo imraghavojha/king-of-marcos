@@ -1,34 +1,35 @@
 {
+ "houses": "rails",
  "files": {
   "core": {
    "name": "core.tar.zst",
-   "bytes": 250431119,
-   "sha256": "180403332c1af1a22c97a976f1059c7597e3e585522ea7a2a59101bd9f7b13f6",
-   "release": "cloud-inputs-1224-1715"
+   "bytes": 286592842,
+   "sha256": "f822bf020c71377fc292c648ece3e521e088226e5294bf79159ada629d78079d",
+   "release": "cloud-inputs-1226-1338"
   },
   "meshes": {
    "name": "meshes.tar.zst",
-   "bytes": 66469473,
-   "sha256": "98751da5bb7e9b1a19d796383882ff907bae42e4dedcf93c86888d2cce101b1b",
-   "release": "cloud-inputs-1224-1715"
+   "bytes": 68625450,
+   "sha256": "02da9e67ba9dbad0c75821b5df88d950988b6faeca6fba6b30206c6bdd8a364b",
+   "release": "cloud-inputs-1226-1338"
   },
   "arba": {
    "name": "arba.tar.zst",
-   "bytes": 43934810,
-   "sha256": "7fa28cde1f91469c3e87383efeb618d65ab7743209eb2a99bf30b740a83f5f4f",
-   "release": "cloud-inputs-1224-1145"
+   "bytes": 45429484,
+   "sha256": "13f6770e2e81f9d5bee92c4b7b69d71c4d3dbf178c9f8c73280c042f4ea04054",
+   "release": "cloud-inputs-1224-2101"
   },
   "models": {
    "name": "models.tar.zst",
-   "bytes": 114264014,
-   "sha256": "2390b2de4507b3e2ece2e928e215e234167df10c03eaac3e870a3e91830b8618",
-   "release": "cloud-inputs-1224-1145"
+   "bytes": 114751876,
+   "sha256": "5cfae88f836c958e9a7bfeb2ae42698ccbd582b3c3dbbd09697c1163af249381",
+   "release": "cloud-inputs-1225-0624"
   },
   "audio": {
    "name": "audio.tar.zst",
-   "bytes": 172775964,
-   "sha256": "2f697ecdeb54d5c5a75833aa3b95d353cee66839cf4902dc2289d311c989ccdb",
-   "release": "cloud-inputs-1224-1021"
+   "bytes": 173690287,
+   "sha256": "a3c34144b122c449e869d58def450e3bf32635ec140365ffea8fa7822d5e0054",
+   "release": "cloud-inputs-1224-2101"
   },
   "army": {
    "name": "army.tar.zst",
@@ -48,5 +49,14 @@
    "sha256": "32949925325bb85ee4273ea4c05841aa7abad81c5549c1543409f6824bc182fe",
    "release": "cloud-inputs-1223-1917"
   }
+ },
+ "sums": {
+  "assets/built/characters/players/motion.bin": "3c9f5310",
+  "assets/built/characters/people/motion.bin": "6fb84c5e",
+  "assets/built/characters/players/raghav.bin.gz": "c19972e5",
+  "assets/built/characters/players/raghav_home.bin.gz": "57ba76df",
+  "assets/built/city/ground/height.bin": "e09f7b15",
+  "assets/built/city/buildings/index.json": "e706bd19",
+  "assets/built/vegetation/trunks.bin": "7f1e4fa5"
  }
 }

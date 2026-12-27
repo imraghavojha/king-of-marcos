@@ -38,6 +38,7 @@
     { "name": "canvas", "source": "made", "metres": 0.6, "rough": 0.95, "surface": "cloth" },
     { "name": "steel", "source": "made", "metres": 1.5, "rough": 0.38, "metal": 0.85, "surface": "metal" },
     { "name": "plaster", "source": "PaintedPlaster016", "metres": 2.2, "rough": 0.9, "surface": "stucco" },
-    { "name": "granite", "source": "Concrete040", "metres": 0.9, "rough": 0.35, "surface": "limestone" }
+    { "name": "granite", "source": "Concrete040", "metres": 0.9, "rough": 0.35, "surface": "limestone" },
+    { "name": "prints", "source": "made", "metres": 4, "rough": 0.5, "surface": "metal" }
   ]
 }

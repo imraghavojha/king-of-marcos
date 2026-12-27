@@ -6,7 +6,8 @@ import { ANIMS, UNITS } from '../../shared/constants.ts';
 import { HOUSES_OF, packLook } from '../../shared/look.ts';
 import { GATES, onRing, RING, things } from '../../../content/missions/04-new-year/camp.ts';
 import { BLOCKS, bowl, east, eastSeats, local, northSeats, seats, south, west, yaw as MODEL } from '../../../content/missions/04-new-year/places.ts';
-import { BEAT, FLOOD, MAST } from '../../../content/missions/04-new-year/moment.ts';
+import { runners, WITH_YOU, type Runner } from '../../../content/missions/04-new-year/runners.ts';
+import { BEAT, MAST } from '../../../content/missions/04-new-year/moment.ts';
 import { danger } from './bowl/danger.ts';
 import { Bowl } from './bowl/index.ts';
 import type { Frame } from './score.ts';
@@ -18,26 +19,20 @@ const SIT = 1,
   GUARD = 3,
   CHEER = 6,
   RUN = 7;
-/** Who runs where once it is over: out through every hole the building has. Local x, z. The first is the one that carries the players. */
+// The other exits are background only.
 const WAYS: [number, number][][] = [
-  // They come down the rows to where the players lie, and take them along.
-  [[-54, 47], [-44.6, 45.6], ...FLOOD.map((p) => { const [x, , z] = local(p); return [x, z] as [number, number]; })],
   [[-37, 52], [-12, 70], [0, 86], [0, 142], [6, 178]],
   [[-37, 59], [-9, 74], [1.5, 88], [1.2, 142], [-22, 174]],
   [[-37, 17], [-37.5, 7], [-58, 7], [-70, 7], [-95, -10]],
   [[-36, 33], [6, 40], [30, 45.6], [58, 46.2], [92, 40]],
   [[-36, 20], [8, 4], [31, -5.4], [58, -6.2], [94, -16]],
 ];
-/** Metres of the first way before it reaches the players. */
-const PREFIX = 14.4;
 /** The mast lies across their way, from the foot of the rows to the tower: up, and over it. */
 const hop = (x: number, z: number) => {
   const dx = x + 44.2, dz = z - 54.9, u = dx * 0.635 - dz * 0.772, off = Math.abs(dx * 0.772 + dz * 0.635);
   return u < 0 || u > 22 || off > 1 ? 0 : (2.9 - u * 0.11) * (1 - off * off);
 };
 const RUNNERS = 340,
-  /** How many of them are on the players' own way, all round them. */
-  WITH_YOU = 130,
   RINGSIDE = 9,
   POSTED = 10,
   WORK = 4,
@@ -45,17 +40,17 @@ const RUNNERS = 340,
   PACE = 98,
   DEAD = 99,
   /** Two men and what they are pulling, over and over. */
-  CREW = 3,
-  /** The marshals who kept watch on the tower, in its own metres. The second is on the high side when it goes. */
-  ABOARD: [number, number][] = [[-1.85, 1.75], [0.35, -1.95]];
+  CREW = 3;
 
 /** The way of those who come down from the seats: x, z, and how much of their own line they keep. The first is the foot of the rows. */
 const EAST = [[-38.4, 42, -1], [-22, 44, 1], [12, 45.4, 1], [33, 45.2, 0.4], [41, 45.9, 0.17], [57, 45.9, 0.17]] as const,
   SOUTH = [[-38.4, 60, -1], [-18, 68, 1], [0, 84, 0.35], [0, 100, 0.35], [0, 142, 0.35]] as const;
 
 interface Person { at: Vec3; block: number; half: number; yaw: number; late: number }
-/** Seconds after the mast lets go: when he runs along his row, how far, and when he comes down. */
-const FLED = 3;
+/** Seconds after the mast lets go: when he runs along his row, how far, when he comes down, and when it strikes: him, or (below 0) so near him that he throws himself down. */
+const FLED = 4,
+  /** A piece moves 0.4 s after the word is given, so that every machine knows in time. */
+  TOLD = 0.4;
 export class Stand {
   private army?: Army;
   private bowl?: Bowl;
@@ -106,9 +101,11 @@ export class Stand {
     this.flight = new Float32Array(this.seated * FLED);
     this.people.slice(0, this.seated).forEach((p, i) => {
       if (p.block > 6) return;
-      const x = this.spots[i * 2], z = this.spots[i * 2 + 1], hit = danger(x, z), chance = ((i * 7919) % 101) / 101, aside = hit && Math.abs(hit.aside) < 7;
-      this.flight.set([aside ? Math.max(0.5 + chance * 0.8, hit.at - Math.abs(hit.aside) / 4.2 - 0.7 - chance * 0.8) : 0, aside ? hit.aside : 0,
-        hit && !aside ? 0.4 + chance * 0.9 : BEAT.over - BEAT.mast + 2.5 + Math.max(0, 90 - z) / 33 + chance * 0.4 + (i % 9 ? 0 : 1.5 + chance * 2)], i * FLED);
+      const x = this.spots[i * 2], z = this.spots[i * 2 + 1], hit = danger(x, z), chance = ((i * 7919) % 101) / 101, aside = hit && Math.abs(hit.aside) < 7,
+        // Every fifth under the tower looks up too long. He runs as well, and it gets him on the way.
+        slow = aside && hit.by === 'tower' && Math.abs(hit.aside) > 2.2 && (i * 31) % 5 === 1, close = !hit && (danger(x, z - 3.4) ?? danger(x, z + 3.4));
+      this.flight.set([slow ? hit.at + TOLD - 0.5 : aside ? Math.max(0.5 + chance * 0.8, hit.at - Math.abs(hit.aside) / 4.2 - 0.7 - chance * 0.8) : 0, aside ? hit.aside : 0,
+        hit && !aside ? 0.4 + chance * 0.9 : BEAT.over - BEAT.mast + 2.5 + Math.max(0, 90 - z) / 33 + chance * 0.4 + (i % 9 ? 0 : 1.5 + chance * 2), slow ? hit.at + TOLD : close && close.by === 'tower' ? -close.at - TOLD : 0], i * FLED);
     });
     // Round the barrier they stand three deep: whoever could not get a seat, and those who would not sit.
     const edge: Vec3[] = [];
@@ -139,7 +136,7 @@ export class Stand {
     this.shy = new Float32Array(this.people.length * 2);
     // Near people answer first, and the far end of the bowl a good second later.
     this.people.forEach((p, i) => (p.late = 0.2 + ((i * 7919) % 97) / 160));
-    const n = this.people.length + RUNNERS + CREW + ABOARD.length + 1,
+    const n = this.people.length + RUNNERS + CREW + 1,
       bytes = () => new Uint8Array(n),
       floats = () => new Float32Array(n);
     this.gesture = bytes();
@@ -157,16 +154,27 @@ export class Stand {
     const world = ctx.level.world;
     this.ways = WAYS.map((way) => {
       const points: number[] = [];
+      // Looked for from the last step, not from the turf: the ramps to the street climb higher than a man, and whoever ran up them sank in to his hips.
+      let last = -Infinity;
       for (let k = 0; k + 1 < way.length; k++) {
         const [a, b] = [way[k], way[k + 1]],
           steps = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1])));
         for (let j = 0; j < steps; j++) {
           const x = a[0] + ((b[0] - a[0]) * j) / steps, z = a[1] + ((b[1] - a[1]) * j) / steps, rows = Math.max(0, -40.8 - x) * 0.475, p = bowl(x, z, 0.8 + rows);
-          points.push(p[0], rows ? p[1] - 0.24 : world.groundHeight(p[0], p[2], p[1] + 0.8) + hop(x, z), p[2]);
+          last = rows ? p[1] - 0.24 : world.groundHeight(p[0], p[2], Math.max(p[1], last) + 0.8);
+          points.push(p[0], last + (rows ? 0 : hop(x, z)), p[2]);
         }
       }
       return { length: points.length / 3, points: new Float32Array(points) };
     });
+    // The same for the ones who come down from the seats: the middle of their two tunnels, every metre.
+    const floor = (from: number, to: number, spot: (q: number) => [number, number]) => {
+      const list = new Float32Array(to - from + 1);
+      let last = bowl(0, 0, 0.14)[1];
+      for (let q = from; q <= to; q++) { const p = bowl(...spot(q), 0); last = world.groundHeight(p[0], p[2], last + 0.8); list[q - from] = last; }
+      return list;
+    };
+    this.under = { south: floor(80, 142, (z) => [0, z]), east: floor(36, 57, (x) => [x, 45.9]) };
     // The light pack. Nobody in the stand is close enough to need his buttons.
     const { Army } = await import('../characters/army/index.ts');
     this.extra = { ...ctx, tier: ctx.tier, snapshot: null, previous: null, alpha: 1 };
@@ -201,7 +209,7 @@ export class Stand {
       below = ex > 41 && ey < 1.2 + (ex - 41) * 0.45;
     const threats = [...f.s.players.map((p) => [...p.position, 2] as const), ...f.s.vehicles.map((v) => [...v.position, Math.hypot(v.velocity[0], v.velocity[2]) > 2 ? 4.6 : 2.4] as const)];
     // Quiet once they are lying in the tunnel: the last of them have run through it, over them.
-    this.still = f.has('moment/lookback') || past;
+    this.still = past ? 99 : f.has('moment/lookback') ? Math.max(0.001, f.age('moment/lookback')) : 0;
     this.eye = [eye.x, eye.z];
     this.free = f.s.players.map((p) => [p.position[0], p.position[2]]);
     this.sitting(t, eye.x, eye.z, gone, below, f.recent('stadium/cheer', 5));
@@ -258,13 +266,14 @@ export class Stand {
       this.place(n++, i, x, y, z, yaw, pose, (t * (0.8 + (i % 7) * 0.05) + i * 0.137) % 1);
     }
     if (flood > -1.5 || f.has('tower/over')) {
-      n = this.running(n, f.has('crowd/flood') || past ? flood : f.age('tower/over') - (BEAT.flood - BEAT.over - 0.35), t);
+      n = this.running(n, f.s, f.has('crowd/flood') || past ? flood : f.age('tower/over') - (BEAT.flood - BEAT.over - 0.35), t);
     }
     else if (ringGone < 0) n = this.dragging(n, t, f);
-    n = this.aboard(n, t, f, ctx);
+    n = this.colours(n, t, f, ctx);
     v.count = n;
     this.extra.snapshot = { ...f.s, soldiers: v, birds: [], vehicles: [], smoke: [] };
     this.extra.previous = this.extra.snapshot;
+    this.extra.local = ctx.local; this.extra.film = ctx.film; // The player and a film, too: a copy from the time of loading knows neither, and nobody would go out of the lens's way.
     this.army.update(dt, this.extra);
   }
   /** Whoever has a seat. Those close by move every frame, the rest one after another: nobody can see the difference at forty metres. */
@@ -284,14 +293,24 @@ export class Stand {
         since = t - (this.changed[p.block] ?? -99) - p.late - far / 110,
         pose = since < 0 ? v.pose![i] || SIT : level === 0 ? SIT : level === 2 || p.half ? CHEER : level === 4 ? GUARD : SIT;
       if (gone >= 0 && p.block < 7) {
-        const from = this.flight[i * FLED], far = this.flight[i * FLED + 1], run = (gone - this.flight[i * FLED + 2]) * (4.6 + (i % 7) * 0.35), went = far ? Math.max(0, Math.min(1, ((gone - from) * 4.2) / Math.abs(far))) * far : 0;
+        const from = this.flight[i * FLED], far = this.flight[i * FLED + 1], run = (gone - this.flight[i * FLED + 2]) * (4.6 + (i % 7) * 0.35), hit = this.flight[i * FLED + 3], struck = hit > 0 && gone > hit, went = far ? Math.max(0, Math.min(1, (((struck ? hit : gone) - from) * 4.2) / Math.abs(far))) * far : 0;
+        if (struck) {
+          const x = p.at[0] + Math.sin(MODEL) * went, z = p.at[2] + Math.cos(MODEL) * went;
+          if (this.inTheWay(x, z)) this.place(i, i, 0, -900, 0, 0, SIT, 0);
+          else { this.place(i, i, x, p.at[1] + 0.06, z, (i * 2.4) % 6.28, 0, Math.min(1, (gone - hit) / 0.6)); v.anim[i] = ANIMS.indexOf('death'); }
+          continue;
+        }
         if (run > 0) {
           if (this.down(run, this.spots[i * 2], this.spots[i * 2 + 1] + went, ((i * 31) % 17) / 1.3 - 6.2, i % 3 > 0) && !this.hidden(this.step[0], this.step[2])) this.place(i, i, this.step[0], this.step[1], this.step[2], this.step[3], RUN, phase);
           else this.place(i, i, 0, -900, 0, 0, SIT, 0);
           continue;
         }
         const x = p.at[0] + Math.sin(MODEL) * went, z = p.at[2] + Math.cos(MODEL) * went;
+        // The deck comes down among them. Where the lens goes through a row nobody stands in it.
+        if (this.inTheWay(x, z)) { this.place(i, i, 0, -900, 0, 0, SIT, 0); continue; }
         if (went && went !== far) { this.place(i, i, x, p.at[1], z, far > 0 ? MODEL + Math.PI : MODEL, RUN, phase); continue; }
+        // Beside it: arms over his head, and down between the seats.
+        if (hit < 0 && gone > -hit - 0.15 - (i % 5) * 0.08 && gone < -hit + 1.7 + (i % 7) * 0.12) { this.place(i, i, x, p.at[1] - 0.1, z, p.yaw + (i % 2 ? 0.5 : -0.5), 0, phase); v.anim[i] = ANIMS.indexOf('cower'); continue; }
         // Up, and round to what makes that noise behind them.
         const up = gone - p.late * 1.4, turn = Math.atan2(x - this.mast[0], z - this.mast[2]) - p.yaw, u = Math.max(0, Math.min(1, (up - 0.7) / 0.5));
         this.place(i, i, x, p.at[1], z, p.yaw + Math.atan2(Math.sin(turn), Math.cos(turn)) * u * u * (3 - 2 * u), up < 0 ? (p.half ? CHEER : SIT) : (i + Math.floor(gone / 1.7)) % 4 === 0 ? CHEER : GUARD, phase);
@@ -306,6 +325,14 @@ export class Stand {
       else this.place(i, i, p.at[0] + Math.sin(p.yaw) * up, p.at[1] + up * 0.475, p.at[2] + Math.cos(p.yaw) * up, p.yaw + Math.PI, RUN, phase);
     }
   }
+  /** Height of the floor in the middle of the two tunnels: the wide one from z 80, the one in the east from x 36. */
+  private under = { south: new Float32Array(1), east: new Float32Array(1) };
+  private level(wide: boolean, x: number, z: number) {
+    const list = wide ? this.under.south : this.under.east, q = wide ? z - 80 : x - 36;
+    if (q <= 0) return bowl(0, 0, 0.14)[1];
+    const k = Math.min(list.length - 2, Math.floor(q));
+    return list[k] + (list[k + 1] - list[k]) * Math.min(1, q - k);
+  }
   /** From a seat to the grass, over it, and out by the tunnel under the east stand or, most of them, the wide one in the south. Into `step`. False once he is through. */
   private down(run: number, sx: number, sz: number, spread: number, wide: boolean): boolean {
     let ax = sx, az = sz;
@@ -316,43 +343,26 @@ export class Stand {
         cx = wide && share > 0 ? bx + spread * share : bx,
         dx = cx - ax, dz = bz - az, l = Math.hypot(dx, dz);
       if (run > l) { run -= l; ax = cx; az = bz; continue; }
-      const x = ax + (dx * run) / l, z = az + (dz * run) / l, p = bowl(x, z, (x < -40.8 ? 0.56 + ((-40.8 - x) / 0.8) * 0.38 : 0.17) + (x > -44.5 && x < -29 ? hop(x, z) : 0));
-      this.step[0] = p[0]; this.step[1] = p[1]; this.step[2] = p[2];
+      const x = ax + (dx * run) / l, z = az + (dz * run) / l, p = bowl(x, z, 0.56 + ((-40.8 - x) / 0.8) * 0.38);
+      this.step[0] = p[0]; this.step[1] = (x < -40.8 ? p[1] : this.level(wide, x, z)) + (x > -44.5 && x < -29 ? hop(x, z) : 0); this.step[2] = p[2];
       this.step[3] = Math.atan2(-dx * Math.cos(MODEL) - dz * Math.sin(MODEL), dx * Math.sin(MODEL) - dz * Math.cos(MODEL));
       return true;
     }
     return false;
   }
-  /** Two who were up there first. When the deck tips one goes over the rail he holds, the other slides the whole way past the players. */
-  private aboard(n: number, t: number, f: Frame, ctx: ClientContext) {
+  /** The two decorative guards used to cross the deck and jump through its solid rail.
+   * Leave the narrow platform to the crew. Only the standard bearer runs ahead of the rush. */
+  private colours(n: number, t: number, f: Frame, ctx: ClientContext) {
     const course = ctx.level?.world.course;
     if (!course || !f.is('The tower')) return n;
     const s = course.piece('stream'), now = f.s.tick - 1 + ctx.alpha;
     if (course.state.starts[s] > 0 && now >= course.state.starts[s] && !this.still) {
       // With the colours in his hands. Pole, cloth and torch: bowl/tower.ts.
-      const id = this.people.length + RUNNERS + CREW + ABOARD.length, pose = course.poseAt(s, now), [x, , z] = toWorld(pose, [8, 0, 0]), on = toWorld(pose, [9, 0, 0]);
+      const id = this.people.length + RUNNERS + CREW, pose = course.poseAt(s, now), [x, , z] = toWorld(pose, [8, 0, 0]), on = toWorld(pose, [9, 0, 0]);
       const [lx, , lz] = local([x, 0, z]), y = bowl(0, 0, 0.17)[1] + hop(lx, lz);
       this.view.id[n] = id + 1; this.view.unit[n] = UNITS.indexOf('penitent');
       this.place(n++, id, x, y, z, Math.atan2(x - on[0], z - on[2]), RUN, (t * 1.6) % 1);
     }
-    const k = course.piece('tower'), tick = f.s.tick - 1 + ctx.alpha, start = course.state.starts[k], tips = BEAT.struck - BEAT.slam + 1.4, age = start ? course.age(k, tick) : 0;
-    ABOARD.forEach(([x, z], i) => {
-      const lets = tips + (i ? 0 : 0.5), slid = Math.max(0, age - lets), out = x + 2.2, off = Math.sqrt(out / 2.6), over = slid - off, edge = Math.min(slid, off);
-      const pose = course.poseAt(k, over > 0 ? start + (lets + off) * 30 : tick), at = toWorld(pose, [x - 2.6 * edge * edge, 13.99, z]);
-      let y = at[1], lies = false;
-      const e = bowl(-1, 0), o = bowl(0, 0);
-      if (over > 0) {
-        const [lx] = local(at), floor = (q: number) => 0.56 + Math.max(0, (-40.8 - q) / 0.8) * 0.38, fall = (s: number) => at[1] - 1.2 * s - 4.9 * s * s;
-        let s = 0; while (s < over && fall(s) > bowl(0, 0, floor(lx - 4 * s))[1]) s += 0.03;
-        lies = s < over; y = lies ? bowl(0, 0, floor(lx - 4 * s))[1] : fall(s);
-        at[0] += (e[0] - o[0]) * 4 * s; at[2] += (e[2] - o[2]) * 4 * s;
-      }
-      const id = this.people.length + RUNNERS + CREW + i, rocks = age > 0;
-      this.view.id[n] = id + 1; this.view.unit[n] = UNITS.indexOf('manAtArms');
-      this.place(n, id, at[0], y, at[2], i && !rocks ? west : east, rocks ? 0 : GUARD, lies ? 1 : (t * 0.9 + i * 0.4) % 1);
-      if (rocks) this.view.anim[n] = ANIMS.indexOf(lies ? 'death' : slid > 0 ? 'stagger' : 'cower');
-      n++;
-    });
     return n;
   }
   private readonly mast = bowl(MAST.x, MAST.z);
@@ -409,9 +419,8 @@ export class Stand {
       houses = HOUSES_OF[BLOCKS[block]?.contingent ?? 'pilgrims'];
     return packLook(0, houses[i % houses.length], (Math.imul(i + 1, 40503) >>> 3) & 65535);
   }
-  /** They come over the wall and out. `flood` is the seconds since the players were taken along: the first two hundred are all
-   * round them, before and behind, and a new man starts a way as soon as another has finished it. */
-  private still = false;
+  private readonly wave: Runner[] = [];
+  private still = 0;
   private eye: [number, number] = [0, 0];
   private free: number[][] = [];
   /** Not in the lens, and not between it and whoever it is looking at. */
@@ -427,15 +436,26 @@ export class Stand {
       return Math.hypot(ex + dx * u - x, ez + dz * u - z) < 0.75;
     });
   }
-  private hidden(x: number, z: number) {
-    return (this.still && local([x, 0, z])[0] > 30) || this.inTheWay(x, z);
+  /** `last`: one of those who ran with them. The last ones still jump over them in the mouth of the tunnel, and are gone once the view has turned round and they are behind it. */
+  private hidden(x: number, z: number, last = false) {
+    return (this.still > 1.4 && local([x, 0, z])[0] > (last ? 47 : 30)) || this.inTheWay(x, z);
   }
-  private running(n: number, flood: number, t: number) {
-    for (let r = 0; r < RUNNERS && n < this.view.x.length; r++) {
-      const with_ = r < WITH_YOU,
-        way = this.ways[with_ ? 0 : 1 + (r % (this.ways.length - 1))],
-        speed = with_ ? 6.9 + (r % 9) * 0.17 : 4.2 + (r % 9) * 0.17,
-        along = with_ ? flood * speed + 12 + PREFIX - (r < 60 ? ((r * 37) % 60) * 0.42 : 14 + (r - 60) * 0.9) : (flood + 1.5 - ((r * 37) % 101) * 0.16) * speed;
+  private running(n: number, s: Frame['s'], flood: number, t: number) {
+    const count = runners(flood, s.players, s.props ?? [], this.wave, false);
+    for (let j = 0; j < count && n < this.view.x.length; j++) {
+      const p = this.wave[j];
+      // Never move a shoulder away from the lens. The army renderer already fades an obstruction.
+      if (!p.near && this.hidden(p.x, p.z, true)) continue;
+      const id = this.people.length + p.id, trip = p.stagger > 0.32;
+      this.view.id[n] = id + 1;
+      this.view.unit[n] = UNITS.indexOf('levy');
+      this.place(n, id, p.x, p.y, p.z, Math.atan2(-p.vx, -p.vz), trip ? 0 : RUN, (t * 1.5 + p.id * 0.31) % 1);
+      if (trip) this.view.anim[n] = ANIMS.indexOf('stagger');
+      n++;
+    }
+    for (let r = WITH_YOU; r < RUNNERS && n < this.view.x.length; r++) {
+      const way = this.ways[r % this.ways.length], speed = 4.2 + (r % 9) * 0.17,
+        along = (flood + 1.5 - ((r * 37) % 101) * 0.16) * speed;
       if (along < 0 || flood > 95) continue;
       const lap = along % (way.length + 6),
         k = Math.min(way.length - 2, Math.floor(lap));
@@ -445,11 +465,8 @@ export class Stand {
         dx = p[k * 3 + 3] - p[k * 3],
         dz = p[k * 3 + 5] - p[k * 3 + 2],
         length = Math.hypot(dx, dz) || 1,
-        // Shoulder to shoulder in the tunnels, wider on the grass, and never on the very line the players are carried along.
-        tight = local([p[k * 3], 0, p[k * 3 + 2]])[0] > 37,
-        off = ((r * 13) % 17) / 16,
-        side = with_ ? (r % 2 ? 1 : -1) * (0.75 + off * (tight ? 0.3 : 2.4)) : (off - 0.5) * 2.1;
-      const X = p[k * 3] + dx * u - (dz / length) * side,
+        side = (((r * 13) % 17) / 16 - 0.5) * 2.1,
+        X = p[k * 3] + dx * u - (dz / length) * side,
         Z = p[k * 3 + 2] + dz * u + (dx / length) * side;
       if (this.hidden(X, Z)) continue;
       const id = this.people.length + r;

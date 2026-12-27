@@ -9,6 +9,7 @@ import type { PlayerState } from '../../src/shared/types.ts';
 import { WEAPON_STATS } from '../../src/shared/weapons.ts';
 import { courseState, route } from './route.ts';
 import { Swimmer } from './under.ts';
+import { stops } from '../../src/shared/vehicle.ts';
 import { breathOf } from '../../src/shared/under.ts';
 
 const DEATH = ANIMS.indexOf('death'), DOG = UNITS.indexOf('dog');
@@ -375,7 +376,7 @@ function backtracker(g: Game, seed: number): Bot {
     act = now;
     if (!back || !p.health) return keen.play(s, i);
     const f = body.blank(s, i);
-    if (p.vehicle !== null) { f.buttons = B.crouch | body.tap(s, i, 20); return f; }
+    if (p.vehicle !== null) { const car = s.vehicles.find((v) => v.id === p.vehicle); f.buttons = body.tap(s, i, 20); if (car) stops(f, car); return f; }
     if (body.go(f, s, i, home, 2, true) >= 2 && s.tick - since < 2400) return f;
     if (s.tick - since > 300) { back = false; since = s.tick; }
     return body.blank(s, i);
@@ -540,7 +541,7 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
     if (flat(car.position, drive.at) > 3 || s.tick < drive.since) { drive.at = [...car.position]; drive.since = s.tick; }
     const stuck = s.tick - drive.since;
     const runs = !!target && flees(i, s.tick, target);
-    if (!target || (flat(car.position, target) < 5 && !runs) || stuck > 500) { f.buttons |= speed > 1 ? B.crouch : bodies[i].tap(s, i, 30); if (stuck > 500) dead[i] = { car: car.id, until: s.tick + 600 }; if (stuck > 560) drive.since = s.tick; return f; }
+    if (!target || (flat(car.position, target) < 5 && !runs) || stuck > 500) { if (speed > 1) stops(f, car); else f.buttons |= bodies[i].tap(s, i, 30); if (stuck > 500) dead[i] = { car: car.id, until: s.tick + 600 }; if (stuck > 560) drive.since = s.tick; return f; }
     const off = wrap(bearing(car.position, target) - yaw), back = stuck > 60 && stuck % 120 > 60;
     f.yaw = yaw; f.moveX = Math.max(-1, Math.min(1, -off * 2)) * (back ? -1 : 1);
     f.moveY = back ? -1 : speed > (Math.abs(off) > 0.5 ? 5 : 16) ? 0 : 1;

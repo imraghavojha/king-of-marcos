@@ -4,16 +4,24 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { faults, flash, row, sharp, sharpness, type Row } from '../../tools/lab/picture.ts';
+import { drawnRows, faults, flash, row, sharp, sharpness, type Row } from '../../tools/lab/picture.ts';
 
 const missing = spawnSync('ffmpeg', ['-version']).error ? 'needs ffmpeg' : false, folder = mkdtempSync(join(tmpdir(), 'lab-picture-'));
 test.after(() => rmSync(folder, { recursive: true, force: true }));
 /** Draws a film from ffmpeg's own patterns, with the trouble that a test asks for. */
-const draw = (name: string, source: string, filter = 'null') => { const file = join(folder, `${name}.mp4`); execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', source, '-vf', filter, '-t', '3', '-r', '30', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', file]); return file; };
+const draw = (name: string, source: string, filter = 'null', rate = 30) => { const file = join(folder, `${name}.mp4`); execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', source, '-vf', filter, '-t', '3', '-r', String(rate), '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', file]); return file; };
 const rows = (more: (i: number) => Partial<Row> = () => ({})): Row[] => Array.from({ length: 180 }, (_, i) => ({ at: (i * 1000) / 60, tick: Math.floor(i / 2), every: 16.7, cpu: 6, eye: [0, 0, 0], yaw: 0, pitch: 0, hidden: false, wall: false, scene: false, ...more(i) }));
 const calm = Array.from({ length: 90 }, () => 0), kinds = async (file: string, r = rows(), marks = calm) => [...new Set((await faults(file, r, marks)).list.map((f) => f.what))].sort();
 // Many colours that hardly move, as in a real picture.
 const SCENE = 'testsrc2=size=640x360:rate=30,noise=alls=4,boxblur=2', still = "select='eq(n,0)',loop=-1:1,setpts=N/30/TB";
+
+test('a delayed draw is timed once where it appears, even across a skipped draw', () => {
+  const raw = [[100, 1, 16, 4], [236, 2, 16, 124], [280, 4, 24, 4]].map((r) => [...r, 0, 0, 0, 0, 0, 0, 0, 0]);
+  const frames = drawnRows(raw);
+  assert.deepEqual(frames.map((r) => r.every), [16, 136, 44]);
+  assert.deepEqual(frames.map((r) => r.loop), [16, 16, 24]);
+  assert.deepEqual(frames.map((r) => r.cpu), [4, 124, 4]);
+});
 
 test('a good film has no faults', { skip: missing }, async () => assert.deepEqual(await kinds(draw('good', SCENE, still)), []));
 test('black, flat and single-coloured pictures are found', { skip: missing }, async () => {
@@ -30,6 +38,15 @@ test('something that appears is found, unless a blast explains it', { skip: miss
   const file = draw('pop', SCENE, `${still},drawbox=x=200:y=60:w=260:h=260:color=white:t=fill:enable='gte(t,1.5)'`);
   assert.deepEqual(await kinds(file), ['sudden change']);
   assert.deepEqual(await kinds(file, rows(), calm.map((_, i) => (i === 43 ? 4 : 0))), []);
+});
+test('a picture that burns out white for a moment is found, unless it is an explosion that dies slowly', { skip: missing }, async () => {
+  const white = (from: number, to: number) => draw(`white-${from}-${to}`, SCENE.replace('rate=30', 'rate=60'), `${still.replace('30', '60')},drawbox=x=0:y=0:w=260:h=360:color=white:t=fill:enable='between(t,${from},${to})'`, 60);
+  const blast = calm.map((_, i) => (i === 44 ? 4 : 0)), once = white(1.495, 1.51), slow = white(1.495, 1.65);
+  assert.ok((await kinds(once)).includes('white flash'), 'one picture of sixty in a second');
+  assert.ok((await kinds(once, rows(), blast)).includes('white flash'), 'one picture is no explosion either');
+  assert.ok((await kinds(slow)).includes('white flash'), 'nothing went off');
+  assert.ok(!(await kinds(slow, rows(), blast)).includes('white flash'), 'an explosion');
+  assert.ok(!(await kinds(white(1.495, 9))).includes('white flash'), 'a white wall that comes into view and stays');
 });
 test('what the page noticed becomes faults', { skip: missing }, async () => {
   const file = draw('page', SCENE, still);

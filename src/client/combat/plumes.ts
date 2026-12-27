@@ -1,7 +1,8 @@
 import * as T from 'three/webgpu';
-import { attribute, color, float, mix, positionView, smoothstep, texture, uniform, uv, vec2 } from 'three/tsl';
+import { attribute, color, float, mix, positionView, positionWorld, smoothstep, texture, uniform, uv, vec2 } from 'three/tsl';
 import type { Vec3 } from '../../shared/types.ts';
 import type { ClientContext } from '../core/context.ts';
+import { clear } from './clear.ts';
 import { lighting } from './lighting.ts';
 import { loadSheet } from './particles.ts';
 import densityUrl from './plume.png';
@@ -41,7 +42,7 @@ export class Plumes {
     geo.setAttribute('phaseHeatFadeFlip',this.frame);
     geo.setAttribute('sootColor',this.tint);
     const mat=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false});
-    mat.name="plumes"; mat.lights=false;
+    mat.name="plumes"; mat.lights=false; mat.userData.inDust=true;
     const sheets=[loadSheet(ctx,densityUrl),loadSheet(ctx,flowUrl)], [{map:smoke},{map:flow}]=sheets;
     mat.userData.lean={kind:"plume",map:smoke};
     this.ready=Promise.all(sheets.map(s=>s.ready));
@@ -67,7 +68,7 @@ export class Plumes {
     // Thin parts go first as it fades, and a cloud around the camera never becomes a wall.
     const worn=smoothstep(state.z.oneMinus().mul(.62),state.z.oneMinus().mul(.62).add(.38),gas.a).mul(gas.a).mul(state.z.mul(1.6).min(1));
     const lens=smoothstep(1,8,positionView.z.negate());
-    mat.opacityNode=worn.mul(lens).mul(state.y.lessThan(0).select(smoothstep(.03,.34,uv().y),1)).mul(api?api.softEdge(.48):float(1));
+    mat.opacityNode=worn.mul(lens).mul(clear(positionWorld)).mul(state.y.lessThan(0).select(smoothstep(.03,.34,uv().y),1)).mul(api?api.softEdge(.48):float(1));
     this.mesh=new T.InstancedMesh(geo,mat,capacity);
     this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     this.mesh.frustumCulled=this.mesh.visible=false;

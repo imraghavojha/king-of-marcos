@@ -1,3 +1,4 @@
+import { drawnAt } from '../../world/buildings/carry.ts';
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../../core/context.ts';
 import type { Pose } from '../../../shared/course.ts';
@@ -81,7 +82,7 @@ export class Siege {
   update(f: Frame, ctx: ClientContext, dt: number) {
     const course = ctx.level?.world.course; if (!this.tower || !course || !ctx.snapshot) return;
     // Where it is follows the clock that moves this player's feet. Whether it is still there follows the picture, like the events do.
-    const { state } = course, gone = (ctx.snapshot.course ?? state).gone, eye = ctx.camera.position, clock = (ctx.local?.state.clock ?? ctx.snapshot.players[0]?.clock ?? course.now) - 1 + ctx.alpha;
+    const { state } = course, gone = (ctx.snapshot.course ?? state).gone, eye = ctx.camera.position, clock = drawnAt(ctx, course);
     const roller = course.piece('roller'), keep = course.piece('keep'), arrived = gone.includes(roller), then = state.thens[keep], fall = then ? (clock - then) / 30 : -1, down = fall >= LANDS || (then > 0 && gone.includes(keep));
     // Which of the two pieces is there. After its fall the course knows it no longer, but its parts still lie on the road.
     const i = !arrived ? roller : keep, here = !gone.includes(i) || down, age = arrived ? 0 : course.age(roller, clock);

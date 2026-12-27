@@ -12,9 +12,51 @@ type Put = (key: string, model: Model, x: number, z: number, y?: number, yaw?: n
 export function road(f: Frame) {
   if (!f.is('Out', ROAD, 'complete')) return;
   camp(f);
+  guides(f);
   if (f.is('Out')) return;
   riders(f);
   walkers(f);
+}
+const towards = (from: readonly number[], to: readonly number[]) => {
+  const a = bowl(from[0], from[1]), b = bowl(to[0], to[1]);
+  return Math.atan2(a[0] - b[0], a[2] - b[2]);
+};
+/** Those who stood in the queue for the grass. They know the way under the stand, and each of them stands at a corner of it with a torch. */
+function guides(f: Frame) {
+  const torch = (key: string, x: number, z: number, y: number, cd = 340) => {
+    f.put(`way/${key}/pole`, 'torchPole', bowl(x, z, y + 1.15), { yaw: 0, size: 1.5 });
+    if (!cd) return;
+    f.put(`way/${key}/flame`, 'torchFire', bowl(x, z, y + 2.08), { size: 1, far: 160 });
+    f.light(`way/${key}/light`, bowl(x, z, y + 2.25), cd * (0.88 + 0.08 * Math.sin(f.t * 10.7 + x) + 0.04 * Math.sin(f.t * 22.9 + z)), 11, WARM, 160);
+  };
+  if (f.is('Out')) {
+    // Until some of the others are out of the cells everybody points to the cells. After that, to the door.
+    const held = f.s.people?.filter((p) => /^(ours|far)\//.test(p.id)) ?? [], go = !held.some((p) => p.mode === 'wait') || held.filter((p) => p.mode === 'follow').length >= 8;
+    // The key is the name of a speaker: "Don't leave us!" is called from the mouth of the tunnel, and not from the middle of the grass.
+    torch('mouth', 40.6, 48.4, 0.2, 420);
+    f.actor('student', 'held1', bowl(40.4, 47.2, 0.18), 'point', towards([40.4, 47.2], [64.6, 45.1]), { ground: true });
+    // The earth rises behind the stand: a metre and a quarter at the basket, ninety centimetres at the corner and in the gap.
+    // At the far end of the tunnel, where one sees it from the grass, and brighter than any single fire out there.
+    f.put('way/basket', 'fireBasket', bowl(64.6, 45.1, 1.28), { yaw: 0.7 });
+    f.put('way/basketFire', 'blaze', bowl(64.6, 45.1, 1.73), { size: 0.8 });
+    f.light('way/basketLight', bowl(64.6, 45.1, 2.78), 520 * (0.9 + 0.1 * Math.sin(f.t * 9.3) * Math.sin(f.t * 3.1)), 13, WARM, 150);
+    torch('corner', 59.6, 44, 0.9);
+    f.actor('way/corner', 'held5', bowl(59.2, 43.3, 0.2), 'point', go ? towards([59.2, 43.3], [66, 41.5]) : towards([59.2, 43.3], [57.2, 22]), { ground: true });
+    // He has been standing there all the time, in the dark. Once it is time to go he lights his torch.
+    torch('gap', 76.4, 41.2, 0.91, go ? 340 : 0);
+    f.actor('way/gap', 'held3', bowl(75.9, 40.9, 0.2), go ? 'point' : 'wait', go ? towards([75.9, 40.9], [84, 15]) : towards([75.9, 40.9], [60, 43]), { ground: true });
+    torch('door', 84.4, 17.4, 0.38);
+    return;
+  }
+  // Two who left before them have got as far as the road, and have found a basket like all the others down here. It is the highest fire
+  // of them all, and one sees it from every one on the way. The second torch is for whoever comes up and does not know: left or right?
+  f.put('road/kerbBasket', 'fireBasket', bowl(209, -98.6, 4.88), { yaw: 0.4, far: 120 });
+  f.put('road/kerbFire', 'blaze', bowl(209, -98.6, 5.33), { size: 0.9 });
+  f.light('road/kerbLight', bowl(209, -98.6, 6.4), 700 * (0.9 + 0.1 * Math.sin(f.t * 8.7) * Math.sin(f.t * 3.3)), 14, WARM, 170);
+  f.actor('road/kerb', 'held3', bowl(208, -97, 5.4), 'point', towards([208, -97], [180, -101.5]), { far: 160, ground: true });
+  torch('half', 180, -105.2, 6.7, 600);
+  torch('town', 146.6, -98.4, 7.9, 500);
+  f.actor('road/first', 'held6', bowl(147.4, -99.2, 7.9), 'kerb', west, { far: 120, ground: true });
 }
 /** Seven places where men have stopped. */
 function camp(f: Frame) {

@@ -1,5 +1,6 @@
 import type { ClientModule } from '../core/context.ts';
 import type { Rider } from './army/mounts.ts';
+import { explosions, forgetBlows } from './motion/reaction.ts';
 import { Army } from './army/index.ts';
 export { soldierPose, stageSoldier, CrowdPose, onFallContact, type FallSound } from './army/index.ts';
 
@@ -18,6 +19,7 @@ export function create(): ClientModule & { army: Army } {
       await Promise.all([army.init(ctx), player?.init(ctx)]);
     },
     events(events, ctx) {
+      explosions(ctx, events);
       army.events(events, ctx);
       player?.events?.(events, ctx);
     },
@@ -27,6 +29,7 @@ export function create(): ClientModule & { army: Army } {
       if (player && ctx.snapshot) army.mounts?.riders(ctx, player.bodies);
     },
     reset(broken, ctx) {
+      forgetBlows(ctx);
       army.reset();
       player?.reset?.(broken, ctx);
     },

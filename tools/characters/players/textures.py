@@ -18,16 +18,40 @@ HAIR = {"raghav": ("short02", "eyebrow001", "eyelashes01"), "aadin": ("short04",
 
 
 def strands():
-    """Eight locks side by side, root at the top. The last two are sparse, for edges and beards."""
+    """Eight cards side by side, root at the top. Seen at arm's length a single hair is a fifth of a pixel wide, and a card full of them turns into one flat grey tile.
+    What the eye finds on a head of short hair are locks: a millimetre or two of hairs that lie close, run together to a point and have their own brightness, with dark
+    between them. So each card is three or four such locks, drawn hair by hair. The seventh is single thin locks, for edges, the last single hairs, for brows and beards."""
     from PIL import ImageDraw
     r = np.random.default_rng(4); k = 3; im = Image.new("RGBA", (1024 * k, 1024 * k)); d = ImageDraw.Draw(im)
+
+    def lock(c, root, tip, wide, end, bright, hairs, thick, late=0.22):
+        """hairs from `root` to `tip` (texels across the card), `wide` at the root; the middle ones are brighter and lie on top. They begin at different heights
+        (`late`), or one sees where each card starts and the head is a roof of shingles."""
+        bow, lay = r.normal(0, 7), np.sort(np.abs(r.uniform(-1, 1, hairs)))[::-1] * r.choice([-1, 1], hairs)
+        for o in lay:
+            e = end * (1 - 0.22 * abs(o) - r.uniform(0, 0.10)); t = np.linspace(r.uniform(0, late), e, 30); u = t / end; x = root + (tip - root) * u ** 1.4 + o * wide / 2 * (1 - 0.86 * u ** 1.7) + bow * np.sin(np.pi * u) + r.normal(0, 1.2) * np.sin(u * 5 + r.uniform(0, 6)); x = c * 128 + np.clip(x, 3, 125); y = t * 1016; g = bright * (1 - 0.34 * o * o) * r.uniform(0.86, 1.16)
+            for a in range(29):
+                q = int(np.clip(128 * g * (0.80 + 0.22 * min(1, u[a] * 1.5)), 8, 250)); d.line([(x[a] * k, y[a] * k), (x[a + 1] * k, y[a + 1] * k)], fill=(q, q, q, 255), width=max(1, int(thick * (1 - (t[a] / e) ** 4 * 0.7) * k + 0.5)))
     for c in range(8):
-        n = 27 if c < 6 else 8
-        for i in range(n):
-            x0 = r.uniform(8, 120); lean = r.normal(0, 13) + (64 - x0) * r.uniform(0.0, 0.45); bow = r.normal(0, 8); end = r.uniform(0.42, 1.0) if c < 6 else r.uniform(0.45, 0.95); g = int(np.clip(r.normal(128, 34), 40, 235)); w0 = r.uniform(1.4, 2.7) if c < 6 else r.uniform(1.3, 2.1); t = np.linspace(0, end, 40); x = c * 128 + np.clip(x0 + lean * t + bow * np.sin(np.pi * t) + 1.4 * np.sin(t * 9 + i), 3, 125); y = t * 1016
-            for a in range(39):
-                w = w0 * (1 - (t[a] / end) ** 3 * 0.85); q = int(np.clip(g * (0.72 + 0.4 * t[a]), 0, 255)); d.line([(x[a] * k, y[a] * k), (x[a + 1] * k, y[a + 1] * k)], fill=(q, q, q, 255), width=max(1, int(w * k + 0.5)))
-    im = np.asarray(im.resize((1024, 1024), Image.LANCZOS)).copy(); a = im[:, :, 3:4] / 255.0; im[:, :, :3] = np.where(a > 0.02, np.clip(im[:, :, :3] / np.maximum(a, 0.02), 0, 255), 128); return Image.fromarray(im, "RGBA")
+        if c < 6:
+            # First what lies below: dark, full at the root.
+            for x in (22, 48, 74, 100):
+                lock(c, x + r.normal(0, 4), x + r.normal(0, 8), 40, r.uniform(0.50, 0.70), 0.72, 16, 3.2, 0.12)
+            n = 3 + c % 2; order = r.permutation(n)
+            for i in order:
+                x = 18 + 92 * (i + 0.5) / n; lock(c, x + r.normal(0, 3), x + r.normal(0, 9) + (64 - x) * 0.18, 150 / n * r.uniform(0.75, 1.05), r.uniform(0.70, 1.0), r.uniform(0.84, 1.18), 20, 2.6)
+            for _ in range(3):
+                x = r.uniform(16, 112); lock(c, x, x + r.normal(0, 18), 3, r.uniform(0.6, 0.95), r.uniform(0.9, 1.5), 1, 2.2)
+        elif c == 7:
+            # Brows and beards: single hairs, each to be seen as one.
+            for x in (26, 45, 64, 83, 102):
+                lock(c, x + r.normal(0, 4), x + r.normal(0, 12), 3, r.uniform(0.6, 1.0), r.uniform(0.8, 1.2), 1, 4.5, 0.12)
+        else:
+            for x in (34, 64, 94):
+                lock(c, x + r.normal(0, 5), x + r.normal(0, 13), 11, r.uniform(0.62, 1.0), r.uniform(0.8, 1.25), 5, 2.4)
+            for _ in range(3):
+                x = r.uniform(20, 108); lock(c, x, x + r.normal(0, 16), 3, r.uniform(0.5, 0.9), r.uniform(0.8, 1.2), 1, 2.2)
+    im = np.asarray(im.resize((1024, 1024), Image.LANCZOS)).copy(); a = im[:, :, 3:4] / 255.0; im[:, :, :3] = np.where(a > 0.02, np.clip(im[:, :, :3] / np.maximum(a, 0.02), 0, 255), 90); return Image.fromarray(im, "RGBA")
 
 
 def hair(who):

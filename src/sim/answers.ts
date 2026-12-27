@@ -129,6 +129,8 @@ export interface Army {
   row: number;
   /** Tick since which the director has been asked for such a group and has found no place for it. */
   asked: number;
+  /** Over nought while places are rare: two more for every look in vain, one less for every one that found some. Then nobody looks for long. */
+  vain?: number;
   reviewed: number;
   mood: string;
   /** Told already in this mission. */
@@ -283,7 +285,7 @@ export function answered(g: Game, all: Option[]): Option[] {
   if (!from.some(can)) return no('nobody can');
   m.asked ||= g.s.time;
   // There may be no place for a post just now. Better an ordinary group than none.
-  if (g.s.time - m.asked > WAIT) return no('no place');
+  if (g.s.time - m.asked > patience(g)) return no('no place');
   m.why = 'somebody else was sent';
   // Until it has been seen once, only those who can carry it. Half of all groups cannot, and nobody would ever see it.
   return (m.said.includes(on.id) ? from : from.filter(can)).map((o) => (can(o) ? { ...o, units: born(o) ? o.units : dress(on.id, o.units), goals: fit(o) } : o));
@@ -295,7 +297,13 @@ const FEET = new Set<UnitId>(['levy', 'spearman', 'manAtArms', 'crossbowman', 's
 /** Horses and dogs keep no distance, throw nothing, bar no door and follow no officer. A plan needs its own men. */
 const able = (units: readonly UnitId[], plan?: string) => !plan && !units.some((u) => u === 'dog' || u === 'cavalry');
 /** Ticks the director looks for a place for a group with an answer. Then an ordinary one comes. */
-export const WAIT = 420;
+const WAIT = 420;
+/**
+ * And where places are rare. With 420 ticks before every ordinary group a quarter of all groups stayed away from whoever shoots from far, and his
+ * habit paid. The answers that nearly always find a place, against runners and drivers, go on being looked for as long as ever.
+ */
+const AGAIN = 60;
+export const patience = (g: Game) => (army(g).vain ? AGAIN : WAIT);
 /** Whoever carries off a crate or a torch has no hands for anything else. And nobody lies in wait for a man who does not move. */
 const FIGHTS: readonly Goal[] = ['kill', 'cut', 'hold'];
 const fights = (id: HabitId, goal: Goal) => FIGHTS.includes(goal) && (id !== 'still' || goal !== 'hold');
@@ -338,6 +346,8 @@ export function placed(g: Game, x: Sentence) {
   m.asked = 0;
   const became = on && q && carries(on.id, x) ? 'answer' : m.why || 'not asked: ' + x.band;
   if (m.on) m.tally[became] = (m.tally[became] ?? 0) + 1;
+  if (became === 'answer') m.vain = Math.max(0, (m.vain ?? 0) - 1);
+  else if (became === 'no place') m.vain = Math.min(4, (m.vain ?? 0) + 2);
   m.why = '';
   if (!on || !q || !carries(on.id, x)) {
     m.row = 0;

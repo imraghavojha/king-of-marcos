@@ -13,6 +13,7 @@ import type { CampusSet } from '../../../tools/city/heroes/theatre-center/show.m
 import type { Venue } from '../../../tools/city/heroes/stadium/client.mjs';
 import { render, type LocalLight } from '../render/api.ts';
 import { clamp, type Frame } from './score.ts';
+import type { passage } from './missions/06-under.ts';
 import { banks } from './missions/04.ts';
 import { dark as silenced } from './missions/12.ts';
 import { settle } from '../../../content/missions/06-home-court/solid.ts';
@@ -87,6 +88,7 @@ export class Venues {
   private readonly sets = new SetState();
   private square: TheSquare[] = [];
   private squareState = '';
+  private section?: ReturnType<typeof passage>;
   private venue: Venue | null = null;
   private venueSet = true;
   private mounting = false;
@@ -258,6 +260,11 @@ export class Venues {
     const { mountVenue } = await import('../../../tools/city/heroes/stadium/client.mjs');
     this.mountVenue = (set) => mountVenue(ctx, slug, id, set);
     await this.changeVenue(this.venueSet);
+    if (this.day === 6) {
+      const { passage } = await import('./missions/06-under.ts');
+      this.section = passage(ctx, id);
+      this.section.reset(this.broken);
+    }
     if (this.day === 4) {
       const { default: data } = await import('../../../tools/city/heroes/stadium/venue.json');
       this.base = ctx.level?.world.boxes.find((b) => b.b === id)?.base;
@@ -276,6 +283,7 @@ export class Venues {
     this.last = '';
     this.events = [];
     this.broken = broken;
+    this.section?.reset(broken);
     this.apartments?.reset(broken);
     this.campus?.reset(broken);
     this.campusLights?.reset();
@@ -315,6 +323,19 @@ export class Venues {
     )
       for (const e of events)
         if (e.type === 'mission' || e.type === 'panelBreak' || e.type === 'collapse') this.events.push(e);
+  }
+  /** The braziers and the forge of the Square. The nearest burn like every fire, the others get the drawn flame of a torch: there is room for only so many real ones. */
+  private fires(f: Frame) {
+    if (!this.ctx) return;
+    const eye = this.ctx.camera.position, near = this.ctx.tier === 'low' ? 3 : 6;
+    this.square
+      .flatMap((square) => square.fires())
+      .map((q) => ({ ...q, far: Math.hypot(q.at[0] - eye.x, q.at[2] - eye.z) }))
+      .sort((a, b) => a.far - b.far)
+      .forEach((q, i) => {
+        if (i < near && q.far < 60) f.put('squareFire' + q.key, 'blaze', [q.at[0], q.at[1] + 0.06, q.at[2]], { size: q.size * 2 });
+        else f.put('squareFlame' + q.key, 'torchFire', q.at, { size: q.size * 2.8, far: 200 });
+      });
   }
   update(f: Frame, dt: number) {
     const events = this.events;
@@ -362,6 +383,7 @@ export class Venues {
         square.update(dt);
       }
       this.squareState = state;
+      this.fires(f);
     }
     if (this.windows && this.ctx) {
       const lit = !blackout && (this.day !== 10 || f.has('freed/square') || !playing);
@@ -455,6 +477,7 @@ export class Venues {
         (stadium
           ? f.from('Keep the relay closed') || f.has('stadium/relay')
           : !f.has('strahan/dark') || f.has('strahan/power'));
+      this.section?.update(f, events, power);
       const field = power && stadium && (f.from('Enter the ring') || f.has('stadium/floodlights'));
       const state = [power, field, playing].join();
       if (events.length) v.events(events);

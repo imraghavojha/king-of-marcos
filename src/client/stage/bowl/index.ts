@@ -13,18 +13,21 @@ import { Drapes } from './drapes.ts';
 import { Fires, type Blaze } from './fires.ts';
 import { Ground } from './ground.ts';
 import { box, looks, material } from './kit.ts';
+import { aisle } from './aisle.ts';
 import { Tower } from './tower.ts';
 import { Under } from './under.ts';
 
 const CAVALRY = UNITS.indexOf('cavalry');
 /** The field as the army has left it. Drawn on top of the real one, which is still there underneath. */
 export class Bowl {
+  private view?: ReturnType<typeof aisle>;
   private ground?: Ground; private fires?: Fires; private love?: Love; private drapes?: Drapes; private lanes?: Lanes; private air?: Air; private beams: Beam[] = []; private under?: Under; private tower?: Tower; private readonly raised = [0, 0, 0];
   private readonly group = new T.Group(); private paint?: T.Material;
   private readonly sets: { mesh: T.InstancedMesh; owners: number[] }[] = [];
   private readonly up: boolean[] = things.map(() => true); private lit = -1; private readonly last = new Map<number, [number, number]>(); private sooty = 0;
 
   init(ctx: ClientContext) {
+    this.view = aisle(ctx);
     this.ground = new Ground(ctx);
     this.group.name = 'Arena camp';
     this.paint = material();
@@ -75,7 +78,7 @@ export class Bowl {
     }
     return changed;
   }
-  reset() { this.lit = -1; this.last.clear(); }
+  reset() { this.view?.reset(); this.lit = -1; this.last.clear(); }
   update(f: Frame, ctx: ClientContext, dt: number) {
     if (!this.air || !this.fires) return;
     const eye = ctx.camera.position, over = f.has('ring/burns') ? f.age('ring/burns') : f.has('stadium/salvo') ? f.age('stadium/salvo') : f.is('The tower', 'Out') ? 60 : -1;
@@ -132,5 +135,5 @@ export class Bowl {
     const fall = f.has('mast/falls') ? f.age('mast/falls') : f.has('mast/down') ? 9 : -1;
     this.beams[0].set(dark ? 0 : 26 * flick(1)); this.beams[1].set(dark || fall > 0 ? 0 : 44);
   }
-  dispose() { this.ground?.dispose(); this.fires?.dispose(); this.love?.dispose(); this.lanes?.dispose(); this.air?.dispose(); this.under?.dispose(); this.tower?.dispose(); for (const b of this.beams) b.dispose(); for (const { mesh } of this.sets) mesh.geometry.dispose(); this.group.removeFromParent(); this.paint?.dispose(); }
+  dispose() { this.view?.dispose(); this.ground?.dispose(); this.fires?.dispose(); this.love?.dispose(); this.lanes?.dispose(); this.air?.dispose(); this.under?.dispose(); this.tower?.dispose(); for (const b of this.beams) b.dispose(); for (const { mesh } of this.sets) mesh.geometry.dispose(); this.group.removeFromParent(); this.paint?.dispose(); }
 }

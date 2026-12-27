@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { Cover, Instances, PlantData } from './data.ts';
-import { PlantMaterial, T, fall, force, gustAt, noise, shared, type Node } from './materials.ts';
+import { PlantMaterial, T, fall, force, gustAt, noise, shared, sways, type Node } from './materials.ts';
 import type { Tier } from './tiers.ts';
 import { followTrodden, tread, trodden } from './trodden.ts';
 import { damp, greenAt, shadedAt, troddenAt } from '../terrain/turf.ts';
@@ -69,7 +69,7 @@ export class Grass {
 
   private bladeMaterial(width: number, from: number, to: number): Node {
     const m: Node = new PlantMaterial(), look = varyingProperty('vec4', 'vBladeLook'), vn = varyingProperty('vec3', 'vBladeNormal'), shade = varyingProperty('float', 'vBladeShade'), movers = uniformArray(this.movers, 'vec4');
-    m.positionNode = Fn((_: Node, builder: Node) => {
+    m.positionNode = sways(Fn((_: Node, builder: Node) => {
       const place = attribute('place', 'vec4'), b = attribute('blade', 'vec4'), s = attribute('seed', 'vec4'), t = b.w, flip = select(place.z.greaterThan(0.5), vec2(b.y, b.x), vec2(b.x, float(PATCH).sub(b.y))), root = place.xy.add(flip), g = this.sample(root);
       const code = floor(g.z), kind = mod(code, 8), mow = mod(floor(code.div(8)), 4), green8 = mod(floor(code.div(32)), 8), tone = floor(code.div(256)).div(7), dens = fract(g.z).mul(1.02), dist = length(vec3(root.x, g.x, root.y).sub(shared.eye)), broad = T.mx_noise_float(root.mul(0.21)).mul(0.5).add(0.5), clumps = T.mx_noise_float(root.mul(2.3)).mul(0.5).add(0.5), patchy = clamp(broad.mul(0.45).add(clumps.mul(0.65)).sub(0.05), 0, 1).toVar();
       // 1 dormant lawn, 2 rough grass, 3 under trees, 4 river bank, 5 mown rye.
@@ -89,8 +89,8 @@ export class Grass {
       };
       const lit = green8.div(7), worn = clumps.sub(0.5), sown = greenAt(root, worn, lit.max(shadedAt(root, g.x))).mul(0.9).add(0.04), green = select(lawn, max(broad.mul(broad).mul(0.10), smoothstep(0.2, 0.85, lit).mul(0.92)), select(rough, float(0.05).add(lit.mul(0.3)), select(wood, 0.35, select(lush, 0.45, sown)))), isGreen = s.w.lessThan(green);
       look.assign(vec4(t, select(isGreen, float(1).add(lit), 0), s.y, max(flat, 0))); shade.assign(mix(0.70, 1.16, tone).mul(select(mow.greaterThan(1.5), 0.94, 1))); vn.assign(normalize(vec3(lean.x.add(b.z.mul(dir.y).mul(0.5)), select(tall.lessThan(0.12), 3.2, 1.5), lean.y.sub(b.z.mul(dir.x).mul(0.5)))));
-      if (builder.needsPreviousData()) positionPrevious.assign(place3(shared.clockBefore)); return place3(shared.clock);
-    })();
+      if (builder.needsPreviousData()) positionPrevious.assign(place3(shared.clockBefore)); return place3(shared.pose);
+    })());
     // The terrain's own dormant turf is (0.34, 0.24, 0.09). Blades bracket it and fade into it at the root, so a lawn reads as one surface.
     const tan = mix(vec3(0.27, 0.195, 0.080), vec3(0.50, 0.385, 0.190), look.z), grn = mix(vec3(0.095, 0.115, 0.036), vec3(0.185, 0.205, 0.070), look.z), rye = grn.mul(vec3(0.94, 0.98, 0.72)), c = mix(tan, mix(grn, rye, clamp(look.y.sub(1))), clamp(look.y)).mul(shade).mul(look.x.mul(0.30).add(0.80)).mul(float(1).sub(look.w.mul(0.22)));
     m.colorNode = vec4(mix(c.mul(float(1).sub(shared.wet.mul(0.38))), vec3(0.8, 0.83, 0.88), shared.snow.mul(smoothstep(0.25, 0.9, look.x)).mul(0.8)), 1); m.normalNode = normalize(cameraViewMatrix.mul(vec4(normalize(vn), 0)).xyz); m.through = float(1.15); m.gloss = shared.wet.mul(0.10).add(0.03); return m;
@@ -114,10 +114,12 @@ export class Grass {
     for (let k = 0; k < 4; k++) { dens += ((q[k] >> 3) / 31) * w[k]; if ((q[k] & 7) && q[k] !== FLOOR && w[k] >= best) { best = w[k]; kind = q[k] & 7; } }
     const cell = c.yard[Math.min(Math.max(Math.round(gz), 0), c.height - 1) * c.width + Math.min(Math.max(Math.round(gx), 0), c.width - 1)] ?? 97, mow = cell & 3;
     // Fallen leaves gather under the crowns that dropped them, and blow a little way onto paths.
-    let leaves = kind === 3 ? 0.55 : 0, row = 0, most = 0; const s = this.instances.data;
+    let leaves = kind === 3 ? 0.55 : 0, row = 0, most = 0, pile = 0; const s = this.instances.data;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const t of this.canopy.get(this.cell(x + a * 16, z + b * 16)) ?? []) {
-      const v = this.plants.variants[s[t * 8 + 7]], r = v.radius * s[t * 8 + 4] * 1.25, l = Math.hypot(s[t * 8] - x, s[t * 8 + 2] - z); if (l > r) continue; const k = (1 - (l / r) ** 2) * (v.name === 'liveoak' ? 0.55 : v.name === 'cypress' ? 1 : v.name === 'juniper' ? 0.45 : 0.8); leaves += k * 0.6; if (k > most) { most = k; row = LITTER_ROW[v.name] ?? 0; }
+      const v = this.plants.variants[s[t * 8 + 7]], r = v.radius * s[t * 8 + 4] * 1.25, l = Math.hypot(s[t * 8] - x, s[t * 8 + 2] - z); if (l > r) continue; pile = Math.max(pile, 1 - Math.max(0, l - v.trunk) / 1.3); const k = (1 - (l / r) ** 2) * (v.name === 'liveoak' ? 0.55 : v.name === 'cypress' ? 1 : v.name === 'juniper' ? 0.45 : 0.8); leaves += k * 0.6; if (k > most) { most = k; row = LITTER_ROW[v.name] ?? 0; }
     }
+    // They stay lying against a trunk.
+    if (pile > 0) leaves += pile * 0.55;
     // A floor of a building lies here (planted.mjs). The terrain below still calls itself a lawn.
     if (at(Math.round(gx), Math.round(gz)) === FLOOR) { d[o] = this.ground(x, z); d[o + 1] = d[o + 2] = d[o + 3] = 0; return; }
     let open = kind ? 1 : 0, paved = !kind, edge = false, wet = -1;
@@ -125,7 +127,7 @@ export class Grass {
       // The terrain knows every kerb and path. Four looks per sample put the edge of the grass within a few centimetres of theirs.
       open = 0; let green = 0, duff = 0, hard = 0; for (const [u, v] of LOOKS) { const g = this.soil(x + u, z + v); if (g < 3) open += 0.25; if (g === 1) green++; else if (g === 2) duff++; else if (g > 3) hard++; }
       paved = hard > 1; edge = hard > 0;
-      if (green > 1) { kind = 5; dens = Math.max(dens, 0.9); wet = Math.round(damp.at(x, z) * 7); } else if (duff > 1) { kind = 3; dens = Math.max(dens, 0.6); } else if (open && !kind) { kind = 1; dens = 0.85; } else if (open && kind === 5) kind = 1;
+      if (green > 1) { kind = 5; dens = Math.max(dens, 0.9); wet = Math.round(damp.at(x, z) * 7); } else if (duff > 1) { if (kind !== 3) leaves += 0.4; kind = 3; dens = Math.max(dens, 0.6); } else if (open && !kind) { kind = 1; dens = 0.85; } else if (open && kind === 5) kind = 1;
       if (open && kind < 3) dens = mow ? Math.max(dens, 0.72) : Math.min(dens, 0.18);
     }
     if (paved) leaves *= 0.28; else if (edge) { leaves += 0.3; if (!most) row = 1; } d[o] = this.ground(x, z); d[o + 1] = open; d[o + 2] = kind + 8 * mow + 32 * (wet >= 0 ? wet : (cell >> 2) & 7) + 256 * (cell >> 5) + Math.min(dens, 0.97); d[o + 3] = row + Math.min(leaves, 0.94);
