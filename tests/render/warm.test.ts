@@ -90,3 +90,53 @@ test('landing triangles keep panel damage through a split and undo it at a check
   changeFragments(index, original, 6, from, new Set([4]), true);
   assert.deepEqual([...index.array], [1, 2, 3, 6, 3, 2, 4, 4, 4, 7, 1, 0]);
 });
+
+test('instanced stand-ins use the allocated matrix length even when no furniture is visible yet', () => {
+  const scene = new THREE.Scene(), parade = new Parade(scene), material = new THREE.MeshStandardNodeMaterial();
+  const batches = [4, 7, 4].map((n) => {
+    const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(), material, n);
+    mesh.setColorAt(0, new THREE.Color()); mesh.count = 0; mesh.visible = false; scene.add(mesh);
+    return mesh;
+  });
+  parade.scan(scene); parade.enter();
+  const twins = shown(scene) as THREE.InstancedMesh[];
+  assert.deepEqual(twins.map((m) => m.instanceMatrix.count), [4, 7]);
+  assert.deepEqual(twins.map((m) => m.count), [1, 1]);
+  assert.equal(twins[1].instanceMatrix, batches[1].instanceMatrix);
+  assert.ok(batches.every((m) => !m.visible && !m.count));
+  parade.leave();
+});
+
+test('every explicitly prepared prop uploads each distinct shape once, including hidden children', () => {
+  const scene = new THREE.Scene(), parade = new Parade(scene), material = new THREE.MeshStandardNodeMaterial();
+  const root = new THREE.Group(), high = new THREE.Mesh(new THREE.BoxGeometry(), material), low = new THREE.Mesh(new THREE.BoxGeometry(), material);
+  root.visible = false;
+  root.add(high, low, high.clone());
+  assert.equal(parade.scan(root), 2);
+  assert.equal(parade.scan(root), 0);
+  parade.enter();
+  assert.deepEqual(shown(scene).map((m) => (m as THREE.Mesh).geometry.id), [high.geometry.id, low.geometry.id]);
+  parade.leave();
+  scene.add(root);
+  assert.equal(parade.scan(scene), 0);
+});
+
+test('a dormant batch warms the actual render object and returns to its place unchanged', () => {
+  const scene = new THREE.Scene(), parade = new Parade(scene), library = new THREE.Group();
+  const m = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardNodeMaterial(), 4);
+  m.setColorAt(0, new THREE.Color()); m.visible = false; m.count = 0;
+  m.matrixWorld.makeTranslation(4, 9, 2);
+  const before = m.matrixWorld.clone(), a = new THREE.Group(), b = new THREE.Group();
+  library.add(a, m, b); scene.add(library);
+  parade.scan(library); parade.enter();
+  const submitted = shown(scene).includes(m), count = m.count;
+  parade.leave();
+  assert.equal(submitted, true);
+  assert.equal(count, 1);
+  assert.equal(m.count, 0);
+  assert.equal(m.visible, false);
+  assert.equal(m.frustumCulled, true);
+  assert.equal(m.parent, library);
+  assert.ok(m.matrixWorld.equals(before));
+  assert.deepEqual(library.children.map((o) => o.id), [a.id, m.id, b.id]);
+});

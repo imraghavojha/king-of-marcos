@@ -181,6 +181,8 @@ export class Heaving {
         this.signs.push((def.signs ?? []).map((w) => new Sign(w, own, material, m, dice(def.id + w.t))));
         this.swings.push((def.swings ?? []).map((w) => new Swing(w, own(w.model), this.group)));
       }
+      // Include loose props and litter that are still hidden in their rest pose.
+      render.prepare(this.group);
     });
   }
   /** The mesh of a piece as it is, and the same in parts for the moment in which it breaks: they share their vertices, and only one of the two is drawn. */

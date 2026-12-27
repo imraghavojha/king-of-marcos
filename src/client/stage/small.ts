@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../core/context.ts';
+import { thin } from './aside.ts';
 import { render, surface } from '../render/api.ts';
 import { tsl, type Node } from '../render/tsl.ts';
 
@@ -88,7 +89,13 @@ export function load(ctx: ClientContext): Promise<void> {
     // Every shape once, and one without a shadow, behind the title card: nothing of theirs is to be made in the middle of play.
     if (render.playing || !look) return;
     const all = [...models].flatMap(([name, levels]) => levels.map((g) => { const m = build(name)!; m.geometry = g; return m; })), plain = all[0]?.clone();
-    if (plain) { plain.castShadow = false; render.prepare(...all, plain); }
+    if (plain) {
+      // All shapes share this sheet. Aside wears the same cached fade on a close prop.
+      const faded = plain.clone();
+      faded.material = thin(look);
+      plain.castShadow = false;
+      render.prepare(...all, plain, faded);
+    }
   });
 }
 

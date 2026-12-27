@@ -17,17 +17,21 @@ export class Parade {
   private readonly queue: { twin: THREE.Object3D; kind: string }[] = [];
   /** Shapes their owners have thrown away while a stand-in was waiting. Ground lets go of its numbers once the chip has them, so drawing it again would find nothing. */
   private readonly gone = new WeakSet<THREE.BufferGeometry>();
+  private readonly batches = new WeakMap<THREE.Object3D, THREE.InstancedMesh>();
+  private readonly restore: (() => void)[] = [];
   private readonly group = new THREE.Group();
   private readonly scene: THREE.Scene;
   private rest = 0; private pace = 16; private started = 0;
 
   constructor(scene: THREE.Scene) { this.scene = scene; this.group.name = 'Parade'; this.group.matrixAutoUpdate = false; }
 
-  /** Adds everything below `root` that is of a kind not seen yet. */
+  /** Scene sweeps need one shader per layout. Explicit preparations also need every vertex and index buffer. */
   scan(root: THREE.Object3D): number {
     let found = 0;
     root.traverse((o) => {
       if (o.parent === this.group || !(o as THREE.Mesh).material) return;
+      const shape = (o as THREE.Mesh).geometry;
+      if (root !== this.scene && this.active && shape) shape.userData.warmGeometry = true;
       const kind = kindOf(o as THREE.Mesh);
       if (this.seen.has(kind)) return;
       // Made for none, so its list is empty, and one stand-in would ask the chip for more than there is. The next of its kind gets the chance.
@@ -38,6 +42,7 @@ export class Parade {
       // three.js adds the colours of instances when the first one is painted, and a mesh with colours has another shader. Nobody has
       // used this one yet, so it may still get them.
       const batch = o as THREE.InstancedMesh;
+      if (twin && batch.isInstancedMesh && root !== this.scene && this.active && !batch.count && !batch.visible) this.batches.set(twin, batch);
       if (batch.isInstancedMesh && !batch.instanceColor && (!batch.count || !batch.visible)) {
         const painted = standIn(batch) as THREE.InstancedMesh; painted.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3);
         const also = kindOf(painted); if (!this.seen.has(also)) { this.seen.add(also); this.add(painted, also); found++; }
@@ -58,7 +63,18 @@ export class Parade {
     for (const { twin, kind } of this.queue.splice(0, this.active ? this.pace : 1)) {
       // The next of its kind gets another chance.
       if (this.gone.has((twin as THREE.Mesh).geometry)) { this.seen.delete(kind); continue; }
-      this.group.add(twin); this.shown++;
+      // Three also builds a node graph per batch. A stand-in alone leaves that work for the first visible frame.
+      const batch = this.batches.get(twin);
+      if (this.active && batch && !batch.count && !batch.visible && batch.parent && !batch.children.length) {
+        const parent = batch.parent, at = parent.children.indexOf(batch), world = batch.matrixWorld.clone(), cull = batch.frustumCulled;
+        batch.matrixWorld.copy(NOTHING); batch.visible = true; batch.count = 1; batch.frustumCulled = false;
+        this.group.add(batch);
+        this.restore.push(() => {
+          batch.matrixWorld.copy(world); batch.visible = false; batch.count = 0; batch.frustumCulled = cull;
+          parent.add(batch); parent.children.pop(); parent.children.splice(at, 0, batch);
+        });
+      } else this.group.add(twin);
+      this.shown++;
     }
     this.scene.add(this.group); this.started = performance.now();
     return true;
@@ -68,6 +84,7 @@ export class Parade {
     // A slow machine draws every frame slowly, whatever is in it. Few and full frames get it to the game sooner than many small ones.
     this.pace = Math.min(64, Math.max(12, Math.round(this.pace * (ms > 500 ? 0.6 : ms < 250 ? 1.6 : 1))));
     this.scene.remove(this.group); this.group.clear();
+    while (this.restore.length) this.restore.pop()!();
   }
   get waiting(): boolean { return this.queue.length > 0; }
 }
@@ -128,7 +145,9 @@ function nameOf(o: Node): string {
 function kindOf(o: THREE.Mesh): string {
   const m = o.material, any = o as unknown as Node, g = o.geometry as THREE.BufferGeometry | undefined;
   const layout = g ? Object.keys(g.attributes).sort().map((name) => { const a = g.attributes[name] as THREE.BufferAttribute; return `${name}${a.itemSize}${a.normalized ? 'n' : ''}${a.array?.constructor.name}`; }).join() : '';
-  return [(Array.isArray(m) ? m : [m]).map((x) => x.id).join('+'), layout, o.type, any.isInstancedMesh ? `i${any.instanceColor ? 'c' : ''}` : '', any.isSkinnedMesh ? 's' : '', any.isBatchedMesh ? 'b' : '',
+  // Three sizes the matrix uniform array from capacity. A visible count of zero says nothing about that layout.
+  const batch = any.isInstancedMesh ? (o as THREE.InstancedMesh) : null;
+  return [(Array.isArray(m) ? m : [m]).map((x) => x.id).join('+'), layout, o.type, batch ? `i${batch.instanceMatrix.count}${batch.instanceColor ? 'c' : ''}` : '', any.isSkinnedMesh ? 's' : '', any.isBatchedMesh ? 'b' : '',
     g && (g.userData.warmGeometry || Object.keys(g.morphAttributes).length) ? g.id : '', o.receiveShadow ? 'r' : '', o.castShadow ? 'c' : '', o.layers.mask].join('|');
 }
 

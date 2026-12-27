@@ -579,8 +579,9 @@ class Rooms {
 const scratch = new T.Matrix4();
 let made: Rooms | undefined;
 if (typeof document !== 'undefined') {
-  // Before the title card opens: the shapes are drawn and the one new shader is ready.
-  made = new Rooms(); const m = made.batches[0].mesh.clone(); m.count = 1; m.visible = true; m.setMatrixAt(0, new T.Matrix4()); render.prepare(m);
+  // Each batch brings its own vertex buffers, even when two use the same shader.
+  made = new Rooms();
+  render.prepare(made.root);
 }
 
 /**
