@@ -284,3 +284,56 @@ test('crouched uphill toe sees the ramp above a quarter-metre probe', { skip }, 
   }
   assert.ok(lowest >= -.035,String(lowest));
 });
+
+test('a downed player falls to the knees and rises from prone without a hip jump', { skip }, () => {
+  for (const hz of [20,30,60]) for (const duration of [.38,2]) {
+    const { a,s } = fixture();
+    const dt = 1/hz;
+    for(let i=0;i<hz;i++) a.update(dt,s,null,null);
+    let lowest = 2, floor = 2;
+    for(let i=0;i<Math.ceil(hz*(duration+2));i++) {
+      s.state.stance = i*dt < duration ? 'downed' : 'stand';
+      const last = a.pose.root.slice(), q = a.pose.q.slice(0,4);
+      a.update(dt,s,null,null);
+      const cm = 100*Math.hypot(...last.map((v,k)=>v-a.pose.root[k]));
+      const angle = 360/Math.PI*Math.acos(Math.min(1,Math.abs(q.reduce((d,v,k)=>d+v*a.pose.q[k],0))));
+      assert.ok(cm<=5 && angle<=15, `${hz}Hz ${duration}s frame ${i}: ${cm}cm ${angle}deg`);
+      lowest = Math.min(lowest,a.pose.p[1]);
+      floor = Math.min(floor,a.pose.p[67],a.pose.p[70],a.pose.p[79],a.pose.p[82]);
+    }
+    assert.ok(floor>=-.04,`${hz}Hz ${duration}s shoe at ${floor}`);
+    if(duration>1)assert.ok(lowest<.2);
+    assert.ok(a.mover!.active && a.pose.p[1]>.85);
+  }
+});
+
+test('30 Hz handoffs preserve the drawn pelvis across both sides of the gate', { skip }, () => {
+  for (const kind of ['vault','climb','ladder','carry','reload','help','hang','blast','seat'] as const) {
+    const { a,s } = fixture(), p = s.state;
+    s.lowered = true;
+    for(let i=0;i<120;i++) {
+      const on = i>=25 && i<85;
+      const climbing = on && (kind==='climb' || kind==='vault' || kind==='ladder');
+      p.stance = climbing ? 'mantle' : on && kind==='blast' ? 'dive' : 'stand';
+      p.motion!.action = climbing ? kind : '';
+      p.motion!.ticks = climbing ? 85-i : 0;
+      p.carrying = on && kind==='carry' ? 'bag' : undefined;
+      s.helping = on && kind==='help';
+      p.reloading = on && kind==='reload';
+      p.floored = on && kind==='blast' ? 85-i : 0;
+      p.stunt = on && kind==='hang' ? { kind:'hang', t:i-25, n:0, on:0, u:0, face:0 } : undefined;
+      s.seat = on && kind==='seat' ? { pose:'sit', drives:true, hands:[[-.2,1.2,-.42],[.2,1.2,-.42]],
+        feet:[[-.2,.25,-.51],[.2,.25,-.51]], window:-1, recline:.12 } : null;
+      const last = a.pose.root.slice(), q = a.pose.q.slice(0,4), yaw = a.yaw;
+      a.update(1/30,s,null,null);
+      assert.equal(a.mover!.active,!on || kind==='blast');
+      if (i<25) continue;
+      const turn = yaw-a.yaw, c = Math.cos(turn), t = Math.sin(turn), [x,y,z] = last;
+      const [u,v,w] = a.pose.root, cm = 100*Math.hypot(c*x+t*z-u,y-v,c*z-t*x-w);
+      const r = a.pose.q, dot = q.reduce((d,h,k)=>d+h*r[k],0);
+      const twist = q[2]*r[0]+q[3]*r[1]-q[0]*r[2]-q[1]*r[3];
+      const angle = 360/Math.PI*Math.acos(Math.min(1,Math.abs(Math.cos(turn/2)*dot+Math.sin(turn/2)*twist)));
+      assert.ok(cm<=5 && angle<=15,`${kind} at ${i}: ${cm}cm ${angle}deg`);
+    }
+  }
+});

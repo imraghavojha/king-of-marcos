@@ -31,26 +31,6 @@ export class Inertial {
 
   reset() { this.valid = false; this.remaining = 0; this.speed.fill(0); }
 
-  capture(pose: Pose) {
-    this.previous.copy(pose);
-    // An outgoing solver may have corrected the hands or hips after
-    // sampling. Do not extrapolate an instantaneous correction.
-    for (let i=0; i<this.speed.length; i++) {
-      const bound = i<3 ? 1.5 : 9;
-      this.speed[i] = Math.max(-bound,Math.min(bound,this.speed[i]));
-    }
-  }
-
-  // Crossing a gate may replace the body frame. Express the preceding
-  // output in the incoming frame before measuring the displacement.
-  rebase(angle: number) {
-    const { local, root } = this.previous;
-    const c = Math.cos(angle), s = Math.sin(angle), x = root[0], z = root[2];
-    root[0] = c*x+s*z; root[2] = c*z-s*x;
-    qaxis(delta, 0, 0,1,0, angle);
-    qmul(local, 0, delta, 0, local, 0);
-  }
-
   // When a fresh sample replaces the current one, retain the old output's
   // value and derivative. The incoming derivative comes from one frame ahead.
   apply(pose: Pose, dt: number, changed: boolean, next?: Pose, rate = 30) {

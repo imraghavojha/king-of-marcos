@@ -3,7 +3,7 @@ import { Limits } from './limits.ts';
 import { PACE, reeling, wished } from '../../../shared/gait.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Animator, GunMotion, Shown } from '../players/animator.ts';
-import { clamp, ease, wrap } from '../players/maths.ts';
+import { clamp, ease, qaxis, qblend, qmul, smooth, wrap } from '../players/maths.ts';
 import { Pose, type Rig } from '../players/skeleton.ts';
 import { Arms } from './arms.ts';
 import { Contact } from './contact.ts';
@@ -20,7 +20,7 @@ export class Mover {
   private sample = new Pose();
   private blend = new Inertial();
   readonly limits = new Limits();
-  private gate = new Inertial();
+  private outgoing = new Pose();
   private left = new Contact(true);
   private right = new Contact(false);
   private wish = { x: 0, z: 0 };
@@ -39,6 +39,7 @@ export class Mover {
   private debt = 0;
   private falling = 0;
   private handoff = 0;
+  private kneel = 0;
   private stride = 1;
   private pivot = 0;
   active = false;
@@ -50,7 +51,7 @@ export class Mover {
   }
 
   reset() {
-    this.fresh = true; this.handoff = 0; this.active = false; this.gate.reset(); this.debt = 0; this.cadence = 1/60;
+    this.fresh = true; this.handoff = this.kneel = 0; this.active = false; this.debt = 0; this.cadence = 1/60;
     this.hurt = this.land = this.air = this.falling = 0;
   }
 
@@ -67,16 +68,23 @@ export class Mover {
     // The impact tick already carries floored, one tick before the stance
     // becomes dive. Never hand that single standing frame to a second solver.
     const fall = p.floored && !p.play && p.deck === undefined && p.health > 0;
-    const use = !reserved && !s.seat && !s.recovering && !s.helping && !p.stunt && !p.swimming &&
+    // Crawl is face down. The legacy get-up starts on his back. Pass
+    // through the recorded kneeling fall instead of twisting through the floor.
+    const down = p.stance === 'downed';
+    const kneeling = !reserved && !p.stunt && !s.seat && !s.recovering && !p.swimming && !fall &&
+      p.draggedBy === undefined && (down ? this.active || this.kneel > 0 && this.kneel < .84 :
+        this.kneel > 0 && (p.stance === 'stand' || p.stance === 'crouch'));
+    if (!kneeling) this.kneel = down ? .84 : 0;
+    const use = !kneeling && !reserved && !s.seat && !s.recovering && !s.helping && !p.stunt && !p.swimming &&
       (!p.floored || !!fall) && !p.carrying && p.vehicle === null && p.draggedBy === undefined && p.dragging === undefined &&
       p.hooked === undefined && !p.netTicks && !p.holding && !p.arming && !p.reloading &&
       (!!fall || p.stance === 'stand' || p.stance === 'crouch' || p.stance === 'air');
     this.falling = use && fall ? this.falling + dt : 0;
     const oldYaw = a.yaw, changed = this.active !== use;
-    if (changed && !this.fresh) {
-      this.gate.capture(a.pose);
-      this.handoff = .2;
-    }
+    const bridge = kneeling && (down ? !this.kneel : this.kneel >= .84);
+    if ((changed || bridge) && !this.fresh) this.handoff = .2;
+    const crossing = !this.fresh && (kneeling || this.handoff > 0 || p.stance === 'mantle' || p.stance === 'slide');
+    if (crossing || this.falling) this.outgoing.copy(a.pose);
     this.active = use;
     // A single stalled draw should not spend all its time on the next
     // picture. Pay back animation time gradually, keeping actual support
@@ -91,25 +99,65 @@ export class Mover {
         this.x = this.shownX = x; this.z = this.shownZ = z; this.yaw = this.fresh ? s.yaw : a.yaw;
         this.turn = this.frame = this.timer = this.lower = this.lastWish = 0;
         this.left.reset(); this.right.reset(); this.blend.reset(); this.limits.reset();
-        if (!changed) this.gate.reset();
-        else if (!this.fresh) this.limits.follow(a.pose,oldYaw);
+        if (changed && !this.fresh) this.limits.follow(a.pose,oldYaw);
       }
-      if (h || changed || this.fresh) this.animate(Math.max(.0001, h), s, world, gun, a, changed && !this.fresh, oldYaw);
+      if (h || changed || this.fresh) this.animate(Math.max(.0001, h), s, world, gun, a, oldYaw);
     } else {
       this.land = this.air = this.hurt = 0;
-      legacy();
+      if (kneeling) {
+        const quick = this.kneel < .26 || this.kneel > .43 && this.kneel < .65;
+        this.kneel = clamp(this.kneel + h*(down ? 1 : -.9)*(quick ? 1.1 : .55), 0, .84);
+        this.rig.sample(a.pose,this.rig.motion.clips.deathKnees,this.kneel,1,0);
+        a.pose.root[2] *= 1-smooth(.6,.84,this.kneel);
+      } else legacy();
     }
-    if (!use) {
-      if (changed && !this.fresh) this.gate.rebase(oldYaw-a.yaw);
-      this.gate.apply(a.pose, h, changed && !this.fresh);
+    if (!use && crossing) this.transfer(a.pose, oldYaw-a.yaw, h);
+    if (kneeling && this.kneel === .84) this.handoff = .2+h;
+    // A blend between two supported poses can put the toe below both
+    // originals. Preserve ankle rotation and bend the knee until it clears.
+    if ((this.falling || kneeling || !use && (s.helping || this.handoff > 0)) &&
+      !s.seat && !p.stunt && !p.swimming && p.stance !== 'mantle' && !a.deck.on && !a.scripted) {
+      const { pose } = a, { p: joints, q } = pose;
+      this.rig.solve(pose,0,28);
+      for (const j of [20,24]) {
+        const i = j*3, y = joints[i+7];
+        const lift = Math.min(.25,Math.max(.065-y,.01-joints[i+10]));
+        if (lift <= 0) continue;
+        this.next.q.set(q.subarray(4*j+8,4*j+12),0);
+        this.rig.reach(pose,j,j+1,j+2,'leg',j===20?'L':'R',joints[i+6],y+lift,joints[i+8],
+          joints[i+3]-joints[i],joints[i+4]-joints[i+1],joints[i+5]-joints[i+2]);
+        this.rig.place(pose,j+2,this.next.q,0);
+      }
     }
     // Keep the same joint envelope throughout an on-foot vault. Ending it
     // halfway up a wall would expose the old wrist rotation in one frame.
-    if (use || ((this.handoff > 0 || p.stance === 'mantle') && !s.seat && !a.deck.on && !a.scripted))
+    if (use || (crossing && !s.seat && !a.deck.on && !a.scripted))
       this.limits.solve(this.rig, a.pose, a.yaw, h, !!p.aiming);
     else this.rig.solve(a.pose);
-    this.handoff -= h;
+    this.handoff = Math.max(0, this.handoff-h);
     this.fresh = false;
+  }
+
+  // Blend from the last *drawn* pose, in the incoming actor's frame.
+  // Keep a single clock for legs, arms and pelvis. A standing-to-prone
+  // change needs longer than a reload, even with the same nominal fade.
+  private transfer(pose: Pose, turn: number, dt: number) {
+    const { root, local } = this.outgoing, q = pose.local, p = pose.root;
+    const c = Math.cos(turn), sn = Math.sin(turn), x = root[0], z = root[2];
+    root[0] = c*x+sn*z; root[2] = c*z-sn*x;
+    const r = this.next.q;
+    qaxis(r,0,0,1,0,turn); qmul(local,0,r,0,local,0);
+    const d = Math.hypot(root[0]-p[0],root[1]-p[1],root[2]-p[2]);
+    const dot = Math.abs(local[0]*q[0]+local[1]*q[1]+local[2]*q[2]+local[3]*q[3]);
+    const angle = Math.acos(Math.min(1,dot)), limit = Math.min(.129,dt*3.85);
+    const step = angle > limit ? Math.sin(limit)/(Math.sin(limit)+Math.sin(angle-limit)) : 1;
+    const left = this.handoff;
+    const fraction = left <= dt ? 1 : 1-smooth(0,.2,left-dt)/smooth(0,.2,left);
+    const t = Math.min(fraction,step,Math.min(.049,1.47*dt)/Math.max(.0001,d));
+    if (t >= 1) return;
+    if (left <= dt) this.handoff = 2*dt;
+    for (let i=0;i<3;i++) p[i] = root[i]+(p[i]-root[i])*t;
+    for (let i=0;i<q.length;i+=4) qblend(q,i,local,i,q,i,t);
   }
 
   private action(dt: number, s: Shown, speed: number, world: World | null) {
@@ -136,7 +184,7 @@ export class Mover {
     return '';
   }
 
-  private animate(dt: number, s: Shown, world: World | null, gun: GunMotion | null, a: Animator, entering: boolean, oldYaw: number) {
+  private animate(dt: number, s: Shown, world: World | null, gun: GunMotion | null, a: Animator, oldYaw: number) {
     const { db, rig, wish, sample, next } = this;
     const p = s.state, [x,,z] = s.position, [vx,,vz] = p.velocity;
     const speed = Math.hypot(vx,vz), aiming = p.aiming || a.firing;
@@ -270,8 +318,7 @@ export class Mover {
     this.localY = root[1]; this.shownY = s.position[1]+root[1];
     this.space.step(dt, rig, pose, s, world, c, sn);
     this.arms.update(dt, rig, pose, s, this.yaw, a.firing, a.mountPosition, a.mountQuaternion, gun, world);
-    if (entering) this.gate.rebase(oldYaw-a.yaw);
-    this.gate.apply(pose, dt, entering);
+    if ((this.handoff > 0 || this.falling) && !this.fresh) this.transfer(pose, oldYaw-a.yaw, dt);
     const reach = Math.max(1, Math.hypot(root[0], root[2])/.15);
     root[0] /= reach; root[2] /= reach;
     this.shownX = x+c*root[0]+sn*root[2];
