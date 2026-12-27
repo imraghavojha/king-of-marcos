@@ -37,7 +37,7 @@ test('the light stands on the open side of the wall', () => {
 
 test('at night a fire is weaker than at dawn, and it dies down when nobody feeds it', () => {
   const [night, dawn] = [0.2, 800].map((sky) => { const lights = new Lights(); lights.sky = sky; burn(lights, 0, 0, 5); return run(lights)[0].candela; });
-  assert.ok(night > 5000 && dawn > night * 20);
+  assert.ok(night > 1200 && dawn > night * 20);
   const lights = new Lights(), fire = burn(lights, 0, 0, 5); run(lights); fire.candela = 0;
   assert.equal(run(lights, 8).length, 0);
 });

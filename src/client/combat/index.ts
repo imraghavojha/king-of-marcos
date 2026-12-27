@@ -1,4 +1,6 @@
 import * as T from 'three/webgpu';
+import { strikes, type Strike } from '../world/buildings/strike.ts';
+import { drawnAt } from '../world/buildings/carry.ts';
 import type { ClientContext, ClientModule } from '../core/context.ts';
 import type { SimEvent, SurfaceId, Vec3, WeaponId } from '../../shared/types.ts';
 import { loadModels, type Armory } from './models.ts';
@@ -78,6 +80,8 @@ export class Combat implements ClientModule {
     this.models=await loadModels(ctx);
     await this.fx.ready;
     this.flights=new Flights(ctx,this.models);
+    // Behind the title card. On a first visit play does not wait for them.
+    if(!ctx.assets.afterStart)await Promise.all([this.flights.ready,this.specialists.ready]);
     // The pools are in the scene already. Weapons only enter it in somebody's hands, so the renderer is told about them.
     lighting(ctx)?.render.prepare(...Object.values(this.models));
     services.set(ctx,this);
@@ -93,6 +97,26 @@ export class Combat implements ClientModule {
     }
   }
 
+  private cough=0;private call=1;
+  /** Whoever stands in the dust coughs, and now and then one calls into it. Only for the ear: that nobody strikes there is the simulation's (sim/gust.ts). */
+  private breathe(dt:number) {
+    this.cough-=dt;this.call-=dt;
+    if(this.cough>0)return;
+    this.cough=.15;
+    const men=this.ctx.snapshot?.soldiers,haze=this.fx.haze,eye=this.ctx.camera.position;
+    if(!men?.count)return;
+    // Any forty of them, from a different place each time. A host of three thousand is not gone through for a cough.
+    const from=Math.floor(Math.random()*men.count);
+    for(let k=0,n=Math.min(men.count,40);k<n;k++) {
+      const i=(from+k)%men.count,x=men.x[i],y=men.y[i],z=men.z[i];
+      if(Math.hypot(x-eye.x,z-eye.z)>32||men.pose?.[i]||!haze.chokes(x,y+1,z))continue;
+      const calls=this.call<=0;
+      this.fx.tell(calls?'lost':'cough',[x,y+1.6,z],men.look[i]);
+      if(calls)this.call=1.5+Math.random()*1.4;
+      this.cough=.3+Math.random()*.6;
+      return;
+    }
+  }
   private rig(id:number) {
     let rig=this.rigs.get(id);
     if (!rig) {
@@ -103,6 +127,7 @@ export class Combat implements ClientModule {
   }
 
   reset(_broken:Record<number,number[]>,ctx:ClientContext){
+    this.delayed.length=0;
     this.fx.reset();this.flights.reset();this.specialists.reset();this.hazards.reset();this.strain.reset();
     this.loose?.reset();prediction(ctx).reset();
     for(const rig of this.rigs.values())rig.reset();
@@ -117,11 +142,18 @@ export class Combat implements ClientModule {
     this.fx.confirm(e);
   }
 
+  private readonly delayed:{event:SimEvent;hit:Strike}[]=[];
   events(batch:SimEvent[]) {
     if(this.range)return;
-    const state=prediction(this.ctx);
+    const state=prediction(this.ctx), hits=strikes(batch,this.ctx);
     for(let i=0;i<batch.length;i++){
-      const e=batch[i],next=batch[i+1];
+      const e=batch[i],next=batch[i+1], hit=hits.get(e);
+      if(hit) {
+        // Keep the chips and boulder dust on the renderer's contact tick. The
+        // simulation and the network still consume the original events.
+        this.delayed.push({event:e,hit});
+        continue;
+      }
       if(!state.driven&&e.type==='shot'&&state.consume(this.ctx,e))continue;
       const contact=e.type==='impact' && next?.type==='soldierHit' && next.position[0]===e.position[0]
         && next.position[1]===e.position[1] && next.position[2]===e.position[2] ? next : undefined;
@@ -152,6 +184,8 @@ export class Combat implements ClientModule {
           this.flights.launch(f);
         }
         if (!ctx.local && e.shooter===ctx.transport.playerId) this.kick+=SIGNATURES[e.weapon].view[1];
+        // The background tears for four or five pictures, as in The Last of Us: a picture that stays sharp has no weight in it. The gun and the man stay.
+        if(e.shooter===ctx.transport.playerId&&e.weapon!=='crossbow'){const r=lighting(ctx)?.render;if(r)r.shock=Math.max(r.shock,Math.min(1,.4+SIGNATURES[e.weapon].view[1]*12));}
         break;
       }
       case 'impact':
@@ -182,6 +216,7 @@ export class Combat implements ClientModule {
         lighting(ctx)?.render.decals.removeOwner(e.building*65536+e.panel);
         this.fx.breakPanel(e.point,e.impulse,this.panel?.(e.building,e.panel)?.surface??(this.range?'wood':'concrete'),e.seed);
         break;
+      case 'collapseWarning': this.strain.gives(e); break;
       case 'collapse':
         if(this.panel) {
           const decals=lighting(ctx)?.render.decals;
@@ -198,7 +233,7 @@ export class Combat implements ClientModule {
           // Half a house and more: its dust fills the street.
           if(known>=14&&this.toward.set(x/known,low,z/known).distanceTo(ctx.camera.position)<140) {
             const floor=ctx.world.floorBelow?.(x/known,z/known,low)??ctx.world.groundHeight(x/known,z/known);
-            this.fx.haze.collapse([x/known,floor+.3,z/known],Math.min(9,wide),0x9d9486,0xc4bdb0);
+            this.fx.haze.collapse([x/known,floor+.3,z/known],Math.min(9,wide),0x9d9fa4,0xc9ccd1);
           }
         }
         break;
@@ -219,6 +254,22 @@ export class Combat implements ClientModule {
   }
 
   update(dt:number,ctx:ClientContext) {
+    if(this.delayed.length && ctx.level?.world.course) {
+      const clock=drawnAt(ctx,ctx.level.world.course);
+      for(let i=0;i<this.delayed.length;) {
+        const {event,hit}=this.delayed[i];
+        if(clock<hit.tick){i++;continue;}
+        // Fitted surfaces throw their own stone and pale mortar. A ground
+        // explosion here would throw a second, dark column through the rider.
+        if(event.type==='panelBreak') lighting(ctx)?.render.decals.removeOwner(event.building*65536+event.panel);
+        else if(event.type==='explosion') {
+          this.flights.land(event.position,true,event.kind);
+          this.specialists.explosion(event);
+          this.strain.explosion(event);
+        }
+        this.delayed.splice(i,1);
+      }
+    }
     if(this.benchmark){dt=1/60;this.benchmark();}
     this.shotAge+=dt;
     const local=ctx.local, state=prediction(ctx);
@@ -232,6 +283,7 @@ export class Combat implements ClientModule {
     }
     this.hazards.update(dt);
     this.strain.update(dt);
+    this.breathe(dt);
     if (this.range) {
       this.range.update(dt);
       this.rig(0).pose(this.range.player,dt,ctx,this.fx);

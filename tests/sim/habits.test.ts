@@ -12,6 +12,8 @@ const empty = (o: Parameters<typeof town>[0] = {}) => town({ ...o, act: { pressu
 const bring = (g: Played, unit: UnitId, at: Vec3, count = 1) => {
   const first = g.s.army.view.count;
   g.runtime.act({ spawn: { unit, at, count, fixed: true } });
+  // Seen, he would start behind the next corner (entrance.ts). Here he fights where the test puts him.
+  if (count === 1) for (const k of [0, 1, 2] as const) g.s.army.view[(['x', 'y', 'z'] as const)[k]][first] = at[k];
   return Array.from({ length: count }, (_, k) => first + k);
 };
 const shoot = (g: Played, ...men: number[]) =>

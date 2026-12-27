@@ -62,7 +62,8 @@ export class Columns {
         side = dx * bounds[o + 5] - dz * bounds[o + 6];
       if (Math.abs(side) > bounds[o + 7] + 0.285) continue;
       const depth = dx * bounds[o + 6] + dz * bounds[o + 5];
-      if (Math.abs(depth) > bounds[o + 9] + 0.285 || !w.active(i)) continue;
+      // A stair is as wide for a way as its treads. Whoever walks it keeps off the rail by himself.
+      if (Math.abs(depth) > bounds[o + 9] + 0.285 || w.boxes[i].rail || !w.active(i)) continue;
       const { panel: p, cp, sp } = w.boxes[i],
         h = p.half;
       if (Math.abs(depth) > Math.abs(cp) * h[2] + Math.abs(sp) * h[1] + 0.285) continue;

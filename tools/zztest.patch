@@ -1,0 +1,43 @@
+diff --git a/src/client/core/camera.test.ts b/src/client/core/camera.test.ts
+index db9795e169..ee1bd10556 100644
+--- a/src/client/core/camera.test.ts
++++ b/src/client/core/camera.test.ts
+@@ -484,3 +484,38 @@ test('who sits down between a table and a bench keeps the lens at the height of
+   assert.ok(Math.abs(stands - sits) < 0.01, `${stands.toFixed(2)} m standing, ${sits.toFixed(2)} m on the bench`); assert.ok(low < stands - 0.4);
+   assert.equal(high('crouch', { kind: 'squeeze', on: 1, u: 0.5, t: 9 }), low, 'in the car of the wash nothing changes');
+ });
++
++for (const hz of [30,60,120]) test(`the final lens travels instead of cutting after clearance at ${hz} Hz`, async () => {
++  const { World } = await import('../../sim/world.ts');
++  const world = new World(), chase = new ChaseCamera(), lens = new PerspectiveCamera(56,16/9,0.08,800);
++  const feet: [number,number,number] = [0,0,0];
++  const player = { id:0, position:feet, velocity:[3,0,0], health:100, stance:'stand',
++    vehicle:null, aiming:false, weapon:'knife', motion:newMotion(), yaw:0 };
++  // Reproduce the instant 6.7 m change in the last clearance pass of
++  // the falling mast. The three proposed spots are already free.
++  let offset = 3.35;
++  chase['clean'] = (_,eye) => {
++    eye[0] = feet[0]+offset; eye[1] = 1.4; eye[2] = 5;
++    return 0.08;
++  };
++  const draw = () => chase.update(1/hz,player as never,feet,world,lens);
++  draw();
++  for (const side of [-3.35,3.35]) {
++    offset = side;
++    for (let i=0;i<hz;i++) {
++      const previous = lens.position.clone();
++      feet[0] += 3/hz;
++      draw();
++      assert.ok(lens.position.distanceTo(previous)<=24/hz+1e-6);
++      previous.x += 3/hz;
++      assert.ok(lens.position.distanceTo(previous)<=21/hz+1e-6);
++      const point = new Vector3(feet[0],1.25,0).project(lens);
++      assert.ok(Math.max(Math.abs(point.x),Math.abs(point.y))<0.8);
++    }
++    assert.ok(Math.abs(lens.position.x-feet[0]-side)<0.01);
++  }
++  chase.resetImpacts();
++  offset = -3.35;
++  draw();
++  assert.ok(Math.abs(lens.position.x-feet[0]-offset)<0.001);
++});

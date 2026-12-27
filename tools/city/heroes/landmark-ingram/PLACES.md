@@ -10,6 +10,12 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Alarm bell | -629.92 | -5.07 | 206.33 | at the foot of the lobby stair |
 | Printed parts | -645.13 | -5.07 | 219.63 | three crates by the printers |
 
+## Rooms
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Makerspace, forge | -656.64 | -5.07 | 227.75 | bricks, coals, hood; all on set `workshop` |
+
 ## Exterior doors
 
 | Place | x | y | z | Note |

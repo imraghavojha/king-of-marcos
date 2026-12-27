@@ -99,8 +99,9 @@ export function call(c: C, runs = true) {
     on(c, 'others', false);
     // One more than there are of us down here. The others may be hanging over the lake.
     const here = up(c).filter((p) => flat(p.position, areas.lamp.center) < 60 && p.position[1] < areas.lamp.center[1] + 3).length;
-    launch(c, 'lured', [TURN[0] - 10, LAKE, TURN[2]], -Math.PI / 2, (['lantern', 'lantern', 'lantern', 'lantern'] as const).slice(0, 1 + Math.max(1, Math.min(3, here))));
-    c.act({ patrol: 'lured', route: [[568, LAKE, -148]], speed: 3 });
+    // Out of the fog, further off than anybody sees.
+    launch(c, 'lured', [TURN[0] - 46, LAKE, TURN[2]], -Math.PI / 2, (['lantern', 'lantern', 'lantern', 'lantern'] as const).slice(0, 1 + Math.max(1, Math.min(3, here))));
+    c.act({ patrol: 'lured', route: [[568, LAKE, -148]], speed: 7 });
   }
   if (since(c, 'call/lands') > 4 && mark(c, 'call/fight')) c.act({ group: 'lured', pose: 'join' });
   // There.

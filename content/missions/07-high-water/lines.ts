@@ -1,3 +1,5 @@
+import type { Voices } from '../../../src/sim/voices.ts';
+
 const say = (speaker: string, line: string) => ({ speaker, line });
 export const lines = {
   drum: say('mohit', 'That drum’s coming from the river.'),
@@ -76,4 +78,22 @@ export const lines = {
   idlePost: say('mohit', 'They’re waiting for you. Go on.'),
   idleBus: say('raghav', 'The bus. Just drive it away.'),
   idleDrum: say('dhruv', 'The big drum. On their wagon.'),
+};
+
+/** Whose mouth it comes out of where the name alone does not say it, see src/sim/voices.ts. */
+export const voices: Voices = {
+  neighbour: 'angler',
+  'Not without a boat.': ['gardener', 'angler', 'ranger'],
+  'Plants first. Then me.': 'gardener',
+  'It only grows here. Mind the leaves.': 'gardener',
+  'Where’s the fire?': 'life/gang',
+  'You. Hold this.': 'life/gang',
+  'That’s our boat! Bring it here!': 'holdouts',
+  'Sorry! Habit!': ['lake:crossbowman', 'lake'],
+  'I had one left. I don’t know why I did that.': 'lake:crossbowman',
+  'You can let go of my foot now.': 'lake:levy',
+  'That was my grandfather’s.': 'lake:knight',
+  'I signed for this bus.': 'lake:levy',
+  'They’ll take it out of my pay.': 'lake:levy',
+  'I was in command of this.': 'lake:sergeant',
 };

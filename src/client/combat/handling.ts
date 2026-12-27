@@ -66,7 +66,7 @@ export class Heft {
 }
 
 /** How dark it is for somebody who looks for the well of his gun, 0 to 1, from the exposure the eye has settled on. */
-export const darkness=(exposure:number)=>Math.min(1,Math.max(0,(Math.log10(Math.max(1e-6,exposure))+2.1)/1.3));
+export const darkness=(exposure:number)=>exposure>1e-6?Math.min(1,Math.max(0,(Math.log10(exposure)+2.1)/1.3)):0;
 
 /** Beside the well, against its edge, and in. Metres to the side and back for the magazine, `t` along its way up. */
 export function fumble(t:number,dark:number):[x:number,y:number,z:number] {

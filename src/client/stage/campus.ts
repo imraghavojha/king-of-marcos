@@ -5,6 +5,12 @@ import { heroId } from '../../shared/city-load.ts';
 import { render, type LocalLight } from '../render/api.ts';
 import type { Frame } from './score.ts';
 
+/**
+ * Lux outside from which on a house has all the daylight that was baked for it. The bakes are of a clear morning, thousands of lux, and
+ * their boxes reach out over the yard. Before dawn they burned it white in every picture in which the lens touched a house's plan.
+ */
+const DAY = 20_000;
+
 interface Bulb {
   circuit: string;
   position: Vec3;
@@ -102,6 +108,7 @@ export async function campus(ctx: ClientContext, index: CityIndex, hill: boolean
     pz = Infinity;
   const nearby: typeof bulbs = [];
   function reset() {
+    render.probes.power.value = 1;
     for (const v of volumes) {
       if (v.current !== undefined) render.probes.remove(v.key);
       v.current = undefined;
@@ -120,6 +127,7 @@ export async function campus(ctx: ClientContext, index: CityIndex, hill: boolean
       // First Day begins without any power, and ends with it.
       const power = !f.s.lightsOut && (!hill || (f.is('class', 'complete') && f.has('class/fluorescents')));
       const age = f.age('class/fluorescents');
+      render.probes.power.value = Math.min(1, render.lights.sky / DAY);
       for (const v of volumes) {
         const [a, b, c] = v.room.origin;
         const enabled = y - b >= v.low && y - b <= v.high && inside(v.room, x - a, z - c) ? power : undefined;

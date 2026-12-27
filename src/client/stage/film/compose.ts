@@ -54,7 +54,7 @@ type More = Partial<Pick<Scene, 'place' | 'grade' | 'lines' | 'noises' | 'voice'
 /** 9 to 18 s. The last take slides into the player's own view, so it should stand behind them and look at the goal. `facing` is the player's yaw at the end. */
 export function opening(name: string, takes: readonly Timed[], more: More & { facing: number; pitch?: number }): Scene {
   const { list, seconds } = shots(takes), { facing, pitch, ...rest } = more, slide = Math.min(1.8, takes[takes.length - 1].seconds * 0.5);
-  return { place: world, shots: list, name, control: seconds - 0.2, home: [seconds - slide, seconds + 0.3], facing: [facing, pitch ?? -0.04], ...rest };
+  return { place: world, shots: list, name, control: seconds - 0.2, home: [seconds - slide, seconds + 0.3], facing: [facing, pitch ?? -0.04], linger: 8, ...rest };
 }
 /** 12 to 22 s. It starts on the last action, looks back once, and goes black while something still moves. Plays by itself when the mission is complete. */
 export function ending(takes: readonly Timed[], more: More & { facing?: number } = {}): Scene {

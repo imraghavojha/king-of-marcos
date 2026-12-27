@@ -8,6 +8,7 @@ import { exit } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { engage } from '../10-epiphany/cast.ts';
 import { areas, FORMS } from './places.ts';
+import { round } from './reins.ts';
 import { over, standing } from './works.ts';
 import { shout } from './words.ts';
 
@@ -50,7 +51,11 @@ function rides(c: C, i: number, to: Vec3, pace: number, straight = false): boole
   v.yaw[i] += Math.max(-bend, Math.min(bend, off));
   // Whoever is nearly there and faces the wrong way walks the rest.
   const speed = near ? Math.min(pace, 2 + d) : Math.abs(off) > 1.4 && d < 9 ? pace * 0.6 : pace, step = Math.min(speed / 30, near ? d : Infinity);
-  const x = v.x[i] + (near ? dx / Math.max(d, 0.01) : -Math.sin(v.yaw[i])) * step, z = v.z[i] + (near ? dz / Math.max(d, 0.01) : -Math.cos(v.yaw[i])) * step;
+  // Round whatever stands there. Where there is no way round it he pulls up.
+  const goes = near ? want : v.yaw[i], free = round(g, v.x[i], v.y[i], v.z[i], goes, Math.min(2.4, Math.max(0.3, near ? d : 2.4)));
+  if (free === null) { v.yaw[i] += Math.max(-bend, Math.min(bend, 0.1)); v.anim[i] = anim.mounted; return near; }
+  if (free !== goes && !near) v.yaw[i] += Math.max(-0.12, Math.min(0.12, free - goes));
+  const x = v.x[i] - Math.sin(free) * step, z = v.z[i] - Math.cos(free) * step;
   [v.x[i], v.y[i], v.z[i]] = [x, g.world.groundHeight(x, z, v.y[i] + 0.7), z];
   v.anim[i] = speed > 5 ? anim.mountedCharge : anim.mounted;
   v.phase[i] = (v.phase[i] + (speed / 30) * 0.19) % 1;
@@ -65,7 +70,7 @@ function stands(c: C, i: number, yaw: number) {
 function refuses(c: C, i: number) {
   const g = host(c), v = g.s.army.view, at: Vec3 = [v.x[i], v.y[i], v.z[i]], yaw = v.yaw[i], n = (c.counters['pass/thrown'] = (c.counters['pass/thrown'] ?? 0) + 1);
   c.act({ signal: 'pass/refuses' });
-  g.runtime.retire(v.id[i]);
+  g.runtime.retire(v.id[i], true);
   // Over her head he goes. She stands there and does not know what to do, and can be ridden.
   if (n <= 3) c.act({ vehicle: 'horse', at: [at[0] + Math.sin(yaw) * 0.8, at[1], at[2] + Math.cos(yaw) * 0.8], yaw: yaw + 0.7, tag: 'line/horse/' + n });
   c.act({ spawn: { unit: 'knight', at: [at[0] - Math.sin(yaw) * 1.5, at[1], at[2] - Math.cos(yaw) * 1.5], yaw, count: 1, fixed: true, group: THROWN, contingent: 'orsola' } });

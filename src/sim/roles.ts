@@ -5,7 +5,8 @@ import { dress } from './armour.ts';
 import { BOSSES, bossLook, stageForDay, type Boss } from '../shared/look.ts';
 import { anim, dist } from './state.ts';
 export const poses = ['', 'sit', 'eat', 'guard', 'work', 'talk', 'spectate', 'flee', 'patrol'] as const;
-const idle = [anim.idle, anim.kneel, anim.kneel, anim.brace, anim.operate, anim.idle, anim.cheer, anim.flee, anim.walk];
+/** By pose: how he looks in it. */
+export const idle = [anim.idle, anim.kneel, anim.kneel, anim.brace, anim.operate, anim.idle, anim.cheer, anim.flee, anim.walk];
 
 export function pose(g: Game, i: number, value: TrucePose | 'join') {
   const a = g.s.army,
@@ -19,7 +20,8 @@ export function pose(g: Game, i: number, value: TrucePose | 'join') {
   a.rail[i] = 0;
   a.hold[i] = a.holdTicks[i] = a.flinch[i] = a.startle[i] = a.roused[i] = 0;
   if (value === 'join') a.calm[i] = 0;
-  if (a.hp[i]) {
+  // Who is in the air or on his back falls to the end and gets up first: kick.ts puts him into the pose then.
+  if (a.hp[i] && !a.thrown[i]) {
     b.anim[i] = idle[code];
     b.phase[i] = 0;
   }
@@ -70,6 +72,16 @@ export function nearest(g: Game, at: Vec3) {
   }
   return chosen;
 }
+/** The map has no way from a square that is half a door post. Then the nearest player he can see will do, or he stands in the door for ever. */
+function seen(g: Game, [x, y, z]: Vec3) {
+  let best = Infinity,
+    chosen: PlayerState | undefined;
+  for (const p of g.s.players) {
+    const d = dist(p.position, [x, y, z]);
+    if (p.health && d < best && d < 30 && !g.world.covered(x, y + 1, z, p.position[0], p.position[1] + 1, p.position[2])) [best, chosen] = [d, p];
+  }
+  return chosen;
+}
 // Flow cells are centred on a metre grid. Just before a corner a
 // capsule may need a sideways step to reach the next cell safely.
 const tangent = Array.from({ length: 12 }, (_, i) => {
@@ -97,7 +109,7 @@ export function peopleTick(g: Game) {
     }
     // drag.ts moves him.
     if (h.mode === 'wait' || h.mode === 'drag') continue;
-    const player = p?.health ? p : nearest(g, pos);
+    const player = p?.health ? p : (nearest(g, pos) ?? seen(g, pos));
     // A closed flow cell at the bottom of a trap can make all players
     // unreachable. A companion can climb first and choose a route above.
     const climbing = s.climbs.get(h.id);
@@ -122,7 +134,21 @@ export function peopleTick(g: Game) {
       s.climbs.set(h.id, { to: [...lip], ticks: 18 });
       continue;
     }
-    if (!dest || dist(pos, dest) < (hiding ? 0.15 : 2.56)) continue;
+    // Those who follow somebody are no crowd in one spot. Who stands still in another steps out of him.
+    const near = hiding ? [] : s.people.filter((o) => o !== h && o.mode === 'follow' && Math.abs(o.position[1] - pos[1]) < 1 && Math.hypot(o.position[0] - pos[0], o.position[2] - pos[2]) < 0.7),
+      closer = (x: number, z: number) => near.some(({ position: o }) => { const d = Math.hypot(o[0] - x, o[2] - z); return d < 0.5 && d < Math.hypot(o[0] - pos[0], o[2] - pos[2]); });
+    if (!dest || dist(pos, dest) < (hiding ? 0.15 : 2.56)) {
+      const o = near.find(({ position: q }) => Math.hypot(q[0] - pos[0], q[2] - pos[2]) < 0.45);
+      if (!o) continue;
+      const k = s.people.indexOf(h), d = Math.hypot(pos[0] - o.position[0], pos[2] - o.position[2]), out = d > 0.01 ? Math.atan2(pos[0] - o.position[0], pos[2] - o.position[2]) : k * 2.4;
+      for (const turn of [0, 0.8, -0.8, 1.6, -1.6]) {
+        const x = pos[0] + Math.sin(out + turn) * 0.04, z = pos[2] + Math.cos(out + turn) * 0.04, y = w.groundHeight(x, z, pos[1] + 0.4);
+        if (Math.abs(y - pos[1]) >= 0.3 || w.blocked(x, y, z, 0.25, 1.6)) continue;
+        [pos[0], pos[1], pos[2]] = [x, y, z];
+        break;
+      }
+      continue;
+    }
     let dx = dest[0] - pos[0],
       dz = dest[2] - pos[2];
     if (
@@ -146,7 +172,7 @@ export function peopleTick(g: Game) {
       const x = pos[0] + (dx * c - dz * sin) * step,
         z = pos[2] + (dx * sin + dz * c) * step,
         y = w.groundHeight(x, z, pos[1] + 0.4);
-      if (Math.abs(y - pos[1]) >= 0.6 || w.blocked(x, y, z, 0.25, 1.6)) continue;
+      if (Math.abs(y - pos[1]) >= 0.6 || closer(x, z) || w.blocked(x, y, z, 0.25, 1.6)) continue;
       pos[0] = x;
       pos[1] = y;
       pos[2] = z;

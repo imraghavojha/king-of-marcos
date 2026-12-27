@@ -14,7 +14,7 @@ import { roads, WALL } from '../../content/missions/11-last-mile/places.ts';
 import { past } from '../../content/missions/11-last-mile/wall.ts';
 import { track } from '../../content/missions/11-last-mile/wheel.ts';
 import { HER } from '../../content/missions/11-last-mile/guest.ts';
-import { BEAM, COVER, GATE, PIN, right, spot, STAKES, WHEEL, YOKE } from '../../content/missions/11-last-mile/wagons.ts';
+import { BEAM, COVER, GATE, inside, PIN, right, spot, STAKES, WHEEL, YOKE } from '../../content/missions/11-last-mile/wagons.ts';
 
 // The wagons, on foot, in the real town: two ways to open the wall, three ways to get there, and a minute in which she drives.
 const level = await levelFor('11-last-mile');
@@ -96,6 +96,12 @@ test('up the middle of the street they shoot, and behind the wagon and in the ga
   assert.ok(street.some((e) => e.type === 'projectile' && e.kind === 'bolt'));
   const h = start(), quiet = [...run(h, 8, { at: [...COVER] as Vec3 }), ...run(h, 5, { at: spot(28, 1, -1) })];
   assert.equal(said(quiet, 'wall/volley'), 0);
+});
+test('alone nobody on the wall shoots while he has his air after a fall', () => {
+  const h = start();
+  h.s.counters['air/until'] = h.s.time + 240;
+  assert.equal(said(run(h, 7.5, { at: spot(1, -15) }), 'wall/volley'), 0);
+  assert.ok(said(run(h, 5, { at: spot(1, -15) }), 'wall/volley') >= 1, 'and then they do again');
 });
 test('through the gardens, crouched, nobody notices, and one slap opens the wall', () => {
   const g = start();
@@ -354,4 +360,19 @@ test('whoever stands about in a garden is told of a way in, and whoever goes on 
   delete h.s.counters['camp/near'];
   // The first of the two everybody hears once, three seconds after they have seen the wall. The second is only for whoever stands about.
   assert.equal(run(h, 20, { each: (h) => { alone(h); h.s.players[0].position = spot(-13, -60 + (t += 1 / 30) * 1.6); } }).filter((x) => x.type === 'line' && /all the way through/.test(x.id)).length, 0);
+});
+
+test('beside the gardens the mark does not jump to and fro: once past the ditch it stays on the chain', () => {
+  const g = start(), mark = () => inside(g.runtime as never), at = (on: number) => { run(g, 0.1, { at: spot(13, on), each: alone }); return flat(mark(), PIN) < 1; };
+  assert.equal(at(-20), false, 'from the street first to the end of the ditch');
+  assert.equal(at(-0.5), true);
+  for (const on of [-1.3, -0.8, -2.6, -4.5]) assert.equal(at(on), true, `${on} m past the wall`);
+  assert.equal(at(-20), false, 'and from the street again the same way as before');
+});
+
+test('whoever stands at the mark beside the gardens is sent on to the chain, and so is whoever stands at the wagons', () => {
+  // He stops a step before the mark, as everybody does. It lay on the line behind which it goes on, and he stood there till he crossed it by chance.
+  const to = (right: number, on: number) => { const g = start(); run(g, 0.2, { at: spot(right, on), each: alone }); return flat(inside(g.runtime as never), PIN) < 1; };
+  for (const [right, on] of [[14, -2], [13.4, -2.1], [15, -2.6], [2, -1.3], [-4.8, -1.1]]) assert.ok(to(right, on), `${right} ${on}: goes on`);
+  for (const [right, on] of [[14, -8], [4, -9], [9, -25]]) assert.ok(!to(right, on), `${right} ${on}: first past the end of the ditch`);
 });

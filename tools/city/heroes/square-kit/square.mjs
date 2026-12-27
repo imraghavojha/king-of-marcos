@@ -12,13 +12,21 @@ const infos = import.meta.glob(['../courthouse/hero.json', '../square-*/hero.jso
 const lists = import.meta.glob(['../courthouse/fixtures.json', '../square-*/fixtures.json'], { eager: true, import: 'default' });
 const volumes = import.meta.glob(['../courthouse/*.bin', '../square-*/*.bin'], { query: '?url', eager: true, import: 'default' });
 
+/** What glows under an open fire: a low uneven heap. The fire itself is no lamp and no solid thing, the stage burns it (`fires` below). */
+function coals(s) {
+  const g = new T.SphereGeometry(s, 13, 6), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), k = .8 + .28 * Math.sin(x * 61 + 1) * Math.cos(z * 47); p.setXYZ(i, x * (.9 + k * .1), p.getY(i) * .34 * k, z * (.9 + k * .1)); }
+  g.computeVertexNormals(); return g;
+}
+/** So far below its lamp lie the coals of a fire: in the bowl of a brazier, on the hearth of the forge. */
+const BED = { courthouse: .34, 'square-east': .2 };
 const shapes = {
   globe: (s) => new T.SphereGeometry(s, 14, 10), acorn: (s) => new T.SphereGeometry(s, 12, 10).scale(1, 1.35, 1), bulb: (s) => new T.SphereGeometry(s, 8, 6),
-  tube: (s) => new T.CylinderGeometry(.019, .019, s, 6).rotateZ(Math.PI / 2), panel: (s) => new T.BoxGeometry(s, .02, s * .5), flame: (s) => new T.ConeGeometry(s * .8, s * 2, 7),
+  tube: (s) => new T.CylinderGeometry(.019, .019, s, 6).rotateZ(Math.PI / 2), panel: (s) => new T.BoxGeometry(s, .02, s * .5), flame: coals,
   spot: (s) => new T.CylinderGeometry(s, s, .02, 12), strip: (s) => new T.BoxGeometry(s, .03, .05),
 };
 /** Indoor fittings stay below about a thousand nits: brighter ones draw rings on the ceiling beside them in the bounce light. */
-const NITS = { globe: 620, acorn: 6000, bulb: 2600, tube: 950, panel: 900, flame: 9000, spot: 1100, strip: 1200 };
+const NITS = { globe: 620, acorn: 6000, bulb: 2600, tube: 950, panel: 900, flame: 1500, spot: 1100, strip: 1200 };
 const alive = (circuit, power) => circuit === 'fire' || (typeof power === 'object' ? power[circuit] ?? true : power);
 
 const pictures = import.meta.glob('./captures/*.jpg', { query: '?url', eager: true, import: 'default' }), captures = import.meta.glob('./captures/captures.json', { eager: true, import: 'default' })['./captures/captures.json'] ?? {};
@@ -99,7 +107,7 @@ export async function mountSquare(ctx, index, { power = true, occupied = true, s
       unit.lamps.push({ l, now: 0, want: 0, light: render.lights.add({ ...l, room: undefined, radius: l.circuit === 'shops' || l.circuit === 'courthouse' ? Math.min(l.radius, 7.6) : l.radius, candela: 0 }) });
       if (!shapes[l.shape]) continue;
       const key = `${l.shape}|${l.circuit}|${l.size}|${l.color}`; if (!byShape.has(key)) byShape.set(key, []);
-      byShape.get(key).push(l);
+      byShape.get(key).push(l.shape === 'flame' ? { ...l, position: [l.position[0], l.position[1] - (BED[slug] ?? .3), l.position[2]] } : l);
     }
     for (const line of list.bulbs) {
       const key = `bulb|${line.circuit}|0.028|${0xffc27a}`; if (!byShape.has(key)) byShape.set(key, []);
@@ -108,7 +116,7 @@ export async function mountSquare(ctx, index, { power = true, occupied = true, s
     }
     for (const [key, items] of byShape) {
       const [shape, circuit, size, color] = key.split('|'), // Plain values, not nodes: lamps of every colour then share one shader. A node each cost 94 shaders and a second of standstill.
-        mat = new T.MeshStandardNodeMaterial({ roughness: .5, color: 0xd8d2c4, emissive: +color, emissiveIntensity: NITS[shape] });
+        mat = new T.MeshStandardNodeMaterial({ roughness: .5, color: 0xd8d2c4, emissive: shape === 'flame' ? 0xff4a12 : +color, emissiveIntensity: NITS[shape] });
       const mesh = new T.InstancedMesh(shapes[shape](+size), mat, items.length);
       items.forEach((l, i) => { at.position.set(...l.position); at.rotation.set(0, l.turn ?? info.yaw, 0); at.scale.setScalar(1); at.updateMatrix(); mesh.setMatrixAt(i, at.matrix); });
       mesh.castShadow = false; mesh.computeBoundingSphere(); root.add(mesh);
@@ -191,6 +199,8 @@ export async function mountSquare(ctx, index, { power = true, occupied = true, s
     /** true, false, or per circuit: { shops, courthouse, street, string }. Fires have their own fuel. */
     power(on) { now = on; lamplit.value = alive('shops', on) ? 1 : 0; all(); },
     occupied(on) { army = on; all(); },
+    /** The open fires that burn now, where their coals lie. */
+    fires() { return units.flatMap((u) => u.lamps.filter((q) => q.can && q.l.shape === 'flame').map(({ l }) => ({ key: `${u.slug}${l.panel}`, size: l.size, at: [l.position[0], l.position[1] - (BED[u.slug] ?? .3), l.position[2]] }))); },
     update(dt = 1 / 60) { const eye = ctx.camera.position; rooms(eye); if ((wait -= dt) <= 0) { wait = .2; choose(eye); } burn(dt); },
     events(events) {
       for (const e of events) {

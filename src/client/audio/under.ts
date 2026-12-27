@@ -27,9 +27,8 @@ export class Under {
   private readonly all = new Map<number, Swimmer>();
   /** 0 in the air, 1 with the ears full of water. */
   deep = 0;
-  private pant = 0; private pantFrom = 1;
   constructor(scene: Scene) { this.scene = scene; }
-  reset() { this.all.clear(); this.deep = this.pant = 0; this.scene.mixer.water.deep = 0; }
+  reset() { this.all.clear(); this.deep = 0; this.scene.mixer.water.deep = 0; }
 
   /** How much of everything still gets through, for the filter behind the whole mix (0.42 there: nothing above 1.6 kHz). */
   get hearing() { return 1 - 0.58 * this.deep; }
@@ -45,10 +44,6 @@ export class Under {
       if (wet) mixer.water.top = depth === -Infinity ? mixer.ear.y + 1 : ctx.camera.position.y + depth;
     }
     if (this.deep > 0.3 && wet) mixer.hold('under', 'under.hush', 0, 0, 0, 0, FLAT);
-    if (this.pant > 0) {
-      this.pant -= dt;
-      if (!own?.under && own && own.health > 0) mixer.hold('breath', 'player.breath', 0, 0, 0, 1 - 11 * (1 - this.pant / this.pantFrom), FLAT, 1.12); else this.pant = 0;
-    }
   }
 
   /** One of the four, every frame. True: he swims, so nobody puts his feet down. */
@@ -76,13 +71,13 @@ export class Under {
     return true;
   }
 
-  private down(s: Swimmer, x: number, y: number, z: number, f: number) { this.scene.mixer.play('under.in', x, y + 0.8, z, 0, f | (f ? NOW : 0)); s.stroke = 0; s.bubbles = 1.2; s.asks = 0; this.pant = f ? 0 : this.pant; }
+  private down(s: Swimmer, x: number, y: number, z: number, f: number) { this.scene.mixer.play('under.in', x, y + 0.8, z, 0, f | (f ? NOW : 0)); s.stroke = 0; s.bubbles = 1.2; s.asks = 0; }
   /** He has come up as he had to: a short breath after a short dive, and after a long one as much air as goes in. */
   private up(p: PlayerState, s: Swimmer, x: number, y: number, z: number, own: boolean) {
     const { mixer } = this.scene, f = own ? FLAT : 0, lack = 1 - s.air;
     mixer.play('under.out', x, y + 1, z, 0, f | (f ? NOW : 0));
     if (p.health <= 0 || p.vehicle !== null) return;
     if (lack > 0.12) mixer.play(lack < 0.3 ? 'sig.breath.in' : lack < 0.65 ? 'under.gasp.1' : 'under.gasp.2', x, y + 1.3, z, lack < 0.3 ? -3 : 1 + 3 * lack, f, 1, 0.14);
-    if (own && lack > 0.5) this.pant = this.pantFrom = 2 + 7 * (lack - 0.5);
+    if (own && lack > 0.5) this.scene.lungs.pant = 0.6 + 0.8 * (lack - 0.5);
   }
 }

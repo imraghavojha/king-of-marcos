@@ -10,7 +10,7 @@ import { over, pool, whisper } from './scenes.ts';
 import { hint, hits, silenced, target } from './fight.ts';
 import { stagePoint } from './machines.ts';
 import { course } from './sets.ts';
-import { lines } from './lines.ts';
+import { lines, voices } from './lines.ts';
 
 // A theatre on an island, and a play about how you died. Get the four off the stage and across the water, any way you like.
 // See PLAN.md and plan.png. The evening itself is in show.ts.
@@ -49,7 +49,7 @@ const chase: Encounter[] = [
 ];
 
 export default {
-  id: '08-command-performance', day: 6, contingent: 'household', start, yaw: -1.42, areas, course, objectives: [],
+  id: '08-command-performance', voices, day: 6, contingent: 'household', start, yaw: -1.42, areas, course, objectives: [],
   // Whoever is on the stage plays on, and the house stays in its seats until the play tells it otherwise.
   unmoved: ['company', 'extras', 'herald/company', 'seats*', 'life/*', 'inspector'],
   setup: [
@@ -153,12 +153,12 @@ export default {
       done: (c) => over(c, 'storm'),
     },
     {
-      id: 'wood', goal: 'The second scene', region: ['pond'], enter: 'done', beacon: light, quiet: true,
+      id: 'wood', goal: 'Play along. Or don’t.', region: ['pond'], enter: 'done', beacon: light, quiet: true,
       beats: [always], pressure: { limit: 6, mix: household }, nudge: (c) => [whisper(c)],
       done: (c) => over(c, 'wood'),
     },
     {
-      id: 'battle', goal: 'The third scene', region: ['pond'], enter: 'done', beacon: light, quiet: true,
+      id: 'battle', goal: 'Play along. Or don’t.', region: ['pond'], enter: 'done', beacon: light, quiet: true,
       beats: [always], pressure: { limit: 6, mix: household }, nudge: (c) => [whisper(c)],
       done: (c) => over(c, 'battle'),
     },
@@ -191,7 +191,7 @@ export default {
       done: (c) => silenced(c),
     },
     {
-      id: 'fall', goal: 'Out of there', region: ['pond'], enter: 'done', beacon: light, quiet: true, big: fall,
+      id: 'fall', goal: 'Trust the prompter', region: ['pond'], enter: 'done', beacon: light, quiet: true, big: fall,
       arrive: [cue('moment/fire')],
       beats: [always], pressure: { limit: 4, mix: household }, nudge: () => [lines.burns],
       done: (c) => c.id === 'fall' && c.big === 'over',

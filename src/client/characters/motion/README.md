@@ -57,6 +57,15 @@ risings.find(joints, floor, found); inertia.start(pose, hips, found.seconds); in
 ## Files
 
 `measure.ts` judges a film of any body from the drawn soles, never from what the code claims. `feet.ts` players. `crowd.ts` + `legs.ts` soldiers, `crowd.wgsl.ts` the same legs for the graphics chip, `army.ts` between them and `march.ts`.
+`moves.ts` finds the recorded picture that fits, `walk.ts` decides when it plays and where the hips point, `strides.ts` puts the shoes on the ground, `carriage.ts` adds weight. `recorded.ts` holds the second set of takes (side steps, backwards, stairs, bends), `laid.ts` reads it. Down a stair the arms are those of a recorded walk up to 1.3 m/s and those of a recorded run from 2 m/s on (HURRIES): he trots down at 2.
+A number to look at before a film: `tools/characters/locomotion/stance.ts` (feet under him, hands, trunk, picture by picture), its limits stand in `stance.test.ts`.
+
+Two more: `tools/characters/locomotion/halts.ts` (every stop and every change of way, the view swinging, behind the gun and without: do his legs stay under him) with `under.test.ts`, and `film.mjs --blows` (he goes in among the soldiers and does not shoot, so that they strike at him). `ward.ts` ducks under the blow and leans away from the thrust, every time, with `ward.test.ts`; `peril.ts` stays for what comes once in twenty seconds.
+
+**Under a blow (walk-14).** `gives.ts` moves the picture of him 35 to 55 cm away from whoever strikes, with a real step, and gives it back half a second later when he does not walk; the game's own place of him never changes. Four answers out of recorded takes in `struck.ts` (made by `moves.py --struck <ACCAD> <struck.ts>`: duck, slip, cover, fend), the one that was longest ago next, three blows in two seconds a full step. `feet.ts` takes the step (`away`). `ward.ts` gives up its own duck for as long.
+**On something that drives (walk-14).** A place with `pose: 'stand'` (truck bed, bus aisle, stern) is worked out in the frame of the vehicle (`onDeck` in `players/index.ts`): there the floor stands still and the feet with it. `deck.ts` says what the drive does to him: thrown the other way first, a step to catch it, then leaning against the pull.
+**Height at a block.** `animator.floor` is the ground as his hips take it. A lens that keeps to it sees no hop.
+Benches: `struck.ts` (eleven blows), `spot.ts` (sixteen turns on the spot), `deck.ts` (a ride), all in `tools/characters/locomotion/`, no browser; `gives.test.ts` asks the same at 60, 30, 20, 15 and uneven pictures a second.
 `switch.ts` the switches, `player.ts` between the players' parts and `animator.ts`, `mount.ts` between `horse.ts` and `mounts.ts`.
 `balance.ts`, `heft.ts` (starts, stops, landings), `inertia.ts`, `rise.ts`, `reach.ts`, `horse.ts`. `sheets/`: 45 films as numbers, today and planted, columns named in each file; write them again with `bench/sheets.ts`. Where the ideas come from: `SOURCES.md`.
 
@@ -70,3 +79,6 @@ Changed the legs? Change `legs.ts` and `crowd.wgsl.ts` together. `bench/shader.m
 * Lunges, blows, seats and falls keep the feet of their clip. So do men who are not near.
 * A horse on steps is not good: a hoof can slide 1.3 m and sink 37 cm, better than today (2.2 m, 67 cm) and still wrong. At a gallop a knee jolts 30 cm per picture against 12 today.
 * At the end of a long step a horse's leg can come short, about one time in twenty: the hoof then leaves the ground a little early.
+
+## Slow machines
+`span.ts`: nothing in a body is reckoned in a step longer than 1/60 s. The players' animator cuts every picture into such steps, on the straight line from the place before to the place now, so whoever writes a new spring here need not think of the picture rate. Those who are drawn by the hundred (`crowd.ts`, `heft.ts`, `horse.ts`, `mount.ts`) use the exact solution instead (`share`, `settle`) and take no loop. Test: `slow.test.ts`; bench: `tools/characters/locomotion/rates.ts`.

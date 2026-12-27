@@ -4,6 +4,8 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 // Somebody who is not a player at a wheel. He looks a few metres ahead along his road, slows down for what comes, and
 // drives as fast as he is told. The car is an ordinary one: it can be rammed, shot, overtaken and stopped.
 type Car = Game['s']['vehicles'][number];
+/** The one at the wheel is nobody of yours, and the engine only knows ids: nobody has this one. */
+export const THIEF = 6;
 export type Road = readonly (readonly [number, number])[];
 
 export interface Track { x: Float32Array; z: Float32Array; /** How fast a corner may be taken. */ fast: Float32Array; length: number }

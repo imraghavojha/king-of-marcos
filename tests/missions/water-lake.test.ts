@@ -4,6 +4,8 @@ import type { Game } from '../../src/sim/index.ts';
 import { Session } from '../../src/lab/session.ts';
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { levelFor } from '../../tools/lab/level.ts';
+import { enter } from '../../src/sim/vehicles.ts';
+import { wound } from '../../src/sim/combat.ts';
 import { ANIMS, UNITS } from '../../src/shared/constants.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { lake as flood, LAKE, meadows, RIVER, spread, squares } from '../../content/missions/07-high-water/basin.ts';
@@ -42,11 +44,18 @@ function moor(g: Game, x: number, z: number) {
   b.position = [x, up(g), z]; b.velocity = [0, 0, 0]; b.speed = 0; b.occupants.length = 0;
   g.s.players.forEach((p, k) => { p.vehicle = null; p.stance = 'stand'; p.velocity = [0, 0, 0]; p.deck = b.id; p.position = [x + 0.5 * (k % 2), b.position[1] + 0.5, z + 0.6 * k - 0.6]; });
 }
-const beside = (g: Game, id: string): [number, number] => { const [x, , z] = where(ctx(g), spot(id)); return id === 'bus' ? [x + 4.5, z] : [x + 2.6, z + 1.4]; };
+const beside = (g: Game, id: string): [number, number] => { const [x, , z] = where(ctx(g), spot(id)); const yaw = bus(g).yaw; return id === 'bus' ? [x + 3.4 * Math.cos(yaw), z - 3.4 * Math.sin(yaw)] : [x + 2.6, z + 1.4]; };
 function save(g: Game, id: string, seconds = 14) {
   moor(g, ...beside(g, id));
   // The door does not wait: whoever is at the wheel stays beside it.
   return run(g, seconds, { buttons: Button.use, each: (_, t) => { if (id === 'chair' && Math.round(t * 30) % 15 === 0) moor(g, ...beside(g, id)); }, until: (e) => said(e, 'lake/aboard/' + id) });
+}
+/** Their pontoon has had its ropes on the bus, and nobody is left to hold them. water-drift.test.ts has the other ways. */
+function unroped(g: Game) {
+  run(g, 13);
+  const a = g.s.army, group = a.groups.indexOf('pontoon');
+  for (let i = 0; i < a.view.count; i++) if (a.group[i] === group) wound(g, i, 500, [0, 0, 0], 'bullet');
+  run(g, 4);
 }
 /** At the slip until the last has got out. */
 const land = (g: Game, ...ids: string[]) => { moor(g, SLIP[0] - 12, SLIP[1] - 6); run(g, 0.2); moor(g, ...SLIP); return run(g, 8, { until: (e) => ids.every((id) => said(e, 'lake/ashore/' + id)) }); };
@@ -135,6 +144,20 @@ test('on the second round a tent gets into the propeller, and only a hand gets i
   assert.ok(said(e, 'lake/tent') && said(e, 'lake/free') && !b.throttleLocked && !tent().active);
 });
 
+test('use beside the stranded mare never pulls a swimmer into the saddle', () => {
+  const g = start('horse'), p = g.s.players[0];
+  run(g, 1);
+  p.vehicle = null; delete p.deck; p.stance = 'stand'; p.velocity = [0, 0, 0];
+  p.position = [458.9, LAKE - 1.24, 142];
+  for (let k = 0; k < 30; k++) {
+    const [x, , z] = p.position;
+    run(g, 1 / 30, { buttons: k % 10 === 0 ? Button.use : 0 });
+    const step = Math.hypot(p.position[0] - x, p.position[2] - z);
+    assert.ok(step < 0.4, `swimmer moved ${step} m in one tick`);
+    assert.equal(enter(g, p, false), false);
+  }
+});
+
 test('the horse swims behind the boat, never faster than she can, and is somebody\'s horse afterwards', () => {
   const g = start('horse'), h = () => g.s.vehicles.find((v) => v.kind === 'horse' && v.tag === 'mare')!;
   run(g, 1);
@@ -153,11 +176,14 @@ test('the horse swims behind the boat, never faster than she can, and is somebod
   assert.ok(said(land(g, 'roof', 'drum', 'horse'), 'lake/ashore/horse'));
   run(g, 25);
   assert.ok(Math.hypot(h().position[0] - STALL[0], h().position[2] - STALL[1]) < 1 && !h().throttleLocked, `${h().position}`);
+  const p = g.s.players[0];
+  p.vehicle = null; delete p.deck; p.position = [h().position[0] + 1, h().position[1], h().position[2]];
+  assert.ok(enter(g, p) && p.vehicle === h().id, 'the mare can be ridden once ashore');
 });
 
 test('the bus is tied to whoever comes alongside, and goes on without them', () => {
   const g = start('drift');
-  run(g, 6);
+  unroped(g);
   const b = boat(g), four = men(g, 'bus'), v = g.s.army.view;
   assert.ok(four.every((i) => v.y[i] > bus(g).position[1] + 2));
   moor(g, ...beside(g, 'bus'));
@@ -185,7 +211,7 @@ test('nobody helps anybody: it still ends, the lake goes, and everybody can walk
 
 test('while the lake runs out there is time to fetch the man on the door', () => {
   const g = start('drift');
-  run(g, 5);
+  unroped(g);
   save(g, 'bus');
   land(g, 'bus');
   run(g, 70, { until: (e) => said(e, 'lake/jam') });
@@ -226,6 +252,67 @@ test('a hull finds open water from every place to every other', () => {
     assert.equal(at, b, `${a} to ${b}`);
   }
   for (const s of [0, 60, 140, 220]) assert.ok(Number.isFinite(along(s).yaw));
+});
+
+test('wherever a hull floats, the arrow never leads it through a wall that stands out of the water', () => {
+  const g = start('lake');
+  run(g, 1);
+  const w = g.world, h = w.ground!, y = LAKE + 0.02, walls: [number, number][] = [], open = (x: number, z: number) => w.groundHeight(x, z, y + 0.64, true) < LAKE - 0.05;
+  // What of the ground itself stops her: walls and railings, five points to the metre. The same question as in World.blocked.
+  for (let x = 376; x <= 516; x += 0.2) for (let z = 54; z <= 212; z += 0.2) if (h.nearby(x, z).some((o) => { const top = h.solidHeight(o, x, z); return top > y + 0.39 && top - h.solids[o + 12] < y + 1.5 && h.solids[o + 13] !== 7; }) && open(x, z)) walls.push([x, z]);
+  assert.ok(walls.length > 60, `${walls.length} points of wall`);
+  const near = (x: number, z: number, far: number) => walls.some(([a, b]) => Math.abs(a - x) < far && Math.abs(b - z) < far && Math.hypot(a - x, b - z) < far), bad: string[] = [];
+  // Only the way to the next place she is shown. From where she lies askew at a wall she first has to get off it.
+  const places = [SLIP, ...spots.filter((s) => s.id !== 'bus' && s.id !== 'chair').map((s) => [s.at[0], s.at[2]] as const)];
+  let asked = 0;
+  for (let x = 400; x <= 512; x += 4) for (let z = 74; z <= 206; z += 4) {
+    if (!open(x, z) || near(x, z, 2)) continue;
+    for (const to of places) {
+      const at = sail([x, z], to), far = Math.hypot(at[0] - x, at[1] - z);
+      asked++;
+      for (let s = 1; s < far - 3; s += 0.5) if (near(x + ((at[0] - x) * s) / far, z + ((at[1] - z) * s) / far, 0.5)) { bad.push(`${x}, ${z} to ${to}: through the wall at ${(x + ((at[0] - x) * s) / far).toFixed(0)}, ${(z + ((at[1] - z) * s) / far).toFixed(0)}`); break; }
+    }
+  }
+  assert.ok(asked > 2000, `${asked}`);
+  assert.deepEqual(bad.slice(0, 12), [], `${bad.length} of ${asked}`);
+});
+
+test('out of the corner behind the garden wall, by the arrow alone', () => {
+  const g = start('lake'), p = g.s.players[0];
+  run(g, 1);
+  const b = boat(g);
+  // The two from the post have just got in as well, and she is full: to the slip.
+  Object.assign(g.s.counters, { 'lake/is/table': 1, 'lake/is/rice': 1, 'lake/is/post': 1 });
+  // As a game of the lab had her on 24 December: her nose against the wall, the arrow on the far side of it, and there she stayed for three minutes.
+  b.position = [507.2, LAKE, 122.7]; b.yaw = 2.72; b.speed = 0; b.occupants = [0]; p.vehicle = b.id; p.stance = 'driving'; p.position = [...b.position];
+  let stuck = 0, was = [...b.position], out = 0;
+  for (let i = 0; i < 40 * 30 && !out; i++) {
+    const to = g.s.objective!.target!, off = Math.atan2(Math.sin(Math.atan2(b.position[0] - to[0], b.position[2] - to[2]) - b.yaw), Math.cos(Math.atan2(b.position[0] - to[0], b.position[2] - to[2]) - b.yaw));
+    if (Math.hypot(b.position[0] - was[0], b.position[2] - was[2]) > 3) { was = [...b.position]; stuck = 0; } else stuck++;
+    // Two seconds against something, and anybody goes back a little and turns.
+    const back = stuck > 60 && stuck % 120 > 60;
+    p.health = 100;
+    g.input(0, { seq: g.s.time + 1, moveX: Math.max(-1, Math.min(1, -2 * off)) * (back ? -1 : 1), moveY: back ? -1 : Math.abs(b.speed) > (Math.abs(off) > 0.5 ? 5 : 16) ? 0 : 1, yaw: b.yaw, pitch: 0, weaponSlot: 0, buttons: 0 });
+    g.tick();
+    if (b.position[0] < 498) out = i / 30;
+  }
+  assert.ok(out > 0, `she is still at ${b.position.map((v) => v.toFixed(1))}, the arrow at ${g.s.objective?.target?.map((v) => v.toFixed(1))}`);
+});
+
+test('the arrow stays on her until she offers a seat: nobody stands two steps away from her and is shown nothing', () => {
+  for (const act of ['lake', 'horse']) {
+    const g = start(act), p = g.s.players[0], none: string[] = [];
+    run(g, 1);
+    const b = boat(g);
+    for (const far of [2.6, 3.2, 3.8, 4.4, 4.9, 5.2]) for (let k = 0; k < 8; k++) {
+      b.position = [SLIP[0], LAKE, SLIP[1]]; b.yaw = 0.35; b.speed = 0; b.velocity = [0, 0, 0]; b.occupants.length = 0;
+      const x = SLIP[0] + far * Math.cos(k * 0.785), z = SLIP[1] + far * Math.sin(k * 0.785);
+      p.vehicle = null; p.deck = undefined; p.stance = 'stand'; p.velocity = [0, 0, 0]; p.position = [x, Math.max(LAKE - 1.2, g.world.groundHeight(x, z, LAKE + 0.4)), z];
+      run(g, 1 / 30);
+      if (!g.s.objective?.target && p.use !== 'drive') none.push(`${far} m, ${k * 45} degrees`);
+    }
+    assert.deepEqual(none, [], act);
+  }
 });
 
 test('whoever crosses the lake by himself swims with his arms, and gets up where there is ground under him', () => {

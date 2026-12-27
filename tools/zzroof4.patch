@@ -1,0 +1,228 @@
+diff --git a/src/client/core/camera.ts b/src/client/core/camera.ts
+--- a/src/client/core/camera.ts
++++ b/src/client/core/camera.ts
+@@ -9,6 +9,7 @@
+ import type { PlayerState, SoldierView, Vec3, VehicleId, VehicleState, WeaponId } from '../../shared/types.ts';
+ import { handling, vehicleHeight, withinVehicle } from '../../shared/vehicle.ts';
+ import { arm, blocks, CHARGE, gap, HORSE, touches, whole } from './near.ts';
++import { Overhead } from './overhead.ts';
+ import { Steady } from './steady.ts';
+ import { DriveEye } from '../vehicles/view.ts';
+ import type { World } from '../../sim/world.ts';
+@@ -626,7 +627,17 @@
+     const riding = !grip && (falling || ahead || this.steady.holding) &&
+       aboard(player, shown, ledge, this.drawTick ?? ledge?.now ?? 0);
+     if (riding) this.steady.release();
+-    const [heading, elevation] = this.steady.frame(dt,shown,this.down,falling && !riding,this.position,hand[0]+this.glance,hand[1]-this.bows,input[0],input[1],this.clearFall,jumped,ahead && !riding,grip,sidling,crowded && !riding);
++    let [heading, elevation] = this.steady.frame(dt,shown,this.down,falling && !riding,this.position,hand[0]+this.glance,hand[1]-this.bows,input[0],input[1],this.clearFall,jumped,ahead && !riding,grip,sidling,crowded && !riding);
++    let overhead = 0;
++    if (world && ledge?.def?.overhead) {
++      if (jumped || driving || player.aiming || this.idle < 0.45 || this.sinceShot < 0.5 || calm.matches) this.overhead.reset();
++      else {
++        const step = ledge.state.gaze?.step;
++        const focus = step && ledge.def.overhead.includes(step) ? this.guide?.at : undefined;
++        const view = this.overhead.frame(dt,world,shown,this.down,falling,this.position,heading,elevation,focus);
++        if (view) [heading,elevation,overhead] = view;
++      }
++    }
+     this.glance = wrap(heading-hand[0]); this.bows = hand[1]-elevation; this.tip = this.lifted+this.bows;
+     camera.position.fromArray(this.position);
+     const roll = cant * punch + (road?.roll ?? 0) + this.slant * (driving ? 0 : 1);
+@@ -639,7 +650,8 @@
+     }
+     fov = mix(mix(fov, settings.fov, lies), Math.max(settings.fov, Math.min(fov, settings.fov + 8)) + this.blowLens.wider, blow);
+     fov += (Math.min(fov,48)-fov)*this.steady.closeUp;
+-    let near = driving || down || lies || blow || this.apart > 0.05 || !world ? NEAR : Math.min(swims ? NEAR_WATER : Infinity, this.thin(dt, world, player, shown, hand[1] - this.bows, hand[0] + this.glance, fov));
++    fov = mix(fov,Math.max(72,settings.fov),overhead);
++    let near = overhead || driving || down || lies || blow || this.apart > 0.05 || !world ? NEAR : Math.min(swims ? NEAR_WATER : Infinity, this.thin(dt, world, player, shown, hand[1] - this.bows, hand[0] + this.glance, fov));
+     const eye: Vec3 = [...this.position];
+     if (world && this.cleans) {
+       // What follows is only for the picture: where the lens would stand without it goes on by itself, or one would push the other.
+@@ -927,6 +939,7 @@
+     for (let i = 0; i < 3; i++) at[i] -= f[i] * this.drawnBack; const floor = surface(world, at[0], at[2], at[1] + 0.3) + 0.25; at[1] = Math.max(Math.min(at[1], floor), at[1] - this.lowers); return true;
+   }
+   private previousLook?: [number, number, number, number];
++  private readonly overhead = new Overhead();
+   private steady = new Steady();
+   private sliding = 0;
+   private rim = 0;
+@@ -943,6 +956,7 @@
+ 
+   /** A checkpoint can replay the very same piece and hit ID. Forget the old fall and the player's override of that one shot. */
+   resetImpacts() {
++    this.overhead.reset();
+     this.lastDraw = undefined;
+     this.previousLook = undefined;
+     this.steady = new Steady();
+diff --git a/src/client/core/camera.test.ts b/src/client/core/camera.test.ts
+--- a/src/client/core/camera.test.ts
++++ b/src/client/core/camera.test.ts
+@@ -519,3 +519,34 @@
+   draw();
+   assert.ok(Math.abs(lens.position.x-feet[0]-offset)<0.001);
+ });
++
++for (const fps of [30, 60, 120]) test(`during a roof fall both the opening and the player stay visible past a pillar at ${fps} Hz`, async () => {
++  const { World } = await import('../../sim/world.ts'), { Course } = await import('../../shared/course.ts');
++  const { solidRay } = await import('./aim.ts'), { inside } = await import('./solid.ts');
++  const { course: supper } = await import('../../../content/missions/03-dine-in/sign.ts');
++  const world = new World(), course = new Course({
++    ...supper, pieces: [{ id: 'column', at: [0,0,-2], blocks: [{ at: [0,2,0], half: [0.46,2,0.21], look: 'none', surface: 'metal' }], keys: [] }],
++  });
++  world.install(course);
++  const focus: [number,number,number] = [0,3.1,-4], foot: [number,number,number] = [0,0,0];
++  const chase = new ChaseCamera(), eye = new PerspectiveCamera(56,16/9,0.08,800);
++  const player = { id:0, position:foot, velocity:[0,0,0], health:100, stance:'stand', vehicle:null,
++    aiming:false, weapon:'pistol', motion:newMotion(), yaw:0 } as import('../../shared/types.ts').PlayerState;
++  chase.guide = { at:focus, pull:0, back:0.4, wider:9 };
++  let previous = eye.quaternion.clone();
++  for (let frame=0; frame<fps*4; frame++) {
++    course.state.gaze = { at:focus, step:frame<fps ? 'groan' : 'roof' };
++    chase.yaw = chase.pitch = 0;
++    chase.update(1/fps,player,foot,world,eye);
++    assert.ok(!inside(world,eye.position.toArray()));
++    if (frame) assert.ok(previous.angleTo(eye.quaternion)*fps <= Math.PI/2+1e-5);
++    previous.copy(eye.quaternion);
++    if (frame < fps) continue;
++    for (const p of [focus,[0,1.66,0],[0,0.91,0]]) {
++      const d = new Vector3().fromArray(p).sub(eye.position), length = d.length();
++      assert.ok(solidRay(world,eye.position.toArray(),d.normalize().toArray(),length,true) >= length-0.01,'hidden by the pillar');
++      const v = new Vector3().fromArray(p).project(eye);
++      assert.ok(Math.max(Math.abs(v.x),Math.abs(v.y)) <= 0.8 && Math.abs(v.z) < 1);
++    }
++  }
++});
+diff --git a/src/client/core/overhead.ts b/src/client/core/overhead.ts
+new file mode 100644
+--- /dev/null
++++ b/src/client/core/overhead.ts
+@@ -0,0 +1,106 @@
++import type { Vec3 } from '../../shared/types.ts';
++import type { World } from '../../sim/world.ts';
++import type { Down } from './fallen.ts';
++import { anglesTo, solidRay } from './aim.ts';
++import { inside } from './solid.ts';
++import { covered } from './surface.ts';
++
++const clamp = (x: number, limit: number) => Math.max(-limit, Math.min(limit, x));
++const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
++const turns = [0, 0.28, -0.28, 0.6, -0.6, 0.94, -0.94, 1.3, -1.3, 1.65, -1.65];
++const point = (at: Vec3, yaw: number, r: number, height: number): Vec3 =>
++  [at[0] + r*Math.sin(yaw), height, at[2] + r*Math.cos(yaw)];
++
++function open(world: World, from: Vec3, to: Vec3, pad: number) {
++  const d: Vec3 = [to[0]-from[0],to[1]-from[1],to[2]-from[2]];
++  const l = Math.hypot(...d);
++  if (l < 0.01) return true;
++  for (let i=0; i<3; i++) d[i] /= l;
++  return covered(from,d,solidRay(world,from,d,l+pad,true)) >= l+pad-0.01;
++}
++
++/** An impact overhead. Look across the room from behind him, leaving room
++ * above his head for what falls. Keep the same shoulder through the hit. */
++export class Overhead {
++  private angle = 0;
++  private pitch = 0;
++  private orbit = 0;
++  private radius = 0;
++  private height = 0;
++  private ready = false;
++  private left = 0;
++  private side = 0;
++  private last?: Vec3;
++
++  reset() { this.last = undefined; this.ready = false; this.left = 0; this.side = 0; }
++
++  frame(dt: number, world: World, foot: Vec3, body: Down | null, down: boolean,
++    eye: Vec3, yaw: number, pitch: number, focus?: Vec3) {
++    const [base] = anglesTo(eye,foot), distance = Math.hypot(foot[0]-eye[0],foot[2]-eye[2]);
++    if (!this.ready || (!focus && this.left <= 0)) {
++      this.last = [...eye]; this.angle = yaw; this.pitch = pitch;
++      this.radius = distance; this.orbit = base; this.height = eye[1]; this.ready = true;
++      if (!focus) return;
++    }
++    this.left = focus ? 1 : Math.max(0,this.left-dt);
++    const hips = body?.hips ?? [0,down ? 0.32 : 0.94,0], head = body?.head ?? [0,down ? 0.38 : 1.58,0];
++    const at: Vec3 = [foot[0]+(hips[0]+head[0])/2,foot[1]+(hips[1]+head[1])/2,foot[2]+(hips[2]+head[2])/2];
++    const to = focus && Math.hypot(focus[0]-at[0],focus[2]-at[2]) > 0.85 ? anglesTo(at,focus)[0] : this.orbit;
++    const wanted = focus ? to : base;
++    this.height += clamp((focus ? focus[1] : eye[1])-this.height,dt*1.4);
++    const height = this.height, radius = focus ? 3.25 : distance;
++    const last = this.last!;
++    const clear = (q: Vec3) => !inside(world,q) && (inside(world,last) || open(world,last,q,0.08));
++    let cost = Infinity, best = wanted, reach = radius;
++    // A pillar can leave the player in sight but hide the whole opening.
++    // Test the sight line to both before changing sides.
++    if (focus) {
++      for (const side of turns) for (const r of [radius,2.6,2.05]) {
++        const a = wanted+side, q = point(at,a,r,height);
++        let price = Math.abs(side)*0.35 + 0.28*Math.abs(wrap(side-this.side)) + 0.16*(radius-r);
++        if (price >= cost || inside(world,q) || !open(world,at,q,0.14)) continue;
++        if (!open(world,q,focus,-0.4)) price += 0.85;
++        // A narrow gap straight ahead can show the centre and hide both edges.
++        for (const u of [-1.9,1.9]) {
++          const edge: Vec3 = [focus[0]+u*Math.cos(wanted),focus[1]+0.45,focus[2]-u*Math.sin(wanted)];
++          if (!open(world,q,edge,-0.4)) price += 0.24;
++        }
++        if (price < cost) { cost=price; best=a; reach=r; }
++      }
++      this.side = wrap(best-wanted);
++    }
++    this.orbit += clamp(wrap(best-this.orbit),1.35*dt);
++    this.radius += clamp(reach-this.radius,dt*4);
++    const place = point(at,this.orbit,this.radius,height);
++    let chosen = place;
++    if (!clear(place) || !open(world,at,place,0.14)) {
++      // There may be no open ray to a man under rubble. Keep the
++      // camera out of it and follow the place where he went down.
++      let least = Infinity;
++      for (const offset of turns) for (const r of [this.radius,2.75,2.2,1.7,1.35]) {
++        if (Math.abs(offset)>0.95) break;
++        if (r>this.radius) continue;
++        const price = Math.abs(offset) + 0.14*Math.abs(this.radius-r);
++        if (price>=least) continue;
++        const q = point(at,this.orbit+offset,r,height);
++        if (!clear(q)) continue;
++        const score = price + (open(world,at,q,0.13) ? 0 : 2);
++        if (score<least) { chosen=q; least=score; }
++      }
++      if (!Number.isFinite(least)) {
++        if (inside(world,last)) return;
++        chosen = last;
++      }
++    }
++    this.last = chosen;
++    const [face, tilt] = anglesTo(chosen,at);
++    const room = 0.31;
++    const side = focus ? clamp(wrap(anglesTo(chosen,focus)[0]-face)*0.55,room) : clamp(wrap(yaw-face),room);
++    const up = focus ? Math.min(0.18,tilt+room) : tilt+clamp(pitch-tilt,room);
++    const dx = wrap(face + side - this.angle), dy = clamp(up,Math.PI/4)-this.pitch;
++    const rate = Math.min(1, dt*Math.PI/2 / Math.max(1e-6,Math.hypot(dx,dy)));
++    this.angle += dx*rate; this.pitch += dy*rate;
++    for (let i=0; i<3; i++) eye[i]=chosen[i];
++    return [this.angle,this.pitch,this.left];
++  }
++}
+diff --git a/content/missions/03-dine-in/sign.ts b/content/missions/03-dine-in/sign.ts
+--- a/content/missions/03-dine-in/sign.ts
++++ b/content/missions/03-dine-in/sign.ts
+@@ -35,6 +35,7 @@
+ /** One place on the floor, from either side. */
+ const gapLine = { id: 'gap', kind: 'squeeze' as const, speed: 1.2, shut: true, points: [room(1, -2.15), room(1.5, -3), GAP, room(2.1, -3), room(2.6, -2.15)] };
+ export const course: CourseDef = {
++  overhead: ['groan', 'roof', 'through', 'down', 'look back'],
+   pieces: [
+     {
+       id: 'sign', at: FOOT, yaw,
+diff --git a/src/shared/course.ts b/src/shared/course.ts
+--- a/src/shared/course.ts
++++ b/src/shared/course.ts
+@@ -175,6 +175,8 @@
+   shut?: true;
+ }
+ export interface CourseDef {
++  /** Steps that need both the player and a collapsing ceiling in sight. */
++  overhead?: string[];
+   /** Whoever falls below this height is dead. */
+   pit?: number;
+   /** Drops over which no grenade, no car and no horse throws anybody: he would land where he cannot come back from. Everywhere else they do, down to six metres. */

@@ -1,0 +1,100 @@
+diff --git a/src/shared/course.ts b/src/shared/course.ts
+index 90ef92de11..437520cc98 100644
+--- a/src/shared/course.ts
++++ b/src/shared/course.ts
+@@ -94,8 +94,6 @@ export interface Piece {
+   late?: true;
+   keys: Key[];
+   cues?: Cue[];
+-  /** Point to watch when this floor is about to take a full-force hit. Visual only. */
+-  braceAt?: Vec3;
+   /** What it does when you say so, { piece, do: 'then' }, from wherever it is at that moment. Times count from then. */
+   then?: { keys: Key[]; cues?: Cue[] };
+   loose?: Loose[];
+@@ -161,8 +159,6 @@ export interface Line {
+   foot?: true;
+   /** climb: he neither lets go nor jumps off, see Edge. With speed 0 it is a place to hold on to. */
+   holds?: true;
+-  /** climb with speed 0: the bar he braces himself against, from end to end in the frame of its piece. His hands go to it, he looks the way `out` leaves him free to, and leans against the speed of the floor. */
+-  rail?: [Vec3, Vec3];
+   /** Each of the four has a place of his own on it, or on a sweep a lane of his own, so that nobody ends inside somebody else. -1 on a sweep: the lanes the other way round, so that they lie as the places on its `next` do and nobody has to pass through somebody else there. */
+   apart?: true | -1;
+   /** sweep: how far to either side one can steer. Default 1.5. */
+diff --git a/src/shared/stunts.ts b/src/shared/stunts.ts
+index 6749059fa6..10711b2330 100644
+--- a/src/shared/stunts.ts
++++ b/src/shared/stunts.ts
+@@ -188,8 +188,6 @@ export function grab(p: PlayerState, buttons: number, wish: Wish, course: Course
+   let line = -1, u = 0;
+   course.def.lines?.forEach((def, i) => {
+     if (def.kind === 'sweep' || line >= 0 || !course.open(def)) return;
+-    // A rail to brace oneself at is no ladder: only the mission gives it to somebody, who stands there already.
+-    if (def.rail) return;
+     const l = course.line(i), [first, second] = l.points, last = l.points[l.points.length - 1], before = l.points[l.points.length - 2];
+     for (const [end, inner, at] of [[first, second, 0], [last, before, l.length]] as const) {
+       const radius = at === 0 && def.mount ? def.mount.reach : 0.55;
+@@ -214,10 +212,9 @@ export function grab(p: PlayerState, buttons: number, wish: Wish, course: Course
+     start(p, course, course.def.lines![line].kind as 'climb' | 'squeeze', line, u, course.line(line).out);
+     return true;
+   }
+-  if (grounded || p.velocity[1] > 3) return false;
++  if (grounded || buttons & B.crouch || p.velocity[1] > 3) return false;
+   const edge = reach(p, course, wish);
+-  // Crouched he does not want to hang. Where nobody can let go (`holds`) that key says nothing, and he grabs it all the same.
+-  if (!edge || (buttons & B.crouch && !course.def.edges![edge.on].holds)) return false;
++  if (!edge) return false;
+   const e = course.edge(edge.on);
+   p.stunt = { kind: 'hang', on: edge.on, u: beside(p, edge.on, edge.u, e.length, crew), t: 0, n: 0, face: Math.atan2(e.ox, e.oz) };
+   return true;
+@@ -422,8 +419,6 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
+   }
+   // Hanging, by his own hands or somebody else's.
+   const toward = -(wish.x * e.ox + wish.z * e.oz), side = wish.x * e.tx + wish.z * e.tz;
+-  // Also while a friend has him by the arm: they go there hand in hand, or he would hang for good where somebody else belongs. After that heave.ts looks for room above him.
+-  if (kind === 'held' && def.apart && s.t < 26) s.u = ownPlace(p, s.u, e.length);
+   if (kind === 'hang') {
+     if (def.apart) s.u = ownPlace(p, s.u, e.length);
+     // Too close to somebody: hand over hand away from him, as long as there is lip. The one with the smaller number goes to the beginning.
+diff --git a/src/sim/big.ts b/src/sim/big.ts
+index 0bae6d6ddc..5f824032f7 100644
+--- a/src/sim/big.ts
++++ b/src/sim/big.ts
+@@ -217,10 +217,10 @@ export function bigTick(g: Game) {
+     const waited = (s.time - b.since) / 30;
+     b.faced = here.some((p) => faces(p, at)) ? b.faced + 1 : 0;
+     // Together, or after a few seconds without the last one. And always with somebody looking, unless he will not.
+-    if ((b.faced < 10 && waited < 12) || (here.length < crew.length && waited < (big.waits ?? WAIT))) return;
++    if ((b.faced < 10 && waited < 12) || (here.length < crew.length && waited < WAIT)) return;
+     b.director = s.director.enabled;
+     s.director.enabled = false;
+-    if (!big.pass && big.waits === undefined) for (const p of crew) if (!here.includes(p)) bring(g, p, big.steps[0]);
++    if (!big.pass) for (const p of crew) if (!here.includes(p)) bring(g, p, big.steps[0]);
+     return enter(g, 0);
+   }
+   const step = big.steps[b.step], age = (s.time - b.since) / 30, c = g.runtime;
+diff --git a/src/sim/heave.ts b/src/sim/heave.ts
+index dbb9a39736..37057893be 100644
+--- a/src/sim/heave.ts
++++ b/src/sim/heave.ts
+@@ -247,8 +247,6 @@ function handTick(g: Game) {
+           if (q?.stunt) q.stunt = { ...q.stunt, u };
+         }
+       }
+-      // On his way to his own place at an edge that all of them share: the other goes along.
+-      else if (q?.stunt && def?.apart && q.stunt.u !== s0.u) q.stunt = { ...q.stunt, u: s0.u };
+     } else if (s0.kind === 'grip') {
+       const q = s0.with === undefined ? undefined : s.players[g.playerIndex(s0.with)];
+       if (s0.with !== undefined) {
+diff --git a/src/sim/mission.ts b/src/sim/mission.ts
+index 5059192742..69169fc6c9 100644
+--- a/src/sim/mission.ts
++++ b/src/sim/mission.ts
+@@ -344,8 +344,6 @@ export interface BigStep {
+ }
+ /** The big moment of an act. See SETPIECES.md. */
+ export interface Big {
+-  /** Seconds the crew gets to come together, instead of seven. Whoever is not there after that is not put there: he sees it from where he is. */
+-  waits?: number;
+   /** It waits until somebody stands here and looks at what matters in the first step, and up to 7 s for the rest of the crew. On a piece that moves: within 3 m of the point, and up there with it. */
+   place: Spot;
+   steps: BigStep[];

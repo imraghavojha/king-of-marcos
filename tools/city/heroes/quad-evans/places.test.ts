@@ -45,14 +45,16 @@ for (const slug of ['quad-evans', 'quad-flowers', 'quad-centennial']) {
   cutGround(ground, built.cuts);
   const world = new World([built.building], ground), { origin: [ox, oy, oz], yaw } = JSON.parse(readFileSync(here + 'hero.json', 'utf8')) as { origin: Vec3; yaw: number }, c = Math.cos(yaw), s = Math.sin(yaw);
   /** Where people stand: the places, the points of mission 16 in and round the building, and every doorway with a step on either side. */
-  const spots: Record<string, Vec3> = {};
+  const spots: Record<string, Vec3> = {}, halves: Record<string, Vec3[]> = {};
   for (const line of places) { const [name, x, y, z] = line.split(' | '); spots[name] = [+x, +y, +z]; }
   const { min, max } = built.building;
   for (const [name, p] of Object.entries(named)) if (p[0] > min[0] - 3 && p[0] < max[0] + 3 && p[2] > min[2] - 3 && p[2] < max[2] + 3) spots[name] = p;
   for (const { name, translation: [x, y, z], rotation: r, extras: e } of nodes) {
     const hole = e!.opening; if (!hole || hole[1] > -e!.size[1] / 2 + 0.75 || hole[2] - hole[0] < 0.9) continue;
     const a = 2 * Math.atan2(r[1], r[3]), u = (hole[0] + hole[2]) / 2;
-    for (const [side, v] of [['', 0], ['+', 0.8], ['-', -0.8]] as const) { const lx = x + u * Math.cos(a) + v * Math.sin(a), lz = z - u * Math.sin(a) + v * Math.cos(a); spots[`${name}${side}`] = [ox + lx * c + lz * s, oy + y + hole[1] + 0.05, oz - lx * s + lz * c]; }
+    for (const [side, v] of [['', 0], ['+', 0.8], ['-', -0.8]] as const) { const lx = x + u * Math.cos(a) + v * Math.sin(a), lz = z - u * Math.sin(a) + v * Math.cos(a); spots[`${name}${side}`] = [ox + lx * c + lz * s, oy + y + hole[1] + 0.05, oz - lx * s + lz * c]; 
+      // A handrail may stand in the middle of a wide doorway: then there has to be room to pass on both sides of it.
+      if (hole[2] - hole[0] >= 2.6) halves[`${name}${side}`] = [-1, 1].map((k): Vec3 => { const q = u + (k * (hole[2] - hole[0])) / 4, hx = x + q * Math.cos(a) + v * Math.sin(a), hz = z - q * Math.sin(a) + v * Math.cos(a); return [ox + hx * c + hz * s, oy + y + hole[1] + 0.05, oz - hx * s + hz * c]; }); }
   }
   const stand = ([x, y, z]: Vec3): [number, number] => { const floor = world.groundHeight(x, z, y + 0.6); return [Math.round(floor * 100) / 100, world.blocked(x, floor, z, 0.33, 1.74) ? 0 : 1]; };
   if (RECORD) {
@@ -75,7 +77,7 @@ for (const slug of ['quad-evans', 'quad-flowers', 'quad-centennial']) {
     assert.ok(Object.keys(before.stands).length > 5);
     const wrong: string[] = [];
     for (const [name, [x, y, z, floor, free]] of Object.entries(before.stands)) {
-      const [f, ok] = stand([x, y, z]);
+      const [f, middle] = stand([x, y, z]), ok = middle || (halves[name]?.every((q) => stand(q)[1]) ? 1 : 0);
       if (Math.abs(f - floor) > 0.02 || (free && !ok)) wrong.push(`${name} at ${x}, ${y}, ${z}: floor ${f}, was ${floor}${free && !ok ? ', now blocked' : ''}`);
     }
     assert.deepEqual(wrong, []);

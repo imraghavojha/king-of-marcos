@@ -34,6 +34,9 @@ export const say = (c: C, key: string, line: Action) => { if (mark(c, 'said/' + 
 export function go(c: C, id: string, key: string, way: readonly Vec3[], pace: number): boolean {
   const h = c.person(id), { counters } = c;
   if (!h) return false;
+  // From where he stands, not from where his way begins: that would be a jump.
+  if (counters[key] === undefined) [counters[key + '/x'], counters[key + '/y'], counters[key + '/z']] = h.position;
+  way = [[counters[key + '/x'] ?? way[0][0], counters[key + '/y'] ?? way[0][1], counters[key + '/z'] ?? way[0][2]], ...way];
   let d = (counters[key] = (counters[key] ?? 0) + pace / 30);
   h.mode = 'wait';
   for (let i = 1; i < way.length; i++) {
@@ -111,7 +114,7 @@ export const close = (c: C) => c.counters.how === WALKED || c.counters.how === B
 function after(c: C) {
   const { how } = c.counters, t = since(c, 'stopped');
   // She does not wait for anybody. In the last act she comes back.
-  if (c.counters['hers/runs'] !== undefined && c.id !== 'names' && c.counters['hers/there'] === undefined && go(c, 'okafor', 'hers/way', FLIGHT, 4.6)) mark(c, 'hers/there');
+  if (c.counters['hers/runs'] !== undefined && c.id !== 'names' && c.counters['hers/there'] === undefined && go(c, 'okafor', 'hers/way', FLIGHT.slice(1), 4.6)) mark(c, 'hers/there');
   if (t > 12) return;
   const taken = c.counters['hear/taken'] !== undefined, runs = how === BIT ? 0.2 : how === SHOT ? (taken ? 1 : 4.2) : how === AWNING ? 0.5 : how === OPENED ? 3 : 1.4;
   const free = c.counters['hers/runs'] !== undefined;

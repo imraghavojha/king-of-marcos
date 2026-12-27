@@ -31,7 +31,8 @@ test('at first sight each contingent does something the others do not', () => {
 test('under fire they do not all duck', () => {
   const x = all({ from: 3, to: 10 });
   first(x, 'hiding', 'redBoar');
-  first(x, 'circling', 'orsola', 2);
+  // The Brothers go round him more than they did (0.22, now 0.31 to 0.35): he turns to those who are sent in, and they look for his back.
+  first(x, 'circling', 'orsola', 1.6);
   first(x, 'inLine', 'household', 2);
   assert.ok(x.orsola.standing < 0.2, show(x, 'standing'));
   assert.ok(x.pilgrims.hiding < x.redBoar.hiding - 0.1 && x.pilgrims.retreating < 0.05, show(x, 'hiding'));
@@ -66,7 +67,8 @@ test('whoever has seen each of them three times knows after ten seconds who it i
 });
 test('no contingent is harmless, and none kills faster than the rules allow', () => {
   for (const who of NAMES) {
-    const x = of(who, { to: 40 });
+    // Whether the household strikes him in a given fight is a coin toss: 0 to 260 health, 58 on average over 32 fights. Four are too few.
+    const x = mean([...Array(16).keys()].map((n) => clash(who, { to: 40, seed: n + 1 })));
     assert.ok(x.lost > 25, `${who} ${x.lost}`);
     assert.ok(x.lost < 40 * 14, `${who} ${x.lost}`);
   }

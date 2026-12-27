@@ -52,7 +52,7 @@ export class Senses {
     const add = (kind: Draw['kind'], name: string, at: Vec3, pull: number) => { if (at.every(Number.isFinite)) out.push({ kind, name, at, pull }); };
     for (const e of events) {
       const say = (kind: Draw['kind'], name: string, at: Vec3, pull: number, seconds: number) => this.heard.push({ draw: { kind, name, at, pull }, until: t + seconds * 30 });
-      if (e.type === 'line' && this.frame) { const { position: from, source } = locate(e, this.frame); if (from && source !== 'player' && e.speaker !== 'phone') say('voice', `${e.speaker}: ${e.id}`, [...from] as Vec3, 5, 8); }
+      if (e.type === 'line' && this.frame) { const { position: from, source } = locate(e, this.frame); if (from && source !== 'player' && source !== 'party' && e.speaker !== 'phone') say('voice', `${e.speaker}: ${e.id}`, [...from] as Vec3, 5, 8); }
       else if (e.type === 'explosion') say('noise', 'explosion', e.position, 3, 5);
       else if (e.type === 'ring') say('noise', 'telephone', e.position, 3, 6);
       else if (e.type === 'heave' && e.energy > 0.3) say('noise', e.piece, e.position, 3, 5);

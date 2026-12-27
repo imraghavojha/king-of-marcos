@@ -54,19 +54,36 @@ const lit = (g: Game) => n(g)['gun/lit'] !== undefined;
 const real = (g: Game) => lit(g) || (n(g)['way/dud'] !== undefined && n(g)['way/arm'] !== undefined);
 const over = (g: Game) => () => g.s.objective?.id !== 'gun';
 
+// Until 25 December this said "less than 25 lost with each seed" for somebody who ran on aside for eight seconds, 25 m into the men coming up
+// from the street: whether one of those hit him was chance. What the act promises is this: nothing happens to him before the shot, the gun
+// does not hit whoever steps aside, and then they run. Six seeds together may cost him what one bolt from far away does (34) and no more.
 test('along before the muzzle: they stop, the match goes out, it is lit again, and they hit their own camp', () => {
-  for (const seed of [1, 2, 3]) {
-    const g = start(1, seed), e = chain(g);
-    let least = Infinity;
-    e.push(...play(g, 60, (_, at) => ({ to: real(g) ? aside(g, at) : line(g) }), over(g), () => { if (n(g)['way/came'] !== undefined && !fired(ctx(g))) least = Math.min(least, watching(g)); }));
+  let after = 0, beside = 0;
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const g = start(1, seed), e = chain(g), a = g.s.army;
+    let least = Infinity, there: Vec3 | undefined;
+    // Six metres aside, and there he stands.
+    const plan = (_: number, at: Vec3) => { if (!real(g)) there = undefined; else there ??= aside(g, at); return { to: there ?? line(g) }; };
+    e.push(...play(g, 60, plan, () => fired(ctx(g)), () => { if (n(g)['way/came'] !== undefined && !fired(ctx(g))) least = Math.min(least, watching(g)); }));
+    assert.equal(harm(e), 0, `hit before the shot with seed ${seed}`);
+    // Whoever has something to do beside the gun, and is there when it goes off.
+    const crew = ['life/flag', 'life/stamp'].flatMap((x) => slots(ctx(g), x)).filter((i) => a.hp[i] > 0 && Math.hypot(a.view.x[i] + 734, a.view.z[i] - 80) < 24);
+    beside += crew.length;
+    const late = play(g, 20, plan, over(g), () => {
+      if (g.s.time - n(g)['gun/fired']! > 75) for (const i of crew) assert.ok(!(a.hp[i] > 0) || a.view.pose[i], `seed ${seed}: #${a.view.id[i]} beside the gun fights ${((g.s.time - n(g)['gun/fired']!) / 30).toFixed(1)} s after the shot`);
+    });
+    e.push(...late);
+    after += harm(late);
     assert.equal(g.s.objective?.id, 'learned');
     assert.deepEqual(cues(e), ['hush', 'on', 'arm', 'dud', 'arm', 'lights', 'off']);
     assert.equal(targets[n(g)['gun/at']!].id, 'camp');
     assert.equal(resting(turned(ctx(g))), 1, 'the barrel still points at it');
-    assert.ok(shots(e) === 0 && harm(e) < 25, `${harm(e)} lost with seed ${seed}`);
+    assert.equal(shots(e), 0);
     assert.ok(least > 2, 'somebody has to watch');
     assert.equal(watching(g), 0);
   }
+  assert.ok(beside > 5, 'somebody has to be beside the gun');
+  assert.ok(after <= 34, `${after} lost after the shot with six seeds`);
 });
 test('jumping aside for the match that goes out costs nothing, if one is back in time', () => {
   const g = start(), e = chain(g);
@@ -232,4 +249,11 @@ test('the chalk lies on the grass, and the whole way is free and in sight of the
     for (const r of [11, 13, 16]) { const [X, , Z] = before(t, r), h = w.groundHeight(X, Z, 16.8); assert.ok(!w.blocked(X, h + 0.4, Z, 0.35, 1.2), `something stands at ${X} ${Z}`); }
   }
   assert.deepEqual([0, 9, 13.5, 21, 27, 33].map(resting), [-1, 0, -1, 1, -1, 2]);
+});
+
+test('the chalk stays between the muzzle and the tree as the barrel turns past the wagons', () => {
+  for (let k = 13 * 30; k <= 21 * 30; k++) {
+    const [x, , z] = chalk(k / 30);
+    assert.ok(Math.hypot(x + 729.976, z - 88.234) > 0.27 + 0.35 + 0.2, 'trunk clearance at tick ' + k);
+  }
 });
