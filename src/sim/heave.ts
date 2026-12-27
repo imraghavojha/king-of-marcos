@@ -247,6 +247,8 @@ function handTick(g: Game) {
           if (q?.stunt) q.stunt = { ...q.stunt, u };
         }
       }
+      // On his way to his own place at an edge that all of them share: the other goes along.
+      else if (q?.stunt && def?.apart && q.stunt.u !== s0.u) q.stunt = { ...q.stunt, u: s0.u };
     } else if (s0.kind === 'grip') {
       const q = s0.with === undefined ? undefined : s.players[g.playerIndex(s0.with)];
       if (s0.with !== undefined) {

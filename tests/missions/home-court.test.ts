@@ -448,6 +448,28 @@ test('eighty men come in under it, stare, and run apart as it falls; the last wh
   run(g, 8, { at: UP });
   assert.equal(men().length, 0);
 });
+test('four at the rim of the board: each has a place of his own, also while a friend holds one of them by the arm', () => {
+  const g = from('board', 4), course = g.world.course!, board = course.piece('board'), rim = course.def.edges!.findIndex((e) => e.id === 'west');
+  drop(g, 'drops', [0, 1, 2, 3].map(() => BRIDGE));
+  // One of them is still up there. He gets hold of the second while that one is on his way along the rim, in the middle of the first one's place.
+  const e = course.edge(rim), at = (u: number, up = 0): Vec3 => [e.a[0] + e.tx * u - e.ox * up, e.a[1] + e.ty * u, e.a[2] + e.tz * u - e.oz * up], face = Math.atan2(e.ox, e.oz), [a, b, c, d] = g.s.players;
+  a.stunt = { kind: 'hang', on: rim, u: 4.1, t: 8, n: 0, face };
+  b.stunt = { kind: 'held', on: rim, u: 3.24, t: 0, n: 0, face, with: c.id };
+  c.stunt = { kind: 'grip', on: rim, u: 3.24, t: 0, n: 0, face: face + Math.PI, with: b.id };
+  d.stunt = { kind: 'hang', on: rim, u: 2.1, t: 8, n: 0, face };
+  for (const [p, u, up] of [[a, 4.1, 0], [b, 3.24, 0], [c, 3.24, 0.4], [d, 2.1, 0]] as const) p.position = at(u, up);
+  let near = Infinity, steps = 0, held = 0;
+  run(g, 2.2, { buttons: Button.use, holds: true, until: () => {
+    const all = g.s.players.filter((p) => p.stunt?.on === rim && ['hang', 'held', 'pull', 'lift'].includes(p.stunt.kind));
+    held += Number(b.stunt?.kind === 'held');
+    // Half a second for everybody to get where he belongs.
+    if (++steps > 15) for (const p of all) for (const q of all) if (p.id < q.id) near = Math.min(near, Math.abs(p.stunt!.u - q.stunt!.u));
+    return course.age(board) > T.up - 0.1;
+  } });
+  assert.ok(held > 15, `he is held for ${held} steps only`);
+  assert.ok(near > 0.8, `two of them ${near.toFixed(2)} m apart`);
+  assert.ok(c.stunt?.kind !== 'grip' || Math.abs(c.stunt.u - g.s.players[c.stunt.with!].stunt!.u) < 0.1, 'his friend has stayed behind');
+});
 test('nobody of the crowd goes while a picture can still show him: the lens hangs four metres off and looks at the board, not where the man faces', () => {
   const g = from('board'), v = g.s.army.view, up = court(-20, 5, -2);
   drop(g, 'hits');

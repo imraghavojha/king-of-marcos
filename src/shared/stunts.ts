@@ -407,6 +407,8 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
   }
   // Hanging, by his own hands or somebody else's.
   const toward = -(wish.x * e.ox + wish.z * e.oz), side = wish.x * e.tx + wish.z * e.tz;
+  // Also while a friend has him by the arm: they go there hand in hand, or he would hang for good where somebody else belongs. After that heave.ts looks for room above him.
+  if (kind === 'held' && def.apart && s.t < 26) s.u = ownPlace(p, s.u, e.length);
   if (kind === 'hang') {
     if (def.apart) s.u = ownPlace(p, s.u, e.length);
     // Too close to somebody: hand over hand away from him, as long as there is lip. The one with the smaller number goes to the beginning.
