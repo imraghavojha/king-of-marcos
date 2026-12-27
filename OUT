@@ -1,0 +1,9 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+{"name":"r02-235921","mission":"02-toll-road","ticks":3193,"end":false,"apart":30,"counts":{"p":0,"h":0,"s":262},"max":[0,0,0.5931],"act":"out"}
+types 0
+toll 1
+not ok 14 - on foot, four of them: everybody climbs, nobody waits for a second pair of hands
+not ok 16 - three of the four do nothing at all, and it still ends
+not ok 17 - somebody who comes late, at any part of it, is in the middle of it and gets up as well
+not ok 27 - whoever steps off the side while it only groans is up there again when it gives
+not ok 98 - whoever hangs over the edge alone is shot at and not hit: his hands are full
