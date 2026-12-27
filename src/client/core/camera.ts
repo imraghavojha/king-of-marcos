@@ -23,15 +23,19 @@ import { cover, covered, surface } from './surface.ts';
 import { BlowLens, Strikes, rides, type Sees, type Strike } from './strikes.ts';
 import type { Course } from '../../shared/course.ts';
 
+function support(player: PlayerState, at: Vec3, course: Course, tick: number): number {
+  const stunt = player.stunt;
+  const on = stunt && (stunt.kind === 'climb' || stunt.kind === 'carried' || stunt.kind === 'swept' || stunt.kind === 'squeeze')
+    ? course.def.lines?.[stunt.on]?.on : undefined;
+  return on === undefined ? course.under(at,tick) : course.piece(on);
+}
+
 // The warning for a car about to hit a pedestrian can also fire for
 // the truck carrying him. Its bed can be a child piece of the vehicle.
 function aboard(player: PlayerState, at: Vec3, course: Course | undefined, tick: number): boolean {
   if (player.vehicle !== null || player.deck !== undefined) return true;
   if (!course?.def?.pieces?.length) return false;
-  const stunt = player.stunt;
-  const on = stunt && (stunt.kind === 'climb' || stunt.kind === 'carried' || stunt.kind === 'swept' || stunt.kind === 'squeeze')
-    ? course.def.lines?.[stunt.on]?.on : undefined;
-  const floor = on === undefined ? course.under(at,tick) : course.piece(on);
+  const floor = support(player, at, course, tick);
   if (floor < 0) return false;
   for (let i = floor; ; ) {
     const piece = course.def.pieces[i];
@@ -730,7 +734,17 @@ export class ChaseCamera {
       if (!may || (car && (Math.hypot(v[0], v[2]) < 15 / 3.6 || (this.shoved && this.culprit?.id === id)))) return;
       const t = touches(at, yaw, half, v, shown, his, reach); if (t >= CHARGE) return; if (t < soon) { soon = t; found = { car, id, whole: true }; } const sure = touches(at, yaw, half, v, shown, his, reach, 0.5); if (sure < CHARGE && blocks(at, yaw, half, tall, v, shown, his, this.position, sure)) bars = true;
     };
-    for (const v of others?.vehicles ?? []) if (v.kind !== 'glassBoat' && v.id !== player.deck && Math.hypot(v.position[0] - shown[0], v.position[2] - shown[2]) < 30) ask(true, v.id, v.position, 2 * Math.atan2(v.rotation[1], v.rotation[3]), [handling[v.kind].width, handling[v.kind].length], vehicleHeight[v.kind], v.velocity);
+    // A vehicle taken over by the course no longer sets player.deck.
+    // The feet are on a child piece (the bed) or attached by a grip.
+    // Compare both on the same clock, before predicting a collision.
+    for (const v of others?.vehicles ?? []) {
+      if (v.kind === 'glassBoat' || v.id === player.deck || Math.hypot(v.position[0]-shown[0],v.position[2]-shown[2]) >= 30) continue;
+      if (v.held !== undefined && this.course) {
+        const floor = support(player, shown, this.course, this.drawTick ?? this.course.now);
+        if (floor === v.held || (floor >= 0 && rides(this.course, floor, v.held))) continue;
+      }
+      ask(true, v.id, v.position, 2 * Math.atan2(v.rotation[1], v.rotation[3]), [handling[v.kind].width, handling[v.kind].length], vehicleHeight[v.kind], v.velocity);
+    }
     const now = others?.tick; if (army && now !== undefined) for (let i = 0; i < army.count; i++) {
       const id = army.id[i], x = army.x[i], z = army.z[i]; if (!(army.flags[i] & 8) || army.anim[i] === DEATH || army.engine?.[i] || Math.hypot(x - shown[0], z - shown[2]) > 16) { if (this.riders.size) this.riders.delete(id); continue; }
       let r = this.riders.get(id); if (!r) this.riders.set(id, (r = { x, z, tick: now, v: [0, 0, 0] })); const went = now - r.tick; if (went < 0 || went > 15) r.v[0] = r.v[2] = 0; else if (went) { r.v[0] = ((x - r.x) / went) * 30; r.v[2] = ((z - r.z) / went) * 30; } r.x = x; r.z = z; r.tick = now;

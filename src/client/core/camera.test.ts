@@ -484,3 +484,38 @@ test('who sits down between a table and a bench keeps the lens at the height of 
   assert.ok(Math.abs(stands - sits) < 0.01, `${stands.toFixed(2)} m standing, ${sits.toFixed(2)} m on the bench`); assert.ok(low < stands - 0.4);
   assert.equal(high('crouch', { kind: 'squeeze', on: 1, u: 0.5, t: 9 }), low, 'in the car of the wash nothing changes');
 });
+
+for (const hz of [20,30,60]) test(`the truck carrying a standing player never warns of a collision at ${hz} Hz`, async () => {
+  const { World } = await import('../../sim/world.ts'), { Course, toWorld } = await import('../../shared/course.ts');
+  const { garage } = await import('../../../content/missions/11-last-mile/garage.ts');
+  const world = new World(), course = new Course(garage);
+  world.install(course);
+  const truck = course.piece('truck'), bed = course.piece('bed');
+  course.state.starts[truck] = course.state.starts[bed] = 1;
+  const player = { id:0, position:[0,0,0], velocity:[0,0,0], health:100, stance:'stand',
+    vehicle:null, aiming:false, weapon:'pistol', motion:newMotion(), yaw:0 } as import('../../shared/types.ts').PlayerState;
+  const chase = new ChaseCamera(), eye = new PerspectiveCamera(56,16/9,0.08,800);
+  chase.down = { head:[0,1.65,0], hips:[0,0.92,0], falls:false, outer:[] };
+  // On the last ramp the simulation advances the bed. He need not walk
+  // at all, so the closing speed alone makes it look like a collision.
+  for (let frame=0;frame<=hz*3;frame++) {
+    const tick = 1+30*(34+frame/hz);
+    course.now = Math.ceil(tick);
+    const pose = course.poseAt(truck,tick), yaw = Math.atan2(pose.r[6],pose.r[8]);
+    player.position = toWorld(pose,[-0.35,0.73,2.2]);
+    const carrier = {id:7, kind:'pickup', held:truck, position:pose.p,
+      rotation:[0,Math.sin(yaw/2),0,Math.cos(yaw/2)],velocity:course.speedAt(truck,pose.p,tick)};
+    chase.others = {tick:course.now, vehicles:[carrier]} as never;
+    chase.yaw = yaw;
+    chase.pitch = 0.1;
+    chase.strikes(course,tick,player.position,1/hz);
+    chase.update(1/hz,player,player.position,world,eye);
+    assert.equal(chase.culprit,null,`false warning at tick ${tick}`);
+    if (frame === hz*3) {
+      // An unrelated vehicle following exactly the same route still counts.
+      chase.others = {tick:course.now, vehicles:[carrier,{...carrier,id:8,held:undefined}]} as never;
+      chase.update(1/hz,player,player.position,world,eye);
+      assert.equal((chase as ChaseCamera).culprit?.id,8);
+    }
+  }
+});
