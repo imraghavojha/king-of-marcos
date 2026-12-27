@@ -1,0 +1,43 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1338; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+15-open-gym 1 seed 1: 7.3 min in 53 s, 164 cases
+15-open-gym 1 seed 2: 9.6 min in 77 s, 178 cases
+15-open-gym 1 seed 3: 9.8 min in 72 s, 310 cases
+15-open-gym 4 seed 1: 7.4 min in 162 s, 663 cases
+15-open-gym 4 seed 2: 9.4 min in 191 s, 992 cases
+15-open-gym 4 seed 3: 7.6 min in 128 s, 731 cases
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **15-open-gym** | **all** | **161** | 266 | 623 | 2772 | 0 | 6, 51 min |
+| 15 | players in another body | 33 | 35 | 1 | 1 | | |
+| 15 | horses in a wall, house or prop | 27 | 65 | 12 | 14 | | |
+| 15 | soldiers in a wall, house or prop | 26 | 68 | 2 | 8 | | |
+| 15 | horses in another body | 21 | 22 | 10 | 11 | | |
+| 15 | horses appears in sight | 14 | 14 | 0 | 0 | | |
+| 15 | horses jumps | 10 | 11 | 0 | 0 | | |
+| 15 | horses vanishes in sight | 9 | 9 | 0 | 0 | | |
+| 15 | soldiers above the floor | 8 | 9 | 0 | 0 | | |
+| 15 | soldiers jumps | 4 | 18 | 0 | 0 | | |
+| 15 | players in a wall, house or prop | 4 | 4 | 1 | 1 | | |
+| 15 | people of the stage vanishes in sight | 2 | 2 | 0 | 0 | | |
+| 15 | soldiers in another body | 1 | 3 | 1 | 13 | | |
+| 15 | dogs in a wall, house or prop | 1 | 3 | 0 | 0 | | |
+| 15 | soldiers appears in sight | 1 | 1 | 0 | 0 | | |
+| 15 | soldiers turns at once | 0 | 0 | 552 | 2616 | | |
+| 15 | dogs turns at once | 0 | 0 | 7 | 64 | | |
+| 15 | players jumps | 0 | 0 | 35 | 35 | | |
+| 15 | people of the stage in a wall, house or prop | 0 | 0 | 0 | 6 | | |
+| 15 | horses turns at once | 0 | 0 | 2 | 3 | | |
+| 15 | soldiers in the floor | 0 | 1 | 0 | 0 | | |
+| 15 | people of the stage in another body | 0 | 1 | 0 | 0 | | |
+
+### 15-open-gym
+1. **players** in another body, act stable, ready, officers, stampede, field, duel: 36 cases, 35 severe, 33 of them in sight, in 3 of 6 games. In player player mohit, 0.37 m for 4.9 s, 0 m from a player at 8:30 (step 15325), 4 players, seed 2. At -1109.6 21.1 44.4; -1114.9 21.1 53.2; -1321.5 23.4 201.8; -1340.0 23.7 223.9.
+2. **a horse to ride** appears in sight, act field, duel, officers: 14 cases, 14 severe, 14 of them in sight, in 4 of 6 games. for 0.0 s, 2 m from a player at 4:39 (step 8391), 4 players, seed 1. At -1272.8 22.0 -18.6; -1271.0 22.1 -35.0; -1247.6 21.8 2.0; -1283.0 22.1 -24.0.
+3. **a horse to ride** jumps, act ride: 10 cases, 10 severe, 10 of them in sight, in 5 of 6 games. 4.1 m for 0.0 s, 0.5 m from a player at 2:40 (step 4823), alone, seed 2. At -1089.3 21.1 91.0; -1081.1 21.1 99.2; -1223.0 19.1 59.2.
+4. **a horse to ride** in another body, act officers, ridge: 12 cases, 9 severe, 9 of them in sight, in 3 of 6 games. In rider a horse to ride, 0.38 m for 21.3 s, 0.1 m from a player at 9:09 (step 16472), 4 players, seed 2. At -1294.1 21.4 114.9; -1322.6 23.5 201.7; -1434.1 24.2 -103.5; -1468.8 25.9 -179.6.
+5. **line** in another body, act field, duel: 16 cases, 9 severe, 9 of them in sight, in 4 of 6 games. In rider line/cavalry, 0.44 m for 11.9 s, 12.3 m from a player at 3:42 (step 6675), 4 players, seed 1. At -1256.5 21.6 -30.8; -1296.3 21.9 -36.5; -1224.0 21.7 8.9; -1273.0 22.1 -29.0. Moved by `content/missions/15-open-gym/passes.ts:59 < content/missions/15-open-gym/passes.ts:164`
+6. **line** vanishes in sight, act duel, field: 9 cases, 9 severe, 9 of them in sight, in 5 of 6 games. for 0.0 s, 1.1 m from a player at 3:47 (step 6833), 4 players, seed 3. At -1252.6 21.8 -1.4; -1266.4 21.8 -10.3; -1258.5 21.7 -15.4.
+7. **a horse to ride** in a wall, house or prop, act ride, duel: 16 cases, 16 severe, 8 of them in sight, in 6 of 6 games. In furniture (woodPost) of 150002, 0.8 m for 45.0 s, 0.5 m from a player at 5:35 (step 10058), alone, seed 3. At -1200.2 20.1 76.0; -1250.2 21.6 -24.2; -1280.8 21.7 -0.3.
+8. **life/tread** above the floor, act stable: 6 cases, 6 severe, 6 of them in sight, in 6 of 6 games. 0.24 m above it for 170.4 s, 10.9 m from a player at 0:24 (step 731), alone, seed 3. At -1137.4 21.3 18.8.
+9. **life/tread** in a wall, house or prop, act stable: 6 cases, 6 severe, 6 of them in sight, in 6 of 6 games. In partition (metalSheet) of 3, 0.67 m for 170.4 s, 10.9 m from a player at 0:24 (step 731), alone, seed 3. At -1137.4 21.3 18.8.
+10. **stampede/street** in a wall, house or prop, act ridge, stampede, duel: 8 cases, 7 severe, 6 of them in sight, in 3 of 6 games. In tree trunk, only drawn, 0.41 m for 14.0 s, 43.7 m from a player at 1:38 (step 2952), 4 players, seed 2. At -1434.8 27.7 -213.5; -1132.7 19.6 -9.4; -1440.3 26.0 -143.0; -1305.1 22.6 5.6. Moved by `src/sim/army.ts:1543 < src/sim/index.ts:541`
