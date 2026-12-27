@@ -124,6 +124,8 @@ export class World implements MovementWorld {
     if (any) this.revision++;
   }
   ground?: HeightField;
+  /** 0 to 1: how wet the roads are. */
+  rain = 0;
   ladders: Mission['ladders'];
   ladderState: number[] = [];
   private buckets = new Map<number, number[]>();
@@ -352,6 +354,11 @@ export class World implements MovementWorld {
         if (y >= f[1] - 0.2 && y < f[1] + l.height && (x - f[0]) ** 2 + (z - f[2]) ** 2 < 0.36) return l;
       }
     return undefined;
+  }
+  surfaceBelow(x: number, y: number, z: number) {
+    if (this.course && this.course.top(x, z, y + 0.1) > y - 0.1) return this.course.surface;
+    const hit = this.boxes.length ? this.ray(x, y + 0.3, z, 0, -1, 0, 0.6) : -1;
+    return hit >= 0 ? this.boxes[hit].panel.surface : this.ground?.surfaceAt(x, z, y + 0.4);
   }
   vehicleTop(x: number, z: number, limit: number) {
     let h = -Infinity;

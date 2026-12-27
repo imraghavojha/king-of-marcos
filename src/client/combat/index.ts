@@ -1,4 +1,6 @@
 import * as T from 'three/webgpu';
+import { strikes, type Strike } from '../world/buildings/strike.ts';
+import { drawnAt } from '../world/buildings/carry.ts';
 import type { ClientContext, ClientModule } from '../core/context.ts';
 import type { SimEvent, SurfaceId, Vec3, WeaponId } from '../../shared/types.ts';
 import { loadModels, type Armory } from './models.ts';
@@ -125,6 +127,7 @@ export class Combat implements ClientModule {
   }
 
   reset(_broken:Record<number,number[]>,ctx:ClientContext){
+    this.delayed.length=0;
     this.fx.reset();this.flights.reset();this.specialists.reset();this.hazards.reset();this.strain.reset();
     this.loose?.reset();prediction(ctx).reset();
     for(const rig of this.rigs.values())rig.reset();
@@ -139,11 +142,18 @@ export class Combat implements ClientModule {
     this.fx.confirm(e);
   }
 
+  private readonly delayed:{event:SimEvent;hit:Strike}[]=[];
   events(batch:SimEvent[]) {
     if(this.range)return;
-    const state=prediction(this.ctx);
+    const state=prediction(this.ctx), hits=strikes(batch,this.ctx);
     for(let i=0;i<batch.length;i++){
-      const e=batch[i],next=batch[i+1];
+      const e=batch[i],next=batch[i+1], hit=hits.get(e);
+      if(hit) {
+        // Keep the chips and boulder dust on the renderer's contact tick. The
+        // simulation and the network still consume the original events.
+        this.delayed.push({event:e,hit});
+        continue;
+      }
       if(!state.driven&&e.type==='shot'&&state.consume(this.ctx,e))continue;
       const contact=e.type==='impact' && next?.type==='soldierHit' && next.position[0]===e.position[0]
         && next.position[1]===e.position[1] && next.position[2]===e.position[2] ? next : undefined;
@@ -244,6 +254,22 @@ export class Combat implements ClientModule {
   }
 
   update(dt:number,ctx:ClientContext) {
+    if(this.delayed.length && ctx.level?.world.course) {
+      const clock=drawnAt(ctx,ctx.level.world.course);
+      for(let i=0;i<this.delayed.length;) {
+        const {event,hit}=this.delayed[i];
+        if(clock<hit.tick){i++;continue;}
+        // Fitted surfaces throw their own stone and pale mortar. A ground
+        // explosion here would throw a second, dark column through the rider.
+        if(event.type==='panelBreak') lighting(ctx)?.render.decals.removeOwner(event.building*65536+event.panel);
+        else if(event.type==='explosion') {
+          this.flights.land(event.position,true,event.kind);
+          this.specialists.explosion(event);
+          this.strain.explosion(event);
+        }
+        this.delayed.splice(i,1);
+      }
+    }
     if(this.benchmark){dt=1/60;this.benchmark();}
     this.shotAge+=dt;
     const local=ctx.local, state=prediction(ctx);

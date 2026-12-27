@@ -1,8 +1,9 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import type { FirstDay } from '../../../../content/missions/16-first-day/index.ts';
-import { FRIENDS, HEAP, helpers, here, runs, stands, WAYS } from '../../../../content/missions/16-first-day/friends.ts';
+import { FRIENDS, HEAP, helpers, here, REFUGE, runs, stands, WAYS } from '../../../../content/missions/16-first-day/friends.ts';
 import { areas, bays, CLASS, CLIMBS, CREST, LADDERS, LAYS, towerWays } from '../../../../content/missions/16-first-day/places.ts';
-import { LANDED, POT_FLIES, POTS, RUN } from '../../../../content/missions/16-first-day/breach.ts';
+import { STRIKES, POT_FLIES, POTS, RUN } from '../../../../content/missions/16-first-day/breach.ts';
+import { tilt, tips } from '../../../../content/missions/16-first-day/ladders.ts';
 import { KEGS, MAIN, TOLD } from '../../../../content/missions/16-first-day/wall.ts';
 import { crossingHorse } from '../crossing.ts';
 import { boss } from '../lines.ts';
@@ -49,12 +50,20 @@ function friends(f: Frame, saved: FirstDay['homecoming']) {
       }
       crowd.climbs.delete(one.id);
     }
-    const { at, from, to } = step ? runs(one, ages, k * 0.35) : { at: stands(one, heap ? HEAP : 0), from: undefined, to: undefined }, moves = !!from && !!to, shot = f.recent('friend/' + one.id, 0.09), white = f.is('breach') && f.has('light/runs') && !f.has('wall/blown') ? f.s.objective?.target : undefined, east = face(at, areas.stockade.center) + Math.sin(k * 2.3) * 0.22;
+    const { at, from, to } = step ? runs(one, ages, k * 0.35) : { at: stands(one, heap ? (f.has('breach/turns') ? REFUGE : HEAP) : 0), from: undefined, to: undefined }, moves = !!from && !!to, shot = f.recent('friend/' + one.id, 0.09), white = f.is('breach') && f.has('light/runs') && !f.has('wall/blown') ? f.s.objective?.target : undefined, east = face(at, areas.stockade.center) + Math.sin(k * 2.3) * 0.22;
     // The two on the walk beside him have seen it first: an arm out, and they shout.
     const points = !!white && (one.id === 'forward' || one.id === 'player1') && f.age('light/runs') > 0.25 + k * 0.06;
     // On the heap they are down behind its edge until the tower lies there. Whoever has a player right beside him stays down: he would stand before the lens. They shoot from the knee, and every few seconds one of them loads.
     const crouches = heap && !moves && (!f.has('breach/look') || f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 2.6)), loads = crouches && !shot && (f.t + k * 2.7) % 8.1 < 2.1;
     const low = crouches || (f.recent('quad/rise', 14) && !f.recent('quad/rise', 4)), yaw = moves ? face(from, to) : white ? face(at, white) : east;
+    const ducks = heap && !moves ? fromTheTower(f, k, one) : undefined;
+    if (ducks) {
+      const { at, yaw, drops } = ducks, low = 1.32 + (0.08 - 1.32) * drops * drops;
+      f.actor('friend/' + one.id, one.role, at, ducks.pose, yaw, { ground: true });
+      // Whoever puts his arms over his head lets go of what he held: it falls beside him and stays there.
+      f.put('arm/' + one.id, one.bow ? 'bow' : k % 2 ? 'shotgun' : 'rifle', f.at(at, 0.12 + 0.24 * drops, low, -0.34 + 0.3 * drops, yaw), { yaw: yaw + Math.PI / 2 + 0.5 * drops, ground: false, pitch: one.bow ? 0 : (Math.PI / 2) * (1 - drops) });
+      continue;
+    }
     const does = heap && !moves ? onTheHeap(f, saved, one, at) : undefined;
     if (does) { f.actor('friend/' + one.id, one.role, does.at ?? at, does.pose, does.yaw ?? east, { ground: true }); continue; }
     f.actor('friend/' + one.id, one.role, at, moves ? 'run' : points ? 'point' : loads ? 'tend' : low ? 'hide' : !fighting && one.id === 'cook' ? 'work' : 'wait', yaw, { ground: true });
@@ -71,6 +80,61 @@ function friends(f: Frame, saved: FirstDay['homecoming']) {
     }
   }
 }
+
+/** What those who stand up there do while he is not below them: they call him, they see what lies there. Nobody does one thing for longer than TURN seconds, and no two do the same. */
+const CALLS: Pose[] = ['urge', 'mouth', 'point', 'head', 'beckon'], TURN = 3.6;
+/**
+ * The hand. The engine moves whoever pulls somebody up, and he was drawn as everybody is who is moved: he ran, and with the first step back he turned his back to the man in his hand. Now the nearest one looks
+ * at him from the moment he is below, holds both arms out, bends down when he comes up, and stays turned to him until he stands. The others did nothing at all but hold their heads.
+ */
+export function reaches(f: Frame) {
+  if (!f.is('breach') || f.age('breach/hold') > 0.8) return;
+  const people = f.s.people ?? [], all = f.s.players.filter((p) => p.health > 0), hangs = (p: (typeof all)[number]) => !!p.stunt && ['hang', 'held', 'lift'].includes(p.stunt.kind), mine = new Map<string, (typeof all)[number]>();
+  const up = people.filter((h) => h.id.startsWith('breach/') && h.position[1] > CREST.top - 0.6 && h.position[0] < CREST.at[0] + 0.6), far = (h: (typeof people)[number], p: (typeof all)[number]) => Math.hypot(h.position[0] - p.position[0], h.position[2] - p.position[2]);
+  for (const p of all) {
+    const has = up.find((h) => h.grip === p.id); if (has) { mine.set(has.id, p); continue; }
+    if (!hangs(p) && (p.position[1] > CREST.top - 0.4 || p.position[0] < CREST.west - 3.5)) continue;
+    const near = up.filter((h) => h.grip === undefined && !mine.has(h.id)).sort((a, b) => far(a, p) - far(b, p))[0]; if (near && far(near, p) < 4) mine.set(near.id, p);
+  }
+  for (const h of up) {
+    const note = f.notes.find((n) => n.key === 'person:' + h.id), p = mine.get(h.id), k = Number(h.id.slice(7)); if (!note) continue;
+    if (p) Object.assign(note, { pose: p.stunt?.kind === 'lift' ? 'haul' : 'carry', yaw: face(h.position, p.position), nerve: 'still' });
+    // Whoever is still on his way up runs.
+    else if (note.pose !== 'run') { const to = all.length ? all.reduce((a, b) => (far(h, b) < far(h, a) ? b : a)) : undefined; Object.assign(note, { pose: f.has('breach/hold') ? 'wait' : CALLS[(Math.floor(f.t / TURN + k * 0.2) + k) % CALLS.length], ...(to && { yaw: face(h.position, to.position) }) }); }
+  }
+}
+
+/** Seconds before it strikes at which the first of them ducks. */
+const DUCKS = 0.6;
+/** These two are nearest to it, with their backs to it already: it throws them on their hands. */
+const THROWN_DOWN = ['forward', 'swimmer'];
+/**
+ * The tower groans: one after the other they get up from behind the boards and look at it. It leans: whoever stands where it will lie runs, the last one late. It comes down: arms over the head, and two are
+ * knocked over by the air it pushes before it. They get to their knees first, and then up. Undefined: he does what he does otherwise.
+ */
+export function fromTheTower(f: Frame, k: number, one: (typeof FRIENDS)[number]): { pose: Pose; at: Vec3; yaw: number; /** 0 in his hands, 1 it lies there. */ drops: number } | undefined {
+  if (!f.has('breach/groans')) return undefined;
+  const groans = f.age('breach/groans'), leans = f.has('breach/turns') ? f.age('breach/turns') : -1, tower = towerWays[0].at(-1)!, late = 0.2 + 0.11 * ((k * 5) % 8), home = stands(one, HEAP), safe = stands(one, REFUGE);
+  if (groans < Math.max(late, onTheHeapStill(k, groans))) return undefined;
+  const far = Math.hypot(safe[0] - home[0], safe[2] - home[2]), starts = 0.7 + 0.24 * ((k * 3) % 8), way = leans < 0 ? 0 : (leans - starts) * 3.8, runs = far > 0.3;
+  if (leans < 0 || (runs && way <= 0) || (!runs && leans < STRIKES - DUCKS)) return { pose: (one.id === 'guard' || one.id === 'player1') && groans > late + 0.4 && groans < late + 2.2 ? 'point' : 'wait', at: home, yaw: face(home, tower), drops: 0 };
+  if (runs && way < far) { const at = mix(home, safe, way / far); if (home[2] > 40) at[1] = slope(at[0]); at[1] += 0.15; return { pose: 'flee', at, yaw: face(home, safe), drops: 0 }; }
+  const hit = leans - STRIKES, falls = THROWN_DOWN.includes(one.id), turns = falls ? face(home, safe) : face(safe, tower), ducks = -DUCKS + 0.09 * (k % 4),
+    // Whoever has run crouches as soon as he is there, and his gun lies beside him from then on. It hung in the air at the height of his shoulder until the blow.
+    drops = runs ? clamp((way - far) / 3.8 / 0.35) : clamp((hit - ducks) / 0.5);
+  // Whoever has run for it throws himself down where he stops, and does not stand there to watch: the lens looks past the player from just behind those places, and four of them stood in it.
+  if (runs && !falls && hit < 2.2 + 0.23 * (k % 5)) return { pose: hit > ducks && hit < 0.9 ? 'cower' : 'hide', at: safe, yaw: turns, drops };
+  if (hit < ducks) return { pose: runs ? 'hide' : 'wait', at: safe, yaw: turns, drops };
+  if (falls && hit > 0.05) {
+    // It has pushed him half a metre, and the boards have held him.
+    const u = clamp((hit - 0.05) / 0.5), slides = 0.5 * u * (2 - u), at: Vec3 = [safe[0] + (safe[0] - 0.5 > CREST.west + 0.2 ? -slides : 0), safe[1], safe[2]];
+    if (hit < 3.4) return { pose: hit < 2.4 ? 'trip' : 'hide', at, yaw: turns, drops: 1 };
+  }
+  if (hit < 1.9 + 0.17 * (k % 5)) return { pose: 'startle', at: safe, yaw: turns, drops };
+  return undefined;
+}
+/** Seconds after the groan until those two are back in their places of whom one had pulled the other out of it. */
+const onTheHeapStill = (k: number, groans: number) => (k === 4 || k === 6 ? (groans < 3 ? 1.6 : 0) : 0);
 
 /** Nobody kneels there for half a minute: when they come one stands up and points into the dark, two throw what burns, and in the breath between them one drags another who was hit out of it. Undefined: he does what he does otherwise. */
 function onTheHeap(f: Frame, saved: FirstDay['homecoming'], one: (typeof FRIENDS)[number], at: Vec3): { pose: Pose; at?: Vec3; yaw?: number } | undefined {
@@ -115,8 +179,8 @@ function pots(f: Frame) {
 
 /** What is thrown over the low wall in the south lies deeper. */
 const yard = (x: number, z: number) => (z > 46.6 ? -7 : floor(x));
-/** Whom the blow throws off the wall with him, and where each of them comes down: on the paving and on the landing, where there is room to lie. */
-const LANDS: Record<string, [number, number]> = { guard: [-321.1, 40.7], forward: [-327.1, 45.2], player1: [-321.2, 44.9] };
+/** Whom the blow throws off the wall with him, and where each of them comes down: on the paving and on the landing, where there is room to lie. The third number is the z of his place among the others later, if it is another. The player goes back to the heap along z 44 to 45: `player1` got up in that way, and he went through him. */
+const LANDS: Record<string, [number, number, number?]> = { guard: [-321.1, 40.7], forward: [-327.1, 45.2], player1: [-321, 42.9, 44.9] };
 /** They lie in the yard, get to their knees, stand up, and are then among the others. Whoever stood further back stays on his feet, and two of those run for help. Returns where he is, unless he is out of sight. */
 function below(f: Frame, k: number, role: string, key: string, one: (typeof FRIENDS)[number], age: number): Vec3 | undefined {
   const from = stands(one, 0), lands = LANDS[one.id], crowd = crowdOf(f), others = taken(f);
@@ -128,10 +192,13 @@ function below(f: Frame, k: number, role: string, key: string, one: (typeof FRIE
     return at;
   }
   const to: Vec3 = [lands[0], floor(lands[0]), lands[1]], air = clamp(age / 0.95);
-  if (air < 1) { const at = mix(from, to, air); at[1] += 6.4 * air * (1 - air); f.actor(key, role, at, 'trip', face(to, from) + 0.5 * Math.sin(k * 3), { pitch: 0.9 * Math.sin(air * 3.14) }); return at; }
+  // It takes his feet away at once, and he is down flat by the time he strikes the ground: as `trip`, tipped over, he crossed the yard standing, landed on his soles and fell over a second later.
+  // He turns onto his back in the air, and stays on it. Tipped by hand he was drawn standing for the whole flight, stood in the yard, and lay down two seconds late.
+  // What falls is the middle of him: standing it is a metre above his feet, lying it isn't.
+  if (age < 1.75) { const turned = clamp(age / 0.55), at = mix(from, to, air); at[1] += 4.43 * air * (1 - air) + 0.85 * (turned * turned * (3 - 2 * turned) - air) + 0.12 * air; f.actor(key, role, at, 'lie', face(to, from) + 0.5 * Math.sin(k * 3), { fall: 0.02 + 0.6 * Math.sin(air * 3.14), ground: air === 1 }); return at; }
   // Thrown five metres nobody stands there a second later as if nothing had been.
   const up = f.age('breach/silence') - 1.3 - 0.35 * k, back = f.age('breach/meet') - 0.4 - 0.25 * k, x = f.s.players.length ? Math.min(...f.s.players.map((p) => p.position[0])) : to[0];
-  const q = crowd.go(key, back < 0 ? { x: to[0], z: to[2] } : { x: Math.min(to[0], x - 3.4 - (k % 2) * 0.8), z: to[2] }, others), at: Vec3 = [q.x, floor(q.x) + 0.12, q.z], runs = back >= 0 && q.speed > 0.6;
+  const q = crowd.go(key, back < 0 ? { x: to[0], z: to[2] } : { x: Math.min(to[0], x - 3.4 - (k % 2) * 0.8), z: lands[2] ?? to[2] }, others), at: Vec3 = [q.x, floor(q.x) + 0.12, q.z], runs = back >= 0 && q.speed > 0.6;
   f.actor(key, role, at, runs ? (q.speed > 1.9 ? 'run' : 'walk') : !f.has('breach/silence') || up < 0 ? 'lie' : up < 1.2 ? 'hide' : back < 0 ? 'cough' : 'carry', runs ? q.yaw : back < 0 ? face(to, from) + 0.5 * Math.sin(k * 3) : -Math.PI / 2, { ground: true });
   return at;
 }
@@ -151,6 +218,8 @@ export function works(k: number, t: number): { at: Vec3; pose: Pose; yaw: number
   const back = clamp((u - HAUL[0] - HAUL[1]) / HAUL[2]);
   return { at: mix(near, far, back), pose: back < 1 ? 'run' : 'tend', yaw: back < 1 ? -east : east };
 }
+/** What they do in the crush: most shove, some reach for somebody, one calls the others. */
+const SHOVES: Pose[] = ['push', 'carry', 'push', 'urge', 'carry'];
 /** A town that comes running. They were behind the houses all night, and now they are behind you, and then beside you. */
 function ours(f: Frame) {
   if (!f.is('breach', 'quad') || !f.has('breach/meet')) return;
@@ -161,15 +230,19 @@ function ours(f: Frame) {
   const hang = f.has('breach/hand') || (pressing && all.some((p) => p.position[0] > CREST.west - 3.6));
   // They hold from behind, and nobody runs in among the enemy: the foremost of those is as far as they go.
   const front = pressing && up < 0 ? Math.min(0, ...others.filter((o) => o.foe).map((o) => o.x)) : 0;
+  // The tower comes over: nobody carries on with his work under it.
+  const leans = f.has('breach/turns') ? f.age('breach/turns') : -1, tower = towerWays[0].at(-1)!;
   for (const [k, role] of CLOTHES.entries()) {
     // Afterwards each of them stays as long as somebody has him in his picture.
     if (done) { const q = crowd.all.get('ours/' + k); if (!q) continue; if (!pictured(f, [q.x, 0, q.z])) { crowd.all.delete('ours/' + k); continue; } }
-    const key = 'ours/' + k, lane = (k % 7) - 3, row = Math.floor(k / 7), job = up >= 0 && !done && !f.has('breach/look') ? works(k, f.t) : undefined;
+    const key = 'ours/' + k, lane = (k % 7) - 3, row = Math.floor(k / 7), job = up >= 0 && !done && !f.has('breach/look') ? works(k, leans > 1 ? f.t - (leans - 1) : f.t) : undefined;
     let x: number, z: number, yaw = -Math.PI / 2 + 0.2 * Math.sin(k * 3);
     // Once the tower lies there they stand up and look, like everybody.
     if (up >= 0) [x, z] = job ? [job.at[0], job.at[2]] : [CREST.west - 1.2 - row * 1.1, 40.4 + (k % 7) * 0.85];
     else {
-      x = Math.min(mean - 1 - row * 1.05, front - 0.75 - row * 1.05, -316.2); z = 43 + lane * 0.88 + 0.2 * Math.sin(k * 4.7);
+      // They stood in two lines like railings. In the crush each stands as far in as he dares, and leans in and gives way again in his own time.
+      const deep = pressing ? 0.75 * ((k * 3) % 5) / 4 + 0.3 * Math.sin(f.t * (1.1 + 0.13 * (k % 4)) + k * 2.3) : 0;
+      x = Math.min(mean - 1 - row * 1.05 - deep, front - 0.75 - row * 1.05 - Math.max(0, deep), -316.2); z = 43 + lane * 0.88 + (pressing ? 0.34 : 0.2) * Math.sin(k * 4.7);
       // The lens hangs behind him, wherever he looks, a little to the right. Nobody stands in between. Where they hang beside each other nobody can step
       // aside without being in the way of the next one: there they go back, behind the lens. So does whoever has no room left beside it.
       const free = hang ? 1.6 : 1.2, x0 = x, z0 = z;
@@ -182,12 +255,13 @@ function ours(f: Frame) {
       }
     }
     const q = crowd.go(key, { x, z, ...(f.age('breach/meet') < 3 && { from: { x: CORNER.x - (k % 3) * 0.9, z: CORNER.z + 2.4 - 0.8 * Math.floor(k / 3) } }), pace: 4.6 + 0.09 * ((k * 5) % 7) }, others), there = Math.hypot(q.x - x, q.z - z) < 0.45, at: Vec3 = [q.x, floor(q.x) + 0.12, q.z];
-    let pose: Pose = q.speed > 1.9 ? 'run' : q.speed > 0.6 ? 'walk' : pressing && up < 0 ? 'carry' : 'wait';
+    let pose: Pose = q.speed > 1.9 ? 'run' : q.speed > 0.6 ? 'walk' : pressing && up < 0 ? SHOVES[(k * 3) % SHOVES.length] : 'wait';
     if (q.speed > 0.6) yaw = q.yaw;
     if (job) {
       if (job.sack || pose === 'wait') pose = 'carry';
       if (job.sack) yaw = job.yaw;
       else if (there && (q.speed < 0.6 || job.pose === 'run')) [pose, yaw] = [q.speed < 0.6 && job.pose === 'run' ? 'carry' : job.pose, job.yaw];
+      if (leans > 0.6 + 0.13 * (k % 6) && q.speed < 0.6 && !job.sack) [pose, yaw] = [leans > STRIKES - 0.6 + 0.08 * (k % 5) ? 'startle' : 'wait', face(at, tower)];
       if (job.sack) f.put('heap/sack' + k, 'flourSack', f.at(at, 0.02, 0.98, -0.38, yaw), { yaw });
     }
     f.actor(key, role, at, pose, yaw, { ground: true });
@@ -283,8 +357,10 @@ function wall(f: Frame) {
   f.lamp('stepLamp', [-339.4, -3.7, 41], true, 60);
   // Somebody beside him puts a coat over it as soon as the white one is seen.
   if (!f.has('wall/goes')) f.lamp('gateLamp', [-319.1, -4.3, 52.6], !f.is('breach') || !f.has('light/runs'), 45);
-  f.put('basket', 'watchBasket', f.at('basket', 0, 0), { ground: true });
-  if (lit) blaze(f, 'basket', f.at('basket', 0, 0.9), 130, 11);
+  // The blow throws it across the yard. Where it stood it was in the middle of his way through the crush, and between the lens and his legs.
+  const rolls = f.has('wall/blown') ? clamp((f.age('wall/blown') - 0.15) / 0.7) : 0, stood = f.at('basket', 0, 0), basket = mix(stood, [-319.7, stood[1], 40.3], rolls); basket[1] += 2.2 * rolls * (1 - rolls);
+  f.put('basket', 'watchBasket', basket, { ground: rolls === 0 || rolls === 1, yaw: rolls * 4 });
+  if (lit) blaze(f, 'basket', [basket[0], basket[1] + 0.9, basket[2]], 130, 11);
   else f.light('match', f.at('basket', 0, 1.3), 70, 3, 0xffc27a);
   f.put('rack', 'rockets', f.at('rack', 0, -0.9), { yaw: -1.57, size: 1.15, ground: true });
   if (f.active('rack')) f.light('rackLight', f.at('rack', 0, 0.7), 90, 4, 0xffb25c);
@@ -301,11 +377,11 @@ function ladders(f: Frame) {
   for (let k = 0; k < LADDERS; k++) {
     const { run, top } = CLIMBS[k], foot = run.at(-1)!, up = f.age(`ladder/${k}/up`), down = f.age(`ladder/${k}/falls`);
     if (up < 0) continue;
-    const falls = down >= 0 && down < up, far = Math.hypot(top[0] - foot[0], top[2] - foot[2]), high = top[1] - foot[1], lean = Math.atan2(far, high);
+    const falls = down >= 0 && down < up, far = Math.hypot(top[0] - foot[0], top[2] - foot[2]), high = top[1] - foot[1], lean = tilt(k);
     if (falls && down > 14) continue;
-    const u = clamp(up / 1.7), v = falls ? clamp(down / 1.25) : 0;
+    const u = clamp(up / 1.7);
     // Minus is towards the wall.
-    const pitch = falls ? -lean + (1.52 + lean) * v * v : 1.5 - (1.5 + lean) * u * u * (3 - 2 * u);
+    const pitch = falls ? tips(k, down)[0] : 1.5 - (1.5 + lean) * u * u * (3 - 2 * u);
     f.put('siegeLadder' + k, 'ladder', foot, { yaw: face(foot, top), pitch, height: Math.hypot(far, high) + 0.35, ground: true });
   }
 }
@@ -320,7 +396,7 @@ function towers(f: Frame) {
   const late = f.is('breach', 'quad'), falls = f.age('breach/turns');
   if (late) {
     if (f.is('breach')) {
-      const [x, y, z] = towerWays[0].at(-1)!, left = falls < 0 ? 1 : 1 - clamp(falls / LANDED);
+      const [x, y, z] = towerWays[0].at(-1)!, left = falls < 0 ? 1 : 1 - clamp(falls / STRIKES);
       // No farther than the heap: at 44 m it lit the trees and houses behind it as well.
       f.light('far/torch0', [x + 1.5, y + 10, z - 1], 150 * (only / 0.4) * (0.15 + 0.85 * left) * flicker(f.t), 24, 0xff6f28);
     }
@@ -463,6 +539,7 @@ export const firstDay: Score = (f) => {
   life(f);
   if (f.is('wall', 'breach', 'quad')) {
     friends(f, saved);
+    reaches(f);
     ours(f);
     breach(f);
     towers(f);

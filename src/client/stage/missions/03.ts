@@ -1,3 +1,4 @@
+import { tippedTables } from '../../core/supper.ts';
 import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import { Course, toWorld } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
@@ -460,8 +461,7 @@ export const dineIn: Score = (f) => {
     if (age >= 0 && age < 1.2) f.light('flashTable', room(-1.35, -3.3, 1.2), 1600 * (1 - age / 1.2), 7, 0xffd9a0);
     if (tipped >= 0) {
       const t = clamp(tipped * 2.2);
-      f.put('tipped', 'table', room(1.2, -5.6), { yaw: yaw + 0.5, roll: 1.49 * t });
-      f.put('tipped2', 'table', room(-3.2, -7.6), { yaw: yaw - 0.7, roll: -1.49 * t });
+      for (const table of tippedTables(t)) f.put(table.key, 'table', table.position, { yaw: table.yaw, roll: table.roll });
       for (let i = 0; i < 5; i++) f.put('spilt' + i, 'soupBowlEmpty', room(-3 + i * 1.1, -3.4 - ((i * 3) % 4) * 0.8, 0.08), { yaw: i, roll: 1.5 });
     }
     // The warm light goes when the violet one comes in.

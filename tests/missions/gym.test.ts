@@ -3,7 +3,7 @@ import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import gym from '../../content/missions/15-open-gym/index.ts';
 import { ride, rider, RIDE } from '../../content/missions/15-open-gym/ride.ts';
-import { exit } from '../../src/sim/vehicles.ts';
+import { enter, exit } from '../../src/sim/vehicles.ts';
 import { REST } from '../../content/missions/15-open-gym/passes.ts';
 import { lines, type LineId } from '../../content/missions/15-open-gym/lines.ts';
 import { reads, tell } from '../../content/missions/15-open-gym/words.ts';
@@ -372,4 +372,99 @@ test('riders keep their saddles when the lead player leaves and a replacement jo
     assert.equal(p.vehicle, seats[p.id]);
     assert.deepEqual(g.s.vehicles[p.vehicle!].occupants, [p.id]);
   }
+});
+
+test('only the riders leave the stable, including a friend who joins in the corridor', () => {
+  for (const count of [1, 2, 3, 4]) {
+    const g = start(), c = g.runtime;
+    const join = (id: number) => g.join({ id, name: '', character: (['raghav', 'aadin', 'dhruv', 'mohit'] as const)[id] });
+    for (let k = 1; k < count; k++) assert.ok(join(k));
+    c.act({ goto: 'ride' });
+    for (let n = 0; n < 900 && c.piece('pen0') < 2; n++) {
+      for (const p of g.s.players) {
+        if (c.big === '') p.position = [...areas.horses.center];
+        g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 });
+      }
+      g.tick();
+    }
+    const check = (size: number) => {
+      const t = c.piece('pen0');
+      assert.ok(t >= 2);
+      assert.deepEqual([0, 1, 2, 3].map((k) => c.piece('pen' + k)), [0, 1, 2, 3].map((k) => k < size ? t : 0));
+      for (const p of g.s.players) {
+        const v = c.vehicle('ride' + p.id)!;
+        assert.equal(p.vehicle, v.id);
+        assert.deepEqual(v.occupants, [p.id]);
+        const { at } = rider(p.id, t);
+        assert.ok(Math.hypot(v.position[0] - at[0], v.position[2] - at[2]) < 1.5);
+      }
+    };
+    check(count);
+    if (count < 4) {
+      assert.ok(join(count));
+      run(g, 2 / 30);
+      check(count + 1);
+    }
+  }
+});
+
+test('two riders who let go together keep the horses they chose by hand', () => {
+  const g = start(), c = g.runtime;
+  assert.ok(g.join({ id: 1, name: '', character: 'aadin' }));
+  c.act({ goto: 'ride' });
+  run(g, 2 / 30);
+  for (const p of g.s.players) {
+    p.position = [...c.vehicle('ride' + (1 - p.id))!.position];
+    assert.ok(enter(g, p));
+  }
+  c.act({ piece: 'pen0', do: 'start' });
+  g.s.time += 20;
+  ride(c);
+  const before = g.s.players.map((p) => p.vehicle);
+  for (const p of g.s.players) exit(g, p);
+  ride(c);
+  assert.deepEqual(g.s.players.map((p) => p.vehicle), before);
+});
+
+test('alone from hall to meadow, no empty saddle gallops within six metres behind', () => {
+  const g = start(), c = g.runtime, me = g.s.players[0];
+  c.act({ goto: 'ride' });
+  run(g, 13, areas.horses.center);
+  let measured = 0, behind = 0;
+  for (let n = 0; n < (RIDE + 18) * 30 && c.id === 'ride'; n++) {
+    run(g, 1 / 30);
+    const t = c.piece('pen0');
+    if (t <= 0 || t >= RIDE) continue;
+    const own = g.s.vehicles[me.vehicle!];
+    assert.ok(own?.occupants.includes(me.id));
+    measured++;
+    const yaw = rider(Number(own.tag!.slice(4)), t).yaw;
+    if (g.s.vehicles.some((v) => {
+      if (v.kind !== 'horse' || v.occupants.length || v.health <= 0) return false;
+      const dx = v.position[0] - own.position[0], dz = v.position[2] - own.position[2];
+      return Math.hypot(dx, dz) < 6 && dx * Math.sin(yaw) + dz * Math.cos(yaw) > 0;
+    })) behind++;
+  }
+  assert.ok(measured >= RIDE * 30 - 2, String(measured));
+  assert.equal(behind, 0, behind + ' of ' + measured + ' ticks');
+  assert.equal(c.id, 'field');
+});
+
+test('an early rider stays at the start until the pens move, then takes the reins', () => {
+  const g = start(), c = g.runtime, p = g.s.players[0];
+  c.act({ goto: 'ride' });
+  run(g, 2 / 30);
+  const v = c.vehicle('ride0')!, home = [...v.position];
+  p.position = [...v.position];
+  assert.ok(enter(g, p));
+  // The recorded rider pushed forward and turned out of the pen before the horn.
+  for (let n = 0; n < 50; n++) {
+    g.input(0, { seq: g.s.time + 1, moveX: -1, moveY: 1, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 });
+    g.tick();
+  }
+  assert.ok(Math.hypot(v.position[0] - home[0], v.position[2] - home[2]) < 0.1, 'horse left the pen before the start');
+  c.act({ piece: 'pen0', do: 'start' });
+  run(g, 1);
+  assert.ok(!v.throttleLocked);
+  assert.equal(c.counters['ride/caught'] ?? 0, 0);
 });

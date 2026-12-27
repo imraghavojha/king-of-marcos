@@ -389,8 +389,10 @@ export default {
         // The friend and the mechanic go ahead, through the hall and round the corner. Nobody stands in the door when the line comes. The others: gone() in crowd.ts.
         { id: 'inside/first', when: (c) => c.big === 'quiet' && c.tick - c.counters['run/quiet'] > 80, actions: [{ person: 'mechanic', to: BEHIND, pace: 'run' }, { person: 'mate', to: NOOK, pace: 'run' }] },
         {
+          // The intact wall of the court hides the whole rank. The falling wing's dust
+          // leaves gaps through which the two charging men and the right flank could appear.
           id: 'line/stands',
-          when: (c) => c.big === 'quiet' && c.tick - c.counters['run/quiet'] > 24,
+          when: (c) => c.big === 'corner',
           actions: (['charge', 'left', 'right'] as const).flatMap((side) => LINE[side].map(([x, z], i): Action => ({ spawn: { unit: side === 'charge' ? 'penitent' : (['manAtArms', 'levy', 'spearman', 'levy', 'levy'] as const)[i], at: [x, -31.9, z], yaw: Math.atan2(x - 3587, z + 362), group: 'line/' + side, fixed: true, pose: 'guard', wakes: 'hurt' } }))),
         },
         // The first two come out of the dust before the shutter is up. Nobody stands and waits for the next act.

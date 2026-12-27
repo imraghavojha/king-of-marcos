@@ -252,8 +252,8 @@ test('who rides along sits still in the car, and who drives is hardly corrected'
 });
 
 test('on ground that moves at a gallop nobody is pulled about, on foot or in the saddle, however badly the line stutters', async () => {
-  // A deck that goes off at 12 m/s, with a horse on it. A step that belongs to the wrong tick is 40 cm here.
-  const course = { pieces: [{ id: 'deck', at: [0, 1, 0] as Vec3, blocks: [{ at: [0, -0.5, 0] as Vec3, half: [8, 0.5, 8] as Vec3 }], keys: [{ t: 20, move: [0, 0, -240] as Vec3, ease: 'linear' as const }] }] };
+  // A deck that gathers speed up to 18 m/s (at once it would leave everybody behind, bodies.ts), with a horse on it. A step that belongs to the wrong tick is 60 cm here.
+  const course = { pieces: [{ id: 'deck', at: [0, 1, 0] as Vec3, blocks: [{ at: [0, -0.5, 0] as Vec3, half: [8, 0.5, 8] as Vec3 }], keys: [{ t: 20, move: [0, 0, -240] as Vec3, ease: 'smooth' as const }] }] };
   const mission = arena({ start: [0, 1, 0], course, setup: [{ vehicle: 'horse', at: [1.4, 1, 0], yaw: 0 }] as never });
   const e = new Evening(LINES[150], 3, { mission });
   await e.arrive('arena');

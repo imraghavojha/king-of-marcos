@@ -162,9 +162,11 @@ export const camp: CompiledBuilding = {
   max: [span(0, Math.max, 6), span(1, Math.max, 6), span(2, Math.max, 6)],
   panels,
 };
-/** Two ladders up the front of the box. */
+// The deck ends at x = -42. A climber can begin anywhere within 0.60 m of the foot
+// and keeps that x,z until the top. Leave his 0.31 m radius plus 4 cm clear of the edge.
+const boxFoot = -42 + 0.60 + 0.31 + 0.04;
 export const ladders = [
-  { id: 'boxNorth', foot: bowl(-41.7, 23.4, 0.3), height: 4.9 },
-  { id: 'boxSouth', foot: bowl(-41.7, 30.6, 0.3), height: 4.9 },
+  { id: 'boxNorth', foot: bowl(boxFoot, 23.4, 0.3), height: 4.9 },
+  { id: 'boxSouth', foot: bowl(boxFoot, 30.6, 0.3), height: 4.9 },
 ];
 export const fires = things.filter((t) => t.kind === 'brazier' || t.kind === 'campfire');

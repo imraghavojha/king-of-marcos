@@ -87,6 +87,11 @@ export class Feet {
   }
 
   private braced = false;
+  /** The floor under him moved, `y` metres up or down where he stands, and `at` says how far at any other place: what is kept in places of the world goes along. It is no stair, and he takes no step for it. */
+  goesWith(y: number, at: (x: number, y: number, z: number) => ArrayLike<number>) {
+    this.level += y; this.wanted += y;
+    for (const f of this.foot) { const d = at(f.x, f.y, f.z); f.x += d[0]; f.y += d[1]; f.z += d[2]; f.base += d[1]; f.sx += d[0]; f.sy += d[1]; f.sz += d[2]; f.tx += d[0]; f.ty += d[1]; f.tz += d[2]; }
+  }
   /** The feet have been put somewhere from outside. The hips rest on this height. */
   stands(y: number) { this.braced = true; this.level = this.wanted = y; this.levelV = this.wantV = 0; this.sway.fill(0); this.swayV.fill(0); this.set = true; this.walked = false; this.air = false; this.last = -1; }
 

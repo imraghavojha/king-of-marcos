@@ -2,7 +2,7 @@ import type { Action, Big, MissionContext } from '../../../src/sim/mission.ts';
 import { Button, type PlayerState, type Vec3 } from '../../../src/shared/types.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
-import { bring, gestures } from '../03-dine-in/table.ts';
+import { gestures } from '../03-dine-in/table.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas } from './places.ts';
 import { pause, quiet, spoken } from './voice.ts';
@@ -20,8 +20,6 @@ const FLOOR = -5.07;
 export const MASTER: Vec3 = [-651.6, FLOOR, 222.4];
 /** What he wears: hood, apron, full beard, a hammer. Left to chance he had a ladder on his back and a road sign for a shield. */
 const SMITH = 58620;
-/** Where the load comes to rest. */
-const LANDS: Vec3 = [-657, FLOOR, 234];
 const FACE: Vec3 = [MASTER[0], FLOOR + 1.6, MASTER[2]];
 /** The green tank, on the players' left. The prisoner has told everybody that it heats water. */
 export const TANK: Vec3 = [-654.3, -3.9, 225.1];
@@ -256,6 +254,10 @@ function order(c: C) {
     // It is open, and it is going to burst. Or the prisoner is just doing it, and then nobody else has to.
     o.goal = c.counters['boiler/opened'] !== undefined || ended(c) === 'caught' ? 'Get out' : hers ? 'Stand back' : mission.acts![s.step].goal;
     if (hers) o.target = null;
+    else if (!c.big && !ended(c) && !c.used('chain') && c.counters['crane/in'] !== undefined) {
+      o.goal = 'Go to the bench';
+      o.target = [...stands[0]];
+    }
     return;
   }
   // Out of reach, but only while he looks. Who sees that his back is turned and thinks of it has earned it.
@@ -276,11 +278,9 @@ export function bench(c: C) {
     // Whom the crane has set down in the middle of it, he gets to know. Whoever came on foot may walk past.
     if (c.counters['crane/in'] === undefined && !['ingram', 'court', 'street', 'road'].some((a) => c.inside(a))) for (const [area, act] of [['lawn', 'gun'], ['hill', 'store']]) if (c.inside(area)) return c.act({ goto: act });
   }
-  // Set down in the middle of his shop by the crane, nobody has to look round first: he shouts as soon as the dust has settled.
+  // The gate opens onto the porch. The player walks through the door
+  // and round the machine before the conversation can start.
   const waits = host(c).s.acts.big;
-  // Whoever stays where the crane has set them down sees the forge and not him. After seven seconds they are led round it, and then he looks up.
-  if (c.counters['crane/in'] !== undefined && c.big !== 'over' && !ended(c) && !c.used('chain') && waits && waits.step < 0 && !waits.since && c.elapsed > 7 && c.elapsed < 30 && c.near(LANDS, 9) && mark(c, 'bn/led'))
-    c.players.forEach((p, i) => { if (p.health > 0 && flat(p.position, LANDS) < 9) bring(c, i, stands[i % 4], MASTER); });
   // Somebody stands in his shop, and he is about to look up. Until then the chain is out of reach as well, and out of the shop again it is not.
   if (!c.used('chain') && !ended(c) && (c.big === '' || c.big === 'over')) { const free = !(waits && waits.step < 0 && waits.since); if (c.prop('chain')!.active !== free) c.act({ setProp: 'chain', active: free }); }
   if (waits && waits.step < 0 && waits.since && !c.used('chain')) {
@@ -305,11 +305,12 @@ export function bench(c: C) {
   if (talking(c)) {
     if (since(c, 'bn/taken') < 2.5 && c.used('proof') && free(c) && mark(c, 'bn/said/takes')) speak(c, words.takes);
     gestures(c); turns(c); if (c.used('chain')) finish(c, 'won'); else leaves(c);
-    if (ended(c)) { /* The steps that are left only end it. */ } else if (c.big === 'talk') {
-    // Whoever hesitates is led there, because a talk across a hall is none. Whoever has turned round and gone is not: that is an answer.
-    if (mark(c, 'bn/near')) c.players.forEach((p, i) => { const far = flat(p.position, MASTER); if (p.health > 0 && far > NEAR + 0.4 && far < 11) bring(c, i, stands[i % 4], MASTER); });
-    watched(c); if (!ended(c)) asks(c);
-  } }
+    if (!ended(c) && c.big === 'talk') {
+      // The smith can call across the room. Players decide whether to approach.
+      mark(c, 'bn/near');
+      watched(c); if (!ended(c)) asks(c);
+    }
+  }
   if (ended(c)) { for (const id of ['proof', 'lay']) if (c.prop(id)?.active) c.act({ setProp: id, active: false }); after(c); }
 }
 

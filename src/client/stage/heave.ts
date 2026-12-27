@@ -10,6 +10,7 @@ import { heave as shed } from '../combat/heave.ts';
 import { TILE } from '../combat/particles.ts';
 import { city } from '../world/buildings/api.ts';
 import { changeFragments, changePanels } from './heave-panels.ts';
+import { isLean } from '../lean/wanted.ts';
 import { drawnAt } from '../world/buildings/carry.ts';
 import type { PanelSpec } from '../world/buildings/chunks.ts';
 import type { MeshData } from '../world/buildings/mesh.ts';
@@ -76,12 +77,13 @@ const near = (at: Vec3, eye: T.Vector3) => Math.hypot(at[0] - eye.x, at[2] - eye
 interface Thing { mesh: T.Mesh; spin: Vec3 }
 /** A piece that breaks where it strikes (landing.ts). Until then `whole` is drawn, from then on one group for each part. */
 interface Broken { at: Cracks; parts: T.Group[]; whole: T.Mesh[]; struck: Struck[]; /** Which breaks have thrown out their crumbs, of the last blow. */ shed: number }
-interface Taken { meshes: { mesh: T.Mesh; ranges: Uint32Array; index: Uint32Array }[]; specs: PanelSpec[]; away: boolean; lost: number[] }
+interface Taken { meshes: { mesh: T.Mesh; ranges: Uint32Array; index: Uint32Array }[]; specs: PanelSpec[]; away: boolean; drawn: boolean; lent: boolean; lost: number[] }
 export class Heaving {
   private readonly group = new T.Group();
   private course: Course | null = null;
   /** One group per piece, moved by its pose. Its own blocks are inside, and what it took from a building. */
   private pieces: T.Group[] = [];
+  private readonly started: number[] = [];
   private parts: (Taken | null)[] = [];
   /** Parts of buildings still being cut out. */
   private waiting = 0;
@@ -105,6 +107,9 @@ export class Heaving {
     const course = (this.course = ctx.level?.world.course ?? null);
     if (!course?.def.pieces?.length) return;
     this.group.name = 'Heaving';
+    // Before the first snapshot the parent has no pose. Drawing an inverse rest
+    // transform here gives the velocity pass a position hundreds of metres away.
+    this.group.visible = false;
     ctx.scene.add(this.group);
     course.def.pieces.forEach((def, i) => {
       this.parts.push(null);
@@ -121,7 +126,7 @@ export class Heaving {
         };
         part.solid.forEach((d) => add(d, solid));
         part.glass.forEach((d, k) => { add(d, glass, part.slots[k]); meshes[meshes.length - 1].mesh.castShadow = false; for (const g of this.breaking[i]?.parts ?? []) for (const o of g.children) if (o.userData.of === meshes[meshes.length - 1].mesh) o.castShadow = false; });
-        this.parts[i] = { meshes, specs: part.specs, away: false, lost: [] };
+        this.parts[i] = { meshes, specs: part.specs, away: false, drawn: false, lent: false, lost: [] };
         // The parade makes its own stand-ins. Cloning here also serializes the parent mesh in userData.of.
         for (const { mesh: m } of meshes) { m.geometry.userData.warmGeometry = true; render.prepare(m); }
         for (const g of this.breaking[i]?.parts ?? []) render.prepare(g);
@@ -130,6 +135,9 @@ export class Heaving {
     });
     clearsLens(things());
     city.moving((material) => {
+      // What lies about goes from before him as a whole, the pieces only where he is.
+      const small = material.clone(); small.userData = material.userData;
+      looksPast(small, false, true);
       looksPast(material, ctx.level?.mission.id === '05-still-water');
       for (const def of course.def.pieces!) {
         const sparse = ctx.tier === 'low' && def.id === 'room' && ctx.level?.mission.id === '05-still-water';
@@ -164,7 +172,7 @@ export class Heaving {
         this.things.push((def.loose ?? []).map((l) => {
           // The bandstand prop collides with every table and chair. Low keeps their outlines.
           const model = sparse && l.model === 'party' ? 'bareTable' : sparse && l.model.startsWith('stacked/') ? 'chairPile' : l.model;
-          const thing = mesh(drawLoose({ model, at: l.at }), material), r = dice(l.model + l.at);
+          const thing = mesh(drawLoose({ model, at: l.at }), small), r = dice(l.model + l.at);
           this.group.add(thing);
           return { mesh: thing, spin: [r() * 5 - 2.5, r() * 3 - 1.5, r() * 5 - 2.5] };
         }));
@@ -281,12 +289,42 @@ export class Heaving {
   get settled() {
     return this.waiting === 0;
   }
-  /** At the start of a piece its panels leave the building, in the same picture in which the piece appears. */
-  private hand(i: number, ctx: ClientContext, begun: boolean) {
+  /** Mask shot-out panels before the first draw. Keep the building until the
+   * next update after a real draw. The lean renderer submits both sides together. */
+  private hand(i: number, ctx: ClientContext, begun: boolean, gone: boolean) {
     const course = this.course!, part = this.parts[i], { building } = course.def.pieces![i].from!, panels = course.taken[i];
-    if (!part || part.away === begun) return;
+    if (!part) return;
+    const lent = begun && (gone || part.drawn || isLean(ctx));
+    if (part.lent !== lent) {
+      city.lend(building, panels, lent);
+      part.lent = lent;
+      for (const { mesh } of part.meshes) mesh.userData.resetMotion = false;
+    }
+    if (part.away === begun) return;
     part.away = begun;
-    city.lend(building, panels, begun);
+    part.drawn = false;
+    for (const { mesh } of part.meshes) mesh.visible = begun;
+    if (begun && !lent) {
+      // All opaque panels of a piece share one material. For a glass-only
+      // piece wait for its glass instead. Submit even an offscreen first pose:
+      // the standing wall may be in view when its moving replacement is not.
+      for (const { mesh } of part.meshes) mesh.userData.resetMotion = true;
+      const mesh = part.meshes[0]?.mesh;
+      if (!mesh) part.drawn = true;
+      else {
+        let before = 0;
+        mesh.frustumCulled = false;
+        mesh.onBeforeRender = () => { before = ctx.renderer.info.render.drawCalls; };
+        mesh.onAfterRender = (_renderer, _scene, camera) => {
+          // Three calls this even when Forge skipped a pending pipeline.
+          if (camera !== ctx.camera || ctx.renderer.info.render.drawCalls === before) return;
+          part.drawn = true;
+          mesh.frustumCulled = true;
+          mesh.onBeforeRender = T.Object3D.prototype.onBeforeRender;
+          mesh.onAfterRender = T.Object3D.prototype.onAfterRender;
+        };
+      }
+    }
     const world = ctx.level!.world, base = world.panelBase(building) ?? 0;
     // What had been shot away before does not come back with the piece.
     if (begun) part.lost = panels.filter((p) => world.hp[base + p] === 0);
@@ -310,15 +348,20 @@ export class Heaving {
   update(dt: number, ctx: ClientContext) {
     const { course } = this;
     if (!course || !this.pieces.length || !ctx.snapshot) return;
-    look(ctx.camera, ctx.local && ctx.local.state.health > 0 ? ctx.local.state.position : null);
+    this.group.visible = true;
+    look(ctx.camera, ctx.local && ctx.local.state.health > 0 ? ctx.local.state.position : null, !!ctx.local && (!!ctx.local.state.floored || ctx.local.state.stance === 'dive' || ctx.local.state.stance === 'downed'));
     // The newest state, which also moves this player's feet. But a piece leaves the picture with the snapshot whose event brings its rubble.
     const { state } = course, gone = (ctx.snapshot.course ?? state).gone;
     // The simulation's own clock. In solo and for this player it runs with the prediction.
     const clock = drawnAt(ctx, course);
     let shaken = 0;
     this.pieces.forEach((piece, i) => {
-      const { from, late, stands } = course.def.pieces![i], begun = (!from && !late) || (state.starts[i] > 0 && clock >= state.starts[i]);
-      if (from) this.hand(i, ctx, begun);
+      const { from, late, stands } = course.def.pieces![i], start = state.starts[i];
+      // A predicted integer tick may be followed by the preceding fraction when
+      // the snapshot arrives. Returning panels needs a rebuild, not a frame.
+      const begun = (!from && !late) || (start > 0 && (clock >= start || (this.started[i] === start && clock > start - 1)));
+      this.started[i] = begun ? start : 0;
+      if (from) this.hand(i, ctx, begun, gone.includes(i));
       if (from && riders.length) for (const r of riders) {
         if (r.building !== from.building || !course.taken[i]?.includes(r.panel) || r.mesh.parent === (begun ? piece : r.home)) continue;
         r.mesh.matrixAutoUpdate = false;
@@ -329,6 +372,8 @@ export class Heaving {
       // Until its meshes are here the building keeps standing for the eye.
       piece.visible = (begun || !!stands && near(course.poseAt(i, clock).p, ctx.camera.position)) && !gone.includes(i);
       if (begun ? piece.visible : this.breaking[i]?.struck.length) this.land(i, clock, ctx);
+      // A late join can already be drawing landing fragments instead of the whole.
+      if (from && this.breaking[i]?.parts.some(g => g.visible) && this.parts[i]) this.parts[i]!.drawn = true;
       if (stands && !begun) for (const { mesh: m } of this.parts[i]?.meshes ?? []) m.visible = false;
       const things = this.things[i], age = course.age(i, clock);
       place(piece.matrix, course.poseAt(i, clock));

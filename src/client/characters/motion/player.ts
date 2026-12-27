@@ -7,6 +7,7 @@ import { clamp, ease, mix, rotate, smooth, wrap, qblend } from '../players/maths
 import type { Pose, Rig } from '../players/skeleton.ts';
 import { carry, Feet, going, shoe, SOLE } from './feet.ts';
 import type { Deck } from './deck.ts';
+import type { Ride } from '../players/ride.ts';
 import { SHOES, STEP, type Gives } from './gives.ts';
 import { Balance, Hips } from './mass.ts';
 import { Reach } from './reach.ts';
@@ -16,8 +17,10 @@ const V: [number, number, number] = [0, 0, 0];
 type World = NonNullable<Parameters<Animator['update']>[2]>;
 
 /** What is read of the animator, by the names it has there. They are private, so the compiler does not see when one goes: switch.test.ts does. */
-export const READS = ['rig', 'pose', 'over', 'yaw', 'angle', 'legs', 'low', 'gait', 'phase', 'pace', 'window', 'rest', 'calm', 'lean2', 'sinceShot', 'gives', 'gesture', 'mode', 'walk', 'span', 'trots', 'find', 'yielded', 'stays'] as const;
-interface Inner { deck: Deck;
+export const READS = ['rig', 'pose', 'over', 'yaw', 'angle', 'legs', 'low', 'gait', 'phase', 'pace', 'window', 'rest', 'calm', 'lean2', 'sinceShot', 'gives', 'gesture', 'mode', 'walk', 'span', 'trots', 'find', 'yielded', 'stays', 'reaction'] as const;
+/** Metres his pelvis is under where it stands when he is on one knee, at most. */
+const LOWEST = -0.49;
+interface Inner { deck: Deck; ride: Ride; reaction: Animator['reaction'];
   rig: Rig; pose: Pose; over: Pose; yaw: number; angle: number; legs: number; low: number; gait: number; phase: number; pace: number; window: Float32Array; rest: number; calm: number; lean2: number; sinceShot: number; gives: number;
   gesture: { kind: string; t: number } | null; mode: string; walk: { on: boolean } | null; span: number; trots: number; find(...names: string[]): Clip; yielded: Gives; stays: boolean;
 }
@@ -49,6 +52,7 @@ export class Body {
   private ankles = [new Float32Array(4), new Float32Array(4)]; private lower = 0; private lowerV = 0; private wasYaw = 0; private homes: Record<string, Float32Array> = {}; private ahead = -1; private cycle = 0.8; private climb = 0;
   private floor = (x: number, z: number, max: number) => this.world?.groundHeight(x, z, max) ?? this.y;
   constructor(animator: object) { this.a = animator as Inner; }
+  /** The floor he stands on moved him so far: that is no speed of his. */ goesWith(d: ArrayLike<number>, at: (x: number, y: number, z: number) => ArrayLike<number>) { if (!this.set) return; this.x += d[0]; this.z += d[2]; this.feet.goesWith(d[1], at); }
   /** For whoever takes the legs over: metres his hips ride above the place the game has him, and how far a short leg pulls them down. */
   rides(y: number) { return this.set ? clamp(this.feet.level - y, -0.4, 0.4) : 0; } get sinks() { return this.set ? this.lower : 0; }
   /** He begins, joined late or was moved through space: the next frame has the feet under him. */
@@ -67,11 +71,13 @@ export class Body {
   /** The foot he stopped with, 0 left and 1 right. */
   get leads() { return this.ahead; }
   /** Seconds for two steps. On stairs they are shorter. */
-  paced(cycle: number) { return (this.cycle = on.feet ? cycle * (1 - 0.6 * this.climb) * (1 - QUICK * this.aside) : cycle); }
+  paced(cycle: number) { return (this.cycle = on.feet ? cycle * (1 - 0.18 * this.a.reaction.check) * (1 - 0.6 * this.climb) * (1 - QUICK * this.aside) : cycle); }
   /** 0 to 1: he goes sideways with the gun up. Then he does not turn his hips and walk: one foot goes out, the other comes after it, and they never cross. */
   aside = 0;
   /** Where in the cycle he begins to walk: with the foot that is further back. */
   get begins() { return on.feet ? this.contactOf(this.feet.first(this.going)) : 0.05; }
+
+  /** Metres his hips are down because a leg is short or he turns on the spot. */ get sunk() { return on.feet && this.takes >= 1 ? this.lower + this.squat : 0; }
 
   /** The legs of this frame, `legs` while they are his and not those of a clip of the whole body. Returns false when the animator should do it itself. */
   step(dt: number, s: Shown, world: World | null, stretch: number, floor: boolean, legs: boolean): boolean {
@@ -122,7 +128,8 @@ export class Body {
       stands[1] -= stagger; stands[4] += stagger;
     }
     // On a floor that drives he stands wider, and one foot goes where he would fall.
-    const d_ = a.deck; if (d_.on) { stands[0] -= d_.wide; stands[3] += d_.wide; }
+    const d_ = a.deck, brace = Math.max(d_.on ? d_.wide : 0, a.reaction.balance * 0.155);
+    stands[0] -= brace; stands[3] += brace;
     for (let n = 0; n < 2; n++) { const x = stands[n * 3], z = stands[n * 3 + 1], out = d_.on && d_.foot === n ? 1 : 0; g.home[n * 3] = g.x + x * cy + z * sy + d_.out[0] * out; g.home[n * 3 + 1] = g.z - x * sy + z * cy + d_.out[1] * out; g.home[n * 3 + 2] = a.yaw + stands[n * 3 + 2]; }
   }
 
@@ -132,8 +139,9 @@ export class Body {
     rig.solve(pose, B.thighL, B.toeR + 1); for (let n = 0; n < 2; n++) { const o = (n ? B.footR : B.footL) * 3; wasX[n] = pose.p[o] - pose.p[o - 6]; wasY[n] = pose.p[o + 1] - pose.p[o - 5]; wasZ[n] = pose.p[o + 2] - pose.p[o - 4]; }
     this.tell(dt, s, vx, vz, cy, sy, turn, stretch, floor); feet.step(dt, this.going, this.floor);
     // On stairs and slopes the hips ride on an even line. Longer steps need lower hips.
-    if (floor) pose.root[1] += feet.level - s.position[1] - a.legs * Math.max(0, stretch - 1) * 0.07; { const to = floor && !this.halts ? TURNS * smooth(0.6, 2.6, Math.abs(this.going.spin)) * (1 - a.low) * (1 - a.legs) : 0; this.squat += (to - this.squat) * (1 - Math.exp(-(to > this.squat ? 18 : 8) * dt)); } pose.root[1] -= this.lower + this.squat; if (on.weight) { pose.root[0] += feet.sway[0] * cy - feet.sway[1] * sy; pose.root[2] += feet.sway[0] * sy + feet.sway[1] * cy; } if (floor) { const q = s.position, bal = this.balance, [l, r] = feet.foot, hx = pose.root[0] * cy + pose.root[2] * sy + q[0], hz = pose.root[2] * cy - pose.root[0] * sy + q[2], mid = 0.45 * SOLE; bal.step(dt, hx, hz, [mix(l.tx, l.x, l.load) + Math.sin(l.yaw) * mid, mix(l.tz, l.z, l.load) + Math.cos(l.yaw) * mid, 0.5 + l.load / 2, mix(r.tx, r.x, r.load) + Math.sin(r.yaw) * mid, mix(r.tz, r.z, r.load) + Math.cos(r.yaw) * mid, 0.5 + r.load / 2], vx, vz, 1); pose.root[0] += bal.x * cy - bal.z * sy; pose.root[2] += bal.x * sy + bal.z * cy; }
-    if (floor) this.mass.step(dt, pose.root, this.a.yaw, s.position[1]); else this.mass.forget(); rig.solve(pose, 0, 1); rig.joint(pose, B.thighL); rig.joint(pose, B.thighR);
+    if (floor) pose.root[1] += feet.level - s.position[1] - a.legs * Math.max(0, stretch - 1) * 0.07; { const to = floor && !this.halts ? TURNS * smooth(0.6, 2.6, Math.abs(this.going.spin)) * (1 - a.low) * (1 - a.legs) : 0; this.squat += (to - this.squat) * (1 - Math.exp(-(to > this.squat ? 18 : 8) * dt)); } pose.root[1] -= this.lower + this.squat; if (on.weight) { pose.root[0] += feet.sway[0] * cy - feet.sway[1] * sy; pose.root[2] += feet.sway[0] * sy + feet.sway[1] * cy; } if (floor) { const q = s.position, bal = this.balance, [l, r] = feet.foot, hx = pose.root[0] * cy + pose.root[2] * sy + q[0], hz = pose.root[2] * cy - pose.root[0] * sy + q[2], mid = 0.45 * SOLE, /* In a bend the lean is what keeps him on his feet: his hips are judged as if he stood upright. */ sways = a.deck.on ? a.ride.sways : null; bal.step(dt, hx - (sways ? sways[0] : 0), hz - (sways ? sways[1] : 0), [mix(l.tx, l.x, l.load) + Math.sin(l.yaw) * mid, mix(l.tz, l.z, l.load) + Math.cos(l.yaw) * mid, 0.5 + l.load / 2, mix(r.tx, r.x, r.load) + Math.sin(r.yaw) * mid, mix(r.tz, r.z, r.load) + Math.cos(r.yaw) * mid, 0.5 + r.load / 2], vx, vz, 1); pose.root[0] += bal.x * cy - bal.z * sy; pose.root[2] += bal.x * sy + bal.z * cy; }
+    /* The car has stopped and he has not: that is no push of his legs, and nothing holds it back. */ if (a.deck.on && a.ride.flies) this.mass.across();
+    if (floor) this.mass.step(dt, pose.root, this.a.yaw, s.position[1]); else this.mass.forget(); /* On his knee on the bed of a car: no lower than that leg is long. */ if (a.deck.on && a.ride.knee > 0) pose.root[1] = Math.max(pose.root[1], LOWEST); rig.solve(pose, 0, 1); rig.joint(pose, B.thighL); rig.joint(pose, B.thighR);
     let short = 0; const y = s.position[1], stamps = floor && a.gesture?.kind === 'stamp' && a.legs < 0.5 ? a.gesture.t : -1;
     for (let n = 0; n < 2; n++) {
       const S = n ? 'R' : 'L', f = feet.foot[n], foot = n ? B.footR : B.footL, toe = foot + 1, hip = (foot - 2) * 3, ankle = this.ankles[n], leg = (rig.length[`thigh${S}`] + rig.length[`calf${S}`]) * 0.985; q1.set(pose.q.subarray(foot * 4, foot * 4 + 4)); q2.set(pose.q.subarray(toe * 4, toe * 4 + 4));

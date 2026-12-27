@@ -3,6 +3,7 @@ import type { ClientContext } from '../core/context.ts';
 import type { Snapshot, Vec3 } from '../../shared/types.ts';
 import { clamp, ease, smooth, wrap } from '../characters/players/maths.ts';
 import { BONES, FACE } from './folk/data.ts';
+import { surroundings, type Surroundings } from '../characters/motion/reaction.ts';
 import { Body, type Wish } from './folk/body.ts';
 import { FRIGHT, Mind, around, doing, listener, type Pose } from './folk/mind.ts';
 import { Casting, hash, isPerson, ROLES, roles } from './folk/roles.ts';
@@ -23,6 +24,7 @@ let troupe: Troupe | null = null,
   opening = new Promise<ClientContext>((done) => (opened = done));
 const casting = new Casting(),
   all = new Map<Actor, Seen>();
+let field: Surroundings | undefined;
 let clock = 0,
   step = 1 / 60;
 
@@ -199,7 +201,10 @@ class Actor extends T.Object3D {
     const body = this.body!,
       still = Math.abs(this.rotation.x) + Math.abs(this.rotation.z) > 0.35 || this.fall > 0,
       here: Vec3 = [this.at[0] + this.aside[0], this.at[1], this.at[2] + this.aside[2]];
-    const wish = this.mind!.think(this.pose, here, this.yaw, this.speed, this.talk, this.key, troupe!.motion, still || this.carried, this.to);
+    body.react(still || this.carried || this.pose === 'lie' || this.pose === 'afloat' || this.pose === 'swim' ? undefined : field,
+      here, this.yaw, Math.min(dt, 0.1));
+    const blocked = (this.pose === 'flee' || this.pose === 'run') && body.bracing && this.speed < 0.22;
+    const wish = this.mind!.think(blocked ? 'huddle' : this.pose, here, this.yaw, this.speed, this.talk, this.key, troupe!.motion, still || this.carried, this.to);
     if (inHand.bearers.size && inHand.bearers.has(this.key)) wish.arms = inHand.arms(troupe!.motion.clips, this.key);
     if (this.pose in HOLD) Object.assign(wish, HOLD[this.pose as keyof typeof HOLD]);
     if (this.pose === 'haul' || this.pose === 'hauled') {
@@ -441,6 +446,7 @@ const SHOULDERS = [7, 14];
 const speeds = new Map<number, { at: Vec3; vx: number; vz: number }>();
 /** Before the stage is drawn: what there is to see for everybody, and who holds on to whom. */
 export function gather(f: Frame, ctx: ClientContext, dt: number) {
+  field = surroundings(ctx);
   step = Math.min(dt, 0.1);
   clock += Math.max(step, 1e-5);
   around.time = clock;
@@ -571,6 +577,7 @@ export function facing(key: string, at: Vec3): number {
 
 /** Forgets who plays whom, for a new run of the mission. */
 export function strike() {
+  field = undefined;
   forget();
   inHand.reset();
   soot = 0;

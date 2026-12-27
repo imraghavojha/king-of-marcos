@@ -1,0 +1,2 @@
+40
+node tools/cloud/head.mjs || exit 75; sh -ec npm\ run\ -s\ typecheck\;\ node\ --experimental-strip-types\ --no-warnings\ --test\ --test-name-pattern=\"from\ the\ locked\ door\|only\ the\ riders\|alone\ from\ hall\|two\ riders\ who\|riders\ keep\|the\ ride:\ everybody\|early\ rider\"\ tests/missions/quiet-hours.test.ts\ tests/missions/gym.test.ts 

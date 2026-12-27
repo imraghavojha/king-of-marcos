@@ -199,7 +199,8 @@ export function material() {
   const down: Node = normalWorldGeometry.y.negate().toConst(), old: Node = smoothstep(0.03, 0.2, eaten).max(cool).toConst();
   const bloom: Node = smoothstep(0.42, 0.62, broad.r.add(fine.g.sub(0.5).mul(0.5)).add(dice.sub(0.5).mul(0.16).mul(near)).add(down.mul(-0.06)).add(edge.mul(0.08))).mul(old).mul(gap.oneMinus()).toConst();
   const char: Node = mix(vec3(0.0085, 0.008, 0.0078), vec3(0.019, 0.0182, 0.018), dice.mul(near).mul(0.5).add(0.25).mul(grain.r.mul(1.4).add(0.2))).mul(gap.max(split).mul(-0.62).add(1)).toConst();
-  const burnt: Node = mix(char, vec3(0.056, 0.054, 0.052).mul(pore.g.add(0.4)), bloom.mul(mix(0.12, 0.7, wood)));
+  // A burnt skin is grey with ash and shows its grain. As black as char it was a hole in the picture, with a glowing rim round it, right before the player.
+  const burnt: Node = mix(char, vec3(0.056, 0.054, 0.052).mul(pore.g.add(0.4)), bloom.mul(mix(0.12, 0.7, wood)).max(hide.mul(old).mul(pore.b.mul(0.5).add(0.45)).mul(broad.r.add(0.35).min(1))));
   m.colorNode = mix(color.mul(mix(vec3(1), vec3(0.34, 0.24, 0.17), singed)), burnt, coal.mul(0.97));
   // What glows, from hot to nearly out. On a skin the rim that is being eaten, broken here and there. On wood the line where the fire goes on.
   const breath: Node = frame.time.mul(0.9).add(broad.r.mul(23)).sin().mul(0.22).add(frame.time.mul(2.3).add(broad.g.mul(31)).sin().mul(0.13)).add(0.65).toConst();

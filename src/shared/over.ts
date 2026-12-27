@@ -1,0 +1,153 @@
+// Over an edge with his hands: the vault and the climb of `walk` in movement.ts. A run is carried in and out again, and up and forward are one
+// arc: he goes on as fast as the edge lets him while he rises. Nothing is kept from tick to tick but the place he goes to, so the machine of
+// the player and the host work out the same way from any tick. Only + - * / and Math.sqrt, like gait.ts.
+
+/** Metres above his feet that still count as a step: `blocked` lets him over it. */
+export const STEP = 0.39;
+/** As high as he reaches, and from where it is a climb with both hands and no vault. */
+export const REACH = 1.94, CHEST = 1.1;
+/** Ticks after which he lets go, whatever holds him up. */
+export const VAULT = 40, CLIMB = 54;
+const EDGE = {
+  /** Metres ahead at which he takes an edge from standing, and seconds of his run on top of that. A runner reaches for it a stride ahead. */
+  near: 0.86, ahead: 0.14, far: 1.7,
+  /** So far behind the near edge is the place he goes to. */
+  past: 0.5,
+  /** Metres per second forward over it when he stands, and what is left of the pace he asks for. */
+  slow: 2.3, keeps: 0.84,
+  /** Metres per second up: the least and the most of a vault, the jump to the edge in a climb, and the pull and push after it. */
+  least: 2.1, most: 5.2, spring: 3.5, pull: 1.3,
+  /** Below this height of the edge above his feet his arms carry him, before that his legs. */
+  arms: 0.95,
+  /** Change of speed in one tick, forward, against it and up. */
+  give: 1.1, plant: 1.8, push: 2.7,
+  /** Down on the other side his hips fall like whoever steps off an edge: G in bodies.ts. His feet, drawn up for the edge, come down under them by
+   *  so many metres more in the same time, but he never falls a shorter way than `lowest`. */
+  sinks: 9.81, legs: 0.41, lowest: 0.36,
+  /** Over the top of a wall, once nothing holds him up any more. */
+  through: 3,
+  /** Who holds no key stays on top: he brakes with so many m/s2 to the place, and behind something too narrow to stand on he goes on no faster than this. */
+  brakes: 7, drops: 1,
+  /** And he stops so many metres before the place if it is broad: his feet stand close behind the edge, and he may not lean out over them. */
+  short: 0.2,
+};
+interface Ways {
+  /** Highest thing under this place that is not above `limit`. */
+  top(x: number, z: number, limit: number): number;
+  blocked(x: number, y: number, z: number): boolean;
+}
+/** Is there an edge he can take? `run` is how fast he goes that way. Fills `to` with the place on top and says how high it is above his feet, 0 for none.
+ *  `stays`: he holds no key, so he wants up there and not over it, if there is room to stand. */
+export function edge(w: Ways, x: number, y: number, z: number, sin: number, cos: number, run: number, to: { x: number; y: number; z: number }, stays = false): number {
+  const limit = y + REACH, far = Math.min(EDGE.far, EDGE.near + Math.max(0, run) * EDGE.ahead);
+  let top = w.top(x - sin * EDGE.near, z - cos * EDGE.near, limit), at = top > y + STEP ? EDGE.near : 0;
+  // Probe the span before it too, so a narrow rail can be vaulted.
+  for (let d = 0.3; d < EDGE.near; d += 0.09) {
+    const h = w.top(x - sin * d, z - cos * d, limit);
+    if (h > y + STEP && (!at || d < at)) at = d;
+    top = Math.max(top, h);
+  }
+  // At a run he sees it earlier, if the ground goes on until there.
+  if (!at)
+    for (let d = EDGE.near; d < far; d += 0.09) {
+      const h = w.top(x - sin * d, z - cos * d, limit);
+      if (h < y - STEP) break;
+      if (h <= y + STEP) continue;
+      at = d;
+      top = h;
+      break;
+    }
+  if (!at || w.blocked(x, top, z)) return 0;
+  if (stays) {
+    const near = Math.max(EDGE.near, at), floor = (d: number) => w.top(x - sin * d, z - cos * d, top + 0.05);
+    // Something broad first. On a garden wall he stands only where his reach ends on it, else it is behind him.
+    for (const [d, room] of [[near, 0.12], [at + EDGE.past, 0.12], [at + 0.3, 0.12], [at + 0.2, 0.12], [near, 0]]) {
+      const high = floor(d), X = x - sin * d, Z = z - cos * d;
+      if (high < top - 0.35 || high <= y + STEP || w.blocked(X, high, Z) || Math.min(floor(d - room), floor(d + room)) < high - STEP) continue;
+      to.x = X;
+      to.y = high;
+      to.z = Z;
+      return top - y;
+    }
+  }
+  for (const d of [at + EDGE.past, Math.max(EDGE.near, at)])
+    if (!w.blocked(x - sin * d, top, z - cos * d)) {
+      to.x = x - sin * d;
+      to.y = top;
+      to.z = z - cos * d;
+      return top - y;
+    }
+  return 0;
+}
+/**
+ * One tick over the edge. `pos` and `v` are changed. `ask` is the pace he wants in the direction he goes, less than 0 when he pulls back.
+ * `keys`: he holds a key to go somewhere. Without one he comes to rest on the place, if it has a floor.
+ * Says 'on' while he is on his way, 'up' when he stands on it or behind it, and 'off' when he lets go or something is in his way.
+ */
+export function over(w: Ways, m: { action: string; x: number; y: number; z: number }, pos: number[], v: number[], ask: number, dt: number, keys = true): 'on' | 'up' | 'off' {
+  const [x, y, z] = pos, climbs = m.action === 'climb';
+  let ax = m.x - x, az = m.z - z;
+  const left = Math.sqrt(ax * ax + az * az), rise = m.y - y, now = Math.sqrt(v[0] * v[0] + v[2] * v[2]);
+  const rests = !keys && w.top(m.x, m.z, m.y + 0.1) > m.y - 0.1;
+  // Past it: down on the other side, the way he goes.
+  const past = !rests && (left < 0.02 || (now > 0.5 && ax * v[0] + az * v[2] <= 0));
+  if (past) {
+    if (now < 0.1) return 'up';
+    // He only wanted up, and there is no room: down close behind it, as soon as nothing is under him any more.
+    if (!keys && now > EDGE.drops && !w.blocked(x, w.top(x, z, y + STEP), z)) {
+      const k = Math.max(EDGE.drops, now - EDGE.give) / now;
+      v[0] *= k;
+      v[2] *= k;
+    }
+    const X = x + v[0] * dt, Z = z + v[2] * dt, floor = w.top(X, Z, y + STEP), drop = m.y - floor, up = v[1] - (EDGE.sinks * dt * drop) / Math.max(EDGE.lowest, drop - EDGE.legs, drop * 0.45);
+    if (floor < y - 1.5 || w.blocked(X, Math.max(floor, y + up * dt), Z)) return 'off';
+    v[1] = up;
+    pos[0] = X;
+    pos[1] = Math.max(floor, y + up * dt);
+    pos[2] = Z;
+    if (pos[1] > floor) return 'on';
+    v[1] = 0;
+    return 'up';
+  }
+  ax /= Math.max(left, 1e-6);
+  az /= Math.max(left, 1e-6);
+  const flat = (d: number) => Math.abs(w.top(m.x - ax * d, m.z - az * d, m.y + 0.1) - m.y) < 0.03;
+  const stop = rests && left > 0.02 && flat(EDGE.short) && flat(EDGE.short + 0.12) ? Math.max(0, left - EDGE.short) : left;
+  if (ask < 0 && rise > EDGE.arms * 0.6) return 'off';
+  const along = Math.max(0, v[0] * ax + v[2] * az), want = Math.max(EDGE.slow, Math.min(climbs ? 2.6 : 9, ask * EDGE.keeps));
+  /** Metres to go up before the edge lets him over it, and metres forward until it stops him. */
+  const need = Math.max(0, rise - STEP + 0.03);
+  let room = left;
+  if (need) for (let d = 0.08; d < left; d += 0.08) if (w.blocked(x + ax * d, y, z + az * d)) { room = d - 0.08; break; }
+  let up: number;
+  if (climbs) up = rise > EDGE.arms ? EDGE.spring : EDGE.pull;
+  else up = Math.max(EDGE.least, Math.min(EDGE.most, (need * Math.max(along, want)) / Math.max(0.05, room - along * dt)));
+  // Up there the arc is flat.
+  up = Math.min(up, rise > 0 ? Math.sqrt(2 * 11 * rise) : 0, v[1] + EDGE.push);
+  up = Math.max(up, Math.min(rise / dt, 0.5));
+  let on = Math.min(climbs && !need ? Math.max(want, EDGE.through) : want, along + EDGE.give);
+  // In a climb he goes up to the wall and stops there with his hands, in a vault he never stops.
+  if (need) on = Math.min(on, climbs ? Math.max(2, along - 0.4, room * 9) : room / (need / Math.max(up, 1) + dt));
+  // A run ends in a planted step and not in one tick, except where the wall is.
+  on = Math.max(on, along - EDGE.plant);
+  if (need) on = Math.min(on, room / dt);
+  if (rests) on = Math.min(on, Math.sqrt(2 * EDGE.brakes * stop), stop / dt);
+  const ny = y + Math.min(rise, up * dt);
+  let step = on * dt;
+  if (w.blocked(x + ax * step, ny, z + az * step)) {
+    step = 0;
+    if (w.blocked(x, ny, z) || (rise < 0.02 && need === 0)) return 'off';
+  }
+  v[0] = (ax * step) / dt;
+  v[1] = (ny - y) / dt;
+  v[2] = (az * step) / dt;
+  pos[0] = x + ax * step;
+  pos[1] = ny;
+  pos[2] = z + az * step;
+  // On something broad he is up as soon as it is under him; over a rail he goes on.
+  if (m.y - ny > 0.02 || (rests ? stop - step > 0.03 : left - step > 0.3) || w.top(m.x, m.z, ny + 0.1) < ny - 0.1) return 'on';
+  pos[1] = m.y;
+  v[1] = 0;
+  if (rests) v[0] = v[2] = 0;
+  return 'up';
+}

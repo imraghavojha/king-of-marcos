@@ -11,7 +11,7 @@ import type { Physics } from './physics.ts';
 import { Rests } from './rests.ts';
 
 const t3 = new Float32Array(3), turn = new Float32Array(4), q0 = new Float32Array(4), q1 = new Float32Array(4), UNIT = Float32Array.of(0, 0, 0, 1);
-export interface State { x: number; y: number; z: number; vx: number; vz: number; yaw: number; floored: boolean; /** Ticks the game still keeps him down. */ ticks?: number; /** Can brace on landing, unless a new blow or loss of health intervenes. */ brace?: boolean; pressing?: boolean; /** Seconds holding his own rescue. */ help?: number; /** Has a long gun or a blade in his right hand. */ armed?: boolean; dead: boolean; /** The last of his health is gone, and he has not moved since. */ spent?: boolean; aims: number }
+export interface State { x: number; y: number; z: number; vx: number; vz: number; /** Up or down, while the game's fall has him. */ vy?: number; yaw: number; floored: boolean; /** Ticks the game still keeps him down. */ ticks?: number; /** They run: he lies still and gets up. */ rises?: boolean; /** Can brace on landing, unless a new blow or loss of health intervenes. */ brace?: boolean; pressing?: boolean; /** Seconds holding his own rescue. */ help?: number; /** Has a long gun or a blade in his right hand. */ armed?: boolean; dead: boolean; /** The last of his health is gone, and he has not moved since. */ spent?: boolean; aims: number }
 
 /** Metres between two middles when they meet (REACH in sim/jostle.ts), and seconds before that in which his arm comes up. */
 const MEET = 0.74, AHEAD = 0.22;
@@ -95,9 +95,11 @@ export class PlayerBody {
     // A fresh throw resets the countdown and takes over the last shown pose.
     const ticks = s.ticks ?? 0;
     const continuing = this.left > 0 && ticks <= this.left && this.rising >= 0;
-    const landed = this.body.state === 'down' && this.body.grounded > 0
+    // The game counts already: against a rail or a step he lies higher, and gets up from there.
+    const low = this.speed < 0.8 || this.body.out.p[1] < s.y + 0.38, // come down on his feet he has to go to the ground first
+      landed = this.body.state === 'down' && s.rises && low && this.body.down > 0.5 && (this.body.grounded > 0 || this.speed < 0.8 && this.body.out.p[1] < s.y + 0.6) || this.body.state === 'down' && this.body.grounded > 0
       && this.body.out.p[1] < s.y + 0.30 && this.body.out.p[J.head * 3 + 1] < s.y + 0.52;
-    const brace = s.brace && ticks > 0 && ticks <= 20 && !s.dead && !s.spent
+    const brace = (s.rises || (s.brace && ticks <= 20)) && ticks > 0 && !s.dead && !s.spent
       && (continuing || (this.was && landed));
     const help = s.help ?? 0;
     const helping = help > 0 && !s.dead && (this.helping && this.rising >= 0 || this.was && landed);
@@ -106,7 +108,7 @@ export class PlayerBody {
     this.left = brace ? ticks : 0;
     if (brace || helping) { t.falls = false; this.over = 0; }
     // While he fights for his balance the animator already lies on the floor. What his body wants then is still how he stood.
-    if (!t.falls) { this.kept.p.set(pose.p); this.kept.q.set(pose.q); this.stood = true; this.into(pose, this.want); } else if (this.stood && this.body.state !== 'down') this.into(this.kept, this.want); else this.into(pose, this.want); t.acts = !t.falls; t.dead = s.dead; t.spent = !!s.spent; t.aims = s.aims; t.x = s.x; t.z = s.z; t.vx = s.vx; t.vz = s.vz;
+    if (!t.falls) { this.kept.p.set(pose.p); this.kept.q.set(pose.q); this.stood = true; this.into(pose, this.want); } else if (this.stood && this.body.state !== 'down') this.into(this.kept, this.want); else this.into(pose, this.want); t.acts = !t.falls; t.dead = s.dead; t.spent = !!s.spent; t.aims = s.aims; t.x = s.x; t.z = s.z; t.vx = s.vx; t.vz = s.vz; t.led = ticks > 0; t.vy = s.vy ?? 0; t.y = s.y;
     const b = this.body;
     this.dt = dt; if (this.rising >= 0 && t.falls) { this.rising = -1; this.want.p.set(this.up.out.p); this.want.q.set(this.up.out.q); } // struck down again: from where he is
     // A broken hold gives the exact last pose back to gravity.
@@ -119,10 +121,12 @@ export class PlayerBody {
     // The game has let him go: he gets up from however he lies.
     if (this.was && !t.falls && (b.state === 'down' || b.losing)) this.getUp(helping ? help : 0);
     this.was = t.falls;
+    // The floor's own way is not his: he gets up on it, and it takes him along.
+    this.ownX = t.vx; this.ownZ = t.vz; if (this.rising >= 0 && ground?.drift?.(s.x, s.y, s.z, t3)) { this.up.ride(t3[0] * dt, t3[1] * dt, t3[2] * dt); if (ticks > 0) { this.ownX -= t3[0]; this.ownZ -= t3[2]; } }
     if (this.rising >= 0) this.up.prepare(this.left, !!s.pressing, helping);
   }
   /** Seconds he has lain still, and how fast his hips go. */ private calm = 0; private speed = 9; private went = 0; private goes = 0; private readonly lay = [0, 0, 0];
-  private helping = false;
+  private helping = false; private ownX = 0; private ownZ = 0;
   private left = 0;
   private dt = 1 / 60; private aims = 0; private armed = false;
   private manAgo = 9;
@@ -158,11 +162,11 @@ export class PlayerBody {
   /** He helps himself up with nothing left in him, or a friend has raised him, from how he was drawn last: he crawled, or was on his way to it. */
   raise(sore: boolean) { this.sore = sore; if (this.body.state !== 'off' || this.rising >= 0) return; if (this.turning >= 0) { this.from.p.set(this.clip.p); this.from.q.set(this.clip.q); this.turning = -1; } else if (this.stood) this.into(this.kept, this.from); else return; this.raised = true; }
   private raised = false; private sore = false;
-  private getUp(help: number) { const b = this.body, [x, y, z] = this.p; this.from.p.set(b.out.p); this.from.q.set(b.out.q); b.end(); this.up.begin(this.from, this.want, x, y, z, this.yaw, this.armed, this.ground, this.sore || help > 0, help); this.sore = false; }
+  private getUp(help: number) { const b = this.body, [x, y, z] = this.p; this.from.p.set(b.out.p); this.from.q.set(b.out.q); const rail = help ? undefined : b.railYaw; b.end(); this.up.begin(this.from, this.want, x, y, z, this.yaw, this.armed, this.ground, this.sore || help > 0, help, rail); this.sore = false; }
   /** After the engine's step: what is drawn. */
   after(pose: Drawn) {
     if (this.turning >= 0) { this.turned(); this.back(this.clip, pose); this.body.watch(this.clip, this.dt); if (this.turning >= this.takes) this.turning = -1; return; }
-    if (this.rising >= 0) { const [x, y, z] = this.p, t = this.truth; this.up.step(this.dt, this.want, x, y, z, this.yaw, t.vx, t.vz, this.aims); this.back(this.up.out, pose); this.body.watch(this.up.out, this.dt); return; }
+    if (this.rising >= 0) { const [x, y, z] = this.p; this.up.step(this.dt, this.want, x, y, z, this.yaw, this.ownX, this.ownZ, this.aims); this.back(this.up.out, pose); this.body.watch(this.up.out, this.dt); return; }
     if (this.body.state !== 'off') this.back(this.body.out, pose);
   }
   /** Nothing of him is inside of what he lies on, whoever made the pose: rests.ts. True when it changed something. */

@@ -41,3 +41,20 @@ test('at 25 it is half of that and less, and brakes, handbrake and bends are no 
     for (const press of [{ moveY: -1 }, { buttons: B.crouch }, { moveX: 1, moveY: 1 }, { moveX: 1, buttons: B.crouch }]) assert.equal(drive(kind, 28, 9999, 90, press).crash, 0, `${kind} ${JSON.stringify(press)}`);
   }
 });
+test('under the brake, pulling away and in a bend all four tyres stay on the road', { skip: !index }, () => {
+  const at = new THREE.Vector3();
+  for (const kind of ['pickup', 'sedan', 'suburban', 'bus'] as const)
+    for (const [name, press] of Object.entries({ handbrake: { buttons: B.crouch }, brake: { moveY: -1 }, gas: { moveY: 1 }, bend: { moveX: 1, moveY: 1 }, 'bend and brake': { moveX: 1, moveY: -1 } })) {
+      const car = make(kind); let v = fresh(kind, name === 'gas' ? 0 : 16), last = v, off = 0, most = 0;
+      for (let i = 0; i < 60; i++) {
+        last = v; v = stepVehicle(v, keys(press), { groundHeight: () => 0 });
+        for (const a of [0.5, 1]) {
+          car.update(1 / 60, last, v, a, around); most = Math.max(most, Math.abs(Math.asin(car.body.elements[9])) + Math.abs(Math.asin(car.body.elements[1])));
+          for (const w of car.spec.wheels) off = Math.max(off, Math.abs(at.fromArray(car.model.parts[car.part(w.name)].pivot).applyMatrix4(car.partMatrix(car.part(w.name))).y - w.radius));
+        }
+      }
+      assert.ok(off < 0.04, `${kind}, ${name}: a tyre is ${off.toFixed(3)} m off the road`);
+      // And it still dips and leans.
+      if (kind !== 'bus') assert.ok(most * 57.3 > 1.5, `${kind}, ${name}: ${(most * 57.3).toFixed(1)} degrees`);
+    }
+});

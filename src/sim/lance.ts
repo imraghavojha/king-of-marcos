@@ -46,7 +46,7 @@ export function carries(g: Game, p: PlayerState, vx: number, vz: number, now: nu
   // Three metres from a gallop, two and a half from a canter.
   const v = Math.min(19, 3.6 + now * 1.75);
   if (now >= FALLS && p.health <= 0 && lastThrow(g, p, { x: x * v, z: z * v, up: UP, cause: 'body', by })) return;
-  if (now >= FALLS && fell(g, p, { x: x * v, z: z * v, up: UP, cause: 'body', by }, 'horse')) return;
+  if (now >= FALLS && fell(g, p, { x: x * v, z: z * v, up: UP, cause: 'body', by, light: true }, 'horse')) return;
   // The point meets the shoulder on the side he rides by.
   jostle(g, p, { x: x * Math.min(v, 5.5), z: z * Math.min(v, 5.5), cause: 'body', by, at: [p.position[0] - fz * side * 0.25, p.position[1] + 1.35, p.position[2] + fx * side * 0.25] });
 }

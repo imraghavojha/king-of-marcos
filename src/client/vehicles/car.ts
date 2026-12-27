@@ -40,12 +40,14 @@ export class Car {
   private readonly wheels: Wheel[]; private readonly wheelPart: number[]; private readonly drop: number[]; private readonly turned: number[]; private readonly flat: number[];
   private readonly heave = new Spring(); private readonly pitch = new Spring(); private readonly roll = new Spring(); private readonly lateral = new Spring(); private readonly dive = new Spring();
   /** How far whoever sits in it is thrown to the side and forward, radians against the car. */ private readonly swayed = new Spring(); private readonly nods = new Spring();
+  /** 1 after a blow, 0 a second later: only a blow throws a wheel off the road. */ private jarred = 0; /** 1 in the air, eased. */ private aloft = 0;
   /** Height of the middle of the road under it in the last picture. */ private stood = 0; /** What the road is likely to rise until the next one. */ private climbs = 0;
   /** Seconds each window stays down, and how far down it is. */
   private readonly winding: number[]; private readonly wound: number[];
   private riders: readonly number[] | null = null; private readonly held: number[];
   private readonly lastVelocity = new THREE.Vector3(); private yaw = 0; private yawRate = 0; /** What pushes it, m/s², smoothed. */ readonly push = new THREE.Vector3(); private fresh = true; /** Metres a second up or down, for a landing. */ private falls = 0; private wiper = 0; private blink = 0; private gas = 0; private nextDent = 0;
-  private readonly pool: Pool; private readonly finish: Finish; private readonly plate: number; private readonly parts: THREE.Matrix4[]; private readonly wheelSpin: number[];
+  private readonly pool: Pool; private readonly finish: Finish; private readonly plate: number; private readonly parts: THREE.Matrix4[]; private readonly wheelSpin: number[]; private readonly locked: number[];
+  /** Its rear wheels stand still while it moves. */ handbrake = false;
 
   constructor(pool: Pool, model: Model, kind: VehicleId, id: number, nth: number) {
     this.pool = pool; this.model = model; this.kind = kind as SpecId; this.id = id; this.spec = SPECS[this.kind]; this.row = pool.take(model.name);
@@ -53,7 +55,7 @@ export class Car {
     this.finish = paints[nth % paints.length]; this.plate = Math.floor(rnd() * 16); this.dust = 0.25 + rnd() * 0.25;
     this.state = new Float32Array(count * 4); this.swing = new Float32Array(count); this.wanted = new Float32Array(count); this.held = Array(count).fill(0); this.winding = Array(count).fill(0); this.wound = Array(count).fill(0);
     this.wheels = this.spec.wheels; this.wheelPart = this.wheels.map((k) => model.part.get(k.name) ?? -1);
-    this.drop = this.wheels.map(() => 0); this.turned = this.wheels.map(() => 0); this.flat = this.wheels.map(() => 0); this.wheelSpin = this.wheels.map(() => 0);
+    this.drop = this.wheels.map(() => 0); this.turned = this.wheels.map(() => 0); this.flat = this.wheels.map(() => 0); this.wheelSpin = this.wheels.map(() => 0); this.locked = this.wheels.map(() => 0);
     this.parts = model.parts.map(() => new THREE.Matrix4());
   }
   dispose(): void { this.pool.release(this.row); }
@@ -107,6 +109,7 @@ export class Car {
   /** A blow: how fast it changed its way, m/s, in the car's own frame. The body goes on for a moment, swings back on its springs, and is quiet. */
   jolt(across: number, along: number): void {
     if (this.tyres || this.kind === 'glassBoat') return;
+    this.jarred = Math.max(this.jarred, Math.min(1, Math.hypot(across, along) / 6));
     const [, , lean, dip] = RIDE[this.kind]!; this.lateral.speed += clamp(across, -9, 9) * lean * (this.kind === 'bus' ? 7 : 12); this.dive.speed += clamp(along, -9, 9) * dip * 24;
   }
   puncture(i: number): void { if (!this.tyres) this.flat[i] = 1; }
@@ -122,7 +125,7 @@ export class Car {
     this.forward.set(0, 0, -1).applyQuaternion(this.spin); const side = w.set(1, 0, 0).applyQuaternion(this.spin).clone();
     const yaw = Math.atan2(-this.forward.x, -this.forward.z);
     if (jumped) { this.lastVelocity.copy(velocity); this.yaw = yaw; }
-    this.speed = velocity.dot(this.forward); this.health = clamp(to.health / HEALTH[this.kind], 0, 1); this.occupied = to.occupants.length > 0; this.wrecked = to.health <= 0;
+    this.speed = velocity.dot(this.forward); this.handbrake = !!to.hand && to.held === undefined; this.health = clamp(to.health / HEALTH[this.kind], 0, 1); this.occupied = to.occupants.length > 0; this.wrecked = to.health <= 0;
     // Snapshots arrive 30 times a second, so acceleration is smoothed before it leans the body.
     const blow = { ahead: 0, side: 0, now: 0, before: this.lastVelocity.length() };
     if (dt > 0) {
@@ -183,12 +186,22 @@ export class Car {
     this.stood = base;
     if (this.kind === 'dirtBike' && !this.occupied) this.lateral.at = 0.2;
     // Nose up is a positive turn about x, right side up a positive turn about z.
-    const pitch = clamp(this.pitch.at + this.dive.at, -0.8, 0.8), roll = clamp(this.roll.at + this.lateral.at, -0.9, 0.9);
+    this.jarred = Math.max(0, this.jarred - dt); this.aloft = jumped ? 0 : ease(this.aloft, this.grounded ? 0 : 1, 10, dt);
+    const gives = to.held === undefined && this.kind !== 'glassBoat' && hub.length > 2 ? this.reach(hub) : 1;
+    const pitch = clamp(this.pitch.at + this.dive.at * gives, -0.8, 0.8), roll = clamp(this.roll.at + this.lateral.at * gives, -0.9, 0.9);
     q.setFromAxisAngle(X, pitch); r.setFromAxisAngle(v.set(0, 0, 1), roll); q.multiply(r).premultiply(this.spin);
     this.body.compose(w.set(position.x, base + clamp(this.heave.at, -0.8, 0.8), position.z), q, ONE);
     if (hub.length && this.grounded && to.held === undefined) this.bottom(hub, base, jumped ? 1 : 1 - Math.exp(-dt * 24));
     this.fresh = false;
     this.move(dt, to, base, around, jumped);
+  }
+
+  /** Share of its dip and lean that the springs have room for. A body that is heavy presses its wheels to the road and stops against its springs, softly:
+   * without this the tail rose so far under the brake that both rear tyres hung a hand above the road, and the inner ones in a bend. */
+  private reach(hub: Wheel[]): number {
+    const room = hub[0].travel * 0.5, long = Math.abs(hub[0].center[2]), wide = Math.abs(hub[0].center[0]);
+    const uses = (Math.abs(this.dive.at) * long + Math.abs(this.lateral.at) * wide) / room, fits = 1 / Math.cbrt(1 + uses * uses * uses);
+    return fits + (1 - fits) * Math.max(this.jarred, this.aloft);
   }
 
   /** What no brake can do in one step is a blow: the car stands and the weight goes on. The nose goes down and the tail comes up, or it is tipped over
@@ -200,7 +213,7 @@ export class Car {
     if (!ahead && !side) return;
     this.crash = Math.max(this.crash, Math.min(1, Math.hypot(ahead, side) / 20)); this.struck = Math.sign(ahead) || 0;
     if (!this.tyres) { this.dive.speed += clamp(ahead * 0.085, -1.9, 1.9); this.lateral.speed += clamp(side * 0.07, -1.3, 1.3); }
-    this.nods.speed += clamp(ahead * 0.16, -3.2, 2); this.swayed.speed += clamp(side * 0.16, -2.4, 2.4);
+    this.jarred = 1; this.nods.speed += clamp(ahead * 0.16, -3.2, 2); this.swayed.speed += clamp(side * 0.16, -2.4, 2.4);
   }
   /** As the model says: nothing is added, or what one sees would not be what one drives. */
   private stand(from: VehicleState, to: VehicleState, alpha: number, base: number, side: THREE.Vector3, around: Surroundings): void {
@@ -294,7 +307,10 @@ export class Car {
   private place(out: THREE.Matrix4, i: number, k: number, base: number, lock: number, to: VehicleState, dt: number): void {
     const hub = this.wheels[k], p = this.model.parts[i], fork = this.model.parent[i];
     // The simulation turns every wheel as if it had a 0.35 m radius.
-    this.wheelSpin[k] = -to.wheelSpin * 0.35 / hub.radius; let change = this.wheelSpin[k] - this.turned[k];
+    this.wheelSpin[k] = -to.wheelSpin * 0.35 / hub.radius + this.locked[k];
+    // Held by the handbrake it does not turn, and it does not make up for it afterwards.
+    if (!this.tyres && this.handbrake && hub.center[2] > 0) { this.locked[k] += this.turned[k] - this.wheelSpin[k]; this.wheelSpin[k] = this.turned[k]; }
+    let change = this.wheelSpin[k] - this.turned[k];
     if (this.tyres) change = -this.tread[k] * dt / hub.radius / Math.max(1e-6, Math.min(1, dt * 30));
     else if (Math.abs(change) > 8) { this.turned[k] = this.wheelSpin[k]; change = 0; }
     this.turned[k] += change * Math.min(1, dt * 30);

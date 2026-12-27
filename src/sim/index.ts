@@ -256,9 +256,13 @@ export class Game implements Sim {
       i = s.players.length;
     if (i >= MAX_PLAYERS || this.playerIndex(member.id) >= 0) return false;
     this.roster.set(member.id, member);
-    const own = s.time ? undefined : this.mission.starts?.[i];
     // Whoever comes later comes to a friend who is on his feet, or into the car if they are driving. On the road he would only see them leave.
     const friend = s.time ? (s.players.find((q) => q.health > 0 && q.vehicle !== null) ?? s.players.find((q) => q.health > 0) ?? s.players[0]) : undefined;
+    // A seated friend's position can be underneath a solid table. A late guest
+    // enters at the scene's own free place, and walks to the bench as usual.
+    const scene = friend?.stunt?.kind === 'squeeze' && !s.acts.big?.over ? this.mission.acts?.[s.step]?.big : undefined;
+    const late = (scene?.steps[s.acts.big?.step ?? -1]?.late ?? scene?.late)?.[i];
+    const own = !s.time ? this.mission.starts?.[i] : Array.isArray(late) ? late : undefined;
     const [x, y, z] = own ?? friend?.position ?? this.mission.start;
     const yaw = this.mission.yaw ?? 0,
       side = i % 2 ? 1 : -1;
