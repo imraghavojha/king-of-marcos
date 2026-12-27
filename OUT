@@ -1,0 +1,6 @@
+Machine at fd7d57fc32 of 2026-12-26 08:04, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+{"mission":"06-home-court","crew":1,"seed":1,"ticks":18530,"end":true,"orders":66,"steps":25708,"drops":4,"recovered":0,"floor":1,"vaults":17,"peak":3.3099885844364962}
+{"mission":"07-high-water","crew":1,"seed":1,"ticks":23417,"end":true,"orders":2,"steps":943,"drops":0,"recovered":0,"floor":0,"vaults":53,"peak":0}
+{"mission":"08-command-performance","crew":1,"seed":1,"ticks":17464,"end":true,"orders":4,"steps":2387,"drops":3,"recovered":0,"floor":1,"vaults":79,"peak":1.7315600711955383}
+{"mission":"09-top-down","crew":1,"seed":1,"ticks":20970,"end":true,"orders":6,"steps":979,"drops":3,"recovered":1,"floor":2,"vaults":77,"peak":30.19621304920559}
+{"mission":"10-epiphany","crew":1,"seed":1,"ticks":23364,"end":true,"orders":25,"steps":8864,"drops":0,"recovered":0,"floor":0,"vaults":51,"peak":0}
