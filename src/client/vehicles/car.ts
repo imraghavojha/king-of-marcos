@@ -40,6 +40,7 @@ export class Car {
   private readonly wheels: Wheel[]; private readonly wheelPart: number[]; private readonly drop: number[]; private readonly turned: number[]; private readonly flat: number[];
   private readonly heave = new Spring(); private readonly pitch = new Spring(); private readonly roll = new Spring(); private readonly lateral = new Spring(); private readonly dive = new Spring();
   /** How far whoever sits in it is thrown to the side and forward, radians against the car. */ private readonly swayed = new Spring(); private readonly nods = new Spring();
+  /** 1 after a blow, 0 a second later: only a blow throws a wheel off the road. */ private jarred = 0; /** 1 in the air, eased. */ private aloft = 0;
   /** Height of the middle of the road under it in the last picture. */ private stood = 0; /** What the road is likely to rise until the next one. */ private climbs = 0;
   /** Seconds each window stays down, and how far down it is. */
   private readonly winding: number[]; private readonly wound: number[];
@@ -107,6 +108,7 @@ export class Car {
   /** A blow: how fast it changed its way, m/s, in the car's own frame. The body goes on for a moment, swings back on its springs, and is quiet. */
   jolt(across: number, along: number): void {
     if (this.tyres || this.kind === 'glassBoat') return;
+    this.jarred = Math.max(this.jarred, Math.min(1, Math.hypot(across, along) / 6));
     const [, , lean, dip] = RIDE[this.kind]!; this.lateral.speed += clamp(across, -9, 9) * lean * (this.kind === 'bus' ? 7 : 12); this.dive.speed += clamp(along, -9, 9) * dip * 24;
   }
   puncture(i: number): void { if (!this.tyres) this.flat[i] = 1; }
@@ -183,12 +185,22 @@ export class Car {
     this.stood = base;
     if (this.kind === 'dirtBike' && !this.occupied) this.lateral.at = 0.2;
     // Nose up is a positive turn about x, right side up a positive turn about z.
-    const pitch = clamp(this.pitch.at + this.dive.at, -0.8, 0.8), roll = clamp(this.roll.at + this.lateral.at, -0.9, 0.9);
+    this.jarred = Math.max(0, this.jarred - dt); this.aloft = jumped ? 0 : ease(this.aloft, this.grounded ? 0 : 1, 10, dt);
+    const gives = to.held === undefined && this.kind !== 'glassBoat' && hub.length > 2 ? this.reach(hub) : 1;
+    const pitch = clamp(this.pitch.at + this.dive.at * gives, -0.8, 0.8), roll = clamp(this.roll.at + this.lateral.at * gives, -0.9, 0.9);
     q.setFromAxisAngle(X, pitch); r.setFromAxisAngle(v.set(0, 0, 1), roll); q.multiply(r).premultiply(this.spin);
     this.body.compose(w.set(position.x, base + clamp(this.heave.at, -0.8, 0.8), position.z), q, ONE);
     if (hub.length && this.grounded && to.held === undefined) this.bottom(hub, base, jumped ? 1 : 1 - Math.exp(-dt * 24));
     this.fresh = false;
     this.move(dt, to, base, around, jumped);
+  }
+
+  /** Share of its dip and lean that the springs have room for. A body that is heavy presses its wheels to the road and stops against its springs, softly:
+   * without this the tail rose so far under the brake that both rear tyres hung a hand above the road, and the inner ones in a bend. */
+  private reach(hub: Wheel[]): number {
+    const room = hub[0].travel * 0.5, long = Math.abs(hub[0].center[2]), wide = Math.abs(hub[0].center[0]);
+    const uses = (Math.abs(this.dive.at) * long + Math.abs(this.lateral.at) * wide) / room, fits = 1 / Math.cbrt(1 + uses * uses * uses);
+    return fits + (1 - fits) * Math.max(this.jarred, this.aloft);
   }
 
   /** What no brake can do in one step is a blow: the car stands and the weight goes on. The nose goes down and the tail comes up, or it is tipped over
@@ -200,7 +212,7 @@ export class Car {
     if (!ahead && !side) return;
     this.crash = Math.max(this.crash, Math.min(1, Math.hypot(ahead, side) / 20)); this.struck = Math.sign(ahead) || 0;
     if (!this.tyres) { this.dive.speed += clamp(ahead * 0.085, -1.9, 1.9); this.lateral.speed += clamp(side * 0.07, -1.3, 1.3); }
-    this.nods.speed += clamp(ahead * 0.16, -3.2, 2); this.swayed.speed += clamp(side * 0.16, -2.4, 2.4);
+    this.jarred = 1; this.nods.speed += clamp(ahead * 0.16, -3.2, 2); this.swayed.speed += clamp(side * 0.16, -2.4, 2.4);
   }
   /** As the model says: nothing is added, or what one sees would not be what one drives. */
   private stand(from: VehicleState, to: VehicleState, alpha: number, base: number, side: THREE.Vector3, around: Surroundings): void {
