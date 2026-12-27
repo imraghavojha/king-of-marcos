@@ -9,6 +9,7 @@ import { LETTER_LAYER, signRows } from './parts.ts';
 import { merge, type MeshData } from './mesh.ts';
 import { fracture, masonry, type Fracture } from './fracture.ts';
 import { expected } from './strike.ts';
+import { clearLanding, landingSlabs } from './kellam.ts';
 import { readMeshes } from './mesh-file.ts';
 
 // Meshes tiles away from the main thread. Tiles stay parsed for a while, because neighbours ask for them again.
@@ -87,6 +88,10 @@ export function answer(ask: Exclude<Ask, { kind: 'panels' | 'dress' }>): Omit<Ex
     const inside = ask.kind === 'near' && ask.around, low = ask.kind === 'near' && ask.low;
     if (!cached || (ask.kind !== 'far' && !cached.near)) heroes.set(slug, readMeshes(data, ask.kind === 'far' ? true : inside ? false : 'exterior', low));
     else if (inside && !cached.inside) Object.assign(cached, readMeshes(data, 'interior', low));
+    if (slug === 'jc-kellam' && inside) {
+      const m = heroes.get(slug)?.inside;
+      if (m) for (const panel of landingSlabs) clearLanding(m.position, m.index, m.ranges[panel * 2], m.ranges[panel * 2 + 1], panel);
+    }
   }
   const hero = (c: Context, name: string) => { const m = heroes.get(c.look.hero!)?.[name]; return { mesh: m ?? empty(), origin: c.heroOrigin }; };
   if (ask.kind === 'near') {
