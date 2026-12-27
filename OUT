@@ -1,0 +1,11 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+file:///root/.cache/kom-run/1227-00030106-67457/tree/tools/lab/way-crew.ts:1
+import { play } from './way-nohelp.ts';
+         ^^^^
+SyntaxError: The requested module './way-nohelp.ts' does not provide an export named 'play'
+    at ModuleJob._instantiate (node:internal/modules/esm/module_job:226:21)
+    at async ModuleJob.run (node:internal/modules/esm/module_job:335:5)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+
+Node.js v22.24.0
