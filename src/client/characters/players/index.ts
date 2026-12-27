@@ -31,7 +31,7 @@ import { heatOf, heavesOf, type Alarm } from './alarm.ts';
 import { embersOf, type Embers } from './embers.ts';
 import { frame } from '../../render/uniforms.ts';
 import { render } from '../../render/api.ts';
-import { Gone, hides, HOLDS, parts } from '../../core/near.ts';
+import { Gone, hides, HOLDS, linked, parts } from '../../core/near.ts';
 import { coming, fading, lineLost } from '../../core/absent.ts';
 import type { NetTransport } from '../../core/transport.ts';
 import { B } from './data.ts';
@@ -294,6 +294,7 @@ export class Body {
   private leaves(dt: number, ctx: ClientContext, own: boolean, filmed: boolean, chest: number, head: number): number {
     if (filmed || ctx.film?.active || !ctx.local) { this.gone.clear(); return 0; } const s = this.shown, me = ctx.local, lens = ctx.camera.position;
     if (own) return this.gone.ask('me', inside(chest, head) ? 0 : 9, dt); if (s.state.vehicle !== null || me.state.vehicle !== null || me.state.stance === 'downed') return this.gone.ask('friend', 9, dt);
+    if (linked(s.state, me.state)) return this.gone.ask('friend', inside(chest, head) ? 0 : 9, dt);
     const tall = s.state.stance === 'crouch' ? 1.25 : s.state.stance === 'downed' ? 0.6 : 1.85, up = Math.max(lens.y - s.position[1] - tall, s.position[1] - lens.y, 0), far = Math.hypot(Math.max(0, Math.hypot(lens.x - s.position[0], lens.z - s.position[2]) - 0.26), up);
     return this.gone.ask('friend', far, dt, parts(me).some((part) => hides([lens.x, lens.y, lens.z], part, s.position, tall, me.down?.falls ? 0.4 : 0.26)), HOLDS);
   }
