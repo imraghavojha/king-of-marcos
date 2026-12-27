@@ -86,6 +86,7 @@ export function restless(c: C) {
       return true;
     });
     if (!side) continue;
+    // placed: at most a few centimetres a tick, and `side` above has already asked the ground, the walls and everybody beside him for this very way.
     v.x[i] += X * side * step; v.z[i] += Z * side * step;
     v.y[i] = w.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4);
     v.anim[i] = WALK;
