@@ -119,3 +119,17 @@ test('two at once, as the director may send them: nobody who stands there loses 
     }
   }
 });
+test('whoever is afraid in the moment the band forms gets a place in it when he comes back, and nobody is ever sent to a place that is no number', () => {
+  // On 24 December a levy beside a rider was. He was the only one of his role, the row had been written down without him, and his place was reckoned
+  // from no rows at all: his position became NaN, and that of others after him.
+  for (const [kind, units, afraid] of [...kinds.map((kind) => [kind, men(kind), 1] as const), ['riders', ['cavalry', 'levy'], 1] as const, ['shields', ['crossbowman', 'pavise', 'pavise', 'spearman'], 3] as const]) {
+    const { g } = field({ kind, units, seed: 4 }), a = g.s.army, v = a.view;
+    // Everybody who does the same as the one after the first.
+    units.forEach((unit, i) => { if (unit === units[afraid]) a.panic[i] = 45; });
+    run(g, 12, watch, () => { for (let i = 0; i < v.count; i++) assert.ok(Number.isFinite(v.x[i] + v.y[i] + v.z[i] + a.goX[i] + a.goZ[i]), `${kind}: ${units[i]} is nowhere at ${g.s.time}`); });
+  }
+  const { g } = field({ kind: 'riders', units: ['cavalry', 'levy'], seed: 4 });
+  g.s.army.panic[1] = 45;
+  run(g, 4, watch);
+  assert.ok(band(g)?.formed && (band(g)!.state as { row: number[] }).row.includes(1), 'the levy is in the row');
+});

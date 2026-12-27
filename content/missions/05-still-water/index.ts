@@ -1,13 +1,17 @@
+import { voices } from './lines.ts';
 import type { Action, Beat, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { mark, since } from '../06-home-court/host.ts';
-import { along, areas, pocket, STRINGS, WET, walk, bearing, BELLS, COAT, FLOOR, hall, HALL, MID, start, yaw } from './places.ts';
+import { along, areas, pocket, STRINGS, WET, walk, bearing, BELLS, COAT, FLOOR, HALF, hall, HALL, inHall, MID, start, yaw } from './places.ts';
 import { allSilent, asks, bells, byWater, deep, drift, fade, follow, gates, gather, LIT, lost, nextBell, people, search, seeks, silent, turn, wells } from './quiet.ts';
-import { boards, door, keepers, knock, open, watches, wayDoor } from './choir.ts';
-import { breaths, forgotten, goesUnder, knocks, over, wayDown } from './house.ts';
+import { below, pipes, trails } from './pit.ts';
+import { boards, door, DOOR, keepers, knock, open, watches, wayDoor } from './choir.ts';
+import { breaths, COIL, forgotten, goesUnder, knocks, over, wayDown } from './house.ts';
 import { busy } from './hands.ts';
+import { pulls, SUNK } from './pulled.ts';
 import { BESIDE, call, calls, isIn, ROAD, talks } from './call.ts';
 import { asksUs, home, LEVER, meanwhile, rides, wants, wayUp } from './cable.ts';
+import { alongside, behindThem } from './reeds.ts';
 import { across, breaks, reedmen, rotten, strings, swimmer, wayWalk } from './walk.ts';
 import { bandstand, big, building, course, wayOut } from './room.ts';
 import { cloakroom, wears, coat, COUNTER, CRUMBS, cups, CUP, disguise, emptied, flock, GRASS, GUEST, lesson, LINE, POOL, RACK, RING, BOTTLES, SHUTTER, skipper, sounding, TEACHER, ticket, turtles, WAITER, WAY } from './life.ts';
@@ -18,9 +22,12 @@ import { busy as speaking, hint, say, told, when } from './talk.ts';
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 /** Not an event: something that lives while its act runs. */
-const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { for (const part of parts) part(c); busy(c); return false; }, actions: [] });
+const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { for (const part of parts) part(c); pulls(c); busy(c); return false; }, actions: [] });
 const crew = (c: C) => Math.min(4, Math.max(1, c.players.length));
 const once = (key: string, run: (c: C) => void) => (c: C) => { if (mark(c, key)) run(c); };
+
+// The fixed doorway only leads the view while the whole crew is still outside.
+const [doorX, , doorZ] = inHall(DOOR);
 
 // ---- Before the water
 /** One stroke, every twenty seconds. It comes from the hall. */
@@ -71,17 +78,29 @@ const inHall_ = [
 ];
 
 // ---- On the water
-/** A lamp on the last bank, and an old man beside it. */
+/** The last bank is in sight before the boardwalk ends. Its keeper is already beside his lamp. */
 const keeper = once('keeper', (c) => c.act({ spawn: { unit: 'lantern', at: [585.4, -36.7, -152.6], group: 'keeper', pose: 'spectate', wakes: 'hurt', fixed: true, yaw: 0.6, contingent: 'lantern' } }));
 
 export default {
-  id: '05-still-water',
+  id: '05-still-water', voices,
   day: 3,
   contingent: 'lantern',
   // Everything here is about noise, and what noise calls. Nobody rings.
   phone: false,
   start,
   yaw,
+  approach(act, position, _player, snapshot) {
+    if (act !== 'hall' && act !== 'coats') return null;
+    const [x, y, z] = inHall(position);
+    if (Math.abs(x - doorX) > 29 || y < FLOOR - 1.4 || y > FLOOR + 4 || z <= doorZ + 0.05 || z > 12) return null;
+    if (snapshot.told?.some((s) => s.id === 'hall/listen') || snapshot.players.some((p) => {
+      const [a, h, d] = inHall(p.position);
+      return Math.abs(a - MID) < HALF && Math.abs(h - FLOOR) < 1.4 && d <= doorZ && d > -6.1;
+    })) return null;
+    // Sight along the bank first, then through the opening as the player turns.
+    const turn = Math.max(0, 1 - Math.abs(x - doorX) / 6);
+    return { at: hall(doorX, FLOOR + 1.32, doorZ + 0.25 - 3 * turn), pull: 0.48, wider: 6, back: -0.45 };
+  },
   areas,
   under: WET,
   course,
@@ -91,13 +110,14 @@ export default {
     { weather: 'fog', hour: 7.1 },
     { vehicle: 'glassBoat', tag: 'glass', at: 'boat', yaw: bearing },
     { throttle: 'glass', enabled: false },
-    ...['bell0', 'bell1', 'bell2', 'pull0', 'pull1', 'pull2', 'follower', 'taken', 'hood', 'flap', 'ferry', 'others', 'shutter', 'crumbs', 'flock', 'cowl', 'line', 'cup', 'coat', 'skiff', 'ring', 'knock', 'swimmer', 'grate', 'lever', ...STRINGS.map((_, i) => 'string' + i)].map((id): Action => ({ setProp: id, active: false })),
+    ...['bell0', 'bell1', 'bell2', 'pull0', 'pull1', 'pull2', 'follower', 'taken', 'hood', 'flap', 'ferry', 'others', 'shutter', 'crumbs', 'flock', 'cowl', 'line', 'cup', 'coat', 'skiff', 'ring', 'knock', 'swimmer', 'grate', 'pipe0', 'pipe1', 'pipe2', 'sleeper', 'reedman0', 'reedman1', 'reedman2', 'reedman3', 'lever', ...SUNK, ...STRINGS.map((_, i) => 'string' + i)].map((id): Action => ({ setProp: id, active: false })),
     { reward: 'crossbow', at: 'booth' },
     // What is left of a New Year's party that went swimming.
     ...BOTTLES.map((at): Action => ({ reward: 'bottle', at })),
   ],
   props: [
     { id: 'bandstand', at: 'stand', via: 'shot', actions: [] },
+    ...SUNK.map((id) => ({ id, at: [0, -900, 0] as Vec3, via: 'shot' as const, actions: [] })),
     // Shut until somebody knocks in a wet coat.
     { id: 'door', at: 'hillDoor', via: 'vehicle', actions: [] },
     { id: 'boards', at: hall(32.2, 1.2, 3.5), via: 'vehicle', actions: [] },
@@ -118,7 +138,13 @@ export default {
     // In the empty cabin of the sky ride: the brake.
     { id: 'lever', at: LEVER, via: 'use', radius: 1.5, repeat: true, actions: [] },
     // The theatre: what holds her foot in the last box.
-    { id: 'grate', at: pocket(2, 0.6, 0.6), via: 'use', radius: 2.6, work: 14, actions: [] },
+    { id: 'grate', at: pocket(2, 0.6, 0.6), via: 'use', radius: 2.6, work: 11, actions: [] },
+    // The pipe she knocks on. It runs through all three boxes and ends in front of the first row.
+    ...[0, 1, 2].map((i) => ({ id: 'pipe' + i, at: pocket(i, i === 1 ? 1 : -1, 1), via: 'use' as const, radius: 2.2, repeat: true, actions: [] })),
+    /** The four beside the boardwalk, for the stage. */
+    ...STRINGS.map((_, i) => ({ id: 'reedman' + i, at: walk(STRINGS[i], 4.3).at, via: 'shot' as const, actions: [] })),
+    /** Where its back is. Not to be touched. */
+    { id: 'sleeper', at: COIL, via: 'shot', actions: [] },
     /** She who has been knocking. Not to be touched: where she is. */
     { id: 'swimmer', at: pocket(2), via: 'shot', actions: [] },
     ...STRINGS.map((s, i) => ({ id: 'string' + i, at: walk(s - 0.5, i % 2 ? -0.8 : 0.8, -38).at, via: 'use' as const, radius: 1.9, work: 3, actions: [] })),
@@ -242,7 +268,9 @@ export default {
       quiet: true,
       arrive: [cue('sky/opens'), cue('house/opens')],
       beats: [
-        alive('house', when('box', (c) => c.counters['house/found'] === undefined && [0, 1, 2, 3].some((i) => since(c, `air/${i}/0`) > 1.5), { fresh: 5 }), people, bells, turtles, drift, deep, wells, goesUnder, over, breaths, knocks),
+        alive('house', when('box', (c) => c.counters['house/found'] === undefined && [0, 1, 2, 3].some((i) => since(c, `air/${i}/0`) > 1.5), { fresh: 5 }), people, bells, turtles, drift, pipes, (c) => deep(c, below), trails, wells, goesUnder, over, breaths, knocks,
+          // They stand at their strings before the current has brought anybody there.
+          (c) => { if (since(c, 'house/current') > 0.5) reedmen(c); }),
       ],
       nudge: (c) => (c.counters['house/found'] === undefined ? hint(c, 'idleHouse') : c.counters.trident === undefined ? hint(c, 'iron') : undefined),
       settle: [cue('sky/closes')],
@@ -258,7 +286,7 @@ export default {
       quiet: true,
       arrive: [cue('sky/closes'), cue('walk/begins'), { reward: 'heal', at: walk(1).at }, { checkpoint: true }],
       beats: [
-        alive('reeds', when('walk', (c) => c.players.some((p) => p.health > 0 && along(p.position).off < 3 && along(p.position).s < STRINGS[3]), { fresh: 99 }), forgotten, reedmen, strings, rotten, breaks, swimmer, herons),
+        alive('reeds', when('walk', (c) => c.players.some((p) => p.health > 0 && along(p.position).off < 3 && along(p.position).s < STRINGS[3]), { fresh: 99 }), forgotten, reedmen, alongside, strings, rotten, breaks, behindThem, swimmer, herons, keeper),
       ],
       nudge: (c) => hint(c, 'idleWalk'),
       settle: [cue('walk/gone')],

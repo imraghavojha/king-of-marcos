@@ -183,7 +183,7 @@ function after(f: Frame) {
   for (const [i, p] of ([[-392, 31.9, 8], [-396, 31.9, 17], [-393, 31.9, 26], [-402, 31.9, 14]] as Vec3[]).entries()) f.put('far/fire/roof' + i, 'torchFire', p, { size: 4.4 + 1.4 * Math.sin(i * 2 + f.t * 0.6), far: 330 });
   const ground = (p: Vec3): Vec3 => [p[0], p[1] + 0.06, p[2]];
   // Twelve books out of a slot in a wall, in a bag that is meant for ten.
-  for (let i = 0; i < 12; i++) f.put('fire/book' + i, i % 3 ? 'cover' : 'ledger', ground([BAGS[0] + 0.42 * (i % 4) - 0.6, BAGS[1] + 0.07 * Math.floor(i / 4), BAGS[2] + 0.3 * Math.floor(i / 4) - 0.3]), { yaw: i * 0.7, size: 0.7, ground: i < 4, far: 60 });
+  for (let i = 0; i < 12; i++) f.put('fire/book' + i, i % 3 ? 'cover' : 'ledger', ground([BAGS[0] + 0.42 * (i % 4) - 0.6, BAGS[1] + 0.07 * Math.floor(i / 4), BAGS[2] + 0.3 * Math.floor(i / 4) - 0.3]), { yaw: i * 0.7, size: 0.7, ground: true, far: 60 });
   f.put('fire/campLamp', 'lamp', ground([BAGS[0] + 0.9, BAGS[1], BAGS[2] + 0.9]), { ground: true });
   f.light('fire/campLight', f.at(BAGS, 0.9, 0.7, 0.9), 70 * wild(f.t, 8), 8, 0xffa54a, 160);
   if (!f.is('names', 'complete') || f.age('alkek/still') < 0.15) return;

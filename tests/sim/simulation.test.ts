@@ -64,7 +64,8 @@ test('stairs, vault and mantle respect headroom, ladder climbs and water slows',
     const g = new Game(config(), { buildings: [building(wall([0, height / 2, -1.5], [2, height / 2, 1]))] });
     advance(g, 1, frame(height > 0.4 ? B.jump : 0, 1));
     if (height > 0.4) assert.equal(g.s.players[0].motion?.action, height > 1 ? 'climb' : 'vault');
-    if (height > 0.4) advance(g, 16);
+    // He pulls himself up as a man does, with both hands: a wall of 1.7 m takes a second and not half of one.
+    if (height > 0.4) for (let t = 0; t < 40 && g.s.players[0].position[1] < height - 0.01; t++) advance(g, 1);
     else for (let t = 0; t < 30 && g.s.players[0].position[1] < height - 0.01; t++) advance(g, 1, frame(0, 1));
     assert.ok(Math.abs(g.s.players[0].position[1] - height) < 0.01);
   }
@@ -128,7 +129,10 @@ test('support graph collapses a roof, crushes a soldier and changes paths', () =
   g.world.damage(g, 0, 200, [0, 0, -1], [0, 1, -3]);
   f.update(g.world, 0, 0, 0);
   assert.notDeepEqual(first, f.cost);
-  assert.ok(g.events.some((e) => e.type === 'collapse' && e.panels[0] === 1));
+  let fell = false;
+  // He stays where he is. Whoever walks has time to get out from under it.
+  for (let i = 0; i < 70; i++) { g.s.army.view.z[0] = -5; g.tick(); fell ||= g.events.some((e) => e.type === 'collapse' && e.panels[0] === 1); }
+  assert.ok(fell);
   assert.equal(g.s.kills, 1);
   assert.equal(g.world.blocked(0, 0, -3, 0.3, 1.7), false);
 });
@@ -377,7 +381,13 @@ test('pickup throws levy but nearly stops at a braced spear', () => {
     if (unit === 'levy')
       assert.ok(g.events.some((e) => e.type === 'soldierDeath' && e.cause === 'vehicle' && e.impulse[1] > 5));
     // The spear breaks on it. A little of its speed is left, see vehicles.ts.
-    else assert.ok(g.s.vehicles[0].speed <= 4 && g.events.some((e) => e.type === 'mission' && e.phase === 'spear/breaks'));
+    else {
+      assert.ok(g.events.some((e) => e.type === 'mission' && e.phase === 'spear/breaks'));
+      // With tyres it loses it over half a second and not at once.
+      let least = 99;
+      for (let i = 0; i < 20; i++) { advance(g, 1); least = Math.min(least, g.s.vehicles[0].speed); }
+      assert.ok(least <= 5, String(least));
+    }
   }
 });
 test('co-op scales future waves and does not multiply bosses or fixed spawns', () => {

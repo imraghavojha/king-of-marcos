@@ -21,7 +21,7 @@ export const sold = (c: C) => Math.min(RELICS - 1, c.counters['relic/sold'] ?? 0
 function relics(c: C) {
   const [t, n] = round(c, 'relic', SALE), { counters } = c;
   if (!over(c, 'relic') && spoiled(c, 'relics', RUG)) { mark(c, 'relic/over'); tell(c, 'relic/folds'); }
-  if (over(c, 'relic')) { if (c.counters['relics/fight'] === undefined) leave(c, 'relics', [[-226, -24.2, 676], [-240, -24, 672]], 4.2); else rise(c, 'relics'); return; }
+  if (over(c, 'relic')) { if (c.counters['relics/fight'] === undefined) leave(c, 'relics', [[-214, -24.4, 691], [-240, -24.2, 694], [-262, -24.45, 694]], 4.2); else rise(c, 'relics'); return; }
   if (t > 25 && (counters['relic/sold'] ?? 0) <= n) { counters['relic/sold'] = n + 1; c.act({ signal: 'relic/sold' }); }
   play(c, 'relics', 0, [[0, 'shout', by(RUG, 0, -1.3), by(RUG, 3, 8)], [6, 'point', undefined, RUG], [13, 'talk', undefined, by(RUG, 0, 2)], [20, 'salute', undefined, by(RUG, 0, 2)], [25, 'tend', undefined, RUG]], t);
   // The two of them take turns. The one who has bought something kneels in the snow with it.
@@ -112,7 +112,7 @@ export function market4(c: C) {
     // Whoever is set down later in the evening finds what is left of them.
     if (!['market', 'reader', 'place', 'shot'].includes(c.id)) {
       const g = host(c);
-      for (const group of GROUPS) { mark(c, { relics: 'relic', boots: 'boots', seat: 'seat' }[group] + '/over'); for (const i of cast(c, group)) g.runtime.retire(g.s.army.view.id[i]); }
+      for (const group of GROUPS) { mark(c, { relics: 'relic', boots: 'boots', seat: 'seat' }[group] + '/over'); for (const i of cast(c, group)) g.runtime.retire(g.s.army.view.id[i], true); }
       mark(c, 'knots/gives');
       mark(c, 'knots/kept');
       c.counters['knots/way'] = 1e4;

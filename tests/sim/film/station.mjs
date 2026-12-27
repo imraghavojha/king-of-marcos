@@ -17,7 +17,7 @@ export default defineConfig({ define: { __SIM_BUILD__: '"film"' }, server: { hea
 process.env.GAME_ROOT = copy;
 process.env.GAME_CACHE = `${copy}/.cache`;
 const { open } = await import('../../../tools/bench/page.mjs');
-const session = await open({ query: `play&mission=${mission}&tier=${tier}&seed=5`, size: '1280x720' });
+const session = await open({ query: `play&mission=${mission}&tier=${tier}&seed=5${process.env.QUERY ?? ''}`, size: '1280x720' });
 try {
   if (!(await session.page.evaluate('!!window.__game'))) throw new Error('The game did not start: ' + session.errors().join('\n'));
   const video = await session.page.evaluate(`(async () => {

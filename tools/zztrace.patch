@@ -1,0 +1,38 @@
+diff --git a/src/client/lab/index.ts b/src/client/lab/index.ts
+index a753352d3b..1b9455de96 100644
+--- a/src/client/lab/index.ts
++++ b/src/client/lab/index.ts
+@@ -190,7 +190,7 @@ export class Lab {
+     this.frames.push({ every, cpu });
+     if (this.frames.length > 900) this.frames.splice(0, 300);
+     if (this.filming && ++this.pictures % 9 === 0) this.anatomy.look(this.game!.ctx, this.game!.modules, this.tick);
+-    if (this.filming) this.film.push([performance.now(), this.tick, every, cpu, ...this.witness(), ...this.sharp()]);
++    if (this.filming) this.film.push([performance.now(), this.tick, every, cpu, ...this.witness(), ...this.sharp(), ...this.traceEye()]);
+     this.panel?.draw();
+   }
+   /** Siege engines are soldiers to the simulation, so no wall stops the camera there. Rough boxes: trebuchet, ballista, ram, tower, mantlet. */
+@@ -210,6 +210,12 @@ export class Lab {
+     return [lean?.lean.share ?? full?.scale ?? 0, full?.gpu.total ?? 0];
+   }
+   /** Where the lens is, and whether it can see the player. */
++  private traceEye() {
++    const { camera, local } = this.game!.ctx, down = local?.down;
++    return [camera.rotation.y,camera.rotation.x,camera.fov,camera.near,
++      ...local?.position ?? [0,0,0],...down?.head ?? [0,1.6,0],...down?.hips ?? [0,1,0],
++      +(down?.falls??false),local?.state.floored??0];
++  }
+   private witness(): number[] {
+     const { ctx } = this.game!, { x, y, z } = ctx.camera.position, me = ctx.local, world = this.level?.world, scene = ctx.film?.active ? 1 : 0;
+     let hidden = 0;
+diff --git a/tools/lab/film.ts b/tools/lab/film.ts
+index ef6a2c7f1a..576e0df3ec 100644
+--- a/tools/lab/film.ts
++++ b/tools/lab/film.ts
+@@ -136,6 +136,7 @@ async function finish(out: string, { mission, id, tier, alone, taken, p }: Kept)
+   // The five seconds in which it was slowest, which an average hides.
+   const slowest = Array.from({ length: Math.max(1, Math.ceil(long / 5)) }, (_, i) => { const mine = rows.slice(1).filter((r) => Math.floor((r.at - rows[0].at) / 5000) === i).map((r) => r.every).sort((a, b) => a - b); return { at: i * 5, most: mine.length > 20 ? mine[Math.floor(mine.length * 0.95)] : 0 }; }).reduce((a, b) => (b.most > a.most ? b : a));
+   writeFileSync(join(out, 'FILM.md'), text);
++  writeFileSync(join(out, 'trace-eye.json'),JSON.stringify(taken.rows.slice(start,last<0?undefined:last+1)));
+   writeFileSync(join(out, 'film.json'), JSON.stringify({ mission, report: id, build: taken.build, tier, size, apart: taken.apart, from: p.from, to: p.to, seconds: long, alone, frames: { clock: 'draw-end', over33: every.filter((e) => e > 33).length, p99: at(0.99), perSecond: every.length / long, half: at(0.5), most: at(0.95), long: every.filter((e) => e > 50).length, pace, slowest }, resolution: sharpAt, timing: rows.slice(1).map((r) => [+r.every.toFixed(3), +r.cpu.toFixed(3), +r.loop!.toFixed(3)]), bodies, worst, ...(p.steps && { steps: p.steps.map((x) => ({ id: x.id, at: when(x.from), seconds: (x.to - x.from) / 30, seen: x.seen })) }), faults: list, errors: taken.errors, crashed: taken.crashed, stills, moments: p.moments, rows: rows.map((r) => [+((r.at - rows[0].at) / 1000).toFixed(3), r.tick, ...r.eye.map((v) => +v.toFixed(3)), +r.yaw.toFixed(4), +r.pitch.toFixed(4), +r.scene, ...(r.scale === undefined ? [] : [+r.scale.toFixed(3), +(r.chip ?? 0).toFixed(1)])]) }));
+   // Who stood in the picture, and where he stood about. Played again without a screen, with the camera of the film. Nothing here may cost the film.
+   const crowd = await import('./blocked.ts').then(async (b) => { const g = await b.replay(id); return [...b.spots(g), ...(g.lost !== null ? [`Not looked at after ${clock(g.lost)} of the game: it goes on differently there.`] : [])]; }).catch((error) => [`Could not be found out: ${String(error).split('\n')[0]}`]);

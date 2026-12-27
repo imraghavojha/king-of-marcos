@@ -9,7 +9,7 @@ import { cloth, clothGoal, hanging, helper, ROLLS, rolls } from './cloth.ts';
 import { apart, banner, ROUND, roundGoal, signing, climbers, curious, dazed, empty, guard, hospital, rubble, run, runners, sewers, sidestep, tables } from './people.ts';
 import { open } from './floors.ts';
 import { forget, host, mark, since } from '../06-home-court/host.ts';
-import { lines } from './lines.ts';
+import { lines, voices } from './lines.ts';
 import { calm, voiced } from './voice.ts';
 import { CHAIR, life, things } from './life.ts';
 import { door, doorGoal, heard, mast, opened, roofGoal, hush, sleepers, spoken, talk as aboveTalk } from './above.ts';
@@ -133,7 +133,7 @@ const always = [...tower, ...talk, alive('apart', apart), alive('dazed', dazed)]
 export default {
   // Nobody rings in there: half of the way down is somebody holding his breath.
   phone: false,
-  id: '09-top-down', day: 7, contingent: 'guild', start, starts, yaw: START_YAW, areas, structures, course, ladders,
+  id: '09-top-down', voices, day: 7, contingent: 'guild', start, starts, yaw: START_YAW, areas, structures, course, ladders,
   objectives: [],
   setup: [
     { weather: 'overcast', hour: 9.2 }, { collapse: building, panels: OPEN }, cue('roof/wind'), cue('roof/flags'),
@@ -265,7 +265,8 @@ export default {
       region: ['upper'],
       enter: 'done',
       quiet: true,
-      beacon: (c) => across(c),
+      // Once it falls there is nothing left to reach. Let them watch without calling them back to the lip.
+      beacon: (c) => since(c, 'lean/goes') >= 0 ? null : across(c),
       beats: always,
       settle: [],
       done: () => false,
@@ -307,10 +308,8 @@ export default {
       enter: 'done',
       beacon: liftGoal,
       pressure: { limit: 6, mobs: false, specials: false, every: [16, 24], rest: [18, 28], mix: ropes },
-      beats: [
-        ...always,
-        { id: 'late', when: (c) => since(c, 'stairs/gone') > 5 && !riding(c), actions: [{ send: ['manAtArms', 'levy', 'spearman', 'levy'], from: 'six' }] },
-      ],
+      // Whoever comes after them down the stairs does not wait for room: shaft.ts.
+      beats: always,
       nudge: (c) => (riding(c) ? undefined : [lines.idleLift]),
       settle: [],
       done: (c) => arrived(c) || (!riding(c) && c.counters['lift/ready'] === undefined && stays(c, 4, 6)),
@@ -361,7 +360,8 @@ export default {
         // There is nobody left to carry, or nobody who would let them.
         { id: 'nobody', when: (c) => since(c, 'ward/shot') >= 0 || since(c, 'pact/broken') > 1 || (c.elapsed > 1 && !pact(c)), actions: [{ goto: 'out' }] },
       ],
-      nudge: () => [lines.last],
+      // Not once he is on somebody's back.
+      nudge: (c) => (c.person('last')?.mode === 'carry' ? undefined : [lines.last]),
       settle: [],
       done: carried,
     },

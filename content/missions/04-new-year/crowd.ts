@@ -4,6 +4,7 @@ import { BLOCKS, blockAt, blockCentre, bowl, east, local } from './places.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { RING, ringed } from './camp.ts';
 import { lines } from './lines.ts';
+import { pose } from '../../../src/sim/roles.ts';
 
 // Four thousand feet and seven opinions. Everything is kept in counters, so a checkpoint restores the mood as well.
 /** Faces the field from the west. */
@@ -297,7 +298,13 @@ function pulled(ctx: MissionContext) {
       continue;
     }
     ctx.act({ signal: 'marshal/' + k });
-    for (let i = 0; i < v.count; i++) if (army.group[i] === group && army.hp[i] > 0) ctx.retire(v.id[i]);
+    // Those at their posts go down among the people behind them. Whoever has come down into the ring runs, like everybody else down there.
+    for (let i = 0; i < v.count; i++) {
+      if (army.group[i] !== group || !(army.hp[i] > 0)) continue;
+      const [x, , z] = local([v.x[i], v.y[i], v.z[i]]);
+      if (x < -39.4 && Math.abs(Math.abs(z - 26.5 - (k - 3) * 13) - 3.4) < 1.6) ctx.retire(v.id[i]);
+      else pose(host(ctx), i, 'flee');
+    }
   }
 }
 /** Everybody goes home at once. South end first, because that is where the mast is. */

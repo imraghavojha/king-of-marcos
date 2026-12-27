@@ -1,12 +1,15 @@
 import { loadCityTile } from '../../../shared/city-load.ts';
 import { releaseBytes } from '../../core/bytes.ts';
-import type { Vec3 } from '../../../shared/types.ts';
+import type { TierName, Vec3 } from '../../../shared/types.ts';
 import { buildDress, buildFar, buildMeshes, contextOf, type Context, type Near } from './facade.ts';
-import type { PanelSpec } from './chunks.ts';
+import { cutPanel, type Chunk, type PanelSpec } from './chunks.ts';
 import type { Dress } from './occupation.ts';
 import { readLooks } from './look.ts';
 import { LETTER_LAYER, signRows } from './parts.ts';
 import { merge, type MeshData } from './mesh.ts';
+import { fracture, masonry, type Fracture } from './fracture.ts';
+import { expected } from './strike.ts';
+import { clearLanding, landingSlabs } from './kellam.ts';
 import { readMeshes } from './mesh-file.ts';
 
 // Meshes tiles away from the main thread. Tiles stay parsed for a while, because neighbours ask for them again.
@@ -14,13 +17,13 @@ import { readMeshes } from './mesh-file.ts';
 export type Ask =
   | { kind: 'far'; tiles: [name: string, data: ArrayBuffer][]; heroes: [string, ArrayBuffer][]; origin: Vec3 }
   | { kind: 'mid'; tile: string; data: ArrayBuffer | null; heroes: [string, ArrayBuffer][]; origin: Vec3; gone: [number, number[]][]; army: [number, Dress][] }
-  | { kind: 'near'; tile: string; data: ArrayBuffer | null; heroes: [string, ArrayBuffer][]; id: number; around: Near | null; broken: number[]; army?: Dress }
-  | { kind: 'panels'; tile: string; data: ArrayBuffer | null; id: number; panels: number[] }
+  | { kind: 'near'; tile: string; data: ArrayBuffer | null; heroes: [string, ArrayBuffer][]; id: number; around: Near | null; low?: boolean; broken: number[]; army?: Dress; precut?: TierName; cutsOnly?: boolean }
+  | { kind: 'panels'; tile: string; data: ArrayBuffer | null; id: number; panels: number[]; breachSeed?: number }
   /** Only what the army leaves on the houses of a tile. */
   | { kind: 'dress'; tile: string; data: ArrayBuffer | null; army: [number, Dress][] };
 /** `slots` gives building and level for every vertex. `signs` lists the first vertex of each sign and its words. */
 export interface Sent extends MeshData { slots: Uint16Array; signs: [number, string][]; /** Per building of a tile: where each of its panels lies in the index. */ parts?: Map<number, Uint32Array> }
-export type Reply = { ask: number; dress: Sent; /** Panels that make room for it, by building. */ away: [number, number[]][] } | { ask: number; origin: Vec3; solid: Sent; glass: Sent; inside: Sent | null } | { ask: number; specs: PanelSpec[] } | { ask: number; missing: true } | { ask: number; error: string };
+export type Reply = { ask: number; cuts: Fracture[] } | { ask: number; dress: Sent; /** Panels that make room for it, by building. */ away: [number, number[]][] } | { ask: number; origin: Vec3; solid: Sent; glass: Sent; inside: Sent | null; cuts?: Fracture[] } | { ask: number; specs: PanelSpec[]; chunks?: Chunk[] } | { ask: number; missing: true } | { ask: number; error: string };
 
 const tiles = new Map<string, Map<number, Context>>();
 const heroes = new Map<string, Record<string, MeshData>>();
@@ -66,7 +69,7 @@ function specs(ask: Extract<Ask, { kind: 'panels' }>): PanelSpec[] | null {
   if (!c) return null;
   const side = (i: number) => { const l = c.skins[i]; return { layer: l?.layer ?? 10, tint: l?.tint ?? [0.4, 0.36, 0.3] as const }; };
   const slabs = c.building.panels.filter((p) => p.kind === 'floor' && p.storey === 0).map((p) => ({ x: p.center[0], z: p.center[2], cos: Math.cos(p.yaw), sin: Math.sin(p.yaw), w: p.half[0], d: p.half[2], top: p.center[1] + p.half[1] }));
-  return ask.panels.map((i) => { const p = c.building.panels[i]; return { build: p.build, kind: p.kind, center: p.center, half: p.half, yaw: p.yaw, pitch: p.pitch, mass: p.mass, outline: p.outline, opening: p.opening, outer: side(c.meta[i * 4]), inner: side(c.meta[i * 4 + 1]), slabs }; });
+  return ask.panels.map((i) => { const p = c.building.panels[i]; return { hero: c.look.hero, build: p.build, kind: p.kind, center: p.center, half: p.half, yaw: p.yaw, pitch: p.pitch, mass: p.mass, outline: p.outline, opening: p.opening, outer: side(c.meta[i * 4]), inner: side(c.meta[i * 4 + 1]), slabs }; });
 }
 
 export function clearCache() { tiles.clear(); heroes.clear(); }
@@ -82,9 +85,13 @@ export function answer(ask: Exclude<Ask, { kind: 'panels' | 'dress' }>): Omit<Ex
   // The skyline visits every landmark. Decode interiors only when the player approaches.
   for (const [slug, data] of ask.heroes) {
     const cached = heroes.get(slug);
-    const inside = ask.kind === 'near' && ask.around;
-    if (!cached || (ask.kind !== 'far' && !cached.near)) heroes.set(slug, readMeshes(data, ask.kind === 'far' ? true : inside ? false : 'exterior'));
-    else if (inside && !cached.inside) Object.assign(cached, readMeshes(data, 'interior'));
+    const inside = ask.kind === 'near' && ask.around, low = ask.kind === 'near' && ask.low;
+    if (!cached || (ask.kind !== 'far' && !cached.near)) heroes.set(slug, readMeshes(data, ask.kind === 'far' ? true : inside ? false : 'exterior', low));
+    else if (inside && !cached.inside) Object.assign(cached, readMeshes(data, 'interior', low));
+    if (slug === 'jc-kellam' && inside) {
+      const m = heroes.get(slug)?.inside;
+      if (m) for (const panel of landingSlabs) clearLanding(m.position, m.index, m.ranges[panel * 2], m.ranges[panel * 2 + 1], panel);
+    }
   }
   const hero = (c: Context, name: string) => { const m = heroes.get(c.look.hero!)?.[name]; return { mesh: m ?? empty(), origin: c.heroOrigin }; };
   if (ask.kind === 'near') {
@@ -99,7 +106,15 @@ export function answer(ask: Exclude<Ask, { kind: 'panels' | 'dress' }>): Omit<Ex
       if (!made) for (const p of ask.broken) sent.index.fill(0, sent.ranges[p * 2], sent.ranges[p * 2] + sent.ranges[p * 2 + 1]);
       return sent;
     };
-    return { origin: made ? c.origin : c.heroOrigin, solid: pick('solid'), glass: pick('glass'), inside: ask.around ? pick('inside') : null };
+    const solid = pick('solid'), origin = made ? c.origin : c.heroOrigin, cuts: Fracture[] = [];
+    const nearStrike = c.look.hero && expected(c.look.hero);
+    if (ask.precut && nearStrike) {
+      for (const [i,p] of c.building.panels.entries()) if (masonry(p) && nearStrike(p) && standing[i]) {
+        const cut = fracture(solid,origin,p,i,ask.precut);
+        if (cut) cuts.push(cut);
+      }
+    }
+    return { origin, solid, glass: pick('glass'), inside: ask.around ? pick('inside') : null, cuts };
   }
   const contexts: Context[] = [];
   if (ask.kind === 'mid') { const t = open(ask.tile, ask.data); if (!t) return null; contexts.push(...t.values()); } else for (const [name, data] of ask.tiles) contexts.push(...open(name, data)!.values());
@@ -116,13 +131,29 @@ export function answer(ask: Exclude<Ask, { kind: 'panels' | 'dress' }>): Omit<Ex
 
 if (typeof self !== 'undefined') self.onmessage = ({ data: { ask, body } }: MessageEvent<{ ask: number; body: Ask }>) => {
   try {
-    if (body.kind === 'panels') { const found = specs(body); postMessage((found ? { ask, specs: found } : { ask, missing: true }) satisfies Reply); return; }
+    if (body.kind === 'panels') {
+      const found = specs(body);
+      // The crane tears through the roll door, furniture and partitions in one
+      // step. Cut these here, keeping the large sheets and leaving grit to dust.
+      const chunks = body.breachSeed !== undefined && found?.length === 1
+        ? cutPanel(found[0], body.breachSeed, 0.5).filter(c => c.shape !== 'crumb' && Math.max(c.w, c.h, c.d) >= 0.14)
+        : undefined;
+      postMessage((found ? { ask, specs: found, chunks: chunks?.length ? chunks : undefined } : { ask, missing: true }) satisfies Reply);
+      return;
+    }
     if (body.kind === 'dress') { const made = dressed(body); if (!made) { postMessage({ ask, missing: true } satisfies Reply); return; } const { dress: d } = made; postMessage({ ask, ...made } satisfies Reply, { transfer: [d.position, d.normal, d.uv, d.tint, d.info, d.index, d.slots].map((a) => a.buffer) as ArrayBuffer[] }); return; }
     const made = answer(body);
     // Message buffers are transferred, and the decoded arrays own their bytes.
     for (const [, bytes] of body.heroes) releaseBytes(bytes);
     if (!made) { postMessage({ ask, missing: true } satisfies Reply); return; }
+    if (body.kind === 'near' && body.cutsOnly) {
+      const cuts = made.cuts ?? [];
+      const buffers = cuts.flatMap(m => [m.position, m.normal, m.uv, m.tint, m.info, m.index].map(a => a.buffer));
+      postMessage({ ask, cuts } satisfies Reply, { transfer: buffers as ArrayBuffer[] });
+      return;
+    }
     const move = [made.solid, made.glass, made.inside].flatMap((m) => (m ? [m.position, m.normal, m.uv, m.tint, m.info, m.index, m.slots].map((a) => a.buffer) : []));
+    for (const m of made.cuts ?? []) for (const a of [m.position,m.normal,m.uv,m.tint,m.info,m.index]) move.push(a.buffer);
     // Hero meshes are kept for next time, so only freshly merged arrays may move.
     postMessage({ ask, ...made } satisfies Reply, { transfer: [...new Set(move)] as ArrayBuffer[] });
   } catch (error) { postMessage({ ask, error: String((error as Error).stack ?? error) } satisfies Reply); }

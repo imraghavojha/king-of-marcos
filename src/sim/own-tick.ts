@@ -19,7 +19,7 @@ export function ownTick(last: number | undefined, now: number, course: Course, a
   // Steps that never came leave him behind for good. He makes up for that slowly, and all at once when it is too much.
   let next = late > BEHIND || late < -AHEAD ? now - 1 : late > SLACK && now % 30 === 0 ? last + 1 : last;
   // The tick in which something carries people off is never passed over.
-  for (const s of course.state.sweeps) if (s.at > last && s.at <= next) next = s.at - 1;
+  for (const s of [...course.state.sweeps, ...(course.state.throws ?? [])]) if (s.at > last && s.at <= next) next = s.at - 1;
   if (next === last) return last;
   // However far his clock is put, he goes with what he stands on.
   const on = course.under(at, last);

@@ -36,7 +36,23 @@ export const chalk = (m: Make, long: number, wide: number, seed: number): void =
   m.at([0, 0.0015, 0], [-Math.PI / 2, 0, 0], () => m.stroke(dust, Array.from({ length: 5 }, (_, i): P2 => [(i / 4 - 0.5) * long, wide * 0.12 * w(i + seed)]), (t) => wide * (0.72 + 0.2 * w(Math.round(t * n) + seed) + 0.25 * Math.sin(Math.PI * t)), 0, n));
 };
 
+/** A torn line from its foot at `from`, `long` metres upwards and `lean` metres aside: short straight pieces that change their mind, `wide` at the foot and nothing at the tip. */
+function torn(from: P2, long: number, lean: number, wide: number, seed: number, ragged = 0.3): P2[] {
+  const n = Math.max(4, Math.round(long / 0.085)), left: P2[] = [], right: P2[] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, x = from[0] + lean * t + (i ? 0.034 * w(i + seed) * Math.min(1, 6 * (1 - t) + 0.4) : 0), y = from[1] + long * (t + (i && i < n ? (0.3 * w(i * 3 + seed)) / n : 0)), r = (wide / 2) * (1 - t) ** 0.7 * (1 + ragged * w(i * 5 + seed, 1.7)) + 0.0005;
+    left.push([x - r, y]); right.push([x + r, y]);
+  }
+  return [...left, ...right.reverse()];
+}
 export const tower = {
+  /** A crack in plaster, two metres long: a dark line as wide as a finger that thins out, three that leave it, and along it the paint has come off. Lies flat, looks towards +z, its foot at the origin; it hangs on nothing, so put it on the wall. */
+  wallCrack: thing('stand', [0.5, 2, 0.002], (m) => {
+    const inside = look('earth', (x, y) => (Math.sin(y * 31 + x * 17) > 0.4 ? 0x1d1915 : 0x0c0a09), { rough: 1 }), bare = look('earth', (x, y) => (Math.sin(y * 57 + x * 23) > 0 ? 0xa69c8b : 0x8e8474), { rough: 1 });
+    m.flat(bare, torn([0.002, 0], 1.25, 0.05, 0.034, 3, 0.9), 0); m.flat(bare, torn([0.03, 1.22], 0.4, 0.02, 0.02, 8, 0.9), 0);
+    m.flat(inside, torn([0, 0], 2, 0.12, 0.015, 3), 0.002);
+    for (const [y, long, lean, wide, seed] of [[0.36, 0.42, 0.33, 0.007, 11], [0.83, 0.52, -0.27, 0.008, 23], [1.34, 0.34, 0.24, 0.005, 31]] as const) m.flat(inside, torn([0.06 * y - 0.03 * Math.sign(lean), y], long, lean, wide, seed), 0.002);
+  }),
   /** Two layers, jam, and dust from the ceiling. Nobody was there to eat it. Origin under its middle, on its board. */
   birthdayCake: thing('stand', [0.36, 0.13, 0.36], (m) => {
     m.turn(look('paper', 0xb8a24e, { rough: 0.4, under: 0x8d8168 }), [0, 0, 0], [[0, 0], [0.172, 0], [0.18, 0.003], [0.172, 0.006], [0, 0.006]], 24);
