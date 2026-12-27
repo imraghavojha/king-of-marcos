@@ -1,0 +1,16 @@
+Machine at fd7d57fc32 of 2026-12-26 08:04, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+  duration_ms: 129.191947
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 497.258682
+
+slowest: tests/characters/through.test.ts 206.0 s, tests/characters/aims.test.ts 158.5 s, tests/characters/steps.test.ts 151.2 s, tests/characters/clear.test.ts 140.7 s, tests/characters/still.test.ts 111.9 s, tests/characters/rates.test.ts 99.8 s
+41 files: 214 pass, 0 fail, 0 skip, in 531 s with 4 at once
