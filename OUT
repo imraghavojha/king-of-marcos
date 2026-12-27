@@ -1,0 +1,31 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+✔ two of you: one says the other is washing hands, and the cook is out before the soup is cold (2454.724897ms)
+✔ one of you says no, he is not washing hands: back to the bench (1438.307567ms)
+✔ whoever stops in the doorway or in the kitchen is called, and then shown to the bench (3309.72746ms)
+✔ whoever walks off is fetched by riders and set down again, from the camp and from the fight (1227.007451ms)
+✔ ride: whose is the boy. Yes costs a spoon and gives him a seat, no costs nothing and he peels (5684.050349ms)
+✔ ride: her van has to be pushed, half as far with the boy at the wheel, faster with four, and nobody is stuck with it (6612.812869ms)
+✔ ride: they run after her until the light moves, the sign goes out at the shops, and somebody puts the plug back (1978.827297ms)
+✔ ride: two ride beside the light, one hooks the mirror, the ford throws them off, and at the narrow place one of them falls (4445.553065ms)
+✔ ride: whoever has got rid of all of them beside the car meets one more before the narrow place, and only one (1468.536578ms)
+✔ ride: whoever steers away in time is not hit (1021.937205ms)
+✔ ride: nobody sits in the family’s car and waits, and the marker does not run to and fro (698.23732ms)
+✔ ride: in the dark they go back to her, and it does not end there (1760.448413ms)
+✔ ride: on foot, in the wrong car, with a wreck: it goes on without the light (3502.277782ms)
+✔ wash: the belt takes the car, nobody can see, the doors open, and the light goes on without them (2995.924324ms)
+✔ wash: whoever stays in his seat, or fights, is in it, and it goes on (2737.097124ms)
+✔ wash: saved in the foam and loaded again, and whoever falls there does not drive the whole way again (1881.914773ms)
+✔ wash: slipping away ends it, and so does winning. Only whoever sits there waits for the belt (3790.015219ms)
+✔ ride: her van drives off although somebody stands beside it, but over nobody, and the marker waits at the car (3473.77619ms)
+✔ ride: whoever does not drive has a bottle in his hand, and a horse does not like glass (745.976796ms)
+✔ ride: somebody who gets out for a moment has not lost the light (1083.449489ms)
+✔ ride: leaving a friend more than 45 m behind does not put him into the moving car (704.62558ms)
+✔ a guest in plain view cannot jump back to the table, at either end of the move (1290.316674ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 55161.543502
