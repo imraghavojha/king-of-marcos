@@ -406,6 +406,12 @@ export class Mover {
       const high = world.groundHeight(x-sn*.49,z-c*.49,s.position[1]+.38);
       root[1] += clamp(high-s.position[1],0,.28)*.42;
     }
+    // The recorded landing is a deep squat. Ease out its last part
+    // before foot placement, including the blend back to locomotion.
+    if (action === 'Jump_Land' || (this.land > -.2 && p.stance === 'stand' && !this.falling)) {
+      const dip = Math.max(0, -root[1] - .14);
+      root[1] += dip * dip / (.18 + dip);
+    }
     // The planted legs absorb a step or landing. Bound the change in the
     // hips before solving their reach, especially across a missed picture.
     if (!this.falling && !this.fresh) {
