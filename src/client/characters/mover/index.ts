@@ -93,6 +93,7 @@ export class Mover {
     const fall = p.floored && !p.play && p.deck === undefined && p.health > 0;
     // Crawl is face down. The legacy get-up starts on his back. Pass
     // through the recorded kneeling fall instead of twisting through the floor.
+    const rescue = !a.scripted && p.stunt?.kind === 'grip' && p.stunt.with === undefined ? p.stunt : null;
     const down = p.stance === 'downed';
     const kneeling = !reserved && !p.stunt && !s.seat && !s.recovering && !p.swimming && !fall &&
       p.draggedBy === undefined && (down ? !this.fresh && this.kneel < .84 :
@@ -159,15 +160,29 @@ export class Mover {
         this.kneel = clamp(this.kneel + h*(down ? 1 : -.9)*(quick ? 1.1 : .55), 0, .84);
         this.rig.sample(a.pose,this.rig.motion.clips.deathKnees,this.kneel,1,0);
         a.pose.root[2] *= 1-smooth(.6,.84,this.kneel);
-      } else legacy();
+      } else {
+        legacy();
+        // The partner in a two-player lift supplies a continuous lift phase.
+        // An NPC goes over the lip at tick 40 (handTick). Brace on a knee
+        // during that pull, keeping the reaching arm until the last part.
+        if (rescue && rescue.t > 18) {
+          const w = smooth(18,40,rescue.t), { root, local } = a.pose;
+          const knees = this.rig.motion.clips.deathKnees;
+          this.rig.sample(this.next,knees,.28,1,0);
+          for (let i=0;i<3;i++) root[i] += (this.next.root[i]-root[i])*w;
+          this.rig.sample(this.next,knees,.84-.56*w,1,0);
+          for (let j=0;j<28;j++)
+            qblend(local,j*4,local,j*4,this.next.local,j*4,j<6 || j>=20 ? w : smooth(.48,1,w));
+        }
+      }
     }
     if (a.vaults.on && p.stance !== 'mantle') a.vaults.end();
     if (!use && crossing && !a.vaults.on) this.transfer(a.pose, oldYaw-a.yaw, h);
     if (kneeling && this.kneel === .84) this.handoff = .2+h;
     // A blend between two supported poses can put the toe below both
     // originals. Preserve ankle rotation and bend the knee until it clears.
-    if ((this.falling || kneeling || !use && (s.helping || this.handoff > 0)) &&
-      !s.seat && !p.stunt && !p.swimming && p.stance !== 'mantle' && !a.deck.on && !a.scripted) {
+    if ((this.falling || kneeling || rescue || !use && (s.helping || this.handoff > 0)) &&
+      !s.seat && (!p.stunt || rescue) && !p.swimming && p.stance !== 'mantle' && !a.deck.on && !a.scripted) {
       const { pose } = a, { p: joints, q } = pose;
       this.rig.solve(pose,0,28);
       for (const j of [20,24]) {

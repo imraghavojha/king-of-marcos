@@ -482,3 +482,24 @@ test('an interrupted handover cannot feed the solved hip height back into the ne
     }
   }
 });
+
+test('an unpaired rescue gets to one knee before the hands let go', { skip }, () => {
+  for (const steps of [[1/30],[.016,.05,.023,.044,.007,.060]]) {
+    const { a,s } = fixture();
+    const p = s.state;
+    s.lowered = true;
+    p.holding = 'brick';
+    const world = { groundHeight: () => 0 };
+    for (let i=0;i<90;i++) {
+      const t = i-20;
+      p.stunt = t>=0 && t<40 ? { kind:'grip', on:0, u:.55, t, n:0, face:0 } : undefined;
+      p.stance = t===40 ? 'crouch' : 'stand';
+      a.update(steps[i%steps.length],s,world as never,null);
+      a.update(0,s,world as never,null);
+      if (t<39) continue;
+      assert.ok(Math.hypot(...a.pose.root)<.35,`tick ${t} offset ${a.pose.root}`);
+      const low = Math.min(a.pose.p[70],a.pose.p[82]);
+      assert.ok(low>-.03 && low<.11,`tick ${t} toe ${low}`);
+    }
+  }
+});
