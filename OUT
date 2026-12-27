@@ -1,0 +1,528 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+types-ok
+TAP version 13
+# Subtest: speed builds up and runs out
+ok 1 - speed builds up and runs out
+  ---
+  duration_ms: 16.991512
+  type: 'test'
+  ...
+# Subtest: a walk takes its time, and turning back there is a moment without a push
+ok 2 - a walk takes its time, and turning back there is a moment without a push
+  ---
+  duration_ms: 6.803622
+  type: 'test'
+  ...
+# Subtest: stairs and slopes cost speed, down more than up
+ok 3 - stairs and slopes cost speed, down more than up
+  ---
+  duration_ms: 9.233333
+  type: 'test'
+  ...
+# Subtest: a blow makes him stagger and not skate
+ok 4 - a blow makes him stagger and not skate
+  ---
+  duration_ms: 4.067057
+  type: 'test'
+  ...
+# Subtest: he goes along a wall that is turned a little against his way
+ok 5 - he goes along a wall that is turned a little against his way
+  ---
+  duration_ms: 16.40608
+  type: 'test'
+  ...
+# Subtest: the same keys give the same steps, also when they are played again from the middle
+ok 6 - the same keys give the same steps, also when they are played again from the middle
+  ---
+  duration_ms: 8.612784
+  type: 'test'
+  ...
+# Subtest: what he wants fits into one whole number
+ok 7 - what he wants fits into one whole number
+  ---
+  duration_ms: 0.333119
+  type: 'test'
+  ...
+# Subtest: he gets up a floor that tips, and slides on it when he does nothing
+ok 8 - he gets up a floor that tips, and slides on it when he does nothing
+  ---
+  duration_ms: 24.16864
+  type: 'test'
+  ...
+# Subtest: straight at a wall he stays where he is, and who looks well to one side goes to that side
+ok 9 - straight at a wall he stays where he is, and who looks well to one side goes to that side
+  ---
+  duration_ms: 62.251477
+  type: 'test'
+  ...
+# Subtest: who comes gliding and then leans straight on a wall stays there
+ok 10 - who comes gliding and then leans straight on a wall stays there
+  ---
+  duration_ms: 9.946789
+  type: 'test'
+  ...
+# Subtest: in a crowd he pushes with all he has from the first step
+ok 11 - in a crowd he pushes with all he has from the first step
+  ---
+  duration_ms: 0.58125
+  type: 'test'
+  ...
+# Subtest: one speed ladder, a jog under a low roof and a planted reversal
+ok 12 - one speed ladder, a jog under a low roof and a planted reversal
+  ---
+  duration_ms: 4.481365
+  type: 'test'
+  ...
+# Subtest: all packed poses and their last fractional samples stay finite
+ok 13 - all packed poses and their last fractional samples stay finite
+  ---
+  duration_ms: 147.528539
+  type: 'test'
+  ...
+# Subtest: inertial decay of a fixed offset is independent of frame subdivision
+ok 14 - inertial decay of a fixed offset is independent of frame subdivision
+  ---
+  duration_ms: 2.038108
+  type: 'test'
+  ...
+# Subtest: four cadences, same 30 Hz simulation, bounded visual root and finite bones
+ok 15 - four cadences, same 30 Hz simulation, bounded visual root and finite bones
+  ---
+  duration_ms: 496.706476
+  type: 'test'
+  ...
+# Subtest: motion on sloped ground, stairs, at a wall and after a hit on both tiers
+ok 16 - motion on sloped ground, stairs, at a wall and after a hit on both tiers
+  ---
+  duration_ms: 425.867843
+  type: 'test'
+  ...
+# Subtest: a scene has sole control until the mover returns
+ok 17 - a scene has sole control until the mover returns
+  ---
+  duration_ms: 44.184663
+  type: 'test'
+  ...
+# Subtest: both wrists follow the gun as the view pitches past the elbow pole
+ok 18 - both wrists follow the gun as the view pitches past the elbow pole
+  ---
+  duration_ms: 62.75548
+  type: 'test'
+  ...
+# Subtest: ordinary knockdown and recovery use consecutive recorded actions
+ok 19 - ordinary knockdown and recovery use consecutive recorded actions
+  ---
+  duration_ms: 15.251325
+  type: 'test'
+  ...
+# Subtest: recorded launch, full sprint, braking steps and reversal
+ok 20 - recorded launch, full sprint, braking steps and reversal
+  ---
+  duration_ms: 49.937918
+  type: 'test'
+  ...
+# Subtest: ceiling flex cannot accumulate while crouched underneath a stair
+ok 21 - ceiling flex cannot accumulate while crouched underneath a stair
+  ---
+  duration_ms: 78.388185
+  type: 'test'
+  ...
+# Subtest: on a tipped climb the head and hips stay in the middle 80 percent, aiming=false
+ok 22 - on a tipped climb the head and hips stay in the middle 80 percent, aiming=false
+  ---
+  duration_ms: 480.750031
+  type: 'test'
+  ...
+# Subtest: on a tipped climb the head and hips stay in the middle 80 percent, aiming=true
+ok 23 - on a tipped climb the head and hips stay in the middle 80 percent, aiming=true
+  ---
+  duration_ms: 14.808569
+  type: 'test'
+  ...
+# Subtest: whoever faces a siege tower is seen from behind, also while he leans against its boards
+ok 24 - whoever faces a siege tower is seen from behind, also while he leans against its boards
+  ---
+  duration_ms: 39.726897
+  type: 'test'
+  ...
+# Subtest: the lens does not go through the tower to somebody with his back to it
+ok 25 - the lens does not go through the tower to somebody with his back to it
+  ---
+  duration_ms: 8.256367
+  type: 'test'
+  ...
+# Subtest: a block or a stair he is put on in one step: the lens sets off softly and is up a third of a second later, at any picture rate
+ok 26 - a block or a stair he is put on in one step: the lens sets off softly and is up a third of a second later, at any picture rate
+  ---
+  duration_ms: 0.55633
+  type: 'test'
+  ...
+# Subtest: the lens knows what hit him, the nearest car or the horse with that number, until a little after he is up; a man on foot or a mere stagger from nothing is none
+ok 27 - the lens knows what hit him, the nearest car or the horse with that number, until a little after he is up; a man on foot or a mere stagger from nothing is none
+  ---
+  duration_ms: 83.395206
+  type: 'test'
+  ...
+# Subtest: he aims while he still gets up: the picture goes back to his gun when his feet carry him, not before
+ok 28 - he aims while he still gets up: the picture goes back to his gun when his feet carry him, not before
+  ---
+  duration_ms: 18.41799
+  type: 'test'
+  ...
+# Subtest: out of a car, aiming at once or not: the lens comes in within a second and never by more than a third of a metre from one picture to the next
+ok 29 - out of a car, aiming at once or not: the lens comes in within a second and never by more than a third of a metre from one picture to the next
+  ---
+  duration_ms: 24.335389
+  type: 'test'
+  ...
+# Subtest: the river has him: the lens stays well above him and looks down on him, wherever the player looks, and he is in the picture
+ok 30 - the river has him: the lens stays well above him and looks down on him, wherever the player looks, and he is in the picture
+  ---
+  duration_ms: 35.428897
+  type: 'test'
+  ...
+# Subtest: a horse or a car that comes at him through the lens: it is known half a second before, stays whole, and the lens is aside before it is there
+ok 31 - a horse or a car that comes at him through the lens: it is known half a second before, stays whole, and the lens is aside before it is there
+  ---
+  duration_ms: 291.555021
+  type: 'test'
+  ...
+# Subtest: one that comes from before him: the lens goes aside no sooner than it must. One goes past him, or comes while he aims: it stays where it is
+ok 32 - one that comes from before him: the lens goes aside no sooner than it must. One goes past him, or comes while he aims: it stays where it is
+  ---
+  duration_ms: 70.329881
+  type: 'test'
+  ...
+# Subtest: a horse that only walks into him is no blow: it does not come back solid between the lens and him. One that throws him stays whole
+ok 33 - a horse that only walks into him is no blow: it does not come back solid between the lens and him. One that throws him stays whole
+  ---
+  duration_ms: 4.428659
+  type: 'test'
+  ...
+# Subtest: after a fall control returns at once, the lens holds through the physical rise and returns behind him in a second
+ok 34 - after a fall control returns at once, the lens holds through the physical rise and returns behind him in a second
+  ---
+  duration_ms: 87.323461
+  type: 'test'
+  ...
+# Subtest: a slow car nudges him from behind while he stays on his feet: the lens stays clear of his head
+ok 35 - a slow car nudges him from behind while he stays on his feet: the lens stays clear of his head
+  ---
+  duration_ms: 10.502219
+  type: 'test'
+  ...
+# Subtest: three seconds of shoves from the same sedan at 13 km/h keep his head in the walking picture
+ok 36 - three seconds of shoves from the same sedan at 13 km/h keep his head in the walking picture
+  ---
+  duration_ms: 19.588244
+  type: 'test'
+  ...
+# Subtest: three seconds of shoves from the same sedan at 18 km/h keep his head in the walking picture
+ok 37 - three seconds of shoves from the same sedan at 18 km/h keep his head in the walking picture
+  ---
+  duration_ms: 27.059694
+  type: 'test'
+  ...
+# Subtest: restoring after a hit immediately protects the view of an approaching car again
+ok 38 - restoring after a hit immediately protects the view of an approaching car again
+  ---
+  duration_ms: 8.204397
+  type: 'test'
+  ...
+# Subtest: turning in hip-deep water keeps the lens clear of the surface on its own side of a slope
+ok 39 - turning in hip-deep water keeps the lens clear of the surface on its own side of a slope
+  ---
+  duration_ms: 27.137659
+  type: 'test'
+  ...
+# Subtest: an abrupt bank behind a wading player raises the lens over several frames
+ok 40 - an abrupt bank behind a wading player raises the lens over several frames
+  ---
+  duration_ms: 48.389996
+  type: 'test'
+  ...
+# Subtest: crush look beyond 45 degrees cannot carry the shoulder higher
+ok 41 - crush look beyond 45 degrees cannot carry the shoulder higher
+  ---
+  duration_ms: 7.876241
+  type: 'test'
+  ...
+# Subtest: mission 13: the catch keeps the same side through the helper's lift and an unassisted pull
+ok 42 - mission 13: the catch keeps the same side through the helper's lift and an unassisted pull
+  ---
+  duration_ms: 164.889511
+  type: 'test'
+  ...
+# Subtest: mission 16: the catch keeps the same side through the helper's lift and an unassisted pull
+ok 43 - mission 16: the catch keeps the same side through the helper's lift and an unassisted pull
+  ---
+  duration_ms: 125.305238
+  type: 'test'
+  ...
+# Subtest: a momentary skid on the edge of a step does not drop the view to the knees
+ok 44 - a momentary skid on the edge of a step does not drop the view to the knees
+  ---
+  duration_ms: 20.491965
+  type: 'test'
+  ...
+# Subtest: a recorded look turns the view as promptly as the stick before and during impact
+ok 45 - a recorded look turns the view as promptly as the stick before and during impact
+  ---
+  duration_ms: 27.852218
+  type: 'test'
+  ...
+# Subtest: the hips stay in the middle two thirds through a full turn during fall
+ok 46 - the hips stay in the middle two thirds through a full turn during fall
+  ---
+  duration_ms: 119.000101
+  type: 'test'
+  ...
+# Subtest: the hips stay in the middle two thirds through a full turn during lying
+ok 47 - the hips stay in the middle two thirds through a full turn during lying
+  ---
+  duration_ms: 104.546653
+  type: 'test'
+  ...
+# Subtest: the hips stay in the middle two thirds through a full turn during rise
+ok 48 - the hips stay in the middle two thirds through a full turn during rise
+  ---
+  duration_ms: 51.61556
+  type: 'test'
+  ...
+# Subtest: the hips stay in the middle two thirds through a full turn during stagger
+ok 49 - the hips stay in the middle two thirds through a full turn during stagger
+  ---
+  duration_ms: 36.173791
+  type: 'test'
+  ...
+# Subtest: the hips stay in the middle two thirds through a full turn during crush
+ok 50 - the hips stay in the middle two thirds through a full turn during crush
+  ---
+  duration_ms: 64.817739
+  type: 'test'
+  ...
+# Subtest: looking down at a target while sliding over a moving rim keeps head and hips in frame
+ok 51 - looking down at a target while sliding over a moving rim keeps head and hips in frame
+  ---
+  duration_ms: 149.754879
+  type: 'test'
+  ...
+# Subtest: a rider on the truck stays with it from the roof to one second after landing
+ok 52 - a rider on the truck stays with it from the roof to one second after landing
+  ---
+  duration_ms: 230.963497
+  type: 'test'
+  ...
+# Subtest: a warning holds the walking shot but follows a floor falling under both boots
+ok 53 - a warning holds the walking shot but follows a floor falling under both boots
+  ---
+  duration_ms: 37.576201
+  type: 'test'
+  ...
+# Subtest: who sits down between a table and a bench keeps the lens at the height of his eyes, and who crouches takes it down
+ok 54 - who sits down between a table and a bench keeps the lens at the height of his eyes, and who crouches takes it down
+  ---
+  duration_ms: 29.479557
+  type: 'test'
+  ...
+# Subtest: the truck carrying a standing player never warns of a collision at 20 Hz
+ok 55 - the truck carrying a standing player never warns of a collision at 20 Hz
+  ---
+  duration_ms: 57.664824
+  type: 'test'
+  ...
+# Subtest: the truck carrying a standing player never warns of a collision at 30 Hz
+ok 56 - the truck carrying a standing player never warns of a collision at 30 Hz
+  ---
+  duration_ms: 54.082126
+  type: 'test'
+  ...
+# Subtest: the truck carrying a standing player never warns of a collision at 60 Hz
+ok 57 - the truck carrying a standing player never warns of a collision at 60 Hz
+  ---
+  duration_ms: 71.774947
+  type: 'test'
+  ...
+# Subtest: no bone is further from its joint than at rest after touch()
+ok 58 - no bone is further from its joint than at rest after touch()
+  ---
+  duration_ms: 784.151902
+  type: 'test'
+  ...
+# Subtest: everybody walks the new way, on the server too, and only alone the address brings back the old one
+ok 59 - everybody walks the new way, on the server too, and only alone the address brings back the old one
+  ---
+  duration_ms: 2133.542647
+  type: 'test'
+  ...
+# Subtest: from any speed to any other he gets there, and on the way legs push no harder than they can
+ok 60 - from any speed to any other he gets there, and on the way legs push no harder than they can
+  ---
+  duration_ms: 11.463853
+  type: 'test'
+  ...
+# Subtest: sideways, backwards and uphill are slower, and nothing in between is faster or jumps
+ok 61 - sideways, backwards and uphill are slower, and nothing in between is faster or jumps
+  ---
+  duration_ms: 0.681131
+  type: 'test'
+  ...
+# Subtest: in the game he reaches each pace and no more, and stands still soon after the keys are up
+ok 62 - in the game he reaches each pace and no more, and stands still soon after the keys are up
+  ---
+  duration_ms: 91.62725
+  type: 'test'
+  ...
+# Subtest: a man at full sprint takes a bend and does not stop dead for it
+ok 63 - a man at full sprint takes a bend and does not stop dead for it
+  ---
+  duration_ms: 6.560068
+  type: 'test'
+  ...
+# Subtest: mass and speed decide: a light push is half a step, a heavy one at most two, and none lasts longer than 0.4 s
+ok 64 - mass and speed decide: a light push is half a step, a heavy one at most two, and none lasts longer than 0.4 s
+  ---
+  duration_ms: 106.212569
+  type: 'test'
+  ...
+# Subtest: what is told is what happens
+ok 65 - what is told is what happens
+  ---
+  duration_ms: 10.396101
+  type: 'test'
+  ...
+# Subtest: the aim waits for his balance and comes back by itself, and he can go where he wants all the time
+ok 66 - the aim waits for his balance and comes back by itself, and he can go where he wants all the time
+  ---
+  duration_ms: 24.221815
+  type: 'test'
+  ...
+# Subtest: nobody is passed on from one to the next
+ok 67 - nobody is passed on from one to the next
+  ---
+  duration_ms: 15.99158
+  type: 'test'
+  ...
+# Subtest: a wall, a man and an edge end the way
+ok 68 - a wall, a man and an edge end the way
+  ---
+  duration_ms: 40.215146
+  type: 'test'
+  ...
+# Subtest: held, on the floor, in a dive or in a car nobody is pushed
+ok 69 - held, on the floor, in a dive or in a car nobody is pushed
+  ---
+  duration_ms: 16.48416
+  type: 'test'
+  ...
+# Subtest: a shield shoves further than bare hands
+ok 70 - a shield shoves further than bare hands
+  ---
+  duration_ms: 32.933477
+  type: 'test'
+  ...
+# Subtest: somebody who runs for his life runs into him
+ok 71 - somebody who runs for his life runs into him
+  ---
+  duration_ms: 12.295047
+  type: 'test'
+  ...
+# Subtest: the wave of a blast throws him back in the open and not behind a wall, and a fire throws nobody
+ok 72 - the wave of a blast throws him back in the open and not behind a wall, and a fire throws nobody
+  ---
+  duration_ms: 35.766658
+  type: 'test'
+  ...
+# Subtest: two friends who run into each other both feel it, one goes around the other and aim stays up
+ok 73 - two friends who run into each other both feel it, one goes around the other and aim stays up
+  ---
+  duration_ms: 55.206439
+  type: 'test'
+  ...
+# Subtest: after a hard push nobody begins a blow for 0.7 s, and the next push does not make it longer
+ok 74 - after a hard push nobody begins a blow for 0.7 s, and the next push does not make it longer
+  ---
+  duration_ms: 10.942868
+  type: 'test'
+  ...
+# Subtest: the same twice
+ok 75 - the same twice
+  ---
+  duration_ms: 239.938068
+  type: 'test'
+  ...
+# Subtest: running into somebody takes no speed from him
+ok 76 - running into somebody takes no speed from him
+  ---
+  duration_ms: 35.538664
+  type: 'test'
+  ...
+# Subtest: whoever he runs into gives way with a step to the side, and he is slower meanwhile
+ok 77 - whoever he runs into gives way with a step to the side, and he is slower meanwhile
+  ---
+  duration_ms: 155.200266
+  type: 'test'
+  ...
+# Subtest: a bystander sees the line of a sprint and steps clear without throwing the runner
+ok 78 - a bystander sees the line of a sprint and steps clear without throwing the runner
+  ---
+  duration_ms: 41.541597
+  type: 'test'
+  ...
+# Subtest: a shove from behind cannot add a second sprint or lift the runner
+ok 79 - a shove from behind cannot add a second sprint or lift the runner
+  ---
+  duration_ms: 1.238389
+  type: 'test'
+  ...
+# Subtest: a way has round corners, counts its metres, and goes straight on behind its end
+ok 80 - a way has round corners, counts its metres, and goes straight on behind its end
+  ---
+  duration_ms: 1.837134
+  type: 'test'
+  ...
+# Subtest: at full gallop, and nothing in the way: as fast as he was told to be
+ok 81 - at full gallop, and nothing in the way: as fast as he was told to be
+  ---
+  duration_ms: 96.147483
+  type: 'test'
+  ...
+# Subtest: the test of a way finds a wall that only the croup or the head would touch
+ok 82 - the test of a way finds a wall that only the croup or the head would touch
+  ---
+  duration_ms: 3.942639
+  type: 'test'
+  ...
+# Subtest: a wall that somebody has put in his way: he goes beside it and does not touch it
+ok 83 - a wall that somebody has put in his way: he goes beside it and does not touch it
+  ---
+  duration_ms: 66.327012
+  type: 'test'
+  ...
+# Subtest: no way past it: he stops before it, waits, and is never let through
+ok 84 - no way past it: he stops before it, waits, and is never let through
+  ---
+  duration_ms: 142.028579
+  type: 'test'
+  ...
+# Subtest: two pairs meet at full gallop and pass each other
+ok 85 - two pairs meet at full gallop and pass each other
+  ---
+  duration_ms: 48.184456
+  type: 'test'
+  ...
+# Subtest: twice the same
+ok 86 - twice the same
+  ---
+  duration_ms: 70.749774
+  type: 'test'
+  ...
+1..86
+# tests 86
+# suites 0
+# pass 86
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4635.908173
