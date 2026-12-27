@@ -16,23 +16,27 @@ export const KERB: Box = [30, 34, 14, 20, 0, 0.15];
 export const BLOCK: Box = [36, 39, 20, 26, 0, 0.34];
 /** Three centimetres too high for that. He stops in front of it with both feet on the ground. */
 export const PLANTER: Box = [44, 47, 20, 22, 0, 0.42];
+/** What he goes over with his hands, one behind the other, so that he runs from one to the next: a rail, a low wall, a crate, a wall to his chest and a high block. */
+const VAULTX: [number, number] = [-19, -15];
+export const VAULTS: Box[] = [[8, 8.1, 0.8], [17, 17.3, 1.05], [26, 28, 0.9], [38, 38.3, 1.4], [47, 50, 1.6], [58, 60, 0.42], [67, 67.4, 0.46]].map(([a, b, top]) => [...VAULTX, a, b, 0, top] as Box);
 export const WALLS: Box[] = [
   [28, 31.5, 10, 10.25, 0, 2.6], [32.45, 36, 10, 10.25, 0, 2.6], [31.5, 32.45, 10, 10.25, 2.1, 2.6],
   [31.1, 31.3, 3.2, 10, 0, 2.6], [32.65, 32.85, 1.6, 10, 0, 2.6], [26, 31.3, 3.2, 3.4, 0, 2.6], [26, 32.85, 1.4, 1.6, 0, 2.6],
 ];
-export const SIZE = { from: [-14, -10], to: [40, 60] };
+export const SIZE = { from: [-22, -10], to: [40, 60] };
 const ramp = (d: number) => d < R0 || d > R3 ? 0 : d < R1 ? (d - R0) / 4 : d < R2 ? 1.5 : 1.5 - (d - R2) / 4;
 const inside = (b: Box, x: number, d: number, r = 0) => x > b[0] - r && x < b[1] + r && d > b[2] - r && d < b[3] + r;
 export function height(x: number, d: number, max: number) {
   let h = 0;
   for (const b of STAIRS) if (b[5] <= max && b[5] > h && inside(b, x, d)) h = b[5];
   if (inside(KERB, x, d) && KERB[5] <= max) h = Math.max(h, KERB[5]);
-  for (const b of [BLOCK, PLANTER]) if (inside(b, x, d) && b[5] <= max) h = Math.max(h, b[5]);
+  for (const b of [BLOCK, PLANTER, ...VAULTS]) if (inside(b, x, d) && b[5] <= max) h = Math.max(h, b[5]);
   if (Math.abs(x - LANE) < 1.6) h = Math.max(h, Math.min(ramp(d), max));
   return h;
 }
 const solid = (x: number, y: number, d: number, r: number, h: number) =>
   WALLS.some((b) => y < b[5] && y + h > b[4] && Math.hypot(x - Math.max(b[0], Math.min(b[1], x)), d - Math.max(b[2], Math.min(b[3], d))) < r)
+  || VAULTS.some((b) => y + 0.39 < b[5] && inside(b, x, d, r))
   || (y + 0.39 < PLANTER[5] && inside(PLANTER, x, d, r)) || STAIRS.some((b) => y + 0.39 < b[5] && y + h > 0 && inside(b, x, d, r)) || (y + 0.39 < 1.5 && Math.abs(x - LANE) < 1.6 + r && d > R0 && d < R3 && y + 0.39 < ramp(d));
 
 export interface Leg {
@@ -92,6 +96,12 @@ export const AGAINST: Leg[] = [
   { name: 'to the planter', move: F, to: [45.5, 15, 0.5] }, { name: 'at the planter', move: F, to: [45.5, 30, 0], time: 2.4 }, { name: 'stand', time: 0.8 },
   { name: 'back again', move: F, to: [45.5, 14, 0.5] }, { name: 'brakes at the planter', move: F, to: [45.5, 19.05, 0.3] }, { name: 'before the planter', time: 1.2 },
 ];
+
+/** Over the five of them at a run, a sprint or from standing. `VAULTS` has where they are. */
+const lane = (keys: number, before: number, still = false): Leg[] => [{ name: 'to the lane', move: F, keys: RUN, to: [-17, -8, 1.6] }, ...VAULTS.flatMap((b): Leg[] => [
+  { name: `to ${b[5]} m`, move: F, keys, to: [-17, b[2] - before, still ? 0.15 : 0.35] }, ...(still ? [{ name: `before ${b[5]} m`, time: 0.8 }] : []),
+  { name: `over ${b[5]} m`, move: F, keys: keys | K.jump, time: 0.1 }, { name: `over ${b[5]} m`, move: F, keys, to: [-17, b[2] + 30, 0], time: 0.9 }]), { name: 'stand', time: 0.8 }];
+export const OVER: Leg[] = lane(RUN, 1), OVERJOG: Leg[] = lane(0, 0.75), OVERSTILL: Leg[] = lane(0, 0.5, true);
 
 /** What the long course leaves out, for a short film: --legs short. Pistol, empty hands, crouched, chased, a high step, a door frame. */
 export const SHORT: Leg[] = [

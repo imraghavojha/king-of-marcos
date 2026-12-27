@@ -6,7 +6,7 @@ import { bodies } from '../../../src/client/characters/players/api.ts';
 import { gait } from '../../../src/shared/gait.ts';
 import type { CharacterId, Vec3, WeaponId } from '../../../src/shared/types.ts';
 import type { World } from '../../../src/sim/world.ts';
-import { BLOCK, COURSE, CRITIC, PLANTER, SHORT, KERB, R0, R1, R2, R3, S2, SIZE, STAIRS, WALLS, Walker, type Box } from './course.ts';
+import { BLOCK, COURSE, CRITIC, OVER, OVERJOG, OVERSTILL, VAULTS, PLANTER, SHORT, KERB, R0, R1, R2, R3, S2, SIZE, STAIRS, WALLS, Walker, type Box } from './course.ts';
 
 export interface Options { view: string; who: CharacterId; weapon: WeaponId; gait: number; legs?: string[]; width: number; height: number; /** Every so many pictures is drawn and filmed. */ every: number }
 export interface Row { t: number; leg: string; p: Vec3; v: number; yaw: number }
@@ -44,9 +44,9 @@ export async function build(game: any, o: Options) {
   floor.position.set((SIZE.from[0] + SIZE.to[0]) / 2, -0.1, -(SIZE.from[1] + SIZE.to[1]) / 2); floor.receiveShadow = true; stage.add(floor);
   const stone = new THREE.MeshStandardNodeMaterial({ color: 0x9a948a, roughness: 0.9 }), wall = new THREE.MeshStandardNodeMaterial({ color: 0x8a6f5c, roughness: 0.95 });
   const box = (b: Box, material: THREE.Material) => { const x = new THREE.Mesh(new THREE.BoxGeometry(b[1] - b[0], b[5] - b[4], b[3] - b[2] - 0.002), material); x.position.set((b[0] + b[1]) / 2, (b[4] + b[5]) / 2, -(b[2] + b[3]) / 2); x.castShadow = x.receiveShadow = true; stage.add(x); return x; };
-  for (const b of [...STAIRS, KERB, BLOCK, PLANTER]) box(b, stone); const walls = WALLS.map((b) => ({ b, mesh: box(b, wall) }));
+  for (const b of [...STAIRS, KERB, BLOCK, PLANTER, ...VAULTS]) box(b, stone); const walls = WALLS.map((b) => ({ b, mesh: box(b, wall) }));
   const s = new THREE.Shape([new THREE.Vector2(R0, 0), new THREE.Vector2(R1, 1.5), new THREE.Vector2(R2, 1.5), new THREE.Vector2(R3, 0)]), slope = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 3.2, bevelEnabled: false }), stone); slope.rotation.y = Math.PI / 2; slope.position.set(24 - 1.6, 0, 0); slope.castShadow = slope.receiveShadow = true; stage.add(slope);
-  const legs = o.legs?.[0] === 'short' ? SHORT : o.legs?.[0] === 'critic' ? CRITIC : o.legs?.length ? COURSE.filter((l) => o.legs!.some((n) => n.startsWith('=') ? l.name === n.slice(1) : l.name.includes(n))) : COURSE, walker = new Walker(at, o.who, o.weapon, legs), { seen } = walker;
+  const legs = o.legs?.[0] === 'short' ? SHORT : o.legs?.[0] === 'critic' ? CRITIC : o.legs?.[0] === 'over' ? OVER : o.legs?.[0] === 'overjog' ? OVERJOG : o.legs?.[0] === 'overstill' ? OVERSTILL : o.legs?.length ? COURSE.filter((l) => o.legs!.some((n) => n.startsWith('=') ? l.name === n.slice(1) : l.name.includes(n))) : COURSE, walker = new Walker(at, o.who, o.weapon, legs), { seen } = walker;
   const animator = () => bodies.get(0)?.animator;
   if (o.gait === 3) { for (let i = 0; i < 600 && !animator(); i++) await new Promise(requestAnimationFrame); const a = animator()!, trial = await (await import('./procedural.ts')).procedural((a as unknown as { rig: import('../../../src/client/characters/players/skeleton.ts').Rig }).rig, walker, at, '/refs/study/three-procedural-locomotion/src/index.ts'); (a as unknown as { walk: unknown }).walk = trial.hook; }
   // His breath stays out of the film: he runs through it, and from behind it hangs over cap and pack.

@@ -1,3 +1,4 @@
+import { CLIMB, edge, over } from './over.ts';
 import { TICK_DT as dt } from './constants.ts';
 import { freePosition, type MovementWorld } from './movement.ts';
 import { Button as B, type InputFrame, type PlayerState, type Vec3, type VehicleState } from './types.ts';
@@ -235,32 +236,24 @@ const RIM = Array.from({ length: 8 }, (_, k) => [Math.cos((k * Math.PI) / 4) * 0
 
 /** Out of the water over an edge: a jetty, the rim of a hatch, the floor of a dry room. Up to 0.7 m above the water. */
 function heave(p: PlayerState, input: InputFrame, fresh: number, w: MovementWorld): boolean {
-  const m = p.motion!, pos = p.position, [x, y, z] = pos;
+  const m = p.motion!, pos = p.position, [x, y, z] = pos, ways = { top: (X: number, Z: number, limit: number) => support(w, X, Z, limit), blocked: (X: number, Y: number, Z: number) => !!w.blocked?.(X, Y, Z, R, 1.75) };
   if (!(m.ticks && m.action === 'climb')) {
     if (!(fresh & B.jump) || w.ladder?.(x, y, z)) return false;
     const sin = Math.sin(p.yaw), cos = Math.cos(p.yaw), length = Math.hypot(input.moveX, input.moveY) || 1, f = length === 1 && !input.moveX && !input.moveY ? 1 : input.moveY / length, side = input.moveX / length;
-    const X = x + (side * cos - f * sin) * 0.86, Z = z + (-side * sin - f * cos) * 0.86, top = support(w, X, Z, y + 1.94);
-    if (top <= y + STEP || w.blocked?.(X, top, Z, R, 1.75) || w.blocked?.(x, top, z, R, 1.75)) return false;
+    const ax = side * cos - f * sin, az = -side * sin - f * cos;
+    if (!edge(ways, x, y, z, -ax, -az, 0, m)) return false;
     m.action = 'climb';
-    m.ticks = 16;
+    m.ticks = CLIMB;
     m.buffered = m.grace = 0;
-    m.x = X;
-    m.y = top;
-    m.z = Z;
   }
   // As in movement.ts, which takes over as soon as he is out of the water.
-  const lift = m.ticks > 8, rise = lift ? Math.min(0.24, m.y - y) : m.y - y, dx = lift ? 0 : (m.x - x) / m.ticks, dz = lift ? 0 : (m.z - z) / m.ticks;
-  if (w.blocked?.(x + dx, y + rise, z + dz, R, 1.75)) {
+  const goes = over(ways, m, pos, p.velocity, 0, dt);
+  if (goes === 'off') {
     m.ticks = 0;
     m.action = '';
     return false;
   }
-  pos[0] += dx;
-  pos[1] += rise;
-  pos[2] += dz;
-  p.velocity[0] = dx / dt;
-  p.velocity[1] = rise / dt;
-  p.velocity[2] = dz / dt;
+  if (goes === 'up') m.ticks = 1;
   p.swimming = false;
   p.stance = --m.ticks ? 'mantle' : 'stand';
   return true;

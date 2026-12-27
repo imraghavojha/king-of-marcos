@@ -5,6 +5,7 @@ import { vehicleHeight, withinVehicle } from './vehicle.ts';
 import { TICK_DT as dt } from './constants.ts';
 import { drive, facing, gait, PACE, packWish, REEL, reel, reeling, stagger, steepness } from './gait.ts';
 import { Button as B, type InputFrame, type PlayerState, type Vec3 } from './types.ts';
+import { CHEST, CLIMB, edge, over, VAULT } from './over.ts';
 
 export interface MovementWorld {
   /** Pieces that move, lips and lines. */
@@ -543,13 +544,17 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     return p;
   }
   if (m.action === 'ladder') v[1] = 0;
+  const ways = {
+    top: (X: number, Z: number, limit: number) => support(world, X, Z, limit),
+    blocked: (X: number, Y: number, Z: number) => !!world.blocked?.(X, Y, Z, radius, 1.75),
+  };
   // Crossing an open edge of a damaged deck does not commit a mantle.
   // Reach for a lip when jumping or pressing into the side of the hole.
   if (!down && !trapped && !swimming && grounded && !m.ticks && ((len > 0.25 && m.pressing) || m.buffered)) {
     const lip = world.climbExit?.(x, y, z, dx, dz);
     if (lip) {
       m.action = 'climb';
-      m.ticks = 16;
+      m.ticks = CLIMB;
       m.buffered = m.grace = 0;
       m.x = lip[0];
       m.y = lip[1];
@@ -560,23 +565,11 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     if (m.action === 'ladder') m.grace = 2;
     m.action = '';
     if (m.buffered && m.grace) {
-      const tx = x - sin * 0.86,
-        tz = z - cos * 0.86;
-      let top = support(world, tx, tz, y + 1.94);
-      // Probe the intervening span too, so a narrow rail can be vaulted.
-      for (let d = 0.3; d < 0.86; d += 0.09) top = Math.max(top, support(world, x - sin * d, z - cos * d, y + 1.94));
       m.grace = m.buffered = 0;
-      if (
-        top > y + 0.39 &&
-        top <= y + 1.94 &&
-        !world.blocked?.(tx, top, tz, radius, 1.75) &&
-        !world.blocked?.(x, top, z, radius, 1.75)
-      ) {
-        m.action = top - y < 1.1 ? 'vault' : 'climb';
-        m.ticks = m.action === 'vault' ? 9 : 16;
-        m.x = tx;
-        m.z = tz;
-        m.y = top;
+      const high = edge(ways, x, y, z, sin, cos, grounded ? -v[0] * sin - v[2] * cos : 0, m, len <= 0.2);
+      if (high) {
+        m.action = high < CHEST ? 'vault' : 'climb';
+        m.ticks = high < CHEST ? VAULT : CLIMB;
       } else {
         v[1] = wet > 0.4 ? 4.1 : 6.05;
         m.leap = LEAPS;
@@ -605,26 +598,13 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     m.action = '';
   }
   if (m.ticks && (m.action === 'vault' || m.action === 'climb')) {
-    const lift = m.ticks > (m.action === 'vault' ? 5 : 8);
-    const vy = lift ? Math.min(0.24, m.y - y) : m.y - y;
-    const vx = lift ? 0 : (m.x - x) / m.ticks,
-      vz = lift ? 0 : (m.z - z) / m.ticks;
-    if (world.blocked?.(x + vx, y + vy, z + vz, radius, 1.75)) m.ticks = 0;
+    const far = Math.sqrt((m.x - x) ** 2 + (m.z - z) ** 2),
+      ask = len > 0.2 ? (far > 0.02 ? (dx * (m.x - x) + dz * (m.z - z)) / far : 0) * (sprint ? fastest : walking) : 0,
+      goes = over(ways, m, pos, v, ask, dt, len > 0.2);
+    if (goes === 'off') m.ticks = 0;
     else {
-      v[0] = vx / dt;
-      v[1] = vy / dt;
-      v[2] = vz / dt;
-      pos[0] += vx;
-      pos[1] += vy;
-      pos[2] += vz;
-      p.stance = --m.ticks ? 'mantle' : 'stand';
-      // Up there he goes on as fast as he wants to and no faster, or he skids over it and falls down behind.
-      if (gait.on && !m.ticks) {
-        const left = Math.sqrt(v[0] * v[0] + v[2] * v[2]),
-          on = len > 0.2 && dx * v[0] + dz * v[2] > 0 ? Math.min(1, (sprint ? fastest : walking) / Math.max(0.01, left)) : 0;
-        v[0] *= on;
-        v[2] *= on;
-      }
+      p.stance = goes === 'up' || !--m.ticks ? 'stand' : 'mantle';
+      if (goes === 'up') m.ticks = 0;
       return p;
     }
   }
