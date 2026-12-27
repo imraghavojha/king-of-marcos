@@ -1,0 +1,50 @@
+Machine at fd7d57fc32 of 2026-12-26 08:04, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 243.394368
+not ok 40 - during a roof fall both the opening and the player stay visible past a pillar at 30 Hz
+  error: 'seats is on no such piece: belt'
+not ok 41 - during a roof fall both the opening and the player stay visible past a pillar at 60 Hz
+  error: 'seats is on no such piece: belt'
+not ok 42 - during a roof fall both the opening and the player stay visible past a pillar at 120 Hz
+  error: 'seats is on no such piece: belt'
+not ok 43 - indoors, 2: the lens is calm
+  error: |-
+not ok 44 - indoors, 9: the lens is calm
+  error: |-
+not ok 45 - indoors, 12: the lens is calm
+  error: |-
+not ok 46 - indoors, arba: the lens is calm
+# tests 88
+# suites 0
+# pass 76
+# fail 12
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 16016.193705
+1 apart null rows 760
+1 roof seen 85/105 flat 0 in80 105 inside 0 hidden 0 peak 0 speed 89.67 Y 1.90 2.05
+1 through seen 126/126 flat 0 in80 126 inside 0 hidden 0 peak 0 speed 88.55 Y 1.90 1.90
+2 apart 3540 rows 760
+2 roof seen 105/105 flat 0 in80 105 inside 0 hidden 0 peak 0 speed 93.28 Y 1.90 2.05
+2 through seen 126/126 flat 0 in80 126 inside 0 hidden 0 peak 0 speed 52.21 Y 1.90 1.90
+3 apart null rows 760
+3 roof seen 105/105 flat 0 in80 105 inside 0 hidden 0 peak 0 speed 1484.28 Y 1.53 2.05
+3 through seen 126/126 flat 0 in80 126 inside 0 hidden 0 peak 0 speed 55.10 Y 1.90 1.90
+4 apart null rows 760
+4 roof seen 105/105 flat 0 in80 105 inside 0 hidden 0 peak 0 speed 92.03 Y 1.90 2.05
+4 through seen 126/126 flat 0 in80 126 inside 0 hidden 0 peak 0 speed 60.13 Y 1.90 1.90
+5 apart 3270 rows 760
+5 roof seen 74/105 flat 31 in80 85 inside 0 hidden 0 peak 0 speed 2034.81 Y 1.43 2.05
+5 through seen 126/126 flat 0 in80 126 inside 0 hidden 0 peak 0 speed 994.25 Y 1.51 1.90
+6 apart 3300 rows 760
+6 roof seen 105/105 flat 0 in80 105 inside 0 hidden 0 peak 0 speed 92.75 Y 1.90 2.05
+6 through seen 126/126 flat 0 in80 126 inside 0 hidden 1 peak 1 speed 175.04 Y 1.90 1.90
