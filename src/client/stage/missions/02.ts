@@ -3,6 +3,7 @@ import { UNITS } from '../../../shared/constants.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { areas, barrier, convoyWay, deck, HOOK, jam, jamYaw, LOTFIRE, NORTH, RING, wreckAt, wrecks } from '../../../../content/missions/02-toll-road/places.ts';
 import { placeOf, things, yawOf } from '../../../../content/missions/02-toll-road/camp.ts';
+import { trunks } from '../../../../content/missions/02-toll-road/trunks.ts';
 import { CANS, CAR, CAR_YAW, DOORS, DRUM, HOSE, KETTLE, KEYS, PAID, PAID_YAW, PHONES, RECEIPTS, ROOF, SHIELD, towelsAt, TROLLEY, turn, WEDDING, WEDDING_YAW, type Id } from '../../../../content/missions/02-toll-road/life.ts';
 import { DRUM_FIRE, HORN, SEDAN, stoppedAt, stoppedYaw, stopped } from '../../../../content/missions/02-toll-road/ines.ts';
 import { CARS_AT, HOODS } from '../../../../content/missions/02-toll-road/cart.ts';
@@ -341,6 +342,8 @@ export const tollRoad: Score = (f) => {
       f.put('flareSmoke' + k, 'steam', f.at(at, 0.1 * Math.sin(f.t + k), 0.7), { size: 0.9 });
     }
   }
+  // ---- The trees they cut for the ramp, beside it.
+  if (near(f, trunks[1].at, 260)) for (const t of trunks) f.put('trunk' + t.id, t.look, t.at, { yaw: t.yaw, ground: true, far: 210 });
   // ---- Their camp, and what they have put across the lanes. The list is the mission's own, and says also what has been run over.
   if (!late && near(f, areas.tents.center, 260)) for (const t of things) {
     const at = placeOf(t), yaw = yawOf(t), flat = f.has('down/' + t.id);
