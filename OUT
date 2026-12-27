@@ -1,0 +1,65 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: truck jumper loads and extends, folds his legs, then supports himself on the cab with his right hand
+ok 1 - truck jumper loads and extends, folds his legs, then supports himself on the cab with his right hand
+  ---
+  duration_ms: 22.823691
+  type: 'test'
+  ...
+# Subtest: both boots planted across compression, guard, overhead cut and recovery on a moving cab at 60 Hz
+ok 2 - both boots planted across compression, guard, overhead cut and recovery on a moving cab at 60 Hz
+  ---
+  duration_ms: 39.559376
+  type: 'test'
+  ...
+# Subtest: parapet impact folds the guard onto his fist, then the truck falls from his boots
+ok 3 - parapet impact folds the guard onto his fist, then the truck falls from his boots
+  ---
+  duration_ms: 21.230834
+  type: 'test'
+  ...
+# Subtest: from the boot to the driver's seat of a 1.78 m car
+ok 4 - from the boot to the driver's seat of a 1.78 m car
+  ---
+  duration_ms: 0.877569
+  type: 'test'
+  ...
+# Subtest: from the boot to the driver's seat of a 2.02 m car
+ok 5 - from the boot to the driver's seat of a 2.02 m car
+  ---
+  duration_ms: 0.211066
+  type: 'test'
+  ...
+# Subtest: from the boot to the driver's seat of a 2 m car
+ok 6 - from the boot to the driver's seat of a 2 m car
+  ---
+  duration_ms: 0.109809
+  type: 'test'
+  ...
+# Subtest: a boat seat is reached from the deck, never through the hull from underwater
+ok 7 - a boat seat is reached from the deck, never through the hull from underwater
+  ---
+  duration_ms: 0.150717
+  type: 'test'
+  ...
+# Subtest: rising at the wheel stays over the same deck planks
+ok 8 - rising at the wheel stays over the same deck planks
+  ---
+  duration_ms: 0.138624
+  type: 'test'
+  ...
+# Subtest: the garage car stays on floor01 even when the stage still holds the last snapshot
+ok 9 - the garage car stays on floor01 even when the stage still holds the last snapshot
+  ---
+  duration_ms: 8.633429
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 911.444125
