@@ -1,3 +1,4 @@
+import { picture, lot, flips } from '../stay/lens.mjs';
 import { chromium } from 'playwright';
 import { statfsSync, mkdirSync, realpathSync, writeFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -10,8 +11,27 @@ import { capture } from './capture.mjs';
 const [tree, source = 'street', output = 'rig-films', query = ''] = process.argv.slice(2);
 const root = realpathSync(tree),
   out = resolve(output);
-const place = source.endsWith('.json') ? 'personal' : source;
-const fixture = place === 'personal' ? personal(source, Number(process.env.RIG_MARK ?? -1)) : places[place];
+const offscreen = process.env.RIG_OFFSCREEN === '1';
+const probe = source.startsWith('turn-');
+const samples = probe ? source.split(',') : [source.endsWith('.json') ? 'personal' : source];
+if (samples.length > 4 || (probe && samples.some(s => !/^turn-\d\d-[a-z0-9-]+$/.test(s)))) throw Error('Expected up to four mission names');
+const release = await takeTurn(probe && offscreen ? 'picture' : 'timing');
+try {
+  for (const name of samples) {
+    try { await record(name); }
+    catch (e) {
+      if (samples.length === 1) throw e;
+      console.error(name, e);
+      process.exitCode = 1;
+    }
+  }
+} finally {
+  await release();
+}
+if (!probe) mux(join(out, samples[0]));
+
+async function record(place) {
+const fixture = probe ? {mission:place.slice(5), stay:true} : place === 'turn' ? { ...lot, stay:true } : place === 'personal' ? personal(source, Number(process.env.RIG_MARK ?? -1)) : places[place];
 if (!fixture) throw Error('Unknown tape ' + place);
 const params = new URLSearchParams({
   mission: fixture.mission ?? '01-quiet-hours',
@@ -30,7 +50,6 @@ process.once('exit', () => {
   } catch {}
 });
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), place, ...a);
-const release = await takeTurn('timing');
 let server, browser, watch;
 try {
   function disk() {
@@ -40,7 +59,7 @@ try {
   if (disk() < 30.85) throw Error('Need at least 30.85 GB available');
   server = await serve(root, fixture, join(profile, 'vite'));
   const args = [
-    '--app=' + url.replace('/?', '?'),
+    ...(offscreen ? ['--enable-gpu','--force-device-scale-factor=2'] : ['--app=' + url.replace('/?', '?')]),
     '--no-first-run',
     '--no-default-browser-check',
     '--mute-audio',
@@ -50,8 +69,8 @@ try {
   ];
   browser = await chromium.launchPersistentContext(profile, {
     channel: 'chrome',
-    headless: false,
-    viewport: null,
+    headless: offscreen,
+    ...(offscreen ? { viewport:{width:1280,height:712}, deviceScaleFactor:2 } : {viewport:null}),
     args,
     ignoreDefaultArgs: ['--enable-automation'],
     serviceWorkers: 'block',
@@ -59,6 +78,10 @@ try {
   watch = setInterval(() => {
     if (disk() < 30.65) void browser.close();
   }, 2000);
+  if (offscreen) {
+    const tab = browser.pages()[0] ?? await browser.newPage();
+    await tab.goto(url, {waitUntil: 'domcontentloaded'});
+  }
   const page = browser.pages().find((p) => p.url().includes('localhost:8080')) ?? (await browser.waitForEvent('page', { timeout: 3000 }));
   await page.bringToFront();
   let invalid = '',
@@ -71,7 +94,10 @@ try {
   await page.waitForURL(url, { waitUntil: 'domcontentloaded' });
   log('page', await page.evaluate(() => [location.href, outerWidth, outerHeight, innerWidth, innerHeight, devicePixelRatio]));
   const geometry = await page.evaluate(() => [outerWidth, outerHeight, devicePixelRatio]);
-  if (geometry.join(',') !== '1280,800,2') throw Error('Wrong window ' + geometry.join(','));
+  if (offscreen) {
+    const actual = await page.evaluate(() => [innerWidth,innerHeight,devicePixelRatio]);
+    if (actual.join(',') !== '1280,712,2') throw Error('Wrong viewport ' + actual);
+  } else if (geometry.join(',') !== '1280,800,2') throw Error('Wrong window ' + geometry.join(','));
   const load = await page.waitForFunction(() => window.__game?.ready || document.querySelector('vite-error-overlay'), null, { timeout: 90000 });
   if (!(await page.evaluate(() => window.__game?.ready))) throw Error('Game did not initialize');
   await load.dispose();
@@ -88,13 +114,14 @@ try {
   await page.waitForTimeout(1500);
   if (invalid) throw Error('Invalid GPU run ' + invalid);
   log('playing');
-  await capture(page, join(out, place), fixture.rows ? [] : hand(place), fixture, log);
+  if (fixture.stay) await page.evaluate(p => window.__picture = eval('(' + p + ')'), picture.toString());
+  await capture(page, join(out, place), fixture.stay ? flips() : fixture.rows ? [] : hand(place), fixture, log);
   if (invalid) throw Error('Invalid GPU run ' + invalid);
 } finally {
   clearInterval(watch);
   await browser?.close();
   await server?.close();
-  await release();
   clean();
 }
-mux(join(out, place));
+if (probe) rmSync(join(out, place) + '.h264');
+}

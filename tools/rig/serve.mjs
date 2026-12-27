@@ -1,3 +1,4 @@
+import { observe } from '../stay/lens.mjs';
 // No writes to the tree being measured. Only the initial conditions and a reference to the skinned actor change.
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, realpathSync } from 'node:fs';
@@ -39,6 +40,7 @@ export async function serve(root, fixture, cacheDir) {
           name: 'rig',
           enforce: 'pre',
           transform(code, id) {
+            if (fixture.stay) { const seen = observe(code, id); if (seen) return seen; }
             if (id.endsWith('/characters/players/index.ts')) return prepare(code, false);
             if (id.includes('/core/solo-worker.ts')) return prepare(code, true);
           },

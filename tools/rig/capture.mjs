@@ -224,6 +224,7 @@ export async function capture(page, file, tape, fixture, log) {
               frames.push({
                 t,
                 start: begin - start,
+                ids: window.__picture?.(),
                 submit: t - (begin - start),
                 tick: ctx.snapshot.tick,
                 keys: held,
