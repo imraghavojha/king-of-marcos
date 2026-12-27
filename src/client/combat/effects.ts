@@ -438,8 +438,11 @@ export class Effects {
     if(kind==='firework'||kind==='firePot'||kind==='propane')this.seats.burst(pos,this.tick);
     if (kind==='firework') {
       const tint=festival[Math.floor(r.next()*festival.length)];
-      this.light(pos,tint,2600,45,.64);
-      fx.emit(8,pos,0xfff1d3,12,.17,1,3.4);
+      // Keep the stars bright in the sky. Only the few metres under a shell catch its colour.
+      // The same exposure bound as a blast keeps an eye adapted to the night from whitening the whole bowl.
+      this.light(pos,tint,2600,12,.64,false,200);
+      const flash=fx.emit(TILE.glow,pos,0xfff1d3,9,.17,1,3.4);
+      flash.wide=true;
       const n=this.low?90:202;
       for (let i=0;i<n;i++) {
         const y=1-2*(i+.5)/n, a=i*2.39996, h=Math.sqrt(1-y*y);
