@@ -1,0 +1,131 @@
+import { Quaternion, Vector3 } from 'three/webgpu';
+import type { World } from '../../../sim/world.ts';
+import { SOCKETS } from '../../combat/sockets.ts';
+import type { GunMotion, Shown } from '../players/animator.ts';
+import { Clear } from '../players/clear.ts';
+import { FINGERS } from '../players/data.ts';
+import { rest } from '../players/hands.ts';
+import { HOLDS } from '../players/holds.ts';
+import { clamp, ease, mix, qaxis, qblend, qeuler, qmul, rotate, wrap, type Flat } from '../players/maths.ts';
+import type { Pose, Rig } from '../players/skeleton.ts';
+
+const yawQ = new Float32Array(4), gripQ = new Float32Array(4), q = new Float32Array(4);
+const v = new Float32Array(3), origin = new Float32Array(3), muzzle = new Float32Array(3);
+
+const reach = new Vector3(), collar = new Vector3(), base = new Vector3(), pull = new Quaternion();
+export class Arms {
+  private aim = 0;
+  private yaw = 0;
+  private pitch = 0;
+  private clear = new Clear();
+
+  update(dt: number, rig: Rig, pose: Pose, s: Shown, yaw: number, firing: boolean,
+    at: Flat, gun: Flat, motion: GunMotion | null, world: World | null) {
+    const { state: p } = s, { local, p: joints } = pose, side = s.shoulder;
+    const held = rig.grips[p.weapon], hold = HOLDS[p.weapon];
+    const armed = !p.floored && !p.unarmed && !!held && !s.lowered;
+    const aim = this.aim = ease(this.aim, armed && (p.aiming || firing) ? 1 : 0, 20, dt);
+    this.yaw = ease(this.yaw, clamp(wrap(s.yaw-yaw), -.56, .56), 16, dt);
+    this.pitch = ease(this.pitch, clamp(s.pitch, -1.05, 1.05), 18, dt);
+    const look = this.yaw * aim, pitch = this.pitch * aim;
+    if (aim > .001) {
+      // Aim relative to the photographed twist, keeping the pelvis and
+      // shoulders within their shared range even on a sudden direction change.
+      rig.solve(pose, 0, 4);
+      const g = pose.q;
+      const natural = wrap(2*Math.atan2(g[3]*g[13]-g[1]*g[15]-g[2]*g[12]+g[0]*g[14],
+        g[0]*g[12]+g[1]*g[13]+g[2]*g[14]+g[3]*g[15]));
+      const blade = clamp(look + hold.blade[0]*side*aim+natural, -.54, .54) - natural - look;
+      for (let i = 1; i <= 5; i++) {
+        const a = i <= 3 ? (look+blade)/3 : -blade/2;
+        qeuler(q, 0, a, pitch*.2, 0);
+        qmul(local, i*4, q, 0, local, i*4);
+      }
+    }
+    // Once the gun is lowered, allow the eyes and head to follow the view
+    // without winding the spine around a stationary pair of feet.
+    const free = 1-aim;
+    if (free > .001 && !p.floored) {
+      qeuler(q, 0, free*this.yaw*.45, free*this.pitch*.21, 0);
+      qmul(local, 16, q, 0, local, 16); qmul(local, 20, q, 0, local, 20);
+    }
+    rig.solve(pose, 0, 20);
+    if (armed) {
+      const carry = hold.rest;
+      qeuler(yawQ, 0, look, pitch, 0);
+      qeuler(q, 0, side*(carry.yaw ?? 0)*(1-aim), (carry.pitch ?? 0)*(1-aim), side*(carry.roll ?? 0)*(1-aim));
+      qmul(gun, 0, yawQ, 0, q, 0);
+      for (let i = 0; i < 3; i++) v[i] = mix(carry.at[i], hold.aim.at[i], aim);
+      if (hold.kind === 'long' || hold.kind === 'heavy') {
+        v[2] += mix(.064,.026,aim);
+        v[1] += .025*(1-aim);
+      }
+      rotate(at, 0, yawQ, 0, side*v[0], v[1], v[2]);
+      for (let i = 0; i < 3; i++) at[i] += (joints[21+i]+joints[42+i])/2;
+      const c = Math.cos(yaw), sn = Math.sin(yaw);
+      const [x,y,z] = s.position, bore = SOCKETS[p.weapon].muzzle;
+      origin[0] = x+c*at[0]+sn*at[2]; origin[1] = y+at[1]+bore[1]; origin[2] = z+c*at[2]-sn*at[0];
+      rotate(v, 0, gun, 0, 0, 0, -1);
+      muzzle[0] = c*v[0]+sn*v[2]; muzzle[1] = v[1]; muzzle[2] = c*v[2]-sn*v[0];
+      this.clear.step(dt, world, s.position, origin, muzzle, -bore[2], v[1]<-.35, aim>.5, !!world, s.cars, s.beside);
+      const h = Math.hypot(v[0],v[2]) || 1;
+      Clear.tip(gun, -v[2]/h, v[0]/h, this.clear.turn);
+      for (let j = 0; j < 3; j++) at[j] -= this.clear.back*v[j];
+      if (motion) {
+        qmul(gripQ, 0, gun, 0, motion.quaternion, 0);
+        rotate(origin, 0, gun, 0, motion.position[0],motion.position[1],motion.position[2]);
+      } else { gripQ.set(gun); origin.fill(0); }
+      for (let i = 0; i < 3; i++) origin[i] += at[i];
+    } else {
+      this.clear.forget();
+      at[0] = -.18; at[1] = joints[10]; at[2] = .24;
+      qeuler(gun, 0, 0, 1.48, .2);
+    }
+    for (const S of ['L','R'] as const) {
+      const sign = S === 'R' ? 1 : -1;
+      const grasp = armed && (sign === side ? held.main[S] : held.support?.[S]);
+      if (grasp) {
+        const wrist = S === 'R' ? 16 : 9, t = grasp.p;
+        rotate(v, 0, gripQ, 0, t[0],t[1],t[2]);
+        // A reach starts at the collar. Protract it when the wrist target
+        // would fully straighten the elbow. The weapon transform stays fixed.
+        const start = wrist-2, clav = start-1;
+        reach.set(origin[0]+v[0]-joints[start*3], origin[1]+v[1]-joints[start*3+1], origin[2]+v[2]-joints[start*3+2]);
+        const extra = reach.length()-rig.length['upper'+S]-rig.length['fore'+S]+.028;
+        if (extra > 0) {
+          collar.fromArray(joints,start*3).sub(base.fromArray(joints,clav*3));
+          reach.setLength(Math.min(.065, extra*1.3)).add(collar).normalize();
+          pull.setFromUnitVectors(collar.normalize(),reach).toArray(q);
+          qmul(q, 0, q, 0, pose.q, clav*4);
+          rig.place(pose,clav,q,0); rig.joint(pose,clav); rig.joint(pose,start);
+        }
+        qeuler(yawQ, 0, look, pitch, 0);
+        rotate(q, 0, yawQ, 0, sign*.46, -1, .32);
+        rig.reach(pose, wrist-2, wrist-1, wrist, 'arm', S,
+          origin[0]+v[0], origin[1]+v[1], origin[2]+v[2], q[0], q[1], q[2]);
+        qmul(q, 0, gripQ, 0, grasp.q, 0);
+        rig.place(pose, wrist, q, 0);
+        // Share pronation with the forearm, preserving the wrist target.
+        const axis = rig.bone['fore'+S], k = wrist*4;
+        const d = local[k]*axis[0]+local[k+1]*axis[1]+local[k+2]*axis[2];
+        const roll = clamp(.95*wrap(2*Math.atan2(d,local[k+3]))*.55,-1.25,1.25);
+        qaxis(yawQ, 0, axis[0],axis[1],axis[2],roll);
+        qmul(local, k-4, local, k-4, yawQ, 0);
+        rig.joint(pose, wrist-1);
+        rig.place(pose, wrist, q, 0);
+      }
+      for (let j = 0; j < 15; j++) {
+        const i = FINGERS[S][j]*4;
+        if (grasp) {
+          for (let k = 0; k < 4; k++) local[i+k] = grasp.fingers[j*4+k];
+          if (j < 3 && held.trigger && sign === side)
+            qblend(local, i, local, i, held.trigger[S], j*4, firing ? 1 : aim*.8);
+        } else {
+          q.fill(0); q[3] = 1;
+          rest(rig, S, j, q, 1, .18 + .52*clamp(Math.hypot(p.velocity[0],p.velocity[2])/4), 0, 0);
+          local.set(q, i);
+        }
+      }
+    }
+  }
+}

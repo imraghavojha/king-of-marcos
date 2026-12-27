@@ -1,0 +1,286 @@
+import { packWish } from '../../../shared/gait.ts';
+import { Contact } from './contact.ts';
+import { rotate } from '../players/maths.ts';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { newMotion, stepMovement } from '../../../shared/movement.ts';
+import { Button, type PlayerState } from '../../../shared/types.ts';
+import { Animator, type Shown } from '../players/animator.ts';
+import { grips, type Motion, type Clip } from '../players/data.ts';
+import { Pose, Rig } from '../players/skeleton.ts';
+import { Database } from './database.ts';
+import { Inertial } from './inertial.ts';
+
+const file = readFileSync(new URL('./poses.bin', import.meta.url));
+const db = new Database(file.buffer.slice(file.byteOffset, file.byteOffset+file.byteLength));
+const root = 'assets/built/characters/players/';
+const skip = !existsSync(root+'motion.json');
+
+function fixture() {
+  const m = JSON.parse(readFileSync(root+'motion.json','utf8'));
+  const bin = readFileSync(root+'motion.bin');
+  const motion: Motion = {
+    parent: m.parents, rest: Float32Array.from(m.rest.flat()), tips: m.tips,
+    frames: new Int16Array(bin.buffer, bin.byteOffset, bin.length/2), clean: db,
+    clips: Object.fromEntries(m.clips.map((c: Clip) => [c.name, c])),
+  };
+  const rig = new Rig(motion, grips(JSON.parse(readFileSync(root+'grips.json','utf8'))));
+  const state = { id: 0, position: [0,0,0], velocity: [0,0,0], yaw: 0, pitch: 0, health: 100, stance: 'stand',
+    vehicle: null, aiming: false, weapon: 'carbine', ammo: 30, reserve: 20, motion: newMotion() } as PlayerState;
+  const s: Shown = { state, position: [0,0,0], yaw: 0, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false,
+    lowered: false, safe: false, cold: false, friend: null, watched: false };
+  return { rig, a: new Animator(rig), s };
+}
+
+test('all packed poses and their last fractional samples stay finite', () => {
+  const p = new Pose(), v = new Float32Array(3);
+  for (let i = 0; i < db.take.length; i++) {
+    const contacts = db.sample(i+.9,p,v);
+    assert.ok(contacts >= 0 && contacts <= 3);
+    assert.ok(p.local.every(Number.isFinite) && p.root.every(Number.isFinite) && v.every(Number.isFinite));
+  }
+});
+
+test('inertial decay of a fixed offset is independent of frame subdivision', () => {
+  function after(n: number) {
+    const p = new Pose(), spring = new Inertial();
+    p.root[0] = .12;
+    spring.apply(p,1/60,false);
+    for (let i=0; i<n; i++) {
+      p.root[0] = 0;
+      spring.apply(p,.1/n,i===0);
+    }
+    return p.root[0];
+  }
+  assert.ok(Math.abs(after(2)-after(6)) < 1e-6);
+});
+
+test('four cadences, same 30 Hz simulation, bounded visual root and finite bones', { skip }, () => {
+  let reference: PlayerState | undefined;
+  for (const dt of [[1/60],[1/30],[1/20],[.034,.08,.017,.043]]) {
+    const { a,s } = fixture();
+    let tick = 0, t = 0, draw = 0;
+    while (tick < 360) {
+      const h = dt[draw++ % dt.length]; t += h;
+      while (tick < Math.min(360, t*30)) {
+        const buttons = tick < 115 ? Button.sprint : tick < 185 ? Button.aim : tick < 205 ? Button.crouch :
+          tick === 234 ? Button.jump : 0;
+        s.state = stepMovement(s.state, { seq: tick, buttons, moveX: tick > 100 && tick < 220 ? 1 : 0,
+          moveY: tick < 260 ? tick % 64 < 50 ? 1 : -1 : 0, yaw: tick > 80 ? Math.sin(tick*.13)*2.6 : 0,
+          pitch: 0, weaponSlot: 0 });
+        tick++;
+      }
+      const before = structuredClone(s.state);
+      s.position = [...s.state.position]; s.yaw = s.state.yaw;
+      a.update(h,s,null,null);
+      assert.deepEqual(s.state,before);
+      assert.deepEqual(s.position,before.position);
+      assert.ok(a.pose.p.every(Number.isFinite) && a.pose.q.every(Number.isFinite));
+      if (a.mover!.active) assert.ok(Math.hypot(a.pose.root[0], a.pose.root[2]) <= .15001);
+    }
+    if (reference) assert.deepEqual(s.state,reference);
+    reference = s.state;
+  }
+});
+
+test('motion on sloped ground, stairs, at a wall and after a hit on both tiers', { skip }, () => {
+  for (const simple of [true,false]) for (const fps of [60,30,20,0]) {
+    const { a, s } = fixture();
+    s.simple = simple;
+    const world = {
+      groundHeight(_x: number, z: number) {
+        const d = Math.max(0,-z);
+        return d < 3 ? d*.2 : .6 + .15*Math.floor(Math.min(3,d-3)/.3);
+      },
+      blocked(_x: number, _y: number, z: number, radius: number) { return z-radius < -8; },
+    };
+    let t = 0, tick = 0, n = 0, hit = false;
+    while (t < 5) {
+      const h = fps ? 1/fps : [.023,.017,.065,.036][n++%4]; t += h;
+      while (tick < t*30) {
+        s.state = stepMovement(s.state, { seq: tick++, moveX: 0, moveY: 1, yaw: 0,
+          pitch: 0, buttons: t > 3 ? Button.aim : 0, weaponSlot: 0 },world);
+      }
+      if (t > 3.5 && !hit) { a.hit(0,10); hit = true; }
+      s.position = [...s.state.position];
+      a.update(h,s,world as never,null);
+      assert.ok(a.pose.p.every(Number.isFinite));
+      assert.ok(a.mover!.active);
+      if (t > 3.55 && t < 3.72) assert.equal(db.take[Math.floor(a.mover!.frame)].name,'Hit_Chest');
+    }
+    assert.ok(s.position[2] > -8 && s.position[2] < -7);
+    assert.ok(s.position[1] > 2);
+  }
+});
+
+test('a scene has sole control until the mover returns', { skip }, () => {
+  const { a, s } = fixture();
+  a.update(.016,s,null,null);
+  assert.ok(a.mover!.active);
+  a.scripted = true;
+  a.update(.016,s,null,null);
+  assert.equal(a.mover!.active,false);
+  a.scripted = false;
+  for (let i=0; i<15; i++) a.update(1/60,s,null,null);
+  assert.ok(a.mover!.active && a.pose.p.every(Number.isFinite));
+});
+
+test('both wrists follow the gun as the view pitches past the elbow pole', { skip }, () => {
+  const { rig,s,a } = fixture();
+  const target = new Float32Array(3);
+  for (const shoulder of [-1,1] as const) {
+    a.reset(); s.shoulder = shoulder; s.state.aiming = true;
+    for (let i=0;i<120;i++) {
+      s.pitch = Math.sin(i*.055);
+      a.update(1/60,s,null,null);
+      for (const side of ['L','R'] as const) {
+        const hand = (side==='L' ? -1 : 1) === shoulder ? 'main' : 'support';
+        const g = rig.grips.carbine[hand]![side];
+        rotate(target,0,a.mountQuaternion,0,g.p[0],g.p[1],g.p[2]);
+        const j = side === 'L' ? 27 : 48;
+        assert.ok(Math.hypot(...target.map((v,k)=>v+a.mountPosition[k]-a.pose.p[j+k])) < .02);
+      }
+    }
+  }
+});
+
+test('ordinary knockdown and recovery use consecutive recorded actions', { skip }, () => {
+  const { a,s } = fixture();
+  a.update(1/60,s,null,null);
+  const names = new Set<string>();
+  for (let i = 0; i < 45; i++) {
+    s.state.stance = i === 0 ? 'stand' : 'dive';
+    s.state.floored = 45-i;
+    a.update(1/30,s,null,null);
+    assert.ok(a.mover!.active, 'recorded recovery lost the impact tick');
+    names.add(db.take[Math.floor(a.mover!.frame)].name);
+    assert.ok(a.pose.p.every(Number.isFinite));
+  }
+  assert.deepEqual([...names],['Death01','LayToIdle']);
+  assert.ok(a.pose.p[1] > .7);
+});
+
+test('recorded launch, full sprint, braking steps and reversal', { skip }, () => {
+  const { a, s } = fixture();
+  const clips = new Set<string>();
+  let stride = 0, last = 0;
+  for(let i=0; i<250; i++) {
+    const moveY = i < 90 ? 1 : i < 130 ? 0 : i < 200 ? 1 : -1;
+    s.state = stepMovement(s.state, { seq:i, buttons:Button.sprint, moveX:0, moveY, yaw:0, pitch:0, weaponSlot:0 });
+    s.position = [...s.state.position];
+    a.update(1/30,s,null,null);
+    const f = a.mover!.frame, name = db.take[Math.floor(f)].name;
+    clips.add(name);
+    if (i >= 50 && i < 90) {
+      assert.equal(name,'Sprint_Loop');
+      if (last && last > f) stride++;
+      last = f;
+    }
+  }
+  for (const key of ['Launch','Brake','Pivot','Sprint_Loop']) assert.ok(clips.has(key),key);
+  assert.ok(stride >= 2 && stride < 4);
+});
+
+test('ceiling flex cannot accumulate while crouched underneath a stair', { skip }, () => {
+  const { a,s } = fixture();
+  const ceiling = {
+    distance: 0,
+    ray(_x: number,y: number,_z: number,_u: number,v: number,_w: number,max: number) {
+      this.distance = v > .9 ? .72-y : max;
+      return this.distance < max ? 0 : -1;
+    },
+    terrainRay: () => 100, groundHeight: () => 0,
+  };
+  s.state.stance = 'crouch';
+  s.state.unarmed = true;
+  for (let i=0;i<180;i++) {
+    a.update(1/60,s,ceiling as never,null);
+    assert.ok(a.pose.p[1] > .32);
+    assert.ok(Math.min(a.pose.p[70],a.pose.p[82]) > -.025);
+  }
+});
+
+test('a foot landing beside a partition is anchored on this side and stays put', { skip }, () => {
+  const { rig } = fixture(), pose = new Pose(), foot = new Contact(true);
+  const wall = {
+    distance: 0,
+    groundHeight: () => 0, terrainRay: () => 100,
+    ray(_x: number,_y: number,_z: number,_u: number,_v: number,w: number,max: number) {
+      this.distance = w < 0 ? Math.min(max,-.31/w) : max;
+      return this.distance < max ? 0 : -1;
+    },
+  };
+  let planted = 0;
+  for (let i=0; i<8; i++) {
+    db.sample(0,pose,new Float32Array(3));
+    pose.root[2] -= .34;
+    rig.solve(pose);
+    foot.update(1/60,rig,pose,[0,0,0],1,0,wall as never,true);
+    foot.solve(rig,pose);
+    assert.ok(foot.locked);
+    assert.ok(pose.p[71] > -.31);
+    if (i) assert.ok(Math.abs(pose.p[71]-planted)<.003);
+    planted = pose.p[71];
+  }
+});
+
+test('quiet walking covers ground with steps, not a doubled shuffle', {skip}, () => {
+  const { a, s } = fixture();
+  s.state.stroll = true;
+  const strikes: number[] = [];
+  let last = 0;
+  for (let i=0; i<240; i++) {
+    s.state = stepMovement(s.state, { seq:i, buttons:0, moveX:0, moveY:1, yaw:0, pitch:0, weaponSlot:0 });
+    s.position = [...s.state.position];
+    a.update(1/30,s,null,null);
+    const ahead = a.pose.p[68]-a.pose.p[80];
+    if (i >= 30 && last < 0 && ahead >= 0) strikes.push(i);
+    last = ahead;
+  }
+  const cadence = 60*(strikes.length-1)/(strikes.at(-1)!-strikes[0]);
+  assert.ok(cadence >= 1.65 && cadence < 2.25, String(cadence));
+});
+
+test('the heel lifts off the rear foot without pulling a planted toe along', {skip}, () => {
+  for (const cadence of [[1/60],[1/30],[1/20],[.012,.018,.036,.016,.021]]) {
+    const { a,s } = fixture();
+    s.state.stroll = s.state.unarmed = true;
+    s.state.velocity[2] = -1.6;
+    s.state.motion!.wish = packWish(0,-1.6);
+    const planted = [false,false], x = [0,0], z = [0,0];
+    let t = 0, worst = 0, contacts = 0;
+    for (let i = 0; t < 12; i++) {
+      const dt = cadence[i%cadence.length]; t += dt;
+      s.position[2] -= 1.6*dt;
+      a.update(dt,s,null,null);
+      const c = Math.cos(a.yaw), n = Math.sin(a.yaw), p = a.pose.p;
+      for (let j=0;j<2;j++) {
+        const k = j ? 81 : 69, X = c*p[k]+n*p[k+2], Z = s.position[2]+c*p[k+2]-n*p[k];
+        if (planted[j] && a.going.down[j] && t>.75) {
+          worst = Math.max(worst, Math.hypot(x[j]-X,z[j]-Z));
+          contacts++;
+        } else { x[j] = X; z[j] = Z; }
+        planted[j] = a.going.down[j];
+      }
+    }
+    assert.ok(contacts > 150);
+    assert.ok(worst < .03, String(worst));
+  }
+});
+
+test('crouched uphill toe sees the ramp above a quarter-metre probe', { skip }, () => {
+  const { a,s } = fixture();
+  s.state.stance = 'crouch'; s.state.unarmed = true;
+  const hill = { groundHeight(_x: number,z: number,top: number) {
+    const y = -.50*z;
+    return y <= top ? y : -3;
+  }};
+  let lowest = Infinity;
+  for (let f=0; f<60; f++) {
+    a.update(1/60,s,hill as never,null);
+    const p = a.pose.p;
+    if (f>15) lowest = Math.min(lowest,p[70]+.5*p[71]);
+  }
+  assert.ok(lowest >= -.035,String(lowest));
+});

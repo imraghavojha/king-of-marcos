@@ -1,3 +1,4 @@
+import { Mover } from '../mover/index.ts';
 import type { World } from '../../../sim/world.ts';
 import type { PlayerState, Vec3, VehicleState } from '../../../shared/types.ts';
 import { ClimbPlane } from './climb-plane.ts';
@@ -173,7 +174,9 @@ export class Animator {
   private fling = 1; private readonly trunk = new Trunk();
   tug() { this.stunts.tug(); } private handWas = { L: new Float32Array(7), R: new Float32Array(7) }; private handOff = { L: new Float32Array(7), R: new Float32Array(7) }; private handFade = 1; private handOver = false;
 
-  constructor(rig: Rig) { this.rig = rig; this.own = bodyOf(this); this.walk = newGait.on && rig.motion.moves ? new Walk(rig) : null; if (this.walk && this.own) { this.walk.strides.mass = this.own.mass; this.walk.strides.balance = this.own.balance; } }
+  readonly mover?: Mover;
+  scripted = false;
+  constructor(rig: Rig) { if (rig.motion.clean) this.mover = new Mover(rig, rig.motion.clean); this.rig = rig; this.own = bodyOf(this); this.walk = newGait.on && rig.motion.moves ? new Walk(rig) : null; if (this.walk && this.own) { this.walk.strides.mass = this.own.mass; this.walk.strides.balance = this.own.balance; } }
   /** Walking and running out of recorded takes, only with the new gait. */
   readonly walk: Walk | null;
   /** The hand on a wall he passes. */
@@ -224,7 +227,7 @@ export class Animator {
   private faces(to: number, exact: number, dt: number) { const want = this.yaw + to; if (!this.started2) { this.started2 = true; this.faced = want; this.facedV = 0; } const d = wrap(want - this.faced), most = 8 + 9 * exact, v = clamp(d / Math.max(dt, 1e-3), -most, most), push = (130 + 170 * exact) * dt, w = Math.abs(d) < 0.02 ? 1e3 : 26; const goes = Math.sign(d) * Math.min(Math.abs(v), Math.max(Math.abs(d) * w, Math.abs(d) < 0.02 ? Math.abs(v) : 0)); this.facedV = clamp(goes, Math.min(0, this.facedV) - push, Math.max(0, this.facedV) + push); this.faced = wrap(this.faced + this.facedV * dt); return wrap(this.faced - this.yaw); } private faced = 0; private facedV = 0; private started2 = false;
   private find(...names: string[]): Clip { for (const n of names) { const c = this.rig.motion.clips[n]; if (c) return c; } return this.rig.motion.clips.stand; }
   shot(kick: number) { this.ride.fires = 1.3; this.ride.wakes(); this.ride.fires = 0; this.carries = Math.min(this.carries, 0.1); /* The flash is where the bullet leaves, and that is not at the knee. */ this.burst = this.sinceShot < 0.35 ? this.burst + this.sinceShot : 0; this.sinceShot = 0; this.levels = Math.max(this.levels, 0.35); this.gesture = null; this.shots++; this.pushV += 2.6 + kick * 34; this.shock.shot(kick); this.effort = clamp(this.effort + 0.012 + kick * 0.25); }
-  hit(yaw: number, amount: number) { this.gesture = null; this.hurt = Math.min(1, this.hurt + 0.25 + amount / 45); this.effort = clamp(this.effort + 0.1 + amount / 150); this.hurtYaw = yaw; }
+  hit(yaw: number, amount: number) { this.mover?.hit(amount); this.gesture = null; this.hurt = Math.min(1, this.hurt + 0.25 + amount / 45); this.effort = clamp(this.effort + 0.1 + amount / 150); this.hurtYaw = yaw; }
   /** How he goes, for whoever moves the body after this (../physical). Filled again every frame. */
   readonly going = { down: [true, true] as [boolean, boolean], vx: 0, vz: 0, wishX: 0, wishZ: 0, recorded: false };
   /** What swings on him feels this: pack, straps, hem, holster. Body frame, metres per second and second, before any smoothing; lean in radians, forward and to the right. */
@@ -253,7 +256,7 @@ export class Animator {
   private risen = false;
   /** Which way he faces while he gets up, radians: the way he lay. When he stands he turns with steps, like anybody who looks round. */ holds: number | null = null; private held = 0; private fresh_ = 0;
   gotUp() { this.risen = true; if (this.act?.clip.name === 'getUp') this.act = null; }
-  reset() { this.started = false; this.act = null; this.gesture = null; this.hurt = 0; }
+  reset() { this.mover?.reset(); this.started = false; this.act = null; this.gesture = null; this.hurt = 0; }
   /** Call when the pose is about to jump. The jump is measured on the next frame and faded over `settle`. */
   private span = 0.2;
   private jolt(seconds: number) { this.fresh = true; this.absorb = true; this.span = seconds; }
@@ -261,6 +264,27 @@ export class Animator {
   /** One picture. However long it took, he lives through it in steps of a sixtieth of a second, on the straight line from where he was to where he is now: no spring, step or
    * fade in here ever sees a longer one, so a slow machine shows the same man less often and not another one. See motion/span.ts. */
   update(dt: number, s: Shown, world: World | null, gunMotion: GunMotion | null) {
+    if (!this.mover) return this.legacy(dt, s, world, gunMotion);
+    const m = this.mover;
+    if (m.active && dt <= 0) return;
+    m.update(dt, s, world, gunMotion, this, () => this.legacy(dt,s,world,gunMotion),
+      this.scripted || this.deck.on || !!this.act || this.risen || this.holds !== null);
+    if (!m.active) return;
+    this.mode = s.state.stance === 'air' ? 'air' : 'ground';
+    this.started = false;
+    this.sinceShot += dt;
+    this.water.splash = this.drop.impact = 0;
+    this.finish(s, Math.cos(this.yaw), Math.sin(this.yaw));
+    for (const n of [0, 1] as const) {
+      if (this.going.down[n] && !this.stood[n]) {
+        const i = (n ? B.toeR : B.toeL)*3, p = this.pose.p, c = Math.cos(this.yaw), t = Math.sin(this.yaw);
+        footfall(s.state.id, n, s.position[0]+p[i]*c+p[i+2]*t, s.position[1], s.position[2]+p[i+2]*c-p[i]*t);
+      }
+      this.stood[n] = this.going.down[n];
+    }
+  }
+
+  private legacy(dt: number, s: Shown, world: World | null, gunMotion: GunMotion | null) {
     if (!this.risen) return this.shows(dt, s, world, gunMotion);
     this.risen = false; const p = s.state; if (p.floored) s.state = { ...p, floored: undefined, stance: 'stand' };
     try { return this.shows(dt, s, world, gunMotion); } finally { s.state = p; }

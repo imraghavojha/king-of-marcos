@@ -177,7 +177,8 @@ export class Body {
     const q = this.aside; q[0] += (ox * far - q[0]) * (1 - Math.exp(-7 * dt)); q[1] += (oz * far - q[1]) * (1 - Math.exp(-7 * dt)); if (!s.seat) { s.position[0] += q[0]; s.position[2] += q[1]; }
   }
   event(e: SimEvent) {
-    this.flesh.event(e); const a = this.animator; if (e.type === 'line' && e.speaker === this.character) this.say(e.id, Math.min(7, 0.4 + e.id.split(/\s+/).length * 0.33));
+    if (!this.animator.mover || e.type !== 'body' || (e.what === 'fall' && !this.animator.mover.active)) this.flesh.event(e);
+    const a = this.animator; if (e.type === 'line' && e.speaker === this.character) this.say(e.id, Math.min(7, 0.4 + e.id.split(/\s+/).length * 0.33));
     if (e.type === 'shot' && e.shooter === this.id) this.keeps = false;
     if (e.type === 'shot' && e.shooter === this.id) { if (e.weapon === 'knife') a.play('slash'); else if (e.weapon === 'poleaxe') a.play('poleChop'); else if (e.weapon === 'grenade' || e.weapon === 'dynamite' || e.weapon === 'propane' || e.weapon === 'firework') a.play('throw'); else a.shot(WEAPON_STATS[e.weapon].recoil[0][1]); }
     else if (e.type === 'tug' && e.player === this.id) a.tug();
@@ -196,26 +197,31 @@ export class Body {
     if (this.armed && !p.arming && !p.holding && p.stance !== 'downed') a.toss(); this.armed = !!p.arming;
     if ((this.search -= dt) <= 0) { this.gun = ctx.scene.getObjectByName(`weapon:${this.id}`); this.search = 0.5; }
     if (this.gun) { this.gun.position.toArray(this.gunMotion.position); this.gun.quaternion.toArray(this.gunMotion.quaternion); this.gunMotion.body = this.gun.userData.body; this.gunMotion.load = this.gun.userData.load; }
+    a.scripted = !!ctx.film?.active;
     const physical = this.flesh.body;
     s.rising = !!physical && physical.rising >= 0;
     s.recovering = this.flesh.falls || s.rising;
     s.simple = ctx.tier === 'low';
     this.boarding.before(ctx, s, this.group, a.pose);
     let seated = this.ride(ctx); { const e = this.seat.elements; if (seated && s.seat!.pose === 'sit') a.ride.sits(dt, [e[12], e[13], e[14]], [e[0], e[1], e[2]], [e[8], e[9], e[10]], this.id, this.carGoes); else if (!s.seat && !a.deck.on) a.ride.forget(); } this.mount.userData.armed = s.seat !== null && !s.seat.drives && a.armed;
-    const toil = this.works(a); this.mien.breathe(dt, toil); s.breath = this.mien.breath; this.fears(dt, ctx); this.wards(ctx); if (ctx.tier === 'low') this.animator.clear.off = true; else this.close(ctx, bodies); this.room(dt, ctx, bodies);
+    const toil = this.works(a); this.mien.breathe(dt, toil); s.breath = this.mien.breath; this.fears(dt, ctx); this.wards(ctx); if (ctx.tier === 'low') this.animator.clear.off = true; else this.close(ctx, bodies); if (!a.mover) this.room(dt, ctx, bodies);
     // Sample before changing to the deck's local coordinates. A voluntary
     // jump frees the feet, but the face still needs protection.
     const free = !s.seat && !p.floored && !s.recovering && !p.swimming && !p.stunt && p.hooked === undefined &&
       (p.stance === 'stand' || p.stance === 'crouch' || p.stance === 'air');
-    a.reaction.step(free ? surroundings(ctx) : undefined, s.position, a.yaw, this.id, dt,
+    if (!a.mover) a.reaction.step(free ? surroundings(ctx) : undefined, s.position, a.yaw, this.id, dt,
       Math.max(s.zoom, p.aiming || p.reloading || a.firing ? 1 : 0), p.stance !== 'air', p.stance === 'air');
     s.climbTick = p.stunt?.kind === 'climb' && ctx.level?.world.course ? drawnAt(ctx, ctx.level.world.course) : undefined;
     if (this.stands(dt, ctx)) { this.onDeck(() => a.update(dt, s, null, this.gun ? this.gunMotion : null), ctx.level?.world); /* From here on he is drawn like one who sits: with the vehicle, whichever way it tips. */ this.seat.copy(this.frame).multiply(shift.makeTranslation(this.place.x, this.place.y, this.place.z)).multiply(shift.makeRotationY(a.yaw - this.heads)).multiply(shift.makeTranslation(SEATED[0], SEATED[1], SEATED[2])); seated = true; s.seat ??= STOOD; } else a.update(dt, s, ctx.level?.world ?? null, this.gun ? this.gunMotion : null); this.hang.update(dt, a.carried, this.rig, a.pose, -this.mien.breath * this.mien.spent);
     this.mount.position.fromArray(a.mountPosition); this.mount.quaternion.fromArray(a.mountQuaternion);
     if (seated) { this.group.matrix.copy(this.seat).multiply(shift.makeTranslation(-SEATED[0], -SEATED[1], -SEATED[2])); this.group.matrix.decompose(this.group.position, this.group.quaternion, this.group.scale); this.mount.position.applyMatrix4(this.group.matrix); this.mount.quaternion.premultiply(this.group.quaternion); }
     else { this.group.position.fromArray(s.position); this.group.quaternion.setFromAxisAngle(UP, a.yaw); }
+    // Low can submit a frame later. Publish this placement together with
+    // its skin palette, particularly on the first frame after respawn.
+    if (a.mover?.active) this.group.updateWorldMatrix(true, false);
     if (a.deck.on) { const { x, y, z, w } = this.group.quaternion; a.laid = Float32Array.of(x, y, z, w); }
-    this.flesh.update(dt, ctx, a, s, this.mount, this.group); if (ctx.local && this.id === ctx.transport.playerId) this.tells(ctx.local, a);
+    if (!a.mover?.active) this.flesh.update(dt, ctx, a, s, this.mount, this.group);
+    if (ctx.local && this.id === ctx.transport.playerId) this.tells(ctx.local, a);
     if (a.water.splash && !ctx.film?.active) {
       disturb(ctx, [s.position[0], a.water.at, s.position[2]], a.water.splash, true);
     } else if (a.drop.impact > 5 && !ctx.film?.active) {
@@ -242,7 +248,7 @@ export class Body {
     if (filmed !== this.filmed) { this.filmed = filmed; this.mount.userData.hidden = filmed; for (const mesh of this.meshes) mesh.frustumCulled = !filmed; }
     if (this.speech && !this.speech.update(dt, a.face)) this.speech = null;
     // Near enough to see it, and nobody else has his face: a film scene moves eyes and mouth itself.
-    if (!filmed && ctx.snapshot && ctx.camera.getWorldPosition(eye).distanceTo(this.group.position) < NEAR) {
+    if (!a.mover?.active && !filmed && ctx.snapshot && ctx.camera.getWorldPosition(eye).distanceTo(this.group.position) < NEAR) {
       this.mien.toil(dt, toil, a.face); if ((this.scan -= dt) <= 0) { this.scan = 0.3; this.around(ctx.snapshot, bodies); } else this.follow(ctx.snapshot, bodies);
       const g = this.group; { const d = this.sights.find((x) => x.kind === 'danger'); this.shown.threat = d ? [d.x, d.y, d.z] : null; } this.mien.look(dt, toil, this.sights, this.rig, a.pose, (x, y, z, out) => { direction.set(x, y, z).sub(g.position).applyQuaternion(turn.copy(g.quaternion).conjugate()).toArray(out); });
     } else this.mien.plain(a.face);
@@ -338,7 +344,7 @@ export class Body {
     this.tread(c, p, s.position, was, this.id === ctx.local?.state.id ? phaseOf(ctx) : ctx.alpha, dt);
     // The lens uses his place on the course. Only his body rides the springs.
     const truck = ctx.snapshot?.vehicles[0];
-    if (ctx.level?.mission.id === '11-last-mile' && truck?.held === this.bed && truck.kind === 'pickup') {
+    if (ctx.level?.mission?.id === '11-last-mile' && truck?.held === this.bed && truck.kind === 'pickup') {
       const car = vehicles.car(truck.id);
       if (car) this.frame.elements[13] += car.body.elements[13] - car.position.y;
     }
@@ -354,7 +360,7 @@ export class Body {
     const at = seat ? s.position : [e[12], e[13], e[14]], X = [e[0], e[1], e[2]], Y = [e[4], e[5], e[6]], Z = [e[8], e[9], e[10]], { half } = a.ride, x = this.place.x; deck.step(dt, at, X, Y, Z, a.yaw - turned); half[0] = seat && this.onBed && x > 0 ? 0 : -Infinity; half[1] = seat && this.onBed && x < 0 ? 0 : Infinity;
     a.ride.step(dt, deck, at, X, Z, [x, this.place.y, this.place.z], a.yaw - turned, this.id, -s.shoulder, s.zoom, this.carGoes, s.state.aiming);
     const truck = ctx.snapshot?.vehicles[0];
-    if (!seat && !this.clung && ctx.level?.mission.id === '11-last-mile' && truck?.held === this.bed && truck.kind === 'pickup') {
+    if (!seat && !this.clung && ctx.level?.mission?.id === '11-last-mile' && truck?.held === this.bed && truck.kind === 'pickup') {
       const age = vehicles.car(truck.id)?.cabAge ?? Infinity;
       if (age < 0.4) a.ride.drop = Math.max(a.ride.drop, 0.112 * Math.sin(Math.PI * Math.sqrt(age / 0.4)));
     }

@@ -45,3 +45,54 @@ Overpass, Bebas Neue, Abril Fatface, Alfa Slab One, Lobster, Old Standard and Ry
 | [Basis Universal](https://github.com/BinomialLLC/basis_universal) decoder, from three.js, changed by `tools/pack/basis.mjs` | Apache 2.0 |
 | [ws](https://github.com/websockets/ws) | MIT |
 | [active-ragdoll-rs](https://github.com/bhubbard/active-ragdoll-rs) by Brandon Hubbard, a port of [ActiveRagdoll](https://github.com/ashleve/ActiveRagdoll): the method of pulling limbs to an animation, written again in `src/client/characters/physical/follow.ts` for comparison; not used in play | MIT or Apache 2.0 |
+
+### Player movement experiment (mover 3)
+
+- [100STYLE](https://doi.org/10.5281/zenodo.8127870), Ian Mason, Sebastian Starke and Taku Komura, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Neutral takes ID, FW, FR, BW, BR, SW, SR and TR1 were trimmed, retimed, retargeted and converted to pose and trajectory records.
+- Starts, braking and reversals also use the retargeted Male 2 takes from the [ACCAD Open Motion Project](https://accad.osu.edu/research/motion-lab/mocap-system-and-data), The Ohio State University, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Trimmed and retimed for the mover.
+- [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) and [Universal Animation Library 2](https://quaternius.com/packs/universalanimationlibrary2.html), Standard editions by Quaternius, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Selected actions were resampled and retargeted.
+- Search, adjustment, spring inertialisation and foot locks adapt [Motion-Matching](https://github.com/orangeduck/Motion-Matching/tree/57b7250e0d34a4e456a34d47e24c2f05fdcc711e) and [MotionMatching](https://github.com/JLPM22/MotionMatching/tree/35fc8ee9a0fd97f12de458ea81eaef7c8219d87a). Code only. See also Daniel Holden's [Code vs Data Driven Displacement](https://theorangeduck.com/page/code-vs-data-driven-displacement), [Inertialization Transition Cost](https://theorangeduck.com/page/inertialization-transition-cost) and [Spring-It-On](https://theorangeduck.com/page/spring-roll-call).
+
+MIT License
+
+Copyright (c) 2021 Daniel Holden
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+MIT License
+
+Copyright (c) 2022-present Jose Luis Ponton
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
