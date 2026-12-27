@@ -1,0 +1,486 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+content/missions/03-dine-in/fittings.ts(6,14): error TS18048: 'course.pieces' is possibly 'undefined'.
+TAP version 13
+# Subtest: they have the truck, and all four press the key at its right side: nobody lands on its left
+ok 1 - they have the truck, and all four press the key at its right side: nobody lands on its left
+  ---
+  duration_ms: 546.920709
+  type: 'test'
+  ...
+# Subtest: three were left behind together: they come together in a car of their own, unseen, and the picture of each is black for it
+ok 2 - three were left behind together: they come together in a car of their own, unseen, and the picture of each is black for it
+  ---
+  duration_ms: 797.820086
+  type: 'test'
+  ...
+# Subtest: the car stands and somebody is beside it: the men on its bed climb down, nobody is two metres further in one step
+ok 3 - the car stands and somebody is beside it: the men on its bed climb down, nobody is two metres further in one step
+  ---
+  duration_ms: 53.132422
+  type: 'test'
+  ...
+# Subtest: at every half wagon on their way something of the truck stays behind, each of them once
+ok 4 - at every half wagon on their way something of the truck stays behind, each of them once
+  ---
+  duration_ms: 3590.171996
+  type: 'test'
+  ...
+# Subtest: the lens never changes its mind twice in four seconds, and lets go of whoever gets out
+ok 5 - the lens never changes its mind twice in four seconds, and lets go of whoever gets out
+  ---
+  duration_ms: 2848.225764
+  type: 'test'
+  ...
+# Subtest: what comes out of the car park is the truck that went in, and it drives
+ok 6 - what comes out of the car park is the truck that went in, and it drives
+  ---
+  duration_ms: 3207.523099
+  type: 'test'
+  ...
+# Subtest: while the truck drives nobody goes over the side of its bed, and nobody stands on anything but its floor
+ok 7 - while the truck drives nobody goes over the side of its bed, and nobody stands on anything but its floor
+  ---
+  duration_ms: 1809.473443
+  type: 'test'
+  ...
+# Subtest: once the truck stands he gets over its boards as high as they are drawn, and never stands on air beside them
+ok 8 - once the truck stands he gets over its boards as high as they are drawn, and never stands on air beside them
+  ---
+  duration_ms: 827.342847
+  type: 'test'
+  ...
+# Subtest: the car park falls when he has looked at it, storey after storey from the top, and it does not wait for ever
+ok 9 - the car park falls when he has looked at it, storey after storey from the top, and it does not wait for ever
+  ---
+  duration_ms: 2150.102171
+  type: 'test'
+  ...
+# Subtest: he takes their truck over the grass between the trees, whichever way he sways
+ok 10 - he takes their truck over the grass between the trees, whichever way he sways
+  ---
+  duration_ms: 4218.693712
+  type: 'test'
+  ...
+# Subtest: the engine starts, and it is not you who drives away
+ok 11 - the engine starts, and it is not you who drives away
+  ---
+  duration_ms: 393.160407
+  type: 'test'
+  ...
+# Subtest: whoever steps out of a moving car beside theirs rides along with them, and the thief keeps the wheel
+ok 12 - whoever steps out of a moving car beside theirs rides along with them, and the thief keeps the wheel
+  ---
+  duration_ms: 522.238516
+  type: 'test'
+  ...
+# Subtest: whoever rides along with the thief is hurt by the men on the bed, and not beaten down
+ok 13 - whoever rides along with the thief is hurt by the men on the bed, and not beaten down
+  ---
+  duration_ms: 2889.668837
+  type: 'test'
+  ...
+# Subtest: they have four barrels, and one flies to where you were
+ok 14 - they have four barrels, and one flies to where you were
+  ---
+  duration_ms: 1046.133578
+  type: 'test'
+  ...
+# Subtest: the trunk knocks, opens, and from then on the load has a name
+ok 15 - the trunk knocks, opens, and from then on the load has a name
+  ---
+  duration_ms: 283.944316
+  type: 'test'
+  ...
+# Subtest: riders come up beside you, stand up, and step over. Driving straight on does not help
+ok 16 - riders come up beside you, stand up, and step over. Driving straight on does not help
+  ---
+  duration_ms: 991.539566
+  type: 'test'
+  ...
+# Subtest: the steering wheel gets rid of them
+ok 17 - the steering wheel gets rid of them
+  ---
+  duration_ms: 526.989315
+  type: 'test'
+  ...
+# Subtest: one reaches for her. She can be won back: without a horse he does not hold her
+ok 18 - one reaches for her. She can be won back: without a horse he does not hold her
+  ---
+  duration_ms: 996.852694
+  type: 'test'
+  ...
+# Subtest: a spear stops a car once
+ok 19 - a spear stops a car once
+  ---
+  duration_ms: 151.700284
+  type: 'test'
+  ...
+# Subtest: behind the wall it is she who counts, not the car
+ok 20 - behind the wall it is she who counts, not the car
+  ---
+  duration_ms: 84.719703
+  type: 'test'
+  ...
+# Subtest: nobody is left standing in the street without a car
+ok 21 - nobody is left standing in the street without a car
+  ---
+  duration_ms: 191.887099
+  type: 'test'
+  ...
+# Subtest: every street can be driven to its end, and no wagon closes the whole of it
+ok 22 - every street can be driven to its end, and no wagon closes the whole of it
+  ---
+  duration_ms: 9016.179284
+  type: 'test'
+  ...
+# Subtest: somebody who only ever drives straight on gets rid of them too, only later, and is not beaten to death
+ok 23 - somebody who only ever drives straight on gets rid of them too, only later, and is not beaten to death
+  ---
+  duration_ms: 451.899303
+  type: 'test'
+  ...
+# Subtest: whoever wins the truck and walks away from it is sent back to it, and the trunk opens for somebody on foot
+ok 24 - whoever wins the truck and walks away from it is sent back to it, and the trunk opens for somebody on foot
+  ---
+  duration_ms: 116.821934
+  type: 'test'
+  ...
+# Subtest: nobody runs after a horse for ever: on foot she can be pulled down, and in the end he puts her down himself
+ok 25 - nobody runs after a horse for ever: on foot she can be pulled down, and in the end he puts her down himself
+  ---
+  duration_ms: 1561.029491
+  type: 'test'
+  ...
+# Subtest: half a wagon in the street stops nobody for long
+ok 26 - half a wagon in the street stops nobody for long
+  ---
+  duration_ms: 52.547025
+  type: 'test'
+  ...
+# Subtest: she is on the road and the car is far behind: whoever stands beside her is not left standing
+ok 27 - she is on the road and the car is far behind: whoever stands beside her is not left standing
+  ---
+  duration_ms: 393.256728
+  type: 'test'
+  ...
+# Subtest: whoever sits down in the truck first has not won it back, and is put out of it when it is stolen
+ok 28 - whoever sits down in the truck first has not won it back, and is put out of it when it is stolen
+  ---
+  duration_ms: 87.711417
+  type: 'test'
+  ...
+# Subtest: nobody takes the truck back in the second in which it is stolen
+ok 29 - nobody takes the truck back in the second in which it is stolen
+  ---
+  duration_ms: 279.582375
+  type: 'test'
+  ...
+# Subtest: she never gets out into a wreck
+ok 30 - she never gets out into a wreck
+  ---
+  duration_ms: 238.95611
+  type: 'test'
+  ...
+# Subtest: whoever takes her rides beside the car, never on it
+ok 31 - whoever takes her rides beside the car, never on it
+  ---
+  duration_ms: 527.743148
+  type: 'test'
+  ...
+# Subtest: whoever comes after them on foot finds them stalled, and the goal leads back to her when she is behind
+ok 32 - whoever comes after them on foot finds them stalled, and the goal leads back to her when she is behind
+  ---
+  duration_ms: 472.394829
+  type: 'test'
+  ...
+# Subtest: with two of them far apart the goal stays with whoever has her in the car, also when the other goes down
+ok 33 - with two of them far apart the goal stays with whoever has her in the car, also when the other goes down
+  ---
+  duration_ms: 187.872009
+  type: 'test'
+  ...
+# Subtest: their truck throws you aside, it does not park on you
+ok 34 - their truck throws you aside, it does not park on you
+  ---
+  duration_ms: 187.642385
+  type: 'test'
+  ...
+# Subtest: whoever steps onto the bed leaves his horse behind, and hands her to one who has come for her on his own
+ok 35 - whoever steps onto the bed leaves his horse behind, and hands her to one who has come for her on his own
+  ---
+  duration_ms: 557.220052
+  type: 'test'
+  ...
+# Subtest: after a restart on the street everybody is in the car, with her, and the second time as well
+ok 36 - after a restart on the street everybody is in the car, with her, and the second time as well
+  ---
+  duration_ms: 168.895385
+  type: 'test'
+  ...
+# Subtest: whoever drives flat out is worth riding after as well, and while they have her the goal is she
+ok 37 - whoever drives flat out is worth riding after as well, and while they have her the goal is she
+  ---
+  duration_ms: 323.472011
+  type: 'test'
+  ...
+# Subtest: it is over when she is home and one of you is with her
+ok 38 - it is over when she is home and one of you is with her
+  ---
+  duration_ms: 43.539246
+  type: 'test'
+  ...
+# Subtest: the thief swings between the three trees on the grass with room for the whole truck, whenever he comes
+ok 39 - the thief swings between the three trees on the grass with room for the whole truck, whenever he comes
+  ---
+  duration_ms: 2876.008025
+  type: 'test'
+  ...
+# Subtest: with somebody on the bed the thief passes all four wagons on the free side, whenever he comes, and stops at the garage
+ok 40 - with somebody on the bed the thief passes all four wagons on the free side, whenever he comes, and stops at the garage
+  ---
+  duration_ms: 5627.531473
+  type: 'test'
+  ...
+# Subtest: a truck that hangs with you on it does not hang for ever
+ok 41 - a truck that hangs with you on it does not hang for ever
+  ---
+  duration_ms: 267.179145
+  type: 'test'
+  ...
+# Subtest: whoever shoots at the thief at the wheel sees that it is no use: sparks, he ducks, and the bed answers
+ok 42 - whoever shoots at the thief at the wheel sees that it is no use: sparks, he ducks, and the bed answers
+  ---
+  duration_ms: 301.252561
+  type: 'test'
+  ...
+# Subtest: on the way home the mark never leads through the house at a corner, however near she is
+ok 43 - on the way home the mark never leads through the house at a corner, however near she is
+  ---
+  duration_ms: 18.48306
+  type: 'test'
+  ...
+# Subtest: a rider stays behind you when the street gets another name
+ok 44 - a rider stays behind you when the street gets another name
+  ---
+  duration_ms: 305.84777
+  type: 'test'
+  ...
+# Subtest: no crossbows beside the street where they would have the back of whoever works at the chain
+ok 45 - no crossbows beside the street where they would have the back of whoever works at the chain
+  ---
+  duration_ms: 296.056653
+  type: 'test'
+  ...
+# Subtest: whoever comes out of the garage half beaten gets his breath back before the way home
+ok 46 - whoever comes out of the garage half beaten gets his breath back before the way home
+  ---
+  duration_ms: 13.280402
+  type: 'test'
+  ...
+# Subtest: on a street that climbs they stand ahead of you as well, and riders come up it behind you
+ok 47 - on a street that climbs they stand ahead of you as well, and riders come up it behind you
+  ---
+  duration_ms: 53.292802
+  type: 'test'
+  ...
+# Subtest: whoever stands in the street on the way home and gets no farther is looked for, but not for ever
+ok 48 - whoever stands in the street on the way home and gets no farther is looked for, but not for ever
+  ---
+  duration_ms: 1156.35
+  type: 'test'
+  ...
+# Subtest: while somebody drives, the goal stays on her until she sits in the car, also when she already runs after it
+ok 49 - while somebody drives, the goal stays on her until she sits in the car, also when she already runs after it
+  ---
+  duration_ms: 62.773686
+  type: 'test'
+  ...
+# Subtest: back to the street the goal does not lead through a garden wall
+ok 50 - back to the street the goal does not lead through a garden wall
+  ---
+  duration_ms: 32.327014
+  type: 'test'
+  ...
+# Subtest: four people break more cars than one, so more of them are left at the corner
+ok 51 - four people break more cars than one, so more of them are left at the corner
+  ---
+  duration_ms: 144.783889
+  type: 'test'
+  ...
+# Subtest: a cask goes over their tailgate when somebody walks up to the stalled truck, and when they jump the kerb with you on it
+ok 52 - a cask goes over their tailgate when somebody walks up to the stalled truck, and when they jump the kerb with you on it
+  ---
+  duration_ms: 709.770034
+  type: 'test'
+  ...
+# Subtest: no car gets through the wall, however fast, and none gets round it
+ok 53 - no car gets through the wall, however fast, and none gets round it
+  ---
+  duration_ms: 4356.981644
+  type: 'test'
+  ...
+# Subtest: there are three ways in on foot, and all of them end at the pin and at the oxen
+ok 54 - there are three ways in on foot, and all of them end at the pin and at the oxen
+  ---
+  duration_ms: 2487.969499
+  type: 'test'
+  ...
+# Subtest: up the middle of the street they shoot, and behind the wagon and in the gardens they do not
+ok 55 - up the middle of the street they shoot, and behind the wagon and in the gardens they do not
+  ---
+  duration_ms: 5405.867082
+  type: 'test'
+  ...
+# Subtest: alone nobody on the wall shoots while he has his air after a fall
+ok 56 - alone nobody on the wall shoots while he has his air after a fall
+  ---
+  duration_ms: 2188.720432
+  type: 'test'
+  ...
+# Subtest: through the gardens, crouched, nobody notices, and one slap opens the wall
+ok 57 - through the gardens, crouched, nobody notices, and one slap opens the wall
+  ---
+  duration_ms: 2103.151183
+  type: 'test'
+  ...
+# Subtest: a gun beside their ears does it too, and one further off does not
+ok 58 - a gun beside their ears does it too, and one further off does not
+  ---
+  duration_ms: 3025.998595
+  type: 'test'
+  ...
+# Subtest: the pin takes nine seconds alone, a quarter of the patience with four, and then the wagon is only a wagon
+ok 59 - the pin takes nine seconds alone, a quarter of the patience with four, and then the wagon is only a wagon
+  ---
+  duration_ms: 3635.206591
+  type: 'test'
+  ...
+# Subtest: she takes the wheel, goes through the loose wagon, and waits for whoever wants to come
+ok 60 - she takes the wheel, goes through the loose wagon, and waits for whoever wants to come
+  ---
+  duration_ms: 3427.472703
+  type: 'test'
+  ...
+# Subtest: whoever stands in her way is beside her a moment later
+ok 61 - whoever stands in her way is beside her a moment later
+  ---
+  duration_ms: 2218.633117
+  type: 'test'
+  ...
+# Subtest: she drives for about a minute, by a way of her own, and gives the wheel back past the wall
+ok 62 - she drives for about a minute, by a way of her own, and gives the wheel back past the wall
+  ---
+  duration_ms: 3154.264269
+  type: 'test'
+  ...
+# Subtest: they come for her while she drives, and she has a brake
+ok 63 - they come for her while she drives, and she has a brake
+  ---
+  duration_ms: 3363.977866
+  type: 'test'
+  ...
+# Subtest: her truck was left with its nose in a wagon: she gets it onto the street, and nobody sees it jump
+ok 64 - her truck was left with its nose in a wagon: she gets it onto the street, and nobody sees it jump
+  ---
+  duration_ms: 3833.216138
+  type: 'test'
+  ...
+# Subtest: four of them: one drives nobody, all four are on it, and all four get to `gold`
+ok 65 - four of them: one drives nobody, all four are on it, and all four get to `gold`
+  ---
+  duration_ms: 2595.269074
+  type: 'test'
+  ...
+# Subtest: two far apart: one opens it, one is still at the river, and nobody is left there
+ok 66 - two far apart: one opens it, one is still at the river, and nobody is left there
+  ---
+  duration_ms: 1697.460555
+  type: 'test'
+  ...
+# Subtest: whoever goes down on the way or falls off is fetched, she stops for that
+ok 67 - whoever goes down on the way or falls off is fetched, she stops for that
+  ---
+  duration_ms: 1494.762802
+  type: 'test'
+  ...
+# Subtest: taken while the wall is still shut: she comes back by herself, and she has bitten somebody
+ok 68 - taken while the wall is still shut: she comes back by herself, and she has bitten somebody
+  ---
+  duration_ms: 1301.75014
+  type: 'test'
+  ...
+# Subtest: three men on a beam remember how you drove
+ok 69 - three men on a beam remember how you drove
+  ---
+  duration_ms: 4399.127121
+  type: 'test'
+  ...
+# Subtest: a saved game goes on where it was: with the pin half out, and with her at the wheel
+ok 70 - a saved game goes on where it was: with the pin half out, and with her at the wheel
+  ---
+  duration_ms: 5459.12506
+  type: 'test'
+  ...
+# Subtest: whoever joins late sees the wall as open as it is, and her at the wheel
+ok 71 - whoever joins late sees the wall as open as it is, and her at the wheel
+  ---
+  duration_ms: 3308.443948
+  type: 'test'
+  ...
+# Subtest: with everybody down it begins again at the wall, and never on the other side of town
+ok 72 - with everybody down it begins again at the wall, and never on the other side of town
+  ---
+  duration_ms: 1561.297192
+  type: 'test'
+  ...
+# Subtest: somebody who has found a way round it has found a way round it
+ok 73 - somebody who has found a way round it has found a way round it
+  ---
+  duration_ms: 1350.309482
+  type: 'test'
+  ...
+# Subtest: somebody who joins in the middle of her minute is on the truck a few seconds later, and somebody who leaves is missed by nobody
+ok 74 - somebody who joins in the middle of her minute is on the truck a few seconds later, and somebody who leaves is missed by nobody
+  ---
+  duration_ms: 2235.256309
+  type: 'test'
+  ...
+# Subtest: somebody left behind on foot a kilometre away is behind the wagon a few seconds later, and somebody with a car drives
+ok 75 - somebody left behind on foot a kilometre away is behind the wagon a few seconds later, and somebody with a car drives
+  ---
+  duration_ms: 3037.28209
+  type: 'test'
+  ...
+# Subtest: the three on the beam run when one of them is hurt, each his own way, and nobody fights
+ok 76 - the three on the beam run when one of them is hurt, each his own way, and nobody fights
+  ---
+  duration_ms: 2198.167643
+  type: 'test'
+  ...
+# Subtest: whoever stands about in a garden is told of a way in, and whoever goes on hears nothing
+ok 77 - whoever stands about in a garden is told of a way in, and whoever goes on hears nothing
+  ---
+  duration_ms: 3569.725309
+  type: 'test'
+  ...
+# Subtest: beside the gardens the mark does not jump to and fro: once past the ditch it stays on the chain
+ok 78 - beside the gardens the mark does not jump to and fro: once past the ditch it stays on the chain
+  ---
+  duration_ms: 1146.442938
+  type: 'test'
+  ...
+# Subtest: whoever stands at the mark beside the gardens is sent on to the chain, and so is whoever stands at the wagons
+ok 79 - whoever stands at the mark beside the gardens is sent on to the chain, and so is whoever stands at the wagons
+  ---
+  duration_ms: 8519.179764
+  type: 'test'
+  ...
+1..79
+# tests 79
+# suites 0
+# pass 79
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 86956.434509
