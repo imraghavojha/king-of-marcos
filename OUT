@@ -1,0 +1,111 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+not ok 1 - during a roof fall both the opening and the player stay visible past a pillar at 30 Hz
+  failureType: 'testCodeFailure'
+  error: 'seats is on no such piece: belt'
+not ok 2 - during a roof fall both the opening and the player stay visible past a pillar at 60 Hz
+  failureType: 'testCodeFailure'
+  error: 'seats is on no such piece: belt'
+not ok 3 - during a roof fall both the opening and the player stay visible past a pillar at 120 Hz
+  failureType: 'testCodeFailure'
+  error: 'seats is on no such piece: belt'
+not ok 34 - during a roof fall both the opening and the player stay visible past a pillar at 30 Hz
+  failureType: 'testCodeFailure'
+  error: 'seats is on no such piece: belt'
+not ok 35 - during a roof fall both the opening and the player stay visible past a pillar at 60 Hz
+  failureType: 'testCodeFailure'
+  error: 'seats is on no such piece: belt'
+not ok 36 - during a roof fall both the opening and the player stay visible past a pillar at 120 Hz
+  failureType: 'testCodeFailure'
+  error: 'seats is on no such piece: belt'
+# tests 74
+# suites 0
+# pass 71
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8863.172843
+1 groan seen 112/220 flat 108 in80 220 inside 0 hidden 0 peak 0 speed 90.00 Y 2.10 2.21
+1 roof seen 105/105 flat 0 in80 105 inside 0 hidden 0 peak 0 speed 89.98 Y 1.90 2.05
+1 through seen 126/126 flat 0 in80 126 inside 0 hidden 0 peak 0 speed 52.05 Y 1.90 1.90
+1 down seen 90/90 flat 0 in80 90 inside 0 hidden 0 peak 0 speed 77.35 Y 1.90 1.90
+1 look back seen 86/120 flat 0 in80 120 inside 0 hidden 0 peak 0 speed 90.00 Y 1.90 1.90
+1 - seen 0/92 flat 0 in80 92 inside 0 hidden 0 peak 0 speed 578.08 Y 1.37 2.40
+2 groan seen 121/220 flat 99 in80 218 inside 0 hidden 0 peak 0 speed 90.00 Y 2.10 2.30
+2 roof seen 105/105 flat 0 in80 105 inside 0 hidden 0 peak 0 speed 90.00 Y 1.90 2.05
+2 through seen 126/126 flat 0 in80 126 inside 0 hidden 0 peak 0 speed 52.21 Y 1.90 1.90
+2 down seen 71/90 flat 0 in80 90 inside 0 hidden 0 peak 0 speed 90.00 Y 1.90 1.90
+2 look back seen 106/120 flat 0 in80 119 inside 0 hidden 0 peak 0 speed 90.00 Y 1.90 1.90
+2 - seen 0/92 flat 0 in80 92 inside 0 hidden 0 peak 0 speed 148.99 Y 1.38 1.93
+3 groan seen 148/220 flat 72 in80 220 inside 0 hidden 0 peak 0 speed 90.00 Y 2.10 2.24
+3 roof seen 105/105 flat 0 in80 105 inside 0 hidden 0 peak 0 speed 584.37 Y 1.57 2.05
+3 through seen 126/126 flat 0 in80 126 inside 0 hidden 0 peak 0 speed 55.10 Y 1.90 1.90
+3 down seen 90/90 flat 0 in80 90 inside 0 hidden 0 peak 0 speed 52.23 Y 1.90 1.90
+3 look back seen 104/120 flat 0 in80 120 inside 0 hidden 0 peak 0 speed 90.00 Y 1.90 1.90
+3 - seen 0/92 flat 0 in80 92 inside 0 hidden 0 peak 0 speed 331.03 Y 1.48 2.75
+4 groan seen 180/220 flat 40 in80 220 inside 0 hidden 1 peak 1 speed 381.63 Y 1.48 2.25
+4 roof seen 105/105 flat 0 in80 105 inside 0 hidden 0 peak 0 speed 89.95 Y 1.90 2.05
+4 through seen 126/126 flat 0 in80 126 inside 0 hidden 0 peak 0 speed 60.13 Y 1.90 1.90
+4 down seen 90/90 flat 0 in80 90 inside 0 hidden 0 peak 0 speed 51.22 Y 1.90 1.90
+4 look back seen 120/120 flat 0 in80 120 inside 0 hidden 0 peak 0 speed 49.93 Y 1.90 1.90
+4 - seen 0/92 flat 0 in80 65 inside 1 hidden 4 peak 2 speed 1884.04 Y 1.45 2.07
+5 groan seen 220/220 flat 0 in80 220 inside 0 hidden 0 peak 0 speed 90.00 Y 2.10 2.24
+5 roof seen 46/105 flat 59 in80 105 inside 0 hidden 0 peak 0 speed 90.00 Y 1.90 2.05
+5 through seen 126/126 flat 0 in80 126 inside 0 hidden 1 peak 1 speed 2003.15 Y 1.48 1.90
+5 down seen 90/90 flat 0 in80 90 inside 0 hidden 0 peak 0 speed 5.56 Y 1.90 1.90
+5 look back seen 120/120 flat 0 in80 120 inside 0 hidden 0 peak 0 speed 90.00 Y 1.90 1.90
+5 - seen 0/92 flat 0 in80 92 inside 0 hidden 0 peak 0 speed 180.05 Y 1.42 1.85
+6 groan seen 143/220 flat 77 in80 220 inside 0 hidden 0 peak 0 speed 90.00 Y 2.10 2.38
+6 roof seen 105/105 flat 0 in80 105 inside 0 hidden 0 peak 0 speed 89.98 Y 1.90 2.05
+6 through seen 44/126 flat 0 in80 126 inside 0 hidden 0 peak 0 speed 90.00 Y 1.90 1.90
+6 down seen 90/90 flat 0 in80 87 inside 0 hidden 0 peak 0 speed 90.00 Y 1.90 1.90
+6 look back seen 40/120 flat 80 in80 120 inside 0 hidden 0 peak 0 speed 90.00 Y 1.90 1.90
+6 - seen 0/92 flat 0 in80 92 inside 0 hidden 0 peak 0 speed 90.00 Y 1.63 3.84
+roof1 null 753 fall 0 changed 748 fall changed 0 {"t":2762,"st":"squeeze","pre":[[2662.944408510495,-30.74633533745767,-333.9432963121705],[-0.34,1.2161627195533493,0,"YXZ"],56.46742455355944,0.08,0,0],"post":[[2663.094346210089,-30.699675387662314,-333.9768461318035],[-0.30121147650956726,1.237634565497284,0,"YXZ"],72,0.08,0,0],"catching":false,"hold":false}
+roof2 3480 753 fall 0 changed 692 fall changed 0 {"t":2803,"st":"squeeze","pre":[[2661.8561478863353,-30.74633533745767,-331.5741258152056],[-0.34,0.2671372268636623,0,"YXZ"],56.46742455355944,0.08,0,0],"post":[[2662.017259893895,-30.699675387662314,-331.48498365701795],[-0.3005425800189828,0.2946388599673576,0,"YXZ"],72,0.08,0,0],"catching":false,"hold":false}
+roof3 null 753 fall 0 changed 753 fall changed 0 {"t":2834,"st":"squeeze","pre":[[2661.123980571743,-30.74633533745767,-336.3083534944154],[-0.34,2.566724990616764,0,"YXZ"],56.46742455355944,0.08,0,0],"post":[[2661.219936264947,-30.699675387662314,-336.39185959902704],[-0.29272269342728485,2.5880075225440455,0,"YXZ"],72,0.08,0,0],"catching":false,"hold":false}
+roof4 null 753 fall 0 changed 753 fall changed 0 {"t":2750,"st":"squeeze","pre":[[2662.313709938891,-30.74633533745767,-331.618243424107],[-0.34,0.4682833924416444,0,"YXZ"],56.46742455355944,0.08,0,0],"post":[[2662.234109149167,-30.699675387662314,-331.79402869812867],[-0.3005028599823231,0.49302807237478036,0,"YXZ"],72,0.08,0,0],"catching":false,"hold":false}
+roof5 3270 753 fall 0 changed 692 fall changed 0 {"t":2587,"st":"squeeze","pre":[[2658.902689504627,-30.74633533745767,-333.1961022335224],[-0.34,-1.7795281410217287,0,"YXZ"],56.46742455355944,0.08,0,0],"post":[[2658.8049576314024,-30.699675387662314,-333.16699086493924],[-0.30229317678934714,-1.7431997463222524,0,"YXZ"],72,0.08,0,0],"catching":false,"hold":false}
+roof6 null 753 fall 0 changed 705 fall changed 0 {"t":2586,"st":"squeeze","pre":[[2662.04802409567,-30.74633533745767,-331.9144647558111],[-0.34,0.48254285752773285,0,"YXZ"],56.46742455355944,0.08,0,0],"post":[[2662.0731730865323,-30.699675387662314,-331.7507542739028],[-0.2949841999078774,0.5092850862021842,0,"YXZ"],72,0.08,0,0],"catching":false,"hold":false}
+roof1-pose.json 2762 groan 220 in80 217 hidden 0 inside 0 span 0.51 rate 90.0 2864 height% 31.7
+roof1-pose.json 2982 roof 105 in80 105 hidden 0 inside 0 span 0.15 rate 90.0 2984 height% 36.5
+roof1-pose.json 3087 through 126 in80 126 hidden 0 inside 0 span 0.0 rate 52.9 3104 height% 35.1
+roof1-pose.json 3213 down 90 in80 90 hidden 0 inside 0 span 0.0 rate 77.5 3297 height% 33.7
+roof1-pose.json 3303 look back 120 in80 120 hidden 0 inside 0 span 0.0 rate 90.0 3421 height% 36.5
+roof1-pose.json 3423 - 92 in80 71 hidden 0 inside 0 span 1.0 rate 518.4 3454 height% 42.5
+roof2-pose.json 2803 groan 220 in80 218 hidden 0 inside 0 span 0.51 rate 90.0 2897 height% 33.8
+roof2-pose.json 3023 roof 105 in80 105 hidden 0 inside 0 span 0.15 rate 90.0 3026 height% 34.7
+roof2-pose.json 3128 through 126 in80 126 hidden 0 inside 0 span 0.0 rate 52.4 3150 height% 33.5
+roof2-pose.json 3254 down 90 in80 90 hidden 0 inside 0 span 0.0 rate 90.0 3288 height% 30.8
+roof2-pose.json 3344 look back 120 in80 120 hidden 0 inside 0 span 0.0 rate 90.0 3402 height% 32.0
+roof2-pose.json 3464 - 92 in80 62 hidden 0 inside 0 span 0.53 rate 149.0 3518 height% 39.5
+roof3-pose.json 2834 groan 220 in80 220 hidden 0 inside 0 span 0.51 rate 90.0 2841 height% 33.6
+roof3-pose.json 3054 roof 105 in80 105 hidden 0 inside 0 span 0.15 rate 90.0 3078 height% 29.7
+roof3-pose.json 3159 through 126 in80 126 hidden 0 inside 0 span 0.0 rate 55.5 3182 height% 33.8
+roof3-pose.json 3285 down 90 in80 90 hidden 0 inside 0 span 0.0 rate 74.8 3374 height% 32.9
+roof3-pose.json 3375 look back 120 in80 120 hidden 0 inside 0 span 0.0 rate 90.0 3491 height% 31.4
+roof3-pose.json 3495 - 92 in80 71 hidden 0 inside 0 span 1.24 rate 381.0 3526 height% 40.7
+roof4-pose.json 2750 groan 220 in80 220 hidden 0 inside 0 span 0.51 rate 90.0 2765 height% 19.2
+roof4-pose.json 2970 roof 105 in80 105 hidden 0 inside 0 span 0.15 rate 90.0 2971 height% 37.6
+roof4-pose.json 3075 through 126 in80 126 hidden 0 inside 0 span 0.0 rate 60.1 3098 height% 35.5
+roof4-pose.json 3201 down 90 in80 90 hidden 0 inside 0 span 0.0 rate 52.8 3243 height% 32.6
+roof4-pose.json 3291 look back 120 in80 120 hidden 0 inside 0 span 0.0 rate 53.3 3296 height% 36.6
+roof4-pose.json 3411 - 92 in80 56 hidden 0.067 inside 1 span 0.59 rate 1223.8 3477 height% 41.2
+roof5-pose.json 2587 groan 220 in80 220 hidden 0 inside 0 span 0.51 rate 90.0 2754 height% 29.3
+roof5-pose.json 2807 roof 105 in80 105 hidden 0 inside 0 span 0.15 rate 90.0 2811 height% 27.9
+roof5-pose.json 2912 through 126 in80 126 hidden 0 inside 0 span 0.0 rate 90.0 2986 height% 17.6
+roof5-pose.json 3038 down 90 in80 90 hidden 0 inside 0 span 0.0 rate 55.1 3043 height% 32.5
+roof5-pose.json 3128 look back 120 in80 120 hidden 0 inside 0 span 0.0 rate 90.0 3221 height% 30.2
+roof5-pose.json 3248 - 92 in80 28 hidden 0 inside 0 span 0.44 rate 180.3 3318 height% 35.5
+roof6-pose.json 2586 groan 220 in80 220 hidden 0 inside 0 span 0.51 rate 90.0 2670 height% 31.5
+roof6-pose.json 2806 roof 105 in80 105 hidden 0 inside 0 span 0.15 rate 90.0 2808 height% 32.3
+roof6-pose.json 2911 through 126 in80 126 hidden 0 inside 0 span 0.0 rate 90.0 3031 height% 22.2
+roof6-pose.json 3037 down 90 in80 88 hidden 0.033 inside 0 span 0.47 rate 2566.6 3121 height% 17.1
+roof6-pose.json 3127 look back 120 in80 109 hidden 0 inside 0 span 0.16 rate 90.0 3137 height% 12.1
+roof6-pose.json 3247 - 92 in80 92 hidden 0 inside 0 span 2.28 rate 90.0 3276 height% 14.3
+truck null 822 fall 0 changed 0 fall changed 0 undefined
+kellam null 1745 fall 59 changed 0 fall changed 0 undefined
+m2 null 1311 fall 0 changed 0 fall changed 0 undefined
+board1 null 784 fall 66 changed 0 fall changed 0 undefined
+board null 771 fall 61 changed 0 fall changed 0 undefined
+bridge2 null 1263 fall 75 changed 0 fall changed 0 undefined
