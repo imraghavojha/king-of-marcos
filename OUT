@@ -1,0 +1,30 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: 16 king places the active boxes within ten centimetres of the stage
+ok 1 - 16 king places the active boxes within ten centimetres of the stage
+  ---
+  duration_ms: 2149.119512
+  type: 'test'
+  ...
+# Subtest: 16 wall places the active boxes within ten centimetres of the stage
+ok 2 - 16 wall places the active boxes within ten centimetres of the stage
+  ---
+  duration_ms: 1601.054351
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4241.65893
+GAME 16-first-day 1 1 1 19481 2.4427 0 0 0 45 15 true
+GAME 16-first-day 1 2 1 20323 2.7676 0 0 2 54 19 true
+GAME 16-first-day 1 3 1 20363 2.5806 0 0 1 42 19 true
+GAME 16-first-day 4 1 1 17731 3.468 0 0 8 210 65 true
+GAME 16-first-day 4 2 1 19385 3.8262 0 0 8 330 69 true
+GAME 16-first-day 4 3 1 16967 3.5259 0 0 4 394 66 true
+Stopped: it took longer than 65 minutes (SEND_MINUTES).
