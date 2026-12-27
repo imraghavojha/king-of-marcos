@@ -417,3 +417,25 @@ test('a snapshot arriving between pose steps still seats the recoiling gun in th
     assert.ok(Math.hypot(...v.map((x,k)=>x+a.mountPosition[k]-a.socket.wrist[k])) < .002);
   }
 });
+
+test('the head stays with the sight when a recorded strafe looks over its shoulder', { skip }, () => {
+  for (const shoulder of [-1,1] as const) for (const weapon of ['pistol','carbine'] as const) {
+    const { a,s } = fixture();
+    s.state.weapon = weapon; s.shoulder = shoulder; s.state.aiming = true;
+    const head = new Float32Array(3), sight = new Float32Array(3);
+    let worst = 0;
+    for (let i=0;i<240;i++) {
+      const phase = Math.floor(i/30)%4;
+      const vx = phase===0 ? 1.5 : phase===2 ? -1.5 : 0, vz = phase===1 ? -1.5 : phase===3 ? 1.5 : 0;
+      s.state.velocity = [vx,0,vz];
+      s.position = s.state.position = [s.position[0]+vx/30,0,s.position[2]+vz/30];
+      a.update(1/30,s,null,null);
+      if (i<15) continue;
+      rotate(head,0,a.pose.q,20,0,0,-1);
+      rotate(sight,0,a.mountQuaternion,0,0,0,-1);
+      const by = a.yaw+Math.atan2(-head[0],-head[2])-Math.atan2(-sight[0],-sight[2]);
+      worst = Math.max(worst,Math.abs(Math.atan2(Math.sin(by),Math.cos(by)))*180/Math.PI);
+    }
+    assert.ok(worst < 15,`${weapon} shoulder ${shoulder} head off sights by ${worst} degrees`);
+  }
+});

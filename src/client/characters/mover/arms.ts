@@ -54,6 +54,20 @@ export class Arms {
       qeuler(q, 0, free*this.yaw*.45, free*this.pitch*.21, 0);
       qmul(local, 16, q, 0, local, 16); qmul(local, 20, q, 0, local, 20);
     }
+    if (aim > .001) {
+      // A strafe may already be looking over one shoulder. Share the
+      // remaining turn to the sight between neck and head in body space.
+      rig.solve(pose,0,6);
+      rotate(v,0,pose.q,20,0,0,-1);
+      const by = aim*wrap(look-Math.atan2(-v[0],-v[2]));
+      qaxis(q,0,0,1,0,by*.45);
+      qmul(gripQ,0,q,0,pose.q,16);
+      rig.place(pose,4,gripQ,0);
+      rig.joint(pose,4);
+      qaxis(q,0,0,1,0,by);
+      qmul(gripQ,0,q,0,pose.q,20);
+      rig.place(pose,5,gripQ,0);
+    }
     rig.solve(pose, 0, 20);
     if (armed) {
       const carry = hold.rest;
