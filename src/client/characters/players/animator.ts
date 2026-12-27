@@ -500,7 +500,14 @@ export class Animator {
       full = 1; mixed = rig.sample(base, this.find('stand'), this.time / 4.4, 1, 0); arms = this.stuntPose(dt, s, st!, kind, world, toBody);
     } else if (this.vaults.on) {
       // Over an edge: the hand on it, the body where the edge lets it be. The clip only gives the bones that are left alone.
-      full = 1; mixed = rig.sample(base, this.find('stand'), this.time / 4.4, 1, 0); this.vaults.show(rig, base, s.position, this.yaw, world!, dt); arms = this.vaults.climbs ? 1 : 0.6;
+      full = 1; mixed = rig.sample(base, this.find('stand'), this.time / 4.4, 1, 0);
+      // The far side can land below the lip. Keep extending the legs on
+      // the way down even as the lip gets farther above the player.
+      const comingDown = p.velocity[1] < 0;
+      const rise = this.mover && p.motion?.action === 'vault'
+        ? (comingDown ? 1 : smooth(.34,0,p.motion.y-s.position[1])) : 0;
+      this.vaults.show(rig, base, s.position, this.yaw, world!, dt, rise);
+      arms = this.vaults.climbs ? 1 : 0.6;
     } else {
       full = 1; const c = this.pick(mode, p); this.clip = c; const t = mode === 'ladder' ? (-s.position[1] / -Math.abs(c.stride || 0.6)) : mode === 'downed' || mode === 'swim' ? 0 : st ? Math.min(this.clock / c.seconds, 0.45) : this.clock / c.seconds; // on a floor that tips he stays down
       if (mode === 'swim') {
@@ -549,6 +556,13 @@ export class Animator {
     }
 
     if (this.vaults.on) pose.root[1] -= this.vaults.takeUp(climbed);
+    // The bank can return control on the first tick of rising. Start
+    // lifting the hips over the final approach, while still in the water.
+    const flow = p.stunt, course = world?.course;
+    if (this.mover && flow?.kind === 'swept' && course?.def.lines?.[flow.on]?.afloat) {
+      const dip = Math.max(0,-pose.root[1]-.20);
+      pose.root[1] += smooth(2.4,0,course.line(flow.on).length-flow.u)*dip*dip/(.22+dip);
+    }
     this.plainer.set(this.plain); this.plain.set(pose.local.subarray(0, STORED * 4)); this.barerRoot.set(this.bareRoot); this.bareRoot.set(pose.root); this.lies = ground && !whole;
     // ---- lean into starts, stops and turns
     toBody(this.ax, this.az, v0); const forward = -v0[2], sideways = v0[0], moving = ground ? 1 : 0;

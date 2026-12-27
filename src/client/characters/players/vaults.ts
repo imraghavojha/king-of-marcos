@@ -111,7 +111,7 @@ export class Vaults {
     if (up > 0) { qaxis(q, 0, -v[2] / l, 0, v[0] / l, up); qmul(turn, 0, q, 0, turn, 0); } at[1] += need - Math.max(0, Math.sin(was + Math.max(0, up)) * long - v[1]);
   }
 
-  show(rig: Rig, pose: Pose, pos: ArrayLike<number>, yaw: number, w: Ground, dt: number) {
+  show(rig: Rig, pose: Pose, pos: ArrayLike<number>, yaw: number, w: Ground, dt: number, riseToFeet = 0) {
     this.time += dt; this.sinks = Math.max(0, (this.wasY - pos[1]) / dt); this.wasY = pos[1];
     const c = Math.cos(yaw), n = Math.sin(yaw), body = (x: number, y: number, z: number) => { const a = x - pos[0], b = z - pos[2]; to[0] = a * c - b * n; to[1] = y - pos[1]; to[2] = a * n + b * c; };
     const d = this.ahead = (this.ex - pos[0]) * this.nx + (this.ez - pos[2]) * this.nz, rise = this.rise = this.top - pos[1], tall = this.top - this.from, up = clamp((pos[1] - this.from) / Math.max(tall, 0.1)), end = Math.min(this.deep, 0.6);
@@ -131,6 +131,12 @@ export class Vaults {
     const k = this.time <= dt * 1.01 ? 1 : 1 - Math.exp(-(climbs || this.fast < 4 ? 26 : 40) * dt); this.down += (mix(down, dips + 0.17 * (broad ? above : over), low) - this.down) * k; this.bend += (mix(bend, 0.2 + 0.2 * above, low) - this.bend) * k;
     this.roll += ((climbs || broad ? 0.05 : 0.38 * above * (1 - falls) * (1 - low)) - this.roll) * k; this.turn += ((climbs ? 0.08 : broad ? 0.1 : -0.34 * above * (1 - low)) - this.turn) * k;
     pose.root[0] = (climbs ? 0 : 0.10) * this.roll; pose.root[1] = -this.down; pose.root[2] = 0.14 * this.bend + (climbs ? 0.12 * smooth(1.35, 0.95, rise) * smooth(0.35, 0.9, rise) : 0);
+    // Ease out of the deep tuck before solving the boots and hands at
+    // the lip. Applying it after the solve would lift the planted foot.
+    if (riseToFeet) {
+      const dip = Math.max(0,-pose.root[1]-.18);
+      pose.root[1] += riseToFeet*dip*dip/(.14+dip);
+    }
     // Take up the first few centimetres of the simulation's jump in the legs. Release that
     // offset over the spring, before the arms pull. Neither the player nor the camera waits.
     const age = this.time - dt;
