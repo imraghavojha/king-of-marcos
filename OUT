@@ -1,0 +1,20 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+✔ standing climb loads both feet for 80–100 ms while the simulation already rises (382.659899ms)
+✔ climbing after 0 s of run-up, each boot braces in turn while the hips rise (65.837007ms)
+✔ climbing after 1 s of run-up, each boot braces in turn while the hips rise (84.915004ms)
+✔ climbing after 2 s of run-up, each boot braces in turn while the hips rise (121.381398ms)
+✔ approaching obliquely, the first half tick stays grounded and both feet find the actual face (122.065004ms)
+✔ hanging, climbing, leaping, being held, hooked and dragged: hands stay on their holds and nothing jumps (5564.74908ms)
+✔ at a run he carries his speed over a low edge in one arc (6.913722ms)
+✔ from the wall he gets over it too, and up to his chest he climbs in a second or more (4.213737ms)
+✔ until his arms carry him he can let go (0.908741ms)
+✔ who stands still and presses jump gets onto it and stays there (42.144545ms)
+✔ where there is no room to stand on it he comes down close behind it (8.201174ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5652.421209
