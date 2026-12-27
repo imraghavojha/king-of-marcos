@@ -86,8 +86,11 @@ export function answer(ask: Exclude<Ask, { kind: 'panels' | 'dress' }>): Omit<Ex
   for (const [slug, data] of ask.heroes) {
     const cached = heroes.get(slug);
     const inside = ask.kind === 'near' && ask.around, low = ask.kind === 'near' && ask.low;
-    if (!cached || (ask.kind !== 'far' && !cached.near)) heroes.set(slug, readMeshes(data, ask.kind === 'far' ? true : inside ? false : 'exterior', low));
-    else if (inside && !cached.inside) Object.assign(cached, readMeshes(data, 'interior', low));
+    if (!cached || (ask.kind !== 'far' && !cached.near)) {
+      const meshes = readMeshes(data, ask.kind === 'far' ? true : inside ? false : 'exterior', low);
+      if (slug === 'lbj-garage' && meshes.near) fitGarageSigns(meshes.near);
+      heroes.set(slug, meshes);
+    } else if (inside && !cached.inside) Object.assign(cached, readMeshes(data, 'interior', low));
     if (slug === 'jc-kellam' && inside) {
       const m = heroes.get(slug)?.inside;
       if (m) for (const panel of landingSlabs) clearLanding(m.position, m.index, m.ranges[panel * 2], m.ranges[panel * 2 + 1], panel);
@@ -158,3 +161,35 @@ if (typeof self !== 'undefined') self.onmessage = ({ data: { ask, body } }: Mess
     postMessage({ ask, ...made } satisfies Reply, { transfer: [...new Set(move)] as ArrayBuffer[] });
   } catch (error) { postMessage({ ask, error: String((error as Error).stack ?? error) } satisfies Reply); }
 };
+
+// The original LBJ deck numbers overlap half a metre of the open stair.
+// Fit the old mesh to the jamb as in lbj-garage/model.py. Restrict the
+// repair to the eight wall panels with the old 89 cm x 30 cm plates.
+function fitGarageSigns({ position: p, ranges, index }: MeshData) {
+  const c = Math.cos(0.7802848621291603), s = Math.sin(0.7802848621291603);
+  const walls = [[131, 146], [357, 371], [586, 600], [768, 781]];
+  for (const [level, pair] of walls.entries()) for (const [side, wall] of pair.entries()) {
+    const x = side ? 8.4 : -8.1, z = side ? -35.17 : 33.17, y = 2.12 + 3.62*level;
+    const first = ranges[2*wall], end = first + ranges[2*wall+1];
+    const vertices = new Set<number>();
+    let old = false;
+    for (let j = first; j < end; j++) {
+      const i = 3*index[j], u = c*p[i] - s*p[i+2] - x, v = s*p[i] + c*p[i+2] - z;
+      if (Math.abs(u) > 0.447 || Math.abs(v) > 0.172 || Math.abs(p[i+1] - y) > 0.702) continue;
+      // The two faces and the printed digit. Leave the wall behind them alone.
+      if (Math.abs(Math.abs(v) - 0.15) < 0.002 && Math.abs(Math.abs(u) - 0.445) < 0.002) old = true;
+      else if (Math.abs(v - (side ? 0.17 : -0.17)) > 0.002) continue;
+      vertices.add(i);
+    }
+    if (!old) continue;
+    for (const i of vertices) {
+      const u = c*p[i] - s*p[i+2] - x, v = s*p[i] + c*p[i+2] - z;
+      const digit = Math.abs(v) > 0.16;
+      const a = x + 0.44 + u*(digit ? 0.62/0.73 : 0.60/0.89);
+      const b = z + (side ? -0.06 : 0.06) + Math.sign(v)*(digit ? 0.025 : 0.02);
+      p[i] = c*a + s*b;
+      p[i+2] = c*b - s*a;
+      if (digit) p[i+1] = y - 0.32 + (p[i+1] - y + 0.37)*0.62/0.73;
+    }
+  }
+}

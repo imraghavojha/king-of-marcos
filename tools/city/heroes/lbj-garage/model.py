@@ -69,8 +69,9 @@ for f,z in enumerate(Z):
         p=g.wall(f,(x-2.7,y-s*2.6),(x+2.7,y-s*2.6),z,H,cream,.28,'block',door=3.95)
         g.exit(p,x,y-s*2.88,z+2.93,0 if s==1 else pi)
         p=g.wall(f,(x-2.7,y+s*7.25),(x+2.7,y+s*7.25),z,H,brick,.3,'brick',window=(.53,2.39,.32),step=6)
-        p.box(x+1.9,y-s*2.83,z+.88,.89,.3,1.4,blue)
-        p.text(x+1.9,y-s*3,z+1.21,str(f+1),.73,paper,0 if s==1 else pi)
+        # Keep the number on the 72.5 cm jamb, clear of the stair opening.
+        p.box(x+2.34,y-s*2.77,z+.88,.60,.04,1.4,blue)
+        p.text(x+2.34,y-s*2.795,z+1.26,str(f+1),.62,paper,0 if s==1 else pi)
         if f==3:g.floor(4,x-2.95,min(y-s*2.9,y+s*7.5),x+2.95,max(y-s*2.9,y+s*7.5),28.43,bronze,inside=False,kind='roof')
     for y in (-44.98,47.31):parapet(f,(-15,y),(12.27,y),z)
     for y,Y in [(-40.18,-13),(-7,42.78)] if f==0 else [(-40.18,42.78)]:parapet(f,(-20.43,y),(-20.43,Y),z)

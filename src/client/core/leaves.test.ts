@@ -21,3 +21,20 @@ test('a leaf stops a line only where it stands', () => {
   drawn([{ model: 'door', position: [100, 0, 100], pitch: 1.5 }]); assert.equal(leafRay([100.5, 1, 102], [0, 0, -1], 5), 5, 'one that lies is no door'); drawn([]);
   assert.equal(leafAt(0, 0, 0, 0, 1, 2).ux, 1);
 });
+
+test('curtains clear the middle of the stage and go away with the performance', () => {
+  drawn([
+    { model: 'velvetRed', position: [0, 0, 4.51] },
+    { model: 'velvetDark', position: [0, -1.61, 0] },
+  ]);
+  try {
+    assert.ok(atLeaf(6.54, 1, 4.51, 0.02));
+    assert.ok(atLeaf(-5.4, 1, 4.51, 0.02));
+    assert.ok(atLeaf(-7.77, 0, -4.32, 0.02));
+    assert.ok(leafRay([7.77, 1, 2], [0, 0, -1], 4) < 1);
+    assert.equal(leafRay([0, 1, 6], [0, 0, -1], 12), 12);
+  } finally {
+    drawn([]);
+  }
+  assert.ok(!atLeaf(6.54, 1, 4.51, 0.02));
+});

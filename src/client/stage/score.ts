@@ -72,6 +72,8 @@ export interface Note {
   ground?: boolean;
   /** Index in the toll queue, shared by the body and its hazard lights. */
   queueCar?: number;
+  /** Still on its vehicle. The load stays with the bed until it spills. */
+  loaded?: boolean;
   carrier?: number;
   /** Long and thin: the carrier has it under the side straps of the pack, upright, instead of on the shoulder. */
   slung?: boolean;

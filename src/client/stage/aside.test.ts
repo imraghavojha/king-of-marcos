@@ -27,3 +27,18 @@ test('what a man holds goes and comes back with him; what lies at his feet or st
   const step = (veil: number) => { a.begin(ctx([0, 1.6, 3]), veil ? [{ position: [0, 0, -3], veil }] : []); for (const m of [horn, shoe, far]) a.ask(m); a.settle(dt); };
   step(0.5); assert.equal(horn.material, thin(own as T.Material)); step(1); assert.equal(horn.layers.mask, 1 << Layer.shadowOnly); for (const m of [shoe, far]) assert.ok(m.layers.isEnabled(Layer.dynamic)); step(0); assert.equal(horn.layers.mask, 1 << Layer.dynamic); assert.equal(horn.material, own);
 });
+
+test('cargo on a truck stays solid, even when a loose crate was hidden there before', () => {
+  const a = new Aside(), m = crate(1, 0.9, 2.4), own = m.material, near = ctx([0.2, 1.2, 2.9]);
+  go(a, m, near, 0.2);
+  assert.equal(m.layers.mask, 1 << Layer.shadowOnly);
+  for (let i = 0; i < 20; i++) {
+    a.begin(near);
+    a.ask(m, true);
+    a.settle(dt);
+    assert.equal(m.layers.mask, 1 << Layer.dynamic);
+    assert.equal(m.material, own);
+  }
+  go(a, m, near, 0.2);
+  assert.equal(m.layers.mask, 1 << Layer.shadowOnly);
+});

@@ -1,3 +1,4 @@
+import { hides } from '../../core/surface.ts';
 import { drawnAt } from '../../world/buildings/carry.ts';
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../../core/context.ts';
@@ -77,6 +78,23 @@ export class Siege {
     for (let i = 0; i < 26; i++) { const kind = (['bloodPool', 'blood', 'mud', 'scorch', 'blood', 'mud'] as const)[i % 6]; render.decals.add({ kind, position: edge(-18 + r(i) * 64, -1.5 - r(i + 40) * 11, 24.93), normal: up, size: (kind === 'mud' ? 2.4 : 1.1) * (0.7 + r(i + 80)), amount: 0.55 + 0.4 * r(i + 9), seed: i, turn: r(i + 20) * 6 }); }
     for (const [a, o] of [[-8.5, -4.6], [30.4, -5.4], [25, -32.6]]) render.decals.add({ kind: 'scorch', position: edge(a, o, 24.93), normal: up, size: 5.2, amount: 0.95, seed: a, turn: a });
   }
+  // The small diagonal braces beside the fighting floor in recipe.ts
+  // have no collision body. The camera crosses them beside the ladder.
+  private uncover?: () => void;
+  private braces(on: boolean) {
+    if (!on) { this.uncover?.(); this.uncover = undefined; return; }
+    if (this.uncover) return;
+    this.uncover = hides((x, z) => {
+      const m = this.now.elements, dx = x - m[12], dz = z - m[14];
+      if (Math.abs(dx) > 4 || Math.abs(dz) > 4) return null;
+      const across = Math.abs(dx*m[0] + dz*m[2]);
+      if (Math.abs(across - 2.05) > 0.19) return null;
+      const along = dx*m[8] + dz*m[10];
+      if (along < -2.43 || along > 2.43 || (along > -1.07 && along < 0.97)) return null;
+      const y = m[13] + (along < 0 ? 12.2 + (along + 2.3)*2.6/1.1 : 13.2 + (along - 1.1)*1.6/1.2);
+      return [y - 0.34, y + 0.34];
+    });
+  }
   private paused = 0; private fell = -1;
   reset() { this.paused = 0; this.fell = -1; this.high = 13.1; this.inferno?.reset(); this.rolledIn = this.far = 0; this.tower?.reset(); this.host?.reset(); this.surge = 0; this.was = -1; }
   update(f: Frame, ctx: ClientContext, dt: number) {
@@ -93,6 +111,7 @@ export class Siege {
     // It stops for a moment while somebody is still on it: the mission holds its clock.
     this.paused = fall < 4 ? 0 : fall < 5.4 && this.fell >= 4 ? Math.max(0, this.paused + dt - (fall - this.fell)) : this.paused; this.fell = fall;
     const motion: Motion = { now: this.now, at: (s, out) => put(out, course.poseAt(keep, then + s * 30)), fall: down ? Math.max(fall, LANDS + 0.01) : fall, hung: this.paused, rolled: this.rolled, floor };
+    this.braces(here && arrived && fall < 0 && Math.hypot(eye.x - this.now.elements[12], eye.z - this.now.elements[14]) < 12);
     this.tower.update(here ? motion : null, eye);
     const near = Math.hypot(eye.x + 604, eye.z + 54) < 190; for (const o of this.others) o.tower.update(near ? o.motion : null, eye);
     // The host gathers when the tower is on its way, and is gone a minute after it has fallen.
@@ -195,5 +214,5 @@ export class Siege {
   private readonly tmp = new T.Matrix4(); private readonly eye = new T.Vector3();
   /** The torches near the tower matter most, wherever the camera is. */
   private eyeOf(f: Frame, now: T.Matrix4) { const p = f.s.players.find((q) => q.health > 0)?.position ?? [now.elements[12], 0, now.elements[14]]; return this.eye.set((p[0] + now.elements[12]) / 2, 14, (p[2] + now.elements[14]) / 2); }
-  dispose() { this.inferno?.dispose(); for (const o of this.stages) o.removeFromParent(); this.tower?.dispose(); for (const o of this.others) o.tower.dispose(); this.deck.removeFromParent(); this.air?.dispose(); this.fires?.dispose(); this.beam?.dispose(); this.volley?.dispose(); for (const l of [...this.inside, ...this.work, ...(this.search ? [this.search] : [])]) l.remove(); this.ropes?.removeFromParent(); for (const o of [...this.ladders, this.drum, this.hung, this.ring]) o?.removeFromParent(); }
+  dispose() { this.braces(false); this.inferno?.dispose(); for (const o of this.stages) o.removeFromParent(); this.tower?.dispose(); for (const o of this.others) o.tower.dispose(); this.deck.removeFromParent(); this.air?.dispose(); this.fires?.dispose(); this.beam?.dispose(); this.volley?.dispose(); for (const l of [...this.inside, ...this.work, ...(this.search ? [this.search] : [])]) l.remove(); this.ropes?.removeFromParent(); for (const o of [...this.ladders, this.drum, this.hung, this.ring]) o?.removeFromParent(); }
 }

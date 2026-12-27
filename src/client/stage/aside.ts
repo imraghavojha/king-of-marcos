@@ -36,8 +36,8 @@ export class Aside {
   private readonly gone = new Gone<T.Mesh>(); private readonly own = new Map<T.Mesh, { material: T.Material; layers: number }>(); private readonly asked: Asked[] = []; private men: readonly { position: Readonly<Vec3>; veil: number }[] = []; private on = false; private readonly me: Vec3 = [0, 0, 0]; private tall = 1; private blow: Vec3[] = [];
   begin(ctx: ClientContext, men: Aside['men'] = []) { this.asked.length = 0; this.men = men; const me = ctx.local; share.value = 0; this.on = !!me && !ctx.film?.active && me.state.vehicle === null; if (!me) return; ctx.camera.position.toArray(eye); for (let i = 0; i < 3; i++) this.me[i] = me.seen[i]; this.blow = me.blow ?? []; this.tall = me.state.stance === 'crouch' ? 0.65 : 1; }
   /** Everything that may go is asked first, and `settle` decides for all of them. */
-  ask(mesh: T.Mesh) {
-    if (!this.on || Math.hypot(mesh.position.x - eye[0], mesh.position.z - eye[2]) > 5 + LARGE || !(mesh.material instanceof T.Material)) { if (this.own.size) this.back(mesh); return; }
+  ask(mesh: T.Mesh, loaded = false) {
+    if (loaded || !this.on || Math.hypot(mesh.position.x - eye[0], mesh.position.z - eye[2]) > 5 + LARGE || !(mesh.material instanceof T.Material)) { if (this.own.size) this.back(mesh); return; }
     const g = mesh.geometry, low: Vec3 = [0, 0, 0], high: Vec3 = [0, 0, 0]; if (!g.boundingBox) g.computeBoundingBox(); box.copy(g.boundingBox!); box.min.toArray(low); box.max.toArray(high); const long = Math.max(high[0] - low[0], high[1] - low[1], high[2] - low[2]) * mesh.scale.x; if (long > LARGE) { if (this.own.size) this.back(mesh); return; }
     mesh.updateMatrix(); this.asked.push({ mesh, low, high, long, share: 0, ...(long < 0.12 ? { far: 9, hides: false } : boxed(mesh.matrix.elements, low, high, eye, this.me, this.tall, this.blow)) });
   }

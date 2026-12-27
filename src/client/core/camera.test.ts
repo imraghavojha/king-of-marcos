@@ -519,3 +519,90 @@ for (const hz of [20,30,60]) test(`the truck carrying a standing player never wa
     }
   }
 });
+
+for (const hz of [30,60,120]) test(`the final lens travels instead of cutting after clearance at ${hz} Hz`, async () => {
+  const { World } = await import('../../sim/world.ts');
+  const world = new World(), chase = new ChaseCamera(), lens = new PerspectiveCamera(56,16/9,0.08,800);
+  const feet: [number,number,number] = [0,0,0];
+  const player = { id:0, position:feet, velocity:[3,0,0], health:100, stance:'stand',
+    vehicle:null, aiming:false, weapon:'knife', motion:newMotion(), yaw:0 };
+  // Reproduce the instant 6.7 m change in the last clearance pass of
+  // the falling mast. The three proposed spots are already free.
+  let offset = 3.35;
+  chase['clean'] = (_,eye) => {
+    eye[0] = feet[0]+offset; eye[1] = 1.4; eye[2] = 5;
+    return 0.08;
+  };
+  const draw = () => chase.update(1/hz,player as never,feet,world,lens);
+  draw();
+  for (const side of [-3.35,3.35]) {
+    offset = side;
+    for (let i=0;i<hz;i++) {
+      const previous = lens.position.clone();
+      feet[0] += 3/hz;
+      draw();
+      assert.ok(lens.position.distanceTo(previous)<=24/hz+1e-6);
+      previous.x += 3/hz;
+      assert.ok(lens.position.distanceTo(previous)<=21/hz+1e-6);
+      const point = new Vector3(feet[0],1.25,0).project(lens);
+      assert.ok(Math.max(Math.abs(point.x),Math.abs(point.y))<0.8);
+    }
+    assert.ok(Math.abs(lens.position.x-feet[0]-side)<0.01);
+  }
+  chase.resetImpacts();
+  offset = -3.35;
+  draw();
+  assert.ok(Math.abs(lens.position.x-feet[0]-offset)<0.001);
+});
+
+test('a fast orbit round a moving player keeps the head and hips in the picture through a late frame', async () => {
+  const { World } = await import('../../sim/world.ts');
+  const world = new World(), chase = new ChaseCamera(), lens = new PerspectiveCamera(56,16/9,0.08,800);
+  const feet: [number,number,number] = [0,0,0];
+  const player = { id:0, position:feet, velocity:[7,0,0], health:100, stance:'stand',
+    vehicle:null, aiming:false, weapon:'knife', motion:newMotion(), yaw:0 };
+  chase.down = { hips:[0,0.91,0], head:[0,1.62,0], falls:false };
+  let angle = 0;
+  chase['clean'] = (_,eye) => {
+    eye[0] = feet[0]+3.4*Math.sin(angle); eye[1] = 1.4; eye[2] = 3.4*Math.cos(angle);
+    return 0.08;
+  };
+  const draw = (dt: number) => chase.update(dt,player as never,feet,world,lens);
+  draw(1/60);
+  for (let i=0;i<120;i++) {
+    const dt = i === 24 ? 0.1 : i%3 ? 1/60 : 1/30;
+    const previous = lens.position.clone();
+    feet[0] += 7*dt;
+    angle = Math.min(Math.PI,angle+dt*5);
+    draw(dt);
+    previous.x += 7*dt;
+    assert.ok(lens.position.distanceTo(previous) <= 21*dt+1e-6);
+    for (const y of [0.91,1.62]) {
+      const v = new Vector3(feet[0],y,0).project(lens);
+      assert.ok(Math.abs(v.z)<1 && Math.max(Math.abs(v.x),Math.abs(v.y))<0.8);
+    }
+  }
+});
+
+test('a warning ahead of a moving platform cannot leave the lens behind', async () => {
+  const { World } = await import('../../sim/world.ts');
+  const world = new World(), chase = new ChaseCamera(), lens = new PerspectiveCamera(56, 16/9, 0.08, 800);
+  const feet: [number, number, number] = [0, 0, 0];
+  // The wall moves with the platform. It is always within the lookahead
+  // horizon, never within this step. A stationary lens has no warning.
+  world.ray = (x, _y, z, dx, _dy, _dz, limit) => {
+    const hit = dx > 0.8 && z > 3 ? (feet[0] + 0.58 - x) / dx : Infinity;
+    world.distance = hit > 0 ? Math.min(limit, hit) : limit;
+    return world.distance < limit ? 0 : -1;
+  };
+  chase.down = { hips: [0, 0.91, 0], head: [0, 1.62, 0], falls: false };
+  for (const hz of [30, 60, 120]) {
+    chase.resetImpacts();
+    for (let i = 0; i <= hz; i++) {
+      feet[0] = 9*i/hz;
+      const eye: [number, number, number] = [feet[0], 1.55, 3.65];
+      chase['travel'](world, 1/hz, feet, eye, 0, -0.08, 0, lens, true, 56, [0, 0]);
+      assert.ok(Math.abs(eye[0] - feet[0]) < 0.5, `at ${hz} Hz, frame ${i}: ${eye[0]} vs ${feet[0]}`);
+    }
+  }
+});
