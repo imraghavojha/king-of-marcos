@@ -132,7 +132,7 @@ export class Query {
 }
 
 export async function recordings() {
-  if (typeof location === 'undefined' || new URLSearchParams(location.search).get('mover') !== '3') return;
+  if (typeof location === 'undefined' || new URLSearchParams(location.search).get('mover') === '2') return;
   const res = await fetch(new URL('./poses.bin', import.meta.url));
   if (!res.ok) throw new Error('Could not load mover recordings (' + res.status + ')');
   return new Database(await res.arrayBuffer());
