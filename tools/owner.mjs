@@ -21,7 +21,18 @@ export async function playing(run = inspect) {
 // Only signal the dedicated group created here. Preserve in-progress writes across a play session.
 async function heavy(argv) {
   while (await playing()) await new Promise(resolve => setTimeout(resolve, 2000));
-  const job = spawn('nice', ['-n', '10', ...argv], { detached: true, stdio: 'inherit' });
+  // Node attaches the incoming IPC pipe to this guard. Give the actual lab worker
+  // its own pipe and relay the pool's ready/job/result protocol in both directions.
+  const ipc = typeof process.send === 'function';
+  if (ipc && !process.connected) return;
+  const stdio = ipc ? ['inherit', 'inherit', 'inherit', 'ipc'] : 'inherit';
+  const job = spawn('nice', ['-n', '10', ...argv], { detached: true, stdio });
+  if (ipc) {
+    process.on('message', message => { if (job.connected) job.send(message); });
+    job.on('message', message => { if (process.connected) process.send(message); });
+    process.once('disconnect', () => { if (job.connected) job.disconnect(); });
+    job.once('disconnect', () => { if (process.connected) process.disconnect(); });
+  }
   const signal = sig => {
     if (!job.pid) return;
     try { process.kill(-job.pid, sig); } catch (err) { if (err.code !== 'ESRCH') throw err; }
@@ -37,7 +48,8 @@ async function heavy(argv) {
     signal(sig);
     if (paused) signal('SIGCONT');
   });
-  job.once('close', code => { clearInterval(watch); process.exitCode = code ?? 130; });
+  // A caller-initiated IPC disconnect can suppress 'close'. The worker exits either way.
+  job.once('exit', code => { clearInterval(watch); process.exitCode = code ?? 130; });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
