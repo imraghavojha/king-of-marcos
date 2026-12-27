@@ -84,7 +84,7 @@ export const course: CourseDef = {
       keys: [{ t: 0.5, move: [0, 0, 0] }, { t: 1.9, move: RAM, ease: 'fall' }],
       cues: [{ t: 0, what: 'creak', at: [0, 8, 0], energy: 0.7 }, { t: 1.9, what: 'hit', at: [0, TOP, -11], energy: 0.9 }],
       then: {
-        keys: [lean(0.7, 0.05, 'fall'), lean(2.7, 0.085, 'linear'), lean(3.4, 0.2, 'fall'), lean(HANGS - 0.4, 0.26, 'linear'), lean(HANGS + 0.5, 0.26, 'linear'), lean(6.2, 0.43, 'fall'), lean(7.4, 0.5, 'linear'), lean(9.8, 1.52, 'fall')],
+        keys: [lean(0.7, 0.05, 'fall'), lean(2.7, 0.085, 'linear'), lean(3.4, 0.2, 'fall'), lean(HANGS - 0.4, 0.26, 'linear'), lean(HANGS + 0.5, 0.26, 'linear'), lean(6.2, 0.39, 'fall'), lean(7.4, 0.5, 'linear'), lean(9.8, 1.52, 'fall')],
         cues: [
           { t: 0.7, what: 'crack', at: [0, TOP, -2.6], energy: 0.5 }, { t: 1.8, what: 'creak', at: [0, 8, 0], energy: 0.7 }, { t: 3.4, what: 'hit', at: [0, TOP, -10], energy: 0.7 }, { t: 4.6, what: 'crack', at: [0, 5, 0], energy: 0.6 },
           { t: 6.2, what: 'hit', at: [1.8, TOP, -8], energy: 0.9 }, { t: 8.2, what: 'crack', at: [0, 9, 0], energy: 0.9 }, { t: 9.8, what: 'break', at: [2, 11, 0], energy: 1 },
@@ -408,7 +408,8 @@ export const WALL: Vec3 = edge(4, -1.5);
  * the tower when it rams. `AFTER`: where they come off the bridge. The parapet is gone there,
  * and one sees how it goes. `OVER`: a few steps on, what is left of it. All before the wall, somebody jumped after the marker.
  */
-export const SIGN: Vec3 = edge(4, 2.5), STANDS: Vec3 = edge(4, -1), AFTER: Vec3 = edge(14, -2), NEARER: Vec3 = edge(7, -1.2), OVER: Vec3 = edge(17.5, -2);
+/** `COMES`: the same sign, three metres nearer to where the bridge will come down, once the tower rolls. */
+export const SIGN: Vec3 = edge(4, 2.5), COMES: Vec3 = edge(7, 2.5), STANDS: Vec3 = edge(4, -1), AFTER: Vec3 = edge(14, -2), NEARER: Vec3 = edge(10, -1.2), OVER: Vec3 = edge(17.5, -2);
 const wall: Spot[] = [WALL, edge(5.6, -1.5), edge(2.4, -1.5), edge(7.2, -1.5)];
 /** What there is to see from the wall: the street behind the tower, full of torches. */
 const STREET = edge(5, 36, 20.5);
@@ -419,6 +420,19 @@ const faces = (p: { position: Vec3; yaw: number }, at: Vec3) => { const x = at[0
 const looked = (c: C) => { const all = upright(c), age = since(c, 'street/began') * 30; return all.length > 0 && all.every((p) => (c.counters['street/looked/' + p.id] ?? 0) > Math.max(75, age * 0.55)); };
 /** Seconds into 'across' at which somebody on the roof has had enough of that tower. */
 const BURNS = 2.6;
+/** The piece begins 0.4 s after it is told to, and stands in the stone 1.9 s later. Two ticks before that its end is at his shins. */
+const HITS = 0.4 + 1.9 - 2 / 30;
+/**
+ * Eight tons of oak come through the wall and to a stop a metre in on the roof, as high as his shins. Everybody within eleven metres has it in the floor under him: he
+ * reels back from it, the nearer the more, and keeps his feet. Whoever stands where its end comes in has his legs struck away as well, and goes the way it goes, with
+ * nearly its seven metres a second. (`throw: 'keep'` never meets him: thirty centimetres are a step to the engine, and it lifts him onto the bridge.)
+ */
+export const STRIKES: Action[] = [
+  { throw: [-0.71 * 4.6, 0, 0.704 * 4.6], near: edge(15.8, 0), radius: 11, fades: true, stands: true, in: HITS },
+  // One circle round a place outside the wall: on the roof it is as wide as the bridge, and 1.4 m deep in the middle. It comes after the reeling in the same tick, else
+  // that would strike him once more as he lies. Never as late as the stop itself: the bridge has him on it by then, and its dead stop threw him twelve metres.
+  { throw: [-0.71 * 2.4, 0, 0.704 * 2.4], near: edge(15, 1.9), radius: 3.3, still: 1.1, in: HITS },
+];
 export const bridge: Big = {
   // Not the whole edge: along the wall. Whoever goes up to it sees the street once in full, before anything else happens.
   place: 'wallside',
@@ -429,7 +443,7 @@ export const bridge: Big = {
     { id: 'street', late: wall, matters: { at: STREET, half: [10, 6, 10], pull: 0.9, wider: 6 }, stand: wall, men: 'busy', actions: [{ signal: 'tower/street' }] },
     // It stands there with its bridge in the air, and everybody can see where that will come down.
     { id: 'comes', after: 5.2, atMost: 10, when: looked, matters: HEAD, stand: deck, behind: 'below', men: 'busy', actions: [{ signal: 'tower/comes' }, lines.bridge, lines.hurt, { reward: 'ammo', at: edge(13, -6.5) }, { reward: 'heal', at: edge(10.5, -7.5) }] },
-    { id: 'rams', after: 3.4, atMost: 100, when: (c) => rolled(c) && !busy(c) && ((c.counters['comes/seen'] ?? 0) > 170 || since(c, 'keep/ready') > 17), faces: true, matters: { on: 'keep', at: [0, 14.6, -1], half: [2.6, 4.6, 4], pull: 1, wider: 4 }, stand: deck, men: 'busy', actions: [{ piece: 'keep', do: 'start' }, { signal: 'tower/bridge' }] },
+    { id: 'rams', after: 3.4, atMost: 100, when: (c) => rolled(c) && !busy(c) && ((c.counters['comes/seen'] ?? 0) > 170 || since(c, 'keep/ready') > 17), faces: true, matters: { on: 'keep', at: [0, 14.6, -1], half: [2.6, 4.6, 4], pull: 1, wider: 4 }, stand: deck, men: 'busy', actions: [{ piece: 'keep', do: 'start' }, { signal: 'tower/bridge' }, ...STRIKES] },
     {
       id: 'across', after: 4.6, matters: { on: 'keep', at: [0, 15, 0], half: [2.5, 3, 2.8], pull: 0.7, wider: 4 }, stand: deck,
       actions: [
