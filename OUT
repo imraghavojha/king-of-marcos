@@ -1,0 +1,33 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+01-quiet-hours, 4, seed 1: 7:53 finished
+01-quiet-hours, 4, seed 2: 10:14 finished
+01-quiet-hours, 4, seed 3: 8:52 finished
+01-quiet-hours, 1, seed 1: 8:12 finished
+01-quiet-hours, 1, seed 2: 8:26 finished
+01-quiet-hours, 1, seed 3: 10:02 finished
+Player: ordinary.
+
+
+## 01-quiet-hours, alone, 3 games (seed 1, 2, 3)
+finished 3 of 3; 8:12 to 10:02 minutes; downs in ten minutes 0.4 (bar 1 to 2.5: TOO FEW); longest quiet 20 s in home at 1:29 (seed 2); put at the goal 1x: truck 6:26 (seed 1); restarts 0x
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min | restarts, most in one game | longest in one place | ammo left, worst and middle | dry |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| home | 3 | 1:40 to 2:16 | 39% | 0% | 20 s at 1:29 (seed 2) | 0 | 0.0 | 0 | 22 s | - | - |
+| run | 3 | 1:14 to 1:21 | 31% | 0% | 14 s at 1:51 (seed 2) | 0 | 0.0 | 0 | 12 s | - | - |
+| armed | 3 | 1:27 to 3:05 | 73% | 12% | 12 s at 3:54 (seed 1) | 30 | 1.5 | 0 | 24 s | 41%, 100% | 1% |
+| truck | 3 | 1:44 to 2:06 | 82% | 9% | 12 s at 5:51 (seed 2) | 29 | 0.0 | 0 | 33 s | 3%, 16% | 0% |
+| drive | 3 | 1:19 to 1:35 | 60% | 1% | 13 s at 6:35 (seed 1) | 0 | 0.0 | 0 | 6 s | 2%, 33% | 0% |
+| overpass | 3 | 0:06 | 0% | 0% | 5 s at 8:06 (seed 1) | 0 | 0.0 | 0 | 3 s | 2%, 33% | - |
+
+## 01-quiet-hours, 4 players, 3 games (seed 1, 2, 3)
+finished 3 of 3; 7:53 to 10:14 minutes; downs in ten minutes 0.8 (bar 2 to 4.5: TOO FEW); longest quiet 26 s in home at 1:21 (seed 2); put at the goal 1x: armed 6:24 (seed 3); restarts 0x
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min | restarts, most in one game | longest in one place | ammo left, worst and middle | dry |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| home | 3 | 1:09 to 2:10 | 17% | 0% | 26 s at 1:21 (seed 2) | 0 | 0.0 | 0 | 13 s | - | - |
+| run | 3 | 1:18 to 1:21 | 34% | 4% | 5 s at 2:18 (seed 3) | 11 | 0.0 | 0 | 10 s | - | - |
+| armed | 3 | 2:25 to 3:39 | 90% | 12% | 8 s at 3:33 (seed 2) | 35 | 2.1 | 0 | 12 s | 28%, 36% | 1% |
+| truck | 3 | 0:42 to 1:30 | 58% | 10% | 0 s at 0:00 (seed 1) | 14 | 0.0 | 0 | 5 s | 42%, 44% | 2% |
+| drive | 3 | 1:16 to 2:11 | 53% | 1% | 14 s at 8:26 (seed 2) | 2 | 0.5 | 0 | 5 s | 42%, 52% | 1% |
+| overpass | 3 | 0:06 | 7% | 0% | 5 s at 7:48 (seed 1) | 0 | 0.0 | 0 | 2 s | 42%, 47% | 0% |
