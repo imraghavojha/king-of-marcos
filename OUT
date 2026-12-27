@@ -1,0 +1,7 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+{"mission":"11-last-mile","crew":1,"seed":1,"ticks":22001,"end":true,"finished":true,"helped":[506],"n":9,"hits":{},"seated":{},"on":{},"samples":{}}
+{"mission":"11-last-mile","crew":1,"seed":2,"ticks":17069,"end":true,"finished":true,"helped":[],"n":9,"hits":{},"seated":{},"on":{},"samples":{}}
+{"mission":"11-last-mile","crew":1,"seed":3,"ticks":17344,"end":true,"finished":true,"helped":[],"n":9,"hits":{},"seated":{},"on":{},"samples":{}}
+{"mission":"11-last-mile","crew":4,"seed":1,"ticks":25232,"end":true,"finished":true,"helped":[],"n":9,"hits":{},"seated":{},"on":{},"samples":{}}
+{"mission":"11-last-mile","crew":4,"seed":2,"ticks":24161,"end":true,"finished":true,"helped":[],"n":9,"hits":{},"seated":{},"on":{},"samples":{}}
+{"mission":"11-last-mile","crew":4,"seed":3,"ticks":19909,"end":true,"finished":true,"helped":[],"n":9,"hits":{},"seated":{},"on":{},"samples":{}}
