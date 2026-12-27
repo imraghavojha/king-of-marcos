@@ -117,6 +117,8 @@ export class Man implements SoldierPose {
   /** Feet and weight of motion/, none while their switches are off: see motion/switch.ts. */
   tread?: Tread; rides?: Deck; leans?: [number, number];
   staging = 0;
+  boarding = false;
+  truck?: number;
   duck = 0;
   nearby?: Reaction;
   cover?: Clip;
@@ -400,6 +402,7 @@ export function pose(
   // During a collapse dread.ts keeps the guard pose to stop the squad AI.
   // The animation still says which man runs, grabs, recoils or gets back up.
   else if (seat === 3 && !reaction && anim !== 2 && anim !== 12 && anim !== 13) clip = m.clips[3];
+  if (m.boarding) clip = m.clips[3];
   // The wire phase stops at contact. Finish the specialist's arm motion while
   // returning the lower body to locomotion. An interruption cancels the sweep.
   if (fresh || !m.alive || clip.layer !== 'body' || hurry || seat) m.recovery = undefined;

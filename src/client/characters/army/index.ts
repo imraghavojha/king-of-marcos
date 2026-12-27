@@ -7,7 +7,7 @@ import { Beast, prepareBeasts } from './beasts.ts';
 import { dialogue, type Dialogue } from './speech.ts';
 import { Contact } from './contact.ts';
 import { Clearing, NEAR } from './clear.ts';
-import { CLEAR } from './compute.ts';
+import { CLEAR, COMMAND_WORDS } from './compute.ts';
 import { Breath } from './details.ts';
 import { Support } from './support.ts';
 import { TextureCrowd } from './webgl.ts';
@@ -21,7 +21,8 @@ import type { ClientContext, ClientModule } from '../../core/context.ts';
 import { isLean } from '../../lean/wanted.ts';
 import { lookOf } from '../../../shared/look.ts';
 import type { SoldierView } from '../../../shared/types.ts';
-import { loadArmy } from './data.ts';
+import { bone } from './rig.ts';
+import { BONES, loadArmy } from './data.ts';
 import { bits, Crowd } from './crowd.ts';
 import { dressUp, PartFlag } from './outfit.ts';
 import { FIRST_LIFE, Man, pose, seatOf, type SoldierPose } from './march.ts';
@@ -80,6 +81,8 @@ export function soldierHands(ctx: ClientContext, id: number): Hands | undefined 
 }
 
 export class Army implements ClientModule {
+  private boardRows = new Float32Array(BONES * 12);
+  private boardCommands = new Uint32Array(COMMAND_WORDS);
   name = 'army';
   mounts?: Mounts;
   private readonly main: boolean;
@@ -389,8 +392,10 @@ export class Army implements ClientModule {
     const c = this.crowd,
       v = this.drill?.view ?? ctx.snapshot?.soldiers;
     const data = c?.data ?? this.gl!.data;
+    const garage = this.main && ctx.level?.mission.id === '11-last-mile' && ctx.snapshot?.objective?.id === 'garage';
     const stadium = this.main && ctx.level?.mission.id === '04-new-year';
     const vehicles = this.drill?.mounts ?? ctx.snapshot?.vehicles;
+    const truck = garage ? vehicles?.find(car => car.held !== undefined && car.kind === 'pickup') : undefined;
     const hasVehicles = !!this.mounts && !!vehicles && (vehicles.length > 0 || this.mounts.byId.size > 0 || stagedHorses(ctx) > 0);
     // All three draw lists begin with zero indices. Submit their pipelines
     // behind the title even when the first squad arrives later.
@@ -440,6 +445,10 @@ export class Army implements ClientModule {
       const fresh = m.seen !== this.frame - 1;
       if (j >= 0 && j < prev.count && prev.id[j] === id) m.sample(v, i, prev, j, t, dt, fresh);
       else m.sample(v, i, v, i, 1, dt, true);
+      // Only a garage jumper can carry his landing through the guard and the cut.
+      m.boarding = !!garage && m.alive && m.outfit.look.unit === 'manAtArms' &&
+        (m.anim === 16 && m.phase > 0 || m.boarding && !fresh && (m.anim === 14 || m.anim === 3 || m.anim === 5));
+      m.truck = m.boarding ? truck?.id : undefined;
       if (m.flags & 8 && m.unit !== 10) m.hooves(ctx.world, dt, fresh || ((this.frame + id) & 3) === 0 && m.distance < 60);
       m.seen = this.frame;
       if (c && !m.alive) this.falls.ride(m, ctx, dt);
@@ -638,6 +647,20 @@ export class Army implements ClientModule {
           if (outfit.dress[60] !== mask) { outfit.dress[60] = mask; c.redress(m.slot, 60, 61); }
           // A living man with a body: his clips go on, only nobody draws them.
           if (m.alive && this.bodies) pose(this.bodies.spare, m, 0, ctx, dt, this.time, fresh, near, seat);
+          m.drawn = this.frame;
+          m.level = level;
+          count++;
+          continue;
+        }
+        if (m.boarding) {
+          // Use the same palette as WebGL, wound placement and the physical handoff.
+          pose({ data, commands: this.boardCommands }, m, 0, ctx, dt, this.time, fresh, near, seat, false);
+          const rig = this.falls.rig;
+          rig.sample(m, this.time);
+          for (let i = 0; i < BONES; i++) bone(this.boardRows, i * 12, rig.q[i], rig.p[i], rig.rest[i], outfit.look.height);
+          c.setBones(m.slot, this.boardRows, fresh);
+          rig.p[5].toArray(m.head);
+          rig.p[3].toArray(m.chest);
           m.drawn = this.frame;
           m.level = level;
           count++;

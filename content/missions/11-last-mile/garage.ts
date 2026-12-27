@@ -16,11 +16,9 @@ import { HOLDS, jumpers, type Jump } from './jumpers.ts';
 // The ramps lie one above the other. On each storey the ramp goes up the middle, and beside it one comes back to the foot of the next. So
 // all of it is measured from the foot of the ramps: `u` metres up along them, `v` metres to the right of them, `y` metres of the world.
 type C = MissionContext;
-export const STOREYS = [14.05, 17.67, 21.29, 24.91];
-const FOOT = [-614.23, -25.24] as const, UP = [-0.7037, -0.7105] as const, YAW = 0.7806, LONG = 38, HOUSE = 51;
-/** The way somebody looks who looks up the ramps. */
-export const HOUSE_YAW = YAW;
-export const uv = (u: number, v: number, y: number): Vec3 => [FOOT[0] + UP[0] * u - UP[1] * v, y, FOOT[1] + UP[1] * u + UP[0] * v];
+import { HOUSE_YAW as YAW, STOREYS, uv } from './headroom.ts';
+export { HOUSE_YAW, STOREYS, uv } from './headroom.ts';
+const LONG = 38, HOUSE = 51;
 
 // ---- The way of the truck ----
 type Stop = [u: number, v: number, y: number, fast: number, name?: string];
@@ -296,11 +294,11 @@ const piece = (id: string) => garage.pieces!.findIndex((p) => p.id === id);
 const order = (id: string) => big.steps.findIndex((s) => s.id === id);
 /**
  * Who jumps, and when: always where one looks anyway, or one would shoot at him and miss what falls. While the floor goes behind them they come
- * over the tail, and when the next ramp is ahead on to the roof of the cab.
+ * onto the running boards. Only on the open top ramp is there room to land on the cab.
  */
 export const JUMPS: Jump[] = [
-  { t: at.foot0 + 0.6, side: 1, hold: HOLDS.right, lasts: 5.5 }, { t: at.end0 - 1.2, side: -1, hold: HOLDS.tail }, { t: at.end0 - 0.4, side: -1, hold: HOLDS.tail2, crew: 2 }, { t: at.foot1 + 0.3, side: 1, hold: HOLDS.roof, lasts: 5 },
-  { t: at.end1 - 1.8, side: -1, hold: HOLDS.tail, lasts: 4 }, { t: at.end1 - 1, side: -1, hold: HOLDS.tail2, lasts: 4, crew: 3 }, { t: at.end1 + 3, side: -1, hold: HOLDS.roof, lasts: 5 }, { t: at.foot2 + 1, side: 1, hold: HOLDS.roof2, crew: 2 },
+  { t: at.foot0 + 0.6, side: 1, hold: HOLDS.right, lasts: 5.5 }, { t: at.end0 - 1.2, side: -1, hold: HOLDS.left }, { t: at.end0 - 0.4, side: 1, hold: HOLDS.right, crew: 2 }, { t: at.foot1 + 1, side: 1, hold: HOLDS.right, lasts: 5 },
+  { t: at.end1 - 1.8, side: -1, hold: HOLDS.left, lasts: 4 }, { t: at.end1 - 1, side: 1, hold: HOLDS.right, lasts: 4, crew: 3 }, { t: at.foot2 + 1, side: -1, hold: HOLDS.roof, lasts: 5 }, { t: at.foot2 + 2.3, side: 1, hold: HOLDS.roof2, crew: 2 },
 ];
 /** Somebody is between the boards. */
 const onBed = ([x, y, z]: Vec3) => Math.abs(x) < 1.4 && z > 0.1 && z < 3.5 && y > 0.3 && y < 3.2;

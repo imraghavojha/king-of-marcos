@@ -1,3 +1,4 @@
+import { board } from './board.ts';
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import type { Man } from './march.ts';
 import { rigLegs } from '../motion/army.ts';
@@ -117,7 +118,8 @@ export class Rig {
         q[i].multiplyQuaternions(q[parent], local);
       }
     }
-    if (tread) rigLegs(p, q, rest, tread, m.position[0] + m.seatX + m.staggerX, m.position[1] + m.seatY, m.position[2] + m.seatZ + m.staggerZ, h);
+    if (m.boarding) board(this, m);
+    else if (tread) rigLegs(p, q, rest, tread, m.position[0] + m.seatX + m.staggerX, m.position[1] + m.seatY, m.position[2] + m.seatZ + m.staggerZ, h);
   }
 }
 
