@@ -252,6 +252,37 @@ test('two hundred men in the yard, and all of them march off', () => {
   run(g, 72, { at: court(20, 7, -20), each: tidy(1) });
   assert.equal(alive(g, 'host'), 0);
 });
+test('two hundred men on the march: whoever ducks from a shot falls in again and goes on', () => {
+  const g = begin(), v = g.s.army.view;
+  blows(g);
+  run(g, 6, { at: court(0, 0, -14) });
+  for (const i of soldiers(g, (name) => name === 'host')) v.pose[i] = 0;
+  run(g, 62, { at: court(20, 7, -20), each: tidy(1) });
+  const left = soldiers(g, (name, at) => name === 'host' && at[0] > 520).length;
+  assert.ok(left < 20, `${left} still stand in the yard`);
+});
+test('seventy seconds after the horn those of them who are still in the yard go only when nobody sees them', () => {
+  const g = begin(), v = g.s.army.view, still = () => soldiers(g, (name, at) => name === 'host' && at[0] > 506);
+  blows(g);
+  run(g, 5, { at: court(0, 0, -14) });
+  // The horn was long ago, and he stands behind them and looks after them.
+  g.s.counters['host/leaves'] -= 62 * 30;
+  const men = still(), [x, z] = [v.x, v.z].map((l) => men.reduce((n, i) => n + l[i], 0) / men.length), at: Vec3 = [x + 26, v.y[men[0]], z];
+  let before = new Map<number, Vec3>(), seen = 0;
+  const lost: string[] = [];
+  run(g, 9, { at, look: [x, at[1] + 1, z], each: (h) => {
+    const now = new Map(still().map((i) => [v.id[i], [v.x[i], v.y[i], v.z[i]] as Vec3]));
+    for (const [id, p] of before) if (!now.has(id) && p[0] > 507 && !hidden(h, ...p)) lost.push(p.map(Math.round).join());
+    before = now;
+    seen = Math.max(seen, [...now.values()].filter((p) => !hidden(h, ...p)).length);
+    tidy(1)(h);
+  } });
+  assert.ok(seen > 10, `he sees only ${seen} of ${men.length}`);
+  assert.equal(lost.length, 0, `${lost.length} of ${men.length} go before his eyes: ${lost.slice(0, 4).join(' | ')}`);
+  // Nobody stays for ever.
+  run(g, 60, { at: court(20, 7, -20), each: tidy(1) });
+  assert.equal(alive(g, 'host'), 0);
+});
 /** Whoever hunts them outside is gone, the yard and the hall stay as they are. */
 const clearOut = (g: Game) => { const v = g.s.army.view; for (const i of soldiers(g, (name, at) => !indoors(at) && name !== 'host').reverse()) ctx(g).retire(v.id[i]); };
 const clearHall = (g: Game) => { const v = g.s.army.view; for (const i of soldiers(g, (_, at) => indoors(at)).reverse()) ctx(g).retire(v.id[i]); };

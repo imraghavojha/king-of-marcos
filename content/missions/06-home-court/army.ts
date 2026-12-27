@@ -42,11 +42,21 @@ export function march(c: C) {
   c.act(cue('host/leaves'));
   c.act({ herd: 'host', way: [[YARD[0] - 20, YARD[1], YARD[2]], WEST], press: true, pace: 1.5, width: 22 });
 }
-/** Whoever is out of sight in the west is on the road. */
+/** Whoever is out of sight in the west is on the road. After seventy seconds the others go too, each of them once nobody has seen him for a second and a half: some crews come out into the yard while half of them are still there. */
 export function gone(c: C) {
   if (c.tick % 15 || !count(c, 'host')) return;
-  const all = since(c, 'host/leaves') > 70;
-  eachSoldier(c, (i, x) => { const a = host(c).s.army; if (a.groups[a.group[i]] === 'host' && (all || x < 505)) c.retire(a.view.id[i]); });
+  const g = host(c), a = g.s.army, k = c.counters, ago = since(c, 'host/leaves'), late = ago > 68.5;
+  eachSoldier(c, (i, x, y, z) => {
+    if (a.groups[a.group[i]] !== 'host') return;
+    const id = a.view.id[i], key = 'away/' + id;
+    // A shot near him takes him out of the column. ranks() has him stand in line again, and from here he marches on: 168 of them stood in the yard until the seventy seconds were over.
+    if (ago > 1 && !a.herd[i] && a.view.pose[i] === 3 && a.hp[i] >= a.max[i]) a.herd[i] = 1;
+    if (x < 505) c.retire(id);
+    // Both, because whoever the engine still finds in a picture runs off by a way of its own instead of being gone.
+    else if (!late || !hidden(g, x, y, z) || !unseen(c, x, y, z)) delete k[key];
+    else if (!(key in k)) k[key] = c.tick;
+    else if (c.tick - k[key] >= 45) { delete k[key]; c.retire(id); }
+  });
 }
 
 // ---- They come back
