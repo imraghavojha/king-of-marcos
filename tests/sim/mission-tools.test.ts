@@ -1,3 +1,4 @@
+import { car as tyres } from '../../src/shared/car.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../../src/sim/index.ts';
@@ -244,7 +245,8 @@ test('handbrake generates sideways slip and a truck can break a wood fence witho
   assert.ok(v.speed > 10);
   f.moveX = 1;
   f.buttons = B.crouch;
-  run(g, 10);
+  // With a real weight behind it (shared/car.ts) the tail takes half a second to come round.
+  run(g, tyres.on ? 18 : 10);
   assert.ok(Math.abs(v.slip!) > 1);
 });
 
@@ -275,12 +277,14 @@ test('a pavise takes more speed than a levy and a dragged soldier stays with the
       a.deployed[0] = 1;
     }
     g.tick();
-    results.push(v.speed);
     assert.ok(a.drag[0]);
     run(g, 4);
+    // With tyres the loss comes in over some steps.
     assert.ok(a.view.z[0] < -4);
+    run(g, 8);
+    results.push(v.speed);
   }
-  assert.ok(results[0] - results[1] > 5);
+  assert.ok(results[1] < results[0] * 0.8, results.join(' '));
 });
 test('swimming and submerged ranks survive save and restore with the same current', () => {
   const g = new Game(config(), {

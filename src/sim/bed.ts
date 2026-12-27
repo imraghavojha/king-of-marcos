@@ -1,0 +1,116 @@
+import { FIELDS } from '../shared/car-grid.ts';
+import { CARS } from '../shared/car-specs.ts';
+import { strike } from '../shared/movement.ts';
+import { Button as B, type Vec3 } from '../shared/types.ts';
+import { contactPlayer } from './body.ts';
+import { hurt } from './combat.ts';
+import type { Game } from './index.ts';
+import { counter, type Car } from './state.ts';
+import { exit } from './vehicles.ts';
+
+/**
+ * People on the bed of a pickup. He holds the gun, or he holds the rail: whoever aims or shoots there stands loose, and a hard bend, a
+ * jump or a blow shakes him. How loose he is stands in the car's own state (`looseL`, `looseR`), so everybody sees him sway for two
+ * seconds before he goes. Three ways out: he takes his finger off, he ducks, or the driver opens the corner.
+ */
+const field = (which: string) => FIELDS.findIndex(([name]) => name === which);
+const LOOSE = [field('looseL'), field('looseR')], ROLL = field('roll'), MOST = 63;
+/** What he stands without trouble, in g: with a gun in both hands, with a hand on the rail, and down behind the cab. */
+const FREE = 0.45, HOLDS = 1, DUCKS = 1.6;
+/** Share of all he can bear, per second and g above that. */
+const SHAKEN = 1.6, CATCHES = 0.9;
+/** So long he counts as shooting after a shot, in ticks. */
+const BUSY = 20;
+/** From here on one sees it, and hears him. */
+const TELL = 26;
+
+/** After a car has moved. `was` is how fast it went before, `steps` how many steps of its driver this tick had. */
+export function riders(g: Game, v: Car, was: Vec3, steps: number) {
+  const c = v.chassis;
+  if (!c) return;
+  // It comes down hard: the springs take four metres a second, the rest goes into the frame.
+  const down = v.velocity[1] - was[1];
+  if (was[1] < -4 && down > 4) v.health = Math.max(Math.min(1, v.health), v.health - (down - 4) * 12);
+  if (v.kind !== 'pickup') return;
+  for (let k = 0; k < 2; k++) {
+    const id = v.occupants[2 + k];
+    if (id === undefined) { c[LOOSE[k]] = 0; continue; }
+    const p = g.s.players[g.playerIndex(id)], kit = g.s.kit[g.playerIndex(id)];
+    if (!p || !steps || !v.health) continue;
+    const seconds = steps / 30, ax = (v.velocity[0] - was[0]) / seconds / 9.81, ay = (v.velocity[1] - was[1]) / seconds / 9.81, az = (v.velocity[2] - was[2]) / seconds / 9.81;
+    const over = Math.abs(c[ROLL] / FIELDS[ROLL][1]) > 1.1, ducks = !!(kit.frame.buttons & B.crouch), busy = p.aiming || g.s.time - (kit.fireTick ?? -99) < BUSY;
+    // Up and down he has his knees for.
+    const felt = Math.sqrt(ax * ax + az * az) + Math.max(0, Math.abs(ay) - 1) * 0.5, bears = ducks ? DUCKS : busy ? FREE : HOLDS;
+    const old = c[LOOSE[k]];
+    // No single tick throws anybody, however hard: there is always the moment in which one sees it.
+    let now = old / MOST + (felt > bears ? Math.min(0.3, (felt - bears) * SHAKEN * seconds) : -CATCHES * seconds);
+    c[LOOSE[k]] = Math.max(0, Math.min(MOST, Math.round(now * MOST)));
+    // Rounding must not hold him loose for ever.
+    if (felt <= bears && old > 0 && c[LOOSE[k]] === old) c[LOOSE[k]]--;
+    if (old < TELL && c[LOOSE[k]] >= TELL && !over) {
+      contactPlayer(g, p, { what: 'shove', cause: 'vehicle', push: [-ax * 3, 0, -az * 3], ticks: 10 });
+      counter(g.s, 'bed/loose');
+    }
+    if (c[LOOSE[k]] >= MOST || over) { thrown(g, v, k, [-ax, 0, -az]); return; }
+  }
+}
+
+/** When a seat is vacated, the balance belongs to the rider who moves up with it. */
+export function leaveSeat(v: Car, index: number) {
+  if (v.kind !== 'pickup' || !v.chassis || index > 3) return;
+  if (index <= 2) v.chassis[LOOSE[0]] = v.chassis[LOOSE[1]];
+  v.chassis[LOOSE[1]] = 0;
+}
+
+/** Over the side he goes, with the speed of the car, and lies there for a moment. It costs him, but never his life. */
+function thrown(g: Game, v: Car, k: number, way: Vec3) {
+  const p = g.s.players[g.playerIndex(v.occupants[2 + k])], s = CARS[v.kind]!, seat = s.seats[2 + k], dx = -Math.sin(v.yaw), dz = -Math.cos(v.yaw);
+  const push = Math.hypot(way[0], way[2]) || 1, speed = Math.hypot(v.velocity[0], v.velocity[2]), W = g.world;
+  // To the side the car leaves, unless a wall is there.
+  const side = Math.sign(-way[0] * dz + way[2] * dx) || (k ? 1 : -1);
+  exit(g, p);
+  for (const out of [side, -side]) {
+    const x = v.position[0] + dx * seat[0] - dz * out * (s.wide + 0.7), z = v.position[2] + dz * seat[0] + dx * out * (s.wide + 0.7), y = W.groundHeight(x, z, v.position[1] + 0.6);
+    if (y < v.position[1] - 3 || W.blocked(x, y, z, 0.31, 1.75)) continue;
+    p.position = [x, y, z];
+    break;
+  }
+  const fast = Math.min(9, speed * 0.6), n = speed || 1;
+  strike(p, (v.velocity[0] / n) * fast + (way[0] / push) * 2.5, (v.velocity[2] / n) * fast + (way[2] / push) * 2.5, 2.2);
+  p.floored = 26;
+  p.reloading = false;
+  hurt(g, p, Math.min(p.health - 1, 6 + speed * 0.9), [...v.position]);
+  contactPlayer(g, p, { what: 'fall', cause: 'vehicle', push: [...p.velocity], ticks: 26, metres: fast * 0.2 });
+  counter(g.s, 'bed/thrown');
+}
+
+const SILENT = new Set(['knife', 'poleaxe', 'grenade', 'dynamite', 'propane', 'firework', 'grenadeLauncher']);
+const FLAT = field('flat');
+/** Tyres that this tick's shots and blasts have reached. The picture asks the same events (client/vehicles/impacts.ts). */
+export function punctures(g: Game) {
+  for (const e of g.events) {
+    const shot = e.type === 'shot' && !SILENT.has(e.weapon);
+    if (!shot && e.type !== 'explosion') continue;
+    for (const v of g.s.vehicles) {
+      const s = CARS[v.kind];
+      if (!s || !v.chassis || v.held !== undefined || (shot && v.occupants.includes(e.shooter))) continue;
+      const o = e.type === 'shot' ? e.origin : e.position, X = v.position[0] - o[0], Z = v.position[2] - o[2], flat = v.chassis[FLAT];
+      if (flat === 15 || X * X + Z * Z > (shot ? 6400 : 400)) continue;
+      const fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw);
+      let bits = 0, near = Infinity;
+      for (let i = 0; i < 4; i++) {
+        const a = i < 2 ? s.base : -s.base, b = i % 2 ? s.track : -s.track, x = X + fx * a - fz * b, y = v.position[1] + s.radius - o[1], z = Z + fz * a + fx * b;
+        if (e.type === 'explosion') { if (x * x + y * y + z * z < (e.radius * 0.45) ** 2) bits |= 1 << i; continue; }
+        if (e.type !== 'shot') continue;
+        // Only from the side on which one sees the wheel.
+        const d = e.direction, t = x * d[0] + y * d[1] + z * d[2], out = i % 2 ? 1 : -1;
+        if (t < 0.4 || t >= near || (x * -fz + z * fx) * out > 0) continue;
+        if ((x - d[0] * t) ** 2 + (y - d[1] * t) ** 2 + (z - d[2] * t) ** 2 > (s.radius * 0.95) ** 2) continue;
+        const panel = g.world.ray(o[0], o[1], o[2], d[0], d[1], d[2], t);
+        if (panel >= 0 || g.world.terrainRay(o, d, t) < t - 0.6) continue;
+        near = t; bits = 1 << i;
+      }
+      if (bits & ~flat) { v.chassis[FLAT] = flat | bits; counter(g.s, 'tyre/flat'); }
+    }
+  }
+}

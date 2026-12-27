@@ -8,6 +8,7 @@ import { RING } from './camp.ts';
 import { bowl, local } from './places.ts';
 import { clear, hush, please } from './crowd.ts';
 import { lines } from './lines.ts';
+import { tread } from '../../../src/sim/tread.ts';
 
 // The king's box. Once in an evening somebody gets there, and then it is not a fight. See CHAMPION.md.
 
@@ -66,9 +67,7 @@ function hold(ctx: MissionContext, guests: PlayerState[]) {
     a.passive[i] = 1;
     a.wind[i] = 0;
     if (d > 0.12) {
-      const step = Math.min(1, 0.11 / d);
-      v.x[i] += (x - v.x[i]) * step;
-      v.z[i] += (z - v.z[i]) * step;
+      [v.x[i], v.z[i]] = tread(host(ctx), { key: 'man' + v.id[i], at: [v.x[i], v.y[i], v.z[i]], man: i }, [x, p.position[1], z], 0.11);
       v.anim[i] = anim.walk;
     } else v.anim[i] = anim.brace;
     v.yaw[i] = Math.atan2(v.x[i] - p.position[0], v.z[i] - p.position[2]);
@@ -152,19 +151,30 @@ export function audience(ctx: MissionContext) {
 }
 
 /**
- * He comes down himself, along the way the Champion came, with the bread in his own hand. It takes fifteen seconds and
+ * He comes down himself, with the bread in his own hand. It takes half a minute and
  * nobody has told him to. True when it is over, or was never going to happen.
  */
-export const DOWN = 15;
-export function descends(ctx: MissionContext): boolean {
+export const DOWN = 30;
+/** Seconds from his chair to the middle of the ring: along the box, down its ladder and over the grass, every step of it. src/client/stage/missions/04.ts walks him. */
+export const WALKS = 24;
+/** He gets up as soon as it is decided, while the other one still kneels or is being led away. */
+export function comes(ctx: MissionContext): boolean {
   const c = ctx.counters;
-  if (c['king/thrown'] === undefined || c['king/struck'] || c['king/gone'] !== undefined) return true;
+  if (c['king/thrown'] === undefined || c['king/struck'] || c['king/gone'] !== undefined) return false;
+  if ((c.spared ?? c.left ?? c['champion/dead']) !== undefined && mark(ctx, 'king/down')) {
+    cue(ctx, 'king/down');
+    hush(ctx, DOWN);
+  }
+  return true;
+}
+export function descends(ctx: MissionContext): boolean {
+  if (!comes(ctx)) return true;
   if (mark(ctx, 'king/down')) {
     cue(ctx, 'king/down');
     hush(ctx, DOWN);
   }
   const t = since(ctx, 'king/down');
-  if (t > 9.5 && mark(ctx, 'said/bread')) {
+  if (t > WALKS + 0.5 && mark(ctx, 'said/bread')) {
     ctx.act(lines.bread);
     ctx.act({ reward: 'heal', at: clear(ctx, 7, 28) });
   }

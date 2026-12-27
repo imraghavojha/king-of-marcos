@@ -1,0 +1,403 @@
+import * as THREE from 'three/webgpu';
+import { quantizeInput } from '../../shared/codec.ts';
+import { ANIMS, TICK_DT } from '../../shared/constants.ts';
+import { toWorld } from '../../shared/course.ts';
+import { footing, newFooting } from '../../shared/footing.ts';
+import { eyeHeight, flatWorld } from '../../shared/movement.ts';
+import { Button, type SimEvent, type Transport, type Vec3 } from '../../shared/types.ts';
+import { cleanHabits, habitsTold } from '../../shared/habits.ts';
+import { record } from '../../../content/missions/campaign.ts';
+import { filterLocalEchoes, predictLocalShot } from '../combat/prediction.ts';
+import { endScreen, pauseScreen, titleCard } from '../ui/menu.ts';
+import { aimPoint, anglesTo, direction, steer } from './aim.ts';
+import { InstallError, openAssets, TRIED } from './assets.ts';
+import { firstPacks } from './install-manifest.ts';
+import { ChaseCamera } from './camera.ts';
+import { depthAt } from '../../shared/under.ts';
+import { receiveSnapshot, type ClientContext } from './context.ts';
+import { debugBodies } from './debug.ts';
+import { Input } from './input.ts';
+import { applyDamage, loadLevel, resetWorld, worldQuery } from './level.ts';
+import { createModules } from './modules.ts';
+import { Mirror } from './mirror.ts';
+import { Predictor, Stepper } from './predict.ts';
+import { after, finish, keep, save } from './save.ts';
+import { pickTier, settings } from './settings.ts';
+import { render } from '../render/api.ts';
+import { standIn } from '../lean/stand-in.ts';
+import { chooseLean, wantsLean } from '../lean/wanted.ts';
+import { hourAfter, hoursTo } from './hours.ts';
+import { Carry, coverMs, seen as openStep } from './carry.ts';
+import { Away } from './absent.ts';
+import { inPicture } from './seen.ts';
+import { OWN } from './strikes.ts';
+import { soloTransport, type SoloTransport } from './solo.ts';
+import { connect, lastRoom, NetError, type NetTransport } from './transport.ts';
+import { Turns } from './turns.ts';
+
+const DEATH = ANIMS.indexOf('death');
+const DEFAULT_GUNS = ['pistol', 'pumpShotgun', 'huntingRifle', 'knife'];
+
+const reasons: Partial<Record<string, string>> = {
+  full: 'That room is full.', 'not-found': 'That room is gone.', unreachable: 'Could not reach the server.', version: 'Your game and your friend’s are different versions. Reload this page to get the newest one.',
+  'room-closed': 'The room closed.', replaced: 'You joined from another tab.', 'disk-full': 'Not enough space on this computer.', offline: 'You are offline.', slow: 'The server is not answering.', outdated: 'Reload to update the game.',
+};
+/** A file of the game itself did not come: Chrome, Firefox and Safari each say it in their own words. */
+const lost = (error: unknown) => error instanceof TypeError && /dynamically imported module|module script|failed to fetch|load failed|networkerror/i.test(error.message);
+const explain = (error: unknown) => lost(error) ? (navigator.onLine ? reasons.slow! : reasons.offline!) : error instanceof InstallError && error.reason === 'offline' && navigator.onLine ? reasons.slow! : (error instanceof NetError || error instanceof InstallError ? reasons[error.reason] : undefined) ?? 'Something went wrong.';
+
+const firstTry = (build: string) => { try { if (sessionStorage.getItem(TRIED) === build) return false; sessionStorage.setItem(TRIED, build); return true; } catch { return false; } };
+
+const underfoot = newFooting();
+/** A lens that stands apart may travel (Gaze.stands). The simulation moves it thirty times a second and the picture sixty: it glides after it. Further than four metres is a cut. */
+let glided: Vec3 | undefined;
+function glide(to: Vec3 | undefined, dt: number): Vec3 | undefined {
+  if (!to || !glided || Math.hypot(to[0] - glided[0], to[1] - glided[1], to[2] - glided[2]) > 4) return (glided = to && [...to]);
+  const k = 1 - Math.exp(-12 * dt);
+  return (glided = glided.map((v, n) => v + (to[n] - v) * k) as Vec3);
+}
+
+export async function run(params: URLSearchParams) {
+  const ui = document.querySelector<HTMLElement>('#ui')!, canvas = document.querySelector<HTMLCanvasElement>('#game')!;
+  const testing = params.has('only') || params.has('play'), playing = !params.has('only') || params.has('play');
+  const online = params.has('host') || params.has('join');
+  const lab = params.has('lab') && playing && !online ? await (await import('../lab/index.ts')).openLab(params, ui) : null;
+  let missionId = params.get('mission') ?? params.get('host') ?? 'yard';
+  let card = testing ? null : titleCard(ui, params.has('join') ? '' : missionId);
+  try { await start(); } catch (error) { console.error(error); if (!card) throw error; card.fail(explain(error), lost(error) || (error instanceof InstallError && error.reason === 'offline')); }
+
+  async function start() {
+    const requested = pickTier(params.get('tier') ?? (wantsLean(params) ? 'low' : null)), lean = chooseLean(params, requested);
+    const renderer = lean ? standIn(canvas) : new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: params.has('webgl') });
+    const [assets] = await Promise.all([openAssets(requested, params), renderer.init()]);
+    const tier = 'tier' in assets ? assets.tier : requested;
+    // A browser that has the whole game opens its own copy, and without this it would play that one for ever. Once per build, so nothing can go round in circles.
+    if (playing && 'update' in assets && assets.update && firstTry(assets.update.build)) {
+      try { await assets.update.open(); return; } catch (error) { console.warn('The new version could not be opened, this one goes on:', error); }
+    }
+
+    let net: NetTransport | null = null, solo: SoloTransport | null = null;
+    if (online) {
+      const room = lastRoom(), code = params.get('join') ?? undefined, server = params.get('server') ?? undefined;
+      net = await connect({ build: 'build' in assets ? assets.build : undefined, url: server, code, mission: params.get('host') ?? undefined, difficulty: save.difficulty, character: save.character, name: save.name, habits: cleanHabits(save.habits), token: room && room.code === code ? room.token : undefined });
+      missionId = net.mission;
+      // From here a reload comes back to the same place in the same room.
+      history.replaceState(null, '', `?${new URLSearchParams({ join: net.code, ...(server && { server }) })}`);
+      if (params.has('join')) { card?.open(false); card = titleCard(ui, missionId); }
+    }
+    // Overlap the download with level construction, worker startup and shader work.
+    // Only count missing bytes. The final 30% represents initialization and warm-up.
+    let installed = 1, initialized = 0, startDetail: (() => void) | undefined;
+    const progress = () => card?.progress(installed * 0.7 + initialized * 0.2);
+    let foreground: Promise<void> | undefined;
+    if (playing && 'prepare' in assets && assets.prepare) {
+      const opening = missionId === '01-quiet-hours';
+      const cold = !lean && opening && tier === 'low' && renderer.hasFeature('texture-compression-bc') && assets.has?.('city/ground/preview/colour.bc7')
+        && (await assets.missing('ground-detail') > 0 || await assets.missing('wall-detail') > 0);
+      if (cold) assets.afterStart = new Promise<void>(resolve => { startDetail = resolve; });
+      const wanted = firstPacks(missionId, save.character, Boolean(cold), lean);
+      installed = 0;
+      foreground = assets.prepare(wanted, (done, total) => { installed = Math.max(installed, done / Math.max(total, 1)); progress(); });
+      // An early rejection must still reach the title card if another module is loading.
+      void foreground.catch(() => {});
+    }
+    const loading = createModules(params);
+    void loading.catch(() => {});
+    const level = playing ? await loadLevel(missionId, assets, lab ? lab.campaign : net ? undefined : save.campaign) : null;
+    if (!net) {
+      const config = { mission: playing ? missionId : 'none', difficulty: save.difficulty, campaign: save.campaign, seed: Number(params.get('seed') ?? 1), players: [{ id: 0, character: save.character, name: '', habits: cleanHabits(save.habits) }] };
+      solo = lab ? await lab.transport(config, level) : await soloTransport(config, level);
+    }
+    const transport: Transport = net ?? solo!;
+
+    const preroll = !!(testing && lab?.filming && params.has('preroll') && !params.has('only') && tier === 'high');
+    const ctx: ClientContext = {
+      preroll,
+      renderer, tier, transport, params, assets, level, ui,
+      scene: new THREE.Scene(),
+      camera: new THREE.PerspectiveCamera(60, 1, 0.08, 6000),
+      environment: { weather: 'clear', hour: 8, day: 363, wetness: 0, snow: 0, wind: [1, 0, 0.3] },
+      world: level ? worldQuery(level.world) : { groundHeight: () => 0, raycast: () => null },
+      draw: null, snapshot: null, previous: null, alpha: 0, local: null,
+    };
+    if (level) ctx.camera.position.fromArray(level.mission.start); else ctx.camera.position.set(0, 1.7, 4);
+
+    const input = new Input(canvas), view = new ChaseCamera(), stepper = new Stepper();
+    const mirror = level && (level.ground || level.tiles.length) ? new Mirror(level) : null;
+    const predictor = mirror?.predictor ?? new Predictor(flatWorld);
+    view.yaw = level?.mission.yaw ?? 0;
+    const guns: string[] = [...(level?.mission.weapons?.length ? level.mission.weapons : DEFAULT_GUNS)];
+    input.slots = guns.length;
+
+    let rewound = false, snapshotTime = 0, seq = 0, paused = false, waiting = !testing || preroll, over = false;
+    let pending: SimEvent[] = [];
+    const turns = new Turns(), acts = new Set(level?.mission.acts?.map((a) => a.id));
+    let inFlight = 0, skippedTime = 0;
+    /** The time of day the mission wants. A change of up to an hour and a half is a change of light, not a cut. */
+    let hour: number | null = null, lit = false;
+    /** Choices made in this mission, with the moment they were made. A checkpoint takes back whatever came after it. */
+    let choices: { signal: string; tick: number }[] = [];
+    if (net && mirror) { net.carries = mirror.carries; net.floor = mirror.floor; }
+    transport.onSnapshot((snapshot) => {
+      if (solo && inFlight) inFlight--;
+      if (net) mirror?.aboard(snapshot, net.playerId, ctx.snapshot);
+      receiveSnapshot(ctx, snapshot, rewound);
+      snapshotTime = performance.now();
+      if (rewound) { rewound = false; choices = choices.filter((c) => c.tick <= snapshot.tick); }
+      // Online the ground is as new as the answer it belongs to, see Mirror.answer.
+      if (!net) mirror?.ground(snapshot, snapshot.vehicles, snapshot.players);
+      const me = net ? null : snapshot.players.find((p) => p.id === transport.playerId);
+      if (me) predictor.answer(me);
+      if (snapshot.weather) ctx.environment.weather = snapshot.weather;
+      if (snapshot.hour !== undefined) hour = snapshot.hour;
+    });
+    // Online, this player's own shots were already shown when they fired.
+    transport.onEvents((events) => { pending.push(...(net ? filterLocalEchoes(ctx, events) : events)); });
+
+    const modules = await loading;
+    for (const [i, module] of modules.entries()) { await module.init(ctx); initialized = (i + 1) / modules.length; progress(); }
+    await foreground;
+    const drawBodies = params.get('debug') === 'bodies' ? debugBodies(ctx) : null;
+    const reset = (broken: Record<number, number[]>) => { if (mirror) mirror.reset(broken); else if (level) resetWorld(level.world, broken); pending = []; turns.reset(); view.resetImpacts(); if (ctx.local) delete ctx.local.down; rewound = true; lit = false; for (const module of modules) module.reset?.(broken, ctx); };
+    solo?.onReset(reset);
+    // A new mission means a different part of town. Reloading is quick because everything is already on this machine.
+    net?.onStart((s) => { if (s.mission === missionId) reset(s.broken); else location.reload(); });
+    net?.onStatus((status, reason) => { ui.classList.toggle('offline', status === 'reconnecting'); if (status === 'closed') { over = true; titleCard(ui, '').fail(reasons[reason ?? 'unreachable'] ?? 'Disconnected.'); document.exitPointerLock(); } });
+
+    const resize = () => {
+      const { innerWidth: w, innerHeight: h } = window;
+      ctx.camera.aspect = w / h;
+      ctx.camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+      for (const module of modules) module.resize?.(w, h, ctx);
+    };
+    window.addEventListener('resize', resize);
+    resize();
+
+    const pause = testing ? null : pauseScreen(ui, {
+      // The browser may keep the mouse. The menu closes all the same.
+      resume: () => { void input.capture().then(() => { if (!over && document.pointerLockElement !== canvas) { pause!.show(false); paused = false; } }); },
+      code: () => net?.code ?? null,
+    });
+    if (pause) document.addEventListener('pointerlockchange', () => {
+      const locked = document.pointerLockElement === canvas;
+      if (over || waiting) return;
+      pause.show(!locked);
+      // Friends keep playing while one of them is in the menu.
+      paused = !locked && !net;
+    });
+    // Escape gives the mouse back, and that opens the menu. If the browser has refused the mouse, nothing is given back, and this opens it.
+    if (pause) window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || over || waiting || pause.open || document.pointerLockElement) return;
+      pause.show(true);
+      paused = !net;
+    });
+
+    function step() {
+      const buttons = input.take(), me = predictor.current;
+      const still = ctx.film?.holds ?? false, pace = buttons & Button.sprint ? 1 : ctx.film?.pace ?? 1;
+      let yaw = view.yaw, pitch = view.pitch, moveX = still ? 0 : input.moveX * pace, moveY = still ? 0 : input.moveY * pace;
+      if (me && ctx.local) {
+        const eye: Vec3 = [me.position[0], me.position[1] + eyeHeight(me) - 0.09, me.position[2]];
+        const aim = aimPoint(level?.world ?? null, ctx.snapshot?.soldiers, DEATH, view.position, direction(view.yaw + view.glance, view.pitch - view.tip), eye);
+        ctx.local.aim = aim;
+        if (me.vehicle === null) {
+          [yaw, pitch] = anglesTo(eye, aim);
+          if (!moveX && !moveY) view.letGo();
+          [moveX, moveY] = steer(moveX, moveY, view.yaw - view.bent, yaw);
+        }
+      }
+      let frame = { seq: ++seq, moveX, moveY, yaw, pitch, buttons: still ? 0 : buttons, weaponSlot: input.slot };
+      if (net) frame = quantizeInput(frame);
+      if (lab) frame = lab.frame(frame);
+      if (net && mirror) mirror.step(frame); else predictor.step(frame);
+      if (net) predictLocalShot(ctx, frame, (event) => pending.push(event));
+      transport.send(frame);
+      if (solo) inFlight++;
+    }
+
+    function complete() {
+      over = true;
+      keep({ campaign: choices.reduce((state, c) => record(state, c.signal), save.campaign) });
+      finish(missionId);
+      document.exitPointerLock();
+      const next = after(missionId);
+      const proceed = next && (net ? (net.leads ? () => net!.startMission(next) : null) : () => { location.search = `?mission=${next}`; });
+      // A mission may end with a scene of its own. The menu waits until the picture is dark.
+      const show = () => { if (ctx.film?.active) setTimeout(show, 100); else endScreen(ui, next, proceed || null); };
+      setTimeout(show, 2500);
+    }
+
+    /** Somebody is put where it happens. Over a short and open way he is seen being fetched (carry.ts). Otherwise the picture closes briefly over the jump. */
+    const carry = new Carry();
+    let lid: HTMLDivElement | undefined, lids = -Infinity;
+    const breach = () => missionId === '16-first-day' && ctx.snapshot?.objective?.id === 'breach';
+    function blink(open = false, restore = false) {
+      const haul = !restore && breach(), ms = coverMs(open, haul, performance.now() - lids);
+      if (!ms) return;
+      // Two who are fetched at once are one blink.
+      if (performance.now() - lids < 250 && (lid || !restore)) {
+        if (restore && lid) lid.style.zIndex = '100';
+        return;
+      }
+      lids = performance.now();
+      const cover = lid = document.createElement('div');
+      cover.style.cssText = `position:absolute;inset:0;background:${haul ? '#242628' : '#000'};pointer-events:none`;
+      if (restore) cover.style.zIndex = '100';
+      ui.prepend(cover);
+      const remove = () => { cover.remove(); if (lid === cover) lid = undefined; };
+      cover.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], { duration: ms, fill: 'forwards' }).finished.then(remove, remove);
+    }
+
+    // A local landmark must not turn the player back towards a fight.
+    let approachAfter = 0;
+    const away = new Away();
+    function react(events: SimEvent[]) {
+      if (level) applyDamage(level.world, events);
+      const me = predictor.current;
+      for (const e of events) {
+        if (e.type === 'shot' && e.shooter === transport.playerId) {
+          approachAfter = performance.now() + 1500;
+          view.shot(e.weapon, me?.aiming ?? false);
+        }
+        else if (e.type === 'brought' && e.player === transport.playerId) {
+          if (ctx.film?.active && !breach()) { view.yaw = e.yaw; view.pitch = 0; blink(); }
+          else carry.ask(e.yaw);
+        }
+        // In a scene the camera is elsewhere and nobody sees it.
+        else if (e.type === 'moved' && e.player === transport.playerId && !ctx.film?.active) carry.ask(null);
+        // Whose line is back: his body comes as it went (absent.ts), and nobody's fight goes dark for that.
+        else if (e.type === 'brought' && away.back(e.player)) continue;
+        // A friend who goes from here, or comes to here, in front of my eyes.
+        else if ((e.type === 'brought' || e.type === 'moved') && !ctx.film?.active) {
+          const places = [ctx.previous, ctx.snapshot].flatMap((s) => s?.players.find((p) => p.id === e.player)?.position ?? []);
+          if ([0, 3].some((k) => places.length > k && inPicture(ctx.camera, [places[k], places[k + 1], places[k + 2]], ctx.world))) {
+            const clear = breach() && (places.length !== 6 || !ctx.world || openStep([places[0], places[1], places[2]], [places[3], places[4], places[5]], ctx.world, true));
+            blink(clear);
+          }
+        }
+        else if (e.type === 'playerHurt' && e.player === transport.playerId) {
+          approachAfter = performance.now() + 1500;
+          view.shake(Math.min(0.6, 0.15 + e.amount / 60));
+        }
+        else if (e.type === 'body' && e.player && e.who === transport.playerId) view.touched(e);
+        else if (e.type === 'explosion' && me) {
+          const shake = Math.max(0, 0.9 - Math.hypot(...e.position.map((v, i) => v - me.position[i])) / (e.radius * 5));
+          if (shake > 0) approachAfter = performance.now() + 1500;
+          view.shake(shake);
+        }
+        else if (e.type === 'pickup' && e.player === transport.playerId && !guns.includes(e.weapon)) { guns.push(e.weapon); input.slots = guns.length; }
+        else if (e.type === 'mission') {
+          if (e.phase === 'restore') {
+            carry.forget();
+            // A checkpoint may fetch several players in the same picture. Cover the HUD once too.
+            if (ctx.local && !ctx.film?.active && (e.id === '11-last-mile' || e.id === '15-open-gym')) blink(false, true);
+          }
+          // Told once, when the mission is over, for each player his own.
+          const habits = testing || lab ? undefined : habitsTold(e.phase, net?.playerId ?? 0);
+          if (habits) keep({ habits });
+          choices.push({ signal: e.phase, tick: ctx.snapshot?.tick ?? 0 });
+          if (e.phase === 'complete' && !over && !testing) complete();
+        }
+      }
+    }
+
+    const follow = (dt: number) => {
+      if (hour === null) return;
+      const e = ctx.environment, left = hoursTo(e.hour, hour);
+      if (!lit || Math.abs(left) > 1.5) { e.hour = hour; lit = true; } else if (left) e.hour = Math.abs(left) <= dt * 0.012 ? hour : hourAfter(e.hour, Math.sign(left) * dt * 0.012);
+    };
+    let last = performance.now(), wasSwapping = false, warmFrames = 0, warmFrom = 0, warm = false;
+    let warmed!: () => void;
+    const firstView = new Promise<void>((resolve) => { warmed = resolve; });
+    document.addEventListener('visibilitychange', () => { last = performance.now(); });
+    renderer.setAnimationLoop(() => {
+      render.motionBlur = settings.motionBlur;
+      const now = performance.now(), real = (now - last) / 1000, passed = lab && !(preroll && waiting) ? lab.time(real) : real, dt = Math.min(passed, 0.1);
+      last = now;
+      // Keep the last view under solo menus. Test cameras can still move with a paused sim.
+      if (!testing && !net && (document.hidden || paused || (waiting && warm))) return;
+      if (net) {
+        net.pump(now);
+        mirror?.answer(net);
+      }
+      if (playing) {
+        const turned = input.poll(dt, view.zoom), facing = ctx.film?.facing;
+        if (facing) [view.yaw, view.pitch] = facing; else view.turn(...turned);
+      }
+      lab?.look(view, stepper.alpha);
+      const swapping = input.isHeld(Button.swapShoulder);
+      if (swapping && !wasSwapping) view.shoulder = view.shoulder === 1 ? -1 : 1;
+      wasSwapping = swapping;
+      // Solo time stands still behind the title card and the pause menu, except for the first step that fills the picture.
+      if ((!paused && !waiting) || !ctx.snapshot) {
+        if (net && net.status !== 'connected') stepper.advance(passed);
+        else if (stepper.catchUp(passed, inFlight, step) && ctx.snapshot && !waiting) {
+          skippedTime = dt;
+          return;
+        }
+      }
+      // Solo snapshots answer our own steps, so everyone else moves on exactly the same clock as this player.
+      const mine = net ? null : ctx.snapshot?.players.find((p) => p.id === transport.playerId);
+      ctx.alpha = mine ? Math.min(Math.max(stepper.alpha + seq - mine.ackSeq, 0), 1) : net ? net.blend(now) : Math.min((now - snapshotTime) / (TICK_DT * 1000), 1);
+      // Every frame, because somebody may be waiting for his turn to speak.
+      const events = ctx.snapshot && level ? turns.pass(pending, ctx.snapshot.tick * TICK_DT, level.mission.id, acts) : pending;
+      pending = [];
+      if (net && ctx.snapshot) away.look(ctx.snapshot, net.roster);
+      if (events.length) { react(events); for (const module of modules) module.events?.(events, ctx); }
+      const me = predictor.current;
+      if (playing && me) {
+        const seen = carry.show(dt, mirror ? mirror.show(dt, stepper.alpha, net, ctx.previous, ctx.snapshot, ctx.alpha) : predictor.show(dt, stepper.alpha), me.vehicle === null ? me.position : null, view, ctx.world, breach()), position = seen.at;
+        if (!seen.open) blink();
+        // The ground under him is drawn at the clock of his own steps, and online those do not fall together with the snapshots.
+        const phase = net ? stepper.alpha : ctx.alpha;
+        const course = level?.world.course, gaze = course?.state.gaze;
+        view.guide = gaze ? { at: gaze.on ? toWorld(course!.pose(course!.piece(gaze.on)), gaze.at) : gaze.at, pull: gaze.pull ?? 0.5, wider: gaze.wider ?? 0, back: gaze.back ?? 0, low: gaze.low ?? 0, stands: glide(gaze.stands, dt) } : null;
+        view.army = ctx.snapshot?.soldiers ?? null;
+        view.others = ctx.snapshot;
+        view.slope = course?.def.pieces?.length && me.vehicle === null && footing(course, position, (me.clock ?? course.now) - 1 + phase, underfoot) ? underfoot.up : null;
+        view.down = ctx.local?.down ?? null; if (ctx.local) ctx.local.hit = view.culprit;
+        view.own = OWN.has(level?.mission.id ?? ''); view.finds.mission = level?.mission.id ?? ''; view.strikes(course, (me.clock ?? course?.now ?? 1) - 1 + phase, position, dt);
+        // Resolve this frame's falling pieces first. A fixed landmark never competes
+        // with the authored view, the impact camera or a player getting back up.
+        if (level?.mission.approach && !gaze && !view.strike && !view.down?.falls && !ctx.film?.active && now >= approachAfter &&
+            !me.floored && !me.stunt && !me.play && !me.aiming && !me.reloading && me.health > 0 &&
+            me.vehicle === null && (me.stance === 'stand' || me.stance === 'crouch') &&
+            !input.isHeld(Button.fire | Button.aim | Button.melee | Button.throwItem) && ctx.snapshot?.objective) {
+          view.guide = level.mission.approach(ctx.snapshot.objective.id, position, me, ctx.snapshot);
+        }
+        const ride = me.vehicle === null ? undefined : ctx.snapshot?.vehicles.find((v) => v.id === me.vehicle);
+        view.update(dt, me, position, level?.world ?? null, ctx.camera, me.vehicle === null ? null : ride?.kind, false, ride?.occupants[0] === me.id ? ride : null);
+        const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, depth: -Infinity, seen: [...position], shake: (n) => view.shake(n), turned: () => (ctx.film?.active ? [0, 0] : input.since(view.zoom)) });
+        local.state = me; local.phase = phase; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.shoulder; view.sights(position, local.seen); const lens = ctx.camera.position.toArray(); local.blow = view.hides(lens); local.blowFar = view.nearest(lens);
+        ctx.film?.camera(Math.min(0.1, dt + skippedTime), ctx);
+        lab?.camera(ctx.camera, Math.min(real, 0.1));
+        if (level?.world.under) local.depth = depthAt(level.world, ctx.camera.position.x, ctx.camera.position.y, ctx.camera.position.z);
+      }
+      drawBodies?.();
+      if (!testing && document.hidden) return;
+      const visualDt = Math.min(0.1, dt + skippedTime);
+      follow(visualDt);
+      skippedTime = 0;
+      for (const module of modules) module.update?.(visualDt, ctx);
+      if (ctx.draw) ctx.draw(); else renderer.render(ctx.scene, ctx.camera);
+      lab?.drawn(real * 1000, performance.now() - now);
+      if (waiting && !warm && warmFrames < 36) card?.progress(0.9 + 0.09 * warmFrames / 36);
+      // Long enough to compile what is in view, and then as long as the surroundings take. A stuck loader must not lock the door.
+      if (waiting && !warm && ctx.local && ++warmFrames >= 36 && (now - (warmFrom ||= now) > 180_000 || modules.every((module) => {
+        const settled = module.settled;
+        return typeof settled === 'function' ? settled.call(module, ctx) : settled ?? true;
+      }))) { warm = true; warmed(); }
+    });
+
+    // Read by the bench and by automated checks.
+    Object.assign(window, { __game: { ctx, modules, THREE, input, view, predictor, net, pause: (on: boolean) => { paused = on; }, ready: true } });
+    lab?.start({ ctx, modules, input, view });
+    // Behind the card the simulation waits, but building fades and the camera need real time.
+    // The recorder starts the tape only after this promise resolves.
+    if (preroll) { await firstView; waiting = false; render.playing = true; ctx.preroll = false; }
+    if (card) { if (!net) await firstView; await card.open(true); void input.capture(); waiting = false; render.playing = true; }
+    startDetail?.();
+    if (playing && 'ensureAll' in assets) void assets.ensureAll().catch((error) => console.warn('Offline install incomplete', error));
+  }
+}

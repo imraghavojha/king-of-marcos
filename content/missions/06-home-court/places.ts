@@ -57,7 +57,7 @@ export const areas = {
   cutWest: box(-27, -8.4, 2.6, 5.2, -36.05 + 11.6, 2.6),
   cutEast: box(8.4, 27, 2.6, 5.2, -36.05 + 11.6, 2.6),
   /** The court itself, up to the first row. Once the board leaves it nobody has any business there until it is over. */
-  under: box(-10.8, 28, -34, 34, -36, 1.9),
+  under: box(-22, 28, -34, 34, -36, 1.9),
   /** The upper rows of the west stand. */
   seats: at(court(-22.5, 5.9, 6), 8, 4),
   /** The two ends of the west stand, where they come up in the dark. */
@@ -70,10 +70,12 @@ export const sides: Side[] = ['NW', 'SW', 'NE', 'SE'];
 export const gates: Record<Side, number> = { NW: 499, SW: 504, NE: 509, SE: 514 };
 /** Their table, in the middle of the court. */
 export const mess = [531, 532, 533];
-/** Four men along each side of it, facing the bowls. */
+/** Metres from the middle of the table to the middle of its benches, and from one of its three parts to the next. */
+export const BENCH = 0.9, PART = 2.6;
+/** Four men along each side of it on the benches, facing the bowls, each a little towards his end of the hall. */
 export const diners: { at: Vec3; yaw: number }[] = [0, 1, 2, 3].flatMap((i) => [1, -1].map((side) => {
   const x = 595.8 + i * 1.9;
-  return { at: [x, -36.05, 81.28 - (x - 598.7) * 0.0367 + side * 1.5] as Vec3, yaw: side > 0 ? 0 : Math.PI };
+  return { at: [x, -36.05, 81.28 - (x - 598.7) * 0.0367 + side * BENCH] as Vec3, yaw: (side > 0 ? 0 : Math.PI) + side * (i > 1 ? -0.13 : 0.13) };
 }));
 /** Two in each pen. What the first of them does for you is in people.ts. */
 export const held: Record<Side, [string, string]> = { NW: ['coach', 'NW0'], SW: ['nurse', 'SW0'], NE: ['janitor', 'NE0'], SE: ['student', 'SE0'] };

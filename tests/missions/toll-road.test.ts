@@ -165,6 +165,25 @@ test('a hurt truck boils on the chain; whoever lifts the hood is quicker than Wa
   assert.ok(helped.seconds + 5 < alone.seconds, JSON.stringify({ helped, alone }));
   assert.ok(helped.health > alone.health);
 });
+test('the hood is done once somebody has looked under it, also while the truck stands with a slack chain', () => {
+  const g = start(1, 'gate'), c = g.runtime, v = c.vehicle('one')!;
+  stand(g, [2374, -28.1, -362]);
+  hold(g, 1);
+  v.position = [HOOK[0] - 4, -31.3, HOOK[2]]; v.yaw = -Math.PI / 2; v.health = 200;
+  stand(g, [HOOK[0], HOOK[1], HOOK[2] + 1]);
+  hold(g, 0.3);
+  hold(g, 2, Button.use, () => c.counters.towing !== undefined);
+  hold(g, 25, 0, () => c.counters.steam !== undefined);
+  // Those who stand round it keep it from driving off: the chain stays slack.
+  const slack: Vec3 = [HOOK[0] + 0.8, -31.3, HOOK[2]], stuck = () => { v.position = [...slack]; v.speed = 0; return c.counters.cooled !== undefined; };
+  stuck();
+  hold(g, 0.1, 0, stuck);
+  const at = c.prop('hood')!.position;
+  stand(g, [at[0] + 0.5, at[1], at[2] + 1.2]);
+  hold(g, 8, Button.use, stuck);
+  assert.ok(c.used('hood'), 'somebody has looked under it');
+  assert.ok(c.counters.cooled !== undefined && !c.prop('hood')!.active, 'and nobody is sent there again');
+});
 for (const id of ['doors', 'chest', 'gas'] as Load[])
   test('one load and no other: ' + id, () => {
     const g = start(1, 'gate'), c = g.runtime, v = c.vehicle('one')!;
@@ -450,6 +469,28 @@ test('whoever ends up on foot under the new bridge walks up the workmen’s stai
   assert.ok(g.s.players[0].position[1] > TOP - 0.3, g.s.players[0].position.join());
   follow(g, 40, () => c.big !== '');
   assert.notEqual(c.big, '', 'and the moment begins for them');
+});
+test('a car that stops for somebody on foot does not call down whoever is on the stair or at its top', () => {
+  // Until 25 December the marker went to its door whenever it stood within 45 m on the map, thirteen metres below them.
+  const g = start(4, 'out'), c = g.runtime, two = c.vehicle('two')!;
+  c.act({ director: false });
+  stand(g, [2612, -32, -418]);
+  hold(g, 0.5);
+  /** The car stands there, and the first of them is here, the others below at the foot of the stair. */
+  const shows = (at: Vec3) => {
+    two.position = [2622, -32.1, -411]; two.speed = 0; two.occupants = []; two.health = 500; delete two.route;
+    g.s.counters['ride/two'] = g.s.time; delete g.s.counters['rode/two']; delete g.s.counters['way/door'];
+    g.s.players.forEach((p, i) => { p.vehicle = null; p.velocity = [0, 0, 0]; p.position = i ? [2640 + i, g.world.groundHeight(2640 + i, -419, -31), -419] : [...at]; });
+    g.s.counters['way/who'] = 0;
+    hold(g, 0.1);
+    return g.s.objective!.target!;
+  };
+  const down = shows([2612, g.world.groundHeight(2612, -416, -31), -416]);
+  assert.ok(Math.hypot(down[0] - 2622, down[2] + 411) < 8, `on the road it shows the car: ${down}`);
+  for (const [x, y, z] of [[2632, -29.5, -422.6], [2634, -23.7, -422.6], [2637, TOP, -421.5], [2636, TOP, -424], [2630, TOP, -426]]) {
+    const at: Vec3 = [x, g.world.groundHeight(x, z, y + 0.7), z], to = shows(at);
+    assert.ok(to[1] > -20, `at ${at.map((q) => q.toFixed(1))} it shows ${to.map((q) => q.toFixed(1))}`);
+  }
 });
 test('in the motel act the marker leads on from everywhere under the broken bridge, and never back', () => {
   for (const at of [[2610, -32, -417], [2606, -32, -410], [2627, -32, -421], [2600, -31.9, -424], [2618, -32, -430]] as Vec3[]) for (const players of [1, 2]) {

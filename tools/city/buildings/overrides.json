@@ -1,5 +1,6 @@
 {
  "comment": "Corrections to data/geo/buildings.json for December 2026, from the dossiers in refs/places. Added buildings go after the survey's own, so ids never shift.",
+ "noRails": { "comment": "Houses whose stair rails stay a picture: with bodies there, a test of the game that people can walk is red (rails.ts).", "old-main": "life-16, on foot, king", "alkek": "through.test, the lens in mission 12", "square-nw": "epiphany, three pulls at the cord", "square-ne": "epiphany, alone: nobody comes up the back stairs", "quad-taylor-murphy": "places.test, Gallery above the court" },
  "remove": [
   "c24442",
   "c28078",

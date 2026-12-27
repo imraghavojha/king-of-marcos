@@ -2,14 +2,15 @@ import * as THREE from 'three/webgpu';
 import type { Vec3 } from '../../../shared/types.ts';
 import type { Instances, PlantData } from './data.ts';
 import type { Particles } from './particles.ts';
-import { breakEnergy, nearTrunks, type Trunks } from './trunks.ts';
+import { nearTrunks, type Trunks } from './trunks.ts';
+import type { Travels } from '../inside.ts';
 
 const SLOTS = 254;
 interface Limb { base: Vec3; mid: Vec3; low: number }
-interface TreeState { tree: number; slot: number; stump: number; cut: number; angle: number; speed: number; toward: number; rest: number; falling: boolean; settled: number; loss: number; burnt: number; fire: number; mask: number; knock: number }
+interface TreeState { tree: number; slot: number; stump: number; cut: number; angle: number; speed: number; toward: number; rest: number; falling: boolean; settled: number; loss: number; burnt: number; fire: number; mask: number; knock: number; /** Metres it is pressed into the ground by what slides over it. */ under?: number }
 interface Piece { tree: number; slot: number; mask: number; pivot: Vec3; offset: Vec3; velocity: Vec3; angle: number; spin: number; toward: number; floor: number; radius: number; resting: boolean }
 
-/** Everything that can happen to a tree after the match starts. State lives in a small texture the plant shader reads. */
+/** Everything that can happen to a tree after the match starts. Which one lies the rules decide (shared/trunks.ts, `felled` in the snapshot): here it is only shown. State lives in a small texture the plant shader reads. */
 export class Damage {
   readonly slotOf: Uint8Array;
   readonly texture = new THREE.DataTexture(new Float32Array(256 * 4 * 4), 256, 4, THREE.RGBAFormat, THREE.FloatType);
@@ -30,6 +31,22 @@ export class Damage {
     this.slotOf = new Uint8Array(instances.trees); for (let i = SLOTS; i > 0; i--) this.free.push(i); this.texture.needsUpdate = true;
   }
 
+  /** Tree damage is local, like bullet holes. No detached pieces or fire carry across a restore. */
+  reset(restore: (tree: number, width: number) => void): void {
+    for (const lamp of this.lamps.values()) lamp.remove();
+    this.lamps.clear();
+    for (const tree of this.trees.keys()) {
+      const r = this.row(tree);
+      this.slotOf[tree] = 0;
+      restore(tree, r.wide);
+      this.onMoved(r.x, r.y, r.z, r.variant.height * r.tall + 4);
+    }
+    this.trees.clear();
+    this.hitVehicles.clear();
+    this.pieces.length = this.free.length = 0;
+    for (let i = SLOTS; i > 0; i--) this.free.push(i);
+  }
+
   private row(i: number) { const d = this.instances.data, o = i * 8; return { x: d[o], y: d[o + 1], z: d[o + 2], turn: d[o + 3], wide: d[o + 4], tall: d[o + 5], variant: this.plants.variants[d[o + 7]], index: d[o + 7] }; }
 
   private limbsOf(variant: number): Limb[] {
@@ -42,15 +59,17 @@ export class Damage {
   /** A point on the model turned into metres from the trunk base, in world directions. */
   private place(i: number, p: Vec3): Vec3 { const t = this.row(i), c = Math.cos(t.turn), s = Math.sin(t.turn), x = p[0] * t.wide, z = p[2] * t.wide; return [x * c + z * s, p[1] * t.tall, z * c - x * s]; }
 
-  private state(i: number): TreeState | null {
-    let s = this.trees.get(i); if (s) return s; const slot = this.free.pop(); if (slot === undefined) return null;
+  /** Room in the texture that is kept for trees that fall: whatever the rules lay down can always be shown, it needs two places. */
+  private get spare() { return Math.max(0, 220 - 2 * this.lies.size); }
+  private state(i: number, falls = false): TreeState | null {
+    let s = this.trees.get(i); if (s) return s; const slot = falls || this.free.length > this.spare ? this.free.pop() : undefined; if (slot === undefined) return null;
     s = { tree: i, slot, stump: 0, cut: 0, angle: 0, speed: 0, toward: 0, rest: 0, falling: false, settled: 0, loss: 0, burnt: 0, fire: 0, mask: 0, knock: 0 };
     this.trees.set(i, s); this.slotOf[i] = slot; this.onTouched(i); this.write(s); return s;
   }
   private put(slot: number, v: number[]): void { const a = this.texture.image.data as Float32Array; for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) a[(r * 256 + slot) * 4 + c] = v[r * 4 + c]; this.texture.needsUpdate = true; }
   private write(s: TreeState): void {
     const lo = s.mask & 0xffff, hi = s.mask >>> 16, r = this.row(s.tree), sink = s.settled * (s.cut - r.variant.trunk * r.wide * 0.8);
-    this.put(s.slot, [s.cut, s.angle, s.toward, 0, lo, hi, s.loss, s.burnt, 0, -sink, 0, 0, 0, s.cut, 0, s.cut ? Math.max(0, 1 - s.settled) * 0.6 : 1]);
+    this.put(s.slot, [s.cut, s.angle, s.toward, 0, lo, hi, s.loss, s.burnt, 0, -sink - (s.under ?? 0), 0, 0, 0, s.cut, 0, s.cut ? Math.max(0, 1 - s.settled) * 0.6 : 1]);
     if (s.stump) this.put(s.stump, [s.cut, 0, 0, 0, 0, 0, 1, s.burnt, 0, 0, 0, 2, 0, 0, 0, 0]);
   }
 
@@ -62,10 +81,21 @@ export class Damage {
 
   /** Knocks a tree over. `toward` is the heading it falls in: 0 is +z, a quarter turn is +x. */
   fell(tree: number, toward: number, cut = 0.35, push = 0.35): void {
-    const s = this.state(tree); if (!s || s.cut) return; const r = this.row(tree), top = r.variant.height * r.tall;
+    const s = this.state(tree, true); if (!s || s.cut) return; const r = this.row(tree), top = r.variant.height * r.tall;
     s.cut = Math.min(cut, top * 0.4); s.toward = toward; s.speed = push; s.falling = true; s.stump = this.free.pop() ?? 0;
     const reach = top * 0.8, tip = this.ground(r.x + Math.sin(toward) * reach, r.z + Math.cos(toward) * reach) - r.y; s.rest = Math.PI / 2 - Math.atan2(tip - s.cut * 0.2, reach) - 0.06;
     this.particles.chips([r.x, r.y + s.cut, r.z], [Math.sin(toward), 0.6, Math.cos(toward)], 26, r.variant.trunk * r.wide); this.write(s);
+  }
+
+  private readonly lies = new Set<number>(); private seen = false;
+  /** Shows exactly what the rules say, two numbers for each: which one, and where it fell in hundredths of a radian. What lay there before anybody looked lies still. */
+  show(felled: readonly number[] = []): void {
+    if (felled.length !== this.lies.size * 2) for (let k = 0; k < felled.length; k += 2) {
+      const i = felled[k]; if (this.lies.has(i)) continue; this.lies.add(i); if (i >= this.instances.trees) continue;
+      this.fell(i, felled[k + 1] / 100, 0.35, 1); const s = this.trees.get(i);
+      if (s?.cut && !this.seen) { s.angle = s.rest; s.speed = 0; s.falling = false; s.settled = 1; s.knock = 1; this.write(s); }
+    }
+    this.seen = true;
   }
 
   /** Breaks limbs off and lets them drop. */
@@ -73,7 +103,7 @@ export class Damage {
     const s = this.state(tree); if (!s) return; const r = this.row(tree);
     this.limbsOf(r.index).forEach((l, k) => {
       if (!k || l.low < 0 || s.mask & (1 << k)) return; const mid = this.place(tree, l.mid), d = Math.hypot(r.x + mid[0] - from[0], r.y + mid[1] - from[1], r.z + mid[2] - from[2]); if (d > reach || Math.random() > share * (1.3 - d / reach)) return;
-      s.mask |= 1 << k; const slot = this.pieces.length < 90 ? this.free.pop() : undefined; if (slot === undefined) return;
+      s.mask |= 1 << k; const slot = this.pieces.length < 90 && this.free.length > this.spare ? this.free.pop() : undefined; if (slot === undefined) return;
       const base = this.place(tree, l.base), out = Math.hypot(mid[0], mid[2]) || 1, away: Vec3 = [mid[0] / out, 0.35, mid[2] / out], kick = 2.5 * (1.4 - d / reach), size = Math.hypot(mid[0] - base[0], mid[1] - base[1], mid[2] - base[2]);
       this.pieces.push({ tree, slot, mask: 1 << k, pivot: mid, offset: [0, 0, 0], velocity: [away[0] * kick, kick * 0.5, away[2] * kick], angle: 0, spin: (Math.random() - 0.3) * 1.6, toward: Math.atan2(mid[0], mid[2]), floor: this.ground(r.x + mid[0], r.z + mid[2]) - r.y + size * 0.28 + 0.1, radius: size * 2 + 2, resting: false });
     });
@@ -96,19 +126,33 @@ export class Damage {
 
   explosion(at: Vec3, radius: number, fire: boolean): void {
     nearTrunks(this.trunks, at[0], at[2], radius * 1.6, (i, d) => {
-      const q = i * 6, t = this.trunks.data, near = Math.max(0, 1 - d / (radius * 1.6)), blast = 9e5 * near ** 2 * (radius / 6) ** 2; this.shake(i, 20 + near * 60);
-      if (near > 0.15) this.strip(i, at, radius * 1.35, 0.25 + near * 0.6);
-      if (blast > breakEnergy(t[q + 3], t[q + 5]) && Math.abs(at[1] - t[q + 1]) < 4) this.fell(i, Math.atan2(t[q] - at[0], t[q + 2] - at[2]), 0.3 + Math.random() * 0.5, 0.9);
+      const q = i * 6, t = this.trunks.data, near = Math.max(0, 1 - d / (radius * 1.6)), strips = near > 0.15; this.shake(i, 20 + near * 60);
+      if (strips) this.strip(i, at, radius * 1.35, 0.25 + near * 0.6);
       if (fire && near > 0.35) this.ignite(i);
     });
   }
 
-  /** A moving heavy thing touched the ground here. Knocks trees over if it carries enough energy. */
+  /** A moving heavy thing touched a tree here: it shakes and loses bark. */
   ram(id: number, at: Vec3, velocity: Vec3, mass: number, halfWidth: number): void {
     const v = Math.hypot(velocity[0], velocity[2]); if (v < 2) return; const now = performance.now();
     nearTrunks(this.trunks, at[0], at[2], halfWidth, (i) => {
       const s = this.trees.get(i); if (s?.cut) return; const key = id * 65536 + i; if (now - (this.hitVehicles.get(key) ?? 0) < 700) return; this.hitVehicles.set(key, now); const t = this.trunks.data, r = t[i * 6 + 3], e = 0.5 * mass * v * v;
-      if (e > breakEnergy(r, t[i * 6 + 5])) this.fell(i, Math.atan2(velocity[0], velocity[2]), 0.45, Math.min(v / 9, 1.4)); else { this.shake(i, Math.min(e / 2500, 60) | 0); this.particles.chips([t[i * 6], t[i * 6 + 1] + 0.6, t[i * 6 + 2]], [-velocity[0] / v, 0.3, -velocity[2] / v], 14, r); }
+      this.shake(i, Math.min(e / 2500, 60) | 0); this.particles.chips([t[i * 6], t[i * 6 + 1] + 0.6, t[i * 6 + 2]], [-velocity[0] / v, 0.3, -velocity[2] / v], 14, r);
+    });
+  }
+
+  /** A whole room slides over the ground towards its own -z. Trees in its way go down in front of it, those at its corners to the side. What it has long passed lies there already, and what it slides over goes under it: the crowns stood out of its roof. */
+  plough({ r, p, low, high }: Travels): void {
+    const t = this.trunks.data, half = Math.hypot(high[0], low[2]);
+    nearTrunks(this.trunks, p[0], p[2], half + 4, (i) => {
+      const q = i * 6, dx = t[q] - p[0], dy = t[q + 1] - p[1], dz = t[q + 2] - p[2], x = r[0] * dx + r[1] * dy + r[2] * dz, y = r[3] * dx + r[4] * dy + r[5] * dz, z = r[6] * dx + r[7] * dy + r[8] * dz;
+      if (y > high[1] || y + t[q + 4] < low[1] || x < low[0] - 2.3 || x > high[0] + 2.3 || z < low[2] - 3 || z > high[2]) return;
+      const side = x < low[0] || x > high[0], there = this.trees.get(i);
+      if (there?.cut) {
+        const under = side ? 0 : 6 * Math.max(0, Math.min(1, (z - low[2]) / 4));
+        if (under > (there.under ?? 0)) { there.under = under; this.write(there); }
+        return;
+      }
     });
   }
 

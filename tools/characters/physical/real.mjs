@@ -1,0 +1,4 @@
+// node --experimental-strip-types tools/characters/physical/real.mjs [blast,car,horse] [folder for sheets] [degrees, by commas]   The simulation throws him; what the body makes of it.
+import { gait } from '../../../src/shared/gait.ts';
+gait.on = true; if (process.env.PUSHES === '0') { const { WITH } = await import('../../../src/sim/jostle.ts'); for (const k in WITH) WITH[k] = 0; } /* as in a build without the pushes between people */ const { real } = await import('./real.ts'), rows = []; for (const cause of (process.argv[2] ?? 'blast,car,horse').split(',')) for (const from of (process.argv[4] ?? '0,90,180,270').split(',')) rows.push(await real(cause, +from, 1, { sheets: process.argv[3] || undefined, goes: +(process.env.GOES ?? 0) }));
+console.table(rows); process.stdout.write('', () => process.exit(0));

@@ -1,3 +1,4 @@
+import { THICK } from '../shared/trunks.ts';
 import { strike } from '../shared/movement.ts';
 import type { Game } from './index.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
@@ -243,6 +244,8 @@ export function utility(g: Game, i: number, p: PlayerState, d: number) {
         pos = pick.position;
       if ((x - pos[0]) ** 2 + (z - pos[2]) ** 2 > 3) return true;
       a.loot[i] = WEAPONS.findIndex((id) => id === pick.reward) + 1;
+      if (pick.owner !== undefined) (s.looted ??= {})[b.id[i]] = pick.owner;
+      else if (s.looted) delete s.looted[b.id[i]];
       s.pickups.splice(j, 1);
       a.delay[i] = 18;
     }
@@ -295,7 +298,7 @@ export function specialStrike(g: Game, i: number, p: PlayerState, o: Vec3): bool
     dz = a.aimZ[i] - o[2],
     d = Math.max(0.1, Math.sqrt(dx * dx + dz * dz));
   const miss = (q[0] - a.aimX[i]) ** 2 + (q[2] - a.aimZ[i]) ** 2;
-  const clear = !g.world.covered(...o, q[0], q[1] + 1, q[2]);
+  const clear = !g.world.stops(...o, q[0], q[1] + 1, q[2], -1, -1, THICK);
   switch (u) {
     case U.hookman: {
       if (!clear || miss > 1.7 || p.stance === 'dive' || !rangedHit(g, p)) {

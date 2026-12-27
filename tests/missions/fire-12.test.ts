@@ -90,6 +90,13 @@ test('after the fire the way is open: down, the four students and the boy with t
   assert.ok(p.heard.indexOf('fire/home') < p.heard.indexOf('door'));
   for (const id of ['reader/0', 'reader/1', 'reader/2', 'reader/3', 'tally']) { const at = p.g.runtime.person(id)!.position; assert.ok(at[0] > -386 && at[1] < 3.4, `${id} is not out on the steps, but at ${at}`); }
 });
+test('whoever reads the names in the very moment the last act begins has saved the copyists all the same', built, () => {
+  const players = [{ id: 0, character: 'raghav' as const, name: '' }], session = new Session({ mission: M.id, seed: 1, players, act: 'names' }, level!()), g = session.game, bench = g.s.props.find((q) => q.id === 'names')!;
+  g.runtime.activate(g.s.props.indexOf(bench));
+  const heard: string[] = [];
+  for (let t = 0; t < 60 && g.s.objective; t++) for (const e of session.step([{ seq: t, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 }]).events) if (e.type === 'mission' && e.phase) heard.push(e.phase);
+  assert.ok(heard.includes('names/read') || g.s.used.includes('names')); assert.ok(heard.includes('stacks/safe'), heard.join(' '));
+});
 test('whoever starts behind the fire finds the house as it has left it', built, () => {
   const p = play({ act: 'door', until: (q) => q.t > 8 * 30 });
   assert.deepEqual(fields(p), [[false, false], [false, false], [false, false]]);

@@ -11,7 +11,7 @@ type Case = (e: Evening, wrong: (what: string) => void) => Promise<void>;
 const seconds = (e: Evening, t: number) => Math.round((e.time.now - t) / 100) / 10;
 
 /** What has to be true whenever nothing has happened for a moment: everybody is there, sees the same act and stands where the server has them. */
-async function settled(e: Evening, wrong: (what: string) => void, when: string, crew = e.friends.filter((f) => f.net.status === 'connected')) {
+export async function settled(e: Evening, wrong: (what: string) => void, when: string, crew = e.friends.filter((f) => f.net.status === 'connected')) {
   // Something may have happened this very moment and be on its way. What is still wrong after two seconds is wrong.
   let found: string[] = [];
   for (let n = 0; n < 5; n++) {
@@ -104,7 +104,8 @@ export const CASES: Record<string, (mission: string) => Case> = {
     (f.net as unknown as { open(): void }).open = () => {};
     await e.run(40);
     const [one, , three] = e.friends;
-    if (e.game.s.players.length !== 3) wrong('a place is not kept for 40 s');
+    if (e.game.s.players.length !== 2) wrong('somebody without a line is still in the game after 40 s');
+    if (one.net.roster.length !== 3) wrong('a place is not kept for 40 s');
     if ([one, three].some((x) => x.net.roster.find((r) => r.id === id)?.connected !== false)) wrong('the others are not told that somebody is away');
     await e.run(90);
     await settled(e, wrong, 'somebody has been away for more than two minutes', [one, three]);

@@ -245,7 +245,7 @@ function birds(c: C) {
   } else if (Math.max(ago(c, id, 'used'), ago(c, id, 'spoiled')) < 7) play(c, who, 0, [[0, had(c, id, 'used') ? 'pray' : 'stand', LOOKOUT, BREAD]], 0);
   else if (cast(c, who).length) {
     const [i] = cast(c, who);
-    if (towards(c, i, HATCH, 1.1)) c.retire(host(c).s.army.view.id[i]);
+    if (towards(c, i, HATCH, 1.1)) c.retire(host(c).s.army.view.id[i], true);
   }
   // Alone, with whoever has the bread, they can still be frightened away.
   if (had(c, id, 'used') && !had(c, id, 'spoiled') && host(c).events.some((e) => e.type === 'shot' || e.type === 'explosion')) cue(c, id, 'spoiled');

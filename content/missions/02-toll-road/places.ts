@@ -86,7 +86,7 @@ export const areas = {
   // The new exit, see flyover.ts. One drives round the foot of it and up.
   span: polygon([[LIP - SPAN + 1.4, Z - 4.4], [LIP - 0.6, Z - 4.4], [LIP - 0.6, Z + 4.4], [LIP - SPAN + 1.4, Z + 4.4]], TOP, 2),
   ramp: polygon([[LIP - 0.6, Z - 5], [2722, Z - 5], [2722, Z + 5], [LIP - 0.6, Z + 5]], -26, 7),
-  foot: spot([2739, -32, -418], 5, 3),
+  /* East of the ramp and in its line, and no tree between the two. */ foot: spot([2741, -32, -429.5], 5, 3),
 };
 
 /** The yard has one open side, and a parapet runs round its roof. Its people have put up two ladders to watch the road from the roof: one in the yard, one outside, west of the wing. */
@@ -149,8 +149,8 @@ export const fires: Record<'line' | 'strip' | 'east', [Vec3, number][]> = {
   east: [[[2700, -31.8, -384], 0.8], [[2662, -32.1, -416.5], 0.8]],
 };
 
-/** The way the travellers drive once it is open: from the burger place under the bridge to the motel court. */
+/** The way the travellers drive once it is open: from the burger place under the bridge to the motel court. Round the trees: tests/missions/toll-road-trees.test.ts. */
 export const convoyWay: Vec3[] = [
-  [2408, -28.8, -384], [2424, -29.4, -404], [2450, -30.2, -410], [2480, -30.8, -411], [2520, -31.4, -411], [2551, -31.3, -411], [2590, -31.9, -411],
-  [2625, -32, -411], [2660, -32, -408], [2690, -32.1, -404], [2716, -32.2, -408], [2736, -32.2, -420], [2744, -32.1, -434], [2748, -32, -444],
+  [2408, -28.8, -383.5], [2424, -29.4, -404], [2450, -30.2, -410], [2480, -30.8, -411], [2520, -31.4, -411], [2551, -31.3, -411], [2590, -31.9, -411],
+  [2625, -32, -411], [2660, -32, -408], [2690, -32.1, -404], [2716, -32.2, -408], [2731.5, -32.1, -421.5], [2744, -32.1, -434], [2748, -32, -444],
 ];

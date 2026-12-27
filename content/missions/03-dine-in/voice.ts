@@ -1,7 +1,7 @@
 import type { Act, Action, MissionContext } from '../../../src/sim/mission.ts';
 import { host, since } from '../06-home-court/host.ts';
 import { lines, questions } from './lines.ts';
-import { T } from './sign.ts';
+import { T, YET } from './sign.ts';
 
 // One mouth for the whole mission. There is one line of text on the screen, and whoever speaks next takes it away from
 // whoever has just spoken. So nobody speaks into somebody else's sentence: he waits for his turn for a moment, and if
@@ -46,8 +46,8 @@ export const talks = (c: C) => (c.counters['mouth/until'] ?? 0) > c.tick || c.co
 /** Seconds nobody has said anything. */
 export const hushed = (c: C) => (talks(c) ? 0 : (c.tick - (c.counters['mouth/until'] ?? 0)) / 30);
 
-/** The picture alone: from the moment the roof gives until four seconds after it has come through. */
-const picture = (c: C) => { const t = c.piece('sign'); return t > T.roof - 0.3 && t < T.through + 4; };
+/** The picture alone: from the moment the roof gives until the last word before the sign tears loose. */
+const picture = (c: C) => { const t = c.piece('sign'); return t > T.roof - 0.3 && t < YET; };
 /** Something is going on between people that nobody else talks into. */
 function scene(c: C) {
   const { counters: n } = c, within = (from: string, to: string, more: number) => n[from] !== undefined && (n[to] === undefined || since(c, to) < more);

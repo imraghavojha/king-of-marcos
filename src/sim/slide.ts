@@ -12,6 +12,19 @@ function free(w: World, x: number, y: number, z: number, wide: number, tall: num
   slid[2] = floor;
   return true;
 }
+/** The step from x, z to X, Z was stopped by trunk or post `post`, which is round: he stays at the bark and goes on along it. False if there is no room beside it either. */
+export function slideTrunk(w: World, post: number, x: number, y: number, z: number, X: number, Z: number, wide: number, tall: number) {
+  const t = w.trees!, cx = t.data[post * 6], cz = t.data[post * 6 + 2], R = t.data[post * 6 + 3] + wide + 0.002;
+  let ux = X - cx, uz = Z - cz, l = Math.sqrt(ux * ux + uz * uz);
+  if (l < 1e-4) { ux = x - cx; uz = z - cz; l = Math.sqrt(ux * ux + uz * uz) || 1; }
+  const px = cx + (ux / l) * R, pz = cz + (uz / l) * R, h = w.groundHeight(px, pz, y + 0.42);
+  // Never farther than he wanted to go, except out of the bark in which something has put him.
+  if (h > y + 0.42 || w.blocked(px, Math.max(y, h), pz, wide, tall)) return false;
+  slid[0] = px;
+  slid[1] = pz;
+  slid[2] = h;
+  return true;
+}
 /**
  * The step from x, z to X, Z was stopped by box `wall`. Along its face, or through it when he stands in its doorway.
  * Not quite head on he keeps most of his pace, or he would creep past every door post.

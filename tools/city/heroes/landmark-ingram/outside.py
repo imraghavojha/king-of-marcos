@@ -101,5 +101,52 @@ for y in (27.0,): [kit.light((x, y, 4.6), "#ffdfae", 700, 9, "walk") for x in (9
 for x, y in ((-6.3, -2.6), (2.3, -2.1), (8.0, -2.1), (18.1, -8.4), (18.1, -15), (20.4, -26)): kit.light((x, y, Z3 + 5.6), "#ffdfae", 900, 11, "walk")
 # Loading side: bollards and a skip by the dock.
 for y in (-5.4, 0.6): s.bollard(42.0, y, land(42.0, y))
-def skip_(m, w, d, h_): m.box((-w / 2, -d / 2, -h_ / 2 + 0.12), (w / 2, d / 2, h_ / 2 - 0.1), "paint#2f5a41@0.5", "z-"); m.box((-w / 2 - 0.04, -d / 2 - 0.04, h_ / 2 - 0.1), (w / 2 + 0.04, d / 2 + 0.04, h_ / 2), "paint#1f2022@0.3")
+
+
+def skip_(m, w, d, h_):
+    # Welded body, pressed ribs and two ridged lids. Stay within the old solid.
+    green, rib, lip = "paint#315e4c@0.55", "paint#456e54@0.58", "steel#233e34@0.55"
+    dark, rubber, rust = "paint#242628@0.55", "paint#151617@0.6", "steel#844629@0.7"
+    a, b, top = w / 2, d / 2, h_ / 2
+    z0, z1 = -top + 0.19, top - 0.115
+    m.box((-a + 0.125, -b + 0.08, z0), (a - 0.125, b - 0.08, z1), green, "z+")
+    m.box((-a, -b, z1), (a, b, z1 + 0.04), lip)
+    for side in (-1, 1):
+        centre = side * a / 2
+        m.box((centre - a / 2 + 0.009, -b + 0.012, z1 + 0.04), (centre + a / 2 - 0.009, b - 0.012, top - 0.028), rubber, "z-")
+        for k in (-2, -1, 0, 1, 2):
+            x = centre + k * 0.267
+            m.box((x - 0.029, -b + 0.12, top - 0.028), (x + 0.029, b - 0.12, top), dark, "z-")
+        for k in (-1, 1):
+            x = centre + k * 0.46
+            m.tube((x - 0.108, b - 0.045, top - 0.05), (x + 0.108, b - 0.045, top - 0.05), 0.043, lip, 8)
+        # Fork channels open at both ends, with a dark recess between the flanges.
+        edge = side * (a - 0.125)
+        for lo, hi in ((-0.09, -0.065), (0.065, 0.09)):
+            m.box((edge, -b + 0.04, lo), (side * a, b - 0.04, hi), rib)
+        m.box((side * (a - 0.02), -b + 0.04, -0.065), (side * a, b - 0.04, 0.065), green, "z- z+")
+        for end in (-1, 1):
+            m.box((edge, end * (b - 0.13), -0.065), (side * (a - 0.02), end * (b - 0.14), 0.065), rubber, "z- z+ x- x+")
+            # Set each tyre tangent to the apron at its own contact point.
+            x, y = side * 1.22, end * 0.692
+            axle = max(land(47.5 + x + dx, 1.1 + y) for dx in (-0.05, 0.05)) - land(47, 1) - top + 0.084
+            m.box((x - 0.033, y - 0.05, axle), (x + 0.033, y + 0.05, z0), lip, "z+")
+            m.tube((x - 0.05, y, axle), (x + 0.05, y, axle), 0.084, rubber, 12)
+            m.tube((x - 0.052, y, axle), (x + 0.052, y, axle), 0.038, "steel#777574@0.5", 8)
+        face = side * (b - 0.08)
+        for x in (-1.29, -0.83, -0.37, 0.37, 0.83, 1.29):
+            m.box((x - 0.032, face, z0 + 0.04), (x + 0.032, face + side * 0.048, z1 - 0.075), rib, "z- z+ " + ("y-" if side > 0 else "y+"))
+        for z in (z0 + 0.015, z1 - 0.075):
+            m.box((-a + 0.125, face, z), (a - 0.125, face + side * 0.054, z + 0.025), lip, "y-" if side > 0 else "y+")
+        for x, z, length in ((-1.25, 0.59, 0.24), (0.414, 0.60, 0.11), (-0.72, -0.49, 0.19), (0.87, 0.605, 0.35)):
+            m.upright([(x, z), (x + length * 0.32, z - 0.099), (x + length, z - 0.023), (x + length * 0.9, z)], face + side * 0.002, rust, side)
+        # Stencil 214, with gaps between strokes.
+        for j, strokes in enumerate(("abdeg", "bc", "bcfg")):
+            for k in strokes:
+                u, v = dict(a=(0, 1), b=(0.5, 0.5), c=(0.5, -0.5), d=(0, -1), e=(-0.5, -0.5), f=(-0.5, 0.5), g=(0, 0))[k]
+                x, z = -side * (0.178 * (j - 1) + 0.12 * u), 0.18 + 0.12 * v
+                dx, dz = (0.045, 0.013) if k in "adg" else (0.013, 0.045)
+                m.upright([(x - dx, z - dz), (x + dx, z - dz), (x + dx, z + dz), (x - dx, z + dz)], face + side * 0.003, "paint#d6caa0@0.7", side)
+
+
 s.block(46.0, 0.2, 49.0, 2.0, land(47, 1), land(47, 1) + 1.6, "paint#2f5a41@0.5", build="metalSheet", draw=skip_)

@@ -10,7 +10,7 @@ import { steadyMath } from '../../lab/math.ts';
 import { Player, Session, type Command, type Recipe, type Recording } from '../../lab/session.ts';
 
 export type ToLab =
-  | { type: 'start'; recipe: Recipe; replay: Recording | null; from: number; ground: ArrayBufferLike | null; tiles: ArrayBufferLike[]; parked: ParkedFile | null; cityIndex: CityIndex | null; cuts: GroundCut[] }
+  | { type: 'start'; recipe: Recipe; replay: Recording | null; from: number; ground: ArrayBufferLike | null; tiles: ArrayBufferLike[]; parked: ParkedFile | null; trunks: ArrayBufferLike | null; props: ArrayBufferLike | null; cityIndex: CityIndex | null; cuts: GroundCut[] }
   | { type: 'input'; frame: InputFrame; look: [number, number] }
   | { type: 'command'; command: Command }
   | { type: 'again'; recipe: Recipe }
@@ -54,7 +54,7 @@ async function handle(data: ToLab) {
   if (data.type === 'start') {
     const mission = await missionFor(data.recipe.mission, data.recipe.campaign);
     if (data.ground instanceof ArrayBuffer) cutGround(loadHeight(data.ground), data.cuts);
-    build = () => ({ mission, ground: data.ground ? loadHeight(data.ground) : undefined, tiles: data.tiles, parked: data.parked ?? undefined, cityIndex: data.cityIndex ?? undefined });
+    build = () => ({ mission, ground: data.ground ? loadHeight(data.ground) : undefined, tiles: data.tiles, parked: data.parked ?? undefined, trunks: data.trunks ?? undefined, props: data.props ?? undefined, cityIndex: data.cityIndex ?? undefined });
     if (data.replay) {
       player = new Player(data.replay, build(data.recipe));
       session = player.session;

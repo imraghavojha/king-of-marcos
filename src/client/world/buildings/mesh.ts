@@ -43,6 +43,9 @@ export interface MeshData {
   ranges: Uint32Array;
   /** Heroes only. For each panel: how many of its indices, from the first, still matter at a distance. */
   coarse?: Uint32Array;
+  /** Optional second index stream for detailed interiors. Shares vertices and panel ids. */
+  lowIndex?: Uint32Array;
+  lowRanges?: Uint32Array;
 }
 
 export interface Look {
@@ -97,7 +100,7 @@ export class MeshSink {
     this.normal[i * 4] = Math.round(n[0] * 127); this.normal[i * 4 + 1] = Math.round(n[1] * 127); this.normal[i * 4 + 2] = Math.round(n[2] * 127);
     this.uv[i * 2] = Math.round(u * UV_SCALE); this.uv[i * 2 + 1] = Math.round(v * UV_SCALE);
     for (let c = 0; c < 3; c++) this.tint[i * 4 + c] = Math.round(Math.sqrt(Math.min(Math.max(look.tint[c], 0), 1)) * 255);
-    this.tint[i * 4 + 3] = look.layer;
+    this.tint[i * 4 + 3] = drawnLayer(look.layer);
     this.info[i * 4] = Math.round(ao * 255); this.info[i * 4 + 1] = Math.round((look.dirt ?? 0.3) * 255);
     this.info[i * 4 + 2] = Math.round((look.glow ?? 0) * 255); this.info[i * 4 + 3] = (look.seed ?? 0) & 255;
     return i;
@@ -156,6 +159,47 @@ const ALL: Side[] = ['x0', 'x1', 'y0', 'y1', 'z0', 'z1'];
 /** Keeps uv positive, and shifts each building so neighbours do not share a pattern. */
 export const UV_BASE = 64;
 
+/**
+ * Wood has a grain, and it runs along the piece. In all these pictures it runs along u, and boards lie side by side along v, so a beam laid on
+ * like a brick is striped like a cake. `lumber` is a stack of thin strips, good for nothing that is one piece of wood: it is drawn with the
+ * boards of `planks` instead. The colour stays the same, every layer has the same mean.
+ */
+const LUMBER = layerOf('lumber'), PLANKS = layerOf('planks'), CHARRED = layerOf('charred');
+/** Layers of wood: the grain runs along u. */
+export const GRAINED = new Set([LUMBER, PLANKS, CHARRED]);
+/** The layer that is really drawn. */
+export const drawnLayer = (layer: number) => (layer === LUMBER ? PLANKS : layer);
+/** Two boards in the picture of `planks` without a joint in them: where they begin and how wide they are, in metres. */
+const BOARDS = [0.95, 1.215], BOARD = 0.235;
+/** Up to this width something is one piece. What is wider was glued or nailed together from boards. */
+const ONE_PIECE = 0.5;
+/** Every piece out of another stretch of the board, by where it lies. */
+function cut(p: Vec3): [along: number, board: number] {
+  const n = Math.abs(Math.sin(p[0] * 12.9898 + p[1] * 78.233 + p[2] * 37.719) * 43758.5453), k = n - Math.floor(n);
+  return [Math.floor(k * 16) / 10, BOARDS[Math.floor(k * 97) & 1]];
+}
+const darker = (look: Look, k: number): Look => ({ ...look, tint: [look.tint[0] * k, look.tint[1] * k, look.tint[2] * k] });
+/** The sawn end of a beam or a trunk: darker, because it drinks the rain, with rings. `rim`: the corners of the end, one way round. Without `rings` it is only dark. */
+const RINGS: [size: number, tone: number][] = [[1, 0.5], [0.72, 0.74], [0.45, 0.46], [0.2, 0.68]];
+function sawn(sink: MeshSink, frame: Frame, rim: Vec3[], normal: Vec3, look: Look, options: BoxOptions = {}) {
+  const n = frame.direction(...normal), [along, board] = cut(frame.point(...rim[0])), m: Vec3 = [0, 1, 2].map((c) => rim.reduce((t, p) => t + p[c], 0) / rim.length) as Vec3, count = rim.length;
+  // The heart of the tree is never quite in the middle.
+  const heart: Vec3 = [0, 1, 2].map((c) => m[c] + (rim[0][c] - m[c]) * 0.16) as Vec3, first: number[] = [];
+  for (const [size, tone] of RINGS) {
+    const shade = darker(look, tone), middle = [0, 1, 2].map((c) => heart[c] + (m[c] - heart[c]) * size);
+    first.push(rim.map((p, i) => sink.vertex(frame.point(middle[0] + (p[0] - m[0]) * size, middle[1] + (p[1] - m[1]) * size, middle[2] + (p[2] - m[2]) * size), n, UV_BASE + along + (i / count) * 0.03, UV_BASE + board + size * 0.05, shade, options.ao ?? 1))[0]);
+  }
+  const [a, b, c] = rim, e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], g = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  const front = (e[1] * g[2] - e[2] * g[1]) * normal[0] + (e[2] * g[0] - e[0] * g[2]) * normal[1] + (e[0] * g[1] - e[1] * g[0]) * normal[2] >= 0;
+  const face = (i: number, j: number, k: number) => (front ? sink.triangle(i, j, k) : sink.triangle(i, k, j));
+  for (let k = 0; k + 1 < first.length; k++) for (let i = 0; i < count; i++) {
+    const j = (i + 1) % count;
+    face(first[k] + i, first[k] + j, first[k + 1] + j); face(first[k] + i, first[k + 1] + j, first[k + 1] + i);
+  }
+  const last = first[first.length - 1];
+  for (let i = 2; i < count; i++) face(last, last + i - 1, last + i);
+}
+
 export interface BoxOptions {
   /** Faces to leave out because nothing can see them. */
   skip?: readonly Side[];
@@ -169,6 +213,9 @@ export interface BoxOptions {
 export function box(sink: MeshSink, frame: Frame, a: Vec3, b: Vec3, look: Look, options: BoxOptions = {}) {
   const mid: Vec3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
   const half: Vec3 = [Math.abs(b[0] - a[0]) / 2, Math.abs(b[1] - a[1]) / 2, Math.abs(b[2] - a[2]) / 2];
+  // Timber finds its own way round, and so does any other wooden thing that is clearly longer than wide, unless the caller turned it.
+  const size = [...half].sort((p, q) => q - p), beam = size[0] > size[1] * 3;
+  if (look.layer === LUMBER || (GRAINED.has(look.layer) && options.turn === undefined && beam)) return timber(sink, frame, mid, half, look, options);
   for (const side of ALL) {
     if (options.skip?.includes(side)) continue;
     const { n, u, v } = SIDES[side];
@@ -179,6 +226,23 @@ export function box(sink: MeshSink, frame: Frame, a: Vec3, b: Vec3, look: Look, 
     polygon(sink, frame, [[-hu, -hv], [hu, -hv], [hu, hv], [-hu, hv]].map(([s, t]): Vec3 =>
       [c[0] + u[0] * s + v[0] * t, c[1] + u[1] * s + v[1] * t, c[2] + u[2] * s + v[2] * t]), n, look,
     [[-hu, -hv], [hu, -hv], [hu, hv], [-hu, hv]].map(([s, t]) => (options.turn ? [cv + t, cu + s] : [cu + s, cv + t]) as [number, number]), options);
+  }
+}
+
+/** A box of wood: the grain along its longest side, one board if it is narrow enough, dark ends. */
+function timber(sink: MeshSink, frame: Frame, mid: Vec3, half: Vec3, look: Look, options: BoxOptions) {
+  const long = half[0] >= half[1] && half[0] >= half[2] ? 0 : half[1] >= half[2] ? 1 : 2, [along, board] = cut(frame.point(...mid)), solid = look.layer !== CHARRED;
+  const [p, q] = [0, 1, 2].filter((i) => i !== long), thick = Math.min(half[p], half[q]) >= 0.05, slim = Math.max(half[p], half[q]) <= ONE_PIECE / 2 && half[long] > Math.max(half[p], half[q]) * 2;
+  for (const [k, side] of ALL.entries()) {
+    if (options.skip?.includes(side)) continue;
+    const { n, u, v } = SIDES[side], begin = along + k * 0.37, of = (axis: Vec3) => axis.findIndex((k) => k !== 0), un = of(u), vn = of(v), hu = half[un], hv = half[vn], end = of(n) === long;
+    const c = [0, 1, 2].map((i) => mid[i] + n[i] * half[of(n)]);
+    const corners = [[-hu, -hv], [hu, -hv], [hu, hv], [-hu, hv]], points = corners.map(([s, t]): Vec3 => [c[0] + u[0] * s + v[0] * t, c[1] + u[1] * s + v[1] * t, c[2] + u[2] * s + v[2] * t]);
+    if (end && slim && thick) { sawn(sink, frame, points, n, look, options); continue; }
+    // On an end nobody sees a grain: a hand's breadth of the board, dark.
+    const turned = !end && vn === long, across = turned ? hu : hv, wide = 2 * across, one = solid && wide <= ONE_PIECE;
+    const at = one ? board + (BOARD - Math.min(BOARD, wide)) * 0.5 : 0, scale = one ? Math.min(1, BOARD / wide) : 1;
+    polygon(sink, frame, points, n, end && slim ? darker(look, 0.6) : look, corners.map(([s, t]) => (turned ? [begin + hv + t, at + (hu + s) * scale] : [begin + hu + s, at + (hv + t) * scale]) as [number, number]), { ...options, uv: undefined });
   }
 }
 
@@ -205,10 +269,13 @@ export function tube(sink: MeshSink, frame: Frame, a: Vec3, b: Vec3, radius: num
   const l = Math.hypot(...u);
   u = [u[0] / l, u[1] / l, u[2] / l];
   const v = cross(w, u), rings: number[] = [];
+  // A trunk, a pole, a splinter: the grain runs along it. Round it goes up to the middle of the board and back, so that there is no seam.
+  const wood = GRAINED.has(look.layer), [along, board] = wood ? cut(frame.point(...a)) : [0, 0], round = Math.min(BOARD, Math.PI * radius);
   for (let i = 0; i <= sides; i++) {
     const t = i / sides * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
     const n: Vec3 = [u[0] * c + v[0] * s, u[1] * c + v[1] * s, u[2] * c + v[2] * s], world = frame.direction(...n);
     const at = (p: Vec3) => frame.point(p[0] + n[0] * radius, p[1] + n[1] * radius, p[2] + n[2] * radius);
+    if (wood) { const s = UV_BASE + board + round * (1 - Math.abs(1 - (2 * i) / sides)); rings.push(sink.vertex(at(a), world, UV_BASE + along, s, look), sink.vertex(at(b), world, UV_BASE + along + length, s, look)); continue; }
     rings.push(sink.vertex(at(a), world, UV_BASE + t * radius, UV_BASE, look), sink.vertex(at(b), world, UV_BASE + t * radius, UV_BASE + length, look));
   }
   for (let i = 0; i < sides; i++) {
@@ -221,7 +288,9 @@ export function tube(sink: MeshSink, frame: Frame, a: Vec3, b: Vec3, radius: num
       const t = sign * i / sides * Math.PI * 2, c = Math.cos(t) * radius, s = Math.sin(t) * radius;
       return { p: [end[0] + u[0] * c + v[0] * s, end[1] + u[1] * c + v[1] * s, end[2] + u[2] * c + v[2] * s] as Vec3, uv: [c, s] as [number, number] };
     });
-    polygon(sink, frame, ring.map((r) => r.p), [w[0] * sign, w[1] * sign, w[2] * sign], look, ring.map((r) => r.uv));
+    const out: Vec3 = [w[0] * sign, w[1] * sign, w[2] * sign];
+    if (wood && radius >= 0.06) sawn(sink, frame, ring.map((r) => r.p), out, look);
+    else polygon(sink, frame, ring.map((r) => r.p), out, wood ? darker(look, 0.6) : look, ring.map((r) => r.uv));
   }
 }
 

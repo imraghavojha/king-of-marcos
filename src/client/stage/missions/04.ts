@@ -1,8 +1,11 @@
+import { launcher, rostrum, sleds, switchBox } from '../../../../content/missions/04-new-year/fittings.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { COVERS } from '../../../../content/missions/04-new-year/evening.ts';
+import { DECK, ladders } from '../../../../content/missions/04-new-year/camp.ts';
+import { DOWN as STAYS, WALKS } from '../../../../content/missions/04-new-year/king.ts';
 import { bowl, east, local, north, south, west, yaw } from '../../../../content/missions/04-new-year/places.ts';
 import { torches } from '../bowl/lanes.ts';
-import { clamp, mix, type Frame, type Score } from '../score.ts';
+import { clamp, mix, shift, type Frame, type Score } from '../score.ts';
 import { concourse } from '../bowl/concourse.ts';
 import { life } from './04-life.ts';
 import { road } from './04-road.ts';
@@ -23,7 +26,8 @@ const some = (n: number) => {
 function under(f: Frame) {
   const dark = f.has('stadium/dark');
   if (f.active('cut')) f.put('edge', 'tornEdge', 'cut', { yaw: south });
-  f.actor('oldhand', 'prisoner', f.at('oldHand', 0, 0, 0), 'sit', west);
+  // On the road "prisoner" is one of those who walk. Without this his words would come from an empty cell behind them.
+  if (!f.is('The road')) f.actor('oldhand', 'prisoner', f.at('oldHand', 0, 0, 0), 'sit', west);
   for (const [i, [x, z, a]] of ([[66.6, 15.6, 0.3], [67.6, 17.6, 1.5], [63.8, 16.6, 0.1], [62.4, 11.8, 2], [66, 31.4, 0.5], [63.4, 34.4, 1.2]] as const).entries())
     f.put('straw' + i, 'straw', bowl(x, z, 0.28), { yaw: a });
   // The end of the tunnel. There is nothing else to look at.
@@ -68,10 +72,10 @@ function under(f: Frame) {
   }
   if (f.active('breaker')) {
     // Against its wall, and it looks at whoever comes in.
-    const p = f.at('breaker', 0, -0.94, -1.2, north);
+    const p = switchBox;
     f.put('breakerBox', 'switchGear', p, { yaw: south });
     f.put('breakerLever', 'switchLever', f.at(p, 0, 1.18, -0.186, south), { yaw: south, pitch: 0.9 });
-    f.light('breakerLamp', f.at('breaker', 0, 0.5, 0.4, north), 60, 4, 0xffb45e);
+    if (!f.is('The road')) f.light('breakerLamp', f.at('breaker', 0, 0.5, 0.4, north), 60, 4, 0xffb45e);
   }
   concourse(f);
 }
@@ -80,23 +84,31 @@ function under(f: Frame) {
  * He sits. He gets up twice in an evening: when the Champion looks at him, and, if somebody has stood in front of him and
  * waited, to come down. Then he is seen leaving the box while everybody else looks at the man on his knees.
  */
+/** From his chair to the head of the southern ladder, down it, round the front of the seats and to the middle of the ring: seconds and places. */
+const KINGS: [number, Vec3][] = (() => {
+  const [x, , z] = local(ladders[1].foot);
+  return [[0, bowl(-46, 27, DECK)], [2.4, bowl(x - 0.95, z, DECK)], [5, bowl(x, z, 0.3)], [6.4, bowl(-38.6, 29.7, 0.2)], [16.5, bowl(-12, 25.4, 0.18)], [WALKS, bowl(4.6, 27.6, 0.18)]];
+})();
+function onHisWay(f: Frame, t: number) {
+  const back = t > STAYS, u = back ? WALKS - (t - STAYS) : Math.min(t, WALKS), k = Math.max(0, KINGS.findIndex((q, i) => i > 0 && u <= q[0]) - 1),
+    [from, a] = KINGS[k], [to, b] = KINGS[k + 1], s = clamp((u - from) / (to - from)), at = mix(a, b, s);
+  if (u >= WALKS) f.actor('king', 'king', at, 'wait', east, { ground: true });
+  else if (k === 1) f.actor('king', 'king', at, 'pull', east);
+  else if (back) f.route('king', 'king', b, a, 1 - s);
+  else f.route('king', 'king', a, b, s);
+  if (!back) f.put('loaf', 'bread', f.at(at, 0.3, 1.05, 0.25, east), { yaw: 0.6 });
+  if (k > 1) f.light('kingsWay', f.at(at, 0, 4.6), 1500, 9, 0xffd9a0);
+}
 function king(f: Frame) {
-  const seat = bowl(-46, 27, 5.12),
-    foot = bowl(-19, 25.4, 0.18),
-    ring = bowl(4.6, 27.6, 0.18);
-  if (f.has('king/leaves')) {
-    if (f.recent('king/leaves', 9)) f.route('king', 'king', seat, bowl(-48.2, 32.4, 5.12), f.age('king/leaves') / 7);
-    return;
-  }
-  if (f.has('king/down')) {
-    const t = f.age('king/down');
-    if (t > 26) return;
-    // Out into the light with the loaf in his own hand, and back the same way.
-    if (t < 9) f.route('king', 'king', foot, ring, t / 9);
-    else if (t < 15) f.actor('king', 'king', ring, 'wait', east);
-    else f.route('king', 'king', ring, foot, (t - 15) / 11);
-    if (t < 10) f.put('loaf', 'bread', f.at(mix(foot, ring, clamp(t / 9)), 0.3, 1.05, 0.25, east), { yaw: 0.6 });
-    f.light('kingsWay', f.at(mix(foot, ring, clamp(t / 9)), 0, 4.6), 1500, 9, 0xffd9a0);
+  const seat = bowl(-46, 27, DECK),
+    down = f.has('king/down') ? f.age('king/down') : -1,
+    home = STAYS + WALKS;
+  // Out into the light with the loaf in his own hand, and back the same way. Whatever breaks meanwhile, he is on his feet and not in his chair.
+  if (down >= 0 && down < home) return onHisWay(f, down);
+  if (f.has('king/leaves') || (down >= 0 && f.has('stadium/salvo'))) {
+    const t = Math.min(f.has('king/leaves') ? f.age('king/leaves') : f.age('stadium/salvo'), down >= 0 ? down - home : 99);
+    // Behind the cloth at the side of the box, and up the seats to the glass.
+    if (t < 7) f.route('king', 'king', seat, bowl(-47.4, 33.4, DECK), t / 7);
     return;
   }
   if (f.has('king/gone')) return;
@@ -108,7 +120,7 @@ function king(f: Frame) {
   const love = f.at('love')[0] || 0,
     held = f.has('king/guests') && !f.has('moment/thrown');
   if (!held && !rises && love < -4) f.actor('king', 'king', seat, 'eat', north);
-  else if (!held && !rises && love >= 24) f.actor('king', 'king', bowl(-43.2, 28.4, 5.12), 'wait', east);
+  else if (!held && !rises && love >= 24) f.actor('king', 'king', bowl(-43.2, 28.4, DECK), 'wait', east);
   else f.actor('king', 'king', seat, rises ? 'wait' : 'sit', east);
   f.light('kingLight', bowl(-43.8, 27.6, 7.8), rises ? 900 : asked ? 700 : 420, 8, 0xffd18a);
 }
@@ -117,38 +129,43 @@ function squire(f: Frame) {
   for (const [name, model, n] of [['shield', 'shield', 1], ['stakes', 'staff', 3], ['cloak', 'warBanner', 1], ['lance', 'staff', 1]] as const) {
     const cue = 'champion/choice/' + name;
     if (!f.recent(cue, 11)) continue;
-    const from = bowl(-7, 24.4, 0.18),
-      to = bowl(12, 49, 0.18),
-      t = clamp(f.age(cue) / 9);
-    f.route('squire', 'soldier', from, to, t);
-    for (let i = 0; i < n; i++) f.put('carried' + i, model, f.at(mix(from, to, t), 0.34 + i * 0.09, 1.25, 0.1, east), { roll: name === 'shield' ? 0 : 0.9, yaw: i * 0.2, size: name === 'lance' ? 1.9 : 1.2 });
+    // Round the wreck that stands in there, and he waits at the fence when he has given it to him.
+    const from = bowl(-7, 24.4, 0.18), by = bowl(6.5, 33, 0.18), to = bowl(12, 49, 0.18), first = 0.44,
+      t = clamp(f.age(cue) / 9), one = t < first, a = one ? from : by, b = one ? by : to, s = one ? t / first : (t - first) / (1 - first);
+    f.route('squire', 'soldier', a, b, s);
+    for (let i = 0; i < n; i++) f.put('carried' + i, model, f.at(mix(a, b, s), 0.34 + i * 0.09, 1.25, 0.1, east), { roll: name === 'shield' ? 0 : 0.9, yaw: i * 0.2, size: name === 'lance' ? 1.9 : 1.2 });
   }
 }
 
 /** The box, and the two men in it who matter. */
 function box(f: Frame) {
-  const front = bowl(-42.7, 25.4, 5.12),
+  const front = rostrum,
     speaking = ['round/1', 'round/2', 'round/3', 'champion/enters', 'round/over'].some((c) => f.recent(c, 7)) || f.recent('The bowl', 14);
   if (!f.has('stadium/salvo')) {
     f.put('desk', 'heraldDesk', front, { yaw: west });
-    f.actor('herald', 'herald', bowl(-43.4, 25.4, 5.12), speaking ? 'read' : 'wave', east);
+    f.actor('herald', 'herald', bowl(-43.4, 25.4, DECK), speaking ? 'read' : 'wave', east);
     f.light('heraldLight', bowl(-42.4, 25.4, 7.4), 210, 6, 0xffdca8);
+  }
+  // At midnight he puts the paper down and goes, behind the cloth at his side of the box.
+  else if (f.recent('stadium/salvo', 6)) {
+    f.put('desk', 'heraldDesk', front, { yaw: west });
+    f.route('herald', 'herald', bowl(-43.4, 25.4, DECK), bowl(-46.6, 20.6, DECK), f.age('stadium/salvo') / 5.5);
   }
   king(f);
 }
 
 function furniture(f: Frame) {
-  for (const [i, [x, z, a]] of ([[15, 67, 0.2], [20.6, 71, -0.3]] as const).entries()) f.put('sled' + i, 'tackleSled', bowl(x, z, 0.15), { yaw: yaw + a });
+  for (const [i, sled] of sleds.entries()) f.put('sled' + i, 'tackleSled', sled.at, { yaw: sled.yaw });
   f.put('striper', 'lineMachine', bowl(22, 13, 0.15), { yaw: yaw + 0.5, roll: f.has('striper/burst') ? 1.5 : 0 });
   if (f.recent('striper/burst', 5))
     for (let i = 0; i < 9; i++) {
       const t = f.age('striper/burst');
       f.put('paint' + i, 'dust', bowl(22 + Math.cos(i * 0.7) * (1 + t * 1.6), 13 + Math.sin(i * 0.7) * (1 + t * 1.6), 0.8 + 0.7 * some(i) + t * 0.12), { size: 1 + t * 0.5, yaw: i });
     }
-  f.put('cannon', 'shirtCannon', bowl(29.4, 31, 0.15), { yaw: west });
+  f.put('cannon', 'shirtCannon', launcher, { yaw: west });
   if (f.recent('cannon/fire', 2.2)) {
     const t = f.age('cannon/fire') / 2.2;
-    for (let i = 0; i < 3; i++) f.put('shirt' + i, 'shirt', arc(bowl(28.6, 31, 1.3), bowl(-50, 24 + i * 11, 6), t, 13), { roll: 9 * t + i, yaw: i });
+    for (let i = 0; i < 3; i++) f.put('shirt' + i, 'shirt', arc(f.at(launcher, 0, 1.15, -0.8, west), bowl(-50, 24 + i * 11, 6), t, 13), { roll: 9 * t + i, yaw: i });
   }
   for (const [name, x, z, turn] of [['a', 35.4, -2, 0.35], ['b', 35.4, 62, -0.35]] as const) {
     f.put('valve' + name, 'valve', bowl(x, z, 0.95), { yaw: west });
@@ -218,7 +235,11 @@ function overTheWall(f: Frame) {
       const t = clamp((age - some(i) * 1.6) / (1.3 + some(i + 9) * 0.5));
       if (!t) continue;
       const land = bowl(Math.max(-38, x + (some(i + 3) - 0.5) * 7), z + (some(i + 5) - 0.5) * 8, 0.2);
-      f.put(cue + i, model, arc(bowl(-44 - some(i) * 6, z + (some(i + 7) - 0.5) * 26, 3 + some(i) * 3), land, t, 7), { roll: 13 * t + i, yaw: i });
+      const from = bowl(-44 - some(i) * 6, z + (some(i + 7) - 0.5) * 26, 3 + some(i) * 3);
+      if (model !== 'rock') { f.put(cue + i, model, arc(from, land, t, 7), { roll: 13 * t + i, yaw: i }); continue; }
+      // Stones of 26 to 38 cm. They stay in the mud, a third of them deep, and one in three breaks.
+      const size = 0.45 + 0.2 * some(i + 11), lies = shift(land, 0, 0.09 * size - 0.2), broken = t === 1 && i % 3 === 1;
+      f.put(cue + i, broken ? 'rockBroken' : 'rock', arc(from, lies, t, 7), broken ? { yaw: i * 2.1, size } : { roll: 13 * t + i, yaw: i * 2.1, size });
     }
   }
 }
@@ -233,7 +254,13 @@ function ending(f: Frame) {
       f.light('torchLight' + k, p, 420 + 90 * Math.sin(f.t * 9 + k), 9, 0xff9a4a);
     }
   // The watch tower and the falling mast are drawn by bowl/tower.ts, from the same course that moves them.
-  if (!f.has('stadium/salvo')) return;
+  if (!f.has('stadium/salvo')) {
+    // While they climb, what the first second of midnight needs is made and drawn once, at no size at all: some of it is always in view.
+    if (!f.is('The tower')) return;
+    for (let i = 0; i < 6; i++) f.put('mine' + i, 'flash', bowl(-30 + 9 * Math.cos(i * 1.05), 40 + 9 * Math.sin(i * 1.05), 9), { yaw: i, size: 0 });
+    f.light('sky', bowl(-6, 27, 27), 0.001, 95, 0xffb35c);
+    return;
+  }
   for (let i = 0; i < 6; i++) {
     const t = f.age('stadium/salvo') - 0.2 * i;
     if (t > 0 && t < 0.8) f.put('mine' + i, 'flash', bowl(29 - 8 * t, 55.6 + (i - 2.5) * 2.4, 1.4 + 11 * t), { yaw: i, size: 3.4 * Math.sin((Math.PI * t) / 0.8) });

@@ -1,8 +1,8 @@
 // The mix, in one table. Every recording is stored at a level that suits its kind (a gun near -10 dB, a footstep
 // near -22), so `gain` is only a trim. The first rule whose prefix matches a sound id wins.
 
-/** `call` has a place like the world, but nothing ever ducks it: horns and announced enemies. `hit`: the answer to a shot, heard through the shot. */
-export type Bus = 'call' | 'hit' | 'loud' | 'world' | 'bed' | 'voice' | 'line' | 'music' | 'ui';
+/** `call` has a place like the world, but nothing ever ducks it: horns and announced enemies. `hit`: the answer to a shot, heard through the shot. `ear`: rings in the ear itself, so deafness does not dull it. */
+export type Bus = 'call' | 'hit' | 'loud' | 'world' | 'bed' | 'voice' | 'line' | 'music' | 'ui' | 'ear';
 
 export interface Spec {
   /** Decibels added at the reference distance. */
@@ -52,10 +52,16 @@ const RULES: [string, Spec][] = [
   rule('forge.hammer', -4, 22, 0.75, 'world', 6, 4, 0.4, 0.015), rule('engine.tick', 0, 4, 1, 'world', 3, 3, 0.1, 0.08), rule('hazard.tick', 0, 5, 0.9, 'world', 4, 1, 0.15, 0), rule('wind.howl', -6, 1, 1, 'bed', 6, 2, 0, 0), rule('torch.flutter', -8, 4, 0.9, 'world', 4, 2, 0.15, 0),
   rule('grass.wind', 0, 1, 1, 'bed', 5, 2, 0, 0), rule('flag.flap', 0, 13, 0.8, 'world', 4, 2, 0.15, 0.08), rule('paper.flutter', 7, 7, 0.9, 'world', 4, 3, 0.25, 0.08), rule('host.under', -9, 1, 1, 'bed', 6, 2, 0, 0), rule('chant.far', 2, 45, 0.7, 'world', 6, 2, 0.2, 0),
   rule('stomp.above', -2, 8, 0.7, 'world', 6, 2, 0.35, 0.04), rule('lamp.hum', 1, 9, 0.9, 'world', 4, 1, 0.2, 0), rule('lab.hum', 0, 1, 1, 'bed', 4, 1, 0, 0), rule('ball.far', 0, 18, 0.8, 'world', 4, 1, 0.5, 0.03), rule('chalk', 1, 6, 0.9, 'world', 4, 2, 0.35, 0.04), rule('bell.school', 2, 10, 0.7, 'world', 7, 1, 0.4, 0),
+  // After it: dust in the throat, and what the ear does by itself (after.ts).
+  // Both arms over the head, and what hangs on him. And the pots of the soldiers: a pot that breathes out (pots.ts).
+  rule('duck', -3, 3, 0.95, 'world', 5, 4, 0.15, 0.08), rule('pot.smoke', -3, 5, 0.9, 'world', 5, 3, 0.15, 0),
+  rule('cough.dust', 0, 5, 0.85, 'world', 7, 3, 0.25, 0.05), rule('ring.after', -4, 1, 1, 'ear', 10, 1, 0, 0),
   rule('cough', -4, 4, 0.9, 'world', 4, 6, 0.2, 0.05), rule('page', -4, 4, 0.9, 'world', 4, 6, 0.2, 0.05),
   rule('moment.hit', 1, 30, 0.45, 'loud', 10, 2, 0.3, 0.03), rule('moment.finish', 2, 45, 0.4, 'loud', 10, 1, 0.25, 0), rule('after.air', 0, 3, 1, 'world', 7, 1, 0.1, 0),
   rule('gun.suppressed', -4, 3, 1, 'loud', 9, 6, 0.3),
-  rule('gun.', -3, 5, 0.72, 'loud', 9, 14, 0.16, 0.03),
+  // What a shot has below 250 Hz close by, and what the place answers when the last of a burst is out (fight.ts).
+  rule('gun.body.', -3, 6, 0.6, 'loud', 8, 8, 0.05, 0.04), rule('roll.', -3, 14, 0.55, 'loud', 7, 3, 0, 0.03),
+  rule('gun.', -4, 5, 0.72, 'loud', 9, 14, 0.16, 0.03),
   rule('tail.', -9, 14, 0.55, 'loud', 6, 7, 0, 0.03),
   rule('draw.', -6, 1.2, 1.2, 'world', 5, 2, 0.15, 0.04), rule('mag.', -5, 2.2, 1, 'world', 4, 3, 0.2, 0.05), rule('fall.', -2, 7, 0.8, 'loud', 5, 7, 0.3, 0.08), rule('wall.crack', -2, 8, 0.75, 'loud', 7, 3, 0.35, 0.06), rule('wall.skin', -4, 6, 0.8, 'world', 5, 3, 0.3, 0.05), rule('wall.leans', -2, 9, 0.7, 'world', 7, 2, 0.3, 0.04),
   rule('mech.', -8, 1.2, 1.2, 'world', 6, 6, 0.2, 0.02),
@@ -95,13 +101,15 @@ const RULES: [string, Spec][] = [
   rule('warn.', 2, 7, 0.8, 'world', 8, 3, 0.3, 0.04),
   rule('siphon.', 0, 7, 0.8, 'world', 8, 2, 0.2, 0),
   rule('boss.', 4, 12, 0.7, 'world', 9, 2, 0.4, 0),
+  // Riders near enough to count their feet (ride.ts): a hoof, what hangs on the saddle, and one breath a stride.
+  rule('hoof.', 0, 6, 0.75, 'world', 8, 14, 0.2, 0.06), rule('tack', -5, 3, 0.95, 'world', 5, 4, 0.12, 0.08), rule('horse.breath', -4, 3.5, 0.9, 'world', 6, 3, 0.1, 0.06),
   rule('horse.charge', -3, 14, 0.7, 'world', 8, 1, 0.1, 0),
   rule('horse.herd', -2, 40, 0.5, 'world', 6, 1, 0, 0),
   rule('horse.', -3, 5, 0.85, 'world', 6, 6, 0.15, 0.05),
   rule('dog.', -2, 5, 0.85, 'world', 6, 5, 0.3, 0.08),
   rule('falcon.', -2, 6, 0.9, 'world', 6, 3, 0.2),
   rule('crowd.stadium', -13, 40, 0.5, 'world', 5, 1, 0.2, 0),
-  rule('crowd.', -7, 24, 0.55, 'world', 5, 4, 0.2, 0),
+  rule('crowd.', -9, 24, 0.55, 'world', 5, 4, 0.2, 0),
   rule('collapse.', 1, 28, 0.55, 'loud', 10, 4, 0.35, 0.03),
   rule('break.', -1, 8, 0.8, 'loud', 7, 7, 0.35, 0.07),
   rule('ram.', 2, 14, 0.65, 'loud', 9, 2, 0.4),
@@ -133,6 +141,8 @@ const RULES: [string, Spec][] = [
   // Under water (under.ts). On the one who dives they have no place, and the others are heard by theirs.
   rule('under.hush', -13, 1, 1, 'ui', 7, 1, 0, 0), rule('under.gasp', -5, 9, 0.7, 'voice', 9, 2, 0.15, 0.03), rule('under.in', -6, 9, 0.7, 'world', 7, 3, 0.15, 0.03), rule('under.out', -6, 9, 0.7, 'world', 7, 3, 0.15, 0.03), rule('under.swim', -9, 6, 0.8, 'world', 5, 4, 0.1, 0.05), rule('under.stroke', -9, 6, 0.75, 'world', 6, 4, 0, 0.05), rule('under.', -6, 6, 0.75, 'world', 7, 4, 0, 0.05),
   rule('heart', -4, 1, 1, 'ui', 9, 1, 0, 0),
+  // One's own breath, one at a time (lungs.ts).
+  rule('breath.', -4, 1.5, 1, 'world', 7, 3, 0.05, 0.05),
   rule('player.', -2, 2, 1, 'ui', 9, 3, 0.05, 0.04),
   rule('siren', 0, 14, 0.7, 'world', 7, 1, 0.3, 0),
   rule('alarm.', -2, 9, 0.7, 'world', 6, 1, 0.3, 0),
@@ -148,7 +158,7 @@ const RULES: [string, Spec][] = [
   // Who is coming, and from where. Carries a hundred metres.
   rule('special.drum', 5, 45, 0.45, 'call', 10, 1, 0.04, 0), rule('special.falcon', 5, 45, 0.45, 'call', 10, 1, 0.04, 0), rule('special.', 2, 45, 0.45, 'call', 10, 2, 0.04, 0),
   // What you hit answers you. It carries, because you are looking at it.
-  rule('hit.clang', 0, 12, 0.42, 'hit', 9, 3, 0.2, 0.05), rule('hit.', 0, 12, 0.42, 'hit', 9, 4, 0.08, 0.06),
+  rule('hit.clang', -3, 12, 0.42, 'hit', 9, 3, 0.2, 0.05), rule('hit.', -2, 12, 0.42, 'hit', 9, 4, 0.08, 0.06),
   rule('drop.', -5, 3, 0.95, 'world', 3, 5, 0.25, 0.08), rule('kick.swing', -4, 2, 1, 'world', 6, 2, 0.1, 0.05), rule('kick.fall', 0, 10, 0.6, 'call', 8, 2, 0.4, 0), rule('kick', 0, 5, 0.8, 'hit', 9, 2, 0.12, 0.05), rule('strike.', 0, 8, 0.6, 'call', 10, 2, 0.12, 0.04),
   rule('throw.', 0, 10, 0.65, 'hit', 8, 3, 0.35, 0.05), rule('pocket.', 0, 2, 1, 'world', 6, 2, 0.05, 0.03), rule('phone.ring', 0, 14, 0.6, 'call', 10, 2, 0.25, 0), rule('hook.caught', 0, 6, 0.8, 'hit', 10, 2, 0.2, 0.03),
   rule('drag.', -2, 3, 0.9, 'world', 6, 4, 0.1, 0), rule('rope.', 0, 4, 0.85, 'world', 8, 3, 0.15, 0.04), rule('tank.', 0, 9, 0.7, 'world', 8, 4, 0.35, 0.05), rule('faint.', 0, 4, 0.9, 'world', 7, 2, 0.1, 0.03),
@@ -160,8 +170,9 @@ const RULES: [string, Spec][] = [
   rule('squeeze', -3, 2, 1, 'world', 6, 2, 0.1, 0), rule('skid.', -2, 3, 0.95, 'world', 7, 2, 0.12, 0), rule('swept.', 0, 4, 0.8, 'world', 9, 2, 0.1, 0), rule('water.rise', -2, 3, 0.95, 'world', 7, 2, 0.15, 0.04),
   rule('heave.strain', -5, 9, 0.7, 'world', 8, 2, 0.25, 0), rule('heave.creak', 0, 18, 0.55, 'call', 9, 2, 0.35, 0.05), rule('heave.boom', 2, 30, 0.45, 'loud', 10, 2, 0.15, 0.04), rule('heave.', 2, 20, 0.55, 'loud', 10, 4, 0.35, 0.05),
   // The mass: levels in mass.ts, by the number of men.
-  rule('mass.far', -2, 48, 0.75, 'world', 6, 6, 0.1, 0), rule('mass.ho.near', 1, 18, 0.5, 'world', 9, 2, 0.3, 0.02), rule('mass.ho.far', 1, 50, 0.7, 'world', 8, 2, 0.15, 0.02), rule('mass.surge', 2, 30, 0.55, 'world', 9, 1, 0.25, 0.04), rule('mass.still', 0, 20, 0.55, 'world', 8, 1, 0.2, 0.03),
-  rule('mass.break', 3, 22, 0.5, 'call', 10, 1, 0.3, 0), rule('mass.groan', 3, 20, 0.5, 'world', 9, 2, 0.3, 0.04), rule('mass.chant', 0, 18, 0.5, 'world', 9, 1, 0.25, 0), rule('mass.', 0, 16, 0.55, 'world', 7, 3, 0.15, 0),
+  rule('mass.far', -4, 48, 0.75, 'world', 6, 6, 0.1, 0), rule('mass.ho.near', 1, 18, 0.5, 'world', 9, 2, 0.3, 0.02), rule('mass.ho.far', 1, 50, 0.7, 'world', 8, 2, 0.15, 0.02), rule('mass.surge', 2, 30, 0.55, 'world', 9, 1, 0.25, 0.04), rule('mass.still', 0, 20, 0.55, 'world', 8, 1, 0.2, 0.03),
+  // The rout lasts over four seconds. Keep its position and priority, but let speech through its tail.
+  rule('mass.break', 3, 22, 0.5, 'world', 10, 1, 0.3, 0), rule('mass.groan', 3, 20, 0.5, 'world', 9, 2, 0.3, 0.04), rule('mass.chant', 0, 18, 0.5, 'world', 9, 1, 0.25, 0), rule('mass.', -4, 16, 0.55, 'world', 7, 3, 0.15, 0),
   // Scenes: close to the camera, level set by the recording.
   rule('tunnel.dark', 0, 1, 1, 'world', 8, 1, 0, 0), rule('film.call', 4, 1.2, 0.5, 'line', 10, 2, 0.05, 0), rule('film.dogs.far', 0, 1, 1, 'world', 10, 1, 0, 0), rule('film.dogs', 0, 8, 0.5, 'world', 10, 1, 0.02, 0), rule('film.', 0, 1.2, 0.6, 'world', 10, 3, 0.06, 0),
   rule('dam.', 4, 45, 0.5, 'loud', 10, 1, 0.3, 0),
@@ -171,7 +182,8 @@ const RULES: [string, Spec][] = [
   rule('line.phone.', 6, 16, 0.5, 'line', 10, 2, 0, 0), // at the ear: no room answers
   rule('line.ceiling.', 2, 40, 0.4, 'line', 10, 1, 0.3, 0), rule('line.sleeper.', 0, 8, 0.7, 'line', 9, 1, 0.3, 0), rule('line.usher.', 5, 24, 0.55, 'line', 9, 1, 0.12, 0), rule('line.flagman.', 7, 34, 0.5, 'line', 10, 1, 0.12, 0),
   rule('line.', 6, 16, 0.5, 'line', 10, 2, 0.12, 0),
-  rule('player:', 0, 5, 0.7, 'line', 9, 2, 0.12, 0),
+  // Friends call across the squad. Keep the same level at arm's length and the same rolloff beyond it.
+  rule('player:', 0, 13, 0.7, 'line', 9, 2, 0.12, 0),
   rule('calm:wait', -3, 4, 0.9, 'voice', 5, 3, 0.2, 0.03),
   rule('calm:', -3, 3, 1, 'voice', 4, 2, 0.3, 0.03),
   rule('v:', -1, 6, 0.78, 'voice', 6, 9, 0.35, 0.03),
@@ -188,5 +200,5 @@ export function specOf(id: string): Spec {
 export const toGain = (db: number) => 10 ** (db / 20);
 /** Linear gain at a distance, before occlusion. */
 export const falloff = (spec: Spec, metres: number) => (metres <= spec.ref ? 1 : (spec.ref / metres) ** spec.roll);
-/** Air takes the top off first: about 16 kHz up close, 6 kHz at 100 m, 1.5 kHz at 500 m. */
-export const airCutoff = (metres: number) => Math.max(600, 19000 / (1 + metres / 45) ** 1.02);
+/** Air, walls and ground take the top off first: about 16 kHz up close, 7 kHz at 50 m, 3.5 kHz at 120 m, 1 kHz at 400 m. */
+export const airCutoff = (metres: number) => Math.max(500, 19000 / (1 + metres / 50) ** 1.38);

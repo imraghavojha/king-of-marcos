@@ -13,11 +13,23 @@ const OPEN = new Set(['grass', 'dirt']);
 
 const inside = (x, z, r) => { let odd = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) odd = !odd; return odd; };
 
+/** For now sloping floors count only at the Arba apartments: x from, x to, z from, z to. The whole town follows after the trial of 25 December: set this to
+ *  null, run planted.mjs once without --tiles, then tests/client/indoors.test.ts. */
+const SLOPES = [3420, 3615, -405, -250];
+
+/** For now the floors in dug pits count only in these houses: three real bushes stood in the climbing tower of the recreation center. On 26 December the rest of
+ *  the town still had 72 bushes and 66 branches in such rooms. For all of it set this to null, run planted.mjs once without --tiles, then tests/client/indoors.test.ts. */
+const PITS = ['landmark-rec'];
+
 /** `grid`: width, height and the corner x, z of the ground cover. `only`: names of the tiles to look at, all if left out. */
 export function readRooms(built, { W, H, X, Z }, only = null) {
   const land = loadHeight(own(readFileSync(`${built}${GROUND_PATH}`))), tiles = `${built}city/buildings/tiles/`;
   // floor: 1 where any part of the square has a floor on the ground, 2 where all of it has. low and top: height of that floor and of the highest ceiling over it.
-  const floor = new Uint8Array(W * H), low = new Float32Array(W * H).fill(Infinity), top = new Float32Array(W * H).fill(-Infinity), lid = new Float32Array(W * H).fill(Infinity);
+  // ramp: 1 where any part of the square has a sloping floor. Nothing grows on it, and it is no deck to set a bed on.
+  // A house may have dug a pit for its lowest rooms (index.json, cuts). The land here is still the old one, so a floor in the pit lies further under it: see PITS.
+  const pits = (JSON.parse(readFileSync(`${built}city/buildings/index.json`, 'utf8')).cuts ?? []).filter(({ hero }) => !PITS || PITS.includes(hero)).map(({ outline }) => outline.flat()).map((ring) => ({ ring, x0: Math.min(...ring.filter((_, i) => !(i % 2))), x1: Math.max(...ring.filter((_, i) => !(i % 2))) }));
+  const pit = (x, z) => pits.some((p) => x > p.x0 && x < p.x1 && inside(x, z, p.ring));
+  const floor = new Uint8Array(W * H), ramp = new Uint8Array(W * H), low = new Float32Array(W * H).fill(Infinity), top = new Float32Array(W * H).fill(-Infinity), lid = new Float32Array(W * H).fill(Infinity);
   for (const name of only ? only.map((t) => `${t}.bin`) : readdirSync(tiles)) for (const { panels } of loadCityTile(own(readFileSync(tiles + name))).buildings) for (const { kind, surface, center: [cx, cy, cz], half: [hx, hy, hz], yaw, pitch, outline } of panels) {
     if ((kind !== 'floor' && kind !== 'roof') || OPEN.has(surface)) continue;
     // A roof slopes along its own z. Its height is that of the place above the square, not of its ridge, or a branch over the eaves would count as indoors.
@@ -26,10 +38,11 @@ export function readRooms(built, { W, H, X, Z }, only = null) {
       const x = X + i + 0.5, z = Z + j + 0.5, k = j * W + i, middle = on(x, z);
       if (middle) { const y = cy - along(x, z) * Math.sin(pitch); if (y > land.heightAt(x, z, 'ground') + 1) lid[k] = Math.min(lid[k], y); }
       if (middle) top[k] = Math.max(top[k], cy - along(x, z) * Math.sin(pitch) + (kind === 'roof' ? -hy : hy));
-      if (kind !== 'floor' || Math.abs(pitch) > 0.05) continue;
-      const over = cy - land.heightAt(x, z, 'ground'); if (over < -0.6 || over > 1.6) continue;
+      if (kind !== 'floor' || Math.abs(pitch) > 0.35) continue;
+      const tilted = Math.abs(pitch) > 0.05; if (tilted && SLOPES && (cx < SLOPES[0] || cx > SLOPES[1] || cz < SLOPES[2] || cz > SLOPES[3])) continue;
+      const y = tilted ? cy - along(x, z) * Math.sin(pitch) : cy, over = y - land.heightAt(x, z, 'ground'); if ((over < -0.6 && (over < -1.6 || !pit(x, z))) || over > (tilted ? 0.6 : 1.6)) continue;
       const e = 0.55, sides = [on(x - e, z), on(x + e, z), on(x, z - e), on(x, z + e)], any = middle || sides.some(Boolean); if (!any) continue;
-      floor[k] = Math.max(floor[k], middle ? 2 : 1); low[k] = Math.min(low[k], cy + hy);
+      floor[k] = Math.max(floor[k], middle ? 2 : 1); low[k] = Math.min(low[k], y + hy); if (tilted) ramp[k] = 1;
     }
   }
   // The inside of a room: under a ceiling, half a metre or more from the outer wall. A twig that touches the wall itself is no harm.
@@ -41,9 +54,9 @@ export function readRooms(built, { W, H, X, Z }, only = null) {
     /** Something is built over this place, lower than `high`: a deck, an awning, a bridge. A trunk would grow through it. */
     under: (x, z, high) => { const k = at(x, z); return k >= 0 && lid[k] < high; },
     /** Height of an open deck at a place, or -Infinity. */
-    deck: (x, z) => { const k = at(x, z); return k >= 0 && floor[k] === 2 && !covered(k) ? low[k] : -Infinity; },
+    deck: (x, z) => { const k = at(x, z); return k >= 0 && floor[k] === 2 && !ramp[k] && !covered(k) ? low[k] : -Infinity; },
     /** Under a ceiling, or coming up through an open deck from the soil below it. A pot or a bed on a deck is fine. */
-    onFloor: (x, y, z) => { const k = at(x, z); return k >= 0 && floor[k] === 2 && (covered(k) ? y < top[k] - 0.5 : y < low[k] - 0.12); } };
+    onFloor: (x, y, z) => { const k = at(x, z); return k >= 0 && ((ramp[k] === 1 && y < low[k] + 0.25) || (floor[k] === 2 && (covered(k) ? y < top[k] - 0.5 : y < low[k] - 0.12))); } };
 }
 
 /** The outline of every kind of plant: up to 420 points of its middle mesh. */

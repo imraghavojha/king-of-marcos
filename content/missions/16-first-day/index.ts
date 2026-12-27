@@ -1,16 +1,17 @@
+import type { Snapshot, Vec3 } from '../../../src/shared/types.ts';
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { Campaign, Captain } from '../campaign.ts';
 import { ranks } from './ranks.ts';
-import { areas, aisles, EAST, files, ladders, mass, start, starts, structures, WEST } from './places.ts';
+import { areas, aisles, EAST, files, inStakes, ladders, mass, start, starts, structures, WEST } from './places.ts';
 import { atQuad, atWall, decided, hour, keepers, openQuad, quad, wall } from './night.ts';
 import { fray } from './fray.ts';
 import { atBreach, big, breach, course, ruins } from './breach.ts';
 import { friends } from './friends.ts';
 import { hill } from './hill.ts';
 import { king, morning, release, wayUp } from './king.ts';
-import { since } from '../06-home-court/host.ts';
+import { mark, since } from '../06-home-court/host.ts';
 import { ladderProps } from './ladders.ts';
-import { lines } from './lines.ts';
+import { lines, voices } from './lines.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
 
 // The last night of the siege, and the morning after it. PLAN.md has the reasons, NOTES.md says what is where.
@@ -42,7 +43,17 @@ export function firstDay(state: Campaign = {}): FirstDay {
   const freed = state.freed, fighting = (Object.keys(CAPTAINS) as Captain[]).filter((house) => (state.captains?.[house] ?? 'fighting') === 'fighting');
   const siege = alive('siege', wall, quad, (c) => friends(c, freed), (c) => { if ((c.id === 'wall' && c.counters.lamps !== undefined) || c.big === 'hold') fray(c, freed); if (c.id === 'breach') breach(c, freed); else if (c.id === 'quad') ruins(c); }, life);
   return {
-    id: '16-first-day',
+    id: '16-first-day', voices,
+    fittings: [
+      { model: 'rockets', at: [areas.rack.center[0], areas.rack.center[1] - 0.9, areas.rack.center[2]], yaw: -1.57, size: 1.15,
+        visible: s => ['wall', 'breach', 'quad'].includes(s.objective?.id ?? '') },
+      { model: 'watchBasket', at: [-138.4, -5.7, 8], yaw: 0, size: 1.6,
+        visible: s => ['wall', 'breach', 'quad', 'hill'].includes(s.objective?.id ?? '') },
+      ...[areas.rope.center, areas.king.center].map(([x, y, z]) => ({
+        model: 'linePost' as const, at: [x, y - 0.15, z + 0.6] as Vec3, yaw: 0,
+        visible: (s: Pick<Snapshot, 'objective'>) => s.objective?.id === 'king',
+      })),
+    ],
     // Whatever the host on the hill hears, it stays as it is.
     unmoved: ['hill'],
     // The stage reads what earlier missions decided from here, on entry and after a restart.
@@ -70,7 +81,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
       { ladder: 'household', state: 'disable' },
       ...ranks(files, 'hill', 1250, inAisle),
       // Four blocks behind the towers. Only seen when something burns.
-      ...ranks(mass, 'mass', 220).map((a, i): Action => ('spawn' in a ? { spawn: { ...a.spawn, group: 'mass' + (i % 4), pose: 'guard', yaw: WEST } } : a)),
+      ...ranks(mass, 'mass', 220, inStakes).map((a, i): Action => ('spawn' in a ? { spawn: { ...a.spawn, group: 'mass' + (i % 4), pose: 'guard', yaw: WEST } } : a)),
       { reward: 'ammo', at: 'soup' },
       { reward: 'heal', at: [-350, -3.7, 46] },
       { reward: 'grenadeLauncher', at: [-341.6, -3.7, 41.4] },
@@ -96,7 +107,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
         quiet: true,
         arrive: [cue('film/siege')],
         beats: [siege],
-        nudge: (c) => (c.counters['rack/ready'] !== undefined && !c.used('rack') ? [lines.idleWall] : undefined),
+        nudge: (c) => (c.counters['rack/ready'] !== undefined && c.counters.seen === undefined && !c.used('rack') ? [lines.idleWall] : undefined),
         done: decided,
       },
       {
@@ -150,9 +161,10 @@ export function firstDay(state: Campaign = {}): FirstDay {
           alive('night', keepers, (c) => hour(c, 6.75, 0.006)),
           { id: 'where', when: (c) => c.elapsed > 6, actions: [lines.fire] },
           { id: 'engine', gap: 4, when: (c) => !!c.near('engine', 26), actions: [lines.engine] },
-          { id: 'round', gap: 4, when: (c) => c.elapsed > 70 && !c.near('engine', 26), actions: [lines.round] },
+          { id: 'round', gap: 4, when: (c) => c.elapsed > 70 && !c.near('engine', 26) && !c.near('stockade', 14), actions: [lines.round] },
         ],
-        nudge: (c) => (c.near('engine', 40) ? [lines.engine] : [lines.round]),
+        // Each of them once more at most: in one game it was seven times. Whoever stands at the gate has been told what is there.
+        nudge: (c) => (c.near('stockade', 14) ? undefined : c.near('engine', 40) ? (mark(c, 'again/engine') ? [lines.engine] : undefined) : mark(c, 'again/round') ? [lines.round] : undefined),
         settle: [cue('stockade/falls')],
         done: openQuad,
       },
@@ -176,9 +188,10 @@ export function firstDay(state: Campaign = {}): FirstDay {
         beacon: wayUp,
         quiet: true,
         arrive: [{ weather: 'clear', hour: 7.95 }, { reward: 'heal', at: 'upper' }],
-        beats: [alive('king', king, release, life)],
+        beats: [alive('king', (c) => king(c, freed), release, life)],
         // Before he has asked he goes on by himself.
-        nudge: (c) => (c.counters.asked === undefined ? undefined : [lines.idleRope]),
+        // The surgeon says how it is held, in `king`.
+        nudge: () => undefined,
         done: (c) => c.id === 'king' && c.counters.sky2 !== undefined && (c.tick - c.counters.sky2) / 30 > 5,
       },
       {

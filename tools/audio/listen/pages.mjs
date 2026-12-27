@@ -8,7 +8,10 @@ export const options = (argv = process.argv.slice(2)) => Object.fromEntries(argv
 
 /** Folder with sounds.json: what --pack names, the real pack, or the stand-in made by standin.py. Returns its address in the page. */
 export function pack(args) {
-  const found = [args.pack, 'assets/built/audio', 'reports/standin-audio'].find((d) => d && existsSync(join(d, 'sounds.json')));
+  if (args.pack !== undefined && (!args.pack || !existsSync(join(args.pack, 'sounds.json')))) {
+    throw new Error('Missing sounds.json in requested --pack ' + args.pack);
+  }
+  const found = args.pack ?? ['assets/built/audio', 'reports/standin-audio'].find((d) => existsSync(join(d, 'sounds.json')));
   if (!found) throw new Error('No sounds. Make a stand-in: python3 tools/audio/listen/standin.py');
   if (found.includes('standin')) console.log('Sounds: the stand-in. Costs and levels mean something, timbre does not.');
   const at = relative(process.cwd(), resolve(found));
@@ -27,7 +30,8 @@ export async function open(html, args = {}) {
   const swap = { name: 'old-sound', enforce: 'pre', async resolveId(id, from) { if (!old || !from) return null; if (id.endsWith('src/client/audio/engine.ts')) return join(old, 'client/engine.ts'); if (from.startsWith(join(old, 'client')) && id.startsWith('../')) return resolve(here, id); return null; } };
   // The bot of the late missions asks for a name that its mission does not have at the moment. Everything else in it works.
   const mend = { name: 'mend-pilot', enforce: 'pre', transform(code, id) { return id.endsWith('tests/missions/c-pilot.ts') ? code.replace(/import \{ soundSources \} from ('[^']+');/, "import * as quiet from $1; const soundSources: Record<string, [number, number, number]> = (quiet as any).soundSources ?? {};") : null; } };
-  const server = await createServer({ plugins: [swap, mend], logLevel: 'error', cacheDir: `node_modules/.vite-listen`, optimizeDeps: { entries: [`tools/audio/listen/${html}`] }, server: { port: 6100 + Math.floor(Math.random() * 800), strictPort: false, hmr: false, watch: null, fs: { allow: [process.cwd(), ...(old ? [old] : []), ...(args.pack ? [resolve(args.pack)] : [])] } } });
+  // Avoid the IRC ports in the 6000s that Chromium blocks before connecting.
+  const server = await createServer({ plugins: [swap, mend], logLevel: 'error', cacheDir: `node_modules/.vite-listen`, optimizeDeps: { entries: [`tools/audio/listen/${html}`] }, server: { port: 16100 + Math.floor(Math.random() * 800), strictPort: false, hmr: false, watch: null, fs: { allow: [process.cwd(), ...(old ? [old] : []), ...(args.pack ? [resolve(args.pack)] : [])] } } });
   await server.listen();
   const browser = await chrome();
   const close = async () => { await browser.close(); await server.close(); };

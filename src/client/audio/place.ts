@@ -9,6 +9,7 @@ const RAIN: Record<string, number> = { rain: -2, storm: 3 };
 export class Surroundings {
   private readonly scene: Scene;
   private wait = 0;
+  private waveAt = -100;
   private thunderAt = 6; private gustAt = 8; private birdAt = 5; private trainAt = 70; private dropAt = 0;
   private water: [number, number, number, number] | null = null;
   private look = 0;
@@ -16,7 +17,18 @@ export class Surroundings {
   floodlights = false;
   neon: [number, number, number] | null = null;
   constructor(scene: Scene) { this.scene = scene; }
-  reset() { this.floodlights = false; this.neon = this.sign(); }
+  flood(phase: string) {
+    const now = this.scene.mixer.now;
+    if (phase === 'dam/breaks') { this.waveAt = now; this.thunderAt = now + 35; }
+    // A random thunderclap must not steal one of the two thunder channels
+    // from a visible flash. Leave the final rumble alone as it recedes.
+    if (phase.startsWith('storm/strikes/') || phase === 'storm/last') {
+      this.thunderAt = Math.max(this.thunderAt, now + 15);
+      if (phase === 'storm/strikes/0') this.scene.mixer.cut('thunder.', 0.26);
+    }
+    if (phase === 'wave/takes' || phase === 'wave/after' || phase === 'storm/last') this.waveAt = -100;
+  }
+  reset() { this.waveAt = -100; this.floodlights = false; this.neon = this.sign(); }
   /** The pylon outside the taco place hums until someone shoots it. */
   private sign() { const areas = this.scene.ctx.level?.mission.areas, at = this.scene.mission.startsWith('03') ? areas?.sign ?? areas?.pylon ?? areas?.bell : undefined; return at ? at.center : null; }
   open() { this.neon = this.sign(); }
@@ -29,10 +41,10 @@ export class Surroundings {
     const { ctx, mixer, space, fight, mission } = this.scene, env = ctx.environment, now = mixer.now, inside = space.indoors, out = 1 - inside;
     const hour = env.hour, night = hour < 6.2 || hour > 18.7, wet = env.weather in RAIN, wind = Math.hypot(env.wind[0], env.wind[2]);
     // Fighting pushes the scenery back, as attention does.
-    const { picture } = this.scene, calm = -5 * fight.heat + picture.back, may = (kind: Nature) => picture.nature(kind);
+    const { picture, after } = this.scene, calm = -5 * fight.heat + picture.back, may = (kind: Nature) => picture.nature(kind);
     const bed = (key: string, id: string, share: number, db: number) => { if (share > 0.03) mixer.hold(key, id, 0, 0, 0, db + calm + 20 * Math.log10(share), FLAT); };
     if (wet) {
-      const db = RAIN[env.weather];
+      const db = RAIN[env.weather] - (mission.startsWith('07') ? 5 : 0);
       bed('rain', env.weather === 'storm' ? 'rain.heavy' : ROOMS[space.place].tail === 'open' ? 'rain.open' : 'rain.street', out, db);
       bed('rainIn', 'rain.inside', inside, db);
       if (space.width < 7) bed('rainWin', 'rain.window', inside * 0.8, db - 3);
@@ -52,15 +64,20 @@ export class Surroundings {
     if (a !== null) bed('air', 'tone.outside', out, -1 + a);
     if (!wet && !this.scene.enemies()) {
       const c = may('crickets'), b = may('birds');
-      if (night) { if (c !== null) bed('crickets', 'night.crickets', out, (env.weather === 'lightSnow' ? -12 : -3) + c); }
-      else if (b !== null) bed('birds', hour < 8.5 ? 'birds.dawn' : 'birds.day', out, (env.weather === 'fog' ? -7 : 0) + b);
-      if (now > this.birdAt && may('caller') !== null) {
+      if (night) { if (c !== null && after.crickets) bed('crickets', 'night.crickets', out, (env.weather === 'lightSnow' ? -12 : -3) + c); }
+      else if (b !== null && after.birds) bed('birds', hour < 8.5 ? 'birds.dawn' : 'birds.day', out, (env.weather === 'fog' ? -7 : 0) + b);
+      if (now > this.birdAt && may('caller') !== null && after.birds) {
         this.birdAt = now + 18 + Math.random() * 45;
         const a = Math.random() * 6.3, e = mixer.ear;
         mixer.play(night ? 'owl' : 'crow', e.x + Math.cos(a) * 45, e.y + 9, e.z + Math.sin(a) * 45);
       }
       // The line through town still runs, far off and only when nothing else happens.
       if (now > this.trainAt && may('train') !== null) { this.trainAt = now + 240 + Math.random() * 200; mixer.play('train.horn', mixer.ear.x + 420, mixer.ear.y, mixer.ear.z + 260, 3, OPEN); }
+    }
+    const wave = now - this.waveAt;
+    if (wave >= 0 && wave < 10 && !ctx.local?.state.under && ctx.local?.state.stunt?.kind !== 'swept' && ctx.local?.state.stunt?.kind !== 'borne') {
+      const e = mixer.ear, distance = 17 - wave * 0.85;
+      mixer.hold('wave:rear', 'flood.growl', e.x - e.fx * distance, e.y, e.z - e.fz * distance, -10 + wave * 0.7, OPEN, 0.88 + wave * 0.018);
     }
     this.river();
     this.fires();

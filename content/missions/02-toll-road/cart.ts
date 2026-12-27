@@ -14,7 +14,7 @@ const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 export const CART: Vec3 = [2401.5, -28.7, -347.5];
 /** Between the two cars. */
 export const CARS_AT: Vec3 = [2409, -28.9, -382.8];
-export const HOODS = { one: [2413.4, -28.4, -385.2], two: [2405.9, -28.1, -385.7] } as const satisfies Record<string, Vec3>;
+export const HOODS = { one: [2413.4, -28.4, -385.2], two: [2405.4, -28.1, -388.4] } as const satisfies Record<string, Vec3>;
 type Hood = keyof typeof HOODS;
 const FIT = 9, WALT = 21;
 export const props = [
@@ -53,7 +53,9 @@ function pulls(c: C) {
   const g = host(c), n = c.counters, cart = c.prop('cart/pull')!;
   if (!c.used('cart/pull') && !cart.active) c.act({ setProp: 'cart/pull', active: true });
   // What counts is whether it gets anywhere, and not whether somebody has touched it: people let go again, or hold it and stand there.
-  const left = flat(cart.position, CARS_AT), theirs = left < (n['cart/left'] ?? left) - 0.004;
+  const left = flat(cart.position, CARS_AT),
+    // Once he has it he goes on pulling, unless they bring it nearer by half a metre in every two seconds. Whoever holds it and stands there makes it twitch, and he ran after that for ever.
+    theirs = left < (n['cart/left'] ?? left) - 0.004 && (n['cart/walt'] === undefined || c.tick - (n['cart/last'] ?? c.tick) < 60);
   if (left < (n['cart/least'] ??= left) - 0.5) {
     n['cart/least'] = left;
     n['cart/last'] = c.tick;

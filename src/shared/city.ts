@@ -60,6 +60,11 @@ export interface Furniture {
   half: Vec3;
   yaw: number;
   surface: SurfaceId;
+  /** A rail beside a flight of stairs, found by tools/city/buildings/rails.ts. It lies in the slope: turned like a panel, by yaw and then pitch. */
+  rail?: boolean;
+  /** Of a rail: bars with air between them. Only its handrail stops a round. */
+  open?: boolean;
+  pitch?: number;
 }
 
 export interface CompiledBuilding {

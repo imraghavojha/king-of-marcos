@@ -47,6 +47,10 @@ What it is and why is in PLAN.md. This is what somebody needs who changes it.
 - **The big moments begin in `moment`**: the stage, the pit and the hall in front of it. Somebody who stood in the seats and shot at the Herald was once waited for without end, because he parries that. Now they are fetched up.
 - **The house has three painted flats of its own** at u -4 v 1, u 4 v -1.3 and u 0 v -3.6. What has to be seen stands in front of the last one.
 - Bars 524, 526 and 528 and traps 487 and 507 come from the theatre model. The raked seats cannot be reached on foot.
+- **`gaps` are ten railings by number.** One wrong number (82, a wall, instead of 84) brought 23 tonnes of roof down on the first row one second into every game, and nobody noticed for a day. The test counts the house after ten seconds. Look again whenever the theatre is built anew.
+- **The first two rows** (`house.ts`) do what they do only in the picture (`show()` writes `view.gesture`). As a pose it would change how they hear and run. Sitting and standing do not blend, so a man changes only while no lens has him.
+- **The boards** are boxes in `sets.ts` and ply in `src/client/stage/missions/08-boards.ts`. Whoever moves a box moves its board: a test compares them, and that nothing covers the window of the falling front.
+- **The velvet** (`08-velvet.ts`) hangs round the building's own flat curtains and follows their folds number for number (`curtain` in workroom.mjs).
 - **The bus** stands just west of the long sign wall. The spare one waits further along the road, and `HOME` starts at whatever point lies ahead of the bus. Nobody can step out during `page`.
 - **The closing scene** waits 0.2 s, because the film system starts nothing while somebody hostile is within 12 m, and `depart` clears the bank first.
 - **Fire** is the note model `blaze`. The low tier has eight, so the score never asks for more.

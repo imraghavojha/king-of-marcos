@@ -1,9 +1,11 @@
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { dreads } from '../../../src/sim/dread.ts';
 import { gesture, gestures, type Cue, type Gesture } from '../../../src/sim/gesture.ts';
 import { eachSoldier, host, since } from '../06-home-court/host.ts';
 import { calm, squad, type C } from '../06-home-court/small.ts';
 import { areas, hall, inHall, LAKE } from './places.ts';
 import { CUP, LINE, POOL, TEACHER } from './life.ts';
+import { isSaved } from './saved.ts';
 
 // What these men do with their hands while nobody disturbs them (tools/characters/army/GESTURES.md). Whoever startles them has the time
 // they need to get up: half a second for the one who naps on the pier, a breath more for the one with his boot open.
@@ -29,7 +31,8 @@ export function busy(c: C) {
   const lobby = squad(c, 'lobbymen');
   if (lobby) for (let n = 0; n < lobby.count; n++) hands(c, 'lobbymen', still ? 'pray' : null, TANKS, { n });
   const g = host(c), rows = g.s.army.groups.indexOf('choir');
-  if (rows > 0 && c.big !== 'over') eachSoldier(c, (i) => { if (g.s.army.group[i] === rows && g.s.army.view.pose[i]) gesture(g, i, still ? 'kneel' : null); });
+  // Once the room lets go each of them understands it in his own time (LETS_GO in room.ts). Nobody else tells them to get up.
+  if (rows > 0 && c.big !== 'over') eachSoldier(c, (i) => { if (g.s.army.group[i] === rows && g.s.army.view.pose[i] && !dreads(g, i) && !isSaved(c, g.s.army.view.id[i]) && (still || c.big !== 'listen')) gesture(g, i, still ? 'kneel' : null); });
   // The slow one. A New Year's party has gone home from here, and somebody has to sweep it up.
   hands(c, 'slow', still ? 'sweep' : null);
   // On the stairs, with half the lake in his boot.

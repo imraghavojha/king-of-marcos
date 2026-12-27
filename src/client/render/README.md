@@ -137,6 +137,8 @@ Transparent things get fog automatically but no ambient occlusion and no motion 
 
 ## Motion
 
+The alpha of the antialiased picture is not cover: it holds how near a thing in that pixel was that moved by itself (1 / metres, 0 for what stands still). In dust and flames (`grainy`) the past is thrown away where that thing has moved on, or a plank flying through dust leaves pale copies of itself. The last pass leaves such pixels unsharpened: all there is to sharpen in dust is what remains of its grain, and that looks woven.
+
 Antialiasing and motion blur need to know where each point was last frame. This is automatic for moving `Object3D`s, `InstancedMesh`, `BatchedMesh` and `SkinnedMesh`. If you set `positionNode` yourself:
 
 - Fixed displacement (terrain, camera-facing cards): nothing to do.
@@ -172,7 +174,7 @@ render.decals.add({ kind: 'blood', position, normal, size: 0.8, seed, amount: 0.
 render.decals.removeOwner(panelKey);   // when that wall breaks
 ```
 
-Kinds: `bullet`, `crack`, `blood`, `bloodPool`, `scorch`, `mud`, `soot`. `size` is the diameter in metres. They wrap over whatever static geometry is there, take the lighting, and never land on people. They do not get wet or snowed on yet. A checkpoint reset clears them. Oldest go first when full: 2,048 on Low, 4,096 on Medium, 8,192 on High.
+Kinds: `bullet`, `crack`, `blood`, `bloodPool`, `scorch`, `mud`, `soot`, and blood by how it got there: `bloodSpray` (thrown along `along`), `bloodRun` (runs away from `along`, `amount` lets it grow), `bloodSmear` (dragged along `along`). `size` is the diameter in metres. They wrap over whatever static geometry is there, take the lighting, and never land on people. They do not get wet or snowed on yet. A checkpoint reset clears them. Oldest go first when full: 2,048 on Low, 4,096 on Medium, 8,192 on High.
 
 ## Particles
 
@@ -187,13 +189,23 @@ Dense smoke whose sheet stores how much light gets through from the sun's side s
 
 Light out of the sun comes from somewhere. `Cover.skyView` says how much sky a place sees and on which side it is open, so the side of a wall that faces the free street is brighter than the side in the corner. What looks down is dark, with a little warm light from the ground. `bodies.ts` keeps a small map around the camera of everybody who stands there, of vehicles and of the dead, painted on the CPU and read once per pixel. It gives the dark contact under feet and cars and between men in a crowd, which screen space occlusion misses. It takes the soldiers from the snapshot. A film or test that draws its own men sets `render.crowd` to that list, and back to null afterwards.
 
+Lamps and fires pass through people and things, all but the four lamps with a shadow map. So Compose takes up to 80 % of their light away as well wherever the occlusion is deep, up to 20 m, gone at 40 m: corners, soles, knees, the underside of cars. The sun is left out, it has its own contact shadow.
+
 `Cover.returned` says what the sun does close by. Below the heights in the same texture lies a map of 256 x 256 cells, 192 m wide. Each cell looks at 20 places on the ground within 11 m and asks the heights whether the sun reaches them, and in 12 directions for the first wall within 28 m. It keeps how much of the ground is sunny, and on which side sunny walls stand. In a street that lies in the shade the ground then only passes on the sky, and the side across from a sunny wall glows with the colour of its stone. The map is drawn again when the heights are, or when the sun has turned by a third of a degree. Low and WebGL do without it and count all ground as sunny.
 
 **Big fires light the place.** Add a light with `fire`, the size of the flames in metres, and keep its `candela` above 0 while it burns. From 1.2 m on, `fires.ts` works out the rest: neighbours within 20 m become one light, the 3 that matter most from where one stands are lit, it stands on the open side of the wall the flames come out of, reaches 21 to 60 m, breathes slowly, the first of them is ahead of all lamps for a shadow, and lights walls, wet ground, mist and the underside of its smoke like any other lamp. Its strength follows the light of the sky, not what the eye is used to (that would grow with the fire, and the fire with it), so the same fire is the key light at dawn, a warm spot by day, and no sheet of white at night. The combat effects do this for every `blaze`, so a mission needs no lamp of its own beside one.
 
+This big light is the far part only, and it is weak on purpose. At four times the strength it painted 85 % of mission 1 brown, whatever the lamps did. What stands beside a flame is lit by the flame itself: the four nearest to the camera carry a small light of 4 to 6 m that flickers with them. A wall between a fire and a place stops the light even where the fire has no shadow map (`Cover.pastHouses`).
+
+**Flames are not sprites.** `flames.ts` draws every light with `fire` from 0.3 m on (`LEAST`; the light on the place around it still starts at 1.2 m, `BIG` in `fires.ts`): free flames in three widths and two heights, one of them leaning with the wind, with the foot inside whatever burns and the top torn off into the smoke. Up to 6 of the windows within reach of it burn too, one after the other, and get soot above them. A fire more than 1.6 m above the ground needs a wall beside it, or it is drawn on the nearest one. From 5 m towards the lens a flame is eaten away from its rim and stays torn, and within 2 m nothing of it is drawn. Where it is thin it is orange: thin yellow over a cold wall is green. They need the full picture's distance at their edge, so on High a small extra pass is drawn while one is in sight. Low keeps the sprites; `render.flames` says which it is.
+
+Small flames, below about 1 m, are short, pale yellow and without soot. A fire has to stand on something: `combat/seat.ts` looks for the wood that burns at that place, gives the foot and the size that wood can feed, and says when the wood is gone, so that only embers on the ground are left. A fire with nothing below it is not drawn.
+
+**Fire lies behind dust.** `dust.ts` draws the share of light that dust and smoke let through at four distances, a quarter of the picture wide and high. Flames, sparks and glowing bits ask `dustLeftAt` how much of them is left, and what the dust swallows comes back as a soft glow in it ("Fire in dust"). A texture coordinate made from the screen has to be `screenUV.div(frame.scale)` in every pass that may run at a smaller size, or it reads the wrong place as soon as the picture is scaled down.
+
 A dawn that is shown darker than it is (`stops` under `mist`) does not take the lamps down with it: `lights.spared` gives them back most of that outdoors. `RIFTS` in `grade.ts` opens one torn, bright strip of sky under a closed deck, by compass bearing, so that something black can stand in front of it (mission 13, the siege tower). In mission 1 the sun of the drive stands turned (`SUN_TURN` in `grade.ts`) until the cut to the title, because the road runs away from the real sunrise.
 
-Great columns of smoke from fires out of sight are not sprites. `render.setSmoke([{ position, width: 30, height: 260, soot: 0.9 }])` draws up to 6 of them in the distance. Each mission starts with the ones listed under `FIRES` in `grade.ts`. They stand broad and dark on the ground, lean with the wind and show fire at the foot. Give the height of the thick part; the thin top rises about half as far again.
+Great columns of smoke from fires out of sight are not sprites. `render.setSmoke([{ position, width: 30, height: 260, soot: 0.9 }])` draws up to 8 of them in the distance. Each mission starts with the ones listed under `FIRES` in `grade.ts`. They stand broad and dark on the ground, lean with the wind and show fire at the foot. Give the height of the thick part; the thin top rises about half as far again.
 
 ## Indirect light
 
@@ -243,6 +255,8 @@ render.addPass({
 - Down through it one sees what is really there, bent, without its red after a metre and without anything after four. Lamps under water make it glow.
 - Day comes through a gap in the ceiling (`GAP`). `net()` gives the moving lines that light makes on its way through or back from small waves. The walls in `stage/drowned.ts` use the same gap and the same waves, so the lines on the ceiling move when somebody moves.
 - `Ripples` is one surface for all missions: 12.8 m around the lens, 5 cm from point to point. Whoever wades, swims or stands in it makes rings and a wake, hands part it, and the walls of a room throw it back. `stirred(p)` gives its height and slope to any material. It costs nothing while nobody is in the water, and low does without.
+- The gap is the only daylight in a room. While the lens is in one, an almost empty light volume (`night` in `under.ts`) and a low `render.fill` take the sky's light away. What is left is the leaning sheet of light under the gap (`inBeam`, `beamNits`), its stripe on the water, the lines it throws back on walls and ceiling, and lamps that stand there. Dust and falling drops show only inside that sheet (`beams` in `stage/drowned.ts`).
+- A flood that comes over a place is not a room. The mission writes its wave into `flood`, and `floodOver(x, z)` tells the lens how high the water stands there.
 - `?plain=rooms` shows it all as it was before, to compare and to measure.
 
 ## Weather and time
@@ -259,6 +273,7 @@ What makes a dark street look like a film and not like fog:
 - **Warm light stays warm.** The picture is pushed to blue before sunrise and by `navy` in a grade. Whatever is clearly warm is left out of that push (`warmth` in the last step of `post.ts`). Weak firelight that goes through it turns pink.
 - **People are never holes.** Before sunrise the soft light beside the lens is 2.6 times as strong on whatever moves (`environment.body`), and only there. Walls and ground stay dark.
 - **The hour must not be darker than the air.** Clear air has no light of its own. `stops` of the first hours in `weather.ts` was made for glowing mist, and without it a street without a fire became a black sheet. Look at a place without any fire after every change there.
+- **The dark side is lit by the sky, not by lamps.** Before sunrise light from the sky counts five times, more in blue than in red (`environment.dawn`), and a street never sees less than a small part of it. Indoors that part runs out towards the dark end and on ceilings. Black is lifted a little, cold. The measure for the first act of mission 1: under 15 % of the picture below 20 of 255, the darkest 5 % around 16.
 - Lights that belong to flames should use 0xffaa4b. A deeper orange turns salmon in a dark picture.
 
 A light may say how wide the thing is that glows (`wide`, metres). Nearer than that it hardly gets stronger. Muzzle flashes need it, or they burn out the shoulder beside them. Big fires throw their light in moving tongues (`eachLight` in `lights.ts`), because an evenly lit wall looks like a stage.
@@ -335,7 +350,7 @@ npm run bench -- --query "only=render,terrain" --tiers low,high
 
 `node tools/bench/moments.mjs --missions 4,8 --tier high --out refs/shots/you` plays real missions with their own pilots and photographs the start and two key moments of each. `--ask "render.frame.exposure.value"` prints a value at each picture.
 
-`?plain=edges,lamps,rim,returned` in the address puts single effects back to their simple form, to time them on one build: `edges` is the fine soft edge of sun shadows on High, `lamps` the soft lamp shadows (the simple form has 4 compares and one fixed blur), `rim` the bright edge against a low sun. The words can be used alone. They count from page load. `returned` is the map of light that sunny ground and walls send back.
+`?plain=edges,lamps,rim,returned` in the address puts single effects back to their simple form, to time them on one build: `edges` is the fine soft edge of sun shadows on High, `lamps` the soft lamp shadows (the simple form has 4 compares and one fixed blur), `rim` the bright edge against a low sun. The words can be used alone. They count from page load. `returned` is the map of light that sunny ground and walls send back. Four more are cuts for the gate, off unless asked for: `faint` (a lamp whose share of a pixel nobody can see is not asked for its shadow or its shine), `sky` (2 looks instead of 4 at how much sky a place sees), `mirrors` (shine does not ask whether a house stands before the sky), `shafts` (9 instead of 16 steps through the haze).
 
 `npm run bench` is what to quote. It has the GPU to itself and reports GPU time per pass, main-thread time per module, memory and a fixed flight. Two things to know when you read GPU times from anywhere:
 
