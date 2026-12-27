@@ -1,0 +1,65 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: a shell lights the ground under it but leaves the next lane dark, even at night
+ok 1 - a shell lights the ground under it but leaves the next lane dark, even at night
+  ---
+  duration_ms: 3.215448
+  type: 'test'
+  ...
+# Subtest: the glow of burning fuel stays dimmer than the blast at every exposure
+ok 2 - the glow of burning fuel stays dimmer than the blast at every exposure
+  ---
+  duration_ms: 1.390896
+  type: 'test'
+  ...
+# Subtest: the banner has no rigid curtain segments and its hem still catches fire
+ok 3 - the banner has no rigid curtain segments and its hem still catches fire
+  ---
+  duration_ms: 3.081538
+  type: 'test'
+  ...
+# Subtest: one continuous banner opens onto the course, holds its width and burns from the top
+ok 4 - one continuous banner opens onto the course, holds its width and burns from the top
+  ---
+  duration_ms: 152.821584
+  type: 'test'
+  ...
+# Subtest: after the last hand lets go the hem gathers on five, chars unevenly and goes out with the last thread
+ok 5 - after the last hand lets go the hem gathers on five, chars unevenly and goes out with the last thread
+  ---
+  duration_ms: 46.333666
+  type: 'test'
+  ...
+# Subtest: the lower rider takes up slack above his hands, leaving the loose end free
+ok 6 - the lower rider takes up slack above his hands, leaving the loose end free
+  ---
+  duration_ms: 10.777713
+  type: 'test'
+  ...
+# Subtest: the library draws each burning place once, with depth near the player and smaller flames beyond
+ok 7 - the library draws each burning place once, with depth near the player and smaller flames beyond
+  ---
+  duration_ms: 3.956461
+  type: 'test'
+  ...
+# Subtest: backlit spray stays distinct from silt on High and Low, with only one exposure
+ok 8 - backlit spray stays distinct from silt on High and Low, with only one exposure
+  ---
+  duration_ms: 2.534145
+  type: 'test'
+  ...
+# Subtest: the bow rises ahead of a shared ribbon of about one and a half seconds of bubbles
+ok 9 - the bow rises ahead of a shared ribbon of about one and a half seconds of bubbles
+  ---
+  duration_ms: 26.522989
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 910.100269
