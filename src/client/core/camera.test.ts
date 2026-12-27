@@ -473,3 +473,14 @@ test('a warning holds the walking shot but follows a floor falling under both bo
     }
   }
 });
+test('who sits down between a table and a bench keeps the lens at the height of his eyes, and who crouches takes it down', () => {
+  const high = (stance: string, stunt?: object) => {
+    const camera = new ChaseCamera(), at = [0, 0, 0] as [number, number, number], lens = { position: { fromArray() {} }, rotation: { set() {} }, fov: 70, updateProjectionMatrix() {}, updateMatrixWorld() {} } as never;
+    const player = { id: 0, position: at, velocity: [0, 0, 0], health: 100, stance, stunt, vehicle: null, aiming: false, weapon: 'knife', motion: newMotion(), yaw: 0 } as never;
+    Object.assign(camera, { course: { def: { lines: [{ id: 'bench' }, { id: 'seats', on: 'belt' }] } } }); camera.yaw = 0; camera.pitch = 0;
+    for (let k = 0; k < 120; k++) camera.update(1 / 60, player, at, undefined as never, lens, null as never); return camera.position[1];
+  };
+  const stands = high('stand'), sits = high('crouch', { kind: 'squeeze', on: 0, u: 0.5, t: 9 }), low = high('crouch');
+  assert.ok(Math.abs(stands - sits) < 0.01, `${stands.toFixed(2)} m standing, ${sits.toFixed(2)} m on the bench`); assert.ok(low < stands - 0.4);
+  assert.equal(high('crouch', { kind: 'squeeze', on: 1, u: 0.5, t: 9 }), low, 'in the car of the wash nothing changes');
+});
