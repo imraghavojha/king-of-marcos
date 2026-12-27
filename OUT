@@ -1,0 +1,51 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: the banner has no rigid curtain segments and its hem still catches fire
+ok 1 - the banner has no rigid curtain segments and its hem still catches fire
+  ---
+  duration_ms: 2.964085
+  type: 'test'
+  ...
+# Subtest: one continuous banner opens onto the course, holds its width and burns from the top
+ok 2 - one continuous banner opens onto the course, holds its width and burns from the top
+  ---
+  duration_ms: 99.035704
+  type: 'test'
+  ...
+# Subtest: after the last hand lets go the hem gathers on five, chars unevenly and goes out with the last thread
+not ok 3 - after the last hand lets go the hem gathers on five, chars unevenly and goes out with the last thread
+  ---
+  duration_ms: 11.564484
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00032004-54046/tree/tests/render/banner.test.ts:69:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(tail[0].height  < tail[0].size  * 0.6)
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00032004-54046/tree/tests/render/banner.test.ts:86:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: the lower rider takes up slack above his hands, leaving the loose end free
+ok 4 - the lower rider takes up slack above his hands, leaving the loose end free
+  ---
+  duration_ms: 17.683827
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 3
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 483.332259
