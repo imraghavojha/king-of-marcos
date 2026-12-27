@@ -410,6 +410,11 @@ export class Mover {
       for (let i=4;i<80;i+=4) qblend(pose.local,i,pose.local,i,this.upper.local,i,this.upperWeight*(i<24 ? .32 : 1));
       if (this.masked) pose.local.set(this.upper.local.subarray(28*4),28*4);
     }
+    // During a handover the outgoing hips already include the reach of
+    // the shoes. Put the last measured reach on the destination as well,
+    // then let the next sample use the new measurement exactly once.
+    const joining = this.handoff > 0 && !this.falling;
+    if (joining) root[1] -= this.lower;
     if ((this.handoff > 0 || this.falling) && !this.fresh) this.transfer(pose, oldYaw-a.yaw, dt);
     const reach = Math.max(1, Math.hypot(root[0], root[2])/.15);
     root[0] /= reach; root[2] /= reach;
@@ -423,7 +428,7 @@ export class Mover {
       const l = this.left.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 1) && (!landing || pose.p[70] < .048), inAir, this.stride, this.space.lift);
       const r = this.right.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 2) && (!landing || pose.p[82] < .048), inAir, this.stride, this.space.lift);
       this.lower = ease(this.lower, Math.min(.13, Math.max(l,r)), 32, dt);
-      const target = s.position[1]+root[1]-this.lower;
+      const target = s.position[1]+root[1]-(joining ? 0 : this.lower);
       if (!Number.isFinite(this.elevation) || inAir || this.handoff > 0 || p.stroll || Math.abs(target-this.elevation) > .6) {
         this.rise = 0; this.elevation = target;
       } else {

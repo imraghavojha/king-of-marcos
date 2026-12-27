@@ -439,3 +439,20 @@ test('the head stays with the sight when a recorded strafe looks over its should
     assert.ok(worst < 15,`${weapon} shoulder ${shoulder} head off sights by ${worst} degrees`);
   }
 });
+
+test('returning from a scene at a step edge settles without accumulating the reach of the feet', { skip }, () => {
+  const { a,s } = fixture();
+  s.state.stroll = true;
+  s.state.unarmed = s.lowered = true;
+  s.position = s.state.position = [3538,-31.86,-275];
+  const world = { groundHeight: () => s.position[1]-.16 };
+  a.scripted = true;
+  for(let i=0;i<60;i++) a.update(1/60,s,null,null);
+  a.pose.root[1] = -.21;
+  a.scripted = false;
+  for(let i=0;i<240;i++) {
+    a.update([.018,.022,.020,.021][i%4],s,world as never,null);
+    assert.ok(a.pose.p[1]>.59,`frame ${i} hip ${a.pose.p[1]}`);
+    if(i>40) assert.ok(!a.mover!.transferring,`still blending on frame ${i}`);
+  }
+});
