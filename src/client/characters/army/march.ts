@@ -70,6 +70,7 @@ export interface Ride {
 /** Metres from the middle of a horse to its front and its hind hooves. */
 const HOOF = 0.6;
 export class Man implements SoldierPose {
+  detailed = false;
   id: number;
   unit: number;
   seed: number;
@@ -353,7 +354,8 @@ export function pose(
   time: number,
   fresh: boolean,
   near: boolean,
-  seat: number
+  seat: number,
+  solveFeet = ctx.tier !== 'low'
 ) {
   const a = c.commands,
     anim = m.anim,
@@ -501,7 +503,7 @@ export function pose(
       m.slopeZ = sn * sx + cs * sz;
     }
   }
-  const tread = treadOf(c.data, m, t, near, seat, ctx.world, dt, fresh);
+  const tread = treadOf(c.data, m, t, near, seat, ctx.world, dt, fresh, solveFeet);
   const trip = m.trip > 0.32 ? Math.sin((m.trip - 0.32) * 7.14) : 0;
   const duck = Math.min(1, m.duck * 4) * (m.freeze ? 0.2 : 1);
   const f = m.flinch,

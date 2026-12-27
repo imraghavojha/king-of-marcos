@@ -420,7 +420,10 @@ export class Army implements ClientModule {
     );
     this.first.fill(-1);
     this.contact.begin(eye.x, eye.z);
-    this.clearing.begin();
+    const clear = ctx.tier !== 'low';
+    // Draw order is nearest first. Keep his place a little longer at the edge of a crowd,
+    // so two men passing at the same distance do not trade corrections on every frame.
+    if (clear) this.clearing.begin();
     for (let i = 0; i < prev.count; i++) this.previous[prev.id[i]] = i;
     let closeCount = 0,
       priority = 0;
@@ -460,7 +463,7 @@ export class Army implements ClientModule {
       m.staging = this.overrides[id] || gestured(v, i) || seatOf(v.pose?.[i] ?? 0);
       if (m.distance < 19 && (!m.staging || m.staging === 7) && !v.engine?.[i] && m.unit !== 10 && !(m.flags & 8)) this.contact.add(m);
       else m.shiftX = m.shiftZ = m.squeeze = 0;
-      if (m.alive && m.unit !== 10 && m.distance < NEAR + 3) this.clearing.add(m);
+      if (clear && m.alive && m.unit !== 10 && m.distance < NEAR + 3) this.clearing.add(m);
       const k = m.distance | 0;
       m.next = this.first[k];
       this.first[k] = i;
@@ -514,7 +517,7 @@ export class Army implements ClientModule {
           let animated = false;
           if (c && !engine && c.data.part.has(dog ? 'dog_body' : 'horse_body')) {
             m.beast ??= new Beast(c, m, dog);
-            m.beast.stands = ctx.params?.get('hooves') !== '0';
+            m.beast.stands = ctx.tier !== 'low' && ctx.params?.get('hooves') !== '0';
             animated = m.beast.draw(c, m, dog, this.frame, dt);
           }
           if (!animated) this.support.add(ctx, m, engine);
@@ -642,6 +645,9 @@ export class Army implements ClientModule {
         }
         const o = c.command();
         if (o < 0) continue;
+        const detailed = clear && near && count < (m.detailed && !fresh ? 16 : 12);
+        const entered = detailed && !m.detailed;
+        m.detailed = detailed;
         if (
           outfit.shieldAt >= 0 &&
           m.shield !== mask &&
@@ -657,8 +663,9 @@ export class Army implements ClientModule {
         }
         const settling = !m.alive && m.dying && m.distance < 24 && m.dying.age > 0.6 && !m.dying.splash;
         if (settling) this.falls.support(m, dt);
-        pose(c, m, o, ctx, dt, this.time, fresh, near, seat);
-        this.clearing.write(c.commands, o + 35, o + CLEAR, m, ctx, dt, fresh, near);
+        pose(c, m, o, ctx, dt, this.time, fresh, near, seat, clear && count < (m.tread?.planted && !fresh ? 14 : 10));
+        if (detailed) this.clearing.write(c.commands, o + 35, o + CLEAR, m, ctx, dt, fresh || entered, near);
+        else c.commands[o + 35] = 0xffffffff; // No wall or contact solve on Low, even if a slot was reused.
         if (settling && m.frozen) this.falls.rest(m);
         if (near && k < 12) {
           const rig = this.falls.rig;

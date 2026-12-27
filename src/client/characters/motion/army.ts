@@ -36,7 +36,7 @@ export class Tread {
   private all: Float32Array; private raw: Uint32Array; private m: number; readonly men: Float32Array; readonly out: Float32Array; readonly orders = orders;
   constructor() { if (taken === BLOCK) { block = new Float32Array(EACH * BLOCK); bits = new Uint32Array(block.buffer); taken = 0; } this.all = block; this.raw = bits; this.m = taken++ * EACH; this.men = block.subarray(this.m, this.m + MAN); this.out = block.subarray(this.m + MAN, this.m + EACH); } readonly balance = new Balance(0.25); readonly heft = new Heft();
   /** He is near and his feet are placed. */
-  on = false; /** He strikes while he goes: his feet are those of a walk or a run, this far through it, and this much, 0 to 1: they come and go within a seventh of a second. */ strides = false; way = 0; under = 0; walks: Steps | null = null; private walksOf: Steps | null = null; private walksTrack!: Track; private wroteX = 0; private wroteZ = 0;
+  planted = false; on = false; /** He strikes while he goes: his feet are those of a walk or a run, this far through it, and this much, 0 to 1: they come and go within a seventh of a second. */ strides = false; way = 0; under = 0; walks: Steps | null = null; private walksOf: Steps | null = null; private walksTrack!: Track; private wroteX = 0; private wroteZ = 0;
   /** Radians forward and to the right that blows, starts and stops bend his back. */ forward = 0; right = 0;
   /** The clips he had last and what they say about feet: looked up once, not in every frame. */ private body: Steps | null = null; private old: Steps | null = null; private bodyTrack!: Track; private oldTrack!: Track;
   /** Where he was, and for how many frames he need not be looked at again, because he stands and nothing about him moves. */ private x = 0; private y = 0; private z = 0; private rest = 0;
@@ -46,8 +46,8 @@ export class Tread {
    * One frame. `push` is what march.ts calls stagger: a blow adds to it all at once, which moved the whole man up to 25 cm between two frames.
    * Here the same number becomes a speed, and the balance answers. What is shown comes back in the same place for the next blow and for a fall.
    */
-  step(data: Packed, body: Steps, old: Steps, mix: number, cycle: number, oldCycle: number, x: number, y: number, z: number, yaw: number, vx: number, vz: number, size: number, own: boolean, push: Shoved, dt: number, fresh: boolean, ground: Ground) {
-    if (fresh || !this.on) this.forget(); this.on = true; const o = orders, b = this.balance, dx = push.staggerX - this.wroteX, dz = push.staggerZ - this.wroteZ;
+  step(data: Packed, body: Steps, old: Steps, mix: number, cycle: number, oldCycle: number, x: number, y: number, z: number, yaw: number, vx: number, vz: number, size: number, own: boolean, push: Shoved, dt: number, fresh: boolean, ground: Ground, plant = on.ranks) {
+    if (fresh || !this.on || this.planted !== plant) this.forget(); this.on = true; this.planted = plant; const o = orders, b = this.balance, dx = push.staggerX - this.wroteX, dz = push.staggerZ - this.wroteZ;
     if (this.rest > 0) {
       // Most of an army stands. Until he moves, is pushed, or looks too far round, only his back turns.
       const off = yaw - this.all[this.m + MAN + 11], twist = off - Math.PI * 2 * Math.floor(off / (Math.PI * 2) + 0.5); this.rest--;
@@ -55,7 +55,7 @@ export class Tread {
     }
     if (!on.weight) { this.wroteX = push.staggerX; this.wroteZ = push.staggerZ; this.right = push.turn; } else if (dx !== 0 || dz !== 0) { const slack = Math.sqrt(this.wroteX * this.wroteX + this.wroteZ * this.wroteZ) * 6 * dt + 0.004; if (dx * dx + dz * dz > slack * slack) b.push(dx * 5, dz * 5); } if (on.weight) { b.step(dt); push.staggerX = this.wroteX = b.x; push.staggerZ = this.wroteZ = b.z; }
     // Weight alone needs no word of the shader: he leans and sways, and his feet are those of the clip.
-    if (!on.ranks) { this.out[11] = yaw; this.out[12] = 0; this.heavy(dt, vx, vz, yaw); return; }
+    if (!plant) { this.out[11] = yaw; this.out[12] = 0; this.heavy(dt, vx, vz, yaw); return; }
     if (body !== this.body) { this.body = body; this.bodyTrack = trackOf(data, body); } if (mix < 1 && old !== this.old) { this.old = old; this.oldTrack = trackOf(data, old); }
     const speed = Math.sqrt(vx * vx + vz * vz), goes = body.stride ? body : old.stride && mix < 0.5 ? old : body; feetOf(goes === body ? this.bodyTrack : this.oldTrack, goes === body ? cycle : oldCycle, goes.loop, o, 0);
     if (mix < 1) { const rest = goes === body ? old : body; for (let i = 0; i < 6; i++) at[i] = o[O.clip + i]; const p = o[O.phase], a = o[O.down], c = o[O.down + 1], d = o[O.down + 2], e = o[O.down + 3], w = goes === body ? mix : 1 - mix; feetOf(rest === body ? this.bodyTrack : this.oldTrack, goes === body ? oldCycle : cycle, rest.loop, o, 0); for (let i = 0; i < 6; i++) o[O.clip + i] = at[i] * w + o[O.clip + i] * (1 - w); o[O.phase] = p; o[O.down] = a; o[O.down + 1] = c; o[O.down + 2] = d; o[O.down + 3] = e; }
@@ -83,7 +83,7 @@ interface V { x: number; y: number; z: number } interface Q extends V { w: numbe
 const P = new Float32Array(84), G = new Float32Array(112), turn = new Float32Array(4), back = new Float32Array(4), root = new Float32Array(3), flat = new WeakMap<object, Float32Array>();
 /** The same legs for the CPU skeleton of rig.ts, so that a man who falls begins to fall in the pose that was on the screen. `p` and `q` are in the world. */
 export function rigLegs(p: V[], q: Q[], rest: V[], tread: Tread, x: number, y: number, z: number, size: number) {
-  if (!on.ranks) return;
+  if (!on.ranks || !tread.planted) return;
   let r = flat.get(rest); if (!r) { r = new Float32Array(84); for (let i = 0; i < 28; i++) r.set([rest[i].x, rest[i].y, rest[i].z], i * 3); flat.set(rest, r); } const h = tread.hips / 2; turn[0] = turn[2] = back[0] = back[2] = 0; turn[1] = Math.sin(h); turn[3] = back[3] = Math.cos(h); back[1] = -turn[1];
   for (let i = 0; i < 28; i++) { rotate(root, 0, back, 0, (p[i].x - x) / size, (p[i].y - y) / size, (p[i].z - z) / size); P.set(root, i * 3); G[i * 4] = q[i].x; G[i * 4 + 1] = q[i].y; G[i * 4 + 2] = q[i].z; G[i * 4 + 3] = q[i].w; qmul(G, i * 4, back, 0, G, i * 4); }
   const before = P[1]; legsPlanted(P, G, r, tread.out, 0); const drop = (P[1] - before) * size;
@@ -95,11 +95,17 @@ interface Walker extends Shoved { tread?: Tread; alive: boolean; flags: number; 
 interface Floors { floorBelow?(x: number, z: number, max: number): number; groundHeight(x: number, z: number): number }
 let world: Floors; const floor: Ground = (x, z, most) => world.floorBelow?.(x, z, most) ?? world.groundHeight(x, z);
 /** The one question march.ts asks, once per man and frame. Nothing comes back while the switches are off, and for everybody who is far away, rides, sits, climbs, kneels, falls or is dead. */
-export function treadOf(data: Packed, m: Walker, mix: number, near: boolean, seat: number, where: Floors | undefined, dt: number, fresh: boolean): Tread | undefined {
-  if (!on.ranks && !on.weight) return undefined; const { anim, outfit: { look }, position: p } = m;
+export function treadOf(data: Packed, m: Walker, mix: number, near: boolean, seat: number, where: Floors | undefined, dt: number, fresh: boolean, detailed = true): Tread | undefined {
+  const plant = on.ranks && detailed; if (!plant && !on.weight) return undefined; const { anim, outfit: { look }, position: p } = m;
   // Everything that loops leaves him his own feet: standing, walking, running, waiting. In a blow the clip says where they belong, and they go there in steps: given to the clip
   // outright, a foot was dragged half a metre over the ground in a tenth of a second. A seat and a fall bring theirs along.
   if (!near || !m.alive || !where || m.beast?.riding || look.mount || m.flags & 8 || m.seatY !== 0 || anim === 16 || anim === 12 || anim === 14) { if (m.alive && m.tread) m.tread.on = false; return undefined; }
+  // Low keeps the original weight response without probing the floor or building a foot track.
+  if (!plant) {
+    const tread = (m.tread ??= new Tread());
+    tread.step(data, m.body, m.old, mix, m.cycle, m.oldCycle, p[0] + m.seatX, p[1], p[2] + m.seatZ, m.yaw, m.vx, m.vz, look.height, m.body.loop && !seat, m, dt, fresh, floor, false);
+    return tread;
+  }
   // He moves and the ground lies deep under his soles: what he stands on drives. Its speed is not his own, and there is no ground here to plant a foot on.
   world = where; if (Math.abs(m.vx) + Math.abs(m.vz) > 0.9 && p[1] - floor(p[0], p[2], p[1] + 0.5) > 0.4) { if (m.tread) { m.tread.on = false; m.tread.under = 0; m.tread.strides = false; } return undefined; }
   world = where; const tread = (m.tread ??= new Tread()); let own = !seat && (m.body.loop || (anim >= 5 && anim <= 10));
@@ -110,4 +116,4 @@ export function treadOf(data: Packed, m: Walker, mix: number, near: boolean, sea
   tread.step(data, m.body, m.old, mix, m.cycle, m.oldCycle, p[0] + m.seatX, p[1], p[2] + m.seatZ, m.yaw, m.vx, m.vz, look.height, own, m, dt, fresh, floor); return tread;
 }
 /** His eight words behind the thirty-six of the command, when there is room for them: see LEG_WORDS. The shader looks at the first seven only when the last one says so. */
-export function putFeet(a: Uint32Array, w: number, tread: Tread | undefined) { if (!on.ranks) return; if (tread) tread.words(a, w); else a[w + 7] = 0; }
+export function putFeet(a: Uint32Array, w: number, tread: Tread | undefined) { if (!on.ranks) return; if (tread?.planted) tread.words(a, w); else a[w + 7] = 0; }
