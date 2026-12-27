@@ -456,3 +456,29 @@ test('returning from a scene at a step edge settles without accumulating the rea
     if(i>40) assert.ok(!a.mover!.transferring,`still blending on frame ${i}`);
   }
 });
+
+test('an interrupted handover cannot feed the solved hip height back into the next step', { skip }, () => {
+  for (const offset of [-1.8, -.5, -.2, .2, .5]) {
+    for (const times of [[16], [33], [100], [0,16], [16,0,33,100,0,16]]) {
+      const { a, s } = fixture();
+      const mover = a.mover! as unknown as { handoff: number; counts: { rootRecoveries: number } };
+      const start = mover.counts.rootRecoveries;
+      s.position[1] = s.state.position[1] = -31.86;
+      a.update(.016, s, null, null);
+      a.pose.root[1] = offset;
+      mover.handoff = .2;
+      const label = String(offset) + ' m, ' + times.join('/') + ' ms';
+      let time = 0;
+      for (let n = 0; time < 2; n++) {
+        const dt = times[n % times.length] / 1000, before = a.pose.root[1];
+        time += dt;
+        a.update(dt, s, null, null);
+        const y = a.pose.root[1];
+        if (!dt) assert.equal(y, before, label);
+        assert.ok(Number.isFinite(y), label);
+        if (time >= .4) assert.ok(Math.abs(y) < .35, label + ' offset ' + y);
+      }
+      assert.ok(mover.counts.rootRecoveries - start <= 1, label);
+    }
+  }
+});

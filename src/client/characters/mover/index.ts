@@ -45,6 +45,10 @@ export class Mover {
   private fresh = true;
   private cadence = 1/60;
   private debt = 0;
+  private driftTime = 0;
+  private driftFrom = new Float32Array(3);
+  private readonly counts = typeof window === 'undefined' ? { rootRecoveries: 0 } :
+    ((window as Window & { __kom?: { rootRecoveries?: number } }).__kom ??= { rootRecoveries: 0 });
   private falling = 0;
   private handoff = 0;
   get transferring() { return this.handoff > 0; }
@@ -63,9 +67,11 @@ export class Mover {
   constructor(rig: Rig, db: Database) {
     this.rig = rig;
     this.db = db;
+    this.counts.rootRecoveries ??= 0;
   }
 
   reset() {
+    this.driftTime = 0;
     this.stepping.reset(); this.elevation = NaN; this.fresh = true; this.handoff = this.kneel = 0; this.active = false; this.debt = 0; this.cadence = 1/60;
     this.impact = -1; this.masked = false; this.upperWeight = 0;
     this.hurt = this.land = this.air = this.falling = 0;
@@ -174,6 +180,8 @@ export class Mover {
         this.rig.place(pose,j+2,this.next.q,0);
       }
     }
+    if (use && !fall) this.checkRoot(a, dt);
+    else this.driftTime = 0;
     // Keep the same joint envelope throughout an on-foot vault. Ending it
     // halfway up a wall would expose the old wrist rotation in one frame.
     if (!a.scripted && !a.deck.on)
@@ -185,6 +193,29 @@ export class Mover {
     }
     this.handoff = Math.max(0, this.handoff-h);
     this.fresh = false;
+  }
+
+  // The group already follows the interpolated simulation position.
+  // root is the complete local displacement from that position, in metres.
+  private checkRoot(a: Animator, dt: number) {
+    const r = a.pose.root, distance = Math.hypot(r[0], r[1], r[2]);
+    if (distance <= .5 && (this.driftTime < .2 || this.driftTime >= .3)) { this.driftTime = 0; return; }
+    const before = this.driftTime;
+    this.driftTime += dt;
+    if (this.driftTime < .2) return;
+    if (before < .2) {
+      this.counts.rootRecoveries = (this.counts.rootRecoveries ?? 0) + 1;
+      this.driftFrom.set(r); this.handoff = 0;
+      this.blend.reset(); this.left.reset(); this.right.reset(); this.stepping.reset();
+      this.elevation = NaN; this.rise = this.lower = 0; this.tracked = false;
+    }
+    const t = smooth(.2, .3, this.driftTime);
+    for (let i = 0; i < 3; i++) {
+      const to = distance <= .5 ? r[i] : 0;
+      const value = this.driftFrom[i] + (to - this.driftFrom[i]) * t;
+      if (!this.masked) a.mountPosition[i] += value - r[i];
+      r[i] = value;
+    }
   }
 
   // Blend from the last *drawn* pose, in the incoming actor's frame.
