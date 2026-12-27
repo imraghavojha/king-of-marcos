@@ -15,7 +15,9 @@ import { placeOf, things, tied } from '../../content/missions/02-toll-road/camp.
 import { scenes, towelsAt, type Id } from '../../content/missions/02-toll-road/life.ts';
 import { deck, GATE, HOOK, ladders, wreckAt } from '../../content/missions/02-toll-road/places.ts';
 import { course, landing, LIP, PIER_AT, rampAt, SITES, SPAN, TOP, Z } from '../../content/missions/02-toll-road/flyover.ts';
-import { freed, gateFalls, jammed, open } from '../../content/missions/02-toll-road/road.ts';
+import { Trees } from '../../src/shared/trunks.ts';
+import { handling } from '../../src/shared/vehicle.ts';
+import { freed, gateFalls, jammed, open, wedged } from '../../content/missions/02-toll-road/road.ts';
 import { paid, SPOT } from '../../content/missions/02-toll-road/fare.ts';
 import { stalled } from '../../content/missions/02-toll-road/stall.ts';
 import { WALKIN } from '../../content/missions/02-toll-road/harold.ts';
@@ -398,6 +400,32 @@ test('after it is over, whoever hangs on the broken edge and does not get up is 
   hold(g, 4);
   assert.ok(!holds(), `still ${holds()}`);
   assert.ok(g.s.players[0].position[1] > TOP - 0.5 && g.s.players[0].position[0] > LIP, 'and he is up');
+});
+test('a wedged car can back off a trunk but cannot slide its front wing into one', () => {
+  const g = start(1, 'gate'), c = g.runtime, v = c.vehicle('one')!;
+  const { width, length } = handling[v.kind], key = 'wedge/' + v.id;
+  v.occupants = [g.s.players[0].id];
+  v.health = 300;
+  v.position = [0, 0, 0];
+  v.yaw = 0;
+  delete v.route;
+  delete v.held;
+  const step = (way: number) => {
+    c.counters[key + 'go'] = c.tick + 60;
+    c.counters[key + 'way'] = way;
+    wedged(c);
+  };
+  // One centimetre clear, beside the front wing. Diagonally back and right
+  // takes its centre further from the trunk while taking the wing into it.
+  g.world.trees = new Trees({ count: 1, data: new Float32Array([width + 0.21, 0, -length + 0.3, 0.2, 9, 1]) });
+  step(2);
+  assert.deepEqual(v.position, [0, 0, 0]);
+  assert.ok(c.counters[key + 'go'] <= c.tick);
+  v.position[0] = 0.1;
+  step(0);
+  assert.equal(v.position[0], 0.1);
+  step(8);
+  assert.equal(v.position[0], 0.05);
 });
 test('a truck wedged against a dead car slides free while the driver keeps his foot down', () => {
   const g = start(1), v = g.runtime.vehicle('truck')!, [x, , z] = wreckAt[7];
