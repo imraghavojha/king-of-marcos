@@ -67,7 +67,8 @@ export function runaway(g: Game, v: Car): InputFrame | null {
   }
   // Standing on the brake, the engine screams.
   straight.buttons = left > LASTS ? B.crouch : 0;
-  straight.moveY = left > LASTS || v.speed >= TOP ? 0 : 1;
+  // His foot brake and not the handbrake alone, that lets it roll on.
+  straight.moveY = left > LASTS ? (v.speed > 0.4 ? -1 : 0) : v.speed >= TOP ? 0 : 1;
   if (left > LASTS) g.s.noise = Math.max(g.s.noise, 24);
   return straight;
 }

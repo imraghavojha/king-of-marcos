@@ -124,6 +124,8 @@ export class World implements MovementWorld {
     if (any) this.revision++;
   }
   ground?: HeightField;
+  /** 0 to 1: how wet the roads are. */
+  rain = 0;
   ladders: Mission['ladders'];
   ladderState: number[] = [];
   private buckets = new Map<number, number[]>();

@@ -46,7 +46,8 @@ export class Car {
   private readonly winding: number[]; private readonly wound: number[];
   private riders: readonly number[] | null = null; private readonly held: number[];
   private readonly lastVelocity = new THREE.Vector3(); private yaw = 0; private yawRate = 0; /** What pushes it, m/s², smoothed. */ readonly push = new THREE.Vector3(); private fresh = true; /** Metres a second up or down, for a landing. */ private falls = 0; private wiper = 0; private blink = 0; private gas = 0; private nextDent = 0;
-  private readonly pool: Pool; private readonly finish: Finish; private readonly plate: number; private readonly parts: THREE.Matrix4[]; private readonly wheelSpin: number[];
+  private readonly pool: Pool; private readonly finish: Finish; private readonly plate: number; private readonly parts: THREE.Matrix4[]; private readonly wheelSpin: number[]; private readonly locked: number[];
+  /** Its rear wheels stand still while it moves. */ handbrake = false;
 
   constructor(pool: Pool, model: Model, kind: VehicleId, id: number, nth: number) {
     this.pool = pool; this.model = model; this.kind = kind as SpecId; this.id = id; this.spec = SPECS[this.kind]; this.row = pool.take(model.name);
@@ -54,7 +55,7 @@ export class Car {
     this.finish = paints[nth % paints.length]; this.plate = Math.floor(rnd() * 16); this.dust = 0.25 + rnd() * 0.25;
     this.state = new Float32Array(count * 4); this.swing = new Float32Array(count); this.wanted = new Float32Array(count); this.held = Array(count).fill(0); this.winding = Array(count).fill(0); this.wound = Array(count).fill(0);
     this.wheels = this.spec.wheels; this.wheelPart = this.wheels.map((k) => model.part.get(k.name) ?? -1);
-    this.drop = this.wheels.map(() => 0); this.turned = this.wheels.map(() => 0); this.flat = this.wheels.map(() => 0); this.wheelSpin = this.wheels.map(() => 0);
+    this.drop = this.wheels.map(() => 0); this.turned = this.wheels.map(() => 0); this.flat = this.wheels.map(() => 0); this.wheelSpin = this.wheels.map(() => 0); this.locked = this.wheels.map(() => 0);
     this.parts = model.parts.map(() => new THREE.Matrix4());
   }
   dispose(): void { this.pool.release(this.row); }
@@ -124,7 +125,7 @@ export class Car {
     this.forward.set(0, 0, -1).applyQuaternion(this.spin); const side = w.set(1, 0, 0).applyQuaternion(this.spin).clone();
     const yaw = Math.atan2(-this.forward.x, -this.forward.z);
     if (jumped) { this.lastVelocity.copy(velocity); this.yaw = yaw; }
-    this.speed = velocity.dot(this.forward); this.health = clamp(to.health / HEALTH[this.kind], 0, 1); this.occupied = to.occupants.length > 0; this.wrecked = to.health <= 0;
+    this.speed = velocity.dot(this.forward); this.handbrake = !!to.hand && to.held === undefined; this.health = clamp(to.health / HEALTH[this.kind], 0, 1); this.occupied = to.occupants.length > 0; this.wrecked = to.health <= 0;
     // Snapshots arrive 30 times a second, so acceleration is smoothed before it leans the body.
     const blow = { ahead: 0, side: 0, now: 0, before: this.lastVelocity.length() };
     if (dt > 0) {
@@ -306,7 +307,10 @@ export class Car {
   private place(out: THREE.Matrix4, i: number, k: number, base: number, lock: number, to: VehicleState, dt: number): void {
     const hub = this.wheels[k], p = this.model.parts[i], fork = this.model.parent[i];
     // The simulation turns every wheel as if it had a 0.35 m radius.
-    this.wheelSpin[k] = -to.wheelSpin * 0.35 / hub.radius; let change = this.wheelSpin[k] - this.turned[k];
+    this.wheelSpin[k] = -to.wheelSpin * 0.35 / hub.radius + this.locked[k];
+    // Held by the handbrake it does not turn, and it does not make up for it afterwards.
+    if (!this.tyres && this.handbrake && hub.center[2] > 0) { this.locked[k] += this.turned[k] - this.wheelSpin[k]; this.wheelSpin[k] = this.turned[k]; }
+    let change = this.wheelSpin[k] - this.turned[k];
     if (this.tyres) change = -this.tread[k] * dt / hub.radius / Math.max(1e-6, Math.min(1, dt * 30));
     else if (Math.abs(change) > 8) { this.turned[k] = this.wheelSpin[k]; change = 0; }
     this.turned[k] += change * Math.min(1, dt * 30);

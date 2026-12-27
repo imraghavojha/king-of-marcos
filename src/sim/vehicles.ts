@@ -3,7 +3,7 @@ import { bumpParked } from './parked-combat.ts';
 import { bump } from './cars.ts';
 import { Button as B, type InputFrame, type PlayerState, type Vec3, type VehicleId } from '../shared/types.ts';
 import { freePosition } from '../shared/movement.ts';
-import { handling, integrateVehicle, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
+import { handling, integrateVehicle, rainOf, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 export { handling } from '../shared/vehicle.ts';
 import { unit, dist, type Car } from './state.ts';
 import type { Game } from './index.ts';
@@ -317,6 +317,7 @@ export function drive(g: Game) {
     W = g.world;
   punctures(g);
   told.set(g, []);
+  W.rain = rainOf(s.weather);
   for (const v of s.vehicles) {
     if (v.held !== undefined) continue;
     if (W.course) {
@@ -464,7 +465,7 @@ export function drive(g: Game) {
 
 /** Rain on the road, and tanks on the bed. Written between two steps, the driver's own machine hears of it with the next answer. */
 function burden(g: Game, v: Car, chassis: number[]) {
-  const own = hands.get(v), w = g.s.weather, rain = own?.wet ?? (w === 'storm' ? 1 : w === 'rain' ? 0.8 : w === 'lightSnow' ? 0.6 : w === 'mist' ? 0.2 : 0);
+  const own = hands.get(v), w = g.s.weather, rain = own?.wet ?? rainOf(w);
   const wet = Math.round(rain * 15);
   // A road gets wet in half a minute and not at once.
   if (chassis[WET] !== wet && (own || g.s.time % 60 === 0)) chassis[WET] += own ? wet - chassis[WET] : Math.sign(wet - chassis[WET]);
