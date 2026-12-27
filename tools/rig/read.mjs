@@ -1,0 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+export const read = (file) => JSON.parse(gunzipSync(readFileSync(file + '.json.gz')));
+export const span = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]));
+export const pct = (list, q = 0.5) => list.slice().sort((a, b) => a - b)[Math.floor(q * (list.length - 1))];
+export const vel = (f) => Math.hypot(f.vel[0], f.vel[2]);
+export const lens = (f) => Math.hypot(f.eye[0] - f.local[0], f.eye[2] - f.local[2]);
+export const bone = (r, i) => r.bones.slice(i * 7, i * 7 + 3);
+export const quat = (r, i) => r.bones.slice(i * 7 + 3, i * 7 + 7);
+export const delta = (list) => list.slice(1).map((v, i) => v - list[i]);
