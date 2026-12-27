@@ -77,7 +77,9 @@ export function errandTick(g: Game) {
       if (!p.health || p.vehicle !== null || Math.abs(p.position[1] - spot[1]) > 0.65) continue;
       const u = p.position[0] - x, v = p.position[2] - z;
       const range = Math.hypot(u, v);
-      if (range > 1.45) continue;
+      // Once clear and walking away, keep the planted step. A player
+      // behind us cannot obstruct it, even just after a rescue.
+      if (range > 1.45 || (range >= 0.68 && u * dx + v * dz <= 0)) continue;
       const ax = dx / d, az = dz / d, off = ax * v - az * u;
       const room = Math.min(0.68, 1.45 - range) - Math.abs(off);
       if (room <= 0) continue;
