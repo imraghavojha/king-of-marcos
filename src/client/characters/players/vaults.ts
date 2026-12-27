@@ -11,8 +11,8 @@ type Side = 'L' | 'R';
 const SIDES = ['L', 'R'] as const, q = new Float32Array(4), r = new Float32Array(4), spread = new Float32Array(4), v = new Float32Array(3), to: Flat = new Float32Array(3);
 interface Hand { p: Flat; q: Flat; fist: number; wall: number; on: number; pole: Flat }
 interface Ground { groundHeight(x: number, z: number, max: number): number; vehicleTop?(x: number, z: number, max: number): number }
-interface Boot { x: number; y: number; z: number; /** Still pushes on the ground where it stood. */ stands: boolean; wx: number; wy: number; wz: number; tip: number }
-const boot = (): Boot => ({ x: 0, y: 0, z: 0, stands: false, wx: 0, wy: 0, wz: 0, tip: 0 });
+interface Boot { x: number; y: number; z: number; /** Still pushes on the ground where it stood. */ stands: boolean; wx: number; wy: number; wz: number; face: number; tip: number }
+const boot = (): Boot => ({ x: 0, y: 0, z: 0, stands: false, wx: 0, wy: 0, wz: 0, face: 0, tip: 0 });
 /** Metres up to which he steps on it or strides over it like over a stair, and from where he needs the hand. */
 const STEPS = 0.56, NEEDS = 0.72;
 /** Metres from the hips to the ground of a man who stands. */
@@ -27,6 +27,15 @@ export class Vaults {
   /** The edge: a place on it, the way over it, how high it is and how deep the thing behind it. */
   private ex = 0; private ez = 0; private nx = 0; private nz = -1; private top = 0; private deep = 0; private from = 0; private known = false;
   private down = 0; private bend = 0; private roll = 0; private turn = 0; private time = 0; private fast = 0;
+  private loads = false;
+  private skipped = 0; private load = 0;
+  /** At 60 Hz we sometimes see the jump half a simulation tick late. Keep the previous floor
+   * under both feet even in that first picture, after the animator has blended the poses. */
+  takeUp(climbed: number) {
+    if (!this.loads) return 0;
+    if (this.skipped < 0) this.skipped = clamp(climbed, 0, 0.12);
+    return this.skipped * this.load;
+  }
   climbs = false;
   /** Of something low: the foot that goes up first, the one he does not push off with. */
   private first: Side = 'R';
@@ -44,16 +53,36 @@ export class Vaults {
   /** Looks for the edge once, from where he takes off. */
   begin(w: Ground, pos: ArrayLike<number>, m: { action: string; x: number; y: number; z: number }, pace: number) {
     const [x, y, z] = [pos[0], pos[1], pos[2]], l = Math.hypot(m.x - x, m.z - z), high = (a: number, b: number) => Math.max(w.groundHeight(a, b, m.y + 0.05), w.vehicleTop?.(a, b, m.y + 0.05) ?? -Infinity);
-    this.known = false; if (l < 0.1) return; this.nx = (m.x - x) / l; this.nz = (m.z - z) / l; this.top = m.y; this.from = y; this.climbs = m.action === 'climb' || m.y - y >= CHEST; this.time = 0; this.fast = pace;
+    this.known = false; if (l < 0.1) return; this.nx = (m.x - x) / l; this.nz = (m.z - z) / l; this.top = m.y; this.from = y; this.climbs = m.action === 'climb' || m.y - y >= CHEST; this.time = 0; this.fast = pace; this.loads = false; this.skipped = -1;
     let d = 0.1; while (d < l && high(x + this.nx * d, z + this.nz * d) < m.y - 0.12) d += 0.02;
     this.ex = x + this.nx * d; this.ez = z + this.nz * d; this.deep = 0; while (this.deep < 1.2 && high(this.ex + this.nx * (this.deep + 0.02), this.ez + this.nz * (this.deep + 0.02)) > m.y - 0.3) this.deep += 0.04;
     this.down = 0; this.bend = 0; this.roll = 0; this.turn = 0; this.known = true;
     for (const S of SIDES) { this.boots[S].stands = false; this.hands[S].on = 0; this.held[S] = false; this.gone[S] = 0; }
+    // On an oblique approach the wall is at a different depth under each toe.
+    if (this.climbs) for (const S of SIDES) {
+      const side = S === 'L' ? -0.18 : 0.18;
+      let a = -0.2, b = 0.2;
+      for (let i = 0; i < 6; i++) {
+        const mid = (a + b) / 2;
+        if (high(this.ex + this.nx * mid - this.nz * side, this.ez + this.nz * mid + this.nx * side) < m.y - 0.12) a = mid;
+        else b = mid;
+      }
+      this.boots[S].face = b - 0.12;
+    }
     this.sinks = 0; this.wasY = y;
   }
 
   /** Where the feet were drawn last, in the world: the one behind pushes him off. */
   plants(L: ArrayLike<number>, R: ArrayLike<number>) {
+    // Only a grounded start has two shoes to push from. Keep both original contacts during the crouch.
+    this.loads = this.climbs && this.fast < 1.5;
+    if (this.loads) {
+      for (const S of SIDES) {
+        const p = S === 'L' ? L : R, o = this.boots[S];
+        o.wx = p[0]; o.wy = p[1]; o.wz = p[2];
+      }
+      return;
+    }
     const along = (p: ArrayLike<number>) => p[0] * this.nx + p[2] * this.nz, S: Side = L[1] - R[1] > 0.06 ? 'R' : R[1] - L[1] > 0.06 ? 'L' : along(L) > along(R) ? 'L' : 'R', p = S === 'L' ? L : R, o = this.boots[S];
     this.first = S === 'L' ? 'R' : 'L'; if (p[1] < this.from + 0.16) { o.stands = true; o.wx = p[0]; o.wy = this.from + 0.095; o.wz = p[2]; }
   }
@@ -102,6 +131,14 @@ export class Vaults {
     const k = this.time <= dt * 1.01 ? 1 : 1 - Math.exp(-(climbs || this.fast < 4 ? 26 : 40) * dt); this.down += (mix(down, dips + 0.17 * (broad ? above : over), low) - this.down) * k; this.bend += (mix(bend, 0.2 + 0.2 * above, low) - this.bend) * k;
     this.roll += ((climbs || broad ? 0.05 : 0.38 * above * (1 - falls) * (1 - low)) - this.roll) * k; this.turn += ((climbs ? 0.08 : broad ? 0.1 : -0.34 * above * (1 - low)) - this.turn) * k;
     pose.root[0] = (climbs ? 0 : 0.10) * this.roll; pose.root[1] = -this.down; pose.root[2] = 0.14 * this.bend + (climbs ? 0.12 * smooth(1.35, 0.95, rise) * smooth(0.35, 0.9, rise) : 0);
+    // Take up the first few centimetres of the simulation's jump in the legs. Release that
+    // offset over the spring, before the arms pull. Neither the player nor the camera waits.
+    const age = this.time - dt;
+    if (this.loads) {
+      const load = this.load = 1 - smooth(0.1, 0.35, age), squat = smooth(0, 0.1, age);
+      pose.root[1] = mix(pose.root[1], this.from - pos[1] - 0.17 * squat, load);
+      pose.root[2] += 0.12 * squat * load;
+    }
     qeuler(q, 0, this.turn, -this.bend * 0.75, this.roll); pose.local.set(q, 0); qeuler(r, 0, -this.turn * 0.3, -this.bend * 0.16, -this.roll * 0.08); for (const b of [B.spine1, B.spine2, B.chest]) pose.local.set(r, b * 4); rig.solve(pose, 0, B.chest + 1);
 
     for (const S of SIDES) {
@@ -134,6 +171,20 @@ export class Vaults {
         if (far > 0.86 || this.time > 0.24) { o.stands = false; x = o.x; y = o.y; z = o.z; } else { x = o.x = to[0]; y = o.y = to[1] + 0.05 * smooth(0.02, 0.2, this.time); z = o.z = to[2]; tip = -0.5 * smooth(0, 0.2, this.time); }
       } else if (this.time > dt * 1.01) { const e = 1 - Math.exp(-24 * dt); x = o.x += (x - o.x) * e; y = o.y += (y - o.y) * e; z = o.z += (z - o.z) * e; }
       else { o.x = x; o.y = y; o.z = z; }
+      if (climbs) {
+        // Brace first the right boot and then the left at fixed heights on the face. As the
+        // hips pass each foothold the leg extends, then folds to clear the lip.
+        const press = smooth(lead ? 1.15 : 0.93, lead ? 0.88 : 0.69, rise) * smooth(lead ? 0.42 : 0.26, lead ? 0.70 : 0.53, rise) * smooth(0.75, 0.45, d);
+        if (press > 0) {
+          body(this.ex + this.nx * o.face - this.nz * s * 0.18, this.top - (lead ? 0.66 : 0.36), this.ez + this.nz * o.face + this.nx * s * 0.18);
+          x = mix(x, to[0], press); y = mix(y, to[1], press); z = mix(z, to[2], press); tip = mix(tip, -0.35, press);
+        }
+        if (this.loads) {
+          const ground = 1 - smooth(lead ? 0.10 : 0.15, lead ? 0.27 : 0.34, age);
+          body(o.wx, o.wy, o.wz);
+          x = mix(x, to[0], ground); y = mix(y, to[1], ground); z = mix(z, to[2], ground); tip = mix(tip, 0, ground);
+        }
+      }
       o.tip = tip = this.time <= dt * 1.01 ? tip : ease(o.tip, tip, 20, dt);
       // No boot goes through what he climbs over.
       if (!o.stands) { const a = d - (x * fx + z * fz); if (a < 0.02 && a > -this.deep - 0.12) y = Math.max(y, rise + 0.10); }

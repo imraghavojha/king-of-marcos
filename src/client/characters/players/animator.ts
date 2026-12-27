@@ -351,7 +351,7 @@ export class Animator {
     const bracing = this.reaction.check > 0.08 || this.reaction.guard > 0.12 || this.reaction.brace > 0.01;
     const recorded = this.walk?.turn(dt, s, ground && (landed || stance === 'stand' || stance === 'crouch') && !(this.act && WHOLE.has(this.act.clip.name)) && !p.dragging && !p.netTicks, this.sinceShot, this.vx, this.vz, this.yaw, world?.blocked ? (x, y, z, r, h) => world.blocked(x, y, z, r, h) : undefined, !!this.act || bracing) ?? false;
     if (this.walk?.started) { this.jolt(0.16); this.own?.feet.foot.forEach((f, n) => { const d = this.feet[n]; d.fx = f.x; d.fz = f.z; d.fyaw = f.yaw; }); if (this.own) this.walk.strides.rests(this.own.rides(s.position[1]), this.own.sinks); }
-    if (this.walk?.ended) { this.jolt(0.34); const rides = this.walk.strides.rides; if (this.own) this.own.halts = this.walk.halted; this.own?.adopt(this.walk.strides.foot, s.position, Number.isNaN(rides) ? 0 : clamp(rides - s.position[1], -0.4, 0.4), this.walk.strides.sinks, this.walk.sidled < 0.8); if (this.own && this.own.leads >= 0) { this.waits.stands(this.own.leads ? 0 : 1); this.lean2 = this.waits.weight; } }
+    if (this.walk?.ended) { this.jolt(this.vaults.on && this.vaults.climbs ? 0.17 : 0.34); const rides = this.walk.strides.rides; if (this.own) this.own.halts = this.walk.halted; this.own?.adopt(this.walk.strides.foot, s.position, Number.isNaN(rides) ? 0 : clamp(rides - s.position[1], -0.4, 0.4), this.walk.strides.sinks, this.walk.sidled < 0.8); if (this.own && this.own.leads >= 0) { this.waits.stands(this.own.leads ? 0 : 1); this.lean2 = this.waits.weight; } }
     // Sideways with the gun up he keeps his hips to the front and steps after himself, see motion/player.ts. Only where he goes by himself: whoever is shoved turns with the push.
     const own_side = this.own, aside = own_side ? (own_side.aside = ease(own_side.aside, ground && !this.walk?.on && p.motion?.wish && speed > 0.35 ? smooth(0.35, 0.85, Math.abs(Math.sin(travel))) * smooth(2.6, 1.9, speed) : 0, 10, dt)) : 0;
     if (driving) this.yaw = s.seat!.pose === 'stand' ? this.yaw : 0;
@@ -457,6 +457,7 @@ export class Animator {
       for (let c = 0; c < 3; c++) pose.root[c] += (this.inertiaRoot[c] + (this.inertiaRootV[c] + w * this.inertiaRoot[c]) * T) * fall;
     }
 
+    if (this.vaults.on) pose.root[1] -= this.vaults.takeUp(climbed);
     this.plainer.set(this.plain); this.plain.set(pose.local.subarray(0, STORED * 4)); this.barerRoot.set(this.bareRoot); this.bareRoot.set(pose.root); this.lies = ground && !whole;
     // ---- lean into starts, stops and turns
     toBody(this.ax, this.az, v0); const forward = -v0[2], sideways = v0[0], moving = ground ? 1 : 0;
