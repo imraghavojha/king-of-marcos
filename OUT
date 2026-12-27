@@ -1,0 +1,41 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+not ok 1 - the final lens travels instead of cutting after clearance at 30 Hz
+  error: |-
+not ok 2 - the final lens travels instead of cutting after clearance at 60 Hz
+  error: |-
+not ok 3 - the final lens travels instead of cutting after clearance at 120 Hz
+  error: |-
+not ok 45 - a wall at his back: the lens goes round him and up, keeps its distance, and what he looks at stays in the picture
+  error: 'the lens stands in the wall, 0.32'
+not ok 59 - a lens that stands apart shows him and what falls behind him, and his way does not turn round
+  error: 'lens -3.6972091656415067,1.9998314395438097,-19.616933375739464 at 2.5166666666666626'
+not ok 60 - and the hand on the mouse gets it back at once
+  error: 'lens -4.994062887957243,1.4726458725883511,-2.2840659606257936'
+not ok 62 - he begins to aim beside a wall: the crosshair stays on what it was on, and the hand has it
+  error: 'the picture is turned: NaN,NaN'
+not ok 67 - a mission that has put the lens somewhere itself keeps it there through a big blow, and what stands before the falling thing still goes away
+# tests 77
+# suites 0
+# pass 72
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11876.76389
+11ramp 0 null 2144 {   lost: 114,   off: 248,   ms: 651,   when: 522,   jumps: 13,   turns: 2,   rel: 31,   peak: 77,   clip: 0,   hidden: 1,   out: 466,   max: 1,   changed: 0 } 11ramp 1 null 2144 {   lost: 8,   off: 18,   ms: 197,   when: 679,   jumps: 2,   turns: 0,   rel: 2,   peak: 24,   clip: 1,   hidden: 5,   out: 80,   max: 5,   changed: 1151 } 
+10 0 null 3565 {   lost: 80,   off: 115,   ms: 575,   when: 3299,   jumps: 10,   turns: 0,   rel: 46,   peak: 239,   clip: 18,   hidden: 18,   out: 1088,   max: 12,   changed: 0 } 10 1 null 3565 {   lost: 0,   off: 0,   ms: 0,   when: 0,   jumps: 0,   turns: 0,   rel: 2,   peak: 21,   clip: 7,   hidden: 6,   out: 761,   max: 6,   changed: 1439 } 
+02 0 null 3260 {   lost: 85,   off: 100,   ms: 718,   when: 2556,   jumps: 8,   turns: 19,   rel: 53,   peak: 421,   clip: 7,   hidden: 0,   out: 625,   max: 0,   changed: 0 } 02 1 null 3260 {   lost: 20,   off: 24,   ms: 300,   when: 1876,   jumps: 2,   turns: 0,   rel: 6,   peak: 24,   clip: 8,   hidden: 30,   out: 549,   max: 22,   changed: 862 } 
+11 0 null 3032 {   lost: 141,   off: 196,   ms: 766,   when: 1025,   jumps: 12,   turns: 3,   rel: 23,   peak: 94,   clip: 0,   hidden: 2,   out: 482,   max: 1,   changed: 0 } 11 1 null 3032 {   lost: 0,   off: 1,   ms: 0,   when: 0,   jumps: 3,   turns: 0,   rel: 5,   peak: 28,   clip: 1,   hidden: 3,   out: 5,   max: 2,   changed: 1640 } 
+09 0 null 1607 {   lost: 148,   off: 179,   ms: 4365,   when: 1509,   jumps: 10,   turns: 3,   rel: 19,   peak: 64,   clip: 1,   hidden: 41,   out: 421,   max: 27,   changed: 0 } 09 1 null 1607 {   lost: 0,   off: 0,   ms: 0,   when: 0,   jumps: 1,   turns: 0,   rel: 8,   peak: 24,   clip: 0,   hidden: 160,   out: 143,   max: 123,   changed: 751 } 
+03 0 null 3970 {   lost: 23,   off: 48,   ms: 335,   when: 3358,   jumps: 1,   turns: 1,   rel: 5,   peak: 100,   clip: 28,   hidden: 35,   out: 565,   max: 11,   changed: 0 } 03 1 null 3970 {   lost: 3,   off: 7,   ms: 73,   when: 722,   jumps: 0,   turns: 0,   rel: 2,   peak: 22,   clip: 1,   hidden: 76,   out: 49,   max: 60,   changed: 1478 } 
+12 0 null 3068 {   lost: 193,   off: 296,   ms: 1480,   when: 1848,   jumps: 5,   turns: 7,   rel: 14,   peak: 92,   clip: 14,   hidden: 13,   out: 1215,   max: 5,   changed: 0 } 12 1 null 3068 {   lost: 0,   off: 0,   ms: 0,   when: 0,   jumps: 6,   turns: 3,   rel: 9,   peak: 92,   clip: 1,   hidden: 18,   out: 356,   max: 14,   changed: 1538 } 
+15 0 null 2597 {   lost: 10,   off: 16,   ms: 275,   when: 1196,   jumps: 17,   turns: 2,   rel: 72,   peak: 196,   clip: 0,   hidden: 8,   out: 114,   max: 8,   changed: 0 } 15 1 null 2597 {   lost: 0,   off: 3,   ms: 0,   when: 0,   jumps: 5,   turns: 0,   rel: 3,   peak: 25,   clip: 0,   hidden: 33,   out: 41,   max: 25,   changed: 578 } 
+14 0 null 347 {   lost: 0,   off: 0,   ms: 0,   when: 0,   jumps: 0,   turns: 0,   rel: 0,   peak: 0,   clip: 0,   hidden: 0,   out: 5,   max: 0,   changed: 0 } 14 1 null 347 {   lost: 0,   off: 0,   ms: 0,   when: 0,   jumps: 0,   turns: 0,   rel: 0,   peak: 0,   clip: 0,   hidden: 0,   out: 0,   max: 0,   changed: 60 } 
+08 0 null 2018 {   lost: 54,   off: 77,   ms: 854,   when: 427,   jumps: 7,   turns: 4,   rel: 8,   peak: 76,   clip: 0,   hidden: 0,   out: 176,   max: 0,   changed: 0 } 08 1 null 2018 {   lost: 52,   off: 61,   ms: 822,   when: 427,   jumps: 5,   turns: 1,   rel: 1,   peak: 68,   clip: 0,   hidden: 0,   out: 116,   max: 0,   changed: 473 } 
+01 0 null 5740 {   lost: 0,   off: 7,   ms: 0,   when: 0,   jumps: 0,   turns: 0,   rel: 5,   peak: 31,   clip: 19,   hidden: 33,   out: 855,   max: 8,   changed: 0 } 01 1 null 5740 {   lost: 0,   off: 0,   ms: 0,   when: 0,   jumps: 0,   turns: 0,   rel: 1,   peak: 21,   clip: 3,   hidden: 18,   out: 122,   max: 14,   changed: 2336 } 
+04 0 null 5740 {   lost: 0,   off: 6,   ms: 0,   when: 0,   jumps: 0,   turns: 0,   rel: 0,   peak: 0,   clip: 4,   hidden: 3,   out: 137,   max: 2,   changed: 0 } 04 1 null 5740 {   lost: 0,   off: 0,   ms: 0,   when: 0,   jumps: 0,   turns: 0,   rel: 0,   peak: 0,   clip: 0,   hidden: 0,   out: 31,   max: 0,   changed: 692 } 
+05 0 null 5740 {   lost: 1,   off: 14,   ms: 17,   when: 1022,   jumps: 1,   turns: 0,   rel: 19,   peak: 38,   clip: 0,   hidden: 10,   out: 188,   max: 6,   changed: 0 } 05 1 null 5740 {   lost: 1,   off: 17,   ms: 17,   when: 1022,   jumps: 1,   turns: 0,   rel: 1,   peak: 38,   clip: 1,   hidden: 6,   out: 86,   max: 3,   changed: 649 } 
+07 0 null 5740 {   lost: 31,   off: 189,   ms: 417,   when: 2455,   jumps: 1,   turns: 0,   rel: 10,   peak: 94,   clip: 0,   hidden: 1,   out: 1791,   max: 1,   changed: 0 } 07 1 null 5740 {   lost: 31,   off: 196,   ms: 417,   when: 2455,   jumps: 0,   turns: 0,   rel: 2,   peak: 21,   clip: 0,   hidden: 88,   out: 1738,   max: 88,   changed: 278 } 
+13 0 1650 5740 {   lost: 188,   off: 352,   ms: 450,   when: 2193,   jumps: 4,   turns: 8,   rel: 52,   peak: 170,   clip: 4,   hidden: 49,   out: 1069,   max: 10,   changed: 0 } 13 1 1650 5740 {   lost: 13,   off: 14,   ms: 100,   when: 2619,   jumps: 0,   turns: 0,   rel: 5,   peak: 22,   clip: 1,   hidden: 229,   out: 179,   max: 55,   changed: 1519 } 
+16 0 null 5740 {   lost: 3,   off: 37,   ms: 33,   when: 2032,   jumps: 1,   turns: 0,   rel: 30,   peak: 93,   clip: 9,   hidden: 15,   out: 881,   max: 7,   changed: 0 } 16 1 null 5740 {   lost: 7,   off: 46,   ms: 67,   when: 2507,   jumps: 0,   turns: 0,   rel: 6,   peak: 22,   clip: 5,   hidden: 5,   out: 773,   max: 1,   changed: 636 } 
+06 0 null 1005 {   lost: 10,   off: 14,   ms: 327,   when: 1638,   jumps: 1,   turns: 1,   rel: 3,   peak: 77,   clip: 0,   hidden: 0,   out: 14,   max: 0,   changed: 0 } 06 1 null 1005 {   lost: 0,   off: 0,   ms: 0,   when: 0,   jumps: 0,   turns: 0,   rel: 0,   peak: 0,   clip: 0,   hidden: 0,   out: 0,   max: 0,   changed: 215 } 
