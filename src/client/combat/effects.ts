@@ -578,7 +578,7 @@ export class Effects {
   private damp() { return Math.max(Number(this.api?.environment.rain.value??0),this.ctx.environment.wetness>.6?.6:0); }
 
   /** `column`: sends up a tall black column, as a burning vehicle does. Left out, everything as large as a burning room does. */
-  ignite(pos: Vec3, size: number, seconds: number, seed: number, column?: boolean, embers=false) {
+  ignite(pos: Vec3, size: number, seconds: number, seed: number, column?: boolean, embers=false, firePower=1) {
     let f: Fire | undefined;
     for (const b of this.fires) {
       if (b.life>0 && (b.pos[0]-pos[0])**2+(b.pos[1]-pos[1])**2+(b.pos[2]-pos[2])**2<.36) { f=b; break; }
@@ -592,6 +592,7 @@ export class Effects {
     }
     f.pos[0]=pos[0]; f.pos[1]=pos[1]; f.pos[2]=pos[2];
     f.size=size;f.column=column??size>=2.5;f.trail=column===undefined;f.embers=embers;f.fade=Math.min(1,seconds);
+    if (f.lamp) f.lamp.firePower=firePower;
     f.life=Math.max(f.life,seconds);
   }
 

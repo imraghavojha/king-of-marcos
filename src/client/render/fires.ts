@@ -2,7 +2,7 @@ import { Color } from 'three/webgpu';
 import { LocalLight } from './lights.ts';
 
 /** One light for everything that burns close together. */
-interface Hearth { light: LocalLight; x: number; y: number; z: number; /** Sum of size squared, what it is moving to and what it is now. */ goal: number; now: number; beat: number }
+interface Hearth { light: LocalLight; x: number; y: number; z: number; /** Sum of size squared, what it is moving to and what it is now. */ goal: number; now: number; extra: number; heat: number; beat: number }
 
 /** Colour of firelight on walls and ground, linear. As a hue of 0xff8030 it was salmon by the time film had shown it. */
 const FLAME = new Color().setRGB(1, 0.3, 0.045);
@@ -39,18 +39,21 @@ export class Hearths {
    */
   update(lights: readonly LocalLight[], sky: number, spared: number, dt: number, time: number, eye?: { x: number; z: number }): readonly LocalLight[] {
     const { all } = this;
-    for (const h of all) h.goal = 0;
+    for (const h of all) h.goal = h.extra = 0;
     for (const light of lights) {
       if (!Hearths.takes(light) || light.candela <= 0) continue;
       const { x, y, z } = light.position, [ox, oz] = this.outward(light), far = light.fire * OUT, a = x + ox * far, b = y + light.fire * 0.35, c = z + oz * far, area = light.fire ** 2 * Math.min(1, (light.fire / WHOLE) ** 2);
       let near = all.find((h) => Math.hypot(h.x - a, h.y - b, h.z - c) < TOGETHER);
       if (!near) {
-        near = { light: new LocalLight({ position: [a, b, c], color: FLAME, candela: 0, radius: 1, shadow: false }), x: a, y: b, z: c, goal: 0, now: 0, beat: Math.random() * 60 };
+        near = { light: new LocalLight({ position: [a, b, c], color: FLAME, candela: 0, radius: 1, shadow: false }), x: a, y: b, z: c, goal: 0, now: 0, extra: 0, heat: 0, beat: Math.random() * 60 };
         all.push(near);
       }
-      // The middle of what burns, by size.
+      // The centre of the light follows the hottest flames. The size still follows the burning area.
       near.goal += area;
-      const share = area / near.goal;
+      // Add only this source's extra power. Its neighbours keep their own strength.
+      const power = Math.max(1, light.firePower);
+      near.extra += area * (power - 1);
+      const share = area * power / (near.goal + near.extra);
       near.x += (a - near.x) * share; near.y += (b - near.y) * share; near.z += (c - near.z) * share;
     }
     // One that is lit already keeps its place a little longer, or two alike would take turns while one walks between them.
@@ -62,12 +65,13 @@ export class Hearths {
     for (let i = all.length - 1; i >= 0; i--) {
       const h = all[i], { light } = h, t = time + h.beat;
       h.now += (h.goal - h.now) * ease;
+      h.heat += ((h.goal > 0 ? h.extra : 0) - h.heat) * ease;
       if (h.goal === 0 && h.now < 0.05) { light.layer = 0; all.splice(i, 1); continue; }
       const p = light.position, follow = 1 - Math.exp(-dt * 3);
       p.set(p.x + (h.x - p.x) * follow, p.y + (h.y - p.y) * follow, p.z + (h.z - p.z) * follow);
       light.fire = Math.sqrt(h.now);
       light.radius = Math.min(FARTHEST, 14 + light.fire * 6);
-      light.candela = h.now * strength * (0.9 + 0.1 * Math.sin(t * 1.7) + 0.09 * Math.sin(t * 3.9 + 1) + 0.06 * Math.sin(t * 8.3) + 0.04 * Math.sin(t * 13.1 + 2));
+      light.candela = (h.now + h.heat) * strength * (0.9 + 0.1 * Math.sin(t * 1.7) + 0.09 * Math.sin(t * 3.9 + 1) + 0.06 * Math.sin(t * 8.3) + 0.04 * Math.sin(t * 13.1 + 2));
     }
     return all.map((h) => h.light);
   }

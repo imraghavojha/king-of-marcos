@@ -32,6 +32,8 @@ export interface LightOptions {
 export class LocalLight {
   readonly position = new THREE.Vector3(); readonly color = new THREE.Color(1, 1, 1); readonly direction = new THREE.Vector3(0, -1, 0);
   candela = 0; radius = 1; fire = 0; wide = 0; angle = Math.PI; softness = 0.3; flicker = 0; spot = false; room: THREE.Box3 | null = null; shadow: boolean | undefined;
+  /** Radiant power per unit of flame area. Does not change flame geometry or shadow radius. */
+  firePower = 1;
   /** Set while it owns a shadow map. */
   layer = 0; matrix: THREE.Matrix4 | null = null; power = 0;
   life = Infinity; age = 0; readonly seed = Math.random() * 100; alive = true;

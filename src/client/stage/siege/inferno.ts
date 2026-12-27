@@ -69,6 +69,10 @@ export class Inferno {
     const flares = f.has('breach/breath') ? Math.max(0, 1 - f.age('breach/breath') / 2.8) : 0;
     if (flares > 0.9 && !this.flared) for (const y of [11, 15, 18]) this.sparks(fx, tower.where('frameHigh', [0, y, 0]), 24, 8);
     this.flared = flares > 0;
+    // Before the roof catches, the hottest hides are the ones beside the bridge.
+    // The light goes out with the falling roof. No boost to the wreck in the street.
+    const hot = Math.min(1, Math.max(0, (this.level - 0.18) / 0.22)) * Math.min(1, Math.max(0, (LANDS - fall) / 2));
+    const crown = Math.min(1, Math.max(0, (this.level - 0.5) / 0.22)), roof = Math.min(1, Math.max(0, (this.level - 0.86) / 0.12));
     const fast = (i: number) => Math.hypot(...rush[i]);
     for (const [i, { part, at, size, from, until = 9, column }] of SPOTS.entries()) {
       const grown = Math.min(1, Math.max(0, (this.level - from) / 0.13)) * Math.min(1, Math.max(0, (until - this.level) / 0.08)) * (over < 0 ? 1 : 0.45 + 0.4 * left); if (grown < 0.08) continue;
@@ -78,7 +82,8 @@ export class Inferno {
       // in two is large enough (1.2 m) for the one fire light that throws shadows, which stands outside: under the wreck it comes in through the gaps. The others are low.
       const wide = over < 0 ? size * grown * (1 + 0.55 * flares) : i % 4 ? 0.42 * (0.4 + 0.6 * left) : left > 0.35 ? 1.25 + 0.35 * left : 0.42;
       if (fast(i) > 6) continue;
-      const p = tower.where(part, at); fx.ignite(p, wide, 0.3, 700 + i, !!column && over < 20);
+      const power = 1 + hot * ((i === 5 || i === 6 ? 19 : 3) * (1 - crown) + 13 * crown + 12 * roof);
+      const p = tower.where(part, at); fx.ignite(p, wide, 0.3, 700 + i, !!column && over < 20, false, power);
     }
     // A flat flame before the lens shows its edge. So none begins within a few metres of it: there the shared flames do the work.
     const eye = ctx.camera.position, close = (p: Vec3, metres: number) => (p[0] - eye.x) ** 2 + (p[1] - eye.y) ** 2 + (p[2] - eye.z) ** 2 < metres * metres;
