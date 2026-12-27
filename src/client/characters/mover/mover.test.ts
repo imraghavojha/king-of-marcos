@@ -337,3 +337,25 @@ test('30 Hz handoffs preserve the drawn pelvis across both sides of the gate', {
     }
   }
 });
+
+test('crouch extends the knees only into available headroom and leaves the soles planted', { skip }, () => {
+  function posed(roof: number) {
+    const { a,s } = fixture();
+    const world = {
+      distance: 0,
+      ray(_x:number,y:number,_z:number,_u:number,v:number,_w:number,max:number) {
+        this.distance = v > .9 ? roof-y : Infinity;
+        return this.distance < max ? 0 : -1;
+      },
+      terrainRay: () => 100, groundHeight: () => 0,
+    };
+    s.state.stance = 'crouch'; s.state.unarmed = true;
+    for(let i=0;i<100;i++) a.update(1/30,s,world as never,null);
+    const p = a.pose.p;
+    assert.ok(Math.min(p[70],p[82])<.035 && Math.min(p[70],p[82])>-.015);
+    return [p[1],p[16]];
+  }
+  const low = posed(1), middle = posed(1.14), open = posed(2);
+  assert.ok(Math.abs(open[0]-low[0]-.15)<.01, JSON.stringify({low,middle,open}));
+  assert.ok(middle[0]>low[0] && middle[0]<open[0] && middle[1]+.185<=1.14);
+});

@@ -327,8 +327,8 @@ export class Mover {
     const inAir = p.stance === 'air';
     if (!this.falling && (!inAir || world)) {
       const landing = action === 'Jump_Land';
-      const l = this.left.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 1) && (!landing || pose.p[70] < .048), inAir, this.stride);
-      const r = this.right.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 2) && (!landing || pose.p[82] < .048), inAir, this.stride);
+      const l = this.left.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 1) && (!landing || pose.p[70] < .048), inAir, this.stride, this.space.lift);
+      const r = this.right.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 2) && (!landing || pose.p[82] < .048), inAir, this.stride, this.space.lift);
       this.lower = ease(this.lower, Math.min(.13, Math.max(l,r)), 32, dt);
       root[1] -= this.lower; a.mountPosition[1] -= this.lower;
       rig.joint(pose, 0); rig.joint(pose, 20); rig.joint(pose, 24);

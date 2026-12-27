@@ -207,3 +207,20 @@ test('restoring a checkpoint lets the same falling tower enter the picture again
   camera.resetImpacts();
   assert.ok(replay(false) > 45);
 });
+
+test('taking aim under a stair keeps a crouched head in view near the wall', () => {
+  const camera = new ChaseCamera(), lens = new Lens(), p = man({ stance:'crouch' });
+  const boxes: Box[] = [[-3,3,.56,1.2,2.6]], w = world(boxes);
+  const walls = w.ray.bind(w);
+  w.ray = function(x,y,z,dx,dy,dz,far) {
+    const hit = walls(x,y,z,dx,dy,dz,far);
+    if (dy > 0 && y < 2.1) w.distance = Math.min(w.distance,(2.1-y)/dy);
+    return hit;
+  };
+  camera.pitch = 0;
+  for(let i=0;i<120;i++) {
+    p.aiming = i>=60;
+    camera.update(1/60,p,p.position,w,lens as unknown as THREE.PerspectiveCamera);
+    if(i>=85)assert.ok(sees(lens,[.08,.97,-.32],boxes),`frame ${i}, lens ${lens.p}`);
+  }
+});

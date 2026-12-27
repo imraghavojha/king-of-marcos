@@ -38,10 +38,10 @@ export class Contact {
     this.offset.fill(0); this.velocity.fill(0);
   }
 
-  update(dt: number, rig: Rig, pose: Pose, at: Vec3, c: number, s: number, world: World | null, down: boolean, airborne = false, stride = 1) {
+  update(dt: number, rig: Rig, pose: Pose, at: Vec3, c: number, s: number, world: World | null, down: boolean, airborne = false, stride = 1, lift = 0) {
     const { p } = pose, i = this.leg, a = (i+2)*3, b = a+3;
     const step = clamp((p[b+2]+.12)*(stride-1),-.15,.15);
-    const x = at[0]+c*p[b]+s*(p[b+2]+step), y = at[1]+p[b+1], z = at[2]+c*(p[b+2]+step)-s*p[b];
+    const x = at[0]+c*p[b]+s*(p[b+2]+step), y = at[1]+p[b+1]-lift, z = at[2]+c*(p[b+2]+step)-s*p[b];
     const ground = (X: number, Z: number) => {
       const h = world?.groundHeight(X, Z, at[1]+.38+(airborne ? Math.max(0,p[b+1]) : 0)) ?? at[1];
       return airborne ? (Number.isFinite(h) ? h : at[1]-.5) : Number.isFinite(h) && h >= at[1]-.26 ? Math.min(h,at[1]+.25) : at[1];
@@ -50,10 +50,10 @@ export class Contact {
     const { offset, velocity, target, foot } = this;
     const footSpeed = Math.hypot(this.previousX-x,this.previousZ-z)/dt;
     this.previousX = x; this.previousZ = z;
-    const flat = p[a+1] < .107 && p[b+1] < .055;
+    const flat = p[a+1]-lift < .107 && p[b+1]-lift < .055;
     const want = !airborne && (down || flat);
     this.age += dt;
-    if (!this.locked && want && ((!this.state && !this.swing) || this.age > .16) && p[b+1] < .07) {
+    if (!this.locked && want && ((!this.state && !this.swing) || this.age > .16) && p[b+1]-lift < .07) {
       this.x = x+offset[0]; this.y = toe+.012; this.z = z+offset[2];
       this.locked = true;
       this.age = this.swing = this.roll = 0;

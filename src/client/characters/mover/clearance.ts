@@ -13,10 +13,12 @@ const previous = new Float32Array(8), q = new Float32Array(4), pole = new Float3
 export class Clearance {
   private fold = [0,0];
   private ceiling = 0;
+  lift = 0;
   private x = 0;
   private z = 0;
 
   step(dt: number, rig: Rig, pose: Pose, s: Shown, world: World | null, c: number, sn: number) {
+    this.lift = 0;
     if (!world?.ray) return;
     const [x,y,z] = s.position, { p, root, local } = pose;
     rig.solve(pose,0,17);
@@ -31,6 +33,19 @@ export class Clearance {
     }
     // Under a stair, a shoulder can meet the underside first. Give both
     // knees the same amount of flex before the shoe targets are solved.
+    // Leave the shoes at the recorded height as the knees extend.
+    // Only stand as high as the lowest of the crown and shoulder probes.
+    if (s.state.stance === 'crouch' && !s.state.floored) {
+      let lift = clamp((-root[1]-.15)*.55,0,.15);
+      for (const i of [15,21,42]) {
+        const reach = p[i+1]+(i===15 ? .19 : .1)-.45;
+        if (world.ray(x+c*p[i]+sn*p[i+2],y+.45,z+c*p[i+2]-sn*p[i],0,1,0,reach+lift) >= 0)
+          lift = Math.min(lift,Math.max(0,world.distance-reach));
+      }
+      root[1] += lift;
+      this.lift = lift;
+      rig.solve(pose,0,17);
+    }
     let drop = 0;
     if (s.state.stance === 'stand' && root[1] > -.16) for (const i of [15,21,42]) {
       const reach = p[i+1] + (i===15 ? .18 : .085) - .55;
