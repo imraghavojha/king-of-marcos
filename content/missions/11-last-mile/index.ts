@@ -106,6 +106,8 @@ export function lastMile(state: Campaign = {}): Mission {
         pressure: street,
         beats: [
           alive('life', life),
+          // Whoever begins here from the checkpoint of an older build has not seen the theft. Without it the truck stands at the Square and nothing ever ends.
+          alive('late', (c) => { if (c.counters.stolen === undefined) { mark(c, 'engine'); theft(c); } }),
           // Whoever rides along has nothing to do but to look round. So they come sooner after each other then.
           alive('drive', locked, flight, barrels, loses, ...wheels, (c) => { const t = truck(c), rides = !!t && ours(c, t); if (rides && mark(c, 'rides')) c.counters['pack/next'] = c.tick + 30; hunted(c, rides ? 16 : 30, 1, 2, ['bed'], rides ? 6 : 3); }),
           { id: 'cars', gap: 1.5, when: (c) => c.elapsed > 1.5 && !driven(c).length, actions: [lines.cars] },

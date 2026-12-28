@@ -78,14 +78,21 @@ export function mayGoUnder(d: Under, x: number, y: number, z: number) {
 }
 /** Metres of water above a point. Less than nothing in the air, and -Infinity where there is no water at all. The one number for the picture and for sound. */
 export const depthAt = (w: MovementWorld, x: number, y: number, z: number) => (w.waterHeight?.(x, z, y) ?? -Infinity) - y;
+/** Keep the whole picture on one side, including the ripples across the lens. Metres. */
+export const LENS_GAP = 0.3;
 /**
  * How far the lens has to go up or down to be on the same side of the surface as the head it follows. `head` is the point beside his
- * shoulder that it turns about, `lens` where it would stand.
+ * shoulder that it turns about, `lens` where it would stand. A swimmer's side is known even while the shoulder changes height.
  */
-export function lensDip(w: MovementWorld, head: Readonly<Vec3>, lens: Readonly<Vec3>) {
-  const level = w.waterHeight?.(head[0], head[2], head[1]) ?? -Infinity;
-  const y = head[1] < level - 0.2 ? Math.min(lens[1], level - 0.2) : head[1] > level + 0.12 ? Math.max(lens[1], level + 0.12) : lens[1];
-  return y === lens[1] || w.blocked?.(lens[0], y - 0.1, lens[2], 0.15, 0.2) ? 0 : y - lens[1];
+export function lensDip(w: MovementWorld, head: Readonly<Vec3>, lens: Readonly<Vec3>, submerged?: boolean) {
+  const [x, y, z] = submerged === undefined ? head : lens;
+  const level = w.waterHeight?.(x, z, y) ?? -Infinity;
+  if (!Number.isFinite(level)) return 0;
+  let target = lens[1];
+  if (submerged !== undefined) target = submerged ? Math.min(target, level - LENS_GAP) : Math.max(target, level + LENS_GAP);
+  else if (y < level - 0.2) target = Math.min(target, level - 0.2);
+  else if (y > level + 0.12) target = Math.max(target, level + 0.12);
+  return target === lens[1] || w.blocked?.(lens[0], target - 0.1, lens[2], 0.15, 0.2) ? 0 : target - lens[1];
 }
 /** 1 with full lungs, 0 when they are empty. `m`: the mission, if it has a `breath` of its own. */
 export const breathOf = (p: PlayerState, m: Waters = {}) => (p.air === undefined ? 1 : p.air / Math.round(30 * (m.breath ?? BREATH)));

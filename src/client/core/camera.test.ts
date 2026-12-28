@@ -224,6 +224,31 @@ test('turning in hip-deep water keeps the lens clear of the surface on its own s
   assert.ok(least >= 0.24, `only ${least.toFixed(3)} m above the surface`);
 });
 
+test('a swimming turn keeps the whole near plane clear and crosses only on a dive or return', async () => {
+  const { World } = await import('../../sim/world.ts'), { installUnder } = await import('../../shared/under.ts');
+  const world = new World(), at: [number, number, number] = [0, 0, 0];
+  world.waterHeight = () => 1.24;
+  installUnder(world, { under: [{ center: at, radius: 40 }] });
+  const chase = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100);
+  let previous = false;
+  for (const stance of ['stand', 'crouch', 'stand', 'mantle']) {
+    const under = stance === 'crouch';
+    const player = { id: 0, position: at, velocity: [0, 0, 0], health: 100, stance,
+      swimming: stance !== 'mantle', under, vehicle: null, aiming: false, weapon: 'knife', motion: newMotion(), yaw: 0 };
+    let crossed = previous === under;
+    previous = under;
+    for (let i = 0; i < 60; i++) {
+      chase.pitch = under ? (i % 12 < 3 ? -1 : 0) : (i < 40 ? 0.085 : 0.43);
+      chase.update(1 / 60, player as never, at, world, lens);
+      const wet = lens.position.y < world.waterHeight(lens.position.x, lens.position.z);
+      if (crossed || i >= 6) assert.equal(wet, under, `wrong side on frame ${i}`);
+      crossed ||= wet === under;
+      const edge = new Vector3(0, wet ? 1 : -1, -1).unproject(lens);
+      assert.ok((edge.y - world.waterHeight(edge.x, edge.z)) * (wet ? -1 : 1) > 0.025, `under=${under}, frame ${i}, near edge ${edge.y}`);
+    }
+  }
+});
+
 test('an abrupt bank behind a wading player raises the lens over several frames', async () => {
   const { World } = await import('../../sim/world.ts'), { installUnder } = await import('../../shared/under.ts');
   for (const hz of [30, 60, 120]) {

@@ -2,7 +2,7 @@ import type * as THREE from 'three/webgpu';
 import { ClimbPlane } from '../characters/players/climb-plane.ts';
 import { rotate } from '../characters/players/maths.ts';
 import { eyeHeight } from '../../shared/movement.ts';
-import { depthAt, lensDip } from '../../shared/under.ts';
+import { depthAt, LENS_GAP, lensDip } from '../../shared/under.ts';
 import { sway } from '../../shared/stunts.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import { ANIMS } from '../../shared/constants.ts';
@@ -424,6 +424,7 @@ export class ChaseCamera {
     // The orbit needs the full recorded turn. Only treat it as an override
     // of a guided impact while he is on his feet: during a catch that would
     // also take away the wide view as the other hand reaches for him.
+    const hadEye = !!this.previousLook;
     let input = this.pushed;
     if (!again) {
       const prev = this.previousLook;
@@ -694,14 +695,25 @@ export class ChaseCamera {
     for (let i = 0; i < 3; i++) { this.position[i] += this.glides[i]; h[i] = this.position[i] - shown[i]; } this.hungAt = this.yaw;
     if (this.apart) { const k = this.apart * this.apart * (3 - 2 * this.apart); for (let i = 0; i < 3; i++) this.position[i] = mix(this.position[i], this.spot[i], k); }
     // Under water with him, and out of it with him. Not a lens that stands apart, or one that a scene has raised above the surface.
+    let swimming = false;
     if (world?.under) {
       const separate = driving || this.apart > 0.3 || (this.guide?.low ?? 0) < 0;
+      // Climbing out clears the swimming flag before the feet leave the water.
+      swimming = !separate && (!!player.swimming || (player.stance === 'mantle' && depthAt(world, ...shown) > 0));
       const previous = this.dip;
-      this.dip = ease(previous, separate ? 0 : lensDip(world, base, this.position), 12, dt);
+      // Easing a swimmer's correction lets a quick turn cross the surface and trigger another plunge.
+      const dip = separate ? 0 : lensDip(world, base, this.position, swimming ? !!player.under : undefined);
+      this.dip = swimming ? dip : ease(previous, dip, 12, dt);
+      // Coming off a boat the lens can still be metres up. Ease the approach while it is clear on the old side,
+      // then cross in one frame. Use the last eye height, so a change of pitch cannot undo the approach.
+      if (swimming && dip && hadEye && !jumped) {
+        const [x, y, z] = this.position, target = y + dip, approach = ease(this.hangs, target, 14, dt);
+        if ((target - approach) * Math.sign(dip) > 2 * LENS_GAP && !world.blocked(x, approach - 0.1, z, 0.15, 0.2)) this.dip = approach - y;
+      }
       // At the edge of the flood the water behind him may be higher than at his shoulder.
       // Lift at up to 2.4 m/s. Even a long frame should add at most 4 cm at the bank.
       // Check the whole rise for headroom before starting it.
-      if (!separate && !player.under && !player.swimming && !player.stunt && !player.aiming && depthAt(world, ...shown) > 0 && depthAt(world, ...base) < -0.12) {
+      if (!separate && !player.under && !swimming && !player.stunt && !player.aiming && depthAt(world, ...shown) > 0 && depthAt(world, ...base) < -0.12) {
         const [x, y, z] = this.position, rise = depthAt(world, x, y, z) + 0.25;
         if (rise > this.dip && rise > 0 && !world.blocked(x, y + rise - 0.1, z, 0.15, 0.2) && solidRay(world, this.position, [0, 1, 0], rise + 0.1, true) >= rise) {
           // His step and the water correction share the same rise budget.
@@ -812,6 +824,8 @@ export class ChaseCamera {
       this.shoulderExtra + Math.max(-36 * dt, Math.min(120 * dt, extra - this.shoulderExtra));
     fov += Math.min(this.shoulderExtra, Math.max(0, WIDEST - fov));
     let near = driving || down || lies || blow || this.apart > 0.05 || !world ? NEAR : Math.min(swims ? NEAR_WATER : Infinity, this.thin(dt, world, player, shown, hand[1] - this.bows, hand[0] + this.glance, fov));
+    // Keep the near plane clear too, including while climbing out. At full tilt a corner reaches further than the centre.
+    if (swimming && world) near = Math.min(near, Math.max(NEAR, 0.6 * Math.abs(depthAt(world, ...this.position))));
     if (world && this.cleans) {
       // What follows is only for the picture: where the lens would stand without it goes on by itself, or one would push the other.
       const eye: Vec3 = [this.position[0], this.position[1], this.position[2]]; this.widened = Math.max(this.widened - 25 * dt, 0); fov = Math.min(Math.max(fov, WIDEST), fov + this.widened); this.wider_ = 0; near = this.began = this.clean(dt, eye, world, near, shown, player, hand[1] - this.bows, hand[0] + this.glance, fov, driving, !driving && (player.aiming || z > 0.05)); near = this.began = this.spares(near, eye, shown, hand[1] - this.bows, hand[0] + this.glance, fov); this.nears(eye, shown, player, driving); if (this.sweeping) near = this.began = this.sweeps(near, eye, world, shown, player, hand[1] - this.bows, hand[0] + this.glance, fov); camera.position.fromArray(eye); this.steady.remember(eye);

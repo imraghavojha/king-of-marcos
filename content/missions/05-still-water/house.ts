@@ -139,10 +139,13 @@ export function over(c: C) {
   const k = c.counters;
   // Not before somebody is under water and cannot see where they come from.
   if (k['house/over'] === undefined && since(c, 'dived/down') < 0) return;
+  const began: Vec3[] = [];
   if (mark(c, 'house/over')) OVER.forEach((legs, i) => {
     // From the end of the round where nobody is looking, and if they look everywhere, out of the fog behind it.
-    const from = unseen(c, [...legs, house(i ? 2 : -1, 0, 62), house(i ? 2 : -1, 0, -62)]), k0 = Math.max(0, legs.indexOf(from)), route = [...legs.slice(k0), ...legs.slice(0, k0)];
+    const from = unseen(c, [...legs, house(i ? 2 : -1, 0, 62), house(i ? 2 : -1, 0, -62)].filter((at) => began.every((b) => flat(at, b) > 9))), k0 = Math.max(0, legs.indexOf(from)), route = [...legs.slice(k0), ...legs.slice(0, k0)];
     if (!legs.includes(from)) route.unshift(from);
+    // The second one never sets out inside the first.
+    began.push(from);
     launch(c, 'over' + i, route[0], Math.atan2(route[0][0] - route[1][0], route[0][2] - route[1][2]), ['lantern', 'lantern'], 'work');
     c.act({ patrol: 'over' + i, route: [...route.slice(1), ...(legs.includes(from) ? [route[0]] : [])], speed: legs.includes(from) ? 1.9 : 3 });
   });
