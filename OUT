@@ -1,0 +1,10 @@
+Machine at 65b6a4e8 of 2026-12-28 09:26, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+FAILS  tests/missions/detours-08.test.ts
+       08-command-performance / bridge — every optional find has a clear way out
+       'ammo at 140.14,-35.29,273.97 cannot be seen from the fork'
+FAILS  tests/missions/quiet-hours.test.ts
+       alone: when the first shot can fall, nobody of theirs is between them and the men, or in the door
+       '5 of 183: mate'
+
+slowest: tests/missions/quiet-hours.test.ts 1009.5 s, tests/missions/top-down-gait.test.ts 256.7 s, tests/missions/life-04.test.ts 249.2 s, tests/missions/horses-firm.test.ts 129.8 s, tests/missions/contact-04.test.ts 114.7 s, tests/missions/office-bench.test.ts 96.9 s
+40 files: 167 pass, 2 fail, 0 skip, in 636 s with 4 at once
