@@ -1,0 +1,46 @@
+Machine at 65b6a4e8 of 2026-12-28 09:26, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+02-toll-road 1 seed 1: 14.5 min in 385 s, 199 cases
+02-toll-road 1 seed 2: 11.8 min in 272 s, 158 cases
+02-toll-road 1 seed 3: 14.2 min in 364 s, 184 cases
+02-toll-road 4 seed 1: 12.3 min in 758 s, 419 cases
+02-toll-road 4 seed 2: 12.9 min in 790 s, 430 cases
+02-toll-road 4 seed 3: 12.5 min in 585 s, 399 cases
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **02-toll-road** | **all** | **95** | 177 | 590 | 1612 | 0 | 6, 78 min |
+| 02 | cars in a wall, house or prop | 32 | 36 | 8 | 8 | | |
+| 02 | people of the stage vanishes in sight | 12 | 12 | 0 | 0 | | |
+| 02 | people of the stage jumps | 9 | 20 | 0 | 0 | | |
+| 02 | soldiers in a wall, house or prop | 8 | 18 | 14 | 14 | | |
+| 02 | horses in a wall, house or prop | 6 | 9 | 0 | 0 | | |
+| 02 | people of the stage in another body | 5 | 27 | 0 | 0 | | |
+| 02 | people of the stage appears in sight | 5 | 5 | 0 | 0 | | |
+| 02 | soldiers in another body | 3 | 15 | 25 | 78 | | |
+| 02 | cars in a moving piece | 3 | 3 | 0 | 0 | | |
+| 02 | cars in another body | 2 | 4 | 13 | 14 | | |
+| 02 | cars jumps | 2 | 4 | 0 | 0 | | |
+| 02 | players in the floor | 2 | 2 | 0 | 0 | | |
+| 02 | players in another body | 2 | 2 | 0 | 0 | | |
+| 02 | players jumps | 1 | 1 | 18 | 18 | | |
+| 02 | soldiers in a moving piece | 1 | 4 | 0 | 0 | | |
+| 02 | horses in another body | 1 | 3 | 1 | 1 | | |
+| 02 | soldiers above the floor | 1 | 1 | 1 | 1 | | |
+| 02 | soldiers turns at once | 0 | 0 | 510 | 1477 | | |
+| 02 | people of the stage in a wall, house or prop | 0 | 8 | 0 | 0 | | |
+| 02 | soldiers jumps | 0 | 2 | 0 | 0 | | |
+| 02 | people of the stage in the floor | 0 | 0 | 0 | 1 | | |
+| 02 | horses in a moving piece | 0 | 1 | 0 | 0 | | |
+
+### 02-toll-road
+1. **somebody of the stage held#** vanishes in sight, act out: 12 cases, 12 severe, 12 of them in sight, in 3 of 6 games. for 0.0 s, 11.2 m from a player at 10:34 (step 19044), 4 players, seed 1. At 2611.3 -32.0 -428.6.
+2. **driven pickup** in a wall, house or prop, act gate, stall: 8 cases, 8 severe, 8 of them in sight, in 1 of 6 games. In kerb, wall or trunk of the ground, 0.25 m for 8.9 s, 0.6 m from a player at 6:41 (step 12058), 4 players, seed 2. At 2534.8 -31.2 -410.1; 2542.8 -31.1 -409.0; 2554.6 -31.1 -407.6.
+3. **somebody of the stage held#** jumps, act gate, out: 8 cases, 8 severe, 8 of them in sight, in 2 of 6 games. 1.76 m for 0.0 s, 2.4 m from a player at 8:34 (step 15447), 4 players, seed 2. At 2537.7 -31.5 -418.0; 2615.2 -18.6 -427.1.
+4. **suburban** in a wall, house or prop, act gate: 10 cases, 10 severe, 7 of them in sight, in 6 of 6 games. In kerb, wall or trunk of the ground, 0.25 m for 19.7 s, 1.6 m from a player at 7:44 (step 13939), 4 players, seed 3. At 2538.6 -31.3 -412.4; 2549.0 -31.2 -411.0.
+5. **somebody of the stage stranded/hides** appears in sight, act strip: 5 cases, 5 severe, 5 of them in sight, in 5 of 6 games. for 0.0 s, 56.3 m from a player at 0:23 (step 693), alone, seed 1. At 2489.9 -26.2 -324.4.
+6. **stables** in a wall, house or prop, act out: 4 cases, 4 severe, 4 of them in sight, in 4 of 6 games. In parked car 2717, 0.63 m for 3.2 s, 51.1 m from a player at 8:15 (step 14852), 4 players, seed 2. At 2746.6 -31.4 -365.5.
+7. **driven pickup** in a wall, house or prop, act ines: 4 cases, 4 severe, 4 of them in sight, in 2 of 6 games. In wall (metalSheet) of 20006, 0.25 m for 9.7 s, 0.6 m from a player at 2:30 (step 4510), alone, seed 3. At 2477.7 -26.4 -306.0.
+8. **director** in another body, act gate: 5 cases, 5 severe, 3 of them in sight, in 3 of 6 games. In car suburban, 1.05 m for 6.3 s, 9.1 m from a player at 7:54 (step 14224), 4 players, seed 1. At 2542.5 -31.2 -411.5. Moved by `src/sim/jobs.ts:172 < src/sim/jobs.ts:160`
+9. **driven sedan** in a wall, house or prop, act gate: 3 cases, 3 severe, 3 of them in sight, in 1 of 6 games. In kerb, wall or trunk of the ground, 0.25 m for 2.8 s, 0.6 m from a player at 6:32 (step 11767), 4 players, seed 2. At 2539.8 -31.2 -409.6.
+10. **sedan** in a wall, house or prop, act stall: 4 cases, 4 severe, 3 of them in sight, in 2 of 6 games. In kerb, wall or trunk of the ground, 0.25 m for 2.2 s, 9.9 m from a player at 8:37 (step 15528), 4 players, seed 1. At 2538.8 -31.3 -410.6.
+
+Ghost trunks left: 0
