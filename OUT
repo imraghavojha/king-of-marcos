@@ -1,0 +1,7 @@
+Machine at 65b6a4e8 of 2026-12-28 09:26, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+FAILS  tests/contact/gate-2.test.ts
+       04-new-year: no class of severe contact in sight above its number
+       'the game did not run: Error: act The bowl, step 12766: undefined undefined was nowhere and has been put back     at Session.step (file:///root/.cache/kom-run/1228-00021018-67015/tree/tests/contact/placed.ts:38:20)     at file:///root/.cache/kom-run/1228-00021018-67015/tree/tools/lab/contact.ts:587:62'
+
+slowest: tests/contact/gate-6.test.ts 614.3 s, tests/contact/gate-2.test.ts 585.2 s
+2 files: 3 pass, 1 fail, 0 skip, in 614 s with 4 at once
