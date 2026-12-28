@@ -1,0 +1,7 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+FAILS  tests/missions/life-12.test.ts
+       chest, spoiled: they set it down before they do anything else, and only then does one run
+       The expression evaluated to a falsy value: assert.ok(spoil(t, 'chest', 0, [0.4, 0, 3.4]))
+
+slowest: tests/missions/top-down-way.test.ts 1003.7 s, tests/missions/turn-13.test.ts 991.2 s, tests/missions/life-12.test.ts 775.7 s, tests/missions/lip-13.test.ts 727.8 s, tests/missions/every-6.test.ts 374.0 s, tests/missions/last-mile.test.ts 214.7 s
+39 files: 211 pass, 1 fail, 0 skip, in 1571 s with 4 at once
