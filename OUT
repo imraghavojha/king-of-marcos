@@ -1,0 +1,46 @@
+Machine at 65b6a4e8 of 2026-12-28 09:26, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+11-last-mile 1 seed 1: 8.7 min in 220 s, 110 cases
+11-last-mile 1 seed 2: 9.8 min in 294 s, 141 cases
+11-last-mile 1 seed 3: 8.8 min in 182 s, 106 cases
+11-last-mile 4 seed 1: 10.6 min in 806 s, 423 cases
+11-last-mile 4 seed 2: 11.4 min in 599 s, 416 cases
+11-last-mile 4 seed 3: 11.0 min in 752 s, 524 cases
+11-last-mile 4 seed 4: 16.0 min in 815 s, 451 cases
+11-last-mile 4 seed 5: 15.1 min in 691 s, 653 cases
+11-last-mile 4 seed 6: 9.6 min in 665 s, 355 cases
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **11-last-mile** | **all** | **77** | 167 | 1450 | 3012 | 0 | 9, 101 min |
+| 11 | horses in another body | 17 | 48 | 3 | 22 | | |
+| 11 | cars in a wall, house or prop | 10 | 10 | 50 | 55 | | |
+| 11 | soldiers in the floor | 7 | 12 | 0 | 0 | | |
+| 11 | soldiers jumps | 7 | 9 | 0 | 0 | | |
+| 11 | soldiers in another body | 6 | 10 | 7 | 15 | | |
+| 11 | soldiers in a wall, house or prop | 6 | 20 | 2 | 3 | | |
+| 11 | players jumps | 4 | 4 | 114 | 114 | | |
+| 11 | horses in a wall, house or prop | 4 | 13 | 2 | 4 | | |
+| 11 | players in a wall, house or prop | 4 | 4 | 1 | 1 | | |
+| 11 | soldiers above the floor | 4 | 5 | 0 | 0 | | |
+| 11 | horses jumps | 3 | 9 | 0 | 0 | | |
+| 11 | people of the stage in another body | 2 | 2 | 0 | 0 | | |
+| 11 | horses in the floor | 1 | 4 | 0 | 0 | | |
+| 11 | people of the stage jumps | 1 | 3 | 0 | 0 | | |
+| 11 | cars jumps | 1 | 3 | 0 | 0 | | |
+| 11 | soldiers turns at once | 0 | 0 | 1149 | 2502 | | |
+| 11 | dogs turns at once | 0 | 0 | 122 | 296 | | |
+| 11 | dogs in a wall, house or prop | 0 | 10 | 0 | 0 | | |
+| 11 | dogs above the floor | 0 | 1 | 0 | 0 | | |
+
+### 11-last-mile
+1. **pack** in another body, act wagons, run, gold, chase: 17 cases, 13 severe, 7 of them in sight, in 4 of 9 games. In rider pack/cavalry, 0.43 m for 3.9 s, 21.2 m from a player at 8:19 (step 14985), 4 players, seed 5. At -1086.3 19.1 20.6; -1064.8 20.6 84.1; -1457.0 25.1 -136.8; -124.8 -30.0 556.1. Moved by `src/sim/army.ts:1687 < src/sim/index.ts:477`
+2. **life/kite** above the floor, act ride, gold: 5 cases, 5 severe, 4 of them in sight, in 2 of 9 games. 2 m above it for 3.9 s, 11.4 m from a player at 8:46 (step 15799), 4 players, seed 6. At -1268.0 23.4 46.0.
+3. **driven sedan** in a wall, house or prop, act run: 4 cases, 4 severe, 4 of them in sight, in 1 of 9 games. In kerb, wall or trunk of the ground, 0.25 m for 24.7 s, 0.6 m from a player at 5:38 (step 10160), 4 players, seed 1. At -818.0 -14.8 476.5.
+4. **director** in another body, act wagons, bed, chase: 12 cases, 9 severe, 4 of them in sight, in 3 of 9 games. In rider director/cavalry, 0.43 m for 8.7 s, 26.7 m from a player at 12:05 (step 21760), 4 players, seed 5. At -1151.6 20.1 7.5; -1110.5 21.1 41.7; -1100.8 20.9 51.5; -1120.2 19.7 11.0. Moved by `src/sim/population.ts:728 < src/sim/population.ts:990`
+5. **players** jumps, act garage: 4 cases, 4 severe, 4 of them in sight, in 1 of 9 games. 749.6 m for 0.0 s, 0 m from a player at 5:11 (step 9330), 4 players, seed 5. At -604.4 13.0 -70.1.
+6. **sim/leaves#** in another body, act garage, run: 16 cases, 13 severe, 3 of them in sight, in 4 of 9 games. In rider sim/leaves54/cavalry, 0.43 m for 15.2 s, 36 m from a player at 3:10 (step 5724), 4 players, seed 6. At -614.3 11.8 -79.5; -630.7 10.0 -104.3; -614.4 11.1 -98.7; -624.4 11.6 -79.1. Moved by `src/sim/herd.ts:149 < src/sim/army.ts:650`
+7. **wall** in the floor, act wagons: 6 cases, 6 severe, 3 of them in sight, in 3 of 9 games. In the floor, 0.92 m for 3.7 s, 20.6 m from a player at 11:50 (step 21313), 4 players, seed 4. At -1119.9 20.0 32.6. Moved by `src/sim/army.ts:713 < src/sim/index.ts:477`
+8. **run/street** in another body, act wagons: 3 cases, 3 severe, 3 of them in sight, in 2 of 9 games. In car sedan, 0.84 m for 0.9 s, 6.3 m from a player at 7:12 (step 12962), 4 players, seed 3. At -1092.8 20.3 45.9; -1085.2 19.1 17.8.
+9. **pack** jumps, act chase, run, bed, gold: 9 cases, 9 severe, 3 of them in sight, in 4 of 9 games. 0.78 m for 0.0 s, 2.1 m from a player at 13:02 (step 23481), 4 players, seed 5. At -112.3 -30.0 551.7; 51.5 -33.8 388.6; -514.3 6.0 -197.2; -526.5 7.3 -182.0. Moved by `content/missions/11-last-mile/reins.ts:168 < content/missions/11-last-mile/reins.ts:176`
+10. **run/street** jumps, act wagons: 3 cases, 3 severe, 3 of them in sight, in 2 of 9 games. 0.7 m for 0.0 s, 3.1 m from a player at 10:26 (step 18783), 4 players, seed 5. At -1090.6 20.4 46.3; -1085.6 19.1 18.4. Moved by `src/sim/army.ts:1687 < src/sim/index.ts:477`
+
+Ghost trunks left: 0
