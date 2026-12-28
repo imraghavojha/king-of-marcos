@@ -1,0 +1,7 @@
+Machine at 65b6a4e8 of 2026-12-28 09:26, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+FAILS  tests/missions/water-drift.test.ts
+       whoever loses his rope to a knife throws his hook, late enough to be seen, and lets go again
+       'he stands still and is not caught'
+
+slowest: tests/missions/life-13.test.ts 660.4 s, tests/missions/wagons-11.test.ts 385.4 s, tests/missions/way-on-11.test.ts 360.1 s, tests/missions/water-drift.test.ts 325.3 s, tests/missions/epiphany-star.test.ts 322.9 s, tests/missions/water-shallows.test.ts 247.7 s
+40 files: 227 pass, 1 fail, 0 skip, in 1059 s with 4 at once
