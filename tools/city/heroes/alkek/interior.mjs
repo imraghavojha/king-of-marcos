@@ -1,3 +1,4 @@
+import { diffuser } from './diffuser.mjs';
 import { dress } from './decor.mjs';
 import * as T from 'three/webgpu';
 import {markStatic,nits,render,surface} from '../../../../src/client/render/api.ts';
@@ -28,6 +29,10 @@ function lighting(ctx,info,fixtures){
   mat.emissiveNode=nits(0xfff8ed,1740);
   const lenses=instances(ctx.scene,new T.PlaneGeometry(),mat,lights.length);
   const cases=instances(ctx.scene,new T.BoxGeometry(),matte(0xb1b1a9),lights.length);
+  if(info.slug==='lbj-center'){
+    cases.material.color.set(0xffffff);
+    cases.material.map=diffuser(cases.geometry);
+  }
   const garage=info.slug==='lbj-garage',limit=garage?32:ctx.tier==='low'?100:162;
   for(const [x,y,z,cd] of lights){
     const strip=cd===1810;
@@ -63,6 +68,7 @@ function lighting(ctx,info,fixtures){
     update();
   },dispose(){
     for(const l of available)l.remove();
+    cases.material.map?.dispose();
     for(const m of [lenses,cases]){ctx.scene.remove(m);m.dispose();m.geometry.dispose();m.material.dispose();}
   }};
 }

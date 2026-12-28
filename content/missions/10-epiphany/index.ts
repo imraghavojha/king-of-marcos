@@ -266,7 +266,8 @@ export default {
     ...three,
     {
       id: 'wire',
-      goal: 'Keep the stairs clear',
+      // Her stairs mean nothing to somebody who still stands three doors away. Until he is with her it is the way back to her, and nobody comes before that.
+      goal: 'Return to lit window',
       quiet: true,
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
       enter: 'done',
@@ -275,7 +276,12 @@ export default {
         ...square,
         alive('before', (c) => before(c, 3)),
         // It begins when somebody is with her.
-        alive('wire', (c) => { if (c.counters.wire !== undefined || withHer(c, 5)) list.wire(c); }),
+        alive('wire', (c) => {
+          if (c.counters.wire === undefined && !withHer(c, 5)) return;
+          list.wire(c);
+          const { objective } = host(c).s;
+          if (objective?.id === 'wire') objective.goal = 'Keep the stairs clear';
+        }),
       ],
       nudge: (c) => c.counters.wire === undefined && !withHer(c, 5) && list.count(c) >= list.NEEDED ? [lines.light] : [],
       done: (c) => c.id === 'wire' && list.wired(c) >= list.wires(c),

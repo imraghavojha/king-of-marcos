@@ -90,7 +90,7 @@ export class Flames {
       const through = dustLeftAt(from.add(second.x.min(second.y).min(second.z)).mul(0.5)).toConst();
       const left = float(1).toVar(), light = vec3(0).toVar(), before = float(-9).toVar(), wide = window.select(0.62, half).toConst(), seed = at.w;
       // A small one is no danger to the picture. It stays whole nearer to the lens.
-      const near = window.select(1, smoothstep(0.15, 0.9, half).mul(0.65).add(0.35)).toConst();
+      const near = window.select(1, smoothstep(0.4, 1.5, half).mul(0.65).add(0.35)).toConst();
       // It gets air from all sides: hardly any soot, a body that narrows to its tip, yellow right through. Only from the size of a car on does it burn like oil.
       const oily = window.select(1, smoothstep(0.7, 1.5, half)).toConst();
       const blow = local(vec3(environment.wind.x, 0, environment.wind.z)).xz.mul(0.045).toConst();

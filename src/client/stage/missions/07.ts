@@ -63,10 +63,11 @@ function dam(f: Frame) {
   }
   if (age > 2.6) return;
   // Two fire baskets on it. They are what one sees from the lawn, ninety metres away.
+  // At the edge over the water: in the middle a rider who comes along the planks went through them.
   for (const [k, x] of [458.2, 470.4].entries()) {
     if (age > 0.4 + k * 0.6) continue;
-    f.put('basket' + k, 'fireBasket', [x, crownY, damZ - 0.35], { far: 210 });
-    f.put('basketBlaze' + k, 'torchFire', [x, crownY + 1.12, damZ - 0.35], { size: f.is('drum') ? 0.8 : 1.35, far: 260 });
+    f.put('basket' + k, 'fireBasket', [x, crownY, damZ + 0.42], { far: 210 });
+    f.put('basketBlaze' + k, 'torchFire', [x, crownY + 1.12, damZ + 0.42], { size: f.is('drum') ? 0.8 : 1.35, far: 260 });
     f.light('basketFire' + k, [x, crownY + 2.1, damZ + 0.4], (f.is('drum') ? 1500 : 3000) * flicker(f, k), 22, FIRE, 210);
   }
   // It leaks from the first look at it, long before anybody says a word: a jet out of every seam, at the height the river stands behind it, and the

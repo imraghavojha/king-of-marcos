@@ -136,7 +136,8 @@ export function lastMile(state: Campaign = {}): Mission {
         region: ['before', 'hillside'],
         enter: 'done',
         beacon: (c) => toward(c, 'before'),
-        arrive: [cue('truck/ours'), { weather: 'clear', hour: 16.4 }],
+        // Whoever goes on here from an older checkpoint has skipped the theft and the garage, and with them the key.
+        arrive: [{ throttle: 'truck', enabled: true }, cue('truck/ours'), { weather: 'clear', hour: 16.4 }],
         pressure: street,
         beats: [alive('life', life), alive('drive', back, (c) => { if (c.elapsed < 0.1) rested(c, 75); }, guest, ...wheels, spareBed, homeHunt, halted, saves, (c) => together(c, false), wall)],
         // Twice is a hint. The third time it is a parrot, and from another man's saddle it is a joke at her cost.

@@ -57,8 +57,8 @@ export const QUALITY: Record<TierName, Quality> = {
     cloudSize: 1024, cloudSteps: 56, bloomStart: 1, bloomLevels: 6, settleOcclusion: true, coverTaps: [3, 4], skyEvery: 1, decals: 4096, rain: 7000, maxLights: 256, lampShadows: { count: 2, size: 768 },
   },
   high: {
-    // Side by side at full size nobody tells 1600x1000 from 1920x1200, and the first fight outside runs 41 instead of 33 pictures a second. The floor stays where it was.
-    internalPixels: 1600 * 1000, outputPixels: 2880 * 1800, minScale: 0.78, gpuBudgetMs: 13.5,
+    // Side by side at full size nobody tells 1600x1000 from 1920x1200, nor 1408x880 from 1600x1000 (28 December, indoors, standing and moving; not compared outdoors), which runs 39 instead of 34 pictures a second in the opening of mission 1. The floor stays where it was, at 1248 pixels across.
+    internalPixels: 1408 * 880, outputPixels: 2880 * 1800, minScale: 0.886, gpuBudgetMs: 13.5,
     cascades: [{ half: 12, every: 1 }, { half: 40, every: 1 }, { half: 130, every: 2 }, { half: 420, every: 4 }],
     shadowSize: 2048, shadowTaps: 8, softShadows: true, contactShadows: true, coverSize: 1024,
     aoSlices: 2, aoSteps: 5, bounce: true, reflectionSteps: 20, shaftSteps: 16, columnSteps: 18, motionBlurTaps: 8,

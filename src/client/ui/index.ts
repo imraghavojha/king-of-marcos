@@ -39,7 +39,7 @@ const DEATH = ANIMS.indexOf('death');
 export function create(): ClientModule {
   const cross = el('div', 'cross', el('i'), el('i'), el('i'), el('i')), ticks = [...cross.children] as HTMLElement[];
   const clip = document.createTextNode(''), spare = el('small'), ammo = el('div', 'ammo', clip, spare);
-  const hurt = el('div', 'hurt'), goal = el('div', 'goal'), mark = el('div', 'mark'), line = el('div', 'line');
+  const hurt = el('div', 'hurt'), goal = el('div', 'goal'), metres = el('b'), mark = el('div', 'mark', metres), line = el('div', 'line');
   const act = document.createTextNode(''), useKey = el('kbd', '', 'E'), tossKey = el('kbd', '', 'G'), key = el('div', 'key', useKey, act), toss = el('div', 'key toss', tossKey, 'Throw');
   const pack = pockets(), bagKey = el('kbd', '', 'B'), bagHint = el('span', 'bagHint', bagKey, ' Bag');
   toss.append(bagHint);
@@ -55,6 +55,8 @@ export function create(): ClientModule {
   // Quiet Hours gives the player a neighbour instead of a compass.
   // Each local player may lose sight of them independently of the crew.
   let progressTick = -1, best = Infinity, x = 0, z = 0, lastTask = '';
+  /** How near he has been to the goal, since when he is no nearer, and how often that has been said to him. */
+  let nearest = Infinity, stood = 0, reminded = 0, shownAway = -1;
   let goalUntil = 0, lineUntil = 0, shownGoal = '', shownAmmo = '', gap = 0, damage = 0, worn = 0, beat = 0, armedUntil = 0, checked = 0, held: unknown, tossUntil = 0, said = '', saidAt = 0, heard = 0;
 
   /** Screen position in pixels, or null behind the camera. */
@@ -159,7 +161,7 @@ export function create(): ClientModule {
       // The two phases of the bench conversation share a single instruction.
       const words = ctx.level?.mission.id === '14-office-hours' && (goalText === 'Answer him' || goalText === 'Nod, or shake')
         ? 'Nod or shake your head' : goalText;
-      if (id + words !== shownGoal) { shownGoal = id + words; goalUntil = words ? now + 4000 : 0; }
+      if (id + words !== shownGoal) { shownGoal = id + words; goalUntil = words ? now + 4000 : 0; nearest = Infinity; reminded = 0; }
       // Steps of the older missions have no goal of their own. They show only to someone who asks.
       const target = objective?.target, away = target ? Math.hypot(target[0] - me.position[0], target[1] - me.position[1], target[2] - me.position[2]) : 0;
       const guided = ctx.level?.mission.id === '01-quiet-hours';
@@ -180,7 +182,12 @@ export function create(): ClientModule {
         words || ((asking || pad.asks) && !objective?.act ? id : '');
       goal.classList.toggle('on', guided ? lost || asking || pad.asks : asking || pad.asks || now < goalUntil);
       const above = target ? target[1] - me.position[1] : 0, flat = target ? Math.hypot(target[0] - me.position[0], target[2] - me.position[2]) : 0;
-      place(mark, !guided && target && away > 5 && (asking || pad.asks || now < goalUntil) ? edge(ctx, target[0], target[1] + 1.6, target[2]) : null);
+      // Somebody who comes no nearer for a while, and is not being hit, is told once more where it is. Each time he waits longer for it.
+      if (away < nearest - 4 || now < goalUntil || damage > 0.05 || me.vehicle !== null || ctx.film?.holds) { stood = now; if (away < nearest - 4) { nearest = target ? away : Infinity; reminded = 0; } }
+      else if (!guided && words && away > 12 && now - stood > 20000 * (1 + reminded)) { reminded++; goalUntil = now + 4000; }
+      if (target && Math.round(away) !== shownAway) metres.textContent = `${shownAway = Math.round(away)} m`;
+      // The mark stays three seconds longer than the words: by then he has turned round to it.
+      place(mark, !guided && target && away > 5 && (asking || pad.asks || now < goalUntil + 3000) ? edge(ctx, target[0], target[1] + 1.6, target[2]) : null);
       mark.dataset.way = flat < 14 && above > 2.6 ? 'up' : flat < 14 && above < -2.6 ? 'down' : '';
       if (now > lineUntil) line.classList.remove('on');
 

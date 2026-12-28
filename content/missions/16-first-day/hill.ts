@@ -1,5 +1,7 @@
+import { ANIMS } from '../../../src/shared/constants.ts';
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import { pose } from '../../../src/sim/roles.ts';
+import { shift } from '../../../src/sim/space.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { hour, slots, still } from './night.ts';
 import { lines } from './lines.ts';
@@ -27,6 +29,38 @@ function calm(c: C) {
   const g = host(c), a = g.s.army, v = a.view;
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && !a.boss[i]) kneel(c, i);
   g.s.missiles = g.s.missiles.filter((m) => !m.enemy);
+}
+const WALK = ANIMS.indexOf('walk');
+/** Who kneels nearer than this in front of a player gets up, steps out of his way and kneels again, at a slow walk. */
+const ASIDE = 1.7, STEP = 1.5 / 30;
+/**
+ * Those who had come down to fight knelt where they stood, in a ring round him and across the whole flight of steps. Nobody could get
+ * through between them without fighting all of them again. Now they let him pass.
+ */
+function letPass(c: C) {
+  const g = host(c), a = g.s.army, v = a.view, { counters } = c;
+  for (let i = 0; i < v.count; i++) {
+    if (!(a.hp[i] > 0) || !v.pose[i] || a.thrown[i] || a.deck[i] || v.engine[i] || a.boss[i]) continue;
+    let moved = false;
+    for (const p of c.players) {
+      const x = v.x[i] - p.position[0], z = v.z[i] - p.position[2], d = Math.hypot(x, z);
+      if (!(p.health > 0) || d > ASIDE || Math.abs(v.y[i] - p.position[1]) > 1.4) continue;
+      const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), ahead = x * fx + z * fz;
+      if (ahead < -0.2) continue;
+      // To the side he is on already, and a little away from the player.
+      const beside = z * fx - x * fz, side = Math.abs(beside) > 0.05 ? Math.sign(beside) : v.id[i] % 2 ? 1 : -1, r = d || 1;
+      let X = -fz * side * 0.85 + (x / r) * 0.35, Z = fx * side * 0.85 + (z / r) * 0.35;
+      const n = Math.hypot(X, Z) || 1;
+      X /= n; Z /= n;
+      if (shift(g, i, X * STEP, Z * STEP) || shift(g, i, fx * STEP, fz * STEP)) {
+        v.yaw[i] = Math.atan2(-X, -Z);
+        moved = true;
+      }
+      break;
+    }
+    if (moved) { v.anim[i] = WALK; v.phase[i] = (v.phase[i] + 0.014) % 1; counters['aside/' + i] = c.tick; }
+    else if (v.anim[i] === WALK && c.tick - (counters['aside/' + i] ?? -99) > 8) kneel(c, i);
+  }
 }
 /** The host on the hill. It has stopped looking at the players, and what it does next is up to them. */
 export function hill(c: C) {
@@ -72,6 +106,7 @@ export function hill(c: C) {
     }
   }
   if (!peace) return;
+  letPass(c);
   if (counters.fired !== undefined && c.remaining()) calm(c);
   if (c.tick % 4) return;
   for (const i of slots(c, 'hill')) {

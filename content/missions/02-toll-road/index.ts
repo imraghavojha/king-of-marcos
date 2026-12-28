@@ -553,7 +553,9 @@ export default {
         { id: 'behind', when: (c) => since(c, 'cart/there') > 3 && (crew(c, [], [send(['levy', 'manAtArms', 'levy', 'crossbowman'], 'washer', 'rush')]), true), actions: [] },
         { id: 'all', gap: 1, when: ready, actions: [lines.batteriesIn] },
       ],
-      nudge: (c) => (there(c) ? [] : [lines.idleCart]),
+      // The idle timer can fire while Walt is already pulling. The cart's old
+      // position by the fence stops being a useful direction once anyone finds it.
+      nudge: (c) => (there(c) || c.counters['cart/grip'] !== undefined || c.counters['cart/moves'] !== undefined || c.counters['cart/walt'] !== undefined ? [] : [lines.idleCart]),
       done: ready,
     },
     {

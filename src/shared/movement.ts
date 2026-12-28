@@ -119,8 +119,20 @@ export function eyeHeight(p: PlayerState) {
 
 const spokes = Array.from({ length: 32 }, (_, j) => [Math.cos((j * Math.PI) / 16), Math.sin((j * Math.PI) / 16)]);
 const rings = [0.04, 0.09, 0.17, 0.27, 0.39, 0.54, 0.72, 0.95, 1.23, 1.54, 1.9, 2.3, 2.8, 3.4, 4.2, 5.2, 6.5, 8];
+/** Half the width of a crack his boots go over: opposite sides, along four lines. */
+const CRACK = 0.12, ACROSS = [[CRACK, 0], [0, CRACK], [CRACK * 0.71, CRACK * 0.71], [CRACK * 0.71, -CRACK * 0.71]] as const;
 export function support(w: MovementWorld, x: number, z: number, limit: number) {
-  const h = w.groundHeight(x, z, limit);
+  let h = w.groundHeight(x, z, limit);
+  // Where two blocks of a grandstand meet at an angle there is a slit of some centimetres between their floors, and a point falls through it
+  // (Mission 4, eight metres). With floor to the left and to the right of a crack narrower than a foot he stands on it.
+  if (h < limit - 1.5) for (const [a, b] of ACROSS) {
+    const one = w.groundHeight(x + a, z + b, limit);
+    if (one < limit - 1) continue;
+    const other = w.groundHeight(x - a, z - b, limit);
+    if (other < limit - 1) continue;
+    h = Math.min(one, other);
+    break;
+  }
   return w.vehicleTop ? Math.max(h, w.vehicleTop(x, z, limit)) : h;
 }
 

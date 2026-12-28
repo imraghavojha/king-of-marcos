@@ -68,7 +68,7 @@ const exits = ['southOut', 'eastOut', 'westOut'] as const;
 function nearestExit(ctx: MissionContext) {
   // First the people, then the door.
   const them = waiting(ctx);
-  if (them) return them;
+  if (them) return inward(ctx, them) ?? them;
   const p = ctx.players.find((q) => q.health > 0 && !outside(q.position)) ?? ctx.players[0];
   if (!p) return 'southOut';
   const far = (name: (typeof exits)[number]) => {
@@ -78,6 +78,14 @@ function nearestExit(ctx: MissionContext) {
   };
   const out = exits.reduce((a, b) => (far(b) < far(a) - 12 ? b : a));
   return out === 'eastOut' ? (through(p.position) ?? out) : out;
+}
+/** They wait under the east stand. A light straight through it led people up the steps, to stand eight metres above it: from the field the way in is the tunnel. */
+function inward(ctx: MissionContext, them: Vec3): Vec3 | null {
+  const p = ctx.players.find((q) => q.health > 0) ?? ctx.players[0], [a, , b] = local(them);
+  if (!p || a < 51 || a > 73.4 || b < 0 || b > 48 || outside(p.position)) return null;
+  const [x, y, z] = local(p.position);
+  if (y > 3 || x < 43 || (x < 51 && (z < 44.5 || z > 47.5))) return bowl(43.5, 46, 0.2);
+  return z > 44.5 && z < 47.5 && x < 58.6 ? bowl(60.5, 45.8, 0.6) : null;
 }
 /** Under the east stand the door is behind two walls, and the only gap in the second one is at its north end. One corner after another. */
 function through(at: Vec3): Vec3 | null {

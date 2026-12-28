@@ -100,7 +100,9 @@ export async function installProps(ctx, panels) {
   const sites = {};
   // A trial build often has as many panels as the published one. `trial` in the address asks for the newest list.
   const trial = new URLSearchParams(globalThis.location?.search ?? '').has('trial') ? -1 : 1;
-  for (const [path, s] of Object.entries(built).sort(([a], [b]) => trial * (Number(b.includes('.live.')) - Number(a.includes('.live.'))))) if ((s.panels === undefined || panels[s.slug] === s.panels) && !sites[s.slug]) sites[s.slug] = s;  // without `panels`: things in the open that belong to no building
+  for (const [path, s] of Object.entries(built).sort(([a], [b]) => trial * (Number(b.includes('.live.')) - Number(a.includes('.live.'))))) if (!s.into && (s.panels === undefined || panels[s.slug] === s.panels) && !sites[s.slug]) sites[s.slug] = s;  // without `panels`: things in the open that belong to no building
+  // A list with `into` has no place of its own: its rows join the rooms of a block, if that is the build they were made for.
+  for (const list of Object.values(built)) for (const [slug, more] of Object.entries(list.into ?? {})) if (sites[slug]?.panels === more.panels) sites[slug] = { ...sites[slug], props: [...sites[slug].props.filter((r) => !more.without.some(([name, cell]) => r[0] === name && r[10] === cell)), ...more.props] };
   const slugs = Object.keys(sites);
   // Never silently: without this the rooms stand empty, and a film of them looks as if nobody had furnished them.
   const missing = !library ? 'library.json' : Object.keys(files).length < 3 ? 'library.bin, colour.bin or surface.bin' : '';
@@ -115,7 +117,9 @@ export async function installProps(ctx, panels) {
   for (const [path, site] of Object.entries(sites)) {
     if (!slugs.includes(site.slug)) continue;
     const rooms = new Map();
-    for (const [name, x, y, z, turn, rx, ry, scale, tone, panel, cell, depth, set] of site.props) {
+    for (const [as, x, foot, z, turn, rx, ry, scale, tone, panel, cell, depth, set] of site.props) {
+      // An oval frame with nothing in it was a black ring on the wall. A framed picture hangs there instead; its foot is the floor.
+      const empty = as === 'hanging_picture_frame_03', name = empty ? 'framed_plants' : as, y = empty ? foot - 1.4 : foot;
       if (!reach[depth]) continue;
       const soft = library.models[name]?.mark, key = `${site.slug}/${cell}/${depth}/${set ?? ''}${soft ? '/marks' : ''}`;
       if (!rooms.has(key)) rooms.set(key, { key, slug: site.slug, depth, set, soft, items: [], box: new THREE.Box3(), room: site.rooms?.[cell], mesh: null, near: false });

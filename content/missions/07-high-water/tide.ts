@@ -220,6 +220,8 @@ export const ROOF: Vec3[] = SCREENS.map((at) => behind(at, WINDS));
 /** Seconds behind it after each bolt. */
 const DUCKS = 1.7;
 const BOLTS = 9;
+/** From here on the door is out from under the branch. Any later, and the bank is between him and them before a single bolt of his has counted. */
+const PAST = TREE.over - 2.6;
 /** While this is so his bolts count, lake.ts. */
 export const believes = (c: C) => since(c, 'raft/shoots') >= 0 && since(c, 'raft/enough') < 0;
 /**
@@ -231,7 +233,7 @@ function aims(c: C, e: { id: number; origin: Vec3; velocity: Vec3 }, k: number, 
   const g = host(c), missile = g.s.missiles.find((o) => o.id === e.id), p = on.length ? [...on].sort((q, r) => flat(q.position, e.origin) - flat(r.position, e.origin))[k % on.length] : undefined;
   if (!missile) return;
   // Nobody on it: he shoots at the door and not at heads in the water. Whoever has fallen in has enough to do.
-  const at = p?.position ?? door(age), speed = Math.hypot(...e.velocity), t = flat(at, e.origin) / speed, a = door(age), b = door(age + t), wide = !p || k % 3 === 1 || p.health < 45 || (age + t > TREE.at + 2.5 && age + t < TREE.over - 1) ? 1 : 0;
+  const at = p?.position ?? door(age), speed = Math.hypot(...e.velocity), t = flat(at, e.origin) / speed, a = door(age), b = door(age + t), wide = !p || k % 3 === 1 || p.health < 45 || (age + t > TREE.at + 2.5 && age + t < PAST) ? 1 : 0;
   // He gives whoever walks half the lead they need. Whoever turns round is missed.
   const own = !wide && p ? p.velocity : [0, 0, 0];
   const to: Vec3 = [at[0] + b[0] - a[0] + wide + own[0] * t * 0.5, at[1] + (wide ? 0.05 : p?.stance === 'crouch' ? 0.75 : 1.15), at[2] + b[2] - a[2] + 0.6 * wide + own[2] * t * 0.5];

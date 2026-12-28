@@ -405,7 +405,8 @@ function finished(ctx: MissionContext, round: number): boolean {
     return since(ctx, 'r2/w1') > 7 && ctx.alive('r2') === 0;
   }
   if (round === 3) {
-    if (t > 24 && mark(ctx, 'r3/b')) letIn(ctx, 'r3/b');
+    // The Guild has forty metres to walk from its gate. The climbers run ahead of it, so that somebody comes at him while the tower still rolls.
+    if (t > 3 && mark(ctx, 'r3/b')) letIn(ctx, 'r3/b');
     // Nobody else is let in while the ring is still full of them.
     if (t > 50 && ctx.alive('r3') < 6 + 2 * ctx.players.length && mark(ctx, 'r3/c')) letIn(ctx, 'r3/c');
     if (due(ctx, 'said/foot', 'tower/there', 1.5) && ctx.alive('tower')) say(ctx, lines.foot);

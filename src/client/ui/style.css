@@ -13,10 +13,14 @@
 .hurt { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 68%, rgb(150 8 4 / .3) 86%, rgb(150 8 4 / .8) 112%); }
 .goal { position: absolute; left: 36px; bottom: 32px; font-size: 24px; font-weight: 650; opacity: 0; transition: opacity .5s; }
 .goal.on { opacity: 1; }
-.mark { position: absolute; width: 9px; height: 9px; margin: -5px; background: var(--paper); transform: rotate(45deg); box-shadow: 0 0 4px rgb(0 0 0 / .8); }
-.mark::after { position: absolute; left: 50%; font-size: 15px; line-height: 1; transform: translate(-50%, 0) rotate(-45deg); }
-.mark[data-way=up]::after { content: '▲'; top: -20px; left: -10px; }
-.mark[data-way=down]::after { content: '▼'; top: 14px; left: 20px; }
+.mark { position: absolute; width: 0; height: 0; font-size: 15px; font-weight: 650; line-height: 1; font-variant-numeric: tabular-nums; }
+.mark::before { content: ''; position: absolute; width: 15px; height: 15px; margin: -8px; background: var(--paper); border: 1.5px solid rgb(0 0 0 / .55); box-sizing: border-box; transform: rotate(45deg); box-shadow: 0 0 7px rgb(0 0 0 / .7); animation: here 1.5s ease-in-out infinite alternate; }
+.mark b { position: absolute; top: 17px; left: 0; transform: translateX(-50%); font-weight: inherit; white-space: nowrap; }
+.mark::after { position: absolute; left: 0; transform: translateX(-50%); }
+.mark[data-way=up]::after { content: '▲'; top: -29px; }
+.mark[data-way=down]::after { content: '▼'; top: 35px; }
+@keyframes here { to { transform: rotate(45deg) scale(1.28); } }
+@media (prefers-reduced-motion: reduce) { .mark::before { animation: none; } }
 .blow { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; }
 .blow::before { content: ''; position: absolute; width: 260px; height: 260px; margin: -130px; border-radius: 50%; border: 7px solid transparent; border-top-color: rgb(196 40 24 / .9); box-sizing: border-box; -webkit-mask: linear-gradient(#000 22%, transparent 34%); mask: linear-gradient(#000 22%, transparent 34%); }
 .line { position: absolute; bottom: 13%; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(34em, 86vw); text-align: center; text-wrap: balance; font-size: 21px; opacity: 0; transition: opacity .2s; }

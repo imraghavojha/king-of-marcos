@@ -329,7 +329,8 @@ export default {
       enter: 'done',
       beacon: (c) => (pushing(c) ? host(c).s.props.find((p) => p.id === 'push')!.position : unseen(c) ?? 'van'),
       // On the bank above the lane. The van stays in view on the way back.
-      arrive: [{ director: false }, cue('lane/roll'), { reward: 'ammo', at: [2686, -33.37, -368] }],
+      // One box where he comes out, or the whole way there is made with an empty gun.
+      arrive: [{ director: false }, cue('lane/roll'), { reward: 'ammo', at: [2686, -33.37, -368] }, { reward: 'ammo', at: 'behind' }],
       population: [
         { id: 'pickets', kind: 'guard', pastime: true, at: 'station', count: [2, 3, 4, 5], units: ['spearman', 'levy'] },
       ],

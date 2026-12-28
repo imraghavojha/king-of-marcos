@@ -116,7 +116,9 @@ export async function run(params: URLSearchParams) {
 
   async function start() {
     const requested = pickTier(params.get('tier') ?? (wantsLean(params) ? 'low' : null)), lean = chooseLean(params, requested);
-    const renderer = lean ? standIn(canvas) : new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: params.has('webgl') });
+    // Without a graphics driver some computers offer WebGPU drawn by the processor, a picture every few seconds. WebGL on their real card is the better way then.
+    const drawnByProcessor = !lean && !!(await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null))?.info?.isFallbackAdapter;
+    const renderer = lean ? standIn(canvas) : new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: drawnByProcessor || params.has('webgl') });
     const [assets] = await Promise.all([openAssets(requested, params), renderer.init()]);
     const tier = 'tier' in assets ? assets.tier : requested;
     // A browser that has the whole game opens its own copy, and without this it would play that one for ever. Once per build, so nothing can go round in circles.

@@ -124,6 +124,10 @@ const FREED = 0.3;
 const NOD = 0.6;
 /** Metres from his eyes down to his chest, and how far under the middle that may be then, of half the picture's height. */
 const CHEST = 0.35, LOWEST = 0.85;
+/** Where his head may be at most when he is on his feet and does not aim, as shares of half the width and half the height of the picture, and radians the picture turns after him at most for that. */
+const HOLDS = [0.84, 0.72] as const, HELD = 0.7;
+/** Aiming: how far under the middle of the picture a raised lens may leave his head, as a share of half its height. */
+const SIGHTS = 0.62;
 /** Metres behind his shoulder. Less, and the lens is in his neck and he is taken out of the picture (`SELF` in near.ts): then a cut is better after all. */
 const NECK = 0.5;
 /** Metres it may stand elsewhere from one picture to the next. More than that, and it glides, unless it cuts. */
@@ -484,7 +488,7 @@ export class ChaseCamera {
     // He stops aiming with a wall at his back: the lens stays at his shoulder until he moves or turns. On its way to the middle he would cross the picture for a moment, half gone.
     if (!player.aiming && this.aimed && !driving && !down && this.tight > 0.5 && this.back < 1.1) { this.cramped = true; this.crampedAt = [shown[0], shown[2], this.yaw, 0]; this.steep = 0; this.going = null; }
     // The picture looks past the hand and he begins to aim: the hand takes over what the picture shows, so that the crosshair stays on what it was on.
-    if (player.aiming && !this.aimed && (this.glance || this.bows)) { const bows = this.bows - this.nod; this.fallen.handed(this.glance); this.yaw += this.glance; this.bent += this.glance; this.round = wrap(this.round - this.glance); this.pitch -= bows; this.raise -= bows; this.glance = this.bows = 0; this.going = null; } this.aimed = player.aiming;
+    if (player.aiming && !this.aimed && (this.glance || this.bows)) { const bows = this.bows - this.nod + this.holds[1]; this.holds[0] = 0; this.fallen.handed(this.glance); this.yaw += this.glance; this.bent += this.glance; this.round = wrap(this.round - this.glance); this.pitch -= bows; this.raise -= bows; this.glance = this.bows = 0; this.going = null; } this.aimed = player.aiming;
     this.moves(dt, player);
     const yaw = this.round + this.yaw + this.swing[0] + this.kick[0] - cant * punch * 0.4 + jolt * (Math.sin(t) + Math.sin(t * 2.3 + 1)) * 0.5;
     let pitch = -this.raise + this.pitch - this.lifted + this.swing[1] + this.kick[1] + climb * punch + jolt * (Math.sin(t * 1.3 + 2) + Math.sin(t * 2.9)) * 0.5;
@@ -553,6 +557,8 @@ export class ChaseCamera {
     if (rise > others + 0.01 && this.reach(world, [over[0], over[1] + rise, over[2]], right, plain, want, spare, wide, driving) < this.reach(world, over, right, plain, want, spare, wide, driving) - 0.1) rise = others;
     // Under a ceiling only as far as there is room.
     this.lift = rise < 0.01 ? 0 : Math.max(0, Math.min(ease(this.lift, rise, 8, dt), solidRay(world, over, [0, 1, 0], rise + 0.3, true) - 0.3));
+    // It had risen over a crowd or a man behind him, and he aims: the picture narrows and is the hand's, it cannot look down after him. So it comes down until his head is in it.
+    if (!driving && z > 0.02) this.lift = Math.min(this.lift, mix(this.lift, SIGHTS * Math.tan((settings.fov * (1 + ((SCOPED[player.weapon] ?? 0.72) - 1) * z) * Math.PI) / 360) * Math.max(0.9, this.back), clamp(z / 0.9)));
     // No room at either side, or on its way from one to the other: over his head instead of behind it. Never for more than its usual place at the shoulder gives him: with room it does not rise at all.
     const round = driving ? 0 : Math.sqrt(Math.max(0, Math.min(beyond(this.tight), usual - BENDS * this.other) ** 2 - (side - BENDS * this.shoulder) ** 2)) * Math.max(clamp((z - 0.15) / 0.5), this.cramp); if (round > this.lift) this.lift = Math.max(this.lift, Math.min(round, solidRay(world, over, [0, 1, 0], round + 0.2, true) - 0.15));
     this.lifted = Math.atan(this.lift / 7);
@@ -785,7 +791,8 @@ export class ChaseCamera {
     // view look above his shoulder. Direct input still owns the sight.
     const highShot = this.star && walking && !blow && !player.aiming && this.idle > 0.45;
     const lookUp = highShot ? Math.max(hand[1] - this.bows, this.pitch) : hand[1] - this.bows;
-    const [heading, elevation] = this.steady.frame(dt,shown,this.down,falling && !riding,this.position,hand[0]+this.glance,lookUp,input[0] + (road?.turn ?? 0),input[1] + (road?.tip ?? 0),this.clearFall,jumped,ahead && !riding,grip,sidling,crowded && !riding,!!this.guide && !calm.matches,highShot);
+    let [heading, elevation] = this.steady.frame(dt,shown,this.down,falling && !riding,this.position,hand[0]+this.glance,lookUp,input[0] + (road?.turn ?? 0),input[1] + (road?.tip ?? 0),this.clearFall,jumped,ahead && !riding,grip,sidling,crowded && !riding,!!this.guide && !calm.matches,highShot);
+    [heading, elevation] = this.keepsHim(dt, heading, elevation, shown, player, walking && !lies && !blow && !highShot && !this.apart && z < 0.3 && !jumped);
     this.glance = wrap(heading-hand[0]); this.bows = hand[1]-elevation; this.tip = this.lifted+this.bows;
     camera.position.fromArray(this.position);
     camera.rotation.set(elevation - Math.atan2(this.cabLift, 7), heading + (road?.look ?? 0), cant * punch + (road?.roll ?? 0) + this.slant * (driving ? 0 : 1), 'YXZ');
@@ -1162,10 +1169,31 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
       turn = Math.sign(he) * to[0] * Math.max(on, up); bow = to[1] * Math.max(on, up);
     }
     // Over the heads of a crowd it looks at what lies seven metres ahead. A metre behind him it looks away over his cap for that. So it looks further down until his chest is in the picture, and by no more than the rise has cost him. Only under the sky: between walls the lens goes round him instead.
-    { const flat = Math.max(0.1, Math.hypot(shown[0] - this.position[0], shown[2] - this.position[2])), under = this.position[1] - shown[1] - head + CHEST, half = Math.atan(LOWEST * Math.tan((Math.max(50, this.high) * Math.PI) / 360)), most = (1 - this.zoom) * NOD * clamp(this.open * 2 - 1), down = (y: number, tilt: number) => Math.max(0, Math.atan2(y, flat) + tilt - half);
+    // Gone round him he stands to the side of the picture, less deep in it, and so much lower.
+    { const flat = Math.max(0.1, Math.hypot(shown[0] - this.position[0], shown[2] - this.position[2]) * Math.max(0.35, Math.cos(wrap(Math.atan2(this.position[0] - shown[0], this.position[2] - shown[2]) - yaw - turn)))), under = this.position[1] - shown[1] - head + CHEST, half = Math.atan(LOWEST * Math.tan((Math.max(50, this.high) * Math.PI) / 360)), most = (1 - this.zoom) * NOD * clamp(this.open * 2 - 1), down = (y: number, tilt: number) => Math.max(0, Math.atan2(y, flat) + tilt - half);
       this.nod = Math.min(most, ease(this.nod, this.lift > 0.02 && player.vehicle === null && !player.aiming ? Math.max(0, down(under, pitch + bow) - down(under - this.lift, pitch + bow + this.lifted)) : 0, 8, dt)); if (this.nod < 0.002) this.nod = 0; }
     // Aiming, the picture is the hand's.
     this.frees = player.aiming ? 0 : ease(this.frees, 1, 6, dt); this.glance = turn * this.frees; this.bows = this.nod - bow * this.frees; this.tip = this.lifted + this.bows;
+  }
+  /** Radians the picture is turned by `keepsHim`, to the side and up. */ private readonly holds = [0, 0];
+  /**
+   * The last word on where the picture looks while he is on his feet and does not aim: whatever moved the lens or held the view back, his head and his shoulders stay in it.
+   * It turns no further than up to the edge he would have gone over, and gives that back as soon as he is inside by himself.
+   */
+  private keepsHim(dt: number, yaw: number, pitch: number, shown: Vec3, player: PlayerState, on: boolean): [number, number] {
+    let side = 0, up = 0; if (on) {
+      const tan = Math.tan((Math.max(50, this.high) * Math.PI) / 360), x = shown[0] - this.position[0], z = shown[2] - this.position[2], y = shown[1] + (player.stance === 'crouch' ? 1.05 : 1.55) - this.position[1];
+      for (let i = 0; i < 4; i++) {
+        const a = yaw + side, b = pitch + up, ahead = -x * Math.sin(a) - z * Math.cos(a), across = x * Math.cos(a) - z * Math.sin(a), deep = ahead * Math.cos(b) + y * Math.sin(b), high = y * Math.cos(b) - ahead * Math.sin(b);
+        if (deep < 0.05) { side += -Math.sign(across || 1) * 0.3; continue; }
+        const X = Math.atan(across / deep), Y = Math.atan(high / deep), X0 = Math.atan(HOLDS[0] * tan * 1.78), Y0 = Math.atan(HOLDS[1] * tan);
+        side -= X - Math.max(-X0, Math.min(X0, X)); up += Y - Math.max(-Y0, Math.min(Y0, Y));
+      }
+      // Right over him every hand's breadth would swing the picture round.
+      const much = HELD * clamp((Math.hypot(x, z) - 0.3) / 0.4); side = Math.max(-much, Math.min(much, side)); up = Math.max(-much, Math.min(much, up));
+    }
+    [side, up].forEach((to, i) => { const now = this.holds[i]; this.holds[i] = Math.abs(to) < 0.001 && Math.abs(now) < 0.001 ? 0 : now + Math.max(-5 * dt, Math.min(5 * dt, ease(now, to, Math.abs(to) > Math.abs(now) ? 22 : 7, dt) - now)); });
+    return [wrap(yaw + this.holds[0]), Math.max(-1.35, Math.min(1.3, pitch + this.holds[1]))];
   }
   /** Radians the picture has to turn to the side and down so that he stays in it: he is so far off to the side, `flat` away and his head `y` over the lens. Off to the side he is less deep in the picture, and stands so much lower in it. */
   private frames(aside: number, flat: number, y: number, pitch: number, most = 9): [turn: number, bow: number] {

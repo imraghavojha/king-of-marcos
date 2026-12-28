@@ -102,7 +102,7 @@ Then it hangs, quite still, until everybody has faced it for half of the time. F
 
 **Optional** · The sling of the hill engine, shot from the west window on six: every stage after it waits nine seconds longer.
 
-**If it goes wrong** · Nothing falls on a timer, so slow is safe. A fall of more than thirteen metres is not, which is why the roof has a railing, and a concrete kerb and a beam outside it that stop feet and bullets (64 panels of the model). The railing goes with the corners the first two stones take. Somebody who joins late starts beside a friend, and the tower waits for them too.
+**If it goes wrong** · Nothing falls on a timer, so slow is safe. A fall is not: from four metres on it costs health, and from eight on he stays down (`src/sim/drop.ts`), which is why the roof has a railing, and a concrete kerb and a beam outside it that stop feet and bullets (64 panels of the model). The railing goes with the corners the first two stones take. Somebody who joins late starts beside a friend, and the tower waits for them too.
 
 **Quiet** · The last of a thermos, in the lid. **Memory** · In the dark, the sound of one sheet of paper landing.
 

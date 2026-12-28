@@ -1,6 +1,7 @@
 import { Button as B, type PlayerState, type Vec3, type WeaponId, type UseAction } from '../shared/types.ts';
 import { noHand, oneHand, sway } from '../shared/stunts.ts';
 import { hanging, stuntChanged } from './heave.ts';
+import { climbOut } from './wedged.ts';
 import { stepWithReaction } from '../shared/backstep.ts';
 import { inOtherHands, eyeHeight, flatWorld, newMotion } from '../shared/movement.ts';
 import { WEAPON_STATS } from '../shared/weapons.ts';
@@ -23,6 +24,7 @@ import { ownGun, takeGun, usefulGun, backToGun, nextGun, slotOf, swapGun } from 
 import { counter, dist, type Inventory } from './state.ts';
 import type { Game } from './index.ts';
 import { ownTick } from './own-tick.ts';
+import { falling, lands } from './drop.ts';
 import { thrown } from './felled.ts';
 
 export function inventory(guns: WeaponId[], yaw: number, plan?: Supplies): Inventory {
@@ -454,7 +456,12 @@ export function playerTick(g: Game, i: number) {
   const moves = inOtherHands(p) ? [f] : (k.moves ?? [f]);
   moves.forEach((move) => {
     if (world.course) p.clock = ownTick(p.clock, g.s.time, world.course, p.position);
+    const drop = falling(p, k.drop), down = -p.velocity[1];
     stepWithReaction(p, move, bare ? { ...flatWorld, steerCrew: world.steerCrew, crew: world.crew, people: world.people, soldiers: world.soldiers } : world, p);
+    if (!bare) climbOut(g, p, move);
+    const on = drop && lands(g, p, drop, down);
+    if (on) k.drop = on;
+    else if (k.drop) delete k.drop;
   });
   // What has thrown him in this step was the ground, the piece or the push of a mission (bodies.ts). Everybody is told, and he is left alone until he stands.
   if (p.floored && !lay && p.vehicle === null) thrown(g, p);

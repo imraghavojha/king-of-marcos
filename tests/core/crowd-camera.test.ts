@@ -38,3 +38,16 @@ test('over a crowd he himself stays in the picture', async () => {
   }
   assert.ok(lost < 6, `his chest is under the picture for ${(lost / 60).toFixed(2)} s`);
 });
+
+test('he aims while the lens is raised over a crowd: his head stays in the narrower picture', async () => {
+  const p = await player(), at: Vec3 = [0, 0, 0], camera = new ChaseCamera(); p.aiming = false; p.vehicle = null; p.velocity = [0, 0, 0]; settings.fov = 60;
+  let eye = [0, 0, 0], look = 0; const seen = { fov: 60, near: 0.08, aspect: 16 / 9, position: { fromArray(a: number[]) { eye = [...a]; } }, rotation: { set(x: number) { look = x; } }, updateProjectionMatrix() {}, updateMatrixWorld() {} };
+  camera.army = crowd([[0.4, 1], [-0.6, 1.4], [0.8, 2], [0, 2.6], [1.1, 0.2], [-1, -0.4]], 0); settle(camera, p, at); const raised = camera.position[1];
+  let lost = 0, leaps = 0, was = 0; for (let i = 0; i < 180; i++) {
+    p.aiming = i < 120; const old = camera.position[1]; camera.update(1 / 60, p, at, null, seen as never); leaps = Math.max(leaps, Math.abs(camera.position[1] - old));
+    // How far his head is under the middle, as a share of half the picture's height.
+    const deep = Math.hypot(eye[0], eye[2]), under = Math.tan(Math.atan2(eye[1] - 1.62, deep) + look) / Math.tan((seen.fov * Math.PI) / 360); if (under > 0.95) lost++; was = Math.max(was, under);
+    if (i === 60) assert.ok(Math.abs(look - camera.pitch + camera.tip) < 1e-6 && Math.abs(camera.tip) < 0.1, `while he aims the picture is the hand's: ${look}, ${camera.tip}`);
+  }
+  assert.ok(raised > 2.4, `the crowd had raised it: ${raised}`); assert.equal(lost, 0, `his head was under the picture for ${(lost / 60).toFixed(2)} s, ${was.toFixed(2)} at most`); assert.ok(leaps < 0.18, `and it glides down: ${leaps.toFixed(3)} m in one picture`);
+});

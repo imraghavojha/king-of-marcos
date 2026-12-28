@@ -4,6 +4,9 @@ import type { Nature } from './picture.ts';
 import { ROOMS } from './space.ts';
 
 const RAIN: Record<string, number> = { rain: -2, storm: 3 };
+// The motel yard, the net, and the bus in front of Tower Hall. A scene can
+// outlast its objective, and the bus scene only starts once it has ended.
+const WET_ENDS: Record<string, string> = { '02-toll-road': 'motel', '03-dine-in': 'home', '13-bus-loop': '' };
 
 /** Weather, rooms, water, birds and the hum of the city. */
 export class Surroundings {
@@ -33,12 +36,26 @@ export class Surroundings {
   private sign() { const areas = this.scene.ctx.level?.mission.areas, at = this.scene.mission.startsWith('03') ? areas?.sign ?? areas?.pylon ?? areas?.bell : undefined; return at ? at.center : null; }
   open() { this.neon = this.sign(); }
 
+  private rain(db: number) {
+    const { ctx, space, mixer } = this.scene, inside = space.indoors, out = 1 - inside;
+    const rain = ctx.environment.weather === 'storm' ? 'rain.heavy' : ROOMS[space.place].tail === 'open' ? 'rain.open' : 'rain.street';
+    if (out > 0.03) mixer.hold('rain', rain, 0, 0, 0, db + 20 * Math.log10(out), FLAT);
+    if (inside > 0.03) mixer.hold('rainIn', 'rain.inside', 0, 0, 0, db + 20 * Math.log10(inside), FLAT);
+  }
+
   update(dt: number) {
     if ((this.wait -= dt) > 0) return;
     this.wait = 0.1;
     const { film, ctx, mixer, space, fight, mission } = this.scene, env = ctx.environment, now = mixer.now, inside = space.indoors, out = 1 - inside;
     if (film.clear) {
-      if (inside > 0.03) mixer.hold('tone', space.tone, 0, 0, 0, film.tone, FLAT, space.pitch);
+      // Between cues keep the same air as gameplay, even outside. Crossfade at
+      // doorways without restarting either loop. Leave the pause after the dogs alone.
+      if (!film.still && out > 0.03) mixer.hold('air', 'tone.outside', 0, 0, 0, film.tone + 10 * Math.log10(out), FLAT);
+      if (inside > 0.03) mixer.hold('tone', space.tone, 0, 0, 0, film.tone + 10 * Math.log10(inside), FLAT, space.pitch);
+      // Keep the weather under the close shots, without random thunder over a line.
+      if (!film.still && env.weather in RAIN && mission in WET_ENDS && (!this.scene.act || this.scene.act === WET_ENDS[mission])) {
+        this.rain(RAIN[env.weather] + film.tone);
+      }
       // The camera is down in the rain with the turtle. Keep the same loop under the
       // opening shots and hand it to the normal weather mix when the player takes over.
       if (film.playing && !film.still && mission === '07-high-water' && this.scene.act === 'rain' && env.weather === 'storm') {
@@ -52,8 +69,7 @@ export class Surroundings {
     const bed = (key: string, id: string, share: number, db: number) => { if (share > 0.03) mixer.hold(key, id, 0, 0, 0, db + calm + 20 * Math.log10(share), FLAT); };
     if (wet) {
       const db = RAIN[env.weather] - (mission.startsWith('07') ? 5 : 0);
-      bed('rain', env.weather === 'storm' ? 'rain.heavy' : ROOMS[space.place].tail === 'open' ? 'rain.open' : 'rain.street', out, db);
-      bed('rainIn', 'rain.inside', inside, db);
+      this.rain(db + calm);
       if (space.width < 7) bed('rainWin', 'rain.window', inside * 0.8, db - 3);
       if (now > this.thunderAt) {
         const close = env.weather === 'storm' && Math.random() < 0.3;

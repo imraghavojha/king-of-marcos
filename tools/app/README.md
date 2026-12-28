@@ -17,3 +17,7 @@ node tools/app/play.mjs "$FOLDER" --profile "$PROFILE" --tape "$TAPE" --part chr
 ```
 
 The test uses the actual Skip key and respects cinematic control locks. It accelerates input up to the approach to the fight, then times normal-speed frames. The Chrome comparison uses the same files, settings, viewport, device pixel ratio and inputs. Both players are muted. A separate `--part opening` test runs the first ten seconds without acceleration.
+
+The archive check also reads names (letter case, what Windows forbids, too long paths), follows every file that code, pages and styles ask for, and compares the Linux and Windows runtime with Electron's own archives.
+
+`node tools/app/foreign.mjs "$FOLDER" --with 'sh|start.sh' --shots "$SHOTS" --play` starts an extracted Linux game for real under Xvfb: window, menu, room, a second copy that joins, play, quit, nothing left. Add `--extra '--ignore-gpu-blocklist|--enable-unsafe-swiftshader'` on a machine without a graphics card. Under Wine give the launcher as `wine|King of Marcos.exe` and a Windows path with `--profiles`. Wine's desktop has to run beforehand (`wine explorer /desktop=kom,1100x700 notepad`, and `kom` as `Desktop` under `HKCU\Software\Wine\Explorer`). Its Direct3D does not carry the game on a Mac: give `--extra '--disable-gpu'` and leave out `--play`. Where the Mac's firewall is on, join with `--address 127.0.0.1`.

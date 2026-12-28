@@ -41,6 +41,8 @@ export const PartFlag = {
   cloaked: 1 << 26,
   /** Livery on this part is drawn in his second wool. */
   homespun: 1 << 27,
+  /** Loose front and back panels of the Brothers' calf-length scapular. */
+  scapular: 1 << 28,
   hidden: 0x80000000,
 } as const;
 
@@ -159,7 +161,7 @@ export function dressUp(data: MotionData, look: Look): Outfit {
   put(`hands_${look.hands}`);
   put(`legs_${look.legs}`, skirted || body === 'robe' ? PartFlag.under : 0);
   put(piece('feet', `feet_${look.feet}`));
-  if (look.over !== 'none') put(piece('over', `over_${look.over}`), PartFlag.drape | (look.cloak ? PartFlag.under | PartFlag.cloaked : 0));
+  if (look.over !== 'none') put(piece('over', `over_${look.over}`), PartFlag.drape | (look.over === 'scapular' ? PartFlag.scapular : 0) | (look.cloak ? PartFlag.under | PartFlag.cloaked : 0));
   if (look.pads) put('pads');
   if (look.cloak) { const long = piece('cloak', 'cloak'), short = riding(long); put(look.mount && data.part.has(short) ? short : long); }
   if (look.scarf) put('scarf');

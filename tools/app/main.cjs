@@ -6,7 +6,9 @@ const test = app.commandLine.hasSwitch('kom-test-window') && app.commandLine.has
 // The installed packs are already local. Chromium otherwise writes hundreds of MB of range responses again.
 for (const flag of ['disable-http-cache', 'disable-background-networking', 'disable-component-update', 'disable-domain-reliability',
   'disable-background-timer-throttling', 'disable-renderer-backgrounding', 'force_high_performance_gpu']) app.commandLine.appendSwitch(flag);
-if (process.platform === 'linux') app.commandLine.appendSwitch('enable-features', 'Vulkan,VulkanFromANGLE');
+// Chromium gives Linux no WebGPU of its own accord, and without it there is only the Low picture. It is asked for by this one switch.
+// Its own Vulkan features stay off: they do not start with the usual OpenGL window, and WebGPU does not need them.
+if (process.platform === 'linux') app.commandLine.appendSwitch('enable-unsafe-webgpu');
 app.enableSandbox();
 let window, child, stopping = false;
 function fail(message) {
@@ -113,7 +115,8 @@ else app.whenReady().then(() => {
   child = utilityProcess.fork(join(__dirname, 'rooms', 'rooms.mjs'), [], {
     serviceName: 'King of Marcos server', env: { ...process.env, KOM_PROFILE: app.getPath('userData'), GAME_PACKS: join(process.resourcesPath, 'game', 'packs') },
   });
-  const timeout = setTimeout(() => fail('The local game server did not start.'), 45000);
+  // A slow disk with a virus scanner reads the first start file by file. Under Wine on a busy Mac the server once needed more than 45 seconds.
+  const timeout = setTimeout(() => fail('The local game server did not start.'), 120000);
   child.once('message', ({ port, error }) => {
     clearTimeout(timeout);
     if (!stopping) error ? fail(error) : open(port);

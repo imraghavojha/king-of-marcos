@@ -52,7 +52,7 @@ export class Film {
   opening(): string[] {
     const m = this.scene.mission.slice(0, 2), { bank } = this.scene;
     const close = m === '15' ? ['film.straw.rustle', 'horse.snort', 'horse.breath', 'horse.herd.far'] : m === '16' ? ['fire.small', 'spoon'] : [];
-    return [...close, ...(m === '01' ? bank.ids('film.').filter((id) => /^film\.(buzz|take|line|call|dead|rustle|dogs)/.test(id)) : []), ...(REELS[m] ?? []).flatMap(([first]) => CLIPS[first])];
+    return ['tone.outside', ...close, ...(m === '01' ? bank.ids('film.').filter((id) => /^film\.(buzz|take|line|call|dead|rustle|dogs)/.test(id)) : []), ...(REELS[m] ?? []).flatMap(([first]) => CLIPS[first])];
   }
   reset() { this.stillUntil = 0; this.phone = null; this.dark = false; this.torn = -99; this.scene.mixer.wood(0, 0); }
   get playing() { return this.scene.ctx.film?.active ?? false; }
@@ -71,7 +71,7 @@ export class Film {
     const { bank, mixer, mission } = this.scene, reel = REELS[mission.slice(0, 2)]?.find((r) => r.includes(id)), next = reel?.[reel.indexOf(id) + 1];
     if (next) void bank.prepare(CLIPS[next]);
     if (!bank.has(clips[0])) return false;
-    for (const c of clips) if (c !== 'tunnel.dark') mixer.play(c, 0, 0, 0, LIKE_VOICE, FLAT);
+    for (const c of clips) if (c !== 'tunnel.dark') mixer.play(c, 0, 0, 0, LIKE_VOICE, FLAT, 1, 0, c === 'film.title.horn' ? 0.6 : 0);
     return true;
   }
 

@@ -3,6 +3,17 @@
 set -eu
 cd "$(dirname "$0")"
 chmod u+x "./King of Marcos"
+# A bare or unusual Linux may lack what every desktop has. Name it, or the game ends with one line nobody understands.
+missing=$(ldd "./King of Marcos" 2>/dev/null | sed -n 's/^[[:space:]]*\([^ ]*\) => not found.*/\1/p' | sort -u | tr '\n' ' ')
+if [ -n "$missing" ]; then
+  echo "This Linux lacks system libraries the game needs: $missing"
+  echo "Install them, then start the game again:"
+  echo "  Ubuntu 24.04 and later: sudo apt install libgtk-3-0t64 libnss3 libgbm1 libasound2t64"
+  echo "  Debian 12, Ubuntu 22.04: sudo apt install libgtk-3-0 libnss3 libgbm1 libasound2"
+  echo "  Fedora: sudo dnf install gtk3 nss mesa-libgbm alsa-lib"
+  echo "  Arch: sudo pacman -S gtk3 nss mesa alsa-lib"
+  exit 1
+fi
 box=./chrome-sandbox
 expected=@HELPER_SHA256@
 verify() { [ "$(sha256sum "$box" | cut -d ' ' -f 1)" = "$expected" ]; }

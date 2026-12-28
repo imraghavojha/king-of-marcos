@@ -5,6 +5,7 @@ import { aboard, edge, rolling, ROLL, WOUND } from '../../../../content/missions
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 import { PARKED } from '../siege/roof.ts';
 import { counts, life } from './13-life.ts';
+import { hall } from './13-hall.ts';
 
 const ROLES = ['roommate', 'student', 'owner', 'neighbour', 'student', 'mechanic', 'roommate', 'prisoner', 'student'];
 /** Lamps that hang, and their candela. First the way to the bus in its order, then what lies beside it. */
@@ -152,6 +153,7 @@ export const busLoop: Score = (f) => {
   const rain = f.is('rain');
   guide(f);
   downpour(f);
+  hall(f);
   const last = rain ? Math.max(...f.s.players.filter(p => p.health > 0).map(p => p.position[0])) : Infinity;
   const ahead = (x: number) => 0.12 + 0.88 * clamp((last - x + 10) / 8);
   f.light('porchFire', f.at('porch', 0, 0.9), (1500 + Math.sin(f.t * 9) * 260) * ahead(f.at('porch')[0]), 11, 0xff9440);
@@ -184,7 +186,11 @@ export const busLoop: Score = (f) => {
   }
   // One lamp at each decision, the next always in sight of the last, and brighter: over the Mall's steps, the porch, the desk, the
   // west doors, up to the loop. What lies beside that way (the shop, the food court, the booths, upstairs) is lit, but dimmer.
-  for (const [i, [at, cd]] of WAY.entries()) f.light('way' + i, at, up || gone ? (i < 5 ? cd : i === 5 ? 0 : i < 12 ? 250 : [600, 900, 700][i - 12]) : rain ? (i <= 6 ? cd * ahead(at[0]) : 230) : Math.min(cd, 1900), 11, i % 3 === 2 ? 0xfff0d2 : 0xffc98a);
+  for (const [i, [at, cd]] of WAY.entries()) {
+    const now = up || gone ? (i < 5 ? cd : i === 5 ? 0 : i < 12 ? 250 : [600, 900, 700][i - 12]) : rain ? (i <= 6 ? cd * ahead(at[0]) : 230) : Math.min(cd, 1900);
+    // The one over the stairs hangs just under their upper landing. Whoever lies dead up there threw a black star on the ceiling of the hall.
+    if (!f.s.lightsOut && now > 0) f.put('way' + i, 'light', at, { cd: now, radius: 11, color: i % 3 === 2 ? 0xfff0d2 : 0xffc98a, ...(i === 7 && { shadow: false }) });
+  }
   for (const [i, [at, cd]] of SET_DOWN.entries()) f.lamp('floor' + i, f.at(at, 0, i < 3 ? 0 : 0.05), !(up || gone) || (i > 2 && i < 6) || (i === 7 && !!eating.length), i === 7 && eating.length ? 1700 : rain && i > 7 ? 170 : i < 7 ? cd * ahead(at[0]) : cd);
   for (const [i, at] of ([[-616.1, 15.8, -26.4], [-616.1, 19.4, -26.4], [-616.1, 23, -26.4], [-640.9, 15.8, -54], [-640.9, 19.4, -54], [-640.9, 23, -54]] as Vec3[]).entries()) f.light('garage' + i, at, roof.length ? 90 : up || gone ? 700 : 1900, 9, 0xdfe6ea);
   f.put('deskTable', 'table', f.at('desk', 0.45));

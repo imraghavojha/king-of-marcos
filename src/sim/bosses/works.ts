@@ -106,7 +106,7 @@ const CALLED = [0, 3, 4, 5];
 /** The captain is hurt and out of the way: now they come at you, like any riders of the army. Whoever is missing comes over the field from `edge`. `beside` calls the living back. */
 export function loose(b: Body, edge: Vec3) {
   const { g, c } = b, { army: a } = g.s;
-  if (b.get('sent')) return;
+  if (b.get('sent')) return rush(b);
   b.set('sent', 1);
   const row = men(b, 'beside'), want = CALLED[Math.min(3, Math.max(0, c.players.length - 1))];
   b.say('sends');
@@ -120,6 +120,26 @@ export function loose(b: Body, edge: Vec3) {
     a.steady[i] = 0;
     a.delay[i] = Math.max(a.delay[i], 40);
   }
+}
+/** Metres from a player at which each of them fights like any other rider of the army. */
+const MEETS = 22;
+/** They have been told to ride. Over the field they gallop, and before him they do not wait their turn like the mass: the captain has bound his wound before one of them is there otherwise. */
+function rush(b: Body) {
+  const { g } = b, a = g.s.army, v = a.view, guns = b.standing();
+  men(b, 'beside').forEach((i, k) => {
+    if (!guns.length || a.panic[i] || a.stun[i] || v.pose[i]) { a.passive[i] = 0; return; }
+    const at: Vec3 = [v.x[i], v.y[i], v.z[i]], gun = guns.reduce((p, q) => (flat(q.position, at) < flat(p.position, at) ? q : p)), d = flat(gun.position, at);
+    if (a.delay[i] > 0) return void a.delay[i]--;
+    // Something stands in his way that he does not get round like this: from then on he looks for it as the army does.
+    const rode = `rush/${v.id[i]}`, was = b.get(rode);
+    if (was >= 0 && (g.s.time + k) % 45 === 0) b.set(rode, was && d > was - 4 ? -1 : d);
+    const rides = d > MEETS && b.get(rode) >= 0;
+    a.passive[i] = rides ? 1 : 0;
+    if (!rides) { a.cast[i] ||= gun.id + 1; return; }
+    // Side by side, and not all of them for the same spot.
+    const off = ((k % 5) - 2) * 2.4;
+    trot(g, i, [gun.position[0] + ((at[2] - gun.position[2]) / d) * off, gun.position[1], gun.position[2] - ((at[0] - gun.position[0]) / d) * off], 9.5);
+  });
 }
 /** How many of them are still out there. */
 export const riders = (b: Body) => men(b, 'beside').length;

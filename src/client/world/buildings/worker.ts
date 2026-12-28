@@ -1,3 +1,6 @@
+import { fitBackline } from './backline.ts';
+import { seatBallroom } from './ballroom.ts';
+import { hangCostumes } from './costumes.ts';
 import { deepenCases } from './aquarium.ts';
 import { trimPart } from './part-index.ts';
 import { fitFlights } from './flight.ts';
@@ -142,6 +145,12 @@ export function answer(ask: Exclude<Ask, { kind: 'panels' | 'dress' }>): Omit<Ex
     const inside = ask.kind === 'near' && ask.around, low = ask.kind === 'near' && ask.low;
     if (!cached || (ask.kind !== 'far' && !cached.near)) heroes.set(slug, readMeshes(data, ask.kind === 'far' ? true : inside ? false : 'exterior', low));
     else if (inside && !cached.inside) Object.assign(cached, readMeshes(data, 'interior', low));
+    const interior = inside && heroes.get(slug)?.inside;
+    if (interior && interior !== previousInside) {
+      if (slug === 'theatre-center') hangCostumes(interior);
+      if (slug === 'lbj-center') seatBallroom(interior);
+      if (slug === 'square-ne') fitBackline(interior);
+    }
     if (slug === 'strip-tapo' && inside) {
       const m = heroes.get(slug)?.inside;
       if (m) lowerBack(m.position, m.index, m.ranges[chairPanel * 2], m.ranges[chairPanel * 2 + 1]);

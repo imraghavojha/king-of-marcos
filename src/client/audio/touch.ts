@@ -23,6 +23,8 @@ export class Touch {
   grounded = false;
   private readonly scene: Scene;
   private mineUntil = 0; private rungAt = -9;
+  private shell = false;
+  private readonly pellets = new Map<number, number>();
   private readonly rang = new Map<number, number>();
   /** Hits sounded in this frame, to check them against the hits that were drawn. */
   private readonly sounded: number[] = []; private readonly drawn: [Moment, number, number, number, number][] = [];
@@ -33,7 +35,7 @@ export class Touch {
   private heardAt = 0; private heels = 0;
 
   constructor(scene: Scene) { this.scene = scene; }
-  reset() { this.mineUntil = 0; this.rungAt = -9; this.rang.clear(); this.falling.clear(); this.dragged.clear(); this.howling.clear(); this.at.clear(); this.drawn.length = this.sounded.length = 0; }
+  reset() { this.mineUntil = 0; this.rungAt = -9; this.shell = false; this.pellets.clear(); this.rang.clear(); this.falling.clear(); this.dragged.clear(); this.howling.clear(); this.at.clear(); this.drawn.length = this.sounded.length = 0; }
 
   events(events: SimEvent[]) {
     const { mixer, me } = this.scene;
@@ -41,7 +43,11 @@ export class Touch {
     for (let i = 0; i < events.length; i++) {
       const e = events[i];
       switch (e.type) {
-        case 'shot': this.mineUntil = e.shooter === me ? mixer.now + 0.12 : 0; break;
+        case 'shot':
+          this.mineUntil = e.shooter === me ? mixer.now + 0.12 : 0;
+          this.shell = e.shooter === me && SHELL.has(e.weapon);
+          if (this.pellets.size) this.pellets.clear();
+          break;
         case 'impact': {
           const n = events[i + 1], c = n?.type === 'soldierHit' && n.position[0] === e.position[0] && n.position[1] === e.position[1] && n.position[2] === e.position[2] ? n : undefined;
           this.impact(e.surface, e.position, e.energy, c);
@@ -115,6 +121,18 @@ export class Touch {
   private flesh(e: E<'soldierHit'>) {
     const [x, y, z] = e.position;
     if (e.armor === 'deflect') { this.ring('hit.clang', x, y, z); return; }
+    // One contact per target. Keep its attack on the picture, and use the
+    // second pellet for the lower thud just behind the crack of the gun.
+    const { mixer } = this.scene;
+    if (this.shell && mixer.now < this.mineUntil && e.part !== 'head') {
+      const count = this.pellets.get(e.soldier) ?? 0;
+      this.pellets.set(e.soldier, count + 1);
+      if (count > 0) {
+        this.sounded.push(x, y, z);
+        if (count === 1) mixer.play('hit.flesh', x, y, z, -6, OPEN | NOW, 0.78, 0.025);
+        return;
+      }
+    }
     this.ring(e.part === 'head' ? 'hit.head' : 'hit.flesh', x, y, z);
     this.scene.voices.pain(x, y, z);
   }

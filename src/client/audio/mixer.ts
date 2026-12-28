@@ -36,6 +36,9 @@ const WORDS = 14, MURMUR = 30;
 const TOGETHER = 45, APART = 95;
 /** Seconds a sound at this distance takes to reach you. */
 export const travel = (metres: number) => { const k = Math.max(0, Math.min(1, (metres - TOGETHER) / (APART - TOGETHER))); return (metres / 343) * k * k * (3 - 2 * k); };
+// Your own voice stays centred, with the same room send as speech at zero
+// distance. The phone has a zero send of its own. Music and ambience stay dry.
+const flatSend = (spec: Spec) => spec.bus === 'loud' ? spec.send : spec.bus === 'line' ? 0.6 * spec.send : 0;
 const PAD = 0.12;
 /** Voices, and how many of them stay free so that a new sound never waits for an old one to fade. */
 const VOICES: Record<TierName, [voices: number, spare: number]> = { low: [36, 4], medium: [56, 5], high: [80, 6] };
@@ -181,7 +184,7 @@ export class Mixer {
   }
 
   /** Plays one take of a sound. Returns its length in seconds, 0 when it was not worth playing. */
-  play(id: string, x = 0, y = 0, z = 0, db = 0, flags = 0, rate = 1, delay = 0): number {
+  play(id: string, x = 0, y = 0, z = 0, db = 0, flags = 0, rate = 1, delay = 0, fadeOut = 0): number {
     const spec = specOf(id), flat = (flags & FLAT) !== 0 || spec.bus === 'ui' || spec.bus === 'ear' || (spec.bus === 'bed' && !(flags & OPEN));
     const d = flat ? 0 : this.distance(x, y, z);
     const rough = toGain(spec.gain + db) * (flat ? 1 : falloff(spec, d));
@@ -201,7 +204,7 @@ export class Mixer {
     const most = (this.lean && spec.max > 4 ? Math.ceil(spec.max * 0.6) : spec.max) + (flags & URGENT ? 3 : 0);
     if (live >= most) { if (!quietest || least >= score) { this.dropped++; return 0; } this.yield(quietest); }
     const take = this.bank.pick(id);
-    if (!take) { if (spec.priority > 3) this.late(id, x, y, z, db, flags, rate, delay); return 0; }
+    if (!take) { if (spec.priority > 3) this.late(id, x, y, z, db, flags, rate, delay, fadeOut); return 0; }
     const c = this.claim(score);
     if (!c) { this.dropped++; this.heard?.('full', id, take, this.now, 0, spec.bus, flags, d); return 0; }
     const speed = rate * (1 + (Math.random() * 2 - 1) * spec.vary);
@@ -209,6 +212,11 @@ export class Mixer {
     c.id = id;
     const level = c.mode === FLAT_MODE ? c.level : c.level * (spec.vary > 0.05 ? 0.84 + Math.random() * 0.3 : 1);
     this.core.say(OP.start, c.index, take.slot, Math.round(at * this.core.rate), speed, 0, 0, 0, flags & CALL ? BUS.ui : LINE[spec.bus], c.mode, level, this.dull(spec, this.cuts.x), this.cuts.send, 0, x, y, z, 0, focusOf(id, flags));
+    // End a hard-cut recording on the audio clock, even if the next picture is late.
+    if (fadeOut > 0) {
+      const fade = Math.min(fadeOut, (c.end - at) / 2);
+      this.core.say(OP.stop, c.index, fade / 4, Math.round((c.end - fade) * this.core.rate));
+    }
     this.played++;
     this.heard?.('play', id, take, at, c.level, spec.bus, flags, d);
     // Mouths move to it (characters/army/speech.ts).
@@ -217,7 +225,7 @@ export class Mixer {
   }
 
   /** The first time a sound is needed it may still be Opus. Decoding takes a few milliseconds, which is better than silence. */
-  private late(id: string, x: number, y: number, z: number, db: number, flags: number, rate: number, delay: number) {
+  private late(id: string, x: number, y: number, z: number, db: number, flags: number, rate: number, delay: number, fadeOut: number) {
     const asked = this.now;
     // One is enough for a burst. But the later beats of a call are not the same sound twice.
     if ((this.waiting.has(id) && !(flags & CALL)) || !this.bank.has(id)) return;
@@ -228,7 +236,7 @@ export class Mixer {
       if (this.waiting.get(id) !== pending) return;
       if (!--pending.count) this.waiting.delete(id);
       const gone = this.ac.currentTime - asked;
-      if (gone < 0.35 + delay && this.bank.ready(id)) this.play(id, x, y, z, db, flags, rate, Math.max(0, delay - gone));
+      if (gone < 0.35 + delay && this.bank.ready(id)) this.play(id, x, y, z, db, flags, rate, Math.max(0, delay - gone), fadeOut);
     });
   }
 
@@ -236,8 +244,7 @@ export class Mixer {
     c.take = take; c.spec = spec; c.x = x; c.y = y; c.z = z; c.db = db; c.flags = flags; c.loop = loop; c.start = start; c.end = end; c.score = score;
     // A head between the ears for what is close or matters. On small machines only for what matters.
     c.mode = flat ? FLAT_MODE : flags & URGENT || spec.bus === 'call' || (d < 16 && spec.priority >= 4 && !this.lean) ? NEAR_MODE : PAN_MODE;
-    // Your own gun has no position, but it still fills the room you stand in.
-    if (flat) { const lid = spec.bus === 'bed' ? this.water.deep : 0; c.level = toGain(spec.gain + db - 14 * lid) * this.trim[spec.bus] * this.hush(spec, flags); this.cuts.x = 20000 * 0.02 ** lid; this.cuts.send = spec.bus === 'loud' ? spec.send : 0; } else this.place(c);
+    if (flat) { const lid = spec.bus === 'bed' ? this.water.deep : 0; c.level = toGain(spec.gain + db - 14 * lid) * this.trim[spec.bus] * this.hush(spec, flags); this.cuts.x = 20000 * 0.02 ** lid; this.cuts.send = flatSend(spec); } else this.place(c);
   }
 
   /** No two steps or hits have quite the same edge. */
@@ -268,7 +275,7 @@ export class Mixer {
       c.x = l.x; c.y = l.y; c.z = l.z; c.db = l.db; c.flags = l.flags;
       this.core.say(OP.rate, c.index, l.rate);
       if (c.mode !== FLAT_MODE) { this.aim(c, 0.12); this.core.say(OP.move, c.index, l.x, l.y, l.z, 0.06); }
-      else { const lid = c.spec!.bus === 'bed' ? this.water.deep : 0; c.level = toGain(c.spec!.gain + l.db - 14 * lid) * this.trim[c.spec!.bus] * this.hush(c.spec!, l.flags); this.core.say(OP.aim, c.index, c.level, 20000 * 0.02 ** lid, c.spec!.bus === 'loud' ? c.spec!.send : 0, 0.25); }
+      else { const lid = c.spec!.bus === 'bed' ? this.water.deep : 0; c.level = toGain(c.spec!.gain + l.db - 14 * lid) * this.trim[c.spec!.bus] * this.hush(c.spec!, l.flags); this.core.say(OP.aim, c.index, c.level, 20000 * 0.02 ** lid, flatSend(c.spec!), 0.25); }
       c.score = c.spec!.priority * 0.1 + Math.min(1, c.level) + 0.15;
     }
     this.scan++;

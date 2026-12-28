@@ -68,7 +68,7 @@ try {
     await build('--package-only', '--for', target, '--zip', ...pass('electron-zips'));
     rmSync(join(work, target), { recursive: true, force: true });
     const name = 'king-of-marcos-' + target + '.zip', made = join(work, name);
-    await run('python3', ['-I', 'tools/app/check.py', manifest, made]);
+    await run('python3', ['-I', 'tools/app/check.py', manifest, made, ...pass('electron-zips')]);
     const next = join(to, name + '.new');
     try { renameSync(made, next); } catch (e) {
       if (e.code !== 'EXDEV') throw e;

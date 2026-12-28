@@ -1,6 +1,7 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { hidden } from '../../../src/sim/director.ts';
+import { letGo } from '../../../src/sim/drag.ts';
 import { Button } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { bang, cast, doing, engage, hurt, one, play, rise, seek, tell, towards, type Step } from './cast.ts';
@@ -306,7 +307,18 @@ export function drag(c: C) {
     counters['gen/who'] = [1, 0, 2, 3, 4].find((k) => freed(c, k)) ?? 0;
     for (const key of ['stairs/', 'room/']) mark(c, key + counters['gen/who']);
   }
+  // Four pulled it into a corner of the taproom, each his own way, and held on to it there for the rest of the evening. Whoever gets it no
+  // nearer to the door for fifteen seconds has it taken out of his hands, and then it goes there at her pace, by itself.
+  if (counters['gen/px'] !== undefined) {
+    for (const p of c.players) if (p.dragging === 'generator') letGo(g, p);
+    // A hand on it for one step has already pulled it back to that player.
+    it.position = [counters['gen/px'], counters['gen/py'], counters['gen/pz']];
+  }
   const at = it.position, next = nextTo(c, at, TRACK), far = Math.max(0.01, flat(at, next)), dx = (next[0] - at[0]) / far, dz = (next[2] - at[2]) / far;
+  const left = flat(at, OUTSIDE);
+  if (counters['gen/best'] === undefined || left < counters['gen/best'] - 0.4) { counters['gen/best'] = left; counters['gen/slow'] = 0; }
+  else if (counters['gen/held'] !== undefined && up(c).some((p) => flat(p.position, at) < 9)) counters['gen/slow']++;
+  const taken = counters['gen/taken'] !== undefined || (counters['gen/slow'] > 450 && mark(c, 'gen/taken'));
   if (c.players.some((p) => p.dragging === 'generator')) counters['gen/held'] = c.tick;
   // Between two boards there is a gap of two millimetres, and whoever puts his foot right there while he pulls is in it up to the knee.
   for (const p of c.players) if (p.dragging === 'generator' && p.position[1] < at[1] - 0.25) {
@@ -345,13 +357,14 @@ export function drag(c: C) {
     }
     // Somebody pulled it aside, between tables or against a wall, and there is no room behind it. She does not stand there for the rest of
     // the evening: after three seconds she takes it by whatever she can reach, and after eight it is dragged on in any case.
-    const far = counters['gen/far'] = d < 0.6 ? 0 : (counters['gen/far'] ?? 0) + 1, reaches = d < 0.6 || (far > 90 && flat(h.position, at) < 2.2) || far > 240;
+    const far = counters['gen/far'] = d < 0.6 ? 0 : (counters['gen/far'] ?? 0) + 1, reaches = d < 0.6 || (far > 90 && flat(h.position, at) < 2.2) || far > 240 || taken;
     if (reaches && (!close || (counters['gen/elbow'] > 300 && c.tick % 3 === 0)) && since(c, 'gen/held') !== 0 && up(c).some((p) => flat(p.position, at) < 9)) {
       const k = PUSH / 30, to: Vec3 = [at[0] + dx * k, 0, at[2] + dz * k];
       it.position = [to[0], Math.max(world.groundHeight(to[0], to[2], at[1] + 0.45), at[1] - 0.25), to[2]];
     }
     if (up(c).some((p) => flat(p.position, at) < 7)) say(c, 'gen/push', lines.push(who));
   }
+  if (taken) [counters['gen/px'], counters['gen/py'], counters['gen/pz']] = it.position;
   if (at[2] > ENGINE[2] + 0.6) { mark(c, 'gen/moves'); first(c); }
   // Heard for as long as it moves, and from where it is.
   g.s.props.find((p) => p.id === 'engine')!.position = [...it.position];

@@ -161,6 +161,25 @@ export function cutPanel(p: PanelSpec, seed: number, detail: number): Chunk[] {
       grid(0.8, 0.8, false, (a, b, c, d) => add('rough', a, b, c, d, 0, 0.5, p.outer, 1.8)); grid(1.3, 1.2, false, (a, b, c, d) => add('block', a, b, c, d, 0.85, 1, RAW.steel, 0.9)); break;
     case 'sheet': grid(1.1, 1.2, false, (a, b, c, d) => add('block', a, b, c, d, 0, 0.12, p.outer, 0.8)); for (let x = -W + 0.05; x < W; x += 1.2) add('block', x, -H, x + 0.05, H, 0.4, 0.9, RAW.steel); break;
     case 'board':
+      if (p.hero === 'theatre-center' && p.kind === 'partition' && p.build === 'drywall') {
+        // In the dressing rooms the lens can be inside the wall when it
+        // goes. Break both faces together where the plaster grips the
+        // lath. Elsewhere the core crumbles and the timber comes free.
+        sheets(0.56, 0.53, true, (a, b, c, d) => {
+          const face = aged(r() < 0.5 ? p.outer : p.inner, 0.13, 0.57 + 0.48 * r());
+          const split = r(), x = a + (c - a) * (0.28 + r() * 0.39), y = b + (d - b) * (0.25 + r() * 0.5);
+          if (split < 0.27) add('flake', a, b, c, d, 0, 0.47 + 0.53 * r(), face, 1.2);
+          else if (split < 0.68) {
+            add('rough', a, b, x, y, 0.12, 0.72, RAW.board, 1.1);
+            add('flake', x, b, c, d, 0.72, 1, face, 0.74);
+          } else {
+            add('rough', x, y, c, d, 0.18, 0.94, face, 1.02);
+            if (fine && r() < 0.45) add('board', a, b, x, b + 0.044, 0.52, 0.72, OSB, 0.65);
+          }
+        });
+        snapped(0.52, 0.19, 0.81);
+        break;
+      }
       if (pen) {
         // The pen is open between the staves. Break each upright along its own grain, then the two rails behind it.
         const count = Math.ceil(2 * W / 0.24), tone = () => aged(r() < 0.36 ? RAW.stud : RAW.plank, 0.12, 0.54 + 0.57 * r());

@@ -1,4 +1,4 @@
-import type { CompiledBuilding } from '../../../src/shared/city.ts';
+import type { CompiledBuilding, Panel } from '../../../src/shared/city.ts';
 import type { Area } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 
@@ -100,10 +100,19 @@ export const rooms: Vec3[] = [[141.2, -35.29, 274], [142.5, -35.29, 274.2], [141
 /** The block wall across each of the two dressing rooms. The house draws it among its furniture (`wardrobe` in tools/city/heroes/theatre-center/workroom.mjs) and gives it no body, so people and bullets went through brick. A little thinner than the drawn one, which hides it. */
 export const structures: CompiledBuilding[] = [
   {
-    id: 90080, name: 'Dressing room walls', hero: false, enterable: false, min: [133, -35.4, 268.6], max: [143.8, -31.6, 273.8],
-    panels: ([[133.11, 269.43], [138.78, 273.66]] as const).map(([x, z]) => ({
-      kind: 'wall', surface: 'concrete', build: 'slab', storey: 0, center: [x + 2.455 * Math.cos(0.145), -35.29 + 1.79, z - 2.455 * Math.sin(0.145)], half: [2.45, 1.79, 0.07], yaw: 0.145, pitch: 0,
-      health: 9000, mass: 4000, need: 0, supports: [], outline: null, opening: null,
-    })),
+    id: 90080, name: 'Dressing room walls and rails', hero: false, enterable: false, min: [133, -35.4, 268.6], max: [143.8, -31.6, 274.6],
+    panels: [
+      ...([[133.11, 269.43], [138.78, 273.66]] as const).map(([x, z]): Panel => ({
+        kind: 'wall', surface: 'concrete', build: 'slab', storey: 0, center: [x + 2.455 * Math.cos(0.145), -35.29 + 1.79, z - 2.455 * Math.sin(0.145)], half: [2.45, 1.79, 0.07], yaw: 0.145, pitch: 0,
+        health: 9000, mass: 4000, need: 0, supports: [], outline: null, opening: null,
+      })),
+      // The rack of coats and both costume rails in theatre-center/workroom.mjs.
+      // The two aisles lead to the mirror and the door at either end.
+      ...([[135.642, 271.492, 0, 1.59, 0.11], [135.643, 269.773, 0.145, 1.86, 0.215], [141.313, 273.998, 0.145, 1.86, 0.215]] as const)
+        .map(([x, z, yaw, width, depth]): Panel => ({
+          kind: 'wall', surface: 'cloth', build: 'metalSheet', storey: 0, center: [x, -34.34, z], half: [width, 0.95, depth],
+          yaw, pitch: 0, health: 9000, mass: 85, need: 0, supports: [], outline: null, opening: null,
+        })),
+    ],
   },
 ];

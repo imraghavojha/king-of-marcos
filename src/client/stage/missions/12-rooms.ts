@@ -146,6 +146,17 @@ export const KINDS = {
   rolls: kind(small, (m) => { m.turn(sack, [0, 0, 0], [[0.17, 0], [0.2, 0.36], [0.185, 0.36], [0.16, 0.03]], 9); for (let i = 0; i < 6; i++) m.rod(i % 2 ? page : white, [w(i) * 0.08, 0.04, w(i + 3) * 0.08], [w(i) * 0.15, 0.62 + 0.2 * r(i), w(i + 3) * 0.15], 0.05, 0.05, 6); }),
 
   // ---- Wood
+  /** A press with books on both sides, thinned out by those who carry them off. Broader backs than `standing`: a dozen of these are in the picture at once. */
+  press: kind(large, (m) => {
+    for (const x of [-1, 1]) m.box(oak, [x * 1.18, 1.05, 0], [0.04, 2.1, 0.5]);
+    for (let k = 0; k < 6; k++) m.box(oak, [0, 0.08 + k * 0.395, 0], [2.32, 0.028, 0.48], [0, 0, 0], 0);
+    slab(m, dark, [0, 1.05, 0], [2.32, 2, 0.012]);
+    for (const s of [-1, 1]) for (let k = 0; k < 5; k++) for (let x = -1.14, i = 900 + k * 60 + (s > 0 ? 400 : 0); x < 1.06; i++) {
+      const thick = 0.045 + 0.055 * r(i), gone = r(Math.floor(i / 6) + 0.7) > 0.72, high = 0.2 + 0.1 * r(i + 0.4);
+      if (!gone) slab(m, bound(i), [x + thick / 2, 0.094 + k * 0.395 + high / 2, s * (0.13 - 0.02 * r(i + 0.2))], [thick - 0.003, high, 0.17], [0, 0, r(i + 0.8) > 0.93 ? -0.1 : 0]);
+      x += thick;
+    }
+  }),
   shelfStands: kind(large, (m) => { shelf(m, 3); standing(m, -1.12, -0.3, 0.095, 0, 700); standing(m, 0.2, 0.75, 0.885, 0, 730); let y = 0.095; for (let i = 0; i < 4; i++) y += lying(m, i + 740, [0.6, y, 0], 1.5); }),
   /** On its back, as it fell, and what was in it. */
   shelfDown: kind(large, (m) => { m.at([0, 0.16, 1.05], [-HALF, 0, 0], () => shelf(m, 4)); for (let i = 0; i < 22; i++) lying(m, i + 800, [(r(i) - 0.5) * 2.1, i % 3 ? 0.03 : 0.1, -0.85 + 1.7 * r(i + 0.5)], r(i + 0.7) * 6, i % 3 ? [0, 0] : [0.3, 0.2]); for (let i = 0; i < 9; i++) lying(m, i + 830, [(r(i + 5) - 0.5) * 2, 0, -1.12 - 0.35 * r(i + 0.2)], r(i) * 6); }),
@@ -405,6 +416,9 @@ export function layout(): Item[] {
   for (const x of [-14, -11.6, -9.2]) for (const z of [43.2, 44.8]) put(1, 'bench', x, z, 0.03 * w(x + z)); put(1, 'covers', -7, 42.6); put(1, 'fireCan', -7.4, 41.1);
   line(1, ['machines', 'copierDown', 'machines'], 1.5, 46.6, 9.6, 46.6, 2.1, 3.1, 0.06); put(1, 'coil', 4.6, 45.2); put(1, 'wires', 6.4, 45.4, 0.1);
 
+  // Round the open stair the presses still stand, with what nobody has carried off yet. Off every way anybody has walked.
+  for (const z of [-19.8, -22.4]) put(1, 'press', 19.3, z, HALF + 0.01 * w(z)); for (const z of [-29.8, -32, -34.2]) put(1, 'press', 16.8, z, 0.02 * w(z)); for (const [x, z] of [[1.9, -16.2], [1.9, -18.4], [-12.4, -17.2], [-12.4, -23.2], [11.6, 14], [14.4, 14.1], [17.2, 14]]) put(1, 'press', x, z, 0.02 * w(x + z));
+
   // ==== 2, the gate. Whatever comes in is counted. The kitchen, because the copiers had the only good sockets.
   put(2, 'counter', -22.92, -25.86, -HALF); put(2, 'counter', -22.92, -23.35, -HALF); wall(2, 'W', -23.26, -25.9, 1.5, 'pans'); wall(2, 'W', -23.26, -23.5, 1.5, 'pans');
   put(2, 'stewPot', -22.35, -21.7, 0.6); put(2, 'barrel', -20.8, -21.4); put(2, 'barrel', -20.3, -27.6); put(2, 'sacks', -19.8, -13.2, 0.1); put(2, 'flourSack', -21.9, -14.2, 0.4); put(2, 'flourSack', -22.6, -13.6, 1.2); put(2, 'broom', -23, -19.2, -HALF);
@@ -453,6 +467,9 @@ export function layout(): Item[] {
   line(4, ['row', 'rowB', 'bundles'], -20.6, -11.5, -17.4, -11.5, 1.06, 0); wall(4, 'S', -11.19, -19, 1.5, 'tally', COAL);
   for (const x of [-9, -7.9, -6.5, -4.4]) top(4, x === -7.9 ? 'pileB' : 'pile', x, -10, x, 1.0); line(4, ['row', 'rowB', 'pile'], -16.3, -9.6, -16.3, 12.4, 1.15, HALF);
   for (const x of [-12, -6, 0]) for (const z of [-5, 0]) { top(4, 'copy', x + 0.05, z - 0.36, 0); if (x !== 0) top(4, 'pile', x + 1.5, z + 0.1, x); top(4, 'copy', x + 0.05, z + 0.36, Math.PI); } line(4, ['crate', 'pageStack', 'crate'], -15, 4, -15, 12, 1.6, HALF, 0.05); for (const [x, z] of [[-12.4, 5.2], [-12.4, 7.6], [-9, 6.4]]) put(4, 'pageRack', x, z, 0.04 * w(x + z)); put(4, 'sheets', -10.6, 9.4, 1);
+  // Between the two halls and south of them the presses the brothers have left standing, thinned out. Off every way anybody has walked.
+  for (const x of [-13.3, -10.7, -8.1]) for (const z of [17.6, 11.8, 10]) if (x !== -10.7 || z !== 17.6) put(4, 'press', x, z, 0.012 * w(x + z)); for (const z of [17, 14.6, 12.2]) put(4, 'press', 3.6, z, 0.015 * w(z));
+  for (const z of [-13.4, -15.8, -18.2]) put(4, 'press', -14.2, z, 0.015 * w(z)); for (const x of [-5.6, 0.6, 3.1]) put(4, 'press', x, -43.4, 0.01 * w(x));
   // The night shift lies along the west wall.
   for (let i = 0; i < 9; i++) if (i !== 1) { const z = 16.4 + i * 2.5; put(4, i % 3 === 1 ? 'bedMade' : 'bed', -22.25, z, HALF, {}); if (i % 2) put(4, 'boots', -20.95, z + 0.55, -HALF); else put(4, 'crate', -22.8, z + 1.2, HALF); } wall(4, 'W', -23.26, 21, 1.5, 'tally', COAL); wall(4, 'W', -23.26, 29, 1.6, 'hush'); wall(4, 'W', -23.26, 35, 1.45, 'coats');
   // The laboratory: what is on the machines is read aloud while there is power. There is none any more.

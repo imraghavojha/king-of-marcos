@@ -165,6 +165,8 @@ function steam(c: C, at: Vec3) {
 const hear = (c: C, at: Vec3, metres: number) => lure(host(c), [...at], metres);
 
 /** What a use changes, for the scene and for the fight after it. */
+/** Metres a car horn carries at night: to the men at the stables and before the shop. */
+const HORN = 38;
 function use(c: C, s: Scene) {
   switch (s.id) {
     case 'stocking': steam(c, POT); break;
@@ -172,7 +174,7 @@ function use(c: C, s: Scene) {
     case 'wash': steam(c, SHIELD); steam(c, HOSE); break;
     case 'phones': c.act({ reward: 'phone', at: [PHONES[0], PHONES[1] + 0.5, PHONES[2]] }); break;
     // A horn and four lights: whoever is awake over there wants to see it, and the other one's sleeve is still in it.
-    case 'window': hear(c, CAR, 28); break;
+    case 'window': hear(c, CAR, HORN); break;
     case 'towels': c.act({ reward: 'heal', at: [TROLLEY[0] + 0.9, TROLLEY[1] + 0.1, TROLLEY[2] + 0.6] }); break;
   }
 }

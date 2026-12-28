@@ -1,3 +1,4 @@
+import type { Drop } from './drop.ts';
 import { ANIMS, UNITS } from '../shared/constants.ts';
 import type {
   InputFrame,
@@ -191,6 +192,8 @@ export interface Inventory {
   safe?: { until: number; health: number };
   /** The pistol among his guns is only the one that comes out when he has none. He did not bring or find it. */
   lent?: true;
+  /** The fall he is in (drop.ts). */
+  drop?: Drop;
   streak: number;
   since: number;
   bleed: number;
