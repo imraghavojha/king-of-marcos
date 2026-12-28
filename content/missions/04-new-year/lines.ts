@@ -14,6 +14,8 @@ export const lines = {
   bring: { speaker: 'herald', line: 'Bring out the people from the road.' },
   walk: { speaker: 'guard', line: 'Down the passage. Through the tunnel.' },
   hands: { speaker: 'guard', line: 'Give me your hands. No one fights tied.' },
+  stepBack: { speaker: 'guard', line: 'Back a bit. Nobody goes up till they’re called.' },
+  straight: { speaker: 'guard', line: 'Straight on. Don’t run at them.' },
   freed: { speaker: 'student', line: 'We go when you go. Get them looking at the grass.' },
   // The bowl
   hear: { speaker: 'herald', line: 'My lords. Is this on?' },
@@ -63,7 +65,7 @@ export const lines = {
 
 /** Whose mouth it comes out of where the name alone does not say it, see src/sim/voices.ts. */
 export const voices: Voices = {
-  [lines.walk.line]: 'way/guard0',
+  [lines.walk.line]: 'escort:manAtArms',
   guard: ['tower', 'escort', 'r1', 'manAtArms', 'spearman', 'levy'],
   'There! By the fires!': 'road/hunt',
   'Hey. Where’s the fire?': 'road/fire*',

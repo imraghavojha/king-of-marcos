@@ -115,7 +115,8 @@ export function person(g: Game, seed: number, i = 0, skill?: Skill) {
       drawn = false;
       camera.army = v;
       camera.others = s;
-      camera.update(1 / 30, p, at, world, lens, p.vehicle === null ? null : s.vehicles.find((c) => c.id === p.vehicle)?.kind);
+      const ride = p.vehicle === null ? undefined : s.vehicles.find((c) => c.id === p.vehicle);
+      camera.update(1 / 30, p, at, world, lens, p.vehicle === null ? null : ride?.kind, false, ride?.occupants[0] === p.id ? ride : null);
       if (actOf(s) !== act) { act = actOf(s); since = t; stop = Math.max(stop, t + 40); }
       if (p.health < health - 1) { hurtAt = t; let d = 12, k = -1; for (let j = 0; j < v.count; j++) if (v.anim[j] !== DEATH) { const e = Math.hypot(v.x[j] - at[0], v.z[j] - at[2]); if (e < d) { d = e; k = j; } } hurtFrom = k < 0 ? null : [v.x[k], v.y[k] + 1, v.z[k]];
         // Nobody stays where it hurt. The place was no cover either.
@@ -172,8 +173,9 @@ export function person(g: Game, seed: number, i = 0, skill?: Skill) {
         if (t > nextGlance) { nextGlance = t + 70 + rnd() * 120; const j = foes[0]; glance = j ? { at: j.at, until: t + 25 } : null; }
         const side = glance && t < glance.until ? clamp(wrap(lookAt(eye, glance.at)[0] - nose), -0.9, 0.9) : 0;
         f.moveX = go.moveX; f.moveY = go.moveY; f.buttons = go.buttons;
-        const [dy, dp] = spring(nose + side, -0.1, 4, 2.2);
-        camera.turn(dy, dp);
+        // At the wheel nobody holds the mouse, unless he looks at somebody: the game's own lens drives along. Beside the driver, and on the bed, the hand does it.
+        if (gaze) camera.turn(...spring(...gaze, 9, 6));
+        else if (car?.occupants[0] !== p.id || (glance && t < glance.until)) camera.turn(...spring(nose + side, -0.1, 4, 2.2)); else speed[0] = speed[1] = 0;
         f.yaw = camera.yaw; f.pitch = camera.pitch;
         return f;
       }

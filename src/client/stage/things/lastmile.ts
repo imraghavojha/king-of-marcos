@@ -21,15 +21,18 @@ const bulb = (lit: boolean): Draw => (m) => {
 };
 
 export const lastMile = {
-  // Origin on the tread, +x out from the wheel. The supports reach
-  // under the bed on either side of the tyre.
-  runningBoard: thing('stand', [0.7, 0.12, 1.32], (m) => {
-    for (const z of [-0.52, 0.52]) {
-      m.box(iron, [-0.14, -0.088, z], [0.65, 0.064, 0.085], [0, 0, 0], 0.008);
-      m.box(steel, [-0.43, -0.06, z], [0.1, 0.12, 0.095], [0, 0, 0], 0.006);
+  // A side step as work trucks have it. Origin where a man stands on it, +x away from the truck, whose side is at -0.37: the plate begins there,
+  // without a gap. Tread plate with its ends turned up, a round edge, and two arms that go up to the rail of the bed: one sees what carries it.
+  runningBoard: thing('stand', [0.47, 0.37, 1.11], (m) => {
+    m.box(iron, [-0.145, -0.022, 0], [0.45, 0.03, 1.02], [0, 0, 0], 0.01);
+    m.rod(steel, [0.085, -0.022, -0.51], [0.085, -0.022, 0.51], 0.022, 0.022, 10);
+    for (const z of [-1, 1]) {
+      m.box(iron, [-0.145, 0.004, z * 0.522], [0.45, 0.026, 0.07], [-z * 0.62, 0, 0], 0.008);
+      m.rod(iron, [0.03, -0.045, z * 0.36], [-0.33, -0.045, z * 0.36], 0.02, 0.02, 8);
+      m.rod(iron, [-0.34, -0.05, z * 0.36], [-0.365, 0.27, z * 0.36], 0.02, 0.02, 8);
+      m.box(iron, [-0.365, 0.27, z * 0.36], [0.02, 0.09, 0.07], [0, 0, 0], 0.005);
     }
-    m.box(iron, [0, -0.044, 0], [0.44, 0.064, 1.32], [0, 0, 0], 0.012);
-    for (let i = -5; i <= 5; i++) m.box(steel, [0, -0.008, i * 0.112], [0.41, 0.016, 0.022], [0, 0, 0], 0.004);
+    for (let i = 0; i < 8; i++) for (let k = 0; k < 4; k++) m.box(steel, [-0.3 + k * 0.1, -0.005, (i - 3.5) * 0.118], [0.052, 0.006, 0.012], [0, (i + k) % 2 ? 0.7 : -0.7, 0], 0.002);
   }),
   /** A parking meter with one head: 1.47 m, a pipe, a cast body, a window like an eye. The front looks towards -z. */
   parkingMeter: thing('stand', [0.29, 1.452, 0.283], (m) => {

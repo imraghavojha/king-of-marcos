@@ -3,11 +3,12 @@ import { vehicles as springs } from '../../vehicles/api.ts';
 import { ANIMS } from '../../../shared/constants.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { GATE } from '../../../../content/missions/11-last-mile/wagons.ts';
+import { HOLDS } from '../../../../content/missions/11-last-mile/jumpers.ts';
 import { DOOR as HOME, HALVES, OUT, TRUCK, WAGONS, wagon } from '../../../../content/missions/11-last-mile/places.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 import { cars } from './11-cars.ts';
 import { life } from './11-life.ts';
-import { bolted, over, slides, worn } from './11-truck.ts';
+import { bolted, over, rocking, slides, tipped, worn } from './11-truck.ts';
 import { atWheel, camp, pulled, wheel } from './11-wagons.ts';
 
 type Car = Frame['s']['vehicles'][number];
@@ -31,6 +32,12 @@ export const lastMile: Score = (f) => {
   const theirs = f.s.vehicles.find((v) => v.id === 0);
   if (f.is('chase') && theirs && theirs.position[2] < 655 && f.s.players.some(({ health, position: [x, , z] }) => health > 0 && z > 658 && z < 690 && x > -160 && x < -120))
     f.lamp('crossing', [-131, -26.95, 664], true, 1400);
+  // Standing still down there it has its brake lights on, red over the wet street.
+  if (f.is('chase') && theirs && Math.hypot(...theirs.velocity) < 1 && f.s.players.some((p) => p.health > 0 && p.vehicle === null)) {
+    const rear = bolted(theirs);
+    for (const side of [-1, 1]) f.put('crossing/brake' + side, 'ledRed', rear.at(side * 0.8, 0.95, 2.75), { size: 1.2, far: 160 });
+    f.light('crossing/brakes', rear.at(0, 1.1, 3.1), 800, 9, 0xff3a24, 160);
+  }
   if (f.is('chase')) {
     const car = chaseCar(f.s, f.at('bonnet'));
     if (car && f.s.tick % 24 < 14) {
@@ -73,9 +80,12 @@ export const lastMile: Score = (f) => {
   // A late join has the load state even if the call at the kerb is over.
   const loaded = f.has('cooler/up') || f.active('bonnet') || !f.is('load');
   if (truck) {
-    const fixed = bolted(truck), { yaw, pitch, roll } = fixed, back = fixed.at, slip = slides(f, truck, yaw);
+    const fixed = bolted(truck), { yaw, pitch, roll } = fixed, back = fixed.at, slip = slides(f, truck, yaw), load = rocking(f, truck);
+    // The steps hang folded up against the bed, clear of the wheels. They are let down only for the ride over the roofs, where men jump on to them.
+    const landed = f.age('garage/lands'), down = f.is('garage') ? 1 : landed >= 0 ? 1 - clamp(landed / 0.4) : 0;
     if (truck.kind === 'pickup') for (const side of [-1, 1]) {
-      f.put('step' + side, 'runningBoard', back(1.36 * side, 0.55, 1.7), { yaw: yaw + (side < 0 ? Math.PI : 0), pitch: pitch * side, roll: roll * side });
+      const [x, y, z] = HOLDS.right, up = 1 - down;
+      f.put('step' + side, 'runningBoard', back((x - 0.36 * up) * side, y + 0.5 * up, z), { yaw: yaw + (side < 0 ? Math.PI : 0), pitch: pitch * side, roll: roll * side + up * Math.PI / 2 });
     }
     if (hit && age < 0.34) {
       const u = age / 0.34;
@@ -84,14 +94,14 @@ export const lastMile: Score = (f) => {
         back(x + side * (0.18 + u * 0.2), 1.84 + 0.14 * u, -0.3 + 0.64 * u), { size: 0.46 * Math.sin(Math.PI * Math.sqrt(u)) });
     }
     if (f.has('crew/drives') || over(f)) worn(f, truck, fixed);
-    if (loaded && !out) f.put('cold', 'iceChest', back(slip, 1.21, 1.02), { yaw, pitch, roll, size: 0.8 });
+    if (loaded && !out) { const t = tipped(load, 0.55); f.put('cold', 'iceChest', back(slip + load.side * 0.1, 1.21 + load.up, 1.02 + load.back * 0.25), { yaw, pitch: pitch + t.pitch, roll: roll + t.roll, size: 0.8 }); }
     if (truck.health > 0) {
       const knock = f.age('trunk/knock'), beat = knock >= 0 && !out && knock % 1.4 < 0.5 ? Math.abs(Math.sin(knock * 21)) : 0, open = f.age('trunk/opens'), lid = open >= 0 ? clamp(open / 0.4) * (1 - clamp((open - 2.6) / 0.5)) : beat * 0.05;
       // Between the wheel tubs, tight against the tool box. The hinge
       // follows the hamper even when the springs kick it off the floor.
-      const basket = 0.68, shift = slip * 0.06, base = 0.7 + beat * 0.012 + hop(0.025, 0.68);
-      f.put('hamper', 'wickerHamper', back(shift, base, 1.33), { yaw, pitch, roll, size: basket });
-      f.put('lid', 'wickerLid', back(shift, base + 0.61 * basket, 1.33 - 0.31 * basket), { yaw, pitch: pitch - lid * 1.9, roll, size: basket });
+      const basket = 0.68, shift = slip * 0.06, base = 0.7 + beat * 0.012 + hop(0.025, 0.68) + load.up * 0.7, leans = tipped(load, 0.3);
+      f.put('hamper', 'wickerHamper', back(shift, base, 1.33), { yaw, pitch: pitch + leans.pitch, roll: roll + leans.roll, size: basket });
+      f.put('lid', 'wickerLid', back(shift, base + 0.61 * basket, 1.33 - 0.31 * basket), { yaw, pitch: pitch + leans.pitch - lid * 1.9, roll: roll + leans.roll, size: basket });
       for (let n = 1; n <= 4; n++) if (!f.has(`cask/${n}/gone`) && !(n === casks(f) + 1 && f.recent('crew/lifts', 0.8))) {
         // Two and two, one on top of the other, on the wheel tubs either side of the hamper: the top ones go first. The last of them goes through the back window when the truck comes down.
         if (n === 4 && over(f)) { f.put('cask4', 'oakCask', back(0.3, 1.27, 0.62), { yaw: yaw + 0.4, pitch: pitch - 1.25, roll: roll + 0.2, size: 0.8 }); continue; }
@@ -103,7 +113,9 @@ export const lastMile: Score = (f) => {
           else if (gone >= 0 && t >= 0.75 && t < 1.4) f.put('spilt' + n, 'dust', back(side * 3.6, 0.2, 5.4 + 9 * (t - 0.75)), { size: 1.4 });
           continue;
         }
-        f.put('cask' + n, 'oakCask', back(side + shift, (top ? 1.45 : 0.91) + hop(0.045, top ? 0.95 : 0.82), 1.34), { yaw: yaw + n * 0.3, pitch, roll: roll + (top ? slip * 0.1 : 0), size: 0.75 });
+        // The upper one stands on the lower one and leans twice as far.
+        const rock = tipped(load, top ? 1 : 0.5, n * 0.3);
+        f.put('cask' + n, 'oakCask', back(side + shift + (top ? load.side * 0.27 : 0), (top ? 1.45 : 0.91) + hop(0.045, top ? 0.95 : 0.82) + load.up * (top ? 1.4 : 0.8), 1.34 + (top ? load.back * 0.27 : 0)), { yaw: yaw + n * 0.3, pitch: pitch + rock.pitch, roll: roll + (top ? slip * 0.1 : 0) + rock.roll, size: 0.75 });
       }
     }
     // Over his head, and then where you are, or were.

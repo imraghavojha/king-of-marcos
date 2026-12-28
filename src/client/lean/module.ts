@@ -93,7 +93,10 @@ class Lean implements ClientModule {
     // A few modules ask for these on the processor.
     frame.exposure.value = l.exposure; shared.sunDirection.value.set(s[0], s[1], s[2]); shared.sunColor.value.set(l.sun[0] * Math.PI, l.sun[1] * Math.PI, l.sun[2] * Math.PI); 
   }
+  /** The mission's first weather comes with the first snapshot. That is a start and no change, also for somebody who has waited for his friends behind the card for a while. */
+  private met = false;
   update(dt: number, ctx: ClientContext): void {
+    if (!this.met && ctx.snapshot) { this.met = true; render.snap = true; }
     this.time += dt; this.light(ctx, dt, render.snap || this.frames < 30); render.snap = false; this.weather = ctx.environment.weather; this.buildings.update(dt); this.dt = dt; frame.time.value = this.time;
   }
   private dt = 0; private readonly falling = new Falling();

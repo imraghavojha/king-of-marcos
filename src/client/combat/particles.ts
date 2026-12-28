@@ -169,9 +169,11 @@ export class Particles {
     }
     this.hot=new Batch(ctx.scene,n,hot,30);
     // A flash metres wide would end in a line where it meets the road. This one gives way to whatever is close behind it.
-    const glare=new T.MeshBasicNodeMaterial({...options,blending:T.AdditiveBlending,fog:false});
-    glare.name="glare"; glare.lights=false;
-    if(api)glare.opacityNode=api.softEdge(6).pow(.7);
+    // Its light is worked out, not read: the sheet has 256 steps, and eight metres wide in front of a night sky one counted them as rings, with a rim where the tile ends.
+    const glare=new T.MeshBasicNodeMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false});
+    glare.name="glare"; glare.lights=false; glare.userData.lean={kind:'spark',map:this.atlas}; // the simple renderer still reads the sheet
+    const out=cell.dot(cell).toConst(),ends=out.oneMinus().max(0).toConst(),falls=out.sqrt().mul(-5.5).exp().mul(ends).mul(ends).mul(ends);
+    glare.opacityNode=api?api.softEdge(6).pow(.7).mul(falls):falls;
     this.glare=new Batch(ctx.scene,24,glare,31);
     this.heat = null;
     if (ctx.tier === 'high') {

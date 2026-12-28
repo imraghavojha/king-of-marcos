@@ -99,8 +99,10 @@ export function away(g: Game, x: number, z: number) {
   return Math.sqrt(best);
 }
 
+/** Between two men, and between two horses: one is two metres and a half from nose to tail. */
+const APART = Math.sqrt(0.9), HORSES = 2.6;
 /** Room for up to n men around a square. Everybody can walk to everybody. */
-function ranks(g: Game, square: number, n: number, ring: boolean, secret: boolean, open = false) {
+function ranks(g: Game, square: number, n: number, ring: boolean, secret: boolean, open = false, apart = APART) {
   const { land, world: w } = g,
     out: Vec3[] = [],
     [x, , z] = land.point(square);
@@ -123,7 +125,7 @@ function ranks(g: Game, square: number, n: number, ring: boolean, secret: boolea
     if (Math.abs(Y - land.y[i]) > 0.35 || w.blocked(X, Y, Z, 0.32, 1.8)) [X, Y, Z] = land.point(i);
     // No corner between them, so that they can fall in behind each other.
     if (k && w.covered(x, land.y[square] + 0.6, z, X, Y + 0.6, Z)) continue;
-    if (out.some((p) => (p[0] - X) ** 2 + (p[2] - Z) ** 2 < 0.9)) continue;
+    if (out.some((p) => (p[0] - X) ** 2 + (p[2] - Z) ** 2 < apart * apart)) continue;
     if (secret && !free([X, Y, Z])) continue;
     out.push([X, Y, Z]);
   }
@@ -326,7 +328,7 @@ function place(g: Game, { act, name, group, count, filler }: Waiting, tries: num
       if (crowded(g, square, 16 * (1 - t / tries)) || away(g, land.x[square], land.z[square]) < 18) continue;
     }
     // Before the first tick nobody has looked at anything yet, so an exact place may be in full view.
-    const spots = perched ?? ranks(g, square, count, group.kind === 'camp', !exact || !!filler || moved || s.time > 0);
+    const spots = perched ?? ranks(g, square, count, group.kind === 'camp', !exact || !!filler || moved || s.time > 0, false, group.kind === 'horses' ? HORSES : APART);
     if (!spots.length || (spots.length < count && t < tries - 1 && !exact)) continue;
     if (group.kind === 'prisoners') {
       for (const at of spots) g.runtime.act({ person: name + '/' + s.people.length, kind: 'prisoner', at });

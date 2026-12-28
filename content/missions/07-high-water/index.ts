@@ -4,7 +4,7 @@ import { marooned } from './marooned.ts';
 import { across, AIDS, areas, BEHIND, BANK, dam as wall, ladders, look, PIN, start, starts, wedges } from './places.ts';
 import { bed, column, head, turned } from './bed.ts';
 import { broken, calm, closed, dam, loose, out, over } from './dam.ts';
-import { braces, marches } from './mend.ts';
+import { braces, gathers, marches } from './mend.ts';
 import { PLANKS } from './hands.ts';
 import { begun, drives, hauls, next, pins } from './pins.ts';
 import { BOTTLES, BUS, nests, PILE, POST, SAW, TOW } from './posts.ts';
@@ -25,7 +25,7 @@ import { lines, voices } from './lines.ts';
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 /** Not an event: the men in the bed and the dam live in every act. */
-const always: Beat = { id: 'river', when: (c) => (moment(c), pins(c), dam(c), crown(c), marooned(c), braces(c), drum(c), bed(c), life(c), lake(c), edge(c), room(c), false), actions: [] };
+const always: Beat = { id: 'river', when: (c) => (moment(c), pins(c), dam(c), crown(c), marooned(c), braces(c), gathers(c), drum(c), bed(c), life(c), lake(c), edge(c), room(c), false), actions: [] };
 
 const wet: Encounter[] = [
   { id: 'pickets', contingent: 'pilgrims', units: ['levy', 'spearman', 'levy'] },
@@ -94,8 +94,10 @@ export default {
     { reward: 'heal', at: 'stage' },
     { reward: 'heal', at: 'campWest' },
     { reward: 'dynamite', at: 'campEast' },
-    { reward: 'ammo', at: [470, -40.4, 33] },
-    { reward: 'heal', at: [458, -40.4, 33] },
+    // At both ends of the dam, where one climbs out of the river behind it. They lay on the road bridge: whoever stood hurt in the
+    // river below had them three metres over his head, and never got to them.
+    { reward: 'ammo', at: [475, -41.8, 48] },
+    { reward: 'heal', at: [452.5, -41.7, 47] },
   ],
   props: [
     // Not a target. It says that the dam stands. See solid.ts in mission 6.
@@ -185,7 +187,7 @@ export default {
     },
     {
       id: 'dam',
-      goal: 'Let it go',
+      goal: 'Knock out three wedges',
       // Begins at the dam, or with a wedge. Then all of it is theirs, so nobody is sent on for walking about.
       enter: 'done',
       region: ['damhead', 'lawn', 'park'],

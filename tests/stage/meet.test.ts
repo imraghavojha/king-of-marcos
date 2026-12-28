@@ -56,8 +56,13 @@ test('mission 6: father and daughter, and the two with the ring, really hold eac
 
 test('mission 8: one trembles in the bus and the neighbour holds them, beside each other', () => {
   const bus = { id: 1, kind: 'bus', health: 100, position: [142, -36, 324], rotation: [0, 0.717, 0, 0.697], occupants: [] }, people: People = { cast0: [142, -36, 324], cast1: [142, -36, 324], cast2: [142, -36, 324], cast3: [142, -36, 324] };
+  // Each passenger walks to the door and down the aisle after their own cue.
+  const boarded = { 'bus/in/0': 45, 'bus/in/1': 45, 'bus/in/2': 45, 'bus/in/3': 45 };
+  const before = draw(show as Mission, performance, 'bridge', 45, 45, {}, people, [bus]);
+  assert.equal(before('cast2').pose, 'wait');
+  assert.equal(before('cast3').pose, 'wait');
   for (const act of ['bridge', 'page']) {
-    const get = draw(show as Mission, performance, act, 50, 45, {}, people, [bus]), a = get('cast2'), b = get('cast3');
+    const get = draw(show as Mission, performance, act, 50, 45, act === 'bridge' ? boarded : {}, people, [bus]), a = get('cast2'), b = get('cast3');
     assert.equal(a.pose, 'sitShake'); assert.equal(b.pose, 'sitHold');
     assert.ok(Math.abs(flat(a, b) - 0.46) < 0.02);
     assert.equal(get('cast1').pose, 'sit');

@@ -11,7 +11,7 @@ import { grab, guest, her, HER, lane, ready, takes, toward, waits, wanted } from
 import { halted, hunted, riders } from './riders.ts';
 import { wagons, wall } from './wall.ts';
 import { GATE, behind, boarded, boarding, camp, campAreas, campPeople, campProps, campSetup, campStructures, handed, hints, inside, onward, opened, riding, rode, spareBed } from './wagons.ts';
-import { arrived, back, coming, garage, into, OFF } from './into.ts';
+import { arrived, back, coming, garage, into, lost, OFF } from './into.ts';
 import { big } from './garage.ts';
 import { lines } from './lines.ts';
 import { lens } from './lens.ts';
@@ -115,7 +115,7 @@ export function lastMile(state: Campaign = {}): Mission {
           return t && t.health > 0 && !ours(c, t) && (c.counters['truck/at'] ?? 0) < OFF ? [lines.idleChase] : [];
         },
         // Nobody wins it back on the street: whoever climbs on rides along, into the garage.
-        done: (c) => { const t = truck(c); return since(c, 'stolen') > LOCKED && (!t || !(t.health > 0) || (arrived(c, t) && !!c.near([...t.position], 40))); },
+        done: (c) => { const t = truck(c); return since(c, 'stolen') > LOCKED && (!t || !(t.health > 0) || (arrived(c, t) && !!c.near([...t.position], 40)) || lost(c, t)); },
       },
       {
         id: 'garage',

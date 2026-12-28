@@ -469,12 +469,18 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
       prepareFooting(ctx);
       render.prepare(heldMesh('brick'), heldMesh('bottle'), heldMesh('phone'));
       wardrobe.wear(ctx.level?.mission.id === '01-quiet-hours' ? 'home' : 'street', true); // mission 1 as he got up, also after a skipped scene or a checkpoint
-      try { shared = await loadShared(ctx.assets, ctx.tier === 'low'); rig = new Rig(shared.motion, shared.grips); const me = ctx.snapshot?.players[0]?.character ?? save.character; await person(ctx, me); if (ctx.level?.mission.id === '01-quiet-hours') void person(ctx, me, wardrobe.look === 'home' ? 'street' : 'home'); breath.init(ctx); outfits.init(ctx); ready = true; } catch (error) { console.error('Player characters are missing. Run tools/characters/players/build.sh.', error); }
+      try {
+        await ctx.assets.ensure('characters');
+        // Everybody who plays, before the card goes. With friends the first snapshot comes at the very moment it does, and whoever was fetched only then was a name and a gun in the air for seconds.
+        const crew = Promise.allSettled(crewOf(ctx).map((id) => person(ctx, id)));
+        shared = await loadShared(ctx.assets, ctx.tier === 'low'); rig = new Rig(shared.motion, shared.grips); await crew; if (ctx.level?.mission.id === '01-quiet-hours') void person(ctx, crewOf(ctx)[0], wardrobe.look === 'home' ? 'street' : 'home'); breath.init(ctx); outfits.init(ctx); ready = true; } catch (error) { console.error('Player characters are missing. Run tools/characters/players/build.sh.', error); }
     },
     events(events) { for (const e of events) for (const body of bodies.values()) part('player event ' + e.type, () => body.event(e)); },
     update(dt, ctx) {
       const now = ctx.snapshot; if (!ready || !now) return; seen.clear(); outfits.follow(ctx);
       // Every few frames is often enough to know whether anyone dangerous is about.
+      // Somebody who comes later is on the list while his own machine loads, long before he stands here.
+      if (look <= 1) for (const id of crewOf(ctx)) if (!people.has(`${id} ${wardrobe.look}`)) person(ctx, id).catch(() => {});
       if (--look <= 0) { look = 12; danger = 99; const e = now.soldiers, m = now.players[0]; for (let i = 0; i < e.count; i++) { if (e.anim[i] === DEATH || !m) continue; const d = Math.hypot(e.x[i] - m.position[0], e.z[i] - m.position[2]); if (d < danger) danger = d; } }
       // In the last cut they are students again. Keep their clothes and shoes, leave the gear behind.
       const inClass = ctx.level?.mission.id === '16-first-day' && (now.objective?.id === 'class' || (!now.objective && !!now.weaponsLowered));
@@ -513,6 +519,11 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
     },
     reset() { for (const body of bodies.values()) body.fresh(); },
   };
+}
+/** Whose bodies are needed here: with friends whoever is on the list of the room, alone he himself. */
+export function crewOf(ctx: ClientContext): CharacterId[] {
+  const { roster } = (ctx.transport ?? {}) as Partial<NetTransport>;
+  return roster?.length ? [...new Set(roster.map((r) => r.character))] : [ctx.snapshot?.players[0]?.character ?? save.character];
 }
 /** Sheet metal and headliner. */
 const ROOF = 0.05;

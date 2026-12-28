@@ -112,6 +112,13 @@ export function below(ctx: MissionContext) {
   // Whoever comes up to the turn is taken through it: the sentry there goes ahead with his lantern and waits by the boards.
   if (c.gate !== undefined && ctx.players.some((p) => { const [x, y, z] = local(p.position); return p.health > 0 && x > 51 && y < 3 && z > 38; }) && mark(ctx, 'led')) cue(ctx, 'way/leads');
   if (c.gate !== undefined && c.tunnel === undefined && since(ctx, 'gate') > 5 && ctx.near('cell', 7) && mark(ctx, 'said/passage')) say(ctx, lines.walk);
+  // By the boards he looks at whoever comes up to him, says what is what, and makes room. Not into another sentence, and each of the two once.
+  if (c.led !== undefined && since(ctx, 'led') > 9 && ctx.players.some((p) => { const [x, y, z] = local(p.position); return p.health > 0 && y < 2 && Math.hypot(x - 43.6, z - 45.9) < 3.6; })) {
+    if (c.mouth === undefined ? since(ctx, 'tunnel') > 4 && mark(ctx, 'guard/back') : since(ctx, 'mouth') > 1.6 && mark(ctx, 'guard/straight')) {
+      cue(ctx, 'guard/speaks');
+      say(ctx, c.mouth === undefined ? lines.stepBack : lines.straight);
+    }
+  }
   // The queue shuffles. What is waiting for it can be heard, and comes down as dust.
   for (const at of [15, 32]) if (c.gate !== undefined && c.mouth === undefined && since(ctx, 'gate') > at && mark(ctx, 'roar' + at)) cue(ctx, 'below/roar');
   // From whichever side somebody came into it.
@@ -195,7 +202,7 @@ function stiffen(ctx: MissionContext, name: string, health: number) {
     }
 }
 /** What the herald wants of them, round by round. While they are fighting the Champion nobody tells them what for. */
-const GOALS = ['Last until midnight', 'The levy, then Anselm', 'Empty the saddles', 'Bring the tower down', undefined];
+const GOALS = ['Last until midnight', 'The levy, then Anselm', 'Empty the saddles', 'Cut the tower’s lashings', undefined];
 function goal(ctx: MissionContext) {
   const { objective } = host(ctx).s;
   if (objective?.id === 'The bowl') objective.goal = GOALS[ctx.counters.round ?? 0];

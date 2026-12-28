@@ -86,7 +86,7 @@ export function struck(p: PlayerState, c: Course): boolean {
     if (h.push) {
       const k = h.fades && h.near ? 1 - d / h.radius : 1, dv = h.push.map((n) => n * k) as Vec3;
       if (h.stands && !p.floored) {
-        const m = p.motion!, hard = Math.min(OFF_FEET, Math.sqrt(dv[0] * dv[0] + dv[2] * dv[2])), steps = Math.min(REEL.steps, Math.round(3 + 5 * hard));
+        const m = p.motion!, hard = Math.min(OFF_FEET, Math.sqrt(dv[0] * dv[0] + dv[2] * dv[2])), steps = Math.max(h.reelTicks ?? 0, Math.min(REEL.steps, Math.round(3 + 5 * hard)));
         v[0] += dv[0];
         v[2] += dv[2];
         if (reeling(m.thrown) < steps) m.thrown = REEL.mark + steps;

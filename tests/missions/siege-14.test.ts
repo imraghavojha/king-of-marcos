@@ -6,7 +6,9 @@ import { levelFor } from '../../tools/lab/level.ts';
 // The siege is where people play: on the open stair of the building site.
 const level = await levelFor('14-office-hours');
 const start = () => { const g = new Game({ seed: 5, mission: '14-office-hours', players: [{ id: 0, name: '', character: 'raghav' }] }, level()); g.s.players[0].position = [-797.2, 9.6, 268.2]; return g; };
-const run = (g: Game, seconds: number, each?: () => void) => { const out = []; for (let i = 0; i < seconds * 30; i++) { g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 }); g.s.players[0].health = 100; out.push(...g.tick().events); each?.(); } return out; };
+/** The horn waits until he has the front before him, so he looks there. */
+const FRONT = -Math.PI / 2;
+const run = (g: Game, seconds: number, each?: () => void) => { const out = []; for (let i = 0; i < seconds * 30; i++) { g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: FRONT, pitch: 0, weaponSlot: 0, buttons: 0 }); g.s.players[0].health = 100; out.push(...g.tick().events); each?.(); } return out; };
 const wall = (g: Game) => { const w = g.world; return [...w.around(-786.9, 273.7, 1)].filter((j) => w.boxes[j].owner === j && w.boxes[j].panel.kind === 'wall' && w.boxes[j].panel.surface === 'concrete' && w.hp[j] > 0).length; };
 
 test('a horn, a shout, a stone in the air, and one wall of the front is gone; the stair and every floor stand', () => {
@@ -24,4 +26,10 @@ test('nobody waits for thirteen seconds on the stairs before men come up to him,
     for (let i = 0; i < v.count; i++) { if (g.s.army.hp[i] <= 0 || v.engine[i] || v.pose[i]) continue; const dx = v.x[i] + 797.2, dz = v.z[i] - 268.2; if (!seen.has(v.id[i])) { seen.add(v.id[i]); sides.add(dz < 0 ? 'north' : 'south'); } if (Math.hypot(dx, dz) < 30) any = true; }
     near = any ? 0 : near + 1; longest = Math.max(longest, near); });
   assert.ok(longest < 13 * 30, `${(longest / 30).toFixed(1)} s without anybody`); assert.equal(sides.size, 2, [...sides].join());
+});
+test('whoever has come quietly and looks the other way gets the horn as well, and men once the stone has hit', () => {
+  const g = start(), v = g.s.army.view; g.s.players[0].yaw = Math.PI / 2; let men = 0;
+  for (let i = 0; i < 28 * 30; i++) { const p = g.s.players[0]; p.health = 100; g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: Math.PI / 2, pitch: 0, weaponSlot: 0, buttons: 0 }); g.tick();
+    let any = 0; for (let k = 0; k < v.count; k++) if (g.s.army.hp[k] > 0 && !v.engine[k] && !v.pose[k] && Math.hypot(v.x[k] - p.position[0], v.z[k] - p.position[2]) < 24 && Math.abs(v.y[k] - p.position[1]) < 6) any++; men = Math.max(men, any); }
+  assert.ok(g.s.counters['siege/hit'] !== undefined, 'no stone'); assert.ok(men >= 2, men + ' men');
 });

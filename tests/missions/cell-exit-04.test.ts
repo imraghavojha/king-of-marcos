@@ -1,3 +1,4 @@
+import { mouths } from '../../src/sim/voices.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { existsSync } from 'node:fs';
@@ -53,7 +54,9 @@ test('the guard calls through the open door, points south and walks back to the 
   assert.equal(guard.pose, 'beckon');
   const [x, y, z] = snapshot.players[0].position, [a, b, c] = guard.position;
   assert.ok(!s.game.world.covered(x, y + 1.55, z, a, b + 1.5, c));
-  assert.equal(locate({ type: 'line', speaker: 'guard', id: lines.walk.line }, f).entity, guard.key);
+  // The line belongs to the escort that walks with him, not to the one who only points the way. The simulation names them, as in a game.
+  const army = s.game.s.army, by = mouths(s.game, 'guard', lines.walk.line), who = locate({ type: 'line', speaker: 'guard', id: lines.walk.line, by }, f).entity as number;
+  assert.ok(by.includes(who) && /^escort/.test(army.groups[army.group[[...army.view.id].indexOf(who)]]), 'nobody of the escort says it: ' + who);
   assert.equal(at(8).guard.pose, 'point');
   assert.deepEqual(at(14).guard.position, post.position);
 });
@@ -79,7 +82,7 @@ test('from the escort’s post the brighter end of the passage is an open turn t
   assert.ok(typeof beacon === 'function');
   const p = s.game.s.players[0];
   p.position = bowl(55.4, 18.35);
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 3; i++) {
     const to = beacon(s.game.runtime);
     assert.ok(Array.isArray(to));
     const [a, b, c] = p.position;

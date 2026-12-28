@@ -18,7 +18,9 @@ test('a game in which everybody is somewhere runs to its end', async () => {
   assert.equal(await placed(game(() => {})), 30);
 });
 test('one soldier without a place ends the game at once, with his name and the act', async () => {
-  await assert.rejects(placed(game((s) => { s.game.s.army.view.x[1] = NaN; })), /act one, step 11: one\/levy, soldier \d+, is at NaN/);
+  // The game puts him back in the same step now (src/sim/finite.ts), so it is the putting back that ends it.
+  await assert.rejects(placed(game((s) => { s.game.s.army.view.x[1] = NaN; })), /act one, step 11: one\/levy, soldier \d+, was nowhere and has been put back/);
+  await assert.rejects(placed(game((s) => { s.game.s.army.view.yaw[1] = NaN; })), /act one, step 11: one\/levy, soldier \d+, is at .*NaN/);
 });
 test('height, direction and endless numbers count too, and so do players and cars', () => {
   const s = new Session({ mission: 'lab-placed', seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, { mission: mission() }), g = s.game.s, v = g.army.view;

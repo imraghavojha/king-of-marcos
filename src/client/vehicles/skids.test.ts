@@ -30,10 +30,10 @@ function marks(kind: VehicleId, speed: number, press: Partial<InputFrame>, wet =
   for (let i = 0; i < 60; i++) { last = v; v = stepVehicle(v, keys(press)); for (const a of [0.5, 1]) { car.update(1 / 60, last, v, a, around); skids.follow(car, drags.of(car, 1 / 60), around, wet, soft); skids.update(1 / 60); } }
   const tint = skids.mesh.geometry.getAttribute('color'); let n = 0; for (let i = 0; i < tint.count; i += 4) if (tint.getW(i + 2) > 0.02) n++; return n;
 }
-test('hard on the brakes and round with the handbrake: black marks. On, slowly, round a bend, in the rain, on grass: none', { skip: !index }, () => {
+test('hard on the brakes and round with the handbrake: black marks. With the wheel hard over, at twice its weight, too. On, slowly, round an ordinary bend, in the rain, on grass: none', { skip: !index }, () => {
   for (const kind of ['pickup', 'sedan'] as const) {
     assert.ok(marks(kind, 25, { moveY: -1 }) > 20, `${kind} brakes`); assert.ok(marks(kind, 18, { moveX: 1, buttons: B.crouch }) > 10, `${kind} handbrake`);
-    assert.equal(marks(kind, 18, { moveY: 1 }), 0); assert.equal(marks(kind, 15, { moveX: 1, moveY: 1 }), 0, `${kind} bend`); assert.equal(marks(kind, 25, { moveY: -1 }, 0.8), 0); assert.equal(marks(kind, 25, { moveY: -1 }, 0, true), 0);
+    assert.equal(marks(kind, 18, { moveY: 1 }), 0); assert.equal(marks(kind, 15, { moveX: 0.5, moveY: 1 }), 0, `${kind} bend`); assert.ok(marks(kind, 15, { moveX: 1, moveY: 1 }) > 10, `${kind} wheel hard over`); assert.equal(marks(kind, 25, { moveY: -1 }, 0.8), 0); assert.equal(marks(kind, 25, { moveY: -1 }, 0, true), 0);
   }
 });
 

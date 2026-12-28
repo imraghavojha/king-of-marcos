@@ -302,7 +302,10 @@ export function specialStrike(g: Game, i: number, p: PlayerState, o: Vec3): bool
   const clear = !g.world.stops(...o, q[0], q[1] + 1, q[2], -1, -1, THICK);
   switch (u) {
     case U.hookman: {
-      if (!clear || miss > 1.7 || p.stance === 'dive' || !rangedHit(g, p)) {
+      // He has to plant his rear foot to haul the rope in. A narrow wall
+      // can clear the throwing hand while leaving that foot in the air.
+      const heel = g.world.groundHeight(v.x[i] - 0.55 * dx / d, v.z[i] - 0.55 * dz / d, v.y[i] + 0.4);
+      if (!clear || v.y[i] - heel > 0.5 || miss > 1.7 || p.stance === 'dive' || !rangedHit(g, p)) {
         counter(s, 'hookEvaded');
         return true;
       }

@@ -23,7 +23,9 @@ export function rampartFade(s: Pick<Snapshot, 'tick' | 'told'>, alpha: number) {
   const start = s.told?.find((cue) => cue.id === 'breach/return')?.at;
   if (start === undefined) return 0;
   const age = s.tick + alpha - start;
-  return smooth(Math.max(0, Math.min(1, age / 10.5, (27 - age) / 10.5)));
+  // The first corrected view can be followed by one stale input under load.
+  // Keep both 350 ms fades and wait two more ticks before opening.
+  return smooth(Math.max(0, Math.min(1, age / 10.5, (29 - age) / 10.5)));
 }
 
 export class Carry {

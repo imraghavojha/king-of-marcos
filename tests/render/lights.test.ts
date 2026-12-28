@@ -96,3 +96,18 @@ test('a lamp near a screen corner reaches its full sphere without visiting cells
     assert.ok(lights.at(p, camera).includes(lamp), 'missing near sphere boundary at ' + i);
   }
 });
+
+test('a saturated cell keeps its brightest lamps and immediately admits a replacement', () => {
+  const camera = new THREE.PerspectiveCamera(60, 1.6, 0.1, 400), lights = new Lights(), p = new THREE.Vector3(0, 0, -20);
+  camera.updateMatrixWorld();
+  const lamps = Array.from({ length: 96 }, (_, i) => lights.add({ position: [0, 0, -20], radius: 1, candela: 1000 - i }));
+  lights.update(camera, 0, 0);
+  assert.equal(lights.depth, 48);
+  assert.deepEqual(lights.at(p, camera), lamps.slice(0, 48));
+  lamps[1].remove();
+  lights.update(camera, 0, 0);
+  assert.deepEqual(lights.at(p, camera), [lamps[0], ...lamps.slice(2, 49)]);
+  for (const lamp of lamps.slice(0, 93)) lamp.remove();
+  lights.update(camera, 0, 0);
+  assert.deepEqual(lights.at(p, camera), lamps.slice(93));
+});

@@ -14,11 +14,31 @@ const WARM = 0xffa54a;
 export const dark = (f: Frame) => f.has('fire/line') || f.has('alkek/dark') && f.age('alkek/dark') >= 0 && !(f.has('alkek/candles') && f.age('alkek/candles') < f.age('alkek/dark'));
 const flicker = (t: number, k: number) => 0.86 + 0.09 * Math.sin(t * 9 + k * 4) + 0.05 * Math.sin(t * 23 + k);
 /** A candle on a table: a pool of light of three metres and nothing beyond it. Every one of them is a man. */
-function candle(f: Frame, key: string, at: Vec3, cd = 34, radius = 5.5) {
+function candle(f: Frame, key: string, at: Vec3, cd = 34, radius = 5.5, shadow?: boolean) {
   f.put(key, 'lamp', at);
   f.put(key + 'wick', 'flame', f.at(at, 0, 0.18));
-  f.light(key + 'fire', f.at(at, 0, 0.42), cd * flicker(f.t, at[0]), radius, WARM);
+  if (!f.s.lightsOut && cd > 0) f.put(key + 'fire', 'light', f.at(at, 0, 0.42), { cd: cd * flicker(f.t, at[0]), radius, color: WARM, shadow });
 }
+
+// Deep in the reading room two slabs separate the lens from the tiny
+// props on seven. The windows still need the lights when seen from outside.
+function onFour(f: Frame) {
+  if (!f.eye) return false;
+  const [x, y, z] = f.eye;
+  return Math.abs(y - 14.5) <= 2.65 && x > -427 && x < -390 && z > 3 && z < 55;
+}
+
+// The alarm puts out the monks' own lights. Two low wicks left between
+// the terminals on four pick out the drying pages. The school desks in
+// alkek/fixtures.json are 3.4 by 1.18 m, the rounded top is 747 mm high.
+export function schoolWicks(f: Frame, hp: ArrayLike<number>, base: number) {
+  if (f.s.lightsOut || f.has('fire/line') || !onFour(f)) return;
+  for (const [panel, x, z] of SCHOOL) if (hp[base + panel]) {
+    // Leave the shadow maps to the beam and the men approaching it.
+    candle(f, 'school/' + panel, [x, 13.747, z], 8, 4.8, false);
+  }
+}
+const SCHOOL = [[2403, -411.358, 16.183], [2410, -402.238, 38.134]] as const;
 
 function bell(f: Frame) {
   if (f.has('fire/bell')) return;
@@ -47,6 +67,8 @@ function guides(f: Frame) {
   // round the corner, and all of them burn high until somebody has reached the stairs.
   const near = f.is('quiet') && !f.s.players.some((p) => p.health > 0 && p.position[2] < 21 && p.position[1] > 2.4);
   if (near) for (const [i, at] of ([[-406.8, 4.3, 30.5], [-403, 4.3, 30.5]] as Vec3[]).entries()) f.light('within' + i, at, 470 * flicker(f.t, i), 7, WARM);
+  // At the foot of the stairs it was dark upwards. One over the first landing, seen all the way from the passage, until somebody stands on it.
+  if (f.is('quiet') && !f.s.players.some((p) => p.health > 0 && p.position[1] > 5.5 && p.position[2] < 32)) f.light('within2', [-397, 7.6, 12.6], 850 * flicker(f.t, 2), 8, WARM);
   if (!f.has('list/taken')) for (const [i, at] of FOYER.entries()) candle(f, 'foyer' + i, at, near ? 420 : 90, 6);
 }
 
@@ -68,6 +90,7 @@ function house(f: Frame) {
     // The stair is the only way that is lit all the way up.
     for (const [i, at] of ([[-399, 3.24, 19.6], [-399, 8.66, 20.4], [-394.4, 13.06, 21.4], [-406, 3.24, 31.8]] as Vec3[]).entries()) candle(f, 'step' + i, at, 22, 5);
   }
+  if (onFour(f)) return;
   // Seven: a room full of candles, seen from the whole Quad.
   const lit = !out || f.is('candles');
   // Two have a writing stand. The others leave their things at their
@@ -175,8 +198,13 @@ export const quietFloor: Score = (f) => {
     const way: Vec3 = mount.set(0, 0, -1).transformDirection(gun.matrixWorld).toArray();
     // Start beyond the glass. Only the receiving surface makes a bright shape.
     const glass = f.at(at, way[0] * 0.059, way[1] * 0.059, way[2] * 0.059);
-    f.put('cone' + me.id, 'light', glass, { cd: (low ? 1.6 : 62) * blink, radius: low ? 11 : 15, color: 0xffdfbb, dir: f.beam?.(me, glass) ?? way, angle: low ? 0.8 : 0.58 });
-    f.light('hand' + me.id, glass, (low ? 0.24 : 0.9) * blink, low ? 1.8 : 3, 0xffbe7c);
+    const dir = f.beam?.(me, glass) ?? way;
+    // The sight can hit somebody behind the muzzle when they crowd in.
+    // Shutter the beam as the barrel swings back across the shooter's chest.
+    const forward = (glass[0] - me.position[0]) * dir[0] + (glass[2] - me.position[2]) * dir[2];
+    const clear = clamp((forward + 0.05) / 0.32);
+    f.put('cone' + me.id, 'light', glass, { cd: (low ? 1.6 : 29) * blink * clear, radius: low ? 11 : 15, color: 0xffdfbb, dir, angle: low ? 0.8 : 0.65 });
+    f.light('hand' + me.id, glass, (low ? 0.12 : 0.36) * blink, low ? 1.8 : 3, 0xffbe7c);
   }
   // The novices' lamps are covered as well. Only a slit.
   if (f.is('quiet', 'dark', 'door')) for (const [i, { at }] of NOVICES.entries()) f.light('novice' + i, [at[0], at[1] + 1.1, at[2]], 1.6, 3, WARM);

@@ -99,3 +99,30 @@ test('sun-only casters stay available to the light cameras but skip the perspect
   vehicle.userData.sunOnly = false;
   assert.equal(pipeline.isCulled(vehicle, main), false);
 });
+
+test('empty rubble warms each pass and reappears on the first break, while lamps ignore sun-only cars', async () => {
+  const { indexShadow } = await import('../../src/client/world/buildings/debris-shadow.ts');
+  const scene = new T.Scene(), eye = new T.PerspectiveCamera(), sun = new T.OrthographicCamera(), lamp = new T.PerspectiveCamera();
+  const pipeline = { isCulled: (_o: T.Object3D, _camera: T.Camera) => false };
+  const passes = filterPasses({ drawingPipeline: pipeline, getRenderObjectFunction: () => () => {} } as unknown as T.WebGPURenderer, scene, eye, () => null);
+  const rubble = new T.InstancedMesh(new T.BoxGeometry().toNonIndexed(), new T.MeshStandardMaterial(), 3);
+  rubble.frustumCulled = false; rubble.count = 0; rubble.castShadow = true;
+  indexShadow(rubble);
+  const car = new T.Mesh(); car.castShadow = true; car.userData.sunOnly = true;
+  scene.overrideMaterial = Object.assign(new T.MeshBasicMaterial(), { isShadowPassMaterial: true });
+  assert.equal(pipeline.isCulled(car, lamp), true);
+  assert.equal(pipeline.isCulled(car, sun), false);
+  assert.equal(pipeline.isCulled(rubble, sun), false);
+  assert.equal(pipeline.isCulled(rubble, lamp), true);
+  passes.collecting = true; scene.overrideMaterial = null;
+  assert.equal(pipeline.isCulled(rubble, eye), false);
+  assert.equal(pipeline.isCulled(rubble, eye), true);
+  rubble.count = 1;
+  assert.equal(pipeline.isCulled(rubble, eye), false);
+  passes.collecting = false;
+  scene.overrideMaterial = Object.assign(new T.MeshBasicMaterial(), { isShadowPassMaterial: true });
+  assert.equal(pipeline.isCulled(rubble, lamp), false);
+  assert.equal(pipeline.isCulled(rubble, sun), false);
+  rubble.count = 0;
+  assert.equal(pipeline.isCulled(rubble, lamp), true);
+});

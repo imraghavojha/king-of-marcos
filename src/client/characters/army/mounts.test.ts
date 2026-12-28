@@ -309,6 +309,8 @@ test('both falls leave the cheek down and the front and hind hooves apart', asyn
       return point;
     };
     assert.ok(joint(5).y < 0.2 && joint(5).y > 0.12);
+    // Mission 3: his spine lay 0.40 m up and only the widest point of the barrel touched the road, so one saw light under him.
+    for (const b of [0, 1, 2, 3]) assert.ok(joint(b).y < 0.37, `joint ${b} of his back is ${joint(b).y.toFixed(3)} m up`);
     assert.ok(joint(10).distanceTo(joint(17)) > 0.45);
     assert.ok(joint(23).distanceTo(joint(27)) > 0.45);
     for (const b of [10, 17, 23, 27]) assert.ok(joint(b).y < 0.18 && joint(b).y > 0.06);

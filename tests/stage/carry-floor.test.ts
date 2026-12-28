@@ -7,20 +7,20 @@ import { CourseBed } from '../../src/client/world/buildings/carry.ts';
 
 test('Kellam floor bins match a scan of the same blocks through tipping and rewind', () => {
   const course = new Course(tower), bed = new CourseBed(course);
-  const half = tower.pieces![0];
-  course.state.starts[0] = 1;
+  const which = tower.pieces!.findIndex((p) => p.id === 'half'), half = tower.pieces![which];
+  course.state.starts[which] = 1;
   // Each small group takes the unbinned path. All have the original pose.
   const parts: CourseBed[] = [];
   for (let i = 0; i < half.blocks.length; i += 8) {
     const small = new Course({ pieces: [{ ...half, blocks: half.blocks.slice(i, i + 8) }] });
     const part = new CourseBed(small);
-    part.pose = () => bed.pose(0);
+    part.pose = () => bed.pose(which);
     parts.push(part);
   }
   let hits = 0;
   for (const tick of [0.5, 1.1, 49.2, 98.4, 185.6, 279.4, 0.5]) {
     bed.clock = tick;
-    const pose = bed.pose(0);
+    const pose = bed.pose(which);
     for (const block of half.blocks) for (const dx of [-1, 0, 1]) for (const dz of [-1, 0, 1]) {
       const at: Vec3 = toWorld(pose, [block.at[0] + dx * block.half[0], block.at[1], block.at[2] + dz * block.half[2]]);
       at[1] += 16;
@@ -32,11 +32,11 @@ test('Kellam floor bins match a scan of the same blocks through tipping and rewi
           hit = found;
         }
       }
-      assert.deepEqual(bed.face(0, at), hit);
+      assert.deepEqual(bed.face(which, at), hit);
       if (hit) {
         hits++;
-        assert.deepEqual(bed.face(0, at, hit.top), hit);
-        assert.equal(bed.face(0, at, hit.top + 0.001), null);
+        assert.deepEqual(bed.face(which, at, hit.top), hit);
+        assert.equal(bed.face(which, at, hit.top + 0.001), null);
       }
     }
   }

@@ -104,11 +104,16 @@ export function ties(c: C) {
     const v = horse(c, tag);
     if (!v || c.counters[key + '/free'] !== undefined) continue;
     const id = 'tie/' + tag;
-    if (c.id === 'stable' || c.id === 'ready') enlist(c, id, [['levy', groom, at]]);
+    const waiting = c.id === 'stable' || c.id === 'ready';
+    if (waiting) enlist(c, id, [['levy', groom, at]]);
+    else if (c.counters[key + '/in'] === undefined) continue;
     const [i] = cast(c, key);
     if (!over(c, id) && (i === undefined || v.health <= 0 || hurt(c, key) || scared(c, id) ||
-        bang(c, at, 10) || (c.id !== 'stable' && c.id !== 'ready'))) {
-      end(c, id);
+        bang(c, at, 10) || !waiting)) {
+      // Somebody who skipped the stampede never saw the ropes break.
+      // Release the horses without playing a stable cue at the house.
+      if (waiting || c.id === 'stampede') end(c, id);
+      else mark(c, key + '/over');
       if (i !== undefined) { host(c).s.army.steady[i] = 0; pose(host(c), i, 'flee'); }
     }
     if (!over(c, id)) {

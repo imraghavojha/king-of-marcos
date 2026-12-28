@@ -46,18 +46,22 @@ function way(ctx: MissionContext): Vec3 {
   if (!p) return light;
   const [x, y, z] = local(p.position);
   if (y > 3 || x < 42.5 || outside(p.position)) return light;
-  // Between the two walls of the tunnel, which end at x 58: along it. Beside it, in the wedge under the seats, back and round that end.
-  if (z > 44.4 && z < 47.6) return x > 58.6 ? bowl(57, 46, 0.8) : x > 43.5 ? bowl(42, 46, 0.2) : light;
-  if (z > 47.6 && x < 62) return bowl(59.4, x > 58 ? 46 : 48.2, 0.9);
-  if (x < 51) return bowl(z > 42 ? 58.9 : 53.6, z > 42 ? 43.4 : 41, 0.8);
+  // Between the two walls of the tunnel, which end at x 58: down it. A marker a step or two ahead says "here": people stopped at it and stood about, so each is far off.
+  if (z > 44.5 && z < 47.5 && (x < 58.2 || (z > 44.9 && z < 47.1))) return x > 43.5 ? bowl(42, 46, 0.2) : light;
+  if (z > 38 && x < 69.6) {
+    // Where the straight way to `to` passes the line of the nearer wall. It is free beyond the end of it.
+    const wall = z < 46 ? 44.5 : 47.5, inside = z > 44.5 && z < 47.5, past = (to: number, at: number) => inside || x + ((to - x) * (wall - z)) / (at - z) > 58.6;
+    if (past(55, 46)) return bowl(55, 46, 0.6);
+    // Round that end: to the open floor behind it, from where one looks down the tunnel. Along the wall first for whoever is deep in the wedge under the seats.
+    if ((x > 60 || z > 39.8) && past(62.5, z < 46 ? 45.6 : 46.4)) return bowl(62.5, z < 46 ? 45.6 : 46.4, 0.9);
+    if (x < 59 && (z > 42 || x < 51)) return z > 42 ? bowl(59.6, z < 46 ? 43 : 49, 0.8) : bowl(56.8, 41, 0.7);
+  } else if (x < 51) return bowl(53.6, 41, 0.8);
   // Out by the back door of a cell one stands behind the cells. From there round their north end: straight on is a wall, and the marker once jumped to and fro there.
   if (x > 69.6) return z < 38 ? bowl(70.7, 39.5, 0.2) : bowl(66, 41.5, 0.2);
-  if (x > 60 && z > 38) return bowl(57.8, 41.5, 0.2);
   // While it is shut it is the door itself: somebody who shakes it three times is let out sooner.
   // The walls are at z 9 and 19. Beside the lockers one can stand right against the first.
   if (x > 61 && z > 9 && z < 19) return bowl(ctx.counters.gate === undefined ? 62 : 59.2, 13.1, 0.3);
-  if (z < 42) return bowl(56.8, 43.2, 0.7);
-  return x > 58.4 ? bowl(59.3, 45.6, 0.9) : bowl(59.1, 43.5, 0.8);
+  return bowl(56.8, 43.2, 0.7);
 }
 const exits = ['southOut', 'eastOut', 'westOut'] as const;
 /** The nearest way out for whoever is furthest from one. */

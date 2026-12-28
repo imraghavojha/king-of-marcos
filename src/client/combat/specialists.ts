@@ -96,8 +96,12 @@ export class Specialists {
       this.rupture(from,seed);
     }
     if(kind==='mirror') {
-      this.fx.light(from,0xffefc0,350,8,.27);
-      this.fx.particles.emit(8,from,0xfff6ca,2,.43,1,6);
+      // The flash belongs on the mirror. Blindness for anyone caught in
+      // it comes from the simulation, even when the mirror faces away here.
+      const quiet=this.ctx.level?.mission.id==='12-quiet-floor';
+      // A mirror a few steps away indoors: what is next to it burns out, the far wall keeps its stones. Uncapped, the whole room went white.
+      this.fx.light(from,0xffefc0,350,quiet?4:8,.27,false,quiet?7:45);
+      this.fx.particles.emit(8,from,0xfff6ca,quiet?.34:2,quiet?.19:.43,quiet?.65:1,6);
       if(id<0) this.blind=1.18;
     }
     if(kind==='snuff') {

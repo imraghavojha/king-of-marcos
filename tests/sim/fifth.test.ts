@@ -19,11 +19,15 @@ test('shared overlap recovery is deterministic, short and independent of the cal
   const p = g.s.players[0];
   p.position = [0.02, 0, 0.05];
   const before = structuredClone(p);
-  const predicted = stepMovement(p, frame, g.world);
-  assert.deepEqual(p, before);
-  g.input(0, frame);
-  g.tick();
-  assert.deepEqual(p, predicted);
+  // He is eased out by less than 4 cm in a tick and no longer in one jump (movement.ts, SQUIRMS): this way is out in ten.
+  for (let t = 0; t < 12; t++) {
+    const [x, , z] = p.position, predicted = stepMovement(p, frame, g.world);
+    if (!t) assert.deepEqual(p, before);
+    g.input(0, frame);
+    g.tick();
+    assert.deepEqual(p, predicted);
+    assert.ok(Math.hypot(p.position[0] - x, p.position[2] - z) < 0.041, 'no jump');
+  }
   assert.ok(!g.world.blocked(...p.position, 0.31, 1.29));
   assert.ok(Math.hypot(p.position[0], p.position[2]) < 0.45);
   assert.ok(p.position[2] > 0);
@@ -33,14 +37,18 @@ test('a parked truck is solid for host and replay, the side door remains usable'
     mission: arena({ setup: [{ vehicle: 'pickup', at: [0, 0, 0], yaw: Math.PI * 0.5 }] }),
   });
   const p = g.s.players[0];
-  g.tick();
+  // Out of its middle he is eased, less than 4 cm in a tick (movement.ts, SQUIRMS), so 1.3 m take a good second.
+  run(g, 36);
   assert.ok(Math.abs(p.position[2]) > 1.3);
   assert.ok(g.world.blocked(0, 0, 0, 0.31, 1.75));
   p.position = [0, 0, 0.1];
-  const corrected = stepMovement(structuredClone(p), frame);
-  g.input(0, frame);
-  g.tick();
-  assert.deepEqual(p.position, corrected.position);
+  for (let t = 0; t < 36; t++) {
+    const z = p.position[2], corrected = stepMovement(structuredClone(p), frame, g.world);
+    g.input(0, frame);
+    g.tick();
+    assert.deepEqual(p.position, corrected.position);
+    assert.ok(Math.abs(p.position[2] - z) < 0.041, 'no jump');
+  }
   assert.ok(Math.abs(p.position[2]) > 1.3);
   g.input(0, { ...frame, buttons: B.use });
   g.tick();

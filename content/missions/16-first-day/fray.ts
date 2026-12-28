@@ -17,6 +17,8 @@ const AT_ONCE = 2,
   SHOOTS = 1, FAR = 42,
   /** Seconds after a wound in which nobody begins a blow at him. Alone there is nobody who could take one off you. */
   AFTER = [1.2, 0.8], ON_THE_HEAP = [2.6, 1.8],
+  /** And nobody shoots at him again, with three or four of you: the bows have enough others to aim at. Three bolts in fourteen seconds took one after the other off his feet. */
+  BOLTS = 8,
   /** A friend at arm's length, and from how far off he is worth a fight. */
   ARM = 1.5, WORTH = 9,
   /** The rescuer hands him off here. The wall still overlooks the field. */
@@ -42,6 +44,7 @@ export function fray(c: C, freed: Campaign['freed']) {
     const key = 'fray/hp/' + p.id, was = counters[key] ?? p.health, guard = guardOf(g, p);
     counters[key] = p.health;
     if (p.health < was - 2) guard.strike = Math.max(guard.strike, (guard.shot = Math.max(guard.shot, c.tick + (c.big === 'hold' ? ON_THE_HEAP : AFTER)[lone ? 0 : 1] * 30)));
+    if (p.health < was - 2 && c.players.length > 2) guard.shot = Math.max(guard.shot, c.tick + BOLTS * 30);
     if (!(p.health > 0)) continue;
     const order = men.filter((i) => counters['drag/' + v.id[i]] === undefined).map((i) => [i, flat(v.x[i], v.z[i], p.position[0], p.position[2]) + Math.abs(v.y[i] - p.position[1]) * 2 - (a.wind[i] ? 50 : 0)])
       .sort((m, n) => m[1] - n[1] || m[0] - n[0]);

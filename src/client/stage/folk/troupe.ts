@@ -1,3 +1,4 @@
+import { uploadPoses } from './pose-upload.ts';
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../../core/context.ts';
 import { Layer } from '../../render/api.ts';
@@ -237,7 +238,7 @@ export class Troupe {
       this.triangles += (folk.body[level].index!.count + (folk.hair[level]?.index!.count ?? 0)) / 3;
       if (seen.shade && far < 45) this.batch(folk, Math.max(2, level), true).add(row, folk.face, 0, seen.seed, seen, o);
     });
-    if (list.length) this.table.needsUpdate = true;
+    uploadPoses(this.ctx.renderer, this.table, this.raw, list.length);
     for (const b of this.batches.values()) b.flush();
   }
   dispose() {

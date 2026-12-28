@@ -2,6 +2,9 @@ import { Quaternion, Vector3 } from 'three/webgpu';
 import type { MotionData } from './data.ts';
 import { vectors, quaternions } from './rig.ts';
 
+/** Metres by which the round of his belly gives way under his weight. */
+export const SPREADS = 0.035;
+
 /** Share the amended clip between cavalry compute and the mounted CPU solver.
  * Keep the animated stumble, impact and bounce. Let gravity bring each free
  * limb down separately after impact instead of leaving all four legs tucked. */
@@ -89,7 +92,9 @@ export function settleHorses(data: MotionData) {
         .normalize()
         .premultiply(turn.setFromAxisAngle(Y, side * 0.27 * u * u * (3 - 2 * u)));
       q.toArray().forEach((n, k) => (raw[frame * 128 + k] = Math.round(n * 32767)));
-      roots[frame * 64 + 61] += 0.012 * u;
+      // A dead weight lies broad: on the widest point of a hard barrel his chest and croup were 6 to 13 cm over the ground, and one saw
+      // light under him. What this lays under the ground the crowd's shader puts on it (`RESTING` in incline.ts).
+      roots[frame * 64 + 61] -= SPREADS * u;
     }
   }
 }

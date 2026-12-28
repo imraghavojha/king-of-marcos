@@ -1707,6 +1707,8 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | drive/broken | Somebody has fired out of it. From now on it is a chase. |
 | drive/home | They stand at the carts, beside a fire, and he is lifted out. He turns round to them once more. |
 | planks | A thing, in `lean`: the boards across eight with somebody shut in behind them. One pulls at them from the groan until the first jolt takes them; hands alone are never enough. |
+| mast/shoulder | Somebody sets his shoulder to the foot of the mast. |
+| mast/lets | He lets go of it before it has gone. |
 
 ## 10 · Epiphany
 
@@ -2153,6 +2155,7 @@ What the big moment says (`12-quiet-floor/fire.ts`). Nothing here has a sound ye
 | vault/call | Somebody of ours calls down from the half landing, to those who stand under the desk and cannot see the west doors. |
 | vault/lead | He goes ahead, up the second flight. |
 | vault/light | Twelve seconds later they are still below: a light on the landing. |
+| vault/rally | Too few are left below to stop anybody: a shout and a drum from the west doors, and men come in twos and threes. |
 | vault/west | They are up, and he shows them the west doors. |
 | bus/horn | Three short blasts from the loop, heard from anywhere on the Mall. |
 | bus/lamps | Hazard lamps and the driver waving beside the front door. |
@@ -2289,6 +2292,9 @@ Made of acts, see its NOTES.md. The gun's direction is the place of the inactive
 
 | Signal or prop | What the player sees |
 |---|---|
+| siege/horn | A horn below, at the engines. Whoever is before the front window sees them turn an arm towards him. |
+| stone/loose | The arm swings up and stops, and a stone is in the air. |
+| stone/hit | The wall beside the stair bursts inwards. Dust, bricks on the landing, and the lamps swing. |
 | crane/hangs | The load hangs at the edge of the seventh floor. Its lamp blinks. |
 | crane/out | The brake lets go. The gangway drags off the floor, the bars fall shut. |
 | crane/shot | Crossbows from the street ahead. |

@@ -177,6 +177,8 @@ function canRevive(g: Game, p: PlayerState, other: PlayerState) {
 export function interact(g: Game, p: PlayerState, k: Inventory, apply = false): UseAction | null {
   if (!p.health) return p.stance === 'downed' && g.s.players.length === 1 && k.self ? 'help' : null;
   if (p.dragging !== undefined) return 'drag';
+  // With both hands on something that he is raising, the key is still what raises it.
+  if (p.stunt?.kind === 'climb' && g.world.course?.def.lines?.[p.stunt.on]?.raise) return g.runtime.interact(p.position, 'use', false) ? 'work' : null;
   if (p.stunt && p.stunt.kind !== 'skid') return p.stunt.kind === 'grip' ? 'help' : null;
   if (hanging(g, p)) return 'help';
   // Use and melee both tear at the hook. With a friend about, only he can help.
@@ -322,15 +324,13 @@ function revive(g: Game, i: number) {
       if (by === null) k.self = false;
       p.health = by === null ? 57 : 78;
       const friend = by === null ? undefined : players.find((q) => q.id === by);
-      if (friend) {
-        // Whoever helps up a friend gets his breath back as well, and nobody falls upon the two while they stand up.
-        friend.health = Math.min(100, friend.health + 12);
-        for (const q of [p, friend]) {
-          const guard = guardOf(g, q);
-          guard.strike = Math.max(guard.strike, g.s.time + 60);
-          guard.shot = Math.max(guard.shot, g.s.time + 75);
-          guard.helps = g.s.time + 60;
-        }
+      // Whoever helps up a friend gets his breath back as well, and nobody falls upon the two while they stand up. Nor upon somebody who gets himself up alone.
+      if (friend) friend.health = Math.min(100, friend.health + 12);
+      for (const q of friend ? [p, friend] : [p]) {
+        const guard = guardOf(g, q);
+        guard.strike = Math.max(guard.strike, g.s.time + 60);
+        guard.shot = Math.max(guard.shot, g.s.time + 75);
+        guard.helps = g.s.time + 60;
       }
       p.stance = 'crouch';
       p.motion = newMotion();

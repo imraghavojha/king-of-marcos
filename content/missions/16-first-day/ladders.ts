@@ -341,19 +341,23 @@ export function ladders(c: C, open: readonly number[]) {
   if (k >= 0 && c.near(CLIMBS[k].land, 9)) counters['calls/for']--;
   if (k >= 0 && (counters['lad/' + k] === undefined || counters['calls/for'] <= 0 || c.tick > counters['calls/until'])) { counters.calls = -1; counters['calls/next'] = c.tick + 5 * 30; }
 }
-/** The men already carrying ladders finish their approach during the last signal.
- * Keep the shove usable and respect ladders the players knocked down. */
+/** Finish the assault on the house and both bridges. The torch gets its own
+ * two files at the gate, once the old ladders are clear of the wall. */
 export function lastLadders(c: C) {
+  if (mark(c, 'lad/reform')) drop(c, 2);
   moves(c);
   for (const k of [2, 3]) {
     if (c.counters['lad/' + k] !== undefined) {
       if (host(c).events.some(e => e.type === 'mission' && e.phase === 'ladder' + k)) topples(c, k, 20);
-    } else if (c.big === 'light' && since(c, 'breach/lit') > (k === 2 ? 0.6 : 4.2) && c.tick >= (c.counters[`lad/${k}/down`] ?? 0)) raise(c, k);
+    } else if (c.big === 'light' && since(c, 'breach/lit') > (k === 2 ? 0.6 : 4.2) && c.tick >= (c.counters[`lad/${k}/down`] ?? 0)) {
+      raise(c, k);
+      send(c, k, 2);
+    }
   }
 }
-/** The wall is decided, one way or the other. Whoever is still on a rung comes down with it. */
-export function drop(c: C) {
-  for (let k = 0; k < LADDERS; k++) if (c.counters['lad/' + k] !== undefined) topples(c, k, 9999);
+/** Whoever is still on a rung comes down with it. */
+export function drop(c: C, seconds = 9999) {
+  for (let k = 0; k < LADDERS; k++) if (c.counters['lad/' + k] !== undefined) topples(c, k, seconds);
   for (const i of climbers(c)) release(c, i);
   c.counters.calls = -1;
 }

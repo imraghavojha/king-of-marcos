@@ -749,7 +749,11 @@ function wingBlast(c: C) {
         y < from[1] - 2 || y > from[1] + (f.high ?? 4) || g.world.ray(x, y + 1.9, z, 0, 1, 0, 8) >= 0) continue;
     const dx = (x - from[0]) / Math.max(d, 0.1), dz = (z - from[2]) / Math.max(d, 0.1);
     if (d > 1 && g.world.ray(from[0], from[1] + OVER, from[2], dx, 0, dz, d - 0.3) >= 0) continue;
-    const kick = wingKick(runs(f, d), dx, dz, p.velocity);
+    // Only the part below the crest catches a jumper. Scale the impulse of
+    // the shove by that share, keeping his own momentum and vertical speed.
+    const high = f.high ?? 4;
+    const share = p.stance === 'air' ? Math.min(1, Math.max(0, (from[1] + high - y) / high)) : 1;
+    const kick = wingKick(runs(f, d), dx, dz, p.velocity) * share;
     if (!kick) continue;
     // The first gust checks his stride. A runner can still get clear or take
     // shelter. Check again at the actual front before committing the main blow.
@@ -758,8 +762,8 @@ function wingBlast(c: C) {
         c.act({ throw: [1.7 * dx, 0, 1.7 * dz], player: p.id, near: [...p.position], radius: 3, stands: true, in: 0.4 });
       continue;
     }
-    // A foot still in the failing step cannot take the same load as a planted one.
-    const stumbling = c.counters[key + '/step'] !== undefined && reeling(p.motion?.thrown) > 0;
+    // In the air or still in the failing step, he has no planted foot to brace with.
+    const stumbling = p.stance === 'air' || (c.counters[key + '/step'] !== undefined && reeling(p.motion?.thrown) > 0);
     // A shove from behind can carry him past a sprint even when the relative
     // speed alone would only stagger him. A runner clear of the wave has no kick.
     const overstride = Math.hypot(p.velocity[0] + kick * dx, p.velocity[2] + kick * dz) > 6;

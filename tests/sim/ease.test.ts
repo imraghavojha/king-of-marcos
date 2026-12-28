@@ -112,6 +112,15 @@ test('whoever runs low has a box on his way, ahead of him, where nobody sees it 
   run(g, 900, hold(Math.PI));
   assert.equal(boxes().length, 1, 'one is enough until he has had it');
 });
+test('whoever holds the place he is at, with nothing left, has one a few steps off, where he does not look', () => {
+  const g = make([spawn('levy', [0, 0, -14])]), p = g.s.players[0], k = g.s.kit[0];
+  p.reserve = 0; p.ammo = 1;
+  k.clips.fill(0); k.spare.fill(0);
+  run(g, 60, () => { p.yaw = k.frame.yaw = 0; p.health = 100; g.s.objective = { ...g.s.objective, id: 'yard', target: [0, 0, -1] } as never; const v = g.s.army.view; v.x[0] = 0; v.z[0] = -14; g.s.army.delay[0] = 90; });
+  const [box, more] = g.s.pickups.filter((q) => q.reward === 'ammo');
+  assert.ok(box && !more);
+  assert.ok(box.position[2] > -4 && Math.hypot(box.position[0], box.position[2]) < 10, String(box.position));
+});
 test('a gun that lies somewhere does not count', () => {
   const g = make(), k = g.s.kit[0], p = g.s.players[0], other = k.slot ? 0 : 1;
   p.ammo = p.reserve = 0;

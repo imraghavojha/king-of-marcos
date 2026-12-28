@@ -1,6 +1,7 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { BALES, DROPS, HIT, LANDS } from '../../../../content/missions/09-top-down/shaft.ts';
 import { FRAME, BEAM, CAPSTAN, COT, LYING, ROPES, windlass } from '../../../../content/missions/09-top-down/below.ts';
+import { EDGES, TARGETS } from '../../../../content/missions/09-top-down/siege.ts';
 import { CARTS } from '../../../../content/missions/09-top-down/drive.ts';
 import { COLUMNS } from '../../../../content/missions/09-top-down/life.ts';
 import { DOORWAY, FAR, RIDE, SHAFT, TO, areas, course, levels, spot, storey } from '../../../../content/missions/09-top-down/places.ts';
@@ -20,7 +21,7 @@ export function ways(f: Frame) {
   const turn = f.s.objective?.target;
   if (f.is('knocking') && turn && turn[1] > levels[8] && turn[1] < levels[11])
     f.light('landing', f.at(turn, 0, 1.55), 510, 6, WARM);
-  if (near(12, 13)) aerial(f);
+  if (near(12, 13)) { aerial(f); edgeRopes(f); }
   if (near(10)) bar(f);
   if (near(9)) nine(f);
   if (near(9, 10)) taken(f);
@@ -45,14 +46,31 @@ function carried(f: Frame, cue: string, ...until: string[]) {
   return f.s.players.find((p) => p.health > 0 && f.has(cue + p.id) && !(over < f.age(cue + p.id)));
 }
 
+/** Its lean in radians on the wire, off it and on his shoulder, and as far up as he can push it. The last bit is mast/up, when the wire holds again. */
+const smooth = (v: number) => { const t = clamp(v); return t * t * (3 - 2 * t); };
+const DOWN = 1.32, SHOULDER = 0.62, PUSHED = 0.14;
+/** The shadow of the stone that is on its way. Ropes over the coping where they come up, for as long as a party needs, with the iron that holds them. siege.ts */
+function edgeRopes(f: Frame) {
+  for (const [k, [x, y]] of TARGETS.entries()) if (f.recent('roof/aim/' + k, 2.36)) f.put('stoneShade' + k, 'stoneShade', spot(12, x, y, 0.015), { size: 0.7 + 2.1 * (f.age('roof/aim/' + k) / 2.4) ** 2, far: 60 });
+  for (const [k, e] of EDGES.entries()) if (f.recent('edge/rope/' + k, 26)) {
+    const out = (m: number, y: number) => spot(12, e.x - e.in[0] * m, e.y - e.in[1] * m, y), t = clamp(f.age('edge/rope/' + k) / 0.5);
+    rope(f, 'edgeRope' + k, out(0.2, 1.02 * t), out(0.42, -9), 90);
+    rope(f, 'edgeHook' + k, out(0.2, 1.02 * t), out(-0.35, 0.86 * t), 40);
+  }
+}
 // ---- Roof. A lattice mast on the plant room, as tall as a man and a half.
 function aerial(f: Frame) {
   if (f.has('kellam/fall/1')) return;
   const foot = f.at('mast', 0, -0.87), down = f.has('mast/down') ? f.age('mast/down') : -1;
   // Struck it goes over at once, and stays on the edge. Held it stands. Left alone it goes again, slowly.
-  const fallen = 1.32 * clamp(down / 0.5) ** 2, up = f.has('mast/up') ? 1 - clamp(f.age('mast/up') / 0.5) : 1;
+  const age = (key: string) => (f.has(key) ? f.age(key) : -1), shoulder = age('mast/shoulder'), lets = age('mast/lets'), carries = shoulder >= 0 && !(lets >= 0 && lets < shoulder);
+  // How much of it he has on him, and how far he has pushed it: tenth by tenth, and between them it goes on.
+  const carried = carries ? smooth(shoulder / 0.8) : lets >= 0 ? 1 - clamp(lets / 0.8) ** 2 : 0;
+  let pushed = 0; for (let n = 1; n < 10; n++) pushed += clamp(Math.max(0, age('mast/push/' + n)) / 0.5) / 9;
+  const fallen = DOWN * clamp(down / 0.5) ** 2, on = SHOULDER + (PUSHED - SHOULDER) * pushed;
+  const up = f.has('mast/up') ? PUSHED * (1 - clamp(f.age('mast/up') / 0.5)) : fallen + (Math.min(fallen, on) - fallen) * carried;
   const slips = f.has('mast/slips') ? 0.72 * clamp(f.age('mast/slips') / 1.1) ** 2 + 0.05 * Math.sin(f.t * 3) : 0, held = f.has('mast/held') ? 1 - clamp(f.age('mast/held') / 0.4) : 1;
-  const lean = (f.has('mast/up') ? fallen * up : Math.max(0, fallen)) + slips * held + 0.012 * Math.sin(f.t * 4.3);
+  const lean = Math.max(0, up) + slips * held * (1 - 0.82 * carried) + 0.012 * Math.sin(f.t * 4.3);
   f.put('mast', 'latticeMast', foot, { yaw: TO.ponds, pitch: -lean, far: 120 });
   f.put('mastFoot', 'mastFoot', foot, { yaw: TO.ponds });
   const top = (k: number): Vec3 => f.at(foot, 0, 2.55 * Math.cos(lean) * k, -2.55 * Math.sin(lean) * k, TO.ponds);
@@ -294,5 +312,6 @@ function lane(f: Frame) {
   put('cartB', 'housewain', 7.2, 2, 2);
   for (const [i, x] of [-4.4, 4.2].entries()) put('cot' + i, 'litter', x, -1.4, 0.15 - 0.3 * i);
   put('fire', 'fireBasket', 3.2, 4.2, 0.4);
+  f.put('cartBlaze', 'blaze', f.at(home, 3.2, 1.2, 4.2), { size: 0.6, far: 170 });
   f.light('cartFire', f.at(home, 3.2, 1.7, 4.2), 800 + 120 * Math.sin(f.t * 11) + 70 * Math.sin(f.t * 27), 9, FIRE, 170);
 }

@@ -7,7 +7,7 @@ import type { Frame } from '../score.ts';
 import { Inferno } from './inferno.ts';
 import { stand } from '../../core/leaves.ts';
 import { LANDS, SiegeTower, type Motion } from './tower.ts';
-import { rims } from './rims.ts';
+import { planks, rims } from './rims.ts';
 
 const put = (m: T.Matrix4, { r, p }: Pose) => m.set(r[0], r[3], r[6], p[0], r[1], r[4], r[7], p[1], r[2], r[5], r[8], p[2], 0, 0, 0, 1);
 
@@ -29,8 +29,8 @@ export class LastTower {
     pose(then ? Math.min(clock, then + this.falls * 30) : clock, this.now);
     const motion: Motion = { now: this.now, at: (s, out) => pose(then + (s / k) * 30, out), fall, rolled: 0, floor: (x, z) => world.groundHeight(x, z, -5), early: SOONER, clear: CLEAR };
     this.tower.update(motion, eye);
-    // As long as it stands on them: a wheel is as high as he is, and has no body.
-    stand(fall > 0 ? [] : rims(this.now.elements));
+    // As long as it stands on them: a wheel is as high as he is, and has no body, nor have the boards beside and before it.
+    stand(fall > 0 ? [] : [...rims(this.now.elements), ...planks(this.now.elements)]);
     const dt = this.was < 0 ? 0 : Math.min(0.1, Math.max(0, f.t - this.was)); this.was = f.t;
     this.fire.update(f, ctx, dt, this.tower, this.now, Math.max(0, fall), [0, -500, 0] as Vec3);
   }

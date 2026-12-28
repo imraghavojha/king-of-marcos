@@ -15,7 +15,7 @@ const LAMP = [54.7, 43.2, 3.7] as const, AIM = [59.6, 22, 0.2] as const, TORCH =
 const WET: [x: number, z: number, long: number, wide: number, turn: number][] = [[58.6, 38.6, 3.6, 1.5, 0.3], [57.4, 34.2, 2.6, 1.7, 1.1], [59.3, 30.6, 3.2, 1.2, -0.2], [57.2, 27.4, 2.2, 1.4, 0.7], [58.9, 23.6, 3, 1.5, 0.1], [57.6, 19.6, 2.4, 1.3, -0.6], [56.1, 41.2, 2.2, 1.6, 0.4], [58.4, 43.6, 2.6, 1.6, 0.9]];
 
 /** From the turn round the end of the tunnel's wall (x 58) to the boards, on the south side of its free middle, at a walk. Position, heading and how far he has come. */
-const LEAD: [x: number, z: number][] = [[59.5, 43.2], [59, 44.6], [57.4, 45.6], [44, 45.6], [43.6, 45.1]];
+const LEAD: [x: number, z: number][] = [[59.5, 43.2], [59, 44.6], [57.4, 45.6], [44, 45.6], [43.6, 45.9]];
 /** The floor of the tunnel climbs towards its inner end. */
 function rises(x: number): number {
   const i = RISE.findIndex(([at]) => at >= x);
@@ -40,6 +40,25 @@ function ahead(age: number): [at: [number, number], heading: number, gone: numbe
   return [LEAD[0], west, 0];
 }
 
+/** Where he stands in the way by the boards, the place at the wall that he steps back to, and how near somebody has to come for a look and for that step, in metres. */
+const POST = LEAD[LEAD.length - 1], NICHE: [x: number, z: number] = [43.3, 44.92], LOOKS = 4.5, ROOM = 2.1, STEP = 1.1;
+/** The inside of the tunnel's south wall. */
+const HUNG = 44.68;
+/** How far he has stepped back, and which way he faces. A run that begins again has new cues and forgets it. */
+const posts = new WeakMap<object, { tick: number; aside: number; to: number; yaw: number }>();
+/** By the boards he is a man with somebody beside him: he turns to whoever comes near, speaks to them, makes room, and goes back when they have gone. */
+function post(f: Frame, rest: number) {
+  const tick = f.s.tick, old = posts.get(f.cues), dt = old && tick >= old.tick ? Math.min(0.2, (tick - old.tick) / 30) : 0;
+  const is = old && tick >= old.tick ? old : { tick, aside: 0, to: 0, yaw: rest }, wide = Math.hypot(NICHE[0] - POST[0], NICHE[1] - POST[1]);
+  const x = POST[0] + (NICHE[0] - POST[0]) * is.aside, z = POST[1] + (NICHE[1] - POST[1]) * is.aside, here = bowl(x, z);
+  let near = Infinity, who: readonly number[] | undefined;
+  for (const p of f.s.players) if (p.health > 0) { const d = Math.hypot(p.position[0] - here[0], p.position[2] - here[2]); if (d < near && Math.abs(p.position[1] - here[1]) < 2) [near, who] = [d, p.position]; }
+  const to = near < ROOM ? 1 : near > LOOKS + 1.5 ? 0 : is.to, aside = is.aside + Math.max(-1, Math.min(1, (to - is.aside) / Math.max(1e-6, (STEP * dt) / wide))) * ((STEP * dt) / wide), moves = Math.abs(to - aside) > 0.02;
+  const goal = who && near < LOOKS ? Math.atan2(here[0] - who[0], here[2] - who[2]) : rest, turn = Math.atan2(Math.sin(goal - is.yaw), Math.cos(goal - is.yaw)), most = 3.6 * dt;
+  const heading = is.yaw + Math.max(-most, Math.min(most, turn));
+  posts.set(f.cues, { tick, aside, to, yaw: heading });
+  return { at: [x, z] as [number, number], heading, moves, looks: near < LOOKS };
+}
 /** The people and things on the way from the cells to the tunnel. Called from the end of `under`. */
 export function concourse(f: Frame) {
   const calm = !f.has('evening/breaks') && !f.has('stadium/salvo') && !f.is('Out');
@@ -78,11 +97,14 @@ export function concourse(f: Frame) {
   // The second sentry waits at the turn. Once somebody comes up to him he
   // goes ahead with his lantern, west to the boards, and stays there.
   const send = lead > 0 && age % 8 < 3;
-  const [at, heading, gone] = ahead(f.age('way/leads'));
-  const there = gone >= 1;
-  f.actor('way/guard1', 'soldier', bowl(at[0], at[1], 0.2), gone > 0 && !there ? 'walk' : there ? (f.active('mouth') ? 'beckon' : f.t % 6 < 3.5 ? 'point' : 'wait') : send ? 'point' : 'wait',
-    there && f.active('mouth') ? east : heading, { ground: true });
-  f.lamp('way/lantern', bowl(at[0], at[1] - 0.38, 0.75 + rises(at[0])), true, 90);
+  const [way, course, gone] = ahead(f.age('way/leads'));
+  const there = gone >= 1, by = there ? post(f, f.active('mouth') ? east : west) : undefined, at = by?.at ?? way, heading = by?.heading ?? course;
+  f.actor('way/guard1', 'soldier', bowl(at[0], at[1], 0.2), gone > 0 && !there ? 'walk' : there ? (by!.moves ? 'walk' : f.recent('guard/speaks', 2.6) ? 'talk' : by!.looks ? 'wait' : f.active('mouth') ? 'beckon' : f.t % 6 < 3.5 ? 'point' : 'wait') : send ? 'point' : 'wait',
+    heading, { ground: true });
+  // Weaker than on the way once he stands: a metre from the wall it burnt that out to white and left everybody else a black shape. Two more hang on the
+  // wall at head height, so that whoever waits here has a face and hands.
+  f.lamp('way/lantern', bowl(at[0], at[1] - 0.38, 0.75 + rises(at[0])), true, there ? 42 : 90);
+  for (const [k, x] of [46.6, 53].entries()) if (gone > 0) f.lamp('way/hung' + k, bowl(x, HUNG, 1.75 + rises(x)), true, 30);
   f.actor('way/sleeper', 'sleeper', bowl(54.9, 29, 0.24), 'sit', east);
   f.actor('way/held0', 'held5', bowl(54.6, 35.4, 0.2), 'sit', east + 0.3);
   f.actor('way/held1', 'held2', bowl(54.5, 36.7, 0.2), 'hide', east - 0.2);

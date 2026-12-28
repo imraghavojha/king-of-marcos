@@ -68,3 +68,17 @@ export function marches(c: C, plan: string, units: UnitId[], team: Contingent, p
   }
   return false;
 }
+/** Behind their cloth once they are near, at once for somebody down in the bed, and in any case twenty seconds after they set out. On patrol they went past somebody who was down in the bed, and off to the west. */
+export function gathers(c: C) {
+  const g = host(c), v = g.s.army.view;
+  if (c.tick % 10) return;
+  for (const plan of ['cloth', 'cloth2']) {
+    if (!c.counters['set/' + plan] || c.counters['set/' + plan + '/near']) continue;
+    const near = g.s.bands.some((b) => b.plan === 'cloth' && !b.formed && b.slots.some((i) => g.s.army.hp[i] > 0 && c.players.some((p) => Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) < 36)));
+    // Up on the bank they find him by themselves. Down there nobody on patrol sees him.
+    const below = c.players.some((p) => p.health > 0 && p.position[1] < -42.4);
+    if (!near && !below && since(c, 'set/' + plan) < 20) continue;
+    c.counters['set/' + plan + '/near'] = c.tick;
+    c.act({ group: 'sent', pose: 'join' });
+  }
+}

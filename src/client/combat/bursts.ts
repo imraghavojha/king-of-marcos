@@ -7,6 +7,7 @@ import { lighting } from './lighting.ts';
 import { loadSheet } from './particles.ts';
 import { behind } from './pall.ts';
 import { openView } from './haze.ts';
+import { night } from './shade.ts';
 import earthUrl from './earth.png';
 import fireUrl from './fire.png';
 
@@ -41,7 +42,7 @@ class Sheet {
   private readonly origin?:T.InstancedBufferAttribute;
   private cursor=0;
   readonly kind:BurstKind;
-  constructor(ctx:ClientContext,kind:BurstKind,url:string,side:T.UniformNode<'float',number>) {
+  constructor(ctx:ClientContext,kind:BurstKind,url:string,side:T.UniformNode<'float',number>,dark:T.UniformNode<'float',number>) {
     this.kind=kind;
     const api=lighting(ctx), most=ctx.tier==='low'?6:20;
     this.slots=Array.from({length:most},()=>new Burst());
@@ -81,7 +82,12 @@ class Sheet {
       // White, yellow, orange, a dull red in the folds. Display values, so a fire is as hot at noon as at night.
       const h=gas.b.mul(state.y).toConst();
       mat.colorNode=lit.add(vec3(h.pow(1.5).mul(5.2),h.pow(2.5).mul(3.3),h.pow(4.6).mul(2.4)));
-    } else mat.colorNode=lit;
+    } else {
+      // By night no sky fills the folds: they are nearly black, and only thin dust passes light on. For half a second the charge itself burns inside, low down
+      // and in the thick of it, and shows through in pieces. By day none of that is seen.
+      const core=uv().sub(vec2(.5,.12)).mul(vec2(3.4,2.9)).length().oneMinus().max(0).toConst(),glow=core.mul(core).mul(state.y).mul(gas.a).mul(smoothstep(.42,.72,fine.add(through.mul(.12)))).toConst();
+      mat.colorNode=lit.mul(mix(float(1),smoothstep(-.1,.8,through).mul(.5).add(.2),dark)).add(vec3(glow.mul(2.1),glow.pow(1.25).mul(.92),glow.pow(2).mul(.2)).mul(dark));
+    }
     // As it thins, the thin parts go first.
     const gone=state.z.oneMinus();
     const thick=gas.a.sub(fine.oneMinus().mul(gas.a.oneMinus()).mul(1.1)).clamp().toConst();
@@ -141,7 +147,7 @@ class Sheet {
       // While it goes up it is what one looks at. Only what is left of it gives way to the eye.
       const fire=this.kind==='fire',gone=Math.min(1,Math.max(0,(t-.9)/1.74));
       this.morph.setXYZW(n,grows**-part,grows**(1-part),b.body*(fire?1-.5*T.MathUtils.smoothstep(gone,.55,1):1-.5*open)*behind(b.pos),1-open);
-      this.state.setXYZW(n,b.variant*FRAMES+picture,b.heat,fire?1-gone:Math.min(1,left*2.6)*(1-.72*open),fire?b.flip*Math.max(.25,reach(this.kind,t)):b.flip);
+      this.state.setXYZW(n,b.variant*FRAMES+picture,fire?b.heat:b.heat*Math.max(0,1-b.age/.5)**2,fire?1-gone:Math.min(1,left*2.6)*(1-.72*open),fire?b.flip*Math.max(.25,reach(this.kind,t)):b.flip);
       this.tint.setXYZ(n,b.tint.r,b.tint.g,b.tint.b);
       // The two sheets turn with the lens. Both take light at chest height over the same patch of ground.
       this.origin?.setXYZ(n,b.pos.x,b.pos.y+1.45,b.pos.z);
@@ -159,14 +165,16 @@ export class Bursts {
   private readonly earth:Sheet;
   private readonly fire:Sheet;
   private readonly side=uniform(.5);
+  /** 1 at night, 0 by day. */
+  private readonly dark=uniform(0);
   private readonly right=new T.Vector3();
   private readonly m=new T.Matrix4();
   private readonly ctx:ClientContext;
   readonly ready:Promise<unknown>;
   constructor(ctx:ClientContext) {
     this.ctx=ctx;
-    this.earth=new Sheet(ctx,'earth',earthUrl,this.side);
-    this.fire=new Sheet(ctx,'fire',fireUrl,this.side);
+    this.earth=new Sheet(ctx,'earth',earthUrl,this.side,this.dark);
+    this.fire=new Sheet(ctx,'fire',fireUrl,this.side,this.dark);
     this.ready=Promise.all([this.earth.ready,this.fire.ready]);
   }
   /** `size` is half the width and height of the picture in metres. Earth climbs to about 1.7 of it. */
@@ -175,6 +183,7 @@ export class Bursts {
   update(dt:number) {
     const api=lighting(this.ctx);
     if(api)this.side.value=this.right.set(1,0,0).applyQuaternion(this.ctx.camera.quaternion).dot(api.environment.sunDirection.value)*.5;
+    if(this.earth.mesh.visible||this.earth.slots.some(b=>b.age<b.life))this.dark.value=night(this.ctx);
     this.earth.update(dt,this.ctx,this.m);
     this.fire.update(dt,this.ctx,this.m);
   }

@@ -517,8 +517,8 @@ const HITS = 0.4 + 1.9 - 2 / 30;
  */
 const STOPS = edge(15, 0), REELS = 12.3, FELLS = 6, SHOVE = 3.1, THROWS = 3;
 export const STRIKES: Action[] = [
-  // As far out as here it is the full 0.6 s: 3 + 5 * 3.1 steps, see `struck` in bodies.ts.
-  { throw: [-0.71 * SHOVE, 0, 0.704 * SHOVE], near: STOPS, radius: REELS, stands: true, in: HITS },
+  // The deck shakes for 0.6 s even though an ordinary shove ends sooner.
+  { throw: [-0.71 * SHOVE, 0, 0.704 * SHOVE], near: STOPS, radius: REELS, stands: true, lasts: 0.6, in: HITS },
   // It comes after the reeling in the same tick and adds to it, else that would strike him once more as he lies. Never as late as the stop itself: the bridge has him
   // on it by then, and its dead stop threw him twelve metres.
   { throw: [-0.71 * THROWS, 0, 0.704 * THROWS], near: STOPS, radius: FELLS, fades: true, still: 0.8, in: HITS },

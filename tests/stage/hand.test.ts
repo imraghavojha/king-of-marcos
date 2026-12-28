@@ -51,7 +51,7 @@ for (const [mission, who, edge] of [['13-bus-loop', 'lee', 'lip'], ['07-high-wat
   h!.position = at(-1.5, 0);
   camera.position.set(...at(3, -1)); camera.lookAt(...at(0, 0));
   const ui = nothing;
-  const ctx = { tier: 'high', scene, camera, local: null, params: new URLSearchParams('play'), ui, renderer: { backend: { isWebGPUBackend: true } }, environment: { hour: 7, wetness: 0.3 }, level: { mission: level.mission, world: session.game.world }, snapshot, previous: snapshot, alpha: 1, assets: { ensure: async () => {}, buffer: read, json: async (p: string) => JSON.parse(new TextDecoder().decode(await read(p))) } } as unknown as ClientContext;
+  const ctx = { tier: 'high', scene, camera, local: null, params: new URLSearchParams('play'), ui, renderer: { backend: { isWebGPUBackend: true, get: () => ({}) } }, environment: { hour: 7, wetness: 0.3 }, level: { mission: level.mission, world: session.game.world }, snapshot, previous: snapshot, alpha: 1, assets: { ensure: async () => {}, buffer: read, json: async (p: string) => JSON.parse(new TextDecoder().decode(await read(p))) } } as unknown as ClientContext;
 
   Object.assign(ctx, { world: Object.assign(Object.create(g.world), { raycast: () => null }) });
   // The bridge has come down on the parapet before anybody can hang there.

@@ -65,7 +65,7 @@ function prison(f: Frame) {
   // Through the north doors the hall draws whoever carries the horn past it.
   const west = heads(f);
   if (!dark(f) && !f.from('star') && !trodden) SHAFTS.forEach(([x, z], i) => {
-    f.light('shaft' + i, court(x + 1.5, 6.5, z), f.is('out') ? 1500 - 1260 * clamp(f.elapsed / 3) : west ? 260 : 1500, 9, DAY, 90);
+    f.light('shaft' + i, court(x + 1.5, 6.5, z), f.is('out') ? 1500 - 1260 * clamp(f.elapsed / 3) : west || (f.is('keys') && loose(f)) ? 260 : 1500, 9, DAY, 90);
     for (let k = 0; k < 4; k++) { const u = (f.t * 0.03 + k * 0.25 + i * 0.13) % 1; f.put(`mote${i}${k}`, 'dust', court(x + 2.6 * (1 - u) + Math.sin(k * 2 + u * 3) * 0.7, 0.4 + (1 - u) * 6.5, z + Math.cos(k * 1.7 + u * 2)), { size: 0.34 + 0.1 * k, yaw: k }); }
   });
   if (!trodden) for (let i = 0; i < 12; i++) { const k = gate(i % 4); f.put('straw' + i, 'straw', court(k[0] * (1 + 0.12 * (i % 3)), 0.01, k[2] * (1 + 0.1 * ((i * 2) % 3)) + Math.sin(i * 5) * 0.8), { yaw: i * 1.3, size: 1.1 }); }
@@ -186,7 +186,9 @@ function eight(f: Frame) {
     // On the floor behind the lockers, until he has what he came for.
     if (id === ONE && f.is('missing') && !f.has('one/breathes')) { note.pose = 'breathless'; note.yaw = face(p.position, LOCKER); continue; }
     const penned = sides.some((s) => shut(f, s) && held[s].includes(id)), up = !penned && p.position[1] > -36.05 + 3;
-    if (penned || up) { note.pose = up ? 'sit' : 'floor'; note.yaw = face(p.position, up ? court(0, 0, 3) : court(0, 0, 0)); }
+    // The keys lie on the floor. From every pen one arm shows where.
+    if (penned && f.is('keys') && id === held[sides.find((s) => held[s].includes(id))!][0] && loose(f)) { note.pose = 'point'; note.yaw = face(p.position, f.at('keys')); }
+    else if (penned || up) { note.pose = up ? 'sit' : 'floor'; note.yaw = face(p.position, up ? court(0, 0, 3) : court(0, 0, 0)); }
     // She has the buzzer under both hands.
     else if (id === 'student' && f.is('dark') && Math.hypot(...near(f, id, table)) < 1.3) { note.pose = 'work'; note.yaw = face(p.position, areas.scorer.center); }
   }
@@ -365,11 +367,19 @@ function inFront(f: Frame) {
   if (f.has('hound/up') && !f.is('star')) f.put('houndRug', 'groundBlanket', f.at(PLACE, 0, 0.01), { size: 0.7 });
 }
 // ---- The long evening: the ring of keys, the way out by the pool, what one prepares, and the roof.
+/** Thrown down, or he fell with them, or somebody has dropped them before the table: 15 cm above the court, and on his belt 90. */
+const loose = (f: Frame) => f.active('keys') && !f.has('keys/have') && (f.has('keys/thrown') || f.at('keys')[1] < -35.6);
 /** On his belt, and it swings when he gets up. */
 function ring(f: Frame) {
   if (!f.is(...EARLY) || f.has('keys/have')) return;
-  const loose = f.has('keys/thrown'), swing = f.recent('keys/rattle', 40) && !loose ? 0.4 * Math.sin(f.t * 11) : 0;
-  f.put('keyRing', 'gaolKeys', f.at('keys', 0.2, loose ? 0.02 : 0.05, 0.12), { pitch: loose ? 1.5 : 0, roll: swing });
+  const lies = loose(f), swing = f.recent('keys/rattle', 40) && !lies ? 0.4 * Math.sin(f.t * 11) : 0;
+  f.put('keyRing', 'gaolKeys', f.at('keys', 0.2, lies ? -0.13 : 0.05, 0.12), { pitch: lies ? 1.5 : 0, roll: swing });
+  // Seventeen centimetres of iron on the floor of a hall, and four shafts of daylight that led past it: now the brightest one falls there.
+  if (lies && f.is('keys')) {
+    // From five metres up, or the pens hide it from half the court.
+    f.light('keyShaft', f.at('keys', 0.2, 4.85, 0.12), 4200, 8, DAY, 90);
+    for (let k = 0; k < 5; k++) { const u = (f.t * 0.04 + k / 5) % 1; f.put('keyMote' + k, 'dust', f.at('keys', 0.2 + Math.sin(k * 2 + u * 3) * 0.4, 4.4 * (1 - u), 0.12 + Math.cos(k * 1.7 + u * 2) * 0.4), { size: 0.3, yaw: k }); }
+  }
   if (f.active('keys')) f.light('keyShine', f.at('keys', 0.2, 0.25, 0.2), 38, 1.5, 0xffe3a6);
 }
 /** What the button is wired to: a cable out of the table, over the floor, and up the wall to the west steps. */

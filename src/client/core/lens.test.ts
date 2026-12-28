@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type * as THREE from 'three/webgpu';
 import { newMotion } from '../../shared/movement.ts';
-import type { PlayerState, Vec3, VehicleState } from '../../shared/types.ts';
+import type { PlayerState, SoldierView, Vec3, VehicleState } from '../../shared/types.ts';
 import type { World } from '../../sim/world.ts';
 import { ChaseCamera, CLEARS, NEAR, TILT } from './camera.ts';
+import { seated } from './leaves.ts';
 import { settings } from './settings.ts';
 
 const man = (more: Partial<PlayerState> = {}): PlayerState => ({ id: 0, character: 'raghav', position: [0, 0, 0], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'carbine', ammo: 1, reserve: 1, reloading: false, aiming: false, vehicle: null, ackSeq: 0, motion: newMotion(), ...more });
@@ -140,6 +141,15 @@ test('he begins to aim beside a wall: the crosshair stays on what it was on, and
   go(60, man({ aiming: true })); assert.ok(Math.abs(lens.r[1] - before[1]) < 0.03 && Math.abs(lens.r[1] - camera.yaw) < 0.02, `${before} ${lens.r} ${camera.yaw}`);
 });
 // A handlebar or a twig 0.6 m before the lens lay across the whole picture (run20, 55 s). With room there the picture begins behind it; a wall is never cut open for it.
+// Mission 4, in the stand: whoever sat a metre before the lens was cut open by the plane on which the picture begins, and only his sleeves were left.
+test('where somebody is right before the lens the picture begins before him, whoever draws him, and else it stays as it was', () => {
+  const at = (x: number, z: number) => ({ count: 1, id: [1], unit: [0], anim: [0], x: [x], y: [0], z: [z], yaw: [0], flags: [0] }) as unknown as SoldierView, { lens } = after(1, []), X = lens.p[0], Z = lens.p[2];
+  const near = (x: number, z: number, by: 'army' | 'crowd') => { try { if (by === 'crowd') seated(at(x, z)); return after(1, [], {}, (c) => { if (by === 'army') c.army = at(x, z); }).lens.near; } finally { seated(null); } };
+  for (const by of ['army', 'crowd'] as const) {
+    for (const [side, far] of [[0.7, 1.2], [-1.1, 1.3], [0.4, 0.9]]) { const n = near(X + side, Z - far, by); assert.ok(n <= Math.max(NEAR, far - 0.7), `${by}: he is ${far} m before the lens and the picture begins at ${n.toFixed(2)}`); }
+    for (const [side, far] of [[0, -1.2], [3.6, 1.2], [1, 2.4]]) assert.ok(Math.abs(near(X + side, Z - far, by) - CLEARS) < 0.01, `${by}: nobody is there, ${side} ${far}`);
+  }
+});
 test('in the open the picture begins 0.9 m before the lens, beside a wall in front of the wall, and never in him', () => {
   assert.ok(Math.abs(after(1, []).lens.near - CLEARS) < 0.01); assert.ok(after(1, [], { aiming: true }).lens.near < 0.95);
   for (const side of [0.9, 1.1, 1.3]) { const { lens } = after(1, [[side, side + 0.3, -9, 9, 3]]), tan = Math.tan((lens.fov * Math.PI) / 360) * 1.78, reach = lens.p[0] + lens.near * (tan * Math.cos(lens.r[1]) - Math.sin(lens.r[1])); assert.ok(lens.near === NEAR || reach < side, `a wall ${side} m beside him: the picture begins at ${lens.near.toFixed(2)}, ${reach.toFixed(2)} m to the side`); }

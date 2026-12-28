@@ -196,12 +196,31 @@ function escort(c: C, path: Vec3[], leg: string, quiet = false) {
     n[k + 'gap'] = d;
     n[k + 'x'] = p[0];
     n[k + 'z'] = p[2];
-    n[k + 'rounds'] = 0;
+    n[k + 'rounds'] = n[k + 'stay'] = 0;
   }
   const delay = c.tick - n[k + 'since'],
     fighting = !quiet && busy(c, p, 9);
-  if (!n[k + 'waitFor'] && !n[k + 'fetch'] && !fighting && (delay >= 240 || d > 10)) {
+  // In sight and further on than they are, he stays where he is and beckons. He ran the whole hall back, turned on his heel and ran it again.
+  // Not on the two legs with the first guns: there he keeps to their side, out of the line of fire.
+  const onward = leg !== 'there' && leg !== 'deck' && visible && Math.abs(p[1] - q[1]) < 0.5 && distance(q, path[i]) < distance(p, path[i]);
+  if (!n[k + 'waitFor'] && !n[k + 'fetch'] && !fighting && (delay >= 240 || (d > 10 && !(onward && d < 20)))) {
     n[k + 'fetch'] = 1;
+  }
+  // Coming back for somebody he comes as far as the corner from which he sees them, and no further.
+  if (n[k + 'fetch'] === 2 && onward && delay < 240 && d >= 2.8 && d < 12) {
+    n[k + 'fetch'] = 0;
+    n[k + 'since'] = c.tick;
+    n[k + 'held'] = 0;
+    send(path[i]);
+    const e = g.s.errands[who];
+    if (e) e.pace = 0;
+    n[k + 'wait'] = n[k + 'stay'] = 1;
+    return;
+  }
+  // There he stays until they move, or he went out of sight and came back for as long as they stood.
+  if (n[k + 'stay']) {
+    if (visible && delay < 240 && !fighting) return;
+    n[k + 'stay'] = 0;
   }
   if (n[k + 'fetch']) {
     // On the same floor: standing on the stairs he showed the way up.

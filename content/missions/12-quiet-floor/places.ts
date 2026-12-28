@@ -130,9 +130,10 @@ export const structures: CompiledBuilding[] = [
   { id: RAILS, name: 'Railings', hero: false, enterable: false, min: [-401, -4, -4], max: [-393, 28, 21], panels: rails },
   {
     // Floor 1 leads out under the grand steps, and from there nowhere. The brothers have boarded it up against the cold.
-    // The hollow itself is open at the south-east corner. People crawled in and did not find the way back, so it is filled, and so is the ditch beside it.
+    // The hollow itself is open at the south-east corner. People crawled in and did not find the way back, so it is filled, and so is the ditch beside it,
+    // up to the steps themselves: where the filling once ended one fell into what was left of it and never came out.
     id: BOARDS, name: 'Boarded front', hero: false, enterable: false, min: [-392, -4, 15], max: [-383, 1, 58],
-    panels: [{ ...pane([-387.3, -1.4, 36.5], [20, 1.75, 0.08], 9000), surface: 'wood', build: 'woodPost', yaw: 1.71 }, ...UNDER.map((u) => strip(u)), strip([-6.6, 10, -2.2], -9.1, 1.95)],
+    panels: [{ ...pane([-387.3, -1.4, 36.5], [20, 1.75, 0.08], 9000), surface: 'wood', build: 'woodPost', yaw: 1.71 }, ...UNDER.map((u) => strip(u)), strip([-6.6, 11.7, -2.2], -9.1, 1.95)],
   },
   {
     id: DOOR, name: 'South lobby', hero: false, enterable: false, min: [-415, 3, 53], max: [-384, 7, 61],

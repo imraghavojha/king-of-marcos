@@ -38,6 +38,8 @@ export interface Prop {
   repeat?: boolean;
   /** Seconds of holding use, by anybody. Letting go keeps the progress. Acts only. */
   work?: number;
+  /** Two to four words beside the key: what it does here. Shown like every prompt, for three seconds. */
+  says?: string;
   /** Too heavy to lift. Whoever holds use pulls it along, slowly, and two almost twice as fast. `actions` run when it is there. */
   heavy?: { to: Vec3 | string; /** Metres. Default 2. */ within?: number };
   /** Open while somebody holds use, and `lasts` seconds longer (4). After `wedge` seconds of holding (8) it stays open and `actions` run. Acts only. */
@@ -90,7 +92,7 @@ export type Action =
   | { sweep: string; near?: Vec3 | string; radius?: number }
   /**
    * Something strikes. Either a push in metres per second, in the world, for everybody within `radius` (3 m) of `near` in the same tick; with `fades` less of it further
-   * out, with `stands` he keeps his feet and reels (a shoulder in passing: 1 to 3). Or the piece that comes at them: whoever it meets in the next `lasts` seconds (1) gets his speed from its own and its weight. Everything after that is his own fall, bodies.ts.
+   * out, with `stands` he keeps his feet and reels (a shoulder in passing: 1 to 3). If the floor shakes, `lasts` gives the minimum seconds of reeling. Or the piece that comes at them: whoever it meets in the next `lasts` seconds (1) gets his speed from its own and its weight. Everything after that is his own fall, bodies.ts.
    * `still`: so many seconds longer he lies before he gets up, unless his player wants to go on. With the push [0, 0, 0] he lets himself fall where he stands.
    * `now`: in the very next tick instead of 0.4 seconds from now, for a blade or a ring whose sweep has him already. A friend far away sees it on his own screen as late as his line is slow; whoever can say it ahead leaves it out.
    */

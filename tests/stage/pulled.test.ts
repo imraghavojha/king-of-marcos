@@ -14,12 +14,16 @@ test('the puller can see the cart and its lamp until the lens enters them', () =
     aside.ask(cart, held); aside.ask(lamp, held); aside.settle(0.2);
     return [cart, lamp].map(o => camera.layers.test(o.layers));
   };
+  // A cart clear of the lens stays solid, even across the sightline.
   camera.position.set(0, 1.55, 2.6);
+  assert.deepEqual(show(false), [true, true]);
+  // 30 cm past the back of the cart: only the unheld cart fades.
+  camera.position.set(0, 1, 2.35);
   assert.deepEqual(show(false), [false, false]);
   assert.deepEqual(show(true), [true, true]);
   camera.position.set(0, 1.05, 1.4);
   assert.deepEqual(show(true), [false, false]);
-  camera.position.set(0, 1.55, 2.6);
+  camera.position.set(0, 1, 2.35);
   assert.deepEqual(show(true), [true, true]);
   assert.deepEqual(show(false), [false, false]);
 });

@@ -393,6 +393,9 @@ function answer(c: C, awake: number) {
   // And it is not without end: whoever has seen a dozen go up there and not come back stays with his file.
   if (c.big !== '' || c.id === 'drum' || (m['bed/sent'] ?? 0) >= 6 + 6 * g.s.players.length) return;
   if (before > files) m['bed/angry'] = Math.min(6, (m['bed/angry'] ?? 0) + (before - files));
+  // While one of a crew lies there the others have enough to do, and a moment longer: five fell in thirty-four seconds because two more came every two and a half.
+  if (g.s.players.length > 1 && g.s.players.some((p) => p.health <= 0)) m['bed/fell'] = c.tick;
+  if (since(c, 'bed/fell') >= 0 && since(c, 'bed/fell') < 10) return;
   const wanted = since(c, 'dam/loose') >= 0 ? 1 : since(c, 'bed/here') >= 0 ? 3 : (m['bed/angry'] ?? 0) > 0 ? 3 : 0;
   if (c.tick % 75 || !wanted || awake >= wanted + 2 * (g.s.players.length - 1)) return;
   const p = g.s.players.find((q) => q.health > 0);

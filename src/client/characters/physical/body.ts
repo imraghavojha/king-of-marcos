@@ -675,7 +675,8 @@ export class Body {
     // Nobody stays sitting on his heels when he is done: the last of his way tips him over, and a little to one side.
     { const l = Math.hypot(this.push[0], this.push[1]) || 1, a = this.bent * 1.3, c = Math.cos(a), s = Math.sin(a), m = (MASS[P.chest] + MASS[P.head]) * this.mass / 80 * (this.limps ? 0.2 : 1.1); T.x = (this.push[0] * c + this.push[1] * s) / l * m; T.y = 0; T.z = (this.push[1] * c - this.push[0] * s) / l * m; this.parts[P.chest].applyImpulse(T, true); }
     this.mark(); if (this.limps) this.crumples(); else if (this.flung && !this.crossing) { this.hold(); this.flies(this.reach); this.guided(); this.taken = 0; this.slowly(); } this.burden(false);
-    this.hips(true); this.frame.setEnabled(false); this.read(PARTS); this.loosen(UPPER, PARTS); this.touch(true);
+    // The frame lets go of him by its springs, not only by being switched off: a body that is used again and falls in its first picture has the joint woken by his hips, and he would hang on a frame that is gone.
+    this.hips(true); this.frame.setEnabled(false); this.pull(0, 0); this.read(PARTS); this.loosen(UPPER, PARTS); this.touch(true);
   }
   /** Metres a point is behind the near face of a railing that he is not let over, or 0: only of a thin one, a wall is freed of him by its nearest side; the way over it goes into `side`. */
   private beyond(t: Thing, x: number, y: number, z: number) {

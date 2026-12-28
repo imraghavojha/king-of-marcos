@@ -28,3 +28,21 @@ test('nobody begins a blow or a shot at somebody who is helping a friend up', ()
   assert.ok(stands.blows >= 12, `${stands.blows} while he only stands there`);
   assert.ok(helps.blows <= 1, `${helps.blows} while he helps`);
 });
+
+test('alone he gets up by himself, and nobody begins a blow or a shot at him for the two seconds in which he does', () => {
+  let ups = 0;
+  for (const seed of [1, 2, 3]) {
+    const g = new Game(config(seed), { capacity: 32, mission: arena({ setup: [
+      { spawn: { unit: 'manAtArms', at: [0, 0, -5], yaw: Math.PI, fixed: true, count: 4, group: 'near' } }, { spawn: { unit: 'crossbowman', at: [0, 0, -18], yaw: Math.PI, fixed: true, count: 2, group: 'far' } }] }) }), p = g.s.players[0], a = g.s.army;
+    for (let t = 0; t < 90; t++) { p.health = 100; g.tick(); }
+    p.stance = 'downed'; p.health = 0; g.s.kit[0].bleed = 900; g.s.kit[0].self = true;
+    let up = -1;
+    const was = new Map<number, number>();
+    for (let t = 0; t < 160 && (up < 0 || t < up + 58); t++) {
+      g.input(0, { seq: t + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: Button.use });
+      if (g.tick().events.some((e) => e.type === 'playerRevived')) { up = t; ups++; }
+      for (let i = 0; i < a.view.count; i++) { assert.ok(up < 0 || up === t || !a.wind[i] || was.get(i), `a blow begins ${t - up} ticks after he is up`); was.set(i, a.wind[i]); }
+    }
+  }
+  assert.equal(ups, 3);
+});

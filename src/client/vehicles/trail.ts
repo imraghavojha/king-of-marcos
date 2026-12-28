@@ -45,9 +45,9 @@ export class Trail {
     if (wet < 0.3 && !soft && car.grounded && car.spec.wheels.length > 3) for (let i = 0; i < car.spec.wheels.length; i++) {
       const hub = car.spec.wheels[i], c = hub.center, rub = drags[(c[2] < 0 ? 0 : 2) + (c[0] < 0 ? 0 : 1)], burns = car.tyres ? 7 : 4.5;
       // A hard bend squeals at three or four metres a second. It takes a tyre dragged twice as fast to burn.
-      if (rub < burns || Math.random() > dt * Math.min(40, (rub - burns + 1) * 6)) continue;
+      if (rub < burns || Math.random() > dt * Math.min(40, (rub - burns + 1) * 11)) continue;
       p.set(c[0], 0.1, c[2] + hub.radius * 0.6).applyMatrix4(car.body);
-      puffs.add({ at: p, velocity: v.copy(car.velocity).multiplyScalar(0.22).add(way.set(jitter(0.8), 0.5, jitter(0.8))).clone(), size: 0.4, grow: 2.2, life: 1.5, color: 0xd6d5d3, alpha: 0.3, lift: 0.35 });
+      puffs.add({ at: p, velocity: v.copy(car.velocity).multiplyScalar(0.22).add(way.set(jitter(0.8), 0.5, jitter(0.8))).clone(), size: 0.45, grow: 2.6, life: 1.7, color: 0xd6d5d3, alpha: 0.34, lift: 0.4 });
     }
     // Steam, then smoke, then flames. After that the combat module burns the wreck. Smoke keeps most of the car's own speed at first,
     // so that it pours over the bonnet and trails behind instead of appearing where the car used to be.

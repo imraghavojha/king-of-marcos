@@ -206,7 +206,9 @@ export function balk(g: Game) {
     const late = s.time - a.treadAt[i];
     if (late < 30) continue;
     b.anim[i] = a.passive[i] ? anim.idle : b.shield[i] ? anim.shieldWall : anim.brace;
-    if (late === 30 && !a.passive[i] && !a.hold[i] && !a.band[i] && !a.balked[i]) {
+    // Distant ranks update their walk only once every eight ticks. Keep them
+    // on the way round the wall instead of stopping to shout at a distant target.
+    if (late === 30 && g.crowd.distance[i] <= 38 && !a.passive[i] && !a.hold[i] && !a.band[i] && !a.balked[i]) {
       const near = s.players[g.crowd.near[i]],
         role = (b.look[i] + i) % 3;
       if (role === 0) {

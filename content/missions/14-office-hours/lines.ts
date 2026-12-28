@@ -48,6 +48,6 @@ export const lines = {
 
 /** Whose mouth it comes out of where the name alone does not say it, see src/sim/voices.ts. */
 export const voices: Voices = {
-  student: ['classmate', 'friend'],
+  student: 'classmate',
   master: 'master',
 };

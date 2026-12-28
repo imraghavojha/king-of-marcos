@@ -48,6 +48,14 @@ export function keep(change: Partial<Save>, anew = false) {
     localStorage.setItem(KEY, text);
   } catch { /* Private window: progress lasts for this visit. */ }
 }
+/**
+ * Whom he plays among his friends: given by the room, or taken in the waiting room. When their game goes on another day, he asks for the same one and gets
+ * his own things back. Everybody used to ask for whoever stood in his save from the first day on, and whoever came first got the things of a friend.
+ */
+export function playsAs(roster: readonly { id: number; character: CharacterId }[], id: number) {
+  const mine = roster.find((r) => r.id === id)?.character;
+  if (mine && mine !== save.character) keep({ character: mine });
+}
 export function finish(mission: string) {
   const next = mission === standsAt() ? after(mission) ?? mission : save.at;
   if (!save.done.includes(mission) || next !== save.at) keep({ done: save.done.includes(mission) ? save.done : [...save.done, mission], at: next });

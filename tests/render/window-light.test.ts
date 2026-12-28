@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import * as T from 'three/webgpu';
 import type { AssetStore } from '../../src/client/core/context.ts';
 import { createMaterials } from '../../src/client/world/buildings/material.ts';
@@ -11,7 +11,9 @@ function buffer(path: string): ArrayBuffer {
   return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
 }
 
-test('Arba and Kellam share one room trace through fades and reserve snow for solid surfaces', async () => {
+// The cloud gets only the small pictures, so there this has nothing to look at.
+const PICTURES = ['a', 'b'].every((k) => existsSync(`assets/built/city/buildings/textures/medium/high/${k}.bc7`));
+test('Arba and Kellam share one room trace through fades and reserve snow for solid surfaces', { skip: !PICTURES && 'the large pictures of the buildings are not here' }, async () => {
   const canvas = { width: 1600, height: 1000, style: {}, addEventListener() {} } as unknown as HTMLCanvasElement;
   const renderer = new T.WebGPURenderer({ canvas });
   renderer.hasFeature = () => true;

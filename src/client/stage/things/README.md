@@ -262,6 +262,8 @@ the place of `07`. A patch that is in is deleted here.
 | `letterPage` | A letter on the back of a menu, with a stub of pencil | 0.216 × 0.008 × 0.279 | 382 | the hand |  | lying, upper edge towards -z |
 | `looseCoat` | A coat over shoulders, on a rack or over something; sleeves empty | 0.694 × 0.887 × 0.364 | 1872 | standing |  | between the shoulders, 1.4 m up; open towards -z |
 | `coatHeap` | A coat somebody has dropped | 0.826 × 0.205 × 0.544 | 1392 | standing |  | ground |
+| `brotherCoat` | The violet coat of the brother, over shoulders, on a rack or over something; sleeves empty | 0.694 × 0.887 × 0.364 | 1872 | standing |  | between the shoulders, 1.4 m up; open towards -z |
+| `brotherHeap` | The violet coat, dropped | 0.826 × 0.205 × 0.544 | 1392 | standing |  | ground |
 | `groundBlanket` | Striped blanket, 1.5 by 1.05 m, just left | 1.5 × 0.07 × 1.06 | 2234 | standing |  | ground |
 | `soupPot` | The pot of `stewPot` without stand and fire | 0.55 × 0.357 × 0.437 | 1692 | standing |  | foot; for a cart or a stove |
 | `soupPotEmpty` | The same with nothing in it | 0.55 × 0.325 × 0.424 | 868 | standing | falls: `roll` | foot |
@@ -424,7 +426,7 @@ the place of `07`. A patch that is in is deleted here.
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
 |---|---|---|---|---|---|---|
-| `runningBoard` | Ribbed steel step with two wheel brackets | 0.70 × 0.12 × 1.32 | 704 | standing | follows the pickup | origin on the tread, +x outwards |
+| `runningBoard` | Steel step on two arms, folds up against the bed | 0.47 × 0.37 × 1.11 | 1836 | standing | follows the pickup | origin on the tread, +x outwards |
 | `parkingMeter` | A parking meter with a wreath round its pipe | 0.29 × 1.452 × 0.283 | 1266 | standing | shakes: `roll` | ground; front towards -z |
 | `meterHandle` | Its handle | 0.066 × 0.025 × 0.049 | 136 | the hand | `roll` | its axle: 1.17 up, 0.07 in front of the meter's middle |
 | `meterFlag` | The red flag behind the glass, on both sides | 0.091 × 0.046 × 0.124 | 28 | the hand | put or not | the place of the meter |

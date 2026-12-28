@@ -4,6 +4,7 @@ import { Button as B } from '../../src/shared/types.ts';
 import { ended, TELL } from '../../src/sim/bosses/basis.ts';
 import { herald, SCENE, STILL, type Stage } from '../../src/sim/bosses/herald.ts';
 import { face, far, Ring, shoot, toss, walk, type Keys } from './boss-ring.ts';
+import { later } from './clock.ts';
 
 const STAGE: Stage = { desk: [0, 0, -6], marks: [[4, 0, -5], [-4, 0, -5]], empty: [-5, 0, -2], wings: [[-9, 0, -4], [9, 0, -4]], radius: 12, door: [0, 0, -14] };
 const start = (players = 1, difficulty?: 'easy' | 'hard') => new Ring((c) => herald(c, STAGE), players, [[0, 0, 0], [3, 0, 1], [-3, 0, 1], [0, 0, 3]], {}, 5, difficulty);
@@ -157,7 +158,8 @@ test('his men are as many as the people on the stage and one, never more', () =>
   for (const players of [1, 4]) {
     const r = start(players);
     let most = 0;
-    r.play(50, (n, q) => { most = Math.max(most, q.g.runtime.alive('herald/company')); return careful(n, q); });
+    // The blows before it are announced for longer now, so he writes the scene with his men after 56 s and no longer within 50.
+    r.play(later(50), (n, q) => { most = Math.max(most, q.g.runtime.alive('herald/company')); return careful(n, q); });
     assert.ok(most >= 1 && most <= 2 * (players + 1), `${most} for ${players}`);
   }
 });

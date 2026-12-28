@@ -361,6 +361,7 @@ const car: Block[] = (() => {
 })();
 export const course: CourseDef = {
   pieces: [
+    { id: 'mastBar', at: spot(12, 1.1, -5.4, 2.83), yaw: TO.ponds, keys: [], blocks: [] },
     // Four storeys of it. Steps that each go twice as far as the last, and between them it never quite stands still. The pond side
     // sinks into the sixth floor, the crack opens, and in the end the way out is a jump from above. See lean.ts.
     {
@@ -450,7 +451,12 @@ export const course: CourseDef = {
       id: id + (guard ? 'Guard' : ''), acrossFrom: 'half', a: spot(8, HALF.crack, y), b: spot(8, HALF.crack, Y), out: [-out.hill[0], -out.hill[1]] as [number, number], reach: 2.6, climbs: 0.9, shut: true as const, ...(guard && { hand: 'guard' }),
     }))),
   ],
-  lines: [rescue('across', 8, 4.3), rescue('acrossBelow', 7, 4.3), { id: 'landing', kind: 'sweep' as const, speed: 4, points: [spot(8, -7.1, -5, 0.05), spot(8, -7.1, -1, 0.05), spot(8, -6.4, 2.4, 0.05)] }, ...nets.map(({ id, level, y }) => ({ id, kind: 'climb' as const, out: out.hill, speed: 3.2, points: [spot(3, NET, y), spot(level, NET, y, 0.05), spot(level, 10.44, y)], ...(level === 8 && { shut: true as const }) }))],
+  lines: [
+    // Under the mast on the stair head, on the side to which it falls: both hands on it, gun on the back. siege.ts gives it to whoever holds the key, moves him
+    // in towards its foot as it comes up, and takes it away again.
+    { id: 'mastHold', kind: 'climb' as const, on: 'mastBar', speed: 0, holds: true as const, shut: true as const, out: [0, -1] as [number, number],
+      points: [[0, 0, -1.3], [0, 0, -0.62]] as Vec3[], rail: [[-0.17, 1.3, -0.92], [0.17, 1.14, -0.82]] as [Vec3, Vec3], raise: [0, 0.06, 0.66] as Vec3 },
+    rescue('across', 8, 4.3), rescue('acrossBelow', 7, 4.3), { id: 'landing', kind: 'sweep' as const, speed: 4, points: [spot(8, -7.1, -5, 0.05), spot(8, -7.1, -1, 0.05), spot(8, -6.4, 2.4, 0.05)] }, ...nets.map(({ id, level, y }) => ({ id, kind: 'climb' as const, out: out.hill, speed: 3.2, points: [spot(3, NET, y), spot(level, NET, y, 0.05), spot(level, 10.44, y)], ...(level === 8 && { shut: true as const }) }))],
 };
 
 /** Windows somebody can hang a cloth from: on six, five and four, on the two sides their engines can see. */

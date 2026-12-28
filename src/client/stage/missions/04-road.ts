@@ -38,7 +38,7 @@ function guides(f: Frame) {
     // The earth rises behind the stand: a metre and a quarter at the basket, ninety centimetres at the corner and in the gap.
     // At the far end of the tunnel, where one sees it from the grass, and brighter than any single fire out there.
     f.put('way/basket', 'fireBasket', bowl(64.6, 45.1, 1.28), { yaw: 0.7 });
-    f.put('way/basketFire', 'blaze', bowl(64.6, 45.1, 1.73), { size: 0.8 });
+    f.put('way/basketFire', 'blaze', bowl(64.6, 45.1, 2.48), { size: 0.8 });
     f.light('way/basketLight', bowl(64.6, 45.1, 2.78), 520 * (0.9 + 0.1 * Math.sin(f.t * 9.3) * Math.sin(f.t * 3.1)), 13, WARM, 150);
     torch('corner', 59.6, 44, 0.9);
     f.actor('way/corner', 'held5', bowl(59.2, 43.3, 0.2), 'point', go ? towards([59.2, 43.3], [66, 41.5]) : towards([59.2, 43.3], [57.2, 22]), { ground: true });
@@ -51,7 +51,7 @@ function guides(f: Frame) {
   // Two who left before them have got as far as the road, and have found a basket like all the others down here. It is the highest fire
   // of them all, and one sees it from every one on the way. The second torch is for whoever comes up and does not know: left or right?
   f.put('road/kerbBasket', 'fireBasket', bowl(209, -98.6, 4.88), { yaw: 0.4, far: 120 });
-  f.put('road/kerbFire', 'blaze', bowl(209, -98.6, 5.33), { size: 0.9 });
+  f.put('road/kerbFire', 'blaze', bowl(209, -98.6, 6.08), { size: 0.9 });
   f.light('road/kerbLight', bowl(209, -98.6, 6.4), 700 * (0.9 + 0.1 * Math.sin(f.t * 8.7) * Math.sin(f.t * 3.3)), 14, WARM, 170);
   f.actor('road/kerb', 'held3', bowl(208, -97, 5.4), 'point', towards([208, -97], [180, -101.5]), { far: 160, ground: true });
   torch('half', 180, -105.2, 6.7, 600);
@@ -77,7 +77,7 @@ function camp(f: Frame) {
     // A shopping trolley or a steel basket, and whatever burns: the lists, mostly.
     const heat = 0.9 + 0.1 * Math.sin(f.t * 9.1 + k) * Math.sin(f.t * 3.7 + k * 2);
     put('basket', 'fireBasket', 0, 0, -1, k);
-    f.put(`road/${k}/fire`, 'blaze', bowl(x, z, -0.55), { size: 0.7 });
+    f.put(`road/${k}/fire`, 'blaze', bowl(x, z, 0.2), { size: 0.7 });
     f.light(`road/${k}/light`, bowl(x, z, 0.5), 340 * heat, 13, WARM, 150);
     // Where the smoke does not go.
     put('straw0', 'straw', q.men[0][1], q.men[0][2], -0.95, k * 1.3);

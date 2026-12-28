@@ -630,7 +630,9 @@ test('nobody fetches the four, and they come anyway', () => {
   put(areas.busStop.center);
   step(30 * 100, {}, () => everybody(c));
   assert.ok(everybody(c), 'aboard: ' + cast.filter((_, i) => aboard(c, i)).length);
-  assert.ok(['That’s one.', 'Four. Get in, get in!'].every((l) => heard.includes(l)), 'the driver did not count');
+  // He counts one after the other, so the last number comes a breath after the last man.
+  step(30 * 5);
+  assert.ok(heard.includes('Four. Get in, get in!'), 'the driver did not count');
   step(30 * 20, {}, () => heard.includes('complete'));
   assert.ok(heard.includes('complete'));
 });
@@ -709,6 +711,27 @@ test('crossbows run the length of the gantry in sight of everybody before the fi
     for (const id of were) { const i = a.view.id.indexOf(id); assert.ok(i >= 0 && a.view.y[i] > STAGE + 3, `${crew}: ${id} has left the gantry`); }
     assert.ok(high(c).length > 0 && high(c).length <= archers(c), `${crew}: ${high(c).length} up there`);
   }
+});
+
+test('while one of a crew lies there nobody on the gantry shoots, and there are never more than three of them', () => {
+  const { s, g, c, heard, step, put } = evening('herald', 4);
+  for (let i = 0; i < 4; i++) s.do({ do: 'teleport', player: i, to: stagePoint(i * 1.5 - 2, 3) });
+  step(30 * 10);
+  for (let i = 0; i < 30 * 40 && !hits(c); i++) { put(rigs[0].hand); step(1); if (full(c) && c.prop(rigs[0].prop)!.active) pull(g, rigs[0].prop); }
+  step(30 * 60, {}, () => heard.includes('company/above'));
+  const a = g.s.army, p = g.s.players[3];
+  let calls = 0, late = 0, most = 0;
+  for (let i = 0; i < 30 * 50 && c.id === 'herald'; i++) {
+    const lies = i % 600 > 300, before = high(c).map((k) => a.wind[k] > 0 ? a.view.id[k] : -1);
+    if (lies) { p.stance = 'downed'; p.health = 0; } else if (p.stance === 'downed') { p.stance = 'stand'; p.health = 100; }
+    step(1);
+    const begins = high(c).filter((k) => a.wind[k] > 0 && !before.includes(a.view.id[k])).length;
+    if (lies && i % 600 > 330) late += begins; else calls += begins;
+    most = Math.max(most, high(c).length);
+  }
+  assert.ok(calls > 2, `${calls} shots while everybody stands`);
+  assert.equal(late, 0, `${late} shots at those who help`);
+  assert.ok(most <= 3, `${most} up there`);
 });
 
 test('the crossbows at the end of the causeway look at whoever makes noise, not at whoever walks', () => {

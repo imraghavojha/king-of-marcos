@@ -7,8 +7,8 @@ const wool = (c: number, seed = 0): Look => look('cloth', (x, y, z) => { const n
 const lining = look('cloth', 0x5c3a2a, { edge: 0, rough: 0.55 });
 
 /** A coat that lies over shoulders, open towards -z. */
-function draped(m: Make): void {
-  const c = wool(0x4b4a42, 2), rows: Vec3[] = [[0.085, 0.045, 0.075], [0.14, 0.02, 0.09], [0.225, -0.03, 0.11], [0.268, -0.12, 0.135], [0.262, -0.28, 0.15], [0.272, -0.48, 0.17], [0.292, -0.68, 0.19], [0.3, -0.8, 0.2]];
+function draped(m: Make, c = wool(0x4b4a42, 2)): void {
+  const rows: Vec3[] = [[0.085, 0.045, 0.075], [0.14, 0.02, 0.09], [0.225, -0.03, 0.11], [0.268, -0.12, 0.135], [0.262, -0.28, 0.15], [0.272, -0.48, 0.17], [0.292, -0.68, 0.19], [0.3, -0.8, 0.2]];
   const at = (u: number, t: number, inwards: number): Vec3 => { const k = Math.round(t * 7), [x, y, z] = rows[k], a = mix(-2.36, 2.36, u), fold = k > 2 ? 1 + 0.055 * (k - 2) / 5 * Math.sin(a * 6 + 0.4 * k) : 1; return [(x * fold - inwards) * Math.sin(a), y - 0.012 * Math.cos(a * 3) * (k / 7), 0.03 + (z * fold - inwards) * Math.cos(a)]; };
   m.sheet(c, 26, 7, (u, t) => at(u, 1 - t, 0)); m.sheet(lining, 26, 7, (u, t) => at(1 - u, 1 - t, 0.007));
   // The edge, which is folded over and stitched, and shines a little from hands.
@@ -22,18 +22,25 @@ function draped(m: Make): void {
   m.at([0.225, -0.5, 0.11], [0, 1.03, 0], () => { m.board({ ...c, wear: 0.25 }, [[-0.06, -0.055], [0.06, -0.055], [0.062, 0.03], [-0.06, 0.036]], 0.02, { round: 0.003 }); for (let i = 0; i < 4; i++) m.rod(look('cloth', 0xa89468, { edge: 0 }), [0.045 + 0.006 * i, 0.012, 0.001], [0.04 + 0.006 * i, 0.03, 0.001], 0.003, 0.003, 3); });
 }
 
+/** Dropped: it lies in a round heap, a sleeve outside. */
+function heap(m: Make, c = wool(0x3a3d44, 5)): void {
+  m.sheet(c, 26, 8, (u, t) => { const a = -u * Math.PI * 2, k = Math.cos(t * Math.PI / 2), r = (1 + 0.13 * Math.sin(a * 3 + 1) + 0.06 * Math.sin(a * 7 + t * 5)) * k; return [0.34 * r * Math.cos(a), t === 0 ? 0.002 : 0.19 * Math.sin(t * Math.PI / 2) * (1 + (1 - t) * 0.35 * Math.sin(a * 4 + t * 9)), 0.25 * r * Math.sin(a)]; }, 'u');
+  // Folds that lie over each other, a sleeve that has stayed outside, a bit of its lining.
+  for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.4; m.tube(c, [[0.3 * Math.cos(a), 0.05, 0.22 * Math.sin(a)], [0.17 * Math.cos(a + 0.5), 0.155 + 0.02 * w(i), 0.13 * Math.sin(a + 0.5)], [0.1 * Math.cos(a + 1.7), 0.17, 0.09 * Math.sin(a + 1.7)]], (t) => 0.045 + 0.03 * Math.sin(t * 3), 7, 8); }
+  m.tube(c, [[0.16, 0.13, -0.06], [0.28, 0.1, -0.16], [0.37, 0.045, -0.21], [0.46, 0.04, -0.14]], (t) => 0.095 - 0.012 * Math.sin(t * 9), 9, 10); m.sheet(lining, 6, 4, (u, t) => { const a = -(0.9 + 1.1 * u), r = 0.6 + 0.42 * (1 - t); return [0.34 * r * Math.cos(a), 0.19 * Math.sqrt(1 - Math.min(1, r * r * 0.86)) + 0.03 + 0.008 * Math.sin(u * 14), 0.25 * r * Math.sin(a)]; });
+  for (let i = 0; i < 3; i++) m.ball(look('plastic', 0x1c1713, { wear: 0.4 }), [0.415 - 0.028 * i, 0.086, -0.2 + 0.028 * i], [0.018, 0.012, 0.018], [0, 0, 0], 7, 4);
+}
+
+const violet = wool(0x35294c, 5);
+
 export const cloth = {
   /** A coat over somebody's shoulders, or on a rack, or laid over something. Origin between the shoulders, 1.4 m up on a grown person who stands; open towards -z, sleeves empty. */
   looseCoat: thing('stand', [0.694, 0.887, 0.364], draped),
   /** Dropped. Origin on the ground. */
-  coatHeap: thing('stand', [0.826, 0.205, 0.544], (m) => {
-    const c = wool(0x3a3d44, 5);
-    m.sheet(c, 26, 8, (u, t) => { const a = -u * Math.PI * 2, k = Math.cos(t * Math.PI / 2), r = (1 + 0.13 * Math.sin(a * 3 + 1) + 0.06 * Math.sin(a * 7 + t * 5)) * k; return [0.34 * r * Math.cos(a), t === 0 ? 0.002 : 0.19 * Math.sin(t * Math.PI / 2) * (1 + (1 - t) * 0.35 * Math.sin(a * 4 + t * 9)), 0.25 * r * Math.sin(a)]; }, 'u');
-    // Folds that lie over each other, a sleeve that has stayed outside, a bit of its lining.
-    for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.4; m.tube(c, [[0.3 * Math.cos(a), 0.05, 0.22 * Math.sin(a)], [0.17 * Math.cos(a + 0.5), 0.155 + 0.02 * w(i), 0.13 * Math.sin(a + 0.5)], [0.1 * Math.cos(a + 1.7), 0.17, 0.09 * Math.sin(a + 1.7)]], (t) => 0.045 + 0.03 * Math.sin(t * 3), 7, 8); }
-    m.tube(c, [[0.16, 0.13, -0.06], [0.28, 0.1, -0.16], [0.37, 0.045, -0.21], [0.46, 0.04, -0.14]], (t) => 0.095 - 0.012 * Math.sin(t * 9), 9, 10); m.sheet(lining, 6, 4, (u, t) => { const a = -(0.9 + 1.1 * u), r = 0.6 + 0.42 * (1 - t); return [0.34 * r * Math.cos(a), 0.19 * Math.sqrt(1 - Math.min(1, r * r * 0.86)) + 0.03 + 0.008 * Math.sin(u * 14), 0.25 * r * Math.sin(a)]; });
-    for (let i = 0; i < 3; i++) m.ball(look('plastic', 0x1c1713, { wear: 0.4 }), [0.415 - 0.028 * i, 0.086, -0.2 + 0.028 * i], [0.018, 0.012, 0.018], [0, 0, 0], 7, 4);
-  }),
+  coatHeap: thing('stand', [0.826, 0.205, 0.544], heap),
+  /** The same two of the violet wool of the brothers' coats, mission 5: what he throws off has the colour of what he had on. */
+  brotherCoat: thing('stand', [0.694, 0.887, 0.364], (m) => draped(m, violet)),
+  brotherHeap: thing('stand', [0.826, 0.205, 0.544], (m) => heap(m, violet)),
   /** Folded as one was taught to, collar on top, with the badge somebody has cut half off. Origin underneath. */
   foldedCoat: thing('stand', [0.42, 0.12, 0.35], (m) => {
     const c = wool(0x4a2c2c, 3);

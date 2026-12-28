@@ -291,7 +291,6 @@ function escape(c: C) {
       c.act({ signal: 'bus/aboard' + n });
       // Which of the four it is: the picture takes him from here round the bus, in at the front door and to his seat.
       c.act({ signal: 'bus/in/' + i });
-      c.act([lines.count1, lines.count2, lines.count3, lines.count4][n - 1]);
       continue;
     }
     // A new way when there is none, or when somebody has moved the bus.
@@ -318,6 +317,12 @@ function escape(c: C) {
     if (e) delete e.pace;
     if (e && (m[fear] ?? 0) < (friend ? 60 : 240) && threatened(c, h.position)) { m[fear] = (m[fear] ?? 0) + 1; e.pace = 0; }
     else if (m[fear] && c.tick % 6 === 0) m[fear]--;
+  }
+  // The driver counts one after the other. Two got in within half a second, and he said "Four. Get in!" and after it "Three. Who's missing?".
+  const n = cast.filter((_, k) => aboard(c, k)).length;
+  if (n > (m.counted ?? 0) && (m.counted === undefined || since(c, 'counted/at') >= 1.9)) {
+    m.counted = n; m['counted/at'] = c.tick;
+    c.act([lines.count1, lines.count2, lines.count3, lines.count4][n - 1]);
   }
 }
 

@@ -285,8 +285,8 @@ function market(f: Frame) {
     const mid = middleOf(talk), at = f.at(mix(mid, talk.near, 0.46), 0.55 * Math.cos(k * 2), 0, 0.55 * Math.sin(k * 2)), breath = 40 * Math.sin(f.t * 8 + k * 2);
     if (k % 2 === 0) {
       f.put('basketFire' + k, 'fireBasket', at, { ground: true });
-      f.put('basketBlaze' + k, 'blaze', f.at(at, 0, 0.62), { size: 0.5 });
-      f.light('basketLight' + k, f.at(at, 0, 1), (225 + breath) * strength, next ? 6 : 4.5, FLAME);
+      f.put('basketBlaze' + k, 'blaze', f.at(at, 0, 1.2), { size: 0.5 });
+      f.light('basketLight' + k, f.at(at, 0, 1.55), (225 + breath) * strength, next ? 6 : 4.5, FLAME);
       return;
     }
     // One sells candles for a hanging. The other keeps the book of who has stood here.
@@ -311,8 +311,8 @@ function stands(f: Frame) {
   if (near(FIRE)) {
     const t = f.t % 48, back = f.has('boots/back'), dry = !back && !over && swapped(t);
     f.put('bootBasket', 'fireBasket', FIRE, { ground: true });
-    f.put('bootBlaze', 'blaze', f.at(FIRE, 0, 0.6), { size: 0.45 });
-    f.light('bootLight', f.at(FIRE, 0, 1), 380 + 40 * Math.sin(f.t * 7), 5.5, FLAME);
+    f.put('bootBlaze', 'blaze', f.at(FIRE, 0, 1.2), { size: 0.45 });
+    f.light('bootLight', f.at(FIRE, 0, 1.55), 380 + 40 * Math.sin(f.t * 7), 5.5, FLAME);
     // Two pairs. While it is dark on that side the dry one stands over here.
     PAIRS.forEach((at, k) => { for (const s of [-1, 1]) f.put(`boot${k}${s}`, 'boot', f.at(dry ? PAIRS[1 - k] : at, 0.13 * s, 0.02), { yaw: 0.4 + k, ground: true }); });
     if (f.active('boots')) f.light('bootHint', f.at(PAIRS[1], 0, 0.3), 60 + 25 * Math.sin(f.t * 5), 2, FLAME);

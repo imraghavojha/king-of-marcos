@@ -43,7 +43,7 @@ withGait('the same keys give the same steps, also when they are played again fro
 test('what he wants fits into one whole number', () => { const out = { x: 0, z: 0 }; for (const [x, z] of [[0, 0], [3.5, 0], [-6, 2], [0.125, -7]]) { wished(packWish(x, z), out); assert.ok(Math.abs(out.x - x) <= 0.0625 && Math.abs(out.z - z) <= 0.0625); } });
 withGait('he gets up a floor that tips, and slides on it when he does nothing', () => {
   const up = (degrees: number, keys: number, moveY: number) => {
-    const a = (degrees * Math.PI) / 180, height = (_x: number, z: number) => -z * Math.tan(a), course = { now: 0, normal: [0, Math.cos(a), Math.sin(a)], found: 0, state: { sweeps: [] }, def: {}, under: () => -1, carry() {}, overlap: () => 0, moving: () => false, top: height, open: () => false };
+    const a = (degrees * Math.PI) / 180, height = (_x: number, z: number) => -z * Math.tan(a), course = { now: 0, normal: [0, Math.cos(a), Math.sin(a)], found: 0, state: { sweeps: [] }, def: {}, under: () => -1, carry() {}, overlap: () => 0, moving: () => false, top: height, open: () => false, laid: () => false };
     const world = { groundHeight: height, course } as unknown as MovementWorld, p = go(man(), 90, moveY, keys, world), z = p.position[2]; return z - go(p, 30, moveY, keys, world).position[2];
   };
   assert.ok(up(20, 0, 1) > 2.4); assert.ok(up(24, Button.sprint, 1) > 2.8); assert.ok(up(28, Button.sprint, 1) > 1.4 && up(28, Button.sprint, 1) < 3); assert.ok(up(32, Button.sprint, 1) > 0.8);

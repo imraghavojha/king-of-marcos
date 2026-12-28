@@ -246,6 +246,37 @@ test('on the roofs for the whole of it: they bring hooks', () => {
   assert.ok(g.s.counters.hooks > 0);
 });
 
+test('four in front of his sword: one swing never takes more than one of them off their feet, and then he gives them time', () => {
+  const g = toCourt(4), at = [[-179.9, -25.34, 719], [-179.4, -25.34, 719.2], [-180.4, -25.34, 719.2], [-179.9, -25.34, 719.6]] as Vec3[];
+  // Everybody knows him already, so nobody is spared for that.
+  for (const p of g.s.players) g.s.counters['captain/met/' + p.id] = 1;
+  const swings: { t: number; hurt: number[]; downs: number }[] = [];
+  for (let t = 0; t < 40 * 30 && g.s.players.filter((p) => p.health > 0).length > 1; t++) {
+    const events = run(g, 1 / 30, { at, mortal: true });
+    if (said(events, 'captain/swing')) swings.push({ t, hurt: events.flatMap((e) => (e.type === 'playerHurt' ? [Math.round(e.amount)] : [])), downs: events.filter((e) => e.type === 'playerDowned').length });
+  }
+  assert.ok(swings.length >= 3 && swings[0].hurt.length >= 3, JSON.stringify(swings));
+  assert.ok(swings.every((x) => x.downs <= 1), JSON.stringify(swings));
+  assert.ok(swings[0].hurt[0] >= 40 && swings[0].hurt.at(-1)! <= 20, JSON.stringify(swings[0]));
+  const n = swings.findIndex((x) => x.downs);
+  assert.ok(n >= 0 && (!swings[n + 1] || swings[n + 1].t - swings[n].t > 150), JSON.stringify(swings));
+});
+
+test('alone with him: whoever has just got himself up is not at once under the sword again', () => {
+  const g = toCourt(), p = g.s.players[0], at: Vec3 = [-179.9, -25.34, 719];
+  g.s.counters['captain/met/0'] = 1;
+  assert.ok(run(g, 40, { at, mortal: true, until: (e) => e.some((x) => x.type === 'playerDowned') }).some((x) => x.type === 'playerDowned'), 'he never brought him down');
+  // He lies there for longer than the old man rests after it.
+  run(g, 6, { at, mortal: true });
+  assert.ok(p.stance === 'downed');
+  g.s.kit[0].self = true;
+  assert.ok(run(g, 6, { at, mortal: true, buttons: Button.use, until: (e) => e.some((x) => x.type === 'playerRevived') }).some((x) => x.type === 'playerRevived'), 'he did not get up');
+  const calm = run(g, 58 / 30, { at, mortal: true });
+  assert.ok(!said(calm, 'captain/draws') && !said(calm, 'captain/swing') && p.health > 0, 'under the sword again');
+  // It is a breath and not a truce.
+  assert.ok(said(run(g, 8, { at, mortal: true, until: (e) => said(e, 'captain/draws') }), 'captain/draws'), 'he has given up');
+});
+
 test('from the front nothing stops him. From behind, a knee, and one walks past', () => {
   const g = toCourt(), c = ctx(g), i = who(c), v = g.s.army.view, front: Vec3 = [-179.9, -25.34, 719];
   const up = run(g, 12, { at: front, until: (e) => said(e, 'captain/draws') });
@@ -746,9 +777,11 @@ test('life 8: the tree. Dead until she has lit hers, and then whoever stands nea
   use(g, 'awning');
   run(g, 45, { at: [HERS[0], HERS[1], HERS[2]] });
   assert.ok(g.s.props.find((q) => q.id === 'plug')!.active);
-  g.runtime.act({ spawn: { unit: 'levy', at: [TREE[0] + 4, TREE[1], TREE[2] - 2], group: 'three', count: 1 } });
+  // He is already beside the tree, not arriving from a hidden street.
+  g.runtime.act({ spawn: { unit: 'levy', at: [TREE[0] + 4, TREE[1], TREE[2] - 2], group: 'three', count: 1, stays: true } });
   run(g, 0.5, { at: PLUG });
   const [i] = men(g, 'three');
+  assert.ok(i !== undefined && flat(there(g, i), TREE) < 18, 'the witness is by the tree');
   use(g, 'plug');
   assert.ok(phases(run(g, 2.5, { at: PLUG })).includes('tree/on'));
   assert.equal(g.s.army.view.pose[i], 8);
@@ -1293,7 +1326,11 @@ test('market 3: knots. She counts them, stops while somebody looks, and gives it
   assert.ok(!said(hold(g, beside, 4, Button.crouch), 'knots/given'));
   assert.ok(g.s.counters['knot/n'] - n < 5, 'she goes on counting under their eyes');
   const before = g.s.pickups.length;
-  assert.ok(said(hold(g, beside, 5, Button.crouch), 'knots/given') && g.s.pickups.length === before + 1);
+  // Within two metres the ammunition goes straight into his gun's reserve.
+  const gift = hold(g, beside, 5, Button.crouch);
+  assert.ok(said(gift, 'knots/given'));
+  assert.equal(gift.filter((e) => e.type === 'supply' && e.player === 0 && e.reward === 'ammo' && e.amount > 0).length, 1);
+  assert.equal(g.s.pickups.length, before);
   run(g, 45, { at: YARD });
   assert.ok(flat(her(), COUNTER) > 30, 'she stands there still');
   const h = start();

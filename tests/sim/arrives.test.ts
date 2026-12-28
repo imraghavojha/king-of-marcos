@@ -6,6 +6,8 @@ import { Game } from '../../src/sim/index.ts';
 import { DEAD, LEGS } from '../../src/sim/body.ts';
 import { wound } from '../../src/sim/combat.ts';
 import { topple } from '../../src/sim/kick.ts';
+import { spared } from '../../src/sim/control.ts';
+import { guardOf } from '../../src/sim/pressure.ts';
 import { arena, config } from './arenas.ts';
 
 const UP = ANIMS.indexOf('getUp');
@@ -13,17 +15,20 @@ const men = (units: [UnitId, Vec3][], seed = 5) => new Game(config(seed), { capa
 
 test('whoever has come within reach begins a blow within 0.4 s, unless somebody else is striking or he has just struck', () => {
   const waits: number[] = [];
-  for (const seed of [5, 6, 7])
+  for (const seed of [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16])
     for (const unit of ['levy', 'manAtArms', 'knight', 'sergeant'] as UnitId[]) {
       const g = men([[unit, [0, 0, -8]], [unit, [7, 0, -6]], [unit, [-7, 0, -7]]], seed), a = g.s.army, b = a.view, since = [0, 0, 0];
       for (let t = 0; t < 450; t++) {
         g.s.players[0].health = 100;
         g.tick();
-        const striking = [0, 1, 2].some((i) => a.wind[i]), p = g.s.players[0].position, rests = g.s.time < (g.s.counters['fall/rest/0'] ?? 0) || g.s.time < (g.s.counters['jostle/grace/0'] ?? 0);
+        const striking = [0, 1, 2].some((i) => a.wind[i]), p = g.s.players[0].position, rests = g.s.time < (g.s.counters['fall/rest/0'] ?? 0) || g.s.time < (g.s.counters['jostle/grace/0'] ?? 0)
+          // 0.7 s of peace after a hard push (drive.test.ts).
+          || g.s.time < (guardOf(g, g.s.players[0]).still ?? 0);
         for (let i = 0; i < 3; i++) {
           if (a.wind[i] || a.press[i]) { if (since[i]) waits.push(since[i]); since[i] = 0; }
           else if (Math.hypot(b.x[i] - p[0], b.z[i] - p[2]) > 1.7 || a.delay[i] || a.stun[i]) since[i] = 0;
-          else if (!striking && !rests) since[i]++;
+          // Nor while somebody else has hold of him (control.ts).
+          else if (!striking && !rests && !spared(g, g.s.players[0], i)) since[i]++;
         }
       }
     }
@@ -84,4 +89,23 @@ test('a thief with somebody\'s gun, whom one has by the collar, uses his club an
   }
   assert.ok(blows >= 12, `${blows} blows`);
   assert.ok(longest <= 40, `${longest} ticks of nothing`);
+});
+
+test('a peace that a mission has asked for holds, also for whoever has just come within reach', () => {
+  for (const unit of ['levy', 'manAtArms', 'sergeant'] as UnitId[])
+    for (const seed of [5, 6, 7]) {
+      const g = men([[unit, [0, 0, -2]], [unit, [2, 0, -2]], [unit, [-2, 0, -2]]], seed), a = g.s.army, p = g.s.players[0];
+      g.tick();
+      const guard = guardOf(g, p), until = g.s.time + 150;
+      guard.strike = guard.shot = until;
+      const was = [0, 1, 2].map((i) => a.wind[i]);
+      while (g.s.time < until - 1) {
+        p.health = 100;
+        g.tick();
+        for (let i = 0; i < 3; i++) {
+          assert.ok(!a.wind[i] || was[i], `${unit} ${seed}: a blow begins ${until - g.s.time} ticks before the end`);
+          was[i] = a.wind[i];
+        }
+      }
+    }
 });

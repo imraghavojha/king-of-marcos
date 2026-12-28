@@ -1,3 +1,4 @@
+import { siege } from './siege.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState } from '../../../src/shared/types.ts';
@@ -113,7 +114,7 @@ const tower: Beat[] = [
   alive('stitchers', sewers),
   alive('life', life),
   // What makes the way longer than its stairs: above.ts, shaft.ts and below.ts.
-  alive('mast', mast), alive('door', door), alive('hush', hush), alive('sleepers', sleepers), alive('crate', crate), alive('above', aboveTalk),
+  alive('mast', mast), alive('siege', siege), alive('door', door), alive('hush', hush), alive('sleepers', sleepers), alive('crate', crate), alive('above', aboveTalk),
   alive('lift', lift), alive('liftTalk', liftTalk),
   alive('light', light), alive('fetch', fetch), alive('archive', archive), alive('beam', beam), alive('bearers', bearers), alive('belowTalk', belowTalk),
   alive('empty', (c) => { if (c.tick % 30 === 1) empty(c); }),
@@ -176,26 +177,26 @@ export default {
   ],
   props: [
     ...things,
-    { id: 'radio', at: spot(12, 4.9, 5.1, 1.1), via: 'use', radius: 2.4, work: 1.4, actions: [cue('radio/on')] },
-    { id: 'mast', at: spot(12, 1.1, -5.4, 3.7), via: 'use', radius: 2, work: 5, actions: [cue('mast/up')] },
-    { id: 'stay', at: spot(12, 1.1, -5.4, 3.7), via: 'use', radius: 2, work: 14, actions: [cue('mast/held')] },
-    { id: 'answer', at: spot(12, 4.9, 5.1, 1.1), via: 'use', radius: 2.4, work: 0.8, actions: [cue('radio/answer')] },
-    { id: 'bar', at: spot(10, 1.7, 4.9, 0.7), via: 'use', radius: 1.9, actions: [cue('bar/taken')] },
+    { id: 'radio', at: spot(12, 4.9, 5.1, 1.1), via: 'use', radius: 2.4, says: 'Use the radio', work: 1.4, actions: [cue('radio/on')] },
+    { id: 'mast', at: spot(12, 1.1, -5.4, 3.7), via: 'use', radius: 2, says: 'Hold: raise the mast', work: 5, actions: [cue('mast/up')] },
+    { id: 'stay', at: spot(12, 1.1, -5.4, 3.7), via: 'use', radius: 2, says: 'Hold the mast up', work: 14, actions: [cue('mast/held')] },
+    { id: 'answer', at: spot(12, 4.9, 5.1, 1.1), via: 'use', radius: 2.4, says: 'Answer', work: 0.8, actions: [cue('radio/answer')] },
+    { id: 'bar', at: spot(10, 1.7, 4.9, 0.7), via: 'use', radius: 1.9, says: 'Take the bar', actions: [cue('bar/taken')] },
     // The lamp on their chest, for whoever has it to himself. crate.ts
     { id: 'crate', at: spot(10, -6.1, -2, 0.02), via: 'use', radius: 1.9, work: 0.5, actions: [] },
     // Somebody is shut in behind the boards. Whoever stands there pulls at them until the first jolt takes them; hands alone are never enough.
-    { id: 'planks', at: spot(8, -1.95, 4.4, 1.1), via: 'use', radius: 2.9, work: 60, actions: [] },
-    { id: 'door', at: spot(9, -5.1, -10.2, 1.1), via: 'use', radius: 2, work: 4.5, actions: [] },
+    { id: 'planks', at: spot(8, -1.95, 4.4, 1.1), via: 'use', radius: 2.9, says: 'Hold: pull the boards off', work: 60, actions: [] },
+    { id: 'door', at: spot(9, -5.1, -10.2, 1.1), via: 'use', radius: 2, says: 'Hold: force the door', work: 4.5, actions: [] },
     ...LOADS.map((id, k) => ({ id, at: spot(5, ...BALES[k], 0.02), via: 'use' as const, radius: 2, heavy: { to: spot(5, ...LOADING), within: NEAR }, actions: [cue('lift/' + id)] })),
     // His last round, and whoever would like to do some of it for him. people.ts
     ...([['pane', spot(9, -3.6, 11.2, 0.9)], ['book', areas.book.center]] as const).map(([k, at]) => ({ id: 'round/' + k, at: [at[0], levels[8] + 0.9, at[2]] as Vec3, via: 'use' as const, radius: 1.9, work: 3, actions: [] })),
-    { id: 'lamp', at: spot(3, 2.6, 4.2, 1.1), via: 'use', radius: 2.4, work: 14, actions: [cue('ward/light')] },
-    { id: 'post', at: spot(3, ...FRAME, 0.9), via: 'use', radius: 2, hold: { open: [cue('ward/post')], shut: [cue('ward/slips')], lasts: 1, wedge: 12 }, actions: [] },
-    { id: 'brake', at: spot(5, -3, -4.2, 1.1), via: 'use', radius: 2.3, work: 1.2, actions: [cue('lift/brake')] },
-    { id: 'hook', at: spot(5, SHAFT.x, SHAFT.middle + 0.35, 0.9 - CAUGHT), via: 'use', radius: 2.2, work: 8, actions: [cue('lift/hook')] },
+    { id: 'lamp', at: spot(3, 2.6, 4.2, 1.1), via: 'use', radius: 2.4, says: 'Hold: light the lamp', work: 14, actions: [cue('ward/light')] },
+    { id: 'post', at: spot(3, ...FRAME, 0.9), via: 'use', radius: 2, says: 'Hold: lift the post', hold: { open: [cue('ward/post')], shut: [cue('ward/slips')], lasts: 1, wedge: 12 }, actions: [] },
+    { id: 'brake', at: spot(5, -3, -4.2, 1.1), via: 'use', radius: 2.3, says: 'Release the brake', work: 1.2, actions: [cue('lift/brake')] },
+    { id: 'hook', at: spot(5, SHAFT.x, SHAFT.middle + 0.35, 0.9 - CAUGHT), via: 'use', radius: 2.2, says: 'Hold: free the hook', work: 8, actions: [cue('lift/hook')] },
     ...ROPES.map((at, k) => ({ id: 'rope' + k, at: spot(2, ...at, 0.8), via: 'use' as const, radius: 1.8, work: 2.4, actions: [cue('two/rope/' + k)] })),
-    { id: 'beam', at: spot(2, ...BEAM, 1.1), via: 'use', radius: 2.2, work: 6, actions: [cue('two/beam')] },
-    { id: 'hang', at: spot(6, 0, 11, 1.3), via: 'use', radius: 2.7, work: 0.8, actions: [] },
+    { id: 'beam', at: spot(2, ...BEAM, 1.1), via: 'use', radius: 2.2, says: 'Hold: lift the beam', work: 6, actions: [cue('two/beam')] },
+    { id: 'hang', at: spot(6, 0, 11, 1.3), via: 'use', radius: 2.7, says: 'Hang the cloth out', work: 0.8, actions: [] },
     ...ROLLS.map((id, i) => ({ id, at: rolls[i], via: 'use' as const, radius: 2.2, actions: [] })),
     ...piles.filter((p) => !p.holds).map(({ id, level, x }) => ({ id: 'pile' + level, at: spot(level, x, -1.3, 0.9), via: 'use' as const, radius: 2.4, work: 3, actions: [{ collapse: id }] })),
     { id: 'sling', at: 'engineHill', via: 'shot', radius: 3, actions: [{ group: 'engines', pose: 'flee' }] },

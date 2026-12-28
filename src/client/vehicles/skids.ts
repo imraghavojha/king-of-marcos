@@ -19,8 +19,11 @@ export class Drags {
     const locked = clamp((held - 0.25) * 6) * Math.min(speed, 6);
     // The handbrake holds the rear wheels alone, and at once.
     const hand = car.handbrake && speed > 1.5 ? Math.min(speed, 6) : 0;
-    // In an ordinary bend the car moves a metre a second to the side, and that is no slide.
-    out[0] = out[1] = Math.max(locked, slide > 2 ? slide * 0.6 : 0); out[2] = out[3] = Math.max(hand, locked * 0.7, slide > 2 ? slide : 0);
+    // In an ordinary bend the car moves a metre a second to the side, and that is no slide. With the wheel hard over it pulls more than one and a half
+    // times its weight: there the tyres scrub, those outside the most. And the driven ones spin for a moment when it sets off with the foot down.
+    const bend = Math.abs(car.across), scrub = speed > 4 ? Math.min(5.6, Math.max(0, bend - 17) * 0.66 + (bend > 17 ? 2.4 : 0)) : 0, outer = car.across > 0 ? 0 : 1, spins = car.occupied && speed < 6 && car.push.dot(car.forward) * Math.sign(car.speed) > 5.5 ? 5.4 - speed * 0.5 : 0;
+    out[0] = out[1] = Math.max(locked, slide > 2 ? slide * 0.6 : 0); out[2] = out[3] = Math.max(hand, locked * 0.7, slide > 2 ? slide : 0, spins);
+    for (let i = 0; i < 4; i++) out[i] = Math.max(out[i], scrub * (i % 2 === outer ? 1 : 0.5) * (i < 2 ? 0.8 : 1));
     return out;
   }
 }

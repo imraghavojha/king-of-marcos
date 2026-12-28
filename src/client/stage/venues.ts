@@ -16,7 +16,7 @@ import { render, type LocalLight } from '../render/api.ts';
 import { clamp, type Frame } from './score.ts';
 import type { passage } from './missions/06-under.ts';
 import { banks } from './missions/04.ts';
-import { dark as silenced } from './missions/12.ts';
+import { dark as silenced, schoolWicks } from './missions/12.ts';
 import { settle } from '../../../content/missions/06-home-court/solid.ts';
 
 interface Library {
@@ -236,7 +236,10 @@ export class Venues {
     }
     if (this.day === 12) {
       const id = heroId(index, 'alkek');
-      if (id >= 0) this.createLibrary = await library(ctx, id);
+      if (id >= 0) {
+        this.createLibrary = await library(ctx, id);
+        this.base = ctx.level?.world.boxes.find(b => b.b === id)?.base;
+      }
     }
     if (this.day === 13) {
       // Register the portable lamps ahead of the ceiling banks. Only the
@@ -343,7 +346,7 @@ export class Venues {
     const playing = !f.is('complete');
     const local = occupationSwitch[this.day];
     const occupied = local ? f.shown(...local, playing) : playing;
-    // In the library the bell puts out every candle.
+    // In the library the bell puts out the monks’ lights.
     const blackout = !!f.s.lightsOut || (this.day === 12 && silenced(f));
     if (this.day === 12 && this.ctx && !this.ctx.film?.active) {
       // The eye gets used to a dark room, and then it is not dark any more. On floor 5 it must not.
@@ -440,6 +443,7 @@ export class Venues {
     }
     if (this.createLibrary) {
       this.library ??= this.createLibrary();
+      if (this.base !== undefined && this.ctx?.level) schoolWicks(f, this.ctx.level.world.hp, this.base);
       if (this.rewound) {
         this.rewound = false;
         const building = heroId(this.index!, 'alkek');

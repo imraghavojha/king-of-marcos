@@ -67,6 +67,9 @@ export function indexShadow(mesh: THREE.InstancedMesh, body = mesh.geometry, sma
       break;
     }
   };
+  // Both callbacks can only shorten a batch. Only Debris.write can
+  // supply the first instance, before any cameras are projected.
+  mesh.userData.trimDebris = true;
   mesh.onBeforeShadow = (_renderer, _object, camera) => {
     mesh.geometry = depth;
     if (small && (camera as THREE.OrthographicCamera).right >= 130) {

@@ -1,3 +1,4 @@
+import { TileRoot } from '../tile-root.ts';
 import * as T from 'three/webgpu';
 import { releasePixels } from '../texture-array.ts';
 import { discardUploaded } from '../immutable.ts';
@@ -54,7 +55,7 @@ export class Land {
   private cache = new Map<string,{mesh?:T.Mesh,piece?:Piece|null,centre:T.Vector3,stamp:number,local?:T.CanvasTexture}>();
   // Everything beyond the near ring has one material and is drawn together.
   private arena:Arena;private lane:Lane;
-  private group=new T.Group();
+  private group=new TileRoot();
   private tick=0;
   private lastX=Infinity;
   private lastZ=Infinity;

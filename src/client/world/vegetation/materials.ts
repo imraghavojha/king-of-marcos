@@ -100,7 +100,7 @@ export function plantPosition(kind: 'bark' | 'leaf', damage: THREE.DataTexture):
       p0.assign(select(gone, d.xyz.add(c.xyz), select(moves, turned, p0))); n0.assign(select(moves, rotateAxis(n0, axis, a.y), n0)); still.assign(d.w);
     });
     const bare = kind === 'leaf' ? select(picture.equal(RICE).and(root.z.greaterThan(shared.dry.x)).and(root.z.lessThan(shared.dry.y)).and(root.z.greaterThan(shared.dry.z)), shared.dry.w, 0).toConst() : float(0);
-    if (kind === 'leaf') { p0.y.mulAssign(float(1).sub(bare.mul(0.9))); burnt.assign(max(burnt, bare.mul(0.42))); }
+    if (kind === 'leaf') { p0.mulAssign(float(1).sub(bare)); burnt.assign(max(burnt, bare.mul(0.42))); }
     const sway = (t: Node) => {
       const f = force(), g = gustAt(root, t), h = clamp(p0.y, 0, 40), dir = normalize(vec3(shared.wind.x, 0, shared.wind.z).add(vec3(0.0001, 0, 0))), push = f.mul(g.mul(0.8).add(0.25));
       const slow = sin(t.mul(1.25).add(fract(form.z).mul(40))).mul(0.35).add(g), trunk = dir.mul(h.mul(h).mul(0.0011).mul(push).mul(slow));

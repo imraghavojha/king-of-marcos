@@ -227,8 +227,8 @@ export function coming(c: C) {
   for (let i = 0; i < v.count; i++) if (ours.includes(a.group[i]) && a.hp[i] > 0 && !v.pose[i] && (!far.includes(v.unit[i]) || Math.abs(v.y[i] - STAGE) < 0.8)) n++;
   return n;
 }
-/** How many of them for this crew. A bolt has one target, so a crew needs more of them than one player does. */
-export const archers = (c: C) => [2, 3, 4, 5][Math.min(4, c.players.length) - 1] ?? 2;
+/** How many of them for this crew. Five for four players were more than anybody could keep down from an open stage: 17 of 20 men lost in one game were theirs. */
+export const archers = (c: C) => [2, 3, 3, 3][Math.min(4, c.players.length) - 1] ?? 2;
 const FLEES = poses.indexOf('flee'), WALKS = poses.indexOf('patrol'), COWERS = poses.indexOf('sit');
 /** The renderer can see the whole gantry. The first step back from the
  * wings is the same length as any other, even after a blast. */
@@ -264,7 +264,10 @@ export function leaves(c: C) {
  * The next one comes five seconds after the last, sooner for a crew, and on the other side. */
 export function above(c: C) {
   const g = host(c), { army: a } = g.s, v = a.view, up = high(c);
+  // While one of you lies there they keep you down with their shields and point, but do not shoot: whoever goes to him stands in the open.
+  const helps = g.s.players.some((p) => p.stance === 'downed');
   for (const i of up) {
+    if (helps && !a.wind[i]) a.delay[i] = Math.max(a.delay[i], 20);
     const [u, w] = across(v.x[i], v.z[i]), off = Math.abs(u) - HIGH, runs = w > 1 + 1.6 * (v.id[i] % 3) && Math.abs(off) <= 1.5;
     // Up here he stays. After a minute of this men lose their nerve and run, and up here that means over the edge. Whoever has nowhere to run to goes on shooting.
     a.panic[i] = 0; a.morale[i] = Math.max(40, a.morale[i]);

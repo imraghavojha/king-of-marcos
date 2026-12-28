@@ -6,7 +6,9 @@ A third-person shooter for one to four players that runs in the browser. The map
 
 ## Play
 
-You need Chrome or Edge on a desktop computer. The first visit stores the game on your machine: about 300 MB on Low, 580 MB on High. After that it loads from there, and playing alone works without internet.
+There are two ways. The installed game for macOS on Apple silicon, Windows x64 and Linux x64 needs no browser and no internet: unpack the archive for your system and follow `START.txt`. It is not signed by a publisher, so the system asks once whether you trust it.
+
+In the browser you need Chrome or Edge on a desktop computer. The first visit stores the game on your machine: about 300 MB on Low, 580 MB on High. After that it loads from there, and playing alone works without internet.
 
 | | Keys | Gamepad |
 |---|---|---|
@@ -22,11 +24,13 @@ You need Chrome or Edge on a desktop computer. The first visit stores the game o
 | Other shoulder | Q | Right stick click |
 | Change weapon | 1 to 9, wheel | D-pad left, right |
 
-To play together, one person picks **With friends**, presses Escape and shares the code shown there.
+To play together in the installed game, everybody is on the same network. One person picks **Play with friends**, then **Open my game**; the others pick **Join** and choose the game in the list or type its five letters. The game runs on the host's own computer, and nothing goes through a server of ours. For friends elsewhere the host opens the instructions for people outside the network.
 
 ## Host
 
 One Node process serves the game and the rooms. [server/README.md](server/README.md) covers a Mac at home, a small server and a download for people who prefer a folder.
+
+`bash tools/app/release.sh "$PWD/dist"` makes the three archives of the installed game. [tools/app/README.md](tools/app/README.md) says how to check them.
 
 ## Build
 

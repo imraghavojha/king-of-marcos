@@ -174,6 +174,8 @@ export interface Line {
   holds?: true;
   /** climb with speed 0: the bar he braces himself against, from end to end in the frame of its piece. His hands go to it, he looks the way `out` leaves him free to, and leans against the speed of the floor. */
   rail?: [Vec3, Vec3];
+  /** What he holds comes up as he pushes: so far has the bar moved, in metres of the piece, once he is at the end of the line. */
+  raise?: Vec3;
   /** Each of the four has a place of his own on it, or on a sweep a lane of his own, so that nobody ends inside somebody else. -1 on a sweep: the lanes the other way round, so that they lie as the places on its `next` do and nobody has to pass through somebody else there. */
   apart?: true | -1;
   /** sweep: how far to either side one can steer. Default 1.5. */
@@ -242,6 +244,8 @@ export interface Hurl {
   fades?: true;
   /** push: he keeps his feet and reels. */
   stands?: true;
+  /** Ticks of lost footing on a shaking floor, if longer than a normal shove. */
+  reelTicks?: number;
   /** So many ticks longer he stays down. */
   still?: number;
   piece?: number;

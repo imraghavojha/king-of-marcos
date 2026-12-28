@@ -95,7 +95,12 @@ export function store(c: C) {
     return;
   }
   // From inside: the tap on the big drum, and seven seconds.
-  if (c.used('tap') && mark(c, 'tap/open')) c.act({ signal: 'store/tap' });
+  if (c.used('tap') && mark(c, 'tap/open')) {
+    c.act({ signal: 'store/tap' });
+    // Like the boiler crew, clear the room when the fuse starts. Otherwise
+    // the men guarding the drums throw fire into their own powder.
+    scatter(c, areas.store.center, 14, FUSE + 6);
+  }
   if (!c.used('drums') && since(c, 'tap/open') < FUSE && !windowBroken(c)) return;
   mark(c, 'store/gone');
   c.act({ signal: 'store/gone' });

@@ -74,6 +74,8 @@ export default {
     // The cart looks across the field. The spare horses wait inside.
     { vehicle: 'golfCart', at: [-1190, 21.4, -4], yaw: 1.95, tag: 'cart' },
     ...TIES.map(({ tag, at, yaw }): Action => ({ vehicle: 'horse', at, yaw, tag })),
+    // In the same pens from the first look across the court, even during the stampede.
+    ...stands.map(({ at, yaw }, k): Action => ({ vehicle: 'horse', at, yaw, tag: 'ride' + k })),
   ],
   props: [
     { id: 'gateFront', at: [-1111.3, 22.1, 45.1], via: 'use', radius: 3, work: 1.4, actions: [] },
@@ -180,7 +182,6 @@ export default {
       enter: 'done',
       beacon: (c) => (c.big === '' || c.big === 'saddles' ? stands[Math.min(3, c.players.length - 1)].at : null),
       quiet: true,
-      arrive: stands.map(({ at, yaw }, k): Action => ({ vehicle: 'horse', at, yaw, tag: 'ride' + k })),
       big: theRide,
       beats: [...first, alive('line', drawUp), alive('spares', saddles),
         // Whoever has fetched the saddles knows whose they are.
@@ -250,7 +251,7 @@ export default {
       region: ['heights', 'blanco'],
       beacon: wayHome,
       quiet: true,
-      arrive: [{ weather: 'clear', hour: 18.2 }, { reward: 'heal', at: 'freedom' }],
+      arrive: [{ weather: 'clear', hour: 16.85 }, { reward: 'heal', at: 'freedom' }],
       population: [
         { id: 'roadmen', kind: 'stragglers', pastime: true, at: 'road', groups: 2, count: 3 },
         { id: 'camp', kind: 'camp', at: 'freedom', count: [5, 6, 7, 8], units: ['levy', 'priest', 'levy', 'spearman'], contingent: 'pilgrims', pose: 'eat', calm: true },

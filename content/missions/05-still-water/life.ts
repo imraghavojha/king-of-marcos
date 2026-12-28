@@ -79,20 +79,30 @@ export function flock(c: C) {
 // ---- 4 The cloakroom. The sign says that wet coats are to be handed in, and he takes a sign seriously.
 export const COUNTER: Vec3 = hall(13, 0.23, 1.2), RACK: Vec3 = hall(14.8, 0.23, 1.4);
 export const GUEST: Vec3[] = [hall(13, 0.23, -0.2), hall(-2, 0.23, -3.2)];
+/** From his counter through the hall, in its own metres: to the west past the guests, and to the east. */
+const WEST = [[11.5, 0.6], [8.8, 0.9], [5.4, -1.1], [1, -2.1], [-2, -3.2]], EAST = [[16, 1.5], [21.7, 0.9], [30, 0]];
 export const wears = (c: C, id: number) => c.counters['cowl/' + id] !== undefined;
 export function cloakroom(c: C) {
   const k = c.counters, clerk = calm(c, 'clerk'), guest = calm(c, 'guest');
   if (violence(c, COUNTER, 60)) { if (mark(c, 'clerk/ducks')) cue(c, 'coat/ducks'); }
   // Whoever is not one of them and stands before him. In one of their coats he passes.
   const stranger = clerk && up(c).filter((p) => !wears(c, p.id) && Math.abs(p.position[1] - clerk.at[1]) < 2 && flat(p.position, clerk.at) < 5.5).sort((p, q) => flat(p.position, clerk.at) - flat(q.position, clerk.at))[0];
-  if (k['clerk/runs'] !== undefined) { /* He is on his way. */ }
+  if (k['clerk/runs'] !== undefined) {
+    // He is on his way. At the end of it he runs from whoever comes after him.
+    if (since(c, 'clerk/runs') > 9 && mark(c, 'clerk/away')) { c.act({ herd: 'clerk', way: null }); c.act({ group: 'clerk', pose: 'flee' }); }
+  }
   else if (k['clerk/ducks'] !== undefined) {
     // Down behind his counter he used to sit for the rest of the mission, hands in his lap, while somebody with a gun climbed over him. He looks up, gets to his feet, calls, and is out of the door.
     if (stranger) mark(c, 'clerk/sees');
     const t = since(c, 'clerk/sees');
     if (t >= 0 && stranger) faces(c, 'clerk', stranger.position);
     if (t < 3.2) does(c, 'clerk', t < 0.8 ? 'sit' : t < 1.6 ? 'guard' : 'talk');
-    else if (clerk && mark(c, 'clerk/runs')) { cue(c, 'coat/ducks'); lure(host(c), [...COUNTER], 45); c.act({ group: 'clerk', pose: 'flee' }); }
+    else if (clerk && mark(c, 'clerk/runs')) { cue(c, 'coat/ducks'); lure(host(c), [...COUNTER], 45);
+      // Straight away from the gun was the wall behind him: after one step he crouched at the end of his bench for good. Now out by the end of the hall where the stranger is not.
+      const here = inHall([clerk.at[0], clerk.at[1], clerk.at[2]])[0], east = !!stranger && inHall(stranger.position)[0] < here;
+      c.act({ group: 'clerk', pose: 'flee' });
+      c.act({ herd: 'clerk', way: (east ? EAST : WEST).map(([x, z]) => hall(x, 0.23, z)), pace: 4.2, width: 1 });
+    }
   }
   else if (clerk && guest && c.big === '') {
     k['clerk/yaw'] ??= host(c).s.army.view.yaw[clerk.i];

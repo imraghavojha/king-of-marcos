@@ -5,7 +5,7 @@ import { wound } from '../../../src/sim/combat.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { handling } from '../../../src/shared/vehicle.ts';
-import { host, mark } from '../06-home-court/host.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
 import { away, done } from './away.ts';
 import { aboard, forget, own, thrown, type Car } from './bed.ts';
 import { at, garage, moment, RIDE, ridden } from './garage.ts';
@@ -26,6 +26,10 @@ export const OFF = nearest(track(IN), roads.grass[2][0], roads.grass[2][1]);
 export const real = (c: C, car: Car) => car.occupants.filter((id) => c.players.some((p) => p.id === id));
 /** They have stopped in front of the entrance. One moment, and it is the last one in which somebody can still get on. */
 export const arrived = (c: C, car: Car) => (c.counters['truck/at'] ?? 0) > track(IN).x.length - 9 && Math.abs(car.speed) < 2.5;
+/** Seconds after the theft at which nobody has to catch them any more, if nobody is anywhere near them, and at which it is over in any case. The chase takes two minutes. Once
+ *  the only one behind them fell a hundred metres before the garage, the truck stood there and waited for three on foot, and four people never got further. */
+const LATE = 300, OVER = 480;
+export const lost = (c: C, car: Car) => { const t = since(c, 'stolen'); return t > OVER || (t > LATE && !c.near([...car.position], 60)); };
 /** Health of the one at the wheel, more than anybody can shoot in a tick. */
 export const TOUGH = 5000;
 /** For whoever rides along: the road ahead of them, and in the end the garage. */
@@ -39,8 +43,8 @@ export function into(c: C) {
   if (mark(c, 'garage')) {
     const car = c.vehicle('truck');
     if (car) {
-      // Whoever begins here has skipped the way: the truck and everybody with it.
-      if (Math.hypot(car.position[0] - FROM[0], car.position[2] - FROM[2]) > 60) {
+      // Whoever begins here has skipped the way: the truck and everybody with it. Or they have lost it on the way, see `lost`.
+      if (Math.hypot(car.position[0] - FROM[0], car.position[2] - FROM[2]) > 60 || !c.near([...car.position], 60)) {
         [car.position, car.yaw, car.health] = [[...FROM], YAW, Math.max(car.health, 300)];
         car.rotation = [0, Math.sin(YAW / 2), 0, Math.cos(YAW / 2)];
         c.players.forEach((p, n) => {

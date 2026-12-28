@@ -97,7 +97,7 @@ export const officeHours: Score = (f) => {
     // People stopped under that one, on the last steps, where the next flight is hidden. The brighter one hangs at the back, where one turns.
     f.light('stairTurn' + k, [-797.1, y + 3.3, 268.5], (3200 + k * 500) * ahead(y + 2.2), 7, 0xffe2b0, 170);
   }
-  if (trail === 'gun') for (const [i, at] of ([[-730.4, 15.65, 80.6], [-738.6, 15.9, 78.4]] as Vec3[]).entries()) { f.put('gunBasket' + i, 'fireBasket', at); f.light('gunFire' + i, f.at(at, 0, 1.5), 9000 + 1100 * Math.sin(w * 9 + i * 3), 17, 0xff8a34, 220); }
+  if (trail === 'gun') for (const [i, at] of ([[-730.4, 15.65, 80.6], [-738.6, 15.9, 78.4]] as Vec3[]).entries()) { f.put('gunBasket' + i, 'fireBasket', at); f.put('gunBlaze' + i, 'blaze', f.at(at, 0, 1.2), { size: 0.85, far: 170 }); f.light('gunFire' + i, f.at(at, 0, 1.5), 9000 + 1100 * Math.sin(w * 9 + i * 3), 17, 0xff8a34, 220); }
 
   // ---- Her bench: printers that never stop, and what comes out of them
   const bench: Vec3 = [-650.9, -5.07, 219.2];

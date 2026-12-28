@@ -6,7 +6,7 @@ import { fixtures } from '../fixtures.ts';
 import { cases } from '../things/cases.ts';
 import { cloth } from '../things/cloth.ts';
 import { dam } from '../things/dam.ts';
-import { gym } from '../things/gym.ts';
+import { wallBanner } from '../things/gym.ts';
 import { iron, paint, steel } from '../things/grips.ts';
 import { look, sides, w, type Look, type Make, type Thing } from '../things/make.ts';
 import { newyear } from '../things/newyear.ts';
@@ -79,7 +79,7 @@ export function concourse(surface: T.Material, stencil: Lettering) {
       attach(panel, m => m.at([x, y, z], [0, quarter, 0], () => {
         for (const s of sides) m.box(iron, [0.66 * s, 0.08, 0.066], [0.038, 0.08, 0.17]);
         m.rod(steel, [-0.79, 0.08, 0.13], [0.79, 0.08, 0.13], 0.042);
-        m.at([0, 0, 0.13], [0, 0, 0], () => (panel === 89 ? gym.oldBannerHalf : gym.oldBanner).draw(m), 1.97);
+        m.at([0, 0, 0.13], [0, 0, 0], () => wallBanner(panel === 89)(m), 1.97);
       }));
     }
     for (const [panel, z] of [[280, -12.75], [291, 4.25], [297, 12.75]]) {

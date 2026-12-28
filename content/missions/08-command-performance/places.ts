@@ -1,3 +1,4 @@
+import type { CompiledBuilding } from '../../../src/shared/city.ts';
 import type { Area } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 
@@ -96,3 +97,13 @@ export const seats: Vec3[] = [-33.67, -33.37, -33.07, -32.77, -32.47].flatMap((y
 /** One place each in the second dressing room, so that nobody stands in somebody else. */
 export const rooms: Vec3[] = [[141.2, -35.29, 274], [142.5, -35.29, 274.2], [141.1, -35.29, 275.4], [142.4, -35.29, 275.6]];
 
+/** The block wall across each of the two dressing rooms. The house draws it among its furniture (`wardrobe` in tools/city/heroes/theatre-center/workroom.mjs) and gives it no body, so people and bullets went through brick. A little thinner than the drawn one, which hides it. */
+export const structures: CompiledBuilding[] = [
+  {
+    id: 90080, name: 'Dressing room walls', hero: false, enterable: false, min: [133, -35.4, 268.6], max: [143.8, -31.6, 273.8],
+    panels: ([[133.11, 269.43], [138.78, 273.66]] as const).map(([x, z]) => ({
+      kind: 'wall', surface: 'concrete', build: 'slab', storey: 0, center: [x + 2.455 * Math.cos(0.145), -35.29 + 1.79, z - 2.455 * Math.sin(0.145)], half: [2.45, 1.79, 0.07], yaw: 0.145, pitch: 0,
+      health: 9000, mass: 4000, need: 0, supports: [], outline: null, opening: null,
+    })),
+  },
+];

@@ -37,13 +37,16 @@ const roomSpot = (eye: THREE.Vector3): Vec3 => [Math.round(eye.x / 6) * 6, Math.
 const gap = (min: Vec3, max: Vec3, p: THREE.Vector3) => Math.hypot(Math.max(min[0] - p.x, 0, p.x - max[0]), Math.max(min[2] - p.z, 0, p.z - max[2]));
 
 /** Draws the city. Other world modules may use `buildings` to dress an area or read what is loaded. */
+/** Where mirrors with bulbs hang at the height of the lens, by house: the dressing rooms of the theatre. There the dissolving material is used, in which a lamp right at the lens goes away. */
+const BULBS: Record<string, Vec3[]> = { c25905: [[135.6, -34, 270.6], [141.8, -34, 274.7]] };
+
 class Buildings implements ClientModule, CityHost {
   readonly name = 'buildings';
   private readonly root = new THREE.Group();
   private index!: CityIndex;
   private materials!: Materials;
   /** Every building's meshes, drawn together. */
-  private arena!: Arena; private lanes!: Record<'solid' | 'solidFading' | 'inside' | 'glass' | 'glassFading' | 'sky' | 'skyFading' | 'skyGlass' | 'skyGlassFading', Lane>;
+  private arena!: Arena; private lanes!: Record<'solid' | 'solidFading' | 'inside' | 'insideFading' | 'glass' | 'glassFading' | 'sky' | 'skyFading' | 'skyGlass' | 'skyGlassFading', Lane>;
   private readonly tiles = new Map<string, Tile>();
   private readonly nearby: Tile[] = [];
   private readonly centre = new THREE.Vector3(Infinity, 0, Infinity);
@@ -79,7 +82,7 @@ class Buildings implements ClientModule, CityHost {
     const { solid, solidFading, glass, glassFading } = materials, layer = Layer.fixed;
     this.arena = new Arena(ctx.renderer, FIELDS, 'Buildings'); this.root.add(this.arena.group);
     this.lanes = {
-      solid: this.arena.lane({ material: solid, casts: true, layer, name: 'Walls' }), solidFading: this.arena.lane({ material: solidFading, casts: true, layer, name: 'Walls, changing' }), inside: this.arena.lane({ material: solid, layer, name: 'Rooms' }),
+      solid: this.arena.lane({ material: solid, casts: true, layer, name: 'Walls' }), solidFading: this.arena.lane({ material: solidFading, casts: true, layer, name: 'Walls, changing' }), inside: this.arena.lane({ material: solid, layer, name: 'Rooms' }), insideFading: this.arena.lane({ material: solidFading, layer, name: 'Rooms with bulbs at the lens' }),
       glass: this.arena.lane({ material: glass, layer, name: 'Windows' }), glassFading: this.arena.lane({ material: glassFading, layer, name: 'Windows, changing' }),
       sky: this.arena.lane({ material: solid, layer, order: 1, name: 'Skyline' }), skyFading: this.arena.lane({ material: solidFading, layer, order: 1, name: 'Skyline, changing' }), skyGlass: this.arena.lane({ material: glass, layer, order: 1, name: 'Far windows' }), skyGlassFading: this.arena.lane({ material: glassFading, layer, order: 1, name: 'Far windows, changing' }),
     };
@@ -371,7 +374,11 @@ class Buildings implements ClientModule, CityHost {
     // endpoint the vertex stage already hides the inactive detail level.
     for (const sky of this.changedSky) set(sky.piece, sky.tiles.some(t => t.fade > 0 && t.fade < 1));
     this.changedSky.clear();
-    for (const s of this.spots.values()) if (s.piece) set(s.piece, s.fade < 1);
+    const eye = this.ctx.camera.position;
+    for (const [id, s] of this.spots) if (s.piece) {
+      set(s.piece, s.fade < 1);
+      if (s.piece.inside) arena.move(s.piece.inside, BULBS[this.index.buildings[id].source]?.some(([x, y, z]) => Math.abs(eye.y - y) < 4 && Math.hypot(eye.x - x, eye.z - z) < 7) ? lanes.insideFading : lanes.inside);
+    }
     for (const t of this.nearby) if (t.piece) set(t.piece, t.fade < 1 || t.ids.some((id) => { const f = this.spots.get(id)?.fade ?? 0; return f > 0 && f < 1; }));
   }
 

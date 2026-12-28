@@ -362,8 +362,8 @@ function sheds(f: Frame) {
     if (t < FALLS) {
       const u = t / FALLS;
       // Backwards off the shoulders, and faster and faster.
-      f.put('shed' + p.id, 'looseCoat', f.at(at, 0.12 * u, 1.4 - 1.12 * u * u, 0.24 + 0.3 * u, yaw), { yaw: yaw + 0.5 * u, pitch: 1.25 * u * u, roll: 0.25 * u });
-    } else f.put('shed' + p.id, 'coatHeap', f.at(at, 0.12, 0, 0.54, yaw), { yaw: yaw + 0.5, ground: true, far: 60 });
+      f.put('shed' + p.id, 'brotherCoat', f.at(at, 0.12 * u, 1.4 - 1.12 * u * u, 0.24 + 0.3 * u, yaw), { yaw: yaw + 0.5 * u, pitch: 1.25 * u * u, roll: 0.25 * u });
+    } else f.put('shed' + p.id, 'brotherHeap', f.at(at, 0.12, 0, 0.54, yaw), { yaw: yaw + 0.5, ground: true, far: 60 });
   }
 }
 

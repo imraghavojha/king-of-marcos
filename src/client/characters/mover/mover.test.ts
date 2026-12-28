@@ -14,6 +14,7 @@ import { grips, type Motion, type Clip } from '../players/data.ts';
 import { Pose, Rig } from '../players/skeleton.ts';
 import { Database } from './database.ts';
 import { Inertial } from './inertial.ts';
+import { Limits } from './limits.ts';
 
 const file = readFileSync(new URL('./poses.bin', import.meta.url));
 const db = new Database(file.buffer.slice(file.byteOffset, file.byteOffset+file.byteLength));
@@ -1598,4 +1599,16 @@ test('out of a narrow gap he steps back to his place, he is not put there', { sk
     for (let i=0;i<hz;i++) { a.update(1/hz,s,world as never,null); const now=at(); most=Math.max(most,Math.hypot(now[0]-last[0],now[1]-last[1])); last=now; }
     assert.ok(from>.35 && most<.055 && Math.hypot(...last)<.05,`${hz} Hz: ${most} m in one picture, from ${from} to ${Math.hypot(...last)}`);
   }
+});
+
+// Mission 5 at the jetty: the gun had been tipped straight up before a beam, and his left arm stayed up behind his shoulder for four seconds after it came down.
+test('an arm that was behind the shoulder comes back past its rest, not through the angles it may not take', { skip }, () => {
+  const { rig } = fixture(), pose = new Pose(), arm = 7*4, half = Math.PI/360;
+  const at = (degrees: number) => { for (let j = 0; j < 28; j++) for (let k = 0; k < 4; k++) pose.local[j*4+k] = +(k === 3); pose.local[arm] = Math.sin(degrees*half); pose.local[arm+3] = Math.cos(degrees*half); rig.solve(pose); };
+  const limits = new Limits(), angle = () => 2*Math.atan2(pose.local[arm],pose.local[arm+3])/Math.PI*180;
+  at(-150); limits.solve(rig,pose,0,1/60,false); assert.ok(Math.abs(angle()+150) < 1);
+  let last = -150; for (let i = 0; i < 60; i++) { at(50); limits.solve(rig,pose,0,1/60,false); const now = angle(); assert.ok(now >= last-.1, `picture ${i}: he goes on, from ${last.toFixed(0)} to ${now.toFixed(0)} degrees`); assert.ok(now-last < 23); last = now; }
+  assert.ok(Math.abs(last-50) < 1, `after a second his arm is at ${last.toFixed(0)} degrees and shall be at 50`);
+  // A gun held just beside the edge does not send him round and round.
+  at(150); limits.reset(); limits.solve(rig,pose,0,1/60,false); for (let i = 0; i < 40; i++) { at(i % 8 < 4 ? 150 : -150); limits.solve(rig,pose,0,1/60,false); assert.ok(Math.abs(angle()) > 125, `picture ${i}: ${angle().toFixed(0)} degrees`); }
 });

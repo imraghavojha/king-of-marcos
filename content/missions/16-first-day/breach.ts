@@ -290,8 +290,11 @@ function stays(c: C, p: PlayerState) {
 const group = (c: C, name: string) => { const a = host(c).s.army, k = a.groups.indexOf(name), out: number[] = []; if (k > 0) for (let i = 0; i < a.view.count; i++) if (a.group[i] === k && a.hp[i] > 0) out.push(i); return out; };
 /** Metres a second gained in a second, and lost, by a man with a shield. */
 const STARTS = 7, BRAKES = 9;
+const onStair = (v: { x: ArrayLike<number>; y: ArrayLike<number>; z: ArrayLike<number> }, i: number) => v.x[i] < BOTTOM - 1 && v.x[i] > -329.6 && v.z[i] > 39.5 && v.z[i] < 46.2 && v.y[i] < CREST.top + 0.3;
 /** Moves one of mine by hand, never faster than a man runs, and says how he does it. `heavy`: with the inertia of a man. */
 function goes(c: C, i: number, x: number, z: number, top: number, most: number, how: number, yaw: number, heavy = false) {
+  // The stair and the landing behind it are hollow. Whoever a blow had set lower than a step was taken for a man in that hollow and ran on inside the stone. Nobody goes in there: here the floor is always the uppermost.
+  if (onStair(host(c).s.army.view, i)) top = Math.max(top, CREST.top + 0.3);
   const g = host(c), a = g.s.army, v = a.view, was = [v.x[i], v.z[i]], key = 'breach/goes/' + v.id[i]; let dx = x - v.x[i], dz = z - v.z[i], d = Math.hypot(dx, dz), k = d > most / 30 ? most / 30 / d : 1;
   // A blow has him: the engine moves him, and his own legs do not add to it. Both together made 10 m/s.
   if (heavy && a.stun[i]) { dx = dz = 0; k = 1; c.counters[key + '/x'] = c.counters[key + '/z'] = 0; }
@@ -636,17 +639,25 @@ function paced(c: C, men: readonly number[]) {
 function press(c: C) {
   if (c.big === 'silence' || c.big === 'meet') for (const p of crew(c)) among(p);
   const { counters } = c, g = host(c), a = g.s.army, v = a.view, all = crew(c);
-  // Shapes first. They come up the far side of what is left of the wall, against the fire, and look for us as we look for them.
-  // From the higher step in the yard the back rank was visible over the
-  // ridge. Start two rows in the hollow and bring the others through in turn.
-  if (since(c, 'breach/silence') > 1.2 && ['silence', 'meet', 'crush'].includes(c.big)) {
-    const count = crowdSize(c), sent = n(c, 'crowd'), rows = sent ? 1 : 2, last = CREST.west + 8;
+  // Once the timbers have settled they cover the hollow.
+  // File in while the defenders are down, before the closest can look
+  // over the top from the front steps. Keep the rush on its old cue.
+  const blown = since(c, 'breach/blown'), forming = c.big === 'goes' || (c.big === 'silence' && since(c, 'breach/silence') <= 1.2);
+  if ((blown >= 1.6 || since(c, 'breach/silence') > 1.2) && ['goes', 'silence', 'meet', 'crush'].includes(c.big)) {
+    const count = crowdSize(c), sent = n(c, 'crowd'), last = CREST.west + (sent ? 7.8 : 6.95);
     const row = (at: number, from: number) => { for (let k = from; k < Math.min(count, from + LANES); k++) c.act({ spawn: { unit: CROWD[k % CROWD.length], at: [at, -7.8, MIDDLE + ((k % LANES) - 3) * LANE], group: 'press', fixed: true, passive: true, contingent: k % 3 ? 'household' : 'pilgrims' } }); };
-    const free = !group(c, 'press').some((i) => v.x[i] > last - 0.9);
+    const free = !group(c, 'press').some((i) => v.x[i] > last - 0.85);
     if (sent < count && free) {
-      for (let j = 0; j < rows; j++) row(last - (rows - 1 - j) * 1.05, sent + j * LANES);
-      counters['breach/crowd'] = Math.min(count, sent + rows * LANES);
+      row(last, sent);
+      counters['breach/crowd'] = Math.min(count, sent + LANES);
     }
+  }
+  if (forming) {
+    group(c, 'press').forEach((i, k) => {
+      const x = CREST.west + 2 + Math.floor(k / LANES) * 0.85;
+      goes(c, i, x, v.z[i], CREST.top + 0.5, 2.6, v.x[i] > x + 0.1 ? anim.walk : anim.brace, Math.PI / 2, true);
+    });
+    return;
   }
   if (!['silence', 'meet', 'crush'].includes(c.big) || !all.length) return;
   const men = group(c, 'press'), mean = all.reduce((sum, p) => sum + p.position[0], 0) / all.length, t = since(c, 'breach/meet');

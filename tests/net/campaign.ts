@@ -113,8 +113,11 @@ for (let k = from - 1; k < to; k++) {
   if (k + 1 >= to) break;
   // The end screen: whoever leads presses the key. That is also when people leave, lose their line, and the one whose machine it is starts it again.
   await e.run(4);
-  const next = CAMPAIGN[k + 1], leader = () => here().find((f) => f.net.leads), what = calm ? 0 : 1 + (k % 4);
-  if (what === 1 && crew > 1) { const f = last(), back = dead(f); e.time.at(e.time.now + 20_000, back); console.log('  then: one loses his line as the next begins'); leader()?.net.startMission(next); }
+  const next = CAMPAIGN[k + 1], leader = () => here().find((f) => f.net.leads && !cut.has(f)), what = calm ? 0 : 1 + (k % 4);
+  if (what === 1 && crew > 1) { const f = last(), back = dead(f); e.time.at(e.time.now + 20_000, back); console.log('  then: one loses his line as the next begins');
+    // He may be the very one with the key. Then it goes to the next one, as soon as the room has missed him.
+    if (!leader()) { const t = e.time.now; await e.run(15, () => !!leader()); console.log(`  he had the key, the next one has it after ${secs(e.time.now - t)} s`); }
+    leader()?.net.startMission(next); }
   else if (what === 2 && crew > 2) { const f = leader()!; gone.add(f); f.leave(); console.log('  then: whoever leads goes home at the end screen'); await e.run(8); leader()?.net.startMission(next); const g = await e.arrive(undefined, 5); g.loading = 0; g.wins = true; }
   else if (what === 3) {
     console.log('  then: the server starts again, a new room with the save of whoever led');

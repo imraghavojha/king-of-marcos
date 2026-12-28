@@ -3,6 +3,7 @@ import * as THREE from 'three/webgpu';
 import { releasePixels } from '../texture-array.ts';
 import type { ClientContext } from '../../core/context.ts';
 import { fell } from './felled.ts';
+import { trimCrowns } from './trimmed.ts';
 
 export interface Variant { name: string; height: number; radius: number; trunk: number; tree: boolean; boundRadius: number; boundHeight: number; lods: { bark: [number, number]; leaf: [number, number] }[] }
 export interface PlantData { variants: Variant[]; bark: THREE.BufferGeometry; leaf: THREE.BufferGeometry; bytes: number }
@@ -40,6 +41,7 @@ export async function loadPlants(ctx: ClientContext): Promise<PlantData> {
 export async function loadInstances(ctx: ClientContext): Promise<Instances> {
   const b = await unzip(ctx, 'instances.bin'), [, count, trees] = new Uint32Array(b, 0, 4);
   const data = new Float32Array(b, 16, count * 8);
+  trimCrowns(data, trees);
   fell(data, ctx.level?.mission.felled);
   clearSteps(data, 8);
   return { count, trees, data };

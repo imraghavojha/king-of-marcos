@@ -44,3 +44,31 @@ test('something for his wounds and for his gun lies on the way along the east ba
     assert.ok(along(at[0], at[2]).off > 10 && g.world.groundHeight(at[0], at[2], at[1] + 0.6) > -42, at.join());
   }
 });
+
+test('while one of a crew lies there nobody new comes up out of the files, and for ten seconds after', () => {
+  const sent = (g: Game, seconds: number, lies: boolean) => {
+    const m = g.s.counters, was = m['bed/sent'] ?? 0, at: Vec3 = [480, -41.3, 118];
+    for (let i = 0; i < seconds * 30; i++) {
+      for (const p of g.s.players) {
+        const down = lies && p.id === 3;
+        p.position = [at[0] + p.id * 0.6, g.world.groundHeight(at[0] + p.id * 0.6, at[2], at[1] + 0.6), at[2]];
+        p.velocity = [0, 0, 0];
+        p.health = down ? 0 : 100;
+        p.stance = down ? 'downed' : 'stand';
+        g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 });
+      }
+      // As if one of them had just been shot in his file.
+      m['bed/angry'] = 6;
+      g.tick();
+    }
+    return (m['bed/sent'] ?? 0) - was;
+  };
+  assert.ok(sent(begin('bed', 4), 12, false) >= 2, 'nobody comes up at all');
+  const g = begin('bed', 4);
+  assert.equal(sent(g, 12, true), 0, 'they come up while he lies there');
+  assert.equal(sent(g, 8, false), 0, 'they come up as soon as he stands');
+  // Those who came another way have been dealt with: with eleven about nobody comes up in any case.
+  const a = g.s.army, v = a.view;
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i]) a.hp[i] = 0;
+  assert.ok(sent(g, 8, false) >= 2, 'they never come up again');
+});

@@ -599,9 +599,11 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       const [a, c, e] = course.normal, hit = course.found;
       // One that is suddenly there, like the body of a wagon that has just come to a stand, eases him out of itself: he used to be 1.5 m further on in one tick.
       // That is so when the middle of him is in it. A shoulder between two struts is not, and one that moves takes him along or throws him off as fast as it goes.
-      const by = gait.on && deep > 0.31 ? course.speedAt(hit, pos) : undefined, rests = !!by && by[0] * by[0] + by[1] * by[1] + by[2] * by[2] < 1;
+      const by = gait.on && deep > 0.16 ? course.speedAt(hit, pos) : undefined, rests = deep > 0.31 && !!by && by[0] * by[0] + by[1] * by[1] + by[2] * by[2] < 1;
       buried = rests && c <= -0.5; // Out through the floor: he goes sideways below.
-      if (rests && Math.abs(c) < 0.5 && deep > 0.16) { deep = 0.16; k = 3; }
+      // The same when it has gone right through him and is on its way from him, like a painted wall that falls on him: it does not carry him through itself in one tick.
+      const gone = !!by && by[0] * a + by[1] * c + by[2] * e < -3;
+      if ((gone || (rests && Math.abs(c) < 0.5)) && deep > 0.16) { deep = 0.16; k = 3; }
       // Against a low side board the rounded bottom of the capsule points up.
       // Giving ground along that normal lifts his feet off the bed and lets him
       // walk over the board. Clear the edge sideways while he still stands on it.

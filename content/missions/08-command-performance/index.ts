@@ -1,6 +1,6 @@
 import type { Action, Encounter, Group, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { mark, since } from '../06-home-court/host.ts';
-import { areas, bars, building, gaps, rooms, seats, start } from './places.ts';
+import { areas, bars, building, gaps, rooms, seats, start, structures } from './places.ts';
 import { bus, cast, depart, evening, everybody, freed, next, onBoards, onstage, seated, stopped, ties } from './show.ts';
 import { RACKS, WORN, costume, loud } from './wardrobe.ts';
 import { death, fall } from './big.ts';
@@ -50,7 +50,7 @@ const chase: Encounter[] = [
 ];
 
 export default {
-  id: '08-command-performance', supplies: 'lean', voices, day: 6, contingent: 'household', start, yaw: -1.42, areas, course, objectives: [],
+  id: '08-command-performance', supplies: 'lean', voices, day: 6, contingent: 'household', start, yaw: -1.42, areas, course, structures, objectives: [],
   // Whoever is on the stage plays on, and the house stays in its seats until the play tells it otherwise.
   unmoved: ['company', 'extras', 'herald/company', 'seats*', 'life/*', 'inspector'],
   setup: [
@@ -69,7 +69,7 @@ export default {
     { reward: 'ammo', at: [141.5, -33.67, 257] }, { reward: 'ammo', at: [137, -35.29, 257] },
     { reward: 'ammo', at: [148, -33.67, 254] }, { reward: 'ammo', at: [143, -33.67, 254] },
     // Both sides of the last doors, before anybody commits to the causeway.
-    { reward: 'ammo', at: [140, -35.29, 273] }, { reward: 'ammo', at: [148, -35.29, 274] },
+    { reward: 'ammo', at: [140.14, -35.29, 273.97] }, { reward: 'ammo', at: [148, -35.29, 274] },
     { reward: 'ammo', at: 'northBank' }, { reward: 'heal', at: 'southBank' }, { reward: 'ammo', at: 'southBank' },
   ],
   props: [
@@ -155,17 +155,17 @@ export default {
       done: freed,
     },
     {
-      id: 'storm', goal: 'Play along. Or don’t.', region: ['pond'], enter: 'done', beacon: light, quiet: true,
+      id: 'storm', goal: 'Follow the prompter’s cues', region: ['pond'], enter: 'done', beacon: light, quiet: true,
       beats: [always], pressure: { limit: 6, mix: household }, nudge: (c) => [whisper(c)],
       done: (c) => over(c, 'storm'),
     },
     {
-      id: 'wood', goal: 'Play along. Or don’t.', region: ['pond'], enter: 'done', beacon: light, quiet: true,
+      id: 'wood', goal: 'Follow the prompter’s cues', region: ['pond'], enter: 'done', beacon: light, quiet: true,
       beats: [always], pressure: { limit: 6, mix: household }, nudge: (c) => [whisper(c)],
       done: (c) => over(c, 'wood'),
     },
     {
-      id: 'battle', goal: 'Play along. Or don’t.', region: ['pond'], enter: 'done', beacon: light, quiet: true,
+      id: 'battle', goal: 'Follow the prompter’s cues', region: ['pond'], enter: 'done', beacon: light, quiet: true,
       beats: [always], pressure: { limit: 6, mix: household }, nudge: (c) => [whisper(c)],
       done: (c) => over(c, 'battle'),
     },

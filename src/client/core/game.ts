@@ -26,12 +26,12 @@ import { applyDamage, loadLevel, resetWorld, worldQuery } from './level.ts';
 import { createModules } from './modules.ts';
 import { Mirror } from './mirror.ts';
 import { Predictor, Stepper } from './predict.ts';
-import { after, finish, keep, save } from './save.ts';
+import { after, finish, keep, playsAs, save } from './save.ts';
 import { pickTier, settings } from './settings.ts';
 import { render } from '../render/api.ts';
 import { standIn } from '../lean/stand-in.ts';
 import { chooseLean, wantsLean } from '../lean/wanted.ts';
-import { hourAfter, hoursTo } from './hours.ts';
+import { hourAfter, hoursTo, openingLight } from './hours.ts';
 import { Curtain, curtain, facing } from './curtain.ts';
 import { Carry, coverMs, rampartFade, seen as openStep } from './carry.ts';
 import { Away } from './absent.ts';
@@ -138,6 +138,7 @@ export async function run(params: URLSearchParams) {
         });
       } finally { lobby.hide(); }
       missionId = net.mission;
+      playsAs(net.roster, net.playerId);
       // From here a reload comes back to the same place in the same room.
       history.replaceState(null, '', `?${new URLSearchParams({ join: net.code, ...(server && { server }) })}`);
       if (net.completed && !testing) await between(net, !!ticket);
@@ -175,7 +176,7 @@ export async function run(params: URLSearchParams) {
       renderer, tier, transport, params, assets, level, ui,
       scene: new THREE.Scene(),
       camera: new THREE.PerspectiveCamera(60, 1, 0.08, 6000),
-      environment: { weather: 'clear', hour: 8, day: 363, wetness: 0, snow: 0, wind: [1, 0, 0.3] },
+      environment: { ...openingLight(level?.mission.setup), day: 363, wetness: 0, snow: 0, wind: [1, 0, 0.3] },
       world: level ? worldQuery(level.world) : { groundHeight: () => 0, raycast: () => null },
       draw: null, snapshot: null, previous: null, alpha: 0, local: null,
     };
@@ -511,6 +512,7 @@ export async function run(params: URLSearchParams) {
         input.packing = predictor.current?.pack?.opened !== undefined;
         ctx.usingPad = input.usingPad;
         const turned = input.poll(dt, view.zoom), facing = ctx.film?.facing;
+        view.taped = !!facing;
         if (facing) [view.yaw, view.pitch] = facing; else view.turn(...turned);
       }
       lab?.look(view, stepper.alpha);

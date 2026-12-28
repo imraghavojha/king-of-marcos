@@ -85,7 +85,8 @@ test('prediction and rules agree on every step along the bark', () => {
     g.tick();
     assert.deepEqual(g.s.players[0].position, expected.position, `tick ${t}`);
     const under = deep(WOOD, g.s.players[0].position[0], g.s.players[0].position[2]);
-    if (under > -0.36) touched++;
+    // Whoever sprints has shoulders of 40 cm now and no longer a body of 31 (movement.ts): so far from the middle of him is the bark he touches.
+    if (under > -0.41) touched++;
     most = Math.max(most, under);
   }
   assert.ok(touched > 5, 'he never touched one');
@@ -140,13 +141,15 @@ test('who runs at a thick trunk goes round it in a curve that begins before it, 
 test('soldiers and riders come to a player through the row, as many as without it, and stand in no trunk', () => {
   for (const [unit, apart] of [['manAtArms', 1.6], ['cavalry', 2.2]] as const) {
     const row = Array.from({ length: 13 }, (_, k): Row => [(k - 6) * apart, 0, 0.3]);
+    // They come abreast now, 80 cm apart, with him in the middle: straight before him all five men would go between two trunks by themselves.
+    const aim = unit === 'manAtArms' ? 0.4 : 0;
     const come = (rows: Row[]) => {
-      const g = game(rows, { start: [0, 0, 16] }), v = g.s.army.view, p = g.s.players[0], through = new Set<number>();
+      const g = game(rows, { start: [aim, 0, 16] }), v = g.s.army.view, p = g.s.players[0], through = new Set<number>();
       g.tick();
       for (const k of [-2, -1, 0, 1, 2]) g.runtime.act({ spawn: { unit, at: [k * apart + 0.02, 0, -16], fixed: true, group: 'a' } });
       let inside = 0;
       for (let t = 0; t < 600; t++) {
-        p.position = [0, 0, 16]; p.velocity = [0, 0, 0]; p.health = 100;
+        p.position = [aim, 0, 16]; p.velocity = [0, 0, 0]; p.health = 100;
         g.tick();
         for (let i = 0; i < v.count; i++) { if (deep(row, v.x[i], v.z[i], unit === 'cavalry' ? 0.2 : 0) > 0) inside++; if (v.z[i] > 4) through.add(v.id[i]); }
       }

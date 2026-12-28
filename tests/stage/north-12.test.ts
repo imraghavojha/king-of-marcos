@@ -56,6 +56,9 @@ test('from the threshold a lamp shows through the door, and the next one round t
   assert.ok(!world.covered(-403, 4.75, 29.5, ...at('foyer0fire')));
   // At the stairs they have done their work, and it is as dark in there as it was.
   const later = read([-398, 3.18, 18]);
-  assert.ok(!later.some(n => n.key.startsWith('within')));
+  assert.ok(!later.some(n => /^within[01]$/.test(n.key)));
+  const landing = later.find(n => n.key === 'within2')!.position;
+  for (const [x, z] of [[-400.4, 21.4], [-398.4, 19.8], [-396.9, 19.2]]) assert.ok(!world.covered(x, 4.75, z, ...landing), `${x},${z}`);
+  assert.ok(!read([-397, 5.9, 13]).some(n => n.key.startsWith('within')));
   assert.ok(later.find(n => n.key === 'foyer0fire')!.cd! < 110);
 });

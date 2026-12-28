@@ -290,15 +290,23 @@ test('the rope of First Day is held where it is tied, and the horse crosses it o
     t = new Timeline(),
     s = snapshot(m, 'king', '', 0.83),
     at = (second: number) => ({ ...s, tick: 6000 + second * 30 });
-  const mark: Vec3 = [3, 2, 1];
-  s.props = [{ id: 'rope', position: mark, active: true }];
+  // The rope is tied to the fixed deck post. The prop is its use point.
+  const mark = m.areas.rope.center;
+  s.props = [{ id: 'rope', position: [3, 2, 1], active: true }];
   assert.ok(!keys(read(t, m, at(0))).includes('hold'));
   const out = read(t, m, at(1), [cue(m, 'rope/out')]),
     hold = out.notes.find((n) => n.key === 'hold');
   assert.deepEqual([hold?.position[0], hold?.position[2]], [mark[0], mark[2] + 0.6]);
-  assert.ok(!keys(out).includes('mare'));
-  read(t, m, at(2), [cue(m, 'sky/unridden-horse')]);
-  assert.ok(keys(read(t, m, at(4))).includes('mare'));
+  const post = out.notes.find((n) => n.key === 'post/rope')!;
+  assert.deepEqual([post.position[0], post.position[2]], [mark[0], mark[2] + 0.6]);
+  // The mare waits behind the stretcher and starts moving on the cue.
+  const mare = (f: Frame) => f.notes.filter((n) => n.key === 'mare').map((n) => n.position);
+  const waiting = mare(out);
+  assert.equal(waiting.length, 1);
+  assert.deepEqual(mare(read(t, m, at(2), [cue(m, 'sky/unridden-horse')])), waiting);
+  const crossing = mare(read(t, m, at(4)));
+  assert.equal(crossing.length, 1);
+  assert.notDeepEqual(crossing, waiting);
   assert.ok(!keys(read(t, m, at(9))).includes('mare'));
   const lesson = keys(read(t, m, { ...snapshot(m, 'class'), tick: 6400 }));
   assert.ok(lesson.includes('teacher') && !lesson.includes('hold') && !lesson.includes('mare'));

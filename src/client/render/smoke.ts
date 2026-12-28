@@ -50,7 +50,9 @@ export class Columns {
       If(fine.greaterThan(0.5), () => { const curls = texture3D(shapes, at.mul(vec3(1.75, 1.5, 1.75)).add(size.w.mul(5)), 0).toConst(); lumps.addAssign(curls.g.mul(0.55).add(curls.b.mul(0.45)).sub(0.5).mul(0.55)); });
       const body = off.length().oneMinus().mul(1.15).add(lumps.mul(0.8)).sub(0.2), top = smoothstep(1, 0.35, h.add(lumps.mul(0.22)));
       // Thin at the rim and dense inside. A steep rise here makes a ribbon with an outline.
-      return smoothstep(0, 0.55, body).mul(top).mul(h.greaterThan(0).and(h.lessThan(1)).select(1, 0));
+      // What burns stands among roofs and trees: the foot frays out over half its width, or the whole pillar ends in a ruled line.
+      const frayed = smoothstep(0.05, 0.95, p.y.div(size.x.mul(NARROW)).add(lumps.mul(0.3)));
+      return smoothstep(0, 0.55, body).mul(top).mul(frayed).mul(h.greaterThan(0).and(h.lessThan(1)).select(1, 0));
     }, { p: 'vec3', size: 'vec4', fine: 'float', return: 'float' }), thick = (p: Node, fine = 0): Node => shape(p, size, float(fine));
     const shade = Fn(() => {
       const eye = frame.cameraPosition.sub(base).toConst(), exit = positionWorld.sub(base).toConst(), whole = exit.sub(eye).toConst(), length = whole.length().toConst(), way = whole.div(length).toConst();
@@ -120,7 +122,7 @@ export class Columns {
     const distant = smoothstep(3, 9, away.length().div(form.x)).toVarying('kmDistant');
     n.colorNode = Fn(() => {
       const p = vec2(uv().x.sub(0.5).mul(2), uv().y.sub(0.125).div(0.875)).toConst(), drift = texture3D(shapes, vec3(p.x.mul(0.35), p.y.mul(0.3).sub(frame.time.mul(0.012)), base.x.mul(0.01)), 0).toConst();
-      const fall = p.x.abs().mul(-2.6).exp().mul(p.y.max(0).mul(-3.1).exp()).mul(smoothstep(1, 0.55, p.x.abs())).mul(smoothstep(1, 0.5, p.y)).toConst(), pulse = frame.time.mul(5.1).add(base.x).sin().mul(0.06).add(frame.time.mul(1.7).add(base.z).sin().mul(0.08)).add(1);
+      const fall = p.x.abs().mul(-2.6).exp().mul(p.y.max(0).mul(-3.1).exp()).mul(smoothstep(1, 0.55, p.x.abs())).mul(smoothstep(1, 0.5, p.y)).mul(smoothstep(-0.14, 0.02, p.y)).toConst(), pulse = frame.time.mul(5.1).add(base.x).sin().mul(0.06).add(frame.time.mul(1.7).add(base.z).sin().mul(0.08)).add(1);
       // The haze over a great fire at night. It stands a little in front of it, so the roofs round the foot get it too.
       const ring = vec2(p.x, p.y.max(0).mul(1.25)).length().toConst(), night = ring.mul(ring).add(0.012).sqrt().mul(-3.6).exp().mul(smoothstep(1, 0.15, p.x.abs())).mul(smoothstep(1, 0.2, p.y)).mul(smoothstep(-0.14, 0, p.y)).toConst();
       const haze = vec3(1, 0.27, 0.055).mul(night).mul(drift.r.mul(0.7).add(0.55)).mul(pulse).mul(1.25).mul(frame.exposure.mul(3000).min(1));

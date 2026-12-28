@@ -4,7 +4,7 @@ import { dazzled } from './dark.ts';
 import { areas, barAt, CLERK, DOCK, held, HERS, JUDGE, ladders, middle, READER, RETURN, SILL, start, starts, STAY, structures, VIEW } from './places.ts';
 import { comeBack, flood, gather, hush, south, thin } from './crowd.ts';
 import { AWNING, go, say, stop, stopped, trial } from './trial.ts';
-import { bulbs, down, fuse, hers, hooks, kitchen, KITCHEN, lawn, lit, opened as lookout, ram, remind, stray, toHers, withHer } from './houses.ts';
+import { bulbs, down, fuse, hers, hooks, kitchen, KITCHEN, lawn, lit, opened as lookout, ram, remind, stray, toHers, withHer, points } from './houses.ts';
 import { door, hold, knock, opened, out, peace, read, reading, riders } from './court.ts';
 import { captain, key, who } from './captain.ts';
 import { KNOT, ring } from './ring.ts';
@@ -253,7 +253,10 @@ export default {
       beats: [
         ...square,
         // Her light, and then her voice. What is left of them in the street goes where she sends it.
-        alive('calls', (c) => { if (lit(c) && since(c, 'hers/lit') > 2.4 && mark(c, 'calls/south')) { c.act(lines.shouts); c.act({ director: false }); south(c); c.act({ checkpoint: true }); } }),
+        alive('calls', (c) => { if (lit(c) && since(c, 'hers/lit') > 2.4 && mark(c, 'calls/south')) { c.act({ director: false }); south(c); c.act({ checkpoint: true }); } }),
+        alive('points', points),
+        // They begin to run a second or two after her cry. Before that thirty men stood there and one heard that they had run.
+        { id: 'shouts', gap: 3, when: (c) => since(c, 'calls/south') > 2.2 && since(c, 'say/light') > 3, actions: [lines.shouts] },
         { id: 'went', when: (c) => since(c, 'hers/runs') > 2.5 && !lit(c), actions: [lines.went] },
         { id: 'powder', gap: 3, when: (c) => !c.used('charge') && !!c.near('alley', 7), actions: [lines.charge] },
       ],

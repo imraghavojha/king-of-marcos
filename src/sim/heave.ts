@@ -136,10 +136,10 @@ export function sweepOff(g: Game, id: string, near?: Vec3, radius = 8) {
   state.sweeps = [...state.sweeps.filter((w) => w.at > now - 60), { on, at: now + LEAD, radius, ...(near && { near }) }];
 }
 /** Strikes whoever is there. Told ahead, so that everybody's own machine throws him in the same tick; with `now` in the next tick, for what has met him already and cannot wait. */
-export function hurlAt(g: Game, what: Vec3 | string, near: Vec3 | undefined, { radius = 3, fades, stands, still, player, now: meets, lasts = 1, in: wait = 0 }: { now?: true; radius?: number; fades?: true; stands?: true; still?: number; player?: number; lasts?: number; in?: number }) {
+export function hurlAt(g: Game, what: Vec3 | string, near: Vec3 | undefined, { radius = 3, fades, stands, still, player, now: meets, lasts, in: wait = 0 }: { now?: true; radius?: number; fades?: true; stands?: true; still?: number; player?: number; lasts?: number; in?: number }) {
   const c = g.world.course ?? (g.world.course = new Course({})), now = g.s.time, at = now + (meets ? 1 : Math.max(LEAD, Math.round(wait * 30)));
   c.state.throws = [...(c.state.throws ?? []).filter((h) => (h.until ?? h.at) > now - 60), {
-    at, radius: near ? radius : 1e6, ...(near && { near }), ...(fades && { fades }), ...(stands && { stands }), ...(still && { still: Math.round(still * 30) }), ...(player !== undefined && { player }), ...(typeof what === 'string' ? { piece: c.piece(what), until: at + Math.round(lasts * 30) } : { push: [...what] as Vec3 }),
+    at, radius: near ? radius : 1e6, ...(near && { near }), ...(fades && { fades }), ...(stands && { stands }), ...(stands && lasts && { reelTicks: Math.round(lasts * 30) }), ...(still && { still: Math.round(still * 30) }), ...(player !== undefined && { player }), ...(typeof what === 'string' ? { piece: c.piece(what), until: at + Math.round((lasts ?? 1) * 30) } : { push: [...what] as Vec3 }),
   }];
 }
 export function runs(g: Game, id: string, { do: does, in: wait = 0, lasts, speed = 1 }: { do: 'start' | 'stop'; in?: number; lasts?: number; speed?: number }) {

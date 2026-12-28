@@ -1649,7 +1649,7 @@ test('whoever goes in beside the walk: the arrow leads to steps, and one gets up
   }
 });
 test('out of the lobby and up to the hill door: whoever only follows the arrow gets there, and it never turns back', () => {
-  for (const [x, z] of [[15, 0], [20, 4], [21, -2.5], [30, 5.5], [30.7, -4.86], [29.8, -5.04], [31.5, -4.5], [34.6, -5], [35.1, 1]]) {
+  for (const [x, z] of [[15, 0], [20, 4], [21, -2.5], [30, 5.5], [20, 2.2], [30, 2.2], [30.7, -4.86], [29.8, -5.04], [31.5, -4.5], [34.6, -5], [35.1, 1]]) {
     const g = from('coats'), p = g.s.players[0];
     g.s.counters['cowl/0'] = g.s.time;
     for (let i = 0; i < g.s.army.view.count; i++) g.s.army.hp[i] = 0;

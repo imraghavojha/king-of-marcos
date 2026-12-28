@@ -89,7 +89,7 @@ export class Springs {
     const slope=ripples.add(vec2(rain.mul(.15),rain.mul(-.21)));
     const shallow=mix(vec3(.028,.18,.146),vec3(.005,.039,.042),depth.mul(.52).clamp());
     const scatter=mix(shallow,vec3(.055,.123,.132),glint.mul(.49).add(slope.x.abs()).clamp());
-    const muddy=z.greaterThan(this.start).and(z.lessThan(this.end)).and(positionLocal.x.greaterThan(270)).and(positionLocal.x.lessThan(760)).select(1,0).mul(this.silt).clamp();
+    const muddy=z.greaterThan(this.start).and(z.lessThan(this.end)).and(positionLocal.x.greaterThan(270)).and(positionLocal.x.lessThan(760)).select(1,0).mul(highWater?this.silt.max(this.draw.smoothstep(.02,.2).mul(.86)):this.silt).clamp();
     const waterTint=mix(mix(scatter,mix(mix(vec3(.085,.056,.031),vec3(.034,.024,.015),this.led),vec3(.013,.017,.021),this.black),muddy),mix(vec3(.69,.8,.83),vec3(.34,.265,.185),muddy),foam);
     mat.normalNode=normalView.add(tsl.cameraViewMatrix.mul(tsl.vec4(slope.x,0,slope.y,0)).xyz).normalize();
     mat.roughnessNode=float(.096).add(foam.mul(.29)).add(muddy.mul(this.led.mul(-.22).add(.24)));
@@ -113,11 +113,13 @@ export class Springs {
     // The wave combs it flat, and nobody swims through a meadow afterwards.
     const dry=reach.mul(t).mul(this.draw.div(3)).max(this.led).clamp();
     plants.colorNode=mix(attribute('color','vec3'),vec3(.05,.036,.022).mul(attribute('color','vec3').y.mul(1.9).add(.5)),dry);
+    // Mission 7 lets the river out before anybody comes down there. The weed was still up to its knees in bright green ribbons, so it is under the mud until the water is back.
+    const buried=highWater?this.draw.smoothstep(.02,.1).mul(z.greaterThan(this.start.sub(1)).and(z.lessThan(this.end)).select(4,0)):tsl.float(0);
     const blade=(t:typeof clock)=>{
       const flutter=positionLocal.x.mul(2.2).add(positionLocal.z.mul(.71)).sub(t.mul(2.7));
       // Without water it lies down in the mud, combed the way the river went. `flex` is the square of how far along a blade this is.
       const lying=flex.sqrt().mul(1.72).sin().mul(.54).mul(dry);
-      return positionLocal.add(vec3(flutter.sin().mul(.13),flutter.cos().mul(.064),flutter.mul(.72).sin().mul(.074)).mul(flex).mul(float(1).sub(dry))).sub(vec3(0,lying,0));
+      return positionLocal.add(vec3(flutter.sin().mul(.13),flutter.cos().mul(.064),flutter.mul(.72).sin().mul(.074)).mul(flex).mul(float(1).sub(dry))).sub(vec3(0,lying.add(buried),0));
     };
     plants.positionNode=shared?api.moving(blade(clock),blade(api.environment.timePrevious)):blade(clock);
     plants.normalNode=tsl.cameraViewMatrix.mul(tsl.vec4(0,1,0,0)).xyz.normalize();

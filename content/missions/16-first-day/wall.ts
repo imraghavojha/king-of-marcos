@@ -72,6 +72,9 @@ export const gate: Piece[] = [
   { ...bay('bay3', [-316.72, -6.53, 51.97], { bulge: 0.14, late: 0.42, takes: 0.9, in: 0.3, up: 0.02, north: 0, lean: -0.24, yaw: 0.05, roll: 0.1 }) },
   // The small old step behind it goes with the walk that stands over it.
   { id: 'oldstep', at: [-318.31, -7.2, 49.42], yaw: YAW, from: { building: GROUNDS, boxes: [{ at: [-318.31, -5.73, 49.42], half: [0.3, 0.2, 0.3] }, { at: [-318.3, -8, 49.4], half: [1.6, 0.6, 3] }] }, blocks: [], keys: [{ t: MAIN + 0.1 }, { t: MAIN + 0.8, move: [-0.5, -1.2, 0], turn: [0, -0.6, 0.2], ease: 'fall' }] },
+  // Under that walk there was a crawl space, 1.2 m below the beam one slides in over and too low to climb out of. A player lay in it for 200 s.
+  // It is stacked with timber up to that beam, so whoever slides in goes out again as he came. It goes with the walk.
+  { id: 'crates', at: [-318.15, -7.3, 49.6], yaw: 0.133, whole: true, keys: [{ t: MAIN + 0.1 }, { t: MAIN + 0.8, move: [0, -2, 0], ease: 'fall' }], blocks: [-2.17, 0, 2.17].map((z) => ({ at: [0, 0.67, z] as Vec3, half: [0.85, 0.67, 1.08] as Vec3, look: 'wood', surface: 'wood' })) },
   // While the leaves are shut nobody goes through them. Gone with the first keg.
   { id: 'shut', at: [-318.05, -5.41, 42.2], yaw: YAW, late: true, keys: [], blocks: [{ at: [0, 0, 0], half: [1.95, 1.8, 0.08], look: 'none', surface: 'wood' }] },
 ];

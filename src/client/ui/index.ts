@@ -6,7 +6,8 @@ import { inside } from '../../sim/region.ts';
 import { climbAim } from '../core/aim.ts';
 import * as THREE from 'three/webgpu';
 import { ANIMS } from '../../shared/constants.ts';
-import type { UseAction } from '../../shared/types.ts';
+import type { Mission } from '../../sim/mission.ts';
+import type { Snapshot, UseAction, Vec3 } from '../../shared/types.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import { onStageCut } from '../stage/lines.ts';
 import { lineLost, LOST } from '../core/absent.ts';
@@ -20,6 +21,17 @@ const names: Record<string, string> = { raghav: 'Raghav', aadin: 'Aadin', dhruv:
 const WORDS: Record<UseAction, string> = {
   take: 'Take', help: 'Help', carry: 'Lift', drive: 'Drive', work: '', drag: 'Drag', free: 'Cut loose', jam: 'Jam it', drop: 'Set down', pull: 'Tear free',
 };
+
+/** What the mission says the nearest thing in reach is for. */
+function workWords(defs: Mission['props'], { props }: Snapshot, [x, y, z]: Vec3) {
+  let words = '', near = Infinity;
+  defs?.forEach((def, i) => {
+    const q = props?.[i]; if (!q?.active || def.via !== 'use') return;
+    const d = Math.hypot(q.position[0] - x, q.position[1] - y, q.position[2] - z);
+    if (d < Math.min(near, (def.radius ?? 2) + 0.4)) [near, words] = [d, def.says ?? ''];
+  });
+  return words;
+}
 
 /** Only what a player needs in a fight, and only while they need it. */
 const DEATH = ANIMS.indexOf('death');
@@ -43,7 +55,7 @@ export function create(): ClientModule {
   // Quiet Hours gives the player a neighbour instead of a compass.
   // Each local player may lose sight of them independently of the crew.
   let progressTick = -1, best = Infinity, x = 0, z = 0, lastTask = '';
-  let goalUntil = 0, lineUntil = 0, shownGoal = '', shownAmmo = '', gap = 0, damage = 0, armedUntil = 0, checked = 0, held: unknown, tossUntil = 0, said = '', saidAt = 0, heard = 0;
+  let goalUntil = 0, lineUntil = 0, shownGoal = '', shownAmmo = '', gap = 0, damage = 0, worn = 0, beat = 0, armedUntil = 0, checked = 0, held: unknown, tossUntil = 0, said = '', saidAt = 0, heard = 0;
 
   /** Screen position in pixels, or null behind the camera. */
   const project = (ctx: ClientContext, x: number, y: number, z: number): [number, number] | null => {
@@ -73,7 +85,7 @@ export function create(): ClientModule {
         else if (e.type === 'mission' && e.phase === 'restore') {
           // Back at a checkpoint: what he has to do is said once more, and nothing of the blows that felled him is left.
           if (shownGoal) goalUntil = performance.now() + 4000;
-          damage = 0; lineUntil = 0;
+          damage = worn = 0; lineUntil = 0;
           for (const blow of blows) blow.left = 0;
         }
         else if (e.type === 'line') { line.textContent = e.id; line.classList.add('on'); lineUntil = performance.now() + 1500 + e.id.length * 55; }
@@ -127,7 +139,11 @@ export function create(): ClientModule {
       }
       ammo.style.opacity = now < armedUntil && !calm ? '1' : '0';
       damage = Math.max(0, damage - dt * 1.4);
-      hurt.style.opacity = String(Math.min(1, Math.max(0, 1 - me.health / 65) * 0.6 + damage * 0.5));
+      // The blow itself is strong and over in a second. What stays while he is badly hurt lies at the rim only, and leaves within three seconds of his recovery.
+      // Close to falling it beats with his heart, so that it can be read without colouring the whole picture for minutes.
+      const near = Math.max(0, 1 - me.health / 65); worn += (near - worn) * (1 - Math.exp(-dt * (near > worn ? 5 : 1.7))); if (!near && worn < 0.01) worn = 0;
+      beat = (beat + dt * (1 + 0.8 * near)) % 1;
+      hurt.style.opacity = String(Math.min(1, worn * (0.3 - 0.08 * Math.min(1, near * 2) * Math.min(1, beat * 1.6)) + damage * 0.6));
 
       for (const blow of blows) {
         if (blow.left > 0) {
@@ -173,7 +189,7 @@ export function create(): ClientModule {
       pack.show(own ?? me, snapshot, !!ctx.usingPad);
       root.classList.toggle('packing',own?.pack?.opened !== undefined);
       const use = own?.use ?? (me.stance === 'downed' && snapshot.players.length === 1 ? 'help' : null);
-      if (use) act.data = use === 'drive' && me.vehicle !== null ? 'Get out' : WORDS[use];
+      if (use) act.data = use === 'drive' && me.vehicle !== null ? 'Get out' : use === 'work' ? workWords(ctx.level.mission.props, snapshot, me.position) : WORDS[use];
       // Said once, for a moment. It comes back after the key has meant something else or nothing for a while. Somebody who needs help keeps it on.
       if (use === 'take' && snapshot.players.some(p => p.pack?.offering === me.id)) act.data = 'Take from friend';
       // The button that is in his hands. The same names as in the bag (pockets.ts).

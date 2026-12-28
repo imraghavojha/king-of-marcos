@@ -9,6 +9,7 @@ import type { World } from '../../sim/world.ts';
 import { awnings } from './awnings.ts';
 import { atLeaf, folk } from './leaves.ts';
 import { covered } from './surface.ts';
+import { atTrim } from './trims.ts';
 
 /** Metres of air that belong to it: what is drawn is never as exact as its box. */
 const SKIN = 0.02, UP: Vec3 = [0, 1, 0];
@@ -19,6 +20,7 @@ export function inside(world: World, p: Readonly<Vec3>): boolean {
     const { panel: q, c, s, cp, sp } = world.boxes[i], x = p[0] - q.center[0], z = p[2] - q.center[2], u = x * c - z * s; if (Math.abs(u) > q.half[0] + SKIN) continue;
     const y = p[1] - q.center[1], v = x * s + z * c, up = y * cp + v * sp, along = v * cp - y * sp; if (Math.abs(up) < q.half[1] + SKIN && Math.abs(along) < q.half[2] + SKIN && world.active(i) && faceCovers(q, u, isFlat(q.kind) ? along : up)) return true;
   }
+  if (world.boxes && atTrim(world, p[0], p[1], p[2], SKIN, 0)) return true;
   if (world.boxes && world.course && world.course.overlap(p[0], p[1] - 0.4, p[2], SKIN, 0.4 + SKIN, true) > 0.005) return true;
   return supperRay(world, p, [0, 0, 0], 0.001, SKIN) === 0 || awnings().at(p, undefined, world) || atLeaf(p[0], p[1], p[2], SKIN) || covered(p, UP, 0.12) < 0.12;
 }

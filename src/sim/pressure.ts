@@ -56,6 +56,8 @@ export interface Guard {
   ended?: number;
   /** Until then nobody begins a blow at him, however near: he is helping a friend up, or has only just been helped (players.ts). */
   helps?: number;
+  /** What `strike` was when it was only the gap after the last blow. Anything later is a peace that a mission, the director or a friend has asked for. */
+  turn?: number;
   /** Ticks in a row in which he has gone another way since. */
   other?: number;
   /** How many stand packed in front of him, the way he wants to go. */
@@ -68,11 +70,9 @@ export function guardOf(g: Game, p: PlayerState): Guard {
  * or has only just struck. He used to stand there chest to chest with his axe up for up to a second and a half. */
 export const EAGER = 4,
   AT = 2.4,
-  BREATH = 8,
-  /** The rest of STILL he may spend drawing back: when the blow comes the push is long over. */
-  DRAWN = 10;
+  BREATH = 8;
 export const dares = (g: Game, m: Guard, p: PlayerState, waited: number, striking: number) =>
-  waited >= EAGER && striking === 0 && g.s.time >= (m.helps ?? 0) && g.s.time - (m.ended ?? -99) >= BREATH * easeGap(g, p) && g.s.time >= (m.still ?? 0) - DRAWN;
+  waited >= EAGER && striking === 0 && (g.s.time >= m.strike || m.strike === m.turn) && g.s.time >= (m.helps ?? 0) && g.s.time - (m.ended ?? -99) >= BREATH * easeGap(g, p) && g.s.time >= (m.still ?? 0);
 const SHOVE = 1,
   GRAB = 2,
   TELL = 14,

@@ -146,8 +146,8 @@ function choose(c: C) {
 function river([x, y, z]: Vec3): Vec3 | null {
   if (y > -42 || z > damZ - 0.6 || z < damZ - 16 || x < 454 || x > 473.5) return null;
   const west = x < damMiddle;
-  // From under the road bridge out between its piers first.
-  if (z < 40 && (west ? x < 459.5 : x > 468.5)) return [west ? 461 : 467, -42.6, Math.max(z, 34)];
+  // From under the road bridge out between its piers first. One place that stays: an arrow beside him that went along with him wherever he went led nowhere.
+  if (z < 40 && (west ? x < 459.5 : x > 468.5)) return [west ? 461 : 467, -42.6, 38];
   if (z < 41) return [west ? 460 : 468, -42.6, 42.6];
   return west ? [456.2, crownY, damZ - 0.4] : [471.8, crownY, damZ - 0.4];
 }

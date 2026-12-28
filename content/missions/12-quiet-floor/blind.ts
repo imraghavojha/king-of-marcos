@@ -81,8 +81,8 @@ export function blind(c: C) {
   if (shown && state !== STRIKE) set(HUNT, shown);
   // Close enough to hear your heart. That is all the warning there is.
   if (c.tick % 75 === 0 && up.some((p) => near(p.position, at) < 6)) c.act({ signal: 'blind/near' });
-  // Within arm's length, and it moved.
-  const close = up.find((p) => near(p.position, at) < 2.3);
+  // Within arm's length, and it moved. Not whoever has got up only this moment: he had him down again before he was past the shelf.
+  const fresh = (p: { id: number }) => g.s.time < (g.s.guards[p.id]?.helps ?? 0), close = up.find((p) => near(p.position, at) < 2.3 && !fresh(p));
   if (close && state !== STRIKE) {
     if (mark(c, 'said/still') && state === WALK) c.act(lines.still);
     if (Math.hypot(close.velocity[0], close.velocity[2]) > 0.5) {
@@ -101,7 +101,7 @@ export function blind(c: C) {
       // Where he heard you, not where you are.
       const hit: Vec3 = [counters['blind/u'], at[1], counters['blind/w']];
       c.act({ signal: 'blind/strikes' });
-      for (const p of up) if (near(p.position, hit) < ROUND) harm(g, g.s.players.find((o) => o.id === p.id)!, mark(c, 'blind/met/' + p.id) ? Math.max(1, Math.min(62, p.health - KEPT)) : 62, at);
+      for (const p of up) if (near(p.position, hit) < ROUND) harm(g, g.s.players.find((o) => o.id === p.id)!, mark(c, 'blind/met/' + p.id) || fresh(p) ? Math.max(1, Math.min(62, p.health - KEPT)) : 62, at);
     }
     if (later > 40 + more(ROUND)) set(WAIT);
     return;

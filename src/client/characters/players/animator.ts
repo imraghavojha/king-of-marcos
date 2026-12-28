@@ -1,3 +1,4 @@
+import { atTrim } from '../../core/trims.ts';
 import { Mover } from '../mover/index.ts';
 import type { World } from '../../../sim/world.ts';
 import type { PlayerState, Vec3, VehicleState } from '../../../shared/types.ts';
@@ -941,7 +942,8 @@ export class Animator {
     d.rail = undefined; const bar = course && kind === 'climb' ? course.def.lines![st.on] : undefined;
     if (bar?.rail && bar.on !== undefined) {
       const i = course!.piece(bar.on), at = course!.pose(i), out = this.bar, v = course!.speedAt(i, s.position as never);
-      bar.rail.forEach((q, n) => { const w = toWorld(at, q); toBody(w[0] - s.position[0], w[2] - s.position[2], v0); out[n * 3] = v0[0]; out[n * 3 + 1] = w[1] - s.position[1]; out[n * 3 + 2] = v0[2]; });
+      const up = bar.raise ? clamp(st.u / course!.line(st.on).length, 0, 1) : 0;
+      bar.rail.forEach((q, n) => { const w = toWorld(at, up ? [q[0] + bar.raise![0] * up, q[1] + bar.raise![1] * up, q[2] + bar.raise![2] * up] : q); toBody(w[0] - s.position[0], w[2] - s.position[2], v0); out[n * 3] = v0[0]; out[n * 3 + 1] = w[1] - s.position[1]; out[n * 3 + 2] = v0[2]; });
       toBody(v[0], v[2], v0); d.rail = out; d.rush = Math.max(0, -v0[2]); d.who = p.id;
     }
     // How far the lip still is above his feet while he goes up.
@@ -1239,7 +1241,7 @@ export class Animator {
     // The floor may give way under him for one step of the simulation, in a crack or on a stair. His hand on the wall does not.
     if (!w) return; const c = B.upperarmL * 3, since = this.wasAt - s.position[1]; this.wasAt = s.position[1]; // The shoulders are those of the last picture.
     const rides = w.on && !Number.isNaN(w.strides.rides) ? w.strides.rides - s.position[1] : 0, high = rides + clamp((this.pose.p[c + 1] + this.pose.p[B.upperarmR * 3 + 1]) / 2 + (Math.abs(since) < 0.5 ? since : 0) - 0.13 - rides, 0.9, 1.35);
-    this.wall.step(dt, s.position, this.vx, this.vz, high, world?.blocked ? (x, y, z, r, h) => world.blocked(x, y, z, r, h) : undefined, may, may && (!!p.unarmed || (HOLDS[p.weapon].kind === 'long' && this.dash < 0.1 && this.carries * this.strolls < 0.3)), w.against === 'along', may && HOLDS[p.weapon].kind === 'long' && this.dash < 0.1, world && 'boxes' in world ? (x, y, z) => bare(world, x, y, z) : undefined);
+    this.wall.step(dt, s.position, this.vx, this.vz, high, world?.blocked ? (x, y, z, r, h) => world.blocked(x, y, z, r, h) || atTrim(world, x, y, z, r, h) : undefined, may, may && (!!p.unarmed || (HOLDS[p.weapon].kind === 'long' && this.dash < 0.1 && this.carries * this.strolls < 0.3)), w.against === 'along', may && HOLDS[p.weapon].kind === 'long' && this.dash < 0.1, world && 'boxes' in world ? (x, y, z) => bare(world, x, y, z) : undefined);
     this.glances = ease(this.glances, this.wall.looks(w.door), 14, dt); this.ducks = ease(this.ducks, w.frame ? 0.09 : 0, 12, dt);
   }
   private relax(dt: number, s: Shown, mode: string) {

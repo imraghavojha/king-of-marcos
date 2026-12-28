@@ -28,6 +28,8 @@ export class Grass {
   private readonly cover: Cover; private readonly instances: Instances; private readonly plants: PlantData; private ground: (x: number, z: number) => number;
   /** Ground material at a point: 0 dormant grass, 1 green rye, 2 leaf litter, 3 bare soil, 4 rock or paving. Set by index.ts once terrain is up. */
   soil: ((x: number, z: number) => number) | null = null;
+  /** Under this height the ground is the bed of a river, and nothing that grows on land grows there. Only mission 7 lets the water out and shows it. */
+  bed = -Infinity;
 
   constructor(cover: Cover, instances: Instances, plants: PlantData, tier: Tier, litter: THREE.Texture, litterLayer: number, ground: (x: number, z: number) => number) {
     this.cover = cover; this.instances = instances; this.plants = plants; this.ground = ground; this.window.wrapS = this.window.wrapT = THREE.RepeatWrapping; this.window.minFilter = this.window.magFilter = THREE.NearestFilter;
@@ -155,6 +157,7 @@ export class Grass {
       if (green > 1) { kind = 5; dens = Math.max(dens, 0.9); wet = Math.round(damp.at(x, z) * 7); } else if (duff > 1) { if (kind !== 3) leaves += 0.4; kind = 3; dens = Math.max(dens, 0.6); } else if (open && !kind) { kind = 1; dens = 0.85; } else if (open && kind === 5) kind = 1;
       if (open && kind < 3) dens = mow ? Math.max(dens, 0.72) : Math.min(dens, 0.18);
     }
+    if (this.ground(x, z) < this.bed) { open = 0; paved = true; }
     if (paved) leaves *= 0.28; else if (edge) { leaves += 0.3; if (!most) row = 1; } d[o] = this.ground(x, z); d[o + 1] = open; d[o + 2] = kind + 8 * mow + 32 * (wet >= 0 ? wet : (cell >> 2) & 7) + 256 * (cell >> 5) + Math.min(dens, 0.97); d[o + 3] = row + Math.min(leaves, 0.94);
   }
 

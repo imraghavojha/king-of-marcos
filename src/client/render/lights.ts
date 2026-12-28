@@ -86,9 +86,9 @@ export class Lights {
   adopted: THREE.Light[] = []; adopting = false;
   private readonly wrapped = new WeakMap<THREE.Light, LocalLight>();
   readonly picked: LocalLight[] = []; private readonly weight: number[] = [];
-  private readonly counts = new Uint16Array(CELLS); private readonly starts = new Uint32Array(CELLS);
-  /** Cells touched by each light, one after the other, and where each light's cells end. */
-  private touched = new Uint16Array(16384); private readonly ends = new Uint32Array(MOST);
+  private readonly counts = new Uint16Array(CELLS);
+  /** Priority order within each cell. A full cell can never accept another light. */
+  private readonly members = new Uint16Array(CELLS * DEEPEST);
   private readonly center = new THREE.Vector3(); private readonly view = new THREE.Matrix4();
   most = 384;
   /** Off for a renderer that takes the brightest few and has no use for the cells. */
@@ -193,12 +193,13 @@ export class Lights {
   }
 
   private bin(tanX: number, tanY: number): void {
-    const { counts, starts, center } = this, first = wide.value as number;
+    const { counts, members, center } = this, first = wide.value as number;
     counts.fill(0);
     const slice = (d: number): number => Math.min(Z - 1, Math.max(0, Math.floor(Math.log(Math.max(d, NEAR) / NEAR) * LOG)));
     const column = (v: number, n: number): number => Math.min(n - 1, Math.max(0, Math.floor((v * 0.5 + 0.5) * n)));
     /** Every cell a light's ball touches. Each depth slice only sees the part of the ball that reaches into it. */
-    const each = (light: LocalLight, visit: (cell: number) => void): void => {
+    for (let id = first; id < this.picked.length; id++) {
+      const light = this.picked[id];
       const c = center.copy(light.position).applyMatrix4(this.view), x = c.x, y = -c.y, depth = -c.z, r = light.radius;
       for (let z = slice(Math.max(depth - r, 0.05)), last = slice(depth + r); z <= last; z++) {
         const from = z === 0 ? 0.05 : NEAR * Math.exp(z / LOG), to = NEAR * Math.exp((z + 1) / LOG), gap = Math.max(0, from - depth, depth - to);
@@ -235,18 +236,16 @@ export class Lights {
             }
           }
           if (x1 < -1 || x0 > 1) continue;
-          for (let i = column(x0, X), xn = column(x1, X); i <= xn; i++) visit((z * Y + j) * X + i);
+          const row = (z * Y + j) * X;
+          for (let i = column(x0, X), xn = column(x1, X); i <= xn; i++) {
+            const cell = row + i, n = counts[cell];
+            if (n < DEEPEST) {
+              members[cell * DEEPEST + n] = id;
+              counts[cell] = n + 1;
+            }
+          }
         }
       }
-    };
-    // Finding the cells is the expensive half, so they are found once and kept for the second round.
-    let found = 0;
-    for (let i = first; i < this.picked.length; i++) {
-      each(this.picked[i], (cell) => {
-        if (found === this.touched.length) { const more = new Uint16Array(found * 2); more.set(this.touched); this.touched = more; }
-        counts[cell]++; this.touched[found++] = cell;
-      });
-      this.ends[i] = found;
     }
     // When everything does not fit, every cell gives up its least important lights together, instead of the far ones losing all.
     let deepest = DEEPEST, total = 0;
@@ -258,19 +257,14 @@ export class Lights {
     this.depth = deepest; this.listed = total;
     total = 0;
     for (let i = 0; i < CELLS; i++) {
-      const at = cellAt(i);
-      counts[i] = Math.min(counts[i], deepest, LIST - total);
-      starts[i] = total; lightData[at] = total; lightData[at + 1] = 0;
-      total += (counts[i] + 1) & ~1;
-    }
-    for (let i = first, k = 0; i < this.picked.length; i++) for (; k < this.ends[i]; k++) {
-      const cell = this.touched[k], at = cellAt(cell), n = lightData[at + 1];
-      if (n >= counts[cell]) continue;
-      // The cell header has two spare channels. Use them for the first
-      // four light IDs so short lists need no dependent texture fetch.
-      const slot = n < 4 ? at + 2 + (n >> 1) : LIST_OFFSET + ((starts[cell] + n) >> 1);
-      if (n & 1) lightData[slot] += i * PAIR; else lightData[slot] = i;
-      lightData[at + 1] = n + 1;
+      const at = cellAt(i), count = Math.min(counts[i], deepest, LIST - total), start = i * DEEPEST;
+      lightData[at] = total; lightData[at + 1] = count;
+      // Pack adjacent IDs together. The header holds the first two pairs.
+      for (let n = 0; n < count; n += 2) {
+        const slot = n < 4 ? at + 2 + (n >> 1) : LIST_OFFSET + ((total + n) >> 1);
+        lightData[slot] = members[start + n] + (n + 1 < count ? members[start + n + 1] * PAIR : 0);
+      }
+      total += (count + 1) & ~1;
     }
   }
 

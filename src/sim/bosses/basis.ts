@@ -5,7 +5,7 @@ import type { Game } from '../index.ts';
 import { hurt } from '../combat.ts';
 import { bossIndex } from '../roles.ts';
 import { mayControl, reach, spared, took } from '../control.ts';
-import { knock, pushed, rules } from '../pressure.ts';
+import { guardOf, knock, pushed, rules } from '../pressure.ts';
 import { anim } from '../state.ts';
 import { quiet } from './quiet.ts';
 import { gather, uphill } from '../legs.ts';
@@ -158,7 +158,8 @@ export class Body {
   announce(id: string) { if (this.first(id)) this.say('first/' + id); }
   /** It hits somebody. Whoever has never seen it lives to tell. */
   hurts(id: string, p: PlayerState, amount: number, from: Vec3) {
-    if (!this.has('saw/' + id + '/' + p.id)) amount = Math.min(amount, p.health - KEPT);
+    // Nor does it kill whoever has got up only this moment: the staff of mission 12 had him down again three seconds later.
+    if (!this.has('saw/' + id + '/' + p.id) || this.g.s.time < (guardOf(this.g, p).helps ?? 0)) amount = Math.min(amount, p.health - KEPT);
     if (amount > 0) hurt(this.g, p, amount, from, false, true);
   }
   /** It has come down, on somebody or on nobody. Whoever was near enough and could see it knows it from now on. */

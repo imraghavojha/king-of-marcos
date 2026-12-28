@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { newMotion, stepMovement, type MovementWorld } from '../../src/shared/movement.ts';
 import { CHEST } from '../../src/shared/over.ts';
 import { Button as B, type PlayerState } from '../../src/shared/types.ts';
+import { PACE } from './clock.ts';
 
 /** A thing across his way from z = -3 on, so high and so deep. */
 function goes(high: number, deep: number, keys: number, press: number, back = false) {
@@ -27,7 +28,8 @@ function goes(high: number, deep: number, keys: number, press: number, back = fa
 test('at a run he carries his speed over a low edge in one arc', () => {
   for (const [high, deep] of [[0.8, 0.1], [0.95, 0.3], [1.05, 0.3]]) {
     const o = goes(high, deep, B.sprint, 1.3);
-    assert.ok(o.before > 5.5 && o.out >= 0.7 * o.before, `${high} m: ${o.before.toFixed(1)} in, ${o.out.toFixed(1)} out`);
+    // He sprints at 5.2 m/s now, that was 5.8: he comes with all of it, whatever it is.
+    assert.ok(o.before > 0.95 * PACE.sprint && o.out >= 0.7 * o.before, `${high} m: ${o.before.toFixed(1)} in, ${o.out.toFixed(1)} out`);
     assert.ok(o.least > 0.45 * o.before, `${high} m: he nearly stops, ${o.least.toFixed(1)}`);
     assert.ok(o.seconds >= 0.55 && o.seconds <= 0.95, `${high} m takes ${o.seconds} s`);
     assert.ok(o.jerk < 3, `${high} m: ${o.jerk.toFixed(1)} m/s in one tick`);

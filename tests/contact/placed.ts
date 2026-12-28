@@ -18,11 +18,23 @@ export function nowhere(s: Session['game']['s']): string | undefined {
   for (const c of s.vehicles) if (lost(...c.position)) return `${c.kind} ${c.id} is at ${c.position.join(' ')}`;
 }
 
+/** Since src/sim/finite.ts the game itself puts such a man back where he stood, in the same step, and says so once. That is a net and no cure, so it ends the game here as well. */
+function putBack(s: Session['game']['s'], since: number): string | undefined {
+  const a = s.army, v = a.view;
+  for (const [key, at] of Object.entries(s.counters)) {
+    const [net, kind, id] = key.split('/');
+    if (net !== 'broken' || kind === 'piece' || at < since) continue;
+    if (kind !== 'soldier') return `${kind} ${id} was nowhere and has been put back`;
+    const i = v.id.indexOf(Number(id));
+    if (i >= 0 && i < v.count && a.hp[i] > 0) return `${a.groups[a.group[i]] ?? '?'}/${UNITS[v.unit[i]]}, soldier ${id}, was nowhere and has been put back`;
+  }
+}
+
 /** Plays what `run` plays and ends the game at the first step after which somebody is nowhere. The finder itself stays as it is: all counts are made with one file. */
 export async function placed<T>(run: () => Promise<T>): Promise<T> {
   const step = Session.prototype.step;
   Session.prototype.step = function (this: Session, ...given: Parameters<typeof step>) {
-    const out = step.apply(this, given), who = nowhere(this.game.s);
+    const since = this.game.s.time, out = step.apply(this, given), who = nowhere(this.game.s) ?? putBack(this.game.s, since);
     if (who) throw new Error(`act ${actOf(out.snapshot) || 'none'}, step ${this.tick}: ${who}`);
     return out;
   };

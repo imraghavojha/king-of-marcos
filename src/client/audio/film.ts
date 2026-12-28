@@ -92,6 +92,9 @@ export class Film {
     if (this.playing && this.scene.mission === '16-first-day' && this.scene.act === 'wall') {
       mixer.hold('film:hearth', 'fire.small', 0, 0, 0, -13, FLAT);
     }
+    // Below the stand they are heard from the first second, from where the tunnel comes out, and louder with every step towards it. By the boards the clip has them.
+    const out = this.scene.mission === '04-new-year' && this.scene.act === 'Below' && !(this.dark && this.beside()) ? this.scene.ctx.level?.mission.areas.tunnelMouth?.center : undefined;
+    if (out) mixer.hold('behind', 'crowd.stadium', out[0], out[1] + 3, out[2], this.torn > 0 ? 2 : -5, OPEN);
     if (this.dark && this.beside()) { mixer.wood(BOARDS, 500); mixer.hold('tunnel', 'tunnel.dark', 0, 0, 0, LIKE_VOICE, FLAT); }
     else if (this.torn > 0 && since < 6) mixer.wood(ROAR * Math.min(1, (6 - since) / 4), 0);
     else mixer.wood(0, 0);

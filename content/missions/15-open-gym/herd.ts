@@ -19,7 +19,7 @@ const court: Vec3[] = [
   hall(-3, 6), hall(-4, -6), [-1089.2, 21.09, 72.2], [-1082.6, 20.7, 65.5], [-1076.1, 20.4, 59], [-1070, 20.2, 52], [-1055.5, 19.1, 40.5], [-1042, 18.1, 28], [-1028.5, 17.3, 13.5], [-1009, 17, -6], [-1000, 16.8, -10],
 ];
 const east: Vec3[] = [
-  hall(-6, 0), hall(26, 0.5), [-1072.6, 21.09, 115.5], [-1064, 21.09, 119.5], [-1057.8, 20.8, 124], [-1046, 20, 136], [-1048, 21.8, 154], [-1040, 21.4, 165], [-1025.7, 21.6, 177.3], [-1020, 20.8, 190],
+  hall(-6, 0), hall(26, 2.6), [-1072.6, 21.09, 115.5], [-1064, 21.09, 119.5], [-1057.8, 20.8, 124], [-1046, 20, 136], [-1048, 21.8, 154], [-1040, 21.4, 165], [-1025.7, 21.6, 177.3], [-1020, 20.8, 190],
 ];
 export const WAY: Record<Way, Vec3[]> = { front, court, east };
 export const LENGTH = Object.fromEntries(WAYS.map((w) => [w, WAY[w].slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - WAY[w][i][0], p[2] - WAY[w][i][2]), 0)])) as Record<Way, number>;
@@ -59,6 +59,15 @@ export function horse(k: number, way: Way, t: number): { at: Vec3; yaw: number; 
   const wide = d < 46 ? 1.35 : Math.min(6, 1.35 + (d - 46) * 0.07), side = (noise(k, 7) - 0.5) * 2 * wide, at: Vec3 = [p.at[0] + Math.cos(p.yaw) * side, p.at[1], p.at[2] - Math.sin(p.yaw) * side];
   if (run >= join) return { at, yaw: p.yaw, speed: PACE };
   const s = run / join, ease = s * s * (3 - 2 * s);
+  // From the north stalls, turn around the head of the line of saddled
+  // horses before crossing the court. The east file passes on the other side.
+  if ((k >= 9 && k < 18) || (k >= 37 && k < 39)) {
+    const turn = hall(3, -6), a = 1 - ease;
+    const part = (j: number) => a * a * home.at[j] + 2 * a * ease * turn[j] + ease * ease * at[j];
+    const back = (j: number) => a * (home.at[j] - turn[j]) + ease * (turn[j] - at[j]);
+    const dx = back(0), dz = back(2);
+    return { at: [part(0), at[1], part(2)], yaw: Math.atan2(dx, dz), speed: Math.hypot(dx, dz) * 12 * s * (1 - s) / join };
+  }
   return { at: [home.at[0] + (at[0] - home.at[0]) * ease, at[1], home.at[2] + (at[2] - home.at[2]) * ease], yaw: Math.atan2(home.at[0] - at[0], home.at[2] - at[2]), speed: (far / join) * 6 * s * (1 - s) };
 }
 /** Seconds until the last of them has left the hall. */

@@ -28,7 +28,7 @@ import { workshops } from './workshops.ts';
 import { build, isThing } from './things/index.ts';
 import * as small from './small.ts';
 import { dayShaft, foamFront, foamRing, poolWake, roofMap, sprite, wetWalls } from './sprites.ts';
-import { bore, crest, gush, sparse } from './flood.ts';
+import { bore, crest, gush, gushes, sparse } from './flood.ts';
 import { Shock } from './shock.ts';
 import { Arrivals, type Sees } from './arrivals.ts';
 import { solidRay } from '../core/aim.ts';
@@ -305,6 +305,7 @@ export function create(): ClientModule & { film(id: string): void } {
     if (!item.actor) {
       obj.scale.setScalar(n.size ?? 1);
       if (n.model === 'surge') obj.scale.y = n.height ?? 1;
+      if (n.model === 'gush') gushes(obj, n.position, n.yaw, n.size ?? 1, n.height ?? n.size ?? 1, (X, Z, Y) => ctx.level?.world.groundHeight(X, Z, Y) ?? Y - 1);
       if (n.model === 'torchFire' && n.height !== undefined) obj.scale.y = n.height;
       small.fit(obj, n.model, Math.hypot(eye.x - x, eye.y - y, eye.z - z));
     }

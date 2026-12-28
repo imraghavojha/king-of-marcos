@@ -47,7 +47,7 @@ test('the people of mission 1 are drawn when the real stage plays the real missi
   camera.position.set(middle.position[0], middle.position[1] + 1.6, middle.position[2] + 6);
   const warnings: string[] = [], warn = console.warn; console.warn = (...a: unknown[]) => { warnings.push(a.map((x) => (x instanceof Error ? x.stack?.split('\n').slice(0, 3).join(' ') : String(x))).join(' ')); };
   const ui = nothing;
-  const ctx = { tier: 'high', scene, camera, local: null, params: new URLSearchParams('play'), ui, renderer: { backend: { isWebGPUBackend: true } }, environment: { hour: 7, wetness: 0.3 }, level: { mission: level.mission, world: session.game.world }, snapshot, previous: snapshot, alpha: 1, assets: { ensure: async () => {}, buffer: read, json: async (p: string) => JSON.parse(new TextDecoder().decode(await read(p))) } } as unknown as ClientContext;
+  const ctx = { tier: 'high', scene, camera, local: null, params: new URLSearchParams('play'), ui, renderer: { backend: { isWebGPUBackend: true, get: () => ({}) } }, environment: { hour: 7, wetness: 0.3 }, level: { mission: level.mission, world: session.game.world }, snapshot, previous: snapshot, alpha: 1, assets: { ensure: async () => {}, buffer: read, json: async (p: string) => JSON.parse(new TextDecoder().decode(await read(p))) } } as unknown as ClientContext;
   const stage = create();
   await stage.init(ctx);
   for (let i = 0; i < 30; i++) { stage.update!(1 / 60, ctx); scene.updateMatrixWorld(); }

@@ -166,10 +166,13 @@ export class Hazards {
       const pose=soldierPose(ctx,b.id[i]),at=pose?.position;
       if(!chargeAt(unit,pose?.phase??k,at?at[0]:b.x[i],at?at[1]:b.y[i],at?at[2]:b.z[i],pose?.yaw??b.yaw[i],p))continue;
       const hot=unit==='lantern'?0xffe9b8:0xff8a2c;
-      fx.emit(8,p,hot,.34+.42*k,.1,.9,2.2+2.4*k);
+      // In the dark library the raised wick gives away the charge. Keep
+      // the warning on the hand as the eye adjusts, clear of the whole room.
+      const wick=unit==='lantern' && ctx.level?.mission.id==='12-quiet-floor';
+      fx.emit(8,p,hot,wick?.12+.12*k:.34+.42*k,.1,wick?.55:.9,2.2+2.4*k);
       p[1]+=.1;
       const flame=fx.emit(4,p,0xffb452,.2+.16*k,.17,.95,2.6);flame.vel.y=.7;flame.growth=.3;
-      this.fx.light(p,hot,5+9*k,3,.08);
+      this.fx.light(p,hot,5+9*k,3,.08,false,wick?1.1+2.4*k:Infinity);
     }
   }
 

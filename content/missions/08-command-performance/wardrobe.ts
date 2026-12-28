@@ -106,7 +106,14 @@ export function manners(c: C) {
     }
     const held = v.pose[i] === 8 && a.steady[i] === HELD;
     if (!on) { if (held && (c.id !== 'page') && !NOT.includes(group)) { pose(g, i, 'join'); a.steady[i] = 0; } continue; }
-    if (!v.pose[i] && a.passive[i] === 0) { pose(g, i, 'patrol'); a.steady[i] = HELD; a.calm[i] = 1; c.act({ signal: 'men/stop' }); }
+    if (!v.pose[i] && a.passive[i] === 0) {
+      pose(g, i, 'patrol'); a.steady[i] = HELD; a.calm[i] = 1;
+      // One sound of mail settling for the file, even if they stop a tick apart.
+      if (c.counters['men/stop'] === undefined || since(c, 'men/stop') >= 0.5) {
+        c.counters['men/stop'] = c.tick;
+        c.act({ signal: 'men/stop' });
+      }
+    }
     // Whoever runs off does not kneel on the way.
     if (!v.pose[i] || v.pose[i] === FLEES) continue;
     const p = c.near([v.x[i], v.y[i], v.z[i]], 4.5), as = p && part(c, p.id);

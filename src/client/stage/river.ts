@@ -116,7 +116,12 @@ export const river = {
   },
   fireBasket(p: Part) {
     basket(p);
-    for (let i = 0; i < 6; i++) p.egg(i % 2 ? 0xff8a2a : 0xe8480f, [0.13 * Math.cos(i * 1.05), 1.28 + 0.03 * (i % 3), 0.13 * Math.sin(i * 1.05)], [0.13, 0.1, 0.13], undefined, 260);
+    // Charred ends with the glow in their cracks. Six smooth eggs of light looked like balls as soon as one stood beside it.
+    for (let i = 0; i < 13; i++) {
+      const a = i * 2.4, r = 0.05 + 0.011 * i, x = r * Math.cos(a), z = r * Math.sin(a), y = 1.14 + 0.055 * (i % 4);
+      p.fragment(i % 2 ? 0x261e1b : 0x3a2c28, [x, y, z], [0.15, 0.12, 0.14], [i, a, 0.4]);
+      p.box(i % 3 ? 0xe85a16 : 0xffa040, [x * 1.3, y + 0.035, z * 1.3], [0.03, 0.02, 0.11], [0.3 * (i % 4), -a, 0.2 * (i % 3)], 0, 190);
+    }
   },
   // A red-eared slider, twenty centimetres long. Nobody has told her.
   turtle(p: Part) {

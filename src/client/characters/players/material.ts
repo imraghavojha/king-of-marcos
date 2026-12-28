@@ -67,9 +67,9 @@ export function personMaterials(shared: Shared, person: Person, tier: TierName):
   const loose: Node = extra.z, flannel: Node = at.sub(4).abs().lessThan(0.5), printed: Node = at.sub(17).abs().lessThan(0.5), blue: Node = at.lessThan(0.5).or(at.greaterThan(17.5)).select(1, 0);
   const stripe = (x: Node, middle: number, half: number): Node => smoothstep(half + 0.03, half, x.sub(middle).abs());
   // Between the letters there is nothing, in the picture and in the shadow.
-  // A bad enough hit tears soft cloth open. The edge follows the threads, so no two tears look alike. The cloth itself shows the skin in the tear, nothing is cut out:
+  // A bad enough hit tears soft cloth open. The edge follows a soft cloud and the threads, so no two tears look alike; along the ridges of the creases it was a tangle of orange worms. The cloth itself shows the skin in the tear, nothing is cut out:
   // in a real hole one looked past the leg into an empty trouser, and a hurt knee was taken for a lost leg. See players-tears.test.ts.
-  const ragged: Node = texture(shared.folds, uv().mul(5.3)).b.mul(0.34).add(texture(shared.detail, uv().mul(9)).depth(int0).b.mul(0.12)), edge: Node = hurt.sub(ragged.add(0.4)), soft_: Node = loose.greaterThan(0.2), open: Node = smoothstep(0, 0.02, edge).mul(soft_.select(1, 0));
+  const ragged: Node = texture(shared.folds, uv().mul(3.1)).a.mul(0.34).add(texture(shared.detail, uv().mul(9)).depth(int0).b.mul(0.12)), edge: Node = hurt.sub(ragged.add(0.4)), soft_: Node = loose.greaterThan(0.2), open: Node = smoothstep(0, 0.09, edge).mul(soft_.select(1, 0));
   cloth.maskNode = printed.not().or(texture(shared.print, uv()).r.greaterThan(0.5));
   const body = bodySkin(person), bare: Node = texture(shared.skin, vec2(body.uv[0], body.uv[1])).level(3).rgb.pow(2.2).mul(vec3(...body.tint));
   cloth.colorNode = Fn(() => {
@@ -88,21 +88,24 @@ export function personMaterials(shared: Shared, person: Person, tier: TierName):
     // The skin lies deeper than the cloth, so the rim throws a shade on it.
     return mix(whole, bare.mul(smoothstep(0, 0.14, edge).mul(0.65).add(0.35)), open);
   })();
+  const cloth_ = cloth.colorNode;
   // Cloth drinks: dark and heavy up to the water, and a hand's breadth above it in tongues along the folds.
   const drunk: Node = smoothstep(0.07, -0.05, tsl.positionWorld.y.sub(soaked.x).add(folds.b.sub(0.5).mul(0.16)).add(broad.a.sub(0.5).mul(0.1))).mul(soaked.y);
-  cloth.colorNode = (cloth.colorNode as Node).mul(mix(vec3(1), vec3(0.4, 0.41, 0.43), drunk));
+  // Blood soaks in: thick and nearly black at the wound, thinner outwards until nobody can say where it ends. The blood of `surface` follows the relief it is given, and
+  // along the creases it became a tangle of red worms with sharp edges.
+  // In the tear the skin lies under it: dark all over, thicker at the rim, thinner in a few streaks along the limb, where a little skin comes through. Clean skin in it shone like a lamp.
+  const smeared: Node = smoothstep(0.35, 0.75, texture(shared.folds, uv().mul(vec2(4.2, 0.55)).add(0.21)).a).mul(0.08).add(0.92), rim: Node = smoothstep(0.12, 0, edge);
+  const soaks: Node = max(smoothstep(0.06, 0.62, hurt.mul(broad.a.mul(1.1).add(0.55))), smoothstep(0.6, 1, broad.a).mul(blood).mul(0.7)).max(smoothstep(-0.08, 0, edge).mul(soft_.select(1, 0)).mul(0.8)), stain: Node = mix(soaks, max(rim, smeared), open).clamp();
+  cloth.colorNode = Fn(() => { const c = (cloth_ as Node).toConst(); return mix(c, c.mul(mix(0.14, 0.05, open)).add(mix(vec3(0.016, 0.0013, 0.0011), vec3(0.05, 0.0032, 0.0026), open)), stain.mul(mix(0.94, 1, open))); })().mul(mix(vec3(1), vec3(0.4, 0.41, 0.43), drunk));
   cloth.roughnessNode = mix(look.y.add(weave.b.sub(0.5).mul(-0.12)), look.y.mul(0.4).add(0.08), drunk); cloth.metalnessNode = look.z; cloth.aoNode = tint.a;
   cloth.normalNode = Fn(() => {
     const slope = broad.rg.sub(0.5).mul(2).toConst();
     const n = weave.rg.sub(0.5).mul(2).mul(look.w).mul(blue.mul(-0.75).add(1)).mul(high ? 0.8 : 0.6).add(folds.rg.sub(0.5).mul(2).mul(crease).mul(loose).mul(0.3)).add(vec2(slope.x.mul(0.8).add(slope.y.mul(0.6)), slope.y.mul(0.8).sub(slope.x.mul(0.6))).mul(loose).mul(soft.mul(0.28).add(0.2))).add(loops).mul(open.mul(0.85).oneMinus()).toConst();
     return normalMap(vec3(n.mul(0.5).add(0.5), 1), vec2(faceDirection, faceDirection));
   })();
-  // In the tear blood stands at the rim, narrow, and is smeared over the skin along the limb in two or three thin streaks. All red, a bent knee still looked like the end of a leg; clean, like after a bath.
-  const smeared: Node = smoothstep(0.66, 0.74, texture(shared.folds, uv().mul(vec2(4.2, 0.55)).add(0.21)).b).mul(0.75), rim: Node = smoothstep(0.045, 0, edge).mul(0.7);
-  const stain: Node = blood.add(hurt.mul(hurt).mul(0.55)).add(smoothstep(-0.05, 0, edge).mul(soft_.select(1, 0)).mul(0.45));
-  surface(cloth, { porosity: 0.85, puddles: 0, snow: 0.35, dirt: dirt.mul(smoothstep(0.9, 0.1, packed.y).mul(1.6).add(0.55)), blood: mix(stain, max(rim, smeared), open).clamp(), height: folds.b });
+  surface(cloth, { porosity: 0.85, puddles: 0, snow: 0.35, dirt: dirt.mul(smoothstep(0.9, 0.1, packed.y).mul(1.6).add(0.55)), height: folds.b });
   // Rain makes a wall or a road shine, but woven cloth only dark: the water sits in the threads. `surface` gave a coat in the rain the gloss of plastic. Only what has been under water shines.
-  const woven: Node = varying(layer.lessThan(5).or(layer.equal(7)).or(layer.equal(10)).or(layer.equal(12)).or(layer.equal(18)).select(1, 0)); cloth.roughnessNode = max(cloth.roughnessNode as Node, woven.mul(mix(0.8, 0.4, drunk))).sub(open.mul(0.3));
+  const woven: Node = varying(layer.lessThan(5).or(layer.equal(7)).or(layer.equal(10)).or(layer.equal(12)).or(layer.equal(18)).select(1, 0)); cloth.roughnessNode = max(cloth.roughnessNode as Node, woven.mul(mix(0.8, 0.4, drunk)).mul(stain.mul(-0.3).add(1))).sub(open.mul(0.3));
 
   // ---- skin and eyes
   // Two sheets: colour and, in its alpha, where light shines through (ears) or a bad night shows (round the eyes); relief, gloss, and the roots of a beard.

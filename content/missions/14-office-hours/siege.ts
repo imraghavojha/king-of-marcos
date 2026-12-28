@@ -1,5 +1,5 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
-import type { Vec3 } from '../../../src/shared/types.ts';
+import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { launch } from '../../../src/sim/combat.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
@@ -20,7 +20,7 @@ export const engines: Action[] = ENGINES.flatMap((at, k): Action[] => [
 /** The wall of the front beside the stair: nothing rests on it, on no floor. Its middle on the third storey, and the next one 4.4 m higher. */
 const WALL: Vec3 = [-786.9, 9.3, 273.7], STOREY = 4.4;
 /** Seconds: from the horn to the arm, how long it flies, and until somebody says what now. */
-const ARM = 1, FLIGHT = 2.4, HIT = ARM + FLIGHT, SAYS = HIT + 2.6;
+const ARM = 1, FLIGHT = 2.4, HIT = ARM + FLIGHT, SAYS = HIT + 2.6, PATIENT = 7;
 const warning = { speaker: 'dhruv', line: 'That’s their horn. Get away from the window!' };
 const inside = (p: C['players'][number]) => p.health > 0 && p.position[0] < -786.5 && p.position[0] > -822 && p.position[2] > 236 && p.position[2] < 298;
 const storey = (y: number) => Math.max(2, Math.min(4, Math.floor((y + 2) / STOREY)));
@@ -30,6 +30,9 @@ function stone(c: C) {
   if (t < 0) {
     const p = c.players.find((p) => inside(p) && p.position[1] > 6.2 && p.position[1] < 19.5);
     if (!p || c.big || !quiet(c)) return;
+    // It comes when he has the front before him, so that he sees who throws and what flies. Whoever never looks there does not wait for ever.
+    mark(c, 'siege/ready');
+    if (-Math.sin(p.yaw) < 0.55 && since(c, 'siege/ready') < PATIENT) return;
     mark(c, 'siege/horn');
     n['siege/storey'] = storey(p.position[1]);
     c.act({ signal: 'siege/horn' });
@@ -55,24 +58,40 @@ function stone(c: C) {
   if (t >= SAYS && t < SAYS + 6 && !c.big && n['siege/says'] === undefined && quiet(c)) { mark(c, 'siege/says'); c.act(lines.idleSite); spoken(c, lines.idleSite); }
 }
 
-/** The two ways up behind the open stair. */
-const SIDES: Vec3[] = [[-800, 7.4, 250], [-808, 7.4, 287]];
+/** A room behind the walls in the north and one in the south, the same on every storey. No place on the stairs sees into them: measured from 48 eyes on each. */
+const SIDES: [x: number, z: number][] = [[-802, 246], [-804, 288]];
+/** Two men out of one of these rooms, on the storey that whoever has got furthest is on, so that he meets them and has not long gone. Nobody comes where somebody can see him begin. */
+function pair(c: C, k: number, units: UnitId[]) {
+  const w = host(c).world, up = c.players.filter(inside), [x, z] = SIDES[k], y = 3 + STOREY * Math.max(0, Math.min(3, Math.floor((Math.max(...up.map((p) => p.position[1])) - 2) / STOREY)));
+  const free = ([[0, 0], [1.1, 0], [-1.1, 0], [0, 1.1], [0, -1.1]] as const).map(([a, b]): Vec3 => [x + a, y, z + b]).filter((q) => !w.blocked(q[0], y + 0.15, q[2], 0.35, 1.7) && Math.abs(w.groundHeight(q[0], q[2], y + 0.6) - y) < 0.1);
+  if (free.length < units.length || up.some((p) => !w.covered(p.position[0], p.position[1] + 1.6, p.position[2], x, y + 1.5, z))) return false;
+  units.forEach((unit, n) => c.act({ spawn: { unit, at: free[n], group: 'sent', contingent: 'guild', yaw: k ? 0 : Math.PI, stays: true } }));
+  return true;
+}
 /** Seconds without anybody near, and between the pair from one side and the pair from the other. */
 const ALONE = 4, OTHER = 4, NEAR = 24;
+/** Alone he has one pair before him until he can have dealt with it. Once he has been down, no second one, and time to climb a flight between them. */
+const SOLO = 14, UP = 12;
 function pairs(c: C) {
   const n = c.counters, g = host(c), a = g.s.army, v = a.view, up = c.players.filter(inside);
-  if (c.seen || c.noise > 22) mark(c, 'siege/awake');
+  // Whoever throws stones at him knows that he is there, however quietly he came.
+  if (c.seen || c.noise > 22 || n['siege/thrown'] !== undefined) mark(c, 'siege/awake');
   if (n['siege/awake'] === undefined || !up.length) return;
-  if (n['siege/second'] !== undefined && since(c, 'siege/second') > OTHER) { const k = n['siege/second/side']; delete n['siege/second']; c.act({ send: ['levy', 'spearman'], from: SIDES[k], contingent: 'guild' }); }
+  // On these stairs one hand sends the men. With the director's bands on top they came at one man from the street, both sides and above at once.
+  if (n['siege/horn'] !== undefined) g.s.director.next = Math.max(g.s.director.next, c.tick + 150);
+  const solo = c.players.length === 1, again = solo && g.s.director.recovering > 0;
+  if (again) delete n['siege/second'];
+  if (n['siege/second'] !== undefined && since(c, 'siege/second') > (solo ? SOLO : OTHER) && !c.big) { const k = n['siege/second/side']; delete n['siege/second']; pair(c, k, ['levy', 'spearman']); }
   if (c.tick % 10) return;
   let near = g.s.acts.sends.length > 0;
   for (let i = 0; i < v.count && !near; i++) near = a.hp[i] > 0 && !v.engine[i] && !v.pose[i] && up.some((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < NEAR && Math.abs(p.position[1] - v.y[i]) < 9);
   if (near) { n['siege/last'] = c.tick; return; }
-  if (n['siege/last'] === undefined) mark(c, 'siege/last');
-  if (since(c, 'siege/last') < ALONE) return;
+  // The first ones are on their way while the stone is still in the air.
+  if (n['siege/last'] === undefined) n['siege/last'] = c.tick - (ALONE - 0.5) * 30;
+  if (since(c, 'siege/last') < (again ? UP : ALONE)) return;
   const k = (n['siege/pairs'] = (n['siege/pairs'] ?? 0) + 1) % 2;
+  if (!pair(c, k, ['levy', 'manAtArms']) && !pair(c, 1 - k, ['levy', 'manAtArms'])) return;
   n['siege/last'] = c.tick;
-  c.act({ send: ['levy', 'manAtArms'], from: SIDES[k], contingent: 'guild' });
   n['siege/second'] = c.tick; n['siege/second/side'] = 1 - k;
 }
 export function siege(c: C) {

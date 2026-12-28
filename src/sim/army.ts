@@ -1059,7 +1059,7 @@ export function armyTick(g: Game) {
       const cry = !ranged && !e && u !== U.cavalry && behind(p, x, z);
       a.hurl[i] = a.second[i] = 0;
       a.wind[i] = a.windup[i] = cry ? prep + CRY : prep;
-      if (!ranged) guard.strike = s.time + Math.round(rule.gap * easeGap(g, p) * (s.squads[p.id]?.rush ? 0.5 : 1 - 0.35 * leanOf(k)));
+      if (!ranged) guard.strike = guard.turn = s.time + Math.round(rule.gap * easeGap(g, p) * (s.squads[p.id]?.rush ? 0.5 : 1 - 0.35 * leanOf(k)));
       else if (!e) guard.shot = s.time + Math.round(between(rule.shots, p) * easeGap(g, p) * (1 - 0.3 * leanOf(k) - 0.25 * campOf(k)));
       if (ranged || cry)
         g.events.push({

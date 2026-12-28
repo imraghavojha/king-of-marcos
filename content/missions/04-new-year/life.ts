@@ -51,13 +51,13 @@ function move(c: C, i: number | undefined, name: 'attackHigh' | 'knockdown' | 'g
 
 // ---- 1. The walk under the east stand. It is Thursday, and there is a game on Saturday. So the line is painted again.
 /** Along x, from the first place to the last. It runs past both cells and ends where the team would line up. */
-export const LINE = { x: 52.4, from: -3, to: 42 };
+export const LINE = { x: 52.4, from: -2, to: 42 };
 /** He walks this far behind the place where the paint comes out. */
 export const ARM = 1.85;
 const PAINTS = 0.55, BACK = 2.1, DONE = (LINE.to - LINE.from) / PAINTS, TURNS = DONE + 8, HOME = TURNS + (LINE.to - LINE.from) / BACK, AGAIN = HOME + 4;
 export const PEG: Vec3 = bowl(LINE.x, LINE.to + 0.8, 0.9);
-/** Out of tunnel A, between the pens and round to the fence, from where a string reaches the other machine. */
-const ERRAND: P[] = [[LINE.x, -5.6], [39.5, -4.8], [29, -4], [28.5, 6]];
+/** Round the wall of tunnel A and out of it, between the pens and round to the fence, from where a string reaches the other machine. */
+const ERRAND: P[] = [[59.4, -3.6], [59.4, -5.6], [39.5, -5.6], [29, -4], [28.5, 6]];
 const painting = (t: number) => (t < DONE ? LINE.from + PAINTS * t : t < TURNS ? LINE.to : t < HOME ? LINE.to - BACK * (t - TURNS) : LINE.from);
 /** Slowly, on his own two feet. True when he is there. */
 /** `round`: on a way nobody has laid out for him he goes round a column, not through it. */
@@ -79,9 +79,9 @@ function line(c: C) {
   // He has seen better crowds go home.
   if (!show(c)) {
     const [x, , z] = local(h.position);
-    // Down the line first, and then through the door, and only outside it aside, where the trainer does not stand. Once he is in the hall he does not turn back.
-    if (x <= 45 || Math.abs(z - ERRAND[0][1]) < 0.4) mark(c, 'line/leaves');
-    stroll(c, h, n['line/leaves'] === undefined ? at(ERRAND[0]) : x < 74.6 ? bowl(75, -5.6) : bowl(76.4, -7), 2.6, true);
+    // Down the line first, round the end of the tunnel's wall, and then through the door, and only outside it aside, where the trainer does not stand. Once he is in the hall he does not turn back.
+    if (x <= 45 || Math.abs(z - ERRAND[1][1]) < 0.4) mark(c, 'line/leaves');
+    stroll(c, h, n['line/leaves'] === undefined ? at(ERRAND[x < 58.5 || z > -3 ? 0 : 1]) : x < 74.6 ? bowl(75, -5.6) : bowl(76.4, -7), 2.6, true);
     return;
   }
   if (heard(c, 'life/string')) { n['line/friend'] = c.tick; c.act({ signal: 'line/string' }); }
@@ -404,7 +404,7 @@ export const COUCH: P = [46.8, 32], PATIENTS: P[] = [[45.9, 34], [47.8, 34.2]];
 /** Out of the tunnel, round the end of the fence along the wall, and behind it: he hands the bottle over. */
 const SPONGE: P[] = [[56, 42.8], [59, 44.4], [57.6, 46], [39.2, 46], [37.4, 41.2]], BOTTLE: P = [35, 43.2];
 /** When it is over: back the way he came, and down the hall to the door like everybody else, not through its walls. */
-const LEAVES: P[] = [[39.2, 43.2], [39.2, 46], [57.6, 46], [59, 44.4], [53.6, 30], [53.6, -5.8], [76, -5.6]];
+const LEAVES: P[] = [[39.2, 43.2], [39.2, 46], [57.6, 46], [59, 44.4], [56, 30], [59.6, -3], [76, -5.6]];
 function ankles(c: C) {
   const h = c.person('trainer'), n = c.counters, men = cast(c, 'life/ankles');
   if (!h) return;

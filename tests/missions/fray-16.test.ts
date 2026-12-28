@@ -3,6 +3,7 @@ import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import { UNITS } from '../../src/shared/constants.ts';
 import { levelFor } from '../../tools/lab/level.ts';
+import { guardOf } from '../../src/sim/pressure.ts';
 import { fray } from '../../content/missions/16-first-day/fray.ts';
 
 test('a wounded man dragged behind the assault stays in sight when the rescuer lets go', async () => {
@@ -45,4 +46,15 @@ test('at the wall with four: no crossbow at anybody while one of them lies there
   if (process.env.TELL) console.log(shots);
   assert.ok(shots[0] >= 3, `${shots[0]} shots while all four stand`);
   assert.equal(shots[1], 0, `${shots[1]} shots while one lies there`);
+});
+
+test('with four: whoever has just been hit is no target of a bow for eight seconds, and the others still are', async () => {
+  const level = (await levelFor('16-first-day'))(), CREW = ['raghav', 'aadin', 'mohit', 'dhruv'] as const;
+  const g = new Game({ seed: 3, mission: level.mission.id, players: CREW.map((character, id) => ({ id, name: '', character })) }, level);
+  g.tick();
+  fray(g.runtime, undefined);
+  g.s.players[1].health -= 34;
+  fray(g.runtime, undefined);
+  assert.ok(guardOf(g, g.s.players[1]).shot >= g.s.time + 235, `${guardOf(g, g.s.players[1]).shot - g.s.time} ticks`);
+  assert.ok(guardOf(g, g.s.players[0]).shot < g.s.time + 235, 'the others too');
 });

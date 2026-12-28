@@ -144,7 +144,7 @@ function spray(name: string, count: number, puff: (own: Node) => Puff, scaled: b
   const big: Node = surfaceNoise(p.mul(0.21).add(vec2(look.z, look.z.mul(1.7)))), fine: Node = surfaceNoise(p.mul(0.55).add(vec2(look.z.mul(2.3), environment.time.mul(0.05))));
   const round: Node = p.sub(0.5).length().mul(2), torn: Node = smoothstep(1, 0.25, round.add(big.r.sub(0.5).mul(1.5)).add(fine.g.sub(0.5).mul(1.3)));
   // Water is not smoke: thrown about in a cloud of drops, the light of a fire loses most of its colour, and what is left of the evening keeps the cloud cold.
-  const warm: Node = particleLight(mix(vec3(0.24, 0.26, 0.28), vec3(0.74, 0.81, 0.88), look.y).mul(fine.g.mul(0.5).add(0.78)), { thickness: 0.5 }).toConst(), lit: Node = mix(warm, vec3(0.8, 0.96, 1.12).mul(warm.dot(vec3(0.3, 0.59, 0.11))), 0.72).add(COLD.mul(look.y.mul(0.28).add(0.08)));
+  const warm: Node = particleLight(mix(vec3(0.24, 0.26, 0.28), vec3(0.74, 0.81, 0.88), look.y).mul(fine.g.mul(0.5).add(0.78)), { thickness: 0.5 }).toConst(), lit: Node = mix(warm, vec3(0.8, 0.96, 1.12).mul(warm.dot(vec3(0.3, 0.59, 0.11))), scaled ? 0.72 : 0.2).mul(scaled ? 1 : 0.8).add((scaled ? COLD : vec3(0.1, 0.1, 0.095)).mul(look.y.mul(0.28).add(0.08)));
   // Drops let light through: with the lightning behind it a cloud of them is the brightest thing there is.
   m.colorNode = lit.add(environment.flash.rgb.mul(environment.flash.w).mul(frame.exposure).mul(look.y.mul(0.8)));
   m.opacityNode = torn.mul(look.x).mul(softEdge(0.35));
@@ -197,31 +197,56 @@ export function crest(): T.Object3D {
 const TUBE = 0.62;
 /** Way of a jet out of a hole: straight and hard at first, then it falls. In metres, for a hole as wide as a hand. */
 const flies = (t: Node): Node => vec3(0, t.mul(0.55).sub(t.mul(t).mul(1.75)), t.mul(4.6));
+/** Metres from the hole down to where it lands, and how much faster than on that way it goes so that it falls like water, whatever its size. Both by gushes(). */
+const ofJet = (name: 'deep' | 'pace', or: number): Node => tsl.uniform(or).onObjectUpdate(({ object }: { object: T.Object3D }) => (object.userData[name] as number | undefined) ?? or);
+/** Where on its way a jet of this size has fallen so far. */
+const landsAfter = (deep: number, size: number) => Math.min(2.4, (0.55 + Math.sqrt(0.3025 + (7 * Math.max(0.05, deep)) / size)) / 3.5);
+/** `most`: how large it gets. The speed must not follow a size that changes, or the whole jet jumps. */
+export function gushes(g: T.Object3D, at: readonly number[], yaw: number, size: number, most: number, ground: (x: number, z: number, y: number) => number) {
+  const kept = g.userData as { deep?: number; from?: string }, from = `${at[0].toFixed(1)} ${at[1].toFixed(1)} ${at[2].toFixed(1)}`;
+  if (kept.from !== from) {
+    kept.from = from;
+    let deep = 1;
+    // Where it lands is lower or higher than right under the hole, and that moves where it lands.
+    for (let n = 0; n < 3; n++) { const far = 4.6 * most * landsAfter(deep, most); deep = Math.max(0.1, Math.min(3, at[1] - ground(at[0] + Math.sin(yaw) * far, at[2] + Math.cos(yaw) * far, at[1]))); }
+    kept.deep = deep;
+  }
+  for (const part of g.children) { part.userData.deep = kept.deep; part.userData.pace = Math.sqrt(9.8 / (3.5 * most)); }
+}
 let core: T.BufferGeometry | undefined, coreLook: T.MeshStandardNodeMaterial | undefined, jetGeometry: T.Mesh | undefined;
-/** Water under pressure out of a hole: a white rope that frays, the cloud round it, and where it lands. */
+/** Water under pressure out of a hole: a rope that frays, drops beside it that fall as fast, and spray only where it lands. */
 export function gush(): T.Object3D {
-  const g = new T.Group();
+  const g = new T.Group(), deep = ofJet('deep', 1), pace = ofJet('pace', 1.7);
+  const last: Node = deep.div(wide).mul(7).add(0.3025).sqrt().add(0.55).div(3.5).min(2.4);
   if (!core) {
     const round = 10, rows = 26, at: number[] = [], still: number[] = [], tint: number[] = [], index: number[] = [];
     for (let j = 0; j <= rows; j++) for (let i = 0; i <= round; i++) {
       const t = (j / rows) * TUBE, w = (i / round) * 2 * PI, r = 0.13 + 0.17 * (t / TUBE);
-      at.push(t, w, 0); still.push(Math.cos(w) * r, 0.55 * t - 1.75 * t * t + Math.sin(w) * r, 4.6 * t); const pale = 0.62 + 0.14 * Math.sin(i * 5 + j * 1.3); tint.push(pale, pale * 0.96, pale * 0.88);
+      at.push(j / rows, w, 0); still.push(Math.cos(w) * r, 0.55 * t - 1.75 * t * t + Math.sin(w) * r, 4.6 * t); const pale = 0.62 + 0.14 * Math.sin(i * 5 + j * 1.3); tint.push(pale, pale * 0.96, pale * 0.88);
     }
     for (let j = 0; j < rows; j++) for (let i = 0; i < round; i++) { const a = j * (round + 1) + i, c = a + round + 1; index.push(a, a + 1, c, a + 1, c + 1, c); }
     core = new T.BufferGeometry(); core.setIndex(index); core.setAttribute('position', new T.Float32BufferAttribute(still, 3)); core.setAttribute('at', new T.Float32BufferAttribute(at, 3)); core.setAttribute('color', new T.Float32BufferAttribute(tint, 3)); core.computeVertexNormals();
-    const m = (coreLook = new T.MeshStandardNodeMaterial()), P: Node = attribute('at', 'vec3'), t: Node = P.x, w: Node = P.y, now: Node = environment.time; m.name = 'gush';
-    const rope = (time: Node): Node => { const n: Node = surfaceNoise(vec2(w.mul(0.159 * 0.5), t.mul(0.55).sub(time.mul(0.55)))).level(0), r: Node = t.div(TUBE).mul(0.03).add(0.075).mul(n.r.sub(0.5).mul(1.9).add(n.g.sub(0.5).mul(2.2)).add(1).max(0.3)).mul(t.div(TUBE).smoothstep(0.55, 1).oneMinus()); return flies(t).add(vec3(w.cos().mul(r), w.sin().mul(r), 0)); };
+    const m = (coreLook = new T.MeshStandardNodeMaterial({ side: T.DoubleSide, alphaTest: 0.5 })), P: Node = attribute('at', 'vec3'), u: Node = P.x, w: Node = P.y, now: Node = environment.time; m.name = 'gush';
+    const rope = (time: Node): Node => {
+      const t: Node = u.mul(last), n: Node = surfaceNoise(vec2(w.mul(0.159 * 0.5), t.sub(time.mul(pace)).mul(0.55))).level(0);
+      const r: Node = u.mul(0.05).add(0.08).mul(n.r.sub(0.5).mul(1.9).add(n.g.sub(0.5).mul(2.2)).mul(u.mul(0.8).add(0.5)).add(1).max(0.25)).mul(u.smoothstep(0.86, 1).mul(0.6).oneMinus());
+      return flies(t).add(vec3(w.cos().mul(r), w.sin().mul(r), 0));
+    };
     m.positionNode = moving(rope(now), rope(environment.timePrevious));
-    const on: Node = varying(vec2(w.mul(0.159), t)), streak: Node = surfaceNoise(vec2(on.x.mul(2), on.y.mul(0.5).sub(now.mul(0.6)))).g;
-    m.colorNode = mix(vec3(0.1, 0.105, 0.105), vec3(0.66, 0.71, 0.75), streak.smoothstep(0.38, 0.6)); m.roughnessNode = float(0.7);
+    // River water is dark. Only where it tears is it white, and it tears more the further it has come.
+    const on: Node = varying(vec3(w.mul(0.159), u.mul(last), u)), streak: Node = surfaceNoise(vec2(on.x.mul(3), on.y.mul(0.8).sub(now.mul(pace).mul(0.8)))).g;
+    m.colorNode = mix(mix(vec3(0.05, 0.055, 0.052), vec3(0.2, 0.215, 0.215), wide.smoothstep(0.35, 0.8)), vec3(0.46, 0.49, 0.5), streak.add(on.z.mul(0.2)).smoothstep(0.4, 0.74));
+    // From a third of the way on it comes apart into threads and drops. Whole to the end it was a rope.
+    m.opacityNode = surfaceNoise(vec2(on.x.mul(2).add(0.37), on.y.mul(0.9).sub(now.mul(pace).mul(0.9)))).r.add(on.z.smoothstep(mix(float(0.2), float(-0.25), wide.smoothstep(0.35, 0.8)), 0.95).oneMinus().mul(0.6)); m.roughnessNode = mix(float(0.22), float(0.6), streak);
   }
   const rope = new T.Mesh(core, coreLook); rope.frustumCulled = false; rope.receiveShadow = true; g.add(rope);
   if (low) { g.add(few('spume', [[0, -0.9, 4.5, 1.3], [0.3, -0.7, 3.8, 0.9]])); return g; }
-  jetGeometry ??= spray('gush spray', 150, (own) => {
-    const lands: Node = own.x.greaterThan(0.7), life: Node = lands.select(0.55, 0.98), clock: Node = environment.time.div(life).add(own.y), age: Node = fract(clock), turn: Node = floor(clock).add(own.z.mul(23)), a = chance(turn, 1), b = chance(turn, 2), c = chance(turn, 3), t: Node = age.mul(life);
-    const along: Node = flies(t).add(vec3(a.sub(0.5), b.sub(0.5), 0).mul(t.mul(0.62).add(0.1)));
-    const burst: Node = flies(float(0.92)).add(vec3(a.sub(0.5).mul(2.6).mul(t.mul(1.6).add(0.3)), t.mul(b.mul(2.4).add(1.1)).sub(t.mul(t).mul(3.4)), c.mul(3).sub(0.5).mul(t)));
-    return { at: lands.select(burst, along), size: lands.select(age.mul(1).add(0.45), t.mul(0.55).add(0.24)), alpha: age.mul(9).clamp().mul(lands.select(age.oneMinus(), age.oneMinus().mul(0.8).add(0.1))).mul(0.95), tone: lands.select(b.mul(0.4).add(0.6), 1), seed: a };
+  jetGeometry ??= spray('gush spray', 130, (own) => {
+    // All sizes here are metres in the world. They were as large on a jet of thirty centimetres as on one of three metres, and that was a bank of smoke.
+    const lands: Node = own.x.greaterThan(0.45), big: Node = wide.clamp(0.3, 1.4), life: Node = lands.select(big.mul(0.22).add(0.26), last.div(pace)), clock: Node = environment.time.div(life).add(own.y), age: Node = fract(clock), turn: Node = floor(clock).add(own.z.mul(23)), a = chance(turn, 1), b = chance(turn, 2), c = chance(turn, 3), t: Node = age.mul(life);
+    const along: Node = flies(age.mul(last)).add(vec3(a.sub(0.5), b.sub(0.62), 0).mul(age.mul(0.34).add(0.1)));
+    const burst: Node = flies(last).add(vec3(a.sub(0.5).mul(t.mul(4.2).add(0.2)).mul(big), t.mul(b.mul(1.5).add(0.7)).mul(big.add(0.5)).sub(t.mul(t).mul(4.9)).add(0.03), c.mul(2.8).sub(0.8).mul(t).mul(big)).div(wide));
+    return { at: lands.select(burst, along), size: lands.select(age.mul(0.24).add(0.07).mul(big.add(0.25)), b.mul(0.035).add(0.025).mul(big.add(0.7))), tall: lands.select(1, 2.6), alpha: age.mul(12).clamp().mul(lands.select(age.oneMinus().mul(0.42), 0.6)), tone: lands.select(b.mul(0.3).add(0.25), 0.45), seed: a };
   }, false);
   g.add(jetGeometry.clone());
   return g;

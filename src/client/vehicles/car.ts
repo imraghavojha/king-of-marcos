@@ -20,6 +20,8 @@ const was = {} as Chassis, is = {} as Chassis, TREADS = ['treadFL', 'treadFR', '
 /** The model counts its wheels FL FR RL RR, the picture has its own list. */
 const wheelOf = (hub: Wheel): number => (hub.center[2] < 0 ? 0 : 2) + (hub.center[0] < 0 ? 0 : 1);
 
+/** Share of its travel a wheel may use each way in the picture. With half of it the body leaned two degrees in the hardest bend. */
+const PLAY = 0.68;
 /** The driver has the wheel to hold on to. */
 const HOLDS = 0.75;
 
@@ -45,6 +47,7 @@ export class Car {
   /** Seconds each window stays down, and how far down it is. */
   private readonly winding: number[]; private readonly wound: number[];
   private riders: readonly number[] | null = null; private readonly held: number[];
+  /** How hard a kerb or a hole has just thrown it, 0 to 1, for what lies loose on it. */ bumped = 0; /** What the bend pulls it to its own right, m/s². */ across = 0; /** Height of the ground under each wheel in the last picture. */ private readonly under: number[] = []; private rough = 0;
   private readonly lastVelocity = new THREE.Vector3(); private yaw = 0; private yawRate = 0; /** What pushes it, m/s², smoothed. */ readonly push = new THREE.Vector3(); private fresh = true; /** Metres a second up or down, for a landing. */ private falls = 0; private wiper = 0; private blink = 0; private gas = 0; private nextDent = 0;
   private readonly pool: Pool; private readonly finish: Finish; private readonly plate: number; private readonly parts: THREE.Matrix4[]; private readonly wheelSpin: number[]; private readonly locked: number[];
   /** Its rear wheels stand still while it moves. */ handbrake = false;
@@ -166,7 +169,7 @@ export class Car {
   jolt(across: number, along: number): void { this.wake();
     if (this.tyres || this.kind === 'glassBoat') return;
     this.jarred = Math.max(this.jarred, Math.min(1, Math.hypot(across, along) / 6));
-    const [, , lean, dip] = RIDE[this.kind]!; this.lateral.speed += clamp(across, -9, 9) * lean * (this.kind === 'bus' ? 7 : 12); this.dive.speed += clamp(along, -9, 9) * dip * 24;
+    const [, , lean, dip] = RIDE[this.kind]!; this.lateral.speed += clamp(across, -9, 9) * lean * (this.kind === 'bus' ? 5.7 : 8.2); this.dive.speed += clamp(along, -9, 9) * dip * 14.5;
   }
   puncture(i: number): void { this.wake(); if (!this.tyres) this.flat[i] = 1; }
   toLocal(point: THREE.Vector3): THREE.Vector3 { return point.applyMatrix4(m.copy(this.body).invert()); }
@@ -190,7 +193,7 @@ export class Car {
       this.push.lerp(v, 1 - Math.exp(-dt * 14));
       let turn = yaw - this.yaw; turn -= Math.round(turn / (2 * Math.PI)) * 2 * Math.PI; this.yaw = yaw; this.yawRate = ease(this.yawRate, clamp(turn / dt, -3, 3), 10, dt);
     }
-    const along = this.push.dot(this.forward), across = -this.yawRate * this.speed;
+    const along = this.push.dot(this.forward), across = this.across = -this.yawRate * this.speed; this.bumped = jumped ? 0 : Math.max(0, this.bumped - dt * 5);
     this.throttle = ease(this.throttle, clamp(along / 6, 0, 1), 5, dt); this.braking = along * Math.sign(this.speed) < -4 && Math.abs(this.speed) > 0.6 || (this.occupied && Math.abs(this.speed) < 0.4);
     // A trunk is heavier than its neck of a waist: it comes a moment after the car, swings a little past, and the belt holds it.
     if (jumped || to.held !== undefined) this.swayed.at = this.swayed.speed = this.nods.at = this.nods.speed = 0;
@@ -215,7 +218,8 @@ export class Car {
       if (jumped) for (const s of [this.heave, this.dive, this.lateral]) s.at = s.speed = 0;
       if (!flies && sinks < -5 && velocity.y > sinks * 0.5) { this.heave.speed = Math.max(-3.4, sinks * 0.24); this.dive.speed -= 0.7; }
       this.heave.step(flies ? 0.07 : -this.laden, hz, this.cabAge < 0.5 ? 0.45 : damping, dt); this.heave.at = clamp(this.heave.at, -0.2, 0.12);
-      this.dive.step(flies ? 0 : clamp(along, -14, 12) * dip, hz, damping, dt); this.lateral.step(flies ? 0 : clamp(across, -12, 12) * lean, hz, damping, dt);
+      // Men stand on it here, and their feet are where the simulation says: it leans less than when somebody drives it.
+      this.dive.step(flies ? 0 : clamp(along, -14, 12) * dip * 0.6, hz, damping, dt); this.lateral.step(flies ? 0 : clamp(across, -12, 12) * lean * 0.7, hz, damping, dt);
     } else if (this.kind === 'glassBoat') {
       const t = around.time, loose = 0.4 + Math.min(1, Math.abs(this.speed) / 5) * 0.6;
       this.heave.at = Math.sin(t * 1.05 + this.id) * 0.018 * loose; this.dive.step(clamp(along, -4, 4) * -dip * 3 - Math.abs(this.speed) * 0.0022, hz, damping, dt); this.lateral.step(clamp(across, -4, 4) * lean, hz, damping, dt);
@@ -232,7 +236,8 @@ export class Car {
       this.grounded = air < hub.length;
       // The simulation puts it on a kerb in one step. Wheels do that; the body stays where it is and comes after them on its springs.
       this.climbs = Math.max(0, (this.speed * dt * 2 * nose) / spec.wheelbase);
-      if (!jumped) this.heave.at -= this.step(base);
+      if (!jumped) { this.heave.at -= this.step(base); this.kerbs(hub, base, dt); }
+      for (let i = 0; i < hub.length; i++) this.under[i] = base + this.drop[i];
       const span = spec.wheelbase, track = Math.max(0.3, Math.abs(hub[0].center[0]) * 2), flying = !this.grounded;
       const sunk = this.flat.reduce((a, b) => a + b, 0) / Math.max(1, hub.length) * 0.095;
       if (jumped) { this.heave.at = high; this.heave.speed = 0; this.pitch.at = Math.atan((2 * nose) / span); this.roll.at = hub.length > 2 ? Math.atan((2 * tilt) / track) : 0; this.pitch.speed = this.roll.speed = 0; }
@@ -255,9 +260,25 @@ export class Car {
   /** Share of its dip and lean that the springs have room for. A body that is heavy presses its wheels to the road and stops against its springs, softly:
    * without this the tail rose so far under the brake that both rear tyres hung a hand above the road, and the inner ones in a bend. */
   private reach(hub: Wheel[]): number {
-    const room = hub[0].travel * 0.5, long = Math.abs(hub[0].center[2]), wide = Math.abs(hub[0].center[0]);
+    const room = hub[0].travel * (hub.length > 2 ? PLAY : 0.5), long = Math.abs(hub[0].center[2]), wide = Math.abs(hub[0].center[0]);
     const uses = (Math.abs(this.dive.at) * long + Math.abs(this.lateral.at) * wide) / room, fits = 1 / Math.cbrt(1 + uses * uses * uses);
     return fits + (1 - fits) * Math.max(this.jarred, this.aloft);
+  }
+
+  /** Each wheel that runs up or down a step pushes its own corner of the body: a kerb taken aslant throws it to one side and then to the other. A slope does
+   * the same thing slowly, and that is no blow. Fast on any road it never lies quite still either. */
+  private kerbs(hub: Wheel[], base: number, dt: number): void {
+    if (!this.grounded || dt <= 0) return;
+    const fast = Math.abs(this.speed), slope = 0.028 + 0.2 * fast * dt, hard = Math.min(1.7, 0.5 + fast * 0.09);
+    for (let i = 0; i < hub.length; i++) {
+      const up = base + this.drop[i] - this.under[i], c = hub[i].center;
+      if (!(Math.abs(up) > slope && Math.abs(up) < 0.45)) continue;
+      const push = clamp(up, -0.2, 0.2) * hard;
+      this.heave.speed += push * 1.5; this.pitch.speed -= push * Math.sign(c[2]) * 2.2; if (hub.length > 2) this.roll.speed += push * Math.sign(c[0]) * 3.6;
+      this.bumped = Math.min(1, this.bumped + Math.abs(push) * 4);
+    }
+    this.rough += fast * dt; const shakes = Math.min(1, fast / 16) * dt * (hub.length > 2 ? 1 : 0);
+    this.heave.speed += (Math.sin(this.rough * 1.9) + Math.sin(this.rough * 3.1 + 1)) * 0.22 * shakes; this.roll.speed += (Math.sin(this.rough * 1.3 + 2) + Math.sin(this.rough * 2.3)) * 0.3 * shakes;
   }
 
   /** What no brake can do in one step is a blow: the car stands and the weight goes on. The nose goes down and the tail comes up, or it is tipped over
@@ -302,7 +323,7 @@ export class Car {
   private bottom(hub: Wheel[], base: number, share: number): void {
     let up = 0, nose = 0, tilt = 0;
     for (let i = 0; i < hub.length; i++) {
-      const [x, y, z] = hub[i].center, p = v.set(x, y, z).applyMatrix4(this.body), short = base + this.drop[i] + hub[i].radius - this.flat[i] * 0.085 - p.y - hub[i].travel * 0.5;
+      const [x, y, z] = hub[i].center, p = v.set(x, y, z).applyMatrix4(this.body), short = base + this.drop[i] + hub[i].radius - this.flat[i] * 0.085 - p.y - hub[i].travel * (hub.length > 2 ? PLAY : 0.5);
       if (short <= 0.005 || short > 0.5) continue;
       up += short / hub.length * 1.5; nose -= short * Math.sign(z) / this.spec.wheelbase * 0.6; if (hub.length > 2) tilt += short * Math.sign(x) / (Math.abs(x) * 4) * 0.6;
     }
@@ -372,7 +393,7 @@ export class Car {
     this.turned[k] += change * Math.min(1, dt * 30);
     // Keep the tyre on the ground as far as the suspension lets it.
     v.fromArray(p.pivot).applyMatrix4(this.body);
-    const lift = this.tyres && this.leaning > 0.6 ? -hub.travel * 0.4 : clamp(base + this.drop[k] + hub.radius - this.flat[k] * 0.085 * hub.radius / 0.35 - v.y, -hub.travel * 0.55, this.tyres ? Math.max(0.12, hub.travel * 0.5) : hub.travel * 0.5);
+    const free = to.held === undefined && this.wheels.length > 2, lift = this.tyres && this.leaning > 0.6 ? -hub.travel * 0.4 : clamp(base + this.drop[k] + hub.radius - this.flat[k] * 0.085 * hub.radius / 0.35 - v.y, -hub.travel * (free ? PLAY + 0.05 : 0.55), this.tyres ? Math.max(0.12, hub.travel * 0.5) : hub.travel * (free ? PLAY : 0.5));
     if (fork >= 0) { out.copy(this.parts[fork]).multiply(m.makeTranslation(p.pivot[0], p.pivot[1] + lift * 0.4, p.pivot[2])); }
     else { out.copy(this.body).multiply(m.makeTranslation(p.pivot[0], p.pivot[1] + lift, p.pivot[2])); if (hub.steers) out.multiply(m.makeRotationAxis(Y, -lock)); }
     out.multiply(m.makeRotationX(this.turned[k])).multiply(m.makeTranslation(-p.pivot[0], -p.pivot[1], -p.pivot[2]));

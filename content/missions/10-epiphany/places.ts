@@ -139,7 +139,7 @@ const west = (d: number, y: number): Vec3 => [-169.95 + 0.137 * d, y, 717.3 + 0.
 export const DOOR: Vec3 = west(0.72, -24.2);
 export const BOARDS: Vec3 = [-166.1, -24.1, 723.35];
 /** Where one stands to open it. */
-export const SILL: Vec3 = [-170.9, -25.34, 718.1];
+export const SILL: Vec3 = [-171.35, -25.34, 717.1];
 export const structures: CompiledBuilding[] = [{
   id: 130010, name: 'Waiting room', hero: false, enterable: false, min: [-171, -25.4, 716.5], max: [-164.5, -21.2, 724.5],
   panels: [

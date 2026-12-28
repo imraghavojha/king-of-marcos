@@ -155,8 +155,11 @@ export const business = {
       const x = (j - 2) * 0.61,
         c = [blue, 0x95372e, 0x758289, 0x39443e, 0xc3a067][j];
       p.ring(steel, [x, 1.847, 0], 0.083, 0.126);
-      p.box(c, [x, 1.407, 0], [0.434, 0.69, 0.167], undefined, 0.065);
-      p.egg(c, [x, 1.695, 0.06], [0.35, 0.27, 0.274]);
+      // Padded, in five rolls with a seam between them, and a hood that hangs down behind the collar. One round box with a ball on it looked like a toy.
+      for (let q = 0; q < 5; q++) p.box(c, [x, 1.128 + q * 0.139, 0], [0.42 + 0.018 * Math.sin(q * 2.3 + j), 0.146, 0.158 + 0.012 * (q % 2)], undefined, 0.055);
+      p.box(c, [x, 1.752, -0.01], [0.23, 0.085, 0.15], [0.12, 0, 0], 0.036);
+      p.egg(c, [x, 1.688, -0.075], [0.3, 0.2, 0.13], [0.25, 0, 0]);
+      p.box(tar, [x, 1.748, 0.012], [0.165, 0.092, 0.115], [0.12, 0, 0], 0.03);
       p.box(tar, [x, 1.42, 0.086], [0.01, 0.637, 0.012]);
       for (const s of sides) {
         p.rod(oak, [x, 1.793, 0], [x + 0.236 * s, 1.692, 0], 0.026);

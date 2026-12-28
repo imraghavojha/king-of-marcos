@@ -78,5 +78,5 @@ export const voices: Voices = {
   // On the roof whoever has the wounded in his hands says how the rope is held.
   surgeon: ['hand*', 'bearer*', 'friend/*'],
   'You coming in? She’s about to start.': 'late',
-  'Is anybody sitting here?': 'stranger',
+  'Is anybody sitting here?': 'late',
 };

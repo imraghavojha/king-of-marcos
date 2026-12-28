@@ -7,6 +7,7 @@ import type { Frame } from '../score.ts';
 // or begins again at a checkpoint sees the same truck as everybody else.
 type Car = Frame['s']['vehicles'][number];
 export interface Bolted { at(x: number, y: number, z: number): Vec3; yaw: number; pitch: number; roll: number }
+const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), ONE = new T.Vector3(1, 1, 1);
 /**
  * What lies on a car goes with the car as it is drawn: between two ticks, with its springs, uphill and in the air. Counted from the last
@@ -41,6 +42,30 @@ export function worn(f: Frame, car: Car, on: Bolted) {
   // It comes down on all four, and on what hangs under it.
   if (f.recent('garage/lands', 1.5)) for (const x of [-0.8, 0.8]) f.put('belly' + x, 'sparks', on.at(x, 0.1, x > 0 ? 1.9 : -1.7), { yaw: on.yaw, size: 2 });
 }
+/** What stands on the bed rocks by itself, each a little after the truck: the taller the pile, the more. Radians and metres, only for the eye. */
+export interface Load { /** Top to the right, and top to the tail. */ side: number; back: number; /** Metres off the boards. */ up: number }
+const rocks = { t: 0, a: 0, va: 0, b: 0, vb: 0, up: 0, vu: 0, was: 0 };
+export function rocking(f: Frame, car: Car): Load {
+  const body = drawn.car(car.id), dt = f.t - rocks.t, out = { side: rocks.a, back: rocks.b, up: rocks.up };
+  if (dt <= 0) return out;
+  rocks.t = f.t;
+  if (dt > 0.3 || !body) { rocks.a = rocks.va = rocks.b = rocks.vb = rocks.up = rocks.vu = 0; return { side: 0, back: 0, up: 0 }; }
+  const right = clamp(body.across * 0.0085, -0.13, 0.13), back = clamp(body.push.dot(body.forward) * 0.0075, -0.12, 0.08), n = Math.ceil(dt / 0.01), h = dt / n;
+  // A kerb throws everything up, once for each wheel that takes it.
+  if (body.bumped > rocks.was + 0.05) { const hit = body.bumped - rocks.was; rocks.vu = Math.max(rocks.vu, 0.35 + hit * 0.9); rocks.va += (Math.sin(f.t * 71) > 0 ? 1 : -1) * hit * 0.5; rocks.vb += hit * 0.35; }
+  rocks.was = body.bumped;
+  for (let i = 0; i < n; i++) {
+    // 1.9 times a second, and quiet after three or four swings: straps hold it.
+    rocks.va += ((right - rocks.a) * 142 - rocks.va * 4.6) * h; rocks.a += rocks.va * h;
+    rocks.vb += ((back - rocks.b) * 142 - rocks.vb * 4.6) * h; rocks.b += rocks.vb * h;
+    if (rocks.up > 0 || rocks.vu > 0) { rocks.vu -= 9.81 * h; rocks.up += rocks.vu * h; if (rocks.up <= 0) { rocks.up = 0; rocks.vu = rocks.vu < -0.5 ? rocks.vu * -0.3 : 0; } }
+  }
+  rocks.a = clamp(rocks.a, -0.17, 0.17); rocks.b = clamp(rocks.b, -0.15, 0.15);
+  return { side: rocks.a, back: rocks.b, up: rocks.up };
+}
+/** The same lean for something that is turned by `turn` on the bed: which way it tips is a matter of the truck and not of its own front. */
+export const tipped = (load: Load, share: number, turn = 0) => ({ pitch: (load.back * Math.cos(turn) + load.side * Math.sin(turn)) * share, roll: (load.back * Math.sin(turn) - load.side * Math.cos(turn)) * share });
+
 /** Metres to the right that whatever is loose on the bed has slid by now. It comes back with the next bend. */
 export function slides(f: Frame, car: Car, yaw: number) {
   const dt = f.t - slid.t;

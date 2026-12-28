@@ -1,5 +1,6 @@
 import type { ClientContext } from '../core/context.ts';
 import type { Army } from '../characters/army/index.ts';
+import { seated } from '../core/leaves.ts';
 import type { SoldierView, Vec3 } from '../../shared/types.ts';
 import { toWorld } from '../../shared/course.ts';
 import { ANIMS, UNITS } from '../../shared/constants.ts';
@@ -184,6 +185,7 @@ export class Stand {
     this.army = army;
   }
   reset() {
+    seated(null);
     this.army?.reset();
     this.bowl?.reset();
     this.changed.fill(-99);
@@ -266,7 +268,7 @@ export class Stand {
     }
     else if (ringGone < 0) n = this.dragging(n, t, f);
     n = this.colours(n, t, f, ctx);
-    v.count = n;
+    v.count = n; seated(v);
     this.extra.snapshot = { ...f.s, soldiers: v, birds: [], vehicles: [], smoke: [] };
     this.extra.previous = this.extra.snapshot;
     this.extra.local = ctx.local; this.extra.film = ctx.film; // The player and a film, too: a copy from the time of loading knows neither, and nobody would go out of the lens's way.

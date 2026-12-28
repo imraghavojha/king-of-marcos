@@ -26,11 +26,11 @@ function model(draw){
   const result=mergeGeometries(parts);
   parts.forEach(p=>p.dispose());return result;
 }
-function chair(kind){
+function chair(kind,cloth=wine){
   return model(({box,soft,pipe})=>{
     const lab=kind==='lab',frame=kind==='oak'?oak:steel;
-    soft(wine,0,.452,0,.453,.077,.441,.033);
-    soft(lab?ink:wine,0,.721,.206,.434,.369,.064,.03,.115);
+    soft(cloth,0,.452,0,.453,.077,.441,.033);
+    soft(lab?ink:cloth,0,.721,.206,.434,.369,.064,.03,.115);
     for(const s of [-1,1]){
       pipe(frame,.018,[s*.206,.38,.164],[s*.206,.87,.227]);
       if(!lab)for(const k of [-1,1])pipe(frame,.02,[s*.21,.018,k*.209],[s*.18,.427,k*.153]);
@@ -45,12 +45,12 @@ function chair(kind){
     }
   });
 }
-function terminal(){
+function terminal(glass){
   return model(({box,soft,pipe})=>{
     soft(ink,0,.762,0,.242,.025,.164,.011);
     box(steel,0,.877,0,.077,.237,.042);
     soft(ink,0,1.073,0,.56,.344,.039,.016,-.081);
-    box(0x43596c,0,1.075,.023,.529,.303,.008,-.081);
+    box(glass,0,1.075,.023,.529,.303,.008,-.081);
     box(0xc9c9c0,0,.917,.014,.038,.007,.006);
     soft(ink,0,.769,.263,.404,.024,.142,.009);
     for(let i=0;i<5;i++)box(steel,0,.782,.215+i*.024,.372,.005,.007);
@@ -129,6 +129,9 @@ function finishes(root,info,fixtures){
 }
 export function dress(root,ctx,info,fixtures){
   const batches=finishes(root,info,fixtures);
+  // Power has been out in the scriptorium for days. The monitor front
+  // reflects its surroundings as dark glass, with no blue of its own.
+  const quiet=info.slug==='alkek', upholstery=quiet?0x604344:wine;
   const mural=info.slug==='alkek'?frieze(root):null;
   posters(root,info.slug);  const signPower=signs(root,info,fixtures);
   const types=new Map(),dummy=new T.Object3D();
@@ -154,7 +157,7 @@ export function dress(root,ctx,info,fixtures){
     }else if(style==='banquet'){
       for(let i=0;i<count;i++){
         const a=i*2*Math.PI/count;
-        add('red',id,x+1.28*Math.sin(a),y-1.28*Math.cos(a),z,a,()=>chair('red'));
+        add('red',id,x+1.28*Math.sin(a),y-1.28*Math.cos(a),z,a,()=>chair('red',upholstery));
       }
     }else{
       if(!count)continue;
@@ -172,12 +175,12 @@ export function dress(root,ctx,info,fixtures){
         soft(0x45566f,.04,.945,.042,.34,.12,.18,.052);
         for(const k of [-1,1])soft(0x45566f,k*.209,.65,.05,.147,.61,.13,.064,.19,0,.12*k);
       }));
-      add('lip',id,x,y,z,0,()=>model(({soft})=>soft(oak,0,.717,0,1,.06,1,.019)),w,d);
+      add('lip',id,x,y,z,0,()=>model(({soft})=>soft(quiet?0x815e3b:oak,0,.717,0,1,.06,1,.019)),w,d);
       for(const s of [-1,1])for(let i=0;i<count;i++){
         const u=x+w*((i+.5)/count-.5),v=y-s*(d/2+.306),a=s>0?0:Math.PI;
         const kind=pc?'lab':'oak';
-        add(kind,id,u,v,z,a+Math.sin(id+i+s)*.115,()=>chair(kind));
-        if(pc)add('monitor',id,u,y-s*.165,z,a,terminal);
+        add(kind,id,u,v,z,a+Math.sin(id+i+s)*.115,()=>chair(kind,upholstery));
+        if(pc)add('monitor',id,u,y-s*.165,z,a,()=>terminal(quiet?0x19191a:0x43596c));
       }
     }
   }

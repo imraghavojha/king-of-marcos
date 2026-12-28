@@ -8,10 +8,20 @@ import type { Node } from './tsl.ts';
 // Mixed material groups and occlusion queries need the full traversal.
 export function filterPasses(renderer: THREE.WebGPURenderer, scene: THREE.Scene, main: THREE.Camera, screen: () => Pick<Screen, 'opaque' | 'over'> | null) {
   const overList = new OverList(), prepared = new WeakSet<THREE.Object3D>();
+  const shadowPrepared = new WeakSet<THREE.Object3D>();
   const pipeline = renderer.drawingPipeline, cull = pipeline.isCulled;
   pipeline.isCulled = function (o, camera) {
+    // Empty rubble batches can have trimming callbacks but never acquire
+    // instances in a draw. Keep the initial upload for each kind of pass.
+    if (o.userData.trimDebris && (o as THREE.InstancedMesh).count === 0 && !(o as Node).occlusionTest) {
+      const warm = overList.collecting && camera === main ? prepared
+        : (scene.overrideMaterial as Node)?.isShadowPassMaterial && renderer.getRenderObjectFunction() ? shadowPrepared : null;
+      if (warm?.has(o)) return true;
+      warm?.add(o);
+    }
     // Vehicle shadow batches have instances only for an orthographic lens.
-    if (overList.collecting && camera === main && o.userData.sunOnly && (camera as THREE.PerspectiveCamera).isPerspectiveCamera) return true;
+    if (o.userData.sunOnly && (camera as THREE.PerspectiveCamera).isPerspectiveCamera &&
+        ((overList.collecting && camera === main) || (scene.overrideMaterial as Node)?.isShadowPassMaterial)) return true;
     // The WebGPU backend checks the instance count only after updating every
     // binding. Keep the first submission to warm its pipeline and buffers.
     // A camera-dependent batch can still fill itself in onBeforeRender.

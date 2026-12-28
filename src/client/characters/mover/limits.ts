@@ -16,6 +16,21 @@ function constrain(q: Flat, i: number, base: Flat, radians: number) {
   return true;
 }
 
+/** The short way from where a joint was to where it shall be can lead through the angles it may not take: then every picture takes it to
+ * that edge and is put back, and the arm stays there, up and behind the shoulder. It goes back the way it can go, past its rest;
+ * but only to a place well inside of its limits (`least`): beside the edge he would swing to and fro. */
+function round(q: Flat, i: number, base: Flat, up: Flat, radians: number, least: number) {
+  qinvmul(was, 0, up, 0, base, 0); qinvmul(shall, 0, up, 0, q, i);
+  const dot = (base[0]*q[i]+base[1]*q[i+1]+base[2]*q[i+2]+base[3]*q[i+3])*(was[3] < 0 ? -1 : 1)*(shall[3] < 0 ? -1 : 1);
+  if (dot >= 0 || Math.abs(shall[3]) < least) return false;
+  const all = Math.acos(Math.max(-1,dot)), t = Math.min(1,radians/all), n = Math.sin(all);
+  if (n < 1e-4) return false;
+  const a = Math.sin((1-t)*all)/n*(was[3] < 0 ? -1 : 1), b = Math.sin(t*all)/n*(shall[3] < 0 ? -1 : 1);
+  for (let k = 0; k < 4; k++) q[i+k] = base[k]*a+q[i+k]*b;
+  return true;
+}
+const was = new Float32Array(4), shall = new Float32Array(4), above = new Float32Array(4);
+
 export class Limits {
   private previous = new Float32Array(112);
   private yaw = 0;
@@ -43,7 +58,9 @@ export class Limits {
       rig.joint(pose, j);
       if (this.ready) {
         qmul(from, 0, turn, 0, this.previous, i);
-        if (constrain(q, i, from, halfRad*(j ? rates[j]*dt*(j < 20 ? .85 : .985) : Math.min(14.75,dt*440)))) {
+        const most = halfRad*(j ? rates[j]*dt*(j < 20 ? .85 : .985) : Math.min(14.75,dt*440));
+        if (j) for (let k = 0, p = rig.parent[j]*4; k < 4; k++) above[k] = q[p+k];
+        if (j && round(q, i, from, above, most, Math.cos((degrees[j]-30)*halfRad)) || constrain(q, i, from, most)) {
           rig.place(pose, j, q, i);
           if (j) constrain(local, i, real, (degrees[j]-.15)*halfRad);
           rig.joint(pose, j);

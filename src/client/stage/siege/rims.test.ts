@@ -7,7 +7,7 @@ import type { World } from '../../../sim/world.ts';
 import { ChaseCamera } from '../../core/camera.ts';
 import { leafRay, stand } from '../../core/leaves.ts';
 import { settings } from '../../core/settings.ts';
-import { rims } from './rims.ts';
+import { planks, rims } from './rims.ts';
 
 /** It stands at -309, -7.9, 27.5 and is turned a quarter, as in places.ts. */
 const TOWER = [0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, -309, -7.9, 27.5, 1], GROUND = -8.05;
@@ -30,3 +30,10 @@ test('the wheels stand where they are drawn', () => {
   assert.ok(Math.abs(leafRay([-310.7, -6.8, 22], [0, 0, 1], 9) - 2.55) < 0.05, `${leafRay([-310.7, -6.8, 22], [0, 0, 1], 9)}`); assert.equal(leafRay([-309, -6.8, 22], [0, 0, 1], 9), 9, 'between two wheels'); assert.equal(leafRay([-310.7, -5.5, 22], [0, 0, 1], 9), 9, 'over them'); stand([]);
 });
 test('he runs past the wheels and is not hidden behind one', () => { const before = hidden(false), now = hidden(true); assert.ok(before > 0.3, `without it ${before.toFixed(2)} s`); assert.ok(now < 0.2, `${now.toFixed(2)} s, ${before.toFixed(2)} before`); });
+test('the boards beside and before it stand where they are drawn', () => {
+  const list = planks(TOWER); assert.equal(list.length, 7); stand(list);
+  // Its bridge points to -x here: the split logs lean out before it, and the flanks are towards -z and +z.
+  assert.ok(Math.abs(leafRay([-316, -7.3, 27.5], [1, 0, 0], 9) - 3.05) < 0.05, `the apron ${leafRay([-316, -7.3, 27.5], [1, 0, 0], 9)}`);
+  assert.ok(Math.abs(leafRay([-309, -6, 22], [0, 0, 1], 9) - 2.65) < 0.05, `the flank ${leafRay([-309, -6, 22], [0, 0, 1], 9)}`);
+  assert.equal(leafRay([-309, -7.5, 22], [0, 0, 1], 9), 9, 'under the flank one sees through'); assert.equal(leafRay([-302, -7.3, 27.5], [-1, 0, 0], 3), 3, 'and in at the back'); stand([]);
+});

@@ -115,7 +115,7 @@ export const REEL = { steps: 12, mark: 32, sure: 9 };
 /** Steps he still reels, or 0. */
 export const reeling = (thrown: number | undefined) => (thrown !== undefined && thrown > REEL.mark ? thrown - REEL.mark : 0);
 /** What his keys count for in this step, 0 to 1. Less the harder he was pushed, and all of it again when he stands. */
-export const willing = (thrown: number | undefined) => 1 - reeling(thrown) / REEL.steps;
+export const willing = (thrown: number | undefined) => Math.max(0, 1 - reeling(thrown) / REEL.steps);
 export function reel(v: [number, number, number], wantX: number, wantZ: number, thrown: number) {
   const left = reeling(thrown), k = (left - 1) / left, w = willing(thrown);
   v[0] = wantX * w + (v[0] - wantX * w) * k; v[2] = wantZ * w + (v[2] - wantZ * w) * k;

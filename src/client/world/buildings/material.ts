@@ -136,6 +136,11 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
     const keep = select(vLevel.lessThan(0.5), h.lessThan(vState.r), select(vLevel.lessThan(1.5), h.greaterThanEqual(vState.r).and(h.lessThan(vState.g)), h.greaterThanEqual(vState.g)));
     Discard(keep.not().and(vLevel.lessThan(2.5)));
   };
+  /** Lamps right at the lens go away. Pressed against the wall of the dressing room in Mission 8 it stood between the bulbs of the mirrors: half the picture was white, cut open by the near plane. Only for houses in `BULBS` of index.ts, see there. */
+  const clear = () => {
+    const h = fract(fract(screenCoordinate.x.mul(0.06711056).add(screenCoordinate.y.mul(0.00583715))).mul(52.9829189)).mul(0.98).add(0.01);
+    Discard(vInfo.z.greaterThan(0.05).and(smoothstep(0.75, 1.3, positionWorld.sub(cameraPosition).length()).lessThan(h)));
+  };
 
   const makeSolid = (fading: boolean, loose = false, own = false) => {
     if (own) return paint(false, true, { tint: vTint, layer: vLayer, info: vInfo, metre: vMetre, coord: vCoord, metal: vMetal, state: vec4(1, 1, 0, 0) }, true);
@@ -159,7 +164,7 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
     // What lies on a flat roof here: x gravel, y water, z 1 on the smooth floors of a car park. Found with the colour, used by the roughness and the slope.
     const roof = tsl.property('vec4', 'kmRoof') as Node, slopeX = tsl.property('vec2', 'kmRoofX') as Node, slopeY = tsl.property('vec2', 'kmRoofY') as Node, stone = (map: THREE.Texture): Node => texture(map, vMetre.div(LAYERS[GRAVEL].metres)).depth(int(GRAVEL)).grad(slopeX.div(LAYERS[GRAVEL].metres), slopeY.div(LAYERS[GRAVEL].metres));
     m.colorNode = Fn(() => {
-      if (fading) dissolve();
+      if (fading) { dissolve(); clear(); }
       roof.assign(vec4(0)); slopeX.assign(dFdx(vMetre)); slopeY.assign(dFdy(vMetre));
       const p = own ? positionGeometry : positionWorld, wall = (own ? normalGeometry : normalWorldGeometry).y.abs().oneMinus().smoothstep(0.35, 0.8).toConst();
       // Floors and ceilings lie across the height: read like walls, every stain on them is a stripe from one end of the house to the other.

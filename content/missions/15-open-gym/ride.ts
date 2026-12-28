@@ -8,6 +8,7 @@ import { enter, exit } from '../../../src/sim/vehicles.ts';
 import { host, mark } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { hall } from './places.ts';
+import { out } from './works.ts';
 
 // Out of the king's stable on four of his own horses: through the lobby and the corridor, down the ramp into the pool, through the
 // west glass and into the low sun. Everybody sits on a real horse with both hands free. What carries it is a pen of its own that
@@ -134,7 +135,18 @@ const saddled = (c: C) => {
 };
 export function ride(c: C) {
   const g = host(c), { s } = g, t = c.piece('pen0');
-  if (c.big !== '' && c.big !== 'over') for (let k = 0; k < HORSES; k++) { const v = horseOf(c, k); if (v) v.health = 150; }
+  // The pens keep these four on their marks. Leave them solid, but keep the
+  // saddles unavailable until the court clears, including to late arrivals.
+  if (c.id === 'stable' || c.id === 'ready' || c.id === 'stampede' || c.id === 'ride') {
+    const ready = c.id === 'ride' || s.next === 'ride' || (c.id === 'stampede' && out(c));
+    for (let k = 0; k < HORSES; k++) {
+      const v = horseOf(c, k);
+      if (!v) continue;
+      if (!ready) c.counters['shut/' + v.id] = c.tick + 2;
+      else delete c.counters['shut/' + v.id];
+      if (c.big !== 'over') v.health = 150;
+    }
+  }
   if (c.big === 'go' || riding(c)) c.players.forEach((_, i) => mount(c, i));
   if (!riding(c)) return;
   // The loose ones in front go through first, two seconds ahead. So every rider's own machine knows in time that the wall is gone.

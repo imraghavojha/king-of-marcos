@@ -6,7 +6,7 @@ import { big, fall, wayOut, wayUp } from './fall.ts';
 import { mark, since } from './host.ts';
 import { ball, BARS, BEADLE, BEAT, BELT, BOX, dropped, father, FIRE, horn, HORN, hound, laces, LEASH, LINE, names, phones, PHONES, pilgrim, REGISTER, register, ring, saint, SAINT, seats, ALTAR, TUTOR, WALL, water } from './life.ts';
 import { found, LOCKER, LOOK, missing, returned, wayBack } from './missing.ts';
-import { have, keys, loud, wake } from './keys.ts';
+import { have, keys, lie, loud, wake } from './keys.ts';
 import { ahead, approach, back, eight, LANES, lead, waved } from './lead.ts';
 import { BREAD, LEAF, LEAVES, lost, pack, scent } from './scent.ts';
 import { siege } from './siege.ts';
@@ -175,17 +175,18 @@ export default {
     {
       // The one with the shoes has them on his belt.
       id: 'keys',
-      goal: 'Catch man with keys',
+      // Also true once he has thrown them down and run.
+      goal: 'Get the pen keys',
       region: ['hall', 'bowl', ...AROUND],
       enter: 'done',
       beacon: (c) => c.prop('keys')?.position ?? BARS,
       quiet: true,
       beats: [
         alive('keys', names, early, strays, ...life, ranks, shoe, keys, loud, answered, atFour, gone),
-        { id: 'first', when: (c) => c.elapsed > 1 && !have(c) && since(c, 'shoe/out') < 0, gap: 2, actions: [lines.first] },
+        { id: 'first', when: (c) => c.elapsed > 1 && !have(c) && !lie(c) && since(c, 'shoe/out') < 0, gap: 2, actions: [lines.first] },
         { id: 'went', when: (c) => c.elapsed > 1 && !have(c) && out(c), gap: 2, actions: [lines.went] },
       ],
-      nudge: () => [lines.idleKeys],
+      nudge: (c) => (lie(c) ? undefined : [lines.idleKeys]),
       settle: [cue('keys/jingle')],
       done: have,
     },

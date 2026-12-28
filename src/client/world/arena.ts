@@ -1,3 +1,4 @@
+import { TileRoot } from './tile-root.ts';
 import * as THREE from 'three/webgpu';
 import type { Node } from '../render/tsl.ts';
 
@@ -42,7 +43,7 @@ class Space {
   fits(n: number): boolean { return this.free.some((g) => g[1] >= n); }
 }
 
-interface Page { region: Region; geometry: THREE.BufferGeometry; vertices: Space; indices: Space; lanes: Map<Lane, Strip> }
+interface Page { region: Region; geometry: THREE.BufferGeometry; vertices: Space; indices: Space; lanes: Map<Lane, Strip>; after: () => void }
 
 // Keep a single draw per building, even for a tower with many rooms.
 // The ranges never move. A blast can only blank triangles in place.
@@ -133,12 +134,13 @@ class Strip {
 }
 
 export class Arena {
-  readonly group = new THREE.Group();
+  readonly group = new TileRoot();
   private readonly regions = new Map<string, Region>(); private readonly strips = new Set<Strip>();
   private readonly fields: Field[]; private readonly renderer: THREE.WebGPURenderer;
   private readonly span: number;
+  private readonly indices = new Uint32Array(VERTICES);
   /** `span` is the width of a region in metres. 0 keeps everything in one, for meshes that reach across the whole map. */
-  constructor(renderer: THREE.WebGPURenderer, fields: Field[], name = 'Arena', span = REGION) { this.renderer = renderer; this.fields = fields; this.span = span; this.group.name = name; this.group.matrixAutoUpdate = false; for (const t of [STAY, SAME]) renderer.initTexture(t); }
+  constructor(renderer: THREE.WebGPURenderer, fields: Field[], name = 'Arena', span = REGION) { this.renderer = renderer; this.fields = fields; this.span = span; this.group.name = name; for (const t of [STAY, SAME]) renderer.initTexture(t); }
 
   /** A kind of drawing: one material, one place in the order. */
   lane(options: LaneOptions): Lane { return { options }; }
@@ -157,8 +159,16 @@ export class Arena {
     }
     box.min.set(x0, y0, z0); box.max.set(x1, y1, z1);
     for (const f of this.fields) this.write(page.geometry.getAttribute(f.name) as THREE.BufferAttribute, vertex * f.size, f.name === 'position' ? position : source[f.name]);
-    const index = new Uint32Array(count); for (let i = 0; i < count; i++) index[i] = source.index[i] + vertex;
-    this.write(page.geometry.index!, first, index);
+    // The first tile already has page-relative indices. For later ones
+    // rebase in bounded portions. Both the CPU and GPU paths copy on
+    // write, so the next portion can reuse the same staging array.
+    const index = source.index;
+    const direct = vertex === 0 && index instanceof Uint32Array;
+    for (let offset = 0; offset < count; offset += this.indices.length) {
+      const n = Math.min(this.indices.length, count - offset);
+      if (!direct) for (let i = 0; i < n; i++) this.indices[i] = index[offset + i] + vertex;
+      this.write(page.geometry.index!, first + offset, direct ? index.subarray(offset, offset + n) : this.indices.subarray(0, n));
+    }
     const piece = new Piece(page, lane, vertex, vertices, first, count, box);
     if (trim && count >= block * 3) piece.cells = blocks(position, source.index);
     this.strip(page, lane).pieces.add(piece); this.strip(page, lane).stale = true;
@@ -185,15 +195,34 @@ export class Arena {
   /** Once per frame, before drawing. */
   update(): void {
     for (const strip of this.strips) strip.settle();
-    if (!this.fresh.length) return;
-    // The copies in main memory go as soon as the graphics chip has its own.
-    this.fresh = this.fresh.filter((page) => {
-      let left = false;
-      for (const a of [...Object.values(page.geometry.attributes), page.geometry.index!] as THREE.BufferAttribute[]) { if (!a.array.length) continue; const { known } = this.stored(a); if (known.buffer ?? known.bufferGPU) a.array = a.array.slice(0, 0); else left = true; }
-      return left;
-    });
   }
-  private fresh: Page[] = [];
+
+  /** A page off camera may not get buffers for minutes. Check only pages
+   * that actually reached a draw, once after all cameras have submitted.
+   * A shadow pass alone may have allocated only positions and indices. */
+  private releaseAfterDraw(geometry: THREE.BufferGeometry, lanes: Map<Lane, Strip>) {
+    const pending = [...Object.values(geometry.attributes), geometry.index!] as THREE.BufferAttribute[];
+    let queued = false;
+    const release = () => {
+      queued = false;
+      for (let i = pending.length - 1; i >= 0; i--) {
+        const a = pending[i];
+        if (a.array.length) {
+          const { known } = this.stored(a);
+          if (!known.buffer && !known.bufferGPU) continue;
+          a.array = a.array.slice(0, 0);
+        }
+        pending.splice(i, 1);
+      }
+      if (!pending.length) for (const { mesh } of lanes.values()) {
+        if (mesh.onAfterRender === after) mesh.onAfterRender = THREE.Object3D.prototype.onAfterRender;
+      }
+    };
+    const after = () => {
+      if (!queued && pending.length) { queued = true; queueMicrotask(release); }
+    };
+    return after;
+  }
   get objects(): number { let n = 0; for (const s of this.strips) if (s.mesh.visible) n++; return n; }
 
   private regionAt(x: number, z: number): Region {
@@ -209,13 +238,14 @@ export class Arena {
     for (const f of this.fields) geometry.setAttribute(f.name, new THREE.BufferAttribute(new f.type(v * f.size) as unknown as THREE.TypedArray, f.size, f.normalized ?? false));
     geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(n), 1));
     geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); geometry.boundingBox = new THREE.Box3(new THREE.Vector3(-1e6, -1e6, -1e6), new THREE.Vector3(1e6, 1e6, 1e6));
-    const page: Page = { region, geometry, vertices: new Space(v), indices: new Space(n), lanes: new Map() };
-    region.pages.push(page); this.fresh.push(page);
+    const lanes = new Map<Lane, Strip>();
+    const page: Page = { region, geometry, vertices: new Space(v), indices: new Space(n), lanes, after: this.releaseAfterDraw(geometry, lanes) };
+    region.pages.push(page);
     return page;
   }
   private strip(page: Page, lane: Lane): Strip {
     let strip = page.lanes.get(lane);
-    if (!strip) { page.lanes.set(lane, strip = new Strip(page, lane.options)); this.strips.add(strip); this.group.add(strip.mesh); strip.mesh.updateMatrixWorld(true); }
+    if (!strip) { page.lanes.set(lane, strip = new Strip(page, lane.options)); strip.mesh.onAfterRender = page.after; this.strips.add(strip); this.group.add(strip.mesh); }
     return strip;
   }
 

@@ -1,10 +1,17 @@
 import type { Vec3 } from '../../../../shared/types.ts';
 import { hall } from '../../../../../content/missions/15-open-gym/places.ts';
-import type { Scene } from '../film.ts';
-import { ending, face, opening, take } from '../compose.ts';
+import type { Scene, Shot } from '../film.ts';
+import { cab, ending, opening, take } from '../compose.ts';
 
 /** Down the slope, towards Old Main. */
 const DOWN: Vec3 = [-1340, 24, -40];
+// The horse can arrive from any side. Follow the saddle as it coasts to a
+// stop, but keep the two wide views aimed at the torches on the slope.
+const saddle = cab(DOWN)!;
+const downhill: NonNullable<Shot['place']> = (ctx, head, riding) => {
+  const seat = saddle(ctx, head, riding);
+  return { get origin() { return seat.origin; }, yaw: Math.atan2(head[0] - DOWN[0], head[2] - DOWN[2]) };
+};
 
 /** January 12. Somebody still sweeps the free-throw line. There are two hundred horses behind him. */
 export const broom = opening('Open Gym', [
@@ -34,8 +41,8 @@ export const stampede: Scene = {
 
 /** Holland Street in the last sun. They look down the hill at everything that is still between them and Old Main. */
 export const holland = ending([
-  take(4.4, { from: [1.5, 0.15, 3], to: [1.35, 0.12, 2.5], look: [-2, -0.6, -20], lens: 34, lensTo: 31, hand: 0.9, place: face(DOWN) }),
-  take(4, { from: [0.55, 0.02, -1.12], to: [0.46, 0.03, -1.02], look: [0, -0.01, 0], lens: 21, lensTo: 18.5, sharp: [0, 0, -0.08], range: 0.25, hand: 0.9, place: face(DOWN) }),
+  take(4.4, { from: [1.5, 0.15, 3], to: [1.35, 0.12, 2.5], look: [-2, -0.6, -20], lens: 34, lensTo: 31, hand: 0.9, place: downhill }),
+  take(4, { from: [0.88, 0.19, -1.48], to: [0.76, 0.16, -1.37], look: [0, 0.12, 0], lens: 26, lensTo: 24, sharp: [0, 0.12, -0.08], range: 0.35, hand: 0.7, place: saddle }),
   // From behind, and up, until they are small and the slope is full.
-  take(10.2, { from: [-0.6, 0.5, 4], to: [-1.6, 9.5, 11], look: [0, -1, -40], lookTo: [0, -3, -60], lens: 40, lensTo: 'wide', hand: 0.5, place: face(DOWN) }),
+  take(10.2, { from: [-0.6, 0.5, 4], to: [-1.6, 13, 20], look: [0, -1, -40], lookTo: [0, -4, -45], lens: 40, lensTo: 'wide', hand: 0.5, place: downhill }),
 ], { facing: -1.45, grade: { stops: -0.1, saturation: 0.9, contrast: 1.22, warmth: 0.04, vignette: 0.36 } });

@@ -10,7 +10,7 @@
 .ammo { position: absolute; right: 36px; bottom: 30px; font-size: 40px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1; transition: opacity .4s; }
 .ammo small { font-size: 20px; font-weight: 500; color: var(--dim); margin-left: 9px; }
 .ammo.low { color: #ff9a7d; }
-.hurt { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 58%, rgb(96 8 4 / .8) 118%); }
+.hurt { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 68%, rgb(150 8 4 / .3) 86%, rgb(150 8 4 / .8) 112%); }
 .goal { position: absolute; left: 36px; bottom: 32px; font-size: 24px; font-weight: 650; opacity: 0; transition: opacity .5s; }
 .goal.on { opacity: 1; }
 .mark { position: absolute; width: 9px; height: 9px; margin: -5px; background: var(--paper); transform: rotate(45deg); box-shadow: 0 0 4px rgb(0 0 0 / .8); }
@@ -35,6 +35,9 @@
 .menu { flex: none; width: min(760px, 100%); padding: 0 clamp(28px, 7vw, 110px); display: flex; flex-direction: column; justify-content: center; gap: 4px; box-sizing: content-box; }
 .menu h1 { margin: 0 0 34px; font-size: clamp(40px, 6.2vw, 84px); line-height: .92; font-weight: 800; letter-spacing: -.015em; }
 .pick { all: unset; cursor: pointer; padding: 7px 0; font-size: 27px; font-weight: 600; color: var(--dim); }
+/* `all: unset` takes away what `hidden` does. */
+.pick[hidden] { display: none; }
+.invite > .pick:not([hidden]) { display: block; }
 .pick:hover, .pick:focus-visible, .pick.on { color: var(--paper); }
 .pick.on { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
 .pick:focus-visible { outline: 0; box-shadow: -14px 0 0 -10px var(--paper); }

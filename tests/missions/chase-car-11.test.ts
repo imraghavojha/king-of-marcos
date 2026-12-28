@@ -99,5 +99,33 @@ test('before the first corner a lamp on the crossing shows where the truck has g
     assert.ok(lamp && !world.covered(at[0], at[1] + 1.55, at[2], ...lamp.position), at.join());
   }
   assert.ok(!world.covered(-131, -25.4, 664, -130, -27.5, 617));
+  // Standing still it has its brake lights on for whoever is on foot, and on the move it has not.
+  const brakes = () => stage.read(s.game, snapshot, []).notes.some((n) => n.key === 'crossing/brakes' && n.position[2] > 610 && n.position[2] < 624);
+  read([-131, -27, 664], 617);
+  truck.velocity = [0, 0, 0];
+  assert.ok(brakes());
+  truck.velocity = [0, 0, -9];
+  assert.ok(!brakes());
   assert.ok(!read([-141, -26.4, 666], 680) && !read([-130, -28, 640], 617));
+});
+
+test('nobody gets near them for five minutes: then the garage begins with everybody beside the truck, and not before', { skip: !existsSync('assets/built/' + INDEX_PATH) }, async () => {
+  const mission = '11-last-mile', players = (['raghav', 'aadin'] as const).map((character, id) => ({ id, name: '', character }));
+  const s = new Session({ mission, players, seed: 1 }, (await levelFor(mission))()), g = s.game, c = g.runtime, act = () => g.mission.acts![g.s.step].id;
+  s.step([]);
+  c.act({ goto: 'chase' });
+  s.step([]);
+  c.counters.stolen ??= g.s.time;
+  // Far down the road, and standing.
+  const truck = g.s.vehicles[0], stay = () => { for (const p of g.s.players) { p.position = [-168, g.world.groundHeight(-168, 691, -25), 691]; p.health = 100; } };
+  const wait = (seconds: number) => { c.counters.stolen = g.s.time - seconds * 30; for (let i = 0; i < 5; i++) { stay(); s.step([]); } };
+  truck.position = [-245, -20.9, -237]; c.counters['truck/at'] = 907;
+  wait(290);
+  assert.equal(act(), 'chase');
+  c.counters.stolen = g.s.time - 301 * 30;
+  for (let i = 0; i < 5 && act() === 'chase'; i++) s.step([]);
+  assert.equal(act(), 'garage');
+  s.step([]);
+  const car = g.s.vehicles.find((v) => v.tag === 'ride')!;
+  for (const p of g.s.players) assert.ok(Math.hypot(p.position[0] - car.position[0], p.position[2] - car.position[2]) < 25, `${p.id} is ${Math.hypot(p.position[0] - car.position[0], p.position[2] - car.position[2]).toFixed(0)} m from it`);
 });

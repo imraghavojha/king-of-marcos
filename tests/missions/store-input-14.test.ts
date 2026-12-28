@@ -24,10 +24,13 @@ test('the aquarium opens from either street window, including a guest shot, or b
     if (!glass) { kit.clips.fill(0); kit.spare.fill(0); }
     let shots = 0, opened = -1, gone = -1;
     for (let t = 0; t < 400 && g.s.objective?.id === 'store'; t++) {
+      // The crew now flees the lit fuse. Run for the hall as soon as it
+      // opens. Standing on the drum until it explodes kills a solo player.
+      const leave = !glass && opened >= 0 && p.position[2] > 145.6;
       g.input(p.id, {
-        seq: g.s.time + 1, moveX: 0, moveY: 0, weaponSlot: 0,
-        yaw: Math.atan2(x - u, z - v), pitch: Math.atan2(h - p.position[1] - 1.58, Math.hypot(x - u, z - v)),
-        buttons: glass ? Button.aim | (t === 20 ? Button.fire : 0) : Button.use,
+        seq: g.s.time + 1, moveX: 0, moveY: leave ? 1 : 0, weaponSlot: 0,
+        yaw: leave ? Math.atan2(p.position[0] + 716, p.position[2] - 145.6) : Math.atan2(x - u, z - v), pitch: leave ? 0 : Math.atan2(h - p.position[1] - 1.58, Math.hypot(x - u, z - v)),
+        buttons: glass ? Button.aim | (t === 20 ? Button.fire : 0) : leave ? Button.sprint : Button.use,
       });
       for (const e of g.tick().events) {
         if (e.type === 'shot' && e.shooter === p.id) shots++;
@@ -37,7 +40,10 @@ test('the aquarium opens from either street window, including a guest shot, or b
     }
     assert.equal(shots, glass ? 1 : 0);
     if (glass) assert.ok(gone >= 20 && gone <= 25);
-    else assert.ok(opened >= 0 && gone - opened === 210);
+    else {
+      assert.ok(opened >= 0 && gone - opened === 210);
+      assert.ok(p.health > 0, 'the player can get clear on foot');
+    }
     assert.equal(g.s.objective?.id, 'gun');
   }
 });

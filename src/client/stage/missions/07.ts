@@ -22,10 +22,10 @@ import { SPILLS } from '../flood.ts';
 const FIRE = 0xff9a48;
 const flicker = (f: Frame, k: number) => 1 + 0.16 * Math.sin(f.t * 11 + k * 5) + 0.1 * Math.sin(f.t * 23 + k);
 const DEATH = 21;
-/** Fires that stand on the banks: where, how far from the edge, and whether the crest reaches them. */
+/** Fires that stand in the bed and on the banks: where, on the ground as it is there, and whether the crest reaches them. A basket finds the ground by itself, its flame does not: at -44 the one below the dam burned 1.2 m down in the gravel. */
 const FIRES: [at: Vec3, wet: boolean][] = [
-  [[472.4, -44, 62], true], [[462.4, -43.2, 74], true], [[474.6, -43.4, 86], true],
-  [[451.4, -41.5, 114.6], false], [[481.5, -41.6, 121], false], [[461.5, -41.4, 136.5], false], [[420, -41.4, 137.5], false], [[441.5, -41.4, 163], false],
+  [[472.4, -42.77, 62], true], [[462.4, -42.84, 74], true], [[474.6, -42.83, 86], true],
+  [[451.4, -41.5, 114.6], false], [[481.5, -41.6, 121], false], [[461.5, -41.74, 136.5], false], [[420, -41.62, 137.5], false], [[441.5, -41.4, 163], false],
 ];
 
 /** The course as the simulation has it at this moment: what stands, what moves, what is gone. */
@@ -73,7 +73,7 @@ function dam(f: Frame) {
   // more the wall groans the harder. Whoever comes down the path sees that this is not a fence.
   if (age < 0 && !f.is('drift', 'after')) for (const [k, [x, down, size]] of LEAKS.entries()) {
     const more = f.has('dam/burst') ? 1.5 : f.has('dam/groan') ? 1.3 : 1;
-    f.put('leak' + k, 'gush', [x, RIVER - down, damZ + 0.62], { size: size * more * (1 + 0.12 * Math.sin(f.t * 5.3 + k * 2.1)), yaw: 0.22 * Math.sin(k * 2.7), far: 150 });
+    f.put('leak' + k, 'gush', [x, RIVER - down, damZ + 0.62], { size: size * more * (1 + 0.05 * Math.sin(f.t * 5.3 + k * 2.1)), height: size, yaw: 0.22 * Math.sin(k * 2.7), far: 150 });
   }
   // The one in the middle, as thick as a leg, low down where the mud is. It has been there all evening.
   if (!f.has('pin/out')) {
@@ -84,14 +84,14 @@ function dam(f: Frame) {
     // What was behind it, and more of it every second.
     const full = clamp(f.age('dam/burst') / 4.2);
     // The first is there at once, as thick as an arm and white, and goes over his head. The two beside it are as thick as a man.
-    for (const [i, x] of [0, -1.5, 1.7].entries()) { const t = f.age('dam/burst') - 1.9 * Math.min(1, i) - 0.5 * Math.max(0, i - 1); if (t > 0 && age < 0.5) f.put('burst' + i, 'gush', [PIN[0] + x, PIN[1] + 0.2 + 0.35 * i, PIN[2] - 0.5], { size: (i ? 1.25 : 0.8 + 0.5 * full) * clamp(0.35 + t * 3), yaw: 0.16 * x, pitch: i ? -0.12 : -0.5 + 0.3 * full, far: 190 }); }
+    for (const [i, x] of [0, -1.5, 1.7].entries()) { const t = f.age('dam/burst') - 1.9 * Math.min(1, i) - 0.5 * Math.max(0, i - 1); if (t > 0 && age < 0.5) f.put('burst' + i, 'gush', [PIN[0] + x, PIN[1] + 0.2 + 0.35 * i, PIN[2] - 0.5], { size: (i ? 1.25 : 0.8 + 0.5 * full) * clamp(0.35 + t * 3), height: 1.25, yaw: 0.16 * x, pitch: i ? -0.12 : -0.5 + 0.3 * full, far: 190 }); }
   }
   for (const [k, at] of wedges.entries()) {
     if (f.active('wedge' + k)) {
       const worked = f.s.objective?.id === 'dam' && f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 3.6) ? (f.s.objective.progress ?? 0) : 0;
       // It holds, and one sees that it is hard for it. Under it the water comes through.
       const trembles = f.is('bed', 'dam') ? 0.007 * Math.sin(f.t * 27 + k * 2) * (0.6 + 0.4 * Math.sin(f.t * 1.7 + k)) : 0;
-      if (f.is('bed', 'dam')) f.put('seep' + k, 'gush', [at[0] + 0.3, Math.min(at[1] - 0.45, RIVER - 0.1), damZ + 0.62], { size: 0.15 + 0.12 * worked, yaw: 0.3, far: 110 });
+      if (f.is('bed', 'dam')) f.put('seep' + k, 'gush', [at[0] + 0.3, Math.min(at[1] - 0.45, RIVER - 0.1), damZ + 0.62], { size: 0.15 + 0.12 * worked, height: 0.2, yaw: 0.3, far: 110 });
       f.put('wedge' + k, (['oakWedge', 'damBrace', 'damPost'] as const)[k], at, { roll: trembles + worked * (k ? 0.03 : 0.12) * Math.sin(f.t * (k ? 9 : 21)), pitch: k === POST ? -0.12 * worked : 0, far: 130 });
       if (f.is('bed', 'dam')) {
         // Keep all three ways usable. Put the strongest light at the
@@ -101,7 +101,7 @@ function dam(f: Frame) {
       }
     } else if (f.has('dam/jet' + k)) {
       const out = clamp(f.age('dam/jet' + k) / 1.5);
-      f.put('jet' + k, 'gush', [at[0], at[1] - 0.85, at[2] - 0.35], { size: 0.45 + 0.45 * out, yaw: 0.08 * Math.sin(k * 5), far: 160 });
+      f.put('jet' + k, 'gush', [at[0], at[1] - 0.85, at[2] - 0.35], { size: 0.45 + 0.45 * out, height: 0.9, yaw: 0.08 * Math.sin(k * 5), far: 160 });
     }
   }
 }
@@ -156,7 +156,7 @@ function posted(f: Frame) {
     const at: Vec3 = [x + (k ? 1.7 : -1.7), y, z + 0.6];
     f.put('nestFire' + k, 'fireBasket', at, { ground: true, far: 170 });
     if (f.has('dam/breaks')) continue;
-    f.put('nestBlaze' + k, 'torchFire', f.at(at, 0, 1.12), { far: 240 });
+    f.put('nestBlaze' + k, 'blaze', f.at(at, 0, 1.2), { size: 0.7, far: 240 });
     f.light('nestLight' + k, f.at(at, 0, 1.9), 2400 * flicker(f, k + 31), 15, FIRE, 200);
   }
 }
@@ -714,7 +714,8 @@ export const highWater: Score = (f) => {
     f.put('fire' + k, 'fireBasket', at, { ground: true, far: 150 });
     // Once it is about the dam nobody feeds the ones further down, and the rain gets at them. The brightest thing in the bed is where one has to go.
     const low = 1 - rain * Math.max(wet ? 0.68 * arrived : 0, at[2] > 70 ? 0.55 : 0);
-    f.put('fireBlaze' + k, 'torchFire', f.at(at, 0, 1.12), { size: 1.1 * low, far: 230 });
+    // One fights beside these. The flat flame of the far ones is red grass from two metres away.
+    f.put('fireBlaze' + k, 'blaze', f.at(at, 0, 1.2), { size: 0.75 * low, far: 230 });
     f.light('fireLight' + k, f.at(at, 0, 1.9), (wet ? 2600 : 2100) * low * low * flicker(f, k + 3), 16, FIRE, 150);
   }
   // ---- The river centre: one warm lamp, and water coming off the roof

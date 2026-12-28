@@ -172,7 +172,7 @@ export function invitation(code: string) {
     };
     void refresh();
   }
-  return el('div', '', label, warning, near, copy, elsewhere, far);
+  return el('div', 'invite', label, warning, near, copy, elsewhere, far);
 }
 
 export function waitingRoom(ui: HTMLElement) {

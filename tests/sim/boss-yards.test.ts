@@ -35,8 +35,8 @@ test('whoever runs across the floor is found, more often than not', { skip }, ()
 test('the rider follows into the gym, right through it and out at the other end', { skip }, () => {
   const y = Yard.open(riderYard), end = THROUGH.at(-1)!, inside: Vec3 = [-1125, 21.09, 88];
   let near = Infinity;
-  // Only him: the dogs are for another day.
-  y.play(75, (n, q) => { q.g.s.counters['boss/rider/dogs'] = q.t; return go(q, n, inside, B.sprint); }, (q) => { near = Math.min(near, far(q.boss, end)); return q.count('rider/outside') > 0; });
+  // Only him: the dogs are for another day. A matter of distance: with the new pace the player needs 30 s to the gym, and he is at its far end after 73 s and no longer after 55.
+  y.play(later(75), (n, q) => { q.g.s.counters['boss/rider/dogs'] = q.t; return go(q, n, inside, B.sprint); }, (q) => { near = Math.min(near, far(q.boss, end)); return q.count('rider/outside') > 0; });
   assert.equal(y.count('rider/outside'), 1);
   assert.ok(near < 3, `${near.toFixed(1)} m from the end`);
   assert.equal(y.count('rider/thrown'), 0, 'no door throws him');

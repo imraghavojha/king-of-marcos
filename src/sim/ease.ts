@@ -156,7 +156,7 @@ function supply(g: Game, p: PlayerState, i: number, m: Ease, near: number) {
   if (m.box > 0) m.box--;
   if (!full || !near) return void (m.dry = 0);
   // On the way before he is empty, so that it lies there when he comes and does not have to appear.
-  if (left <= LOW * full && m.box <= 0 && s.time % 15 === i && p.vehicle === null && !s.weaponsLowered) m.box = onTheWay(g, p) ? PAUSE : 15;
+  if (left <= LOW * full && m.box <= 0 && s.time % 15 === i && p.vehicle === null && !s.weaponsLowered) m.box = onTheWay(g, p, left <= 0.15 * full) ? PAUSE : 15;
   if (left) return void (m.dry = 0);
   if (++m.dry < HAND) return;
   // In the water, in what he drives and with his back to a wall there is nothing to find: a last few in his own pocket.
@@ -176,9 +176,9 @@ function unseen(g: Game, x: number, y: number, z: number) {
   });
 }
 /** Metres along the floor: no nearer, no further, and how far he is known to look for the goal. */
-const NEXT = 5, LAST = 18, LOOK = 90;
+const NEXT = 5, LAST = 18, LOOK = 90, /** And off his way. */ ROUND = 9;
 /** A box on the way he has to go, round the next corner or behind his back, unless rounds lie there already. */
-function onTheWay(g: Game, p: PlayerState) {
+function onTheWay(g: Game, p: PlayerState, last: boolean) {
   const { s, land } = g, goal = s.objective?.target;
   if (!land || !goal || p.swimming || p.deck !== undefined) return false;
   const here = land.near(p.position, 2);
@@ -196,6 +196,16 @@ function onTheWay(g: Game, p: PlayerState) {
   for (let k = Math.min(NEXT, way.length - 1); k < way.length; k++) for (const [u, v] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2]]) {
     const at = way[k], j = u || v ? land.at(land.x[at] + u, land.y[at], land.z[at] + v, 0.5) : at;
     if (k < 2 || j < 0 || !unseen(g, land.x[j], land.y[j], land.z[j]) || g.world.covered(land.x[at], land.y[at] + 1, land.z[at], land.x[j], land.y[j] + 0.16, land.z[j])) continue;
+    s.pickups.push({ reward: 'ammo', position: [land.x[j], land.y[j], land.z[j]] });
+    return true;
+  }
+  // He holds the place he is at (the dam of mission 7), or sees all of his way: a few steps off, behind something or behind him, once he
+  // has next to nothing. What lies there already will do.
+  if (!last || has.some((q) => Math.abs(q.position[1] - p.position[1]) < 2 && Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]) < ROUND)) return false;
+  // Counted anew: the first time it stopped at the goal.
+  for (let k = 0, m = land.spread(here, ROUND); k < m; k++) {
+    const j = land.reached[k];
+    if (land.cost(j) < 4 || !unseen(g, land.x[j], land.y[j], land.z[j])) continue;
     s.pickups.push({ reward: 'ammo', position: [land.x[j], land.y[j], land.z[j]] });
     return true;
   }

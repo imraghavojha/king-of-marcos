@@ -36,9 +36,17 @@ for (const crew of [1, 4]) test(`after falling back to the east wall, finish the
   assert.deepEqual(next(c), approach, 'a repaired brace resets the choice');
 });
 
+test('behind the dam nothing lies over the head of somebody in the river, and the arrow does not walk along with him', () => {
+  const g = new Session({ mission, act: 'dam', seed: 2, players: [{ character: 'raghav', id: 0, name: '' }] }, level()).game, p = g.s.players[0];
+  // Hurt and alone he went to and fro under the bandage on the road bridge for twenty minutes.
+  for (const q of g.s.pickups) if (q.position[0] > 452 && q.position[0] < 476 && q.position[2] > 24 && q.position[2] < 44) assert.fail(`${q.reward} lies over the river at ${q.position}`);
+  const arrows = [34, 35.5, 37, 39].map((z) => { p.position = [456, g.world.groundHeight(456, z, -42), z]; return next(g.runtime)!.join(); });
+  assert.equal(new Set(arrows).size, 1, `the arrow walks: ${arrows}`);
+});
+
 const still = { seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 };
 test('whoever has fallen into the river behind the dam is led to an end of it where he can climb out, and is out in half a minute', () => {
-  for (const [x, z] of [[457, 36], [464, 38], [463, 43], [470, 35]]) {
+  for (const [x, z] of [[457, 36], [464, 38], [463, 43], [470, 35], [455.5, 34.5], [456, 31]]) {
     const s = new Session({ mission, act: 'dam', seed: 1, players: [{ character: 'raghav', id: 0, name: '' }] }, level()), g = s.game, p = g.s.players[0];
     s.step([{ ...still }]);
     p.position = [x, g.world.groundHeight(x, z, -41.6), z];

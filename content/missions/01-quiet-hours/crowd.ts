@@ -340,7 +340,7 @@ export const IN: Record<string, Vec3> = { bang0: front4(-11.9, -6.4), bang1: fro
 /** All others along the front, away from the line, and round the corner of the house. */
 export const OUT: Record<string, Vec3> = { runner2: AROUND[2], runner3: AROUND[3], runner4: AROUND[4], runner6: AROUND[5], runner7: AROUND[0], cross0: AROUND[1], cross1: AROUND[6], parent: AROUND[7], drags: [3550, -32.04, -359], starter: AWAY[0] };
 /** Where the friend waits while they fight: inside, round the other corner, where the way goes on. */
-export const NOOK: Vec3 = front4(-12.6, 5);
+export const NOOK: Vec3 = front4(-11.6, 5);
 /** The mechanic stands behind whoever has the rifle, never before him. */
 export const BEHIND: Vec3 = front4(-12.4, -4.9);
 /** Seconds into the quiet until the way out of the door is free, and until the first of them goes. */

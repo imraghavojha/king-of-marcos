@@ -1,5 +1,6 @@
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { fit } from '../../../src/shared/stride.ts';
+import { poses } from '../../../src/sim/roles.ts';
 import { eachSoldier, host, mark, since } from './host.ts';
 import { unseen } from './army.ts';
 import { apart, cue, flat, on, pressed, rest, up, violence, type C } from './small.ts';
@@ -183,9 +184,18 @@ export function goHome(c: C) {
   const [x, y, z] = areas.camp.center;
   c.act({ herd: 'host3', way: [[x - 20, y, z], [470, -38, 84]], press: true, pace: 1.5, width: 22 });
 }
+const GUARDS = poses.indexOf('guard');
+/** In the hall: from there the way to the road leads through a wall. */
+const indoors = (x: number, z: number) => { const p = inHall([x, 0, z]); return Math.abs(p[0]) < 30 && Math.abs(p[2]) < 46; };
 export function onRoad(c: C) {
   if (c.tick % 15 || !c.alive('host3')) return;
   const ids: number[] = [], a = host(c).s.army;
-  eachSoldier(c, (i, x) => { if (a.groups[a.group[i]] === 'host3' && x < 505) ids.push(a.view.id[i]); });
+  // The horn has blown, for these as well. Whoever was roused before it went on fighting round the star: a hundred and sixty seconds and nine falls in one game with four.
+  rest(c, 'host3');
+  eachSoldier(c, (i, x, y, z) => {
+    if (a.groups[a.group[i]] !== 'host3') return;
+    if (!a.view.pose[i]) { a.view.pose[i] = GUARDS; a.herd[i] = 1; a.wind[i] = a.hold[i] = a.cast[i] = a.second[i] = a.hurl[i] = 0; }
+    if (x < 505 || (since(c, 'host3/goes') > 8 && indoors(x, z) && unseen(c, x, y, z))) ids.push(a.view.id[i]);
+  });
   for (const id of ids) c.retire(id);
 }

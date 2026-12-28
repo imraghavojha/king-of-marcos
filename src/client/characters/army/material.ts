@@ -926,6 +926,11 @@ export function armyMaterial(
             // The picture once more, very coarse, says how near the border of the cap is. There the hairs get fewer one by one.
             const inside = texture(hair, vUv).level(5).g.toVar();
             covered.mulAssign(smoothstep(single.mul(0.42).add(0.45), single.mul(0.42).add(0.6), inside.add(scatter.mul(0.12))));
+          }).ElseIf(word(about, 23, 2).equal(uint(3)), () => {
+            // A tonsure is a ring from temple to temple. In front its locks hung over a bare forehead as black flakes: there they end, one hair after the other,
+            // and every lock runs out into single hairs instead of ending in a rag.
+            const round = bind.x.abs().atan(bind.z.add(0.05).negate());
+            covered.mulAssign(smoothstep(0.95, 1.35, round.add(single.sub(0.5).mul(0.5))).mul(smoothstep(1, 0.45, vUv.y.sub(0.63).div(0.36).sub(single.mul(0.35)))));
           });
           // Its border is scattered over the points of the screen, or a beard is a bundle of black straps.
           if (tier !== 'low') covered.assign(covered.add(scatter.mul(select(jaw, 0.6, 0.42)).mul(smoothstep(0.05, 0.3, covered)).mul(smoothstep(4, 2, positionView.z.abs()))));

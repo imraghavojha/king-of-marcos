@@ -19,7 +19,7 @@ import { picture, reports } from './report.ts';
 declare const __SIM_BUILD__: string;
 export let BUILD = typeof __SIM_BUILD__ === 'string' ? __SIM_BUILD__ : 'unknown';
 
-interface View { yaw: number; pitch: number }
+interface View { yaw: number; pitch: number; /** A recording says where it looks. */ taped?: boolean }
 export interface Running { ctx: ClientContext; modules: ClientModule[]; input: Input; view: View }
 
 /** Everything the lab adds to the game loop. The game calls these and knows nothing else about it. */
@@ -173,6 +173,7 @@ export class Lab {
     const { tape } = this;
     if (!tape || this.flying || !this.tick) return;
     const last = Math.min(tape.length, this.tick);
+    view.taped = true;
     [view.yaw, view.pitch] = between(tape.look(Math.max(0, last - 2), this.as), tape.look(last - 1, this.as), alpha);
   }
   camera(camera: THREE.PerspectiveCamera, dt: number) {

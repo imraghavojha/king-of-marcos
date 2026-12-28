@@ -69,7 +69,9 @@ export const boards = solid(30007, 'boards', 'wood', [{ at: hall(32.2, 0.2, 3.5)
  * and was gone. The middle goes with the lobby when the hall comes down.
  */
 const ashlar = (id: number, key: string, first: number, many: number) => solid(id, key, 'limestone', Array.from({ length: many }, (_, i) => ({ at: hall(-20.66 + (first + i) * 3.2, 0.01, 4.39), half: [1.6, 1.66, 1.76] as Vec3, yaw: HALL })));
-export const stones = [ashlar(30050, 'stoneWest', 0, 3), ashlar(30051, 'stone', 3, 8), ashlar(30052, 'stoneEast', 11, 6)];
+export const stones = [ashlar(30050, 'stoneWest', 0, 3), ashlar(30051, 'stone', 3, 8), ashlar(30052, 'stoneEast', 11, 6),
+  // The closet behind the nailed boards has no other door. Whoever was pushed out of the stone stood in it for good, with the arrow outside.
+  solid(30053, 'closet', 'limestone', [{ at: hall(33.35, 0.01, 3.4), half: [1.05, 1.1, 1.2], yaw: HALL }])];
 /** Through the arch and out of the lobby by its side door, round the corner of the front, and up the slope beside it: there is no step in it that one has to climb. */
 export function wayDoor(c: C): Vec3 {
   const all = up(c).map((p) => inHall(p.position)).filter((p) => Math.abs(p[0]) < 60 && Math.abs(p[2]) < 40);

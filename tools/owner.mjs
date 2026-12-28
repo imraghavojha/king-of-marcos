@@ -9,7 +9,8 @@ function inspect(command, args, options) {
 }
 
 // On a busy machine a probe can run out of its 2.5 s. No answer is not a player: ask again with more
-// time before anybody's film is thrown away. Still no answer counts as somebody playing.
+// time before anybody's film is thrown away. Still no answer, on a machine that is quite full: then only
+// the window of the game itself counts, and no answer about that either is nobody.
 async function ask(run, command, args) {
   let answer;
   for (const timeout of [2500, 8000, 15000]) {
@@ -49,7 +50,7 @@ export function playing(run = inspect, knock = 1200) {
 }
 async function probe(run, knock) {
   const sockets = await ask(run, '/usr/sbin/lsof', ['-nP', '-iTCP:8080', '-sTCP:ESTABLISHED', '-t']);
-  if (sockets.late || (sockets.status !== 0 && sockets.status !== 1)) return true;
+  if (!sockets.late && sockets.status !== 0 && sockets.status !== 1) return true;
   if (sockets.stdout?.trim()) {
     // Other programs knock on the port for a moment to see what runs there. A game stays connected.
     await new Promise(resolve => setTimeout(resolve, knock));
@@ -57,7 +58,7 @@ async function probe(run, knock) {
     if (still.status !== 1 || still.stdout?.trim()) return true;
   }
   const apps = await ask(run, '/bin/ps', ['-axww', '-o', 'command=']);
-  return apps.status !== 0 || apps.stdout.split('\n').some(line =>
+  return (!apps.late && apps.status !== 0) || (apps.stdout ?? '').split('\n').some(line =>
     line.startsWith('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome ') &&
     line.includes('--app=http://localhost:8080/') && !line.includes('--type='));
 }

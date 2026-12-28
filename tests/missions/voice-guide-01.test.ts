@@ -104,3 +104,12 @@ for (const crew of [1, 4]) test('a guide who comes back to the deck keeps going 
     assert.ok(first && 'to' in first && Array.isArray(first.to) && typeof first.to[0] === 'number' && first.to[0] < x, JSON.stringify({ x, z, first }));
   }
 });
+
+test('fourteen metres ahead and in sight he stays and beckons, and coming back he comes only as far as he sees them', () => {
+  const p: Vec3 = [-14, 0, 1.4], runs = (a: Action[]) => (a as { to?: Vec3 }[]).some(({ to }) => !!to && Math.hypot(to[0] - p[0], to[2] - p[2]) < 1);
+  assert.ok(!runs(call(p, { 'lead/back/since': 290 })));
+  assert.ok(runs(call(p, { 'lead/back/since': 290 }, true)) || runs(call(p, { 'lead/back/since': 290, 'lead/back/seen': 200 }, true)));
+  // Called back by a corner between them: from here he sees them again, and goes no nearer.
+  const near: Vec3 = [-9, 0, 0.9];
+  assert.ok(call(near, { 'lead/back/since': 290, 'lead/back/fetch': 2 }).every((q) => (q as { to?: Vec3 }).to?.[0] !== near[0]));
+});

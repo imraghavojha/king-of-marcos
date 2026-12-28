@@ -333,8 +333,11 @@ export function wall(c: C) {
   if ((burnt && since(c, 'seen') > 9 && [0, 1].every((k) => since(c, 'tower' + k + '/burns') > 6)) || stuck > 55 || since(c, 'towers') > 150) mark(c, 'last');
 }
 /** Where act 1 is to be looked for just now. */
+/** Under the walk behind the wall. The marker leads back out over the beam: straight on to the yard are only posts and boards. */
+const below = ([x, y, z]: Vec3) => y < -5.4 && x > -319.5 && x < -317.4 && z > 46.1 && z < 52.8, OUT_OF_IT: Vec3 = [-318.8, -6.3, 44.2];
 export function atWall(c: C): Vec3 | null {
-  const { counters } = c;
+  const { counters } = c, up = c.players.filter((p) => p.health > 0);
+  if (up.length && up.every((p) => below(p.position))) return OUT_OF_IT;
   // Before the mechanic has spoken there is soup, and people one knows, and nothing to walk to.
   if (counters.lamps === undefined) return counters['said/basket'] === undefined ? null : areas.basket.center;
   if (counters.towers !== undefined && counters['rack/ready'] !== undefined && !c.used('rack') && counters.seen === undefined) return areas.rack.center;

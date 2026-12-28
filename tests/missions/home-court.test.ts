@@ -15,6 +15,7 @@ import { areas, court, held, inHall, LINE, row, seat, sides, start, table, WALK,
 import { HOLDS, LEANS, unseen } from '../../content/missions/06-home-court/army.ts';
 import { boardAt, CLOCK, course, T } from '../../content/missions/06-home-court/board.ts';
 import { BARS, BELT, BOX, FRONT, HOOP, HORN, LEASH, LINE as THROW, PHONES, SAINT, WALL } from '../../content/missions/06-home-court/life.ts';
+import { FLOOR } from '../../content/missions/06-home-court/keys.ts';
 import { lines } from '../../content/missions/06-home-court/lines.ts';
 import { Group } from 'three/webgpu';
 import { CORNER, OVERLOOK, POST2 } from '../../content/missions/06-home-court/horn.ts';
@@ -1004,6 +1005,17 @@ test('after the horn nobody in the hall goes on fighting, whoever sent him', () 
   const v = g.s.army.view, left = soldiers(g, (_, at) => indoors(at)).filter((i) => !v.pose[i]);
   assert.deepEqual(left.map((i) => g.s.army.groups[g.s.army.group[i]]), []);
 });
+test('under the star nobody fights any more: whoever of those round the fires was roused before goes home with the others', () => {
+  const g = from('star'), v = g.s.army.view;
+  ctx(g).act({ spawn: { at: areas.star.center.map((x, k) => x + (k ? 0 : -4)) as Vec3, unit: 'levy', count: 5, group: 'host3', fixed: true } });
+  // Round whoever stands at the star, as those stood who had followed them there.
+  const mine = soldiers(g, () => true).filter((i) => g.s.army.groups[g.s.army.group[i]] === 'host3');
+  for (const [k, i] of mine.entries()) { v.x[i] = areas.star.center[0] - 3 - (k % 2); v.y[i] = areas.star.center[1]; v.z[i] = areas.star.center[2] - 4 + 2 * k; v.pose[i] = 0; }
+  assert.ok(mine.length >= 3 && mine.every((i) => !v.pose[i]), 'they are awake');
+  const events = run(g, 12, { at: areas.star.center });
+  assert.equal(events.filter((e) => e.type === 'playerHurt').length, 0, 'they strike under the star');
+  assert.deepEqual(soldiers(g, () => true).filter((i) => g.s.army.groups[g.s.army.group[i]] === 'host3' && !v.pose[i]), []);
+});
 test('whoever finds no room before the horn does not come in after it', () => {
   const g = from('dark');
   run(g, CLOCK - 4, { at: UP });
@@ -1271,17 +1283,18 @@ test('the keys, loud: once he is up they are out of reach, and after forty secon
   run(g, 0.5);
   assert.equal(act(g), 'pens');
 });
-test('the keys: he dies where nobody gets to, and after a minute the ring lies at the bars, but not while somebody looks', () => {
+test('the keys: he dies where nobody gets to, and after a minute the ring lies on the open floor of the hall, but not while somebody looks', () => {
+  // Not at the bars, where it used to hang again: that was behind a pen for three quarters of the court.
   for (const looks of [false, true]) {
-    const g = from('keys'), v = g.s.army.view, [i] = soldiers(g, (name) => name === 'jailer'), far = court(0, 14, 60), at = court(-9.4, 0, 12), look: Vec3 = looks ? BARS : court(-9.4, 1.6, 40);
+    const g = from('keys'), v = g.s.army.view, [i] = soldiers(g, (name) => name === 'jailer'), far = court(0, 14, 60), at: Vec3 = looks ? [FLOOR[0] - 7, FLOOR[1], FLOOR[2]] : court(-9.4, 0, 12), look: Vec3 = looks ? FLOOR : court(-9.4, 1.6, 40);
     run(g, 0.2, { at, look, each: () => { [v.x[i], v.y[i], v.z[i]] = far; } });
     g.s.army.hp[i] = 0;
     run(g, 50, { at, look });
     assert.ok(flat(prop(g, 'keys').position, far) < 2, 'it does not wait for whoever is on his way');
     run(g, 20, { at, look });
-    assert.equal(flat(prop(g, 'keys').position, BARS) < 0.1, !looks, looks ? 'it comes out of nothing before his eyes' : 'nobody has the keys');
+    assert.equal(flat(prop(g, 'keys').position, FLOOR) < 0.1, !looks, looks ? 'it comes out of nothing before his eyes' : 'nobody has the keys');
     run(g, 60, { at, look });
-    assert.ok(flat(prop(g, 'keys').position, BARS) < 0.1 && prop(g, 'keys').active, 'nobody ever has the keys');
+    assert.ok(flat(prop(g, 'keys').position, FLOOR) < 0.1 && prop(g, 'keys').active, 'nobody ever has the keys');
     use(g, 'keys');
     run(g, 0.5, { at });
     assert.equal(act(g), 'pens');
@@ -1485,7 +1498,8 @@ test('the dog and whoever does nothing at all: after three quarters of a minute 
 test('the one who is missing: first the nook, then the locker, then she runs with whoever is nearest, and home is where the others are', () => {
   const g = from('missing', 2), seven = eight.filter((id) => id !== ONE);
   clear(g);
-  assert.ok(!said(run(g, 20, { at: GATE, each: () => { if (g.s.time % 60 === 0) clear(g); } }), 'one/found'));
+  // She has sixty metres to run, and since the new pace that takes 21 s and no longer 18.
+  assert.ok(!said(run(g, 24, { at: GATE, each: () => { if (g.s.time % 60 === 0) clear(g); } }), 'one/found'));
   assert.ok(flat(ctx(g).person(ONE)!.position, NOOK) < 2, 'she is not where she should be');
   assert.ok(!prop(g, 'locker').active);
   assert.ok(said(run(g, 1, { at: NOOK }), 'one/found') && prop(g, 'locker').active);

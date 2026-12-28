@@ -1,7 +1,7 @@
 // Doors that stand open are only drawn: nobody bumps into one, and bullets go through. The lens must know them, or it stays behind a leaf while the player
 // has long gone through, and the picture is one green surface. So here is every leaf as a thin upright board that nothing but the lens asks for.
 // The fixed ones come from the built houses (tools/city/heroes/arba/leaves.py writes leaves.json, leaves.test.ts compares), the others from the stage of the mission.
-import type { Vec3 } from '../../shared/types.ts';
+import type { SoldierView, Vec3 } from '../../shared/types.ts';
 
 /** Hinge at the floor, the way from there to the lock, width and height. */
 export interface Leaf { x: number; y: number; z: number; ux: number; uz: number; w: number; h: number }
@@ -31,7 +31,11 @@ export const BUILT: readonly (readonly [number, number, number, number, number, 
   [3573.43, -31.92, -385.41, 5.154, 0.96, 2.28], // arba-four: garden door east, glazed
   [3571.95, -31.92, -386.87, 2.605, 0.96, 2.28], // arba-four: garden door east, glazed
 ];
-const fixed = BUILT.map((l) => leafAt(...l));
+/** Walls that a house draws among its furniture and that belong to no house of their own: the block wall across each of the two dressing rooms of the theatre (`wardrobe` in tools/city/heroes/theatre-center/workroom.mjs, 4.91 by 3.6 m). The lens stood behind one and showed nothing else. Their bodies are the mission's (`structures` in 08-command-performance/places.ts). Numbers as above. */
+export const WALLS: readonly (readonly [number, number, number, number, number, number])[] = [
+  [133.11, -35.29, 269.43, 0.145, 4.91, 3.6], [138.78, -35.29, 273.66, 0.145, 4.91, 3.6],
+];
+const fixed = [...BUILT, ...WALLS].map((l) => leafAt(...l));
 /** Things of the stage that are as large as a door and have no body: width and height from the hinge along their own x. */
 const DRAWN: Partial<Record<string, readonly [w: number, h: number]>> = { door: [0.96, 2.07] };
 let moving: Leaf[] = [];
@@ -40,6 +44,9 @@ let boards: readonly Leaf[] = [];
 export function stand(list: readonly Leaf[]) { boards = list; }
 /** Where the people of the stage stand. The lens goes round nobody, but the picture must not begin in the middle of one, see solid.ts. */
 export let folk: readonly Readonly<Vec3>[] = [];
+/** The crowd of the stadium: people of the stage who are drawn like soldiers. Whoever draws them says in every picture where they are, and null when they are gone. */
+export let crowd: SoldierView | null = null;
+export function seated(view: SoldierView | null) { crowd = view; }
 /** The stage says each frame what it has put down. Boards that lie or lean are no doors. */
 export function drawn(notes: readonly { model: string; position: Vec3; yaw?: number; pitch?: number; roll?: number; size?: number }[]) {
   moving = []; folk = notes.filter((n) => n.model === 'actor').map((n) => n.position);

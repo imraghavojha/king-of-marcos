@@ -18,6 +18,11 @@ export const effects = {
     p.egg(0x1c343d, [0, 0.014, 0.094], [0.11, 0.011, 0.094]);
     for (let j = 0; j < 3; j++) p.egg(0x4e737c, [0.063 + j * 0.011, 0.014, 0.14 + j * 0.045], [0.018, 0.012, 0.021]);
   },
+  // What a stone in the air throws on the ground where it will come down. A metre across at size 1, and it grows with the stone.
+  stoneShade(p: Part) {
+    p.egg(0x23221f, [0, 0.008, 0], [0.42, 0.007, 0.4]);
+    p.egg(0x34322e, [0.03, 0.005, -0.02], [0.5, 0.005, 0.48]);
+  },
   // The independent half-metre pieces of the balcony light string pivot
   // as the ladder catches them.
   festive(p: Part) {

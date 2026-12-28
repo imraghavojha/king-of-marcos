@@ -168,7 +168,8 @@ export const quietHours: Score = (f) => {
     // to turn around and walk back. His last heading may be misleading.
     const waiting = f.t - (steps.get(guide)?.t ?? f.t) >= 2;
     if (act >= 2 && near && d(near.position) < 2.2) return { pose: 'wait' as Pose, yaw: course, rightHand: undefined };
-    if (near && waiting) return { pose: 'wave' as Pose, yaw: face(position, near.position), rightHand: undefined };
+    // Five seconds with one hand at his cap looked like a doll. He waves them on, looks to where they have to go, and waves again.
+    if (near && waiting) return f.t % 3.6 < 2.3 ? { pose: 'wave' as Pose, yaw: face(position, near.position), rightHand: undefined } : { pose: 'listen' as Pose, yaw: course, rightHand: undefined };
     // In the windowed cross corridor the last step can be sideways.
     // Point down the hall, then into the stair mouth past the last window.
     const inCrossHall = y > -26 && y < -25 && x > 3523 && x < 3536 && z > -287 && z < -273 && Math.abs(x - z - 3810) < 1.6;
@@ -848,5 +849,21 @@ export const quietHours: Score = (f) => {
       from = f.at('corner', -60, 0, -95),
       p = mix(from, f.at('corner'), t);
     f.put('firstStone', 'rock', [p[0], p[1] + 62 * t * (1 - t) * (1.2 - 0.4 * t), p[2]], { size: 2.6, roll: t * 9, pitch: t * 5 });
+  }
+  // It lands, and the house feels it: the lamps swing and falter, dust comes off the ceilings, and whoever leads the way ducks.
+  const struck = thrown - 1.8;
+  if (struck >= 0 && struck < 4 && act <= 1) {
+    const rest = Math.exp(-struck * 0.9), swing = Math.sin(struck * 5.2) * 0.34 * rest,
+      lit = 1 - rest * (struck < 0.12 ? 0.95 : 0.3 + 0.3 * Math.sin(struck * 37) * Math.sin(struck * 13));
+    for (const n of f.notes) {
+      if (n.model === 'light' && /^(flat|gallery|stairs|kitchen|exit)\//.test(n.key)) {
+        n.cd = (n.cd ?? 0) * lit;
+        n.position = [n.position[0] + swing, n.position[1], n.position[2] + swing * 0.6];
+      } else if (n.key === 'person:' + guide && struck < 1.5) n.pose = 'startle';
+    }
+    for (const p of f.s.players) if (p.health > 0) for (let i = 0; i < 5; i++) {
+      const u = clamp((struck - i * 0.13) / 2.4), turn = i * 2.4 + p.id;
+      if (u > 0 && u < 1) f.put(`struck${p.id}/${i}`, 'dust', [p.position[0] + Math.sin(turn) * (1.2 + i * 0.4), p.position[1] + 2.55 - 1.7 * u * u, p.position[2] + Math.cos(turn) * (1.2 + i * 0.4)], { size: 0.5 + 0.8 * u });
+    }
   }
 };

@@ -9,10 +9,14 @@ import { lines } from './lines.ts';
 // Eight people, four pens, one ring of keys, and it hangs on the belt of a man who is learning to tie his shoes. While he kneels at the
 // bars somebody can take it off him, and then he has no idea until he needs it. Or he is woken, and then it has to be taken from him.
 export const have = (c: C) => c.counters['keys/have'] !== undefined;
+/** Nobody carries them any more: they are on the floor, and whoever looks for a man looks for nothing. */
+export const lie = (c: C) => !have(c) && c.counters['keys/lies'] !== undefined;
 /** After so long on his feet he throws them down and runs: a chase after one man round a hall full of others is no goal. */
 const KEEPS = 40;
-/** Seconds a ring lies where he fell or threw it, which may be where nobody gets to. Then somebody has hung it back at the bars, while nobody looks; after twice as long, whoever looks. */
+/** Seconds a ring lies where he fell or threw it, which may be where nobody gets to. Then somebody has carried it back into the hall and let it fall there, while nobody looks; after twice as long, whoever looks. */
 const LIES = 60;
+/** On the open floor before the table. At the bars, where it used to hang again, it was behind a pen for three quarters of the court. */
+export const FLOOR: Vec3 = [598.5, -36.05, 77];
 /** Everybody at the table and on the towers gets up. */
 export function wake(c: C) {
   if (!mark(c, 'wake')) return;
@@ -42,8 +46,8 @@ export function keys(c: C) {
   const thrown = k['keys/thrown'] !== undefined;
   let ring: Vec3 = thrown ? [k['keys/tx'], k['keys/ty'], k['keys/tz']] : at;
   if (thrown || !alive) mark(c, 'keys/lies');
-  const lies = since(c, 'keys/lies'), hall = [BARS[0], BARS[1] + 0.15, BARS[2]] as Vec3;
-  if (lies > LIES && k['keys/back'] === undefined && flat(ring, BARS) > 3 && (lies > 2 * LIES || (up(c).every((p) => flat(p.position, ring) > 12) && unseen(c, ...ring) && unseen(c, ...hall)))) mark(c, 'keys/back');
+  const lies = since(c, 'keys/lies'), hall = [FLOOR[0], FLOOR[1] + 0.15, FLOOR[2]] as Vec3;
+  if (lies > LIES && k['keys/back'] === undefined && flat(ring, FLOOR) > 3 && (lies > 2 * LIES || (up(c).every((p) => flat(p.position, ring) > 12) && unseen(c, ...ring) && unseen(c, ...hall)))) mark(c, 'keys/back');
   if (k['keys/back'] !== undefined) ring = hall;
   if (c.tick % 5 === 0) move(c, 'keys', ring);
   on(c, 'keys', thrown || !alive || (!!man && ((kneels > 1 && kneels < 12) || since(c, 'shoe/at') > 1)));

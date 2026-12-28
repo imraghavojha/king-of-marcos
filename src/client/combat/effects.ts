@@ -15,6 +15,7 @@ import { HEAT, Particles, TILE } from './particles.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import { ANIMS } from '../../shared/constants.ts';
 import { Seats } from './seat.ts';
+import { dimmed, night } from './shade.ts';
 
 export type EventOf<K extends SimEvent['type']> = Extract<SimEvent,{type:K}>;
 const up: Vec3=[0,1,0], down:Vec3=[0,-1,0];
@@ -219,7 +220,10 @@ export class Effects {
     for(let i=0;i<3;i++)at[i]=pos[i]+e.direction[i]*.06;
     at[1]+=.16;
     // Pale, and over almost with the picture it came in: a room that stays orange for a tenth of a second looks like a lamp.
-    this.light(at,0xffcf9e,60*feel.flash**.7*(looted?.6:1),5.5+feel.flash*5,quick?.05:.058,true);
+    // In the blacked-out reading room the shooter is close enough to
+    // light every face round him. Keep the spark, cap the exposed spill.
+    const quiet=this.ctx.level?.mission.id==='12-quiet-floor';
+    this.light(at,0xffcf9e,60*feel.flash**.7*(looted?.6:1),5.5+feel.flash*5,quick?.05:.058,true,quiet?2.2:Infinity);
     const inside=this.ctx.world.raycast(pos,up,4.2)?.building;
     const confined=inside!==undefined&&inside>=0;
     for (let i=0;i<feel.smoke+(confined?2:0);i++) {
@@ -474,8 +478,10 @@ export class Effects {
     const soil=surface==='dirt'||surface==='mud'||surface==='grass'||surface==='foliage';
     // Fresh earth is far darker than what lies on top of it. Paving goes up as grey dust.
     const damp=this.damp(),dry=1-damp*.85;
-    const earth=soil?(damp>.4?0x2a251f:0x37322c):wet?0xa9b6ba:surface==='asphalt'?0x625d56:surface==='brick'?0x7d5342:0x8d8578;
-    const pale=soil?0x6a6055:wet?0xc3ced1:surface==='asphalt'?0x77726a:surface==='brick'?0x9a705a:0xaaa294;
+    // At night less than half of it shows: pale paving dust stood before the fires like wet plaster.
+    const shows=1-.58*night(this.ctx);
+    const earth=dimmed(soil?(damp>.4?0x2a251f:0x37322c):wet?0xa9b6ba:surface==='asphalt'?0x625d56:surface==='brick'?0x7d5342:0x8d8578,shows);
+    const pale=dimmed(soil?0x6a6055:wet?0xc3ced1:surface==='asphalt'?0x77726a:surface==='brick'?0x9a705a:0xaaa294,shows);
     const low=this.low, off=this.vector.fromArray(pos).distanceTo(this.ctx.camera.position);
     const seed=eventSeed(e.seed);
     // Half the height of the picture. A stick or a shell throws earth sixteen metres up, a hand grenade eight.
@@ -503,12 +509,12 @@ export class Effects {
         drop.vel.set(Math.cos(a)*out,4+r.next()*radius*1.5,Math.sin(a)*out);
         drop.gravity=9.81;drop.drag=.5;drop.stretch=.05;drop.floor=base[1]+.03;
       }
-      if(soil)this.bursts.spawn('earth',base,size*.55,earth,seed>>>3);
+      if(soil)this.bursts.spawn('earth',base,size*.55,earth,seed>>>3,0);
       this.ignite(base,Math.max(.3,radius*(gas?.2:.24)),gas?26:15,seed,false);
     } else {
       // Twice: a wide faint one, slower, is the soft dark cloud around the jets.
-      if(!low&&damp<.4)this.bursts.spawn('earth',base,size*1.4,earth,seed^3,1,.42,.07);
-      this.bursts.spawn('earth',base,size,earth,seed);
+      if(!low&&damp<.4)this.bursts.spawn('earth',base,size*1.4,earth,seed^3,0,.42,.07);
+      this.bursts.spawn('earth',base,size,earth,seed,stone?0:1);
     }
 
     // 3. The pressure runs over the ground ahead of everything: a thin ring, then dust torn off in its wake.
