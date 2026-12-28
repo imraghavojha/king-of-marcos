@@ -1,0 +1,161 @@
+Machine at 65b6a4e8 of 2026-12-28 09:26, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: a second line forms once two groups are on their way, and only then
+ok 1 - a second line forms once two groups are on their way, and only then
+  ---
+  duration_ms: 16359.625754
+  type: 'test'
+  ...
+# Subtest: whoever is slow has them before three minutes are over, with one group in the line, and everybody still gets to the bus
+ok 2 - whoever is slow has them before three minutes are over, with one group in the line, and everybody still gets to the bus
+  ---
+  duration_ms: 15449.293916
+  type: 'test'
+  ...
+# Subtest: they come from where nobody looks, walk, and stand one behind the other
+ok 3 - they come from where nobody looks, walk, and stand one behind the other
+  ---
+  duration_ms: 6723.126192
+  type: 'test'
+  ...
+# Subtest: no arrow falls while they stand there
+ok 4 - no arrow falls while they stand there
+  ---
+  duration_ms: 7114.651321
+  type: 'test'
+  ...
+# Subtest: the sign, alone: they follow whoever carries it, and stay where it stands
+ok 5 - the sign, alone: they follow whoever carries it, and stay where it stands
+  ---
+  duration_ms: 16580.051613
+  type: 'test'
+  ...
+# Subtest: the talk, alone: a line for taxes is a short one
+ok 6 - the talk, alone: a line for taxes is a short one
+  ---
+  duration_ms: 64396.747953
+  type: 'test'
+  ...
+# Subtest: the fight, alone: a shot beside them ends the misunderstanding
+ok 7 - the fight, alone: a shot beside them ends the misunderstanding
+  ---
+  duration_ms: 60739.637237
+  type: 'test'
+  ...
+# Subtest: nothing, alone: after a while they have had enough
+ok 8 - nothing, alone: after a while they have had enough
+  ---
+  duration_ms: 62535.804577
+  type: 'test'
+  ...
+# Subtest: the sign, 4 players: they follow whoever carries it, and stay where it stands
+ok 9 - the sign, 4 players: they follow whoever carries it, and stay where it stands
+  ---
+  duration_ms: 97875.886585
+  type: 'test'
+  ...
+# Subtest: the talk, 4 players: a line for taxes is a short one
+ok 10 - the talk, 4 players: a line for taxes is a short one
+  ---
+  duration_ms: 37097.122855
+  type: 'test'
+  ...
+# Subtest: the fight, 4 players: a shot beside them ends the misunderstanding
+ok 11 - the fight, 4 players: a shot beside them ends the misunderstanding
+  ---
+  duration_ms: 23787.965169
+  type: 'test'
+  ...
+# Subtest: nothing, 4 players: after a while they have had enough
+ok 12 - nothing, 4 players: after a while they have had enough
+  ---
+  duration_ms: 15108.002703
+  type: 'test'
+  ...
+# Subtest: they do not care about a war that is not about them
+ok 13 - they do not care about a war that is not about them
+  ---
+  duration_ms: 4557.084023
+  type: 'test'
+  ...
+# Subtest: the war around them stops while they stand there, and goes on afterwards
+ok 14 - the war around them stops while they stand there, and goes on afterwards
+  ---
+  duration_ms: 6433.95761
+  type: 'test'
+  ...
+# Subtest: somebody can still fetch the last ones while the others lead the line away
+ok 15 - somebody can still fetch the last ones while the others lead the line away
+  ---
+  duration_ms: 9304.226827
+  type: 'test'
+  ...
+# Subtest: the way to the roof leads over the stair, not through three ceilings
+ok 16 - the way to the roof leads over the stair, not through three ceilings
+  ---
+  duration_ms: 3590.594901
+  type: 'test'
+  ...
+# Subtest: somebody leaves: the sign stays with whoever has it, and stands where it was if that was him
+ok 17 - somebody leaves: the sign stays with whoever has it, and stands where it was if that was him
+  ---
+  duration_ms: 13262.685798
+  type: 'test'
+  ...
+# Subtest: afterwards the last group waits a minute to be fetched, and then comes by itself. Only those under the tower do not wait
+ok 18 - afterwards the last group waits a minute to be fetched, and then comes by itself. Only those under the tower do not wait
+  ---
+  duration_ms: 18619.164775
+  type: 'test'
+  ...
+# Subtest: whoever runs loses them, and they wait until the sign comes back or stands
+ok 19 - whoever runs loses them, and they wait until the sign comes back or stands
+  ---
+  duration_ms: 9581.911612
+  type: 'test'
+  ...
+# Subtest: pressed twice it stays in the hand, and dropped too close it can be taken again
+ok 20 - pressed twice it stays in the hand, and dropped too close it can be taken again
+  ---
+  duration_ms: 5121.342015
+  type: 'test'
+  ...
+# Subtest: whoever is knocked out, or shoots, does not carry a sign any more
+ok 21 - whoever is knocked out, or shoots, does not carry a sign any more
+  ---
+  duration_ms: 9712.673338
+  type: 'test'
+  ...
+# Subtest: every pair of groups can be the first two, and everybody arrives
+ok 22 - every pair of groups can be the first two, and everybody arrives
+  ---
+  duration_ms: 25525.702519
+  type: 'test'
+  ...
+# Subtest: nobody is left standing if the crew walks on to the tower
+ok 23 - nobody is left standing if the crew walks on to the tower
+  ---
+  duration_ms: 8144.562502
+  type: 'test'
+  ...
+# Subtest: somebody who joins late sees the same line and the same sign
+ok 24 - somebody who joins late sees the same line and the same sign
+  ---
+  duration_ms: 4449.106001
+  type: 'test'
+  ...
+# Subtest: saved in the middle of it, put back and played again: the same
+ok 25 - saved in the middle of it, put back and played again: the same
+  ---
+  duration_ms: 7040.397292
+  type: 'test'
+  ...
+1..25
+# tests 25
+# suites 0
+# pass 25
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 550551.36671
