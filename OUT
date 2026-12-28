@@ -1,0 +1,7 @@
+Machine at 65b6a4e8 of 2026-12-28 09:26, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+FAILS  tests/missions/gym.test.ts
+       the ride: everybody in a saddle, through the pool and the glass, and out onto the field
+       'it did not begin: ride saddles'
+
+slowest: tests/missions/home-court.test.ts 2802.2 s, tests/missions/epiphany.test.ts 1321.6 s, tests/missions/dead-lie-a.test.ts 533.5 s, tests/missions/turn-13.test.ts 191.9 s, tests/missions/top-down-way.test.ts 191.4 s, tests/missions/life-14.test.ts 183.0 s
+40 files: 436 pass, 1 fail, 0 skip, in 1479 s with 4 at once
