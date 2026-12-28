@@ -1,0 +1,13 @@
+Machine at 65b6a4e8 of 2026-12-28 09:26, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+FAILS  tests/missions/breach.test.ts
+       where the tower throws him nobody dead lies, and nobody is taken away before his eyes for that
+       Expected values to be strictly deep-equal: + actual - expected + [ +   '1520 0.34 m' + ] - []
+FAILS  tests/missions/water-tide.test.ts
+       who does nothing at all goes over the edge when two hang from the same side, and lives; and he gets back onto it
+       'least 100'
+FAILS  tests/missions/dead-lie.test.ts
+       mission 4 from beginning to end: no dead man hangs in the air
+       'only 34 have died, that says little'
+
+slowest: tests/missions/top-down-2.test.ts 1171.0 s, tests/missions/breach.test.ts 970.9 s, tests/missions/dead-lie.test.ts 763.6 s, tests/missions/command.test.ts 662.6 s, tests/missions/life-01.test.ts 455.4 s, tests/missions/water-tide.test.ts 231.1 s
+40 files: 263 pass, 3 fail, 0 skip, in 1357 s with 4 at once
