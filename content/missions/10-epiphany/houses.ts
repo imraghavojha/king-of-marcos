@@ -176,7 +176,16 @@ export function toHers(c: C): Vec3 {
 export function hers(c: C) {
   if (c.counters['hers/there'] === undefined || since(c, 'hers/there') < 1.6 || !mark(c, 'hers/lit')) return;
   c.act({ signal: 'bulb/hers' });
-  if (c.id === 'houses') c.act(lines.light);
+}
+/** Said to somebody who has the window in front of him. After nine seconds whoever still looks away is told all the same: it is where he has to go. */
+export function points(c: C) {
+  const t = since(c, 'hers/lit');
+  if (t < 0.4 || c.id !== 'houses' || c.counters['say/light']) return;
+  const sees = c.players.some((p) => {
+    const x = HERS[0] - p.position[0], z = HERS[2] - p.position[2], d = Math.hypot(x, z);
+    return p.health > 0 && -x * Math.sin(p.yaw) - z * Math.cos(p.yaw) > d * 0.7;
+  });
+  if ((sees || t > 9) && mark(c, 'say/light')) c.act(lines.light);
 }
 /** What has happened and stays so, said again every few seconds. Whoever joins late, or comes back after a fall, was not there to hear it. */
 export function remind(c: C) {

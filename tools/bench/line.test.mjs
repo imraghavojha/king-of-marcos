@@ -56,3 +56,21 @@ test('real jobs with full power: the timing runs alone, and nobody is forgotten'
   assert.ok(all, `somebody never had a turn: ${log.join(' ')}`);
   assert.equal(log[log.indexOf('+clock') + 1], '-clock', `the timing was not alone: ${log.join(' ')}`);
 });
+
+import { playing } from '../owner.mjs';
+test('yield on established socket, idle game launcher or an unavailable probe', async () => {
+  const probe = (status, stdout, command = '') => playing((file, args) => {
+    if (file === '/bin/ps') return { status: 0, stdout: command };
+    assert.deepEqual(args, ['-nP', '-iTCP:8080', '-sTCP:ESTABLISHED', '-t']);
+    return { status, stdout };
+  });
+  assert.equal(await probe(0, '555\n'), true);
+  assert.equal(await probe(1, ''), false);
+  assert.equal(await probe(1, '', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --app=http://localhost:8080/?mission=01'), true);
+  assert.equal(await probe('ENOENT', ''), true);
+  // The machine is so full that no answer comes at all: nobody's film is thrown away for that, but the window of the game still counts.
+  const full = (command) => playing((file) => file === '/bin/ps' ? { status: 0, stdout: command } : { status: null, stdout: '', late: true });
+  assert.equal(await full(''), false);
+  assert.equal(await full('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --app=http://localhost:8080/?mission=01'), true);
+  assert.equal(await playing(() => ({ status: null, stdout: undefined, late: true })), false);
+});

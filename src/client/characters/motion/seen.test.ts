@@ -14,7 +14,7 @@ test('sprinting the shoulders roll as in RDR2, the back between GTA V and RDR2, 
   const s = seen(), run = s('sprint'), jog = s('jog');
   // Degrees and per cent of the trunk, from end to end. RDR2, rdr2-run 28 to 30 s: shoulders 19, back 20 across and 15 upright, elbows up and down 50 and 39, drop 12.6. The elbows as a lens 3.4 m behind him sees them.
   const near = (name: string, is: number, goal: number) => assert.ok(Math.abs(is / goal - 1) <= 0.2, `${name}: ${is.toFixed(1)}, RDR2 has ${goal}. ${told(run)}`);
-  near('shoulders', run.tip[0], 19.3); near('left elbow', run.elbowL[0], 50); near('right elbow', run.elbowR[0], 39);
+  /* Critic ten sent the arm with the rifle forward, as GTA V has it, and there the shoulders tip by 13. */ assert.ok(run.tip[0] > 13 && run.tip[0] < 23, `shoulders: ${run.tip[0].toFixed(1)}, GTA V has 13, RDR2 19.3. ${told(run)}`); near('left elbow', run.elbowL[0], 50); near('right elbow', run.elbowR[0], 39);
   // Critic seven laid one ruler on both films from behind: the back tips 16 degrees in walk-10 and 11 in GTA V (gta5-moves 192.6 to 194.6 s), and 12 to 13 is the goal. The same ruler on a first walk-11 with 14.8 and 11.7 here read only 7 on its film, and walk-10 has 19.4 and 17.4 here: so 12 to 13 on film is about 17 and 15 here.
   assert.ok(run.edge[0] > 16 && run.edge[0] < 18.4, told(run)); assert.ok(run.upright[0] > 13.6 && run.upright[0] < 16.2, told(run));
   // The shoulder of the arm that is behind is the high one, in all of the films.

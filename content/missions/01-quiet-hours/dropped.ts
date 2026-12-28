@@ -4,7 +4,7 @@ import { launch } from '../../../src/sim/combat.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { lines } from './lines.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import type { MissionContext } from '../../../src/sim/mission.ts';
+import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import { gone, IN, OUT } from './crowd.ts';
 import { court, front4, LANE, MOUTH, WAYS } from './places.ts';
 import { begin, crossings, galloping, search } from './riders.ts';
@@ -15,24 +15,24 @@ import { begin, crossings, galloping, search } from './riders.ts';
 type C = MissionContext;
 
 /** Cars that wanted to leave. They are locked and stay where they are. */
-export const CARS: Record<'pole' | 'stone' | 'hazard' | 'outA' | 'outB' | 'far' | 'police', { kind: VehicleId; at: [x: number, z: number]; yaw: number; health?: number }> = {
+export const CARS: Record<'pole' | 'stone' | 'hazard' | 'outA' | 'outB' | 'far' | 'police', { kind: VehicleId; at: [x: number, z: number]; yaw: number; health?: number; /** Height of the ground it stands on. The car park falls: with one number for all of them the lamps, the stone and the arrows hung up to 0.4 m beside their car. */ y: number }> = {
   // Across the lane, with its nose in a post of the carport and its horn stuck. The way goes round behind it.
-  pole: { kind: 'sedan', at: [3589.1, -339.6], yaw: -Math.PI / 2, health: 90 },
+  pole: { kind: 'sedan', at: [3589.1, -339.6], y: -32.087, yaw: -Math.PI / 2, health: 90 },
   // A stone has come through the windscreen.
-  stone: { kind: 'suburban', at: [3582.6, -331.4], yaw: 0.4, health: 60 },
+  stone: { kind: 'suburban', at: [3582.6, -331.4], y: -31.76, yaw: 0.4, health: 60 },
   // Engine and lamps on, hazard lights on, nobody in it.
-  hazard: { kind: 'sedan', at: [3583.6, -349.2], yaw: -0.95 },
+  hazard: { kind: 'sedan', at: [3583.6, -349.2], y: -32.328, yaw: -0.95 },
   // Half out of their spaces.
-  outA: { kind: 'pickup', at: [3599, -349.6], yaw: 1.26 },
-  outB: { kind: 'suburban', at: [3597.4, -358.2], yaw: 2.2 },
+  outA: { kind: 'pickup', at: [3599, -349.6], y: -32.412, yaw: 1.26 },
+  outB: { kind: 'suburban', at: [3597.4, -358.2], y: -32.428, yaw: 2.2 },
   // It came too late for anybody. Beside the shutter: whoever runs there has red and blue on the wet ground before him all the way, and it stands clear of the way in.
-  police: { kind: 'sedan', at: [3578.4, -357.7], yaw: 2.33 },
-  far: { kind: 'sedan', at: [3615.4, -351.6], yaw: 0.5 },
+  police: { kind: 'sedan', at: [3578.4, -357.7], y: -32.328, yaw: 2.33 },
+  far: { kind: 'sedan', at: [3615.4, -351.6], y: -32.609, yaw: 0.5 },
 };
 /** A place on a car: metres to its right, up, and towards its nose. */
 export function onCar(id: keyof typeof CARS, right: number, up: number, fore: number): Vec3 {
-  const { at, yaw } = CARS[id];
-  return [at[0] - Math.sin(yaw) * fore + Math.cos(yaw) * right, GROUND + up, at[1] - Math.cos(yaw) * fore - Math.sin(yaw) * right];
+  const { at, yaw, y } = CARS[id];
+  return [at[0] - Math.sin(yaw) * fore + Math.cos(yaw) * right, y + up, at[1] - Math.cos(yaw) * fore - Math.sin(yaw) * right];
 }
 /** The car park, roughly. It falls 0.6 m over its length. */
 export const GROUND = -32.2;
@@ -43,7 +43,11 @@ export const CONE: [number, number] = [3589.8, -345.4];
 /** Two who hammer on the shutter, at its two ends: whoever runs there never covers them with their own back. */
 export const BANG: Vec3[] = [front4(-1, -5), front4(-1.05, 0.9)];
 /** Somebody who got theirs to run drives off without looking back, and as far as the torches at the edge. */
-const GETAWAY: Vec3[] = [[3620, GROUND, -361], [3633, GROUND, -352], [3637, GROUND, -336]];
+// Pull out between the coupe and the pole, then turn up the empty aisle.
+// The old start put the front corner of the car through the coupe's bonnet.
+export const DEPARTURE: Vec3 = [3604.5, GROUND, -370.95];
+export const GETAWAY: Vec3[] = [[3625, GROUND, -365.5], [3627, GROUND, -352], [3624, GROUND, -336]];
+export const DEPARTURE_YAW = Math.atan2(DEPARTURE[0] - GETAWAY[0][0], DEPARTURE[2] - GETAWAY[0][2]);
 /** Where the water comes out of the ground when the wing has fallen. */
 export const PIPE: Vec3 = court(6.5, MOUTH - 3.2, -0.6);
 
@@ -76,29 +80,30 @@ export const THINGS: Thing[] = [
   inside('pipe_burst', 6.5, MOUTH - 3.2, 0.4, 0),
   // On to the truck. Somebody has let themselves down from the first floor.
   thing('bedsheet_hung', 3593.15, -374.75, 3.93, 0, { y: -27.67 }),
-  thing('shopping_cart', 3597.2, -365.2, 0.7, 0), thing('metal_toolbox', 3611.8, -376.8, 0.6, 1), thing('adjustable_wrench', 3612.5, -376.1, 1.2, 2), thing('trashbag', 3604.4, -374.6, 0.4, 1), thing('trashbag', 3605.2, -375.3, 2, 1), thing('leaves_patch', 3601.2, -369.6, 0.7, 1),
+  thing('shopping_cart', 3597.2, -365.2, 0.7, 0), thing('metal_toolbox', 3611.8, -376.8, 0.6, 1), thing('adjustable_wrench', 3612.5, -376.1, 1.2, 2), thing('trashbag', 3603.7, -375.3, 0.4, 1), thing('trashbag', 3604.5, -376, 2, 1), thing('leaves_patch', 3601.2, -369.6, 0.7, 1),
 ];
-/** What is large enough to run into: half sizes along x, up and z before turning. One can jump all of it. */
-const SOLID: [x: number, z: number, turn: number, half: Vec3][] = [
-  [3586.6, -334.4, 2.2, [0.5, 0.26, 0.45]],
-  [3597.2, -365.2, 0.7, [0.3, 0.5, 0.5]],
+/** What is large enough to run into: half sizes along x, up and z before turning, and how high the floor is there over GROUND: the yard
+ * falls by a metre from the houses to the street. Without that number half of it lay under the floor and the rest hung up to 54 cm over it. */
+const SOLID: [x: number, z: number, turn: number, half: Vec3, floor: number][] = [
+  [3586.6, -334.4, 2.2, [0.5, 0.26, 0.45], 0.17],
+  [3597.2, -365.2, 0.7, [0.3, 0.5, 0.5], -0.42],
   // Two low boxes, at 3581 -343.8 and 3582 -362.1, are not in this list: soldiers do not step over anything lower than 39 cm, and half of the first line stood at them for ever.
-  [3592.2, -360.3, 0.6, [0.7, 0.18, 0.5]],
+  [3592.2, -360.3, 0.6, [0.7, 0.18, 0.5], -0.34],
   // Measured on the models. None is higher than a step (0.39 m), so nobody is held up by it: he goes over it and not through it.
-  [3592.75, -320.91, 0.5, [0.55, 0.13, 0.42]],
-  [3592.81, -327.11, 1.2, [0.95, 0.18, 0.55]],
-  [3583, -339.21, 2.3, [0.95, 0.18, 0.55]],
-  [3595.68, -319.86, 0.9, [0.52, 0.12, 0.98]],
-  [3593.8, -366.6, 0.8, [0.52, 0.19, 0.98]],
-  [3584.42, -326.4, 1.5, [0.6, 0.18, 0.5]],
-  [3592.33, -342.47, 1.1, [0.47, 0.1, 0.18]],
-  [3586, -343.2, 0.9, [0.27, 0.18, 0.2]],
-  [3590.3, -347.64, 0.4, [0.15, 0.18, 0.14]],
-  [3589.1, -323.21, 0.6, [0.25, 0.18, 0.22]],
-  [3585.43, -358.69, 1.1, [0.25, 0.18, 0.19]],
-  [3580.86, -361.68, 0, [0.18, 0.19, 0.18]],
-  [3604.8, -374.95, 0.4, [0.5, 0.19, 0.3]],
-  [3611.8, -376.8, 0.6, [0.2, 0.15, 0.13]],
+  [3592.75, -320.91, 0.5, [0.55, 0.13, 0.42], 0.56],
+  [3592.81, -327.11, 1.2, [0.95, 0.18, 0.55], 0.27],
+  [3583, -339.21, 2.3, [0.95, 0.18, 0.55], 0.11],
+  [3595.68, -319.86, 0.9, [0.52, 0.12, 0.98], 0.53],
+  [3593.8, -366.6, 0.8, [0.52, 0.19, 0.98], -0.41],
+  [3584.42, -326.4, 1.5, [0.6, 0.18, 0.5], 0.62],
+  [3592.33, -342.47, 1.1, [0.47, 0.1, 0.18], 0],
+  [3586, -343.2, 0.9, [0.27, 0.18, 0.2], 0.08],
+  [3590.3, -347.64, 0.4, [0.15, 0.18, 0.14], 0.07],
+  [3589.1, -323.21, 0.6, [0.25, 0.18, 0.22], 0.62],
+  [3585.43, -358.69, 1.1, [0.25, 0.18, 0.19], -0.27],
+  [3580.86, -361.68, 0, [0.18, 0.19, 0.18], -0.05],
+  [3604.1, -375.65, 0.4, [0.5, 0.19, 0.3], -0.5],
+  [3611.8, -376.8, 0.6, [0.2, 0.15, 0.13], -0.54],
 ];
 const DEEP = 60;
 /** They wait under the ground until somebody needs them, and are there within two ticks. */
@@ -106,25 +111,28 @@ export const things: Piece = {
   id: 'things',
   at: [3586, GROUND - DEEP, -345],
   yaw: 0,
-  blocks: SOLID.map(([x, z, yaw, half]): Block => ({ at: [x - 3586, half[1], z + 345], half, yaw, look: 'none' })),
+  blocks: SOLID.map(([x, z, yaw, half, floor]): Block => ({ at: [x - 3586, floor + half[1], z + 345], half, yaw, look: 'none' })),
   keys: [{ t: 0.05, move: [0, DEEP, 0], ease: 'linear' }],
   cues: [],
 };
 
+/** These are parked outside the flat before the first look through a window.
+ * Starting the scene only wakes the neighbours and starts the action. */
+export function parked(): Action[] {
+  return [
+    ...Object.entries(CARS).map(([id, { kind, at, yaw, health }]): Action => ({
+      vehicle: kind, at: [at[0], GROUND, at[1]], yaw, tag: 'left/' + id,
+      parked: health ? { held: 0, health } : { held: 0 },
+    })),
+    { vehicle: 'horse', at: HORSE[0], yaw: -1.2, tag: 'loose', parked: {} },
+    { vehicle: 'suburban', at: DEPARTURE, yaw: DEPARTURE_YAW, tag: 'left/away', parked: {} },
+  ];
+}
+
 /** Once. For whoever begins in a later act as well. */
 export function dress(c: C) {
   if (!mark(c, 'dressed')) return;
-  const { world, s } = host(c);
-  for (const [id, { kind, at, yaw, health }] of Object.entries(CARS)) {
-    c.act({ vehicle: kind, at: [at[0], world.groundHeight(at[0], at[1], GROUND + 0.7), at[1]], yaw, tag: 'left/' + id });
-    const car = s.vehicles[s.vehicles.length - 1];
-    car.held = 0;
-    if (health) car.health = health;
-  }
-  // Its rider lies somewhere. It lets nobody come close, unless somebody is patient or quick.
-  c.act({ vehicle: 'horse', at: [HORSE[0][0], world.groundHeight(HORSE[0][0], HORSE[0][2], GROUND + 0.7), HORSE[0][2]], yaw: 0.3, tag: 'loose' });
   c.act({ piece: 'things', do: 'start', in: 0 });
-  c.act({ vehicle: 'suburban', at: [3608.6, world.groundHeight(3608.6, -368.4, GROUND + 0.7), -368.4], yaw: 0.45 - Math.PI, tag: 'left/away' });
   BANG.forEach((at, i) => c.act({ person: 'bang' + i, kind: 'neighbour', at, hideAt: IN['bang' + i] }));
   c.act({ person: 'drags', kind: 'neighbour', at: [3590.8, GROUND, -355.4], hideAt: OUT.drags });
   c.act({ person: 'starter', kind: 'neighbour', at: STARTER, hideAt: OUT.starter });
@@ -145,7 +153,7 @@ export function getaway(c: C) {
   }
 }
 /** Along the wall of building 4, none of them closer than nine metres to a fire: no horse stands beside one. */
-const GATE: Vec3 = [3562, GROUND, -338], HORSE: Vec3[] = [[3568.5, GROUND, -347], [3574.5, GROUND, -351.5], GATE, [3584, GROUND, -356]];
+const GATE: Vec3 = [3562, GROUND, -338], HORSE: Vec3[] = [[3570, GROUND, -349], [3574.5, GROUND, -351.5], GATE, [3584, GROUND, -356]];
 /** The loose horse goes to the next of its places when somebody comes within eight metres, or when something blows up. */
 export function shy(c: C) {
   const horse = c.vehicle('loose');
@@ -157,10 +165,22 @@ export function shy(c: C) {
     far = (p: readonly number[]) => Math.hypot(p[0] - horse.position[0], p[2] - horse.position[2]),
     // By eye, not by the way there: c.nearest() knows nobody when no way leads to the horse.
     close = c.players.filter((p) => p.health > 0 && p.vehicle === null && p.stance !== 'crouch' && far(p.position) < 8).sort((a, b) => far(a.position) - far(b.position))[0];
+  const { army } = host(c).s, men = army?.view, [hx, , hz] = horse.position;
+  /** A man on his feet beside the line from the horse to there. */
+  const inWay = (to: readonly number[], reach: number) => {
+    const u = to[0] - hx, v = to[2] - hz, d = Math.hypot(u, v) || 1;
+    if (men) for (let i = 0; i < men.count; i++) {
+      const x = men.x[i] - hx, z = men.z[i] - hz, on = (x * u + z * v) / d;
+      if (army.hp[i] > 0 && on > -1 && on < Math.min(reach, d) && Math.abs(x * v - z * u) / d < 1.7 && Math.abs(men.y[i] - horse.position[1]) < 2) return true;
+    }
+    return false;
+  };
   if (horse.route && far(horse.route[0]) < 5) {
     delete horse.route;
     counters['horse/rests'] = c.tick;
   }
+  // Nobody holds it, but it does not run into a man it sees: it ran down one of the two who come out of the dust, and the first fight had one man less.
+  if (horse.route) horse.cruise = inWay(horse.route[0], 6) ? 1.2 : 7.5;
   // While houses fall it never stands: a horse beside a fire is a horse that runs.
   const wild = c.id === 'run' && !!c.big && c.big !== 'corner' && c.big !== 'front',
     from = close ?? (wild ? c.players.find((q) => q.health > 0) : undefined);
@@ -168,7 +188,7 @@ export function shy(c: C) {
     // Away from whoever is nearest, and never through them.
     const p = from,
       // In the run the pairs gallop through the gate of the garden: not to that side of their way, and never across it.
-      to = HORSE.filter((q) => far(q) > 6 && !(c.id === 'run' && q === GATE)).sort((a, b) => Math.hypot(b[0] - p.position[0], b[2] - p.position[2]) - Math.hypot(a[0] - p.position[0], a[2] - p.position[2]))[0];
+      to = HORSE.filter((q) => far(q) > 6 && !(c.id === 'run' && q === GATE)).sort((a, b) => Number(inWay(a, 40)) - Number(inWay(b, 40)) || Math.hypot(b[0] - p.position[0], b[2] - p.position[2]) - Math.hypot(a[0] - p.position[0], a[2] - p.position[2]))[0];
     horse.route = [to];
     horse.waypoint = 0;
     horse.cruise = 7.5;
@@ -184,6 +204,15 @@ export function shy(c: C) {
 const SEES = 24;
 /** Under the open sky between the two buildings. */
 const inTheOpen = (p: { position: readonly number[]; health: number }) => p.health > 0 && p.position[0] > 3573 && p.position[0] < 3622 && p.position[2] > -365.5 && p.position[2] < -324;
+/** Where a neighbour runs who comes past somebody: over his shoulder and on, beside whoever has got there before. Nothing when there is no more room. `ground`: the place where he comes to stand when he is sent there. */
+export function past(at: readonly number[], yaw: number, others: readonly (readonly number[])[], ground: (at: Vec3) => Vec3 = (to) => to): Vec3 | undefined {
+  const x = Math.sin(yaw), z = Math.cos(yaw);
+  for (const side of [1.1, 2.6, -1.1, -2.6, 4.1, -4.1]) {
+    const to = ground([at[0] - x * 14.4 + z * side, at[1], at[2] - z * 14.4 - x * side]);
+    if (others.every((o) => Math.hypot(o[0] - to[0], o[2] - to[2]) > 0.95)) return to;
+  }
+  return;
+}
 /** Whoever stands still under the open sky for four seconds, with nobody fighting near, gets a reason to go. In turn: a bolt into the car beside them, a neighbour who pulls at their sleeve. */
 function idle(c: C) {
   const { counters } = c,
@@ -209,9 +238,11 @@ function idle(c: C) {
     } else {
       const who = 'pulls' + (turn >> 1),
         back = Math.sin(p.yaw) * 9,
-        side = Math.cos(p.yaw) * 9;
-      c.act({ person: who, kind: 'neighbour', at: [p.position[0] + back, p.position[1], p.position[2] + side] });
-      c.act({ person: who, to: [p.position[0] - back * 1.6 + Math.cos(p.yaw) * 1.1, p.position[1], p.position[2] - side * 1.6 - Math.sin(p.yaw) * 1.1], pace: 'run' });
+        side = Math.cos(p.yaw) * 9,
+        // Where everybody stands, and where whoever is still running will.
+        to = past(p.position, p.yaw, [...g.s.people.map((h) => h.position), ...Object.values(g.s.errands).map((e) => e.way.slice(-3))], (at) => { const k = g.land?.near(at, 10, g.land.part[Math.max(0, g.land.near(p.position, 6))]) ?? -1; return k < 0 ? at : g.land.point(k); });
+      if (to) c.act({ person: who, kind: 'neighbour', at: [p.position[0] + back, p.position[1], p.position[2] + side] });
+      if (to) c.act({ person: who, to, pace: 'run' });
       c.act({ signal: 'lot/pull' });
       c.act(lines.move);
     }

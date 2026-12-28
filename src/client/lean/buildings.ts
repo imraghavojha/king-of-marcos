@@ -12,6 +12,9 @@ import type { Ask, Reply } from '../world/buildings/worker.ts';
 import type { Dress } from '../world/buildings/occupation.ts';
 import type { GL } from './gl.ts';
 import { KNOBS } from './renderer.ts';
+import { leanFiles } from './files.ts';
+import { StoneWall } from '../world/buildings/stone.ts';
+import { prepared, strikes } from '../world/buildings/strike.ts';
 import { Town } from './town.ts';
 
 /** The worker leaves empty triangles where other panels were. A piece that moves is drawn every frame, so it keeps only what is its own. */
@@ -32,11 +35,46 @@ export class LeanBuildings implements CityHost {
   private readonly broken = new Map<number, Set<number>>(); private readonly hidden = new Map<number, Set<number>>(); private readonly lent = new Map<number, Set<number>>();
   private worker: Worker | null = null; private readonly waiting = new Map<number, (r: Reply | null) => void>(); private asks = 0; private readonly loaded = new Set<string>();
   private constructor(gl: GL, ctx: ClientContext, index: CityIndex) {
-    this.ctx = ctx; this.index = index; this.town = new Town(gl, ctx.assets, index, { detail: KNOBS.detail, full: 150, plain: 620 }); for (const [id, slug] of Object.entries(index.heroes ?? {})) this.heroes.set(id, slug);
+    this.ctx = ctx; this.index = index; this.town = new Town(gl, leanFiles(ctx.assets), index, { detail: KNOBS.detail, full: 150, plain: 620 }); for (const [id, slug] of Object.entries(index.heroes ?? {})) this.heroes.set(id, slug);
     this.moving.userData.lean = { kind: 'wall' }; this.glass.userData.lean = { kind: 'wall' };
     const loose = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, name: 'loose pieces' }); const course = ctx.level?.world.course; if (course?.def.pieces?.length) this.bed = new CourseBed(course); this.debris = new Debris(ctx.scene, loose, 'low', () => ctx.world, (b, p) => this.broken.get(b)?.has(p) ?? false, this.bed); city.attach(this);
   }
-  static async open(gl: GL, ctx: ClientContext): Promise<LeanBuildings> { return new LeanBuildings(gl, ctx, loadCityIndex(ctx.level?.cityIndex ?? await ctx.assets.json<CityIndex>(INDEX_PATH))); }
+  private readonly walls = new Map<number, StoneWall>();
+  private readonly falling = new Set<StoneWall>();
+  private pending = new Set<number>();
+
+  static async open(gl: GL, ctx: ClientContext): Promise<LeanBuildings> {
+    const city = new LeanBuildings(gl, ctx, loadCityIndex(ctx.level?.cityIndex ?? await ctx.assets.json<CityIndex>(INDEX_PATH)));
+    // Keep the live context for the player's clock. Town supplies the static
+    // walls. The worker sends only the pieces cut out of the matching facade.
+    const sites: Record<string, string[]> = {
+      '10': ['square-ne', 'courthouse'], '13': ['lbj-garage'],
+      '14': ['landmark-ingram'], '15': ['landmark-rec'],
+    };
+    if (city.bed) for (const slug of sites[ctx.level!.mission.id.slice(0,2)] ?? []) {
+      const id = heroId(city.index, slug);
+      if (id < 0) continue;
+      try { await city.preload(id); }
+      catch (e) { console.warn('Using ordinary debris for', slug, (e as Error).message); }
+    }
+    return city;
+  }
+
+  private async preload(id: number) {
+    const { tile } = this.index.buildings[id];
+    const base = this.ctx.level!.world.panelBase(id);
+    if (base === undefined) return;
+    const reply = await this.ask({ kind: 'near', id, tile, heroes: await this.heroOf(id),
+      data: await this.ctx.assets.buffer(tilePath(tile)), around: null, broken: [], precut: 'low', cutsOnly: true });
+    if (!reply || !('cuts' in reply)) return;
+    for (const cut of reply.cuts ?? []) {
+      const panel = this.ctx.level!.world.boxes[base + cut.panel].panel;
+      const wall = new StoneWall(id, cut, panel, this.moving);
+      this.walls.set(id * 65536 + cut.panel, wall);
+      this.ctx.scene.add(wall.mesh);
+      prepared(this.ctx, id, cut.panel);
+    }
+  }
 
   private mark(map: Map<number, Set<number>>, id: number, panels: readonly number[], on: boolean): void { let s = map.get(id); if (!s) map.set(id, s = new Set()); for (const p of panels) if (on) s.add(p); else s.delete(p); }
   /** A panel shows when nothing speaks against it. */
@@ -81,20 +119,56 @@ export class LeanBuildings implements CityHost {
     for (const [sent, into] of [[made.solid, out.solid], [made.inside, out.solid], [made.glass, out.glass]] as const) { if (!sent?.index.length) continue; for (let v = 0; v < sent.position.length; v++) sent.position[v] += made.origin[v % 3]; const [mesh, slots] = compact(sent, sent.slots); if (!mesh.index.length) continue; if (into === out.glass) out.slots.push(slots); into.push(mesh); }
     return out;
   }
-  private async shatter(id: number, panels: number[], e: Extract<SimEvent, { type: 'panelBreak' | 'collapse' }>): Promise<void> {
-    const { tile } = this.index.buildings[id], fresh = !this.loaded.has(tile); this.loaded.add(tile); let reply = await this.ask({ kind: 'panels', tile, id, panels, data: fresh ? await this.ctx.assets.buffer(tilePath(tile)) : null }); if (reply && 'missing' in reply) reply = await this.ask({ kind: 'panels', tile, id, panels, data: await this.ctx.assets.buffer(tilePath(tile)) });
-    if (reply && 'specs' in reply && reply.specs.length) this.debris.spawn(reply.specs, e.seed, e.type === 'panelBreak' ? e.impulse : [0, -1, 0], e.type === 'panelBreak' ? e.point : null);
+  private async shatter(id: number, panels: number[], e: Extract<SimEvent, { type: 'panelBreak' | 'collapse' }>, reveal: (i: number) => void): Promise<void> {
+    const pending = this.pending, { tile } = this.index.buildings[id];
+    let reply = await this.ask({ kind: 'panels', tile, id, panels, data: this.loaded.has(tile) ? null : await this.ctx.assets.buffer(tilePath(tile)) });
+    if (reply && 'missing' in reply) reply = await this.ask({ kind: 'panels', tile, id, panels, data: await this.ctx.assets.buffer(tilePath(tile)) });
+    if (pending !== this.pending) return;
+    if (reply && 'specs' in reply && reply.specs.length) {
+      this.loaded.add(tile);
+      this.debris.spawn(reply.specs, e.seed, e.type === 'panelBreak' ? e.impulse : [0, -1, 0], e.type === 'panelBreak' ? e.point : null, true, false, reveal);
+    } else panels.forEach((_, i) => reveal(i));
   }
   events(events: SimEvent[]): void {
+    const hits = strikes(events, this.ctx);
     for (const e of events) {
-      if (e.type !== 'panelBreak' && e.type !== 'collapse') continue; const id = e.building; if (!this.index.buildings[id]?.panels) continue;
-      const fresh = (e.type === 'panelBreak' ? [e.panel] : e.panels).filter((p) => !this.broken.get(id)?.has(p)); if (!fresh.length) continue; this.mark(this.broken, id, fresh, true); this.refresh(id, fresh); void this.shatter(id, fresh, e);
+      if (e.type !== 'panelBreak' && e.type !== 'collapse') continue;
+      const id = e.building, pending = this.pending;
+      if (!this.index.buildings[id]?.panels) continue;
+      const fresh = (e.type === 'panelBreak' ? [e.panel] : e.panels).filter((p) => !this.broken.get(id)?.has(p) && !pending.has(id * 65536 + p));
+      if (!fresh.length) continue;
+      for (const p of fresh) pending.add(id * 65536 + p);
+      const reveal = (i: number) => {
+        const panel = fresh[i];
+        if (pending !== this.pending || !pending.delete(id * 65536 + panel)) return;
+        this.mark(this.broken, id, [panel], true);
+        this.refresh(id, [panel]);
+      };
+      const hit = hits.get(e), wall = hit?.seam !== undefined && this.walls.get(id * 65536 + fresh[0]);
+      if (hit && wall) {
+        wall.start(hit, () => {
+          reveal(0);
+          if (hit.seam !== undefined) {
+            this.debris.seam(hit.at, hit.seam);
+            hit.seam = undefined;
+          }
+        }, this.ctx);
+        this.falling.add(wall);
+      } else void this.shatter(id, fresh, e, reveal);
     }
   }
   /** Back to a checkpoint: every wall stands again except those listed. */
   reset(broken: Record<number, number[]>): void {
+    this.pending = new Set();
+    this.falling.clear();
+    for (const wall of this.walls.values()) wall.reset();
     this.debris.clear(); const before = [...this.broken]; this.broken.clear(); for (const [id, panels] of Object.entries(broken)) if (this.index.buildings[Number(id)]?.panels) this.mark(this.broken, Number(id), panels, true);
     for (const [id, panels] of before) this.refresh(id, [...panels]); for (const [id, panels] of this.broken) this.refresh(id, [...panels]);
   }
-  update(dt: number): void { const { bed, ctx } = this; if (bed) { bed.clock = drawnAt(ctx, bed.course); bed.gone = (ctx.snapshot?.course ?? bed.course.state).gone; } this.debris.update(dt); void this.dress(dt); }
+  update(dt: number): void { const { bed, ctx } = this; if (bed) { bed.clock = drawnAt(ctx, bed.course); bed.gone = (ctx.snapshot?.course ?? bed.course.state).gone;
+      for (const wall of this.falling) if (!wall.update(bed.clock, ctx, at => this.debris.stoneDust(at))) this.falling.delete(wall);
+    }
+    this.debris.update(dt);
+    void this.dress(dt);
+  }
 }

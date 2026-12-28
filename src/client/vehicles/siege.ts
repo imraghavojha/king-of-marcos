@@ -44,7 +44,7 @@ class Machine {
       // Held up by a wall it swings about once a second, as the simulation does.
       this.knocks = s.pushing && this.stopped > 0.4 ? this.knocks + dt : 0; return this.knocks % 1;
     }
-    if (this.kind === 'siegeTower') { const down = wind > 0 || this.fired < 6 || (s.pushing && this.stopped > 0.7); this.open = Math.max(0, Math.min(1, this.open + (down ? dt / 1.1 : -dt / 2.5))); return 0.38 + this.open * 0.12; }
+    if (this.kind === 'siegeTower') { const down = s.rampPitch !== undefined || wind > 0 || this.fired < 6 || (s.pushing && this.stopped > 0.7); this.open = this.fresh && s.rampPitch !== undefined ? 1 : Math.max(0, Math.min(1, this.open + (down ? dt / 1.1 : -dt / 2.5))); return 0.38 + this.open * 0.12; }
     return 0;
   }
 
@@ -113,7 +113,7 @@ class Machine {
       if (name === 'log') out.multiply(m.makeTranslation(0, 0.18 * Math.abs(back) * 0.6, back));
       else if (name.startsWith('rope')) this.turn(out, i, X, -Math.asin(Math.max(-0.9, Math.min(0.9, back / 1.37))));
     } else if (this.kind === 'siegeTower') {
-      if (name === 'ramp') { const down = between(f, 0.38, 0.5) * (1 - between(f, 0.94, 1)); this.turn(out, i, v.fromArray(p.axis), down * 1.62 + (f > 0.5 && f < 0.7 ? Math.sin((f - 0.5) * 60) * 0.05 * Math.exp(-(f - 0.5) * 22) : 0)); }
+      if (name === 'ramp') { const down = between(f, 0.38, 0.5) * (1 - between(f, 0.94, 1)); this.turn(out, i, v.fromArray(p.axis), down * (s.rampPitch === undefined ? 1.62 : Math.PI / 2 + s.rampPitch) + (f > 0.5 && f < 0.7 ? Math.sin((f - 0.5) * 60) * 0.05 * Math.exp(-(f - 0.5) * 22) : 0)); }
       else if (name === 'banner') this.turn(out, i, v.set(0, 1, 0), Math.sin(time * 1.7) * 0.25 + Math.sin(time * 4.3) * 0.08);
     } else if (this.kind === 'wagon' && name === 'pole') this.turn(out, i, X, 0.12);
   }

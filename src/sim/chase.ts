@@ -1,7 +1,7 @@
 import type { Game } from './index.ts';
 import type { PlayerState } from '../shared/types.ts';
 import { gait } from '../shared/gait.ts';
-import { fit, stretch } from '../shared/stride.ts';
+import { fit, stretch, WAS } from '../shared/stride.ts';
 import { keep, legs, went } from './legs.ts';
 import { counter, unit as U } from './state.ts';
 import { GONE, LEGS } from './body.ts';
@@ -47,16 +47,21 @@ export function chase(g: Game, i: number, p: PlayerState, d: number, pace: numbe
   const s = g.s,
     a = s.army,
     u = a.view.unit[i];
-  if (s.time < a.blown[i]) return pace * 0.75;
+  // Catching his breath is a walk even if the next rush calls him back.
+  if (s.time < a.blown[i]) return u === U.dog ? pace * 0.75 : Math.min(WAS.walk, pace * 0.75);
   const after =
     runs.has(u) && p.vehicle === null && p.health > 0 && !p.swimming && d < FAR && (a.cast[i] > 0 || u === U.dog || !!s.squads[p.id]) && !a.band[i] && !(a.maimed[i] & (LEGS | GONE)) &&
     // The Red Boar do not run after anybody, and a line stays a line.
-    (teamOf(g, i) !== TEAM.redBoar || a.cast[i] > 0) && fleeing(g, i, p) > fit(FLEES);
-  if (!after) {
+    (teamOf(g, i) !== TEAM.redBoar || a.cast[i] > 0);
+  const away = after ? fleeing(g, i, p) : 0;
+  if (away <= fit(FLEES)) {
     if (a.breath[i]) a.breath[i]--;
     return pace;
   }
-  if (++a.breath[i] >= stretch(BREATH)) {
+  // When a sprinter is pulling away, give up after five seconds. Keep the
+  // full pursuit distance against a jogger he can catch.
+  const losing = u !== U.dog && away > fit(burst(u));
+  if (++a.breath[i] >= (losing ? BREATH : stretch(BREATH))) {
     a.breath[i] = 0;
     a.blown[i] = s.time + stretch(BLOWN);
     a.cast[i] = 0;

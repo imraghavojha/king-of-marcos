@@ -1,7 +1,7 @@
 import type { Game } from './index.ts';
 import type { Army } from './state.ts';
 import { anim, unit, counter, ACTIVE } from './state.ts';
-import { hidden } from './director.ts';
+import { outside } from './continuity.ts';
 import { hold, HOLD } from './nerve.ts';
 import type { Vec3 } from '../shared/types.ts';
 import { fit } from '../shared/stride.ts';
@@ -81,7 +81,7 @@ function ride(g: Game, i: number) {
       if (a.stalls[i] < 4) return false;
       const own = land.near([x, y, z], 1);
       a.stalls[i] = 0;
-      if (own >= 0 && hidden(g, x, y, z) && hidden(g, ...land.point(own))) [b.x[i], b.y[i], b.z[i]] = land.point(own);
+      if (own >= 0 && outside(g, x, y, z) && outside(g, ...land.point(own))) [b.x[i], b.y[i], b.z[i]] = land.point(own);
       // In plain sight he stands guard. Better than walking against a wall.
       else a.sentry[i] = 150;
       return false;
@@ -109,7 +109,15 @@ function ride(g: Game, i: number) {
     X = x + dx * step,
     Z = z + dz * step,
     Y = w.groundHeight(X, Z, Math.max(y, Math.min(land.y[to], y + 0.5)) + 0.42);
-  if (Math.abs(Y - y) > 0.9) {
+  // The street map predates the course. A route through the fill of a ramp would
+  // leave him inside concrete until freePosition put him metres away at its edge.
+  // Drop that route before entering the piece and let ordinary steering take over.
+  // Consecutive map squares can cut a corner even when both centres are
+  // clear. Stop before entering solid scenery, but let someone already
+  // caught in it get out. The higher sole keeps the stair tread below him.
+  const sole = Math.max(y, Y);
+  const enters = (r: number) => w.blocked(X, sole + 0.15, Z, r, 1.25, true) && !w.blocked(x, y + 0.15, z, r, 1.25, true);
+  if (Math.abs(Y - y) > 0.9 || (w.course && w.course.overlap(X, sole, Z, 0.28, 1.66) > 0.03) || enters(0.22) || enters(0.02)) {
     a.rail[i] = 0;
     return false;
   }
@@ -172,8 +180,8 @@ function opening(g: Game, i: number, dx: number, dz: number) {
 const WALK = anim.walk,
   RUN = anim.run;
 /**
- * Nobody walks on the spot. Who gets nowhere for a second stops moving his legs. After two and a half he gives up,
- * stands, and tries another way later. Who has given up three times in one place, unseen, is put back on the map.
+ * Nobody walks on the spot. Who gets nowhere for a second stops moving his legs, and a group that is stuck breaks up: one goes round at once, one kneels
+ * and keeps his eyes on the enemy, one shouts. After two and a half he gives up, stands, and tries another way later. Who has given up three times in one place, unseen, is put back on the map.
  */
 export function balk(g: Game) {
   const s = g.s,
@@ -190,13 +198,32 @@ export function balk(g: Game) {
       if (a.balked[i] && (x - a.balkX[i]) ** 2 + (z - a.balkZ[i]) ** 2 > 4) a.balked[i] = 0;
       continue;
     }
-    if (b.anim[i] !== WALK && b.anim[i] !== RUN) {
+    // Whoever carries a shield before him walks as well, though it doesn't say so. Something is in his way if he does not get on.
+    if (b.anim[i] !== WALK && b.anim[i] !== RUN && !(b.anim[i] === anim.shieldWall && a.jam[i] > 5)) {
       a.treadAt[i] = s.time;
       continue;
     }
     const late = s.time - a.treadAt[i];
     if (late < 30) continue;
     b.anim[i] = a.passive[i] ? anim.idle : b.shield[i] ? anim.shieldWall : anim.brace;
+    // Distant ranks update their walk only once every eight ticks. Keep them
+    // on the way round the wall instead of stopping to shout at a distant target.
+    if (late === 30 && g.crowd.distance[i] <= 38 && !a.passive[i] && !a.hold[i] && !a.band[i] && !a.balked[i]) {
+      const near = s.players[g.crowd.near[i]],
+        role = (b.look[i] + i) % 3;
+      if (role === 0) {
+        // Another way, now.
+        a.paths.delete(i);
+        a.detour[i] = a.gap[i] = 0;
+        a.attempt[i]++;
+        a.jam[i] = Math.max(a.jam[i], 20);
+      } else if (near && near.health > 0 && Math.hypot(near.position[0] - x, near.position[2] - z) > 5) {
+        a.sourceX[i] = near.position[0];
+        a.sourceZ[i] = near.position[2];
+        hold(g, i, role === 1 ? HOLD.low : HOLD.shout, role === 1 ? 45 : 26);
+      }
+      counter(s, 'sim/breaksUp');
+    }
     if (late < 75 || a.passive[i] || breaks(g, i)) continue;
     a.treadAt[i] = s.time;
     a.paths.delete(i);
@@ -216,11 +243,11 @@ export function balk(g: Game) {
     else if (b.look[i] % 3 === 0 && !a.balked[i]) hold(g, i, HOLD.shout, 24);
     else a.sentry[i] = a.balked[i] > 2 ? 200 : 45 + (b.look[i] % 60);
     if (a.balked[i] === 3) counter(s, 'sim/stuck');
-    if (a.balked[i] < 3 || !hidden(g, x, b.y[i], z)) continue;
+    if (a.balked[i] < 3 || !outside(g, x, b.y[i], z)) continue;
     const own = g.land ? g.land.near([x, b.y[i], z], 4) : -1;
     if (own === undefined || own < 0) continue;
     const to = g.land!.point(own);
-    if (!hidden(g, ...to) || g.world.blocked(to[0], to[1], to[2], 0.28, 1.6)) continue;
+    if (!outside(g, ...to) || g.world.blocked(to[0], to[1], to[2], 0.28, 1.6)) continue;
     [b.x[i], b.y[i], b.z[i]] = to;
     a.balked[i] = 0;
   }
@@ -426,41 +453,57 @@ export function recover(g: Game, i: number, q: Vec3, expected: boolean) {
   return true;
 }
 
-/** Soldiers do not stand inside a player. How players make room for each other is in shared/movement.ts. */
+/** Soldiers make room for civilians as well as players. Only someone standing
+ * under their own weight needs a place here. The carrier already has one. */
 export function separate(g: Game) {
-  const s = g.s,
-    a = s.army,
-    b = a.view,
-    w = g.world;
-  for (let j = 0; j < s.players.length; j++) {
-    const p = s.players[j],
-      q = p.position;
+  const s = g.s;
+  for (const h of s.people) {
+    if (h.mode === 'wait' && (h.kind === 'student' || h.kind === 'neighbour') && h.health !== 0 && !h.hang && h.grip === undefined)
+      around(g, h.position, 0, true);
+  }
+  for (const p of s.players) {
     if (!p.health || p.vehicle !== null || p.deck !== undefined || p.swimming || p.stance === 'mantle' || p.stance === 'air') continue;
-    for (let n = 0; n < g.crowd.count; n++) {
-      const i = g.crowd.index[n];
-      if (
-        !a.hp[i] ||
-        a.passive[i] ||
-        a.climb[i] ||
-        b.engine[i] ||
-        b.unit[i] === unit.dog ||
-        Math.abs(b.y[i] - q[1]) > 0.85
-      )
-        continue;
-      const dx = b.x[i] - q[0],
-        dz = b.z[i] - q[2],
-        d2 = dx * dx + dz * dz;
-      if (d2 >= 0.65 * 0.65) continue;
-      const d = Math.sqrt(d2),
-        step = Math.min(0.15, 0.66 - d);
-      const x = b.x[i] + (d > 0.001 ? dx / d : -Math.sin(p.yaw)) * step,
-        z = b.z[i] + (d > 0.001 ? dz / d : -Math.cos(p.yaw)) * step;
+    around(g, p.position, p.yaw, false);
+  }
+}
+
+// The nearest way out can point straight into a workbench. Try either
+// shoulder along it before bracing against it.
+const SIDES = [0, 0.8, -0.8, 1.45, -1.45];
+function around(g: Game, q: Vec3, yaw: number, waiting: boolean) {
+  const a = g.s.army, b = a.view, w = g.world, radius = waiting ? 0.52 : 0.65;
+  for (let n = 0; n < g.crowd.count; n++) {
+    const i = g.crowd.index[n];
+    if (waiting && g.crowd.distance[i] > 14) break;
+    if (
+      !a.hp[i] ||
+      a.passive[i] ||
+      a.climb[i] ||
+      (waiting && (a.thrown[i] || a.deck[i] || (b.flags[i] & 8))) ||
+      b.engine[i] ||
+      b.unit[i] === unit.dog ||
+      Math.abs(b.y[i] - q[1]) > 0.85
+    )
+      continue;
+    const dx = b.x[i] - q[0],
+      dz = b.z[i] - q[2],
+      d2 = dx * dx + dz * dz;
+    if (d2 >= radius * radius) continue;
+    const d = Math.sqrt(d2),
+      step = Math.min(waiting ? 0.09 : 0.15, radius + 0.01 - d);
+    const ux = d > 0.001 ? dx / d : -Math.sin(yaw), uz = d > 0.001 ? dz / d : -Math.cos(yaw);
+    let moved = false;
+    for (let k = 0; k < (waiting ? SIDES.length : 1); k++) {
+      const angle = SIDES[k], cos = Math.cos(angle), sin = Math.sin(angle);
+      const x = b.x[i] + (ux * cos + uz * sin) * step, z = b.z[i] + (uz * cos - ux * sin) * step;
       const y = w.groundHeight(x, z, b.y[i] + 0.39);
-      if (Math.abs(y - b.y[i]) < 0.4 && !w.blocked(x, y, z, 0.28, 1.66)) {
-        b.x[i] = x;
-        b.z[i] = z;
-        b.y[i] = y;
-      } else if (!a.wind[i] && !a.special[i]) b.anim[i] = anim.brace;
+      if (Math.abs(y - b.y[i]) >= 0.4 || w.blocked(x, y, z, 0.28, 1.66)) continue;
+      b.x[i] = x;
+      b.z[i] = z;
+      b.y[i] = y;
+      moved = true;
+      break;
     }
+    if (!moved && !a.wind[i] && !a.special[i]) b.anim[i] = anim.brace;
   }
 }

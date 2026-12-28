@@ -1,3 +1,4 @@
+import { fetchFile } from '../core/fetch-file.ts';
 import * as THREE from 'three/webgpu';
 import { note, Program, planes, sees, type GL, type Mat } from './gl.ts';
 import { Hidden, type Sight } from './hidden.ts';
@@ -167,7 +168,7 @@ export class Bridge {
   /** Unpacks a picture file away from the page's own thread and sends it to the chip. A small laptop stands still for half a second if that happens at the first explosion. */
   prepare(t: THREE.Texture): void {
     const image = t.image as unknown; if (!(image instanceof HTMLImageElement)) { this.picture(t); return; } if (this.unpacked.has(t)) return; this.unpacked.set(t, null);
-    void fetch(image.currentSrc || image.src).then((r) => r.blob()).then((b) => createImageBitmap(b, { imageOrientation: t.flipY ? 'flipY' : 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).then((b) => { this.unpacked.set(t, b); this.picture(t); this.unpacked.set(t, null); b.close(); }, (e) => { this.unpacked.delete(t); this.plain.add(t); console.warn('A picture could not be unpacked ahead:', String(e)); });
+    void fetchFile(image.currentSrc || image.src, r => r.blob()).then((b) => createImageBitmap(b, { imageOrientation: t.flipY ? 'flipY' : 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).then((b) => { this.unpacked.set(t, b); this.picture(t); this.unpacked.set(t, null); b.close(); }, (e) => { this.unpacked.delete(t); this.plain.add(t); console.warn('A picture could not be unpacked ahead:', String(e)); });
   }
   private readonly plain = new WeakSet<THREE.Texture>();
   /** A picture as three.js describes it: an image, a canvas, plain numbers or compressed blocks. */

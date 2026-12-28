@@ -1,6 +1,10 @@
+import { fell } from '../world/vegetation/felled.ts';
 import type { AssetStore } from '../core/context.ts';
+import { clearSteps } from '../world/vegetation/alkek.ts';
+import { trimCrowns } from '../world/vegetation/trimmed.ts';
 import { unzip } from './files.ts';
 import { Table, buffer, mat, type GL, type Mat, type Program } from './gl.ts';
+import { walkCrowns } from '../world/vegetation/walks.ts';
 
 type Range = [first: number, count: number];
 interface Variant { name: string; tree: boolean; boundRadius: number; boundHeight: number; lods: { bark: Range; leaf: Range }[] }
@@ -17,9 +21,10 @@ export class Plants {
   readonly reach: { trees: number; cards: number };
   constructor(gl: GL, programs: PlantPrograms, reach: Plants['reach']) { this.gl = gl; this.programs = programs; this.reach = reach; this.table = new Table(gl, 2, 4096); }
 
-  async load(assets: AssetStore): Promise<void> {
+  async load(assets: AssetStore, felled?: Parameters<typeof fell>[1]): Promise<void> {
     const { gl } = this, [info, body, places, bark, leaf] = await Promise.all([assets.json<Info>('vegetation/plants.json'), assets.buffer('vegetation/plants.bin').then(unzip), assets.buffer('vegetation/instances.bin').then(unzip), assets.buffer('vegetation/bark_colour_512.bin').then(unzip), assets.buffer('vegetation/foliage_colour_512.bin').then(unzip)]);
-    const [, count, trees] = new Uint32Array(places, 0, 4); this.variants = info.variants; this.at = new Float32Array(places, 16, count * 8); this.trees = trees; this.plant(); let at = 0;
+    const [, count, trees] = new Uint32Array(places, 0, 4); this.variants = info.variants; this.at = new Float32Array(places, 16, count * 8); trimCrowns(this.at, trees); fell(this.at, felled);
+    clearSteps(this.at, 8); this.trees = trees; this.plant(); let at = 0;
     const make = ({ vertices: n, indices }: { vertices: number; indices: number }): WebGLVertexArrayObject => {
       const vao = gl.createVertexArray()!, parts: [number, number, number, boolean, number][] = [[0, 3, gl.FLOAT, false, 12], [1, 4, gl.BYTE, true, 4], [2, 2, gl.UNSIGNED_SHORT, true, 4], [3, 4, gl.UNSIGNED_BYTE, true, 4]], buffers = parts.map(([, , , , bytes]) => { const b = buffer(gl, gl.ARRAY_BUFFER, new Uint8Array(body, at, n * bytes)); at += n * bytes; return b; });
       at += n * 4; const ib = buffer(gl, gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(body, at, indices * 4)); at += indices * 4; gl.bindVertexArray(vao);
@@ -27,6 +32,10 @@ export class Plants {
     };
     this.vaos = { bark: make(info.bark), leaf: make(info.leaf) }; this.maps = { bark: this.picture(bark), leaf: this.picture(leaf) };
     const b = this.cardBuffer = gl.createBuffer()!, vao = this.cardVao = gl.createVertexArray()!; gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, CARDS * 32, gl.DYNAMIC_DRAW); for (let i = 0; i < 2; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, i * 16); gl.vertexAttribDivisor(i, 1); } gl.bindVertexArray(null);
+  }
+  private crowns = new Float32Array(0);
+  prepareWalks(ground: Parameters<typeof walkCrowns>[3]): void {
+    this.crowns = walkCrowns(this.at, this.trees, this.variants, ground);
   }
   private picture(b: ArrayBuffer): WebGLTexture {
     const { gl } = this, s3 = gl.getExtension('WEBGL_compressed_texture_s3tc_srgb')!, [, kind, size, count, levels] = new Uint32Array(b, 0, 5), block = kind === 1 ? 8 : 16, format = kind === 1 ? s3.COMPRESSED_SRGB_S3TC_DXT1_EXT : s3.COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT, use = Math.min(levels, Math.log2(size) - 1), t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, use, format, size, size, count); let at = 20;
@@ -66,7 +75,7 @@ export class Plants {
       }
     }
     this.draws.length = 0; let row = 0;
-    for (const [key, list] of lists) { const v = variants[key >> 2], lod = v.lods[Math.min(key & 3, v.lods.length - 1)], T = table.data; if (row + list.length > table.height) break; this.draws.push({ bark: lod.bark, leaf: lod.leaf, first: row, count: list.length, near: v.tree }); for (const i of list) { const o = i * 8, q = row++ * 8; for (let k = 0; k < 6; k++) T[q + k] = at[o + k]; T[q + 6] = at[o + 6] % 1; T[q + 7] = 0; } }
+    for (const [key, list] of lists) { const v = variants[key >> 2], lod = v.lods[Math.min(key & 3, v.lods.length - 1)], T = table.data; if (row + list.length > table.height) break; this.draws.push({ bark: lod.bark, leaf: lod.leaf, first: row, count: list.length, near: v.tree }); for (const i of list) { const o = i * 8, q = row++ * 8; for (let k = 0; k < 6; k++) T[q + k] = at[o + k]; T[q + 6] = at[o + 6] % 1; T[q + 7] = this.crowns[i] ?? 0; } }
     table.send(row); this.cardCount = cards / 8; if (cards) { gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.cardBuffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, cardData, 0, cards); }
   }
   cast(clip: Mat): void {

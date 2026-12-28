@@ -1,3 +1,4 @@
+import { redCloth } from './red-cloth.ts';
 import { Part, brass, oak, wood, tar, steel, red, paper, blue, yellow } from './kit.ts';
 
 const sides = [-1, 1];
@@ -154,8 +155,11 @@ export const business = {
       const x = (j - 2) * 0.61,
         c = [blue, 0x95372e, 0x758289, 0x39443e, 0xc3a067][j];
       p.ring(steel, [x, 1.847, 0], 0.083, 0.126);
-      p.box(c, [x, 1.407, 0], [0.434, 0.69, 0.167], undefined, 0.065);
-      p.egg(c, [x, 1.695, 0.06], [0.35, 0.27, 0.274]);
+      // Padded, in five rolls with a seam between them, and a hood that hangs down behind the collar. One round box with a ball on it looked like a toy.
+      for (let q = 0; q < 5; q++) p.box(c, [x, 1.128 + q * 0.139, 0], [0.42 + 0.018 * Math.sin(q * 2.3 + j), 0.146, 0.158 + 0.012 * (q % 2)], undefined, 0.055);
+      p.box(c, [x, 1.752, -0.01], [0.23, 0.085, 0.15], [0.12, 0, 0], 0.036);
+      p.egg(c, [x, 1.688, -0.075], [0.3, 0.2, 0.13], [0.25, 0, 0]);
+      p.box(tar, [x, 1.748, 0.012], [0.165, 0.092, 0.115], [0.12, 0, 0], 0.03);
       p.box(tar, [x, 1.42, 0.086], [0.01, 0.637, 0.012]);
       for (const s of sides) {
         p.rod(oak, [x, 1.793, 0], [x + 0.236 * s, 1.692, 0], 0.026);
@@ -212,16 +216,25 @@ export const business = {
       p.box(yellow, [i * 0.08, 0.157, -0.204], [0.022, 0.014, 0.024], undefined, 0, 360);
     }
   },
-  curtain(p: Part) {
-    for (let i = -16; i <= 16; i++)
-      p.box(
-        i % 2 ? 0x8d302d : 0x74252b,
-        [0.424 * i, 0, 0.092 * Math.sin(i * 2)],
-        [0.49, 7, 0.136],
-        [0, i % 2 ? 0.31 : -0.31, 0],
-      );
-    p.box(brass, [0, -3.37, 0.23], [14, 0.075, 0.027]);
+  // slungPose looks down the roll along +z. +y faces out of the pack.
+  clothRoll(p: Part) {
+    const x = -0.05, y = 0.041;
+    const wrap = (c: number, start: number, end: number, d: number) => p.rod(c, [x, y, start], [x, y, end], d);
+    wrap(0x982129, -0.29, 0.16, 0.127);
+    wrap(0x601721, -0.296, 0.164, 0.101);
+    wrap(0x381d20, -0.298, 0.166, 0.044);
+    // A turned-under edge, a narrow selvedge and two canvas loops secured to the bag.
+    p.box(0xb83632, [x - 0.028, y + 0.056, -0.065], [0.032, 0.009, 0.449], [0, 0, 0.46]);
+    wrap(0xd69d53, -0.278, -0.27, 0.129);
+    for (const z of [-0.16, 0.092]) {
+      wrap(0x383627, z - 0.015, z + 0.015, 0.136);
+      p.box(0x494735, [0.009, y, z], [0.068, 0.024, 0.03]);
+      p.box(0x817053, [x, y + 0.068, z], [0.028, 0.006, 0.038]);
+    }
   },
+  curtain(p: Part) { redCloth(p, 'hanging'); },
+  windowCloth(p: Part) { redCloth(p, 'window'); },
+  deskCloth(p: Part) { redCloth(p, 'desk'); },
   flask(p: Part) {
     p.turn(
       0x486354,

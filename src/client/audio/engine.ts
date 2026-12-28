@@ -1,7 +1,9 @@
 import type { SimEvent, SurfaceId } from '../../shared/types.ts';
 import type { ClientContext } from '../core/context.ts';
+import { curtain } from '../core/curtain.ts';
 import { settings } from '../core/settings.ts';
 import { Bank } from './bank.ts';
+import { Aftermath } from './after.ts';
 import { Garage, Players } from './body.ts';
 import { Core, OP } from './core.ts';
 import { Cover } from './cover.ts';
@@ -10,11 +12,16 @@ import { Cues } from './cues.ts';
 import { Fight } from './fight.ts';
 import { Film } from './film.ts';
 import { Host, Voices } from './host.ts';
+import { Friends } from './friends.ts';
+import { Lungs } from './lungs.ts';
+import { Pots } from './pots.ts';
 import { Mass } from './mass.ts';
 import { Tide } from './tide.ts';
 import { Pictures } from './picture.ts';
 import { Calls } from './calls.ts';
+import { Riders } from './ride.ts';
 import { Siege } from './siege.ts';
+import { Solo } from './solo.ts';
 import { Tells } from './tells.ts';
 import { Mixer, voicesOf } from './mixer.ts';
 import { Music, SCORE } from './music.ts';
@@ -35,7 +42,10 @@ const HARD = new Set(['foot.concrete', 'foot.wood', 'foot.tile', 'foot.metal']);
 /** Decoded before the first frame, because they must never miss their moment. */
 const READY = ['imp.flesh', 'imp.plate', 'imp.mail', 'imp.wood', 'imp.concrete', 'imp.asphalt', 'imp.brick', 'imp.drywall', 'imp.dirt', 'imp.grass', 'imp.metal', 'imp.glass', 'imp.stucco', 'ricochet', 'shield.hit', 'blade.swing', 'body.fall', 'plate.fall',
   'bow.draw', 'crossbow.wind', 'crossbow.loose', 'bow.loose', 'arrow.pass', 'bolt.pass', 'volley.loose', 'volley.pass', 'volley.land', 'player.hurt', 'player.down', 'player.up', 'shell.brass', 'shell.shotgun', 'blast.far', 'blast.grenade', 'blast.firePot', 'land', 'sword.swing', 'sword.thrust', 'sword.bite', 'sword.stab', 'hit.flesh', 'hit.head', 'hit.clang', 'hit.punch', 'hit.mail', 'hit.shield', 'kick',
-  'break.glass', 'break.wood', 'break.masonry', 'break.drywall', 'foot.concrete', 'foot.grass', 'foot.wood', 'foot.dirt', 'mail.move', 'plate.move', 'crowd.fight.small', 'crowd.fight.large'];
+  'break.glass', 'break.wood', 'break.masonry', 'break.drywall', 'foot.concrete', 'foot.grass', 'foot.wood', 'foot.dirt', 'foot.tile', 'foot.carpet', 'foot.wet', 'foot.snow', 'foot.mud', 'foot.water', 'foot.metal', 'gear', 'duck', 'mail.move', 'plate.move', 'crowd.fight.small', 'crowd.fight.large', 'gun.body.small', 'gun.body.rifle', 'gun.body.shotgun', 'gun.body.big', 'roll.street', 'roll.open', 'hoof.road', 'hoof.stone', 'hoof.wood', 'hoof.grass', 'tack', 'horse.breath', 'ring.after', 'breath.in.light', 'breath.out.light', 'breath.in.mid', 'breath.out.mid', 'breath.in.hard', 'breath.out.hard'];
+
+/** The steps of a big moment in which something enormous comes down. The others warn, wait or look back. */
+const BIG = /^big\/.*(slab|wing|front|corner|falls|hits|lands|breaks|goes|splits|collapse|tips|crash)/;
 
 /** Everything heard. Works on a live context in the game and on an offline one in tools/audio. */
 export class Scene {
@@ -46,6 +56,7 @@ export class Scene {
   mixer!: Mixer; music!: Music; reverb!: Reverb; core!: Core; out!: AudioNode;
   readonly fight = new Fight(this); readonly host = new Host(this); readonly voices = new Voices(this);
   readonly players = new Players(this); readonly garage = new Garage(this); readonly around = new Surroundings(this); readonly cues = new Cues(this); readonly cover = new Cover(this); readonly under = new Under(this); readonly film = new Film(this); readonly touch = new Touch(this); readonly steel = new Steel(this); readonly stunts = new Stunts(this); readonly mass = new Mass(this); readonly tide = new Tide(this); readonly picture = new Pictures(this); readonly calls = new Calls(this); readonly tells = new Tells(this); readonly siege = new Siege(this);
+  readonly riders = new Riders(this); readonly solo = new Solo(this); readonly after = new Aftermath(this); readonly lungs = new Lungs(this); readonly friends = new Friends(this); readonly pots = new Pots(this);
   mission = '';
   /** The library mission starts with a silencer on the pistol. */
   quietGuns = false;
@@ -79,7 +90,7 @@ export class Scene {
     this.voices.open();
     this.around.open();
     const guns = ctx.level?.mission.weapons ?? [];
-    const first = [...READY, ...(this.quietGuns ? ['gun.suppressed.close'] : []), ...['pistol', ...guns].flatMap((g) => [`gun.${g}.close`, `mech.${g}.rack`, `mech.${g}.magIn`, `mech.${g}.magOut`])];
+    const first = [...READY, ...(this.quietGuns ? ['gun.suppressed.close'] : []), ...['pistol', ...guns].flatMap((g) => [`gun.${g}.close`, `gun.${g}.burst`, `mech.${g}.rack`, `mech.${g}.magIn`, `mech.${g}.magOut`])];
     for (const place of ['room', 'street', 'open', 'stair']) for (const kind of ['small', 'rifle', 'shotgun']) first.push(`tail.${kind}.${place}`);
     // A scene is timed to the frame, so none of it may still be decoding.
     first.push(...this.film.opening());
@@ -104,6 +115,9 @@ export class Scene {
     }
     const foot = FEET[surface] ?? 'foot.concrete';
     if (covered || foot === 'foot.carpet') return foot;
+    // A ground-floor slab has storey zero. Check above the contact only in precipitation.
+    if ((env.snow > 0.4 || env.wetness > 0.35 || env.weather === 'rain' || env.weather === 'storm') &&
+        w?.boxes.length && w.ray(x, y + 0.45, z, 0, 1, 0, 24) >= 0) return foot;
     if (env.snow > 0.4 && foot !== 'foot.water') return 'foot.snow';
     if (env.wetness > 0.35 || env.weather === 'rain' || env.weather === 'storm') return HARD.has(foot) ? 'foot.wet' : foot === 'foot.dirt' ? 'foot.mud' : foot;
     return foot;
@@ -121,7 +135,10 @@ export class Scene {
     for (const e of events) {
       if (e.type === 'line') this.cues.line(e);
       else if (e.type === 'mission' && e.id === this.mission) {
+        if (this.mission.startsWith('07')) this.around.flood(e.phase);
         const goals = this.ctx.level?.mission.objectives;
+        this.music.signal(e.phase);
+        if (BIG.test(e.phase) && e.at) this.after.big(...e.at, 0.8);
         if (e.phase === 'restore') this.reset();
         else if (e.phase === 'complete') { this.music.won(true); this.picture.over(); }
         else if (goals?.some((o) => o.id === e.phase)) this.music.won(false);
@@ -129,7 +146,7 @@ export class Scene {
         else if (e.phase.startsWith('mercy/')) this.voices.mercy(e.phase.slice(6), e.at);
         else if (e.phase.startsWith('ranks/')) this.voices.ranks(e.phase.slice(6), e.at);
         else if (this.calls.signal(e.phase, e.at) || this.film.signal(e.phase)) continue;
-        else { if (!this.tells.signal(e.phase, e.at)) this.cues.signal(e.phase, e.at); this.cover.signal(e.phase); this.picture.signal(e.phase, e.at); this.siege.signal(e.phase); }
+        else { if (!this.tells.signal(e.phase, e.at)) this.cues.signal(e.phase, e.at, events); this.cover.signal(e.phase); this.picture.signal(e.phase, e.at); this.siege.signal(e.phase); }
       }
     }
     // What is drawn now is heard now. The rest of the frame can take a while.
@@ -153,12 +170,17 @@ export class Scene {
     this.stunts.update(dt);
     this.host.update(dt);
     this.tide.beat();
+    this.solo.beat();
+    this.riders.update(dt);
     this.under.update(dt, ctx.local?.state ?? ctx.snapshot?.players.find((p) => p.id === this.me));
     this.players.update(dt);
     this.garage.update(dt);
     this.picture.update();
+    this.after.update(dt);
+    this.pots.update();
     this.around.update(dt);
     this.cues.update();
+    this.friends.update(dt);
     this.cover.update();
     this.film.update();
     this.siege.update();
@@ -191,7 +213,7 @@ export class Scene {
   /** Volume, night mode and mono as the player wants them, how far the rest steps back, and how well he still hears. Said when one of them changes. */
   private readonly told = [-1, -1, -1, -1, -1, -1, -1];
   private master() {
-    const { told } = this, volume = curve(settings.volume), night = settings.night ? 1 : 0, mono = settings.mono ? 1 : 0, duck = this.cues.duck, hearing = Math.round(Math.min(this.fight.hearing, this.under.hearing) * 100) / 100, voices = curve(settings.voices), speaks = this.cues.speaks ? 1 : 0;
+    const { told } = this, volume = curve(settings.volume) * (1 - curtain.quiet), night = settings.night ? 1 : 0, mono = settings.mono ? 1 : 0, duck = this.cues.duck, hearing = Math.round(Math.min(this.fight.hearing, this.under.hearing, Math.max(this.after.hearing, this.cues.speaks ? 0.62 : 0)) * 100) / 100, voices = curve(settings.voices), speaks = this.cues.speaks || this.mixer.now < this.friends.until ? 1 : 0;
     if (told[0] === volume && told[1] === night && told[2] === mono && told[3] === duck && told[4] === hearing && told[5] === voices && told[6] === speaks) return;
     told[0] = volume; told[1] = night; told[2] = mono; told[3] = duck; told[4] = hearing; told[5] = voices; told[6] = speaks;
     this.core.say(OP.set, volume, night, mono, duck, hearing, voices, speaks);
@@ -201,8 +223,8 @@ export class Scene {
     const s = settings, fx = curve(s.effects), { trim } = this.mixer;
     // The music slider is balanced so that its default, 0.7, is the intended mix.
     this.music.volume = Math.min(1.7, curve(s.music) / curve(0.7)) * (this.asleep ? 0.5 : 1);
-    trim.loud = trim.world = trim.bed = trim.call = fx; trim.voice = trim.line = curve(s.voices);
+    trim.loud = trim.world = trim.bed = trim.call = trim.hit = trim.ui = trim.ear = fx; trim.voice = trim.line = curve(s.voices);
   }
 
-  reset() { this.mixer.silence(); this.fight.reset(); this.host.reset(); this.voices.reset(); this.players.reset(); this.garage.reset(); this.around.reset(); this.cues.reset(); this.cover.reset(); this.under.reset(); this.film.reset(); this.touch.reset(); this.steel.reset(); this.stunts.reset(); this.mass.reset(); this.tide.reset(); this.picture.reset(); this.calls.reset(); this.tells.reset(); this.siege.reset(); this.music.reset(); }
+  reset() { this.mixer.silence(); this.fight.reset(); this.host.reset(); this.voices.reset(); this.players.reset(); this.garage.reset(); this.around.reset(); this.cues.reset(); this.cover.reset(); this.under.reset(); this.film.reset(); this.touch.reset(); this.steel.reset(); this.stunts.reset(); this.mass.reset(); this.tide.reset(); this.picture.reset(); this.calls.reset(); this.tells.reset(); this.siege.reset(); this.riders.reset(); this.solo.reset(); this.friends.reset(); this.after.reset(); this.lungs.reset(); this.music.reset(); }
 }

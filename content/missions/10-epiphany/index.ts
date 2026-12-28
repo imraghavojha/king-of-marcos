@@ -1,10 +1,10 @@
 import type { Act, Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { dazzled } from './dark.ts';
-import { areas, CLERK, DOCK, held, HERS, JUDGE, ladders, middle, READER, RETURN, SILL, start, starts, STAY, structures, VIEW } from './places.ts';
+import { areas, barAt, CLERK, DOCK, held, HERS, JUDGE, ladders, middle, READER, RETURN, SILL, start, starts, STAY, structures, VIEW } from './places.ts';
 import { comeBack, flood, gather, hush, south, thin } from './crowd.ts';
 import { AWNING, go, say, stop, stopped, trial } from './trial.ts';
-import { bulbs, down, fuse, hers, hooks, kitchen, KITCHEN, lawn, lit, opened as lookout, ram, remind, stray, toHers, withHer } from './houses.ts';
+import { bulbs, down, fuse, hers, hooks, kitchen, KITCHEN, lawn, lit, opened as lookout, ram, remind, stray, toHers, withHer, points } from './houses.ts';
 import { door, hold, knock, opened, out, peace, read, reading, riders } from './court.ts';
 import { captain, key, who } from './captain.ts';
 import { KNOT, ring } from './ring.ts';
@@ -14,7 +14,7 @@ import { lines, voices } from './lines.ts';
 import { life, props, QUARTERS, setup } from './life.ts';
 import * as list from './list.ts';
 import { market4, props as stands, setup as four } from './stalls.ts';
-import { enough, hands, listened, market, next, placed, ROOF, stalls, waits } from './market.ts';
+import { enough, hands, listened, market, middleOf, next, placed, ROOF, stalls, TALKS, waits } from './market.ts';
 
 // A trial in the snow, a crowd that is a wall and then a river, a row of bars, and one large man in a quiet hall. See PLAN.md.
 type C = MissionContext;
@@ -61,7 +61,7 @@ const files: Encounter[] = [
 ];
 
 /** One after the other, in any order. Each one is a small end of its own, and a place to come back to. */
-const three = (['Three from the list', 'Two more', 'One more']).map((goal, n): Act => ({
+const three = (['Check bars for three', 'Check bars for two', 'Check bars for one']).map((goal, n): Act => ({
   id: ['list', 'two', 'one'][n],
   goal,
   region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
@@ -74,7 +74,7 @@ const three = (['Three from the list', 'Two more', 'One more']).map((goal, n): A
     alive('before', (c) => before(c, n)),
     alive('met', (c) => { if (!n) met(c); else south(c); }),
   ],
-  nudge: () => [lines.idleList],
+  nudge: (c) => c.players.some(p => p.health > 0 && barAt(p.position) >= 0) ? [] : [lines.idleList],
   done: (c) => list.listing(c) && list.count(c) > n,
 }));
 
@@ -89,7 +89,10 @@ const outOfDoors = (c: MissionContext): Vec3 => {
 };
 
 export default {
-  id: '10-epiphany', voices,
+  id: '10-epiphany', supplies: 'army', voices,
+  // The shot already sets this whole group running. A second startle
+  // can stop a runner at his previous position as he changes pace.
+  unmoved: ['crowd'],
   day: 8,
   contingent: 'pilgrims',
   // They have collected every telephone in town. The only one that rings tonight lies in Root Collar.
@@ -97,6 +100,20 @@ export default {
   start,
   starts,
   yaw: 3.4,
+  approach(act, [x, y, z], player, snapshot) {
+    if ((act !== 'market' && act !== 'reader') || !snapshot.weaponsLowered || player.aiming || Math.hypot(player.velocity[0], player.velocity[2]) > 0.01) return null;
+    // A visitor has priority over the conversation, including after a checkpoint.
+    const came = snapshot.told?.find((s) => s.id === 'hoods/comes')?.at;
+    if (came !== undefined && came > (snapshot.told?.find((s) => s.id === 'hoods/goes')?.at ?? -1)) return null;
+    for (const pair of TALKS) {
+      const [a, b, c] = pair.near;
+      if (Math.abs(y - b) > 2.5 || Math.hypot(x - a, z - c) >= 2.2 || !snapshot.props?.some((p) => p.id === pair.id && p.active)) continue;
+      const at = middleOf(pair);
+      at[1] += 1.28;
+      return { at, pull: 0.56, wider: 5, back: 0.18 };
+    }
+    return null;
+  },
   areas,
   ladders,
   structures,
@@ -142,7 +159,7 @@ export default {
   acts: [
     {
       id: 'market',
-      goal: 'Hear what they say',
+      goal: 'Eavesdrop behind those two',
       quiet: true,
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
       // From one pair of people who are talking to the next.
@@ -182,7 +199,7 @@ export default {
     },
     {
       id: 'place',
-      goal: 'Choose your place',
+      goal: 'Find view of judge',
       quiet: true,
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
       // Up there somebody has pulled the parapet down. It is one of three, and the best.
@@ -210,14 +227,17 @@ export default {
         ...square,
         { id: 'her', when: (c) => c.elapsed > 1.5 && !!c.looks(DOCK, 120), actions: [lines.her] },
         { id: 'quiet', gap: 6, when: (c) => c.elapsed > 24 && !stopped(c), actions: [lines.quiet] },
-        { id: 'rope', gap: 6, when: (c) => c.elapsed > 30 && !stopped(c) && c.players.some((p) => p.position[1] > -20), actions: [lines.rope] },
+        { id: 'rope', gap: 6, when: (c) => c.elapsed > 30 && c.counters.chair === undefined && !stopped(c) && c.players.some(p => p.health > 0 && p.position[1] > -20) && !!c.sees(STAY, 45), actions: [lines.rope] },
       ],
-      nudge: () => [lines.idleTrial],
+      nudge: (c) => {
+        if (c.counters.chair !== undefined || stopped(c) || c.counters['hear/taken'] !== undefined) return [];
+        return c.players.some(p => p.health > 0 && p.position[1] > -20) ? [] : [lines.idleTrial];
+      },
       done: (c) => c.id === 'shot' && stopped(c),
     },
     {
       id: 'houses',
-      goal: 'The lit window',
+      goal: 'Reach the lit window',
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
       enter: 'done',
       // Before anything has happened it is where this ends: whoever is set down in the next act begins there.
@@ -233,7 +253,10 @@ export default {
       beats: [
         ...square,
         // Her light, and then her voice. What is left of them in the street goes where she sends it.
-        alive('calls', (c) => { if (lit(c) && since(c, 'hers/lit') > 2.4 && mark(c, 'calls/south')) { c.act(lines.shouts); c.act({ director: false }); south(c); c.act({ checkpoint: true }); } }),
+        alive('calls', (c) => { if (lit(c) && since(c, 'hers/lit') > 2.4 && mark(c, 'calls/south')) { c.act({ director: false }); south(c); c.act({ checkpoint: true }); } }),
+        alive('points', points),
+        // They begin to run a second or two after her cry. Before that thirty men stood there and one heard that they had run.
+        { id: 'shouts', gap: 3, when: (c) => since(c, 'calls/south') > 2.2 && since(c, 'say/light') > 3, actions: [lines.shouts] },
         { id: 'went', when: (c) => since(c, 'hers/runs') > 2.5 && !lit(c), actions: [lines.went] },
         { id: 'powder', gap: 3, when: (c) => !c.used('charge') && !!c.near('alley', 7), actions: [lines.charge] },
       ],
@@ -243,7 +266,8 @@ export default {
     ...three,
     {
       id: 'wire',
-      goal: 'Keep the stairs clear',
+      // Her stairs mean nothing to somebody who still stands three doors away. Until he is with her it is the way back to her, and nobody comes before that.
+      goal: 'Return to lit window',
       quiet: true,
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
       enter: 'done',
@@ -252,13 +276,19 @@ export default {
         ...square,
         alive('before', (c) => before(c, 3)),
         // It begins when somebody is with her.
-        alive('wire', (c) => { if (c.counters.wire !== undefined || withHer(c, 5)) list.wire(c); }),
+        alive('wire', (c) => {
+          if (c.counters.wire === undefined && !withHer(c, 5)) return;
+          list.wire(c);
+          const { objective } = host(c).s;
+          if (objective?.id === 'wire') objective.goal = 'Keep the stairs clear';
+        }),
       ],
+      nudge: (c) => c.counters.wire === undefined && !withHer(c, 5) && list.count(c) >= list.NEEDED ? [lines.light] : [],
       done: (c) => c.id === 'wire' && list.wired(c) >= list.wires(c),
     },
     {
       id: 'drag',
-      goal: 'Drag the generator out',
+      goal: 'Drag generator to cable',
       quiet: true,
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
       enter: 'done',
@@ -275,7 +305,7 @@ export default {
     },
     {
       id: 'power',
-      goal: 'Start the generator',
+      goal: 'Pull the generator cord',
       quiet: true,
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
       enter: 'done',
@@ -290,7 +320,7 @@ export default {
     },
     {
       id: 'star',
-      goal: 'Follow the star',
+      goal: 'Follow star to roof',
       // The hall is part of it: whoever walks in from the street sees the other end of the same thing. See moment.ts.
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east', 'court', 'over'],
       enter: 'done',
@@ -314,7 +344,7 @@ export default {
     },
     {
       id: 'court',
-      goal: 'Get them out',
+      goal: 'Free whoever is knocking',
       quiet: true,
       // The hall is quiet, and empty but for him, for whoever looks in earlier. Nothing ends here before the star has come down.
       enter: 'done',

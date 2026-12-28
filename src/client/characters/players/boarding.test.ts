@@ -1,0 +1,212 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { vehicles } from '../../vehicles/api.ts';
+import { Group, Matrix4, Vector3 } from 'three/webgpu';
+import { SPECS } from '../../vehicles/specs.ts';
+import { Pose } from './skeleton.ts';
+import { Boarding, Climb, Doorway, HORSE } from './boarding.ts';
+
+for (const car of [SPECS.sedan,SPECS.pickup,SPECS.suburban]) test(`from the boot to the driver's seat of a ${car.size[0]} m car`, () => {
+  const r = new Doorway(), [width,,length] = car.size, s = car.seats[0], at = new Vector3(-0.55,0.92,length/2+0.4);
+  assert.ok(r.plan(at,s,width,length,false));
+  const v = new Vector3();
+  assert.ok(r.at(0,v).distanceTo(at)<1e-5);
+  for(let i=0;i<=100;i++) {
+    const d = i/100;
+    r.at(d,v);
+    if (d*r.length < r.approach) assert.ok(v.z >= length/2+0.3 || v.x <= -width/2-0.3);
+    else assert.ok(Math.abs(v.z-s.hip[2]) < 0.15);
+  }
+  assert.ok(v.distanceTo(new Vector3(...s.hip))<1e-5);
+  assert.equal(r.plan(new Vector3(width/2+0.5,0.9,0),s,width,length,false),false);
+});
+
+test('a boat seat is reached from the deck, never through the hull from underwater', () => {
+  const r = new Doorway(), boat = SPECS.glassBoat, seat = boat.seats[0];
+  assert.ok(r.plan(new Vector3(0,1.34,0),seat,3,9.8,true));
+  assert.equal(r.plan(new Vector3(0,0.2,0),seat,3,9.8,true),false);
+  assert.equal(r.plan(new Vector3(2,1.3,0),seat,3,9.8,true),false);
+});
+
+test('rising at the wheel stays over the same deck planks', () => {
+  const r = new Doorway(), seat = SPECS.glassBoat.seats[0], at = new Vector3(-0.55, 1.37, -2.55);
+  assert.ok(r.plan(at, seat, 3, 9.8, true));
+  const hip = new Vector3(...seat.hip), last = hip.clone();
+  for (let i = 1; i <= 10; i++) {
+    r.at(1 - i / 10, hip);
+    assert.ok(hip.distanceTo(last) <= 0.3);
+    assert.ok(Math.hypot(hip.x - at.x, hip.z - at.z) < 0.01);
+    last.copy(hip);
+  }
+});
+
+test('from the passenger side he goes in at that door and across, never over the roof', () => {
+  const r = new Doorway(), { seats, size } = SPECS.sedan, at = new Vector3(size[0]/2+0.5, 0.92, seats[0].hip[2]), v = new Vector3(), last = at.clone();
+  assert.equal(r.plan(at, seats[0], size[0], size[2], false), false);
+  assert.ok(r.plan(at, seats[0], size[0], size[2], false, 1));
+  for (let i = 0; i <= 60; i++) { r.at(i/60, v); assert.ok(v.y < 1 && v.distanceTo(last) < 0.12); last.copy(v); }
+  assert.ok(v.distanceTo(new Vector3(...seats[0].hip)) < 1e-5);
+});
+
+for (const side of [-1, 1]) test(`into the saddle from ${side < 0 ? 'the left' : 'the right'} and down again without a leap`, () => {
+  const c = new Climb(), at = new Vector3(side*1.1, 0.92, 0.7), v = new Vector3(), last = at.clone();
+  assert.ok(c.plan(at, HORSE[0], true));
+  for (let i = 0; i <= 49; i++) {
+    c.at(i/49, v); assert.ok(v.distanceTo(last) < 0.13, `${i}: ${v.distanceTo(last)}`); last.copy(v);
+    // His hips are above the back before they are over it.
+    if (Math.abs(v.x) < 0.25) assert.ok(v.y > 1.4, `${i}: ${v.y} at ${v.x}`);
+  }
+  assert.ok(v.distanceTo(new Vector3(...HORSE[0].hip)) < 1e-5);
+});
+
+test('every seat without a door is reached from beside it', () => {
+  for (const { seats, size } of Object.values(SPECS)) for (const seat of seats) if (!seat.door) {
+    const c = new Climb(), v = new Vector3(), at = new Vector3((Math.sign(seat.hip[0]) || -1)*(size[0]/2+0.6), 0.92, seat.hip[2]);
+    if (!c.plan(at, seat, false)) continue;
+    assert.ok(c.at(0, v).distanceTo(at) < 1e-5 && c.at(1, v).distanceTo(c.to) < 1e-5);
+  }
+});
+
+test('a rider turning past the opposite heading on dismount keeps turning the same way', () => {
+  const board=new Boarding(), group=new Group(), mount=new Group(), pose=new Pose();
+  const horse={ id:3,kind:'horse',position:[0,0,0],velocity:[0,0,0],rotation:[0,0,0,1],occupants:[0] };
+  const ctx={snapshot:{vehicles:[horse]},alpha:1};
+  const s={state:{id:0,vehicle:3 as number|null,position:[-.8,0,0],stance:'stand'}};
+  // Only the group transform is being measured. No IK or mesh is needed.
+  const rig={solve(){},reach(){}};
+  group.position.set(0,1.5,0);
+  board.before(ctx as never,s as never,group,pose);
+  s.state.vehicle=null;
+  board.before(ctx as never,s as never,group,pose);
+  const previous=group.quaternion.clone();
+  let peak=0;
+  for(let i=0;i<42;i++) {
+    group.position.set(-.8,0,0);
+    group.rotation.set(0,Math.PI-.36+.03*i,0);
+    board.show(1/60,s as never,rig as never,pose,group,mount);
+    peak=Math.max(peak,previous.angleTo(group.quaternion));
+    previous.copy(group.quaternion);
+  }
+  assert.ok(peak<.3,`turned ${peak*180/Math.PI} degrees in one picture`);
+});
+
+test('a foot over the saddle keeps room for the shin when a vault interrupts the dismount', () => {
+  const board=new Boarding(), group=new Group(), mount=new Group(), pose=new Pose();
+  const horse={ id:3,kind:'horse',position:[0,0,0],velocity:[0,0,0],rotation:[0,0,0,1],occupants:[0] };
+  const ctx={snapshot:{vehicles:[horse]},alpha:1};
+  const s={state:{id:0,vehicle:3 as number|null,position:[-.8,0,0],stance:'stand'}};
+  let nearest=Infinity, above=-Infinity;
+  const rig={
+    solve(draw:Pose) {
+      for (const j of [20,24]) {
+        draw.p.set([j===20?-.1:.1,0,0],j*3);
+        draw.p.set([j===20?-.28:.28,-.62,.02],(j+2)*3);
+      }
+    },
+    reach(draw:Pose,leg:number,_k:number,_f:number,_kind:string,_side:string,x:number,y:number,z:number) {
+      const j=leg*3;
+      nearest=Math.min(nearest,Math.hypot(x-draw.p[j],y-draw.p[j+1],z-draw.p[j+2]));
+      above=Math.max(above,y-draw.p[j+1]);
+    },
+  };
+  rig.solve(pose);
+  group.position.set(0,1.5,0);
+  board.before(ctx as never,s as never,group,pose);
+  s.state.vehicle=null;
+  board.before(ctx as never,s as never,group,pose);
+  for (let i=0;i<40;i++) {
+    group.position.set(-.8,1+Math.min(1.2,i*.035),0);
+    group.rotation.set(0,Math.PI,0);
+    board.show(1/60,s as never,rig as never,pose,group,mount);
+  }
+  assert.ok(nearest>.32 && above<-.13,`leg folded to ${nearest}, ankle relative to hip ${above}`);
+});
+
+test('the first step out starts from the driver leaning forward to reach the wheel', () => {
+  const car = SPECS.sedan, r = new Doorway(), seat = car.seats[0];
+  const outside = new Vector3(-1.5,.92,0);
+  assert.ok(r.plan(outside,seat,car.size[0],car.size[2],false));
+  const hip = new Vector3(...seat.hip).add(new Vector3(0,-.03,-.24));
+  r.fromSeat(hip);
+  const v = new Vector3();
+  assert.ok(r.at(1,v).distanceTo(hip)<1e-5);
+  assert.ok(r.at(1-1/30,v).distanceTo(hip)<.03);
+  assert.ok(r.at(0,v).distanceTo(outside)<1e-5);
+});
+
+test('the ankle stays over the sill as the driver sits down', () => {
+  const board = new Boarding(), group = new Group(), mount = new Group(), pose = new Pose();
+  const car = { id:93, kind:'sedan', spec:SPECS.sedan, occupants:[0], velocity:[0,0,0],
+    body:new Matrix4(), speed:0, has:()=>true, part:()=>-1 };
+  const ctx = { snapshot:{ vehicles:[car] }, alpha:1 };
+  const s = { state:{ id:0, vehicle:null as number|null, position:[-1.48,0,0], stance:'stand' }, simple:true };
+  let least = Infinity, samples = 0;
+  const rig = {
+    // The shin is still extending while the hips lower through the door.
+    solve(draw:Pose) { for (const j of [22,26]) draw.p.set([0,-.75,0],3*j); },
+    reach(_draw:Pose,_leg:number,_k:number,_f:number,_kind:string,_side:string,_x:number,y:number) {
+      least = Math.min(least,y+group.position.y);
+      samples++;
+    },
+    place() {},
+  };
+  vehicles.cars.set(car.id,car as never);
+  try {
+    group.position.set(-1.48,.92,0);
+    board.before(ctx as never,s as never,group,pose);
+    s.state.vehicle = car.id;
+    board.before(ctx as never,s as never,group,pose);
+    for (let i=0;i<26;i++) {
+      group.position.fromArray(car.spec.seats[0].hip);
+      board.show(1/60,s as never,rig as never,pose,group,mount);
+    }
+    assert.ok(samples>20 && least>.07, `${samples} targets, lowest ankle ${least}`);
+  } finally { vehicles.cars.delete(car.id); }
+});
+
+test('running round the boot leaves the full time to get through the door', () => {
+  const car = SPECS.sedan, seat = car.seats[0];
+  const close = new Doorway(), far = new Doorway();
+  const [width,,length] = car.size;
+  assert.ok(close.plan(new Vector3(-1.5,.92,0),seat,width,length,false));
+  assert.ok(far.plan(new Vector3(-.55,.92,length/2+.4),seat,width,length,false));
+  assert.ok(far.walk > close.walk + .4);
+  for (let i=0; i<=24; i++) {
+    const hip = (r:Doorway) => r.at(r.progress(r.walk+.42*i/24,r.walk+.42),new Vector3());
+    assert.ok(hip(close).distanceTo(hip(far))<1e-5);
+  }
+});
+
+test('from a few metres away he runs up to a seat without a door and climbs there, he does not fly into it', () => {
+  for (const [kind, slot, at] of [['pickup', 2, [-2.6, 0.92, -1.5]], ['pickup', 2, [0.4, 0.92, 4.6]], ['horse', 0, [-3.2, 0.92, 1.6]], ['horse', 0, [2.4, 0.92, -1.9]]] as const) {
+    const board = new Boarding(), group = new Group(), mount = new Group(), pose = new Pose();
+    const spec = kind === 'horse' ? { seats: HORSE } : SPECS[kind];
+    const seat = spec.seats[Math.min(slot, spec.seats.length-1)], occupants = [7, 8, 9].slice(0, slot);
+    const car = { id: 94, kind, spec, occupants, position: [0, 0, 0], rotation: [0, 0, 0, 1], velocity: [0, 0, 0], body: new Matrix4(), speed: 0, has: () => false, part: () => -1 };
+    const ctx = { snapshot: { vehicles: [car] }, alpha: 1 };
+    const s = { state: { id: 0, vehicle: null as number | null, position: [at[0], 0, at[2]], stance: 'stand' }, simple: true };
+    const rig = { solve(draw: Pose) { for (const j of [22, 26]) draw.p.set([j === 22 ? -.1 : .1, -.84, 0], 3*j); }, reach() {}, place() {} };
+    if (kind !== 'horse') vehicles.cars.set(car.id, car as never);
+    try {
+      for (const j of [22, 26]) pose.p.set([j === 22 ? -.1 : .1, -.84, 0], 3*j);
+      group.position.fromArray(at);
+      board.before(ctx as never, s as never, group, pose);
+      s.state.vehicle = car.id; occupants.push(0);
+      board.before(ctx as never, s as never, group, pose);
+      const last = new Vector3().fromArray(at), goal = new Vector3().fromArray(seat.hip);
+      if (seat.pose === 'stand') goal.y += .92;
+      let ground = 0, steps = 0;
+      for (let i = 0; i < 180; i++) {
+        // The seat is where the animator has put him already.
+        group.position.copy(goal); group.quaternion.identity(); group.updateMatrix();
+        board.show(1/60, s as never, rig as never, pose, group, mount);
+        if (board['elapsed'] < 0) break;
+        const v = group.position.distanceTo(last)*60;
+        if (group.position.y < .95) { ground += Math.hypot(group.position.x-last.x, group.position.z-last.z); assert.ok(v < 6.2, `${kind}: ${v.toFixed(1)} m/s along the ground`); }
+        else assert.ok(Math.hypot(group.position.x-goal.x, group.position.z-goal.z) < 1.9, `${kind}: up in the air ${group.position.toArray().map(n => n.toFixed(2))}, far from the seat`);
+        last.copy(group.position); steps++;
+      }
+      assert.ok(steps > 30 && ground > 1.2 && last.distanceTo(goal) < .25, `${kind}: ${steps} pictures, ${ground.toFixed(2)} m on the ground, ends ${last.distanceTo(goal).toFixed(2)} m from the seat`);
+    } finally { vehicles.cars.delete(car.id); }
+  }
+});

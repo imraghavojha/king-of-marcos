@@ -51,7 +51,12 @@ export function carry(g: Game, p: PlayerState, k: Inventory) {
     letGo(g, p);
     return true;
   }
-  const step = Math.min(pull(hands.length) / 30, Math.max(0, d - ARM));
+  // Several hands go one way, or they hold it still for each other: whoever took hold first says where, and who stands on the other side of it only
+  // lends his strength once he comes round.
+  const lead = hands.find((q) => q.id === s.counters['lead/' + def.id]) ?? hands[0];
+  s.counters['lead/' + def.id] = lead.id;
+  const against = lead !== p && dx * (lead.position[0] - at[0]) + dz * (lead.position[2] - at[2]) < 0;
+  const step = against ? 0 : Math.min(pull(hands.length) / 30, Math.max(0, d - ARM));
   for (const axis of [0, 2] as const) {
     const x = at[0] + (axis === 0 ? (dx / d) * step : 0),
       z = at[2] + (axis === 2 ? (dz / d) * step : 0),

@@ -1,3 +1,4 @@
+import { fetchFile } from '../../core/fetch-file.ts';
 import * as THREE from 'three/webgpu';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
 import type { ClientContext } from '../../core/context.ts';
@@ -13,7 +14,7 @@ export async function standIn(ctx: ClientContext, cover: Cover): Promise<StandIn
   const weather = () => {
     env.weather = (params.get('weather') ?? 'clear') as WeatherId; env.hour = num('hour', 15); env.wetness = num('wet', env.weather === 'rain' || env.weather === 'storm' ? 1 : 0); env.snow = num('snow', env.weather === 'lightSnow' ? 0.7 : 0); const w = num('wind', env.weather === 'storm' ? 14 : 3); env.wind = [w * 0.95, 0, w * 0.3];
   };
-    const [info, raw, water, buildings] = await Promise.all([fetch(`${geo}terrain.json`).then((r) => r.json()), fetch(`${geo}terrain.bin`).then((r) => r.arrayBuffer()), fetch(`${geo}water.json`).then((r) => r.json()), fetch(`${geo}buildings.json`).then((r) => r.json())]);
+    const [info, raw, water, buildings] = await Promise.all([fetchFile(`${geo}terrain.json`, r => r.json()), fetchFile(`${geo}terrain.bin`, r => r.arrayBuffer()), fetchFile(`${geo}water.json`, r => r.json()), fetchFile(`${geo}buildings.json`, r => r.json())]);
     const heights = new Int16Array(raw), W: number = info.width, H: number = info.height;
     ctx.world.groundHeight = (x, z) => { const u = Math.min(Math.max((x - info.x) / 2, 0), W - 1.001), v = Math.min(Math.max((z - info.z) / 2, 0), H - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * W + i; return ((heights[o] * (1 - a) + heights[o + 1] * a) * (1 - b) + (heights[o + W] * (1 - a) + heights[o + W + 1] * a) * b) * info.scale; };
   const wetness = T.uniform(0), snow = T.uniform(0);

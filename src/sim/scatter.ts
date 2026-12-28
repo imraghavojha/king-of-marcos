@@ -1,3 +1,4 @@
+import { roundTrunks } from '../shared/trunks.ts';
 import type { Vec3 } from '../shared/types.ts';
 import { contact, LEG_L } from './body.ts';
 import { wound } from './combat.ts';
@@ -26,6 +27,8 @@ export interface Scatter {
   danger: (ahead: number) => Danger | null;
   /** The ways out, each a list of points, the last one where nobody sees him any more. Leave one out as soon as it is shut. */
   ways: Readonly<Record<string, readonly Vec3[]>>;
+  /** Ways nobody takes any more. Whoever is past the first point of one runs on to its end. */
+  shut?: readonly string[];
   /** Whoever is further from it than this has not seen it yet. */
   reach?: number;
 }
@@ -53,6 +56,8 @@ interface Man {
 }
 type Crowds = Record<string, Man[]>;
 const crowds = (g: Game): Crowds => ((g.s as State & { scatters?: Crowds }).scatters ??= {});
+/** A scene has him already, with ways out of its own. */
+export const inScatter = (g: Game, i: number) => { const all = (g.s as State & { scatters?: Crowds }).scatters; return !!all && Object.values(all).some((men) => men.some((m) => m.slot === i && m.id === g.s.army.view.id[i])); };
 
 /** How to get to each point of a way, round whatever stands there. Worked out again from the world, so no save needs it. */
 const fields = new WeakMap<Game, Map<string, Flow>>();
@@ -106,12 +111,12 @@ function off(d: Danger, x: number, z: number) {
 const fear = (soon: readonly Danger[], x: number, z: number) => soon.reduce((least, d) => Math.min(least, off(d, x, z)), Infinity);
 
 /** Which way out: a short one, not past the thing, and not all of them the same. */
-function chooses(m: Man, x: number, z: number, soon: readonly Danger[], ways: Scatter['ways'], not = '') {
+function chooses(m: Man, x: number, z: number, soon: readonly Danger[], ways: Scatter['ways'], not: readonly string[] = []) {
   let least = Infinity;
   m.way = '';
   m.point = 0;
   for (const [name, points] of Object.entries(ways)) {
-    if (!points.length || name === not) continue;
+    if (!points.length || not.includes(name)) continue;
     const [X, , Z] = points[0],
       far = Math.hypot(X - x, Z - z);
     let past = 0;
@@ -149,6 +154,7 @@ function step(g: Game, m: Man, X: number, Z: number, pace: number, soon: readonl
       dx += (ax / a) * much;
       dz += (az / a) * much;
     }
+    if (g.world.trees) { const to = roundTrunks(g.world.trees, x, v.y[i], z, dx, dz, 0.42, 0.3, 4, m.id); dx = to.x; dz = to.z; }
     const want = Math.atan2(dx, dz),
       side = m.id & 1 ? 1 : -1;
     m.turn = 99;
@@ -198,7 +204,7 @@ function drops(g: Game, m: Man, does: 'lies' | 'ducks', ticks: number, speed: nu
 }
 
 /** Call it in every tick, from the second in which they notice. Whoever has seen it belongs to this file until you stop calling. */
-export function scatter(ctx: MissionContext | Game, name: string, { men, danger, ways, reach = 13 }: Scatter) {
+export function scatter(ctx: MissionContext | Game, name: string, { men, danger, ways, shut = [], reach = 13 }: Scatter) {
   const g = ('g' in ctx ? ctx.g : ctx) as Game,
     a = g.s.army,
     v = a.view,
@@ -269,7 +275,7 @@ export function scatter(ctx: MissionContext | Game, name: string, { men, danger,
     // Nobody else moves him, and he notices nothing else. As one of a herd he keeps his distance from the others (pressure.ts).
     a.herd[i] = 1;
     a.coast[i] = 0;
-    if (m.way && !ways[m.way]) m.way = '';
+    if (m.way && (!ways[m.way] || (!m.point && shut.includes(m.way)))) m.way = '';
     a.steady[i] = time + 400;
     v.pose[i] = GUARD;
     const x = v.x[i],
@@ -297,7 +303,7 @@ export function scatter(ctx: MissionContext | Game, name: string, { men, danger,
         break;
       }
       case 'runs': {
-        if (!way || m.point >= way.length) chooses(m, x, z, soon, ways);
+        if (!way || m.point >= way.length) chooses(m, x, z, soon, ways, shut);
         // It comes lower than he is tall, and he is not going to make it.
         const under = soon.find((d) => off(d, x, z) < 0.5);
         if (under && here && off(here, x, z) < 1.4 && here.at[1] - v.y[i] < 2.7 && here.at[1] - v.y[i] > FLAT + 0.3 && some(m.id, 7) < 0.75) {
@@ -316,7 +322,7 @@ export function scatter(ctx: MissionContext | Game, name: string, { men, danger,
           m.last = [x, z];
           m.turn = 99;
           // Something is in the way: the other door. And if that is no use either he makes himself small where he is.
-          if (m.stuck === 1) chooses(m, x, z, soon, ways, m.way);
+          if (m.stuck === 1) chooses(m, x, z, soon, ways, [...shut, m.way]);
           else if (m.stuck > 1) {
             m.stuck = 0;
             if (far < 1) drops(g, m, 'ducks', 45, 1);
@@ -406,7 +412,7 @@ export function scatter(ctx: MissionContext | Game, name: string, { men, danger,
         faces(g, i, v.x[j], v.z[j], 0.4);
         v.anim[i] = A.operate;
         if (!m.wait || t < 6) break;
-        chooses(m, x, z, soon, ways);
+        chooses(m, x, z, soon, ways, shut);
         m.turn = 99;
         now(g, m, 'drags');
         now(g, o, 'dragged');
@@ -417,7 +423,7 @@ export function scatter(ctx: MissionContext | Game, name: string, { men, danger,
         const o = bySlot.get(m.mate),
           to = ways[m.way]?.[m.point];
         if (!o || o.does !== 'dragged') { m.mate = -1; now(g, m, 'runs'); break; }
-        if (!to) chooses(m, x, z, soon, ways);
+        if (!to) chooses(m, x, z, soon, ways, shut);
         const there = to && Math.hypot(to[0] - x, to[2] - z) < 1.5;
         if (there) m.point++;
         // Far enough. He lets go of him and stays with him.

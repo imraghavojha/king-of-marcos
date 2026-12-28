@@ -1,4 +1,4 @@
-import type { MissionContext } from '../../../src/sim/mission.ts';
+import type { Contingent, MissionContext } from '../../../src/sim/mission.ts';
 import { muster } from '../../../src/sim/population.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { host, since } from '../06-home-court/host.ts';
@@ -51,4 +51,34 @@ export function hammers(c: C) {
   const a = host(c).s.army, crew = a.groups.indexOf('crew');
   for (let i = 0; crew >= 0 && i < a.view.count; i++) if (a.group[i] === crew && a.hp[i] > 0 && host(c).s.bands.some((b) => b.plan === 'wedge' && b.slots.includes(i))) return true;
   return false;
+}
+/**
+ * A company with a plan sets out for the player from the first of these places that has a way to him. `send` waited twenty seconds for
+ * room and then put them down anywhere on the map: behind the lake, two minutes away, and nobody ever saw a cloth in the bed. True once they are on their way.
+ */
+export function marches(c: C, plan: string, units: UnitId[], team: Contingent, places: string[]) {
+  const m = c.counters, g = host(c);
+  if (m['set/' + plan]) return true;
+  if (c.tick % 10) return false;
+  for (const place of places) {
+    const at = g.land.near(g.point(place), 4);
+    if (at < 0 || !muster(g, units, at, 'sent', team, { plan: 'cloth' })) continue;
+    m['set/' + plan] = c.tick;
+    return true;
+  }
+  return false;
+}
+/** Behind their cloth once they are near, at once for somebody down in the bed, and in any case twenty seconds after they set out. On patrol they went past somebody who was down in the bed, and off to the west. */
+export function gathers(c: C) {
+  const g = host(c), v = g.s.army.view;
+  if (c.tick % 10) return;
+  for (const plan of ['cloth', 'cloth2']) {
+    if (!c.counters['set/' + plan] || c.counters['set/' + plan + '/near']) continue;
+    const near = g.s.bands.some((b) => b.plan === 'cloth' && !b.formed && b.slots.some((i) => g.s.army.hp[i] > 0 && c.players.some((p) => Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) < 36)));
+    // Up on the bank they find him by themselves. Down there nobody on patrol sees him.
+    const below = c.players.some((p) => p.health > 0 && p.position[1] < -42.4);
+    if (!near && !below && since(c, 'set/' + plan) < 20) continue;
+    c.counters['set/' + plan + '/near'] = c.tick;
+    c.act({ group: 'sent', pose: 'join' });
+  }
 }

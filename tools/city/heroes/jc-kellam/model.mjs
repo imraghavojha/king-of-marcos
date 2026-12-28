@@ -453,10 +453,14 @@ for (let i = 0; i < 11; i++) {
     }
   };
   for (const k of sides) {
-    const q = owner(cx + k * 1.2, -3).global.at(cx + k * 0.86, -1, z);
-    q.box(0, 0, 1.28, 1.61, 0.27, 2.56, black);
-    for (let j of sides) q.box(0.366 * j, 0.17, 1.21, 0.71, 0.14, 2.42, steel);
-    q.box(0, 0.18, 2.65, 0.35, 0.08, 0.12, light);
+    // Nine has a through passage between the stairs and the guard's
+    // office. A dummy lift front here cut straight through the route.
+    if (i !== 8) {
+      const q = owner(cx + k * 1.2, -3).global.at(cx + k * 0.86, -1, z);
+      q.box(0, 0, 1.28, 1.61, 0.27, 2.56, black);
+      for (let j of sides) q.box(0.366 * j, 0.17, 1.21, 0.71, 0.14, 2.42, steel);
+      q.box(0, 0.18, 2.65, 0.35, 0.08, 0.12, light);
+    }
     s.lamp(cx + k * 7, 2.43, h - 0.57, 400, 6);
     if (i < 2) {
       for (let j of seq(4))

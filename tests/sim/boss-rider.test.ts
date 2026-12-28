@@ -142,3 +142,29 @@ test('a rifle works as well: two wounds, and the second takes him out of the sad
   assert.equal(r.count('rider/thrown'), 1);
   assert.ok(ended(r.g.runtime, 'rider'));
 });
+
+test('the rider travels the last metres off the saddle and back onto it one step at a time', () => {
+  const n = noise(), r = start(1, { frights: n.frights }), d = dodge();
+  let before: Vec3 | undefined, mounted = false;
+  const positions: number[] = [];
+  function record() {
+    const at = r.boss, now = !!(r.g.s.army.view.flags[r.slot] & 8);
+    if (before && now !== mounted) positions.push(Math.hypot(at[0]-before[0], at[1]-before[1], at[2]-before[2]));
+    before = at; mounted = now;
+    return false;
+  }
+  for (const pass of [1,2]) {
+    r.play(60, d, q => { record(); return q.count('rider/pass') >= pass; });
+    n.now.push({at:r.boss, reach:5});
+    r.play(0.3, d, record);
+  }
+  assert.equal(r.count('rider/thrown'), 1);
+  const horse = r.g.s.vehicles.at(-1)!;
+  assert.ok(far(horse.position, r.boss) > 1.3, 'he comes to rest clear of the horse');
+  const from: Vec3 = [...r.boss];
+  r.play(30, (_, q) => far(q.p().position, from)<70 ? { yaw: look(q)+Math.PI, moveY:1, buttons:B.sprint } : {}, q => {
+    record(); return q.count('rider/mounts') > 0;
+  });
+  assert.equal(positions.length, 2);
+  for (const delta of positions) assert.ok(delta <= 0.45, 'change of saddle ' + delta);
+});

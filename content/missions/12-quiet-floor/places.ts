@@ -79,7 +79,7 @@ export const BROTHERS: Brother[] = [
   { id: 'maps', at: [-412, 8.6, 9.6], rope: 'rope3', pose: 'work', yaw: -1.2 },
   { id: 'stairhead', at: [-401, 8.6, 17], rope: 'rope3', pose: 'guard', yaw: 1.4, lamp: true, way: [[-401, 8.6, 17], [-402, 8.6, 5], [-414, 8.6, 5], [-416, 8.6, 20], [-402.6, 8.6, 26.4]] },
   { id: 'tongues', at: [-423, 8.6, 25], rope: 'rope3', pose: 'sit', yaw: -0.8 },
-  { id: 'atlas', at: [-402.7, 8.6, 68.3], rope: 'rope3', pose: 'work', yaw: 0.2, lamp: true },
+  { id: 'atlas', at: [-402.6, 8.6, 68.79], rope: 'rope3', pose: 'work', yaw: 0.2, lamp: true },
   { id: 'ringer', at: [-398.8, 13, 21.6], rope: 'rope4', pose: 'sit', yaw: -0.6, lamp: true },
   { id: 'ink', at: [-408, 13, 12.5], rope: 'rope4', pose: 'work', yaw: -1.9 },
   { id: 'rounds', at: [-405, 13, 46], rope: 'rope4', pose: 'guard', yaw: 3.0, lamp: true, way: [[-405, 13, 46], [-398, 13, 54], [-400, 13, 70], [-393, 13, 80], [-398, 13, 62], [-410, 13, 58]] },
@@ -130,9 +130,10 @@ export const structures: CompiledBuilding[] = [
   { id: RAILS, name: 'Railings', hero: false, enterable: false, min: [-401, -4, -4], max: [-393, 28, 21], panels: rails },
   {
     // Floor 1 leads out under the grand steps, and from there nowhere. The brothers have boarded it up against the cold.
-    // The hollow itself is open at the south-east corner. People crawled in and did not find the way back, so it is filled, and so is the ditch beside it.
+    // The hollow itself is open at the south-east corner. People crawled in and did not find the way back, so it is filled, and so is the ditch beside it,
+    // up to the steps themselves: where the filling once ended one fell into what was left of it and never came out.
     id: BOARDS, name: 'Boarded front', hero: false, enterable: false, min: [-392, -4, 15], max: [-383, 1, 58],
-    panels: [{ ...pane([-387.3, -1.4, 36.5], [20, 1.75, 0.08], 9000), surface: 'wood', build: 'woodPost', yaw: 1.71 }, ...UNDER.map((u) => strip(u)), strip([-6.6, 10, -2.2], -9.1, 1.95)],
+    panels: [{ ...pane([-387.3, -1.4, 36.5], [20, 1.75, 0.08], 9000), surface: 'wood', build: 'woodPost', yaw: 1.71 }, ...UNDER.map((u) => strip(u)), strip([-6.6, 11.7, -2.2], -9.1, 1.95)],
   },
   {
     id: DOOR, name: 'South lobby', hero: false, enterable: false, min: [-415, 3, 53], max: [-384, 7, 61],

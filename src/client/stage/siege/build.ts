@@ -124,7 +124,8 @@ export class Build {
       if (i < nx && j < ny) { const q = start + j * (nx + 1) + i; this.idx.push(q, q + nx + 1, q + 1, q + 1, q + nx + 1, q + nx + 2); }
     }
     this.normals(start, nx, ny, N);
-    if (nails && !this.fine) for (let i = 0; i < 4; i++) { const q = o.clone().addScaledVector(R, (i / 3 - 0.5) * w * 0.86).addScaledVector(D, 0.04 + 0.05 * r()).addScaledVector(N, 0.03); this.beam('iron', 0x5a5148, [q.x - N.x * 0.02, q.y - N.y * 0.02, q.z - N.z * 0.02], [q.x + N.x * 0.008, q.y + N.y * 0.008, q.z + N.z * 0.008], 0.024, 0.024); }
+    // Marked as cloth, not as iron: they go with the skin they hold. As iron they hung in the air in two rows after the fire had eaten it.
+    if (nails && !this.fine) for (let i = 0; i < 4; i++) { const q = o.clone().addScaledVector(R, (i / 3 - 0.5) * w * 0.86).addScaledVector(D, 0.04 + 0.05 * r()).addScaledVector(N, 0.03); this.beam('cloth', 0x5a5148, [q.x - N.x * 0.02, q.y - N.y * 0.02, q.z - N.z * 0.02], [q.x + N.x * 0.008, q.y + N.y * 0.008, q.z + N.z * 0.008], 0.024, 0.024); }
   }
   private normals(start: number, nx: number, ny: number, out: T.Vector3) {
     const at = (i: number, j: number) => { const q = (start + j * (nx + 1) + i) * 3; return new T.Vector3(this.pos[q], this.pos[q + 1], this.pos[q + 2]); };
@@ -198,7 +199,8 @@ export function material() {
   const down: Node = normalWorldGeometry.y.negate().toConst(), old: Node = smoothstep(0.03, 0.2, eaten).max(cool).toConst();
   const bloom: Node = smoothstep(0.42, 0.62, broad.r.add(fine.g.sub(0.5).mul(0.5)).add(dice.sub(0.5).mul(0.16).mul(near)).add(down.mul(-0.06)).add(edge.mul(0.08))).mul(old).mul(gap.oneMinus()).toConst();
   const char: Node = mix(vec3(0.0085, 0.008, 0.0078), vec3(0.019, 0.0182, 0.018), dice.mul(near).mul(0.5).add(0.25).mul(grain.r.mul(1.4).add(0.2))).mul(gap.max(split).mul(-0.62).add(1)).toConst();
-  const burnt: Node = mix(char, vec3(0.056, 0.054, 0.052).mul(pore.g.add(0.4)), bloom.mul(mix(0.12, 0.7, wood)));
+  // A burnt skin is grey with ash and shows its grain. As black as char it was a hole in the picture, with a glowing rim round it, right before the player.
+  const burnt: Node = mix(char, vec3(0.056, 0.054, 0.052).mul(pore.g.add(0.4)), bloom.mul(mix(0.12, 0.7, wood)).max(hide.mul(old).mul(pore.b.mul(0.5).add(0.45)).mul(broad.r.add(0.35).min(1))));
   m.colorNode = mix(color.mul(mix(vec3(1), vec3(0.34, 0.24, 0.17), singed)), burnt, coal.mul(0.97));
   // What glows, from hot to nearly out. On a skin the rim that is being eaten, broken here and there. On wood the line where the fire goes on.
   const breath: Node = frame.time.mul(0.9).add(broad.r.mul(23)).sin().mul(0.22).add(frame.time.mul(2.3).add(broad.g.mul(31)).sin().mul(0.13)).add(0.65).toConst();

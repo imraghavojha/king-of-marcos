@@ -1,3 +1,4 @@
+import { fetchFile } from '../core/fetch-file.ts';
 import { SetState } from './sets.ts';
 import { dark } from './film/morning.ts';
 import type { TheSquare } from '../../../tools/city/heroes/square-kit/square.mjs';
@@ -13,8 +14,9 @@ import type { CampusSet } from '../../../tools/city/heroes/theatre-center/show.m
 import type { Venue } from '../../../tools/city/heroes/stadium/client.mjs';
 import { render, type LocalLight } from '../render/api.ts';
 import { clamp, type Frame } from './score.ts';
+import type { passage } from './missions/06-under.ts';
 import { banks } from './missions/04.ts';
-import { dark as silenced } from './missions/12.ts';
+import { dark as silenced, schoolWicks } from './missions/12.ts';
 import { settle } from '../../../content/missions/06-home-court/solid.ts';
 
 interface Library {
@@ -31,7 +33,7 @@ async function library(ctx: ClientContext, building: number) {
     import('../../../tools/city/heroes/alkek/fixtures.mjs'),
     import('../../../tools/city/heroes/alkek/hero.json'),
     import('../../../tools/city/heroes/alkek/fixtures.json'),
-    fetch(new URL('../../../tools/city/heroes/alkek/indirect.bin', import.meta.url)).then((r) => r.arrayBuffer()),
+    fetchFile(new URL('../../../tools/city/heroes/alkek/indirect.bin', import.meta.url), r => r.arrayBuffer()),
   ]);
   return (): Library => {
     const start = ctx.scene.children.length;
@@ -87,6 +89,7 @@ export class Venues {
   private readonly sets = new SetState();
   private square: TheSquare[] = [];
   private squareState = '';
+  private section?: ReturnType<typeof passage>;
   private venue: Venue | null = null;
   private venueSet = true;
   private mounting = false;
@@ -233,7 +236,10 @@ export class Venues {
     }
     if (this.day === 12) {
       const id = heroId(index, 'alkek');
-      if (id >= 0) this.createLibrary = await library(ctx, id);
+      if (id >= 0) {
+        this.createLibrary = await library(ctx, id);
+        this.base = ctx.level?.world.boxes.find(b => b.b === id)?.base;
+      }
     }
     if (this.day === 13) {
       // Register the portable lamps ahead of the ceiling banks. Only the
@@ -258,6 +264,11 @@ export class Venues {
     const { mountVenue } = await import('../../../tools/city/heroes/stadium/client.mjs');
     this.mountVenue = (set) => mountVenue(ctx, slug, id, set);
     await this.changeVenue(this.venueSet);
+    if (this.day === 6) {
+      const { passage } = await import('./missions/06-under.ts');
+      this.section = passage(ctx, id);
+      this.section.reset(this.broken);
+    }
     if (this.day === 4) {
       const { default: data } = await import('../../../tools/city/heroes/stadium/venue.json');
       this.base = ctx.level?.world.boxes.find((b) => b.b === id)?.base;
@@ -276,6 +287,7 @@ export class Venues {
     this.last = '';
     this.events = [];
     this.broken = broken;
+    this.section?.reset(broken);
     this.apartments?.reset(broken);
     this.campus?.reset(broken);
     this.campusLights?.reset();
@@ -316,12 +328,25 @@ export class Venues {
       for (const e of events)
         if (e.type === 'mission' || e.type === 'panelBreak' || e.type === 'collapse') this.events.push(e);
   }
+  /** The braziers and the forge of the Square. The nearest burn like every fire, the others get the drawn flame of a torch: there is room for only so many real ones. */
+  private fires(f: Frame) {
+    if (!this.ctx) return;
+    const eye = this.ctx.camera.position, near = this.ctx.tier === 'low' ? 3 : 6;
+    this.square
+      .flatMap((square) => square.fires())
+      .map((q) => ({ ...q, far: Math.hypot(q.at[0] - eye.x, q.at[2] - eye.z) }))
+      .sort((a, b) => a.far - b.far)
+      .forEach((q, i) => {
+        if (i < near && q.far < 60) f.put('squareFire' + q.key, 'blaze', [q.at[0], q.at[1] + 0.06, q.at[2]], { size: q.size * 2 });
+        else f.put('squareFlame' + q.key, 'torchFire', q.at, { size: q.size * 2.8, far: 200 });
+      });
+  }
   update(f: Frame, dt: number) {
     const events = this.events;
     const playing = !f.is('complete');
     const local = occupationSwitch[this.day];
     const occupied = local ? f.shown(...local, playing) : playing;
-    // In the library the bell puts out every candle.
+    // In the library the bell puts out the monks’ lights.
     const blackout = !!f.s.lightsOut || (this.day === 12 && silenced(f));
     if (this.day === 12 && this.ctx && !this.ctx.film?.active) {
       // The eye gets used to a dark room, and then it is not dark any more. On floor 5 it must not.
@@ -362,6 +387,7 @@ export class Venues {
         square.update(dt);
       }
       this.squareState = state;
+      this.fires(f);
     }
     if (this.windows && this.ctx) {
       const lit = !blackout && (this.day !== 10 || f.has('freed/square') || !playing);
@@ -417,6 +443,7 @@ export class Venues {
     }
     if (this.createLibrary) {
       this.library ??= this.createLibrary();
+      if (this.base !== undefined && this.ctx?.level) schoolWicks(f, this.ctx.level.world.hp, this.base);
       if (this.rewound) {
         this.rewound = false;
         const building = heroId(this.index!, 'alkek');
@@ -455,6 +482,7 @@ export class Venues {
         (stadium
           ? f.from('Keep the relay closed') || f.has('stadium/relay')
           : !f.has('strahan/dark') || f.has('strahan/power'));
+      this.section?.update(f, events, power);
       const field = power && stadium && (f.from('Enter the ring') || f.has('stadium/floodlights'));
       const state = [power, field, playing].join();
       if (events.length) v.events(events);

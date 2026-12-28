@@ -8,7 +8,7 @@ import { inside } from '../../../src/sim/region.ts';
 import { eachSoldier, forget, host, mark, since } from '../06-home-court/host.ts';
 import { lead } from '../../../src/sim/plays.ts';
 import { anim as A } from '../../../src/sim/state.ts';
-import { areas, BAY8, BRINK, building, clearance, floorOf, HALF, HANGS, HELD, HOARDING, inTower, piles, spot, storey, TIPPING } from './places.ts';
+import { areas, BAY8, BRINK, building, clearance, floorOf, HALF, HANGS, HELD, HOARDING, inTower, levels, moves, piles, spot, storey, TIPPING } from './places.ts';
 import { lines } from './lines.ts';
 import { crowned, drop, fell, hurl, living, standing, warned } from './tower.ts';
 
@@ -112,6 +112,8 @@ function haul(c: C, p: PlayerState, at: Vec3) {
   delete p.stunt;
   p.motion = newMotion();
   delete c.counters['air/' + p.id];
+  // His picture is another one now, and does not fly after him through a floor.
+  g.events.push({ type: 'brought', player: p.id, yaw: p.yaw });
   c.act({ signal: 'eight/hauled' });
 }
 /** Panels that still stand. By position, because panel numbers change with the model. */
@@ -133,10 +135,23 @@ function panels(c: C, from: number, to: number, take: (x: number, y: number, kin
 function caught(c: C) {
   living(c).forEach((p, i) => { if (p.velocity[1] < -9 && floorOf(p) < 8 && clearance(p.position[0], p.position[2]) > 0) haul(c, p, spot(8, 2 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1)); });
 }
+/** He has had enough of the eighth floor and takes the stairs as soon as nobody looks. What is left of his floor falls a little later. */
+function masonGoes(c: C) {
+  const him = c.person('mason'), g = host(c);
+  if (!him || him.hang || !(since(c, 'mason/up') > 14)) return;
+  const [x, y, z] = him.position;
+  if (!c.sees(him.position, 60) || g.world.groundHeight(x, z, y + 0.5) < y - 1) g.s.people = g.s.people.filter((h) => h !== him);
+}
 export function lean(c: C) {
+  masonGoes(c);
   if (settled(c)) return;
+  // From the stairs one can already see round the boards. The men
+  // waiting on the other side ride the same floor when it starts to tip.
+  if (mark(c, 'breach/there')) for (const [k, y] of [2.3, 4.6, 6.2].entries()) {
+    c.act({ spawn: { unit: k === 1 ? 'spearman' : 'levy', at: spot(8, HALF.crack - 0.14, y), group: 'breach' + k, fixed: true, pose: 'guard', wakes: 'hurt', yaw: Math.atan2(out[0], out[1]) } });
+  }
   if (acting(c) === 'lean') caught(c);
-  if (!split(c)) return gather(c);
+  if (!split(c)) { comesDown(c); return gather(c); }
   const t = c.piece('half'), at = (key: string, seconds: number) => t >= seconds && mark(c, 'lean/' + key);
   if (since(c, 'lean/go') > FLIGHT - 0.4 && mark(c, 'lean/start')) {
     // The stone goes through all the thin walls between the desks. After that the room is open from the windows to the crack, and nobody
@@ -169,9 +184,10 @@ export function lean(c: C) {
     // The edge comes up to where the ninth floor was, so there is none any more on the other side of the gap.
     drop(c, panels(c, 9, 9, (x, y, kind) => kind === 'floor' && x > HALF.crack && x < 3 && (y > 1.5 || y < -8.3)));
     const guard = c.person('guard');
-    if (guard && since(c, 'guard/follows') >= 0 && inTower(guard.position[0], guard.position[2])[0] < 0) guard.position = spot(8, 1.6, 3.2);
+    if (guard && since(c, 'guard/follows') >= 0 && inTower(guard.position[0], guard.position[2])[0] < 0) mark(c, 'lean/guard');
   }
   if (at('last', AT.last)) c.act({ signal: 'eight/hangs' });
+  climbs(c);
   breach(c, t);
   mason(c, t);
   // Nobody goes down with it. Whoever is still on it is drawn up the slope and across by the others, without a cut. Only who lies under it is set back.
@@ -207,6 +223,15 @@ export function lean(c: C) {
     const { course } = host(c).world;
     // Never before the first tick: 0 means that it has not begun, and whoever starts the game in this act and is quick would see the half jump back up.
     for (const id of TIPPING) course!.state.starts[course!.piece(id)] = Math.max(1, c.tick - Math.round((AT.goes - 0.4) * 30));
+  }
+  // Follow the widening gap from the low break where the mason hung. Staying at the edge
+  // would put the lower floors between the view and the landing.
+  if (t >= AT.goes - 0.4) {
+    const course = host(c).world.course!, { gaze } = course.state;
+    if (gaze?.on === 'half') {
+      const [x, , z] = course.pose(course.piece('half')).p, out = HALF.x - inTower(x, z)[0];
+      c.act({ gaze: { ...gaze, stands: spot(8, -0.85 - out, 4.3, 2.45), at: [0, 6, 0] } });
+    }
   }
   // The last chance. By now somebody has been drawn across three times and has walked back down each time.
   if (t >= AT.goes - 0.6 && t < AT.goes + 0.2) living(c).forEach((p, i) => { if (inHalf(c, p) || (p.stunt?.kind === 'swept' && inTower(p.position[0], p.position[2])[0] < HALF.crack)) haul(c, p, spot(8, 1.6 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1)); });
@@ -324,18 +349,18 @@ function fetch(c: C, all: readonly PlayerState[]) {
 /** The men who come through the boards as they break. In the order in which they stand along the crack. */
 function breach(c: C, t: number) {
   const g = host(c), a = g.s.army, b = a.view, { course } = g.world;
-  if (t < AT.split - 0.4 || t > AT.goes) return;
-  if (mark(c, 'breach/there')) for (const [k, y] of [2.3, 4.6, 6.7].entries()) c.act({ spawn: { unit: k === 1 ? 'spearman' : 'levy', at: spot(8, 0.7 + 0.3 * k, y), group: 'breach' + k, fixed: true } });
-  const desks = course!.piece('things'), desk = course!.loose(desks)[HELD], pose = course!.pose(desks);
+  if (t < AT.split || t > AT.goes) return;
+  const desks = course!.piece('things'), desk = course!.loose(desks)[HELD], slope = course!.pose(desks);
   for (let k = 0; k < 3; k++) {
     const code = a.groups.indexOf('breach' + k), i = Array.from({ length: b.count }, (_, n) => n).find((n) => a.group[n] === code && a.hp[n] > 0);
     if (code < 0 || i === undefined || a.thrown[i]) continue;
+    if (b.pose[i]) pose(g, i, 'join');
     // Out of the breach and down on to the slope, towards whoever is there. The first jolt gets them in the middle of it.
-    if (t < 5.4) lead(g, { men: {} }, i, spot(8, [-2.7, -3.6, -2.9][k], [2.3, 4.7, 6.8][k]), 4.4);
+    if (t < 5.4) lead(g, { men: {} }, i, spot(8, [-2.7, -3.6, -2.9][k], [2.3, 4.7, 6.2][k]), 4.4);
     // Then two of them only try to keep their feet, with one hand on the floor, and the third has a desk.
     else if (k) { if (t < AT.desks - 0.5) lead(g, { men: {} }, i, [b.x[i], b.y[i], b.z[i]], 0, A.brace, Math.atan2(out[0], out[1])); }
     else if (!desk.off && since(c, 'breach/down') < 0) {
-      const at = toWorld(pose, [desk.at[0] + 0.72, desk.at[1], desk.at[2]]), goes = Math.hypot(desk.vx, desk.vz);
+      const at = toWorld(slope, [desk.at[0] + 0.72, desk.at[1], desk.at[2]]), goes = Math.hypot(desk.vx, desk.vz);
       if (since(c, 'breach/holds') < 0 && lead(g, { men: {} }, i, at, 3.4, undefined) > 0.25) continue;
       mark(c, 'breach/holds');
       [b.x[i], b.y[i], b.z[i]] = at;
@@ -355,9 +380,18 @@ function mason(c: C, t: number) {
   if (!him) return;
   if (t >= 5.2 && mark(c, 'mason/looks')) c.act({ person: 'mason', to: spot(8, HALF.crack + 0.45, 4.3), pace: 'walk' });
   if (t >= AT.desks) {
-    const k = Math.min(1, (t - AT.desks) / 0.5), from = spot(8, HALF.crack + 0.45, 4.3), to = spot(8, HALF.crack - 0.34, 4.3, -2);
-    // The jolt takes his feet from under him.
-    if (k < 1) him.position = from.map((v, i) => v + (to[i] - v) * (i === 1 ? k * k : Math.min(1, 1.6 * k))) as Vec3;
+    const k = Math.min(1, (t - AT.desks) / 0.5);
+    // The last stride can end half a metre short of the mark. Start the fall
+    // at his planted feet and keep that point through a checkpoint.
+    if (k < 1) {
+      const n = c.counters, to = spot(8, HALF.crack - 0.34, 4.3, -2);
+      if (mark(c, 'mason/slips')) {
+        delete host(c).s.errands.mason;
+        [n['mason/x'], n['mason/y'], n['mason/z']] = him.position;
+      }
+      const across = Math.min(1, k * 1.6), u = across * across * (3 - 2 * across);
+      him.position = [n['mason/x'], n['mason/y'], n['mason/z']].map((v, i) => v + (to[i] - v) * (i === 1 ? k * k : u)) as Vec3;
+    }
     else if (mark(c, 'mason/hangs')) c.act({ course: 'reach', open: true }), c.act({ person: 'mason', hang: 'reach' }), c.act({ signal: 'mason/hangs' });
   }
   if (since(c, 'mason/hangs') > 0.5 && him.hang && c.near(him.position, 9) && since(c, 'lean/back') > 0.4 && mark(c, 'said/overHere')) c.act(lines.overHere);
@@ -366,8 +400,9 @@ function mason(c: C, t: number) {
   if (since(c, 'mason/hangs') > 0.5 && !him.hang && mark(c, 'mason/up')) {
     c.act({ signal: 'mason/up' });
     c.act({ course: 'reach', open: false });
-    c.act({ person: 'mason', to: spot(8, 3.2, 5.4), pace: 'walk' });
   }
+  // Keep his landing foot fixed while his hands and knees clear the lip.
+  if (since(c, 'mason/up') >= 0.9 && mark(c, 'mason/leaves')) c.act({ person: 'mason', to: spot(8, 3.2, 5.4), pace: 'walk' });
 }
 /** Towards the ponds, down the slope. */
 const out = (() => { const a = spot(8, 0, 0), b = spot(8, -1, 0); return [a[0] - b[0], a[2] - b[2]]; })();
@@ -377,6 +412,28 @@ function go(c: C) {
   hurl(c, 'engineWest', spot(8, -15, 9.2, 1.4), FLIGHT);
 }
 
+/** The night guard gets across as well, on his own legs and in sight: up the slope and over the edge, one step after another. */
+function climbs(c: C) {
+  const guard = c.person('guard');
+  if (since(c, 'lean/guard') < 0 || since(c, 'lean/guard/over') >= 0 || !guard) return;
+  guard.mode = 'wait';
+  delete host(c).s.errands.guard;
+  // The tilted slab can leave him a metre below the sill. Lift
+  // on its outside first, keeping the mason's grip clear to the right.
+  if (guard.position[1] < levels[7] && inTower(guard.position[0], guard.position[2])[0] < HALF.crack) {
+    moves(guard, spot(8, HALF.crack - 0.36, 3.2, 0.04), 0.13);
+    return;
+  }
+  if (moves(guard, spot(8, 1.6, 3.2), 0.13) && mark(c, 'lean/guard/over')) guard.mode = 'follow';
+}
+/** Whoever follows them and could not get down a hole stands on the floor above. While nobody sees either place he takes the stairs. */
+function comesDown(c: C) {
+  const guard = c.person('guard');
+  if (!guard || since(c, 'guard/follows') < 0 || c.tick % 10 || Math.abs(guard.position[1] - levels[7]) < 1.5 || !living(c).some((p) => floorOf(p) === 8 && landed(p)) || c.sees(guard.position, 40)) return;
+  const { world } = host(c), to = [[1.6, 3.2], [1.6, 6], [3, 3.2], [3, 6], [5, 3.2], [1.6, 0.5], [5, 6], [7, 3.2]].map(([x, y]) => spot(8, x, y)).find((q) => !c.sees(q, 40) && !world.blocked(q[0], q[1] + 0.1, q[2], 0.3, 1.6) && Math.abs(world.groundHeight(q[0], q[2], q[1] + 0.6) - q[1]) < 0.4);
+  // placed: neither the floor he leaves nor the one he comes to is seen by anybody.
+  if (to) guard.position = to;
+}
 /** From this step on the half is no longer part of the building. */
 function swap(c: C) {
   const g = host(c), v = g.s.army.view, retired: number[] = [];
@@ -399,7 +456,7 @@ function swap(c: C) {
     if (level < 7 || a > HALF.crack) return;
     if (a > -9.5 && a < -4.7 && b < -1.6 && b > -8.4) retired.push(v.id[i]);
     // Whoever sat or worked on it has other things to do now.
-    else if (v.pose[i]) pose(g, i, 'join');
+    else if (v.pose[i] && !g.s.army.groups[g.s.army.group[i]]?.startsWith('breach')) pose(g, i, 'join');
   });
-  for (const id of retired) c.retire(id);
+  for (const id of retired) c.retire(id, true);
 }

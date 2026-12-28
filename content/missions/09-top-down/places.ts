@@ -14,6 +14,13 @@ export const building = 75;
 export const levels = [-32.94, -29, -25.69, -22.03, -18.37, -14.71, -11.05, -7.39, -3.73, -0.07, 3.59, 8.15];
 export const TURN = 2.509524, C = Math.cos(TURN), S = Math.sin(TURN), MID = [141.855, 59.71] as const;
 /** Tower metres to the world, and back. */
+/** One tick of being laid down, or of getting in: so far and no further, because nobody is suddenly somewhere else. True when he is there. */
+export function moves(p: { position: Vec3 }, to: Vec3, step = 0.12) {
+  const d = [0, 1, 2].map((k) => to[k] - p.position[k]), l = Math.hypot(...d), k = l > step ? step / l : 1;
+  // placed: twelve centimetres a tick at most.
+  p.position = [p.position[0] + d[0] * k, p.position[1] + d[1] * k, p.position[2] + d[2] * k];
+  return k === 1;
+}
 export const flat = (x: number, y: number): [number, number] => [MID[0] + x * C - y * S, MID[1] - x * S - y * C];
 export const inTower = (X: number, Z: number): [number, number] => [(X - MID[0]) * C - (Z - MID[1]) * S, -(X - MID[0]) * S - (Z - MID[1]) * C];
 export const spot = (level: number, x: number, y: number, up = 0): Vec3 => {
@@ -195,7 +202,8 @@ const furniture: CompiledBuilding[] = FURNITURE.map(({ id, level, surface, list 
 export const HOARDING = 90031;
 const boards = (y: number, Y: number) => Array.from({ length: 5 }, (_, i): Panel => {
   const long = (Y - y) / 5;
-  return wood(8, -1.72 + 0.09 * (i % 2), y + long * (i + 0.5), 1.66, [long / 2 + 0.04, 1.62, 0.09], HOLDS, Math.PI / 2 + 0.02 * ((i % 3) - 1));
+  // Leave a shoulder's width on the tipping side of the crack for the three at the boards.
+  return wood(8, (y > 0 ? -2.06 : -1.72) + 0.09 * (i % 2), y + long * (i + 0.5), 1.66, [long / 2 + 0.04, 1.62, 0.09], HOLDS, Math.PI / 2 + 0.02 * ((i % 3) - 1));
 });
 const hoarding: CompiledBuilding = { id: HOARDING, name: 'Hoarding on floor 8', hero: false, enterable: false, min: [112, levels[7] - 1, 30], max: [170, levels[7] + 4, 90], panels: [...boards(0.1, 11.6), ...boards(-15.3, -8.1)] };
 /** The guard's door on nine. The house stands askew, and the frame has closed on it. It takes a bar, or a hole in the wall beside it. */
@@ -241,7 +249,7 @@ export const BAY8 = [1267, 1268];
  * the way one walks up to it and climbs off ahead, in tower metres.
  */
 type Rungs = [id: string, level: number, x: number, y: number, to: [number, number], height?: number];
-const rungs = (list: Rungs[]) => list.map(([id, level, x, y, to, height]) => ({ id, level, to, foot: spot(level, x, y), height: height ?? levels[level] - levels[level - 1] }));
+const rungs = (list: Rungs[]) => list.map(([id, level, x, y, to, height]) => ({ id, level, to, foot: spot(level, x, y), height: height ?? levels[level] - levels[level - 1], face: Math.atan2(S * to[1] - C * to[0], S * to[0] + C * to[1]), off: id.startsWith('head') ? 0.24 : undefined }));
 export const holes = rungs([
   ['up11', 11, 8.6, 4.2, [0, 1]], ['up10', 10, 8.6, -2.3, [0, 1]], ['up9', 9, 6.2, 2.7, [1, 0]],
   ['shaft11', 11, -14.7, -12.2, [0, 1]], ['shaft10', 10, -10.9, -7.6, [0, -1]], ['shaft9', 9, -13.4, -9.9, [1, 0]],
@@ -353,6 +361,7 @@ const car: Block[] = (() => {
 })();
 export const course: CourseDef = {
   pieces: [
+    { id: 'mastBar', at: spot(12, 1.1, -5.4, 2.83), yaw: TO.ponds, keys: [], blocks: [] },
     // Four storeys of it. Steps that each go twice as far as the last, and between them it never quite stands still. The pond side
     // sinks into the sixth floor, the crack opens, and in the end the way out is a jump from above. See lean.ts.
     {
@@ -399,8 +408,10 @@ export const course: CourseDef = {
       signs: sifts,
       swings: LAMPS.map(([x, y]) => ({ model: 'lamp' as const, at: [x - HALF.x, levels[8] - levels[6] - 0.3, HALF.y - y] as Vec3, yaw: x * 0.7 })),
       loose: [
-        desk(-12.4, 3.4, 0.2), chair(-12.6, 4.6, 1), desk(-10.4, 2.6, -0.1), chair(-10.2, 3.8, 2.2), desk(-6.2, 3.1, 0.3), chair(-6.6, 4.3, 0.6), desk(-3.6, 2.2, 1.5), chair(-3.5, 3.6, 2),
-        desk(-11.4, 7.4, 1.4), chair(-10.2, 7.6, 3), desk(-6.2, 7.1), chair(-7.3, 8.2, 0.3), desk(-2.3, 9.7, 1.57), chair(-6.6, 10.4, 1.6), copier(-3.7, 6.8, 0.2), cabinet(-4.4, 1.2), cabinet(-3.9, 1.2), sofa(-8.4, 4.5, 0.1),
+        // Keep the aisle from the stairs to the breach clear. When the floor
+        // tips, the chairs slide across the aisle sooner than the heavy desks.
+        desk(-12.4, 3.4, 0.2), chair(-12.6, 4.6, 1), desk(-10.4, 2.6, -0.1), chair(-10.2, 3.8, 2.2), desk(-6.1, 1.64, 0.16), chair(-6.65, 2.48, 0.45), desk(-3.6, 1.94, 1.5), chair(-4.6, 2.23, -1.45),
+        desk(-11.4, 7.4, 1.4), chair(-10.2, 7.6, 3), desk(-6.2, 7.1), chair(-7.3, 8.2, 0.3), desk(-2.3, 9.7, 1.57), chair(-6.6, 10.4, 1.6), copier(-3.7, 6.8, 0.2), cabinet(-4.4, 1.2), cabinet(-3.9, 1.2), sofa(-8.55, 2.62, 0.1),
         desk(-12, -10.2, 0.1), desk(-6, -10.4, 1.3), chair(-7.4, -10.2, 2), cabinet(-4, -9.2), copier(-9.6, -10.8, 1),
       ],
       cues: [{ t: HANGS + 3.6, what: 'break', at: [0, 4, 0], energy: 0.2 }],
@@ -437,10 +448,15 @@ export const course: CourseDef = {
     ...BRINK.map(({ id, y, Y, WIDE }) => ({ id: id + 'Rim', on: id, a: [-WIDE, 0, (y - Y) / 2 + 0.2] as Vec3, b: [-WIDE, 0, (Y - y) / 2 - 0.2] as Vec3, out: [-1, 0] as [number, number], reach: 1.6, climbs: 0.9, shut: true as const })),
     // The torn side of the half that stays, from the wall of the stairs to the windows. Where a desk stands above him, the hand leads him along to where there is room. With the guard behind it he has a hand for whoever jumps short, without him they need their own.
     ...([['lip', -2.3, 11.8], ['lipBack', -12.8, -8]] as const).flatMap(([id, y, Y]) => [true, false].map((guard) => ({
-      id: id + (guard ? 'Guard' : ''), a: spot(8, HALF.crack, y), b: spot(8, HALF.crack, Y), out: [-out.hill[0], -out.hill[1]] as [number, number], reach: 2.6, climbs: 0.9, shut: true as const, ...(guard && { hand: 'guard' }),
+      id: id + (guard ? 'Guard' : ''), acrossFrom: 'half', a: spot(8, HALF.crack, y), b: spot(8, HALF.crack, Y), out: [-out.hill[0], -out.hill[1]] as [number, number], reach: 2.6, climbs: 0.9, shut: true as const, ...(guard && { hand: 'guard' }),
     }))),
   ],
-  lines: [rescue('across', 8, 4.3), rescue('acrossBelow', 7, 4.3), { id: 'landing', kind: 'sweep' as const, speed: 4, points: [spot(8, -7.1, -5, 0.05), spot(8, -7.1, -1, 0.05), spot(8, -6.4, 2.4, 0.05)] }, ...nets.map(({ id, level, y }) => ({ id, kind: 'climb' as const, out: out.hill, speed: 3.2, points: [spot(3, NET, y), spot(level, NET, y, 0.05), spot(level, 10.44, y)], ...(level === 8 && { shut: true as const }) }))],
+  lines: [
+    // Under the mast on the stair head, on the side to which it falls: both hands on it, gun on the back. siege.ts gives it to whoever holds the key, moves him
+    // in towards its foot as it comes up, and takes it away again.
+    { id: 'mastHold', kind: 'climb' as const, on: 'mastBar', speed: 0, holds: true as const, shut: true as const, out: [0, -1] as [number, number],
+      points: [[0, 0, -1.3], [0, 0, -0.62]] as Vec3[], rail: [[-0.17, 1.3, -0.92], [0.17, 1.14, -0.82]] as [Vec3, Vec3], raise: [0, 0.06, 0.66] as Vec3 },
+    rescue('across', 8, 4.3), rescue('acrossBelow', 7, 4.3), { id: 'landing', kind: 'sweep' as const, speed: 4, points: [spot(8, -7.1, -5, 0.05), spot(8, -7.1, -1, 0.05), spot(8, -6.4, 2.4, 0.05)] }, ...nets.map(({ id, level, y }) => ({ id, kind: 'climb' as const, out: out.hill, speed: 3.2, points: [spot(3, NET, y), spot(level, NET, y, 0.05), spot(level, 10.44, y)], ...(level === 8 && { shut: true as const }) }))],
 };
 
 /** Windows somebody can hang a cloth from: on six, five and four, on the two sides their engines can see. */

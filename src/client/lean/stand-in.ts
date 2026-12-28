@@ -41,7 +41,7 @@ export class StandIn {
   getAnimationLoop(): ((t: number) => void) | null { return this.loop; }
   async setAnimationLoop(loop: ((t: number) => void) | null): Promise<void> {
     this.loop = loop; if (this.running || !loop) return; this.running = true;
-    let last = -1e9; const beat = (t: number): void => { if (!this.loop) { this.running = false; return; } requestAnimationFrame(beat); if (t - last < this.apart) return; last = t; const draw = this.owed; this.owed = null; draw?.(); this.loop(t); }; requestAnimationFrame(beat);
+    let last = -1e9; const beat = (t: number): void => { if (!this.loop) { this.running = false; return; } requestAnimationFrame(beat); if (t - last < this.apart) return; last = t; const draw = this.owed; this.owed = null; try { draw?.(); } finally { this.loop(t); } }; requestAnimationFrame(beat);
   }
   render(): void {} compute(): void {} async computeAsync(): Promise<void> {} setRenderTarget(): void {} getRenderTarget(): null { return null; } setMRT(): void {} dispose(): void {}
 }

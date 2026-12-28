@@ -56,6 +56,21 @@ function ragged(r: () => number, w = 1, h = 1): [number, number][] {
   return out;
 }
 
+// Discard the least area first. Keep the original order and concave corners.
+function simplify(outline: readonly (readonly [number, number])[], limit: number) {
+  const keep = outline.map((_, i) => i);
+  while (keep.length > limit) {
+    let at = 0, best = Infinity;
+    for (let i = 0, n = keep.length; i < n; i++) {
+      const [x, y] = outline[keep[i]], [a, b] = outline[keep[(i + n - 1) % n]], [c, d] = outline[keep[(i + 1) % n]];
+      const area = Math.abs((a - x) * (d - y) - (b - y) * (c - x));
+      if (area < best) { best = area; at = i; }
+    }
+    keep.splice(at, 1);
+  }
+  return keep;
+}
+
 /** How a sheet of board breaks: some edges are still the ones from the factory, dead straight, the others run in steps and points. Corners, and which of the sides after them are clean. */
 const SHEETS: readonly (readonly [line: readonly (readonly [number, number])[], clean: readonly number[]])[] = [
   [[[-0.5, -0.5], [0.5, -0.5], [0.46, 0.16], [0.1, 0.5], [-0.5, 0.34]], [0, 4]],
@@ -115,7 +130,7 @@ function lump(r: () => number, corners: number, slant: number, bars = 0): THREE.
  * The same for a piece one stands next to. The outline is a polygon that has been chewed: every side runs in small steps, the rims of both faces
  * have crumbled away in bites, and the break between them is a rough slope of many small facets. One face kept its paint, the other is bare.
  */
-function boulder(r: () => number, corners: number, slant: number, bars = 0, across = 15): THREE.BufferGeometry {
+function boulder(r: () => number, corners: number, slant: number, bars = 0, across = 15, depth = false): THREE.BufferGeometry {
   const turn = r() * 6.28, points = Array.from({ length: corners }, (_, i) => {
     const a = turn + ((i + (r() - 0.5) * 0.9) / corners) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), out = (0.5 / Math.max(Math.abs(c), Math.abs(s))) * (r() < 0.36 ? 0.86 - r() * 0.24 : 1 - r() * 0.06);
     return [c * out, s * out] as const;
@@ -130,6 +145,24 @@ function boulder(r: () => number, corners: number, slant: number, bars = 0, acro
   const lean = Array.from({ length: across }, () => slant * (0.5 + r())), chip = [0, 1].map(() => Array.from({ length: across }, () => (r() < 0.3 ? 0.08 + r() * 0.16 : 0.015 + r() * 0.045)));
   const ring = (z: number, inset: (k: number) => number, loose: number, deep: number) => outline.map(([x, y], k) => { const m = 1 - inset(k) - lean[k] * (0.5 - z) - r() * loose; return new THREE.Vector3(x * m, y * m, z + (r() - 0.5) * deep); });
   const rings = [ring(-0.5, (k) => chip[0][k], 0.02, 0), ring(-0.32, () => 0, 0.09, 0.2), ring(0.04, () => 0, 0.13, 0.3), ring(0.34, () => 0, 0.08, 0.18), ring(0.5, (k) => chip[1][k], 0.02, 0)];
+  if (depth) {
+    // Keep the two outside shoulders of the break. Remove the least bend on
+    // both rings together so adjacent sides still share an edge.
+    const keep = simplify(outline, 11);
+    const sides: Parameters<typeof facets>[0][number][] = [];
+    const [front, back] = [0, 4].map(j => keep.map(i => {
+      const v = rings[j][i].clone().lerp(rings[j === 0 ? 1 : 3][i], 0.6);
+      v.z = j === 0 ? -0.48 : 0.48;
+      return v;
+    }));
+    const lo = new THREE.Vector3(0, 0, -0.48), hi = new THREE.Vector3(0, 0, 0.48);
+    for (let i = 0; i < keep.length; i++) {
+      const n = (i + 1) % keep.length;
+      sides.push([front[i], front[n], back[n], NONE], [front[i], back[n], back[i], NONE],
+        [lo, front[n], front[i], NONE], [hi, back[i], back[n], NONE]);
+    }
+    return facets(sides);
+  }
   const out: Parameters<typeof facets>[0][number][] = [], broken = (): Own => { const k = 0.62 + r() * 0.7; return [BREAK[0] * k, BREAK[1] * k, BREAK[2] * k, BREAK[3]]; };
   for (let j = 0; j + 1 < rings.length; j++) for (let i = 0; i < across; i++) {
     const n = (i + 1) % across, a = rings[j][i], b = rings[j][n], c = rings[j + 1][n], d = rings[j + 1][i];
@@ -149,29 +182,32 @@ function boulder(r: () => number, corners: number, slant: number, bars = 0, acro
   return facets(out);
 }
 /** Sheet metal, a rail or a bar that was torn off: long along y, bowed, with a kink in it, its ends uneven. Its bow is a little more than it is thick. */
-function bent(r: () => number, bow: number): THREE.BufferGeometry {
+function bent(r: () => number, bow: number, depth: boolean): THREE.BufferGeometry {
   const rows = 6, cols = 3, kink = 0.3 + r() * 0.4, much = (r() < 0.5 ? -1 : 1) * bow, twist = (r() - 0.5) * bow, grid = Array.from({ length: rows }, (_, j) => Array.from({ length: cols }, (_, i) => {
     const v = j / (rows - 1), u = i / (cols - 1), end = j === 0 || j === rows - 1, rim = i !== 1;
     return [(u - 0.5) * (rim ? 1 - r() * 0.13 : 1), (v - 0.5) * (end ? 1 - r() * 0.17 : 1), much * (v < kink ? v / kink : (1 - v) / (1 - kink)) - much / 2 + twist * (u - 0.5) * (v - 0.5) * 4 + (r() - 0.5) * 0.3];
   }));
+  if (depth) for (const row of grid) row.splice(1, 1);
+  const width = grid[0].length;
   const p = (j: number, i: number, s: number) => new THREE.Vector3(grid[j][i][0], grid[j][i][1], grid[j][i][2] + s * 0.4), out: Parameters<typeof facets>[0][number][] = [];
   const quad = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, o: Own) => out.push([a, b, c, o], [a, c, d, o]);
-  for (let j = 0; j + 1 < rows; j++) for (let i = 0; i + 1 < cols; i++) { quad(p(j, i, 1), p(j, i + 1, 1), p(j + 1, i + 1, 1), p(j + 1, i, 1), NONE); quad(p(j, i, -1), p(j + 1, i, -1), p(j + 1, i + 1, -1), p(j, i + 1, -1), NONE); }
-  for (let j = 0; j + 1 < rows; j++) { quad(p(j, 0, -1), p(j, 0, 1), p(j + 1, 0, 1), p(j + 1, 0, -1), EDGE); quad(p(j, cols - 1, 1), p(j, cols - 1, -1), p(j + 1, cols - 1, -1), p(j + 1, cols - 1, 1), EDGE); }
-  for (let i = 0; i + 1 < cols; i++) { quad(p(0, i, -1), p(0, i + 1, -1), p(0, i + 1, 1), p(0, i, 1), EDGE); quad(p(rows - 1, i, 1), p(rows - 1, i + 1, 1), p(rows - 1, i + 1, -1), p(rows - 1, i, -1), EDGE); }
+  for (let j = 0; j + 1 < rows; j++) for (let i = 0; i + 1 < width; i++) { quad(p(j, i, 1), p(j, i + 1, 1), p(j + 1, i + 1, 1), p(j + 1, i, 1), NONE); quad(p(j, i, -1), p(j + 1, i, -1), p(j + 1, i + 1, -1), p(j, i + 1, -1), NONE); }
+  for (let j = 0; j + 1 < rows; j++) { quad(p(j, 0, -1), p(j, 0, 1), p(j + 1, 0, 1), p(j + 1, 0, -1), EDGE); quad(p(j, width - 1, 1), p(j, width - 1, -1), p(j + 1, width - 1, -1), p(j + 1, width - 1, 1), EDGE); }
+  for (let i = 0; i + 1 < width; i++) { quad(p(0, i, -1), p(0, i + 1, -1), p(0, i + 1, 1), p(0, i, 1), EDGE); quad(p(rows - 1, i, 1), p(rows - 1, i + 1, 1), p(rows - 1, i + 1, -1), p(rows - 1, i, -1), EDGE); }
   return facets(out);
 }
 
-export function shape(name: Shape, variant = 0): THREE.BufferGeometry {
+export function shape(name: Shape, variant = 0, depth = false): THREE.BufferGeometry {
   const r = seeded(name.length * 977 + variant * 4051);
   switch (name) {
-    case 'block': return bent(r, [0.5, 1.15, 0.85][variant]);
+    case 'block': return bent(r, [0.5, 1.15, 0.85][variant], depth);
     // One nearly square, one long and pointed, one with a leaning break, one with many corners.
-    case 'rough': return variant < SMALL_ROUGH ? boulder(r, [6, 5, 7, 9][variant], [0.05, 0.12, 0.24, 0.08][variant]) : lump(r, [6, 5, 7][variant - SMALL_ROUGH], [0.12, 0.25, 0.42][variant - SMALL_ROUGH]);
-    case 'slab': return boulder(r, [7, 6, 8][variant], [0.08, 0.18, 0.06][variant], [4, 3, 5][variant], 18);
+    case 'rough': return variant < SMALL_ROUGH ? boulder(r, [6, 5, 7, 9][variant], [0.05, 0.12, 0.24, 0.08][variant], 0, 15, depth) : lump(r, [6, 5, 7][variant - SMALL_ROUGH], [0.12, 0.25, 0.42][variant - SMALL_ROUGH]);
+    case 'slab': return boulder(r, [7, 6, 8][variant], [0.08, 0.18, 0.06][variant], [4, 3, 5][variant], 18, depth);
     case 'lamp': {
       // A ceiling lamp, 1.2 by 0.3 by 0.09 m: a tray of bent sheet, one tube still in it, the other gone, and the lid hanging off one end.
       const parts = [box(0, 0, -0.03, 0.29, 1.19, 0.012, LACQUER), box(-0.14, 0, 0, 0.012, 1.19, 0.07, LACQUER), box(0.14, 0.02, 0, 0.012, 1.15, 0.07, LACQUER), box(0, -0.59, 0, 0.29, 0.012, 0.07, LACQUER), box(0, 0.59, 0, 0.29, 0.012, 0.07, LACQUER), box(0, 0, -0.012, 0.05, 1.1, 0.03, WHITE)];
+      if (depth) return join([...parts.slice(0, 5), box(0.04, 0.33, 0.042, 0.24, 0.5, 0.004, LACQUER)]).scale(1 / 0.3, 1 / 1.2, 1 / 0.09);
       for (const x of [-0.075, 0.075]) for (const y of [-0.56, 0.56]) parts.push(box(x, y, 0.005, 0.03, 0.03, 0.045, DARK));
       parts.push(paint(new THREE.CylinderGeometry(0.013, 0.013, 1.09, 6).translate(-0.075, 0, 0.012), () => TUBE), box(0.04, 0.33, 0.042, 0.24, 0.5, 0.004, LACQUER));
       return join(parts).scale(1 / 0.3, 1 / 1.2, 1 / 0.09);
@@ -179,6 +215,7 @@ export function shape(name: Shape, variant = 0): THREE.BufferGeometry {
     case 'chair': {
       // An office chair on its back, 0.56 by 0.92 by 0.52 m, thin along z like everything here: seat, back, post and five feet.
       const parts = [box(0, 0.02, 0.0, 0.46, 0.09, 0.46, CLOTH), box(0, 0.27, -0.2, 0.42, 0.38, 0.07, CLOTH), box(0, 0.09, -0.22, 0.06, 0.2, 0.03, DARK), box(0, -0.17, 0, 0.05, 0.3, 0.05, DARK)];
+      if (depth) return join([parts[0], parts[1], parts[3], box(0, -0.34, 0, 0.47, 0.03, 0.04, DARK), box(0, -0.34, 0, 0.04, 0.03, 0.47, DARK)]).scale(1 / 0.56, 1 / 0.92, 1 / 0.52);
       for (let k = 0; k < 5; k++) { const a = (k / 5) * 6.283 + 0.3; parts.push(paint(new THREE.BoxGeometry(0.25, 0.03, 0.04).rotateY(-a).translate(0.125 * Math.cos(a), -0.34, 0.125 * Math.sin(a)), () => DARK), paint(new THREE.CylinderGeometry(0.025, 0.025, 0.03, 6).rotateZ(1.571).translate(0.24 * Math.cos(a), -0.385, 0.24 * Math.sin(a)), () => DARK)); }
       for (const x of [-0.25, 0.25]) parts.push(box(x, 0.14, 0, 0.04, 0.03, 0.26, DARK), box(x, 0.06, 0, 0.03, 0.16, 0.04, DARK));
       return join(parts).scale(1 / 0.56, 1 / 0.92, 1 / 0.52);
@@ -202,6 +239,7 @@ export function shape(name: Shape, variant = 0): THREE.BufferGeometry {
       return paint(new THREE.ExtrudeGeometry(new THREE.Shape(line.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5), (_, ny) => (Math.abs(ny) > 0.35 ? FRESH : NONE));
     }
     case 'flake': {
+      if (depth) return sheet(SHEETS[variant][0], -0.5, 0.46, NONE, GYPSUM);
       const [line, clean] = SHEETS[variant], edge = line.flatMap((a, i) => [a, ...(clean.includes(i) ? [] : crack(r, a, line[(i + 1) % line.length]))]), core = sheet(edge, -0.5, 0.46, NONE, GYPSUM);
       if (variant % 2) return core;
       // The paper on its face tore somewhere else than the board behind it.
@@ -221,6 +259,11 @@ export function shape(name: Shape, variant = 0): THREE.BufferGeometry {
     case 'frame': {
       // The lower corner of a window with what was left of the wall round it: 1.3 by 1.5 by 0.16 m.
       const wall: [number, number][] = [[-0.6, -0.72], [-0.2, -0.75], [0.12, -0.66], [0.48, -0.74], [0.65, -0.55], [0.6, -0.3], [-0.2, -0.3], [-0.2, 0.52], [-0.31, 0.7], [-0.44, 0.6], [-0.55, 0.74], [-0.65, 0.42], [-0.58, 0.1], [-0.65, -0.3]];
+      if (depth) return join([
+        sheet(simplify(wall, 10).map(i => wall[i]), -0.076, 0.065, NONE, FRESH),
+        box(-0.165, 0.12, -0.01, 0.07, 0.86, 0.16, WHITE), box(0.22, -0.286, -0.035, 0.9, 0.075, 0.19, WHITE),
+        box(0.24, 0.02, 0, 0.035, 0.5, 0.04, WHITE),
+      ]).scale(1 / 1.3, 1 / 1.5, 1 / 0.16);
       return join([
         sheet(wall, -0.08, -0.05, NONE, FRESH), sheet(wall.map(([x, y]) => [x * 0.94 + 0.01, y * 0.95]), 0.055, 0.07, [...GYPSUM.slice(0, 3), 0.9] as unknown as Own, GYPSUM),
         box(-0.56, 0, 0, 0.042, 1.3, 0.1, TIMBER), box(-0.24, -0.02, 0, 0.042, 1.36, 0.1, TIMBER), box(0.1, -0.36, 0, 0.98, 0.042, 0.1, TIMBER),
@@ -230,6 +273,10 @@ export function shape(name: Shape, variant = 0): THREE.BufferGeometry {
     case 'room': {
       // Out of a living room: papered board with its skirting and a socket, still nailed to two studs. 1.2 by 1.4 by 0.13 m.
       const line = ragged(r, 1.18, 1.38).map(([x, y]): [number, number] => [x, Math.max(y, -0.66)]), parts = [sheet(line, 0.044, 0.056, NONE, GYPSUM)];
+      if (depth) return join([sheet(simplify(line, 10).map(i => line[i]), 0.044, 0.058, NONE, GYPSUM),
+        box(0, -0.6, 0.06, 1.0, 0.1, 0.018, WHITE),
+        box(-0.33, 0.04, 0, 0.042, 1.3, 0.09, TIMBER), box(0.11, -0.08, 0, 0.042, 1.14, 0.09, TIMBER),
+      ]).scale(1 / 1.2, 1 / 1.4, 1 / 0.13);
       for (let k = 0; k < 5; k++) { const x = -0.44 + k * 0.22, top = 0.3 + r() * 0.2, low = -0.5 + r() * 0.06; parts.push(box(x, (top + low) / 2, 0.0575, 0.085, top - low, 0.003, PAPER)); }
       parts.push(box(0, -0.6, 0.06, 1.0, 0.1, 0.018, WHITE), box(0.21, -0.36, 0.06, 0.075, 0.12, 0.012, WHITE));
       for (const y of [-0.335, -0.385]) for (const x of [0.198, 0.222]) parts.push(box(x, y, 0.0665, 0.006, 0.018, 0.002, DARK));

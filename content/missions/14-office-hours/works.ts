@@ -1,3 +1,4 @@
+import { TICK_DT } from '../../../src/shared/constants.ts';
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
@@ -66,6 +67,9 @@ export function boiler(c: C) {
   if (!c.used('chain')) return;
   if (mark(c, 'boiler/opened')) {
     c.act({ signal: 'boiler/valve' });
+    // The pressure builds where the boiler stands. The common blow list
+    // exposes the last two seconds of the fuse to every nearby actor.
+    c.act({ blow: 'forge', out: areas.forge.center, in: FUSE + TICK_DT, radius: 7.5, force: 0.9, kind: 'wave', far: 35, speed: 60 });
     c.act({ person: 'classmate', to: 'courtDoor', pace: 'run' });
     scatter(c, areas.forge.center, 14, FUSE + 6);
   }
@@ -91,7 +95,12 @@ export function store(c: C) {
     return;
   }
   // From inside: the tap on the big drum, and seven seconds.
-  if (c.used('tap') && mark(c, 'tap/open')) c.act({ signal: 'store/tap' });
+  if (c.used('tap') && mark(c, 'tap/open')) {
+    c.act({ signal: 'store/tap' });
+    // Like the boiler crew, clear the room when the fuse starts. Otherwise
+    // the men guarding the drums throw fire into their own powder.
+    scatter(c, areas.store.center, 14, FUSE + 6);
+  }
   if (!c.used('drums') && since(c, 'tap/open') < FUSE && !windowBroken(c)) return;
   mark(c, 'store/gone');
   c.act({ signal: 'store/gone' });
@@ -181,6 +190,15 @@ export function gun(c: C) {
   scatter(c, areas.gun.center, 24, 9);
   c.act({ signal: 'film/recoil' });
   c.act({ signal: 'gun/fired' });
+}
+/** The rooftop watch is a fixed target. A shot at the wagons or camp
+ * must not send it rolling off its roof towards the trees in the street. */
+export function keeps(c: C) {
+  const g = host(c), a = g.s.army, v = a.view;
+  for (let i = 0; i < v.count; i++) {
+    if (v.engine[i] !== 4 || a.hp[i] <= 0 || a.groups[a.group[i]] !== 'watch') continue;
+    if (!a.passive[i] || poses[v.pose[i]] !== 'guard') pose(g, i, 'guard');
+  }
 }
 /** What the ball does. It arrives a third of a second later, and then it goes on. */
 export function impact(c: C) {

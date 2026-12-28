@@ -308,3 +308,42 @@ test('whoever carries something has both hands under it, on the way and standing
     end();
   }
 });
+
+test('a guest in a seated clip folds over the table while the seat stays put', packed, async () => {
+  const { Course } = await import('../../src/shared/course.ts');
+  const { Surroundings } = await import('../../src/client/characters/motion/reaction.ts');
+  const field = new Surroundings(), course = new Course({});
+  course.state.calls = [{ id: 1, from: 30, hit: 90, at: [-3, 0, -2], out: [-3, 8, -2], radius: 1, force: 1, kind: 'above' }];
+  const { out: [guest], end } = play([['table', 'someone', 'eat', [0, 0, 0]]], 1);
+  const b = guest.body, wish = { clip: 'desk', arms: null, look: null, mood: [0, 0, 0, 0, 0, 0], talk: false, fade: 0.2, still: false };
+  const frames = [];
+  for (let i = 0; i <= 330; i++) {
+    b.react(field.frame(course, i / 2), [0, 0, 0], 0, 1 / 60);
+    b.update(1 / 60, wish, 0, [0, 0, 0], 0);
+    frames.push(b.p.slice());
+  }
+  const stood = frames[60], bent = frames[225];
+  assert.ok(Math.abs(stood[1] - bent[1]) < 0.04);
+  assert.ok(stood[16] - bent[16] > 0.05);
+  for (const hand of [9, 16]) assert.ok(Math.abs(bent[3 * hand + 1] - bent[16]) < 0.25);
+  end();
+});
+
+test('the drawn crowd holds low, then straightens at different times without a second dip', packed, () => {
+  const ids = ['robe', 'denim', 'office', 'nurse', 'scarf', 'vest', 'hoodie', 'cook'];
+  const rest = new Map<string, number>(), rises = new Map<string, number>();
+  fright(ids.map((id, i) => ['s' + i, id, 'startle', [i * 1.5, 0, 0]]), 4, {}, (t, find) => {
+    for (const id of ids) {
+      const y = find(id).body.p[13];
+      if (!rest.has(id)) rest.set(id, y);
+      if (t < 1) continue;
+      const low = y < rest.get(id)! - 0.25;
+      if (low) assert.ok(!rises.has(id), id + ' dipped again at ' + t);
+      else if (!rises.has(id)) rises.set(id, t);
+    }
+  });
+  assert.equal(rises.size, ids.length);
+  const up = [...rises.values()];
+  assert.ok(Math.min(...up) >= 1.65 && Math.max(...up) <= 3.25, up.join(','));
+  assert.ok(Math.max(...up) - Math.min(...up) > 0.6, up.join(','));
+});

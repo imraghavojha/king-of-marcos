@@ -11,14 +11,14 @@ const onBus: Shot['place'] = (ctx) => aboard(ctx, bus, { origin: [-420, -5, 221]
 
 /** January 10. Rain on the Mall, a horn behind the building, and somebody who counts the seconds between. */
 export const rain: Scene = {
-  place: world, control: 9.2, home: [7.8, 10], facing: [1.5, 0.02], name: 'Bus Loop',
+  place: world, control: 9.2, home: [7.8, 10], facing: [0.99, 0.04], name: 'Bus Loop',
   shots: [
     // What is making the noise: a city bus, alone in the loop. The first thing one hears is also the first thing one sees.
     { at: 0, eye: [[0, [-578.5, 15.2, -31.5]], [3.2, [-580, 15.05, -32.8]]], look: [[0, LOOP], [3.2, LOOP]], lens: [[0, 38], [3.2, 34]], hand: 1 },
     // Somebody has heard it, and listens for the next one.
     { at: 3.2, place: face(LOOP), eye: [[3.2, [0.62, 0.02, -1.15]], [5.8, [0.55, 0.02, -1.05]]], look: [[3.2, [0, -0.02, 0]], [5.8, [0, -0.02, 0]]], lens: [[3.2, 21], [5.8, 19]], focus: [[3.2, [0, 0, -0.08]]], range: 0.25, spread: 2.4, hand: 1 },
     // Back to them, from behind, and into the walk.
-    { at: 5.8, eye: [[5.8, [-460.8, 6.1, 52.6]], [9.2, [-462.4, 6.2, 52.6]]], look: [[5.8, [-490, 7.4, 50.6]], [9.2, [-500, 7.8, 50]]], lens: [[5.8, 42], [9.2, 50]], hand: 1.6 },
+    { at: 5.8, eye: [[5.8, [-460.8, 6.1, 52.6]], [9.2, [-462.4, 6.2, 52.6]]], look: [[5.8, [-487.5, 7.45, 35]], [9.2, [-487.5, 7.45, 35]]], lens: [[5.8, 42], [9.2, 50]], hand: 1.6 },
   ],
   grade: { stops: -0.25, saturation: 0.72, contrast: 1.3, vignette: 0.42 },
   noises: [0.4, 1.1, 1.8, 4.6, 6.6, 7.3].map((at) => ({ at, id: 'bus/horn', position: LOOP })),

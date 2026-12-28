@@ -1,3 +1,4 @@
+import { standard } from './standard.ts';
 import { finaleKit } from './missions/finale-kit.ts';
 import { lastMileKit } from './missions/last-mile-kit.ts';
 import { quietFloorKit } from './missions/quiet-floor-kit.ts';
@@ -127,20 +128,7 @@ export const supplies = {
     }
     p.box(paper, [0, 0.071, 0.75], [0.53, 0.1, 0.337], undefined, 0.041);
   },
-  flag(p: Part) {
-    p.rod(oak, [0, 0, 0], [0, 3.03, 0], 0.06);
-    p.egg(brass, [0, 3.07, 0], [0.123, 0.21, 0.123]);
-    for (let i = 0; i < 14; i++) {
-      const y = 1.52 + i * 0.098,
-        x = 0.51 + 0.047 * Math.sin(i * 0.53);
-      p.box(
-        i === 1 || i === 12 ? yellow : red,
-        [x, y, 0.074 * Math.sin(i * 0.57)],
-        [x * 2, 0.113, 0.018],
-        [0.36 * Math.cos(i * 0.57), 0, 0],
-      );
-    }
-  },
+  flag: standard,
   strobe(p: Part) {
     p.box(0xff2117, [0, 0, 0], [0.83, 0.136, 0.32], undefined, 0.025, 78000);
   },

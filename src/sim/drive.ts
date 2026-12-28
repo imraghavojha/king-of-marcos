@@ -8,6 +8,7 @@ import { attacksOnFoot, byDistance, holds, PLACE } from './front.ts';
 import { calledFrom, hostOf, mannered, teamOf } from './manner.ts';
 import { behind } from './pressure.ts';
 import { GONE, KNEE } from './body.ts';
+import { secondOf } from './second.ts';
 
 // While there is danger and men are near, so many of them press in at once: two for one player, three for two, four
 // for three, five for four. It is no ceiling and brings nobody new: front.ts and squad.ts may send more. It only fills
@@ -135,7 +136,7 @@ export function driveTick(g: Game) {
     }
   for (const p of players) if (s.squads[p.id]) s.squads[p.id].short = false;
   if (!on) return;
-  const want = Math.max(0, PRESS[Math.min(4, up)] - (s.difficulty === 'easy' ? 1 : 0));
+  const want = Math.max(0, PRESS[Math.min(4, up)] + (up > 2 ? (secondOf(g)?.press ?? 0) : 0) - (s.difficulty === 'easy' ? 1 : 0));
   if (total >= want) return;
   for (let k = 0; k < players.length; k++) lonely[k] = done[k] ? 0 : alone(g, k);
   for (let k = 0; k < players.length; k++) {
@@ -237,11 +238,16 @@ function choose(g: Game, k: number, reach: number) {
       d = c.distance[i],
       u = b.unit[i];
     if (d > reach || d > cost + 16) break;
-    if (c.near[i] !== k || !a.hp[i] || a.cast[i] || a.passive[i] || !able(g, i) || a.tired[i] > s.time || a.blown[i] > s.time) continue;
+    if (c.near[i] !== k || !a.hp[i] || a.cast[i] || a.flank[i] > s.time || a.passive[i] || !able(g, i) || a.tired[i] > s.time || a.blown[i] > s.time) continue;
     if (!attacksOnFoot(u) || b.engine[i] || b.pose[i] || a.band[i] || a.boss[i] || a.orders[i] || a.deck[i] || a.rail[i] || a.cling[i] || a.call[i] || a.climb[i] || a.apart[i] || a.skyward[i] || a.wary[i] > s.time) continue;
     // At first sight, and when half of them are down, a contingent does for a moment what only it does (MANNERS.md).
     const host = mannered(g, i) ? hostOf(g, k, teamOf(g, i)) : undefined;
-    if (host && ((host.half && s.time - host.half < MOMENT) || (s.time - host.first < MOMENT && d > calledFrom(g, i)))) continue;
+    if (host && host.half && s.time - host.half < MOMENT) continue;
+    // A visible reload is a brief opening even before the contingent usually advances.
+    if (host && s.time - host.first < MOMENT && d > calledFrom(g, i)) {
+      if (!p.reloading || d > 15 || s.kit.some((h) => h.rescue > 0) ||
+          g.world.covered(b.x[i], b.y[i] + 1.5, b.z[i], q[0], q[1] + 1.1, q[2])) continue;
+    }
     // After somebody who runs away they go as chase.ts has it, and get out of breath.
     if (Math.abs(b.y[i] - q[1]) > 3 || runsFrom(g, i, p)) continue;
     // Rather a spear from behind than a shield: shields make the wall, and it stays closed.

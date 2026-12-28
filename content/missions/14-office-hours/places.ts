@@ -5,6 +5,8 @@ import { polygon } from '../../../src/sim/region.ts';
 // Heights: Woods Street -6, Ingram's level 1 -5.07, level 2 0.03, level 3 and its courtyard 4.83, terrace 9.43, roof 22.23.
 // Supple's foot 9, Mitte's lawn 15.7, the lot behind it 17.6, McCoy's front 2.2.
 const spot = (center: Vec3, radius = 4, height = 2.25) => ({ center, radius, height });
+/** The elm on the lawn before the hall and two bushes beside it. The load of the crane comes in just there, so the army has cut them for the forge. */
+export const FELLED: [number, number][] = [[-649.52, 252.45], [-652.02, 246.55], [-652.05, 246.16]];
 /** On North Street, below the building site. The crane stands over them, and behind it the forge glows. */
 export const start: Vec3 = [-745, -4.3, 296];
 export const starts: Vec3[] = [start, [-742, -4.4, 295], [-746, -4.1, 299], [-742, -4.6, 299]];
@@ -33,6 +35,10 @@ export const areas = {
   below: polygon([[-838, 226], [-776, 226], [-776, 312], [-838, 314]], -9, 31),
   /** The roof itself and not the last landing: there somebody still has the stair to think of. */
   top: spot([-792.6, 25, 269.4], 4, 0.7),
+  // A player can skirt the stairwell, follow the open edge and step
+  // straight aboard without entering the circle around the stair head.
+  boarding: polygon([[-796.6, 265.4], [-787.7, 265.4], [-787.7, 263.9], [-783.9, 263.9],
+    [-783.9, 268.8], [-787.7, 268.8], [-787.7, 273.4], [-796.6, 273.4]], 25, 0.7),
   yard: spot([-765, -2.6, 289], 7, 3),
   hall: spot([-778, -1.5, 290], 7, 3),
   lobbySite: spot([-791.3, -1.4, 282.7], 6),
@@ -86,7 +92,8 @@ export const areas = {
   fuse: spot([-735.6, 15.9, 72.4], 2),
   wagons: spot([-694, 10.4, 116], 6, 5),
   camp: spot([-764, 16.2, 106], 7, 4),
-  watch: spot([-775, 17.8, 87], 5, 5),
+  // The full 4.4 by 5.3 m base stands clear of the diagonal glass wall behind it.
+  watch: spot([-773, 17.8, 89], 5, 5),
   encino: spot([-714, 13.2, 32], 7, 4),
   walk: spot([-692, 12.6, 82], 8, 5),
   scienceLot: spot([-790, 17.5, 108], 8, 4),
@@ -149,18 +156,21 @@ const topFloor: Panel[] = [
  */
 export const TABLES: [at: Vec3, yaw: number, long: number, deep: number][] = [[[-651.4, -5.07, 223.75], 0, 1.3, 0.21], [[-648.3, -5.07, 223.9], 2.29, 0.65, 0.34], [[-650.9, -5.07, 219.2], 0.72, 0.65, 0.34]];
 const tables = TABLES.map(([[x, y, z], yaw, long, deep]) => box('wall', 'woodPost', 'wood', [x, y + 0.4, z], [long, 0.4, deep], yaw, 9000));
-/** Lit ways for somebody who knows nothing: from the street to the open stair, from the forge up to the yellow smoke, and on to the gun. */
+/** Lit ways, with the floor under every pole, for somebody who knows nothing: from the street to the open stair, from the forge up to the yellow smoke, and on to the gun. */
 /** On the ground behind the low door in that stair: a lamp on a pole is hidden by the wall above it. */
-export const LOW: Vec3 = [-611.5, -3.45, 176.1];
+export const LOW: Vec3 = [-611.4, -3.45, 176.82];
 export const TRAILS: Record<'stair' | 'store' | 'gun' | 'home', Vec3[]> = {
-  stair: [[-753.5, -3.2, 293], [-762, -2.8, 286.6], [-770.5, -1.8, 278.6], [-778.5, -1.4, 273.6], [-788.6, -1.4, 271.4]],
+  // Take the street around the fence, then the ramp up to the open stair.
+  // The diagonal across the work site hid the last two torches.
+  stair: [[-755, -3.15, 297.5], [-773, -2.89, 299.34], [-786.32, -1.4, 294.23],
+    [-786.5, 1.51, 284.55], [-787, 3, 276.23], [-793.39, 3, 270.06]],
   // The first ones stand beside the way out of the workshop and at every bend of the stair behind the lobby, which goes up, down and up
   // again. Without them its own fires were all there was to see.
-  store: [[-643.6, -5.07, 213.3], [-636.6, -5.07, 208.3], [-616.4, -5.07, 199.4], [-618.4, -5.1, 194], [-620.6, -5.07, 186], [-615.7, -2.52, 180], [-611.7, -0.7, 174.3], [-608.8, 1, 168.6], [-612.8, 1.13, 158.5], [-615.5, 2.35, 153], [-626.5, 3.4, 153.8], [-642, 5.2, 153.8], [-657, 6.6, 153.8], [-672, 7.4, 153.8], [-687, 8.2, 153.8], [-699.5, 8.9, 155.6], [-709.4, 9.1, 153.4], [-716, 10.2, 145.6]],
+  store: [[-643.6, -5.07, 213.3], [-636.6, -5.07, 208.3], [-616.4, -5.07, 199.4], [-618.4, -5.07, 194], [-620.6, -5.07, 186], [-615.7, -2.52, 180], [-611.7, -0.7, 174.3], [-608.8, 1, 168.6], [-612.8, 1.13, 158.5], [-615.5, 2.35, 153], [-626.5, 3.11, 153.8], [-642, 5.16, 153.8], [-657, 6.48, 153.8], [-672, 7.32, 153.8], [-687, 7.93, 153.8], [-699.5, 8.76, 155.6], [-709.4, 9.02, 153.4], [-716, 10.17, 145.6]],
   // The first three stand outside and in the doorway: whoever has just shot the window stands in the street, and the lamps to the store go out
   // with it. The burning drums light it for 40 s only. The two outside go dark when the last of the crew is in (`outdoors`), or they draw him back.
-  gun: [[-709.4, 9.1, 153.4], [-715.2, 10.15, 150.2], [-716, 10.2, 145.6], [-722.5, 10.2, 147.5], [-721, 10.2, 140], [-713.2, 10.2, 131.6], [-708.8, 9.9, 121], [-717.2, 12.7, 110.8], [-722.2, 14.2, 100], [-724.8, 15.1, 88.4]],
-  home: [[-718, 15, 85], [-706.4, 13.9, 93.4], [-694, 12.1, 98], [-682.4, 10.4, 106], [-671, 9.3, 117.4], [-658.6, 8.4, 125.4], [-644, 7.9, 129.4], [-630, 4.3, 134.8], [-615, 3.3, 137.2], [-600.6, 2.3, 140.6], [-589.4, 2.2, 144]],
+  gun: [[-709.4, 9.02, 153.4], [-715.2, 10.15, 150.2], [-716, 10.17, 145.6], [-722.5, 10.17, 147.5], [-721, 10.17, 140], [-713.2, 10.17, 131.6], [-708.8, 10.18, 121], [-717.2, 12.22, 110.8], [-722.2, 14.05, 100], [-724.8, 14.98, 88.4]],
+  home: [[-718, 14.87, 85], [-706.4, 13.98, 93.4], [-694, 12.06, 98], [-682.4, 10.36, 106], [-671, 9.37, 117.4], [-658.6, 8.4, 125.4], [-644, 7.95, 129.4], [-630, 4.39, 134.8], [-615, 3.34, 137.2], [-600.6, 2.52, 140.6], [-589.9, 2.32, 145.1]],
 };
 /** On the street before the window or beside the hall, not on its landing and not in it. The wall with the panes runs aslant. */
 export const outdoors = ([x, , z]: Vec3) => z > 147 && (x > -713.6 || z > 167 || 0.8 * (x + 714.2) + 0.6 * (z - 154.3) > 0.8);

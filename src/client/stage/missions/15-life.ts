@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { BEDS, BROOM, beside, GOAL, LAMP, LINE, MARE, PANE, spotOn, sweeps, swept, TREAD, WAITS, WALL, WASH } from '../../../../content/missions/15-open-gym/life.ts';
+import { BEDS, BROOM, beside, GOAL, LAMP, LINE, MARE, PANE, spotOn, sweeps, swept, TIES, TREAD, WAITS, WALL, WASH } from '../../../../content/missions/15-open-gym/life.ts';
 import { face, mix, type Frame, type Model } from '../score.ts';
 import { hall } from './15-blanco.ts';
 
@@ -34,9 +34,33 @@ function halter(f: Frame, tag: string, v: Frame['s']['vehicles'][number] | undef
 /** The horse that somebody leads here. One that nobody holds any more has no rope. */
 const led = (f: Frame, at: Vec3, r: number) => f.s.vehicles.find((v) => v.kind === 'horse' && v.health > 0 && v.held !== undefined && Math.hypot(v.position[0] - at[0], v.position[2] - at[2]) < r);
 
+// The light reaches the running lanes from the tall windows. Leave
+// the straw and tackle after the horses bolt.
+function rails(f: Frame) {
+  for (const { at, key, yaw, groom } of TIES) {
+    if (!close(f, at, 35)) continue;
+    if (!f.has(key + '/over')) halter(f, key, led(f, at, 1.4), man(f, groom, 0.6)?.at);
+    for (let i = 0; i < 10; i++) {
+      const spot = beside(at, yaw, 0.56 * Math.sin(i * 4.6), (i - 4) * 0.44, 0.025);
+      put(f, key + '/straw' + i, 'straw', spot, yaw + 1.1 * i, 0.39 + (i % 3) * 0.08);
+    }
+    // Leather over the low rail between the upper lobby and weight floor.
+    if (at[1] < 21) for (let j = 0; j < 2; j++)
+      f.put(key + '/saddle' + j, j ? 'workSaddleDark' : 'workSaddle', beside(at, yaw, -1.5, -5.5 - j * 0.92, 2.02), { yaw });
+    const source = beside(at, yaw, -2.25, 4.6, 3.1), aim = beside(at, yaw, 0, -1.8);
+    const length = Math.hypot(aim[0] - source[0], aim[1] - source[1], aim[2] - source[2]);
+    f.put(key + '/window', 'light', source, { dir: aim.map((n, j) => (n - source[j]) / length) as Vec3, cd: 3600, angle: 0.56, radius: 16, color: 0xffd69d });
+    if (f.recent(key + '/over', 2.4)) {
+      const t = f.age(key + '/over');
+      f.put(key + '/dust', 'silt', beside(at, yaw, 0, 0.6 - t * 1.5, 0.3), { size: 1.35 * Math.sin(t * Math.PI / 2.4), far: 35 });
+    }
+  }
+}
+
 export function life(f: Frame) {
   hall(f);
   if (f.is(...BEFORE)) {
+    rails(f);
     if (near(f, LINE[0], 55)) line(f);
     if (near(f, TREAD.at, 45)) rome(f);
   }

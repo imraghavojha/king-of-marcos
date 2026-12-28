@@ -1,0 +1,29 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Session } from '../../src/lab/session.ts';
+import { levelFor } from '../../tools/lab/level.ts';
+import { Stage } from '../../tools/lab/witness.ts';
+import { firstDay } from '../../src/client/stage/missions/16-first-day.ts';
+import { areas, corridorStarts } from '../../content/missions/16-first-day/places.ts';
+
+test('room 201 is lit through the arch, with a clear turn through the door to the aisle', async () => {
+  const mission = '16-first-day', players = [{ id: 0, character: 'raghav' as const, name: '' }];
+  const s = new Session({ mission, act: 'class', seed: 1, players }, (await levelFor(mission))());
+  const { game } = s;
+  const { snapshot } = s.step([]);
+  assert.deepEqual(snapshot.objective!.target, areas.turn201.center);
+  const view = new Stage(firstDay).read(game, snapshot, []);
+  const lamp = view.notes.find(n => n.key === 'hallway0')!;
+  assert.ok(lamp.cd! > view.notes.find(n => n.key === 'hallway1')!.cd!);
+  const [x, y, z] = corridorStarts[0];
+  assert.ok(!game.world.covered(x, y + 1.55, z, ...lamp.position));
+  for (const area of [areas.turn201, areas.door, areas.inside201, areas.seat]) {
+    const [a, b, c] = area.center;
+    assert.ok(!game.world.blocked(a, b + 0.03, c, 0.31, 1.66), 'blocked at ' + area.center);
+  }
+  for (const [at, next] of [[areas.turn201, areas.inside201], [areas.inside201, areas.seat]]) {
+    game.s.players[0].position = [...at.center];
+    game.s.players[0].velocity = [0, 0, 0];
+    assert.deepEqual(s.step([]).snapshot.objective!.target, next.center);
+  }
+});

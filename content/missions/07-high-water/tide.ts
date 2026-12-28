@@ -110,6 +110,13 @@ function men(c: C, age: number, at: Pose, rides: boolean) {
       // Nobody swims through the door: it pushes him along.
       const [u, , w] = toLocal(at, [x, at.p[1], z]), deepU = GRIP - Math.abs(u), deepW = HALF[1] + 0.35 - Math.abs(w);
       if (deepU > 0.02 && deepW > 0) { const out = toWorld(at, deepU < deepW ? [u + Math.sign(u) * Math.min(0.12, deepU), 0, w] : [u, 0, w + Math.sign(w) * Math.min(0.12, deepW)]); x = out[0]; z = out[2]; }
+      // Two who swim the same way swim beside each other.
+      HANDS.forEach((_, j) => {
+        const o = j === k ? -1 : hand(c, j), other = isAt(c, j);
+        if (o < 0 || a.hp[o] <= 0 || (other !== COMES && other !== SWIMS)) return;
+        const ex = x - v.x[o], ez = z - v.z[o], far = Math.hypot(ex, ez);
+        if (far < 0.7 && far > 0.01) { const out = Math.min(0.02, (0.7 - far) * 0.3) / far; x += ex * out; z += ez * out; }
+      });
       put(c, i, [x, Math.max(ground < at.p[1] - 0.3 ? ground : -99, water - LOW), z], Math.atan2(-dx, -dz), 'walk');
       gesture(g, i, wade ? null : adrift ? 'float' : 'swim', { yaw: v.yaw[i] });
       v.water[i] = 1;
@@ -170,9 +177,11 @@ function slide(c: C, at: Pose, on: PlayerState[]) {
   for (const p of on) {
     // Whoever has somebody by the wrist holds on to him as well.
     if (p.stance === 'downed' || (pulls && pull && flat(p.position, pull.position) < 2.1)) continue;
-    const [u] = toLocal(at, p.position), low = Math.sign(lean), push = Math.min(0.95, Math.abs(lean) * 8) * (p.stance === 'crouch' ? 0.35 : 1);
-    // Two of them, and it takes him over the edge. One alone does not.
-    if (u * low > (Math.abs(lean) > 0.1 ? 2.3 : 1.6)) continue;
+    const [u] = toLocal(at, p.position), low = Math.sign(lean), braced = p.stance === 'crouch';
+    // On hands and knees he can still slip a little. Leave a hand's breadth
+    // at the edge even when two men hang on the same side for ten seconds.
+    const push = Math.min(0.95, Math.abs(lean) * 8) * (braced ? 0.08 : 1);
+    if (u * low > (!braced && Math.abs(lean) > 0.1 ? HALF[0] + 0.4 : HALF[0] - 0.3)) continue;
     const [x, , z] = toWorld({ r: at.r, p: [0, 0, 0] }, [(low * push) / 30, 0, 0]);
     p.position[0] += x;
     p.position[2] += z;

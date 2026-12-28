@@ -73,6 +73,15 @@ class SceneLights extends THREE.LightsNode {
       const slope = normalViewGeometry.dFdx().abs().max(normalViewGeometry.dFdy().abs()).toConst(), bend = slope.x.max(slope.y).max(slope.z);
       roughness.subAssign(roughness.sub(0.33).max(0).min(bend.mul(0.7)));
     });
+    // One pixel can cover several slopes. Their variance sets a floor
+    // under the squared GGX width (perceptual roughness to the fourth).
+    // Subtract the mesh bend already accounted for by three.js above.
+    if (builder.shaderStage !== 'vertex' && (material.normalNode || material.normalMap || material.bumpMap)) {
+      const relief = normalView.sub(negateOnBackSide(normalViewGeometry)).toConst();
+      const dx = relief.dFdx().toConst(), dy = relief.dFdy().toConst();
+      const variance = dx.dot(dx).add(dy.dot(dy)).mul(0.25).min(0.1);
+      roughness.assign(roughness.max(variance.sqrt().sqrt()));
+    }
     const sun = shadows.sunAt(position, flat).toVar('kmSun');
     direct(cameraViewMatrix.transformDirection(environment.sunDirection), environment.sunColor.mul(sun));
     // A dot of sun smaller than a pixel comes and goes with the antialiasing, which averages it down. This gives it back.
@@ -102,12 +111,17 @@ class SceneLights extends THREE.LightsNode {
     // With a fire or a flash behind it, cloth at a flat angle mirrors nearly all of it by the usual formula, and a sleeve gets a white rim.
     // Real cloth is fuzzy there. Metal and wet ground keep their shine.
     const someone = inFragment ? moves().toConst() : float(0);
+    // Only the standard direct term is guaranteed to vanish behind this
+    // normal. Clearcoat and custom skin shaders can have another response.
+    const model = context.lightingModel;
+    const litSide = inFragment && model?.constructor === THREE.PhysicalLightingModel && !model.clearcoat
+      ? (dir: Node) => normalWorld.dot(dir) : undefined;
     eachLight(position, ({ direction, lux, core, reach }) => {
       const gloss = reflected.directSpecular.toVar();
       // The small light of a flame counts double on whoever stands beside it: dark clothes would swallow it.
       direct(cameraViewMatrix.transformDirection(direction), lux.mul(core.greaterThan(0).and(reach.lessThan(7)).select(someone.add(1), 1)));
       reflected.directSpecular.assign(mix(gloss, reflected.directSpecular, core.greaterThan(0).select(metalness.max(smoothstep(0.5, 0.3, roughness)).mul(0.8).add(0.2), 1)));
-    }, inFragment ? (layer, clip, direction) => lamps.at4(layer, clip, flat.dot(direction).clamp()) : undefined, (near, spread) => returned.addAssign(near.mul(0.07).add(spread.mul(share.oneMinus()).mul(0.7))), inFragment ? (direction, distance) => cover.pastHouses(position.add(flat.mul(0.8)), direction, distance) : undefined, flat);
+    }, inFragment ? (layer, clip, direction) => lamps.at4(layer, clip, flat.dot(direction).clamp()) : undefined, (near, spread) => returned.addAssign(near.mul(0.07).add(spread.mul(share.oneMinus()).mul(0.7))), inFragment ? (direction, distance) => cover.pastHouses(position.add(flat.mul(0.8)), direction, distance) : undefined, flat, litSide);
 
     const baked = probes.light(position, flat).toVar('kmProbe');
     // What faces the free side gets more of the sky than what faces the wall.

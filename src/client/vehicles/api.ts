@@ -1,3 +1,4 @@
+import type { ClientContext } from '../core/context.ts';
 import type * as THREE from 'three/webgpu';
 import type { EntityId, Quat, Vec3 } from '../../shared/types.ts';
 import type { Car } from './car.ts';
@@ -12,8 +13,29 @@ export interface SiegeState {
   windup?: number;
   /** The crew is trying to walk on. Up against a wall, a ram batters and a tower drops its ramp. */
   pushing?: boolean;
+  /** A siege tower at its landing. Radians below horizontal when fully open. */
+  rampPitch?: number;
   /** Fixes the moment in the firing cycle, 0..1, for test pages. Without it the machine keeps its own time. */
   phase?: number;
+}
+
+/**
+ * A car somebody has left in a place that no parked car can be in, such as a deck of a car park. For the eye alone: nothing stops at it, so it may only
+ * stand where nobody gets on foot.
+ */
+export interface LeftCar {
+  /** One of the ordinary cars of parked.json. */
+  model: string; seed: number;
+  /** `Mood` in parked.ts. */
+  mood?: number;
+  /** Where its wheels stand, looking along -z. A new matrix, or new numbers in the old one, move it. */
+  body: THREE.Matrix4;
+  /** Resolve a moving floor at the same instant as the building, before the vehicle pass. */
+  place?(ctx: ClientContext): void;
+  /** It has stood under a roof all winter: dust on it and no snow. */
+  dry?: boolean;
+  /** Something has just gone past too close: where on the car, in metres from its middle. */
+  struck?: [x: number, y: number, z: number];
 }
 
 /** What other modules can ask of the vehicles on screen. Safe to call before the module has loaded. */
@@ -22,11 +44,20 @@ class VehiclesApi {
   /** True once the models are loaded. Until then nothing is drawn. */
   ready = false;
   machines: SiegeState[] = [];
+  /** Cars left behind, by a name of their own. Whoever puts one in takes it out again. At most `LEFT` of them. */
+  readonly left = new Map<string, LeftCar>();
   /** Set by the module. */
   onHit: ((report: HitReport) => void) | null = null;
 
   /** World matrix of an occupant's hip, looking along -z. False when the vehicle or the seat is unknown. */
-  seat(id: EntityId, index: number, target: THREE.Matrix4): boolean { return this.cars.get(id)?.seat(index, target) ?? false; }
+  seat(id: EntityId, index: number, target: THREE.Matrix4): boolean {
+    const car = this.cars.get(id); if (!car?.seat(index, target)) return false;
+    // The seat is that of the last picture and is carried to where the car is now. On a kerb the body has stayed behind, and so do they.
+    const now = this.stands?.(id); if (now !== undefined) target.elements[13] -= car.step(now);
+    return true;
+  }
+  /** Set by the module: how high a vehicle stands in this picture. */
+  stands: ((id: EntityId) => number | undefined) | null = null;
   /** Where the driver's hands are on the wheel or the bars. */
   grips(id: EntityId, left: THREE.Vector3, right: THREE.Vector3): boolean { const car = this.cars.get(id); car?.grips(left, right); return !!car; }
   /** Any name in `SPECS[kind].points`. */

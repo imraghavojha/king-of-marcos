@@ -28,6 +28,8 @@ export class Grass {
   private readonly cover: Cover; private readonly instances: Instances; private readonly plants: PlantData; private ground: (x: number, z: number) => number;
   /** Ground material at a point: 0 dormant grass, 1 green rye, 2 leaf litter, 3 bare soil, 4 rock or paving. Set by index.ts once terrain is up. */
   soil: ((x: number, z: number) => number) | null = null;
+  /** Under this height the ground is the bed of a river, and nothing that grows on land grows there. Only mission 7 lets the water out and shows it. */
+  bed = -Infinity;
 
   constructor(cover: Cover, instances: Instances, plants: PlantData, tier: Tier, litter: THREE.Texture, litterLayer: number, ground: (x: number, z: number) => number) {
     this.cover = cover; this.instances = instances; this.plants = plants; this.ground = ground; this.window.wrapS = this.window.wrapT = THREE.RepeatWrapping; this.window.minFilter = this.window.magFilter = THREE.NearestFilter;
@@ -108,8 +110,33 @@ export class Grass {
     const t = texture(litter, vec2(vu.z.add(vu.x).div(4), float(1).sub(vu.w.add(vu.y).div(4)))).depth(int(layer)); m.maskNode = t.a.greaterThan(0.4); m.colorNode = vec4(mix(t.rgb.mul(float(1).sub(shared.wet.mul(0.42))), vec3(0.8, 0.83, 0.88), shared.snow.mul(0.6).mul(smoothstep(0.35, 0.65, T.fract(vu.z.mul(0.37).add(vu.w.mul(0.61)).add(vu.x.mul(0.8)))))), 1); m.normalNode = normalize(cameraViewMatrix.mul(vec4(normalize(vn), 0)).xyz); m.through = float(0.25); m.gloss = shared.wet.mul(0.2); return m;
   }
 
+  // A cut of less than half the window still keeps most of the old grass. Mark
+  // the new strips and grow the part in view first. Refill the rest on the move.
+  private readonly missing = new Uint8Array(N * N);
+  private left = 0;
+  private cursor = 0;
+
+  private fill(ix: number, iz: number): void {
+    const at = ((iz % N + N) % N) * N + (ix % N + N) % N;
+    if (this.missing[at]) this.texel(ix, iz);
+  }
+
+  private refill(): void {
+    const x = this.cx - N / 2, z = this.cz - N / 2;
+    let budget = N * 2;
+    for (let scanned = 0; scanned < N * N && this.left && budget; scanned++) {
+      const at = this.cursor;
+      this.cursor = (at + 1) % (N * N);
+      if (!this.missing[at]) continue;
+      this.texel(x + ((at % N - x) % N + N) % N, z + ((Math.floor(at / N) - z) % N + N) % N);
+      budget--;
+    }
+    this.window.needsUpdate = true;
+  }
+
   private texel(ix: number, iz: number): void {
     const x = ix * STEP, z = iz * STEP, c = this.cover, o = ((((iz % N) + N) % N) * N + (((ix % N) + N) % N)) * 4, d = this.window.image.data as Float32Array, gx = x - c.x - 0.5, gz = z - c.z - 0.5, i = Math.floor(gx), j = Math.floor(gz), fx = gx - i, fz = gz - j;
+    if (this.missing[o / 4]) { this.missing[o / 4] = 0; this.left--; }
     const at = (a: number, b: number) => (a < 0 || b < 0 || a >= c.width || b >= c.height ? 0 : c.cells[b * c.width + a]), q = [at(i, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1)], w = [(1 - fx) * (1 - fz), fx * (1 - fz), (1 - fx) * fz, fx * fz]; let dens = 0, kind = 0, best = 0;
     for (let k = 0; k < 4; k++) { dens += ((q[k] >> 3) / 31) * w[k]; if ((q[k] & 7) && q[k] !== FLOOR && w[k] >= best) { best = w[k]; kind = q[k] & 7; } }
     const cell = c.yard[Math.min(Math.max(Math.round(gz), 0), c.height - 1) * c.width + Math.min(Math.max(Math.round(gx), 0), c.width - 1)] ?? 97, mow = cell & 3;
@@ -130,6 +157,7 @@ export class Grass {
       if (green > 1) { kind = 5; dens = Math.max(dens, 0.9); wet = Math.round(damp.at(x, z) * 7); } else if (duff > 1) { if (kind !== 3) leaves += 0.4; kind = 3; dens = Math.max(dens, 0.6); } else if (open && !kind) { kind = 1; dens = 0.85; } else if (open && kind === 5) kind = 1;
       if (open && kind < 3) dens = mow ? Math.max(dens, 0.72) : Math.min(dens, 0.18);
     }
+    if (this.ground(x, z) < this.bed) { open = 0; paved = true; }
     if (paved) leaves *= 0.28; else if (edge) { leaves += 0.3; if (!most) row = 1; } d[o] = this.ground(x, z); d[o + 1] = open; d[o + 2] = kind + 8 * mow + 32 * (wet >= 0 ? wet : (cell >> 2) & 7) + 256 * (cell >> 5) + Math.min(dens, 0.97); d[o + 3] = row + Math.min(leaves, 0.94);
   }
 
@@ -140,10 +168,22 @@ export class Grass {
   private sow(most: number): void { const h = N / 2; for (const j of this.rows.splice(0, most)) if (j >= this.cz - h && j < this.cz + h) for (let i = this.cx - h; i < this.cx + h; i++) this.texel(i, j); this.window.needsUpdate = true; }
   private follow(eye: THREE.Vector3): void {
     const x = Math.round(eye.x / STEP), z = Math.round(eye.z / STEP); if (x === this.cx && z === this.cz) { if (this.rows.length) this.sow(10); return; } const h = N / 2, all = Math.abs(x - this.cx) >= h || Math.abs(z - this.cz) >= h;
+    if (all && this.left) { this.missing.fill(0); this.left = 0; }
     // After a jump all of it is new. The rows around the camera come at once, the others over the next pictures, and until then nothing grows there.
     if (all && Number.isFinite(this.cx) && Math.abs(this.cx) < 1e8) { (this.window.image.data as Float32Array).fill(0); this.cx = x; this.cz = z; this.rows = Array.from({ length: N }, (_, k) => z + (k & 1 ? -1 : 1) * ((k + 1) >> 1)).filter((j) => j >= z - h && j < z + h); this.sow(24); return; }
     if (this.rows.length) this.sow(10);
-    for (let j = z - h; j < z + h; j++) { const rowNew = all || j < this.cz - h || j >= this.cz + h; for (let i = x - h; i < x + h; i++) if (rowNew || i < this.cx - h || i >= this.cx + h) this.texel(i, j); else if (!rowNew && x === this.cx) break; }
+    const cut = !all && Math.abs(x - this.cx) + Math.abs(z - this.cz) > 5;
+    for (let j = z - h; j < z + h; j++) {
+      const rowNew = all || j < this.cz - h || j >= this.cz + h;
+      if (!rowNew && x === this.cx) continue;
+      for (let i = x - h; i < x + h; i++) if (rowNew || i < this.cx - h || i >= this.cx + h) {
+        if (!cut) this.texel(i, j);
+        else {
+          const at = ((j % N + N) % N) * N + (i % N + N) % N;
+          if (!this.missing[at]) { this.missing[at] = 1; this.left++; }
+        }
+      }
+    }
     this.cx = x; this.cz = z; this.window.needsUpdate = true;
   }
 
@@ -153,7 +193,7 @@ export class Grass {
   setMovers(list: { x: number; z: number; radius: number }[]): void { for (let i = 0; i < MOVERS; i++) { const q = list[i]; if (q) this.movers[i].set(q.x, q.z, q.radius, 1); else this.movers[i].set(0, 0, 0.01, 0); } }
 
   update(dt: number, camera: THREE.PerspectiveCamera, wind: number[]): void {
-    const eye = shared.eye.value as THREE.Vector3, speed = Math.hypot(wind[0], wind[2]), f = 1 - Math.exp(-0.13 * speed); this.follow(eye); followTrodden(eye.x, eye.z);
+    const eye = shared.eye.value as THREE.Vector3, speed = Math.hypot(wind[0], wind[2]), f = 1 - Math.exp(-0.13 * speed); this.follow(eye); if (this.left) this.refill(); followTrodden(eye.x, eye.z);
     this.travel.value.x += wind[0] / (speed || 1) * f * dt * 1.6; this.travel.value.y += wind[2] / (speed || 1) * f * dt * 1.6;
     this.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); this.frustum.setFromProjectionMatrix(this.m, camera.coordinateSystem, (camera as Node).reversedDepth); this.patches = this.triangles = 0;
     const d = this.window.image.data as Float32Array;
@@ -161,8 +201,13 @@ export class Grass {
       const r = Math.ceil(ring.to / PATCH), px = Math.floor(eye.x / PATCH), pz = Math.floor(eye.z / PATCH); let n = 0;
       for (let j = pz - r; j <= pz + r; j++) for (let i = px - r; i <= px + r; i++) {
         const x = i * PATCH, z = j * PATCH, nx = Math.max(x - eye.x, 0, eye.x - x - PATCH), nz = Math.max(z - eye.z, 0, eye.z - z - PATCH), near = Math.hypot(nx, nz), far = Math.hypot(Math.max(Math.abs(x - eye.x), Math.abs(x + PATCH - eye.x)), Math.max(Math.abs(z - eye.z), Math.abs(z + PATCH - eye.z))); if (near > ring.to || far < ring.from * 0.62 || n >= 1600) continue;
-        let any = false; for (let b = 0; b <= 6 && !any; b += 2) for (let a = 0; a <= 6; a += 2) { const o = (((Math.round(z / STEP) + b) % N + N) % N * N + ((Math.round(x / STEP) + a) % N + N) % N) * 4; if (ring.kind === 2 ? (d[o + 3] % 1) > 0.05 : d[o + 1] > 0.3 && (ring.from < 15 || tallAt(d[o + 2]))) { any = true; break; } } if (!any) continue;
+        const ix = i * 6, iz = j * 6;
+        if (this.left) this.fill(ix + 3, iz + 3);
         const y = d[(((Math.round(z / STEP) + 3) % N + N) % N * N + ((Math.round(x / STEP) + 3) % N + N) % N) * 4]; this.box.min.set(x - 0.4, y - 1.5, z - 0.4); this.box.max.set(x + PATCH + 0.4, y + 2, z + PATCH + 0.4); if (!this.frustum.intersectsBox(this.box)) continue;
+        // Six half-metre intervals per patch. A tuft can cross either edge by
+        // a few centimetres, then the shader reads both neighbours of the root.
+        if (this.left) for (let b = -1; b <= 7; b++) for (let a = -1; a <= 7; a++) this.fill(ix + a, iz + b);
+        let any = false; for (let b = 0; b <= 6 && !any; b += 2) for (let a = 0; a <= 6; a += 2) { const o = (((Math.round(z / STEP) + b) % N + N) % N * N + ((Math.round(x / STEP) + a) % N + N) % N) * 4; if (ring.kind === 2 ? (d[o + 3] % 1) > 0.05 : d[o + 1] > 0.3 && (ring.from < 15 || tallAt(d[o + 2]))) { any = true; break; } } if (!any) continue;
         ring.place.array.set([x, z, (i * 7 + j * 13) & 1, 0], n * 4); n++;
       }
       (ring.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = n; ring.mesh.visible = n > 0; if (n) { ring.place.clearUpdateRanges(); ring.place.addUpdateRange(0, n * 4); ring.place.needsUpdate = true; } this.patches += n; this.triangles += n * ring.triangles;

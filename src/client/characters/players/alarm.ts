@@ -18,10 +18,10 @@ export function heatOf(fires: readonly Fire[], at: readonly number[], out: Alarm
   }
 }
 /** The big pieces that move: how much of it he feels in his feet, and the nearest of them as something that comes after him. */
-export function heavesOf(course: Heaves | null | undefined, clock: number, at: readonly number[], out: Alarm, middle: (i: number, tick: number) => Vec3) {
+export function heavesOf(course: Heaves | null | undefined, clock: number, at: readonly number[], out: Alarm, middle: (i: number, tick: number) => Vec3, /** What he rides on himself neither shakes him nor comes after him. */ own: (i: number) => boolean = () => false) {
   out.quake = 0; out.chase = null; const pieces = course?.def.pieces; if (!course || !pieces) return; let near = 45, on = course.state.gaze?.on; const tick = Math.floor(clock);
   for (let i = 0; i < pieces.length; i++) {
-    if (course.state.gone.includes(i) || !course.moving(i, tick)) continue;
+    if (course.state.gone.includes(i) || !course.moving(i, tick) || own(i)) continue;
     const a = course.poseAt(i, clock - 1), b = course.poseAt(i, clock); let r = 0, p = 0; for (let k = 0; k < 9; k++) r += (b.r[k] - a.r[k]) ** 2; for (let k = 0; k < 3; k++) p += (b.p[k] - a.p[k]) ** 2;
     const c = middle(i, clock), far = Math.hypot(c[0] - at[0], c[1] - at[1], c[2] - at[2]), much = (Math.sqrt(r) * 14 + Math.sqrt(p)) / (1 + far / 16); if (much < 0.01) continue;
     out.quake = Math.max(out.quake, clamp(much * 1.6)); const mine = on !== undefined && course.piece(on) === i ? far * 0.4 : far; if (mine < near) { near = mine; out.chase = c; }

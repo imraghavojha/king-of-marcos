@@ -1,5 +1,6 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, depthOf, HEAD, indoors, room } from './places.ts';
@@ -29,6 +30,12 @@ export function gather(c: C, all = false) {
     const name = a.groups[a.group[i]] ?? '';
     // Under a roof that is coming down there is nobody who has something better to do.
     const flees = all && !/^(party|counted)/.test(name) && (!v.pose[i] || (name.includes('street') && indoors([v.x[i], v.y[i], v.z[i]], 1)));
+    // A reinforcement can now still be walking in from beyond the camp.
+    // Let the order reach him too, without assigning him a place in the hall.
+    if (flees && a.hp[i] > 0 && !a.boss[i] && flat([v.x[i], 0, v.z[i]], areas.guests.center) > 95) {
+      pose(host(c), i, 'flee');
+      continue;
+    }
     if (!(a.hp[i] > 0) || a.boss[i] || (!flees && ((OTHERS.test(name) && !name.includes('street')) || v.pose[i] || a.passive[i])) || flat([v.x[i], 0, v.z[i]], areas.guests.center) > 95) continue;
     a.group[i] = k;
     a.band[i] = 0;

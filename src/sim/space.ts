@@ -1,8 +1,8 @@
 import type { Game } from './index.ts';
 import type { PlayerState } from '../shared/types.ts';
 import { anim as A, counter, unit as U } from './state.ts';
-import { guardOf, heading, rules } from './pressure.ts';
-import { contact, GONE, KNEE, reel } from './body.ts';
+import { EAGER, guardOf, heading, rules } from './pressure.ts';
+import { contact, GONE, HAND, KNEE, reel } from './body.ts';
 
 // Room round a player. A crowd is afraid of his gun: it closes in, but it stops at about 1.8 metres. Inside are
 // only those who strike, grab or carry out an order right now, three or four at once. The others stand at the
@@ -12,6 +12,8 @@ import { contact, GONE, KNEE, reel } from './body.ts';
 //
 // Not for riders, dogs, commanders, men in a plan (bands.ts), a shield wall that pushes, or a crowd in flight.
 
+/** Ticks that a feint takes. */
+const FEINT = 18;
 const EDGE = 1.85,
   BEHIND = 3.65,
   REACH = 5,
@@ -52,7 +54,7 @@ export function standoff(g: Game, k: number, i: number, x: number, z: number) {
   return behindBy(g.s.players[k], x, z) > 0.35 && g.s.army.view.look[i] % 11 && !covered(g, k) ? Math.max(r, BEHIND + (g.s.army.view.look[i] % 4) * 0.12) : r;
 }
 
-function shift(g: Game, i: number, x: number, z: number) {
+export function shift(g: Game, i: number, x: number, z: number) {
   const b = g.s.army.view,
     w = g.world,
     X = b.x[i] + x,
@@ -70,14 +72,28 @@ const quiet = new Set<number>([A.idle, A.walk, A.run, A.brace, A.shieldWall, A.c
 /** What somebody does who would like to and does not dare. */
 function menace(g: Game, i: number, x: number, z: number) {
   const b = g.s.army.view;
-  if (!quiet.has(b.anim[i])) return;
+  // Whose ears still ring threatens nobody.
+  if (!quiet.has(b.anim[i]) || g.s.army.deaf[i] > g.s.time) return;
   b.yaw[i] = Math.atan2(x, z);
   // The Lantern Brothers make no sound and no gesture.
   if (b.flags[i] >> 5 === 5) {
     b.anim[i] = A.idle;
     return;
   }
-  const beat = (g.s.time + b.look[i] * 37) % 250;
+  const beat = (g.s.time + b.look[i] * 37) % 250,
+    a = g.s.army,
+    near = Math.hypot(x, z);
+  // At arm's length while somebody else has his turn: he makes as if to strike, half a step in with his weapon up, and out again. No blow comes of it,
+  // and it is over before one could: the weapon never leaves the upper half of its way.
+  const feint = (g.s.time + b.look[i] * 53) % 96;
+  if (near < 2.7 && feint < FEINT && b.unit[i] < U.pavise && !a.wind[i] && !a.press[i] && !(a.maimed[i] & HAND)) {
+    const up = Math.sin((feint / FEINT) * Math.PI),
+      step = feint < FEINT / 2 ? (near > 1.3 ? -0.03 : 0) : 0.03;
+    b.anim[i] = b.shield[i] ? A.shove : b.unit[i] === U.spearman ? A.thrust : A.attackHigh;
+    b.phase[i] = up * 0.3;
+    shift(g, i, (x / near) * step, (z / near) * step);
+    return;
+  }
   b.anim[i] = beat < 46 ? A.shout : beat < 80 ? A.cheer : b.shield[i] ? A.shieldWall : A.brace;
 }
 
@@ -148,7 +164,8 @@ export function spaceTick(g: Game) {
       const ahead = moves ? ux * gx + uz * gz : 0;
       let r = edgeOf(g, k, i, x, z),
         pace = 0.085;
-      if (!a.herd[i] && next > 0 && !a.delay[i] && d < 3.6 && !a.stun[i] && !a.flinch[i] && a.deaf[i] <= s.time) {
+      if (a.eager[i] >= EAGER && inside === 0 && d < 3 && !a.delay[i] && !a.stun[i] && !a.flinch[i]) r = CLOSE;
+      else if (!a.herd[i] && next > 0 && !a.delay[i] && d < 3.6 && !a.stun[i] && !a.flinch[i] && a.deaf[i] <= s.time) {
         next--;
         r = CLOSE;
       }

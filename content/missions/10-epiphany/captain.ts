@@ -3,9 +3,12 @@ import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { hurt } from '../../../src/sim/combat.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
+import { guardOf } from '../../../src/sim/pressure.ts';
 import { more } from '../../../src/sim/bosses/way.ts';
 import { strike } from '../../../src/shared/movement.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
+import { hidden } from '../../../src/sim/director.ts';
+import { tread } from './cast.ts';
 import { DOME, NORTH_DOOR } from './places.ts';
 import { close, flat, say, slots, stopped } from './trial.ts';
 import { lines } from './lines.ts';
@@ -19,6 +22,10 @@ const REACH = 5, WIND = 27, REST = 34, KNEELS = 5.5;
 const OUT = REACH + 0.3, winds = () => WIND + more(OUT), rests = () => REST + more(OUT), kneels = () => KNEELS + more(OUT) / 30;
 /** So much is left of whoever meets it for the first time. */
 const KEPT = 25;
+/** One long blade and up to four of you in its way: it loses its force from the first to the last, nearest first. It took all four off their feet with one swing, again and again. */
+const SHARE = [1, 0.55, 0.4, 0.3];
+/** So much is left of the others when it has brought one of them down, and so many ticks longer he stands over it: long enough to be drawn away, or to get a friend up. */
+const SPARES = 12, STANDS = 90;
 /** After so many swings an old man has to lean on something, and after so many times on his knees he stays there. */
 const BREATH = 4;
 export const ENOUGH = 3;
@@ -54,8 +61,10 @@ function step(c: C, i: number, x: number, z: number, pace: number) {
   const g = host(c), v = g.s.army.view, dx = x - v.x[i], dz = z - v.z[i], d = Math.hypot(dx, dz);
   if (d < 0.05) return true;
   const k = Math.min(1, pace / 30 / d), X = v.x[i] + dx * k, Z = v.z[i] + dz * k, Y = g.world.groundHeight(X, Z, v.y[i] + 0.5);
-  if (g.world.blocked(X, Y, Z, 0.3, 1.8) || Math.abs(Y - v.y[i]) > 0.7) return false;
-  [v.x[i], v.y[i], v.z[i]] = [X, Y, Z];
+  if (g.world.blocked(X, Y, Z, 0.3, 1.8) || Math.abs(Y - v.y[i]) > 0.7) {
+    // Past whatever stands there, and sideways through a door that is narrower than he is.
+    if (!tread(g, i, dx / d, dz / d, Math.min(d, pace / 30))) return false;
+  } else [v.x[i], v.y[i], v.z[i]] = [X, Y, Z];
   v.anim[i] = anim.walk;
   v.phase[i] = (v.phase[i] + pace * 0.017) % 1;
   return d < 0.3;
@@ -94,16 +103,19 @@ function fight(c: C, i: number) {
     counters['captain/rest'] = rests();
     counters['captain/swings'] = (counters['captain/swings'] ?? 0) + 1;
     c.act({ signal: 'captain/swing' });
-    for (const p of c.players) {
+    let hit = 0, fell = false;
+    const off = (p: PlayerState) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]);
+    for (const p of [...c.players].sort((p, q) => off(p) - off(q))) {
       const [x, y, z] = p.position, dx = x - v.x[i], dz = z - v.z[i], d = Math.hypot(dx, dz);
       if (p.health <= 0 || d > REACH + 0.3 || Math.abs(y - v.y[i]) > 3.1) continue;
       // Behind him, or flat on the floor under it.
       if (d > 0.8 && (-dx * Math.sin(v.yaw[i]) - dz * Math.cos(v.yaw[i])) / d < 0.18) continue;
       if (p.motion?.ticks && (p.motion.action === 'dive' || p.motion.action === 'roll')) continue;
       if (g.world.covered(v.x[i], v.y[i] + 1.3, v.z[i], x, y + 1, z)) continue;
-      const full = c.players.length > 1 ? 44 : 34;
-      hurt(g, p, mark(c, 'captain/met/' + p.id) ? Math.max(1, Math.min(full, p.health - KEPT)) : full, [v.x[i], v.y[i] + 1.4, v.z[i]], false, true);
+      const full = (c.players.length > 1 ? 44 : 34) * SHARE[Math.min(hit++, 3)], left = mark(c, 'captain/met/' + p.id) || s.time < (guardOf(g, p).helps ?? 0) ? KEPT : fell ? SPARES : 0;
+      hurt(g, p, left ? Math.max(1, Math.min(full, p.health - left)) : full, [v.x[i], v.y[i] + 1.4, v.z[i]], false, true);
       strike(p, p.velocity[0] + (dx / Math.max(d, 0.3)) * 7, p.velocity[2] + (dz / Math.max(d, 0.3)) * 7);
+      if (p.health <= 0 && !fell) { fell = true; counters['captain/rest'] += STANDS; }
     }
     return;
   }
@@ -122,7 +134,8 @@ function fight(c: C, i: number) {
     // Slow to come round. Whoever keeps moving is always behind him.
     const left = turn(c, i, x, z, 2.1);
     v.anim[i] = anim.brace;
-    if (left < 0.5 && !(counters['captain/rest'] > 0)) { counters['captain/wind'] = winds(); c.act({ signal: 'captain/draws' }); }
+    // Nor does he draw on somebody who has got up only this moment. He stood over him with his arms up again before anybody could walk away.
+    if (left < 0.5 && !(counters['captain/rest'] > 0) && s.time >= guardOf(g, p).strike) { counters['captain/wind'] = winds(); c.act({ signal: 'captain/draws' }); }
     return;
   }
   if (!towards(c, i, p.position, d > 13 ? 2.5 : 1.75)) { v.anim[i] = anim.idle; turn(c, i, x, z, 2.1); }
@@ -174,7 +187,7 @@ function way(c: C, i: number) {
 }
 export function captain(c: C) {
   const g = host(c), a = g.s.army, v = a.view, i = who(c), { counters } = c;
-  if (i < 0) { if (counters.captain !== undefined && mark(c, 'captain/dead')) c.act({ signal: 'captain/falls' }); return; }
+  if (i < 0) { if (counters.captain !== undefined && mark(c, 'captain/dead')) { c.act({ signal: 'captain/falls' }); c.act({ signal: 'pilgrims/dead' }); } return; }
   if (counters['captain/hp'] === undefined) { a.hp[i] = a.max[i] = 1300 + 550 * (c.players.length - 1); counters['captain/hp'] = 1; }
   way(c, i);
   // He is posed for the engine, so that nothing but this file has a say.
@@ -190,7 +203,7 @@ export function captain(c: C) {
       if (e.part === 'leg' && behind && !down(c) && !(since(c, 'captain/knee') >= 0 && since(c, 'captain/knee') < kneels() + 3)) { counters['captain/knee'] = c.tick; delete counters['captain/long']; c.act({ signal: 'captain/kneels' }); }
     }
   // The door is open, and somebody comes out and looks at him.
-  if (counters.opened !== undefined && c.used('belt') && counters['mo/done'] !== undefined && now !== YIELDS && since(c, 'opened') > 1) { enter(c, YIELDS); c.act({ signal: 'captain/yields' }); }
+  if (counters.opened !== undefined && c.used('belt') && counters['mo/done'] !== undefined && now !== YIELDS && since(c, 'opened') > 1) { enter(c, YIELDS); c.act({ signal: 'captain/yields' }); c.act({ signal: 'pilgrims/paroled' }); }
   if (mode(c) === YIELDS) { v.anim[i] = since(c, 'captain/at') < 1.2 ? anim.idle : anim.kneel; return; }
 
   belt(c, i);
@@ -217,8 +230,10 @@ export function captain(c: C) {
     }
     const leg = counters['captain/leg'];
     turn(c, i, IN[leg][0], IN[leg][2], 2.6);
-    if (step(c, i, IN[leg][0], IN[leg][2], 1.75) || t > 12 * leg) {
-      if (t > 12 * leg) [v.x[i], v.y[i], v.z[i]] = IN[leg];
+    // Whoever is stuck is there all the same after a while, but nobody sees him get there.
+    const late = t > 12 * leg && hidden(g, v.x[i], v.y[i], v.z[i]) && hidden(g, ...IN[leg]);
+    if (step(c, i, IN[leg][0], IN[leg][2], 1.75) || late || (t > 12 * leg && flat([v.x[i], 0, v.z[i]], IN[leg]) < 1.2)) {
+      if (late) [v.x[i], v.y[i], v.z[i]] = IN[leg];
       if (leg === IN.length - 1) enter(c, WAITS); else counters['captain/leg'] = leg + 1;
     }
     return;

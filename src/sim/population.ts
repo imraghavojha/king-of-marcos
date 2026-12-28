@@ -1,9 +1,12 @@
 import type { Game } from './index.ts';
 import type { Area, Contingent, Group, TrucePose } from './mission.ts';
 import type { UnitId, Vec3 } from '../shared/types.ts';
+import { armed } from './second.ts';
 import { spawn } from './army.ts';
+import { groupOf, watched } from './entrance.ts';
 import { formBand, type Mission as Task } from './bands.ts';
 import { distant } from './choice.ts';
+import { approachFrom, enters, outside } from './continuity.ts';
 import { hidden, hunters, inTurns, limitOf, residentsOf } from './director.ts';
 import { close, open } from './slots.ts';
 import { appoint } from './officers.ts';
@@ -13,7 +16,7 @@ import { anim, type State } from './state.ts';
 import type { Ground } from './land.ts';
 import { newMotion } from '../shared/movement.ts';
 import { handling } from './vehicles.ts';
-import { startingReserve } from '../shared/weapons.ts';
+import { carries } from '../shared/supplies.ts';
 import { fit } from '../shared/stride.ts';
 
 /** Men who belong together, until the first of them notices something. */
@@ -96,13 +99,20 @@ export function away(g: Game, x: number, z: number) {
   return Math.sqrt(best);
 }
 
+/** Between two men, and between two horses: one is two metres and a half from nose to tail. */
+const APART = Math.sqrt(0.9), HORSES = 2.6;
 /** Room for up to n men around a square. Everybody can walk to everybody. */
-function ranks(g: Game, square: number, n: number, ring: boolean, secret: boolean, open = false) {
+function ranks(g: Game, square: number, n: number, ring: boolean, secret: boolean, open = false, apart = APART) {
   const { land, world: w } = g,
     out: Vec3[] = [],
     [x, , z] = land.point(square);
-  const free = (at: Vec3) => (open ? g.s.players.every((p) => p.health <= 0 || distant(p, at[0], at[2])) : hidden(g, ...at));
-  if (secret && !free(land.point(square))) return out;
+  const free = (at: Vec3) => {
+    if (open) return g.s.players.every(p => distant(p, at[0], at[2]));
+    // The trail checks eye height. The lens behind a player can still see
+    // over a low wall, including the last man at the edge of a rank.
+    return g.s.time ? enters(g, ...at) && !watched(g, ...at) : hidden(g, ...at);
+  };
+  if (land.gone(square) || (secret && !free(land.point(square)))) return out;
   const found = land.spread(square, 7);
   for (let k = ring ? 1 : 0; k < found && out.length < n; k++) {
     const i = land.reached[k],
@@ -115,7 +125,7 @@ function ranks(g: Game, square: number, n: number, ring: boolean, secret: boolea
     if (Math.abs(Y - land.y[i]) > 0.35 || w.blocked(X, Y, Z, 0.32, 1.8)) [X, Y, Z] = land.point(i);
     // No corner between them, so that they can fall in behind each other.
     if (k && w.covered(x, land.y[square] + 0.6, z, X, Y + 0.6, Z)) continue;
-    if (out.some((p) => (p[0] - X) ** 2 + (p[2] - Z) ** 2 < 0.9)) continue;
+    if (out.some((p) => (p[0] - X) ** 2 + (p[2] - Z) ** 2 < apart * apart)) continue;
     if (secret && !free([X, Y, Z])) continue;
     out.push([X, Y, Z]);
   }
@@ -167,8 +177,17 @@ export interface Orders extends Task {
   stay?: number;
   /** Far away in open country. See distant() in choice.ts. */
   open?: boolean;
+  /** For a wave entering a hall, try cover close to its assigned doorway first. */
+  atDoor?: boolean;
 }
-export function muster(g: Game, units: readonly UnitId[], square: number, group: string, contingent?: Contingent, { plan, stay, open: far, ...task }: Orders = {}) {
+export function muster(g: Game, units: readonly UnitId[], square: number, group: string, contingent?: Contingent, { plan, stay, open: far, atDoor, ...task }: Orders = {}) {
+  if (!plan && stay === undefined) units = armed(g, units);
+  if (g.s.time && !far) {
+    const { land } = g;
+    const near = atDoor ? approachFrom(g, square, true, (j) => Math.hypot(land.x[j] - land.x[square], land.z[j] - land.z[square]) < 12) : -1;
+    square = near < 0 ? approachFrom(g, square, true) : near;
+  }
+  if (square < 0) return false;
   const spots = ranks(g, square, units.length, false, true, far);
   const come = units.slice(0, spots.length),
     // A plan needs all of its roles. Others may come with a few men less.
@@ -258,10 +277,29 @@ function perch(g: Game, at: Vec3, count: number, yaw: number) {
       z = at[2] - side * Math.sin(yaw),
       y = w.groundHeight(x, z, at[1] + 0.8);
     if (Math.abs(y - at[1]) > 0.8 || w.blocked(x, y, z, 0.3, 1.75)) continue;
-    if (g.s.time > 0 && !hidden(g, x, y, z)) return [];
+    if (g.s.time > 0 && !outside(g, x, y, z)) return [];
     out.push([x, y, z]);
   }
   return out;
+}
+/** For a square that is gone, the nearest one that still stands, that no player sees, and from which one can walk to a player. -1: none, nobody comes. */
+function instead(g: Game, square: number) {
+  const { land } = g, tried: number[] = [], goals = g.s.players.map((p) => (p.health > 0 ? land.near(p.position, 4) : -1)).filter((i) => i >= 0);
+  let walks = 0;
+  for (const i of land.around(square)) {
+    if (tried.some((o) => (land.x[o] - land.x[i]) ** 2 + (land.z[o] - land.z[i]) ** 2 < 4)) continue;
+    tried.push(i);
+    // By the same rule as in ranks(), or they would be refused there and never come.
+    if (!(g.s.time ? enters : hidden)(g, ...land.point(i))) continue;
+    // Nobody stands on ground of the mission just now, so nobody can say.
+    if (!goals.length) return i;
+    for (const goal of goals) {
+      land.spread(i, 2000, goal);
+      if (land.cost(goal) >= 0) return i;
+    }
+    if (++walks === 4) break;
+  }
+  return -1;
 }
 /** Tries to place one waiting group. Ground that an earlier act also uses stays empty until this act begins. */
 function place(g: Game, { act, name, group, count, filler }: Waiting, tries: number) {
@@ -276,16 +314,21 @@ function place(g: Game, { act, name, group, count, filler }: Waiting, tries: num
   for (let k = s.step; k < act; k++) taken |= 1 << k;
   const perched = group.perch && group.at !== undefined ? perch(g, g.point(group.at), count, group.yaw ?? 0) : null;
   if (perched && !perched.length) return s.time > 0 ? false : true;
+  // Is all the ground gone that was meant for them? Then they do not come, and nobody waits for them.
+  let nowhere = true;
   for (let t = 0; t < (exact || perched ? 1 : tries); t++) {
-    const square = perched ? 0 : pick(g, list);
-    if (!perched && land.acts[square] & taken) continue;
+    let square = perched ? 0 : pick(g, list);
+    const moved = !perched && land.gone(square);
+    if (moved && (square = instead(g, square)) < 0) continue;
+    nowhere = false;
+    if (!perched && (s.time || filler) && land.acts[square] & taken) continue;
     if (!perched && filler && crowded(g, square, AIR * 0.7)) return true;
     if (!exact && !perched) {
       // Leave air between groups, less of it as places run out.
       if (crowded(g, square, 16 * (1 - t / tries)) || away(g, land.x[square], land.z[square]) < 18) continue;
     }
     // Before the first tick nobody has looked at anything yet, so an exact place may be in full view.
-    const spots = perched ?? ranks(g, square, count, group.kind === 'camp', !exact || !!filler || s.time > 0);
+    const spots = perched ?? ranks(g, square, count, group.kind === 'camp', !exact || !!filler || moved || s.time > 0, false, group.kind === 'horses' ? HORSES : APART);
     if (!spots.length || (spots.length < count && t < tries - 1 && !exact)) continue;
     if (group.kind === 'prisoners') {
       for (const at of spots) g.runtime.act({ person: name + '/' + s.people.length, kind: 'prisoner', at });
@@ -328,7 +371,7 @@ function place(g: Game, { act, name, group, count, filler }: Waiting, tries: num
     }
     return true;
   }
-  return false;
+  return nowhere;
 }
 /** Nobody walks down an empty street: wherever the author left a gap, somebody is there. */
 function fill(g: Game, act: number) {
@@ -341,7 +384,7 @@ function fill(g: Game, act: number) {
   for (let k = g.s.step; k < act; k++) taken |= 1 << k;
   for (let k = Math.floor(chance(g) * 31); k < list.length && chosen.length < Math.max(70, list.length / 900); k += 31) {
     const i = list[k];
-    if (land.acts[i] & taken || crowded(g, i, AIR)) continue;
+    if (land.gone(i) || land.acts[i] & taken || crowded(g, i, AIR)) continue;
     if (chosen.some((j) => (land.x[i] - land.x[j]) ** 2 + (land.z[i] - land.z[j]) ** 2 + 9 * (land.y[i] - land.y[j]) ** 2 < AIR * AIR))
       continue;
     chosen.push(i);
@@ -365,7 +408,7 @@ function refill(g: Game) {
   s.acts.nextRefill = s.time + 45;
   for (let t = 0; t < 8; t++) {
     const i = pick(g, list);
-    if (away(g, land.x[i], land.z[i]) < 70 || crowded(g, i, AIR * 1.15)) continue;
+    if (land.gone(i) || away(g, land.x[i], land.z[i]) < 70 || crowded(g, i, AIR * 1.15)) continue;
     const options = fillers[land.kind(i)],
       group = pick(g, options);
     pending.push({
@@ -405,7 +448,7 @@ export function populate(g: Game, tries: number, most = Infinity) {
 const leader = (s: State, q: Squad) => {
   let any = -1;
   for (let i = q.first; i < q.first + q.count; i++)
-    if (s.army.hp[i] > 0) {
+    if (!s.army.exiting[i] && s.army.hp[i] > 0) {
       if (s.army.view.pose[i]) return i;
       if (any < 0) any = i;
     }
@@ -419,7 +462,7 @@ export function wake(g: Game, q: Squad) {
   if (!q.hired) g.s.acts.seen = true;
   for (let i = q.first; i < q.first + q.count; i++) {
     a.calm[i] = 0;
-    if (a.hp[i] <= 0 || !a.view.pose[i]) continue;
+    if (a.exiting[i] || a.hp[i] <= 0 || !a.view.pose[i]) continue;
     pose(g, i, 'join');
     // They were sitting a moment ago.
     a.delay[i] = Math.max(a.delay[i], 8 + (a.view.look[i] % 24));
@@ -530,9 +573,9 @@ function apart(g: Game, q: Squad) {
     v = a.view,
     w = g.world;
   for (let i = q.first; i < q.first + q.count; i++) {
-    if (a.hp[i] <= 0 || !v.pose[i]) continue;
+    if (a.exiting[i] || a.hp[i] <= 0 || !v.pose[i]) continue;
     for (let j = q.first; j < i; j++) {
-      if (a.hp[j] <= 0 || !v.pose[j] || Math.abs(v.y[i] - v.y[j]) > 0.8) continue;
+      if (a.exiting[j] || a.hp[j] <= 0 || !v.pose[j] || Math.abs(v.y[i] - v.y[j]) > 0.8) continue;
       const dx = v.x[i] - v.x[j],
         dz = v.z[i] - v.z[j],
         d = Math.hypot(dx, dz);
@@ -550,6 +593,15 @@ function apart(g: Game, q: Squad) {
     }
   }
 }
+/** From far away they walk at the height of their way, not of the ground. If they have stopped by the time somebody comes near, they would go on standing in the air. */
+function grounded(g: Game, q: Squad) {
+  const v = g.s.army.view;
+  for (let i = q.first; i < q.first + q.count; i++) {
+    if (g.s.army.exiting[i] || g.s.army.hp[i] <= 0 || !v.pose[i]) continue;
+    const y = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.6);
+    if (Math.abs(y - v.y[i]) < 0.6) v.y[i] = y;
+  }
+}
 function walk(g: Game, q: Squad, lead: number, ticks: number) {
   const s = g.s,
     a = s.army,
@@ -559,9 +611,12 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
     { wits } = a as { wits?: Uint8Array };
   let up = false;
   // As far as anybody can tell that two of them walk inside each other.
-  if ((s.time + q.first) % 3 === 0 && away(g, v.x[lead], v.z[lead]) < 95) apart(g, q);
+  if ((s.time + q.first) % 3 === 0 && away(g, v.x[lead], v.z[lead]) < 95) {
+    apart(g, q);
+    grounded(g, q);
+  }
   for (let i = q.first; i < q.first + q.count; i++) {
-    if (a.hp[i] <= 0) continue;
+    if (a.exiting[i] || a.hp[i] <= 0) continue;
     // Something made him jerk. The others stop too, look, and go on. Men who are on their way to a fight expect to hear one:
     // if every shot stopped them, they would never arrive while anybody shoots.
     if (!hunting && (a.startle[i] || a.flinch[i])) q.pause = s.time + 75;
@@ -571,7 +626,7 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
   }
   if (s.time < q.pause) return;
   if (up) {
-    for (let i = q.first; i < q.first + q.count; i++) if (a.hp[i] > 0 && v.pose[i]) pose(g, i, 'patrol');
+    for (let i = q.first; i < q.first + q.count; i++) if (!a.exiting[i] && a.hp[i] > 0 && v.pose[i]) pose(g, i, 'patrol');
     if (hunting && !s.players.some((p) => p.health > 0)) return;
   }
   if (!q.way.length || (hunting && s.time >= q.stop)) {
@@ -582,7 +637,7 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
       // No way to them from here. From close by he finds one himself.
       if (hunting && away(g, v.x[lead], v.z[lead]) < 40) return wake(g, q);
       q.pause = s.time + 150;
-      for (let i = q.first; i < q.first + q.count; i++) if (a.hp[i] > 0) v.anim[i] = anim.idle;
+      for (let i = q.first; i < q.first + q.count; i++) if (!a.exiting[i] && a.hp[i] > 0) v.anim[i] = anim.idle;
       return;
     }
   }
@@ -600,7 +655,7 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
       const other = leader(s, o);
       if (other >= 0 && (v.x[other] - v.x[lead]) ** 2 + (v.z[other] - v.z[lead]) ** 2 < 2.2 && Math.abs(v.y[other] - v.y[lead]) < 1) {
         q.pause = s.time + 30 * o.count * 1.4;
-        for (let i = q.first; i < q.first + q.count; i++) if (a.hp[i] > 0 && v.pose[i]) v.anim[i] = anim.idle;
+        for (let i = q.first; i < q.first + q.count; i++) if (!a.exiting[i] && a.hp[i] > 0 && v.pose[i]) v.anim[i] = anim.idle;
         return;
       }
     }
@@ -609,25 +664,66 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
   if (along(q.way, q.done + pace * ticks)) q.done += pace * ticks;
   else if (hunting) return wake(g, q);
   for (let i = q.first; i < q.first + q.count; i++) {
-    if (a.hp[i] <= 0 || !v.pose[i]) continue;
+    if (a.exiting[i] || a.hp[i] <= 0 || !v.pose[i]) continue;
     const behind = q.done - rank++ * gap;
     if (behind < 0 || !along(q.way, behind)) continue;
     const dx = spot[0] - v.x[i],
       dz = spot[2] - v.z[i],
       d = Math.hypot(dx, dz);
     if (d < 0.02) continue;
-    const step = Math.min(1, (pace * 1.4 * ticks) / d),
-      x = v.x[i] + dx * step,
+    const step = Math.min(1, (pace * 1.4 * ticks) / d);
+    let x = v.x[i] + dx * step,
       z = v.z[i] + dz * step;
-    // Nobody can tell from far away how exactly a foot meets the ground.
-    let y = seen ? g.world.groundHeight(x, z, spot[1] + 0.6) : spot[1];
-    if (!near && low - y > 1.5) y = spot[1];
+    // Nobody can tell from far away how exactly a foot meets the ground: there every fourth step will do. But the straight line of his way
+    // may run metres above a hollow, and whoever is stopped there, by the end of an act for example, would stand in the air for whoever comes.
+    let y = seen || (s.time + i) % 4 === 0 ? g.world.groundHeight(x, z, spot[1] + 0.6) : v.y[i];
+    // A ramp can rise above the street map's search height. Look one step up
+    // from the last foothold before accepting the street beneath the slab.
+    if (g.world.course && y < v.y[i] - 0.39) y = Math.max(y, g.world.course.top(x, z, v.y[i] + 0.42));
     // The floor is gone. From here on they find out for themselves. A straight line over a flight of steps runs high above
     // most of them, so only what lies below both of its ends is a hole.
     if (near && low - y > 1.5) {
       // Between two pieces of ground there can be a crack a millimetre wide. A hole is still there five centimetres to either side.
       for (const [u, w] of [[dx, dz], [-dz, dx]]) y = Math.max(y, g.world.groundHeight(x + (u / d) * 0.05, z + (w / d) * 0.05, spot[1] + 0.6));
       if (low - y > 1.5) return wake(g, q);
+    }
+    // A follower can be on another storey than the route sample (ramp,
+    // grandstand, stairwell). Probe from his own feet too. Never accept a
+    // shortcut onto the floor below and back onto the roof next tick.
+    // Out of the picture there is no such shortcut to see, and a hollow is walked through: else he went on over it in the air.
+    if (seen && Math.abs(y - v.y[i]) > 0.6) y = g.world.groundHeight(x, z, v.y[i] + 0.45);
+    const horse = !!(v.flags[i] & 8);
+    // A route can cut the corner of a building or pass under a low slab.
+    // A foothold below it tells us nothing about room for the rest of him.
+    const shut = () => (seen && Math.abs(y - v.y[i]) > 0.6) || g.world.blocked(x, Math.max(y, v.y[i]), z, horse ? 0.42 : 0.28, horse ? 2.5 : 1.66);
+    let stopped = shut();
+    // Only the corner: he goes round it, as far as that still brings him on. The same way thought of
+    // anew leads past the same corner, and he stood in front of it for the rest of the act.
+    if (stopped) for (const turn of [0.6, -0.6, 1.1, -1.1, 1.5, -1.5]) {
+      // Straight to the side only if half a metre on it is open there: in front of a whole wall he stops.
+      if (Math.abs(turn) > 1.2) {
+        const c = (Math.cos(turn * 0.55) * 0.5) / d, n = (Math.sin(turn * 0.55) * 0.5) / d;
+        if (g.world.blocked(v.x[i] + dx * c - dz * n, v.y[i] + 0.1, v.z[i] + dz * c + dx * n, horse ? 0.42 : 0.28, horse ? 2.4 : 1.56)) continue;
+      }
+      const c = Math.cos(turn) * step, n = Math.sin(turn) * step;
+      x = v.x[i] + dx * c - dz * n;
+      z = v.z[i] + dz * c + dx * n;
+      y = g.world.groundHeight(x, z, v.y[i] + 0.45);
+      if (!(stopped = shut())) break;
+    }
+    // The line itself runs through that corner. Let it get ahead of him to the other side, and follow it from there.
+    if (stopped && d < 0.9) {
+      v.anim[i] = v.flags[i] & 8 ? anim.mounted : anim.idle;
+      moving = true;
+      continue;
+    }
+    if (stopped) {
+      if (hunting) return wake(g, q);
+      q.way = [];
+      q.pause = s.time + 60;
+      for (let j = q.first; j < q.first + q.count; j++)
+        if (!a.exiting[j] && a.hp[j] > 0 && v.pose[j]) v.anim[j] = v.flags[j] & 8 ? anim.mounted : anim.idle;
+      return;
     }
     v.x[i] = x;
     v.y[i] = y;
@@ -643,7 +739,7 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
     plan(g, q, lead);
     q.pause = s.time + 60 + Math.floor(chance(g) * 120);
     for (let i = q.first; i < q.first + q.count; i++)
-      if (a.hp[i] > 0) v.anim[i] = mounted ? anim.mounted : i % 2 ? anim.idle : anim.brace;
+      if (!a.exiting[i] && a.hp[i] > 0) v.anim[i] = mounted ? anim.mounted : i % 2 ? anim.idle : anim.brace;
   }
 }
 /** Men who lost the players go back to walking about, or home if the director had sent them. */
@@ -654,14 +750,14 @@ function settle(g: Game, q: Squad, lead: number) {
   if (away(g, v.x[lead], v.z[lead]) < 90) q.lost = s.time;
   if (s.time - q.lost < 360 || v.engine[lead] || a.boss[lead]) return;
   if (q.hired) {
-    for (let i = q.first; i < q.first + q.count; i++) if (a.hp[i] > 0 && !hidden(g, v.x[i], v.y[i], v.z[i])) return;
-    for (let i = q.first; i < q.first + q.count; i++) if (a.hp[i] > 0) g.runtime.retire(v.id[i]);
+    for (let i = q.first; i < q.first + q.count; i++) if (!a.exiting[i] && a.hp[i] > 0 && !hidden(g, v.x[i], v.y[i], v.z[i])) return;
+    for (let i = q.first; i < q.first + q.count; i++) if (!a.exiting[i] && a.hp[i] > 0) g.runtime.retire(v.id[i]);
     return;
   }
   // The fight has scattered them, so everybody finds his own way.
   s.acts.squads.splice(s.acts.squads.indexOf(q), 1);
   for (let i = q.first; i < q.first + q.count; i++) {
-    if (a.hp[i] <= 0) continue;
+    if (a.exiting[i] || a.hp[i] <= 0) continue;
     pose(g, i, 'patrol');
     a.alarm[i] = 0;
     enlist(g, i, q.act, { count: 1, going: 'walk' });
@@ -672,10 +768,10 @@ export function resume(g: Game, group: string) {
   const a = g.s.army,
     code = a.groups.indexOf(group);
   for (const q of g.s.acts.squads) {
-    if (a.group[q.first] !== code) continue;
+    if (groupOf(g, q) !== code) continue;
     Object.assign(q, { awake: false, notice: 0, way: [], done: 0, life: life(g.s, q) });
     for (let i = q.first; i < q.first + q.count; i++) {
-      if (a.hp[i] <= 0) continue;
+      if (a.exiting[i] || a.hp[i] <= 0) continue;
       a.hp[i] = a.max[i];
       pose(g, i, poses[q.usual[i - q.first] || 3] as TrucePose);
     }
@@ -728,6 +824,7 @@ export function regroup(g: Game) {
     // He was saved far outside. The closest ground of this act has to do.
     let near = Infinity;
     for (const j of land.of[Math.min(s.step, land.of.length - 1)]) {
+      if (land.gone(j)) continue;
       const d = (land.x[j] - leaderOf.position[0]) ** 2 + (land.z[j] - leaderOf.position[2]) ** 2;
       if (d < near) {
         near = d;
@@ -760,7 +857,7 @@ export function regroup(g: Game) {
     }
     // Enough to get through what killed them.
     k.guns.forEach((id, j) => {
-      const half = Math.ceil(startingReserve(id) / 2);
+      const half = Math.ceil(carries(id, g.mission.supplies) / 2);
       if (j === k.slot) p.reserve = Math.max(p.reserve, half);
       else if (k.clips[j] >= 0) k.spare[j] = Math.max(k.spare[j], half);
     });
@@ -862,7 +959,7 @@ export function watch(g: Game) {
     v = a.view,
     w = g.world,
     { squads } = s.acts;
-  // Quickly while an act fills up. Those left over wait for somebody to look away.
+  // Quickly while an act fills up. Those left over wait for an unoccupied approach.
   if (s.time - s.since < 150 || s.time % 6 === 0) populate(g, 8, 1);
   if (g.mission.acts![s.step]?.refill && s.director.enabled) refill(g);
   if (s.time % 20 === 0) summon(g);
@@ -882,6 +979,9 @@ export function watch(g: Game) {
       squads.splice(n--, 1);
       continue;
     }
+    // A group sharing an earlier act's street can be there from the
+    // beginning. Its orders wait for its act, unless somebody attacks.
+    if (q.act > s.step && !q.awake && life(s, q) >= q.life) continue;
     if (q.awake) {
       settle(g, q, lead);
       continue;

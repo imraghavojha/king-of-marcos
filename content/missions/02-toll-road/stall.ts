@@ -3,14 +3,15 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
+import { UNDERPASS } from './places.ts';
 
 // The gate lies in the road, two cars drive through it, and the first one dies in the opening. Its battery had lit the sign for two nights.
 // The other one stands behind it and cannot pass. So: push. By hand, faster with more hands, or with the bumper of whatever has one.
 type C = MissionContext;
 /** Just past the fallen leaves, and where the road has begun to fall and it rolls by itself. */
-const FROM = 2553.2, TO = 2585.5, LANE = -411, LONG = TO - FROM;
+const FROM = 2553.2, TO = 2585.5, LANE = UNDERPASS, LONG = TO - FROM;
 /** Where one waits for them: beside the opening, and not in front of the bumper. */
-export const BESIDE: Vec3 = [2560, -31.1, LANE + 4];
+export const BESIDE: Vec3 = [2560, -31.1, -407];
 /** By hand and alone, in seconds. */
 const PUSH = 34;
 const DEAD = 92, EAST = -Math.PI / 2;
@@ -27,6 +28,7 @@ export const pushed = (c: C) => Math.min(1, c.work('stall/push') + (c.counters['
 function starts(c: C) {
   if (!mark(c, 'stall/over')) return;
   for (const id of ['one', 'two']) { const v = c.vehicle(id); if (v?.held === DEAD) delete v.held; }
+  for (const t of host(c).s.tanks) delete t.shut;
   c.act({ setProp: 'stall/push', active: false });
   c.act({ signal: 'stall/starts' });
 }
@@ -56,6 +58,9 @@ export function stall(c: C) {
   const two = c.vehicle('two');
   if (two && two.held === undefined && Math.abs(two.speed) < 0.5 && !two.occupants.length) two.held = DEAD;
   const g = host(c), prop = c.prop('stall/push')!;
+  // Whoever took the gas along has two bottles on the car that all of them have to stand behind. One stray round of their own and all who pushed lay there, and after
+  // every new start again. Until it runs a bullet does nothing to them.
+  for (const t of g.s.tanks) if (t.on === v.id || (two && t.on === two.id)) t.shut = true;
   let theirs = c.work('stall/push') > (n['stall/was'] ?? 0);
   n['stall/was'] = c.work('stall/push');
   // With a bumper. It keeps its distance, and whoever drives feels that there is something in front of him.

@@ -102,9 +102,12 @@ test('10 every ladder carries a player from the street to the roof or the window
   const m = at(10);
   for (const l of m.ladders!) {
     const g = play({ ...m, setup: [], objectives: [], props: [] }, [l.foot], 40), p = g.s.players[0];
-    let best = Infinity;
-    for (let k = 0; k < 8; k++) { p.position = [...l.foot]; p.velocity = [0, 0, 0]; step(g, 130, 1, (k * Math.PI) / 4); if (p.position[1] > l.foot[1] + Math.min(7, l.height - 0.5)) best = Math.min(best, k); step(g, 1); }
-    assert.ok(best < 8, l.id + ' leads nowhere');
+    // The coats hang out of a window: whoever climbs them goes in over the sill and stands on the floor of the room, a metre below it,
+    // whichever way he looks. He used to stand on the sill, or to fall back into the street from there.
+    const room = l.id === 'coats', up = room ? 5.4 : Math.min(7, l.height - 0.5);
+    let ways = 0;
+    for (let k = 0; k < 8; k++) { p.position = [...l.foot]; p.velocity = [0, 0, 0]; step(g, 130, 1, (k * Math.PI) / 4); if (p.position[1] > l.foot[1] + up && (!room || Math.abs(g.world.groundHeight(p.position[0], p.position[2], p.position[1] + 0.3) - p.position[1]) < 0.05)) ways++; step(g, 1); }
+    assert.ok(ways >= (room ? 8 : 1), l.id + ' leads nowhere, or only ' + ways + ' ways of looking lead there');
   }
 });
 

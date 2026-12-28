@@ -1,13 +1,14 @@
 import { voices } from './lines.ts';
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId } from '../../../src/shared/types.ts';
-import { areas, hall, start, starts, structures } from './places.ts';
-import { aimed, bell, boiler, calm, doors, fired, forging, gun, hammer, impact, peace, printing, regroup, store, stored } from './works.ts';
-import { bound, course, crane, loadAt, ride } from './crane.ts';
+import { areas, FELLED, hall, start, starts, structures } from './places.ts';
+import { aimed, bell, boiler, calm, doors, fired, forging, gun, hammer, impact, keeps, peace, printing, regroup, store, stored } from './works.ts';
+import { bound, course, crane, ride } from './crane.ts';
 import { bench, off, rule, things } from './bench.ts';
 import { since } from '../06-home-court/host.ts';
 import { gone, OTHER, stair } from './stair.ts';
 import { idle, voice } from './voice.ts';
+import { engines, siege } from './siege.ts';
 import { life, lifeOff, lifeProps, lifeSetup } from './life.ts';
 
 // Machines, not men. Every workshop that is left alone makes the next fight worse. See PLAN.md, and works.ts for the machines.
@@ -28,7 +29,6 @@ const smiths: Encounter[] = [
 const crew: Encounter[] = [
   { id: 'gunners', contingent: 'guild', units: ['engineer', 'manAtArms', 'spearman', 'levy'] },
   { id: 'ropes', contingent: 'guild', units: ['climber', 'climber', 'engineer'] },
-  ...smiths,
 ];
 /** They have learned to hold it the right way round. Not much more. */
 const learned: Encounter[] = [
@@ -38,7 +38,7 @@ const learned: Encounter[] = [
 ];
 
 /** The machines work in every act, so that they can be broken in any order. */
-const works: Beat[] = [alive('stair', stair), alive('crane', crane), alive('doors', doors), alive('bell', bell), alive('boiler', boiler), alive('store', store), alive('gun', gun), alive('impact', impact), alive('regroup', regroup), alive('bench', bench), alive('life', life), alive('hammer', hammer), alive('voice', voice)];
+const works: Beat[] = [alive('stair', stair), alive('crane', crane), alive('doors', doors), alive('bell', bell), alive('boiler', boiler), alive('store', store), alive('gun', gun), alive('impact', impact), alive('keeps', keeps), alive('regroup', regroup), alive('bench', bench), alive('life', life), alive('hammer', hammer), alive('voice', voice), alive('siege', siege)];
 /** One attack on the gun, `after` seconds after the chain began to run. With a workshop still working it is a worse one. */
 const wave = (id: string, after: number, from: string, still: (c: C) => boolean, bad: UnitId[], good: UnitId[], horn = false): Beat[] =>
   [true, false].map((worse) => ({
@@ -48,15 +48,24 @@ const wave = (id: string, after: number, from: string, still: (c: C) => boolean,
   }));
 
 export default {
-  id: '14-office-hours', voices,
+  id: '14-office-hours', supplies: 'army', voices,
   day: 13,
   contingent: 'guild',
   armedLooters: true,
   start,
   starts,
   yaw: 1.09,
+  approach(act, [x, y, z], player) {
+    if (act !== 'site' || x < -798.2 || x > -790 || z < 266.3 || z > 270 || y < -1.6 || y > 24.8 || player.velocity[1] < -0.1) return null;
+    // From either flight keep the next illuminated landing beyond the rail.
+    const floor = Math.floor((y + 1.4 + 0.05) / 4.4) * 4.4 - 1.4;
+    const west = z > 268.18;
+    if (west ? x < -796.4 : x > -792.6) return null;
+    return { at: west ? [-797.2, floor + 3.6, 268.85] : [-791.8, floor + 5.8, 267.35], pull: 0.34, wider: 6, back: -0.3 };
+  },
   areas,
   structures,
+  felled: FELLED,
   course,
   weapons: ['battleRifle', 'autoShotgun', 'knife'],
   objectives: [],
@@ -65,6 +74,7 @@ export default {
     { person: 'classmate', kind: 'student', at: 'bench' },
     { spawn: { unit: 'siegeTower', at: 'watch', group: 'watch', passive: true } },
     { spawn: { unit: 'sergeant', at: [-651.6, -5.07, 222.4], count: 1, fixed: true, group: 'master', pose: 'talk', yaw: -0.65, wakes: 'hurt' } },
+    ...engines,
     { setProp: 'fuse', active: false },
     { setProp: 'aim', active: false },
     ...off,
@@ -80,6 +90,10 @@ export default {
     { reward: 'brick', at: 'slope' },
     { reward: 'bottle', at: 'lounge' },
     { reward: 'ammo', at: 'slope' },
+    // A player who reached the glass with nothing left can get a shot
+    // without entering the store. Keep a second box beyond the doorway.
+    { reward: 'ammo', at: [-705, 8.94, 154] },
+    { reward: 'ammo', at: [-720, 10.17, 146] },
     { reward: 'heal', at: 'supple' },
   ],
   props: [
@@ -94,14 +108,16 @@ export default {
     ...things,
     ...lifeProps,
   ],
+  // One warned shot or throw from the side at a time, also for somebody alone. See src/sim/second.ts.
+  second: { from: 1, pause: 10, bows: 0, men: 2, lean: 2 },
   acts: [
     {
       id: 'site',
-      goal: 'Up to the crane',
+      goal: 'Climb to the crane',
       // They have a routine. It goes on until somebody sees a stranger, or hears one.
       quiet: true,
       region: ['site', 'street', 'road'],
-      beacon: (c) => (c.big === 'hook' ? [-787.3, 25, 266.35] : c.big ? bound(c) : gone(c) ? OTHER : 'top'),
+      beacon: (c) => (c.big === 'hook' || (!c.big && c.inside('boarding')) ? [-786.3, 25, 266.35] : c.big ? bound(c) : gone(c) ? OTHER : 'top'),
       arrive: [cue('film/printer')],
       population: [
         { id: 'yardmen', kind: 'camp', pastime: true, at: 'yard', count: [4, 5, 6, 7], units: ['levy', 'engineer', 'spearman', 'levy'] },
@@ -145,7 +161,7 @@ export default {
         { id: 'dockers', kind: 'guard', pastime: true, at: 'dock', count: [2, 3, 4, 4], units: ['levy', 'crossbowman'], pose: 'work' },
         { id: 'roofmen', kind: 'guard', at: 'roof', perch: true, count: [2, 2, 3, 3], units: ['crossbowman', 'levy'] },
       ],
-      pressure: { limit: 9, rest: [24, 36], mix: smiths },
+      pressure: { limit: 9, rest: [24, 36], mix: smiths.slice(0, 2) },
       big: rule,
       beats: [
         ...works,
@@ -156,7 +172,7 @@ export default {
     },
     {
       id: 'store',
-      goal: 'Shoot the window',
+      goal: 'Shoot window by smoke',
       region: ['hill', 'road'],
       beacon: 'storeWindow',
       arrive: [cue('store/smoke')],
@@ -167,7 +183,7 @@ export default {
         { id: 'tanks', kind: 'camp', pastime: true, at: 'store', count: [3, 4, 5, 6], units: ['engineer', 'levy', 'firePot'], pose: 'work' },
         { id: 'fumes', kind: 'stragglers', pastime: true, at: 'slope', count: 3 },
       ],
-      pressure: { limit: 9, rest: [22, 34], mix: smiths },
+      pressure: { limit: 9, rest: [22, 34], mix: smiths.slice(2) },
       beats: [
         ...works,
         { id: 'with', when: (c) => c.elapsed > 0.3 && free(c), actions: [{ person: 'classmate', to: 'slope', pace: 'run' }] },
@@ -177,11 +193,16 @@ export default {
     },
     {
       id: 'gun',
-      goal: 'Turn it round',
+      goal: 'Turn the cannon around',
       region: ['lawn', 'road'],
       beacon: (c) => (fired(c) ? null : c.prop('fuse')?.active && aimed(c) >= 0 && (!c.prop('hoist')?.active || c.used('life/wedge')) && (c.counters['gun/runs'] ?? 0) === 0 ? 'fuse' : c.prop('hoist')?.active ? 'hoist' : 'gun'),
       // Whatever has happened below, by now she has got out on her own.
-      arrive: [{ person: 'classmate', to: 'nook', pace: 'run' }, { setProp: 'chain', active: false }, { reward: 'ammo', at: 'nook' }, { reward: 'ammo', at: [-731, 15.7, 70] }, { reward: 'heal', at: [-740, 15.9, 76] }],
+      arrive: [
+        { person: 'classmate', to: 'nook', pace: 'run' }, { setProp: 'chain', active: false },
+        { reward: 'ammo', at: 'nook' }, { reward: 'ammo', at: [-731, 15.7, 70] }, { reward: 'heal', at: [-740, 15.9, 76] },
+        // By the last turn in the hall and on the way back past the hoist.
+        { reward: 'ammo', at: [-715, 10.17, 127.5] }, { reward: 'ammo', at: [-736, 15.62, 86] },
+      ],
       population: [
         { id: 'gunners', kind: 'camp', at: [-730, 15.5, 73], count: [4, 5, 6, 7], units: ['engineer', 'engineer', 'manAtArms', 'sergeant'], pose: 'work' },
         { id: 'powdermen', kind: 'guard', pastime: true, at: 'wagons', count: [5, 6, 7, 9], units: ['levy', 'engineer', 'spearman', 'levy'], pose: 'work' },
@@ -203,7 +224,7 @@ export default {
     },
     {
       id: 'learned',
-      goal: 'McCoy, the lamp',
+      goal: 'Reach the McCoy lamp',
       // Every act may use these streets. Only the gun makes them the way home.
       enter: 'done',
       region: ['road', 'lawn'],

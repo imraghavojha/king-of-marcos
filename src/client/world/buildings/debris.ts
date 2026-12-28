@@ -1,15 +1,18 @@
 import * as THREE from 'three/webgpu';
 import type { BuildId } from '../../../shared/city.ts';
-import type { Pose } from '../../../shared/course.ts';
+import type { Block, Pose } from '../../../shared/course.ts';
 import { toLocal, toWorld } from '../../../shared/course.ts';
 import type { TierName, Vec3 } from '../../../shared/types.ts';
 import type { WorldQuery } from '../../core/context.ts';
 import { particleLight, softEdge, surfaceNoise } from '../../render/api.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
 import type { Bed, Face } from './carry.ts';
+import { nearbySlabs } from './slab-grid.ts';
+import { indexShadow } from './debris-shadow.ts';
 import { bend } from './material.ts';
-import { SHAPES, cutPanel, type PanelSpec, type Shape, type Slab } from './chunks.ts';
-import { drawnLayer } from './mesh.ts';
+import { SHAPES, cutPanel, type Chunk, type PanelSpec, type Shape, type Slab } from './chunks.ts';
+import { drawnLayer, hex, layerOf } from './mesh.ts';
+import { indexFaces } from './index-face.ts';
 import { SMALL_ROUGH, STONY, VARIANTS, shape } from './pieces.ts';
 import { seeded } from './wounds.ts';
 
@@ -78,7 +81,12 @@ function broken(node: Record<string, Node>) {
 
 interface Spot { ground: number; pile: number; /** From this height down it is known that nothing lies in between. */ seen: number; /** Which pieces came to rest here: kind × 65536 + number. */ by: number[]; /** The moving piece whose upper side this is, or -1. */ piece: number }
 /** A loose piece on something that moves. `away`: how fast it slides, in the world. */
-interface Rider { face: Face; away: Vec3; grip: number; last: Vec3; sinks: number }
+interface Rider { face: Face; away: Vec3; grip: number; last: Vec3; sinks: number; /** Metres it still has to come down onto the floor, because nothing is under it. Below 0: not looked at yet, and that much less one is the floor higher than thought. */ hollow: number }
+
+/** An edge that has to stay free, so many metres out from it and past its ends, and so many in behind it. */
+export interface Clear { edge: { a: Vec3; tx: number; ty: number; tz: number; ox: number; oz: number; length: number }; out: number; in: number }
+/** What two people need where one draws the other up: he kneels, steps back 1.1 m, and has feet. What rolled 1.2 m in and stopped there was a row of blocks he stood in. */
+export const HELPED = { out: 1.2, in: 2.4 };
 
 export class Debris {
   private readonly meshes: THREE.InstancedMesh[];
@@ -92,7 +100,7 @@ export class Debris {
   /** What lies under each cell: the ground, a floor or the roof of a car, and how high the rubble reaches on it. One entry for every storey. */
   private readonly cells = new Map<number, Spot[]>();
   private probes = 0;
-  private readonly queue: { spec: PanelSpec; seed: number; delay: number; push: Vec3; from: Vec3 | null; detail: number; falling?: boolean }[] = [];
+  private readonly queue: { spec: PanelSpec; seed: number; delay: number; push: Vec3; from: Vec3 | null; detail: number; falling?: boolean; reveal?: () => void; chunks?: Chunk[]; porch?: { deck: Block; stop: Pose } }[] = [];
   private readonly limit: (typeof LIMIT)[TierName];
   private readonly puffs: THREE.InstancedMesh;
   private readonly puffData: Float32Array;
@@ -124,6 +132,8 @@ export class Debris {
   private sweep = 0;
   /** So many more are asked quickly, because one was found without a floor. 0: nothing is going on. */
   private hurry = 0;
+  /** So many small pieces may still be asked in this picture whether a stone is under them. */
+  private looks = 0;
   private readonly loud: { k: Shape; at: Vec3; kg: number; speed: number }[] = [];
   private readonly m = new THREE.Matrix4();
   private readonly q = new THREE.Quaternion();
@@ -149,6 +159,13 @@ export class Debris {
       g.setAttribute('look', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4));
       g.setAttribute('size', new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3));
       mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = tier !== 'low' && name !== 'shard' && name !== 'brick' && name !== 'crumb'; mesh.receiveShadow = true;
+      if (mesh.castShadow) {
+        const small = name === 'rough' && variant >= SMALL_ROUGH;
+        const body = small || name === 'board' || name === 'courses'
+          ? g : shape(name, variant, true).scale(0.995, 0.995, 0.995);
+        indexShadow(mesh, body, small);
+      }
+      if (name !== 'rough' && name !== 'slab' && name !== 'block' && name !== 'brick' && name !== 'crumb') indexFaces(g);
       // The version is advanced once per moving shape below.
       scene.add(mesh);
       return mesh;
@@ -177,16 +194,29 @@ export class Debris {
    * Breaks panels. `from` is where the blow landed; without it they simply fall, lowest first. `falling`: they were part of something that
    * was already on its way down and is gone from this picture on, so all of them have to be there at once and keep its speed.
    */
-  spawn(specs: PanelSpec[], seed: number, push: Vec3, from: Vec3 | null, dusty = true, falling = false) {
+  spawn(specs: PanelSpec[], seed: number, push: Vec3, from: Vec3 | null, dusty = true, falling = false, reveal?: (index: number) => void, chunks?: Chunk[]) {
     const r = seeded(seed), low = Math.min(...specs.map((s) => s.center[1]));
     // A whole building goes to larger pieces, so its rubble fits and stays instead of pushing itself out.
     const detail = Math.min(this.limit.detail, Math.max(0.34, (this.limit.pieces * 0.42) / (specs.length * 120)));
-    specs.forEach((spec, i) => this.queue.push({ spec, seed: (seed + i * 7919) >>> 0, push, from, detail, falling, delay: from || falling ? 0 : 0.05 + (spec.center[1] - low) * 0.07 + r() * 0.18 }));
+    specs.forEach((spec, i) => this.queue.push({ spec, seed: (seed + i * 7919) >>> 0, push, from, detail, falling, chunks: specs.length === 1 ? chunks : undefined, reveal: reveal && (() => reveal(i)), delay: from || falling ? 0 : 0.05 + (spec.center[1] - low) * 0.07 + r() * 0.18 }));
     this.queue.sort((a, b) => a.delay - b.delay);
     this.askAbove(specs);
     // Dust sized to what broke, a few puffs per panel at most.
     const every = Math.max(1, Math.ceil(specs.length / (this.limit.puffs * 0.3)));
     if (dusty) specs.forEach((s, i) => { if (i % every === 0 && s.build !== 'glass' && s.build !== 'railing') this.puff(s.center, Math.min(Math.max(...s.half) * (from ? 0.8 : 1.2), 3), r, dustOf(s.build)); });
+  }
+
+  /** Replace the cover on the draw that releases the pieces, before the
+   * ordinary delayed collapse. The fascia has the same facing as the arches. */
+  porch(roof: Omit<PanelSpec, 'inner' | 'outer' | 'slabs'>, deck: Block, stop: Pose, seed: number, delay: number, reveal: () => void) {
+    const stone = { layer: layerOf('ledgestone'), tint: hex('#e5cda9') };
+    const spec: PanelSpec = { ...roof, build: 'limestone', inner: stone, outer: stone, slabs: [] };
+    const detail = this.limit.detail, chunks = cutPanel(spec, seed, detail);
+    const brick = { layer: layerOf('brickRed'), tint: hex('#b66648') };
+    for (const c of chunks) if (c.y < 0 && Math.abs(c.z) + c.d / 2 >= spec.half[2] - 0.01) Object.assign(c, brick);
+    this.queue.push({ spec, seed, delay, reveal, detail, chunks, push: [0, -1, 0], from: null, porch: { deck, stop } });
+    this.queue.sort((a, b) => a.delay - b.delay);
+    this.askAbove([spec]);
   }
 
   /**
@@ -207,14 +237,38 @@ export class Debris {
   /** The same, for a wall that only loses some of its skin: `share` of the pieces nearest to a point. It stands on. */
   shed(spec: PanelSpec, seed: number, at: Vec3, out: Vec3, most: number) { this.release({ spec, seed, delay: 0, push: out, from: at, detail: 1 }, most); }
 
-  private puff(at: Vec3, size: number, r: () => number, stuff: Vec3, count = 2, up = 1) {
+  private readonly grit = seeded(257);
+  stoneDust(at: Vec3, drift?: { dx: number; dz: number }) {
+    // The wedge sends the two sides of the arch apart. Its fine grit takes
+    // the stone's initial speed, then slows in the air sooner than the rock.
+    if (drift) {
+      this.puff(at, 0.74 + 0.36 * this.grit(), this.grit, [0.88, 0.82, 0.74], 1, 1, 1.1 + this.grit() * 0.3, drift);
+      return;
+    }
+    this.puff(at, 1.16 + 0.6 * this.grit(), this.grit, [0.88, 0.82, 0.74], 2, 1.35, 1.55 + this.grit() * 0.36);
+  }
+  seam(at: Vec3, yaw: number) {
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    // The short pressure wave crosses the point of contact. Longer plumes
+    // start at the separating faces so the dust follows the actual opening.
+    for (let i = -2; i <= 2; i++) {
+      const d = i * 0.34;
+      this.puff([at[0] + c * d, at[1] + 0.15, at[2] - s * d], 0.86, this.grit, [0.93, 0.88, 0.8], 2, 1.4, 0.19);
+    }
+  }
+
+  private puff(at: Vec3, size: number, r: () => number, stuff: Vec3, count = 2, up = 1, life?: number, drift?: { dx: number; dz: number }) {
     for (let k = 0; k < count; k++) {
       const i = this.puffNext++ % this.limit.puffs, g = this.puffs.geometry;
       (g.attributes.place.array as Float32Array).set([at[0] + (r() - 0.5) * size, at[1] + (r() - 0.5) * size * 0.6, at[2] + (r() - 0.5) * size, size * (0.8 + r() * 0.8)], i * 4);
       // Thick for a second, then one sees through it. What stays standing is the point of the picture.
-      (g.attributes.age.array as Float32Array).set([0.001, 1.9 + r() * 2.1 + size * 0.5, 1, r() * 6.28], i * 4);
+      (g.attributes.age.array as Float32Array).set([0.001, life ?? (1.9 + r() * 2.1 + size * 0.5), life === undefined ? 1 : 0, r() * 6.28], i * 4);
       (g.attributes.stuff.array as Float32Array).set(stuff, i * 3);
-      this.puffData.set([(r() - 0.5) * 2.6 * up, (0.25 + r() * 0.6) * up, (r() - 0.5) * 2.6 * up, 0, 0, 0], i * 6);
+      this.puffData.set([
+        (drift?.dx ?? 0) + (r() - 0.5) * 2.6 * up,
+        (0.25 + r() * 0.6) * up,
+        (drift?.dz ?? 0) + (r() - 0.5) * 2.6 * up, 0, 0, 0,
+      ], i * 6);
       this.puffs.count = Math.min(this.limit.puffs, Math.max(this.puffs.count, i + 1));
     }
     this.puffLive = 8;
@@ -234,24 +288,26 @@ export class Debris {
   /** The moving piece that was the floor when `floorAt` was asked last, or -1. */
   private on = -1;
   /** Where something falling from a point would come to lie. `skip`: not on this moving piece. */
-  private floorAt(at: Vec3, slabs: readonly Slab[], skip = -1): number {
+  private floorAt(at: Vec3, slabs: readonly Slab[], skip?: number): number {
     const world = this.world();
     this.on = -1;
     // The live collision grid already knows which floors are intact. The
     // stand-alone building viewer has only a terrain query and raycasts.
     let top = world.floorBelow?.(at[0], at[2], at[1] - 0.2) ?? Math.max(world.groundHeight(at[0], at[2]), this.floorUnder(at));
-    const under = this.bed?.under(at[0], at[2], at[1] - 0.2);
+    // floorBelow already includes the moving deck. Only spot() also
+    // needs the identity of that deck to attach a rider or skip a piece.
+    const under = skip === undefined ? null : this.bed?.under(at[0], at[2], at[1] - 0.2);
     if (under && under.piece >= 0 && under.top > top - 0.001) {
       if (under.piece !== skip) this.on = under.piece;
       else top = world.floorBelow?.(at[0], at[2], at[1] - 0.2, true) ?? top;
     }
-    for (const s of slabs) { const dx = at[0] - s.x, dz = at[2] - s.z; if (s.top > top && s.top < at[1] && Math.abs(dx * s.cos - dz * s.sin) <= s.w && Math.abs(dx * s.sin + dz * s.cos) <= s.d) top = s.top; }
+    for (const s of nearbySlabs(slabs, at[0], at[2])) { const dx = at[0] - s.x, dz = at[2] - s.z; if (s.top > top && s.top < at[1] && Math.abs(dx * s.cos - dz * s.sin) <= s.w && Math.abs(dx * s.sin + dz * s.cos) <= s.d) top = s.top; }
     return top;
   }
 
   private release(job: (typeof this.queue)[number], most = Infinity) {
     const { spec, push, from } = job, r = seeded(job.seed ^ 0x5bd1e995), turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(spec.pitch, spec.yaw, 0, 'YXZ'));
-    let chunks = cutPanel(spec, job.seed, job.detail);
+    let chunks = job.chunks ?? cutPanel(spec, job.seed, job.detail);
     const force = Math.hypot(...push), { v, q, q2 } = this, flat = spec.kind === 'floor' || spec.kind === 'roof' || spec.kind === 'stair';
     if (chunks.length > most && from) {
       // Only the skin round the blow.
@@ -271,7 +327,21 @@ export class Debris {
       this.forget(k * 65536 + i);
       v.set(c.x, c.y, c.z).applyQuaternion(turn);
       a[at] = spec.center[0] + v.x; a[at + 1] = spec.center[1] + v.y; a[at + 2] = spec.center[2] + v.z;
-      if (from) {
+      if (job.porch) {
+        // The steel splits the cover towards the nearest open edge. Clear
+        // the entire deck before reaching head height, including the corners
+        // of a tumbling stone. Then gravity and the ordinary pile take over.
+        const { deck, stop } = job.porch;
+        const local = toLocal(stop, [a[at], a[at + 1], a[at + 2]]);
+        const x = local[0] - deck.at[0], z = local[2] - deck.at[2];
+        const side = deck.half[0] - Math.abs(x), front = deck.half[2] - z;
+        const radius = Math.hypot(c.w, c.h, c.d) / 2, across = side < front;
+        const speed = Math.max(0.6, (Math.min(side, front) + radius + 0.52) / 0.29) + r() * 1.4;
+        const dx = across ? (x < 0 ? -speed : speed) : (r() - 0.5) * 2.4, dz = across ? r() * 1.8 : speed;
+        a[at + 3] = stop.r[0] * dx + stop.r[6] * dz;
+        a[at + 4] = -5.6 - 2.9 * r();
+        a[at + 5] = stop.r[2] * dx + stop.r[8] * dz;
+      } else if (from) {
         const dx = a[at] - from[0], dy = a[at + 1] - from[1], dz = a[at + 2] - from[2], d = Math.hypot(dx, dy, dz) + 0.35, blow = Math.min(force / 40, 9) / (c.heavy * d) + 0.5;
         a[at + 3] = (push[0] / (force || 1)) * blow * (0.6 + r() * 0.8) + (dx / d) * blow * 0.35; a[at + 4] = (push[1] / (force || 1)) * blow * 0.6 + r() * 1.4 / c.heavy; a[at + 5] = (push[2] / (force || 1)) * blow * (0.6 + r() * 0.8) + (dz / d) * blow * 0.35;
       } else { a[at + 3] = lx + tz * -v.y * 0.5; a[at + 4] = job.falling ? -3.5 : -0.4; a[at + 5] = lz + tx * v.y * 0.5; }
@@ -283,7 +353,7 @@ export class Debris {
       if (c.shape === 'board' && sx > sy) { spin += Math.PI / 2; [sx, sy] = [sy, sx]; }
       if (spin) q.multiply(q2.set(0, 0, Math.sin(spin / 2), Math.cos(spin / 2)));
       a[at + 6] = q.x; a[at + 7] = q.y; a[at + 8] = q.z; a[at + 9] = q.w;
-      const loose = from ? 7 / c.heavy : 1.1;
+      const loose = job.porch ? 8 : from ? 7 / c.heavy : 1.1;
       a[at + 10] = tx + (r() - 0.5) * loose; a[at + 11] = ty + (r() - 0.5) * loose; a[at + 12] = tz + (r() - 0.5) * loose;
       a[at + 13] = sx; a[at + 14] = sy; a[at + 15] = sz; a[at + 16] = ground; a[at + 17] = c.heavy; a[at + 18] = a[at + 19] = 0; a[at + 25] = lid;
       const look = mesh.geometry.attributes.look.array as Float32Array, size = mesh.geometry.attributes.size.array as Float32Array;
@@ -319,7 +389,11 @@ export class Debris {
     for (const job of this.queue) job.delay -= dt;
     // Until they are there one looks through a hole in the air.
     if (this.queue[0]?.falling) budget *= 2;
-    while (this.queue.length && this.queue[0].delay <= 0 && budget > 0) budget -= this.release(this.queue.shift()!);
+    while (this.queue.length && this.queue[0].delay <= 0 && budget > 0) {
+      const job = this.queue.shift()!;
+      budget -= this.release(job);
+      job.reveal?.();
+    }
     // As long as the picture before, up to a tenth of a second. Cut at a thirtieth, everything fell at half its speed on a slow machine and seemed to float.
     const step = Math.min(dt, 0.1);
     this.probes = this.limit.perFrame;
@@ -359,9 +433,24 @@ export class Debris {
           const spot = this.spot(a[at], a[at + 2], low - a[at + 4] * step + 0.06, this.slabsOf[k][i], this.left.size ? this.left.get(k * 65536 + i) : undefined), floor = spot.ground + spot.pile;
           a[at + 16] = spot.ground;
           if (low >= floor) { this.write(k, i); continue; }
+          // A ledge under the centre of a cell can miss a small chip near its edge.
+          // Check the chip's own position before it starts tipping in midair.
+          if (this.bed && this.probes > 0 && !spot.pile && Math.max(a[at + 13], a[at + 14], a[at + 15]) < CELL) {
+            this.probes--;
+            const under = this.floorAt([a[at], floor + 0.3, a[at + 2]], this.slabsOf[k][i]);
+            if (under < floor - 0.2) { this.write(k, i); continue; }
+          }
           const speed = -a[at + 4], kg = a[at + 13] * a[at + 14] * a[at + 15] * DENSITY[MESHES[k].name];
           a[at + 1] = Math.max(a[at + 1], floor + tall);
           if (speed > 2.5 && kg > 6 && this.loud.length < 64) this.loud.push({ k: MESHES[k].name, at: [a[at], floor, a[at + 2]], kg, speed });
+          const on = this.keep.length ? this.rolls(a, at, floor) : null;
+          if (on) {
+            const goes = Math.max(1.9, a[at + 3] * on[0] + a[at + 5] * on[1]);
+            a[at + 3] = on[0] * goes; a[at + 5] = on[1] * goes; a[at + 4] = Math.min(1.1, 0.7 + speed * 0.06);
+            // It tumbles the way it goes.
+            a[at + 10] = on[1] * 5; a[at + 12] = -on[0] * 5; a[at + 11] *= 0.5;
+            this.write(k, i); continue;
+          }
           if (speed > 2.6 && a[at + 18] < 2) {
             a[at + 18]++; a[at + 4] = speed * (0.08 + 0.1 / a[at + 17]); a[at + 3] *= 0.6; a[at + 5] *= 0.6;
             // The end that hit is held, the rest goes on: it begins to turn over.
@@ -409,6 +498,25 @@ export class Debris {
     if (!list) this.cells.set(id, (list = []));
     list.push(made);
     return made;
+  }
+
+  /**
+   * Edges over which somebody is pulled up by the hand. There nothing comes to rest: two people kneel and climb on that floor, and rubble is only a
+   * picture, so they stood in it to the shins. What lands there rolls on, over the edge or further in.
+   */
+  keep: readonly Clear[] = [];
+  /** Which way it rolls on, or null where it may lie. */
+  private rolls(a: Float32Array, at: number, floor: number): [x: number, z: number] | null {
+    for (const { edge: e, out, in: back } of this.keep) {
+      const x = a[at] - e.a[0], z = a[at + 2] - e.a[2], u = x * e.tx + z * e.tz, off = x * e.ox + z * e.oz, r = Math.hypot(a[at + 13], a[at + 14], a[at + 15]) / 2;
+      // On something that lies over the edge, a bridge: off its nearer side. Rolled outwards it stopped on the planks, a step before the lip.
+      const over = this.bed && off < 3.2 + r && off > -back - r && u > -out - r && u < e.length + out + r && Math.abs(floor - e.a[1] - e.ty * u) < 1.2 ? this.bed.under(a[at], a[at + 2], floor + 0.1).piece : -1;
+      if (over >= 0) for (let d = 0.3; d < 5; d += 0.3) for (const way of [1, -1]) if (this.bed!.under(a[at] + e.tx * way * d, a[at + 2] + e.tz * way * d, floor + 0.3).piece !== over) return [e.tx * way, e.tz * way];
+      if (u < -out - r || u > e.length + out + r || off > out + r || off < -back - r || Math.abs(floor - e.a[1] - e.ty * u) > 1.2) continue;
+      const way = off < -0.6 * out ? -1 : 1;
+      return [e.ox * way, e.oz * way];
+    }
+    return null;
   }
 
   /** Half the height a piece takes up as it is turned now. */
@@ -488,10 +596,28 @@ export class Debris {
   /** The places a piece covers, as `heap` counts them. */
   private under(a: Float32Array, at: number, slabs: readonly Slab[], each: (s: Spot) => void) {
     const x = a[at + 6], y = a[at + 7], z = a[at + 8], w = a[at + 9], y0 = a[at + 1] + 0.1;
-    // Two of its sides lie flat enough to count: the third is the one it stands thin on.
-    const ax = [[1 - 2 * (y * y + z * z), 2 * (x * z - y * w)], [2 * (x * y - z * w), 2 * (y * z + x * w)], [2 * (x * z + y * w), 1 - 2 * (x * x + y * y)]].map(([p, q], i) => [p * a[at + 13 + i], q * a[at + 13 + i]]).sort((p, q) => Math.hypot(q[0], q[1]) - Math.hypot(p[0], p[1]));
-    const nu = Math.max(1, Math.ceil(Math.hypot(ax[0][0], ax[0][1]) / CELL)), nv = Math.max(1, Math.ceil(Math.hypot(ax[1][0], ax[1][1]) / CELL));
-    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const s = i / nu - 0.5, t = j / nv - 0.5; each(this.spot(a[at] + ax[0][0] * s + ax[1][0] * t, a[at + 2] + ax[0][1] * s + ax[1][1] * t, y0, slabs)); }
+    // Use the two longest projected axes. Strict comparisons retain
+    // the original axis order on ties, including which cell is seen first.
+    const a0 = a[at + 13], a1 = a[at + 14], a2 = a[at + 15];
+    let ux = (1 - 2 * (y * y + z * z)) * a0, uz = 2 * (x * z - y * w) * a0;
+    let vx = 2 * (x * y - z * w) * a1, vz = 2 * (y * z + x * w) * a1;
+    const tx = 2 * (x * z + y * w) * a2, tz = (1 - 2 * (x * x + y * y)) * a2;
+    let u = Math.hypot(ux, uz), v = Math.hypot(vx, vz);
+    const third = Math.hypot(tx, tz);
+    if (v > u) {
+      [ux, vx] = [vx, ux]; [uz, vz] = [vz, uz]; [u, v] = [v, u];
+    }
+    if (third > u) {
+      vx = ux; vz = uz; v = u;
+      ux = tx; uz = tz; u = third;
+    } else if (third > v) {
+      vx = tx; vz = tz; v = third;
+    }
+    const nu = Math.max(1, Math.ceil(u / CELL)), nv = Math.max(1, Math.ceil(v / CELL));
+    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
+      const s = i / nu - 0.5, t = j / nv - 0.5;
+      each(this.spot(a[at] + ux * s + vx * t, a[at + 2] + uz * s + vz * t, y0, slabs));
+    }
   }
 
   /** Whether something still lies under a resting piece. When many fall, old ones are used again elsewhere, and what lay on them would stay in the air. */
@@ -547,9 +673,28 @@ export class Debris {
     let list = this.riders.get(piece);
     if (!list) this.riders.set(piece, (list = new Map()));
     // What is small slides first, and a large slab holds on longest. Cosines of 25 to 40 degrees.
-    list.set(id, { face: found.face, away: [0, 0, 0], grip: 0.906 - 0.09 * Math.min(1, long) - 0.05 * (dice - Math.floor(dice)), last: [0, 0, 0], sinks: a[at + 16] - found.top > 0.08 ? Math.min(0.4, a[at + 16] - found.top) : 0 });
+    list.set(id, { face: found.face, away: [0, 0, 0], grip: 0.906 - 0.09 * Math.min(1, long) - 0.05 * (dice - Math.floor(dice)), last: [0, 0, 0], sinks: a[at + 16] - found.top > 0.08 ? Math.min(0.4, a[at + 16] - found.top) : 0, hollow: -1 - Math.max(0, found.top - a[at + 16]) });
     this.rides.set(id, piece);
     return true;
+  }
+  /**
+   * How far something small stands over the floor with nothing under it. A heap is counted by its height only, so a crumb may lie in the lee of a slab as if it
+   * lay on it. In a heap at rest nobody sees that. Once the floor tips it stands in the air, so the first jolt shakes it down. Asked of the stones that lie there,
+   * once it has stopped tipping over: the lists of the cells are cut off where many lie. So many are asked in one picture, the others in the next.
+   */
+  private hollow(id: number, rise: number, list: Map<number, Rider>) {
+    const a = this.state[id >> 16], at = (id & 65535) * STRIDE, long = Math.max(a[at + 13], a[at + 14], a[at + 15]), low = a[at + 1] - this.tall(a, at), gap = low - a[at + 16] - rise;
+    if (long < 0.13 || long > 0.45 || gap < 0.12 || gap > 0.6) return 0;
+    if (this.looks-- <= 0) return -1 - rise;
+    // On a stone whose middle is lower and that is really under it, measured along the stone's own sides. Beside its end it does not count.
+    for (const o of list.keys()) {
+      const b = this.state[o >> 16], bt = (o & 65535) * STRIDE, dx = a[at] - b[bt], dy = low - b[bt + 1], dz = a[at + 2] - b[bt + 2], reach = Math.max(b[bt + 13], b[bt + 14], b[bt + 15]) + long;
+      if (dy <= 0 || dy > reach || dx * dx + dz * dz > reach * reach || o === id) continue;
+      const x = b[bt + 6], y = b[bt + 7], z = b[bt + 8], w = b[bt + 9];
+      const inside = (ax: number, ay: number, az: number, side: number) => Math.abs(dx * ax + dy * ay + dz * az) < side / 2 + 0.1 * ay * ay + (long / 4) * (1 - ay * ay);
+      if (inside(1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), b[bt + 13]) && inside(2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), b[bt + 14]) && inside(2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y), b[bt + 15])) return 0;
+    }
+    return gap;
   }
   /** It has lost its floor: with the speed it had, turning, and from now on it only falls. */
   private drop(bed: Bed | null, piece: number, id: number, speed: Vec3, spin: Vec3) {
@@ -561,11 +706,12 @@ export class Debris {
     this.live[k].add(i);
   }
   /**
-   * Rubble goes with the floor it lies on. Once that is steep it slides, small pieces first, and over the edge it falls. Where the floor drops away
-   * under it faster than anything falls, or is gone from one picture to the next, it falls at once and keeps the speed it had. Looked for one by one in
-   * its turn, all of it hung in the sky for two seconds after a wing had gone.
+   * Rubble goes with the floor it lies on. Once that is steep it slides, small pieces first, and over the edge it falls. Where the floor is
+   * gone from one picture to the next, it falls at once and keeps the speed it had. Looked for one by one in its turn, all of it hung in the sky for two
+   * seconds after a wing had gone.
    */
   private carry(bed: Bed, dt: number) {
+    this.looks = 40;
     for (let piece = 0; piece < bed.count; piece++) {
       const there = bed.there(piece), list = this.riders.get(piece), before = this.was.get(piece);
       if (!there) {
@@ -591,24 +737,38 @@ export class Debris {
         // What lies half on it, or against it, has to be asked again and again while it goes away.
         if (this.soon.length < this.limit.sweep) for (const id of this.beside.get(piece) ?? []) this.soon.push(id);
       }
-      if (!list?.size || dt <= 0) continue;
+      if (dt <= 0) continue;
+      // What has slid off it already never falls slower than the floor it lay on.
+      for (const [id, from] of this.left) {
+        if (from !== piece) continue;
+        const a = this.state[id >> 16], at = (id & 65535) * STRIDE, place: Vec3 = [a[at], a[at + 1], a[at + 2]], down = (toWorld(now, toLocal(before, place))[1] - place[1]) / dt;
+        if (down < -4 && down > -60 && a[at + 4] > down) a[at + 4] = down;
+      }
+      if (!list?.size) continue;
       // How it has turned since the last picture, as a rotation and as a speed.
       const p = before.r, r = now.r, m = this.m, turn = this.q2;
       const t = (i: number, j: number) => r[i] * p[j] + r[i + 3] * p[j + 3] + r[i + 6] * p[j + 6];
       turn.setFromRotationMatrix(m.set(t(0, 0), t(0, 1), t(0, 2), 0, t(1, 0), t(1, 1), t(1, 2), 0, t(2, 0), t(2, 1), t(2, 2), 0, 0, 0, 0, 1)).normalize();
       if (turn.w < 0) turn.set(-turn.x, -turn.y, -turn.z, -turn.w);
       const spin: Vec3 = [(turn.x * 2) / dt, (turn.y * 2) / dt, (turn.z * 2) / dt], normals = new Map<number, Vec3>();
+      // Keep the transform order of toWorld(now, toLocal(before, from)).
+      // The destination is borrowed until this fragment has been written.
+      const to: Vec3 = [0, 0, 0];
       for (const [id, rider] of list) {
-        const k = id >> 16, i = id & 65535, a = this.state[k], at = i * STRIDE, from: Vec3 = [a[at], a[at + 1], a[at + 2]], to = toWorld(now, toLocal(before, from)), { face, away, last } = rider;
-        const speed: Vec3 = [(to[0] - from[0]) / dt, (to[1] - from[1]) / dt, (to[2] - from[2]) / dt];
+        const k = id >> 16, i = id & 65535, a = this.state[k], at = i * STRIDE, { face, away, last: speed } = rider;
+        const x = a[at] - before.p[0], y = a[at + 1] - before.p[1], z = a[at + 2] - before.p[2], height = a[at + 1];
+        const u = p[0] * x + p[1] * y + p[2] * z, v = p[3] * x + p[4] * y + p[5] * z, w = p[6] * x + p[7] * y + p[8] * z;
+        for (let j = 0; j < 3; j++) {
+          to[j] = r[j] * u + r[j + 3] * v + r[j + 6] * w + now.p[j];
+          speed[j] = (to[j] - a[at + j]) / dt;
+        }
         // Set back to its beginning, not moved.
         if (speed[0] ** 2 + speed[1] ** 2 + speed[2] ** 2 > 3600) { this.drop(bed, piece, id, [0, 0, 0], [0, 0, 0]); continue; }
         const key = face.block * 8 + face.axis * 2 + (face.sign > 0 ? 1 : 0);
         let n = normals.get(key);
         if (!n) normals.set(key, (n = bed.normal(piece, face)));
-        const large = Math.max(a[at + 13], a[at + 14], a[at + 15]) > 0.6, falls = speed[1] < last[1] - 9.81 * dt * 1.1 - 0.4;
-        // A great slab that lies flat is pulled along by nothing, but the eye takes it for a part of the floor.
-        if (n[1] < 0.5 || falls) { const own = falls && !large ? last : speed; this.drop(bed, piece, id, [own[0] + away[0], own[1] + away[1], own[2] + away[2]], spin); continue; }
+        // However fast the floor goes down, what lies on it goes down with it. Left to fall by itself it hung in the sky over a wing that was long gone.
+        if (n[1] < 0.5) { this.drop(bed, piece, id, [speed[0] + away[0], speed[1] + away[1], speed[2] + away[2]], spin); continue; }
         const slides = Math.sqrt(away[0] ** 2 + away[1] ** 2 + away[2] ** 2);
         if (n[1] < rider.grip || slides > 0.05) {
           const rub = slides > 0.01 ? Math.min(1, (9.81 * 0.42 * n[1] * dt) / slides) : 0;
@@ -619,14 +779,15 @@ export class Debris {
         } else away[0] = away[1] = away[2] = 0;
         // The moving floor is seldom exactly as high as the one of the house that it took the place of.
         if (rider.sinks > 0) { const down = Math.min(rider.sinks, 2.5 * dt); rider.sinks -= down; to[1] -= down; }
-        a[at] = to[0]; a[at + 1] = to[1]; a[at + 2] = to[2]; a[at + 16] += to[1] - from[1]; a[at + 24] += to[1] - from[1];
+        if (rider.hollow < 0 && !(a[at + 19] > 0)) rider.hollow = this.hollow(id, -1 - rider.hollow, list);
+        if (rider.hollow > 0) { const down = Math.min(rider.hollow, 2.5 * dt); rider.hollow -= down; to[1] -= down; a[at + 16] += down; }
+        a[at] = to[0]; a[at + 1] = to[1]; a[at + 2] = to[2]; a[at + 16] += to[1] - height; a[at + 24] += to[1] - height;
         for (const o of [6, 20]) {
           const q = this.q.set(a[at + o], a[at + o + 1], a[at + o + 2], a[at + o + 3]).premultiply(turn).normalize();
           a[at + o] = q.x; a[at + o + 1] = q.y; a[at + o + 2] = q.z; a[at + o + 3] = q.w;
         }
-        rider.last = speed;
         // Over a seam between two blocks of one floor it slides on.
-        const next = !bed.over(piece, face, to) ? bed.face(piece, [to[0], to[1] + 0.25, to[2]]) : undefined;
+        const next = !bed.over(piece, face, to, now) ? bed.face(piece, [to[0], to[1] + 0.25, to[2]]) : undefined;
         if (next && next.top > to[1] - 0.4) rider.face = next.face;
         else if (next !== undefined) this.drop(bed, piece, id, [speed[0] + away[0], speed[1] + away[1], speed[2] + away[2]], spin);
         if (this.live[k].has(i)) continue;
@@ -659,9 +820,9 @@ export class Debris {
   private adopt(bed: Bed, piece: number) {
     const beside: number[] = [], touches = (a: Float32Array, at: number) => {
       const long = Math.max(a[at + 13], a[at + 14], a[at + 15]), y = a[at + 1];
-      return long > 0.13 && [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([x, z]) => { const f = bed.face(piece, [a[at] + (x * long) / 2, y + 0.5, a[at + 2] + (z * long) / 2]); return !!f && f.top > y - long - 0.5; });
+      return long > 0.13 && [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([x, z]) => { const f = bed.face(piece, [a[at] + (x * long) / 2, y + 0.5, a[at + 2] + (z * long) / 2], y - long - 0.5); return !!f && f.top > y - long - 0.5; });
     };
-    const [x0, z0, x1, z1] = bed.bounds(piece), on = (x: number, y: number, z: number) => { const f = bed.face(piece, [x, y + 0.35, z]); return f && Math.abs(f.top - y) < 0.35 ? f : null; };
+    const [x0, z0, x1, z1] = bed.bounds(piece), on = (x: number, y: number, z: number) => { const f = bed.face(piece, [x, y + 0.35, z], y - 0.35); return f && Math.abs(f.top - y) < 0.35 ? f : null; };
     for (let k = 0; k < MESHES.length; k++) for (let i = 0, a = this.state[k], n = this.used[k]; i < n; i++) {
       const at = i * STRIDE, id = k * 65536 + i;
       if (a[at] < x0 || a[at] > x1 || a[at + 2] < z0 || a[at + 2] > z1 || this.rides.has(id) || (this.live[k].has(i) && !(a[at + 19] > 0))) continue;
@@ -713,7 +874,11 @@ export class Debris {
         while (i >= this.used[k]) i -= this.used[k++];
       }
       if (this.live[k].has(i) || this.rides.has(k * 65536 + i)) continue;
-      const a = this.state[k], at = i * STRIDE, floor = this.floorAt([a[at], a[at + 1] + 0.3, a[at + 2]], this.slabsOf[k][i]);
+      const a = this.state[k], at = i * STRIDE;
+      // A vanished crumb has no footprint. At a step the cell centre and
+      // the crumb can disagree about the floor and restart every sweep.
+      if (a[at + 13] === 0 && a[at + 14] === 0 && a[at + 15] === 0) continue;
+      const floor = this.floorAt([a[at], a[at + 1] + 0.3, a[at + 2]], this.slabsOf[k][i]);
       const stands = floor > a[at + 16] - 0.2 || !Number.isFinite(floor);
       if (stands && this.held(k, i)) continue;
       // Let go once already and it came to lie where it had been: it has found its place. Else it would fall a finger's breadth for ever.
@@ -750,6 +915,8 @@ function puffMaterial(): THREE.Material {
   const right = vec3(cameraViewMatrix.element(0).x, cameraViewMatrix.element(1).x, cameraViewMatrix.element(2).x), up = vec3(cameraViewMatrix.element(0).y, cameraViewMatrix.element(1).y, cameraViewMatrix.element(2).y);
   m.positionNode = Fn(() => { const c = cos(age.w), s = sin(age.w), q = positionGeometry.xy, t = vec2(q.x.mul(c).sub(q.y.mul(s)), q.x.mul(s).add(q.y.mul(c))).mul(place.w); return place.xyz.add(right.mul(t.x)).add(up.mul(t.y)); })();
   m.userData.lean = { kind: 'dust' };
+  // Keep the close camera clear as it passes through the broken line.
+  const clearance = varying(tsl.max(age.z, smoothstep(1.1, 3.1, place.xyz.sub(tsl.cameraPosition).length())));
   const life = varying(age.x), stuff = varying(attribute('stuff', 'vec3')), turn = varying(age.w);
   // Plaster dust in the last sun is grey, not a glowing orange patch.
   m.colorNode = Fn(() => { const c = particleLight(stuff, { thickness: 0.45 }).toConst(); return mix(c, vec3(c.dot(vec3(0.2126, 0.7152, 0.0722))), 0.65); })();
@@ -757,7 +924,7 @@ function puffMaterial(): THREE.Material {
     // Two sizes of cloud pattern that drift through each other. The thin parts go first.
     const d = uv().sub(0.5).length().mul(2), at = uv().mul(0.42).add(turn), big = surfaceNoise(at.add(life.mul(0.09))).r, small = surfaceNoise(at.mul(3.1).sub(life.mul(0.16))).g;
     const body = big.mul(0.65).add(small.mul(0.35)).add(d.oneMinus().mul(0.9)).sub(0.55), gone = life.mul(0.55);
-    return smoothstep(gone, gone.add(0.5), body).mul(smoothstep(1, 0.72, d)).mul(smoothstep(0, 0.03, life)).mul(float(1).sub(life).pow(1.3)).mul(0.62).mul(softEdge(0.8));
+    return smoothstep(gone, gone.add(0.5), body).mul(smoothstep(1, 0.72, d)).mul(smoothstep(0, 0.03, life)).mul(float(1).sub(life).pow(1.3)).mul(0.62).mul(clearance).mul(softEdge(0.8));
   })();
   return m;
 }

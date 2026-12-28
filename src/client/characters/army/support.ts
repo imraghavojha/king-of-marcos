@@ -338,6 +338,8 @@ export class Support {
         // A captured engine is worked by a player. Its shot shows as a projectile.
         windup: anim === 'operate' && !(now.flags[i] & 16) ? now.phase[i] : undefined,
         pushing: anim === 'walk',
+        rampPitch: engine !== 4 ? undefined : ctx.level?.mission.siegeRamps?.find(({ dock }) =>
+          Math.hypot(now.x[i] - dock[0], now.z[i] - dock[2]) < 0.08)?.pitch,
       });
     }
     vehicles.setSiege(list);

@@ -1,10 +1,10 @@
-import type { Line, Piece } from '../../../src/shared/course.ts';
+import { along as alongCurrent, type Line, type Piece } from '../../../src/shared/course.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { cue, flat, move, on, up, type C } from '../06-home-court/small.ts';
-import { areas, BOX, house, inHouse, LAKE, pocket, POCKETS, STAGE, WALK_WAY } from './places.ts';
+import { BEAM, areas, BOX, house, inHouse, LAKE, pocket, POCKETS, STAGE, walk, WALK_WAY } from './places.ts';
 import { bruise, HERS, knocked } from './pit.ts';
-import { byWater, launch, take } from './quiet.ts';
+import { byWater, launch, take, unseen } from './quiet.ts';
 import { say, told } from './talk.ts';
 
 // The theatre under the light. Forty years ago people sat here and looked at mermaids through glass. Somebody has been sitting in it
@@ -26,7 +26,7 @@ export const theatre: Piece = {
   id: 'theatre', at: [645, LAKE, -375], yaw: STAGE, keys: [],
   blocks: [
     ...[-6.5, -4.7, -2.9, -1.1, 0.7, 2.5].flatMap((z) => [-3.6, 3.6].flatMap((x) => [mass(x, -3.72, z, 2.5, 0.05, 0.24, 'wood'), mass(x, -3.45, z - 0.26, 2.5, 0.22, 0.04, 'wood'), mass(x, -3.95, z, 2.2, 0.2, 0.06, 'concrete')])),
-    mass(0, -3.8, 11, 5.4, 0.3, 3, 'wood'), mass(-5.6, -2.6, 8.3, 0.25, 1.5, 0.25, 'concrete'), mass(5.6, -2.6, 8.3, 0.25, 1.5, 0.25, 'concrete'), mass(0, -1.25, 8.3, 5.85, 0.2, 0.25, 'wood'),
+    mass(0, -3.8, 11, 5.4, 0.3, 3, 'wood'), mass(-5.6, -2.6, 8.3, 0.25, 1.5, 0.25, 'concrete'), mass(5.6, -2.6, 8.3, 0.25, 1.5, 0.25, 'concrete'), mass(0, -1.25, BEAM.z, ...BEAM.half, 'wood'),
   ],
 };
 /** Tin boxes with air in them, half out of the water. No boat sees in, and one leaves them only downwards. */
@@ -127,7 +127,9 @@ function another(c: C) {
   k['house/bare'] = bare && k['house/free'] === undefined && ![...SEEK, ...MORE].some(there) ? (k['house/bare'] ?? 0) + 1 : 0;
   const tag = MORE.find((id) => !s.vehicles.some((v) => v.tag === id));
   if (k['house/bare'] < 120 || !tag || (since(c, 'house/another') >= 0 && since(c, 'house/another') < 20)) return;
-  const from = [areas.bend.center, areas.spring.center].sort((a, b) => flat(b, bare!.position) - flat(a, bare!.position))[0], route = OVER[MORE.indexOf(tag)];
+  const from = [areas.bend.center, areas.spring.center].sort((a, b) => flat(b, bare!.position) - flat(a, bare!.position))[0], legs = OVER[MORE.indexOf(tag)];
+  // To the end of the round on their side. The other one lies behind the tin boxes, and they came right through one.
+  const first = legs.indexOf([...legs].sort((a, b) => flat(a, from) - flat(b, from))[0]), route = [...legs.slice(first), ...legs.slice(0, first)];
   k['house/another'] = c.tick;
   launch(c, tag, [from[0], LAKE, from[2]], STAGE, ['lantern', 'lantern'], 'work');
   c.act({ patrol: tag, route: [...route], speed: 5 });
@@ -137,9 +139,12 @@ export function over(c: C) {
   const k = c.counters;
   // Not before somebody is under water and cannot see where they come from.
   if (k['house/over'] === undefined && since(c, 'dived/down') < 0) return;
-  if (mark(c, 'house/over')) OVER.forEach((route, i) => {
-    launch(c, 'over' + i, route[0], STAGE + (i ? 0 : Math.PI), ['lantern', 'lantern'], 'work');
-    c.act({ patrol: 'over' + i, route: [...route.slice(1), route[0]], speed: 1.9 });
+  if (mark(c, 'house/over')) OVER.forEach((legs, i) => {
+    // From the end of the round where nobody is looking, and if they look everywhere, out of the fog behind it.
+    const from = unseen(c, [...legs, house(i ? 2 : -1, 0, 62), house(i ? 2 : -1, 0, -62)]), k0 = Math.max(0, legs.indexOf(from)), route = [...legs.slice(k0), ...legs.slice(0, k0)];
+    if (!legs.includes(from)) route.unshift(from);
+    launch(c, 'over' + i, route[0], Math.atan2(route[0][0] - route[1][0], route[0][2] - route[1][2]), ['lantern', 'lantern'], 'work');
+    c.act({ patrol: 'over' + i, route: [...route.slice(1), ...(legs.includes(from) ? [route[0]] : [])], speed: legs.includes(from) ? 1.9 : 3 });
   });
   another(c);
   for (const p of up(c)) {
@@ -158,6 +163,18 @@ export const COIL: Vec3 = house(-1, -3.9, 7);
 export const TRIDENT: Vec3 = house(4.2, -3.5, 10.3);
 /** Where the one sits who knocks. */
 export const SEAT: Vec3 = pocket(2, 0.9, 0.9);
+// The current takes her under the lip of the box, then down the same channel
+// as the players. Come up beside the first plank, clear of the sweep exit.
+const dive: Vec3 = [SEAT[0], SEAT[1] + 0.35, SEAT[2]];
+const drift = [dive, house(-5.5, -2.75, 12), house(-6, -2.75, 14), ...current.points.slice(1, -3), walk(0.5, 2, LAKE - 1.15).at];
+const metres = [0];
+for (let i = 1; i < drift.length; i++) metres.push(metres[i - 1] + away(drift[i - 1], drift[i]));
+const pace = current.speed ?? 12;
+export const SWIM_TIME = 0.8 + metres.at(-1)! / pace;
+/** Ease into the current over the first 1.6 seconds. */
+export function swept(t: number) {
+  return alongCurrent(drift, metres, pace * (t < 1.6 ? t * t / 3.2 : t - 0.8));
+}
 /** Seconds from the open grate until the lake goes with it. */
 const TURNS = 6;
 export function knocks(c: C) {
@@ -202,9 +219,9 @@ function sinks(c: C) {
   v.held = 0;
   v.position = [v.position[0], -900, v.position[2]];
 }
-/** Everybody goes with it, wherever he is by now. */
+/** Everybody goes with it, wherever he is by now. And those overhead take to their oars, away from it: nobody jumps out of a boat into this. */
 function out(c: C) {
-  if (mark(c, 'house/current')) { cue(c, 'house/current'); for (const i of [0, 1]) c.act({ group: 'over' + i, pose: 'flee' }); }
+  if (mark(c, 'house/current')) { cue(c, 'house/current'); c.act({ group: 'over1', pose: 'spectate' }); c.act({ patrol: 'over1', route: [house(3, 0, -62)], speed: 6 }); }
   const every = since(c, 'house/current') < 6 ? 20 : 45;
   // It comes 0.4 s after it is called, and by then a swimmer is a metre and a half further on. Whoever has come up before it is taken as well.
   if (c.tick % every === 0) for (const p of up(c)) if (p.vehicle === null && !p.stunt && (p.swimming || p.under) && flat(p.position, areas.theatre.center) < 45) c.act({ sweep: 'current', near: p.position.map((v, i) => v + p.velocity[i] * 0.4) as Vec3, radius: 3 });
@@ -212,11 +229,17 @@ function out(c: C) {
 /** Whoever sits in a box while the others are already somewhere else is not left there. */
 export function forgotten(c: C) { if (c.tick % 60 === 0) for (const p of up(c)) if (boxOf(p) >= 0) c.act({ sweep: 'current', near: [...p.position], radius: 1.5 }); }
 
-/** The next air, or what lies on the stage. For whoever leaves by boat after all, the narrows. */
+/** The marker is shared. One driver must not call the swimmers back to the boat. */
 export function wayDown(c: C): Vec3 {
-  const k = c.counters, lead = up(c)[0], been = (i: number) => c.players.some((p) => k[`air/${p.id}/${i}`] !== undefined);
-  if (k['house/current'] !== undefined || lead?.stunt) return [WALK_WAY[0][0], LAKE + 0.4, WALK_WAY[0][1]];
-  if (lead && lead.vehicle !== null) return byWater(c, flat(lead.position, areas.bend.center) < flat(lead.position, areas.spring.center) ? areas.bend.center : areas.spring.center);
-  if (k['house/found'] !== undefined) return k['say/iron'] !== undefined && k.trident === undefined ? TRIDENT : pocket(2);
+  const k = c.counters, crew = up(c), lead = crew[0];
+  if (k['house/current'] !== undefined) return [WALK_WAY[0][0], LAKE + 0.4, WALK_WAY[0][1]];
+  // The iron can be found before her. Otherwise give her time to speak, but never require the line.
+  if (k.trident !== undefined) return pocket(2);
+  if (k['house/found'] !== undefined) return k['say/iron'] !== undefined || since(c, 'house/found') >= 60 ? TRIDENT : pocket(2);
+  // After a minute skip the optional air stops, even if everybody climbed back aboard.
+  if (since(c, 'knocks') >= 60) return pocket(2);
+  if (lead && crew.every((p) => p.vehicle !== null) && k['dived/down'] === undefined)
+    return byWater(c, flat(lead.position, areas.bend.center) < flat(lead.position, areas.spring.center) ? areas.bend.center : areas.spring.center);
+  const been = (i: number) => c.players.some((p) => k[`air/${p.id}/${i}`] !== undefined);
   return pocket(been(1) ? 2 : been(0) ? 1 : 0);
 }

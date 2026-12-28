@@ -32,8 +32,56 @@ export function follow(c: C, key: string, way: Vec3[]): Vec3 {
 export const wayUp = (c: C) => follow(c, 'up', UP);
 export const wayDown = (c: C): Vec3 => (c.counters['door/open'] !== undefined ? areas.bench.center : follow(c, 'down', DOWN));
 
+const SHOULDER = 0.75, /** Seconds until the door is down and the way through it is known. */ LIES = 1.2;
+/**
+ * Whoever goes along stops one pace from the same player, by the same way, and so all of them stood in one spot. Each keeps a shoulder's
+ * width from the next, and makes room for the player.
+ */
+export function apart(c: C) {
+  const { s, world } = host(c), all = s.people, moves = (k: number) => all[k].mode === 'follow' && !s.climbs.has(all[k].id);
+  const aside = (at: Vec3, x: number, z: number) => {
+    const to: Vec3 = [at[0] + x, 0, at[2] + z];
+    to[1] = world.groundHeight(to[0], to[2], at[1] + 0.4);
+    if (Math.abs(to[1] - at[1]) < 0.4 && !world.blocked(...to, 0.25, 1.6)) [at[0], at[1], at[2]] = to;
+  };
+  for (let i = 0; i < all.length; i++) {
+    if (!moves(i)) continue;
+    const at = all[i].position, others = [...all.flatMap((h, j) => (j !== i && h.mode !== 'carry' ? [{ to: h.position, share: moves(j) ? 0.5 : 1 }] : [])), ...c.players.flatMap((q) => (q.health > 0 ? [{ to: q.position, share: 1 }] : []))];
+    for (const { to, share } of others) {
+      const x = at[0] - to[0], z = at[2] - to[2], far = Math.hypot(x, z);
+      if (far >= SHOULDER || Math.abs(at[1] - to[1]) > 1) continue;
+      const by = Math.min(0.06, (SHOULDER - far) * share), turn = far > 0.02 ? Math.atan2(z, x) : i * 2.4;
+      aside(at, Math.cos(turn) * by, Math.sin(turn) * by);
+    }
+  }
+}
+
+/** One after the other through that door as soon as it lies, and each to a place of his own on the steps. Never west of the middle: the way there leads under them. */
+function leave(c: C) {
+  const t = since(c, 'door/open');
+  if (c.id !== 'door' || t < LIES || t >= 6) return;
+  // From the far end of the lobby a reader has several metres on the
+  // lookout by the door. Sending them in seat order let him run through
+  // the column, then share a step with a reader all the way down.
+  const group = ['reader/0', 'reader/1', 'reader/2', 'reader/3', 'tally'];
+  const waiting = group.filter((id) => c.counters['leaves/' + id] === undefined);
+  const k = group.length - waiting.length;
+  if (!waiting.length || t < LIES + k * 0.4) return;
+  const [u, , v] = areas.exit.center;
+  let first = '', nearest = Infinity;
+  for (const id of waiting) {
+    const h = c.person(id);
+    if (!h) continue;
+    const d = Math.hypot(h.position[0] - u, h.position[2] - v);
+    if (d < nearest) { nearest = d; first = id; }
+  }
+  const [x, y, z] = areas.steps.center;
+  if (first && mark(c, 'leaves/' + first)) c.act({ person: first, to: [x + 1.3 * (k % 3), y, z + 1.4 * (k > 2 ? 1 : 0)], pace: 'run' });
+}
 /** Push until alarm sounds. It works from both sides, in every act. */
 export function door(c: C) {
+  apart(c);
+  leave(c);
   const { counters } = c, g = host(c), base = g.world.panelBase(DOOR), gone = base !== undefined && g.world.hp[base] <= 0;
   const pushed = c.used('exit') || c.used('breakIn');
   if (gone && mark(c, 'door/open') && !c.used('cable') && counters.pushed === undefined) ring(c, 'door');
@@ -67,10 +115,12 @@ function open(c: C) {
   if (!mark(c, 'door/open')) return;
   c.act({ collapse: DOOR, panels: [0] });
   for (const id of ['exit', 'breakIn', 'switch', 'cable', ...barProps.map((p) => p.id)]) c.act({ setProp: id, active: false });
+  // The last column is already on its way. The alarm must not keep
+  // raising fresh waves behind the readers all the way down the steps.
+  if (c.id === 'door') c.act({ director: 'no waves' });
   c.act({ signal: 'door/opens' });
   if (c.counters.pushed !== undefined) c.act(lines.open);
   // They do not wait for whoever is still fighting. The door is open, and they have waited for a week.
-  if (c.id === 'door') for (const id of ['reader/0', 'reader/1', 'reader/2', 'reader/3', 'tally']) if (c.person(id)) c.act({ person: id, to: areas.steps.center, pace: 'run' });
 }
 
 /** Four people who have been reading the tax code aloud for a week. */

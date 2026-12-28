@@ -1,3 +1,4 @@
+import { hole, warnedStone } from './siege.ts';
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { hurt, launch, wound } from '../../../src/sim/combat.ts';
@@ -71,18 +72,18 @@ export function occupied(c: C, n: number) {
     return x > a && x < X && y > b && y < Y;
   });
 }
-/** Nobody falls out of the sky. Whoever of theirs is still up there is gone before it goes. */
+/** The collapsing floor takes the men on it with it. Use the normal crush and fall so they leave bodies and dropped equipment. */
 function clear(c: C, n: number) {
-  const g = host(c), v = g.s.army.view, gone: number[] = [];
+  const g = host(c), gone: number[] = [];
   eachSoldier(c, (i, x, y, z) => {
     if (storey(y) < from[n] || clearance(x, z) > 1) return;
     if (n < 2) {
       const [a, b] = inTower(x, z), q = CORNERS[n];
       if (a < q[0] || a > q[2] || b < q[1] || b > q[3]) return;
     }
-    gone.push(v.id[i]);
+    gone.push(i);
   });
-  for (const id of gone) c.retire(id);
+  for (const i of gone) wound(g, i, 400, [0, -6, 0], 'crush');
 }
 /** A stone from one of their engines that is really in the air, and lands there after `seconds`. */
 export function hurl(c: C, engine: 'engineWest' | 'engineSouth' | 'engineHill', to: Vec3, seconds: number, radius = 0, damage = 0) {
@@ -137,10 +138,9 @@ export function follow(c: C) {
   if ((highest(c) < 11 || (c.used('radio') ? !talks : c.tick > 30 * 95)) && fell(c, 0) && since(c, 'fell/0') > 14) strike(c, 1);
   // The crown is hit once more while they are on it, and holds.
   if (highest(c) >= 11 && fell(c, 1) && since(c, 'fell/1') > 30 && mark(c, 'crown/hit')) {
-    c.act({ signal: 'stone/loose' });
-    hurl(c, 'engineWest', hits[2], FLIGHT);
+    warnedStone(c, hits[2], 'engineWest');
   }
-  if (since(c, 'crown/hit') > FLIGHT && mark(c, 'crown/holds')) c.act({ signal: 'stone/hit' });
+  if (since(c, 'crown/hit') >= FLIGHT && mark(c, 'crown/holds')) hole(c, hits[2]);
   for (let n = 2; n < 6; n++) {
     if (fell(c, n)) continue;
     // Nine and ten lean over with eight. What is left of them waits for that.
@@ -168,9 +168,13 @@ export function finale(c: C, at: number) {
 
 // ---- Whoever stands still
 const STILL = 40;
-/** The next stone comes down beside him. A window wall goes, wind comes in, papers fly. It costs nothing but nerve. */
+/** The next stone comes down beside him: he hears it, sees it come and is shouted at, and then a window wall goes, wind comes in, papers fly. It costs nothing but nerve. */
 export function linger(c: C) {
   const n = c.counters;
+  if (since(c, 'beside/from') >= FLIGHT) {
+    delete n['beside/from'];
+    besides(c, [n['beside/x'], n['beside/y'], n['beside/z']], n['beside/level']);
+  }
   for (const p of c.players) {
     const k = 'still/' + p.id, [x, y, z] = p.position;
     const moved = n[k + '/x'] === undefined || Math.hypot(x - n[k + '/x'], z - n[k + '/z']) > 5 || Math.abs(y - n[k + '/y']) > 2.5;
@@ -184,10 +188,14 @@ export function linger(c: C) {
     const level = storey(y);
     if (c.tick - n[k] < STILL * 30 || clearance(x, z) > 0 || level > 11 || level < 2) continue;
     n[k] = c.tick;
-    besides(c, p.position, level);
+    if (n['beside/from'] !== undefined) continue;
+    const [window] = windows(c, p.position), at = window?.at ?? p.position, away = (e: 'engineWest' | 'engineSouth' | 'engineHill') => Math.hypot(areas[e].center[0] - at[0], areas[e].center[2] - at[2]);
+    Object.assign(n, { 'beside/from': c.tick, 'beside/x': x, 'beside/y': y, 'beside/z': z, 'beside/level': level });
+    warnedStone(c, at, (['engineWest', 'engineSouth', 'engineHill'] as const).reduce((a, b) => (away(b) < away(a) ? b : a)));
   }
 }
-function besides(c: C, [x, y, z]: Vec3, level: number) {
+/** The window panes beside a place, the nearest first. */
+function windows(c: C, [x, y, z]: Vec3) {
   const g = host(c), w = g.world, near: { id: number; at: Vec3; d: number }[] = [];
   for (const q of w.boxes) {
     if (q.b !== building || q.panel.kind !== 'window' || !(w.hp[q.owner] > 0)) continue;
@@ -195,8 +203,10 @@ function besides(c: C, [x, y, z]: Vec3, level: number) {
     if (at[1] < y - 0.5 || at[1] > y + 4) continue;
     near.push({ id: q.id, at, d: Math.hypot(at[0] - x, at[2] - z) });
   }
-  near.sort((a, b) => a.d - b.d);
-  c.act({ signal: 'stone/loose' });
+  return near.sort((a, b) => a.d - b.d);
+}
+function besides(c: C, at: Vec3, level: number) {
+  const near = windows(c, at);
   c.act({ signal: 'stone/hit' });
   c.act({ signal: 'stone/beside' });
   c.counters['beside'] = c.tick;

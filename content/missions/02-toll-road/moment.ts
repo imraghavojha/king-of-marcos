@@ -1,5 +1,5 @@
 import { toLocal } from '../../../src/shared/course.ts';
-import { start as onLine } from '../../../src/shared/stunts.ts';
+import { HANG, OFF, start as onLine } from '../../../src/shared/stunts.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { newMotion } from '../../../src/shared/movement.ts';
 import type { Big, MissionContext, Spot } from '../../../src/sim/mission.ts';
@@ -111,7 +111,9 @@ export const wayOut = (c: C): Vec3 | null => (!c.big || c.big === 'over' ? null 
 /** Whoever is on foot belongs in the truck. */
 function standing(c: C): Vec3 | null {
   const car = c.counters['deck/car'];
-  return car === undefined || c.players.some((p) => p.vehicle === car) ? null : [...host(c).s.vehicles[car].position];
+  // The first rider must not send the walkers onto the falling trestle.
+  if (!c.players.some((p) => p.health > 0 && p.vehicle === null)) return null;
+  return car === undefined ? [STUCK, TOP, Z] : [...host(c).s.vehicles[car].position];
 }
 /** Who goes down with the trestle falls nine metres. The engine forgets that for a man who is stunned, and stuns him again on every slope he lies on. */
 export function fell(c: C) {
@@ -174,6 +176,7 @@ function hold(c: C, p: PlayerState, id: 'cab' | 'slab', u: number) {
   const g = host(c), k = g.world.course!, on = line(id);
   if (p.vehicle !== null) exit(g, p);
   p.motion = newMotion();
+  delete p.floored;
   p.velocity = [0, 0, 0];
   p.stance = 'mantle';
   onLine(p, k, 'climb', on, u, k.line(on).out);
@@ -185,9 +188,29 @@ function reach(c: C, p: PlayerState, x: number) {
   const taken = new Set(c.players.filter((q) => q !== p && hanging(q)).map((q) => q.stunt!.on)), free = course.edges!.map((e, i) => ({ i, x: e.a[0] + REACH / 2 })).filter((e) => !taken.has(e.i));
   // Alone there is always a hand.
   const best = free.sort((a, b) => Math.abs(a.x - x) + (a.i > 1 ? 1.5 : 0) - Math.abs(b.x - x) - (b.i > 1 ? 1.5 : 0))[0];
-  p.stunt = { kind: 'hang', on: best.i, u: Math.max(0.4, Math.min(REACH - 0.4, x - best.x + REACH / 2)), t: 0, n: 0, face: -QUARTER };
+  // The bars that spring up may have knocked him over on his way down. On his back he would be let go of again in every tick, and only sink.
+  delete p.floored;
+  const u = Math.max(0.4, Math.min(REACH - 0.4, x - best.x + REACH / 2));
+  // The slab may still be well below the players holding the rim. A hang
+  // begins within arm's reach. From further down, spring off the slab first.
+  const rise = TOP - HANG - p.position[1];
+  const distance = Math.hypot(LIP - OFF - p.position[0], rise, Z - course.edges![best.i].a[0] - u - p.position[2]);
+  const ticks = rise > 0.12 ? Math.max(12, Math.min(26, Math.ceil(distance * 6))) : 0;
+  p.stunt = { kind: ticks ? 'leap' : 'hang', on: best.i, u, t: 0, n: ticks, face: -QUARTER };
   p.velocity = [0, 0, 0];
   p.stance = 'mantle';
+}
+/** A second catch may be metres from the first. Let the arms take the
+ * weight at this handhold before starting the timed pull from it. */
+function pull(c: C, p: PlayerState) {
+  const s = p.stunt!;
+  // Finish the leap first. A companion holding him handles the lift in heave.ts.
+  if (s.kind !== 'hang') return;
+  const e = host(c).world.course!.edge(s.on);
+  const x = e.a[0] + e.tx * s.u + e.ox * OFF, z = e.a[2] + e.tz * s.u + e.oz * OFF;
+  const y = e.a[1] + e.ty * s.u - HANG;
+  if (Math.hypot(p.position[0] - x, p.position[1] - y, p.position[2] - z) < 0.12)
+    p.stunt = { ...s, kind: 'pull', t: 0, n: 30 };
 }
 export function moment(c: C) {
   const now = c.big;
@@ -236,16 +259,17 @@ export function moment(c: C) {
     if (hanging(p)) mark(c, 'hung/' + p.id);
     // Hand over hand is one thing, jumping about below the edge another: he lands where he was. And nobody hangs there for ever.
     if (s && (hanging(p) || s.kind === 'leap') && landed && since(c, 'hung/' + p.id) > 5.5 && !['pull', 'lift'].includes(s.kind)) {
-      if (s.kind === 'leap') reach(c, p, local(c, p.position)[0]);
-      p.stunt = { ...p.stunt!, kind: 'pull', t: 0, n: 18 };
+      pull(c, p);
       continue;
     }
-    if (s?.kind === 'leap' && counters['hung/' + p.id] !== undefined) reach(c, p, local(c, p.position)[0]);
     // Two on one hand would be passed to and fro between them.
-    if (hanging(p) && crew.some((q) => q.id < p.id && hanging(q) && q.stunt!.on === p.stunt!.on)) reach(c, p, local(c, p.position)[0]);
+    if ((s?.kind === 'hang' || s?.kind === 'held') && crew.some((q) => q !== p && hanging(q) && q.stunt!.on === s.on && (q.id < p.id || q.stunt!.kind === 'pull' || q.stunt!.kind === 'lift'))) reach(c, p, local(c, p.position)[0]);
     if (p.stunt && p.stunt.kind !== 'skid' || lifted(p) || p.position[0] > LIP + 0.5) continue;
     // Let go, or thrown off.
-    if (order >= step('truck')) reach(c, p, i % 2 ? 1 : -1);
+    // After reaching the rim, a slip is another catch, not a return all
+    // the way to the climbing line on the slab.
+    if (counters['hung/' + p.id] !== undefined) reach(c, p, Z - p.position[2]);
+    else if (order >= step('truck')) reach(c, p, i % 2 ? 1 : -1);
     // Where he was, and a hand's breadth higher: whoever hammers on the jump key gets up as well.
     else hold(c, p, 'slab', Math.min(3.9, Math.max(0.4 + i * 0.7, (counters['up/' + p.id] ?? 0) + 0.15)));
   }
@@ -267,9 +291,8 @@ export function afterwards(c: C) {
     if (!s || !['hang', 'held', 'leap'].includes(s.kind) || p.position[0] > LIP + 1 || Math.abs(p.position[2] - Z) > 6) { if (!s) delete c.counters[key]; continue; }
     c.counters[key] ??= c.tick;
     if (since(c, key) < 4) continue;
-    if (s.kind === 'leap') reach(c, p, local(c, p.position)[0]);
-    p.stunt = { ...p.stunt!, kind: 'pull', t: 0, n: 18 };
-    delete c.counters[key];
+    pull(c, p);
+    if (p.stunt?.kind === 'pull') delete c.counters[key];
   }
   if (mark(c, 'deck/home')) for (const id of ['walt', 'teo']) if (c.person(id)) c.act({ person: id, to: 'court', pace: 'run' });
 }

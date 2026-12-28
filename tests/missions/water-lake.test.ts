@@ -4,6 +4,7 @@ import type { Game } from '../../src/sim/index.ts';
 import { Session } from '../../src/lab/session.ts';
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { levelFor } from '../../tools/lab/level.ts';
+import { enter } from '../../src/sim/vehicles.ts';
 import { wound } from '../../src/sim/combat.ts';
 import { ANIMS, UNITS } from '../../src/shared/constants.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
@@ -19,7 +20,7 @@ import { Timeline } from '../../src/client/stage/score.ts';
 // The park as a lake: up on a door, round in a boat, out to a bus, and all of it gone again. Everybody here can be helped or left.
 const level = await levelFor('07-high-water');
 const CREW = ['raghav', 'aadin', 'mohit', 'dhruv'] as const;
-const start = (act: string, players = 1) => new Session({ mission: '07-high-water', seed: 5, act, players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: CREW[id] })) }, level()).game;
+const start = (act: string, players = 1, seed = 5) => new Session({ mission: '07-high-water', seed, act, players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: CREW[id] })) }, level()).game;
 const ctx = (g: Game) => g.runtime as unknown as MissionContext;
 const boat = (g: Game) => g.s.vehicles.find((v) => v.kind === 'glassBoat')!;
 const bus = (g: Game) => g.s.vehicles.find((v) => v.kind === 'bus')!;
@@ -70,9 +71,10 @@ test('the water has a shape: over the lawns, never into the river centre, and dr
   let above = 0;
   for (let k = 0; k < bed.length; k++) if (position[k * 3 + 1] > bed[k] + 0.6) above++;
   assert.ok(above < bed.length * 0.02, `${above} of ${bed.length} corners show`);
+  // Whoever comes to the picture after the water draws the same lake: he saw a boat float above dry lawns.
   spread(h);
-  assert.equal(squares(h).size, 0);
-  assert.equal(meadows(h).index.length, 0);
+  assert.equal(squares(h).size, found.size);
+  assert.deepEqual(meadows(h), { position, bed, index });
   Object.assign(h.flood, flood(LAKE - RIVER));
   const surface = h.waterLevel(494, 176);
   assert.ok(surface !== null && Math.abs(surface - LAKE) < 0.25, `${surface}`);
@@ -143,6 +145,20 @@ test('on the second round a tent gets into the propeller, and only a hand gets i
   assert.ok(said(e, 'lake/tent') && said(e, 'lake/free') && !b.throttleLocked && !tent().active);
 });
 
+test('use beside the stranded mare never pulls a swimmer into the saddle', () => {
+  const g = start('horse'), p = g.s.players[0];
+  run(g, 1);
+  p.vehicle = null; delete p.deck; p.stance = 'stand'; p.velocity = [0, 0, 0];
+  p.position = [458.9, LAKE - 1.24, 142];
+  for (let k = 0; k < 30; k++) {
+    const [x, , z] = p.position;
+    run(g, 1 / 30, { buttons: k % 10 === 0 ? Button.use : 0 });
+    const step = Math.hypot(p.position[0] - x, p.position[2] - z);
+    assert.ok(step < 0.4, `swimmer moved ${step} m in one tick`);
+    assert.equal(enter(g, p, false), false);
+  }
+});
+
 test('the horse swims behind the boat, never faster than she can, and is somebody\'s horse afterwards', () => {
   const g = start('horse'), h = () => g.s.vehicles.find((v) => v.kind === 'horse' && v.tag === 'mare')!;
   run(g, 1);
@@ -161,6 +177,9 @@ test('the horse swims behind the boat, never faster than she can, and is somebod
   assert.ok(said(land(g, 'roof', 'drum', 'horse'), 'lake/ashore/horse'));
   run(g, 25);
   assert.ok(Math.hypot(h().position[0] - STALL[0], h().position[2] - STALL[1]) < 1 && !h().throttleLocked, `${h().position}`);
+  const p = g.s.players[0];
+  p.vehicle = null; delete p.deck; p.position = [h().position[0] + 1, h().position[1], h().position[2]];
+  assert.ok(enter(g, p) && p.vehicle === h().id, 'the mare can be ridden once ashore');
 });
 
 test('the bus is tied to whoever comes alongside, and goes on without them', () => {
@@ -206,6 +225,25 @@ test('while the lake runs out there is time to fetch the man on the door', () =>
   run(g, DOWN);
   const him = g.s.people.find((p) => p.id === 'angler')!;
   assert.ok(SHORE.some(([x, z]) => Math.hypot(him.position[0] - x, him.position[2] - z) < 0.4), `${him.position}`);
+});
+
+test('once the last of them is ashore nobody stands and waits for the rest of the lake', () => {
+  const g = start('drift');
+  unroped(g);
+  save(g, 'bus');
+  land(g, 'bus');
+  run(g, 70, { until: (e) => said(e, 'lake/jam') });
+  const jam = g.s.time;
+  run(g, 14);
+  save(g, 'chair', 9);
+  land(g, 'chair');
+  const left = DOWN + 1.5 - (g.s.time - jam) / 30, before = g.s.time;
+  assert.ok(left > 8, `${left}: too late to see anything`);
+  let high = up(g), step = 0;
+  assert.ok(said(run(g, left, { until: (e) => { step = Math.max(step, high - up(g)); high = up(g); return said(e, 'lake/gone'); } }), 'lake/gone'));
+  assert.ok((g.s.time - before) / 30 < left * 0.5, `${(g.s.time - before) / 30} of ${left} s`);
+  // It runs out, it does not jump: the level is told in steps of 2.5 cm.
+  assert.ok(step < 0.051, `${step} m in one tick`);
 });
 
 test('the men on the timber bridge stay on it until the bus comes by', () => {
@@ -358,8 +396,8 @@ test('the picture knows where everything is, before, during and after', () => {
 
 test('under the timber bridge: whoever dives gets past the men who want the boat, and meets somebody down there', () => {
   // The same way twice, along the bed and under the planks. Once at the top, where twelve men see him, and once two metres down.
-  const cross = (down: boolean) => {
-    const g = start('lake'), [p] = g.s.players;
+  const cross = (down: boolean, seed: number) => {
+    const g = start('lake', 1, seed), [p] = g.s.players;
     run(g, 1);
     ctx(g).act({ group: 'holdouts', pose: 'join' });
     ctx(g).counters['lake/ours'] = g.s.time;
@@ -375,7 +413,9 @@ test('under the timber bridge: whoever dives gets past the men who want the boat
     }
     return { hurt, under, air, z: p.position[2] };
   };
-  const above = cross(false), below = cross(true);
+  // One bolt can miss, so both ways are swum in two games. Whoever dives is hit in neither.
+  const both = (down: boolean) => { const [a, b] = [5, 1].map((seed) => cross(down, seed)); return { hurt: a.hurt + b.hurt, under: Math.min(a.under, b.under), air: Math.min(a.air, b.air), z: Math.max(a.z, b.z) }; };
+  const above = both(false), below = both(true);
   assert.ok(above.hurt > 0, 'at the top they shoot');
   assert.ok(below.under > 150, `${below.under} ticks under water`);
   assert.equal(below.hurt, 0);

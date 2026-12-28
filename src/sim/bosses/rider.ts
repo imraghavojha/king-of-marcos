@@ -1,7 +1,9 @@
+import { fits } from '../horse.ts';
+import type { Car } from '../state.ts';
 import type { Vec3 } from '../../shared/types.ts';
 import { body, CHANGE, flat, TELL, wrap, type Blow, type Body, type C, type Def } from './basis.ts';
 import { more } from './way.ts';
-import { charge, clear, frights, mounts, pass, rearing, rears, riding, thrown, type Fright, type Pass } from './ride.ts';
+import { charge, clear, frights, mounts, offSaddle, pass, rearing, rears, riding, thrown, type Fright, type Pass } from './ride.ts';
 import { beside, company, door, leave, loose, mouths, refuge, riders, stands, type Pen } from './works.ts';
 import { fit, stretch } from '../../shared/stride.ts';
 import { gait } from '../../shared/gait.ts';
@@ -224,13 +226,19 @@ function house(b: Body, l: Country) {
   if (!on) {
     if (riding(b) || (!inside && b.since('inAt') > 90)) return field(b, l);
     const at = b.at, last = way.length - 1, back = flat(at, way[last]) < flat(at, way[0]), first = way[back ? last : 0];
+    // Allow a long ride round the building, but not a whole ride spent under a missing floor.
+    const left = Math.hypot(flat(at, first), at[1] - first[1]);
+    if (!b.has('comes') || left < b.get('doorLeft', Infinity) - 0.5) {
+      b.set('doorLeft', left);
+      b.mark('doorProgress');
+    }
     if (!b.has('comes')) b.mark('comes'), b.say('comes');
     if (b.go(first, 8.5, 2)) {
       b.del('comes');
       b.set('leg/n', back ? last - 1 : 1);
       b.set('leg/by', back ? -1 : 1);
       b.say('inside');
-    } else if (b.since('comes') > stretch(1500)) {
+    } else if (b.since('doorProgress') > 300 || b.since('comes') > stretch(1500)) {
       // There is no way to the door today. Then he waits outside, and the dogs go.
       b.del('comes');
       b.mark('outAt');
@@ -274,11 +282,26 @@ function house(b: Body, l: Country) {
   rears(b);
 }
 
+/** At the whistle she turns before coming forward. Even a turn in place
+ * can put her head through a plank while the saddle is still clear. */
+export function comeBack(g: Body['g'], h: Car, at: Vec3) {
+  const [X, Y, Z] = h.position, dx = at[0] - X, dz = at[2] - Z;
+  const turn = wrap(Math.atan2(-dx, -dz) - h.yaw), yaw = h.yaw + Math.max(-0.12, Math.min(0.12, turn));
+  const k = Math.abs(turn) > 0.12 ? 0 : Math.min(1, fit(5) / 30 / Math.hypot(dx, dz));
+  const x = X + dx * k, z = Z + dz * k, y = g.world.groundHeight(x, z, Y + 0.6);
+  if (g.world.blocked(x, y, z, 0.42, 1.5, true) || !fits(g.world, x, y, z, yaw, true, h)) return false;
+  h.yaw = yaw;
+  h.rotation = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)];
+  h.position = [x, y, z];
+  return true;
+}
+
 function foot(b: Body, l: Country) {
   const { g, c } = b, tag = l.tag ?? TAG, horse = c.vehicle(tag), at = b.at;
   const taken = !!horse?.occupants.length, gone = !horse || horse.health <= 0 || horse.held !== undefined;
   if (b.blow()) return;
   if (b.open) {
+    offSaddle(b, horse);
     b.act(b.since('thrownAt') < 40 ? 'knockdown' : 'getUp', Math.min(0.99, b.since('thrownAt') / 75));
     return;
   }
@@ -297,6 +320,15 @@ function foot(b: Body, l: Country) {
     } else {
       const h = horse!, d = flat(h.position, at);
       if (d < 1.8) {
+        // He crosses the last strides as well. Never snap across a gap or a wall.
+        if (d > 0.19) {
+          b.turn(h.position, 5);
+          if (!b.step(h.position, 4.5, true, h) && b.since('whistle') > stretch(300)) {
+            b.set('calling', 0);
+            b.say('ignored');
+          }
+          return;
+        }
         // Up again, and with everything he has lost so far.
         mounts(b, h);
         b.del('pen');
@@ -306,11 +338,7 @@ function foot(b: Body, l: Country) {
         b.mark('outAt');
         return b.enter(0);
       }
-      const dx = at[0] - h.position[0], dz = at[2] - h.position[2], k = Math.min(1, fit(5) / 30 / d), x = h.position[0] + dx * k, z = h.position[2] + dz * k, y = g.world.groundHeight(x, z, h.position[1] + 0.6);
-      h.yaw = Math.atan2(-dx, -dz);
-      h.rotation = [0, Math.sin(h.yaw / 2), 0, Math.cos(h.yaw / 2)];
-      if (!g.world.blocked(x, y, z, 0.42, 1.5, true)) h.position = [x, y, z];
-      else if (b.since('whistle') > stretch(300)) {
+      if (!comeBack(g, h, at) && b.since('whistle') > stretch(300)) {
         b.set('calling', 0);
         b.say('ignored');
       }

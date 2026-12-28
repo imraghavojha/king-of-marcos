@@ -2,10 +2,10 @@ import type { MissionContext, Spawn } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { heroId, setPanels } from '../../../src/shared/city-load.ts';
 import { launch, wound } from '../../../src/sim/combat.ts';
-import { anim } from '../../../src/sim/state.ts';
+import { anim, unit } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, bays, FIRES, HILL_FROM, THEIRS, towerWays } from './places.ts';
-import { calls, drop, hush, ladders, most, send } from './ladders.ts';
+import { areas, bays, BRIDGES, DARK, FIRES, HILL_FROM, THEIRS, towerLong, towerSpeed, towerTurn, towerWays } from './places.ts';
+import { calls, clings, lands, lastLadders, drop, fighting, hush, ladders, most, pane, send, unseen } from './ladders.ts';
 import { lines } from './lines.ts';
 
 // The siege. It runs every tick and reads the world. All memory is in the saved counters, so any moment can be restarted.
@@ -72,10 +72,16 @@ function wave(c: C) {
   // The front first. Then every other time round one end of the buildings.
   const from = n % 2 ? (n % 4 === 1 ? 'flankNorth' : 'flankSouth') : 'field1';
   const [x, y, z] = areas[from].center, crew = c.players.length;
-  const count = Math.min(most(c) - c.alive('assault'), Math.round(units.length * (0.7 + 0.5 * (crew - 1))));
+  const count = Math.min(most(c) - fighting(c), Math.round(units.length * (0.7 + 0.5 * (crew - 1))));
+  // Those of the front run out of the strip nobody can see into, three abreast.
+  const [[ax, ay, az], [bx, , bz]] = DARK, l = Math.hypot(bx - ax, bz - az), u = (bx - ax) / l, w = (bz - az) / l;
+  const at = (i: number): Vec3 => {
+    const row = Math.floor(i / (n % 2 ? 4 : 3)), side = ((i % 3) - 1) * 1.8, back = 3 - row * 1.9 + (i % 3) * 0.3;
+    return n % 2 ? [x + (n % 3) * 1.3 + row * 1.9 + (i % 3) * 0.25, y, z - 3.4 + (i % 4) * 2.1 + (n % 5) * 0.35] : [ax + u * back - w * side, ay, az + w * back + u * side];
+  };
   for (let i = 0; i < count; i++) {
-    const row = Math.floor(i / 4), unit = units[i % units.length];
-    men(c, crew > 2 && unit === 'levy' ? (i % 2 ? 'manAtArms' : 'knight') : unit, [x + (n % 2 ? (n % 3) * 1.3 : 12) + row * 1.9 + (i % 3) * 0.25, y, z - 3.4 + (i % 4) * 2.1 + (n % 5) * 0.35], 'assault', 1, { fixed: true });
+    const unit = units[i % units.length];
+    men(c, crew > 2 && unit === 'levy' ? (i % 2 ? 'manAtArms' : 'knight') : unit, at(i), 'assault', 1, { fixed: true });
   }
   c.act({ signal: 'assault/' + (from === 'field1' ? 'front' : from === 'flankNorth' ? 'north' : 'south') });
   mark(c, 'wave/' + n);
@@ -128,29 +134,47 @@ function towers(c: C) {
       mark(c, name + '/burns');
       mark(c, name + '/down');
       if (a.hp[i] > 0) wound(g, i, a.hp[i], [4, -2, 0], 'crush');
+      c.act({ piece: 'wagon' + k, do: 'remove' });
+      c.act({ piece: 'axle' + k, do: 'remove' });
       c.act({ signal: name + '/falls' });
       return;
     }
     // Not once the white light is there: it burned beside the gate, and a flame before the lens hid everything for two seconds.
     if (burnt >= 0 && !c.big) for (const j of [0, 1, 2]) burn(c, [v.x[i] + (j - 1) * 1.3, v.y[i] + 2.2 + j * 3.2, v.z[i] + (j % 2) * 1.6 - 0.8], 1.6 + Math.min(1.2, burnt * 0.4));
     const total = long(way);
-    let d = (counters[name] ??= -k * 5);
-    if (burnt < 0 && d < total && c.tick >= (counters[name + '/stops'] ?? 0)) counters[name] = d += 1.35 / 30;
+    let d = (counters[name] ??= total - towerLong[k]);
+    const rolling = burnt < 0 && d < total && c.tick >= (counters[name + '/stops'] ?? 0);
+    // The first step below already advances one tick. Hold the same pose through a stop.
+    const course = g.world.course!, axle = course.piece('axle' + k);
+    if (d < total) {
+      if (!course.state.starts[axle]) course.state.starts[axle] = c.tick - 1;
+      if (!rolling) course.state.starts[axle]++;
+    }
+    if (rolling) counters[name] = d += towerSpeed / 30;
     let rest = Math.max(0, d), n = 1;
     while (n < way.length - 1 && rest > flat(way[n - 1], way[n])) rest -= flat(way[n - 1], way[n++]);
     const from = way[n - 1], to = way[n], t = Math.min(1, rest / flat(from, to));
     v.x[i] = from[0] + (to[0] - from[0]) * t;
     v.z[i] = from[2] + (to[2] - from[2]) * t;
-    v.y[i] = g.world.groundHeight(v.x[i], v.z[i], from[1] + (to[1] - from[1]) * t + 1);
-    v.yaw[i] = Math.atan2(from[0] - to[0], from[2] - to[2]);
+    // Its wheels climb a kerb, half a second for the highest.
+    const ground = g.world.groundHeight(v.x[i], v.z[i], from[1] + (to[1] - from[1]) * t + 1);
+    v.y[i] = Math.abs(ground - v.y[i]) < 0.7 ? v.y[i] + Math.max(-0.03, Math.min(0.03, ground - v.y[i])) : ground;
+    // It swings round its bends. Two and a half seconds for the sharpest.
+    const swing = Math.atan2(from[0] - to[0], from[2] - to[2]) - v.yaw[i];
+    // The wheels stop together. Pivoting in place swings a corner through the stakes.
+    if (rolling || d <= 0) v.yaw[i] = d <= 0 || Math.abs(swing) > 1.2 ? v.yaw[i] + swing : v.yaw[i] + Math.max(-towerTurn / 30, Math.min(towerTurn / 30, swing));
     if (d < total || burnt >= 0) return;
     if (mark(c, name + '/here')) {
+      c.act({ piece: 'axle' + k, do: 'remove' });
+      c.act({ piece: 'wagon' + k, do: 'start' });
       c.act({ signal: name + '/bridge' });
       if (!hush(c) && mark(c, 'said/bridge')) c.act(lines.bridge);
     }
     const here = since(c, name + '/here');
+    // The leading boards reach the window before the first man does.
+    if (here >= 1.5 && mark(c, name + '/glass')) pane(c, BRIDGES[k].top, true);
     // Out of the tower, over the bridge, onto the wall. For as long as it does not burn.
-    const count = Math.min(3, most(c) - c.alive('assault'));
+    const count = Math.min(3, most(c) - fighting(c));
     if (c.id === 'wall' && here > 1.6 && c.tick >= (counters[name + '/next'] ?? 0) && count > 0) {
       counters[name + '/next'] = c.tick + (c.players.length > 1 ? 7 : 10) * 30;
       send(c, 4 + k, count);
@@ -195,9 +219,9 @@ function theirWood(c: C) {
   const id = heroId(g.cityIndex, 'quad-grounds'), base = g.world.panelBase(id);
   if (base === undefined) return undefined;
   const panels = setPanels(g.cityIndex, 'quad-grounds', 'wall').filter((p) => g.world.boxes[base + p].panel.surface === 'wood').map((p): [number, number] => [p, g.world.boxes[base + p].panel.center[2]]);
-  // The two handrails on the steps in the middle of the gate.
+  // The two handrails on the steps in the middle of the gate, and the southern one of the stair in the yard: the logs of the gate fly into it. Whoever is thrown that way hung over it on his back and was set on his feet.
   const rails: number[] = [], { boxes } = g.world;
-  for (let i = base; boxes[i]?.b === id && boxes[i].owner === i; i++) { const { kind, center: [x, , z] } = boxes[i].panel; if (kind === 'rail' && Math.hypot(x + 317.8, z - 42.2) < 2) rails.push(i - base); }
+  for (let i = base; boxes[i]?.b === id && boxes[i].owner === i; i++) { const { kind, center: [x, , z] } = boxes[i].panel; if (kind === 'rail' && (Math.hypot(x + 317.8, z - 42.2) < 2 || Math.hypot(x + 323.4, z - 44.1) < 1.5)) rails.push(i - base); }
   return (palisade = { index: g.cityIndex, id, panels, rails });
 }
 /** Their wall stands until it goes. Fire pots burned the walk behind it in the first minute, and with it the only place from which two of the ladders can be reached. */
@@ -206,10 +230,9 @@ function stands(c: C) {
   if (!wood || base === undefined) return;
   for (const [p] of wood.panels) if (world.hp[base + p] > 0) world.hp[base + p] = world.boxes[base + p].panel.health;
 }
-/** From the bay beside the gate outwards, once somebody has lit it. */
+/** The logs and the leaves are pieces of their own, see wall.ts. */
 export function palisadeGoes(c: C) {
   const wood = since(c, 'open') < 8 ? theirWood(c) : undefined;
-  if (wood) rundown(c, wood.id, wood.panels, 'open', 0.1, 42, 0.13);
   // They stood alone in the gap afterwards, between the lens and the hand that reaches down.
   if (wood?.rails.length && mark(c, 'open/rails')) c.act({ collapse: wood.id, panels: wood.rails });
 }
@@ -224,6 +247,22 @@ export function retreat(c: C) {
     out = c.big === 'turns' || c.big === 'look' ? 120 : 58;
   for (let i = 0; i < v.count; i++)
     if (a.hp[i] > 0 && v.pose[i] === FLEEING && !a.boss[i] && !up.some((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < out)) c.retire(v.id[i]);
+}
+/** Volleys from the existing archers in the field, aimed at the tops
+ * of the stakes. A shield or a post can catch them before they arrive. */
+function coverWall(c: C) {
+  const elapsed = c.tick - c.counters['breach/lit'];
+  if (!(elapsed > 0) || elapsed % 54 !== 12) return;
+  const g = host(c), a = g.s.army, v = a.view, round = Math.floor(elapsed / 54);
+  let sent = 0;
+  for (let j = 0; j < v.count && sent < 4; j++) {
+    const i = (j + round * 37) % v.count;
+    if (!(a.hp[i] > 0) || v.unit[i] !== unit.longbowman || !a.groups[a.group[i]]?.startsWith('mass') || v.z[i] < 14 || a.stun[i]) continue;
+    const x = -317.2, z = 46.2 + ((sent * 5 + round * 3) % 11) * 0.54;
+    const from: Vec3 = [v.x[i], v.y[i] + 1.46, v.z[i]], t = Math.hypot(x - from[0], z - from[2]) / 34;
+    launch(g, 'arrow', from, [(x - from[0]) / t, (-3 - from[1]) / t + 4.905 * t, (z - from[2]) / t], true, 5, 9.81, undefined, 0, 100, v.id[i]);
+    sent++;
+  }
 }
 /** Act 1, until the wall is decided. In later acts only what has begun goes on. */
 export function wall(c: C) {
@@ -251,8 +290,13 @@ export function wall(c: C) {
   towers(c);
   rockets(c);
   palisadeGoes(c);
+  clings(c);
+  lands(c);
   if (!mine) {
-    if (mark(c, 'lad/over')) drop(c);
+    if (c.id === 'breach' && (!c.big || c.big === 'light') && counters['lad/over'] === undefined) {
+      lastLadders(c);
+      if (c.big === 'light') coverWall(c);
+    } else if (mark(c, 'lad/over')) drop(c);
     return;
   }
   if (later(c, 'said/lamps', 'lamps', 1.6)) c.act(lines.lamps);
@@ -262,13 +306,14 @@ export function wall(c: C) {
   if (later(c, 'said/gate', 'wave/0', 5)) c.act(lines.gate);
   // One wave when the last one is nearly gone, and not later than half a minute after it.
   const n = counters.waves ?? 0, last = n ? since(c, 'wave/' + (n - 1)) : 99, calm = since(c, 'seen'), breath = calm >= 0 && calm < 9;
-  // First over the palisade, then at the house, until all four stand. Beside the towers only two.
-  const order = counters.towers === undefined ? [2, 0, 3, 1].filter((_, j) => t > 11 + j * 7) : c.players.length > 1 ? [3, 0, 2] : [3, 0];
+  // First over the palisade, then at the house, until all four stand. They have five seconds of their way behind the corner.
+  // Beside the towers only two.
+  const order = counters.towers === undefined ? [2, 0, 3, 1].filter((_, j) => t > 6 + j * 7) : c.players.length > 1 ? [3, 0, 2] : [3, 0];
   ladders(c, !breath ? order : []);
-  if (t > 11 && !breath && last > (c.players.length > 2 ? 9 : 12) && c.alive('assault') <= most(c) - 4) wave(c);
+  if (t > 11 && !breath && last > (c.players.length > 2 ? 9 : 12) && fighting(c) <= most(c) - 4 && (n % 2 || unseen(c, 'wave', () => DARK.concat([[-283.8, -9.6, 14.8]])))) wave(c);
   if (counters.towers === undefined && t > 78) {
     mark(c, 'towers');
-    towerWays.forEach((way, k) => men(c, 'siegeTower', way[0], 'tower' + k, 1, { contingent: 'guild' }));
+    // The scripted route and bridge crew own both towers throughout the assault.
     c.act({ signal: 'towers/roll' });
     c.act({ reward: 'ammo', at: 'rack' });
     c.act({ checkpoint: true });
@@ -288,8 +333,11 @@ export function wall(c: C) {
   if ((burnt && since(c, 'seen') > 9 && [0, 1].every((k) => since(c, 'tower' + k + '/burns') > 6)) || stuck > 55 || since(c, 'towers') > 150) mark(c, 'last');
 }
 /** Where act 1 is to be looked for just now. */
+/** Under the walk behind the wall. The marker leads back out over the beam: straight on to the yard are only posts and boards. */
+const below = ([x, y, z]: Vec3) => y < -5.4 && x > -319.5 && x < -317.4 && z > 46.1 && z < 52.8, OUT_OF_IT: Vec3 = [-318.8, -6.3, 44.2];
 export function atWall(c: C): Vec3 | null {
-  const { counters } = c;
+  const { counters } = c, up = c.players.filter((p) => p.health > 0);
+  if (up.length && up.every((p) => below(p.position))) return OUT_OF_IT;
   // Before the mechanic has spoken there is soup, and people one knows, and nothing to walk to.
   if (counters.lamps === undefined) return counters['said/basket'] === undefined ? null : areas.basket.center;
   if (counters.towers !== undefined && counters['rack/ready'] !== undefined && !c.used('rack') && counters.seen === undefined) return areas.rack.center;

@@ -1,7 +1,7 @@
 // Doors that stand open are only drawn: nobody bumps into one, and bullets go through. The lens must know them, or it stays behind a leaf while the player
 // has long gone through, and the picture is one green surface. So here is every leaf as a thin upright board that nothing but the lens asks for.
 // The fixed ones come from the built houses (tools/city/heroes/arba/leaves.py writes leaves.json, leaves.test.ts compares), the others from the stage of the mission.
-import type { Vec3 } from '../../shared/types.ts';
+import type { SoldierView, Vec3 } from '../../shared/types.ts';
 
 /** Hinge at the floor, the way from there to the lock, width and height. */
 export interface Leaf { x: number; y: number; z: number; ux: number; uz: number; w: number; h: number }
@@ -31,21 +31,33 @@ export const BUILT: readonly (readonly [number, number, number, number, number, 
   [3573.43, -31.92, -385.41, 5.154, 0.96, 2.28], // arba-four: garden door east, glazed
   [3571.95, -31.92, -386.87, 2.605, 0.96, 2.28], // arba-four: garden door east, glazed
 ];
-const fixed = BUILT.map((l) => leafAt(...l));
+/** Walls that a house draws among its furniture and that belong to no house of their own: the block wall across each of the two dressing rooms of the theatre (`wardrobe` in tools/city/heroes/theatre-center/workroom.mjs, 4.91 by 3.6 m). The lens stood behind one and showed nothing else. Their bodies are the mission's (`structures` in 08-command-performance/places.ts). Numbers as above. */
+export const WALLS: readonly (readonly [number, number, number, number, number, number])[] = [
+  [133.11, -35.29, 269.43, 0.145, 4.91, 3.6], [138.78, -35.29, 273.66, 0.145, 4.91, 3.6],
+];
+const fixed = [...BUILT, ...WALLS].map((l) => leafAt(...l));
 /** Things of the stage that are as large as a door and have no body: width and height from the hinge along their own x. */
 const DRAWN: Partial<Record<string, readonly [w: number, h: number]>> = { door: [0.96, 2.07] };
 let moving: Leaf[] = [];
+/** Other upright boards of the stage that are drawn and have no body, the wheels of a burnt siege tower: what hides him the lens has to know. Whoever draws them says so in every picture, and says when they are gone. */
+let boards: readonly Leaf[] = [];
+export function stand(list: readonly Leaf[]) { boards = list; }
+/** Where the people of the stage stand. The lens goes round nobody, but the picture must not begin in the middle of one, see solid.ts. */
+export let folk: readonly Readonly<Vec3>[] = [];
+/** The crowd of the stadium: people of the stage who are drawn like soldiers. Whoever draws them says in every picture where they are, and null when they are gone. */
+export let crowd: SoldierView | null = null;
+export function seated(view: SoldierView | null) { crowd = view; }
 /** The stage says each frame what it has put down. Boards that lie or lean are no doors. */
 export function drawn(notes: readonly { model: string; position: Vec3; yaw?: number; pitch?: number; roll?: number; size?: number }[]) {
-  moving = [];
+  moving = []; folk = notes.filter((n) => n.model === 'actor').map((n) => n.position);
   for (const n of notes) { const s = DRAWN[n.model]; if (s && Math.abs(n.pitch ?? 0) + Math.abs(n.roll ?? 0) < 0.25) moving.push(leafAt(n.position[0], n.position[1], n.position[2], n.yaw ?? 0, s[0] * (n.size ?? 1), s[1] * (n.size ?? 1))); }
 }
 
 /** Metres along a line of length 1 to the first leaf, or `limit`. */
 export function leafRay(o: Vec3, d: Vec3, limit: number): number {
   let near = limit;
-  for (const list of [fixed, moving]) for (const l of list) {
-    const x = l.x - o[0], z = l.z - o[2]; if (x * x + z * z > (near + 1.3) ** 2) continue;
+  for (const list of [fixed, moving, boards]) for (const l of list) {
+    const x = l.x - o[0], z = l.z - o[2]; if (x * x + z * z > (near + Math.max(1.3, l.w)) ** 2) continue;
     const across = d[0] * l.uz - d[2] * l.ux; if (Math.abs(across) < 1e-5) continue;
     const t = (x * l.uz - z * l.ux) / across; if (t <= 0 || t >= near) continue;
     const on = (o[0] + d[0] * t - l.x) * l.ux + (o[2] + d[2] * t - l.z) * l.uz, up = o[1] + d[1] * t - l.y;
@@ -55,8 +67,8 @@ export function leafRay(o: Vec3, d: Vec3, limit: number): number {
 }
 /** Does a leaf stand within `r` of that place? */
 export function atLeaf(x: number, y: number, z: number, r: number): boolean {
-  for (const list of [fixed, moving]) for (const l of list) {
-    const px = x - l.x, pz = z - l.z; if (px * px + pz * pz > 4 || y < l.y - r || y > l.y + l.h + r) continue;
+  for (const list of [fixed, moving, boards]) for (const l of list) {
+    const px = x - l.x, pz = z - l.z; if (px * px + pz * pz > Math.max(4, (l.w + r) ** 2) || y < l.y - r || y > l.y + l.h + r) continue;
     const on = Math.max(0, Math.min(l.w, px * l.ux + pz * l.uz)); if (Math.hypot(px - l.ux * on, pz - l.uz * on) < r) return true;
   }
   return false;

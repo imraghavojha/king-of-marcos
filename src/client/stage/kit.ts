@@ -76,6 +76,10 @@ export class Part {
     const v = fine ? n % SMALL_ROUGH : SMALL_ROUGH + (n % 3);
     this.add((stones[v] ??= shape('rough', v).rotateX(-Math.PI / 2)), c, at, size, r);
   }
+  /** A mesh of its own, metres, with `own` for the colour of each corner (r, g, b, share). */
+  mesh(c: number, g: T.BufferGeometry) {
+    this.add(g, c, [0, 0, 0], [1, 1, 1]);
+  }
   egg(c: number, at: Vec3, size: Vec3, r?: Rotation, glow = 0) {
     this.add(unit.sphere, c, at, size, r, glow);
   }
@@ -137,6 +141,11 @@ export function piece(key: string, draw: (p: Part) => void) {
     g = p.bake();
     geometry.set(key, g);
   }
+  return painted(key, g);
+}
+
+/** A single folded mesh with the same finish channels as the other stage pieces. */
+export function painted(key: string, g: T.BufferGeometry) {
   const m = new T.Mesh(g, paint);
   m.name = key;
   m.receiveShadow = true;

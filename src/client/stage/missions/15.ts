@@ -1,16 +1,31 @@
 import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, hall, TORCHES } from '../../../../content/missions/15-open-gym/places.ts';
+import { areas, GATE, hall, TORCHES } from '../../../../content/missions/15-open-gym/places.ts';
 import { COUNT, horse } from '../../../../content/missions/15-open-gym/herd.ts';
 import { AT, rider, RIDE } from '../../../../content/missions/15-open-gym/ride.ts';
 import { wayOf } from '../herd.ts';
 import { clamp, face, mix, type Score } from '../score.ts';
 import { life } from './15-life.ts';
 
+/** The bar lies across the crack between the two leaves, on the inside, a hand wide from them. `x`, `z` of the crack, the way across it, and that way as a turn. */
+const crack = (id: 'gateFront' | 'gateCourt' | 'gateEast') => {
+  const [a, b] = GATE[({ gateFront: 'front', gateCourt: 'court', gateEast: 'east' } as const)[id]], x = (a[0] + b[0]) / 2, z = (a[2] + b[2]) / 2, dx = b[0] - a[0], dz = b[2] - a[2], d = Math.hypot(dx, dz), [ix, , iz] = areas[id].center, side = Math.sign((ix - x) * dz - (iz - z) * dx) || 1;
+  return { at: [x + (dz / d) * side * 0.13, 22.05, z - (dx / d) * side * 0.13] as Vec3, yaw: Math.atan2(dx, dz) };
+};
 const WARM = 0xffb469, CAVALRY = UNITS.indexOf('cavalry'), CHARGES = ANIMS.indexOf('mountedCharge');
 export const openGym: Score = (f) => {
   const go = f.age('herd/go'), hush = f.age('herd/hush'), w = f.t;
   life(f);
+  // From the street the tall windows hide the door. These two lamps
+  // lead across the plaza to the front gate, clear of its swinging leaf.
+  f.lamp('plaza', [-1097, 19.87, 27], true, 400);
+  f.lamp('frontSteps', [-1109, 20.93, 42], true, 510);
+  // From the front doors the bright weight room used to draw the whole
+  // party away before they saw the horses. The lobby looks into both.
+  if (f.is('stable')) {
+    f.light('lobbyTurn', f.at('lobby', 0, 1.6), 2200, 10, WARM);
+    f.light('courtFloor', f.at('middle', 0, 1.6), 4600, 14, WARM);
+  }
 
   // ---- The hall: lanterns on the rails of the track, and the light that falls out of the tall windows
   const quake = go >= 0 && go < 9 ? 0.75 + 0.25 * Math.sin(w * 31) : 1;
@@ -19,8 +34,8 @@ export const openGym: Score = (f) => {
     for (const [i, u] of [-12, 0, 12].entries()) f.light('fall' + i, hall(u, -24, 25), 2600, 15, WARM, 150);
   }
   // Which doors can be opened, and what makes the noise.
-  for (const id of ['gateFront', 'gateCourt', 'gateEast'] as const) if (f.active(id)) { f.light(id + 'Light', f.at(id, 0, 0.9), 520, 5, 0xffd9a0); f.put(id + 'Bar', 'plank', f.at(id, 0, -0.1), { yaw: 0.785, size: 1.1 }); }
-  if (f.active('alarm')) { f.put('alarmBox', 'breaker', f.at('alarm'), { yaw: -2.36, size: 0.6 }); f.light('alarmLight', f.at('alarm', 0, 0.5), 260 + 120 * Math.sin(w * 3), 4, 0xff4a30); }
+  for (const id of ['gateFront', 'gateCourt', 'gateEast'] as const) if (f.active(id)) { f.light(id + 'Light', f.at(id, 0, 0.9), 520, 5, 0xffd9a0); f.put(id + 'Bar', 'plank', crack(id).at, { yaw: crack(id).yaw, roll: Math.PI / 2, size: 1.1 }); }
+  if (f.active('alarm')) { f.put('alarmBox', 'breaker', [-1124.59, 22.3, 70.32], { yaw: -2.36, size: 0.6 }); f.light('alarmLight', f.at('alarm', 0, 0.5), 260 + 120 * Math.sin(w * 3), 4, 0xff4a30); }
   if (f.active('board')) f.light('boardLight', f.at('board', 0, -0.6), 420, 6, 0xff5a3a);
   if (hush >= 0 && hush < 9) f.light('alarmFlash', hall(0, 0, 27), Math.sin(w * 9) > 0 ? 5200 : 300, 22, 0xff3a22, 120);
 
@@ -40,8 +55,16 @@ export const openGym: Score = (f) => {
     f.put('trestle', 'saddleTrestle', [-1140, 19.89, 36], { ground: true });
     if (f.active('saddles')) for (let i = 0; i < 4; i++) f.put('saddle' + i, i % 3 ? 'workSaddleDark' : 'workSaddle', [-1140, 20.84, 35.07 + i * 0.62], { yaw: 0.05 * Math.sin(i * 3) });
   }
+  // The horn is east of the saddles but the first steps are west.
+  // Follow the lower hall to the return, then the gallery back above it.
+  if (f.is('ready', 'stable') && f.active('horn') && !f.active('saddles')) {
+    for (const [i, at] of ([[-1149.5, 21.8, 39.5], [-1157.5, 21.8, 33.5], [-1166.5, 21.8, 31.5],
+      [-1161.5, 25.9, 24.5], [-1141, 27, 28.5]] as Vec3[]).entries()) {
+      f.light('hornWay' + i, at, i === 3 ? 970 : 590, i === 4 ? 12 : 7, WARM);
+    }
+  }
   // ---- The two jobs: a lamp at each, and what has been done stays to be seen. The winch has none: nobody is sent to the pool before the ride
-  if (f.is('ready', 'stable')) for (const [id, warm] of [['saddles', 0xffd9a0], ['horn', 0xffd9a0]] as const) if (f.active(id)) f.light(id + 'Lamp', f.at(id, 0, 0.7), 760, 6, warm, 90);
+  if (f.is('ready', 'stable')) for (const [id, warm] of [['saddles', 0xffd9a0], ['horn', 0xffd9a0]] as const) if (f.active(id)) f.light(id + 'Lamp', f.at(id, 0, 0.7), f.is('stable') ? 180 : 760, 6, warm, 90);
   if (!f.is('officers', 'ridge', 'last', 'complete')) {
     // The ramp hangs on its chain over the water until somebody lets it down, or the first horses of the ride are on it.
     const lets = f.has('job/ramp') ? 'job/ramp' : 'ride/corner', down = clamp(f.age(lets) / 1.6), dip = f.has(lets) ? down * down * 0.42 : -0.35;
@@ -76,12 +99,23 @@ export const openGym: Score = (f) => {
     const WATER = 20.97;
     for (let k = 0; k < crew; k++) {
       const r = rider(k, Math.min(rode, RIDE)), back = rider(k, Math.max(0, Math.min(rode, RIDE) - 0.22)), wet = r.at[1] < WATER - 0.25 && r.at[0] > -1203 && r.at[0] < -1186;
-      // Spray to both sides of its chest, and a wall of it where the first one goes in.
-      if (wet) for (const side of [-1, 1]) for (let i = 0; i < 3; i++) f.put('spray' + k + side + i, 'spume', f.at([r.at[0], WATER, r.at[2]], side * (0.7 + i * 0.55), 0.25 + 0.5 * i + 0.25 * Math.sin(w * 23 + i * 2 + k), 0.3 + i * 0.5, r.yaw), { size: 0.75 + i * 0.35, far: 90 });
+      // The horse faces local -z. Launch from its breast, then fan out over the bow instead of hovering to either side.
+      if (!f.low && r.at[0] < -1185 && r.at[0] > -1216) f.put('wake' + k, 'poolWake', [r.at[0] - 0.93, WATER + 0.045, r.at[2]], { yaw: Math.PI / 2, far: 65 });
+      if (wet) for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
+        const lift = 0.085 * Math.sin(w * 17 + 1.6 * i + k + side);
+        const p = f.at([r.at[0], WATER, r.at[2]], side * (0.33 + i * 0.34), 0.17 + 0.18 * i + lift, -0.69 + i * 0.38, r.yaw);
+        f.put('spray' + k + side + i, 'spume', p, { size: 0.68 + 0.21 * i, far: 90 });
+      }
       else if (rode < RIDE && k % 2 === 0) f.put('hoofDust' + k, 'silt', [back.at[0], back.at[1] + 0.35, back.at[2]], { size: r.at[0] < -1212 ? 1.9 : 1.1, far: 120 });
     }
     const dive = rode - AT.pool - 0.25;
-    if (dive > 0 && dive < 1.1) for (let i = 0; i < 8; i++) f.put('dive' + i, 'spume', f.at([-1191, WATER, 75.9], Math.sin(i * 2.4) * (0.6 + dive * 2), 0.4 + Math.sin(Math.min(1, dive) * 3) * (1.2 + (i % 3) * 0.5), Math.cos(i * 2.4) * (0.5 + dive * 1.6)), { size: 1.1 + dive * 1.2, far: 90 });
+    // The crest breaks up on the way out. Each spray falls back into the pool before it disappears.
+    if (dive > 0 && dive < 1.3) for (let i = 0; i < 8; i++) {
+      const t = dive - (i % 4) * 0.04, up = 3.8 + (i % 3) * 0.8, height = t * (up - 4.905 * t);
+      if (height <= 0) continue;
+      const size = (0.78 + t * 0.86) * clamp(height / 0.32);
+      f.put('dive' + i, 'spume', f.at([-1191, WATER, 75.9], Math.sin(i * 2.4) * (0.6 + t * 2), height, Math.cos(i * 2.4) * (0.5 + t * 1.6)), { size, far: 90 });
+    }
     // The low sun through the glass. It falls on the water before anybody can see where it comes from.
     if (rode > AT.pool - 4 && rode < AT.grass + 1) { f.light('sunIn', [-1205, 23.6, 75.8], 9000, 16, 0xffb060, 160); f.light('sunWater', [-1196, 21.8, 76], 4200, 11, 0xffa850, 120); }
     const burst = f.age('ride/glass');

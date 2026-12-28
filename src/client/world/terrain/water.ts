@@ -1,9 +1,11 @@
 import * as T from 'three/webgpu';
 import { Drift,wakes,currentDirection } from './current.ts';
 import { api,shared } from './finish.ts';
+import { head } from './head.ts';
 import { tsl } from '../../render/tsl.ts';
 const {attribute,cameraPosition,float,mix,positionLocal,positionWorld,texture,time,uniform,vec2,vec3,normalView,uv}=tsl;
 import type { ClientContext } from '../../core/context.ts';
+import { roofWash } from '../inside.ts';
 import type { HeightField } from '../../../shared/height.ts';
 
 export class Springs {
@@ -14,6 +16,11 @@ export class Springs {
   private front=uniform(0);
   private draw=uniform(0);
   private crest=uniform(0);
+  /** The head of a flood that the stage draws: where it is, which way it runs, and whether there is one. */
+  private head=uniform(new T.Vector4());
+  private led=uniform(0);
+  /** A river in a cold picture: black, and no torch lights up its bed. */
+  private black=uniform(0);
   /** A river that has just broken a dam is mud. */
   private silt=uniform(0);
   private h:HeightField;
@@ -37,10 +44,20 @@ export class Springs {
     // Match floodOffset in shared/height.ts. Positions are not camera relative.
     const reach=z.sub(this.start).div(8).min(this.end.sub(z).div(8)).clamp()
       .mul(positionLocal.x.greaterThan(270).and(positionLocal.x.lessThan(760)).select(1,0));
-    const t=z.sub(this.front).add(4).div(8).clamp();
+    // Metres past the front, along the way the water runs. By depth alone it would lie half a bend ahead of itself.
+    const past=mix(z.sub(this.front),positionLocal.xz.sub(this.head.xy).dot(this.head.zw),this.led);
+    const t=past.add(4).div(8).clamp();
     const bore=t.mul(float(1).sub(t)).mul(4).mul(this.crest);
     const shift=reach.mul(bore.sub(t.mul(this.draw)));
-    mat.positionNode=positionLocal.add(vec3(0,shift,0));
+    // A tongue of shallow water runs out from under the roller. Use the surveyed bed at each vertex
+    // so it follows the submerged grass and breaks up against the banks, instead of hovering over them.
+    const highWater=ctx.level?.mission.id==='07-high-water',bedY=attribute('bed','float');
+    const cross=positionLocal.xz.sub(this.head.xy).dot(vec2(this.head.w,this.head.z.negate()));
+    const endOfWash=cross.mul(1.45).add(this.front.mul(.35)).sin().mul(1.25).add(8.1);
+    const wash=past.smoothstep(1.4,3.6).mul(float(1).sub(past.sub(endOfWash).smoothstep(-.5,1.5)))
+      .mul(float(1).sub(cross.abs().smoothstep(6.2,9.6))).mul(float(1).sub(bedY.smoothstep(-42.8,-42.25))).mul(this.led);
+    const rise=bedY.add(.19).sub(positionLocal.y.add(shift)).max(0).mul(wash);
+    mat.positionNode=positionLocal.add(vec3(0,highWater?shift.add(rise):shift,0));
     const p=positionWorld.xz;
     const clock=shared?api.environment.time:time;
     const flow=texture(detail,p.mul(.163).sub(vec2(clock.mul(.021),clock.mul(.097))));
@@ -57,20 +74,25 @@ export class Springs {
     const facing=view.y.abs().add(ripples.x).clamp();
     const grazing=float(1).sub(facing.smoothstep(.065,.52));
     const glint=grazing.mul(.88).add(range.smoothstep(14,52).mul(.12)).clamp();
-    const depth=positionWorld.y.sub(attribute('bed','float')).max(0);
+    const depth=positionWorld.y.sub(bedY).max(0);
     const froth=flow.a.add(small.a.mul(.53)).smoothstep(1.08,1.27)
       .mul(float(1).sub(depth.smoothstep(.38,1.48))).mul(.29);
     const breakwater=float(1).sub(positionWorld.z.sub(this.front).add(1.6).sub(flow.a).abs().mul(.45).clamp())
       .mul(this.crest.clamp()).mul(flow.a.add(small.a).smoothstep(.49,1.07))
       .mul(positionWorld.x.greaterThan(270).and(positionWorld.x.lessThan(760)).select(1,0));
-    const foam=attribute('falls','float').mul(flow.a.add(small.a).smoothstep(.65,1.22)).add(breakwater).add(froth).clamp();
+    // Behind the wave the river is black, with torn foam on it in streaks that thin out.
+    const trail=past.div(26).add(1).clamp().mul(past.lessThan(3).select(1,0)).mul(this.led).mul(positionWorld.y.lessThan(-41).select(1,0));
+    const white=flow.a.mul(.7).add(small.a.mul(.8)).add(trail.mul(.62)).smoothstep(1.17,1.5).mul(trail.smoothstep(0,.35)).mul(.62);
+    const film=tsl.varying(wash),threads=tsl.varying(past).add(flow.r.mul(.73)).add(small.b.mul(.22)).mul(6.7).sin().smoothstep(.85,.99).mul(flow.a.smoothstep(.35,.71)).mul(film);
+    const foamBase=attribute('falls','float').mul(flow.a.add(small.a).smoothstep(.65,1.22)).add(breakwater).add(froth).add(white);
+    const foam=(highWater?foamBase.add(threads.mul(.83)):foamBase).clamp();
     const slope=ripples.add(vec2(rain.mul(.15),rain.mul(-.21)));
     const shallow=mix(vec3(.028,.18,.146),vec3(.005,.039,.042),depth.mul(.52).clamp());
     const scatter=mix(shallow,vec3(.055,.123,.132),glint.mul(.49).add(slope.x.abs()).clamp());
-    const muddy=z.greaterThan(this.start).and(z.lessThan(this.end)).and(positionLocal.x.greaterThan(270)).and(positionLocal.x.lessThan(760)).select(1,0).mul(this.silt).clamp();
-    const waterTint=mix(mix(scatter,vec3(.085,.056,.031),muddy),mix(vec3(.69,.8,.83),vec3(.34,.265,.185),muddy),foam);
+    const muddy=z.greaterThan(this.start).and(z.lessThan(this.end)).and(positionLocal.x.greaterThan(270)).and(positionLocal.x.lessThan(760)).select(1,0).mul(highWater?this.silt.max(this.draw.smoothstep(.02,.2).mul(.86)):this.silt).clamp();
+    const waterTint=mix(mix(scatter,mix(mix(vec3(.085,.056,.031),vec3(.034,.024,.015),this.led),vec3(.013,.017,.021),this.black),muddy),mix(vec3(.69,.8,.83),vec3(.34,.265,.185),muddy),foam);
     mat.normalNode=normalView.add(tsl.cameraViewMatrix.mul(tsl.vec4(slope.x,0,slope.y,0)).xyz).normalize();
-    mat.roughnessNode=float(.096).add(foam.mul(.29)).add(muddy.mul(.24));
+    mat.roughnessNode=float(.096).add(foam.mul(.29)).add(muddy.mul(this.led.mul(-.22).add(.24)));
     const uv0=tsl.screenUV;
     const bend=slope.mul(.044).mul(depth.mul(.7).clamp()).mul(float(1).sub(range.smoothstep(18,68)));
     const displaced=uv0.add(bend).clamp(.001,.999);
@@ -79,25 +101,39 @@ export class Springs {
       ?api.sceneColor(mix(uv0,displaced,api.sceneDistance(displaced).sub(tsl.positionView.z.negate()).smoothstep(.03,.24))).rgb
       :tsl.viewportSharedTexture(displaced).rgb;
     const optical=depth.mul(.58).add(depth.smoothstep(1.52,2.48).mul(2.1));
-    const transmittance=mix(vec3(-.61,-.235,-.28),vec3(-3.4,-4.4,-6),muddy).mul(optical).exp()
+    const transmittance=mix(vec3(-.61,-.235,-.28),vec3(-3.4,-4.4,-6).mul(this.black.mul(1.6).add(1)),muddy).mul(optical).exp()
       .mul(float(1).sub(glint.mul(.87))).mul(float(1).sub(foam));
-    mat.colorNode=waterTint.mul(vec3(1).sub(transmittance)).add(rain.mul(.055));
-    mat.emissiveNode=refracted.mul(transmittance).mul(small.a.sub(.5).mul(.42).add(1));
-    // A crest above two metres is drawn by the stage, as one body. Here the surface leaves room for it.
-    const parted=this.crest.greaterThan(2).and(z.lessThan(190)).and(z.greaterThan(this.front.sub(5))).and(z.lessThan(this.front.add(7))).and(muddy.greaterThan(.5));
-    mat.opacityNode=tsl.select(parted,0,depth.smoothstep(0,.15).max(.24));
+    const through=highWater?transmittance.mul(float(1).sub(film.mul(.62))):transmittance;
+    const tint=highWater?mix(waterTint,mix(vec3(.123,.052,.018),vec3(.62,.48,.32),foam),film):waterTint;
+    mat.colorNode=tint.mul(vec3(1).sub(through)).add(rain.mul(.055));
+    mat.emissiveNode=refracted.mul(through).mul(small.a.sub(.5).mul(.42).add(1));
+    mat.opacityNode=depth.smoothstep(0,.15).max(.24);
     const plants=new T.MeshStandardNodeMaterial({side:T.DoubleSide,roughness:.78});
     const flex=attribute('flex','float');
-    const dry=reach.mul(t).mul(this.draw.div(3)).clamp();
+    // The wave combs it flat, and nobody swims through a meadow afterwards.
+    const dry=reach.mul(t).mul(this.draw.div(3)).max(this.led).clamp();
     plants.colorNode=mix(attribute('color','vec3'),vec3(.05,.036,.022).mul(attribute('color','vec3').y.mul(1.9).add(.5)),dry);
+    // Mission 7 lets the river out before anybody comes down there. The weed was still up to its knees in bright green ribbons, so it is under the mud until the water is back.
+    const buried=highWater?this.draw.smoothstep(.02,.1).mul(z.greaterThan(this.start.sub(1)).and(z.lessThan(this.end)).select(4,0)):tsl.float(0);
     const blade=(t:typeof clock)=>{
       const flutter=positionLocal.x.mul(2.2).add(positionLocal.z.mul(.71)).sub(t.mul(2.7));
       // Without water it lies down in the mud, combed the way the river went. `flex` is the square of how far along a blade this is.
       const lying=flex.sqrt().mul(1.72).sin().mul(.54).mul(dry);
-      return positionLocal.add(vec3(flutter.sin().mul(.13),flutter.cos().mul(.064),flutter.mul(.72).sin().mul(.074)).mul(flex).mul(float(1).sub(dry))).sub(vec3(0,lying,0));
+      return positionLocal.add(vec3(flutter.sin().mul(.13),flutter.cos().mul(.064),flutter.mul(.72).sin().mul(.074)).mul(flex).mul(float(1).sub(dry))).sub(vec3(0,lying.add(buried),0));
     };
     plants.positionNode=shared?api.moving(blade(clock),blade(api.environment.timePrevious)):blade(clock);
     plants.normalNode=tsl.cameraViewMatrix.mul(tsl.vec4(0,1,0,0)).xyz.normalize();
+    if(shared && ctx.level?.mission.id==='05-still-water'){
+      // The lake bed is several metres below the roof. At the moving edge
+      // use the actual distance to the first solid surface instead. This
+      // keeps a shoe under a thin layer of water visible through the wash.
+      const {over,rim}=roofWash();
+      const path=api.sceneDistance().add(tsl.positionView.z).max(0);
+      const thin=over.mul(float(1).sub(path.smoothstep(.03,1.4))).mul(float(1).sub(glint.mul(.82))).mul(.74);
+      const lace=rim.mul(flow.a.add(small.a.mul(.65)).smoothstep(.8,1.35)).mul(.62);
+      mat.colorNode=mix(float(1).sub(thin).mul(mat.colorNode),vec3(.38,.49,.46),lace);
+      mat.emissiveNode=mix(mat.emissiveNode,refracted.mul(vec3(.79,.93,.9)),thin).mul(float(1).sub(lace));
+    }
     const steam=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,side:T.DoubleSide});
     steam.forceSinglePass=true;
     steam.colorNode=vec3(.77,.83,.84);
@@ -203,7 +239,9 @@ export class Springs {
     }
     const f=this.h.flood;
     this.start.value=f.startZ;this.end.value=f.endZ;this.front.value=f.frontZ;
-    this.draw.value=f.drawdown;this.crest.value=f.crest;this.silt.value=f.frontZ>f.startZ?1:0;
+    this.draw.value=f.drawdown;
+    // The stage draws a crest above two metres, as one body. The river stays whole beneath it.
+    this.led.value=head.on?1:0;this.black.value=head.cold;this.head.value.set(head.x,head.z,head.dx,head.dz);this.crest.value=head.on?0:f.crest;this.silt.value=f.frontZ>f.startZ?1:0;
     this.rain.value=['rain','storm'].includes(ctx.environment.weather)?1:0;
     this.cold.value=mist;
   }

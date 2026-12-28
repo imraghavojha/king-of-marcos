@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type * as THREE from 'three/webgpu';
 import { newMotion } from '../../shared/movement.ts';
-import type { PlayerState, Vec3, VehicleState } from '../../shared/types.ts';
+import type { PlayerState, SoldierView, Vec3, VehicleState } from '../../shared/types.ts';
 import type { World } from '../../sim/world.ts';
 import { ChaseCamera, CLEARS, NEAR, TILT } from './camera.ts';
+import { seated } from './leaves.ts';
 import { settings } from './settings.ts';
 
 const man = (more: Partial<PlayerState> = {}): PlayerState => ({ id: 0, character: 'raghav', position: [0, 0, 0], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'carbine', ammo: 1, reserve: 1, reloading: false, aiming: false, vehicle: null, ackSeq: 0, motion: newMotion(), ...more });
@@ -140,6 +141,15 @@ test('he begins to aim beside a wall: the crosshair stays on what it was on, and
   go(60, man({ aiming: true })); assert.ok(Math.abs(lens.r[1] - before[1]) < 0.03 && Math.abs(lens.r[1] - camera.yaw) < 0.02, `${before} ${lens.r} ${camera.yaw}`);
 });
 // A handlebar or a twig 0.6 m before the lens lay across the whole picture (run20, 55 s). With room there the picture begins behind it; a wall is never cut open for it.
+// Mission 4, in the stand: whoever sat a metre before the lens was cut open by the plane on which the picture begins, and only his sleeves were left.
+test('where somebody is right before the lens the picture begins before him, whoever draws him, and else it stays as it was', () => {
+  const at = (x: number, z: number) => ({ count: 1, id: [1], unit: [0], anim: [0], x: [x], y: [0], z: [z], yaw: [0], flags: [0] }) as unknown as SoldierView, { lens } = after(1, []), X = lens.p[0], Z = lens.p[2];
+  const near = (x: number, z: number, by: 'army' | 'crowd') => { try { if (by === 'crowd') seated(at(x, z)); return after(1, [], {}, (c) => { if (by === 'army') c.army = at(x, z); }).lens.near; } finally { seated(null); } };
+  for (const by of ['army', 'crowd'] as const) {
+    for (const [side, far] of [[0.7, 1.2], [-1.1, 1.3], [0.4, 0.9]]) { const n = near(X + side, Z - far, by); assert.ok(n <= Math.max(NEAR, far - 0.7), `${by}: he is ${far} m before the lens and the picture begins at ${n.toFixed(2)}`); }
+    for (const [side, far] of [[0, -1.2], [3.6, 1.2], [1, 2.4]]) assert.ok(Math.abs(near(X + side, Z - far, by) - CLEARS) < 0.01, `${by}: nobody is there, ${side} ${far}`);
+  }
+});
 test('in the open the picture begins 0.9 m before the lens, beside a wall in front of the wall, and never in him', () => {
   assert.ok(Math.abs(after(1, []).lens.near - CLEARS) < 0.01); assert.ok(after(1, [], { aiming: true }).lens.near < 0.95);
   for (const side of [0.9, 1.1, 1.3]) { const { lens } = after(1, [[side, side + 0.3, -9, 9, 3]]), tan = Math.tan((lens.fov * Math.PI) / 360) * 1.78, reach = lens.p[0] + lens.near * (tan * Math.cos(lens.r[1]) - Math.sin(lens.r[1])); assert.ok(lens.near === NEAR || reach < side, `a wall ${side} m beside him: the picture begins at ${lens.near.toFixed(2)}, ${reach.toFixed(2)} m to the side`); }
@@ -159,4 +169,68 @@ test('in a corner with walls on three sides, not aiming: the lens does not hang 
     const camera = new ChaseCamera(), lens = new Lens(), p = man(), w = world(boxes); camera.pitch = -0.08; let gone = 0;
     for (let t = 0; t < 4; t += 1 / 60) { camera.update(1 / 60, p, p.position, w, lens as unknown as THREE.PerspectiveCamera); if (t > 1 && !sees(lens, HEAD) && !sees(lens, SHOULDER)) gone += 1 / 60; }
     assert.ok(gone < 0.1, `walls ${side} beside and ${back} behind him: out of the picture for ${gone.toFixed(2)} s, lens ${lens.p.map((v) => v.toFixed(2))} looks ${lens.r.map((v) => v.toFixed(2))}`); }
+});
+// The truck of mission 11: a wall nobody sees stands 0.35 m behind his hips. The picture began behind it, and that was inside his pack and his sleeve (walk-14-truck.mp4, 16.5 s).
+test('a wall close behind him is left out of the picture, but never a part of him with it', () => {
+  // Balls as players/outline.ts gives them: his pack behind him, his elbow to the side.
+  const pack = [0, 1.2, 0.34, 0.12], elbow = [0.42, 1.15, 0.3, 0.09], run = (outer: number[] | undefined, turn: number) => {
+    const camera = new ChaseCamera(), lens = new Lens(), p = man(), w = world([]) as unknown as { distance: number; course: unknown }; camera.pitch = -0.08; let least = 9, far = 0;
+    w.course = { distance: 0, ray(this: { distance: number }, x: number, y: number, z: number, dx: number, dy: number, dz: number, limit: number) { const t = dz ? (0.4 - z) / dz : -1; if (!(t > 0 && t < limit) || y + dy * t > 1.3 || Math.abs(x + dx * t) > 2) return -1; this.distance = t; return 0; } };
+    if (outer) camera.down = { hips: [0, 1, 0], head: [0, 1.6, 0], falls: false, outer };
+    for (let t = 0; t < 3; t += 1 / 60) { camera.turn(turn * Math.cos(t * 3) / 60, 0); camera.update(1 / 60, p, p.position, w as unknown as World, lens as unknown as THREE.PerspectiveCamera); far = Math.max(far, lens.near);
+      const [P, Y] = lens.r, f = [-Math.sin(Y) * Math.cos(P), Math.sin(P), -Math.cos(Y) * Math.cos(P)]; for (const q of [pack, elbow]) least = Math.min(least, (q[0] - lens.p[0]) * f[0] + (q[1] - lens.p[1]) * f[1] + (q[2] - lens.p[2]) * f[2] - q[3] - lens.near); }
+    return { least, far };
+  };
+  for (const turn of [0, 0.6]) { const { least, far } = run([...pack, ...elbow], turn); assert.ok(least > 0, `turn ${turn}: the picture begins ${(-least * 100).toFixed(0)} cm inside him`); assert.ok(far > 1, `and the wall is left out: ${far}`); }
+  assert.ok(run(undefined, 0).least < -0.06, 'it is his body that tells the lens: without that the picture begins inside him');
+});
+test('a mission that has put the lens somewhere itself keeps it there through a big blow, and what stands before the falling thing still goes away', () => {
+  const run = (stands?: Vec3) => { const camera = new ChaseCamera(), lens = new Lens(), p = man(), w = world([]), at = (y: number): Vec3 => [0, y, 20], places = [at(6), [1.5, 6, 20], [-1.5, 6, 20], [0, 8, 20], [0, 4, 20]] as Vec3[]; camera.pitch = -0.08; let most = 0, fades = 0;
+    for (let t = -3; t < 2; t += 1 / 60) { camera.guide = stands ? { at: FALLS, pull: 1, wider: 0, back: 0, stands } : null; camera.strike = t < -2.1 ? null : { id: 7, piece: 0, secs: -t, at: at(6), radius: 2.5, now: places, soon: places, lands: places, within: () => false }; camera.update(1 / 60, p, p.position, w, lens as unknown as THREE.PerspectiveCamera); if (t > -1) { if (stands) most = Math.max(most, Math.hypot(...lens.p.map((v, i) => v - stands[i]))); if (camera.hides(lens.p).length) fades++; } }
+    return { most, fades }; };
+  const { most, fades } = run(SPOT); assert.ok(most < 0.4, `${most.toFixed(2)} m from where the mission put it`); assert.ok(fades > 170, `${fades} pictures`); assert.ok(run().fades > 100, 'and without the mission the lens of the blow does the same');
+});
+test('along the front of a siege tower the lens at his shoulder stands before its boards and not among them', () => {
+  // A hand's breadth from it, one way and the other, and he looks along it, away from it and past it: the box is the one of ENGINES.
+  let inside = 0, all = 0, longest = 0; for (const way of [-1, 1]) for (const look of [0, 0.5, 1.2, -0.5, -1.2]) {
+    const camera = new ChaseCamera(), lens = new Lens(), w = world([]), p = man(); camera.army = { count: 1, x: [0], y: [0], z: [0], yaw: [0], anim: [0], engine: [4], flags: [0] } as never; camera.yaw = look; camera.pitch = -0.15; let now = 0;
+    for (let t = 0; t < 2.6; t += 1 / 60) { p.position[0] = way * (t * 2 - 2.6); p.position[2] = -2.84; camera.update(1 / 60, p, p.position, w as unknown as World, lens as unknown as THREE.PerspectiveCamera); const [x, , z] = camera.position; if (t < 0.5) continue; all++; if (Math.abs(x) < 2.15 && Math.abs(z) < 2.6) { inside++; now++; longest = Math.max(longest, now); } else now = 0; }
+  }
+  assert.ok(all > 1000 && inside < 0.05 * all && longest < 24, `in it in ${inside} of ${all} pictures, ${longest} on end`);
+});
+
+test('restoring a checkpoint lets the same falling tower enter the picture again', () => {
+  const camera = new ChaseCamera(), lens = new Lens(), p = man(), w = world([]);
+  const replay = (cancel: boolean) => {
+    camera.yaw = 0; camera.pitch = -0.08;
+    let seen = 0;
+    for (let frame = 0; frame < 210; frame++) {
+      if (cancel && frame >= 30 && frame < 42) camera.turn(0.075, 0);
+      const at: Vec3 = [0, 2, 8];
+      camera.strike = frame < 150 ? { id: 7, piece: 0, secs: (90 - frame) / 60, at, radius: 2.5, now: [at], soon: [at], lands: [at], within: () => false } : null;
+      camera.update(1 / 60, p, p.position, w, lens as unknown as THREE.PerspectiveCamera);
+      if (frame >= 90 && frame < 145 && sees(lens, at)) seen++;
+    }
+    return seen;
+  };
+  assert.ok(replay(true) < 10);
+  camera.resetImpacts();
+  assert.ok(replay(false) > 45);
+});
+
+test('taking aim under a stair keeps a crouched head in view near the wall', () => {
+  const camera = new ChaseCamera(), lens = new Lens(), p = man({ stance:'crouch' });
+  const boxes: Box[] = [[-3,3,.56,1.2,2.6]], w = world(boxes);
+  const walls = w.ray.bind(w);
+  w.ray = function(x,y,z,dx,dy,dz,far) {
+    const hit = walls(x,y,z,dx,dy,dz,far);
+    if (dy > 0 && y < 2.1) w.distance = Math.min(w.distance,(2.1-y)/dy);
+    return hit;
+  };
+  camera.pitch = 0;
+  for(let i=0;i<120;i++) {
+    p.aiming = i>=60;
+    camera.update(1/60,p,p.position,w,lens as unknown as THREE.PerspectiveCamera);
+    if(i>=85)assert.ok(sees(lens,[.08,.97,-.32],boxes),`frame ${i}, lens ${lens.p}`);
+  }
 });

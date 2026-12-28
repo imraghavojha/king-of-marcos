@@ -18,7 +18,11 @@ export const MEN = ['crate/0', 'crate/1'];
 /** The pond stairs from ten to eight and across the room there. Tower metres, and the height above nine. */
 const HALFWAY = -1.83, WAY: Step[] = [
   [-6.1, -1.5, 3.66], [-6.1, -6.1, 1.83], [-7.1, -6.9, 1.83], [-8.1, -6.1, 1.83], [-8.1, -1.5, 0], [-8, -0.7, 0], [-6.2, -0.7, 0],
-  [-6.1, -1.5, 0], [-6.1, -5.9, HALFWAY], [-7.1, -6.9, HALFWAY], [-8.1, -5.9, HALFWAY], [-8.1, -1.5, 2 * HALFWAY], [-8.3, -0.4, 2 * HALFWAY], [-10.6, 1.5, 2 * HALFWAY],
+  [-6.1, -1.5, 0], [-6.1, -5.9, HALFWAY], [-7.1, -6.9, HALFWAY], [-8.1, -5.9, HALFWAY], [-8.1, -1.5, 2 * HALFWAY],
+  // The return wall at x = -9.3 ends at y = 0.7. The box on the side of
+  // the chest projects another metre back toward it. Clear both before turning.
+  [-8.2, 0.8, 2 * HALFWAY], [-8.35, 1.5, 2 * HALFWAY], [-8.7, 1.92, 2 * HALFWAY],
+  [-9.05, 2, 2 * HALFWAY], [-9.7, 2, 2 * HALFWAY], [-10.6, 1.5, 2 * HALFWAY],
 ];
 const ends = WAY.map((_, k) => WAY.slice(1, k + 1).reduce((sum, b, j) => sum + Math.hypot(b[0] - WAY[j][0], b[1] - WAY[j][1], b[2] - WAY[j][2]), 0));
 /** Metres along it: where the hammer lies, where they put the chest down, and where they are through. */
@@ -34,8 +38,11 @@ export const LIT = [3.5, 2.5] as const, DARK = [3.1, 1.7] as const;
 /** Ticks somebody has to be in it until they believe their eyes. */
 const DOUBT = 26;
 export const where = (s: number): Step => {
-  const k = Math.max(1, ends.findIndex((e) => e >= s)), t = s >= THROUGH ? 1 : Math.max(0, (s - ends[k - 1]) / (ends[k] - ends[k - 1])), a = WAY[k], b = WAY[k - 1];
-  return s >= THROUGH ? WAY[WAY.length - 1] : [0, 1, 2].map((i) => b[i] + (a[i] - b[i]) * t) as Step;
+  // Continue the last straight by one arm for the man walking backwards.
+  // Both men keep their places when they set down the chest.
+  const k = s >= THROUGH ? ends.length - 1 : Math.max(1, ends.findIndex(e => e >= s));
+  const t = Math.max(0, (Math.min(s, THROUGH + ARM) - ends[k - 1]) / (ends[k] - ends[k - 1])), a = WAY[k], b = WAY[k - 1];
+  return [0, 1, 2].map((i) => b[i] + (a[i] - b[i]) * t) as Step;
 };
 const world = ([x, y, up]: Step, more = 0): Vec3 => spot(9, x, y, up + more);
 const who = (c: C, k: number) => {
@@ -55,17 +62,20 @@ function due(c: C) {
   if (c.id !== 'down' || began(c) || warned(c, 3) || highest(c) !== 9 || lowest(c) !== 9) return false;
   // At his last place, so that their light goes past the stairs when he shuts the book.
   const open = ['pane', 'book'].filter((k) => since(c, 'guard/' + k) < 0).length;
-  return (!signing(c) || !open || (open < 2 && since(c, 'guard/way') > 9)) && !c.looks(world(WAY[0], 1.4), 40);
+  return (!signing(c) || !open || (open < 2 && since(c, 'guard/way') > 9)) && !c.sees(world(WAY[0], 0), 40);
 }
 /** One of them has him in the light, or has walked into him in the dark, or has heard boots. */
 function notices(c: C, i: number, p: PlayerState, lamp: Vec3) {
-  const v = host(c).s.army.view, low = p.stance === 'crouch' ? 1 : 0, dx = p.position[0] - v.x[i], dz = p.position[2] - v.z[i], d = Math.hypot(dx, dz), up = p.position[1] - v.y[i];
+  const v = host(c).s.army.view, low = p.stance === 'crouch' || p.stance === 'dive' ? 1 : 0, dx = p.position[0] - v.x[i], dz = p.position[2] - v.z[i], d = Math.hypot(dx, dz), up = p.position[1] - v.y[i];
   if (d > 9 || Math.abs(up) > 3.2) return false;
-  const front = (-Math.sin(v.yaw[i]) * dx - Math.cos(v.yaw[i]) * dz) / Math.max(0.01, d) > 0.35;
+  // The flights are at different heights. Use the same eye line for the
+  // cone and the wall check, including when somebody jumps over the rail.
+  const eye = p.position[1] + (low ? 0.9 : 1.4), theirs = v.y[i] + 1.5;
+  const front = (-Math.sin(v.yaw[i]) * dx - Math.cos(v.yaw[i]) * dz) / Math.max(0.01, Math.hypot(d, eye - theirs)) > 0.35;
   const lit = Math.hypot(p.position[0] - lamp[0], p.position[1] - lamp[1], p.position[2] - lamp[2]) < LIT[low];
   const boots = !low && d < 5.5 && Math.abs(up) < 2.6 && Math.hypot(p.velocity[0], p.velocity[2]) > fit(5.2);
   if (!boots && !(front && (lit || d < DARK[low])) && !(d < 0.9 && Math.abs(up) < 1)) return false;
-  return !host(c).world.covered(p.position[0], p.position[1] + (low ? 0.9 : 1.4), p.position[2], v.x[i], v.y[i] + 1.5, v.z[i]);
+  return !host(c).world.covered(p.position[0], eye, p.position[2], v.x[i], theirs, v.z[i]);
 }
 /** By hand, from behind, and not while he already wonders. */
 function struck(c: C, i: number) {
@@ -129,8 +139,8 @@ export function crate(c: C) {
 function carry(c: C, [first, second]: number[]) {
   const n = c.counters, s = n['crate/s'], stops = since(c, 'crate/down'), on = since(c, 'crate/up');
   if (since(c, 'crate/there') >= 0) {
-    if (first >= 0) stands(c, first, THROUGH, THROUGH - 1, 'kneel');
-    if (second >= 0) stands(c, second, THROUGH - 1.6, THROUGH, 'idle');
+    if (first >= 0) stands(c, first, THROUGH + ARM, THROUGH - ARM, 'kneel');
+    if (second >= 0) stands(c, second, THROUGH - ARM, THROUGH + ARM, 'idle');
     return;
   }
   // One of them alone carries nothing. Beside the lamp he waits for a while and then goes up to look, without it. Whoever comes back finds nobody.

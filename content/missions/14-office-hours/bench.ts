@@ -2,7 +2,7 @@ import type { Action, Big, MissionContext } from '../../../src/sim/mission.ts';
 import { Button, type PlayerState, type Vec3 } from '../../../src/shared/types.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
-import { bring, gestures } from '../03-dine-in/table.ts';
+import { gestures } from '../03-dine-in/table.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas } from './places.ts';
 import { pause, quiet, spoken } from './voice.ts';
@@ -20,8 +20,6 @@ const FLOOR = -5.07;
 export const MASTER: Vec3 = [-651.6, FLOOR, 222.4];
 /** What he wears: hood, apron, full beard, a hammer. Left to chance he had a ladder on his back and a road sign for a shield. */
 const SMITH = 58620;
-/** Where the load comes to rest. */
-const LANDS: Vec3 = [-657, FLOOR, 234];
 const FACE: Vec3 = [MASTER[0], FLOOR + 1.6, MASTER[2]];
 /** The green tank, on the players' left. The prisoner has told everybody that it heats water. */
 export const TANK: Vec3 = [-654.3, -3.9, 225.1];
@@ -29,7 +27,8 @@ export const TANK: Vec3 = [-654.3, -3.9, 225.1];
 export const TABLE: Vec3[] = [[-652.05, FLOOR, 223.75], [-650.75, FLOOR, 223.75]];
 /** One of the finished guns, on their right, and the place on his table where it is laid down in front of everybody. */
 export const PROOF: Vec3 = [-648.3, -4.05, 223.9], LAY: Vec3 = [-650.75, -4.05, 223.7];
-export const stands: Vec3[] = [[-651.85, FLOOR, 224.32], [-651.2, FLOOR, 224.32], [-652.5, FLOOR, 224.32], [-650.55, FLOOR, 224.32]];
+// Leave the aisle along the bench open to the finished gun. Shoulder to shoulder, the two on the right blocked the one answering.
+export const stands: Vec3[] = [[-651.85, FLOOR, 224.32], [-651.2, FLOOR, 225.12], [-652.5, FLOOR, 224.32], [-650.55, FLOOR, 225.12]];
 
 /** Somebody has to answer it or do it: it waits for its turn on the screen instead of being dropped (client/core/turns.ts). */
 const must = <T extends object>(line: T) => ({ ...line, must: true as const });
@@ -45,10 +44,10 @@ export const words = {
   left: say('student', 'He’s not looking. Listen. Whatever you do, don’t look left.'),
   thirty: say('student', 'Here I say something and thirty people write it down.'),
   wolves: say('student', 'And it’s for wolves. They told me it’s for wolves.'),
-  look: say('raghav', 'On the right. Look at the handle on that thing. Show them that.'),
+  look: say('raghav', 'Gun on the right. Put it on the table.'),
   show: say('student', 'If there’s something I should see, bring it here.'),
   takes: say('master', 'Careful. That one has been out.'),
-  notches: say('student', 'Those are notches. Somebody’s been counting.'),
+  notches: say('student', 'How many of these did I make?'),
   out: say('student', 'Everybody out! Break! Ten minutes, leave it, go!'),
   over: say('master', 'What is there to see?'),
   heater: say('master', 'Who has shut this valve? Scholar. Who has shut it?'),
@@ -256,6 +255,10 @@ function order(c: C) {
     // It is open, and it is going to burst. Or the prisoner is just doing it, and then nobody else has to.
     o.goal = c.counters['boiler/opened'] !== undefined || ended(c) === 'caught' ? 'Get out' : hers ? 'Stand back' : mission.acts![s.step].goal;
     if (hers) o.target = null;
+    else if (!c.big && !ended(c) && !c.used('chain') && c.counters['crane/in'] !== undefined) {
+      o.goal = 'Go to the bench';
+      o.target = [...stands[0]];
+    }
     return;
   }
   // Out of reach, but only while he looks. Who sees that his back is turned and thinks of it has earned it.
@@ -267,20 +270,49 @@ function order(c: C) {
   o.goal = n['bn/how'] === undefined ? 'Answer him' : 'Nod, or shake';
   o.target = [...((n['bn/ask'] ?? 0) > 1 ? LAY : MASTER)];
 }
+// The student is a person outside the army's separation pass. During
+// the truce the smith is also fixed at his mark. A guard coming to a
+// stop beside either must take the last step around them.
+function clearBench(c: C) {
+  const student = c.person('classmate');
+  if (!student || student.mode !== 'wait' || !c.near(MASTER, 30)) return;
+  const { s, world } = host(c), a = s.army, v = a.view;
+  const fixed = [student.position], master = a.groups.indexOf('master');
+  for (let i = 0; i < v.count; i++) {
+    if (a.group[i] === master && a.hp[i] > 0 && v.pose[i] === poses.indexOf('talk')) fixed.push([v.x[i], v.y[i], v.z[i]]);
+  }
+  for (let i = 0; i < v.count; i++) {
+    if (a.group[i] === master || !(a.hp[i] > 0) || a.climb[i] || v.engine[i] || a.rail[i]) continue;
+    for (const [x, y, z] of fixed) {
+      const dx = v.x[i] - x, dz = v.z[i] - z;
+      if (Math.abs(y - v.y[i]) > 0.65 || dx * dx + dz * dz >= 0.55 ** 2) continue;
+      const d = Math.hypot(dx, dz), step = Math.min(0.08, 0.55 - d), angle = d > 0.01 ? Math.atan2(dz, dx) : i;
+      for (const turn of [0, 0.75, -0.75, 1.3, -1.3]) {
+        const X = v.x[i] + step * Math.cos(angle + turn), Z = v.z[i] + step * Math.sin(angle + turn);
+        const Y = world.groundHeight(X, Z, v.y[i] + 0.25);
+        if (Math.abs(Y - v.y[i]) > 0.22 || world.blocked(X, Y, Z, 0.28, 1.66)) continue;
+        if (s.players.some(p => Math.abs(p.position[1] - Y) < 0.7 && Math.hypot(p.position[0] - X, p.position[2] - Z) < 0.46)) continue;
+        // placed: an 8 cm separation step after checking height, wall clearance and all players above.
+        v.x[i] = X; v.y[i] = Y; v.z[i] = Z;
+        break;
+      }
+    }
+  }
+}
+
 /** Lives in the act for as long as it runs. */
 export function bench(c: C) {
   if (c.id !== 'forge') return;
+  clearBench(c);
   // The order is the player's: a moment holds its act, but only once it has begun.
   if (c.big === '' && !ended(c)) {
     if (since(c, 'boiler/burst') > 3) return c.act({ goto: 'store' });
     // Whom the crane has set down in the middle of it, he gets to know. Whoever came on foot may walk past.
     if (c.counters['crane/in'] === undefined && !['ingram', 'court', 'street', 'road'].some((a) => c.inside(a))) for (const [area, act] of [['lawn', 'gun'], ['hill', 'store']]) if (c.inside(area)) return c.act({ goto: act });
   }
-  // Set down in the middle of his shop by the crane, nobody has to look round first: he shouts as soon as the dust has settled.
+  // The gate opens onto the porch. The player walks through the door
+  // and round the machine before the conversation can start.
   const waits = host(c).s.acts.big;
-  // Whoever stays where the crane has set them down sees the forge and not him. After seven seconds they are led round it, and then he looks up.
-  if (c.counters['crane/in'] !== undefined && c.big !== 'over' && !ended(c) && !c.used('chain') && waits && waits.step < 0 && !waits.since && c.elapsed > 7 && c.elapsed < 30 && c.near(LANDS, 9) && mark(c, 'bn/led'))
-    c.players.forEach((p, i) => { if (p.health > 0 && flat(p.position, LANDS) < 9) bring(c, i, stands[i % 4], MASTER); });
   // Somebody stands in his shop, and he is about to look up. Until then the chain is out of reach as well, and out of the shop again it is not.
   if (!c.used('chain') && !ended(c) && (c.big === '' || c.big === 'over')) { const free = !(waits && waits.step < 0 && waits.since); if (c.prop('chain')!.active !== free) c.act({ setProp: 'chain', active: free }); }
   if (waits && waits.step < 0 && waits.since && !c.used('chain')) {
@@ -305,11 +337,12 @@ export function bench(c: C) {
   if (talking(c)) {
     if (since(c, 'bn/taken') < 2.5 && c.used('proof') && free(c) && mark(c, 'bn/said/takes')) speak(c, words.takes);
     gestures(c); turns(c); if (c.used('chain')) finish(c, 'won'); else leaves(c);
-    if (ended(c)) { /* The steps that are left only end it. */ } else if (c.big === 'talk') {
-    // Whoever hesitates is led there, because a talk across a hall is none. Whoever has turned round and gone is not: that is an answer.
-    if (mark(c, 'bn/near')) c.players.forEach((p, i) => { const far = flat(p.position, MASTER); if (p.health > 0 && far > NEAR + 0.4 && far < 11) bring(c, i, stands[i % 4], MASTER); });
-    watched(c); if (!ended(c)) asks(c);
-  } }
+    if (!ended(c) && c.big === 'talk') {
+      // The smith can call across the room. Players decide whether to approach.
+      mark(c, 'bn/near');
+      watched(c); if (!ended(c)) asks(c);
+    }
+  }
   if (ended(c)) { for (const id of ['proof', 'lay']) if (c.prop(id)?.active) c.act({ setProp: id, active: false }); after(c); }
 }
 

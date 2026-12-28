@@ -4,7 +4,7 @@ import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { threat } from './ines.ts';
 import { lines } from './lines.ts';
-import { stolen, theft, theirEnd } from './tug.ts';
+import { pulling, stolen, theft, theirEnd } from './tug.ts';
 
 // The burger place, an hour later. The toll has taken the batteries out of every car, so that nobody leaves without having paid. They
 // stand on a hand cart by the fence. Somebody pulls it, and somebody keeps the others off. Then two hoods, and at one of them stands Walt.
@@ -14,7 +14,7 @@ const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 export const CART: Vec3 = [2401.5, -28.7, -347.5];
 /** Between the two cars. */
 export const CARS_AT: Vec3 = [2409, -28.9, -382.8];
-export const HOODS = { one: [2413.4, -28.4, -385.2], two: [2405.9, -28.1, -385.7] } as const satisfies Record<string, Vec3>;
+export const HOODS = { one: [2413.4, -28.4, -385.2], two: [2405.4, -28.1, -388.4] } as const satisfies Record<string, Vec3>;
 type Hood = keyof typeof HOODS;
 const FIT = 9, WALT = 21;
 export const props = [
@@ -25,8 +25,12 @@ export const closed: Action[] = props.map(({ id }) => ({ setProp: id, active: fa
 export const ready = (c: C) => c.counters.ready !== undefined;
 export const there = (c: C) => c.counters['cart/there'] !== undefined;
 export const fitted = (c: C, id: Hood) => c.counters['fitted/' + id] !== undefined;
-/** It is on its way, whoever's hand is on it at the moment. Once it has stood still for five seconds it is the cart again that wants somebody. */
-export const cartRolls = (c: C) => c.counters['cart/moves'] !== undefined && since(c, 'cart/last') < 5;
+/** Show the cars as soon as somebody takes the shafts. A short release to change hands
+ * should not swing the marker back. Actual progress still governs Walt and the thieves. */
+export const cartRolls = (c: C) =>
+  c.players.some((p) => p.dragging === 'cart/pull') ||
+  (c.counters['cart/grip'] !== undefined && since(c, 'cart/grip') < 1) ||
+  (c.counters['cart/moves'] !== undefined && since(c, 'cart/last') < 5);
 /** Seconds Walt leaves it to them. He says something about it meanwhile. */
 const LEAVES = 40, AGAIN = 7;
 const EMPTY = 91;
@@ -52,8 +56,11 @@ function walt(c: C, to: Vec3, pace: number) {
 function pulls(c: C) {
   const g = host(c), n = c.counters, cart = c.prop('cart/pull')!;
   if (!c.used('cart/pull') && !cart.active) c.act({ setProp: 'cart/pull', active: true });
+  if (c.players.some((p) => p.dragging === 'cart/pull')) n['cart/grip'] = c.tick;
   // What counts is whether it gets anywhere, and not whether somebody has touched it: people let go again, or hold it and stand there.
-  const left = flat(cart.position, CARS_AT), theirs = left < (n['cart/left'] ?? left) - 0.004;
+  const left = flat(cart.position, CARS_AT),
+    // Once he has it he goes on pulling, unless they bring it nearer by half a metre in every two seconds. Whoever holds it and stands there makes it twitch, and he ran after that for ever.
+    theirs = left < (n['cart/left'] ?? left) - 0.004 && (n['cart/walt'] === undefined || c.tick - (n['cart/last'] ?? c.tick) < 60);
   if (left < (n['cart/least'] ??= left) - 0.5) {
     n['cart/least'] = left;
     n['cart/last'] = c.tick;
@@ -65,7 +72,8 @@ function pulls(c: C) {
   if (theirs) walt(c, cart.position, 3);
   else if (n['cart/walt'] === undefined) {
     // Nobody takes it, or nobody any more: he spits in his hands, and from then on he stays with it.
-    if (walt(c, cart.position, 3) && since(c, 'cart/last') > (n['cart/moves'] === undefined ? LEAVES : AGAIN)) {
+    // He follows the cart, but he does not take the shafts while the thieves pull it back to the fence. They can be driven off sooner.
+    if (walt(c, cart.position, 3) && !pulling(c) && since(c, 'cart/last') > (n['cart/moves'] === undefined ? LEAVES : AGAIN)) {
       n['cart/walt'] = c.tick;
       if (mark(c, 'said/waltPulls')) c.act(lines.waltPulls);
     }

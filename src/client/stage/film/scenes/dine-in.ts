@@ -11,5 +11,5 @@ export const soup = opening('Dine In', [
   // From below, through the rain: the sign gives a hand's breadth, and they pull again.
   take(3.4, { from: room(4.5, -21, 1.5), to: room(3.6, -20.2, 1.5), look: SIGN, lookTo: room(-0.4, -8, 5.2), lens: 30, lensTo: 27, sharp: SIGN, hand: 0.9 }),
   // Behind the four, who have their guns down. At the end of the lane it is violet.
-  take(4.4, { from: [start[0] + 5.4, start[1] + 2.5, start[2] + 0.9], to: [start[0] + 3.4, start[1] + 2.05, start[2] + 0.6], look: [2690, -30.6, -372], lookTo: SIGN, lens: 40, lensTo: 46, hand: 1 }),
+  take(4.4, { from: [start[0] + 5.4, start[1] + 2.5, start[2] + 0.9], to: [start[0] + 3.4, start[1] + 2.05, start[2] + 0.6], look: SIGN, lookTo: [2705.5, -30.8, -383.3], lens: 40, lensTo: 50, hand: 1 }),
 ], { facing: campYaw, grade: { stops: -0.25, saturation: 0.86, contrast: 1.3, vignette: 0.44 } });

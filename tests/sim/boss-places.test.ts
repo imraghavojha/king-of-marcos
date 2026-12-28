@@ -104,7 +104,8 @@ test('the riders at the captain\'s side get between, strike nobody, and are men 
     let near = 0, all = 0;
     y.play(12, (n, q) => ({ yaw: face(q.p(n).position, q.boss) }), (q) => {
       const row = men(q, 'rider/beside'), a = q.g.s.army.view;
-      if (q.t > 5) { all++; if (row.some((i) => far([a.x[i], 0, a.z[i]], q.boss) < 5)) near++; }
+      // They form up behind the goal, 29 m from him, and have come up to him after three seconds.
+      if (q.t > 90) { all++; if (row.some((i) => far([a.x[i], 0, a.z[i]], q.boss) < 5)) near++; }
       return false;
     });
     const row = men(y, 'rider/beside');

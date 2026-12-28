@@ -5,12 +5,15 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { areas } from './places.ts';
 import { loud, part } from './wardrobe.ts';
 import { lines } from './lines.ts';
+import { walk } from './walk.ts';
 
 // Behind the west wing, half a minute before they are on. A sergeant with a list has everybody in a line and looks them over.
 // He has seen the four only once, from behind, so he goes by the coat. An actor is told to bow. Before a king he bows himself.
 // A sergeant is one of his own. And at a tree he stops, because it is the only thing here with a place to hang his helmet.
 type C = MissionContext;
 const LINE = areas.dockWest.center as Vec3, FROM: Vec3 = areas.shop.center as Vec3;
+/** The way in from the workshop, round the end of the partition and not through it. */
+const DOOR: Vec3 = [144.8, LINE[1], 250.3];
 /** Where the last one of them stands, for the light. */
 export const queueUp = (c: C): Vec3 | null => (c.id === 'call' ? LINE : null);
 export const passed = (c: C) => c.counters['call/done'] !== undefined;
@@ -27,14 +30,17 @@ export function call(c: C) {
   const n = m['call/n'] ?? 0, order = [...c.players].sort((p, q) => p.id - q.id), p = order[n], go = (to: Vec3, near: number) => {
     const dx = to[0] - v.x[i], dz = to[2] - v.z[i], d = Math.hypot(dx, dz), step = Math.min(Math.max(0, d - near), 1.9 / 30);
     v.yaw[i] = Math.atan2(-dx, -dz);
-    if (step > 0.001) { v.x[i] += (dx / d) * step; v.z[i] += (dz / d) * step; v.y[i] = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4); }
-    v.anim[i] = ANIMS.indexOf(step > 0.001 ? 'walk' : 'idle');
-    if (step > 0.001) v.phase[i] = (v.phase[i] + 0.045) % 1;
-    return step <= 0.001;
+    // Round the corner of a wall and round the open flap of the ramp, and not through them.
+    const walks = step > 0.001 && walk(c, i, to, near, step, 'call');
+    v.anim[i] = ANIMS.indexOf(walks ? 'walk' : 'idle');
+    if (walks) v.phase[i] = (v.phase[i] + 0.045) % 1;
+    // Where there is no way on he asks from where he stands.
+    return step <= 0.001 || (!walks && d < 3);
   };
   // Nobody has to hold still for longer than one can bear. He goes off when he has seen everybody, or the horn goes.
   if (!p || since(c, 'call/came') > 40) { m['call/done'] = c.tick; c.act({ signal: 'call/through' }); c.act(lines.through); c.act({ group: 'inspector', pose: 'flee' }); return; }
   const here = p.health > 0 && Math.hypot(p.position[0] - LINE[0], p.position[2] - LINE[2]) < 4.5;
+  if (m['call/in'] === undefined) { if (go(DOOR, 0.3)) m['call/in'] = c.tick; return; }
   if (!go(here ? p.position : [LINE[0] + 1.2, LINE[1], LINE[2]], 1.15)) return;
   if (!here) return;
   const as = part(c, p.id), key = 'call/at' + n;

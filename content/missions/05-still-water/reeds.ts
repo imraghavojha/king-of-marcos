@@ -5,6 +5,7 @@ import { WITS } from '../../../src/sim/wits.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { cue, move, rest, squad, up, violence, type C } from '../06-home-court/small.ts';
 import { along, DECK, LAKE, LAST, LONG, STRINGS, walk } from './places.ts';
+import { isPulled, pull } from './pulled.ts';
 import { cut, front, rings, SIDE } from './walk.ts';
 
 // The four in the reeds. Each has his stretch of the boardwalk, up to his own string, and goes along beside whoever is on it, up to his neck in
@@ -16,9 +17,11 @@ import { cut, front, rings, SIDE } from './walk.ts';
 /** Metres beside the middle of the walk, and how far a pair of running feet is heard. */
 const OFF = 4.3, HEARS = 11;
 /** Where his stretch begins and where it ends. */
-const FROM = (i: number) => (i ? STRINGS[i - 1] + 3 : 2.5), TO = (i: number) => STRINGS[i] + 1.4;
+const FROM = (i: number) => (i ? STRINGS[i - 1] + 3 /* Nearer to the bank there is too little water to stand in up to the neck. */ : 6.5);
 /** He swims as fast as somebody walks. Seconds he goes on after they have stopped, and seconds he looks at them before he pulls. */
 const PACE = 3.6, LATE = 0.5, LOOKS = 2;
+/** Metres in one tick, at most. */
+const SWIMS = 0.2;
 /** After one of them has been fetched the others think about it for so long. */
 const LEARNS = 12;
 
@@ -32,8 +35,11 @@ function man(c: C, group: string) {
 /** Runs, and on the planks. Whoever only hurries (3.5 m/s) is not heard. */
 const loud = (p: PlayerState) => p.stance !== 'crouch' && !p.swimming && !p.stunt && Math.hypot(p.velocity[0], p.velocity[2]) > 4.5;
 const put = (c: C, i: number, s: number, side: number, y: number, look?: Vec3) => {
-  const v = host(c).s.army.view, { at, yaw } = walk(s, side, y);
-  v.x[i] = at[0]; v.y[i] = at[1]; v.z[i] = at[2];
+  const g = host(c), v = g.s.army.view, { at, yaw } = walk(s, side, y), dx = at[0] - v.x[i], dz = at[2] - v.z[i], d = Math.hypot(dx, dz), u = d > SWIMS ? SWIMS / d : 1;
+  // Whoever has left his place swims back to it, and nobody stands in the bottom of the lake.
+  v.x[i] += dx * u; v.z[i] += dz * u;
+  const floor = Math.max(at[1], g.world.groundHeight(v.x[i], v.z[i], LAKE + 0.2));
+  v.y[i] += Math.max(-0.12, Math.min(0.12, floor - v.y[i]));
   v.yaw[i] = look ? Math.atan2(at[0] - look[0], at[2] - look[2]) : yaw;
 };
 
@@ -69,7 +75,9 @@ export function alongside(c: C) {
     if (moves) { k[key + '/last'] = c.tick; k[key + '/to'] = near.s; }
     const goes = since(c, key + '/last') >= 0 && since(c, key + '/last') < LATE && k['string/' + i] === undefined && hears < 0;
     if (goes) {
-      const d = Math.max(FROM(i), Math.min(TO(i), k[key + '/to'])) - s;
+      // Stop at the string. The lamp stand starts 40 cm beyond it and
+      // used to catch his shoulders on every step towards the next bend.
+      const d = Math.max(FROM(i), Math.min(STRINGS[i], k[key + '/to'])) - s;
       if (Math.abs(d) > 0.4) {
         k[key] = s + Math.sign(d) * Math.min(Math.abs(d), PACE / 30);
         k[key + '/way'] = (k[key + '/way'] ?? 0) + PACE / 30;
@@ -86,29 +94,45 @@ export function alongside(c: C) {
 // ---- The last forty metres
 /** How many come out of the water behind them, for one player to four. Metres between the last of the crew and the first of them, and between them. */
 const MANY = [3, 4, 5, 6], BEHIND = 2.6, APART = 2.1, OUT = 0.9, RUN = 7.6;
+// They wait below the surface beside the last string, before anybody
+// reaches the planks. A straggler at the other bank must not pull the
+// whole ambush back to the first plank when the bells ring.
+const FIRST = LAST - 9 - 6;
+export function gathers(c: C) {
+  const k = c.counters, army = host(c).s.army;
+  for (let j = 0; j < MANY[Math.min(4, c.players.length) - 1]; j++) {
+    const key = 'wet/in/' + j, side = j % 2 ? -2.4 : 2.4;
+    if (k[key] === undefined) {
+      const { at, yaw } = walk(k[key] = FIRST - j * APART, side, LAKE - 1.7);
+      c.act({ spawn: { unit: 'lantern', at, group: 'wet' + j, pose: 'guard', wakes: 'hurt', fixed: true, yaw, contingent: 'lantern' } });
+    }
+    const m = man(c, 'wet' + j);
+    if (m < 0) continue;
+    army.wits[m] = Math.min(army.wits[m], WITS.sure - 40);
+    put(c, m, k[key], side, LAKE - 1.7);
+  }
+}
 export function behindThem(c: C) {
   const k = c.counters, since0 = since(c, 'walk/last');
-  if (since0 < 0 || k['walk/gone'] !== undefined) return;
-  const crew = up(c).map((p) => ({ p, ...along(p.position) })).filter((w) => w.off < 6 && w.s < LONG - 1), last = crew.sort((a, b) => a.s - b.s)[0], n = MANY[Math.min(4, c.players.length) - 1];
+  if (since0 < 0) return gathers(c);
+  if (k['walk/gone'] !== undefined) return;
+  const crew = up(c).map((p) => ({ p, ...along(p.position) })).filter((w) => w.off < 6 && w.s < LONG - 1 && w.s > FIRST);
+  const last = crew.sort((a, b) => a.s - b.s)[0], n = MANY[Math.min(4, c.players.length) - 1];
   if (mark(c, 'wet/come')) {
-    const from = Math.max(6, (last?.s ?? LAST) - 6);
-    for (let j = 0; j < n; j++) {
-      const { at, yaw } = walk(from - j * APART, j % 2 ? -2.4 : 2.4, LAKE - 1.24);
-      k['wet/' + j] = from - j * APART;
-      c.act({ spawn: { unit: 'lantern', at, group: 'wet' + j, pose: 'guard', wakes: 'seen', fixed: true, yaw, contingent: 'lantern' } });
-    }
+    gathers(c);
+    for (let j = 0; j < n; j++) k['wet/' + j] = k['wet/in/' + j];
     cue(c, 'reed/come');
     return;
   }
   const gone = front(c), { army } = host(c).s;
   // And those who still hold a string, where they are.
-  if (gone >= 0) STRINGS.forEach((_, i) => { const m = man(c, 'reed' + i); if (m >= 0 && gone > (k['reed/' + i] ?? TO(i))) { cue(c, 'deep/takes'); c.retire(army.view.id[m]); } });
+  if (gone >= 0) STRINGS.forEach((_, i) => { const m = man(c, 'reed' + i); if (m >= 0 && !isPulled(c, army.view.id[m]) && gone > (k['reed/' + i] ?? STRINGS[i])) { cue(c, 'deep/takes'); pull(c, army.view.id[m]); } });
   for (let j = 0; j < n; j++) {
     const m = man(c, 'wet' + j), key = 'wet/' + j;
     if (m < 0 || k[key + '/done'] !== undefined) continue;
     const fights = k[key + '/fights'] !== undefined, s = fights ? along([army.view.x[m], 0, army.view.z[m]]).s : k[key];
     // It takes them from behind, one after the other.
-    if (gone >= 0 && s < gone + 0.4) { mark(c, key + '/done'); cue(c, 'deep/takes'); c.retire(army.view.id[m]); continue; }
+    if (gone >= 0 && s < gone + 0.4) { mark(c, key + '/done'); cue(c, 'deep/takes'); pull(c, army.view.id[m]); continue; }
     if (fights) continue;
     army.wits[m] = Math.min(army.wits[m], WITS.sure - 40);
     // Whoever stands still has them on him.

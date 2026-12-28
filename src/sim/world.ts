@@ -2,6 +2,7 @@ import { manned } from '../shared/solid.ts';
 import { inPool, poolLevel } from './pool.ts';
 import type { ParkedChange, ParkedFile, ParkingArea } from '../shared/parked.ts';
 import { Parking } from './parking.ts';
+import { Trees, roundThings } from '../shared/trunks.ts';
 import type { VehicleState } from '../shared/types.ts';
 import { vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 import { onDeck } from './water.ts';
@@ -17,8 +18,8 @@ import type { Mission } from './mission.ts';
 export interface Effects {
   events: SimEvent[];
   random(): number;
-  crush(p: Panel): void;
-  warnFall?(building: number, panels: number[], position: Vec3, seed: number): void;
+  crush(p: Panel, building?: number, panel?: number): void;
+  warnFall?(building: number, panels: number[], position: Vec3, seed: number, staged?: boolean): void;
 }
 interface Box {
   owner: number;
@@ -33,13 +34,27 @@ interface Box {
   above: number[];
   minY: number;
   maxY: number;
+  /** A rail beside a flight of stairs: solid for bodies. */
+  rail: boolean;
+  /** Bars with air between them: sight and shots meet only the handrail. */
+  open: boolean;
 }
+/** Thickness of a handrail, half of it. */
+const HAND = 0.035;
 /** Side of the cells rays are traced through, and numbers kept per box. */
 const CELL = 4;
 const cell = (x: number, z: number) => Math.floor(x / 8) + 65536 * Math.floor(z / 8);
 const empty: number[] = [];
 /** Life of a panel that a moving piece has taken along. Less than nothing, but not broken. */
 export const TAKEN = -1;
+/** What rests on others. Everything else hangs on them. */
+const BUILT = new Set<Panel['kind']>(['floor', 'roof', 'wall', 'partition', 'column', 'parapet', 'stair']);
+/** Health of a thin wall of which not even the studs are left. Under nought like TAKEN, but broken for everybody. */
+const BARE = -0.5;
+/** Kilograms from which a fall is announced, however few pieces it is. */
+const HEAVY = 100;
+/** And if the mission brings it down, which has told them in its own way. */
+const STAGED = 800;
 
 /** Static broad phase. Death only changes the HP mask, so restores need no spatial rebuild. */
 export class World implements MovementWorld {
@@ -85,7 +100,9 @@ export class World implements MovementWorld {
           const u = x - at[0], v = z - at[2], c = Math.cos(yaw), s = Math.sin(yaw);
           return Math.abs(u * c - v * s) <= half[0] && Math.abs(y - at[1]) <= half[1] && Math.abs(u * s + v * c) <= half[2];
         })) continue;
-        this.lent[i] = n + 1;
+        // Keep the panel id for the renderer even when only the seats
+        // come off and the original supporting floor stays in the map.
+        if (!def.from.keepFloor) this.lent[i] = n + 1;
         list.push(i - base);
       }
       if (!list.length) throw new Error(`${def.id} takes no panel of building ${def.from.building}`);
@@ -110,6 +127,8 @@ export class World implements MovementWorld {
     if (any) this.revision++;
   }
   ground?: HeightField;
+  /** 0 to 1: how wet the roads are. */
+  rain = 0;
   ladders: Mission['ladders'];
   ladderState: number[] = [];
   private buckets = new Map<number, number[]>();
@@ -172,10 +191,10 @@ export class World implements MovementWorld {
         this.insertBox(
           {
             ...piece,
-            kind: 'partition',
+            kind: piece.rail ? 'rail' : 'partition',
             furnishing: true,
-            build: piece.surface === 'metal' ? 'metalSheet' : 'woodPost',
-            pitch: 0,
+            build: piece.rail ? 'railing' : piece.surface === 'metal' ? 'metalSheet' : 'woodPost',
+            pitch: piece.pitch ?? 0,
             storey: panel.storey,
             health: Infinity,
             mass: 0,
@@ -187,6 +206,8 @@ export class World implements MovementWorld {
           box.b,
           box.base,
           box.id,
+          piece.rail,
+          piece.open,
         );
       }
     }
@@ -216,12 +237,12 @@ export class World implements MovementWorld {
   active(i: number) {
     return this.standing(this.boxes[i].owner);
   }
-  private insertBox(p: Panel, building: number, base: number, id: number) {
+  private insertBox(p: Panel, building: number, base: number, id: number, rail = false, open = false) {
     const c = Math.cos(p.yaw),
       s = Math.sin(p.yaw),
       cp = Math.cos(p.pitch),
       sp = Math.sin(p.pitch);
-    const vertical = Math.abs(cp) * p.half[1] + Math.abs(sp) * p.half[2];
+    const vertical = (rail ? p.half[1] / cp : Math.abs(cp) * p.half[1]) + Math.abs(sp) * p.half[2];
     const i =
       this.boxes.push({
         b: building,
@@ -236,6 +257,8 @@ export class World implements MovementWorld {
         above: [],
         minY: p.center[1] - vertical,
         maxY: p.center[1] + vertical,
+        rail,
+        open,
       }) - 1;
     const [x, , z] = p.center,
       [w, h, d] = p.half;
@@ -290,11 +313,36 @@ export class World implements MovementWorld {
   syncParked(changes: readonly ParkedChange[]) {
     this.lot?.sync(changes);
   }
+  /** Every tree of the town, and every post in its streets. Solid as long as it stands. */
+  trees?: Trees;
+  /** `ghosts`: trunks that have no body in this mission (ghost-trunks.ts). */
+  installTrees(file: ArrayBufferLike, props?: ArrayBufferLike, ghosts: readonly number[] = [], gone?: Mission['felled']) {
+    const trees = (this.trees = new Trees(roundThings(file, props), gone));
+    trees.onFell = () => this.syncTrees(trees.felled);
+    for (const id of ghosts) this.trees.ghosts.add(id);
+    this.revision++;
+  }
+  /** Exactly these stems lie. The map looks again at the places that have changed. */
+  syncTrees(felled: number[]) {
+    const t = this.trees;
+    if (!t) return;
+    const changed = t.sync(felled);
+    if (!changed.length) return;
+    this.revision++;
+    for (const i of changed) {
+      const x = t.data[i * 6], z = t.data[i * 6 + 2], r = t.data[i * 6 + 3] + 0.4;
+      this.columns?.forget(this, x, z, r);
+      if (this.land) { this.land.columns.forget(this, x, z, r); this.stale.push([x - r, z - r, x + r, z + r]); }
+    }
+  }
   parkedAt(x: number, y: number, z: number, r: number) {
     return this.lot?.overlap(x, y, z, r, 1.5)?.home.id ?? -1;
   }
   boats?: readonly VehicleState[];
+  steerCrew?: boolean;
   crew?: MovementWorld['crew'];
+  people?: MovementWorld['people'];
+  soldiers?: MovementWorld['soldiers'];
   deckAt(x: number, y: number, z: number) {
     if (this.boats)
       for (const v of this.boats) {
@@ -335,12 +383,17 @@ export class World implements MovementWorld {
       }
     return undefined;
   }
-  vehicleTop(x: number, z: number, limit: number) {
+  surfaceBelow(x: number, y: number, z: number) {
+    if (this.course && this.course.top(x, z, y + 0.1) > y - 0.1) return this.course.surface;
+    const hit = this.boxes.length ? this.ray(x, y + 0.3, z, 0, -1, 0, 0.6) : -1;
+    return hit >= 0 ? this.boxes[hit].panel.surface : this.ground?.surfaceAt(x, z, y + 0.4);
+  }
+  vehicleTop(x: number, z: number, limit: number, radius = 0) {
     let h = -Infinity;
     if (this.boats)
       for (const v of this.boats) {
         const top = v.position[1] + vehicleHeight[v.kind];
-        if (v.held === undefined && !manned(v) && top <= limit && top > h && withinVehicle(v, x, z, 0)) h = top;
+        if (v.held === undefined && !manned(v) && top <= limit && top > h && withinVehicle(v, x, z, radius)) h = top;
       }
     return h;
   }
@@ -473,9 +526,8 @@ export class World implements MovementWorld {
     }
     return ground;
   }
-  groundHeight(x: number, z: number, maxY = Infinity, sceneryOnly = false) {
-    const terrain = this.ground?.heightAt(x, z, maxY - 0.4) ?? 0,
-      { bounds } = this;
+  groundHeight(x: number, z: number, maxY = Infinity, sceneryOnly = false, sillReach = 0.4) {
+    const { bounds } = this;
     let best = -Infinity,
       interior = -Infinity;
     const list = this.underfoot(x, z);
@@ -503,20 +555,64 @@ export class World implements MovementWorld {
       if (top <= maxY && top > best) best = top;
       if (top <= maxY && (p.kind === 'floor' || p.kind === 'stair')) interior = Math.max(interior, top);
     }
-    let base = interior > -Infinity ? best : this.threshold(x, z, Math.max(terrain, best));
+    // A standing floor or stair replaces the survey. Do not sample the
+    // terrain under every point of a falling body's contact grid indoors.
+    let base = interior > -Infinity ? best : this.threshold(x, z, Math.max(this.ground?.heightAt(x, z, maxY - 0.4) ?? 0, best));
+    // At the edge of a landing the centre may briefly be over the
+    // lower floor while the leading boot is already on the door sill.
+    if (interior > -Infinity && Number.isFinite(maxY) && maxY - base > 0.79) {
+      const doors = this.entries.get(cell(x, z));
+      if (doors) for (const i of doors) {
+        const { panel: p, c, s } = this.boxes[i], hole = p.opening!, sill = p.center[1] + hole[1];
+        if (sill - base > 1.2 || sill > maxY || maxY - sill > 0.45 || !this.standing(i)) continue;
+        const dx = x - p.center[0], dz = z - p.center[2], side = dx * c - dz * s;
+        if (side >= hole[0] && side <= hole[2] && Math.abs(dx * s + dz * c) <= p.half[2] + 0.2) base = sill;
+      }
+    }
+    // A broken window still has a sill. Support a crossing until the
+    // capsule clears the wall. Unlike a doorway, there is no ramp up to it.
+    // It carries him however deep it is outside and wherever the floor ends: he used to come down inside the wall of an upper floor.
+    if (Number.isFinite(maxY)) for (const i of list) {
+      const { panel: p, c, s } = this.boxes[i], hole = p.opening;
+      if (!hole || p.kind !== 'wall' || hole[3] - hole[1] < 1.75) continue;
+      const sill = p.center[1] + hole[1];
+      if (sill <= base || sill > maxY || maxY - sill > 0.45 || !this.standing(i)) continue;
+      const dx = x - p.center[0], dz = z - p.center[2], side = dx * c - dz * s;
+      // Feet can straddle this edge. A point probe for penetration
+      // needs the actual face, without the support past its edge.
+      // A low one is a step up and down again, as thick as its wall.
+      if (side >= hole[0] + 0.3 && side <= hole[2] - 0.3 && Math.abs(dx * s + dz * c) <= p.half[2] + (hole[1] + p.half[1] < 0.35 ? Math.min(0.05, sillReach) : sillReach)) base = sill;
+    }
     if (this.course && !sceneryOnly) base = Math.max(base, this.course.top(x, z, maxY));
     return this.lot && !sceneryOnly ? Math.max(base, this.lot.top(x, z, maxY, 0.31)) : base;
   }
 /** The box that blocked() found last, or -1 when it was a car, a boat, the ground or nothing. */
   stopped = -1;
+  /** The trunk that blocked() found last, or -1. */
+  post = -1;
+  /** Handholds only. Keep the narrow bars out of groundHeight. */
+  railTop(x: number, y: number, z: number, height: number) {
+    const g = this.ground;
+    let top = -Infinity;
+    if (g) for (const p of g.nearby(x,z)) {
+      const kind = g.solids[p+13];
+      if (kind !== 4 && kind !== 6 && kind !== 8) continue;
+      const h = g.solidHeight(p,x,z);
+      if (h > top && h-g.solids[p+12] < y+height) top = h;
+    }
+    return top;
+  }
+
   /** `eye`: for the lens, which does not mind a rail. */
-  blocked(x: number, y: number, z: number, r: number, h: number, sceneryOnly = false, eye = false) {
-    this.stopped = -1;
+  blocked(x: number, y: number, z: number, r: number, h: number, sceneryOnly = false, eye = false, ownMount?: VehicleState) {
+    this.stopped = this.post = -1;
+    // The lens looks past trunks: the picture takes them away before it.
+    if (this.trees && !eye && (this.post = this.trees.hit(x, y, z, r, h)) >= 0) return true;
     if (!sceneryOnly && this.lot?.overlap(x, y, z, r, h)) return true;
     if (this.course && !sceneryOnly && this.course.overlap(x, y, z, r, h, eye) > 0.03) return true;
     if (!sceneryOnly && this.boats)
       for (const v of this.boats) {
-        if (v.held !== undefined || manned(v) || y + h <= v.position[1] || y >= v.position[1] + vehicleHeight[v.kind] - 0.01) continue;
+        if (v === ownMount || v.held !== undefined || manned(v) || y + h <= v.position[1] || y >= v.position[1] + vehicleHeight[v.kind] - 0.01) continue;
         if (withinVehicle(v, x, z, r)) return true;
       }
     const list = r <= 0.4 ? this.underfoot(x, z) : this.nearby(x, z),
@@ -541,7 +637,13 @@ export class World implements MovementWorld {
       // adjacent return flight to the capsule radius pins actors at landings.
       if (isFlat(p.kind) && cp > 0.1) {
         const top = (p.half[1] - v * sp) / cp;
-        if (!panelCovers(p, dx * c - dz * s, v * cp - top * sp)) continue;
+        // The outside shoulder can be in a return flight even when his
+        // centre is alongside it. Extend only across the slope, never
+        // along it: the top and bottom landings must remain passable.
+        const u = dx * c - dz * s;
+        const across = p.kind === 'stair' && r >= 0.35 && h >= 1.29 && !eye
+          ? Math.max(-p.half[0], Math.min(p.half[0], u)) : u;
+        if (!panelCovers(p, across, v * cp - top * sp)) continue;
         if (p.center[1] + top > y + 0.39 && p.center[1] + top - (2 * p.half[1]) / cp < y + h - 0.025) {
           this.stopped = i;
           return true;
@@ -549,6 +651,20 @@ export class World implements MovementWorld {
         continue;
       }
       if (Math.abs(dx * c - dz * s) >= p.half[0] + r) continue;
+      // The end post is a corner. A round capsule can slide around
+      // it without losing its clearance along either side of the rail.
+      if (p.kind === 'rail' && r >= 0.35 && !eye && (cp === 1 || this.boxes[i].rail)) {
+        const across = Math.max(0, Math.abs(dx * c - dz * s) - p.half[0]);
+        const along = Math.max(0, Math.abs(v) - p.half[2] * cp);
+        if (across * across + along * along >= r * r) continue;
+      }
+      if (this.boxes[i].rail) {
+        // Its posts stand upright and end where the flight ends, so it is no tilted box: that would reach half a metre out over the foot.
+        const long = p.half[2] * cp;
+        if (Math.abs(v) >= long + r || Math.abs(y + h * 0.5 - p.center[1] + (Math.max(-long, Math.min(long, v)) * sp) / cp) >= p.half[1] / cp + h * 0.5 - 0.025) continue;
+        this.stopped = i;
+        return true;
+      }
       const dy = y + h * 0.5 - p.center[1];
       if (
         Math.abs(dy * cp + v * sp) >= p.half[1] + h * 0.5 * Math.abs(cp) - 0.025 ||
@@ -560,7 +676,8 @@ export class World implements MovementWorld {
         p.opening &&
         side - r >= p.opening[0] &&
         side + r <= p.opening[2] &&
-        y - p.center[1] >= p.opening[1] - 0.04 &&
+        // Over a low sill he steps, as over anything else of that height. Beside it he stood fast in the wall.
+        y - p.center[1] >= p.opening[1] - (p.opening[1] + p.half[1] < 0.35 ? 0.39 : 0.04) &&
         y + h - p.center[1] <= p.opening[3]
       )
         continue;
@@ -615,7 +732,7 @@ export class World implements MovementWorld {
         const endY = y + dy * this.distance;
         if (bounds[o + 3] > Math.max(y, endY) || bounds[o + 4] < Math.min(y, endY)) continue;
         if (i === ignore || i === hit || !this.active(i)) continue;
-        const { panel: p, c, s, cp, sp } = this.boxes[i];
+        const { panel: p, c, s, cp, sp, open, rail } = this.boxes[i];
         const a = x - p.center[0],
           b = y - p.center[1],
           f = z - p.center[2],
@@ -626,17 +743,19 @@ export class World implements MovementWorld {
           axis = 0,
           sign = 1;
         for (let k = 0; k < 3; k++) {
-          const u = k === 0 ? a * c - f * s : k === 1 ? b * cp + v * sp : v * cp - b * sp;
-          const d = k === 0 ? dx * c - dz * s : k === 1 ? dy * cp + w * sp : w * cp - dy * sp;
+          // A rail ends upright, not square to its slope. Of an open one only the handrail is met.
+          const u = k === 0 ? a * c - f * s : k === 1 ? b * cp + v * sp - (open ? p.half[1] - HAND : 0) : rail ? v / cp : v * cp - b * sp;
+          const d = k === 0 ? dx * c - dz * s : k === 1 ? dy * cp + w * sp : rail ? w / cp : w * cp - dy * sp;
+          const half = open && k === 1 ? HAND : p.half[k];
           if (Math.abs(d) < 1e-8) {
-            if (Math.abs(u) > p.half[k]) {
+            if (Math.abs(u) > half) {
               far = -1;
               break;
             }
             continue;
           }
           const q = -u / d,
-            e = p.half[k] / Math.abs(d);
+            e = half / Math.abs(d);
           if (q - e > near) {
             near = q - e;
             axis = k;
@@ -654,12 +773,23 @@ export class World implements MovementWorld {
         }
         hit = i;
         this.distance = near;
-        this.normal[0] = sign * (axis === 0 ? c : axis === 1 ? s * sp : s * cp);
-        this.normal[1] = sign * (axis === 0 ? 0 : axis === 1 ? cp : -sp);
-        this.normal[2] = sign * (axis === 0 ? -s : axis === 1 ? c * sp : c * cp);
+        this.normal[0] = sign * (axis === 0 ? c : axis === 1 ? s * sp : rail ? s : s * cp);
+        this.normal[1] = sign * (axis === 0 ? 0 : axis === 1 ? cp : rail ? 0 : -sp);
+        this.normal[2] = sign * (axis === 0 ? -s : axis === 1 ? c * sp : rail ? c : c * cp);
       }
     }
     return hit;
+  }
+  /**
+   * Does something stop a shot or a blast on its way? covered(), and trunks and posts as well, from this radius on. Only for what flies: a trunk hides nobody from
+   * anybody's eyes, and whoever sees somebody past a trunk needs no other way to him, or he would change his mind with every step.
+   */
+  stops(x: number, y: number, z: number, X: number, Y: number, Z: number, ignore = -1, source = -1, thick = 0) {
+    if (this.trees) {
+      const dx = X - x, dy = Y - y, dz = Z - z, d = Math.sqrt(dx * dx + dy * dy + dz * dz), i = d > 0.01 ? this.trees.ray(x, y, z, dx / d, dy / d, dz / d, d) : -1;
+      if (i >= 0 && this.trees.data[i * 6 + 3] >= thick) return true;
+    }
+    return this.covered(x, y, z, X, Y, Z, ignore, -1, source);
   }
   covered(x: number, y: number, z: number, X: number, Y: number, Z: number, ignore = -1, ignoreCar = -1, source = -1) {
     const dx = X - x,
@@ -690,11 +820,11 @@ export class World implements MovementWorld {
     const base = this.offsets.get(building);
     return base !== undefined && this.boxes[base]?.b === building ? base : undefined;
   }
-  collapse(fx: Effects, b: number, ids?: number[]) {
+  collapse(fx: Effects, b: number, ids?: number[], alone = false) {
     const base = this.offsets.get(b);
     if (base === undefined) return;
     for (let i = base; i < this.boxes.length && this.boxes[i].b === b && this.boxes[i].owner === i; i++)
-      if (!ids || ids.includes(i - base)) this.damage(fx, i, Infinity, [0, -10, 0], this.boxes[i].panel.center);
+      if (!ids || ids.includes(i - base)) this.damage(fx, i, Infinity, [0, -10, 0], this.boxes[i].panel.center, alone);
   }
   /** Stop a vertical fall at the first solid floor, stair or roof. */
   sheltered(x: number, y: number, z: number, from: number) {
@@ -717,7 +847,7 @@ export class World implements MovementWorld {
       if (base !== undefined) for (const id of fall.panels) this.pending.add(base + id);
     }
   }
-  settle(fx: Effects, building: number, panels: number[], seed: number) {
+  settle(fx: Effects, building: number, panels: number[], seed: number, staged = false) {
     const base = this.panelBase(building);
     if (base === undefined) return;
     this.revision++;
@@ -729,32 +859,59 @@ export class World implements MovementWorld {
       this.hp[i] = 0;
       this.changed(i);
     }
-    for (const id of panels) if (!this.hiddenHp.has(base + id)) fx.crush(this.boxes[base + id].panel);
+    for (const id of panels) if (!this.hiddenHp.has(base + id)) staged ? fx.crush(this.boxes[base + id].panel) : fx.crush(this.boxes[base + id].panel, building, id);
     fx.events.push({ type: 'collapse', building, panels, seed });
   }
-  damage(fx: Effects, i: number, amount: number, impulse: Vec3, point: Vec3) {
+  /**
+   * Does this one still carry what lies on it? Whoever shoots at a soldier in a room hits the plasterboard behind him. Two shots, and the ceiling came
+   * down on a friend. Now the board breaks and its studs go on carrying, until the floor they stand on is gone. Real walls carry only as long as they stand.
+   */
+  private carries(i: number): boolean {
+    if (this.hp[i] > 0) return !this.pending.has(i);
+    if (!this.studs(i)) return false;
+    const { panel: p, base } = this.boxes[i];
+    return !p.supports.length || p.supports.some((s) => this.carries(base + s));
+  }
+  /** A thin inner wall whose board is broken. */
+  private studs(i: number): boolean {
+    const p = this.boxes[i].panel;
+    return this.hp[i] === 0 && p.kind === 'partition' && p.surface === 'drywall' && !this.hiddenHp.has(i);
+  }
+  damage(fx: Effects, i: number, amount: number, impulse: Vec3, point: Vec3, alone = false) {
     if (this.boxes[i].owner !== i) {
       const owner = this.boxes[i].owner;
       if (!this.boxes[owner].panel.furnishing) return false;
       i = owner;
     }
-    if (this.pending.has(i) || this.hp[i] <= 0 || (this.hp[i] -= amount) > 0) return false;
+    // A mission that brings something down wants all of it: no studs stay, and the board may have been shot before.
+    const all = amount === Infinity, shot = all && this.studs(i);
+    if (this.pending.has(i) || (!shot && (this.hp[i] <= 0 || (this.hp[i] -= amount) > 0))) return false;
     this.hp[i] = 0;
+    if (all && this.studs(i)) this.hp[i] = BARE;
     this.revision++;
     const box = this.boxes[i];
-    fx.events.push({ type: 'panelBreak', building: box.b, panel: box.id, point, impulse, seed: fx.random() });
+    if (!shot) fx.events.push({ type: 'panelBreak', building: box.b, panel: box.id, point, impulse, seed: fx.random() });
     const queue = this.queue;
     queue.length = 0;
-    queue.push(i);
+    if (!alone) queue.push(i);
     const panels: number[] = [];
     let mass = 0;
     for (let j = 0; j < queue.length; j++) {
       for (const above of this.boxes[queue[j]].above) {
-        if (this.hp[above] <= 0 || this.pending.has(above)) continue;
+        if (this.hp[above] <= 0 || this.pending.has(above)) {
+          // Its studs may have lost the floor they stood on, and what they carried has to be asked again.
+          if (this.studs(above) && !queue.includes(above) && !this.carries(above)) queue.push(above);
+          continue;
+        }
         const upper = this.boxes[above],
-          links = upper.panel.supports;
+          links = upper.panel.supports,
+          // A door or a picture goes with the board it hangs on.
+          rests = BUILT.has(upper.panel.kind);
         let live = 0;
-        for (const link of links) if (this.hp[upper.base + link] > 0 && !this.pending.has(upper.base + link)) live++;
+        for (const link of links) {
+          const k = upper.base + link;
+          if (rests ? this.carries(k) : this.hp[k] > 0 && !this.pending.has(k)) live++;
+        }
         if (live > 0 && live >= upper.panel.need * links.length - 1e-3) continue;
         this.pending.add(above);
         mass += upper.panel.mass;
@@ -765,9 +922,9 @@ export class World implements MovementWorld {
     this.changed(i);
     if (panels.length) {
       const seed = fx.random();
-      if ((panels.length >= 3 || mass >= 800) && fx.warnFall)
-        fx.warnFall(box.b, panels, this.boxes[queue[1]].panel.center, seed);
-      else this.settle(fx, box.b, panels, seed);
+      if ((panels.length >= 3 || mass >= (all ? STAGED : HEAVY)) && fx.warnFall)
+        fx.warnFall(box.b, panels, this.boxes[box.base + panels[0]].panel.center, seed, all);
+      else this.settle(fx, box.b, panels, seed, all);
     }
     return true;
   }

@@ -1,10 +1,12 @@
+import { hazeCard } from './haze-card.ts';
+import { uploadLive } from './upload.ts';
 import * as T from 'three/webgpu';
 import { attribute, cameraPosition, float, mix, positionView, positionWorld, screenSize, screenUV, smoothstep, uniform, uv, varying, vec2, vec3 } from 'three/tsl';
 import type { Vec3 } from '../../shared/types.ts';
 import type { ClientContext } from '../core/context.ts';
 import { clear, clearing } from './clear.ts';
 import { lighting } from './lighting.ts';
-import { Pall, greyer, type Roll } from './pall.ts';
+import { EARTH, Pall, greyer, type Roll } from './pall.ts';
 import { arrives, reached } from '../../shared/gust.ts';
 import { TILE, type Particles } from './particles.ts';
 import { Veil } from './veil.ts';
@@ -13,6 +15,8 @@ import { frame } from '../render/uniforms.ts';
 
 /** 0 at the hip, 1 aiming. */
 const aiming=uniform(0);
+/** Metres before the lens up to where dust is thinner: 5.5, and more while something large comes down behind it. */
+const opens=uniform(5.5);
 /** 1 while the dust of a house stands. Its light is grey, and a small cloud in the last sun glowed orange through it. */
 export const dull=uniform(0);
 /**
@@ -22,7 +26,7 @@ export const dull=uniform(0);
 export const openView=():T.Node<'float'>=>{
   const far=positionView.z.negate(),off=/* At a lowered resolution the picture fills only a part of its target. */screenUV.div(frame.scale).sub(.5).mul(vec2(screenSize.x.div(screenSize.y),1)).length();
   const centre=mix(mix(float(.5),float(.16),aiming),float(1),smoothstep(.05,.34,off));
-  return smoothstep(.9,5.5,far).mul(mix(centre,float(1),smoothstep(7,17,far)));
+  return smoothstep(.9,opens,far).mul(mix(centre,float(1),smoothstep(7,17,far)));
 };
 
 /** The front of a fallen house whose half is so wide. The simulation knows the same one (HOUSE in sim/gust.ts). */
@@ -34,8 +38,10 @@ class Wisp {
   age=0; life=0; size=0; growth=0; alpha=0; drag=2; gravity=0; wind=.6; seed=0; long=1; censer=-1;
   /** It belongs to a fallen house: it hangs, and only wears off where the player stands. */
   stays=false;
-  /** Smoke out of a pot: it hangs too, but torn and in uneven pieces. */
+  /** Smoke out of a pot: torn and in uneven pieces. With `stays` it hangs as well, without it is what a petrol fire leaves in the air. */
   pot=false;
+  /** Like `stays`, but brown: dust that runs along the ground or is pressed out between two floors. */
+  earth=false;
 }
 
 /** Share of a cloud the dome lets through below which it is not drawn. Up to twice as much it comes in softly, so none pops up. */
@@ -70,42 +76,44 @@ export class Haze {
     // The simple renderer of the weak machines has no such shader. There the torn sprites and a veil do it.
     if(!most||!api)return;
     if(api.render.shapes)this.palls.push(new Pall(ctx),new Pall(ctx));
-    const geo=new T.PlaneGeometry(2,2);
-    this.form=new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
-    this.look=new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
-    this.sun=new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
+    const geo=hazeCard();
+    this.form=new T.InstancedBufferAttribute(new Float32Array(most*4),4);
+    this.look=new T.InstancedBufferAttribute(new Float32Array(most*4),4);
+    this.sun=new T.InstancedBufferAttribute(new Float32Array(most*4),4);
     geo.setAttribute('hazeForm',this.form);geo.setAttribute('hazeLook',this.look);geo.setAttribute('hazeSun',this.sun);
     const form=varying(attribute('hazeForm','vec4')),look=varying(attribute('hazeLook','vec4')),sunward=varying(attribute('hazeSun','vec4')),toward=sunward.xy;
     // The smoke of a pot: torn like loose dust, and yet it hides like the dust of a house. Its outline is bent by a slow noise, or one could count the balls.
-    const stays=sunward.z.min(1).toConst(),pot=sunward.z.sub(1).clamp().toConst(),whole=stays.mul(pot.mul(.55).oneMinus()).toConst();
+    // -1: the same smoke, driven off at once instead of hanging, so it opens before the eye like loose dust.
+    const stays=sunward.z.clamp().toConst(),earth=sunward.z.sub(2).clamp().toConst(),pot=sunward.z.sub(1).clamp().sub(earth).add(sunward.z.negate().clamp()).toConst(),whole=stays.mul(pot.mul(.55).oneMinus()).toConst();
     const noise=api.surfaceNoise,square=uv().sub(.5).mul(2).toConst();
     // form: age 0..1, seed, how long it is drawn out, metres across.
-    const coarse=form.w.mul(.055).clamp(.12,.5),drift=form.x.mul(.16);
-    const bent=noise(square.mul(.17).add(form.y.mul(1.7))).rg.sub(.5).mul(1.5),p=square.mul(pot.mul(.3).add(1)).toConst();
+    // A pot's billows are one to three metres wide.
+    const coarse=mix(form.w.mul(.055).clamp(.12,.5),form.w.mul(.03).clamp(.05,.16),pot).toConst(),drift=form.x.mul(.16);
+    const bent=noise(square.mul(.13).add(form.y.mul(1.7)).add(vec2(drift,0))).rg.sub(vec2(.47,.5)).mul(1.7).mul(pot).toConst(),p=square.mul(pot.mul(.3).add(1)).toConst();
+    // Both kinds read the same three pictures. `soft` is a pot's smoke without what frays its edge: that is what the light sees, or it looked like combed wool.
     const density=(q:T.Node<'vec2'>)=>{
-      const at=q.mul(vec2(form.z.reciprocal().mul(1.15),1)).mul(coarse).add(form.y);
-      const big=noise(at.add(vec2(drift,0))).r,mid=noise(at.mul(2.9).sub(vec2(drift.mul(1.7),drift))).g,small=noise(at.mul(8.3).add(drift.mul(2.2))).b;
+      const at=q.mul(vec2(form.z.reciprocal().mul(1.15),1)).mul(coarse).add(form.y).add(bent.mul(.05)).toConst(),out=q.add(bent).toConst(),core=float(1).sub(out.dot(out)).toConst();
+      const big=noise(at.add(vec2(drift,0))).toConst(),mid=noise(at.mul(mix(float(2.9),float(3.7),pot)).sub(vec2(drift.mul(1.7),drift))).g.toConst(),small=noise(at.mul(mix(float(8.3),float(11),pot)).add(drift.mul(2.2))).b.toConst();
       // The dust of a house is one body: fewer and softer holes, so that it hides what is still falling behind it.
-      const torn=big.mul(1.25).add(mid.mul(mix(float(.8),float(.5),whole))).add(small.mul(mix(float(.38),float(.2),whole.max(pot.mul(.8))))).sub(mix(float(1.21),float(.72),whole));
-      // Only the outline is bent. Bent as well, the fine grain ran like marbled paper.
-      const out=q.add(bent.mul(pot));
-      return float(1).sub(out.dot(out)).mul(1.05).add(torn.mul(1.75));
+      const torn=big.r.mul(1.25).add(mid.mul(mix(float(.8),float(.5),whole))).add(small.mul(mix(float(.38),float(.2),whole))).sub(mix(float(1.21),float(.72),whole)),loose=core.mul(1.05).add(torn.mul(1.75));
+      const billows=core.mul(1.15).add(big.a.sub(.48).mul(1.5)).add(big.r.sub(.47).mul(2.2)).add(.12).toConst(),edge=smoothstep(.17,.97,billows).oneMinus().mul(.88).add(.12);
+      return {soft:mix(loose,billows,pot),all:mix(loose,billows.add(mid.sub(.5).mul(2.8).add(small.sub(.5).mul(.8)).mul(edge)),pot)};
     };
-    const body=density(p).sub(form.x.mul(.95)).toConst(),nearSun=density(p.add(toward.mul(.2))).sub(form.x.mul(.95));
-    const solid=smoothstep(0,.95,body).toConst();
+    const here=density(p),body=here.all.sub(form.x.mul(.95)).toConst(),nearSun=density(p.add(toward.mul(mix(float(.2),float(.35),pot)))).soft;
+    const solid=smoothstep(0,mix(float(.95),float(1.15),pot),body).toConst(),towards=here.soft.sub(nearSun).toConst();
     // Bright where it gets thinner towards the light, dark in the middle, and shining through at the edges.
-    const thin=smoothstep(-.38,.5,body.sub(nearSun)).mul(solid.mul(.5).oneMinus()).add(solid.oneMinus().mul(.3)).clamp(.05,1);
-    // In a cloud as wide as a street the light goes round many times. Its dark sides are never black.
+    const thin=smoothstep(-.38,.5,towards).mul(solid.mul(.5).oneMinus()).add(solid.oneMinus().mul(.3)).clamp(.05,1);
     const above=square.x.mul(sunward.w.sin()).add(square.y.mul(sunward.w.cos()));
-    // Dark below, where less of the sky gets in.
-    const lit=mix(thin,thin.mul(.5).add(.4),whole).mul(mix(float(1),smoothstep(-.9,.5,above).mul(.55).add(.5),pot));
+    // A pot's smoke: billow against billow with little between them, dark below, where less of the sky gets in.
+    const smoky=smoothstep(-.75,.75,towards).mul(.5).add(solid.oneMinus().mul(.2)).add(.2).mul(smoothstep(-1,.9,above).mul(.75).add(.42));
+    // In a cloud as wide as a street the light goes round many times. Its dark sides are never black.
+    const lit=mix(mix(thin,thin.mul(.5).add(.4),stays),smoky,pot);
     const mat=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false});
     mat.name='haze';mat.lights=false;
-    mat.colorNode=greyer(api.smokeLight(look.xyz,lit),mix(float(.4),float(.85),whole.max(dull)));
+    mat.colorNode=greyer(api.smokeLight(look.xyz,lit),mix(float(.4),float(.85),whole.max(dull))).mul(mix(vec3(1),vec3(...EARTH),earth));
     const hides=solid.mul(smoothstep(1,.62,square.length())).mul(look.w).mul(clear(positionWorld)).mul(mix(openView(),smoothstep(.6,4.6,positionView.z.negate()),stays));
     mat.opacityNode=hides.mul(api.softEdge(.8));
     this.mesh=new T.InstancedMesh(geo,mat,most);
-    this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     this.mesh.frustumCulled=this.mesh.visible=false;
     this.mesh.renderOrder=20;this.mesh.name='haze';
     ctx.scene.add(this.mesh);
@@ -129,7 +137,7 @@ export class Haze {
     const w=this.slots[this.cursor];this.cursor=(this.cursor+1)%this.slots.length;
     if(pos instanceof T.Vector3)w.pos.copy(pos);else w.pos.fromArray(pos);
     w.vel.fromArray(vel);w.tint.setHex(tint);
-    w.size=size;w.life=life;w.age=0;w.alpha=alpha;w.growth=growth;w.long=long;w.drag=2.4;w.gravity=0;w.wind=.6;w.censer=-1;w.stays=w.pot=false;
+    w.size=size;w.life=life;w.age=0;w.alpha=alpha;w.growth=growth;w.long=long;w.drag=2.4;w.gravity=0;w.wind=.6;w.censer=-1;w.stays=w.pot=w.earth=false;
     w.seed=this.particles.random.next()*7;
     return w;
   }
@@ -188,7 +196,7 @@ export class Haze {
 
   update(dt:number) {
     const {camera,environment,local,scene}=this.ctx;void scene;
-    aiming.value=local?.zoom??0;clearing(this.ctx);
+    aiming.value=local?.zoom??0;opens.value+=(Math.max(5.5,Math.min(14,(local?.blowFar??0)*.75))-opens.value)*(1-Math.exp(-4*dt));clearing(this.ctx);
     if(this.due>=0&&(this.due-=dt)<0)this.veil?.begin();
     this.veil?.update(dt);
     if(!this.mesh)return;
@@ -210,20 +218,22 @@ export class Haze {
       if(w.age>=0) {
         const size=(w.size+w.growth*(1-(1-t)**2))*.5,fade=w.stays?settling(t):worn(t)*Math.min(1,.3+w.age*14);
         // Its long side lies along the way it flies, as far as one can see that from here.
-        const vx=w.vel.dot(right),vy=w.vel.dot(up),v=Math.hypot(vx,vy),s=1+(w.long-1)*Math.min(1,v/2.5+.25);
+        const vx=w.vel.dot(right),vy=w.vel.dot(up),v=Math.hypot(vx,vy),s=w.pot?w.long:1+(w.long-1)*Math.min(1,v/2.5+.25);
         // Behind the dome it is hidden by it. Drawn over it, dark clouds stood behind pale rubble like a cut-out.
         let clear=1;if(seen){to.copy(camera.position).sub(w.pos).setLength(size*.5).add(w.pos);for(const p of this.palls)clear*=p.through(to);}
         // What the dome hides altogether is not drawn: 24 of the 30 clouds of a house in its thickest second, each as wide as the picture, 1 ms.
         const show=smoothly((clear-FAINT)/FAINT);
         if(show>0) {
-          if(v>.05)along.copy(right).multiplyScalar(vx/v).addScaledVector(up,vy/v);else along.copy(right);
+          // Laid along the wind, all of a pot's smoke had one grain. Each piece lies as it likes, and turns over slowly.
+          if(w.pot){const a=w.seed*2.1+w.age*(w.seed>3.5?.16:-.16);along.copy(right).multiplyScalar(Math.cos(a)).addScaledVector(up,Math.sin(a));}
+          else if(v>.05)along.copy(right).multiplyScalar(vx/v).addScaledVector(up,vy/v);else along.copy(right);
           side.crossVectors(back,along);
           m.makeBasis(along,side,back);m.scale(to.set(size*s,size,1));m.setPosition(w.pos);
           this.mesh.setMatrixAt(n,m);
           // What hangs between houses opens slowly. Its share of holes grows with its age, so it is told a smaller one.
           this.form.setXYZW(n,w.stays?.1+t*.34:t,w.seed,s,size*2);
           this.look.setXYZW(n,w.tint.r,w.tint.g,w.tint.b,w.alpha*fade*clear*show);
-          this.sun.setXYZW(n,sun.dot(along),sun.dot(side),w.stays?w.pot?2:1:0,Math.atan2(along.y,side.y));
+          this.sun.setXYZW(n,sun.dot(along),sun.dot(side),w.stays?w.earth?3:w.pot?2:1:w.pot?-1:0,Math.atan2(along.y,side.y));
           n++;
           const d=to.copy(w.pos).sub(camera.position).length();if(to.dot(back)<size&&w.alpha*fade*clear>.06){begins=Math.min(begins,d-1);ends=Math.max(ends,d+1);}
         }
@@ -242,6 +252,9 @@ export class Haze {
     }
     this.cover=cover;
     this.mesh.count=n;this.mesh.visible=n>0;this.twin!.count=Math.max(1,n);this.begins=Math.max(.6,begins);this.ends=ends;
-    if(n)this.form.needsUpdate=this.look.needsUpdate=this.sun.needsUpdate=this.mesh.instanceMatrix.needsUpdate=true;
+    if(n) {
+      uploadLive(this.form,n); uploadLive(this.look,n);
+      uploadLive(this.sun,n); uploadLive(this.mesh.instanceMatrix,n);
+    }
   }
 }

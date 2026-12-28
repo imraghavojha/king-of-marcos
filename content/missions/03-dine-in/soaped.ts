@@ -17,7 +17,12 @@ const BELIEVED = 5;
 const well = (c: C) => c.counters['soap/hurt'] === undefined && slotsOf(c, 'soaped').length > 0;
 export function soaped(c: C) {
   if (!atWash(c) || c.elapsed < 0.4) return;
-  if (mark(c, 'soap/at')) c.act({ spawn: { unit: 'levy', at: KERB, group: 'soaped', pose: 'sit', fixed: true, yaw: washYaw, contingent: 'pilgrims' } });
+  // From the moment they are in there: whoever comes out finds him on the kerb already.
+  if (c.counters['soap/at'] === undefined) {
+    if (c.sees(KERB, 60) && !(c.id === 'hide' && c.elapsed > 1.5)) return;
+    mark(c, 'soap/at');
+    c.act({ spawn: { unit: 'levy', at: KERB, group: 'soaped', pose: 'sit', fixed: true, yaw: washYaw, contingent: 'pilgrims' } });
+  }
   const g = host(c), a = g.s.army, [i] = slotsOf(c, 'soaped');
   if (i === undefined) return;
   // Who cannot see does not fight, whatever goes on round him.

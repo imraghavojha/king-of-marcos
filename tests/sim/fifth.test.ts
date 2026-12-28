@@ -1,3 +1,5 @@
+import { car as tyres } from '../../src/shared/car.ts';
+import { CARS } from '../../src/shared/car-specs.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../../src/sim/index.ts';
@@ -17,11 +19,15 @@ test('shared overlap recovery is deterministic, short and independent of the cal
   const p = g.s.players[0];
   p.position = [0.02, 0, 0.05];
   const before = structuredClone(p);
-  const predicted = stepMovement(p, frame, g.world);
-  assert.deepEqual(p, before);
-  g.input(0, frame);
-  g.tick();
-  assert.deepEqual(p, predicted);
+  // He is eased out by less than 4 cm in a tick and no longer in one jump (movement.ts, SQUIRMS): this way is out in ten.
+  for (let t = 0; t < 12; t++) {
+    const [x, , z] = p.position, predicted = stepMovement(p, frame, g.world);
+    if (!t) assert.deepEqual(p, before);
+    g.input(0, frame);
+    g.tick();
+    assert.deepEqual(p, predicted);
+    assert.ok(Math.hypot(p.position[0] - x, p.position[2] - z) < 0.041, 'no jump');
+  }
   assert.ok(!g.world.blocked(...p.position, 0.31, 1.29));
   assert.ok(Math.hypot(p.position[0], p.position[2]) < 0.45);
   assert.ok(p.position[2] > 0);
@@ -31,14 +37,18 @@ test('a parked truck is solid for host and replay, the side door remains usable'
     mission: arena({ setup: [{ vehicle: 'pickup', at: [0, 0, 0], yaw: Math.PI * 0.5 }] }),
   });
   const p = g.s.players[0];
-  g.tick();
+  // Out of its middle he is eased, less than 4 cm in a tick (movement.ts, SQUIRMS), so 1.3 m take a good second.
+  run(g, 36);
   assert.ok(Math.abs(p.position[2]) > 1.3);
   assert.ok(g.world.blocked(0, 0, 0, 0.31, 1.75));
   p.position = [0, 0, 0.1];
-  const corrected = stepMovement(structuredClone(p), frame);
-  g.input(0, frame);
-  g.tick();
-  assert.deepEqual(p.position, corrected.position);
+  for (let t = 0; t < 36; t++) {
+    const z = p.position[2], corrected = stepMovement(structuredClone(p), frame, g.world);
+    g.input(0, frame);
+    g.tick();
+    assert.deepEqual(p.position, corrected.position);
+    assert.ok(Math.abs(p.position[2] - z) < 0.041, 'no jump');
+  }
   assert.ok(Math.abs(p.position[2]) > 1.3);
   g.input(0, { ...frame, buttons: B.use });
   g.tick();
@@ -93,22 +103,26 @@ test('an intact floor intercepts a collapse and warning time survives a checkpoi
       ),
     ],
   });
+  // The levy does not walk out from under it.
+  const stay = (n: number) => { while (n-- > 0) { g.s.army.view.z[0] = -1; g.tick(); } };
   g.world.damage(g, 0, 999, [0, 0, 0], [4, 3, 0]);
-  assert.ok(g.events.some((e) => e.type === 'collapseWarning' && e.ticks === 30));
+  assert.ok(g.events.some((e) => e.type === 'collapseWarning' && e.ticks === 45));
   assert.ok(g.events.some((e) => e.type === 'impact' && e.normal[1] === -1 && e.position[1] < 7));
   run(g, 15);
   const save = g.save();
-  run(g, 14);
+  run(g, 29);
   assert.ok(g.world.hp[2]);
   g.tick();
   assert.equal(g.world.hp[2], 0);
+  stay(45);
   assert.equal(g.s.players[0].health, 100);
   assert.equal(g.s.kills, 0);
   g.restore(save);
   g.world.collapse(g, 6, [1]);
-  run(g, 15);
+  // Thirty ticks of creaking are left, and seven metres take it as long again.
+  stay(62);
   assert.equal(g.s.kills, 1);
-  assert.equal(g.s.players[0].health, 5);
+  assert.equal(g.s.players[0].health, 50);
 });
 test('ammo on a blade goes to the last gun, or the lowest available supply', () => {
   const g = new Game(config(), { mission: arena({ weapons: ['knife', 'pistol', 'carbine'] }) });
@@ -142,8 +156,14 @@ test('all cars reverse slowly with high-speed steering sensitivity', () => {
     const g = new Game(config(), { mission: arena({ setup: [{ vehicle: kind, at: [0, 0, 0] }] }) });
     let v = stepVehicle(g.s.vehicles[0], null);
     for (let i = 0; i < 160; i++) v = stepVehicle(v, { ...frame, moveY: -1 });
-    assert.ok(v.speed < -2 && v.speed >= -4.25, kind);
-    assert.ok(Math.abs(v.yaw) > 0.0001);
+    // A car with tyres (shared/car.ts) goes backwards as fast as its reverse gear lets it.
+    assert.ok(v.speed < -2 && v.speed >= -(tyres.on ? CARS[kind]!.back + 0.25 : 4.25), kind);
+    if (!tyres.on) { assert.ok(Math.abs(v.yaw) > 0.0001); continue; }
+    // Straight back when nobody steers, round when somebody does, and without skidding off sideways.
+    assert.ok(Math.abs(v.yaw) < 0.05, `${kind} ${v.yaw}`);
+    v = stepVehicle(g.s.vehicles[0], null);
+    for (let i = 0; i < 90; i++) { v = stepVehicle(v, { ...frame, moveY: -1, moveX: 1 }); assert.ok(Math.abs(v.slip!) < 0.6 * Math.abs(v.speed) + 0.3, `${kind} skids backwards`); }
+    assert.ok(Math.abs(v.yaw) > 0.3, `${kind} ${v.yaw}`);
   }
 });
 test('early completion waits for everyone, jobs, remaining enemies and scheduled beats', () => {

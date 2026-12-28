@@ -20,7 +20,7 @@ export const Button = {
   fire: 1 << 0, aim: 1 << 1, jump: 1 << 2, sprint: 1 << 3, crouch: 1 << 4, reload: 1 << 5,
   melee: 1 << 6, use: 1 << 7, throwItem: 1 << 8, swapShoulder: 1 << 9, dive: 1 << 10,
   /** Held down: he walks, whatever goes on around him. */
-  walk: 1 << 11,
+  walk: 1 << 11, bag: 1 << 12, prevPocket: 1 << 13, nextPocket: 1 << 14,
 } as const;
 
 export interface InputFrame {
@@ -60,6 +60,7 @@ export interface PlayerState {
   /** Weapons are down and his hand is moving to his. 0 to 1, and at 1 it is drawn. */
   reaching?: number;
   /** One thing off the street. The throwing key throws it before any grenade. */
+  pack?: import('./pockets.ts').Pack;
   holding?: import('./toss.ts').Junk;
   /** The throwing key is down and his arm is back. He throws when it is let go. */
   arming?: boolean;
@@ -137,6 +138,12 @@ export interface VehicleState {
   /** As for players: its driver's line is stuck, and it should be so many ticks further on. */
   behind?: number;
   slip?: number;
+  /** After a tug at the handbrake: for so many steps its tail still slides. Only a player's own hand sets it, see vehicle.ts. */
+  slide?: number;
+  /** 1 while the handbrake holds its rear wheels and it still moves. Only for the picture and the sound. */
+  hand?: number;
+  /** What a car with tyres remembers besides, as whole numbers in the order of FIELDS in car-grid.ts. Only there while car.ts moves it. */
+  chassis?: number[];
   throttleLocked?: boolean;
   /** Nobody drives, a brick lies on the pedal. Until this tick at the latest. It moves off 240 ticks before that. */
   runaway?: number;
@@ -166,8 +173,11 @@ export interface Snapshot {
   /** Which big pieces have begun to move, and what is shut. Where they are follows from course.ts. */
   course?: import('./course.ts').CourseState;
   ladders?: number[];
+  /** Trees and posts that lie: number (see shared/trunks.ts) and direction in hundredths of a radian, 0 is +z. The picture shows exactly these. */
+  felled?: number[];
   /** `on`: the vehicle in whose bed it stands. */
-  tanks?: {position:Vec3;velocity:Vec3;on?:EntityId}[];
+  /** `shut`: on a car that people have to stand behind and push. Bullets do nothing to it. */
+  tanks?: {position:Vec3;velocity:Vec3;on?:EntityId;shut?:true}[];
   /** Soldiers with a wound that lasts, or who have given up. Bits of `what` in src/sim/BODY.md. */
   maimed?: { id: number; what: number }[];
   /** Telephones that are ringing. Each bursts at tick `until`. */
@@ -181,7 +191,8 @@ export interface Snapshot {
   lightsOut?: number;
   weather?: WeatherId;
   hour?: number;
-  pickups?: { position: Vec3; reward: WeaponId | "heal" | "repair" | "ammo" | import('./toss.ts').Junk }[];
+  /** `owner`: a player dropped it as he went down. Only the host needs to know, it does not go over the network. */
+  pickups?: { position: Vec3; reward: WeaponId | "heal" | "repair" | "ammo" | import('./toss.ts').Junk; owner?: PlayerId; /** Who has had his share of it, where little lies about. */ had?: PlayerId[]; /** Host only. A finite find on a fallen carrier. */ loose?: number; hint?: string }[];
   fires?: { position: Vec3; radius: number; ticks: number }[];
   /** Every signal the mission has given, and at which tick last. Whoever joins late can see from it what has happened. */
   told?: { id: string; at: number }[];
@@ -225,6 +236,8 @@ export type SimEvent =
   | { type: 'playerDowned'; player: PlayerId }
   | { type: 'playerRevived'; player: PlayerId; by: PlayerId | null }
   | { type: 'pickup'; player: PlayerId; weapon: WeaponId }
+  /** The host has put another of his guns into his hands, because the one he had is empty. */
+  | { type: 'swap'; player: PlayerId; weapon: WeaponId }
   | { type: 'supply'; player: PlayerId; reward: 'heal' | 'ammo' | 'repair'; amount: number; weapon?: WeaponId }
   /** Boot meets man. `edge`: something to fall down is close, so he flies further. */
   | { type: 'kick'; player: PlayerId; soldier: number; position: Vec3; direction: Vec3; push: number; edge: boolean }

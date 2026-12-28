@@ -4,11 +4,13 @@ import { UNITS } from '../../../src/shared/constants.ts';
 import { PACE } from '../../../src/shared/gait.ts';
 import { WEAPON_STATS } from '../../../src/shared/weapons.ts';
 import { hurt as wound } from '../../../src/sim/combat.ts';
+import { hidden } from '../../../src/sim/director.ts';
 import { inside, polygon } from '../../../src/sim/region.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { cast, doing, engage, one, rise, towards } from '../10-epiphany/cast.ts';
 import { areas } from './places.ts';
+import { walled } from './reins.ts';
 import { fallen, scatter } from './works.ts';
 import { before, cupboards, inHut, keeper, lastDoor, moved, pair, roles, waiting, yielded } from './stairs.ts';
 import { remind, shout as now, tell, told, word } from './words.ts';
@@ -68,6 +70,17 @@ const looks = (at: Vec3, to: Vec3) => Math.atan2(at[0] - to[0], at[2] - to[2]);
 const FIELD = 90;
 export const afield = (p: PlayerState) => flat(p.position, doorstep.portal) > FIELD && !indoors(p);
 const HERE = new Set(['colours', 'readmen', 'door']);
+/** Leave the spare saddles on the Blanco side, clear of the line and the
+ * last bend of the ride. Waiting for the duel to end put them among the crew. */
+export function saddles(c: C) {
+  if (!mark(c, 'hall/saddles')) return;
+  const g = host(c);
+  c.players.forEach((_, k) => {
+    const x = -1262 - k * 3, z = 11, at: Vec3 = [x, g.world.groundHeight(x, z, 22.6), z];
+    if (walled(g, ...at, looks(at, doorstep.portal)) || c.players.some(p => flat(p.position, at) < 62)) return;
+    c.act({ vehicle: 'horse', at, yaw: looks(at, doorstep.portal), tag: 'hall/horse/' + (k + 1) });
+  });
+}
 function respite(c: C) {
   const { land, s } = host(c), out = c.players.filter(up).filter(afield), v = s.army.view;
   // The men of this act are not from the field. Whoever comes from the captain has them in reach, and they ran as well.
@@ -78,7 +91,12 @@ function respite(c: C) {
     const [x, y, z] = p.position, d = flat(p.position, doorstep.portal), ahead = (by: number, side: number): Vec3 => [x + ((doorstep.portal[0] - x) * by - (doorstep.portal[2] - z) * side) / d, y, z + ((doorstep.portal[2] - z) * by + (doorstep.portal[0] - x) * side) / d];
     const put = (at: Vec3): Vec3 => { const i = land?.near(at, 12) ?? -1; return i < 0 ? at : land!.point(i); };
     c.act({ reward: 'ammo', at: put(ahead(3, 1.5)) }); c.act({ reward: 'ammo', at: put(ahead(5, -1.5)) });
-    const at = put(ahead(11, k % 2 ? 4 : -4)); c.act({ vehicle: 'horse', at, yaw: looks(at, doorstep.portal), tag: 'hall/horse/' + (k + 1) });
+    // A direct start at the hall has skipped the ride.
+    if (c.counters['hall/saddles'] !== undefined || c.vehicle('hall/horse/' + (k + 1))) return;
+    const spots = [[13, 6], [13, -6], [16, 9], [16, -9], [18, 3], [18, -3], [9, 11], [9, -11], [3, 13], [3, -13], [-6, 12], [-6, -12]].map(([by, side]) => put(ahead(by, k % 2 ? side : -side)));
+    const free = spots.filter((q) => !walled(host(c), ...q, looks(q, doorstep.portal)) && !s.vehicles.some((h) => flat(h.position, q) < 2.5)), at = free.find((q) => hidden(host(c), ...q));
+    if (!at) return;
+    c.act({ vehicle: 'horse', at, yaw: looks(at, doorstep.portal), tag: 'hall/horse/' + (k + 1) });
   });
   // They do not come back. scatter() would call them after its time is up.
   if (out.length) delete c.counters.regroup;
@@ -464,7 +482,12 @@ function threshold(c: C) {
     if (!(a.hp[i] > 0) || v.engine[i] || a.boss[i] || inside(HOUSE, v.x[i], Math.min(v.y[i], ROOF), v.z[i])) continue;
     const key = 'hall/bag/' + v.id[i];
     if (shut && !v.pose[i] && m[key] === undefined) { m[key] = 1; pose(host(c), i, 'guard'); a.calm[i] = 1; v.yaw[i] = looks([v.x[i], 0, v.z[i]], doorstep.portal); if (mark(c, 'hall/bag')) cue(c, 'hall/bag'); }
-    else if (!all && m[key] !== undefined) { delete m[key]; if (v.pose[i]) a.calm[i] = 0; }
+    else if (!all && m[key] !== undefined) {
+      // These men were already fighting. A quiet exit may be too far
+      // from their cover to wake an ordinary sentry.
+      delete m[key];
+      if (v.pose[i] === poses.indexOf('guard')) pose(host(c), i, 'join');
+    }
   }
 }
 
@@ -510,21 +533,23 @@ const on = (c: C, y: number) => c.players.find((p) => up(p) && housed(c)(p) && M
 /** `first` and `last`: what goes on in every act of this mission, before and after its own. */
 export const officers = (first: Beat[], last: Beat[]): Act => ({
   id: 'officers',
-  goal: 'The war banner',
+  goal: 'Reach the war banner',
   // Only after the captain. Whoever walked up the hill from the gym was here at once, and never saw the ride, the line or him.
   enter: 'done',
   region: ['blanco', 'heights'],
   // Whoever is on this lawn stands there because their plan says so. Nobody else comes.
   quiet: true,
+  entranceBoundary: HOUSE,
   beacon,
   arrive: [
-    { setProp: 'rope', active: true }, { weather: 'clear', hour: 17.2 }, { reward: 'ammo', at: 'touch' }, { reward: 'ammo', at: 'lawn' }, { reward: 'heal', at: 'lawn' }, { reward: 'heal', at: DOORKIT }, { reward: 'ammo', at: 'siege' }, { reward: 'heal', at: 'siege' }, { reward: 'ammo', at: 'mess' },
+    { setProp: 'rope', active: true }, { weather: 'clear', hour: 16.7 }, { reward: 'ammo', at: 'touch' }, { reward: 'ammo', at: 'lawn' }, { reward: 'heal', at: 'lawn' }, { reward: 'heal', at: DOORKIT }, { reward: 'ammo', at: 'siege' }, { reward: 'heal', at: 'siege' }, { reward: 'ammo', at: 'mess' },
     { reward: 'ammo', at: [-1337.6, 26.53, 218] }, { reward: 'heal', at: [-1336.6, 23.67, 221.6] }, { reward: 'bottle', at: [-1334.2, 23.67, 208.8] }, { reward: 'bottle', at: [-1335.8, 26.53, 212.4] }, { reward: 'bottle', at: [-1276.4, 23.67, 262.4] }, { reward: 'heal', at: [-1282.4, 26.53, 252.6] }, { reward: 'ammo', at: [-1318.8, 29.39, 232] },
   ],
   population: [
     { id: 'colours', kind: 'guard', pastime: true, at: 'fire', count: [3, 4, 5, 6], units: ['manAtArms', 'spearman', 'levy'], contingent: 'household' },
     // On the way everybody takes. Two streets further east nobody met them, and the ride up to the house was half a minute with nobody in it.
-    { id: 'readmen', kind: 'patrol', pastime: true, at: 'slope', count: [2, 3, 4, 5], units: ['spearman', 'levy', 'crossbowman'] },
+    // Put them at the junction before play. From the field the whole slope can be in view, too late to bring them in.
+    { id: 'readmen', kind: 'patrol', pastime: true, at: areas.slope.center, count: [2, 3, 4, 5], units: ['spearman', 'levy', 'crossbowman'] },
     { id: 'door', kind: 'guard', pastime: true, at: 'portal', count: [2, 2, 3, 4], units: ['spearman', 'manAtArms'], contingent: 'household' },
     { id: 'mounts', kind: 'horses', at: 'circle', count: [2, 2, 3, 4] },
   ],
@@ -544,7 +569,14 @@ export const officers = (first: Beat[], last: Beat[]): Act => ({
     word('bag', (c) => since(c, 'hall/bag') > 6 && !!on(c, 23.67) && (c.counters['hall/bell'] === undefined || told(c, 'casks')), 10),
     ...last,
   ],
-  nudge: (c) => (c.players.some((p) => p.position[1] > ROOF - 0.8 && indoors(p)) ? remind(c, 'mast') : c.players.some(housed(c)) ? remind(c, told(c, 'stairs') ? 'idleHall' : 'stairs') : remind(c, 'idleDoor')),
+  nudge: (c) => {
+    if (fallen(c)) return [];
+    if (on(c, ROOF)) return remind(c, 'mast');
+    if (!c.players.some(housed(c))) return remind(c, 'idleDoor');
+    const lower = on(c, 17.95);
+    if (lower && flat(lower.position, doorstep.back) < 8) return remind(c, 'stairsBack');
+    return remind(c, told(c, 'stairs') ? 'idleHall' : 'stairs');
+  },
   // Until they have looked, and somebody has said what everybody sees.
   done: (c) => since(c, 'banner/down') > 5.5,
 });

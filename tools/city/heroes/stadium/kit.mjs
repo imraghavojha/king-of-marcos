@@ -177,7 +177,9 @@ export function bank(model,name,front,yaw,width,count,rise,depth,seat,support,op
     slab.face('concreteWorn#978e80',p(-u,y,a),p(u,y,a),p(u,y-rise,a),p(-u,y-rise,a));
     slab.face('concreteWorn#978e80',p(-u,y,a),p(-v,y,b),p(v,y,b),p(u,y,a));
     for(const sign of sides){
-      const q=[p(u*sign,y,a),p(v*sign,y,b),p(v*sign,y-.5,b),p(u*sign,y-.5,a)];
+      // The underside is parallel to the rake. A constant half-metre skirt leaves a slit at every riser.
+      const back=opts.closed ? y-.27 : y-.5,front=opts.closed ? back-rise : back;
+      const q=[p(u*sign,y,a),p(v*sign,y,b),p(v*sign,back,b),p(u*sign,front,a)];
       slab.face(C,...(sign>0?q:q.reverse()));
     }
     const style=typeof seat==='function'?seat(i):seat;
@@ -219,6 +221,7 @@ export function bank(model,name,front,yaw,width,count,rise,depth,seat,support,op
       }
     }
   }
+  if(opts.closed)slab.face(C,p(-l,0,0),p(l,0,0),p(l,-.27,0),p(-l,-.27,0));
   slab.face(C,p(-l,-.27,0),p(l,-.27,0),p(r,H-.27,len),p(-r,H-.27,len));
   slab.face(C,p(-r,H-.27,len),p(r,H-.27,len),p(r,H,len),p(-r,H,len));
   return slab;

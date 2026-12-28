@@ -14,7 +14,12 @@ He has done this forty times, and he is good because he watches first. Model: [g
 **Taught before:** *a man is open when his own weight has gone past you.* Sir Anselm shows it slowly in round one, the riders in round two.
 
 1. **On horse: do something else than last time.** Gate to gate, lance down 1.2 s before. After two passes he rides at the side you have stepped to twice. A pad, wet grass, the wreck or the truck bring him down. Two falls, and he leaves the horse. After a minute the horse goes down by itself at the end of a ride, so nobody has to know a trick.
-2. **On foot: wait.** He is open after his own swing and wherever a chained dog reaches him. Hit him twice after the same swing and the third is a feint: a true one has a shout, a feint has none. Three hits.
+2. **On foot: wait.** He is open after his own swing and wherever a chained dog reaches him. Three hits. Between two swings he keeps them at the end of his blade and goes round them, and what he does next is an answer:
+   - *hit him twice after the same swing, or be gone before the blade comes down twice, or kick him once:* the next is a feint. A true one has a shout, a feint has none. One in four is a feint for everybody.
+   - *hammer at the plate:* the second ring gets the hilt and the shoulder. Little harm, two metres of ground.
+   - *keep away, or only walk backwards:* a shout and a straight line, blade first. Step off it and he has to pull the blade out of the turf. Stand behind a cart or stakes and it is a wound, as it was for the horse.
+   - *kick him while his arm is up* (the second half of a true swing): he staggers and is open. Too early it only rings, and into a feint it gets the hilt.
+   - *two wounds:* he gives one step, and from then on two swings come out of each other. Only after the second is he open.
 3. **When he has lost: decide.** He kneels, the king's hand goes down, and four marshals come for *him*. Strike, walk away, or stand in front of him. If you stand there he gets up and fights beside you. That is when the crowd changes sides.
 
 **By wit.** On his back he needs three seconds. Step away and let him rise, twice, and he takes off his helmet: phase three, without a wound on him.

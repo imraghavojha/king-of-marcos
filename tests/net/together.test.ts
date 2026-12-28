@@ -7,6 +7,7 @@ import type { HostedSim } from '../../server/sim-contract.ts';
 import { Playout } from '../../src/client/core/net-playout.ts';
 import { PROTOCOL, encodeInput, type StatePacket } from '../../src/shared/codec.ts';
 import { flatWorld, newMotion, stepMovement } from '../../src/shared/movement.ts';
+import { Button } from '../../src/shared/types.ts';
 import type { InputFrame, PlayerState, Snapshot, SoldierView, Vec3 } from '../../src/shared/types.ts';
 import { startAt } from '../../src/lab/adapter.ts';
 import { Mirror } from '../../src/client/core/mirror.ts';
@@ -112,6 +113,22 @@ test('while his line is stuck a player waits, and then takes every step he has t
   assert.equal(r.room.uneven.dropped, 0);
 });
 
+test('he is behind for his friends until his missing steps are there, not only until the first one is', async () => {
+  const r = deaf(), told = () => r.room['latest']!.players[0].behind;
+  await r.open();
+  for (let i = 0; i < 10; i++) { r.send(1); r.step(); }
+  for (let i = 0; i < 5; i++) r.step();
+  r.send(1); r.step();
+  assert.equal(told(), 5, 'one of six has come');
+  r.send(6);
+  assert.equal(r.step().moves.length, 5, 'the others, and one is kept back');
+  assert.equal(told(), undefined);
+  // His machine stood still and there is nothing more to come: his friends must not see him ahead of himself for ever.
+  for (let i = 0; i < 4; i++) r.step();
+  const seen = Array.from({ length: 6 }, () => { r.send(1); r.step(); return told() ?? 0; });
+  assert.deepEqual(seen.slice(3), [0, 0, 0], seen.join());
+});
+
 test('a shot in a late input is fired, and nobody runs faster by sending more', async () => {
   const r = deaf();
   await r.open();
@@ -154,6 +171,69 @@ test('friends of somebody whose line is stuck see him go on, and the picture mov
   }
   const steps = shown.slice(40).map((x, i, all) => (i ? x - all[i - 1] : 0.1)).slice(1);
   assert.ok(Math.min(...steps) > 0.07 && Math.max(...steps) < 0.13, `6 m/s are 0.1 m a frame, here ${Math.min(...steps).toFixed(3)} to ${Math.max(...steps).toFixed(3)}`);
+});
+
+test('a late take-off and missing packets on descent still show one jump, down to the floor', () => {
+  const him = player(1, [0, 0, 0]), path = [structuredClone(him)], net = new Playout(0), shown: number[] = [];
+  net.floor = () => 0;
+  for (let t = 1; t <= 70; t++) {
+    stepMovement(him, frame(t, { buttons: t === 15 ? Button.jump : 0 }), flatWorld, him);
+    path.push(structuredClone(him));
+    // The host waits for his input, then the observer loses the end of the arc.
+    if (t < 31 || t > 37) {
+      const behind = t >= 15 && t < 21 ? t - 14 : 0;
+      net.push({ epoch: 0, seq: t, tick: t, stamp: 0, echo: null, players: [{ ...structuredClone(path[t - behind]), behind }],
+        vehicles: [], objective: null, world: {}, events: [], ids: [], rows: new Int32Array(0), channels: [] }, t * 1000 / 30);
+    }
+    for (const { snapshot } of net.advance(t * 1000 / 30)) shown.push(snapshot.players[0].position[1]);
+  }
+  const summit = Math.max(...shown);
+  assert.ok(summit > 0.8 && summit < 1);
+  for (let i = 1; i < shown.length; i++) {
+    const dy = shown[i] - shown[i - 1];
+    assert.ok(shown[i] >= 0 && Math.abs(dy) < 0.21, `step ${i} at ${shown[i]}, delta ${dy}`);
+    if (i > shown.indexOf(summit)) assert.ok(dy <= 0, 'no second take-off');
+  }
+  assert.equal(shown.at(-1), 0);
+});
+
+test('the correction for a missed reversal continues across take-off and landing', () => {
+  const net = new Playout(0), shown: number[] = [];
+  net.floor = () => 0;
+  const him = player(1, [0, 0, 0]);
+  for (let t = 1; t <= 100; t++) {
+    stepMovement(him, frame(t, { buttons: t === 24 ? Button.jump : 0 }), flatWorld, him);
+    // The observer saw him run on during a gap. He had turned instead.
+    const p = structuredClone(him);
+    p.velocity[0] = t < 24 ? 3 : -3;
+    p.position[0] = t < 24 ? t / 10 : 3.2 - t / 10;
+    net.push({ epoch: 0, seq: t, tick: t, stamp: 0, echo: null, players: [p],
+      vehicles: [], objective: null, world: {}, events: [], ids: [], rows: new Int32Array(0), channels: [] }, t * 1000 / 30);
+    for (const { snapshot } of net.advance(t * 1000 / 30)) shown.push(snapshot.players[0].position[0]);
+  }
+  for (let i = 1; i < shown.length; i++) assert.ok(Math.abs(shown[i] - shown[i - 1]) < .22, `step ${i}`);
+  assert.ok(Math.abs(shown.at(-1)! - (3.2 - net.tick / 10)) < .01);
+});
+
+test('a friend whose line is stuck in the middle of a fall does not hang in the air and then drop', () => {
+  // He runs off a roof four metres up. In the real game his own steps wait while nothing arrives from him, and are made up in one go.
+  const world = { ...flatWorld, groundHeight: (x: number, _z: number, limit: number) => (x < 6 && limit > 3.9 ? 4 : 0) };
+  for (const [from, length] of [[63, 6], [66, 7], [71, 7]]) {
+    const him = player(1, [0, 4, 0], { yaw: -Math.PI / 2 }), path: PlayerState[] = [structuredClone(him)];
+    for (let t = 1; t < 90; t++) { stepMovement(him, frame(t, { moveY: 1, yaw: -Math.PI / 2 }), world, him); path.push(structuredClone(him)); }
+    const playout = new Playout(0), high: number[] = [];
+    if (!process.env.OLD_FALL) playout.floor = (x, y, z) => world.groundHeight(x, z, y + 0.39);
+    let sent = 0;
+    for (let ms = 0; sent < 85; ms += 1000 / 60) {
+      while (sent * (1000 / 30) <= ms) {
+        const tick = ++sent, behind = tick > from && tick <= from + length ? tick - from : 0, p = structuredClone(path[tick - behind]);
+        playout.push({ epoch: 0, seq: tick, tick, stamp: 0, echo: null, players: [player(0, [0, 0, 0]), { ...p, ...(behind && { behind }) }], vehicles: [], objective: null, world: {}, events: [], ids: [], rows: new Int32Array(0), channels: [] }, ms);
+      }
+      for (const { snapshot } of playout.advance(ms)) if (snapshot.tick > 5) high.push(Math.abs(snapshot.players[1].position[1] - path[snapshot.tick].position[1]));
+    }
+    assert.ok(path.some((q) => q.stance === 'air') && path[89].position[1] === 0, 'he falls to the ground');
+    assert.ok(Math.max(...high) < 0.3, `stuck at ${from} for ${length} steps: ${Math.max(...high).toFixed(2)} m too high or too low`);
+  }
 });
 
 test('everything that names a tick is on the clock of the room', () => {
@@ -215,8 +295,8 @@ test('who rides along sits still in the car, and who drives is hardly corrected'
 });
 
 test('on ground that moves at a gallop nobody is pulled about, on foot or in the saddle, however badly the line stutters', async () => {
-  // A deck that goes off at 12 m/s, with a horse on it. A step that belongs to the wrong tick is 40 cm here.
-  const course = { pieces: [{ id: 'deck', at: [0, 1, 0] as Vec3, blocks: [{ at: [0, -0.5, 0] as Vec3, half: [8, 0.5, 8] as Vec3 }], keys: [{ t: 20, move: [0, 0, -240] as Vec3, ease: 'linear' as const }] }] };
+  // A deck that gathers speed up to 18 m/s (at once it would leave everybody behind, bodies.ts), with a horse on it. A step that belongs to the wrong tick is 60 cm here.
+  const course = { pieces: [{ id: 'deck', at: [0, 1, 0] as Vec3, blocks: [{ at: [0, -0.5, 0] as Vec3, half: [8, 0.5, 8] as Vec3 }], keys: [{ t: 20, move: [0, 0, -240] as Vec3, ease: 'smooth' as const }] }] };
   const mission = arena({ start: [0, 1, 0], course, setup: [{ vehicle: 'horse', at: [1.4, 1, 0], yaw: 0 }] as never });
   const e = new Evening(LINES[150], 3, { mission });
   await e.arrive('arena');

@@ -3,7 +3,8 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { handling } from '../../../src/shared/vehicle.ts';
 import { hurt, launch, wound } from '../../../src/sim/combat.ts';
-import { pose } from '../../../src/sim/roles.ts';
+import { callShot } from '../../../src/sim/second.ts';
+import { pose, poses } from '../../../src/sim/roles.ts';
 import { anim, unit } from '../../../src/sim/state.ts';
 import { host, mark } from '../06-home-court/host.ts';
 import { THIEF } from './wheel.ts';
@@ -68,29 +69,37 @@ export function board(c: C, i: number, car: Car, slot: number) {
   c.counters[k + '/s'] = slot;
   c.counters[k + '/t'] = c.tick;
   c.counters[k + '/g'] = 1;
+  // Where he comes from, seen from the car: from there he jumps.
+  const v = g.s.army.view, dx = v.x[i] - car.position[0], dz = v.z[i] - car.position[2], sin = Math.sin(car.yaw), cos = Math.cos(car.yaw);
+  [c.counters[k + '/x'], c.counters[k + '/f'], c.counters[k + '/y']] = [dx * cos - dz * sin, -dx * sin - dz * cos, v.y[i] - car.position[1] + (v.flags[i] & 8 ? 0.9 : 0)];
   saddle(g, i, false);
   g.s.army.deck[i] = car.id + 1;
   own(g, i);
-  // The riders come with the pose of a guard. On the bed they are no guards any more: the lab's player, too, may see them as the enemies they are.
-  // Not the one at the wheel: the cab is between you and him, and whoever only shoots at him never climbs on.
-  if (slot) g.s.army.view.pose[i] = 0;
+  // Leave the men in the bed free to fight. The cab shields the driver.
+  if (slot) v.pose[i] = 0;
   if (slot && ours(c, car)) {
     c.act({ signal: 'bed/lands' });
     if (mark(c, 'said/bed')) c.act(lines.bed);
   }
 }
 export function forget(c: C, id: number) {
-  for (const s of ['', '/s', '/t', '/g', '/b', '/sways']) delete c.counters[`on/${id}${s}`];
+  for (const s of ['', '/s', '/t', '/g', '/b', '/sways', '/x', '/f', '/y', '/off', '/ax', '/ay', '/az', '/bx', '/by', '/bz']) delete c.counters[`on/${id}${s}`];
 }
 /** Off he goes, the way the car was not going. */
 export function thrown(c: C, i: number, car: Car, side: number) {
   const g = host(c), a = g.s.army, v = a.view, s = Math.sin(car.yaw), k = Math.cos(car.yaw), out = handling[car.kind].width + 0.9;
+  // From the bed he goes over the side from where he stands. Only out of the cab he is set down beside the door: there is a roof over him.
+  const bed = (c.counters[`on/${v.id[i]}/s`] ?? 0) > 0, step = Math.hypot(v.x[i] - car.position[0], v.z[i] - car.position[2]) < 4 && bed;
   forget(c, v.id[i]);
   a.deck[i] = 0;
-  v.x[i] = car.position[0] + side * out * k;
-  v.z[i] = car.position[2] - side * out * s;
-  v.y[i] = car.position[1] + 0.5;
-  wound(g, i, 400, [car.velocity[0] * 0.7 + side * 4 * k, 3.4, car.velocity[2] * 0.7 - side * 4 * s], 'vehicle');
+  // placed: half a metre over the side of the bed he stands on.
+  if (step) { v.x[i] += side * 0.5 * k; v.z[i] -= side * 0.5 * s; v.y[i] = Math.max(v.y[i], car.position[1] + 0.5); }
+  else {
+    v.x[i] = car.position[0] + side * out * k;
+    v.z[i] = car.position[2] - side * out * s;
+    v.y[i] = car.position[1] + 0.5;
+  }
+  wound(g, i, 400, [car.velocity[0] + side * 3 * k, 2.4, car.velocity[2] - side * 3 * s], 'vehicle');
   c.act({ signal: 'bed/falls' });
 }
 /** Whoever of you is nearest as the crow flies. */
@@ -109,13 +118,17 @@ export const STRIKES = 36;
 export const BEAT = 110;
 /** Ticks for which the one at the wheel keeps his head down after a bullet. */
 export const DUCKS = 45;
-const CLIMB = 1.2,
+/** Ticks from the saddle, or from the kerb, to his place on the car. */
+const JUMPS = 14, /** And from there down to the ground beside it. */ DOWN = 11;
+/** Metres, times u (1 - u): the arc of a body that is so many ticks in the air. Nothing but its weight bends it. */
+export const ARC = (ticks: number) => 0.5 * 9.81 * (ticks / 30) ** 2;
+const CLIMB = 1.2, /** Seconds after which his hand is on her. */ REACHES = 11,
   /** Then his arms get tired, and so long later he lets go, even of somebody who only ever drives straight on. */
   TIRED = 11, SPENT = 11;
 /** So much is left to whoever rides along with the thief: the garage comes after it. */
 const SPARED = 45, /** With three or four there is always somebody who is still on his feet. */ SPARED_CREW = 25;
-/** `takes`: what happens when one has stood behind the driver for so long that he can reach what they came for. */
-export function beds(c: C, takes?: (i: number, car: Car) => boolean) {
+/** `takes`: what happens when one has stood behind the driver for so long that he can reach what they came for. `soon`: not yet, but somebody should come for it. `waits`: he only holds on to it. */
+export function beds(c: C, takes?: (i: number, car: Car, soon?: boolean) => boolean, waits?: (car: Car) => boolean) {
   const { counters } = c, g = host(c), a = g.s.army, v = a.view;
   const sway = new Map<number, [number, number]>();
   for (const car of g.s.vehicles) {
@@ -141,21 +154,47 @@ export function beds(c: C, takes?: (i: number, car: Car) => boolean) {
       continue;
     }
     const walks = c.players.some((p) => p.health > 0 && p.vehicle === null && Math.hypot(p.position[0] - car.position[0], p.position[2] - car.position[2]) < 14);
-    if (!(car.health > 0) || (Math.abs(car.speed) < 1.2 && walks && t > 2 && !(wheel && car.occupants[0] === THIEF))) {
-      const [x, , z] = point(car, [slot % 2 ? 2 : -2, -1, 0]);
+    if (counters[k + '/off'] === undefined && (!(car.health > 0) || (Math.abs(car.speed) < 1.2 && walks && t > 2 && !(wheel && car.occupants[0] === THIEF)))) {
+      counters[k + '/off'] = c.tick;
+      [counters[k + '/ax'], counters[k + '/ay'], counters[k + '/az']] = [v.x[i], v.y[i], v.z[i]];
+      const side = slot % 2 ? 2 : -2, spots = ([[side, -1, 0], [-side, -1, 0], [side, 1, 0], [-side, 1, 0]] as Vec3[]).map((q) => { const [x, , z] = point(car, q); return [x, g.world.groundHeight(x, z, car.position[1] + 1), z] as Vec3; });
+      [counters[k + '/bx'], counters[k + '/by'], counters[k + '/bz']] = spots.find((q) => !g.world.blocked(q[0], q[1] + 0.3, q[2], 0.3, 1.5)) ?? spots[0];
+    }
+    // Over the side and down, in a third of a second. He was two metres further in one step.
+    if (counters[k + '/off'] !== undefined) {
+      const u = Math.min(1, (c.tick - counters[k + '/off']) / DOWN), to = (q: string) => counters[k + '/a' + q] + (counters[k + '/b' + q] - counters[k + '/a' + q]) * u;
+      // placed: one curve from the bed to the street, a third of a second long.
+      [v.x[i], v.y[i], v.z[i]] = [to('x'), to('y') + ARC(DOWN) * u * (1 - u), to('z')];
+      a.vy[i] = 0;
+      own(g, i);
+      if (wheel) v.pose[i] = 0;
+      v.anim[i] = anim.climb;
+      v.phase[i] = 0;
+      if (u < 1) continue;
       forget(c, id);
-      [v.x[i], v.y[i], v.z[i]] = [x, g.world.groundHeight(x, z, car.position[1] + 1), z];
+      a.deck[i] = 0;
       loose(g, i);
       continue;
     }
     const at = seat(car, slot), rise = Math.min(1, t / CLIMB);
+    // placed: the car carries him on his seat.
     [v.x[i], v.y[i], v.z[i]] = [at[0], at[1] - (1 - rise) * 0.45, at[2]];
+    // The first moments he is on his way to it, in an arc from where he was. Everything else about him has already begun.
+    const jumps = (c.tick - counters[k + '/t']) / JUMPS;
+    if (jumps < 1 && counters[k + '/x'] !== undefined) {
+      const from = point(car, [counters[k + '/x'], counters[k + '/f'], counters[k + '/y']]), u = jumps;
+      // placed: on the car that carries him, in an arc to his seat.
+      [v.x[i], v.y[i], v.z[i]] = [from[0] + (v.x[i] - from[0]) * u, from[1] + (v.y[i] - from[1]) * u + (wheel ? 0.2 : ARC(JUMPS)) * u * (1 - u), from[2] + (v.z[i] - from[2]) * u];
+    }
     a.deck[i] = car.id + 1;
     a.vy[i] = 0;
     own(g, i);
     v.yaw[i] = car.yaw;
     v.phase[i] = 0;
     v.anim[i] = wheel ? (car.occupants[0] === THIEF && c.tick - (counters['wheel/ducks'] ?? -99) < DUCKS ? anim.cower : anim.operate) : rise < 1 ? anim.climb : anim.kneel;
+    // A standing guard puts his head through the roof. The seated pose
+    // overrides reactions, so release it while he ducks under fire.
+    if (wheel) v.pose[i] = poses.indexOf(v.anim[i] === anim.cower ? 'guard' : 'sit');
     if (wheel || t < CLIMB) {
       if (wheel) continue;
     }
@@ -172,8 +211,10 @@ export function beds(c: C, takes?: (i: number, car: Car) => boolean) {
       if (beat < 34) {
         v.yaw[i] = Math.atan2(v.x[i] - p.position[0], v.z[i] - p.position[2]);
         v.anim[i] = beat < 26 ? anim.brace : anim.shoot;
-        if (beat === 0) c.act({ signal: 'crew/aims' });
-        if (beat === 26) bolt(c, [v.x[i], v.y[i] + 1.3, v.z[i]], p, ((v.look[i] * 7 + c.tick) % 5) - 2);
+        // Only at the one who has been warned: whoever is nearer by then has seen nobody aim at him.
+        const at = 'bed/aims/' + v.id[i], whom = 'bed/whom/' + v.id[i];
+        if (beat === 0) { c.act({ signal: 'crew/aims' }); counters[at] = c.tick; counters[whom] = p.id; callShot(host(c), i, p, 26); }
+        if (beat === 26 && c.tick - (counters[at] ?? -99) === 26 && counters[whom] === p.id) bolt(c, [v.x[i], v.y[i] + 1.3, v.z[i]], p, ((v.look[i] * 7 + c.tick) % 5) - 2);
       }
       continue;
     }
@@ -192,6 +233,8 @@ export function beds(c: C, takes?: (i: number, car: Car) => boolean) {
     }
     if (t < CLIMB || c.tick < (counters['air/until'] ?? 0)) continue;
     if (t > 4 && mark(c, 'said/shake')) c.act(lines.shake);
+    if (t > REACHES - 5 && takes?.(i, car, t <= REACHES)) continue;
+    if (t > REACHES && waits?.(car)) continue;
     // One after the other. Three axes at once are nothing anybody could answer.
     const turn = `car/${car.id}/blow`;
     if (counters[k + '/b'] === undefined || c.tick - counters[k + '/b'] > 77) {
@@ -213,6 +256,5 @@ export function beds(c: C, takes?: (i: number, car: Car) => boolean) {
       const rides = car.occupants[0] === THIEF;
       if (p && !(rides && p.health <= (c.players.length > 2 ? SPARED_CREW : SPARED))) hurt(g, p, p === wheel || c.players.length < 3 ? 7 : 14, [v.x[i], v.y[i], v.z[i]], true, true);
     }
-    if (t > 11 && takes?.(i, car)) continue;
   }
 }

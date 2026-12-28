@@ -17,6 +17,8 @@ const flat = (a: ArrayLike<number>, b: ArrayLike<number>) => Math.hypot(a[0] - b
 export const THIEVES = 'thieves', GRABBERS = 'grabbers', CLAIM = 'claim';
 /** Round the car park, and nowhere behind a wall from both sides: from here they come, and by one of these they get round the house. */
 export const ROUND: Vec3[] = [[2441, -30.3, -346], [2441, -30, -392], [2392, -28.6, -402], [2404, -28.8, -326], [2430, -29.7, -350], [2396, -28.7, -334], [2433, -29.9, -374]];
+/** Round the corner of the house to the west, thirty-four metres from the cart, and nobody at the cart or beside the truck looks there. For those who have to be quick. */
+export const CORNER: Vec3 = [2368, -28.6, -351];
 /** Nothing in the way for somebody who walks straight. */
 function free(g: Game, a: ArrayLike<number>, b: ArrayLike<number>) {
   const d = flat(a, b), n = Math.ceil(d / 0.7);
@@ -36,6 +38,17 @@ function by(g: Game, i: number, to: ArrayLike<number>): ArrayLike<number> | null
   let best: Vec3 | null = null, least = 90;
   for (const q of ROUND) { const d = flat(at, q) + flat(q, to); if (d < least && flat(at, q) > 2 && free(g, at, q) && free(g, q, to)) { least = d; best = q; } }
   return best;
+}
+/** The same round a corner that no two straight lines get round: as the ground goes, to the next corner of the way. */
+function round(g: Game, i: number, to: ArrayLike<number>): ArrayLike<number> | null {
+  const v = g.s.army.view, { land } = g, from = land.near([v.x[i], v.y[i], v.z[i]], 3), goal = from < 0 ? -1 : land.near([to[0], to[1], to[2]], 3, land.part[from]);
+  if (goal < 0) return null;
+  land.spread(from, 60, goal);
+  const way = land.route(goal);
+  if (!way || way.length < 6) return null;
+  // The first point is his own square.
+  const k = way.length > 6 && Math.hypot(way[3] - v.x[i], way[5] - v.z[i]) < 1 ? 6 : 3;
+  return [way[k], way[k + 1], way[k + 2]];
 }
 /** Metres from it they wait, as long as nobody touches it. Metres per second each of them pulls. Two are nearly as strong as one man with both hands on the shafts: he gains a hand’s breadth a second. */
 const WAIT = 13, PULL = 0.72, WALT = 0.75;
@@ -59,7 +72,7 @@ export const tug: Plan<{ at: Vec3; home: Vec3 }> = {
     // Nobody has touched it yet: they stand there and look at it, and one sees them stand.
     if (c.g.s.counters['cart/moves'] === undefined && d0 < WAIT + c.in('rope').indexOf(i)) { out.yaw = Math.atan2(b.x[i] - s.at[0], b.z[i] - s.at[2]); return; }
     if (d0 > 6) {
-      const way = by(c.g, i, s.at);
+      const way = by(c.g, i, s.at) ?? round(c.g, i, s.at);
       if (!way) return false;
       if (way !== s.at) { out.x = way[0]; out.z = way[2]; out.pace = pace; return; }
     }
@@ -149,6 +162,8 @@ export function theirEnd(c: C) {
   const n = c.counters, g = host(c), a = g.s.army, cart = c.prop('cart/pull')!;
   if (n['cart/moves'] !== undefined) claims(c);
   if (n['tug/over'] !== undefined) return;
+  // It ends while they have run past the cart and cannot reach it, too. Walt waits for that.
+  if (pulling(c) && since(c, 'tug/pull') > 45) return lets(c, 'gone');
   if (n['tug/at'] === undefined) { if (gather(c, THIEVES, 'tug', 60)) { mark(c, 'tug/at'); tells(c, 'tug', 'come', cart.position); } return; }
   // Shot at while they still stood there and looked: that settles it as well.
   const two = rope(c), home = g.mission.props!.find((p) => p.id === 'cart/pull')!.at as Vec3;
@@ -163,7 +178,7 @@ export function theirEnd(c: C) {
   const dx = home[0] - cart.position[0], dz = home[2] - cart.position[2], d = Math.hypot(dx, dz);
   // It is hers again, by a few metres: they let go. And when it stands at the fence they have what they wanted, until somebody comes for it again.
   if (hands && d > n['tug/from'] + LOST) return lets(c, 'won');
-  if (d < 1 || since(c, 'tug/pull') > 45) return lets(c, 'gone');
+  if (d < 1) return lets(c, 'gone');
   const step = (Math.max(0, on.length * PULL - (helps && hands ? WALT : 0)) / 30) * (hands ? 1 + 0.35 * Math.sin(c.tick * 0.19) : 0.8), x = cart.position[0] + (dx / d) * step, z = cart.position[2] + (dz / d) * step;
   cart.position = [x, g.world.groundHeight(x, z, cart.position[1] + 0.6), z];
 }

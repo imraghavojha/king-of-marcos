@@ -6,7 +6,7 @@ import { stepMovement } from '../../src/shared/movement.ts';
 import { wired } from './wire.ts';
 import { Button as B, type SimEvent } from '../../src/shared/types.ts';
 import { arena, config } from './arenas.ts';
-import { gait } from './clock.ts';
+import { gait, PACE } from './clock.ts';
 
 const frame = { seq: 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 };
 function lifted(how: 'carry' | 'drag') {
@@ -43,7 +43,9 @@ test('hands full or pistol up: that is the choice', () => {
     d.g.tick();
   }
   const speed = (v: number[]) => Math.hypot(v[0], v[2]);
-  assert.ok(speed(c.p.velocity) > (gait.on ? 2 : 2.5) * speed(d.p.velocity));
+  // Everybody sprints at 5.2 m/s now and no longer at 5.8: whoever carries keeps six tenths of it, and that is 1.95 times the pace of whoever drags.
+  if (gait.on) assert.ok(Math.abs(speed(c.p.velocity) - 0.6 * PACE.sprint) < 0.05, `${speed(c.p.velocity)}`);
+  assert.ok(speed(c.p.velocity) > (gait.on ? 1.9 : 2.5) * speed(d.p.velocity));
 });
 test('a blow fells the one who carries, not the one who drags, and hits the neighbour four times as hard', () => {
   const c = lifted('carry'),
@@ -60,13 +62,13 @@ test('a blow fells the one who carries, not the one who drags, and hits the neig
   assert.equal(d.ana.health, 96);
   // Eight tenths of a second, then he is up and may lift again.
   const z = c.p.position[2];
-  for (let t = 0; t < 23; t++) {
+  for (let t = 0; t < 13; t++) {
     c.g.input(0, { ...frame, seq: 60 + t, moveY: 1 });
     c.g.tick();
   }
   assert.ok(Math.abs(c.p.position[2] - z) < 0.4);
   assert.equal(c.p.stance, 'dive');
-  for (let t = 0; t < 12; t++) c.g.tick();
+  for (let t = 0; t < 16; t++) c.g.tick(); // he slides a little first
   assert.equal(c.p.floored, undefined);
   assert.equal(c.p.stance, 'stand');
 });

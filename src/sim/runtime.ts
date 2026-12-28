@@ -1,3 +1,6 @@
+import { announce } from './blow.ts';
+import { dread } from './dread.ts';
+import { inWorld } from './rest.ts';
 import { applyHeroSets } from './hero-sets.ts';
 import { inside } from './region.ts';
 import { appoint } from './officers.ts';
@@ -12,14 +15,17 @@ import { bandGroup, orderGroup } from './bands.ts';
 import { habitOf } from './habits.ts';
 import type { HabitId } from '../shared/habits.ts';
 import { startHerd, stopHerd } from './herd.ts';
+import { comeIn, leads, unseenNear } from './entrance.ts';
 import { GONE } from './body.ts';
-import { openCourse, openPiece, removePiece, startPiece, sweepOff } from './heave.ts';
+import { hurlAt, openCourse, openPiece, removePiece, runs, startPiece, sweepOff } from './heave.ts';
 import { explode, wound } from './combat.ts';
 import type { Game } from './index.ts';
 import type { Action, Area, MissionContext } from './mission.ts';
 import { anim, dist, unit } from './state.ts';
 import { addVehicle } from './vehicles.ts';
 
+/** Cosine of half the picture's width, with a little more for somebody who is just turning. */
+const WIDE = Math.cos((58 * Math.PI) / 180);
 export class Runtime implements MissionContext {
   private g: Game;
   constructor(g: Game) {
@@ -37,12 +43,14 @@ export class Runtime implements MissionContext {
   prop(id: string) {
     return this.g.s.props.find((p) => p.id === id);
   }
-  retire(soldier: number) {
+  /** Takes him away. If a player sees him he runs off first (entrance.ts), unless `now`: somebody of the stage goes on in his place. */
+  retire(soldier: number, now = false) {
     const s = this.g.s,
       a = s.army,
       b = a.view,
       i = b.id.indexOf(soldier);
     if (i < 0 || i >= b.count || !a.hp[i] || !soldier) return false;
+    if (!now && leads(this.g, i)) return true;
     if (s.duel?.soldier === soldier) s.duel = null;
     // Leave the id reserved so references from shots and replay never alias a new actor.
     a.hp[i] = a.wind[i] = a.special[i] = a.burn[i] = a.boss[i] = a.drag[i] = 0;
@@ -113,7 +121,7 @@ export class Runtime implements MissionContext {
       code = group === undefined ? -1 : a.groups.indexOf(group);
     let n = 0;
     for (let i = 0; i < a.view.count; i++)
-      if (a.hp[i] > 0 && !(a.view.flags[i] & 16) && (group === undefined || a.group[i] === code)) n++;
+      if (!a.exiting[i] && a.hp[i] > 0 && inWorld(a.view, i) && !(a.view.flags[i] & 16) && (group === undefined || a.group[i] === code)) n++;
     // Men who still wait for a place out of sight are not dead.
     for (const w of this.g.s.acts.pending) if (w.act === this.g.s.step && w.name === group) n += w.count;
     return n;
@@ -130,6 +138,19 @@ export class Runtime implements MissionContext {
       ({ health, position: p }) =>
         health > 0 && Math.abs(p[1] - y) < 2.5 && (p[0] - x) ** 2 + (p[2] - z) ** 2 <= radius ** 2,
     );
+  }
+  sees(at: Vec3 | string, distance: number) {
+    const [x, y, z] = this.g.point(at), w = this.g.world;
+    return this.players.find((p) => {
+      if (p.stance === 'dead') return false;
+      const [px, py, pz] = p.position, sin = Math.sin(p.yaw), cos = Math.cos(p.yaw);
+      // From the head, and from the lens behind it.
+      return [0, 2.6].some((back) => {
+        const X = px + sin * back, Z = pz + cos * back, dx = x - X, dz = z - Z, d = Math.hypot(dx, dz);
+        if (d > distance || (d > 1 && -dx * sin - dz * cos < d * WIDE)) return false;
+        return !w.covered(X, py + 1.7, Z, x, y + 1.6, z) || !w.covered(X, py + 1.7, Z, x, y + 0.3, z);
+      });
+    });
   }
   looks(at: Vec3 | string, distance: number) {
     const [x, y, z] = this.g.point(at);
@@ -297,6 +318,8 @@ export class Runtime implements MissionContext {
     for (let i = 0; i < b.count; i++)
       if (
         a.hp[i] > 0 &&
+        !a.exiting[i] &&
+        inWorld(b, i) &&
         !b.pose[i] &&
         !(b.flags[i] & 16) &&
         // Whoever has given up is nobody to be beaten any more.
@@ -320,12 +343,16 @@ export class Runtime implements MissionContext {
       if (action.do === 'open' || action.do === 'shut') openPiece(g, action.piece, action.do === 'open' ? 1 : 0);
       else if (action.do === 'remove') removePiece(g, action.piece, 'in' in action ? action.in : undefined);
       else startPiece(g, action.piece, 'in' in action ? action.in : undefined, action.do === 'then');
-    } else if ('gaze' in action) {
+    } else if ('dread' in action) dread(g, action);
+    else if ('blow' in action) announce(g, g.point(action.blow), action);
+    else if ('gaze' in action) {
       const state = g.world.course!.state;
       if (action.gaze) state.gaze = action.gaze;
       else delete state.gaze;
     } else if ('course' in action) openCourse(g, action.course, action.open);
     else if ('sweep' in action) sweepOff(g, action.sweep, action.near === undefined ? undefined : g.point(action.near), action.radius);
+    else if ('throw' in action) hurlAt(g, action.throw, action.near === undefined ? undefined : g.point(action.near), action);
+    else if ('stream' in action) runs(g, action.stream, action);
     else if ('hang' in action) {
       const h = this.person(action.person);
       if (!g.world.course?.def.edges?.some((e) => e.id === action.hang)) throw new Error('No such edge: ' + action.hang);
@@ -385,7 +412,7 @@ export class Runtime implements MissionContext {
           s.people.push({
             id: action.person,
             kind: action.kind,
-            position: [...g.point(action.at)],
+            position: [...((action.unseen && s.time && unseenNear(g, g.point(action.at))) || g.point(action.at))],
             mode: 'wait',
             hideAt: action.hideAt !== undefined ? g.point(action.hideAt) : undefined,
           });
@@ -422,21 +449,27 @@ export class Runtime implements MissionContext {
       const first = s.army.view.count,
         { wakes, pose } = action.spawn;
       spawn(g, action.spawn);
+      if (!action.spawn.stays) comeIn(g, first);
       if (g.mission.acts && s.army.view.count > first) appoint(g, first, s.army.view.count - first);
       if (wakes && pose && g.mission.acts && s.army.view.count > first) {
         enlist(g, first, s.step, { calm: wakes === 'hurt' });
         if (wakes === 'hurt') s.army.calm.fill(1, first, s.army.view.count);
       }
     }
-    else if ('vehicle' in action) addVehicle(g, action.vehicle, g.point(action.at), action.yaw, action.tag);
+    else if ('vehicle' in action) {
+      const at = g.point(action.at);
+      const position: Vec3 = action.parked ? [at[0], g.world.groundHeight(at[0], at[2], at[1] + 0.7), at[2]] : at;
+      addVehicle(g, action.vehicle, position, action.yaw, action.tag);
+      if (action.parked) Object.assign(s.vehicles.at(-1)!, action.parked);
+    }
     else if ('weather' in action) {
       s.weather = action.weather;
       s.hour = action.hour ?? s.hour;
     } else if ('line' in action) g.events.push({ type: 'line', speaker: action.speaker, id: action.line, ...(action.must && { must: true }) });
-    else if ('collapse' in action) g.world.collapse(g, action.collapse, action.panels);
+    else if ('collapse' in action) g.world.collapse(g, action.collapse, action.panels, action.alone);
     else if ('blast' in action)
       explode(g, g.point(action.blast), action.radius, action.kind ?? 'boulder', action.damage);
-    else if ('reward' in action) s.pickups.push({ reward: action.reward, position: g.point(action.at) });
+    else if ('reward' in action) s.pickups.push({ reward: action.reward, position: g.point(action.at), ...(action.hint && { hint: action.hint }) });
     else if ('band' in action) bandGroup(g, action.plan, action.band, action);
     else if ('orders' in action) orderGroup(g, action.orders, action);
     else if ('encounter' in action) s.acts.asked.push({ ...action.encounter, at: s.time });
@@ -445,6 +478,7 @@ export class Runtime implements MissionContext {
       s.acts.sends.push({
         at: s.time + (action.horn ? 75 : 0),
         units: action.send,
+        ...(action.atDoor && { atDoor: true }),
         from: [...g.point(action.from)],
         contingent: action.contingent,
         group: action.group ?? 'sent',
@@ -473,7 +507,7 @@ export class Runtime implements MissionContext {
     else if ('goto' in action) s.next = action.goto;
   }
   run(actions?: Action[]) {
-    if (actions) for (const a of actions) this.act(a);
+    if (actions) for (const a of actions) this.g.safe('action ' + Object.keys(a)[0], () => this.act(a));
   }
   begin(index: number) {
     const g = this.g,

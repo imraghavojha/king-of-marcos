@@ -143,11 +143,13 @@ export const PARTS: Record<string, Draw> = {
     for (const x of both) b.beam('wood', dark, [x * 1.55, 11.55, -2.3], [x * 1.55, 11.55, -7.4], 0.26, 0.3, 0, 0.1);
     boards(b, 71, 13, (i, t) => [-1.92 + 3.84 * t, TOP - 0.035, -2.75 - i * 0.375], { w: 0.06, h: 0.355, miss: 0, joints: 1 });
     if (b.fine < 2) for (let i = 0; i < 6; i++) b.beam('wood', raw, [-1.5, TOP + 0.012, -3.1 - i * 0.8], [1.5, TOP + 0.012, -3.1 - i * 0.8], 0.09, 0.05);
-    for (const x of both) b.chain([x * 2.5, 16.1, -3], [x * 2.02, 11.9, -7.4], 0.09, 0.14);
   },
   bridgeTip(b) {
     for (const x of both) b.beam('wood', dark, [x * 1.55, 11.55, -7.4], [x * 1.55, 11.55, -11.2], 0.26, 0.3, 0, 0.16);
     boards(b, 72, 11, (i, t) => [-1.92 + 3.84 * t, TOP - 0.035, -7.65 - i * 0.375], { w: 0.06, h: 0.355, miss: 0, joints: 1 });
+    // The one shield that is left on it, as high as a man's belt, on the right side beside the wall. Solid in `blocks`.
+    boards(b, 73, 3, (i, t) => [1.84, TOP + 0.19 + i * 0.345, -10.62 + 2.75 * t], { w: 0.33, miss: 0, joints: 1 });
+    for (const z of [-10.35, -9.25, -8.1]) b.beam('wood', dark, [1.76, TOP - 0.1, z], [1.76, TOP + 1.08, z], 0.09, 0.1, 0, 0.05);
     if (b.fine === 2) return;
     for (let i = 0; i < 5; i++) b.beam('wood', raw, [-1.5, TOP + 0.012, -7.9 - i * 0.8], [1.5, TOP + 0.012, -7.9 - i * 0.8], 0.09, 0.05);
     // Iron claws that bite into the parapet, and a splintered end.
@@ -184,6 +186,9 @@ export const PARTS: Record<string, Draw> = {
     // Lanterns between the floors.
     for (const [x, y, z] of [[0.9, 3.2, -1.2], [-1.1, 6.9, -1], [0.7, 10.6, -1.4], [-1.6, 14.5, 1.6]]) { b.beam('wood', 0xff9b3c, [x, y, z], [x, y + 0.2, z], 0.12, 0.12, 0, 0, 60); if (b.fine < 2) { b.rod('iron', iron, [[x, y + 0.2, z], [x, y + 0.75, z]], 0.02, 1, 3); b.beam('iron', iron, [x, y + 0.2, z], [x, y + 0.24, z], 0.18, 0.18); } }
   },
+  // What the bridge hangs from. Each by itself: nailed to the bridge they stood up into the sky like two bars once it lay on the ground.
+  chainL(b) { b.chain([-2.5, 16.1, -3], [-2.02, 11.9, -7.4], 0.09, 0.14); },
+  chainR(b) { b.chain([2.5, 16.1, -3], [2.02, 11.9, -7.4], 0.09, 0.14); },
 };
 /** A scaffold on a wagon, as high as the wall: what they had time for besides the towers. Its front towards -z, 4 m wide. */
 export function scaffold(b: Build) {

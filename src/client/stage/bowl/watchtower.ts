@@ -9,6 +9,8 @@ import { knot, lashing, line, type Post } from './ropes.ts';
 const oak = 0x5a4029, dark = 0x33241a, raw = 0x7c603f, grey = 0x5b5145, iron = 0x35322e, wine = 0x5a1518, linen = 0x857659, coal = 0xff5a16;
 const both = [-1, 1], DECK = 13.945;
 
+/** The middle of the lantern's panes. */
+export const LANTERN: Vec3 = [-1.1, 14.56, 2.52];
 /** All that does not move by itself. */
 export function watchtower(b: Build) {
   const r = rand(404);
@@ -41,7 +43,7 @@ export function watchtower(b: Build) {
     for (const y of [14.05, 14.5]) log(b, oak, [-2.4, y, z * 2.2], [2.4, y + 0.02, z * 2.2], 0.11);
     // The post at the ladder's corner is a stump: over it goes the lens.
     const tops = [15.24, 15.24, 14.66];
-    for (const [k, x] of [-2.2, 0, 2.2].entries()) { const post: Post = [[x, 13.75, z * 2.24], [x, tops[k], z * 2.24], 0.11]; log(b, dark, ...post); lashing(b, [post], tops[k] - 0.17, { d: 0.024 }); }
+    for (const [k, x] of [-2.2, 0, 2.2].entries()) { const post: Post = [[x, 13.75, z * 2.24], [x, tops[k], z * 2.24], 0.11]; log(b, dark, ...post); if (k < 2) lashing(b, [post], tops[k] - 0.17, { d: 0.024 }); }
     for (const [k, x] of [-2.2, 0].entries()) line(b, [x, tops[k] - 0.11, z * 2.24], [x + 2.2, tops[k + 1] - 0.11, z * 2.24], 0.026, 0.05);
     boards(b, 430 + z, 11, (i, t) => [-2.18 + i * 0.436 + 0.03 * Math.sin(i * 3), 13.72 + (0.82 + 0.07 * Math.sin(i * 2.3 + z)) * t, z * 2.29], { w: 0.05, h: 0.4, miss: 0.08, joints: 1, lean: 1.57 });
     hides(b, 440 + z, (u, y) => [u * z, y, z * (2.38 + (14.66 - y) * 0.03)], [z, 0, 0], [0, -1, 0.04 * z], [14.6], 3, 4.5, 0.12, { ragged: 0.13, curl: 0.24, bulge: 0.12, sway: 0.05 }, 1.7);
@@ -74,8 +76,14 @@ export function watchtower(b: Build) {
   for (let i = 0; i < shots; i++) { const z = i % 2 ? 1 : -1; arrow(b, [(r() - 0.5) * 4.2, 13.2 + r() * 1.9, z * 2.42], [(r() - 0.5) * 0.7, 0.2 + 0.5 * r(), z * 0.8]); }
   // The pole the colours fly from. The cloth is flag.ts.
   const pole: Post = [[1.9, 13.7, 1.95], [1.94, 18.9, 1.98], 0.11]; log(b, dark, ...pole); for (const y of [14.5, 14.98]) lashing(b, [pole], y, { d: 0.024 });
-  // A lantern on a nail, on the leg by the ladder.
-  b.rod('iron', iron, [[1.95, 15.9, 1.86], [1.95, 15.9, 1.6], [1.95, 15.74, 1.6]], 0.025, 1, 4); b.beam('wood', 0xff9b3c, [1.95, 15.46, 1.6], [1.95, 15.66, 1.6], 0.11, 0.11, 0, 0, 70); for (const x of both) for (const z of both) if (!b.fine) b.rod('iron', iron, [[1.95 + x * 0.07, 15.42, 1.6 + z * 0.07], [1.95 + x * 0.07, 15.72, 1.6 + z * 0.07]], 0.014, 1, 3);
+  // A lantern on an iron arm, outside the rail to their left: nobody looks past it. Four bars, a floor, a roof with a chimney, a stump of candle and its
+  // flame. The panes are glass and stand in bowl/tower.ts, and so does its light.
+  const [lx, ly, lz] = LANTERN, w = 0.095;
+  b.rod('iron', iron, [[lx, 14.94, 2.2], [lx, 14.96, lz], [lx, ly + 0.27, lz]], 0.022, 1, 5);
+  b.beam('iron', 0x2b2622, [lx, ly - 0.17, lz], [lx, ly - 0.13, lz], 0.23, 0.23); b.beam('iron', 0x2b2622, [lx, ly + 0.13, lz], [lx, ly + 0.16, lz], 0.24, 0.24); b.beam('iron', 0x2b2622, [lx, ly + 0.16, lz], [lx, ly + 0.21, lz], 0.13, 0.13);
+  if (b.fine < 2) for (const x of both) for (const z of both) b.rod('iron', iron, [[lx + x * w, ly - 0.14, lz + z * w], [lx + x * w, ly + 0.14, lz + z * w]], 0.016, 1, 4);
+  b.rod('wood', 0xd8c49a, [[lx, ly - 0.13, lz], [lx, ly - 0.05, lz]], 0.055, 1, 7, 6);
+  b.rod('wood', 0xffa040, [[lx, ly - 0.045, lz], [lx, ly - 0.015, lz]], 0.034, 1, 6, 240); b.rod('wood', 0xffc46a, [[lx, ly - 0.015, lz], [lx, ly + 0.05, lz]], 0.032, 0.15, 6, 300);
 }
 
 /** What stands on the deck and does not stay there. Drawn LIFT metres up, because the wood of this kit is muddy near the ground. */

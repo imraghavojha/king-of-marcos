@@ -65,12 +65,16 @@ export function office(s, owner, over, i, z, h) {
       h - 0.24,
     );
     // What stands beside the way, and above it a garland that hangs from the ceiling.
-    whiteboard(q, i);
+    // Leave the sightline to the breach open on eight.
+    whiteboard(i === 7 ? owner(-3, 10.35).global.at(-3, 10.35, z) : q, i);
     cooler(q.at(2.23, 0));
-    totem(owner(2.26, 5).global.at(2.26, 5, z, PI), i);
+    // On eight the falling half throws people into this corridor. Keep the stand and hill-side pot behind the desks.
+    const standY = i === 7 ? 11 : 5;
+    totem(owner(2.26, standY).global.at(2.26, standY, z, PI), i);
     garland(over(-3, 4.35).global.at(-3, 4.35), z + 2.84, h - 0.24);
     for (let k of sides) {
-      const pot = owner(-3 + 7.75 * k, 4.73).global.at(-3 + 7.75 * k, 4.73, z);
+      const x = -3 + 7.75 * k, y = i === 7 && k > 0 ? 10.73 : 4.73;
+      const pot = owner(x, y).global.at(x, y, z);
       pot.rod([0, 0, 0], [0, 0, 0.52], 0.216, 'paint#9c5a42', 8, 0.289);
       for (let j = 0; j < 15; j++) {
         const v = pot.at(0, 0, 0.5, j * 2.4),

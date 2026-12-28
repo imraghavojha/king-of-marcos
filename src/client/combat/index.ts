@@ -1,4 +1,7 @@
+import { part } from '../core/held.ts';
 import * as T from 'three/webgpu';
+import { strikes, type Strike } from '../world/buildings/strike.ts';
+import { drawnAt } from '../world/buildings/carry.ts';
 import type { ClientContext, ClientModule } from '../core/context.ts';
 import type { SimEvent, SurfaceId, Vec3, WeaponId } from '../../shared/types.ts';
 import { loadModels, type Armory } from './models.ts';
@@ -78,6 +81,8 @@ export class Combat implements ClientModule {
     this.models=await loadModels(ctx);
     await this.fx.ready;
     this.flights=new Flights(ctx,this.models);
+    // Behind the title card. On a first visit play does not wait for them.
+    if(!ctx.assets.afterStart)await Promise.all([this.flights.ready,this.specialists.ready]);
     // The pools are in the scene already. Weapons only enter it in somebody's hands, so the renderer is told about them.
     lighting(ctx)?.render.prepare(...Object.values(this.models));
     services.set(ctx,this);
@@ -123,6 +128,7 @@ export class Combat implements ClientModule {
   }
 
   reset(_broken:Record<number,number[]>,ctx:ClientContext){
+    this.delayed.length=0;
     this.fx.reset();this.flights.reset();this.specialists.reset();this.hazards.reset();this.strain.reset();
     this.loose?.reset();prediction(ctx).reset();
     for(const rig of this.rigs.values())rig.reset();
@@ -137,15 +143,31 @@ export class Combat implements ClientModule {
     this.fx.confirm(e);
   }
 
-  events(batch:SimEvent[]) {
+  private readonly delayed:{event:SimEvent;hit:Strike}[]=[];
+  fired(shots:EventOf<'shot'>[]) {
+    for (const shot of shots) part('shot',()=>this.handle(shot));
+  }
+  events(batch:SimEvent[],_ctx?:ClientContext,shown=batch) {
     if(this.range)return;
-    const state=prediction(this.ctx);
+    const state=prediction(this.ctx), hits=strikes(batch,this.ctx);
     for(let i=0;i<batch.length;i++){
-      const e=batch[i],next=batch[i+1];
+      const e=batch[i],next=batch[i+1], hit=hits.get(e);
+      if(hit) {
+        // Keep the chips and boulder dust on the renderer's contact tick. The
+        // simulation and the network still consume the original events.
+        this.delayed.push({event:e,hit});
+        continue;
+      }
       if(!state.driven&&e.type==='shot'&&state.consume(this.ctx,e))continue;
+      // The impact still needs its shooter's identity, seed and direction
+      // on the host tick. Only the gun and its report wait for the hands.
+      if(e.type==='shot' && shown!==batch && !shown.includes(e)) {
+        this.confirm(e);
+        continue;
+      }
       const contact=e.type==='impact' && next?.type==='soldierHit' && next.position[0]===e.position[0]
         && next.position[1]===e.position[1] && next.position[2]===e.position[2] ? next : undefined;
-      this.handle(e,contact);
+      part('combat '+e.type,()=>this.handle(e,contact));
     }
   }
 
@@ -187,6 +209,9 @@ export class Combat implements ClientModule {
         this.fx.explosion(e);
         this.strain.explosion(e);
         break;
+      case 'body':
+        this.specialists.dropped(e);
+        break;
       case 'projectile':
         if(!this.specialists.intercept(e))this.flights.launch(e,this.shotAge<.075?this.released:undefined);
         if(e.kind==='grenade')this.released=undefined;
@@ -204,6 +229,7 @@ export class Combat implements ClientModule {
         lighting(ctx)?.render.decals.removeOwner(e.building*65536+e.panel);
         this.fx.breakPanel(e.point,e.impulse,this.panel?.(e.building,e.panel)?.surface??(this.range?'wood':'concrete'),e.seed);
         break;
+      case 'collapseWarning': this.strain.gives(e); break;
       case 'collapse':
         if(this.panel) {
           const decals=lighting(ctx)?.render.decals;
@@ -241,6 +267,22 @@ export class Combat implements ClientModule {
   }
 
   update(dt:number,ctx:ClientContext) {
+    if(this.delayed.length && ctx.level?.world.course) {
+      const clock=drawnAt(ctx,ctx.level.world.course);
+      for(let i=0;i<this.delayed.length;) {
+        const {event,hit}=this.delayed[i];
+        if(clock<hit.tick){i++;continue;}
+        // Fitted surfaces throw their own stone and pale mortar. A ground
+        // explosion here would throw a second, dark column through the rider.
+        if(event.type==='panelBreak') lighting(ctx)?.render.decals.removeOwner(event.building*65536+event.panel);
+        else if(event.type==='explosion') {
+          this.flights.land(event.position,true,event.kind);
+          this.specialists.explosion(event);
+          this.strain.explosion(event);
+        }
+        this.delayed.splice(i,1);
+      }
+    }
     if(this.benchmark){dt=1/60;this.benchmark();}
     this.shotAge+=dt;
     const local=ctx.local, state=prediction(ctx);

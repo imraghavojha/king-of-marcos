@@ -11,6 +11,17 @@ const CLIPS: Record<string, string[]> = {
   'film/tunnel': ['tunnel.dark'], 'mouth/opens': ['film.mouth', 'film.ringing'], 'pen/writes': ['film.pen.writes'],
   'bulb/turn': ['film.bulb.turn'], 'bulb/on': ['film.bulb.on'], 'glove/creak': ['film.glove.creak'], 'stacks/ledger': ['film.ledger'], 'bus/horn': ['film.bus.horn'],
 };
+// Foreground details tied to the cuts. Play at camera distance even when the
+// listener is still being placed at the player spawn during the opening.
+const DETAILS: Record<string, [sample: string, trim: number, speed: number]> = {
+  'court/sweep': ['film.straw.rustle', -11, 1.08],
+  'court/return': ['film.straw.rustle', -15, 1.27],
+  'court/stop': ['film.straw.rustle', -17, 1.14],
+  'court/mare': ['horse.snort', -5, 1],
+  'court/breath': ['horse.breath', -8, 0.91],
+  'soup/spoon': ['spoon', -3, 0.92],
+  'soup/bowl': ['spoon', 0, 0.75],
+};
 /** The ids of each scene in their order. The first must be ready when the mission is. */
 const REELS: Record<string, string[][]> = {
   '01': [['engine/dies', 'host/still', 'host/among', 'title/drum', 'title/horn']], '03': [['net/falls', 'boots/gravel', 'net/drag']], '04': [['stand/stomp', 'straw/rustle', 'chain/drag', 'film/tunnel', 'mouth/opens']],
@@ -40,7 +51,8 @@ export class Film {
   /** What has to be decoded before the mission may begin. */
   opening(): string[] {
     const m = this.scene.mission.slice(0, 2), { bank } = this.scene;
-    return [...(m === '01' ? bank.ids('film.').filter((id) => /^film\.(buzz|take|line|call|dead|rustle|dogs)/.test(id)) : []), ...(REELS[m] ?? []).flatMap(([first]) => CLIPS[first])];
+    const close = m === '15' ? ['film.straw.rustle', 'horse.snort', 'horse.breath', 'horse.herd.far'] : m === '16' ? ['fire.small', 'spoon'] : [];
+    return [...close, ...(m === '01' ? bank.ids('film.').filter((id) => /^film\.(buzz|take|line|call|dead|rustle|dogs)/.test(id)) : []), ...(REELS[m] ?? []).flatMap(([first]) => CLIPS[first])];
   }
   reset() { this.stillUntil = 0; this.phone = null; this.dark = false; this.torn = -99; this.scene.mixer.wood(0, 0); }
   get playing() { return this.scene.ctx.film?.active ?? false; }
@@ -74,6 +86,15 @@ export class Film {
   /** Every frame. In the tunnel the crowd is only heard through wood, and then all at once. */
   update() {
     const { mixer } = this.scene, since = mixer.now - this.torn;
+    if (this.playing && this.scene.mission === '15-open-gym' && this.scene.act === 'stable') {
+      mixer.hold('film:stable', 'horse.herd.far', 0, 0, 0, -17, FLAT);
+    }
+    if (this.playing && this.scene.mission === '16-first-day' && this.scene.act === 'wall') {
+      mixer.hold('film:hearth', 'fire.small', 0, 0, 0, -13, FLAT);
+    }
+    // Below the stand they are heard from the first second, from where the tunnel comes out, and louder with every step towards it. By the boards the clip has them.
+    const out = this.scene.mission === '04-new-year' && this.scene.act === 'Below' && !(this.dark && this.beside()) ? this.scene.ctx.level?.mission.areas.tunnelMouth?.center : undefined;
+    if (out) mixer.hold('behind', 'crowd.stadium', out[0], out[1] + 3, out[2], this.torn > 0 ? 2 : -5, OPEN);
     if (this.dark && this.beside()) { mixer.wood(BOARDS, 500); mixer.hold('tunnel', 'tunnel.dark', 0, 0, 0, LIKE_VOICE, FLAT); }
     else if (this.torn > 0 && since < 6) mixer.wood(ROAR * Math.min(1, (6 - since) / 4), 0);
     else mixer.wood(0, 0);
@@ -84,7 +105,10 @@ export class Film {
     const { mixer } = this.scene;
     if (!sound) { mixer.cut('film.', 0.04); mixer.cut('line.', 0.04); this.reset(); return; }
     const { id, position, seconds = 0, text = '' } = sound, [x, y, z] = position;
-    if (id === 'phone/buzz') { this.phone = position; mixer.play('film.buzz', x, y, z, 0, OPEN); }
+    if (DETAILS[id]) {
+      const [sample, trim, speed] = DETAILS[id];
+      mixer.play(sample, x, y, z, trim, FLAT, speed);
+    } else if (id === 'phone/buzz') { this.phone = position; mixer.play('film.buzz', x, y, z, 0, OPEN); }
     else if (id === 'phone/take') { this.phone = position; mixer.play('film.take', x, y, z, 0, OPEN); mixer.play('film.line', x, y + 0.4, z, 0, OPEN, 1, 0.5); }
     else if (id === 'phone/dead') { this.phone = position; mixer.cut('film.call', 0.003); mixer.cut('film.line', 0.003); mixer.play('film.dead', x, y, z, 0, OPEN); }
     else if (id === 'bed/rustle') { if (this.phone) this.phone = [x, y + 0.5, z]; mixer.play('film.rustle', x, y, z, 0, OPEN); }

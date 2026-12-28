@@ -6,7 +6,7 @@ import { hurt, wound } from '../../../src/sim/combat.ts';
 import { unit } from '../../../src/sim/state.ts';
 import { crept } from '../../../src/shared/stride.ts';
 import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
-import { building, CAUGHT, FAR, CLINGS, JAM, floorOf, inTower, levels, LIFTDOORS, piles, RIDE, SHAFT, spot, STOP, storey, TO } from './places.ts';
+import { building, CAUGHT, FAR, CLINGS, JAM, floorOf, inTower, levels, LIFTDOORS, moves, piles, RIDE, SHAFT, spot, STOP, storey, TO } from './places.ts';
 import { stay, turn, walk } from './life.ts';
 import { lines } from './lines.ts';
 import { calm } from './voice.ts';
@@ -111,13 +111,16 @@ function chase(c: C) {
   if (loaded(c) || !living(c).some((p) => floorOf(p) === 5)) return;
   for (const [lot, { at, units }] of AFTER.entries()) {
     const many = c.players.length > 2, k = many ? 1 - lot : lot, x = k ? HILL : POND, starts = many && lot ? at - SOONER : at;
-    if (t < starts || t > starts + 25 || c.looks(spot(6, x, 0.6, 1.4), 40) || !mark(c, 'five/after/' + k)) continue;
-    c.act({ signal: 'five/after/' + k });
+    const signal = 'five/after/' + k;
+    if (t < starts || t > starts + 25 || since(c, signal) >= 0) continue;
+    // The ceiling hides them from five. Check every place for a friend
+    // still upstairs, then let the whole group start at this stair. An
+    // ordinary arrival can be redirected across the tower to the other one.
+    const places = Array.from({ length: units.length + c.players.length - 1 }, (_, i) => spot(6, x + 0.8 * (i % 3) - 0.8, 0.5 + 0.8 * Math.floor(i / 3), 0.02));
+    if (places.some((p) => c.sees(p, 40)) || !mark(c, signal)) continue;
+    c.act({ signal });
     if (k) c.act({ collapse: HEAP6 });
-    // One more for each friend.
-    for (let i = 0; i < units.length + c.players.length - 1; i++) {
-      c.act({ spawn: { unit: units[i % units.length], at: spot(6, x + 0.8 * (i % 3) - 0.8, 0.5 + 0.8 * Math.floor(i / 3), 0.02), group: 'after', fixed: true, yaw: TO.hill } });
-    }
+    for (const [i, at] of places.entries()) c.act({ spawn: { unit: units[i % units.length], at, group: 'after', fixed: true, yaw: TO.hill, pose: 'guard' } });
     c.act({ group: 'after', pose: 'join' });
   }
 }
@@ -130,6 +133,7 @@ export function lift(c: C) {
   const here = living(c).some((p) => floorOf(p) === 5), ready = cut(c) && since(c, 'lift/go') < 0;
   for (const id of LOADS) prop(id, ready && here && !loaded(c));
   if (ready && here && !loaded(c)) slide(c);
+  if (ready && here) approach(c);
   prop('brake', ready && loaded(c) && living(c).some((p) => aboard(c, p)));
   if (c.used('brake') && since(c, 'lift/go') < 0) return board(c);
   if (riding(c)) ride(c);
@@ -157,13 +161,32 @@ function lose(c: C) {
   if (mark(c, 'lift/lost')) c.act({ director: false });
   if (c.tick % 15) return;
   const { army: a } = host(c).s, v = a.view;
-  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && v.y[i] > levels[3] - 0.5 && Math.hypot(...inTower(v.x[i], v.z[i])) < 24 && !c.looks([v.x[i], v.y[i] + 1.4, v.z[i]], 30)) c.retire(v.id[i]);
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && v.y[i] > levels[3] - 0.5 && Math.hypot(...inTower(v.x[i], v.z[i])) < 24 && !c.sees([v.x[i], v.y[i], v.z[i]], 30)) c.retire(v.id[i]);
+}
+// Send him to the open doorway while they load the bales. Only the
+// last few steps, between the jambs, are on the roof of the lift.
+function approach(c: C) {
+  const guard = c.person('guard');
+  if (!guard || since(c, 'guard/follows') < 0 || Math.abs(guard.position[1] - levels[4]) > 1.5) return;
+  const g = host(c), [x, z] = inTower(guard.position[0], guard.position[2]);
+  if (z < SHAFT.front + 1.5 && z > SHAFT.middle && Math.abs(x - SHAFT.x) < SHAFT.half - 0.15) {
+    guard.mode = 'wait';
+    if (g.s.errands.guard) { delete g.s.errands.guard; return; }
+    if (moves(guard, spot(5, SHAFT.x + 1.2, SHAFT.front - 2.7))) mark(c, 'lift/guard');
+  } else if (mark(c, 'lift/called') || (!g.s.errands.guard && c.tick % 15 === 0)) {
+    c.act({ person: 'guard', to: spot(5, SHAFT.x + 0.8, SHAFT.front + 0.6), pace: 'run' });
+  }
 }
 /** It does not leave without anybody. Whoever dawdles is pulled on by the collar. */
 function board(c: C) {
   mark(c, 'lift/ready');
   const out = living(c).filter((p) => !aboard(c, p)), waits = since(c, 'lift/ready');
   if (out.length && waits < 9) return;
+  const guard = c.person('guard');
+  if (guard && since(c, 'guard/follows') >= 0 && since(c, 'lift/guard') < 0) {
+    if (Math.abs(guard.position[1] - levels[4]) < 1.5 && waits < 9) return;
+    mark(c, 'lift/missed');
+  }
   out.forEach((p, i) => pull(c, p, spot(5, SHAFT.x - 0.9 + 0.6 * i, SHAFT.front - 1.2, 0.06)));
   mark(c, 'lift/go');
   c.act({ signal: 'lift/go' });
@@ -270,8 +293,9 @@ function ride(c: C) {
       freeze(c, i);
     }
   }
-  // He stands beside them, wherever that is by now.
-  if (guard && since(c, 'guard/follows') >= 0) {
+  // Whoever missed it takes his own way down. Never snap him from
+  // another floor onto a moving lift in front of its passengers.
+  if (guard && since(c, 'guard/follows') >= 0 && since(c, 'lift/missed') < 0) {
     guard.mode = 'wait';
     guard.position = spot(5, SHAFT.x + 1.2, SHAFT.front - 2.7, -depth(c));
   }
@@ -287,7 +311,7 @@ function ride(c: C) {
   c.act({ piece: 'gate', do: 'remove' });
   c.act({ collapse: LIFTDOORS[3] });
   c.act({ director: true });
-  for (const group of TWO) { const i = who(c, TWO.indexOf(group)); if (i >= 0 && !fast) c.retire(host(c).s.army.view.id[i]); }
+  for (const group of TWO) { const i = who(c, TWO.indexOf(group)); if (i >= 0 && !fast) c.retire(host(c).s.army.view.id[i], true); }
   if (guard && since(c, 'guard/follows') >= 0) c.act({ person: 'guard', mode: 'follow' });
 }
 /** The basket hangs on the mesh beside them. Somebody has to push it off, without a word, while the two on four wonder what that was. */

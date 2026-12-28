@@ -2,14 +2,18 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import { Button, type PlayerState, type Vec3 } from '../../../src/shared/types.ts';
 import { UNITS } from '../../../src/shared/constants.ts';
 import { anim } from '../../../src/sim/state.ts';
+import { poses } from '../../../src/sim/roles.ts';
 import { hurt, wound } from '../../../src/sim/combat.ts';
 import { heed } from '../../../src/shared/stride.ts';
 import { more } from '../../../src/sim/bosses/way.ts';
+import { gather, keep } from '../../../src/sim/legs.ts';
+import { guardOf, knock, pushed, warned } from '../../../src/sim/pressure.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { PADS, RING, ringed } from './camp.ts';
+import { GATES, PADS, RING, ringed } from './camp.ts';
 import { bowl, east, local, north } from './places.ts';
 import { hush, please } from './crowd.ts';
-import { trips } from './riders.ts';
+import { round, trips } from './riders.ts';
+import { arrive, letIn, MOUNTS, unseen } from './waits.ts';
 import { lines } from './lines.ts';
 
 // CHAMPION.md is the design. Hits that count decide a phase and nothing else does: his health only shows how many are
@@ -26,7 +30,15 @@ const CIRCLE = 0,
   SALUTE = 1,
   CHARGE = 2,
   SPENT = 3,
-  DOWN = 4;
+  DOWN = 4,
+  /** Through the gate, before anything else. */
+  ENTERS = 5,
+  /** On foot: down a line at somebody who keeps away, a shove for somebody who hammers at the plate, and a step back after the second wound. */
+  RUSH = 6,
+  SHOVES = 7,
+  REELS = 8;
+/** Where he keeps somebody while he looks at him: outside his own blade, metres. */
+const MEASURE = 3.5;
 export const CHOICES = ['none', 'shield', 'stakes', 'cloak', 'lance'] as const;
 
 const cue = (ctx: MissionContext, signal: string) => ctx.act({ signal });
@@ -63,18 +75,17 @@ export function watch(ctx: MissionContext) {
   const g = host(ctx),
     c = ctx.counters,
     round = c.round ?? 0;
-  if (!round || c.r4 !== undefined || c.broken !== undefined) return;
-  for (const e of g.events) {
+  if (c.r4 !== undefined || c.broken !== undefined) return;
+  if (round) for (const e of g.events) {
     if (e.type !== 'soldierDeath') continue;
     const key = e.cause === 'vehicle' ? 'stakes' : e.cause === 'bullet' ? 'shield' : e.cause === 'fire' || e.cause === 'blast' ? 'cloak' : '';
     if (key) c['saw/' + key] = (c['saw/' + key] ?? 0) + 1;
   }
   if (round >= 2 && mark(ctx, 'champion/watches')) {
-    // Outside the south gate, on his horse, and he does not talk to anybody.
-    ctx.act({ spawn: { unit: 'boss', boss: 'champion', role: 'mounted', at: bowl(13, 63), group: 'champion', contingent: 'household', yaw: north, pose: 'guard', fixed: true } });
+    // Outside the south gate, on his horse, and he does not talk to anybody. waits.ts has put him there, if ever nobody was looking.
+    if (find(ctx) < 0) ctx.act({ spawn: { unit: 'boss', boss: 'champion', role: 'mounted', at: unseen(ctx, MOUNTS.x, MOUNTS.z), group: 'champion', contingent: 'household', yaw: north, pose: 'guard', fixed: true } });
     cue(ctx, 'champion/watches');
   }
-  if (c['champion/watches'] === undefined) return;
   const i = find(ctx),
     a = g.s.army;
   if (i < 0) return;
@@ -89,7 +100,7 @@ export function watch(ctx: MissionContext) {
 export function enter(ctx: MissionContext) {
   const c = ctx.counters,
     a = host(ctx).s.army;
-  if (find(ctx) < 0) ctx.act({ spawn: { unit: 'boss', boss: 'champion', role: 'mounted', at: bowl(13, 63), group: 'champion', contingent: 'household', yaw: north, fixed: true } });
+  if (find(ctx) < 0) ctx.act({ spawn: { unit: 'boss', boss: 'champion', role: 'mounted', at: unseen(ctx, MOUNTS.x, MOUNTS.z), group: 'champion', contingent: 'household', yaw: north, fixed: true } });
   ctx.act({ group: 'champion', pose: 'join' });
   const i = find(ctx);
   a.hp[i] = a.max[i] = FULL;
@@ -102,18 +113,18 @@ export function enter(ctx: MissionContext) {
   };
   const [name, n] = (Object.entries(saw) as [(typeof CHOICES)[number], number][]).sort((x, y) => y[1] - x[1])[0];
   c['ch/choice'] = n >= 2 ? CHOICES.indexOf(name) : 0;
-  c['ch/mode'] = CIRCLE;
-  c['ch/at'] = ctx.tick;
   // Through the south gate, and not over the fence.
-  const [X, , Z] = bowl(13, 53);
-  a.view.x[i] = X;
-  a.view.z[i] = Z;
+  c['ch/mode'] = ENTERS;
+  c['ch/at'] = ctx.tick;
   if (!c['ch/choice']) return;
   cue(ctx, 'champion/choice/' + name);
   const truck = host(ctx).s.vehicles.find((v) => v.kind === 'pickup' && v.health > 0);
   if (name === 'stakes' && truck)
     for (const s of [-1, 1])
-      ctx.act({ spawn: { unit: 'spearman', at: [truck.position[0] + 2.6 * s, truck.position[1], truck.position[2] + 1.4 * s], group: 'stakes', yaw: east, contingent: 'household' } });
+      {
+        const [x, , z] = local([truck.position[0] + 2.6 * s, 0, truck.position[2] + 1.4 * s]);
+        arrive(ctx, { unit: 'spearman', x, z, yaw: east, contingent: 'household' }, 'stakes');
+      }
 }
 const choice = (ctx: MissionContext) => CHOICES[ctx.counters['ch/choice'] ?? 0];
 
@@ -124,6 +135,11 @@ function go(ctx: MissionContext, i: number, x: number, z: number) {
   a.turnX[i] = x;
   a.turnZ[i] = z;
   a.delay[i] = Math.max(a.delay[i], 20);
+}
+/** The same on the horse, round what stands in the ring. At the charge he does not, and it costs him a fall. */
+function ride(ctx: MissionContext, i: number, x: number, z: number) {
+  const { x: X, z: Z } = host(ctx).s.army.view, [fx, , fz] = local([X[i], 0, Z[i]]), [tx, , tz] = local([x, 0, z]), to = bowl(...round(fx, fz, tx, tz));
+  go(ctx, i, to[0], to[2]);
 }
 function mode(ctx: MissionContext, to: number) {
   ctx.counters['ch/mode'] = to;
@@ -159,7 +175,7 @@ export function champion(ctx: MissionContext): boolean {
   if (c.yield !== undefined) return lost(ctx, i);
   // He has been on his feet in that iron since before midnight mass. When it has gone on for too long it ends the same way.
   const worn = g.s.director.recovering ? 0.65 : 1;
-  if (since(ctx, 'champion/foot') > 50 * worn && since(ctx, 'r4') > 108 * worn && c['ch/mode'] !== DOWN) {
+  if (since(ctx, 'champion/foot') > 66 * worn && since(ctx, 'r4') > 108 * worn && c['ch/mode'] !== DOWN) {
     beaten(ctx, i, false);
     return false;
   }
@@ -186,7 +202,12 @@ export function champion(ctx: MissionContext): boolean {
     return false;
   }
   if (v.flags[i] & 8) riding(ctx, i, crew);
-  else walking(ctx, i, crew);
+  else {
+    walking(ctx, i, crew);
+    // The army can choose somebody behind him the instant he gets up.
+    const was = c['ch/footYaw'] ?? v.yaw[i], off = v.yaw[i] - was;
+    c['ch/footYaw'] = v.yaw[i] = was + Math.max(-0.16, Math.min(0.16, Math.atan2(Math.sin(off), Math.cos(off))));
+  }
   a.hp[i] = Math.max(1, Math.round((FULL * (v.flags[i] & 8 ? FALLS * 2 + HITS - (c['ch/falls'] ?? 0) * 2 : HITS - (c['ch/hits'] ?? 0))) / (FALLS * 2 + HITS)));
   c.champion = a.hp[i];
   return false;
@@ -198,7 +219,7 @@ function quarry(ctx: MissionContext, crew: PlayerState[], x: number, z: number) 
   return crew.find((p) => p.id === c['ch/who']) ?? crew.reduce((a, b) => (flat(a.position, x, z) < flat(b.position, x, z) ? a : b));
 }
 /**
- * Where his line ends: eight metres behind the one he rode at, or at the fence. Any further and nobody on foot is there
+ * Where his line ends: eight metres behind the one he rode at, or at the fence, with the two metres in which half a ton comes to a stop. Any further and nobody on foot is there
  * before he has his weapon back.
  */
 function across(x: number, z: number, at: Vec3): [number, number] {
@@ -206,7 +227,8 @@ function across(x: number, z: number, at: Vec3): [number, number] {
     [tx, , tz] = local(at),
     d = Math.hypot(tx - X, tz - Z) || 1;
   let k = d;
-  while (k < d + 8 && ringed(X + ((tx - X) / d) * (k + 1), Z + ((tz - Z) / d) * (k + 1)) < 0.86) k += 1;
+  while (k > 2 && ringed(X + ((tx - X) / d) * k, Z + ((tz - Z) / d) * k) > 0.9) k -= 0.5;
+  while (k < d + 8 && ringed(X + ((tx - X) / d) * (k + 1), Z + ((tz - Z) / d) * (k + 1)) < 0.79) k += 1;
   const p = bowl(X + ((tx - X) / d) * k, Z + ((tz - Z) / d) * k);
   return [p[0], p[2]];
 }
@@ -223,12 +245,19 @@ function riding(ctx: MissionContext, i: number, crew: PlayerState[]) {
     p = quarry(ctx, crew, x, z),
     long = choice(ctx) === 'lance';
   const struck = blow(ctx, i);
+  if (c['ch/mode'] === ENTERS) {
+    const [X, , Z] = local([x, 0, z]), gate = GATES.find((q) => q.name === 'south')!, before = Z > gate.z + 2;
+    if (ringed(X, Z) < 0.88 || age > 420) return mode(ctx, CIRCLE);
+    // First in front of it, then in between its posts.
+    const to = before && (Math.abs(X - gate.x) > 1.6 || Z > gate.z + 6) ? bowl(gate.x, gate.z + 4) : bowl(gate.x + 0.8, gate.z - 7);
+    return go(ctx, i, to[0], to[2]);
+  }
   if (c['ch/mode'] === CIRCLE) {
     // Whoever has climbed over the fence is not in it. He waits in the middle, and four thousand people say what they think.
     const [hx, , hz] = local(p.position);
     if (ringed(hx, hz) > 1.02) {
       const mid = bowl(RING.x, RING.z);
-      go(ctx, i, mid[0], mid[2]);
+      ride(ctx, i, mid[0], mid[2]);
       if (age % 240 === 200) {
         if (c.broken === undefined) cue(ctx, 'champion/waits');
         please(ctx, 'idle', 2);
@@ -238,15 +267,19 @@ function riding(ctx: MissionContext, i: number, crew: PlayerState[]) {
     // To the fence, as far from him as the ring allows, and round to face him.
     const [px, , pz] = local(p.position),
       away = Math.atan2(RING.z - pz, RING.x - px),
-      end = bowl(RING.x + Math.cos(away) * RING.rx * 0.8, RING.z + Math.sin(away) * RING.rz * 0.8);
-    go(ctx, i, end[0], end[2]);
-    if (age > 30 && (Math.hypot(end[0] - x, end[2] - z) < 3 || age > 190) && flat(p.position, x, z) > 9) mode(ctx, SALUTE);
+      end = bowl(RING.x + Math.cos(away) * RING.rx * 0.76, RING.z + Math.sin(away) * RING.rz * 0.76);
+    ride(ctx, i, end[0], end[2]);
+    if (age > 30 && (Math.hypot(end[0] - x, end[2] - z) < 3 || age > 250) && flat(p.position, x, z) > 9) mode(ctx, SALUTE);
     return;
   }
   if (c['ch/mode'] === SALUTE) {
     if (age === 1) cue(ctx, 'champion/salute');
     go(ctx, i, x, z);
-    v.yaw[i] = Math.atan2(x - p.position[0], z - p.position[2]);
+    const face = Math.atan2(x - p.position[0], z - p.position[2]), off = Math.abs(Math.atan2(Math.sin(face - v.yaw[i]), Math.cos(face - v.yaw[i])));
+    v.yaw[i] = face;
+    // First he pulls up and brings her round. The lance comes down when she stands with her head to them.
+    if (age === 1) c['ch/wheel'] = 0;
+    if (age > 1 && off > 0.3 && (c['ch/wheel'] = (c['ch/wheel'] ?? 0) + 1) < 80) c['ch/at']++;
     // The lance comes down for as long as somebody needs to see it and to move.
     if (age < 38) return;
     // Twice to the same side, and that is where he rides. He shows it: the lance goes over to the other hand.
@@ -260,6 +293,7 @@ function riding(ctx: MissionContext, i: number, crew: PlayerState[]) {
     c['ch/pz'] = p.position[2];
     if (side) cue(ctx, 'champion/reads');
     c['ch/ran'] = 0;
+    c['ch/near'] = Number(against(ctx, x, z));
     [c['ch/ex'], c['ch/ez']] = across(x, z, [c['ch/tx'], 0, c['ch/tz']]);
     cue(ctx, 'champion/charge');
     mode(ctx, CHARGE);
@@ -278,7 +312,9 @@ function riding(ctx: MissionContext, i: number, crew: PlayerState[]) {
       hurt(g, q, mark(ctx, 'ch/met/' + q.id) ? Math.max(1, Math.min(27, q.health - 25)) : 27, [x, v.y[i] + 1.6, z], true, true);
       cue(ctx, 'champion/hits');
     }
-    if (fallen(ctx, i, x, z)) return fall(ctx, i);
+    // What stands beside her when she sets off does not bring her down, only what she runs into.
+    if (c['ch/near'] && !against(ctx, x, z)) c['ch/near'] = 0;
+    if (fallen(ctx, i, x, z, !c['ch/near'])) return fall(ctx, i);
     if (Math.hypot(c['ch/ex'] - x, c['ch/ez'] - z) > 2 && age < 200) return;
     // Which way did he go? Two times is a habit.
     const lx = c['ch/ex'] - c['ch/px'],
@@ -313,17 +349,17 @@ function riding(ctx: MissionContext, i: number, crew: PlayerState[]) {
     mode(ctx, CIRCLE);
   }
 }
+/** Carts, stakes, a car, and the tower where it lies: the same that brings any other horse down. */
+const against = (ctx: MissionContext, x: number, z: number) => trips(ctx, x, z) || host(ctx).s.vehicles.some((q) => q.kind !== 'horse' && Math.hypot(q.position[0] - x, q.position[2] - z) < 3.4);
 /** Pads, wet grass, the wreck, the truck. Any of them is heavier than he is. */
-function fallen(ctx: MissionContext, i: number, x: number, z: number) {
+function fallen(ctx: MissionContext, i: number, x: number, z: number, runs: boolean) {
   const g = host(ctx),
     c = ctx.counters;
   if (g.events.some((e) => e.type === 'mission' && e.phase.startsWith('pad/hit'))) return true;
   if (PADS.some(([X, Z], k) => c['pad/' + k] && flat(bowl(X, Z), x, z) < 3.2)) return true;
   if (c.balk && c.balk > ctx.tick) return true;
   if (g.events.some((e) => e.type === 'explosion' && Math.hypot(e.position[0] - x, e.position[2] - z) < e.radius)) return choice(ctx) !== 'cloak';
-  // Carts, stakes, and the tower where it lies: the same that brings any other horse down.
-  if (trips(ctx, x, z)) return true;
-  return g.s.vehicles.some((q) => q.kind !== 'horse' && Math.hypot(q.position[0] - x, q.position[2] - z) < 3.4);
+  return runs && against(ctx, x, z);
 }
 function fall(ctx: MissionContext, i: number) {
   const c = ctx.counters;
@@ -339,6 +375,9 @@ function fall(ctx: MissionContext, i: number) {
     return;
   }
   mark(ctx, 'champion/foot');
+  const { x, y, z, yaw } = host(ctx).s.army.view;
+  ctx.act({ moveProp: 'freed', at: [x[i], y[i], z[i]] });
+  ctx.act({ moveProp: 'freedTo', at: [x[i] - Math.sin(yaw[i]) * 3, y[i], z[i] - Math.cos(yaw[i]) * 3] });
   ctx.act({ boss: 'champion', role: 'foot' });
   cue(ctx, 'champion/foot');
   ctx.act(lines.onFoot);
@@ -354,6 +393,7 @@ function lay(ctx: MissionContext, i: number) {
   const a = host(ctx).s.army;
   a.wind[i] = 0;
   a.view.anim[i] = anim.knockdown;
+  ctx.counters['ch/footYaw'] = a.view.yaw[i];
   ctx.counters['ch/paid'] = 0;
   cue(ctx, 'champion/down');
   mode(ctx, DOWN);
@@ -368,7 +408,13 @@ function walking(ctx: MissionContext, i: number, crew: PlayerState[]) {
   if (c['ch/mode'] === DOWN) {
     go(ctx, i, v.x[i], v.z[i]);
     a.wind[i] = 0;
-    v.anim[i] = age < 62 ? anim.knockdown : anim.getUp;
+    // The back hits the turf at 0.55 s. Leave him there another half second, then
+    // give the whole get-up take its 57 ticks within the original three seconds.
+    v.anim[i] = age < 33 ? anim.knockdown : anim.getUp;
+    const p = quarry(ctx, crew, v.x[i], v.z[i]).position;
+    // Keep the shoulder on the ground until his weight is back on his knees.
+    const was = c['ch/footYaw'] ?? v.yaw[i];
+    v.yaw[i] = age < 70 ? was : Math.atan2(v.x[i] - p[0], v.z[i] - p[2]);
     if (struck && !c['ch/paid']) {
       // It counts. Nobody who saw it will forget it either.
       c['ch/paid'] = 1;
@@ -383,29 +429,34 @@ function walking(ctx: MissionContext, i: number, crew: PlayerState[]) {
       cue(ctx, 'champion/risen');
       if ((c['ch/let'] = (c['ch/let'] ?? 0) + 1) >= 2) return beaten(ctx, i, true);
     }
-    a.orders[i] = 0;
+    measure(ctx, i);
     a.delay[i] = 24;
-    mode(ctx, CIRCLE);
     return;
   }
   if (c['ch/mode'] === SPENT) {
-    go(ctx, i, v.x[i], v.z[i]);
-    v.anim[i] = anim.brace;
+    stand(ctx, i);
+    // Kicked off his balance he staggers first. Otherwise he leans on the blade.
+    v.anim[i] = c['ch/kicked'] && age < 16 ? anim.stagger : anim.brace;
     if (struck) {
       // Hit twice after the same swing, and the next one is not a swing.
       c['ch/same'] = (c['ch/same'] ?? 0) + 1;
-      if (!counted(ctx, i, struck)) lay(ctx, i);
-      return;
+      return wounded(ctx, i, struck);
     }
-    if (age < (choice(ctx) === 'shield' ? 76 : 60)) return;
-    a.orders[i] = 0;
-    a.delay[i] = 10;
-    mode(ctx, CIRCLE);
-    return;
+    if (age < (c['ch/stuck'] ?? (choice(ctx) === 'shield' ? 76 : 60))) return;
+    return measure(ctx, i);
   }
   // A dog on its chain has him by the leg.
-  if (struck && struck.harried) {
-    if (!counted(ctx, i, struck)) lay(ctx, i);
+  if (struck && struck.harried) return wounded(ctx, i, struck);
+  if (c['ch/mode'] === RUSH) return rush(ctx, i, crew, age);
+  if (c['ch/mode'] === SHOVES) return shoves(ctx, i, crew, age);
+  if (c['ch/mode'] === REELS) {
+    const p = quarry(ctx, crew, v.x[i], v.z[i]).position;
+    tread(ctx, i, v.x[i] - p[0], v.z[i] - p[2], 1.4);
+    stand(ctx, i, p);
+    v.anim[i] = anim.stagger;
+    if (age < 16) return;
+    measure(ctx, i);
+    c['ch/calm'] = ctx.tick;
     return;
   }
   // He does not leave the ring for anybody.
@@ -421,17 +472,30 @@ function walking(ctx: MissionContext, i: number, crew: PlayerState[]) {
     }
     return;
   }
+  const was = c.swing ?? 0;
+  // The one that is meant has not come, because nobody is there any more: he begins again.
+  if (a.wind[i] || !(c.feinted || c['ch/twice'])) c['ch/idle'] = ctx.tick;
+  else if (ctx.tick - (c['ch/idle'] ?? ctx.tick) > 40) {
+    c.feinted = 0;
+    measure(ctx, i);
+  }
+  if (!a.wind[i] && !was && !c.feinted && !c['ch/twice'] && looks(ctx, i, crew)) return;
+  if (was && kicked(ctx, i, crew, was)) return;
   if (a.orders[i] === 2) a.orders[i] = 0;
-  const swing = a.wind[i],
-    was = c.swing ?? 0;
+  const swing = a.wind[i];
+  // The second of two comes from below.
+  if (swing && c['ch/twice']) v.anim[i] = anim.attackLow;
   c.swing = swing;
   if (swing > was) {
     // The army gives every blow the time for one step aside. His blade is longer than that.
     const longer = more(BLADE) - heed();
     a.windup[i] += longer;
     c.swing = a.wind[i] += longer;
-    // A true one has a shout. A feint has none.
-    c.feint = (c['ch/same'] ?? 0) >= 2 && !c.feinted ? 1 : 0;
+    // A true one has a shout. A feint has none. It is for whoever has hit him twice the same way, for whoever is gone before the
+    // blade comes down, and now and then for everybody.
+    c['ch/swings'] = (c['ch/swings'] ?? 0) + 1;
+    c.feint = !c.feinted && !c['ch/twice'] && ((c['ch/same'] ?? 0) >= 2 || (c['ch/early'] ?? 0) >= 2 || c['ch/swings'] % 4 === 3) ? 1 : 0;
+    c['ch/bolted'] = 0;
     if (!c.feint) cue(ctx, 'champion/shout');
   } else if (c.feint && swing && swing < was && was - 0 <= a.windup[i] * 0.4) {
     // The arm stops. The next one comes at once, and that one is meant.
@@ -439,13 +503,188 @@ function walking(ctx: MissionContext, i: number, crew: PlayerState[]) {
     c.swing = 0;
     c.feint = 0;
     c.feinted = 1;
+    c['ch/same'] = Math.min(1, c['ch/same'] ?? 0);
+    c['ch/early'] = 0;
     a.delay[i] = 9;
+    again(ctx, crew, 9);
     cue(ctx, 'champion/feint');
   } else if (was && !swing) {
     c.feinted = 0;
+    c['ch/early'] = c['ch/bolted'] ? (c['ch/early'] ?? 0) + 1 : 0;
+    // With two wounds on him one swing is not enough any more. The second comes out of the first, and has a shout of its own.
+    if ((c['ch/hits'] ?? 0) === HITS - 1 && !c['ch/twice']) {
+      c['ch/twice'] = 1;
+      a.delay[i] = 8;
+      again(ctx, crew, 8);
+      return;
+    }
+    delete c['ch/twice'];
     cue(ctx, 'champion/open');
     mode(ctx, SPENT);
+  } else if (swing && swing > a.windup[i] * 0.45) {
+    // Whoever is off at the first twitch is read.
+    const p = quarry(ctx, crew, v.x[i], v.z[i]), q = p.position, d = flat(q, v.x[i], v.z[i]) || 1;
+    if ((p.motion?.ticks && (p.motion.action === 'dive' || p.motion.action === 'roll')) || ((q[0] - v.x[i]) * p.velocity[0] + (q[2] - v.z[i]) * p.velocity[2]) / d > 2.4) c['ch/bolted'] = 1;
   }
+}
+
+/** He stays where he is, with his face where it was, or turned to somebody. The army's own orders would turn him to the north meanwhile. */
+function stand(ctx: MissionContext, i: number, to?: Vec3) {
+  const a = host(ctx).s.army, v = a.view;
+  a.wind[i] = 0;
+  go(ctx, i, v.x[i], v.z[i]);
+  v.yaw[i] = to ? Math.atan2(v.x[i] - to[0], v.z[i] - to[2]) : ctx.counters['ch/footYaw'] ?? v.yaw[i];
+}
+/** One tick of a way of his own, whichever way he looks. False when something stands there. */
+function tread(ctx: MissionContext, i: number, dx: number, dz: number, pace: number, left?: number) {
+  const g = host(ctx), v = g.s.army.view, far = Math.hypot(dx, dz) || 1, speed = gather(g, i, dx, dz, pace, left),
+    X = v.x[i] + ((dx / far) * speed) / 30, Z = v.z[i] + ((dz / far) * speed) / 30, y = g.world.groundHeight(X, Z, v.y[i] + 0.4);
+  if (Math.abs(y - v.y[i]) > 0.42 || g.world.blocked(X, y, Z, 0.34, 1.75)) return false;
+  // placed: one step of his own, after the line above has asked the ground and the walls.
+  [v.x[i], v.y[i], v.z[i]] = [X, y, Z];
+  keep(g, i, (dx / far) * speed, (dz / far) * speed);
+  return true;
+}
+/** Back to looking. The better they are, the shorter he looks. */
+function measure(ctx: MissionContext, i: number) {
+  const c = ctx.counters, a = host(ctx).s.army;
+  a.orders[i] = 0;
+  a.delay[i] = 10;
+  for (const k of ['ch/stuck', 'ch/kicked', 'ch/calm', 'ch/twice']) delete c[k];
+  c['ch/off'] = c['ch/rings'] = 0;
+  mode(ctx, CIRCLE);
+}
+/** The next one may come as soon as the arm is free, also where the army would give them a pause. */
+function again(ctx: MissionContext, crew: PlayerState[], ticks: number) {
+  for (const p of crew) {
+    const guard = guardOf(host(ctx), p);
+    guard.strike = Math.min(guard.strike, ctx.tick + ticks);
+  }
+}
+/** A wound. The first puts him on his back, after the second he gives a step and comes on, the third is the last. */
+function wounded(ctx: MissionContext, i: number, p: PlayerState) {
+  if (counted(ctx, i, p)) return;
+  if (ctx.counters['ch/hits'] === HITS - 1) mode(ctx, REELS);
+  else lay(ctx, i);
+}
+/**
+ * Between two swings: he keeps them at the end of his blade, goes round them and looks for the moment. True while he does. Whoever hammers
+ * at the plate meanwhile is shoved off, and at whoever keeps away he runs.
+ */
+function looks(ctx: MissionContext, i: number, crew: PlayerState[]): boolean {
+  const g = host(ctx), c = ctx.counters, a = g.s.army, v = a.view, x = v.x[i], z = v.z[i], p = quarry(ctx, crew, x, z), q = p.position, d = flat(q, x, z) || 1;
+  if ((c['ch/rings'] ?? 0) >= 2) {
+    mode(ctx, SHOVES);
+    return true;
+  }
+  c['ch/off'] = d > 5.5 && p.vehicle === null ? (c['ch/off'] ?? 0) + (p.aiming ? 2 : 1) : 0;
+  // The same for whoever only ever walks backwards: he does not trot after anybody round the ring.
+  const after = c['ch/calm'] !== undefined && ctx.tick - c['ch/calm'] > 75 && d > 2.9 && p.vehicle === null;
+  if ((c['ch/off'] > 66 || after) && d < 13 && Math.abs(q[1] - v.y[i]) < 1) {
+    mode(ctx, RUSH);
+    return true;
+  }
+  if (c['ch/calm'] === undefined) {
+    c['ch/calm'] = ctx.tick + Math.round((c['ch/hits'] === HITS - 1 ? 16 : 34 + ((ctx.tick * 7) % 23)) * (warned(g, 30) / warned({ s: { difficulty: 'regular' } } as typeof g, 30)));
+    c['ch/round'] = -(c['ch/round'] ?? 1);
+  }
+  if (ctx.tick >= c['ch/calm'] || d > 7) {
+    if (a.orders[i] === 2) a.delay[i] = 0;
+    return false;
+  }
+  // Round them, and not into the fence or a cart.
+  const ux = (x - q[0]) / d, uz = (z - q[2]) / d, out = Math.max(-1.6, Math.min(1.6, (MEASURE - d) * 1.6)), side = c['ch/round'] * (1.5 - 0.5 * Math.abs(out)),
+    dx = ux * out - uz * side, dz = uz * out + ux * side, [X, , Z] = local([x + dx, 0, z + dz]);
+  const free = ringed(X, Z) < 0.9 && !against(ctx, x + dx * 0.6, z + dz * 0.6) && tread(ctx, i, dx, dz, Math.hypot(dx, dz), 9);
+  if (!free) c['ch/round'] = -c['ch/round'];
+  stand(ctx, i, q);
+  v.anim[i] = free ? anim.walk : anim.brace;
+  return true;
+}
+/** Somebody kicks at him while his arm is up. In a true swing his weight is on the way and he has nothing to stand on. In a feint he has waited for that. */
+function kicked(ctx: MissionContext, i: number, crew: PlayerState[], was: number): boolean {
+  const g = host(ctx), c = ctx.counters, a = g.s.army, v = a.view;
+  // Too early and he still stands on both feet: it only rings.
+  const by = was < a.windup[i] * 0.45 && crew.find((p) => {
+    const k = g.s.kit[g.playerIndex(p.id)];
+    return k.meleeTick === g.s.time && k.frame.buttons & Button.sprint && flat(p.position, v.x[i], v.z[i]) < 2.3 && seen(v, i, p.position).front > 0.3;
+  });
+  if (!by) return false;
+  a.wind[i] = c.swing = c.feinted = 0;
+  delete c['ch/twice'];
+  c['ch/who'] = by.id;
+  if (c.feint) {
+    c.feint = 0;
+    mode(ctx, SHOVES);
+    return true;
+  }
+  c['ch/kicked'] = 1;
+  c['ch/stuck'] = 52;
+  // That works once. The next time he waits for the foot.
+  c['ch/same'] = 2;
+  cue(ctx, 'champion/off');
+  please(ctx, 'fall', 0.5);
+  stand(ctx, i);
+  mode(ctx, SPENT);
+  return true;
+}
+/** With the hilt and the shoulder. It moves somebody more than it hurts him, and then he has room to swing. */
+function shoves(ctx: MissionContext, i: number, crew: PlayerState[], age: number) {
+  const g = host(ctx), c = ctx.counters, v = g.s.army.view, x = v.x[i], z = v.z[i];
+  stand(ctx, i, quarry(ctx, crew, x, z).position);
+  v.anim[i] = anim.shove;
+  v.phase[i] = Math.min(1, age / 18);
+  if (age === 1) cue(ctx, 'champion/answers');
+  if (age === 10) for (const p of crew) {
+    if (p.vehicle !== null || flat(p.position, x, z) > 2.2 || seen(v, i, p.position).front < 0.3 || Math.abs(p.position[1] - v.y[i]) > 1.2 || dodges(p)) continue;
+    hurt(g, p, 6, [x, v.y[i] + 1.3, z], false, true);
+    knock(p, p.position[0] - x, p.position[2] - z, 7);
+    pushed(g, p);
+  }
+  if (age < 18) return;
+  measure(ctx, i);
+  c['ch/calm'] = ctx.tick + 6;
+}
+const dodges = (p: PlayerState) => !!p.motion?.ticks && (p.motion.action === 'dive' || p.motion.action === 'roll');
+/**
+ * Down a line that is fixed before he starts, blade first. Past somebody who has stepped off it he has to pull it out of the turf, and
+ * carts and stakes stop him as they have stopped his horse.
+ */
+function rush(ctx: MissionContext, i: number, crew: PlayerState[], age: number) {
+  const g = host(ctx), c = ctx.counters, v = g.s.army.view, x = v.x[i], z = v.z[i], p = quarry(ctx, crew, x, z), tell = warned(g, 24);
+  if (age <= tell) {
+    if (age === 1) cue(ctx, 'champion/rush');
+    stand(ctx, i, age < tell - 6 ? p.position : undefined);
+    v.anim[i] = anim.brace;
+    if (age !== tell - 6) return;
+    const d = flat(p.position, x, z) || 1;
+    c['ch/ex'] = x + ((p.position[0] - x) / d) * (d + 3.5);
+    c['ch/ez'] = z + ((p.position[2] - z) / d) * (d + 3.5);
+    c['ch/ran'] = 0;
+    c['ch/near'] = Number(against(ctx, x, z));
+    return;
+  }
+  const dx = c['ch/ex'] - x, dz = c['ch/ez'] - z, left = Math.hypot(dx, dz), near = crew.some((q) => flat(q.position, x, z) < 3.4);
+  const free = left < 0.35 || tread(ctx, i, dx, dz, 6.6, left + 1);
+  stand(ctx, i, left > 0.35 ? [c['ch/ex'], 0, c['ch/ez']] : undefined);
+  v.anim[i] = near || c['ch/ran'] || left < 3 ? anim.thrust : anim.run;
+  v.phase[i] = Math.min(1, (v.phase[i] || 0) + (near ? 0.09 : 0.02));
+  for (const q of crew) {
+    if (c['ch/ran'] || q.vehicle !== null || dodges(q) || flat(q.position, x, z) > 1.5 || seen(v, i, q.position).front < 0.35 || Math.abs(q.position[1] - v.y[i]) > 1.2) continue;
+    c['ch/ran'] = 1;
+    hurt(g, q, 22, [x, v.y[i] + 1.3, z], true, true);
+    knock(q, dx, dz, 9, 1);
+    pushed(g, q);
+  }
+  if (c['ch/near'] && !against(ctx, x, z)) c['ch/near'] = 0;
+  if (!free || (!c['ch/near'] && against(ctx, x, z))) return wounded(ctx, i, p);
+  const [X, , Z] = local([x, 0, z]);
+  const [EX, , EZ] = local([c['ch/ex'], 0, c['ch/ez']]);
+  // At the fence he stops, but only if it is before him and not behind.
+  if (left > 0.35 && (ringed(X, Z) < 0.95 || ringed(EX, EZ) < ringed(X, Z)) && age < tell + 90) return;
+  c['ch/stuck'] = c['ch/ran'] ? 34 : 78;
+  cue(ctx, 'champion/open');
+  mode(ctx, SPENT);
 }
 /** One that counts. True when it was the last. */
 function counted(ctx: MissionContext, i: number, p: PlayerState) {
@@ -492,6 +731,14 @@ function blow(ctx: MissionContext, i: number): (PlayerState & { harried?: boolea
     a.stun[i] = a.flinch[i] = 0;
     a.vx[i] = a.vz[i] = 0;
     if (c['ch/mode'] !== DOWN) a.wind[i] = Math.max(a.wind[i], c.swing ?? 0);
+    // And the arm that is on its way stays on its way, also in the picture.
+    if (c.swing && !(v.flags[i] & 8)) v.anim[i] = anim.attackHigh;
+  }
+  // Whoever goes on hammering at it gets an answer.
+  if (!open && !(v.flags[i] & 8) && !(c.swing ?? 0) && flat(near.position, v.x[i], v.z[i]) < 2.6) {
+    c['ch/rings'] = ctx.tick - (c['ch/rung'] ?? -99) < 75 ? (c['ch/rings'] ?? 0) + 1 : 1;
+    c['ch/rung'] = ctx.tick;
+    if (c['ch/rings'] >= 2) c['ch/who'] = near.id;
   }
   if (open) return Object.assign(Object.create(near) as PlayerState, { harried });
   if (ctx.tick > (c.rang ?? 0)) {
@@ -542,10 +789,16 @@ function lost(ctx: MissionContext, i: number): boolean {
     cue(ctx, 'king/hand');
     // Somebody has to say that there is something to decide.
     ctx.act(lines.ask);
-    const [x, , z] = local(him),
-      from = x > RING.x ? -1 : 1;
-    for (let k = 0; k < 4; k++) ctx.act({ spawn: { unit: 'manAtArms', at: bowl(x + from * 21, z - 2.4 + k * 1.6), group: DOOM, yaw: east, contingent: 'household', fixed: true } });
+    letIn(ctx, 'doom');
   }
+  // Nobody else fights either while it is being decided, also those who have only now come through the gate.
+  a.groups.forEach((name, k) => {
+    if (name !== 'squires' && !name.startsWith('chain/')) return;
+    for (let j = 0; j < v.count; j++) if (a.group[j] === k && a.hp[j] > 0 && !v.pose[j]) {
+      v.pose[j] = poses.indexOf('guard');
+      a.wind[j] = 0;
+    }
+  });
   const doom = a.groups.indexOf(DOOM);
   let arrived = false;
   if (doom >= 0 && c.spared === undefined)

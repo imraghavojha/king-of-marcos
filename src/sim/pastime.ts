@@ -4,6 +4,7 @@ import type { Vec3 } from '../shared/types.ts';
 import { doing, gesture, type Gesture } from './gesture.ts';
 import { turnTo } from './lure.ts';
 import { pose, poses } from './roles.ts';
+import { groupOf } from './entrance.ts';
 import { anim, unit as U, type State } from './state.ts';
 
 // What soldiers do of their own accord, before they notice anybody and between two attacks: they warm their hands, drag a chest,
@@ -152,18 +153,24 @@ const make: Record<Pastime, Maker> = {
     const pair = two(g, men);
     if (!pair) return;
     const v = g.s.army.view,
-      from = place(g, pair[0]);
+      // Whoever only looks on stays where he is, so neither of the two may have to go through him.
+      others = men.filter((i) => !pair.includes(i)),
+      clear = (x: number, z: number) => others.every((i) => Math.hypot(v.x[i] - x, v.z[i] - z) > 0.75);
     for (let k = 0; k < 8; k++) {
       // The way they go: he who pulls walks backwards.
       const a = (Math.floor(dice(key, past.n, 1) * 8) + k * 3) * (Math.PI / 4),
-        [dx, dz] = [Math.sin(a), Math.cos(a)];
+        [dx, dz] = [Math.sin(a), Math.cos(a)],
+        // Whoever stands further along pulls. The other way round the one who pushes would have to go through him, stopped at him, and
+        // was pushed ahead of him into the next wall.
+        [pulls, pushes] = (v.x[pair[1]] - v.x[pair[0]]) * dx + (v.z[pair[1]] - v.z[pair[0]]) * dz > 0 ? [pair[1], pair[0]] : pair,
+        from = place(g, pulls);
       let metres = 0;
-      while (metres < 6.5 && stands(g, from, from[0] + dx * (metres + 0.5), from[2] + dz * (metres + 0.5), 0.5)) metres += 0.5;
+      while (metres < 6.5 && clear(from[0] + dx * (metres + 0.5), from[2] + dz * (metres + 0.5)) && stands(g, from, from[0] + dx * (metres + 0.5), from[2] + dz * (metres + 0.5), 0.5)) metres += 0.5;
       const behind = stands(g, from, from[0] - dx * CHEST, from[2] - dz * CHEST, 0.34);
-      if (metres < 3.5 || !behind) continue;
-      const parts: Part[] = [{ i: pair[0], does: 'drag', to: from, look: behind }, { i: pair[1], does: 'push', to: behind, look: from }],
+      if (metres < 3.5 || !behind || !clear(behind[0], behind[2])) continue;
+      const parts: Part[] = [{ i: pulls, does: 'drag', to: from, look: behind }, { i: pushes, does: 'push', to: behind, look: from }],
         ticks = ((metres - 0.5) / HAUL) * 30;
-      for (const i of men) if (!pair.includes(i)) parts.push({ i, does: 'stare', look: [v.x[pair[0]], 0, v.z[pair[0]]] });
+      for (const i of others) parts.push({ i, does: 'stare', look: from });
       return { parts, seconds: [ticks / 30 + 5, ticks / 30 + 5], haul: [(dx * HAUL) / 30, (dz * HAUL) / 30] };
     }
   },
@@ -288,7 +295,7 @@ const ordinary = (g: Game, i: number) => {
 };
 /** A group its mission calls by name has something to do in it. */
 const own = (g: Game, q: Squad) => {
-  const name = g.s.army.groups[g.s.army.group[q.first]] ?? '',
+  const name = g.s.army.groups[groupOf(g, q)] ?? '',
     act = g.mission.acts?.[q.act];
   if (!act || !name.startsWith(act.id + '/')) return !!act?.population?.some((p) => p.id === name && p.pastime);
   return name.endsWith('/street') || !act.population?.some((p) => p.id === name);
@@ -343,6 +350,8 @@ function haul(g: Game, scene: Scene, [dx, dz]: [number, number]) {
     [a, b] = scene.men;
   if (!b || scene.men.some(([i], k) => k < 2 && (!doing(g, i) || doing(g, i)!.stage !== 'does'))) return false;
   if (doing(g, a[0])!.to || doing(g, b[0])!.to) return true;
+  // Something kept him from his end of it: then there is nothing between them that could be moved.
+  if (Math.abs(Math.hypot(v.x[a[0]] - v.x[b[0]], v.z[a[0]] - v.z[b[0]]) - CHEST) > 0.35) return false;
   // The last seconds they stand and breathe.
   if (g.s.time > scene.until - 60) return true;
   for (const [i] of [a, b]) {

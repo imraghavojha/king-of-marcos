@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Game, type Act, type Mission } from '../../src/sim/index.ts';
 import { polygon } from '../../src/sim/region.ts';
 import { hurt, wound } from '../../src/sim/combat.ts';
+import { pose } from '../../src/sim/roles.ts';
 import { stepMovement } from '../../src/shared/movement.ts';
 import { Button, type Vec3 } from '../../src/shared/types.ts';
 import { arena, building, config, wall } from './arenas.ts';
@@ -137,12 +138,17 @@ test('one player who leaves takes the mission along and leaves the others in pea
   assert.ok(Math.hypot(...g.s.players[1].position.map((v, i) => v - at[i])) < 1e-3, String(g.s.players[1].position));
 });
 
-test('ground shared by two acts belongs to the current one', () => {
+// The rule has changed with "nobody appears where a player could have been looking" (continuity.ts): whoever has a place of his own in a later act used to come when that
+// act began, on ground the players had just walked over. Now he is there from the first tick, and only what fills the streets waits.
+test('ground shared by two acts: whoever has a place in the later one stands there from the start, the street waits, and nobody comes out of nothing', () => {
   const g = game(mission([{ ...home, region: ['flat', 'yard'], done: () => false }, yard]));
   g.s.players[0].position = [0, 0, -30];
+  const { army } = g.s, v = army.view, posts = () => [...Array(v.count).keys()].map((i) => [army.groups[army.group[i]], Math.round(v.x[i]), Math.round(v.z[i])].join());
+  const was = posts();
+  assert.ok(was.length > 0 && was.every((x) => x.startsWith('post,')), JSON.stringify(was));
   run(g, 60);
   assert.equal(g.s.objective?.id, 'home');
-  assert.equal(g.s.army.view.count, 0, 'its army waits, so nobody sees it early');
+  assert.deepEqual(posts(), was, 'nobody new, and they keep their post');
 });
 
 test('beats ignore order, run once, repeat on request and keep their distance', () => {
@@ -260,7 +266,10 @@ test('mistakes in a mission are named when it loads', () => {
 });
 
 test('a group that is sent for, and the director, only ever arrive out of sight', () => {
-  const g = game(mission([{ ...yard, population: [], pressure: { limit: 12 } }]));
+  // A long yard with a wall across it, and a way round either end. Nobody may appear nearer than 80 m, nor where nothing hides him (continuity.ts): in an open yard
+  // nobody can come at all.
+  const long = { ...areas, yard: polygon([[-40, -210], [40, -210], [40, -9], [-40, -9]], 0, 2), gate: { center: [0, 0, -200] as Vec3, radius: 4 } };
+  const g = new Game(config(5), { mission: mission([{ ...yard, population: [], pressure: { limit: 12 } }], { areas: long }), buildings: [flat, building(wall([0, 4, -150], [36, 4, 0.3], { health: 1e9 }))], capacity: 400 });
   const p = g.s.players[0],
     v = g.s.army.view;
   p.position = [0, 0, -40];
@@ -281,10 +290,9 @@ test('a group that is sent for, and the director, only ever arrive out of sight'
     look(yaw);
     run(g, 1);
     for (; count < v.count; count++) {
-      const dx = v.x[count] - p.position[0],
-        dz = v.z[count] - p.position[2];
-      const ahead = (-dx * Math.sin(yaw) - dz * Math.cos(yaw)) / Math.hypot(dx, dz);
-      assert.ok(ahead < 0.1, `man ${count} appeared in view at ${t}`);
+      // Behind the wall, wherever he looks: he may turn round at any moment.
+      const behind = g.world.covered(p.position[0], p.position[1] + 1.6, p.position[2], v.x[count], v.y[count] + 1.4, v.z[count]);
+      assert.ok(behind, `nothing hides man ${count} at ${t}`);
     }
   }
   assert.equal(g.s.army.group.slice(0, v.count).filter((i) => g.s.army.groups[i] === 'sent').length, 2);
@@ -410,4 +418,21 @@ test('a quiet scene is walked, and the client predicts exactly the same steps', 
   mine = structuredClone(p);
   go(0, 25);
   assert.ok(go(0, 60) > PACE.jog * 0.93, 'and it ends');
+});
+
+test('a patrol far away whose way runs straight over a hollow walks through it, and stands on the ground when it is stopped there', () => {
+  // Both ends of the way lie on a bank three metres high, with forty metres of low ground between them.
+  const bank = (z: number) => wall([150, 1.5, z], [6, 1.5, 6], { kind: 'floor', build: 'slab', surface: 'concrete', health: 1e6 });
+  const g = new Game(config(3), { mission: mission([{ ...home, region: ['flat', 'yard'], done: () => false }, yard]), buildings: [flat, building(bank(-26)), building(bank(26))], capacity: 4096 });
+  g.runtime.act({ spawn: { unit: 'levy', at: [150, 3, -26], count: 3, fixed: true, pose: 'patrol', group: 'far', wakes: 'hurt' } });
+  const v = g.s.army.view, q = g.s.acts.squads.find((q) => g.s.army.groups[g.s.army.group[q.first]] === 'far')!;
+  Object.assign(q, { going: 'walk', way: [150, 3, -26, 150, 3, 26], done: 0, pause: 0 });
+  const men = [0, 1, 2].map((k) => q.first + k), air = (i: number) => v.y[i] - g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4);
+  run(g, 1200, () => men.every((i) => v.z[i] > -10));
+  assert.ok(men.every((i) => v.z[i] > -10 && v.z[i] < 15), 'they walk over the low ground');
+  // The act is over, nobody leads them any more. Now somebody may come and look.
+  g.runtime.act({ director: false });
+  for (const i of men) pose(g, i, 'guard');
+  run(g, 60);
+  for (const i of men) assert.ok(Math.abs(air(i)) < 0.1, `a man stands ${air(i).toFixed(2)} m above the ground`);
 });

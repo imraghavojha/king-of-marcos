@@ -1,5 +1,6 @@
 // npm run lab -- film 01            Records 90 s of real play on High, in real time, by a player who plays like a person.
 //   --moment   the big moment, from 10 s before its warning to 5 s after its look back, by somebody who plays along
+//   --waits    whoever is thrown down keeps his hands off until he stands: for looking at falls, never for balance
 //   --act truck   --seconds 90   --at 210 (second of the game)   --seed 2   --tier high   --game 8080 (a released build)
 //   --recording <report>   films that recording instead. If it comes from another build it is refused: it would play out differently. With --game the released build decides, and --anyway films it all the same
 //   --again <time>   finishes a recording whose film failed afterwards, without the GPU. The failed film says its <time>
@@ -17,7 +18,7 @@ import { sheet } from './beside.ts';
 import { otherGame } from '../../src/lab/build.ts';
 import { claim, loaded, stage, surplus, type Stage } from './stage.ts';
 import { QUALITY } from '../../src/client/render/quality.ts';
-import { faults, flash, row, sharp, sharpness, type Fault } from './picture.ts';
+import { drawnRows, faults, flash, sharp, sharpness, type Fault } from './picture.ts';
 import { plan, planMoment, type Moment, type Plan } from './plan.ts';
 
 // The game runs for a while before the camera does, so that everything near the player has arrived and faded in.
@@ -45,9 +46,9 @@ export async function film(args: string[], project: string, { ready, made }: { r
     p = { recording, from, to, moments: Array.from({ length: 8 }, (_, i) => ({ tick: Math.round(from + ((to - from) * (i + 0.5)) / 8), what: 'moment', act: '' })), share: { wall: 0, people: 0, fight: 0 }, acts: [], ended: '', marks: [], ...old.film };
   } else {
     console.log(`Playing ${mission} like a person`);
-    const whole = args.includes('--moment') ? planMoment(mission, await levelFor(mission), build, { act: option('act'), seed: Number(option('seed', '0')) }) : null;
+    const whole = args.includes('--moment') ? planMoment(mission, await levelFor(mission), build, { act: option('act'), seed: Number(option('seed', '0')), waits: args.includes('--waits') }) : null;
     if (args.includes('--moment') && !whole) { rmSync(out, { recursive: true, force: true }); console.error(`${mission} has no big moment yet, or nobody who plays along gets into it. npm run lab -- moments ${name} --draw says which.`); return 2; }
-    p = whole ?? plan(mission, await levelFor(mission), build, { seconds, act: option('act'), at: option('at') ? Number(option('at')) : -1, seed: Number(option('seed', '1')) });
+    p = whole ?? plan(mission, await levelFor(mission), build, { seconds, act: option('act'), at: option('at') ? Number(option('at')) : -1, seed: Number(option('seed', '1')), waits: args.includes('--waits') });
     id = `film-${mission}-${stamp}`;
     const { recording, ...rest } = p;
     await saveReport({ meta: { id, by: 'somebody who plays like a person', mission, act: p.acts.at(-1) ?? '', note: `Film: ${clock(p.from)} to ${clock(p.to)}`, ticks: recording.ticks, build, at: [], film: rest }, recording });
@@ -57,7 +58,7 @@ export async function film(args: string[], project: string, { ready, made }: { r
   await ready;
 
   // ---- Play it again, with one ----
-  const taken = await capture({ url: port ? `http://localhost:${port}` : '', query: `lab&play&film&mission=${mission}&report=${id}&tier=${tier}&from=${Math.max(0, p.from - LEAD) / 30}`, begin: p.from - CAMERA, to: p.to, master, project, alone: args.includes('--alone') });
+  const taken = await capture({ url: port ? `http://localhost:${port}` : '', query: `lab&play&film&preroll&mission=${mission}&report=${id}&tier=${tier}&from=${Math.max(0, p.from - LEAD) / 30}`, begin: p.from - CAMERA, to: p.to, master, project, alone: args.includes('--alone') });
   // Broken files are usually half-saved ones. The caller tries again with a fresh copy.
   // A page that died does not come back to life with a fresh copy of the files.
   if (!taken || taken === 'died') { rmSync(out, { recursive: true, force: true }); return port || taken ? 1 : 75; }
@@ -87,7 +88,7 @@ export async function again(out: string, made?: (folder: string) => void): Promi
 /** The Mac has a chip of its own for video: 3 s where the processor took 53, and the processor is what everybody waits for. */
 const MAC = process.platform === 'darwin', FAST = MAC ? ['-hwaccel', 'videotoolbox'] : [];
 async function finish(out: string, { mission, id, tier, alone, taken, p }: Kept) {
-  const master = join(out, 'master.mkv'), all = taken.rows.map(row), start = all.findIndex((r) => r.tick >= p.from), last = all.findIndex((r) => r.tick >= p.to), rows = start < 0 ? [] : all.slice(start, last < 0 ? undefined : last + 1);
+  const master = join(out, 'master.mkv'), all = drawnRows(taken.rows), start = all.findIndex((r) => r.tick >= p.from), last = all.findIndex((r) => r.tick >= p.to), rows = start < 0 ? [] : all.slice(start, last < 0 ? undefined : last + 1);
   // The page goes on drawing its last step until somebody looks at the clock: up to 48 s of a still picture, once. The film ends with the first picture of the last step.
   if (start < 0 || rows.length < 30) throw new Error(`The film stopped before it began: ${rows.length} pictures from ${clock(p.from)} on`);
   const skip = (rows[0].at - taken.began) / 1000 + await flash(master), long = (rows.at(-1)!.at - rows[0].at) / 1000, clip = join(out, 'clip.mp4'), ff = (...list: string[]) => execFileSync('nice', ['-n', '10', 'ffmpeg', '-loglevel', 'error', '-y', ...list]);
@@ -124,7 +125,7 @@ async function finish(out: string, { mission, id, tier, alone, taken, p }: Kept)
     sharp(sharpAt, q.minScale, q.gpuBudgetMs, alone),
     taken.memory,
     ...(taken.crashed ? [taken.crashed] : []),
-    ...(gaps.length ? [`**Everything stood still** ${gaps.join(', ')}. That is usually this Mac (memory, or the battery guard) and not the game. The film shows a still picture there.`] : []),
+    ...(gaps.length ? [`**No new draw** ${gaps.join(', ')}. The page clock alone cannot identify the cause.`] : []),
     `Bodies looked at: ${bodies.players} times a player, ${bodies.soldiers} times a soldier.`,
     `Picture: somebody in view ${Math.round(p.share.people * 100)}% of the time, a fight ${Math.round(p.share.fight * 100)}%, nothing but a close wall ${Math.round(p.share.wall * 100)}%. Acts: ${p.acts.filter(Boolean).join(', ') || 'not known'}.`, '',
     '## Worst moments a machine can find', '', ...(worst.length ? worst.map((w, i) => `${i + 1}. ${mark(w.from)} **${w.what}** for ${(w.to - w.from).toFixed(1)} s: ${w.note} (\`${w.file}\`)`) : ['None.']), '',
@@ -135,7 +136,7 @@ async function finish(out: string, { mission, id, tier, alone, taken, p }: Kept)
   // The five seconds in which it was slowest, which an average hides.
   const slowest = Array.from({ length: Math.max(1, Math.ceil(long / 5)) }, (_, i) => { const mine = rows.slice(1).filter((r) => Math.floor((r.at - rows[0].at) / 5000) === i).map((r) => r.every).sort((a, b) => a - b); return { at: i * 5, most: mine.length > 20 ? mine[Math.floor(mine.length * 0.95)] : 0 }; }).reduce((a, b) => (b.most > a.most ? b : a));
   writeFileSync(join(out, 'FILM.md'), text);
-  writeFileSync(join(out, 'film.json'), JSON.stringify({ mission, report: id, build: taken.build, tier, size, apart: taken.apart, from: p.from, to: p.to, seconds: long, alone, frames: { perSecond: every.length / long, half: at(0.5), most: at(0.95), long: every.filter((e) => e > 50).length, pace, slowest }, resolution: sharpAt, bodies, worst, ...(p.steps && { steps: p.steps.map((x) => ({ id: x.id, at: when(x.from), seconds: (x.to - x.from) / 30, seen: x.seen })) }), faults: list, errors: taken.errors, crashed: taken.crashed, stills, moments: p.moments, rows: rows.map((r) => [+((r.at - rows[0].at) / 1000).toFixed(3), r.tick, ...r.eye.map((v) => +v.toFixed(3)), +r.yaw.toFixed(4), +r.pitch.toFixed(4), +r.scene, ...(r.scale === undefined ? [] : [+r.scale.toFixed(3), +(r.chip ?? 0).toFixed(1)])]) }));
+  writeFileSync(join(out, 'film.json'), JSON.stringify({ mission, report: id, build: taken.build, tier, size, apart: taken.apart, from: p.from, to: p.to, seconds: long, alone, frames: { clock: 'draw-end', over33: every.filter((e) => e > 33).length, p99: at(0.99), perSecond: every.length / long, half: at(0.5), most: at(0.95), long: every.filter((e) => e > 50).length, pace, slowest }, resolution: sharpAt, timing: rows.slice(1).map((r) => [+r.every.toFixed(3), +r.cpu.toFixed(3), +r.loop!.toFixed(3)]), bodies, worst, ...(p.steps && { steps: p.steps.map((x) => ({ id: x.id, at: when(x.from), seconds: (x.to - x.from) / 30, seen: x.seen })) }), faults: list, errors: taken.errors, crashed: taken.crashed, stills, moments: p.moments, rows: rows.map((r) => [+((r.at - rows[0].at) / 1000).toFixed(3), r.tick, ...r.eye.map((v) => +v.toFixed(3)), +r.yaw.toFixed(4), +r.pitch.toFixed(4), +r.scene, ...(r.scale === undefined ? [] : [+r.scale.toFixed(3), +(r.chip ?? 0).toFixed(1)])]) }));
   // Who stood in the picture, and where he stood about. Played again without a screen, with the camera of the film. Nothing here may cost the film.
   const crowd = await import('./blocked.ts').then(async (b) => { const g = await b.replay(id); return [...b.spots(g), ...(g.lost !== null ? [`Not looked at after ${clock(g.lost)} of the game: it goes on differently there.`] : [])]; }).catch((error) => [`Could not be found out: ${String(error).split('\n')[0]}`]);
   text += `\n## In the way, and standing about\n\n${crowd.length ? crowd.map((c) => `- ${c}`).join('\n') : 'Nobody, and never.'}\n`;
@@ -179,8 +180,10 @@ async function take(scene: Stage, o: Parameters<typeof capture>[0]): Promise<Tak
     arrived.catch(() => {});
     await page.goto(`${scene.url}/?${o.query}`);
     await loaded(page); await pulse.beat(page);
-    // The first pictures compile what they need. The surroundings load. Nobody films a loading screen.
-    await page.waitForTimeout(2500);
+    // New High pages signal when shaders, streamed city and set pieces are ready. Older builds have no signal.
+    if (await page.evaluate(() => (window as unknown as { __game: { ctx: { preroll?: boolean } } }).__game.ctx.preroll === true)) {
+      await page.waitForFunction(() => !(window as unknown as { __game: { ctx: { preroll: boolean } } }).__game.ctx.preroll, null, { timeout: 240_000 });
+    } else await page.waitForTimeout(2500);
     await page.evaluate((begin) => { const { __lab: lab } = window as never as { __lab: { speed: number; until: number } }; lab.until = begin; lab.speed = 1; }, o.begin);
     for (const late = Date.now() + 60_000; ;) {
       await page.waitForTimeout(500); await pulse.beat(page);
@@ -207,8 +210,10 @@ async function take(scene: Stage, o: Parameters<typeof capture>[0]): Promise<Tak
           m.ondataavailable = (d) => { sending = sending.then(async () => {
             for (let at = 0; at < d.data.size; at += 8e6) {
               while (socket.bufferedAmount > 3e7) await new Promise((r) => setTimeout(r, 5));
-              const part = await d.data.slice(at, at + 8e6).arrayBuffer();
-              socket.send(part); w.__film.sent! += part.byteLength;
+              // Send the recorder's bytes directly. Materialising a second
+              // multi-megabyte buffer here stalls the same thread as the game.
+              const part = d.data.slice(at, at + 8e6);
+              socket.send(part); w.__film.sent! += part.size;
             }
             w.__film.most = Math.max(w.__film.most ?? 0, d.data.size);
           }); };
@@ -218,7 +223,9 @@ async function take(scene: Stage, o: Parameters<typeof capture>[0]): Promise<Tak
             flash.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:99';
             requestAnimationFrame(() => { document.body.append(flash); w.__film.began = performance.now(); setTimeout(() => { flash.remove(); w.__lab.film.length = 0; w.__lab.until = to; w.__lab.speed = 1; }, 250); });
           }, 400);
-          m.start(1000);
+          // Spread the transfer over smaller chunks without asking for
+          // more keyframes. The receiver still verifies every byte.
+          m.start(250);
           w.__film.stop = () => new Promise((r) => { m.onstop = () => { void sending.then(() => { socket.close(); r(); }); }; m.stop(); });
         } catch (error) {
           // On a busy Mac Chrome sometimes gives up opening the tab as a source. It needs a new click for a new try.

@@ -1,10 +1,11 @@
 import type { Game } from './index.ts';
 import type { BodyEvent, PlayerState, Vec3 } from '../shared/types.ts';
-import { withinVehicle } from '../shared/vehicle.ts';
+import { gait } from '../shared/gait.ts';
+import { handling, withinVehicle } from '../shared/vehicle.ts';
 import { anim as A, counter, unit as U, type Cause, type Part } from './state.ts';
-import { mayControl, took } from './control.ts';
+import { resting } from './control.ts';
 import { topple } from './kick.ts';
-import { run } from './nerve.ts';
+import { HOLD, hold, run } from './nerve.ts';
 import { mayHurl } from './slabs.ts';
 import { teamOf } from './manner.ts';
 
@@ -179,8 +180,75 @@ export function maim(g: Game, i: number, where: Limb, damage: number, push: Vec3
     counter(s, down ? 'body/kneel' : 'body/limp');
   }
 }
+const REACH = 14;
+/**
+ * Two in three go on with their fists after that, and they stood there, ten metres off, with empty hands. Whoever has nobody at his throat runs to one who has
+ * fallen, kneels, and gets up with a weapon again. Until he has it he can be stopped like anybody else. True while he looks for it on his knees.
+ */
+export function rearm(g: Game, i: number, p: PlayerState, d: number) {
+  const { army: a, time } = g.s,
+    b = a.view;
+  if (!(a.maimed[i] & HAND) || a.maimed[i] & (LEGS | KNEE | GONE) || b.unit[i] >= U.pavise || a.panic[i] || a.rage[i] || a.boss[i] || a.orders[i] || a.band[i] || d < 5.5) return false;
+  if ((time + i) % 6) return false;
+  const x = b.x[i],
+    y = b.y[i],
+    z = b.z[i];
+  let best = REACH,
+    of = -1;
+  for (let j = 0; j < b.count; j++) {
+    if (a.hp[j] > 0 || b.unit[j] >= U.pavise || Math.abs(b.y[j] - y) > 0.6) continue;
+    const far = Math.hypot(b.x[j] - x, b.z[j] - z);
+    // Not one who lies at the feet of the man with the gun.
+    if (far < best && Math.hypot(b.x[j] - p.position[0], b.z[j] - p.position[2]) > 5) [best, of] = [far, j];
+  }
+  if (of < 0) return false;
+  if (best < 1) {
+    a.sourceX[i] = b.x[of];
+    a.sourceZ[i] = b.z[of];
+    a.coverUntil[i] = 0;
+    hold(g, i, HOLD.arm, 30);
+    return true;
+  }
+  if (a.coverUntil[i] > time) return false;
+  const X = b.x[of] + ((x - b.x[of]) / best) * 0.55,
+    Z = b.z[of] + ((z - b.z[of]) / best) * 0.55;
+  if (g.world.blocked(X, y + 0.1, Z, 0.28, 1.6) || g.world.covered(x, y + 0.6, z, X, y + 0.6, Z)) return false;
+  a.coverX[i] = X;
+  a.coverZ[i] = Z;
+  a.coverUntil[i] = time + 30 + Math.round(best * 9);
+  return false;
+}
+/** He has it. */
+export function armedAgain(g: Game, i: number) {
+  g.s.army.maimed[i] &= ~HAND;
+  counter(g.s, 'body/rearmed');
+}
 /** Shot in the leg he goes at half his pace, in both at a third. */
 export const legsLeft = (maimed: number) => ((maimed & LEGS) === LEGS ? 0.34 : maimed & LEGS ? 0.52 : 1);
+
+/** From the ground to his feet, 1.2 s, and from one knee somewhat less. Whoever has just been shot does not spring up. */
+export const UP = 36,
+  FROM_KNEE = 20;
+/** He begins to get up. While he does he strikes nobody, and whoever hits him has him down again. A shot or a fall stays with him: he limps from then on. */
+export function rises(g: Game, i: number, ticks = UP, hurt = true) {
+  const a = g.s.army;
+  a.rising[i] = ticks;
+  a.wind[i] = a.press[i] = a.pressKind[i] = a.special[i] = 0;
+  if (hurt && whole(g, i) && !(a.maimed[i] & LEGS)) a.maimed[i] |= a.view.look[i] & 1 ? LEG_L : LEG_R;
+  contact(g, i, { what: 'up', push: [0, 0, 0], ticks });
+}
+/** Every tick of it. True while that is all he does. */
+export function rising(g: Game, i: number) {
+  const a = g.s.army,
+    b = a.view;
+  if (!a.rising[i]) return false;
+  const left = --a.rising[i];
+  b.anim[i] = A.getUp;
+  b.phase[i] = 1 - left / UP;
+  if (left) return true;
+  a.delay[i] = Math.max(a.delay[i], 8);
+  return false;
+}
 
 /** On one knee. He turns, strikes whoever comes close, and throws what he has. True while that is all he does. */
 export function kneeling(g: Game, i: number, k: number, p: PlayerState, d: number) {
@@ -189,8 +257,8 @@ export function kneeling(g: Game, i: number, k: number, p: PlayerState, d: numbe
   if (!(a.maimed[i] & KNEE)) return false;
   if (g.s.time >= a.kneeUntil[i]) {
     a.maimed[i] &= ~KNEE;
-    contact(g, i, { what: 'up', push: [0, 0, 0], ticks: 14 });
-    return false;
+    rises(g, i, FROM_KNEE);
+    return rising(g, i);
   }
   a.panic[i] = a.sentry[i] = 0;
   if (!(a.maimed[i] & HAND) && mayHurl(g, i, k, p, d)) return true;
@@ -251,27 +319,14 @@ export function sway(g: Game, i: number) {
   return false;
 }
 
-/** A push that a player feels. With his back to a drop it takes him off his feet, but never twice in a row (control.ts). */
+/** A ledge behind him is not an impact. Let him step over it and fall only if the ground actually drops away. */
 export function shoved(g: Game, p: PlayerState, i: number, dx: number, dz: number, speed: number, hard: boolean) {
+  if (hard && gait.on) return false;
   const d = Math.max(0.01, Math.hypot(dx, dz)),
     push: Vec3 = [(dx / d) * speed, 0, (dz / d) * speed],
-    [x, y, z] = p.position,
     by = g.s.army.view.id[i];
-  if (hard && p.health > 0 && p.vehicle === null && !p.swimming && !p.floored) {
-    let drop = false;
-    for (const r of [0.5, 0.9, 1.3]) if (g.world.groundHeight(x + (dx / d) * r, z + (dz / d) * r, y + 0.4) < y - 0.2 - r * 0.24) drop = true;
-    if (drop && mayControl(g, p, i)) {
-      took(g, p);
-      const kit = g.s.kit[g.playerIndex(p.id)];
-      p.floored = 20;
-      p.reloading = false;
-      kit.reload = kit.stage = 0;
-      contactPlayer(g, p, { what: 'fall', cause: 'hands', by, push, ticks: 20, metres: speed * 0.05 });
-      counter(g.s, 'body/playerFell');
-      return;
-    }
-  }
   contactPlayer(g, p, { what: 'shove', part: 'torso', cause: 'hands', by, push, metres: speed * 0.035 });
+  return false;
 }
 /** A moving car that brushes a player on foot. Only told, once in half a second: nothing is taken from him and nobody is moved. */
 export function brushed(g: Game) {
@@ -282,20 +337,24 @@ export function brushed(g: Game) {
     if (speed < 1.5) continue;
     for (const p of s.players) {
       const [x, y, z] = p.position;
-      if (p.health <= 0 || p.vehicle !== null || p.deck !== undefined || p.stance === 'air' || y > v.position[1] + 1 || y < v.position[1] - 1.5 || !withinVehicle(v, x, z, 0.55)) continue;
+      if (p.health <= 0 || p.vehicle !== null || p.deck !== undefined || p.stance === 'air' || resting(g, p) || y > v.position[1] + 1 || y < v.position[1] - 1.5 || !withinVehicle(v, x, z, 0.55)) continue;
       // Not one who walks along behind it: it has to come towards him, or past him.
       if ((x - v.position[0]) * vx + (z - v.position[2]) * vz < -1.2 * speed) continue;
       const key = `brush/${p.id}`;
       if (s.time - (s.counters[key] ?? -99) < 15) continue;
-      s.counters[key] = s.time;
       const ox = x - v.position[0],
         oz = z - v.position[2],
-        along = (ox * vx + oz * vz) / speed,
-        // Away from its side, and a good part of the way it goes.
+        along = (ox * vx + oz * vz) / speed;
+      // Its middle is past him: what is left of its side touches nobody again whom it has already pushed.
+      if (along < 0 && s.time - (s.counters[key] ?? -99) < 75) continue;
+      // Straight before it he is about to be thrown (cars.ts), and that tells itself.
+      if (gait.on && !s.softCars && speed >= 15 / 3.6 && along > 0 && Math.abs(ox * vz - oz * vx) / speed < handling[v.kind].width + 0.31) continue;
+      const // Away from its side, and a good part of the way it goes.
         ax = ox - (vx / speed) * along,
         az = oz - (vz / speed) * along,
         l = Math.max(0.2, Math.hypot(ax, az)),
         k = Math.min(9, speed * 0.6);
+      s.counters[key] = s.time;
       contactPlayer(g, p, { what: 'shove', part: 'torso', cause: 'vehicle', at: [x - (ax / l) * 0.3, y + 0.95, z - (az / l) * 0.3], push: [(ax / l) * k * 0.7 + (vx / speed) * k * 0.7, 0, (az / l) * k * 0.7 + (vz / speed) * k * 0.7] });
     }
   }

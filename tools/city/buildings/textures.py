@@ -10,6 +10,7 @@ uncompressed 512 set without mips for machines that lack BC7.
 import argparse
 import io
 import json
+import sys
 import zipfile
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -18,6 +19,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I leaves the script's own folder out
 SCANS = ROOT / "refs/materials/ambientcg"
 OUT = ROOT / "assets/built/city/buildings/textures"
 SIZE = 1024
@@ -185,10 +187,20 @@ def made_steel(m):
     return finish(1 + 0.025 * scratch + 0.03 * noise(92, 1, 14), 0.5 + 0.04 * scratch, 0.38 + 0.07 * noise(93, 1, 20) + 0.03 * scratch, m, 0.0008, 0.5)
 
 
+def made_prints(m):
+    """The sheet of prints (prints.py): real colours, not brought to one mean. A model lays it on with the tint #a0a0a0, which is MEAN."""
+    from prints import sheet_of
+    im, gloss, places, _ = sheet_of()
+    if places != json.loads(Path(__file__).with_name("prints.json").read_text()):
+        raise ValueError("Print positions changed. Run prints.py, then rebuild the models.")
+    colour, shine = linear(np.asarray(im, np.float32) / 255), np.asarray(gloss, np.float32) / 255
+    return finish(colour, np.full((SIZE, SIZE), 0.5), np.clip(shine, 0.06, 1), m, 0.0001, 0)
+
+
 MADE = {
     "paint": made_paint, "lapSiding": made_lap, "boardBatten": made_batten, "shingle": made_shingle, "seamMetal": made_seam,
     "membrane": made_membrane, "ceilingTile": made_ceiling, "insulation": made_insulation, "canvas": made_canvas, "steel": made_steel,
-    "drywall": made_drywall,
+    "drywall": made_drywall, "prints": made_prints,
 }
 
 
@@ -285,7 +297,8 @@ def build(layer):
     """One layer: its BC7 blocks per array and level, its raw 512 level, and small previews."""
     made = layer["source"] == "made"
     colour, height, normal, rough, ao = MADE[layer["name"]](layer["metres"]) if made else scan(layer["source"], layer["rough"])
-    colour = colour / colour.reshape(-1, 3).mean(0) * MEAN
+    if layer["name"] != "prints":
+        colour = colour / colour.reshape(-1, 3).mean(0) * MEAN
     a = np.concatenate([np.clip(colour, 0, 1), height[..., None]], -1)
     b = np.concatenate([normal, rough[..., None], ao[..., None]], -1)
     blocks, raw, small = {"a": [], "b": []}, {}, {}
@@ -303,6 +316,31 @@ def build(layer):
         if len(a) > 1:
             a, b = halve(a), halve(b)
     return blocks, raw, small
+
+
+def append(layers, source, out):
+    """Adds the last layer to files that were built without it. Reads them from `source`, writes to `out`."""
+    if source.resolve() == out.resolve():
+        raise ValueError("Use a separate output folder for --append")
+    blocks, raw, _ = build(layers[-1])
+    for key in ("a", "b"):
+        for size, first in ((1024, 0), (512, 1)):
+            name, start, parts = Path("low" if size == 512 else "medium/high") / f"{key}.bc7", 0, []
+            data = (source / name).read_bytes()
+            for level in range(first, LEVELS):
+                piece = blocks[key][level]
+                end = start + (len(layers) - 1) * len(piece)
+                parts += [data[start:end], piece]
+                start = end
+            if start != len(data):
+                raise SystemExit(f"{source / name} does not hold {len(layers) - 1} layers")
+            (out / name).parent.mkdir(parents=True, exist_ok=True)
+            (out / name).write_bytes(b"".join(parts))
+        (out / "raw").mkdir(parents=True, exist_ok=True)
+        original = (source / "raw" / f"{key}.rgba").read_bytes()
+        if len(original) != (len(layers) - 1) * len(raw[key]):
+            raise ValueError("Unexpected raw texture array depth")
+        (out / "raw" / f"{key}.rgba").write_bytes(original + raw[key])
 
 
 def replace(layers, name, sheet):
@@ -339,8 +377,11 @@ def main():
     parser.add_argument("--sheet")
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--only", help="replace this one layer in the finished files")
+    parser.add_argument("--append", type=Path, metavar="OUT", help="add only the last layer to the finished files and write the longer ones to this folder")
     args = parser.parse_args()
     layers = json.loads((ROOT / "src/client/world/buildings/palette.json").read_text())["layers"]
+    if args.append:
+        return append(layers, OUT, args.append)
     OUT.mkdir(parents=True, exist_ok=True)
     if args.only:
         return replace(layers, args.only, args.sheet)

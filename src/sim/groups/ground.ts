@@ -24,11 +24,15 @@ export interface Front {
   there: boolean;
   /** Ticks for which it has been waiting out of his sight, in formation. */
   hid: number;
+  /** Thinks for which it has waited for its shields. */
+  held?: number;
 }
 /** Closer than this they do not wait round a corner, and not further away either. */
 const NEAR = 10,
   WAITS = 38,
-  PATIENCE = 300;
+  PATIENCE = 300,
+  /** Thinks for which a shield that cannot get to its place is waited for: two and a half seconds. */
+  HELD = 15;
 /** A plan whose men keep their order out of his sight while they wait. Nobody asks for this yet: patches/ready.patch. */
 export interface Patient<S> extends Plan<S> {
   stays(c: Band, state: S): boolean;
@@ -60,12 +64,15 @@ export const line = (c: Band, f: Front, role: string) => {
  * shields. `ahead`: where the shields should be. Whoever is far away or lies on the ground is not waited for.
  */
 export function abreast(c: Band, f: Front, role: string, ahead: number) {
-  const { view: v, stun } = c.g.s.army;
-  return c.in(role).every((i) => {
-    const x = v.x[i] - f.x,
-      z = v.z[i] - f.z;
-    return stun[i] > 0 || x * x + z * z > 25 || -x * Math.sin(f.yaw) - z * Math.cos(f.yaw) > ahead - 0.55;
-  });
+  const { view: v, stun } = c.g.s.army,
+    there = c.in(role).every((i) => {
+      const x = v.x[i] - f.x,
+        z = v.z[i] - f.z;
+      return stun[i] > 0 || x * x + z * z > 25 || -x * Math.sin(f.yaw) - z * Math.cos(f.yaw) > ahead - 0.55;
+    });
+  // The corner of a house can keep a shield from its place for ever. They do not stand there to be shot, they go on and he follows.
+  f.held = there ? 0 : (f.held ?? 0) + 1;
+  return there || f.held > HELD;
 }
 /** Metres between two big shields. Closer, and they push each other apart. */
 export const SHUT = 0.68;
@@ -128,16 +135,7 @@ export function gathered(c: Band, f: Front, lead = c.men) {
   const { g } = c,
     v = g.s.army.view,
     p = c.player.position;
-  if (sees(g, f.x, f.y, f.z, c.player)) {
-    // He has come round the corner, and what they are doing begins now.
-    if (f.hid && c.phase !== 'form') {
-      const { phase } = c;
-      c.data.phase = '';
-      c.enter(phase);
-    }
-    f.hid = 0;
-    return true;
-  }
+  if (sees(g, f.x, f.y, f.z, c.player)) return found(c, f);
   if (!c.men.length) return false;
   // Something to do that is not killing him: bandErrand() in bands.ts. They go there and do it, and at the place
   // itself they wait as long as it takes.
@@ -164,10 +162,29 @@ export function gathered(c: Band, f: Front, lead = c.men) {
   f.y = v.y[best];
   f.z = v.z[best];
   face(f, c.player.position[0], c.player.position[2], 0.3);
-  return sees(g, f.x, f.y, f.z, c.player);
+  // They came for him round the corner, and there he is. The order begins again where that man stands.
+  return sees(g, f.x, f.y, f.z, c.player) && found(c, f);
 }
-/** One step of the middle, if a man could stand there. */
+/** In sight again after they had waited, or had come round the corner to him. Walking resumes where it paused. A new warning still gets its full time in sight. */
+function found(c: Band, f: Front) {
+  if (f.hid && c.phase === 'walk') c.data.since = Math.min(c.g.s.time, c.data.since + f.hid);
+  else if (f.hid && c.phase !== 'form') {
+    const { phase } = c;
+    c.data.phase = '';
+    c.enter(phase);
+  }
+  f.hid = 0;
+  return true;
+}
+/** One step of the middle, if a man could stand there. Where a corner, a car or a hedge is in the way it goes along it, as long as that brings it nearer. */
 export function step(g: Game, f: Front, x: number, z: number, most: number) {
+  const dx = x - f.x,
+    dz = z - f.z;
+  for (const turn of TURNS) if (stride(g, f, f.x + dx * Math.cos(turn) - dz * Math.sin(turn), f.z + dx * Math.sin(turn) + dz * Math.cos(turn), most)) return true;
+  return false;
+}
+const TURNS = [0, 0.6, -0.6, 1.2, -1.2];
+function stride(g: Game, f: Front, x: number, z: number, most: number) {
   const d = off(f, x, z),
     k = Math.min(1, most / Math.max(0.01, d)),
     X = f.x + (x - f.x) * k,

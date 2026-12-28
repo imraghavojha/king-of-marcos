@@ -129,7 +129,11 @@ export function locate(e: Extract<SimEvent, { type: 'line' }>, f: Frame): Speech
 
   const lead = boss(s, speaker);
   if (lead >= 0) return soldier(lead);
-  const names = named(m.voices, speaker, id);
+  // During the escape both neighbours can be in the same room. A
+  // bystander passing closer must not take the guide's voice.
+  const names = m.id === '01-quiet-hours' && speaker === 'mate'
+    ? [s.players.length > 1 ? 'runner0' : 'mate']
+    : named(m.voices, speaker, id);
   // Those who could have said it when it was given. Meanwhile one of them may have died.
   const by = (e.by ?? []).map((who) => living(s, who)).find((i) => i >= 0);
   const his = by === undefined ? Infinity : far(...mouthOf(s.soldiers, by)),

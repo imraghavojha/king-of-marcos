@@ -1,6 +1,7 @@
 import { B } from './data.ts';
 import { clamp, ease, mix, qeuler, qmul, rotate, type Flat } from './maths.ts';
 import type { Pose, Rig } from './skeleton.ts';
+import { breaks, cleans } from '../broken.ts';
 
 // Everything that hangs from a body and has a weight of its own: pack, straps, hood, hem, holster, slung weapon. It is worked out after the
 // pose and changes nothing but its own bones. The rule for all of it: what hangs is late. He starts, and it stays behind; he stops, and it
@@ -9,6 +10,7 @@ import type { Pose, Rig } from './skeleton.ts';
 /** What the body does this frame, in its own frame. Filled by the animator; the object is always the same one. */
 export interface Carried {
   /** Metres per second squared of the hips' point on the ground, before any smoothing. */
+  /** Air lifting the hem during a drop. */ wind?: number;
   ahead: number; right: number; up: number;
   /** 0 to 1, 0 = the left foot lands. Stands still when he stands. */
   phase: number;
@@ -64,6 +66,8 @@ export class Hang {
    *  `heave`: a breath, 1 drawn in and -1 blown out, times how spent he is. The shoulders lift the pack by its straps, and the ribs push its foot away. */
   update(dt: number, c: Carried, rig: Rig, pose: Pose, heave = 0) {
     const { p, q: Q, local } = pose, chest = B.chest * 3, h = clamp(dt, 1e-3, 0.1), inv = 1 / h, yaw = heading(Q, B.chest);
+    // A spring that has once taken in something that is no number keeps it for ever, and his clothes with it: only head and hands were left of him. Such a picture is left out, and what hangs begins anew.
+    if (!Number.isFinite(p[chest] + p[chest + 1] + p[chest + 2] + yaw + Q[B.pelvis * 4] + Q[B.pelvis * 4 + 3] + Q[B.thighL * 4] + Q[B.thighR * 4] + c.ahead + c.right + c.up + c.speed + (c.wind ?? 0) + heave + this.pull + this.speeds[0] + this.speeds[1] + this.speeds[2] + this.speeds[3])) { breaks('clothes', cleans(this).slice(0, 6).join(', ') || 'a pose without numbers'); this.pull = 1; this.rest = 0; this.fresh = true; return; }
     // The simulation moves in steps of a thirtieth of a second, so its pushes come as blows. A body is softer than that.
     this.ahead = ease(this.ahead, clamp(c.ahead, -32, 32), 26, h); this.right = ease(this.right, clamp(c.right, -32, 32), 26, h); this.up = ease(this.up, clamp(c.up, -40, 40), 30, h);
     // And the back moves by itself: it bobs with the step, sways over the foot that carries, and turns against the hips.
@@ -75,9 +79,11 @@ export class Hang {
     const ahead = this.ahead - this.shakes[2], right = this.right + this.shakes[0], up = this.up + this.shakes[1], turn = this.shakes[3];
     const thigh = (b: number) => { rotate(v, 0, Q, b * 4, 0, -1, 0); rotate(q, 0, Q, B.pelvis * 4, 0, -1, 0); return Math.atan2(-v[2], -v[1]) - Math.atan2(-q[2], -q[1]); }, L = thigh(B.thighL), R = thigh(B.thighR), lift = (t: number) => clamp(t, 0, 1.3) * 0.36;
     // Legs push the hem out of the way; what they push swings on when they have gone.
-    const legs = [Math.max(lift(L), lift(R)) * 0.75, -lift(-Math.min(L, R)) * 0.7, lift(L) * 0.42, lift(R) * 0.42], swell = clamp(c.speed / 6) * 0.05;
+    const legs = [Math.max(lift(L), lift(R)) * 0.75, -lift(-Math.min(L, R)) * 0.7, lift(L) * 0.42, lift(R) * 0.42], swell = clamp(c.speed / 6) * 0.05 + (c.wind ?? 0) * 0.21;
     for (this.rest += h; this.rest >= STEP; this.rest -= STEP) {
-      this.drop.step(-up - ahead * 0.22, heave * HEAVE[0]); this.away.step(ahead * 2.6 + up * 0.35, clamp(-tilt * 0.10, -0.01, 0.05) + heave * HEAVE[1]); this.lean.step(-right * 2.3 - this.tipping - this.tips * TIPPED, clamp(aside, -0.5, 0.5) * 0.22); this.twist.step(-turn - this.speeds[3] * DRAG);
+      this.drop.step(-up - ahead * 0.22, heave * HEAVE[0]); this.away.step(ahead * 2.6 + up * 0.35, clamp(-tilt * 0.10, -0.01, 0.05) + heave * HEAVE[1]); this.lean.step(-right * 2.3 - this.tipping - this.tips * TIPPED, clamp(aside, -0.5, 0.5) * 0.22);
+      // The faster the chest reverses, the longer the loaded straps take to pull the pack round.
+      this.twist.step(-turn - this.speeds[3] * DRAG * (1 + 0.14 * clamp((c.speed - 3.5) / 2.5)));
       this.hoodX.step(ahead * 3.0 + up * 1.5); this.hoodZ.step(-right * 3.0); this.hipX.step(-ahead * 3.4, clamp(R, -0.5, 0.9) * 0.40); this.hipZ.step(right * -3.2 + up * 0.6); this.tailX.step(-ahead * 5.5, clamp(-tilt, -1.0, 0.35)); this.tailZ.step(-right * 5.5, clamp(aside, -0.6, 0.6));
       this.slingX.step(ahead * 2.2 + up * 0.5); this.slingZ.step(-right * 2.6 - turn * 0.35);
       for (let i = 0; i < 4; i++) { const m = this.hem[i]; m.x.step(-ahead * 4.0 + (i < 2 ? (i ? -1 : 1) : 0) * up * 0.8, legs[i] - (i === 1 ? swell : 0)); m.z.step(-right * 4.0, i === 2 ? -0.03 - swell : i === 3 ? 0.03 + swell : 0); }

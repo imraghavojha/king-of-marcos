@@ -27,9 +27,27 @@ Eleven acts, one lake, no fight that anybody wants. The acts are in `index.ts`, 
 **With two, three, four.** One steers and hears nothing but the motor. One looks down through the glass and is the only one who sees where it is after the turn. Two watch the fog. In `ride` some hang over the lake while the others keep the lamp for the skipper. More players bring other boats: marksmen on the watch boat from three on, one more searching boat for each. Never more health, and nothing needs two at once.
 
 ## The big moment
-The ballroom breaks off the hall with everybody in it, slides 27 m down the bank, floats, and they leave through the roof light. Seven steps, 60 s: listen, gives, slides, flood, out, below, sinks. In the last one the end over deep water fills first, a wash clears everybody off the roof to the side of the lake (lines `washed0` to `washed3`, one for each of a crew), and from there they see the long front of the house, twelve to fifteen metres away, with the torn end three and a half metres out of the lake. It stands for a breath and goes under. What matters is in the room with them until the last step, so it cannot be missed by looking away. The hill door jams, the wall behind is solid, whoever catches the broken edge with a jump and hangs on there is put into the room three seconds later, `wayOut` leads to the bandstand. The rising water lifts everybody through the skylight at second 21, whether they swim or not. Something longer than the roof passes on the open side at second 35: the only side with twelve metres of water and no bank in the picture.
+The floor tips towards the lake. A boat comes in and the lake follows. The six steps take about 49 seconds in the seed 0 recording (listen, gives, slides, flood, out, sinks). Seconds count from the start of the piece `room`.
 
-In `flood` the lab counts the water, which is the whole room, and the view is led to the light. So for that step it only shows that everybody is in the room. Measured with the light alone, everybody who did look saw it for 67 to 100 % of the step.
+| s | What happens | Where |
+|---|---|---|
+| before | Water knocks, dust falls in threads, a crack runs through the rows, squares of the tin ceiling drop. The choir hears it first: heads up, then a third falls, a third runs for the hill door, a third holds on | `warns`, `LETS_GO` |
+| 1 | The roof light comes in, and a shaft of day with it. Its iron frame holds: light comes in and nobody gets out | `lid`, `hole`, `bars` |
+| 4 | The lobby gives way under the lake side. The hill side hangs on, so the floor tips by 13 degrees. Chairs go first, tables, stacks and the piano on the bank, on both sides of the crew and never over them | `room`, `loose`; `terrace`, `footing` |
+| 7–12 | Down the bank. At 10 the bay strikes the tour boat, which swings round and stays with its bow in the windows | `bay`, `barge` |
+| 12–18 | The lake comes in through the bay, runs up the floor, and lifts them | `flood`, stage: `surge` |
+| 18 | The frame gives. Whoever has his head at the ceiling beside the hole goes out with the water, everybody else at 21 | `bars`, line `glass` |
+| 19–28 | Three of the choir climb out as well: one kneels, one lies, one stays at the hole with his arm down in it. From under the boards the others knock, further away each time. The roof lies a hand above the lake. Then boards of the dance floor come up under the hole and close it, and nobody falls back in | `saved.ts`, `raft` |
+| about 25 | Something longer than the roof passes on the open side, low, for three seconds | `out`, `deep/passes` |
+| then | Its wake lifts the roof and drops it. The end over deep water fills, a wash takes the crew off (`washed0` to `washed3`), and the torn end rises above the water. The swimmers have time to turn and see the windows before the final 4.2-second plunge. The three from the roof wade to the flat bank on the right and sit there as long as somebody looks at them | `sinks`, `saved.ts` |
+
+The hill door jams, the wall behind is solid, and the lips of the hole can be caught only once the frame has gone. `wayOut` shows nothing until the water is there, because there is no way until then. The camera follows the projecting bay as the floor tips.
+
+The floor comes down on the terrace of the hotel, with its railing and the stairs to the boats, and they go without rubble (`terrace`: its stones are five metres high, and what they broke into filled the hall); it goes on over the stump (`footing`), and at 10 it takes the boathouse next door along (`dock`). The lamps of the lobby go out with the drop, because the hall slides through where they hang. Ground, paths and bushes are left out inside its walls by `src/client/world/inside.ts`, a cut in the materials of ground, masonry and plants that only this mission has. The room is on the map of roofs while it moves (`roofMap`), or fog and sky would stand in it. Two trees of the bank stand in its way: it knocks them down in front of it (`hollow.ploughs`, vegetation/damage.ts). Tables, stacks, piano, bar and drums belong to the prop `bandstand` until it breaks, so nobody walks through them; from then on they slide (`loose`).
+
+Whoever or whatever the lake takes goes down into it (`pulled.ts`: `pull` for a man, `founder` for a boat with its crew). Do not use `retire` where somebody can see it.
+
+During `flood` the camera follows the surge across the floor to the bandstand. During `out` it turns towards the low end of the roof and the wake beyond it.
 
 ## The new parts, and why these
 What was good stays the heart: the ballroom, the bells, the lamp that is no lamp. Each new part changes what one already knows.

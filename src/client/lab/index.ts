@@ -11,6 +11,7 @@ import type { Level } from '../core/level.ts';
 import type { Broken, SoloTransport } from '../core/solo.ts';
 import { bodies } from '../characters/players/api.ts';
 import { Anatomy } from './anatomy.ts';
+import { between, replayStart } from './look.ts';
 import type { FromLab, ToLab } from './worker.ts';
 import { Panel } from './panel.ts';
 import { picture, reports } from './report.ts';
@@ -18,7 +19,7 @@ import { picture, reports } from './report.ts';
 declare const __SIM_BUILD__: string;
 export let BUILD = typeof __SIM_BUILD__ === 'string' ? __SIM_BUILD__ : 'unknown';
 
-interface View { yaw: number; pitch: number }
+interface View { yaw: number; pitch: number; /** A recording says where it looks. */ taped?: boolean }
 export interface Running { ctx: ClientContext; modules: ClientModule[]; input: Input; view: View }
 
 /** Everything the lab adds to the game loop. The game calls these and knows nothing else about it. */
@@ -101,7 +102,7 @@ export class Lab {
     let from = 0;
     if (replay) {
       this.tape = Tape.unpack(replay.inputs, replay.recipe.players.length);
-      from = Math.max(0, Math.min(replay.ticks - 1, number('from') !== undefined ? number('from')! * 30 : replay.ticks - 300));
+      from = replayStart(replay.ticks, number('from'));
       this.tick = this.shownTick = from;
     }
     const worker = (this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }));
@@ -123,7 +124,7 @@ export class Lab {
           if (data.events.length) onEvents(data.events);
         }
       };
-      this.post({ type: 'start', recipe: this.recipe, replay, from, ground: level?.ground ?? null, tiles: level?.tiles ?? [], parked: level?.parked ?? null, cityIndex: level?.cityIndex ?? null, cuts: level?.cuts ?? [] });
+      this.post({ type: 'start', recipe: this.recipe, replay, from, ground: level?.ground ?? null, tiles: level?.tiles ?? [], parked: level?.parked ?? null, trunks: level?.trunks ?? null, props: level?.props ?? null, cityIndex: level?.cityIndex ?? null, cuts: level?.cuts ?? [] });
     });
     return {
       playerId: this.recipe.players[this.as].id, latencyMs: 0,
@@ -171,8 +172,9 @@ export class Lab {
   look(view: View, alpha: number) {
     const { tape } = this;
     if (!tape || this.flying || !this.tick) return;
-    const [a, b] = tape.look(Math.max(0, Math.min(tape.length, this.tick) - 2), this.as), [c, d] = tape.look(Math.min(tape.length, this.tick) - 1, this.as);
-    view.yaw = a + (c - a) * alpha; view.pitch = b + (d - b) * alpha;
+    const last = Math.min(tape.length, this.tick);
+    view.taped = true;
+    [view.yaw, view.pitch] = between(tape.look(Math.max(0, last - 2), this.as), tape.look(last - 1, this.as), alpha);
   }
   camera(camera: THREE.PerspectiveCamera, dt: number) {
     if (!this.flying || !this.game) return;

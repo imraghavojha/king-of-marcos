@@ -1,6 +1,7 @@
 // npm run lab -- moments 09 [--game 8080] [--draw] [--seeds 3]   Can anybody miss the big moment? docs/SETPIECES.md, "The test".
 // Every failure comes with a picture of what that player saw: from the real game, or with --draw only as a drawing, which needs no GPU.
 // `npm run lab -- 09` and `all` play the same games and list the failures in LAB.md.
+import { OWN } from '../../src/client/core/strikes.ts';
 import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -89,7 +90,7 @@ export function watch(mission: string, level: () => SimOptions & { mission: Miss
 function watchFrom(mission: string, level: () => SimOptions & { mission: Mission }, build: string, habit: Habit, seed: number, which?: string, from?: string, score: Score | null = null): Watched {
   const options = level(), act = which ?? placeOf(mission, level), own = bigActs(options.mission).includes(act), crew = habit === 'stays behind' ? 2 : 1;
   const recipe: Recipe = { mission, seed, players: ([{ id: 0, character: 'raghav', name: '' }, { id: 1, character: 'aadin', name: '' }] as Recipe['players']).slice(0, crew), ...(act && { act: from ?? act }) };
-  const session = new Session(recipe, options), { game } = session, { world } = game, g = game.s, audience = new Audience(world), who = recipe.players.map((_, i) => person(game, seed + i * 31, i)), wins = recipe.players.map((_, i) => contender(game, i));
+  const session = new Session(recipe, options), { game } = session, { world } = game, g = game.s, audience = Object.assign(new Audience(world), { own: OWN.has(recipe.mission) }), who = recipe.players.map((_, i) => person(game, seed + i * 31, i)), wins = recipe.players.map((_, i) => contender(game, i));
   if (habit === IMPATIENT) who[0].impatient = true;
   const known = new Set<string>();
   let s: Snapshot = { tick: 0, players: g.players, soldiers: g.army.view, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups }, events: SimEvent[] = [], began = -1, quiet = 0, away: [number, number] | null = null, back: Vec3 | null = null, elsewhere = 0, home = 0;

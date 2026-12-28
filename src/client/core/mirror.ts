@@ -1,19 +1,24 @@
+import { Col, GONE, POS_SCALE, ROW, writeSoldier } from '../../shared/codec.ts';
+import { emptyView } from './net-playout.ts';
 import type { HeroSets } from '../../shared/city.ts';
 import { inOtherHands } from '../../shared/movement.ts';
 import type { InputFrame, PlayerState, Quat, SimEvent, Snapshot, Vec3, VehicleState } from '../../shared/types.ts';
+import { rainOf } from '../../shared/vehicle.ts';
 import { applyHeroSets } from '../../sim/hero-sets.ts';
 import { ram } from '../../sim/ram.ts';
 import { applyDamage, resetWorld, type Level } from './level.ts';
 import { DrivePredictor, Predictor } from './predict.ts';
+import { carried, carryRiders } from './riders.ts';
 import type { NetTransport } from './transport.ts';
 
-type Ground = Pick<Snapshot, 'parked' | 'course' | 'heroSets' | 'ladders' | 'flood'>;
+type Ground = Pick<Partial<Snapshot>, 'parked' | 'course' | 'heroSets' | 'ladders' | 'flood' | 'felled' | 'people' | 'soldiers'>;
 
 /**
  * What this machine knows about the ground the player moves on, and where that puts the player. The simulation answers later and
  * is always right. The better the two agree, the less anybody is pulled about. No graphics here: the network tests run it as it is.
  */
 export class Mirror {
+  private nearby = emptyView(32);
   readonly predictor: Predictor;
   readonly drive: DrivePredictor;
   private level: Pick<Level, 'world' | 'cityIndex'>;
@@ -23,6 +28,8 @@ export class Mirror {
   private led = false;
   private rest: Vec3 = [0, 0, 0];
   private last: Vec3 | null = null;
+  /** Ticks by which he, and the ground he stands on, are ahead of what the snapshots show of the others. */
+  private lead = NaN;
   /** Panels he has just driven through as far as this machine can tell, and for how many more steps it believes that without an answer. */
   private expected = new Map<number, { hp: number; steps: number }>();
   constructor(level: Pick<Level, 'world' | 'cityIndex'>) {
@@ -39,14 +46,18 @@ export class Mirror {
     }));
   }
   /** Everything he can stand on or run into, as the server had it when it moved him last. */
-  ground(now: Ground, vehicles: Snapshot['vehicles'], players: Snapshot['players']) {
+  ground(now: Ground, vehicles: Snapshot['vehicles'], players: Snapshot['players'], online = false) {
     const { world, cityIndex } = this.level;
     world.syncParked(now.parked ?? []);
+    world.syncTrees([...(now.felled ?? [])]);
     if (world.course && now.course) world.course.state = now.course;
     if (now.ladders) world.ladderState = now.ladders;
     if (now.flood && world.ground) Object.assign(world.ground.flood, now.flood);
     world.boats = vehicles;
+    world.steerCrew = !online;
     world.crew = players;
+    world.people = now.people;
+    world.soldiers = now.soldiers;
     if (cityIndex && now.heroSets && Object.entries(now.heroSets).some(([slug, sets]) => Object.entries(sets).some(([name, shown]) => this.sets[slug]?.[name] !== shown)))
       applyHeroSets(world, cityIndex, this.sets, now.heroSets);
   }
@@ -65,13 +76,28 @@ export class Mirror {
     this.predictor.forget();
     this.drive.forget();
     this.confirmed = this.last = null;
+    this.lead = NaN;
   }
   /** Online, at the top of each frame: takes the newest answer of the server. */
   answer(net: NetTransport): boolean {
     const { self, newest } = net;
     if (!self || !newest || newest === this.confirmed) return false;
     this.confirmed = newest;
-    this.ground(newest.world, newest.vehicles, newest.players);
+    this.ground(newest.world, newest.vehicles, newest.players, true);
+    // Prediction replays against the last authoritative positions. The
+    // interpolated display is several ticks behind and would stop him late.
+    const { rows, ids, channels } = newest;
+    if (this.nearby.id.length < ids.length) this.nearby = emptyView(ids.length);
+    const near = this.nearby;
+    near.count = 0;
+    for (let i = 0; i < ids.length; i++) {
+      const o = i * ROW;
+      if (rows[o + Col.tick] === GONE || Math.abs(rows[o] / POS_SCALE - self.position[0]) > 8 ||
+          Math.abs(rows[o + 2] / POS_SCALE - self.position[2]) > 8) continue;
+      writeSoldier(near, near.count++, ids[i], rows, o, channels);
+    }
+    this.level.world.soldiers = near;
+    if (newest.world.weather) this.level.world.rain = rainOf(newest.world.weather);
     this.predictor.answer(self, inOtherHands(self));
     this.drive.answer(net.vehicle?.occupants[0] === self.id ? net.vehicle : null, self.ackSeq);
     return true;
@@ -89,6 +115,7 @@ export class Mirror {
    */
   show(dt: number, alpha: number, net: NetTransport | null, previous: Snapshot | null, snapshot: Snapshot | null, blend: number): Vec3 {
     const position = this.predictor.show(dt, alpha), me = this.predictor.current, id = me?.vehicle;
+    if (net && me?.clock !== undefined && snapshot) { const lead = me.clock + alpha - snapshot.tick - blend; this.lead = Math.abs(lead - this.lead) < 3 ? this.lead + (lead - this.lead) * 0.1 : lead; }
     if (net && me && snapshot) this.follow(dt, position, me, previous ?? snapshot, snapshot, blend);
     if (!net?.self || !net.vehicle || !snapshot || id === null || id === undefined || net.vehicle.id !== id) return position;
     let car = this.drive.show(dt, alpha);
@@ -104,6 +131,11 @@ export class Mirror {
     position[2] = car.position[2] + z * c - x * s;
     return position;
   }
+  /** What the playout has to know of the moving ground, see NetTransport.carries. */
+  readonly carries = (p: PlayerState, at: Vec3, from: number, to: number) => { const { course } = this.level.world; return course ? carried(course, p, at, from, to) : null; };
+  readonly floor = (x: number, y: number, z: number) => { const { world } = this.level; return Math.max(world.groundHeight(x, z, y + 0.39), world.vehicleTop?.(x, z, y + 0.39) ?? -Infinity); };
+  /** Online, for each snapshot as it is given out: who stands on a big moving piece is shown on it where it is drawn. */
+  aboard(snapshot: Snapshot, self: number, previous?: Snapshot | null) { const { course } = this.level.world; if (course && Number.isFinite(this.lead)) carryRiders(course, snapshot, self, Math.min(20, this.lead), previous); }
   /** Puts `position` where the others see him, as long as he is in other hands. */
   private follow(dt: number, position: Vec3, me: PlayerState, previous: Snapshot, snapshot: Snapshot, blend: number) {
     const led = inOtherHands(me), a = led && previous.players.find((p) => p.id === me.id), b = led && snapshot.players.find((p) => p.id === me.id);

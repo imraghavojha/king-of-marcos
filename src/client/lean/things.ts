@@ -93,7 +93,7 @@ void main() {
   vec3 at = uModel[3].xyz; float h = length(uModel[1].xyz);
 #endif
   { vec3 to = uEye - at; vec3 side = normalize(vec3(to.z, 0., -to.x));
-    p = at + side * p.x * h * (KIND == 7 ? .62 : 1.) + vec3(0., p.y * h, 0.);
+    p = at + side * p.x * h * (KIND == 7 ? (aUv.x > 1.5 ? .62 : .62 + .58 * smoothstep(.45, 1.6, h)) : 1.) + vec3(0., p.y * h, 0.);
     vExtra = vec4(at.x * 3.7 + at.z * 2.3, h, 0., 0.); n = vec3(0., 1., 0.); }
 #elif KIND == 25
   // The path of a lamp through dirty air: the cone as a sheet through its middle that turns to the lens. Along it 0 at the lamp, 1 at the end.
@@ -101,7 +101,9 @@ void main() {
 #elif KIND == 24
   // A man of the far ranks: an outline that turns to the lens, with what he carries over it. The colours of his cloth in whole steps, those of his house in what is left.
   { float l = (p.y + 1.45) * aB.z, load = floor(aB.y / 16.), body = aB.y - load * 16., row = floor(load / 8.); n = vec3(-uRight.z, .18, uRight.x); p = aA.xyz + uRight * p.x * aColor.w + vec3(0., l * (1. - aA.w) + aA.w * .18, 0.) + vec3(uRight.z, 0., -uRight.x) * (l - .9) * aA.w;
-    vUv = (aUv + vec2(aB.x, 9. - body)) / vec2(8., 10.); vUv2 = (aUv + vec2(load - row * 8., 1. - row)) / vec2(8., 10.); tint = vec4(floor(aColor.rgb) / 255., aB.w); vExtra = vec4(fract(aColor.rgb), 0.); }
+    float plane = floor(aB.x / 8.); vec2 grade = (vec2(mod(plane, 256.), floor(plane / 256.)) - 128.) * .01;
+    p.y += aA.w * dot(p.xz - aA.xz, grade);
+    vUv = (aUv + vec2(mod(aB.x, 8.), 9. - body)) / vec2(8., 10.); vUv2 = (aUv + vec2(load - row * 8., 1. - row)) / vec2(8., 10.); tint = vec4(floor(aColor.rgb) / 255., aB.w); vExtra = vec4(fract(aColor.rgb), 0.); }
 #elif KIND >= 10 && KIND <= 12
   {
     int row = int(aA.x + .5);
@@ -211,7 +213,7 @@ void main() {
   { float f = floor(vExtra.x); vec2 st = vec2((vUv.x - .5) * vExtra.w + .5, vUv.y), at = vec2(mod(f, 8.), 5. - floor(f / 8.)); vec4 gas = texture(uMap, (clamp(st, .008, .992) + at) / vec2(8., 6.)); float through = mix(gas.r, gas.g, uSunSide * vExtra.w + .5), q = smoothstep(.06, .8, through);
     vec3 c = cloud(vTint.rgb, q * q * .75) + vec3(1., .14, .012) * pow(gas.b * vExtra.y, 1.65) * 1.8; float g = (1. - vExtra.z) * .62; a = smoothstep(g, g + .38, gas.a) * gas.a * min(vExtra.z * 1.6, 1.); if (a < .01) discard; color = screen(c, a); }
 #elif KIND == 4 || KIND == 5
-  { float f = floor(vExtra.x); vec2 st = clamp(vec2((vUv.x - .5) * vExtra.w * vUv2.x + .5, vUv.y * vUv2.x), .006, .994), at = vec2(mod(f, 8.), 7. - floor(f / 8.)); vec4 gas = texture(uMap, (st + at) / 8.); float fine = noise(vUv * 26. + f), through = mix(gas.r, gas.g, uSunSide * vExtra.w + .5) + (fine - .5) * .3, q = smoothstep(-.05, .62, through) * .86 + .14;
+  { float f = floor(vExtra.x), flip = sign(vExtra.w); vec2 st = clamp(vec2((vUv.x - .5) * flip * vUv2.x + .5, vUv.y * vUv2.x), .006, .994), at = vec2(mod(f, 8.), 7. - floor(f / 8.)); vec4 gas = texture(uMap, (st + at) / 8.); float fine = noise(vUv * 26. + f), through = mix(gas.r, gas.g, uSunSide * flip + .5) + (fine - .5) * .3, q = smoothstep(-.05, .62, through) * .86 + .14;
     vec3 c = cloud(vTint.rgb, q * q * .75);
 #if KIND == 5
     float h = gas.b * vExtra.y; c += vec3(pow(h, 1.5) * 5.2, pow(h, 2.5) * 3.3, pow(h, 4.6) * 2.4);
@@ -220,10 +222,27 @@ void main() {
 #elif KIND == 6
   { float d = length(vUv - .5) * 2., life = vExtra.x; a = smoothstep(1., .15, d + (1. - noise(vUv * 6. + life * 3.)) * .5) * smoothstep(0., .05, life) * pow(max(1. - life, 0.), 1.6) * .5; if (a < .01) discard; color = screen(cloud(vTint.rgb, .3), a); }
 #elif KIND == 7
-  { float x = (vUv.x - .5) * 2., y = vUv.y, o = vExtra.x; float bent = x + ((noise(vec2(x * 1.1 + o, y * 1.5 - uTime * 1.9)) - .5) * .9 + (noise(vec2(x * 2.6 + o, y * 3.2 - uTime * 3.6)) - .5) * .5) * pow(y, .8);
-    float body = smoothstep(0., .34, pow(max(1. - y, 0.), .72) * clamp(y * 7., 0., 1.) * .62 - abs(bent)), hot = body * (1. - y * .82); vec3 c = mix(vec3(1., .17, .025), vec3(1., .62, .2), smoothstep(.1, .85, hot)) * body * 2300. * (hot * .9 + .35); color = vec4((c * uExposure) / (c * uExposure + .155) * 1.019, body); }
+  if (vUv.x > 1.5) { // The calm flame of a wick: src/client/stage/sprites.ts, 'flame'.
+    float y = vUv.y, o = vExtra.x, bent = (vUv.x - 2.5) * 2. + (noise(vec2(uTime * .9 + o, y * .8 - uTime * 1.3)) - .5) * .6 * y * y, up = clamp(y / (.86 + .12 * noise(vec2(uTime * 2.2, o))), 0., 1.);
+    float body = smoothstep(0., .17, pow(up, .6) * pow(1. - up, 1.15) * 1.08 - abs(bent)), foot = smoothstep(.04, .34, y); if (body < .01) discard;
+    vec3 c = mix(vec3(.16, .3, 1.) * 130., mix(vec3(1., .36, .07), vec3(1., .7, .33), smoothstep(.25, 1., body)) * (body * 2100. + 500.), foot); color = vec4((c * uExposure) / (c * uExposure + .155) * 1.019, body); }
+  else { // A wide fire has many rising tongues in the same draw as a torch.
+    float x = (vUv.x - .5) * 2., y = vUv.y, o = fract(vExtra.x), broad = smoothstep(.45, 1.6, vExtra.y);
+    float span = clamp(vExtra.y * (.62 + .58 * broad), .38, 4.), t = uTime * .83 + o * 9.;
+    float curl = noise(vec2(x * span * 2.5 + o, y * 3.4 - t * 4.9)) - .5, bent = x + curl * .54 * y;
+    float ragged = curl + (noise(vec2(bent * span * 5.5 - o, y * 5.5 - t * 8.7)) - .5) * 1.3;
+    float fuel = .86 - abs(bent) * mix(1.42, .94, broad) - y * 1.25 + ragged * (.26 + y * .82 + broad * .42);
+    float body = smoothstep(-.08, .24, fuel) * smoothstep(1., .72, abs(x)) * smoothstep(1., .76, y) * smoothstep(0., .07, y);
+    float core = smoothstep(.14, .84, fuel) * (1. - .6 * y);
+    color = vec4(mix(vec3(.88, .16, .03), vec3(1., .72, .24), core * core), body); }
 #elif KIND == 8
-  { float x = (vUv.x - .5) * 2., y = vUv.y; float r = max(0., 1. - length(vec2(x, (y - .5) * 2.))); a = smoothstep(.12, 1.1, r * 1.5 + (noise(vec2(x * 1.7 + vExtra.x, y * 2.8 - uTime * .5)) - .5) * 1.1) * .5; if (a < .01) discard; color = screen(cloud(vec3(.6, .58, .55), .3), a); }
+  if (vUv.x > 1.5) {
+    vec2 p = vec2(vUv.x - 2.5, vUv.y - .5) * 2.;
+    float rim = max(0., 1. - dot(p, p)), drops = noise(p * vec2(17., 9.) - vec2(0., uTime * 12.));
+    a = smoothstep(.38, .82, drops + .14 * rim) * smoothstep(0., .68, rim) * .67;
+    if (a < .01) discard;
+    color = screen(vec3(.78, .89, .98) * (.65 + drops), a);
+  } else { float x = (vUv.x - .5) * 2., y = vUv.y; float r = max(0., 1. - length(vec2(x, (y - .5) * 2.))); a = smoothstep(.12, 1.1, r * 1.5 + (noise(vec2(x * 1.7 + vExtra.x, y * 2.8 - uTime * .5)) - .5) * 1.1) * .5; if (a < .01) discard; color = screen(cloud(vec3(.6, .58, .55), .3), a); }
 #elif KIND == 17
   a = smoothstep(.5, .07, length(vUv - .5)) * vTint.a; if (a < .004) discard; color = screen(cloud(vTint.rgb, .3), a);
 #elif KIND == 22

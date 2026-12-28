@@ -35,6 +35,7 @@ function identify(e: Fatal, ctx: ClientContext, shot?: Shot): WeaponId | undefin
   for (const kind of kinds) if (Math.abs(WEAPON_STATS[kind].knockback - magnitude) < 0.18) return kind;
 }
 export class DeathMotion {
+  descent?: import('./stairs.ts').Descent;
   age = 0;
   x: number;
   y: number;
@@ -286,6 +287,7 @@ export class DeathMotion {
       const grounded = this.age <= this.delay;
       const wall = ctx.level?.world.blocked(x, oldY + 0.18, z, 0.15, 0.49, true);
       if (wall) {
+        this.descent = undefined;
         this.vx *= -0.14;
         this.vz *= -0.14;
       } else {
@@ -304,9 +306,23 @@ export class DeathMotion {
       if (this.y === floor || this.y <= water - 0.15) {
         this.vy = 0;
         if (!grounded) {
-          const drag = Math.exp(-dt * (4.8 - this.wet * 2.6));
-          this.vx *= drag;
-          this.vz *= drag;
+          const slope = this.descent;
+          if (slope && !this.splash && this.age > this.delay + 0.28) {
+            const { foot, dx, dz, acceleration } = slope;
+            const left = (foot[0] - this.x) * dx + (foot[2] - this.z) * dz;
+            if (left < 0.55 || this.y < foot[1] - 0.2 || this.age > this.delay + 3.2) this.descent = undefined;
+            else {
+              const along = this.vx * dx + this.vz * dz;
+              const speed = Math.min(3.4, along + acceleration * dt);
+              const across = (this.vx * dz - this.vz * dx) * Math.exp(-dt * 6);
+              this.vx = speed * dx + across * dz;
+              this.vz = speed * dz - across * dx;
+            }
+          } else {
+            const drag = Math.exp(-dt * (4.8 - this.wet * 2.6));
+            this.vx *= drag;
+            this.vz *= drag;
+          }
         }
         if (this.age > this.delay + 1.6 && Math.hypot(this.vx, this.vz) < 0.1) this.sleeping = true;
       }

@@ -309,6 +309,8 @@ test('both falls leave the cheek down and the front and hind hooves apart', asyn
       return point;
     };
     assert.ok(joint(5).y < 0.2 && joint(5).y > 0.12);
+    // Mission 3: his spine lay 0.40 m up and only the widest point of the barrel touched the road, so one saw light under him.
+    for (const b of [0, 1, 2, 3]) assert.ok(joint(b).y < 0.37, `joint ${b} of his back is ${joint(b).y.toFixed(3)} m up`);
     assert.ok(joint(10).distanceTo(joint(17)) > 0.45);
     assert.ok(joint(23).distanceTo(joint(27)) > 0.45);
     for (const b of [10, 17, 23, 27]) assert.ok(joint(b).y < 0.18 && joint(b).y > 0.06);
@@ -351,6 +353,54 @@ test('the 52 and 76 bone riders keep heels planted, sleeves with arms and extra 
         assert.ok(matrix(63).equals(matrix(7)));
         assert.ok(matrix(75).equals(matrix(14)));
       }
+    }
+  }
+});
+
+test('a horse that throws its rider keeps its coat and armour when it becomes rideable', t => {
+  if (!data) return t.skip('No built army pack');
+  const v = horse(4), spare = horse(5);
+  spare.position = [12, 0, 1];
+  const was = { count: 1, id: [57], x: [0.25], y: [0], z: [0], look: [51], flags: [8], unit: [7] };
+  const env = { ...ctx, level: { mission: { id: '15-open-gym' }, world: ctx.world }, previous: { soldiers: was, vehicles: [] },
+    snapshot: { soldiers: { ...was, unit: [5], flags: [0] }, vehicles: [v, spare] } } as unknown as ClientContext;
+  const mounts = new Mounts(data, undefined, undefined, { horseFallback() {} } as unknown as Support);
+  mounts.update(env, 1 / 30, 1, [v, spare]);
+  assert.deepEqual(mounts.byId.get(v.id)!.outfit.look.mount, lookOf('cavalry', 51).mount);
+  assert.deepEqual(mounts.byId.get(spare.id)!.outfit.look.mount, new MountHorse(data, (Math.imul(spare.id + 7, 40503) ^ 0x916d) & 65535).outfit.look.mount);
+});
+
+test('the sergeant at the wash leaves the same brown mare with cloth barding', t => {
+  if (!data) return t.skip('No built army pack');
+  const v = horse(2);
+  const was = { count: 1, id: [31], x: [0], y: [0], z: [0], look: [60], flags: [8], unit: [8] };
+  const env = { ...ctx, level: { mission: { id: '03-dine-in' }, world: ctx.world }, previous: { soldiers: was, vehicles: [] },
+    snapshot: { soldiers: { ...was, flags: [0], y: [1] }, vehicles: [v] } } as unknown as ClientContext;
+  const mounts = new Mounts(data, undefined, undefined, { horseFallback() {} } as unknown as Support);
+  mounts.update(env, 1 / 30, 1, [v]);
+  assert.deepEqual(mounts.byId.get(v.id)!.outfit.look.mount, { coat: 0x5a4630, barding: 'cloth' });
+});
+
+test('a fallen mount lies on a pitched slab under another storey, on either flank', async t => {
+  const info = fixture();
+  if (!info) return t.skip('No built army pack');
+  const { settleHorses } = await import('./horse-fall.ts');
+  settleHorses(info);
+  const top = (x: number, z: number) => 5.7 + 0.48 * x - 0.36 * z;
+  const context = { ...ctx, world: { groundHeight: () => 12, floorBelow: top } } as unknown as ClientContext;
+  for (const seed of [1, 2]) for (let i = 0; i < 8; i++) {
+    const h = new MountHorse(info, seed), v = horse();
+    v.rotation = [0, Math.sin(i * Math.PI / 8), 0, Math.cos(i * Math.PI / 8)];
+    v.position[1] = 5.7;
+    v.health = 0;
+    h.vehicle(v, v, 1, 1 / 60, 1, context);
+    for (let b = 0; b < 28; b++) {
+      const p = h.rest[b];
+      const [x, y, z] = [0, 1, 2].map(k => {
+        const o = 12 * b + 4 * k;
+        return h.rows[o] * p.x + h.rows[o + 1] * p.y + h.rows[o + 2] * p.z + h.rows[o + 3];
+      });
+      assert.ok(y >= top(x, z) - 0.05, `joint ${b} is ${top(x,z) - y} m down`);
     }
   }
 });

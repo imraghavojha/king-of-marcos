@@ -69,7 +69,11 @@ git diff --cached -U0 --no-color --no-ext-diff --no-renames HEAD | perl -ne 'if 
   if [ -n "$was" ]; then git update-index --cacheinfo "$was,$f"; else git update-index --force-remove -- "$f"; fi
 done
 # The machines hold the packs that cloud/next names, and leave a job that wants others. With SEND_FILES, or from an older copy, it named the packs of the last commit and waited for ever.
-packs=$(git rev-parse -q --verify refs/remotes/origin/cloud/next:tools/cloud/inputs.json || true); [ -z "$packs" ] || git update-index --add --cacheinfo "100644,$packs,tools/cloud/inputs.json"
+# Two sets of houses since 26 December: the code says which it is made for (noRails), head.mjs refuses the other pair.
+houses=plain; if git grep -q --cached noRails -- tools/city/buildings/overrides.json; then houses=rails; fi
+# A third pack since 26 December, 12:00: the new houses with the plant files for the solid trunks. Code that knows solid trunks brings this test.
+[ $houses != rails ] || [ -z "$(git ls-files -- tests/sim/trees.test.ts)" ] || houses=trees
+packs=$(git rev-parse -q --verify "refs/remotes/origin/cloud/next:tools/cloud/inputs-$houses.json" || git rev-parse -q --verify refs/remotes/origin/cloud/next:tools/cloud/inputs.json || true); [ -z "$packs" ] || git update-index --add --cacheinfo "100644,$packs,tools/cloud/inputs.json"
 # First the machine says with what it works, and refuses if that is out of date: also one with an old runner.sh. An older copy gets the script from cloud/next.
 head=$(git rev-parse -q --verify refs/remotes/origin/cloud/next:tools/cloud/head.mjs || git rev-parse -q --verify :tools/cloud/head.mjs || true); [ -z "$head" ] || git update-index --add --cacheinfo "100644,$head,tools/cloud/head.mjs"
 job=$(printf '%s\n' "${SEND_MINUTES:-40}" "${head:+node tools/cloud/head.mjs || exit 75; }$(printf '%q ' "$@")" | git hash-object -w --stdin)

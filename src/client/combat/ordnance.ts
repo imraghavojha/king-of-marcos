@@ -1,8 +1,17 @@
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../core/context.ts';
+import { render } from '../render/api.ts';
+import { arms, parts } from '../stage/small.ts';
 
 const iron=0x424044,steel=0x949594,rope=0xb49365,brass=0xcc9851,oak=0x844729;
 const up=new T.Vector3(0,1,0);
+/** Every other board is a quarter darker. */
+const shade=(c:number)=>(c>>2&0x3f3f3f)*3;
+
+/** What tools/models/things has for this file, and how many of each are drawn at most. Until it is loaded, and without the files, the boxes, rods and balls below stand for them. */
+const MODELS={cord:704,sinker:192,hook:24,grapple:24,pavise:48,pavise1:48,pavise2:48,pavise4:48,pavise8:48,sewer:24,cardoor:24,siphon:24};
+type Model=keyof typeof MODELS;
+interface Batch { mesh:T.InstancedMesh; levels:T.BufferGeometry[]; near:number }
 
 // Local coordinates for each actor are transformed into the same three shared draws.
 export class Ordnance {
@@ -16,7 +25,11 @@ export class Ordnance {
   private readonly c=new T.Vector3();
   private readonly dir=new T.Vector3();
   private readonly points=Array.from({length:81},()=>new T.Vector3());
+  private readonly real=new Map<Model,Batch>();
+  private readonly ctx:ClientContext;
+  readonly ready:Promise<void>;
   constructor(ctx:ClientContext) {
+    this.ctx=ctx;
     const cap=ctx.tier==='low'?640:1664;
     const mat=new T.MeshStandardNodeMaterial({roughness:.69});
     this.batches=[new T.InstancedMesh(new T.BoxGeometry(),mat,cap),
@@ -28,13 +41,43 @@ export class Ordnance {
       batch.setColorAt(0,this.color);
       ctx.scene.add(batch);
     }
+    // What comes in the middle of play waits for the next mission: a new shader would cost a visible jerk.
+    this.ready=arms(ctx).then(came=>{if(came&&!render.playing)this.furnish();});
   }
 
-  start() { for (const mesh of this.batches) mesh.count=0; }
+  private furnish() {
+    const low=this.ctx.tier==='low';
+    for(const name of Object.keys(MODELS) as Model[]) {
+      const got=parts(name,low);if(!got)continue;
+      const mesh=new T.InstancedMesh(got.levels[0],got.look,low?MODELS[name]>>1:MODELS[name]);
+      mesh.name=name;mesh.frustumCulled=mesh.visible=false;mesh.count=0;mesh.castShadow=mesh.receiveShadow=true;
+      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);this.ctx.scene.add(mesh);this.real.set(name,{mesh,levels:got.levels,near:Infinity});
+    }
+    render.prepare(...[...this.real.values()].map(b=>b.mesh));
+  }
+  /** Puts a model where `root` and `part` are. False: there is none, draw it by hand. */
+  private model(name:Model) {
+    const b=this.real.get(name);if(!b)return false;
+    const {mesh}=b;if(mesh.count===mesh.instanceMatrix.count)return true;
+    this.part.updateMatrix();this.matrix.multiplyMatrices(this.root.matrix,this.part.matrix);
+    const e=this.matrix.elements,c=this.ctx.camera.position;b.near=Math.min(b.near,Math.hypot(e[12]-c.x,e[13]-c.y,e[14]-c.z));
+    mesh.setMatrixAt(mesh.count++,this.matrix);return true;
+  }
+  private whole(name:Model) {
+    this.part.position.set(0,0,0);this.part.rotation.set(0,0,0);this.part.scale.setScalar(1);
+    return this.model(name);
+  }
+
+  start() { for (const mesh of this.batches) mesh.count=0; for(const b of this.real.values()) {b.mesh.count=0;b.near=Infinity;} }
   finish() {
     for (const mesh of this.batches) {
       mesh.visible=mesh.count>0;
       if (mesh.visible) mesh.instanceMatrix.needsUpdate=mesh.instanceColor!.needsUpdate=true;
+    }
+    for(const {mesh,levels,near} of this.real.values()) {
+      mesh.visible=mesh.count>0;if(!mesh.visible)continue;
+      // All of a kind have the shape that the nearest of them needs.
+      mesh.geometry=levels[near<5?0:near<14?1:2];mesh.instanceMatrix.needsUpdate=true;
     }
   }
 
@@ -63,7 +106,7 @@ export class Ordnance {
     this.part.position.addVectors(a,b).multiplyScalar(.5);
     this.part.quaternion.setFromUnitVectors(up,axis.multiplyScalar(1/len));
     this.part.scale.set(width,len,width);
-    this.stamp(1,color);
+    if(color!==rope||!this.model('cord'))this.stamp(1,color);
   }
 
   net(pos:T.Vector3,yaw:number,flight:number,landed:number) {
@@ -75,7 +118,10 @@ export class Ordnance {
       const k=i+9*j,p=this.points[k].set(u*spread*(1-.39*landed),h,v*spread*(1-.39*landed));
       if (i) this.line(this.points[k-1],p,j===0||j===8?.023:.012,rope);
       if (j) this.line(this.points[k-9],p,i===0||i===8?.023:.012,rope);
-      if (m===1 && (i+j)%2===0) this.piece(2,p.x,p.y-.048,p.z,.103,.14,.103,iron);
+      if (m===1 && (i+j)%2===0) {
+        this.part.position.set(p.x,p.y-.05,p.z);this.part.rotation.set(.2*Math.sin(i*5+j),i*2.1+j,.2*Math.cos(j*7+i));this.part.scale.setScalar(.8);
+        if(!this.model('sinker'))this.piece(2,p.x,p.y-.048,p.z,.103,.14,.103,iron);
+      }
     }
   }
 
@@ -90,6 +136,7 @@ export class Ordnance {
       this.a.copy(this.b);
     }
     this.place(to,Math.atan2(to.x-from.x,to.z-from.z));
+    if(this.whole(grapple?'grapple':'hook'))return;
     this.piece(1,0,.092,0,.042,.37,.042,iron);
     this.piece(2,0,-.09,0,.087,.086,.087,brass);
     for(let j=0;j<(grapple?3:1);j++) {
@@ -106,6 +153,10 @@ export class Ordnance {
 
   shield(pos:T.Vector3,yaw:number,fall:number,mask:number) {
     this.place(pos,yaw,-fall*1.515);
+    if(this.real.has('pavise')) {
+      for(const bit of [1,2,4,8] as const) if(mask&bit)this.whole(`pavise${bit}`);
+      this.whole('pavise');return;
+    }
     for (let j=0;j<2;j++) for (let i=0;i<8;i++) {
       const bit=(i<4?1:2)<<2*j;
       if (!(mask&bit)) continue;
@@ -125,6 +176,7 @@ export class Ordnance {
 
   burden(pos:T.Vector3,yaw:number,turn:number,door:boolean) {
     this.place(pos,yaw,turn,door?.33*Math.sin(turn):0);
+    if(this.whole(door?'cardoor':'sewer'))return;
     if (!door) {
       this.piece(1,0,0,0,.804,.071,.804,iron);
       this.piece(1,0,.036,0,.747,.02,.747,0x605b54);
@@ -143,6 +195,27 @@ export class Ordnance {
     this.piece(0,.411,.363,0,.063,.615,.074,0x456771,.49);
     this.piece(0,-.136,.629,0,.854,.057,.072,0x456771);
     this.piece(0,.63,.126,.098,.21,.124,.139,iron,.12);
+  }
+
+  /** A shield off somebody's arm: boards with an iron rim, or a sheet of tin off a post. Upright and facing z at turn 0. */
+  board(pos:T.Vector3,yaw:number,turn:number,shape:string,tint:number) {
+    this.place(pos,yaw,turn);
+    if(shape.startsWith('sign')) {
+      const wide=shape==='signRect'?.46:.58,high=shape==='signRect'?.62:.58;
+      this.piece(0,0,0,0,wide,high,.018,tint||0xb9b4a6,shape==='signDiamond'?.785:0);
+      if(shape==='signOctagon')this.piece(0,0,0,0,wide*.98,high*.98,.017,tint||0xb9b4a6,.785);
+      this.piece(0,0,0,-.03,.05,.34,.03,oak);
+      return;
+    }
+    const round=shape==='round'||shape==='buckler',half=shape==='buckler'?.17:round?.36:.29,tall=shape==='kite'?.5:round?half:.38;
+    for(let i=0;i<7;i++) {
+      const x=(i-3)/3.5*half,u=Math.abs(x)/half,h=round?2*Math.sqrt(Math.max(.02,half*half-x*x)):tall*2*(1-.55*u*u),y=round?0:tall-h/2;
+      this.piece(0,x,y,-.06*u*u,half*2/7+.004,h,.024,i%2?tint:shade(tint));
+      this.piece(0,x,y+h/2,-.06*u*u,half*2/7+.006,.026,.034,iron);
+      this.piece(0,x,y-h/2,-.06*u*u,half*2/7+.006,.026,.034,iron);
+    }
+    this.piece(2,0,round?0:.06,.03,.11,.11,.06,iron);
+    this.piece(0,0,0,-.05,.05,.24,.03,oak);
   }
 
   bird(pos:T.Vector3,yaw:number,pitch:number,flap:number,dive:number) {
@@ -166,6 +239,7 @@ export class Ordnance {
 
   siphon(from:T.Vector3,to:T.Vector3) {
     this.place(from,Math.atan2(to.x-from.x,to.z-from.z));
+    if(this.whole('siphon'))return;
     this.piece(1,0,0,-.37,.34,.684,.34,0x967043);
     this.piece(2,0,.333,-.37,.333,.181,.333,brass);
     for(const y of [-.266,.248]) this.piece(1,0,y,-.37,.357,.061,.357,iron);

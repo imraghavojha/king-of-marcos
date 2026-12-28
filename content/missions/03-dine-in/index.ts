@@ -7,18 +7,19 @@ import { lampProp, moths, mothSpawns } from './moths.ts';
 import { apart, fooled, loud, unseen } from './lane.ts';
 import { have, keys, keysDone, keysProp, wanted } from './keys.ts';
 import { atBolt, stores } from './boss.ts';
-import { atWash, base, boarded, dark, from, heading, hide, hopeful, lull, lit, locked, mare, plugProp, ride, rideOver, waiting, washOver } from './ride.ts';
+import { atWash, base, boarded, dark, firstPost, from, heading, hide, hopeful, lull, lit, locked, mare, plugProp, ride, rideOver, waiting, washOver } from './ride.ts';
 import { boy, boyDone, ours, push, pushing, pushProp } from './boy.ts';
-import { bowlProps, cleared, grief, kitchen, served, servedAll, where } from './kitchen.ts';
+import { bowlProps, cleared, grief, kitchen, kitchenHint, roundBack, served, servedAll, where } from './kitchen.ts';
 import { handles, kindness, life, peopled } from './life.ts';
 import { askRound, covered, how, manners, over, roundDone, ruined, sits, spoons } from './table.ts';
 import { course, propUp, signTick, T } from './sign.ts';
 import { keepFires } from '../02-toll-road/fires.ts';
+import { fromAfar } from '../../../src/sim/entrance.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { cold, fires4, first, warden, warmProps } from './fires.ts';
 import { burnt, choreProps, idle } from './chores.ts';
 import { lines, voices } from './lines.ts';
-import { voiced } from './voice.ts';
+import { hushed, voiced } from './voice.ts';
 
 // Supper with a man who counts. NOTES.md says how it holds together: table.ts is the supper, sign.ts what ends it, boss.ts
 // the Quartermaster afterwards, hall.ts the camp around it, the cook and the net.
@@ -77,13 +78,19 @@ function arriving(c: C) {
 }
 function surround(c: C) {
   const { ring, nets } = from(c), at = base(c);
-  c.act({ spawn: { unit: 'cavalry', at: ring, group: 'ring', count: 2, pose: 'guard', yaw: Math.atan2(ring[0] - at[0], ring[2] - at[2]) } });
-  for (const net of nets) c.act({ spawn: { unit: 'netter', at: net, group: 'nets', count: 2 } });
+  c.act({ spawn: { unit: 'cavalry', at: fromAfar(host(c), ring, at), group: 'ring', count: 2, pose: 'guard', yaw: Math.atan2(ring[0] - at[0], ring[2] - at[2]) } });
+  if (nets[0] === areas.cook.center) {
+    c.act({ group: 'nets', pose: 'join' });
+    return;
+  }
+  for (const net of nets) c.act({ spawn: { unit: 'netter', at: fromAfar(host(c), net, at), group: 'nets', count: 2 } });
 }
 /** Through a door, not only round the corner of the house. */
 const entered = (c: C) => c.players.some((p) => p.health > 0 && indoors(p.position, -0.5) && Math.abs(p.position[1] - areas.hall.center[1]) < 2);
 export default {
-  id: '03-dine-in', voices,
+  id: '03-dine-in', supplies: 'army', voices,
+  // Horses keep out of walls and columns with head and croup, and never squeeze through. See horse.ts.
+  firmHorses: true,
   // He is a guest, and later somebody in a dark hall and under a car. Nobody rings.
   phone: false,
   day: 1,
@@ -92,6 +99,11 @@ export default {
   start,
   starts,
   yaw: campYaw,
+  approach(act, [x, , z]) {
+    // Keep the first lit post and the lane in view coming out of the trees.
+    if (act !== 'among' || x < 2725 || x > 2741 || Math.abs(z + 400) > 11) return null;
+    return { at: [2705.5, -30.8, -383.3], pull: 0.4, wider: 4, back: 0 };
+  },
   course,
   areas,
   ladders,
@@ -138,6 +150,13 @@ export default {
     { reward: 'ammo', at: { ...areas.roof }.center },
     { reward: 'heal', at: 'window' },
     { reward: 'ammo', at: 'speaker' },
+    // Beside the far end of the wash, there even if they skip hiding.
+    { reward: 'ammo', at: [2342, -28.45, -356] },
+    // The three camp posts close in on the horn. They do not materialise
+    // beside the player at the end of the truce.
+    ...['cook', 'kettle', 'queue'].map((at): Action => ({ spawn: { unit: 'netter', at, group: 'nets', count: at === 'cook' ? 2 : 1, pose: 'guard' } })),
+    // The mounted detail already guards the back road when the horn calls.
+    { spawn: { unit: 'cavalry', at: 'behind', group: 'fetch', count: 2, pose: 'guard', contingent: 'orsola', fixed: true } },
   ],
   props: [
     ...bowlProps, ...warmProps, ...choreProps,
@@ -150,10 +169,12 @@ export default {
     { id: 'shootLatch', at: 'latch', via: 'shot', radius: 0.62, actions: [] },
     ...handles, plugProp, pushProp, keysProp, lampProp,
   ],
+  // Whoever loses no health is pressed twice as soon, by those who are there already, and one warned shot or throw comes from the side. See src/sim/second.ts.
+  second: { from: 1, pause: 12, bows: 0, men: 2, lean: 2 },
   acts: voiced([
     {
       id: 'among',
-      goal: 'Supper',
+      goal: 'Go in to supper',
       region: camp,
       beacon: arriving,
       quiet: true,
@@ -173,7 +194,13 @@ export default {
         { id: 'riders', when: (c) => since(c, 'rude') > 6, actions: [send(['cavalry', 'cavalry'], 'cook', 'hunt', true)] },
         { id: 'more', when: (c) => since(c, 'rude') > 22, actions: [send(['spearman', 'levy', 'levy', 'crossbowman', 'levy'], 'line')] },
       ],
-      nudge: (c) => [rude(c) ? lines.rude : lines.idleCamp],
+      nudge: (c) => {
+        if (rude(c)) return [lines.rude];
+        const sent = since(c, 'door/told');
+        if (sent < 0) return [lines.idleCamp];
+        // The purple sign is behind them now. Let the marshal finish first.
+        return sent > 7 && hushed(c) >= 2 ? roundBack(c) : [];
+      },
       // The front door, the back door, the hatch: he does not mind which.
       done: entered,
     },
@@ -193,7 +220,7 @@ export default {
         alive('kitchen', kitchen), alive('moths', moths),
         { id: 'hands', gap: 2, when: (c) => c.counters['said/his'] !== undefined && since(c, 'said/his') > 2, actions: [lines.hands] },
       ],
-      nudge: () => [lines.idleKitchen],
+      nudge: kitchenHint,
       done: servedAll,
     },
     {
@@ -242,7 +269,7 @@ export default {
     },
     {
       id: 'house',
-      goal: 'The cooler',
+      goal: 'Reach the cooler door',
       region: ['indoors', 'top', ...camp],
       enter: 'done',
       beacon: (c) => (free(c) ? (outdoors(c) ? 'van' : 'behind') : inHerWay(c) ?? 'ice'),
@@ -264,7 +291,7 @@ export default {
         { id: 'cold', gap: 3, when: (c) => c.counters['cooler/out'] === undefined && c.work('breakerPin') < 0.02 && c.elapsed > 22, actions: [lines.cold] },
         // Whoever has listened to the speaker knows how it goes.
         { id: 'knack', when: (c) => c.counters['knows/bolt'] !== undefined && !free(c) && c.work('breakerPin') > 0.02 && (c.counters['work/breakerPin'] += 5 * 30) > 0, actions: [cue('cooler/knack')] },
-        { id: 'hold', when: (c) => !free(c) && c.counters.risen !== undefined && c.work('breakerPin') > 0.12 && (c.work('breakerPin') < 0.5 && c.counters['cooler/out'] === undefined && c.act(lines.hold), true), actions: [send(['levy', 'manAtArms', 'levy', 'looter'], 'behind', 'hunt', true)] },
+        { id: 'hold', when: (c) => !free(c) && c.counters.risen !== undefined && c.work('breakerPin') > 0.12 && (c.work('breakerPin') < 0.5 && c.counters['cooler/out'] === undefined && mark(c, 'said/hold') && c.act(lines.hold), true), actions: [send(['levy', 'manAtArms', 'levy', 'looter'], 'behind', 'hunt', true)] },
         { id: 'half', when: (c) => !free(c) && c.counters.risen !== undefined && c.work('breakerPin') > 0.55 && (c.counters['cooler/out'] === undefined && c.act(lines.half), true), actions: [send(['porter', 'levy', 'levy', 'spearman'], 'strip')] },
         { id: 'told', when: (c) => since(c, 'cook/out') > 3.5 && since(c, 'cook/out') < 30, actions: [lines.cook2] },
         // From above, now that there is a hole.
@@ -276,13 +303,17 @@ export default {
         { id: 'glass', when: (c) => c.elapsed > 44 && !outdoors(c) && c.counters['wall/covered'] === undefined, actions: [send(['sergeant', 'levy', 'manAtArms', 'levy', 'spearman'], 'strip', 'hunt', true), cue('kitchen/grate')] },
         { id: 'pots', when: (c) => c.inside('top') && c.elapsed > 40, actions: [send(['firePot', 'crossbowman'], 'line')] },
       ],
-      nudge: (c) => [free(c) ? lines.idleOut : lines.idleHouse, cue('cooler/bang')],
+      nudge: (c) => {
+        if (free(c)) return [lines.idleOut];
+        const knows = c.counters['knows/bolt'] !== undefined || c.counters['said/hold'] !== undefined;
+        return [knows ? lines.idleHouse : lines.cold, cue('cooler/bang')];
+      },
       done: (c) => c.id === 'house' && free(c) && since(c, 'cook/out') > 2,
     },
     {
       // The hall they have eaten in, dark. He asks for a count again, and this time somebody can be three.
       id: 'keys',
-      goal: 'Her keys',
+      goal: 'Find keys by counter',
       region: ['indoors', 'top', ...camp],
       enter: 'done',
       beacon: wanted,
@@ -293,18 +324,20 @@ export default {
     },
     {
       id: 'lane',
-      goal: 'Her van',
+      goal: 'Get to her van',
       region: ['road', 'indoors', 'top', ...camp],
       enter: 'done',
       beacon: (c) => (pushing(c) ? host(c).s.props.find((p) => p.id === 'push')!.position : unseen(c) ?? 'van'),
-      arrive: [{ director: false }, cue('lane/roll')],
+      // On the bank above the lane. The van stays in view on the way back.
+      // One box where he comes out, or the whole way there is made with an empty gun.
+      arrive: [{ director: false }, cue('lane/roll'), { reward: 'ammo', at: [2686, -33.37, -368] }, { reward: 'ammo', at: 'behind' }],
       population: [
         { id: 'pickets', kind: 'guard', pastime: true, at: 'station', count: [2, 3, 4, 5], units: ['spearman', 'levy'] },
       ],
       pressure: { limit: 6, rest: [22, 32], mix: lane },
       beats: [
         ...always,
-        alive('fooled', fooled), alive('apart', apart),
+        alive('fooled', fooled), alive('apart', apart), alive('firstPost', firstPost),
         { id: 'walks', when: (c) => c.elapsed > 4.5 && loud(c) < 0 && free(c), actions: [lines.walks] },
         // The company knows its trade. As many files as there are of you, and the rest have eaten with you.
         alive('files', files),
@@ -329,7 +362,7 @@ export default {
     {
       // She goes one way with the children, and whoever has the light goes the other.
       id: 'ride',
-      goal: 'Lead them away',
+      goal: 'Drive taco car west',
       region: ['streetEast', 'streetWest', 'washYard', 'road', ...camp],
       enter: 'done',
       beacon: heading,
@@ -351,13 +384,13 @@ export default {
       enter: 'done',
       beacon: heading,
       quiet: true,
-      beats: [alive('van', van), alive('now', now), alive('ride', ride), alive('life', life)],
+      beats: [alive('van', van), alive('now', now), alive('ride', ride), alive('soaped', soaped), alive('life', life)],
       done: washOver,
     },
     {
       // Two come back for the lamp. Low and still under the roof, nobody is found.
       id: 'hide',
-      goal: 'Stay low',
+      goal: 'Stay low, under roof',
       region: ['road', 'streetEast', 'streetWest', 'washYard', ...camp],
       enter: 'done',
       beacon: waiting,
@@ -369,7 +402,7 @@ export default {
     {
       // The camp has gone quiet, and then it is behind them as well. Mission 4 begins where this stops.
       id: 'home',
-      goal: 'Wait for her',
+      goal: 'Wait for her here',
       region: ['road', 'streetEast', 'streetWest', 'washYard', ...camp],
       enter: 'done',
       beacon: waiting,

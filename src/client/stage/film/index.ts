@@ -7,6 +7,7 @@ import { MORNING } from './morning.ts';
 import { counted, rain } from './scenes/bus-loop.ts';
 import { pins, printer, recoil, talk } from './scenes/office-hours.ts';
 import { broom, holland, stampede } from './scenes/open-gym.ts';
+import { absent, beside } from './scenes/beside.ts';
 import { lesson, siege, swords } from './scenes/first-day.ts';
 import { below, caught, tunnel } from './scenes/gladiator.ts';
 import { page, playbill } from './scenes/command-performance.ts';
@@ -23,7 +24,7 @@ import { key, porch } from './scenes/last-mile.ts';
 import { wake } from './scenes/wake.ts';
 
 /** `{ signal: 'film/<id>' }` in a mission plays the scene with that name. */
-export const SCENES: Record<string, Scene> = { key, wake, title, rain, printer, recoil, broom, stampede, turtle, playbill, page, hazard, tray, siege, swords, lesson, soup, still, court: zero, caught, below, epiphany: star, names, roof: above, down, pen };
+export const SCENES: Record<string, Scene> = { key, wake, title, rain, printer, recoil, broom, stampede, turtle, playbill, page, hazard, tray, siege, beside, absent, swords, lesson, soup, still, court: zero, caught, below, epiphany: star, names, roof: above, down, pen };
 /** Scenes that end a mission. They play by themselves when it is complete, and it stays dark until the next one. */
 export const ENDS: Record<string, Scene> = {
   '11-last-mile': porch,
@@ -37,7 +38,7 @@ export const ENDS: Record<string, Scene> = {
   '15-open-gym': holland,
 };
 /** Scenes with things of their own, by mission. They are built while the mission loads. A test compares this with the missions' signals. */
-export const SETS: Record<string, string[]> = { '01-quiet-hours': ['wake', 'title'], '02-toll-road': ['tray'], '03-dine-in': ['caught'], '04-new-year': ['below'], '05-still-water': ['still'], '06-home-court': ['court'], '08-command-performance': ['page'], '09-top-down': ['roof', 'down'], '10-epiphany': ['epiphany'], '11-last-mile': ['key'], '12-quiet-floor': ['pen'] };
+export const SETS: Record<string, string[]> = { '01-quiet-hours': ['wake', 'title'], '02-toll-road': ['tray'], '03-dine-in': ['caught'], '04-new-year': ['below'], '05-still-water': ['still'], '06-home-court': ['court'], '07-high-water': ['turtle'], '08-command-performance': ['page'], '09-top-down': ['roof', 'down'], '10-epiphany': ['epiphany'], '11-last-mile': ['key'], '12-quiet-floor': ['pen'] };
 /** Ways that look like a film while the player walks them. */
 export const WALKS: Record<string, readonly Walk[]> = { '04-new-year': [tunnel], '14-office-hours': [talk] };
 /** `{ signal: 'moment/<id>' }` stages one of these around the player. */

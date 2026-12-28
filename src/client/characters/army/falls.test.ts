@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { DeathMotion, type Fatal, type Strike } from './impact.ts';
-import { Falls } from './falls.ts';
+import { Falls, strayed } from './falls.ts';
 import { onFallContact, panelContact } from './land.ts';
 import { backup } from './standin.ts';
 import { dressUp } from './outfit.ts';
@@ -361,6 +361,69 @@ test('a body on moving ground follows its place in the simulation, stays above t
     assert.ok(m.ride!.gone);
   }
 });
+/** A road at 6 m, and from `edge` on a deck at the same height that may move: what the game's course is asked, and nothing else. */
+function deck(edge = 5) {
+  const at = { deck: [0, 6, 0] as Vec3, moving: false, gone: false, now: 0 }, was = new Map<number, Vec3>([[0, [0, 6, 0]]]);
+  const on = (x: number) => x > edge + at.deck[0] && !at.gone, top = (x: number, max = Infinity) => (on(x) && at.deck[1] <= max ? at.deck[1] : x > edge ? 2 : 6);
+  const course = { get now() { return at.now; }, under: (p: Vec3) => (on(p[0]) ? 0 : -1), moving: () => at.moving, carry: (_: number, p: Vec3, now: number, since: number) => { const a = was.get(since)!, b = was.get(now)!; for (let k = 0; k < 3; k++) p[k] += b[k] - a[k]; return true; } };
+  const world = { groundHeight: (x: number, _z: number, max = Infinity) => top(x, max), floorBelow: (x: number, _z: number, max: number) => top(x, max) };
+  const c = { ...ctx(), world, level: { world: { course, waterHeight: () => -Infinity, panelsNear: () => [] } } } as unknown as ClientContext;
+  return { at, c, tick(x = 0, y = 0) { at.deck = [at.deck[0] + x, at.deck[1] + y, 0]; was.set(++at.now, [...at.deck]); } };
+}
+/** His body lies at x, `over` metres above the floor, and the game has him at 0. */
+function dead(falls: Falls, c: ClientContext, x: number, over = 0.2, bones = true) {
+  const m = soldier(); m.alive = false; m.position = [0, 6, 0]; m.frozen = true;
+  if (bones) { m.chest = [x, 6 + over, 0]; m.ride = { bones: new Float32Array(12), moving: false, gone: false }; } else { fire(m, c); m.dying!.sleeping = true; [m.dying!.x, m.dying!.y, m.dying!.z] = [x, 6 + over, 0]; }
+  falls.ride(m, c); return { m, at: () => (bones ? m.chest[0] : m.dying!.x), high: () => (bones ? m.chest[1] : m.dying!.y), goes(to: number, y = 6) { m.position = [to, y, 0]; falls.ride(m, c, 1 / 30); } };
+}
+test('a truck threw him off: he stays where he lies, and does not fly along beside it', () => {
+  for (const bones of [true, false]) for (const [x, over] of [[-10, 0.2], [-10, 0.9], [10, 0.2]] as const) {
+    const { c } = deck(), a = dead(new Falls(crowd()), c, x, over, bones); for (let t = 0.5; t < 80; t += 0.5) a.goes(t, 6 + t / 20);
+    assert.ok(a.at() === x && Math.abs(a.high() - 6 - over) < 1e-9, `at ${x}, ${over} m over the floor: he lies on the road or on others, the truck drives on without him`);
+  }
+  const { c } = deck(), a = dead(new Falls(crowd()), c, 1); a.goes(3); assert.equal(a.at(), 4, 'close to where the game has him nothing changes: he rides on the truck');
+});
+test('apart from the truck he goes with the deck he lies on, up and down, and never with the truck', () => {
+  for (const bones of [true, false]) {
+    const d = deck(), a = dead(new Falls(crowd()), d.c, 10, 0.2, bones); d.at.moving = true; a.goes(3);
+    for (let k = 0; k < 30; k++) { d.tick(0.02, k < 10 ? 0.01 : -0.1); a.goes(3 + k); }
+    assert.ok(Math.abs(a.at() - 10.6) < 1e-6 && Math.abs(a.high() - d.at.deck[1] - 0.2) < 1e-6, `${a.at().toFixed(2)} ${a.high().toFixed(2)}`);
+  }
+});
+test('apart from the truck he falls when nothing is under him any more, and whom the game carries does not', () => {
+  const d = deck(), falls = new Falls(crowd()), far = dead(falls, d.c, 10), piled = dead(falls, d.c, 9, 0.9), rides = dead(falls, d.c, 1), all = [far, piled, rides];
+  const go = (n: number) => { for (let k = 0; k < n; k++) { d.tick(); for (const a of all) a.goes(1); } };
+  go(30); assert.deepEqual(all.map((a) => +a.high().toFixed(3)), [6.2, 6.9, 6.2]);
+  d.at.gone = true; go(3); d.at.gone = false; go(3); assert.ok(Math.abs(far.high() - 6.2) < 1e-9, 'three pictures without a floor are none');
+  d.at.gone = true; let last = far.high(), most = 0; for (let k = 0; k < 45; k++) { go(1); assert.ok(far.high() <= last, 'he only goes down'); most = Math.max(most, last - far.high()); last = far.high(); }
+  assert.ok(Math.abs(last - 2.2) < 0.01 && most < 0.35 && Math.abs(piled.high() - 2.9) < 0.01, `he lies at ${last.toFixed(2)}, at most ${most.toFixed(2)} m in a picture`); assert.equal(rides.high(), 6.2);
+});
+test('the dead ride on the bridge of mission 2, the board of mission 6 and the garage of mission 11, and stay on the ground beside them', async () => {
+  const { Course } = await import('../../../shared/course.ts'), all = [
+    ['span', (await import('../../../../content/missions/02-toll-road/flyover.ts')).course],
+    ['board', (await import('../../../../content/missions/06-home-court/board.ts')).course],
+    ['bed', (await import('../../../../content/missions/11-last-mile/garage.ts')).garage]] as const;
+  for (const [id, def] of all) {
+    const course = new Course(def), i = course.piece(id); for (let k = i; ; k = course.piece(def.pieces![k].on!)) { course.state.starts[k] = 1; if (def.pieces![k].on === undefined) break; }
+    const c = { ...ctx(), world: { groundHeight: (x: number, z: number, max = Infinity) => Math.max(-100, course.top(x, z, max)), floorBelow: (x: number, z: number, max: number) => Math.max(-100, course.top(x, z, max)) }, level: { world: { course } } } as unknown as ClientContext;
+    const m = soldier(); m.alive = false; m.frozen = true; m.ride = { bones: new Float32Array(12), moving: false, gone: false };
+    let on = 0, off = 0, apart = 0;
+    for (let tick = 2; tick < 1200 && on < 40; tick++) {
+      course.now = tick; if (!course.moving(i)) continue;
+      const [x0, z0, x1, z1] = course.bounds(i);
+      for (const [u, v] of [[0.5, 0.5], [0.3, 0.6], [0.7, 0.4], [0.5, 0.8]]) {
+        const x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * v, y = course.top(x, z, Infinity); if (course.under([x, y, z], tick) !== i) continue;
+        m.position = [x, y, z]; m.chest = [x, y + 0.2, z]; assert.ok(!strayed(m, c), `${id}: he must go with it at tick ${tick}`); on++;
+        m.chest = [x, -99.8, z]; m.position = [x + 6, y, z]; if (y > -90) { assert.ok(strayed(m, c), `${id}: on the ground below he stays, tick ${tick}`); off++; }
+        // The game has him far away on the truck, and he lies on the piece: it takes him along by itself, within a millimetre of where its own frame says.
+        const falls = new Falls(crowd()), a = soldier(); a.alive = false; a.frozen = true; a.position = [x + 60, y + 9, z]; a.chest = [x, y + 0.2, z]; a.ride = { bones: new Float32Array(12), moving: false, gone: false };
+        falls.ride(a, c, 1 / 30); a.position[0]++; falls.ride(a, c, 1 / 30); falls.ride(a, c, 1 / 30); const to: Vec3 = [x, y + 0.2, z]; course.now = tick + 1; course.carry(i, to, tick + 1, tick); a.position[0]++; falls.ride(a, c, 1 / 30); course.now = tick;
+        assert.ok(Math.hypot(...to.map((q, k) => q - a.chest[k])) < 0.001, `${id}: his own floor carries him, tick ${tick}`); apart++;
+      }
+    }
+    assert.ok(on >= 10 && off >= 10 && apart >= 10, `${id}: ${on} places on it, ${off} beside it, ${apart} apart from the truck`);
+  }
+});
 test('a prepared pose at rest is worked out again where the ground has taken it', () => {
   const c = { ...ctx(), level: { world: { course: {} } } } as unknown as ClientContext,
     renderer = crowd(),
@@ -399,4 +462,100 @@ test('a bullet lifts nobody: one foot stays within 12 centimetres of the ground 
             if (up > (gun === 'fiftyCal' ? 0.25 : 0.12)) rows.push(`${gun} ${unit} ${pace} ${part} ${seed}: ${(up * 100).toFixed(0)} cm`);
           }
   assert.deepEqual(rows, []);
+});
+
+for (const edge of [false, true]) test('a resting body falls ' + (edge ? 'outside the edge of a bridge' : 'when the floor disappears under him'), () => {
+  const course = { now: 0, under: () => -1, carry: () => false };
+  let floor = edge ? 0 : 4;
+  const c = { ...ctx(), world: { groundHeight: () => floor }, level: { world: { course } } } as unknown as ClientContext;
+  const renderer = crowd(), falls = new Falls(renderer), m = soldier();
+  const d = fire(m, c);
+  m.alive = false;
+  m.frozen = d.sleeping = true;
+  m.position = [2, 4, -5];
+  d.x = 0; d.y = 4; d.z = -5;
+  falls.ride(m, c);
+  floor = 0;
+  let last = d.y;
+  for (let i = 0; i < 120; i++) {
+    course.now = Math.floor(i / 2);
+    falls.ride(m, c);
+    assert.ok(last >= d.y && last - d.y < 0.16, 'no snap');
+    last = d.y;
+  }
+  assert.ok(d.y >= 0 && d.y < 0.01, 'still aloft at ' + d.y);
+  assert.equal(m.position[1], 4);
+});
+
+test('a sleeping pose takes the speed of the deck on its last moving tick just once', () => {
+  const course = {
+    now: 0, under: () => course.now ? -1 : 0, moving: () => course.now === 1,
+    speedAt: (_: number, _p: Vec3, tick: number) => [tick === 1 ? 3 : 0, 0, 0],
+  };
+  const c = { ...ctx(), world: { groundHeight: () => course.now ? 0 : 2 }, level: { world: { course } } } as unknown as ClientContext;
+  const falls = new Falls(crowd()), m = soldier(), d = fire(m, c);
+  m.alive = false;
+  m.frozen = d.sleeping = true;
+  m.position = [0, 2, -5];
+  d.x = 0; d.y = 2; d.z = -5;
+  for (let i = 0; i < 120; i++) {
+    course.now = Math.floor(i / 2);
+    falls.ride(m, c);
+  }
+  assert.ok(d.x > 1.8 && d.x < 2 && d.y === 0, 'land from two metres at 3 m/s, got ' + [d.x, d.y]);
+});
+
+test('a shallow drop clears his own pile entry and starts every joint where it stopped', () => {
+  const course = { now: 0, under: () => -1 };
+  let floor = 0.55, rows = new Float32Array(0);
+  const c = { ...ctx(), world: { groundHeight: () => floor },
+    level: { world: { course, waterHeight: () => -Infinity, panelsNear: () => [] } } } as unknown as ClientContext;
+  const renderer = crowd(), falls = new Falls(renderer), m = soldier();
+  renderer.setBones = (_slot, b) => { rows = b.slice(); };
+  m.position = [0, floor, -5];
+  falls.start(m, renderer, 0, fire(m, c));
+  m.alive = false;
+  for (let i = 0; i < 450 && !m.frozen; i++) falls.update(dt, c, renderer);
+  assert.ok(m.frozen && m.ride?.bones && !m.dying!.sever);
+  const first = rows.slice(), y = m.chest[1];
+  falls.ride(m, c);
+  floor = 0;
+  while (++course.now < 16 && !m.physics) falls.ride(m, c);
+  assert.ok(m.physics);
+  falls.update(dt, c, renderer);
+  assert.ok(rows.length && rows.every((x, i) => Math.abs(first[i] - x) < 0.004), 'no new impulse or rotation');
+  for (let i = 0; i < 450 && !m.frozen; i++) falls.update(dt, c, renderer);
+  assert.ok(m.frozen && m.chest[1] < y - 0.35, 'the old pile did not catch him');
+});
+
+test('six can rest on one flight, later casualties slide continuously to its own landing', async () => {
+  const { World } = await import('../../../sim/world.ts');
+  const { Stairs } = await import('./stairs.ts');
+  const pitch = 0.48, end = 2.4 * Math.cos(pitch) + 0.1 * Math.sin(pitch);
+  const base = { yaw: 0, storey: 1, surface: 'concrete' as const, build: 'slab' as const, health: 100,
+    mass: 60, supports: [], need: 0, outline: null, opening: null };
+  const world = new World([{ id: 1, hero: false, name: null, enterable: true, min: [-5, 0, -5], max: [5, 6, 5],
+    panels: [
+      { ...base, kind: 'floor', center: [0, 0.95, 0], half: [5, 0.05, 5], pitch: 0 },
+      { ...base, kind: 'stair', center: [0, 1 + 2.4 * Math.sin(pitch) - 0.1 * Math.cos(pitch), 0], half: [1.3, 0.1, 2.4], pitch },
+    ] }]);
+  const c = ctx(), stairs = new Stairs(), m = soldier();
+  c.level = { world } as unknown as ClientContext['level'];
+  c.world.floorBelow = (x, z, y) => world.groundHeight(x, z, y);
+  m.position = [0, world.groundHeight(0, -1.4), -1.4];
+  assert.equal(stairs.spill(world, [0, 1, -1.4], 0), undefined, 'one on the floor below');
+  for (let i = 0; i < 6; i++) assert.equal(stairs.spill(world, m.position, 0), undefined);
+  const d = fire(m, c);
+  d.vx = d.vy = d.vz = 0;
+  d.descent = stairs.spill(world, m.position, 0.5);
+  assert.ok(d.descent && d.descent.foot[2] > end && d.descent.foot[1] === 1);
+  for (let i = 0; i < 360 && !d.sleeping; i++) {
+    const z = d.z;
+    d.animate(m, dt, c);
+    assert.ok(d.z >= z && d.z - z < 0.06, 'a continuous slide');
+    assert.ok(d.y >= world.groundHeight(d.x, d.z) - 0.001);
+  }
+  assert.ok(d.sleeping && d.z > end && d.z < end + 2 && d.y === 1, `stopped at ${d.z}, ${d.y}`);
+  stairs.reset();
+  assert.equal(stairs.spill(world, [0, world.groundHeight(0, 0), 0], 0.5), undefined);
 });

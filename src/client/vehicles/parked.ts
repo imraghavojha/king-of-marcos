@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { PARKED_PATH, parkedForMission, type ParkedChange, type ParkedFile, type ParkingArea } from '../../shared/parked.ts';
+import { PARKED_PATH, parkedAt, parkedForMission, type ParkedChange, type ParkedFile, type ParkingArea } from '../../shared/parked.ts';
 import { render, type LocalLight } from '../render/api.ts';
 import type { ClientContext } from '../core/context.ts';
 import type { Library, Model } from './library.ts';
@@ -7,11 +7,14 @@ import { GONE, LIVE, STILL } from './material.ts';
 import type { Marks } from './marks.ts';
 import { linear, random } from './paint.ts';
 import type { Pool } from './pool.ts';
+import type { LeftCar } from './api.ts';
 import type { Blaze, Puffs } from './puffs.ts';
 import { outline, paneAt } from './shape.ts';
 import { Spring } from './spring.ts';
 
 export const Mood = { looted: 1, roof: 2, side: 4, burnt: 8, crashed: 16 } as const;
+/** Rows kept free for cars that a mission leaves somewhere. */
+export const LEFT = 16;
 const CELL = 16, MOST = 40, UP = new THREE.Vector3(0, 1, 0), LEAST = new THREE.Vector3(0.88, 0.88, 0.86), MOSTLY = new THREE.Vector3(1.16, 1.2, 1.24), v = new THREE.Vector3(), q = new THREE.Quaternion(), r = new THREE.Quaternion(), m = new THREE.Matrix4(), n = new THREE.Matrix4(), euler = new THREE.Euler();
 /** What drives around a Texas college town: share, sRGB, metallic. */
 const COLOURS: [number, number, number][] = [[25, 0xdcdcd8, 0], [6, 0xd9d5c8, 0.2], [18, 0x141517, 0.4], [15, 0x55585b, 0.9], [14, 0x9fa3a5, 1], [4, 0x23344f, 0.8], [3, 0x3d5f86, 0.8], [4, 0x7a1a1c, 0.6], [3, 0x9c2420, 0], [3, 0x8a7c62, 0.8], [2, 0x2d4034, 0.7], [1, 0x5b2a36, 0.7], [1, 0x7e4a20, 0.7], [1, 0xb8a135, 0]];
@@ -56,7 +59,8 @@ export class Parked {
     let felt = grounds.get(file); if (!felt) grounds.set(file, felt = []);
     this.library = library;
     const hosted = new Set(mission ? parkedForMission(file, mission) : []);
-    file.cars.forEach(([kind, x, z, yaw, seed, mood], id) => {
+    file.cars.forEach((_, id) => {
+      const [kind, x, z, yaw, seed, mood] = parkedAt(file, id);
       const born = library.models.get(file.models[kind]), model = born && mood & Mood.burnt ? this.husk(born, mood) : born;
       // A car the host does not have would be a ghost to walk through.
       if (!born || !model || (mission && !hosted.has(id) && inPlay(mission, x, z))) return;
@@ -121,6 +125,31 @@ export class Parked {
     const d = this.still.data, o = (spot.row * STILL.width + 5) * 4, e = spot.body.elements, s = this.still.spheres, k = spot.row * 4;
     for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) d[o + i * 4 + j] = e[i + j * 4];
     v.set(0, spot.model.max.y / 2, (spot.model.min.z + spot.model.max.z) / 2).applyMatrix4(spot.body); s[k] = v.x; s[k + 1] = v.y; s[k + 2] = v.z; s[k + 3] = spot.model.radius; this.dirty = true;
+  }
+
+  // ------------------------------------------------------------ what a mission has left standing (api.ts)
+  private readonly left = new Map<string, { car: LeftCar; spot: Spot; moves: boolean; /** Pictures in which it has not moved. */ still: number; struck: boolean; }>();
+  /** They are in no cell: nothing hits them and nothing walks round them. */
+  leave(cars: ReadonlyMap<string, LeftCar>, ctx: ClientContext): void {
+    for (const [name, had] of this.left) if (cars.get(name)?.model !== had.car.model) { this.redrawn(had.spot); this.stillMarks.move(had.spot.row, null); this.still.release(had.spot.row); this.left.delete(name); this.dirty = true; }
+    for (const [name, car] of cars) {
+      car.place?.(ctx);
+      let had = this.left.get(name);
+      if (!had) {
+        const model = this.library?.models.get(car.model), row = model && this.left.size < LEFT ? this.still.take(car.model) : -1; if (!model || row < 0) continue;
+        const home = { x: 0, y: 0, z: 0, yaw: 0 }, spot: Spot = { id: -1, row, model, body: new THREE.Matrix4(), home, at: { ...home }, seed: car.seed, mood: car.mood ?? 0, born: model, scale: new THREE.Vector3(1, 1, 1), hosted: false, health: 100, burn: 0, blown: Infinity, slide: null, fire: null, due: 0 };
+        this.dress(spot); const o = row * STILL.width * 4; this.still.data[o + 9] = car.dry ? 0.7 : 0.4; if (car.dry) this.still.data[o + 17] = -1;
+        spot.body.copy(car.body); this.place(spot); this.redrawn(spot); this.left.set(name, had = { car, spot, moves: false, still: 0, struck: false });
+      }
+      had.car = car;
+      // Only the beginning and end of the motion change the static shadow.
+      const { spot } = had;
+      const moved = !spot.body.equals(car.body); had.still = moved ? 0 : had.still + 1;
+      // It moves with the ticks, and there are more pictures than ticks: one picture without a step is not the end.
+      if (moved && !had.moves) { had.moves = true; this.redrawn(spot); }
+      if (moved) { spot.body.copy(car.body); this.place(spot); } else if (had.moves && had.still > 20) { had.moves = false; this.redrawn(spot); }
+      if (!!car.struck !== had.struck) { had.struck = !!car.struck; if (car.struck) { this.dent(had.spot, v.fromArray(car.struck), 0.3); this.crack(had.spot, had.spot.model.part.get(car.struck[0] < 0 ? 'glassFL' : 'glassFR')!, 1); } }
+    }
   }
 
   near(x: number, z: number, radius: number, each: (spot: Spot) => void): void {

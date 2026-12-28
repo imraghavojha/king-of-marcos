@@ -52,3 +52,24 @@ test('why the fight is worse: whoever has left the forge burning hears whose ste
   const h = start('gun'), d = ctx(h); h.s.players[0].position = [-744, 16, 84]; h.s.counters['boiler/burst'] = d.tick; run(h, 8); h.s.counters['gun/first'] = d.tick;
   assert.equal(run(h, 14).at(more.steel), -1);
 });
+
+test('the boarding call reaches someone looking back before the hook scene, once only', () => {
+  const g = start(null), p = g.s.players[0];
+  p.position = [-792, 20.6, 267.5];
+  assert.equal(run(g, 0.6).at(lines.step), -1);
+  p.position = [-791.2, 25, 266.8];
+  const back = run(g, 1, () => ({ yaw: Math.PI / 2 }));
+  assert.ok(back.at(lines.step) > 0 && back.at(lines.step) < 0.5);
+  assert.equal(back.signal('crane/hangs'), -1);
+  const turn = run(g, 1, () => ({ yaw: -Math.PI / 2 }));
+  assert.ok(turn.signal('crane/hangs') > 0);
+  assert.equal(turn.at(lines.step), -1);
+});
+
+test('stepping straight aboard from the open side still starts the crane', () => {
+  const g = start(null);
+  g.s.players[0].position = [-786.3, 25, 266.35];
+  const r = run(g, 7, () => ({ yaw: -Math.PI / 2, pitch: 1.1 }));
+  assert.ok(r.signal('crane/hangs') > 0);
+  assert.ok(r.signal('crane/out') > 0);
+});

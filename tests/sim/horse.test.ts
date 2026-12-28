@@ -62,3 +62,40 @@ test('six in a narrow street: all in the open again, none turns on his heel, and
   assert.ok(r.turn < 0.21, `turned by ${r.turn} in one tick`);
   assert.deepEqual(ride(walls, from, [0, 0, -14]).path, r.path);
 });
+
+test('a rider gives a turning or stationary car room from nose to croup', async () => {
+  const { horseCars, besideCar, crossesCar } = await import('../../src/sim/horse-car.ts');
+  const { withinVehicle } = await import('../../src/shared/vehicle.ts');
+  const g = new Game(config(4), { mission: arena({ start: [14, 0, 10] }), capacity: 32 });
+  g.tick();
+  g.runtime.act({ vehicle: 'pickup', at: [0, 0, 0], tag: 'cab' });
+  const v = g.s.vehicles.at(-1)!;
+  const b = g.s.army.view, i = b.count;
+  g.runtime.act({ spawn: { unit: 'cavalry', at: [5, 0, 0], fixed: true, group: 'rider' } });
+  assert.equal(b.count, i + 1);
+  for (const turn of [0, 0.65, -1.7, Math.PI]) {
+    const c = Math.cos(turn), s = Math.sin(turn);
+    v.yaw = turn;
+    v.rotation = [0, Math.sin(turn / 2), 0, Math.cos(turn / 2)];
+    for (const [x, z, yaw] of [[0, 3.1, 0], [0, -3.1, 0], [1.5, 0, Math.PI / 2], [0.4, 0, 0], [-1.2, 1, -0.7]]) {
+      b.x[i] = c * x + s * z;
+      b.z[i] = c * z - s * x;
+      b.yaw[i] = turn + yaw;
+      b.y[i] = v.position[1];
+      horseCars(g);
+      for (let d = -1.12; d < 1.33; d += 0.04)
+        assert.equal(withinVehicle(v, b.x[i] - d * Math.sin(b.yaw[i]), b.z[i] - d * Math.cos(b.yaw[i]), 0.30), false, [turn, x, z, d].join(','));
+    }
+  }
+  v.yaw = 0;
+  v.rotation = [0, 0, 0, 1];
+  v.speed = 14;
+  v.velocity[2] = -14;
+  assert.ok(crossesCar(g, 0, 0, -7, 0, 0.5));
+  assert.ok(crossesCar(g, 2.5, 0, -7, 0, 0.5));
+  assert.ok(!crossesCar(g, 4, 0, -7, 0, 0.5));
+  assert.ok(!besideCar(v, 0, 0, -3, Math.PI));
+  assert.ok(!besideCar(v, 0, 0, 3, 0));
+  assert.ok(besideCar(v, 2, 0, 0, 0));
+  assert.ok(!besideCar(v, 2, 4, 0, 0));
+});

@@ -20,10 +20,11 @@ type People = Record<string, Vec3>;
 const flat = (a: Note, b: Note) => Math.hypot(a.position[0] - b.position[0], a.position[2] - b.position[2]);
 const none = { count: 0, x: [], y: [], z: [], yaw: [], id: [], unit: [], anim: [], pose: [], phase: [] };
 /** One picture: these people where the simulation has them, and then the score of the mission. */
-function draw(m: Mission, score: Score, act: string, t: number, start: number, cues: Record<string, number>, people: People, vehicles: unknown[] = []) {
+function draw(m: Mission, score: Score, act: string, t: number, start: number, cues: Record<string, number>, people: People, vehicles: unknown[] = [], holdDoor?: Frame['holdDoor']) {
   const s = { tick: Math.round(t * 30), players: [{ id: 0, position: Object.values(people)[0], health: 100 }], soldiers: none, vehicles, props: [], pickups: [], people: Object.entries(people).map(([id, position]) => ({ id, position, mode: 'wait', kind: 'neighbour' })) };
   const f = new Frame(m, s as never, new Map(Object.entries(cues).filter(([, at]) => at <= t).map(([k, at]) => [k, Math.round(at * 30)])), act, t - start);
   for (const [id, position] of Object.entries(people)) f.actor('person:' + id, 'neighbour', position, 'wait', 0);
+  f.holdDoor = holdDoor;
   forget(f.t);
   score(f);
   return (id: string) => f.notes.find((n) => n.key === 'person:' + id || n.key === id)!;
@@ -55,8 +56,13 @@ test('mission 6: father and daughter, and the two with the ring, really hold eac
 
 test('mission 8: one trembles in the bus and the neighbour holds them, beside each other', () => {
   const bus = { id: 1, kind: 'bus', health: 100, position: [142, -36, 324], rotation: [0, 0.717, 0, 0.697], occupants: [] }, people: People = { cast0: [142, -36, 324], cast1: [142, -36, 324], cast2: [142, -36, 324], cast3: [142, -36, 324] };
+  // Each passenger walks to the door and down the aisle after their own cue.
+  const boarded = { 'bus/in/0': 45, 'bus/in/1': 45, 'bus/in/2': 45, 'bus/in/3': 45 };
+  const before = draw(show as Mission, performance, 'bridge', 45, 45, {}, people, [bus]);
+  assert.equal(before('cast2').pose, 'wait');
+  assert.equal(before('cast3').pose, 'wait');
   for (const act of ['bridge', 'page']) {
-    const get = draw(show as Mission, performance, act, 50, 45, {}, people, [bus]), a = get('cast2'), b = get('cast3');
+    const get = draw(show as Mission, performance, act, 50, 45, act === 'bridge' ? boarded : {}, people, [bus]), a = get('cast2'), b = get('cast3');
     assert.equal(a.pose, 'sitShake'); assert.equal(b.pose, 'sitHold');
     assert.ok(Math.abs(flat(a, b) - 0.46) < 0.02);
     assert.equal(get('cast1').pose, 'sit');
@@ -73,6 +79,29 @@ test('mission 9: Lena and her brother embrace before both of them get into the v
     if (t > 212) { assert.equal(she.pose, 'sit'); assert.equal(he.pose, 'sit'); assert.ok(flat(she, he) > 0.8); }
   }, 1.7);
   assert.ok(held > 45, `held for ${(held / 30).toFixed(1)} s`);
+});
+test('mission 9: from the litter both take their own door, without cutting through the van or jumping onto a seat', () => {
+  const yaw = 0.9, car = { ...van, rotation: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)] };
+  const before: People = { sister: LENA, guard: [98, -23.98, 26] }, inside: People = { sister: [93, -23.6, 22.4], guard: [93.2, -23.6, 22.1] };
+  const doors = new Set<string>();
+  let last: Vec3[] = [];
+  play(15, 199, ['sister', 'guard'], (t) => {
+    doors.clear();
+    return t < 200 ? draw(tower as Mission, topDown, 'last', t, 150, {}, before, [car])
+      : draw(tower as Mission, topDown, 'drive', t, 200, { 'drive/off': 212 }, inside, [car], (id, door) => { if (id === car.id) doors.add(door); });
+  }, (t, pair) => {
+    pair.forEach(({ position: p, pose }, i) => {
+      if (last[i]) assert.ok(Math.hypot(...p.map((x, k) => x - last[i][k])) < 0.15, 'jump at ' + t);
+      const dx = p[0] - car.position[0], dz = p[2] - car.position[2];
+      const x = dx * Math.cos(yaw) - dz * Math.sin(yaw), z = dx * Math.sin(yaw) + dz * Math.cos(yaw);
+      if (Math.abs(x) < 1.08 && Math.abs(z) < 2.8 && pose !== 'sit') {
+        assert.ok(doors.has(i ? 'doorRL' : 'doorFR'), 'closed door at ' + t);
+        assert.ok(Math.abs(z - (i ? 0.86 : -0.08)) < 0.1);
+      }
+      if (t > 211) assert.equal(pose, 'sit');
+    });
+    last = pair.map((n) => n.position);
+  });
 });
 test('mission 9: without him she looks after their man and then gets in, and who joins late sees them sitting', () => {
   play(12, 300, ['sister'], (t) => draw(tower as Mission, topDown, 'drive', t, 300, { 'last/home': 300 }, { sister: [93, -23.6, 22.4] }, [van]), (t, [she]) => { if (t < 302) assert.equal(she.pose, 'mouth'); if (t > 311) assert.equal(she.pose, 'sit'); }, 1.7);
@@ -94,4 +123,14 @@ test('mission 2: if a car has brought her to the table, Rosa takes the two steps
   let held = 0;
   play(20, 20, ['rosa', 'ines'], (t) => draw(toll as Mission, tollRoad, 'batteries', t, 10, { 'ines/home': 20 }, { rosa: [2374.4, -28.1, -363], ines: [2375.8, -28.1, -361.2] }), (_, [r, i]) => { if (r.pose === 'hug') { held++; assert.ok(flat(r, i) < 1.1); } });
   assert.ok(held > 150);
+});
+
+test('mission 8: waiting at a blocked stair does not put any of the four in a bus across the bridge', () => {
+  const bus = { id: 1, kind: 'bus', health: 100, position: [140, -35, 325], rotation: [0, 0, 0, 1], occupants: [] };
+  const people: People = { cast0: [145, -34, 274], cast1: [146, -34, 275], cast2: [146, -34, 277], cast3: [147, -34, 278] };
+  const get = draw(show as Mission, performance, 'bridge', 55, 30, {}, people, [bus]);
+  for (const [id, at] of Object.entries(people)) {
+    assert.deepEqual(get(id).position, at);
+    assert.ok(!get(id).pose?.startsWith('sit'));
+  }
 });

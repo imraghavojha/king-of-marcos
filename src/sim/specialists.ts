@@ -1,3 +1,5 @@
+import { attacksOnFoot } from './front.ts';
+import { THICK } from '../shared/trunks.ts';
 import { strike } from '../shared/movement.ts';
 import type { Game } from './index.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
@@ -243,6 +245,8 @@ export function utility(g: Game, i: number, p: PlayerState, d: number) {
         pos = pick.position;
       if ((x - pos[0]) ** 2 + (z - pos[2]) ** 2 > 3) return true;
       a.loot[i] = WEAPONS.findIndex((id) => id === pick.reward) + 1;
+      if (pick.owner !== undefined) (s.looted ??= {})[b.id[i]] = pick.owner;
+      else if (s.looted) delete s.looted[b.id[i]];
       s.pickups.splice(j, 1);
       a.delay[i] = 18;
     }
@@ -260,7 +264,7 @@ export function utility(g: Game, i: number, p: PlayerState, d: number) {
     return true;
   }
   if (a.delay[i] || a.disabled[i]) return false;
-  if (u === U.pavise && !a.deployed[i] && d < 50) prepare(g, i, 26, A.brace);
+  if (u === U.pavise && !a.deployed[i] && d < 50 && a.coverUntil[i] <= s.time) prepare(g, i, 26, A.brace);
   if (u === U.hornblower && d < 38) prepare(g, i, 54, A.cheer);
   if (u === U.censer && s.smoke.length < 32 && d < 35) prepare(g, i, 22, A.operate);
   if (u === U.falconer && s.birds.length < 16 && d < 55 && !s.birds.some((t) => t.soldier === i + 1))
@@ -295,10 +299,13 @@ export function specialStrike(g: Game, i: number, p: PlayerState, o: Vec3): bool
     dz = a.aimZ[i] - o[2],
     d = Math.max(0.1, Math.sqrt(dx * dx + dz * dz));
   const miss = (q[0] - a.aimX[i]) ** 2 + (q[2] - a.aimZ[i]) ** 2;
-  const clear = !g.world.covered(...o, q[0], q[1] + 1, q[2]);
+  const clear = !g.world.stops(...o, q[0], q[1] + 1, q[2], -1, -1, THICK);
   switch (u) {
     case U.hookman: {
-      if (!clear || miss > 1.7 || p.stance === 'dive' || !rangedHit(g, p)) {
+      // He has to plant his rear foot to haul the rope in. A narrow wall
+      // can clear the throwing hand while leaving that foot in the air.
+      const heel = g.world.groundHeight(v.x[i] - 0.55 * dx / d, v.z[i] - 0.55 * dz / d, v.y[i] + 0.4);
+      if (!clear || v.y[i] - heel > 0.5 || miss > 1.7 || p.stance === 'dive' || !rangedHit(g, p)) {
         counter(s, 'hookEvaded');
         return true;
       }
@@ -356,26 +363,8 @@ export function specialStrike(g: Game, i: number, p: PlayerState, o: Vec3): bool
       else counter(s, 'lookAway');
       break;
     }
-    case U.porter: {
-      if (!v.shield[i]) return false;
-      v.shield[i] = 0;
-      v.flags[i] &= ~1;
-      const t = Math.max(0.4, d / 15);
-      launch(
-        g,
-        'boulder',
-        o,
-        [dx / t, (a.aimY[i] - o[1]) / t + 4.905 * t, dz / t],
-        true,
-        38,
-        9.81,
-        undefined,
-        0,
-        210,
-        v.id[i],
-      );
-      break;
-    }
+    case U.porter:
+      return false;
     case U.looter:
       if (!a.loot[i] || !(g.mission.armedLooters ?? (g.mission.day ?? 0) >= 8)) return false;
       launch(
@@ -431,7 +420,8 @@ export function tactics(g: Game, i: number, p: PlayerState, d: number, out: Stee
   if (team === 1) {
     // They walk, and nothing stops them.
     out.pace *= 0.86;
-  } else if (team === 2) {
+  } else if (team === 2 && !(a.cast[i] && attacksOnFoot(u))) {
+    // A called spear has to cross the skirmish line. Archers and the men still waiting stay back.
     if (d < 7 && u !== U.porter && u !== U.hookman && u !== U.looter) {
       out.x = -nx;
       out.z = -nz;

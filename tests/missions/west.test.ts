@@ -235,14 +235,24 @@ test('it hangs until somebody who is still outside the wall is back on the roof,
   g.runtime.activate(g.mission.props!.findIndex((p) => p.id === 'eye'));
   for (let n = 0; n < 200 && step(g) !== 'tips'; n++) watch(g, 0.1, aboard(0, 12, 0));
   assert.equal(step(g), 'tips');
+  // It does not begin while somebody hangs there (lip-13.test.ts), so he goes over the edge when it is on its way.
+  for (let n = 0; n < 30 && fallen() < 0.3; n++) watch(g, 0.1, aboard(0, 12, 0));
   // He hangs on the edge, two metres below it.
   watch(g, 7.5, edge(11, 0.6, 22.9));
   assert.equal(step(g), 'tips');
   assert.ok(Math.abs(fallen() - 4.8) < 0.1, 'it did not wait: ' + fallen());
-  watch(g, 1);
+  // The broken edge reaches as far as here now: left alone he would go on hanging on it.
+  delete g.s.players[0].stunt;
+  watch(g, 0.2, edge(11, -1.5));
+  const pull = g.world.course!.state.gaze?.pull;
+  assert.ok(pull !== undefined && pull > 0 && pull < 1, 'the view jerks as he comes over the wall');
+  watch(g, 0.8, edge(11, -1.5));
   assert.equal(step(g), 'falls');
+  assert.equal(g.world.course!.state.gaze?.pull, 0, 'the change of step turns him too soon');
   // Its sounds are counted from this step (told.ts), so it may not have waited anywhere else.
   assert.ok(fallen() > 4.7 && fallen() < 5.9, 'it is at ' + fallen());
+  watch(g, 1.2, edge(11, -1.5));
+  assert.equal(g.world.course!.state.gaze?.pull, 1, 'the turn should finish in time to watch the fall');
 });
 test('if nobody dares to cross, the tower does not stand there for ever', () => {
   const g = ready();
@@ -426,6 +436,17 @@ test('up the garage the mark goes before whoever is highest, whatever the first 
   b.position = [...stair[3]]; b.stance = 'downed'; b.health = 0;
   assert.deepEqual(upstairs(c, roof), stair[0]);
 });
+test('nobody can catch the roof through the whole parapet before the bridge strikes', () => {
+  const g = start(), closed = () => g.world.course!.state.shut.includes('lip');
+  for (const act of ['rain', 'queue', 'tower']) {
+    if (act !== 'rain') g.runtime.act({ goto: act });
+    run(g, 0.3, LOOP);
+    assert.ok(closed(), act + ' opened the lip before the impact');
+  }
+  g.s.counters['big/rammed'] = g.s.time;
+  run(g, 0.3, LOOP);
+  assert.equal(closed(), false, 'the broken edge must be catchable');
+});
 test('whoever catches the broken edge is up again after a few seconds, also when nobody gives him a hand', () => {
   const g = start();
   g.runtime.act({ goto: 'out' });
@@ -455,4 +476,43 @@ test('the cover on the roof is where the stage draws it', async () => {
   const { DECK, PARKED, SOLID } = await import('../../src/client/stage/siege/roof.ts'), { COVER } = await import('../../content/missions/13-bus-loop/places.ts');
   const drawn = [...DECK.filter((p) => SOLID[p.kind]).map((p) => [p.kind, p.a, p.o, p.turn]), ...PARKED.map((p) => ['car', p.a, p.o, p.turn])];
   assert.deepEqual(COVER.map(String).sort(), drawn.map(String).sort());
+});
+
+test('the first man on the near ladder climbs it from the drive before crossing the parapet', () => {
+  const g = ready(), a = g.s.army, v = a.view;
+  let id = -1, last = 0, steps = 0, over = false;
+  watch(g, 15);
+  for (let t = 0; t < 16 * 30; t++) {
+    watch(g, 1 / 30);
+    for (let i = 0; i < v.count; i++) {
+      if (a.groups[a.group[i]] !== 'ladder' || (id >= 0 && v.id[i] !== id)) continue;
+      if (id < 0) {
+        id = v.id[i];
+        assert.ok(v.y[i] < 14, `first seen at ${v.y[i]} m`);
+      } else if (a.climb[i] > 7) {
+        assert.ok(v.y[i] >= last && v.y[i] - last < 0.12, `rung at ${last} to ${v.y[i]}`);
+        const [x, , z] = edge(7.5, 2.6 - (v.y[i] - 13.5) * Math.tan(0.194), v.y[i]);
+        assert.ok(Math.hypot(v.x[i] - x, v.z[i] - z) < 0.4, 'left his ladder');
+        assert.ok(v.phase[i] >= 0 && v.phase[i] <= 1);
+        steps++;
+      } else if (!a.climb[i] && v.y[i] > 25) over = true;
+      last = v.y[i];
+    }
+    if (over) break;
+  }
+  assert.ok(over && steps > 120, `over=${over}, steps=${steps}`);
+});
+
+test('a man still halfway up falls with the ladder when it is pushed away', () => {
+  const g = ready(), a = g.s.army, v = a.view;
+  watch(g, 20);
+  const i = Array.from(v.id.subarray(0, v.count)).findIndex((_, i) => a.groups[a.group[i]] === 'ladder' && a.climb[i] > 7);
+  assert.ok(i >= 0);
+  const y = v.y[i];
+  g.runtime.activate(g.mission.props!.findIndex((p) => p.id === 'ladderNear'));
+  watch(g, 1 / 30);
+  assert.equal(a.climb[i], 0);
+  assert.ok(a.thrown[i]);
+  watch(g, 0.6);
+  assert.ok(v.y[i] < y, 'still suspended on the wall');
 });

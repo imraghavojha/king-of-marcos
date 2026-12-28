@@ -5,7 +5,7 @@
 // const props = await installProps(ctx, { arba: panels }); props.update(dt); props.power(small, lamps); props.break(slug, panel); props.show(set, on); props.dispose();
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
-import { nits, surface, markStatic, render } from '../../../../src/client/render/api.ts';
+import { nits, surface, surfaceNoise, markStatic, render } from '../../../../src/client/render/api.ts';
 import { locate, reachOf, seen as visible } from './see.mjs';
 import { fogDepth } from '../../../../src/client/render/fog.ts';
 import { expand512 } from '../../../../src/client/world/terrain/fallback.ts';
@@ -51,7 +51,15 @@ function materials(maps, small, lamps) {
     m.colorNode = Fn(() => {
       if (cut) Discard(a.a.lessThan(0.42));
       const color = base.mul(mix(0.5, 1, open)).toVar();
-      if (!cut) If(painted.and(away.lessThan(16)), () => { color.mulAssign(lived(at.x.mul(0.6), at.y.mul(0.6))); });
+      if (!cut) {
+        const metres = at.mul(0.6).toConst();
+        const width = dFdx(metres.y).abs().add(dFdy(metres.y).abs()).mul(0.5).clamp(0.003, 0.06).toConst();
+        If(painted.and(away.lessThan(16)), () => {
+          const broad = surfaceNoise(metres.mul(0.11)).toConst(), fine = surfaceNoise(metres.mul(0.9)).toConst();
+          const wear = lived(metres.x, metres.y, width, broad, fine);
+          color.mulAssign(mix(TSL.vec3(1), wear, smoothstep(16, 11, away)));
+        });
+      }
       return color.clamp(0.012, 0.86);
     })();
     m.roughnessNode = b.b; m.metalnessNode = metal; m.aoNode = b.a.mul(open);

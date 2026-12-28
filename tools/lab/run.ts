@@ -27,7 +27,7 @@ const HERE = fileURLToPath(new URL('../../', import.meta.url)), PROJECT = proces
 const args = process.argv.slice(2), option = (name: string, or: string) => { const i = args.indexOf(`--${name}`); return i < 0 ? or : args[i + 1]; };
 /** Which commit of build the games of a merge were played on. */
 let played = '';
-const PICTURES = ['film', 'optics', 'moments', 'bodies', 'judge'], TOOLS = [...PICTURES, 'numbers', 'curve', 'armies', 'blocked', 'acts'];
+const PICTURES = ['film', 'optics', 'moments', 'bodies', 'judge'], TOOLS = [...PICTURES, 'numbers', 'curve', 'armies', 'blocked', 'acts', 'contact', 'standing'];
 const NODE = ['--experimental-strip-types', '--no-warnings'], NOT_NOW = 75, SCREEN = PICTURES.includes(args[0]) && !args.includes('--no-film'), LONGEST = 600_000, GRACE = 25_000;
 
 if (args.includes('--detach')) detach();
@@ -73,6 +73,12 @@ async function frozen(): Promise<number> {
       mkdirSync(join(copy, 'tools/city'), { recursive: true }); mkdirSync(join(copy, 'tests'));
       const sync = (...list: string[]) => { const { status, stderr } = spawnSync('rsync', ['-a', ...list], { cwd: HERE, encoding: 'utf8' }); if (status && status !== 24) throw new Error(stderr); };
       sync('src', 'server', 'content', 'package.json', 'index.html', 'vite.config.ts', 'tsconfig.json', `${copy}/`);
+      // Vite resolves the menu's lazy imports even when a film skips the menu.
+      if (SCREEN && existsSync(join(HERE, 'src/client/ui/credits.ts'))) {
+        mkdirSync(join(copy, 'tools/audio'), { recursive: true });
+        sync('CREDITS.md', `${copy}/`);
+        sync('tools/audio/CREDITS.md', `${copy}/tools/audio/`);
+      }
       sync('tools/lab', `${copy}/tools/`);
       sync('--include=*.ts', '--exclude=*', 'tests/missions/', `${copy}/tests/missions/`);
       sync('--include=*.ts', '--exclude=*', 'tests/sim/', `${copy}/tests/sim/`);

@@ -4,11 +4,20 @@ import { frame } from '../../render/uniforms.ts';
 
 // How skin, hair and cloth answer a lamp. Every light of the scene, sun or bulb, goes through `direct`, so a face by a bedside lamp
 // and a face in the sun are the same material.
-const { float, vec3, vec2, mix, max, smoothstep, normalView, normalViewGeometry, positionView, positionViewDirection, diffuseColor, roughness, uv, dFdx, dFdy, negateOnBackSide } = tsl;
+const { float, vec3, vec2, mix, max, smoothstep, normalView, normalViewGeometry, positionView, positionViewDirection, diffuseColor, roughness, uv, dFdx, dFdy, negateOnBackSide, cameraViewMatrix } = tsl;
 interface Reflected { directDiffuse: Node; directSpecular: Node; indirectDiffuse: Node; indirectSpecular: Node }
 interface Lamp { lightDirection: Node; lightColor: Node; reflectedLight: Reflected }
 const Physical = THREE.PhysicalLightingModel as unknown as new () => { direct(lamp: unknown, builder: Node): void; indirect(builder: Node): void };
 const nothing = { addAssign(): void {} };
+
+/** A fire behind him, see embers.ts. `way`: towards it in the world, and in w how far he is only a shape before it. `glow`: what arrives from there. */
+export interface Backlight { way: Node; glow: Node }
+/** The soft light beside the lens and the light of the ground give way, and the outline glows: fibres, hairs and thin edges let through what comes from behind. The lamp's own shadow map cannot say that, there his whole back lies in his own shade. */
+const silhouette = ({ way, glow }: Backlight, builder: Node): void => {
+  const { irradiance, radiance, reflectedLight } = builder.context, keep = way.w.mul(-0.78).add(1).toConst(); irradiance.mulAssign(keep); radiance.mulAssign(keep);
+  const n = normalView, rim = n.dot(positionViewDirection).clamp().oneMinus().pow(3.2), faces = smoothstep(-0.55, 0.35, n.dot(cameraViewMatrix.transformDirection(way.xyz)));
+  reflectedLight.directDiffuse.addAssign(glow.mul(way.w).mul(rim).mul(faces).mul(diffuseColor.rgb.mul(0.5).add(0.16)).div(Math.PI));
+};
 
 /** A narrow highlight on top of the usual one: the film of oil or water over the skin. */
 const gloss = (l: Node, n: Node, rough: Node): Node => {
@@ -23,7 +32,8 @@ const glint = (): { x: Node; y: Node } => { const pixel = max(dFdx(uv()).length(
 export class SkinLight extends Physical {
   private readonly parts: { eye: Node; oral: Node; thin: Node; oil: Node; wet: Node; sight: { x: Node; y: Node } };
   /** eye: 1 on the eyeball. thin: how much light comes through from behind. oil: strength of the second highlight. oral: 1 on teeth and tongue. wet: 1 where a lid meets the ball. sight: the two directions in which the eye's own coordinates grow, across the iris and up. */
-  constructor(parts: { eye: Node; oral: Node; thin: Node; oil: Node; wet: Node; sight: { x: Node; y: Node } }) { super(); this.parts = parts; }
+  private readonly behind: Backlight;
+  constructor(parts: { eye: Node; oral: Node; thin: Node; oil: Node; wet: Node; sight: { x: Node; y: Node } }, behind: Backlight) { super(); this.parts = parts; this.behind = behind; }
   override direct(lamp: Lamp, builder: Node): void {
     const { lightDirection: l, reflectedLight: out } = lamp, { eye, oral, thin, oil, wet, sight } = this.parts, flat = negateOnBackSide(normalViewGeometry);
     // Teeth stand a few millimetres behind the lips, closer than a shadow map can tell. In full sun they were a white line across the face.
@@ -47,7 +57,7 @@ export class SkinLight extends Physical {
     const rim = flat.dot(positionViewDirection).clamp().oneMinus().pow(4); out.directDiffuse.addAssign(lux.mul(rim).mul(broad.add(0.35).clamp()).mul(vec3(0.052, 0.046, 0.042)).mul(eye.oneMinus()).div(Math.PI));
   }
   override indirect(builder: Node): void {
-    super.indirect(builder);
+    silhouette(this.behind, builder); super.indirect(builder);
     // An eye without a light in it is dead. If no lamp gives one, the brightest part of the room does: a soft pane high on the iris, on the side that is turned to the lens.
     const { reflectedLight, irradiance } = builder.context, { eye, oral, sight } = this.parts, seen = vec2(positionViewDirection.dot(sight.x), positionViewDirection.dot(sight.y)).mul(0.45).toConst(), dot_ = glint(), pane = dot_.y.mul(smoothstep(dot_.x.mul(1.6), dot_.x.mul(0.9), uv().sub(seen.mul(float(0.24).div(seen.length().max(1e-4)).min(1)).add(vec2(-0.03, 0.12))).mul(vec2(1.2, 1)).length()));
     // It counts as direct light: the lids darken the eye on the screen and would put it out, and the lamp's own glint dies in their shadow.
@@ -59,29 +69,29 @@ export class SkinLight extends Physical {
 }
 
 export class HairLight extends Physical {
-  private readonly shine: Node; private readonly shift: Node;
+  private readonly shine: Node; private readonly shift: Node; private readonly behind: Backlight;
   /** shine: how open the hair lies here. shift: moves the shine along the strand, another way for every lock, so that it breaks up over them. */
-  constructor(shine: Node, shift: Node) { super(); this.shine = shine; this.shift = shift; }
+  constructor(shine: Node, shift: Node, behind: Backlight) { super(); this.shine = shine; this.shift = shift; this.behind = behind; }
+  override indirect(builder: Node): void { silhouette(this.behind, builder); super.indirect(builder); }
   override direct(lamp: Lamp, builder: Node): void {
     void builder; const { lightDirection: l, lightColor: lux, reflectedLight: out } = lamp, v = positionViewDirection;
     // Along the strand: the way v grows on the card.
     const x = dFdx(positionView), y = dFdy(positionView), a = dFdx(uv()), b = dFdy(uv()), t = y.mul(a.x).sub(x.mul(b.x)).mul(a.x.mul(b.y).sub(a.y.mul(b.x)).sign()).normalize().toConst(), n = normalView;
     const h = l.add(v).normalize(), lobe = (shift: number, power: number): Node => { const c = t.add(n.mul(this.shift.add(shift))).normalize().dot(h); return c.mul(c).oneMinus().max(0).sqrt().pow(power); };
-    const lit = n.dot(l), wrap = lit.add(0.45).div(1.45).clamp(), edge = smoothstep(-0.25, 0.35, lit), behind = v.dot(l).negate().clamp().pow(6).mul(0.9);
+    const lit = n.dot(l), wrap = lit.add(0.45).div(1.45).clamp(), edge = smoothstep(-0.25, 0.35, lit), rim = n.dot(v).clamp().oneMinus(), behind = v.dot(l).negate().clamp().pow(6).mul(0.9).mul(rim.mul(rim)); // Only the outer strands let light through: behind the others is a head.
     out.directDiffuse.addAssign(lux.mul(diffuseColor.rgb).mul(wrap.mul(0.6).add(behind)).div(Math.PI));
     out.directSpecular.addAssign(lux.mul(edge).mul(lobe(-0.10, 18).mul(0.0045).add(vec3(diffuseColor.rgb).mul(1.3).add(0.002).mul(lobe(0.14, 7)).mul(0.05))).mul(this.shine));
   }
 }
 
 export class ClothLight extends Physical {
-  private readonly fuzz: Node;
+  private readonly fuzz: Node; private readonly behind: Backlight;
   /** fuzz: 0 smooth, 1 a brushed jersey whose loose fibres glow at the edge. */
-  constructor(fuzz: Node) { super(); this.fuzz = fuzz; }
+  constructor(fuzz: Node, behind: Backlight) { super(); this.fuzz = fuzz; this.behind = behind; }
+  override indirect(builder: Node): void { silhouette(this.behind, builder); super.indirect(builder); }
   override direct(lamp: Lamp, builder: Node): void {
-    super.direct(lamp, builder); const { lightDirection: l, lightColor: lux, reflectedLight: out } = lamp, n = normalView, lit = n.dot(l), rim = n.dot(positionViewDirection).clamp().oneMinus();
+    const { lightDirection: l, lightColor: lux, reflectedLight: out } = lamp, n = normalView; super.direct(lamp, builder); const lit = n.dot(l), rim = n.dot(positionViewDirection).clamp().oneMinus();
     out.directDiffuse.addAssign(lux.mul(this.fuzz).mul(diffuseColor.rgb.mul(0.8).add(0.012)).mul(rim.pow(3).mul(lit.add(0.4).clamp()).mul(0.9).add(lit.add(0.25).div(1.25).clamp().sub(lit.clamp()).mul(0.6))).div(Math.PI));
-    // Against a fire a man is a dark shape with a thin bright edge: loose fibres at the outline let through what comes from behind him.
-    const against = smoothstep(0.15, 0.9, positionViewDirection.dot(l).negate()); out.directDiffuse.addAssign(lux.mul(rim.pow(3.5)).mul(against).mul(lit.add(0.55).clamp()).mul(0.24).div(Math.PI));
   }
 }
 

@@ -94,6 +94,7 @@ the place of `07`. A patch that is in is deleted here.
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
 |---|---|---|---|---|---|---|
+| `wallCrack` | A crack in plaster: dark, a finger wide at its foot, three that leave it, bare plaster beside it | 0.50 × 2.00 × 0.002 | 118 | standing | grows with `size` | its foot; lies flat, looks towards +z: put it on the wall |
 | `birthdayCake` | Two layers with jam under cream that the ceiling has come down on | 0.36 × 0.13 × 0.36 | 2640 | standing | becomes `birthdayCakeCut` | under its board |
 | `birthdayCakeCut` | One half of it, crumbs, the knife | 0.37 × 0.13 × 0.36 | 1584 | standing |  | the same place and `yaw` |
 | `cakeSlice` | A sixth of it on a paper plate; three make the missing half | 0.18 × 0.13 × 0.18 | 640 | the hand |  | under the plate |
@@ -140,6 +141,9 @@ the place of `07`. A patch that is in is deleted here.
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
 |---|---|---|---|---|---|---|
+| `tinLamp` | Pale corrugated lamp pocket with oxidised seams | 3.51 × 2.92 × 3.51 | 3696 | standing | fixed to the steel box | middle at water level |
+| `tinPrompt` | Blue-green prompter’s pocket with offset laps | 3.51 × 2.92 × 3.51 | 3696 | standing | fixed to the steel box | middle at water level |
+| `tinStage` | Ochre air pocket at the grate with zinc repairs | 3.51 × 2.92 × 3.51 | 3696 | standing | fixed to the steel box | middle at water level |
 | `bellBuoy` | Small steel buoy with a tower, rust and gulls | 1.62 × 2.98 × 1.62 | 3602 | standing | rises and falls | waterline; deck 0.44 m up, pin 2.05 m |
 | `buoyBell` | Its bell with a clapper for a hand | 0.42 × 0.6 × 0.42 | 1324 | standing | swings: `roll` | the pin: `f.at(buoy, 0, 2.05, 0)` |
 | `buoyCoat` | Wet coat round that bell, sleeves knotted; also over a motor | 0.557 × 0.685 × 0.6 | 1948 | standing | swings with it, slides down | the same pin |
@@ -152,6 +156,8 @@ the place of `07`. A patch that is in is deleted here.
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
 |---|---|---|---|---|---|---|
 | `deepBack` | Nine metres of the one in the lake: ribs, torn fin, pale pores | 6.087 × 4.526 × 9 | 3164 | standing | waves: `pitch`; hangs: `pitch` 1.5 | its back 2.1 m above, belly 2.1 m below; a row of them at 5.4 m is one body, `size` with the distance |
+| `longBack` | The same one, as much of it as comes out of the water: one smooth wet back | 2.178 × 3.326 × 12 | 3840 | standing | up, along and under again, `pitch` head first | highest 0.75 m above the origin, a third behind its front (-z); both ends lie under water |
+| `knockedTiles` | Five loose roof tiles over the place where somebody knocks from below | 0.642 × 0.066 × 0.554 | 220 | standing | lift it a hand with every knock | they lie on each other and belong to one roof |
 | `trident` | Three barbs of real iron, gold paint nearly gone | 0.366 × 1.8 × 0.068 | 1192 | the hand | is taken away | its foot; lying: `pitch` π/2 |
 | `heron` | Grey heron, 1.2 m, as it stands all day | 0.22 × 1.206 × 0.656 | 2494 | standing |  | its feet |
 | `heronFlies` | The same in the air, neck drawn in, wings up | 1.84 × 0.427 × 1.361 | 1680 | standing | take turns with the next | body |
@@ -199,12 +205,17 @@ the place of `07`. A patch that is in is deleted here.
 | `roofLightsDead` | The same after the blow: dark, two tubes gone, the wire bent | 2.75 × 0.67 × 0.65 | 3820 | standing | the same | the same |
 | `handRam` | A roof beam with a boot of iron and rope loops for eight hands | 0.524 × 0.368 × 4.546 | 2014 | standing | is carried, falls: `pitch`, `roll` | its middle, the head at −z |
 | `seatShell` | The shell of a seat with its hinge, torn off its bracket | 0.46 × 0.621 × 0.447 | 620 | the hand | flies | its middle |
+| `seatRow` | Three of four seats on their bent rail, with the boards the rail has torn out of the stand | 2.084 × 1.135 × 0.575 | 2688 | standing | flies, lies | the middle of the rail |
+| `boardSkin` | A buckled sheet off the housing of the scoreboard, with a strip of its lamps | 1.6 × 1.356 × 0.308 | 1306 | standing | flies, hangs at the board | its middle, the painted side to +z |
+| `boardRib` | The bent ladder of angle iron behind such a sheet, with torn wires | 0.822 × 2.283 × 0.236 | 1010 | standing | hangs at the board | its middle |
+| `bridgeBit` | A length of the bridge under the roof, its rail folded flat | 2.641 × 0.09 × 3.64 | 976 | standing | falls: `pitch` | the edge between plate and rail |
 | `pitchTorch` | Ash wood with a pitched rag; its flame is `flame` 0.45 up | 0.119 × 0.79 × 0.113 | 224 | the hand | lies: `pitch` 1.5 | where the hand is |
-| `standRails` | All railings of both stands of the hall in one mesh | 52.664 × 8.599 × 35.345 | 3904 | standing | stands still | the middle of the court, hall metres |
-| `campLeft` | Round an aisle of the stands where an army has slept: blankets, straw, seats torn off, pails, sacks, a cloth on the rail. The tunnel is on its −x side | 11.019 × 8.151 × 14.673 | 2753 | standing | stands still | the foot of the aisle, up the stand is +z |
+| `standRails` | All railings of both stands of the hall in one mesh | 52.664 × 8.478 × 35.345 | 3904 | standing | stands still | the middle of the court, hall metres |
+| `campLeft` | Round an aisle of the stands where an army has slept: blankets, straw, seats torn off, pails, sacks, a cloth on the rail. The tunnel is on its −x side | 5.846 × 8.151 × 14.673 | 2753 | standing | stands still | the foot of the aisle, up the stand is +z |
 | `campRight` | The same with the tunnel on its +x side | 10.97 × 8.151 × 14.892 | 2753 | standing | stands still | the same |
 | `campRowsLeft` | What lies on the lower rows between aisle and tunnel | 2.584 × 3.21 × 6.217 | 831 | standing | goes in and out with those rows | the same |
 | `campRowsRight` | The same on the other side | 2.49 × 3.241 × 6.209 | 831 | standing | the same | the same |
+| `campSteps` | A blanket caught on the wooden steps under the broken seats | 1.012 × 1.260 × 2.269 | 480 | standing | moves with the steps | west tunnel, south side |
 
 ### Mission 6, the long evening
 
@@ -226,6 +237,7 @@ the place of `07`. A patch that is in is deleted here.
 | `takenPhone` | Somebody's telephone, cracked, dark | 0.081 × 0.013 × 0.159 | 236 | the hand |  | lies, its face up |
 | `takenPhoneLit` | The same while somebody calls | 0.081 × 0.013 × 0.159 | 248 | the hand | hums: `yaw` | the same |
 | `oxHorn` | An ox horn with two bands and a strap | 0.467 × 0.431 × 0.118 | 1246 | the hand | `pitch` | the nail it hangs on, 0.43 m hang down |
+| `hungHorn` | The same horn on the peg of the yard stake | 0.467 × 0.431 × 0.118 | 1246 | standing | taken off the peg | foot of the stake |
 | `bannerRoll` | A painted sheet, rolled and tied twice | 1.524 × 0.127 × 0.193 | 1560 | standing |  | lies along x |
 | `ringCase` | A small open box, and what was meant for half-time | 0.054 × 0.076 × 0.086 | 528 | the hand |  | where it stands |
 | `roofHorn` | Sheet metal horn with its driver behind it | 0.638 × 0.638 × 0.863 | 2244 | standing | shakes | where it is bolted on; mouth −z |
@@ -250,6 +262,8 @@ the place of `07`. A patch that is in is deleted here.
 | `letterPage` | A letter on the back of a menu, with a stub of pencil | 0.216 × 0.008 × 0.279 | 382 | the hand |  | lying, upper edge towards -z |
 | `looseCoat` | A coat over shoulders, on a rack or over something; sleeves empty | 0.694 × 0.887 × 0.364 | 1872 | standing |  | between the shoulders, 1.4 m up; open towards -z |
 | `coatHeap` | A coat somebody has dropped | 0.826 × 0.205 × 0.544 | 1392 | standing |  | ground |
+| `brotherCoat` | The violet coat of the brother, over shoulders, on a rack or over something; sleeves empty | 0.694 × 0.887 × 0.364 | 1872 | standing |  | between the shoulders, 1.4 m up; open towards -z |
+| `brotherHeap` | The violet coat, dropped | 0.826 × 0.205 × 0.544 | 1392 | standing |  | ground |
 | `groundBlanket` | Striped blanket, 1.5 by 1.05 m, just left | 1.5 × 0.07 × 1.06 | 2234 | standing |  | ground |
 | `soupPot` | The pot of `stewPot` without stand and fire | 0.55 × 0.357 × 0.437 | 1692 | standing |  | foot; for a cart or a stove |
 | `soupPotEmpty` | The same with nothing in it | 0.55 × 0.325 × 0.424 | 868 | standing | falls: `roll` | foot |
@@ -305,6 +319,7 @@ the place of `07`. A patch that is in is deleted here.
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
 |---|---|---|---|---|---|---|
+| `elmStump` | What an axe leaves of a young elm: roots, a cut in two steps, splinters, chips | 0.658 × 0.4 × 0.692 | 649 | standing |  | ground |
 | `formPlane` | A form folded into a plane, the stamp still on its wing | 0.192 × 0.05 × 0.296 | 724 | the hand | flies: `yaw`, `pitch` | where a hand holds it; nose towards -z |
 | `hardHat` | A yellow hard hat, scuffed, straps inside | 0.217 × 0.159 × 0.304 | 1210 | the hand | worn, falls | its rim; brim towards -z |
 | `hardHatWhite` | A white one, of him who gave the orders | 0.217 × 0.159 × 0.304 | 1210 | the hand |  | as above |
@@ -359,6 +374,11 @@ the place of `07`. A patch that is in is deleted here.
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
 |---|---|---|---|---|---|---|
+| `fireJar` | A clay jar from a kitchen, a rag in its neck | 0.16 × 0.291 × 0.168 | 232 | the hand | lit and thrown: `yaw`, `pitch` | its middle; the rag is up |
+| `wallStake` | One of the logs of our wall, torn off above the ground | 0.26 × 0.326 × 3.413 | 640 | standing | flies: `yaw`, `pitch`, `roll` | its middle; point towards +z |
+| `wallStakeHalf` | The upper half of one | 0.267 × 0.332 × 1.917 | 640 | standing | flies | as above |
+| `gateBoard` | A board out of the gate, a piece of its iron band on it | 0.25 × 0.066 × 2.102 | 760 | standing | flies | its middle, along z |
+| `gateSplinter` | The same, burned at one end, as long as an arm | 0.134 × 0.048 × 1.302 | 444 | the hand | flies | as above |
 | `soleIron` | A flat iron as old as she is, a rag round its handle | 0.1 × 0.123 × 0.161 | 428 | the hand | to and fro; carried | its sole; point towards -z |
 | `ironBoard` | An ironing board on crossed legs, one brown mark on it | 1.398 × 0.817 × 0.45 | 1428 | standing |  | ground; top at 0.815, nose at -x |
 | `whiteShirt` | A white shirt in two hands | 0.564 × 0.781 × 0.083 | 1258 | standing | carried | its shoulders; front towards -z |
@@ -390,6 +410,7 @@ the place of `07`. A patch that is in is deleted here.
 | `babyMonitor` | The receiver, five dark slots | 0.242 × 0.349 × 0.085 | 756 | standing |  | its foot; front towards -z; slots 0.17 up, 0.04 apart, first at x -0.08 |
 | `monitorBar` | A bar that is lit, green | 0.018 × 0.034 × 0.005 | 56 | the hand | comes and goes | its middle; put it at z -0.021 of the monitor |
 | `monitorBarHigh` | The same, amber, for the last two | 0.018 × 0.034 × 0.005 | 56 | the hand |  | as above |
+| `roofBeacon` | The flashing lamp on the roof of the maintenance truck: rubber foot, amber hood with ribs | 0.2 × 0.19 × 0.2 | 400 | its foot |  | mission 1 |
 | `iceMachine` | The ice machine of a house like this | 0.724 × 1.825 × 0.68 | 1548 | standing |  | ground; front towards **+z**; chute at 0.98, grate at 0.3 |
 | `iceCube` | One piece of ice | 0.028 × 0.026 × 0.028 | 51 | the hand | falls, lies about | its middle |
 | `starPole` | A star of tent poles and tin on a pipe | 0.704 × 4.79 × 0.53 | 858 | standing |  | ground; the star's middle at 4.42 |
@@ -405,6 +426,7 @@ the place of `07`. A patch that is in is deleted here.
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
 |---|---|---|---|---|---|---|
+| `runningBoard` | Steel step on two arms, folds up against the bed | 0.47 × 0.37 × 1.11 | 1836 | standing | follows the pickup | origin on the tread, +x outwards |
 | `parkingMeter` | A parking meter with a wreath round its pipe | 0.29 × 1.452 × 0.283 | 1266 | standing | shakes: `roll` | ground; front towards -z |
 | `meterHandle` | Its handle | 0.066 × 0.025 × 0.049 | 136 | the hand | `roll` | its axle: 1.17 up, 0.07 in front of the meter's middle |
 | `meterFlag` | The red flag behind the glass, on both sides | 0.091 × 0.046 × 0.124 | 28 | the hand | put or not | the place of the meter |
@@ -428,6 +450,7 @@ the place of `07`. A patch that is in is deleted here.
 |---|---|---|---|---|---|---|
 | `soupCart` | A steel kitchen cart with a bar at each end | 0.584 × 0.792 × 1.037 | 1936 | standing | rolls, falls: `roll` | ground; platform at 0.42, bars at 0.88 |
 | `cartAxle` | Two of its wheels | 0.46 × 0.239 × 0.239 | 1172 | the hand | `pitch` | the axle, at z ±0.3, 0.12 up |
+| `bayTube` | A strip lamp: a tin trough and one glass tube, dark at its ends | 1.3 × 0.096 × 0.11 | 212 | the hand |  | the ceiling, along x; its light comes from the mission |
 | `potLid` | The lid of `soupPot`, dented | 0.471 × 0.082 × 0.468 | 788 | the hand | comes off | its rim |
 | `alarmPan` | A saucepan turned over, a spoon | 0.422 × 0.153 × 0.227 | 506 | the hand | rings: `roll` | its rim; handle towards +x |
 | `crossingPost` | A post with a button for people on foot | 0.27 × 2.771 × 0.263 | 667 | standing |  | ground; button at 1.05 towards -z |

@@ -22,6 +22,7 @@ export class Lens {
   private was: Vec3 | null = null;
   private turned: [number, number] = [0, 0];
   private readonly world: World;
+  /** The step that is drawn, for whoever wants the lens to know what comes down. */ tick = -1;
   constructor(world: World) { this.world = world; }
   /** After each step. `look` is where the player means to look. Two pictures for a step, as on a screen. */
   step(s: Snapshot, p: PlayerState, look: readonly [number, number], events: readonly SimEvent[] = [], guide: ChaseCamera['guide'] = null): Eye {
@@ -41,7 +42,8 @@ export class Lens {
     const car = p.vehicle === null ? null : s.vehicles.find((v) => v.id === p.vehicle)?.kind;
     for (const k of jump || !this.was ? [1] : [0.5, 1]) {
       camera.yaw = a + Math.atan2(Math.sin(look[0] - a), Math.cos(look[0] - a)) * k; camera.pitch = b + (look[1] - b) * k;
-      camera.update(1 / 60, p, p.position.map((v, i) => (jump ? v : from[i] + (v - from[i]) * k)) as Vec3, this.world, glass, car);
+      const at = p.position.map((v, i) => (jump ? v : from[i] + (v - from[i]) * k)) as Vec3; if (this.tick >= 0) camera.strikes(this.world.course, this.tick - 1 + k, at, 1 / 60);
+      camera.update(1 / 60, p, at, this.world, glass, car);
     }
     this.was = [...p.position]; this.turned = [look[0], look[1]];
     return { at: [...camera.position], yaw: this.shown[0], pitch: this.shown[1], fov: (this.fov * Math.PI) / 180 };
@@ -77,7 +79,7 @@ const into = (o: Vec3, d: Vec3, low: Vec3, high: Vec3) => { let a = 0, b = Infin
  * Metres to the boards of an engine, or Infinity. To the simulation they are soldiers, and the wreck of a siege tower is a dead one: no ray of the world meets them, and in the
  * breach of mission 16 two walls of planks as high as a house stood before a tower that counted as seen. The engine that is the thing itself, `m`, hides nothing.
  */
-function boards(army: Army | undefined, o: Vec3, d: Vec3, limit: number, m: Matter): number {
+export function boards(army: Army | undefined, o: Vec3, d: Vec3, limit: number, m: Matter): number {
   let best = Infinity;
   if (army?.engine) for (let i = 0; i < army.count; i++) {
     const kind = army.engine[i], x = o[0] - army.x[i], y = o[1] - army.y[i], z = o[2] - army.z[i];
@@ -94,7 +96,7 @@ const ACROSS = 9, DOWN = 5, /** Of all rays. */ ONE = 0.85, /** Metres. */ PRESS
  * Is the whole picture one surface? Nearly every ray of it meets the same side of the thing, or whatever stands within two metres of the lens. A wall of planks from edge to edge
  * is nothing one has seen, even if it is the very tower. The ground he stands on is no such surface.
  */
-function oneSurface(world: World, eye: Eye, player: PlayerState, m: Matter, army?: Army): boolean {
+export function oneSurface(world: World, eye: Eye, player: PlayerState, m: Matter, army?: Army): boolean {
   const f = direction(eye.yaw, eye.pitch), right: Vec3 = [Math.cos(eye.yaw), 0, -Math.sin(eye.yaw)], up: Vec3 = [right[1] * f[2] - right[2] * f[1], right[2] * f[0] - right[0] * f[2], right[0] * f[1] - right[1] * f[0]], t = Math.tan(eye.fov / 2), from = local(m, eye.at), within = from.every((v, k) => Math.abs(v) <= m.half[k]);
   const sides = new Map<number, number>(); let close = 0;
   for (let i = 0; i < ACROSS; i++) for (let k = 0; k < DOWN; k++) {
@@ -224,12 +226,13 @@ export class Audience {
   private places: Vec3[] = [];
   private open = new Map<string, Seen & { bad: number; row: number }>();
   readonly eyes: Eye[] = [];
+  /** The mission has a lens of its own in its big moment, see OWN in core/strikes.ts. */ own = false;
   private readonly world: World;
   constructor(world: World) { this.world = world; }
   /** `looks`: where each player means to look. `tick` is the step of the recording. */
   after(tick: number, s: Snapshot, events: readonly SimEvent[], looks: readonly (readonly [number, number])[], matters: readonly Matter[], guide: ChaseCamera['guide'] = null, /** The people of the mission's stage script. */ frame: Frame | null = null) {
     const paces = s.players.map((p, i) => { const was = this.places[i] ?? p.position, far = Math.hypot(...p.position.map((v, k) => v - was[k])); this.places[i] = [...p.position]; return far * 30; });
-    s.players.forEach((p, i) => { this.eyes[i] = (this.lenses[i] ??= new Lens(this.world)).step(s, p, looks[i], events, guide); });
+    s.players.forEach((p, i) => { const l = (this.lenses[i] ??= new Lens(this.world)); l.tick = tick; l.camera.own = this.own; this.eyes[i] = l.step(s, p, looks[i], events, guide); });
     const now = new Set<string>(), { world } = this, look = tick % EVERY === 0 && matters.length > 0, people = look ? s.players.map((p) => bodies(s, p, frame, (x, z, y) => world.groundHeight(x, z, y))) : [];
     for (const m of matters) s.players.forEach((p, i) => {
       const key = `${m.step} ${i}`, sent: Vec3[] = [], view = sight(world, this.eyes[i], p, m, sent, s.soldiers);

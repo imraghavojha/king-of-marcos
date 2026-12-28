@@ -9,6 +9,7 @@ import { ANIMS } from '../../src/shared/constants.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { Game } from '../../src/sim/index.ts';
 import type { Mission } from '../../src/sim/mission.ts';
+import { guardOf } from '../../src/sim/pressure.ts';
 
 // Ten small things that go on in the library whether anybody comes or not (docs/LIFE.md), in the real house.
 const M = mission as unknown as Mission, built = { skip: !existsSync('assets/built/' + INDEX_PATH) };
@@ -362,6 +363,17 @@ test('chess, spoiled: he runs for the rope like anybody else', built, () => {
   assert.ok(t.until(() => alarmed(t.g.runtime), 60));
 });
 
+test('the blind man lifts his staff at nobody who has only just got up, and at everybody else', built, () => {
+  const t = house(), { g } = t;
+  t.wait(1);
+  const him = () => { const i = t.v.id.indexOf(g.runtime.boss('archivist')!.id); return [t.v.x[i] + 1.2, t.v.y[i], t.v.z[i]] as Vec3; };
+  // Beside him, running on the spot, in the two seconds after getting up (players.ts).
+  guardOf(g, t.p).helps = g.s.time + 60;
+  for (let k = 0; k < 58; k++) { t.put(him(), false, true); t.step(); }
+  assert.equal(t.count('blind/lifts'), 0, 'at once again');
+  for (let k = 0; k < 40 && !t.count('blind/lifts'); k++) { t.put(him(), false, true); t.step(); }
+  assert.equal(t.count('blind/lifts'), 1, 'and then he hears him');
+});
 test('tally: he holds up his hand while the blind man is near the door above, and waves when he is not', built, () => {
   const t = house(), { g } = t;
   let wrong = 0;

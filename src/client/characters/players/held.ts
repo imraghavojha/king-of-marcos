@@ -17,6 +17,20 @@ const SHAPES: Record<Junk, () => THREE.BufferGeometry> = {
 const shapes = new Map<Junk, THREE.BufferGeometry>(); let glass: THREE.Material | null = null, dull: THREE.Material | null = null;
 const q = new Float32Array(4), v = new Float32Array(3), UPRIGHT = [0, 1, 0], FRONT = [0, 0, -1], hand = new THREE.Quaternion(), belt = new THREE.Quaternion(), at = new THREE.Vector3(), hip = new THREE.Vector3(), HANG = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12, 0, 0.1));
 
+// The first pickup used to compile its material on the frame in which
+// the hand closed. Prepare the same shapes and materials under the title.
+export function heldMesh(what: Junk): THREE.Mesh {
+  let g = shapes.get(what);
+  if (!g) shapes.set(what, g = SHAPES[what]());
+  const material = what === 'brick'
+    ? dull ??= new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.85 })
+    : glass ??= new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.12 });
+  const mesh = new THREE.Mesh(g, material);
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.name = `held ${what}`;
+  return mesh;
+}
+
 export class Held {
   private mesh: THREE.Mesh | null = null; private what: Junk | null = null;
   /** Puts the thing where the pose has the hand, in the body's own frame. */
@@ -24,8 +38,8 @@ export class Held {
     if (what !== this.what) {
       this.what = what; if (this.mesh) { group.remove(this.mesh); this.mesh = null; }
       if (what) {
-        glass ??= new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.12 }); dull ??= new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.85 }); let g = shapes.get(what); if (!g) shapes.set(what, g = SHAPES[what]());
-        this.mesh = new THREE.Mesh(g, what === 'brick' ? dull : glass); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.name = `held ${what}`; group.add(this.mesh);
+        this.mesh = heldMesh(what);
+        group.add(this.mesh);
       }
     }
     if (!this.mesh) return;

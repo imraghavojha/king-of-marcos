@@ -1,9 +1,11 @@
 import * as THREE from 'three/webgpu';
 import type { TierName } from '../../../shared/types.ts';
 import { environment, moving, render, skyOpen, surface } from '../../render/api.ts';
+import { frame } from '../../render/uniforms.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
 import { BONES, type ArmyData } from './data.ts';
 import { LID_REACH } from './flesh.ts';
+import { RESTING } from './incline.ts';
 import { DRESS_WORDS, PartFlag } from './outfit.ts';
 
 const {
@@ -341,6 +343,13 @@ export function armyMaterial(
       const q = vec4(p, 1),
         world = vec3(dot(x, q), dot(y, q), dot(z, q)).toVar();
 
+      // A hem or a strapped pack can hang through a thin slab even
+      // with every joint above it. Loose kit has its own support plane.
+      If(about.bitAnd(uint(RESTING)).notEqual(uint(0)).and(worn.bitAnd(uint(PartFlag.held | PartFlag.shield)).equal(uint(0))), () => {
+        const plane = (i: number) => tsl.uintBitsToFloat(dress.element(at.add(uint(i))));
+        const floor = world.x.mul(plane(29)).add(world.z.mul(plane(30))).add(plane(31));
+        world.y.assign(world.y.max(floor.sub(0.01)));
+      });
       const normal = vec3(dot(x.xyz, n), dot(y.xyz, n), dot(z.xyz, n)).normalize().toVar();
       if (full) {
         const delta = p.sub(bind);
@@ -918,6 +927,11 @@ export function armyMaterial(
             // The picture once more, very coarse, says how near the border of the cap is. There the hairs get fewer one by one.
             const inside = texture(hair, vUv).level(5).g.toVar();
             covered.mulAssign(smoothstep(single.mul(0.42).add(0.45), single.mul(0.42).add(0.6), inside.add(scatter.mul(0.12))));
+          }).ElseIf(word(about, 23, 2).equal(uint(3)), () => {
+            // A tonsure is a ring from temple to temple. In front its locks hung over a bare forehead as black flakes: there they end, one hair after the other,
+            // and every lock runs out into single hairs instead of ending in a rag.
+            const round = bind.x.abs().atan(bind.z.add(0.05).negate());
+            covered.mulAssign(smoothstep(0.95, 1.35, round.add(single.sub(0.5).mul(0.5))).mul(smoothstep(1, 0.45, vUv.y.sub(0.63).div(0.36).sub(single.mul(0.35)))));
           });
           // Its border is scattered over the points of the screen, or a beard is a bundle of black straps.
           if (tier !== 'low') covered.assign(covered.add(scatter.mul(select(jaw, 0.6, 0.42)).mul(smoothstep(0.05, 0.3, covered)).mul(smoothstep(4, 2, positionView.z.abs()))));
@@ -1400,6 +1414,14 @@ export function armyMaterial(
       rough.assign(r.clamp(0.06, 1));
       metal.assign(metalness.clamp());
       occlusion.assign(ao);
+      // Beyond the soft light beside the lens a man at night was a black shape before black ground, and one shot at nobody. The sky behind
+      // him draws his edge, thin and cool. It follows the exposure, so it is always the same small part of the picture, and by day there is none.
+      const away = positionView.z.negate().toVar(), dusk = smoothstep(0.42, 0.62, environment.fill).toVar();
+      If(dusk.greaterThan(0.01).and(away.greaterThan(5)).and(away.lessThan(90)), () => {
+        const line = bump.dot(tsl.cameraPosition.sub(positionWorld).normalize()).clamp().oneMinus().toVar();
+        light.addAssign(base.mul(0.75).add(0.07).mul(vec3(0.8, 0.95, 1.15)).mul(line.mul(line)).mul(smoothstep(-0.5, 0.2, bump.y).mul(smoothstep(0.45, 0.95, bump.y).mul(-0.85).add(1)))
+          .mul(ao).mul(smoothstep(5, 13, away)).mul(smoothstep(90, 50, away)).mul(dusk).mul(1.5).div(frame.exposure));
+      });
       glow.assign(light);
       cover.assign(covered);
       return vec4(base.clamp(0.002, 0.95), covered);

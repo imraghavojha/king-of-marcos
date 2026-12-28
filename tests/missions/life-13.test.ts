@@ -48,9 +48,20 @@ const where = (g: G, i: number): Vec3 => { const v = g.s.army.view; return [v.x[
 const up = (g: G, group: string) => men(g, group).filter((i) => !g.s.army.view.pose[i]).length;
 const prop = (g: G, id: string) => g.s.props.find((p) => p.id === id)!;
 /** With the button held, as a player does it, not by calling the prop. */
-const use = (g: G, id: string, from: Vec3 = prop(g, id).position) => (run(g, 0.1, { at: from }), run(g, 2, { at: [from[0], prop(g, id).position[1], from[2]], buttons: Button.use }));
+const use = (g: G, id: string, from: Vec3 = prop(g, id).position, each?: How['each']) => (run(g, 0.1, { at: from }), run(g, 2, { at: [from[0], prop(g, id).position[1], from[2]], buttons: Button.use, each }));
 /** What has been left within two metres of a place. */
 const gifts = (g: G, at: Vec3) => g.s.pickups.filter((p) => flat(p.position, at) < 2 && Math.abs(p.position[1] - at[1]) < 1.8).length;
+/** Count it on the handover tick. Standing beside it collects it on the next step. */
+function takeAmmo(g: G, id: string, from: Vec3, at: Vec3, phase: string) {
+  let received = 0;
+  const phases = use(g, id, from, (events) => {
+    if (events.some((e) => e.type === 'mission' && e.phase === phase)) assert.equal(gifts(g, at), 1);
+    received += events.filter((e) => e.type === 'supply' && e.player === 0 && e.reward === 'ammo' && e.amount > 0).length;
+  });
+  assert.ok(phases.includes(phase));
+  assert.equal(received, 1);
+  assert.equal(gifts(g, at), 0);
+}
 const shoot = (g: G, at: Vec3, seconds = 1, look: Vec3 = [at[0] + 1, at[1] + 30, at[2]]) => run(g, seconds, { at, look, buttons: Button.fire });
 /** So many groups stand in the line already. */
 const line = (g: G, n: number) => { for (const id of ids.slice(0, n)) { g.s.counters['go/' + id] = 1; g.s.counters['way/' + id] = 1e4; } };
@@ -102,8 +113,7 @@ test('1 count: used, he hands over what he shot with, and from then on the numbe
   const g = start();
   line(g, 1);
   run(g, 14, { at: AWAY });
-  assert.ok(use(g, 'nineteenth', [LAST[0] + 1, 0, LAST[2]]).includes('count/handed'));
-  assert.equal(gifts(g, LAST), 1);
+  takeAmmo(g, 'nineteenth', [LAST[0] + 1, 0, LAST[2]], LAST, 'count/handed');
   assert.ok(run(g, 70, { at: AWAY }).includes('count/right'));
   // He gets in with the others.
   g.runtime.act({ goto: 'out' });
@@ -353,8 +363,7 @@ test('9 luggage: eleven, then two; the last can be opened, and a shot makes them
   const g = start();
   for (const at of CASES) assert.ok(!g.world.blocked(at[0], at[1] + 0.1, at[2], 0.2, 0.6), `${at}`);
   assert.ok(!run(g, 20, { at: [CASES[5][0] - 1, 14.27, CASES[5][2] - 1] }).some((p) => p.startsWith('cases/')));
-  assert.ok(use(g, 'case', [CASES[10][0] - 0.8, 0, CASES[10][2] - 0.4]).includes('cases/open'));
-  assert.equal(gifts(g, CASES[10]), 1);
+  takeAmmo(g, 'case', [CASES[10][0] - 0.8, 0, CASES[10][2] - 0.4], CASES[10], 'cases/open');
   g.s.counters['go/ballroom'] = 1;
   assert.ok(run(g, 14, { at: AWAY }).includes('cases/taken'));
   const h = start();

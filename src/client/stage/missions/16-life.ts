@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { BENCH, BOARD, BREAD, CORNER, COUNTER, DESK, EMBERS, FOUND, FREE, GAME, goesOn, HINT, LINE, LOOKOUT, MOVES, PHONES, PUPILS, SIDES, SLATE, STOOL, SWORDS, TABLE, turn, type Id } from '../../../../content/missions/16-first-day/life.ts';
+import { BENCH, BOARD, BREAD, CORNER, COUNTER, DESK, EMBERS, FOUND, FREE, GAME, goesOn, HINT, LINE, LOOKOUT, MOVES, PHONES, PUPILS, ROUND, SIDES, SLATE, STOOL, SWORDS, TABLE, turn, type Id } from '../../../../content/missions/16-first-day/life.ts';
 import { clamp, face, mix, type Frame } from '../score.ts';
 
 // What the ten small situations of the last mission look like (content/missions/16-first-day/life.ts). Soldiers are drawn by the army,
@@ -13,6 +13,18 @@ const flicker = (t: number, k = 0) => 0.86 + 0.09 * Math.sin(t * 11 + k * 3) + 0
 const near = (f: Frame, at: Vec3, metres: number) => f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < metres);
 /** From one place to another and where he is after so many seconds. */
 const step = (a: Vec3, b: Vec3, t: number, pace = 1.4): [at: Vec3, there: boolean] => { const k = clamp((t * pace) / Math.hypot(a[0] - b[0], a[2] - b[2])); return [mix(a, b, k), k === 1]; };
+/** Where each of them was in the last picture, for one run of the mission. */
+const spots = new WeakMap<object, Map<string, { tick: number; at: Vec3 }>>();
+/** He is wanted somewhere else all at once: a noise, a hand that helps. He goes there and is not suddenly there. Returns where he is by now, and from where he comes while he is on his way. */
+function goes(f: Frame, key: string, to: Vec3, pace = 3): [at: Vec3, from?: Vec3] {
+  let all = spots.get(f.cues); if (!all) spots.set(f.cues, (all = new Map()));
+  const last = all.get(key), ticks = last ? f.s.tick - last.tick : 0;
+  // Nobody has looked for a while: he is there by now.
+  if (!last || ticks < 0 || ticks > 90) { all.set(key, { tick: f.s.tick, at: to }); return [to]; }
+  const far = Math.hypot(to[0] - last.at[0], to[2] - last.at[2]), most = (pace / 30) * ticks, at = far <= Math.max(most, 0.001) ? to : mix(last.at, to, most / far);
+  all.set(key, { tick: f.s.tick, at });
+  return far > most + 0.05 ? [at, last.at] : [at];
+}
 /** What came over the wall sends everybody down, as it does the friends at the steps. */
 const low = (f: Frame) => f.recent('quad/rise', 14) && !f.recent('quad/rise', 4);
 
@@ -27,7 +39,11 @@ function shirts(f: Frame) {
   else if (t < 9) { const [p, there] = step(stand, fire, t); at = p; pose = there ? 'tend' : 'walk'; to = there ? face(fire, EMBERS) : face(stand, fire); }
   else if (t < 14) { const [p, there] = step(fire, stand, t - 9); at = p; pose = there ? 'work' : 'walk'; to = there ? yaw : face(fire, stand); }
   else if (t < 28) irons = true;
+  // And back to the board before the next round begins.
+  else if (t > ROUND.shirts - 2.6) { [at] = step(hangs, stand, t - ROUND.shirts + 2.6); pose = 'walk'; to = face(hangs, stand); }
   else { const [p, there] = step(stand, hangs, t - 28); at = p; pose = there ? 'work' : 'walk'; to = there ? face(hangs, LINE) : face(stand, hangs); holds = true; }
+  const [really, from] = goes(f, 'she', at); at = really;
+  if (from) { pose = 'walk'; to = face(from, at); irons = false; }
   f.actor('life/shirts/she', 'janitor', at, pose, to, { ground: true });
   f.put('life/shirts/table', 'ironBoard', f.at(BOARD, 0, 0.011), { yaw });
   // The iron is as old as she is. It gets its heat from the soup.
@@ -64,10 +80,15 @@ function laces(f: Frame) {
   } else if (t < 9) { [at] = step(way, turnAt, t, 1.25); yaw = face(way, turnAt); pose = 'walk'; open = t > 6; }
   else if (t < 11) { at = step(way, turnAt, 9, 1.25)[0]; yaw = face(way, turnAt); pose = 'wait'; open = true; }
   else if (t < 20) { at = step(step(way, turnAt, 9, 1.25)[0], way, t - 11, 1.3)[0]; yaw = face(turnAt, way); pose = 'limp'; open = true; }
+  // The alarm can sound at the far end of a lap. Come back to the
+  // bench on foot, and only sit or fall once there.
+  const [boy, back] = goes(f, 'laces/boy', at, 3.5);
+  at = boy;
+  if (back) { pose = 'run'; yaw = face(back, at); }
   f.actor('life/laces/boy', 'courier', at, pose, yaw, { ground: true });
   // `neighbour` is who says the line, and lines.ts looks for the voice under that name.
-  const master = kneels ? (fell ? f.at(BENCH, 1.3, 0, -2) : knee) : f.at(BENCH, 1.5, 0, 0.2);
-  f.actor('neighbour', 'neighbour', master, kneels ? 'tend' : used && done < 12 ? 'wave' : low(f) ? 'hide' : pose === 'walk' && t > 6 ? 'point' : 'wait', kneels ? Math.PI : face(master, at), { ground: true });
+  const [master, walking] = goes(f, 'laces/master', kneels ? (fell ? f.at(BENCH, 1.3, 0, -2) : knee) : f.at(BENCH, -1.3, 0, -0.95), 1.8);
+  f.actor('neighbour', 'neighbour', master, walking ? 'walk' : kneels ? 'tend' : used && done < 12 ? 'wave' : low(f) ? 'hide' : pose === 'walk' && t > 6 ? 'point' : 'wait', walking ? face(walking, master) : kneels ? Math.PI : face(master, at), { ground: true });
   if (open || kneels) f.put('life/laces/lace', 'looseLace', f.at(at, 0.1, 0.02, fell ? 0.5 : -0.1, yaw), { yaw: yaw + 0.5 });
   f.put('life/laces/bench', 'slatBench', f.at(BENCH, 0, 0.011, 0.1), {});
   // What they came in, side by side. Nobody has asked for it back.
@@ -87,8 +108,8 @@ function english(f: Frame) {
   if (t > 9 && t < 15 && !gone && !has(f, 'english', 'spoiled')) f.put('life/english/reads', 'leaf', f.at(DESK, 0, 1.12, -0.75), { pitch: 1.1 });
   // Outside the south door stands a lamp, and what one leaves there before one goes in. By now that is known here.
   const door: Vec3 = [-303.3, -7.3, 2.9];
-  f.lamp('life/english/door', door, true, 120);
-  for (let i = 0; i < 3; i++) f.put('life/english/left' + i, i === 1 ? 'shield' : 'helmet', f.at(door, 0.5 + 0.42 * i, i === 1 ? 0.35 : 0.02, -0.1), { yaw: i * 1.7, pitch: i === 1 ? 1.2 : 0, ground: i !== 1 });
+  f.lamp('life/english/door', f.at(door, 0, -0.055), true, 120);
+  for (let i = 0; i < 3; i++) f.put('life/english/left' + i, i === 1 ? 'shield' : 'helmet', f.at(door, 0.5 + 0.42 * i, i === 1 ? 0.01 : 0.02, -0.1), { yaw: i * 1.7, pitch: i === 1 ? 1.2 : 0, ground: i !== 1 });
   if (gone) f.put('life/english/helmet', 'helmet', f.at(DESK, 0.05, 0.77, 0.45), { yaw: 0.6 });
 }
 
@@ -123,7 +144,7 @@ function lesson(f: Frame) {
   const [t, n] = now(f, 'lesson'), over = has(f, 'lesson', 'spoiled'), end = has(f, 'lesson', 'ends');
   // A door out of Comal for a blackboard, chairs out of Flowers, and sandbags where one would expect them.
   f.put('life/lesson/slate', 'doorSlate', f.at(SLATE, 0.09, 0.115, -0.48), { yaw: -Math.PI / 2 });
-  f.put('life/lesson/prop', 'plank', f.at(SLATE, 0.5, 0.5), { yaw: Math.PI / 2, pitch: 0.9, size: 0.6 });
+  f.put('life/lesson/prop', 'plank', f.at(SLATE, 0.5, 0.98), { yaw: Math.PI / 2, pitch: 0.9, size: 0.6 });
   // Broken off, half a sign stays there for good. A lesson that ended leaves all of it.
   chalk(f, 'life/lesson/hers', end ? 9 : over ? 4 : Math.floor(clamp(t / 13) * 9), 0);
   if (end || (!over && t > 20)) chalk(f, 'life/lesson/his', end ? 9 : Math.floor(clamp((t - 21) / 11) * (6 + (n % 4))), 0.55);
@@ -133,7 +154,7 @@ function lesson(f: Frame) {
     f.put('life/lesson/chair' + i, 'chair', f.at(at, thrown ? 0.3 : 0.06, thrown ? 0.22 : 0), { yaw: -Math.PI / 2 + (thrown ? i * 1.1 : 0.06 * Math.sin(i * 4)), pitch: thrown ? 1.5 : 0, ground: !thrown });
     if (end && i < 4) f.put('life/lesson/sword' + i, 'laid', f.at(at, -0.1, 0, 0.1), { yaw: 1.4 + 0.2 * i, ground: true });
   }
-  for (let i = 0; i < 9; i++) f.put('life/lesson/bag' + i, 'bag', f.at(SLATE, 0.35 + 0.1 * (i % 2), i > 4 ? 0.3 : 0, -2.6 + (i % 5) * 1.25 + (i > 4 ? 0.6 : 0)), { yaw: 1.5 + 0.2 * Math.sin(i * 5), ground: i < 5 });
+  for (let i = 0; i < 9; i++) f.put('life/lesson/bag' + i, 'bag', f.at(SLATE, 0.35 + 0.1 * (i % 2), 0, -2.6 + (i % 5) * 1.25 + (i > 4 ? 0.6 : 0)), { yaw: 1.5 + 0.2 * Math.sin(i * 5), ground: true });
   f.lamp('life/lesson/lamp', f.at(SLATE, -0.2, 0, 0.9), !over, 110);
 }
 
@@ -159,7 +180,7 @@ function chess(f: Frame) {
   f.lamp('life/chess/lamp', f.at(GAME, -0.33, 0.496, -0.12), !over, t > 18 && t < 44 ? 130 : 95);
   // The moves of eight nights came over like this.
   f.put('life/chess/post', 'post', f.at(GAME, -0.6, 0, -1.1), { ground: true });
-  for (let i = 0; i < 7; i++) { const at = f.at(GAME, -0.3, 0.45 + i * 0.12, -1.1 + 0.04 * Math.sin(i * 4)); f.put('life/chess/bolt' + i, 'arrow', at, { yaw: 1.4 + 0.1 * Math.sin(i * 3), size: 0.6 }); f.put('life/chess/note' + i, 'leaf', f.at(at, 0.1, 0.02), { pitch: 1.4, yaw: 1.4, size: 0.35 }); }
+  for (let i = 0; i < 7; i++) { const at = f.at(GAME, -0.545, 0.45 + i * 0.12, -1.1 + 0.03 * Math.sin(i * 4)); f.put('life/chess/bolt' + i, 'arrow', at, { yaw: -Math.PI / 2 + 0.1 * Math.sin(i * 3), pitch: 1.66, size: 0.6 }); f.put('life/chess/note' + i, 'leaf', f.at(at, 0.18, 0.02), { pitch: 1.4, yaw: 1.4, size: 0.35 }); }
 }
 
 // ---- 7
@@ -172,12 +193,19 @@ function receipts(f: Frame) {
   // Everybody who came before, and one more every twelve seconds. In an uproar each takes his own out again.
   const all = Math.min(16, 5 + Math.floor(Math.max(0, opens) / 12) + (used ? 1 : 0)), s = shock ? Math.max(0, all - 3) : all;
   for (let i = 0; i < s; i++) { const at = f.at(SWORDS, 0.13 * (i % 6) - 0.3, 0.012 * Math.floor(i / 6), 0.1 * Math.sin(i * 5)); f.put('life/receipts/sword' + i, 'laid', at, { yaw: 0.15 * Math.sin(i * 3) }); f.put('life/receipts/slip' + i, 'swordSlip', f.at(at, 0, 0, 0.3), { yaw: 0.3 * Math.sin(i * 2) }); }
-  // Three of them wait. The first one signs, gets his slip, and goes back to his blanket.
-  const place = (k: number): Vec3 => [COUNTER[0] + 0.15 + 0.85 * k, COUNTER[1], COUNTER[2] - 0.95 - 0.12 * k], shift = clamp((t - 10.6) / 1.2);
-  for (let k = 0; k < 3; k++) {
-    const at = !ends && !shock && k ? mix(place(k), place(k - 1), shift) : place(k), who = 'life/receipts/man' + ((k + Math.floor(r / 12)) % 3);
-    if (!shock && !ends && k === 0 && t > 10.6) { f.actor(who, 'prisoner', mix(place(0), place(3), shift), 'walk', face(place(0), place(3)), { ground: true }); continue; }
-    f.actor(who, 'prisoner', at, shock ? (k ? 'hide' : 'yield') : ends ? 'head' : k === 0 && t > 6 ? 'write' : 'wait', face(at, k ? place(k - 1) : COUNTER), { ground: true });
+  // Queue on the porch side of the desk. One signs, steps back along
+  // the desk and lets the others move up behind him, clear of the arch.
+  const places: Vec3[] = [[-21.53, 0.02, -7.49], [-22.38, 0.02, -5.95], [-23.35, 0.02, -6.88]];
+  const u = clamp((t - 10.1) / 1.6), shift = u * u * (3 - 2 * u);
+  const turnTo = (a: number, b: number, amount: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * clamp(amount);
+  const waiting = (k: number) => face(places[k], k ? places[k - 1] : COUNTER);
+  for (let k = 0; k < places.length; k++) {
+    const next = (k + 2) % 3, from = places[k], to = places[next], at = mix(from, to, shift);
+    const who = 'life/receipts/man' + ((k + Math.floor(r / 12)) % 3);
+    const moving = shift > 0 && shift < 1;
+    const forward = turnTo(waiting(k), face(from, to), (t - 9.55) / 0.65);
+    const yaw = turnTo(forward, waiting(next), (t - 11.5) / 0.5);
+    f.actor(who, 'prisoner', at, moving ? 'walk' : shock ? (k ? 'hide' : 'yield') : ends ? 'head' : k === 0 && t > 6 && t < 9.55 ? 'write' : 'wait', yaw, { ground: true });
     if (shock) f.put('life/receipts/held' + k, 'laid', f.at(at, 0.1, 0.9, -0.3, Math.PI), { pitch: 0.9 });
   }
   if (lately(f, 'receipts', 'used', 7)) f.put('life/receipts/yours', 'leaf', f.at(COUNTER, 0.1, 0.84, -0.34 + 0.1 * clamp(age(f, 'receipts', 'used') / 6)), { size: 0.9 });
@@ -223,11 +251,12 @@ function phones(f: Frame) {
   f.put('life/phones/glove', 'glove', f.at(FOUND, 0.28, 0.82, 0.22), { yaw: 0.5 });
   const keeper = fell ? f.at(FOUND, -0.2, 0, -1.25) : f.at(FOUND, 0.1, 0, 0.72);
   f.actor('life/phones/he', 'mechanic', keeper, fell ? 'tend' : rings ? 'point' : 'wait', fell ? Math.PI : 0, { ground: true });
-  if (!gone || last > 14) return;
+  if (!gone || last > 16) return;
   // Somebody knows that sound. Three seconds to the table, a hand over the mouth, and then a voice.
-  const k = gone - 1, from: Vec3 = [FOUND[0] + 5.4, FOUND[1], FOUND[2] - 1.9], at = f.at(FOUND, 0.3, 0, -0.95), u = clamp(last / 2.4), leaves = clamp((last - 9) / 4);
-  const p = leaves ? mix(at, from, leaves) : mix(from, at, u), pose = u < 1 ? 'run' : leaves ? 'walk' : last < 4.5 ? 'mouth' : 'call';
-  if (leaves < 1) f.actor('life/phones/owner' + k, ['student', 'roommate', 'neighbour', 'owner'][k % 4], p, pose, u < 1 ? face(from, at) : leaves ? face(at, from) : Math.PI, { ground: true });
+  const k = gone - 1, from: Vec3 = [FOUND[0] + 9.5, FOUND[1], FOUND[2] - 3.6], corner = f.at(FOUND, 0.5, 0, -2.1), at = f.at(FOUND, 0.3, 0, -0.95), u = clamp(last / 2.4), leaves = clamp((last - 9) / 7);
+  // Down the middle of the corridor and round the corner of the wall, not through it.
+  const way = leaves ? 1 - leaves : u, turns = 0.89, along = way < turns, p = along ? mix(from, corner, way / turns) : mix(corner, at, (way - turns) / (1 - turns)), a = along ? from : corner, b = along ? corner : at, pose = u < 1 ? 'run' : leaves ? 'walk' : last < 4.5 ? 'mouth' : 'call';
+  if (leaves < 1) f.actor('life/phones/owner' + k, ['student', 'roommate', 'neighbour', 'owner'][k % 4], p, pose, u < 1 ? face(a, b) : leaves ? face(b, a) : Math.PI, { ground: true });
 }
 
 const parts: Record<Id, (f: Frame) => void> = { shirts, laces, english, relief, lesson, chess, receipts, birds, dog, phones };

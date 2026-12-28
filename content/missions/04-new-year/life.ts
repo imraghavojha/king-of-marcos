@@ -37,7 +37,7 @@ const WAYS: Record<string, P[]> = {
   'life/dogs': [[52, -10], [50, -6], [38, -5.6]],
   'life/keeper': [[52, -10], [50, -6], [38, -5.6]],
   'life/odds': [[38.8, 30], [41, 46], [48, 45.6]],
-  'life/groom': [[29, 70], [12, 76]],
+  'life/groom': [[26.6, 70.4], [12, 76]],
   'life/ankles': [[48, 44], [48, 60]],
   'life/waltz': [[70.2, 8], [66, 3.4], [59.4, 2.2], [52, -5.6], [38, -5.6]],
 };
@@ -51,16 +51,23 @@ function move(c: C, i: number | undefined, name: 'attackHigh' | 'knockdown' | 'g
 
 // ---- 1. The walk under the east stand. It is Thursday, and there is a game on Saturday. So the line is painted again.
 /** Along x, from the first place to the last. It runs past both cells and ends where the team would line up. */
-export const LINE = { x: 52.4, from: -3, to: 42 };
+export const LINE = { x: 52.4, from: -2, to: 42 };
 /** He walks this far behind the place where the paint comes out. */
 export const ARM = 1.85;
 const PAINTS = 0.55, BACK = 2.1, DONE = (LINE.to - LINE.from) / PAINTS, TURNS = DONE + 8, HOME = TURNS + (LINE.to - LINE.from) / BACK, AGAIN = HOME + 4;
 export const PEG: Vec3 = bowl(LINE.x, LINE.to + 0.8, 0.9);
-/** Out of tunnel A, between the pens and round to the fence, from where a string reaches the other machine. */
-const ERRAND: P[] = [[LINE.x, -5.6], [39.5, -4.8], [29, -4], [28.5, 6]];
+/** Round the wall of tunnel A and out of it, between the pens and round to the fence, from where a string reaches the other machine. */
+const ERRAND: P[] = [[59.4, -3.6], [59.4, -5.6], [39.5, -5.6], [29, -4], [28.5, 6]];
 const painting = (t: number) => (t < DONE ? LINE.from + PAINTS * t : t < TURNS ? LINE.to : t < HOME ? LINE.to - BACK * (t - TURNS) : LINE.from);
 /** Slowly, on his own two feet. True when he is there. */
-function stroll(c: C, h: { position: Vec3; mode: string }, [X, , Z]: Vec3, metres: number) {
+/** `round`: on a way nobody has laid out for him he goes round a column, not through it. */
+function stroll(c: C, h: { position: Vec3; mode: string }, [X, , Z]: Vec3, metres: number, round = false) {
+  if (round) {
+    const { world } = host(c), [x, y, z] = h.position, d = Math.hypot(X - x, Z - z), way = Math.atan2(X - x, Z - z);
+    const free = (yaw: number) => [0.35, 0.8].every((q) => { if (q > d) return true; const px = x + Math.sin(yaw) * q, pz = z + Math.cos(yaw) * q; return !world.blocked(px, world.groundHeight(px, pz, y + 0.7) + 0.05, pz, 0.26, 1.6); });
+    const bend = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6].find((b) => free(way + b));
+    if (bend) [X, Z] = [x + Math.sin(way + bend), z + Math.cos(way + bend)];
+  }
   const [x, y, z] = h.position, d = Math.hypot(X - x, Z - z), k = Math.min(1, metres / 30 / Math.max(d, 0.001)), nx = x + (X - x) * k, nz = z + (Z - z) * k;
   h.mode = 'wait';
   if (d > 0.02) h.position = [nx, host(c).world.groundHeight(nx, nz, y + 0.7), nz];
@@ -70,7 +77,13 @@ function line(c: C) {
   const h = c.person('painter'), n = c.counters;
   if (!h) return;
   // He has seen better crowds go home.
-  if (!show(c)) { stroll(c, h, Math.abs(local(h.position)[2] - ERRAND[0][1]) > 0.4 && local(h.position)[0] > 45 ? at(ERRAND[0]) : bowl(76, -5.6), 2.6); return; }
+  if (!show(c)) {
+    const [x, , z] = local(h.position);
+    // Down the line first, round the end of the tunnel's wall, and then through the door, and only outside it aside, where the trainer does not stand. Once he is in the hall he does not turn back.
+    if (x <= 45 || Math.abs(z - ERRAND[1][1]) < 0.4) mark(c, 'line/leaves');
+    stroll(c, h, n['line/leaves'] === undefined ? at(ERRAND[x < 58.5 || z > -3 ? 0 : 1]) : x < 74.6 ? bowl(75, -5.6) : bowl(76.4, -7), 2.6, true);
+    return;
+  }
   if (heard(c, 'life/string')) { n['line/friend'] = c.tick; c.act({ signal: 'line/string' }); }
   if (loud(c, h.position, 22)) {
     if (since(c, 'line/shy') < 0 || since(c, 'line/shy') > 8) {
@@ -388,7 +401,10 @@ function slips(c: C) {
 
 // ---- 7. On the way up, by the wall. The home team's trainer. They have told him to do his work, so he does it, for whoever sits down.
 export const COUCH: P = [46.8, 32], PATIENTS: P[] = [[45.9, 34], [47.8, 34.2]];
-const SPONGE: P[] = [[46.6, 43.2], [41, 46], [36.6, 43.4]], BOTTLE: P = [35, 43.2];
+/** Out of the tunnel, round the end of the fence along the wall, and behind it: he hands the bottle over. */
+const SPONGE: P[] = [[56, 42.8], [59, 44.4], [57.6, 46], [39.2, 46], [37.4, 41.2]], BOTTLE: P = [35, 43.2];
+/** When it is over: back the way he came, and down the hall to the door like everybody else, not through its walls. */
+const LEAVES: P[] = [[39.2, 43.2], [39.2, 46], [57.6, 46], [59, 44.4], [56, 30], [59.6, -3], [76, -5.6]];
 function ankles(c: C) {
   const h = c.person('trainer'), n = c.counters, men = cast(c, 'life/ankles');
   if (!h) return;
@@ -405,13 +421,18 @@ function ankles(c: C) {
     else if (towards(c, i, at(PATIENTS[k]), 1.2)) doing(c, i, 'sit', k === (t < 22 ? 0 : 1) ? h.position : guest?.position ?? here);
   });
   if (over >= 0 && over < 14) { h.mode = 'hide'; return; }
-  if (!show(c)) { stroll(c, h, bowl(76, -5.6), 2.4); return; }
+  if (!show(c)) {
+    const [x, , z] = local(h.position), leg = (n['tape/leaves'] ??= x > 40 && x < 58.4 && z > 44.5 && z < 47.5 ? 2 : x > 42 ? 4 : z > 44.6 ? 1 : 0);
+    if (stroll(c, h, at(LEAVES[leg]), 2.4, true)) n['tape/leaves'] = Math.min(leg + 1, LEAVES.length - 1);
+    return;
+  }
   if (heard(c, 'life/tape')) { c.act({ setProp: 'life/tape', active: false }); mark(c, 'tape/done'); c.act({ signal: 'tape/done' }); c.act({ reward: 'heal', at: at(COUCH) }); }
   const friend = n['tape/done'] !== undefined && over < 0;
   // He has never let anybody go up alone. After that he stands behind the lists with a bottle, between the rounds.
   if (friend && n.field !== undefined) {
     const leg = Math.min(n['tape/leg'] ?? 0, SPONGE.length - 1);
-    if (stroll(c, h, at(SPONGE[leg]), 2)) n['tape/leg'] = Math.min(leg + 1, SPONGE.length);
+    // Forty metres, round the end of the tunnel's wall and out through it. They are up there already, so he runs.
+    if (stroll(c, h, at(SPONGE[leg]), 3.9)) n['tape/leg'] = Math.min(leg + 1, SPONGE.length);
     if (n['tape/leg'] === SPONGE.length) for (const k of [1, 2, 3]) if (since(c, 'over/' + k) > 1.5 && n.round === k && mark(c, 'tape/bottle' + k)) { c.act({ signal: 'tape/bottle' }); c.act({ reward: 'heal', at: at(BOTTLE) }); }
     return;
   }
@@ -537,7 +558,7 @@ const PEOPLE: Action[] = [
   { person: 'trainer', kind: 'neighbour', at: bowl(PATIENTS[0][0], PATIENTS[0][1] - 0.85) },
   man('ankles', 'spearman', PATIENTS[0], 'household'), man('ankles', 'levy', PATIENTS[1], 'orsola'),
   man('waltz', 'spearman', [70.2, 13], 'household'), man('waltz', 'manAtArms', [70.2, 14.6], 'household'),
-  { person: 'usher', kind: 'neighbour', at: at(DESK) },
+  { person: 'usher', kind: 'neighbour', at: at(DESK, -0.09) },
   { vehicle: 'golfCart', at: at(PARKED), yaw: south, tag: 'walter' },
 ];
 /** What can be used as long as it is a show. Whoever is running for his life is not asked to hold a string. */

@@ -59,27 +59,42 @@ export function squadTick(g: Game, k: number, usual: (u: number) => boolean) {
     p = s.players[k],
     q = p.position;
   let n = 0,
-    far = 0;
+    nearby = 0;
   for (let j = 0; j < c.count; j++) {
     const i = c.index[j],
       d = c.distance[i];
     if (d > 45) break;
-    if (c.near[i] !== k || !a.hp[i] || a.passive[i] || a.panic[i] || b.engine[i] || a.boss[i] || a.band[i] || !usual(b.unit[i])) continue;
-    if (n === MOST) {
-      far++;
-      break;
+    if (!a.hp[i] || a.passive[i] || a.panic[i] || b.engine[i] || a.boss[i] || a.band[i] || !usual(b.unit[i])) continue;
+    // Nearby friends share the crowd (front.ts). Counting just the nearest
+    // player used to divide one crowd into several squads that rushed together.
+    if (c.near[i] !== k) {
+      const near = s.players[c.near[i]].position;
+      if ((near[0] - q[0]) ** 2 + (near[2] - q[2]) ** 2 >= 196) continue;
     }
+    if (++nearby > MOST) break;
+    if (c.near[i] !== k) continue;
     men[n++] = i;
   }
-  if (n < 2 || far || p.vehicle !== null || p.health <= 0 || s.casts[p.id]?.indoors) {
+  if (n < 2 || nearby > MOST || p.vehicle !== null || p.health <= 0 || s.casts[p.id]?.indoors) {
     delete s.squads[p.id];
     return false;
   }
   let squad = s.squads[p.id] as Squad | undefined;
   const age = squad ? s.time - squad.since : 0;
   const moved = !!squad && (q[0] - squad.spot[0]) ** 2 + (q[2] - squad.spot[1]) ** 2 > 64;
-  if (!squad || moved || (squad.rush && age > RUSH)) {
-    if (moved) counter(s, 'squad/lost');
+  // Passing the squad in full view does not lose them. Test again after
+  // the next eight metres, even if the same rush is still on its way.
+  let lost = moved;
+  if (moved) for (let j = 0; j < n; j++) {
+    const i = men[j];
+    if (!g.world.covered(b.x[i], b.y[i] + 1.5, b.z[i], q[0], q[1] + 1.2, q[2])) {
+      lost = false;
+      break;
+    }
+  }
+  if (squad?.rush && moved && !lost) squad.spot = [q[0], q[2]];
+  if (!squad || lost || (squad.rush ? age > RUSH : moved)) {
+    if (lost) counter(s, 'squad/lost');
     // Share out the work. Shields and officers in front, the rest by the side they are on.
     let x = 0,
       z = 0;
@@ -87,7 +102,7 @@ export function squadTick(g: Game, k: number, usual: (u: number) => boolean) {
       x += (b.x[men[j]] - q[0]) / Math.max(1, c.distance[men[j]]);
       z += (b.z[men[j]] - q[2]) / Math.max(1, c.distance[men[j]]);
     }
-    squad = s.squads[p.id] = { rush: false, since: s.time, idle: squad && !squad.rush ? squad.idle : s.time, short: squad?.short, base: Math.atan2(x, z), spot: [q[0], q[2]], lost: moved ? s.time + 50 : 0, smoke: squad?.smoke ?? 0 };
+    squad = s.squads[p.id] = { rush: false, since: s.time, idle: squad && !squad.rush ? squad.idle : s.time, short: squad?.short, base: Math.atan2(x, z), spot: [q[0], q[2]], lost: lost ? s.time + 50 : 0, smoke: squad?.smoke ?? 0 };
     const pins = n < 4 ? 1 : Math.max(1, Math.round(n / 4));
     let pinned = 0,
       l = 0,

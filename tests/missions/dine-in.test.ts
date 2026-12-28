@@ -17,13 +17,13 @@ import { free } from '../../content/missions/03-dine-in/hall.ts';
 import { lines, questions } from '../../content/missions/03-dine-in/lines.ts';
 import { group, scenes } from '../../content/missions/03-dine-in/life.ts';
 import { beside, down, lane as laneOf, leaks, stew, stoves, areas, bay, bowls, depthOf, eaters, glow, HEAD, indoors, leavers, letter, nets, room, speaker, till, tooth, wagon, doors, laundry, tins, counted, GAP, HOOK } from '../../content/missions/03-dine-in/places.ts';
-import { BOWLS, bowl, goes, served, type Bowl } from '../../content/missions/03-dine-in/kitchen.ts';
+import { BOWLS, bowl, goes, kitchen, served, type Bowl } from '../../content/missions/03-dine-in/kitchen.ts';
 import { asked, KNOWS, POST, warmProps } from '../../content/missions/03-dine-in/fires.ts';
 import { BOILS } from '../../content/missions/03-dine-in/chores.ts';
 import { PUSH } from '../../content/missions/03-dine-in/boy.ts';
 import { waiting, along, BELT, heading } from '../../content/missions/03-dine-in/ride.ts';
 import { T } from '../../content/missions/03-dine-in/sign.ts';
-import { how, over, plan, spoons, credit } from '../../content/missions/03-dine-in/table.ts';
+import { askRound, how, over, plan, spoons, credit } from '../../content/missions/03-dine-in/table.ts';
 import { needs } from '../../content/missions/03-dine-in/voice.ts';
 
 // Mission 3 in the real taco place. One test for every way supper can go, the wrong ones included.
@@ -407,6 +407,20 @@ test('when he comes out he comes out: off his corner, onto the floor, and toward
   }
 });
 const beaten = (g: Game, events: SimEvent[]) => said(events, 'host/beaten') && !ctx(g).boss('quartermaster');
+test('a blocked exit from cover hands back to combat without moving him across the room', () => {
+  const g = fight(), p = g.s.players[0], at = { stays: room(3, -4) };
+  p.ammo = p.reserve = 0;
+  dine(g, 6, [at], (e) => said(e, 'host/out'));
+  const n = g.s.counters, v = g.s.army.view, id = ctx(g).boss('quartermaster')!.id;
+  assert.ok(n['host/walks'] !== undefined);
+  const i = v.id.indexOf(id), x = v.x[i], z = v.z[i];
+  // The route timed out while he was still behind the trolley.
+  n['host/walks'] -= 91;
+  dine(g, 1 / 30, [at]);
+  assert.equal(n['host/walks'], undefined);
+  const j = v.id.indexOf(id);
+  assert.ok(Math.hypot(v.x[j] - x, v.z[j] - z) < 0.3);
+});
 test('stepping back behind his flour he does not end up inside his own shield', () => {
   const g = fight();
   let same = 0, most = 0;
@@ -455,6 +469,10 @@ test('somebody who joins in the middle of any act sees the same place, and it go
     if (act !== 'supper' && act !== 'among') enterAct(g, g.mission.acts!.findIndex((a) => a.id === act));
     dine(g, 9, [act === 'supper' ? {} : { stays: act === 'house' || act === 'keys' ? room(3, -2.4) : areas.homeward.center }]);
     g.join({ id: 1, name: '', character: 'aadin' });
+    if (act === 'supper') {
+      const p = g.s.players[1];
+      assert.ok(!g.world.blocked(...p.position, 0.31, 1.75), 'a late guest has room to stand');
+    }
     const events = dine(g, act === 'supper' ? 90 : 4, [{}, {}], act === 'supper' ? ended : undefined);
     assert.equal(g.s.players.length, 2, act);
     if (act === 'supper') assert.ok(ended(events) && said(events, 'ask/1'), 'he is never asked anything');
@@ -591,8 +609,13 @@ test('life: a hand lent is remembered', () => {
   // The second bowl.
   g = start();
   stay(g, 2, [wagon.pot], Button.use);
-  assert.ok(said(stay(g, 1, [wagon.door]), 'life/car/given') && part(g, 'car') === 'together');
-  assert.ok(g.s.pickups.some((o) => o.reward === 'ammo' && apart(o.position, wagon.door) < 1.6));
+  // Check the box where he leaves it. The next tick collects it automatically.
+  let atDoor = false;
+  const bowlEvents = stay(g, 1, [wagon.door], 0, () => {
+    atDoor ||= g.s.pickups.some((o) => o.reward === 'ammo' && apart(o.position, wagon.door) < 1.6);
+  });
+  assert.ok(said(bowlEvents, 'life/car/given') && part(g, 'car') === 'together');
+  assert.ok(atDoor && bowlEvents.some((e) => e.type === 'supply' && e.player === 0 && e.reward === 'ammo' && e.amount === 15));
   // Not carried there: he gets himself another one, and it can be tried again.
   g = start();
   stay(g, 2, [wagon.pot], Button.use);
@@ -647,7 +670,12 @@ test('life: a tin turned round, a cart that keeps its books, and the other end o
   act(h, 'ride');
   const cart = () => h.s.props.find((p) => p.id === 'cart')!.position;
   assert.ok(line(stay(h, 26, [[doors[0][0] - 4, doors[0][1], doors[0][2] - 5]]), lines.home), 'they knock where the sign goes out');
-  assert.ok(said(stay(h, 2, [cart()], Button.use), 'life/doors/receipt') && h.s.pickups.some((o) => apart(o.position, cart()) < 3));
+  let atCart = false;
+  const receipt = stay(h, 2, [cart()], Button.use, () => {
+    atCart ||= h.s.pickups.some((o) => o.reward === 'ammo' && apart(o.position, cart()) < 3);
+  });
+  assert.ok(said(receipt, 'life/doors/receipt') && atCart);
+  assert.ok(receipt.some((e) => e.type === 'supply' && e.player === 0 && e.reward === 'ammo' && e.amount === 15));
   assert.equal(count(h, /^life\/doors/), 2, 'and nobody minds');
   const { g: w } = washing();
   assert.ok(count(w, /^life\/shirts/) === 1);
@@ -721,6 +749,39 @@ function helping(players = 1, seed = 3, voices = false) {
   return g;
 }
 const reach = (id: string) => (g: Game) => () => ctx(g).id === id;
+
+test('kitchen keeps a bowl with its carrier when either guest leaves', () => {
+  for (const carrier of [0, 1]) {
+    const g = helping(2), c = ctx(g), p = g.s.players[carrier];
+    p.position = [...c.prop('take/window')!.position];
+    c.counters['tray/window'] = 1;
+    g.s.used.push('take/window');
+    kitchen(c);
+    assert.equal(c.counters['tray/window/by'], carrier);
+    g.leave(0);
+    kitchen(c);
+    if (!carrier) assert.equal(bowl(c, 'window'), 1);
+    else {
+      assert.equal(bowl(c, 'window'), 2);
+      assert.equal(c.counters['tray/window/by'], 0);
+      assert.ok(said(g.events, 'tray/window/0'));
+    }
+  }
+});
+
+test('kitchen returns a bowl when another guest gets the same slot before the next tick', () => {
+  const g = helping(2), c = ctx(g), p = g.s.players[1];
+  p.position = [...c.prop('take/window')!.position];
+  c.counters['tray/window'] = 1;
+  g.s.used.push('take/window');
+  kitchen(c);
+  assert.equal(c.counters['tray/window/by'], 1);
+  g.s.used.length = 0;
+  g.leave(p.id);
+  assert.ok(g.join({ id: p.id, name: 'replacement', character: p.character }));
+  kitchen(c);
+  assert.equal(bowl(c, 'window'), 1);
+});
 
 test('kitchen: four bowls, one after the other, alone and with four, and then he says sit', () => {
   for (const n of [1, 4]) {
@@ -1646,5 +1707,58 @@ test('home: whoever is beaten down before the net falls, or under it, is caught 
     g.s.players.forEach((p) => { p.health = 0; p.stance = 'downed'; g.s.kit[g.s.players.indexOf(p)].bleed = 60; });
     e.push(...stay(g, 40));
     assert.ok(said(e, 'film/caught') && said(e, 'complete') && !said(e, 'restore'), n + ' at ' + when);
+  }
+});
+
+test('supper keeps asking after a guest leaves mid-question', () => {
+  for (const leaving of [0, 1]) {
+    const g = start(2), c = ctx(g), n = c.counters;
+    act(g, 'supper');
+    n['tb/since'] = g.s.time;
+    n['tb/q0'] = 1;
+    g.s.time += 16 * 30;
+    askRound(c, 0);
+    assert.equal(n['tb/to'], 1);
+    g.leave(leaving);
+    g.s.time += 3 * 30;
+    askRound(c, 0);
+    assert.equal(n['tb/to'], 0);
+    g.s.time += 12 * 30;
+    askRound(c, 0);
+    assert.equal(n['tb/ask'], undefined);
+  }
+});
+
+test('supper table: the recorded gaps between pedestals support a guest until their own section falls', () => {
+  const g = start(), w = g.world;
+  // Room coordinates from the supper recording, seconds 36, 42 and 59. The oak is 1.075 m above the
+  // building origin, the tiles 0.26 m. A line seat is scripted, but a walker cannot stand here.
+  for (const [across, depth] of [[-1.75, -5.11], [-1.9, -3.81], [-1.57, -3.82]]) {
+    const [x, floor, z] = room(across, depth);
+    assert.ok(w.blocked(x, floor, z, 0.31, 1.74), `open at ${across}, ${depth}`);
+    assert.ok(Math.abs(w.groundHeight(x, z, floor + 1) - floor - 0.815) < 0.003);
+    assert.ok(!w.blocked(x, floor + 0.815, z, 0.31, 1.74));
+  }
+  for (let i = 0; i < 4; i++) {
+    const [x, floor, z] = room(-1.18, -7.09 + 1.3 * i);
+    assert.ok(w.navBlocked(Math.round(2 * x) / 2, floor, Math.round(2 * z) / 2, false));
+    assert.ok(Math.abs(w.groundHeight(x, z, floor + 1) - floor - 0.815) < 0.003);
+    w.collapse(g, 1965, [8 + i]);
+    assert.ok(Math.abs(w.groundHeight(x, z, floor + 1) - floor) < 0.003);
+  }
+});
+
+test('lane: the riders at the first bend are already there before the delivery car starts', () => {
+  for (const players of [1, 4]) {
+    const g = start(players), v = g.s.army.view;
+    g.tick();
+    act(g, 'lane');
+    g.tick();
+    const riders = () => slots(g, 'hounds').map((i) => v.id[i]);
+    const before = riders();
+    assert.equal(before.length, players === 1 ? 2 : 3);
+    act(g, 'ride');
+    g.tick();
+    assert.deepEqual(riders(), before);
   }
 });

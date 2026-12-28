@@ -2,8 +2,8 @@ import type { Game } from './index.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { anim as A, unit as U, counter } from './state.ts';
 import { wound } from './combat.ts';
-import { pose } from './roles.ts';
-import { contact } from './body.ts';
+import { idle, pose, poses } from './roles.ts';
+import { contact, UP } from './body.ts';
 
 // A kick turns a man into something that hits other things: his friends, a window,
 // a railing, the bottom of the stairs. From the kick until he is back on his feet he
@@ -26,6 +26,10 @@ const PUSH = 12,
   KEEP = 2;
 const FLYING = 1,
   LYING = 2;
+/** He falls as everything falls. From 2.25 m he no longer slides on where he lands, 4 m kill him: the same heights as before, only the speeds are those of 9.81. */
+const FALLS = 9.81,
+  SLIDES = 6.6,
+  KILLS = 8.9;
 
 /** Not everybody can be kicked off his feet. */
 function steadfast(g: Game, i: number) {
@@ -66,6 +70,23 @@ export function topple(g: Game, i: number, dx: number, dz: number, push: number)
   if (steadfast(g, i) || a.thrown[i] || !(a.hp[i] > 0)) return false;
   a.doomed[i] = a.thrownLinks[i] = 0;
   throwMan(g, i, dx, dz, push, 1.2, i);
+  return true;
+}
+/** The floor under a posed man is gone. He falls as he stood, gets up below and fights. Who only watched, or was never meant to fight, runs. False if he falls the ordinary way. */
+export function drop(g: Game, i: number) {
+  const a = g.s.army,
+    b = a.view,
+    runs = b.pose[i] === poses.indexOf('spectate') || !!a.calm[i];
+  if (steadfast(g, i)) {
+    // A rider, a boss, a man behind a great shield: without a pose army.ts lets him down.
+    b.pose[i] = 0;
+    if (!a.boss[i]) a.passive[i] = 0;
+    return false;
+  }
+  a.doomed[i] = a.thrownLinks[i] = a.coast[i] = 0;
+  throwMan(g, i, Math.sin(b.yaw[i]), Math.cos(b.yaw[i]), 0, 0, i);
+  if (runs) pose(g, i, 'flee');
+  b.anim[i] = A.knockdown;
   return true;
 }
 /** False for someone too heavy, who takes the blow the ordinary way. */
@@ -175,7 +196,7 @@ function bowl(g: Game, i: number, x: number, z: number, speed: number) {
 function lie(g: Game, i: number, ticks: number) {
   const a = g.s.army;
   a.thrown[i] = LYING;
-  a.thrownTicks[i] = ticks;
+  a.thrownTicks[i] = Math.max(ticks, 6) + UP - 11;
   a.vx[i] = a.vz[i] = a.vy[i] = 0;
 }
 
@@ -187,11 +208,14 @@ export function flying(g: Game, i: number) {
   if (!a.thrown[i]) return false;
   if (a.thrown[i] === LYING) {
     const left = (a.stun[i] = --a.thrownTicks[i]);
-    b.anim[i] = left > 11 ? A.knockdown : A.getUp;
-    b.phase[i] = left > 11 ? 1 : 1 - left / 12;
+    // Over one knee and one hand, and not up in a third of a second as if nothing had been.
+    b.anim[i] = left >= UP ? A.knockdown : A.getUp;
+    b.phase[i] = left >= UP ? 1 : 1 - left / UP;
+    if (left === UP - 1) contact(g, i, { what: 'up', push: [0, 0, 0], ticks: UP });
     if (!left) {
       a.thrown[i] = 0;
-      contact(g, i, { what: 'up', push: [0, 0, 0] });
+      // Nobody else sets the picture of a man with a pose: he ran on as one who gets up.
+      if (b.pose[i]) b.anim[i] = idle[b.pose[i]];
     }
     return true;
   }
@@ -242,12 +266,12 @@ export function flying(g: Game, i: number) {
       if (speed > 0.05) witness(g, i, a.vx[i] / speed, a.vz[i] / speed);
     }
   }
-  a.vy[i] -= 0.6;
+  a.vy[i] -= FALLS / 30;
   const y = b.y[i] + a.vy[i] / 30,
     down = y <= floor;
   b.y[i] = down ? floor : y;
-  // Friction on a floor, much less down a flight of stairs, almost none in the air.
-  const drag = over ? 0.96 : floor < before - 0.02 ? 0.92 : 0.79;
+  // Friction on a floor, much less down a flight of stairs, none over a drop: he keeps what the blow gave him.
+  const drag = over ? 1 : floor < before - 0.02 ? 0.92 : 0.79;
   a.vx[i] *= drag;
   a.vz[i] *= drag;
   if (!down && ticks < 240) return true;
@@ -256,9 +280,9 @@ export function flying(g: Game, i: number) {
     wet = w.waterHeight(b.x[i], b.z[i]) - floor > 0.8;
   a.vy[i] = 0;
   a.falling[i] = 0;
-  if (hard > -9 && speed * drag > 0.9 && ticks < 240) return true;
+  if (hard > -SLIDES && speed * drag > 0.9 && ticks < 240) return true;
   if (depth > 1.5) tumble(g, i, 'landed', a.thrownRoot[i] - 1);
-  const dead = !wet && hard < -12,
+  const dead = !wet && hard < -KILLS,
     hurt = !wet && depth >= DEEP;
   if (dead || hurt || a.doomed[i]) wound(g, i, dead ? 150 : a.doomed[i] ? a.hp[i] : 70, [0, -4, 0], dead || hurt ? 'fall' : 'melee');
   a.doomed[i] = 0;
@@ -266,7 +290,9 @@ export function flying(g: Game, i: number) {
     a.thrown[i] = 0;
     return true;
   }
+  // A row whose floor has gone falls as one, but it does not get up as one.
+  const late = a.thrownPush[i] ? 0 : (b.look[i] % 7) * 4;
   // The man the boot met stays down for a moment. Those he took with him only lose their feet.
-  lie(g, i, hurt ? FLOORED : a.thrownRoot[i] === i + 1 ? DOWN : Math.max(8, 12 - ticks));
+  lie(g, i, hurt ? FLOORED + late : a.thrownRoot[i] === i + 1 ? DOWN + late : Math.max(8, 12 - ticks));
   return true;
 }

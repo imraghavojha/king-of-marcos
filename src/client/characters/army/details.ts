@@ -9,6 +9,8 @@ export class Breath {
   readonly mesh: T.Mesh<T.InstancedBufferGeometry, T.MeshBasicNodeMaterial>;
   private points = new T.InstancedBufferAttribute(new Float32Array(64 * 4), 4).setUsage(T.DynamicDrawUsage);
   count = 0;
+  /** Which breath of his it is, and whether he has a roof over him: asked once a breath. */
+  private readonly under = new WeakMap<Man, { breath: number; roof: boolean }>();
   constructor(ctx: ClientContext) {
     const { Fn, attribute, vec3, vec2, uv, smoothstep, positionGeometry, cameraWorldMatrix } = tsl;
     const g = new T.InstancedBufferGeometry(),
@@ -38,9 +40,16 @@ export class Breath {
     if (this.count >= 64 || !m.alive || m.flags & 4) return;
     const air = ctx.environment;
     if (air.weather !== 'lightSnow' && air.hour > 8.5 && air.hour < 18.5 && !air.snow) return;
-    const t = ((time + m.offset * 3.2) % (m.speed > 2 ? 1.18 : 2.9)) / 0.73;
+    const every = m.speed > 2 ? 1.18 : 2.9,
+      t = ((time + m.offset * 3.2) % every) / 0.73;
     if (t > 1) return;
     const p = m.head,
+      breath = Math.floor((time + m.offset * 3.2) / every);
+    let known = this.under.get(m);
+    if (!known) this.under.set(m, (known = { breath: -1, roof: false }));
+    if (known.breath !== breath) { known.breath = breath; known.roof = !!ctx.world.raycast([p[0], p[1], p[2]], [0, 1, 0], 14); }
+    if (known.roof) return;
+    const
       yaw = m.yaw + m.gaze,
       d = 0.164 + 0.31 * t;
     this.points.setXYZW(

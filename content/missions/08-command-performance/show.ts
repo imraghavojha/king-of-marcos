@@ -1,19 +1,22 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { ANIMS } from '../../../src/shared/constants.ts';
+import { ANIMS, GRAVITY, TICK_DT } from '../../../src/shared/constants.ts';
+import { hidden } from '../../../src/sim/director.ts';
 import { poses } from '../../../src/sim/roles.ts';
 import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { across, call, land, onIt, spin, SPIN, stagePoint, STAGE, swing, SWING, X, Z } from './machines.ts';
-import { above, bolts, caught, fight, fighting, leaves, PAUSE, rigs } from './fight.ts';
+import { above, bolts, caught, fight, fighting, clears, leaves, PAUSE, rigs } from './fight.ts';
 import { dying, falling } from './big.ts';
 import { firstRows } from './house.ts';
 import { life } from './life.ts';
 import { call as lineUp } from './call.ts';
 import { drawn, lamp, real, reads, sceneOf, scenes } from './scenes.ts';
-import { dresses, gone, hands, loud, manners, off as goOff, part, played } from './wardrobe.ts';
+import { restless, turns } from './turns.ts';
+import { dresses, gone, hands, loud, manners, off as goOff, part, played, shown } from './wardrobe.ts';
 import { areas, building, rooms, traps } from './places.ts';
 import { lines } from './lines.ts';
+import { overTrap } from './sets.ts';
 
 // The whole evening runs from here, every tick, in every act. Nothing in it asks what the party did before, only what is
 // true now. All of it lives in counters, so a checkpoint or a late joiner finds the same evening.
@@ -77,12 +80,14 @@ function mishap(c: C) {
   c.act(lines.accident);
   if (mark(c, 'said/why')) c.act(lines.why);
 }
+/** Where the four of them go to. In the left wing the ramp begins behind them, and two stood on nothing. */
+const stands = (at: keyof typeof areas) => (at === 'wingL' ? [141.5, STAGE, 255] : areas[at].center) as Vec3;
 function perform(c: C) {
   // It has been going for a while when the party arrives. The opening scene looks in as the four run down to the footlights.
   if (c.counters['play/began'] === undefined) { c.counters['play/began'] = c.tick - 15 * 30; c.counters['play/line'] = 0; }
   const g = host(c), t = minute(c);
   let at = areas.wingR.center as Vec3, last = at, k = 0, beat = 0;
-  scene.forEach((s, n) => { if (t >= s.from) { last = n ? (areas[scene[n - 1].at].center as Vec3) : (areas.wingR.center as Vec3); at = areas[s.at].center as Vec3; k = clamp((t - s.from) / (s.to - s.from)); beat = n; } });
+  scene.forEach((s, n) => { if (t >= s.from) { last = n ? stands(scene[n - 1].at) : (areas.wingR.center as Vec3); at = stands(s.at); k = clamp((t - s.from) / (s.to - s.from)); beat = n; } });
   if (scene[beat].line && t >= scene[beat].to && c.counters['play/line'] !== beat) { c.counters['play/line'] = beat; c.act(scene[beat].line!); c.act({ signal: 'play/beat' + beat }); }
   if (t < 1) c.counters['play/line'] = -1;
   const middle = between(last, at, k);
@@ -117,6 +122,28 @@ function trapdoors(c: C) {
     const [x, , z] = areas[area].center;
     if (!stopped(c) && host(c).s.people.some((h) => (cast as readonly string[]).includes(h.id) && Math.hypot(h.position[0] - x, h.position[2] - z) < 2)) mishap(c);
     caught(c, 'trap', x, z, 1.9);
+  }
+  // A fleeing actor will not walk down a step deeper than 60 cm. If the floor
+  // itself opens, let gravity carry him to the pit before he resumes his route.
+  if (c.counters['trap/open0'] === undefined && c.counters['trap/open1'] === undefined) return;
+  for (const id of cast) {
+    const h = c.person(id), key = 'trap/drop/' + id, began = c.counters[key];
+    if (!h) continue;
+    const [x, y, z] = h.position;
+    if (began === undefined && (host(c).s.climbs.has(id) || (h.mode !== 'hide' && h.mode !== 'follow') || Math.abs(y - STAGE) > 0.3 || !overTrap(x, z))) continue;
+    const floor = w.groundHeight(x, z, y + 0.4);
+    if (began === undefined) {
+      if (floor >= y - 0.6) continue;
+      c.counters[key] = c.tick;
+      if (h.mode === 'follow') c.counters[key + '/follow'] = 1;
+      h.mode = 'wait';
+    }
+    const ticks = c.tick - c.counters[key] + 1;
+    h.position[1] = Math.max(floor, y + GRAVITY * TICK_DT * TICK_DT * ticks);
+    if (h.position[1] > floor) continue;
+    h.mode = c.counters[key + '/follow'] ? 'follow' : 'hide';
+    delete c.counters[key];
+    delete c.counters[key + '/follow'];
   }
 }
 
@@ -222,6 +249,9 @@ function witnesses(c: C) {
 export const along = (c: C) => cast.map((id) => c.person(id)!).filter(Boolean);
 export const aboard = (c: C, i: number) => c.counters['aboard/' + i] !== undefined;
 export const everybody = (c: C) => cast.every((_, i) => aboard(c, i));
+/** Long enough for the last of them to get round the bus, in and down the aisle. */
+export const BOARDING = 5;
+export const seated = (c: C) => cast.every((_, i) => aboard(c, i) && since(c, 'aboard/' + i) > BOARDING);
 export const bus = (c: C) => [c.vehicle('second'), c.vehicle('bus')].find((v) => v && v.health > 0);
 const door = (c: C): Vec3 => { const b = bus(c); return b ? [b.position[0], b.position[1], b.position[2]] : (areas.busStop.center as Vec3); };
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -242,6 +272,12 @@ function threatened(c: C, at: Vec3) {
  */
 function escape(c: C) {
   const g = host(c), m = c.counters, to = door(c);
+  // The driver only has one spare. Never save the bridge with both buses wrecked.
+  if (!bus(c) && c.vehicle('second')) {
+    g.s.checkpoint = false;
+    g.s.retry = true;
+    return;
+  }
   const called = m['called'] !== undefined || cast.some((_, i) => aboard(c, i)) || along(c).some((h) => h.mode === 'follow' || !!c.near(h.position, 7)) || c.elapsed > (m['shoes'] === undefined ? 28 : 16);
   if (called && mark(c, 'called')) c.act(along(c).some((h) => c.near(h.position, 9)) ? lines.met : lines.alone);
   for (const [i, id] of cast.entries()) {
@@ -253,7 +289,8 @@ function escape(c: C) {
       c.act({ person: id, mode: 'wait' });
       const n = cast.filter((_, k) => aboard(c, k)).length;
       c.act({ signal: 'bus/aboard' + n });
-      c.act([lines.count1, lines.count2, lines.count3, lines.count4][n - 1]);
+      // Which of the four it is: the picture takes him from here round the bus, in at the front door and to his seat.
+      c.act({ signal: 'bus/in/' + i });
       continue;
     }
     // A new way when there is none, or when somebody has moved the bus.
@@ -280,6 +317,12 @@ function escape(c: C) {
     if (e) delete e.pace;
     if (e && (m[fear] ?? 0) < (friend ? 60 : 240) && threatened(c, h.position)) { m[fear] = (m[fear] ?? 0) + 1; e.pace = 0; }
     else if (m[fear] && c.tick % 6 === 0) m[fear]--;
+  }
+  // The driver counts one after the other. Two got in within half a second, and he said "Four. Get in!" and after it "Three. Who's missing?".
+  const n = cast.filter((_, k) => aboard(c, k)).length;
+  if (n > (m.counted ?? 0) && (m.counted === undefined || since(c, 'counted/at') >= 1.9)) {
+    m.counted = n; m['counted/at'] = c.tick;
+    c.act([lines.count1, lines.count2, lines.count3, lines.count4][n - 1]);
   }
 }
 
@@ -332,18 +375,25 @@ function audience(c: C) {
   out.sort((p, q) => p[3] - q[3]);
   for (const [n, [i, u, w, left]] of out.entries()) {
     const side = u < 0 ? -1 : 1, off = Math.abs(u);
-    if (left < 0.4) { c.retire(v.id[i]); continue; }
+    // The side door opens onto a corridor. If anyone can see him there,
+    // hand him to the retreating crowd to run on under his own identity.
+    if (left < 0.4) { c.retire(v.id[i], hidden(g, v.x[i], v.y[i], v.z[i])); continue; }
     const down = off < 7.9 && !(Math.abs(w - OUT_V) < 0.3 && v.y[i] < STAGE - 1), across_ = !down && Math.abs(w - OUT_V) > 0.15;
     const du = down ? side : across_ ? 0 : side, dw = across_ ? Math.sign(OUT_V - w) : 0, step = 3.1 * dt, to = stagePoint(u + du * step, w + dw * step);
     let wait = false;
     for (let k = 0; k < n && !wait; k++) { const j = out[k][0]; wait = a.hp[j] > 0 && Math.abs(v.y[j] - v.y[i]) < 1 && Math.hypot(v.x[j] - to[0], v.z[j] - to[2]) < 0.62; }
     v.yaw[i] = Math.atan2(v.x[i] - to[0], v.z[i] - to[2]);
     v.anim[i] = ANIMS.indexOf(wait ? 'brace' : 'flee');
-    if (wait) continue;
-    v.x[i] = to[0]; v.z[i] = to[2];
-    const floor = g.world.groundHeight(to[0], to[2], v.y[i] + 0.4);
-    // Off the edge he drops, he does not glide.
-    v.y[i] = floor < v.y[i] - 0.35 ? Math.max(floor, v.y[i] - 5.5 * dt) : floor;
+    if (!wait) { v.x[i] = to[0]; v.z[i] = to[2]; }
+    // The queue can stop his next stride, but once he leaves the riser he must still land.
+    const y = v.y[i], floor = g.world.groundHeight(v.x[i], v.z[i], y + 0.4);
+    if (floor < y - 0.35 || a.vy[i] < 0) {
+      a.vy[i] += GRAVITY * dt;
+      const nextY = y + a.vy[i] * dt;
+      v.y[i] = Math.max(floor, nextY);
+      v.anim[i] = ANIMS.indexOf('brace');
+      if (nextY <= floor) a.vy[i] = 0;
+    } else v.y[i] = floor;
   }
 }
 
@@ -355,13 +405,19 @@ export function evening(c: C) {
   disguise(c);
   life(c);
   gone(c);
+  shown(c);
   lineUp(c);
   bolts(c);
   above(c);
   scenes(c);
   dying(c);
   falling(c);
+  clears(c);
   leaves(c);
+  // Alone nobody takes the second one off him. With friends these two acts are as they were.
+  const alone = c.players.length < 2 && ((c.id === 'swords' && real(c)) || c.id === 'bridge');
+  if (alone) turns(c);
+  if (alone || (c.id === 'herald' && fighting(c))) restless(c);
   if (!stopped(c) && ['queue', 'wardrobe', 'call', 'play'].includes(c.id)) {
     perform(c);
     // Only what happens in the hall can end the play. The first shot there gets applause: they think it is part of it.

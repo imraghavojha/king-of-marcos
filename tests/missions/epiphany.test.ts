@@ -13,6 +13,8 @@ import { CROWD } from '../../content/missions/10-epiphany/crowd.ts';
 import { answers, list } from '../../content/missions/10-epiphany/lines.ts';
 import { barAt, DOCK, doorways, HERS, JUDGE, ladders, middle, NORTH_DOOR, READER, SILL, STAY, VIEW, WINDOW } from '../../content/missions/10-epiphany/places.ts';
 import { passed, WAIT } from '../../content/missions/10-epiphany/moment.ts';
+import { slots } from '../../content/missions/10-epiphany/trial.ts';
+import { along, FOOT, lost, SINKS } from '../../content/missions/10-epiphany/mast.ts';
 import { BAG, BASKET, CAKE, DOORS, LANDED, PANE, PLUG, SILL_OUT, SLEEPER, SLICE, SNOWMEN, TREE, VIGIL } from '../../content/missions/10-epiphany/life.ts';
 import { cordAt, ENGINE, haulTo, HOUSES, PANEL, OUTSIDE, PHONES, PULLS, SONG, TABLE, TRACK } from '../../content/missions/10-epiphany/list.ts';
 import { next as nextTo, SILL_A, SILL_B, WEDGE } from '../../content/missions/10-epiphany/door.ts';
@@ -244,6 +246,37 @@ test('on the roofs for the whole of it: they bring hooks', () => {
   assert.ok(g.s.counters.hooks > 0);
 });
 
+test('four in front of his sword: one swing never takes more than one of them off their feet, and then he gives them time', () => {
+  const g = toCourt(4), at = [[-179.9, -25.34, 719], [-179.4, -25.34, 719.2], [-180.4, -25.34, 719.2], [-179.9, -25.34, 719.6]] as Vec3[];
+  // Everybody knows him already, so nobody is spared for that.
+  for (const p of g.s.players) g.s.counters['captain/met/' + p.id] = 1;
+  const swings: { t: number; hurt: number[]; downs: number }[] = [];
+  for (let t = 0; t < 40 * 30 && g.s.players.filter((p) => p.health > 0).length > 1; t++) {
+    const events = run(g, 1 / 30, { at, mortal: true });
+    if (said(events, 'captain/swing')) swings.push({ t, hurt: events.flatMap((e) => (e.type === 'playerHurt' ? [Math.round(e.amount)] : [])), downs: events.filter((e) => e.type === 'playerDowned').length });
+  }
+  assert.ok(swings.length >= 3 && swings[0].hurt.length >= 3, JSON.stringify(swings));
+  assert.ok(swings.every((x) => x.downs <= 1), JSON.stringify(swings));
+  assert.ok(swings[0].hurt[0] >= 40 && swings[0].hurt.at(-1)! <= 20, JSON.stringify(swings[0]));
+  const n = swings.findIndex((x) => x.downs);
+  assert.ok(n >= 0 && (!swings[n + 1] || swings[n + 1].t - swings[n].t > 150), JSON.stringify(swings));
+});
+
+test('alone with him: whoever has just got himself up is not at once under the sword again', () => {
+  const g = toCourt(), p = g.s.players[0], at: Vec3 = [-179.9, -25.34, 719];
+  g.s.counters['captain/met/0'] = 1;
+  assert.ok(run(g, 40, { at, mortal: true, until: (e) => e.some((x) => x.type === 'playerDowned') }).some((x) => x.type === 'playerDowned'), 'he never brought him down');
+  // He lies there for longer than the old man rests after it.
+  run(g, 6, { at, mortal: true });
+  assert.ok(p.stance === 'downed');
+  g.s.kit[0].self = true;
+  assert.ok(run(g, 6, { at, mortal: true, buttons: Button.use, until: (e) => e.some((x) => x.type === 'playerRevived') }).some((x) => x.type === 'playerRevived'), 'he did not get up');
+  const calm = run(g, 58 / 30, { at, mortal: true });
+  assert.ok(!said(calm, 'captain/draws') && !said(calm, 'captain/swing') && p.health > 0, 'under the sword again');
+  // It is a breath and not a truce.
+  assert.ok(said(run(g, 8, { at, mortal: true, until: (e) => said(e, 'captain/draws') }), 'captain/draws'), 'he has given up');
+});
+
 test('from the front nothing stops him. From behind, a knee, and one walks past', () => {
   const g = toCourt(), c = ctx(g), i = who(c), v = g.s.army.view, front: Vec3 = [-179.9, -25.34, 719];
   const up = run(g, 12, { at: front, until: (e) => said(e, 'captain/draws') });
@@ -278,6 +311,7 @@ test('the duel: the key is on his belt, not at the first grab, then for whoever 
   assert.ok(said(open, 'court/door'), 'the door did not open');
   const over = open.concat(run(g, 8, { at: SILL }));
   assert.ok(act(g) === 'names' && said(over, 'captain/yields') && g.s.army.hp[i] > 0);
+  assert.ok(said(over, 'pilgrims/paroled'), 'the campaign does not hear of it');
   assert.ok(!said(run(g, 6, { at: [v.x[i] + 1.5, v.y[i], v.z[i]], mortal: true }), 'captain/swing'));
   // Nobody takes it: he swings until he has to lean on something, and the third time he stays down.
   const h = toDuel(), all = run(h, 60, { at: [-179.9, -25.34, 719], until: (e) => said(e, 'captain/yields') });
@@ -311,13 +345,16 @@ test('over the roofs: the mast, the run, the dome and down, and nobody is left o
   // Neither of them touches anything any more.
   const events: SimEvent[] = [], where: number[] = [];
   for (let n = 0; n < 60 && !passed(c); n++) { events.push(...run(g, 1)); where.push(...g.s.players.map((p) => p.position[1])); }
-  const order = ['mast/struck', 'mast/falls', 'dome/hit', 'mast/lies', 'roof/falls', 'mast/sinks', 'bridge/creaks', 'ring/falls', 'ring/lands'].map((s) => events.findIndex((e) => e.type === 'mission' && e.phase === s));
+  const order = ['mast/struck', 'mast/falls', 'dome/hit', 'mast/lies', 'mast/sinks', 'mast/sinks/1', 'mast/sinks/2', 'mast/slips', 'bridge/creaks', 'ring/falls', 'ring/lands'].map((s) => events.findIndex((e) => e.type === 'mission' && e.phase === s));
   assert.ok(order.every((v, i) => v >= 0 && (!i || v > order[i - 1])), order.join());
   assert.ok(passed(c) && g.s.players.every((p) => p.health > 0 && p.position[1] < -21 && flat(p.position, HUNG) < 8), g.s.players.map((p) => p.position.map(Math.round)).join(' | '));
   run(g, 10, { until: () => act(g) === 'court' });
   assert.equal(act(g), 'court');
-  // Eight of the mast and the dome, and the front door of the taproom.
-  assert.equal(g.world.course!.def.pieces?.length, 9);
+  // Six lengths of the mast, seven round it and in the dome, and the front door of the taproom.
+  assert.equal(g.world.course!.def.pieces?.length, 14);
+  // Nothing hangs in the air behind them, and nobody was ever set down or hurt.
+  for (let k = 0; k < 6; k++) assert.ok(lost(g.world.course!, k), `length ${k} still hangs there`);
+  assert.ok(!events.some((e) => e.type === 'playerHurt'), 'somebody was hurt by it');
 });
 test('whoever keeps walking off the open end of the planks stands on the last board, and still comes down with them', () => {
   const g = start(), c = ctx(g), p = g.s.players[0];
@@ -331,7 +368,8 @@ test('whoever keeps walking off the open end of the planks stands on the last bo
     if (said(g.tick().events, 'moment/hauled')) hauled++;
     far = Math.max(far, flat(p.position, HUNG));
   }
-  assert.ok(steps > 60 && steps < 1800 && far > 2.5, `${steps} steps, ${far.toFixed(1)} m from the middle`);
+  // The planks knock him down three times on the way. Until 26 December he was dragged along lying there and came 2.5 m; now he lies still, gets up and walks on.
+  assert.ok(steps > 60 && steps < 1800 && far > 1.5, `${steps} steps, ${far.toFixed(1)} m from the middle`);
   assert.ok(hauled <= 1, `thrown back ${hauled} times`);
   run(g, 20, { until: () => passed(c) });
   // Down with them. The end of it lies at the gallery, and whoever is still walking then walks onto that.
@@ -374,7 +412,8 @@ test('whoever is set down somewhere else is told so, and looks at what matters t
   was = g.s.players.map((p) => [...p.position]);
   told = 0;
   for (let n = 0; n < 90 * 30 && !passed(c); n++) step();
-  assert.ok(passed(c) && told >= 6, `${told} times`);
+  // The two who were not on the roof as it began. From there on all of them go on their own way, or are thrown.
+  assert.ok(passed(c) && told === 2, `${told} times`);
   assert.deepEqual(jumps, []);
 });
 test('in the hall it waits until they stand under it, and fetches whoever does not', () => {
@@ -495,7 +534,7 @@ test('the stage follows a whole game: every thing somewhere, once, and the ring 
   const { Timeline } = await import('../../src/client/stage/score.ts'), { common } = await import('../../src/client/stage/common.ts'), { epiphany } = await import('../../src/client/stage/missions/10.ts');
   const { performer: _, roles } = await import('../../src/client/stage/people.ts');
   const g = start(), time = new Timeline(), seen = new Set<string>();
-  let most = 0, lights = 0, events: SimEvent[] = [];
+  let most = 0, lights = 0, where = '', events: SimEvent[] = [];
   const draw = () => {
     const f = time.read(g.mission, shown(g), events);
     events = [];
@@ -508,7 +547,7 @@ test('the stage follows a whole game: every thing somewhere, once, and the ring 
       if (n.model === 'actor') assert.ok(roles.includes(n.role!), n.role);
       seen.add(n.key);
     }
-    most = Math.max(most, f.notes.length);
+    if (f.notes.length > most) { most = f.notes.length; const n = new Map<string, number>(); for (const k of keys) n.set(k.replace(/-?\d.*$/, ''), (n.get(k.replace(/-?\d.*$/, '')) ?? 0) + 1); where = `${act(g)}, ${[...n].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${v} ${k}`).join(', ')}`; }
     lights = Math.max(lights, f.notes.filter((n) => n.model === 'light').length);
     return f;
   };
@@ -541,7 +580,7 @@ test('the stage follows a whole game: every thing somewhere, once, and the ring 
   for (let i = 0; i < 60 && !f.has('complete'); i++) f = play(1, { at: i < 12 ? SILL : [-187, -25.1, 690] });
   assert.ok(f.has('complete') && f.has('freed/square'), g.runtime.id);
   for (const k of ['forty9', 'last', 'list', 'held']) assert.ok(seen.has(k), k);
-  assert.ok(most < 330 && lights < 60, `${most} things, ${lights} lights`);
+  assert.ok(most < 330 && lights < 60, `${most} things, ${lights} lights: ${where}`);
 });
 test('every camera of the film stands in free air and sees what it looks at', async () => {
   const { names, star, string } = await import('../../src/client/stage/film/scenes/epiphany.ts'), g = start();
@@ -738,9 +777,11 @@ test('life 8: the tree. Dead until she has lit hers, and then whoever stands nea
   use(g, 'awning');
   run(g, 45, { at: [HERS[0], HERS[1], HERS[2]] });
   assert.ok(g.s.props.find((q) => q.id === 'plug')!.active);
-  g.runtime.act({ spawn: { unit: 'levy', at: [TREE[0] + 4, TREE[1], TREE[2] - 2], group: 'three', count: 1 } });
+  // He is already beside the tree, not arriving from a hidden street.
+  g.runtime.act({ spawn: { unit: 'levy', at: [TREE[0] + 4, TREE[1], TREE[2] - 2], group: 'three', count: 1, stays: true } });
   run(g, 0.5, { at: PLUG });
   const [i] = men(g, 'three');
+  assert.ok(i !== undefined && flat(there(g, i), TREE) < 18, 'the witness is by the tree');
   use(g, 'plug');
   assert.ok(phases(run(g, 2.5, { at: PLUG })).includes('tree/on'));
   assert.equal(g.s.army.view.pose[i], 8);
@@ -828,7 +869,7 @@ test('life: whoever stands beside one of the ten sees it, and nothing is drawn t
   assert.ok(most < 330, `${most} things`);
 });
 test('the ring: whoever is pushed into the floor by it is set beside it, and nothing ends while the mast still slips', () => {
-  const g = start(2), course = g.world.course!, mast = course.piece('mast');
+  const g = start(2), course = g.world.course!, lengths = course.def.pieces!.flatMap((p, i) => (p.id.startsWith('mast') ? [i] : []));
   startAt(g, 'star');
   let down = 0, over = 0, sunk = false;
   for (let k = 0; k < 90 * 30 && !over; k++) {
@@ -840,7 +881,7 @@ test('the ring: whoever is pushed into the floor by it is set beside it, and not
   }
   assert.ok(down && over > down, `${down} ${over}`);
   assert.ok(g.s.players.every((p) => p.position[1] > -26), g.s.players.map((p) => p.position[1]).join());
-  assert.ok((over - course.state.starts[mast]) / 30 >= (course.def.pieces![mast].keys.at(-1)?.t ?? 0), 'it lies still');
+  for (const i of lengths) assert.ok(course.state.thens[i] && (over - course.state.thens[i]) / 30 >= course.def.pieces![i].then!.keys.at(-1)!.t, `${course.def.pieces![i].id} lies still`);
 });
 
 // ---- The market in the snow
@@ -1285,7 +1326,11 @@ test('market 3: knots. She counts them, stops while somebody looks, and gives it
   assert.ok(!said(hold(g, beside, 4, Button.crouch), 'knots/given'));
   assert.ok(g.s.counters['knot/n'] - n < 5, 'she goes on counting under their eyes');
   const before = g.s.pickups.length;
-  assert.ok(said(hold(g, beside, 5, Button.crouch), 'knots/given') && g.s.pickups.length === before + 1);
+  // Within two metres the ammunition goes straight into his gun's reserve.
+  const gift = hold(g, beside, 5, Button.crouch);
+  assert.ok(said(gift, 'knots/given'));
+  assert.equal(gift.filter((e) => e.type === 'supply' && e.player === 0 && e.reward === 'ammo' && e.amount > 0).length, 1);
+  assert.equal(g.s.pickups.length, before);
   run(g, 45, { at: YARD });
   assert.ok(flat(her(), COUNTER) > 30, 'she stands there still');
   const h = start();
@@ -1323,6 +1368,36 @@ test('nobody is lost: whoever walks out of town hears it, and is back with the o
   const g = start();
   assert.ok(!said(run(g, 30, { at: [-100, g.world.groundHeight(-100, 680, 0), 680] }), 'moment/hauled'));
 });
+for (const crew of [1, 4]) for (const [name, pace] of [['standing', 0], ['walking', 0.45], ['running', 1]] as const)
+  test(`before the mast drops: ${crew} ${name} on the saloon roof without a cut`, () => {
+    const g = start(crew);
+    startAt(g, 'star');
+    const people = g.s.players;
+    // The bare roof on both sides of the deck. Look away until all four are up.
+    const places: Vec3[] = [[-178.74, -16.89, 656.86], [-185.22, -16.89, 658.62], [-181, -16.89, 650], [-179, -16.89, 664]];
+    const events = run(g, 1 / 30, { at: places, look: [-182, -30, 640] });
+    let steps = 0, distance = 0;
+    for (; steps < 25 * 30; steps++) {
+      const before = people.map((p) => [...p.position]);
+      people.forEach((p, k) => {
+        const yaw = [-Math.PI / 2, Math.PI / 2, Math.PI, 0][(k + Math.floor(steps / 120)) % 4];
+        g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: steps < 66 ? 0 : pace, yaw: steps < 66 ? 0 : yaw, pitch: 0, buttons: pace === 1 ? Button.sprint : 0, weaponSlot: 0 });
+      });
+      const tick = g.tick().events;
+      events.push(...tick);
+      for (const [i, p] of people.entries()) {
+        const d = Math.hypot(...p.position.map((v, j) => v - before[i][j]));
+        distance += d;
+        assert.notEqual(p.stunt?.kind, 'hang', 'caught the upright mast from the roof');
+        assert.ok(d < 0.7 && p.position[1] > -17.6, `${steps} player ${i}: ${before[i]} to ${p.position}`);
+      }
+      if (said(tick, 'mast/gable')) break;
+    }
+    if (pace) assert.ok(distance > 5, 'they actually crossed the roof');
+    assert.ok(steps >= 20 * 30 && said(events, 'mast/gable'), `on roof for ${steps} ticks`);
+    assert.ok(!said(events, 'moment/hauled') && !events.some((e) => e.type === 'brought' || e.type === 'moved'));
+  });
+
 test('all of them on the roof, and nobody looks up: it begins all the same, wherever on that roof they are', () => {
   for (const spots of [[WAIT, WAIT], [[-185.6, -16.9, 657.6], [-178, -16.9, 655]]] as Vec3[][]) {
     const g = start(2);
@@ -1362,4 +1437,60 @@ test('her stairs are gone: nobody is sent up steps that are not there, not to he
   // The same from the other end of the room, or one would go to and fro.
   run(h, 1, { at: [-157, -25.9, 654] });
   assert.ok(flat(h.s.objective!.target!, to) < 0.1);
+});
+/** They run south as soon as it lies, `late` seconds one after the other. Whoever is in `idle` never touches a key. */
+function cross(crew: number, { idle = [] as number[], pace = 1 } = {}) {
+  const g = start(crew), c = ctx(g), events: SimEvent[] = [], knees = new Set<string>();
+  startAt(g, 'star');
+  run(g, 60, { at: g.s.players.map((_, k): Vec3 => [WAIT[0] + k * 0.8 - 1, WAIT[1], WAIT[2] - k * 0.5]), until: (e) => said(e, 'dome/whistle') });
+  let jump = 0, where = '';
+  for (let n = 0; n < 60 * 30 && !passed(c); n++) {
+    const t = (g.s.time - c.counters['mo/go']) / 30 - 2.6, was = g.s.players.map((p) => [...p.position]);
+    g.s.players.forEach((p, k) => {
+      const go = t > 6.3 + k * 0.4 && !idle.includes(k) && g.s.counters['mo/in'] === undefined, [x, , z] = p.position, to = z < 661.5 ? [FOOT[0], 663] : [FOOT[0] + (k % 2 ? 0.3 : -0.3), Math.min(z + 6, 731)];
+      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: go ? pace : 0, yaw: Math.atan2(x - to[0], z - to[1]), pitch: 0, weaponSlot: 0, buttons: go && pace === 1 ? Button.sprint : 0 });
+    });
+    events.push(...g.tick().events);
+    if (t > 6 && g.s.counters['ring'] === undefined) g.s.players.forEach((p, k) => { const d = Math.hypot(...p.position.map((v, i) => v - was[k][i])); if (d > jump) { jump = d; where = `${k} at ${t.toFixed(1)} s from ${was[k].map((v) => v.toFixed(1))} to ${p.position.map((v) => v.toFixed(1))}, ${p.stunt?.kind ?? p.stance}`; } if (p.floored) SINKS.forEach((s, i) => { if (t > s && t < s + 1.4) knees.add(`${k}/${i}`); }); });
+  }
+  return { g, c, events, jump, where, knees };
+}
+for (const [name, crew, how] of [['alone', 1, {}], ['four of them', 4, {}], ['four, and one who only looks', 4, { idle: [2] }], ['alone at a walk', 1, { pace: 0.45 }], ['alone, and he does nothing at all', 1, { idle: [0] }]] as const)
+  test(`the mast, ${name}: into the dome in one movement, nobody set down anywhere, nobody hurt`, () => {
+    const { g, c, events, jump, where, knees } = cross(crew, how as { idle?: number[]; pace?: number });
+    assert.ok(passed(c), 'it ends');
+    assert.equal(events.filter((e) => e.type === 'brought').length, 0, 'a black picture');
+    assert.ok(!events.some((e) => e.type === 'playerHurt'), 'hurt');
+    // The fastest a person moves in a tick is the slide. Anything longer is a cut.
+    assert.ok(jump < 1.1, `somebody jumps ${jump.toFixed(2)} m in one tick: ${where}`);
+    assert.ok(knees.size >= crew, `thrown onto their knees: ${[...knees].join(' ')}`);
+    for (const p of g.s.players) assert.ok(p.health > 0 && p.position[1] < -21 && flat(p.position, HUNG) < 8, `player ${p.id} at ${p.position.map(Math.round)}`);
+  });
+test('the street under the mast: they look up, they run to both sides, and nobody walks there afterwards', () => {
+  const g = start(), c = ctx(g), clock = () => (g.s.time - (c.counters['mo/go'] ?? Infinity)) / 30 - 2.6;
+  startAt(g, 'star');
+  run(g, 60, { at: WAIT, until: (e) => said(e, 'dome/whistle') });
+  const men = () => slots(c, 'below').filter((i) => g.s.army.hp[i] > 0);
+  const under = () => men().filter((i) => Math.abs(g.s.army.view.x[i] + 180.3) < 2.5).length;
+  run(g, 1, { at: WAIT });
+  const many = men().length;
+  assert.ok(many >= 13, `${many} in the street`);
+  while (clock() < 5.6) run(g, 0.1, { at: WAIT });
+  assert.ok(men().length >= many - 1 && under() <= 2, `${men().length} there, ${under()} still under it as it strikes`);
+  while (clock() < 9) run(g, 0.1, { at: WAIT });
+  assert.equal(under(), 0, 'under it as the first length goes');
+  assert.ok(men().length >= many - 3, `${many - men().length} of ${many} are dead or gone`);
+});
+test('the mast bends, and its lengths hold together until they tear', () => {
+  const g = start(), course = g.world.course!, ids = [0, 1, 2, 3, 4, 5].map((k) => course.piece(k ? 'mast' + k : 'mast'));
+  for (const i of ids) course.state.starts[i] = 1;
+  const high = [] as number[];
+  for (let t = 0; t < 18; t += 0.05) {
+    const tick = 1 + t * 30, ends = ids.map((i) => { const { r, p } = course.poseAt(i, tick); return { a: p, b: p.map((v, n) => v + r[6 + n] * 10) }; });
+    for (let k = 1; k < 6; k++) assert.ok(Math.hypot(...ends[k].a.map((v, n) => v - ends[k - 1].b[n])) < 0.12, `a gap of ${Math.hypot(...ends[k].a.map((v, n) => v - ends[k - 1].b[n])).toFixed(2)} m before length ${k} at ${t.toFixed(2)} s`);
+    if (SINKS.some((s) => Math.abs(t - s - 0.45) < 0.026)) high.push(ends[3].a[1]);
+  }
+  // Three times lower.
+  assert.ok(high[0] > high[1] + 0.8 && high[1] > high[2] + 0.8, high.map((v) => v.toFixed(2)).join());
+  assert.equal(along(course, 1, [0, 0, 0]), -1);
 });

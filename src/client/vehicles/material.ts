@@ -7,7 +7,7 @@ import { MOST_PARTS, type Library } from './library.ts';
 const { Fn, If, Discard, attribute, cameraViewMatrix, cross, dFdx, dFdy, dot, float, int, ivec2, max, mix, normalGeometry, normalLocal, normalViewGeometry, positionGeometry, positionPrevious, positionView, positionViewDirection, property, screenCoordinate, select, sign, smoothstep, texture, textureLoad, uv, varying, varyingProperty, vec2, vec3, vec4 } = tsl;
 
 /**
- * Everything one vehicle needs to be drawn is a row in a texture.
+ * Everything one vehicle needs to be drawn occupies one row of vec4s.
  *   0 paint, fade   1 second colour, rust   2 mud, dust, blood, burnt   3 head, tail, left and right indicator
  *   4 plate, cabin light, metallic, glass tint
  * Still rows:  5-7 where it stands   8-11 dents   12-21 one number per part (see Still)
@@ -31,10 +31,19 @@ const LOOKS: Record<string, [number, number, number]> = {
   glass: [0x1b2022, 0.06, 0], lensClear: [0xb9bec0, 0.1, 0.35], lensRed: [0x8c1512, 0.14, 0], lensAmber: [0xbd6414, 0.14, 0], frit: [0x101112, 0.2, 0], hide: [0x73563c, 0.9, 0], woodDark: [0x57432f, 0.82, 0], water: [0x1c3a3e, 0.05, 0], gold: [0xb08a3e, 0.35, 1], leather: [0x5a3a26, 0.6, 0], bulbReverse: [0xdadad6, 0.25, 0],
 };
 
+/** Live cars share one stable address across all passes. WebGPU can write a range of a buffer,
+ * whereas an update to a DataTexture resends every row. Scenery and Lean keep their textures. */
+export function readRows(rows: THREE.DataTexture, buffer?: THREE.StorageBufferAttribute) {
+  const cells = buffer && tsl.storage(buffer, 'vec4', buffer.count).toReadOnly();
+  return (x: Node | number, row: Node): Node => cells
+    ? cells.element(row.mul(int(LIVE.width)).add(int(x)))
+    : textureLoad(rows, ivec2(x, row));
+}
+
 /** The dark patch a car keeps under itself on any day. One soft quad per car. */
-export function shadeMaterial(rows: THREE.DataTexture, live: boolean): THREE.MeshBasicNodeMaterial {
+export function shadeMaterial(rows: THREE.DataTexture, live: boolean, buffer?: THREE.StorageBufferAttribute): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), slot: Node = attribute('slot', 'float').round().toInt(), under: Node = attribute('under', 'vec4');
-  const row = (i: number): Node => textureLoad(rows, ivec2((live ? LIVE.parts : 5) + i, slot));
+  const read = readRows(rows, buffer), row = (i: number): Node => read((live ? LIVE.parts : 5) + i, slot);
   const at: Node = varyingProperty('vec2', 'kmUnder'), size: Node = varying(under, 'kmUnderSize');
   m.positionNode = Fn(() => {
     const reach = under.xy.add(0.45).toConst(), q = positionGeometry.xz.mul(2).toConst(), p = vec4(q.x.mul(reach.x), 0.035, q.y.mul(reach.y).add(under.z), 1).toConst();
@@ -72,19 +81,19 @@ export function wellMaterial(): THREE.MeshStandardNodeMaterial {
   return seeThrough(m);
 }
 
-export interface Look { open: THREE.MeshStandardNodeMaterial; /** The same car without textures, for a distance. */ far: THREE.MeshStandardNodeMaterial; clear: THREE.MeshStandardNodeMaterial; shadow: THREE.MeshStandardNodeMaterial }
+export interface Look { body: THREE.MeshStandardNodeMaterial; open: THREE.MeshStandardNodeMaterial; /** The same car without textures, for a distance. */ far: THREE.MeshStandardNodeMaterial; clear: THREE.MeshStandardNodeMaterial; shadow: THREE.MeshStandardNodeMaterial }
 
 /** Roughness, metalness, bump height in metres, how much is bare paint. */
 const look: Node = property('vec4', 'kmCar'), glow: Node = property('vec3', 'kmCarGlow');
 const interleavedGradientNoise = (p: Node): Node => p.dot(vec2(0.06711056, 0.00583715)).fract().mul(52.9829189).fract();
 
-export function materials(library: Library, rows: THREE.DataTexture, live: boolean, cheap: boolean): Look {
+export function materials(library: Library, rows: THREE.DataTexture, live: boolean, cheap: boolean, buffer?: THREE.StorageBufferAttribute): Look {
   const id = (name: string): number => library.materials.indexOf(name), table = new Float32Array(64 * 4 * 2), c = new THREE.Color();
   library.materials.forEach((name, i) => { const [hex, rough, metal] = LOOKS[name] ?? LOOKS.plastic; c.setHex(hex); table.set([c.r, c.g, c.b, rough], i * 4); table[256 + i * 4] = metal; });
   const looks = new THREE.DataTexture(table, 64, 2, THREE.RGBAFormat, THREE.FloatType); looks.needsUpdate = true; looks.name = 'Vehicle looks';
 
   const slot: Node = attribute('slot', 'float').round().toInt(), info: Node = attribute('info', 'vec4');
-  const cell = (x: Node | number, row: Node = slot): Node => textureLoad(rows, ivec2(x, row));
+  const read = readRows(rows, buffer), cell = (x: Node | number, row: Node = slot): Node => read(x, row);
   // A shader may pass 16 values to its pixels, and lighting and motion take seven. So texture coordinates and the row ride along in spare corners.
   const rest4: Node = varyingProperty('vec4', 'kmCarRest'), normal4: Node = varyingProperty('vec4', 'kmCarNormal'), vRest: Node = rest4.xyz, vNormal: Node = normal4.xyz, vUV: Node = vec2(rest4.w, normal4.w), vState: Node = varyingProperty('vec4', 'kmCarState'), vInfo: Node = varying(vec4(info.xyz, attribute('slot', 'float')), 'kmCarInfo');
   /** The first five cells are the same all over a car, so they are read per vertex. */
@@ -168,8 +177,8 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
     return out;
   })();
 
-  const snowed: Node = live ? cell(5, row).z : float(1);
-  const color: Node = Fn(() => {
+  const snowed: Node = live ? cell(5, row).z : select(cell(4, row).y.lessThan(0), 0, 1);
+  const color = (cuts: boolean): Node => Fn(() => {
     const base = textureLoad(looks, ivec2(mat.toInt(), int(0))).toConst(), metal = textureLoad(looks, ivec2(mat.toInt(), int(1))).x.toVar();
     const paint = head(0).toConst(), second = head(1).toConst(), grime = head(2).toConst(), misc = head(4).toConst();
     const plane = flatUV().toConst(), n = vNormal.normalize().toConst(), up = n.y.toConst(), ao = vInfo.y.toConst(), edge = vInfo.z.toConst();
@@ -178,7 +187,7 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
     const mark = texture(library.decals, select(is('decal'), at.add(select(plate, vec2(number.mod(8).div(8), number.div(8).floor().div(16)), vec2(0))), at)).toConst();
     const grain = texture(library.wood, at.mul(1.4)).toConst();
     // Whoever drives the boat looks through its canopy. The rim stays, so it is still a roof.
-    if (live) { const cut = cell(5, row).x.toConst(); Discard(cut.greaterThan(0.01).and(vRest.y.greaterThan(2.2)).and(vRest.x.abs().lessThan(1.36)).and(vRest.z.abs().lessThan(4.6)).and(cut.greaterThan(interleavedGradientNoise(screenCoordinate.xy)))); }
+    if (cuts && live) { const cut = cell(5, row).x.toConst(); Discard(cut.greaterThan(0.01).and(vRest.y.greaterThan(2.2)).and(vRest.x.abs().lessThan(1.36)).and(vRest.z.abs().lessThan(4.6)).and(cut.greaterThan(interleavedGradientNoise(screenCoordinate.xy)))); }
     const c = base.rgb.toVar(), rough = base.w.toVar(), height = float(0).toVar(), body = float(0).toVar();
     glow.assign(vec3(0));
 
@@ -200,7 +209,7 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
     const rust = smoothstep(0, 0.07, eaten.sub(near.r.mul(0.35).add(wide.r.mul(0.65))).add(near.g.sub(0.5).mul(0.12))).mul(select(metalwork, 1, 0)).toConst();
     c.assign(mix(c, mix(vec3(0.06, 0.023, 0.012), vec3(0.165, 0.058, 0.022), near.g.mul(wide.g.mul(0.7).add(0.5)).clamp()), rust)); rough.assign(mix(rough, 0.92, rust)); metal.mulAssign(rust.oneMinus()); height.subAssign(rust.mul(near.g.mul(0.0005).add(0.0003)));
 
-    If(is('decal'), () => { Discard(mark.a.lessThan(0.45)); c.assign(mark.rgb); rough.assign(0.42); If(at.y.greaterThan(0.125).and(at.y.lessThan(0.375)), () => { metal.assign(0.85); rough.assign(0.22); }); })
+    If(is('decal'), () => { if (cuts) Discard(mark.a.lessThan(0.45)); c.assign(mark.rgb); rough.assign(0.42); If(at.y.greaterThan(0.125).and(at.y.lessThan(0.375)), () => { metal.assign(0.85); rough.assign(0.22); }); })
       .ElseIf(is('gauge'), () => { c.assign(mark.rgb); glow.assign(mark.rgb.mul(head(3).x.min(1)).mul(14)); })
       .ElseIf(is('wood').or(is('woodDark')), () => { c.assign(base.rgb.mul(grain.r.mul(1.15).add(0.3))); rough.assign(grain.r.mul(-0.2).add(0.92)); height.assign(grain.r.mul(0.0035)); })
       .ElseIf(is('cloth').or(is('carpet')).or(is('canvas')).or(is('rope')), () => { c.mulAssign(near.g.mul(0.5).add(0.72)); c.mulAssign(wide.r.mul(0.35).add(0.8)); height.assign(near.g.mul(0.0006)); })
@@ -233,7 +242,7 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
     c.assign(mix(c, vec3(0.74, 0.78, 0.84), lying)); rough.assign(mix(rough, 0.85, lying)); metal.mulAssign(lying.oneMinus()); height.addAssign(lying.mul(near.r).mul(0.004));
 
     glow.addAssign(lamps().mul(mud.max(burnt).max(lying).oneMinus()));
-    glow.addAssign(c.mul(misc.y).mul(ao).mul(select(is('headliner').or(is('cloth')).or(is('plastic')).or(is('carpet')), 9, 0)));
+    glow.addAssign(c.mul(misc.y.max(0)).mul(ao).mul(select(is('headliner').or(is('cloth')).or(is('plastic')).or(is('carpet')), 9, 0)));
     look.assign(vec4(rough.clamp(0.05, 1), metal, height, body));
     return vec4(c.mul(ao.mul(0.45).add(0.55)), 1);
   })();
@@ -261,13 +270,20 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
     return det.abs().mul(n).sub(slope).normalize();
   })();
 
-  const open = new THREE.MeshStandardNodeMaterial(); open.name = live ? 'Vehicles' : 'Parked cars';
-  open.positionNode = position(false, false); open.colorNode = color; open.roughnessNode = look.x; open.metalnessNode = look.y; open.emissiveNode = glow; open.aoNode = vInfo.y;
-  if (!cheap) open.normalNode = bumped;
+  // On an intact body the depth test can reject hidden fragments before any
+  // lighting runs. Keep the full shader for decals, boat roofs and lens fades.
+  const panel = (cuts: boolean) => {
+    const m = new THREE.MeshStandardNodeMaterial();
+    m.name = (live ? 'Vehicles' : 'Parked cars') + (cuts ? '' : ' body');
+    m.positionNode = position(false, false); m.colorNode = color(cuts); m.roughnessNode = look.x; m.metalnessNode = look.y; m.emissiveNode = glow; m.aoNode = vInfo.y;
+    if (!cheap) m.normalNode = bumped;
+    surface(m, { sheltered: true, puddles: 0 });
+    return m;
+  };
+  const open = panel(true), body = panel(false);
   // Before the lens a car goes away within 0.15 s. Nearly always this is one comparison.
   const gone: Node = vInfo.w.sub(vInfo.w.round()).div(GOES), stays: Node = gone.lessThan(0.01).or(gone.lessThan(interleavedGradientNoise(screenCoordinate.xy)));
   open.maskNode = stays;
-  surface(open, { sheltered: true, puddles: 0 });
 
   const far = new THREE.MeshStandardNodeMaterial(); far.name = `${open.name}, far`;
   far.positionNode = position(false, false); far.colorNode = plain; far.roughnessNode = look.x; far.metalnessNode = look.y; far.emissiveNode = glow; far.aoNode = vInfo.y; far.maskNode = stays;
@@ -317,5 +333,20 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
   // What the lean renderer reads instead of the shaders above.
   for (const m of [open, far, clear]) m.userData.lean = { kind: m === clear ? 'carGlass' : 'car', rows, rig: library.rig, looks, live };
   shadow.userData.lean = { skip: true };
-  return { open, far, clear, shadow };
+  return { body, open, far, clear, shadow };
+}
+
+/** One template per mission. Every boat shares its prepared geometry and glass. */
+export function glassFloor(): THREE.Mesh {
+  const pane = new THREE.PlaneGeometry(1.46, 5.2).rotateX(-Math.PI / 2).translate(0, -0.06, 0.7);
+  const mesh = new THREE.Mesh(pane, wellMaterial());
+  mesh.matrixAutoUpdate = false;
+  mesh.renderOrder = -2;
+  mesh.frustumCulled = false;
+  mesh.name = 'Glass floor';
+  return mesh;
+}
+
+export function prepareWell(mission?: string): THREE.Mesh | undefined {
+  return mission === '05-still-water' || mission === '07-high-water' ? glassFloor() : undefined;
 }

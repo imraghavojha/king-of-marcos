@@ -1,8 +1,10 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
-import { across, areas, BEHIND, BANK, dam as wall, ladders, look, PIN, start, starts, wedges } from './places.ts';
+import { crown } from './crown.ts';
+import { marooned } from './marooned.ts';
+import { across, AIDS, areas, BEHIND, BANK, dam as wall, ladders, look, PIN, start, starts, wedges } from './places.ts';
 import { bed, column, head, turned } from './bed.ts';
 import { broken, calm, closed, dam, loose, out, over } from './dam.ts';
-import { braces } from './mend.ts';
+import { braces, gathers, marches } from './mend.ts';
 import { PLANKS } from './hands.ts';
 import { begun, drives, hauls, next, pins } from './pins.ts';
 import { BOTTLES, BUS, nests, PILE, POST, SAW, TOW } from './posts.ts';
@@ -15,7 +17,7 @@ import { since } from '../06-home-court/host.ts';
 import { COUNTER, KAYAK } from './shallows.ts';
 import { edge } from './edge.ts';
 import { room } from './room.ts';
-import { drained, heading, lake, landed, truce } from './lake.ts';
+import { boat, drained, heading, lake, landed, truce } from './lake.ts';
 import { spots } from './lakeside.ts';
 import { lines, voices } from './lines.ts';
 
@@ -23,7 +25,7 @@ import { lines, voices } from './lines.ts';
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 /** Not an event: the men in the bed and the dam live in every act. */
-const always: Beat = { id: 'river', when: (c) => (moment(c), pins(c), dam(c), braces(c), drum(c), bed(c), life(c), lake(c), edge(c), room(c), false), actions: [] };
+const always: Beat = { id: 'river', when: (c) => (moment(c), pins(c), dam(c), crown(c), marooned(c), braces(c), gathers(c), drum(c), bed(c), life(c), lake(c), edge(c), room(c), false), actions: [] };
 
 const wet: Encounter[] = [
   { id: 'pickets', contingent: 'pilgrims', units: ['levy', 'spearman', 'levy'] },
@@ -46,7 +48,9 @@ const back = (c: C) => {
 const atDam = (c: C) => !!c.near('crown', 14) || !!c.near('foot', 7) || wedges.some((_, k) => c.work('wedge' + k) > 0 || out(c, k)) || begun(c);
 
 export default {
-  id: '07-high-water', voices,
+  id: '07-high-water', supplies: 'army', voices,
+  // A rider below the dam must clear the bank with his flank as well as his head.
+  firmHorses: true,
   day: 5,
   contingent: 'guild',
   start,
@@ -81,11 +85,19 @@ export default {
     { reward: 'heal', at: 'hire' },
     { reward: 'ammo', at: 'tablesEast' },
     { reward: 'ammo', at: 'tablesWest' },
+    // Two ways up the dry bed, below the archers. The boxes on the
+    // picnic tables and bridge deck are several metres overhead here.
+    { reward: 'ammo', at: [476.5, -42.77, 120] },
+    { reward: 'ammo', at: [468.5, -43.81, 120] },
+    { reward: 'ammo', at: [464, -43.64, 52] },
+    { reward: 'ammo', at: [471, -43.02, 54] },
     { reward: 'heal', at: 'stage' },
     { reward: 'heal', at: 'campWest' },
     { reward: 'dynamite', at: 'campEast' },
-    { reward: 'ammo', at: [470, -40.4, 33] },
-    { reward: 'heal', at: [458, -40.4, 33] },
+    // At both ends of the dam, where one climbs out of the river behind it. They lay on the road bridge: whoever stood hurt in the
+    // river below had them three metres over his head, and never got to them.
+    { reward: 'ammo', at: [475, -41.8, 48] },
+    { reward: 'heal', at: [452.5, -41.7, 47] },
   ],
   props: [
     // Not a target. It says that the dam stands. See solid.ts in mission 6.
@@ -112,7 +124,7 @@ export default {
   acts: [
     {
       id: 'rain',
-      goal: 'The drum',
+      goal: 'Follow the drum',
       region: ['lawn'],
       beacon: (c) => back(c) ?? areas.edge.center,
       quiet: true,
@@ -136,7 +148,7 @@ export default {
     },
     {
       id: 'bed',
-      goal: 'The road bridge',
+      goal: 'Reach the road bridge',
       region: ['park', 'lawn', 'damhead'],
       beacon: (c) => back(c) ?? areas.crown.center,
       population: [
@@ -154,6 +166,8 @@ export default {
         { id: 'lawnmen', kind: 'patrol', pastime: true, at: areas.westLawn.center, count: [2, 4, 5, 6] },
         { id: 'gate', kind: 'guard', pastime: true, at: areas.roadEast.center, count: [2, 4, 5, 6], units: ['spearman', 'manAtArms', 'levy'] },
       ],
+      // On the way along the east bank, where he goes anyway. All that lay on this side was behind him, and whoever came hurt from the lawn crept to the dam with an empty gun.
+      arrive: [{ reward: 'heal', at: AIDS[0] }, { reward: 'ammo', at: AIDS[1] }],
       pressure: { limit: 6, rest: [40, 60], mix: wet },
       beats: [
         always,
@@ -161,8 +175,9 @@ export default {
         { id: 'many', gap: 3, when: (c) => c.elapsed > 3 && !turned(c) && !!c.near('edge', 16) && c.counters.crush === undefined, actions: [lines.many] },
         { id: 'bridge', gap: 5, when: (c) => c.elapsed > 11, actions: [lines.bridge] },
         // Seen on the bank. A company comes up the big stairs behind its cloth, and somebody on the other side winds a crossbow.
-        { id: 'cloth', when: (c) => c.elapsed > (c.players.length > 2 ? 8 : 22) && (c.seen || c.noise > 30) && !turned(c), actions: [{ send: ['bearer', 'manAtArms', 'spearman', 'levy', 'manAtArms', 'levy', 'spearman'], from: 'stairs', contingent: 'pilgrims', plan: 'cloth' }] },
-        { id: 'cloth2', when: (c) => c.players.length > 3 && c.elapsed > 13 && (c.seen || c.noise > 30) && !turned(c), actions: [{ send: ['bearer', 'manAtArms', 'levy', 'spearman', 'levy'], from: 'campWest', contingent: 'guild', plan: 'cloth' }] },
+        // They have seventy metres to go, so they set out as soon as he is seen: then the cloth is there when the first bolts have been shot.
+        { id: 'cloth', when: (c) => c.elapsed > (c.players.length > 2 ? 3 : 6) && (c.seen || c.noise > 30) && !turned(c) && marches(c, 'cloth', ['bearer', 'manAtArms', 'spearman', 'levy', 'manAtArms', 'levy', 'spearman'], 'pilgrims', ['hut', 'campEast', 'stairs']), actions: [] },
+        { id: 'cloth2', when: (c) => c.players.length > 3 && c.elapsed > 6 && (c.seen || c.noise > 30) && !turned(c) && marches(c, 'cloth2', ['bearer', 'manAtArms', 'levy', 'spearman', 'levy'], 'guild', ['campWest', 'tablesWest', 'stage']), actions: [] },
         // They wake where they stand. Otherwise they would go and look what the noise was, and be on the wrong bank.
         ...(['boltsWest', 'boltsEast'] as const).map((band): Beat => ({ id: band, gap: 0, when: (c) => !!c.near(band, 56) && (c.elapsed > 9 || c.seen), actions: [{ band, plan: 'bank', goal: 'hold' }, { group: band, pose: 'join' }] })),
         { id: 'arms', gap: 2, when: (c) => c.counters.crush !== undefined, actions: [cue('bed/crush'), lines.crush] },
@@ -172,7 +187,7 @@ export default {
     },
     {
       id: 'dam',
-      goal: 'Let it go',
+      goal: 'Knock out three wedges',
       // Begins at the dam, or with a wedge. Then all of it is theirs, so nobody is sent on for walking about.
       enter: 'done',
       region: ['damhead', 'lawn', 'park'],
@@ -190,7 +205,7 @@ export default {
         { id: 'timber', gap: 2, when: (c) => !!c.near(PILE, 7) && !out(c, POST), actions: [lines.timber] },
         { id: 'bus', gap: 1, when: (c) => !!c.near(BUS.at, 7) && !out(c, TOW), actions: [lines.bus] },
         { id: 'taut', gap: 0, when: (c) => c.counters['tow/taut'] !== undefined && !out(c, TOW) && !!drives(c), actions: [lines.taut] },
-        { id: 'tow', gap: 0, when: (c) => since(c, 'tow/out') > 0.6, actions: [lines.tow] },
+        { id: 'tow', gap: 0, when: (c) => since(c, 'tow/out') > 0.6 && !!c.vehicle(BUS.tag)?.occupants.length, actions: [lines.tow] },
         { id: 'leak', when: (c) => since(c, 'dam/leaks') > 1.2 && !loose(c), actions: [lines.first] },
         // The second one. The drum stops, and all of them turn round.
         { id: 'turned', when: (c) => since(c, 'dam/alarm') > 5 && !loose(c), actions: [lines.turned] },
@@ -226,7 +241,7 @@ export default {
     },
     {
       id: 'water',
-      goal: 'The last pin',
+      goal: 'Pull the last pin',
       // It begins when there is room in the mud, and never by walking somewhere. Its big moment waits there.
       enter: 'done',
       region: ['damhead', 'lawn', 'park'],
@@ -280,7 +295,7 @@ export default {
     },
     {
       id: 'horse',
-      goal: 'And the horse',
+      goal: 'Save the horse too',
       // Once more round, for the others. This time she picks up one of their tents, and something that will not get in.
       enter: 'done',
       region: ['lawn', 'park', 'damhead', 'lakeside'],
@@ -310,7 +325,12 @@ export default {
         { id: 'horn', when: (c) => c.elapsed > 1.5, actions: [lines.horn] },
         { id: 'drains', when: (c) => since(c, 'lake/jam') > 5, actions: [lines.drains] },
       ],
-      nudge: (c) => (since(c, 'lake/jam') >= 0 || c.counters['lake/is/bus'] !== undefined ? undefined : [lines.idleBus2]),
+      nudge: (c) => {
+        const leaving = since(c, 'lake/step');
+        if (boat(c)?.throttleLocked || (leaving >= 0 && leaving < 2)) return;
+        if (since(c, 'lake/jam') >= 0 || c.counters['lake/is/bus'] !== undefined) return;
+        return [lines.idleBus2];
+      },
       done: (c) => c.id === 'drift' && drained(c),
     },
     {

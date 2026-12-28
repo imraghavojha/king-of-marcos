@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../../../core/context.ts';
 import type { Vec3 } from '../../../../shared/types.ts';
+import { bridgeFire } from '../../../render/grade.ts';
 import { render } from '../../../render/api.ts';
 import { Banners, type Banner } from '../banners.ts';
 import { cab, ending, take } from '../compose.ts';
@@ -33,11 +34,12 @@ function dress(root: T.Group, ctx: ClientContext): SetPiece {
   let usual: typeof render.smoke | null = null;
   return {
     staged(f, t) {
+      if (Math.sin(t * Math.PI * 2) > 0.45) f.light('bridge/flash', f.at(bridgeFire.position, 0, 4, 0), 5600, 32, 0xffac46, 1100);
       const at: Vec3 = [CAR[0], y(...CAR), CAR[1]], on = t % 0.9 < 0.45;
       f.put('left/car', 'sedan', at, { yaw: CAR_YAW }); f.put('left/bag', 'bag', [BAG[0], y(...BAG), BAG[1]], { yaw: 0.8, pitch: 1.35 });
       for (const s of [-1, 1]) f.light('left/hazard' + s, f.at(at, s * 0.7, 0.75, -2.3, CAR_YAW), on ? 420 : 0, 5, 0xff8a1e, 160);
     },
-    begin() { usual = render.smoke; render.setSmoke([{ position: [3420, -30, -250], width: 130, height: 440, soot: 1 }, { position: [3060, -30, -30], width: 84, height: 300, soot: 0.98 }, { position: [3130, -30, -620], width: 74, height: 270, soot: 0.95 }, { position: [3700, -30, 420], width: 150, height: 390, soot: 0.95 }]); },
+    begin() { usual = render.smoke; render.setSmoke([bridgeFire]); },
     end() { if (usual) render.setSmoke(usual); usual = null; },
   };
 }

@@ -16,11 +16,24 @@ const S: P2[] = [[0.3, 0.38], [0.12, 0.5], [-0.14, 0.5], [-0.32, 0.36], [-0.3, 0
 
 const bulb = (lit: boolean): Draw => (m) => {
   m.turn(look('plastic', 0x1f2a22, { under: 0x59635a, wear: 0.15 }), [0, -0.05, 0], [[0.018, 0], [0.021, 0.004], [0.02, 0.04], [0.009, 0.052]], 9); m.turn(brass, [0, -0.062, 0], [[0.013, 0], [0.013, 0.013]], 9);
-  const g = lit ? look('glass', (_x, y) => (y < -0.075 && y > -0.11 ? 0xfff2cf : 0xffce84), { glow: 0xffc060, edge: 0 }) : look('glass', (x, y) => (Math.abs(x) < 0.006 && y > -0.1 ? 0x5a5448 : 0xa9a393), { edge: 0 });
+  const g = lit ? look('glass', (_x, y) => (y < -0.075 && y > -0.11 ? 0xfff2cf : 0xffce84), { glow: 90, edge: 0 }) : look('glass', (x, y) => (Math.abs(x) < 0.006 && y > -0.1 ? 0x5a5448 : 0xa9a393), { edge: 0 });
   m.ball(g, [0, -0.094, 0], [0.062, 0.08, 0.062], [0, 0, 0], 10, 8, (_x, y) => 1 - 0.2 * clamp(y));
 };
 
 export const lastMile = {
+  // A side step as work trucks have it. Origin where a man stands on it, +x away from the truck, whose side is at -0.37: the plate begins there,
+  // without a gap. Tread plate with its ends turned up, a round edge, and two arms that go up to the rail of the bed: one sees what carries it.
+  runningBoard: thing('stand', [0.47, 0.37, 1.11], (m) => {
+    m.box(iron, [-0.145, -0.022, 0], [0.45, 0.03, 1.02], [0, 0, 0], 0.01);
+    m.rod(steel, [0.085, -0.022, -0.51], [0.085, -0.022, 0.51], 0.022, 0.022, 10);
+    for (const z of [-1, 1]) {
+      m.box(iron, [-0.145, 0.004, z * 0.522], [0.45, 0.026, 0.07], [-z * 0.62, 0, 0], 0.008);
+      m.rod(iron, [0.03, -0.045, z * 0.36], [-0.33, -0.045, z * 0.36], 0.02, 0.02, 8);
+      m.rod(iron, [-0.34, -0.05, z * 0.36], [-0.365, 0.27, z * 0.36], 0.02, 0.02, 8);
+      m.box(iron, [-0.365, 0.27, z * 0.36], [0.02, 0.09, 0.07], [0, 0, 0], 0.005);
+    }
+    for (let i = 0; i < 8; i++) for (let k = 0; k < 4; k++) m.box(steel, [-0.3 + k * 0.1, -0.005, (i - 3.5) * 0.118], [0.052, 0.006, 0.012], [0, (i + k) % 2 ? 0.7 : -0.7, 0], 0.002);
+  }),
   /** A parking meter with one head: 1.47 m, a pipe, a cast body, a window like an eye. The front looks towards -z. */
   parkingMeter: thing('stand', [0.29, 1.452, 0.283], (m) => {
     const cast = look('lacquer', (x, y, z) => blend(noise(x, y, z) > 0.5 ? 0x67757a : 0x73828a, 0x4c4a44, 0.5 * clamp(1 - (y - 1.02) * 9)), { under: 0xb9bdbf, underMetal: 1, wear: near([0, 1.17, -0.08], 0.09, 0.5) }), pipe = look('metal', (x, y, z) => blend(noise(x * 2, y, z * 2) > 0.4 ? 0x7d8182 : 0x8a8e8f, 0x6a5038, 0.8 * clamp(1 - y * 7)), { rough: 0.6, under: 0xb9bdbf, wear: 0.12 });
@@ -41,7 +54,7 @@ export const lastMile = {
   /** Its handle. The axle is the origin, 1.17 up and 0.07 in front of the meter's middle; it turns with `roll`. */
   meterHandle: thing('hand', [0.066, 0.025, 0.049], (m) => { m.rod(steel, [0, 0, 0.012], [0, 0, -0.024], 0.026, 0.024, 10); m.box(steel, [0, 0, -0.03], [0.066, 0.018, 0.012], [0, 0, 0], 0.005); m.box(look('lacquer', 0xa8352a, { edge: 0 }), [0.022, 0, -0.0364], [0.008, 0.008, 0.001], [0, 0, 0], 0); }),
   /** The red flag behind the glass, on both sides: the time is up. At the place of the meter. */
-  meterFlag: thing('hand', [0.091, 0.046, 0.124], (m) => { for (const f of sides) m.at([0, 1.335, f * 0.0592], [0, f < 0 ? Math.PI : 0, 0], () => { const arc = (r: number, a: number): P2 => [r * Math.cos(a), r * Math.sin(a)]; const red = look('lacquer', 0xd2301f, { glow: 0x5a0d06, edge: 0 }); for (let i = 0; i < 6; i++) m.flat(red, [arc(0.012, 0.5 + i * 0.357), arc(0.052, 0.5 + i * 0.357), arc(0.052, 0.857 + i * 0.357), arc(0.012, 0.857 + i * 0.357)], 0.002); m.flat(look('lacquer', 0xf3ecdc, { edge: 0 }), [[-0.026, 0.026], [0.026, 0.026], [0.026, 0.034], [-0.026, 0.034]], 0.0026); }); }),
+  meterFlag: thing('hand', [0.091, 0.046, 0.124], (m) => { for (const f of sides) m.at([0, 1.335, f * 0.0592], [0, f < 0 ? Math.PI : 0, 0], () => { const arc = (r: number, a: number): P2 => [r * Math.cos(a), r * Math.sin(a)]; const red = look('lacquer', 0xd2301f, { glow: 24, edge: 0 }); for (let i = 0; i < 6; i++) m.flat(red, [arc(0.012, 0.5 + i * 0.357), arc(0.052, 0.5 + i * 0.357), arc(0.052, 0.857 + i * 0.357), arc(0.012, 0.857 + i * 0.357)], 0.002); m.flat(look('lacquer', 0xf3ecdc, { edge: 0 }), [[-0.026, 0.026], [0.026, 0.026], [0.026, 0.034], [-0.026, 0.034]], 0.0026); }); }),
   /** A round shield, 0.77 across, its field limed white to be seen from a car. Lies like the shield of the kit: the face is +y, the straps -y. */
   juryShield: thing('hand', [0.767, 0.167, 0.767], (m) => {
     const face = look('lacquer', (x, _y, z) => { const r = Math.hypot(x, z); return r > 0.31 ? (noise(x * 2, 0, z * 2) > 0.5 ? 0x8f2f26 : 0xa3382c) : r > 0.285 ? 0x2a2624 : noise(x * 3, 0, z * 3) > 0.75 ? 0xcfc8b6 : 0xece6d6; }, { rough: 0.6, under: 0x8d6843, wear: (x, _y, z) => 0.12 + 0.6 * clamp(1 - Math.hypot(x - 0.2, z + 0.16) / 0.09) + 0.5 * clamp(1 - Math.hypot(x + 0.23, z - 0.1) / 0.06) }), dome = (r: number) => 0.03 * (1 - (r / 0.385) ** 2);

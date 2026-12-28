@@ -1,6 +1,8 @@
+import { TileRoot } from '../tile-root.ts';
 import * as T from 'three/webgpu';
 import { releasePixels } from '../texture-array.ts';
 import { discardUploaded } from '../immutable.ts';
+import { outside } from '../inside.ts';
 import { tsl } from '../../render/tsl.ts';
 import { Mask } from './mask.ts';
 import { soils } from './soil.ts';
@@ -22,6 +24,29 @@ const farPalette=colours.map(c=>new T.Color(c)),blend=new T.Color(),around=[0,0,
 const palette = Uint32Array.from(colours,c=>0xff000000|((c&255)<<16)|(c&0xff00)|(c>>16));
 export const span=(ctx:ClientContext)=>ctx.tier==='low'?32:ctx.tier==='medium'?48:64;
 
+// The back wall of the Vault runs diagonally across the two-metre
+// height grid. Triangles from the hillside poke through the wood floor
+// along its inner face. Clip only above the floor on the indoor side.
+// LBJ model coordinates: x -22.56..28.63, y -31.30..-28.30.
+const c = Math.cos(0.78761), s = Math.sin(0.78761);
+export const vaultCut = new T.Matrix4().set(
+  c / 25.595, 0, s / 25.595, (554.092 * c - 7.464 * s - 3.035) / 25.595,
+  0, 1 / 2.1, 0, -7.2 / 2.1,
+  s / 1.5, 0, -c / 1.5, (554.092 * s + 7.464 * c - 1.5) / 1.5,
+  0, 0, 0, 1,
+);
+
+// A sphere around a 64 m square can extend 45 m above a flat road.
+// The coarse endpoint is the average of two heights on this same tile,
+// so both ends of the LOD blend fit in its box. Allow for float rounding.
+export function boundPavement(mesh:T.Mesh) {
+  const local=mesh.geometry.boundingBox!.clone().expandByScalar(.05), world=local.clone(), matrix=new T.Matrix4();
+  mesh.intersectsFrustum=function(frustum) {
+    if(!matrix.equals(this.matrixWorld)) world.copy(local).applyMatrix4(matrix.copy(this.matrixWorld));
+    return frustum.intersectsBox(world);
+  };
+}
+
 interface Wanted {key:string;u:number;v:number;s:number;quad:boolean;/** Metres from the camera. */d:number}
 export class Land {
   private h:HeightField;
@@ -30,7 +55,7 @@ export class Land {
   private cache = new Map<string,{mesh?:T.Mesh,piece?:Piece|null,centre:T.Vector3,stamp:number,local?:T.CanvasTexture}>();
   // Everything beyond the near ring has one material and is drawn together.
   private arena:Arena;private lane:Lane;
-  private group=new T.Group();
+  private group=new TileRoot();
   private tick=0;
   private lastX=Infinity;
   private lastZ=Infinity;
@@ -44,9 +69,12 @@ export class Land {
   private deep:boolean;
   private tile:number;
 
+  private readonly mudBed:boolean;
   constructor(ctx:ClientContext,h:HeightField,mask:Mask,tone:ArrayBuffer,detail:Scans,lows:Uint8Array){
     this.h=h; this.mask=mask; this.detail=detail;this.lows=lows;
     this.tile=span(ctx);
+    // Mission 7 plays on the bed itself, with the river held back. Under water it is green gravel; without it that green read as a mown lawn, and it is mud.
+    this.mudBed=ctx.level?.mission.id==='07-high-water';
     this.ppm=ctx.tier==='high'?20:16;this.deep=shared&&ctx.tier==='high';
     const g=h.fine;
     const base=Uint32Array.from(h.cover,i=>palette[i]);
@@ -60,14 +88,14 @@ export class Land {
     this.tone=new Uint8Array(tone);
     damp.at=(x,z)=>{const i=Math.min(g.width-1,Math.max(0,Math.round((x-g.x)*.5)))+Math.min(g.height-1,Math.max(0,Math.round((z-g.z)*.5)))*g.width,t=Math.min(1,Math.max(0,(lows[i]/255-.12)/.48));return t*t*(3-2*t);};
     this.far=this.material(false);
-    this.near=this.material(true);
+    this.near=this.material(true, ctx.level?.mission.id === '13-bus-loop');
     this.group.name='Survey and pavement';
     this.arena=new Arena(ctx.renderer,[['position',3],['normal',3],['morph',2],['climate',2],['distant',3]].map(([name,size])=>({name:name as string,size:size as number,type:Float32Array})),'Far ground',0);
     this.lane=this.arena.lane({material:this.far,layer:shared?api.Layer.fixed:0,name:'Far ground'});
     this.group.add(this.arena.group);
     ctx.scene.add(this.group);
   }
-  private material(local:boolean){
+  private material(local:boolean, vault = false){
     const mat=new T.MeshStandardNodeMaterial();
     const morph=attribute('morph','vec2');
     const d=positionLocal.xz.sub(cameraPosition.xz).length().div(morph.y);
@@ -209,7 +237,7 @@ export class Land {
     const worn=mix(mottled,vec3(.28,.19,.108),sunken.mul(.57));
     const path=mix(worn,broad.mul(vec3(1.21,1.18,1.42)).mul(wear.a.sub(.5).mul(.16).add(1)),pressed.mul(.72));
     const road=mix(path,vec3(.2,.082,.026),litter.mul(.72)).mul(float(1).sub(shoulder))
-      .mul(float(1).sub(wheel.mul(.09))).mul(mix(vec3(1),vec3(1.32,1.48,1.13),wetBed));
+      .mul(float(1).sub(wheel.mul(.09))).mul(mix(vec3(1),this.mudBed?vec3(.74,.61,.46):vec3(1.32,1.48,1.13),wetBed));
     // Rain carries earth over the edge of paving. How near open ground is, the colour of the survey says: it runs from grey to brown over two metres.
     // The kerb of a car park: cast stone, scuffed by tyres, and the dark gutter in front of it.
     const stone=mask.b.smoothstep(.145,.175).mul(walk).mul(hard.select(1,0)).mul(paint.oneMinus()).toConst(),gutter=mask.b.smoothstep(.03,.08).mul(walk).mul(hard.select(1,0)).mul(paint.oneMinus()).sub(stone).max(0).toConst();
@@ -232,6 +260,11 @@ export class Land {
     const bevel=vec2(enamel.dFdx(),enamel.dFdy()).mul(.095).add(vec2(stone.dFdx(),stone.dFdy()).mul(.5))
       .add(wear.rg.sub(.5).mul(meadow.mul(.53)));
     mat.normalNode=perturb(relief.rg.sub(.5).mul(2).mul(mix(1,.45,walk)).add(bevel).add(dug?vec2(dug.slope.x.negate(),dug.slope.y):vec2(0)),float(1).sub(fade).mul(mud.mul(1.1).add(1.23)).mul(pressed.mul(-.6).add(1)));
+    const free=outside();
+    if (vault) {
+      const q = tsl.mat4(vaultCut).mul(vec4(positionWorld, 1)).xyz.abs();
+      mat.maskNode = q.x.max(q.y).max(q.z).greaterThan(1);
+    } else if (free) mat.maskNode=free;
     return finish(mat,height,.81,1,mud.mul(.9).max(asphalt.mul(.55)).max(walk.add(brick).mul(.3).mul(driven.oneMinus())).max(soft.mul(coverage).mul(.5)),drained(p,driven));
   }
 
@@ -291,6 +324,7 @@ export class Land {
     releasePixels(local);mat.map=local;
     const mesh=new T.Mesh(g,mat);
     mesh.receiveShadow=true;
+    boundPavement(mesh);
     discardUploaded(mesh);
     if(shared)mesh.layers.set(api.Layer.fixed);
     this.group.add(mesh);
@@ -301,6 +335,7 @@ export class Land {
   private next:{x:number;z:number;wanted:Map<string,Wanted>;missing:Wanted[]}|null=null;
   /** Milliseconds a picture may spend on new ground. A tile takes about ten, so usually one is built and the rest wait. */
   private readonly budget=6;
+  private tileMs=1;
 
   update(ctx:ClientContext){
     const {x,z}=ctx.camera.position;
@@ -312,7 +347,14 @@ export class Land {
     if(jumped||(!this.next&&moved>=1.4)){this.lastX=x;this.lastZ=z;nearestLot(x,z);this.next=this.plan(x,z,ctx.camera.far);}
     const {next}=this;if(!next)return;
     const until=performance.now()+(jumped&&Number.isFinite(moved)?0:Number.isFinite(moved)?this.budget:Infinity);
-    while(next.missing.length&&(performance.now()<until||(jumped&&next.missing[0].d<this.tile*2)))this.make(next.missing.shift()!);
+    let made=false;
+    while(next.missing.length){
+      const start=performance.now();
+      if(start+(made?this.tileMs:0)>=until && !(jumped&&next.missing[0].d<this.tile*2))break;
+      this.make(next.missing.shift()!);
+      this.tileMs=Math.max(performance.now()-start,this.tileMs*.75);
+      made=true;
+    }
     if(next.missing.length&&!this.torn){if(jumped)this.torn=true;else return;}
     this.show(next);
     if(!next.missing.length){this.next=null;this.torn=false;}

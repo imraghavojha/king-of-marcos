@@ -1,24 +1,20 @@
+import { fetchFile } from './fetch-file.ts';
 import { heightPacking } from '../../shared/height-pack.ts';
 import { columns } from '../../shared/columns.ts';
 import { releaseBytes } from './bytes.ts';
 import type { TierName } from '../../shared/types.ts';
 import type { AssetStore } from './context.ts';
-import { MANIFEST_URL, shardsFor, shardUrl, type Manifest, type ShardEntry } from './install-manifest.ts';
+import { MANIFEST_URL, localTier, shardsFor, shardUrl, type Manifest, type ShardEntry } from './install-manifest.ts';
 import { goBack, isPageOf, registerWorker, savedBuild, savedManifest, saveShell } from './install-shell.ts';
 import { openStore, type PackStore } from './install-store.ts';
 import type { FromInstaller, InstallProblem, ToInstaller } from './install-worker.ts';
 
 /** Development store: reads straight from assets/built. */
 export function devAssets(): AssetStore {
-  const get = async (path: string) => {
-    const response = await fetch(`/assets/built/${path}`);
-    if (!response.ok) throw new Error(`Missing asset ${path} (${response.status})`);
-    return response;
-  };
   return {
     async ensure() {},
-    async buffer(path) { return (await get(path)).arrayBuffer(); },
-    async json<T>(path: string) { return (await get(path)).json() as Promise<T>; },
+    buffer: path => fetchFile(`/assets/built/${path}`, r => r.arrayBuffer()),
+    json: <T>(path: string) => fetchFile(`/assets/built/${path}`, r => r.json() as Promise<T>),
   };
 }
 
@@ -69,7 +65,7 @@ export async function openAssets(tier: TierName, params = new URLSearchParams(lo
   }
   if (!manifest) throw new InstallError('offline');
   const installer = manifest.local ? null : await Installer.open(params.get('store'));
-  if (!installer) return direct(manifest, manifest.local ?? tier);
+  if (!installer) return directAssets(manifest, localTier(manifest.local, tier));
 
   // Other tabs must not delete packs this one is reading.
   void navigator.locks.request(`kom-run-${manifest.build}`, { mode: 'shared' }, () => new Promise(() => {}));
@@ -137,22 +133,25 @@ export async function openAssets(tier: TierName, params = new URLSearchParams(lo
   };
 }
 
-async function fetchManifest(): Promise<Manifest | null> {
-  try {
-    const response = await fetch(MANIFEST_URL, { cache: 'no-store', signal: AbortSignal.timeout(20_000) });
-    if (!response.ok || !response.headers.get('content-type')?.includes('json')) return null;
-    const manifest = (await response.json()) as Manifest;
-    return manifest.format === 1 ? manifest : null;
-  } catch { return null; }
+export async function fetchManifest(): Promise<Manifest | null> {
+  return fetchFile(MANIFEST_URL, async response => {
+    if (!response.headers.get('content-type')?.includes('json')) throw new Error('Missing pack list');
+    const manifest = await response.json() as Manifest;
+    if (manifest.format !== 1) throw new Error('Unknown pack list');
+    return manifest;
+  }, { fresh: true }).catch(() => null);
 }
 
-function direct(manifest: Manifest, tier: TierName): InstalledAssets {
-  const reader = new Reader(manifest, tier, async (id, at, n) => {
-    const response = await fetch(shardUrl(id), { headers: { Range: `bytes=${at}-${at + n - 1}` } });
-    if (!response.ok) throw new InstallError(response.status === 404 ? 'outdated' : 'offline');
+export function directAssets(manifest: Manifest, tier: TierName): InstalledAssets {
+  const reader = new Reader(manifest, tier, (id, at, n) => fetchFile(shardUrl(id), async response => {
     const data = await response.arrayBuffer();
-    return response.status === 206 ? data : data.slice(at, at + n);
-  }, async () => {});
+    const bytes = response.status === 206 ? data : data.slice(at, at + n);
+    if (bytes.byteLength !== n) throw new Error('Incomplete pack read');
+    return bytes;
+  }, {
+    range: `bytes=${at}-${at + n - 1}`,
+    failure: status => new InstallError(status === 404 ? 'outdated' : 'offline'),
+  }), async () => {});
   return {
     has: path => !!manifest.files[path],
     mode: 'direct', build: manifest.build, tier, update: null,
@@ -201,6 +200,8 @@ class Reader {
       await ready;
       return this.read(this.manifest.shards[shard].id, offset, length);
     };
+    // The direct reader already retried the complete range request.
+    if (this.manifest.local) return get();
     // The browser may clear storage while we run. Fetch that pack again once.
     return get().catch((error) => { if (error instanceof InstallError) throw error; this.ready.delete(shard); return get(); });
   }

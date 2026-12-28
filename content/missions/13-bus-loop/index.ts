@@ -1,8 +1,8 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, busYaw, groups, ids, start, starts, structures } from './places.ts';
 import { ahead, board, called, calm, coach, everybody, people, place, queued, ride, climb, downstairs, upstairs, volley } from './crowd.ts';
-import { aboard, bridge, course, down, edge, errand, keepers, rolled, rolling, tower, AFTER, LADDERS, NEARER, OVER, SIGN, STANDS } from './bridge.ts';
-import { mark, since } from '../06-home-court/host.ts';
+import { COMES, aboard, bridge, course, down, edge, errand, posts, rolled, rolling, tower, AFTER, LADDERS, NEARER, OVER, SIGN, STANDS } from './bridge.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
 import { lines, voices } from './lines.ts';
 import { drive, gawk, jolt } from './home.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
@@ -13,17 +13,53 @@ type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 /** Not an event: something that lives while its act runs. */
 const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (tick(c), false), actions: [] });
+/** A walker under the desk cannot see the west doors. Call from the
+ * half landing, then lead them up the return flight. The outside route
+ * has its own lights and should never call anybody back into the hall. */
+function vault(c: C) {
+  const here = c.players.filter(p => p.health > 0 && p.vehicle === null &&
+    Math.hypot(p.position[0] + 544, p.position[2] - 6.5) < 22);
+  const low = here.some(p => p.position[1] > 4 && p.position[1] < 7.8);
+  if (low && mark(c, 'vault/call')) {
+    c.act(cue('vault/call'));
+    c.act(lines.landing);
+  }
+  const age = since(c, 'vault/call');
+  // The horn is already sounding every 21 seconds. Below the high
+  // windows it comes through the stairwell, not the wall behind them.
+  if (c.tick % 630 === 580 && (age < 0 || age > 3)) c.act(cue(low ? 'vault/echo' : 'bus/horn'));
+  if (age < 0) return;
+  // A crew still fighting below the landing hears the men regroup on
+  // the food court side. Send one squad through the usual out-of-sight
+  // muster, with the same population limit and entry rules as the street.
+  if (low && age > 20 && c.counters['vault/rally'] === undefined && c.tick % 15 === 0) {
+    const g = host(c);
+    if (g.s.director.enabled && !g.s.acts.sends.length && g.runtime.remaining(undefined, { center: [-544, 6.5, 6.5], radius: 14, height: 4 }) <= 1 && mark(c, 'vault/rally')) {
+      c.act(cue('vault/rally'));
+      c.act({ send: c.players.length > 1 ? ['spearman', 'levy', 'looter'] : ['spearman', 'levy'],
+        contingent: 'redBoar', from: 'georgys', group: 'vault/relief' });
+    }
+  }
+  const climbs = here.some(({ position: [x, y, z] }) => y > 6.05 && y < 9.85 && Math.hypot(x + 544, z - 6.5) < 4.5);
+  if (age >= 1.6 && climbs && mark(c, 'vault/lead')) c.act(cue('vault/lead'));
+  if (low && age > 12 && mark(c, 'vault/light')) {
+    c.act(cue('vault/light'));
+    c.act(lines.light);
+  }
+  if (since(c, 'vault/lead') > 2 && here.some(({ position: [x, y, z] }) =>
+      Math.abs(y - 9.56) < 0.45 && Math.hypot(x + 546, z - 9) < 5) && mark(c, 'vault/west')) c.act(cue('vault/west'));
+}
+
 
 const looting: Encounter[] = [
   { id: 'cartmen', contingent: 'redBoar', units: ['looter', 'looter', 'crossbowman'] },
-  { id: 'hooks', contingent: 'redBoar', units: ['hookman', 'netter', 'looter'] },
+  { id: 'snatchers', contingent: 'redBoar', units: ['hookman', 'netter', 'looter'] },
   { id: 'wet', contingent: 'pilgrims', units: ['levy', 'spearman', 'levy', 'penitent'] },
 ];
 const works: Encounter[] = [
   { id: 'crewmen', contingent: 'guild', units: ['engineer', 'manAtArms', 'climber'] },
   { id: 'fuses', contingent: 'guild', units: ['sapper', 'manAtArms', 'climber', 'engineer'] },
   { id: 'cover', contingent: 'redBoar', units: ['pavise', 'crossbowman', 'levy', 'levy'] },
-  ...looting,
 ];
 const chase: Encounter[] = [
   { id: 'riders', contingent: 'orsola', units: ['cavalry', 'cavalry', 'cavalry'] },
@@ -31,14 +67,25 @@ const chase: Encounter[] = [
 ];
 
 /** Whoever is still inside, the nearest first. Then the bus. */
-const next = (c: C) => {
+const nearestGroup = (c: C) => {
   const me = c.players.find((p) => p.health > 0)?.position ?? start;
-  const left = ids.filter((id) => !called(c, id)).map((id) => place(c, id));
-  left.sort((a, b) => Math.hypot(a[0] - me[0], a[1] - me[1], a[2] - me[2]) - Math.hypot(b[0] - me[0], b[1] - me[1], b[2] - me[2]));
-  return upstairs(c, left[0] ?? coach(c)?.position ?? areas.bus.center);
+  const left = ids.filter((id) => !called(c, id)).map((id) => {
+    const at = place(c, id);
+    return { id, at, distance: Math.hypot(at[0] - me[0], at[1] - me[1], at[2] - me[2]) };
+  });
+  return left.sort((a, b) => a.distance - b.distance)[0];
+};
+const next = (c: C) => upstairs(c, nearestGroup(c)?.at ?? coach(c)?.position ?? areas.bus.center);
+// The garage stair is closer from the bus. Do not tell a crew headed
+// there to turn back to Jackson or sound the horn behind them.
+const jacksonFirst = (c: C) => called(c, 'ballroom') && !called(c, 'jackson') && !called(c, 'deck') && nearestGroup(c)?.id === 'jackson';
+const reminder = (c: C, beat: string, line: Action) => {
+  if (host(c).s.acts.beats['queue/' + beat] || !mark(c, 'reminded/' + beat)) return [];
+  return [line];
 };
 const towerParts = [
   alive('people', people),
+  alive('posts', (c) => posts(c, ids.every((id) => called(c, id)))),
   alive('volley', volley),
   alive('tower', tower),
   // It comes whatever they do, and it takes a minute and a half. Both acts have these, and each thing happens once.
@@ -47,12 +94,20 @@ const towerParts = [
 ] satisfies Beat[];
 
 export default {
-  id: '13-bus-loop', voices,
+  id: '13-bus-loop', supplies: 'army', voices,
   day: 12,
+  firmHorses: true,
   contingent: 'guild',
   start,
   starts,
   yaw: 1.5,
+  approach(act, [x, , z]) {
+    if (act !== 'rain' || x < -500 || x > -462 || z < 24 || z > 57) return null;
+    if (x > -476) return { at: [-487.5, 7.45, 35], pull: 0.35, wider: 4, back: 0 };
+    // The camera passes under the canopy between the first two stair lights.
+    // Come closer here, with no steering as the player takes the turn.
+    return { at: [-505, 8.35, 36], pull: 0, wider: 6, back: -0.85 };
+  },
   areas,
   structures,
   // The army's things on the plaza where it begins: a hitching rail, a trough, a cart, a cold cooking spot.
@@ -61,7 +116,7 @@ export default {
   weapons: ['battleRifle', 'doubleBarrel', 'knife'],
   objectives: [],
   setup: [
-    { weather: 'storm', hour: 16.3 },
+    { weather: 'storm', hour: 17.08 },
     { vehicle: 'bus', at: 'bus', yaw: busYaw, tag: 'coach' },
     ...ids.map((id): Action => ({ person: id, kind: 'student', at: groups[id].way[0] })),
     { setProp: 'eye', active: false }, ...LADDERS.map(({ id }) => ({ setProp: id, active: false })),
@@ -80,10 +135,12 @@ export default {
     ...LADDERS.map(({ id, a }) => ({ id, at: edge(a, -0.6), via: 'use' as const, radius: 2, work: 0.7, actions: [cue(id + '/topple')] })),
     ...lifeProps, ...turnProps,
   ],
+  // One warned shot or throw from the side at a time, also for somebody alone. See src/sim/second.ts.
+  second: { from: 1, pause: 12, bows: 0, men: 2 },
   acts: [
     {
       id: 'rain',
-      goal: 'The bus horn',
+      goal: 'Follow the bus horn',
       // Time to look. The director wakes when somebody has been seen, was loud, or has got going.
       quiet: true,
       region: ['mall', 'south', 'centre', 'under', 'back'],
@@ -104,11 +161,15 @@ export default {
         { id: 'papers', kind: 'looters', pastime: true, at: 'offices', count: [2, 2, 3, 3], units: ['looter', 'levy'], contingent: 'redBoar' },
         { id: 'dance', kind: 'camp', pastime: true, at: 'grand', count: [5, 6, 7, 9], contingent: 'pilgrims' },
       ],
-      pressure: { limit: 6, rest: [26, 40], mix: looting, goals: ['kill', 'cut'], mobs: false },
+      pressure: { limit: 6, rest: [26, 40], mix: looting, bands: looting.map(o => o.id), goals: ['kill', 'cut'], mobs: false },
       beats: [
         // Not a beat that happens again and again: that would count as progress, and nobody would ever be told where to go.
-        alive('again', (c) => { if (c.tick % 630 === 580) c.act(cue('bus/horn')); }),
+        alive('posts', (c) => posts(c, false)),
+        alive('again', vault),
         { id: 'who', when: (c) => c.elapsed > 14, actions: [lines.horn] },
+        // The bus is out of sight for the whole act. Its horn, and with it where that comes from: forty-five seconds without a word was too long.
+        { id: 'whither', when: (c) => c.elapsed > 21 && since(c, 'whither/horn') > 1.2, actions: [lines.idleRain] },
+        alive('whither/calls', (c) => { if (c.elapsed > 19.8 && !c.near('bus', 45) && mark(c, 'whither/horn')) c.act(cue('bus/horn')); }),
         {
           id: 'awake',
           when: (c) => c.elapsed > 16 && (c.seen || c.noise > 20 || c.elapsed > 75),
@@ -124,7 +185,7 @@ export default {
     },
     {
       id: 'queue',
-      goal: 'Fetch them',
+      goal: 'Bring eighteen to bus',
       // Not the Mall: nobody has to go back there, and its people would fill up the queue's act.
       region: ['loop', 'garage', 'jackson', 'centre', 'under', 'back'],
       beacon: (c) => aside(c) ?? next(c),
@@ -143,8 +204,8 @@ export default {
         ...towerParts,
         alive('life', life),
         { id: 'count', when: (c) => !!c.near('bus', 14) && !ids.some((id) => called(c, id)), actions: [lines.driver1] },
-        { id: 'where', gap: 3.5, when: (c) => c.elapsed > 4 && !!c.near('bus', 24) && !ids.some((id) => called(c, id)), actions: [lines.driver2] },
-        { id: 'where/two', gap: 3.5, when: (c) => c.elapsed > 4 && !!c.near('bus', 24) && called(c, 'ballroom') && !called(c, 'jackson') && !called(c, 'deck') && c.counters['line/ballroom'] === undefined, actions: [lines.driver3] },
+        { id: 'where', gap: 3.5, when: (c) => c.elapsed > 4 && !!c.near('bus', 24) && c.counters['reminded/where'] === undefined && !ids.some((id) => called(c, id)), actions: [lines.driver2] },
+        { id: 'where/two', gap: 3.5, when: (c) => c.elapsed > 4 && !!c.near('bus', 24) && c.counters['reminded/where/two'] === undefined && jacksonFirst(c) && c.counters['line/ballroom'] === undefined, actions: [lines.driver3] },
         {
           id: 'what',
           gap: 3,
@@ -155,26 +216,34 @@ export default {
           actions: [lines.tower],
         },
       ],
-      nudge: () => [lines.idleQueue, cue('bus/horn')],
+      nudge: (c) => {
+        // At the blockage the driver is already explaining the stop sign.
+        if (c.counters['other/stands'] !== undefined && c.counters['other/over'] === undefined) return [];
+        if (!ids.some(id => called(c, id))) return reminder(c, 'where', lines.driver2);
+        if (jacksonFirst(c)) return reminder(c, 'where/two', lines.driver3);
+        return [];
+      },
       done: everybody,
     },
     {
       id: 'tower',
-      goal: 'Up on the garage',
+      goal: 'Climb lit garage stairs',
       region: ['deckEdge'],
       // First the lit stair at the corner, then the edge, then their side of the bridge, and back.
-      beacon: (c) => (c.big === 'rams' ? NEARER : c.big === 'street' ? STANDS : c.big === 'comes' ? (errand(c) ?? SIGN) : ['tips', 'falls'].includes(c.big) ? AFTER : c.big === 'look back' ? OVER : c.big === 'across' ? aboard(0, 12, 1) : c.big ? 'deckEdge' : c.players.some((p) => p.health > 0 && p.position[1] > 24) ? SIGN : upstairs(c, areas.launcher.center)),
+      beacon: (c) => (c.big === 'rams' ? NEARER : c.big === 'street' ? STANDS : c.big === 'comes' ? (errand(c) ?? COMES) : ['tips', 'falls'].includes(c.big) ? AFTER : c.big === 'look back' ? OVER : c.big === 'across' ? aboard(0, 12, 1) : c.big ? 'deckEdge' : c.players.some((p) => p.health > 0 && p.position[1] > 24) ? SIGN : upstairs(c, areas.launcher.center)),
       // Dusk. What is left of the day is a strip behind the tower.
-      arrive: [{ weather: 'storm', hour: 16.9 }, { reward: 'ammo', at: 'queue' }, { reward: 'heal', at: 'queue' }, { reward: 'ammo', at: 'launcher' }, { person: 'lee', kind: 'student', at: [-617, 24.91, -36] }, ...keepers],
+      arrive: [{ weather: 'storm', hour: 17.22 }, { reward: 'ammo', at: 'queue' }, { reward: 'heal', at: 'queue' }, { reward: 'ammo', at: 'launcher' }],
       quiet: true,
-      beats: [...towerParts, alive('climb', climb), alive('life', life), { id: 'full', when: (c) => c.elapsed > 0.5 && c.big === '', actions: [lines.full] }],
+      // The spectators come to see the wreck. During queue the tower is
+      // still rolling up the very road on which they gather.
+      beats: [...towerParts, alive('gawkers', gawk), alive('climb', climb), alive('life', life), { id: 'full', when: (c) => c.elapsed > 0.5 && c.big === '', actions: [lines.full] }],
       big: bridge,
       nudge: () => [lines.idleTower],
       done: (c) => c.id === 'tower' && c.big === 'over',
     },
     {
       id: 'out',
-      goal: 'Tower Hall',
+      goal: 'Reach Tower Hall',
       // The tower is down. For a moment there is only rain.
       breath: 12,
       // The loop itself is not in it: whoever walks there has not left yet.
@@ -191,7 +260,7 @@ export default {
         return bus ? bus.position : 'lobby';
       },
       // Whoever begins here finds the road without a tower in it.
-      arrive: [cue('bus/go'), cue('bus/horn'), { piece: 'roller', do: 'remove' }, { piece: 'keep', do: 'remove' }, { reward: 'repair', at: 'queue' }, { reward: 'ammo', at: 'comanche' }, { reward: 'ammo', at: 'corner' }],
+      arrive: [{ course: 'lip', open: true }, cue('bus/go'), cue('bus/horn'), { piece: 'roller', do: 'remove' }, { piece: 'keep', do: 'remove' }, { reward: 'repair', at: 'queue' }, { reward: 'ammo', at: 'comanche' }, { reward: 'ammo', at: 'corner' }],
       population: [
         { id: 'carts', kind: 'camp', pastime: true, at: 'comanche', count: [6, 7, 9, 10], contingent: 'pilgrims' },
         { id: 'mccoymen', kind: 'patrol', pastime: true, at: 'mccoy', count: [4, 5, 6, 7], contingent: 'redBoar' },
@@ -202,13 +271,13 @@ export default {
       beats: [
         alive('ride', ride),
         alive('drive', drive),
-        { id: 'gawk', when: (c) => (c.elapsed > 0.2 ? (gawk(c), true) : false), actions: [] },
+        alive('gawkers', gawk),
         alive('life', life),
         { id: 'aboard', when: () => true, actions: [cue('bus/doors')] },
         { id: 'sit', when: (c) => c.elapsed > 1 && (ids.every((id) => queued(c, id)) || !ids.some((id) => called(c, id))) && (c.elapsed > 25 || (!!coach(c) && !!c.near(coach(c)!.position, 12))), actions: [lines.go] },
         // Whoever begins the game here has them all on board.
         { id: 'van', when: (c) => c.elapsed > 1 && ids.some((id) => !queued(c, id)) && ids.some((id) => called(c, id)), actions: [lines.late] },
-        { id: 'gone', when: (c) => (c.elapsed > 1.2 ? (board(c), true) : false), actions: [] },
+        { id: 'gone', when: (c) => (c.elapsed > 1.2 && board(c)), actions: [] },
         { id: 'horses', when: (c) => !!c.near('driveWest', 40), actions: [{ send: ['cavalry', 'cavalry'], from: 'driveNorth', contingent: 'orsola', horn: true }] },
         { id: 'more', when: (c) => !!c.near('mccoy', 40), actions: [{ send: ['cavalry', 'cavalry', 'cavalry'], from: 'comanche', contingent: 'orsola' }] },
         {
@@ -217,7 +286,7 @@ export default {
           actions: [{ vehicle: 'bus', at: 'relief', yaw: 1.05, tag: 'second' }, lines.spare],
         },
       ],
-      nudge: () => [lines.idleOut, cue('bus/horn')],
+      nudge: (c) => c.counters['bus/moving'] === undefined && mark(c, 'said/pedal') ? [lines.idleOut, cue('bus/horn')] : [],
       // The bus is home. Or there is no bus left in the world, and somebody walked.
       done: (c) => {
         const bus = coach(c);

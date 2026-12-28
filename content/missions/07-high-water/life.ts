@@ -6,8 +6,11 @@ import { gesture, gestures } from '../../../src/sim/gesture.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { MEN } from './bed.ts';
-import { ANGLER, across, inBed } from './places.ts';
+import { GONE } from './course.ts';
+import { ANGLER, across, inBed, LIP, onPool } from './places.ts';
 import { posts } from './posts.ts';
+import { CHAIR, spots } from './lakeside.ts';
+import { toWorld } from '../../../src/shared/course.ts';
 import { lines } from './lines.ts';
 
 /**
@@ -193,7 +196,7 @@ export const people: Action[] = [
   { person: 'gardener', kind: 'student', at: [RICE.edge[0], -41, RICE.edge[1]] },
   { person: 'angler', kind: 'neighbour', at: [ANGLER.seat[0], -40.36, ANGLER.seat[1]] },
   // One of the two has made up his mind about this at least.
-  { reward: 'crossbow', at: [HEAP[0] - 1.1, -40, HEAP[1] + 0.3] },
+  { reward: 'crossbow', at: [HEAP[0] - 1.1, -39.33, HEAP[1] + 0.3] },
 ];
 const at = ([x, z]: P, y: number): Vec3 => [x, y, z];
 const told = (signal: string): Action => ({ signal });
@@ -335,7 +338,7 @@ function play(c: C, s: Scene) {
       v.z[i] += (dz / d) * step;
       turnTo(v, i, Math.atan2(-dx, -dz));
     } else if (to.yaw !== undefined) turnTo(v, i, to.yaw);
-    if (c.tick % 3 === 0 || walks || low !== to.low) v.y[i] = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + low + 0.7) - low;
+    if (c.tick <= 1 || c.tick % 3 === 0 || walks || low !== to.low) v.y[i] = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + low + 0.7) - low;
     v.anim[i] = code(walks ? (to.moves ? to.anim : 'walk') : to.anim);
     v.phase[i] = !walks && ['knockdown', 'getUp', 'stagger', 'flinch'].includes(to.anim) ? (to.holds ? 0.99 : Math.min(0.99, to.share)) : (v.phase[i] + (walks ? (to.pace > 2 ? 0.043 : 0.03 * to.pace) : 0.02)) % 1;
   }
@@ -359,7 +362,12 @@ function town(c: C) {
   // She puts one more in the tub each time, and stands like a post when somebody is loud.
   const her = c.person('gardener');
   if (her) {
-    if (first) { if (mark(c, 'life/rice/start')) { m['life/rice/x'] = her.position[0]; m['life/rice/z'] = her.position[2]; } move('gardener', saved, [m['life/rice/x'], m['life/rice/z']], 'life/rice/saved'); }
+    // While nobody sees her she looks at the river once more, and climbs a lamp post with her tub instead. There she is found, lakeside.ts.
+    const post = spots.find((s) => s.id === 'rice')!.at, alone = (x: number, z: number) => g.s.players.every((p) => Math.hypot(p.position[0] - x, p.position[2] - z) > 62);
+    // placed: both ends were over 62 m from every player when she climbed. She stays on the post until the lake reaches her.
+    if (m['life/rice/up'] !== undefined) { if (m['lake/at'] === undefined) her.position = [...post]; }
+    else if (since(c, 'dam/breaks') >= 0 && since(c, 'wave/over') < 0 && alone(her.position[0], her.position[2]) && alone(post[0], post[2])) { mark(c, 'life/rice/up'); c.act(told('life/rice/up')); }
+    else if (first) { if (mark(c, 'life/rice/start')) { m['life/rice/x'] = her.position[0]; m['life/rice/z'] = her.position[2]; } move('gardener', saved, [m['life/rice/x'], m['life/rice/z']], 'life/rice/saved'); }
     else {
       if (loud(c, her.position[0], her.position[2])) { if (c.tick > (m['life/rice/duck'] ?? 0)) c.act(told('life/rice/duck')); m['life/rice/duck'] = c.tick + 180; }
       if (c.tick >= (m['life/rice/duck'] ?? 0)) {
@@ -371,7 +379,13 @@ function town(c: C) {
   }
   const him = c.person('angler');
   if (him) {
-    if (since(c, 'wave/over') >= 0) { if (mark(c, 'life/angler/pool')) him.position = [ANGLER.pool[0], g.world.groundHeight(...ANGLER.pool, -39), ANGLER.pool[1]]; }
+    // He goes round the wood with his chair while nobody is near enough to see him leave or arrive.
+    const unseen = () => g.s.players.every((p) => Math.hypot(p.position[0] - him.position[0], p.position[2] - him.position[2]) > 62 && Math.hypot(p.position[0] - ANGLER.pool[0], p.position[2] - ANGLER.pool[1]) > 62);
+    if (m['life/angler/pool'] !== undefined || since(c, 'wave/over') >= 0 || (since(c, 'dam/breaks') >= 0 && unseen())) {
+      // He sets the chair on the door before the water lifts it.
+      const course = g.world.course;
+      if (course && mark(c, 'life/angler/pool')) him.position = toWorld(course.pose(course.piece('door')), CHAIR);
+    }
     else if (first) move('angler', packs, ANGLER.seat, 'life/angler/packs');
     else if (c.tick > (m['life/angler/hush'] ?? 0) && loud(c, him.position[0], him.position[2])) {
       m['life/angler/hush'] = c.tick + 300;
@@ -448,6 +462,9 @@ function boats(c: C) {
   prop.position = [BOATS[best][0], g.world.groundHeight(...BOATS[best], -43) + 0.2, BOATS[best][1]];
 }
 
+// South of even the tail of the bus as it swings across the river.
+export const eddy = (seconds: number): Vec3 => [413 + 2.8 * Math.cos(0.14 * seconds), 0, 214.8 + 1.2 * Math.sin(0.14 * seconds)];
+
 /** The one with the jacket was right. He goes round and round in the pool, sitting up, and cannot do anything about it. */
 function afloat(c: C) {
   const g = host(c), m = c.counters, a = g.s.army, v = a.view;
@@ -465,13 +482,22 @@ function afloat(c: C) {
   const i = m['life/float'];
   if (i < 0 || !alive(g, i)) return;
   own(g, i);
-  // Not nearer to the bridge: the length that went first lies there, just under the surface.
-  const t = (c.tick - m['life/float/t']) / 30, turn = 0.14 * t, to = across(-2.5 + 3.5 * Math.cos(turn), 0, 12 + 4 * Math.sin(turn)), level = g.world.ground?.waterLevel(v.x[i], v.z[i]) ?? NaN;
+  // The surge takes him over the lip upstream of the ramp, then through
+  // the broken middle. The eddy lies on the far side of the bus lane.
+  const t = (c.tick - m['life/float/t']) / 30;
+  const { u, v: down } = onPool([v.x[i], 0, v.z[i]]);
+  const to = down < -3 && u > 2 ? across(-2, 0, -5)
+    : down < 0 && c.piece('middle') < GONE.middle ? across(-1.3 + Math.sin(t), 0, -5 + Math.cos(t))
+    : down < 7 ? across(-1, 0, 8)
+    : eddy(t);
   const dx = to[0] - v.x[i], dz = to[2] - v.z[i], d = Math.hypot(dx, dz), step = Math.min(d, t < 6 ? 0.16 : 0.05);
   if (d > 0.001) { v.x[i] += (dx / d) * step; v.z[i] += (dz / d) * step; }
   // On his back, his arms out. Now and then he remembers that there are people on the bank, and sits up to call them.
   const call = (c.tick / 30) % 14, rises = Math.max(0, Math.min(1, call / 0.6, (2.6 - call) / 0.6));
-  const floor = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.3), y = Number.isFinite(level) ? Math.max(floor, level - 1.1 + 0.36 * rises + 0.05 * Math.sin(c.tick * 0.09)) : floor;
+  const level = g.world.ground?.waterLevel(v.x[i], v.z[i]) ?? NaN;
+  const crest = down < -3 && u > 10 && u < 15.5;
+  const floor = crest ? Math.max(v.y[i] - 0.12, Math.min(LIP, v.y[i] + 0.09)) : g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.3);
+  const y = Number.isFinite(level) ? Math.max(floor, level - 1.1 + 0.36 * rises + 0.05 * Math.sin(c.tick * 0.09)) : floor;
   // water.ts takes everybody down by 0.12 afterwards, to where one swims without a jacket. This has to be the stronger one.
   v.y[i] += Math.max(-0.12, Math.min(0.3, y - v.y[i]));
   v.yaw[i] += 0.011;

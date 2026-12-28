@@ -1,3 +1,5 @@
+import { Incline, animalFloor, clothFloor } from './incline.ts';
+import type { WorldQuery } from '../../core/context.ts';
 import { fitRider, reinTravel } from './rider.ts';
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import type { Object3D } from 'three/webgpu';
@@ -44,6 +46,8 @@ export interface StagedHorse {
   /** 0 head up, 1 pulling at something about 80 cm off the ground. */
   graze: number;
   barding?: Barding;
+  /** Its colour, if it is one that everybody knows. */
+  coat?: number;
 }
 const staged = new WeakMap<object, Map<number, VehicleState & { staged: StagedHorse }>>();
 /** Call it every frame, or with null to take the horse away. Ids are the caller's own. */
@@ -70,9 +74,10 @@ export function stageHorse(ctx: ClientContext, id: number, horse: StagedHorse | 
 }
 export const stagedHorses = (ctx: ClientContext) => staged.get(ctx.scene)?.size ?? 0;
 
-function tack(data: MotionData, seed: number, barding: Barding = 'none') {
+function tack(data: MotionData, seed: number, barding: Barding = 'none', coat?: number) {
   const look = lookOf('cavalry', seed);
   look.mount!.barding = barding;
+  if (coat !== undefined) look.mount!.coat = coat;
   return beastKit(dressUp(data, look), data, false);
 }
 
@@ -91,6 +96,7 @@ export class MountHorse {
   private rotations = quaternions();
   private locals = quaternions();
   private pelvis = new Vector3();
+  private bed?: Incline;
   private sample = new Sample();
   private raw: Int16Array;
   private roots: Float32Array;
@@ -120,10 +126,10 @@ export class MountHorse {
   readonly id: number;
   /** 0 to 1, only for staged horses. */
   graze = 0;
-  constructor(data: MotionData, seed: number, id = -1, barding: Barding = 'none') {
+  constructor(data: MotionData, seed: number, id = -1, barding: Barding = 'none', coat?: number) {
     this.id = id;
     this.data = data;
-    this.outfit = tack(data, seed, barding);
+    this.outfit = tack(data, seed, barding, coat);
     this.offset = (Math.imul(seed, 0x9e3779b1) >>> 0) / 4294967296;
     this.phase = this.offset;
     for (let b = 0; b < BONES; b++) this.rest[b].fromArray(data.skeletons[1].rest, 3 * b);
@@ -152,11 +158,12 @@ export class MountHorse {
     const floor = ctx.level?.world.groundHeight(p[0], p[2], p[1] + 0.38, true) ?? ctx.world.groundHeight(p[0], p[2]);
     const flight = v.health > 0 && (p[1] - floor > 0.06 || v.velocity[1] > 0.45) ? 1 : 0;
     this.air += (flight - this.air) * Math.min(1, dt * 15);
+    this.lie(v.health, ctx.world, dt, fresh);
     this.update(Math.abs(forward), Math.sign(forward), v.velocity[1], v.health, dt, frame, ctx.environment.wetness);
   }
 
   /** Mission 4 represents the escaped animals as passive cavalry slots. */
-  loose(m: Man, dt: number, frame: number, wetness: number) {
+  loose(m: Man, dt: number, frame: number, wetness: number, world?: WorldQuery) {
     // Passive flee advances 59 cm every fourth tick. Spread that travel over
     // the intervening renders and drive hooves from the displayed distance.
     const fresh = this.frame !== frame - 1,
@@ -170,11 +177,26 @@ export class MountHorse {
     this.yaw = fresh ? m.yaw : this.yaw + yawStep;
     this.turn += ((fresh ? 0 : clamp((yawStep * 0.52) / Math.max(dt, 0.001))) - this.turn) * Math.min(1, dt * 9);
     this.rotation.setFromAxisAngle(Y, this.yaw);
+    this.lie(m.alive ? maxHealth : 0, world, dt, fresh);
     this.update(fresh || gap > 2 ? m.speed : travel / Math.max(dt, 0.001), 1, 0, m.alive ? maxHealth : 0, dt, frame, wetness);
     if (this.data.clip.has('horse_idle')) {
       this.positions[5].toArray(m.head);
       this.positions[2].toArray(m.chest);
     }
+  }
+
+  private lie(health: number, world: WorldQuery | undefined, dt: number, fresh: boolean) {
+    if (health > 0 || !world) {
+      if (this.bed) {
+        this.bed = undefined;
+        if (clothFloor(this.outfit.dress, this.outfit.parts.length)) this.dirty = true;
+      }
+      return;
+    }
+    const bed = this.bed ??= new Incline();
+    if (animalFloor(bed, world, this.position, this.yaw, false) && clothFloor(this.outfit.dress, this.outfit.parts.length, bed)) this.dirty = true;
+    const t = fresh ? 1 : Math.min(1, (this.elapsed + dt) * 1.3);
+    this.rotation.slerp(q.setFromAxisAngle(Y, this.yaw).premultiply(bed.turn), t);
   }
 
   private update(speed: number, sign: number, vy: number, health: number, dt: number, frame: number, wetness: number) {
@@ -294,6 +316,7 @@ export class MountHorse {
       if (b === 0) {
         g[b].premultiply(r.setFromAxisAngle(X, pitch)).premultiply(r.setFromAxisAngle(Z, lean));
         p[b].copy(rest[b]).add(this.pelvis).applyQuaternion(this.rotation).add(point.fromArray(this.position));
+        if (this.bed) p[b].y += this.bed.lift * Math.min(1, this.elapsed * 1.3);
         g[b].premultiply(this.rotation);
       } else {
         if (b === 3 || b === 4) g[b].premultiply(r.setFromAxisAngle(Y, look));
@@ -361,7 +384,7 @@ export class MountHorse {
     c.cards.add(this.slot, lod, this.outfit.cards[lod]);
     if (d < 62) c.shadow.add(this.slot, 3, this.outfit.solid[3]);
     if (this.dirty) {
-      c.redress(this.slot, 42, 63);
+      c.redress(this.slot, this.bed ? 29 : 42, 63);
       this.dirty = false;
     }
     c.setBones(this.slot, this.rows, this.drawn !== this.frame - 1);
@@ -397,6 +420,30 @@ export function stadiumLook(v: SoldierView, i: number) {
     : seed;
 }
 
+/** On the field the mount changes from part of a cavalryman to a vehicle
+ * while the same man falls beside it. Only match the snapshot of that split. */
+function unsaddled(ctx: ClientContext, horse: VehicleState) {
+  const id = ctx.level?.mission?.id;
+  if (id !== '15-open-gym' && id !== '03-dine-in') return;
+  const old = ctx.previous?.soldiers, now = ctx.snapshot?.soldiers;
+  if (!old || !now || ctx.previous?.vehicles.some(v => v.id === horse.id)) return;
+  const [x, y, z] = horse.position;
+  let best = 2.5, match = -1;
+  for (let i = 0; i < old.count; i++) {
+    if (!(old.flags[i] & 8)) continue;
+    const d = Math.hypot(old.x[i] - x, old.y[i] - y, old.z[i] - z);
+    if (d >= best) continue;
+    const j = now.id.indexOf(old.id[i]);
+    if (j < 0 || j >= now.count || now.flags[j] & 8 || Math.hypot(now.x[j] - x, now.y[j] - y, now.z[j] - z) > 3) continue;
+    best = d;
+    match = i;
+  }
+  if (match < 0) return;
+  // At the wash a sergeant rides in his ordinary kit. The army uses
+  // its default brown coat and cloth barding for a rider without a mount look.
+  return lookOf(old.unit[match], old.look[match]).mount ?? { coat: 0x5a4630, barding: 'cloth' as const };
+}
+
 /** The main army owns this table. Never register a second copy for a stage cast. */
 export class Mounts {
   readonly byId = new Map<number, MountHorse>();
@@ -418,7 +465,8 @@ export class Mounts {
       if (v.kind !== 'horse') continue;
       let horse = this.byId.get(v.id);
       if (!horse) {
-        horse = new MountHorse(this.data, (Math.imul(v.id + 7, 40503) ^ 0x916d) & 65535, v.id);
+        const from = unsaddled(ctx, v);
+        horse = new MountHorse(this.data, (Math.imul(v.id + 7, 40503) ^ 0x916d) & 65535, v.id, from?.barding, from?.coat);
         this.byId.set(v.id, horse);
       }
       let old = v;
@@ -433,7 +481,7 @@ export class Mounts {
     }
     for (const v of staged.get(ctx.scene)?.values() ?? []) {
       let horse = this.byId.get(v.id);
-      if (!horse) this.byId.set(v.id, (horse = new MountHorse(this.data, 0x51c3 ^ (v.id & 255), v.id, v.staged.barding ?? 'cloth')));
+      if (!horse) this.byId.set(v.id, (horse = new MountHorse(this.data, 0x51c3 ^ (v.id & 255), v.id, v.staged.barding ?? 'cloth', v.staged.coat)));
       horse.graze = v.staged.graze;
       horse.vehicle(v, v, 1, dt, frame, ctx);
       horse.draw(this.gpu, this.gl, ctx, this.support);
@@ -451,7 +499,7 @@ export class Mounts {
       horse = new MountHorse(this.data, m.seed);
       this.loose.set(m.id, horse);
     }
-    horse.loose(m, dt, frame, ctx.environment.wetness);
+    horse.loose(m, dt, frame, ctx.environment.wetness, ctx.world);
     horse.draw(this.gpu, this.gl, ctx, this.support);
   }
   riders(ctx: ClientContext, bodies: ReadonlyMap<number, Rider>) {

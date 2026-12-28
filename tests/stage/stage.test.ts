@@ -185,7 +185,13 @@ test('blackout, toppling, active shot points, repeated signals and moving props'
   s.ladders![0] = 2;
   s.lightsOut = 15;
   const f = read(t, m, s);
-  assert.equal(f.notes.find((n) => n.key === 'ladder0')?.pitch, -1.56);
+  // The upright ladder stands between the climber and the wall. Positive
+  // local pitch tips the top back over his foot, away from the wall.
+  const ladder = f.notes.find((n) => n.key === 'ladder0')!;
+  assert.equal(ladder.pitch, 1.5);
+  const foot = m.ladders![0].foot;
+  const towardFoot = (foot[0] - ladder.position[0]) * Math.sin(ladder.yaw) + (foot[2] - ladder.position[2]) * Math.cos(ladder.yaw);
+  assert.ok(towardFoot > 0 && Math.sin(ladder.pitch!) * m.ladders![0].height > towardFoot);
   assert.ok(!f.notes.some((n) => n.model === 'light'));
   // The chain of the cold room hangs where the prop is, wherever that has got to.
   const hall = by('03-dine-in'), pushed = snapshot(hall, 'supper'), pull = pushed.props!.find((p) => p.id === 'pullChain')!;
@@ -284,15 +290,23 @@ test('the rope of First Day is held where it is tied, and the horse crosses it o
     t = new Timeline(),
     s = snapshot(m, 'king', '', 0.83),
     at = (second: number) => ({ ...s, tick: 6000 + second * 30 });
-  const mark: Vec3 = [3, 2, 1];
-  s.props = [{ id: 'rope', position: mark, active: true }];
+  // The rope is tied to the fixed deck post. The prop is its use point.
+  const mark = m.areas.rope.center;
+  s.props = [{ id: 'rope', position: [3, 2, 1], active: true }];
   assert.ok(!keys(read(t, m, at(0))).includes('hold'));
   const out = read(t, m, at(1), [cue(m, 'rope/out')]),
     hold = out.notes.find((n) => n.key === 'hold');
   assert.deepEqual([hold?.position[0], hold?.position[2]], [mark[0], mark[2] + 0.6]);
-  assert.ok(!keys(out).includes('mare'));
-  read(t, m, at(2), [cue(m, 'sky/unridden-horse')]);
-  assert.ok(keys(read(t, m, at(4))).includes('mare'));
+  const post = out.notes.find((n) => n.key === 'post/rope')!;
+  assert.deepEqual([post.position[0], post.position[2]], [mark[0], mark[2] + 0.6]);
+  // The mare waits behind the stretcher and starts moving on the cue.
+  const mare = (f: Frame) => f.notes.filter((n) => n.key === 'mare').map((n) => n.position);
+  const waiting = mare(out);
+  assert.equal(waiting.length, 1);
+  assert.deepEqual(mare(read(t, m, at(2), [cue(m, 'sky/unridden-horse')])), waiting);
+  const crossing = mare(read(t, m, at(4)));
+  assert.equal(crossing.length, 1);
+  assert.notDeepEqual(crossing, waiting);
   assert.ok(!keys(read(t, m, at(9))).includes('mare'));
   const lesson = keys(read(t, m, { ...snapshot(m, 'class'), tick: 6400 }));
   assert.ok(lesson.includes('teacher') && !lesson.includes('hold') && !lesson.includes('mare'));
@@ -650,4 +664,19 @@ test('delivery opens the hatch on the replacement vehicle at the live catch', ch
     { id: 8, kind: 'suburban', position: point, rotation: [0, 0, 0, 1], health: 100, occupants: [] },
   ] as unknown as Snapshot['vehicles'];
   assert.equal(read(new Timeline(), m, s).cargo?.id, 8);
+});
+
+test('a co-op retry at the foot of the heap restarts the guard’s climb on the advancing room clock', () => {
+  const m = by('16-first-day'), t = new Timeline(), s = snapshot(m, 'breach');
+  function climb(line: Timeline, start: number, retry = false) {
+    const told = [{ id: 'wall/blown', at: start - 600 }, { id: 'breach/hand', at: start }];
+    read(line, m, { ...s, tick: start, told }, retry ? [cue(m, 'restore')] : []);
+    return read(line, m, { ...s, tick: start + 25, told }).notes.find(n => n.key === 'friend/guard');
+  }
+  climb(t, 6000);
+  const fresh = climb(new Timeline(), 6240);
+  assert.equal(fresh?.pose, 'run');
+  const again = climb(t, 6240, true);
+  assert.equal(again?.pose, fresh?.pose);
+  assert.deepEqual(again?.position, fresh?.position);
 });

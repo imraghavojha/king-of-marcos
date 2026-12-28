@@ -130,6 +130,8 @@ export function leave(b: Body) {
     b.say('left');
   }
 }
+/** Radians off the straight way that he tries, one after the other. */
+const ROUND = [0, 0.6, -0.6, 1.2, -1.2];
 function trot(g: Game, i: number, to: Vec3, pace: number, look?: Vec3) {
   const v = g.s.army.view, dx = to[0] - v.x[i], dz = to[2] - v.z[i], d = Math.hypot(dx, dz);
   const aim = d > 0.8 ? Math.atan2(-dx, -dz) : look ? Math.atan2(v.x[i] - look[0], v.z[i] - look[2]) : v.yaw[i];
@@ -137,8 +139,13 @@ function trot(g: Game, i: number, to: Vec3, pace: number, look?: Vec3) {
   v.yaw[i] += Math.max(-0.2, Math.min(0.2, left));
   const go = Math.min(1, (pace * Math.min(1, 0.25 + d / 4)) / 30 / Math.max(d, 0.01));
   if (d > 0.15) {
-    const x = v.x[i] + dx * go, z = v.z[i] + dz * go, y = g.world.groundHeight(x, z, v.y[i] + 0.7);
-    if (Math.abs(y - v.y[i]) < 0.9 && !g.world.blocked(x, y, z, 0.42, 2.4)) [v.x[i], v.y[i], v.z[i]] = [x, y, z];
+    // Straight there, or past whatever stands in the way: they used to stay behind a goalpost for the whole fight.
+    for (const turn of ROUND) {
+      const c = Math.cos(turn), n = Math.sin(turn), x = v.x[i] + (dx * c + dz * n) * go, z = v.z[i] + (dz * c - dx * n) * go, y = g.world.groundHeight(x, z, v.y[i] + 0.7);
+      if (Math.abs(y - v.y[i]) >= 0.9 || g.world.blocked(x, y, z, 0.42, 2.4)) continue;
+      [v.x[i], v.y[i], v.z[i]] = [x, y, z];
+      break;
+    }
   }
   v.anim[i] = d > 3 ? anim.mountedCharge : anim.mounted;
   v.phase[i] = (v.phase[i] + Math.min(d, pace / 30) * 0.19) % 1;

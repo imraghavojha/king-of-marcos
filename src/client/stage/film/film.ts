@@ -13,6 +13,7 @@ import type { Touch } from './touch.ts';
 import type { Gaze } from './gaze.ts';
 import type { Walks } from './walk.ts';
 import { Actor, type Performance, type Place } from './actor.ts';
+import { riding, type Riding } from './compose.ts';
 import { drift, number, point, type Key } from './tracks.ts';
 
 /** One take. Times count from the start of the scene, so that a take can start in the middle of an action. */
@@ -29,7 +30,7 @@ export interface Shot {
   /** How much the operator's hands move: 0 a tripod, 1 held still, 3 hurried. */
   hand?: number;
   /** This take happens somewhere else than the scene, for example at the player's head. Asked when the take starts. */
-  place?: (ctx: ClientContext, head: Vec3) => Place;
+  place?: (ctx: ClientContext, head: Vec3, riding?: Riding | null) => Place;
   /** The look of this take alone, over the scene's: a brighter face, thinner mist. */
   grade?: Look;
 }
@@ -49,11 +50,17 @@ export interface Scene {
   leave?: number;
   /** The mission ends with this scene. The picture goes dark at `black`, in the middle of a movement, and stays dark. */
   black?: number;
+  /** This ending starts while the mission is live. An early skip must still show the action until it finishes. */
+  resumeOnSkip?: boolean;
+  /** Cut on the same frame that the simulation changes the set, even if the picture clock ran ahead. */
+  cutOn?: { signal: string; at: number; follow?: boolean };
   /** Name of the mission, small, for three seconds after the player has control. */
   name?: string;
   /** Large, over the picture. */
   title?: { at: number; until: number; text: string };
   star?: Performance;
+  /** Shared blocking for a scene where the whole crew is in the shot. */
+  cast?(position: Vec3): { show: Performance; place: Place } | undefined;
   /** The picture is what the player sees, so their own body is not in it. */
   unseen?: boolean;
   /** The picture's own look, on top of the mission's. It goes when the camera goes. */
@@ -90,7 +97,7 @@ const STYLE = `
 .film { position: absolute; inset: 0; pointer-events: none; }
 .film .dark { position: absolute; inset: 0; background: #000; opacity: 0; }
 .film .veil { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 42%, #fffdf6 0%, #f3ede0 45%, #cfc9bd 100%); mix-blend-mode: screen; opacity: 0; }
-.film .say { position: absolute; bottom: 11%; left: 50%; transform: translateX(-50%); max-width: 32em; text-align: center; font-size: 21px; text-shadow: 0 1px 3px rgb(0 0 0 / .85); opacity: 0; transition: opacity .15s; }
+.film .say { position: absolute; bottom: 13%; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(34em, 86vw); text-align: center; text-wrap: balance; font-size: 21px; text-shadow: 0 1px 3px rgb(0 0 0 / .75); opacity: 0; transition: opacity .2s; }
 .film .say.on { opacity: 1; }
 .film .skip { position: absolute; right: 36px; bottom: 30px; font-size: 16px; opacity: 0; transition: opacity .25s; text-shadow: 0 1px 3px rgb(0 0 0 / .85); }
 .film .skip.on { opacity: .9; }
@@ -106,7 +113,7 @@ export class Film implements FilmControl {
   private readonly root = new T.Group(); private readonly actor = new Actor();
   private shot = -1; private ended = true; private startTick = -1; private heard = 0; private said = 0;
   private keys = new Set<string>(); private held = 0; private hint = 0; private black = 0; private skipping = false; private health = 100;
-  private dom: { root: HTMLElement; dark: HTMLElement; veil: HTMLElement; say: HTMLElement; skip: HTMLElement; bar: HTMLElement; name: HTMLElement; title: HTMLElement } | null = null;
+  private dom: { root: HTMLElement; dark: HTMLElement; veil: HTMLElement; say: HTMLElement; skip: HTMLElement; hold: HTMLElement; bar: HTMLElement; name: HTMLElement; title: HTMLElement } | null = null;
   private usual: Grade | null = null; private place: Place = { origin: [0, 0, 0], yaw: 0 }; private named = 0;
   /** A look that is still going: what it was, and `mine` to notice when the mission has put another one in its place. */
   private after: { tint: Partial<Grade>; usual: Grade; mine: Grade; t: number; seconds: number } | null = null;
@@ -120,8 +127,8 @@ export class Film implements FilmControl {
     ctx.film = this; this.root.name = 'Film'; ctx.scene.add(this.root);
     const make = (tag: string, name: string, parent: HTMLElement) => { const e = document.createElement(tag); e.className = name; parent.append(e); return e; };
     const style = document.createElement('style'); style.textContent = STYLE; document.head.append(style);
-    const root = make('div', 'film', ctx.ui), veil = make('div', 'veil', root), dark = make('div', 'dark', root), say = make('div', 'say', root), skip = make('div', 'skip', root); skip.textContent = 'Hold Space'; const bar = make('i', '', skip), name = make('div', 'name', root), title = make('div', 'title', root);
-    this.dom = { root, dark, veil, say, skip, bar, name, title };
+    const root = make('div', 'film', ctx.ui), veil = make('div', 'veil', root), dark = make('div', 'dark', root), say = make('div', 'say', root), skip = make('div', 'skip', root), hold = make('span', '', skip), bar = make('i', '', skip), name = make('div', 'name', root), title = make('div', 'title', root);
+    this.dom = { root, dark, veil, say, skip, hold, bar, name, title };
     window.addEventListener('keydown', (e) => { if (this.holds) { this.keys.add(e.code); if (!e.repeat) this.hint = 2.5; } });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code)); window.addEventListener('blur', () => this.keys.clear());
   }
@@ -177,6 +184,7 @@ export class Film implements FilmControl {
   private yield() { this.skipping = true; }
 
   camera(dt: number, ctx: ClientContext) {
+    this.now = ctx;
     const d = this.dom!, scene = this.scene;
     // Out of the dark again after a skip.
     if (!this.dark) this.black = Math.max(0, this.black - dt / 0.4); d.dark.style.opacity = String(this.black);
@@ -188,12 +196,20 @@ export class Film implements FilmControl {
     // Behind the loading card the clock stands still, so the first frame waits for its audience.
     const waiting = !!ctx.ui.querySelector('.card:not(.off)') || (this.t === 0 && (ctx.snapshot?.tick ?? 0) < this.startTick + 2);
     if (!waiting) this.t += dt;
+    if (!waiting && scene.cutOn && ctx.snapshot?.told) {
+      const { signal, at } = scene.cutOn;
+      // Hold the last frame of the first shot if the simulation is behind. Never show a frame of the old set from the new camera.
+      const cue = ctx.snapshot.told.find((e) => e.id === signal);
+      if (!cue) this.t = Math.min(this.t, at - 0.001);
+      // A moving subject on the stage uses snapshot time, even if the host stalls.
+      else this.t = scene.cutOn.follow ? at + Math.max(0, ctx.snapshot.tick - cue.at) / 30 : Math.max(at, this.t);
+    }
     if (this.holds) {
       const pad = navigator.getGamepads?.().find((p) => p?.mapping === 'standard'), pressed = SKIP.some((k) => this.keys.has(k)) || !!pad?.buttons[0]?.pressed;
       this.held = pressed ? this.held + dt : 0; if (pressed) this.hint = 1;
-      this.hint = Math.max(0, this.hint - dt); d.skip.classList.toggle('on', this.hint > 0); d.bar.style.transform = `scaleX(${Math.min(1, this.held / HOLD)})`;
+      this.hint = Math.max(0, this.hint - dt); d.hold.textContent = ctx.usingPad ? 'Hold A' : 'Hold Space'; d.skip.classList.toggle('on', this.hint > 0); d.bar.style.transform = `scaleX(${Math.min(1, this.held / HOLD)})`;
       if (this.held > HOLD || (scene.black === undefined && ctx.local && ctx.local.state.health < this.health)) this.yield();
-      if (this.skipping) { this.black = 1; this.dark = scene.black !== undefined; this.call(scene); d.dark.style.opacity = '1'; render.cut(); sound(null); this.stop(ctx); return; }
+      if (this.skipping) { this.black = 1; this.dark = scene.black !== undefined && !(scene.resumeOnSkip && ctx.snapshot?.objective); this.call(scene); d.dark.style.opacity = '1'; render.cut(); sound(null); this.stop(ctx); return; }
     } else { d.skip.classList.remove('on'); ctx.ui.classList.remove('filming'); this.call(scene); }
     const t = this.t, last = scene.black !== undefined ? scene.black + 2.4 : Math.max(scene.home[1], scene.control);
     if (scene.black !== undefined && t > scene.black) { this.dark = true; this.black = Math.min(1, (t - scene.black) / 0.7); d.dark.style.opacity = String(this.black); }
@@ -208,7 +224,7 @@ export class Film implements FilmControl {
 
     // ---- the take
     let n = scene.shots.length - 1; while (n > 0 && t < scene.shots[n].at) n--;
-    if (n !== this.shot) { this.shot = n; render.cut(); this.spot = scene.shots[n].place?.(ctx, [...this.head]) ?? null; }
+    if (n !== this.shot) { this.shot = n; render.cut(); this.spot = scene.shots[n].place?.(ctx, [...this.head], this.riding) ?? null; }
     const s = scene.shots[n], { origin, yaw } = this.spot ?? this.place, c = Math.cos(yaw), q = Math.sin(yaw);
     const world = (p: Vec3, out: T.Vector3) => out.set(origin[0] + p[0] * c + p[2] * q, origin[1] + p[1], origin[2] - p[0] * q + p[2] * c);
     const fov = number(s.lens, t), hand = s.hand ?? 1, wide = fov / 30, from = point(s.eye, t), to = point(s.look, t);
@@ -221,6 +237,10 @@ export class Film implements FilmControl {
     // ---- and the way back to the player, without a cut
     const k = Math.max(scene.black !== undefined ? 0 : smooth(scene.home[0], scene.home[1], t), scene.leave ? 1 - smooth(0, scene.leave, t) : 0), cam = ctx.camera, wanted = cam.fov;
     cam.position.lerp(eye, 1 - k); homeTurn.copy(cam.quaternion); cam.quaternion.copy(turn).slerp(homeTurn, k); cam.fov = fov + (wanted - fov) * k;
+    // The gameplay lens may clip almost a metre to see past door frames.
+    // That would cut away a close subject such as the cup on the roof.
+    // The chase camera supplies its own near plane again on every frame.
+    cam.near = Math.min(cam.near, 0.08) + Math.max(0, cam.near - 0.08) * smooth(0.85, 1, k);
     cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.close = k < 0.02 && Math.hypot(cam.position.x - this.head[0], cam.position.y - this.head[1], cam.position.z - this.head[2]) < 1.1;
     const focus = s.focus && world(point(s.focus, t), away).distanceTo(eye);
     if (focus === undefined || k > 0.98) this.lens = null;
@@ -237,8 +257,17 @@ export class Film implements FilmControl {
   /** Before the notes of this frame are drawn. */
   staged(f: Frame) { if (this.touch) this.touch.asked = this.walks?.holds ?? null; if (this.scene) this.set?.staged?.(f, this.t); }
   body(id: number, animator: Animator, rig: Rig, group: T.Group): boolean {
+    if (this.scene?.cast && this.active) {
+      const player = this.now?.snapshot?.players.find((p) => p.id === id);
+      const part = player && this.scene.cast(player.position);
+      if (part) {
+        const { x, y, z } = group.position;
+        this.actor.play(part.show, this.t, part.place, animator, rig, [x, y, z]);
+        return this.actor.weight > 0;
+      }
+    }
     if (id !== this.me) return false;
-    { const h = animator.pose.p; away.set(h[15], h[16] + 0.06, h[17]).applyMatrix4(group.matrixWorld); this.head = [away.x, away.y, away.z]; }
+    { group.updateWorldMatrix(true, false); const h = animator.pose.p; away.set(h[15], h[16] + 0.06, h[17]).applyMatrix4(group.matrixWorld); this.head = [away.x, away.y, away.z]; this.riding = this.now ? riding(this.now, this.head) : null; }
     // Seen through his own eyes: his hands would stand right in front of the lens.
     const own = !!this.scene?.unseen && this.active; if (own || this.hidden) group.visible = !own; this.hidden = own; if (own) return true;
     const star = this.scene?.star, p = group.position;
@@ -250,13 +279,13 @@ export class Film implements FilmControl {
   /** A close-up of this player. The game would make a body so near the lens see-through. */
   private close = false;
   /** This player's head in the world, from the last frame. */
-  private head: Vec3 = [0, 0, 0]; private spot: Place | null = null;
+  private head: Vec3 = [0, 0, 0]; /** And in the car he sits in. */ private riding: Riding | null = null; private now: ClientContext | null = null; private spot: Place | null = null;
   /** Hands on walls and railings while nothing is wrong. */
   touch: Touch | null = null;
   /** The lens of somebody who stands still and looks. */
   gaze: Gaze | null = null;
   walks: Walks | null = null;
-  get pace() { return Math.min(this.touch?.pace ?? 1, this.walks?.pace ?? 1); }
+  get pace() { return this.walks?.pace ?? 1; }
 
   private speak(scene: Scene, t: number) {
     const { origin, yaw } = this.place, c = Math.cos(yaw), q = Math.sin(yaw), say = this.dom!.say, lines = scene.lines ?? [], noises = scene.noises ?? [];

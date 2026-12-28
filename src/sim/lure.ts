@@ -227,8 +227,8 @@ export function lureTick(g: Game) {
   for (let n = 0; n < s.lures.length; n++) {
     const l = s.lures[n],
       i = l.slot;
-    // Dead, woken, or somebody else by now.
-    if (!a.hp[i] || b.id[i] !== l.id || (l.stage !== 'hear' && !b.pose[i]) || a.thrown[i] || a.dazed[i]) {
+    // Dead, woken, or somebody else by now. Or he runs for his life: then no noise from before stops him after two steps and brings him back.
+    if (!a.hp[i] || b.id[i] !== l.id || b.pose[i] === FLEEING || (l.stage !== 'hear' && !b.pose[i]) || a.thrown[i] || a.dazed[i]) {
       s.lures.splice(n--, 1);
       continue;
     }

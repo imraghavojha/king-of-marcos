@@ -2,11 +2,11 @@ import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, beside, coldLine, HEAD, indoors } from './places.ts';
+import { areas, beside, coldLine, HEAD, indoors, VAN_FRONT } from './places.ts';
 import { alive, bring, endSupper, finish, flat, gestures, how, over } from './table.ts';
 import { beaten, rise, settle } from './boss.ts';
 import { LEAD, letGo, T, upend, YET } from './sign.ts';
-import { lull, slotsOf, walk } from './ride.ts';
+import { lull, slotsOf, tries, walk } from './ride.ts';
 import { cutNets } from './life.ts';
 import { lines } from './lines.ts';
 
@@ -60,6 +60,16 @@ export function usher(c: C) {
 export function lesson(c: C) {
   if (c.id !== 'among' || rude(c)) return;
   const { counters: n } = c;
+  // The two guards acknowledge the guest before the nod, even if he keeps walking.
+  const guest = c.near('porch', 8);
+  if (guest) {
+    const v = host(c).s.army.view;
+    for (const i of slotsOf(c, 'door')) {
+      const want = Math.atan2(v.x[i] - guest.position[0], v.z[i] - guest.position[2]);
+      const delta = want - v.yaw[i];
+      v.yaw[i] += Math.max(-0.065, Math.min(0.065, Math.atan2(Math.sin(delta), Math.cos(delta))));
+    }
+  }
   if (n['door/ask'] === undefined) { if (c.near('porch', 6)) { mark(c, 'door/ask'); c.act(lines.door); c.act(cue('guard/open')); } return; }
   if (n['door/told'] !== undefined) return;
   gestures(c);
@@ -87,10 +97,8 @@ export function strays(c: C) {
     if (n['stray/' + i] === undefined) {
       n['stray/' + i] = c.tick;
       c.act((n.fetched ?? 0) ? lines.back2 : lines.back);
-      const k = 13 / Math.max(1, far), at: Vec3 = [p.position[0] + (areas.booth.center[0] - p.position[0]) * k, p.position[1], p.position[2] + (areas.booth.center[2] - p.position[2]) * k];
-      at[1] = g.world.groundHeight(at[0], at[2], at[1] + 3);
       c.act(cue('stray/horn'));
-      if (!g.world.blocked(at[0], at[1], at[2], 1, 1.7)) c.act({ spawn: { unit: 'cavalry', at, group: 'fetch', count: 2, fixed: true, pose: 'guard', contingent: 'orsola', yaw: Math.atan2(at[0] - p.position[0], at[2] - p.position[2]) } });
+      c.act({ group: 'fetch', pose: 'join' });
       return;
     }
     const t = since(c, 'stray/' + i), player = g.s.players[i];
@@ -159,7 +167,7 @@ export function aftermath(c: C) {
 export { over, spoons } from './table.ts';
 
 /** What is true, said again every second, for whoever has joined or come back after a restart. The client can see the sign itself. */
-const NOW = { dead: 'light/dead', over: 'truce/end', tipped: 'upended', beaten: 'beaten', cases: 'fell/cases', rack: 'fell/rack', cook: 'cook/out', wrap: 'wrapped', runs: 'van/go', lit: 'light/on', dark: 'light/out', drive: 'ride/on', taken: 'light/taken', boy: 'boy/said', keys: 'keys/have' } as const;
+const NOW = { dead: 'light/dead', over: 'truce/end', tipped: 'upended', beaten: 'beaten', cases: 'fell/cases', rack: 'fell/rack', cook: 'cook/out', wrap: 'wrapped', runs: 'van/go', passenger: 'van/boy', lit: 'light/on', dark: 'light/out', drive: 'ride/on', taken: 'light/taken', boy: 'boy/said', keys: 'keys/have' } as const;
 export function now(c: C) {
   if (c.tick % 30 === 0) for (const [name, key] of Object.entries(NOW)) if (c.counters[key] !== undefined) c.act(cue('now/' + name));
   if (c.tick % 30 === 0 && (c.id === 'kitchen' || c.id === 'supper')) for (const id of ['window', 'cold', 'wall', 'his']) c.act(cue(`now/bowl/${id}/${c.counters['tray/' + id] ?? 0}`));
@@ -174,26 +182,29 @@ const stuck = (c: C) => { if (c.id !== 'house' || beaten(c)) return false; const
 /** Where he is, while she waits for somebody to do something about him. */
 export const inHerWay = (c: C): Vec3 | null => (!free(c) && c.counters['cooler/out'] !== undefined ? spot(c) ?? areas.pass.center : null);
 export function cook(c: C) {
+  // The walking map learns about the open door on the next tick. Asking on the
+  // tick the panels fall gives her a route that ends inside the cooler.
+  if (free(c)) {
+    if (since(c, 'cooler/out') > 0 && mark(c, 'cook/runs')) c.act({ person: 'cook', to: VAN_FRONT, pace: 'run' });
+    return;
+  }
   // Somebody can get her out while the others keep him talking. It is loud, and then supper is over.
   if (!over(c) && !c.used('breakerPin')) return;
   const h = c.person('cook');
   if (!h) return;
-  if (!free(c)) {
-    if (!over(c)) finish(c, 'slipped');
-    const alone = since(c, 'truce/end') > (alive(c).every((p) => flat(p.position, h.position) > 45) ? 60 : 95);
-    if (!c.used('breakerPin') && !alone) return;
-    if (mark(c, 'cooler/out')) {
-      c.act(coldLine);
-      c.act({ setProp: 'breakerPin', active: false });
-      c.act(cue('cooler/open'));
-      c.act(alone && !c.used('breakerPin') ? lines.herself : lines.cook1);
-    }
-    // The door is open, and between it and the way out stands the man who has had her cook for him since noon. She does not
-    // walk past him. When he has sat down, or somebody has drawn him to the other end of the house, or she has had enough.
-    if (stuck(c) && !alone && since(c, 'cooler/out') < HER_PATIENCE) { if (since(c, 'cooler/out') > 2.6 && mark(c, 'said/past')) c.act(lines.pastHim); return; }
-    mark(c, 'cook/out');
-    c.act({ person: 'cook', to: 'van', pace: 'run' });
+  if (!over(c)) finish(c, 'slipped');
+  const alone = since(c, 'truce/end') > (alive(c).every((p) => flat(p.position, h.position) > 45) ? 60 : 95);
+  if (!c.used('breakerPin') && !alone) return;
+  if (mark(c, 'cooler/out')) {
+    c.act(coldLine);
+    c.act({ setProp: 'breakerPin', active: false });
+    c.act(cue('cooler/open'));
+    c.act(alone && !c.used('breakerPin') ? lines.herself : lines.cook1);
   }
+  // The door is open, and between it and the way out stands the man who has had her cook for him since noon. She does not
+  // walk past him. When he has sat down, or somebody has drawn him to the other end of the house, or she has had enough.
+  if (stuck(c) && !alone && since(c, 'cooler/out') < HER_PATIENCE) { if (since(c, 'cooler/out') > 2.6 && mark(c, 'said/past')) c.act(lines.pastHim); return; }
+  mark(c, 'cook/out');
 }
 /** Out of the walls, whichever way. */
 export const outdoors = (c: C) => alive(c).some((p) => !indoors(p.position, 1.2));
@@ -202,16 +213,17 @@ export function van(c: C) {
   const v = c.vehicle('van');
   if (!v) return;
   const g = host(c);
-  for (const p of g.s.players) if (p.vehicle === v.id) {
-    exit(g, p);
-    if (mark(c, 'said/van')) c.act(lines.van1);
-  }
+  // Shut for everybody: who got in was put out again on the other side of it, four metres further.
+  c.counters['shut/' + v.id] = c.tick + 2;
+  for (const p of g.s.players) if (p.vehicle === v.id) exit(g, p);
+  if (tries(c, v) && mark(c, 'said/van')) c.act(lines.van1);
   if (c.counters['van/go'] === undefined) return;
   if (mark(c, 'van/left')) {
     g.s.people = g.s.people.filter((h) => h.id !== 'cook' && !(h.id === 'boy' && c.counters['boy/ours'] !== undefined));
     delete g.s.errands.cook;
     delete g.s.errands.boy;
     c.act({ throttle: 'van', enabled: true });
+    if (c.counters['boy/ours'] !== undefined && mark(c, 'van/boy')) c.act(cue('meal/boy'));
     c.act(cue('meal/load'));
   }
   const way: Vec3[] = [[2703, -32, -393], [2724, -32, -394], [2752, -32, -388], [2790, -31.4, -372]];
@@ -234,11 +246,11 @@ export function van(c: C) {
 export function melt(c: C) {
   const a = host(c).s.army, v = a.view;
   for (let i = 0; i < v.count; i++) {
-    if (!(a.hp[i] > 0) || a.groups[a.group[i]] === 'soaped') continue;
+    if (!(a.hp[i] > 0) || ['soaped','nets'].includes(a.groups[a.group[i]])) continue;
     const at: Vec3 = [v.x[i], v.y[i], v.z[i]], near = Math.min(...alive(c).map((p) => flat(p.position, at)));
     if (near > 26 || (indoors(at) && !alive(c).some((p) => indoors(p.position)))) c.retire(v.id[i]);
   }
-  for (const group of new Set(a.groups)) if (group && group !== 'soaped') c.act({ group, pose: 'flee' });
+  for (const group of new Set(a.groups)) if (group && group !== 'soaped' && group !== 'nets') c.act({ group, pose: 'flee' });
 }
 
 /** And they go on walking until nobody can see them. */

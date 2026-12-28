@@ -1,9 +1,9 @@
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { lure } from '../../../src/sim/lure.ts';
-import { pose } from '../../../src/sim/roles.ts';
+import { pose, poses } from '../../../src/sim/roles.ts';
 import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, booth, COAT, FLOOR, HALF, hall, inHall, LAKE, MID } from './places.ts';
+import { areas, booth, COAT, FLOOR, HALF, hall, inHall, LAKE, MID, underBallroom } from './places.ts';
 import { beat, calm, cue, does, faces, flat, heal, move, nearest, on, pressed, squad, up, violence, type C } from '../06-home-court/small.ts';
 import { say } from './talk.ts';
 
@@ -79,25 +79,48 @@ export function flock(c: C) {
 // ---- 4 The cloakroom. The sign says that wet coats are to be handed in, and he takes a sign seriously.
 export const COUNTER: Vec3 = hall(13, 0.23, 1.2), RACK: Vec3 = hall(14.8, 0.23, 1.4);
 export const GUEST: Vec3[] = [hall(13, 0.23, -0.2), hall(-2, 0.23, -3.2)];
+/** From his counter through the hall, in its own metres: to the west past the guests, and to the east. */
+const WEST = [[11.5, 0.6], [8.8, 0.9], [5.4, -1.1], [1, -2.1], [-2, -3.2]], EAST = [[16, 1.5], [21.7, 0.9], [30, 0]];
 export const wears = (c: C, id: number) => c.counters['cowl/' + id] !== undefined;
 export function cloakroom(c: C) {
   const k = c.counters, clerk = calm(c, 'clerk'), guest = calm(c, 'guest');
   if (violence(c, COUNTER, 60)) { if (mark(c, 'clerk/ducks')) cue(c, 'coat/ducks'); }
-  if (k['clerk/ducks'] !== undefined) does(c, 'clerk', 'sit');
-  else if (clerk && guest) {
+  // Whoever is not one of them and stands before him. In one of their coats he passes.
+  const stranger = clerk && up(c).filter((p) => !wears(c, p.id) && Math.abs(p.position[1] - clerk.at[1]) < 2 && flat(p.position, clerk.at) < 5.5).sort((p, q) => flat(p.position, clerk.at) - flat(q.position, clerk.at))[0];
+  if (k['clerk/runs'] !== undefined) {
+    // He is on his way. At the end of it he runs from whoever comes after him.
+    if (since(c, 'clerk/runs') > 9 && mark(c, 'clerk/away')) { c.act({ herd: 'clerk', way: null }); c.act({ group: 'clerk', pose: 'flee' }); }
+  }
+  else if (k['clerk/ducks'] !== undefined) {
+    // Down behind his counter he used to sit for the rest of the mission, hands in his lap, while somebody with a gun climbed over him. He looks up, gets to his feet, calls, and is out of the door.
+    if (stranger) mark(c, 'clerk/sees');
+    const t = since(c, 'clerk/sees');
+    if (t >= 0 && stranger) faces(c, 'clerk', stranger.position);
+    if (t < 3.2) does(c, 'clerk', t < 0.8 ? 'sit' : t < 1.6 ? 'guard' : 'talk');
+    else if (clerk && mark(c, 'clerk/runs')) { cue(c, 'coat/ducks'); lure(host(c), [...COUNTER], 45);
+      // Straight away from the gun was the wall behind him: after one step he crouched at the end of his bench for good. Now out by the end of the hall where the stranger is not.
+      const here = inHall([clerk.at[0], clerk.at[1], clerk.at[2]])[0], east = !!stranger && inHall(stranger.position)[0] < here;
+      c.act({ group: 'clerk', pose: 'flee' });
+      c.act({ herd: 'clerk', way: (east ? EAST : WEST).map(([x, z]) => hall(x, 0.23, z)), pace: 4.2, width: 1 });
+    }
+  }
+  else if (clerk && guest && c.big === '') {
+    k['clerk/yaw'] ??= host(c).s.army.view.yaw[clerk.i];
     // Now he brings one, now he fetches it again. Either way it is hung up properly.
     const there = flat(guest.at, GUEST[0]) < 1.6;
     if (there && since(c, 'guest/there') < 0) { k['guest/there'] = c.tick; k['guest/n'] = (k['guest/n'] ?? 0) + 1; guest.q.pause = Math.max(guest.q.pause, c.tick + 170); cue(c, k['guest/n'] % 2 ? 'coat/given' : 'coat/back'); }
     if (!there && since(c, 'guest/there') > 9) delete k['guest/there'];
     const served = since(c, 'guest/there') >= 0 && since(c, 'guest/there') < 5.6;
     if (served) { does(c, 'guest', 'talk'); faces(c, 'guest', COUNTER); }
-    does(c, 'clerk', served || since(c, 'coat/number') < 3 && since(c, 'coat/number') >= 0 ? 'talk' : 'work');
+    // Somebody comes in without handing anything in. He stops and looks at him.
+    if (stranger && !served) faces(c, 'clerk', stranger.position); else if (k['clerk/yaw'] !== undefined) host(c).s.army.view.yaw[clerk.i] = k['clerk/yaw'];
+    does(c, 'clerk', stranger || served || since(c, 'coat/number') < 3 && since(c, 'coat/number') >= 0 ? 'talk' : 'work');
   }
   if (pressed(c, 'cowl')) {
     const who = nearest(c, RACK, up(c).filter((p) => !wears(c, p.id)));
     if (who) { k['cowl/' + who.id] = c.tick; k['coat/number'] = c.tick; cue(c, 'coat/taken/' + who.id); }
   }
-  on(c, 'cowl', clerk !== undefined && c.big === '' && up(c).some((p) => !wears(c, p.id)));
+  on(c, 'cowl', (clerk !== undefined || k['clerk/runs'] !== undefined) && c.big === '' && up(c).some((p) => !wears(c, p.id)));
 }
 /** In one of their coats one is one of them, from behind, in the fog, until one does something no Brother does. */
 const FOOLED = ['slow', 'stairs', 'pier'];
@@ -125,9 +148,11 @@ export function emptied(c: C) {
     if (!q) continue;
     let stays = 0;
     for (let i = q.first; i < q.first + q.count; i++) {
-      const [x, y] = inHall([v.x[i], v.y[i], v.z[i]]);
+      const [x, y, z] = inHall([v.x[i], v.y[i], v.z[i]]);
       // Whoever is up in the room himself has other worries.
       if (s.army.hp[i] <= 0 || (y > FLOOR - 1.5 && Math.abs(x - MID) < HALF + 0.3)) continue;
+      // The first slide can catch people who have yet to clear the lobby.
+      if (poses[v.pose[i]] === 'flee' && underBallroom(x, y, z)) continue;
       pose(g, i, 'spectate'); s.army.calm[i] = 1; stays++;
       v.yaw[i] = Math.atan2(v.x[i] - LOWER[0], v.z[i] - LOWER[2]);
     }
@@ -208,7 +233,15 @@ function onWay(metres: number): Vec3 {
 }
 export function skipper(c: C) {
   const k = c.counters;
-  if (k['skipper/gone'] !== undefined) return;
+  if (k['skipper/gone'] !== undefined) {
+    // He lies flat. The skiff coasts along its channel, loses way and stays afloat.
+    const t = since(c, 'skipper/gone');
+    if (t <= 10 && c.tick % 3 === 0) {
+      const sign = (k['skipper/leg'] ?? 0) % 2 ? -1 : 1;
+      move(c, 'skiff', onWay(Math.max(0, k['skipper/m'] + sign * 1.3 * t * (1 - t / 20))));
+    }
+    return;
+  }
   k.skipper ??= c.tick;
   k['skipper/m'] ??= 0;
   const at = onWay(k['skipper/m']), v = host(c).s.vehicles, who = nearest(c, at), d = who ? flat(who.position, at) : 99;

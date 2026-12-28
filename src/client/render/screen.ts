@@ -14,8 +14,14 @@ import { environment, frame } from './uniforms.ts';
 const { Fn, If, Loop, Break, int, ivec2, vec2, vec3, vec4, float, uv, texture, textureLoad, mrt, output, diffuseColor, metalness, normalWorld, roughness, mix, smoothstep, uniform, screenCoordinate, positionLocal, positionPrevious, modelWorldMatrix } = tsl;
 
 /** Screen motion since last frame, 0..1 across the picture. */
-class Motion extends THREE.VelocityNode {
+export class Motion extends THREE.VelocityNode {
   static get type(): string { return 'SceneMotion'; }
+  override update(state: Parameters<THREE.VelocityNode['update']>[0]) {
+    const result = super.update(state);
+    // A checkpoint may reuse a mesh last seen at the end of its fall.
+    if (state.object?.userData.resetMotion) this.previousModelWorldMatrix.value.copy(state.object.matrixWorld);
+    return result;
+  }
   override setup(builder: Node): Node {
     const node = builder.material.positionNode;
     const before = node && !node.isMoving ? positionLocal : positionPrevious;
@@ -326,7 +332,8 @@ export class Screen {
         // Where a sole meets the ground it is dark whatever the light comes from. With fires on all sides there is no other shadow, and people would hang in the air.
         if (quality.contactShadows) If(distance.lessThan(20).and(world.y.greaterThan(0.6)), () => {
           const spotOnGround = frame.cameraPosition.add(unit.mul(length)).toConst();
-          If(bodies.left(spotOnGround, vec3(0, 1, 0)).lessThan(0.8), () => {
+          const soles = bodies.soles(spotOnGround).toConst();
+          If(soles.greaterThan(0).and(bodies.left(spotOnGround, vec3(0, 1, 0)).lessThan(0.8)), () => {
             const p = viewPositionAt(at, distance).toConst(), turn = pixelNoise().mul(Math.PI / 2).toConst(), other = noiseAt(screenCoordinate.yx, 0).toConst(), held = float(0).toVar();
             const grain = distance.mul(2.4).div(frame.lens.y.mul(frame.size.y)).div(unit.negate().dot(world).max(0.05)).toConst();
             for (let k = 0; k < 4; k++) for (const [far, less] of [[0.045, 1], [0.13, 0.6]] as const) {
@@ -335,7 +342,7 @@ export class Screen {
               const gap = q.z.negate().sub(distanceFromDepth(textureLoad(this.depth, ivec2(spot.clamp(0, 0.9999).mul(frame.size))).r)).toConst();
               held.addAssign(gap.greaterThan(grain.mul(0.5).add(0.004)).and(gap.lessThan(0.32)).select(less, 0));
             }
-            color.mulAssign(mix(held.mul(-0.42).exp().mul(0.86).add(0.14), 1, smoothstep(14, 20, distance)));
+            color.mulAssign(mix(1, held.mul(-0.42).exp().mul(0.86).add(0.14), soles.mul(smoothstep(20, 14, distance))));
           });
         });
         if (this.base) {
@@ -379,9 +386,17 @@ export class Screen {
   }
   private settleOld: Node = null;
 
-  /** Runs after the opaque scene and decals. */
+  // Include the far bilinear neighbour when the internal scale is below one.
+  private readonly live = new THREE.Box2();
+  copyBehind(): void {
+    const { x, y } = frame.size.value;
+    this.live.min.set(0, 0);
+    this.live.max.set(Math.min(this.width, x + 1), Math.min(this.height, y + 1));
+    this.gpu.renderer.copyTextureToTexture(this.lit.texture, this.behind.texture, this.gpu.webgpu ? this.live : null);
+  }
   /** Before the transparent things, when something among them has to end exactly at a surface. */
   drawSharp(): void { this.sharpPass.render(this.gpu, this.sharp, frame.size.value.x, frame.size.value.y); }
+  /** Runs after the opaque scene and decals. */
   draw(): void {
     const { gpu } = this, w = frame.size.value.x, h = frame.size.value.y, half = [Math.ceil(w / 2), Math.ceil(h / 2)] as const;
     this.farPass.render(gpu, this.far, ...half);

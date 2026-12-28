@@ -60,8 +60,20 @@ export const lasts = (keys: Key[]) => keys[keys.length - 1].t;
 
 // ---- The blind man's way through the smoke on five, and nobody else knows it
 export const LEADS = 2.5;
-export const CANE_IN: Vec3[] = [at(-2.1, 19, FIVE), at(-1.8, 14.6, FIVE), at(-3.4, 14.4, FIVE)];
-export const CANE_ON: Vec3[] = [at(-3.4, 14.4, FIVE), at(-7.6, 14.4, FIVE), at(-7.6, 1.9, FIVE), at(-4.4, 2, FIVE)];
+const PASS = 1.15;
+export const CANE_IN: Vec3[] = [at(-2.1, 19, FIVE), at(-1.8, 14.6 + PASS, FIVE), at(-3.4, 14.4 + PASS, FIVE)];
+export const CANE_ON: Vec3[] = [at(-3.4, 14.4 + PASS, FIVE), at(-7.6, 14.4, FIVE), at(-7.6, 1.9, FIVE), at(-4.4, 2, FIVE)];
+// The crew approaches from the north. Keep the meeting point on their
+// side of the turn while the guide and his line pass on the outside.
+// The marker still arrives and leaves at the same instant as the guide.
+const meet = (keys: Key[], ...turn: number[]) => {
+  for (const i of turn) {
+    const move = keys[i].move!;
+    move[0] -= PASS * S;
+    move[2] -= PASS * C;
+  }
+  return keys;
+};
 /** And on, to the stair in the north-east, past where the floor breaks off behind them. */
 export const CANE_OUT: Vec3[] = [at(-4.4, 2, FIVE), at(-4.6, 0.6, FIVE), at(-4.7, -8.5, FIVE), at(-2, -13, FIVE), at(-1.6, -14.8, FIVE)];
 /** All of it, as one way, for those who hold on to each other behind him. */
@@ -70,7 +82,13 @@ export const CANE: Vec3[] = [at(-2.1, 33, FIVE), ...CANE_IN, ...CANE_ON.slice(1)
 // ---- The banner, from under the roof down to five, and the sheet on four
 export const CLOTH: Vec3[] = [at(0.7, -7.6, 26.5), at(0.8, -6.7, 26.6), at(0.9, -5.7, 24.6), at(0.8, -3.4, 22.3), at(0.5, 0.4, 20.4), at(0, 4.4, 18.9), at(-0.6, 8.4, FIVE + 0.05), at(-0.8, 9.6, FIVE)];
 export const SHEET = at(1, 3.8, FOUR + 0.95);
-const JUMP: Vec3[] = [at(-2, 2.8, FIVE), at(-1.1, 3, FIVE + 0.55), at(-0.1, 3.4, FIVE), at(1, 3.8, FOUR + 0.5), at(1, 6, FOUR + 0.35), at(0.8, 8.6, FOUR)];
+// As the sheet gives, they roll out towards the bell. Turn across the
+// cloth gradually so the outside jumper does not swing through his neighbour.
+const JUMP: Vec3[] = [
+  at(-2.7, 3, FIVE), at(-1.1, 3, FIVE + 0.4), at(-0.35, 3.18, FIVE + 0.2),
+  at(0.12, 3.36, FIVE - 0.6), at(0.49, 3.63, FOUR + 2.4), at(0.77, 4, FOUR + 0.75),
+  at(0.94, 4.52, FOUR + 0.47), at(1, 5.2, FOUR + 0.39), at(1, 6, FOUR + 0.35), at(0.8, 8.6, FOUR),
+];
 
 // ---- What falls
 const wood = (a: Vec3, half: Vec3, more: Partial<Block> = {}): Block => ({ at: a, half, surface: 'wood', look: 'wood', ...more });
@@ -150,10 +168,12 @@ export const fireCourse: CourseDef = {
   pieces: [
     FAR, falls('far6', far, SIX, 0, -0.42), falls('far5', far, FIVE, 0, -0.42), NEAR, falls('near6', near, SIX, 0, 0.3), falls('near5', near, FIVE, 0, 0.3), ...stacks, ...rows, beam, shut, gap, roof,
     marker('spark', DESK, run(DESK, LINE_IN, 4.2), run(DESK, LINE_OUT, 4.4)),
-    marker('cane', CANE_IN[0], run(CANE_IN[0], CANE_IN, 1.9), run(CANE_IN[0], CANE_ON, LEADS)),
+    marker('cane', CANE_IN[0], meet(run(CANE_IN[0], CANE_IN, 1.9), 1, 2), meet(run(CANE_IN[0], CANE_ON, LEADS), 0)),
   ],
   lines: [
-    { id: 'cloth', kind: 'sweep', points: CLOTH, speed: 5.6, width: 0.9 },
-    { id: 'jump', kind: 'sweep', points: JUMP, speed: 5.4, width: 0.5 },
+    // The banner is two metres across. Four lanes at 62 cm put the
+    // outer two 93 cm from its centre, even when two catch it together.
+    { id: 'cloth', kind: 'sweep', points: CLOTH, speed: 5.6, width: 1.24, apart: true },
+    { id: 'jump', kind: 'sweep', points: JUMP, speed: 5.4, width: 1.24, apart: -1 },
   ],
 };

@@ -10,6 +10,7 @@ import { BOARDS } from './places.ts';
 import { flat, say, stopped } from './trial.ts';
 import { lit } from './houses.ts';
 import { lines } from './lines.ts';
+import { tread } from '../../../src/sim/tread.ts';
 
 // Ten small things that go on in this Square on the evening of January 6, whether anybody comes or not. See NOTES.md.
 type C = MissionContext;
@@ -166,11 +167,11 @@ function shop(c: C) {
   if (since(c, 'lazy/over') > 2.5) rise(c, 'lazy');
 }
 /** Slowly, on his own two feet. */
-function walkPerson(c: C, h: { position: Vec3; mode: string }, [X, , Z]: Vec3, pace: number) {
-  const [x, y, z] = h.position, d = Math.hypot(X - x, Z - z), k = Math.min(1, pace / 30 / Math.max(d, 0.001));
+function walkPerson(c: C, h: { id: string; position: Vec3; mode: string }, [X, Y, Z]: Vec3, pace: number) {
+  const [x, y, z] = h.position;
   h.mode = 'wait';
-  if (d < 0.08) return;
-  const nx = x + (X - x) * k, nz = z + (Z - z) * k;
+  if (Math.hypot(X - x, Z - z) < 0.08) return;
+  const [nx, nz] = tread(host(c), { key: h.id, at: h.position, person: h.id }, [X, Y, Z], pace / 30);
   h.position = [nx, host(c).world.groundHeight(nx, nz, y + 0.7), nz];
 }
 
@@ -297,7 +298,7 @@ export const props = [
   { id: 'candle', at: PANE, via: 'shot' as const, radius: 0.55, actions: [] },
   { id: 'bag', at: BAG, via: 'use' as const, radius: 2.2, actions: [] },
   { id: 'plug', at: PLUG, via: 'use' as const, radius: 2.4, actions: [] },
-  { id: 'nails', at: [-161.4, -25.4, 724.6] as Vec3, via: 'use' as const, radius: 2.4, work: 5, actions: [] },
+  { id: 'nails', at: [-161.4, -24.75, 724.6] as Vec3, via: 'use' as const, radius: 2.4, work: 5, actions: [] },
   { id: 'light', at: VIGIL, via: 'use' as const, radius: 3.2, work: 9, actions: [] },
 ];
 /** All ten, every tick, in every act. */

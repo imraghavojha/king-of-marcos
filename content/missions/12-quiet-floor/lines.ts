@@ -4,9 +4,9 @@ const say = (speaker: string, line: string) => ({ speaker, line });
 export const lines = {
   // Outside
   light: say('aadin', 'Seventh floor. Somebody’s up late.'),
-  names: say('raghav', 'They write everybody down. Who, and where to. That’s where it is.'),
+  names: say('raghav', 'Maybe they wrote down where they took everybody.'),
   bell: say('dhruv', 'There’s a rope down the middle of the stairs. I don’t want to know what’s on the other end.'),
-  idleOut: say('raghav', 'Two doors on this side. The one on the south has an alarm on it.'),
+  idleOut: say('raghav', 'North door. South one’s alarmed.'),
   // Quiet
   hush: say('aadin', 'They’ve got candles and paper in there and they still say shh.'),
   stopped: say('mohit', 'He’s stopped writing.'),
@@ -16,7 +16,7 @@ export const lines = {
   relit: say('aadin', 'They’re lighting them again. They think we left.'),
   readers: say('student', 'Are you real? We’ve been reading them the tax code.'),
   follow: say('student', 'Everybody stay together. And please, nobody sneeze.'),
-  idleIn: say('raghav', 'The stairs stop at four. After that it’s the corners.'),
+  idleIn: say('raghav', 'Fourth floor. Take the south corner stairs.'),
   // The blind man
   dark: say('mohit', 'No candles up here at all.'),
   chain: say('aadin', 'Something’s tapping.'),

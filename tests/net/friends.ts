@@ -13,7 +13,7 @@ import { Stepper } from '../../src/client/core/predict.ts';
 import { connect, type NetTransport } from '../../src/client/core/transport.ts';
 import { inOtherHands, stepMovement } from '../../src/shared/movement.ts';
 import { withinVehicle } from '../../src/shared/vehicle.ts';
-import { led } from '../../src/lab/adapter.ts';
+import { led, startAt } from '../../src/lab/adapter.ts';
 import { quantizeInput } from '../../src/shared/codec.ts';
 import { CHARACTERS } from '../../src/shared/constants.ts';
 import { GROUND_PATH } from '../../src/shared/height.ts';
@@ -25,6 +25,7 @@ import { Game, type Mission } from '../../src/sim/index.ts';
 import { appendStructures } from '../../src/sim/structures.ts';
 import { World } from '../../src/sim/world.ts';
 import { person } from '../../tools/lab/person.ts';
+import { contender } from '../../tools/lab/plays.ts';
 import { spread } from '../../content/missions/07-high-water/basin.ts';
 import { Time } from './time.ts';
 
@@ -50,7 +51,7 @@ export const assets = {
 export interface Stage { mission: Mission; buildings?: CompiledBuilding[] }
 
 /** What the room looked like after a tick. */
-interface Truth { tick: number; players: PlayerState[]; vehicles: Snapshot['vehicles']; soldiers: Map<number, Vec3>; world: Partial<Snapshot>; events: SimEvent[] }
+export interface Truth { tick: number; players: PlayerState[]; vehicles: Snapshot['vehicles']; soldiers: Map<number, Vec3>; world: Partial<Snapshot>; events: SimEvent[] }
 export interface Pull { t: number; who: number; metres: number; why: string; at: Vec3; /** What was different when the same input had been played here and there. */ first?: string }
 
 export class Evening {
@@ -63,8 +64,12 @@ export class Evening {
   readonly random: () => number;
   /** Everything everybody must hear, by the tick it happened. */
   readonly said: { tick: number; key: string }[] = [];
+  /** The act in which every new game begins, as in the lab: before its first tick. */
+  act = '';
   /** Simulations built so far. */
   games = 0;
+  /** Real ms that each step of the room took. */
+  readonly took: number[] = [];
   private wires = new Map<number, Wire>();
   private count = 0;
   private stepping = true;
@@ -85,15 +90,15 @@ export class Evening {
     loop();
   }
   /** Opens the room the way server/main.ts does. */
-  private open(mission: string) {
+  private open(mission: string, campaign: Hello['campaign']) {
     let seed = Math.floor(this.random() * 1e6);
     this.room = new Room({
-      code: 'ABCDE', mission, missions: listMissions(), now: () => this.time.now, seed: () => ++seed,
-      createSim: async (config) => { this.game = this.stage ? new Game(config, this.stage) : await loadGame(config); this.games++; const sim = hosted(this.game); return { ...sim, get viewDistance() { return sim.viewDistance; }, set lag(source: typeof sim.lag) { sim.lag = source; }, input: (id: number, frame: InputFrame, moves?: readonly InputFrame[]) => { this.moves.set(id, moves ?? [frame]); sim.input(id, frame, moves); } }; },
+      code: 'ABCDE', mission, campaign, missions: listMissions(), now: () => this.time.now, seed: () => ++seed,
+      createSim: async (config) => { this.game = this.stage ? new Game(config, this.stage) : await loadGame(config); this.games++; if (this.act) startAt(this.game, this.act); const sim = hosted(this.game); if (process.env.OLD_AWAY) { delete sim.away; delete sim.comeBack; } return { ...sim, get viewDistance() { return sim.viewDistance; }, set lag(source: typeof sim.lag) { sim.lag = source; }, input: (id: number, frame: InputFrame, moves?: readonly InputFrame[]) => { this.moves.set(id, moves ?? [frame]); sim.input(id, frame, moves); } }; },
       out: { send: (id, data) => this.wires.get(id)?.down(data), close: (id, code, reason) => { const w = this.wires.get(id); this.wires.delete(id); w?.shut(code, reason); } },
     });
     const { room } = this, step = room.step.bind(room);
-    room.step = () => { const before = room['tick']; step(); if (room['tick'] !== before) this.note(); };
+    room.step = () => { const before = room['tick'], from = this.time['real'].now.call(performance); step(); if (room['tick'] !== before) { this.took.push(this.time['real'].now.call(performance) - from); this.note(); } };
   }
   receive(id: number, data: string | Uint8Array) {
     const wire = this.wires.get(id);
@@ -101,11 +106,15 @@ export class Evening {
     if (wire.known) { this.room.message(id, data); return; }
     const hello = JSON.parse(data as string) as Hello;
     wire.known = true;
-    if (hello.action === 'create') this.open(hello.mission!);
+    if (hello.action === 'create') this.open(hello.mission!, hello.campaign);
     void this.room.join(id, hello);
   }
   gone(id: number) { if (this.wires.delete(id)) this.room.drop(id); }
 
+  /** Whoever measures hears of every tick of the room, see lines.ts. */
+  after: ((truth: Truth, events: readonly SimEvent[]) => void) | null = null;
+  /** Pictures come unevenly, and while a machine works on one it hears nothing, as in a real browser. How long until the next picture, and how much of that it is busy. Null: sixty a second, and never busy. */
+  pace: ((n: number) => { next: number; busy: number }) | null = null;
   /** After every tick of the room: writes down what was true. */
   private note() {
     const { room } = this, s = room['latest'];
@@ -116,6 +125,7 @@ export class Evening {
     const events = structuredClone(this.game.events);
     this.truths.set(tick, { tick, players: structuredClone(s.players).map(on), vehicles: structuredClone(vehicles).map(on), soldiers, world: tick % 15 ? {} : structuredClone(world), events });
     this.truths.delete(tick - 150);
+    this.after?.(this.truths.get(tick)!, events);
     if (this.watchSteps) this.steps();
     for (const e of events) if (MUST.has(e.type)) this.said.push({ tick, key: nameOf(e) });
   }
@@ -164,6 +174,14 @@ export class Evening {
       await Promise.resolve();
     }
   }
+  /** The whole room begins again in that act, with everybody who is here. */
+  async restart(act: string) {
+    this.act = act;
+    const { games } = this;
+    void this.room['restart']();
+    await this.time.wait(() => this.games > games && !this.room['starting']);
+    for (const f of this.friends) f.brought = this.time.now + 500;
+  }
   private frozen = 0;
   /** Real machines hitch. Every few seconds one of them, or the server, stands still for a tenth of a second or three. */
   hitches() { this.time.every(700, () => { const who = Math.floor(this.random() * 9), ms = 80 + this.random() * 240; if (who < this.friends.length) this.friends[who].frozen = this.time.now + ms; else if (who === 8) this.frozen = this.time.now + ms; }); }
@@ -204,6 +222,11 @@ class Wire {
   onmessage: ((e: { data: string | ArrayBuffer }) => void) | null = null;
   onclose: ((e: { code: number; reason: string }) => void) | null = null;
   known = false;
+  /** The machine at this end works on a picture until then. What comes meanwhile waits. */
+  busy = 0;
+  private waiting: (() => void)[] = [];
+  /** Bytes that went up, with 44 for the wrapping of each packet. */
+  up = 0;
   /** Set while the line is dead: nothing arrives before then. */
   stalled = 0;
   private evening: Evening;
@@ -222,10 +245,16 @@ class Wire {
     this.free[way] = Math.max(this.free[way], at, this.stalled);
     time.at(this.free[way], then);
   }
-  send(data: string | Uint8Array) { const copy = typeof data === 'string' ? data : data.slice(); this.carry(0, () => this.evening.receive(this.id, copy)); }
+  send(data: string | Uint8Array) { const copy = typeof data === 'string' ? data : data.slice(); this.up += data.length + 44; this.carry(0, () => this.evening.receive(this.id, copy)); }
   down(data: string | Uint8Array) {
     const copy = typeof data === 'string' ? data : (data.slice().buffer as ArrayBuffer);
-    this.carry(1, () => { if (this.readyState === 1) this.onmessage?.({ data: copy }); });
+    this.carry(1, () => {
+      const hear = () => { if (this.readyState === 1) this.onmessage?.({ data: copy }); };
+      if (this.busy <= this.evening.time.now && !this.waiting.length) { hear(); return; }
+      if (this.waiting.push(hear) > 1) return;
+      const later = () => { if (this.busy > this.evening.time.now) this.evening.time.at(this.busy, later); else for (const one of this.waiting.splice(0)) one(); };
+      this.evening.time.at(this.busy, later);
+    });
   }
   shut(code: number, reason: string) { this.carry(1, () => { if (this.readyState < 3) { this.readyState = 3; this.onclose?.({ code, reason }); } }); }
   close() { if (this.readyState >= 2) return; this.readyState = 3; this.carry(0, () => this.evening.gone(this.id)); this.evening.time.at(this.evening.time.now, () => this.onclose?.({ code: 1000, reason: '' })); }
@@ -274,6 +303,13 @@ export class Friend {
   private stepper = new Stepper();
   private seq = 0;
   private last = 0;
+  /** For whoever measures: every event as it is shown, every shot as this machine expects it, and every picture. */
+  heardAll: ((events: readonly SimEvent[]) => void) | null = null;
+  fired: ((seq: number, shot: Extract<SimEvent, { type: 'shot' }>) => void) | null = null;
+  drawn: ((at: Readonly<Vec3>, blend: number, alpha: number) => void) | null = null;
+  /** Plays the big moments that have to be won, as in the lab. */
+  wins = false;
+  private win: ReturnType<typeof contender> | null = null;
   /** Fixed hands instead of somebody who thinks. They are asked once for every step, counted from `from`. */
   hand: ((step: number) => Partial<InputFrame>) | null = null;
   steps = 0;
@@ -293,21 +329,31 @@ export class Friend {
   constructor(evening: Evening, n: number) {
     this.evening = evening; this.n = n;
     // Screens don't start at the same moment.
-    evening.time.at(evening.time.now + n * 4.1, () => { this.timer = evening.time.every(FRAME, () => this.frame()); });
+    const picture = () => {
+      if (this.gone) return;
+      const { next, busy } = evening.pace!(n), wire = (this.net as unknown as { socket: Wire | null } | undefined)?.socket;
+      if (wire) wire.busy = evening.time.now + busy;
+      this.frame();
+      evening.time.at(evening.time.now + next, picture);
+    };
+    evening.time.at(evening.time.now + n * 4.1, () => { if (evening.pace) picture(); else this.timer = evening.time.every(FRAME, () => this.frame()); });
     evening.time.every(1000, () => this.count());
   }
   get me() { return this.mirror?.predictor.current ?? null; }
 
   /** Opens the page: with a mission for a new room, with a token to come back. */
-  async sit(mission?: string, token?: string) {
+  async sit(mission?: string, token?: string, campaign?: Hello['campaign']) {
     const { evening } = this;
-    this.net = await evening.until(connect({ url: 'ws://here/ws', mission: token || !mission ? undefined : mission, code: mission && !token ? undefined : 'ABCDE', token, name: `Friend ${this.n + 1}`, character: CHARACTERS[this.n % 4] }));
+    this.net = await evening.until(connect({ url: 'ws://here/ws', mission: token || !mission ? undefined : mission, campaign, code: mission && !token ? undefined : 'ABCDE', token, name: `Friend ${this.n + 1}`, character: CHARACTERS[this.n % 4] }));
     await this.load();
     if (this.loading) await evening.run(this.loading);
     this.listening = true;
     this.net.onStatus((s, reason) => { this.statuses.push(reason ? `${s}:${reason}` : s); });
-    this.net.onSnapshot((s) => this.show(s));
+    if (!process.env.OLD_RIDERS) this.net.carries = this.mirror.carries;
+    if (!process.env.OLD_FALL) this.net.floor = this.mirror.floor;
+    this.net.onSnapshot((s) => { if (!process.env.OLD_RIDERS) this.mirror.aboard(s, this.net.playerId, this.snapshot); this.show(s); });
     this.net.onEvents((events) => {
+      this.heardAll?.(events);
       this.mirror.hear(events);
       for (const e of filterLocalEchoes(this.ctx, structuredClone(events))) if (e.type === 'shot' && e.shooter === this.net.playerId) this.shots.push({ weapon: e.weapon, early: false });
       for (const e of events) {
@@ -331,8 +377,8 @@ export class Friend {
     if (stage) {
       const { mission, buildings = [] } = stage, world = new World(appendStructures([...buildings], mission), undefined, mission.ladders);
       if (mission.course || mission.acts?.some((a) => a.big)) world.install(new Course(mission.course ?? {}));
-      this.level = { mission, cityIndex: null, ground: null, tiles: [], parked: null, cuts: [], world };
-    } else this.level = await loadLevel(this.net.mission, assets);
+      this.level = { mission, cityIndex: null, ground: null, tiles: [], parked: null, trunks: null, props: null, cuts: [], world };
+    } else this.level = await loadLevel(this.net.mission, assets, this.net.campaign);
     // What the page of this mission does while it loads, in stage/film/scenes/high-water.ts.
     if (this.net.mission === '07-high-water' && this.level.world.ground) spread(this.level.world.ground);
     this.ctx = { level: this.level, transport: this.net } as unknown as ClientContext;
@@ -340,7 +386,12 @@ export class Friend {
     this.missions.push(this.net.mission);
     this.brain = null;
   }
-  leave() { this.net?.close(); this.evening.time.at(0, () => {}); clearInterval(this.timer); }
+  private gone = false;
+  leave() {
+    this.gone = true; this.net?.close(); this.evening.time.at(0, () => {}); clearInterval(this.timer);
+    // His copy of the town, or a long evening with many who come and go does not fit into the memory.
+    this.level = this.mirror = this.ctx = undefined!; this.brain = this.brainOf = this.win = null; this.snapshot = this.previous = null; this.heard.clear();
+  }
 
   private show(s: Snapshot) {
     this.previous = this.snapshot ?? s;
@@ -359,7 +410,9 @@ export class Friend {
     if (mirror.answer(net)) { this.answers++; if (was) this.judge(was); if (mirror.drive.lastError > 0.02 && mirror.predictor.current?.vehicle !== null && net.vehicle?.occupants[0] === net.playerId) this.pulls.push({ t: now, who: this.n, metres: mirror.drive.lastError, why: 'at the wheel', at: net.vehicle.position.map((v) => Math.round(v * 10) / 10) as Vec3, first: `${net.vehicle.kind} ${Math.hypot(...net.vehicle.velocity).toFixed(1)} m/s, expected ${Math.hypot(...wheel).toFixed(1)}` }); }
     if (net.status !== 'connected') this.stepper.advance(passed); else this.stepper.catchUp(passed, 0, () => this.step());
     const blend = net.blend(now);
-    this.watch(mirror.show(dt, this.stepper.alpha, net, this.previous, this.snapshot, blend), blend);
+    const at = mirror.show(dt, this.stepper.alpha, net, this.previous, this.snapshot, blend);
+    this.watch(at, blend);
+    this.drawn?.(at, blend, this.stepper.alpha);
   }
   private step() {
     const { evening: { game }, snapshot, mirror: { predictor } } = this, id = this.net.playerId;
@@ -368,19 +421,20 @@ export class Friend {
     else if (snapshot && predictor.current && game && !this.idle && !this.evening.stage) {
       const i = game.playerIndex(id);
       // Somebody left, and everybody behind him moves up.
-      if (this.brainOf !== game || this.place !== i) { this.brainOf = game; this.place = i; this.brain = null; }
+      if (this.brainOf !== game || this.place !== i) { this.brainOf = game; this.place = i; this.brain = this.win = null; }
       // They think with the game's own map, but see what their screen shows.
       if (i >= 0 && snapshot.players[i]?.id === id && snapshot.objective) {
         this.brain ??= person(game, 1 + id * 31, i);
         const players = snapshot.players.slice();
         players[i] = predictor.current;
         frame = this.brain.play(led(game, { ...snapshot, players }));
+        if (this.wins) { const { brain } = this; brain.gaze = null; frame = (this.win ??= contender(game, i))(frame, (yaw) => { brain.gaze = [yaw, 0]; }); }
       }
     }
     frame = quantizeInput({ ...frame, seq: ++this.seq });
     this.mirror.step(frame);
     // As in core/game.ts: before it goes out, from what he last saw of himself.
-    if (predictor.current) { Object.assign(this.ctx, { snapshot, local: { state: predictor.current } }); predictLocalShot(this.ctx, frame, (e) => { this.shots.push({ weapon: e.weapon, early: true }); }); }
+    if (predictor.current) { Object.assign(this.ctx, { snapshot, local: { state: predictor.current } }); predictLocalShot(this.ctx, frame, (e) => { this.shots.push({ weapon: e.weapon, early: true }); this.fired?.(frame.seq, e); }); }
     if (predictor.current) { this.expected.set(this.seq, structuredClone(predictor.current)); this.expected.delete(this.seq - 90); }
     this.net.send(frame);
   }

@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { UNITS } from '../../src/shared/constants.ts';
+import { handling } from '../../src/shared/vehicle.ts';
+import { join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
 import { Game } from '../../src/sim/index.ts';
 import { addVehicle, enter, exit } from '../../src/sim/vehicles.ts';
 import { anim, unit } from '../../src/sim/state.ts';
@@ -455,18 +459,42 @@ test('their truck throws you aside, it does not park on you', () => {
   assert.ok(longest < 3, String(longest));
 });
 
-test('whoever steps onto the bed leaves his horse behind, and whoever takes her has one again', () => {
-  const { g, truck } = pursued('bed', 0, 20), v = g.s.army.view;
-  const men = [...v.id.subarray(0, v.count)].map((id, i) => [id, i]).filter(([id, i]) => g.s.army.hp[i] > 0 && g.s.counters['on/' + id] === truck.id + 1).map(([, i]) => i);
+test('while their truck throws you aside you stay out of the walls, and the locked door puts you back where you stood', () => {
+  const g = start('load'), p = g.s.players[0], truck = g.s.vehicles[0];
+  run(g, 0.2);
+  g.s.used.push('cooler', 'bonnet');
+  run(g, 3);
+  let far = 0;
+  for (let k = 0; k < 120; k++) {
+    if (k === 30) p.position = [truck.position[0] - Math.sin(truck.yaw) * 6, 0, truck.position[2] - Math.cos(truck.yaw) * 6];
+    const [x, , z] = p.position;
+    run(g, 1 / 30, () => ({ buttons: k > 30 && k % 4 === 0 ? Button.use : 0 }));
+    if (k !== 30) far = Math.max(far, Math.hypot(p.position[0] - x, p.position[2] - z));
+  }
+  assert.ok(far < 0.5, `${far.toFixed(2)} m in one tick`);
+});
+
+test('whoever steps onto the bed leaves his horse behind, and hands her to one who has come for her on his own', () => {
+  const { g, truck } = pursued('bed', 0, 16), a = g.s.army, v = a.view;
+  const men = [...v.id.subarray(0, v.count)].map((id, i) => [id, i]).filter(([id, i]) => a.hp[i] > 0 && g.s.counters['on/' + id] === truck.id + 1), ids = men.map(([id]) => id);
   assert.ok(men.length > 0);
-  for (const i of men) assert.ok(v.unit[i] !== unit.cavalry && !(v.flags[i] & 8));
+  for (const [, i] of men) assert.ok(v.unit[i] !== unit.cavalry && !(v.flags[i] & 8));
   g.s.counters['her/safe'] = 0;
   // Alone she is taken once on the way home, and after that nobody can.
   g.s.counters['her/took'] = 1;
-  assert.ok(!takes(g.runtime as never)(men[0], truck));
+  assert.ok(!takes(g.runtime as never)(men[0][1], truck));
   g.s.counters['her/took'] = 0;
-  assert.ok(takes(g.runtime as never)(men[0], truck));
-  assert.ok(v.unit[men[0]] === unit.cavalry && v.flags[men[0]] & 8);
+  // Nobody is in a saddle that was not there a tick before, and nobody is moved farther in one tick than a horse goes.
+  const was = new Map<number, [number, number]>();
+  let far = 0;
+  for (let k = 0; k < 20 * 30 && g.s.counters.her !== 2; k++) {
+    run(g, 1 / 30, driver('river', 14));
+    for (let i = 0; i < v.count; i++) { const o = was.get(v.id[i]); if (o && a.hp[i] > 0) far = Math.max(far, Math.hypot(v.x[i] - o[0], v.z[i] - o[1])); was.set(v.id[i], [v.x[i], v.z[i]]); }
+  }
+  assert.equal(g.s.counters.her, 2, 'they have her');
+  const by = v.id.indexOf(g.s.counters['her/by']);
+  assert.ok(v.unit[by] === unit.cavalry && v.flags[by] & 8 && !ids.includes(v.id[by]), 'one in the saddle has her, who came for her');
+  assert.ok(far < 1.6, `${far.toFixed(1)} m in one tick`);
 });
 
 test('after a restart on the street everybody is in the car, with her, and the second time as well', () => {
@@ -530,6 +558,30 @@ function riding(at: number, wood: typeof structures) {
   sit(g, truck);
   return { g, truck, t };
 }
+const bark = join(import.meta.dirname, '../../assets/built/vegetation/trunks.bin');
+test('the thief swings between the three trees on the grass with room for the whole truck, whenever he comes', { skip: !existsSync(bark) }, () => {
+  const b = readFileSync(bark), t = track(IN), h = handling.pickup, trees: number[][] = [];
+  for (let i = 0; i < Math.floor((b.length - 16) / 24); i++) {
+    const [x, , z, r] = [0, 1, 2, 3].map((k) => b.readFloatLE(16 + i * 24 + k * 4));
+    if (r > 0.05 && Array.from({ length: 150 }, (_, k) => 890 + k).some((n) => Math.hypot(t.x[n] - x, t.z[n] - z) < 6)) trees.push([x, z, r]);
+  }
+  assert.ok(trees.length >= 3);
+  // He sways, so it matters when he gets there. Nose and tail swing out in the bend: the whole box counts, not the line of its middle.
+  for (const from of [900, 912, 924, 936, 948, 957]) {
+    const { g, truck } = riding(from, []);
+    let least = 99, where = '';
+    for (let k = 0; k < 450 && g.s.counters['truck/at'] < 1040; k++) {
+      run(g, 1 / 30);
+      const c = Math.cos(truck.yaw), s = Math.sin(truck.yaw);
+      for (const [x, z, r] of trees) {
+        const dx = x - truck.position[0], dz = z - truck.position[2], gap = Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - h.width), Math.max(0, Math.abs(dx * s + dz * c) - h.length)) - r;
+        if (gap < least) [least, where] = [gap, `${x.toFixed(1)}, ${z.toFixed(1)}`];
+      }
+    }
+    assert.ok(g.s.counters['truck/at'] >= 1040, `from ${from} he only comes to ${g.s.counters['truck/at']}`);
+    assert.ok(least > 0.6, `from ${from}: ${least.toFixed(2)} m to the trunk at ${where}`);
+  }
+});
 test('with somebody on the bed the thief passes all four wagons on the free side, whenever he comes, and stops at the garage', () => {
   // The town lies lower than this plain, and its wagons with it.
   const wood = structures.map((b) => ({ ...b, min: [b.min[0], -1, b.min[2]] as Vec3, max: [b.max[0], 4, b.max[2]] as Vec3, panels: b.panels.map((p) => ({ ...p, center: [p.center[0], 1.05, p.center[2]] as Vec3 })) }));
@@ -585,6 +637,7 @@ test('whoever shoots at the thief at the wheel sees that it is no use: sparks, h
   assert.ok(first >= 0, 'he has been hit');
   assert.ok(events.some((e) => e.type === 'impact' && e.surface === 'metal') && !events.some((e) => e.type === 'soldierHit' && e.soldier === id), 'sparks and no blood');
   assert.ok(low >= 40 && low < 140, `his head is down for ${low} ticks, and comes up again`);
+  assert.ok(events.some((e) => e.type === 'rangedWarning' && e.player === 0 && e.unit === UNITS[v.unit[on(1)]] && e.ticks === 26), 'whoever he aims at is told by glint and sound');
   assert.ok(aims >= 0 && aims - first <= 1, `and somebody on the bed aims at once, not ${aims - first} ticks later`);
 });
 

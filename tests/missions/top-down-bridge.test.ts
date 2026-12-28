@@ -48,7 +48,7 @@ for (const crew of [1, 4])
 
 test('whoever just walks on gets another one beside him and none into him, and is across', built, async () => {
   const t = await crossing(1, 4), { p, has, until, on } = t;
-  assert.ok(until(() => inTower(p.position[0], p.position[2])[0] > 38.5, 25, (q, i) => ({ ...on(q, i), walk: 0.5 })), 'across');
+  assert.ok(until(() => inTower(p.position[0], p.position[2])[0] > 38.5, 25 * 3.5 / 3.2, (q, i) => ({ ...on(q, i), walk: 0.5 })), 'across');   // The same way at the jog of 27 December: 3.2 m/s, it was 3.5.
   assert.ok(has('bridge/bolt') && p.health === 100 && p.carrying === 'last' && !has('pact/broken'));
   t.wait(1);
   assert.ok(has('bridge/pushed'));

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'">
+<title>Movement review</title>
+<style>
+body{background:#121617;color:#e3e8e8;font:16px system-ui;max-width:1680px;margin:3vw auto;padding:0 2vw}
+h1{font-size:26px;font-weight:550}section,nav{display:flex;gap:12px;align-items:center}article{width:50%;min-width:0}
+video{width:100%;aspect-ratio:16/9;background:black;object-fit:contain;pointer-events:none}nav{margin:16px 0;flex-wrap:wrap}
+label{display:block;color:#b4c2c2}textarea{width:100%;box-sizing:border-box;font:inherit;padding:14px;margin-top:12px;background:#23292c;color:inherit;border:1px solid #758484}
+button{cursor:pointer;border:0;font:inherit;padding:9px 14px;color:#e3e8e8;border-radius:5px;background:#354449}button:first-child{background:#b6e6cd;color:#19251f}
+button:disabled{opacity:.45;cursor:wait}output{font:16px monospace;margin-left:auto}
+</style>
+<h1>Movement review <span id="number"></span></h1>
+<section><article>A<video muted playsinline></video></article><article>B<video muted playsinline></video></article></section>
+<nav><button id="play">Play</button><button id="back">−1 frame</button><button id="step">+1 frame</button><button id="again">Start over</button><output id="time">0.000</output></nav>
+<label>Mark the side, second and body part for every fault. Describe what you see. Flag uneven footage or a mismatch.
+<textarea rows="4" id="notes"></textarea></label>
+<nav><button id="mark">Mark second</button><button id="prev">Previous pair</button><button id="next">Next pair</button><button id="save">Save notes</button></nav>
+<script>
+const deck=/*deck*/[],videos=[...document.querySelectorAll('video')],notes=document.querySelector('#notes'),play=document.querySelector('#play');
+const log=deck.map((_,i)=>({pair:i+1,observations:''}));
+let i=0,t=0,active=false,frame=0;
+function pause(){active=false;cancelAnimationFrame(frame);videos.forEach(v=>v.pause());play.textContent='Play'}
+function show(){document.querySelector('#time').textContent=t.toFixed(3)+' / '+deck[i].d.toFixed(3)+' s'}
+function seek(value){
+  pause();t=Math.max(0,Math.min(value,deck[i].d));show();
+  videos.forEach((v,j)=>v.currentTime=deck[i].sides[j][1]+t);
+}
+function sync(){
+  if(!active)return;
+  const positions=videos.map((v,j)=>v.currentTime-deck[i].sides[j][1]);
+  t=Math.max(0,Math.min(...positions));show();
+  if(Math.max(...positions)>=deck[i].d){seek(deck[i].d);return}
+  if(Math.abs(positions[0]-positions[1])>.09){pause();seek(t);play.textContent='Resume after drift';return}
+  frame=requestAnimationFrame(sync);
+}
+function load(n){
+  pause();log[i].observations=notes.value;i=(n+deck.length)%deck.length;notes.value=log[i].observations;
+  document.querySelector('#number').textContent='· '+(i+1)+' of '+deck.length;play.disabled=true;
+  const current=i;
+  Promise.all(videos.map((v,j)=>new Promise((resolve,reject)=>{
+    v.onloadedmetadata=()=>{v.currentTime=deck[current].sides[j][1]};
+    v.onseeked=()=>{v.onseeked=null;resolve()};v.onerror=reject;
+    v.src=deck[current].sides[j][0];v.muted=true;
+  }))).then(()=>{if(i===current){t=0;show();play.disabled=false}}).catch(()=>{play.textContent='Check local media'});
+}
+play.onclick=async()=>{
+  if(active)return pause();
+  if(t>=deck[i].d)seek(0);
+  await Promise.all(videos.map(v=>v.play()));active=true;play.textContent='Pause';sync();
+};
+document.querySelector('#step').onclick=()=>seek(t+1/30);
+document.querySelector('#back').onclick=()=>seek(t-1/30);
+document.querySelector('#again').onclick=()=>seek(0);
+document.querySelector('#prev').onclick=()=>load(i-1);
+document.querySelector('#next').onclick=()=>load(i+1);
+document.querySelector('#mark').onclick=()=>{pause();notes.value+='\n'+t.toFixed(3)+' s  ';notes.focus()};
+document.querySelector('#save').onclick=()=>{
+  pause();log[i].observations=notes.value;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(log,null,2)],{type:'application/json'}));
+  a.download='movement-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+};
+load(0);
+</script>

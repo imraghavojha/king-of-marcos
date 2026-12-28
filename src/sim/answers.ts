@@ -129,6 +129,8 @@ export interface Army {
   row: number;
   /** Tick since which the director has been asked for such a group and has found no place for it. */
   asked: number;
+  /** Over nought while places are rare: two more for every look in vain, one less for every one that found some. Then nobody looks for long. */
+  vain?: number;
   reviewed: number;
   mood: string;
   /** Told already in this mission. */
@@ -249,7 +251,7 @@ function nearest(g: Game, ok: (i: number) => boolean, reach: number) {
 export function carried(g: Game) {
   const { on, row, last, bearers } = army(g);
   // Never two at once, whoever brings the second: as long as men of another answer stand there, there is no new one.
-  if (on && bearers.some((b) => b.id !== on.id && b.slots.some((i, k) => g.s.army.view.id[i] === b.ids[k] && g.s.army.hp[i] > 0))) return null;
+  if (on && bearers.some((b) => b.id !== on.id && b.slots.some((i, k) => g.s.army.view.id[i] === b.ids[k] && !g.s.army.exiting[i] && g.s.army.hp[i] > 0))) return null;
   // After a minute and a half without one nobody remembers how many there were in a row.
   return begun(g) && (row < 2 || g.s.time - last > 2700) ? on : null;
 }
@@ -283,7 +285,7 @@ export function answered(g: Game, all: Option[]): Option[] {
   if (!from.some(can)) return no('nobody can');
   m.asked ||= g.s.time;
   // There may be no place for a post just now. Better an ordinary group than none.
-  if (g.s.time - m.asked > WAIT) return no('no place');
+  if (g.s.time - m.asked > patience(g)) return no('no place');
   m.why = 'somebody else was sent';
   // Until it has been seen once, only those who can carry it. Half of all groups cannot, and nobody would ever see it.
   return (m.said.includes(on.id) ? from : from.filter(can)).map((o) => (can(o) ? { ...o, units: born(o) ? o.units : dress(on.id, o.units), goals: fit(o) } : o));
@@ -295,7 +297,13 @@ const FEET = new Set<UnitId>(['levy', 'spearman', 'manAtArms', 'crossbowman', 's
 /** Horses and dogs keep no distance, throw nothing, bar no door and follow no officer. A plan needs its own men. */
 const able = (units: readonly UnitId[], plan?: string) => !plan && !units.some((u) => u === 'dog' || u === 'cavalry');
 /** Ticks the director looks for a place for a group with an answer. Then an ordinary one comes. */
-export const WAIT = 420;
+const WAIT = 420;
+/**
+ * And where places are rare. With 420 ticks before every ordinary group a quarter of all groups stayed away from whoever shoots from far, and his
+ * habit paid. The answers that nearly always find a place, against runners and drivers, go on being looked for as long as ever.
+ */
+const AGAIN = 60;
+export const patience = (g: Game) => (army(g).vain ? AGAIN : WAIT);
 /** Whoever carries off a crate or a torch has no hands for anything else. And nobody lies in wait for a man who does not move. */
 const FIGHTS: readonly Goal[] = ['kill', 'cut', 'hold'];
 const fights = (id: HabitId, goal: Goal) => FIGHTS.includes(goal) && (id !== 'still' || goal !== 'hold');
@@ -338,6 +346,8 @@ export function placed(g: Game, x: Sentence) {
   m.asked = 0;
   const became = on && q && carries(on.id, x) ? 'answer' : m.why || 'not asked: ' + x.band;
   if (m.on) m.tally[became] = (m.tally[became] ?? 0) + 1;
+  if (became === 'answer') m.vain = Math.max(0, (m.vain ?? 0) - 1);
+  else if (became === 'no place') m.vain = Math.min(4, (m.vain ?? 0) + 2);
   m.why = '';
   if (!on || !q || !carries(on.id, x)) {
     m.row = 0;
@@ -495,6 +505,20 @@ function lean(g: Game) {
       if (b.other) for (const x of [-1.6, 1.6]) pots.push([s.time + 15, b.other[0] + x, b.other[1] + 1, b.other[2]]);
       continue;
     }
+    // The way was found on the ground plan. If something has come to lie or stand across it since, a stage, a tower, they are soldiers like the others again.
+    const shut = men.some((i, rank) => {
+      if (!along(b.way, Math.max(0, at - rank * 1.25))) return false;
+      const d = Math.hypot(spot[0] - v.x[i], spot[2] - v.z[i]),
+        k = Math.min(1, 0.6 / Math.max(0.6, d)),
+        x = v.x[i] + (spot[0] - v.x[i]) * k,
+        z = v.z[i] + (spot[2] - v.z[i]) * k;
+      return g.world.blocked(x, g.world.groundHeight(x, z, spot[1] + 0.6) + 0.15, z, 0.26, 1.5) && !g.world.blocked(v.x[i], v.y[i] + 0.15, v.z[i], 0.26, 1.5);
+    });
+    if (shut) {
+      wake(g, q);
+      bars.splice(n, 1);
+      continue;
+    }
     men.forEach((i, rank) => {
       if (!along(b.way, Math.max(0, at - rank * 1.25))) return;
       const dx = spot[0] - v.x[i],
@@ -535,7 +559,7 @@ function scatter(g: Game, { slots, ids }: Bearers) {
   const a = g.s.army,
     b = a.view,
     w = g.world,
-    free = slots.filter((i, k) => b.id[i] === ids[k] && a.hp[i] > 0 && !b.pose[i] && !a.wind[i] && !a.stun[i] && !a.climb[i] && !a.rail[i] && !a.deck[i] && !a.panic[i] && !a.narrow[i]);
+    free = slots.filter((i, k) => b.id[i] === ids[k] && !a.exiting[i] && a.hp[i] > 0 && !b.pose[i] && !a.wind[i] && !a.stun[i] && !a.climb[i] && !a.rail[i] && !a.deck[i] && !a.panic[i] && !a.narrow[i]);
   for (const i of free) {
     if (g.crowd.distance[i] < 6 || g.crowd.distance[i] > 45) continue;
     let x = 0,
@@ -644,7 +668,7 @@ function pretend(g: Game, m: Army) {
       real = v.id[slot] === mask.real && a.hp[slot] > 0;
     if (!real || v.pose[slot]) continue;
     const group = m.bearers.find((b) => b.id === 'officer' && b.slots.includes(slot)),
-      men = group?.slots.filter((i, k) => v.id[i] === group.ids[k] && a.hp[i] > 0 && i !== slot && !a.wind[i] && !a.stun[i] && !a.panic[i]) ?? [];
+      men = group?.slots.filter((i, k) => v.id[i] === group.ids[k] && !a.exiting[i] && a.hp[i] > 0 && i !== slot && !a.wind[i] && !a.stun[i] && !a.panic[i]) ?? [];
     if (v.id[coat] === mask.worn && a.hp[coat] > 0 && s.time >= mask.cry && g.crowd.distance[coat] > BREATH && !a.wind[coat] && !a.stun[coat] && !a.panic[coat] && !a.rage[coat]) {
       const seen = visible(g, coat, 45);
       // The first time is for somebody to see.
@@ -746,7 +770,7 @@ export function answersTick(g: Game) {
     if (b.corner) storm(g, b, b.corner);
     if (s.time % 5 === 0 && (b.shown === undefined || s.time < b.shown + SHOW)) show(g, b);
     if (s.time % 10) continue;
-    const left = b.slots.filter((i, k) => v.id[i] === b.ids[k] && a.hp[i] > 0);
+    const left = b.slots.filter((i, k) => v.id[i] === b.ids[k] && !a.exiting[i] && a.hp[i] > 0);
     // A wall of planks that nobody pushes any more says nothing about anybody.
     if (!left.some((i) => !v.engine[i])) {
       m.bearers.splice(n, 1);

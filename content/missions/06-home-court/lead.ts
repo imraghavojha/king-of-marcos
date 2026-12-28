@@ -1,7 +1,7 @@
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from './host.ts';
 import { apart, calm, cue, flat, on, pressed, up, violence, type C } from './small.ts';
-import { scatter, scattered } from './army.ts';
+import { scatter, scattered, unseen } from './army.ts';
 import { benches, court, held, sides } from './places.ts';
 import { lines } from './lines.ts';
 
@@ -52,6 +52,23 @@ export function watch(c: C, id: string, key: string, them: Vec3[], on_: (p: Vec3
   if (c.id === 'missing' && !mark(c, 'one/called')) return;
   c.act({ send: ['levy', 'levy', ...(c.players.length > 1 ? ['spearman' as const] : []), ...(c.players.length > 2 ? ['manAtArms' as const, 'levy' as const] : [])], from, group: 'called/' + id });
 }
+// The street runs straight back between two fences. Start them at its
+// far end while the pens are opening. A friend can watch the door for
+// the entire escape, so lifting the bar must never create a rank there.
+export function approach(c: C) {
+  if (c.counters['out/column'] !== undefined) return;
+  const near = c.id === 'out' && [173, 178, 186, 194].every(z => [-3, 0, 3].every(x => unseen(c, 598 + x, -36.1, z)));
+  if (!near && c.id === 'out' && since(c, 'out') < 3.5 && !c.used('bar')) return;
+  const z = near ? 173 : 218;
+  mark(c, 'out/column');
+  c.act({ spawn: { at: [598, -36.1, z], unit: 'levy', count: 6, yaw: 0, pose: 'guard', wakes: 'hurt', group: 'van', fixed: true } });
+  for (let r = 1; r <= 4; r++) c.act({ spawn: { at: [598, -36.1, z + r * 5], unit: 'levy', count: 12, yaw: 0, pose: 'guard', wakes: 'hurt', group: 'host2', fixed: true } });
+  c.act({ spawn: { at: [598, -36.1, z + 1.5], unit: 'bearer', yaw: 0, pose: 'guard', wakes: 'hurt', group: 'host2', fixed: true } });
+  if (!near) {
+    c.act({ herd: 'van', way: [[598, -36.1, 173]], press: true, pace: 1.9, width: 4 });
+    c.act({ herd: 'host2', way: [[598, -36.1, 178]], press: true, pace: 1.9, width: 5 });
+  }
+}
 export function lead(c: C) {
   const k = c.counters, n = waved(c), last = since(c, 'out/waved');
   // Late ones come down from wherever they were.
@@ -72,12 +89,10 @@ export function lead(c: C) {
   if (n < 4) { const at = target(n), prop = c.prop('wave'); if (prop && flat(prop.position, at) > 0.1) c.act({ moveProp: 'wave', at: [at[0], at[1] + 1.1, at[2]] }); }
   on(c, 'wave', n < 4 && ready);
   on(c, 'bar', n === 4 && (there(c, 3) || last > 15) && !c.used('bar'));
+  // A checkpoint may start here, without the march during the pens.
+  if (since(c, 'out') > 0.5 || c.used('bar')) approach(c);
   if (c.used('bar') && mark(c, 'out/opens')) {
     cue(c, 'out/opens');
-    // The first row looks where it is going. Those behind it look at the back in front of them.
-    c.act({ spawn: { at: [598, -36.1, 173], unit: 'levy', count: 6, yaw: 0, pose: 'guard', wakes: 'hurt', group: 'van', fixed: true } });
-    for (let r = 0; r < 4; r++) c.act({ spawn: { at: [598, -36.1, 178 + r * 5], unit: 'levy', count: 12, yaw: 0, pose: 'guard', wakes: 'hurt', group: 'host2', fixed: true } });
-    c.act({ spawn: { at: [598, -36.1, 174.5], unit: 'bearer', yaw: 0, pose: 'guard', wakes: 'hurt', group: 'host2', fixed: true } });
     c.act({ herd: 'van', way: [[598, -36.1, 163]], pace: 1.6, width: 4 });
     c.act({ herd: 'host2', way: [[598, -36.1, 168]], pace: 1.6, width: 5 });
   }
@@ -91,7 +106,7 @@ export function back(c: C) {
   }
   if (c.tick % 15 === 0 && c.id === 'ready') scattered(c);
   if (since(c, 'back') < 12) apart(c, 'van', 'host2');
-  if (since(c, 'back') > 12 && mark(c, 'back/shut')) { const a = host(c).s.army, v = a.view, ids: number[] = []; for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && (a.groups[a.group[i]] === 'host2' || a.groups[a.group[i]] === 'van')) ids.push(v.id[i]); for (const id of ids) c.retire(id); }
+  if (since(c, 'back') > 12 && c.tick % 15 === 0) { const a = host(c).s.army, v = a.view, ids: number[] = []; for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && (a.groups[a.group[i]] === 'host2' || a.groups[a.group[i]] === 'van') && unseen(c, v.x[i], v.y[i], v.z[i])) ids.push(v.id[i]); for (const id of ids) c.retire(id); }
   for (const id of ['wave', 'bar']) on(c, id, false);
 }
 /** Whoever is hit steps out of the column, and the column walks on. Only its first row turns round. */

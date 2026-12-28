@@ -4,17 +4,21 @@ import { settings } from './settings.ts';
 // Ctrl is left alone on purpose: Ctrl+W would close the tab in the middle of a fight.
 const KEYS: Record<string, number> = {
   Space: B.jump, ShiftLeft: B.sprint, ShiftRight: B.sprint, KeyC: B.crouch, KeyX: B.dive, KeyR: B.reload,
-  KeyF: B.melee, KeyE: B.use, KeyG: B.throwItem, KeyQ: B.swapShoulder,
+  KeyB: B.bag, KeyF: B.melee, KeyE: B.use, KeyG: B.throwItem, KeyQ: B.swapShoulder,
 };
 const PAD: [button: number, action: number][] = [
   [0, B.jump], [1, B.crouch], [2, B.reload], [3, B.use], [4, B.throwItem], [5, B.melee], [6, B.aim], [7, B.fire],
-  [10, B.sprint], [11, B.swapShoulder], [12, B.dive],
+  [10, B.sprint], [11, B.swapShoulder], [12, B.dive], [13, B.bag],
 ];
 const RADIANS_PER_PIXEL = 0.0021;
 
 export class Input {
   moveX = 0;
   moveY = 0;
+  packing = false;
+  private sweep = 0;
+  private selecting = 0;
+  private latchPocket(button: number) { this.latched |= button; }
   slot = 0;
   slots = 1;
   enabled = true;
@@ -34,15 +38,34 @@ export class Input {
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     window.addEventListener('keydown', (e) => {
-      if (!this.active || e.repeat) return;
+      if (!this.active) {
+        // Nobody has clicked here yet: he came in with his friends, straight out of the last mission. The first key takes the mouse, and counts.
+        if (!e.repeat && !e.defaultPrevented && e.code !== 'Escape' && !e.metaKey && !e.ctrlKey && !e.altKey && this.enabled && this.eager()) {
+          e.preventDefault();
+          this.early.add(e.code);
+          void this.capture().then(() => {
+            if (!this.active || !this.early.delete(e.code)) return;
+            this.usingPad = false;
+            this.keys.add(e.code);
+            if (e.code in KEYS) this.press(KEYS[e.code]);
+          });
+        }
+        return;
+      }
+      if (e.repeat) return;
+      if (this.packing && ['ArrowLeft', 'ArrowRight', 'Enter'].includes(e.code)) {
+        e.preventDefault();
+        this.latchPocket(e.code === 'Enter' ? B.fire : e.code === 'ArrowLeft' ? B.prevPocket : B.nextPocket);
+        return;
+      }
       if (e.code in KEYS || e.code === 'Tab') e.preventDefault();
       this.usingPad = false;
       this.keys.add(e.code);
       this.tapped.add(e.code);
       if (e.code in KEYS) this.press(KEYS[e.code]);
-      if (/^Digit[1-9]$/.test(e.code)) this.select(Number(e.code[5]) - 1);
+      if (!this.packing && /^Digit[1-9]$/.test(e.code)) this.select(Number(e.code[5]) - 1);
     });
-    window.addEventListener('keyup', (e) => { this.keys.delete(e.code); if (e.code in KEYS) this.release(KEYS[e.code]); });
+    window.addEventListener('keyup', (e) => { this.early.delete(e.code); this.keys.delete(e.code); if (e.code in KEYS) this.release(KEYS[e.code]); });
     window.addEventListener('blur', () => this.clear());
     document.addEventListener('pointerlockchange', () => { if (!this.active) this.clear(); });
     canvas.addEventListener('mousedown', (e) => {
@@ -53,8 +76,15 @@ export class Input {
     window.addEventListener('mouseup', (e) => this.release(e.button === 2 ? B.aim : e.button === 0 ? B.fire : 0));
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('mousemove', (e) => { if (this.active) { this.lookX += e.movementX; this.lookY += e.movementY; } });
-    window.addEventListener('wheel', (e) => { if (this.active && e.deltaY) this.select((this.slot + Math.sign(e.deltaY) + this.slots) % this.slots); }, { passive: true });
+    window.addEventListener('wheel', (e) => { if (this.active && e.deltaY) {
+      if (this.packing) this.latchPocket(e.deltaY < 0 ? B.prevPocket : B.nextPocket);
+      else this.select((this.slot + Math.sign(e.deltaY) + this.slots) % this.slots); } }, { passive: true });
   }
+
+  /** Whether a key may take the mouse now. The game says so (game.ts). */
+  eager = () => false;
+  /** Pressed, and the mouse is not here yet. */
+  private readonly early = new Set<string>();
 
   get active() { return this.enabled && document.pointerLockElement === this.canvas; }
 
@@ -70,7 +100,7 @@ export class Input {
 
   /** What the mouse has turned since the last `poll`, without taking it away. For a picture that is drawn later than it was worked out. */
   since(zoom: number): [yaw: number, pitch: number] {
-    const scale = settings.sensitivity * (1 + (settings.aimSensitivity - 1) * zoom); return this.scripted ? [0, 0] : [-this.lookX * RADIANS_PER_PIXEL * scale, -this.lookY * RADIANS_PER_PIXEL * scale * (settings.invertY ? -1 : 1)];
+    const scale = settings.sensitivity * (1 + (settings.aimSensitivity - 1) * zoom); return this.scripted || this.packing ? [0, 0] : [-this.lookX * RADIANS_PER_PIXEL * scale, -this.lookY * RADIANS_PER_PIXEL * scale * (settings.invertY ? -1 : 1)];
   }
 
   /** Once per frame, before the camera. Returns the turn in radians. */
@@ -86,11 +116,18 @@ export class Input {
     this.tapped.clear();
     const scale = settings.sensitivity * (1 + (settings.aimSensitivity - 1) * zoom), flip = settings.invertY ? -1 : 1;
     let yaw = -this.lookX * RADIANS_PER_PIXEL * scale, pitch = -this.lookY * RADIANS_PER_PIXEL * scale * flip;
+    if (this.packing) {
+      this.sweep += this.lookX;
+      if (Math.abs(this.sweep) > 48) {
+        this.latchPocket(this.sweep < 0 ? B.prevPocket : B.nextPocket);
+        this.sweep = 0;
+      }
+    } else this.sweep = 0;
     this.lookX = this.lookY = 0;
     const pad = this.enabled ? navigator.getGamepads?.().find((p) => p?.mapping === 'standard') : null;
     if (pad) {
       const stick = (x: number, y: number) => { const n = Math.hypot(x, y); return n < 0.14 ? [0, 0] : [x / n, y / n].map((v) => v * Math.min(1, (n - 0.14) / 0.82)); };
-      const [mx, my] = stick(pad.axes[0], pad.axes[1]), [lx, ly] = stick(pad.axes[2], pad.axes[3]);
+      const [mx, my] = stick(pad.axes[0] || 0, pad.axes[1] || 0), [lx, ly] = stick(pad.axes[2] || 0, pad.axes[3] || 0);
       let now = 0;
       for (const [index, action] of PAD) if (pad.buttons[index]?.value > 0.35) now |= action;
       if (mx || my || lx || ly || now) this.usingPad = true;
@@ -105,9 +142,17 @@ export class Input {
       if (this.padHeld & ~now) this.release(this.padHeld & ~now);
       this.padHeld = now;
       const shift = Number(pad.buttons[15]?.pressed ?? 0) - Number(pad.buttons[14]?.pressed ?? 0);
-      if (shift && !this.padShift) this.select((this.slot + shift + this.slots) % this.slots);
+      if (this.packing) {
+        const side = shift || (Math.abs(lx) > 0.65 ? Math.sign(lx) : 0);
+        if (side && this.selecting !== side) this.latchPocket(side < 0 ? B.prevPocket : B.nextPocket);
+        this.selecting = side;
+      } else if (shift && !this.padShift) this.select((this.slot + shift + this.slots) % this.slots);
       this.padShift = shift;
     }
+    // Its cable came out or its battery is empty. What it held down it holds no longer, or he would shoot for ever.
+    else if (this.padHeld || this.usingPad) { this.release(this.padHeld); this.padHeld = this.padShift = 0; this.usingPad = false; }
+    if (this.packing) return [0, 0];
+    this.selecting = 0;
     return [yaw, pitch];
   }
   private padShift = 0;

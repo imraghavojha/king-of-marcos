@@ -54,10 +54,10 @@ test('alone in the open he still flies about 1.9 m and gets up again', () => {
   const flown = -a.view.z[0] - 1.5;
   assert.ok(flown > 1.4 && flown < 2.2, String(flown));
   assert.equal(a.hp[0], 45);
-  // Long enough on his back to be seen there, and then he is up again.
+  // Long enough on his back to be seen there, then 1.2 s over knee and hand (the lead's rule of 28 December; it was a third of a second), and he is up again.
   for (let t = 0; t < 15; t++) g.tick();
   assert.ok(a.thrown[0], 'up again at once');
-  for (let t = 0; t < 25; t++) g.tick();
+  for (let t = 0; t < 50; t++) g.tick();
   assert.equal(a.thrown[0], 0);
   assert.equal(a.stun[0], 0);
 });
@@ -90,7 +90,7 @@ test('a survivor of the short fall lies there for a second and a half', () => {
   const g = yard([{ unit: 'manAtArms', at: [0, 2.7, -1.6] }], [floor([0, 2.6, 0], [4, 0.1, 2.6])], [0, 2.7, 0]),
     a = g.s.army;
   a.hp[0] = a.max[0] = 200;
-  kick(g, 30);
+  kick(g, 42); // he falls with 9.81 now: 0.74 s for 2.7 m
   assert.equal(a.hp[0], 200 - 55 - 70);
   assert.ok(a.stun[0] > 15, String(a.stun[0]));
 });

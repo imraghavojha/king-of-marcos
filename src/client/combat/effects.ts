@@ -15,6 +15,7 @@ import { HEAT, Particles, TILE } from './particles.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import { ANIMS } from '../../shared/constants.ts';
 import { Seats } from './seat.ts';
+import { dimmed, night } from './shade.ts';
 
 export type EventOf<K extends SimEvent['type']> = Extract<SimEvent,{type:K}>;
 const up: Vec3=[0,1,0], down:Vec3=[0,-1,0];
@@ -101,7 +102,7 @@ export class Effects {
   }
 
   reset(){
-    this.tick=-1;this.fireIndex=this.impactTime=0;
+    this.tick=-1;this.fireIndex=this.impactTime=0;this.glare=this.hearth=1;
     this.lastDirection.setScalar(0);
     for(const f of this.fires){f.life=f.timer=f.step=0;if(f.lamp)f.lamp.candela=0;}
     this.seats.reset();this.dead.clear();
@@ -112,7 +113,11 @@ export class Effects {
     this.particles.reset();this.wounds.reset();this.debris.reset();this.plumes.reset();this.bursts.reset();this.haze.reset();this.drops.reset();
   }
 
-  light(pos: Vec3, color: number, power: number, radius: number, life: number, muzzle=false) {
+  /** How much of its light an explosion gives, 0 to 1. A mission lowers it (`glare` in stage/score.ts) where many go off in one narrow place at night. */
+  glare=1;
+  /** The same for what burns on the ground: the flames stay, their light on everything round them is less. Pale paving at night burned out to one yellow plate. */
+  hearth=1;
+  light(pos: Vec3, color: number, power: number, radius: number, life: number, muzzle=false, peak=Infinity) {
     let slot=this.lamps[0];
     for(const s of this.lamps) if(s.power<slot.power)slot=s;
     if(slot.power>power)return;
@@ -120,7 +125,9 @@ export class Effects {
     if (slot.shared&&this.api) {
       // Measured against the exposure, so a shot is as bright to the eye at noon as at night without burning the wall out.
       const exposure=Math.max(.00002,Number(frame.exposure.value));
-      slot.factor=muzzle?Math.min(9000,.42/exposure):power>300?Math.min(540,2.4/exposure):23;
+      slot.factor=muzzle?Math.min(9000,.42/exposure):power>300?Math.min(540,2.4/exposure)*this.glare:23;
+      // Bound the exposed intensity of a blast even after the eye has adjusted to a dark room.
+      if(power>0)slot.factor=Math.min(slot.factor,peak/(power*exposure));
       const flash=this.flash;
       flash.position=pos;flash.color=color;flash.radius=radius;flash.candela=power*slot.factor;
       // The hands and the shoulder are half a metre away from it, what it is meant to light is three or more.
@@ -213,7 +220,10 @@ export class Effects {
     for(let i=0;i<3;i++)at[i]=pos[i]+e.direction[i]*.06;
     at[1]+=.16;
     // Pale, and over almost with the picture it came in: a room that stays orange for a tenth of a second looks like a lamp.
-    this.light(at,0xffcf9e,60*feel.flash**.7*(looted?.6:1),5.5+feel.flash*5,quick?.05:.058,true);
+    // In the blacked-out reading room the shooter is close enough to
+    // light every face round him. Keep the spark, cap the exposed spill.
+    const quiet=this.ctx.level?.mission.id==='12-quiet-floor';
+    this.light(at,0xffcf9e,60*feel.flash**.7*(looted?.6:1),5.5+feel.flash*5,quick?.05:.058,true,quiet?2.2:Infinity);
     const inside=this.ctx.world.raycast(pos,up,4.2)?.building;
     const confined=inside!==undefined&&inside>=0;
     for (let i=0;i<feel.smoke+(confined?2:0);i++) {
@@ -432,8 +442,11 @@ export class Effects {
     if(kind==='firework'||kind==='firePot'||kind==='propane')this.seats.burst(pos,this.tick);
     if (kind==='firework') {
       const tint=festival[Math.floor(r.next()*festival.length)];
-      this.light(pos,tint,2600,45,.64);
-      fx.emit(8,pos,0xfff1d3,12,.17,1,3.4);
+      // Keep the stars bright in the sky. Only the few metres under a shell catch its colour.
+      // The same exposure bound as a blast keeps an eye adapted to the night from whitening the whole bowl.
+      this.light(pos,tint,2600,12,.64,false,200);
+      const flash=fx.emit(TILE.glow,pos,0xfff1d3,9,.17,1,3.4);
+      flash.wide=true;
       const n=this.low?90:202;
       for (let i=0;i<n;i++) {
         const y=1-2*(i+.5)/n, a=i*2.39996, h=Math.sqrt(1-y*y);
@@ -465,19 +478,23 @@ export class Effects {
     const soil=surface==='dirt'||surface==='mud'||surface==='grass'||surface==='foliage';
     // Fresh earth is far darker than what lies on top of it. Paving goes up as grey dust.
     const damp=this.damp(),dry=1-damp*.85;
-    const earth=soil?(damp>.4?0x2a251f:0x37322c):wet?0xa9b6ba:surface==='asphalt'?0x625d56:surface==='brick'?0x7d5342:0x8d8578;
-    const pale=soil?0x6a6055:wet?0xc3ced1:surface==='asphalt'?0x77726a:surface==='brick'?0x9a705a:0xaaa294;
+    // At night less than half of it shows: pale paving dust stood before the fires like wet plaster.
+    const shows=1-.58*night(this.ctx);
+    const earth=dimmed(soil?(damp>.4?0x2a251f:0x37322c):wet?0xa9b6ba:surface==='asphalt'?0x625d56:surface==='brick'?0x7d5342:0x8d8578,shows);
+    const pale=dimmed(soil?0x6a6055:wet?0xc3ced1:surface==='asphalt'?0x77726a:surface==='brick'?0x9a705a:0xaaa294,shows);
     const low=this.low, off=this.vector.fromArray(pos).distanceTo(this.ctx.camera.position);
     const seed=eventSeed(e.seed);
     // Half the height of the picture. A stick or a shell throws earth sixteen metres up, a hand grenade eight.
     const size=radius*(petrol?1.45:stick?2:stone?1.25:1.15)*(soil||wet||petrol?1:.7);
 
-    // 1. White, for two pictures. The light of it reaches everything around, from above the heads, or the first man in its way would shade the road.
+    // 1. The lamp lights the street. Cap the additive sprites by their distance so a close blast leaves the street readable.
     const lamp:Vec3=[base[0],base[1]+1.2+radius*.45,base[2]];
     if(!stone) {
-      this.light(lamp,petrol?0xffd9a6:0xfff1dc,size*(petrol?420:520),12+radius*4,petrol?.2:.13);
-      const flash=fx.emit(TILE.glow,pos,0xfff3df,size*(petrol?2.6:2.2),.05,1,9);flash.nearer=2.5;flash.wide=true;flash.pos.y+=radius*.3;
-      const star=fx.emit(TILE.burst,pos,0xffffff,size*.8,.034,1,9);star.nearer=1.5;
+      this.light(lamp,petrol?0xffd9a6:0xfff1dc,size*(petrol?420:520),12+radius*4,petrol?.2:.13,false,size*10);
+      const flash=fx.emit(TILE.glow,pos,0xfff3df,Math.min(size*(petrol?2.6:2.2),off*.82)*(.35+.65*this.glare),.05,1,4);
+      flash.nearer=Math.min(2.5,off*.08);flash.wide=true;flash.pos.y+=Math.min(radius*.3,off*.12);
+      const star=fx.emit(TILE.burst,pos,0xffffff,Math.min(size*.8,off*.32),.034,1,7);
+      star.nearer=Math.min(1.5,off*.06);
       this.spray(pos,up,0xffb765,low?8:26,petrol?9:15,5,.016);
     }
 
@@ -492,12 +509,12 @@ export class Effects {
         drop.vel.set(Math.cos(a)*out,4+r.next()*radius*1.5,Math.sin(a)*out);
         drop.gravity=9.81;drop.drag=.5;drop.stretch=.05;drop.floor=base[1]+.03;
       }
-      if(soil)this.bursts.spawn('earth',base,size*.55,earth,seed>>>3);
+      if(soil)this.bursts.spawn('earth',base,size*.55,earth,seed>>>3,0);
       this.ignite(base,Math.max(.3,radius*(gas?.2:.24)),gas?26:15,seed,false);
     } else {
       // Twice: a wide faint one, slower, is the soft dark cloud around the jets.
-      if(!low&&damp<.4)this.bursts.spawn('earth',base,size*1.4,earth,seed^3,1,.42,.07);
-      this.bursts.spawn('earth',base,size,earth,seed);
+      if(!low&&damp<.4)this.bursts.spawn('earth',base,size*1.4,earth,seed^3,0,.42,.07);
+      this.bursts.spawn('earth',base,size,earth,seed,stone?0:1);
     }
 
     // 3. The pressure runs over the ground ahead of everything: a thin ring, then dust torn off in its wake.
@@ -552,6 +569,8 @@ export class Effects {
       const a=r.next()*6.283,out=radius*(.2+r.next()*.5),high=size*(petrol?.35+.8*r.next():.12+.75*r.next());
       const cloud=this.haze.puff([base[0]+Math.cos(a)*out,base[1]+high,base[2]+Math.sin(a)*out],[Math.cos(a)*1.6,petrol?2.2+r.next()*1.4:.7+r.next(),Math.sin(a)*1.6],size*(.3+r.next()*.2),(petrol?1.5:1)+r.next()*(petrol?1.1:.9),petrol?0x2b2520:i%2?pale:earth,(petrol?.6:.46)*(petrol?1:dry),size*(.45+r.next()*.4),1.7);
       cloud.drag=.7;cloud.wind=1;cloud.age=-(petrol?.7:.35)-r.next()*.35;
+      // As loose dust, drawn out along the wind, black smoke looked like combed hair.
+      if(petrol&&'pot' in cloud){cloud.pot=true;cloud.long=1+r.next()*.2;}
     }
     if(!stone&&floor&&pos[1]-base[1]<radius)fx.mark(floor.point,floor.normal,13,0x160f09,radius*.62,.9,floor);
     // The blow in the chest: the picture jumps up once, before the shaking the camera adds by itself.
@@ -565,7 +584,7 @@ export class Effects {
   private damp() { return Math.max(Number(this.api?.environment.rain.value??0),this.ctx.environment.wetness>.6?.6:0); }
 
   /** `column`: sends up a tall black column, as a burning vehicle does. Left out, everything as large as a burning room does. */
-  ignite(pos: Vec3, size: number, seconds: number, seed: number, column?: boolean, embers=false) {
+  ignite(pos: Vec3, size: number, seconds: number, seed: number, column?: boolean, embers=false, firePower=1) {
     let f: Fire | undefined;
     for (const b of this.fires) {
       if (b.life>0 && (b.pos[0]-pos[0])**2+(b.pos[1]-pos[1])**2+(b.pos[2]-pos[2])**2<.36) { f=b; break; }
@@ -578,7 +597,11 @@ export class Effects {
       f.life=f.shown=0;
     }
     f.pos[0]=pos[0]; f.pos[1]=pos[1]; f.pos[2]=pos[2];
-    f.size=size;f.column=column??size>=2.5;f.trail=column===undefined;f.embers=embers;f.fade=Math.min(1,seconds);
+    // In Quiet Hours the one high plume belongs to the overpass. A local
+    // blaze may light the street, but only its low smoke follows the wind.
+    const low = this.ctx.level?.mission.id === '01-quiet-hours';
+    f.size=size;f.column=!low && (column??size>=2.5);f.trail=!low && column===undefined;f.embers=embers;f.fade=Math.min(1,seconds);
+    if (f.lamp) f.lamp.firePower=firePower;
     f.life=Math.max(f.life,seconds);
   }
 
@@ -642,8 +665,13 @@ export class Effects {
           soot.vel.y=1.61; soot.growth=1.28;
         }
       }
-      for (const v of snap.vehicles) if (v.health<=0 && v.kind!=='horse')
-        this.ignite(v.position,v.kind==='bus'?3:1.6,.6,v.id,true);
+      for (const v of snap.vehicles) if (v.health<=0 && v.kind!=='horse') {
+        // A wreck parked cold in the mission setup has already burned out.
+        const cold = v.held === 0 && ctx.level?.mission.setup?.some((a) => 'vehicle' in a &&
+          a.parked?.health === 0 && a.vehicle === v.kind && typeof a.at !== 'string' &&
+          Math.hypot(a.at[0] - v.position[0], a.at[2] - v.position[2]) < 0.2);
+        if (!cold) this.ignite(v.position,v.kind==='bus'?3:1.6,.6,v.id,true);
+      }
     }
     for (const s of this.lamps) {
       const t=s.age/Math.max(.001,s.life);
@@ -686,7 +714,7 @@ export class Effects {
         f.lamp.position.fromArray(f.pos);f.lamp.position.y+=.72*size;
         // From 1.2 m on the renderer makes one large breathing light with a shadow of it. See render/fires.ts.
         f.lamp.radius=4+size*3.3;f.lamp.fire=f.embers?0:size;
-        f.lamp.candela=near||size>=1.2?520*size*size:0;
+        f.lamp.candela=near||size>=1.2?520*size*size*this.hearth:0;
       }
       if (!near || f.step%3===0) {
         // Only a burning vehicle sends up a column. A puddle of petrol makes a little dark smoke that the wind takes.

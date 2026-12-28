@@ -689,7 +689,7 @@ class Block(Place):
                     m = M()
                     n = 10
                     L = size[1]
-                    m.box((-size[0] / 2, -L / 2, -0.2), (size[0] / 2, L / 2, -0.06), "concrete#a9a49a@0.4")
+                    m.box((-size[0] / 2, -L / 2, -size[2] / 2), (size[0] / 2, L / 2, -0.06), "concrete#a9a49a@0.4")
                     co, si = math.cos(angle), math.sin(angle)
                     for j in range(n):
                         # Steps are level, so undo the panel's tilt. +y is downhill.

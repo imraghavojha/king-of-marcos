@@ -44,6 +44,12 @@ export function crowdings(n: number) {
     round: new Uint8Array(n),
     bearing: new Float32Array(n),
     tired: new Uint32Array(n),
+    /** Going round to a second side until this tick, and so far from the player. 1: this wind-up is a shot from there. See second.ts. */
+    flank: new Uint32Array(n),
+    flankR: new Float32Array(n),
+    second: new Uint8Array(n),
+    /** An ordinary bolt that goes where the player runs, unless he heeds the call: 1 the man follows him with it, 2 the player has turned off. See follow() in second.ts. */
+    ahead: new Uint8Array(n),
     /** He holds one of the places at his player: called out and near him. See holds() in front.ts. */
     place: new Uint8Array(n),
     /** The head of an army strikes until this tick. Those have a file of their own and no wind. See bosses/basis.ts. */
@@ -69,6 +75,8 @@ export function crowdings(n: number) {
     reinZ: new Float32Array(n),
     /** Radians a tick it is bending, and for how many ticks it still backs up. */
     bend: new Float32Array(n),
+    /** Metres a horse with weight made in its last tick (horse.ts). */
+    stride: new Float32Array(n),
     backs: new Uint8Array(n),
     /** Ticks in which there was no room for the whole of it. */
     pinned: new Uint8Array(n),
@@ -92,6 +100,14 @@ export function crowdings(n: number) {
     /** Wounds that last, and whether he has given up. Bits in body.ts. */
     maimed: new Uint8Array(n),
     kneeUntil: new Uint32Array(n),
+    /** Ticks until he stands again who was struck down: over one knee and one hand. See rises() in body.ts. */
+    rising: new Uint8Array(n),
+    /** Ticks he has been at somebody's throat with nothing begun. See EAGER in pressure.ts. */
+    eager: new Uint8Array(n),
+    /** The blow he is at is one with his club, though he has somebody's gun. */
+    clubs: new Uint8Array(n),
+    /** Twice the ticks he has stood at an edge with nothing below it. See brim() in army.ts. */
+    edge: new Uint8Array(n),
     /** Ticks he has run after somebody, and until when he is out of breath. See chase.ts. */
     breath: new Uint8Array(n),
     blown: new Uint32Array(n),

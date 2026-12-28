@@ -3,16 +3,17 @@
 //   node --experimental-strip-types tools/city/awnings.ts          after the city or a shop on the Square was built again
 //
 // One row each: x, y, z in the middle of its edge at the wall, yaw (the street is at -z), half its width, how far it reaches
-// out, how far it slopes down until there, and how far cloth hangs below that. Metres of the world.
+// out, how far it slopes down until there, and how far cloth hangs below that. A market stall has one number more: how far
+// from that edge the middle of its counter is. Its roof is there as long as the counter is. Metres of the world.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Vec3 } from '../../src/shared/types.ts';
-import { loadCityTile, tilePath } from '../../src/shared/city-load.ts';
+import { heroId, INDEX_PATH, loadCityIndex, loadCityTile, setPanels, tilePath } from '../../src/shared/city-load.ts';
 import { PARTS, readLooks } from '../../src/client/world/buildings/look.ts';
 import { Frame } from '../../src/client/world/buildings/mesh.ts';
 
-export type Row = [x: number, y: number, z: number, yaw: number, half: number, deep: number, drop: number, hang: number];
+export type Row = [x: number, y: number, z: number, yaw: number, half: number, deep: number, drop: number, hang: number, counter?: number];
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)), HEROES = join(ROOT, 'tools/city/heroes');
 const TILES = join(ROOT, 'assets/built', dirname(tilePath('x')));
 const tidy = (r: number[]) => r.map((v, i) => +v.toFixed(i === 3 ? 3 : 2)) as Row;
@@ -31,6 +32,18 @@ export function ordinary(names = readdirSync(TILES).filter((f) => f.endsWith('.b
       }
     });
   }
+  return rows;
+}
+
+/** The stalls of the market on the courthouse lawn: heroes/square-kit/furnish.py, `stall`. The counter is in the plan, its roof is only drawn. */
+export function stalls(): Row[] {
+  const index = loadCityIndex(JSON.parse(readFileSync(join(ROOT, 'assets/built', INDEX_PATH), 'utf8'))), id = heroId(index, 'courthouse'), set = new Set(setPanels(index, 'courthouse', 'market')), rows: Row[] = [];
+  const bytes = readFileSync(join(ROOT, 'assets/built', tilePath(index.buildings[id].tile))), tile = loadCityTile(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
+  for (const b of tile.buildings) if (b.id === id) b.panels.forEach((p, i) => {
+    // The barrels and crates beside them belong to the same set.
+    if (!set.has(i) || Math.abs(p.half[0] - 1.3) > 0.02) return;
+    const top = p.center[1] + p.half[1]; rows.push(tidy([p.center[0] + Math.sin(p.yaw), top + 1.7, p.center[2] + Math.cos(p.yaw), p.yaw, 1.45, 2.15, 0.41, 0.22, 1]));
+  });
   return rows;
 }
 
@@ -78,8 +91,10 @@ function roof(points: Vec3[]): Row {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const a = ordinary(), b = shops();
-  writeFileSync(join(ROOT, 'src/client/core/awnings.json'), JSON.stringify([...a, ...b]).replaceAll('],[', '],\n[') + '\n');
-  console.log(`${a.length} on ordinary buildings, ${b.length} on the Square`);
-  for (const r of [...a.slice(0, 3), ...b.slice(0, 6)]) console.log(r.join(' '));
+  const a = ordinary(), b = shops(), c = stalls();
+  // The models of the Square are not in the repository. Written without them on 24 December, the list lost the awnings of 29 shops, and the lens stood in them.
+  if (!b.length) throw new Error('The models of the shops on the Square are not in this checkout (tools/city/heroes/square-*/model.glb). Nothing written.');
+  writeFileSync(join(ROOT, 'src/client/core/awnings.json'), JSON.stringify([...a, ...b, ...c]).replaceAll('],[', '],\n[') + '\n');
+  console.log(`${a.length} on ordinary buildings, ${b.length} on the Square, ${c.length} stalls`);
+  for (const r of [...a.slice(0, 3), ...b.slice(0, 6), ...c]) console.log(r.join(' '));
 }

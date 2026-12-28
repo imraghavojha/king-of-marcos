@@ -1,3 +1,4 @@
+import { dreads } from './dread.ts';
 import type { Vec3 } from '../shared/types.ts';
 import { stance } from './gesture.ts';
 import type { Game } from './index.ts';
@@ -12,7 +13,7 @@ import { anim as A, counter, unit as U, type State } from './state.ts';
 // whatever the mission does with them. leaveGlances() takes it off before anything moves them, takeGlances() puts it on again.
 // Not for the groups in Mission.unmoved, who know the play.
 
-type What = 'ducks' | 'jumps' | 'turns' | 'points' | 'shouts' | 'goes' | 'flinches';
+type What = 'runs' | 'ducks' | 'jumps' | 'turns' | 'points' | 'shouts' | 'goes' | 'flinches';
 interface Glance {
   id: number;
   slot: number;
@@ -34,6 +35,8 @@ interface Glance {
   tx: number;
   tz: number;
   turn: number;
+  /** It is still on its way, until this tick. He looks up at it. */
+  until?: number;
   /** Where he stopped, if his mission was leading him somewhere. */
   stop?: [number, number];
   /** What was wanted of him in this tick, and what was made of it. Only between takeGlances and leaveGlances. */
@@ -61,7 +64,8 @@ const SPECTATES = 6,
   /** Longer than nerve.ts itself keeps anybody steady: he was told to. */
   HELD = 300,
   WALK = 1.3 / 30,
-  JUMP = 3.6 / 30;
+  JUMP = 3.6 / 30,
+  RUN = 4.4 / 30;
 const standing = new Set<number>([A.idle, A.brace, A.shieldWall, A.spot, A.point, A.cheer, A.walk]);
 
 /** Own to the man and the moment, without the shared dice. */
@@ -99,7 +103,7 @@ function heard(g: Game) {
   all.sort((p, q) => +p.death - +q.death || q.reach - p.reach);
   return all.filter((e, n) => !all.slice(0, n).some((o) => Math.hypot(o.at[0] - e.at[0], o.at[2] - e.at[2]) < 8 && Math.abs(o.at[1] - e.at[1]) < 3));
 }
-function unmoved(g: Game, i: number) {
+export function unmoved(g: Game, i: number) {
   const { unmoved: list } = g.mission;
   if (!list) return false;
   const name = g.s.army.groups[g.s.army.group[i]] ?? '';
@@ -110,7 +114,7 @@ function busy(g: Game, i: number) {
   const a = g.s.army, v = a.view;
   // Whom only his mission moves never gets over a stagger or a fright, because nobody counts them down for him: a commander at his lectern.
   const frozen = !!a.passive[i] && !v.pose[i];
-  return !(a.hp[i] > 0) || (!frozen && !!(a.startle[i] || a.flinch[i] || a.stun[i])) || !!(a.thrown[i] || a.dazed[i] || a.climb[i] || a.wind[i] || a.press[i] || a.special[i] || a.cast[i] || a.hold[i] || a.panic[i] || a.rage[i]) || v.pose[i] === FLEES || !!v.water[i];
+  return dreads(g, i) || !(a.hp[i] > 0) || (!frozen && !!(a.startle[i] || a.flinch[i] || a.stun[i])) || !!(a.thrown[i] || a.dazed[i] || a.climb[i] || a.wind[i] || a.press[i] || a.special[i] || a.cast[i] || a.hold[i] || a.panic[i] || a.rage[i]) || v.pose[i] === FLEES || !!v.water[i];
 }
 /** In a fight, and not only standing there: the army leads him, and there is somebody to fight. */
 function fights(g: Game, i: number) {
@@ -146,6 +150,8 @@ export function glance(g: Game, at: Vec3, reach = REACH, death = false) {
     if (fighter && d > FIGHT) continue;
     // On his way somewhere, by himself. He goes on.
     if (!pose && !standing.has(v.anim[i])) continue;
+    // Thrown on his back by his mission, by the very bang he would start at: he falls, and does not stand up for it.
+    if (v.anim[i] === A.knockdown) continue;
     const hands = pose ? stance(g, i) : undefined;
     // Asleep, badly hurt, in the water, on somebody's shoulder, or two at one thing: they have enough to do.
     if (hands && (hands.bound || hands.from === 'lying' || hands.from === 'water')) continue;
@@ -184,6 +190,30 @@ export function glance(g: Game, at: Vec3, reach = REACH, death = false) {
     begun++;
   }
   if (begun) counter(g.s, death ? 'glance/death' : 'glance/fall');
+}
+
+/**
+ * For men with a pose: something is on its way down and strikes at tick `hit`. `out`: he stands under it, that way he gets clear of it, and so many metres it is.
+ * Afterwards he goes back to his place, if it is still there. False: he has no eyes or no legs for it.
+ */
+export function looksUp(g: Game, i: number, at: Vec3, late: number, hit: number, points: boolean, out?: { x: number; z: number; far: number }) {
+  const s = g.s as Laid, a = s.army, v = a.view, list = ((g.s as State & { glances?: Glance[] }).glances ??= []);
+  if (!v.pose[i] || v.pose[i] === SPECTATES || busy(g, i) || (s.ranks?.list ?? []).some((m) => m.slot === i && m.what !== 'stands') || (s.shock ?? []).some((m) => m.slot === i)) return false;
+  const hands = stance(g, i), was = list.find((m) => m.slot === i && m.id === v.id[i]);
+  if (hands && (hands.bound || hands.from === 'water')) return false;
+  const led = v.pose[i] === WALKS || v.anim[i] === A.walk || v.anim[i] === A.run || v.anim[i] === A.carry, runs = !!out && !a.boss[i] && !a.aboard[i];
+  // Whoever is on his way goes on, unless it comes down on him.
+  if (led && !runs) return false;
+  if (hands?.from === 'lying' && !runs) return false;
+  const m: Glance = {
+    id: v.id[i], slot: i, what: runs ? 'runs' : points ? 'points' : 'turns', from: s.time + late, to: Math.max(hit + 30, s.time + late + 30) + (hash(v.id[i], hit) % 30), until: hit, sx: at[0], sz: at[2], close: false, free: true,
+    x: was?.x ?? 0, y: was?.y ?? 0, z: was?.z ?? 0, tx: (was?.x ?? 0) + (runs ? out!.x * out!.far : 0), tz: (was?.z ?? 0) + (runs ? out!.z * out!.far : 0), turn: was?.turn ?? 0,
+    // Asked while he is shown beside his place: what was made of him in the last tick still has to be taken off him.
+    on: was?.on,
+  };
+  if (was) list[list.indexOf(was)] = m;
+  else list.push(m);
+  return true;
 }
 
 /** Before anything moves the men: back to where the mission has them. */
@@ -242,9 +272,9 @@ function step(g: Game, m: Glance): boolean {
   } else if (t < 0) want = m.turn;
   else if (left > 0) {
     // Only head and shoulders where his hands go on with something.
-    const most = m.free || !v.pose[i] ? 1.25 : 0.62;
+    const most = m.what === 'runs' ? Math.PI : m.free || !v.pose[i] ? (m.until ? 2.6 : 1.25) : 0.62;
     want = Math.max(-most, Math.min(most, towards(m.sx, m.sz)));
-    if (led) {
+    if (led && m.what !== 'runs') {
       // He stops, and his line goes on without him.
       m.stop ??= [X + m.x, Z + m.z];
       const x = m.stop[0] - X, z = m.stop[1] - Z;
@@ -254,7 +284,13 @@ function step(g: Game, m: Glance): boolean {
     if (m.free || !v.pose[i]) {
       up = true;
       if (m.close && t < 9) act(A.flinch, t / 9);
-      else if (m.what === 'ducks') act(t < 20 + (m.id % 14) ? A.cower : A.brace, 0.5);
+      // Whom his mission has cower or beg stays down: he does not brace for a second in between.
+      else if (m.what === 'ducks') act(t < 20 + (m.id % 14) || was.anim === A.cower ? A.cower : A.brace, 0.5);
+      else if (m.what === 'runs') {
+        const x = X + m.tx, z = Z + m.tz;
+        if (go(g, m, X, Y, Z, RUN)) { want = towards(x, z); v.anim[i] = A.flee; v.phase[i] = (s.time * 0.052 + m.id * 0.37) % 1; }
+        else act(s.time < (m.until ?? 0) && Math.hypot(m.tx - m.x, m.tz - m.z) > 0.5 ? A.cower : A.brace, 0.5);
+      }
       else if (m.what === 'points') act(t < 12 ? A.spot : A.point, 0.5);
       else if (m.what === 'shouts') act(t < 8 ? A.spot : A.shout, ((t - 8) % 23) / 23);
       else act(m.what === 'jumps' ? A.brace : A.spot, 0.5);
@@ -285,7 +321,17 @@ function step(g: Game, m: Glance): boolean {
     if (!m.x && !m.z && Math.abs(m.turn) < 0.04) return false;
   }
   m.turn = angle(m.turn + angle(want - m.turn) * 0.22);
-  if (m.x || m.z) m.y = g.world.groundHeight(X + m.x, Z + m.z, Y + m.y + 0.42) - Y;
+  if (m.x || m.z) {
+    const y = g.world.groundHeight(X + m.x, Z + m.z, Y + m.y + 0.42) - Y;
+    // The floor has gone from under him. He falls from where he is seen, as everybody falls: here he was on the floor below at once.
+    if (y < m.y - 0.6) {
+      v.x[i] = X + m.x;
+      v.y[i] = Y + m.y;
+      v.z[i] = Z + m.z;
+      return false;
+    }
+    m.y = y;
+  }
   v.x[i] = X + m.x;
   v.y[i] = Y + m.y;
   v.z[i] = Z + m.z;

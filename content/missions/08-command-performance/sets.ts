@@ -1,6 +1,6 @@
 import type { Block, CourseDef, Key, Piece } from '../../../src/shared/course.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { stagePoint, TURN } from './machines.ts';
+import { across, stagePoint, TURN } from './machines.ts';
 
 // What hangs over the stage and comes down on ropes: wood, canvas and paint. All of it is solid, as wood is. The big
 // pieces of the evening are here, with what they do and when. Nothing in this file knows why.
@@ -22,6 +22,10 @@ const hauled = (t = 2.4): Piece['then'] => ({ keys: [{ t: 0.4, move: [0, -LOFT +
  * floor a hand's breadth below, in one piece from the first minute to the last. It is open only where the two traps are.
  */
 const UNDER = 0.07, TRAPS = 1.06;
+export function overTrap(x: number, z: number) {
+  const [u, v] = across(x, z);
+  return Math.abs(Math.abs(u) - 4) <= TRAPS && Math.abs(v) <= TRAPS;
+}
 const joist = (u0: number, u1: number, v0: number, v1: number): Block => wood([(u0 + u1) / 2, -UNDER - 0.05, (v0 + v1) / 2], [(u1 - u0) / 2, 0.05, (v1 - v0) / 2]);
 const joists: Piece = { id: 'joists', at: stagePoint(0, 0), yaw: TURN, keys: [{ t: 0 }], blocks: [joist(-7, 7, -5, -TRAPS), joist(-7, 7, TRAPS, 5.3), joist(-7, -4 - TRAPS, -TRAPS, TRAPS), joist(-4 + TRAPS, 4 - TRAPS, -TRAPS, TRAPS), joist(4 + TRAPS, 7, -TRAPS, TRAPS)] };
 

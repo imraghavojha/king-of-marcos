@@ -219,3 +219,56 @@ test('mistakes are named at load', () => {
   assert.throws(() => new Game(config(), { mission: mission({ place: 'spot', steps: [big.steps[0]] }) }), /at least a warning and a finish/);
   assert.throws(() => new Game(config(), { mission: mission({ ...big, steps: [{ ...big.steps[0], matters: { on: 'mst', at: [0, 0, 0] } }, big.steps[1]] }) }), /No such piece: mst/);
 });
+
+test('the court gives late runners time to round the last turn and still gathers a split crew', async () => {
+  const { big: court } = await import('../../content/missions/01-quiet-hours/run.ts');
+  const start = () => {
+    const g = new Game(config(5, 2), { mission: mission({ ...big, catchUp: court.catchUp }) });
+    put(g, 0, [0, 0, 0]);
+    put(g, 1, [0, 0, 29]);
+    return g;
+  };
+  const g = start();
+  run(g, 180);
+  const moving = run(g, 40, { 1: { moveY: 1 } });
+  const turn = run(g, 20);
+  assert.equal(g.runtime.big, '');
+  put(g, 1, [1, 0, 2]);
+  const together = run(g, 3);
+  assert.equal(g.runtime.big, 'warning');
+  assert.ok(![...moving, ...turn, ...together].some((e) => e.type === 'brought'));
+
+  const idle = start();
+  assert.ok(run(idle, 220).some((e) => e.type === 'brought'));
+  const away = start();
+  const log: SimEvent[] = [];
+  for (let t = 0; t < 17 && !away.runtime.big; t++) {
+    put(away, 1, [0, 0, 29]);
+    log.push(...run(away, 30, { 1: { moveY: 1 } }));
+  }
+  assert.ok(log.some((e) => e.type === 'brought'));
+});
+
+test('a friend walking the last metres is not picked up in front of the others, and one who only walks up and down holds nobody for ever', async () => {
+  const { big: court } = await import('../../content/missions/01-quiet-hours/run.ts');
+  const g = new Game(config(5, 2), { mission: mission({ ...big, catchUp: court.catchUp }) }), log: SimEvent[] = [];
+  put(g, 0, [0, 0, 0]);
+  put(g, 1, [0, 0, 29]);
+  // On the way all the time, and at the end of the sixteen seconds eight metres off.
+  for (let t = 0; t < 15; t++) {
+    put(g, 1, [0, 0, 29]);
+    log.push(...run(g, 30, { 1: { moveY: 1 } }));
+  }
+  for (let t = 0; t < 4; t++) {
+    put(g, 1, [0, 0, 9]);
+    log.push(...run(g, 15, { 1: { moveY: 0.4 } }));
+  }
+  assert.equal(g.runtime.big, '', 'they wait for him');
+  assert.ok(!log.some((e) => e.type === 'brought'));
+  for (let t = 0; t < 20 && !g.runtime.big; t++) {
+    put(g, 1, [0, 0, 9]);
+    log.push(...run(g, 15, { 1: { moveY: 0.4 } }));
+  }
+  assert.equal(g.runtime.big, 'warning', 'but not for ever');
+  assert.ok(g.s.time < 27 * 30);
+});

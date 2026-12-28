@@ -13,6 +13,7 @@ import type {
 import type { Engine } from './mission.ts';
 import { crowdings, nerves, routes, throws } from './fields.ts';
 import type { Difficulty, Guard } from './pressure.ts';
+import type { Ease } from './ease.ts';
 import type { Ways } from './ways.ts';
 import type { Wall } from './walls.ts';
 import type { Cast } from './front.ts';
@@ -20,6 +21,7 @@ import type { Squad as Few } from './squad.ts';
 import type { Herd } from './herd.ts';
 import type { Control } from './control.ts';
 import { crewState } from './crew.ts';
+import type { Fed } from './feed.ts';
 import type { BandState } from './bands.ts';
 
 export const LIMIT = 3000,
@@ -74,6 +76,8 @@ export function army(capacity: number) {
     morale: f(),
     wind: u(),
     delay: u(),
+    /** The solo player must see him before an ordinary shot. A called shot has its own warning. */
+    aimAfter: new Uint32Array(capacity),
     stun: u(),
     burn: u(),
     group: u(),
@@ -121,6 +125,13 @@ export function army(capacity: number) {
     dragTime: u(),
     dragSide: f(),
     pile: u(),
+    /** Already detached from combat, even if still walking through a squad's former positions. */
+    exiting: u(),
+    away: [] as number[],
+    /** Time of actual death, plus one. Zero includes scripted departures. */
+    fallen: new Uint32Array(capacity),
+    /** The `fallen` of whoever has been searched for rounds. Another man in this slot has another time. */
+    searched: new Uint32Array(capacity),
     deployed: new Uint8Array(capacity),
     ...nerves(capacity),
     ...crowdings(capacity),
@@ -153,6 +164,10 @@ export interface Projectile {
   pierced: number;
 }
 export interface Inventory {
+  /** Raw keys for the pack. The rest of the game only gets the controls left over. */
+  packKeys?: number;
+  stowed?: number;
+  packHealth?: number;
   frame: InputFrame;
   /** The steps of this tick, when it is not just the one in `frame`. */
   moves?: InputFrame[];
@@ -168,6 +183,14 @@ export interface Inventory {
   stage: number;
   /** Guns left half loaded: 1 the empty magazine is out, 2 the full one is in and not yet chambered. The same rule as `Loader` in src/client/combat/handling.ts. */
   half?: Partial<Record<WeaponId, 1 | 2>>;
+  /** He is down or has just got up: the slot he had in his hand as he fell. */
+  fell?: number;
+  /** From the gun he dropped then to where he fell, right and back in the world: it lies beside him, and his way back to it counts from there. */
+  beside?: [number, number];
+  /** His line was gone and he has just come back: until this tick nothing takes him below this. */
+  safe?: { until: number; health: number };
+  /** The pistol among his guns is only the one that comes out when he has none. He did not bring or find it. */
+  lent?: true;
   streak: number;
   since: number;
   bleed: number;
@@ -184,6 +207,8 @@ export interface Inventory {
   grenades: number;
   netSafe: number;
   lastFirearm: number;
+  /** swapGun() in guns.ts: the slot his own machine still asks for, the one he has instead, and whether his machine knows. */
+  swap?: { from: number; to: number; known?: true };
   meleeTick: number;
   fireTick: number;
   hits: [number, number];
@@ -216,11 +241,16 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     },
     weaponsLowered: false,
     allowRaise: true,
-    falls: [] as { at: number; building: number; panels: number[]; seed: number }[],
+    /** `staged`: brought down by the mission. */
+    falls: [] as { at: number; building: number; panels: number[]; seed: number; staged?: boolean }[],
+    /** Pieces in the air: when each arrives, and who fell with it. */
+    drops: [] as { at: number; building: number; panel: number; men: number[]; players: number[] }[],
     army: army(capacity),
     difficulty: 'regular' as 'easy' | 'regular' | 'hard',
     // By player id.
     guards: {} as Record<number, Guard>,
+    /** How each of them is doing. See ease.ts. */
+    ease: {} as Record<number, Ease>,
     /** The mission has said that cars do nothing to players on foot. See cars.ts. */
     softCars: false,
     /** [vehicle, share of its speed it owes for somebody on foot], from the last tick. See bump() in cars.ts. */
@@ -254,6 +284,7 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     people: [] as NonNullable<Snapshot['people']>,
     climbs: new Map<string, { to: Vec3; ticks: number }>(),
     ladders: [] as number[],
+    felled: [] as number[],
     tanks: [] as NonNullable<Snapshot['tanks']>,
     flood: undefined as Snapshot['flood'],
     course: undefined as Snapshot['course'],
@@ -262,6 +293,8 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     duelUntil: 0,
     smoke: [] as NonNullable<Snapshot['smoke']>,
     birds: [] as NonNullable<Snapshot['birds']>,
+    /** Where a house came down, and since when. Its dust hides whoever stands in it (gust.ts). */
+    dust: [] as { at: Vec3; wide: number; since: number }[],
     lightsOut: 0,
     props: [] as NonNullable<Snapshot['props']>,
     used: [] as string[],
@@ -310,6 +343,10 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
       dry: 0,
       /** Encounters since the last rest. */
       wave: 0,
+      /** Nobody goes round to a second side before this tick. See second.ts. */
+      flankNext: 0,
+      /** Groups that keep a fight going. See feed.ts. */
+      fed: { step: -1, sent: 0, row: 0, next: 0, kills: 0, at: -9000, last: 0 } as Fed,
       /** By player: when somebody was last sent for him. */
       turns: {} as Record<number, number>,
       /** What authors have ordered and nobody has sent yet. */
@@ -320,6 +357,8 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
       contactAt: 0,
       /** Since then nobody has fought anybody. Only kept while no waves come. */
       stillAt: 0,
+      /** Where each player stood in the last ten seconds, once a second. See continuity.ts. */
+      trail: {} as Record<number, Vec3[]>,
       announced: [] as import('./director.ts').Announced[],
       gifts: [] as Vec3[],
       nextGift: 0,
@@ -358,6 +397,8 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     abilities: new Uint32Array(UNITS.length),
     fires: [] as NonNullable<Snapshot['fires']>,
     pickups: [] as NonNullable<Snapshot['pickups']>,
+    /** By soldier: whose gun a looter has in his sack. Made when the first one takes a player's. */
+    looted: undefined as Record<number, number> | undefined,
     weather: undefined as WeatherId | undefined,
     hour: undefined as number | undefined,
     noise: 0,

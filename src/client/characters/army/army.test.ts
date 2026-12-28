@@ -319,6 +319,24 @@ test('horse meshes use the matching hair, gallop and animated saddle track', asy
     assert.equal(m.cycle, beast.cycle);
   }
   assert.ok(positions.size > 20);
+
+  // Same rider, a different suit of armour. Check the actual hips through the handoff and landing.
+  const foot = bossLook(1, 'champion', true), fallen = new Man(d, dressUp(d, lookOf('boss', foot)), m.id, 16, foot);
+  const rig = new Rig(d);
+  rig.sample(m, 0);
+  const last = rig.p[0].clone();
+  fallen.thrownFrom(m);
+  fallen.anim = 12;
+  for (let n = 0; n <= 40; n++) {
+    fallen.elapsed = n / 60;
+    fallen.seatX = fallen.seatY = fallen.seatZ = 0;
+    pose(c, fallen, 0, {} as ClientContext, 1 / 60, n / 60, !n, false, 0);
+    rig.sample(fallen, n / 60);
+    assert.ok(rig.p[0].distanceTo(last) < (n ? 0.15 : 0.001), 'saddle to grass at frame ' + n);
+    last.copy(rig.p[0]);
+  }
+  assert.ok(last.y < 0.35);
+  assert.equal(fallen.unseated, undefined);
 });
 
 test('the siphon sweep finishes on the arms after contact and yields to stagger', () => {
@@ -382,6 +400,24 @@ test('a man on patrol walks, he does not slide along on his knees', () => {
   assert.equal(seatOf(8), 0);
   for (let i = 0; i < 8; i++) assert.equal(seatOf(i), i);
 });
+test('nobody stands in the middle of a stride, whatever the game calls it, and the man on the treadmill walks on', () => {
+  const run = (told: number, anim: number, dz: number, phase: number) => {
+    const m = man(), a = view(), b = view(), ctx = { tier: 'low' } as never, c = { data, commands: new Uint32Array(4096) }, seen: number[] = [];
+    for (const v of [a, b]) { v.pose = Uint8Array.of(told, told); v.anim[0] = anim; }
+    for (let n = 0; n < 60; n++) {
+      b.z[0] = a.z[0] + dz; b.phase[0] = (a.phase[0] + phase) % 1;
+      for (let t = 0; t < 2; t++) { m.sample(b, 0, a, 0, (t + 1) / 2, 1 / 60, !n && !t); pose(c, m, 0, ctx, 1 / 60, n / 30, !n && !t, false, seatOf(told)); seen.push(m.cycle); }
+      a.z[0] = b.z[0]; a.phase[0] = b.phase[0];
+    }
+    return { clip: m.body, m, went: seen[seen.length - 1] - seen[60] };
+  };
+  const stands = run(8, 1, 0, 0), held = run(0, 2, 0, 0.03), walks = run(8, 1, 0.05, 0.03), mill = run(8, 1, 0, 0.034);
+  assert.ok(!stands.clip.stride, `he looks on: ${stands.clip.name}`);
+  assert.equal(held.clip, held.m.clips[3], 'who gets no further stands on his guard');
+  assert.equal(walks.clip, walks.m.clips[1], 'who walks walks');
+  assert.equal(mill.clip, mill.m.clips[1]);
+  assert.ok(mill.went > 0.4, `his legs go: ${mill.went}`);
+});
 test('every contingent has its own outline far away', async () => {
   const { outline } = await import('./ranks.ts');
   const { CONTINGENTS, HOUSES_OF, packLook } = await import('../../../shared/look.ts');
@@ -399,4 +435,51 @@ test('every contingent has its own outline far away', async () => {
   const five = common.slice(0, 5);
   assert.equal(new Set(five.map((x) => x.body)).size, 5);
   for (const x of five) assert.ok(x.share > 0.4, `${x.c} ${x.share}`);
+});
+test('a horse whose middle is on a kerb is drawn on the ground its hooves have, and on a bank or a wall where the game has it', () => {
+  const on = (top: (x: number, z: number) => number) => {
+    const m = man(), a = view(), world = { floorBelow: (x: number, z: number, most: number) => { const y = top(x, z); return y <= most ? y : -9; } }; a.x[0] = a.z[0] = a.yaw[0] = 0; a.y[0] = top(0, 0);
+    const seen: number[] = []; for (let n = 0; n < 60; n++) { m.sample(a, 0, a, 0, 1, 1 / 60, !n); m.hooves(world, 1 / 60, n % 4 === 0); seen.push(m.position[1]); }
+    for (let n = 1; n < 60; n++) assert.ok(Math.abs(seen[n] - seen[n - 1]) < 0.06, `${seen[n - 1]} to ${seen[n]} in one picture`); assert.ok(Math.abs(m.vy) < 0.01, `he does not fall: ${m.vy}`);
+    return m.position[1];
+  };
+  assert.ok(Math.abs(on((_x, z) => (Math.abs(z) < 0.2 ? 0.27 : 0))) < 0.01, 'over a kerb');
+  assert.ok(Math.abs(on((_x, z) => -z * 0.3)) < 0.01, 'on a slope');
+  assert.ok(Math.abs(on((_x, z) => (z < 0.3 ? 0.4 : 0)) - 0.4) < 0.01, 'with its hind hooves over a step');
+  assert.ok(Math.abs(on((_x, z) => (Math.abs(z) < 0.4 ? 1.2 : 0)) - 1.2) < 0.01, 'on something higher than a step');
+});
+
+test('a soldier shields his head in the pose commands without changing the action clock', async () => {
+  const { Course } = await import('../../../shared/course.ts');
+  const course = new Course({});
+  course.state.calls = [{ id: 1, from: 30, hit: 90, at: [3, 2, 2], out: [3, 10, 2], radius: 1, force: 1, kind: 'above' }];
+  const m = man(), a = view(), c = { data, commands: new Uint32Array(COMMAND_WORDS) };
+  const ctx = { level: { world: { course } }, alpha: 1 } as unknown as ClientContext;
+  for (let i = 30; i <= 115; i++) {
+    course.now = i;
+    m.sample(a, 0, a, 0, 1, 1 / 30, i === 30);
+    pose(c, m, 0, ctx, 1 / 30, i / 30, i === 30, false, 0);
+  }
+  assert.ok(m.coverWeight > 0.8);
+  assert.equal(m.anim, 1);
+  assert.ok(c.commands[30] !== 0);
+  a.anim[0] = 5;
+  m.sample(a, 0, a, 0, 1, 1 / 30, false);
+  pose(c, m, 0, ctx, 1 / 30, 4, false, false, 0);
+  assert.equal(m.coverWeight, 0);
+  assert.equal(m.anim, 5);
+});
+
+test('a stand sharing both views samples the same pose as two identical snapshots', () => {
+  const shared = man(), copied = man(), v = view();
+  for (let i = 0; i < 60; i++) {
+    v.x[0] += 0.08;
+    v.yaw[0] = i < 30 ? 3.1 : -3.1;
+    v.phase[0] = (i % 20) / 20;
+    v.anim[0] = i < 40 ? 1 : death;
+    shared.sample(v, 0, v, 0, 0.4, 1 / 60, !i);
+    copied.sample(v, 0, structuredClone(v), 0, 0.4, 1 / 60, !i);
+    for (const key of ['position', 'last', 'yaw', 'phase', 'speed', 'travel', 'turn', 'elapsed', 'alive'] as const)
+      assert.deepEqual(shared[key], copied[key], key);
+  }
 });

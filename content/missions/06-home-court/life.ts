@@ -3,9 +3,11 @@ import { lure } from '../../../src/sim/lure.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from './host.ts';
+import { unseen } from './army.ts';
 import { beat, calm, cue, does, faces, flat, heal, move, nearest, on, pressed, squad, up, violence, type C } from './small.ts';
-import { areas, benches, court, held, seat } from './places.ts';
+import { areas, benches, building, court, held, inHall, mess, PART, seat } from './places.ts';
 import { lines } from './lines.ts';
+import { tread } from '../../../src/sim/tread.ts';
 
 // Ten small things that go on in a prison on its fourth afternoon. Each runs by itself, none is needed, and none of these men begins a
 // fight. NOTES.md has one line for each: why, what goes on, what one can do, what stays.
@@ -136,6 +138,8 @@ export function saint(c: C) {
 // ---- 5 The father. She was at the game. He has brought her coat every day.
 export const FRONT: Vec3 = [647.4, -36.17, 86.6];
 export const WALL: Vec3 = [627, -36.1, 147.4], ROPE: Vec3 = [614, -36.1, 152.4];
+/** He left his water where he waits. Out of reach of the coat prompt at the wall. */
+export const water: Vec3 = [627, -36.11, 150.5];
 export function father(c: C) {
   const k = c.counters, him = c.person('father');
   if (!him) return;
@@ -215,8 +219,7 @@ function runs(c: C, dog: NonNullable<ReturnType<typeof calm>>, key: string, way:
   const to = way[n], d = flat(dog.at, to), step = fit(5.2) / 30;
   if (d <= step) { k[key] = n + 1; if (n + 1 === way.length) { does(c, 'hound', 'sit'); v.anim[i] = 0; } return n + 1 === way.length; }
   does(c, 'hound', 'guard');
-  v.x[i] += ((to[0] - v.x[i]) / d) * step;
-  v.z[i] += ((to[2] - v.z[i]) / d) * step;
+  [v.x[i], v.z[i]] = tread(host(c), { key: 'man' + v.id[i], at: dog.at, man: i }, to, step);
   v.y[i] = world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.5);
   v.yaw[i] = Math.atan2(dog.at[0] - to[0], dog.at[2] - to[2]);
   v.anim[i] = RUN;
@@ -273,11 +276,13 @@ export const mute = (c: C) => c.counters['horn/have'] !== undefined;
 
 // ---- 10 The box of small lights. They took them from the eight. Since then somebody calls every one of them, all day.
 export const PHONES: Vec3 = [629.4, -35.6, 86.8];
+// On the lobby side of the post. Both can be reached from the door without going around it.
+export const loosePhones: Vec3[] = [[627.7, -36.093, 87.7], [627.7, -36.093, 88.4]];
 export function phones(c: C) {
   const k = c.counters, man = calm(c, 'keeper');
   if (pressed(c, 'phones') && mark(c, 'phones/have')) {
     cue(c, 'phones/have');
-    for (const z of [0.9, 1.6]) c.act({ reward: 'phone', at: [PHONES[0] - 1.2, -36.1, PHONES[2] + z] });
+    for (const at of loosePhones) c.act({ reward: 'phone', at });
   }
   if (violence(c, PHONES, 13)) joins(c, 'keeper');
   on(c, 'phones', k['phones/have'] === undefined);
@@ -299,6 +304,21 @@ export function dropped(c: C) {
     const q = squad(c, id), { army } = host(c).s;
     if (!q) continue;
     if (mark(c, 'dropped/' + id)) c.act({ group: id, pose: 'flee' });
-    for (let i = q.first; i < q.first + q.count; i++) if (army.hp[i] > 0 && (since(c, 'dropped/' + id) > 12 || !c.players.some((p) => flat(p.position, [army.view.x[i], 0, army.view.z[i]]) < 22))) c.retire(army.view.id[i]);
+    for (let i = q.first; i < q.first + q.count; i++) if (army.hp[i] > 0 && unseen(c, army.view.x[i], army.view.y[i], army.view.z[i])) c.retire(army.view.id[i]);
   }
+}
+
+/** The benches of the mess table are solid as soon as nobody sits on them or stands in them, and as long as the part of the table they belong to is whole. */
+export function seats(c: C) {
+  if (c.tick % 5) return;
+  const { s, world } = host(c), v = s.army.view, base = world.panelBase(building)!;
+  [-1, 0, 1].forEach((j, n) => {
+    if (c.counters['bench/gone' + j] !== undefined) return;
+    if (!(world.hp[base + mess[n]] > 0)) { mark(c, 'bench/gone' + j); return c.act({ piece: 'bench' + j, do: 'remove' }); }
+    if (c.counters['bench/firm' + j] !== undefined) return;
+    const on = (p: ArrayLike<number>) => { const [x, y, z] = inHall([p[0], p[1], p[2]]); return Math.abs(x - j * PART) < 1.7 && Math.abs(z) < 1.5 && y < 1.4; };
+    if (c.players.some((p) => on(p.position))) return;
+    for (let i = 0; i < v.count; i++) if (s.army.hp[i] > 0 && on([v.x[i], v.y[i], v.z[i]])) return;
+    mark(c, 'bench/firm' + j); c.act({ piece: 'bench' + j, do: 'start' });
+  });
 }

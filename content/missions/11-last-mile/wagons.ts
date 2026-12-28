@@ -5,14 +5,17 @@ import { Button } from '../../../src/shared/types.ts';
 import { handling, withinVehicle } from '../../../src/shared/vehicle.ts';
 import { newMotion } from '../../../src/shared/movement.ts';
 import { hidden } from '../../../src/sim/director.ts';
+import { easeGap } from '../../../src/sim/ease.ts';
 import { launch } from '../../../src/sim/combat.ts';
+import { callShot } from '../../../src/sim/second.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { flat, on, pressed, up } from '../06-home-court/small.ts';
 import { bang, cast, doing, one, seek, seen, towards } from '../10-epiphany/cast.ts';
 import { brought } from '../10-epiphany/trial.ts';
+import { air } from './alone.ts';
 import { aboard, driven, loose, ours, own, point, type Car } from './bed.ts';
-import { truck } from './crew.ts';
-import { HER, her, lane, toward } from './guest.ts';
+import { nudged, truck } from './crew.ts';
+import { HER, changeTrucks, her, lane, toward } from './guest.ts';
 import { areas, OUT, roads, WALL } from './places.ts';
 import { pack } from './riders.ts';
 import { nearest, steer, track } from './wheel.ts';
@@ -80,12 +83,12 @@ export const campSetup: Action[] = [{ setProp: 'pin', active: false }, { setProp
 
 const says = {
   mind: { speaker: 'ybarra', line: 'Go on. I’ll mind the truck.' },
-  front: { speaker: 'dhruv', line: 'They watch the street. Not the yards.' },
-  stands: { speaker: 'raghav', line: 'The stadium goes all the way through.' },
+  front: { speaker: 'dhruv', line: 'Through the yards. Get behind the wagons.' },
+  stands: { speaker: 'raghav', line: 'Through the stadium. Pull the chain pin.' },
   chain: { speaker: 'raghav', line: 'Chain’s off! Get clear!' },
   cows: { speaker: 'dhruv', line: 'Did the cows just open it?' },
   who: { speaker: 'mohit', line: 'Who’s driving my truck?' },
-  worse: { speaker: 'ybarra', line: 'My husband drove worse.' },
+  worse: { speaker: 'ybarra', line: 'It’s me. Get clear of the wheels.' },
   bitten: { speaker: 'ybarra', line: 'I bit one of them.' },
   on: { speaker: 'ybarra', line: 'Jump on, dear. The brakes are soft.' },
   turn: { speaker: 'raghav', line: 'That was our turn!' },
@@ -137,7 +140,13 @@ export function camp(c: C) {
     mark(c, 'said/drives');
     const n = c.players.length;
     // Round the fire, with their backs to nobody in particular.
-    for (let k = 0; k < 2 + n; k++) { const a = 0.7 + k * 1.15, at: Vec3 = [FIRE[0] + Math.cos(a) * 1.9, FIRE[1], FIRE[2] + Math.sin(a) * 1.9]; c.act(spawn('camp', k % 3 === 2 ? 'manAtArms' : 'levy', at, facing(at, FIRE), k % 2 ? 'eat' : 'sit')); }
+    // The second of them sat in the brick wall behind the fire, up to his chest, for as long as anybody stayed. Whoever has no room sits a little further round, or nearer.
+    const { world } = host(c), free = (at: Vec3) => { const y = world.groundHeight(at[0], at[2], at[1] + 1); return Math.abs(y - at[1]) < 0.7 && !world.blocked(at[0], y + 0.1, at[2], 0.34, 1.6); };
+    for (let k = 0; k < 2 + n; k++) {
+      const seat = (turn: number, r: number): Vec3 => { const a = 0.7 + k * 1.15 + turn; return [FIRE[0] + Math.cos(a) * r, FIRE[1], FIRE[2] + Math.sin(a) * r]; },
+        at = [0, 0.25, -0.25, 0.45, -0.45].flatMap((turn) => [seat(turn, 1.9), seat(turn, 1.6)]).find(free) ?? seat(0, 1.4);
+      c.act(spawn('camp', k % 3 === 2 ? 'manAtArms' : 'levy', at, facing(at, FIRE), k % 2 ? 'eat' : 'sit'));
+    }
     c.act(spawn('camp/watch', 'spearman', spot(12.6, 4.6, -0.5), facing(spot(12.6, 4.6), spot(9, -20)), 'guard'));
     c.act(spawn('camp/watch', 'crossbowman', spot(-13, 32, 0.4), facing(spot(-13, 32), spot(-30, 34)), 'guard'));
     if (n > 2) c.act(spawn('camp/watch', 'manAtArms', spot(9.6, 24), facing(spot(9.6, 24), LINES), 'guard'));
@@ -168,20 +177,24 @@ export function camp(c: C) {
  */
 function volley(c: C) {
   const g = host(c), street = (p: Vec3, near: number) => past(p) > -25 && past(p) < near && Math.abs(right(p)) < 9;
-  const aim = up(c).filter((p) => street(p.position, p.vehicle === null ? -3.5 : -2) && !g.world.covered(...spot(0, 0, 3.2), p.position[0], p.position[1] + 1.2, p.position[2]));
+  // Whoever plays alone has his air after a fall, and here too. See alone.ts.
+  const aim = up(c).filter((p) => (c.players.length > 1 || air(c) <= 0) && street(p.position, p.vehicle === null ? -3.5 : -2) && !g.world.covered(...spot(0, 0, 3.2), p.position[0], p.position[1] + 1.2, p.position[2]));
   if (!aim.length) return void delete c.counters['camp/volley'];
   const bows = shooters(c);
   if (!bows.length) return;
   const at = (c.counters['camp/volley'] ??= c.tick + 26);
-  if (c.tick === at - 25) cue(c, 'wall/aims');
+  // Each of them sees who aims at him, and nobody is shot at who has not been warned.
+  if (c.tick === at - 25) { cue(c, 'wall/aims'); bows.forEach((i, k) => { const p = aim[k % aim.length]; c.counters['camp/warned/' + p.id] = c.tick; callShot(g, i, p, 25); }); }
   if (c.tick < at) return;
+  const told = aim.filter((p) => c.counters['camp/warned/' + p.id] === at - 25);
   // Once everybody is up they have other things to do as well.
-  c.counters['camp/volley'] = c.tick + (loud(c) ? 150 : 90);
+  c.counters['camp/volley'] = c.tick + Math.round((loud(c) ? 150 : 90) * Math.max(1, ...aim.map((p) => easeGap(g, p))));
+  if (!told.length) return;
   cue(c, 'wall/volley');
   bows.forEach((i, k) => {
     // Over the boards, high, and down again.
-    const p = aim[k % aim.length], v = g.s.army.view, from: Vec3 = [v.x[i], v.y[i] + (v.y[i] > 21 ? 1.5 : 2.4), v.z[i]], t = 0.62 + 0.08 * k, lead = k === 0 ? 0.9 : 0.5, to = [p.position[0] + p.velocity[0] * t * lead + (k - 1) * 0.5, p.position[1] + 1, p.position[2] + p.velocity[2] * t * lead];
-    launch(g, 'bolt', from, [(to[0] - from[0]) / t, (to[1] - from[1]) / t + 4.9 * t, (to[2] - from[2]) / t], true, 14, 9.81);
+    const p = told[k % told.length], v = g.s.army.view, from: Vec3 = [v.x[i], v.y[i] + (v.y[i] > 21 ? 1.5 : 2.4), v.z[i]], t = 0.62 + 0.08 * k, lead = k === 0 ? 0.9 : 0.5, to = [p.position[0] + p.velocity[0] * t * lead + (k - 1) * 0.5, p.position[1] + 1, p.position[2] + p.velocity[2] * t * lead];
+    launch(g, 'bolt', from, [(to[0] - from[0]) / t, (to[1] - from[1]) / t + 4.9 * t, (to[2] - from[2]) / t], true, 14, 9.81, undefined, 0, 210, v.id[i]);
   });
 }
 const members = (c: C, group: string) => { const a = host(c).s.army, k = a.groups.indexOf(group), out: number[] = []; if (k > 0) for (let i = 0; i < a.view.count; i++) if (a.group[i] === k && a.hp[i] > 0) out.push(i); return out; };
@@ -300,8 +313,15 @@ function arrive(c: C) {
     });
     return;
   }
-  // Nobody is sent back through the whole town for a car. It stands there, and one may ask Mrs. Ybarra how it got there.
-  if (car && car.health > 0 && !car.occupants.length && flat(car.position, COVER) > 150 && c.players.every((p) => flat(p.position, car.position) > 90)) stop(c, car);
+}
+/** If they abandoned the truck, have another bed waiting under cover before
+ * the first player rounds the bend. Leave the original and its riders alone. */
+export function spareBed(c: C) {
+  if (c.counters['camp/spare'] !== undefined) return;
+  const near = Math.min(...c.players.map(p => flat(p.position, COVER)));
+  if (near > 270 || near < 175) return;
+  if (driven(c).some(v => v.kind === 'pickup' && flat(v.position, COVER) < near + 65)) return;
+  c.counters['camp/spare'] = hers(c).id;
 }
 /** Nobody has come any closer for ten seconds, and nobody has been seen: one of you knows a way. Once. */
 function astray(c: C) {
@@ -380,7 +400,11 @@ function fetch(c: C, car: Car, patience: number) {
   const missing = off(c, car), any = c.players.some((p) => p.vehicle === car.id && p.health > 0);
   c.counters['hers/miss'] = missing.length ? (c.counters['hers/miss'] ?? 0) + 1 : 0;
   const far = missing.every((p) => flat(p.position, car.position) > 70);
-  if (missing.length && ((any && c.counters['hers/miss'] > patience * 30) || (!any && far && c.counters['hers/miss'] > 240 && missing.some((p) => p.health > 0)))) { for (const p of missing) climb(c, car, p); c.counters['hers/miss'] = 0; }
+  if (missing.length && ((any && c.counters['hers/miss'] > patience * 30) || (!any && far && c.counters['hers/miss'] > 240 && missing.some((p) => p.health > 0)))) {
+    // Whoever stands at the tailgate climbs on. Whoever is fetched from further off gets a black picture for it.
+    for (const p of missing) { const near = flat(p.position, car.position) < 4; climb(c, car, p); if (!near) host(c).events.push({ type: 'brought', player: p.id, yaw: p.yaw }); }
+    c.counters['hers/miss'] = 0;
+  }
   return missing;
 }
 /** She sees you. The car does not: whoever stands in its way is beside it a moment later. */
@@ -392,7 +416,7 @@ function aside(c: C, car: Car) {
     const s = Math.sin(car.yaw), k = Math.cos(car.yaw), x = p.position[0] - car.position[0], z = p.position[2] - car.position[2], fore = -x * s - z * k, first = x * k - z * s < 0 ? -1 : 1;
     for (const side of [first, -first]) {
       const [u, , w] = point(car, [side * (width + 0.5), fore, 0]), y = g.world.groundHeight(u, w, car.position[1] + 0.8);
-      if (!g.world.blocked(u, y, w, 0.31, 1.75)) { p.position = [u, y, w]; break; }
+      if (!g.world.blocked(u, y, w, 0.31, 1.75)) { p.position = nudged(g, p.position, [u, y, w]); break; }
     }
   }
 }
@@ -422,17 +446,35 @@ function drives(c: C, patience: number): Car {
   return car;
 }
 const here = (c: C, car: Car) => c.counters['hers/at'] ?? nearest(track(ROUND), car.position[0], car.position[2]);
-/** Whatever holds her up, she backs out of it, and then she is out of it. */
+/** Ticks for which she goes back when something holds her up, first and second time. */
+const BACKS = [40, 65];
+/** Whatever holds her up, she backs out of it. Twice, and if that does not help everybody on the car has a black picture, and it is on the street. */
 function go(c: C, car: Car, cruise: number, nerve = 0.8) {
-  const { counters } = c, at = (counters['hers/at'] = steer(car, ROUND, here(c, car), cruise, 0, nerve));
+  const { counters } = c;
+  if (c.tick < (counters['hers/back'] ?? 0)) { steer(car, ROUND, here(c, car), 0, 0, nerve); car.speed = -3; return here(c, car); }
+  const at = (counters['hers/at'] = steer(car, ROUND, here(c, car), cruise, 0, nerve));
   if (car.cruise! > 0 && car.speed < car.cruise! - 1) car.speed += 0.09;
-  counters['hers/stuck'] = cruise > 1 && Math.abs(car.speed) < 0.6 ? (counters['hers/stuck'] ?? 0) + 1 : 0;
-  if (counters['hers/stuck'] > 75) {
+  // At the gate a bumper against a sedan can leave the speed reading
+  // 0.8 m/s for minutes while the truck rocks by just a centimetre.
+  // Count forward attempts since it last moved half a metre, not wheel speed.
+  const [x, , z] = car.position;
+  if (cruise <= 1 || counters['hers/x'] === undefined || Math.hypot(x - counters['hers/x'], z - counters['hers/z']) >= 0.5) {
+    counters['hers/x'] = x;
+    counters['hers/z'] = z;
+    counters['hers/stuck'] = 0;
+  } else counters['hers/stuck'] = (counters['hers/stuck'] ?? 0) + 1;
+  if (counters['hers/stuck'] > 75 && (counters['hers/tries'] ?? 0) < BACKS.length) {
+    const n = counters['hers/tries'] ?? 0;
+    [counters['hers/tries'], counters['hers/back'], counters['hers/stuck']] = [n + 1, c.tick + BACKS[n], 0];
+  } else if (counters['hers/stuck'] > 75) {
+    delete counters['hers/tries'];
+    for (const player of real(c, car)) host(c).events.push({ type: 'brought', player, yaw: car.yaw });
     const t = track(ROUND), n = Math.min(t.x.length - 3, at + 2);
     car.position = ground(c, [t.x[n], car.position[1], t.z[n]]);
     car.yaw = Math.atan2(t.x[n] - t.x[n + 1], t.z[n] - t.z[n + 1]);
     counters['hers/stuck'] = 0;
   }
+  if (car.speed > 6) delete counters['hers/tries'];
   return at;
 }
 /** She has kept up with you before, down by the river. She pulls her rope out of the ground when the truck comes by, and does it again. */
@@ -452,6 +494,21 @@ function mare(c: C, car: Car) {
 const ROLL = 2.4;
 export function boarding(c: C) {
   if (round(c)) return;
+  const k = c.counters;
+  if (k.camp !== undefined && k['hers/wheel'] === undefined && (seated(c) || k.her === HER.road)) {
+    const pickup = hers(c);
+    // Starts directly at this act and recoveries from across town still
+    // use drives(). Give a nearby passenger time to walk round the wreck.
+    if (flat(her(c), pickup.position) < 36 && (k.her === HER.road || carOf(c)?.id !== pickup.id)) {
+      mark(c, 'hers/crossing');
+      if (since(c, 'hers/crossing') < 15 && !changeTrucks(c, pickup)) {
+        minds(c);
+        still(c);
+        return;
+      }
+    }
+    delete k['hers/crossing'];
+  }
   const { counters } = c, car = drives(c, 3), t = since(c, 'hers/wheel'), u = past(car.position), missing = fetch(c, car, 14);
   if (t > 0.9) say(c, 'who');
   if (t > 2.4) say(c, counters['hers/was'] ? 'bitten' : 'worse');
@@ -473,7 +530,7 @@ export function boarding(c: C) {
 export const boarded = (c: C) => { const car = carOf(c); return round(c) || (c.counters['hers/in'] !== undefined && !!car && !off(c, car).length && c.players.some((p) => p.health > 0)); };
 
 /** Point of her road, and what happens there. */
-const RIDERS = [54, 104, 160], MEET = 134, WRONG = 74;
+const RIDERS = [54, 104, 160], MEET = 134, WRONG = 74, /** Points of two metres. From there on a man on a horse is a dot. At 54 m one saw them come out of nothing. */ FAR = 34;
 export function riding(c: C) {
   if (round(c) || c.counters['hers/yours'] !== undefined) return;
   // A minute on an open bed is no place for somebody who is half dead.
@@ -487,7 +544,7 @@ export function riding(c: C) {
   if (at >= MEET && mark(c, 'hers/meet')) {
     cue(c, 'riders/meet');
     for (const side of [-5, 0.5, 5.5]) {
-      const n = Math.min(end, at + 27), dx = t.x[n + 1] - t.x[n], dz = t.z[n + 1] - t.z[n], d = Math.hypot(dx, dz), p = ground(c, [t.x[n] - (dz / d) * side, car.position[1], t.z[n] + (dx / d) * side]);
+      const n = Math.min(end, at + FAR), dx = t.x[n + 1] - t.x[n], dz = t.z[n + 1] - t.z[n], d = Math.hypot(dx, dz), p = ground(c, [t.x[n] - (dz / d) * side, car.position[1], t.z[n] + (dx / d) * side]);
       if (!g.world.blocked(p[0], p[1] + 0.3, p[2], 0.5, 1.8)) c.act({ spawn: { unit: 'cavalry', at: p, group: 'camp/meet', yaw: facing(p, car.position) } });
     }
   }

@@ -1,3 +1,4 @@
+import type { LightSlot } from './light-cycle.ts';
 import * as THREE from 'three/webgpu';
 import type { Vec3 } from '../../shared/types.ts';
 import { AIR, FULL_MOON_LUX, SUN_LUX, moon, siderealTime, sunDirection, transmittance } from './astronomy.ts';
@@ -201,7 +202,11 @@ const cloudPass = (shapes: THREE.Data3DTexture, steps: number, size: number): Pa
   }, { p: 'vec3', fine: 'float', return: 'float' });
 
   return new Pass('Clouds', Fn(() => {
-    const dir = domeDecode(cloud.tile.xy.add(uv().mul(cloud.tile.zw))).toConst();
+    // A four-tile glide can straddle the end of a row. Only the brush
+    // wraps; the sampled direction and jitter use final map coordinates.
+    const brush = cloud.tile.xy.add(uv().mul(cloud.tile.zw)).toConst();
+    const pixel = vec2(brush.x.fract(), brush.y.add(brush.x.floor().div(TILES))).toConst();
+    const dir = domeDecode(pixel).toConst();
     const low = dir.y.max(0.012);
     const sky = clearSky(dir).toConst();
     // Curved layer: far clouds sink toward the horizon.
@@ -212,7 +217,7 @@ const cloudPass = (shapes: THREE.Data3DTexture, steps: number, size: number): Pa
     const near = reach(cloud.base).toConst(), far = reach(cloud.top).min(near.add(14)).toConst();
     const step = far.sub(near).div(steps).toConst();
     // A different pattern for every new picture of the sky, so that blending two of them hides the steps.
-    const jitter = cloud.tile.xy.add(uv().mul(cloud.tile.zw)).mul(size).floor().dot(vec2(0.06711056, 0.00583715)).fract().mul(52.9829189).add(cloud.round.mul(0.618034)).fract();
+    const jitter = pixel.mul(size).floor().dot(vec2(0.06711056, 0.00583715)).fract().mul(52.9829189).add(cloud.round.mul(0.618034)).fract();
     const cosine = dir.dot(cloud.direction).toConst();
     const light = vec3(0).toVar(), left = float(1).toVar(), depth = float(0).toVar(), weight = float(0).toVar();
     const pale = (c: Node): Node => mix(vec3(luma(c)), c, cloud.color);
@@ -383,6 +388,11 @@ export class Sky {
   private readonly clouds: Pass; private readonly brush: THREE.RenderTarget;
   private maps: THREE.RenderTarget[]; private readonly mapA: Node; private readonly mapB: Node;
   private readonly plainPass: Pass; private readonly mirrorPasses: Pass[]; private readonly probe = target('Sky probe', PROBE, PROBE); private readonly probePass: Pass;
+  private readonly strip: THREE.RenderTarget;
+  private readonly region = new THREE.Box2(new THREE.Vector2(), new THREE.Vector2());
+  private readonly destination = new THREE.Vector2();
+  private refreshing = 0;
+  private scattering = false;
   private tile = 0; private started = [0, 0, 0]; private driftAt: THREE.Vector2[] = [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()];
   private readonly drift = new THREE.Vector2(); private readonly tint = new THREE.Vector3();
   private step = 0; private turn = 0; private reading = false; private hazeDrawn = -1; private readonly drawn = new THREE.Vector3();
@@ -402,6 +412,7 @@ export class Sky {
     this.clouds = cloudPass(shapes, quality.cloudSteps, quality.cloudSize);
     const size = quality.cloudSize;
     this.brush = target('Cloud tile', size / TILES, size / TILES);
+    this.strip = target('Cloud strip', size, size / TILES);
     this.maps = [0, 1, 2].map((i) => target(`Clouds ${i}`, size, size));
     this.mapA = texture(this.maps[0].texture); this.mapB = texture(this.maps[1].texture);
     /** `soft` moves the lookup by up to a texel and a half each frame. The antialiasing turns that into a blur. */
@@ -488,7 +499,7 @@ export class Sky {
       const level = color.dot(GREY), low = 1 - THREE.MathUtils.smoothstep(solar[1], 0.08, 0.3);
       color.lerp(this.tint.set(1.42, 0.92, 0.46).multiplyScalar(level), 0.72 * low).multiplyScalar(THREE.MathUtils.smoothstep(solar[1], 0.004, 0.045));
     }
-    if (!byDay) color.multiply(new THREE.Vector3(0.82, 0.92, 1.15));
+    if (!byDay) color.multiply(this.tint.set(0.82, 0.92, 1.15));
     // Under cloud most light still comes from above and from where the sun stands. Taking part of the sky's light as one soft key
     // gives people and trees the wide shadows that hold them to the ground. In steps, so that a blend does not redraw the city.
     this.cloudy = byDay && solar[1] > -0.02 ? Math.round((1 - weather.sun) * 2) / 2 : 0;
@@ -534,23 +545,63 @@ export class Sky {
   /** After a jump in time the old sky must not light the new clouds from below. */
   forget(): void { this.skyLux = this.sunLux * 0.15; this.skyColor.set(1, 1, 1).multiplyScalar(this.skyLux); }
 
-  /** Draws whatever is out of date, a little per frame. `all` finishes everything at once, `hurry` paints clouds fast because the light is changing. */
-  async draw(all = false, hurry = false): Promise<void> {
+  /** Only boot and offline previews may wait for the complete sky.
+   * A cut during play replaces the two cloud maps a row at a time. */
+  async draw(all = false, hurry = false, cut = false, slot?: LightSlot): Promise<void> {
     const { gpu } = this;
-    if (haze.value !== this.hazeDrawn && Math.abs(haze.value - this.hazeDrawn) > 0.02) {
-      this.hazeDrawn = haze.value;
-      this.thin.render(gpu, thinTarget); this.scatter.render(gpu, spreadTarget);
-      this.drawn.set(0, 0, 0);
+    if (cut || all) {
+      this.tile = 0;
+      this.refreshing = all ? 0 : 2;
+      this.step = this.turn = 0;
     }
-    if (this.drawn.distanceToSquared(environment.solarDirection.value) > 1e-7) {
-      this.drawn.copy(environment.solarDirection.value);
-      this.dome.render(gpu, domeTarget);
+    const fast = hurry || this.refreshing > 0;
+    // Refill both maps promptly after a cut and during a time glide.
+    if (all || fast) slot = undefined;
+    const idle = !all && !fast && ++this.turn % this.quality.skyEvery !== 0;
+    const step = idle || all ? -1 : this.step++ % 32;
+    // Plain sky, the eight mirror levels and the probe get separate
+    // even slots. Cloud tiles occupy the intervening frames. Keep all
+    // of these clocks advancing while the light is changing.
+    const plainDue = slot ? slot.plain : step === 0;
+    const mirrorDue = slot ? slot.mirror >= 0 : step > 0 && step <= LEVELS.length * 2 && step % 2 === 0;
+    const probeDue = slot ? slot.probe : step === 18;
+    const available = !idle && !plainDue && !mirrorDue && !probeDue;
+    // Reserve opportunities for the sky tables without letting a moving
+    // sun starve the clouds. On a time cut rebuild them first.
+    const atmosphere = slot ? slot.atmosphere : all || (available && (step % 4 === 1 || (step >= 20 && step % 2 === 0)));
+    let busy = false;
+    if (atmosphere) {
+      if ((all || !this.scattering) && Math.abs(haze.value - this.hazeDrawn) > 0.02) {
+        this.hazeDrawn = haze.value;
+        this.thin.render(gpu, thinTarget);
+        this.scattering = busy = true;
+      }
+      if ((all || !busy) && this.scattering) {
+        this.scatter.render(gpu, spreadTarget);
+        this.scattering = false;
+        this.drawn.set(0, 0, 0);
+        busy = true;
+      }
+      if ((all || !busy) && this.drawn.distanceToSquared(environment.solarDirection.value) > 1e-7) {
+        this.drawn.copy(environment.solarDirection.value);
+        this.dome.render(gpu, domeTarget);
+        busy = true;
+      }
     }
-    // Start over, or the first picture would keep a piece of the old sky, and its light would feed the next one.
-    if (all) this.tile = 0;
-    const idle = !all && !hurry && ++this.turn % this.quality.skyEvery !== 0;
-    const count = all ? TILES * TILES * 2 : idle ? 0 : hurry ? 4 : 1;
-    for (let i = 0; i < count; i++) this.drawCloudTile();
+    if (all && gpu.webgpu) {
+      for (let i = 0; i < 2; i++) {
+        this.driftAt[2].copy(this.drift); cloud.drift.value.copy(this.drift);
+        cloud.tile.value.set(0, 0, 1, 1);
+        this.clouds.render(gpu, this.maps[2]);
+        this.finishMap();
+      }
+    } else if (all) {
+      for (let i = 0; i < TILES * TILES * 2; i++) this.drawCloudTile();
+    } else if (slot) {
+      if (slot.clouds) this.drawCloudTile(2);
+    } else if (available && !busy && (fast || this.quality.cloudSize !== 1536 || step % 2 === 1)) {
+      this.drawCloudTile(this.refreshing ? TILES : hurry ? 4 : 1);
+    }
     const { shiftA, shiftB, blend } = cloud, height = (cloud.base.value + cloud.top.value) / 2;
     const [a, b] = [this.driftAt[0], this.driftAt[1]];
     shiftA.value.set(this.drift.x - a.x, this.drift.y - a.y).divideScalar(height);
@@ -566,22 +617,37 @@ export class Sky {
     }
     this.settle(0.06);
     if (idle) return;
-    const step = this.step++ % 32;
-    if (step === 0) this.plainPass.render(gpu, plain);
-    else if (step <= LEVELS.length) this.drawMirror(step - 1);
-    if (step === 12 && !this.reading && (this.gpu.webgpu || performance.now() - this.asked > 8000)) {
+    if (plainDue) this.plainPass.render(gpu, plain);
+    else if (mirrorDue) this.drawMirror(slot ? slot.mirror : step / 2 - 1);
+    if (probeDue && !this.reading && (this.gpu.webgpu || performance.now() - this.asked > 8000)) {
       // See post.ts: a reading is expensive on WebGL2, and the sky changes slowly.
       this.asked = performance.now(); this.probePass.render(gpu, this.probe); void this.readProbe(); }
   }
 
   private asked = -Infinity;
-  private drawCloudTile(): void {
+  private drawCloudTile(wanted = 1): void {
     const column = this.tile % TILES, row = Math.floor(this.tile / TILES), size = this.quality.cloudSize / TILES;
+    const count = this.gpu.webgpu ? Math.min(wanted, TILES * TILES - this.tile) : 1;
     if (this.tile === 0) { this.driftAt[2].copy(this.drift); cloud.drift.value.copy(this.drift); }
-    cloud.tile.value.set(column / TILES, row / TILES, 1 / TILES, 1 / TILES);
-    this.clouds.render(this.gpu, this.brush);
-    this.gpu.renderer.copyTextureToTexture(this.brush.texture, this.maps[2].texture, null, new THREE.Vector2(column * size, (this.gpu.webgpu ? row : TILES - 1 - row) * size));
-    if (++this.tile < TILES * TILES) return;
+    cloud.tile.value.set(column / TILES, row / TILES, count / TILES, 1 / TILES);
+    // One draw. Only a strip crossing a row boundary needs a second copy.
+    const target = count > 1 ? this.strip : this.brush;
+    this.clouds.render(this.gpu, target, count * size, size);
+    const first = Math.min(count, TILES - column);
+    this.region.min.set(0, 0);
+    this.region.max.set(first * size, size);
+    this.destination.set(column * size, (this.gpu.webgpu ? row : TILES - 1 - row) * size);
+    const map = this.maps[2].texture;
+    this.gpu.renderer.copyTextureToTexture(target.texture, map, count > 1 ? this.region : null, this.destination);
+    if (first < count) {
+      this.region.min.x = first * size; this.region.max.x = count * size;
+      this.gpu.renderer.copyTextureToTexture(target.texture, map, this.region, this.destination.set(0, (row + 1) * size));
+    }
+    this.tile += count;
+    if (this.tile === TILES * TILES) this.finishMap();
+  }
+  private finishMap(): void {
+    if (this.refreshing) this.refreshing--;
     this.tile = 0; cloud.round.value = (cloud.round.value + 1) % 64;
     this.maps = [this.maps[1], this.maps[2], this.maps[0]];
     this.driftAt = [this.driftAt[1], this.driftAt[2], this.driftAt[0]];

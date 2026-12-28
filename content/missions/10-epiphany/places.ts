@@ -42,6 +42,7 @@ export const gaps: Vec3[] = [[-235.7, -24.34, 694.77], [-133.25, -26.8, 679.35],
 const LEAN = 0.1465;
 const across = (x: number, z: number) => x - LEAN * (z - 647.2);
 const LINES = [-187.57, -177.43, -161.86, -152.06, -144.38, -136.5];
+export const saloonEdge = (side: 0 | 1, z: number) => LINES[side] + LEAN * (z - 647.2);
 export const bars = ['saloon', 'taproom', 'harvers', 'barfish', 'root'] as const;
 export type Bar = (typeof bars)[number];
 export const middle: Record<Bar, Vec3> = {
@@ -83,8 +84,8 @@ export const areas = {
   east: polygon([[-122, 762], [-94, 764], [-94, 786], [-126, 785]], -29.2, 4),
   /** The air between the saloon's roof and the dome. There is a way through it for as long as it lasts. */
   over: polygon([[-190, 654], [-172, 654], [-164, 728], [-194, 732]], -12, 8),
-  /** The saloon's roof around what is left of its sign. The big moment begins with them on it. */
-  platform: polygon([[-186.4, 651.5], [-177, 651.5], [-177, 662], [-186.4, 662]], -15.6, 2),
+  /** Count friends on the whole saloon roof when the star lights, including those beyond the sign. */
+  platform: polygon([[saloonEdge(0, 627), 627], [saloonEdge(1, 627), 627], [saloonEdge(1, 668), 668], [saloonEdge(0, 669), 669]], -15.6, 2),
   // ---- Places
   dock: mark(DOCK, 3), judge: mark(JUDGE, 3), steps: mark([-183.3, -25.17, 696], 6, 3), door: mark(NORTH_DOOR, 2.4),
   view: mark(VIEW, 2.5), hers: mark(HERS, 5, 2.4), dome: mark(DOME, 4), hall: mark([-179.9, -25.34, 718.1], 3),
@@ -96,12 +97,12 @@ export const areas = {
 } satisfies Record<string, Area>;
 
 export const ladders = [
-  { id: 'rear', foot: [-219.25, -23.59, 640] as Vec3, height: 8.39 },
-  { id: 'alley', foot: [-190.25, -24.25, 659.5] as Vec3, height: 9.71 },
+  { id: 'rear', foot: [-219.25, -23.59, 640] as Vec3, height: 8.39, face: 3.28 },
+  { id: 'alley', foot: [-190.25, -24.25, 659.5] as Vec3, height: 9.71, face: 1.71 },
   // The saloon's own, for whoever has to see to the mast. Right against the wall: whoever pushes on into the wall goes up.
-  { id: 'mast', foot: [-185.66, -24.27, 661.2] as Vec3, height: 8.6 },
+  { id: 'mast', foot: [-185.66, -24.27, 661.2] as Vec3, height: 8.6, face: 4.852, off: -0.06 },
   // Eleven coats, knotted, out of a window on the south side. Somebody left by it last night. See life.ts.
-  { id: 'coats', foot: [-188.5, -26.5, 737.9] as Vec3, height: 6.5 },
+  { id: 'coats', foot: [-188.5, -26.5, 737.9] as Vec3, height: 6.5, face: 0.14 },
 ];
 
 // ---- Those who stay: forty in ranks on the west lawn, and ten groups of six between the stalls and along the street
@@ -138,7 +139,7 @@ const west = (d: number, y: number): Vec3 => [-169.95 + 0.137 * d, y, 717.3 + 0.
 export const DOOR: Vec3 = west(0.72, -24.2);
 export const BOARDS: Vec3 = [-166.1, -24.1, 723.35];
 /** Where one stands to open it. */
-export const SILL: Vec3 = [-170.9, -25.34, 718.1];
+export const SILL: Vec3 = [-171.35, -25.34, 717.1];
 export const structures: CompiledBuilding[] = [{
   id: 130010, name: 'Waiting room', hero: false, enterable: false, min: [-171, -25.4, 716.5], max: [-164.5, -21.2, 724.5],
   panels: [

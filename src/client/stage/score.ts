@@ -32,6 +32,8 @@ export type Model =
   | 'dust'
   /** A torn cable or steel on stone: sparks fly from there for as long as it is asked for. `size` 1 is a cable as thick as a thumb (sift.ts). */
   | 'sparks'
+  /** Nothing one sees: as long as it is asked for, explosions light their surroundings only `size` times as much, 0 to 1. */
+  | 'glare'
   | 'sedan'
   | 'spring'
   | 'torchFire'
@@ -39,11 +41,29 @@ export type Model =
   | 'fume'
   | 'spume'
   | 'silt'
+  /** The wave of mission 7, what flies off it, and a jet out of a dam (flood.ts). */
   | 'bore'
+  | 'crest'
+  | 'gush'
+  /** The lake where it runs up a floor: foam on the water, 21.8 m wide, its front towards +z. `height` is how fresh it is, 1 to 0. */
+  | 'surge'
+  /** The hem of foam round the bandstand of the ballroom once the lake stands there. Origin on the water. */
+  | 'foamRing'
+  | 'poolWake'
+  /** Daylight that stands in a hall under a hole in its roof, with dust in it: origin in the hole, it goes down, `size` 1 is 3.4 m. */
+  | 'dayShaft'
+  /** Where water stands in a room: a wet, dark band on the walls above it and a ragged edge of foam along them. Origin on the water. For a room of 22 by 9.8 m. */
+  | 'wetWalls'
+  | 'rainGlass' | 'rainEdge' | 'rainSill'
+  /** The roof of the ballroom for the renderer's map of roofs, and the part of it that falls in. Never seen. */
+  | 'roofMap'
+  | 'lidMap'
   | 'lakeSeam';
 export type Mark = string | Vec3;
 export interface Note {
   key: string;
+  /** Same actor after the simulation hands control back to the stage. */
+  actorKey?: string;
   model: Model;
   position: Vec3;
   yaw: number;
@@ -54,7 +74,17 @@ export interface Note {
   role?: string;
   pose?: Pose;
   ground?: boolean;
+  /** Index in the toll queue, shared by the body and its hazard lights. */
+  queueCar?: number;
+  /** Heavy prop this belongs to, visible to the player pulling it. */
+  pulled?: string;
   carrier?: number;
+  /** Vehicle whose side this actor is climbing over while getting out. */
+  dismount?: number;
+  /** Long and thin: the carrier has it under the side straps of the pack, upright, instead of on the shoulder. */
+  slung?: boolean;
+  /** Not on the shoulder of `carrier`: he lies over it in the water, with both arms. */
+  hugged?: true;
   fall?: number;
   leftHand?: Vec3;
   rightHand?: Vec3;
@@ -64,6 +94,10 @@ export interface Note {
   /** A light that shines one way only: where to, and half its opening in radians. */
   dir?: Vec3;
   angle?: number;
+  /** Not drawn when it comes nearer to the lens than this: what the river carries may shoot past it, and never fills it. */
+  clear?: number;
+  /** false: this lamp never gets one of the few shadow maps. */
+  shadow?: boolean;
   /** Seen from this many metres away instead of the usual 76. */
   far?: number;
   /** What a death or a bang does to this person, see shock.ts: 'eyes' moves only the head, 'still' nothing. */
@@ -112,13 +146,14 @@ function anchor(triggers: NonNullable<Mission['objectives'][number]['triggers']>
 /** Only observed signals are latched. At a join we can also restore the
  * current start actions, phase and unconditional time triggers with a clock. */
 export class Timeline {
-  readonly cues = new Map<string, number>();
+  cues = new Map<string, number>();
   private objective = '';
   private since = 0;
   private joining = false;
   private last = -1;
   reset() {
-    this.cues.clear();
+    // Crowd and actor paths belong to this map. Online a restore advances the room clock.
+    this.cues = new Map();
     this.objective = '';
     this.last = -1;
   }
@@ -181,11 +216,20 @@ export class Timeline {
 }
 export class Frame {
   notes: Note[] = [];
+  /** The drawn weapon, after the player, recoil and weapon switch have posed it. */
+  weapon?: (id: number) => import('three/webgpu').Object3D | undefined;
+  /** Direction from the posed glass to the walk or the crosshair. */
+  beam?: (player: Snapshot['players'][number], glass: Vec3) => Vec3;
   courtHeight?: number;
   cargo?: Snapshot['vehicles'][number];
+  /** A passenger is using this door in this picture. */
+  holdDoor?: (id: number, door: string) => void;
   sets: Snapshot['heroSets'];
   /** How bright each of the great lamps of a hall still is, 0 to 1, for a mission that breaks them. */
   house?: number[];
+  /** Where the lens stands on this screen. */
+  eye?: Vec3;
+  low = false;
   /** For a scene that needs its people where they are: the same as on a note, for everybody, in this picture only. shock.ts */
   nerve?: Note['nerve'];
   shown(slug: string, name: string, fallback = true) {

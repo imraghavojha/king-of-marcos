@@ -1,0 +1,2 @@
+60
+node tools/cloud/head.mjs || exit 75; npm run -s lab -- contact 03 --seeds 3 --crews 4\,4\,4 --minutes 25 

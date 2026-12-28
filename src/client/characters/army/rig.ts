@@ -1,3 +1,4 @@
+import { board } from './board.ts';
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import type { Man } from './march.ts';
 import { rigLegs } from '../motion/army.ts';
@@ -64,33 +65,41 @@ export class Rig {
     const { a, b, u, v, q, p, rest, rot, pos } = this,
       t = m.blend * m.blend * (3 - 2 * m.blend),
       h = m.outfit.look.height,
-      tread = m.tread?.on ? m.tread : undefined;
+      tread = m.alive && m.tread?.on ? m.tread : undefined;
     const ready = m.recovery ?? (m.anim === 4 ? m.wall : m.ready);
     a.set(m.body, m.cycle);
     b.set(m.old, m.oldCycle);
-    u.set(m.arms, m.offset + time / m.arms.seconds);
-    v.set(ready, m.recovery ? m.recoveryPhase : m.offset + time / ready.seconds);
-    const overlay = (m.body.layer === 'body' ? t : 0) + (m.old.layer === 'body' ? 1 - t : 0);
+    const first = m.cover && m.coverFromReady ? ready : m.arms, secondArm = m.cover ?? ready, r = m.nearby;
+    u.set(first, m.offset + time / first.seconds);
+    v.set(secondArm, m.recovery ? m.recoveryPhase : m.offset + time / secondArm.seconds);
+    const overlay = Math.max(m.coverWeight, (m.body.layer === 'body' ? t : 0) + (m.old.layer === 'body' ? 1 - t : 0));
     a.hips(root, pos)
       .lerp(b.hips(second, pos), 1 - t)
       .add(rest[0]);
+    if (!m.alive && m.dying && m.dying.age > 0) {
+      root.x = rest[0].x + (root.x - rest[0].x) * (1 - t);
+      root.z = rest[0].z + (root.z - rest[0].z) * (1 - t);
+    }
     const seat = m.alive ? m.staging : 0,
       seated = seat === 1 || seat === 2 || seat === 6;
     if (seated) root.copy(rest[0]).y -= 0.46;
     if (seat === 10) root.copy(rest[0]).y -= 0.782;
+    if (r && !seated) root.y -= r.drop;
     for (let i = 0; i < BONES; i++) {
       const parent = this.parents[i];
       a.joint(local, rot, i);
       if (t < 1) local.slerp(b.joint(other, rot, i), 1 - t);
       if (overlay && ((i >= 6 && i <= 19) || i === 30 || i === 31)) {
-        u.joint(arm, rot, i).slerp(v.joint(other, rot, i), m.armMix);
+        u.joint(arm, rot, i).slerp(v.joint(other, rot, i), m.cover ? m.coverWeight / overlay : m.armMix);
         local.slerp(arm, overlay);
       }
-      if (i === 4 || i === 5) local.multiply(other.setFromAxisAngle(up, m.gaze * 0.4)).multiply(other.setFromAxisAngle(x, m.pitch * 0.4));
+      if (i === 4 || i === 5) local.multiply(other.setFromAxisAngle(up, (m.gaze + (r?.away ?? 0)) * 0.4)).multiply(other.setFromAxisAngle(x, (m.pitch - (r?.nod ?? 0)) * 0.4));
       if (i >= 1 && i <= 3)
         local
           .premultiply(other.setFromAxisAngle(z, (-(tread ? tread.right : m.turn) - m.side * m.flinch) / 3))
           .premultiply(other.setFromAxisAngle(x, (m.outfit.look.posture * 0.065 - (tread ? tread.forward : 0) + m.push * m.flinch) / 3));
+      if (r && i >= 1 && i <= 3) local.premultiply(other.setFromAxisAngle(up, r.turn / 3))
+        .premultiply(other.setFromAxisAngle(x, -r.tip / 3)).premultiply(other.setFromAxisAngle(z, r.roll / 3));
       if (tread && i >= 1 && i <= 3) local.premultiply(other.setFromAxisAngle(up, tread.twist / 3));
       if (i === 5) local.premultiply(other.setFromAxisAngle(x, m.recoil.head));
       if (i === 3) local.premultiply(other.setFromAxisAngle(up, m.squeeze + m.recoil.shoulder));
@@ -113,7 +122,29 @@ export class Rig {
         q[i].multiplyQuaternions(q[parent], local);
       }
     }
-    if (tread) rigLegs(p, q, rest, tread, m.position[0] + m.seatX + m.staggerX, m.position[1] + m.seatY, m.position[2] + m.seatZ + m.staggerZ, h);
+    if (!m.alive && m.bed && !m.dying?.splash) {
+      restKnee(p, q, 21, m.position[1] + 0.035 * h);
+      restKnee(p, q, 25, m.position[1] + 0.035 * h);
+      const w = settle(m), bed = m.bed;
+      const turn = other.setFromUnitVectors(up, temp.set(-bed.dx * w, 1, -bed.dz * w).normalize());
+      const origin = second.fromArray(m.position);
+      for (let i = 0; i < BONES; i++) {
+        p[i].sub(origin);
+        if (i < 28) p[i].y = Math.max(0.035 * h, p[i].y);
+        p[i].applyQuaternion(turn).add(origin);
+        p[i].y += w * bed.lift;
+        q[i].premultiply(turn);
+      }
+      if (m.dropped) for (let i = 0; i < 2; i++) {
+        const k = m.dropped[i];
+        if (!Number.isFinite(k.x)) continue;
+        const t = Math.min(1, m.dying ? m.dying.age / (i ? 0.72 : 0.93) : m.elapsed * 1.8);
+        p[30 + i].lerp(temp.set(k.x, k.y + k.lift + k.height, k.z), m.dying ? t : t * t);
+        q[30 + i].slerp(k.rotation, t);
+      }
+    }
+    if (m.boarding) board(this, m);
+    else if (tread) rigLegs(p, q, rest, tread, m.position[0] + m.seatX + m.staggerX, m.position[1] + m.seatY, m.position[2] + m.seatZ + m.staggerZ, h);
   }
 }
 
@@ -124,5 +155,58 @@ export function bone(out: Float32Array, o: number, q: Quaternion, p: Vector3, r:
     out[o + 1] = e[i + 4] * h;
     out[o + 2] = e[i + 8] * h;
     out[o + 3] = p.getComponent(i) - out[o] * r.x - out[o + 1] * r.y - out[o + 2] * r.z;
+  }
+}
+
+const line = new Vector3(), centre = new Vector3(), side = new Vector3(), knee = new Vector3();
+// Mirror restKnee in the compute shader for WebGL and CPU contacts.
+function restKnee(p: Vector3[], q: Quaternion[], i: number, floor: number) {
+  const h = p[i - 1], k = p[i], a = p[i + 1];
+  if (k.y >= floor) return;
+  line.subVectors(a, h).normalize();
+  centre.copy(h).addScaledVector(line, temp.subVectors(k, h).dot(line));
+  const s = side.crossVectors(line, up).length();
+  if (s < 0.001) return;
+  const r = k.distanceTo(centre), y = Math.max(-r, Math.min(r, (floor - centre.y) / s));
+  const d = (temp.subVectors(k, centre).dot(side) >= 0 ? 1 : -1) * Math.sqrt(Math.max(0, r * r - y * y));
+  knee.copy(centre).addScaledVector(side, d / s).addScaledVector(temp.crossVectors(side, line), y / s);
+  q[i - 1].premultiply(other.setFromUnitVectors(temp.subVectors(k, h).normalize(), second.subVectors(knee, h).normalize()));
+  q[i].premultiply(other.setFromUnitVectors(temp.subVectors(a, k).normalize(), second.subVectors(a, knee).normalize()));
+  k.copy(knee);
+}
+
+export function settle(m: Man) {
+  const t = Math.max(0, Math.min(1, (m.cycle - 0.23) * 2));
+  return t * t * (3 - 2 * t);
+}
+
+// End points of a death clip, shared by all the men who play it. The
+// ballistic root already travelled, so only an unprepared clip keeps X/Z.
+const ends = new WeakMap<Clip, Vector3[]>();
+const last = new Sample(), points = vectors(), rotations = quaternions();
+const endpoint = new Vector3(), yaw = new Quaternion();
+export function supportEnds(data: MotionData, m: Man, world: import('../../core/context.ts').WorldQuery) {
+  const bed = m.bed!, clip = m.body;
+  let at = ends.get(clip);
+  if (!at) {
+    const rig = data.skeletons[0], f = data.frames;
+    const raw = new Int16Array(f.buffer, f.byteOffset, f.length * 2);
+    last.set(clip, 1);
+    last.hips(points[0], new Float32Array(f.buffer, f.byteOffset, f.length));
+    last.joint(rotations[0], raw, 0);
+    for (let i = 1; i < 28; i++) {
+      const p = rig.parents[i];
+      last.joint(rotations[i], raw, i).premultiply(rotations[p]);
+      points[i].fromArray(rig.rest, i * 3).sub(endpoint.fromArray(rig.rest, p * 3)).applyQuaternion(rotations[p]).add(points[p]);
+    }
+    ends.set(clip, at = [0, 5, 23, 27].map(i => points[i].clone()));
+  }
+  yaw.setFromAxisAngle(up, m.yaw).premultiply(bed.turn);
+  for (const p of at) {
+    endpoint.copy(p);
+    if (m.dying) endpoint.sub(at[0]);
+    endpoint.y = 0;
+    endpoint.multiplyScalar(m.outfit.look.height).applyQuaternion(yaw);
+    bed.support(world, endpoint.x, endpoint.z);
   }
 }

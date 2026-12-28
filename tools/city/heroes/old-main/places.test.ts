@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync, readdirSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { areas, CLASS, corridorStarts, ladders } from '../../../../content/missions/16-first-day/places.ts';
+import { areas, CLASS, corridorStarts, ladders, RIDGE, structures } from '../../../../content/missions/16-first-day/places.ts';
 import { INDEX_PATH, cutGround } from '../../../../src/shared/city-load.ts';
 import { GROUND_PATH, loadHeight } from '../../../../src/shared/height.ts';
 import type { Vec3 } from '../../../../src/shared/types.ts';
@@ -64,8 +64,10 @@ const house = (...without: string[]) => {
   w.revision++;
   return w;
 };
+/** `crack` has moved out onto the staging along the ridge (the bearers walk there, CROSSING), and that belongs to the mission and not to the house: there the house is 0.8 m lower. Its height in stands.json is that of the staging, 23.22. */
+const staging = new World(structures.filter((b) => b.id === RIDGE), ground);
 const stands = (w: World) => Object.fromEntries(Object.entries(spots).map(([name, [x, y, z]]) => {
-  const floor = w.groundHeight(x, z, y + 0.6);
+  const floor = Math.max(w.groundHeight(x, z, y + 0.6), name === 'crack' ? staging.groundHeight(x, z, y + 0.6) : -Infinity);
   return [name, [Math.round(floor * 100) / 100, w.blocked(x, floor, z, 0.33, 1.74) ? 0 : 1]];
 }));
 

@@ -4,14 +4,13 @@ import { anim, unit } from '../../../src/sim/state.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, clearance, floorOf, inTower, spot, TO } from './places.ts';
+import { areas, clearance, floorOf, inTower, moves, spot } from './places.ts';
 import { COLUMNS, near, stay, turn, unaware } from './life.ts';
 import { lines } from './lines.ts';
 import { calm } from './voice.ts';
 import { freeze, run } from './people.ts';
 import { living, standing, warned } from './tower.ts';
 import { bridge, keep, through } from './bridge.ts';
-import { taken } from './cloth.ts';
 
 // Three, two and three again. The saws on two are under their own hospital, and nobody has told them. Whoever stops them, quietly or
 // not, is asked to carry the last man out, over a bridge full of crossbows that nobody lifts. The way out is the way up.
@@ -64,9 +63,13 @@ export function fetch(c: C) {
     const h = c.person(person);
     if (!h || fetched(c, k)) return;
     if (h.mode === 'carry' && mark(c, 'ward/lifted')) c.act({ signal: 'ward/lifted' });
-    if (near(BEDS[k], inTower(h.position[0], h.position[2])) > 3.2 || Math.abs(h.position[1] - spot(3, 0, 0)[1]) > 2) return;
-    if (h.mode === 'carry') c.act({ person, mode: 'drop' });
-    h.position = spot(3, ...BEDS[k], 0.02);
+    if (since(c, 'ward/down/' + k) < 0) {
+      if (near(BEDS[k], inTower(h.position[0], h.position[2])) > (h.mode === 'carry' ? 2.4 : 3.2) || Math.abs(h.position[1] - spot(3, 0, 0)[1]) > 2) return;
+      if (h.mode === 'carry') c.act({ person, mode: 'drop' });
+      mark(c, 'ward/down/' + k);
+    }
+    // From the shoulders down onto it.
+    if (!moves(h, spot(3, ...BEDS[k], 0.02))) return;
     // Nobody lifts him again: for the engine somebody has him already.
     h.mode = 'drag';
     mark(c, 'ward/bed/' + k);
@@ -121,7 +124,7 @@ export function alone(c: C) {
   const beds = g.s.army.groups.indexOf('wounded');
   for (let i = 0; i < v.count; i++) if (g.s.army.hp[i] > 0 && !v.pose[i] && !v.engine[i] && g.s.army.group[i] !== beds) {
     const [x, y] = inTower(v.x[i], v.z[i]);
-    if (Math.abs(x + 3) < 15 && Math.abs(y + 2) < 15 && v.y[i] > areas.surgeon.center[1] - 1 && !c.looks([v.x[i], v.y[i] + 1.4, v.z[i]], 30)) c.retire(v.id[i]);
+    if (Math.abs(x + 3) < 15 && Math.abs(y + 2) < 15 && v.y[i] > areas.surgeon.center[1] - 1 && !c.sees([v.x[i], v.y[i], v.z[i]], 40)) c.retire(v.id[i]);
   }
 }
 
@@ -190,7 +193,6 @@ export function archive(c: C) {
   const n = c.counters, down = here(c, 2);
   if (down.length && c.id !== 'lift' && mark(c, 'two/seen')) {
     c.act({ signal: 'two/saws' });
-    for (const s of [-1, 1]) c.act({ spawn: { unit: 'engineer', at: windlass(taken(c, 'front'), 1.4 * s), group: 'windlass', fixed: true, pose: 'work', yaw: TO.back } });
     c.act({ weaponsLowered: false });
   }
   if (!down.length || c.tick % 30 === 0) posts(c);
@@ -256,7 +258,7 @@ export function empties(c: C) {
   if (doc < 0) return;
   mark(c, 'ward/pact');
   c.act({ signal: 'ward/empty' });
-  unaware(c, 'wounded', (i) => { if (i !== doc) c.retire(v.id[i]); });
+  unaware(c, 'wounded', (i) => { if (i !== doc) c.retire(v.id[i], true); });
   [v.x[doc], v.y[doc], v.z[doc]] = spot(3, COT[0] + 1.3, COT[1] + 0.4);
   // Gone with the others. The engine would still let somebody lift them, so they are no longer wounded either.
   for (const person of lies(c)) {
@@ -280,16 +282,29 @@ export function truce(c: C) {
 }
 /** The bridge sees who is coming and what he has on his back. */
 export function bearers(c: C) {
+  // His sister keeps the van at the litter. Otherwise one friend can
+  // drive off and the wounded man boards it from across the valley.
+  if (c.id !== 'drive' && c.id !== 'out' && since(c, 'ward/shot') < 0 && since(c, 'pact/broken') < 0) {
+    const van = c.vehicle('van');
+    if (van) c.counters['shut/' + van.id] = c.tick + 1;
+  }
   if (since(c, 'ward/pact') < 0) return keep(c);
   const g = host(c), a = g.s.army, v = a.view, h = c.person('last');
-  if (h?.mode === 'carry' && mark(c, 'last/up')) c.act({ signal: 'last/up' });
+  if (h?.mode === 'carry') {
+    if (mark(c, 'last/up')) c.act({ signal: 'last/up' });
+    // His sister is waiting at the van. Follow the carrier across the bridge,
+    // even when the nearest friend stays in the ward or the litter changes hands.
+    const guard = c.person('guard');
+    if (guard && since(c, 'guard/follows') >= 0 && h.player !== undefined && guard.player !== h.player)
+      c.act({ person: 'guard', mode: 'follow', player: h.player });
+  }
   if (h && !carried(c) && since(c, 'last/up') >= 0 && Math.hypot(h.position[0] - areas.litter.center[0], h.position[2] - areas.litter.center[2]) < 4.4) {
     if (h.mode === 'carry') c.act({ person: 'last', mode: 'drop' });
-    h.position = [...areas.litter.center];
-    h.position[1] += 0.3;
     mark(c, 'last/home');
     c.act({ signal: 'last/home' });
   }
+  // Over the edge of the boot and in, and not there all at once.
+  if (h && carried(c) && c.id !== 'drive' && h.mode !== 'carry' && Math.hypot(h.position[0] - areas.litter.center[0], h.position[2] - areas.litter.center[2]) < 6) moves(h, [areas.litter.center[0], areas.litter.center[1] + 0.3, areas.litter.center[2]]);
   // Somebody has raised a gun. Then it was a war after all.
   if (!g.s.weaponsLowered && since(c, 'ward/pact') > 0.2 && mark(c, 'pact/broken')) {
     c.act({ signal: 'pact/broken' });

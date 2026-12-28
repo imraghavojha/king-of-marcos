@@ -79,3 +79,12 @@ test('twice the same', () => {
   const once = () => play([wide(0.4, 0, 1.2)], [0, 1, 2].map((k) => ({ w: STRAIGHT, opt: { pace: 11.5, side: k * 1.7, from: k * 3 } })), 120).path.join();
   assert.equal(once(), once());
 });
+
+test('a car that touches a rider before the first or behind the last place of his way does not throw him back onto it', () => {
+  for (const back of [true, false]) {
+    const touch = (g: Game, t: number) => { if (t > 30 && t % 10 === 0) { const v = g.s.army.view; v.x[0] += 0.12; g.s.counters['horse/shift/' + v.id[0]] = g.s.time; } };
+    const w = way([[0, 20], [0, -20]], [100, 140]), r = play([], [{ w, opt: { pace: 11.5, back, from: back ? 108 : 132 } }], 75, touch);
+    assert.ok(back ? r.s[0] < 85 : r.s[0] > 140, `he is at ${r.s[0]} m`);
+    assert.ok(r.step < 0.6, `${r.step} m in a tick`);
+  }
+});

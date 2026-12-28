@@ -1,6 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { Button } from '../../../src/shared/types.ts';
+import { handling } from '../../../src/shared/vehicle.ts';
 import { wound } from '../../../src/sim/combat.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
@@ -72,11 +73,28 @@ export function wedged(c: C) {
   for (const v of g.s.vehicles) {
     const key = 'wedge/' + v.id, driver = v.occupants[0], frame = driver === undefined ? undefined : g.s.kit[g.s.players.findIndex((p) => p.id === driver)]?.frame;
     if (!frame || !v.health || v.held !== undefined || v.route || c.big || n.towing === v.id) { if (n[key + 'at'] !== undefined) for (const k of ['at', 'x', 'z', 'gas', 'go', 'way']) delete n[key + k]; continue; }
-    const [x, y, z] = v.position;
+    const [x, y, z] = v.position, trees = g.world.trees;
+    // The front wing can move into a trunk even as the centre moves away.
+    // Compare clearance to each touched side or corner, including from inside.
+    const into = (X: number, Z: number) => {
+      if (!trees) return false;
+      const { length, width } = handling[v.kind], dx = -Math.sin(v.yaw), dz = -Math.cos(v.yaw);
+      const clearance = (u: number, w: number) => {
+        const end = Math.abs(u * dx + w * dz) - length, side = Math.abs(w * dx - u * dz) - width;
+        return end > 0 && side > 0 ? Math.hypot(end, side) : Math.max(end, side);
+      };
+      let deeper = false;
+      trees.touching(X, y, Z, dx, dz, length, width, (i) => {
+        const a = trees.data[i * 6], b = trees.data[i * 6 + 2];
+        if (clearance(a - X, b - Z) < clearance(a - x, b - z)) deeper = true;
+      });
+      return deeper;
+    };
     if (n[key + 'go'] > c.tick) {
-      const way = (n[key + 'way'] * Math.PI) / 8;
-      v.position[0] += Math.cos(way) * 0.05;
-      v.position[2] += Math.sin(way) * 0.05;
+      const way = (n[key + 'way'] * Math.PI) / 8, X = x + Math.cos(way) * 0.05, Z = z + Math.sin(way) * 0.05;
+      if (into(X, Z)) { n[key + 'go'] = 0; continue; }
+      v.position[0] = X;
+      v.position[2] = Z;
       continue;
     }
     if (n[key + 'at'] === undefined || Math.hypot(x - n[key + 'x'], z - n[key + 'z']) > 7) { n[key + 'at'] = c.tick; n[key + 'x'] = x; n[key + 'z'] = z; n[key + 'gas'] = 0; continue; }
@@ -89,7 +107,7 @@ export function wedged(c: C) {
         let far = 0;
         for (let d = 1; d <= 6; d += 0.5) {
           const X = x + Math.cos((k * Math.PI) / 8) * d, Z = z + Math.sin((k * Math.PI) / 8) * d, h = g.world.groundHeight(X, Z, y + 0.6);
-          if (Math.abs(h - y) > 0.5 || g.world.blocked(X, h + 0.1, Z, 1, 1.3, true)) break;
+          if (Math.abs(h - y) > 0.5 || g.world.blocked(X, h + 0.1, Z, 1, 1.3, true) || into(X, Z)) break;
           far = d;
         }
         if (far > most + 0.1) { most = far; n[key + 'way'] = k; }
@@ -141,7 +159,7 @@ function jams(c: C) {
   c.act(lines.jams);
 }
 /** From the burger place to beside the free end of the chain. */
-const BRING: Vec3[] = [[2446, -30, -394.5], [2484, -30.9, -401], [2514, -31.1, -405.6]];
+const BRING: Vec3[] = [[2446, -30, -394.5], [2484, -30.9, -401], [2514, -31.1, HOOK[2]]];
 const PULLS = (v: { kind: string; health: number }) => v.health > 0 && (v.kind === 'pickup' || v.kind === 'suburban');
 /** They have come to the gate in something that cannot pull, or on foot, and the big car stands at the burger place. Whose it is brings it. */
 function brings(c: C) {
@@ -150,13 +168,16 @@ function brings(c: C) {
   if (v.occupants.length || g.s.vehicles.some((w) => PULLS(w) && (w.occupants.length || flat(w.position, HOOK) < 9))) { if (n.brings !== undefined) { n.brought = c.tick; delete v.route; } return; }
   if (mark(c, 'brings')) { n['brings/leg'] = 0; c.act({ signal: 'gate/brings' }); c.act(lines.waltBrings); }
   // Whatever they came in stands in the lane, so he pulls up beside it.
-  const free = [-405.4, -416.6].find((z) => g.s.vehicles.every((w) => w === v || Math.hypot(w.position[0] - 2535, w.position[2] - z) > 4.2)) ?? -405.4, way = [...BRING, [2535, -31.2, free] as Vec3], k = n['brings/leg'];
+  // Both stopping places must stay within chain reach, including when
+  // he stops short of the marker. The other side of the piers is too far.
+  const x = HOOK[0] - 4.4, free = [HOOK[2], HOOK[2] - 3.2].find((z) => g.s.vehicles.every((w) => w === v || Math.hypot(w.position[0] - x, w.position[2] - z) > 4.2)) ?? HOOK[2] - 3.2;
+  const way = [...BRING, [x, HOOK[1], free] as Vec3], k = n['brings/leg'];
   if (flat(v.position, way[k]) < (k === way.length - 1 ? 2.6 : 7)) { if (k < way.length - 1) n['brings/leg'] = k + 1; else { delete v.route; v.speed = 0; n.brought = c.tick; return; } }
   v.route = [way[n['brings/leg']]];
   v.waypoint = 0;
   v.cruise = n['brings/leg'] === way.length - 1 ? 5 : 11;
   // Something lies in the way for good: he is there all the same, as the others are helped along behind them.
-  if (since(c, 'brings') > 40) { v.position = [2535, g.world.groundHeight(2535, free, -30), free]; delete v.route; v.speed = 0; n.brought = c.tick; }
+  if (since(c, 'brings') > 40) { v.position = [x, g.world.groundHeight(x, free, -30), free]; delete v.route; v.speed = 0; n.brought = c.tick; }
 }
 export function gate(c: C) {
   if (open(c)) return;
@@ -203,6 +224,8 @@ export function gate(c: C) {
     c.act({ signal: 'chain/off' });
     return;
   }
+  // Whoever has looked under the hood has done it, whether it pulls just then or not. Or the marker stays there, all four stand round the truck, and it cannot drive off.
+  if (counters.steam !== undefined && counters.cooled === undefined) boils(c, v.id);
   // Nobody at the wheel? Somebody who has sat in that burger place for two days will do it, but he leaves it to them first. Not once he has sat there already, or has hung it on himself.
   if (!v.occupants.length && !v.runaway && since(c, 'hooked') > (counters['said/walt'] === undefined && counters['said/waltHooked'] === undefined ? DRIVES : 5) && !v.route) {
     v.route = [[2466, -30.6, -411]];
@@ -301,7 +324,53 @@ export function noRiders(c: C) {
   const g = host(c), a = g.s.army, v = a.view;
   for (let i = 0; i < v.count; i++) if (v.unit[i] === unit.cavalry && a.hp[i] > 0 && !v.pose[i]) { if (hidden(g, v.x[i], v.y[i], v.z[i])) c.retire(v.id[i]); else pose(g, i, 'flee'); }
 }
+/** A car somebody has left in the road, up to thirteen metres ahead, and the place beside it where one gets past, if there is one. */
+function leftThere(c: C, v: { id: number; position: Vec3; yaw: number }): { far: number; round?: Vec3 } | undefined {
+  const g = host(c), rx = Math.cos(v.yaw), rz = -Math.sin(v.yaw), fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw);
+  let found: { far: number; round?: Vec3 } | undefined;
+  for (const o of g.s.vehicles) {
+    const dx = o.position[0] - v.position[0], dz = o.position[2] - v.position[2], far = dx * fx + dz * fz, side = dx * rx + dz * rz;
+    if (o.id === v.id || o.kind === 'horse' || far <= 0 || far > 13 || far >= (found?.far ?? 99) || Math.abs(side) > 1.9 || Math.abs(o.position[1] - v.position[1]) > 2) continue;
+    const round = [side > 0 ? -1 : 1, side > 0 ? 1 : -1].map((s): Vec3 => {
+      const at: Vec3 = [o.position[0] + rx * s * 3, o.position[1], o.position[2] + rz * s * 3];
+      at[1] = g.world.groundHeight(at[0], at[2], at[1] + 1);
+      return at;
+    }).find((at) => Math.abs(at[1] - o.position[1]) < 0.7 && [-2.2, 0, 2.2].every((k) => !g.world.blocked(at[0] + fx * k, at[1], at[2] + fz * k, 1.05, 1.4)) && !g.s.vehicles.some((q) => q !== o && q.id !== v.id && Math.hypot(q.position[0] - at[0], q.position[2] - at[2]) < 3));
+    found = { far, round };
+  }
+  return found;
+}
+/** Another car stands there already. */
+const taken = (c: C, v: { id: number }, at: Vec3) => host(c).s.vehicles.some((o) => o.id !== v.id && flat(o.position, at) < 5 && Math.abs(o.position[1] - at[1]) < 2);
+/** Recover an unattended car only beyond both ends of the stretch that
+ * anyone in the crew has just travelled. A turn of the head changes nothing. */
+export function clearRoad(c: C, from: Vec3, to: Vec3) {
+  const { trail } = host(c).s.acts;
+  const away = (p: Vec3) => flat(p, from) > 90 && flat(p, to) > 90;
+  return c.players.every(p => away(p.position) && (trail?.[p.id] ?? []).every(away));
+}
+/** Seconds the ones at the motel wait for a car that comes no nearer, and then for its people, who run the rest. */
+const PATIENCE = 20, RUN = 8;
+/**
+ * The last scene waits for both cars. One of them could stand for ever: still dead in the gate, wedged behind something, or with somebody at its wheel who looked at the rain
+ * while the other three stood in the yard. As soon as anybody is there, a car that comes no nearer is left, and its people run.
+ */
+function comesOn(c: C) {
+  if (c.id !== 'motel') return;
+  const n = c.counters, there = !!c.near('court', 24);
+  for (const id of CARS) {
+    if (n['home/' + id] !== undefined) continue;
+    if (n['left/' + id] !== undefined) { if (since(c, 'left/' + id) > RUN) n['home/' + id] = c.tick; continue; }
+    const v = c.vehicle(id), far = v ? Math.round(flat(v.position, areas.court.center)) : 0;
+    if (!there || n['near/' + id] === undefined || far < n['near/' + id] - 2) { n['near/' + id] = far; n['nearer/' + id] = c.tick; }
+    else if (since(c, 'nearer/' + id) > PATIENCE && mark(c, 'left/' + id)) {
+      c.act({ signal: 'convoy/afoot' });
+      if (mark(c, 'said/lost')) c.act(lines.lost);
+    }
+  }
+}
 export function convoy(c: C) {
+  comesOn(c);
   if (!open(c) || !ready(c)) return;
   const g = host(c),
     { counters } = c;
@@ -324,6 +393,8 @@ export function convoy(c: C) {
     }
     // It has died in the gate, and moves as fast as somebody pushes it.
     if (k === 0 && stalled(c)) { counters['stuck/' + id] = c.tick; continue; }
+    // The one behind it is held as well. It has not been stuck all that time: let go, both were put on the same place of the road.
+    if (v.held !== undefined) { counters['stuck/' + id] = c.tick; continue; }
     if (!v.health) {
       // They run what is left of it.
       if (mark(c, 'afoot/' + id)) {
@@ -342,14 +413,31 @@ export function convoy(c: C) {
       if (flat(v.position, areas.court.center) < 16) counters[home] = c.tick;
       continue;
     }
+    // The engine has caught but the helpers are still climbing back in.
+    // A player at the wheel has already taken over above.
+    if (k === 0 && c.id === 'stall' && counters['stall/over'] !== undefined &&
+        (counters['stall/all'] !== undefined || counters['said/waltPushes'] !== undefined)) {
+      counters['stuck/' + id] = c.tick;
+      continue;
+    }
     const stop = v.runaway || counters.towing === v.id ? null : stopsFor(c, id);
     if (stop) {
       const d = flat(v.position, stop), [X, , Z] = v.position, still = Math.hypot(X - (counters['x/' + id] ?? 0), Z - (counters['z/' + id] ?? 0)) < 1.5;
       const drives = d > 4.5 && !(counters['ride/' + id] !== undefined && d < 9);
       if (!still || !drives) { counters['x/' + id] = X; counters['z/' + id] = Z; counters['stuck/' + id] = c.tick; }
-      // Caught in what is left of the gate: past it, as on the rest of the way.
-      else if (c.tick - (counters['stuck/' + id] ??= c.tick) > 120) { const k = Math.min(1, 9 / d), at = onWay([X + (stop[0] - X) * k, stop[1], Z + (stop[2] - Z) * k]); v.position = [at[0], g.world.groundHeight(at[0], at[2], at[1] + 2), at[2]]; v.speed = 0; counters['stuck/' + id] = c.tick; }
-      if (drives) { v.route = [stop]; v.waypoint = 0; v.cruise = d < 16 ? 5 : 11; continue; }
+      // At the gate keep steering while a friend waits beside the car.
+      else if (c.tick - (counters['stuck/' + id] ??= c.tick) > 120) {
+        const at = [9, 15, 21].map((far) => {
+          const k = Math.min(1, far / d);
+          return onWay([X + (stop[0] - X) * k, stop[1], Z + (stop[2] - Z) * k]);
+        }).find(q => !taken(c, v, q) && clearRoad(c, v.position, q));
+        if (at) {
+          v.position = [at[0], g.world.groundHeight(at[0], at[2], at[1] + 2), at[2]];
+          v.speed = 0;
+        }
+        counters['stuck/' + id] = c.tick;
+      }
+      if (drives) { const round = leftThere(c, v)?.round; v.route = [round ?? stop]; v.waypoint = 0; v.cruise = round || d < 16 ? 5 : 11; if (round && v.speed > 5.5) v.speed *= 0.9; continue; }
       delete v.route;
       v.speed *= 0.7;
       if (mark(c, 'ride/' + id)) c.act({ signal: 'convoy/stops/' + id });
@@ -392,18 +480,25 @@ export function convoy(c: C) {
       const dx = p.position[0] - v.position[0], dz = p.position[2] - v.position[2], on = -dx * Math.sin(v.yaw) - dz * Math.cos(v.yaw);
       return p.health > 0 && p.vehicle === null && on > 0 && Math.abs(dx * Math.cos(v.yaw) - dz * Math.sin(v.yaw)) < 1.7 && Math.abs(p.position[1] - v.position[1]) < 2 ? on : 99;
     }));
+    // Somebody has left a car in the way. They drive round it. Where that is too narrow they stop behind it, and after six seconds they push it aside, at a walk.
+    const parked = close ? undefined : leftThere(c, v), held = !!parked && !parked.round && parked.far < 8, key = 'blocked/' + id;
+    if (held) counters[key] ??= c.tick; else delete counters[key];
+    const waits = held ? c.tick - counters[key] : 0;
     const lost = c.id !== 'stall' && !c.near(v.position, 55);
-    v.route = [[...convoyWay[i]]];
+    v.route = [[...(parked?.round ?? convoyWay[i])]];
     v.waypoint = 0;
-    v.cruise = close || ahead < 6 ? 0 : ahead < 11 ? 3.5 : lost ? 4 : 8.5;
-    if (ahead < 5 && v.speed > 0) v.speed *= 0.86;
+    v.cruise = close || ahead < 6 || (held && waits < 180) ? 0 : held ? 2 : ahead < 11 ? 3.5 : parked || lost ? 4 : 8.5;
+    // Letting go of the pedal was not enough: from this speed it rolled on for fifteen metres, into the one in front.
+    if ((ahead < 5 || close || (parked && v.speed > (held ? 2 : 4.5))) && v.speed > 0) v.speed *= 0.86;
     const x = 'x/' + id, z = 'z/' + id, t = 'stuck/' + id;
-    if (close || ahead < 6 || Math.hypot(v.position[0] - (counters[x] ?? 0), v.position[2] - (counters[z] ?? 0)) > 1.5) {
+    if (close || ahead < 6 || (waits < 420 && Math.hypot(v.position[0] - (counters[x] ?? 0), v.position[2] - (counters[z] ?? 0)) > 1.5)) {
       counters[x] = v.position[0];
       counters[z] = v.position[2];
       counters[t] = c.tick;
     } else if (c.tick - counters[t] > 180) {
-      const to = convoyWay[i];
+      delete counters[key];
+      const next = Math.min(i + 1, last), to = !taken(c, v, convoyWay[i]) ? convoyWay[i] : !taken(c, v, convoyWay[next]) ? convoyWay[next] : undefined;
+      if (!to || !clearRoad(c, v.position, to)) continue;
       v.position = [to[0], g.world.groundHeight(to[0], to[2], to[1] + 2), to[2]];
       v.speed = 0;
       counters[t] = c.tick;

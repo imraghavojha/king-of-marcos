@@ -1,3 +1,5 @@
+import { Reaction, type Surroundings } from '../../characters/motion/reaction.ts';
+import type { Vec3 } from '../../../shared/types.ts';
 import type * as T from 'three/webgpu';
 import { clamp, ease, qblend, qeuler, qinvmul, qmul, qturn, rotate, smooth, wrap, type Flat } from '../../characters/players/maths.ts';
 import { BONES, FACE, FACES, FRAME, STORED, type Clip, type GripName, type Motion, type Who } from './data.ts';
@@ -6,6 +8,8 @@ const SPINE2 = 2, CHEST = 3, NECK = 4, HEAD = 5, EYES = [28, 29], SKIRTS = [32, 
 /** Arms from the collar bones to the thumbs, as the clips store them. */
 const ARMS = [6, 19];
 /** Finger bones that follow the two the clips have: knuckle, middle, tip. */
+/** Back, arms and legs: what a held pose decides. Head and fingers stay his own. */
+const TAKEN = [0, 1, 2, 3, 6, 7, 8, 9, 13, 14, 15, 16, 20, 21, 22, 23, 24, 25, 26, 27];
 const FINGERS = [
   { a: 10, b: 11, thumb: 12, index: [40, 41, 52], rest: [[54, 55, 56], [57, 58, 59], [60, 61, 62]], thumbs: [42, 53] },
   { a: 17, b: 18, thumb: 19, index: [43, 44, 64], rest: [[66, 67, 68], [69, 70, 71], [72, 73, 74]], thumbs: [45, 65] },
@@ -29,6 +33,7 @@ const t0 = new Float32Array(4), t1 = new Float32Array(4), t2 = new Float32Array(
 
 /** What somebody should be doing right now. mind.ts decides it, a body carries it out. */
 export interface Wish {
+  duckPhase?: number;
   clip: string;
   /** Arms from another clip, for example a phone held up while walking. */
   arms: string | null;
@@ -84,6 +89,11 @@ export class Body {
   private look = { yaw: 0, pitch: 0, on: 0, eye: 0, up: 0 };
   private blink = 0;
   private sway = { x: 0, z: 0, vx: 0, vz: 0 };
+  private readonly reaction = new Reaction();
+  react(field: Surroundings | undefined, at: Vec3, yaw: number, dt: number) {
+    this.reaction.step(field, at, yaw, this.seed, dt, 0, true);
+  }
+  get bracing() { return this.reaction.lower > 0.15; }
   private flinch = 9;
   private hit = 0;
   private readonly seed: number;
@@ -164,7 +174,7 @@ export class Body {
     }
     // A step covers as much ground as the body does, so shoes hold the floor at any speed and height.
     this.phase += clip.stride ? (speed * dt) / (Math.abs(clip.stride) * this.tall) : (dt * (clip.loop ? 0.86 + (this.seed % 29) / 100 : 1)) / clip.seconds;
-    this.sample(clip, this.phase, this.local, 0, STORED - 1, this.root);
+    this.sample(clip, wish.duckPhase ?? this.phase, this.local, 0, STORED - 1, this.root);
     if (this.mirrored) this.mirror();
     if (arms) {
       this.arms = arms;
@@ -202,6 +212,20 @@ export class Body {
       for (const i of [1, 2, 3]) this.bend(i, -0.13 * jolt);
       this.lift(6, -0.2 * jolt);
       this.lift(13, 0.2 * jolt);
+    }
+    const r = this.reaction;
+    // Seated people can fold over their laps without sinking through the seat.
+    if (r.tip || r.turn || r.roll) {
+      if (clip.at === 'move' || clip.at === 'stand') {
+        const d = Math.max(0, r.drop - 0.075 * jolt);
+        this.root[1] -= d;
+        const angle = Math.acos(1 - d / 0.9);
+        for (const i of [20, 24]) {
+          this.bend(i, angle); this.bend(i + 1, -2 * angle); this.bend(i + 2, angle);
+        }
+      }
+      qeuler(t0, 0, r.turn / 3, -Math.max(0, r.tip - jolt * 0.34) / 3, r.roll / 3);
+      for (const i of [1, 2, 3]) qmul(this.local, i * 4, t0, 0, this.local, i * 4);
     }
     this.leaned = ease(this.leaned, wish.lean ?? 0, 5, dt);
     if (Math.abs(this.leaned) > 0.004) for (const i of [1, 2, 3]) this.bend(i, -this.leaned / 3);
@@ -408,6 +432,14 @@ export class Body {
       qblend(q, i * 4, q, i * 4, t0, 0, l.on * (i === HEAD ? 0.88 : 0.6));
       qinvmul(local, i * 4, q, this.motion.parent[i] * 4, q, i * 4);
     }
+    const r = this.reaction;
+    if (r.away || r.nod) {
+      for (const i of [NECK, HEAD]) {
+        qeuler(t0, 0, r.away * 0.48, -r.nod * 0.5, 0);
+        qmul(local, i * 4, t0, 0, local, i * 4);
+        this.joint(i);
+      }
+    }
     for (const e of EYES) qeuler(local, e * 4, l.eye * l.on, l.up * l.on, 0);
     for (let i = HEAD + 1; i < BONES; i++) this.joint(i);
     let moved = false;
@@ -416,6 +448,12 @@ export class Body {
       this.reached[side] = ease(this.reached[side], goal ? 1 : 0, 6, dt);
       if (goal && this.reached[side] > 0.01) {
         this.stretch(t, side, goal, this.reached[side]);
+        moved = true;
+      } else if (!goal && !this.holds && (r.guard > 0.001 || r.spread > 0.001 || r.rail > 0.001)) {
+        const sign = side ? 1 : -1, h = HEAD * 3, k = this.tall;
+        if (!side && r.rail > 0.01) this.stretch(t, side, r.hand, r.rail);
+        else if (r.spread > r.guard) this.stretch(t, side, [sign * 0.58 * k, 1.04 * k, -0.24 * k], r.spread);
+        else this.stretch(t, side, [(p[h] + sign * 0.115) * k, (p[h + 1] + 0.10) * k, (p[h + 2] - 0.19) * k], r.guard);
         moved = true;
       }
     });
@@ -495,6 +533,15 @@ export class Body {
     this.set(16, t1, k * 0.92);
   }
   /** Works the joints out again after somebody set an arm by hand. */
+  /** Another pose over his own, by k: see stage/hand.ts. `then` may still move an arm. */
+  take(pose: { local: Flat; root: Flat }, k: number, then: () => void) {
+    for (const i of TAKEN) qblend(this.local, i * 4, this.local, i * 4, pose.local, i * 4, k);
+    for (let c = 0; c < 3; c++) this.root[c] += (pose.root[c] + (c === 1 ? this.sole : 0) - this.root[c]) * k;
+    for (let i = 0; i < BONES; i++) this.joint(i);
+    then();
+    for (const t of TWISTS) this.wring(t);
+    this.again();
+  }
   again() {
     for (let i = 0; i < BONES; i++) this.joint(i);
     this.write();

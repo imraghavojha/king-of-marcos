@@ -83,8 +83,8 @@ export const wedges: Vec3[] = [457.8, 470.6, 464.2].map((x) => [x, crownY + 0.25
 export const PIN: Vec3 = [464.2, -43.15, damZ + 1.25];
 /** Two ladders at its foot. They go when it goes. */
 export const ladders = [
-  { id: 'dam/west', foot: [461, -43.5, 45.7] as Vec3, height: 2.15 },
-  { id: 'dam/east', foot: [467.4, -43.55, 45.7] as Vec3, height: 2.2 },
+  { id: 'dam/west', foot: [461, -43.5, 45.7] as Vec3, height: 2.15, face: 0, off: 0.27 },
+  { id: 'dam/east', foot: [467.4, -43.55, 45.7] as Vec3, height: 2.2, face: 0, off: 0.27 },
 ];
 
 // ---- The dry bed: x, z and half the width between its walls, measured on the real ground, from the dam to the south reach
@@ -151,3 +151,5 @@ export const WAGON = 57;
 
 /** The man with the chair: on the bridge behind the dam, and at the pool when there is no dam any more. */
 export const ANGLER = { seat: [473.6, 17.6] as readonly [number, number], pool: [436.4, 215.2] as readonly [number, number] };
+/** What lies on the grass of the east bank between the lawn and the dam: something for his wounds, and further on something for his gun. */
+export const AIDS: Vec3[] = [[485.5, -41.4, 84], [482.5, -41.3, 66]];

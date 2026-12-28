@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import type { MissionContext } from '../../src/sim/mission.ts';
+import { poses } from '../../src/sim/roles.ts';
 import { problems } from '../../src/sim/population.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { startAt } from '../../src/lab/adapter.ts';
@@ -12,6 +13,7 @@ import { SKIN } from '../../content/missions/07-high-water/drum.ts';
 import { first } from '../../content/missions/07-high-water/life.ts';
 import { BUS, PILE, POST, SAW, TOW } from '../../content/missions/07-high-water/posts.ts';
 import { onBank, pointer } from '../../content/missions/07-high-water/moment.ts';
+import { PLACES } from '../../content/missions/07-high-water/marooned.ts';
 import { CLOSES } from '../../content/missions/07-high-water/course.ts';
 import { UNITS } from '../../src/shared/constants.ts';
 import { toWorld } from '../../src/shared/course.ts';
@@ -407,11 +409,14 @@ test('whoever carries a timber is one of them, also to those with the hammers', 
     const g = toCrew(), { slots } = bandOf(g, 'wedge')!, v = g.s.army.view, p = g.s.players[0];
     for (let i = 0; i < g.s.army.view.count; i++) if (!slots.includes(i) && i >= MEN) g.s.army.hp[i] = 0;
     if (timber) lift(g);
-    let hurt = 0;
+    let hurt = 0, at: Vec3 | undefined;
     for (let n = 0; n < 40; n++) {
       const man = alive(g, slots, 'manAtArms')[0];
       p.health = 100;
-      hurt += run(g, 0.3, { at: [v.x[man] + 2, v.y[man], v.z[man] + 1.3], mortal: true }).length && p.health < 100 ? 1 : 0;
+      // The guards now circle while they wait. Once one draws back, stand
+      // where he aimed instead of moving out of reach with every step.
+      if (!at || !g.s.army.wind[man]) at = [v.x[man] + 2, v.y[man], v.z[man] + 1.3];
+      hurt += run(g, 0.3, { at, mortal: true }).length && p.health < 100 ? 1 : 0;
     }
     assert.equal(g.s.counters['plank/0'] !== undefined, timber);
     return hurt;
@@ -506,6 +511,80 @@ test('the front stays behind whoever runs, and nobody wins the race', () => {
   assert.ok(said(events, 'big/swept'));
   assert.ok(gap > 6, `it was ${gap.toFixed(1)} m behind him`);
   assert.ok(best > WAGON + 10 && best < 140, `caught at ${best.toFixed(0)} m`);
+});
+test('it comes near while he runs, and rolls on ahead of him once it has him: he is never inside it', () => {
+  const g = toMoment();
+  let least = Infinity, ahead = Infinity, taken = -1;
+  race(g, 60, { until: () => {
+    const p = g.s.players[0], gap = front(ctx(g)) - along(p.position[0], p.position[2]).s;
+    if (g.runtime.big === 'run' && !p.stunt) least = Math.min(least, -gap);
+    if (p.stunt?.kind === 'swept') { if (taken < 0) taken = g.s.time; if (g.s.time - taken > 60) ahead = Math.min(ahead, gap); }
+    return g.runtime.big === 'bridge';
+  } });
+  assert.ok(least < 10.5, `never nearer than ${least.toFixed(1)} m: a noise, not a wall`);
+  assert.ok(ahead > 12, `only ${ahead.toFixed(1)} m ahead of him: he swims inside it`);
+});
+test('those who were quicker than the river stay where they are, and the look back shows them', () => {
+  const g = toMoment(), up = () => { const a = g.s.army, n = a.groups.indexOf('marooned'); return Array.from({ length: a.view.count }, (_, i) => i).filter((i) => n >= 0 && a.group[i] === n && a.hp[i] > 0); };
+  race(g, 90, { until: () => g.runtime.big === 'lookback' });
+  assert.equal(g.runtime.big, 'lookback');
+  const men = up(), v = g.s.army.view;
+  assert.equal(men.length, PLACES.length);
+  men.forEach((i, k) => {
+    const { at: [x, y, z], roof } = PLACES[k];
+    const height = roof ? g.world.groundHeight(Math.fround(x), Math.fround(z), y + 0.4) : y;
+    assert.ok(Math.hypot(v.x[i] - x, v.y[i] - height, v.z[i] - z) < 0.05, `man ${k} has left his place`);
+  });
+});
+for (const when of ['intact', 'before', 'after'] as const) test(`the shed levy keeps real support, roof broken ${when}`, () => {
+  const g = start(4, 2), a = g.s.army, v = a.view, w = g.world;
+  const [x, y, z] = PLACES.find((p) => p.roof)!.at;
+  const top = () => w.groundHeight(Math.fround(x), Math.fround(z), y + 0.4);
+  const roof = top();
+  const breakRoof = () => {
+    w.collapse(g, 7384, [43]);
+    assert.ok(top() < roof - 0.42, 'the test must actually remove the supporting roof');
+  };
+  if (when === 'before') breakRoof();
+  startAt(g, 'water');
+  // All four at the pin, beyond the 60 m exclusion for spawning the stranded group.
+  run(g, 1, { at: FOOT });
+  assert.ok(g.s.counters['marooned/up'] !== undefined);
+  const i = Array.from({ length: v.count }, (_, j) => j).find((j) => a.groups[a.group[j]] === 'marooned' && Math.hypot(v.x[j] - x, v.z[j] - z) < 3);
+  assert.ok(i !== undefined && a.hp[i] > 0);
+  const support = () => w.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4);
+  assert.ok(Math.abs(v.y[i] - support()) < 0.02);
+  if (when === 'after') {
+    breakRoof();
+    run(g, 1 / 30);
+    assert.ok(a.thrown[i] && v.y[i] > support(), 'the fall must take time');
+    // Check the landing itself. Once he flees, runFrom divides each step into
+    // four ticks. Check support at every footfall, including the last step.
+    let landed = false;
+    for (let n = 0; n < 63; n++) {
+      const [X, Y, Z] = [v.x[i], v.y[i], v.z[i]];
+      run(g, 1 / 30);
+      assert.ok(Math.hypot(X - v.x[i], Y - v.y[i], Z - v.z[i]) < 0.6, 'no jump during the fall or escape');
+      if (!landed) {
+        assert.ok(v.y[i] <= Y && v.y[i] >= support() - 0.02, 'he falls to the surviving surface');
+        landed = v.y[i] < roof - 0.42 && Math.abs(v.y[i] - support()) < 0.02;
+      }
+      if (landed) {
+        assert.ok(v.y[i] < roof - 0.42, 'he never returns to the missing roof');
+        if (!a.coast[i]) assert.ok(Math.abs(v.y[i] - support()) < 0.02, 'his feet land on a solid surface');
+      }
+      if (n >= 59 && !a.coast[i]) break;
+    }
+    assert.ok(landed && !a.coast[i], 'he landed and finished his step');
+  }
+  g.s.counters['lake/over'] = g.s.time;
+  for (let n = 0; n < 120; n++) {
+    const [X, Y, Z] = [v.x[i], v.y[i], v.z[i]];
+    run(g, 1 / 30);
+    assert.ok(Math.hypot(X - v.x[i], Y - v.y[i], Z - v.z[i]) < 0.6, 'no jump on release');
+    assert.ok(v.y[i] >= support() - 0.4, 'no descent through a solid roof');
+  }
+  assert.notEqual(v.pose[i], poses.indexOf('guard'), 'the mission releases him to the army');
 });
 test('off the bridge and into the river: somebody has him by the collar', () => {
   const g = toMoment();
@@ -648,6 +727,27 @@ test('a checkpoint puts the dam back, and the standard, and the bridge', () => {
   // Lower than with any wedge out. Only the rain has been at work.
   assert.ok(g.s.flood!.drawdown > 2.4, String(g.s.flood!.drawdown));
   assert.ok(g.world.groundHeight(...([across(0, 0)[0], across(0, 0)[2]] as [number, number]), -40) > -41.5, 'the bridge is not there');
+});
+test('whoever runs from it sees it: at most forty between him and the wave, all of them slow ones or close to him, and lightning behind it three times', () => {
+  const g = toMoment(), m = g.s.counters, v = g.s.army.view, p = g.s.players[0], strikes: number[] = [];
+  let most = 0, met = 0, broke = 0;
+  race(g, 40, { until: (events) => {
+    for (const k of [0, 1, 2]) if (!strikes[k] && said(events, 'storm/strikes/' + k)) strikes[k] = g.s.time;
+    broke ||= m['dam/breaks'] ?? 0;
+    if (m['wave/took'] !== undefined) return true;
+    if (!broke || g.s.time - broke < 120) return false;
+    const s = along(p.position[0], p.position[2]).s, at = front(ctx(g));
+    let n = 0;
+    for (let i = 0; i < v.count; i++) if (g.s.army.hp[i] > 0 && v.y[i] < -41 && v.z[i] < 200) { const q = along(v.x[i], v.z[i]); if (q.off < 9 && q.s > at && q.s < s) n++; }
+    most = Math.max(most, n);
+    if (n) met++;
+    return false;
+  } });
+  assert.ok(broke, 'the dam did not break');
+  assert.ok(most <= 40, `${most} men between him and the wave`);
+  assert.ok(met > 30, `nobody was seen to go, ${met} ticks with somebody before it`);
+  assert.ok(strikes.filter(Boolean).length >= 2, `lightning ${strikes}`);
+  for (let k = 1; k < strikes.length; k++) assert.ok(strikes[k] - strikes[k - 1] > 90, `two within three seconds: ${strikes}`);
 });
 test('dying in it costs seconds', () => {
   const g = toMoment();

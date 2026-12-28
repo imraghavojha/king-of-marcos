@@ -6,7 +6,7 @@ import type { ANIMS } from '../../../src/shared/constants.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, flat, floorOf, inTower, levels, spot, TURN } from './places.ts';
-import { downstairs, run } from './people.ts';
+import { stairs, run } from './people.ts';
 import { settled, split } from './lean.ts';
 import { lines } from './lines.ts';
 import { calm } from './voice.ts';
@@ -50,6 +50,7 @@ export const CHAIR = { at: [4.4, 6.6] as At, up: 2.27 };
 
 const by = ([x, y]: At, dx: number, dy: number): At => [x + dx, y + dy];
 const { cot, other, sits, turns } = BOOTS, { at: copier, wall } = COPIER, { pot, bowl, stands } = MESS;
+const foot = by(copier, -0.9, -0.7), glass = by(copier, -0.05, 0), top = 1.03;
 export const plays: Play[] = [
   {
     // Whose they are is asleep. He holds his foot beside one, takes the other pair, walks up and down in it, and it pinches.
@@ -65,11 +66,11 @@ export const plays: Play[] = [
     // One sits on it, the other presses, light goes past, and a sheet comes out. They hang it up with the others.
     id: 'copier', level: 4, stage: 6, men: ['levy', 'engineer'],
     loop: [
-      { for: 3, men: [[by(copier, -0.9, -0.7), 'idle', copier], [by(copier, -0.9, 0.4), 'operate', copier]] },
-      { for: 3, men: [[by(copier, -0.05, 0), 'kneel', by(copier, -1, 0), 1.03], [by(copier, -0.9, 0.4), 'point', copier]] },
-      { for: 2.6, men: [[by(copier, -0.05, 0), 'kneel', by(copier, -1, 0), 1.03], [by(copier, -0.9, 0.4), 'operate', copier]], cue: 'copier/flash' },
-      { for: 3.4, men: [[by(copier, -0.9, -0.7), 'idle', by(copier, -0.9, 0.4)], [by(copier, -0.9, 0.4), 'kneel', copier]], cue: 'copier/sheet' },
-      { for: 3.6, men: [[by(copier, -0.9, -0.7), 'flinch', by(copier, -0.9, 0.4)], [by(copier, -0.9, 0.4), 'cheer', by(copier, -0.9, -0.7)]] },
+      { for: 3, men: [[foot, 'idle', copier], [by(copier, -0.9, 0.4), 'operate', copier]] },
+      { for: 3, men: [[glass, 'kneel', by(copier, -1, 0), top], [by(copier, -0.9, 0.4), 'point', copier]] },
+      { for: 2.6, men: [[glass, 'kneel', by(copier, -1, 0), top], [by(copier, -0.9, 0.4), 'operate', copier]], cue: 'copier/flash' },
+      { for: 3.4, men: [[foot, 'idle', by(copier, -0.9, 0.4)], [by(copier, -0.9, 0.4), 'kneel', copier]], cue: 'copier/sheet' },
+      { for: 3.6, men: [[foot, 'flinch', by(copier, -0.9, 0.4)], [by(copier, -0.9, 0.4), 'cheer', by(copier, -0.9, -0.7)]] },
       { for: 3.6, men: [[by(wall, 0.9, -1.2), 'idle', wall], [by(wall, 0, -0.4), 'operate', wall]] },
       { for: 4.4, men: [[by(wall, 0.9, -1.2), 'pray', wall], [by(wall, -0.1, -1.3), 'idle', wall]], cue: 'copier/hung' },
     ],
@@ -154,6 +155,7 @@ function onward(c: C, p: Play, men: number[]) {
   // Who has to walk first makes the others wait, a little early in what they are going to do.
   const there = step.men.map(([at, how, looks, up], k) => {
     const i = men[k];
+    if (p.id === 'copier' && !k && overRim(c, i, !!up)) return false;
     if (!walk(c, i, level, at)) return false;
     stay(c, i, how);
     if (looks) turn(c, i, looks);
@@ -200,6 +202,8 @@ function eats(c: C, at: Vec3) {
 
 // ---- Ten
 function boots(c: C) {
+  // His floor goes with the half: from then on he falls with it like everybody else there (swap() in lean.ts), and nobody poses him again in the air.
+  if (split(c)) return;
   const p = play('boots'), q = perform(c, p);
   if (!q) return;
   const [i] = q.men, { key } = q, taken = q.step >= 4 && q.step <= 7 && !(q.step === 7 && q.t > 40);
@@ -222,7 +226,7 @@ function boots(c: C) {
     c.act({ reward: 'ammo', at: spot(10, ...where(c, i), 0.05) });
   }
   if (since(c, key + '/caught') < 1) stay(c, i, 'flinch');
-  else downstairs(c, i, key + '/way', near(where(c, i), [-7.1, 1.7]) < near(where(c, i), [1.1, 1.7]) ? 1 : 0);
+  else stairs(c, i, key + '/way', near(where(c, i), [-7.1, 1.7]) < near(where(c, i), [1.1, 1.7]) ? 1 : 0);
 }
 function cake(c: C) {
   lies(c, 'cake', spot(10, ...CAKE, 0.9), !warned(c, 3));
@@ -307,7 +311,7 @@ function cleaner(c: C) {
   if (gave && mark(c, 'life/cleaner/gave')) c.act({ reward: 'heal', at: spot(6, PANE[0] + 0.3, PANE[1] + 1.3, 0.05) });
   if (!shy && to === levels[5] && living(c).some((q) => floorOf(q) === 6 && c.posture(q.id) === 'fire' && near(PANE, inTower(q.position[0], q.position[2])) < 7) && mark(c, 'life/cleaner/shy')) c.act({ signal: 'six/lets-go' });
   // Once he is down he goes round the building, the long way, while nobody is looking, and is at the van before them.
-  if (c.id === 'out' && y <= levels[2] + 0.06 && !c.looks(p.position, 70) && !c.near('van', 45) && mark(c, 'life/cleaner/home')) {
+  if (c.id === 'out' && y <= levels[2] + 0.06 && !c.sees(p.position, 70) && !c.near('van', 45) && mark(c, 'life/cleaner/home')) {
     const [x, , z] = areas.van.center, q: Vec3 = [x + 3.4, 0, z + 0.4];
     q[1] = host(c).world.groundHeight(q[0], q[2], areas.van.center[1] + 2);
     p.position = q;
@@ -315,6 +319,22 @@ function cleaner(c: C) {
 }
 
 // ---- Four
+/** Get his feet clear before sliding onto the glass. Walk the same path backwards
+ * if startled, even halfway through the climb. Once down, leave his height to the stairs. */
+function overRim(c: C, i: number, up: boolean) {
+  const key = 'life/copier/climb', n = c.counters, step = n[key] ?? 0;
+  if (up ? step === 38 : !step) return false;
+  const t = n[key] = step + (up ? 1 : -1), lift = Math.min(1, t / 16);
+  const across = 0.12 * lift + 0.88 * Math.max(0, (t - 16) / 22);
+  const v = host(c).s.army.view;
+  stay(c, i, 'climb', 1 / 38);
+  turn(c, i, copier);
+  // placed: the copier climbs the rim on the same 38 steps up and down, with his feet on the sill.
+  [v.x[i], v.y[i], v.z[i]] = spot(4, foot[0] + (glass[0] - foot[0]) * across,
+    foot[1] + (glass[1] - foot[1]) * across, top * lift * lift * (3 - 2 * lift));
+  return true;
+}
+
 function copies(c: C) {
   const p = play('copier'), q = perform(c, p), n = c.counters, key = 'life/copier', at = spot(4, ...COPIER.at, 1.12);
   if (!q) return;
@@ -340,9 +360,9 @@ function copies(c: C) {
   q.men.forEach((i, k) => {
     if (i < 0) return;
     // The one on top has to come down first.
-    host(c).s.army.view.y[i] = levels[3];
+    if (!k && overRim(c, i, false)) return;
     if (t < 0.8 + 0.7 * (1 - k)) return stay(c, i, k ? 'flinch' : 'getUp');
-    downstairs(c, i, `${key}/way${k}`, living(c).some((p) => near(inTower(p.position[0], p.position[2]), [1.1, 1.7]) < 6) ? 0 : 1);
+    stairs(c, i, `${key}/way${k}`, living(c).some((p) => near(inTower(p.position[0], p.position[2]), [1.1, 1.7]) < 6) ? 0 : 1, true);
   });
 }
 

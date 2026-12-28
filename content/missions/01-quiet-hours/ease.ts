@@ -2,6 +2,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, WeaponId } from '../../../src/shared/types.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { run } from '../../../src/sim/nerve.ts';
+import { unit as U } from '../../../src/sim/state.ts';
 import { guardOf } from '../../../src/sim/pressure.ts';
 import { host, mark } from '../06-home-court/host.ts';
 
@@ -11,6 +12,7 @@ import { host, mark } from '../06-home-court/host.ts';
 // down     After somebody has fallen it is easier at once and for a while, not only after a new start: fewer men, more time between two blows.
 // up       Whoever they thought dead gets up again. Those around him run, and nobody strikes at him for three seconds.
 // bold     In a crew the nearest go straight at whoever nothing has touched for a while.
+// aims     Alone nobody shoots at him from where he does not look. Four of ten who fell at the truck never saw the crossbow on the roof beside it.
 type C = MissionContext;
 /** Men after one, two, three and four players at once. After a down, and with every new start, fewer. */
 const MOST = [13, 24, 44, 60], LEAST = 4, EASY = 40 * 30;
@@ -22,13 +24,15 @@ const MEN: UnitId[] = ['spearman', 'levy', 'manAtArms', 'penitent', 'spearman', 
   FROM = ['river', 'pool', 'north', 'front'];
 /** In a crew: whoever nothing has touched for so many seconds is no longer looked at from a distance. So many of the nearest go straight at him. */
 const BOLD = [{ after: 3, men: 6 }, { after: 3, men: 6 }, { after: 2, men: 9 }, { after: 2, men: 9 }], WITHIN = 26;
+/** Ticks for which he has to be in the picture before a marksman begins. */
+const UNSEEN = 15;
 /** Ticks more between two blows after a down. */
 const GAP = 36;
 /** What waits beside the rifle for each friend. One rifle for four, and three ran at the line with knives. */
 const RACK: [WeaponId, number, number][] = [['pistol', 3582.6, -370], ['pumpShotgun', 3584.8, -369.6], ['pistol', 3583.4, -372.2]];
 
 /** Whoever has asked for hard gets the fight as it is, nothing easier and nobody bolder. Only the guns for friends and the rounds (guide.ts) are for everybody. */
-const hard = (c: C) => host(c).s.difficulty === 'hard';
+export const hard = (c: C) => host(c).s.difficulty === 'hard';
 const most = (c: C) => {
   if (hard(c)) return Infinity;
   const { retries } = host(c).s.acts, last = c.counters['ease/down'];
@@ -45,12 +49,24 @@ export function room(c: C) {
   return n;
 }
 
+/** Alone a marksman waits until he is in the picture. Then he winds up, as long as always: that can be seen, and there is time to step behind the truck. */
+function aims(c: C) {
+  const { army: a } = host(c).s, v = a.view, [p] = c.players;
+  if (p.health <= 0) return;
+  for (let i = 0; i < v.count; i++) {
+    if (v.unit[i] !== U.crossbowman || !(a.hp[i] > 0) || a.wind[i] || a.delay[i] > UNSEEN) continue;
+    const x = v.x[i] - p.position[0], z = v.z[i] - p.position[2];
+    if (-x * Math.sin(p.yaw) - z * Math.cos(p.yaw) < 0.8 * Math.hypot(x, z)) a.delay[i] = UNSEEN;
+  }
+}
+
 export function ease(c: C) {
   const g = host(c), { army } = g.s, v = army.view, n = c.counters,
     flat = (i: number, p: { position: readonly number[] }) => Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]);
   if (c.id === 'armed' && c.players.length > 1 && mark(c, 'ease/rack')) RACK.slice(0, c.players.length - 1).forEach(([reward, x, z]) => c.act({ reward, at: [x, -31.94, z] }));
 
   if (hard(c)) return;
+  if (c.players.length < 2) aims(c);
   const crew = c.players.length, bold = BOLD[Math.min(4, crew) - 1];
   for (const p of c.players) {
     const guard = guardOf(g, p), low = 'ease/low/' + p.id, blow = 'ease/blow/' + p.id;

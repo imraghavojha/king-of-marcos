@@ -1,6 +1,7 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { BALES, DROPS, HIT, LANDS } from '../../../../content/missions/09-top-down/shaft.ts';
 import { FRAME, BEAM, CAPSTAN, COT, LYING, ROPES, windlass } from '../../../../content/missions/09-top-down/below.ts';
+import { EDGES, TARGETS } from '../../../../content/missions/09-top-down/siege.ts';
 import { CARTS } from '../../../../content/missions/09-top-down/drive.ts';
 import { COLUMNS } from '../../../../content/missions/09-top-down/life.ts';
 import { DOORWAY, FAR, RIDE, SHAFT, TO, areas, course, levels, spot, storey } from '../../../../content/missions/09-top-down/places.ts';
@@ -15,9 +16,15 @@ const WARM = 0xffc27a, FIRE = 0xff9a48, DAY = 0xdfe8f0;
 export function ways(f: Frame) {
   const on = new Set(f.s.players.map((p) => storey(p.position[1]))), near = (...n: number[]) => n.some((k) => on.has(k));
   const from = f.notes.length;
-  if (near(12, 13)) aerial(f);
+  // A pool of warm light on the next landing, below the smoke.
+  // The door on nine has its own lamp once they can reach it.
+  const turn = f.s.objective?.target;
+  if (f.is('knocking') && turn && turn[1] > levels[8] && turn[1] < levels[11])
+    f.light('landing', f.at(turn, 0, 1.55), 510, 6, WARM);
+  if (near(12, 13)) { aerial(f); edgeRopes(f); }
   if (near(10)) bar(f);
   if (near(9)) nine(f);
+  if (near(9, 10)) taken(f);
   if (near(8, 9, 10)) crate(f);
   if (near(3, 4, 5)) lift(f);
   if (near(3) && !f.has('kellam/fall/6')) ward(f);
@@ -39,21 +46,56 @@ function carried(f: Frame, cue: string, ...until: string[]) {
   return f.s.players.find((p) => p.health > 0 && f.has(cue + p.id) && !(over < f.age(cue + p.id)));
 }
 
+/** Its lean in radians on the wire, off it and on his shoulder, and as far up as he can push it. The last bit is mast/up, when the wire holds again. */
+const smooth = (v: number) => { const t = clamp(v); return t * t * (3 - 2 * t); };
+const DOWN = 1.32, SHOULDER = 0.62, PUSHED = 0.14;
+/** The shadow of the stone that is on its way. Ropes over the coping where they come up, for as long as a party needs, with the iron that holds them. siege.ts */
+function edgeRopes(f: Frame) {
+  for (const [k, [x, y]] of TARGETS.entries()) if (f.recent('roof/aim/' + k, 2.36)) f.put('stoneShade' + k, 'stoneShade', spot(12, x, y, 0.015), { size: 0.7 + 2.1 * (f.age('roof/aim/' + k) / 2.4) ** 2, far: 60 });
+  for (const [k, e] of EDGES.entries()) if (f.recent('edge/rope/' + k, 26)) {
+    const out = (m: number, y: number) => spot(12, e.x - e.in[0] * m, e.y - e.in[1] * m, y), t = clamp(f.age('edge/rope/' + k) / 0.5);
+    rope(f, 'edgeRope' + k, out(0.2, 1.02 * t), out(0.42, -9), 90);
+    rope(f, 'edgeHook' + k, out(0.2, 1.02 * t), out(-0.35, 0.86 * t), 40);
+  }
+}
 // ---- Roof. A lattice mast on the plant room, as tall as a man and a half.
 function aerial(f: Frame) {
   if (f.has('kellam/fall/1')) return;
   const foot = f.at('mast', 0, -0.87), down = f.has('mast/down') ? f.age('mast/down') : -1;
   // Struck it goes over at once, and stays on the edge. Held it stands. Left alone it goes again, slowly.
-  const fallen = 1.32 * clamp(down / 0.5) ** 2, up = f.has('mast/up') ? 1 - clamp(f.age('mast/up') / 0.5) : 1;
+  const age = (key: string) => (f.has(key) ? f.age(key) : -1), shoulder = age('mast/shoulder'), lets = age('mast/lets'), carries = shoulder >= 0 && !(lets >= 0 && lets < shoulder);
+  // How much of it he has on him, and how far he has pushed it: tenth by tenth, and between them it goes on.
+  const carried = carries ? smooth(shoulder / 0.8) : lets >= 0 ? 1 - clamp(lets / 0.8) ** 2 : 0;
+  let pushed = 0; for (let n = 1; n < 10; n++) pushed += clamp(Math.max(0, age('mast/push/' + n)) / 0.5) / 9;
+  const fallen = DOWN * clamp(down / 0.5) ** 2, on = SHOULDER + (PUSHED - SHOULDER) * pushed;
+  const up = f.has('mast/up') ? PUSHED * (1 - clamp(f.age('mast/up') / 0.5)) : fallen + (Math.min(fallen, on) - fallen) * carried;
   const slips = f.has('mast/slips') ? 0.72 * clamp(f.age('mast/slips') / 1.1) ** 2 + 0.05 * Math.sin(f.t * 3) : 0, held = f.has('mast/held') ? 1 - clamp(f.age('mast/held') / 0.4) : 1;
-  const lean = (f.has('mast/up') ? fallen * up : Math.max(0, fallen)) + slips * held + 0.012 * Math.sin(f.t * 4.3);
+  const lean = Math.max(0, up) + slips * held * (1 - 0.82 * carried) + 0.012 * Math.sin(f.t * 4.3);
   f.put('mast', 'latticeMast', foot, { yaw: TO.ponds, pitch: -lean, far: 120 });
   f.put('mastFoot', 'mastFoot', foot, { yaw: TO.ponds });
   const top = (k: number): Vec3 => f.at(foot, 0, 2.55 * Math.cos(lean) * k, -2.55 * Math.sin(lean) * k, TO.ponds);
   // One wire has torn. The other two are what it is held by.
   for (const s of [-1, 1]) rope(f, 'stay' + s, top(0.9), f.at(foot, 1.9 * s, 0.05, 0.9, TO.ponds), 60);
   if (down < 0) rope(f, 'stay0', top(0.9), f.at(foot, 0, 0.05, -2, TO.ponds), 60);
-  f.light('mastLight', top(1.02), f.has('mast/up') && !(slips * held > 0.3) ? 90 : 20, 3, 0xff4030, 90);
+  // The warning light used to be faintest both times someone had
+  // to come and fix it. It steadies when the wire holds again.
+  const fix = f.is('roof') && (f.active('mast') || f.active('stay'));
+  // The flashing tip can be seen over the stair head from the wrong
+  // side. The ladder is on the far wall. Two work lamps light its
+  // corners, one visible from the radio, one from the side of the hut.
+  f.lamp('aerialNear', spot(12, 4.5, -8.75, 0.02), true, fix ? 470 : 65);
+  f.lamp('aerialFar', spot(12, -2, -9, 0.02), true, fix ? 470 : 65);
+  // From the radio and everything south and east of it the stair head hides all of these: 250 of 834 places on the
+  // roof, and there he starts again after a fall. One at the open corner between the two.
+  f.lamp('aerialTurn', [141.5, 8.17, 66], fix, 520);
+  const cd = fix ? 220 + 150 * Math.cos(f.t * 5) : f.has('mast/up') && !(slips * held > 0.3) ? 90 : 20;
+  // The stair head hides the top from the far parapet. Catch both
+  // ends of the ladder in the red pulse, brightest at the first rung.
+  if (fix) {
+    f.light('aerialRungs', spot(12, 1.1, -8.35, 3.2), 3 * cd, 4, 0xff4030, 40);
+    f.light('aerialFoot', spot(12, 1.1, -9, 0.65), 470 + 2 * cd, 4, 0xff6840, 40);
+  }
+  f.light('mastLight', top(1.02), cd, fix ? 5 : 3, 0xff4030, 90);
 }
 
 // ---- Ten. It leans against the desk between two of the sleepers.
@@ -79,17 +121,22 @@ function crate(f: Frame) {
   if (!f.has('crate/found')) f.put('hammer', 'mallet', spot(9, -8.7, -0.5, 0.17), { yaw: 0.7 });
 }
 
+/** From the moment he picks it up. It was only there again once he stood on nine. */
+function taken(f: Frame) {
+  const by = f.has('kellam/fall/3') ? undefined : carried(f, 'bar/on/', 'door/open');
+  if (by) f.put('barCarried', 'wreckingBar', by.position, { carrier: by.id, slung: true });
+}
+
 // ---- Nine
 function nine(f: Frame) {
   if (f.has('kellam/fall/3')) return;
-  const by = carried(f, 'bar/on/', 'door/open');
-  if (by) f.put('barCarried', 'wreckingBar', by.position, { carrier: by.id });
   const open = f.has('door/open'), sill = spot(9, DOORWAY.x, DOORWAY.y, 0.02), gone = f.has('eight/goes');
   if (!gone) {
     // The frame has gone askew and shut on it. His torch is behind, and shows along the foot of the door.
     f.put('jamb', 'plank', spot(9, DOORWAY.x - 0.84, DOORWAY.y + 0.09, 1.3), { yaw: TO.engines, pitch: Math.PI / 2, roll: 0.05, size: 1 });
     f.put('lintel', 'plank', spot(9, DOORWAY.x, DOORWAY.y + 0.1, 2.52), { yaw: TO.hill, pitch: 0.07, size: 0.68 });
-    f.put('doorCrack', 'crack', spot(9, DOORWAY.x + 1.1, DOORWAY.y + 0.12, 2.2), { yaw: TO.hill, roll: Math.PI / 2, pitch: 0.6, size: 0.42 });
+    // From the corner of the door up to the ceiling, on the wall itself. It was the glowing split of the lake in mission 5 and hung in the doorway like a bolt of lightning.
+    f.put('doorCrack', 'wallCrack', spot(9, DOORWAY.x + 0.84, DOORWAY.y + 0.075, 2.42), { yaw: TO.back, roll: 0.92, size: 0.82 });
     if (!open) f.light('doorFoot', spot(9, DOORWAY.x, DOORWAY.y + 0.5, 0.15), 70, 2.4, WARM);
     // Where somebody has set the bar.
     else for (let i = 0; i < 5; i++) f.put('splinter' + i, 'plank', f.at(sill, -0.7 + 0.35 * i, 0.02, -0.5 - 0.22 * (i % 3), TO.engines), { yaw: i * 1.3, size: 0.16 + 0.05 * (i % 2) });
@@ -190,7 +237,7 @@ function ward(f: Frame) {
   // It runs along under the ceiling over their heads, and every few seconds something comes out of it.
   const t = f.age('ward/crack');
   for (const [i, x] of [-7, -1.6, 3.6].entries()) {
-    f.put('wardCrack' + i, 'crack', spot(3, x, 10.7, 3.39), { yaw: TO.hill + 0.12 * (i - 1), roll: Math.PI, size: clamp(t / 0.8 - 0.4 * i) + 0.01, far: 40 });
+    f.put('wardCrack' + i, 'wallCrack', spot(3, x + 2.2, 10.7, 3.43), { yaw: TO.hill + 0.12 * (i - 1), pitch: Math.PI / 2, size: 2.2 * clamp(t / 0.8 - 0.4 * i) + 0.01, far: 40 });
     const k = (f.t * 0.45 + i * 0.4) % 1.7;
     if (k < 1) f.put('trickle' + i, 'dust', spot(3, x + 0.6, 10.5, 3 - 2.8 * k), { yaw: i + f.t * 0.2, size: 0.28 + 0.2 * k });
   }
@@ -235,7 +282,7 @@ function archive(f: Frame) {
   if (stands) f.put('wedge', 'plank', spot(2, x - 0.2, y - 1.2, 0.08), { yaw: TO.engines, pitch: 0.2, size: 0.3 });
   if (f.has('two/leans') && !stands) {
     f.put('columnDust', 'dust', spot(2, column[0], column[1], 2.7 - ((f.t * 1.4) % 1.6)), { yaw: f.t, size: 0.5 });
-    f.put('columnCrack', 'crack', spot(2, column[0], column[1] - 0.9, 3.04), { yaw: TO.hill, roll: Math.PI, size: 0.5 + 0.4 * clamp(f.age('two/leans') / 20) });
+    f.put('columnCrack', 'wallCrack', spot(2, column[0] + 0.9, column[1] - 0.9, 3.08), { yaw: TO.hill, pitch: Math.PI / 2, size: 1.1 + 0.9 * clamp(f.age('two/leans') / 20) });
   }
 }
 
@@ -265,5 +312,6 @@ function lane(f: Frame) {
   put('cartB', 'housewain', 7.2, 2, 2);
   for (const [i, x] of [-4.4, 4.2].entries()) put('cot' + i, 'litter', x, -1.4, 0.15 - 0.3 * i);
   put('fire', 'fireBasket', 3.2, 4.2, 0.4);
+  f.put('cartBlaze', 'blaze', f.at(home, 3.2, 1.2, 4.2), { size: 0.6, far: 170 });
   f.light('cartFire', f.at(home, 3.2, 1.7, 4.2), 800 + 120 * Math.sin(f.t * 11) + 70 * Math.sin(f.t * 27), 9, FIRE, 170);
 }

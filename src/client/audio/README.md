@@ -15,6 +15,12 @@ The mix is worked out from sim events and snapshots only. Nothing here changes p
 | `space.ts` | Rays and the hero building's name pick one of 24 rooms: how long it rings below, in the middle and above, its size, its flutter. What walls, doors and corners keep out |
 | `fight.ts`, `host.ts`, `body.ts`, `place.ts` | Events, the army, players and vehicles, weather and rooms |
 | `touch.ts`, `steel.ts`, `stunt.ts` | What a shot hits and what falls; their blades and the doors they hack at; hands, climbing, sliding, being swept off, and the big pieces of a moment |
+| `solo.ts` | The crowd comes and goes in waves, and out of it stand single things: a wounded man, a voice, a shield, a block of men in step |
+| `ride.ts` | Horses within 95 m, hoof by hoof: gait, ground, harness, breath, and the one who comes from behind |
+| `after.ts` | What stays after something enormous: silence, one voice, then what still falls, people in the dust, and no birds |
+| `lungs.ts` | One's own breath, one at a time |
+| `friends.ts` | What a friend calls out, and when he holds his tongue |
+| `pots.ts` | The soldiers' pots breathe out |
 | `mass.ts`, `tide.ts` | The crowd in front of you, man by man; and behind it the far layer, its mood, the drum and the "Ho!" |
 | `picture.ts` | What leads in each mission, what is silent, how it begins and ends, and the five steps of a big moment |
 | `calls.ts` | What the army is up to: goals, answers to your habits, and what a band does next |
@@ -44,11 +50,28 @@ Rules that keep it there:
 
 ## What you see is what you hear
 
-- Up to 45 m everything sounds in the frame that shows it. Only beyond that does sound travel (`travel` in `mixer.ts`).
+- Up to 45 m everything sounds in the frame that shows it. Beyond that it falls behind, and from 95 m on by the whole time sound takes (`travel` in `mixer.ts`).
 - Events, and the moments that combat and the soldiers tell (`combat.fx.moments`, `onFallContact`), are handed to the audio thread at once, not at the end of the frame.
 - A swing cannot start when the blow lands. `steel.ts` reads the phase each soldier is drawn from and starts it early, so that its loudest point, always 0.16 s into the recording, stands on the tick of the blow. A new swing must keep that point.
 - Hands follow the state the picture is drawn from (`PlayerState.stunt`), your own the predicted one. Big pieces come as `heave` events, and groan by themselves while they move.
 - `exact.test.mjs` holds all this: hits at 0 ms, a swing within 4 ms at 30 to 144 fps.
+
+## Near and far
+
+`mix.test.mjs` holds this section. Scenes: `distance`, `ride`, `aftermath`, `field`, `friends`, `evening`. `scenes.mjs --log` says what was played and how loud, `--skip` and `--keep` leave names out or let only them through, `--seed 5` rolls the same dice each time.
+
+- **A shot near by** is three things: the recording, a body between 80 and 250 Hz (`gun.body.*`, to 48 m), and what the place answers. Far away only the far recording is left, late, dull (`airCutoff`) and with more of the place than of itself.
+- **A burst** is one thing (`Burst` in `fight.ts`). Each of its shots is a few milliseconds, a decibel and a few percent of pitch away from the last, and it settles a little. Only the first has an edge (`gun.X.close`), the others are `gun.X.burst`. The tail comes once with the first shot, and when the last one is out the place rolls once (`roll.<kind of place>`), from three shots on and never between the walls of a room or a stairwell, where it would be a knock. A new automatic gun belongs into `GOES_ON`, and needs `.burst` and `.away` from `tools/audio/sfx/reports.py`.
+- **Who has an edge**: you, and the nearest friend within 15 m. A friend further off, or one who fires while another is nearer, is `gun.X.away`: a rattle.
+- **The answer to a hit** (`ring` in `touch.ts`) is news once. What follows within half a second is 6 to 10 dB lower. At full level ten hits a second were louder than the gun, and that was the riveter.
+- **Horses**: the nearest four (two on Low) have feet. `GAITS` says when each one comes down, `strides` how often. The loops are only the thunder of the rest. Who closes in from outside your view is `URGENT` from three seconds before he is there, and everybody else makes room.
+- **The crowd**: every part of it has its own slow waves (`solo.swell`). A new bed for many people should add them too. `Solo` lets one single thing stand out every few seconds, never the same kind twice running.
+- **After something enormous** (`Aftermath.big`, from the steps of `picture.ts`, from `big/<step>` and from more than thirty panels at once): 2.6 s of roar, then 4.6 to 6 s in which `mixer.still` takes everything away but what is `BARE` (heart, breath, a little dust), `URGENT`, a spoken line or your own gun. Then one voice, and from there on one thing at a time. No alarm before 20 s, and it dies after two or three calls. In a fight, or when worse is still to come (`over` false), the silence is 2 s long and not so deep. The low-pass of `hearing` closes and opens within six seconds, and `ring.after` has the bus `ear`, which that filter does not touch. Birds need 60 to 90 s after it, 45 s of peace and no fire within 80 m.
+- **Breath** follows `effort`. Below `REST` there is none. No loop.
+- **Secret** (`host.secret`): men are near who do not know of you. Friends speak low then, and are heard only near you.
+- **Not meant for you**: voices of the crowd lose their words between 14 and 30 m. A line that enemies say among themselves, when they do not know of you, is `FAR` from 7 m on: dull, and more of the room than of the man.
+- **Friends call** only what is so (`CALLS`: weight and rest). One at a time, 4 s between two calls, danger first, nothing in the silence, in a scene or when men must not hear you. A call that has waited 0.7 s is dropped.
+- The effects slider moves everything that is not score or voice, hits and signs in the interface too.
 
 ## Three hundred men
 

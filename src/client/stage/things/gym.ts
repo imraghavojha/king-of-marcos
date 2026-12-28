@@ -11,7 +11,7 @@ const steel = look('metal', 0x8b8f90, { under: 0xc2c6c8, wear: 0.15 }), brass = 
 const cotton = look('cloth', (x, y, z) => (Math.sin(z * 210 + Math.atan2(y, x) * 2) > 0.1 ? 0xb9aa86 : 0x7f2f28), { edge: 0, under: 0xd8ceb2, wear: 0.05 });
 
 /** What the bulls' banner has become: the top edge is the origin, it hangs down. `torn`: the half that was left in his hands. */
-const banner = (torn: boolean): Draw => (m) => {
+const banner = (torn: boolean, fine = false): Draw => (m) => {
   const wide = 0.62, long = torn ? 1.02 : 1.2;
   const c = (x: number, y: number): number => {
     if (noise(x * 0.7, y * 0.6, 0.4) > 0.9) return 0x4a3830;
@@ -25,11 +25,13 @@ const banner = (torn: boolean): Draw => (m) => {
     const x = (u - 0.5) * wide, fray = 0.05 * Math.sin(u * 31) + 0.035 * Math.sin(u * 73 + 1), rip = torn ? clamp((u - 0.72) / 0.28) * (0.06 + 0.05 * Math.sin(t * 27) + 0.03 * Math.sin(t * 61)) : 0;
     return [x * (1 - 0.1 * t) - rip, -t * long + fray * clamp(t * 6 - 5), 0.02 * Math.sin(u * 17 + t * 2) * (0.35 + t) + 0.018 * Math.sin(t * 7)];
   };
-  const N = 18, M = 14; m.sheet(front, N, M, (u, t) => at(u, 1 - t)); m.sheet(back, N, M, (u, t) => { const p = at(1 - u, 1 - t); return [p[0], p[1], p[2] - 0.0022]; });
+  // The colours lie on the corners. On the wall of the arena it hangs at twice its size, and with the few corners it needs in a hand the cross is a smear.
+  const N = fine ? 36 : 18, M = fine ? 48 : 14; m.sheet(front, N, M, (u, t) => at(u, 1 - t)); m.sheet(back, N, M, (u, t) => { const p = at(1 - u, 1 - t); return [p[0], p[1], p[2] - 0.0022]; });
   // The loops it hung from, and the one place where somebody has sewn it before.
   for (const k of [-1, 0, 1]) { if (torn && k === 1) continue; m.tube(look('leather', 0x6a5136, { under: 0xa98d64, wear: 0.3 }), [[k * 0.25 - 0.012, -0.02, 0.004], [k * 0.25 - 0.014, 0.05, 0], [k * 0.25, 0.07, 0], [k * 0.25 + 0.014, 0.05, 0], [k * 0.25 + 0.012, -0.02, 0.004]], 0.009, 5, 8); }
   for (let i = 0; i < 9; i++) { const u = 0.24 + 0.012 * (i % 2), t = 0.5 + i * 0.022, p = at(u, t); m.box(look('cloth', 0xd9cfb4, { edge: 0 }), [p[0], p[1], p[2] + 0.003], [0.026, 0.0035, 0.003], [0, 0, 0.35 * w(i)], 0); }
 };
+export const wallBanner = (torn: boolean): Draw => banner(torn, true);
 const lamp = (open: boolean): Draw => (m) => {
   const tin = look('metal', (x, y, z) => (noise(x * 2, y * 2, z * 2) > 0.75 ? 0x5a3f2e : 0x2c2f31), { rough: 0.55, under: 0x7f8486, wear: near([0, 0.13, -0.09], 0.13, 0.4) }), soot = look('metal', 0x17181a, { rough: 0.8, edge: 0 });
   m.box(tin, [0, 0.012, 0], [0.19, 0.024, 0.19], [0, 0, 0], 0.006); m.box(tin, [0, 0.13, 0.005], [0.165, 0.215, 0.155], [0, 0, 0], 0.012); m.box(tin, [0, 0.245, 0.002], [0.18, 0.018, 0.17], [0, 0, 0], 0.006);
@@ -38,7 +40,7 @@ const lamp = (open: boolean): Draw => (m) => {
   m.tube(steel, [[-0.083, 0.2, 0], [-0.105, 0.3, 0], [-0.06, 0.39, 0], [0, 0.405, 0], [0.06, 0.39, 0], [0.105, 0.3, 0], [0.083, 0.2, 0]], 0.0055, 5, 18); m.rod(look('wood', 0x7c5a36, { under: 0xb98f5c, wear: 0.4 }), [-0.04, 0.4025, 0], [0.04, 0.4025, 0], 0.017, 0.017, 8);
   // The round window in front, its brass ring, and behind it four slats that turn all at once.
   m.turn(brass, [0, 0.135, -0.072], [[0.072, 0], [0.072, 0.012], [0.067, 0.018], [0.057, 0.018], [0.056, 0.004]], 20, [-HALF, 0, 0]);
-  m.disc(open ? look('glass', (x, y) => blend(0xfff0c0, 0xf0a040, clamp(Math.hypot(x, y - 0.135) * 20)), { glow: 0xffb050, edge: 0 }) : soot, [0, 0.135, -0.0745], 0.057, 18, [-HALF, 0, 0]);
+  m.disc(open ? look('glass', (x, y) => blend(0xfff0c0, 0xf0a040, clamp(Math.hypot(x, y - 0.135) * 20)), { glow: 90, edge: 0 }) : soot, [0, 0.135, -0.0745], 0.057, 18, [-HALF, 0, 0]);
   for (let i = 0; i < 4; i++) { const y = 0.135 + (i - 1.5) * 0.0265, half = Math.sqrt(0.055 ** 2 - (Math.abs(y - 0.135) + 0.009) ** 2); m.box(tin, [0, y, -0.081], [half * 2, 0.0275, 0.0018], [open ? 1.45 : 0.12, 0, 0], 0.0004); }
   // The key at the side with which it is done. The paint is off where the thumb lies.
   m.rod(brass, [0.08, 0.135, -0.05], [0.11, 0.135, -0.05], 0.009, 0.009, 7); m.at([0.108, 0.135, -0.05], [open ? 1.4 : 0, 0, 0], () => m.box(brass, [0, 0.02, 0], [0.005, 0.05, 0.016], [0, 0, 0], 0.002));

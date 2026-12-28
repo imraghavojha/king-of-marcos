@@ -1,6 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { spawn } from '../../../src/sim/army.ts';
+import { FALLS } from '../../../src/sim/slabs.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim, unit } from '../../../src/sim/state.ts';
 import { eachSoldier, forget, host, mark, since } from '../06-home-court/host.ts';
@@ -56,22 +57,33 @@ export function climbers(c: C) {
       continue;
     }
     if (taken(c, 'nets')) {
+      // The broken net cannot support him. Leave gravity and the landing
+      // to the same fall as a soldier knocked off a stair.
+      delete n[key];
+      delete n[key + '/t'];
       a.hp[i] = Math.min(a.hp[i], 1);
+      pose(g, i, 'join');
+      a.vy[i] = FALLS;
       continue;
     }
     up++;
     const t = (c.tick - n[key + '/t']) / 30, top = levels[net.level - 1], y = levels[2] + PACE * t;
-    if (y >= top) {
-      [v.x[i], v.y[i], v.z[i]] = spot(net.level, 9.6, net.y, 0.02);
-      delete n[key];
-      pose(g, i, 'join');
-      continue;
-    }
-    const [x, , z] = spot(3, NET, net.y + 0.12 * Math.sin(t * 2.6));
+    // Hand over hand up the rope, then through the opening. The last
+    // 1.42 metres used to happen in one tick.
+    const across = Math.min(NET - 9.6, Math.max(0, (y - top) * 2));
+    const [x, , z] = spot(3, NET - across, net.y + 0.12 * Math.sin(t * 2.6) * (1 - across / (NET - 9.6)));
     v.x[i] = x;
-    v.y[i] = y;
+    v.y[i] = Math.min(y, top + 0.02);
     v.z[i] = z;
     v.yaw[i] = TO.ponds;
+    v.anim[i] = anim.climb;
+    v.phase[i] = (t * 1.3) % 1;
+    a.vy[i] = 0;
+    if (across >= NET - 9.6) {
+      delete n[key];
+      delete n[key + '/t'];
+      pose(g, i, 'join');
+    }
   }
   if (taken(c, 'nets') || c.tick < (n['climb/next'] ?? 0) || up > 1 + c.players.length || (n['climb/sent'] ?? 0) >= 14 + 4 * c.players.length) return;
   // Only to a floor somebody is on or will come through, and never to one that is about to go.
@@ -239,16 +251,17 @@ export function guard(c: C) {
   const waits = since(c, 'guard/left-alone') < 14 && !split(c);
   if (!n['guard/follows']) round(c, p, waits);
   const { objective } = host(c).s;
-  if (objective && c.id === 'down') objective.goal = signing(c) ? 'His last round' : 'The red floor';
+  if (objective && c.id === 'down') objective.goal = signing(c) ? 'Walk his last round' : 'Reach the red floor';
   // Wherever the floor has taken them, he has found another way by the time they look round.
-  const friend = standing(c)[0];
+  const friends = standing(c), friend = friends.find((q) => q.id === p.player) ?? friends[0];
   if (friend && mark(c, 'guard/tick')) n['guard/lost'] = 0;
   if (friend && !riding(c) && leaning(c) < 0 && since(c, 'guard/follows') > 0 && since(c, 'guard/hangs') < 0) {
     const far = Math.abs(p.position[1] - friend.position[1]) > 6;
     n['guard/lost'] = far ? (n['guard/lost'] ?? 0) + 1 : 0;
     if (n['guard/lost'] > 150 && friend.stance === 'stand') {
-      const level = floorOf(friend), at = level < 12 && level > 1 ? (Math.hypot(...[0, 2].map((k) => friend.position[k] - areas.eightA.center[k])) > 6 ? spot(level, -7.1, -0.4) : spot(level, 1.1, -0.4)) : friend.position;
-      if (!c.looks(at, 40)) {
+      const level = floorOf(friend), at = level < 12 && level > 1 ? (Math.hypot(...[0, 2].map((k) => friend.position[k] - areas.eightA.center[k])) > 6 ? spot(level, -7.1, -0.4) : spot(level, 1.1, -0.4)) : behind(c, friend);
+      // After fifteen seconds without him it matters more that he is there than that nobody sees him come.
+      if (!c.sees(at, 40) || n['guard/lost'] > 450) {
         p.position = [...at];
         n['guard/lost'] = 0;
       }
@@ -257,6 +270,15 @@ export function guard(c: C) {
 }
 
 const SURGEON = unit.surgeon;
+/** Three steps behind somebody, if one can stand there, else where he stands himself. */
+export function behind(c: C, p: { position: Vec3; yaw: number }): Vec3 {
+  const { world } = host(c), [x, y, z] = p.position;
+  for (const far of [3.6, 2.8, 2]) {
+    const X = x + Math.sin(p.yaw) * far, Z = z + Math.cos(p.yaw) * far, Y = world.groundHeight(X, Z, y + 0.5);
+    if (Math.abs(Y - y) < 0.6 && !world.blocked(X, Y, Z, 0.3, 1.7) && !world.covered(x, y + 1, z, X, Y + 1, Z)) return [X, Y, Z];
+  }
+  return [x, y, z];
+}
 /** However loud it gets now: whoever cannot stand cannot stand. */
 function stayDown(c: C) {
   const g = host(c), a = g.s.army, v = a.view, code = a.groups.indexOf('wounded');
@@ -336,7 +358,7 @@ export function runners(c: C) {
     for (let n = 0; n < want; n++) {
       let next = -1, far = -1;
       for (let i = 0; i < v.count; i++) {
-        if (a.group[i] !== code || !(a.hp[i] > 0) || v.pose[i] === FLEE || c.counters['ran/' + v.id[i]]) continue;
+        if (a.group[i] !== code || !(a.hp[i] > 0) || (id === 'climbers' && a.vy[i] <= FALLS) || v.pose[i] === FLEE || c.counters['ran/' + v.id[i]]) continue;
         const d = Math.hypot(v.x[i] - ex, v.z[i] - ez);
         if (d > far) [far, next] = [d, i];
       }
@@ -385,11 +407,15 @@ export function sidestep(c: C) {
   }
 }
 
-/** Down one of the two stairs from any floor, at a run, and gone where nobody sees him any more. One pace of it for one man. True when he is out of the world. */
+/** Follow one flight, retiring only beyond the far landing. Both downward flights
+ * on four are barricaded. The men there can still get back to five. */
 const STAIRS = [-7.1, 1.1], SEW = 4.4 / 30;
-export function downstairs(c: C, i: number, k: string, stair: number) {
+export function stairs(c: C, i: number, k: string, stair: number, up = false) {
   const n = c.counters, g = host(c), v = g.s.army.view, s = STAIRS[(n[k + '/stair'] ??= stair)];
-  const way: [number, number][] = [[s + 1, 1.7], [s + 0.95, 0], [s + 0.95, -7.4], [s - 0.95, -7.4], [s - 0.95, 0], [s - 2.5, 1.8]], at = Math.floor(n[k] ?? 0), [x, y] = inTower(v.x[i], v.z[i]);
+  // Clear the jamb before turning across the corridor on the next floor.
+  const side = up ? -1 : 1, out = s + side * 0.95, back = s - side * 0.95;
+  const way: [number, number][] = [[out, 1.7], [out, 0], [out, -7.4], [back, -7.4], [back, 1.5], [s - side * 2.5, 1.8]];
+  const at = Math.floor(n[k] ?? 0), [x, y] = inTower(v.x[i], v.z[i]);
   // Whatever wakes them, they do not turn round.
   if (v.pose[i] !== 4) pose(g, i, 'work');
   // The flights below five may be gone. Then there is nowhere to run to.
@@ -428,7 +454,7 @@ export function sewers(c: C) {
     if (a.group[i] !== code || !(a.hp[i] > 0)) continue;
     if (v.pose[i] !== 4) pose(g, i, 'work');
     if (since(c, 'five/seen') < 0.6 + 0.55 * order++) continue;
-    if (downstairs(c, i, 'sew/' + v.id[i], n['five/stair'])) return;
+    if (stairs(c, i, 'sew/' + v.id[i], n['five/stair'])) return;
   }
 }
 

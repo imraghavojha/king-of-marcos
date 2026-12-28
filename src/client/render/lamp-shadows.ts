@@ -1,3 +1,4 @@
+import { LampCasters } from './lamp-casters.ts';
 import * as THREE from 'three/webgpu';
 import { pixelNoise, type Gpu } from './gpu.ts';
 import type { LocalLight } from './lights.ts';
@@ -5,11 +6,11 @@ import { PLAIN, type Quality } from './quality.ts';
 import { Layer, casterPass } from './shadows.ts';
 import { tsl, type Node } from './tsl.ts';
 
-const { Fn, If, texture, textureLoad, ivec2, uniformArray, vec2, float, int, mix, smoothstep } = tsl;
+const { Fn, If, texture, textureLoad, ivec2, renderGroup, uniformArray, vec2, float, int, mix, smoothstep } = tsl;
 /** Half the width of a household lamp with its shade, in metres. It makes a shadow sharp where it starts and soft further away. */
 const BULB = 0.045;
 
-interface Slot { light: LocalLight | null; readonly camera: THREE.PerspectiveCamera; readonly matrix: THREE.Matrix4; score: number; age: number; /** Where it looks, the view its kept map was drawn with, the view of the last frame. */ readonly look: THREE.Vector3; readonly kept: THREE.Matrix4; readonly last: THREE.Matrix4; stale: boolean; aged: boolean }
+interface Slot { light: LocalLight | null; readonly camera: THREE.PerspectiveCamera; readonly matrix: THREE.Matrix4; score: number; age: number; /** Where it looks, the view its kept map was drawn with, the view of the last frame. */ readonly look: THREE.Vector3; readonly kept: THREE.Matrix4; readonly last: THREE.Matrix4; stale: boolean; aged: boolean; quiet?: boolean; blocker?: THREE.Mesh }
 
 /**
  * Shadows for the few lamps that matter right now. A light earns a place by how much it lights what the player looks at, compared
@@ -23,7 +24,10 @@ export class LampShadows {
   private readonly gpu: Gpu; private readonly scene: THREE.Scene; private readonly size: number; private turn = 0;
   private readonly at = new THREE.Vector3(); private readonly way = new THREE.Vector3(); private readonly caster: ReturnType<typeof casterPass> | null = null;
   /** Per lamp, to turn stored depth back into metres: depth = x / metres - y. z: metres to texture at one metre. w: half the lamp's width. */
-  private readonly lens = Array.from({ length: 8 }, () => new THREE.Vector4(1, 0, 1, 0)); private readonly lenses: Node = uniformArray(this.lens, 'vec4');
+  private readonly lens = Array.from({ length: 8 }, () => new THREE.Vector4(1, 0, 1, 0));
+  // These eight projections stay fixed for the entire scene submission.
+  private readonly lenses: Node = uniformArray(this.lens, 'vec4').setGroup(renderGroup);
+  private readonly casters = new LampCasters();
   private readonly ranked: { light: LocalLight; score: number }[] = [];
 
   constructor(gpu: Gpu, scene: THREE.Scene, quality: Quality) {
@@ -70,7 +74,7 @@ export class LampShadows {
     ranked.sort((a, b) => b.score - a.score);
     ranked.length = Math.min(ranked.length, slots.length);
     // Lights keep their place while they stay on the list, so nothing flickers when the order changes.
-    for (const slot of slots) { slot.age++; if (slot.light && !ranked.some((r) => r.light === slot.light)) { slot.light.layer = 0; slot.light = null; } }
+    for (const slot of slots) { slot.age++; if (slot.light && !ranked.some((r) => r.light === slot.light)) { slot.light.layer = 0; slot.light = null; slot.blocker = undefined; slot.quiet = false; } }
     for (const { light } of ranked) {
       if (slots.some((s) => s.light === light)) continue;
       const free = slots.find((s) => !s.light)!;
@@ -78,6 +82,7 @@ export class LampShadows {
     }
     const { renderer } = this.gpu;
     this.turn++;
+    this.casters.begin();
     let restore: (() => void) | null = null;
     slots.forEach((slot, index) => {
       const { light, camera } = slot;
@@ -105,14 +110,18 @@ export class LampShadows {
       // Lamps that stand still keep the still part of their map. One that is carried is drawn whole.
       const same = !slot.aged && slot.kept.equals(slot.matrix), held = !slot.aged && slot.last.equals(slot.matrix);
       slot.last.copy(slot.matrix); slot.aged = false;
+      const quiet = held && this.casters.quiet(this.scene, slot);
+      const reuse = quiet && slot.quiet && same && !slot.stale;
+      slot.quiet = quiet;
+      if (reuse) return;
       const layer = this.region;
       restore ??= this.caster!.begin(this.scene);
       const show = (target: THREE.RenderTarget, mask: number, clear: boolean, name: string): void => { camera.layers.mask = mask; renderer.autoClear = clear; this.gpu.begin(name); renderer.setRenderTarget(target, index); renderer.render(this.scene, camera); this.gpu.end(); };
       const moving = 1 << Layer.dynamic | 1 << Layer.shadowOnly;
       if (!same || slot.stale) {
-        if (!held) { slot.kept.identity(); show(this.target!, moving | 1 << Layer.fixed, true, 'Lamp shadows'); return; }
+        if (!held) { slot.kept.identity(); show(this.target!, moving | 1 << Layer.fixed | 1 << Layer.settled, true, 'Lamp shadows'); return; }
         slot.kept.copy(slot.matrix); slot.stale = false;
-        show(this.still!, 1 << Layer.fixed, true, 'Lamp shadows, still');
+        show(this.still!, 1 << Layer.fixed | 1 << Layer.settled, true, 'Lamp shadows, still');
       }
       layer.min.set(0, 0, index); layer.max.set(this.size, this.size, index + 1);
       renderer.copyTextureToTexture(this.still!.depthTexture!, this.depth!, layer, layer.min);
@@ -134,12 +143,19 @@ export class LampShadows {
         const metres = (stored: Node): Node => lens.x.div((reversed ? stored : stored.oneMinus()).add(lens.y)), texel = w.div(lens.z).div(size).toConst();
         // With a single lamp, as on Low, the map has no layers and may not be asked for one.
         const read = (pixel: Node): Node => (this.slots.length > 1 ? textureLoad(depth, pixel).depth(int(layer)) : textureLoad(depth, pixel)).r;
+        // Both spirals turn by the same angle per pixel. Bake their offsets
+        // when the shader is built, as for the sun's soft shadows.
+        const c = turn.cos().toConst(), s = turn.sin().toConst();
+        const offset = (angle: number, radius: number) => {
+          const x = Math.cos(angle) * radius, y = Math.sin(angle) * radius;
+          return vec2(c.mul(x).sub(s.mul(y)), s.mul(x).add(c.mul(y)));
+        };
         const base = float(0.004).add(texel.mul(1.5)).add(texel.mul(lean)).toConst();
         // What stands between here and the lamp, and how far away is it? Close to the lamp the look round is narrow, or ceilings get spots. Metres away it is
         // wide, or a railing beside the lamp draws sharp stripes over the whole front of the house.
         const reach = lens.w.div(w).mul(lens.z).mul(mix(2.2, 5, smoothstep(1.5, 4.5, w))).clamp(1.5 / size, 0.06).toConst(), wide = reach.div(lens.z).mul(w).toConst(), limit = w.sub(base).sub(wide.mul(lean).min(most)).toConst(), near = float(plain ? w.mul(0.9) : 0).toVar(), hits = float(plain ? 1 : 0).toVar();
         for (let i = 0; i < SEARCH; i++) {
-          const a = turn.add(i * 2.39996), r = Math.sqrt((i + 0.5) / SEARCH), d = metres(read(ivec2(at.add(vec2(a.cos(), a.sin()).mul(reach.mul(r))).clamp(0, 0.9999).mul(size)))).toConst(), hit = d.lessThan(limit).select(1, 0);
+          const point = offset(i * 2.39996, Math.sqrt((i + 0.5) / SEARCH)), d = metres(read(ivec2(at.add(point.mul(reach)).clamp(0, 0.9999).mul(size)))).toConst(), hit = d.lessThan(limit).select(1, 0);
           near.addAssign(d.mul(hit)); hits.addAssign(hit);
         }
         // Never blurred wider than was searched. Past that edge one pixel finds the head beside the lamp and the next does not, and the ceiling gets a ring of dots.
@@ -147,8 +163,8 @@ export class LampShadows {
           const blocker = near.div(hits).max(0.05).toConst(), blur = w.sub(blocker).max(0).div(blocker).mul(lens.w).div(w).mul(lens.z).clamp(1.3 / size, 0.06).min(reach).toConst(), slack = base.add(blur.div(lens.z).mul(w).mul(lean).min(most)).div(w).toConst();
           const here = (reversed ? lens.x.div(w.mul(slack.oneMinus())).sub(lens.y) : lens.x.div(w.mul(slack.oneMinus())).sub(lens.y).oneMinus()).toConst(), sum = float(0).toVar();
           for (let i = 0; i < TAPS; i++) {
-            const a = turn.add(1.3 + i * 2.39996), r = Math.sqrt((i + 0.5) / TAPS);
-            sum.addAssign(texture(depth, at.add(vec2(a.cos(), a.sin()).mul(blur.mul(r)))).depth(int(layer)).compare(here).r);
+            const point = offset(1.3 + i * 2.39996, Math.sqrt((i + 0.5) / TAPS));
+            sum.addAssign(texture(depth, at.add(point.mul(blur))).depth(int(layer)).compare(here).r);
           }
           lit.assign(sum.div(TAPS));
         });

@@ -167,7 +167,8 @@ test('burden: with somebody on his shoulders they come close and dare, and a fri
     g.runtime.act({ person: 'ana', mode: 'carry', player: 0 });
     assert.equal(p.carrying, 'ana');
     let hurtBy = 0, was = p.health;
-    const log = run(g, 900, { 0: () => { if (p.health < was) hurtBy += was - p.health; was = p.health = 100; return p.carrying ? { moveY: 1 } : { buttons: g.s.time % 10 < 2 ? B.use : 0 }; }, 1: (h) => {
+    // Half as long again: who carries her goes at 1.9 m/s now, that was 2.9.
+    const log = run(g, 1350, { 0: () => { if (p.health < was) hurtBy += was - p.health; was = p.health = 100; return p.carrying ? { moveY: 1 } : { buttons: g.s.time % 10 < 2 ? B.use : 0 }; }, 1: (h) => {
       const q = h.s.players[1], ring = slots(h, 'pack').map((i) => [h.s.army.view.x[i] - q.position[0], h.s.army.view.z[i] - q.position[2]]).sort((a, b) => Math.hypot(...(a as [number, number])) - Math.hypot(...(b as [number, number])));
       q.health = 100;
       q.position = [p.position[0] + 1.4, 0, p.position[2] + 0.8];

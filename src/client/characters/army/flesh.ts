@@ -25,12 +25,12 @@ const SKIN = 0,
 const settled = new WeakSet<ArmyData>();
 
 const material = (v: Uint32Array, o: number) => (v[o + 5] >>> 16) & 31;
-function place(v: Uint32Array, o: number, range: number, p: readonly number[]) {
+export function place(v: Uint32Array, o: number, range: number, p: readonly number[]) {
   const q = (n: number) => Math.max(0, Math.min(65535, Math.round((p[n] / range / 2 + 0.5) * 65535)));
   v[o] = (q(0) | (q(1) << 16)) >>> 0;
   v[o + 1] = ((v[o + 1] & 0xffff0000) | q(2)) >>> 0;
 }
-const point = (v: Uint32Array, o: number, range: number) => [v[o] & 0xffff, v[o] >>> 16, v[o + 1] & 0xffff].map((q) => ((q / 65535) * 2 - 1) * range);
+export const point = (v: Uint32Array, o: number, range: number) => [v[o] & 0xffff, v[o] >>> 16, v[o + 1] & 0xffff].map((q) => ((q / 65535) * 2 - 1) * range);
 /** Expressions are ten bits an axis over 4 cm each way. */
 const STEP = 0.04 / 511.5;
 const morph = (w: number) => [0, 10, 20].map((s) => (((w >>> s) & 1023) - 511.5) * STEP);
@@ -48,7 +48,7 @@ export function onSkin(u: number, w: number): [number, number] {
   return PLAIN;
 }
 
-const normal = (v: Uint32Array, o: number) => {
+export const normal = (v: Uint32Array, o: number) => {
   const x = ((v[o + 1] >>> 16) & 255) / 127.5 - 1,
     y = (v[o + 1] >>> 24) / 127.5 - 1,
     z = 1 - Math.abs(x) - Math.abs(y);

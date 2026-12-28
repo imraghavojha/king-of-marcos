@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { TRAILS, areas, hall, LANDING_RAILS, LOW, outdoors, porch, porchYaw, RAILS, targets, TOP_RAILS } from '../../../../content/missions/14-office-hours/places.ts';
+import { FELLED, TRAILS, areas, hall, LANDING_RAILS, LOW, outdoors, porch, porchYaw, RAILS, targets, TOP_RAILS } from '../../../../content/missions/14-office-hours/places.ts';
 import { armAt, JIB, loadAt, MAST, seat } from '../../../../content/missions/14-office-hours/crane.ts';
 import { LAY, MASTER, PROOF, TABLE, TANK } from '../../../../content/missions/14-office-hours/bench.ts';
 import { clamp, face, type Score } from '../score.ts';
@@ -41,11 +41,13 @@ export const officeHours: Score = (f) => {
     const blink = f.t % 1.6 < 0.8;
     f.light('craneTop', [MAST[0], JIB + 7.4, MAST[2]], blink ? 5200 : 0, 14, 0xff3a26, far); f.light('craneTip', f.at(top, -74, 0.6, 0, a), blink ? 0 : 4200, 12, 0xff3a26, far);
     if (f.is('site')) {
-      f.light('loadWork', [hook[0], hook[1] - 1.1, hook[2]], 2600, 9, 0xffe2b0, 200);
+      // Hang the work light under the near spreader so it catches the
+      // gangway and the mouth of the load, away from the covered lift shaft.
+      f.light('loadWork', loadAt(t, [seat(-1.6, 0)[0], 3.38, seat(0, 0)[2]]), 3200, 8, 0xffe2b0, 200);
       f.light('loadBlink', [hook[0], hook[1] + 0.4, hook[2]], blink ? 3000 : 600, 8, 0xffa32e, 260);
     }
     // Dust in the hole it has made, and the porch light through it.
-    if (f.has('crane/in') && f.age('crane/in') < 7) for (let i = 0; i < 6; i++) f.put('crashDust' + i, 'steam', f.at([-654.4, -4.6, 238.2], Math.sin(i * 2.3) * 2.4, 0.4 + f.age('crane/in') * 0.35 + (i % 3) * 0.9, Math.cos(i * 1.7) * 2), { size: 2.4 + f.age('crane/in') * 0.6 });
+    if (f.has('crane/in') && f.age('crane/in') < 1.8) for (let i = 0; i < 6; i++) f.put('crashDust' + i, 'steam', f.at([-654.4, -4.6, 238.2], Math.sin(i * 2.3) * 2.4, 0.4 + f.age('crane/in') * 0.35 + (i % 3) * 0.9, Math.cos(i * 1.7) * 2), { size: (1.4 + f.age('crane/in') * 0.45) * Math.min(1, (1.8 - f.age('crane/in')) * 2) });
     // Sparks where the drum of the winch slips, high above them.
     if (f.recent('crane/rope', 1.6) || f.recent('crane/low', 2.2)) f.light('winch', f.at(top, 9, 1.4, 0, a), 9000 * (0.5 + 0.5 * Math.sin(w * 47)), 16, 0xffc070, 260);
   }
@@ -53,10 +55,13 @@ export const officeHours: Score = (f) => {
   if (f.is('site')) for (const [i, r] of [...TOP_RAILS, ...LANDING_RAILS].entries()) f.put('deckRail' + i, 'deckRail', r.at, { yaw: r.yaw });
   if (f.is('site')) for (const [i, r] of RAILS.entries()) f.put('siteRail' + i, 'siteRail', [-794.7, Math.min(r.west, r.east), r.z], { yaw: r.east > r.west ? 0 : Math.PI });
 
+  // What the axes have left of the elm on the lawn. The load of the crane passes over it.
+  f.put('elmStump', 'elmStump', [FELLED[0][0], -6.52, FELLED[0][1]], { yaw: 0.7, ground: true, far: 90 });
+
   // ---- The forge: seen from the bank across the street, through the big window, before anything else is
   if (hot) {
     // While they talk the bellows rest, and the hall behind the lamp goes dark.
-    const [x, y, z] = areas.forge.center, low = talk && f.has('bench/come') ? Math.max(0.16, 1 - f.age('bench/come') * 0.5) : 1;
+    const [x, y, z] = areas.forge.center, low = talk && f.has('bench/come') ? Math.max(0.4, 1 - f.age('bench/come') * 0.25) : 1;
     f.light('forge', [x, y + 1.5, z], (5200 + 900 * Math.sin(w * 7) + 4200 * hit) * low, 17, FORGE, 150);
     f.light('forgeRoof', [-648, -2.2, 221], (1900 + 2200 * hit) * low, 15, FORGE, 150);
     // It comes up through the well of the lobby and out over the forecourt.
@@ -72,13 +77,27 @@ export const officeHours: Score = (f) => {
   const trail = f.is('site') && !f.has('crane/out') ? 'stair' : f.is('store') && smoke ? 'store' : f.is('gun') && !f.has('gun/fired') ? 'gun' : f.is('learned') ? 'home' : null;
   const last = Math.min(...f.s.players.filter((p) => p.health > 0).map((p) => p.position[1])), ahead = (floor: number) => clamp((floor + 1.2 - last) / 0.5);
   const street = f.s.players.some((p) => p.health > 0 && outdoors(p.position));
-  if (trail) for (const [i, at] of TRAILS[trail].entries()) { f.put('way' + trail + i, 'torchPole', f.at(at, 0, 0.75)); f.light('wayLight' + trail + i, f.at(at, 0, 1.9), ((trail === 'gun' ? 3100 : 1700) + i * (trail === 'gun' ? 700 : trail === 'store' ? 300 : 420) + 160 * Math.sin(w * 8 + i * 2)) * (trail === 'stair' ? 0.1 + 0.9 * ahead(-1.4) : trail === 'gun' && i < 2 && !street ? 0 : 1), 9, 0xff9a48, 160); }
+  if (trail) for (const [i, at] of TRAILS[trail].entries()) { f.put('way' + trail + i, 'torchPole', f.at(at, 0, 0.55)); f.light('wayLight' + trail + i, f.at(at, 0, 1.9), ((trail === 'gun' ? 3100 : 1700) + i * (trail === 'gun' ? 700 : trail === 'store' ? 300 : 420) + 160 * Math.sin(w * 8 + i * 2)) * (trail === 'stair' ? (i > 3 ? 0.04 + 0.96 * ahead(at[1] - 0.7) : 0.1 + 0.9 * ahead(at[1])) : trail === 'gun' && i < 2 && !street ? 0 : 1), 9, 0xff9a48, 160); }
   if (trail === 'store') f.lamp('wayLow', LOW, true, 2600);
   // Work lamps up the open stair of Sima Hall, two for every storey: over the foot of a flight, and over the landing where one turns. Each hangs
   // above a place where one stands, or people walk to the spot below it.
   // What the last of them has climbed past goes dark, or it draws them down again.
-  if (trail === 'stair') for (let k = 0; k < 6; k++) { const y = -1.4 + k * 4.4; f.light('stairLow' + k, [-791.8, y + 2, 268.4], (2600 + k * 500) * ahead(y), 8, 0xffe2b0, 170); f.light('stairHigh' + k, [-797.2, y + 4.1, 268.1], (2900 + k * 500) * ahead(y + 2.2), 7, 0xffe2b0, 170); }
-  if (trail === 'gun') for (const [i, at] of ([[-730.4, 15.65, 80.6], [-738.6, 15.9, 78.4]] as Vec3[]).entries()) { f.put('gunBasket' + i, 'fireBasket', at); f.light('gunFire' + i, f.at(at, 0, 1.5), 9000 + 1100 * Math.sin(w * 9 + i * 3), 17, 0xff8a34, 220); }
+  if (trail === 'stair') for (let k = 0; k < 6; k++) {
+    const y = -1.4 + k * 4.4;
+    if (k === 0) f.light('stairLow0', [-791.8, y + 2, 268.4], 2600 * ahead(y), 8, 0xffe2b0, 170);
+    // From the half landing the floor above hides the lamp over the
+    // next turn. Hang it over the last tread of the return flight instead.
+    f.light('stairLow' + (k + 1), [-793.4, y + 5.95, 267.5], (3100 + k * 500) * ahead(y + 4.4), 8, 0xffe2b0, 170);
+    // On the last steps that one is beside him, and nothing was lit ahead: the floor itself, and from there the next flight.
+    const next = Math.min(...f.s.players.filter((p) => p.health > 0).map((p) => Math.abs(p.position[1] - y - 4.4)), 99);
+    f.light('stairLand' + k, [-791.4, y + 6.4, 268.5], next < 4 ? 2300 * ahead(y + 4.4) : 0, 7, 0xffe2b0, 170);
+    // The returning flight hid the light above the middle of the landing.
+    // Catch the top tread on the climbing side of the handrail instead.
+    f.light('stairHigh' + k, [-796.25, y + 3.15, 269.15], (1500 + k * 250) * ahead(y + 2.2), 7, 0xffe2b0, 170);
+    // People stopped under that one, on the last steps, where the next flight is hidden. The brighter one hangs at the back, where one turns.
+    f.light('stairTurn' + k, [-797.1, y + 3.3, 268.5], (3200 + k * 500) * ahead(y + 2.2), 7, 0xffe2b0, 170);
+  }
+  if (trail === 'gun') for (const [i, at] of ([[-730.4, 15.65, 80.6], [-738.6, 15.9, 78.4]] as Vec3[]).entries()) { f.put('gunBasket' + i, 'fireBasket', at); f.put('gunBlaze' + i, 'blaze', f.at(at, 0, 1.2), { size: 0.85, far: 170 }); f.light('gunFire' + i, f.at(at, 0, 1.5), 9000 + 1100 * Math.sin(w * 9 + i * 3), 17, 0xff8a34, 220); }
 
   // ---- Her bench: printers that never stop, and what comes out of them
   const bench: Vec3 = [-650.9, -5.07, 219.2];
@@ -96,11 +115,11 @@ export const officeHours: Score = (f) => {
   } else f.put('shopGun', 'shopGun', [PROOF[0], top, PROOF[2]], { yaw: 2.5 });
   if (talk) {
     // One lamp over the table where they stand, and a small one that makes the gun shine.
-    f.light('talkLamp', [-651.45, -2.85, 223.45], 3200, 5, 0xffd2a0); if (!f.has('bench/laid')) f.light('proofLamp', [PROOF[0], top + 0.75, PROOF[2]], 170, 2.6, 0xfff0d8);
+    f.light('talkLamp', [-650.85, -2.85, 223.45], 1400, 5, 0xffd2a0); if (!f.has('bench/laid')) f.light('proofLamp', [PROOF[0], top + 0.75, PROOF[2]], 170, 2.6, 0xfff0d8);
   }
-  if (f.active('chain')) { f.light('benchLamp', f.at(bench, 0.2, 1.5, 0.2), 900, 5, 0xfff0d8); f.put('chainEnd', 'chain', [-650.4, -4.95, 219.9], { pitch: 1.4, yaw: 0.6 }); }
-  if (f.active('printers')) for (let i = 0; i < 3; i++) { const at: Vec3 = [-645.6 + i * 0.62, -4.1, 218.7 + i * 0.58]; f.put('printer' + i, 'printer', at, { yaw: 0.72 }); f.light('print' + i, f.at(at, 0, 0.3, -0.35), 130 + 60 * Math.sin(w * 3 + i * 2), 3, 0xbfe0ff); }
-  if (f.active('bell')) f.put('alarm', 'bell', [-629.92, -3.2, 206.33], { roll: f.has('bell/rung') ? Math.sin(w * 11) * 0.5 : 0 });
+  if (f.active('chain')) { f.light('benchLamp', f.at(bench, 0.2, 1.5, 0.2), 900, 5, 0xfff0d8); f.put('chainEnd', 'chain', [-650.4, -4.96, 219.9], { pitch: Math.PI / 2, yaw: 0.6 }); }
+  if (f.active('printers')) for (let i = 0; i < 3; i++) { const at: Vec3 = [-646.19 + (i - 1) * 0.273, -4.12, 220.84 - (i - 1) * 0.455]; f.put('printer' + i, 'printer', at, { yaw: -2.11 }); f.light('print' + i, f.at(at, 0, 0.3, -0.35), 130 + 60 * Math.sin(w * 3 + i * 2), 3, 0xbfe0ff); }
+  if (f.active('bell')) f.put('alarm', 'bell', [-630.17, -3.5, 206.04], { yaw: 2.3, roll: f.has('bell/rung') ? Math.sin(w * 11) * 0.5 : 0 });
 
   // ---- The store. One window, and the only colour on the hill
   if (smoke) {
@@ -128,11 +147,11 @@ export const officeHours: Score = (f) => {
   if (f.active('hoist')) f.light('hoistLight', f.at('hoist', 0, 0.6), 620, 5, 0xffd27a);
   if (f.active('fuse')) { f.put('fuseFlame', 'flame', f.at('fuse', 0, -0.2)); f.light('fuseLight', f.at('fuse', 0, 0.2), 700, 5, 0xff9a4a); }
   if (f.has('gun/lit') && shot < 0) { f.light('match', f.at(GUN, 0, 0.6, 1.7, yaw), 1400 + 700 * Math.sin(w * 40), 6, 0xffc070); f.put('spark', 'flame', f.at(GUN, 0, 0.45, 1.7, yaw)); }
-  for (let i = 0; i < 4; i++) f.put('charge' + i, 'keg', f.at(areas.gun.center, 2.6 + (i % 2) * 0.6, 0, 2 + (i >> 1) * 0.65), { yaw: i });
+  for (let i = 0; i < 4; i++) f.put('charge' + i, 'keg', f.at(areas.gun.center, 2.6 + (i % 2) * 0.6, 0, -2 - (i >> 1) * 0.65), { yaw: i, ground: true });
   const gone = f.has('gun/hits') ? f.age('gun/hits') : -1;
   // What it can hit: powder on carts, a camp, a tower.
   for (const [i, t] of targets.entries()) {
-    if (i === 0 && gone < 0) for (let k = 0; k < 9; k++) f.put('powder' + k, 'keg', f.at(t.at, ((k % 3) - 1) * 0.75, (k >> 2) * 0.02, (Math.floor(k / 3) - 1) * 0.75), { yaw: k, far: 130 });
+    if (i === 0 && gone < 0) for (let k = 0; k < 9; k++) f.put('powder' + k, 'keg', f.at(t.at, ((k % 3) - 1) * 0.75, (k >> 2) * 0.02, (Math.floor(k / 3) - 1) * 0.75), { yaw: k, ground: true, far: 130 });
     if (i === 1 && gone < 0) { f.put('campFire', 'blaze', f.at(t.at, 0, 0.05), { size: 0.6 }); f.light('campLight', f.at(t.at, 0, 1), 1300 + 260 * Math.sin(w * 9), 11, FORGE, 150); }
   }
   if (gone >= 0 && gone < 30) for (let i = 0; i < 4; i++) { const at = targets.reduce((a, t) => (Math.abs(Math.sin(yaw - face(GUN, t.at))) < Math.abs(Math.sin(yaw - face(GUN, a.at))) ? t : a)).at; f.put('struck' + i, 'blaze', f.at(at, Math.cos(i * 1.7) * 2.6, 0, Math.sin(i * 1.7) * 2.6), { size: 2 - i * 0.3 }); }
@@ -147,8 +166,9 @@ export const officeHours: Score = (f) => {
     f.lamp('tableLamp', porch(1.7, 0.94, 2.35), true, 300);
     if (f.is('complete')) {
       f.put('pinsOut', 'pinRow', porch(1.15, 0.942, 2.62), { yaw: porchYaw });
-      // Nobody of the story is left in the snapshot once it is over, so she is drawn here.
-      f.actor('friend', 'student', porch(1.25, 0.05, 1.75), 'work', porchYaw, { ground: true });
+      // Keep her place and identity across the final step. Only a closing
+      // snapshot without people needs a stand-in beside the table.
+      if (!f.s.people?.some(p => p.id === 'classmate')) f.actor('person:classmate', 'student', porch(1.25, 0.05, 1.75), 'work', porchYaw, { ground: true });
     }
   }
 };

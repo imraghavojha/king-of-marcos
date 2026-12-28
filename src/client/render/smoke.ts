@@ -9,7 +9,7 @@ import { environment, frame } from './uniforms.ts';
 const { Fn, If, Loop, Break, attribute, float, vec3, vec4, mix, smoothstep, positionGeometry, positionWorld, int, texture3D, uv, vec2 } = tsl;
 
 /** One great column of smoke from something burning out of sight. Metres. */
-export interface Column { position: Vec3; width: number; height: number; /** 0 grey wood smoke, 1 oily black. */ soot?: number; seed?: number }
+export interface Column { position: Vec3; width: number; height: number; /** 0 grey wood smoke, 1 oily black. */ soot?: number; seed?: number; beacon?: boolean }
 
 const MOST = 8;
 /** The upper part thins out and drifts away, so the solid part ends about at the height that was asked for. */
@@ -37,6 +37,7 @@ export class Columns {
     const opens = (form: Node): Node => form.y.div(form.x).mul(SPREAD).max(1 - NARROW);
     // The box has room for the wind to push the top over.
     m.positionNode = place.xyz.add(vec3(positionGeometry.x.mul(form.x.mul(opens(form).mul(1.45).add(1.385))), positionGeometry.y.mul(form.y), positionGeometry.z.mul(form.x.mul(opens(form).mul(1.45).add(1.385))))).add(this.lean(positionGeometry.y, form));
+    const beacon = place.w.toVarying('kmBeacon');
     const base = place.xyz.toVarying('kmColumn'), size = form.toVarying('kmForm');
     const girth = (h: Node): Node => h.clamp().mul(opens(size)).add(NARROW).mul(size.x);
     const shape = Fn(([p, size, fine]: Node[]) => {
@@ -49,7 +50,9 @@ export class Columns {
       If(fine.greaterThan(0.5), () => { const curls = texture3D(shapes, at.mul(vec3(1.75, 1.5, 1.75)).add(size.w.mul(5)), 0).toConst(); lumps.addAssign(curls.g.mul(0.55).add(curls.b.mul(0.45)).sub(0.5).mul(0.55)); });
       const body = off.length().oneMinus().mul(1.15).add(lumps.mul(0.8)).sub(0.2), top = smoothstep(1, 0.35, h.add(lumps.mul(0.22)));
       // Thin at the rim and dense inside. A steep rise here makes a ribbon with an outline.
-      return smoothstep(0, 0.55, body).mul(top).mul(h.greaterThan(0).and(h.lessThan(1)).select(1, 0));
+      // What burns stands among roofs and trees: the foot frays out over half its width, or the whole pillar ends in a ruled line.
+      const frayed = smoothstep(0.05, 0.95, p.y.div(size.x.mul(NARROW)).add(lumps.mul(0.3)));
+      return smoothstep(0, 0.55, body).mul(top).mul(frayed).mul(h.greaterThan(0).and(h.lessThan(1)).select(1, 0));
     }, { p: 'vec3', size: 'vec4', fine: 'float', return: 'float' }), thick = (p: Node, fine = 0): Node => shape(p, size, float(fine));
     const shade = Fn(() => {
       const eye = frame.cameraPosition.sub(base).toConst(), exit = positionWorld.sub(base).toConst(), whole = exit.sub(eye).toConst(), length = whole.length().toConst(), way = whole.div(length).toConst();
@@ -87,7 +90,10 @@ export class Columns {
               const below = thick(p.sub(vec3(0, 1, 0).mul(unit.mul(0.3)))).toConst(), belly = below.mul(-2.2).exp().mul(0.8).add(0.2).toConst();
               const pulse = frame.time.mul(7.3).add(size.w.mul(40)).sin().mul(0.1).add(frame.time.mul(2.9).sin().mul(0.1)).add(0.9);
               const hot = mix(vec3(1.5, 0.27, 0.025), vec3(9, 4.6, 1.15), core).mul(flame).mul(shown.mul(9000).min(1)), lit = vec3(1, 0.27, 0.05).mul(foot.mul(-0.62).exp().mul(9)).mul(belly).mul(smoothstep(12, 7, foot)).mul(shown.mul(3000).min(1));
-              source.addAssign(hot.add(lit).mul(pulse).mul(size.z).div(shown));
+              // The work beacon illuminates the underside inside the volume.
+              // A roof in front still occludes the lamp and the lower smoke.
+              const flash = smoothstep(0.45, 0.9, frame.time.mul(Math.PI * 2).sin()).mul(beacon);
+              source.addAssign(hot.add(lit.mul(flash.mul(3).add(1))).mul(pulse).mul(size.z).div(shown));
             });
             const thin = solid.mul(step).div(unit).mul(-7).exp().toConst();
             light.addAssign(source.mul(left).mul(thin.oneMinus())); left.mulAssign(thin);
@@ -112,13 +118,15 @@ export class Columns {
     shine.lights = false; shine.userData.ownFog = true;
     const away = place.xz.sub(frame.cameraPosition.xz), across = vec2(away.y.negate(), away.x).div(away.length().max(1)), nearer = away.div(away.length().max(1)).mul(form.x.mul(1.2));
     n.positionNode = place.xyz.add(vec3(across.x.mul(positionGeometry.x).mul(form.x.mul(2.6)), positionGeometry.y.mul(form.x.mul(3.4)).sub(form.x.mul(0.25)), across.y.mul(positionGeometry.x).mul(form.x.mul(2.6)))).sub(vec3(nearer.x, 0, nearer.y));
+    // It is a flat card, right for a fire a kilometre away. Whoever drives up to one saw its edge cut through the road and through his own car: it goes before that.
+    const distant = smoothstep(3, 9, away.length().div(form.x)).toVarying('kmDistant');
     n.colorNode = Fn(() => {
       const p = vec2(uv().x.sub(0.5).mul(2), uv().y.sub(0.125).div(0.875)).toConst(), drift = texture3D(shapes, vec3(p.x.mul(0.35), p.y.mul(0.3).sub(frame.time.mul(0.012)), base.x.mul(0.01)), 0).toConst();
-      const fall = p.x.abs().mul(-2.6).exp().mul(p.y.max(0).mul(-3.1).exp()).mul(smoothstep(1, 0.55, p.x.abs())).mul(smoothstep(1, 0.5, p.y)).toConst(), pulse = frame.time.mul(5.1).add(base.x).sin().mul(0.06).add(frame.time.mul(1.7).add(base.z).sin().mul(0.08)).add(1);
+      const fall = p.x.abs().mul(-2.6).exp().mul(p.y.max(0).mul(-3.1).exp()).mul(smoothstep(1, 0.55, p.x.abs())).mul(smoothstep(1, 0.5, p.y)).mul(smoothstep(-0.14, 0.02, p.y)).toConst(), pulse = frame.time.mul(5.1).add(base.x).sin().mul(0.06).add(frame.time.mul(1.7).add(base.z).sin().mul(0.08)).add(1);
       // The haze over a great fire at night. It stands a little in front of it, so the roofs round the foot get it too.
       const ring = vec2(p.x, p.y.max(0).mul(1.25)).length().toConst(), night = ring.mul(ring).add(0.012).sqrt().mul(-3.6).exp().mul(smoothstep(1, 0.15, p.x.abs())).mul(smoothstep(1, 0.2, p.y)).mul(smoothstep(-0.14, 0, p.y)).toConst();
       const haze = vec3(1, 0.27, 0.055).mul(night).mul(drift.r.mul(0.7).add(0.55)).mul(pulse).mul(1.25).mul(frame.exposure.mul(3000).min(1));
-      return haze.add(vec3(1, 0.36, 0.1).mul(fall).mul(drift.r.mul(0.7).add(0.6)).mul(pulse).mul(environment.dawn.y.sub(1).clamp().mul(150)).mul(frame.exposure));
+      return haze.add(vec3(1, 0.36, 0.1).mul(fall).mul(drift.r.mul(0.7).add(0.6)).mul(pulse).mul(environment.dawn.y.sub(1).clamp().mul(150)).mul(frame.exposure)).mul(distant);
     })();
     this.glow = new THREE.Mesh(card, shine); this.glow.frustumCulled = false; this.glow.renderOrder = -9; this.glow.visible = false; this.glow.name = 'Far fires'; this.glow.matrixAutoUpdate = false;
     scene.add(this.glow);
@@ -130,7 +138,7 @@ export class Columns {
   }
   set(columns: readonly Column[]): void {
     this.count = Math.min(columns.length, MOST);
-    columns.slice(0, MOST).forEach((c, i) => { this.place.setXYZW(i, ...c.position, 0); this.form.setXYZW(i, c.width, c.height * TALL, c.soot ?? 0.8, (c.seed ?? i * 0.37) % 1); });
+    columns.slice(0, MOST).forEach((c, i) => { this.place.setXYZW(i, ...c.position, c.beacon ? 1 : 0); this.form.setXYZW(i, c.width, c.height * TALL, c.soot ?? 0.8, (c.seed ?? i * 0.37) % 1); });
     this.place.needsUpdate = this.form.needsUpdate = true;
     (this.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = this.count; this.mesh.visible = this.count > 0;
     (this.glow.geometry as THREE.InstancedBufferGeometry).instanceCount = this.count; this.glow.visible = this.count > 0;

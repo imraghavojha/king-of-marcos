@@ -18,6 +18,8 @@ export interface Front {
   high?: number;
   /** How many metres it shoves whoever it reaches close to where it starts. Less further out. Default 1.5, 0 for none. */
   push?: number;
+  /** It runs out uneven: low tongues ahead, high heads behind them, brown at its foot, and it hangs twice as long. For a house, seen from far away. Only for the eye. */
+  tongues?: true;
 }
 /** Metres above the ground where a wall has to stand to stop it. Over cars and counters it goes. */
 export const OVER = 2.2;

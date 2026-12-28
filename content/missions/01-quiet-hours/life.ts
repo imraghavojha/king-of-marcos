@@ -368,7 +368,7 @@ export const lifeSetup: Action[] = [...enter('car'), ...enter('sleeper'), ...ent
 const toFind: Action[] = [{ reward: 'brick', at: nose(0, -0.9, 2.9) }, { reward: 'bottle', at: two(-15.5, -10.25, 2) }];
 export const lifeProps = [
   { id: 'life/car', at: by(KEYS, 0, 0, 0.45), via: 'use' as const, radius: 1.8, repeat: true, actions: [] },
-  { id: 'life/monitor', at: by(MONITOR, 0, 0, 0.8), via: 'use' as const, radius: 1.9, repeat: true, actions: [] },
+  { id: 'life/monitor', at: by(MONITOR, 0, 0, 0.8), via: 'use' as const, radius: 1.42, repeat: true, actions: [] },
   { id: 'life/door', at: scenes.door.tool!, via: 'use' as const, radius: 1.9, hold: { open: [], shut: [], lasts: 4, wedge: 7 }, actions: [] },
   { id: 'life/chalk', at: scenes.chalk.tool!, via: 'use' as const, radius: 1.5, work: 1.2, actions: [] },
   { id: 'life/star', at: scenes.star.tool!, via: 'use' as const, radius: 1.9, repeat: true, actions: [] },

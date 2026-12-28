@@ -1,15 +1,17 @@
+import { reeling } from '../../../src/shared/gait.ts';
+import { arrives, lasts, OVER, runs, starts } from '../../../src/shared/gust.ts';
 import type { Block, CourseDef, Key, Piece } from '../../../src/shared/course.ts';
-import { newMotion, strike } from '../../../src/shared/movement.ts';
+import { newMotion } from '../../../src/shared/movement.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
-import { contactPlayer } from '../../../src/sim/body.ts';
 import { launch } from '../../../src/sim/combat.ts';
-import { hidden } from '../../../src/sim/director.ts';
+import { hidden, pictured } from '../../../src/sim/director.ts';
 import { unit } from '../../../src/sim/state.ts';
 import type { Action, Area, Big, MissionContext } from '../../../src/sim/mission.ts';
 import { polygon } from '../../../src/sim/region.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { gone, GUIDE, INSIDE, TURN } from './crowd.ts';
+import { gone, GUIDE, INSIDE, OUT, TURN } from './crowd.ts';
 import { charging, dress, getaway, things, unstick } from './dropped.ts';
+import { two, YAW2 } from './life.ts';
 import { crossings } from './riders.ts';
 import { cos, court, DOOR, front4, LAMP, LANE, MOUTH, O, PORCH, sin, YAW } from './places.ts';
 
@@ -61,10 +63,7 @@ const T = {
 /** Seconds after the wing has let go until it lies on the ground. */
 const WING_DOWN = 4.6,
   /** And after the step has begun until it lets go. It has groaned for a second by then, and everybody runs towards it. */
-  WING_STARTS = 0.4,
-  /** Seconds after it lies there until the blow of air has reached them, and how many ticks it keeps them down: 0.8 s. */
-  BLOW = 0.3,
-  LIES = 24;
+  WING_STARTS = 0.4;
 /** Seconds before the wing lies there when the shutter begins to go up. It takes two. */
 export const OPENS = 0.9;
 /** Building 3 in the compiled city. If the city is numbered anew, the course says at load that it takes no panel. */
@@ -95,9 +94,128 @@ const scar = (id: string, a: number, c: number, up: number, dress: Broken[]): Pi
 /** Something to stand on, run into and be hit by. What one sees are the real walls. */
 const plate = (at: Vec3, half: Vec3): Block => ({ at, half, look: 'none' });
 
+// The clubhouse uses the axes of its own floor plan. Its partition has two
+// openings, one to the office, one from the computers into the lounge.
+const clubYaw = 0.78987514;
+const door = (id: string, x: number, z: number, yaw: number, width: number, height = 2.35): Piece => ({
+  id, at: [x, -31.94, z], yaw, keys: [], cues: [],
+  blocks: [
+    { at: [0, height / 2, 0], half: [width / 2, height / 2, 0.06], look: 'wood' },
+    { at: [width * 0.32, 1, 0.07], half: [0.11, 0.025, 0.05], look: 'steel' },
+  ],
+});
+// Fence orientation at each existing opening. Steel bars let the pool read
+// as one courtyard while keeping the walk on the street side of the rail.
+const gate = (id: string, at: Vec3, yaw: number): Piece => ({
+  id, at, yaw, keys: [], cues: [],
+  blocks: [
+    ...[0.18, 1.98].map((y): Block => ({ at: [0, y, 0], half: [1.04, 0.04, 0.04], look: 'steel', surface: 'metal' })),
+    ...Array.from({ length: 12 }, (_, i): Block => ({ at: [i * 0.18 - 0.99, 1, 0], half: [0.025, 1, 0.025], look: 'steel', surface: 'metal' })),
+  ],
+});
+// Battery signs are fitted to the ceiling, separate from the leaves. Use
+// the dark steel covers on both sides of each sign above a blocked exit.
+// Leave the sign over the street double doors at 3507.003, -367.977 lit.
+const cover = (id: string, x: number, z: number, yaw: number): Piece => ({
+  id, at: [x, -28.8, z], yaw, keys: [], cues: [],
+  blocks: [{ at: [0, 0, 0], half: [0.183, 0.112, 0.041], look: 'steel', surface: 'metal' }],
+});
+const club: Piece[] = [
+  cover('poolExitCover', 3516.333, -359.491, clubYaw),
+  cover('officeExitCover', 3512.93, -369.34, clubYaw + Math.PI / 2),
+  cover('officeReturnCover', 3513.704, -370.121, clubYaw + Math.PI / 2),
+  cover('hallExitCover', 3510.022, -355.397, clubYaw + Math.PI / 2),
+  cover('computerExitCover', 3523.531, -370.448, clubYaw + Math.PI / 2),
+  cover('mailExitCover', 3518.967, -379.054, clubYaw + Math.PI / 2),
+  gate('streetGate', [3532.76, -31.99, -366.31], -0.42),
+  gate('fourGate', [3550.2, -32.03, -348.55], -0.84),
+  // The riders cross here in the first rush. The leaf slides along the
+  // fixed fence, then closes after the last horse clears it.
+  {
+    ...gate('threeGate', [3558.05, -32.11, -335.47], -1.1),
+    keys: [{ t: 0.85, move: [-0.96, 0, -1.91], ease: 'stop' }],
+    cues: [{ t: 0.85, what: 'hit', at: [0, 0, 0], energy: 0.15 }],
+  },
+  gate('parkingGate', [3542.39, -31.81, -329.96], -0.46),
+  door('gamesLeaf', 3520.33, -348.22, clubYaw + Math.PI / 2, 2.1),
+  door('poolGlass', 3517.09, -359.31, clubYaw, 2.08),
+  door('secondBay', 3524.32, -370.9, clubYaw + Math.PI / 2, 2.08),
+  door('studyLeaf', 3520.95, -370.37, clubYaw, 1.65),
+  door('officeLeaf', 3513.42, -369.63, clubYaw + Math.PI / 2, 1.64),
+  door('gymLeaf', 3507.41, -358.84, clubYaw + Math.PI / 2, 1.65),
+  // At the end of the lounge the bar is closed off by its timber shutter.
+  {
+    ...door('barShutter', 3511.57, -356.9, clubYaw + Math.PI / 2, 4.72, 2.7),
+    // The cabinet bracing the bar is on the far side. Its footprint keeps
+    // heads, shields and hands back from the face of the shutter.
+    blocks: [
+      { at: [0, 1.35, 0], half: [2.36, 1.35, 0.07], look: 'wood' },
+      { at: [0, 1.05, -0.44], half: [2.29, 1.05, 0.38], look: 'wood' },
+    ],
+  },
+  {
+    id: 'clubHeader', at: [3518.4, -29.52, -364.7], yaw: clubYaw,
+    blocks: [
+      { at: [0, 1, 0], half: [0.18, 1, 0.89], look: 'wall' },
+      { at: [0, 0.1, 0], half: [0.28, 0.12, 1.02], look: 'concrete' },
+    ],
+    keys: [{ t: 0.74, move: [0, -2.38, 0], ease: 'fall' }],
+    cues: [{ t: 0, what: 'creak', at: [0, 0, 0], energy: 0.3 }, { t: 0.74, what: 'hit', at: [0, 0, 0], energy: 0.45 }],
+  },
+];
+
+// The third-floor gallery of Building 2, in its own plan coordinates.
+// Leave the hall, the stair returns and the entrance of the home itself clear.
+const flatLeaf = (id: string, u: number, v: number, floor: number, width = 1.16): Piece =>
+  ({ ...door(id, 0, 0, YAW2, width, 2.16), at: two(u, v, floor) });
+const fireDoors = (id: string, u: number, v: number, floor: number, yaw = YAW2 + Math.PI / 2, width = 2.42): Piece => ({
+  id, at: two(u, v, floor), yaw, keys: [], cues: [],
+  blocks: [
+    { at: [0, 2.44, 0], half: [width / 2, 0.29, 0.07], look: 'steel' },
+    ...[-1, 1].flatMap((side): Piece['blocks'] => [
+      { at: [side * width / 4, 1.08, 0], half: [width / 4 - 0.01, 1.08, 0.06], look: 'wood' },
+      { at: [side * width / 4, 1, 0], half: [width / 5, 0.035, 0.11], look: 'steel' },
+    ]),
+  ],
+});
+// The second floor has a broad opening from the landing. The closed
+// pair in the middle has a fixed panel on either side, clear of both flights.
+const middle = fireDoors('middleLanding', -6.55, 10.84, 1, YAW2);
+for (const side of [-1, 1]) middle.blocks.push({
+  at: [side * 2.21, 1.36, 0], half: [1, 1.36, 0.07], look: 'steel',
+});
+const home: Piece[] = [
+  // A closed slider still shows the skyline. The fallen sill sits outside.
+  {
+    id: 'homeSlider', at: two(-15.9, -21.1, 2), yaw: YAW2, cues: [], keys: [],
+    blocks: [
+      { at: [0, 1.08, 0], half: [2.38, 1.08, 0.035], look: 'window' },
+      { at: [0, 1.1, 0.055], half: [0.035, 1.1, 0.035], look: 'steel' },
+      { at: [0, 0.34, 0.44], half: [2.4, 0.35, 0.31], pitch: 0.16, look: 'concrete' },
+    ],
+  },
+  flatLeaf('quietNeighbour', -1.5, -10.8, 2),
+  flatLeaf('southFlat', -12.9, 10.86, 2),
+  // Keep the fire doors recessed beyond the lit turn into the cross corridor.
+  fireDoors('galleryEnd', -19.8, -9.66, 2),
+  fireDoors('northLeaf', -6.7, -9.68, 2),
+  fireDoors('southLeaf', -2.45, 9.68, 2),
+  fireDoors('westLeaf', -14.1, 9.68, 2),
+  fireDoors('upperGallery', -4.49, 13.38, 2, YAW2, 2.14),
+  fireDoors('midGallery', -4.49, 13.38, 1, YAW2, 2.14),
+  middle,
+  // Recess the closed doors beyond the junction. The exit leaf is
+  // already swung back against the long wall of the passage to the lot.
+  fireDoors('groundEast', -1.4, 9.68, 0),
+  fireDoors('groundCross', -10.74, 4.5, 0, YAW2, 2.34),
+  flatLeaf('groundOpen', -13.1, 8.63, 0),
+];
+
 export const course: CourseDef = {
   pieces: [
     things,
+    ...club,
+    ...home,
     // Two storeys and the roof of the east corner. They turn inwards over it and lie down across the garden door.
     // Its dust fills the court and shoves nobody: a shove put some behind what lies there, where they saw nothing of the next two steps.
     { ...piece(
@@ -328,7 +446,9 @@ export const course: CourseDef = {
         { t: WING_DOWN + 0.5, what: 'hit', at: [0, 9, -3], energy: 0.7 },
       ],
       [...[0.05, 3.15, 6.45].flatMap((y) => [torn('wallend', -10.6, y, 0, '-x'), torn('wallend', 10.6, y, 0, '+x')]), torn('halfwindow', -10.6, 4, 0.6, '-x'), torn('wool', 10.6, 5, 0.4, '+x'), torn('wires', -10.6, 6.2, 0.9, '-x')],
-    ), fronts: [{ t: WING_DOWN, at: [-8.67, 8.99, -2.52], far: 30, speed: 13, high: 4, push: 0 }] },
+    // The impact throws dust high at the wall. Across the lot the leading edge
+    // stays below shoulder height so the landing remains visible over the cars.
+    ), fronts: [{ t: WING_DOWN, at: [-8.67, 8.99, -2.52], far: 30, speed: 13, high: 1.25, push: 0 }] },
     // The roof of the carport, which belongs to the same house in the city. It folds under what falls on it.
     piece(
       'carport',
@@ -355,6 +475,27 @@ const cutOff = (p: PlayerState) => { const [a, d] = local(p.position); return a 
 const underFront = (p: PlayerState) => { const [a, d] = local(p.position); return a > -6.6 && a < 6.6 && d > -1.2 && d < 14.5; };
 /** In the court or in the passage: not out yet. */
 const inPassage = (p: PlayerState) => { const [a, d] = local(p.position); return a > -7 && a < 13 && d > MOUTH - 0.5 && d < 17; };
+/** Where whoever leads them goes on if he has been left behind, without anybody seeing him come: at the far end of the passage or further along his way from there, round the corner, else on the way behind them. If there is no such place he stays where he is, and runs. */
+export function unseen(c: C, is: Vec3): Vec3 {
+  const g = host(c), { land } = g, far = court(LANE + 0.5, MOUTH + 0.6), from = land?.near(far, 2) ?? -1, to = from < 0 ? -1 : land.near(GUIDE, 6, land.part[from]);
+  // Turning one's back is not cover. Both ends have to be behind
+  // something solid, including from the lens as it comes round.
+  const covered = (x: number, y: number, z: number) => hidden(g, x, y, z)
+    && g.s.players.every(p => p.stance === 'dead' || !pictured(g, p, x, y, z, -1));
+  if (!covered(...is)) return is;
+  if (covered(...far)) return far;
+  if (to >= 0) {
+    land.spread(from, 2000, to);
+    const way = land.route(to) ?? [];
+    for (let n = 0; n + 2 < way.length; n += 3) if (covered(way[n], way[n + 1], way[n + 2])) return [way[n], way[n + 1], way[n + 2]];
+  }
+  for (const p of up(c)) {
+    // hidden() calls nothing unseen that is nearer than twelve metres.
+    const [x, y, z] = p.position, n = land?.near([x + Math.sin(p.yaw) * 13, y, z + Math.cos(p.yaw) * 13], 1.5) ?? -1, at = n < 0 ? is : land.point(n);
+    if (n >= 0 && Math.abs(at[1] - y) < 0.8 && Math.hypot(at[0] - x, at[2] - z) < Math.hypot(is[0] - x, is[2] - z) && covered(at[0], at[1], at[2])) return [at[0], at[1], at[2]];
+  }
+  return is;
+}
 /** Far enough in to see the ceiling of the passage. */
 const inside = (p: PlayerState) => Math.abs(local(p.position)[0]) < 5 && local(p.position)[1] < -2.4;
 const start = (id: string, after = 0.4): Action => ({ piece: id, do: 'start', in: after });
@@ -370,6 +511,9 @@ const LOT: Vec3[] = [court(LANE - 1.5, MOUTH - 1), court(LANE - 3, MOUTH - 0.6),
 const TURNS = 1.4;
 export const big: Big = {
   place: 'court',
+  // The front pair can reach the court while the last two are still in the
+  // corridor. Give them time to run the last turn before the door falls.
+  catchUp: 16,
   steps: [
     {
       id: 'corner',
@@ -479,26 +623,35 @@ export function run(c: C) {
     for (let i = v.count - 1; i >= 0; i--) if (army.hp[i] > 0 && Math.hypot(v.x[i] - court(1, 8)[0], v.z[i] - court(1, 8)[2]) < 21 && (v.unit[i] === unit.cavalry || hidden(g, v.x[i], v.y[i], v.z[i]))) c.retire(v.id[i]);
   }
   const at = (step: string, seconds: number, key: string) => since(c, 'run/' + step) >= seconds && mark(c, 'run/' + step + '/' + key);
-  // Whoever leads them is ahead of them. If they were held up in the crush, they are at the far end of the passage when its ceiling breaks.
+  // Whoever leads them is ahead of them. If they were held up in the crush, they have caught up when the ceiling breaks, but in front of nobody's eyes.
   if (at('slab', 0.1, 'guide')) {
     const lead = host(c).s.people.find((p) => p.id === (c.players.length > 1 ? 'runner0' : 'mate'));
     if (lead && local(lead.position)[1] > -12.5) {
-      lead.position = court(LANE + 0.5, MOUTH + 0.6);
+      lead.position = unseen(c, lead.position);
       c.act({ person: lead.id, to: GUIDE, pace: 'run' });
     }
   }
   if (at('corner', 0, 'stone')) stone(c, court(9.2, 0, 9.5), T.stone);
   if (at('front', 0, 'stone')) stone(c, court(0, 0.2, 2.6), T.hole);
   if (at('wing', 0, 'stone')) stone(c, court(3, -13.6, 9), WING_STARTS);
-  // The blow of air throws down whoever stands in the open. 0.8 s, and the legs are his own again. Somebody who runs the same way pulls him up by the arm and runs on to the door.
+  // The wing has one front. Take the hit where that front actually reaches each person.
   const first = up(c)[0];
-  if (at('quiet', BLOW, 'thrown')) for (const p of up(c)) thrown(c, p);
+  if (c.big === 'quiet') wingBlast(c);
+  // The driver leaves the smoking car towards the clubhouse before the
+  // wall lands. His former way to the east crossed the fallen runner.
+  if (c.big === 'wing' && since(c, 'run/wing') >= 2 && c.person('starter') && mark(c, 'gone/starter'))
+    c.act({ person: 'starter', to: OUT.starter, pace: 'run' });
   if (first && at('wing', WING_STARTS + WING_DOWN - 0.9, 'pull')) {
-    const [x, y, z] = first.position, bx = Math.sin(first.yaw), bz = Math.cos(first.yaw);
-    c.act({ person: 'pullsUp', kind: 'neighbour', at: [x + bx * 7 + bz * 1.6, y, z + bz * 7 - bx * 1.6] });
+    // She comes from the shutter. Stop at arm's length on his far side.
+    c.act({ person: 'pullsUp', kind: 'neighbour', at: [PORCH[0] + 0.35, PORCH[1], PORCH[2] + 5.6] });
   }
-  if (first && c.big === 'quiet' && since(c, 'run/quiet') < 1.1 && c.tick % 6 === 0) hurry(c, 'pullsUp', beside1(first), 6.4);
-  if (first && at('quiet', BLOW + 0.5, 'pulls')) c.act({ signal: 'lot/pull' });
+  if (first && c.big === 'quiet' && since(c, 'run/quiet') < 2.8 && c.counters['gone/pullsUp'] === undefined) {
+    const helper = c.person('pullsUp'), errand = host(c).s.errands.pullsUp;
+    const d = helper && Math.hypot(helper.position[0] - first.position[0], helper.position[2] - first.position[2]);
+    if (first.floored && d !== undefined && d < 3.1 && errand) errand.pace = 0;
+    else if (c.tick % 6 === 0 && since(c, 'run/quiet') < 1.1) hurry(c, 'pullsUp', beside1(first), 6.4);
+  }
+  if (first?.floored && c.big === 'quiet' && mark(c, 'run/quiet/pulls')) c.act({ signal: 'lot/pull' });
   if (at('quiet', 1.4, 'charge')) c.counters['line/runs'] = c.tick;
   charging(c);
   unstick(c);
@@ -511,13 +664,23 @@ export function run(c: C) {
     const { army } = host(c).s,
       near = new Set<string>();
     for (let i = 0; i < army.view.count; i++) if (army.hp[i] > 0 && !army.view.engine[i] && army.view.pose[i] !== FLEES && Math.hypot(army.view.x[i] - PORCH[0], army.view.z[i] - PORCH[2]) < 85) near.add(army.groups[army.group[i]]);
-    for (const group of near) if (group && !group.startsWith('crossing')) c.act({ group, pose: 'flee' });
+    // The rank waiting behind the wall takes its orders at the shutter.
+    // Fleeing the car park would retire them before they can charge.
+    for (const group of near) if (group && !group.startsWith('crossing') && !group.startsWith('line/')) c.act({ group, pose: 'flee' });
   }
-  // A friend who has let go of the keys is taken along by the others, as everywhere in the game. Whoever moves by himself, and whoever plays alone, never is.
-  if ((c.big === 'slab' || c.big === 'lot') && c.players.length > 1 && since(c, 'run/' + c.big) > 2.5 && c.tick % 5 === 0)
+  // A pivot, a landing or being blocked behind a friend can stop the feet
+  // for a moment. Only gather somebody who has actually stopped trying to move.
+  if ((c.big === 'slab' || c.big === 'lot') && c.players.length > 1)
     c.players.forEach((p, i) => {
+      const key = 'run/idle/' + p.id, input = host(c).s.kit[i].frame;
+      if (p.health <= 0 || p.stunt || p.floored || Math.hypot(input.moveX, input.moveY) > 0.1 || Math.hypot(p.velocity[0], p.velocity[2]) >= 0.3 || !inPassage(p)) {
+        delete c.counters[key];
+        return;
+      }
+      mark(c, key);
+      if (c.tick % 5 || since(c, key) < 2.5 || since(c, 'run/' + c.big) <= 2.5) return;
       const lot = c.big === 'lot', ahead = up(c).some((q) => q !== p && (lot ? local(q.position)[1] < MOUTH : inside(q)));
-      if (p.health > 0 && ahead && Math.hypot(p.velocity[0], p.velocity[2]) < 0.3 && inPassage(p) && (lot || !inside(p))) put(c, i, (lot ? LOT : SLAB)[i % 4], lot ? LAMP : court(LANE, MOUTH));
+      if (ahead && (lot || !inside(p))) put(c, i, (lot ? LOT : SLAB)[i % 4], lot ? LAMP : court(LANE, MOUTH));
     });
   // Once it lies there nothing more happens at the corner. The view is his own again, and with it the way he runs.
   if (at('corner', T.stone + 4.2, 'seen')) c.act({ gaze: null });
@@ -566,15 +729,52 @@ export function hurry(c: C, person: string, to: Vec3, pace = 6.2) {
   const e = host(c).s.errands[person];
   if (e) e.pace = pace;
 }
-/** Down on the ground, away from the house, as after a blow of any car. Not under a roof, not in the middle of a jump, and never against a wall. */
-function thrown(c: C, p: PlayerState) {
-  const g = host(c), [x, y, z] = p.position, from = court(-1, -26), d = Math.hypot(x - from[0], z - from[2]);
-  if (p.vehicle !== null || p.stunt || p.swimming || p.stance === 'mantle' || d > 34 || g.world.ray(x, y + 1.9, z, 0, 1, 0, 8) >= 0) return;
-  const dx = (x - from[0]) / d, dz = (z - from[2]) / d, free = [0.8, 1.6, 2.4].every((m) => !g.world.blocked(x + dx * m, y + 0.1, z + dz * m, 0.32, 1.5)), push: Vec3 = [dx * (free ? 4.6 : 0.6), 2.8, dz * (free ? 4.6 : 0.6)];
-  strike(p, push[0], push[2], push[1]);
-  p.floored = LIES;
-  p.reloading = false;
-  contactPlayer(g, p, { what: 'fall', part: 'torso', cause: 'blast', at: [x - dx * 0.3, y + 1.1, z - dz * 0.3], push, ticks: LIES, metres: 2 });
+/** Dust travels over the open lot. A wall or a roof shelters the people behind it. */
+function wingBlast(c: C) {
+  const g = host(c), moving = g.world.course;
+  if (!moving) return;
+  const i = moving.piece('wing'), f = moving.def.pieces![i].fronts![0], age = moving.age(i, c.tick) - f.t;
+  if (age < 0 || age > lasts(f)) return;
+  const from = starts(moving, i, f);
+  for (const p of up(c)) {
+    const [x, y, z] = p.position, d = Math.hypot(x - from[0], z - from[2]);
+    const key = 'run/quiet/front/' + p.id;
+    if (d >= f.far || c.counters[key] !== undefined) continue;
+    const until = arrives(f, d) - age;
+    if (until > 0.52 || until < -0.1) continue;
+    if (until <= 0) mark(c, key);
+    // The front can catch the legs of a jumper below its crest. Keep the
+    // vertical speed of the jump and let the engine resolve the landing.
+    if (p.vehicle !== null || p.stunt || p.swimming || p.floored || p.stance === 'mantle' ||
+        y < from[1] - 2 || y > from[1] + (f.high ?? 4) || g.world.ray(x, y + 1.9, z, 0, 1, 0, 8) >= 0) continue;
+    const dx = (x - from[0]) / Math.max(d, 0.1), dz = (z - from[2]) / Math.max(d, 0.1);
+    if (d > 1 && g.world.ray(from[0], from[1] + OVER, from[2], dx, 0, dz, d - 0.3) >= 0) continue;
+    // Only the part below the crest catches a jumper. Scale the impulse of
+    // the shove by that share, keeping his own momentum and vertical speed.
+    const high = f.high ?? 4;
+    const share = p.stance === 'air' ? Math.min(1, Math.max(0, (from[1] + high - y) / high)) : 1;
+    const kick = wingKick(runs(f, d), dx, dz, p.velocity) * share;
+    if (!kick) continue;
+    // The first gust checks his stride. A runner can still get clear or take
+    // shelter. Check again at the actual front before committing the main blow.
+    if (until > 0) {
+      if (p.stance !== 'air' && until >= 0.4 && kick >= 3.4 && mark(c, key + '/step'))
+        c.act({ throw: [1.7 * dx, 0, 1.7 * dz], player: p.id, near: [...p.position], radius: 3, stands: true, in: 0.4 });
+      continue;
+    }
+    // In the air or still in the failing step, he has no planted foot to brace with.
+    const stumbling = p.stance === 'air' || (c.counters[key + '/step'] !== undefined && reeling(p.motion?.thrown) > 0);
+    // A shove from behind can carry him past a sprint even when the relative
+    // speed alone would only stagger him. A runner clear of the wave has no kick.
+    const overstride = Math.hypot(p.velocity[0] + kick * dx, p.velocity[2] + kick * dz) > 6;
+    c.act({ throw: [kick * dx, 0, kick * dz], player: p.id, now: true, stands: !overstride && kick < (stumbling ? 2.6 : 3.4) ? true : undefined });
+  }
+}
+/** Horizontal speed imparted by the advancing front. The engine adds it to
+ * the runner's existing velocity and handles the fall against the ground. */
+export function wingKick(speed: number, dx: number, dz: number, v: Vec3) {
+  const closing = speed - v[0] * dx - v[2] * dz;
+  return closing < 2 ? 0 : Math.min(4.6, closing * 0.8);
 }
 /** On their feet at this place, looking at that one. */
 function put(c: C, i: number, at: Vec3, to: Vec3) {

@@ -2,7 +2,7 @@ import type { Game } from './index.ts';
 import { Button as B, type PlayerState, type Vec3 } from '../shared/types.ts';
 import { HANG, hands, OFF, start as onLine, stepBack, type StuntKind } from '../shared/stunts.ts';
 import { anim as A, counter, LIMIT } from './state.ts';
-import { toLocal, toWorld, type Course } from '../shared/course.ts';
+import { Course, toLocal, toWorld, type Piece } from '../shared/course.ts';
 import { hurt, wound } from './combat.ts';
 import { strike } from '../shared/movement.ts';
 import { joltNow } from '../shared/footing.ts';
@@ -16,6 +16,8 @@ import { LOOSE, RIDES } from './rest.ts';
 
 /** Ticks between the order and the first movement, so that every machine knows before it happens. */
 export const LEAD = 12;
+/** Metres behind a lip at which whoever comes to help runs along it, past the end of what lies there. */
+const AROUND = 2.4;
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
 /** How far a door stands open, 0 to 1. */
@@ -32,9 +34,12 @@ export function startPiece(g: Game, id: string, seconds = 0, then = false) {
 }
 /** The way is open where it stood, or closed where it lies. Whoever has planned a way through there thinks again. */
 function shifted(g: Game, i: number) {
-  const c = g.world.course!;
   g.world.revision++;
-  if (!g.world.land) return;
+  if (g.world.land) markShifted(g, i);
+}
+/** Revisit both footprints, including when the map is rebuilt after loading a checkpoint. */
+export function markShifted(g: Game, i: number) {
+  const c = g.world.course!;
   for (const at of [c.state.starts[i], g.s.time]) {
     const [x, z, X, Z] = c.bounds(i, at);
     g.world.stale.push([x - 0.5, z - 0.5, X + 0.5, Z + 0.5]);
@@ -89,7 +94,7 @@ export function beginPieces(g: Game) {
     const start = c.state.starts[i], second = c.state.thens[i], end = (from: number, keys?: { t: number }[]) => from + Math.ceil((keys?.length ? keys[keys.length - 1].t : 0) * 30);
     if (start && !c.state.gone.includes(i) && [start + 1, end(start, def.keys), second && end(second, def.then?.keys)].includes(g.s.time)) shifted(g, i);
     if (def.vehicle !== undefined && start) hold(g, i);
-    if (!def.from || start !== g.s.time) return;
+    if (!def.from || def.from.keepFloor || start !== g.s.time) return;
     g.world.take(i);
     const ids = new Set(c.taken[i]);
     // Something that was about to fall anyway falls with the piece.
@@ -130,6 +135,19 @@ export function sweepOff(g: Game, id: string, near?: Vec3, radius = 8) {
   const { state } = c, now = g.s.time;
   state.sweeps = [...state.sweeps.filter((w) => w.at > now - 60), { on, at: now + LEAD, radius, ...(near && { near }) }];
 }
+/** Strikes whoever is there. Told ahead, so that everybody's own machine throws him in the same tick; with `now` in the next tick, for what has met him already and cannot wait. */
+export function hurlAt(g: Game, what: Vec3 | string, near: Vec3 | undefined, { radius = 3, fades, stands, still, player, now: meets, lasts, in: wait = 0 }: { now?: true; radius?: number; fades?: true; stands?: true; still?: number; player?: number; lasts?: number; in?: number }) {
+  const c = g.world.course ?? (g.world.course = new Course({})), now = g.s.time, at = now + (meets ? 1 : Math.max(LEAD, Math.round(wait * 30)));
+  c.state.throws = [...(c.state.throws ?? []).filter((h) => (h.until ?? h.at) > now - 60), {
+    at, radius: near ? radius : 1e6, ...(near && { near }), ...(fades && { fades }), ...(stands && { stands }), ...(stands && lasts && { reelTicks: Math.round(lasts * 30) }), ...(still && { still: Math.round(still * 30) }), ...(player !== undefined && { player }), ...(typeof what === 'string' ? { piece: c.piece(what), until: at + Math.round((lasts ?? 1) * 30) } : { push: [...what] as Vec3 }),
+  }];
+}
+export function runs(g: Game, id: string, { do: does, in: wait = 0, lasts, speed = 1 }: { do: 'start' | 'stop'; in?: number; lasts?: number; speed?: number }) {
+  const c = g.world.course, on = c?.def.streams?.findIndex((s) => s.id === id) ?? -1, now = g.s.time, at = now + Math.max(LEAD, Math.round(wait * 30));
+  if (!c || on < 0) throw new Error('No such stream: ' + id);
+  const all = (c.state.streams ?? []).filter((s) => !s[2] || s[2] > now - 60);
+  c.state.streams = does === 'stop' ? all.map((s) => (s[0] === on ? [on, s[1], s[2] ? Math.min(s[2], at + 15) : at + 15, s[3]] : s)) : [...all.filter((s) => s[0] !== on), [on, at, lasts ? at + Math.round(lasts * 30) : 0, Math.round(speed * 100)]];
+}
 /** Both hands empty: nobody hangs from a wall with somebody across his shoulders. */
 function free(g: Game, p: PlayerState) {
   if (p.carrying) g.runtime.act({ person: p.carrying, mode: 'drop' });
@@ -153,7 +171,7 @@ function room(g: Game, on: number, u: number): number | null {
   const { length } = g.world.course!.edge(on), rim = Math.min(0.25, length / 2);
   for (let d = 0; d <= length; d += 0.25)
     for (const k of d ? [u + d, u - d] : [u])
-      if (k >= rim && k <= length - rim && !g.world.blocked(...lip(g, on, k, -0.5, -0.02), 0.31, 1.29)) return k;
+      if (k >= rim && k <= length - rim && g.world.course!.free(on, k) && !g.world.blocked(...lip(g, on, k, -0.5, -0.02), 0.31, 1.29)) return k;
   return null;
 }
 /** Room behind somebody who holds a friend, in tenths of a metre: ground at about that height, and nothing in the way. */
@@ -199,12 +217,14 @@ function handTick(g: Game) {
     if (!s0) return;
     const def = c.def.edges?.[s0.on];
     if (s0.kind === 'hang' && def?.hand && s0.t > 6) {
-      const h = g.runtime.person(def.hand), at = lip(g, s0.on, s0.u, -0.4);
+      const h = g.runtime.person(def.hand), goal = c.freeNear(s0.on, s0.u) ?? s0.u, near = lip(g, s0.on, goal, -0.4), side = def.clear && h ? Math.abs((h.position[0] - near[0]) * c.edge(s0.on).tx + (h.position[2] - near[2]) * c.edge(s0.on).tz) : 0;
+      // Round whatever lies over the edge, not through it.
+      const at = side > 0.8 ? lip(g, s0.on, goal, -AROUND) : near;
       if (!h || h.hang || h.mode === 'carry' || h.mode === 'drag' || h.health === 0 || Math.hypot(...h.position.map((v, n) => v - at[n])) > 25) return;
       delete s.errands[h.id];
       const d = Math.hypot(...h.position.map((v, n) => v - at[n]));
       // Where nobody could get up, a hand would hold him for ever.
-      if (d <= 0.3 && room(g, s0.on, s0.u) === null) return;
+      if (d <= 0.3 && (at !== near || goal !== s0.u || room(g, s0.on, s0.u) === null)) return;
       // He comes running, however he can.
       if (d > 0.3) h.position = h.position.map((v, n) => v + ((at[n] - v) / d) * Math.min(d, 0.27)) as Vec3;
       else {
@@ -234,6 +254,8 @@ function handTick(g: Game) {
           if (q?.stunt) q.stunt = { ...q.stunt, u };
         }
       }
+      // On his way to his own place at an edge that all of them share: the other goes along.
+      else if (q?.stunt && def?.apart && q.stunt.u !== s0.u) q.stunt = { ...q.stunt, u: s0.u };
     } else if (s0.kind === 'grip') {
       const q = s0.with === undefined ? undefined : s.players[g.playerIndex(s0.with)];
       if (s0.with !== undefined) {
@@ -290,6 +312,15 @@ function up(g: Game, h: Game['s']['people'][number], on: number, u: number) {
   h.position = lip(g, on, u, -0.7);
 }
 
+/** The piece that all of it hangs on: of the bed and the boards of a truck, the truck. */
+function rootOf(pieces: readonly Piece[], i: number) {
+  for (let n = 0; n < 8 && pieces[i]?.on; n++) {
+    const next = pieces.findIndex((q) => q.id === pieces[i].on);
+    if (next < 0) break;
+    i = next;
+  }
+  return i;
+}
 /** Before the army thinks: whoever stands on a piece goes with it, and slides once it tips. */
 export function heaveTick(g: Game) {
   const c = g.world.course;
@@ -313,13 +344,18 @@ export function heaveTick(g: Game) {
       if (p.health <= 0 || p.vehicle !== null || (p.stunt && p.stunt.kind !== 'skid')) continue;
       // His place belongs to the tick of his last step, which on a bad line is a few before this one or after it. So does the ground around him.
       c.now = p.clock ?? now;
-      if (c.overlap(...p.position, 0.31, 1.29) > 0.12 && c.moving(c.found)) hurt(g, p, 30, [...p.position]);
+      if (c.overlap(...p.position, 0.31, 1.29) > 0.12 && c.moving(c.found) && !pieces[c.found]?.gentle) {
+        // What belongs to the thing he stands on goes where he goes, and crushes nobody: the boards of a truck lean on him in a bend, that is all.
+        const by = rootOf(pieces, c.found), on = c.under(p.position, c.now);
+        if (on < 0 || rootOf(pieces, on) !== by) hurt(g, p, 30, [...p.position]);
+      }
       c.now = now;
     }
   const spot: Vec3 = [0, 0, 0];
   let on = -1;
+  const slidesAt = 0.3;
   /** Moves a point with its piece. The share of footing lost there, or -1 if it stands on none. */
-  const ride = (at: Vec3) => {
+  const ride = (at: Vec3, standing = false) => {
     const i = (on = c.under(at, now - 1));
     if (i < 0) return -1;
     if (!c.age(i)) return 0;
@@ -327,10 +363,15 @@ export function heaveTick(g: Game) {
     if (c.top(at[0], at[2], at[1] + 0.4) === -Infinity) return 0;
     const [nx, ny, nz] = c.normal, slip = Math.max(0, Math.min(1, (Math.hypot(nx, nz) - 0.2) / 0.22));
     if (slip) {
-      at[0] += nx * ny * slip * 0.42;
-      at[2] += nz * ny * slip * 0.42;
-      const y = c.top(at[0], at[2], at[1] + 0.4);
-      if (y > at[1] - 0.6) at[1] = y;
+      // Being carried with the deck and sliding across it are separate.
+      // Keep the carry, but don't slide a standing man through its side
+      // boards while the tower waits at an angle for the crew.
+      const x = at[0] + nx * ny * slip * 0.42, z = at[2] + nz * ny * slip * 0.42;
+      const floor = c.top(x, z, at[1] + 0.4), y = floor > at[1] - 0.6 ? floor : at[1];
+      if (standing && slip < slidesAt && c.overlap(x, y, z, 0.28, 1.66) > 0.03) return 0;
+      at[0] = x;
+      at[1] = y;
+      at[2] = z;
     }
     return slip;
   };
@@ -343,7 +384,7 @@ export function heaveTick(g: Game) {
     spot[0] = b.x[i];
     spot[1] = b.y[i];
     spot[2] = b.z[i];
-    const slip = ride(spot);
+    const slip = ride(spot, true);
     if (slip < 0) {
       if (c.def.pit !== undefined && b.y[i] < c.def.pit) wound(g, i, 1e4, [0, -4, 0], 'fall');
       continue;
@@ -351,7 +392,7 @@ export function heaveTick(g: Game) {
     // One in three finds something to hold on to, as long as it is not too steep. Some have a pillar to cling to.
     const holds = clings(c, on, spot, now) ?? (b.look[i] % 3 === 0 && slip < 0.95);
     // One goes after another, between 15 and 18 degrees, not all at a command.
-    const slides = slip >= 0.3 + (b.look[i] % 11) * 0.02;
+    const slides = slip >= slidesAt + (b.look[i] % 11) * 0.02;
     if (holds && slides) {
       spot[0] = b.x[i];
       spot[1] = b.y[i];
@@ -359,7 +400,8 @@ export function heaveTick(g: Game) {
       c.carry(on, spot);
     }
     a.aboard[i] = on + 1;
-    a.coast[i] = 0;
+    // Whoever runs for his life goes on with his step, unless the floor itself takes him along.
+    if (slides || b.pose[i] !== 7 || a.herd[i]) a.coast[i] = 0;
     b.x[i] = keptX[i] = spot[0];
     b.y[i] = spot[1];
     b.z[i] = keptZ[i] = spot[2];
@@ -463,7 +505,10 @@ export function stayAboard(g: Game) {
     b = a.view;
   for (let i = 0; i < b.count; i++) {
     if (!a.aboard[i] || a.stun[i] || a.thrown[i] || !(a.hp[i] > 0) || (b.x[i] === keptX[i] && b.z[i] === keptZ[i])) continue;
-    if (g.world.groundHeight(b.x[i], b.z[i], b.y[i] + 0.4) > b.y[i] - 1.2) continue;
+    // In the middle of a running step what counts is where it ends: over a gap one steps.
+    const left = b.pose[i] === 7 && !a.herd[i] ? a.coast[i] : 0,
+      y = b.y[i] + a.glideY[i] * left;
+    if (g.world.groundHeight(b.x[i] + a.glideX[i] * left, b.z[i] + a.glideZ[i] * left, y + 0.4) > y - 1.2) continue;
     b.x[i] = keptX[i];
     b.z[i] = keptZ[i];
     b.y[i] = Math.max(b.y[i], c.top(keptX[i], keptZ[i], b.y[i] + 0.8));

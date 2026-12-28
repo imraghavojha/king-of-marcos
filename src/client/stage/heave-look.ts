@@ -1,6 +1,9 @@
 import type { Block, Loose, Piece } from '../../shared/course.ts';
 import type { Vec3 } from '../../shared/types.ts';
+import { BALLROOM } from './heave-ballroom.ts';
+import { through, type Cracks } from './landing.ts';
 import { box, Frame, hex, layerOf, MeshSink, polygon, tube, type Look, type MeshData } from '../world/buildings/mesh.ts';
+import { boardwalk, boardwalkNorth, breachHeap, boardStair } from './heave-breach.ts';
 
 // What the blocks of a moving piece look like, made of the same materials as the town's buildings.
 
@@ -49,7 +52,7 @@ function chip(sink: MeshSink, f: Frame, put: (a: number, b: number, y: number) =
   });
 }
 /** The same for something that lies there: its foot at y 0, `tall` high. */
-const lies = (sink: MeshSink, f: Frame, a: number, b: number, tall: number, face: Look, r: Random, broke?: readonly Look[], n = 7, wider = 1.12) => chip(sink, f, (x, z, y) => [x, y, z], outline(r, a, b, n), (k) => k * wider, 0, tall, face, r, broke);
+export const lies = (sink: MeshSink, f: Frame, a: number, b: number, tall: number, face: Look, r: Random, broke?: readonly Look[], n = 7, wider = 1.12) => chip(sink, f, (x, z, y) => [x, y, z], outline(r, a, b, n), (k) => k * wider, 0, tall, face, r, broke);
 /** Where it broke: teeth of concrete and bent bars. Without it a slab reads as a box. */
 function tear(sink: MeshSink, f: Frame, [w, h, d]: Vec3, side: 'x0' | 'x1' | 'z0' | 'z1', r: Random) {
   const along = side[0] === 'x' ? d : w, out = side[0] === 'x' ? w : d, sign = side[1] === '0' ? -1 : 1;
@@ -221,8 +224,34 @@ export function drawPiece(def: Piece): MeshData {
   return sink.finish();
 }
 
+/** The torn edges of a piece that has broken at these places, one mesh for each part: teeth of concrete and bent bars on both sides of the gap. */
+export function drawBreaks(def: Piece, c: Cracks): MeshData[] {
+  const sinks = Array.from({ length: c.cuts.length + 1 }, () => new MeshSink()), r = dice(def.id + '/breaks'), flat = (b: Block) => Math.min(...b.half) < 0.45;
+  const torn = def.blocks.flatMap((b) => {
+    if (b.look === 'none') return def.from && flat(b) && b.half[1] < 0.45 ? [b] : [];
+    // Between two floors of a house there are rooms, and no concrete.
+    if (b.look === 'facade' && c.axis !== 1) return Array.from({ length: Math.max(1, Math.round(b.half[1] / 1.8)) }, (_, n): Block => ({ ...b, at: new Frame(b.at, b.yaw ?? 0).point(0, -b.half[1] + 0.15 + n * 3.6, 0), half: [b.half[0], 0.15, b.half[2]] }));
+    return ['concrete', 'floor', 'brick', 'facade', 'wreck'].includes(b.look ?? 'concrete') ? [b] : [];
+  }).sort((p, q) => q.half[0] * q.half[1] * q.half[2] - p.half[0] * p.half[1] * p.half[2]).slice(0, 6);
+  for (const b of torn) for (let k = 0; k < c.cuts.length; k++) {
+    const t = through(c, b, k);
+    if (!t) continue;
+    for (const more of [0, 1] as const) {
+      // `up`: this part goes on from the break towards the larger numbers of the block.
+      const up = more === 1 === (t.sign > 0), half = b.half[t.axis], long = up ? (half - t.u) / 2 : (t.u + half) / 2, mid: Vec3 = [0, 0, 0];
+      mid[t.axis] = up ? (t.u + half) / 2 : (t.u - half) / 2;
+      const at = new Frame(b.at, b.yaw ?? 0, b.pitch ?? 0).point(...mid), sink = sinks[k + more];
+      if (t.axis === 1) tear(sink, new Frame(at, b.yaw ?? 0, (b.pitch ?? 0) + Math.PI / 2), [b.half[0], b.half[2], long], up ? 'z1' : 'z0', r);
+      else tear(sink, new Frame(at, b.yaw ?? 0, b.pitch ?? 0), t.axis === 0 ? [long, b.half[1], b.half[2]] : [b.half[0], b.half[1], long], `${t.axis === 0 ? 'x' : 'z'}${up ? 0 : 1}`, r);
+    }
+  }
+  return sinks.map((s) => s.finish());
+}
+
 /** Things that slide. Their foot is at y 0. */
 const THINGS: Record<string, (put: (a: Vec3, b: Vec3, l: Look) => void, r: Random, sink: MeshSink, f: Frame) => void> = {
+  /** Mission 16: the fighting walk, its stair, and what the gate and nine metres of wall leave. */
+  boardwalk, boardwalkNorth, boardStair, breachHeap,
   desk(put, r) {
     put([-0.8, 0.71, -0.38], [0.8, 0.75, 0.38], r() < 0.5 ? OAK : WHITE);
     put([-0.8, 0, -0.36], [-0.76, 0.71, 0.36], STEEL); put([0.38, 0, -0.36], [0.8, 0.71, 0.36], STEEL); put([-0.76, 0.3, 0.3], [0.38, 0.71, 0.33], STEEL);
@@ -258,6 +287,40 @@ const THINGS: Record<string, (put: (a: Vec3, b: Vec3, l: Look) => void, r: Rando
   door(put) { put([0, 0.01, -0.022], [0.9, 2.05, 0.022], look('lumber', '#7a5a3c', 0.5)); for (const z of [-1, 1]) put([0.8, 1, z * 0.05 - 0.02], [0.86, 1.04, z * 0.05 + 0.02], STEEL); },
   pipe(put) { put([-2.2, -0.06, -0.06], [2.2, 0.06, 0.06], RUST); },
   barrel(put, r, sink, f) { tube(sink, f, [0, 0, 0], [0, 0.88, 0], 0.28, look('steel', r() < 0.5 ? '#3f5a4a' : '#5a3a2c', 0.8), 14); for (const y of [0.02, 0.29, 0.58, 0.84]) tube(sink, f, [0, y, 0], [0, y + 0.025, 0], 0.295, STEEL, 14); void put; },
+  /**
+   * Ten metres of an old lattice mast, lying along +z, its middle at the origin: 1.9 m wide and 0.8 m high. The four pipes and the
+   * tray are blocks of the piece, this is all that is between them. Both ends show broken bars. Joined to the next length they lie inside its plates.
+   */
+  lattice(put, r, sink, f) {
+    const X = 0.94, Y = 0.39, L = 10, N = 5, d = L / N, bar = (a: Vec3, b: Vec3, w: number, l: Look, bent = 0) => {
+      if (!bent) return tube(sink, f, a, b, w, l, 5, false);
+      // Buckled: it has given way in the middle.
+      const m = a.map((v, n) => (v + b[n]) / 2) as Vec3, side = Math.abs(a[0] - b[0]) < 0.1 ? 0 : 1; m[side] += bent; tube(sink, f, a, m, w, l, 5, false); tube(sink, f, m, b, w, l, 5, false);
+    };
+    for (let i = 0; i < N; i++) {
+      const z = i * d, tired = () => (r() < 0.3 ? (r() - 0.4) * 0.3 : 0), l = r() < 0.35 ? RUST : CLAMP;
+      for (const x of [-X, X]) { bar([x, -Y, z], [x, Y, z + d], 0.028, l, tired()); bar([x, Y, z], [x, -Y, z + d], 0.028, RUST, tired()); bar([x, -Y, z + d], [x, Y, z + d], 0.034, CLAMP); }
+      bar([-X, -Y, z], [X, -Y, z + d], 0.028, RUST, -Math.abs(tired())); bar([X, -Y, z], [-X, -Y, z + d], 0.028, l); bar([-X, -Y, z + d], [X, -Y, z + d], 0.034, CLAMP);
+      // Rungs to walk on, worn in the middle. Diagonals beside the tray.
+      for (const u of [0.5, 1]) { box(sink, f, [-0.92, Y + 0.005, z + d * u - 0.045], [0.92, Y + 0.05, z + d * u + 0.045], CLAMP); box(sink, f, [-0.62, Y + 0.05, z + d * u - 0.04], [-0.34, Y + 0.054, z + d * u + 0.04], RUBBED); box(sink, f, [0.34, Y + 0.05, z + d * u - 0.04], [0.62, Y + 0.054, z + d * u + 0.04], RUBBED); }
+      for (const x of [-1, 1]) {
+        bar([x * 0.3, Y, z], [x * X, Y, z + d / 2], 0.02, RUST); bar([x * X, Y, z + d / 2], [x * 0.3, Y, z + d], 0.02, l);
+        // Plates where they meet, with four bolts each.
+        for (const y of [-Y, Y]) { const q = x * (X + 0.062); box(sink, f, [q - 0.008, y - 0.13, z + d - 0.17], [q + 0.008, y + 0.13, z + d + 0.17], l); for (const a of [-0.1, 0.1]) for (const b of [-0.07, 0.07]) box(sink, f, [q + x * 0.004 - 0.012, y + b - 0.018, z + d + a - 0.018], [q + x * 0.02 + 0.004, y + b + 0.018, z + d + a + 0.018], RUBBED); }
+      }
+    }
+    // The cables that fed the lamps, slack, and one that hangs out.
+    for (const [x, sag] of [[0.42, 0.16], [-0.5, 0.24]] as const) for (let i = 0; i < 8; i++) { const at = (u: number): Vec3 => [x + 0.04 * Math.sin(u * 9), -Y - 0.02 - sag * Math.abs(Math.sin(u * Math.PI * 2)), u * L]; tube(sink, f, at(i / 8), at((i + 1) / 8), 0.014, BLACK, 4, false); }
+    // Torn: pipes that opened like a tin, bars that went with the other half.
+    for (const [z, out] of [[0, -1], [L, 1]] as const) for (const x of [-X, X]) for (const y of [-Y, Y]) for (let i = 0; i < 3; i++) { const a = r() * 6.28, q = 0.05; bar([x + q * Math.cos(a), y + q * Math.sin(a), z - out * 0.05], [x * (1 - 0.05 * r()) + (q + 0.05 * r()) * Math.cos(a), y + (q + 0.05 * r()) * Math.sin(a), z + out * (0.05 + 0.13 * r())], 0.012, WORN); }
+    // Two arms for ropes that nobody has seen for years.
+    if (r() < 0.35) for (const x of [-1, 1]) { bar([x * X, 0, 4], [x * 1.45, 0.1 * r(), 4.1], 0.035, CLAMP); bar([x * 1.45, 0, 4.1], [x * 1.4, -1.1 - r(), 3.9 + r() * 0.6], 0.012, BLACK); }
+    void put;
+  },
+  bucket(put, _r, sink, f) { const tin = look('steel', '#8b9196', 0.6); tube(sink, f, [0, 0, 0], [0, 0.29, 0], 0.13, tin, 12); tube(sink, f, [0, 0.275, 0], [0, 0.3, 0], 0.142, tin, 12); for (const x of [-1, 1]) put([x * 0.145 - 0.006, 0.2, -0.012], [x * 0.145 + 0.006, 0.3, 0.012], BLACK); },
+  stool(put) { put([-0.18, 0.4, -0.18], [0.18, 0.44, 0.18], OAK); for (const x of [-1, 1]) { for (const z of [-1, 1]) put([x * 0.15 - 0.018, 0, z * 0.15 - 0.018], [x * 0.15 + 0.018, 0.4, z * 0.15 + 0.018], BLACK); put([x * 0.15 - 0.01, 0.14, -0.15], [x * 0.15 + 0.01, 0.165, 0.15], BLACK); } },
+  /** A drum of cable, on its side. */
+  spool(_put, _r, sink, f) { for (const y of [0, 0.46]) tube(sink, f, [0, y, 0], [0, y + 0.04, 0], 0.25, OAK, 16); tube(sink, f, [0, 0.04, 0], [0, 0.46, 0], 0.18, BLACK, 14); },
   /** Boards nailed to a frame. */
   crate(put, r) {
     put([-0.375, 0.03, -0.375], [0.375, 0.77, 0.375], look('paint', '#1d1812', 0.3));
@@ -279,7 +342,7 @@ function leaf(sink: MeshSink, f: Frame, points: Vec3[], normal: Vec3, l: Look) {
  * The torn end of a piece of timber, w by h, that goes on towards +z. Wood does not break off, it tears along its fibres: both faces run on
  * into slivers, steep on one side and long on the other, and between the faces lies fresh wood. The caller leaves the end of the box itself out.
  */
-function splinters(sink: MeshSink, f: Frame, [x, y, z]: Vec3, w: number, h: number, r: Random, skin: Look = JOIST) {
+export function splinters(sink: MeshSink, f: Frame, [x, y, z]: Vec3, w: number, h: number, r: Random, skin: Look = JOIST) {
   const tall = h >= w, wide = tall ? h : w, deep = tall ? w : h, n = wide > 0.15 ? 4 : 3, much = Math.min(1.1, 0.35 + wide * 3.2), tongue = Math.floor(r() * n);
   const put = (a: number, b: number, c: number): Vec3 => (tall ? [x + b, y + a, c] : [x + a, y + b, c]), edge: [a: number, front: number, back: number][] = [[-wide / 2, 0, 0]];
   const cuts = Array.from({ length: n }, () => 0.35 + r()), all = cuts.reduce((p, q) => p + q, 0);
@@ -412,6 +475,7 @@ Object.assign(THINGS, {
     for (let i = 0; i < 10; i++) { const a = (i / 10) * 2 * Math.PI, b = ((i + 1) / 10) * 2 * Math.PI, m = (a + b) / 2; leaf(sink, tilt, [[0.07 * Math.sin(a), -0.01, 0.07 * Math.cos(a)], [0.07 * Math.sin(b), -0.01, 0.07 * Math.cos(b)], [0.17 * Math.sin(b), -0.19, 0.17 * Math.cos(b)], [0.17 * Math.sin(a), -0.19, 0.17 * Math.cos(a)]], [0.87 * Math.sin(m), 0.5, 0.87 * Math.cos(m)], l); }
   },
 } satisfies typeof THINGS);
+Object.assign(THINGS, BALLROOM);
 /** A batt of insulation that has come loose: it bends out, hangs down, gets thinner and frays. `n`: pieces along its length. */
 function wool(sink: MeshSink, f: Frame, [w, h, d]: Vec3, n: number, r: Random) {
   const l = WOOL[r() < 0.6 ? 0 : 1], lean = (r() - 0.5) * 0.5, across = 5, rows: Vec3[][][] = [];

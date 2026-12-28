@@ -1,6 +1,7 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { TURN, across, stagePoint, STAGE } from '../../../../content/missions/08-command-performance/machines.ts';
 import { blend, clamp, look, mix, thing, w, type Look, type Make } from '../things/make.ts';
+import { hides, type Cover } from '../../core/surface.ts';
 import type { Frame } from '../score.ts';
 
 // The curtains of the house. The building has flat ones (`stageDressing` in tools/city/heroes/theatre-center/workroom.mjs);
@@ -85,13 +86,43 @@ export function stirred(u: number, v: number, bodies: readonly Vec3[]): [du: num
   const much = Math.hypot(du, dv), most = Math.min(1, 0.5 / Math.max(1e-6, much));
   return [du * most, dv * most];
 }
-export function curtains(f: Frame, bodies: readonly Vec3[]) {
+// The building's own cloth is baked into the theatre. Fading the outer folds
+// would leave it in front of the lens. Keep each wing separate so the stage
+// and the passages between the legs stay open. The loose strip overlaps the
+// inner edge by 11 cm and hangs down only as far as the boards.
+const wings = LEGS.map(l => ({
+  ...l, span: [STAGE + l.low, STAGE + l.low + l.high] as const,
+  strip: [STAGE, STAGE + l.low + l.high] as const,
+  edge: l.u - Math.sign(l.u) * (l.wide / 2 + 0.24),
+}));
+// The fixed canvas beside each EXIT is part of the floor mesh in model.mjs:
+// 18 folds of radius 21 cm, 40 cm apart, along the outside of the ramp.
+const canvas = [STAGE - 1.62, STAGE + 8.72] as const;
+const cloth: Cover = (x, z) => {
+  const [u, v] = across(x, z);
+  if (Math.abs(Math.abs(u) - 9.49) <= 0.23 && v >= -6.02 && v <= 1.22) return canvas;
+  if (Math.abs(u) < 5 || Math.abs(u) > 9) return null;
+  for (const l of wings) {
+    if (Math.abs(v - l.v) > 0.33) continue;
+    if (Math.abs(u - l.u) <= l.wide / 2 + 0.04) return l.span;
+    if (Math.abs(u - l.edge) <= 0.36 && Math.abs(v - l.v) <= 0.18) return l.strip;
+  }
+  return null;
+};
+let clear: (() => void) | undefined;
+export function curtains(f: Pick<Frame, 'eye' | 'put' | 't'>, bodies: readonly Vec3[]) {
+  // No samples on the bridges or across the river.
+  if (f.eye) {
+    const [u, v] = across(f.eye[0], f.eye[2]);
+    if (Math.abs(u) < 15 && Math.abs(v) < 11) clear ??= hides(cloth);
+    else if (clear) { clear(); clear = undefined; }
+  }
   const yaw = TURN, far = 48;
   f.put('velvetRed', 'velvetRed', stagePoint(0, 4.51), { yaw, far });
   f.put('velvetDark', 'velvetDark', stagePoint(0, 0, -1.61), { yaw, far });
   f.put('velvetValance', 'velvetValance', stagePoint(0, VALANCE.v, VALANCE.low), { yaw, far });
-  for (const [i, l] of LEGS.entries()) {
-    const u = l.u - Math.sign(l.u) * (l.wide / 2 + 0.24), [du, dv] = stirred(u, l.v, bodies), draught = 0.012 * Math.sin(f.t * 0.9 + i * 2.1) + 0.03 * Math.hypot(du, dv) * Math.sin(f.t * 7 + i);
+  for (const [i, l] of wings.entries()) {
+    const u = l.edge, [du, dv] = stirred(u, l.v, bodies), draught = 0.012 * Math.sin(f.t * 0.9 + i * 2.1) + 0.03 * Math.hypot(du, dv) * Math.sin(f.t * 7 + i);
     f.put('velvetEdge' + i, l.red ? 'velvetEdge' : 'velvetEdgeDark', stagePoint(u, l.v, l.low + l.high), { yaw, far, pitch: -(dv + draught) / l.high, roll: du / l.high });
   }
 }

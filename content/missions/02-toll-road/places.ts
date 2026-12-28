@@ -17,13 +17,19 @@ const spot = (center: Vec3, radius = 4, height = 2.25) => ({ center, radius, hei
 
 export const start = deck(0, 262, -27.7);
 export const starts: Vec3[] = [deck(-1.9, 262, -27.7), deck(1.9, 262, -27.7), deck(-1.9, 264.6, -27.7), deck(1.9, 264.6, -27.7)];
+/** To the side of the spike of receipts, out of reach of the car door. */
+export const atReceipts: Vec3 = [2422.7, -29.595, -383];
 export const truckAt = deck(0, 262, -27.7);
 
 /** The gate under the bridge stands across Aquarena here, and this is how far it reaches. */
 export const GATE: Vec3 = [2551, -31.35, -411];
 /** Where the chain is hooked into the gate, and where its free end lies on the road. */
 export const RING: Vec3 = [2549.6, -30.2, -411];
-export const HOOK: Vec3 = [2539.4, -31.2, -411];
+// The bridge piers reach z = -411. Keep a full car width clear of them
+// both on the approach and when the driver reverses to take the chain.
+export const UNDERPASS = -413.4;
+// The diagonal deck crosses this lane two metres further east.
+export const HOOK: Vec3 = [2541.4, -31.4, UNDERPASS];
 
 export const areas = {
   // Ground of the acts. Highway and strip belong to every act up to the gate, so that nobody skips one by taking a bank.
@@ -86,13 +92,13 @@ export const areas = {
   // The new exit, see flyover.ts. One drives round the foot of it and up.
   span: polygon([[LIP - SPAN + 1.4, Z - 4.4], [LIP - 0.6, Z - 4.4], [LIP - 0.6, Z + 4.4], [LIP - SPAN + 1.4, Z + 4.4]], TOP, 2),
   ramp: polygon([[LIP - 0.6, Z - 5], [2722, Z - 5], [2722, Z + 5], [LIP - 0.6, Z + 5]], -26, 7),
-  foot: spot([2739, -32, -418], 5, 3),
+  /* East of the ramp and in its line, and no tree between the two. */ foot: spot([2741, -32, -429.5], 5, 3),
 };
 
 /** The yard has one open side, and a parapet runs round its roof. Its people have put up two ladders to watch the road from the roof: one in the yard, one outside, west of the wing. */
 export const ladders = [
-  { id: 'yard', foot: [2741, -31.96, -450] as Vec3, height: 5.05 },
-  { id: 'wing', foot: [2738, -31.99, -454] as Vec3, height: 5.08 },
+  { id: 'yard', foot: [2741, -31.96, -450] as Vec3, height: 5.05, face: 2.19 },
+  { id: 'wing', foot: [2738, -31.99, -454] as Vec3, height: 5.08, face: 2.19 },
 ];
 /** Doors of the motel that stand open: people have been running in all day. */
 export const motelDoors = { collapse: 69, panels: [432, 441, 449, 481, 487, 645] };
@@ -149,8 +155,8 @@ export const fires: Record<'line' | 'strip' | 'east', [Vec3, number][]> = {
   east: [[[2700, -31.8, -384], 0.8], [[2662, -32.1, -416.5], 0.8]],
 };
 
-/** The way the travellers drive once it is open: from the burger place under the bridge to the motel court. */
+/** The way the travellers drive once it is open: from the burger place under the bridge to the motel court. Round the trees: tests/missions/toll-road-trees.test.ts. */
 export const convoyWay: Vec3[] = [
-  [2408, -28.8, -384], [2424, -29.4, -404], [2450, -30.2, -410], [2480, -30.8, -411], [2520, -31.4, -411], [2551, -31.3, -411], [2590, -31.9, -411],
-  [2625, -32, -411], [2660, -32, -408], [2690, -32.1, -404], [2716, -32.2, -408], [2736, -32.2, -420], [2744, -32.1, -434], [2748, -32, -444],
+  [2408, -28.8, -383.5], [2424, -29.4, -404], [2450, -30.2, -410], [2480, -30.8, -411], [2520, -31.4, UNDERPASS], [2551, -31.3, UNDERPASS], [2590, -31.9, -411],
+  [2625, -32, -411], [2660, -32, -408], [2690, -32.1, -404], [2716, -32.2, -408], [2731.5, -32.1, -421.5], [2744, -32.1, -434], [2748, -32, -444],
 ];

@@ -85,5 +85,11 @@ export class Bodies {
     return inside.and(near).select(crowd.mul(-3.2).exp().mul(0.78).add(0.22), 1);
   }, { position: 'vec3', normal: 'vec3', return: 'float' });
 
+  /** 1 at the soles of whoever stands there, 0 from the knee up. Without it the shade that belongs under a shoe also lay on every fold of his own sleeve that looks up. */
+  readonly soles = Fn(([position]: Node[]) => {
+    const at = position.xz.sub(this.region.xy).mul(this.region.z).toConst();
+    return tsl.smoothstep(0.5, 0.25, position.y.sub(this.region.w.add(texture(this.map, at).level(0).y.mul(255 / 8))));
+  }, { position: 'vec3', return: 'float' });
+
   dispose(): void { this.map.dispose(); }
 }

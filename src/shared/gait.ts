@@ -7,8 +7,8 @@ export const PACE = {
   /** Nothing is wrong, or he holds the key for it. */
   walk: 1.6,
   /** Danger: W alone. */
-  jog: 3.5,
-  sprint: 6,
+  jog: 3.2,
+  sprint: 5.2,
   /** With the weapon at his cheek. */
   aim: 1.55,
   crouch: 1.5,
@@ -23,13 +23,13 @@ export const SIDEWAYS = 0.88, BACKWARDS = 0.72;
 /** Metres per second and second. */
 export const PUSH = {
   /** Into a jog or a sprint, what is left of it at full sprint, and into a walk. */
-  start: 8.5, late: 2.6, stroll: 4.3,
+  start: 9.2, late: 2.35, stroll: 4.6,
   /** The first step is a lean and not yet a push: so much of it from rest, all of it from `off` metres per second. Turning back he goes through this too, so there is a moment in which he hardly moves. */
   rest: 0.45, off: 1.2,
   /** Against the way he goes: letting go of the keys, or turning back. So much, and a little more for every metre per second he has. */
-  brake: 7.2, harder: 0.05,
+  brake: 7.8, harder: 0.05,
   /** Times the brake: when he pushes off the other way, and when it matters, that is aiming, shooting or going down behind cover. */
-  back: 1.35, hurry: 1.6,
+  back: 1.56, hurry: 1.6,
   /** Across it: how tight a bend can be. Radius = speed² / bend. */
   bend: 9,
 };
@@ -73,11 +73,17 @@ export function drive(v: [number, number, number], wantX: number, wantZ: number,
   const push = (PUSH.stroll + (PUSH.start - PUSH.stroll) * Math.max(0, Math.min(1, (wants - PACE.walk) / (PACE.jog - PACE.walk)))) * begin;
   let most = wants > 0.05 ? push : PUSH.brake;
   if (now > 0.25) {
-    const along = (x * v[0] + z * v[2]) / (far * now), on = along > 0 ? push + (PUSH.late - push) * Math.min(1, now / PACE.sprint) : (PUSH.brake + PUSH.harder * now) * (hurry ? PUSH.hurry : wants > 0.05 && wantX * v[0] + wantZ * v[2] < 0 ? PUSH.back : 1);
+    const along = (x * v[0] + z * v[2]) / (far * now);
+    // Below a jog the first few strides do the work. Above it lengthen the stride
+    // gradually. A sprinter coasts on release but plants hard on a reversal.
+    const running = Math.min(1, Math.max(0, (now - PACE.jog) / (PACE.sprint - PACE.jog)));
+    const reverse = wants > 0.05 && wantX * v[0] + wantZ * v[2] < 0;
+    const brake = (PUSH.brake + PUSH.harder * now) * (hurry ? PUSH.hurry : reverse ? PUSH.back : 1 - running * 0.56);
+    const on = along > 0 ? Math.min(push, PUSH.late + (PUSH.start - PUSH.late) * Math.min(1, Math.max(0, (PACE.jog - now) / 0.37))) : brake;
     most = 1 / Math.sqrt((along * along) / (on * on) + (1 - along * along) / (PUSH.bend * PUSH.bend));
   } else if (hurry) most = Math.max(most, PUSH.start);
   // The last of it comes softly, or he would jerk as he arrives at his pace.
-  const step = Math.min(most * grip * dt, far * 0.5) / far;
+  const step = Math.min(most * grip * dt, far * 0.88) / far;
   v[0] += x * step; v[2] += z * step;
 }
 
@@ -86,6 +92,35 @@ export const packWish = (x: number, z: number) => { const a = Math.round(x * 8),
 export function wished(wish: number | undefined, out: { x: number; z: number }) { out.x = wish ? ((wish >> 7) - 64) / 8 : 0; out.z = wish ? ((wish & 127) - 64) / 8 : 0; }
 
 /** One step of somebody who has been struck: three quarters of the speed is left, and his own will comes back slowly. */
+/** Somebody who was thrown (sim/felled.ts), on the flat, as bodies.ts moves him: what rubs, what of it while only his feet drag, and what pulls him down. */
+const RUBS = 0.6, DRAG = 0.7 * RUBS, FALLS = 9.81, SLAMS = 4, comes = (up: number) => (up + Math.sqrt(up * up + 1.6 * FALLS)) / FALLS;
+/** Metres a throw takes him that begins with `speed` and `up`: in the air he keeps his speed, then his feet drag until his trunk is down, that costs him so much as goes into the ground, and the rest runs out. */
+export const thrownFar = (speed: number, up: number) => {
+  const air = (2 * up) / FALLS, less = DRAG * FALLS * (comes(up) - air), down = Math.max(0, speed - less), left = Math.max(0, down - RUBS * SLAMS);
+  return speed * air + (speed * speed - down * down) / (2 * DRAG * FALLS) + (left * left) / (2 * RUBS * FALLS);
+};
+/** The speed that takes him so far. */
+export const thrownBy = (metres: number, up: number) => {
+  let low = 0, high = 40;
+  for (let i = 0; i < 24; i++) { const v = (low + high) / 2; if (thrownFar(v, up) < metres) low = v; else high = v; }
+  return metres > 0 ? high : 0;
+};
 export function stagger(v: [number, number, number], wantX: number, wantZ: number) { v[0] = v[0] * 0.73 + wantX * 0.05; v[2] = v[2] * 0.73 + wantZ * 0.05; }
+/**
+ * A push that he takes on his feet (sim/jostle.ts): no jerk as from a blow, but steps to catch himself. It lasts at most `steps`, and the speed he was
+ * given runs out evenly meanwhile. `mark` + steps left stands in `motion.thrown`, so nothing else has to be sent. `sure`: with so few left he has
+ * his balance again and may aim.
+ */
+export const REEL = { steps: 12, mark: 32, sure: 9 };
+/** Steps he still reels, or 0. */
+export const reeling = (thrown: number | undefined) => (thrown !== undefined && thrown > REEL.mark ? thrown - REEL.mark : 0);
+/** What his keys count for in this step, 0 to 1. Less the harder he was pushed, and all of it again when he stands. */
+export const willing = (thrown: number | undefined) => Math.max(0, 1 - reeling(thrown) / REEL.steps);
+export function reel(v: [number, number, number], wantX: number, wantZ: number, thrown: number) {
+  const left = reeling(thrown), k = (left - 1) / left, w = willing(thrown);
+  v[0] = wantX * w + (v[0] - wantX * w) * k; v[2] = wantZ * w + (v[2] - wantZ * w) * k;
+}
+/** Metres that a push of so many metres per second takes somebody who wants to stand. */
+export const reels = (speed: number, steps: number) => (speed * (steps - 1)) / 60;
 /** All numbers that decide where a step ends. Part of what a page and a server compare before they play together, see PROTOCOL. */
-export const FEEL = JSON.stringify([PACE, SIDEWAYS, BACKWARDS, PUSH, THROWN, CLIMB, DESCEND, gait.on]);
+export const FEEL = JSON.stringify([PACE, SIDEWAYS, BACKWARDS, PUSH, THROWN, REEL, CLIMB, DESCEND, gait.on]);

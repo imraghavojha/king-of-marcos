@@ -1,3 +1,5 @@
+import { isFlat, type Panel } from '../../shared/city.ts';
+import { toWorld } from '../../shared/city-load.ts';
 import type { SurfaceId, Vec3 } from '../../shared/types.ts';
 import type { ClientContext } from '../core/context.ts';
 import type { Effects, EventOf } from './effects.ts';
@@ -14,6 +16,9 @@ const BRITTLE=new Set<SurfaceId>(['brick','concrete','limestone','stucco','drywa
 
 interface Tired { point:Vec3; normal:Vec3; surface:SurfaceId; until:number; next:number; wide:number }
 
+/** What will let go at `until`. `cracks`: so many it has shown. */
+interface Doomed { i:number; panel:Panel; owner:number; from:number; until:number; next:number; cracks:number }
+
 /**
  * A wall shows that it is going before it goes. The simulation takes the energy of every impact off a panel and sends both, so the same
  * sum can be kept here: cracks first, then its skin falls off, then dust runs out of it until it breaks.
@@ -23,9 +28,10 @@ export class Strain {
   private readonly tired=new Map<number,Tired>();
   private readonly ctx:ClientContext;
   private readonly fx:Effects;
+  private doomed:Doomed[]=[];
   private time=0;
   constructor(ctx:ClientContext,fx:Effects) { this.ctx=ctx;this.fx=fx; }
-  reset() { this.lost.clear();this.tired.clear(); }
+  reset() { this.lost.clear();this.tired.clear();this.doomed.length=0; }
 
   impact(e:EventOf<'impact'>) {
     if(!BRITTLE.has(e.surface))return;
@@ -77,11 +83,50 @@ export class Strain {
     fx.tell('wall',point,stage/3);
     if(stage===3)this.tired.set(i,{point,normal,surface,until:this.time+7,next:0,wide:Math.min(1.4,panel.half[0])});
   }
+  /** Its support is gone and it creaks. Whoever stands under it sees the cracks open over his head, and dust and plaster run out all over it, more and more, until it comes. */
+  gives(e:EventOf<'collapseWarning'>) {
+    const world=this.ctx.level?.world,base=world?.panelBase(e.building);
+    if(!world||base===undefined)return;
+    const most=this.ctx.tier==='low'?5:12,near=e.panels.map(p=>base+p).filter(i=>world.boxes[i]&&world.hp[i]>0&&world.boxes[i].panel.mass>=60&&this.far(world.boxes[i].panel.center)<45);
+    // The lowest first: they hide the others from whoever is under them.
+    near.sort((a,b)=>world.boxes[a].panel.center[1]-world.boxes[b].panel.center[1]||this.far(world.boxes[a].panel.center)-this.far(world.boxes[b].panel.center));
+    for(const i of near.slice(0,most)) {
+      const {panel,b,id}=world.boxes[i];
+      this.doomed.push({i,panel,owner:b*65536+id,from:this.time,until:this.time+e.ticks/30,next:0,cracks:0});
+    }
+  }
+  /** Somewhere on the side of it that people see: under a ceiling, or on the face of a wall towards the lens. */
+  private face(p:Panel,u:number,v:number):{at:Vec3;normal:Vec3} {
+    const flat=isFlat(p.kind),c=this.ctx.camera.position,out=toWorld(p,0,0,1).map((n,k)=>n-p.center[k]) as Vec3,side=(c.x-p.center[0])*out[0]+(c.z-p.center[2])*out[2]<0?-1:1;
+    const at=(flat?toWorld(p,u*p.half[0],-p.half[1]-.02,v*p.half[2]):toWorld(p,u*p.half[0],v*p.half[1],side*(p.half[2]+.02))) as Vec3;
+    return {at,normal:flat?[0,-1,0]:[out[0]*side,out[1]*side,out[2]*side]};
+  }
+  private crumble(dt:number) {
+    const {fx}=this,r=fx.particles.random,low=this.ctx.tier==='low';
+    this.doomed=this.doomed.filter(d=>this.time<d.until&&(this.ctx.level?.world.hp[d.i]??0)>0);
+    for(const d of this.doomed) {
+      const k=(this.time-d.from)/(d.until-d.from),{panel:p}=d,tint=TINT[p.surface],pale=p.surface==='wood'?0xcfc8ba:tint;
+      if(d.cracks<=k*3) {
+        const {at,normal}=this.face(p,r.signed()*.6,r.signed()*.6);
+        d.cracks++;
+        lighting(this.ctx)?.render.decals.add({kind:'crack',position:at,normal,size:1.1+.5*d.cracks,seed:r.next()*1000,amount:.6+.1*d.cracks,owner:d.owner});
+        fx.debris.burst(at,[normal[0]*1.2,-.4,normal[2]*1.2],p.surface==='wood'?'drywall':p.surface,(r.next()*4294967296)>>>0,(low?2:4)*d.cracks,.05);
+        fx.haze.puff(at,[normal[0]*.8,-1.1,normal[2]*.8],.5,1+.2*d.cracks,pale,.34+.06*d.cracks,1.3,1.8);
+      }
+      if((d.next-=dt)>0)continue;
+      d.next=(low?.12:.05)*(1.25-k);
+      const {at,normal}=this.face(p,r.signed(),r.signed()),thread=fx.particles.emit(TILE.smoke,at,pale,.09+.08*k,.9,.45);
+      thread.vel.set(normal[0]*.4,-.9,normal[2]*.4);thread.gravity=3;thread.growth=.35;
+      const crumb=fx.particles.emit(TILE.lump+(r.next()*4|0),at,pale,.02+r.next()**2*.07*(1+k),1.1,1);
+      crumb.gravity=9.81;crumb.spin=r.signed()*9;
+    }
+  }
   private far([x,y,z]:Vec3) { const c=this.ctx.camera.position;return Math.hypot(x-c.x,y-c.y,z-c.z); }
 
   /** Dust and crumbs run out of a wall that hardly stands. */
   update(dt:number) {
     this.time+=dt;
+    if(this.doomed.length)this.crumble(dt);
     const world=this.ctx.level?.world;
     for(const [i,t] of this.tired) {
       if(this.time>t.until||!world||world.hp[i]<=0){this.tired.delete(i);continue;}

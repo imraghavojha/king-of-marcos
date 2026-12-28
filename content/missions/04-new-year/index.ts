@@ -1,11 +1,13 @@
 import type { Act, Action, Mission, MissionContext, Prop } from '../../../src/sim/mission.ts';
 import { ashore, away, below, burning, climbing, evening, field, leaving, OTHERS, PRISONERS, waiting } from './evening.ts';
+import { mark } from '../06-home-court/host.ts';
 import { seated } from './crowd.ts';
 import { camp, ladders, RING } from './camp.ts';
 import { first, whereabouts } from './champion.ts';
 import { PLACE } from './siege.ts';
+import { SHOULDERS } from './runners.ts';
 import { course, heed, LADDER, big } from './moment.ts';
-import { areas, bowl, doors, east, local, outside, south, start, west, yaw } from './places.ts';
+import { areas, bowl, doors, east, local, outside, south, start, tunnels, west, yaw } from './places.ts';
 import { lines, voices } from './lines.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
 import { camped, roadAct, roadAreas, roadProps, roadSetup } from './road.ts';
@@ -28,7 +30,7 @@ const prop = (id: string, x: number, z: number, y: number, signal: string, more:
   id, at: bowl(x, z, y), via: 'use', radius: 2, actions: [cue(signal)], ...more,
 });
 /** Things in the air. They can only be looked at until they have landed. */
-const gifts: Prop[] = [0, 1, 2, 3].map((i) => ({ id: 'gift' + i, at: bowl(10, 30, 0.2), via: 'shot', radius: 0.01, actions: [] }));
+const gifts: Prop[] = [0, 1, 2, 3, 4].map((i) => ({ id: 'gift' + i, at: bowl(10, 30, 0.2), via: 'shot', radius: 0.01, actions: [] }));
 
 /** The north gate is behind the north stand and cannot be reached from the grass, so it is nobody's nearest. */
 function fight(ctx: MissionContext): Vec3 {
@@ -43,14 +45,23 @@ function way(ctx: MissionContext): Vec3 {
   const light = areas.light.center;
   if (!p) return light;
   const [x, y, z] = local(p.position);
-  if (y > 3 || x < 51 || outside(p.position)) return light;
+  if (y > 3 || x < 42.5 || outside(p.position)) return light;
+  // Between the two walls of the tunnel, which end at x 58: down it. A marker a step or two ahead says "here": people stopped at it and stood about, so each is far off.
+  if (z > 44.5 && z < 47.5 && (x < 58.2 || (z > 44.9 && z < 47.1))) return x > 43.5 ? bowl(42, 46, 0.2) : light;
+  if (z > 38 && x < 69.6) {
+    // Where the straight way to `to` passes the line of the nearer wall. It is free beyond the end of it.
+    const wall = z < 46 ? 44.5 : 47.5, inside = z > 44.5 && z < 47.5, past = (to: number, at: number) => inside || x + ((to - x) * (wall - z)) / (at - z) > 58.6;
+    if (past(55, 46)) return bowl(55, 46, 0.6);
+    // Round that end: to the open floor behind it, from where one looks down the tunnel. Along the wall first for whoever is deep in the wedge under the seats.
+    if ((x > 60 || z > 39.8) && past(62.5, z < 46 ? 45.6 : 46.4)) return bowl(62.5, z < 46 ? 45.6 : 46.4, 0.9);
+    if (x < 59 && (z > 42 || x < 51)) return z > 42 ? bowl(59.6, z < 46 ? 43 : 49, 0.8) : bowl(56.8, 41, 0.7);
+  } else if (x < 51) return bowl(53.6, 41, 0.8);
   // Out by the back door of a cell one stands behind the cells. From there round their north end: straight on is a wall, and the marker once jumped to and fro there.
   if (x > 69.6) return z < 38 ? bowl(70.7, 39.5, 0.2) : bowl(66, 41.5, 0.2);
-  if (x > 60 && z > 38) return bowl(57.8, 41.5, 0.2);
   // While it is shut it is the door itself: somebody who shakes it three times is let out sooner.
   // The walls are at z 9 and 19. Beside the lockers one can stand right against the first.
   if (x > 61 && z > 9 && z < 19) return bowl(ctx.counters.gate === undefined ? 62 : 59.2, 13.1, 0.3);
-  return z < 42 ? bowl(57.4, 45.6, 0.2) : light;
+  return bowl(56.8, 43.2, 0.7);
 }
 const exits = ['southOut', 'eastOut', 'westOut'] as const;
 /** The nearest way out for whoever is furthest from one. */
@@ -88,7 +99,10 @@ const acts: Act[] = [
     beacon: way,
     quiet: true,
     beats: [always(life, evening, below)],
-    nudge: (ctx) => (ctx.counters.gate === undefined ? [lines.edge] : [lines.walk]),
+    nudge: (ctx) => {
+      if (ctx.counters.gate === undefined) return [lines.edge];
+      return ctx.counters.tunnel === undefined && mark(ctx, 'said/passage') ? [lines.walk] : [];
+    },
     settle: [{ weaponsLowered: false }, { setProp: 'bars', active: false }],
     done: (ctx) =>
       ctx.counters.broken !== undefined ||
@@ -103,6 +117,12 @@ const acts: Act[] = [
     region: ['bowl', 'eastSeats', 'northStand', 'tunnelSouth', 'under', ...AROUND],
     // Where it is fought. The way to the king leads through forty spears, and nobody is sent there.
     beacon: fight,
+    // Quivers left by the stakes and the south pad, beside the arrows already in the turf.
+    // Each holds three bolts. Leave them in place from the start for anyone who remembers them.
+    arrive: [
+      { reward: 'ammo', at: bowl(22.4, 36.8), hint: 'Bolts by the stakes!' },
+      { reward: 'ammo', at: bowl(16.8, 47.6) },
+    ],
     quiet: true,
     beats: [always(life, evening, field)],
     done: burning,
@@ -110,11 +130,11 @@ const acts: Act[] = [
   {
     // The big moment. One way, and it is up. See moment.ts.
     id: 'The tower',
-    goal: 'Up',
+    goal: 'Climb the tower',
     // Its own top, and outside, so that somebody out there is not taken for having left already. Not the bowl: the engine
     // moves on to the furthest act whose ground somebody enters, and this one has to be begun.
     region: ['towerTop', ...AROUND],
-    beacon: (ctx) => (ctx.big === '' ? LADDER : ctx.big === 'over' ? null : heed(ctx.big)),
+    beacon: (ctx) => (ctx.big === '' ? LADDER : ctx.big === 'over' ? null : heed(ctx.big, ctx)),
     quiet: true,
     big,
     beats: [always(life, evening, climbing)],
@@ -122,7 +142,7 @@ const acts: Act[] = [
   },
   {
     id: 'Out',
-    goal: 'Get them out',
+    goal: 'Lead prisoners outside',
     region: AROUND,
     beacon: nearestExit,
     // Riders without orders. They hunt, but there are more people running than there are of them.
@@ -140,7 +160,9 @@ const acts: Act[] = [
 ];
 
 export default {
-  id: '04-new-year', voices,
+  id: '04-new-year', voices, heavyHorses: true,
+  // Horses keep out of walls and columns with head and croup, and never squeeze through. See horse.ts.
+  firmHorses: true,
   day: 2,
   contingent: 'household',
   start,
@@ -151,7 +173,7 @@ export default {
   // Prisoners have no telephone, and nobody they could ring knows where they are.
   phone: false,
   areas: { ...areas, ...roadAreas },
-  structures: [...doors, camp],
+  structures: [...doors, tunnels, camp],
   course,
   ladders,
   // The jousting set is a clean one. The camp in camp.ts takes its place.
@@ -178,6 +200,7 @@ export default {
     { spawn: { unit: 'levy', at: bowl(27.2, 39.6), group: 'r1', count: 3, yaw: east, contingent: 'pilgrims', pose: 'guard' } },
     { vehicle: 'pickup', at: 'truck', tag: 'truck', yaw },
     { vehicle: 'golfCart', at: 'cart', tag: 'cart', yaw: west },
+    ...SHOULDERS.map((id): Action => ({ setProp: id, active: false })),
     ...[0, 1, 2, 3, 4, 5, 6].map((k): Action => ({ setProp: 'mood' + k, active: false })),
     ...['grilleA', 'grilleB', 'grilleS'].map((id): Action => ({ setProp: id, active: false })),
     { setProp: 'wire', active: false },
@@ -188,6 +211,7 @@ export default {
     { setProp: 'gift1', active: false },
     { setProp: 'gift2', active: false },
     { setProp: 'gift3', active: false },
+    { setProp: 'gift4', active: false },
     ...lifeSetup,
     ...roadSetup,
   ],
@@ -217,6 +241,11 @@ export default {
     ...['laneA0', 'laneB0', 'laneA1', 'laneB1'].map((id): Prop => ({ id, at: bowl(12, 31), via: 'shot', radius: 0.01, actions: [] })),
     // What the whole stand thinks of them, -40 to 100, in x.
     { id: 'love', at: [0, 0, 0], via: 'shot', radius: 0.01, actions: [] },
+    // Where the Champion came off his horse, and three metres before her head: the stage lets her run from there.
+    { id: 'freed', at: [0, 0, 0], via: 'shot', radius: 0.01, actions: [] },
+    { id: 'freedTo', at: [0, 0, 0], via: 'shot', radius: 0.01, actions: [] },
+    // Only occupied as a runner turns aside. These are never targets.
+    ...SHOULDERS.map((id): Prop => ({ id, at: [0, 0, 0], via: 'shot', radius: 0.01, actions: [] })),
     // The mood of each block, as a number in x. It is never touched, only read. See crowd.ts and stage/stand.ts.
     ...[0, 1, 2, 3, 4, 5, 6].map((k): Prop => ({ id: 'mood' + k, at: [1, 0, 0], via: 'shot', radius: 0.01, actions: [] })),
     ...lifeProps,

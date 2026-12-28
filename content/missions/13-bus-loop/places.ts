@@ -1,7 +1,7 @@
 import type { CompiledBuilding, Panel } from '../../../src/shared/city.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { polygon } from '../../../src/sim/region.ts';
-import { edge } from './bridge.ts';
+import { edge, RUIN } from './bridge.ts';
 
 // Heights: level 1 is 5.12, level 2 is 9.56, level 3 is 14.27. The loop is 13 to 14, the garage 14.05 to 24.91.
 const spot = (center: Vec3, radius = 4, height = 2.25) => ({ center, radius, height });
@@ -68,23 +68,36 @@ export const areas = {
 };
 
 /** The three groups. The first point is where they hide. Baked from the walkable floor, so every metre of it can be walked. */
-const flight = (y: number): Vec3[] => [[-609.3, y, -7.6], [-606.8, y - 1.5, -3.6], [-607.3, y - 2.1, -3.1], [-610.3, y - 3.62, -5.6]];
+const flight = (y: number): Vec3[] => [[-609.3, y, -7.3], [-605.7, y - 1.81, -3.7], [-606.6, y - 1.81, -2.6], [-610, y - 3.62, -6]];
 export const groups = {
   ballroom: {
     people: 9,
-    way: [[-536.9, 14.3, -12.5], [-547.9, 14.3, -3.5], [-557.4, 14.3, -12.5], [-551.4, 14.3, -23], [-555.4, 14.3, -27], [-555.9, 13.7, -27.5], [-574.4, 13.9, -38]] as Vec3[],
+    way: [[-536.9, 14.3, -12.5], [-548.4, 14.3, -3], [-557.9, 14.3, -12], [-551, 14.3, -23.1], [-555.4, 14.3, -27], [-555.9, 13.7, -27.5], [-574.4, 13.9, -38]] as Vec3[],
   },
   jackson: {
     people: 5,
-    way: [[-546, 18.4, -82.4], [-551.5, 18.4, -76.4], [-551.5, 18.4, -71.4], [-555.5, 14.1, -61.9], [-555.5, 13.9, -57.9], [-562, 13.7, -51.4], [-572.6, 13.9, -40.6]] as Vec3[],
+    way: [[-546, 18.4, -82.4], [-547.6, 18.4, -81.6], [-551.5, 18.4, -76.6], /* Down the outside stair. */ [-550.3, 18.4, -71.2], [-555.3, 14.1, -66.2], [-555.4, 14.1, -61.9], [-555.2, 13.9, -57.6],
+      // Round the open end of the roadside barrier. Leave room on both sides
+      // for the four students who follow, then pass between the canopy posts.
+      [-550.2, 13.7, -43], [-549.75, 13.7, -41.5], [-550.2, 13.7, -40.6], [-551.2, 13.7, -40.1],
+      [-557, 13.7, -40.75], [-571, 13.9, -41.05], [-572.6, 13.9, -40.6]] as Vec3[],
   },
   deck: {
     people: 4,
-    way: [[-622, 24.9, -28], ...flight(24.91), ...flight(21.29), ...flight(17.67), [-610.4, 14, -9.5], [-595.9, 14, -26.5], [-594.9, 14, -31], [-578.4, 13.8, -36.8]] as Vec3[],
+    way: [[-623.5, 24.9, -26.5], ...flight(24.91), ...flight(21.29), ...flight(17.67), [-610.4, 14, -9.5], [-595.9, 14, -26.5], [-594.9, 14, -31], [-578.4, 13.8, -36.8]] as Vec3[],
   },
 };
 export type GroupId = keyof typeof groups;
 export const ids = Object.keys(groups) as GroupId[];
+/** The queue has one leader per group in the simulation. Everybody else is
+ * drawn beside the same kerb, so check the whole row before letting it go. */
+export const KERB: [Vec3, Vec3] = [[-588.4, 13.6, -41.6], [-566.5, 13.95, -32.2]];
+export const FIRST: Record<GroupId, number> = { ballroom: 0, jackson: 9, deck: 14 };
+export const queueSlot = (id: GroupId, i: number): Vec3 => {
+  const k = (FIRST[id] + i) / 18;
+  return KERB[0].map((v, n) => v + (KERB[1][n] - v) * k) as Vec3;
+};
+
 
 
 /** The way out: loop, Student Center Drive, Comanche, Woods Street, Tower Hall's drive. */
@@ -112,7 +125,7 @@ const railing = RAILS.flatMap(({ at: [x, y, z] }): Panel[] =>
 // from it, turn, half sizes. tests/missions/west.test.ts keeps both lists the same.
 const SIZES = { burntCar: [0.9, 0.68, 2.15], sandbags: [1.5, 0.48, 0.3], table: [1.1, 0.42, 0.18], blocks: [1.6, 0.46, 0.26], crates: [0.95, 0.42, 0.45], generator: [0.55, 0.45, 0.35], tyres: [0.6, 0.36, 0.5], lampPost: [0.35, 0.36, 0.35], car: [0.95, 0.75, 2.35] } satisfies Record<string, Vec3>;
 export const COVER: [kind: keyof typeof SIZES, a: number, o: number, turn: number][] = [
-  ['sandbags', 7, -11.4, 0.05], ['table', 11.8, -12, -0.12], ['blocks', 17.6, -11.6, 0.1], ['burntCar', -8.5, -4.6, 1.15], ['crates', -14.2, -3.2, 0.4], ['generator', -3.4, -8.6, 0.2], ['tyres', -4.6, -2.2, 1], ['crates', -19.4, -10.5, 1.3],
+  ['sandbags', 9.4, -5.7, 0.08], ['sandbags', 7, -11.4, 0.05], ['table', 11.8, -12, -0.12], ['blocks', 17.6, -11.6, 0.1], ['burntCar', -8.5, -4.6, 1.15], ['crates', -14.2, -3.2, 0.4], ['generator', -3.4, -8.6, 0.2], ['tyres', -4.6, -2.2, 1], ['crates', -19.4, -10.5, 1.3],
   ['burntCar', 30.4, -5.4, -0.5], ['sandbags', 31.6, -9.2, 0.35], ['lampPost', 38.5, -8.8, 1.35], ['tyres', 33.8, -2.6, 2], ['blocks', 45.6, -4.4, 1.2], ['crates', 47, -9.4, 0.2], ['burntCar', 25, -32.6, 1.6], ['crates', 3.5, -34, 0.1],
   ['car', 15, -33.4, 0.03], ['car', 19, -33.2, -0.04], ['car', 33.5, -33.4, 0], ['car', 41, -33.3, 0.05], ['car', -20, -17.5, 1.6],
 ];
@@ -126,7 +139,10 @@ export const RAMP: { at: Vec3; yaw: number }[] = [
   ...Array.from({ length: 4 }, (_, i) => ({ at: edge(4.5, -14.7 - i * 1.66), yaw: 0.781 })),
 ];
 const ramp = RAMP.map(({ at: [x, y, z], yaw }): Panel => ({ kind: 'rail', surface: 'metal', build: 'railing', storey: 0, center: [x, y + 0.52, z], half: [0.83, 0.54, 0.035], yaw, pitch: 0, health: 300, mass: 30, need: 0, supports: [], outline: null, opening: null }));
+/** What is left at the right end of the parapet once the bridge has come through it (`RUIN`). It stands inside the whole one, so until then nobody can meet it. */
+const ruin: Panel = { kind: 'wall', surface: 'concrete', build: 'concrete', storey: 0, center: edge((RUIN[0] + RUIN[1]) / 2, 0.02, 25.25), half: [(RUIN[1] - RUIN[0]) / 2, 0.53, 0.13], yaw: 2.352, pitch: 0, health: 9000, mass: 900, need: 0, supports: [], outline: null, opening: null };
 export const structures: CompiledBuilding[] = [
+  { id: 130005, name: 'End of the parapet', hero: false, enterable: false, min: [-616, 24, -52], max: [-608, 27, -44], panels: [ruin] },
   { id: 130004, name: 'Rail at the ramp', hero: false, enterable: false, min: [-640, 24, -85], max: [-580, 27, -10], panels: ramp },
   { id: 130003, name: 'What they hid behind', hero: false, enterable: false, min: [-660, 24, -90], max: [-570, 27, 20], panels: cover },
   { id: 130002, name: 'Stair railing', hero: false, enterable: false, min: [-610, 13, -7], max: [-605, 27, -2], panels: railing },

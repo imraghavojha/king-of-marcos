@@ -34,6 +34,18 @@ test('a heavy thing: one gets it there, two almost twice as fast, and it can be 
     assert.ok(g.s.players.every((p) => p.dragging === undefined && p.hands === undefined));
   }
 });
+test('two who pull against each other do not hold it still: whoever took hold first says where it goes', () => {
+  const g = yard(2, crate), [a, b] = g.s.players;
+  a.position = [0, 0, -1]; b.position = [0, 0, 1];
+  let seconds = Infinity;
+  for (let t = 1; t < 30 * 20 && seconds === Infinity; t++) {
+    hands(g, a.id, Button.use, 0, 1);
+    // He takes hold half a second later, from the other side, and walks the other way.
+    hands(g, b.id, t > 15 ? Button.use : 0, 0, t > 15 ? -1 : 0);
+    if (heard(g.tick().events, 'safe/there')) seconds = t / 30;
+  }
+  assert.ok(seconds < 14, `${seconds} s, it stands at ${g.s.props[0].position}`);
+});
 test('it stays where it is let go, and whoever has it can still shoot but not run', () => {
   const g = yard(1, crate), [p] = g.s.players;
   p.position = [0, 0, -1];
@@ -113,7 +125,8 @@ test('a post looks at whoever shoots, lets his friend come round the side, and i
 });
 test('alone a bottle draws their eyes, and while they look there they shoot at nobody', () => {
   const g = nest(1), [p] = g.s.players;
-  const run = (ticks: number, buttons: (t: number) => number, yaw: number, each?: (events: SimEvent[]) => void) => { for (let t = 0; t < ticks; t++) { p.position = [0, 0, 14]; p.health = 100; hands(g, 0, buttons(t), 0, 0, yaw); const { events } = g.tick(); each?.(events); } };
+  // Ease held still: with it they draw a few ticks sooner, and whoever has drawn when the bottle lands lets go first.
+  const run = (ticks: number, buttons: (t: number) => number, yaw: number, each?: (events: SimEvent[]) => void) => { for (let t = 0; t < ticks; t++) { p.position = [0, 0, 14]; p.health = 100; g.s.ease = {}; hands(g, 0, buttons(t), 0, 0, yaw); const { events } = g.tick(); each?.(events); } };
   run(150, (t) => (t % 25 ? 0 : Button.fire), 0.6);
   assert.ok(g.s.bands[0]?.formed && looks(g, p.position) < 0.5, 'at him first');
   // He has been quiet for a while, and throws it far to the west.

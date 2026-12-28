@@ -18,6 +18,11 @@ export const effects = {
     p.egg(0x1c343d, [0, 0.014, 0.094], [0.11, 0.011, 0.094]);
     for (let j = 0; j < 3; j++) p.egg(0x4e737c, [0.063 + j * 0.011, 0.014, 0.14 + j * 0.045], [0.018, 0.012, 0.021]);
   },
+  // What a stone in the air throws on the ground where it will come down. A metre across at size 1, and it grows with the stone.
+  stoneShade(p: Part) {
+    p.egg(0x23221f, [0, 0.008, 0], [0.42, 0.007, 0.4]);
+    p.egg(0x34322e, [0.03, 0.005, -0.02], [0.5, 0.005, 0.48]);
+  },
   // The independent half-metre pieces of the balcony light string pivot
   // as the ladder catches them.
   festive(p: Part) {
@@ -76,6 +81,11 @@ export const effects = {
   rock(p: Part) {
     p.egg(0x777066, [0, 0, 0], [0.58, 0.42, 0.53], [0.34, 0.28, -0.43]);
     p.egg(0x80776e, [0.119, 0.015, 0], [0.418, 0.407, 0.37], [0.23, 0.83, 0.19]);
+  },
+  /** The same one in two halves, after the ground. */
+  rockBroken(p: Part) {
+    p.fragment(0x777066, [-0.14, -0.03, 0], [0.4, 0.44, 0.5], [0.3, 0.2, 0]);
+    p.fragment(0x80776e, [0.19, -0.05, 0], [0.36, 0.4, 0.48], [0.1, 0.9, 0.4]);
   },
   boot(p: Part) {
     p.box(tar, [0, 0.018, 0], [0.121, 0.033, 0.31], undefined, 0.016);

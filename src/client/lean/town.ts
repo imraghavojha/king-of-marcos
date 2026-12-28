@@ -30,7 +30,11 @@ export class Town {
   constructor(gl: GL, assets: AssetStore, index: CityIndex, reach: Town['reach']) {
     this.lit = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.lit); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8, 128, 128); nearest(gl, gl.TEXTURE_2D);
     this.gl = gl; this.assets = assets; this.index = index; this.reach = reach; const by = new Map<string, Tile>();
-    index.buildings.forEach((b, id) => { let t = by.get(b.tile); if (!t) { by.set(b.tile, t = { name: b.tile, x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity, ids: [], plain: null, full: null, worn: null, asked: { plain: false, full: false } }); this.tiles.push(t); } t.ids.push(id); t.x0 = Math.min(t.x0, b.min[0]); t.z0 = Math.min(t.z0, b.min[2]); t.x1 = Math.max(t.x1, b.max[0]); t.z1 = Math.max(t.z1, b.max[2]); this.byBuilding.set(id, t); });
+    index.buildings.forEach((b, id) => {
+      // Removed footprints keep their building number but contribute no geometry or bounds.
+      if (b.panels === 0) return;
+      let t = by.get(b.tile); if (!t) { by.set(b.tile, t = { name: b.tile, x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity, ids: [], plain: null, full: null, worn: null, asked: { plain: false, full: false } }); this.tiles.push(t); } t.ids.push(id); t.x0 = Math.min(t.x0, b.min[0]); t.z0 = Math.min(t.z0, b.min[2]); t.x1 = Math.max(t.x1, b.max[0]); t.z1 = Math.max(t.z1, b.max[2]); this.byBuilding.set(id, t);
+    });
   }
   private away(t: Tile, x: number, z: number): number { return Math.hypot(Math.max(t.x0 - x, 0, x - t.x1), Math.max(t.z0 - z, 0, z - t.z1)); }
   get settled(): boolean { return this.busy === 0 && this.started; }
@@ -57,9 +61,13 @@ export class Town {
   /** Sends the next bite of whatever has arrived. */
   private upload(): void { if (this.dim) { this.dim = false; const { gl } = this; gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, this.lit); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 128, 128, gl.RED, gl.UNSIGNED_BYTE, this.shares); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); } const next = this.feed[0]; if (next && next()) this.feed.shift(); }
   private async load(t: Tile, kind: 'plain' | 'full'): Promise<void> {
-    t.asked[kind] = true; this.busy++;
+    t.asked[kind] = true;
+    // At the edge of the baked area only the distant version may be in the pack.
+    const path = `lean/town/${t.name}${kind === 'plain' ? '-far' : ''}.bin`;
+    if (this.assets.has?.(path) === false) return;
+    this.busy++;
     try {
-      const data = await this.assets.buffer(`lean/town/${t.name}${kind === 'plain' ? '-far' : ''}.bin`), u = await this.unpack(data); if (!u) return; const { gl } = this, head = JSON.parse(u.head) as Head, vb = gl.createBuffer()!, ib = gl.createBuffer()!, { vertices, indices, runs, clusters } = u, loaded: Loaded = { head, vao: null as never, buffers: [vb, ib], bytes: vertices.length + indices.length * 4, runs, clusters, indices: kind === 'full' ? indices : null };
+      const data = await this.assets.buffer(path), u = await this.unpack(data); if (!u) return; const { gl } = this, head = JSON.parse(u.head) as Head, vb = gl.createBuffer()!, ib = gl.createBuffer()!, { vertices, indices, runs, clusters } = u, loaded: Loaded = { head, vao: null as never, buffers: [vb, ib], bytes: vertices.length + indices.length * 4, runs, clusters, indices: kind === 'full' ? indices : null };
       const parts: [number, WebGLBuffer, Uint8Array][] = [[gl.ARRAY_BUFFER, vb, vertices], [gl.ELEMENT_ARRAY_BUFFER, ib, new Uint8Array(indices.buffer)]]; let part = 0, at = -1;
       await new Promise<void>((done) => this.feed.push(() => {
         for (let left = BITE; left > 0 && part < 2;) { const [target, b, bytes] = parts[part]; gl.bindVertexArray(null); gl.bindBuffer(target, b); if (at < 0) { gl.bufferData(target, bytes.length, gl.STATIC_DRAW); at = 0; } const n = Math.min(left, bytes.length - at); if (n) gl.bufferSubData(target, at, bytes, at, n); at += n; left -= Math.max(n, 1); if (at >= bytes.length) { part++; at = -1; } }

@@ -1,4 +1,5 @@
-import type { Vec3 } from '../../src/shared/types.ts';
+import type { Vec3, VehicleState } from '../../src/shared/types.ts';
+import { vehicleHeight, withinVehicle } from '../../src/shared/vehicle.ts';
 import type { World } from '../../src/sim/world.ts';
 import { airAt, lungs, PACE, waysHere } from './under.ts';
 
@@ -36,9 +37,12 @@ export function courseState(w: World, often = false): string {
 }
 const spot = (x: number, y: number, z: number) => (Math.round(x * 2) + 16384) * 67108864 + (Math.round(z * 2) + 16384) * 1024 + (Math.round(y * 2) & 1023);
 
+/** A car of the mission that stands. The world does not know it, and he planned his way straight through a bus and stood behind it for a minute and a half. */
+type Cars = readonly Pick<VehicleState, 'kind' | 'position' | 'rotation'>[];
+const inCar = (cars: Cars, x: number, y: number, z: number, r: number, h: number) => cars.some((v) => y + h > v.position[1] && y < v.position[1] + vehicleHeight[v.kind] - 0.01 && withinVehicle(v, x, z, r));
 /** Steps, climbs and drops from a spot, as x, y, z and cost. */
-function moves(w: World, x: number, y: number, z: number): number[] {
-  const out: number[] = [], shut = (X: number, Y: number, Z: number) => w.blocked(X, Y, Z, 0.32, 1.72);
+function moves(w: World, x: number, y: number, z: number, cars: Cars): number[] {
+  const out: number[] = [], shut = (X: number, Y: number, Z: number) => w.blocked(X, Y, Z, 0.32, 1.72) || (cars.length > 0 && inCar(cars, X, Y, Z, 0.32, 1.72));
   for (const [a, b] of DIRS) {
     let bent = 1;
     let foot = y, open = true;
@@ -46,7 +50,7 @@ function moves(w: World, x: number, y: number, z: number): number[] {
       const h = w.groundHeight(x + a * k, z + b * k, foot + 0.39);
       if (h < foot - 0.65) { open = false; break; }
       // Where only the head is in the way the legs duck by themselves (shared/movement.ts). Slower, but a way.
-      if (shut(x + a * k, h, z + b * k)) { if (w.blocked(x + a * k, h, z + b * k, 0.32, LOW)) { open = false; break; } bent = 2; }
+      if (shut(x + a * k, h, z + b * k)) { if (w.blocked(x + a * k, h, z + b * k, 0.32, LOW) || (cars.length && inCar(cars, x + a * k, h, z + b * k, 0.32, LOW))) { open = false; break; } bent = 2; }
       foot = h;
     }
     // Between two flights of a stair there can be a gap narrower than that, and somebody who cuts the corner falls through all floors.
@@ -63,16 +67,18 @@ function moves(w: World, x: number, y: number, z: number): number[] {
     for (const k of [0.3, 0.5, 0.7]) rail = Math.max(rail, w.groundHeight(x + a * k, z + b * k, y + 1.94));
     if (rail > y + 0.39 && (rail > y + 1.9 || shut(x + a * 0.6, rail, z + b * 0.6) || shut(x, rail, z))) continue;
     if (rail < y + 0.39 && shut(x + a / 2, y, z + b / 2)) continue;
-    if (up > y + 0.39) { if (!shut(X, up, Z) && !shut(x, up, z)) out.push(X, up, Z, 8 + (up - y) * 2); }
+    if (up > y + 0.39) { if (![0, 0.25, 0.5, 0.75, 1].some((k) => shut(x + a * k, up, z + b * k))) out.push(X, up, Z, 8 + (up - y) * 2); }
     else if (up < y - 0.6 && !shut(X, y, Z) && !shut(X, up, Z)) out.push(X, up, Z, 4 + Math.min(8, y - up));
   }
   return out;
 }
 
-export function route(w: World, from: Vec3, to: Vec3, near = 1.2, limit = 60_000, greed = 1.6, fresh = false, shunned?: (x: number, z: number, y: number, rise: number) => boolean, held = 0): Route {
+export function route(w: World, from: Vec3, to: Vec3, near = 1.2, limit = 60_000, greed = 1.6, fresh = false, shunned?: (x: number, z: number, y: number, rise: number) => boolean, held = 0, parked: Cars = []): Route {
   let grid = grids.get(w);
   // Cars move and walls fall. Legs that run into something new find another way, so a plan may be a little out of date. A verdict may not.
-  const course = courseState(w, true);
+  // What he wants to get into, or stands in or on, is not in his way.
+  const cars = parked.filter((v) => !withinVehicle(v, to[0], to[2], near) && !withinVehicle(v, from[0], from[2], 0.1));
+  const course = courseState(w, true) + cars.map((v) => v.position.map((q) => Math.round(q * 2))).join(';');
   if (!grid || fresh || grid.course !== course || (grid.revision !== w.revision && ++grid.plans > 10) || grid.plans > 60) { grid = new Grid(); grid.revision = w.revision; grid.course = course; grids.set(w, grid); }
   grid.plans++;
   const heap: Node[] = [], seen = new Set<number>(), dry = w.under ? new Map<number, number>() : null, wet = !!dry && !airAt(w, from);
@@ -95,7 +101,7 @@ export function route(w: World, from: Vec3, to: Vec3, near = 1.2, limit = 60_000
     return top;
   };
   // Somebody who is already under something low starts from there.
-  const shut = (x: number, y: number, z: number) => w.blocked(x, y, z, 0.32, LOW);
+  const shut = (x: number, y: number, z: number) => w.blocked(x, y, z, 0.32, LOW) || (cars.length > 0 && inCar(cars, x, y, z, 0.32, LOW));
   // Pressed against a rail, the search would start inside its margin. Step clear of it first.
   if (!wet && shut(...from)) search: for (const r of [0.2, 0.4, 0.6, 0.9]) for (let k = 0; k < 12; k++) {
     const x = from[0] + Math.cos(k * 0.524) * r, z = from[2] + Math.sin(k * 0.524) * r, y = w.groundHeight(x, z, from[1] + 0.5);
@@ -134,7 +140,7 @@ export function route(w: World, from: Vec3, to: Vec3, near = 1.2, limit = 60_000
       for (const r of [0.9, 1.4, 1.7]) for (let j = 0; j < 12; j++) { const X = l.foot[0] + Math.cos(j * 0.524) * r, Z = l.foot[2] + Math.sin(j * 0.524) * r, h = w.groundHeight(X, Z, top + 0.5); if (h > top - 1.6 && !shut(X, h, Z)) push([X, h, Z], n.cost + l.height * 1.5, n); }
     }
     let ways = grid.moves.get(key);
-    if (!ways) grid.moves.set(key, (ways = dry ? waysHere(w, x, y, z, () => moves(w, x, y, z)) : moves(w, x, y, z)));
+    if (!ways) grid.moves.set(key, (ways = dry ? waysHere(w, x, y, z, () => moves(w, x, y, z, cars)) : moves(w, x, y, z, cars)));
     for (let k = 0; k < ways.length; k += 4) if (!shunned?.(ways[k], ways[k + 2], ways[k + 1], ways[k + 1] - y)) push([ways[k], ways[k + 1], ways[k + 2]], n.cost + ways[k + 3], n);
   }
   const points: Vec3[] = [];

@@ -79,7 +79,7 @@ export class StaticSite {
       const accepts = String(req.headers['accept-encoding'] ?? ''), encoding = /\bbr\b/.test(accepts) ? 'br' : /\bgzip\b/.test(accepts) ? 'gzip' : '';
       if (encoding) {
         let body = entry.packed.get(encoding);
-        if (!body) entry.packed.set(encoding, (body = compress(entry.path, encoding)));
+        if (!body) { entry.packed.set(encoding, (body = compress(entry.path, encoding))); body.catch(() => entry.packed.delete(encoding)); }
         const data = await body;
         res.writeHead(200, { 'Content-Encoding': encoding, 'Content-Length': data.length });
         res.end(req.method === 'HEAD' ? undefined : data);

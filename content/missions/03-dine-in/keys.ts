@@ -1,9 +1,11 @@
+import { watched } from '../../../src/sim/entrance.ts';
+import type { Game } from '../../../src/sim/index.ts';
 import type { Action, MissionContext, Prop } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, counted, depthOf, GAP, HOOK, indoors, room } from './places.ts';
+import { areas, coldLine, counted, depthOf, GAP, HOOK, indoors, room } from './places.ts';
 import { lines } from './lines.ts';
 import { alive, flat, how, sits } from './table.ts';
 import { staysBehind } from './boss.ts';
@@ -60,19 +62,42 @@ function his(c: C) {
   if (n['book/taken'] !== undefined) return ROBBED;
   return n.ate !== undefined || n['tray/his'] === 3 ? FED : 0;
 }
+/** How far to both sides of the door they may come from, along the front of the house, and how far apart two of them are at least. */
+const ALONG = 34, APART = 1.2, /** This side of the pillars of the porch and beyond them. They stand on -11.8, and whoever walked along there hung on the first one. */ ROWS = [-11, -13];
+/** They come along the front of the house, from where its wall begins: through the glass nobody sees them there. All of them, or nobody yet. */
+export function besides(g: Game, count: number, now = false): Vec3[] {
+  const w = g.world, took: Vec3[] = [], free = (p: Vec3) => { const y = w.groundHeight(p[0], p[2], p[1] + 0.6); return Math.abs(y - p[1]) < 0.5 && !w.blocked(p[0], y + 0.05, p[2], 0.34, 1.7) && took.every((q) => flat(p, q) >= APART); };
+  const from = (p: Vec3) => Math.min(...g.s.players.map((q) => flat(q.position, p)));
+  const spots: Vec3[] = [];
+  for (let far = 0; far <= ALONG; far++) for (const side of far ? [-1, 1] : [1]) for (const depth of ROWS) spots.push(room(0.4 + side * far, depth));
+  for (const p of spots) if (took.length < count && from(p) > 5 && free(p) && !watched(g, ...p)) took.push(p);
+  if (took.length === count || !now) return took.length === count ? took : [];
+  // Four of them stand out there and look every way. Then they come from as far off as there is, and not out of the ground before somebody.
+  for (const p of spots.sort((a, b) => from(b) - from(a))) if (took.length < count && free(p)) took.push(p);
+  return took;
+}
 export function keys(c: C) {
   if (c.id !== 'keys') return;
   const g = host(c), a = g.s.army, v = a.view, { counters: n } = c, t = c.elapsed;
   if (mark(c, 'keys/at')) {
     // Whoever begins here has not fought anybody: he sits there already, and she is on her way.
-    if (mark(c, 'risen')) { mark(c, 'beaten'); mark(c, 'cook/out'); mark(c, 'cooler/out'); c.act({ setProp: 'breakerPin', active: false }); c.act({ person: 'cook', to: 'van', pace: 'run' }); }
+    if (mark(c, 'risen')) {
+      mark(c, 'beaten');
+      mark(c, 'cook/out');
+      // Open the same two panels as in the rescue before she looks for a route out.
+      if (mark(c, 'cooler/out')) c.act(coldLine);
+      c.act({ setProp: 'breakerPin', active: false });
+    }
     // "Out, it is coming down." Whoever can still run does, and they do not come back for a while.
     c.act({ director: false });
     c.act({ setProp: 'keys', active: true });
     c.act(cue('hall/creaks'));
     c.act(lines.out);
-    counted.forEach((at, k) => c.act({ spawn: { unit: k === 1 ? 'spearman' : 'levy', at, group: 'counted', pose: 'sit', fixed: true, yaw: Math.atan2(at[0] - FRONT[0], at[2] - FRONT[2]), contingent: 'redBoar' } }));
   }
+  // Each of them is there as soon as nobody looks at his place.
+  counted.forEach((at, k) => {
+    if (t < 20 && n['counted/' + k] === undefined && !c.sees(at, 40) && !c.near(at, t < 12 ? 6 : 3) && mark(c, 'counted/' + k)) c.act({ spawn: { unit: k === 1 ? 'spearman' : 'levy', at, group: 'counted', pose: 'sit', fixed: true, yaw: Math.atan2(at[0] - FRONT[0], at[2] - FRONT[2]), contingent: 'redBoar' } });
+  });
   if (t > 2.4 && mark(c, 'said/keys')) c.act(lines.keys);
   // Whoever has not beaten him: he sits down now, because everybody else runs and his flour cannot.
   if (t > 1.4) staysBehind(c);
@@ -84,9 +109,9 @@ export function keys(c: C) {
   if (n['keys/seen'] === undefined) for (const i of slotsOf(c, 'counted')) { a.calm[i] = 1; if (!v.pose[i] && a.hp[i] >= a.max[i]) pose(g, i, 'sit'); }
   // ---- The lanterns
   // Not under a sign that is still on its way down: that is so where somebody begins with this act.
-  if (t > COMES && (!c.piece('sign') || since(c, 'sign/down') > 0.5) && mark(c, 'party/at')) {
-    const count = Math.min(4, 2 + c.players.length);
-    for (let k = 0; k < count; k++) c.act({ spawn: { unit: k ? 'levy' : 'sergeant', at: room(0.4, -11.8 - k * 1.1), group: 'party', pose: 'patrol', fixed: true, contingent: 'redBoar' } });
+  const count = Math.min(4, 2 + c.players.length), places = t > COMES && n['party/at'] === undefined && c.tick % 5 === 0 ? besides(g, count, t > COMES + 20) : [];
+  if (places.length === count && (!c.piece('sign') || since(c, 'sign/down') > 0.5) && mark(c, 'party/at')) {
+    for (let k = 0; k < count; k++) c.act({ spawn: { unit: k ? 'levy' : 'sergeant', at: places[k], group: 'party', pose: 'patrol', fixed: true, contingent: 'redBoar' } });
     c.act(cue('party/at'));
     c.act({ course: 'gap', open: true });
     if (alive(c).some((p) => indoors(p.position))) c.act(lines.sit);
@@ -117,10 +142,10 @@ function walks(c: C, party: number[], leave: number) {
     const at: Vec3 = [v.x[i], v.y[i], v.z[i]], d = depthOf(at), first = !k;
     if (leave >= 0) { walk(c, i, leave < k * 1.1 ? at : d > -9 && Math.abs(across(at) - 0.4) > 0.6 ? WITHIN : OUTSIDE, 1.9, GAP, anim.idle); continue; }
     // Through the door one after the other.
-    if (d < -9.2) { walk(c, i, Math.abs(across(at) - 0.4) > 0.35 ? room(0.4, Math.min(-10.6, d)) : WITHIN, 1.9, GAP, anim.idle); continue; }
+    if (d < -9.2) { walk(c, i, Math.abs(across(at) - 0.4) > 0.55 ? room(0.4, Math.min(-10.6, d)) : WITHIN, Math.abs(across(at) - 0.4) > 3 ? 2.8 : 1.9, GAP, anim.idle); continue; }
     if (!first) {
       const looks = n['party/looks'] !== undefined, strolls = k === 1 && c.players.length > 2;
-      walk(c, i, looks && k === 1 ? room(-0.8, 3) : strolls ? WRECK[Math.floor(since(c, 'party/in') / 5.5) % 2] : DOOR[(k - 1) % DOOR.length], 1.6, strolls ? room(-1, -4) : HOOK, anim.idle);
+      walk(c, i, looks && k === 1 ? room(-0.8, 3) : strolls ? WRECK[Math.floor(Math.max(0, since(c, 'party/in')) / 5.5) % 2] : DOOR[(k - 1) % DOOR.length], 1.6, strolls ? room(-1, -4) : HOOK, anim.idle);
       continue;
     }
     if (mark(c, 'party/in')) { c.act(cue('party/in')); c.act(lines.whoLives); }

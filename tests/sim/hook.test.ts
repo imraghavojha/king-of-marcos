@@ -188,3 +188,18 @@ test('his own machine drags him exactly as the host does, and it survives the wi
   run(g, 50);
   assert.equal(g.s.players[0].position[2], z);
 });
+test('at the end of the rope he strains against it and does not tremble to and fro', () => {
+  // A wall somewhere, so that there is anything to slide along.
+  const g = catchOne([far], { buildings: [building(wall([40, 1.5, 0]))] }), p = g.s.players[0];
+  hooked(g);
+  run(g, 170);
+  let turns = 0, from = [...p.position], was = [0, 0];
+  for (let t = 0; t < 40 && g.s.hook; t++) {
+    run(g, 1, { 0: { moveY: -0.5, moveX: 1 } });
+    const now = [p.position[0] - from[0], p.position[2] - from[2]];
+    if (now[0] * was[0] + now[1] * was[1] < -0.0004) turns++;
+    from = [...p.position];
+    was = now;
+  }
+  assert.ok(turns < 3, `he goes back the way he came ${turns} times`);
+});

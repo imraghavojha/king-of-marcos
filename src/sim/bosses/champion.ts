@@ -2,7 +2,7 @@ import type { PlayerState, Vec3 } from '../../shared/types.ts';
 import { body, CHANGE, flat, type Blow, type Body, type C, type Def } from './basis.ts';
 import { gait } from '../../shared/gait.ts';
 import { more } from './way.ts';
-import { charge, clear, frights, pass, rearing, rears, riding, thrown, type Fright, type Pass } from './ride.ts';
+import { charge, clear, frights, offSaddle, pass, rearing, rears, riding, thrown, type Fright, type Pass } from './ride.ts';
 
 // A study, not the Champion of mission 4: he belongs to the author of that mission. It shows one way to give him three phases
 // in which he studies how you fight, on this basis, so that it can be played before anybody decides. See CHAMPION.md.
@@ -89,8 +89,9 @@ export function habit(b: Body, p: PlayerState): Habit | null {
   for (const h of HABITS) if (b.get(p.id + '/' + h) > most) [best, most] = [h, b.get(p.id + '/' + h)];
   return best;
 }
-function foot(b: Body) {
+function foot(b: Body, l: Lists) {
   if (b.blow()) return;
+  if (b.open && b.since('thrownAt') < 8) return offSaddle(b, b.c.vehicle(l.tag ?? 'study/horse'));
   if (b.open) return b.act('getUp', 0.5);
   for (const p of b.standing()) watch(b, p);
   const p = b.pick(40);
@@ -151,6 +152,6 @@ export function study(c: C, l: Lists) {
   }
   b.set('unwarded', 0);
   if (b.phase === 0) horse(b, l);
-  else if (b.phase === 1) foot(b), rushes(b);
+  else if (b.phase === 1) foot(b, l), rushes(b);
   else lost(b);
 }

@@ -45,8 +45,9 @@ export function fire(f: Frame) {
   const eyes = f.s.players.filter((p) => p.health > 0), away = (p: Vec3) => Math.min(...eyes.map((e) => len(e.position, p)), 999);
   // Whoever plays sees his own fires as real ones. Three of every four people look at nearly the same ones.
   flames.map((o) => ({ ...o, d: away(o.at) })).filter((o) => o.d < 34).sort((a, b) => a.d - b.d).forEach((o, i) => {
+    // A near fire already has its own tongues, smoke and embers. Keep the same footprint as it recedes.
     if (i < 11) f.put(o.key + '/real', 'blaze', o.at, { size: Math.min(2.4, o.size) });
-    f.put(o.key, 'torchFire', o.at, { size: o.size * (i < 11 ? 1.15 : 1.7), far: 70 });
+    else f.put(o.key, 'torchFire', o.at, { size: Math.min(2.4, o.size), far: 70 });
     if (i % 3 === 0 && i < 18) f.light(o.key + '/light', f.at(o.at, 0, 0.7 * o.size), 210 * o.size * wild(f.t, i), 5 + 3 * o.size, HOT, 60);
   });
 }
@@ -92,7 +93,7 @@ function seven(f: Frame, burn: Burn, nods: number, line: number, out: number) {
 
 /** The hole in the middle of the house. In every library that has burnt it was this that burnt it. */
 function well(f: Frame, burn: Burn) {
-  const far = age(f, 'far'), near = age(f, 'near'), slide = age(f, 'slide');
+  const far = age(f, 'far'), near = age(f, 'near'), clear = age(f, 'clear');
   // On the stacks first. Forty thousand hours of work.
   for (let k = 0; k < 3; k++) for (const s of [-1, 1]) {
     const lit = clamp((age(f, 'out') - 1.8 - 0.4 * k) / 1.6), still = at(0.9, 3.38 + [-2.3, 0.1, 2.5][k], SEVEN), p = piece(f, 'stack' + k, [s * STACK.long * 0.55, STACK.high, 0]) ?? [still[0] + s * 1, still[1] + STACK.high, still[2]] as Vec3;
@@ -115,24 +116,70 @@ function well(f: Frame, burn: Burn) {
   f.light('fire/deep', at(0.9, 1, SIX), 1900 * clamp((far - 1.7) / 1.5) * wild(f.t, 5), 17, HOT, 120);
   f.light('fire/high', at(0.9, -1, SEVEN + 2), 900 * clamp((far - 1.7) / 1.5) * wild(f.t, 6), 13, HOT, 120);
   for (let i = 0; i < 9; i++) { const up = ((f.t * 0.34 + i / 9) % 1); f.put('fire/smoke' + i, 'steam', at(0.9 + 1.5 * Math.sin(i * 2.3), 0.5 + 4 * Math.sin(i * 1.7), FIVE + 13 * up), { size: (2 + 2.6 * up) * clamp(far - 1.7), far: 60 }); }
-  if (near >= 0) banner(f, burn, near, slide);
+  if (near >= 0) banner(f, near, clear);
 }
-/** It was to be let down from the roof on the day on which the last book was copied. Its cords burn through one by one. */
-function banner(f: Frame, burn: Burn, near: number, slide: number) {
-  const down = clamp((near - 0.9) / 1) ** 1.6, parts = 15, whole = CLOTH.slice(1).reduce((n, p, i) => n + len(p, CLOTH[i]), 0), step = whole / parts;
-  const spot = (d: number) => along3(CLOTH, d);
-  for (let i = 0; i < parts; i++) {
-    const a = spot(step * i), b = spot(step * (i + 1)), m = mix(a, b, 0.5), held: Vec3 = at(0.9, -6.7, SEVEN + 2.9 + 0.02 * i), p = mix(held, [m[0], m[1] - 0.08, m[2]], clamp(down * 1.5 - 0.5 * (i / parts)));
-    // It burns from above, behind whoever hangs on it.
-    if (slide > 0 && (slide - 1.4) * 5 > step * i) continue;
-    f.put('fire/banner' + i, 'curtain', p, { yaw: Math.atan2(b[0] - a[0], b[2] - a[2]), pitch: Math.atan2(Math.hypot(b[0] - a[0], b[2] - a[2]), b[1] - a[1]) + 0.05 * Math.sin(f.t * 3 + i), size: 0.142, far: 70 });
-    if (i % 3 === 1 && down > 0.9) f.put('fire/hem' + i, 'torchFire', [p[0] + (i % 2 ? 0.95 : -0.95), p[1], p[2]], { size: 0.55, far: 60 });
+// The torn edges run ahead of the middle. Slow the fire as it reaches the folds piled up on five.
+export const clothLength = CLOTH.slice(1).reduce((n, p, i) => n + len(p, CLOTH[i]), 0);
+export const burnTime = 2.95;
+export function burnFront(clear: number, u = 0) {
+  if (clear <= 0) return 0;
+  // Fire races down the hanging silk. Only the folds lying on the floor survive the first second.
+  const slow = 1.35;
+  const left = slow * Math.max(0, burnTime - clear) + (clothLength - slow * burnTime) * clamp(1 - clear) ** 1.65;
+  const run = Math.min(clothLength - left, 0.64, left * 0.85);
+  return clothLength - left + run * Math.abs(u) * (0.63 + 0.26 * Math.sin(17 * u) + 0.1 * Math.sin(41 * u));
+}
+
+// The last 2.6 m extend beyond the lip of FIVE. Slack travels downwards after the last release.
+export function gather(clear: number, left: number) {
+  return clamp((clear - 0.085 * (4 - left)) * 4) * clamp((4 - left) / 1.4);
+}
+export function bunch(d: number, u: number, slack: number) {
+  return slack * (0.08 * Math.sin(5 * d) - u * (0.1 + 0.055 * Math.sin(12 * d + 5 * u)));
+}
+export function settled(y: number, fold: number, slack: number) {
+  const height = Math.max(FIVE + 0.014, y - 0.42) + fold;
+  return y + slack * (height - y);
+}
+
+function banner(f: Frame, near: number, clear: number) {
+  if (clear >= burnTime + 1) return;
+  const down = clamp(near - 0.9) ** 1.6, step = clothLength / 15;
+  const spot = (d: number, u: number) => {
+    const p = along3(CLOTH, d), q = along3(CLOTH, d - 0.01);
+    const dx = p[0] - q[0], dz = p[2] - q[2], slack = gather(clear, clothLength - d);
+    const span = (u * 0.994 + bunch(d, u, slack)) / Math.hypot(dx, dz);
+    p[0] += dz * span; p[2] -= dx * span;
+    p[1] = settled(p[1] - 0.08, 0.025, slack);
+    return p;
+  };
+  // Use the shelf material, compressed and bent by the draught across the cloth.
+  const lick = (key: string, d: number, u: number, width: number) => {
+    const phase = f.t * 12 + d * 0.4 + u * 5;
+    f.put(key, 'torchFire', spot(d, u), {
+      size: width, height: width * (0.41 + 0.1 * Math.sin(phase)),
+      roll: 0.36 + 0.14 * Math.sin(phase * 0.6), pitch: -0.28, far: 60,
+    });
+  };
+  if (down > 0.9) for (let i = 1; i < 15; i += 3) {
+    const side = i % 2 ? 1 : -1, d = step * (i + 0.5);
+    if (burnFront(clear, side) > d) continue;
+    lick('fire/hem' + i, d, side, 0.82);
   }
-  if (slide > 1.4) burn('tail', spot((slide - 1.4) * 5), 1.4 * clamp(6 - slide));
+  if (clear <= 0) return;
+  const left = burnTime - clear, p = spot(burnFront(clear), 0);
+  const coal = clamp(1 + left) * clamp(1 - left * 3);
+  if (coal > 0) f.put('fire/coal', 'torchFire', spot(clothLength, 0), { size: 0.58 * coal, height: 0.095 * coal, far: 60 });
+  if (left > 0) {
+    const glow = clamp(left * 2.6);
+    lick('fire/tail', burnFront(clear), 0, glow * 1.22);
+    for (const u of [-0.59, 0.64]) lick('fire/tail/' + u, burnFront(clear, u), u, glow * 0.97);
+  }
+  f.light('fire/tail/light', f.at(p, 0, 0.23), (62 * clamp(left * 2.6) + 11 * coal ** 2) * wild(f.t, 2), 3.4, HOT, 60);
 }
 function along3(line: Vec3[], d: number): Vec3 {
   for (let i = 1; i < line.length; i++) { const n = len(line[i], line[i - 1]); if (d <= n) return mix(line[i - 1], line[i], d / n); d -= n; }
-  return line[line.length - 1];
+  return [...line[line.length - 1]];
 }
 
 function five(f: Frame, burn: Burn) {
@@ -152,10 +199,11 @@ function five(f: Frame, burn: Burn) {
 }
 /** The cloth from under the chests. They have carried everything up in it, and now they hold it by the corners. */
 function sheet(f: Frame) {
-  if (!f.has('fire/smoke') || age(f, 'pages') > 3 || f.is('names', 'complete')) return;
+  if (!f.has('fire/spread') || age(f, 'pages') > 3 || f.is('names', 'complete')) return;
+  const open = clamp(age(f, 'spread') * 2);
   const hit = Math.min(...f.s.players.map((p) => Math.hypot(p.position[0] - SHEET[0], p.position[2] - SHEET[2]) < 1.4 && p.position[1] < FOUR + 1.4 && p.stunt ? 0 : 1)), low = hit ? 0 : 0.35;
-  for (const [i, s] of [-0.42, 0.42].entries()) f.put('fire/sheet' + i, 'sheet', f.at(SHEET, 0, -0.06 - low, 0), { yaw: TURN + 0.001 * s, pitch: Math.PI / 2 + s * (0.18 + low), size: 1.75, far: 40 });
-  f.light('fire/sheetLight', f.at(SHEET, 0, 1.2), 150 * wild(f.t, 3), 6, 0xffa050, 60);
+  for (const [i, s] of [-0.42, 0.42].entries()) f.put('fire/sheet' + i, 'sheet', f.at(SHEET, 0, -0.06 - low, 0), { yaw: TURN + 0.001 * s, pitch: Math.PI / 2 + s * (0.18 + low), size: 1.75 * open, far: 40 });
+  f.light('fire/sheetLight', f.at(SHEET, 0, 1.2), 150 * open * wild(f.t, 3), 6, 0xffa050, 60);
 }
 /** All week it was what told the house to be quiet. It goes last, and it goes ringing. */
 function bell(f: Frame) {
@@ -183,10 +231,10 @@ function after(f: Frame) {
   for (const [i, p] of ([[-392, 31.9, 8], [-396, 31.9, 17], [-393, 31.9, 26], [-402, 31.9, 14]] as Vec3[]).entries()) f.put('far/fire/roof' + i, 'torchFire', p, { size: 4.4 + 1.4 * Math.sin(i * 2 + f.t * 0.6), far: 330 });
   const ground = (p: Vec3): Vec3 => [p[0], p[1] + 0.06, p[2]];
   // Twelve books out of a slot in a wall, in a bag that is meant for ten.
-  for (let i = 0; i < 12; i++) f.put('fire/book' + i, i % 3 ? 'cover' : 'ledger', ground([BAGS[0] + 0.42 * (i % 4) - 0.6, BAGS[1] + 0.07 * Math.floor(i / 4), BAGS[2] + 0.3 * Math.floor(i / 4) - 0.3]), { yaw: i * 0.7, size: 0.7, ground: i < 4, far: 60 });
+  for (let i = 0; i < 12; i++) f.put('fire/book' + i, i % 3 ? 'cover' : 'ledger', ground([BAGS[0] + 0.42 * (i % 4) - 0.6, BAGS[1] + 0.07 * Math.floor(i / 4), BAGS[2] + 0.3 * Math.floor(i / 4) - 0.3]), { yaw: i * 0.7, size: 0.7, ground: true, far: 60 });
   f.put('fire/campLamp', 'lamp', ground([BAGS[0] + 0.9, BAGS[1], BAGS[2] + 0.9]), { ground: true });
   f.light('fire/campLight', f.at(BAGS, 0.9, 0.7, 0.9), 70 * wild(f.t, 8), 8, 0xffa54a, 160);
-  if (!f.is('names', 'complete') || f.age('alkek/still') < 0.15) return;
+  if (!f.is('names', 'complete')) return;
   // The soldiers of the mission are gone by now. These are the same people, in the same grass.
   SEATS.forEach((p, k) => { if (f.has('fire/saved/' + k)) f.actor('fire/seat' + k, 'scribe', ground(p), 'write', Math.atan2(p[0] - BAGS[0], p[2] - BAGS[2]), { ground: true }); });
   if (f.has('fire/saved/blind')) f.actor('fire/blind', 'archivist', ground(SEATS[0]), 'wait', Math.atan2(SEATS[0][0] + 400, SEATS[0][2] - 30), { ground: true });

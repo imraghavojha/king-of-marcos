@@ -2,7 +2,7 @@ import { RING } from '../../content/missions/04-new-year/camp.ts';
 import { ANIMS, UNITS } from '../../src/shared/constants.ts';
 import { Button as B, type InputFrame, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 import type { World } from '../../src/sim/world.ts';
-import { bowl, local, outside } from '../../content/missions/04-new-year/places.ts';
+import { bowl, local, outside, west } from '../../content/missions/04-new-year/places.ts';
 import { LADDER, TOWER } from '../../content/missions/04-new-year/moment.ts';
 import { route } from './b-path.ts';
 
@@ -11,6 +11,31 @@ const dead = ANIMS.indexOf('death'),
 /** Ways to spend the evening. Only `fighter` and `driver` do what they are asked. */
 export const HABITS = ['fighter', 'driver', 'refuses', 'climber', 'regicide', 'hider', 'leaver', 'saboteur', 'rescuer', 'showman', 'lurker', 'duellist', 'guest'] as const;
 export type Habit = (typeof HABITS)[number];
+
+// Walk up from the field, square to the ladder. Wait outside grabbing range while another
+// climber's boots are on the lower rungs. The ordinary stuck/jump routine would circle behind it.
+export function takeLadder(players: Snapshot['players'], i: number, yaw: number) {
+  const p = players[i], [x, , z] = local(p.position);
+  const turn = Math.atan2(Math.sin(west - yaw), Math.cos(west - yaw));
+  const face = yaw + Math.max(-0.052, Math.min(0.052, turn));
+  if (p.stunt?.kind === 'climb') return { yaw: face, moveY: 1, moveX: 0 };
+  const ahead = players.filter((q) => {
+    if (q === p || !q.health || q.vehicle !== null) return false;
+    if (q.stunt?.kind === 'climb') return q.stunt.u < 2.1;
+    return q.id < p.id && Math.hypot(...q.position.map((v, j) => v - LADDER[j])) < 6;
+  }).length;
+  const side = z - TOWER.z;
+  const line = TOWER.x + 3;
+  const target = ahead ? line + 0.95 * ahead + 0.28 : Math.abs(side) > 0.3 ? line + 0.85 : line - 0.3;
+  const stick = (value: number) => Math.max(-1, Math.min(1, value * 1.65));
+  if (Math.abs(turn) > 0.30) return { yaw: face, moveY: 0, moveX: 0 };
+  if (!ahead && Math.hypot(x - line, side) < 1.05) {
+    const close = Math.hypot(x - line, side) <= 0.12;
+    const d = Math.max(0.12, Math.hypot(x - line, side));
+    return { yaw: face, moveY: close ? 1 : 0.27 * (x - line) / d, moveX: close ? 0 : 0.27 * side / d };
+  }
+  return { yaw: face, moveY: stick(x - target), moveX: stick(side) };
+}
 
 /** Real input frames only. It sees what the snapshot shows and nothing else. */
 export function gladiator(name_: Habit, seed: number, w: World) {
@@ -43,13 +68,22 @@ export function gladiator(name_: Habit, seed: number, w: World) {
       return f;
     }
     // What this one has in mind.
-    if (act === 'The tower') {
+    if (act === 'The tower' && s.told?.some((q) => q.id === 'tower/over')) {
+      if (habit === 'refuses') return f;
+      // Clear the wreck on its open side. Once down, follow the people towards the east grille.
+      if (x < -41 && z < 45.3) go('around', bowl(-45.6, 46.4, 2.9));
+      else if (x < -32) go('grass', bowl(-31, 46.5));
+      else if (x < -7) go('breach', bowl(-3, 46.4));
+      else if (x < 24) go('cells', bowl(28, 41.7));
+      else if (x < 31) go('gate', bowl(33, 43));
+      else go('tunnel', bowl(46, 45.9));
+    } else if (act === 'The tower') {
       // Up the ladder, whatever else he had in mind, except for the one who does nothing.
       note.goal = 'tower';
-      const near = Math.hypot(pos[0] - LADDER[0], pos[2] - LADDER[2]) < 1.3 || p.stunt?.kind === 'climb', to = near ? bowl(TOWER.x - 3, TOWER.z) : LADDER;
       if (habit === 'refuses' || (y > 13 && !p.stunt)) { f.yaw = Math.atan2(pos[0] - bowl(-66, 52)[0], pos[2] - bowl(-66, 52)[2]); f.pitch = 0.15; return f; }
-      if (near) { f.yaw = Math.atan2(pos[0] - to[0], pos[2] - to[2]); f.moveY = 1; return f; }
-      go('ladder', to);
+      if (p.stunt?.kind === 'climb' || Math.hypot(pos[0] - LADDER[0], pos[2] - LADDER[2]) < 5)
+        return { ...f, ...takeLadder(s.players, i, p.yaw) };
+      go('ladder', LADDER);
     }
     if (outside(pos) && act === 'Out') go('wait', pos);
     else if (act === 'Out') go('exit', s.objective!.target ?? bowl(0, 146));
@@ -158,6 +192,8 @@ export function gladiator(name_: Habit, seed: number, w: World) {
       alarm = mounted && closing > 5 && d < 20 ? alarm + 1 : 0;
       was = [v.x[him], v.z[him]];
       if (alarm > 10) { f.yaw = Math.atan2(dx, dz); f.moveY = 0; f.moveX = seed % 2 ? 1 : -1; f.buttons = d < 5 ? B.sprint | (s.tick % 20 === 0 ? B.jump : 0) : B.sprint; }
+      // On foot he has a line as well, and shouts before it.
+      else if (habit === 'duellist' && !mounted && d < 14 && s.told?.some((q) => q.id === 'champion/rush' && s.tick - q.at > 20 && s.tick - q.at < 62)) { f.yaw = Math.atan2(dx, dz); f.moveY = 0; f.moveX = seed % 2 ? 1 : -1; f.buttons = B.sprint; }
       else if (habit === 'duellist' && !mounted && d < 6) {
         const down = v.anim[him] === ANIMS.indexOf('knockdown') || v.anim[him] === ANIMS.indexOf('getUp'), open = v.anim[him] === ANIMS.indexOf('brace');
         f.yaw = Math.atan2(dx, dz); f.pitch = 0; f.moveX = 0;

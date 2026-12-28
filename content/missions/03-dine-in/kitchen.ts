@@ -56,13 +56,13 @@ function whose(c: C, at: Vec3, fits: (i: number) => boolean) {
 }
 
 /** Whoever has had the key down for a while already. */
-const reaches = (c: C, at: Vec3, fits: (i: number) => boolean) => c.players.findIndex((p, i) => p.health > 0 && fits(i) && (c.counters['holds/' + i] ?? 0) > 12 && flat(p.position, at) < 2.4);
+const reaches = (c: C, at: Vec3, fits: (i: number) => boolean) => c.players.findIndex((p, i) => p.health > 0 && fits(i) && (c.counters['holds/' + p.id] ?? 0) > 12 && flat(p.position, at) < 2.4);
 
 /** Running, jumping and whipping round. It slides first, and everybody can see that. W alone is a walk here and safe. A sprint
  * slides after 3.5 m and spills after 6, and the ways from the counter are longer. The numbers are for the old gait, `unfit` turns his pace into it. */
 const SLIDES = 0.45, MANY = 3;
 function balance(c: C, i: number, p: PlayerState, id: Bowl) {
-  const { counters: n } = c, k = `tilt/${i}`, yaw = n[k + '/yaw'] ?? p.yaw, turn = Math.abs(Math.atan2(Math.sin(p.yaw - yaw), Math.cos(p.yaw - yaw))) * 30, pace = unfit(Math.hypot(p.velocity[0], p.velocity[2])), was = n[k] ?? 0;
+  const { counters: n } = c, k = `tilt/${p.id}`, yaw = n[k + '/yaw'] ?? p.yaw, turn = Math.abs(Math.atan2(Math.sin(p.yaw - yaw), Math.cos(p.yaw - yaw))) * 30, pace = unfit(Math.hypot(p.velocity[0], p.velocity[2])), was = n[k] ?? 0;
   n[k + '/yaw'] = p.yaw;
   const now = Math.max(0, was - 0.5 / 30) + (Math.max(0, pace - 2.4) * 0.35 + Math.max(0, turn - 8) * 0.3 + (p.velocity[1] > 1.5 && host(c).s.kit[i].frame.buttons & B.jump ? 9 : 0)) / 30;
   n[k] = now;
@@ -79,6 +79,8 @@ function balance(c: C, i: number, p: PlayerState, id: Bowl) {
 }
 function back(c: C, id: Bowl) {
   delete c.counters[`tray/${id}/by`];
+  delete c.counters[`tray/${id}/carrier`];
+  delete c.counters[`tray/${id}/version`];
   offer(c, id);
 }
 
@@ -124,24 +126,40 @@ function aside(c: C) {
 export function kitchen(c: C) {
   if (c.id !== 'kitchen') return;
   const g = host(c), { counters: n } = c;
+  // The picture uses seats. The bowl stays with its carrier when a seat disappears.
+  for (const id of BOWLS) {
+    const by = `tray/${id}/by`, carrier = n[`tray/${id}/carrier`];
+    if (bowl(c, id) !== CARRIED || carrier === undefined) continue;
+    if (g.slotVersion(carrier) !== (n[`tray/${id}/version`] ?? 0)) { back(c, id); continue; }
+    if (c.players[n[by]]?.id === carrier) continue;
+    const i = c.players.findIndex((p) => p.id === carrier);
+    if (i < 0) back(c, id);
+    else { n[by] = i; c.act(cue(`tray/${id}/${i}`)); }
+  }
   if (mark(c, 'kitchen/at')) n['kitchen/moved'] = c.tick;
   const moved = () => { n['kitchen/moved'] = c.tick; };
   // Whichever door. The man at the pot only sees hands.
-  if (c.elapsed > 0.5 && mark(c, 'kitchen/in')) c.act(c.inside('back_rooms') ? lines.helpBack : lines.helpFront);
+  if (c.elapsed > 0.5 && mark(c, 'kitchen/in')) {
+    if (c.inside('back_rooms')) c.act(lines.helpBack);
+    else for (const line of roundBack(c)) c.act(line);
+  }
   const open = BOWLS.filter((id) => [ON_COUNTER, CARRIED].includes(bowl(c, id)) || (served(c, id) && !told(c, id))).length, first = BOWLS.filter((id) => id !== 'his'), next = first.find((id) => !bowl(c, id));
   if (c.elapsed > 2 && (alive(c).some((p) => flat(p.position, stew.man) < 6.5) || c.elapsed > 9 || next !== 'window')) {
     if (next && open < Math.min(3, c.players.length)) { offer(c, next); moved(); }
     else if (!next && !bowl(c, 'his') && first.every((id) => told(c, id))) { offer(c, 'his'); moved(); }
   }
-  c.players.forEach((_, i) => { n['holds/' + i] = g.s.kit[i].frame.buttons & B.use ? (n['holds/' + i] ?? 0) + 1 : 0; });
+  c.players.forEach((p, i) => { n['holds/' + p.id] = g.s.kit[i].frame.buttons & B.use ? (n['holds/' + p.id] ?? 0) + 1 : 0; });
   for (const [k, id] of BOWLS.entries()) {
     if (bowl(c, id) === ON_COUNTER) {
       const free = (j: number) => !holds(c, j), i = pressed(c, 'take/' + id) ? whose(c, trays[k], free) : reaches(c, trays[k], free);
       if (i >= 0) {
         n['tray/' + id] = CARRIED;
         n[`tray/${id}/by`] = i;
-        n[`tilt/${i}`] = 0;
-        delete n[`tilt/${i}/yaw`];
+        const carrier = c.players[i].id;
+        n[`tray/${id}/carrier`] = carrier;
+        n[`tray/${id}/version`] = g.slotVersion(carrier);
+        n[`tilt/${carrier}`] = 0;
+        delete n[`tilt/${carrier}/yaw`];
         c.act(cue(`tray/${id}/${i}`));
         if (mark(c, 'said/' + id)) c.act({ window: lines.toWindow, cold: lines.toCold, wall: lines.toWall, his: lines.toHim }[id]);
         moved();
@@ -194,6 +212,17 @@ export function grief(c: C) {
 }
 /** He has been served, or has seen enough. Or somebody sits down first, has a gun up, or has her out already. */
 export const servedAll = (c: C) => c.counters.rude !== undefined || ruined(c) || c.melee() || c.noise > 45 || (c.elapsed > 1 && alive(c).some((p) => p.aiming)) || (c.counters['kitchen/sat'] ?? 0) > 240 || since(c, 'kitchen/enough') > 2.5 || since(c, 'his/told') > 2.6;
+// Heard outside if they missed the turn, otherwise just inside the front door.
+export function roundBack(c: C) {
+  return mark(c, 'said/helpFront') ? [lines.helpFront] : [];
+}
+// Match the same tray order as where(). A carrier needs the table,
+// so name it when someone is already carrying a bowl.
+export function kitchenHint(c: C) {
+  const id = BOWLS.find(k => bowl(c, k) === CARRIED);
+  if (id) return [{ window: lines.toWindow, cold: lines.toCold, wall: lines.toWall, his: lines.toHim }[id]];
+  return BOWLS.some(k => bowl(c, k) === ON_COUNTER) ? [lines.idleKitchen] : [];
+}
 /** The next pair of hands that is needed. */
 export function where(c: C): Vec3 {
   const id = BOWLS.find((k) => bowl(c, k) === CARRIED) ?? BOWLS.find((k) => k === 'cold' && served(c, k) && !told(c, k)) ?? BOWLS.find((k) => bowl(c, k) === ON_COUNTER);

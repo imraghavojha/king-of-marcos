@@ -77,3 +77,15 @@ test('a man at full sprint takes a bend and does not stop dead for it', () => ha
   const { speeds } = runs(80, (t) => (t < 60 ? { moveY: 1, buttons: B.sprint } : { moveX: 1, buttons: B.sprint })), least = Math.min(...speeds.slice(60, 75));
   assert.ok(least > 1, `${least} m/s round the corner`);
 }));
+
+test('a slide keeps the way he runs, whatever the stick says in that moment', () => {
+  for (let turn = 0; turn < 12; turn++) {
+    const g = new Game(config(), { mission: arena() }), p = g.s.players[0], yaw = turn * Math.PI / 6;
+    for (let t = 0; t < 60; t++) { Object.assign(g.s.kit[0].frame, { buttons: B.sprint, moveX: 0, moveY: 1, yaw: 0, pitch: 0 }); g.tick(); }
+    const was = [p.velocity[0], p.velocity[2]], pace = Math.hypot(...was);
+    Object.assign(g.s.kit[0].frame, { buttons: B.sprint | B.crouch, yaw }); g.tick();
+    assert.equal(p.stance, 'slide', `${turn}`);
+    const along = (p.velocity[0] * was[0] + p.velocity[2] * was[1]) / pace / size(p.velocity);
+    assert.ok(along > 0.81, `turned by ${turn * 30} degrees he went ${along}`);
+  }
+});

@@ -1,9 +1,10 @@
+import { siege } from './siege.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState } from '../../../src/shared/types.ts';
 import { fit } from '../../../src/shared/stride.ts';
-import { CAUGHT, SHAFT, AWAY, BACK, areas, piles, building, clearance, course, ladders, levels, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf } from './places.ts';
-import { brace, drops, fell, finale, follow, highest, linger, living, lowest, standing } from './tower.ts';
+import { CAUGHT, SHAFT, AWAY, BACK, areas, piles, building, clearance, course, ladders, levels, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf, inTower } from './places.ts';
+import { brace, drops, fell, finale, follow, highest, linger, living, lowest, occupied, standing } from './tower.ts';
 import { MOMENT, lean, leaning, settled, split } from './lean.ts';
 import { cloth, clothGoal, hanging, helper, ROLLS, rolls } from './cloth.ts';
 import { apart, banner, ROUND, roundGoal, signing, climbers, curious, dazed, empty, guard, hospital, rubble, run, runners, sewers, sidestep, tables } from './people.ts';
@@ -15,8 +16,8 @@ import { CHAIR, life, things } from './life.ts';
 import { door, doorGoal, heard, mast, opened, roofGoal, hush, sleepers, spoken, talk as aboveTalk } from './above.ts';
 import { arrived, BALES, cut, lift, liftGoal, liftTalk, LOADING, LOADS, NEAR, riding } from './shaft.ts';
 import { crate, edge, waits } from './crate.ts';
-import { delivered, drive, driveGoal, driveTalk, strays } from './drive.ts';
-import { alone, archive, bearers, belowTalk, carried, empties, fetch, lastGoal, leaves, light, pact, ROPES, sawsDone, sawsGoal, BEAM, beam, FRAME, wardDone, wardGoal } from './below.ts';
+import { delivered, drive, driveGoal, driveTalk, post, strays } from './drive.ts';
+import { alone, archive, bearers, belowTalk, carried, empties, fetch, lastGoal, leaves, light, pact, ROPES, sawsDone, sawsGoal, BEAM, beam, FRAME, wardDone, wardGoal, windlass } from './below.ts';
 
 // You use their engines. They throw at whatever hangs red. See PLAN.md, and tower.ts, cloth.ts and people.ts for how.
 type C = MissionContext;
@@ -37,6 +38,22 @@ const stays = (c: C, level: number, seconds = 25) => {
 };
 /** For whoever has fallen past eight: the top of the hill stairs. */
 const back = (c: C) => (!settled(c) && lowest(c) < 8 ? spot(8, 1.1, 0.6) : null);
+/** Follow the nearest stair one landing at a time. The direct line to
+ * the knock on nine cuts through a missing corner of the roof. */
+function knocking(c: C): Vec3 | string {
+  const returnTo = back(c);
+  if (returnTo) return returnTo;
+  const p = standing(c).sort((a, b) => a.position[1] - b.position[1])[0];
+  if (!p) return 'door';
+  const [x, height, z] = p.position;
+  const [across] = inTower(x, z), stair = across < -3 ? -7.1 : 1.1;
+  for (const floor of [11, 10, 9]) {
+    const landing = levels[floor - 1], rise = (levels[floor] - landing) / 2;
+    if (height > landing + rise + 0.35) return spot(floor, stair + 0.95, -7.4, rise);
+    if (height > landing + 0.35) return spot(floor, stair - 0.95, 1.5);
+  }
+  return 'door';
+}
 /** Far enough away, or beside the van, which stands just at that distance. */
 const atVan = (p: PlayerState) => Math.hypot(p.position[0] - areas.van.center[0], p.position[2] - areas.van.center[2]) < 9;
 /** Once out, he stays out while he waits for the others, unless he goes back to it. */
@@ -97,7 +114,7 @@ const tower: Beat[] = [
   alive('stitchers', sewers),
   alive('life', life),
   // What makes the way longer than its stairs: above.ts, shaft.ts and below.ts.
-  alive('mast', mast), alive('door', door), alive('hush', hush), alive('sleepers', sleepers), alive('crate', crate), alive('above', aboveTalk),
+  alive('mast', mast), alive('siege', siege), alive('door', door), alive('hush', hush), alive('sleepers', sleepers), alive('crate', crate), alive('above', aboveTalk),
   alive('lift', lift), alive('liftTalk', liftTalk),
   alive('light', light), alive('fetch', fetch), alive('archive', archive), alive('beam', beam), alive('bearers', bearers), alive('belowTalk', belowTalk),
   alive('empty', (c) => { if (c.tick % 30 === 1) empty(c); }),
@@ -133,7 +150,7 @@ const always = [...tower, ...talk, alive('apart', apart), alive('dazed', dazed)]
 export default {
   // Nobody rings in there: half of the way down is somebody holding his breath.
   phone: false,
-  id: '09-top-down', voices, day: 7, contingent: 'guild', start, starts, yaw: START_YAW, areas, structures, course, ladders,
+  id: '09-top-down', supplies: 'army', voices, day: 7, contingent: 'guild', start, starts, yaw: START_YAW, areas, structures, course, ladders,
   objectives: [],
   setup: [
     { weather: 'overcast', hour: 9.2 }, { collapse: building, panels: OPEN }, cue('roof/wind'), cue('roof/flags'),
@@ -154,38 +171,42 @@ export default {
     { reward: 'ammo', at: spot(7, 4.2, 4.2) }, { reward: 'grenadeLauncher', at: spot(7, 6.2, 9) },
     { reward: 'ammo', at: spot(4, -10, 3.4) }, { reward: 'ammo', at: spot(4, 4, 4) }, { reward: 'heal', at: spot(4, -3, 3.2) },
     { reward: 'heal', at: spot(3, 3.6, 3.8) }, { reward: 'heal', at: spot(3, -8, 3.6) },
+    // The crew is already visible through the archive windows on the way down.
+    ...[-1, 1].map((side): Action => ({ spawn: { unit: 'engineer', at: windlass(false, 1.4 * side), group: 'windlass', fixed: true, passive: true, pose: 'work', yaw: TO.back } })),
     { reward: 'ammo', at: 'lobbyStair' }, { reward: 'heal', at: 'counter' },
   ],
   props: [
     ...things,
-    { id: 'radio', at: spot(12, 4.9, 5.1, 1.1), via: 'use', radius: 2.4, work: 1.4, actions: [cue('radio/on')] },
-    { id: 'mast', at: spot(12, 1.1, -5.4, 3.7), via: 'use', radius: 2, work: 5, actions: [cue('mast/up')] },
-    { id: 'stay', at: spot(12, 1.1, -5.4, 3.7), via: 'use', radius: 2, work: 14, actions: [cue('mast/held')] },
-    { id: 'answer', at: spot(12, 4.9, 5.1, 1.1), via: 'use', radius: 2.4, work: 0.8, actions: [cue('radio/answer')] },
-    { id: 'bar', at: spot(10, 1.7, 4.9, 0.7), via: 'use', radius: 1.9, actions: [cue('bar/taken')] },
+    { id: 'radio', at: spot(12, 4.9, 5.1, 1.1), via: 'use', radius: 2.4, says: 'Use the radio', work: 1.4, actions: [cue('radio/on')] },
+    { id: 'mast', at: spot(12, 1.1, -5.4, 3.7), via: 'use', radius: 2, says: 'Hold: raise the mast', work: 5, actions: [cue('mast/up')] },
+    { id: 'stay', at: spot(12, 1.1, -5.4, 3.7), via: 'use', radius: 2, says: 'Hold the mast up', work: 14, actions: [cue('mast/held')] },
+    { id: 'answer', at: spot(12, 4.9, 5.1, 1.1), via: 'use', radius: 2.4, says: 'Answer', work: 0.8, actions: [cue('radio/answer')] },
+    { id: 'bar', at: spot(10, 1.7, 4.9, 0.7), via: 'use', radius: 1.9, says: 'Take the bar', actions: [cue('bar/taken')] },
     // The lamp on their chest, for whoever has it to himself. crate.ts
     { id: 'crate', at: spot(10, -6.1, -2, 0.02), via: 'use', radius: 1.9, work: 0.5, actions: [] },
     // Somebody is shut in behind the boards. Whoever stands there pulls at them until the first jolt takes them; hands alone are never enough.
-    { id: 'planks', at: spot(8, -1.95, 4.4, 1.1), via: 'use', radius: 2.9, work: 60, actions: [] },
-    { id: 'door', at: spot(9, -5.1, -10.2, 1.1), via: 'use', radius: 2, work: 4.5, actions: [] },
+    { id: 'planks', at: spot(8, -1.95, 4.4, 1.1), via: 'use', radius: 2.9, says: 'Hold: pull the boards off', work: 60, actions: [] },
+    { id: 'door', at: spot(9, -5.1, -10.2, 1.1), via: 'use', radius: 2, says: 'Hold: force the door', work: 4.5, actions: [] },
     ...LOADS.map((id, k) => ({ id, at: spot(5, ...BALES[k], 0.02), via: 'use' as const, radius: 2, heavy: { to: spot(5, ...LOADING), within: NEAR }, actions: [cue('lift/' + id)] })),
     // His last round, and whoever would like to do some of it for him. people.ts
     ...([['pane', spot(9, -3.6, 11.2, 0.9)], ['book', areas.book.center]] as const).map(([k, at]) => ({ id: 'round/' + k, at: [at[0], levels[8] + 0.9, at[2]] as Vec3, via: 'use' as const, radius: 1.9, work: 3, actions: [] })),
-    { id: 'lamp', at: spot(3, 2.6, 4.2, 1.1), via: 'use', radius: 2.4, work: 14, actions: [cue('ward/light')] },
-    { id: 'post', at: spot(3, ...FRAME, 0.9), via: 'use', radius: 2, hold: { open: [cue('ward/post')], shut: [cue('ward/slips')], lasts: 1, wedge: 12 }, actions: [] },
-    { id: 'brake', at: spot(5, -3, -4.2, 1.1), via: 'use', radius: 2.3, work: 1.2, actions: [cue('lift/brake')] },
-    { id: 'hook', at: spot(5, SHAFT.x, SHAFT.middle + 0.35, 0.9 - CAUGHT), via: 'use', radius: 2.2, work: 8, actions: [cue('lift/hook')] },
+    { id: 'lamp', at: spot(3, 2.6, 4.2, 1.1), via: 'use', radius: 2.4, says: 'Hold: light the lamp', work: 14, actions: [cue('ward/light')] },
+    { id: 'post', at: spot(3, ...FRAME, 0.9), via: 'use', radius: 2, says: 'Hold: lift the post', hold: { open: [cue('ward/post')], shut: [cue('ward/slips')], lasts: 1, wedge: 12 }, actions: [] },
+    { id: 'brake', at: spot(5, -3, -4.2, 1.1), via: 'use', radius: 2.3, says: 'Release the brake', work: 1.2, actions: [cue('lift/brake')] },
+    { id: 'hook', at: spot(5, SHAFT.x, SHAFT.middle + 0.35, 0.9 - CAUGHT), via: 'use', radius: 2.2, says: 'Hold: free the hook', work: 8, actions: [cue('lift/hook')] },
     ...ROPES.map((at, k) => ({ id: 'rope' + k, at: spot(2, ...at, 0.8), via: 'use' as const, radius: 1.8, work: 2.4, actions: [cue('two/rope/' + k)] })),
-    { id: 'beam', at: spot(2, ...BEAM, 1.1), via: 'use', radius: 2.2, work: 6, actions: [cue('two/beam')] },
-    { id: 'hang', at: spot(6, 0, 11, 1.3), via: 'use', radius: 2.7, work: 0.8, actions: [] },
+    { id: 'beam', at: spot(2, ...BEAM, 1.1), via: 'use', radius: 2.2, says: 'Hold: lift the beam', work: 6, actions: [cue('two/beam')] },
+    { id: 'hang', at: spot(6, 0, 11, 1.3), via: 'use', radius: 2.7, says: 'Hang the cloth out', work: 0.8, actions: [] },
     ...ROLLS.map((id, i) => ({ id, at: rolls[i], via: 'use' as const, radius: 2.2, actions: [] })),
     ...piles.filter((p) => !p.holds).map(({ id, level, x }) => ({ id: 'pile' + level, at: spot(level, x, -1.3, 0.9), via: 'use' as const, radius: 2.4, work: 3, actions: [{ collapse: id }] })),
     { id: 'sling', at: 'engineHill', via: 'shot', radius: 3, actions: [{ group: 'engines', pose: 'flee' }] },
   ],
+  // Whoever loses no health is pressed twice as soon, by those who are there already, and one warned shot or throw comes from the side. See src/sim/second.ts.
+  second: { from: 1, pause: 12, bows: 0, men: 2, lean: 2 },
   acts: voiced([
     {
       id: 'roof',
-      goal: 'The radio',
+      goal: 'Reach the radio',
       region: ['crown'],
       beacon: roofGoal,
       arrive: [cue('film/roof')],
@@ -193,7 +214,7 @@ export default {
         { id: 'feast', kind: 'camp', at: spot(11, -3, 7), count: [6, 7, 9, 12], units: ['levy', 'engineer', 'spearman', 'manAtArms'], pose: 'eat' },
         { id: 'servers', kind: 'guard', pastime: true, at: spot(11, 8.6, 0), count: [3, 3, 4, 5], units: ['manAtArms', 'levy'] },
       ],
-      pressure: { limit: 7, mobs: false, specials: false, every: [16, 24], mix: ropes },
+      pressure: { limit: 7, mobs: false, specials: false, every: [16, 24], mix: ropes, second: { from: 1, pause: 10, bows: 0, men: 2, lean: 2 } },
       beats: [
         ...always,
         { id: 'crackle', when: (c) => c.elapsed > 9 && !c.used('radio') && !c.used('answer'), gap: 1, actions: [cue('radio/calls')] },
@@ -202,23 +223,28 @@ export default {
         // While one of them holds the mast, the others hold the roof.
         { id: 'climbs2', when: (c) => c.work('mast') > 0.2 || c.used('mast'), actions: [{ send: ['climber', 'levy', 'climber', 'manAtArms'], from: 'gap' }] },
       ],
-      // Not to somebody who is on the stairs already.
-      nudge: (c) => (since(c, 'fell/0') < 0 ? [lines.idleRadio] : lowest(c) > 11 ? [lines.idleRoof] : undefined),
+      // A stone can fall while we still need the ladder. Do not send
+      // anyone down just after asking them to climb up to the aerial.
+      nudge: (c) => {
+        if (lowest(c) <= 11 || c.prop('mast')?.active || c.prop('stay')?.active) return;
+        if (c.prop('radio')?.active || c.prop('answer')?.active) return [lines.idleRadio];
+        if (c.used('answer')) return [lines.idleRoof];
+      },
       settle: [{ setProp: 'radio', active: false }, { setProp: 'mast', active: false }, { setProp: 'answer', active: false }, { setProp: 'stay', active: false }],
       done: (c) => spoken(c) || stays(c, 11, 15) || (fell(c, 2) && below(c, 11)),
     },
     {
       id: 'knocking',
-      goal: 'Whoever is knocking',
+      goal: 'Follow the knocking down',
       region: ['upper'],
-      beacon: (c) => back(c) ?? 'door',
+      beacon: knocking,
       arrive: [cue('nine/knock')],
       population: [
         { id: 'sleepers', kind: 'camp', at: spot(10, -2.4, 3), count: [5, 6, 8, 9], units: ['levy', 'engineer', 'sapper', 'levy'], pose: 'sit', calm: true },
         { id: 'dressed', kind: 'guard', pastime: true, at: spot(10, 6.4, -9.6), count: [2, 3, 3, 4], units: ['climber', 'manAtArms'] },
         { id: 'desks', kind: 'guard', at: spot(8, -9, 5), count: [6, 7, 9, 11], units: ['manAtArms', 'crossbowman', 'levy', 'engineer'], pose: 'work' },
       ],
-      pressure: { limit: 8, mobs: false, specials: false, every: [16, 24], rest: [18, 30], mix: ropes },
+      pressure: { limit: 8, mobs: false, specials: false, every: [16, 24], rest: [18, 30], mix: stairs.filter(o => !ropes.includes(o)) },
       beats: [
         ...always,
         { id: 'after', when: (c) => c.elapsed > 4 && c.used('answer') && highest(c) > 10, actions: [{ send: ['climber', 'manAtArms', 'levy', 'climber'], from: 'eleven' }] },
@@ -226,20 +252,21 @@ export default {
         { id: 'who', gap: 3, when: (c) => (c.elapsed > 13 || highest(c) < 11) && calm(c), actions: [lines.knock] },
         { id: 'lamps', when: (c) => lowest(c) <= 10, actions: [cue('ten/lamps')] },
       ],
-      nudge: (c) => (highest(c) > 9 ? [lines.idleKnock] : highest(c) === 8 ? [lines.desks] : [lines.idleKnock]),
+      // The desks belong to the next stop. From eight, go back up to nine.
+      nudge: (c) => opened(c) ? [] : [lines.idleKnock],
       settle: [],
       done: heard,
     },
     {
       // Nine, which nobody ever used. Not a sound but the two of them talking through a door, and then up again, past the sleepers.
       id: 'door',
-      goal: 'Get him out',
+      goal: 'Open the knocking door',
       region: ['upper'],
       enter: 'done',
       quiet: true,
       beacon: (c) => back(c) ?? doorGoal(c),
       beats: always,
-      nudge: (c) => (opened(c) ? [lines.idleKnock] : [lines.bar]),
+      nudge: (c) => opened(c) ? [] : [c.used('bar') ? lines.idleKnock : lines.bar],
       settle: [cue('nine/quiet')],
       done: (c) => !!c.counters['guard/found'],
     },
@@ -247,7 +274,7 @@ export default {
       // From nine into the room on eight that has no way on. lean.ts leads on from here, or past it if somebody is below already.
       id: 'down',
       // The next goal is the red floor, and it is on the screen as soon as he comes along. people.ts
-      goal: 'His last round',
+      goal: 'Walk his last round',
       region: ['upper'],
       enter: 'done',
       // He will not go before he has signed off. Those who will not wait for that go on.
@@ -265,7 +292,8 @@ export default {
       region: ['upper'],
       enter: 'done',
       quiet: true,
-      beacon: (c) => across(c),
+      // Once it falls there is nothing left to reach. Let them watch without calling them back to the lip.
+      beacon: (c) => since(c, 'lean/goes') >= 0 ? null : across(c),
       beats: always,
       settle: [],
       done: () => false,
@@ -273,7 +301,7 @@ export default {
     },
     {
       id: 'cloth',
-      goal: 'The red floor',
+      goal: 'Reach the red floor',
       region: ['red'],
       // The first of them who goes down does not take the others off the ninth floor.
       enter: 'done',
@@ -302,7 +330,7 @@ export default {
     {
       // What three stones have done to the stairs. shaft.ts
       id: 'lift',
-      goal: 'The lift',
+      goal: 'Get to the lift',
       region: ['red'],
       enter: 'done',
       beacon: liftGoal,
@@ -315,7 +343,7 @@ export default {
     },
     {
       id: 'ward',
-      goal: 'The hospital',
+      goal: 'Reach the hospital',
       region: ['low'],
       enter: 'done',
       quiet: true,
@@ -337,7 +365,7 @@ export default {
     {
       // The saws are under the beds. Between the shelves, while they saw, nobody hears a step. below.ts
       id: 'saws',
-      goal: 'Stop the saws',
+      goal: 'Cut ropes behind shelves',
       region: ['low'],
       enter: 'done',
       quiet: true,
@@ -349,13 +377,13 @@ export default {
     },
     {
       id: 'last',
-      goal: 'The last man',
+      goal: 'Find the last man',
       region: ['low'],
       enter: 'done',
       quiet: true,
       beacon: lastGoal,
       beats: [
-        ...always, away, alive('empties', empties), alive('alone', alone), alive('driveTalk', driveTalk),
+        ...always, away, alive('empties', empties), alive('alone', alone), alive('post', (c) => { if (pact(c)) post(c); }), alive('driveTalk', driveTalk),
         // There is nobody left to carry, or nobody who would let them.
         { id: 'nobody', when: (c) => since(c, 'ward/shot') >= 0 || since(c, 'pact/broken') > 1 || (c.elapsed > 1 && !pact(c)), actions: [{ goto: 'out' }] },
       ],
@@ -378,7 +406,10 @@ export default {
         // Behind them the engines go on. There is nobody left in it.
         { id: 'stones', once: false, gap: 0, when: (c) => c.elapsed > 6 && Math.floor(c.elapsed * 30) % 390 === 0, actions: [cue('stone/loose'), cue('stone/hit')] },
         { id: 'walk', when: strays, actions: [{ goto: 'out' }] },
-        { id: 'there', when: delivered, actions: [{ goto: 'look' }] },
+        // The van can arrive without everyone. The last player still needs the exit
+        // objective while they are under the tower, where finale cannot bring it down.
+        { id: 'behind', when: (c) => delivered(c) && occupied(c, 6), actions: [{ goto: 'out' }] },
+        { id: 'there', when: (c) => delivered(c) && !occupied(c, 6), actions: [{ goto: 'look' }] },
       ],
       nudge: (c) => (c.vehicle('van')?.occupants.length ? undefined : [lines.idleDrive]),
       settle: [],

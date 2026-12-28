@@ -354,6 +354,21 @@ export class Land {
     }
     return -1;
   }
+  /** Is there nothing any more where this square was? The lists of an act (`of`, `named`) are those of the undamaged town. */
+  gone(i: number) {
+    return this.y[i] === GONE;
+  }
+  /** The squares that still stand round where this one was, the nearest first. */
+  around(i: number, reach = 12) {
+    const out: number[] = [], part = this.part[i], x = this.x[i], y = this.original.y[i], z = this.z[i], d = (k: number) => (this.x[k] - x) ** 2 + (this.z[k] - z) ** 2 + 4 * (this.y[k] - y) ** 2;
+    if (i >= this.original.count) return out;
+    for (let u = -reach; u <= reach; u++)
+      for (let v = -reach; v <= reach; v++) {
+        const k = this.at(x + u, y, z + v, 1.3 + Math.max(Math.abs(u), Math.abs(v)) * 0.15);
+        if (k >= 0 && (!part || this.part[k] === part)) out.push(k);
+      }
+    return out.sort((a, b) => d(a) - d(b) || a - b);
+  }
   point(i: number): Vec3 {
     return [this.x[i], this.y[i], this.z[i]];
   }
@@ -449,6 +464,28 @@ export class Land {
       if (i < 0 || this.step(i, x + sx, z + sz) < 0 || this.step(i, x - sx, z - sz) < 0) return false;
     }
     return i === b;
+  }
+  /** Is the way to this square of the last spread() open, if some squares are `shut` now? `known` keeps the answers for one spread. */
+  passable(to: number, shut: (i: number) => boolean, known: Map<number, boolean>): boolean {
+    const chain: number[] = [];
+    let i = to;
+    while (i >= 0 && !known.has(i)) {
+      chain.push(i);
+      i = this.from[i];
+    }
+    let free = i < 0 || known.get(i)!;
+    while (chain.length) {
+      const k = chain.pop()!;
+      free &&= !shut(k);
+      known.set(k, free);
+    }
+    return free;
+  }
+  /** Every square on the way from the start of the last spread to one it reached. */
+  trail(to: number) {
+    const steps: number[] = [];
+    if (this.cost(to) >= 0) for (let i = to; i >= 0; i = this.from[i]) steps.push(i);
+    return steps.reverse();
   }
   /** Walking route from the start of the last spread to a square it reached: x, y, z of each corner. */
   route(to: number) {

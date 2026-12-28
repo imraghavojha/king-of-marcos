@@ -18,7 +18,7 @@ export interface Place {
 type Strip = [west: number, east: number, north: number, south: number];
 /** x runs east and z south, in metres. Several strips let an area follow a street or a shore. */
 const areas: Record<string, { name: string; about: string; start: Vec3; day: number; strips: Strip[] }> = {
-  arba: { name: 'Arba', about: 'Home and the river road', start: [3500, -32.5, -313], day: 0, strips: [[3230, 3500, -520, -120], [3500, 3770, -520, -120]] },
+  arba: { name: 'Arbo', about: 'Home and the river road', start: [3500, -32.5, -313], day: 0, strips: [[3230, 3500, -520, -120], [3500, 3770, -520, -120]] },
   strip: { name: 'The strip', about: 'Interstate 35 and Aquarena Springs', start: [2650, -32.3, -400], day: 1, strips: [[2300, 2560, -600, -220], [2560, 2840, -600, -220]] },
   lake: { name: 'Spring Lake', about: 'The stadium and the lake', start: [1130, -36, -200], day: 3, strips: [[620, 1000, -620, -380], [1000, 1420, -380, -200], [1000, 1420, -200, 0]] },
   river: { name: 'The river', about: 'Sewell, Strahan and Jowers', start: [560, -36.8, 60], day: 4, strips: [[330, 560, -60, 380], [560, 780, -60, 380]] },

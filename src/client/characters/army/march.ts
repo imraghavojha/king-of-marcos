@@ -1,4 +1,7 @@
 import { FIRST_MORE, MORE, hold, names } from '../../stage/gestures.ts';
+import { dropTargets, type Dropped } from './dropped.ts';
+import { Incline } from './incline.ts';
+import { supportEnds, settle } from './rig.ts';
 import type { DeathMotion } from './impact.ts';
 import type { Beast } from './beasts.ts';
 import type { Far } from './ranks.ts';
@@ -9,6 +12,8 @@ import { ANIMS } from '../../../shared/constants.ts';
 import { bits, half2, unorm2 } from './crowd.ts';
 import type { MotionData, Clip } from './data.ts';
 import type { Outfit } from './outfit.ts';
+import type { Deck } from '../motion/deck.ts';
+import { Reaction, surroundings } from '../motion/reaction.ts';
 import { putFeet, treadOf, type Tread } from '../motion/army.ts';
 import { on } from '../motion/switch.ts';
 
@@ -65,15 +70,27 @@ export interface Ride {
   moving: boolean;
   /** Fallen out of the world. */
   gone: boolean;
+  /** He goes where the game's man goes. Not if he lies apart from him: a truck threw him off. */
+  rides?: boolean;
+  /** Apart from him: metres his body lay above the floor when it came to rest, how fast it falls since that is gone, for how many pictures there was nothing, and the tick up to which his floor has carried him. */
+  high?: number;
+  falls?: number;
+  empty?: number;
+  tick?: number;
 }
 
+/** Metres from the middle of a horse to its front and its hind hooves. */
+const HOOF = 0.6;
 export class Man implements SoldierPose {
+  detailed = false;
   id: number;
   unit: number;
   seed: number;
   position: Vec3 = [0, 0, 0];
   head: Vec3 = [0, 0, 0];
   chest: Vec3 = [0, 0, 0];
+  /** Where his knees are drawn, once he is dead: he may hang over something, and then they come at the lens first. */
+  readonly knees: [Vec3, Vec3] = [[0, -99, 0], [0, -99, 0]];
   yaw = 0;
   phase = 0;
   anim = -1;
@@ -90,12 +107,22 @@ export class Man implements SoldierPose {
   travel = 0;
   turn = 0;
   speed = 0;
+  /** Seconds in which he has got nowhere, whatever the game calls it. */
+  still = 0;
+  /** He walks on the spot and means it: on a treadmill the game moves his stride and not him. */
+  marks = false;
+  /** On patrol, as the game calls it. */
+  strolls = false;
   vx = 0;
   vy = 0;
   vz = 0;
   staggerX = 0;
   staggerZ = 0;
   dying?: DeathMotion;
+  landing?: Vec3;
+  bed?: Incline;
+  outlineFloor?: Incline;
+  dropped?: [Dropped, Dropped];
   gaze = 0;
   pitch = 0;
   slopeX = 0;
@@ -103,9 +130,15 @@ export class Man implements SoldierPose {
   recoil = new Recoil();
   planted = 0;
   /** Feet and weight of motion/, none while their switches are off: see motion/switch.ts. */
-  tread?: Tread;
+  tread?: Tread; rides?: Deck; leans?: [number, number];
   staging = 0;
+  boarding = false;
+  truck?: number;
   duck = 0;
+  nearby?: Reaction;
+  cover?: Clip;
+  coverWeight = 0;
+  coverFromReady = false;
   freeze = 0;
   trip = 0;
   shiftX = 0;
@@ -114,10 +147,10 @@ export class Man implements SoldierPose {
   pressZ = 0;
   pass = 0;
   squeeze = 0;
-  /** Share of his pixels left out while he stands between the lens and the player. */
+  /** Share of his pixels left out, of his horse as well, while he stands at the lens or between it and the player. */
   veil = 0;
-  /** 0 to 1: gone altogether, because he stands at the lens of somebody who lies on the ground. */
-  parted = 0;
+  /** Metres a horse is drawn below where the game has it: see hooves(). */
+  sunk = 0;
   flinch = 0;
   side = 0;
   push = 0;
@@ -129,6 +162,11 @@ export class Man implements SoldierPose {
   transition = 1;
   seatX = 0;
   seatY = 0;
+  // A change of kit replaces the Man. Keep just the visible saddle pose, never the old render slots.
+  unseated?: { x: number; y: number; z: number; clip: Clip; cycle: number };
+  thrownFrom(rider: Man) {
+    this.unseated = { x: rider.seatX, y: rider.seatY, z: rider.seatZ, clip: rider.body, cycle: rider.cycle };
+  }
   seatZ = 0;
   saved?: Float32Array;
   physics = false;
@@ -163,8 +201,8 @@ export class Man implements SoldierPose {
   unease = 0;
   /** Weapon and shield are laid aside for a staged scene. */
   aside = false;
-  /** He is thinned out at the lens, and his shield is gone altogether: a flat board at a seventh of its pixels is a hard-edged patch of blur. */
-  bared = false;
+  /** Only the weapon is gone, the shield is still on his arm. */
+  keeps = false;
   /** His outline in the far ranks. */
   far?: Far;
   /** Whole-body scenes for a man with nothing to do: leaning, squatting, tightening a strap. */
@@ -232,12 +270,25 @@ export class Man implements SoldierPose {
     return this.part;
   }
 
+  /** The game asks for the ground under the middle of a horse. Over a kerb or a stone that is lower than a step and shorter than the horse, all four hooves would hang in the air: it is drawn on the ground its hooves have. After sample(). */
+  hooves(world: { floorBelow?(x: number, z: number, maxY: number): number }, dt: number, look: boolean) {
+    const p = this.position, y = p[1];
+    if (look && this.alive && world.floorBelow) {
+      const x = -Math.sin(this.yaw) * HOOF, z = -Math.cos(this.yaw) * HOOF, under = y - Math.max(world.floorBelow(p[0] + x, p[2] + z, y + 0.42), world.floorBelow(p[0] - x, p[2] - z, y + 0.42));
+      this.sinks = under > 0.06 && under <= 0.42 ? under : 0;
+    }
+    this.sunk += (this.sinks - this.sunk) * (1 - Math.exp(-dt * 12));
+    p[1] = y - this.sunk;
+  }
+  private sinks = 0;
   sample(v: SoldierView, i: number, prev: SoldierView, j: number, t: number, dt: number, fresh: boolean) {
-    const p = this.position,
-      x = prev.x[j] + (v.x[i] - prev.x[j]) * t,
-      z = prev.z[j] + (v.z[i] - prev.z[j]) * t;
-    const y = prev.y[j] + (v.y[i] - prev.y[j]) * t,
-      yaw = prev.yaw[j] + angle(v.yaw[i] - prev.yaw[j]) * t;
+    const same = v === prev && i === j,
+      p = this.position,
+      at = this.landing && v.anim[i] === death ? this.landing : undefined,
+      x = at ? at[0] : same ? v.x[i] : prev.x[j] + (v.x[i] - prev.x[j]) * t,
+      z = at ? at[2] : same ? v.z[i] : prev.z[j] + (v.z[i] - prev.z[j]) * t;
+    const y = at ? at[1] : same ? v.y[i] : prev.y[j] + (v.y[i] - prev.y[j]) * t,
+      yaw = same ? v.yaw[i] : prev.yaw[j] + angle(v.yaw[i] - prev.yaw[j]) * t;
     const dx = x - p[0],
       dz = z - p[2],
       d = Math.sqrt(dx * dx + dz * dz),
@@ -250,10 +301,13 @@ export class Man implements SoldierPose {
           inv = 1 / Math.max(0.001, dt);
         this.vx += (dx * inv - this.vx) * ease;
         this.vz += (dz * inv - this.vz) * ease;
-        this.vy += (clamp((y - p[1]) * inv, 8) - this.vy) * ease;
+        this.vy += (clamp((y - p[1] - this.sunk) * inv, 8) - this.vy) * ease;
       }
     }
     this.speed += (this.travel / Math.max(0.001, dt) - this.speed) * Math.min(1, dt * 10);
+    this.still = this.speed < 0.12 ? this.still + dt : 0;
+    this.strolls = v.pose?.[i] === 8;
+    this.marks = !same && anim === 1 && this.strolls && prev.anim[j] === 1 && prev.x[j] === v.x[i] && prev.z[j] === v.z[i] && prev.phase[j] !== v.phase[i];
     this.turn += ((fresh ? 0 : clamp((angle(yaw - this.yaw) * 0.04) / Math.max(dt, 0.001), 0.23)) - this.turn) * Math.min(1, dt * 9);
     this.last[0] = fresh ? x : p[0];
     this.last[1] = fresh ? y : p[1];
@@ -264,13 +318,16 @@ export class Man implements SoldierPose {
     p[2] = z;
     this.yaw = yaw;
     this.phase = v.phase[i];
-    if (prev.anim[j] === anim) {
+    if (!same && prev.anim[j] === anim) {
       const delta = v.phase[i] - prev.phase[j];
       this.phase = prev.phase[j] + (this.clips[anim]?.loop ? wrap(delta) : delta) * t;
     }
     this.alive = anim !== death;
     if (this.alive) {
       this.frozen = false;
+      this.landing = undefined;
+      this.bed = this.outlineFloor = undefined;
+      this.dropped = undefined;
       this.ride = undefined;
       if (!this.physics) this.dying = undefined;
     }
@@ -340,7 +397,8 @@ export function pose(
   time: number,
   fresh: boolean,
   near: boolean,
-  seat: number
+  seat: number,
+  solveFeet = ctx.tier !== 'low'
 ) {
   const a = c.commands,
     anim = m.anim,
@@ -355,7 +413,8 @@ export function pose(
   const stepping = !!dying && dying.age < dying.delay;
   if (!m.alive) clip = stepping ? m.clips[1] : c.data.clip.get(m.fall)!;
   else if (m.flags & 8 || l.mount) clip = m.clips[anim === 20 || m.speed > 3 ? 20 : 19];
-  else if (hurry) clip = m.clips[15];
+  // A blocked evacuee crouches until there is room for a step.
+  else if (hurry) clip = m.speed < (m.body === m.clips[COWER] ? 0.46 : 0.2) ? m.clips[COWER] : m.clips[15];
   else if (l.unit === 'surgeon' && anim === 17 && m.speed < 0.18) clip = m.clips[18];
   else if (wall) clip = m.speed > 0.12 ? m.clips[1] : m.wall;
   else if (anim === 11) clip = c.data.clip.get(m.reaction)!;
@@ -367,7 +426,14 @@ export function pose(
   else if ((anim === 0 || anim === 3) && (!seat || seat === 3) && m.speed < 0.15) {
     // A guard arrives braced. Until something happens he is a man on a long watch.
     clip = m.rest(dt) ?? (seat === 3 ? m.clips[3] : clip);
-  } else if (seat === 3) clip = m.clips[3];
+  }
+  // Nobody stands there in the middle of a stride. The game calls everybody on patrol a walker, also while he only looks on, and whoever is held up in a crowd
+  // a runner: five of them stood in the snow like statues. After a moment he puts his foot down. Whoever knows of an enemy stays on his guard.
+  else if ((anim === 1 || anim === 2) && m.still > 0.22 && !m.marks) clip = m.strolls ? (m.rest(dt) ?? m.clips[0]) : m.clips[3];
+  // During a collapse dread.ts keeps the guard pose to stop the squad AI.
+  // The animation still says which man runs, grabs, recoils or gets back up.
+  else if (seat === 3 && !reaction && anim !== 2 && anim !== 12 && anim !== 13) clip = m.clips[3];
+  if (m.boarding) clip = m.clips[3];
   // The wire phase stops at contact. Finish the specialist's arm motion while
   // returning the lower body to locomotion. An interruption cancels the sweep.
   if (fresh || !m.alive || clip.layer !== 'body' || hurry || seat) m.recovery = undefined;
@@ -395,7 +461,7 @@ export function pose(
       ? (-dying.stepCount * 0.5 * dying.age) / dying.delay
       : Math.min(1, ((dying.age - dying.delay) * dying.rate) / clip.seconds);
   else if (m.alive && m.beast?.riding) m.cycle = m.beast.cycle;
-  else if (clip.stride) m.cycle += m.travel / (Math.abs(clip.stride) * l.height);
+  else if (clip.stride) m.cycle += (m.marks ? 1.3 * dt : m.travel) / (Math.abs(clip.stride) * l.height);
   else if (clip.unit && clip.hit !== undefined && !clip.loop) m.cycle = m.phase * clip.hit;
   else if (clip.beat) m.cycle = time / clip.seconds;
   else if (clip.loop) {
@@ -415,6 +481,21 @@ export function pose(
   // Once the simulation releases a strike, let the outgoing weapon follow through.
   if (m.blend < 1 && m.old.hit !== undefined) m.oldCycle = Math.min(1, m.oldCycle + dt / m.old.seconds);
   m.blend = Math.min(1, m.blend + dt * (reaction && anim === FLINCH ? 16 : action || reaction || !m.alive ? 10 : m.old.hit !== undefined ? 3.5 : on.rise && anim === 13 ? 1.8 : 6));
+  if (m.unseated) {
+    // The knockdown take starts standing and hits the ground at frame 18 of 50.
+    // Unfold his legs while the horse runs on, losing the extra saddle height by impact.
+    const from = m.unseated, u = m.elapsed / 0.55;
+    if (anim !== 12 || u >= 1) m.unseated = undefined;
+    else {
+      const weight = 1 - u * u * (3 - 2 * u);
+      m.seatX = from.x * weight;
+      m.seatY = from.y * weight;
+      m.seatZ = from.z * weight;
+      m.old = from.clip;
+      m.oldCycle = from.cycle;
+      m.blend = Math.min(1, m.elapsed / 0.32);
+    }
+  }
   const load = seat >= FIRST_LIFE ? m.load : undefined;
   hold(m, load);
   const t = m.blend * m.blend * (3 - 2 * m.blend),
@@ -428,22 +509,34 @@ export function pose(
   const target = load ? 1 : m.kept ? 0 : wall || anim === 3 || charge || (m.unease > 0.12 && !seat) ? 1 : 0;
   m.guard = fresh ? target : m.guard + clamp(target - m.guard, dt * 5);
   m.armMix = m.recovery ? Math.min(1, ((1 - m.recoveryPhase) * m.recovery.seconds) / 0.18) : m.guard;
+  // Preserve gait and attack phase. Borrow only the arms of the cower
+  // take for his own weapon class. No new animation, timer or simulation stun.
+  const field = m.alive && m.distance < 44 && !(m.flags & 8) && !l.mount && anim !== COWER && anim !== 16
+    ? surroundings(ctx) : undefined;
+  if (field?.list.length) m.nearby ??= new Reaction();
+  const r = m.nearby;
+  r?.step(field, p, m.yaw, m.id + 0x4000, dt, action ? 1 : 0);
+  m.cover = r && r.guard > 0.002 && !action && !m.recovery && !load ? m.clips[COWER] : undefined;
+  m.coverWeight = m.cover ? r!.guard : 0;
+  m.coverFromReady = m.armMix > 0.5;
   const drive = charge && !m.recovery ? 1 : 0;
   m.drive = fresh ? drive : m.drive + clamp(drive - m.drive, dt * (action ? 10 : 5));
   const high = anim === 5 && m.phase < 0.94 ? Math.sin(Math.min(1, m.phase / 0.94) * Math.PI) : 0;
   a[o + 27] =
-    m.alive && !clip.unit && !m.recovery && !seat && !hurry && !reaction && (m.drive > 0 || high > 0 || action || wall || anim === 3) ? style : 0;
+    m.alive && !m.cover && !clip.unit && !m.recovery && !seat && !hurry && !reaction && (m.drive > 0 || high > 0 || action || wall || anim === 3) ? style : 0;
   a[o + 28] = half2(m.drive, high * high * 0.86);
   const fa = key(a, o + 4, m.body, m.cycle),
     fb = key(a, o + 5, m.old, m.oldCycle);
-  const ua = key(a, o + 6, m.arms, m.offset + time / m.arms.seconds),
-    ub = key(a, o + 7, arm, m.recovery ? m.recoveryPhase : m.offset + time / arm.seconds);
+  const first = m.cover && m.coverFromReady ? arm : m.arms, second = m.cover ?? arm;
+  const ua = key(a, o + 6, first, m.offset + time / first.seconds),
+    ub = key(a, o + 7, second, m.recovery ? m.recoveryPhase : m.offset + time / second.seconds);
   const cs = Math.cos(m.yaw),
     sn = Math.sin(m.yaw);
   if (near && m.alive) {
     let yaw = 0,
       pitch = 0,
-      best = 40 * 40;
+      best = 40 * 40,
+      lies = false;
     const players = ctx.snapshot?.players;
     if (players)
       for (let i = 0; i < players.length; i++) {
@@ -456,7 +549,9 @@ export function pose(
         if (d >= best) continue;
         best = d;
         yaw = angle(Math.atan2(-x, -z) - m.yaw);
-        pitch = Math.atan2(q[1] + 1.5 - m.head[1], Math.sqrt(d));
+        // Whoever lies on the ground is looked down at, and at once.
+        lies = d < 36 && (!!pl.floored || pl.stance === 'downed');
+        pitch = Math.atan2(q[1] + (lies ? 0.3 : 1.5) - m.head[1], Math.sqrt(d));
       }
     // Whoever quarrels or tells something looks at the other one, and that one at him.
     const mate = m.turned > time && m.mate?.alive ? m.mate : undefined;
@@ -469,9 +564,9 @@ export function pose(
     // The front that waits for its turn stands idle and faces the player. That is no rest.
     if (!mate && !seat && best < 32 * 32 && Math.abs(yaw) < 0.3) m.unease = Math.max(m.unease, 0.6);
     // Left in peace, only some men stare. The others mind their own business and glance over now and then.
-    const watching = mate || PLEADS.has(seat) ? 1 : seat >= FIRST_LIFE ? 0 : m.unease > 0.12 || m.offset < 0.3 || Math.sin(time * 0.37 + m.offset * 61) > 0.72 ? 1 : 0.12;
-    m.gaze += clamp(clamp(yaw, 0.85) * watching - m.gaze, dt * 3);
-    m.pitch += clamp(clamp(pitch, 0.45) * watching - m.pitch, dt * 2);
+    const watching = mate || PLEADS.has(seat) ? 1 : seat >= FIRST_LIFE ? 0 : lies || m.unease > 0.12 || m.offset < 0.3 || Math.sin(time * 0.37 + m.offset * 61) > 0.72 ? 1 : 0.12;
+    m.gaze += clamp(clamp(yaw, 0.85) * watching - m.gaze, dt * (lies ? 5 : 3));
+    m.pitch += clamp((lies ? Math.max(-0.8, Math.min(0.45, pitch)) : clamp(pitch, 0.45)) * watching - m.pitch, dt * (lies ? 4 : 2));
     if (m.distance < 18 && anim !== 16 && (fresh || ((Math.floor(time * 60) + m.id) & 3) === 0)) {
       const w = ctx.world,
         x = p[0],
@@ -482,33 +577,53 @@ export function pose(
       m.slopeZ = sn * sx + cs * sz;
     }
   }
-  const tread = treadOf(c.data, m, t, near, seat, ctx.world, dt, fresh);
+  const tread = treadOf(c.data, m, t, near, seat, ctx.world, dt, fresh, solveFeet);
   const trip = m.trip > 0.32 ? Math.sin((m.trip - 0.32) * 7.14) : 0;
   const duck = Math.min(1, m.duck * 4) * (m.freeze ? 0.2 : 1);
   const f = m.flinch,
-    gaze = near && m.alive ? m.gaze : 0,
-    pitch = near && m.alive ? m.pitch : 0;
+    gaze = clamp((near && m.alive ? m.gaze : 0) + (r?.away ?? 0), 1.3),
+    pitch = (near && m.alive ? m.pitch : 0) - (r?.nod ?? 0);
+  const overlay = was + (arms - was) * t;
   a[o] = bits(p[0] + m.seatX + (m.alive ? m.staggerX : 0));
   a[o + 1] = bits(p[1] + m.seatY);
   a[o + 2] = bits(p[2] + m.seatZ + (m.alive ? m.staggerZ : 0));
   a[o + 3] = bits(tread ? tread.hips : m.yaw);
   putFeet(a, o + 36, tread);
+  // Planted feet use their own hip correction instead of the stumble channel.
+  if (tread && r?.drop) a[o + 41] = half2(tread.out[10] - r.drop, tread.out[12]);
   a[o + 8] = unorm2(fa, fb);
   a[o + 9] = unorm2(ua, ub);
-  a[o + 10] = unorm2(1 - t, was + (arms - was) * t);
-  a[o + 11] = half2(m.armMix, m.offset);
+  a[o + 10] = unorm2(1 - t, Math.max(overlay, m.coverWeight));
+  a[o + 11] = half2(m.cover ? m.coverWeight / Math.max(overlay, m.coverWeight) : m.armMix, m.offset);
   a[o + 12] = half2(gaze * 0.8, pitch * 0.8);
-  a[o + 13] = m.alive ? half2(-l.posture * 0.065 + trip * 0.35 + duck * 0.31 + (tread ? tread.forward : 0), tread ? tread.right : m.turn) : 0;
-  a[o + 14] = half2(m.side * f, m.side * f * 0.4 + m.squeeze + m.recoil.shoulder);
-  a[o + 15] = half2(m.push * f, 0);
+  a[o + 13] = m.alive ? half2(-l.posture * 0.065 + trip * 0.35 + Math.max(duck * 0.31, r?.tip ?? 0) + (tread ? tread.forward : m.rides?.on ? m.leans![0] : 0), (tread ? tread.right : m.rides?.on ? m.leans![1] : m.turn) - (r?.roll ?? 0)) : 0;
+  a[o + 14] = half2(m.side * f, m.side * f * 0.4 + m.squeeze + m.recoil.shoulder + (r?.turn ?? 0));
+  // On a horse that goes another way than he looks his hips go with it.
+  a[o + 15] = half2(m.push * f, m.beast?.riding ? m.beast.aside : 0);
   a[o + 29] = half2(m.recoil.head - duck * 0.31, m.recoil.arm * m.recoil.side);
-  a[o + 30] = half2(Math.min(0.29, m.recoil.knee + trip * 0.11 + duck * 0.105), trip);
+  a[o + 30] = half2(Math.min(0.29, m.recoil.knee + trip * 0.11 + Math.max(duck * 0.105, r?.drop ?? 0)), trip);
   a[o + 31] = bits(m.cycle % 1);
   const plant = l.shield === 'pavise' && m.speed < 0.3 && m.alive ? 1 : 0;
   m.planted = fresh ? plant : m.planted + clamp(plant - m.planted, dt * 4);
   a[o + 33] = bits(m.planted);
   a[o + 34] = l.held === 'falcon' && m.alive ? 1 : 0;
-  a[o + 16] = half2(m.slopeX, m.slopeZ);
+  // A dead man has no planted feet. Their word now carries the world
+  // gradient for the entire palette, including a first sighting at any LOD.
+  if (!m.alive) a[o + 28] = 0;
+  if (!m.alive && ctx.world && !dying?.splash && !stepping) {
+    const bed = m.bed ??= new Incline();
+    const final = (!dying || dying.sleeping) && m.cycle === 1 && m.blend === 1;
+    const changed = bed.moved(p[0], p[1], p[2]) || (final && !m.frozen);
+    if (changed) {
+      bed.read(ctx.world, p[0], p[1], p[2]);
+      supportEnds(c.data, m, ctx.world);
+    }
+    const weight = settle(m);
+    a[o + 16] = half2(bed.dx * weight, bed.dz * weight);
+    a[o + 1] = bits(p[1] + m.seatY + bed.lift * weight);
+    dropTargets(m, ctx.world, a, o, bed.lift * weight, changed);
+    a[o + 28] = 1; // No grip effort when dead. The two drop targets are valid.
+  } else a[o + 16] = m.alive ? half2(m.slopeX, m.slopeZ) : 0;
   a[o + 17] =
     m.slot |
     (fresh ? 8192 : 0) |
@@ -519,7 +634,7 @@ export function pose(
   // The solver knows the seats it bends itself. A scene is a finished clip.
   a[o + 22] = seat >= FIRST_LIFE ? 0 : seat;
   a[o + 23] = !m.alive ? bits(Math.min(1, (dying?.age ?? m.elapsed) * 1.8)) : 0;
-  a[o + 24] = m.alive ? Math.round(m.fade * 255) : 0;
+  a[o + 24] = Math.round(m.fade * 255);
   const blink = near ? Math.max(0, 1 - Math.abs(((time + 5 * m.offset) % (3 + m.offset * 2)) - 0.09) / 0.09) : 0;
   // Nobody here has slept. Lids hang by age and character, and open wide when he is frightened. At 0 they cover a quarter of the iris
   // (flesh.ts); more than 0.25 looks drunk.

@@ -1,8 +1,10 @@
+import { PlantDraws } from './draws.ts';
 import * as THREE from 'three/webgpu';
 import type { Instances, PlantData, Variant } from './data.ts';
 import type { Damage } from './damage.ts';
 import { shared, type Node } from './materials.ts';
 import type { Tier } from './tiers.ts';
+import { Leafage, LOW } from './leafage.ts';
 
 const FLOATS = 10, VIEWS = 10, CELL = 32;
 
@@ -36,7 +38,7 @@ class Cells {
   }
 }
 
-interface View { camera: THREE.Camera; index: number; stamp: number; frame: number; matrix: Float32Array; starts: Record<'bark' | 'leaf', Int32Array>; counts: Record<'bark' | 'leaf', Int32Array>; sizes: Record<'bark' | 'leaf', Int32Array>; draws: Record<'bark' | 'leaf', number>; from: Int32Array; size: Int32Array }
+interface View { camera: THREE.Camera; index: number; stamp: number; frame: number; matrix: Float32Array; draws: Record<'bark' | 'leaf', PlantDraws>; from: Int32Array; size: Int32Array }
 
 /** Metres from the middle to the stems or boughs of a tree at 1.6 m, measured in plants.bin. The others stand on one trunk. */
 const WIDE: Record<string, number> = { crepe: 0.6, juniper: 0.9 };
@@ -55,6 +57,7 @@ export class PlantBatch {
   private readonly capacity: number; private readonly picked: Int32Array; private readonly bucketOf: Int32Array; private readonly fades: Float32Array; private readonly modes: Uint8Array; private readonly fill: Int32Array;
   private readonly frustum = new THREE.Frustum(); private readonly m = new THREE.Matrix4(); private readonly sphere = new THREE.Sphere(); private readonly bounds = new THREE.Box3();
   /** Share of the full range at which small plants still show. */
+  crowns = new Float32Array(0);
   private readonly sight: Float32Array;
   /** Trees that make room for the lens, by their row, and how far each has gone, 0 to 1. Only the player's own picture knows of it; the shadow stays. */
   readonly gone = new Map<number, number>();
@@ -62,10 +65,23 @@ export class PlantBatch {
   trunksNear(x: number, z: number, radius: number, visit: (row: number, trunk: number) => void): void {
     const { data } = this.instances, { box } = this.trees; for (const c of this.trees.within(x, z, radius)) if (x > box[c * 6] - radius && x < box[c * 6 + 3] + radius && z > box[c * 6 + 2] - radius && z < box[c * 6 + 5] + radius) for (let i = this.trees.start[c]; i < this.trees.end[c]; i++) { const r = i * 8; if (Math.hypot(data[r] - x, data[r + 2] - z) < radius && !this.damage.slotOf[i]) { const v = this.plants.variants[data[r + 7]]; visit(i, (WIDE[v.name] ?? v.trunk) * data[r + 4]); } }
   }
+  /** Plants with leaves at the height of a lens, and whether it stands in them (2) or right beside them (1). */
+  leavesNear(x: number, y: number, z: number, visit: (row: number, inside: 0 | 1 | 2) => void): void {
+    const { data } = this.instances, { variants } = this.plants;
+    for (const [cells, reach] of [[this.trees, 9], [this.low, 3]] as const) for (const c of cells.within(x, z, reach)) for (let i = cells.start[c]; i < cells.end[c]; i++) {
+      const r = i * 8, size = data[r + 4], v = variants[data[r + 7]]; if (!(size > 0) || v.boundHeight < LOW || (cells === this.trees && this.damage.slotOf[i])) continue;
+      // Leafage stores model-space rings. Undo the same crown lift used for drawing.
+      const inv = this.crowns[i], height = y - data[r + 1];
+      const away = Math.hypot(data[r] - x, data[r + 2] - z) / size;
+      const high = (inv ? (height - 2.95) / (1 - 2.95 * inv) : height) / data[r + 5]; if (away > v.boundRadius + 1 || high < -0.5 || high > v.boundHeight + 1) continue; visit(i, this.leafage.at(data[r + 7], away, high));
+    }
+  }
+  private readonly leafage: Leafage;
   private clock = 0; private keys = new Float64Array(1024); private readonly sorted = new Uint32Array(16384);
   private readonly plants: PlantData; private readonly instances: Instances; private readonly tier: Tier; private readonly damage: Damage;
 
   constructor(plants: PlantData, instances: Instances, tier: Tier, damage: Damage, materials: { bark: Node; leaf: Node }, webgpu: boolean) {
+    this.leafage = new Leafage(plants.variants, plants.leaf.attributes.position.array, plants.leaf.index!.array);
     this.plants = plants; this.instances = instances; this.tier = tier; this.damage = damage;
     this.sight = Float32Array.from(plants.variants, (v) => Math.min(1, v.boundHeight < 0.2 ? 0.75 : 0.42 + v.boundHeight * 0.55));
     this.trees = new Cells(instances.data, 0, instances.trees); this.low = new Cells(instances.data, instances.trees, instances.count);
@@ -97,7 +113,8 @@ export class PlantBatch {
     mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
     mesh.onBeforeRender = (_r, _s, camera) => {
       const view = this.view(camera), b = mesh as Node;
-      b._mergedDrawStarts = view.starts[kind]; b._mergedDrawCounts = view.counts[kind]; b._mergedDrawInstanceCounts = view.sizes[kind]; b._mergedDrawCount = view.draws[kind];
+      const draws = view.draws[kind];
+      b._mergedDrawStarts = draws.starts; b._mergedDrawCounts = draws.counts; b._mergedDrawInstanceCounts = draws.sizes; b._mergedDrawCount = draws.length;
     };
   }
 
@@ -124,7 +141,12 @@ export class PlantBatch {
   private view(camera: THREE.Camera): View {
     let view = this.views.find((q) => q.camera === camera);
     if (!view) {
-      if (this.views.length < VIEWS) { view = { camera, index: this.views.length, stamp: 0, frame: -1, matrix: new Float32Array(16), starts: {} as never, counts: {} as never, sizes: {} as never, draws: { bark: 0, leaf: 0 }, from: new Int32Array(this.plants.variants.length * 3), size: new Int32Array(this.plants.variants.length * 3) }; for (const k of ['bark', 'leaf'] as const) { const n = this.plants.variants.length * 3 + 1; view.starts[k] = new Int32Array(n); view.counts[k] = new Int32Array(n); view.sizes[k] = new Int32Array(n); } this.views.push(view); }
+      if (this.views.length < VIEWS) {
+        const n = this.plants.variants.length * 3;
+        view = { camera, index: this.views.length, stamp: 0, frame: -1, matrix: new Float32Array(16),
+          draws: { bark: new PlantDraws(n), leaf: new PlantDraws(n) }, from: new Int32Array(n), size: new Int32Array(n) };
+        this.views.push(view);
+      }
       else { view = this.views.reduce((a, b) => (a.stamp < b.stamp ? a : b)); view.camera = camera; view.frame = -1; }
     }
     view.stamp = ++this.clock;
@@ -165,6 +187,7 @@ export class PlantBatch {
             if (w0 > 0) put(i, b, w0); if (w0 < 1 && w1 > 0) put(i, b + 1, w0 > 0 ? -w0 : w1); if (w1 < 1 && w2 > 0) put(i, b + 2, w1 > 0 ? -w1 : w2);
           } else {
             if (shadow) { if (variant.boundHeight > 0.3 && d < range * 0.55) put(i, b + (d < range * 0.11 ? 1 : 2), 1); continue; }
+            const gone = main && this.gone.size ? this.gone.get(i) ?? 0 : 0; if (gone) { if (gone < 1) put(i, b, 1 - gone); continue; }
             const reach_ = range * this.sight[vi], near = band(d, reach_ * 0.2), mid = band(d, reach_ * 0.5), last = Math.min(Math.max((reach_ - d) / (reach_ * 0.22), 0), 1);
             if (near > 0) put(i, b, near); if (near < 1 && mid > 0) put(i, b + 1, near > 0 ? -near : mid); if (mid < 1 && last > 0) put(i, b + 2, mid > 0 ? -mid : last);
           }
@@ -179,17 +202,19 @@ export class PlantBatch {
 
     // Counting sort into buckets, then one draw per bucket.
     const base = this.capacity * view.index, out = this.buffer.array as Float32Array; let at = 0;
-    for (const k of ['bark', 'leaf'] as const) { view.starts[k][0] = 0; view.counts[k][0] = 0; view.sizes[k][0] = base; view.draws[k] = 1; }
+    view.draws.bark.reset(); view.draws.leaf.reset();
     let triangles = 0;
     for (let q = 0; q < variants.length * 3; q++) { // nearest level first, so close trees hide what is behind them
       const vi = q % variants.length, level = (q / variants.length) | 0, b = vi * 3 + level;
       const size = this.fill[b], start = at; at += size; this.fill[b] = start; view.from[b] = base + start; view.size[b] = size; if (!size) continue; const lod = variants[vi].lods[level];
-      for (const k of ['bark', 'leaf'] as const) { const q = view.draws[k]++; view.starts[k][q] = lod[k][0]; view.counts[k][q] = lod[k][1]; view.sizes[k][q] = size; triangles += (lod[k][1] / 3) * size; }
+      view.draws.bark.add(base + start, size, lod.bark[0], lod.bark[1]);
+      view.draws.leaf.add(base + start, size, lod.leaf[0], lod.leaf[1]);
+      triangles += ((lod.bark[1] + lod.leaf[1]) / 3) * size;
     }
     const order = main ? this.nearFirst(n) : null;
     for (let q = 0; q < n; q++) {
       const j = order ? order[q] : q, i = this.picked[j] * 8, o = (base + this.fill[this.bucketOf[j]]++) * FLOATS;
-      for (let e = 0; e < 7; e++) out[o + e] = data[i + e]; out[o + 7] = 0; out[o + 8] = this.modes[j] ? this.modes[j] - 1 : 0; out[o + 9] = this.fades[j];
+      for (let e = 0; e < 7; e++) out[o + e] = data[i + e]; out[o + 7] = this.crowns[this.picked[j]] ?? 0; out[o + 8] = this.modes[j] ? this.modes[j] - 1 : 0; out[o + 9] = this.fades[j];
     }
     if (n) { this.buffer.addUpdateRange(base * FLOATS, n * FLOATS); this.buffer.needsUpdate = true; }
     if (main) { this.stats.instances = n; this.stats.triangles = triangles; }

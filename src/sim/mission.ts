@@ -38,6 +38,8 @@ export interface Prop {
   repeat?: boolean;
   /** Seconds of holding use, by anybody. Letting go keeps the progress. Acts only. */
   work?: number;
+  /** Two to four words beside the key: what it does here. Shown like every prompt, for three seconds. */
+  says?: string;
   /** Too heavy to lift. Whoever holds use pulls it along, slowly, and two almost twice as fast. `actions` run when it is there. */
   heavy?: { to: Vec3 | string; /** Metres. Default 2. */ within?: number };
   /** Open while somebody holds use, and `lasts` seconds longer (4). After `wedge` seconds of holding (8) it stays open and `actions` run. Acts only. */
@@ -69,6 +71,8 @@ export interface Spawn {
   count?: number;
   yaw?: number;
   fixed?: boolean;
+  /** The mission has made sure that nobody sees him come (hidden() in director.ts): he starts just there. Else he starts behind the next corner, and from a gantry or a roof that is the street. */
+  stays?: boolean;
   passive?: boolean;
   group?: string;
   /** Acts, for men with a pose: all of them join in when one is hurt, or also when they see or hear a player. */
@@ -86,11 +90,27 @@ export type Action =
   | { course: string; open: boolean }
   /** Water, a crowd or a blast carries off everybody, or those within `radius` (8 m) of `near`, along a line of kind sweep. */
   | { sweep: string; near?: Vec3 | string; radius?: number }
+  /**
+   * Something strikes. Either a push in metres per second, in the world, for everybody within `radius` (3 m) of `near` in the same tick; with `fades` less of it further
+   * out, with `stands` he keeps his feet and reels (a shoulder in passing: 1 to 3). If the floor shakes, `lasts` gives the minimum seconds of reeling. Or the piece that comes at them: whoever it meets in the next `lasts` seconds (1) gets his speed from its own and its weight. Everything after that is his own fall, bodies.ts.
+   * `still`: so many seconds longer he lies before he gets up, unless his player wants to go on. With the push [0, 0, 0] he lets himself fall where he stands.
+   * `now`: in the very next tick instead of 0.4 seconds from now, for a blade or a ring whose sweep has him already. A friend far away sees it on his own screen as late as his line is slow; whoever can say it ahead leaves it out.
+   */
+  | { throw: Vec3 | string; near?: Vec3 | string; radius?: number; fades?: true; stands?: true; still?: number; player?: number; now?: true; lasts?: number; in?: number }
+  /** A stream of the course begins or ends, 0.4 s later or after `in` seconds. lasts: it ends by itself. speed: so many times as fast. */
+  | { stream: string; do: 'start' | 'stop'; in?: number; lasts?: number; speed?: number }
   /** Somebody of the story hangs from an edge until a player holds use beside it. */
   | { person: string; hang: string }
+  /**
+   * Something comes down that is no piece of the course: water, a stone, a wall. It strikes `at` in so many seconds, and everybody knows it like the fall of a
+   * piece (shared/blow.ts). `out`: where it is now, default 12 m above. wave: it runs out from `at`, so far and so fast. Pieces say it by themselves.
+   */
+  | { blow: Vec3 | string; in: number; radius: number; force: number; out?: Vec3; kind?: import('../shared/blow.ts').Blow['kind']; far?: number; speed?: number }
   | { weaponsLowered: boolean; allowRaise?: boolean }
   | { throttle: string; enabled: boolean }
   | { patrol: string; route: (Vec3 | string)[]; speed?: number }
+  /** Something is about to break, breaks, or it is time to hold on: what soldiers near it do, see dread.ts. */
+  | import('./dread.ts').Dread
   | { turnBoss: Boss; toward: Vec3 | string; charge?: boolean }
   | { moveProp: string; at: Vec3 | string }
   | { target: Vec3 | string | null }
@@ -99,7 +119,8 @@ export type Action =
   | { group: string; pose: TrucePose | 'join' | 'resume' }
   | { boss: Boss; role: BossRole; at?: Vec3 | string }
   | { ladder: string | number; state: 'disable' | 'topple' | 'enable' }
-  | { person: string; kind: PersonKind; at: Vec3 | string; hideAt?: Vec3 | string }
+  /** `unseen`: if a player would see him appear at `at`, he begins at the nearest place where nobody does, from which he can walk there. */
+  | { person: string; kind: PersonKind; at: Vec3 | string; hideAt?: Vec3 | string; unseen?: true }
   | { person: string; mode: 'follow' | 'hide' | 'wait' | 'carry' | 'drop'; player?: number }
   /** Sends somebody to a place on foot, however far, by a real way. He waits there. Acts only. */
   | { person: string; to: Vec3 | string; pace?: 'walk' | 'run' }
@@ -111,13 +132,14 @@ export type Action =
   /** Acts: how people move when they do not sprint. */
   | { pace: 'walk' | 'run' }
   | { spawn: Spawn }
-  | { vehicle: VehicleId; at: Vec3 | string; yaw?: number; tag?: string }
+  | { vehicle: VehicleId; at: Vec3 | string; yaw?: number; tag?: string; parked?: { held?: number; health?: number } }
   | { weather: WeatherId; hour?: number }
   /** must: he cannot go on without it. It waits for its turn instead of being dropped (client/core/turns.ts). For questions he answers, and where he has to be. */
   | { line: string; speaker: string; must?: boolean }
-  | { collapse: number; panels?: number[] }
+  /** `alone`: what leans on them stands on by itself, like the next piece of a parapet. */
+  | { collapse: number; panels?: number[]; alone?: true }
   | { blast: Vec3 | string; radius: number; kind?: import('./state.ts').Blast; damage?: number }
-  | { reward: WeaponId | 'heal' | 'repair' | 'ammo' | import('../shared/toss.ts').Junk; at: Vec3 | string }
+  | { reward: WeaponId | 'heal' | 'repair' | 'ammo' | import('../shared/toss.ts').Junk; at: Vec3 | string; hint?: string }
   | { alert: boolean }
   | { signal: string }
   /** Acts: a group that arrives out of sight, from the direction of a place. The horn sounds first. */
@@ -126,7 +148,7 @@ export type Action =
    * reaches the end unseen is gone. With `press` it pushes slowly, body against body, as in a breach. `way: null` ends it.
    */
   | { herd: string; way: (Vec3 | string)[] | null; press?: boolean; pace?: number; width?: number }
-  | { send: UnitId[]; from: Vec3 | string; contingent?: Contingent; group?: string; horn?: boolean; plan?: string }
+  | { send: UnitId[]; from: Vec3 | string; contingent?: Contingent; group?: string; horn?: boolean; plan?: string; atDoor?: boolean }
   /** The men of a group fight by a plan from now on. See BANDS.md. */
   | { band: string; plan: string; goal?: string; about?: import('./bands.ts').About; clumsy?: number }
   /** The director sends this one now. It comes unseen, and he counts it like his own. */
@@ -154,7 +176,7 @@ export interface MissionContext {
   readonly projectiles: readonly import('./state.ts').Projectile[];
   vehicle(tag: string): import('./state.ts').Car | undefined;
   prop(id: string): NonNullable<import('../shared/types.ts').Snapshot['props']>[number] | undefined;
-  retire(soldier: number): boolean;
+  retire(soldier: number, now?: boolean): boolean;
   posture(player: number): Posture;
   melee(player?: number): boolean;
   nearest(at: string | Vec3): PlayerState | undefined;
@@ -180,6 +202,9 @@ export interface MissionContext {
   near(at: string | Vec3, radius: number): PlayerState | undefined;
   /** A living player who looks at a place with a clear line to it. */
   looks(at: string | Vec3, distance: number): PlayerState | undefined;
+  /** Somebody whose picture shows this place, feet or head: for whoever comes, goes or is moved while nobody sees it. `looks` is the middle
+   * of the picture only, and from the head: people stood there all at once at the edge of it. */
+  sees(at: string | Vec3, distance: number): PlayerState | undefined;
   /** Progress of a prop with `work`, 0 to 1. */
   work(prop: string): number;
   used(id: string): boolean;
@@ -272,6 +297,8 @@ export interface Pressure {
   learn?: boolean;
   /** Which habits the army answers here: false for none, or a list. Default all. See answers.ts. */
   answers?: boolean | import('../shared/habits.ts').HabitId[];
+  /** The same for this act alone. */
+  second?: import('./second.ts').Second;
 }
 /** A place in the world, an area by name, a point in the metres of a piece that moves, or `u` metres along a line, holding on to it. */
 export type Spot = Place | { on: string; at: Vec3 } | { line: string; u?: number };
@@ -326,6 +353,10 @@ export interface BigStep {
 }
 /** The big moment of an act. See SETPIECES.md. */
 export interface Big {
+  /** Seconds the crew gets to come together, instead of seven. Whoever is not there after that is not put there: he sees it from where he is. */
+  waits?: number;
+  /** Optional upper limit in seconds for a friend still on the way. A stationary friend gets the usual seven, one who is walking the last 12 m up to eight more. */
+  catchUp?: number;
   /** It waits until somebody stands here and looks at what matters in the first step, and up to 7 s for the rest of the crew. On a piece that moves: within 3 m of the point, and up there with it. */
   place: Spot;
   steps: BigStep[];
@@ -368,6 +399,8 @@ export interface Act {
    * when it has been calm for too long, and spare somebody who is nearly down. Men in a scene (calm, or steady for good) stay in it.
    */
   quiet?: boolean | 'no waves';
+  /** When finding cover for incoming fighters, keep them on their assigned side of this boundary. */
+  entranceBoundary?: Area;
   /** Everybody walks, unless he holds sprint. { pace: 'run' } ends it. */
   pace?: 'walk';
   /** Seconds of silence when the act begins, after the big moment of the one before: nobody comes at all. */
@@ -386,11 +419,15 @@ export interface Mission {
   phone?: boolean;
   /** What the army has heard about whoever brings no habits of his own: eight numbers from 0 to 100. For yards. */
   habits?: readonly number[];
+  /** Shots from a second side and men who go round, in every act that says nothing else. Default none. See second.ts. */
+  second?: import('./second.ts').Second;
   /** Replaces objectives, which must then be empty. */
   acts?: Act[];
   /** Hours of the day that pass in one minute of play. Acts only. */
   clock?: number;
   heroSets?: import('../shared/city.ts').HeroSets;
+  /** Local framing while the player lets the camera rest. Authored scenes take priority. */
+  approach?(act: string, position: Vec3, player: PlayerState, snapshot: import('../shared/types.ts').Snapshot): { at: Vec3; pull: number; wider: number; back: number } | null;
   /** Ground that moves, lips to hang from, lines to climb, squeeze through or be swept along. */
   course?: import('../shared/course.ts').CourseDef;
   /** Where one can go under water. See UNDER.md. */
@@ -399,8 +436,14 @@ export interface Mission {
   pockets?: readonly import('../shared/under.ts').Pocket[];
   /** Seconds of air. Default 14. */
   breath?: number;
+  /** Plants of the city that are gone in this mission, by x and z, each within half a metre. Only drawn away: what is left of one is a thing of the mission. */
+  felled?: readonly (readonly [number, number])[];
+  /** How much ammunition lies about (shared/supplies.ts). Nothing said: as much as anybody could want. */
+  supplies?: import('../shared/supplies.ts').Supplies;
   /** Groups that do nothing at all when somebody dies beside them, because their scene must not move. 'extras*' stands for all that begin with it. See ranks.ts. */
   unmoved?: readonly string[];
+  /** Groups that a scene holds in a pose, and that are let go at the first warning of something large that comes down near them: from then on they run, fall and hold on by themselves (dread.ts), and do not kneel down again. */
+  letsGo?: readonly string[];
   structures?: readonly import('../shared/city.ts').CompiledBuilding[];
   id: string;
   /** Whose mouth a line comes out of, by speaker or by the whole sentence: a group, a person, a thing. See voices.ts. */
@@ -426,5 +469,10 @@ export interface Mission {
   armedLooters?: boolean;
   /** Horses squeeze through nothing, no wall and no car (horse.ts). */
   firmHorses?: boolean;
-  ladders?: { id?: string; foot: Vec3; height: number }[];
+  /** Every ridden horse, a commander's as well, goes only where its head points, pulls up before it wheels, and wheels as tightly as its speed allows. */
+  heavyHorses?: boolean;
+  /** `face`: the yaw of somebody who climbs it, towards the wall or the edge it stands against; without one he looks against the mission's yaw. `off`: how far its rungs stand in front of `foot`, .32 m where the wall leaves room. */
+  ladders?: { id?: string; foot: Vec3; height: number; face?: number; off?: number }[];
+  /** Where a tower docks and how far its ramp drops below horizontal, radians. */
+  siegeRamps?: { dock: Vec3; pitch: number }[];
 }

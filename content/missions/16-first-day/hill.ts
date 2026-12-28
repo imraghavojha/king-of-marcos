@@ -8,10 +8,24 @@ type C = MissionContext;
 /** How far a weapon that points at the ground makes them kneel. */
 const REACH = 10;
 
+// The street beside the stockade is a step below the kerb. Once he sits the
+// army stops moving his feet, even if he was in the middle of that step.
+function kneel(c: C, i: number) {
+  const g = host(c), a = g.s.army, v = a.view;
+  if (!a.thrown[i] && !a.deck[i]) {
+    const floor = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.42);
+    if (floor < v.y[i] && floor >= v.y[i] - 0.6) {
+      v.y[i] = floor;
+      a.vy[i] = 0;
+    }
+  }
+  pose(g, i, 'sit');
+}
+
 /** Whoever got up, sits down again. */
 function calm(c: C) {
   const g = host(c), a = g.s.army, v = a.view;
-  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && !a.boss[i]) pose(g, i, 'sit');
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && !a.boss[i]) kneel(c, i);
   g.s.missiles = g.s.missiles.filter((m) => !m.enemy);
 }
 /** The host on the hill. It has stopped looking at the players, and what it does next is up to them. */
@@ -26,7 +40,7 @@ export function hill(c: C) {
       a.steady[i] = 4e9;
       a.calm[i] = 1;
       a.passive[i] = 1;
-      if (a.groups[a.group[i]] !== 'hill') pose(g, i, 'sit');
+      if (a.groups[a.group[i]] !== 'hill') kneel(c, i);
     }
     calm(c);
   }
@@ -66,13 +80,13 @@ export function hill(c: C) {
     a.steady[i] = 4e9;
     a.startle[i] = 0;
     if (counters['knelt/' + i]) {
-      if (v.pose[i] !== 1) pose(g, i, 'sit');
+      if (v.pose[i] !== 1) kneel(c, i);
       continue;
     }
     const by = c.players.find((p) => p.health > 0 && !p.aiming && Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < REACH - (v.id[i] % 5) * 0.8 && Math.abs(p.position[1] - v.y[i]) < 5);
     if (!by) continue;
     counters['knelt/' + i] = 1;
-    pose(g, i, 'sit');
+    kneel(c, i);
     if (mark(c, 'kneel')) c.act({ signal: 'host/kneels' });
   }
 }

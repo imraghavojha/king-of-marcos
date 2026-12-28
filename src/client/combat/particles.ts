@@ -1,3 +1,4 @@
+import { uploadLive } from './upload.ts';
 import * as T from 'three/webgpu';
 import { attribute, float, materialColor, mix, smoothstep, texture, output, vec4, vec3, screenUV, sin, time, uv, viewportSharedTexture, vec2, positionWorld, positionView } from 'three/tsl';
 import type { ClientContext } from '../core/context.ts';
@@ -42,13 +43,13 @@ class Batch {
   cursor = 0;
   constructor(scene: T.Scene, capacity: number, material: T.Material, order: number) {
     const geo = new T.BufferGeometry();
-    this.positions = new T.BufferAttribute(new Float32Array(capacity*12), 3).setUsage(T.DynamicDrawUsage);
-    this.colors = new T.BufferAttribute(new Float32Array(capacity*16), 4).setUsage(T.DynamicDrawUsage);
-    this.uvs = new T.BufferAttribute(new Float32Array(capacity*8), 2).setUsage(T.DynamicDrawUsage);
+    this.positions = new T.BufferAttribute(new Float32Array(capacity*12), 3);
+    this.colors = new T.BufferAttribute(new Float32Array(capacity*16), 4);
+    this.uvs = new T.BufferAttribute(new Float32Array(capacity*8), 2);
     geo.setAttribute('position', this.positions);
     geo.setAttribute('color', this.colors);
     geo.setAttribute('uv', this.uvs);
-    this.bare = new T.BufferAttribute(new Uint8Array(capacity*16), 4, true).setUsage(T.DynamicDrawUsage);
+    this.bare = new T.BufferAttribute(new Uint8Array(capacity*16), 4, true);
     geo.setAttribute('bare', this.bare);
     const indices = new Uint16Array(capacity*6);
     for (let i = 0; i < capacity; i++) {
@@ -80,7 +81,11 @@ class Batch {
     this.mesh.visible = this.cursor > 0;
     if (this.cursor) {
       this.mesh.geometry.setDrawRange(0,this.cursor*6);
-      this.positions.needsUpdate = this.colors.needsUpdate = this.uvs.needsUpdate = this.bare.needsUpdate = true;
+      const vertices = this.cursor * 4;
+      uploadLive(this.positions, vertices);
+      uploadLive(this.colors, vertices);
+      uploadLive(this.uvs, vertices);
+      uploadLive(this.bare, vertices);
     }
     this.cursor = 0;
   }
@@ -164,9 +169,11 @@ export class Particles {
     }
     this.hot=new Batch(ctx.scene,n,hot,30);
     // A flash metres wide would end in a line where it meets the road. This one gives way to whatever is close behind it.
-    const glare=new T.MeshBasicNodeMaterial({...options,blending:T.AdditiveBlending,fog:false});
-    glare.name="glare"; glare.lights=false;
-    if(api)glare.opacityNode=api.softEdge(6).pow(.7);
+    // Its light is worked out, not read: the sheet has 256 steps, and eight metres wide in front of a night sky one counted them as rings, with a rim where the tile ends.
+    const glare=new T.MeshBasicNodeMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false});
+    glare.name="glare"; glare.lights=false; glare.userData.lean={kind:'spark',map:this.atlas}; // the simple renderer still reads the sheet
+    const out=cell.dot(cell).toConst(),ends=out.oneMinus().max(0).toConst(),falls=out.sqrt().mul(-5.5).exp().mul(ends).mul(ends).mul(ends);
+    glare.opacityNode=api?api.softEdge(6).pow(.7).mul(falls):falls;
     this.glare=new Batch(ctx.scene,24,glare,31);
     this.heat = null;
     if (ctx.tier === 'high') {

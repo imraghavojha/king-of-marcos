@@ -171,3 +171,38 @@ test('a pressing mass leaves a player room, slows him down, and closes behind hi
   assert.ok(still < 40, `stood still for ${still} ticks`);
   assert.ok(fastest < 0.26, `${fastest * 30} m/s through the middle of them`);
 });
+
+/** Pairs in each other, looked at every sixth of a second, and the seconds until nine of ten are past the end or have come to stand. */
+function crowd(count: number, action: object, ticks: number, there: (x: number, z: number) => boolean, walls: ReturnType<typeof wall>[] = []) {
+  const g = run(count, action, walls), v = g.s.army.view;
+  g.s.players[0].position = [-60, 0, 60];
+  // Where they are put they may stand close. It is their way that is looked at.
+  let inside = 0, arrives = Infinity;
+  tick(g, ticks, () => {
+    if (g.s.time % 5 || g.s.time < 60) return;
+    for (let i = 0; i < v.count; i++) for (let j = 0; j < i; j++) if (Math.abs(v.x[i] - v.x[j]) < 0.35 && Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) < 0.35) inside++;
+    let n = 0;
+    for (let i = 0; i < v.count; i++) if (there(v.x[i], v.z[i])) n++;
+    if (n >= count * 0.9) arrives = Math.min(arrives, g.s.time / 30);
+  });
+  return { inside, arrives };
+}
+test('they run through a gate and press forward without going through each other, and get there', () => {
+  const gate = [wall([-6, 1.5, -10], [3.5, 1.5, 0.2], solid), wall([6, 1.5, -10], [3.5, 1.5, 0.2], solid)];
+  const flight = crowd(120, { way: [[0, 0, -12], [0, 0, 0], [0, 0, 40]], width: 4 }, 900, (_, z) => z > 0, gate),
+    press = crowd(120, { press: true, pace: 0.9, width: 10, way: [[0, 0, 10]] }, 1800, (_, z) => z > -12);
+  assert.ok(flight.arrives < 24, `through the gate after ${flight.arrives.toFixed(1)} s`);
+  assert.ok(press.arrives < 45, `forward after ${press.arrives.toFixed(1)} s`);
+  // Looks at pairs, 168 times. Two who cross in the middle of a step may touch for a moment. Before they had room of their own it was 5192.
+  assert.ok(flight.inside < 260, `${flight.inside} in each other in flight`);
+  assert.equal(press.inside, 0, `${press.inside} in each other in the press`);
+});
+
+test('a herd that runs does not go through a wall of ten centimetres', () => {
+  // Across the whole way, without a door. At full speed they look a metre ahead, which is the other side of it.
+  const g = run(24, { way: [[0, 0, -30], [0, 0, 30]], pace: 5.6, width: 6 }, [wall([0, 1.5, 0], [40, 1.5, 0.05], solid)]),
+    v = g.s.army.view;
+  let through = 0;
+  tick(g, 420, () => { for (let i = 0; i < 24; i++) if (g.s.army.hp[i] > 0 && v.z[i] > 0.1) through++; });
+  assert.equal(through, 0);
+});

@@ -7,22 +7,26 @@ import { forget, host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { calm } from './voice.ts';
 import { FLIGHT, hurl, living } from './tower.ts';
-import { spot } from './places.ts';
+import { moves, spot } from './places.ts';
 import { tense } from './bridge.ts';
 import { truce } from './below.ts';
+import { behind } from './people.ts';
 
 // The van goes back down. Their last wounded lies in the back, their carts stand behind their own army, and the only way is through the
 // middle of it, with nobody's weapon up. Somebody stops them, looks through the window, and sees what they have in there.
 type C = MissionContext;
 type At = [x: number, z: number];
 /** From the hill road past the tower, through the ranks, to the carts. World metres. */
-export const WAY: At[] = [[93, 22.4], [100, 40], [104, 60], [108, 78], [111, 100], [111, 124], [110, 152]];
+/** The bend at 88 keeps clear of the post beside the road there: on the straight line the van hung on it with a corner, and never came home by itself. */
+export const WAY: At[] = [[93, 22.4], [100, 40], [104, 60], [107.8, 78], [108.4, 88], [111, 100], [111, 124], [110, 152]];
 /** Where he stands with his hand up, and the lane behind him, which opens when he lets them pass. */
 export const POST: At = [108.4, 80], LANE = { from: 82, to: 134, half: 3.4 };
 /** Between the second and the third row. */
 const THROW = 101, WAITS = 8;
 /** And before the last one somebody steps out who has asked every cart since yesterday. */
 const KIN = 121, KNEELS = 7, GOES = 24;
+/** He comes from no farther than this, metres. With 16 m to walk the van stands so long that whoever drives takes it for stuck and gets out. */
+const CLOSE = 10;
 /** The night guard has understood it. If none of the four gets out he does, three seconds after he has said it. Seconds after `drive/found`, and how long he walks. */
 const GETS_OUT = 5, WALKS = 1.3;
 const guarded = (c: C) => since(c, 'guard/follows') >= 0 && !!c.person('guard');
@@ -68,8 +72,60 @@ function aboard(c: C) {
   const seats: [string, Vec3][] = [['last', at(0, 0.1, 1.5)], ['sister', at(0.45, -0.35, 0.1)]];
   if (since(c, 'guard/follows') >= 0 && !beside(c, at)) seats.push(['guard', at(-0.45, -0.35, 0.9)]);
   for (const [id, to] of seats) {
-    const p = c.person(id);
+    // His own people have him by then. The other two stay in it, however far it still rolls.
+    if (id === 'last' && since(c, 'drive/home') >= 0) continue;
+    const p = c.person(id), key = 'van/in/' + id;
     if (!p) continue;
+    if (since(c, key) < 0) {
+      const far = Math.hypot(p.position[0] - to[0], p.position[2] - to[2]), drives = pace(v) > 1.5;
+      // Whoever is still on his way runs. Nobody waits for him for ever, and nobody sees him get there out of nothing.
+      // A friend may already have the engine running when the guard is
+      // still beside the litter. Keep the van here for the last few steps,
+      // around the nearer bumper and through the rear door.
+      if (id === 'guard' && far <= 14 && Math.abs(p.position[1] - to[1]) < 2.5) {
+        p.mode = 'wait';
+        delete host(c).s.errands.guard;
+        v.speed = v.velocity[0] = v.velocity[2] = 0;
+        if (since(c, 'van/door') < 0) {
+          const dx = p.position[0] - v.position[0], dz = p.position[2] - v.position[2];
+          const side = dx * Math.cos(v.yaw) - dz * Math.sin(v.yaw), back = dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw);
+          if (Math.abs(back) < 3 && side > 1.3) moves(p, at(1.55, 0, back < 0 ? -3.3 : 3.3), 0.16);
+          else if (side > -1.3 && Math.abs(back) >= 3) moves(p, at(-1.55, 0, back < 0 ? -3.3 : 3.3), 0.16);
+          else if (moves(p, at(-1.55, 0, 0.9), 0.16)) mark(c, 'van/door');
+          continue;
+        }
+        if (!moves(p, to)) continue;
+        mark(c, key);
+        continue;
+      }
+      if (id === 'guard' && far > 4 && !drives) {
+        mark(c, 'van/waits');
+        // Left behind somewhere where nobody looks: he comes up behind them, and runs the rest like anybody else.
+        const friend = living(c).find((q) => q.vehicle === null), back = far > 9 && friend && !c.sees(p.position, 45) ? behind(c, friend) : undefined;
+        // placed: nobody sees where he was, and nobody sees where he comes from.
+        if (back && !c.sees(back, 40) && Math.hypot(back[0] - to[0], back[2] - to[2]) < far) p.position = back;
+        if (since(c, 'van/waits') < 12) {
+          if (c.tick % 15 === 0) c.act({ person: 'guard', to: [v.position[0], v.position[1], v.position[2]], pace: 'run' });
+          continue;
+        }
+      }
+      // The far edge of the litter is over eight metres from his place.
+      // Hold the van while they lift him through the back, even if a friend
+      // is already at the wheel. Don't brake a van taken away before pickup.
+      if (id === 'last' && far <= 11) {
+        p.mode = 'drag';
+        v.speed = v.velocity[0] = v.velocity[2] = 0;
+        if (since(c, 'van/tail') < 0) {
+          if (moves(p, at(0, 0.1, 3))) mark(c, 'van/tail');
+          continue;
+        }
+        if (!moves(p, to)) continue;
+      } else if (!drives && far <= 6) {
+        p.mode = 'wait';
+        if (!moves(p, to)) continue;
+      }
+      mark(c, key);
+    }
     // Held already, as far as the engine is concerned: nobody lifts him out again on the way.
     p.mode = id === 'last' ? 'drag' : 'wait';
     p.position = to;
@@ -84,20 +140,27 @@ function beside(c: C, at: (x: number, y: number, z: number) => Vec3) {
   if (k <= 0 && back > 0) return false;
   // Out by the door beside him, and the one step to where the other one kneels.
   p.mode = 'wait';
-  p.position = at(side * (1.15 + 0.55 * k), 0, 0.25 * k);
-  p.position[1] = host(c).world.groundHeight(p.position[0], p.position[2], p.position[1] + 0.7);
+  // From his seat to the door, and on beside it.
+  const x = -0.45 + (side * 1.7 + 0.45) * k, seat = Math.abs(x) < 1.05;
+  p.position = at(x, seat ? -0.35 : 0, 0.9 - 0.65 * k);
+  if (!seat) p.position[1] = host(c).world.groundHeight(p.position[0], p.position[2], p.position[1] + 0.7);
   if (k === 1 && mark(c, 'drive/touched')) c.act({ signal: 'drive/touched' });
   return true;
+}
+// They can already be seen from the van. Set them at their posts while
+// the crew is still in the ward, or on entry for a direct start on the drive.
+export function post(c: C) {
+  if (mark(c, 'drive/set')) {
+    c.act({ spawn: { unit: 'sergeant', at: ground(c, POST), group: 'drive/post', fixed: true, pose: 'guard', yaw: 0 } });
+    for (const s of [-1, 1]) c.act({ spawn: { unit: 'levy', at: ground(c, [CARTS[0] + 3.4 * s, CARTS[1] + 5]), group: 'drive/carts', fixed: true, pose: 'spectate', yaw: 0 } });
+  }
 }
 export function drive(c: C) {
   const v = van(c), g = host(c);
   if (!v) return;
-  if (since(c, 'drive/home') < 0) aboard(c);
+  aboard(c);
   if (v.occupants.length && mark(c, 'drive/off')) c.act({ signal: 'drive/off' });
-  if (c.elapsed > 0.5 && mark(c, 'drive/set')) {
-    c.act({ spawn: { unit: 'sergeant', at: ground(c, POST), group: 'drive/post', fixed: true, pose: 'guard', yaw: 0 } });
-    for (const s of [-1, 1]) c.act({ spawn: { unit: 'levy', at: ground(c, [CARTS[0] + 3.4 * s, CARTS[1] + 5]), group: 'drive/carts', fixed: true, pose: 'spectate', yaw: 0 } });
-  }
+  post(c);
   if (!g.s.weaponsLowered && c.elapsed > 0.5 && since(c, 'drive/home') < 0 && mark(c, 'drive/broken')) {
     c.act({ signal: 'drive/broken' });
     if (!passed(c)) c.act({ piece: 'wagon', do: 'start' });
@@ -119,10 +182,14 @@ export function drive(c: C) {
   }
   if (flat(v.position, CARTS) < 9 && pace(v) < 3.2 && (v.occupants.length || v.route) && mark(c, 'drive/home')) {
     delete v.route;
-    const p = c.person('last'), [x, , z] = ground(c, [CARTS[0], CARTS[1] + 5]);
-    if (p) p.mode = 'wait';
-    if (p) p.position = [x, g.world.groundHeight(x, z, -20) + 0.1, z];
+    // Keep the litter held through unloading. A friend reaching for the
+    // door could otherwise lift him straight back out of the medics' hands.
     c.act({ signal: 'drive/home' });
+  }
+  // Out at the back and down onto the ground, behind the open doors, where his own people are.
+  if (since(c, 'drive/home') >= 0 && since(c, 'last/out') < 0) {
+    const p = c.person('last'), x = v.position[0] + Math.sin(v.yaw) * 3.5, z = v.position[2] + Math.cos(v.yaw) * 3.5;
+    if (!p || moves(p, [x, g.world.groundHeight(x, z, v.position[1] + 0.7) + 0.1, z], 0.06)) mark(c, 'last/out');
   }
   if (since(c, 'drive/home') >= 0) for (const i of men(c, 'drive/carts')) g.s.army.view.anim[i] = since(c, 'drive/home') > 1.5 ? anim.pray : anim.idle;
 }
@@ -209,7 +276,8 @@ function kin(c: C, car: { position: Vec3; yaw: number }) {
   const n = c.counters, v = host(c).s.army.view, t = since(c, 'drive/kin');
   if (n['drive/kin/id'] === undefined) {
     // Any of those who stand close by. He may have to push his way through.
-    const all = ['ranks', 'front', 'street'].flatMap((group) => men(c, group)).filter((i) => v.pose[i] !== 7 && flat(car.position, [v.x[i], v.z[i]]) < 17), near = all[(c.tick * 7 + car.position[0] * 100 | 0) % all.length];
+    const about = ['ranks', 'front', 'street'].flatMap((group) => men(c, group)).filter((i) => v.pose[i] !== 7 && flat(car.position, [v.x[i], v.z[i]]) < 17);
+    const close = about.filter((i) => flat(car.position, [v.x[i], v.z[i]]) < CLOSE), all = close.length ? close : about, near = all[(c.tick * 7 + car.position[0] * 100 | 0) % all.length];
     if (near === undefined) return;
     n['drive/kin/id'] = v.id[near];
   }
@@ -242,7 +310,9 @@ function opens(c: C) {
       const taken = (x: number, y: number) => { for (let j = 0; j < v.count; j++) if (j !== i && a.hp[j] > 0) { const his = 'lane/' + v.id[j], to = c.counters[his]; if (to === undefined ? Math.hypot(v.x[j] - x, v.z[j] - y) < 0.6 : Math.hypot(laneX(c.counters[his + '/z']) + to - x, c.counters[his + '/z'] - y) < 0.6) return true; } return false; };
       let row = 0;
       const place = (k: number): At => { const y = z + [0.8, 0.1, -0.6][k % 3]; return [laneX(y) + side * (LANE.half + 0.5 + 0.7 * Math.floor(k / 3)), y]; };
-      while (row < 20 && taken(...place(row))) row++;
+      // Nor into a car somebody has left at the kerb.
+      const shut = (x: number, y: number) => g.world.blocked(x, g.world.groundHeight(x, y, v.y[i] + 0.6), y, 0.35, 1.7);
+      while (row < 20 && (taken(...place(row)) || shut(...place(row)))) row++;
       const [x, y] = place(row);
       c.counters[at] = x - laneX(y);
       c.counters[at + '/z'] = y;

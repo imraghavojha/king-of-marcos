@@ -1,0 +1,16 @@
+{
+  "name": "king-of-marcos",
+  "productName": "King of Marcos",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The program that players download: the game, its files and rooms for the home network",
+  "author": "King of Marcos contributors",
+  "license": "MIT",
+  "main": "main.cjs",
+  "devDependencies": {
+    "@electron/fuses": "2.1.3",
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.2"
+  }
+}

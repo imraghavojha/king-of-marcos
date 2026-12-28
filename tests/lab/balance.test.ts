@@ -20,8 +20,13 @@ test('every round has every mission, twelve rounds have everything', () => {
 
 test('a game is counted as it was played, twice the same, on the difficulty that was asked for', async () => {
   const level = await levelFor('15-open-gym'), job = { mission: '15-open-gym', who: 'seeker', crew: 2, hardness: 'hard', seed: 1 } as const;
-  const { cost: _, ...one } = play(job, level, 1800), { cost: _2, ...two } = play(job, level, 1800), { cost: _3, ...easy } = play({ ...job, hardness: 'easy' }, level, 1800);
+  // The two opening acts are quiet. Include the stampede so the director
+  // has a chance to apply the chosen difficulty on both runs.
+  const ticks = 120 * 30;
+  const { cost: _, ...one } = play(job, level, ticks), { cost: _2, ...two } = play(job, level, ticks), { cost: _3, ...easy } = play({ ...job, hardness: 'easy' }, level, ticks);
   assert.deepEqual(one, two);
+  assert.equal(easy.crash, undefined);
+  for (const run of [one, easy]) assert.ok(run.parts.some((part) => part.id === 'stampede' && part.ticks > 0));
   assert.notDeepEqual(one.parts, easy.parts);
   const { mission } = level(), all = offers(mission);
   assert.equal(one.crash, undefined);

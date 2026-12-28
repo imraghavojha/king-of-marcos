@@ -104,7 +104,11 @@ test('way: with the old man’s cart. Those who cannot walk lie down in it, and 
   t.drive('walter', WAYS.south.slice(1, 6), 2);
   assert.ok(FIRES.every((_, k) => t.heat(k) < 0.3), 'a cart at the pace of a walk is not looked at');
   // The bank is too steep for it. They get out, and it is slow again.
-  t.stand(1);
+  // Whoever sleeps goes on sleeping in it until somebody has him on his back, and nobody is anywhere in one tick.
+  const was = new Map<string, Vec3>();
+  let most = 0;
+  t.stand(5, { each: () => { for (const id of members(c)) { const now = t.at(id), then = was.get(id); if (then) most = Math.max(most, Math.hypot(...now.map((v, i) => v - then[i]))); was.set(id, [...now]); } } });
+  assert.ok(most < 0.25, 'somebody goes ' + most.toFixed(2) + ' m in one tick');
   assert.ok(t.said.includes('road/out') && members(c).every((id) => rides(c, id) === undefined));
   next.push((g) => { const p = g.s.players[0]; g.s.vehicles[p.vehicle!].occupants.length = 0; p.vehicle = null; p.stance = 'stand'; p.position = t.down(203, -84); });
   t.walk([FOOT, KERB, TOWN]);
@@ -548,4 +552,50 @@ test('life of the save: without the marker there is a light at every corner, and
   assert.ok(near(f, 41, 46, 4) && near(f, 59, 44, 3) && near(f, DOOR[0], DOOR[1], 5));
   const from = local(locate({ type: 'line', speaker: 'student', id: 'Don’t leave us!' } as never, f).position!);
   assert.ok(Math.hypot(from[0] - 41, from[2] - 47.5) < 2, from.join());
+});
+
+test('way: a late prisoner stays on the east landing until the slope begins', { skip }, () => {
+  const t = game({ people: 0, n: 4 });
+  const h = t.g.runtime.person('ours/4')!;
+  // Four players, seed 3. The map joins the level landing and the ramp below
+  // in a single straight segment, with a second floor beneath the landing.
+  h.position = [1358.0665, -23.11035, -211.9215];
+  for (const p of t.g.s.players) p.position = [1370.5, -35.87, -217.5];
+  Object.assign(t.n(), { 'rd/n': 0, 'rd/at': 0, 'rd/x0': 1346.5, 'rd/y0': -26.769, 'rd/z0': -215.5 });
+  let y = h.position[1];
+  t.stand(1.5, { each: () => {
+    assert.ok(Math.abs(y - h.position[1]) < 0.6, `lost the landing from ${y} to ${h.position[1]}`);
+    y = h.position[1];
+  } });
+  assert.ok(members(t.c).includes(h.id));
+  assert.ok(h.position[0] < 1356, 'walked towards the ramp');
+});
+test('the end: the Champion who was spared comes up the bank after them while they look at the lights', { skip }, () => {
+  const t = game({ love: 40, spared: true }), v = t.g.s.army.view;
+  home(t);
+  const [i] = t.men('champion'), least = Math.min(...members(t.c).map((id) => Math.hypot(t.at(id)[0] - v.x[i], t.at(id)[2] - v.z[i])));
+  assert.ok(over(t) && least < 9, `${least.toFixed(1)} m behind the last of them`);
+});
+test('the Champion does not vanish before their eyes when the road begins, and comes out of the door once nobody looks', { skip }, () => {
+  const t = game({ love: 40, spared: true }), v = t.g.s.army.view, [i] = t.men('champion'), p = t.g.s.players[0];
+  // He stands in the open, twenty metres in front of somebody who looks at him (yaw 0 looks along -z).
+  t.put(112, -6);
+  const [x, y, z] = p.position;
+  [v.x[i], v.y[i], v.z[i]] = [x, t.g.world.groundHeight(x, z - 20, y + 1), z - 20];
+  let was = [v.x[i], v.z[i]], most = 0;
+  const each = () => { most = Math.max(most, Math.hypot(v.x[i] - was[0], v.z[i] - was[1])); was = [v.x[i], v.z[i]]; };
+  t.stand(6, { each });
+  assert.ok(most < 0.3, `${most.toFixed(1)} m in one step`);
+  assert.equal(t.n()['rd/him'], undefined, 'he waits for them to look away');
+  // Past him, with their backs to him and to the door.
+  const behind: Vec3 = [v.x[i], t.g.world.groundHeight(v.x[i], v.z[i] - 20, v.y[i] + 1), v.z[i] - 20];
+  t.stand(3, { each: () => { if (t.n()['rd/him'] === undefined) p.position = [...behind]; } });
+  assert.notEqual(t.n()['rd/him'], undefined, 'then he is at the door');
+});
+test('group: whoever sleeps is lifted onto a back, not there from one step to the next', { skip }, () => {
+  const t = game({ love: 40 }), was = new Map(PEOPLE.map((id) => [id, [...t.at(id)] as Vec3]));
+  let most = 0, who = '';
+  t.stand(4, { each: () => PEOPLE.forEach((id) => { const d = flat(was.get(id)!, t.at(id)); if (d > most) [most, who] = [d, id]; was.set(id, [...t.at(id)] as Vec3); }) });
+  assert.ok(sleeps(t.c) && flat(t.at(sleeps(t.c)!), t.at(bears(t.c)!)) < 0.05, 'he is on it in the end');
+  assert.ok(most < 0.3, `${who} ${most.toFixed(2)} m in one step`);
 });

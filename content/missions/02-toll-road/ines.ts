@@ -1,6 +1,7 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { CompiledBuilding } from '../../../src/shared/city.ts';
-import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
+import type { UnitId, Vec3, VehicleState } from '../../../src/shared/types.ts';
+import { handling, withinVehicle } from '../../../src/shared/vehicle.ts';
 import { lure } from '../../../src/sim/lure.ts';
 import { anim as A } from '../../../src/sim/state.ts';
 import { fit } from '../../../src/shared/stride.ts';
@@ -104,20 +105,52 @@ function posts(c: C) {
 const wake = (c: C) => CREW.forEach((group) => c.act({ group, pose: 'join' }));
 
 function stepsOut(c: C, at: Vec3) {
-  const g = host(c), x = at[0] - 0.786 * 1.9, z = at[2] - 0.619 * 1.9;
+  const g = host(c), ride = g.s.vehicles[c.counters['ines/in'] - 1], door = ride && doorOf(c, ride, 1), x = door ? door[0] : at[0] - 0.786 * 1.9, z = door ? door[2] : at[2] - 0.619 * 1.9;
   delete c.counters['ines/in'];
   c.act({ person: 'ines', kind: 'neighbour', at: [x, g.world.groundHeight(x, z, at[1] + 1.2), z] });
   c.act({ signal: 'ines/afoot' });
   if (mark(c, 'said/inesWalks')) c.act(lines.inesWalks);
 }
+/** The next corner on the short way round a car to its door. The errands plan a street, and lose her against its side when the door is three metres off. */
+function round(ride: VehicleState & { yaw: number }, from: Vec3, to: Vec3): Vec3 {
+  const { width, length } = handling[ride.kind], w = width + 0.35, l = length + 0.4, [x, , z] = ride.position, co = Math.cos(ride.yaw), si = Math.sin(ride.yaw);
+  const inner = (p: ArrayLike<number>): [number, number] => [(p[0] - x) * co - (p[2] - z) * si, -(p[0] - x) * si - (p[2] - z) * co];
+  const through = (a: number[], b: number[]) => { for (let k = 0; k <= 12; k++) if (Math.abs(a[0] + (b[0] - a[0]) * k / 12) < width + 0.2 && Math.abs(a[1] + (b[1] - a[1]) * k / 12) < length + 0.2) return true; return false; };
+  const a = inner(from), b = inner(to);
+  if (!through(a, b)) return to;
+  const side = Math.sign(a[0]) || 1, end = Math.abs(l - a[1]) + Math.abs(l - b[1]) <= Math.abs(l + a[1]) + Math.abs(l + b[1]) ? 1 : -1, far = [Math.sign(b[0]) * w, end * l], near = [side * w, end * l];
+  const [across, fore] = through(a, far) ? near : far;
+  return [x + co * across - si * fore, from[1], z - si * across - co * fore];
+}
+/** Free ground beside a car, at a door: on `side` of it if there is room (1 is the passenger's), else on the other one. */
+function doorOf(c: C, ride: VehicleState & { yaw: number }, side: number): Vec3 | undefined {
+  const g = host(c), [x, y, z] = ride.position, co = Math.cos(ride.yaw), si = Math.sin(ride.yaw);
+  for (const k of [side, -side]) {
+    // She sits on the right. On the left she comes out close to the door: farther than 1.6 m in one step the picture does not walk her, and she jumps.
+    const across = k * (handling[ride.kind].width + (k > 0 ? 0.51 : 0.27));
+    for (const fore of [0, -0.8, 0.8]) {
+      const X = x + co * across - si * fore, Z = z - si * across - co * fore, Y = g.world.groundHeight(X, Z, y + 0.55);
+      if (Math.abs(Y - y) > 1 || g.world.blocked(X, Y, Z, 0.24, 1.65, true) || g.world.covered(x, y + 1, z, X, Y + 1, Z)) continue;
+      if (g.s.vehicles.some(v => v !== ride && Math.abs(v.position[1] - Y) < 2 && withinVehicle(v, X, Z, 0.3))) continue;
+      if (c.players.some(p => p.vehicle === null && flat(p.position, [X, Y, Z]) < 0.65)) continue;
+      return [X, Y, Z];
+    }
+  }
+}
+// The arrival marker reaches the car park. The table is still on the
+// far side of the dining room. Choose the clear door nearest the entrance.
 function arrives(c: C) {
+  const g = host(c), h = c.person('ines'), ride = g.s.vehicles[c.counters['ines/in'] - 1];
+  if (!h && ride) {
+    const [x, , z] = ride.position, at = doorOf(c, ride, (DOOR[0] - x) * Math.cos(ride.yaw) - (DOOR[2] - z) * Math.sin(ride.yaw) >= 0 ? 1 : -1);
+    if (!at) return;
+    c.act({ person: 'ines', kind: 'neighbour', at });
+  }
   if (!mark(c, 'ines/home')) return;
   delete c.counters['ines/in'];
-  const g = host(c), h = c.person('ines');
   delete g.s.errands.ines;
-  if (!h) c.act({ person: 'ines', kind: 'neighbour', at: TABLE });
-  else if (flat(h.position, DOOR) < 9) c.act({ person: 'ines', to: TABLE, pace: 'walk' });
-  else { h.position = [...TABLE]; h.mode = 'wait'; }
+  if (h || ride) c.act({ person: 'ines', to: TABLE, pace: 'walk' });
+  else c.act({ person: 'ines', kind: 'neighbour', at: TABLE });
   const v = c.vehicle('ines');
   if (v?.held === LOCKED) delete v.held;
   c.act({ signal: 'ines/home' });
@@ -130,7 +163,7 @@ function onTheWay(c: C) {
   if (inside !== undefined) {
     const v = g.s.vehicles[inside - 1];
     if (!v?.health) return stepsOut(c, v?.position ?? SEDAN);
-    if (flat(v.position, DOOR) < 27 && Math.abs(v.speed) < 9) return arrives(c);
+    if (flat(v.position, DOOR) < 27 && Math.abs(v.speed) < 3) return arrives(c);
     if (v.occupants.length) n['ines/driven'] = c.tick;
     else if (since(c, 'ines/open') > 5 && !(since(c, 'ines/driven') >= 0 && since(c, 'ines/driven') < 4)) stepsOut(c, v.position);
     return;
@@ -140,12 +173,23 @@ function onTheWay(c: C) {
   if (flat(h.position, DOOR) < 4) return arrives(c);
   const ride = g.s.vehicles.find((v) => v.health > 0 && v.occupants.length > 0 && Math.abs(v.speed) < 3 && flat(v.position, h.position) < 5.5 && Math.abs(v.position[1] - h.position[1]) < 2);
   if (ride) {
+    // To its door first, on her own feet: from up to five metres away she was on the seat in one step. Not for ever, if something is in the way.
+    const door = doorOf(c, ride, 1), far = door ? flat(h.position, door) : 0;
+    if (door && far > 0.25 && (n['ines/boards'] = (n['ines/boards'] ?? 0) + 1) < 150) {
+      const next = round(ride, h.position, door), d = Math.max(0.001, flat(h.position, next)), step = Math.min(d, RUNS / 30), X = h.position[0] + (next[0] - h.position[0]) / d * step, Z = h.position[2] + (next[2] - h.position[2]) / d * step, Y = g.world.groundHeight(X, Z, h.position[1] + 0.5);
+      // Past anything else that stands there the errands know the way.
+      if (!g.s.vehicles.some((v) => withinVehicle(v, X, Z, v === ride ? 0.1 : 0.2) && Math.abs(v.position[1] - Y) < 1.5) && !g.world.blocked(X, Y, Z, 0.2, 1.6, true)) { delete g.s.errands.ines; h.mode = 'wait'; h.position = [X, Y, Z]; }
+      else if (!g.s.errands.ines || n['ines/boards'] % 20 === 1) { c.act({ person: 'ines', to: door, pace: 'run' }); if (g.s.errands.ines) g.s.errands.ines.pace = RUNS; }
+      return;
+    }
+    delete n['ines/boards'];
     n['ines/in'] = ride.id + 1; n['ines/driven'] = c.tick;
     delete g.s.errands.ines;
     g.s.people = g.s.people.filter((p) => p.id !== 'ines');
     c.act({ signal: 'ines/in/' + ride.id });
     return;
   }
+  delete n['ines/boards'];
   const e = g.s.errands.ines;
   if (!e) { if (c.tick % 30 === 0 || h.mode !== 'wait') c.act({ person: 'ines', to: DOOR, pace: 'run' }); return; }
   // She waits for whoever came for her, and ducks when one of them is at arm's length. Not for ever.
@@ -187,5 +231,7 @@ export function ines(c: C) {
   }
   onTheWay(c);
 }
-/** For whoever drives: down the shoulder to where nothing stands any more, and there off the road. */
-export const shoulder: Vec3 = deck(9, -84, -26);
+/** For whoever drives: down the shoulder to where nothing stands any more, and there off the road, before the tree at its edge. */
+export const shoulder: Vec3 = deck(9, -97, -26);
+/** Then between the bank and the restaurant, past the thin tree there. */
+export const besideTree: Vec3 = [2446, -29.8, -364.2];

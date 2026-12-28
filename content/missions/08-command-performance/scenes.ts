@@ -1,10 +1,11 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { ANIMS } from '../../../src/shared/constants.ts';
+import { pictured } from '../../../src/sim/director.ts';
 import { strike } from '../../../src/shared/movement.ts';
 import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { across, stagePoint, STAGE } from './machines.ts';
+import { across, onIt, stagePoint, STAGE } from './machines.ts';
 import { coming, company, house, rigs, type By } from './fight.ts';
 import { boo, clears, loud, part } from './wardrobe.ts';
 import { lines } from './lines.ts';
@@ -96,7 +97,6 @@ function opens(c: C, s: Scene) {
   c.act({ signal: 'scene/' + s.id });
   // Whoever dropped the four through the floor has just heard from him, and has to hear why. No title on top of that.
   if (s.title && !(since(c, 'said/accident') >= 0 && since(c, 'said/accident') < 6)) c.act(s.title);
-  extras(c, s);
 }
 /** One tick of the scene that is on. */
 export function scenes(c: C) {
@@ -105,6 +105,7 @@ export function scenes(c: C) {
   const m = c.counters, k = s.id + '/', g = host(c);
   opens(c, s);
   if (over(c, s.id)) return;
+  extras(c, s);
   // A scene without anybody in it is not played. It waits for them, and so does he.
   // Real swords wait for nobody: they come after whoever has gone outside.
   if (!c.players.some(inHall) && !real(c)) { for (const key of ['next', 'at', 'his', 'wrong', 'event']) if (m[k + key] !== undefined) m[k + key]++; return; }
@@ -127,7 +128,7 @@ export function scenes(c: C) {
       const few = c.players.length < 2 ? 2 : 2 + c.players.length, here = coming(c);
       for (let n = 1; n <= lots; n++) {
         const age = n < 2 ? w : since(c, k + 'wave' + (n - 1));
-        if (age > (n < 2 ? 3 : 9) && (n < 2 || here <= few || age > 14) && mark(c, k + 'wave' + n)) { company(c, n, Math.min(7, n + 4), 3); break; }
+        if (age > (n < 2 ? 3 : 9) && (n < 2 || here <= few || age > 14) && mark(c, k + 'wave' + n)) { company(c, n, c.players.length < 2 ? Math.min(5, n + 2) : Math.min(7, n + 4), 3); break; }
         if (m[k + 'wave' + n] === undefined) break;
       }
       // The last few see that they are the last few.
@@ -244,10 +245,30 @@ function wrong(c: C, s: Scene, spoiled = false) {
 }
 
 /** Those who play the sailors, the trees and the other army. Where the light never goes. */
-const EXTRAS: Place[] = [[-5.6, -3.2], [5.8, -3.4], [6.2, 2.6], [-6.2, 0.4], [6.3, -0.6]];
+const EXTRAS: Place[] = [[-5.6, -3.2], [5.8, -3.4], [6.2, 2.6], [-6.2, 0.4], [6.3, -0.6]], ELSEWHERE: Place[] = [[-6.4, -4.6], [6.4, -4.6], [-6.5, 2.4], [6.5, 1], [0.5, -4.7], [-6.5, -1.4]];
+/** So many on the boards at once, no more: fight.ts counts the same way. */
+const BOARDS = 19;
+/** They come on where nobody looks just now. Whoever finds no such place waits behind the scenery for one. */
 function extras(c: C, s: Scene) {
-  const n = Math.min(4, c.players.length);
-  EXTRAS.slice(0, 2 + n).forEach(([u, v], i) => c.act({ spawn: { unit: s.units[i % s.units.length], at: stagePoint(u, v), group: 'extras', pose: 'patrol', yaw: Math.atan2(u, v + 6) + 0.145, fixed: true, passive: true } }));
+  const m = c.counters, k = s.id + '/', all = 2 + Math.min(4, c.players.length), come = m[k + 'come'] ?? 0;
+  if (come >= Math.min(all, EXTRAS.length) || m[k + 'done'] !== undefined) return;
+  // The boards hold so many. Whoever is late for the scene does not squeeze in between those who fight there by now.
+  if (c.alive('extras') + c.alive('company') >= BOARDS) return;
+  // The lens is several steps behind the player. An empty place just
+  // behind his shoulder is often in the middle of the picture.
+  const g = host(c);
+  const free = ([u, v]: Place) => {
+    const at = stagePoint(u, v);
+    return !c.near(at, 6.5) && !onIt(c, at, 0.9) && !c.sees(at, 40) &&
+      !c.players.some(p => p.stance !== 'dead' && pictured(g, p, ...at, -0.15));
+  };
+  const place = [EXTRAS[come], ...EXTRAS, ...ELSEWHERE].find(free);
+  if (!place) return;
+  const [u, v] = place;
+  c.act({ spawn: { unit: s.units[come % s.units.length], at: stagePoint(u, v), group: 'extras', pose: 'patrol', yaw: Math.atan2(u, v + 6) + 0.145, fixed: true, passive: true } });
+  m[k + 'come'] = come + 1;
+  // Whoever comes on late finds the others already at it.
+  if (m[k + 'st'] === WRONG || loud(c)) c.act({ group: 'extras', pose: 'join' });
 }
 
 /** What goes over the stage. It never costs more than a bruise, and it never comes without being seen. */

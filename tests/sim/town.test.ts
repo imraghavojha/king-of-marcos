@@ -9,6 +9,7 @@ import { hurt, wound } from '../../src/sim/combat.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
 import type { Panel } from '../../src/shared/city.ts';
 import { arena, building, config, wall } from './arenas.ts';
+import { easeMen } from '../../src/sim/ease.ts';
 
 /** Nine houses in a grid of streets. Each has a door to the south, except the sealed one in the middle. */
 const panels: Panel[] = [];
@@ -121,6 +122,19 @@ test('patrols walk real ways, never through a wall, and cover ground', () => {
   assert.ok(covered[8] >= 8, 'half of them see eight places or more: ' + covered);
 });
 
+test('a patrol that has stopped far away stands on the ground once somebody comes near', () => {
+  const g = town({ population: [{ id: 'walkers', kind: 'patrol', groups: 1, count: 5 }], pressure: { limit: 0 } }),
+    v = g.s.army.view,
+    [q] = g.s.acts.squads,
+    men = [...Array(q.count).keys()].map((k) => q.first + k);
+  // As the height of a way over a slope leaves them, and then a noise makes them wait.
+  for (const i of men) v.y[i] += 0.3;
+  q.pause = g.s.time + 300;
+  g.s.players[0].position = [v.x[q.first] + 30, 0, v.z[q.first]];
+  run(g, 6);
+  for (const i of men) assert.ok(Math.abs(v.y[i] - g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4)) < 0.05, `man ${i} stands ${v.y[i].toFixed(2)} m up`);
+});
+
 test('an authored route is followed in order', () => {
   const route: Vec3[] = [
     [15, 0, -45],
@@ -175,8 +189,9 @@ test('the director builds up, peaks, lets go and rests as long as it should', ()
   run(g, 30 * 420, () => {
     const p = g.s.players[0];
     for (const e of g.events) if (e.type === 'mission' && e.phase.startsWith('director/')) moods.push([e.phase.slice(9), g.s.time]);
-    // Somebody who defends himself: one man every two seconds, the closest first.
-    if (g.s.time % 45 === 0) {
+    // Somebody who defends himself: one man every two and a half seconds, the closest first. Only men who see him press him,
+    // so somebody who is much quicker than that keeps them all away and gets no rest.
+    if (g.s.time % 75 === 0) {
       const v = g.s.army.view;
       let best = -1,
         d = 20;
@@ -368,7 +383,7 @@ test('a restart puts everybody on his feet, away from the crowd that killed them
       assert.ok(g.land.near(p.position, 1) >= 0);
     }
     // On regular they get clumsier first, then fewer.
-    assert.ok(Math.abs(limitOf(g) - 14 * 1.5 * (round === 1 ? 1 : 0.75)) < 0.01);
+    assert.ok(Math.abs(limitOf(g) / easeMen(g) - 14 * 1.5 * (round === 1 ? 1 : 0.75)) < 0.01);
     let harm = 0;
     for (let t = 0; t < 120; t++) harm += g.tick().events.filter((e) => e.type === 'playerHurt').length;
     assert.equal(harm, 0, 'four seconds to breathe');
@@ -634,7 +649,7 @@ test('a rest is a checkpoint, and none is saved in mid-air', () => {
   g.s.checkpoint = true;
   g.tick();
   assert.ok(g.s.checkpoint, 'it waits');
-  run(g, 90);
+  run(g, 130); // twelve metres take him 1.6 seconds now, and then he lies and gets up
   assert.ok(!g.s.checkpoint);
   g.restore();
   assert.ok(g.s.players[0].position[1] < 1, 'and saved on the ground');

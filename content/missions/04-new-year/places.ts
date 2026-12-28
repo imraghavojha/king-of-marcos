@@ -58,8 +58,9 @@ export const areas = {
   southMouth: mark(0, 84, 4),
   northEnd: mark(14, -24, 4),
   thirty: mark(10, 8.7, 5),
-  truck: mark(24, 64, 3),
-  cart: mark(31, 56, 2),
+  // Beside the saddle rack and beside the crates, and not in them.
+  truck: mark(24, 61.8, 3),
+  cart: mark(32.6, 56, 2),
   sled: mark(16, 66, 3),
   striper: mark(22, 13, 2),
   cannon: mark(29.4, 31, 2),
@@ -162,3 +163,9 @@ export const doors: CompiledBuilding[] = [
   door(30047, 'grilleB', 42.4, 46, 'metal'),
   solid(30048, 'grilleS', 'metal', [{ at: bowl(0, 88.4, 0.2), half: [3.2, 1.6, 0.08], yaw }], 'rail'),
 ];
+
+/**
+ * The side walls of the four tunnels through the stands. The stadium draws them (tools/city/heroes/stadium/model.mjs, `vomitory`), but only its floor there is
+ * solid: one walked through the wall and crawled about in the wedge under the seats, and the lens went in and out with him.
+ */
+export const tunnels = solid(30049, 'tunnels', 'concrete', ([[49, -6], [49, 46], [-49, 7], [-49, 59]] as const).flatMap(([x, z]) => [-1.55, 1.55].map((s) => ({ at: bowl(x, z + s, 0.12), half: [9, 2.05, 0.09] as Vec3, yaw }))));

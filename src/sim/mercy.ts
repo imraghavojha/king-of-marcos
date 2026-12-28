@@ -1,7 +1,7 @@
 import type { Game } from './index.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { anim as A, counter, unit as U } from './state.ts';
-import { contact, DEAD, GONE, KNEE, LEGS, letGo, YIELD } from './body.ts';
+import { contact, DEAD, GONE, KNEE, LEGS, letGo, rises, YIELD } from './body.ts';
 import { stepTo, turnTo } from './lure.ts';
 import { behindBy } from './space.ts';
 import { hidden } from './director.ts';
@@ -290,7 +290,7 @@ export function merciful(g: Game, i: number, p: PlayerState, d: number): boolean
   }
   const go = () => {
     const to = away(g, i);
-    if (a.maimed[i] & DEAD) contact(g, i, { what: 'up', push: [0, 0, 0], ticks: 14 });
+    if (a.maimed[i] & DEAD) rises(g, i);
     a.maimed[i] = (a.maimed[i] & ~DEAD & ~KNEE) | YIELD;
     m.to = to ?? [b.x[i], b.y[i], b.z[i]];
     shows(g, i, '');
@@ -303,7 +303,7 @@ export function merciful(g: Game, i: number, p: PlayerState, d: number): boolean
     // Somebody stands over him: he can bear it for two seconds.
     if (d < 1.8 && t > 90) {
       a.maimed[i] = (a.maimed[i] & ~DEAD) | YIELD;
-      contact(g, i, { what: 'up', push: [0, 0, 0], ticks: 14 });
+      rises(g, i);
       contact(g, i, { what: 'yield', push: [0, 0, 0] });
       letGo(g, i, false, [0, 0, 0]);
       m.kind = 'beg';

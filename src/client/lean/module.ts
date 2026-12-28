@@ -52,10 +52,11 @@ class Lean implements ClientModule {
   async init(ctx: ClientContext): Promise<void> {
     const files = leanFiles(ctx.assets), knobs: Partial<Knobs> = {}; for (const k of ['pixels', 'detail', 'rooms', 'trees', 'cards', 'shadows', 'first', 'near', 'split', 'film', 'ahead'] as const) if (ctx.params.has(k)) knobs[k] = Number(ctx.params.get(k)) as never;
     const lean = this.lean = renderer = new LeanRenderer(ctx.renderer.domElement, knobs), { gl } = lean, height = ctx.level?.world.ground, start = ctx.level?.mission.start ?? [0, 0, 0], none = GROUND[0], around = Array.from({ length: 24 }, (_, i) => height?.heightAt(start[0] + Math.cos(i * 2.4) * (12 + i * 2), start[2] + Math.sin(i * 2.4) * (12 + i * 2), 'terrain') ?? 0).sort((a, b) => a - b); lean.bridge = new Bridge(gl); { const stand = ctx.renderer as unknown as StandIn; stand.ready = (t) => lean.bridge.prepare(t); for (const t of stand.waiting.splice(0)) stand.ready(t); }
-    const [index, hours, buildings] = await Promise.all([files.json<GroundIndex>('lean/ground/index.json'), Hours.open(files, around[6] ?? start[1]), LeanBuildings.open(gl, { ...ctx, assets: files } as ClientContext), lean.load(files)]);
+    const [index, hours, buildings] = await Promise.all([files.json<GroundIndex>('lean/ground/index.json'), Hours.open(files, around[6] ?? start[1]), LeanBuildings.open(gl, ctx), lean.load(files, ctx.level?.mission.felled)]);
     const mission = ctx.params.get('mission') ?? ctx.level?.mission.id; if (mission && GRADES[mission.slice(0, 2)]) render.setGrade(mission.slice(0, 2));
     this.fixed = Number(ctx.params.get('share') ?? 0); this.hours = hours; this.buildings = buildings; lean.town = buildings.town; lean.town.changed = (x, z) => lean.dirty(x, z);
     lean.ground = new Ground(gl, files, { height: (x, z) => height?.heightAt(x, z, 'terrain') ?? 0, water: (x, z) => height?.waterLevel(x, z) ?? -1e5, colour: (x, z) => GROUND[height?.materialAt(x, z) ?? 0] ?? none }, index); lean.finish();
+    lean.plants.prepareWalks(height);
     this.lean.falling = this.falling; this.frame = { wind: ctx.environment.wind, eye: [0, 0, 0], view: [], world: [], fov: 60, aspect: 1, time: 0, centre: this.centre, light: null as never, skies: ['', ''], skyMix: 0, lamps: this.lamps, spots: this.spots, spotCount: 0, marks: render.decals, panes: [0, 0], rooms: { count: 0, low: new Float32Array(12), scale: new Float32Array(12), rows: new Float32Array(16), gain: [0, 0, 0], data: new Uint16Array(), version: -1, height: 0 }, indoor: 0, dawn: { print: 0, mirror: 1, lens: 0 }, grade: { film: [], tint: [1, 1, 1, 0], pull: [], gain: [1, 1, 1], shadows: [0, 0, 0], highlights: [0, 0, 0], grain: 0 } };
     render.lights.cells = false; const stand = this.stand = ctx.renderer as unknown as StandIn; ctx.draw = () => { const scene = !!ctx.film?.active; if (lean.knobs.ahead) stand.owed = () => { const me = ctx.local, /** A scene that ends between working out and drawing leaves its last picture as it was. */ turn = scene ? undefined : me?.turned?.(), back = me && turn && turnLate(ctx.camera, me.position, me.pitch, turn); this.draw(ctx); back?.(); }; else this.draw(ctx); }; Object.assign(window, { __lean: this }); this.light(ctx, 0, true);
   }
@@ -92,7 +93,10 @@ class Lean implements ClientModule {
     // A few modules ask for these on the processor.
     frame.exposure.value = l.exposure; shared.sunDirection.value.set(s[0], s[1], s[2]); shared.sunColor.value.set(l.sun[0] * Math.PI, l.sun[1] * Math.PI, l.sun[2] * Math.PI); 
   }
+  /** The mission's first weather comes with the first snapshot. That is a start and no change, also for somebody who has waited for his friends behind the card for a while. */
+  private met = false;
   update(dt: number, ctx: ClientContext): void {
+    if (!this.met && ctx.snapshot) { this.met = true; render.snap = true; }
     this.time += dt; this.light(ctx, dt, render.snap || this.frames < 30); render.snap = false; this.weather = ctx.environment.weather; this.buildings.update(dt); this.dt = dt; frame.time.value = this.time;
   }
   private dt = 0; private readonly falling = new Falling();

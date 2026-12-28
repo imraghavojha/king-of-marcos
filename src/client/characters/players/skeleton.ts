@@ -5,7 +5,23 @@ import { clamp, qblend, qinvmul, qmul, qturn, rotate, type Flat } from './maths.
 /** three.js reads bone matrices from here. We write them ourselves, so there are no Bone objects to walk. */
 export class DirectSkeleton extends THREE.Skeleton {
   constructor() { super(Array.from({ length: BONES }, () => new THREE.Bone())); for (let i = 0; i < BONES; i++) new THREE.Matrix4().toArray(this.boneMatrices!, i * 16); }
-  override update() { if (this.boneTexture) this.boneTexture.needsUpdate = true; }
+  private drawn?: Float32Array;
+
+  override update() {
+    // Three saves boneMatrices just before update(). Our rig has already
+    // written this pose for hands and clothing. Use the last drawn pose for
+    // motion vectors or a turning head gathers cheek colour over the eyes.
+    const current = this.boneMatrices!, previous = this.previousBoneMatrices;
+    if (previous) {
+      if (this.drawn?.length === current.length) {
+        previous.set(this.drawn);
+        this.drawn.set(current);
+      } else {
+        this.drawn = current.slice();
+      }
+    }
+    if (this.boneTexture) this.boneTexture.needsUpdate = true;
+  }
 }
 
 export class Pose {

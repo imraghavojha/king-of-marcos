@@ -210,7 +210,9 @@ export async function loadFolk(assets: AssetStore, who: Who, faces: Uint16Array,
     position: new T.BufferAttribute(position, 3),
     normal: new T.BufferAttribute(new Int8Array(blob, who.normal, n * 4), 4, true),
     uv: new T.BufferAttribute(uv, 2),
-    skinIndex: new T.BufferAttribute(new Uint8Array(blob, who.joints, n * 4), 4),
+    // The chip has no single bytes that are not fractions, so three.js widens these when they first arrive, and takes the wider list for another kind of
+    // person: the first neighbour on the stairs had his shader worked out all over again, 35 ms in one picture. So they are wide from the start.
+    skinIndex: new T.BufferAttribute(Uint32Array.from(new Uint8Array(blob, who.joints, n * 4)), 4),
     skinWeight: new T.BufferAttribute(new Uint8Array(blob, who.weights, n * 4), 4, true),
     tint: new T.BufferAttribute(new Uint8Array(blob, who.tint, n * 4), 4, true),
     extra: new T.BufferAttribute(new Uint8Array(blob, who.extra, n * 4), 4, true),

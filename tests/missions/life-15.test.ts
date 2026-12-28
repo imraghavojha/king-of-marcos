@@ -133,6 +133,19 @@ test('the broom: when the hall goes quiet he drops it and runs', () => {
 });
 
 // ---- 2. Rome
+test('the pilgrim stands on the moving belt, between solid handles and behind the console', () => {
+  const g = start();
+  hold(g, 1, AWAY);
+  const [{ x, y, z }] = men(g, 'life/tread');
+  const deck = g.world.groundHeight(TREAD.scribe[0], TREAD.scribe[2], y + 0.3);
+  assert.ok(Math.abs(y - deck - 0.176) < 0.01);
+  assert.ok(Math.abs(y - g.world.groundHeight(x, z, y + 0.4)) < 0.01);
+  assert.ok(!g.world.blocked(x, y, z, 0.31, 1.7, true));
+  for (const [side, back] of [[-0.385, -0.2], [0.385, -0.2], [0, -0.72]]) {
+    const [u, , v] = beside(TREAD.at, TREAD.yaw, side, back);
+    assert.ok(g.world.blocked(u, y, v, 0.04, 1.7, true));
+  }
+});
 test('the treadmill: watched, they show how far it is, and go on', () => {
   const g = start(), here: Vec3 = [-1136.4, 21.1, 22.6];
   const e = hold(g, 50, here);

@@ -40,4 +40,7 @@ export const when = (key: Key, is: (c: C) => boolean, how?: How) => (c: C) => { 
 /** Whether it has been said, and nobody can still be reading it. */
 export const told = (c: C, key: Key) => since(c, 'say/' + key) > lasts(lines[key].line);
 /** For somebody who has been stuck for a while. Never into a sentence, and never into the silence. */
-export function hint(c: C, key: Key) { if (!busy(c) && c.tick >= (c.counters['voice/still'] ?? 0)) speak(c, key); return undefined; }
+export function hint(c: C, key: Key) {
+  if (!busy(c) && c.tick >= (c.counters['voice/still'] ?? 0) && mark(c, 'say/' + key)) speak(c, key);
+  return undefined;
+}

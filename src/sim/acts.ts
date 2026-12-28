@@ -5,6 +5,8 @@ import { addVehicle } from './vehicles.ts';
 import { dist } from './state.ts';
 import { away, chance, muster, populate, queuePopulation, regionOf, regroup, watch, within } from './population.ts';
 import { Land } from './land.ts';
+import { markShifted } from './heave.ts';
+import { arrived, feedTick, nearDoor } from './feed.ts';
 import { hunters, limitOf } from './director.ts';
 import { bigHolds, bigLeave, bigRaise, bigRetry, bigTick, checkBig } from './big.ts';
 
@@ -60,7 +62,7 @@ export function enterAct(g: Game, index: number, finished = false) {
   s.baseline = s.kills;
   s.acts.seen = false;
   s.acts.retries = 0;
-  bigLeave(g);
+  g.safe('leaving big', bigLeave);
   s.acts.closest = Infinity;
   s.next = '';
   s.objective = act ? { id: act.id, act: index, goal: act.goal, target: null, progress: 0, startTick: s.time } : null;
@@ -76,8 +78,8 @@ export function enterAct(g: Game, index: number, finished = false) {
   s.acts.nextSpecial = s.time + 900;
   s.acts.anchorAt = s.time;
   g.runtime.run(act.arrive);
-  s.objective!.target = beacon(g);
-  if (act.cars) parkCars(g, act.cars);
+  g.safe('beacon', () => { s.objective!.target = beacon(g); });
+  if (act.cars) g.safe('parked cars', () => parkCars(g, act.cars!));
   if (!s.time) populate(g, 60);
   s.checkpoint = true;
 }
@@ -111,7 +113,7 @@ function parkCars(g: Game, cars: readonly VehicleId[]) {
       const i = list[Math.floor(chance(g) * list.length)],
         at = land.point(i),
         d = away(g, at[0], at[2]);
-      if (land.kind(i) !== 'street' || taken.some((p) => Math.hypot(p[0] - at[0], p[2] - at[2]) < 45)) continue;
+      if (land.gone(i) || land.kind(i) !== 'street' || taken.some((p) => Math.hypot(p[0] - at[0], p[2] - at[2]) < 45)) continue;
       if (n ? d < 45 : d < 12 || d > 60) continue;
       if (w.blocked(...at, 1.7, 1.6)) continue;
       // The direction in which the street goes on longest, both ways.
@@ -244,8 +246,29 @@ function arrivals(g: Game) {
         best = k;
       }
     }
-    if (best >= 0 && muster(g, units, best, group, contingent, { plan: list[i].plan })) list.splice(i--, 1);
+    // From three players on they come round the nearest corner, if there is one where nobody looks.
+    if (!units.some((u) => PLACED.has(u)) && g.s.time - at < 300) {
+      const p = nearestTo(g, from),
+        close = p ? nearDoor(g, p) : -1;
+      if (close >= 0 && muster(g, units, close, group, contingent, { plan: list[i].plan })) {
+        arrived(g, p!, close);
+        list.splice(i--, 1);
+        continue;
+      }
+    }
+    if (best >= 0 && muster(g, units, best, group, contingent, { plan: list[i].plan, atDoor: list[i].atDoor })) list.splice(i--, 1);
   }
+}
+/** Riders need room, and climbers their wall. */
+const PLACED = new Set(['cavalry', 'climber', 'sapper', 'engineer']);
+function nearestTo(g: Game, [x, , z]: Vec3) {
+  let best: PlayerState | undefined,
+    least = Infinity;
+  for (const p of g.s.players) {
+    const d = p.health > 0 ? Math.hypot(p.position[0] - x, p.position[2] - z) : Infinity;
+    if (d < least) [best, least] = [p, d];
+  }
+  return best;
 }
 /** Lets the map catch up with what fell or was pushed aside during this tick. */
 export function mapTick(g: Game, steps = 250) {
@@ -282,6 +305,11 @@ export function remap(g: Game) {
   const on = (p: PlayerState) => p.vehicle !== null || land.near(p.position, 1) >= 0 || !!(c && c.under(p.position, g.s.time) >= 0);
   land.reset();
   w.stale.length = 0;
+  // A moving piece can block a route without breaking a single wall. A queued start
+  // still lies ahead, so only rebuild footprints that have already changed.
+  if (c) c.state.starts.forEach((start, i) => {
+    if ((start && start < g.s.time) || c.state.gone.includes(i)) markShifted(g, i);
+  });
   for (let i = 0; i < w.hp.length; i++) if (!(w.hp[i] > 0) && w.boxes[i].panel.health > 0 && w.boxes[i].owner === i) w.markStale(i);
   for (const car of w.lot?.changed ?? []) for (const at of [car.home, car.state]) w.stale.push([at.x - 3, at.z - 3, at.x + 3, at.z + 3]);
   // What is gone is gone at once. The ways through what is broken follow in the next two seconds or so, while everybody still keeps
@@ -299,24 +327,25 @@ export function actTick(g: Game) {
   if (!act || !s.objective) return;
   if (g.mission.clock) s.hour = ((s.hour ?? 10) + g.mission.clock / 1800) % 24;
   if (act.refill && s.time - s.acts.lastSave > 1800 && s.time % 30 === 0 && g.runtime.intensity < 0.1 && s.players.every((p) => p.health > 50)) s.checkpoint = true;
-  watch(g);
-  comeBack(g);
-  work(g);
-  arrivals(g);
+  g.safe('watch', watch);
+  g.safe('come back', comeBack);
+  g.safe('work', work);
+  g.safe('arrivals', arrivals);
+  g.safe('feed', feedTick);
   // A fixed beacon is set once, so that a { target } action can still move it.
-  if (typeof act.beacon === 'function') s.objective.target = beacon(g);
-  bigTick(g);
-  for (const beat of act.beats ?? []) {
+  if (typeof act.beacon === 'function') g.safe('beacon', () => { s.objective!.target = beacon(g); });
+  g.safe('act big', bigTick);
+  for (const beat of act.beats ?? []) g.safe('beat ' + act.id + '/' + beat.id, () => {
     const key = act.id + '/' + beat.id,
       was = s.acts.beats[key];
-    if (was && beat.once !== false) continue;
+    if (was && beat.once !== false) return;
     const now = beat.when(ctx);
     if (!now) s.acts.beats[key] = false;
-    if (!now || was || s.time - s.acts.lastBeat < (beat.gap ?? 0) * 30) continue;
+    if (!now || was || s.time - s.acts.lastBeat < (beat.gap ?? 0) * 30) return;
     s.acts.beats[key] = true;
     s.acts.lastBeat = s.acts.progressAt = s.time;
     ctx.run(beat.actions);
-  }
+  });
   if (s.time % 30 === 0) {
     const target = s.objective.target;
     let near = Infinity;
@@ -326,21 +355,40 @@ export function actTick(g: Game) {
       s.acts.progressAt = s.time;
     } else if (s.time - s.acts.progressAt >= 45 * 30) {
       s.acts.progressAt = s.time;
-      ctx.run(act.nudge?.(ctx));
+      // A player can stop at several forks. Keep the next direction, but
+      // don't repeat the same recording every time the idle timer fires.
+      // Signals, reinforcements and other consequences keep their cadence.
+      g.safe('nudge', () => {
+       for (const action of act.nudge?.(ctx) ?? []) {
+        if ('line' in action) {
+          const key = 'nudge/' + action.line;
+          if (s.acts.beats[key]) continue;
+          s.acts.beats[key] = true;
+        }
+        ctx.act(action);
+       }
+      });
     }
   }
+  g.safe('act order', moveOn);
+}
+/** Is this act over, or has somebody gone ahead into another one? */
+function moveOn(g: Game) {
+  const s = g.s, ctx = g.runtime, acts = g.mission.acts!, act = acts[s.step];
   // Nothing moves on while everybody lies on the ground. It would save them like that.
   if (!s.players.some((p) => p.health > 0)) return;
   if (s.next) {
     const to = s.next === 'complete' ? acts.length : acts.findIndex((a) => a.id === s.next);
-    if (to < 0) throw new Error('Unknown act ' + s.next);
+    if (to < 0) { const { next } = s; s.next = ''; throw new Error('Unknown act ' + next); }
     return enterAct(g, to);
   }
   if (bigHolds(g)) return;
   // Furthest first. Ground shared with the current act belongs to the current act.
   const here = regionOf(g, s.step);
   for (let j = acts.length - 1; j > s.step; j--) {
-    const done = acts[j].done(ctx);
+    // One that cannot be asked must not keep them from the others.
+    let done = false;
+    g.safe('later act ' + acts[j].id, () => { done = acts[j].done(ctx); });
     // "Nobody of them is left" is also true before they exist. Only a change counts.
     if (!done) s.acts.open[j] = true;
     const region = regionOf(g, j);
@@ -350,9 +398,12 @@ export function actTick(g: Game) {
     )
       return enterAct(g, j);
   }
-  if (act.done(ctx)) enterAct(g, s.step + 1, true);
+  let over = false;
+  g.safe('act ' + act.id, () => { over = act.done(ctx); });
+  if (over) enterAct(g, s.step + 1, true);
 }
 export type Send = { at: number; units: import('../shared/types.ts').UnitId[]; from: Vec3; group: string } & {
   contingent?: import('./mission.ts').Contingent;
   plan?: string;
+  atDoor?: boolean;
 };

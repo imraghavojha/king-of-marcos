@@ -12,7 +12,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { bay, bowls, campYaw, doors, glow, laundry, leavers, letter, nets, off, room, speaker, stew, till, tins, tooth, wagon } from './places.ts';
 import { alive, flat, over } from './table.ts';
 import { lines } from './lines.ts';
-import { BELT } from './ride.ts';
+import { BELT, tries } from './ride.ts';
 import { tellers } from './fires.ts';
 import { FILES } from './lane.ts';
 
@@ -302,7 +302,9 @@ const carScene: Scene = {
     if (once(c, 'said/old', s.part === 'first' && s.t < 6 && near(c, pot, 9) && c.id === 'among')) c.act(lines.old);
     // Locked, and the battery has been flat since noon.
     const v = c.vehicle('wagon'), g = host(c);
-    for (const p of g.s.players) if (v && p.vehicle === v.id) { exit(g, p); s.say('locked'); }
+    if (v) g.s.counters['shut/' + v.id] = c.tick + 2;
+    for (const p of g.s.players) if (v && p.vehicle === v.id) exit(g, p);
+    if (v && tries(c, v) && once(c, 'said/flat', true)) s.say('locked');
   },
   keeps(_, s) { if (s.part !== 'hide') s.go('hide'); return true; },
 };

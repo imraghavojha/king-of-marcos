@@ -26,16 +26,21 @@ export function apart(g: Game, i: number, k: number) {
   const c = g.world.course;
   if (!c?.def.pieces?.length) return false;
   const mine = g.s.army.aboard[i] - 1;
-  return mine !== on[k] && ((mine >= 0 && c.age(mine) > 0) || (on[k] >= 0 && c.age(on[k]) > 0));
+  // Treads laid over the existing floor are continuous with it. Their
+  // start tick only changes the seats the renderer shows.
+  return mine !== on[k] && ((mine >= 0 && !c.def.pieces[mine].from?.keepFloor && c.age(mine) > 0) ||
+    (on[k] >= 0 && !c.def.pieces[on[k]].from?.keepFloor && c.age(on[k]) > 0));
 }
 /** Metres a second downwards from which a man is falling: more than half a metre deep, so no step of a stair. Then he does nothing else until he is down. */
 export const FALLS = -4;
+/** And from which he really falls: in his second tick. A mission that stands a man on something the world has no floor for puts him back in every tick, and he starts to fall anew each time. */
+export const STARTS = -0.7;
 /** He has left the floor with nothing under him. Whoever fights across a gap stands still, and he would stand still in the air. */
 export function dropping(g: Game, i: number, k: number) {
   const a = g.s.army,
     b = a.view,
     y = b.y[i];
-  if (b.engine[i] || a.climb[i] || a.deck[i] || a.thrown[i] || b.water[i] || (!a.cling[i] && a.vy[i] > FALLS && !apart(g, i, k))) return false;
+  if (b.engine[i] || a.climb[i] || a.deck[i] || a.thrown[i] || b.water[i] || (!a.cling[i] && !a.wind[i] && a.vy[i] > FALLS && !apart(g, i, k))) return false;
   // He keeps the way he had, and lands on the next flight of a stair and not in its well.
   if (a.vy[i] <= FALLS && g.s.time - a.goAt[i] < 90) {
     const X = b.x[i] + a.goX[i] / 30,
@@ -48,6 +53,11 @@ export function dropping(g: Game, i: number, k: number) {
   const under = g.world.groundHeight(b.x[i], b.z[i], y + 0.4);
   // For a man who walks that is a step, for one who falls the last bit of his way.
   if (under > y - 0.42 && a.vy[i] > FALLS) return false;
+  // The first tick of it does not take the bow out of his hands: whoever is held goes on drawing.
+  if (a.wind[i] && a.vy[i] > -0.5) {
+    a.vy[i] = -0.6;
+    return false;
+  }
   a.cling[i] = a.wind[i] = a.hurl[i] = 0;
   a.vy[i] -= 0.6;
   const to = y + a.vy[i] / 30;
@@ -68,7 +78,7 @@ export function mayHurl(g: Game, i: number, k: number, p: PlayerState, d: number
     b = a.view,
     c = g.crowd,
     q = p.position;
-  if (a.delay[i] || spared(g, p, i) || d < 3 || d > 19 || !throws.has(b.unit[i]) || a.maimed[i] & HAND || b.flags[i] & 8 || !p.health) return false;
+  if (a.delay[i] || a.vy[i] < STARTS || spared(g, p, i) || d < 3 || d > 19 || !throws.has(b.unit[i]) || a.maimed[i] & HAND || b.flags[i] & 8 || !p.health) return false;
   const rule = rules(g),
     guard = guardOf(g, p);
   if (c.arrows[k] >= rule.ranged || s.time < guard.shot) return false;
@@ -76,6 +86,7 @@ export function mayHurl(g: Game, i: number, k: number, p: PlayerState, d: number
   c.arrows[k]++;
   guard.shot = s.time + Math.round(rule.shots * 0.7);
   a.hurl[i] = 1;
+  a.second[i] = 0;
   a.wind[i] = a.windup[i] = warned(g, 26);
   a.target[i] = p.id;
   // Where he will be, if he goes on like this. Who slides has to be led.

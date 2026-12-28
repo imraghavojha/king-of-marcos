@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { World } from '../../sim/world.ts';
-import { exactDistance } from './api.ts';
+import { exactDistance, render } from './api.ts';
 import type { Decals } from './decals.ts';
 import { dustLeftAt } from './dust.ts';
 import { BIG } from './fires.ts';
@@ -203,9 +203,14 @@ export class Flames {
     scene.add(this.halo);
   }
 
+  private readonly view = new THREE.Frustum();
+  private readonly clip = new THREE.Matrix4();
+  private readonly bound = new THREE.Sphere();
   /** Every frame, after the fires have reported their lights. */
-  update(lights: readonly LocalLight[], world: World | null, decals: Decals, eye: THREE.Vector3, time: number, instant: boolean): void {
-    if (world !== this.of) { this.of = world; this.openings = null; this.sooted.clear(); }
+  update(lights: readonly LocalLight[], world: World | null, decals: Decals, eye: THREE.Vector3, time: number, instant: boolean, camera?: THREE.PerspectiveCamera): void {
+    if (world !== this.of) { this.of = world; this.openings = null; this.supports.clear(); this.sooted.clear(); }
+    // Cache window geometry under the title. Damage is still checked at ignition.
+    if (world && !this.openings && !render.playing) this.all(world);
     if (time < this.last || !decals.count) this.sooted.clear();
     this.last = time;
     const list: { t: Tongue; far: number }[] = [], taken = new Set<number>();
@@ -255,8 +260,25 @@ export class Flames {
     if (list.length > MOST) { const worth = (e: { t: Tongue; far: number }): number => e.t.fire ** 2 / (e.far + 9); list.sort((p, q) => worth(q) - worth(p)).length = MOST; list.sort((p, q) => p.far - q.far); }
     this.farthest = list.length ? Math.sqrt(list[list.length - 1].far) : Infinity;
     // Far ones first: they are drawn over one another.
-    list.reverse().forEach(({ t }, i) => { this.place.setXYZW(i, t.x, t.y, t.z, t.seed); this.form.setXYZW(i, t.half, t.height, t.deep, t.heat); this.face.setXYZW(i, t.out[0], t.out[1], t.hole, t.lean); });
+    list.reverse();
     this.shine(list, instant);
+    // A flame beyond the picture still lights the room. Reject the draw
+    // only if both its volume and the larger dust halo are out of view.
+    if (camera && list.length && render.playing) {
+      this.view.setFromProjectionMatrix(this.clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+        camera.coordinateSystem, camera.reversedDepth);
+      let n = 0;
+      for (const entry of list) {
+        const { t } = entry;
+        this.bound.center.set(t.x, t.y, t.z);
+        const box = Math.hypot(1.45 * t.half, t.height, Math.max(0.4, 1.6 * t.deep));
+        const halo = (t.hole > 0 ? 0.9 * t.hole : 0.36 * t.height) + 3.4 * Math.SQRT2 * Math.max(t.half, 0.36 * t.height);
+        this.bound.radius = Math.max(box, halo) + 0.05;
+        if (this.view.intersectsSphere(this.bound)) list[n++] = entry;
+      }
+      list.length = n;
+    }
+    list.forEach(({ t }, i) => { this.place.setXYZW(i, t.x, t.y, t.z, t.seed); this.form.setXYZW(i, t.half, t.height, t.deep, t.heat); this.face.setXYZW(i, t.out[0], t.out[1], t.hole, t.lean); });
     if (list.length) this.place.needsUpdate = this.form.needsUpdate = this.face.needsUpdate = true;
     (this.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = (this.halo.geometry as THREE.InstancedBufferGeometry).instanceCount = list.length; this.mesh.visible = list.length > 0;
   }
@@ -283,7 +305,11 @@ export class Flames {
   }
 
   /** Whether there is dust in the picture for them to light. */
-  dusty(on: boolean): void { this.halo.visible = on && this.mesh.visible; }
+  dusty(on: boolean): boolean {
+    const before = this.halo.visible;
+    this.halo.visible = on && this.mesh.visible;
+    return before !== this.halo.visible;
+  }
 
   private all(world: World): Opening[] {
     if (this.openings) return this.openings;

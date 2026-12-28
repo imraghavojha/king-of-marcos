@@ -17,7 +17,7 @@ export class Carriage {
   /** -1 to 1: a wall on his left or right takes his pace. He does not run on in the crouch of a faster run: he comes up, and leans a hand's breadth away from it. */
   beside = 0;
   /** Radians the chest goes along when he looks over his shoulder, and 0 to 1: he runs from somebody. */
-  look = 0; flees = 0; /** 0 to 1: he runs a bend, and radians the chest turns into it before the hips. */ bent = 0; lead = 0; /** 0 to 1: he brakes from a run, see Walk. */ brake = 0;
+  look = 0; flees = 0; /** 0 to 1: he runs a bend, and radians the chest turns into it before the hips. */ bent = 0; lead = 0; /** 0 to 1: he brakes from a run, see Walk. */ brake = 0; /** The same of his hips: they stay down longer than his chest stays back. */ sits = 0;
   /** He steps up something high: how much of it, 0 to 1, and for how long already. */
   private heave = 0; private heaved = 9; /** 0 to 1: how deep he crouched when he set off. */ private knelt = 0;
   /** `up`: metres. Asked in every picture, begun once. */
@@ -30,7 +30,7 @@ export class Carriage {
   /** Metres a second he wants to go. */ asks = 0; /** Radians he falls forward to set off, and metres his hips go down with it. */ private fall = 0; private falls = 0; private sinks = 0;
   /** 0 to 1: he steps sideways or backwards behind a gun. */ levels = 0;
   /** Seconds since he left his place, and where his hips were then. */ private leaves = 9; private stood = 0;
-  forget() { this.set = false; this.levels = this.beside = this.slip = this.look = this.flees = this.sway = this.bob = this.lean = this.swing = this.swingV = this.ahead = this.drop = this.fall = this.falls = 0; }
+  forget() { this.set = false; this.sits = 0; this.levels = this.beside = this.slip = this.look = this.flees = this.sway = this.bob = this.lean = this.swing = this.swingV = this.ahead = this.drop = this.fall = this.falls = 0; }
   /** `forward`: metres per second along the way the hips face. */
   step(dt: number, pose: Pose, speed: number, forward: number, weight: number, phase: number, climbs = 0, low_ = 0, side = 0) {
     if (!this.set) { this.leaves = speed < 0.9 ? 0 : 9; this.stood = pose.root[1]; this.set = true; this.vf = forward; this.level = pose.root[1]; }
@@ -53,13 +53,13 @@ export class Carriage {
     // The men of the takes went down before they left, for a camera or out of habit. A little of it is enough to see that he gathers himself.
     this.leaves += dt; if (this.leaves < 1.1) root[1] += Math.max(0, this.stood - 0.02 - root[1]) * 0.95 * smooth(1.1, 0.6, this.leaves) * smooth(0, 0.1, this.leaves) * weight;
     // In a turn, a start or a shuffle the men of the takes went deep, for a room of five metres. Ours goes no lower than in a steady run: by a little more only where he brakes, climbs, crouches or lands.
-    { const least = HIPS - by(speed, 0.066, 0.086, 0.13) - low_ * 0.5 - 0.2 * this.brake - 0.12 * smooth(0.1, 0.3, Math.abs(climbs)) - (this.heaved < 0.6 ? 0.08 : 0), deep = least - root[1]; if (deep > 0) root[1] += deep * 0.8 * weight * (1 - low_); }
+    { const least = HIPS - by(speed, 0.066, 0.086, 0.13) - low_ * 0.5 - 0.2 * Math.max(this.brake, this.sits) - 0.12 * smooth(0.1, 0.3, Math.abs(climbs)) - (this.heaved < 0.6 ? 0.08 : 0), deep = least - root[1]; if (deep > 0) root[1] += deep * 0.8 * weight * (1 - low_); }
     // Behind a gun the head stays level: the knees take what the steps to the side do to the hips.
     /* Not when he gets up from the crouch: that is no step. */ if (this.levels > 0.01) root[1] += (this.level - root[1]) * LEVELS * this.levels * smooth(0.14, 0.07, Math.abs(this.level - root[1])) * weight;
     this.level += (root[1] - this.level) * (1 - Math.exp(-3.5 * dt)); this.bob = (clamp((root[1] - this.level) * by(speed, 0, 0, 1), -0.05, 0.05) + Math.cos((phase - RISES[1]) * Math.PI * 4) * by(speed, 0, 0, RISES[0]) * (1 - this.brake)) * weight; root[1] += this.bob - this.drop - this.sinks;
-    if (this.brake <= 0.01) this.low = this.level - by(speed, 0.004, 0.03, 0.055) - 0.015;
+    if (this.sits <= 0.01) this.low = this.level - by(speed, 0.004, 0.03, 0.055) - 0.015;
     // Braking the hips go down at once and stay down until he stands. The man of the take is in the air between two of his steps just then: that hop is taken out.
-    if (this.brake > 0.01) { root[1] += (this.low - root[1]) * 0.8 * this.brake * weight; }
+    if (this.sits > 0.01) { root[1] += (this.low - root[1]) * 0.8 * this.sits * weight; }
     // The weight goes over the foot that stands before the other one can leave the floor. `side`: -1 only the left one stands, 1 only the right one.
     this.sway += (side * mix(0.03, by(speed, 0.03, 0.01, 0), smooth(0, 1.6, speed)) - this.sway) * (1 - Math.exp(-11 * dt)); root[0] += this.sway * weight;
     // A sprint goes from leg to leg. The hips come over the shoe that carries and the trunk with them; in the air between two steps he changes sides.

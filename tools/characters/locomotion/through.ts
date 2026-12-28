@@ -7,7 +7,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import type { ChaseCamera as Chase } from '../../../src/client/core/camera.ts';
 import { direction, solidRay } from '../../../src/client/core/aim.ts';
 import { drawn } from '../../../src/client/core/leaves.ts';
-import { Gone, hides, LARGE, WITHIN } from '../../../src/client/core/near.ts';
+import { Gone, LARGE, WITHIN } from '../../../src/client/core/near.ts';
 import { settings } from '../../../src/client/core/settings.ts';
 import { readTrunks, type Trunks } from '../../../src/client/world/vegetation/trunks.ts';
 import { loadScore } from '../../../src/client/stage/missions.ts';
@@ -68,7 +68,7 @@ export function away(q: Thing, o: Vec3): number {
 type Way = number[];
 /**
  * Everybody and everything round him at one step of a kept recording, and what else the lens asks. A mission that changes afterwards, or a simulation in which he is pushed,
- * would put people where he goes: the walk would then judge the mission and not the lens. Only walls, floors and what moves with them come from the game as it is now.
+ * would put people where he goes: the walk would then judge the mission and not the lens. Walls and floors still come from the current mission. Its moving pieces must follow the same walk as the camera.
  */
 interface Round { men: number[][]; cars: Snapshot['vehicles']; notes: Note[]; friends: PlayerState[]; guide: ReturnType<typeof guideOf>; shots: SimEvent[]; shakes: number[]; he: Partial<PlayerState> }
 const COLUMNS = ['id', 'x', 'y', 'z', 'yaw', 'anim', 'phase', 'unit', 'flags', 'engine', 'pose'] as const, ASKED = ['floored', 'hooked', 'under', 'reloading', 'swimming', 'weapon'] as const;
@@ -121,7 +121,7 @@ export async function through(name: string, { Camera, from = 0, until = 1e9, kep
   settings.fov ||= 60; gait.on = true; const C = Camera ?? (await import('../../../src/client/core/camera.ts')).ChaseCamera, cam = new C(), eye = new Glass(), out: Picture[] = [], gone = new Gone<string>(); await measureShapes(); let size = 0, put: { cut: number; lens: Vec3; r: number[]; at: Vec3; hand: number[] } | null = null;
   let beat = 0, waits = 0; const due = () => ++waits >= rhythm[beat % rhythm.length], draws = () => { const n = waits; waits = 0; beat++; return n * dt; };
   const see = (world: World, he: PlayerState, at: Vec3, things: Thing[], t: number, dt: number) => {
-    const low = tallness(he), now = new Map<string, number>(); for (const q of things) now.set(q.key, gone.ask(q.key, huge(q) ? 9 : away(q, eye.p), dt, /^(soldier|person|friend)/.test(q.key) ? hides(eye.p, at, q.at, q.h) : q.key.startsWith('tree') ? hides(eye.p, at, q.at, q.h, q.r) : huge(q) ? false : before(q, eye.p, at, low)));
+    const low = tallness(he), now = new Map<string, number>(); for (const q of things) now.set(q.key, gone.ask(q.key, huge(q) ? 9 : away(q, eye.p), dt));
     const p = look(world, eye, he, at, things, now, t, (cam as unknown as { open: number }).open < 0.5); p.took = dt; const large = 1 / (Math.max(0.08, p.far) * Math.tan((eye.fov * Math.PI) / 360)); p.step = size ? Math.abs(large / size - 1) : 0; size = large; const c = cam as unknown as { round?: number; raise?: number; going?: number[] | null; back: number; cut: string }; if (put) { p.pop = p.cut - put.cut; const wrap = (a: number) => Math.abs(Math.atan2(Math.sin(a), Math.cos(a))), turn = wrap(cam.yaw - put.hand[0]), r = Math.hypot(eye.p[0] - at[0], eye.p[2] - at[2]); p.leap = Math.max(0, Math.hypot(...eye.p.map((v, i) => v - put!.lens[i] - at[i] + put!.at[i])) - turn * r - Math.abs(cam.pitch - put.hand[1]) * r); p.jerk = Math.max(wrap(eye.r[1] - put.r[1] - cam.yaw + put.hand[0]), Math.abs(eye.r[0] - put.r[0] - cam.pitch + put.hand[1])); } put = { cut: p.cut, lens: [...eye.p], r: [...eye.r], at: [...at], hand: [cam.yaw, cam.pitch] }; p.turn = Math.abs(Math.atan2(Math.sin(eye.r[1] - cam.yaw), Math.cos(eye.r[1] - cam.yaw))); p.why = `back ${c.back.toFixed(2)} round ${c.round?.toFixed(2)} raise ${c.raise?.toFixed(2)} to ${c.going?.map((v) => v.toFixed(2)).join()} ${c.cut}`; if (t >= from) out.push(p);
   };
   if (name in WAYS || name === 'course') {
@@ -132,6 +132,13 @@ export async function through(name: string, { Camera, from = 0, until = 1e9, kep
   let was: Vec3 | null = null, turned: readonly [number, number] = [0, 0], notes: readonly Note[] = [], queue: SimEvent[] = [];
   while (!player.done && player.session.tick < to) {
     const aim = player.look(), { snapshot: played, events } = player.next(), tick = player.session.tick, real = played.players[0], old = rec.way?.[tick - 1 - start], about = rec.round?.[tick - 1 - start], t = (tick - start) / 30, me: PlayerState = !old ? real : { ...real, position: old.slice(0, 3) as Vec3, velocity: old.slice(3, 6) as Vec3, stance: STANCES[old[6]], aiming: !!(old[7] & 1), vehicle: old[7] & 2 ? real.vehicle ?? -1 : null, health: 100, ...(!(old[7] & 4) && { stunt: undefined }), ...(about && { ...Object.fromEntries(ASKED.map((k) => [k, undefined])), ...about.he }) }, s = about ? then(played, about, me) : played; queue.push(...events);
+    // The next tick decides when to drop a wall or open a shutter from the player's position.
+    // A second walk driven by the old inputs can miss that trigger and leave a wall across the recorded route.
+    if (old && about) {
+      const walker = game.s.players[0];
+      walker.position = [...me.position];
+      walker.velocity = [...me.velocity];
+    }
     // The stage remembers what it has said, so it is asked from the beginning, but only now and then as long as nobody looks.
     const watched = t > from - 4; if (about) { notes = about.notes; drawn(notes); } else if (stage && (watched || tick % 6 === 0)) { try { notes = stage.read(game, s, queue).notes; } catch { notes = []; } drawn(notes); queue = []; }
     if (!watched) { was = [...me.position]; turned = [...aim]; continue; }
@@ -147,7 +154,7 @@ export async function through(name: string, { Camera, from = 0, until = 1e9, kep
   if (player.apart !== null) console.error(`plays differently from step ${player.apart}${rec.round ? ', but everybody round him is as recorded' : ''}`); return out;
 }
 /** The course of the films, with walls a lens can meet. */
-function course(): { world: World; at: Vec3; legs: typeof CRITIC } {
+export function course(): { world: World; at: Vec3; legs: typeof CRITIC } {
   const at: Vec3 = [0, 0, 0], { world } = new Walker(at), all = world.blocked!.bind(world), floor = world.groundHeight.bind(world), hit = (x: number, y: number, z: number) => all(x, y - 0.05, z, 0.005, 0.1) || floor(x, z, y + 1.2) > y;
   return { at, legs: CRITIC, world: { distance: Infinity, blocked: all, groundHeight: floor, terrainRay: () => Infinity, ray(this: { distance: number }, x: number, y: number, z: number, dx: number, dy: number, dz: number, limit: number) { this.distance = Infinity; for (let t = 0; t < limit; t += 0.06) if (hit(x + dx * t, y + dy * t, z + dz * t)) { let a = Math.max(0, t - 0.06), b = t; for (let i = 0; i < 5; i++) { const m = (a + b) / 2; if (hit(x + dx * m, y + dy * m, z + dz * m)) b = m; else a = m; } this.distance = b; return; } } } as unknown as World };
 }

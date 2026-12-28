@@ -24,9 +24,22 @@ export interface Settings {
 
 const KEY = 'kom-settings';
 const defaults: Settings = { tier: null, volume: 0.7, music: 0.7, effects: 1, voices: 1, night: false, mono: false, sensitivity: 1, aimSensitivity: 0.7, invertY: false, fov: 56, shake: 1, motionBlur: true, breathSign: false };
+const LIMITS: Record<string, [number, number]> = { sensitivity: [0.02, 10], aimSensitivity: [0.02, 10], fov: [40, 100] };
 
 function load(): Settings {
-  try { return { ...defaults, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { return { ...defaults }; }
+  try { return sound(JSON.parse(localStorage.getItem(KEY) ?? '{}')); } catch { return { ...defaults }; }
+}
+/** A volume that is not a number stops the sound, and an angle that is none the picture. Whatever is broken is as on the first day. */
+export function sound(raw: Partial<Record<keyof Settings, unknown>> | null): Settings {
+  const out: Record<string, unknown> = { ...defaults };
+  for (const [key, usual] of Object.entries(defaults)) {
+    const value = raw?.[key as keyof Settings];
+    if (key === 'tier') { if (TIERS.includes(value as TierName)) out.tier = value; }
+    else if (typeof value !== typeof usual) continue;
+    else if (typeof value !== 'number') out[key] = value;
+    else if (Number.isFinite(value)) { const [least, most] = LIMITS[key] ?? [0, 1]; out[key] = Math.min(most, Math.max(least, value)); }
+  }
+  return out as unknown as Settings;
 }
 
 export const settings = load();

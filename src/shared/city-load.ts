@@ -17,6 +17,8 @@ export const PANEL_BYTES = 52;
 // Optional V1 extension. Header words 9 and 10 hold offset and count.
 // Each row holds tile panel index, surface/flags, centre, half sizes and yaw.
 export const FURNITURE_WORDS = 9;
+/** Flags beside the surface: 256 the panel itself is furniture, these two a stair rail and its bars. A rail keeps its tilt in the upper half of the word. */
+export const RAIL = 512, OPEN = 1024, RAIL_TILT = 20000;
 
 export const INDEX_PATH = `${CITY_ROOT}/index.json`;
 export const tilePath = (tile: string) => `${CITY_ROOT}/tiles/${tile}.bin`;
@@ -83,10 +85,53 @@ export function loadCityTile(data: ArrayBufferLike): CityTile {
       const w = fixtureAt / 4 + j * FURNITURE_WORDS, panel = owners[u32[w]], flags = u32[w + 1];
       if (!panel) throw new Error('Invalid furniture owner');
       if (flags & 256) { panel.furnishing = true; continue; }
-      const surface = SURFACES[flags], center: Vec3 = [f32[w+2], f32[w+3], f32[w+4]], half: Vec3 = [f32[w+5], f32[w+6], f32[w+7]], yaw = f32[w+8];
+      const rail = (flags & RAIL) !== 0, surface = SURFACES[flags & 255], center: Vec3 = [f32[w+2], f32[w+3], f32[w+4]], half: Vec3 = [f32[w+5], f32[w+6], f32[w+7]], yaw = f32[w+8];
       if (!surface || !center.every(Number.isFinite) || !half.every(v => Number.isFinite(v) && v > 0) || !Number.isFinite(yaw)) throw new Error('Invalid furniture hull');
-      (panel.furniture ??= []).push({ surface, center, half, yaw });
+      (panel.furniture ??= []).push({ surface, center, half, yaw, ...(rail && { rail, pitch: (flags >> 16) / RAIL_TILT, ...(flags & OPEN && { open: true }) }) });
     }
+  }
+  // The recreation centre's packed treadmills are single 1.10 m high
+  // blocks. Match the belt and grips in landmark-rec/gear/gymMill.py.
+  // Keep the console and handles attached to the destructible deck.
+  const gym = buildings.find(b => b.name === 'Student Recreation Center (SRC)');
+  if (gym) for (const p of gym.panels) {
+    const [w, h, d] = p.half;
+    if (p.kind !== 'partition' || p.build !== 'metalSheet' || p.furniture ||
+        Math.abs(w - 0.425) > 0.001 || Math.abs(h - 0.55) > 0.001 || Math.abs(d - 0.95) > 0.001) continue;
+    const { yaw, surface, center: [x, y, z] } = p, cs = Math.cos(yaw), sn = Math.sin(yaw);
+    const at = (u: number, up: number, v: number): Vec3 => [x + u * cs + v * sn, y - h + up, z - u * sn + v * cs];
+    p.center = at(0, 0.088, 0);
+    p.half = [w, 0.088, d];
+    p.furniture = [{ surface, yaw, center: at(0, 1.2, -0.72), half: [0.43, 0.14, 0.11] }];
+    for (const side of [-1, 1]) {
+      p.furniture.push({ surface, yaw, center: at(side * 0.39, 0.66, -0.61), half: [0.045, 0.53, 0.1] });
+      p.furniture.push({ surface, yaw, center: at(side * 0.385, 1, -0.37), half: [0.03, 0.04, 0.31] });
+    }
+  }
+  // Arba's kitchen_run packs only the 2.10 × 0.62 × 0.92 m base, inset
+  // by dress.py. A soldier could climb onto it through the wall cupboards.
+  // Keep the slot over the range open and attach the upper to the same floor.
+  for (const b of buildings) if (/^Arba Building [1-4]$/.test(b.name ?? '')) {
+    for (const p of b.panels) if (p.kind === 'floor' && p.furniture) {
+      for (const { half: [w, h, d], center: [x, y, z], yaw, surface } of p.furniture) {
+        if (surface !== 'wood' || Math.abs(w - 1.015) > 0.001 || Math.abs(h - 0.435) > 0.001 || Math.abs(d - 0.275) > 0.001) continue;
+        // Packed yaw gives the axis but can face either way. Use the inset
+        // along that axis, inside the face of the microwave on either side.
+        p.furniture.push({ surface, center: [x, y + 1.35, z], half: [w, 0.4, 0.09], yaw });
+      }
+    }
+  }
+  // The packed strip-tapo kit repeats the pedestal as its own child. Replace that
+  // duplicate with the oak slab (model.py, Court and vinyl booths). Keep its owner
+  // so each quarter falls with its own foot, for prediction and simulation alike.
+  const hall = buildings.find(b => b.id === 1965);
+  if (hall) for (const p of hall.panels.slice(8, 12)) {
+    const foot = p.furniture?.[0];
+    if (!p.furnishing || !foot || foot.half[0] >= 0.23 || foot.half[2] >= 0.32) continue;
+    const [x, y, z] = p.center;
+    foot.center = [x, y - p.half[1] + 0.77, z];
+    foot.half = [0.68, 0.045, 0.646];
+    foot.yaw = p.yaw;
   }
   return { buildings, extra: u8.subarray(extraOffset, extraOffset + extraBytes) };
 }

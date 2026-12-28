@@ -1,3 +1,5 @@
+import type { LightSlot } from './light-cycle.ts';
+import { CascadeCore } from './cascade-core.ts';
 import * as THREE from 'three/webgpu';
 import { Pass, pixelNoise, target, type Gpu } from './gpu.ts';
 import { PLAIN, type Quality } from './quality.ts';
@@ -6,7 +8,7 @@ import { environment } from './uniforms.ts';
 
 const { Fn, If, Loop, uniform, renderGroup, screenCoordinate, texture, textureLoad, vec2, vec3, vec4, float, int, ivec2, mix, smoothstep } = tsl;
 
-export const Layer = { dynamic: 0, fixed: 1, shadowOnly: 2 } as const;
+export const Layer = { dynamic: 0, fixed: 1, shadowOnly: 2, settled: 3 } as const;
 
 /** Shadow and height maps both look along one axis at the scene and keep a copy of what never moves. */
 const REACH = 900;
@@ -29,6 +31,7 @@ export function casterPass(renderer: THREE.WebGPURenderer): { begin(scene: THREE
 }
 
 class Slice {
+  readonly core = new CascadeCore();
   readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, REACH * 2);
   /** Light space centre, half width, texel size. */
   readonly region: Node = uniform(new THREE.Vector4(0, 0, 1, 1)).setGroup(renderGroup);
@@ -112,7 +115,7 @@ export class Shadows {
     }
   }
 
-  update(eye: THREE.Vector3, forward: THREE.Vector3): void {
+  update(eye: THREE.Vector3, forward: THREE.Vector3, slot?: LightSlot): void {
     const { renderer } = this.gpu, light = environment.sunDirection.value as THREE.Vector3;
     // Half a tenth of a degree is not worth redrawing the city for.
     if (this.direction.distanceToSquared(light) > 3e-6) {
@@ -143,11 +146,13 @@ export class Shadows {
         slice.camera.matrixWorld.copy(slice.camera.matrix);
         slice.camera.matrixWorldInverse.copy(slice.camera.matrixWorld).invert();
       }
-      const due = lost || (this.count + index) % slice.every === 0;
+      const inner = index ? this.slices[index - 1].region.value as THREE.Vector4 : null;
+      const scheduled = slot && index >= 2 ? slot.cascade === index : (this.count + index) % slice.every === 0;
+      const due = lost || scheduled || (inner && slice.core.uncovered(inner));
       // One big redraw per frame, unless the old map would be wrong.
       if (slice.stale && (lost || redrawn === 0)) {
         slice.stale = false; redrawn++;
-        slice.camera.layers.mask = 1 << Layer.fixed;
+        slice.camera.layers.mask = 1 << Layer.fixed | 1 << Layer.settled;
         this.draw(this.still, index, slice, true, 'Shadows, still');
       } else if (!due) return;
       if (this.copy) {
@@ -160,7 +165,12 @@ export class Shadows {
         renderer.copyTextureToTexture(this.still.depthTexture!, this.depth, layer, layer.min);
       }
       slice.camera.layers.mask = 1 << Layer.dynamic | 1 << Layer.shadowOnly;
+      if (inner) {
+        slice.core.set(inner, region.w, slice.every, this.turn);
+        slice.camera.userData.sunCore = slice.core;
+      }
       this.draw(this.map, index, slice, false, 'Shadows, moving');
+      slice.camera.userData.sunCore = null;
     });
     restore();
   }

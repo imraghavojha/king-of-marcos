@@ -48,7 +48,7 @@ export class Core {
   }
 
   /** One command. Numbers only, so nothing is allocated. */
-  say(op: number, a = 0, b = 0, c = 0, d = 0, e = 0, f = 0, g = 0, h = 0, i = 0, j = 0, k = 0, l = 0, m = 0, n = 0, o = 0, p = 0, q = 0) {
+  say(op: number, a = 0, b = 0, c = 0, d = 0, e = 0, f = 0, g = 0, h = 0, i = 0, j = 0, k = 0, l = 0, m = 0, n = 0, o = 0, p = 0, q = 0, focus = 0) {
     const { head, ring } = this;
     let at = 0, t = ring;
     if (head) {
@@ -57,7 +57,7 @@ export class Core {
       if (next === Atomics.load(head, 1)) { this.lost = true; return; }
       at = this.write * SIZE; this.write = next;
     }
-    t[at] = op; t[at + 1] = a; t[at + 2] = b; t[at + 3] = c; t[at + 4] = d; t[at + 5] = e; t[at + 6] = f; t[at + 7] = g; t[at + 8] = h; t[at + 9] = i; t[at + 10] = j; t[at + 11] = k; t[at + 12] = l; t[at + 13] = m; t[at + 14] = n; t[at + 15] = o; t[at + 16] = p; t[at + 17] = q; t[at + 18] = t[at + 19] = 0;
+    t[at] = op; t[at + 1] = a; t[at + 2] = b; t[at + 3] = c; t[at + 4] = d; t[at + 5] = e; t[at + 6] = f; t[at + 7] = g; t[at + 8] = h; t[at + 9] = i; t[at + 10] = j; t[at + 11] = k; t[at + 12] = l; t[at + 13] = m; t[at + 14] = n; t[at + 15] = o; t[at + 16] = p; t[at + 17] = q; t[at + 18] = focus; t[at + 19] = 0;
     if (!head) for (let s = 0; s < SIZE; s++) this.later.push(t[s]);
   }
   /** Everything said since the last time becomes true at once. */

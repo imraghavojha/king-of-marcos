@@ -3,12 +3,13 @@ import type { TierName } from '../../../shared/types.ts';
 import type { AssetStore } from '../../core/context.ts';
 import { nits, surface, surfaceNoise } from '../../render/api.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
-import { GRAINED, LAYERS, UV_SCALE } from './mesh.ts';
+import { GRAINED, LAYERS, layerOf, PAINTED, UV_SCALE, WALL_HEIGHT } from './mesh.ts';
 import { loadArray } from '../texture-array.ts';
-import { lived, peel } from './paint.ts';
+import { lived } from './paint.ts';
+import { across, ceilings, floors, inside } from './decks.ts';
 import { roofing } from './roof.ts';
 
-const { Discard, Fn, If, attribute, cameraPosition, cameraViewMatrix, dFdx, dFdy, float, floor, fract, int, ivec2, max, min, mix, normalGeometry, normalWorldGeometry, positionGeometry, positionLocal, positionWorld, screenCoordinate, select, smoothstep, step, texture, textureLoad, uniform, uniformArray, varying, vec2, vec3, vec4 } = tsl;
+const { Discard, Fn, If, renderGroup, attribute, cameraPosition, cameraViewMatrix, dFdx, dFdy, float, floor, fract, int, ivec2, max, min, mix, normalGeometry, normalWorldGeometry, positionGeometry, positionLocal, positionWorld, screenCoordinate, select, smoothstep, step, texture, textureLoad, uniform, uniformArray, varying, vec2, vec3, vec4 } = tsl;
 
 /** Must match MEAN in tools/city/buildings/textures.py. */
 const MEAN = 0.35;
@@ -94,13 +95,12 @@ export interface Materials {
   night: { value: number };
 }
 
-/** Walls that people live between: rolled paint on board. */
-const PAINTED = LAYERS.map((l, i) => (l.name === 'drywall' || l.name === 'plaster' ? i : -1)).filter((i) => i >= 0);
-
 /** Flat roofs: sheets of felt with gravel on them. */
 const ROOF = LAYERS.findIndex((l) => l.name === 'membrane'), GRAVEL = LAYERS.findIndex((l) => l.name === 'gravelRoof');
 
-const WORN = LAYERS.findIndex((l) => l.name === 'concreteWorn');
+const STUCCO = layerOf('stucco'), PAINT = layerOf('paint');
+const TILE = layerOf('ceilingTile'), PILE = layerOf('carpet'), FABRIC = layerOf('canvas');
+const WORN = LAYERS.findIndex((l) => l.name === 'concreteWorn'), CAST = LAYERS.findIndex((l) => l.name === 'concrete');
 
 /** Turns a normal from texture space to view space, using how the texture lies on the surface. */
 export const bend = Fn(([tilt, at]: Node[]) => {
@@ -114,7 +114,10 @@ export const bend = Fn(([tilt, at]: Node[]) => {
 
 export async function createMaterials(assets: AssetStore, tier: TierName, renderer: THREE.WebGPURenderer): Promise<Materials> {
   const [mapA, mapB] = await loadArrays(assets, tier, renderer), states = new States(), signs = new SignSheet(), night: Node = uniform(0);
-  const metres = uniformArray(LAYERS.map((l) => l.metres)), metals = uniformArray(LAYERS.map((l) => (l as { metal?: number }).metal ?? 0));
+  // Wall layers are common to every chunk. Keep one copy per render
+  // group instead of uploading both tables with each object's uniforms.
+  const metres = uniformArray(LAYERS.map((l) => l.metres)).setGroup(renderGroup);
+  const metals = uniformArray(LAYERS.map((l) => (l as { metal?: number }).metal ?? 0)).setGroup(renderGroup);
 
   // Shared vertex work. slot.x is the building, slot.y the level of detail: 0 near, 1 mid, 2 far, 3 always shown.
   const slot = floor(attribute('slot', 'vec2').mul(65535).add(0.5)), id = int(slot.x);
@@ -133,6 +136,11 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
     const keep = select(vLevel.lessThan(0.5), h.lessThan(vState.r), select(vLevel.lessThan(1.5), h.greaterThanEqual(vState.r).and(h.lessThan(vState.g)), h.greaterThanEqual(vState.g)));
     Discard(keep.not().and(vLevel.lessThan(2.5)));
   };
+  /** Lamps right at the lens go away. Pressed against the wall of the dressing room in Mission 8 it stood between the bulbs of the mirrors: half the picture was white, cut open by the near plane. Only for houses in `BULBS` of index.ts, see there. */
+  const clear = () => {
+    const h = fract(fract(screenCoordinate.x.mul(0.06711056).add(screenCoordinate.y.mul(0.00583715))).mul(52.9829189)).mul(0.98).add(0.01);
+    Discard(vInfo.z.greaterThan(0.05).and(smoothstep(0.75, 1.3, positionWorld.sub(cameraPosition).length()).lessThan(h)));
+  };
 
   const makeSolid = (fading: boolean, loose = false, own = false) => {
     if (own) return paint(false, true, { tint: vTint, layer: vLayer, info: vInfo, metre: vMetre, coord: vCoord, metal: vMetal, state: vec4(1, 1, 0, 0) }, true);
@@ -148,12 +156,15 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
     return paint(fading, false, { tint: vTint, layer: vLayer, info: vInfo, metre: vMetre, coord: vCoord, metal: vMetal, state: vState });
   };
   const paint = (fading: boolean, loose: boolean, { tint: vTint, layer: vLayer, info: vInfo, metre: vMetre, coord: vCoord, metal: vMetal, state: vState }: Record<string, Node>, own = false) => {
-    const m = new THREE.MeshStandardNodeMaterial(), depth = int(vLayer.add(0.5));
-    const a = texture(mapA, vCoord).depth(depth), b = texture(mapB, vCoord).depth(depth), painted = PAINTED.map((i) => vLayer.sub(i).abs().lessThan(0.5)).reduce((p, q) => p.or(q));
-    // What lies on a flat roof here: x gravel, y water. Found with the colour, used by the roughness and the slope.
+    // The packed drywall scan loses its relief at a few steps. Use the finer-grained plaster scan
+    // at board scale, including its filtered normals, instead of drawing close-up bumps separately.
+    const m = new THREE.MeshStandardNodeMaterial(), board = vLayer.equal(PAINTED[0]), painted = board.or(vLayer.equal(PAINTED[1]));
+    const depth = int(select(board, STUCCO, vLayer.add(0.5)));
+    const a = texture(mapA, vCoord).depth(depth), b = texture(mapB, vCoord).depth(depth);
+    // What lies on a flat roof here: x gravel, y water, z 1 on the smooth floors of a car park. Found with the colour, used by the roughness and the slope.
     const roof = tsl.property('vec4', 'kmRoof') as Node, slopeX = tsl.property('vec2', 'kmRoofX') as Node, slopeY = tsl.property('vec2', 'kmRoofY') as Node, stone = (map: THREE.Texture): Node => texture(map, vMetre.div(LAYERS[GRAVEL].metres)).depth(int(GRAVEL)).grad(slopeX.div(LAYERS[GRAVEL].metres), slopeY.div(LAYERS[GRAVEL].metres));
     m.colorNode = Fn(() => {
-      if (fading) dissolve();
+      if (fading) { dissolve(); clear(); }
       roof.assign(vec4(0)); slopeX.assign(dFdx(vMetre)); slopeY.assign(dFdy(vMetre));
       const p = own ? positionGeometry : positionWorld, wall = (own ? normalGeometry : normalWorldGeometry).y.abs().oneMinus().smoothstep(0.35, 0.8).toConst();
       // Floors and ceilings lie across the height: read like walls, every stain on them is a stripe from one end of the house to the other.
@@ -162,17 +173,47 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
       // The picture of worn concrete has a few pale patches in it. On a floor or a ceiling they come back every three metres, all alike.
       const pale = a.rgb.dot(vec3(0.3, 0.55, 0.15)).div(MEAN).max(1).toConst(), even = select(vLayer.sub(WORN).abs().lessThan(0.5), mix(1, pale.reciprocal(), 0.8), 1);
       const color = a.rgb.mul(even).mul(vTint).div(MEAN).mul(broad.r.sub(0.5).mul(0.16).add(1)).toVar();
-      // Water: streaks run down from edges, splashes rise from the ground, and low spots in the material hold the dirt.
-      const streak = surfaceNoise(vec2(p.x.add(p.z).mul(1.7), p.y.mul(0.09))).a.toConst(), dirt = vInfo.y;
-      const run = smoothstep(0.52, 0.9, streak.mul(0.75).add(broad.g.mul(0.35))).mul(wall).mul(0.55);
-      const splash = smoothstep(0.85, 0, vMetre.y.sub(fine.g.mul(0.5))).mul(wall).mul(loose ? 0 : 0.8);
-      const settled = wall.oneMinus().mul(facing.greaterThan(-0.5).select(1, 0.25)).mul(broad.b.mul(0.7).add(fine.r.mul(0.3))).mul(0.45);
-      const grime = run.add(splash).add(settled).mul(dirt).mul(a.a.oneMinus().mul(0.6).add(0.7)).clamp(0, 0.85);
-      color.mulAssign(mix(vec3(1), vec3(0.52, 0.47, 0.4), grime));
-      if (!loose) If(painted.and(wall.greaterThan(0.5)).and(positionWorld.sub(cameraPosition).length().lessThan(16)), () => { color.mulAssign(lived(p.x.add(p.z), vMetre.y)); });
+      const weather = () => {
+        // Water: streaks run down from edges, splashes rise from the ground, and low spots in the material hold the dirt.
+        const streak = surfaceNoise(vec2(p.x.add(p.z).mul(1.7), p.y.mul(0.09))).a.toConst(), dirt = vInfo.y;
+        const run = smoothstep(0.52, 0.9, streak.mul(0.75).add(broad.g.mul(0.35))).mul(wall).mul(0.55);
+        const splash = smoothstep(0.85, 0, vMetre.y.sub(fine.g.mul(0.5))).mul(wall).mul(loose ? 0 : 0.8);
+        const settled = wall.oneMinus().mul(facing.greaterThan(-0.5).select(1, 0.25)).mul(broad.b.mul(0.7).add(fine.r.mul(0.3))).mul(0.45);
+        const grime = run.add(splash).add(settled).mul(dirt).mul(a.a.oneMinus().mul(0.6).add(0.7)).clamp(0, 0.85);
+        color.mulAssign(mix(vec3(1), vec3(0.52, 0.47, 0.4), grime));
+      };
+      // Rail and acoustic board differ in roughness even when flat light hides the relief.
+      // Use that channel for the recess around the rail. It already has filtered mip levels.
+      const rough = b.b.toConst();
+      if (!loose || own) If(depth.equal(TILE), () => {
+        const cell = floor(vCoord.mul(2)).toConst();
+        const tone = fract(fract(cell.dot(vec2(0.06711056, 0.00583715))).mul(52.9829189));
+        color.mulAssign(rough.sub(0.95).mul(1.1).add(0.93).add(tone.mul(0.14)));
+      }).ElseIf(depth.equal(PILE).or(depth.equal(FABRIC)), () => {
+        // A change of nap shows at the distance where individual threads no longer do.
+        const nap = broad.g.sub(0.5).mul(0.26).add(fine.g.sub(0.5).mul(0.21));
+        color.mulAssign(a.g.div(MEAN).sub(1).mul(0.65).add(nap).add(1).sub(vInfo.y.mul(0.08)).clamp(0.62, 1.4));
+      }).Else(weather);
+      else weather();
+      if (!loose) If(painted.and(wall.greaterThan(0.5)).and(positionWorld.sub(cameraPosition).length().lessThan(16)), () => {
+        // Change the pattern between floors without collapsing a diagonal wall onto a single column of noise.
+        const up = select(vLevel.lessThan(0.5), vInfo.w.mul(WALL_HEIGHT), vMetre.y).toConst();
+        const width = slopeX.y.abs().add(slopeY.y.abs()).mul(0.5).clamp(0.003, 0.06);
+        const tooth = select(board, a.g.div(MEAN).sub(1).mul(0.85).add(1).clamp(0.82, 1.18), 1);
+        const wear = lived(vMetre.x.add(p.y.sub(up)), up, width, broad, fine).mul(tooth);
+        color.mulAssign(mix(vec3(1), wear, smoothstep(16, 11, positionWorld.sub(cameraPosition).length())));
+      });
       if (!loose && tier !== 'low') If(vLayer.sub(ROOF).abs().lessThan(0.5).and(facing.greaterThan(0.9)).and(positionWorld.sub(cameraPosition).length().lessThan(80)), () => {
         const near = smoothstep(80, 45, positionWorld.sub(cameraPosition).length()).toConst(), laid = roofing(vMetre, stone(mapA), slopeX.abs().add(slopeY.abs()).length(), a.a).toConst();
         color.assign(mix(color, laid.rgb, near)); roof.assign(vec4(laid.a.fract().mul(1.02).min(1), laid.a.floor().div(100), 0, 0).mul(near));
+      });
+      if ((!loose || own) && tier !== 'low') If(vLayer.sub(WORN).abs().lessThan(0.5).and(facing.abs().greaterThan(0.9)).or(vLayer.sub(CAST).abs().lessThan(0.5).and(facing.lessThan(-0.9))), () => {
+        const at = across(p).toConst();
+        If(inside(at), () => {
+          const wide = slopeX.abs().add(slopeY.abs()).length().max(0.002).toConst(), grain = a.rgb.dot(vec3(0.3, 0.55, 0.15)).div(MEAN).toConst(), laid = vec4(0, 0, 0, 0).toVar();
+          If(facing.lessThan(0), () => { laid.assign(vec4(ceilings(at, wide, grain), 0)); }).Else(() => { laid.assign(floors(at, p.y, wide, grain)); });
+          color.assign(laid.rgb); roof.assign(vec4(0, laid.a, 1, 0));
+        });
       });
       color.assign(mix(color, color.mul(0.09).add(0.004), smoothstep(vState.a.oneMinus().sub(0.25), vState.a.oneMinus().add(0.25), broad.r.mul(0.6).add(fine.b.mul(0.4))).mul(step(0.01, vState.a))));
       return color.clamp(0.015, 0.85);
@@ -180,10 +221,11 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
     m.roughnessNode = mix(b.b, mix(float(0.93), 0.05, roof.y), roof.x.max(roof.y).greaterThan(0).select(1, 0)); m.metalnessNode = vMetal.mul(0.85);
     m.aoNode = b.a.mul(vInfo.x);
     m.normalNode = Fn(() => {
-      const tilt = b.rg.mul(2).sub(1).mul(1.15).toVar(), near = smoothstep(3, 1.2, positionWorld.sub(cameraPosition).length()).toConst();
-      if (!loose && tier !== 'low') If(painted.and(near.greaterThan(0)), () => { tilt.addAssign(peel(vMetre).mul(0.17).mul(near)); });
+      // The paint layer is enamel on casings, sashes, skirting and rails.
+      // Keep its colour and satin finish, with just a trace of brush grain.
+      const tilt = b.rg.mul(2).sub(1).mul(select(depth.equal(PAINT), 0.1, 1.15)).toVar();
       if (!loose && tier !== 'low') If(roof.x.greaterThan(0.02), () => { tilt.assign(mix(tilt, stone(mapB).rg.mul(2).sub(1).mul(1.5), roof.x)); });
-      tilt.mulAssign(roof.y.oneMinus());
+      tilt.mulAssign(roof.y.oneMinus().mul(roof.z.mul(-0.88).add(1)));
       return bend(tilt, vMetre);
     })();
     m.emissiveNode = nits(vTint, vInfo.z.mul(mix(500, 3200, night)).mul(step(0.05, vState.b)));
@@ -205,6 +247,9 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
     const u = mix(vMetre.x.sub(128), vMetre.x.sub(64), sized), v = mix(vMetre.y.sub(128).add(0.75), vMetre.y.sub(64), sized);
     const halfW = mix(0.55, vTint.r.mul(3), sized), tall = mix(1.5, vTint.g.mul(4), sized), middle = vTint.b.mul(6).sub(3).mul(sized), low = vInfo.z.mul(3).mul(sized);
     const dist = positionWorld.sub(cameraPosition).length();
+    // Diffuse runs before roughness and emission. Trace the room once per
+    // fragment and keep its glow and window dirt for those later stages.
+    const windowLight = tsl.property('vec4', 'kmWindowLight') as Node;
     const picture = () => {
       const n = normalWorldGeometry.normalize().toConst(), right = vec3(0, 1, 0).cross(n).normalize().toConst(), view = positionWorld.sub(cameraPosition).normalize().toConst();
       const d = vec3(view.dot(right), view.y, view.dot(n).negate().max(0.02)).toConst(), safe = select(d.abs().lessThan(1e-4), vec3(1e-4), d).toConst(), o = vec3(u, v, 0).toConst(), store = shop.greaterThan(0.5);
@@ -249,14 +294,15 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
         Discard(select(wide.greaterThan(0.42), h.greaterThan(0.15), line.lessThan(float(0.5).sub(max(0.035, wide.mul(0.55))))));
       });
       const p = picture(), pane = mix(p.inside, p.front.mul(0.8), p.covered).toConst();
-      return mix(mix(pane, vec3(0.34, 0.31, 0.26), grime()), vTint, max(sign, wire)).clamp(0.012, 0.85);
+      windowLight.assign(vec4(mix(p.glow, p.front.mul(0.42), p.covered), grime()));
+      return mix(mix(pane, vec3(0.34, 0.31, 0.26), windowLight.w), vTint, max(sign, wire)).clamp(0.012, 0.85);
     })();
     m.emissiveNode = Fn(() => {
-      const p = picture(), warm = mix(vec3(1, 0.72, 0.43), vec3(0.88, 0.94, 1), max(step(0.86, other), shop.mul(step(0.5, other))));
-      const room = mix(p.glow, p.front.mul(0.42), p.covered).mul(warm).mul(lit).mul(mix(mix(150, 1100, shop), mix(34, 42, shop), night)).mul(grime().oneMinus());
+      const warm = mix(vec3(1, 0.72, 0.43), vec3(0.88, 0.94, 1), max(step(0.86, other), shop.mul(step(0.5, other))));
+      const room = windowLight.rgb.mul(warm).mul(lit).mul(mix(mix(150, 1100, shop), mix(34, 42, shop), night)).mul(windowLight.w.oneMinus());
       return mix(room, vTint.mul(mix(60, 150, night)).mul(step(0.05, vState.b)).mul(step(0.5, vInfo.z)), sign).mul(wire.oneMinus());
     })();
-    m.roughnessNode = mix(mix(float(0.05), 0.5, grime()), 0.55, max(sign, wire)); m.metalnessNode = wire.mul(0.6);
+    m.roughnessNode = mix(mix(float(0.05), 0.5, windowLight.w), 0.55, max(sign, wire)); m.metalnessNode = wire.mul(0.6);
     // Every sheet hangs a little differently, so neighbouring panes catch different pieces of the sky.
     m.normalNode = Fn(() => {
       const n = normalWorldGeometry.normalize().toConst(), side = vec3(0, 1, 0).cross(n), own = fract(vec2(middle.mul(3.7).add(seed.mul(19.7)), seed.mul(57.3).add(low.mul(5.1)))).sub(0.5).mul(0.026), ripple = surfaceNoise(vec2(u.mul(0.22).add(seed), v.mul(0.16))).rg.sub(0.5).mul(mix(0.012, 0.004, shop));

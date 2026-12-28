@@ -69,12 +69,12 @@ test('the door on nine: with the bar, and ten goes on sleeping', built, async ()
   assert.equal(t.act(), 'down');
   // His last round, and then he comes along.
   const seen = ['guard/pane', 'guard/book'], from = g.s.time;
-  assert.equal(g.s.objective!.goal, 'His last round');
+  assert.equal(g.s.objective!.goal, 'Walk his last round');
   assert.ok(t.until(() => seen.every(has), 80), t.heard.filter((h) => h.startsWith('guard')).join());
   assert.ok(t.until(() => t.n['guard/follows'] !== undefined, 12));
   assert.ok(g.s.time - from < 30 * 55, 'he does not stand at the glass until he gives up: ' + (g.s.time - from) / 30);
   t.wait(0.1);
-  assert.equal(g.s.objective!.goal, 'The red floor');
+  assert.equal(g.s.objective!.goal, 'Reach the red floor');
 });
 
 test('his last round: two do it for him, at two places, and he is ready much sooner', built, async () => {
@@ -585,4 +585,37 @@ test('outside, and nobody ever looks round: it falls all the same, and no empty 
   }
   assert.equal(t.act(), 'look');
   assert.equal(v.route, undefined, 'nobody drives it any more');
+});
+
+test('the van reaches the carts with a fourth player still inside: keep the exit open until everyone is safe', built, async () => {
+  const t = await later('drive', [104, -35.4, 150], 4), { g, n } = t;
+  const last = g.s.players[3];
+  n['drive/pass'] = n['drive/home'] = g.s.time;
+  t.put(last, spot(3, -1.2, 2));
+  t.calm(6);
+  assert.equal(t.act(), 'out', 'the fourth player still needs a way out');
+  assert.ok(!t.has('film/down') && n['fell/6'] === undefined);
+  t.put(last, [...areas.van.center]);
+  assert.ok(t.until(() => t.act() === 'look', 3), t.act());
+  t.calm(17);
+  assert.ok(n['fell/6'] !== undefined, 'the tower comes down after the last player clears it');
+  assert.ok(t.has('complete'), 'the mission ends');
+});
+
+test('the night guard follows the litter out of the ward even when three friends wait behind him', built, async () => {
+  const t = await later('last', spot(3, -5.5, 2.4), 4), { g } = t;
+  assert.ok(t.until(() => t.has('ward/empty'), 3));
+  const guard = g.s.people.find((h) => h.id === 'guard')!, carrier = g.s.players[3];
+  guard.position = spot(3, -4.8, 2.4);
+  g.runtime.act({ person: 'guard', mode: 'follow' });
+  t.put(carrier, spot(3, -1.2, 2.4));
+  g.runtime.act({ person: 'last', mode: 'carry', player: carrier.id });
+  assert.equal(carrier.carrying, 'last');
+  for (let i = 0; i < 135; i++) {
+    const before = [...guard.position] as Vec3;
+    t.put(carrier, spot(3, -1.2 + 0.06 * i, 2.4));
+    t.step();
+    assert.ok(flat(before, guard.position) < 0.16, 'he must walk, even when the crew separates');
+  }
+  assert.ok(flat(carrier.position, guard.position) < 2.5, 'the guard stayed in the ward');
 });

@@ -35,6 +35,7 @@ test('every number is a number, and every normal is one long', () => each((_, { 
   if (o.index.some((i) => i >= n)) return 'index out of range';
   for (let i = 0; i < n; i++) if (Math.abs(Math.hypot(o.normal[i * 3], o.normal[i * 3 + 1], o.normal[i * 3 + 2]) - 1) > 1e-3) return 'normal ' + i;
 }));
+test('nothing shines like a colour written where the strength belongs: 400 is a small flame', () => each((_, { out: o }) => { let most = 0; for (let i = 2; i < o.finish.length; i += 4) most = Math.max(most, o.finish[i]); return most > 1000 && `it shines ${most} times its colour`; }));
 test('drawn twice it is the same', () => each((n, m) => { const again = new Make(); (things[n] as Thing).draw(again); return JSON.stringify(again.out) !== JSON.stringify(m.out) && 'differs'; }));
 /** Not things but what is written on one: lit figures and the print on a belt. They have one colour and many parts. */
 const WRITTEN = new Set<ThingName>(['treadMarks', 'treadFigures', 'treadFiguresDone']);

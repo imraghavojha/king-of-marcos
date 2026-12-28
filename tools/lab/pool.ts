@@ -20,17 +20,24 @@ export async function pool<Job, Out>(file: string, jobs: readonly Job[], extra: 
     await Promise.all(Array.from({ length: Math.min(lanes, jobs.length) }, () => new Promise<void>((resolve, reject) => {
       const node = [process.execPath, ...NODE, file, '--worker', extra], [command, args] = heavy && existsSync(script) ? [script, node] : ['nice', ['-n', '5', ...node]];
       const child = spawn(command, args, { stdio: ['ignore', 'inherit', 'inherit', 'ipc'], detached: true });
+      let ready = false;
       let now: { job: Job; i: number } | undefined;
       const next = () => { now = left.shift(); if (now) child.send({ job: now.job }); else child.disconnect(); };
       children.add(child);
       child.on('message', (m: { ready?: true; out?: Out; error?: string }) => {
         if (m.error !== undefined) { reject(new Error(`${JSON.stringify(now?.job)}: ${m.error}`)); return; }
-        if (!m.ready) { done.set(now!.i, m.out!); for (; done.has(told); told++) { tell(jobs[told], done.get(told)!); done.delete(told); } }
+        if (m.ready) ready = true;
+        else { done.set(now!.i, m.out!); for (; done.has(told); told++) { tell(jobs[told], done.get(told)!); done.delete(told); } }
         next();
       });
       child.on('error', reject);
       // Not `close`: it never comes once the channel has been closed from this side.
-      child.on('exit', (code) => { children.delete(child); if (now || code) reject(new Error(`the process for ${JSON.stringify(now?.job)} ended with code ${code}`)); else resolve(); });
+      child.on('exit', (code) => {
+        children.delete(child);
+        if (!ready) reject(new Error(`lab worker exited before ready (code ${code})`));
+        else if (now || code) reject(new Error(`the process for ${JSON.stringify(now?.job)} ended with code ${code}`));
+        else resolve();
+      });
     })));
   } finally { children.forEach(stop); process.off('SIGINT', quit); process.off('SIGTERM', quit); }
 }

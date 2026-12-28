@@ -1,3 +1,4 @@
+import { fetchFile } from './fetch-file.ts';
 import { MANIFEST_URL, sha256, type Manifest } from './install-manifest.ts';
 
 // The page's own files, saved for offline play. tools/pack/sw.js reads what this writes.
@@ -32,11 +33,10 @@ export async function saveShell(manifest: Manifest): Promise<void> {
   const missing = manifest.shell.filter((f) => !have.has(f.path));
   await Promise.all(Array.from({ length: 6 }, async () => {
     for (let f = missing.pop(); f; f = missing.pop()) {
-      const response = await fetch(f.path, { cache: 'no-store', signal: AbortSignal.timeout(20_000) });
-      if (!response.ok) throw new Error(`${f.path} answered ${response.status}`);
-      const body = await response.arrayBuffer();
+      const { body, headers } = await fetchFile(f.path, async response => ({
+        body: await response.arrayBuffer(), headers: new Headers(response.headers),
+      }), { fresh: true });
       if (await sha256(body) !== f.hash) throw new Error(`${f.path} is from another version`);
-      const headers = new Headers(response.headers);
       headers.delete('content-encoding'); headers.delete('content-length');
       await cache.put(f.path, new Response(body, { headers }));
     }

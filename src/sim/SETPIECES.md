@@ -121,6 +121,10 @@ With `on`, an edge or line is given in the metres of that piece and moves with i
 
 `climbs: 0.9` on an edge: after so many seconds he pulls himself up unasked. Use it on every edge that only catches somebody during a big moment. Whoever hangs sees a wall, and in the tower some players hung there for fifteen seconds while half the house went down behind them.
 
+`up: 17.5` instead: he comes up unasked so many seconds after the piece of the edge has started, and nobody can before. For a fall in which everybody hangs until the jerk is over. `holds: true`, on an edge or a climbing line: he neither lets go nor jumps off. `apart: true`, on an edge, a climbing line or a sweep: each of the four has a place or a lane of his own, half a metre or more from the next. Use it on everything that catches all four at once, or they end inside each other.
+
+A sweep can end at a hold: `next: 'west'` names an edge or a climbing line, and he is on it where the sweep has left him along it. `foot: true`: he goes there on his own feet, bent low, and is not tossed about. A climbing line with `speed: 0` is a place to hold on to; its last point only says how high the hand finds something. Mission 6 has all of them (`catch`, `grabs`, `rail`).
+
 ## Ground that tips
 
 Up to 12° people walk normally. From there they lose their footing, and from 25° they slide: 4 to 8 m/s, steering, with any weapon. Walking uphill barely holds at 35°, sprinting climbs. Over 60° it is a wall. Soldiers go down between 15 and 18° and slide off. Things in `loose` go at 17° unless you give them `grip`, stop at blocks, and knock people over. Nobody loses the ground under a piece that sinks slower than 16 m/s. Jumping off, he keeps its speed.
@@ -144,6 +148,17 @@ Whatever stands on a piece is carried and turned with it. It rolls along the slo
 ## Soldiers
 
 They ride and stumble at every `crack` and `hit` of 0.3 or more. When it tips, two in three slide and fall, and every third holds on until about 24°. On a slab in the air nobody walks off the edge: they stand there and fight, and marksmen shoot from slab to slab. They find no way from one slab to the next.
+
+### Everybody knows that it comes down
+
+`src/shared/blow.ts` works out from the keys and cues of the pieces what comes down, where, in how many ticks, how large and how hard: `blows(course, tick)`. No mission writes anything for it, nothing of it is sent, and it is the same on every machine. Its moments come from `hit` and `break` cues with an energy of 0.3 or more, and from a piece that stops dead. So give the blow its cue in the moment in which it is seen to strike.
+
+By itself (`src/sim/heed.ts`, and `src/client/stage/shock.ts` for neighbours and friends): whoever stands under it runs aside, one in four too late. Further off they look up, and some point. The blow kills at most six, throws over whoever is next to it and staggers the others. Two seconds later they are back at what they did. Whoever has a player within 7 m goes on fighting, unless it comes down on him.
+
+- `unmoved: ['choir']`: this group knows the play and does nothing of all that.
+- `letsGo: ['choir']`: the scene holds this group in a pose until the first warning near it. From then on they run, fall and hold on, and do not kneel down again.
+- `{ dread: 'heed' | 'breaks' | 'hold' | 'over', at, reach?, groups?, to?, holds? }`: a scene that lasts longer than three seconds, in the mission's own time. `at`, `to` and `holds` may lie on a piece: `{ on: 'room', at: [1, 0, 2] }`. From the first word until `over` nothing else leads these men (`src/sim/dread.ts`).
+- `{ blow: at, in: 2, radius: 3, force: 0.8 }`: something that is no piece, such as water or a wall of the town. `kind: 'wave'` with `far` and `speed` runs out along the ground.
 
 ## Part of a real building
 
@@ -173,7 +188,19 @@ Look back for 3 to 4 seconds, no longer, and with the town in the picture. Then 
 
 `cues: [{ t, what, at?, energy? }]` on a piece: `creak` (warning, dust trickles), `crack`, `hit`, and `break`, after which the piece is gone and becomes rubble. Each sends the event `heave` for dust, sound and shaking. `dust` sets the dust apart from the force: indoors 0 to 0.3, or nobody sees the men slide.
 
-`fronts: [{ t, at, far, speed, high, push }]` on a piece: a wall of dust that starts at `at` in second `t`, when the piece strikes. `at` is in metres from the pivot as the piece lies then, and has to be on the ground: if the pivot has gone down 3.4 m, write `[0, 3.4, 0]`. It runs out `far` metres, first with `speed` (default 10 m/s), at its end with a third of it. It is `high` metres high (4). Whoever it reaches sees nothing for a second and a half, and it shoves him `push` metres (1.5, less further out, 0 for none), soldiers too. It harms nobody, turns no view, pushes nobody over an edge, and stops at walls. A yard of 18 x 16 m: `{ far: 14, speed: 9, high: 5, push: 2.15 }`, which moves a player 1.5 to 2 m there. One metre is only wind. Outside: `{ far: 25, speed: 11, high: 4, push: 1.8 }`. Both can be tried: `?mission=yard-gust-court` and `?mission=yard-gust-lot`.
+`fronts: [{ t, at, far, speed, high, push }]` on a piece: a wall of dust that starts at `at` in second `t`, when the piece strikes. `at` is in metres from the pivot as the piece lies then, and has to be on the ground: if the pivot has gone down 3.4 m, write `[0, 3.4, 0]`. It runs out `far` metres, first with `speed` (default 10 m/s), at its end with a third of it. It is `high` metres high (4). Whoever it reaches sees nothing for a second and a half, and it shoves him `push` metres (1.5, less further out, 0 for none), soldiers too. It harms nobody, turns no view, pushes nobody over an edge, and stops at walls. A yard of 18 x 16 m: `{ far: 14, speed: 9, high: 5, push: 2.15 }`, which moves a player 1.5 to 2 m there. One metre is only wind. Outside: `{ far: 25, speed: 11, high: 4, push: 1.8 }`. Both can be tried: `?mission=yard-gust-court` and `?mission=yard-gust-lot`. `tongues: true` is for a house one sees from forty metres or more: the edge is torn into low tongues with high heads between them, one of them comes to whoever looks, the foot is brown, and it hangs longer. Only for the eye, so with `push: 0`.
+
+`blows: [{ t, a, b, out, force? }]` on a piece: dust that is pressed out of a gap along the line from `a` to `b` in second `t`, towards `out` (x and z of the piece). Fast, flat, gone in two seconds. Between two decks as one strikes the other: it is what shows from far away that it is storeys that fall.
+
+**A house that falls has to be understood first** (`ruin` in `content/missions/11-last-mile/garage.ts`). Not one lump but the floors one by one, each in two halves that fold in the middle, over pillars that go over in a row. Start when he stands and has had it before him for a moment (`when`, with `atMost`, and a step before it that only turns him). A crack and a sag for half a second without any dust in front, the roof breaks, then storey after storey from the top in three to four seconds with `blows` between them, and the climbing cloud (`fronts`) only when the last one is down.
+
+### Where it lands
+
+A piece of 4 m or more with a `hit` or `break` cue of 0.5 or more breaks across at one to three places where it comes to lie, by itself (`src/client/stage/landing.ts`). Blocks fall out of the breaks first, then dust, half a second later crumbs. Only the picture: feet and bullets meet the whole piece, so its parts sink 35 cm at most. At a jolt on the way nothing breaks, and vehicles never do.
+
+- `whole: true`: it does not break. For a piece with torn ends of its own, or a thing that is made of several pieces already.
+- `stands: true`, with `from`: its blocks, `loose` and `swings` are drawn before it starts, so they do not appear out of nothing. They are not solid until then.
+- `light: true`, with `from`: its panels break into boards, laths and plaster and not into concrete.
 
 ## Rhythm, from what works in the tower
 

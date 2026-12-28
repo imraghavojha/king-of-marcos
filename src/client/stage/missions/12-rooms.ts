@@ -489,7 +489,7 @@ export function layout(): Item[] {
   for (const z of [31, 23, 15, 7, -1, -9, -17]) { for (const d of [-1.25, 0.1, 1.3]) { put(7, d ? 'row' : 'rowB', -9.6, z + d, HALF, { up: 1.225 }); if (z !== -17) put(7, 'row', 7.4, z + d, HALF, { up: 1.225 }); } }
   line(7, ['row', 'rowB', 'row'], -12.64, -20, -12.64, 13.6, 1.06, HALF); line(7, ['row', 'rowB', 'row'], -12.64, 18, -12.64, 25, 1.06, HALF); line(7, ['row', 'rowB', 'row'], 9.62, -11.6, 9.62, 14, 1.06, HALF); line(7, ['row', 'rowB', 'row'], 9.62, 18, 9.62, 25, 1.06, HALF); for (const z of [-14, -4, 6, 21]) wall(7, 'W', -12.88, z, 1.5, 'tally', COAL); for (const z of [-6, 4, 22]) wall(7, 'E', 9.88, z, 1.5, 'tally', COAL);
   for (let k = 0; k < 7; k++) for (const x of [-4.8, -2, 0.8, 3.6]) { const z = 8 + k * 3.4; put(7, 'desk', x, z, 0.02 * w(k + x)); put(7, 'stool', x + 0.06 * w(k), z + 0.62, 0); if ((k * 4 + x) % 3 !== 0) put(7, 'copy', x - 0.04, z, 0, { up: 0.736 }); else put(7, 'pageStack', x - 0.1, z, 0.1, { up: 0.736 }); }
-  for (const [x, z, a] of COPY_DESKS) put(7, 'pulpit', x, z, a);
+  for (const [x, z, a] of COPY_DESKS.values()) put(7, 'pulpit', x, z, a);
   for (const [x, z] of [[-8.6, 33.8], [-7.8, 34.1], [8.6, 33.9]]) put(7, 'barrel', x, z); put(7, 'sacks', 7.2, 34); put(7, 'crate', -11.6, 34.2, 0.2); put(7, 'crate', -10.8, 34.2, -0.1); wall(7, 'S', 34.87, -7, 1.6, 'letters'); wall(7, 'S', 34.87, 5, 1.6, 'rota');
   // Outside that room: paper that still waits, and what is going to be bound.
   line(7, ['bundles', 'bundles', 'crate'], -22.9, -31, -22.9, -13, 1.15, HALF); line(7, ['bundles', 'crate', 'bundles'], -17.2, 4, -17.2, 12.4, 1.2, HALF); line(7, ['crate', 'bundles', 'sacks'], -22.8, 15.6, -22.8, 40, 1.2, HALF); line(7, ['shelfStands'], -13.36, -29.2, -13.36, -21.2, 2.7, HALF); for (const [x, z] of [[-17, -8], [-17, -3], [-17, 2], [-20.4, 20], [-20.4, 26]]) put(7, 'pageRack', x, z, HALF); put(7, 'shelfDown', -14.5, 23.9, 0.05); put(7, 'heap', -15.6, 25); put(7, 'tangle', -15, 29.4, 0.4); put(7, 'boards', -14.4, 32.6, HALF); wall(7, 'E', -13.12, -8, 1.5, 'practice', COAL); wall(7, 'E', -13.12, 6, 1.6, 'letters');
@@ -514,7 +514,12 @@ export function layout(): Item[] {
   return list;
 }
 /** Under the candles of those who still write (COPYISTS in places.ts), 0.8 m in front of each. The other four have none: a beam falls on one, and past the rest people run. */
-const COPY_DESKS: [number, number, number][] = [[-5.9, -30, 2.6], [6.3, -30.7, -1.4]].map(([x, z, a]) => { const b = a - HOUSE.yaw; return [x - Math.sin(b) * 0.8, z - Math.cos(b) * 0.8, b]; });
+export const COPY_DESKS = new Map<number, [number, number, number]>(
+  [[2, -5.9, -30, 2.6], [5, 6.3, -30.7, -1.4]].map(([i, x, z, a]) => {
+    const b = a - HOUSE.yaw;
+    return [i, [x - Math.sin(b) * 0.8, z - Math.cos(b) * 0.8, b]];
+  }),
+);
 
 /** Where the draught from the doors goes round in a corner: floor, middle, how wide, how many. Between two gusts they lie still. */
 export const EDDIES: [number, number, number, number, number][] = [[1, 9.4, -37.4, 0.7, 4], [1, -19.8, 18.4, 0.8, 5], [2, -9.6, 16.4, 0.8, 5], [2, 12.6, 18.4, 0.9, 5], [2, 8.6, -45, 0.6, 3], [3, -20.6, -21.6, 0.8, 5], [3, 9.8, 47.6, 0.8, 4], [4, -13, -22.6, 0.8, 5], [4, 10, 46.2, 0.8, 5], [6, 0, -42.6, 0.9, 6], [6, 2.4, 20, 0.8, 5], [6, 9, 30, 0.9, 5], [7, -16.6, 12, 0.8, 5], [7, 16, 32, 0.9, 5]];
@@ -539,7 +544,7 @@ export const matrixOf = (o: Item, m = new T.Matrix4()): T.Matrix4 => m.compose(p
 export const shows = (at: Vec3, far: number, eye: Vec3): boolean => Math.abs(at[1] - eye[1] + 1.35) < 3.4 && (at[0] - eye[0]) ** 2 + (at[2] - eye[2]) ** 2 < far * far;
 
 interface Batch { mesh: T.InstancedMesh; far: number; items: { at: Vec3; matrix: T.Matrix4; tint: T.Color }[] }
-class Rooms {
+export class Rooms {
   readonly root = new T.Group();
   readonly batches: Batch[] = [];
   readonly loose: T.InstancedMesh;
@@ -552,6 +557,8 @@ class Rooms {
       const items = by.get(k); if (!items) continue;
       // Never more than one floor and its stairs at a time.
       const mesh = this.mesh('rooms/' + k, shapeOf(k), items.length); mesh.setColorAt(0, items[0].tint);
+      mesh.instanceMatrix.setUsage(T.StaticDrawUsage);
+      mesh.frustumCulled = true;
       this.batches.push({ mesh, far: farOf(k), items });
     }
     const m = new Make(); leaf(m, 1, [0, 0, 0], 0, 0.02); this.loose = this.mesh('rooms/loose', m.bake(), EDDIES.reduce((n, e) => n + e[4], 0));
@@ -567,7 +574,11 @@ class Rooms {
       seen.copy(eye); const near = ctx.tier === 'low' ? 0.72 : 1;
       for (const { mesh, far, items } of this.batches) {
         let n = 0; for (const o of items) if (shows(o.at, far * near, at)) { mesh.setMatrixAt(n, o.matrix); mesh.setColorAt(n++, o.tint); }
-        mesh.count = n; mesh.visible = n > 0; if (n) { mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor!.needsUpdate = true; }
+        mesh.count = n; mesh.visible = n > 0;
+        if (n) {
+          mesh.computeBoundingSphere();
+          mesh.instanceMatrix.needsUpdate = mesh.instanceColor!.needsUpdate = true;
+        }
       }
     }
     // The papers in the draught move in every frame, but only the few that one can see.
@@ -579,8 +590,9 @@ class Rooms {
 const scratch = new T.Matrix4();
 let made: Rooms | undefined;
 if (typeof document !== 'undefined') {
-  // Before the title card opens: the shapes are drawn and the one new shader is ready.
-  made = new Rooms(); const m = made.batches[0].mesh.clone(); m.count = 1; m.visible = true; m.setMatrixAt(0, new T.Matrix4()); render.prepare(m);
+  // Each batch brings its own vertex buffers, even when two use the same shader.
+  made = new Rooms();
+  render.prepare(made.root);
 }
 
 /**

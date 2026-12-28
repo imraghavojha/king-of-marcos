@@ -31,6 +31,7 @@ export class Turns {
   /** Takes the lines out of what has just happened and gives back what is said now. `now` in seconds of the world, so nothing passes while it stands still. */
   pass(events: readonly SimEvent[], now: number, mission: string, acts: ReadonlySet<string>): SimEvent[] {
     const out: SimEvent[] = [], picture = PICTURES[mission.slice(0, 2)];
+    const leading = (l: Line) => mission === '01-quiet-hours' && l.speaker === 'mate' && l.must;
     let before = false;
     for (const e of events) {
       if (e.type !== 'line') {
@@ -40,8 +41,11 @@ export class Turns {
         out.push(e);
         continue;
       }
+      // A direction belongs to the corner where it was called. Do not
+      // replay the first half of a phone call after passing the corner.
       const last = this.last.get(e.id);
       if ((last && now - last.at < (e.must ? AGAIN : last.pause)) || this.waiting.some((w) => w.line.id === e.id)) continue;
+      if (leading(e)) this.waiting.length = 0;
       // Given in one breath with the line before it: the mission means them as talk, and an answer may come later than a remark.
       this.waiting.push({ line: e, from: now, until: now + (e.must ? MUST : shouted(e.id) ? SHOUT : before ? ANSWER : MOMENT) });
       before = true;
@@ -50,6 +54,11 @@ export class Turns {
     // Each time the first of them: what somebody needs, then whoever shouts, then the others as they came.
     const may = now < this.quiet ? this.waiting.filter((w) => w.line.must) : this.waiting, find = (yes: (l: Line) => boolean | undefined) => may.find((w) => yes(w.line));
     const cut = now >= this.begun + BEGUN && !this.loud ? find((l) => shouted(l.id)) : undefined, next = now >= this.free ? find((l) => l.must) ?? find((l) => shouted(l.id)) ?? may[0] : cut;
+    if (next && leading(next.line)) {
+      if (now - this.begun < ANSWER / 2) return out;
+      this.quiet = now + ANSWER / 2;
+      this.waiting = [next];
+    }
     if (next) { this.waiting.splice(this.waiting.indexOf(next), 1); this.last.set(next.line.id, { at: now, pause: 2 * (this.last.get(next.line.id)?.pause ?? AGAIN / 2) }); this.begun = now; this.free = now + takes(next.line.id); this.loud = shouted(next.line.id); out.push(next.line); }
     return out;
   }

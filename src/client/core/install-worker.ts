@@ -1,3 +1,4 @@
+import { RETRY_MS } from './fetch-file.ts';
 import { sha256, shardUrl, type ShardEntry } from './install-manifest.ts';
 import { openStore, type PackStore } from './install-store.ts';
 
@@ -15,7 +16,7 @@ export type FromInstaller =
   | { type: 'failed'; id: number; reason: InstallProblem; needed: number };
 export type InstallProblem = 'offline' | 'disk-full' | 'outdated' | 'damaged' | 'storage';
 
-const PARALLEL = 4, TRIES = 6, STALL_MS = 20_000;
+const PARALLEL = 4, STALL_MS = 20_000;
 /**
  * On two cores the whole game at full speed takes every thread there is, and it began in the very second of Start: twenty pictures a second for the first quarter of a minute.
  * Calm shards wait until the first pictures are through and then come at so many bytes a millisecond, the whole game in about four minutes.
@@ -157,7 +158,7 @@ async function fill(job: Job, writer: Awaited<ReturnType<PackStore['writer']>>, 
       job.got = before;
       // After a bad copy, ask past any cache on the way that may hold it.
       const response = await fetch(shardUrl(shard.id) + (again ? `?again=${Date.now()}` : ''), { cache: 'no-store', signal: stop.signal, headers: before ? { Range: `bytes=${before}-` } : {} });
-      if (response.status === 404) throw new Failure('outdated');
+      if (response.status === 404 && tries === RETRY_MS.length) throw new Failure('outdated');
       if (!response.ok || !response.body) throw new Error(`Status ${response.status}`);
       if (before && response.status !== 206) await writer.restart();
       const reader = response.body.getReader();
@@ -180,7 +181,7 @@ async function fill(job: Job, writer: Awaited<ReturnType<PackStore['writer']>>, 
     } finally { clearTimeout(timer); }
     if (writer.size >= shard.size) return;
     tries = writer.size > before ? 1 : tries + 1;
-    if (tries >= TRIES) throw new Failure('offline');
-    await new Promise((r) => setTimeout(r, Math.min(8000, 300 * 2 ** tries) * (0.75 + Math.random() * 0.5)));
+    if (tries > RETRY_MS.length) throw new Failure('offline');
+    await new Promise((r) => setTimeout(r, RETRY_MS[tries - 1]));
   }
 }

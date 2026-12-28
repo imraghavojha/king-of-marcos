@@ -31,8 +31,8 @@ export function quiet(c: C) {
 export const more = {
   // In front of the gun, see way.ts.
   dare: say('aadin', 'They’ve stopped. Why have they stopped? Oh no. They want to watch.'),
-  follow: say('student', 'It goes round, so you go round! Stay in front of it!'),
-  aside: say('mohit', 'His arm’s down. To the side. The SIDE!'),
+  follow: say('student', 'Move with the barrel. Stay ahead of it!'),
+  aside: say('mohit', 'Arm’s down! Get clear!'),
   flag: say('aadin', 'They’re lying down. Every time that flag goes up, they lie down.'),
   // Why the next fight is worse than it had to be: one of them, at most.
   steel: say('student', 'That’s my steel they’re wearing. The forge is still running!'),
@@ -104,6 +104,15 @@ export function voice(c: C) {
     n['looter/shots'] = shots;
   }
   if (sight(c)) { s.acts.crew.spoke = c.tick - 60; return; }
+  // Call from the open edge, even if nobody has turned towards the
+  // load yet. Waiting for the hook scene can leave twelve silent seconds.
+  if (c.id === 'site' && (!c.big || c.big === 'hook') && never(c, 'voice/step') &&
+      (c.big === 'hook' || c.inside('boarding')) && quiet(c)) {
+    mark(c, 'voice/step');
+    c.act(lines.step);
+    spoken(c, lines.step);
+    return;
+  }
   // The moments speak for themselves (crane.ts, bench.ts). Only what comes after the talk is said from here.
   if ((c.big && c.big !== 'over' && c.big !== 'end') || !quiet(c)) return;
   // He is about to look up: whoever speaks may finish, but nobody begins, or his shout is lost.
@@ -114,7 +123,7 @@ export function voice(c: C) {
 
 /** What somebody is told who has not got any further for a while. Only what is still to be done, and never into a sentence. */
 export function idle(c: C): Action[] {
-  const line = c.id === 'site' ? lines.idleSite : c.id === 'forge' ? (c.used('chain') ? null : lines.idleForge) : c.id === 'store' ? (stored(c) ? lines.idleStore : null)
+  const line = c.id === 'site' ? (c.inside('boarding') ? null : lines.idleSite) : c.id === 'forge' ? (c.used('chain') ? null : lines.idleForge) : c.id === 'store' ? (stored(c) ? lines.idleStore : null)
     : c.id === 'gun' ? (!turning(c) || !apart(c) ? null : c.prop('hoist')?.active ? (waiting(c) ? lines.idleGun : lines.jam) : null) : c.id === 'learned' ? lines.idleRoad : null;
   if (!line || !quiet(c) || (c.big && c.big !== 'over')) return [];
   spoken(c, line);

@@ -2,10 +2,10 @@ import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surface } from '../render/api.ts';
 import { tsl, type Node } from '../render/tsl.ts';
-import { GONE, LIVE } from './material.ts';
+import { GONE, LIVE, readRows } from './material.ts';
 import type { Pool } from './pool.ts';
 
-const { uniform, Fn, If, Discard, attribute, cross, dot, float, ivec2, mix, normalLocal, positionGeometry, positionPrevious, smoothstep, textureLoad, uv, varying, vec3, vec4 } = tsl;
+const { uniform, Fn, If, Discard, attribute, cross, dot, float, mix, normalLocal, positionGeometry, positionPrevious, smoothstep, uv, varying, vec3, vec4 } = tsl;
 
 function shaft(): THREE.BufferGeometry {
   const parts: [THREE.BufferGeometry, number][] = [[new THREE.CylinderGeometry(0.0055, 0.0055, 0.62, 5).translate(0, 0.29, 0), 0x6a4a2e], [new THREE.BoxGeometry(0.044, 0.12, 0.002).translate(0, 0.53, 0), 0x9d917a], [new THREE.BoxGeometry(0.002, 0.12, 0.044).translate(0, 0.53, 0), 0x57231d]];
@@ -22,10 +22,11 @@ class Riders {
     this.at = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4); this.way = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4); g.setAttribute('spot', this.at); g.setAttribute('way', this.way); g.instanceCount = 0;
     const m = new THREE.MeshStandardNodeMaterial({ vertexColors: kind === 'arrow', side: THREE.DoubleSide, roughness: 0.85 }), spot: Node = attribute('spot', 'vec4'), way: Node = attribute('way', 'vec4'), row = spot.w.round().toInt(), part = way.w.floor().toInt();
     const seed: Node = varying(spot.x.mul(91.7).add(spot.z.mul(37.1)).add(spot.y.mul(17.3)), 'kmHole');
+    const read = readRows(pool.texture, pool.buffer);
     const node = Fn((builder: Node) => {
       const n = way.xyz.normalize().toConst(), side = cross(n, n.y.abs().greaterThan(0.9).select(vec3(1, 0, 0), vec3(0, 1, 0))).normalize().toConst(), up = cross(side, n).toConst(), size = way.w.fract().toConst();
       const p = positionGeometry.toConst(), local = kind === 'hole' ? spot.xyz.add(side.mul(p.x).add(up.mul(p.y)).mul(size)).add(n.mul(0.004)) : spot.xyz.add(side.mul(p.x)).add(n.mul(p.y)).add(up.mul(p.z));
-      const q = vec4(local, 1).toConst(), base = live ? part.mul(LIVE.stride).add(LIVE.parts).toConst() : float(5).toInt(), at = (k: number): Node => textureLoad(pool.texture, ivec2(base.add(k), row));
+      const q = vec4(local, 1).toConst(), base = live ? part.mul(LIVE.stride).add(LIVE.parts).toConst() : float(5).toInt(), at = (k: number): Node => read(base.add(k), row);
       const a = at(0).toConst(), b = at(1).toConst(), c = at(2).toConst(), out = vec3(dot(a, q), dot(b, q), dot(c, q)).toVar();
       if (live) { If(at(6).x.greaterThanEqual(GONE), () => { out.assign(vec3(0, -9999, 0)); }); if (builder.needsPreviousData?.()) positionPrevious.assign(vec3(dot(at(3), q), dot(at(4), q), dot(at(5), q))); }
       If(away.equal(spot.w.round()), () => { out.assign(vec3(0, -9999, 0)); });

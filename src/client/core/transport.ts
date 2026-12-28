@@ -1,7 +1,8 @@
+import type { Campaign } from '../../../content/missions/campaign.ts';
 import { encodeInput, MAX_INPUT_FRAMES, PROTOCOL, SnapshotDecoder, type StatePacket, type TimedInput } from '../../shared/codec.ts';
 import type { CharacterId, InputFrame, PlayerId, PlayerState, SessionConfig, SimEvent, Snapshot, Transport, VehicleState } from '../../shared/types.ts';
-import { Playout } from './net-playout.ts';
-import { CLOSE_REFUSED, normalizeCode, type Hello, type Refusal, type RosterEntry, type ServerText, type Welcome } from './net-protocol.ts';
+import { Playout, type Carries, type Floor } from './net-playout.ts';
+import { CLOSE_REFUSED, normalizeCode, type Hello, type Lobby, type LobbyAction, type Refusal, type RosterEntry, type ServerText, type Welcome } from './net-protocol.ts';
 
 /** Solo play: the simulation runs in a worker on this machine. */
 export function localTransport(config: SessionConfig): Transport {
@@ -33,6 +34,12 @@ export class NetError extends Error {
 }
 
 export interface ConnectOptions {
+  lobby?: boolean;
+  syncStart?: boolean;
+  continueGame?: boolean;
+  /** This computer keeps the campaign of all of them, and could not. */
+  onUnsaved?(): void;
+  onLobby?(state: Lobby, send: (action: LobbyAction) => void): void;
   /** `wss://host/ws`. Defaults to the server this page came from. */
   url?: string;
   /** Leave out to open a new room. */
@@ -42,6 +49,8 @@ export interface ConnectOptions {
   mission?: string;
   difficulty?: 'easy' | 'regular' | 'hard';
   habits?: number[];
+  /** What earlier missions decided. Only whoever opens a room is asked. */
+  campaign?: Campaign;
   /** Of the installed game. The server refuses another build than its own, because the two would not agree on where a wall is. */
   build?: string;
   /** From lastRoom(), to come back as the same player after a reload. */
@@ -51,6 +60,8 @@ export interface ConnectOptions {
 export interface NetTransport extends Transport {
   readonly code: string;
   readonly mission: string;
+  /** What earlier missions decided, as the room remembers it. */
+  readonly campaign: Campaign | undefined;
   readonly seed: number;
   readonly status: NetStatus;
   readonly roster: RosterEntry[];
@@ -61,6 +72,10 @@ export interface NetTransport extends Transport {
   /** The newest packet as it came. `self` belongs to it, and so must the ground he is predicted on. */
   readonly newest: StatePacket | null;
   readonly stats: { bytesDown: number; packets: number; bytesUp: number; delayTicks: number; viewTick: number };
+  /** What carries the others along, see Mirror.carries. */
+  carries: Carries | null;
+  /** The ground they fall to, see Mirror.floor. */
+  floor: Floor | null;
   /** Where the picture stands between the last two snapshots, 0 to 1. */
   blend(now?: number): number;
   onStatus(listener: (status: NetStatus, reason?: Refusal | 'unreachable') => void): void;
@@ -72,13 +87,25 @@ export interface NetTransport extends Transport {
   onStart(listener: (start: { mission: string; seed: number; broken: Record<number, number[]> }) => void): void;
   /** This player may choose the next mission: the first of those who are there now. The server sees it the same way. */
   readonly leads: boolean;
+  /** The game is the host's, and his line is gone. */
+  readonly hostAway: boolean;
+  readonly completed: boolean;
+  /** What the mission that is over has decided. */
+  readonly decided: Campaign | undefined;
   startMission(id: string): void;
+  /** Whoever leads has chosen, and the room builds this mission. onStart follows when it is there. */
+  onBuilding(listener: (mission: string) => void): void;
+  /** He has skipped the last scene. Once all have, the room does not wait for the rest of the mission. */
+  skipped(): void;
+  /** Returns true if the room is holding the start for its crew. */
+  loaded(mission: string): boolean;
   /** Optional. Call at the top of each frame for the smoothest pacing. A timer does it otherwise. */
   pump(now?: number): void;
 }
 
 const ROOM_KEY = 'kom-room';
-const GIVE_UP_MS = 115_000, SILENCE_MS = 5_000, SEND_EVERY_MS = 1000 / 30;
+// The persisted ticket is refreshed every five seconds. Leave that margin for a full two-minute return.
+const GIVE_UP_MS = 125_000, SILENCE_MS = 5_000, SEND_EVERY_MS = 1000 / 30;
 
 /** The room this browser was last in, if the server may still be holding the player's place. */
 export function lastRoom(): { url: string; code: string; token: string } | null {
@@ -86,6 +113,16 @@ export function lastRoom(): { url: string; code: string; token: string } | null 
     const saved = JSON.parse(localStorage.getItem(ROOM_KEY) ?? 'null');
     return saved && Date.now() - saved.at < GIVE_UP_MS ? saved : null;
   } catch { return null; }
+}
+/**
+ * His ticket for a place in this very room, however old it is. Only the room knows whether it still keeps the place: a page that takes two minutes to open on a
+ * slow machine used to throw its ticket away, came as a stranger, and its own empty place made the room full. Without a place he comes in like anybody else.
+ */
+export function ticketFor(code: string | undefined, url: string): string | undefined {
+  try {
+    const saved = JSON.parse(localStorage.getItem(ROOM_KEY) ?? 'null');
+    return saved && saved.code === code && saved.url === url && typeof saved.token === 'string' && saved.token ? saved.token : undefined;
+  } catch { return undefined; }
 }
 const remember = (room: object | null) => { try { if (room) localStorage.setItem(ROOM_KEY, JSON.stringify({ ...room, at: Date.now() })); else localStorage.removeItem(ROOM_KEY); } catch { /* Private window, or not a browser. */ } };
 
@@ -115,6 +152,7 @@ class NetClient implements NetTransport {
   latencyMs = 0;
   code = '';
   mission = '';
+  campaign: Campaign | undefined;
   seed = 0;
   status: NetStatus = 'reconnecting';
   roster: RosterEntry[] = [];
@@ -128,12 +166,17 @@ class NetClient implements NetTransport {
   private socket: WebSocket | null = null;
   private decoder: SnapshotDecoder | null = null;
   private playout = new Playout(0);
+  get carries() { return this.playout.carries; }
+  set carries(to: Carries | null) { this.playout.carries = to; }
+  get floor() { return this.playout.floor; }
+  set floor(to: Floor | null) { this.playout.floor = to; }
   /** Inputs that have not gone out yet. */
   private frames: TimedInput[] = [];
   private echo: { stamp: number; at: number } | null = null;
   private heardAt = 0;
   private sentAt = 0;
   private notedAt = 0;
+  private inLobby = false;
   private lostAt = 0;
   private tries = 0;
   private counts = { bytesDown: 0, packets: 0, bytesUp: 0 };
@@ -170,11 +213,36 @@ class NetClient implements NetTransport {
   }
   onSnapshot(listener: (s: Snapshot) => void) { this.snapshotListener = listener; }
   onEvents(listener: (e: SimEvent[]) => void) { this.eventListener = listener; }
-  onStatus(listener: (s: NetStatus, r?: Refusal | 'unreachable') => void) { this.statusListener = listener; }
+  private closedReason?: Refusal | 'unreachable';
+  onStatus(listener: (s: NetStatus, r?: Refusal | 'unreachable') => void) {
+    this.statusListener = listener;
+    if (this.closedReason) listener('closed', this.closedReason);
+  }
   onRoster(listener: (r: RosterEntry[]) => void) { this.rosterListener = listener; listener(this.roster); }
   onStart(listener: (s: { mission: string; seed: number; broken: Record<number, number[]> }) => void) { this.startListener = listener; if (this.started) listener(this.started); }
-  get leads() { return this.playerId === this.roster.find((r) => r.connected)?.id; }
+  completed = false;
+  decided: Campaign | undefined;
+  private hostId?: PlayerId;
+  get leads() { return this.playerId === (this.hostId ?? this.roster.find((r) => r.connected)?.id); }
+  get hostAway() { return this.hostId !== undefined && !this.roster.find((r) => r.id === this.hostId)?.connected; }
   startMission(id: string) { this.text({ t: 'mission', id }); }
+  private buildingListener?: (mission: string) => void;
+  onBuilding(listener: (mission: string) => void) { this.buildingListener = listener; }
+  private told = -1;
+  skipped() {
+    // Said once for each welcome: after a cut line the room has forgotten it.
+    if (!this.decoder || this.told === this.decoder.epoch) return;
+    this.told = this.decoder.epoch;
+    this.text({ t: 'skipped' });
+  }
+  private loading = false;
+  private loadedMission?: string;
+  loaded(mission: string) {
+    if (mission !== this.mission) return false;
+    this.loadedMission = mission;
+    if (this.loading && this.decoder) this.text({ t: 'loaded', epoch: this.decoder.epoch });
+    return this.loading;
+  }
 
   close() {
     this.text({ t: 'leave' });
@@ -185,7 +253,10 @@ class NetClient implements NetTransport {
   pump(now = performance.now()) {
     if (this.status === 'closed') return;
     if (this.status === 'connected' && now - this.heardAt > SILENCE_MS) { this.lost(); return; }
-    if (!this.decoder) return;
+    if (!this.decoder) {
+      if (this.token && this.socket?.readyState === WebSocket.OPEN && now - this.notedAt > 5000) this.note(now);
+      return;
+    }
     // The two minutes in which a place is kept begin when the page is closed, not when he came in.
     if (now - this.notedAt > 5000) this.note(now);
     for (const { snapshot, events } of this.playout.advance(now)) {
@@ -203,6 +274,7 @@ class NetClient implements NetTransport {
   private keep(events: SimEvent[]) {
     if (!this.started) return;
     for (const e of events) {
+      if (e.type === 'mission' && e.phase === 'complete') this.completed = true;
       if (e.type === 'walls') { this.started.broken[e.building] = [...(this.started.broken[e.building] ?? []).filter((p) => !e.back.includes(p)), ...e.gone]; continue; }
       if (e.type !== 'panelBreak' && e.type !== 'collapse') continue;
       const list = (this.started.broken[e.building] ??= []);
@@ -212,8 +284,8 @@ class NetClient implements NetTransport {
 
   private open() {
     const hello: Hello = {
-      t: 'hello', protocol: PROTOCOL, build: this.options.build, action: this.token ? 'resume' : this.code ? 'join' : 'create', code: this.code || undefined,
-      token: this.token || undefined, name: this.options.name, character: this.options.character, mission: this.options.mission, difficulty: this.options.difficulty, habits: this.options.habits,
+      t: 'hello', syncStart: this.options.syncStart, lobby: this.options.lobby, continueGame: this.options.continueGame, protocol: PROTOCOL, build: this.options.build, action: this.token ? 'resume' : this.code ? 'join' : 'create', code: this.code || undefined,
+      token: this.token || undefined, name: this.options.name, character: this.options.character, mission: this.options.mission, difficulty: this.options.difficulty, habits: this.options.habits, campaign: this.token || this.code ? undefined : this.options.campaign,
     };
     let socket: WebSocket;
     try { socket = new WebSocket(this.url); } catch { this.finish('unreachable'); return; }
@@ -240,14 +312,36 @@ class NetClient implements NetTransport {
       this.drop();
       this.open();
     } else if (m.t === 'refused') this.finish(m.reason);
-    else if (m.t === 'roster') { this.roster = m.roster; this.rosterListener?.(m.roster); }
+    else if (m.t === 'lobby') {
+      this.inLobby = true;
+      this.lostAt = 0;
+      this.tries = 0;
+      this.code = m.code; this.token = m.token;
+      this.note(performance.now());
+      this.options.onLobby?.(m, action => {
+        this.text(action);
+        if (action.t === 'leave') remember(null);
+      });
+    }
+    else if (m.t === 'roster') { this.roster = m.roster; if (m.decided) this.decided = m.decided; this.rosterListener?.(m.roster); }
     else if (m.t === 'welcome') this.welcome(m);
+    else if (m.t === 'unsaved') this.options.onUnsaved?.();
+    else if (m.t === 'building') this.buildingListener?.(m.mission);
   }
 
   private welcome(m: Welcome) {
-    this.code = m.code; this.token = m.token; this.playerId = m.playerId; this.mission = m.mission; this.seed = m.seed; this.roster = m.roster;
+    this.completed = !!m.completed;
+    this.decided = m.decided;
+    this.hostId = m.hostId;
+    this.inLobby = false;
+    this.code = m.code; this.token = m.token; this.playerId = m.playerId; this.mission = m.mission; this.campaign = m.campaign; this.seed = m.seed; this.roster = m.roster;
     this.decoder = new SnapshotDecoder(m.epoch);
+    this.loading = !!m.loading;
+    if (this.loadedMission === m.mission) this.loaded(m.mission);
+    const { carries, floor } = this;
     this.playout = new Playout(m.playerId);
+    this.carries = carries;
+    this.floor = floor;
     this.echo = null;
     this.tries = 0;
     this.frames.length = 0;
@@ -311,7 +405,8 @@ class NetClient implements NetTransport {
   private lost() {
     const now = performance.now();
     this.drop();
-    if (this.settle) { this.finish('unreachable'); return; }
+    if (this.settle && !this.inLobby) { this.finish('unreachable'); return; }
+    if (this.inLobby && !this.lostAt) this.lostAt = now;
     if (this.status !== 'reconnecting') { this.lostAt = now; this.setStatus('reconnecting'); }
     if (now - this.lostAt > GIVE_UP_MS) { this.finish('unreachable'); return; }
     clearTimeout(this.retry);
@@ -321,6 +416,7 @@ class NetClient implements NetTransport {
   private finish(reason: Refusal | 'unreachable') {
     if (reason !== 'unreachable') remember(null);
     this.end();
+    this.closedReason = reason;
     this.statusListener?.('closed', reason);
     this.settle?.reject(new NetError(reason));
     this.settle = null;

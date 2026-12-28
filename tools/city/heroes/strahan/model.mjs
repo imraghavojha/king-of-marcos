@@ -241,7 +241,7 @@ for(const s of sides){
         const [x,,z]=loc(u,0,d);return m.post(x,z,Y+d*.53,.34,iron,-.5,{build:'steelColumn'});
       });
       const base=loc(u,0,0);
-      const lower=bank(m,'telescopic',base,a,pitch-2.3,10,.395,.78,'paint#593543',feet,{used:used(s*10+(side?1:2)+j*.37,LOW)});
+      const lower=bank(m,'telescopic',base,a,pitch-2.3,10,.395,.78,'paint#593543',feet,{closed:true,used:used(s*10+(side?1:2)+j*.37,LOW)});
       lower.props.set='bleachers';
       const foldedAt=loc(u,0,7.76);
       const folded=m.wall('folded risers',foldedAt[0],foldedAt[2],pitch-2.34,Y,Y+3.91,red,a,{build:'metalSheet',support:feet},.19);
@@ -250,7 +250,7 @@ for(const s of sides){
         for(const t of sides)folded.box(steel,t*(pitch/2-1.53),k*.389-1.86,-.18,.225,.11,.18);
       }
       folded.text(NAMES.TXST,gold,0,.14,-.21,3.41,1.32,pi);
-      bank(m,'upper',loc(u,3.95,7.8),a,pitch-2.3,10,.42,.78,'paint#c59950',feet,{used:used(s*10+(side?3:4)+j*.37,HIGH)});
+      bank(m,'upper',loc(u,3.95,7.8),a,pitch-2.3,10,.42,.78,'paint#c59950',feet,{closed:true,used:used(s*10+(side?3:4)+j*.37,HIGH)});
       if(j===n-1||j===n/2-1)continue;
       m.ramp('Bleacher aisle',loc(u+pitch/2,0,0),loc(u+pitch/2,8.15,15.6),2.18,feet);
     }
@@ -269,7 +269,7 @@ for(const s of sides){
     const a=Math.atan2(s,t),f=[X+11.55*s,Y,Z+18.15*t];
     const [x,,z]=offset(f,a,0,0,7);
     const p=m.post(x,z,3.5,.62,C);
-    bank(m,'corner fan',f,a,2.25,20,.4075,.78,'paint#bf934d',[p],{flare:20.4});
+    bank(m,'corner fan',f,a,2.25,20,.4075,.78,'paint#bf934d',[p],{closed:true,flare:20.4});
   }
   const strip=m.wall('scorer',X+s*9.63,Z+4.6,7,.34,1.22,black,-s*turn,{build:'metalSheet'},.33);
   strip.front(red,0,0,.19,6.83,.74);strip.text('HOME OF THE '+NAMES.BOBCATS,gold,0,0,.21,6.5,.46);

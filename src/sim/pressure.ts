@@ -1,4 +1,5 @@
 import { strike } from '../shared/movement.ts';
+import { firm } from './nerve.ts';
 import type { Game } from './index.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { anim as A, unit as U, counter } from './state.ts';
@@ -7,8 +8,10 @@ import { contact, reel, shoved } from './body.ts';
 import { hurt } from './combat.ts';
 import { herdBodies } from './herd.ts';
 import { mayControl, reach, spared } from './control.ts';
+import { shove, spareHim } from './jostle.ts';
 import { gait } from '../shared/gait.ts';
 import { heed, LEAN, nudge } from '../shared/stride.ts';
+import { easeGap } from './ease.ts';
 
 // Being surrounded is frightening because of what the others do, not because
 // of how fast health disappears. A few men strike. The rest close the ring, take
@@ -19,7 +22,7 @@ import { heed, LEAN, nudge } from '../shared/stride.ts';
 export const RULES = {
   easy: { melee: 1, ranged: 1, perSecond: 45, gap: 38, shots: 110, tell: 1.4 },
   regular: { melee: 2, ranged: 1, perSecond: 45, gap: 27, shots: 70, tell: 1 },
-  hard: { melee: 3, ranged: 1, perSecond: 45, gap: 16, shots: 42, tell: 0.7 },
+  hard: { melee: 2, ranged: 1, perSecond: 45, gap: 16, shots: 42, tell: 0.7 },
 } as const;
 export type Difficulty = keyof typeof RULES;
 export const rules = (g: Game) => RULES[g.s.difficulty];
@@ -44,12 +47,32 @@ export interface Guard {
   /** The last tick at which something frightened those around him, and by how many metres it drives them back. See space.ts. */
   scared?: number;
   fear?: number;
+  /** No shot from a second side before this tick, and when men last went round him. See second.ts. */
+  second?: number;
+  flanked?: number;
+  /** How he went when the call of that shot came. */
+  going?: [number, number];
+  /** When the last blow at him was over, whether it hit or not. */
+  ended?: number;
+  /** Until then nobody begins a blow at him, however near: he is helping a friend up, or has only just been helped (players.ts). */
+  helps?: number;
+  /** What `strike` was when it was only the gap after the last blow. Anything later is a peace that a mission, the director or a friend has asked for. */
+  turn?: number;
+  /** Ticks in a row in which he has gone another way since. */
+  other?: number;
   /** How many stand packed in front of him, the way he wants to go. */
   mass?: number;
 }
 export function guardOf(g: Game, p: PlayerState): Guard {
   return (g.s.guards[p.id] ??= { log: [], strike: 0, shot: 0, shove: 0, grab: 0, held: 0, until: 0, wall: 0 });
 }
+/** Whoever has come within AT metres strikes after so many ticks, though it is not yet time for the next blow, unless somebody else is striking this moment
+ * or has only just struck. He used to stand there chest to chest with his axe up for up to a second and a half. */
+export const EAGER = 4,
+  AT = 2.4,
+  BREATH = 8;
+export const dares = (g: Game, m: Guard, p: PlayerState, waited: number, striking: number) =>
+  waited >= EAGER && striking === 0 && (g.s.time >= m.strike || m.strike === m.turn) && g.s.time >= (m.helps ?? 0) && g.s.time - (m.ended ?? -99) >= BREATH * easeGap(g, p) && g.s.time >= (m.still ?? 0);
 const SHOVE = 1,
   GRAB = 2,
   TELL = 14,
@@ -263,6 +286,13 @@ export function station(g: Game, i: number, k: number, q: Vec3, out: { x: number
       r = at(k, here + 1);
     if (Math.min(l, r) + 1 < at(k, here)) turn = l < r ? -1 : r < l ? 1 : i & 1 ? 1 : -1;
   }
+  // Nobody stands on one spot until his turn comes. Now and then each goes a few steps round him, where there are not more of them than here.
+  let strolls = false;
+  if (!turn && (s.time + look * 37) % 150 < (Math.hypot(x, z) < 3 ? 80 : 40)) {
+    const to = (look >> 3) & 1 ? 1 : -1;
+    turn = at(k, here + to) <= at(k, here) ? to : at(k, here - to) <= at(k, here) ? -to : 0;
+    strolls = turn !== 0;
+  }
   // He makes a run for it. Those in front step into his way, shoulder to shoulder.
   const gx = goalX[k],
     gz = goalZ[k],
@@ -281,8 +311,10 @@ export function station(g: Game, i: number, k: number, q: Vec3, out: { x: number
   const angle = Math.atan2(x, z) + (turn * WEDGE * 0.8);
   out.x = Math.sin(angle) * radius - x;
   out.z = Math.cos(angle) * radius - z;
+  // A stroll never leads to an edge: the crew on the dam lost a man over the wall that way.
+  if (strolls && !firm(g, b.x[i] + out.x, b.y[i], b.z[i] + out.z)) out.x = out.z = 0;
   const off = Math.hypot(out.x, out.z);
-  out.pace = off < 0.2 ? 0 : turn ? 3.5 : Math.min(3.4, 1.3 + off * 1.6);
+  out.pace = off < 0.2 ? 0 : strolls ? 1.5 : turn ? 3.5 : Math.min(3.4, 1.3 + off * 1.6);
 }
 
 /** Starts a shove or a grab if the moment is right. */
@@ -291,7 +323,7 @@ export function crowdIn(g: Game, i: number, p: PlayerState, d: number) {
     a = s.army,
     b = a.view,
     u = b.unit[i];
-  if (d > 1.95 || a.delay[i] || p.vehicle !== null || p.health <= 0 || u === U.dog || u === U.cavalry || b.flags[i] & 8 || a.boss[i]) return false;
+  if (d > 1.95 || a.delay[i] || p.vehicle !== null || p.health <= 0 || u === U.dog || u === U.cavalry || b.flags[i] & 8 || a.boss[i] || spareHim(g, p)) return false;
   const m = guardOf(g, p);
   let kind = 0;
   if (s.time < (m.still ?? 0)) return false;
@@ -354,10 +386,12 @@ export function pressing(g: Game, i: number) {
     m.until = s.time + 42;
     counter(s, 'press/grab');
   } else {
-    knock(p, dx, dz, nudge(b.shield[i] ? 12 : 9));
     pushed(g, p);
-    // With his back to a flight of stairs this throws him.
-    shoved(g, p, i, dx, dz, b.shield[i] ? 12 : 9, true);
+    // A shove takes a recovery step, including at the head of the stairs.
+    if (!gait.on) {
+      knock(p, dx, dz, nudge(b.shield[i] ? 12 : 9));
+      shoved(g, p, i, dx, dz, b.shield[i] ? 12 : 9, true);
+    } else shove(g, p, i, dx, dz);
     hurt(g, p, 3, [b.x[i], b.y[i] + 1.4, b.z[i]], false, true);
     counter(s, 'press/shove');
   }
@@ -435,8 +469,8 @@ export function unstackPosed(g: Game) {
     const u = Math.floor(b.x[i] / 0.7),
       v = Math.floor(b.z[i] / 0.7),
       // Not the stands, where they sit by the thousand and nobody moves.
-      // Who walks or runs along a way has a lane of his own (lanes.ts). A herd in flight has not.
-      room = b.pose[i] >= 6 ? (a.herd[i] ? 0.55 : 0) : 0.3;
+      // Who walks or runs along a way has a lane of his own (lanes.ts). A herd keeps itself apart, closer than this pushed before: that put them into each other.
+      room = b.pose[i] >= 6 && !a.herd[i] ? 0 : 0.3;
     if (room)
       for (let m = u - 1; m <= u + 1; m++)
         for (let o = v - 1; o <= v + 1; o++)

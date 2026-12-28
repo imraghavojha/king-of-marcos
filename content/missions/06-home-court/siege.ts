@@ -54,7 +54,18 @@ function runs(c: C) {
   for (const group of close) c.act({ group, pose: 'join' });
 }
 export function siege(c: C) {
-  if (c.id !== 'board' || c.big !== '') return;
+  if (c.id !== 'board') return;
+  if (c.big !== '') {
+    // At the brake the crowd takes over. Recall the siege parties from
+    // the hall and cancel those still waiting for room to enter.
+    if (mark(c, 'siege/over')) {
+      const { acts, army } = host(c).s;
+      acts.sends = acts.sends.filter((o) => !o.group.startsWith('siege'));
+      for (let i = 0; i < army.view.count; i++)
+        if (army.hp[i] > 0 && army.groups[army.group[i]]?.startsWith('siege')) c.retire(army.view.id[i]);
+    }
+    return;
+  }
   mark(c, 'siege');
   const k = c.counters, t = since(c, 'siege'), hits = since(c, 'ram');
   // It has begun in `ready`. Out of a save it begins here.
@@ -80,5 +91,5 @@ export function siege(c: C) {
   k['siege/n'] = n + 1;
   k['siege/last'] = t;
   if (plan) came(c, plan);
-  c.act({ send: [...units, ...(first?.more ?? ['levy', 'manAtArms', 'levy'] as UnitId[]).slice(0, crew(c) - 1)], from: gate(c, way), group: 'siege' + (n % 4), ...(plan && { plan }) });
+  c.act({ send: [...units, ...(first?.more ?? ['levy', 'manAtArms', 'levy'] as UnitId[]).slice(0, crew(c) - 1)], from: gate(c, way), atDoor: true, group: 'siege' + (n % 4), ...(plan && { plan }) });
 }

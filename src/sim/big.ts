@@ -4,6 +4,7 @@ import { Button as B, type PlayerState, type Vec3 } from '../shared/types.ts';
 import { newMotion } from '../shared/movement.ts';
 import { along, toWorld } from '../shared/course.ts';
 import { start as onLine } from '../shared/stunts.ts';
+import { heeds } from './heed.ts';
 import { inside } from './region.ts';
 import { anim as A, counter } from './state.ts';
 import { exit } from './vehicles.ts';
@@ -19,6 +20,8 @@ export interface BigState {
   since: number;
   /** Ticks in a row that somebody has faced it. */
   faced: number;
+  /** Last step a late friend was moving, for a long approach to the first checkpoint. */
+  moving?: number;
   over: boolean;
   /** Save this tick, in the air or not: a restart puts everybody on their feet at the step's own places. */
   save: boolean;
@@ -30,6 +33,9 @@ export interface BigState {
 }
 /** Seconds the crew gets to come together, metres from which somebody is missing, ticks from the first twitch to a drawn gun. */
 const WAIT = 7,
+  // So near (m) somebody gets so many seconds more to finish the way on foot.
+  CLOSE = 12,
+  LAST = 8,
   LOST = 24,
   DRAW = 16;
 
@@ -198,7 +204,7 @@ export function bigLeave(g: Game) {
 export function bigTick(g: Game) {
   const { s } = g, big = bigOf(g);
   if (!big) return;
-  const b = (s.acts.big ??= { step: -1, since: 0, faced: 0, over: false, save: false, director: true, reaching: {}, play: null });
+  const b: BigState = (s.acts.big ??= { step: -1, since: 0, faced: 0, over: false, save: false, director: true, reaching: {}, play: null });
   if (b.over) return;
   const crew = s.players.filter(alive), course = g.world.course!;
   if (b.step < 0) {
@@ -206,6 +212,7 @@ export function bigTick(g: Game) {
     if (!here.length) {
       if (b.since) delete course.state.gaze;
       b.since = b.faced = 0;
+      delete b.moving;
       return;
     }
     if (!b.since) {
@@ -214,12 +221,17 @@ export function bigTick(g: Game) {
       course.state.gaze = { at, pull: 0.7 };
     }
     const waited = (s.time - b.since) / 30;
+    // A brief stop at a turn or behind a friend is still part of the approach.
+    if (big.catchUp && crew.some((p) => !here.includes(p) && Math.hypot(p.velocity[0], p.velocity[2]) > 0.3)) b.moving = s.time;
+    // Whoever is walking the last few metres when that time is over walks them: nobody is picked up within sight of the others.
+    const close = crew.every((p) => here.includes(p) || here.some((q) => far(p.position, q.position) < CLOSE));
+    const wait = big.waits ?? (big.catchUp && b.moving !== undefined && s.time - b.moving < 45 ? big.catchUp + (close ? LAST : 0) : WAIT);
     b.faced = here.some((p) => faces(p, at)) ? b.faced + 1 : 0;
     // Together, or after a few seconds without the last one. And always with somebody looking, unless he will not.
-    if ((b.faced < 10 && waited < 12) || (here.length < crew.length && waited < WAIT)) return;
+    if ((b.faced < 10 && waited < 12) || (here.length < crew.length && waited < wait)) return;
     b.director = s.director.enabled;
     s.director.enabled = false;
-    if (!big.pass) for (const p of crew) if (!here.includes(p)) bring(g, p, big.steps[0]);
+    if (!big.pass && big.waits === undefined) for (const p of crew) if (!here.includes(p)) bring(g, p, big.steps[0]);
     return enter(g, 0);
   }
   const step = big.steps[b.step], age = (s.time - b.since) / 30, c = g.runtime;
@@ -289,7 +301,7 @@ function soldiers(g: Game, step: BigStep) {
       a.wind[i] = 0;
       a.delay[i] = Math.max(a.delay[i], 20);
       // Not all at once. Somebody notices, then his neighbour does.
-      if (men === 'look' && (!v.pose[i] || v.pose[i] === 3) && !a.stun[i] && s.time - s.acts.big!.since > v.look[i] % 50) {
+      if (men === 'look' && !heeds(g, i) && (!v.pose[i] || v.pose[i] === 3) && !a.stun[i] && s.time - s.acts.big!.since > v.look[i] % 50) {
         const to = Math.atan2(v.x[i] - at[0], v.z[i] - at[2]), left = Math.atan2(Math.sin(to - v.yaw[i]), Math.cos(to - v.yaw[i]));
         v.yaw[i] += Math.max(-0.12, Math.min(0.12, left));
         v.anim[i] = Math.abs(left) < 0.4 ? A.spot : A.brace;

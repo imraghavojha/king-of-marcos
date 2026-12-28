@@ -47,6 +47,23 @@ const told = (g: Game, id: string) => g.s.told.some((t) => t.id === id);
 const men = (g: Game, group: string) => { const a = g.s.army, v = a.view; return slots(ctx(g), group).map((i) => ({ i, x: v.x[i], y: v.y[i], z: v.z[i], anim: ANIMS[v.anim[i]], pose: v.pose[i], up: a.hp[i] > 0, hp: a.hp[i] })); };
 const far = (m: { x: number; z: number }, [x, , z]: Vec3) => Math.hypot(m.x - x, m.z - z);
 /** They have their minds on something, and no weapon up. */
+// FINISHA-page, water-life and entrance.ts: leaving changes his group. He stays alive
+// off stage. Follow the same people through that handoff, even when the group empties.
+function watchExit(g: Game, ...groups: string[]) {
+  const a = g.s.army, v = a.view;
+  const cast = groups.flatMap((group) => {
+    const people = men(g, group);
+    assert.ok(people.length && people.every((m) => m.up), group);
+    return people.map(({ i }) => ({ i, id: v.id[i], group }));
+  });
+  return () => {
+    for (const { i, id, group } of cast) {
+      assert.equal(v.id[i], id, group);
+      assert.ok(a.hp[i] > 0 && a.exiting[i] && !a.wind[i], group);
+      for (const p of g.s.players) assert.ok(Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) > 24, group);
+    }
+  };
+}
 const busy = (g: Game, group: string) => men(g, group).every((m) => m.up && m.pose > 0);
 const fight = (g: Game, group: string) => men(g, group).filter((m) => m.up && m.pose === 0).length;
 const use = (g: Game, at: Vec3, seconds = 3) => hold(g, seconds, at, { buttons: Button.use });
@@ -252,13 +269,14 @@ test('the stamps: a shot, and he dives under his table while the queue takes up 
   const g = start('gun');
   alone(g);
   hold(g, 1, [TABLE[0] + 9, 16, TABLE[2] - 7]);
+  const left = watchExit(g, 'life/stamp/clerk');
   shoot(g, [TABLE[0] + 9, 16, TABLE[2] - 7]);
   assert.ok(told(g, 'life/stamp/over'));
   hold(g, 2, AWAY.gun);
   assert.equal(men(g, 'life/stamp/clerk')[0].anim, 'cower');
   assert.equal(fight(g, 'life/stamp'), 3);
   hold(g, 45, AWAY.gun);
-  assert.ok(!men(g, 'life/stamp/clerk')[0].up);
+  left();
 });
 
 // ---- On the way to the crane
@@ -283,10 +301,11 @@ test('the waiting room: stamp all of them, and they go home and leave something'
 test('the waiting room: a shot, and nobody is left in it', () => {
   const g = start();
   alone(g);
+  const left = watchExit(g, 'life/wait');
   shoot(g, [DESK[0] + 9, -3.2, DESK[2] + 5]);
   assert.ok(told(g, 'life/wait/over'));
   hold(g, 30, AWAY.forge);
-  assert.ok(!men(g, 'life/wait')[0].up);
+  left();
 });
 test('the hats: with one of them on, nobody on the site looks twice, until it gets loud', () => {
   const calm = (g: Game) => g.s.acts.squads.filter((q) => !q.awake && ['yardmen', 'gatemen', 'hoisters'].includes(g.s.army.groups[g.s.army.group[q.first]]));
@@ -328,10 +347,11 @@ test('the planes: yours goes the whole length of the lobby, and heads turn', () 
 test('the planes: a shot, and he is gone, and so is the clerk', () => {
   const g = start('forge');
   alone(g);
+  const left = watchExit(g, 'life/planes', 'life/planes/clerk');
   shoot(g, [FOLDER[0] - 0.2, 4.83, FOLDER[2] - 3]);
   assert.ok(told(g, 'life/planes/over'));
   hold(g, 40, AWAY.forge);
-  assert.ok(!men(g, 'life/planes')[0].up && !men(g, 'life/planes/clerk')[0].up);
+  left();
 });
 const DOOR: Vec3 = [-646.4, 0.03, 211.8];
 test('office hours: they take turns, and get up when somebody comes in', () => {
@@ -382,10 +402,11 @@ test('the fish: lend a hand, and the men from inside come out and leave the hall
 test('the fish: a shot beside them, and he takes one of them and runs', () => {
   const g = start('store');
   alone(g);
+  const left = watchExit(g, 'life/fish');
   shoot(g, [bucket(3)[0] + 4, 9.6, bucket(3)[2] + 5]);
   assert.ok(told(g, 'life/fish/over'));
   hold(g, 25, [-690, 1, 206]);
-  assert.ok(!men(g, 'life/fish')[0].up);
+  left();
 });
 test('the lesson: three shots a turn, none on the paper, and always one on his back', () => {
   const g = start('learned'), did = new Set<string>();
@@ -419,12 +440,17 @@ test('saved in the middle and taken up again, all ten go on the same to the last
     hold(g, 5, AWAY[act]);
     for (const id of ids) press(g, 'life/' + id);
     hold(g, 3, at);
-    const save = structuredClone(g.save()), look = () => JSON.stringify([GROUPS.map((n) => men(g, n)), turned(ctx(g)), g.s.pickups, g.s.told.filter((t) => t.id.startsWith('life/')), Object.entries(g.s.counters).filter(([k]) => k.startsWith('life/'))]);
+    const save = structuredClone(g.save()), own = () => ({ turned: turned(ctx(g)), guns: g.s.pickups.filter((p) => p.reward !== 'heal' && p.reward !== 'ammo').map((p) => JSON.stringify(p)), told: g.s.told.filter((t) => t.id.startsWith('life/')).map((t) => JSON.stringify(t)), counters: Object.entries(g.s.counters).filter(([k]) => k.startsWith('life/')).map((e) => JSON.stringify(e)) }), look = () => JSON.stringify([own(), g.s.pickups]) + JSON.stringify(GROUPS.map((n) => men(g, n)));
     hold(g, 14, AWAY[act]);
-    const once = look();
+    const went = own();
     g.restore(save);
     hold(g, 14, AWAY[act]);
     // Restoring gives what is remembered in another order at most, never something else.
+    for (const k of ['turned', 'guns', 'told', 'counters'] as const) assert.deepEqual(own()[k], went[k], `${act} ${k}`);
+    // The ways the crowd has worked out are not in a save, so somebody may walk round the other side of a table, and a box he carries lies elsewhere. But each time it is taken up he does the same.
+    const once = look();
+    g.restore(save);
+    hold(g, 14, AWAY[act]);
     assert.equal(look(), once, act);
   }
 });

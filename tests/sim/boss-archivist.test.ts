@@ -18,7 +18,8 @@ const beside = (r: Ring, d = 1.6, n = 0) => { const p = r.p(n); p.position = [r.
 test('he shows what he does to a sound before he does it to anybody', () => {
   const r = start();
   // Somebody runs about right under his nose from the first moment.
-  r.play(9, (_, q) => walk(q, 0, [-9, 0, -13], B.sprint), (q) => q.count('archivist/blow/staff') > 0);
+  // Ten metres through the dark, and he goes as much slower as everybody since the new pace: he strikes after 9.1 s, that was within 9.
+  r.play(later(9), (_, q) => walk(q, 0, [-9, 0, -13], B.sprint), (q) => q.count('archivist/blow/staff') > 0);
   assert.equal(r.count('archivist/book'), 1);
   assert.equal(r.count('archivist/blow/staff'), 1);
   assert.deepEqual(r.hurt, {}, 'the first blow is for the book');
@@ -31,7 +32,8 @@ test('whoever stands still is not there, whoever walks is', () => {
   for (let k = 0; k < 40; k++) { beside(still); still.play(0.5, () => ({})); }
   assert.deepEqual(still.hurt, {}, 'twenty seconds beside him');
   const loud = lesson(start());
-  loud.play(15, (_, q) => walk(q, 0, q.boss), (q) => !!q.hurt[0]);
+  // Up to him and no further. The blow is announced for longer now, and whoever runs on round him meanwhile is no longer where he strikes.
+  loud.play(15, (_, q) => walk(q, 0, [q.boss[0] + 1.6, 0, q.boss[2]]), (q) => !!q.hurt[0]);
   assert.ok(loud.hurt[0] > 0);
 });
 test('somebody with eyes may send him to a place, and not again and again to the same one', () => {

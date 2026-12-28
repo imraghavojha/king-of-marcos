@@ -1,3 +1,4 @@
+import type { Column } from './smoke.ts';
 import type { Weather } from './weather.ts';
 /** Colour treatment of a mission. All values are relative to neutral. */
 export interface Grade {
@@ -80,14 +81,22 @@ export const RIFTS: Record<string, Rift> = {
 export const BLACK = -0.045;
 export const BLACKS: Record<string, number> = { '01/run': -0.03, '01/armed': -0.03, '01/truck': -0.03 };
 
+/**
+ * Acts in which the eye takes its time to open in the dark, in seconds. Mission 7: carried from the burning camp out under the evening sky, it opened
+ * within a second, and a night with fires in it became a grey day.
+ */
+export const STEADY: Record<string, number> = { '07/water': 25 };
+
+// Keep the same fire in world space, even when the camera crosses the bridge.
+export const bridgeFire: Column = { position: [2578, -25.5, -428], width: 40, height: 375, soot: 0.95, seed: 0.47, beacon: true };
+
 /** Fires burning out of sight, as [degrees to the right of the sun's bearing at the start, metres away, width, height, soot]. */
 export const FIRES: Record<string, [number, number, number, number, number][]> = {
-  // The last two stand past the overpass, where the drive leads.
-  '01': [[16, 760, 62, 250, 0.9], [-38, 1250, 88, 375, 0.75], [174, 1700, 110, 400, 0.95], [140, 1900, 130, 460, 0.9], [58, 980, 44, 150, 0.85], [-82, 1350, 80, 240, 0.8]],
+  '01': [[16, 760, 3, 6, 0.9], [174, 1700, 4, 6, 0.95], [140, 1900, 4, 6, 0.9], [58, 980, 3, 6, 0.85], [-82, 1350, 3, 6, 0.8]],
   '02': [[24, 900, 68, 262, 0.6]],
   '07': [[-30, 820, 57, 212, 0.6]],
   '08': [[20, 1100, 78, 325, 0.8]],
-  '09': [[12, 640, 62, 262, 0.85], [-52, 900, 78, 325, 0.7], [120, 760, 62, 238, 0.8]],
+  '09': [[12, 640, 40, 262, 0.85], [-52, 900, 52, 325, 0.7], [120, 760, 40, 238, 0.8]],
   '10': [[22, 700, 62, 238, 0.7], [-64, 1000, 78, 300, 0.8]],
   '11': [[18, 1100, 88, 375, 0.9], [-70, 1500, 104, 450, 0.7], [150, 900, 68, 288, 0.85]],
   '13': [[-24, 760, 62, 225, 0.6]],

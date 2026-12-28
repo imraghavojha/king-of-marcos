@@ -1,9 +1,13 @@
-import type { Block, CourseDef, Key } from '../../../src/shared/course.ts';
+import { toWorld, type Block, type CourseDef, type Key } from '../../../src/shared/course.ts';
 import type { Action, Big, MissionContext, Spot } from '../../../src/sim/mission.ts';
-import type { Vec3 } from '../../../src/shared/types.ts';
+import { Button, type UnitId, type Vec3 } from '../../../src/shared/types.ts';
+import { withinVehicle } from '../../../src/shared/vehicle.ts';
+import { hidden } from '../../../src/sim/director.ts';
+import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
-import { kickAway } from '../../../src/sim/kick.ts';
+import { contact, reel } from '../../../src/sim/body.ts';
+import { kickAway, topple } from '../../../src/sim/kick.ts';
 import { lines } from './lines.ts';
 
 // Their siege tower, nineteen metres high, with its bridge held out in front of it like a boom. It rolls up the drive, drives the
@@ -27,8 +31,10 @@ const blocks: Block[] = [
   // Wet hides over boards on three sides. The fourth is open, so that one can see how it is held together.
   wood([0, 5.4, -2.5], [2.1, 4.9, 0.07]), ...both.map((x) => wood([x * 2.2, 6.2, 0], [2.3, 5.2, 0.07], { yaw: Math.PI / 2 })),
   ...[4, 8].map((y) => wood([0, y, 0], [2.1, 0.09, 2.3])), wood([0, 0.9, 0], [2.4, 0.22, 2.7]),
-  // The fighting floor, and the bridge: nine metres of oak without a rail.
+  // The fighting floor, and the bridge: nine metres of oak without a rail,
   wood([0, TOP - 0.15, 0], [2.35, 0.15, 2.65]), wood([0, TOP - 0.15, -7.05], [1.9, 0.15, 4.5], { torn: ['z0'] }),
+  // but for one shield on its right side at the end: nobody is caught there, so nobody steps off it beside the wall.
+  wood([1.84, TOP + 0.52, -9.25], [0.06, 0.52, 1.4]),
   wood([0, TOP + 0.65, 2.55], [2.35, 0.65, 0.08]), ...both.map((x) => wood([x * 2.3, TOP + 0.45, 0.6], [1.9, 0.45, 0.07], { yaw: Math.PI / 2 })),
   // The beam with the iron eye. Over their heads one more floor for the bowmen, behind hides, and the roof.
   wood([0, TOP + 1.42, 2.4], [2.1, 0.12, 0.14]), wood([0, 15.2, 0], [2.5, 0.12, 2.8]),
@@ -69,6 +75,9 @@ const lean = (t: number, angle: number, ease: Key['ease']): Key => {
 };
 /** Seconds into its fall at which it hangs still for a moment. The sounds of the rest are counted from there (`tower/falls` in told.ts). It stays like that until everybody stands on the roof again (`home`). */
 const HANGS = 4.8;
+/** Metres along the edge, from the right side of the bridge to the side wall at 18.4: there the end of the parapet stands on, broken but as high as it was. Nobody is caught
+ * so near the bridge, so nobody may fall there. Solid in places.ts, and stone.ts leaves the stones in it where they are. */
+export const RUIN = [17, 18.4] as const;
 export const course: CourseDef = {
   pit: -30,
   pieces: [
@@ -81,7 +90,7 @@ export const course: CourseDef = {
       keys: [{ t: 0.5, move: [0, 0, 0] }, { t: 1.9, move: RAM, ease: 'fall' }],
       cues: [{ t: 0, what: 'creak', at: [0, 8, 0], energy: 0.7 }, { t: 1.9, what: 'hit', at: [0, TOP, -11], energy: 0.9 }],
       then: {
-        keys: [lean(0.7, 0.05, 'fall'), lean(2.7, 0.085, 'linear'), lean(3.4, 0.2, 'fall'), lean(HANGS - 0.4, 0.26, 'linear'), lean(HANGS + 0.5, 0.26, 'linear'), lean(6.2, 0.43, 'fall'), lean(7.4, 0.5, 'linear'), lean(9.8, 1.52, 'fall')],
+        keys: [lean(0.7, 0.05, 'fall'), lean(2.7, 0.085, 'linear'), lean(3.4, 0.2, 'fall'), lean(HANGS - 0.4, 0.26, 'linear'), lean(HANGS + 0.5, 0.26, 'linear'), lean(6.2, 0.39, 'fall'), lean(7.4, 0.5, 'linear'), lean(9.8, 1.52, 'fall')],
         cues: [
           { t: 0.7, what: 'crack', at: [0, TOP, -2.6], energy: 0.5 }, { t: 1.8, what: 'creak', at: [0, 8, 0], energy: 0.7 }, { t: 3.4, what: 'hit', at: [0, TOP, -10], energy: 0.7 }, { t: 4.6, what: 'crack', at: [0, 5, 0], energy: 0.6 },
           { t: 6.2, what: 'hit', at: [1.8, TOP, -8], energy: 0.9 }, { t: 8.2, what: 'crack', at: [0, 9, 0], energy: 0.9 }, { t: 9.8, what: 'break', at: [2, 11, 0], energy: 1 },
@@ -90,7 +99,9 @@ export const course: CourseDef = {
     },
   ],
   // What is left of the parapet after the bridge has come down on it. Whoever slides past it can catch it, and somebody has not gone to the bus yet.
-  edges: [{ id: 'lip', a: edge(12.6, 0.04), b: edge(18.6, 0.04), out: [0.71, -0.704], hand: 'lee', reach: 2.4, climbs: 4 }],
+  // The bridge covers 13.1 to 16.9 of it while it lies there, and more to the right as it tips. Nobody is held or comes up within 1.2 m of it, so beside
+  // its right side, where the parapet stands again at 18.4, nobody is caught until it is gone.
+  edges: [{ id: 'lip', a: edge(8.1, 0.04), b: edge(18.3, 0.04), out: [0.71, -0.704], hand: 'lee', reach: 2.4, climbs: 4, clear: 1.2, shut: true }],
 };
 
 // ---- The simulation's side
@@ -130,18 +141,23 @@ export function tower(c: C) {
   // fetched: with everybody in the line the mark is the bus, so whoever came to it took the wheel and left it behind the brick house.
   if (c.id === 'tower' || c.id === 'queue') {
     const g = host(c);
-    for (const p of g.s.players) if (p.vehicle !== null && ['coach', 'second'].includes(g.s.vehicles[p.vehicle]?.tag ?? '')) {
-      const bus = g.s.vehicles[p.vehicle];
-      exit(g, p);
-      // One tick at the wheel is one step on the pedal. Whoever tried again and again walked the bus up the drive, eighty metres in two minutes.
-      bus.speed = 0;
-      bus.velocity = [0, 0, 0];
-      // Out on the garage's side, a step too far away to reach the door again. Beside it the next press put him straight back in.
-      const x = -601.5 - bus.position[0], z = -33 - bus.position[2], d = Math.hypot(x, z), at: Vec3 = [bus.position[0] + (x / d) * 4.8, 0, bus.position[2] + (z / d) * 4.8];
-      at[1] = g.world.groundHeight(at[0], at[2], bus.position[1] + 0.9);
-      if (d > 8 && Math.abs(at[1] - bus.position[1]) < 1 && !g.world.blocked(at[0], at[1], at[2], 0.31, 1.75)) p.position = at;
-      if (c.id === 'queue') { if (mark(c, 'said/waits')) c.act(lines.idleQueue); }
-      else if (mark(c, 'said/seat')) c.act(lines.seat);
+    for (const tag of ['coach', 'second']) {
+      const bus = c.vehicle(tag);
+      if (!bus) continue;
+      // So nobody is offered the wheel. He who tries it all the same stays where he stands, and the driver answers him.
+      c.counters['shut/' + bus.id] = c.tick + 2;
+      g.s.players.forEach((p, i) => {
+        const [x, y, z] = p.position, inside = p.vehicle === bus.id, tries = p.vehicle === null && p.health > 0 && !p.use && bus.health > 0 && (g.s.kit[i].frame.buttons & Button.use) > 0 && Math.abs(y - bus.position[1]) < 1.55 && withinVehicle(bus, x, z, 1.6);
+        if (inside) {
+          exit(g, p);
+          // One tick at the wheel is one step on the pedal. Whoever tried again and again walked the bus up the drive, eighty metres in two minutes.
+          bus.speed = 0;
+          bus.velocity = [0, 0, 0];
+        }
+        if (!inside && !tries) return;
+        if (c.id === 'queue') { if (mark(c, 'said/waits')) c.act(lines.idleQueue); }
+        else if (mark(c, 'said/seat')) c.act(lines.seat);
+      });
     }
   }
   // It has arrived, and somebody is up there.
@@ -153,8 +169,25 @@ export function tower(c: C) {
     crush(c);
     overboard(c);
   }
+  if (c.big === 'rams') quake(c);
+  // Before that the parapet stands on it, and nobody can take hold of the floor behind it.
+  if (since(c, 'big/rammed') >= 0 && state.shut.includes('lip')) c.act({ course: 'lip', open: true });
+  waits(c);
+  makeRoom(c);
   // While somebody hangs on the edge or climbs back over it, nobody watches a tower. It hangs too, and its beams creak.
   if (c.big === 'taut') mark(c, 'taut/began');
+  // At the end of the bridge the player turns all the way round. Give the
+  // shoulder view time to follow him before looking back at the falling roof.
+  if (state.gaze && (c.big === 'tips' || c.big === 'falls')) {
+    // During a lift his shoulders cross the edge before his feet are back
+    // on the roof. He can still lose his grip and drop below the lip again.
+    if (c.big === 'tips' && home(c) && upright(c).some((p) => !p.stunt)) mark(c, 'bridge/return');
+    if (c.big === 'falls') mark(c, 'bridge/turn');
+    const t = since(c, c.big === 'tips' ? 'bridge/return' : 'bridge/turn');
+    // Ease out while he is finishing his turn, and back in over twelve ticks.
+    const ease = (s: number) => { const x = Math.min(1, Math.max(0, s / 0.4)); return x * x * (3 - 2 * x); };
+    state.gaze.pull = c.big === 'tips' ? 1 - ease(t) + ease(t - 3) : ease(t - 1.1);
+  }
   if (c.big === 'tips') {
     const { starts, thens } = state;
     // Both, so that what stands loose on it waits too.
@@ -173,6 +206,7 @@ export function tower(c: C) {
   }
   // The ladders go with the men on them, by hand or when the tower does.
   if (c.big === 'falls' && mark(c, 'ladders/gone')) for (const { id } of LADDERS) c.act({ setProp: id, active: false });
+  crewed(c);
   hold(c);
   climbers(c);
   winch(c);
@@ -191,7 +225,26 @@ export const WATCH: Vec3[][] = [
   [edge(-0.9, -1.1), edge(5.9, -12.5), edge(7.9, -2.3)],
 ];
 export const HURT: Vec3 = edge(11.7, -2.4), SAFE: Vec3 = edge(3, -9);
-export const keepers: Action[] = [...WATCH.map((at, i): Action => ({ person: 'wall' + i, kind: 'neighbour', at: at[0] })), { person: 'wallHurt', kind: 'wounded', at: HURT }];
+const LEE: Action = { person: 'lee', kind: 'student', at: [-615.8, 24.91, -36.9] };
+const keepers: Action[] = [...WATCH.map((at, i): Action => ({ person: 'wall' + i, kind: 'neighbour', at: at[0] })), { person: 'wallHurt', kind: 'wounded', at: HURT }];
+/** The edge is visible from below throughout the queue. The watch has
+ * already taken up its posts while the crew is still inside the mall. */
+export function posts(c: C, soon: boolean) {
+  if (c.id === 'rain') {
+    if (!mark(c, 'watch/roof')) return;
+    for (const a of keepers) if ('person' in a && a.person !== 'wallHurt' && mark(c, 'post/' + a.person)) c.act(a);
+    return;
+  }
+  if (c.id !== 'tower' && !(c.id === 'queue' && soon && c.tick % 5 === 0)) return;
+  const g = host(c);
+  for (const a of [LEE, ...keepers]) {
+    if (!('person' in a) || !('at' in a) || typeof a.at === 'string' || c.counters['post/' + a.person] !== undefined) continue;
+    // Whoever is wounded is there only when he can be helped.
+    if (c.id !== 'tower' && (a.person === 'wallHurt' || !hidden(g, ...(a.at as Vec3)))) continue;
+    mark(c, 'post/' + a.person);
+    c.act(a);
+  }
+}
 const borne = (c: C) => c.players.find((p) => p.health > 0 && (p.carrying === 'wallHurt' || p.dragging === 'wallHurt'));
 /** He has him on his back, or is on the way back to the wall. The bridge does not come down on somebody who is in the middle of the roof because he helped. */
 const busy = (c: C) => (borne(c) ? since(c, 'hurt/lifted') < 15 : since(c, 'hurt/safe') >= 0 && since(c, 'hurt/safe') < 4.5);
@@ -223,7 +276,7 @@ function hold(c: C) {
   if (!there) c.act({ person: 'wallHurt', to: SAFE, pace: 'run' });
   c.act({ signal: 'hurt/safe' });
 }
-const OURS = ['bridgemen', 'outside', 'nest', 'winch', 'ladder'];
+const OURS = ['bridgemen', 'outside', 'nest', 'winch', 'ladder', 'bridge/waits'];
 /** They know where that bridge will come down, and have left the garage. Those nobody is near are simply gone: on a narrow stair men who run away are a cork. */
 function clearDecks(c: C, near: number) {
   const { s } = host(c), v = s.army.view, gone: number[] = [];
@@ -236,10 +289,12 @@ function clearDecks(c: C, near: number) {
 }
 /** The parapet where the bridge comes down. By place: panel numbers change with every build of the garage. */
 function crush(c: C) {
-  const w = host(c).world, [x, y, z] = edge(15.8, 0, 25.3);
-  for (const j of w.around(x, z, 3.4)) {
+  const w = host(c).world;
+  // Its left side comes down on the joint at 13.15: the piece beside it goes too, 7.9 to 18.4 m in all.
+  // Alone: in the plan of the garage the side wall of the gap at 18.4 leans on it, and fell with it, so that the roof was open there for another five metres.
+  for (const [x, y, z] of [edge(15.8, 0, 25.3), edge(10.5, 0, 25.3)]) for (const j of w.around(x, z, 3.4)) {
     const { panel, owner, b } = w.boxes[j];
-    if (panel.kind === 'wall' && owner === j && w.hp[j] > 0 && Math.hypot(panel.center[0] - x, panel.center[1] - y, panel.center[2] - z) < 1.2) c.act({ collapse: b, panels: [j - w.panelBase(b)!] });
+    if (panel.kind === 'wall' && owner === j && w.hp[j] > 0 && Math.hypot(panel.center[0] - x, panel.center[1] - y, panel.center[2] - z) < 1.2) c.act({ collapse: b, panels: [j - w.panelBase(b)!], alone: true });
   }
 }
 
@@ -253,11 +308,28 @@ export const ladderFoot = (i: number): Vec3 => edge(LADDERS[i].a, 2.6, 13.5);
 /** Somebody who is alone gets one ladder. The second was the same thing over again, with the hook already in his hand. */
 const raised = (c: C, i: number) => c.counters['ladders/both'] !== undefined || LADDERS[i].id === 'ladderNear';
 export const ladderUp = (c: C, i: number) => since(c, 'ladders/up') >= 0 && raised(c, i) && !c.used(LADDERS[i].id);
+const onRung = (i: number, y: number) => edge(LADDERS[i].a, 2.9 - (y - 13.5) * Math.tan(0.194), y);
 /** One man after another over the parapet, as long as the ladder stands. */
 function climbers(c: C) {
   const t = since(c, 'ladders/up');
-  if (t < 0 || !['across', 'taut'].includes(c.big)) return;
-  const most = 3 + Math.min(3, c.players.length), { army } = host(c).s, code = army.groups.indexOf('ladder');
+  if (t < 0) return;
+  const g = host(c), { army } = g.s, v = army.view, code = army.groups.indexOf('ladder');
+  // The army takes him up to the lip, then over it on the last seven ticks.
+  // Keep his boots on the outside of the inclined rungs all the way up.
+  if (code >= 0) for (let k = 0; k < v.count; k++) {
+    if (army.group[k] !== code || !(army.hp[k] > 0) || army.climb[k] <= 7) continue;
+    const along = -0.704 * (v.x[k] + 600) - 0.71 * (v.z[k] + 36.1), i = along < 4.5 ? 0 : 1;
+    if (c.counters['ladders/gone'] !== undefined || !ladderUp(c, i)) {
+      army.climb[k] = 0;
+      topple(g, k, 0.71, -0.704, 3.5);
+      continue;
+    }
+    const [x, , z] = onRung(i, v.y[k]);
+    // placed: horizontal position follows the inclined rung at the height reached by the army climb.
+    v.x[k] = x; v.z[k] = z;
+  }
+  if (!['across', 'taut'].includes(c.big)) return;
+  const most = 3 + Math.min(3, c.players.length);
   // Over the parapet head first, a few stumbling steps, and only then after somebody. Beside the wall he would turn round and look for another way.
   if (code >= 0) for (let i = 0; i < army.view.count; i++) {
     if (army.group[i] !== code || !(army.hp[i] > 0) || army.climb[i] || army.view.y[i] < 24.5) continue;
@@ -273,13 +345,24 @@ function climbers(c: C) {
   LADDERS.forEach(({ a }, i) => {
     const n = c.counters['climbed/' + i] ?? 0;
     if (!ladderUp(c, i) || n >= most || t < 1.6 + i * 1.3 + n * 3.1 || c.remaining('ladder') > 5) return;
+    // A delayed row must not send its whole queue onto the same rung.
+    if (c.tick - (c.counters['ladder/last/' + i] ?? -Infinity) < 93) return;
+    const k = v.count, foot = onRung(i, 13.5), over = edge(a, -1.5);
+    // A late player in the street can see the first rung. From the roof a
+    // horizontal look across the bridge cannot see the ground directly below.
+    if (c.sees(foot, 60) && c.players.some(p => {
+      const drop = p.position[1] - foot[1] - 0.5;
+      return Math.atan2(drop, 2.6 + Math.hypot(p.position[0] - foot[0], p.position[2] - foot[2])) < Math.abs(p.pitch) + 0.8;
+    })) return;
+    if (g.world.blocked(...foot, 0.28, 1.66)) return;
+    c.act({ spawn: { unit: n % 3 === 1 ? 'manAtArms' : 'levy', at: foot, yaw: YAW, count: 1, group: 'ladder', contingent: 'guild', fixed: true } });
+    if (v.count === k) return;
+    c.counters['ladder/last/' + i] = c.tick;
     c.counters['climbed/' + i] = n + 1;
     if (mark(c, 'said/ladders')) c.act(lines.ladders);
-    c.act({ spawn: { unit: n % 3 === 1 ? 'manAtArms' : 'levy', at: edge(a, 0.55, 23.1), yaw: YAW, count: 1, group: 'ladder', contingent: 'guild' } });
-    // He is on the last rungs, below the edge. One pull, and he comes over it.
-    const k = army.view.count - 1, over = edge(a, -1.5);
-    army.view.y[k] = 23.1;
-    army.climb[k] = 18;
+    // Six seconds from the first rung to the parapet, then over it.
+    v.y[k] = foot[1];
+    army.climb[k] = 180 + 7;
     [army.aimX[k], army.aimY[k], army.aimZ[k]] = [over[0], 26.05, over[2]];
   });
 }
@@ -296,11 +379,8 @@ function winch(c: C) {
 function waves(c: C) {
   if (c.big !== 'across' || since(c, 'bridge/first') < 0) return;
   const next = (id: string, after: number, left: number) => since(c, 'bridge/first') > after && c.remaining('bridgemen') <= left && mark(c, id);
-  if (next('bridge/second', 5, 3) || (since(c, 'bridge/first') > 16 && mark(c, 'bridge/second'))) {
-    for (const [u, x, z] of [['manAtArms', -0.7, -2.3], ['spearman', 0.7, -2.1], ['levy', 0, -1.4], ['manAtArms', 0.9, -1.1], ['levy', -0.4, -0.4], ['levy', 0.8, 0.4], ['sergeant', 0.1, 1.1]] as const) c.act(man(u, x, z, false));
-    c.act({ signal: 'bridge/more' });
-  }
-  if (c.players.length > 2 && since(c, 'bridge/second') > 9 && next('bridge/third', 20, 3)) for (const [u, x, z] of [['spearman', -0.7, -1.8], ['manAtArms', 0.7, -1.6], ['levy', 0, -0.8], ['levy', 0.8, 0.1], ['levy', -0.3, 0.8], ['manAtArms', 0.4, 1.5]] as const) c.act(man(u, x, z, false));
+  if (next('bridge/second', 5, 3) || (since(c, 'bridge/first') > 16 && mark(c, 'bridge/second'))) c.act({ signal: 'bridge/more' });
+  if (c.players.length > 2 && since(c, 'bridge/second') > 9) next('bridge/third', 20, 3);
 }
 /** Nobody ties the men on the outside down. When the bridge hits the stone, two of them go over its side. */
 function overboard(c: C) {
@@ -315,21 +395,96 @@ function overboard(c: C) {
 
 const deck: Spot[] = [edge(12, -5.5), edge(17, -7), edge(9.5, -6.5), edge(14.5, -8.5)];
 const floor: Spot[] = [[-0.7, 1], [0.8, 1], [-0.8, -1], [0.8, -1]].map(([x, z]) => ({ on: 'keep', at: [x, TOP + 0.02, z] as Vec3 }));
-const man = (unit: 'levy' | 'manAtArms' | 'spearman' | 'crossbowman' | 'sergeant' | 'pavise' | 'engineer', x: number, z: number, fixed = true, group = 'bridgemen', back = 0) => ({ spawn: { unit, at: aboard(x, TOP + 0.05, z + back), yaw: YAW, count: 1, fixed, group, contingent: 'guild' as const } });
-type Rank = readonly [Parameters<typeof man>[0], number, number, string?];
-/** They stand on it before it comes down. In front two with shields, between and behind them the one with the hook for the parapet. */
-const first: Rank[] = [['pavise', -0.75, -9.5], ['pavise', 0.75, -9.5], ['engineer', 0, -8.5], ['manAtArms', -0.8, -7.2], ['spearman', 0.8, -7], ['levy', -0.6, -5.5], ['levy', 0.75, -5.1], ['sergeant', 0.9, -1.2], ['levy', 1.65, -8.1, 'outside'], ['levy', -1.65, -6.2, 'outside']];
-/** Two bowmen under the roof. They have the first word, from where it stands. */
-const nest = [-1.2, 1.2].map((x) => ({ spawn: { unit: 'crossbowman' as const, at: [SHORT[0] + x * Math.cos(YAW) - 1.8 * Math.sin(YAW), SHORT[1] + 15.4, SHORT[2] - x * Math.sin(YAW) - 1.8 * Math.cos(YAW)] as Vec3, yaw: YAW, count: 1, fixed: true, group: 'nest', contingent: 'guild' as const } }));
+// ---- Who comes with it. All of them were set down on it before the players' eyes, ten metres away, at the moment they were needed.
+interface Hand { unit: UnitId; /** Metres of the tower. */ at: Vec3; turn: number; group: string; /** From then on he may do what he likes. */ goes(c: C): boolean; /** Not before this: there is no room yet. */ room?(c: C): boolean }
+type Rank = readonly [UnitId, number, number, string?];
+const hands = (ranks: Rank[], goes: Hand['goes'], room?: Hand['room']) => ranks.map(([unit, x, z, group]): Hand => ({ unit, at: [x, TOP + 0.05, z], turn: 0, group: group ?? 'bridgemen', goes, room }));
+const CREW: Hand[] = [
+  // They stand on it before it comes down. In front two with shields, between and behind them the one with the hook for the parapet.
+  ...hands([['pavise', -0.75, -9.5], ['pavise', 0.75, -9.5], ['engineer', 0, -8.5], ['manAtArms', -0.8, -7.2], ['spearman', 0.8, -7], ['levy', -0.6, -5.5], ['levy', 0.75, -5.1], ['sergeant', -0.9, -1.4], ['levy', 1.65, -8.1, 'outside'], ['levy', -1.65, -6.2, 'outside']], (c) => since(c, 'big/rammed') >= 0),
+  // Two bowmen under the roof. They have the first word, from where it stands.
+  ...[-1.2, 1.2].map((x): Hand => ({ unit: 'crossbowman', at: [x, 15.4, -1.8], turn: 0, group: 'nest', goes: (c) => c.big === 'comes' && rolled(c) || since(c, 'big/rammed') >= 0 })),
+  { unit: 'engineer', at: WINDER, turn: Math.PI / 2, group: 'winch', goes: (c) => since(c, 'bridge/first') >= 0 },
+  ...hands([['crossbowman', 1.2, 1.2]], (c) => since(c, 'bridge/first') >= 0),
+  // The second wave, under the roof behind them. The third comes up when that has gone.
+  ...hands([['manAtArms', -0.1, -2.2], ['spearman', 0.8, -2.1], ['levy', 0, -1.3], ['manAtArms', 0.9, -1.1], ['levy', -0.3, -0.4], ['levy', 0.8, 0.3], ['sergeant', 0.1, 1.1]], (c) => since(c, 'bridge/second') >= 0),
+  ...hands([['spearman', -0.7, -1.8], ['manAtArms', 0.7, -1.6], ['levy', 0, -0.8], ['levy', 0.8, 0.1], ['levy', -0.3, 0.8], ['manAtArms', 0.4, 1.5]], (c) => since(c, 'bridge/third') >= 0, (c) => c.players.length > 2 && since(c, 'bridge/second') > 3),
+];
+/** Seconds before it stands at the garage: it comes round the corner then, behind the trees. */
+const BOARDS = 23.8, WAITS = 'bridge/waits';
+/** They ride on it from where nobody sees them get on, and stand there until it is their turn. */
+function crewed(c: C) {
+  const g = host(c), a = g.s.army, v = a.view, n = c.counters;
+  if (c.id !== 'tower' || down(c) || c.piece('roller') < ROLL - BOARDS) return;
+  const course = g.world.course!, on = course.pose(course.piece(rolled(c) ? 'keep' : 'roller')), [x0, , z0] = toWorld(on, [0, 0, 0]), [x1, , z1] = toWorld(on, [0, 0, 1]), heading = Math.atan2(x1 - x0, z1 - z0);
+  CREW.forEach((hand, k) => {
+    const key = 'crew/' + k, goes = hand.goes(c);
+    if (n[key] === undefined) {
+      if (hand.room && !hand.room(c)) return;
+      const at = toWorld(on, hand.at), late = goes || (c.big === 'rams' && k < 10);
+      if (!late && !hidden(g, ...at) && c.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 62)) return;
+      const before = v.count;
+      c.act({ spawn: { unit: hand.unit, at, yaw: heading + hand.turn, count: 1, fixed: true, group: goes ? hand.group : WAITS, contingent: 'guild' } });
+      if (v.count === before) return;
+      n[key] = v.id[v.count - 1];
+      if (goes) n[key + '/goes'] = c.tick;
+    }
+    if (n[key + '/goes'] !== undefined) return;
+    const i = v.id.indexOf(n[key]);
+    if (i < 0 || !(a.hp[i] > 0)) return;
+    // Whoever is hit, or has a player beside him, does not wait to be asked.
+    if (goes || a.hp[i] < a.max[i] || c.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < 3.4)) {
+      mark(c, key + '/goes');
+      let code = a.groups.indexOf(hand.group);
+      if (code < 0) code = a.groups.push(hand.group) - 1;
+      a.group[i] = code;
+      a.stun[i] = 0;
+      pose(g, i, 'join');
+      return;
+    }
+    // The bridge strikes the stone and all of them stagger. That passes, also for somebody who only stands there.
+    if (a.stun[i]) { a.stun[i]--; return; }
+    if (v.pose[i] !== 3) pose(g, i, 'guard');
+    a.passive[i] = a.calm[i] = 1;
+    a.wind[i] = 0;
+    v.yaw[i] = heading + hand.turn;
+  });
+}
 /** Its head, with the fire under the roof. The parapet hides the bridge itself until it comes through it. */
 const HEAD = { on: 'keep', at: [0, 16, 0] as Vec3, half: [2.6, 4.1, 2.9] as Vec3, pull: 1, wider: 3 };
 /** Nobody of the living stands on it any more. */
 const off = (c: C) => c.players.every((p) => p.health <= 0 || p.stunt !== undefined || (p.position[0] - DOCK[0]) * 0.71 + (p.position[2] - DOCK[2]) * -0.704 < -10.4);
 
+/** After a lift Lee pushes off his knee, then takes one walking step into the roof.
+ * Never start across a drop, into cover or into another player. A second rescue takes precedence (heave cancels the errand). */
+function makeRoom(c: C) {
+  const lee = c.person('lee'), key = 'lee/lifting';
+  if (lee?.grip !== undefined) {
+    if (c.players.some((p) => p.id === lee.grip && p.stunt?.kind === 'lift')) c.counters[key] = c.tick;
+    return;
+  }
+  const age = c.tick - c.counters[key];
+  if (!(age >= 6)) return;
+  delete c.counters[key];
+  if (!lee || age > 6 || lee.mode !== 'wait' || c.players.some((p) => p.stunt?.kind === 'hang')) return;
+  const { world, s } = host(c), [x, y, z] = lee.position, e = world.course!.edge(0);
+  if (s.errands.lee) return;
+  for (let i = 1; i <= 7; i++) {
+    const a = x - e.ox * i / 10, b = z - e.oz * i / 10;
+    if (Math.abs(world.groundHeight(a, b, y + 0.6) - y) > 0.08 || world.blocked(a, y + 0.02, b, 0.32, 1.7)) return;
+    if (c.players.some((p) => Math.abs(p.position[1] - y) < 1.6 && Math.hypot(p.position[0] - a, p.position[2] - b) < 0.6)) return;
+  }
+  s.errands.lee = { way: [x, y, z, x - e.ox * 0.65, y, z - e.oz * 0.65], done: 0, run: false, pace: 1.2 };
+}
 /** Somebody runs along the bridge, or nobody is on it any more and one of them looks back at the tower. */
 const gives = (c: C) => (off(c) ? since(c, 'taut/began') > 2.5 && (upright(c).some((p) => faces(p, SHORT)) || since(c, 'taut/began') > 4.5) : c.players.some((p) => p.health > 0 && faces(p, edge(15, 2.6))));
 /** Below the lip or on the way up over it. The deck itself is before the lens then, and hides the tower. */
 const OVER_EDGE = new Set(['hang', 'pull', 'held', 'lift']);
+/** Nothing of it begins to move while somebody hangs on the edge or is drawn up: not the tipping, and not the fall after it has hung there. */
+function waits(c: C) {
+  const g = host(c), { starts, thens } = g.world.course!.state, at = (g.s.time - thens[1]) / 30;
+  if (thens[1] && c.big !== '' && (at < 0.1 || (c.big === 'falls' && at >= HANGS && at < HANGS + 0.1)) && c.players.some((p) => p.health > 0 && p.stunt && OVER_EDGE.has(p.stunt.kind))) { starts[1]++; thens[1]++; }
+}
 /** Everybody alive is off the bridge and stands on the deck, a step inside the wall. Whoever still stands on the end of the bridge would turn round to get down while it falls. */
 const home = (c: C) => off(c) && c.players.every((p) => p.health <= 0 || (p.stunt !== undefined && !OVER_EDGE.has(p.stunt.kind)) || (p.position[1] > 24.3 && p.position[1] < 25.4 && p.stance !== 'mantle' && 0.71 * (p.position[0] + 600) - 0.704 * (p.position[2] + 36.1) < -0.9));
 /** At the wall, right of where the bridge will come down. From here one looks straight down on all of them. */
@@ -340,7 +495,8 @@ export const WALL: Vec3 = edge(4, -1.5);
  * the tower when it rams. `AFTER`: where they come off the bridge. The parapet is gone there,
  * and one sees how it goes. `OVER`: a few steps on, what is left of it. All before the wall, somebody jumped after the marker.
  */
-export const SIGN: Vec3 = edge(4, 2.5), STANDS: Vec3 = edge(4, -1), AFTER: Vec3 = edge(14, -2), NEARER: Vec3 = edge(7, -1.2), OVER: Vec3 = edge(17.5, -2);
+/** `COMES`: the same sign, three metres nearer to where the bridge will come down, once the tower rolls. */
+export const SIGN: Vec3 = edge(4, 2.5), COMES: Vec3 = edge(7, 2.5), STANDS: Vec3 = edge(4, -1), AFTER: Vec3 = edge(14, -2), NEARER: Vec3 = edge(10, -1.2), OVER: Vec3 = edge(17.5, -2);
 const wall: Spot[] = [WALL, edge(5.6, -1.5), edge(2.4, -1.5), edge(7.2, -1.5)];
 /** What there is to see from the wall: the street behind the tower, full of torches. */
 const STREET = edge(5, 36, 20.5);
@@ -351,6 +507,44 @@ const faces = (p: { position: Vec3; yaw: number }, at: Vec3) => { const x = at[0
 const looked = (c: C) => { const all = upright(c), age = since(c, 'street/began') * 30; return all.length > 0 && all.every((p) => (c.counters['street/looked/' + p.id] ?? 0) > Math.max(75, age * 0.55)); };
 /** Seconds into 'across' at which somebody on the roof has had enough of that tower. */
 const BURNS = 2.6;
+/** The piece begins 0.4 s after it is told to, and stands in the stone 1.9 s later. Two ticks before that its end is at his shins. */
+const HITS = 0.4 + 1.9 - 2 / 30;
+/**
+ * Eight tons of oak come through the wall and to a stop a metre in on the roof, as high as his shins. The whole deck jumps under everybody `REELS` metres round: he
+ * catches himself for 0.6 s and most of a metre, and keeps his feet. Within `FELLS` metres nobody does, and he goes back from the wall, the nearer the faster, never
+ * faster than the bridge itself, which has seven metres a second. (`throw: 'keep'` never meets him: thirty centimetres are a step to the engine, and it lifts him onto
+ * the bridge.) His men get the same from `quake`.
+ */
+const STOPS = edge(15, 0), REELS = 12.3, FELLS = 6, SHOVE = 3.1, THROWS = 3;
+export const STRIKES: Action[] = [
+  // The deck shakes for 0.6 s even though an ordinary shove ends sooner.
+  { throw: [-0.71 * SHOVE, 0, 0.704 * SHOVE], near: STOPS, radius: REELS, stands: true, lasts: 0.6, in: HITS },
+  // It comes after the reeling in the same tick and adds to it, else that would strike him once more as he lies. Never as late as the stop itself: the bridge has him
+  // on it by then, and its dead stop threw him twelve metres.
+  { throw: [-0.71 * THROWS, 0, 0.704 * THROWS], near: STOPS, radius: FELLS, fades: true, still: 0.8, in: HITS },
+];
+/** Ticks in which the deck still takes the balance of a man on it. More than eight at once and army.ts shows him lying. */
+const SWAYS = 11, STAGGERS = 8;
+/** The same blow for his own men on the roof, none of whom it hurts. */
+export function quake(c: C) {
+  const past = Math.round(since(c, 'big/rammed') * 30);
+  if (past < 0 || past >= SWAYS) return;
+  const g = host(c), a = g.s.army, v = a.view;
+  for (let i = 0; i < v.count; i++) {
+    const x = v.x[i] - STOPS[0], z = v.z[i] - STOPS[2], far = Math.hypot(x, z);
+    // Those on the tower itself have its own jerk (`crewed`).
+    if (!(a.hp[i] > 0) || v.pose[i] || a.passive[i] || a.thrown[i] || a.climb[i] || far > REELS || Math.abs(v.y[i] - STOPS[1]) > 0.6 || 0.71 * x - 0.704 * z > 0.3) continue;
+    if (!past && far < FELLS && topple(g, i, -0.71, 0.704, SHOVE + THROWS * (1 - far / FELLS))) continue;
+    a.stun[i] = Math.max(a.stun[i], STAGGERS);
+    a.wind[i] = 0;
+    // One movement over the whole time: army.ts begins at eight ticks, so it would stand still in its middle while those are renewed.
+    v.phase[i] = (past / SWAYS) * (1 - STAGGERS / 15);
+    if (past) continue;
+    a.vx[i] = -0.71 * SHOVE;
+    a.vz[i] = 0.704 * SHOVE;
+    contact(g, i, { what: 'stagger', cause: 'floor', push: [a.vx[i], 0.3, a.vz[i]], ticks: SWAYS + STAGGERS, metres: reel(SHOVE, SWAYS + STAGGERS) });
+  }
+}
 export const bridge: Big = {
   // Not the whole edge: along the wall. Whoever goes up to it sees the street once in full, before anything else happens.
   place: 'wallside',
@@ -360,12 +554,11 @@ export const bridge: Big = {
     // To the right of the tower, which has already come up and hides whatever lies behind it. But not far: whoever looks at the tower from the wall begins it too.
     { id: 'street', late: wall, matters: { at: STREET, half: [10, 6, 10], pull: 0.9, wider: 6 }, stand: wall, men: 'busy', actions: [{ signal: 'tower/street' }] },
     // It stands there with its bridge in the air, and everybody can see where that will come down.
-    { id: 'comes', after: 5.2, atMost: 10, when: looked, matters: HEAD, stand: deck, behind: 'below', men: 'busy', actions: [{ signal: 'tower/comes' }, lines.bridge, lines.hurt, { reward: 'ammo', at: edge(13, -6.5) }, { reward: 'heal', at: edge(10.5, -7.5) }, ...nest] },
-    { id: 'rams', after: 3.4, atMost: 100, when: (c) => rolled(c) && !busy(c) && ((c.counters['comes/seen'] ?? 0) > 170 || since(c, 'keep/ready') > 17), faces: true, matters: { on: 'keep', at: [0, 14.6, -1], half: [2.6, 4.6, 4], pull: 1, wider: 4 }, stand: deck, men: 'busy', actions: [{ piece: 'keep', do: 'start' }, { signal: 'tower/bridge' }, ...first.map(([u, x, z, group]) => man(u, x, z, true, group, 5))] },
+    { id: 'comes', after: 5.2, atMost: 10, when: looked, matters: HEAD, stand: deck, behind: 'below', men: 'busy', actions: [{ signal: 'tower/comes' }, lines.hurt, { reward: 'ammo', at: edge(13, -6.5) }, { reward: 'heal', at: edge(10.5, -7.5) }] },
+    { id: 'rams', after: 3.4, atMost: 100, when: (c) => rolled(c) && !busy(c) && ((c.counters['comes/seen'] ?? 0) > 170 || since(c, 'keep/ready') > 17), faces: true, matters: { on: 'keep', at: [0, 14.6, -1], half: [2.6, 4.6, 4], pull: 1, wider: 4 }, stand: deck, men: 'busy', actions: [{ piece: 'keep', do: 'start' }, { signal: 'tower/bridge' }, ...STRIKES] },
     {
       id: 'across', after: 4.6, matters: { on: 'keep', at: [0, 15, 0], half: [2.5, 3, 2.8], pull: 0.7, wider: 4 }, stand: deck,
       actions: [
-        { spawn: { unit: 'engineer', at: aboard(...WINDER), yaw: YAW + Math.PI / 2, count: 1, fixed: true, group: 'winch', contingent: 'guild' } }, man('crossbowman', 1.2, 1.2),
         { signal: 'bridge/men' }, { signal: 'winch/turns' }, { signal: 'ladders/up' }, lines.winch,
       ],
     },
@@ -377,7 +570,7 @@ export const bridge: Big = {
     // Uphill, over what slides towards them, to where the deck begins.
     { id: 'tips', after: 1.3, when: gives, atMost: 9, matters: { on: 'keep', at: [0, 14, -6.6], half: [2.6, 2.5, 5], pull: 1, wider: 8 }, actions: [{ piece: 'keep', do: 'then' }, { signal: 'bridge/tips' }, { group: 'ladder', pose: 'flee' }] },
     // Whoever is slow to turn round needs twenty seconds to get off it, and is on it when it goes otherwise.
-    { id: 'falls', after: HANGS + 0.4, atMost: 26, faces: true, actions: [{ reward: 'ammo', at: edge(15.5, -7) }], when: (c) => (c.counters['roof/home'] ?? 0) > 12, matters: { on: 'keep', at: [0, 15.2, 0], half: [2.6, 4.3, 2.9], pull: 1, wider: 2 }, stand: deck, men: 'flee' },
+    { id: 'falls', after: HANGS + 0.4, atMost: 26, faces: true, actions: [{ reward: 'ammo', at: edge(15.5, -7) }], when: (c) => (c.counters['roof/home'] ?? 0) > 12, matters: { on: 'keep', at: [0, 15.2, 0], half: [2.6, 4.3, 2.9], pull: 0, wider: 2 }, stand: deck, men: 'flee' },
     // It lies on the ground at 4.6. Longer than this there is only an empty edge to see.
     { id: 'look back', after: 4.9, matters: { at: edge(20, 8, 27.5), half: [4, 5, 4], pull: 1, wider: 2 }, stand: deck, men: 'flee', lasts: 6, actions: [{ signal: 'tower/lands' }, lines.quiet] },
   ],

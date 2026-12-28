@@ -29,7 +29,8 @@ export class Air {
     // Nothing becomes a wall in front of the lens.
     const lens: Node = smoothstep(1.2, 6, cameraPosition.distance(at.xyz).sub(at.w.mul(0.22)));
     m.colorNode = particleLight(vec3(0.62, 0.52, 0.4).mul(look.z).mul(a.g.mul(0.5).add(0.72)), { thickness: 0.3 });
-    m.opacityNode = body.mul(look.x).mul(lens).mul(softEdge(1.1));
+    // Noise may push a wisp as far as the edge of its plane. A nearby flash must never show that edge.
+    m.opacityNode = body.mul(smoothstep(1, 0.72, round)).mul(look.x).mul(lens).mul(softEdge(1.1));
     this.mesh = new T.InstancedMesh(g, m, this.most); this.mesh.frustumCulled = false; this.mesh.renderOrder = 18; this.mesh.name = 'Arena dust';
     const one = new T.Matrix4(); for (let i = 0; i < this.most; i++) this.mesh.setMatrixAt(i, one);
     ctx.scene.add(this.mesh);

@@ -58,7 +58,11 @@ export async function keep(slug: string, extra: Record<string, Vec3> = {}) {
   all.forEach((p, i) => {  // open doorways: in the hole, and a step to each side of it
     if (!p.opening || p.pitch || filled.has(names[i]) || !['wall', 'partition'].includes(p.kind)) return;
     const [a, b, c] = p.opening, u = (a + c) / 2, y = p.center[1] + b, C = Math.cos(p.yaw), S = Math.sin(p.yaw);
-    for (const v of [-0.75, 0, 0.75]) stand(`${names[i]} ${v}`, [p.center[0] + u * C + v * S, y, p.center[2] - u * S + v * C]);
+    for (const v of [-0.75, 0, 0.75]) {
+      const spot = (q: number) => [p.center[0] + q * C + v * S, y, p.center[2] - q * S + v * C], name = `${names[i]} ${v}`; stand(name, spot(u));
+      // A handrail may stand in the middle of a wide doorway: then there has to be room to pass on both sides of it.
+      if (!stands[name][4] && c - a >= 2.6 && [a + (c - a) / 4, c - (c - a) / 4].every((q) => { const [x, h, z] = spot(q); return !w.blocked(x, w.groundHeight(x, z, h + 0.6), z, 0.33, 1.74); })) stands[name][4] = 1;
+    }
   });
   // Triangles seen from outside, panel by panel, in the building's axes.
   const tris = (i: number) => { const list: string[] = []; for (let k = solid.ranges[i * 2]; k < solid.ranges[i * 2] + solid.ranges[i * 2 + 1]; k += 3) list.push([0, 1, 2].map((q) => { const v = solid.index[k + q] * 3, X = solid.position[v], Y = solid.position[v + 1], Z = solid.position[v + 2]; return [X * C0 - Z * S0, -(X * S0 + Z * C0), Y].map((n) => (Math.round(n * 100) / 100 + 0).toFixed(2)).join(' '); }).sort().join(', ')); return list.sort(); };

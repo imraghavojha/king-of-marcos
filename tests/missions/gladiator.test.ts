@@ -1,14 +1,21 @@
 import { existsSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { startAt } from '../../src/lab/adapter.ts';
 import mission from '../../content/missions/04-new-year/index.ts';
-import { bowl, local, outside, seats } from '../../content/missions/04-new-year/places.ts';
+import { bowl, local, outside, seats, west } from '../../content/missions/04-new-year/places.ts';
+import { BEFORE, runners, SHOULDERS, shoulders, type Runner } from '../../content/missions/04-new-year/runners.ts';
+import { Course, toWorld } from '../../src/shared/course.ts';
+import { course, big, BEAT, FALL } from '../../content/missions/04-new-year/moment.ts';
+import { DECK, ladders } from '../../content/missions/04-new-year/camp.ts';
+import { newMotion, stepMovement } from '../../src/shared/movement.ts';
 import { COVERS } from '../../content/missions/04-new-year/evening.ts';
 import { WON, won } from '../../content/missions/04-new-year/crowd.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Game } from '../../src/sim/index.ts';
 import { wound } from '../../src/sim/combat.ts';
+import { struck } from '../../src/shared/bodies.ts';
 import { Button, type Vec3 } from '../../src/shared/types.ts';
 
 // Rules of the evening, on the installed city because most of them are about places. gladiator-runs.ts plays all of it.
@@ -62,7 +69,9 @@ test('out by the back door of a cell, the marker leads round behind the cells an
   for (const z of [6.8, 8.5, 9.05, 9.6, 14, 25, 37]) { run(0.2, bowl(70.2, z, 0.2)); near(70.7, 39.5); }
   run(0.2, bowl(70.7, 39.3, 0.2)); near(66, 41.5);
   run(0.2, bowl(66, 41.3, 0.2)); near(57.8, 41.5);
-  run(0.2, bowl(57.8, 42.2, 0.2)); assert.ok(to()[0] < 51, 'and then into the tunnel');
+  // Round the block that fills the middle of the bend, and then into the tunnel.
+  run(0.2, bowl(57.8, 42.2, 0.2)); near(53.6, 43.6);
+  run(0.2, bowl(53.8, 43.6, 0.2)); assert.ok(to()[0] < 51, 'and then into the tunnel');
 });
 
 test('hands are tied, and nobody has to do anything about it', { skip: !installed }, () => {
@@ -74,24 +83,26 @@ test('hands are tied, and nobody has to do anything about it', { skip: !installe
   run(1, bowl(45, 46));
   assert.ok(said.includes('hands/cut') && !g.s.weaponsLowered);
 });
-test('the evening reaches midnight and a way out with nobody lifting a hand', { skip: !installed }, () => {
+test('midnight reaches a player who stayed on the field without collecting him', { skip: !installed }, () => {
   const { g, said, run, act, c } = game();
   run(1, grass);
   assert.equal(act(), 'The bowl');
   run(1100, grass, () => said.includes('moment/tower'));
-  // From here on nobody holds him to the grass, and somebody pulls him up.
-  // The shells of midnight are light and sparks. Nothing burns up there after them.
-  // And where they lie afterwards nobody else lies or stands, alive or dead: the lens is on the ground with them.
-  let shells = 0, sky = 0, close = 99, warm = -1, begun = -1;
+  // He refuses the ladder. The tower still falls, without taking him to the deck or into the tunnel.
+  let shells = 0, sky = 0, warm = -1, begun = -1, highest = -Infinity;
   run(100, undefined, () => {
     shells = Object.keys(c).filter((k) => k.startsWith('tm/shell')).length;
     sky = Math.max(sky, g.s.fires.filter((f) => Math.abs(local(f.position)[1]) > 20).length);
     if (c['tm/warm'] && warm < 0) warm = g.s.time;
     if (c['tm/midnight'] && begun < 0) begun = g.s.time;
-    if (c['tm/thousands'] && g.s.time > c['tm/thousands'] + 60 && !c['tm/tunnel']) { const v = g.s.army.view, p = g.s.players[0].position; for (let i = 0; i < v.count; i++) close = Math.min(close, Math.hypot(v.x[i] - p[0], v.z[i] - p[2])); }
+    const p = g.s.players[0];
+    highest = Math.max(highest, local(p.position)[1]);
+    assert.notEqual(p.stunt?.kind, 'swept');
     return act() === 'Out';
   });
-  assert.ok(close > 4 && close < 99, close.toFixed(1) + ' m to the nearest of them');
+  assert.equal(act(), 'Out');
+  assert.ok(highest < 4, 'idle player stayed on the field, peak ' + highest.toFixed(2) + ' m');
+  assert.ok(!said.includes('moment/hauled'));
   assert.ok(warm > 0 && begun - warm > 60, 'the first shell is drawn once before midnight, ' + ((begun - warm) / 30).toFixed(1) + ' s');
   assert.equal(shells, 12);
   assert.equal(sky, 0);
@@ -294,4 +305,154 @@ test('whoever stands in line has something to do, stays where he stands, and is 
   c.hush = g.s.time + 900;
   run(8);
   assert.equal(mine.filter((i) => v.gesture?.[i]).length, 0, 'somebody goes on while everybody holds his breath');
+});
+
+test('the tower offers a ladder and a reachable rail, with no automatic collection', () => {
+  assert.equal(big.pass, true);
+  assert.deepEqual(course.lines?.map((l) => [l.id, l.kind, l.on]), [['ladder', 'climb', 'tower']]);
+  assert.equal(course.edges?.find((e) => e.id === 'rail')?.on, 'tower');
+});
+
+test('a player crossing the rush brushes real shoulders on both tiers, with no jump between files', () => {
+  for (const speed of [-3, 0, 1, 6]) {
+    const props = SHOULDERS.map((id) => ({ id, position: [0, 0, 0] as Vec3, active: false }));
+    const host: Runner[] = [], drawn: Runner[] = [], prev = new Map<number, [number, number, number]>();
+    const velocity = bowl(0, speed).map((v, i) => v - bowl(0, 0)[i]) as Vec3;
+    let brushes = 0, stagger = 0;
+    for (let tick = 0; tick < 450; tick++) {
+      const t = tick / 30, position = bowl(-15, 46.5 + speed * (t - 6), 0.2);
+      const players = [{ id: 0, position, velocity, vehicle: null, health: 100 }];
+      const count = runners(t, players, props, host, true);
+      const shown = runners(t, players, props, drawn, false);
+      assert.deepEqual(host.slice(0, count), drawn.slice(0, shown).filter((r) => r.near));
+      for (let i = 0; i < count; i++) {
+        const r = host[i], before = prev.get(r.id);
+        if (before && before[0] === tick - 1) assert.ok(Math.hypot(r.x - before[1], r.z - before[2]) < 0.4);
+        prev.set(r.id, [tick, r.x, r.z]);
+        if (Math.hypot(position[0] - r.x, position[2] - r.z) <= 0.66) brushes++;
+        stagger = Math.max(stagger, r.stagger);
+      }
+    }
+    assert.ok(brushes && stagger > 0.32);
+  }
+});
+
+test('the rush stays on the field and clears after the last file, with a gap to escape on either side', { skip: !installed }, () => {
+  const { g } = game(2), c = g.world.course!;
+  g.tick();
+  const [inside, outside] = g.s.players;
+  inside.position = bowl(-15, 46.5, 0.2);
+  outside.position = bowl(-15, 54, 0.2);
+  for (const p of g.s.players) { p.velocity = [0, 0, 0]; p.vehicle = null; }
+  g.runtime.act({ stream: 'rush', do: 'start' });
+  const start = c.state.streams![0][1], point = (z: number): Vec3 => bowl(-15, z, 1.1);
+  assert.equal(c.flow(point(46.5), start), null);
+  let high = 0, contacts = 0;
+  const drawn: Runner[] = [];
+  for (let tick = start; tick < start + 30 * 24; tick++) {
+    assert.equal(c.flow(point(54), tick), null);
+    assert.equal(c.flow(point(39), tick), null);
+    const v = c.flow(point(46.5), tick)?.v;
+    if (v) { assert.equal(v[1], 0); high = Math.max(high, v[0]); }
+    g.s.time = tick;
+    const time = (tick - start + 12) / 30 - BEFORE;
+    shoulders(g.runtime, time, g.s.props);
+    for (const h of c.state.throws ?? []) {
+      if (h.at !== tick || !h.stands) continue;
+      const n = runners(time, g.s.players, g.s.props, drawn, false);
+      assert.ok(drawn.slice(0, n).some((r) => Math.hypot(r.x - inside.position[0], r.z - inside.position[2]) <= 0.7));
+      // Same announced contact. Stepping aside during the warning must avoid it.
+      c.now = tick;
+      const dodge = structuredClone(inside), take = structuredClone(inside);
+      dodge.position = bowl(-15, 49, 0.2);
+      struck(dodge, c);
+      struck(take, c);
+      assert.deepEqual(dodge.velocity, [0, 0, 0]);
+      assert.ok(Math.hypot(...take.velocity) > 0 && !take.floored);
+      assert.equal(take.velocity[1], 0);
+      contacts++;
+    }
+  }
+  assert.ok(contacts > 0 && high > 4 && high < 7);
+  assert.equal(c.flow(point(46.5), start + 30 * 24), null);
+  const hits = c.state.throws ?? [];
+  assert.ok(hits.length > 0);
+  for (const h of hits) {
+    assert.ok(h.stands && h.player === inside.id && h.near && h.push);
+    assert.equal(h.push[1], 0);
+    assert.ok(Math.hypot(...h.push) <= 3);
+  }
+});
+
+
+test('the tower gives a warning without throwing anybody off before the rail slips', () => {
+  const run = new Course(course), i = run.piece('tower');
+  run.state.starts[i] = 1;
+  // The pivot is fourteen metres below the deck. Test where boots and hands actually meet the wood.
+  for (const point of [[0, 13.98, 0], [-2.24, 15.14, 0], [1.7, 13.98, 1.7]] as Vec3[]) {
+    let previous = toWorld(run.path(i, 1), point), vx = 0, vz = 0, hardest = 0;
+    for (let t = 1; t / 30 < FALL.slips; t++) {
+      const next = toWorld(run.path(i, t + 1), point);
+      const x = (next[0] - previous[0]) * 30, z = (next[2] - previous[2]) * 30;
+      hardest = Math.max(hardest, Math.hypot(x - vx, z - vz));
+      previous = next;
+      vx = x;
+      vz = z;
+    }
+    assert.ok(hardest < 3.5, point + ' changes speed by ' + hardest + ' m/s');
+  }
+});
+
+test('the mast foot rolls without a sideways kick and reaches the tower on the blow', () => {
+  const run = new Course(course), i = run.piece('mast');
+  run.state.starts[i] = 1;
+  let previous = run.path(i, 1).p, vx = 0, vz = 0;
+  for (let t = 1; t <= 30 * (BEAT.struck - BEAT.mast + 1); t++) {
+    const next = run.path(i, t + 1).p;
+    const x = (next[0] - previous[0]) * 30, z = (next[2] - previous[2]) * 30;
+    assert.ok(Math.hypot(x - vx, z - vz) < 1.5, 'mast foot at tick ' + t);
+    previous = next;
+    vx = x;
+    vz = z;
+  }
+  const [x, y, z] = local(run.path(i, 1 + (BEAT.struck - BEAT.mast) * 30).p);
+  assert.ok(Math.hypot(x + 45.4, y - 3.3, z - 55.5) < 0.2);
+});
+
+test('the shattered deck releases a fallen rider on the rows and leaves the posts solid', { skip: !installed }, () => {
+  const { g } = game();
+  startAt(g, 'The tower');
+  for (let i = 0; i < 1600 && !g.world.course!.state.gone.includes(g.world.course!.piece('tower')); i++) g.tick();
+  const wreck = g.world.course!, tower = wreck.piece('tower'), frame = wreck.piece('frame');
+  assert.ok(wreck.state.gone.includes(tower), 'the intact deck must leave with the boards');
+  assert.equal(wreck.state.starts[frame], wreck.state.starts[tower] + Math.ceil((BEAT.over - BEAT.slam) * 30));
+  assert.equal(wreck.overlap(...bowl(-43.7819, 43.4396, 2.2271), 0.31, 0.89), 0, 'no invisible rail pinning a fallen rider on the rows');
+  // overlap takes the feet. Put the centre of the prone capsule on the timber.
+  const [x, y, z] = toWorld(wreck.pose(frame), [1.95, 6.9, 1.95]);
+  assert.ok(wreck.overlap(x, y - (0.89 - 0.31), z, 0.31, 0.89) > 0, 'broken posts still block the way');
+  assert.equal(wreck.found, frame);
+});
+
+test('both box ladders clear the lip through their whole grab radius and lead onto the deck', { skip: !installed }, () => {
+  const { g } = game();
+  const at = bowl(-42.022, 31.082, 3.598);
+  assert.equal(g.world.ladderAt(...at), undefined, 'the old south approach cannot lift a player through the box');
+  for (const l of ladders) {
+    const [x, , z] = local(l.foot);
+    for (let j = 0; j < 24; j++) {
+      const angle = j * Math.PI / 12;
+      const foot = bowl(x + 0.599 * Math.cos(angle), z + 0.599 * Math.sin(angle), 3.598);
+      assert.equal(g.world.ladderAt(...foot)?.id, l.id);
+      assert.ok(!g.world.blocked(...foot, 0.31, 1.75), l.id + ' at ' + j);
+    }
+    let p = { ...g.s.players[0], position: [...l.foot] as Vec3, motion: newMotion(), yaw: west };
+    let gained = false;
+    for (let tick = 0; tick < 90; tick++) {
+      const next = stepMovement(p, { seq: tick, moveX: 0, moveY: 1, yaw: west, pitch: 0, weaponSlot: 0, buttons: 0 }, g.world);
+      const [u, y] = local(next.position);
+      if (u < -42.32 && Math.abs(y - DECK) < 0.06) { gained = true; break; }
+      p = { ...next, motion: next.motion! };
+    }
+    assert.ok(gained, l.id + ' missed the deck at ' + local(p.position));
+  }
 });

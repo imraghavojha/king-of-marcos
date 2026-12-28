@@ -320,7 +320,8 @@ test('then they are given real swords: guns are up at once, it ends by itself, a
     const a = g.s.army, there = () => [...Array(a.view.count).keys()].filter((i) => a.hp[i] > 0 && ['extras', 'company'].includes(a.groups[a.group[i]]) && a.view.y[i] < STAGE + 3).length;
     for (let i = 0; i < 30 * 115 && c.id === 'swords'; i++) { step(1); most = Math.max(most, there()); }
     assert.ok(c.id === 'death' && most >= 5 && most <= 20, crew + ': ' + c.id + ' ' + most);
-    // It begins when somebody looks, and by itself after twelve seconds if nobody does.
+    // The fight can leave an idle player backstage. The twelve-second wait starts on returning to the boards.
+    put(stagePoint(5.5, 3));
     step(30 * 14, {}, () => c.big !== '');
     assert.equal(c.big, 'king', crew + ': the last scene does not begin');
     assert.ok(g.s.weaponsLowered, 'they walk to their own death with a gun up');
@@ -335,13 +336,19 @@ test('whoever runs from up on a gantry runs along it and is gone, wherever the n
     put(stagePoint(u, w));
     step(1);
     const [x, y, z] = stagePoint(side * 8, 0.8, 4.35);
-    c.act({ spawn: { unit: 'crossbowman', at: [x, y, z], group: 'company', fixed: true } });
+    c.act({ spawn: { unit: 'crossbowman', at: [x, y, z], group: 'company', fixed: true, stays: true } });
     const id = v.id[v.count - 1];
     step(1);
     c.act({ group: 'company', pose: 'flee' });
     for (let i = 0; i < 30 * 5; i++) { step(1); const k = v.id.indexOf(id); assert.ok(k < 0 || !(a.hp[k] > 0) || v.y[k] > STAGE + 3, `player at ${u} ${w}: he is over the rail after ${i} ticks`); }
+    // He crouches at the far end as long as somebody could see him, and is never gone before their eyes. 28 December: he vanished 15 m from a player, twice in one game.
     const k = v.id.indexOf(id);
-    assert.ok(k < 0 || !(a.hp[k] > 0), `player at ${u} ${w}: still there after five seconds, ${across(v.x[k], v.z[k])}`);
+    assert.ok(k < 0 || !(a.hp[k] > 0) || across(v.x[k], v.z[k])[1] > 17, `player at ${u} ${w}: he has not got away after five seconds, ${across(v.x[k], v.z[k])}`);
+    put(stagePoint(0, -4));
+    for (const p of g.s.players) p.yaw = 0.145;
+    step(2);
+    const n = v.id.indexOf(id);
+    assert.ok(n < 0 || !(a.hp[n] > 0), `player at ${u} ${w}: still there when nobody looks`);
   }
 });
 test('somebody may draw in the very tick in which a scene begins, in every one of them', () => {
@@ -357,6 +364,15 @@ test('somebody may draw in the very tick in which a scene begins, in every one o
   }
 });
 
+test('the last scene waits for a player backstage until they return to the boards', () => {
+  const { c, step, put } = evening('death');
+  put(areas.shop.center);
+  step(30 * 14);
+  assert.equal(c.big, '', 'the king began while nobody was in the hall');
+  put(stagePoint(5.5, 3));
+  step(30 * 14, {}, () => c.big !== '');
+  assert.equal(c.big, 'king');
+});
 test('the last scene begins for whoever a charge has pushed into a corner of the pit', () => {
   for (const u of [-7.4, 0, 7.4]) {
     const { c, step, put } = evening('death'), [x, , z] = stagePoint(u, 5.6);
@@ -390,8 +406,8 @@ test('whoever comes in with a gun gets the same three scenes, and the same eveni
   put(areas.balcony.center);
   for (const n of [1, 2]) { step(100 * n); step(1, { buttons: Button.fire }); step(20); }
   assert.ok(stopped(c));
-  put(stagePoint(6.5, 4.4));
-  for (let i = 0; i < 130 && c.id !== 'herald'; i++) { for (const g of ['extras', 'company']) c.act({ group: g, pose: 'flee' }); step(90); }
+  // He touches no key, and his company pushes him off the stage. Whoever plays walks back.
+  for (let i = 0; i < 130 && c.id !== 'herald'; i++) { if (i % 10 === 0) put(stagePoint(6.5, 4.4)); for (const g of ['extras', 'company']) c.act({ group: g, pose: 'flee' }); step(90); }
   assert.equal(c.id, 'herald', heard.slice(-60).join(' '));
   for (const s of SCENES) assert.ok(heard.includes('scene/' + s.id));
 });
@@ -614,7 +630,9 @@ test('nobody fetches the four, and they come anyway', () => {
   put(areas.busStop.center);
   step(30 * 100, {}, () => everybody(c));
   assert.ok(everybody(c), 'aboard: ' + cast.filter((_, i) => aboard(c, i)).length);
-  assert.ok(['That’s one.', 'Four. Get in, get in!'].every((l) => heard.includes(l)), 'the driver did not count');
+  // He counts one after the other, so the last number comes a breath after the last man.
+  step(30 * 5);
+  assert.ok(heard.includes('Four. Get in, get in!'), 'the driver did not count');
   step(30 * 20, {}, () => heard.includes('complete'));
   assert.ok(heard.includes('complete'));
 });
@@ -695,6 +713,27 @@ test('crossbows run the length of the gantry in sight of everybody before the fi
   }
 });
 
+test('while one of a crew lies there nobody on the gantry shoots, and there are never more than three of them', () => {
+  const { s, g, c, heard, step, put } = evening('herald', 4);
+  for (let i = 0; i < 4; i++) s.do({ do: 'teleport', player: i, to: stagePoint(i * 1.5 - 2, 3) });
+  step(30 * 10);
+  for (let i = 0; i < 30 * 40 && !hits(c); i++) { put(rigs[0].hand); step(1); if (full(c) && c.prop(rigs[0].prop)!.active) pull(g, rigs[0].prop); }
+  step(30 * 60, {}, () => heard.includes('company/above'));
+  const a = g.s.army, p = g.s.players[3];
+  let calls = 0, late = 0, most = 0;
+  for (let i = 0; i < 30 * 50 && c.id === 'herald'; i++) {
+    const lies = i % 600 > 300, before = high(c).map((k) => a.wind[k] > 0 ? a.view.id[k] : -1);
+    if (lies) { p.stance = 'downed'; p.health = 0; } else if (p.stance === 'downed') { p.stance = 'stand'; p.health = 100; }
+    step(1);
+    const begins = high(c).filter((k) => a.wind[k] > 0 && !before.includes(a.view.id[k])).length;
+    if (lies && i % 600 > 330) late += begins; else calls += begins;
+    most = Math.max(most, high(c).length);
+  }
+  assert.ok(calls > 2, `${calls} shots while everybody stands`);
+  assert.equal(late, 0, `${late} shots at those who help`);
+  assert.ok(most <= 3, `${most} up there`);
+});
+
 test('the crossbows at the end of the causeway look at whoever makes noise, not at whoever walks', () => {
   for (const loud of [false, true]) {
     const { s, g, heard, step, put } = evening('bridge', 2);
@@ -704,7 +743,8 @@ test('the crossbows at the end of the causeway look at whoever makes noise, not 
     const post = g.s.army.groups.indexOf('post'), a = g.s.army;
     assert.ok(post >= 0 && heard.includes('post/seen'), 'nobody stands there');
     let shots = 0;
-    for (let i = 0; i < 300; i++) {
+    // Whose turn it is first is chance: the first bolt comes after 8 to 14 seconds, whatever the seed.
+    for (let i = 0; i < 480; i++) {
       s.step(g.s.players.map((p, n) => ({ seq: 0, moveX: 0, moveY: 0, yaw: Math.PI, pitch: 0.6, buttons: n === 0 && loud && i % 20 === 0 ? Button.fire : 0, weaponSlot: 0 })));
       for (let k = 0; k < a.view.count; k++) if (a.group[k] === post && a.wind[k] === 1) shots++;
     }
@@ -804,4 +844,54 @@ test('every act has a finite picture, and every signal and prop a line in SIGNAL
     assert.equal(new Set(f.notes.map((n) => n.key)).size, f.notes.length, id);
     for (const n of f.notes) assert.ok([...n.position, n.yaw, n.pitch ?? 0, n.roll ?? 0, n.size ?? 1].every(Number.isFinite), id + ' ' + n.key);
   }
+});
+
+test('losing both buses retries the bridge with a usable bus', () => {
+  for (const crew of [1, 4]) {
+    const { g, c, step } = evening('bridge', crew);
+    c.vehicle('bus')!.health = 0;
+    g.s.time += 31;
+    step(1);
+    assert.equal(bus(c)?.tag, 'second');
+    c.vehicle('second')!.health = 0;
+    step(2);
+    assert.ok(bus(c), 'both buses wrecked, nobody can depart');
+    assert.equal(c.id, 'bridge');
+    assert.equal(g.s.acts.retries, 1);
+    g.s.players[0].position = [...bus(c)!.position];
+    // The last of them still has to get round the bus and into a seat before it goes.
+    cast.forEach((_, i) => { c.counters['aboard/' + i] = c.tick; });
+    assert.ok(!g.mission.acts![g.s.step].done(c));
+    cast.forEach((_, i) => { c.counters['aboard/' + i] = c.tick - 6 * 30; });
+    assert.ok(g.mission.acts![g.s.step].done(c));
+  }
+});
+
+test('a blocked aisle cannot leave the audience hanging above the floor', () => {
+  const { g, step } = evening('fall'), a = g.s.army, v = a.view;
+  const seats = Array.from({ length: v.count }, (_, i) => i).filter((i) => a.groups[a.group[i]]?.startsWith('seats'));
+  assert.equal(seats.length, 60);
+  const dropped = new Set<number>(), outside = new Set<number>();
+  for (let t = 0; t < 40 * 30; t++) {
+    const before = seats.map((i) => v.y[i]);
+    step(1);
+    for (const [k, i] of seats.entries()) {
+      if (outside.has(i)) continue;
+      // Crossing the doorway is what counts. A spectator still in view runs on
+      // along the corridor, with his health and identity intact.
+      const [u, w] = across(v.x[i], v.z[i]);
+      if (a.hp[i] > 0 && Math.abs(u) >= 12.2) {
+        const [x, , z] = stagePoint(Math.sign(u) * 10, w);
+        assert.ok(!g.world.blocked(x, v.y[i], z, 0.25, 1.6), `spectator ${i} missed the door`);
+        outside.add(i);
+      }
+      if (a.hp[i] <= 0 || v.pose[i] !== poses.indexOf('patrol')) continue;
+      const floor = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4);
+      if (v.y[i] - floor <= 0.35) continue;
+      dropped.add(i);
+      assert.ok(v.y[i] < before[k], `spectator ${i} stopped above the aisle at tick ${t}`);
+    }
+  }
+  assert.ok(dropped.size > 0, 'the crowd stepped off the risers');
+  assert.equal(outside.size, seats.length, 'everyone made it through a side door alive');
 });

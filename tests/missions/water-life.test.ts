@@ -5,8 +5,10 @@ import type { MissionContext } from '../../src/sim/mission.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { ANIMS } from '../../src/shared/constants.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
-import { ANGLER, BOATS, CRATE, first, floats, GRAVES, HEAP, HOOK, MUD, NORTH, RICE, scenes, SOUTH, TABLE, YARD } from '../../content/missions/07-high-water/life.ts';
+import { ANGLER, BOATS, CRATE, eddy, first, floats, GRAVES, HEAP, HOOK, MUD, NORTH, RICE, scenes, SOUTH, TABLE, YARD } from '../../content/missions/07-high-water/life.ts';
 import { inBed, wedges } from '../../content/missions/07-high-water/places.ts';
+import { busWay, LONG } from '../../content/missions/07-high-water/pontoon.ts';
+import { handling } from '../../src/shared/vehicle.ts';
 import { SKIN } from '../../content/missions/07-high-water/drum.ts';
 import { pull } from '../../content/missions/07-high-water/dam.ts';
 import { pointer } from '../../content/missions/07-high-water/moment.ts';
@@ -135,10 +137,11 @@ test('the life jackets: one is left on its hook, and whoever takes it keeps more
 });
 
 test('the one in the mud: a pair of hands more and he is out, and nobody fights afterwards', () => {
-  const g = start(), rope = inBed(MUD, 3.4, -43.6), ammo = g.s.pickups.length;
+  const g = start(), rope = inBed(MUD, 3.4, -43.6), ammo = g.s.pickups.length, rounds = () => JSON.stringify(g.s.players[0].reserve), had = rounds();
   const e = hold(g, 9, rope, { buttons: Button.use });
   assert.ok(said(e, 'life/rope') && said(e, 'life/stuck/free'));
-  assert.ok(g.s.pickups.length > ammo);
+  // Whoever is short of it has it in his bag at once: it lies within reach of him.
+  assert.ok(g.s.pickups.length > ammo || rounds() !== had);
   hold(g, 40, rope);
   for (const m of crowd(g, 'stuck')) assert.ok(m.pose === 8 && m.z > 170 && Math.abs(m.y - g.world.groundHeight(m.x, m.z, m.y + 0.6)) < 0.1, `${m.z} ${m.pose}`);
 });
@@ -179,10 +182,17 @@ test('two who want to leave: seeing you decides it. They fight nobody, and leave
   const g = start();
   hold(g, 25, near(HEAP, -22, 12, -38));
   assert.ok(busy(g, 'leavers') && g.s.pickups.some((o) => o.reward === 'crossbow'));
+  const a = g.s.army, ids = crowd(g, 'leavers').map(({ i }) => a.view.id[i]);
   const e = hold(g, 6, facing(man(g, 'leavers'), 7, -39.5));
   assert.ok(said(e, 'life/leavers/away'));
-  hold(g, 25, AWAY);
-  assert.ok(crowd(g, 'leavers').every((m) => m.hp <= 0), 'they are still here');
+  const away = hold(g, 25, AWAY);
+  // FINISHA-page, water-life: entrance.ts keeps the two alive on their way out.
+  // Check the same 24 m departure distance as life.ts, for both men.
+  for (const { i, x, z, hp } of crowd(g, 'leavers')) {
+    assert.ok(ids.includes(a.view.id[i]) && hp > 0 && a.exiting[i] && !a.wind[i], 'both leave in peace');
+    for (const p of g.s.players) assert.ok(Math.hypot(x - p.position[0], z - p.position[2]) > 24, 'they are still here');
+  }
+  assert.ok(![...e, ...away].some((x) => x.type === 'soldierDeath' && ids.includes(x.soldier)));
   assert.ok(!g.events.some((x) => x.type === 'soldierDeath'));
 });
 
@@ -272,6 +282,7 @@ test('what the river leaves of it: a light that was kept, a man in a jacket, two
   let ticks = 0, way = 0, last: P | undefined;
   flood(g, (g) => {
     const i = g.s.counters['life/float'];
+    if (i >= 0) assert.ok(!g.world.blocked(v.x[i], v.y[i] + 0.15, v.z[i], 0.12, 1.25), `jacket in the wall or bridge at tick ${ticks}`);
     if (i >= 0 && ++ticks > 240) {
       assert.ok(g.s.army.hp[i] > 0, 'he drowned in a life jacket');
       assert.ok(deep(i) > 0.6 && deep(i) < 1.24, `${deep(i)} deep after ${ticks}`);
@@ -311,4 +322,15 @@ test('the stage knows every one of them, before and after', () => {
   for (const key of ['jacket', 'jacketLeft', 'load/ford0', 'tow/a0', 'toyDam', 'spares', 'kitHelmet', 'boat0', 'boatFlame4', 'graveCap', 'saw', 'hisKayak', 'riceTub', 'person:gardener', 'person:angler', 'hisRod']) assert.ok(before.has(key), key);
   GRAVE_Y.forEach((y, k) => assert.ok(Math.abs(g.world.groundHeight(GRAVES[0] - 2.1 + k * 1.4, GRAVES[1] - 3.35, -39) - y) < 0.08, `spade ${k}`));
   BOATS.forEach(([x, z], k) => assert.ok(Math.abs(g.world.groundHeight(x, z, -43.6) - BOAT_Y[k]) < 0.06, `boat ${k}`));
+});
+
+test('the eddy keeps the man in the jacket clear of the bus even when it turns broadside', () => {
+  const reach = Math.hypot(handling.bus.width, handling.bus.length) + 0.5;
+  for (let s = 0; s < LONG; s += 0.25) {
+    const bus = busWay(s);
+    for (let t = 0; t < 45; t += 0.25) {
+      const [x, , z] = eddy(t);
+      assert.ok(Math.hypot(x - bus.x, z - bus.z) > reach, `bus at ${s}, jacket at ${t}`);
+    }
+  }
 });

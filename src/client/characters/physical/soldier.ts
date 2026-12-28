@@ -5,6 +5,7 @@ import { ANIMS } from '../../../shared/constants.ts';
 import type { BodyEvent } from '../../../shared/types.ts';
 import { BONES as ALL } from '../army/data.ts';
 import type { Man } from '../army/march.ts';
+import { Dropped } from '../army/dropped.ts';
 import { bone, type Rig } from '../army/rig.ts';
 import { smooth } from '../players/maths.ts';
 import type { Body, Truth } from './body.ts';
@@ -19,19 +20,51 @@ const q = new Quaternion(), v = new Vector3();
 /** Kilograms and how hard he is to move: mail and plate are heavy, but they do not make him clumsy. */
 export function build(m: Man) { const heavy = /knight|manAtArms|pavise|sergeant|boss|duelist/.test(m.outfit.look.unit ?? ''); return { size: m.outfit.look.height, mass: heavy ? 104 : 78, heavy }; }
 /** The game has him getting up, or striking. Seconds one in three stays on one knee, and how much slower somebody in mail or plate is. */
+/** Share of a push that the chest takes when a runner brushes past his shoulder; his hips hold against the rest. */ const BRUSHED = 0.85;
 const RISES = ANIMS.indexOf('getUp'), STRIKES = ANIMS.map((a) => /^(attackHigh|attackLow|thrust|shoot|throw|shove|grab)$/.test(a)), DAZED = 0.95, HEAVY = 0.78;
 
-const HELD = 30, SHIELD = 31, SHAFT = new Quaternion().setFromUnitVectors(new Vector3(-0.38009, 0.4492, -0.80855).normalize(), new Vector3(0, 0, 1)), BOARD = new Quaternion().setFromUnitVectors(new Vector3(-0.73, 0.68, 0.05).normalize(), new Vector3(0, 1, 0)), UP = new Vector3(0, 1, 0);
-/** Something that has left his hand: it flies, turns and ends up flat on the ground, like the kit in army/falls.ts. */
-class Loose {
-  on = false; readonly p = new Vector3(); readonly q = new Quaternion(); private readonly v = new Vector3(); private readonly flat = new Quaternion(); private readonly spin = new Vector3(); private known = false; private high = 0.05; private still = false;
+const HELD = 30, SHIELD = 31;
+/** Something that has left his hand. Turn toward the floor under its
+ * current position while it falls, then stop sampling when it sleeps. */
+export class Loose {
+  on = false; readonly p = new Vector3(); readonly q = new Quaternion();
+  private readonly v = new Vector3(); private readonly spin = new Vector3();
+  private readonly bed = new Dropped();
+  private known = false; private still = false; private board = false;
+  private kind = ''; private size = 1; private yaw = 0;
   follow(p: Vector3, r: Quaternion, dt: number) { if (this.known && dt > 0) this.v.lerp(v.subVectors(p, this.p).multiplyScalar(1 / dt), 0.4); else this.v.set(0, 0, 0); this.known = true; this.p.copy(p); this.q.copy(r); }
-  go(yaw: number, board: boolean, chance: number) { this.on = true; this.known = this.still = false; this.high = board ? 0.071 : 0.045; this.flat.setFromAxisAngle(UP, yaw).multiply(board ? BOARD : SHAFT); this.v.clampLength(0, 4); this.v.y += 0.4; this.spin.set(chance - 0.5, chance * 3 % 1 - 0.5, chance * 7 % 1 - 0.5).normalize(); }
+  go(yaw: number, board: boolean, chance: number, kind: string, size: number) {
+    this.on = true; this.known = this.still = false;
+    this.kind = kind; this.size = size; this.yaw = yaw; this.board = board; this.bed.x = Infinity;
+    this.v.clampLength(0, 4); this.v.y += 0.4;
+    this.spin.set(chance - 0.5, chance * 3 % 1 - 0.5, chance * 7 % 1 - 0.5).normalize();
+  }
   /** How hard it hits the ground now, or 0. */
-  step(dt: number, ground: Ground) {
-    if (this.still) return 0; const y = ground.floor(this.p.x, this.p.z, this.p.y + 0.3) + this.high; this.v.y -= 9.81 * dt; this.p.addScaledVector(this.v, dt); this.q.premultiply(q.setFromAxisAngle(this.spin, dt * 2.5 * (this.p.y > y + 0.05 ? 1 : 0))); let hit = 0;
-    if (this.p.y < y) { this.p.y = y; if (this.v.y < -0.9) hit = -this.v.y; this.v.y *= -0.25; const k = Math.exp(-dt * 9); this.v.x *= k; this.v.z *= k; if (this.v.length() < 0.12 && this.q.angleTo(this.flat) < 0.02) this.still = true; }
-    if (this.p.y < y + 0.7) this.q.slerp(this.flat, 1 - Math.exp(-dt * 11)); return hit;
+  step(dt: number, ground: Ground, final = false) {
+    if (this.still) return 0;
+    const { p, v, bed } = this, w = ground.bare ?? ground;
+    v.y -= 9.81 * dt;
+    const max = p.y + 0.3;
+    p.addScaledVector(v, dt);
+    const floor = w.floor(p.x, p.z, max);
+    if (p.y > floor + 0.65 && !final) {
+      this.q.premultiply(q.setFromAxisAngle(this.spin, dt * 2.5));
+      return 0;
+    }
+    if (final || bed.moved(p.x, floor, p.z)) bed.fit(w, p.x, floor, p.z, this.yaw, this.board, this.kind, this.size);
+    this.q.slerp(bed.rotation, 1 - Math.exp(-dt * 11));
+    let hit = 0;
+    if (p.y <= floor + bed.height + bed.lift || final) {
+      if (v.y < -0.9) hit = -v.y;
+      v.y *= -0.25;
+      const k = Math.exp(-dt * 9); v.x *= k; v.z *= k;
+      if (final || (v.length() < 0.12 && this.q.angleTo(bed.rotation) < 0.02)) {
+        if (!final) bed.fit(w, p.x, floor, p.z, this.yaw, this.board, this.kind, this.size);
+        this.still = true; this.q.copy(bed.rotation);
+      }
+      p.y = floor + bed.height + bed.lift;
+    }
+    return hit;
   }
 }
 
@@ -72,8 +105,10 @@ export class SoldierBody {
     if (e.what === 'fall') { this.fell = true; b.bound = false; b.shove(this.want, part, x, y, z, e.at, 0.5, e.metres); b.lose(struggle(e.ticks || 20, e.push), e.metres || 0.4); return; }
     // Somebody who already kneels or sits has no balance to keep on two feet. That is not built yet: his clips answer.
     if (e.what !== 'stagger' && e.what !== 'shove' || b.state === 'off' && this.want.p[1] - this.man!.position[1] < 0.7 * this.man!.outfit.look.height) return; b.bound = !this.fell;
-    if (e.cause === 'blast') b.blast(this.want, x, y, z, x, Math.min(y, 1.5), z, e.metres); else if (e.cause === 'bullet') b.hurt(this.want, part, x, 0, z, Math.min(1, 0.45 + speed * 0.16), e.at, e.metres); else b.shove(this.want, part, x, 0, z, e.at, 0.5, e.metres);
+    if (e.cause === 'blast') b.blast(this.want, x, y, z, x, Math.min(y, 1.5), z, e.metres); else if (e.cause === 'bullet') b.hurt(this.want, part, x, 0, z, Math.min(1, 0.45 + speed * 0.16), e.at, e.metres); else b.shove(this.want, part, x, 0, z, e.at, e.cause === 'body' && e.at ? BRUSHED : 0.5, e.metres); // whoever is run past takes it with the shoulder, not with the hips
   }
+  /** Somebody comes down in front of him: a step back and a hand up. */
+  startle(x: number, z: number) { const b = this.body; if (this.up.time >= 0 || b.state === 'down') return; b.bound = true; b.shove(this.want, 'torso', x * 1.7, 0, z * 1.7, undefined, 0.5, 0.35); b.guards(0.7); }
   /** He dies: whatever he still has in his legs is used up first, for so many seconds. Somebody thrown has nothing left to do it with. */
   die(part: Place, x: number, y: number, z: number, at?: ArrayLike<number>, seconds = 1.2, metres = 0.5, thrown = false) {
     const b = this.body, t = this.truth; t.dead = t.falls = true; t.acts = b.bound = false; this.gone = true; this.fell = true; this.back = -1; if (this.up.time >= 0) this.again(); if (thrown) b.shove(this.want, part, x, y, z, at, 0.5, metres); else b.hurt(this.want, part, x, y, z, 1, at, metres);
@@ -84,7 +119,7 @@ export class SoldierBody {
     const { up } = this, [x, y, z] = m.position, { heavy } = build(m); up.begin(this.from, this.want, x, y, z, m.yaw, m.outfit.heldAt >= 0 && !m.aside, this.ground); up.leisure = heavy ? HEAVY : 1; up.dazed = m.id % 3 === 0 ? DAZED * (0.8 + 0.4 * m.offset) : 0;
   }
   /** Struck down again on his way up: from where he is. */
-  private again() { this.up.time = -1; this.want.p.set(this.up.out.p); this.want.q.set(this.up.out.q); }
+  private again() { this.up.time = -1; this.want.p.set(this.up.out.p); this.want.q.set(this.up.out.q); this.body.watch(this.want, this.dt); }
   /** True while there is something to draw. */
   after(rig: Rig, dt = 1 / 60, ground?: Ground) {
     const m = this.man!, b = this.body; let o: Pose; if (b.state !== 'off') o = b.out; else if (this.up.time >= 0) { const [x, y, z] = m.position, t = this.truth; this.up.step(dt, this.want, x, y, z, m.yaw, t.vx, t.vz, 0); o = this.up.out; b.watch(o, dt); } else if (this.back >= 0) {
@@ -104,8 +139,8 @@ export class SoldierBody {
   /** A dying hand opens before he is down; the shield goes with the arm until he hits the ground. */
   private drop(i: number, dt: number, ground?: Ground) {
     const k = this.kit[i - HELD], b = this.body, m = this.man!, has = (i === HELD ? m.outfit.heldAt : m.outfit.shieldAt) >= 0 && !m.aside; if (!has) return;
-    if (!k.on) { if (!this.gone || !ground || !(b.state === 'down' ? i === HELD || b.landing : i === HELD && b.lostBy > 0.35 + 0.6 * m.offset)) { k.follow(P1[i], Q1[i], dt); return; } k.go(m.yaw + m.offset * 2, i === SHIELD, m.offset); }
-    const hit = k.step(dt, ground!); if (hit > 0.5) this.heard.push(i === HELD ? 1 : 2, k.p.x, k.p.y, k.p.z, hit); P1[i].copy(k.p); Q1[i].copy(k.q);
+    if (!k.on) { if (!this.gone || !ground || !(b.state === 'down' ? i === HELD || b.landing : i === HELD && b.lostBy > 0.35 + 0.6 * m.offset)) { k.follow(P1[i], Q1[i], dt); return; } k.go(m.yaw + m.offset * 2, i === SHIELD, m.offset, i === SHIELD ? m.outfit.look.shield : m.outfit.look.held, m.outfit.look.height); }
+    const hit = k.step(dt, ground!, this.lies); if (hit > 0.5) this.heard.push(i === HELD ? 1 : 2, k.p.x, k.p.y, k.p.z, hit); P1[i].copy(k.p); Q1[i].copy(k.q);
   }
 }
 const P1 = Array.from({ length: ALL }, () => new Vector3()), Q1 = Array.from({ length: ALL }, () => new Quaternion());
@@ -117,6 +152,21 @@ export class SoldierBodies {
   private readonly most: number;
   /** One more in each picture until all are there: twelve at once would be felt. */
   grow() { if (this.pool.length < this.most) this.pool.push(this.another()); }
+  /** Run the first live joint solve behind the title. This private world is
+   * discarded so its contacts and sleeping state cannot reach a soldier. */
+  rehearse() {
+    const probe = this.another();
+    const ground: Ground = { floor: () => 0, grip: () => 0.95, near: () => 0 };
+    try {
+      probe.want.p.set(this.rest);
+      for (let i = 0; i < 3; i++) probe.body.watch(probe.want, 1 / 60);
+      probe.die('torso', 0.7, 0.15, -1.2);
+      for (let i = 0; i < 6; i++) probe.step(1 / 60, ground);
+      return !probe.physics.broken && probe.body.out.p.every(Number.isFinite);
+    } finally {
+      probe.physics.world.free();
+    }
+  }
   private another() { return new SoldierBody(this.api, this.rest, this.parents); }
   /** Instead of one that has gone wrong. */
   again(s: SoldierBody) { s.leave(); this.pool[this.pool.indexOf(s)] = this.another(); }
