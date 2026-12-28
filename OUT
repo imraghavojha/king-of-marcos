@@ -1,0 +1,42 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+09-top-down 1 seed 1: 12.5 min in 300 s, 2254 cases
+09-top-down 1 seed 2: 12.8 min in 273 s, 2092 cases
+09-top-down 1 seed 3: 12.2 min in 309 s, 1869 cases
+09-top-down 4 seed 1: 25.0 min in 1114 s, 3084 cases
+09-top-down 4 seed 2: 11.9 min in 568 s, 2573 cases
+09-top-down 4 seed 3: 15.0 min in 969 s, 3325 cases
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **09-top-down** | **all** | **79** | 1207 | 661 | 13990 | 0 | 6, 90 min, 1 not to the end |
+| 09 | people of the stage above the floor | 25 | 409 | 2 | 5 | | |
+| 09 | soldiers in a wall, house or prop | 20 | 368 | 3 | 59 | | |
+| 09 | soldiers above the floor | 7 | 146 | 2 | 3 | | |
+| 09 | soldiers jumps | 6 | 199 | 0 | 0 | | |
+| 09 | soldiers in a moving piece | 6 | 28 | 1 | 2 | | |
+| 09 | people of the stage in a wall, house or prop | 5 | 12 | 5 | 5 | | |
+| 09 | soldiers in another body | 2 | 11 | 27 | 690 | | |
+| 09 | soldiers in the floor | 2 | 5 | 1 | 13 | | |
+| 09 | people of the stage in a moving piece | 1 | 3 | 0 | 0 | | |
+| 09 | people of the stage in another body | 1 | 2 | 0 | 0 | | |
+| 09 | people of the stage appears in sight | 1 | 1 | 0 | 0 | | |
+| 09 | people of the stage in the floor | 1 | 1 | 0 | 0 | | |
+| 09 | people of the stage vanishes in sight | 1 | 1 | 0 | 0 | | |
+| 09 | players in the floor | 1 | 1 | 0 | 0 | | |
+| 09 | soldiers turns at once | 0 | 0 | 608 | 13201 | | |
+| 09 | people of the stage jumps | 0 | 20 | 0 | 0 | | |
+| 09 | players jumps | 0 | 0 | 11 | 11 | | |
+| 09 | players above the floor | 0 | 0 | 1 | 1 | | |
+
+### 09-top-down
+1. **somebody of the stage guard** above the floor, act lean, saws, drive, cloth: 46 cases, 41 severe, 17 of them in sight, in 6 of 6 games. 6.01 m above it for 27.0 s, 2.2 m from a player at 5:21 (step 9648), alone, seed 2. At 141.6 -8.9 63.7; 152.7 -14.4 71.4; 88.4 -22.4 24.5; 106.2 -32.4 65.7.
+2. **sim/leaves#** in a wall, house or prop, act door, down, cloth, ward, saws, last, drive, lean, lift, roof, out, look: 186 cases, 157 severe, 9 of them in sight, in 6 of 6 games. In wall (concrete) of 75, 0.37 m for 54.0 s, 1.2 m from a player at 0:41 (step 1234), 4 players, seed 2. At 130.2 -0.1 65.4; 149.0 -0.1 65.7; 153.9 -5.6 58.9; 138.8 -22.0 58.4. Moved by `src/sim/army.ts:421 < src/sim/army.ts:655`
+3. **sim/leaves#** in a moving piece, act lean: 24 cases, 23 severe, 6 of them in sight, in 6 of 6 games. In piece half, 0.27 m for 6.3 s, 0.4 m from a player at 3:41 (step 6646), 4 players, seed 2. At 162.4 -11.4 61.3; 158.2 -5.5 72.4; 146.2 -8.8 77.0; 151.7 -11.1 61.9. Moved by `src/sim/heave.ts:405 < src/sim/index.ts:477`
+4. **somebody of the stage person:cleaner** above the floor, act cloth, lift: 363 cases, 363 severe, 4 of them in sight, in 6 of 6 games. 11.3 m above it for 5.7 s, 15.4 m from a player at 8:14 (step 14835), 4 players, seed 3. At 150.8 -14.4 46.3.
+5. **sim/leaves#** jumps, act door, down, ward, saws, last, cloth, roof, lean, lift, drive, out, look: 104 cases, 104 severe, 4 of them in sight, in 6 of 6 games. 0.75 m for 0.0 s, 4.7 m from a player at 4:57 (step 8921), alone, seed 3. At 163.6 -27.8 73.8; 150.7 -5.4 59.4; 137.3 -6.5 47.4; 159.9 -22.0 54.5. Moved by `src/sim/army.ts:421 < src/sim/army.ts:655`
+6. **edges** above the floor, act roof, knocking: 9 cases, 9 severe, 4 of them in sight, in 6 of 6 games. 34.89 m above it for 2.0 s, 13.6 m from a player at 1:07 (step 2027), 4 players, seed 2. At 164.4 5.5 51.0; 132.8 9.2 46.9; 164.5 9.2 65.2. Moved by `content/missions/09-top-down/siege.ts:93 < content/missions/09-top-down/siege.ts:137`
+7. **somebody of the stage person:sister** above the floor, act drive: 4 cases, 4 severe, 4 of them in sight, in 4 of 6 games. 0.49 m above it for 0.8 s, 1.8 m from a player at 10:57 (step 19713), alone, seed 1. At 91.0 -22.7 20.4.
+8. **saws** in a wall, house or prop, act saws, last: 12 cases, 10 severe, 4 of them in sight, in 4 of 6 games. In wall (concrete) of 75, 0.32 m for 0.4 s, 18.2 m from a player at 9:02 (step 16286), 4 players, seed 2. At 150.1 -29.0 90.4; 114.8 -29.0 64.8; 176.1 -29.0 55.2. Moved by `src/sim/army.ts:421 < src/sim/army.ts:655`
+9. **somebody of the stage guard** in a wall, house or prop, act down: 5 cases, 5 severe, 4 of them in sight, in 5 of 6 games. In partition (woodPost) of 90041, 0.27 m for 0.2 s, 0.4 m from a player at 3:26 (step 6195), alone, seed 3. At 152.2 -3.7 54.0.
+10. **sim/leaves#** above the floor, act down, door, saws, lean, cloth: 70 cases, 70 severe, 3 of them in sight, in 4 of 6 games. 3.66 m above it for 81.3 s, 7.6 m from a player at 3:55 (step 7062), alone, seed 2. At 145.0 -0.1 76.1; 146.5 -22.0 60.7; 171.5 -33.5 74.3. Moved by `src/sim/army.ts:421 < src/sim/army.ts:655`
+
+Ghost trunks left: 0
