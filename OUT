@@ -1,0 +1,46 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+== 06-home-court 21000 ticks · 1:yard@0 1:doors@129 1:keys@156 1:pens@167 1:out@220 1:missing@311 1:ready@393 1:board@543 1:dark@694
+lifted/dropped m @ 594,81 = 0.44 x1 | s1 t13572 595.02,-35.56,82.43 stand  ready 0.44
+lifted/dropped m @ 594,84 = 0.54 x1 | s1 t20108 595.04,-27.91,84.25 air  board -0.54
+stand/air flips in 1.5 s @ 594,84 = 8.00 x1 | s1 t20087 594.98,-25.94,84.79 air  board 
+== 06-home-court 21000 ticks · 2:yard@0 2:doors@365 2:keys@410 2:pens@419 2:out@466 2:missing@590 2:ready@667
+stands still 1.5 s against something @ 630,90 = 45.00 x1 | s2 t6305 631.22,-36.09,89.09 stand  yard open 6
+== 06-home-court 21000 ticks · 3:yard@0 3:doors@381 3:keys@381 3:pens@401 3:out@478 3:missing@575 3:ready@671
+lifted/dropped m @ 597,81 = 0.42 x1 | s3 t12166 596.61,-35.56,80.48 dive/dive dive pens 0.42
+shakes @ 645,150 = 5.00 x1 | s3 t2764 646.20,-37.83,149.86 crouch  yard 
+stands still 1.5 s against something @ 612,96 = 45.00 x1 | s3 t20541 613.17,-36.11,96.24 crouch whip ready open 4
+== 08-command-performance 21000 ticks · 1:queue@0 1:wardrobe@104 1:play@130 1:storm@130 1:wood@239 1:battle@321 1:swords@416 1:death@523 1:herald@577 1:fall@649
+lifted/dropped m @ 141,255 = 0.57 x1 | s1 t7165 142.49,-32.81,255.58 stand  wood 0.57
+pulled m @ 138,261 = 9.88 x1 | s1 t10905 137.35,-35.29,259.69 stand  battle 
+pulled m @ 147,264 = 0.45 x2 | s1 t17589 147.14,-35.17,263.61 air wall herald 
+pulled m @ 150,264 = 0.34 x1 | s1 t18277 150.46,-34.95,263.09 air hops herald 
+stands still 1.5 s against something @ 120,264 = 45.00 x1 | s1 t2003 121.04,-36.16,265.09 stand  queue open 2
+== 08-command-performance 21000 ticks · 2:queue@0 2:wardrobe@22 2:play@73 2:storm@73 2:wood@171 2:battle@286 2:swords@393 2:death@500 2:herald@554 2:fall@678
+lifted/dropped m @ 141,258 = 0.64 x1 | s2 t4207 141.69,-33.67,259.45 stand  storm 0.64
+lifted/dropped m @ 144,255 = 1.62 x1 | s2 t6226 143.70,-33.67,254.57 stand reverse wood 1.62
+lifted/dropped m @ 144,261 = 1.62 x1 | s2 t9900 144.22,-33.67,260.36 stand  battle 1.62
+pulled m @ 144,255 = 5.71 x1 | s2 t6226 143.70,-33.67,254.57 stand reverse wood 
+pulled m @ 144,261 = 15.89 x1 | s2 t9900 144.22,-33.67,260.36 stand  battle 
+pulled m @ 153,264 = 0.38 x1 | s2 t10663 154.35,-35.13,262.50 air  battle 
+stands still 1.5 s against something @ 159,270 = 45.00 x1 | s2 t18829 157.76,-35.29,269.00 stand slide herald open 2
+== 08-command-performance 21000 ticks · 3:queue@0 3:wardrobe@17 3:call@119 3:play@120 3:storm@120 3:wood@246 3:battle@467 3:swords@522 3:death@628 3:herald@663
+pulled m @ 150,264 = 0.44 x1 | s3 t20806 150.81,-34.95,263.05 air  herald 
+== 13-bus-loop 21000 ticks · 1:rain@0 1:queue@498
+lifted/dropped m @ -546,6 = 3.22 x1 | s1 t11125 -544.82,6.23,6.54 stand circle rain -3.22
+lifted/dropped m @ -570,-12 = 0.78 x1 | s1 t15053 -569.22,14.16,-12.61 stand  queue 0.78
+pulled m @ -546,6 = 2.84 x1 | s1 t11125 -544.82,6.23,6.54 stand circle rain 
+stands inside @ -570,-12 = 8.00 x1 | s1 t15049 -569.11,13.08,-12.66 crouch  queue 
+== 13-bus-loop 21000 ticks · 2:rain@0 2:queue@110 2:tower@366
+== 13-bus-loop 21000 ticks · 3:rain@0 3:queue@296 3:tower@552
+lifted/dropped m @ -567,-12 = 1.81 x1 | s3 t8832 -567.71,7.90,-12.95 stand/climb  rain 1.81
+lifted/dropped m @ -570,-12 = 1.25 x2 | s3 t9036 -569.61,13.31,-12.21 stand/climb  queue 1.25
+== 16-first-day 21000 ticks · 2:wall@0 2:breach@176 2:quad@296 2:hill@445
+lifted/dropped m @ -171,9 = 8.96 x1 | s2 t18676 -170.61,-9.81,8.67 stand reverse hill -8.96
+pulled m @ -171,9 = 136.85 x1 | s2 t18676 -170.61,-9.81,8.67 stand reverse hill 
+shakes @ -102,-3 = 6.00 x4 | s2 t16761 -102.45,-3.34,-4.23 stand slide hill 
+stands still 1.5 s against something @ -51,-3 = 45.00 x1 | s2 t18022 -50.72,-0.84,-1.51 stand  hill open 4
+== 16-first-day 21000 ticks · 3:wall@0 3:breach@198 3:quad@299 3:hill@483
+lifted/dropped m @ -147,6 = 5.55 x2 | s3 t16754 -147.18,-8.68,5.51 stand  hill -5.55
+pulled m @ -147,6 = 46.99 x2 | s3 t16754 -147.18,-8.68,5.51 stand  hill 
+shakes @ -312,39 = 8.00 x2 | s3 t8886 -311.89,-5.42,37.88 stand  breach 
+stands still 1.5 s against something @ -102,-12 = 45.00 x1 | s3 t16017 -101.76,-2.70,-11.91 stand dive hill open 7
