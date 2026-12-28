@@ -1,0 +1,301 @@
+Machine at 179d32fcda of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# plays differently from step 30, but everybody round him is as recorded
+# plays differently from step 30, but everybody round him is as recorded
+# Subtest: through the lens: 2
+ok 1 - through the lens: 2
+  ---
+  duration_ms: 8819.955581
+  type: 'test'
+  ...
+# Subtest: through the lens: 9
+not ok 2 - through the lens: 9
+  ---
+  duration_ms: 10543.589432
+  type: 'test'
+  location: '/root/.cache/kom-run/1228-00021018-63922/tree/tests/characters/through.test.ts:17:48'
+  failureType: 'testCodeFailure'
+  error: |-
+    9: 51 s. Hidden 0.00 s (longest 0.00), nearer than 1.8 m outside or 1 inside 0.32 s (least 9.00 and 0.72), half gone on more than 5 % 0.00 s, something within 0.35 m on more than 5 % 0.00 s, a wall cut away 8 times (10 at once), 0.87 s, his back in the middle 1.42 s, turned aside 0.55 s, a wall smears past 0.22 s, leaps 0, largest step in size 8 %
+    15.25 too near for 0.32 s, lens 0.72 m inside, sees 3 of 5, half 0 %, close 0 % 
+    7.35 cut for 0.05 s, lens 1.56 m inside, sees 5 of 5, half 0 %, close 0 % 
+    15.15 cut for 0.10 s, lens 1.01 m inside, sees 4 of 5, half 0 %, close 0 % 
+    24.03 cut for 0.15 s, lens 1.32 m inside, sees 4 of 5, half 0 %, close 0 % 
+    24.45 cut for 0.15 s, lens 1.22 m inside, sees 5 of 5, half 0 %, close 0 % 
+    24.93 cut for 0.20 s, lens 1.34 m inside, sees 5 of 5, half 0 %, close 0 % 
+    34.32 cut for 0.05 s, lens 1.70 m inside, sees 5 of 5, half 0 %, close 0 % 
+    35.63 cut for 0.07 s, lens 1.37 m inside, sees 5 of 5, half 0 %, close 0 % 
+    46.98 cut for 0.10 s, lens 1.22 m inside, sees 5 of 5, half 0 %, close 0 % 
+    3.40 middle for 0.08 s, lens 1.51 m inside, sees 5 of 5, half 0 %, close 0 % 
+    7.33 middle for 0.10 s, lens 1.52 m inside, sees 5 of 5, half 0 %, close 0 % 
+    12.83 middle for 0.07 s, lens 1.46 m inside, sees 5 of 5, half 0 %, close 0 % 
+    15.50 middle for 0.10 s, lens 0.83 m inside, sees 3 of 5, half 0 %, close 0 % 
+    18.85 middle for 0.03 s, lens 1.57 m inside, sees 5 of 5, half 0 %, close 0 % 
+    23.17 middle for 0.15 s, lens 1.32 m inside, sees 5 of 5, half 0 %, close 0 % 
+    23.33 middle for 0.17 s, lens 1.24 m inside, sees 5 of 5, half 0 %, close 0 % 
+    23.60 middle for 0.13 s, lens 1.47 m inside, sees 5 of 5, half 0 %, close 0 % 
+    23.83 middle for 0.05 s, lens 1.46 m inside, sees 5 of 5, half 0 %, close 0 % 
+    24.65 middle for 0.07 s, lens 1.41 m inside, sees 5 of 5, half 0 %, close 0 % 
+    26.30 middle for 0.07 s, lens 1.42 m inside, sees 5 of 5, half 0 %, close 0 % 
+    37.22 middle for 0.07 s, lens 1.53 m inside, sees 5 of 5, half 0 %, close 0 % 
+    37.42 middle for 0.10 s, lens 1.42 m inside, sees 5 of 5, half 0 %, close 0 % 
+    39.55 middle for 0.07 s, lens 1.52 m inside, sees 5 of 5, half 0 %, close 0 % 
+    45.72 middle for 0.05 s, lens 1.36 m inside, sees 5 of 5, half 0 %, close 0 % 
+    47.33 middle for 0.12 s, lens 1.51 m inside, sees 5 of 5, half 0 %, close 0 % 
+    2.12 smear for 0.08 s, lens 1.80 m inside, sees 5 of 5, half 0 %, close 0 % 
+    24.02 smear for 0.02 s, lens 1.41 m inside, sees 4 of 5, half 0 %, close 0 % 
+    34.20 smear for 0.12 s, lens 1.70 m inside, sees 5 of 5, half 0 %, close 0 % 
+    9.13 turned for 0.13 s, 0.58 rad lens 1.48 m inside, sees 4 of 5, half 0 %, close 0 % 
+    13.38 turned for 0.28 s, 0.56 rad lens 1.48 m inside, sees 5 of 5, half 0 %, close 0 % 
+    17.65 turned for 0.02 s, 0.55 rad lens 1.56 m inside, sees 5 of 5, half 0 %, close 0 % 
+    25.75 turned for 0.05 s, 0.55 rad lens 1.65 m inside, sees 5 of 5, half 0 %, close 0 % 
+    35.98 turned for 0.02 s, 0.54 rad lens 1.48 m inside, sees 4 of 5, half 0 %, close 0 % 
+    46.93 turned for 0.05 s, 0.56 rad lens 1.38 m inside, sees 5 of 5, half 0 %, close 0 % 
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1228-00021018-63922/tree/tests/characters/through.test.ts:19:43)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: through the lens: 12
+ok 3 - through the lens: 12
+  ---
+  duration_ms: 7476.518183
+  type: 'test'
+  ...
+# Subtest: through the lens: run20
+not ok 4 - through the lens: run20
+  ---
+  duration_ms: 65985.356348
+  type: 'test'
+  location: '/root/.cache/kom-run/1228-00021018-63922/tree/tests/characters/through.test.ts:17:48'
+  failureType: 'testCodeFailure'
+  error: |-
+    run20: 100 s. Hidden 3.42 s (longest 1.45), nearer than 1.8 m outside or 1 inside 1.08 s (least 0.75 and 0.59), half gone on more than 5 % 0.08 s, something within 0.35 m on more than 5 % 0.00 s, a wall cut away 6 times (6 at once), 0.38 s, his back in the middle 0.35 s, turned aside 0.00 s, a wall smears past 0.25 s, leaps 1, largest step in size 56 %
+    25.95 hidden for 0.77 s, lens 3.69 m outside, sees 1 of 5 (car 8 sedan), half 0 %, close 0 % 
+    31.02 hidden for 0.07 s, lens 3.55 m outside, sees 1 of 5 (soldier 85), half 0 %, close 0 % 
+    54.98 hidden for 0.17 s, lens 3.94 m outside, sees 0 of 5 (person person:parent), half 0 %, close 0 % 
+    55.37 hidden for 0.12 s, lens 3.60 m outside, sees 0 of 5 (person person:parent), half 2 %, close 0 % person person:starter
+    55.62 hidden for 0.12 s, lens 3.50 m outside, sees 1 of 5 (person person:cross1), half 0 %, close 0 % 
+    57.37 hidden for 0.17 s, lens 0.59 m inside, sees 1 of 5, half 0 %, close 0 % 
+    79.77 hidden for 1.45 s, lens 3.12 m outside, sees 1 of 5 (car 8 sedan), half 0 %, close 0 % 
+    81.35 hidden for 0.02 s, lens 2.18 m outside, sees 1 of 5 (car 8 sedan), half 36 %, close 0 % car 8 sedan
+    88.02 hidden for 0.10 s, lens 3.42 m outside, sees 0 of 5 (tree 29092), half 0 %, close 0 % 
+    96.03 hidden for 0.45 s, lens 3.27 m outside, sees 0 of 5 (tree 66963), half 0 %, close 0 % 
+    56.45 too near for 1.08 s, lens 0.59 m inside, sees 1 of 5, half 0 %, close 0 % 
+    26.90 half for 0.02 s, lens 3.69 m outside, sees 4 of 5, half 36 %, close 0 % car 8 sedan
+    48.88 half for 0.02 s, lens 3.57 m outside, sees 5 of 5, half 41 %, close 0 % person person:pullsUp
+    55.40 half for 0.02 s, lens 3.62 m outside, sees 0 of 5, half 50 %, close 0 % person person:starter
+    81.35 half for 0.02 s, lens 2.18 m outside, sees 1 of 5, half 36 %, close 0 % car 8 sedan
+    81.67 half for 0.02 s, lens 1.91 m outside, aims, sees 2 of 5, half 29 %, close 0 % car 8 sedan
+    5.22 cut for 0.13 s, lens 2.06 m outside, sees 5 of 5, half 0 %, close 0 % 
+    17.13 cut for 0.05 s, lens 2.91 m outside, sees 4 of 5, half 0 %, close 0 % 
+    22.68 cut for 0.08 s, lens 2.16 m inside, sees 5 of 5, half 0 %, close 0 % 
+    59.50 cut for 0.05 s, lens 1.42 m inside, sees 5 of 5, half 0 %, close 0 % 
+    97.73 cut for 0.05 s, lens 2.64 m outside, sees 5 of 5, half 0 %, close 0 % 
+    4.38 middle for 0.07 s, lens 1.54 m inside, sees 5 of 5, half 0 %, close 0 % 
+    57.43 middle for 0.03 s, lens 0.74 m inside, sees 1 of 5, half 0 %, close 0 % 
+    59.20 middle for 0.15 s, lens 1.51 m inside, sees 4 of 5, half 0 %, close 0 % 
+    59.53 middle for 0.10 s, lens 1.42 m inside, sees 5 of 5, half 0 %, close 0 % 
+    5.20 smear for 0.02 s, lens 2.03 m inside, sees 4 of 5, half 0 %, close 0 % 
+    22.52 smear for 0.17 s, lens 1.92 m inside, sees 5 of 5, half 0 %, close 0 % 
+    97.67 smear for 0.07 s, lens 2.95 m outside, sees 4 of 5, half 0 %, close 0 % 
+    57.53 leap for 0.02 s, 1.23 m 0.36 rad back 1.66 round -1.10 raise 0.35 to 2.56,0.35 cut to -1.10,0.35 at 1.66 lens 1.72 m inside, sees 5 of 5, half 0 %, close 0 % 
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1228-00021018-63922/tree/tests/characters/through.test.ts:19:43)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: through the lens: run16
+not ok 5 - through the lens: run16
+  ---
+  duration_ms: 25924.434044
+  type: 'test'
+  location: '/root/.cache/kom-run/1228-00021018-63922/tree/tests/characters/through.test.ts:17:48'
+  failureType: 'testCodeFailure'
+  error: |-
+    run16: 50 s. Hidden 0.72 s (longest 0.30), nearer than 1.8 m outside or 1 inside 3.98 s (least 0.39 and 9.00), half gone on more than 5 % 0.10 s, something within 0.35 m on more than 5 % 0.00 s, a wall cut away 5 times (3 at once), 0.47 s, his back in the middle 1.08 s, turned aside 0.03 s, a wall smears past 0.72 s, leaps 11, largest step in size 73 %
+    4.97 hidden for 0.30 s, lens 3.11 m outside, sees 1 of 5 (person friend/groundsman), half 0 %, close 0 % 
+    40.25 hidden for 0.02 s, lens 2.16 m outside, sees 0 of 5 (soldier 1501), half 0 %, close 0 % 
+    40.32 hidden for 0.18 s, lens 2.42 m outside, sees 0 of 5 (soldier 1501), half 0 %, close 0 % 
+    40.67 hidden for 0.12 s, lens 2.20 m outside, sees 0 of 5, out of the frame, half 0 %, close 0 % 
+    49.52 hidden for 0.10 s, lens 1.21 m outside, sees 0 of 5, half 0 %, close 0 % 
+    38.48 too near for 1.28 s, lens 0.39 m outside, sees 2 of 5, half 0 %, close 0 % 
+    42.25 too near for 0.35 s, lens 1.71 m outside, sees 2 of 5, half 0 %, close 0 % 
+    43.45 too near for 1.23 s, lens 1.34 m outside, sees 4 of 5, half 0 %, close 0 % 
+    44.87 too near for 0.12 s, lens 1.69 m outside, sees 4 of 5, half 0 %, close 0 % 
+    48.65 too near for 1.00 s, lens 1.15 m outside, sees 0 of 5, half 0 %, close 0 % 
+    15.37 half for 0.02 s, lens 3.54 m outside, sees 5 of 5, half 37 %, close 0 % person friend/player1
+    38.53 half for 0.02 s, lens 1.71 m outside, sees 5 of 5, half 53 %, close 0 % soldier 1482
+    38.72 half for 0.02 s, lens 1.56 m outside, sees 5 of 5, half 37 %, close 0 % soldier 1482
+    39.03 half for 0.02 s, lens 0.60 m outside, sees 5 of 5, half 15 %, close 0 % soldier 1482
+    40.30 half for 0.02 s, lens 2.64 m outside, sees 5 of 5, half 17 %, close 0 % soldier 1501
+    41.13 half for 0.02 s, lens 2.38 m outside, sees 3 of 5, half 24 %, close 0 % soldier 1501
+    4.95 cut for 0.13 s, lens 3.09 m outside, sees 1 of 5, half 0 %, close 0 % 
+    40.70 cut for 0.08 s, lens 2.20 m outside, sees 0 of 5, out of the frame, half 0 %, close 0 % 
+    41.20 cut for 0.10 s, lens 2.18 m outside, sees 3 of 5, half 0 %, close 0 % 
+    41.33 cut for 0.13 s, lens 2.75 m outside, sees 2 of 5, half 0 %, close 0 % 
+    39.33 middle for 0.05 s, lens 0.46 m outside, sees 5 of 5, half 0 %, close 0 % 
+    39.43 middle for 0.03 s, lens 0.42 m outside, sees 4 of 5, half 0 %, close 0 % 
+    43.68 middle for 1.00 s, lens 1.34 m outside, sees 4 of 5, half 0 %, close 0 % 
+    39.00 smear for 0.07 s, lens 0.60 m outside, sees 4 of 5, half 0 %, close 0 % 
+    39.15 smear for 0.18 s, lens 0.49 m outside, sees 4 of 5, half 0 %, close 0 % 
+    39.65 smear for 0.08 s, lens 0.39 m outside, sees 2 of 5, half 0 %, close 0 % 
+    39.75 smear for 0.02 s, lens 0.41 m outside, sees 3 of 5, half 0 %, close 0 % 
+    47.02 smear for 0.22 s, lens 2.16 m outside, sees 5 of 5, half 0 %, close 0 % 
+    48.60 smear for 0.03 s, lens 1.93 m outside, aims, sees 5 of 5, half 0 %, close 0 % 
+    49.65 smear for 0.12 s, lens 1.97 m outside, sees 5 of 5, half 0 %, close 0 % 
+    39.07 turned for 0.03 s, 0.56 rad lens 0.53 m outside, sees 5 of 5, half 0 %, close 0 % 
+    13.98 leap for 0.02 s, 0.69 m 0.01 rad back 1.75 round 0.00 raise 0.00 to undefined  lens 1.92 m outside, aims, sees 4 of 5, half 0 %, close 0 % 
+    37.35 leap for 0.02 s, 0.08 m 0.14 rad back 1.87 round -0.58 raise 0.00 to 1.64,0.00  lens 2.50 m outside, sees 5 of 5, half 0 %, close 0 % 
+    39.03 leap for 0.02 s, 0.76 m 0.30 rad back 0.50 round 0.45 raise 0.00 to undefined 1.31 to 0.50, in a wall, part 0.71 of 0.6, soon 0.51, turns 4.3 lens 0.60 m outside, sees 5 of 5, half 15 %, close 0 % soldier 1482
+    39.77 leap for 0.02 s, 2.07 m 0.19 rad back 1.90 round -0.75 raise 0.00 to 1.33,0.00 cut to -0.75,0.00 at 1.90 lens 2.10 m outside, sees 5 of 5, half 0 %, close 0 % 
+    40.30 leap for 0.02 s, 0.62 m 0.08 rad back 1.90 round -0.49 raise 0.00 to 1.33,0.00 cut to -0.49,0.00 at 1.90 lens 2.64 m outside, sees 5 of 5, half 17 %, close 0 % soldier 1501
+    40.78 leap for 0.02 s, 0.41 m 0.10 rad back 1.12 round -0.07 raise 0.17 to -4.30,0.70  lens 2.20 m outside, sees 5 of 5, half 0 %, close 0 % 
+    40.82 leap for 0.02 s, 1.22 m 0.03 rad back 1.90 round -0.72 raise 0.70 to -4.30,0.70 cut to -0.72,0.70 at 1.90 lens 3.25 m outside, sees 4 of 5, half 0 %, close 0 % 
+    41.33 leap for 0.02 s, 0.67 m 0.00 rad back 1.90 round -0.72 raise 0.35 to -5.50,0.35 cut to -0.72,0.35 at 1.90 lens 2.95 m outside, sees 2 of 5, half 0 %, close 0 % 
+    41.85 leap for 0.02 s, 1.53 m 0.19 rad back 1.90 round -0.75 raise 0.00 to -6.82,0.00 cut to -0.75,0.00 at 1.90 lens 2.45 m outside, sees 5 of 5, half 0 %, close 0 % 
+    44.68 leap for 0.02 s, 0.92 m 0.00 rad back 1.90 round 0.40 raise 0.00 to -7.50,0.00 cut to 0.40,0.00 at 1.90 lens 2.11 m outside, sees 4 of 5, half 0 %, close 0 % 
+    49.65 leap for 0.02 s, 0.95 m 0.01 rad back 1.90 round 0.40 raise 0.00 to -7.78,0.00 cut to 0.40,0.00 at 1.90 lens 1.97 m outside, sees 5 of 5, half 0 %, close 0 % 
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1228-00021018-63922/tree/tests/characters/through.test.ts:19:43)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: through the lens: course
+not ok 6 - through the lens: course
+  ---
+  duration_ms: 12778.408539
+  type: 'test'
+  location: '/root/.cache/kom-run/1228-00021018-63922/tree/tests/characters/through.test.ts:17:48'
+  failureType: 'testCodeFailure'
+  error: |-
+    course: 81 s. Hidden 0.00 s (longest 0.00), nearer than 1.8 m outside or 1 inside 0.07 s (least 1.77 and 9.00), half gone on more than 5 % 0.00 s, something within 0.35 m on more than 5 % 0.00 s, a wall cut away 2 times (4 at once), 0.25 s, his back in the middle 0.00 s, turned aside 0.00 s, a wall smears past 0.32 s, leaps 0, largest step in size 2 %
+    52.72 too near for 0.07 s, lens 1.77 m outside, sees 5 of 5, half 0 %, close 0 % 
+    31.88 cut for 0.15 s, lens 2.36 m outside, sees 5 of 5, half 0 %, close 0 % 
+    55.18 cut for 0.10 s, lens 2.21 m outside, sees 5 of 5, half 0 %, close 0 % 
+    31.88 smear for 0.03 s, lens 3.03 m outside, sees 5 of 5, half 0 %, close 0 % 
+    51.07 smear for 0.02 s, lens 2.90 m outside, sees 5 of 5, half 0 %, close 0 % 
+    53.33 smear for 0.20 s, lens 2.07 m outside, sees 5 of 5, half 0 %, close 0 % 
+    54.45 smear for 0.03 s, lens 2.26 m outside, sees 5 of 5, half 0 %, close 0 % 
+    55.15 smear for 0.03 s, lens 2.33 m outside, sees 4 of 5, half 0 %, close 0 % 
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1228-00021018-63922/tree/tests/characters/through.test.ts:19:43)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: through the lens: arba
+not ok 7 - through the lens: arba
+  ---
+  duration_ms: 11414.393822
+  type: 'test'
+  location: '/root/.cache/kom-run/1228-00021018-63922/tree/tests/characters/through.test.ts:17:48'
+  failureType: 'testCodeFailure'
+  error: |-
+    arba: 41 s. Hidden 0.00 s (longest 0.00), nearer than 1.8 m outside or 1 inside 0.00 s (least 2.08 and 1.47), half gone on more than 5 % 0.00 s, something within 0.35 m on more than 5 % 0.00 s, a wall cut away 1 times (2 at once), 0.12 s, his back in the middle 3.87 s, turned aside 0.38 s, a wall smears past 0.38 s, leaps 0, largest step in size 3 %
+    33.22 cut for 0.12 s, lens 1.62 m inside, sees 5 of 5, half 0 %, close 0 % 
+    1.17 middle for 0.07 s, lens 1.55 m inside, sees 5 of 5, half 0 %, close 0 % 
+    18.73 middle for 0.17 s, lens 1.50 m inside, sees 5 of 5, half 0 %, close 0 % 
+    18.98 middle for 0.25 s, lens 1.51 m inside, sees 5 of 5, half 0 %, close 0 % 
+    19.38 middle for 0.02 s, lens 1.57 m inside, sees 5 of 5, half 0 %, close 0 % 
+    19.68 middle for 0.20 s, lens 1.50 m inside, sees 4 of 5, half 0 %, close 0 % 
+    20.00 middle for 1.48 s, lens 1.55 m inside, sees 5 of 5, half 0 %, close 0 % 
+    21.83 middle for 0.08 s, lens 1.47 m inside, sees 5 of 5, half 0 %, close 0 % 
+    24.82 middle for 0.47 s, lens 1.49 m inside, sees 5 of 5, half 0 %, close 0 % 
+    26.20 middle for 1.10 s, lens 1.55 m inside, sees 5 of 5, half 0 %, close 0 % 
+    33.33 middle for 0.03 s, lens 1.60 m inside, sees 5 of 5, half 0 %, close 0 % 
+    4.62 smear for 0.33 s, lens 1.61 m inside, sees 5 of 5, half 0 %, close 0 % 
+    33.17 smear for 0.05 s, lens 1.64 m inside, sees 4 of 5, half 0 %, close 0 % 
+    22.38 turned for 0.38 s, 0.54 rad lens 1.50 m inside, sees 5 of 5, half 0 %, close 0 % 
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1228-00021018-63922/tree/tests/characters/through.test.ts:20:78)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: through the lens on a slow machine: course
+not ok 8 - through the lens on a slow machine: course
+  ---
+  duration_ms: 19412.454583
+  type: 'test'
+  location: '/root/.cache/kom-run/1228-00021018-63922/tree/tests/characters/through.test.ts:24:45'
+  failureType: 'testCodeFailure'
+  error: |-
+    2: half 0.00 m, most 0.74, off 0.7 %, 0 leaps
+    
+    course: 81 s. Hidden 0.00 s (longest 0.00), nearer than 1.8 m outside or 1 inside 0.10 s (least 1.72 and 9.00), half gone on more than 5 % 0.00 s, something within 0.35 m on more than 5 % 0.00 s, a wall cut away 2 times (4 at once), 0.27 s, his back in the middle 0.00 s, turned aside 0.00 s, a wall smears past 0.33 s, leaps 0, largest step in size 2 %
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1228-00021018-63922/tree/tests/characters/through.test.ts:27:96)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: through the lens on a slow machine: 9
+not ok 9 - through the lens on a slow machine: 9
+  ---
+  duration_ms: 15337.0065
+  type: 'test'
+  location: '/root/.cache/kom-run/1228-00021018-63922/tree/tests/characters/through.test.ts:24:45'
+  failureType: 'testCodeFailure'
+  error: |-
+    2: half 0.02 m, most 0.57, off 1.4 %, 0 leaps
+    
+    9: 51 s. Hidden 0.00 s (longest 0.00), nearer than 1.8 m outside or 1 inside 0.33 s (least 9.00 and 0.74), half gone on more than 5 % 0.00 s, something within 0.35 m on more than 5 % 0.00 s, a wall cut away 10 times (10 at once), 0.70 s, his back in the middle 1.30 s, turned aside 0.50 s, a wall smears past 0.33 s, leaps 0, largest step in size 5 %
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1228-00021018-63922/tree/tests/characters/through.test.ts:27:96)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: through the lens on a slow machine: arba
+ok 10 - through the lens on a slow machine: arba
+  ---
+  duration_ms: 24387.179267
+  type: 'test'
+  ...
+# Subtest: the lens keeps the distances that were asked for
+ok 11 - the lens keeps the distances that were asked for
+  ---
+  duration_ms: 0.196555
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 4
+# fail 7
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 203015.144298
