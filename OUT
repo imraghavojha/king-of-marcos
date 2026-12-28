@@ -1,0 +1,40 @@
+Machine at 65b6a4e8 of 2026-12-28 09:26, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+14-office-hours 1 seed 1: 14.8 min in 237 s, 455 cases
+14-office-hours 1 seed 2: 12.1 min in 177 s, 507 cases
+14-office-hours 1 seed 3: 9.3 min in 81 s, 381 cases
+14-office-hours 4 seed 1: 9.6 min in 405 s, 1910 cases
+14-office-hours 4 seed 2: 10.3 min in 353 s, 2383 cases
+14-office-hours 4 seed 3: 9.0 min in 252 s, 1305 cases
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **14-office-hours** | **all** | **35** | 99 | 1004 | 6842 | 0 | 6, 65 min |
+| 14 | soldiers above the floor | 10 | 11 | 0 | 0 | | |
+| 14 | soldiers in a wall, house or prop | 7 | 39 | 0 | 4 | | |
+| 14 | players in the floor | 7 | 7 | 0 | 0 | | |
+| 14 | soldiers jumps | 4 | 13 | 0 | 0 | | |
+| 14 | people of the stage in another body | 2 | 8 | 0 | 0 | | |
+| 14 | soldiers appears in sight | 2 | 2 | 0 | 0 | | |
+| 14 | soldiers in another body | 1 | 6 | 3 | 22 | | |
+| 14 | soldiers in the floor | 1 | 2 | 0 | 0 | | |
+| 14 | soldiers in a moving piece | 1 | 1 | 0 | 0 | | |
+| 14 | soldiers turns at once | 0 | 0 | 998 | 6790 | | |
+| 14 | dogs turns at once | 0 | 0 | 0 | 23 | | |
+| 14 | people of the stage in a wall, house or prop | 0 | 8 | 0 | 0 | | |
+| 14 | people of the stage jumps | 0 | 2 | 0 | 0 | | |
+| 14 | people of the stage above the floor | 0 | 0 | 1 | 1 | | |
+| 14 | cars in a wall, house or prop | 0 | 0 | 1 | 1 | | |
+| 14 | people of the stage in the floor | 0 | 0 | 1 | 1 | | |
+
+### 14-office-hours
+1. **gatemen** above the floor, act forge, store: 10 cases, 10 severe, 10 of them in sight, in 1 of 6 games. 0.33 m above it for 1.6 s, 25.5 m from a player at 3:38 (step 6541), 4 players, seed 1. At -657.3 -5.2 245.6. Moved by `src/sim/population.ts:728 < src/sim/population.ts:990`
+2. **players** in the floor, act site, forge: 7 cases, 7 severe, 7 of them in sight, in 2 of 6 games. In the floor, 0.28 m for 2.7 s, 0 m from a player at 2:00 (step 3624), 4 players, seed 1. At -655.6 -5.5 245.2.
+3. **site/street** jumps, act forge: 4 cases, 4 severe, 3 of them in sight, in 2 of 6 games. 0.8 m for 0.0 s, 1.1 m from a player at 2:29 (step 4480), 4 players, seed 3. At -773.9 -0.8 260.6; -650.0 -5.1 224.0. Moved by `src/sim/recovery.ts:139 < src/sim/recovery.ts:298`
+4. **somebody of the stage person:classmate** in another body, act store, learned: 8 cases, 8 severe, 2 of them in sight, in 5 of 6 games. In man director/looter, 0.36 m for 2.1 s, 27.6 m from a player at 3:57 (step 7116), alone, seed 3. At -689.5 6.6 178.5; -580.5 2.2 145.5.
+5. **sent** in a wall, house or prop, act learned, gun: 6 cases, 6 severe, 2 of them in sight, in 3 of 6 games. In kerb, wall or trunk of the ground, 0.27 m for 0.1 s, 16.2 m from a player at 10:06 (step 18185), alone, seed 2. At -655.4 15.3 82.2; -693.6 15.1 88.9; -725.5 14.3 102.3; -717.2 12.4 109.2. Moved by `src/sim/army.ts:713 < src/sim/index.ts:477`
+6. **sent** appears in sight, act site: 2 cases, 2 severe, 2 of them in sight, in 2 of 6 games. for 0.0 s, 24.5 m from a player at 0:23 (step 711), 4 players, seed 1. At -800.4 3.0 246.0.
+7. **site/street** in another body, act learned: 1 cases, 1 severe, 1 of them in sight, in 1 of 6 games. In car pickup, 0.87 m for 0.6 s, 4.3 m from a player at 10:32 (step 18984), alone, seed 2. At -702.5 12.1 102.4.
+8. **forge/street** in a wall, house or prop, act learned: 1 cases, 1 severe, 1 of them in sight, in 1 of 6 games. In stair (concrete) of 37, 0.42 m for 0.5 s, 58.2 m from a player at 8:35 (step 15472), alone, seed 3. At -600.0 -1.1 173.3.
+9. **feet** in the floor, act gun: 1 cases, 1 severe, 1 of them in sight, in 1 of 6 games. In the floor, 0.32 m for 0.4 s, 39.3 m from a player at 6:12 (step 11162), 4 players, seed 1. At -764.8 17.1 89.7. Moved by `src/sim/army.ts:713 < src/sim/index.ts:477`
+10. **forge/street** in a wall, house or prop, act learned: 1 cases, 1 severe, 1 of them in sight, in 1 of 6 games. In wall (studBrick) of 79, 0.27 m for 0.4 s, 12.2 m from a player at 8:13 (step 14790), 4 players, seed 1. At -708.5 9.8 124.9.
+
+Ghost trunks left: 0
