@@ -1,0 +1,7 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+GAME {"mission":"11-last-mile","level":"regular","crew":4,"seed":3,"minutes":22,"downs":0,"downsPerTen":0,"ended":false,"at":"run","ammo":[{"id":0,"fired":15,"supplied":0,"gunsTaken":0,"emptied":0,"left":17,"drySeconds":0,"longestDry":0,"belowMagazineSeconds":0},{"id":1,"fired":24,"supplied":0,"gunsTaken":0,"emptied":1,"left":8,"drySeconds":0,"longestDry":0,"belowMagazineSeconds":0},{"id":2,"fired":27,"supplied":0,"gunsTaken":0,"emptied":1,"left":5,"drySeconds":0,"longestDry":0,"belowMagazineSeconds":302.23},{"id":3,"fired":31,"supplied":0,"gunsTaken":0,"emptied":1,"left":1,"drySeconds":0,"longestDry":0,"belowMagazineSeconds":430.47}],"encounters":0,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0,"men":{"seen":246,"strike":0,"walk":210,"stand":36,"waits":1},"from":{"front":0,"side":0,"back":0},"camp":{"seconds":827.5,"hurt":0},"moods":{"build":1320}}
+  SIDE shot 0 thrown 0 heeded 0 round 0 | bolts ahead 11 heeded 2 aside 13 | feed 0 pairs 0
+  ACT garage 59s hurt 0 seen 0 strike 0 waves 0s
+  ACT run 1260s hurt 0 seen 246 strike 0 waves 1260s
+  SENT none/leave
+Stopped: it took longer than 60 minutes (SEND_MINUTES).
