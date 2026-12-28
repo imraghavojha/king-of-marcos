@@ -1,0 +1,4 @@
+Machine at 65b6a4e8 of 2026-12-28 09:26, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+
+slowest: tests/missions/dead-lie-b.test.ts 1468.1 s, tests/missions/life-15.test.ts 796.4 s, tests/missions/every-1.test.ts 408.2 s, tests/missions/well-15.test.ts 379.1 s, tests/missions/screen-14.test.ts 254.3 s, tests/missions/top-down-crate.test.ts 159.3 s
+40 files: 134 pass, 0 fail, 0 skip, in 1507 s with 4 at once
