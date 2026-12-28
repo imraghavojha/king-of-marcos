@@ -1,0 +1,7 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+FAILS  tests/contact/gate-8.test.ts
+       16-first-day: no class of severe contact in sight above its number
+       16-first-day: more severe contact in sight than chance explains. engine piece: 5, was 0, at most 4 | Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games | |---|---|---|---|---|---|---|---| | **16-first-day** | **all** | **32** | 64 | 214 | 655 | 0 | 1, 12 min | | 16 | soldiers appears in sight | 11 | 11 | 0 | 0 | | | | 16 | engines in a moving piece | 5 | 5 | 0 | 0 | | | | 16 | people of the stage in the floor | 4 | 5 | 0 | 0 | | | | 16 | soldiers in a wall, house or prop | 3 | 14 | 2 | 2 | | |
+
+slowest: tests/contact/gate-8.test.ts 933.0 s, tests/contact/gate-4.test.ts 887.5 s
+2 files: 3 pass, 1 fail, 0 skip, in 933 s with 4 at once
