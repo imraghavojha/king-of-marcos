@@ -1,0 +1,38 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+03-dine-in 1 seed 1: 10.9 min in 135 s, 120 cases
+03-dine-in 1 seed 2: 9.9 min in 119 s, 183 cases
+03-dine-in 1 seed 3: 11.6 min in 148 s, 123 cases
+03-dine-in 4 seed 1: 10.6 min in 253 s, 210 cases
+03-dine-in 4 seed 2: 10.5 min in 226 s, 184 cases
+03-dine-in 4 seed 3: 10.5 min in 181 s, 172 cases
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **03-dine-in** | **all** | **18** | 37 | 337 | 955 | 0 | 6, 64 min |
+| 03 | horses in another body | 6 | 10 | 8 | 10 | | |
+| 03 | soldiers in another body | 5 | 7 | 4 | 8 | | |
+| 03 | people of the stage in another body | 2 | 3 | 1 | 1 | | |
+| 03 | soldiers vanishes in sight | 2 | 2 | 0 | 0 | | |
+| 03 | soldiers jumps | 1 | 8 | 0 | 0 | | |
+| 03 | horses in a wall, house or prop | 1 | 2 | 0 | 0 | | |
+| 03 | people of the stage appears in sight | 1 | 1 | 0 | 0 | | |
+| 03 | soldiers turns at once | 0 | 0 | 280 | 885 | | |
+| 03 | players jumps | 0 | 0 | 40 | 40 | | |
+| 03 | horses turns at once | 0 | 0 | 1 | 8 | | |
+| 03 | horses jumps | 0 | 3 | 0 | 0 | | |
+| 03 | soldiers in a wall, house or prop | 0 | 1 | 1 | 1 | | |
+| 03 | players in another body | 0 | 0 | 1 | 1 | | |
+| 03 | players in a wall, house or prop | 0 | 0 | 1 | 1 | | |
+
+### 03-dine-in
+1. **mess** in another body, act among, kitchen: 8 cases, 5 severe, 3 of them in sight, in 2 of 6 games. In man mess/levy, 0.13 m for 34.7 s, 0.9 m from a player at 0:31 (step 953), 4 players, seed 1. At 2703.7 -31.8 -377.2.
+2. **sim/leaves#** in another body, act home: 4 cases, 2 severe, 2 of them in sight, in 1 of 6 games. In rider sim/leaves105/cavalry, 0.43 m for 6.7 s, 31.2 m from a player at 9:17 (step 16738), 4 players, seed 2. At 2332.4 -27.8 -322.9. Moved by `src/sim/herd.ts:149 < src/sim/army.ts:650`
+3. **somebody of the stage person:boy** in another body, act supper: 3 cases, 3 severe, 2 of them in sight, in 3 of 6 games. In man life/stew/0/levy, 0.22 m for 6.1 s, 8.2 m from a player at 4:48 (step 8658), alone, seed 1. At 2661.5 -32.3 -324.6.
+4. **director** in another body, act lane: 2 cases, 2 severe, 2 of them in sight, in 2 of 6 games. In car suburban, 0.34 m for 5.4 s, 4.2 m from a player at 6:36 (step 11896), 4 players, seed 3. At 2690.5 -31.9 -371.5.
+5. **ring** in another body, act home: 3 cases, 2 severe, 2 of them in sight, in 3 of 6 games. In rider ring/cavalry, 0.35 m for 3.6 s, 56 m from a player at 9:31 (step 17155), 4 players, seed 3. At 2337.4 -28.3 -331.1; 2347.9 -27.8 -297.6.
+6. **host** vanishes in sight, act house, keys: 2 cases, 2 severe, 2 of them in sight, in 2 of 6 games. for 0.0 s, 3.2 m from a player at 4:40 (step 8403), alone, seed 2. At 2666.5 -32.3 -325.5.
+7. **sim/leaves#** in another body, act home, wash, hide: 9 cases, 1 severe, 1 of them in sight, in 5 of 6 games. In man nets2/netter, 0.38 m for 1.9 s, 38.1 m from a player at 9:21 (step 16840), alone, seed 2. At 2319.9 -28.1 -316.9; 2312.3 -28.0 -323.6; 2328.4 -27.7 -319.1; 2313.5 -28.1 -333.6. Moved by `src/sim/herd.ts:149 < src/sim/army.ts:650`
+8. **hunt** in another body, act lane: 1 cases, 1 severe, 1 of them in sight, in 1 of 6 games. In rider director/cavalry, 0.42 m for 1.5 s, 12 m from a player at 7:40 (step 13805), alone, seed 1. At 2690.7 -33.8 -349.2. Moved by `src/sim/army.ts:713 < src/sim/index.ts:477`
+9. **eater#** jumps, act house: 7 cases, 7 severe, 1 of them in sight, in 2 of 6 games. 0.93 m for 0.0 s, 13.7 m from a player at 5:34 (step 10030), alone, seed 3. At 2663.2 -32.3 -338.8. Moved by `src/sim/army.ts:1687 < src/sim/index.ts:477`
+10. **sim/leaves#** in a wall, house or prop, act ride: 2 cases, 2 severe, 1 of them in sight, in 1 of 6 games. In kerb, wall or trunk of the ground, 0.28 m for 0.1 s, 49.5 m from a player at 7:46 (step 13993), 4 players, seed 1. At 2569.0 -28.2 -435.7; 2537.4 -31.1 -409.4. Moved by `src/sim/herd.ts:149 < src/sim/army.ts:650`
+
+Ghost trunks left: 0
