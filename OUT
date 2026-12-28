@@ -1,0 +1,15 @@
+Machine at 65b6a4e8 of 2026-12-28 09:26, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+FAILS  tests/lab/ordinary.test.ts
+       over eight seeds of mission 1 the ordinary player hits inside his window
+       '10 to 30 m: 62.8 %. HITS 01-quiet-hours, 8 games (seed 1, 2, 3, 4, 5, 6, 7, 8): in all 52.4 % of 437 shots; up to 10 m 75.4 % of 183, 10 to 30 m 62.8 % of 86, beyond 22.0 % of 168'
+FAILS  tests/net/riders.test.ts
+       who stands on a moving deck is shown on his place on it, the deck runs as evenly as the time, and a shot at him hits
+       'a friend slides 0.3 m on the deck'
+FAILS  tests/lab/players.test.ts
+       the stair breaks above him: he takes the other one, and gets there in three of four games
+       'he gets there in three of four games (not: seed 3 at -815.8,20.9,289.6; seed 4 at -818.3,6.4,287.4; seed 5 at -797.5,7.4,292.3; seed 6 at -809.3,7.4,296.4; seed 9 at -799.5,7.4,282.0; seed 10 at -816.9,8.4,289.5; seed 11 at -818.7,22.8,288.0; seed 14 at -809.8,1.7,292.0; seed 15 at -816.9,4.0,289.6; seed 16 at -816.6,3.1,293.4)'
+again, alone: tests/net/server.test.ts
+skips  tests/net/town-tiles.test.ts: no reason given (1)
+
+slowest: tests/lab/players.test.ts 486.3 s, tests/lab/person.test.ts 354.5 s, tests/lab/ordinary.test.ts 354.3 s, tests/lab/balance.test.ts 350.7 s, tests/net/life.test.ts 197.7 s, tests/net/install.test.ts 181.3 s
+67 files: 371 pass, 3 fail, 1 skip, in 683 s with 4 at once
