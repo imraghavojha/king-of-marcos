@@ -1,0 +1,10 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+FAILS  tests/sim/manner.test.ts
+       under fire they do not all duck
+       'hiding: pilgrims 0.40, redBoar 0.59, orsola 0.20, guild 0.39, lantern 0.41, household 0.33'
+FAILS  tests/sim/second.test.ts
+       whoever does not heed the call is hit more often than not, and whoever steps aside or shoots first is not
+       'runs on: 6 of 18'
+
+slowest: tests/sim/director.test.ts 183.2 s, tests/sim/town.test.ts 81.1 s, tests/sim/answers-fair.test.ts 59.9 s, tests/sim/boss-yards.test.ts 44.2 s, tests/sim/groups-director.test.ts 43.6 s, tests/sim/crew.test.ts 37.9 s
+100 files: 749 pass, 2 fail, 0 skip, in 245 s with 4 at once
