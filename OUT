@@ -1,0 +1,13 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+FAILS  tests/sim/boss-gait.test.ts
+       bots that react after 0.6 s are hit about as often as they were
+       Expected values to be strictly deep-equal: + actual - expected + [ +   'rider cut, in the house: 0.11 -> 0.50' + ] - []
+FAILS  tests/sim/drive.test.ts
+       whoever stands alone has more of them than each of the others
+       '6588,3464,6462'
+FAILS  tests/sim/heed.test.ts
+       an officer who is buried while he fights does not take the others out of theirs
+       'man 15 lets go at 4, seed 2'
+
+slowest: tests/sim/answers-bots.test.ts 206.1 s, tests/sim/answers-shapes.test.ts 160.5 s, tests/sim/boss-gait.test.ts 94.8 s, tests/sim/boss-places.test.ts 69.3 s, tests/sim/clear-lanes.test.ts 47.6 s, tests/sim/horses-apart.test.ts 41.7 s
+101 files: 579 pass, 3 fail, 0 skip, in 305 s with 4 at once
