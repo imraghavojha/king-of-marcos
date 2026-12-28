@@ -1,0 +1,39 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+FAILS  src/client/characters/motion/seen.test.ts
+       sprinting the pack stays over the road, the heel folds up behind him, and the free elbow is bent at a right angle with the hand before the hip
+       'the pack goes 3.7 % to the side'
+FAILS  src/client/characters/motion/seen.test.ts
+       pushed along a wall he runs upright: the carrying knee nearly straight, the trunk up and a little away from it
+       '{"n":58,"v":2.3338309339075227,"hips":0.9540402221268621,"head":1.6084554853110478,"knee":25.540467337422445,"other":105.57646422237272,"lean":4.7619151513334135,"away":3.1021744192991,"jump":2.5186538696289062}'
+FAILS  src/client/characters/motion/under.test.ts
+       wherever he stops and however the view swings, his legs do not lean like a plank
+       'plank 81, hung 47, over 25 cm 4, stands beside his feet 4 of 2006 (16)'
+FAILS  src/client/characters/motion/slow.test.ts
+       course, 30 pictures a second: upright as at 60, and nothing of him leaps
+       'his trunk tips 11.2 degrees further than at 60, 39.60 s, over the block'
+FAILS  src/client/characters/motion/slow.test.ts
+       course, 20 pictures a second: upright as at 60, and nothing of him leaps
+       'his trunk tips 13.8 degrees further than at 60, 39.60 s, over the block'
+FAILS  src/client/characters/motion/slow.test.ts
+       course, 15 pictures a second: upright as at 60, and nothing of him leaps
+       'his trunk tips 12.6 degrees further than at 60, 39.60 s, over the block'
+FAILS  src/client/characters/motion/slow.test.ts
+       course, 10 pictures a second: upright as at 60, and nothing of him leaps
+       'his trunk tips 17.0 degrees further than at 60, 30.10 s, along the wall'
+FAILS  src/client/stage/aside.test.ts
+       a crate right before the lens goes away in 0.15 s, its shadow stays, and it comes back as it was
+       on its way + actual - expected ... Skipped lines MeshStandardNodeMaterial { _alphaTest: 0, allowOverride: true, alphaHash: false, alphaMap: null, ...
+FAILS  src/client/stage/aside.test.ts
+       what stands on a thing goes and comes back with it, and what stands beside it stays
+       Expected values to be strictly equal: 1 !== 4
+skips  tools/audio/listen/signals.test.mjs: no pack here (2)
+skips  tools/city/heroes/strip-kit/access.test.mjs: no model.glb here (1)
+skips  tools/audio/listen/picture.test.mjs: there are no packed sounds here, and no stand-in for them (tools/audio/listen/standin.py) (1)
+skips  tools/perf/load.test.mjs: refs/perf/dist is not here, it stays on the Mac (1)
+skips  tools/audio/listen/calls.test.mjs: no pack here: tools/cloud/setup.sh --audio (1)
+skips  tools/city/buildings/hero.test.ts: no model.glb here (6)
+skips  tools/city/heroes/jc-kellam/hangs.test.mjs: model.glb is made on the Mac: python3 model.py (1)
+skips  tools/city/heroes/dorm-kit/hangs.test.mjs: model.glb is made on the Mac: node model.mjs (2)
+
+slowest: tools/city/buildings/doors.test.ts tools/city/buildings/fronts.test.ts tools/city/buildings/roofs.test.ts 127.1 s, tools/city/heroes/quad-evans/places.test.ts 92.0 s, tools/city/buildings/yards.test.ts 80.2 s, src/client/core/awnings.test.ts 61.4 s, src/client/core/inside.test.ts 36.2 s, src/client/characters/motion/slow.test.ts 32.7 s
+169 files: 1086 pass, 9 fail, 15 skip, in 286 s with 4 at once
