@@ -1,0 +1,138 @@
+Machine at 65b6a4e8 of 2026-12-28 09:26, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: 13: whoever fights on the bridge has come with the tower, and nobody is set down on it before your eyes
+ok 1 - 13: whoever fights on the bridge has come with the tower, and nobody is set down on it before your eyes
+  ---
+  duration_ms: 5306.455904
+  type: 'test'
+  ...
+# Subtest: 13: whoever presses E at the parked bus stays where he stands and hears its driver, and he is not offered the wheel until it goes
+ok 2 - 13: whoever presses E at the parked bus stays where he stands and hears its driver, and he is not offered the wheel until it goes
+  ---
+  duration_ms: 472.039033
+  type: 'test'
+  ...
+# Subtest: 13: nobody gathers in the path of the tower while the queue is forming
+ok 3 - 13: nobody gathers in the path of the tower while the queue is forming
+  ---
+  duration_ms: 27.518989
+  type: 'test'
+  ...
+# Subtest: 13: those who look at the fallen tower are there when the bus comes by, and nobody saw them come
+ok 4 - 13: those who look at the fallen tower are there when the bus comes by, and nobody saw them come
+  ---
+  duration_ms: 159.020623
+  type: 'test'
+  ...
+# Subtest: 13: the line stays in view and a neighbour part way down the stairs is still there when somebody follows
+ok 5 - 13: the line stays in view and a neighbour part way down the stairs is still there when somebody follows
+  ---
+  duration_ms: 20.256997
+  type: 'test'
+  ...
+# Subtest: 13: a friend watching only the tail of the queue keeps the group on the kerb
+ok 6 - 13: a friend watching only the tail of the queue keeps the group on the kerb
+  ---
+  duration_ms: 10.223769
+  type: 'test'
+  ...
+# Subtest: 13: sounding the horn does not erase the people at the kerb before the group boards
+ok 7 - 13: sounding the horn does not erase the people at the kerb before the group boards
+  ---
+  duration_ms: 437.619526
+  type: 'test'
+  ...
+# Subtest: the tower climbers start at the foot and climb continuously before vaulting the lip
+ok 8 - the tower climbers start at the foot and climb continuously before vaulting the lip
+  ---
+  duration_ms: 3832.068457
+  type: 'test'
+  ...
+# Subtest: no climber appears on the first rung while it is in sight from the street
+ok 9 - no climber appears on the first rung while it is in sight from the street
+  ---
+  duration_ms: 1953.02327
+  type: 'test'
+  ...
+# Subtest: 13: the two neighbours hold the roof before the crew can see it from the queue
+ok 10 - 13: the two neighbours hold the roof before the crew can see it from the queue
+  ---
+  duration_ms: 28.904026
+  type: 'test'
+  ...
+# Subtest: the driver never repeats the roll call, whichever triggered it first
+ok 11 - the driver never repeats the roll call, whichever triggered it first
+  ---
+  duration_ms: 1.144637
+  type: 'test'
+  ...
+# Subtest: after the ballroom, no call back to the bus or Jackson on the garage route
+ok 12 - after the ballroom, no call back to the bus or Jackson on the garage route
+  ---
+  duration_ms: 0.223901
+  type: 'test'
+  ...
+# without the ruin 12 fall
+# lies 0 fall
+# tilted 0 fall
+# Subtest: nobody walks or runs the right side of the bridge down to the street while it lies there
+ok 13 - nobody walks or runs the right side of the bridge down to the street while it lies there
+  ---
+  duration_ms: 54725.823057
+  type: 'test'
+  ...
+# Subtest: a waist-high piece of cover at least two metres long is left within six metres of where the parapet broke
+ok 14 - a waist-high piece of cover at least two metres long is left within six metres of where the parapet broke
+  ---
+  duration_ms: 1.891003
+  type: 'test'
+  ...
+# Subtest: the tilted tower carries a soldier downhill until he meets the side boards
+ok 15 - the tilted tower carries a soldier downhill until he meets the side boards
+  ---
+  duration_ms: 205.794943
+  type: 'test'
+  ...
+# Subtest: the riders leaving the garage make the turn around a column with room for the whole horse
+ok 16 - the riders leaving the garage make the turn around a column with room for the whole horse
+  ---
+  duration_ms: 139.314111
+  type: 'test'
+  ...
+# Subtest: the alarm sweeps across the landing, rain stays at the windows and doors
+ok 17 - the alarm sweeps across the landing, rain stays at the windows and doors
+  ---
+  duration_ms: 9891.161506
+  type: 'test'
+  ...
+# no rule: 50 of 284, up to 0.58 m high; 55 of 286, up to 0.91 m high; 43 of 277, up to 0.80 m high; 95 of 287, up to 0.85 m high
+# as it is: 0 of 284, up to 0.00 m high; 0 of 286, up to 0.00 m high; 0 of 277, up to 0.00 m high; 0 of 287, up to 0.00 m high
+# Subtest: nothing of the broken parapet lies where Lee kneels, steps back and draws a player up
+ok 18 - nothing of the broken parapet lies where Lee kneels, steps back and draws a player up
+  ---
+  duration_ms: 50055.948351
+  type: 'test'
+  ...
+# high null no rule: 51 of 73 at the lip, up to 0.73 m high, 16 stand, furthest 3.0 m in | as it is: 0 of 73 at the lip, up to 0.00 m high, 16 stand, furthest 4.1 m in
+# high [ 10, -1.2 ] no rule: 51 of 73 at the lip, up to 0.73 m high, 16 stand, furthest 3.0 m in | as it is: 0 of 73 at the lip, up to 0.00 m high, 16 stand, furthest 4.1 m in
+# high [ 14, -2 ] no rule: 51 of 73 at the lip, up to 0.75 m high, 16 stand, furthest 3.0 m in | as it is: 0 of 73 at the lip, up to 0.00 m high, 16 stand, furthest 7.6 m in
+# high [ 17.5, -2 ] no rule: 51 of 73 at the lip, up to 0.79 m high, 16 stand, furthest 3.0 m in | as it is: 0 of 73 at the lip, up to 0.00 m high, 16 stand, furthest 4.2 m in
+# low null no rule: 27 of 35 at the lip, up to 0.82 m high, 8 stand, furthest 2.2 m in | as it is: 0 of 35 at the lip, up to 0.00 m high, 8 stand, furthest 4.2 m in
+# low [ 10, -1.2 ] no rule: 27 of 35 at the lip, up to 0.82 m high, 8 stand, furthest 2.2 m in | as it is: 0 of 35 at the lip, up to 0.00 m high, 8 stand, furthest 4.2 m in
+# low [ 14, -2 ] no rule: 27 of 35 at the lip, up to 0.86 m high, 8 stand, furthest 2.2 m in | as it is: 0 of 35 at the lip, up to 0.00 m high, 8 stand, furthest 6.2 m in
+# low [ 17.5, -2 ] no rule: 27 of 35 at the lip, up to 0.98 m high, 8 stand, furthest 2.2 m in | as it is: 0 of 35 at the lip, up to 0.00 m high, 8 stand, furthest 4.1 m in
+# Subtest: no stone the bridge strikes out of the parapet lies where Lee kneels, steps back and draws a player up
+ok 19 - no stone the bridge strikes out of the parapet lies where Lee kneels, steps back and draws a player up
+  ---
+  duration_ms: 61903.384144
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 79197.366976
