@@ -2,7 +2,7 @@ import type { Game } from './index.ts';
 import type { Contingent, Encounter } from './mission.ts';
 import type { PlayerState, UnitId, Vec3 } from '../shared/types.ts';
 import { spawn } from './army.ts';
-import { outside } from './continuity.ts';
+import { ARRIVAL, outside } from './continuity.ts';
 import { groupOf } from './entrance.ts';
 import { counter } from './state.ts';
 import { GONE } from './body.ts';
@@ -186,11 +186,14 @@ export function direct(g: Game) {
   for (let k = 0; k < options.length; k++) {
     const combo = options[(start + k) % options.length];
     if (d.played.includes(combo.id) || d.recent.includes(combo.id)) continue;
+    // A horn without an authored entry used to call from 24 m. Every such
+    // site fails the arrival check. Leave room for the formation beyond it.
+    const radius = ARRIVAL + 10;
     for (let j = 0; j < (entries.length || 8); j++) {
       const angle = (j * Math.PI) / 4;
       const entry: Vec3 = entries.length
         ? g.point(entries[(j + offset) % entries.length])
-        : [anchor[0] + Math.cos(angle) * 24, anchor[1], anchor[2] + Math.sin(angle) * 24];
+        : [anchor[0] + Math.cos(angle) * radius, anchor[1], anchor[2] + Math.sin(angle) * radius];
       if (!deploy(g, combo, entry)) continue;
       d.played.push(combo.id);
       d.recent.push(combo.id);
@@ -371,7 +374,11 @@ function sent(g: Game) {
 export function hunters(g: Game) {
   let n = g.runtime.remaining();
   // Those who wait somewhere count once the players are near.
-  for (const q of g.s.acts.squads) if (!q.awake && (q.going === 'march' || (q.hired && away(g, g.s.army.view.x[q.first], g.s.army.view.z[q.first]) < 60))) n += q.count;
+  const a = g.s.army, v = a.view;
+  for (const q of g.s.acts.squads) if (!q.awake && (q.going === 'march' || (q.hired && away(g, v.x[q.first], v.z[q.first]) < 60))) {
+    // Vacant slots and men already on their way out no longer threaten anyone.
+    for (let i = q.first; i < q.first + q.count; i++) if (a.hp[i] > 0 && !a.exiting[i]) n++;
+  }
   return n;
 }
 

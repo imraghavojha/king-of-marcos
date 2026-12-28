@@ -6,17 +6,24 @@ import type { Effects, EventOf } from './effects.ts';
 import { Ordnance } from './ordnance.ts';
 import { Falcons } from './falcon.ts';
 import { soldierPose } from '../characters/index.ts';
+import { contactSound } from '../characters/army/land.ts';
+import { lookOf } from '../../shared/look.ts';
 import { Random } from './particles.ts';
 import { SIGNATURES } from './signatures.ts';
 
-export const ABILITIES=['siphon','burst','censer','net','hook','grapple','pavise','mirror','snuff','falcon','sap','door','cover','looted'] as const;
+export const ABILITIES=['siphon','burst','censer','net','hook','grapple','pavise','mirror','snuff','falcon','sap','door','cover','board','looted'] as const;
 export type Ability=typeof ABILITIES[number];
 const lifetime:Record<Ability,number>={siphon:1.31,burst:.01,censer:4.7,net:3.9,hook:.85,grapple:3,pavise:14,
-  mirror:.6,snuff:.43,falcon:2.4,sap:1.35,door:3.8,cover:3.8,looted:.25};
+  mirror:.6,snuff:.43,falcon:2.4,sap:1.35,door:3.8,cover:3.8,board:3.8,looted:.25};
+/** Seconds for which a shield lies where it was dropped. */
+const STAYS=60;
 const up:Vec3=[0,1,0],down:Vec3=[0,-1,0];
 const clamp=(v:number)=>Math.min(1,Math.max(0,v));
 const anim=Object.fromEntries(ANIMS.map((a,i)=>[a,i]));
 const spear=UNITS.indexOf('pavise'),sapper=UNITS.indexOf('sapper');
+
+/** How a dropped one is drawn: round, pointed below, or a street sign. */
+const SHAPES:readonly string[]=['round','buckler','heater','kite','signOctagon','signDiamond','signRect'];
 
 class Action {
   kind:Ability='net';
@@ -24,7 +31,7 @@ class Action {
   to=new T.Vector3();
   pos=new T.Vector3();
   velocity=new T.Vector3();
-  age=0;life=0;seed=0;next=0;step=0;yaw=0;fall=-1;mask=15;id=-1;target=-1;flight=0;
+  age=0;life=0;seed=0;next=0;step=0;yaw=0;fall=-1;mask=15;id=-1;target=-1;flight=0;tint=0;
 }
 
 export class Specialists {
@@ -167,6 +174,23 @@ export class Specialists {
       p.yaw=Math.atan2(p.velocity.x,p.velocity.z);
     }
     return true;
+  }
+  /** Shot, kicked or blown off his arm: it falls before his feet, turns once and rings. It used to be gone from one picture to the next. */
+  dropped(e:EventOf<'body'>) {
+    if(e.player||e.what!=='drop'||e.part!=='armL')return;
+    const army=this.ctx.snapshot?.soldiers;
+    if(!army)return;
+    let i=0;while(i<army.count&&army.id[i]!==e.who)i++;
+    if(i===army.count)return;
+    const look=lookOf(army.unit[i],army.look[i]),kind=look.shield;
+    // A pavise stands by itself and has a fall of its own.
+    if(kind==='none'||kind==='pavise')return;
+    const yaw=army.yaw[i],at:Vec3=[army.x[i]-Math.sin(yaw)*.42,army.y[i]+1.02,army.z[i]-Math.cos(yaw)*.42];
+    const p=this.play(kind==='carDoor'?'door':kind==='manhole'?'cover':'board',at,at,(e.who*7919+army.look[i])>>>0,e.who);
+    const [x,,z]=e.push,far=Math.hypot(x,z)||1,fast=Math.min(kind==='carDoor'||kind==='manhole'?.7:1.3,far);
+    p.velocity.set(x/far*fast,.5,z/far*fast);
+    p.flight=3;p.yaw=yaw;p.life=STAYS;p.target=-2;
+    p.mask=SHAPES.indexOf(kind);p.tint=look.cloth;
   }
   explosion(e:EventOf<'explosion'>) {
     for(const p of this.slots) {
@@ -371,7 +395,7 @@ export class Specialists {
           draw.hook(p.from,p.pos,.05+.33*(1-t),climb);
           break;
         }
-        case 'door':case 'cover': {
+        case 'door':case 'cover':case 'board': {
           const t=Math.min(age,p.flight);
           p.pos.copy(p.from).addScaledVector(p.velocity,t);p.pos.y-=4.905*t*t;
           const point=p.pos.toArray(this.at);point[1]+=.5;
@@ -379,15 +403,17 @@ export class Specialists {
           if(p.pos.y<=floor && p.fall<0) {
             p.flight=age;p.fall=age;
             this.fx.debris.burst(p.pos.toArray(this.at),up,'dirt',p.seed,11,.062);
+            if(p.target===-2)contactSound(this.ctx,'shield',p.pos.x,floor,p.pos.z,p.kind==='board'?4.5:7);
           }
-          const door=p.kind==='door';
-          let turn=t*(door?6:9);
+          const door=p.kind!=='cover',drops=p.target===-2;
+          // A dropped one tips over once on its way down. It does not whirl.
+          let turn=drops?Math.min(1,Math.max(0,(p.from.y-p.pos.y)/Math.max(.2,p.from.y-floor)))*(door?Math.PI/2:0):t*(door?6:9);
           if(p.fall>=0) {
             const bounce=age-p.fall;
-            p.pos.y=floor+Math.abs(Math.sin(11*bounce))*Math.exp(-5*bounce)*.43;
-            turn=(door?Math.PI/2:0)+Math.sin(12*bounce)*Math.exp(-4*bounce)*.59;
+            p.pos.y=floor+Math.abs(Math.sin(11*bounce))*Math.exp(-5*bounce)*(drops?.16:.43);
+            turn=(door?Math.PI/2:0)+Math.sin(12*bounce)*Math.exp(-4*bounce)*(drops?.22:.59);
           }
-          draw.burden(p.pos,p.yaw,turn,door);
+          if(p.kind==='board')draw.board(p.pos,p.yaw,turn,SHAPES[p.mask]??'round',p.tint);else draw.burden(p.pos,p.yaw,turn,door);
           break;
         }
         case 'falcon': {

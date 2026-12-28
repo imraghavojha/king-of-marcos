@@ -93,6 +93,13 @@ export function runs(f: Friend, ages: readonly number[], late: number): { at: Ve
   return { at };
 }
 
+/** One of the two on the walk turns and calls while the others cover the yard. */
+export function beckon(id: string, freed: Campaign['freed'], seconds: number) {
+  if (id !== (freed?.theatre === false ? 'forward' : 'player1') || seconds < 2) return 0;
+  const t = (seconds - 2) % 6, turn = Math.max(0, Math.min(t, 4 - t, 1));
+  return turn * turn * (3 - 2 * turn);
+}
+
 export function friends(c: MissionContext, freed: Campaign['freed']) {
   const g = host(c), { counters } = c, a = g.s.army, v = a.view;
   // As far as the first player who is still on his feet, once there is a way out.
@@ -110,7 +117,7 @@ export function friends(c: MissionContext, freed: Campaign['freed']) {
   // The breath in the middle is for them as well.
   if (counters.seen !== undefined && c.tick - counters.seen < 5.2 * 30) return;
   const k = (counters.shooter = ((counters.shooter ?? -1) + 1) % FRIENDS.length), f = FRIENDS[k];
-  if (!here(f, freed)) return;
+  if (!here(f, freed) || (c.id === 'breach' && !c.big && beckon(f.id, freed, c.elapsed))) return;
   const [x, y, z] = stands(f, counters.friends ?? (counters['breach/up'] === undefined ? 0 : counters['breach/falls'] === undefined ? HEAP : REFUGE)), eye = g.world.groundHeight(x, z, y + 1.5) + 1.5;
   let best = -1, near = 46 * 46;
   for (let i = 0; i < v.count; i++) {

@@ -24,7 +24,7 @@ export function boy(c: C) {
   const { counters: n } = c;
   if (c.big === 'boy' && !ruined(c) && mark(c, 'boy/in')) {
     c.act({ person: 'boy', kind: 'student', at: DOOR });
-    c.act({ spawn: { unit: 'levy', at: room(8.9, -0.6), group: 'finder', count: 1, pose: 'guard', contingent: 'redBoar' } });
+    c.act({ spawn: { unit: 'levy', at: room(8.9, -0.6), group: 'finder', fixed: true, pose: 'guard', contingent: 'redBoar' } });
     c.act(cue('boy/in'));
   }
   if (n['boy/in'] === undefined) return;

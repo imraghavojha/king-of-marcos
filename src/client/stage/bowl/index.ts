@@ -112,7 +112,7 @@ export class Bowl {
     this.sooty -= dt;
     if (this.sooty <= 0) {
       this.sooty = 0.42;
-      const t = things[Math.floor(f.t * 7.3) % things.length];
+      const t = things[Math.floor(Math.abs(f.t) * 7.3) % things.length]; // Online the first picture can lie before the first tick.
       if (t.kind === 'campfire' || t.kind === 'brazier') { const p = bowl(t.x, t.z, 2); this.air.puff({ x: p[0], y: p[1], z: p[2], size: 1.1, grow: 1.5, rise: 1.25, life: 9, alpha: 0.2, tone: 0.55 }); }
     }
     const v = f.s.soldiers;

@@ -214,6 +214,14 @@ export function fall(p: PlayerState, input: InputFrame, w: MovementWorld, rode?:
     if (c.carry(on, pos)) floor = [0, 1, 2].map((i) => (pos[i] - from[i]) / dt) as Vec3;
     if (floor[1] < was[1] - G * dt - 0.05) {
       for (let i = 0; i < 3; i++) { pos[i] = from[i]; v[i] += was[i]; }
+      // A tipping floor can drop away between ticks, before the sliding step
+      // below sees its edge. He can still catch the opposite lip of a narrow gap.
+      if (p.health > 0 && !(input.buttons & B.crouch) && Math.hypot(v[0], v[2]) < HOLDS && slips(p, c, on, w.crew, true)) {
+        delete p.floored;
+        m.grace = 0;
+        p.stance = 'air';
+        return true;
+      }
       v[1] ||= -0.001;
       floor = [0, 0, 0];
       on = -1;

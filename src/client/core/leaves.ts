@@ -35,6 +35,9 @@ const fixed = BUILT.map((l) => leafAt(...l));
 /** Things of the stage that are as large as a door and have no body: width and height from the hinge along their own x. */
 const DRAWN: Partial<Record<string, readonly [w: number, h: number]>> = { door: [0.96, 2.07] };
 let moving: Leaf[] = [];
+/** Other upright boards of the stage that are drawn and have no body, the wheels of a burnt siege tower: what hides him the lens has to know. Whoever draws them says so in every picture, and says when they are gone. */
+let boards: readonly Leaf[] = [];
+export function stand(list: readonly Leaf[]) { boards = list; }
 /** Where the people of the stage stand. The lens goes round nobody, but the picture must not begin in the middle of one, see solid.ts. */
 export let folk: readonly Readonly<Vec3>[] = [];
 /** The stage says each frame what it has put down. Boards that lie or lean are no doors. */
@@ -46,8 +49,8 @@ export function drawn(notes: readonly { model: string; position: Vec3; yaw?: num
 /** Metres along a line of length 1 to the first leaf, or `limit`. */
 export function leafRay(o: Vec3, d: Vec3, limit: number): number {
   let near = limit;
-  for (const list of [fixed, moving]) for (const l of list) {
-    const x = l.x - o[0], z = l.z - o[2]; if (x * x + z * z > (near + 1.3) ** 2) continue;
+  for (const list of [fixed, moving, boards]) for (const l of list) {
+    const x = l.x - o[0], z = l.z - o[2]; if (x * x + z * z > (near + Math.max(1.3, l.w)) ** 2) continue;
     const across = d[0] * l.uz - d[2] * l.ux; if (Math.abs(across) < 1e-5) continue;
     const t = (x * l.uz - z * l.ux) / across; if (t <= 0 || t >= near) continue;
     const on = (o[0] + d[0] * t - l.x) * l.ux + (o[2] + d[2] * t - l.z) * l.uz, up = o[1] + d[1] * t - l.y;
@@ -57,8 +60,8 @@ export function leafRay(o: Vec3, d: Vec3, limit: number): number {
 }
 /** Does a leaf stand within `r` of that place? */
 export function atLeaf(x: number, y: number, z: number, r: number): boolean {
-  for (const list of [fixed, moving]) for (const l of list) {
-    const px = x - l.x, pz = z - l.z; if (px * px + pz * pz > 4 || y < l.y - r || y > l.y + l.h + r) continue;
+  for (const list of [fixed, moving, boards]) for (const l of list) {
+    const px = x - l.x, pz = z - l.z; if (px * px + pz * pz > Math.max(4, (l.w + r) ** 2) || y < l.y - r || y > l.y + l.h + r) continue;
     const on = Math.max(0, Math.min(l.w, px * l.ux + pz * l.uz)); if (Math.hypot(px - l.ux * on, pz - l.uz * on) < r) return true;
   }
   return false;

@@ -27,3 +27,25 @@ test('groups taking different routes file through the clubhouse together without
     assert.equal(through.size, RUNNERS.filter((r) => starts.has(r.step)).length);
   }
 });
+
+test('the runners crossing the lot and leaving the pool keep going through the street doors', () => {
+  const through = new Set<number>();
+  const group = RUNNERS.flatMap((r, i) => r.way === 'across' || r.way === 'pool' ? [i] : []);
+  for (let tick = 0; tick < 45 * 30; tick++) {
+    const age = (cue: string) => tick / 30 - (cue === 'big/lot' ? 0 : cue === 'big/wing' ? 15 : Infinity);
+    const places = filePastClub(age), seen: Vec3[] = [];
+    for (const n of group) {
+      const t = age('big/' + RUNNERS[n].step);
+      if (t < Math.max(0, RUNNERS[n].from) || through.has(n)) continue;
+      const p = runner(n, t, places[n]);
+      assert.ok(p, 'runner ' + n + ' vanished short of the street at tick ' + tick);
+      const [x, , z] = p.at;
+      if (x > 3536) continue;
+      assert.ok(Number.isFinite(places[n]), 'missed the file at the doors');
+      for (const q of seen) assert.ok(Math.hypot(x - q[0], z - q[2]) > 0.8, n + ' at ' + tick);
+      seen.push(p.at);
+      if (x < 3506) through.add(n);
+    }
+  }
+  assert.equal(through.size, 11);
+});

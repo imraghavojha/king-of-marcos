@@ -18,7 +18,11 @@ export interface RewindSource {
 export interface HostedSim extends Required<Pick<Sim, 'input' | 'tick' | 'join' | 'leave'>> {
   /** Set by the server before the first tick, never in solo play. The sim's hit tests should ask it when it is there. */
   savedCheckpoint?(): Checkpoint | undefined;
+  /** Throws if this checkpoint cannot be played. Then the game is of no use any more. */
   loadCheckpoint?(point: Checkpoint): void;
+  /** The name of the act that is running, and a fresh game that begins with it. */
+  act?(): string | undefined;
+  startAt?(act: string): void;
   lag?: RewindSource | null;
   /** His line is gone: he is taken out, and what he has is kept for him, see src/sim/away.ts. */
   away?(player: PlayerId): void;

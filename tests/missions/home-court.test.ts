@@ -115,7 +115,10 @@ test('what they left in the stands lies on the stands, and goes in and out with 
 test('everybody has a place to stand', () => assert.deepEqual(problems(begin()), []));
 test('nobody runs through the benches of their table: they are solid once those on them have got up, and go with the table', () => {
   const g = from('pens'), firm = (x: number, z: number) => { const [X, Y, Z] = court(x, 0, z); return g.world.blocked(X, Y, Z, 0.28, 1.7); };
-  clear(g);
+  // STAY.md rule 1: normal retirement walks the diners out. Start this
+  // collision check with the seats empty, without changing its one-second limit.
+  for (const i of soldiers(g, () => true)) ctx(g).retire(g.s.army.view.id[i], true);
+  assert.equal(soldiers(g, () => true).length, 0);
   run(g, 1, { at: UP });
   for (const x of [-2.6, 0, 2.6]) for (const z of [-0.9, 0.9]) assert.ok(firm(x, z), `one runs through the bench at ${x}, ${z}`);
   // And one gets round it, on every side.

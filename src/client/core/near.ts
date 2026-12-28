@@ -1,29 +1,55 @@
-// Whatever comes right before the lens goes away, or it is all one sees: soldiers, neighbours, friends, cars, what the stage puts down, a tree.
-// Whole or gone, never in between for longer than it takes: something half gone is a screen of grain before the picture.
+// Nobody dissolves in plain view. Soldiers, neighbours, friends, cars and what the stage puts down are whole as long as they do not touch the lens, also where they stand between it and the player:
+// then the lens goes nearer or higher, see `dodge` in camera.ts. What touches it goes at once, for it would be all one sees, and is back within two pictures after it.
 import { ANIMS } from '../../shared/constants.ts';
 import type { Vec3 } from '../../shared/types.ts';
 
-/** Metres from the lens at which it goes, and at which it comes back: not the same, or it would come and go. Seconds it takes. */
-export const WITHIN = 1.2, AGAIN = 1.45, TAKES = 0.15, /** What hit him is never gone: half clear at most, and that only where the lens finds no way round it. */ HALF = 0.5;
-/** Seconds somebody stays gone after he stood between the lens and the player. Walking on the border he would else come and go, and be half there for as long as he walks. */
-export const HOLDS = 0.4;
+/** Metres from the lens to its nearest side at which it goes, and at which it comes back: not the same, or it would come and go. Seconds it takes, there and back: two pictures. */
+export const WITHIN = 0.35, AGAIN = 0.42, TAKES = 0.034, /** The player himself: seconds he takes for it. */ OWN_TAKES = 0.15, /** What hit him is never gone: half clear at most, and that only where the lens finds no way round it. */ HALF = 0.5;
+/** Metres a second: faster than that nobody comes at the lens, the lens has cut. */
+const RUNS = 12;
 export class Gone<K> {
-  private readonly was = new Map<K, { gone: boolean; share: number; stays: number }>();
-  /** 0 whole, 1 gone. `far`: metres from the lens to its nearest side. `hides`: it stands between the lens and the player, and may go for that. `stays`: seconds it stays gone after that, for men who mill about. `most`: so far it goes and no further, HALF for what hit him. Ask once a picture. */
-  ask(key: K, far: number, dt: number, hides = false, stays = 0, most = 1): number {
-    let w = this.was.get(key); if (!w) { if (far >= WITHIN && !hides) return 0; this.was.set(key, (w = { gone: true, share: 0, stays: 0 })); }
-    const goes = hides || far < (w.gone ? AGAIN : WITHIN); w.stays = goes ? stays : Math.min(stays, w.stays - dt); w.gone = goes || w.stays > 0; w.share = w.gone && w.share > most ? Math.max(most, w.share - dt / TAKES) : Math.max(0, Math.min(w.gone ? most : 1, w.share + (w.gone ? dt : -dt) / TAKES)); if (!w.gone && !w.share) this.was.delete(key); return w.share;
+  private readonly was = new Map<K, { gone: boolean; share: number }>();
+  /** 0 whole, 1 gone. `far`: metres from the lens to its nearest side, nothing else counts: who stands between the lens and the player stays. `most`: so far it goes and no further, HALF for what hit him. Ask once a picture. */
+  ask(key: K, far: number, dt: number, most = 1): number {
+    let w = this.was.get(key); if (!w) { if (far >= WITHIN) return 0; this.was.set(key, (w = { gone: true, share: 0 })); }
+    w.gone = far < (w.gone ? AGAIN : WITHIN); w.share = w.gone && w.share > most ? Math.max(most, w.share - dt / TAKES) : Math.max(0, Math.min(w.gone ? most : 1, w.share + (w.gone ? dt : -dt) / TAKES)); if (!w.gone && !w.share) this.was.delete(key); return w.share;
+  }
+  private readonly last = new Map<K, number>();
+  /** Metres from the lens to it when it would be gone if it went now: somebody who runs at the lens has gone before he fills the picture. Ask once a picture, before `ask`. A lens that cuts to another place is no run. */
+  soon(key: K, far: number, dt: number): number {
+    const was = this.last.get(key); if (far > 5) { this.last.delete(key); return far; } this.last.set(key, far); if (was === undefined || dt <= 0) return far;
+    const v = (was - far) / dt; return v > 1 && v < RUNS ? far - v * TAKES : far;
   }
   /** Is it on its way or gone? */
   has(key: K) { return this.was.has(key); }
   /** Nobody asks for it any more. */
-  forget(key: K) { this.was.delete(key); }
-  clear() { this.was.clear(); }
+  forget(key: K) { this.was.delete(key); this.last.delete(key); }
+  clear() { this.was.clear(); this.last.clear(); }
   /** What is on its way or gone. */
   get size() { return this.was.size; }
 }
 /** Whoever has gone for the lens takes the shadow with them: a shadow without a horse or a man looks like a fault. `share`: how far it has gone. */
 export const casts = (share: number): boolean => share <= HALF;
+/** Metres from the lens to the middle of his head or his chest at which he himself goes for it, and at which he comes back. And metres to the nearest part of him at which the picture would begin inside him, at its corners too: there he is gone at once. */
+export const SELF = 0.45, RETURNS = 0.6, TOUCHES = 0.13;
+/**
+ * The player himself before the lens: 0 there, 1 gone. Never there and cut open. `skin`: metres from the lens to the nearest part of him as he is drawn. Aiming, the lens hangs at his shoulder and is
+ * meant to: then he only goes when it is inside him.
+ */
+export class Self {
+  private gone = 0; private going = false; private was = 9;
+  ask(chest: number, head: number, skin: number, aims: boolean, dt: number): number {
+    const near = Math.min(chest, head), v = dt > 0 ? (this.was - near) / dt : 0, soon = near < RETURNS && v > 0.5 && v < RUNS ? near - Math.min(v, 4) * OWN_TAKES : near; this.was = near;
+    this.going = aims ? chest < 0.36 || head < 0.27 : skin < TOUCHES || (this.going ? near < RETURNS : soon < SELF);
+    this.gone = clamp01(this.gone + (this.going ? dt : -dt) / OWN_TAKES); if (!aims && skin < TOUCHES) this.gone = 1; return this.gone;
+  }
+  clear() { this.gone = 0; this.going = false; this.was = 9; }
+}
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+/** Metres from the lens to the nearest of his balls, see players/outline.ts. `feet`: where he stands. */
+export function skin(eye: Readonly<Vec3>, feet: Readonly<Vec3>, outer: readonly number[] | undefined): number {
+  let least = 9; if (outer) for (let i = 0; i < outer.length; i += 4) least = Math.min(least, Math.hypot(feet[0] + outer[i] - eye[0], feet[1] + outer[i + 1] - eye[1], feet[2] + outer[i + 2] - eye[2]) - outer[i + 3]); return least;
+}
 type Hand = Readonly<{ id: number; stunt?: { with?: number } }>;
 /** Does one of the two hold the other by the hand, over an edge? Then neither goes for standing before the other: without the one who holds him he hangs from nothing and is pulled up by nobody. */
 export const linked = (one: Hand, other: Hand): boolean => one.stunt?.with === other.id || other.stunt?.with === one.id;
@@ -88,7 +114,7 @@ export function blocks(at: Readonly<Vec3>, yaw: number, half: readonly [number, 
 /** Metres it has to stay away from the lens, seconds after the touch in which it is still on its way past him, and seconds before all that at which the lens sets off: no sooner than it must. */
 const AT_LENS = 0.5, BY = 0.2, LEAD = 0.6;
 /** Is the lens in it, or in the time it takes to go? `vx`, `vz`: metres a second it goes against the player, with whom the lens goes. Then what strikes him goes after all: one would see it from the inside. Merely close to the lens it stays. */
-export const over = (eye: Readonly<Vec3>, at: Readonly<Vec3>, yaw: number, vx: number, vz: number): boolean => eye[1] > at[1] && eye[1] < at[1] + TALL.rider && [0, 0.05, 0.1, TAKES].some((t) => gap([at[0] + vx * t, at[1], at[2] + vz * t], yaw, [0.3, HORSE[1]], eye) === 0);
+export const over = (eye: Readonly<Vec3>, at: Readonly<Vec3>, yaw: number, vx: number, vz: number): boolean => eye[1] > at[1] && eye[1] < at[1] + TALL.rider && [0, TAKES / 2, TAKES].some((t) => gap([at[0] + vx * t, at[1], at[2] + vz * t], yaw, [0.3, HORSE[1]], eye) === 0);
 /** Bonnet and boot of a car are lower than its roof: who lies on them is seen over them. It drives towards its -z. */
 export const shape = (low: Readonly<Vec3>, high: Readonly<Vec3>): [Vec3, Vec3][] => [[[...low], [high[0], low[1] + (high[1] - low[1]) * 0.62, high[2]]], [[low[0] * 0.85, low[1], low[2] * 0.35], [high[0] * 0.85, high[1], high[2] * 0.75]]];
 /** Seconds he has been falling before a car is asked ahead. At the blow itself the lens still stands low and is only beginning to rise over him: asked ahead there, a car over whose bonnet one saw him all the time went half clear for a quarter of a second. */

@@ -41,7 +41,7 @@ export const lasts = (speed: number) => Math.min(REEL.steps, Math.round(4 + spee
 const KNOCKED = ANIMS.indexOf('knockdown');
 /** His place is his own: nothing carries him, holds him or leads him along an edge. */
 const loose = (p: PlayerState) =>
-  p.health > 0 && p.vehicle === null && p.deck === undefined && p.draggedBy === undefined && p.dragging === undefined && !p.stunt && !(p.motion?.ticks && p.motion.action !== 'dive' && p.motion.action !== 'roll' && p.motion.action !== 'slide');
+  p.health > 0 && p.vehicle === null && p.draggedBy === undefined && p.dragging === undefined && !p.stunt && !(p.motion?.ticks && p.motion.action !== 'dive' && p.motion.action !== 'roll' && p.motion.action !== 'slide');
 const busy = (p: PlayerState) =>
   p.health <= 0 || p.vehicle !== null || p.deck !== undefined || p.draggedBy !== undefined || p.dragging !== undefined || !!p.swimming || !!p.stunt || !!p.motion?.ticks || !!p.motion?.thrown || (p.stance !== 'stand' && p.stance !== 'crouch');
 /** How far he can go that way: to a wall, to somebody's body, to an edge. */
@@ -216,9 +216,10 @@ const ROOM = 0.56, GIVES = 0.03;
 function makeRoom(g: Game, p: PlayerState, q: PlayerState, dx: number, dz: number, d: number) {
   const a = p.id * 2.4 + 0.7, x = d > 0.03 ? dx / d : Math.cos(a), z = d > 0.03 ? dz / d : Math.sin(a), step = Math.min(GIVES, (ROOM - d) / 2);
   for (const [who, side] of [[p, -1], [q, 1]] as const) {
-    const { position: at } = who, X = at[0] + x * step * side, Z = at[2] + z * step * side, y = who.swimming ? at[1] : g.world.groundHeight(X, Z, at[1] + 0.25);
+    const { position: at } = who, X = at[0] + x * step * side, Z = at[2] + z * step * side, y = who.swimming ? at[1] : who.deck !== undefined ? (g.world.deckAt(X + x * side * 0.15, at[1], Z + z * side * 0.15) === who.deck ? at[1] : NaN) : g.world.groundHeight(X, Z, at[1] + 0.25);
     // On a ramp or a stair the floor beside him is a little higher or lower, and his shoulder may touch it where he is already.
-    if (Math.abs(y - at[1]) > 0.25 || (g.world.blocked(X, y, Z, 0.3, 1.6) && !g.world.blocked(at[0], at[1], at[2], 0.3, 1.6))) continue;
+    // On the deck of a boat nobody makes room over the side.
+    if (!(Math.abs(y - at[1]) <= 0.25) || (g.world.blocked(X, y, Z, 0.3, 1.6) && !g.world.blocked(at[0], at[1], at[2], 0.3, 1.6))) continue;
     at[0] = X; at[1] = y; at[2] = Z;
   }
 }
@@ -232,7 +233,7 @@ function mates(g: Game) {
       // Side by side in the water, in a dive or on their way through the air they come apart as well, and nothing more: four who got out of
       // the way of the same thing in the same moment ran on inside each other.
       // Online both machines have already separated the pair during the predicted step.
-      if (!g.lag && d < ROOM && loose(p) && loose(q) && !p.swimming === !q.swimming) makeRoom(g, p, q, dx, dz, d);
+      if (!g.lag && d < ROOM && loose(p) && loose(q) && p.deck === q.deck && !p.swimming === !q.swimming) makeRoom(g, p, q, dx, dz, d);
       if (busy(p) || busy(q)) continue;
       const l = Math.max(0.05, d), rx = p.velocity[0] - q.velocity[0], rz = p.velocity[2] - q.velocity[2], r = Math.hypot(rx, rz), nx = d > 0.05 ? dx / l : rx / (r || 1), nz = d > 0.05 ? dz / l : rz / (r || 1), on = rx * nx + rz * nz;
       // Side by side or at a walk they make room for each other.

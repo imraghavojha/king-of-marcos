@@ -176,3 +176,37 @@ test('running round the boot leaves the full time to get through the door', () =
     assert.ok(hip(close).distanceTo(hip(far))<1e-5);
   }
 });
+
+test('from a few metres away he runs up to a seat without a door and climbs there, he does not fly into it', () => {
+  for (const [kind, slot, at] of [['pickup', 2, [-2.6, 0.92, -1.5]], ['pickup', 2, [0.4, 0.92, 4.6]], ['horse', 0, [-3.2, 0.92, 1.6]], ['horse', 0, [2.4, 0.92, -1.9]]] as const) {
+    const board = new Boarding(), group = new Group(), mount = new Group(), pose = new Pose();
+    const spec = kind === 'horse' ? { seats: HORSE } : SPECS[kind];
+    const seat = spec.seats[Math.min(slot, spec.seats.length-1)], occupants = [7, 8, 9].slice(0, slot);
+    const car = { id: 94, kind, spec, occupants, position: [0, 0, 0], rotation: [0, 0, 0, 1], velocity: [0, 0, 0], body: new Matrix4(), speed: 0, has: () => false, part: () => -1 };
+    const ctx = { snapshot: { vehicles: [car] }, alpha: 1 };
+    const s = { state: { id: 0, vehicle: null as number | null, position: [at[0], 0, at[2]], stance: 'stand' }, simple: true };
+    const rig = { solve(draw: Pose) { for (const j of [22, 26]) draw.p.set([j === 22 ? -.1 : .1, -.84, 0], 3*j); }, reach() {}, place() {} };
+    if (kind !== 'horse') vehicles.cars.set(car.id, car as never);
+    try {
+      for (const j of [22, 26]) pose.p.set([j === 22 ? -.1 : .1, -.84, 0], 3*j);
+      group.position.fromArray(at);
+      board.before(ctx as never, s as never, group, pose);
+      s.state.vehicle = car.id; occupants.push(0);
+      board.before(ctx as never, s as never, group, pose);
+      const last = new Vector3().fromArray(at), goal = new Vector3().fromArray(seat.hip);
+      if (seat.pose === 'stand') goal.y += .92;
+      let ground = 0, steps = 0;
+      for (let i = 0; i < 180; i++) {
+        // The seat is where the animator has put him already.
+        group.position.copy(goal); group.quaternion.identity(); group.updateMatrix();
+        board.show(1/60, s as never, rig as never, pose, group, mount);
+        if (board['elapsed'] < 0) break;
+        const v = group.position.distanceTo(last)*60;
+        if (group.position.y < .95) { ground += Math.hypot(group.position.x-last.x, group.position.z-last.z); assert.ok(v < 6.2, `${kind}: ${v.toFixed(1)} m/s along the ground`); }
+        else assert.ok(Math.hypot(group.position.x-goal.x, group.position.z-goal.z) < 1.9, `${kind}: up in the air ${group.position.toArray().map(n => n.toFixed(2))}, far from the seat`);
+        last.copy(group.position); steps++;
+      }
+      assert.ok(steps > 30 && ground > 1.2 && last.distanceTo(goal) < .25, `${kind}: ${steps} pictures, ${ground.toFixed(2)} m on the ground, ends ${last.distanceTo(goal).toFixed(2)} m from the seat`);
+    } finally { vehicles.cars.delete(car.id); }
+  }
+});

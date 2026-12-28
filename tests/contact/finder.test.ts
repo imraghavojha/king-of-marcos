@@ -188,3 +188,41 @@ test('a driver belongs in his own pickup, the same position in somebody else’s
   assert.ok(inCab(true, 0).some(c => c.what.includes('pickup') && c.severe));
   assert.ok(inCab(false, 2).some(c => c.what.includes('pickup') && c.severe));
 });
+
+test('a led horse stays in view when released, and is watched while held', () => {
+  const s = new Session({ mission: 'lab-contact', seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, { mission: mission(), buildings: [] });
+  const look = new Contact(s.game, null, {}, new Tracer(s.game));
+  s.game.runtime.act({ vehicle: 'horse', at: [-2, 0, -6] });
+  const h = s.game.s.vehicles[0];
+  h.held = 0;
+  for (let t = 1; t <= 50; t++) {
+    if (t === 35) h.position = [2, 0, -6];
+    if (t === 40) delete h.held;
+    const { snapshot, events } = s.step([still]);
+    look.after(s.tick, snapshot, events, [[0, 0]]);
+  }
+  look.end(s.tick);
+  assert.deepEqual(only(look.cases, 'appears'), []);
+  assert.deepEqual(only(look.cases, 'jump').map(c => [c.from, c.deep]), [[36, 4]]);
+});
+
+test('a thrown rider leaves the same horse, but a second or misplaced horse still appears', () => {
+  const s = new Session({ mission: 'lab-contact', seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, { mission: mission(), buildings: [] });
+  const g = s.game, look = new Contact(g, null, {}, new Tracer(g)), v = g.s.army.view;
+  g.runtime.act({ spawn: { unit: 'cavalry', at: [0, 0, -6], fixed: true, passive: true, group: 'line' } });
+  for (let t = 1; t <= 40; t++) {
+    if (t === 35) {
+      v.flags[0] &= ~8;
+      v.unit[0] = 5;
+      for (const [k, x] of [0.25, -2.5, 2.5].entries()) {
+        const tag = 'line/horse/' + k;
+        if (k !== 1) g.s.counters[tag + '/rider'] = v.id[0];
+        g.runtime.act({ vehicle: 'horse', at: [x, 0, -6], tag });
+      }
+    }
+    const { snapshot, events } = s.step([still]);
+    look.after(s.tick, snapshot, events, [[0, 0]]);
+  }
+  look.end(s.tick);
+  assert.deepEqual(only(look.cases, 'appears').map(c => c.key), ['v1', 'v2']);
+});

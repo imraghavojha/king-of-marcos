@@ -32,3 +32,27 @@ test('from post to crossing, the patient lies lengthwise with his head on the pa
     }
   }
 });
+
+test('the bearers and mare wait on the boards before the rope moves, then leave in file', async () => {
+  const level = (await levelFor('16-first-day'))();
+  const g = new Game({ seed: 1, mission: level.mission.id, players: [{ id: 0, name: '', character: 'raghav' }] }, level);
+  startAt(g, 'king');
+  const { snapshot } = g.tick(), timeline = new Timeline();
+  const last = new Map<string, number[]>();
+  const cues = [{ id: 'rope/out', at: 12 }, { id: 'sky/litter', at: 30 }, { id: 'sky/unridden-horse', at: 180 }];
+  for (let tick = 1; tick < 316; tick++) {
+    const f = timeline.read(g.mission, { ...snapshot, tick, told: cues.filter(c => c.at <= tick) });
+    firstDay(f);
+    for (const key of tick < 180 ? ['litter', 'bearer1', 'bearer-1', 'patient', 'mare'] : ['mare']) {
+      const note = f.notes.find(n => n.key === key);
+      assert.ok(note, key + ' at tick ' + tick);
+      const [x, y, z] = note.position, was = last.get(key);
+      if (was) assert.ok(Math.hypot(x - was[0], z - was[2]) < 0.19, key + ' jumped');
+      if (key === 'mare' || key.startsWith('bearer')) {
+        const h = g.world.groundHeight(x, z, y + 0.3, true);
+        assert.ok(Math.abs(y - h) < 0.1, key + ' off the boards at ' + tick);
+      }
+      last.set(key, note.position);
+    }
+  }
+});

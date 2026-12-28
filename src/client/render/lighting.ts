@@ -73,6 +73,15 @@ class SceneLights extends THREE.LightsNode {
       const slope = normalViewGeometry.dFdx().abs().max(normalViewGeometry.dFdy().abs()).toConst(), bend = slope.x.max(slope.y).max(slope.z);
       roughness.subAssign(roughness.sub(0.33).max(0).min(bend.mul(0.7)));
     });
+    // One pixel can cover several slopes. Their variance sets a floor
+    // under the squared GGX width (perceptual roughness to the fourth).
+    // Subtract the mesh bend already accounted for by three.js above.
+    if (builder.shaderStage !== 'vertex' && (material.normalNode || material.normalMap || material.bumpMap)) {
+      const relief = normalView.sub(negateOnBackSide(normalViewGeometry)).toConst();
+      const dx = relief.dFdx().toConst(), dy = relief.dFdy().toConst();
+      const variance = dx.dot(dx).add(dy.dot(dy)).mul(0.25).min(0.1);
+      roughness.assign(roughness.max(variance.sqrt().sqrt()));
+    }
     const sun = shadows.sunAt(position, flat).toVar('kmSun');
     direct(cameraViewMatrix.transformDirection(environment.sunDirection), environment.sunColor.mul(sun));
     // A dot of sun smaller than a pixel comes and goes with the antialiasing, which averages it down. This gives it back.
@@ -106,7 +115,7 @@ class SceneLights extends THREE.LightsNode {
     // normal. Clearcoat and custom skin shaders can have another response.
     const model = context.lightingModel;
     const litSide = inFragment && model?.constructor === THREE.PhysicalLightingModel && !model.clearcoat
-      ? (dir: Node) => normalView.dot(cameraViewMatrix.transformDirection(dir)) : undefined;
+      ? (dir: Node) => normalWorld.dot(dir) : undefined;
     eachLight(position, ({ direction, lux, core, reach }) => {
       const gloss = reflected.directSpecular.toVar();
       // The small light of a flame counts double on whoever stands beside it: dark clothes would swallow it.

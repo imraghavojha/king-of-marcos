@@ -138,12 +138,17 @@ test('one player who leaves takes the mission along and leaves the others in pea
   assert.ok(Math.hypot(...g.s.players[1].position.map((v, i) => v - at[i])) < 1e-3, String(g.s.players[1].position));
 });
 
-test('ground shared by two acts belongs to the current one', () => {
+// The rule has changed with "nobody appears where a player could have been looking" (continuity.ts): whoever has a place of his own in a later act used to come when that
+// act began, on ground the players had just walked over. Now he is there from the first tick, and only what fills the streets waits.
+test('ground shared by two acts: whoever has a place in the later one stands there from the start, the street waits, and nobody comes out of nothing', () => {
   const g = game(mission([{ ...home, region: ['flat', 'yard'], done: () => false }, yard]));
   g.s.players[0].position = [0, 0, -30];
+  const { army } = g.s, v = army.view, posts = () => [...Array(v.count).keys()].map((i) => [army.groups[army.group[i]], Math.round(v.x[i]), Math.round(v.z[i])].join());
+  const was = posts();
+  assert.ok(was.length > 0 && was.every((x) => x.startsWith('post,')), JSON.stringify(was));
   run(g, 60);
   assert.equal(g.s.objective?.id, 'home');
-  assert.equal(g.s.army.view.count, 0, 'its army waits, so nobody sees it early');
+  assert.deepEqual(posts(), was, 'nobody new, and they keep their post');
 });
 
 test('beats ignore order, run once, repeat on request and keep their distance', () => {

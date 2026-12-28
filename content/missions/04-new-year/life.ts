@@ -402,9 +402,9 @@ function slips(c: C) {
 // ---- 7. On the way up, by the wall. The home team's trainer. They have told him to do his work, so he does it, for whoever sits down.
 export const COUCH: P = [46.8, 32], PATIENTS: P[] = [[45.9, 34], [47.8, 34.2]];
 /** Out of the tunnel, round the end of the fence along the wall, and behind it: he hands the bottle over. */
-const SPONGE: P[] = [[46.6, 43.2], [41, 46], [40.4, 43.2], [37.4, 41.2]], BOTTLE: P = [35, 43.2];
+const SPONGE: P[] = [[56, 42.8], [59, 44.4], [57.6, 46], [39.2, 46], [37.4, 41.2]], BOTTLE: P = [35, 43.2];
 /** When it is over: back the way he came, and down the hall to the door like everybody else, not through its walls. */
-const LEAVES: P[] = [[40.4, 43.2], [41, 46], [46.6, 43.2], [53.6, 30], [53.6, -5.8], [76, -5.6]];
+const LEAVES: P[] = [[39.2, 43.2], [39.2, 46], [57.6, 46], [59, 44.4], [53.6, 30], [53.6, -5.8], [76, -5.6]];
 function ankles(c: C) {
   const h = c.person('trainer'), n = c.counters, men = cast(c, 'life/ankles');
   if (!h) return;
@@ -422,7 +422,7 @@ function ankles(c: C) {
   });
   if (over >= 0 && over < 14) { h.mode = 'hide'; return; }
   if (!show(c)) {
-    const [x, , z] = local(h.position), leg = (n['tape/leaves'] ??= x > 45 ? 3 : z > 44.6 ? 1 : 0);
+    const [x, , z] = local(h.position), leg = (n['tape/leaves'] ??= x > 40 && x < 58.4 && z > 44.5 && z < 47.5 ? 2 : x > 42 ? 4 : z > 44.6 ? 1 : 0);
     if (stroll(c, h, at(LEAVES[leg]), 2.4, true)) n['tape/leaves'] = Math.min(leg + 1, LEAVES.length - 1);
     return;
   }
@@ -431,7 +431,8 @@ function ankles(c: C) {
   // He has never let anybody go up alone. After that he stands behind the lists with a bottle, between the rounds.
   if (friend && n.field !== undefined) {
     const leg = Math.min(n['tape/leg'] ?? 0, SPONGE.length - 1);
-    if (stroll(c, h, at(SPONGE[leg]), 2)) n['tape/leg'] = Math.min(leg + 1, SPONGE.length);
+    // Forty metres, round the end of the tunnel's wall and out through it. They are up there already, so he runs.
+    if (stroll(c, h, at(SPONGE[leg]), 3.9)) n['tape/leg'] = Math.min(leg + 1, SPONGE.length);
     if (n['tape/leg'] === SPONGE.length) for (const k of [1, 2, 3]) if (since(c, 'over/' + k) > 1.5 && n.round === k && mark(c, 'tape/bottle' + k)) { c.act({ signal: 'tape/bottle' }); c.act({ reward: 'heal', at: at(BOTTLE) }); }
     return;
   }

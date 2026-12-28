@@ -28,7 +28,7 @@ export class Stairs {
   private rise = 0; private spent = 0; private still = 0; private stepping = false;
   private dx = 0; private dz = -1; private clear = .06; private long = .3;
   private flat = new Float32Array(16); private foot = new Float32Array(4); private known = false;
-  private quiet = 0; private keep = false; private kept = 0; private gap = 0; private tight = 0; private slope = 0; private brakes = 0;
+  private chest = 0; private quiet = 0; private keep = false; private kept = 0; private gap = 0; private tight = 0; private slope = 0; private brakes = 0;
   /** A shoe came down in this picture. */
   touched = false; settled = false; private enter = false; private falls = 0; private age = 0; private treads = false; private slip = new Float32Array(3);
 
@@ -121,6 +121,10 @@ export class Stairs {
     if (speed > .25) { this.dx = vx/speed; this.dz = vz/speed; }
     const { dx, dz } = this;
     this.slope = slope; this.brakes = brakes; this.touched = false;
+    // While his chest comes round, "beside" it is somewhere else by the time
+    // the shoe lands: no long step out for a side that is not his side then.
+    const spins = dt > 0 && this.age > 0 ? Math.abs(wrap(yaw-this.chest))/dt : 0;
+    this.chest = yaw;
     const { shoes } = this;
     const hx = at[0]+Math.cos(yaw)*hips[0]+Math.sin(yaw)*hips[2], hz = at[2]+Math.cos(yaw)*hips[2]-Math.sin(yaw)*hips[0];
     const moves = speed > .25;
@@ -136,7 +140,7 @@ export class Stairs {
       // The two foot lanes on a flight are already 17 cm apart. Adding
       // another 10 cm on both sides leaves the knee out over the edge.
       if (this.treads) return [X,Z];
-      const by = ((X-o.at[0])*Math.cos(yaw)-(Z-o.at[2])*Math.sin(yaw))*(leg ? 1 : -1), out = Math.max(0,.1-by)*(leg ? 1 : -1);
+      const by = ((X-o.at[0])*Math.cos(yaw)-(Z-o.at[2])*Math.sin(yaw))*(leg ? 1 : -1), out = clamp(.1-by,0,spins > 2.5 ? .18 : 1)*(leg ? 1 : -1);
       return [X+Math.cos(yaw)*out,Z-Math.sin(yaw)*out];
     };
     if (!this.stepping) {
@@ -181,8 +185,16 @@ export class Stairs {
       const left = moves ? this.left(f,o,hx,hz,speed) : 0;
       // Late in the step only when he stopped or turned and it leads nowhere.
       const lost = Math.hypot(f.to[0]-hx-dx*speed*left,f.to[2]-hz-dz*speed*left) > .64;
-      if (this.phase < .55 || (lost && this.phase < .85)) {
-      const [X,Z] = place(this.leg,moves ? clamp(S+this.long,.05,.45+speed*left) : 0);
+      // He has let go or wants back while this leg was still going forward:
+      // it does not finish the long step, it comes down where it is and he
+      // pushes off from there.
+      const past = (f.to[0]-hx)*dx+(f.to[2]-hz)*dz;
+      const turned = !this.treads && speed < 1.2 && this.phase < .8 && f.at[1] > at[1]+SOLE+.05 &&
+        (moves ? past < -.24 : Math.abs(past) > .3);
+      // While he comes round, its place comes round with him a little longer.
+      if (this.phase < (spins > 2.5 ? .7 : .55) || ((lost || turned) && this.phase < .85)) {
+      const here = (f.at[0]-hx)*dx+(f.at[2]-hz)*dz;
+      const [X,Z] = place(this.leg,turned ? clamp(here,-.45,.45) : moves ? clamp(S+this.long,.05,.45+speed*left) : 0);
       this.aim(world,f,X,Z,at,yaw,true);
       }
     }

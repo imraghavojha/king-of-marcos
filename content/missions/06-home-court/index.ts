@@ -7,7 +7,7 @@ import { mark, since } from './host.ts';
 import { ball, BARS, BEADLE, BEAT, BELT, BOX, dropped, father, FIRE, horn, HORN, hound, laces, LEASH, LINE, names, phones, PHONES, pilgrim, REGISTER, register, ring, saint, SAINT, seats, ALTAR, TUTOR, WALL, water } from './life.ts';
 import { found, LOCKER, LOOK, missing, returned, wayBack } from './missing.ts';
 import { have, keys, loud, wake } from './keys.ts';
-import { ahead, back, eight, LANES, lead, waved } from './lead.ts';
+import { ahead, approach, back, eight, LANES, lead, waved } from './lead.ts';
 import { BREAD, LEAF, LEAVES, lost, pack, scent } from './scent.ts';
 import { siege } from './siege.ts';
 import { lines, voices } from './lines.ts';
@@ -161,7 +161,7 @@ export default {
     },
     {
       id: 'doors',
-      goal: 'Get inside',
+      goal: 'Get into the arena',
       region: AROUND,
       enter: 'done',
       beacon: (c) => wayIn(c),
@@ -175,7 +175,7 @@ export default {
     {
       // The one with the shoes has them on his belt.
       id: 'keys',
-      goal: 'Get his keys',
+      goal: 'Catch man with keys',
       region: ['hall', 'bowl', ...AROUND],
       enter: 'done',
       beacon: (c) => c.prop('keys')?.position ?? BARS,
@@ -199,7 +199,7 @@ export default {
       arrive: [{ reward: 'heal', at: 'scorer' }, { reward: 'ammo', at: 'footSE' }, { reward: 'ammo', at: 'footNW' }],
       beats: [
         // Nobody opens an iron gate without being heard. The first one is still a surprise.
-        alive('pens', names, ...life, keys, once('pens/shut', (c) => { for (const s of sides) if (!c.used('cell/' + s)) c.act({ setProp: 'cell/' + s, active: true }); }), loud, pens, strays, ranks, answered, atFour, gone, dusk(15.8), (c) => { if (opened(c)) wake(c); }),
+        alive('pens', names, ...life, keys, approach, once('pens/shut', (c) => { for (const s of sides) if (!c.used('cell/' + s)) c.act({ setProp: 'cell/' + s, active: true }); }), loud, pens, strays, ranks, answered, atFour, gone, dusk(15.8), (c) => { if (opened(c)) wake(c); }),
       ],
       nudge: () => [lines.idlePens],
       settle: [cue('pens/open'), ...sides.map((s): Action => ({ setProp: 'cell/' + s, active: false }))],
@@ -208,7 +208,7 @@ export default {
     {
       // Four, and then four, past two men with lanterns. See lead.ts.
       id: 'out',
-      goal: 'Lead them out',
+      goal: 'Out the south gate',
       region: ['hall', 'bowl', ...AROUND],
       enter: 'done',
       beacon: (c) => ahead(c),
@@ -247,7 +247,7 @@ export default {
     {
       // They come home by the same road. There is no other house, so this one has to hold. See ready.ts.
       id: 'ready',
-      goal: 'Make it hold',
+      goal: 'Block gates, wax floor',
       region: ['hall', 'bowl', ...AROUND],
       enter: 'done',
       beacon: (c) => next(c),
@@ -286,7 +286,7 @@ export default {
     },
     {
       id: 'dark',
-      goal: 'Hold until zero',
+      goal: 'Hold stands until zero',
       region: ['hall', 'bowl', ...AROUND],
       enter: 'done',
       beacon: (c) => (c.counters.night !== undefined && left(c) < 3 ? null : when(c) ? BALLS : 'seats'),
@@ -308,7 +308,7 @@ export default {
     {
       // Zero, and nobody goes home. See roof.ts.
       id: 'zero',
-      goal: 'Press it by hand',
+      goal: 'Press scorer’s table buzzer',
       region: ['hall', 'bowl', ...AROUND],
       enter: 'done',
       beacon: (c) => (quietNow(c) ? 'scorer' : null),
@@ -325,7 +325,7 @@ export default {
     {
       // It is cut, up there. See roof.ts.
       id: 'roof',
-      goal: 'Up to the horn',
+      goal: 'Climb to the horn',
       region: ['hall', 'bowl', ...AROUND],
       enter: 'done',
       beacon: (c) => wayHorn(c),
@@ -341,7 +341,7 @@ export default {
     },
     {
       id: 'star',
-      goal: 'Everybody to the star',
+      goal: 'Gather at the star',
       region: ['hall', 'bowl', ...AROUND],
       enter: 'done',
       beacon: (c) => wayDown(c) ?? areas.star.center,

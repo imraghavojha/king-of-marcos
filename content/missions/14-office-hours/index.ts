@@ -8,6 +8,7 @@ import { bench, off, rule, things } from './bench.ts';
 import { since } from '../06-home-court/host.ts';
 import { gone, OTHER, stair } from './stair.ts';
 import { idle, voice } from './voice.ts';
+import { engines, siege } from './siege.ts';
 import { life, lifeOff, lifeProps, lifeSetup } from './life.ts';
 
 // Machines, not men. Every workshop that is left alone makes the next fight worse. See PLAN.md, and works.ts for the machines.
@@ -37,7 +38,7 @@ const learned: Encounter[] = [
 ];
 
 /** The machines work in every act, so that they can be broken in any order. */
-const works: Beat[] = [alive('stair', stair), alive('crane', crane), alive('doors', doors), alive('bell', bell), alive('boiler', boiler), alive('store', store), alive('gun', gun), alive('impact', impact), alive('keeps', keeps), alive('regroup', regroup), alive('bench', bench), alive('life', life), alive('hammer', hammer), alive('voice', voice)];
+const works: Beat[] = [alive('stair', stair), alive('crane', crane), alive('doors', doors), alive('bell', bell), alive('boiler', boiler), alive('store', store), alive('gun', gun), alive('impact', impact), alive('keeps', keeps), alive('regroup', regroup), alive('bench', bench), alive('life', life), alive('hammer', hammer), alive('voice', voice), alive('siege', siege)];
 /** One attack on the gun, `after` seconds after the chain began to run. With a workshop still working it is a worse one. */
 const wave = (id: string, after: number, from: string, still: (c: C) => boolean, bad: UnitId[], good: UnitId[], horn = false): Beat[] =>
   [true, false].map((worse) => ({
@@ -73,6 +74,7 @@ export default {
     { person: 'classmate', kind: 'student', at: 'bench' },
     { spawn: { unit: 'siegeTower', at: 'watch', group: 'watch', passive: true } },
     { spawn: { unit: 'sergeant', at: [-651.6, -5.07, 222.4], count: 1, fixed: true, group: 'master', pose: 'talk', yaw: -0.65, wakes: 'hurt' } },
+    ...engines,
     { setProp: 'fuse', active: false },
     { setProp: 'aim', active: false },
     ...off,
@@ -106,10 +108,12 @@ export default {
     ...things,
     ...lifeProps,
   ],
+  // One warned shot or throw from the side at a time, also for somebody alone. See src/sim/second.ts.
+  second: { from: 1, pause: 10, bows: 0, men: 2, lean: 2 },
   acts: [
     {
       id: 'site',
-      goal: 'Up to the crane',
+      goal: 'Climb to the crane',
       // They have a routine. It goes on until somebody sees a stranger, or hears one.
       quiet: true,
       region: ['site', 'street', 'road'],
@@ -168,7 +172,7 @@ export default {
     },
     {
       id: 'store',
-      goal: 'Shoot the window',
+      goal: 'Shoot window by smoke',
       region: ['hill', 'road'],
       beacon: 'storeWindow',
       arrive: [cue('store/smoke')],
@@ -189,7 +193,7 @@ export default {
     },
     {
       id: 'gun',
-      goal: 'Turn it round',
+      goal: 'Turn the cannon around',
       region: ['lawn', 'road'],
       beacon: (c) => (fired(c) ? null : c.prop('fuse')?.active && aimed(c) >= 0 && (!c.prop('hoist')?.active || c.used('life/wedge')) && (c.counters['gun/runs'] ?? 0) === 0 ? 'fuse' : c.prop('hoist')?.active ? 'hoist' : 'gun'),
       // Whatever has happened below, by now she has got out on her own.
@@ -220,7 +224,7 @@ export default {
     },
     {
       id: 'learned',
-      goal: 'McCoy, the lamp',
+      goal: 'Reach the McCoy lamp',
       // Every act may use these streets. Only the gun makes them the way home.
       enter: 'done',
       region: ['road', 'lawn'],

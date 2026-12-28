@@ -400,6 +400,24 @@ test('a man on patrol walks, he does not slide along on his knees', () => {
   assert.equal(seatOf(8), 0);
   for (let i = 0; i < 8; i++) assert.equal(seatOf(i), i);
 });
+test('nobody stands in the middle of a stride, whatever the game calls it, and the man on the treadmill walks on', () => {
+  const run = (told: number, anim: number, dz: number, phase: number) => {
+    const m = man(), a = view(), b = view(), ctx = { tier: 'low' } as never, c = { data, commands: new Uint32Array(4096) }, seen: number[] = [];
+    for (const v of [a, b]) { v.pose = Uint8Array.of(told, told); v.anim[0] = anim; }
+    for (let n = 0; n < 60; n++) {
+      b.z[0] = a.z[0] + dz; b.phase[0] = (a.phase[0] + phase) % 1;
+      for (let t = 0; t < 2; t++) { m.sample(b, 0, a, 0, (t + 1) / 2, 1 / 60, !n && !t); pose(c, m, 0, ctx, 1 / 60, n / 30, !n && !t, false, seatOf(told)); seen.push(m.cycle); }
+      a.z[0] = b.z[0]; a.phase[0] = b.phase[0];
+    }
+    return { clip: m.body, m, went: seen[seen.length - 1] - seen[60] };
+  };
+  const stands = run(8, 1, 0, 0), held = run(0, 2, 0, 0.03), walks = run(8, 1, 0.05, 0.03), mill = run(8, 1, 0, 0.034);
+  assert.ok(!stands.clip.stride, `he looks on: ${stands.clip.name}`);
+  assert.equal(held.clip, held.m.clips[3], 'who gets no further stands on his guard');
+  assert.equal(walks.clip, walks.m.clips[1], 'who walks walks');
+  assert.equal(mill.clip, mill.m.clips[1]);
+  assert.ok(mill.went > 0.4, `his legs go: ${mill.went}`);
+});
 test('every contingent has its own outline far away', async () => {
   const { outline } = await import('./ranks.ts');
   const { CONTINGENTS, HOUSES_OF, packLook } = await import('../../../shared/look.ts');
@@ -450,4 +468,18 @@ test('a soldier shields his head in the pose commands without changing the actio
   pose(c, m, 0, ctx, 1 / 30, 4, false, false, 0);
   assert.equal(m.coverWeight, 0);
   assert.equal(m.anim, 5);
+});
+
+test('a stand sharing both views samples the same pose as two identical snapshots', () => {
+  const shared = man(), copied = man(), v = view();
+  for (let i = 0; i < 60; i++) {
+    v.x[0] += 0.08;
+    v.yaw[0] = i < 30 ? 3.1 : -3.1;
+    v.phase[0] = (i % 20) / 20;
+    v.anim[0] = i < 40 ? 1 : death;
+    shared.sample(v, 0, v, 0, 0.4, 1 / 60, !i);
+    copied.sample(v, 0, structuredClone(v), 0, 0.4, 1 / 60, !i);
+    for (const key of ['position', 'last', 'yaw', 'phase', 'speed', 'travel', 'turn', 'elapsed', 'alive'] as const)
+      assert.deepEqual(shared[key], copied[key], key);
+  }
 });

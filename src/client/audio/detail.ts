@@ -280,7 +280,7 @@ export const DETAIL: Record<string, Record<string, Told>> = {
     'life/kite/lifts': t(['flag.flap', 6, 0, OPEN], ['wind.gust', 0, 0.1], ['tell.flinches', 4, 0.6]), 'life/kite/pulls': t(['flag.flap', 8, 0, OPEN], ['wind.gust', 3, 0.1], ['strike.shout', 2, 0.5, OPEN]), 'life/kite/used': t(['cloth.snap', 0]), 'life/kite/free': t(['rope.torn', 3], ['flag.flap', 5, 0.2, OPEN], ['flag.flap', 1, 1.3, OPEN]), 'life/kite': mute('heard as life/kite/used'),
     'life/light/swaps': t(['gear', 2], ['spark', -4, 0.5], ['sig.lamps.hum', -3, 0.6]), 'life/light/used': t(['gear', 3], ['spark', -3, 0.3], ['sig.lamps.hum', 0, 0.4]), 'life/light/ducks': t(['sig.lamps.out', -4], ['tell.flinches', 3, 0.05]), 'life/light': mute('heard as life/light/used'),
     'crew/brushes': near('ahead', ['imp.metal', 7, 0, URGENT], ['hit.shield', 1, 0.03], ['tell.flinches', 3, 0.08, OPEN], ['body.fall', 3, 0.5]),
-    'crew/stalls': near('ahead', ['sig.motor.coughs', 7, 0, WARN], ['film.engine.dies', 3, 1.2, OPEN], ['strike.shout', 3, 1.9, OPEN], ['rope.torn', 3, 2.8, OPEN]), 'life/shrine': thing, 'life/dog': thing, 'life/jury': thing, 'life/guard': thing,
+    'crew/stalls': near('%0', ['sig.motor.coughs', 7, 0, WARN], ['film.engine.dies', 3, 1.2, OPEN], ['strike.shout', 3, 1.9, OPEN], ['rope.torn', 3, 2.8, OPEN]), 'life/shrine': thing, 'life/dog': thing, 'life/jury': thing, 'life/guard': thing,
     'life/shrine/coin': t(['coins', 3], ['sig.bell.coat', -16, 0.35, 0, 1.6]), 'life/shrine/over': t(['sig.clock', 6]), 'life/shrine/used': t(['gear', 7], ['film.buzz', 4, 0.2], ['mail.move', 13, 0.7]), 'life/shrine/bread': t(['cloth.snap', -9]), 'life/shrine/spoiled': t(['tell.flinches', 4], ['imp.wood', 3, 0.2], ['lantern.snuff', 3, 0.3], ...steps(5, 'foot.concrete', 18, 0.2, 0.3)),
     'life/dog/barks': t(['dog.bark', 3, 0, OPEN], ['dog.bark', 3, 0.35, OPEN]), 'life/dog/used': t(['dog.yelp', -10]), 'life/dog/runs': t(['sig.claws', 4], ['dog.bark', 4, 0.4, OPEN], ['dog.bark', 3, 1.1, OPEN]), 'life/dog/spoiled': t(['dog.yelp', 2, 0, OPEN], ['sig.claws', 5, 0.2]), 'life/dog/home': t(['dog.bark', 5, 0, OPEN], ['dog.bark', 5, 0.4, OPEN]),
     'life/jury/0': near('behind', ['sig.laugh.one', 10, 0.2]), 'life/jury/1': near('behind', ['shield.clack', 6], ['sig.laugh.one', 6, 0.5]), 'life/jury/2': near('behind', ['shield.clack', 6], ['shield.clack', 6, 0.15], ['strike.shout', 0, 0.4]), 'life/jury/3': near('behind', ['shield.clack', 7], ['shield.clack', 7, 0.12], ['shield.clack', 7, 0.25], ['crowd.roar', -2, 0.4, OPEN]),
@@ -367,6 +367,12 @@ export const DETAIL: Record<string, Record<string, Told>> = {
   },
   // The people at the bus, and those on the way to it. On the top deck there is one lamp to watch: when it swings and is red, the arrows come in four and a half seconds.
   '13': {
+    'vault/call': near([-541.3, 8.45, 5.3], ['light.clunk', 4, 0, WARN]),
+    'vault/lead': near([-543.1, 8.5, 8.3], ...steps(7, 'foot.concrete', 13, 0.26)),
+    'vault/rally': near([-534.7, 6.4, -17.45], ['drum.stroke.strong', 6, 0, WARN], ['drum.stroke.weak', 5, 0.38, OPEN], ['strike.shout', 5, 0.62, BIG], ['strike.shout', 2, 0.91, OPEN, 0.91]),
+    'vault/echo': near([-541.2, 8.75, 5.6], ['film.bus.horn', 0, 0, OPEN]),
+    'vault/light': near([-545.4, 10.5, 9.6], ['light.clunk', 6, 0, WARN]),
+    'vault/west': near([-568, 11.6, -1], ['film.bus.horn', 3, 0, WARN]),
     'ladders/both': mute('nobody has raised them yet: they are heard as ladders/up'),
     // The other line. Eight of the king's men behind a stop sign, and as long as they stand there the war holds its breath.
     'other/comes': mute('nobody can see them yet'), 'other/stands': { ...still(2.5, ['mail.move', 13], ['plate.move', 12, 0.4], ['tell.asks', 0, 1.6]), at: 'stopsign' }, 'other/up': near('stopsign', ['grab.metal', 3, 0, URGENT], ...again(5, 0.3, ['mail.move', 13, 0.5])), 'other/down': near('stopsign', ['imp.metal', 4, 0, URGENT], ['mail.move', 12, 0.5]),

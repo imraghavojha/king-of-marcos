@@ -7,6 +7,7 @@ import type { Vec3 } from '../../../shared/types.ts';
 import type { Crowd } from './crowd.ts';
 import { BONES } from './data.ts';
 import type { Man, Ride } from './march.ts';
+import { Dropped } from './dropped.ts';
 import { bone, quaternions, Rig, vectors } from './rig.ts';
 
 // Joint centres with frictional ground contacts. The diagonal links keep the ribcage and pelvis rigid.
@@ -57,10 +58,7 @@ const delta = new Vector3(),
   q = new Quaternion(),
   axis = new Vector3(1, 0, 0);
 const step = 1 / 60;
-const flatShaft = new Quaternion().setFromUnitVectors(new Vector3(-0.38009, 0.4492, -0.80855).normalize(), new Vector3(0, 0, 1));
-const flatShield = new Quaternion().setFromUnitVectors(new Vector3(-0.73, 0.68, 0.05).normalize(), new Vector3(0, 1, 0));
-const restTurn = new Quaternion(),
-  vertical = new Vector3(0, 1, 0);
+const restTurn = new Quaternion();
 const cell = (x: number, z: number) => Math.floor(x * 3) * 65536 + Math.floor(z * 3);
 
 const trunk = [0, 3, 5];
@@ -85,6 +83,7 @@ class Fall {
   private floor = new Float32Array(BONES);
   private time = 0;
   private quiet = 0;
+  private readonly gear = [new Dropped(), new Dropped()];
 
   private sounded = 0;
   private water = false;
@@ -128,6 +127,7 @@ class Fall {
   begin(m: Man, rig: Rig, time: number, motion: DeathMotion) {
     this.man = m;
     this.resumed = false;
+    this.gear[0].x = this.gear[1].x = Infinity;
     this.time = this.due = 0;
     this.motion = motion;
     this.sounded = this.quiet = 0;
@@ -316,6 +316,7 @@ class Fall {
       }
       this.quiet = energy < 0.00019 && this.grounded > 3 ? this.quiet + 1 : 0;
     }
+    const done = (this.time > 1.05 && this.quiet >= 12) || (this.time > 2.45 && (this.grounded > 2 || this.water)) || this.time > 7;
     // Resolve the second axis of the trunk. A single spine vector cannot
     // carry shoulder torque, so a sideways hit would otherwise lose its twist.
     const upright = direction.subVectors(this.start[4], this.start[0]).normalize();
@@ -334,20 +335,24 @@ class Fall {
       else if (end >= 0 && end !== this.limb) {
         direction.subVectors(this.start[end], this.start[i]).normalize();
         this.turn[i].setFromUnitVectors(direction, delta.subVectors(p[end], p[i]).normalize());
-      } else if (this.resumed && (i === 30 || i === 31)) {
-        this.turn[i].identity();
       } else if (i === 30 || i === 31) {
-        this.turn[i].setFromAxisAngle(axis, this.time * (i === 30 ? 9 : 5)).slerp(
-          restTurn
-            .setFromAxisAngle(vertical, m.yaw + m.offset * 2)
-            .multiply(i === 30 ? flatShaft : flatShield)
-            .multiply(q.copy(this.initial[i]).invert()),
-          clamp01((this.time - 0.2) * (i === 30 ? 1.45 : 1.2))
-        );
+        const k = this.gear[i - 30], a = p[i], board = i === 31;
+        const floor = floorAt(ctx, a.x, a.y + 0.2, a.z);
+        if (done || k.moved(a.x, floor, a.z)) {
+          k.fit(ctx.world, a.x, floor, a.z, m.yaw + m.offset * 2, board, board ? m.outfit.look.shield : m.outfit.look.held, h);
+        }
+        const t = done ? 1 : clamp01((this.time - 0.2) * (board ? 1.2 : 1.45));
+        if (this.resumed) this.turn[i].identity();
+        else this.turn[i].setFromAxisAngle(axis, this.time * (board ? 5 : 9));
+        this.turn[i].slerp(restTurn.copy(k.rotation).multiply(q.copy(this.initial[i]).invert()), t);
       } else if (index === i && i > 0) this.turn[i].copy(this.turn[rig.parents[i]]);
       const rot = this.turn[index];
       v.subVectors(this.start[i], this.start[index]).applyQuaternion(rot).add(p[index]);
       q.multiplyQuaternions(rot, this.initial[i]);
+      if (i === 30 || i === 31) {
+        const k = this.gear[i - 30];
+        v.y = Math.max(v.y, k.y + k.lift + k.height);
+      }
       bone(this.matrices, i * 12, q, v, rig.rest[i], h);
     }
     p[5].toArray(m.head);
@@ -355,7 +360,6 @@ class Fall {
     m.position[0] = p[0].x;
     m.position[1] = p[0].y - 0.135;
     m.position[2] = p[0].z;
-    const done = (this.time > 1.05 && this.quiet >= 12) || (this.time > 2.45 && (this.grounded > 2 || this.water)) || this.time > 7;
     c.setBones(m.slot, this.matrices, done);
     if (done) {
       m.physics = false;

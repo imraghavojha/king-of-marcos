@@ -23,7 +23,7 @@ const room = new Course(course), ROOM = room.piece('room');
 /** Lamps on the floor of the ballroom, in front of those who kneel. */
 const LAMPS: Vec3[] = Array.from({ length: 12 }, (_, i) => [-7.6 + i * 1.55, 0, i % 2 ? -3.3 : -5.3 + (i < 5 || i > 7 ? 1.9 : 0)]);
 /** The way one really walks from the car park to the door on the hill: along the bank, round the east end of the house and up the slope. Straight on it led over the lake, five metres up. */
-const TRAIL: Vec3[] = ([[903, -36.95, -484], [899, -36.91, -488], [895, -36.93, -492], [891, -37, -496], [887, -37.13, -500], [883, -37.33, -504], [883, -37.54, -509], [883.5, -37.68, -514], [883.5, -37.58, -519.5], [883.5, -37.83, -525], [883, -37.84, -530], [883, -37.39, -535.5], [883, -36.8, -541], [883, -36.65, -546.5], [883, -36.57, -552], [883, -35.89, -557.5], [880.5, -34.91, -561.5], [876.5, -34.41, -565.5], [873, -31.34, -569], [868.5, -31.28, -568], [864, -30.21, -566.5], [860, -30.33, -563.5], [856, -31.56, -560], [852, -31.36, -557], [848, -30.71, -554]] as Vec3[]).concat([hall(-1, FLOOR + 1.4, 6.9)]);
+const TRAIL: Vec3[] = ([[903, -36.95, -484], [899, -36.91, -488], [895, -36.93, -492], [891, -37, -496], [887, -37.13, -500], [883, -37.33, -504], [883, -37.54, -509], [883.5, -37.68, -514], [883.5, -37.58, -519.5], [883.5, -37.83, -525], [883, -37.84, -530], [883, -37.39, -535.5], [883, -36.8, -541], [883, -36.65, -546.5], [884, -36.6, -552], [883, -35.89, -557.5], [880.5, -34.91, -561.5], [875, -33.045, -568], [873, -30.75, -569.5], [866.25, -28.9, -568.85], [864, -30.21, -566.5], [860, -30.33, -563.5], [852, -31.36, -557], [848, -30.71, -554]] as Vec3[]).concat([hall(-1, FLOOR + 1.4, 6.9)]);
 
 // The swimmer clears the abandoned shoes and runs alongside the wet
 // trail up the bank. The old second trail pointed back to the cars.
@@ -224,9 +224,16 @@ function shore(f: Frame) {
   // Bare feet, wet, from the car park to the door on the hill. They lead there and not back.
   footprints(f, uphill, 'wet', 0.8);
   // The waiter is hidden from the cars. Catch the wet prints on the near
-  // side of the bend and light the second set where it joins the first.
-  f.lamp('bankBend', [891, -36.98, -498], true, 380);
-  f.lamp('bankShoes', [884, -37.33, -509], true, 410);
+  // side of the bend and the shared trail at the slip, beside his cups.
+  // Once the last of them is up there they burn low, or they call him back to the water.
+  const high = f.is('coats') ? f.s.players.filter((p) => p.health > 0).map((p) => clamp((p.position[1] + 36.5) / 0.8) * clamp((-528 - p.position[2]) / 4)) : [0], shore = 1 - Math.min(1, ...high);
+  const round = f.is('coats') ? Math.min(1, ...f.s.players.filter((p) => p.health > 0).map((p, i) => high[i] * clamp((873 - p.position[0]) / 4))) : 0;
+  f.lamp('bankBend', [891, -36.98, -498], true, 40 + 340 * shore);
+  f.lamp('bankShoes', [882.5, -37.71, -515], true, 40 + 370 * shore);
+  // From the slip the hotel hides the hill door. Light the prints by
+  // the reeds and the turn onto the slope, where the shore ends.
+  f.lamp('bankReeds', [883, -36.8, -541], true, 40 + 390 * shore);
+  f.lamp('bankSlope', [880.5, -34.91, -561.5], true, 40 + 440 * (1 - round));
   // In front of the tanks, one for each of them.
   // The hall comes down on them. Without a roof over them they would light it up from below.
   if (!f.has('glass/falls')) [-9.2, -7.8, -6.4, 5.8, 7.2, 8.6, 10].forEach((x, i) => f.lamp('lobby' + i, hall(x, 0.23, 1.1 + (i % 2) * 0.4), true, i % 2 ? 0 : 120));
@@ -238,6 +245,10 @@ function shore(f: Frame) {
   if (shut || opens >= 0) f.put('hillDoorLeaf', 'door', hall(-0.8 + (shut ? 0 : 0.85), FLOOR, 6.15 - (shut ? 0 : 0.8)), { yaw: HALL + (shut ? 0 : 1.45) });
   if (f.recent('door/sign', 2)) f.put('doorHand', 'glove', hall(-0.4, FLOOR + 1.5, 6.35), { yaw: HALL, pitch: 1.4 });
   // The stairs go with the terrace when the hall comes down.
+  // From the slope it is forty metres round to the terrace, and the lamp on the stairs is hidden for all of them. Two on the
+  // path itself and one inside, for those who are up there. From the shore one sees them over a wall nobody can climb, so there they are out.
+  const up = Math.max(0, ...high);
+  for (const [i, at] of ([[871.4, -34.79, -554.6], [853, -34.18, -541], [842.5, -34.18, -541]] as Vec3[]).entries()) f.lamp('terrace' + i, at, up > 0, (430 + 110 * (i % 2)) * up);
   if (!f.has('glass/falls')) f.lamp('stairLamp', hall(4, -0.29, -8), true, 90);
 }
 
@@ -336,6 +347,26 @@ function herons(f: Frame) {
   });
 }
 
+/** Where each of them stood when the coat came off him. */
+const shed = new Map<number, { tick: number; at: Vec3; yaw: number }>();
+const FALLS = 0.62;
+/** The first shot gives him away, and he throws the coat off: one sees it slide from his shoulders, fold up on the way down and lie there. It was gone from one picture to the next. */
+function sheds(f: Frame) {
+  for (const p of f.s.players) {
+    const t = f.age('coat/off/' + p.id);
+    if (t < 0) { shed.delete(p.id); continue; }
+    const tick = f.s.tick - Math.round(t * 30), was = shed.get(p.id);
+    // A new one, or the first look at it.
+    if (!was || Math.abs(was.tick - tick) > 6) shed.set(p.id, { tick, at: [...p.position], yaw: p.yaw });
+    const { at, yaw } = shed.get(p.id)!;
+    if (t < FALLS) {
+      const u = t / FALLS;
+      // Backwards off the shoulders, and faster and faster.
+      f.put('shed' + p.id, 'looseCoat', f.at(at, 0.12 * u, 1.4 - 1.12 * u * u, 0.24 + 0.3 * u, yaw), { yaw: yaw + 0.5 * u, pitch: 1.25 * u * u, roll: 0.25 * u });
+    } else f.put('shed' + p.id, 'coatHeap', f.at(at, 0.12, 0, 0.54, yaw), { yaw: yaw + 0.5, ground: true, far: 60 });
+  }
+}
+
 // ---- Life. What one sees of the ten small situations in life.ts, and only from close by: the fog keeps the rest.
 /** Has `a` happened, and after `b`? */
 const latest = (f: Frame, a: string, b: string) => f.has(a) && (!f.has(b) || f.age(a) < f.age(b));
@@ -372,15 +403,18 @@ function onShore(f: Frame) {
     if (rings >= 0 && rings < 5) f.put('answered', 'bubbles', [IN[0] - 7 + rings * 1.4, IN[1], IN[2] - 0.6], { yaw: 1.2, size: 1.5 - rings * 0.22 });
   }
   birds(f);
+  sheds(f);
   if (f.is('shore') || f.has('room/slides')) return;
   if (close(f, CRUMBS) && !f.has('flock/fed')) f.put('crust', 'breadSlice', CRUMBS, { ground: true, yaw: 0.6 });
   if (close(f, COUNTER)) {
-    f.put('coatRail', 'coats', f.at(COUNTER, 0, 0, 2.6, HALL), { yaw: HALL });
+    f.put('coatRail', 'coats', f.at(COUNTER, -1.1, 0, 1, HALL), { yaw: HALL });
     f.put('coatCounter', 'mess', COUNTER, { yaw: HALL + Math.PI, size: 0.62 });
-    f.lamp('coatLamp', f.at(COUNTER, 1.1, 0.5, 0, HALL), true, 130);
+    f.lamp('coatLamp', f.at(COUNTER, 1.1, 0.5, 0, HALL), true, f.is('coats') && !f.s.players.some((p) => f.has('coat/taken/' + p.id)) ? 460 : 130);
     f.put('coatBook', 'ledger', f.at(COUNTER, -0.7, 0.49, 0, HALL), { yaw: HALL });
     const hands = ['coat/given', 'coat/back'].some((q) => f.recent(q, 5));
     if (hands) f.put('coatNow', 'looseCoat', f.at(COUNTER, 0.1, 0.72, 0, HALL), { yaw: HALL, pitch: 1.3 });
+    // On a stand. It used to hang in the middle of the room on nothing.
+    f.put('coatStand', 'costumeStand', f.at(RACK, 0, 0, 0.06, HALL), { yaw: HALL, ground: true });
     f.put('coatNext', 'looseCoat', f.at(RACK, 0, 1.35, 0, HALL), { yaw: HALL });
   }
   if (close(f, LINE)) {
@@ -535,7 +569,8 @@ function taken(f: Frame) {
     if (!f.has('lake/lies/' + id)) return;
     const at = f.at(id);
     if (!Number.isFinite(at[0]) || at[1] < LAKE - 60 || !close(f, at, 62)) return;
-    f.actor('sunk' + i, FACES[i % FACES.length], at, 'lie', i * 2.4);
+    // This is the soldier just removed by pulls(), already in the picture.
+    f.actor(id, FACES[i % FACES.length], at, 'lie', i * 2.4, { actorKey: id });
   });
 }
 /** She sits behind the stage and knocks. Later she is always two steps behind somebody, and at last on the bank in a blanket. */

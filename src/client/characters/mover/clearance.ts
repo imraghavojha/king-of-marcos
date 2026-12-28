@@ -2,17 +2,24 @@ import type { Vec3 } from '../../../shared/types.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Shown } from '../players/animator.ts';
 import { wallAt } from '../players/clear.ts';
+import { B } from '../players/data.ts';
 import { clamp, ease, qblend, qaxis, qmul, rotate } from '../players/maths.ts';
 import type { Pose, Rig } from '../players/skeleton.ts';
 
 const origin: Vec3 = [0,0,0], direction: Vec3 = [0,0,0], normal: Vec3 = [0,0,0];
 const previous = new Float32Array(8), q = new Float32Array(4), pole = new Float32Array(3);
 
+/** Metres over his crown in which something hangs low. */
+const NEAR = .3;
+
 // A contact constraint on the photographed pose. Reserve space for the
 // shoulder and elbow first. No world-space hand anchor or body takeover.
 export class Clearance {
   private fold = [0,0];
   private ceiling = 0;
+  /** 0 to 1: how far he bows under what hangs low over him or over his next step, before his head is at it. */
+  private bow = 0;
+  private was: Vec3 | null = null;
   lift = 0;
   private x = 0;
   private z = 0;
@@ -48,6 +55,24 @@ export class Clearance {
       }
       root[1] += lift;
       this.lift = lift;
+      rig.solve(pose,0,17);
+    }
+    // Nobody walks with a straight back under the slope of a stair, though he would just fit: he bows before his crown is at it.
+    let low = 0;
+    const gx = this.was ? x-this.was[0] : 0, gz = this.was ? z-this.was[2] : 0, gone = Math.hypot(gx,gz), ahead = gone > .004 && gone < .4 ? .6/gone : 0;
+    this.was = [x,y,z];
+    if (s.state.stance === 'stand' && !s.state.floored) for (const k of ahead ? [0,.5,1] : [0]) {
+      const reach = 1.74+NEAR-1.2;
+      if (world.ray(x+gx*ahead*k, y+1.2, z+gz*ahead*k, 0,1,0,reach) >= 0) low = Math.max(low,clamp((reach-world.distance)/(NEAR*.7)));
+    }
+    this.bow = ease(this.bow,low*(1-.6*s.zoom),low>this.bow ? 9 : 5,dt);
+    if (this.bow > .002) {
+      qaxis(q,0, 1,0,0, -.17*this.bow);
+      for (const b of [B.spine1,B.spine2,B.chest]) qmul(local,b*4,q,0,local,b*4);
+      // His eyes stay on the way.
+      qaxis(q,0, 1,0,0, .3*this.bow);
+      qmul(local,B.neck*4,q,0,local,B.neck*4);
+      root[1] -= Math.min(.07*this.bow,Math.max(0,root[1]+.19));
       rig.solve(pose,0,17);
     }
     let drop = 0;

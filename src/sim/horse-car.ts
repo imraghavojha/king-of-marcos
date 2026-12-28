@@ -17,7 +17,7 @@ function hull(v: Car, x: number, z: number, yaw: number, t = 0) {
     side = dx * c - dz * s + CENTER * across, along = -dx * s - dz * c + CENTER * forward,
     flank = h.width + HALF * Math.abs(across) + RADIUS - Math.abs(side),
     end = h.length + HALF * Math.abs(forward) + RADIUS - Math.abs(along);
-  return { c, s, side, along, flank, end, forward };
+  return { c, s, side, along, flank, end, forward, across };
 }
 
 /** A moving car will not be where the rider sees it now. Try the next lane
@@ -51,7 +51,7 @@ export function horseCars(g: Game) {
     for (const v of vehicles) {
       const x = b.x[i], y = b.y[i], z = b.z[i], yaw = b.yaw[i], h = handling[v.kind];
       if (!groundCar(v, y) || Math.abs(x - v.position[0]) > h.length + 4 || Math.abs(z - v.position[2]) > h.length + 4) continue;
-      const { side, along, flank, end, forward, c, s } = hull(v, x, z, yaw);
+      const { side, along, flank, end, forward, across: cross, c, s } = hull(v, x, z, yaw);
       if (end <= 0) continue;
       const pacing = forward > 0.7 && v.speed > 2 && Math.abs(side) > h.width,
         room = pacing ? Math.min(0.10, h.width + PACING - Math.abs(side)) : 0;
@@ -69,6 +69,18 @@ export function horseCars(g: Game) {
         if (b.pose[i]) counters['horse/shift/' + b.id[i]] = g.s.time;
         return true;
       };
+      // At a corner the projections onto the two car axes can overlap
+      // while the bumper is clear of the entire horse. Also test the
+      // normal to its spine, and use the shortest separating direction.
+      if (flank > 0) {
+        const offset = side * forward - along * cross;
+        const corner = h.width * Math.abs(forward) + h.length * Math.abs(cross) + RADIUS - Math.abs(offset);
+        if (corner <= 0) continue;
+        if (corner < Math.min(flank, end)) {
+          const step = Math.sign(offset || 1) * (corner + 0.015);
+          if (move(Math.cos(yaw) * step, -Math.sin(yaw) * step)) continue;
+        }
+      }
       const slide = () => move(c * across, -s * across);
       const stop = () => flank > 0 && end < 1.6 && move(-s * ahead, -c * ahead);
       if (end < flank ? stop() || slide() : slide() || stop()) continue;

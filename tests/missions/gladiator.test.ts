@@ -69,7 +69,9 @@ test('out by the back door of a cell, the marker leads round behind the cells an
   for (const z of [6.8, 8.5, 9.05, 9.6, 14, 25, 37]) { run(0.2, bowl(70.2, z, 0.2)); near(70.7, 39.5); }
   run(0.2, bowl(70.7, 39.3, 0.2)); near(66, 41.5);
   run(0.2, bowl(66, 41.3, 0.2)); near(57.8, 41.5);
-  run(0.2, bowl(57.8, 42.2, 0.2)); assert.ok(to()[0] < 51, 'and then into the tunnel');
+  // Round the block that fills the middle of the bend, and then into the tunnel.
+  run(0.2, bowl(57.8, 42.2, 0.2)); near(53.6, 43.6);
+  run(0.2, bowl(53.8, 43.6, 0.2)); assert.ok(to()[0] < 51, 'and then into the tunnel');
 });
 
 test('hands are tied, and nobody has to do anything about it', { skip: !installed }, () => {

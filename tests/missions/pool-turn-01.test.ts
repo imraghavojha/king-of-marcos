@@ -39,3 +39,59 @@ test('the car park already holds the crossing pair and the yard runners before t
     }
   }
 });
+
+test('both sides of the lot wait in view and start from separate places', () => {
+  const waiting = RUNNERS.flatMap(({ way }, n) =>
+    way === 'left' || way === 'across' || way === 'yard' ? [n] : []);
+  for (const n of waiting) {
+    const low = crouches(n);
+    assert.equal(low?.since, '', 'missing before the lot opens: ' + n);
+    const [x, , z] = low!.at;
+    for (const k of waiting) {
+      if (k >= n) break;
+      const [a, , b] = crouches(k)!.at;
+      assert.ok(Math.hypot(x - a, z - b) > 0.7, n + ' on ' + k);
+    }
+  }
+});
+
+test('the truck does not clear the two behind the cars or the neighbours still waiting to run', async () => {
+  const { Session } = await import('../../src/lab/session.ts');
+  const { Frame } = await import('../../src/client/stage/score.ts');
+  const { quietHours } = await import('../../src/client/stage/missions/01.ts');
+  const { OUT } = await import('../../content/missions/01-quiet-hours/crowd.ts');
+  const { default: mission } = await import('../../content/missions/01-quiet-hours/index.ts');
+  const players = (['raghav', 'aadin', 'mohit', 'dhruv'] as const).map((character, id) => ({ id, name: '', character }));
+  const s = new Session({ mission: mission.id, players, seed: 2 }, { mission, capacity: 400 });
+  const { snapshot } = s.step([]);
+  const cues = new Map([['run/dressed', 1], ['big/lot', 300], ['big/wing', 500], ['big/quiet', 640]]);
+  for (const p of snapshot.players) p.position = [3580 + p.id, -32, -354];
+  const expected = new Map<string, number[]>();
+  for (const [act, tick] of [['armed', 8853], ['truck', 8856], ['drive', 9400]] as const) {
+    const f = new Frame(mission, { ...snapshot, tick, people: ['cross0', 'cross1'].map(id =>
+      ({ id, kind: 'neighbour', position: OUT[id], mode: 'hide' })) }, cues, act, 1);
+    quietHours(f);
+    for (const key of ['person:cross0', 'person:cross1', 'flee/37']) {
+      const notes = f.notes.filter(n => n.key === key);
+      assert.equal(notes.length, 1, key + ' in ' + act);
+      if (act === 'armed') expected.set(key, notes[0].position);
+      assert.deepEqual(notes[0].position, expected.get(key));
+    }
+  }
+});
+
+test('the five neighbours at the pool are already on the ground when the first friend arrives', () => {
+  const group = RUNNERS.flatMap((r,n) => r.step === 'flow/pool' ? [n] : []);
+  assert.equal(group.length, 5);
+  for (const n of group) {
+    const low = crouches(n);
+    assert.equal(low?.since, '', 'absent until the signal ' + n);
+    const [x, , z] = low!.at;
+    for (const k of group) if (k < n) {
+      const [a, , b] = crouches(k)!.at;
+      assert.ok(Math.hypot(x - a, z - b) > 0.8, n + ' on ' + k);
+    }
+    const start = runner(n, Math.max(0, RUNNERS[n].from))!;
+    assert.ok(Math.hypot(x - start.at[0] - low!.off[0], z - start.at[2] - low!.off[1]) < 0.1);
+  }
+});

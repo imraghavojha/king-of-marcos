@@ -18,6 +18,7 @@ import type { RoomStats } from './room.ts';
 import { handleLab } from './lab.ts';
 import { journal } from './friends-save.ts';
 import { nearby, share } from './lan.ts';
+import { outlive, Patience } from './outlive.ts';
 import { StaticSite } from './static.ts';
 
 export interface ServerOptions {
@@ -49,7 +50,7 @@ const DEFAULTS: ServerOptions = {
 };
 const DEFAULT_MISSION = '01-quiet-hours';
 
-interface RoomHandle { code: string; worker: Worker; connections: Set<number>; heard: number; stats: RoomStats | null; memoryMb: number }
+interface RoomHandle { code: string; worker: Worker; connections: Set<number>; patience: Patience; stats: RoomStats | null; memoryMb: number; /** Runs while the room builds a mission: its thread is busy, and without a word for five seconds everybody would think his line is gone. */ building?: NodeJS.Timeout }
 interface Connection { socket: WebSocket; address: string; room: RoomHandle | null; alive: boolean }
 
 export async function startServer(overrides: Partial<ServerOptions> = {}) {
@@ -94,7 +95,7 @@ export async function startServer(overrides: Partial<ServerOptions> = {}) {
         if (req.url === '/friends/nearby') {
           browser ??= nearby();
           clearTimeout(stopBrowsing);
-          stopBrowsing = setTimeout(() => { browser?.close(); browser = undefined; }, 5000);
+          stopBrowsing = setTimeout(() => { const old = browser; browser = undefined; old?.close(); }, 5000);
         }
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
           .end(JSON.stringify(req.url === '/friends/host' ? lan?.game() ?? null : browser!.list()));
@@ -126,6 +127,8 @@ export async function startServer(overrides: Partial<ServerOptions> = {}) {
     connections.set(id, connection);
     perAddress.set(address, (perAddress.get(address) ?? 0) + 1);
     const refuse = (reason: Refusal) => { socket.send(JSON.stringify({ t: 'refused', reason })); socket.close(CLOSE_REFUSED, reason); };
+    // His own machine sends thirty a second, and after a hitch some more. Whoever floods never reaches the room, where the others would wait for him.
+    const flood = new RateLimit(150, 1500, Date.now());
     // Someone who connects and says nothing is cut off.
     const greeting = setTimeout(() => socket.terminate(), 5000);
     socket.on('pong', () => { connection.alive = true; });
@@ -140,6 +143,9 @@ export async function startServer(overrides: Partial<ServerOptions> = {}) {
     socket.on('message', (raw: Buffer, isBinary) => {
       if (socket.readyState !== socket.OPEN) return;
       connection.alive = true;
+      if (!flood.take(Date.now())) { socket.terminate(); return; }
+      // Steps in a mission that is over. The room would find the steps of all these seconds at once, and take everybody for a flood.
+      if (isBinary && connection.room?.building) return;
       if (connection.room) { tell(connection.room, { k: 'data', connection: id, data: isBinary ? new Uint8Array(raw) : raw.toString() }); return; }
       const hello = isBinary ? null : parseText(raw.toString());
       clearTimeout(greeting);
@@ -181,14 +187,20 @@ export async function startServer(overrides: Partial<ServerOptions> = {}) {
     let code: string;
     do code = Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join(''); while (rooms.has(code));
     const worker = new Worker(new URL('./room-worker.ts', import.meta.url), {
-      workerData: { code, mission, difficulty, campaign, missions, sim: options.sim, saveDir: options.desktop ? options.saveDir : undefined } satisfies RoomData, resourceLimits: { maxOldGenerationSizeMb: options.roomMemoryMb },
+      workerData: { code, mission, difficulty, campaign, missions, sim: options.sim, saveDir: options.desktop ? options.saveDir : undefined, build: build ?? undefined } satisfies RoomData, resourceLimits: { maxOldGenerationSizeMb: options.roomMemoryMb },
     });
-    const room: RoomHandle = { code, worker, connections: new Set(), heard: Date.now(), stats: null, memoryMb: 0 };
+    const room: RoomHandle = { code, worker, connections: new Set(), patience: new Patience(Date.now()), stats: null, memoryMb: 0 };
     rooms.set(code, room);
     if (options.desktop) lan = share(code, (req, socket, head) => upgrade(req, socket, head, true));
     log(`room opened: ${mission} (${rooms.size}/${options.maxRooms})`);
     worker.on('message', (m: FromRoom) => {
-      room.heard = Date.now();
+      room.patience.hear(m.k, Date.now());
+      if (m.k === 'building') {
+        const tell = () => { for (const id of room.connections) { const socket = connections.get(id)?.socket; if (socket?.readyState === socket?.OPEN) socket?.send(JSON.stringify({ t: 'building', mission: m.mission })); } };
+        clearInterval(room.building);
+        room.building = setInterval(tell, 1200);
+        tell();
+      } else if (m.k === 'built') { clearInterval(room.building); room.building = undefined; }
       if (m.k === 'send') {
         const socket = connections.get(m.connection)?.socket;
         // The player may have left while this was on its way from the room.
@@ -202,7 +214,7 @@ export async function startServer(overrides: Partial<ServerOptions> = {}) {
         connection.room = null;
         connection.socket.close(m.code, m.reason);
         setTimeout(() => connection.socket.terminate(), 2000).unref();
-      } else if (m.k === 'stats') { room.stats = m.stats; room.memoryMb = m.memoryMb; } else forget(room, 'room-closed');
+      } else if (m.k === 'stats') { room.stats = m.stats; room.memoryMb = m.memoryMb; } else if (m.k === 'end') forget(room, 'room-closed');
     });
     worker.on('error', (error) => { log(`room failed: ${error.stack ?? error}`); forget(room, 'server-error'); });
     worker.on('exit', () => forget(room, 'server-error'));
@@ -210,6 +222,7 @@ export async function startServer(overrides: Partial<ServerOptions> = {}) {
   }
 
   function forget(room: RoomHandle, reason: Refusal) {
+    clearInterval(room.building);
     if (!rooms.delete(room.code)) return;
     lan?.close(); lan = undefined;
     for (const id of room.connections) {
@@ -229,7 +242,7 @@ export async function startServer(overrides: Partial<ServerOptions> = {}) {
     // After the computer sleeps, grant both workers and peers a fresh heartbeat before judging them.
     if (now - lastBeat > 18_000) {
       for (const connection of connections.values()) connection.alive = true;
-      for (const room of rooms.values()) room.heard = now;
+      for (const room of rooms.values()) room.patience.hear('awake', now);
     }
     lastBeat = now;
     for (const connection of connections.values()) {
@@ -237,11 +250,13 @@ export async function startServer(overrides: Partial<ServerOptions> = {}) {
       connection.alive = false;
       connection.socket.ping();
     }
-    for (const room of rooms.values()) if (now - room.heard > 30_000) { log('room stopped answering'); forget(room, 'server-error'); }
+    for (const room of rooms.values()) if (room.patience.over(now)) { log('room stopped answering'); forget(room, 'server-error'); }
     for (const [address, limit] of tries) if (limit.full(now)) tries.delete(address);
   }, 6000);
 
   await new Promise<void>((resolve, reject) => { http.once('error', reject); http.listen(options.port, options.host, resolve); });
+  // Too many open files, or a network that comes and goes with a sleeping laptop.
+  http.on('error', (error) => log(`the server goes on after: ${error}`));
   const port = (http.address() as { port: number }).port;
   return {
     port, rooms, site, options,
@@ -278,6 +293,7 @@ function fromEnvironment(): Partial<ServerOptions> {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   try {
+    outlive();
     const server = await startServer(fromEnvironment());
     const scheme = server.options.tls ? 'https' : 'http';
     // Bound to this machine alone, it cannot be reached from the network.

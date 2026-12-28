@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+// A browser with two windows: one storage.
+const kept = new Map<string, string>();
+let full = false;
+Object.assign(globalThis, { localStorage: {
+  getItem: (k: string) => kept.get(k) ?? null, removeItem: (k: string) => { kept.delete(k); },
+  setItem: (k: string, v: string) => { if (full) throw new Error('QuotaExceededError'); kept.set(k, v); },
+}, __SIM_BUILD__: 'now' });
+const { keep, read, save } = await import('../../src/client/core/save.ts');
+const { sound } = await import('../../src/client/core/settings.ts');
+const { usable } = await import('../../src/client/core/solo-save.ts');
+const { actOf, goOn } = await import('../../src/sim/start-at.ts');
+const { Game } = await import('../../src/sim/index.ts');
+const { arena, config } = await import('../sim/arenas.ts');
+
+test('a field that is broken costs that field', () => {
+  assert.equal(read('{"done":["01-quiet-'), null);
+  assert.equal(read('[]'), null);
+  const s = read(JSON.stringify({ version: 2, done: ['01-quiet-hours', 7, null], campaign: 'x', character: 9, name: {}, difficulty: 'hard', habits: ['a'] }))!;
+  assert.deepEqual([s.done, s.campaign, s.name, s.difficulty, s.habits], [['01-quiet-hours'], {}, '', 'hard', undefined]);
+  assert.equal(read('{"done":{}}')!.done.length, 0);
+});
+
+test('two windows: whoever writes last does not undo what the other has finished', () => {
+  keep({ done: ['01-quiet-hours'], campaign: { bus: 'relief' } });
+  kept.set('kom-save', JSON.stringify({ ...save, done: ['01-quiet-hours', '02-interstate'], campaign: { bus: 'relief', car: 'home' } }));
+  keep({ difficulty: 'easy' });
+  const s = read(kept.get('kom-save')!)!;
+  assert.deepEqual(s.done, ['01-quiet-hours', '02-interstate']);
+  assert.deepEqual(s.campaign, { bus: 'relief', car: 'home' });
+  assert.equal(s.difficulty, 'easy');
+});
+
+test('half a save: the one before it counts. No room: the game goes on', () => {
+  keep({ name: 'A' });
+  keep({ name: 'B' });
+  assert.equal(read(kept.get('kom-save-before')!)!.name, 'A');
+  kept.set('kom-save', '{"version":2,"done":["01-qu');
+  keep({ name: 'C' });
+  assert.ok(read(kept.get('kom-save')!)!.done.includes('02-interstate'));
+  full = true;
+  assert.doesNotThrow(() => keep({ name: 'D' }));
+  assert.equal(save.name, 'D');
+  full = false;
+});
+
+test('settings that are none are as on the first day', () => {
+  const s = sound({ volume: null, music: 40, fov: 'wide', tier: 'ultra', mono: 1, sensitivity: 2 });
+  assert.deepEqual([s.volume, s.music, s.fov, s.tier, s.mono, s.sensitivity], [0.7, 1, 56, null, false, 2]);
+  assert.equal(sound(null).volume, 0.7);
+});
+
+test('a checkpoint of another version, or a broken one, begins its act again and not the mission', async () => {
+  const areas = { here: { center: [0, 0, 0] as [number, number, number], radius: 60, height: 20 } };
+  const act = (id: string) => ({ id, region: ['here'], beacon: 'here', enter: 'done' as const, quiet: true as const, done: () => false });
+  const mission = arena({ areas, acts: [act('one'), act('two'), act('three')] }), make = async () => new Game(config(3), { mission });
+  const old = await make();
+  for (let t = 0; t < 10; t++) old.tick();
+  old.s.next = 'two';
+  for (let t = 0; t < 10; t++) old.tick();
+  old.s.players[0].position = [5, 0, 5];
+  const point = old.save(), name = actOf(mission, old.s.step);
+  assert.equal(name, 'two');
+  const whole = await goOn(await make(), make, { point, act: name });
+  assert.ok(whole.whole);
+  assert.deepEqual(whole.game.s.players[0].position, [5, 0, 5]);
+  const { error } = console; console.error = () => {};
+  try {
+    for (const broken of [{ ...point, state: { ...point.state, kit: undefined } }, { ...point, state: {} }, { mission: 'arena' }]) {
+      const on = await goOn(await make(), make, { point: broken as never, act: name });
+      assert.equal(on.whole, false);
+      assert.equal(on.game.s.objective?.id, 'two');
+      for (let t = 0; t < 30; t++) on.game.tick();
+      assert.equal(on.game.s.objective?.id, 'two');
+    }
+    assert.equal((await goOn(await make(), make, { act: 'gone' })).game.s.objective?.id, 'one');
+  } finally { console.error = error; }
+  assert.ok(usable({ mission: '01-quiet-hours', character: 'raghav', build: 'old', act: 'stairs' }, 'now'));
+  assert.ok(!usable({ mission: '01-quiet-hours', character: 'raghav', build: 'old' }, 'now'));
+  assert.ok(!usable({ mission: 'gone', character: 'raghav', build: 'now' }, 'now'));
+});
+
+test('a mission played again does not move the campaign, and a new campaign begins on the first day with the finished missions open', async () => {
+  const { beginAgain, finish, isOpen, standsAt } = await import('../../src/client/core/save.ts');
+  kept.clear();
+  keep({ done: [], campaign: {}, at: undefined }, true);
+  assert.equal(standsAt(), '01-quiet-hours');
+  for (const id of ['01-quiet-hours', '02-toll-road', '03-dine-in']) finish(id);
+  assert.equal(standsAt(), '04-new-year');
+  finish('02-toll-road');
+  assert.equal(standsAt(), '04-new-year');
+  keep({ campaign: { freed: { kitchen: true } }, habits: [1] });
+  beginAgain();
+  const again = read(kept.get('kom-save')!)!;
+  assert.deepEqual([again.campaign, again.at, again.habits], [{}, '01-quiet-hours', undefined]);
+  assert.ok(isOpen('04-new-year'));
+  finish('01-quiet-hours');
+  assert.equal(standsAt(), '02-toll-road');
+  // Whoever has never had this field goes on after what he has finished last.
+  assert.equal(read(JSON.stringify({ version: 2, done: ['01-quiet-hours'], at: 'moon' }))!.at, undefined);
+});

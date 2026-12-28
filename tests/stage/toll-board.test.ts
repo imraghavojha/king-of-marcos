@@ -11,7 +11,7 @@ import { levelFor } from '../../tools/lab/level.ts';
 test('the eight in the dining room walk out by the door and into the cars, all of them in the picture the whole way', { skip: !existsSync('assets/built/' + INDEX_PATH) }, async () => {
   const mission = '02-toll-road', g = new Game({ mission, seed: 1, players: [{ id: 0, name: '', character: 'raghav' }] }, (await levelFor(mission))());
   const parked = g.s.vehicles.slice(1, 3);
-  const cars = parked.map((v) => (x: number, y: number, z: number): Vec3 => [v.position[0] + Math.cos(v.yaw) * x + Math.sin(v.yaw) * z, v.position[1] + y, v.position[2] - Math.sin(v.yaw) * x + Math.cos(v.yaw) * z]);
+  const cars = parked.map((v) => ({ full: false, near: true, at: (x: number, y: number, z: number): Vec3 => [v.position[0] + Math.cos(v.yaw) * x + Math.sin(v.yaw) * z, v.position[1] + y, v.position[2] - Math.sin(v.yaw) * x + Math.cos(v.yaw) * z] }));
   const roles = Array.from({ length: 8 }, () => 'neighbour');
   let last = new Map<string, Note>(), seated = 0;
   for (let tick = -1; tick < 600; tick++) {
@@ -29,13 +29,13 @@ test('the eight in the dining room walk out by the door and into the cars, all o
       }
       for (const other of f.notes) if (n.key < other.key) assert.ok(Math.hypot(x - other.position[0], z - other.position[2]) > 0.5, `${n.key} in ${other.key} at ${tick}`);
     }
-    // Whoever is gone was down on a seat.
-    for (const [key, n] of last) if (!now.has(key)) {
-      const near = Math.min(...parked.map((v) => Math.hypot(n.position[0] - v.position[0], n.position[2] - v.position[2])));
-      assert.ok(n.pose === 'sitDuck' && near < 1.3, `${key} vanished at ${tick}, ${near.toFixed(1)} m from a car`);
-      seated++;
-    }
+    // Nobody is ever gone: they stay on their seats.
+    assert.equal(now.size, 8, `somebody vanished at ${tick}`);
     last = now;
+  }
+  for (const n of last.values()) {
+    const near = Math.min(...parked.map((v) => Math.hypot(n.position[0] - v.position[0], n.position[2] - v.position[2])));
+    if (n.pose === 'sitDuck' && near < 1.3) seated++;
   }
   assert.equal(seated, 8);
 });

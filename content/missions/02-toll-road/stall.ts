@@ -28,6 +28,7 @@ export const pushed = (c: C) => Math.min(1, c.work('stall/push') + (c.counters['
 function starts(c: C) {
   if (!mark(c, 'stall/over')) return;
   for (const id of ['one', 'two']) { const v = c.vehicle(id); if (v?.held === DEAD) delete v.held; }
+  for (const t of host(c).s.tanks) delete t.shut;
   c.act({ setProp: 'stall/push', active: false });
   c.act({ signal: 'stall/starts' });
 }
@@ -57,6 +58,9 @@ export function stall(c: C) {
   const two = c.vehicle('two');
   if (two && two.held === undefined && Math.abs(two.speed) < 0.5 && !two.occupants.length) two.held = DEAD;
   const g = host(c), prop = c.prop('stall/push')!;
+  // Whoever took the gas along has two bottles on the car that all of them have to stand behind. One stray round of their own and all who pushed lay there, and after
+  // every new start again. Until it runs a bullet does nothing to them.
+  for (const t of g.s.tanks) if (t.on === v.id || (two && t.on === two.id)) t.shut = true;
   let theirs = c.work('stall/push') > (n['stall/was'] ?? 0);
   n['stall/was'] = c.work('stall/push');
   // With a bumper. It keeps its distance, and whoever drives feels that there is something in front of him.

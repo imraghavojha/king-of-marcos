@@ -81,7 +81,7 @@ export function wellMaterial(): THREE.MeshStandardNodeMaterial {
   return seeThrough(m);
 }
 
-export interface Look { open: THREE.MeshStandardNodeMaterial; /** The same car without textures, for a distance. */ far: THREE.MeshStandardNodeMaterial; clear: THREE.MeshStandardNodeMaterial; shadow: THREE.MeshStandardNodeMaterial }
+export interface Look { body: THREE.MeshStandardNodeMaterial; open: THREE.MeshStandardNodeMaterial; /** The same car without textures, for a distance. */ far: THREE.MeshStandardNodeMaterial; clear: THREE.MeshStandardNodeMaterial; shadow: THREE.MeshStandardNodeMaterial }
 
 /** Roughness, metalness, bump height in metres, how much is bare paint. */
 const look: Node = property('vec4', 'kmCar'), glow: Node = property('vec3', 'kmCarGlow');
@@ -178,7 +178,7 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
   })();
 
   const snowed: Node = live ? cell(5, row).z : select(cell(4, row).y.lessThan(0), 0, 1);
-  const color: Node = Fn(() => {
+  const color = (cuts: boolean): Node => Fn(() => {
     const base = textureLoad(looks, ivec2(mat.toInt(), int(0))).toConst(), metal = textureLoad(looks, ivec2(mat.toInt(), int(1))).x.toVar();
     const paint = head(0).toConst(), second = head(1).toConst(), grime = head(2).toConst(), misc = head(4).toConst();
     const plane = flatUV().toConst(), n = vNormal.normalize().toConst(), up = n.y.toConst(), ao = vInfo.y.toConst(), edge = vInfo.z.toConst();
@@ -187,7 +187,7 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
     const mark = texture(library.decals, select(is('decal'), at.add(select(plate, vec2(number.mod(8).div(8), number.div(8).floor().div(16)), vec2(0))), at)).toConst();
     const grain = texture(library.wood, at.mul(1.4)).toConst();
     // Whoever drives the boat looks through its canopy. The rim stays, so it is still a roof.
-    if (live) { const cut = cell(5, row).x.toConst(); Discard(cut.greaterThan(0.01).and(vRest.y.greaterThan(2.2)).and(vRest.x.abs().lessThan(1.36)).and(vRest.z.abs().lessThan(4.6)).and(cut.greaterThan(interleavedGradientNoise(screenCoordinate.xy)))); }
+    if (cuts && live) { const cut = cell(5, row).x.toConst(); Discard(cut.greaterThan(0.01).and(vRest.y.greaterThan(2.2)).and(vRest.x.abs().lessThan(1.36)).and(vRest.z.abs().lessThan(4.6)).and(cut.greaterThan(interleavedGradientNoise(screenCoordinate.xy)))); }
     const c = base.rgb.toVar(), rough = base.w.toVar(), height = float(0).toVar(), body = float(0).toVar();
     glow.assign(vec3(0));
 
@@ -209,7 +209,7 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
     const rust = smoothstep(0, 0.07, eaten.sub(near.r.mul(0.35).add(wide.r.mul(0.65))).add(near.g.sub(0.5).mul(0.12))).mul(select(metalwork, 1, 0)).toConst();
     c.assign(mix(c, mix(vec3(0.06, 0.023, 0.012), vec3(0.165, 0.058, 0.022), near.g.mul(wide.g.mul(0.7).add(0.5)).clamp()), rust)); rough.assign(mix(rough, 0.92, rust)); metal.mulAssign(rust.oneMinus()); height.subAssign(rust.mul(near.g.mul(0.0005).add(0.0003)));
 
-    If(is('decal'), () => { Discard(mark.a.lessThan(0.45)); c.assign(mark.rgb); rough.assign(0.42); If(at.y.greaterThan(0.125).and(at.y.lessThan(0.375)), () => { metal.assign(0.85); rough.assign(0.22); }); })
+    If(is('decal'), () => { if (cuts) Discard(mark.a.lessThan(0.45)); c.assign(mark.rgb); rough.assign(0.42); If(at.y.greaterThan(0.125).and(at.y.lessThan(0.375)), () => { metal.assign(0.85); rough.assign(0.22); }); })
       .ElseIf(is('gauge'), () => { c.assign(mark.rgb); glow.assign(mark.rgb.mul(head(3).x.min(1)).mul(14)); })
       .ElseIf(is('wood').or(is('woodDark')), () => { c.assign(base.rgb.mul(grain.r.mul(1.15).add(0.3))); rough.assign(grain.r.mul(-0.2).add(0.92)); height.assign(grain.r.mul(0.0035)); })
       .ElseIf(is('cloth').or(is('carpet')).or(is('canvas')).or(is('rope')), () => { c.mulAssign(near.g.mul(0.5).add(0.72)); c.mulAssign(wide.r.mul(0.35).add(0.8)); height.assign(near.g.mul(0.0006)); })
@@ -270,13 +270,20 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
     return det.abs().mul(n).sub(slope).normalize();
   })();
 
-  const open = new THREE.MeshStandardNodeMaterial(); open.name = live ? 'Vehicles' : 'Parked cars';
-  open.positionNode = position(false, false); open.colorNode = color; open.roughnessNode = look.x; open.metalnessNode = look.y; open.emissiveNode = glow; open.aoNode = vInfo.y;
-  if (!cheap) open.normalNode = bumped;
+  // On an intact body the depth test can reject hidden fragments before any
+  // lighting runs. Keep the full shader for decals, boat roofs and lens fades.
+  const panel = (cuts: boolean) => {
+    const m = new THREE.MeshStandardNodeMaterial();
+    m.name = (live ? 'Vehicles' : 'Parked cars') + (cuts ? '' : ' body');
+    m.positionNode = position(false, false); m.colorNode = color(cuts); m.roughnessNode = look.x; m.metalnessNode = look.y; m.emissiveNode = glow; m.aoNode = vInfo.y;
+    if (!cheap) m.normalNode = bumped;
+    surface(m, { sheltered: true, puddles: 0 });
+    return m;
+  };
+  const open = panel(true), body = panel(false);
   // Before the lens a car goes away within 0.15 s. Nearly always this is one comparison.
   const gone: Node = vInfo.w.sub(vInfo.w.round()).div(GOES), stays: Node = gone.lessThan(0.01).or(gone.lessThan(interleavedGradientNoise(screenCoordinate.xy)));
   open.maskNode = stays;
-  surface(open, { sheltered: true, puddles: 0 });
 
   const far = new THREE.MeshStandardNodeMaterial(); far.name = `${open.name}, far`;
   far.positionNode = position(false, false); far.colorNode = plain; far.roughnessNode = look.x; far.metalnessNode = look.y; far.emissiveNode = glow; far.aoNode = vInfo.y; far.maskNode = stays;
@@ -326,7 +333,7 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
   // What the lean renderer reads instead of the shaders above.
   for (const m of [open, far, clear]) m.userData.lean = { kind: m === clear ? 'carGlass' : 'car', rows, rig: library.rig, looks, live };
   shadow.userData.lean = { skip: true };
-  return { open, far, clear, shadow };
+  return { body, open, far, clear, shadow };
 }
 
 /** One template per mission. Every boat shares its prepared geometry and glass. */

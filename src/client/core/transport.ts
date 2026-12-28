@@ -37,6 +37,8 @@ export interface ConnectOptions {
   lobby?: boolean;
   syncStart?: boolean;
   continueGame?: boolean;
+  /** This computer keeps the campaign of all of them, and could not. */
+  onUnsaved?(): void;
   onLobby?(state: Lobby, send: (action: LobbyAction) => void): void;
   /** `wss://host/ws`. Defaults to the server this page came from. */
   url?: string;
@@ -85,8 +87,16 @@ export interface NetTransport extends Transport {
   onStart(listener: (start: { mission: string; seed: number; broken: Record<number, number[]> }) => void): void;
   /** This player may choose the next mission: the first of those who are there now. The server sees it the same way. */
   readonly leads: boolean;
+  /** The game is the host's, and his line is gone. */
+  readonly hostAway: boolean;
   readonly completed: boolean;
+  /** What the mission that is over has decided. */
+  readonly decided: Campaign | undefined;
   startMission(id: string): void;
+  /** Whoever leads has chosen, and the room builds this mission. onStart follows when it is there. */
+  onBuilding(listener: (mission: string) => void): void;
+  /** He has skipped the last scene. Once all have, the room does not wait for the rest of the mission. */
+  skipped(): void;
   /** Returns true if the room is holding the start for its crew. */
   loaded(mission: string): boolean;
   /** Optional. Call at the top of each frame for the smoothest pacing. A timer does it otherwise. */
@@ -103,6 +113,16 @@ export function lastRoom(): { url: string; code: string; token: string } | null 
     const saved = JSON.parse(localStorage.getItem(ROOM_KEY) ?? 'null');
     return saved && Date.now() - saved.at < GIVE_UP_MS ? saved : null;
   } catch { return null; }
+}
+/**
+ * His ticket for a place in this very room, however old it is. Only the room knows whether it still keeps the place: a page that takes two minutes to open on a
+ * slow machine used to throw its ticket away, came as a stranger, and its own empty place made the room full. Without a place he comes in like anybody else.
+ */
+export function ticketFor(code: string | undefined, url: string): string | undefined {
+  try {
+    const saved = JSON.parse(localStorage.getItem(ROOM_KEY) ?? 'null');
+    return saved && saved.code === code && saved.url === url && typeof saved.token === 'string' && saved.token ? saved.token : undefined;
+  } catch { return undefined; }
 }
 const remember = (room: object | null) => { try { if (room) localStorage.setItem(ROOM_KEY, JSON.stringify({ ...room, at: Date.now() })); else localStorage.removeItem(ROOM_KEY); } catch { /* Private window, or not a browser. */ } };
 
@@ -201,9 +221,20 @@ class NetClient implements NetTransport {
   onRoster(listener: (r: RosterEntry[]) => void) { this.rosterListener = listener; listener(this.roster); }
   onStart(listener: (s: { mission: string; seed: number; broken: Record<number, number[]> }) => void) { this.startListener = listener; if (this.started) listener(this.started); }
   completed = false;
+  decided: Campaign | undefined;
   private hostId?: PlayerId;
   get leads() { return this.playerId === (this.hostId ?? this.roster.find((r) => r.connected)?.id); }
+  get hostAway() { return this.hostId !== undefined && !this.roster.find((r) => r.id === this.hostId)?.connected; }
   startMission(id: string) { this.text({ t: 'mission', id }); }
+  private buildingListener?: (mission: string) => void;
+  onBuilding(listener: (mission: string) => void) { this.buildingListener = listener; }
+  private told = -1;
+  skipped() {
+    // Said once for each welcome: after a cut line the room has forgotten it.
+    if (!this.decoder || this.told === this.decoder.epoch) return;
+    this.told = this.decoder.epoch;
+    this.text({ t: 'skipped' });
+  }
   private loading = false;
   private loadedMission?: string;
   loaded(mission: string) {
@@ -292,12 +323,15 @@ class NetClient implements NetTransport {
         if (action.t === 'leave') remember(null);
       });
     }
-    else if (m.t === 'roster') { this.roster = m.roster; this.rosterListener?.(m.roster); }
+    else if (m.t === 'roster') { this.roster = m.roster; if (m.decided) this.decided = m.decided; this.rosterListener?.(m.roster); }
     else if (m.t === 'welcome') this.welcome(m);
+    else if (m.t === 'unsaved') this.options.onUnsaved?.();
+    else if (m.t === 'building') this.buildingListener?.(m.mission);
   }
 
   private welcome(m: Welcome) {
     this.completed = !!m.completed;
+    this.decided = m.decided;
     this.hostId = m.hostId;
     this.inLobby = false;
     this.code = m.code; this.token = m.token; this.playerId = m.playerId; this.mission = m.mission; this.campaign = m.campaign; this.seed = m.seed; this.roster = m.roster;

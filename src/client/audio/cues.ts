@@ -1,9 +1,11 @@
 import type { SimEvent, Vec3 } from '../../shared/types.ts';
 import type { Speech } from '../stage/lines.ts';
 import type { Scene } from './engine.ts';
+import { chaseCar } from '../core/chase-car.ts';
 import { shouted } from '../core/turns.ts';
 import { FAR, FLAT, NOW, OPEN, URGENT } from './mixer.ts';
 import { spot, toldAs } from './signals.ts';
+import { Directions, directions } from './directions.ts';
 import { slug } from './words.ts';
 
 /** Sound, trim, seconds to wait, flags, speed. */
@@ -60,6 +62,7 @@ const RULES: [RegExp, ...Hit[]][] = [
   [/^bed\/drum|^stage\/drum|^play\/drum/, ['drum.household', 3, 0, OPEN]], [/^drum\/stops|^crowd\/scatter|^square\/scatter/, ['crowd.break', 1, 0, OPEN], ['shield.clack', 3, 0.3], ['shield.clack', 1, 0.8]], [/^square\/bell/, ['bell.church', 2, 0, DUCT], ['bell.church', 2, 2.6, DUCT], ['bell.church', 2, 5.2, DUCT], ['bell.church', 2, 7.8, DUCT]],
   [/^interval\/bell/, ['coins', 0], ['bell.church', -18, 0.1]], [/^house\/restless/, ['crowd.murmur.large', -4]], [/^play\/deaths/, ['body.fall', -2], ['body.fall', -3, 0.6], ['body.fall', -2, 1.3], ['body.fall', -4, 1.7]], [/^fly\/fall/, ['cloth.snap', 2], ['shelf.fall', 4, 0.35]],
   [/^weight\/land|^rig\/weight/, ['shelf.fall', 7], ['plate.fall', 4, 0.04], ['rubble.trickle', 0, 0.5]], [/^deck\/jam/, ['break.metal', 2], ['shelf.creak', 4, 0.3]], [/^trap\//, ['shelf.fall', 1]], [/^herald\/parry/, ['blade.clash', 5]], [/^pit\/dust|^kellam\/warn/, ['rubble.trickle', 2], ['shelf.creak', 5, 0.4]],
+  [/^siege\/horn/, ['horn.guild', 4, 0, OPEN]],
   [/^stone\/loose|^sling$/, ['treb.release', -2, 0, OPEN]], [/^stone\/hit/, ['blast.boulder', 0, 0, OPEN], ['light.break', -4, 0.3]], [/^kellam\/fall/, ['collapse.start', -2, 0, OPEN], ['collapse.fall', -6, 0.7, OPEN], ['collapse.settle', -3, 4, OPEN]], [/^nine\/knock/, ['knock', 5, 0, URGENT], ['knock', 5, 0.5, URGENT], ['knock', 5, 1, URGENT]],
   [/\/crack$|^lobby\/pillars/, ['break.masonry', 0], ['rubble.trickle', 2, 0.4]], [/^sling\/cut/, ['hook.bite', 3], ['break.wood', 2, 0.2]], [/^saloon\/glass/, ['supper', -2]], [/^ram\/blow/, ['ram.hit', 5], ['break.drywall', 2, 0.05], ['break.glass', -3, 0.3]], [/^ladder\/.*topple/, ['ladder.set', 4], ['splash.big', -8, 0.5]],
   [/^dam\/(groan|creak)/, ['collapse.start', 3, 0, OPEN]], [/^dam\/(leak|brace)/, ['break.wood', 0], ['splash.big', -4, 0.3]], [/^dam\/|^wave\/front/, ['dam.break', 6, 0, DUCT], ['break.wood', 6, 0.1], ['collapse.fall', 3, 0.5, OPEN]], [/^wave\/after|^court\/water/, ['splash.big', -3]],
@@ -98,13 +101,14 @@ export class Cues {
   private busy = 0;
   private towerAt = -1;
   private speakFrom = 0; private speakUntil = 0;
+  private readonly route = new Directions();
   private horn: Vec3 | 'somewhere' | null = null; private first = false; private calledUntil = 0;
   private kitchenUntil = 0;
   private hushFrom = 0; private hushUntil = 0;
   constructor(scene: Scene) { this.scene = scene; }
   /** What goes on until it is ended: saws, brushes, a wheel (`bed` in signals.ts). */
   private beds = new Map<string, { hit: Hit; at: Vec3; until: number; where?: () => Vec3 }>();
-  reset() { this.towerAt = -1; this.beds.clear(); this.speech = []; this.lines = []; this.kitchenUntil = this.busy = this.speakUntil = this.hushUntil = this.calledUntil = 0; this.horn = null; }
+  reset() { this.route.reset(); this.towerAt = -1; this.beds.clear(); this.speech = []; this.lines = []; this.kitchenUntil = this.busy = this.speakUntil = this.hushUntil = this.calledUntil = 0; this.horn = null; }
   /** How far everything else steps back right now, in decibels. */
   get duck() { const t = this.scene.mixer.now; return t < this.kitchenUntil || (t >= this.hushFrom && t < this.hushUntil) ? 15 : t < this.calledUntil ? 6 : t < this.scene.calls.until ? 5 : 0; }
   /** One of the special ones is being announced. */
@@ -234,6 +238,28 @@ export class Cues {
     this.blow();
     for (const [name, b] of this.beds) if (this.scene.mixer.now > b.until) this.beds.delete(name); else { if (b.where) b.at = b.where(); this.scene.mixer.hold('bed:' + name, b.hit[0], b.at[0], b.at[1], b.at[2], b.hit[1] ?? 0, b.hit[3] ?? 0, b.hit[4] ?? 1); }
     const { mixer, ctx, bank } = this.scene;
+    const s = ctx.snapshot;
+    if (s) {
+      const bonnet = this.scene.mission === '11-last-mile' && s.objective?.id === 'chase' && ctx.level?.mission.areas.bonnet?.center;
+      const car = bonnet ? chaseCar(s, bonnet) : undefined;
+      // Home has no fixed destination. The same neighbour who waits
+      // for us and waves from the gallery is the one we hear.
+      let next = car?.position;
+      if (this.scene.mission === '01-quiet-hours') {
+        if (s.objective?.id === 'home') {
+          const guide = s.players.length > 1 ? 'runner0' : 'mate';
+          next = s.people?.find(p => p.id === guide && p.health !== 0)?.position;
+        } else if (s.objective?.id === 'overpass') next = ctx.level?.mission.areas.lantern?.center;
+      }
+      const target = this.route.read(s, !!ctx.film?.active || this.speaks || this.calls || this.lines.length > 0, next);
+      const sound = target && directions[this.scene.mission]?.[s.objective!.id];
+      if (target && sound) {
+        // Keep the bearing and elevation on long streets, as in where().
+        // The mixer still places a wall or water between us and the source.
+        const e = mixer.ear, k = Math.min(1, 18 / Math.max(1, mixer.distance(...target)));
+        mixer.play(sound, e.x + (target[0] - e.x) * k, e.y + (target[1] - e.y) * k, e.z + (target[2] - e.z) * k, 2, URGENT | NOW);
+      }
+    }
     for (const e of this.lines) {
       const at = this.speech.find((s) => s.id === e.id && s.speaker === e.speaker);
       // `player` is whichever friend is nearest. `phone` is the friend who is not here: at your ear, wherever you go.

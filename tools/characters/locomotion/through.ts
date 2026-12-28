@@ -7,7 +7,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import type { ChaseCamera as Chase } from '../../../src/client/core/camera.ts';
 import { direction, solidRay } from '../../../src/client/core/aim.ts';
 import { drawn } from '../../../src/client/core/leaves.ts';
-import { Gone, hides, LARGE, WITHIN } from '../../../src/client/core/near.ts';
+import { Gone, LARGE, WITHIN } from '../../../src/client/core/near.ts';
 import { settings } from '../../../src/client/core/settings.ts';
 import { readTrunks, type Trunks } from '../../../src/client/world/vegetation/trunks.ts';
 import { loadScore } from '../../../src/client/stage/missions.ts';
@@ -121,7 +121,7 @@ export async function through(name: string, { Camera, from = 0, until = 1e9, kep
   settings.fov ||= 60; gait.on = true; const C = Camera ?? (await import('../../../src/client/core/camera.ts')).ChaseCamera, cam = new C(), eye = new Glass(), out: Picture[] = [], gone = new Gone<string>(); await measureShapes(); let size = 0, put: { cut: number; lens: Vec3; r: number[]; at: Vec3; hand: number[] } | null = null;
   let beat = 0, waits = 0; const due = () => ++waits >= rhythm[beat % rhythm.length], draws = () => { const n = waits; waits = 0; beat++; return n * dt; };
   const see = (world: World, he: PlayerState, at: Vec3, things: Thing[], t: number, dt: number) => {
-    const low = tallness(he), now = new Map<string, number>(); for (const q of things) now.set(q.key, gone.ask(q.key, huge(q) ? 9 : away(q, eye.p), dt, /^(soldier|person|friend)/.test(q.key) ? hides(eye.p, at, q.at, q.h) : q.key.startsWith('tree') ? hides(eye.p, at, q.at, q.h, q.r) : huge(q) ? false : before(q, eye.p, at, low)));
+    const low = tallness(he), now = new Map<string, number>(); for (const q of things) now.set(q.key, gone.ask(q.key, huge(q) ? 9 : away(q, eye.p), dt));
     const p = look(world, eye, he, at, things, now, t, (cam as unknown as { open: number }).open < 0.5); p.took = dt; const large = 1 / (Math.max(0.08, p.far) * Math.tan((eye.fov * Math.PI) / 360)); p.step = size ? Math.abs(large / size - 1) : 0; size = large; const c = cam as unknown as { round?: number; raise?: number; going?: number[] | null; back: number; cut: string }; if (put) { p.pop = p.cut - put.cut; const wrap = (a: number) => Math.abs(Math.atan2(Math.sin(a), Math.cos(a))), turn = wrap(cam.yaw - put.hand[0]), r = Math.hypot(eye.p[0] - at[0], eye.p[2] - at[2]); p.leap = Math.max(0, Math.hypot(...eye.p.map((v, i) => v - put!.lens[i] - at[i] + put!.at[i])) - turn * r - Math.abs(cam.pitch - put.hand[1]) * r); p.jerk = Math.max(wrap(eye.r[1] - put.r[1] - cam.yaw + put.hand[0]), Math.abs(eye.r[0] - put.r[0] - cam.pitch + put.hand[1])); } put = { cut: p.cut, lens: [...eye.p], r: [...eye.r], at: [...at], hand: [cam.yaw, cam.pitch] }; p.turn = Math.abs(Math.atan2(Math.sin(eye.r[1] - cam.yaw), Math.cos(eye.r[1] - cam.yaw))); p.why = `back ${c.back.toFixed(2)} round ${c.round?.toFixed(2)} raise ${c.raise?.toFixed(2)} to ${c.going?.map((v) => v.toFixed(2)).join()} ${c.cut}`; if (t >= from) out.push(p);
   };
   if (name in WAYS || name === 'course') {

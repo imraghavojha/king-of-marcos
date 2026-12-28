@@ -1,7 +1,7 @@
 import type { Action, Encounter, Group, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { areas, bars, building, gaps, rooms, seats, start } from './places.ts';
-import { bus, cast, depart, evening, everybody, freed, next, onBoards, onstage, stopped, ties } from './show.ts';
+import { bus, cast, depart, evening, everybody, freed, next, onBoards, onstage, seated, stopped, ties } from './show.ts';
 import { RACKS, WORN, costume, loud } from './wardrobe.ts';
 import { death, fall } from './big.ts';
 import { passed, queueUp } from './call.ts';
@@ -64,6 +64,12 @@ export default {
     { person: 'driver', kind: 'neighbour', at: [144.5, -36.32, 321.2] },
     ...['weight', 'spot', 'mark', 'mark2', 'bolt', 'thrown', ...WORN.map((w) => 'worn/' + w)].map((id) => enable(id, false)),
     { reward: 'ammo', at: 'gantryWest' }, { reward: 'heal', at: 'dressingA' }, { reward: 'ammo', at: 'shop' }, { reward: 'heal', at: 'wingL' }, { reward: 'ammo', at: 'wingR' }, { reward: 'heal', at: 'catwalkEast' },
+    // One small box behind each flat, one beside the west trap and
+    // one below the boards. Open from the start, even if the play goes on.
+    { reward: 'ammo', at: [141.5, -33.67, 257] }, { reward: 'ammo', at: [137, -35.29, 257] },
+    { reward: 'ammo', at: [148, -33.67, 254] }, { reward: 'ammo', at: [143, -33.67, 254] },
+    // Both sides of the last doors, before anybody commits to the causeway.
+    { reward: 'ammo', at: [140, -35.29, 273] }, { reward: 'ammo', at: [148, -35.29, 274] },
     { reward: 'ammo', at: 'northBank' }, { reward: 'heal', at: 'southBank' }, { reward: 'ammo', at: 'southBank' },
   ],
   props: [
@@ -90,7 +96,7 @@ export default {
   ],
   acts: [
     {
-      id: 'queue', goal: 'The theatre', region: ['pond'], beacon: 'wings', quiet: true,
+      id: 'queue', goal: 'Reach the theatre', region: ['pond'], beacon: 'wings', quiet: true,
       arrive: [cue('film/playbill'), cue('play/drum')],
       population: [
         { id: 'guests', kind: 'patrol', pastime: true, at: 'westBank', count: [3, 4, 5, 6], units: ['levy'], route: ['westBank', 'westBridge', 'forecourt'] },
@@ -137,7 +143,7 @@ export default {
       done: (c) => passed(c) || (c.id === 'call' && loud(c)),
     },
     {
-      id: 'play', goal: 'The four on stage', region: ['pond'], beacon: onstage, quiet: true,
+      id: 'play', goal: 'Get on the stage', region: ['pond'], beacon: onstage, quiet: true,
       beats: [
         always,
         { id: 'us', when: (c) => !!c.looks([146.4, -32.6, 258], 26), actions: [cue('moment/play'), lines.us] },
@@ -165,13 +171,13 @@ export default {
     },
     {
       // Louder, he says, and somebody brings the real ones.
-      id: 'swords', goal: 'With real swords', region: ['pond'], enter: 'done', beacon: light, quiet: true,
+      id: 'swords', goal: 'Fight with real swords', region: ['pond'], enter: 'done', beacon: light, quiet: true,
       arrive: [{ reward: 'ammo', at: 'apron' }, { reward: 'heal', at: 'trapWest' }],
       beats: [always], pressure: { limit: 13, mix: household }, nudge: (c) => [whisper(c)],
       done: (c) => over(c, 'swords'),
     },
     {
-      id: 'death', goal: 'The last scene', region: ['pond'], enter: 'done', beacon: light, quiet: true, big: death,
+      id: 'death', goal: 'Play the last scene', region: ['pond'], enter: 'done', beacon: light, quiet: true, big: death,
       beats: [always], pressure: { limit: 4, mix: household }, nudge: () => [lines.idleScene],
       // Its own act has to say so: this is asked during every act before it as well.
       done: (c) => c.id === 'death' && c.big === 'over',
@@ -198,11 +204,12 @@ export default {
       done: (c) => c.id === 'fall' && c.big === 'over',
     },
     {
-      id: 'bridge', goal: 'Everyone on the bus', region: ['pond'], beacon: next, quiet: true,
+      id: 'bridge', goal: 'Get everyone aboard', region: ['pond'], beacon: next, quiet: true,
       // No director: it fills the whole shore, and forty men came to one causeway. The post, the riders and the dogs are all there is.
       // A causeway two metres wide, with crossbows at the far end. They look at whoever makes noise, and there is water on both sides.
       population: [{ id: 'post', kind: 'guard', at: 'post', count: [2, 4, 5, 6], units: ['crossbowman', 'pavise', 'crossbowman', 'pavise', 'crossbowman', 'pavise'], yaw: 0 }],
-      arrive: [cue('bus/horn'), { band: 'post', plan: 'nest' }, { reward: 'bottle', at: 'southDoor' }, { reward: 'heal', at: 'southDoor' }],
+      // The play is over: no rope and no lever does anything now, so none of them asks to be pulled.
+      arrive: [...['rig/swing', 'rig/deck', 'rig/weight', 'lever'].map((id) => enable(id, false)), cue('bus/horn'), { band: 'post', plan: 'nest' }, { reward: 'bottle', at: 'southDoor' }, { reward: 'heal', at: 'southDoor' }],
       pressure: { limit: 11, rest: [14, 22], every: [12, 18], mix: chase, mobs: false },
       beats: [
         always,
@@ -212,6 +219,8 @@ export default {
         { id: 'bus', gap: 4, when: (c) => since(c, 'called') > 4 && !everybody(c), actions: [lines.bus] },
         { id: 'postCrew', when: (c) => !!c.near('southDoor', 7) && c.alive('post') > 0 && c.players.length > 1, actions: [cue('post/seen'), lines.post] },
         { id: 'postAlone', when: (c) => !!c.near('southDoor', 7) && c.alive('post') > 0 && c.players.length < 2, actions: [cue('post/seen'), lines.postAlone] },
+        // The house is behind them. Whoever falls on the causeway begins again at this door and not on the stage: one crew walked the whole way out four times.
+        { id: 'half', gap: 0, when: (c) => !!c.near('southDoor', 6) && [0, 1, 2, 3].every((i) => c.counters['out/' + i] !== undefined || c.counters['aboard/' + i] !== undefined), actions: [{ checkpoint: true }] },
         // One lance after the other. Two at once and whoever is out in front has no answer to the second.
         { id: 'riders', when: (c) => leaving(c) && (mark(c, 'riders/at'), true), actions: [{ send: ['cavalry'], from: 'northBank', contingent: 'orsola', horn: true }] },
         // Dogs, for whoever runs ahead. One gets rid of them with a friend, or with his back to the rail. One pack, and one more for every two friends.
@@ -224,7 +233,7 @@ export default {
       ],
       nudge: (c) => c.counters.called !== undefined && !everybody(c) && mark(c, 'said/idleBridge') ? [cue('bus/horn'), lines.idleBridge] : [],
       // All four sit in it, and somebody who came for them is there too.
-      done: (c) => { const b = bus(c); return !!b && everybody(c) && !!c.near(b.position, 14); },
+      done: (c) => { const b = bus(c); return !!b && seated(c) && !!c.near(b.position, 14); },
     },
     {
       id: 'page', region: ['pond'], beacon: () => null, quiet: true,

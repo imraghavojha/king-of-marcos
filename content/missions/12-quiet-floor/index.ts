@@ -21,13 +21,19 @@ const alive = (...parts: ((c: C) => void)[]): Beat => ({ id: 'house', when: (c) 
 const house = alive((c) => ears(hushed(c)), door, readers, (c) => called(c, blind), life);
 
 const night: Encounter[] = [
+  // All of them were brothers, and all brothers do the same: they stand while one looks at them. Now each group is its own problem in an aisle three metres wide.
+  // The silent ones, who come closer when nobody looks. Look at them.
   { id: 'brothers', contingent: 'lantern', units: ['lantern', 'levy', 'lantern', 'manAtArms'] },
-  { id: 'watch', contingent: 'lantern', units: ['manAtArms', 'spearman', 'lantern'] },
-  { id: 'shelves', contingent: 'lantern', units: ['crossbowman', 'levy', 'lantern', 'penitent'] },
+  // The king's men from the door: shoulder to shoulder, spears in front, step by step. Round the shelf, or something that rolls among them.
+  { id: 'watch', contingent: 'household', units: ['manAtArms', 'spearman', 'spearman'] },
+  // A big shield that comes down the aisle with a bow behind it. From the side, when he pulls it out of the floor.
+  { id: 'shelves', contingent: 'redBoar', units: ['pavise', 'crossbowman', 'looter'] },
+  // A hook on a rope, out of the dark. Whoever stands behind a shelf cannot be pulled.
+  { id: 'hooks', contingent: 'lantern', units: ['hookman', 'levy', 'lantern'] },
 ];
 const calmDown = (c: C) => {
   // They let the people with the books live, and somebody up there noticed.
-  if (copyistsLeft(c) >= 4) c.act(cue('stacks/safe'));
+  c.act(cue(copyistsLeft(c) >= 4 ? 'stacks/safe' : 'stacks/lost'));
   const g = host(c), a = g.s.army, v = a.view;
   // Hand each occupied seat to the stage in the tick the army releases
   // it. Everyone else leaves by the usual route, out of sight.
@@ -48,6 +54,10 @@ const goHome = (c: C) => {
 export default {
   id: '12-quiet-floor', supplies: 'lean', voices,
   day: 11,
+  // These roles have their own reactions to sound. A generic turn to
+  // watch a falling shelf stops just one member of the hand-on-shoulder
+  // line for up to 1.3 m, longer than the gap between them.
+  unmoved: ['blind', 'novice/0', 'novice/1', 'life/sleeper/0', 'copyists'],
   contingent: 'lantern',
   start,
   starts,
@@ -93,7 +103,7 @@ export default {
   acts: [
     {
       id: 'candles',
-      goal: 'The lit floor',
+      goal: 'Reach the lit floor',
       region: ['quad', 'terrace'],
       beacon: (c) => (c.elapsed < 22 ? 'gallery' : 'north'),
       quiet: true,
@@ -129,7 +139,7 @@ export default {
     },
     {
       id: 'dark',
-      goal: 'The list, seventh floor',
+      goal: 'Find the list upstairs',
       region: ['high', 'low'],
       // The lower floors belong to the act before as well, so only standing up there begins it.
       enter: 'done',
@@ -150,7 +160,7 @@ export default {
     fire(house),
     {
       id: 'door',
-      goal: 'The side door',
+      goal: 'Down the south stairs',
       region: ['low', 'high', 'quad', 'terrace'],
       beacon: wayOut,
       enter: 'done',

@@ -30,6 +30,9 @@ export class Limits {
     this.yaw = yaw;
   }
 
+  /** The whole body has been turned round at once, joints and all: none of them moved for it. */
+  carry(yaw: number) { this.yaw += yaw; }
+
   solve(rig: Rig, pose: Pose, yaw: number, dt: number, aiming: boolean) {
     const { q, local } = pose;
     qaxis(turn, 0, 0,1,0, this.yaw-yaw);

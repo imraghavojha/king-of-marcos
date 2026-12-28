@@ -28,7 +28,8 @@ function hangs(f: Frame, p: NonNullable<Snapshot['people']>[number], at: Vec3, a
 }
 const smooth = (a: number, b: number, v: number) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
 export function common(f: Frame, previous: Snapshot | null, alpha: number, course = hands.course) {
-  f.m.ladders?.forEach(({ foot, height }, i) => {
+  f.m.ladders?.forEach((l, i) => {
+    const { foot, height } = l;
     if (f.s.ladders?.[i] === 1 || f.m.id === '03-dine-in') return; // Steel hatch ladder is part of the Tapo interior.
     const age = Math.max(
       i === 0 ? f.age('ladder/fall') : -1,
@@ -36,7 +37,10 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number, cours
     );
     const fallen = f.s.ladders?.[i] === 2 || age >= 0;
     const v = fallen ? (age >= 0 ? clamp(age / 0.92) : 1) : 0;
-    f.put('ladder' + i, 'ladder', foot, { height, pitch: 0.13 - 1.69 * v * v, yaw: (f.m.yaw ?? 0) + Math.PI });
+    // Upright, a hand's reach in front of whoever climbs: he goes straight up, and a lean would carry the rungs through him at its
+    // foot and away from him at its top. The hooks go over the edge. Shoved over, it falls away from the wall.
+    const yaw = l.face ?? (f.m.yaw ?? 0) + Math.PI;
+    f.put('ladder' + i, 'ladder', f.at(foot, 0, 0, -(l.off ?? 0.32), yaw), { height, pitch: 1.5 * v * v, yaw });
     if (!fallen) f.light('ladderLight' + i, f.at(foot, 0, height - 0.21, 0.55), 82, 4);
   });
   for (const p of f.s.people ?? []) {

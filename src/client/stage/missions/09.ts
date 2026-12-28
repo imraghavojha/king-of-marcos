@@ -76,7 +76,23 @@ function siblings(f: Frame) {
     const yaw = heading(van), dx = he ? he.position[0] - van.position[0] : 9, dz = he ? he.position[2] - van.position[2] : 9, over = dx * Math.cos(yaw) - dz * Math.sin(yaw), across = Math.abs(over);
     const visiting = f.has('drive/found') && (!f.has('drive/touched') || f.recent('drive/touched', 3));
     if (he && visiting && across > 0.5 && across < 1.65) f.holdDoor?.(van.id, over > 0 ? 'doorRR' : 'doorRL');
-    if (he && ((near && !visiting && stood.has(false)) || (across < 1.05 && Math.hypot(dx, dz) < 3))) {
+    if (he && !visiting && near && stood.has(false)) {
+      // The greeting may still be on screen when a friend takes the
+      // wheel. Rejoin his actual run round the van before taking the
+      // seat. A fixed boarding timer used to put him back on the road.
+      const was = stood.get(false)!;
+      if (across < 1.05 && Math.hypot(dx, dz) < 1.4) rides(f, he, van, false);
+      const to = he.position, d = Math.hypot(...to.map((v, i) => v - was.at[i]));
+      const step = Math.max(0, f.t - was.t) * 5.6;
+      if (d > step) {
+        he.position = mix(was.at, to, step / d);
+        he.yaw = face(was.at, to);
+        he.pose = across < 1.4 && Math.hypot(dx, dz) < 2 ? 'hide' : 'run';
+      }
+      if (across < 1.65 && Math.hypot(dx, dz) < 2 && he.pose !== 'sit') f.holdDoor?.(van.id, 'doorRL');
+      if (he.pose === 'sit') stood.delete(false);
+      else stood.set(false, { t: f.t, at: [...he.position] });
+    } else if (he && across < 1.05 && Math.hypot(dx, dz) < 3) {
       jumpsIn(f, he, van, false);
       // On his way to a door he slides along the seat, and from its edge his feet go down to the street.
       if (visiting && he.pose === 'sit' && Math.abs(over + 0.45) > 0.06) he.position = f.at(van.position, over, 0.47 * (1 - clamp((across - 0.65) / 0.4)), dx * Math.sin(yaw) + dz * Math.cos(yaw), yaw);
@@ -231,6 +247,23 @@ function pieces(f: Frame) {
 
 // ---- The moment. Paper, dust and one lamp that hangs straight down whatever the floor does.
 function lean(f: Frame) {
+  // The mason loses his footing, catches the edge, then climbs back
+  // over it. The guard pulls up beside him on the same ledge.
+  if (f.is('lean') && f.has('eight/slides')) {
+    const mason = f.notes.find(n => n.key === 'person:mason');
+    if (mason && !f.has('mason/hangs') && f.recent('eight/slides', 0.5)) mason.pose = 'trip';
+    if (mason && f.recent('mason/up', 0.8)) mason.pose = 'vault';
+    const guard = f.notes.find(n => n.key === 'person:guard');
+    if (guard && f.recent('eight/slides', 3)) {
+      const [x, z] = inTower(guard.position[0], guard.position[2]);
+      if (Math.abs(x - HALF.crack) < 0.65 && Math.abs(z - 3.2) < 1.1 && guard.position[1] < levels[7] + 0.08 && guard.position[1] > levels[7] - 1.9) {
+        guard.pose = 'vault';
+        guard.yaw = TO.hill;
+        guard.leftHand = spot(8, HALF.crack + 0.06, z + 0.24, 0.02);
+        guard.rightHand = spot(8, HALF.crack + 0.06, z - 0.24, 0.02);
+      }
+    }
+  }
   if (f.has('eight/groan') && !f.has('eight/falls')) {
     // Behind the boards somebody has left a work light on. It is what shows through the split.
     f.lamp('splitLamp', spot(8, 1.6, 4.4, 0.02), true, 420);

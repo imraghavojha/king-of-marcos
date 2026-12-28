@@ -225,25 +225,11 @@ function led(c: C) {
   return HEAD + a + b + (out > 0 ? out * 3.4 : 0);
 }
 const STAIR: Vec3 = [-430.5, FIVE, 12];
-/** Over the days they have worked out who runs where. Nobody runs without a book. */
+// The fifth night he still counted. His pen has stopped, and now his head goes.
 function scribes(c: C) {
-  const n = c.counters, all = alive(c, 'copyists');
-  if (!past(c, 'line')) {
-    for (const { i } of all) own(c, i);
-    // The fifth night he still counted. His pen has stopped, and now his head goes.
-    const v = host(c).s.army.view, tired = nodding(c);
-    if (tired && past(c, 'nods')) { v.anim[tired.i] = anim.pray; v.phase[tired.i] = Math.min(0.9, Math.max(0, since(c, 'fire/nods')) / 3); }
-    return;
-  }
-  if (past(c, 'smoke')) return;
-  for (const { i, k } of numbered(c, 'fire/runs', all)) {
-    own(c, i);
-    const v = host(c).s.army.view, key = 'fire/scribe/' + v.id[i], t = since(c, 'fire/line') - 0.4 - 0.25 * k;
-    if (t < 0) { stands(c, i, [v.x[i], v.y[i], v.z[i]], 'shout'); continue; }
-    if (n[key + '/x'] === undefined) [n[key + '/x'], n[key + '/y'], n[key + '/z']] = [v.x[i], v.y[i], v.z[i]];
-    v.pose[i] = 3;
-    paces(c, i, wayTo(c, [n[key + '/x'], n[key + '/y'], n[key + '/z']], [STAIR[0] + 1.3 * (k % 3), STAIR[1], STAIR[2] + 1.3 * Math.floor(k / 3)]), t * 5.6, true);
-  }
+  if (past(c, 'line') || !past(c, 'nods')) return;
+  const v = host(c).s.army.view, tired = nodding(c);
+  if (tired) { v.anim[tired.i] = anim.pray; v.phase[tired.i] = Math.min(0.9, Math.max(0, since(c, 'fire/nods')) / 3); }
 }
 /** Whoever sits nearest to the way out has the last desk, and the longest day. */
 const nodding = (c: C) => { const v = host(c).s.army.view, far = ({ i }: One) => Math.hypot(v.x[i] - DESK[0], v.z[i] - DESK[2]); return alive(c, 'copyists').sort((a, b) => far(a) - far(b))[0]; };
@@ -251,24 +237,44 @@ const nodding = (c: C) => { const v = host(c).s.army.view, far = ({ i }: One) =>
 export const passed = (c: C) => alive(c, 'copyists').every(({ i }) => { const v = host(c).s.army.view; return v.y[i] < SEVEN - 1 || inWell([v.x[i], v.y[i], v.z[i]])[0] < -22; });
 
 function blindLeads(c: C) {
-  if (!past(c, 'smoke') || since(c, 'fire/home') >= 0) return;
+  if (!past(c, 'line') || since(c, 'fire/home') >= 0) return;
   // He waits at the edge until the last of them has heard where to go. Then he goes on with his own.
   if (past(c, 'sheet') && since(c, 'fire/sheet') > 1.4) mark(c, 'fire/gone');
-  const d = led(c), v = host(c).s.army.view, on = d < HEAD + IN + ON - 0.05 || since(c, 'fire/gone') >= 0, all = chain(c);
+  const smoke = past(c, 'smoke'), d = smoke ? led(c) : HEAD, v = host(c).s.army.view, on = d < HEAD + IN + ON - 0.05 || since(c, 'fire/gone') >= 0, all = chain(c);
   // Whoever has come to the end of it goes on towards the stair. They waited there for the last one, all in the same spot.
   const way = [...CANE, ...wayTo(c, CANE[CANE.length - 1], STAIR).slice(1)];
+  const ranks = numbered(c, 'fire/runs', alive(c, 'copyists'));
   all.forEach(({ i }, k) => {
-    // One step behind the other. When one of them falls, those behind him close up walking, not in one jump.
-    const key = 'fire/behind/' + v.id[i], behind = c.counters[key] ?? 1.05 * k, close = Math.max(-0.04, Math.min(0.04, 1.05 * k - behind)), place = along(way, Math.max(0, d - behind - close));
-    c.counters[key] = behind + close;
+    const n = c.counters, key = 'fire/behind/' + v.id[i];
     own(c, i);
     v.pose[i] = 3;
+    // They have the whole flight down the well to form up. Keep running from
+    // the stair if the first player reaches the smoke before the last reader.
+    if (n[key] === undefined) {
+      const rank = ranks.find((o) => o.i === i)?.k;
+      const t = since(c, 'fire/line') - (rank === undefined ? 0 : 0.4 + 0.25 * rank);
+      if (t < 0) { stands(c, i, [v.x[i], v.y[i], v.z[i]], 'shout'); return; }
+      if (n[key + '/x'] === undefined) {
+        [n[key + '/x'], n[key + '/y'], n[key + '/z']] = [v.x[i], v.y[i], v.z[i]];
+        n[key + '/rank'] = k;
+      }
+      const from: Vec3 = [n[key + '/x'], n[key + '/y'], n[key + '/z']];
+      const offset = 1.05 * n[key + '/rank'], meet = along(CANE, HEAD - offset).at;
+      const route = rank === undefined ? wayTo(c, from, meet) : [...wayTo(c, from, STAIR), ...wayTo(c, STAIR, meet)];
+      if (!paces(c, i, [...route, meet], t * 5.6, true)) return;
+      n[key] = d - HEAD + offset;
+    }
+    // One step behind the other. When one falls, close up walking.
+    const behind = n[key], close = Math.max(-0.04, Math.min(0.04, 1.05 * k - behind)), place = along(way, Math.max(0, d - behind - close));
+    n[key] = behind + close;
     [v.x[i], v.y[i], v.z[i]] = place.at;
+    if (!smoke) { v.anim[i] = anim.cower; return; }
     if (!place.end) v.yaw[i] = place.yaw;
     if (!on && k === 0) v.yaw[i] = Math.atan2(place.at[0] - SHEET[0], place.at[2] - SHEET[2]);
     v.anim[i] = !on && k === 0 ? anim.point : on || Math.abs(close) > 0.001 ? anim.walk : anim.cower;
     v.phase[i] = ((c.tick + k * 7) / 26) % 1;
   });
+  if (!smoke) return;
   // The jump and the line of readers can move at different speeds.
   // Let the ceiling go only once the last shoulders are clear of it.
   if (past(c, 'sheet') && (past(c, 'pages') || all.every(({ i }) => inWell([v.x[i], v.y[i], v.z[i]])[1] < -1.5)) && mark(c, 'fire/gap')) {
@@ -456,7 +462,7 @@ export function wayOut(c: C): Vec3 {
 export const peopled = (house: Beat): Beat => ({ id: 'peopled', when: (c) => { if (since(c, 'fire') < 0) house.when(c); return false; }, actions: [] });
 export const act = (house: Beat) => ({
   id: 'fire',
-  goal: 'Out',
+  goal: 'Get outside',
   region: ['high', 'low', 'quad', 'terrace'],
   enter: 'done',
   quiet: true,

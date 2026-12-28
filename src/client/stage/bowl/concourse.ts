@@ -3,7 +3,8 @@ import type { ClientContext } from '../../core/context.ts';
 import { render, surfaceNoise, type LocalLight } from '../../render/api.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
 import { frame } from '../../render/uniforms.ts';
-import { bowl, east, west, yaw } from '../../../../content/missions/04-new-year/places.ts';
+import { bowl, east, local, west, yaw } from '../../../../content/missions/04-new-year/places.ts';
+import { RISE } from '../../../../content/missions/04-new-year/camp.ts';
 import type { Frame } from '../score.ts';
 import { Beam } from './air.ts';
 
@@ -12,6 +13,32 @@ const { uv, vec2, vec3, float, smoothstep, attribute, positionWorld, cameraViewM
 const LAMP = [54.7, 43.2, 3.7] as const, AIM = [59.6, 22, 0.2] as const, TORCH = [55.75, 21.2] as const;
 /** Water that has come down through the stand. It lies where the light can find it. */
 const WET: [x: number, z: number, long: number, wide: number, turn: number][] = [[58.6, 38.6, 3.6, 1.5, 0.3], [57.4, 34.2, 2.6, 1.7, 1.1], [59.3, 30.6, 3.2, 1.2, -0.2], [57.2, 27.4, 2.2, 1.4, 0.7], [58.9, 23.6, 3, 1.5, 0.1], [57.6, 19.6, 2.4, 1.3, -0.6], [56.1, 41.2, 2.2, 1.6, 0.4], [58.4, 43.6, 2.6, 1.6, 0.9]];
+
+/** From the turn round the end of the tunnel's wall (x 58) to the boards, on the south side of its free middle, at a walk. Position, heading and how far he has come. */
+const LEAD: [x: number, z: number][] = [[59.5, 43.2], [59, 44.6], [57.4, 45.6], [44, 45.6], [43.6, 45.1]];
+/** The floor of the tunnel climbs towards its inner end. */
+function rises(x: number): number {
+  const i = RISE.findIndex(([at]) => at >= x);
+  if (i < 0) return RISE.at(-1)![1] / 100;
+  if (i === 0) return RISE[0][1] / 100;
+  const [a, b] = [RISE[i - 1], RISE[i]];
+  return (a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0])) / 100;
+}
+function ahead(age: number): [at: [number, number], heading: number, gone: number] {
+  const legs = LEAD.slice(1).map((b, i) => Math.hypot(b[0] - LEAD[i][0], b[1] - LEAD[i][1])), all = legs.reduce((a, b) => a + b);
+  if (!(age > 0) || age === Infinity) return [LEAD[0], west + 0.15, 0];
+  let left = Math.min(all, Math.max(0, age - 0.8) * 1.7);
+  const gone = left / all;
+  for (let i = 0; i < legs.length; i++) {
+    const [a, b] = [LEAD[i], LEAD[i + 1]];
+    if (left <= legs[i] || i === legs.length - 1) {
+      const u = left / legs[i], p = bowl(a[0], a[1]), q = bowl(b[0], b[1]);
+      return [[a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u], gone >= 1 ? west : Math.atan2(p[0] - q[0], p[2] - q[2]), gone];
+    }
+    left -= legs[i];
+  }
+  return [LEAD[0], west, 0];
+}
 
 /** The people and things on the way from the cells to the tunnel. Called from the end of `under`. */
 export function concourse(f: Frame) {
@@ -26,14 +53,39 @@ export function concourse(f: Frame) {
   // Nobody is left in there once they are on the road, and it would only call people back in.
   if (f.is('The road', 'complete')) return;
   f.put('way/flame', 'torchFire', bowl(TORCH[0], TORCH[1], 2.28), { size: 1 });
-  f.light('way/glow', bowl(TORCH[0] + 0.1, TORCH[1], 2.45), 210 * (0.86 + 0.09 * Math.sin(f.t * 11.3) + 0.05 * Math.sin(f.t * 23.7)), 9, 0xff8f3c);
+  // As the escort reaches his post, let the cold spill at the turn
+  // overtake his torch. Leave it behind once the last walker turns west.
+  const age = f.age('gate/opens');
+  const lead = f.is('Below') && !f.has('stadium/dark') && f.s.players.some(p => p.health > 0 && local(p.position)[0] > 54)
+    ? Math.min(1, Math.max(0, (age - 10) / 3)) : 0;
+  f.light('way/turn', bowl(56.8, 43.5, 2.9), 490 * lead, 11, 0xdbe6f5);
+  f.light('way/glow', bowl(TORCH[0] + 0.1, TORCH[1], 2.45), (210 - 155 * lead) * (0.86 + 0.09 * Math.sin(f.t * 11.3) + 0.05 * Math.sin(f.t * 23.7)), 9, 0xff8f3c);
   if (!calm) return;
-  f.actor('way/guard0', 'soldier', bowl(55.1, 20.2, 0.2), 'wait', yaw + Math.PI * 0.92);
-  f.actor('way/guard1', 'soldier', bowl(54.75, 22.4, 0.2), 'wait', yaw + 0.25);
+  // Five seconds after the bars open the escort calls through the
+  // doorway. Walk to its sightline, send the queue south and walk back
+  // to the torch. Stay against the west wall, clear of the lane.
+  const walk = (t: number) => {
+    const u = Math.min(4, Math.max(0, t));
+    // Spread the first and last step over a quarter second.
+    return (u < 0.25 ? 2 * u * u : u > 3.75 ? 3.75 - 2 * (4 - u) ** 2 : u - 0.125) / 3.75;
+  };
+  const out = walk(age - 0.65), back = walk(age - 9);
+  const turn = (start: number) => Math.min(1, Math.max(0, (age - start) / 0.7));
+  const facing = yaw + Math.PI * (0.92 * (1 - turn(0)) - 0.5 * turn(4.35) - 0.5 * turn(6.7) + 0.035 * turn(13) - 0.115 * turn(17));
+  const moving = (out > 0 && out < 1) || (back > 0 && back < 1);
+  const pose = moving ? 'walk' : (age >= 7.25 && age <= 9) || (age >= 13.7 && age < 17) ? 'point' : age >= 4.9 && age < 6.7 ? 'beckon' : 'wait';
+  f.actor('way/guard0', 'soldier', bowl(55.1, 20.2 - 6.2 * (out - back), 0.2), pose, facing, { ground: true });
+  // The second sentry waits at the turn. Once somebody comes up to him he
+  // goes ahead with his lantern, west to the boards, and stays there.
+  const send = lead > 0 && age % 8 < 3;
+  const [at, heading, gone] = ahead(f.age('way/leads'));
+  const there = gone >= 1;
+  f.actor('way/guard1', 'soldier', bowl(at[0], at[1], 0.2), gone > 0 && !there ? 'walk' : there ? (f.active('mouth') ? 'beckon' : f.t % 6 < 3.5 ? 'point' : 'wait') : send ? 'point' : 'wait',
+    there && f.active('mouth') ? east : heading, { ground: true });
+  f.lamp('way/lantern', bowl(at[0], at[1] - 0.38, 0.75 + rises(at[0])), true, 90);
   f.actor('way/sleeper', 'sleeper', bowl(54.9, 29, 0.24), 'sit', east);
   f.actor('way/held0', 'held5', bowl(54.6, 35.4, 0.2), 'sit', east + 0.3);
   f.actor('way/held1', 'held2', bowl(54.5, 36.7, 0.2), 'hide', east - 0.2);
-  void west;
 }
 
 /** What has to exist before the mission starts: the one lamp, the air in front of it, and the wet floor. */

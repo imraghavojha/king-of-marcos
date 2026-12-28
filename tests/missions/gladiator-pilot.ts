@@ -192,6 +192,8 @@ export function gladiator(name_: Habit, seed: number, w: World) {
       alarm = mounted && closing > 5 && d < 20 ? alarm + 1 : 0;
       was = [v.x[him], v.z[him]];
       if (alarm > 10) { f.yaw = Math.atan2(dx, dz); f.moveY = 0; f.moveX = seed % 2 ? 1 : -1; f.buttons = d < 5 ? B.sprint | (s.tick % 20 === 0 ? B.jump : 0) : B.sprint; }
+      // On foot he has a line as well, and shouts before it.
+      else if (habit === 'duellist' && !mounted && d < 14 && s.told?.some((q) => q.id === 'champion/rush' && s.tick - q.at > 20 && s.tick - q.at < 62)) { f.yaw = Math.atan2(dx, dz); f.moveY = 0; f.moveX = seed % 2 ? 1 : -1; f.buttons = B.sprint; }
       else if (habit === 'duellist' && !mounted && d < 6) {
         const down = v.anim[him] === ANIMS.indexOf('knockdown') || v.anim[him] === ANIMS.indexOf('getUp'), open = v.anim[him] === ANIMS.indexOf('brace');
         f.yaw = Math.atan2(dx, dz); f.pitch = 0; f.moveX = 0;

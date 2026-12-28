@@ -47,7 +47,7 @@ export class Aside {
     this.asked.push({ mesh, low, high, long, share: 0, ...hit });
   }
   settle(dt: number) {
-    let any = this.men.length > 0; for (const a of this.asked) { a.share = this.gone.ask(a.mesh, a.far, dt, a.hides); any ||= a.share > 0; } if (!any) { if (this.own.size) for (const a of this.asked) this.back(a.mesh); return; }
+    let any = this.men.length > 0; for (const a of this.asked) { a.share = this.gone.ask(a.mesh, a.far, dt); any ||= a.share > 0; } if (!any) { if (this.own.size) for (const a of this.asked) this.back(a.mesh); return; }
     // The largest first: the flame goes with the candle, and the candle with the table.
     this.asked.sort((a, b) => b.long - a.long); const going: Asked[] = [];
     for (const a of this.asked) { for (const b of going) if (b.share > a.share && belongs(a, b)) a.share = b.share; for (const m of this.men) if (m.veil > a.share && holds(m.position, a)) a.share = m.veil; if (a.share) { going.push(a); this.wear(a.mesh, a.share); } else if (this.own.size) this.back(a.mesh, false); }

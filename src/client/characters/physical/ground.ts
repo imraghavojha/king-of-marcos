@@ -10,6 +10,8 @@ export interface Ground {
   /** Whose turn it is: Body.who. */ who?: number;
   /** Height of the floor at a place, not higher than `max`. */
   floor(x: number, z: number, max: number): number;
+  /** The solid floor without other bodies, for a long dropped weapon. */
+  bare?: Pick<Ground, 'floor'>;
   /** 1 is asphalt, 0.35 mud, 0.12 ice. */
   grip(x: number, z: number): number;
   /** Speed of the floor under a place, into `out`. False where nothing moves. */

@@ -8,7 +8,7 @@ import { atBreach, big, breach, course, ruins } from './breach.ts';
 import { friends } from './friends.ts';
 import { hill } from './hill.ts';
 import { king, morning, release, wayUp } from './king.ts';
-import { mark, since } from '../06-home-court/host.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
 import { ladderProps } from './ladders.ts';
 import { lines, voices } from './lines.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
@@ -49,6 +49,8 @@ export function firstDay(state: Campaign = {}): FirstDay {
   const siege = alive('siege', wall, quad, (c) => friends(c, freed), (c) => { if ((c.id === 'wall' && c.counters.lamps !== undefined) || c.big === 'hold') fray(c, freed); if (c.id === 'breach') breach(c, freed); else if (c.id === 'quad') ruins(c); }, life);
   return {
     id: '16-first-day', supplies: 'army', voices,
+    // Horses keep out of walls and columns with head and croup, and never squeeze through. See horse.ts.
+    firmHorses: true,
     // Whatever the host on the hill hears, it stays as it is.
     unmoved: ['hill'],
     // The stage reads what earlier missions decided from here, on entry and after a restart.
@@ -77,13 +79,13 @@ export function firstDay(state: Campaign = {}): FirstDay {
       { ladder: 'household', state: 'disable' },
       ...ranks(files, 'hill', 1250, inAisle),
       // Four blocks behind the towers. Only seen when something burns.
-      ...ranks(mass, 'mass', 220, inStakes).map((a, i): Action => ('spawn' in a ? { spawn: { ...a.spawn, group: 'mass' + (i % 4), pose: 'guard', yaw: WEST } } : a)),
+      ...ranks(mass, 'mass', 220, inStakes).map((a, i): Action => ('spawn' in a ? { spawn: { ...a.spawn, unit: i % 10 === 3 ? 'longbowman' : a.spawn.unit, group: 'mass' + (i % 4), pose: 'guard', yaw: WEST } } : a)),
       { reward: 'ammo', at: 'soup' },
       { reward: 'heal', at: [-350, -3.7, 46] },
       { reward: 'grenadeLauncher', at: [-341.6, -3.7, 41.4] },
       ...lifeSetup,
       // They wait behind the stakes in the dark until the signal to roll.
-      ...towerWays.map((way, k): Action => ({ spawn: { unit: 'siegeTower', at: way[0], group: 'tower' + k, contingent: 'guild', passive: true, pose: 'guard', fixed: true } })),
+      ...towerWays.map((way, k): Action => ({ spawn: { unit: 'siegeTower', at: way[0], yaw: Math.atan2(way[0][0] - way[1][0], way[0][2] - way[1][2]), group: 'tower' + k, contingent: 'guild', passive: true, pose: 'guard', fixed: true } })),
     ],
     props: [
       { id: 'basket', at: reach('basket'), via: 'use', radius: 2.4, actions: [] },
@@ -113,7 +115,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
       {
         // One way, three minutes. Nobody can walk round it: `quad` only begins behind it.
         id: 'breach',
-        goal: 'Up on the wall',
+        goal: 'Climb the wall',
         region: ['west', 'field'],
         enter: 'done',
         beacon: atBreach,
@@ -126,7 +128,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
       },
       {
         id: 'quad',
-        goal: 'Their signal fire',
+        goal: 'Reach their signal fire',
         enter: 'done',
         // Not our own camp: nobody may be put there any more.
         region: ['low', 'north', 'south', 'field'],
@@ -161,17 +163,22 @@ export function firstDay(state: Campaign = {}): FirstDay {
           siege,
           alive('night', keepers, (c) => hour(c, 6.75, 0.006)),
           { id: 'where', when: (c) => c.elapsed > 6, actions: [lines.fire] },
-          { id: 'engine', gap: 4, when: (c) => !!c.near('engine', 26), actions: [lines.engine] },
-          { id: 'round', gap: 4, when: (c) => c.elapsed > 70 && !c.near('engine', 26) && !c.near('stockade', 14), actions: [lines.round] },
+          { id: 'engine', gap: 4, when: (c) => c.counters['again/engine'] === undefined && !!c.near('engine', 26), actions: [lines.engine] },
+          { id: 'round', gap: 4, when: (c) => c.counters['again/round'] === undefined && c.elapsed > 70 && !c.near('engine', 26) && !c.near('stockade', 14), actions: [lines.round] },
         ],
-        // Each of them once more at most: in one game it was seven times. Whoever stands at the gate has been told what is there.
-        nudge: (c) => (c.near('stockade', 14) ? undefined : c.near('engine', 40) ? (mark(c, 'again/engine') ? [lines.engine] : undefined) : mark(c, 'again/round') ? [lines.round] : undefined),
+        // A pause can bring either call forward. Whichever came first
+        // owns that line, including across a checkpoint.
+        nudge: (c) => {
+          if (c.near('stockade', 14)) return;
+          const beat = c.near('engine', 40) ? 'engine' : 'round';
+          if (!host(c).s.acts.beats['quad/' + beat] && mark(c, 'again/' + beat)) return [lines[beat]];
+        },
         settle: [cue('stockade/falls')],
         done: openQuad,
       },
       {
         id: 'hill',
-        goal: 'Old Main',
+        goal: 'Reach Old Main',
         region: ['slope', 'hill'],
         beacon: 'westDoor',
         quiet: true,
@@ -188,7 +195,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
       },
       {
         id: 'king',
-        goal: 'The king',
+        goal: 'Go to the king',
         region: ['main', 'ridge', 'hill'],
         beacon: wayUp,
         quiet: true,

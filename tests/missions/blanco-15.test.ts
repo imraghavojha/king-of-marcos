@@ -350,3 +350,23 @@ test('whoever loses the fight at the door begins again before the lawn, and the 
     for (const p of g.s.players) assert.ok(p.health > 0 && off(p.position, before) < 14, `${p.position}`);
   }
 });
+
+test('the horses for Blanco wait beside the field at the start of the ride and stay when officers begins', () => {
+  const g = new Game({ seed: 3, mission: '15-open-gym', players: CREW.map((character, id) => ({ id, name: '', character })) }, level());
+  const mounts = () => g.s.vehicles.filter(h => h.tag?.startsWith('hall/horse/'));
+  g.runtime.act({ goto: 'ride' });
+  g.tick(); g.tick();
+  const waiting = mounts().map(h => ({ id: h.id, at: [...h.position] as Vec3 }));
+  assert.equal(waiting.length, 4);
+  for (const { at } of waiting) {
+    assert.ok(g.s.players.every(p => off(p.position, at) > 60));
+    assert.ok(off(at, [-1258, 21.8, -8]) < 24);
+    assert.equal(waiting.filter(h => off(at, h.at) < 2.5).length, 1);
+  }
+  g.runtime.act({ goto: 'officers' });
+  for (const p of g.s.players) p.position = [-1258 + 2 * p.id, 21.8, -8];
+  for (let t = 0; t < 40; t++) g.tick();
+  assert.equal(g.s.objective?.id, 'officers');
+  assert.deepEqual(mounts().map(h => h.id), waiting.map(h => h.id));
+  for (const { id, at } of waiting) assert.ok(off(g.s.vehicles[id].position, at) < 0.2);
+});

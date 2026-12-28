@@ -1,3 +1,5 @@
+import { part } from '../../core/held.ts';
+import { dressedShadow, releaseShadow, type OutfitPart } from './depth.ts';
 import * as THREE from 'three/webgpu';
 import { save } from '../../core/save.ts';
 import { Button, type CharacterId, type PlayerState, type SimEvent, type Vec3 } from '../../../shared/types.ts';
@@ -32,7 +34,7 @@ import { heatOf, heavesOf, type Alarm } from './alarm.ts';
 import { embersOf, type Embers } from './embers.ts';
 import { frame } from '../../render/uniforms.ts';
 import { render } from '../../render/api.ts';
-import { Gone, hides, HOLDS, linked, parts } from '../../core/near.ts';
+import { Gone, linked, Self, skin } from '../../core/near.ts';
 import { coming, fading, lineLost } from '../../core/absent.ts';
 import type { NetTransport } from '../../core/transport.ts';
 import { B } from './data.ts';
@@ -75,6 +77,7 @@ export class Body {
   exhales(dt: number, out: THREE.Vector3): boolean { void dt; const blows = this.mien.out > 0.25, first = blows && !this.blew; this.blew = blows; if (!first) return false; const p = this.animator.pose; out.set(p.p[15], p.p[16], p.p[17]).add(eye.set(0, -0.025, -0.125).applyQuaternion(turn.set(p.q[20], p.q[21], p.q[22], p.q[23]))).applyMatrix4(this.group.matrixWorld); return true; }
   readonly group = new THREE.Group(); readonly mount = new THREE.Object3D(); readonly animator: Animator;
   readonly shown: Shown & { /** -1 breathed in, 1 breathed out. */ breath?: number }; readonly character: CharacterId;
+  private depth?: ReturnType<typeof dressedShadow>;
   private skeleton = new DirectSkeleton(); private meshes: THREE.SkinnedMesh[] = []; private shapes: THREE.BufferGeometry[][] = []; private level = -1; private materials: PersonMaterials; private rig: Rig;
   private gun: THREE.Object3D | undefined; private search = 0; private gunMotion: GunMotion = { position: new Float32Array(3), quaternion: Float32Array.of(0, 0, 0, 1) };
   /** Pack, straps, hood, hem and holster: late, because they have weight. */
@@ -102,13 +105,16 @@ export class Body {
   look: Look = 'street';
   inClass = false;
   /** What he has put on over his own clothes: a Brother's coat, a life jacket, a costume. */
-  readonly worn = new Worn();
+  readonly worn = new Worn(); foreseen = 0;
   private readonly unpack = new Unpack();
+  /** What this mission may put on him is built while the title is up. */
+  foresee(pieces: readonly Piece[], person: Person) { for (const piece of pieces) { const mesh = this.worn.foresee(piece, this.skeleton, this.materials.cloth, person); if (mesh) render.prepare(mesh); } }
   wear(piece: Piece | null, person: Person, ctx: ClientContext) { this.worn.take(piece); this.dress(person, this.look, ctx); }
   /** Puts clothes on: takes the old body off the stage and builds the new one on the same bones. */
   dress(person: Person, look: Look, ctx: ClientContext) {
     this.look = look; for (const mesh of this.meshes) this.group.remove(mesh); for (const levels of this.shapes) for (const g of levels) g.dispose(); this.meshes = []; this.shapes = []; this.level = -1;
     const level = look === 'home' || this.inClass ? 0 : gearLevel(ctx); this.strapped = level >= GEAR.pack && !this.worn.hides('pack') ? 1 : 0; const groups = person.groups.map((name, i) => [name, i] as const).filter(([name]) => name !== 'under' && (GEAR[name] ?? 0) <= level && !this.worn.hides(name)).map(([, i]) => i);
+    const parts: OutfitPart[] = [];
     for (const kind of person.kinds) {
       const levels = [0, 1, 2, 3].map((l) => {
         const parts = groups.map((g) => (person.groups[g] === 'body' ? this.worn.trim(kind, kind.levels[g][l]) : kind.levels[g][l])), index = new Uint32Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { index.set(p, at); at += p.length; }
@@ -119,8 +125,13 @@ export class Body {
       const mesh = new THREE.SkinnedMesh(first, this.materials[kind.name]); mesh.bindMode = THREE.DetachedBindMode; mesh.bind(this.skeleton, new THREE.Matrix4()); mesh.boundingSphere = first.boundingSphere!.clone();
       mesh.updateMorphTargets(); const count = kind.geometry.morphAttributes.position?.length ?? 0; if (count) mesh.morphTargetInfluences = kind.name === 'cloth' ? this.folds : this.face;
       mesh.castShadow = kind.name !== 'glass' && kind.name !== 'brow'; mesh.receiveShadow = true; mesh.name = `player ${kind.name}`; if (kind.name === 'glass') mesh.renderOrder = 10; this.meshes.push(mesh); this.shapes.push(levels); this.group.add(mesh);
+      if (mesh.castShadow) parts.push({ mesh, shape: levels[2], hair: kind.name === 'hair', soles: look === 'home' && kind.name === 'limb' ? levels[0].index : null });
     }
-    this.worn.put(this.group, this.skeleton, this.materials.cloth, person);
+    const outfit = this.worn.put(this.group, this.skeleton, this.materials.cloth, person);
+    if (outfit) parts.push(outfit);
+    releaseShadow(this.depth);
+    this.depth = isLean(ctx) ? undefined : dressedShadow(parts, this.skeleton);
+    if (this.depth) this.group.add(this.depth);
     const m = this.materials.state, night = look === 'home' ? 1 : 0; m.tired.value = night ? 0.95 : 0.25; m.stubble.value = night ? 1 : 0.8; if (night) this.mud = 0; this.animator.tired = night; this.mien.stern = (person.mood ?? 1) >= 2;
   }
   /** Says a line with his lips. The sound comes from elsewhere. */
@@ -288,6 +299,8 @@ export class Body {
     const away = ctx.camera.getWorldPosition(eye).distanceTo(direction.set(s.position[0], s.position[1] + 1.3, s.position[2])), own = ctx.local?.state === p; m.fade.value = 1 - this.leaves(dt, ctx, own, filmed, away, eye.distanceTo(direction.set(a.pose.p[15], a.pose.p[16] + 0.06, a.pose.p[17]).applyQuaternion(this.group.quaternion).add(this.group.position)));
     // A friend who goes because he stands before the lens takes his gun with him.
     if (!own) this.mount.visible = m.fade.value >= 0.5;
+    // And so does he himself, or it would hang before the lens alone. At his shoulder, aiming, it stays.
+    else { const stowed = m.fade.value < 0.5 && !p.aiming && !filmed; if (stowed !== this.stowed) this.mount.visible = !(this.stowed = stowed); }
     const seen = away * Math.tan((ctx.camera.fov * Math.PI) / 360) / 0.577, r = REACH[ctx.tier], base = ctx.tier === 'low' ? 1 : 0;
     // The body this player looks at all game has one level and keeps it. Others change a little later than they came, or they would flicker at the border.
     let level = 0; while (level < 3 && seen >= r[level] * (this.level > level ? 0.88 : 1)) level++; if (own || (seen < 7 && ctx.tier === 'high')) level = base;
@@ -302,7 +315,7 @@ export class Body {
     const d = (me.down ??= { hips: [0, 1, 0], head: [0, 1.6, 0], falls: false }), c = Math.cos(a.yaw), s = Math.sin(a.yaw), { p } = a.pose; d.falls = this.flesh.falls; d.floor = a.floor; this.group.updateMatrix(); outline(a.pose, this.group.matrix, this.shown.position, (d.outer ??= []));
     for (const [to, b] of [[d.hips, B.pelvis * 3], [d.head, B.head * 3]] as const) { to[0] = p[b] * c + p[b + 2] * s; to[1] = p[b + 1]; to[2] = p[b + 2] * c - p[b] * s; }
   }
-  private readonly gone = new Gone<string>();
+  private readonly gone = new Gone<string>(); private readonly self = new Self(); private stowed = false;
   /** His line is gone, or he is. 1 there, 0 gone. Nobody lies about frozen meanwhile. True: that is all. */
   private goes = 1;
   private gripped = 0; private keeps = false;
@@ -325,13 +338,13 @@ export class Body {
   returns() { this.group.visible = true; this.fresh(); }
   /** Nothing of what he did before goes on. */
   fresh() { this.boarding.reset(); this.animator.reset(); this.flesh.rest(); this.hang.reset(); this.mien.reset(); this.hush(); }
-  /** 0 there, 1 gone, and 0.15 s between them: the player himself when the lens is inside him, a friend who stands right before it or hides the player. Not in a film. */
+  /** 0 there, 1 gone, and 0.15 s between them: the player himself when the lens is inside him, a friend while the lens touches him. Not in a film. */
   private leaves(dt: number, ctx: ClientContext, own: boolean, filmed: boolean, chest: number, head: number): number {
-    if (filmed || ctx.film?.active || !ctx.local) { this.gone.clear(); return 0; } const s = this.shown, me = ctx.local, lens = ctx.camera.position;
-    if (own) return this.gone.ask('me', inside(chest, head) ? 0 : 9, dt); if (s.state.vehicle !== null || me.state.vehicle !== null || me.state.stance === 'downed') return this.gone.ask('friend', 9, dt);
+    if (filmed || ctx.film?.active || !ctx.local) { this.gone.clear(); this.self.clear(); return 0; } const s = this.shown, me = ctx.local, lens = ctx.camera.position;
+    if (own) return this.self.ask(chest, head, skin([lens.x, lens.y, lens.z], s.position, me.down?.outer), me.state.aiming, dt); if (s.state.vehicle !== null || me.state.vehicle !== null || me.state.stance === 'downed') return this.gone.ask('friend', 9, dt);
     if (linked(s.state, me.state)) return this.gone.ask('friend', inside(chest, head) ? 0 : 9, dt);
     const tall = s.state.stance === 'crouch' ? 1.25 : s.state.stance === 'downed' ? 0.6 : 1.85, up = Math.max(lens.y - s.position[1] - tall, s.position[1] - lens.y, 0), far = Math.hypot(Math.max(0, Math.hypot(lens.x - s.position[0], lens.z - s.position[2]) - 0.26), up);
-    return this.gone.ask('friend', far, dt, parts(me).some((part) => hides([lens.x, lens.y, lens.z], part, s.position, tall, me.down?.falls ? 0.4 : 0.26)), HOLDS);
+    return this.gone.ask('friend', this.gone.soon('friend', far, dt), dt);
   }
   /** Dirt comes from the ground he slides, dives, crawls and is dragged over, faster where it is wet, and goes in water and rain. */
   private mud = 0;
@@ -435,7 +448,8 @@ export class Body {
     ctx.scene.remove(this.group, this.mount);
     this.flesh.rest();
     this.held.dispose(this.group);
-    this.worn.dispose(this.group);
+    this.worn.leave(this.group);
+    releaseShadow(this.depth);
     for (const levels of this.shapes) for (const geometry of levels) geometry.dispose();
     this.skeleton.dispose();
     // Textures belong to the cached person and the shared wardrobe.
@@ -446,8 +460,8 @@ export class Body {
 
 export function create(): ClientModule & { bodies: Map<number, Body> } {
   const people = new Map<string, Promise<Person>>(), closet = new Map<string, Person>(), waiting = new Set<number>(), seen = new Set<number>(); const breath = new Breath(), outfits = new Outfits(), heads: Vec3[] = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]; let look = 0, danger = 99; let shared: Shared, rig: Rig, ready = false;
-  const person = (ctx: ClientContext, id: CharacterId, look: Look = wardrobe.look) => { const key = `${id} ${look}`; let p = people.get(key); if (!p) people.set(key, p = loadPerson(ctx.assets, id, look).catch((error) => { console.error(error); return loadPerson(ctx.assets, look === 'home' ? id : 'raghav'); }).then((who) => { closet.set(key, who); return who; })); return p; };
-  const want = async (ctx: ClientContext, p: PlayerState) => { waiting.add(p.id); try { const look = wardrobe.look, who = await person(ctx, p.character, look); const body = new Body(p.id, p, who, shared, rig, ctx); body.look = look; bodies.set(p.id, body); waiting.delete(p.id); } catch (error) { console.error(error); } };
+  const person = (ctx: ClientContext, id: CharacterId, look: Look = wardrobe.look) => { const key = `${id} ${look}`; let p = people.get(key); if (!p) people.set(key, p = loadPerson(ctx.assets, id, look).catch((error) => { console.error(error); return loadPerson(ctx.assets, look === 'home' ? id : 'raghav'); }).then((who) => { closet.set(key, who); return who; })); /* Kept, it would stay away for the whole mission. */ p.catch(() => setTimeout(() => people.delete(key), 3000)); return p; };
+  const want = async (ctx: ClientContext, p: PlayerState) => { waiting.add(p.id); try { const look = wardrobe.look, who = await person(ctx, p.character, look); const body = new Body(p.id, p, who, shared, rig, ctx); body.look = look; bodies.set(p.id, body); waiting.delete(p.id); } catch (error) { console.error(error); /* Nobody stays invisible because one file did not come. */ setTimeout(() => waiting.delete(p.id), 4000); } };
   const resting = new Resting();
   return {
     name: 'players', bodies,
@@ -457,16 +471,16 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
       wardrobe.wear(ctx.level?.mission.id === '01-quiet-hours' ? 'home' : 'street', true); // mission 1 as he got up, also after a skipped scene or a checkpoint
       try { shared = await loadShared(ctx.assets, ctx.tier === 'low'); rig = new Rig(shared.motion, shared.grips); const me = ctx.snapshot?.players[0]?.character ?? save.character; await person(ctx, me); if (ctx.level?.mission.id === '01-quiet-hours') void person(ctx, me, wardrobe.look === 'home' ? 'street' : 'home'); breath.init(ctx); outfits.init(ctx); ready = true; } catch (error) { console.error('Player characters are missing. Run tools/characters/players/build.sh.', error); }
     },
-    events(events) { for (const e of events) for (const body of bodies.values()) body.event(e); },
+    events(events) { for (const e of events) for (const body of bodies.values()) part('player event ' + e.type, () => body.event(e)); },
     update(dt, ctx) {
       const now = ctx.snapshot; if (!ready || !now) return; seen.clear(); outfits.follow(ctx);
       // Every few frames is often enough to know whether anyone dangerous is about.
       if (--look <= 0) { look = 12; danger = 99; const e = now.soldiers, m = now.players[0]; for (let i = 0; i < e.count; i++) { if (e.anim[i] === DEATH || !m) continue; const d = Math.hypot(e.x[i] - m.position[0], e.z[i] - m.position[2]); if (d < danger) danger = d; } }
       // In the last cut they are students again. Keep their clothes and shoes, leave the gear behind.
       const inClass = ctx.level?.mission.id === '16-first-day' && (now.objective?.id === 'class' || (!now.objective && !!now.weaponsLowered));
-      for (const p of now.players) {
+      for (const p of now.players) part('player', () => {
         const mine = ctx.local && p.id === ctx.transport.playerId, body = currentBody(ctx, p) ?? resting.back(ctx, p); seen.add(p.id);
-        if (!body) { if (!waiting.has(p.id)) void want(ctx, p); continue; }
+        if (!body) { if (!waiting.has(p.id)) void want(ctx, p); return; }
         const s = body.shown;
         if (mine) {
           const l = ctx.local!; s.state = l.state; for (let i = 0; i < 3; i++) s.position[i] = l.position[i]; s.zoom = l.zoom; s.shoulder = l.shoulder;
@@ -488,10 +502,11 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
           const clothes = closet.get(`${body.character} ${body.look}`);
           if (clothes) { body.inClass = inClass; body.dress(clothes, body.look, ctx); }
         }
-        if (body.look !== wardrobe.look) { const key = `${body.character} ${wardrobe.look}`, clothes = closet.get(key); if (!clothes) void person(ctx, body.character); else if (wardrobe.hurry || !inView(ctx, body)) body.dress(clothes, wardrobe.look, ctx); }
+        if (body.look !== wardrobe.look) { const key = `${body.character} ${wardrobe.look}`, clothes = closet.get(key); if (!clothes) person(ctx, body.character).catch(() => {}); else if (wardrobe.hurry || !inView(ctx, body)) body.dress(clothes, wardrobe.look, ctx); }
+        if (outfits.arrived.length > body.foreseen) { const own = closet.get(`${body.character} ${body.look}`); if (own) { body.foresee(outfits.arrived, own); body.foreseen = outfits.arrived.length; } }
         const over = outfits.of(p.id); if (over?.name !== (body.worn.what ?? undefined)) { const own = closet.get(`${body.character} ${body.look}`); if (own) body.wear(over, own, ctx); }
         body.update(dt, ctx, bodies); if (!inClass && p.stance !== 'dead' && !p.swimming && !(mine && ctx.film?.holds)) breath.add(dt, body, ctx); // in a close-up his own breath would hide his face
-      }
+      });
       breath.update(dt);
       for (const [id, body] of bodies) if (seen.has(id)) body.stays(dt); else if (body.vanish(dt)) { bodies.delete(id); resting.add(ctx, id, body); }
       resting.leave(ctx);

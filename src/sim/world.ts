@@ -388,12 +388,12 @@ export class World implements MovementWorld {
     const hit = this.boxes.length ? this.ray(x, y + 0.3, z, 0, -1, 0, 0.6) : -1;
     return hit >= 0 ? this.boxes[hit].panel.surface : this.ground?.surfaceAt(x, z, y + 0.4);
   }
-  vehicleTop(x: number, z: number, limit: number) {
+  vehicleTop(x: number, z: number, limit: number, radius = 0) {
     let h = -Infinity;
     if (this.boats)
       for (const v of this.boats) {
         const top = v.position[1] + vehicleHeight[v.kind];
-        if (v.held === undefined && !manned(v) && top <= limit && top > h && withinVehicle(v, x, z, 0)) h = top;
+        if (v.held === undefined && !manned(v) && top <= limit && top > h && withinVehicle(v, x, z, radius)) h = top;
       }
     return h;
   }
@@ -526,9 +526,8 @@ export class World implements MovementWorld {
     }
     return ground;
   }
-  groundHeight(x: number, z: number, maxY = Infinity, sceneryOnly = false) {
-    const terrain = this.ground?.heightAt(x, z, maxY - 0.4) ?? 0,
-      { bounds } = this;
+  groundHeight(x: number, z: number, maxY = Infinity, sceneryOnly = false, sillReach = 0.4) {
+    const { bounds } = this;
     let best = -Infinity,
       interior = -Infinity;
     const list = this.underfoot(x, z);
@@ -556,7 +555,9 @@ export class World implements MovementWorld {
       if (top <= maxY && top > best) best = top;
       if (top <= maxY && (p.kind === 'floor' || p.kind === 'stair')) interior = Math.max(interior, top);
     }
-    let base = interior > -Infinity ? best : this.threshold(x, z, Math.max(terrain, best));
+    // A standing floor or stair replaces the survey. Do not sample the
+    // terrain under every point of a falling body's contact grid indoors.
+    let base = interior > -Infinity ? best : this.threshold(x, z, Math.max(this.ground?.heightAt(x, z, maxY - 0.4) ?? 0, best));
     // At the edge of a landing the centre may briefly be over the
     // lower floor while the leading boot is already on the door sill.
     if (interior > -Infinity && Number.isFinite(maxY) && maxY - base > 0.79) {
@@ -567,16 +568,20 @@ export class World implements MovementWorld {
         const dx = x - p.center[0], dz = z - p.center[2], side = dx * c - dz * s;
         if (side >= hole[0] && side <= hole[2] && Math.abs(dx * s + dz * c) <= p.half[2] + 0.2) base = sill;
       }
-      // A broken window still has a sill. Support a crossing until the
-      // capsule clears the wall. Unlike a doorway, there is no ramp up to it.
-      if (maxY - base <= 1.65) for (const i of list) {
-        const { panel: p, c, s } = this.boxes[i], hole = p.opening;
-        if (!hole || p.kind !== 'wall' || hole[1] + p.half[1] < 0.35 || hole[3] - hole[1] < 1.75) continue;
-        const sill = p.center[1] + hole[1];
-        if (sill <= base || sill > maxY || maxY - sill > 0.45 || !this.standing(i)) continue;
-        const dx = x - p.center[0], dz = z - p.center[2], side = dx * c - dz * s;
-        if (side >= hole[0] + 0.3 && side <= hole[2] - 0.3 && Math.abs(dx * s + dz * c) <= p.half[2] + 0.4) base = sill;
-      }
+    }
+    // A broken window still has a sill. Support a crossing until the
+    // capsule clears the wall. Unlike a doorway, there is no ramp up to it.
+    // It carries him however deep it is outside and wherever the floor ends: he used to come down inside the wall of an upper floor.
+    if (Number.isFinite(maxY)) for (const i of list) {
+      const { panel: p, c, s } = this.boxes[i], hole = p.opening;
+      if (!hole || p.kind !== 'wall' || hole[3] - hole[1] < 1.75) continue;
+      const sill = p.center[1] + hole[1];
+      if (sill <= base || sill > maxY || maxY - sill > 0.45 || !this.standing(i)) continue;
+      const dx = x - p.center[0], dz = z - p.center[2], side = dx * c - dz * s;
+      // Feet can straddle this edge. A point probe for penetration
+      // needs the actual face, without the support past its edge.
+      // A low one is a step up and down again, as thick as its wall.
+      if (side >= hole[0] + 0.3 && side <= hole[2] - 0.3 && Math.abs(dx * s + dz * c) <= p.half[2] + (hole[1] + p.half[1] < 0.35 ? Math.min(0.05, sillReach) : sillReach)) base = sill;
     }
     if (this.course && !sceneryOnly) base = Math.max(base, this.course.top(x, z, maxY));
     return this.lot && !sceneryOnly ? Math.max(base, this.lot.top(x, z, maxY, 0.31)) : base;
@@ -671,7 +676,8 @@ export class World implements MovementWorld {
         p.opening &&
         side - r >= p.opening[0] &&
         side + r <= p.opening[2] &&
-        y - p.center[1] >= p.opening[1] - 0.04 &&
+        // Over a low sill he steps, as over anything else of that height. Beside it he stood fast in the wall.
+        y - p.center[1] >= p.opening[1] - (p.opening[1] + p.half[1] < 0.35 ? 0.39 : 0.04) &&
         y + h - p.center[1] <= p.opening[3]
       )
         continue;

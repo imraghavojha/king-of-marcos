@@ -1,3 +1,6 @@
+import { rainSheet } from './rain-glass.ts';
+import { propPose } from './prop-pose.ts';
+import { part } from '../core/held.ts';
 import { PropShadows } from './prop-shadows.ts';
 import { supperFrame } from '../core/supper.ts';
 import * as T from 'three/webgpu';
@@ -34,6 +37,7 @@ import { around } from './folk/mind.ts';
 import { Siege } from './siege/index.ts';
 import { Stand } from './stand.ts';
 import { HostLamps } from './host-lamps.ts';
+import { LooseHorses } from './missions/11-horses.ts';
 import { Herd } from './herd.ts';
 import { material } from './bowl/kit.ts';
 import { rough } from './missions/toll-kit.ts';
@@ -72,6 +76,7 @@ const seen = (ctx: ClientContext): Sees => ([x, y, z]) => {
 };
 interface Item {
   signature: string;
+  rigid?: boolean;
   seen: number;
   offset?: number;
   object?: T.Object3D;
@@ -91,6 +96,7 @@ function make(n: Note, signature: string): Item {
   if (n.model === 'foamRing') return { signature, seen: 0, object: foamRing(1.9, 1.7) };
   if (n.model === 'dayShaft') return { signature, seen: 0, object: dayShaft() };
   if (n.model === 'roofMap' || n.model === 'lidMap') return { signature, seen: 0, object: roofMap(n.model === 'lidMap') };
+  if (n.model === 'rainGlass' || n.model === 'rainEdge' || n.model === 'rainSill') return { signature, seen: 0, object: rainSheet(n.model) };
   if (n.model === 'wetWalls') return { signature, seen: 0, object: wetWalls() };
   if (n.model === 'torchFire' || n.model === 'flame' || n.model === 'steam' || n.model === 'fume' || n.model === 'spume' || n.model === 'silt') return { signature, seen: 0, object: sprite(n.model) };
   if (isThing(n.model)) return { signature, seen: 0, object: build(n.model) };
@@ -108,11 +114,11 @@ function make(n: Note, signature: string): Item {
     return { signature, seen: 0, actor, offset: (seed % 19) * 0.23, object: actor.mesh };
   }
   const real = small.build(n.model, n.key);
-  if (real) return { signature, seen: 0, object: real };
+  if (real) return { signature, seen: 0, object: real, rigid: true };
   const object =
     n.model === 'ladder' ? piece(signature, (p) => ladder(p, n.height!)) : piece(n.model, catalogue[n.model as keyof typeof catalogue]);
   if (rough.has(n.model)) object.material = weave ??= material();
-  return { signature, seen: 0, object };
+  return { signature, seen: 0, object, rigid: true };
 }
 
 /** `film` starts a scene by name, for tests and recordings. */
@@ -139,6 +145,14 @@ export function create(): ClientModule & { film(id: string): void } {
     walks = new Walks();
   let lamps: HostLamps | null = null;
   let horses: Herd | null = null;
+  const loose = new LooseHorses(), shown = new Set<number>();
+  function resetLoose(ctx?: ClientContext) {
+    loose.reset();
+    if (ctx) {
+      for (const id of shown) stageHorse(ctx, 400 + id, null);
+      shown.clear();
+    }
+  }
   let libraryBanner: import('./missions/12-banner.ts').LibraryBanner | undefined;
   let morning: Morning | null = null,
     signals: string[] = [],
@@ -170,6 +184,7 @@ export function create(): ClientModule & { film(id: string): void } {
     army = false;
   function reset(broken: Record<number, number[]> = {}, ctx?: ClientContext) {
     company.reset(ctx);
+    resetLoose(ctx);
     stand.reset();
     siege.reset();
     timeline.reset();
@@ -266,6 +281,15 @@ export function create(): ClientModule & { film(id: string): void } {
     const obj = item.object;
     if (!obj) return;
     if (n.model === 'flag') obj.visible = (x - eye.x) ** 2 + (z - eye.z) ** 2 > 2.4 ** 2 || Math.abs(eye.y - y) > 3.62;
+    if (item.rigid) {
+      if (n.carrier === undefined && !n.ground && !car && !n.clear) {
+        propPose(obj, n);
+        if (obj.userData.shape) small.fit(obj, n.model, Math.hypot(eye.x - x, eye.y - y, eye.z - z));
+        return;
+      }
+      // A carried prop may return to the stage under the same key.
+      obj.matrixAutoUpdate = true;
+    }
     obj.position.set(x, y + (car?.offset ?? 0), z);
     if (n.clear) obj.visible = (x - eye.x) ** 2 + (y - eye.y) ** 2 + (z - eye.z) ** 2 > n.clear ** 2;
     // Survey heights on the open road may sit below the current terrain pack.
@@ -349,6 +373,10 @@ export function create(): ClientModule & { film(id: string): void } {
       }
       const effects = (['torchFire', 'flame', 'steam', 'fume', 'spume', 'silt'] as const).map(sprite);
       const early = withFades(props, effects, !!ctx.level.mission.acts?.some((act) => act.big));
+      // These four shapes come into range together on the way out of
+      // the bowl. Building their curved straps there stalls three frames.
+      if (day === 4) early.push(build('saddleGirth'), build('saddlePeg'), build('workSaddle'), build('workSaddleDark'));
+      if (day === 13) early.push(rainSheet('rainGlass'), rainSheet('rainEdge'), rainSheet('rainSill'));
       if (day === 15 && ctx.tier !== 'low') early.push(poolWake());
       // The wreck is a big thing: made in the moment it sinks, it stops the picture for half a second.
       if (day === 5) early.push(spring(true), spring(false), build('glassWreck'), build('deepBack'), build('knockedTiles'), build('longBack'), foamFront(), foamRing(1.9, 1.7), dayShaft(), wetWalls(), roofMap(false), roofMap(true));
@@ -385,15 +413,15 @@ export function create(): ClientModule & { film(id: string): void } {
     },
     reset,
     events(events, ctx) {
-      film.events(events, ctx);
-      company.events(events);
-      shock.events(events);
-      heaving.events(events, ctx);
-      siege.events(events, ctx);
+      part('scene events', () => film.events(events, ctx));
+      part('company events', () => company.events(events));
+      part('shock events', () => shock.events(events));
+      part('heaving events', () => heaving.events(events, ctx));
+      part('siege events', () => siege.events(events, ctx));
       for (const e of events) {
         if (e.type === 'brought' && e.player === ctx.local?.state.id) brought = true;
         if (e.type === 'mission' && e.id === ctx.level?.mission.id) {
-          if (e.phase === 'restore') { timeline.reset(); torch.reset(); arrivals.reset(); }
+          if (e.phase === 'restore') { resetLoose(ctx); timeline.reset(); torch.reset(); arrivals.reset(); }
           if (e.phase.startsWith('film/')) asked = e.phase.slice(5);
           if (e.phase === 'complete' && ENDS[e.id] && !film.active) film.play(ENDS[e.id], ctx);
           if (e.phase.startsWith('moment/')) signals.push(e.phase.slice(7));
@@ -407,29 +435,29 @@ export function create(): ClientModule & { film(id: string): void } {
         film.play(SCENES[asked], ctx);
         asked = null;
       }
-      film.update(dt, ctx);
-      heaving.update(dt, ctx);
+      if (!part('scene', () => film.update(dt, ctx))) film.stop(ctx);
+      part('heaving', () => heaving.update(dt, ctx));
       const f = timeline.read(ctx.level.mission, ctx.snapshot, pending);
       if (f.m.id === '05-still-water') canopy.update(ctx);
-      venues.prepare(f);
+      part('venues before', () => venues.prepare(f));
       common(f, ctx.previous, ctx.alpha);
       f.weapon = weapon;
       f.holdDoor = holdDoor;
       if (weapon) f.beam = (player, glass) => torch.direction(player, glass, ctx, dt);
       f.low = ctx.tier === 'low';
       f.eye = [ctx.camera.position.x, ctx.camera.position.y, ctx.camera.position.z];
-      score?.(f);
+      part('stage of the mission', () => score?.(f));
       // In a film everybody does what the scene says.
       if (film.active) shock.reset();
-      else shock.apply(f, ctx.level.world);
+      else part('shock', () => shock.apply(f, ctx.level!.world));
       around.struck = shock.eyes;
       film.staged(f);
-      arrivals.apply(f, seen(ctx), [f.eye], ctx.level.world, film.active || f.t - filmed < 0.5 || brought);
+      part('arrivals', () => arrivals.apply(f, seen(ctx), [f.eye!], ctx.level!.world, film.active || f.t - filmed < 0.5 || brought));
       brought = false;
       if (f.m.id === '11-last-mile') trunk(f.cargo?.id, f.cargo?.kind === 'sedan' ? 'trunk' : 'tailgate');
       speaking.update(ctx.snapshot, f.t);
       for (const e of pending)
-        if (e.type === 'line') {
+        if (e.type === 'line') part('line', () => {
           const line = locate(e, f);
           if (line.source === 'soldier' && typeof line.entity === 'number') {
             const pose = soldierPose?.(ctx, line.entity);
@@ -438,33 +466,50 @@ export function create(): ClientModule & { film(id: string): void } {
           publish(line);
           speaking.add(line, f.t);
           if (line.source === 'actor') speech.set(String(line.entity), f.t + line.duration);
-        }
+        });
       if (film.active) filmed = f.t;
-      for (const id of signals) {
+      for (const id of signals) part('moment', () => {
         const moment = MOMENTS[f.m.id]?.[id];
         if (moment) moments.ask(id, moment, f.t);
         heard(id, f, f.t - filmed < 12);
-      }
+      });
       signals.length = 0;
-      moments.update(f, watcher(ctx));
-      lamps?.update(f, ctx);
-      horses?.update(f, ctx, dt);
+      part('moments', () => moments.update(f, watcher(ctx)));
+      part('stage lamps', () => lamps?.update(f, ctx));
+      part('stage horses', () => horses?.update(f, ctx, dt));
       libraryBanner?.update(f);
       if (f.m.id === '02-toll-road') tied.forEach((h, k) => stageHorse(ctx, 200 + k, f.is('line', 'strip') ? { ...h, speed: 0 } : null));
       if (f.m.id === '04-new-year') freed(f, ctx);
-      morning?.update(f, ctx, dt);
+      if (f.m.id === '11-last-mile') {
+        loose.read(f.s, ctx.level.world);
+        for (const id of shown) if (!loose.horses.has(id)) {
+          stageHorse(ctx, 400 + id, null);
+          shown.delete(id);
+        }
+        for (const [id, h] of loose.horses) {
+          const [x, y, z] = h.position, eye = ctx.camera.position;
+          if ((eye.x - x) ** 2 + (eye.z - z) ** 2 > 150 ** 2) {
+            if (shown.delete(id)) stageHorse(ctx, 400 + id, null);
+            continue;
+          }
+          const [a, b, c] = h.previous, t = ctx.alpha;
+          stageHorse(ctx, 400 + id, { ...h, position: [a + (x - a) * t, b + (y - b) * t, c + (z - c) * t] });
+          shown.add(id);
+        }
+      }
+      part('morning', () => morning?.update(f, ctx, dt));
       const calm = quiet(ctx, f);
-      touch.update(dt, ctx, calm);
+      part('touch', () => touch.update(dt, ctx, calm));
       if (morning) {
         gaze.subjects = worth(f);
         gaze.update(dt, ctx, calm, watcher(ctx).clear);
       }
       walks.update(f, dt, WALKS[f.m.id] ?? [], !film.active && ctx.local?.state.vehicle === null && ctx.local.state.stance === 'stand' && !ctx.local.state.aiming);
-      company.update(f, ctx, dt);
-      stand.update(f, ctx, dt);
-      siege.update(f, ctx, dt);
-      venues.receive(pending);
-      venues.update(f, dt);
+      part('company', () => company.update(f, ctx, dt));
+      part('stand', () => stand.update(f, ctx, dt));
+      part('siege', () => siege.update(f, ctx, dt));
+      part('venues events', () => venues.receive(pending));
+      part('venues', () => venues.update(f, dt));
       pending.length = 0;
       serial++;
       making = 0;
@@ -482,9 +527,9 @@ export function create(): ClientModule & { film(id: string): void } {
       aside.settle(dt);
       if (render.sun) for (const n of f.notes) {
         if (!(n.model in catalogue || isThing(n.model) || small.has(n.model))) continue;
-        const mesh = items.get(n.key)?.object;
+        const item = items.get(n.key), mesh = item?.object;
         if (n.carrier !== undefined) shadows.drop(mesh);
-        else if (mesh instanceof T.Mesh && !(mesh instanceof T.SkinnedMesh) && !(mesh instanceof T.InstancedMesh)) shadows.update(mesh, dt);
+        else if (mesh instanceof T.Mesh && !(mesh instanceof T.SkinnedMesh) && !(mesh instanceof T.InstancedMesh)) shadows.update(mesh, dt, item?.rigid && !mesh.matrixAutoUpdate ? mesh.matrix : undefined);
       }
       drawn(f.notes);
       if (f.m.id === '03-dine-in' && ctx.level) supperFrame(ctx.level.world, f.notes);

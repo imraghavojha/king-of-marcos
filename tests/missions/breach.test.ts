@@ -535,6 +535,11 @@ test('the first glimpse over the heap is of men already on their way up', built,
     for (let i = 0; i < v.count; i++) {
       if (a.group[i] !== group || arrived.has(v.id[i])) continue;
       arrived.add(v.id[i]);
+      // A second sight line, from the upper step with the camera high.
+      for (const z of [40, 43, 46]) {
+        const eye = { at: [-324.7, -3.5, z + 0.5] as Vec3, yaw: -Math.PI / 2, pitch: -0.06, fov: 1.1 };
+        if (insight(q.world, eye, { key: String(i), who: 'press', shape: 'man', high: 1.8, yaw: v.yaw[i], at: [v.x[i], v.y[i], v.z[i]], free: {} })) seen.push(v.id[i]);
+      }
       // The man on the steps looks over the heads of those in the yard.
       // In the front rank the last timber used to hide the chest, but not the head.
       for (const x of [-326, -324, -320]) for (const z of [40, 43, 46]) {

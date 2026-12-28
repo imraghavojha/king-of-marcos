@@ -2,10 +2,10 @@ import type { MissionContext, Spawn } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { heroId, setPanels } from '../../../src/shared/city-load.ts';
 import { launch, wound } from '../../../src/sim/combat.ts';
-import { anim } from '../../../src/sim/state.ts';
+import { anim, unit } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, bays, BRIDGES, DARK, FIRES, HILL_FROM, THEIRS, towerLong, towerWays } from './places.ts';
-import { calls, clings, lands, drop, fighting, hush, ladders, most, pane, send, unseen } from './ladders.ts';
+import { areas, bays, BRIDGES, DARK, FIRES, HILL_FROM, THEIRS, towerLong, towerSpeed, towerTurn, towerWays } from './places.ts';
+import { calls, clings, lands, lastLadders, drop, fighting, hush, ladders, most, pane, send, unseen } from './ladders.ts';
 import { lines } from './lines.ts';
 
 // The siege. It runs every tick and reads the world. All memory is in the saved counters, so any moment can be restarted.
@@ -135,6 +135,7 @@ function towers(c: C) {
       mark(c, name + '/down');
       if (a.hp[i] > 0) wound(g, i, a.hp[i], [4, -2, 0], 'crush');
       c.act({ piece: 'wagon' + k, do: 'remove' });
+      c.act({ piece: 'axle' + k, do: 'remove' });
       c.act({ signal: name + '/falls' });
       return;
     }
@@ -142,7 +143,14 @@ function towers(c: C) {
     if (burnt >= 0 && !c.big) for (const j of [0, 1, 2]) burn(c, [v.x[i] + (j - 1) * 1.3, v.y[i] + 2.2 + j * 3.2, v.z[i] + (j % 2) * 1.6 - 0.8], 1.6 + Math.min(1.2, burnt * 0.4));
     const total = long(way);
     let d = (counters[name] ??= total - towerLong[k]);
-    if (burnt < 0 && d < total && c.tick >= (counters[name + '/stops'] ?? 0)) counters[name] = d += 1.35 / 30;
+    const rolling = burnt < 0 && d < total && c.tick >= (counters[name + '/stops'] ?? 0);
+    // The first step below already advances one tick. Hold the same pose through a stop.
+    const course = g.world.course!, axle = course.piece('axle' + k);
+    if (d < total) {
+      if (!course.state.starts[axle]) course.state.starts[axle] = c.tick - 1;
+      if (!rolling) course.state.starts[axle]++;
+    }
+    if (rolling) counters[name] = d += towerSpeed / 30;
     let rest = Math.max(0, d), n = 1;
     while (n < way.length - 1 && rest > flat(way[n - 1], way[n])) rest -= flat(way[n - 1], way[n++]);
     const from = way[n - 1], to = way[n], t = Math.min(1, rest / flat(from, to));
@@ -153,9 +161,11 @@ function towers(c: C) {
     v.y[i] = Math.abs(ground - v.y[i]) < 0.7 ? v.y[i] + Math.max(-0.03, Math.min(0.03, ground - v.y[i])) : ground;
     // It swings round its bends. Two and a half seconds for the sharpest.
     const swing = Math.atan2(from[0] - to[0], from[2] - to[2]) - v.yaw[i];
-    v.yaw[i] = d <= 0 || Math.abs(swing) > 1.2 ? v.yaw[i] + swing : v.yaw[i] + Math.max(-0.008, Math.min(0.008, swing));
+    // The wheels stop together. Pivoting in place swings a corner through the stakes.
+    if (rolling || d <= 0) v.yaw[i] = d <= 0 || Math.abs(swing) > 1.2 ? v.yaw[i] + swing : v.yaw[i] + Math.max(-towerTurn / 30, Math.min(towerTurn / 30, swing));
     if (d < total || burnt >= 0) return;
     if (mark(c, name + '/here')) {
+      c.act({ piece: 'axle' + k, do: 'remove' });
       c.act({ piece: 'wagon' + k, do: 'start' });
       c.act({ signal: name + '/bridge' });
       if (!hush(c) && mark(c, 'said/bridge')) c.act(lines.bridge);
@@ -238,6 +248,22 @@ export function retreat(c: C) {
   for (let i = 0; i < v.count; i++)
     if (a.hp[i] > 0 && v.pose[i] === FLEEING && !a.boss[i] && !up.some((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < out)) c.retire(v.id[i]);
 }
+/** Volleys from the existing archers in the field, aimed at the tops
+ * of the stakes. A shield or a post can catch them before they arrive. */
+function coverWall(c: C) {
+  const elapsed = c.tick - c.counters['breach/lit'];
+  if (!(elapsed > 0) || elapsed % 54 !== 12) return;
+  const g = host(c), a = g.s.army, v = a.view, round = Math.floor(elapsed / 54);
+  let sent = 0;
+  for (let j = 0; j < v.count && sent < 4; j++) {
+    const i = (j + round * 37) % v.count;
+    if (!(a.hp[i] > 0) || v.unit[i] !== unit.longbowman || !a.groups[a.group[i]]?.startsWith('mass') || v.z[i] < 14 || a.stun[i]) continue;
+    const x = -317.2, z = 46.2 + ((sent * 5 + round * 3) % 11) * 0.54;
+    const from: Vec3 = [v.x[i], v.y[i] + 1.46, v.z[i]], t = Math.hypot(x - from[0], z - from[2]) / 34;
+    launch(g, 'arrow', from, [(x - from[0]) / t, (-3 - from[1]) / t + 4.905 * t, (z - from[2]) / t], true, 5, 9.81, undefined, 0, 100, v.id[i]);
+    sent++;
+  }
+}
 /** Act 1, until the wall is decided. In later acts only what has begun goes on. */
 export function wall(c: C) {
   const { counters } = c, mine = c.id === 'wall';
@@ -267,7 +293,10 @@ export function wall(c: C) {
   clings(c);
   lands(c);
   if (!mine) {
-    if (mark(c, 'lad/over')) drop(c);
+    if (c.id === 'breach' && (!c.big || c.big === 'light') && counters['lad/over'] === undefined) {
+      lastLadders(c);
+      if (c.big === 'light') coverWall(c);
+    } else if (mark(c, 'lad/over')) drop(c);
     return;
   }
   if (later(c, 'said/lamps', 'lamps', 1.6)) c.act(lines.lamps);

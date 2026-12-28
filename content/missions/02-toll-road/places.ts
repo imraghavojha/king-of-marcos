@@ -97,8 +97,8 @@ export const areas = {
 
 /** The yard has one open side, and a parapet runs round its roof. Its people have put up two ladders to watch the road from the roof: one in the yard, one outside, west of the wing. */
 export const ladders = [
-  { id: 'yard', foot: [2741, -31.96, -450] as Vec3, height: 5.05 },
-  { id: 'wing', foot: [2738, -31.99, -454] as Vec3, height: 5.08 },
+  { id: 'yard', foot: [2741, -31.96, -450] as Vec3, height: 5.05, face: 2.19 },
+  { id: 'wing', foot: [2738, -31.99, -454] as Vec3, height: 5.08, face: 2.19 },
 ];
 /** Doors of the motel that stand open: people have been running in all day. */
 export const motelDoors = { collapse: 69, panels: [432, 441, 449, 481, 487, 645] };

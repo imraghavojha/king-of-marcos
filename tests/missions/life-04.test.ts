@@ -242,6 +242,26 @@ test('3, Walter: a blow at the plaster, and nobody ever reads it', { skip }, () 
 });
 
 const KENNELS = bowl(...KENNEL[1]);
+test('the first dog comes up through the open drain before joining the fight', { skip }, () => {
+  const all = game(4), { run, c, men, there, up, g, said } = all;
+  round(all, 4);
+  c().r4 = g.s.time - 25 * 30;
+  run(1, GRASS, { until: () => c().cover !== undefined });
+  const lid = c().cover, group = 'chain/' + lid, height: number[] = [];
+  assert.ok(said.includes('cover/' + lid));
+  run(2, GRASS, { until: () => said.includes('dog/' + lid), each() {
+    const [i] = men(group);
+    if (i === undefined) return;
+    const [x, y, z] = there(i);
+    height.push(y - g.world.groundHeight(x, z, -35.5));
+    if (!said.includes('dog/' + lid)) assert.equal(up(group), 0);
+  } });
+  assert.ok(said.includes('dog/' + lid) && up(group) === 1);
+  assert.ok(height.length >= 10 && height[0] < -0.75);
+  for (let k = 1; k < height.length; k++) assert.ok(Math.abs(height[k] - height[k - 1]) < 0.2);
+  assert.ok(Math.abs(height.at(-1)!) < 0.03);
+});
+
 test('4, the dogs: somebody runs past, they bark, and he only has to point', { skip }, () => {
   const { said, run, up, anim, men } = game();
   run(6, NOWHERE);

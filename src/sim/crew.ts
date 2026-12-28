@@ -3,6 +3,7 @@ import type { PlayerState } from '../shared/types.ts';
 import type { Goal } from './choice.ts';
 import { packed } from '../shared/pockets.ts';
 import { WEAPON_STATS } from '../shared/weapons.ts';
+import { lies } from './fallen.ts';
 
 // One player and four: section 6 of docs/DIRECTOR.md. Together there are reasons to split up, reasons not to be left
 // alone, and a hand is worth giving. Alone there is more time, fewer things at once, and a friend on the phone.
@@ -83,6 +84,7 @@ function dry(g: Game, index = 0) {
   return k.guns.every((id, j) => k.clips[j] < 0 || !WEAPON_STATS[id].reload.length || (!packed(p.pack,id) && (j === k.slot || k.clips[j] + k.spare[j] <= 0)));
 }
 
+const FALLEN = 'Check the fallen. They carry ammo.';
 /** Only point out ammunition that is still there, on this floor and in sight.
  * A scripted tip can be spoken in the stadium, where nobody has a phone. */
 function pointOutAmmo(g: Game) {
@@ -94,13 +96,14 @@ function pointOutAmmo(g: Game) {
     const [x, y, z] = p.position;
     for (const item of s.pickups) {
       if (item.reward !== 'ammo' || item.had?.includes(p.id)) continue;
-      const line = item.hint ?? (item.loose && s.director.enabled ? 'Check the fallen. They carry ammo.' : '');
+      const line = item.hint ?? (item.loose && s.director.enabled ? FALLEN : '');
       if (!line || s.acts.crew.said.includes(line)) continue;
       const [X, Y, Z] = item.position;
       if (Math.abs(Y - y) > 1.8 || Math.hypot(X - x, Z - z) > 20 || g.world.covered(x, y + 1.55, z, X, Y + 0.16, Z)) continue;
       say(g, line, 'player');
       return;
     }
+    if (s.director.enabled && !s.acts.crew.said.includes(FALLEN) && lies(g, p, 12)) return void say(g, FALLEN, 'player');
   }
 }
 function ring(g: Game, about: keyof typeof PHONE) {

@@ -166,3 +166,19 @@ test('no climber appears on the first rung while it is in sight from the street'
   for (let j=0; j<65; j++) tick(g,near,edge(7.5,17,13.5));
   assert.equal(g.s.counters['climbed/1'],1, 'the delayed queue still keeps its spacing');
 });
+
+test('13: the two neighbours hold the roof before the crew can see it from the queue', () => {
+  const g = start(loop as Mission), c = g.runtime;
+  tick(g, [-530, 5, -16]);
+  tick(g, [-530, 5, -16]);
+  const watch = ['wall0', 'wall1'].map(id => c.person(id));
+  assert.ok(watch.every(p => p?.kind === 'neighbour'));
+  assert.ok(!c.person('wallHurt'));
+  for (const id of ['queue', 'tower']) {
+    c.act({ goto: id });
+    for (let t = 0; t < 8; t++) tick(g, [-578, 14, -39], [-608, 25, -42]);
+    assert.equal(g.s.objective?.id, id);
+    for (const p of watch) assert.equal(c.person(p!.id), p);
+  }
+  assert.ok(c.person('wallHurt'));
+});

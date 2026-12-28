@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { Game, type Mission } from '../../src/sim/index.ts';
 import { hidden, pictured } from '../../src/sim/director.ts';
 import { unseenNear, watched } from '../../src/sim/entrance.ts';
+import { muster } from '../../src/sim/population.ts';
 import { polygon } from '../../src/sim/region.ts';
 import type { Panel } from '../../src/shared/city.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
@@ -235,4 +236,16 @@ test('a retirement while everyone faces away keeps the same wounded man, even on
       assert.equal(a.hp[f+j],12+j);
     }
   }
+});
+
+for (const height of [1.7, 3]) test(`the director needs cover from the camera for both men behind a ${height} m wall`, () => {
+  const g = new Game(config(), { mission: arena({ start: [0, 0, 0], areas, acts: [{ id: 'street', region: ['town'], beacon: 'gate', done: () => false }] }),
+    buildings: [building(wall([0, height / 2, -2], [14, height / 2, 0.1]))] });
+  g.tick();
+  const p = g.s.players[0];
+  p.position = [0, 0, 0]; p.yaw = 0;
+  const square = g.land.near([0, 0, -58], 3);
+  assert.ok(square >= 0);
+  assert.equal(pictured(g, p, ...g.land.point(square)), height < 2);
+  assert.equal(muster(g, ['manAtArms', 'crossbowman'], square, 'director'), height > 2);
 });

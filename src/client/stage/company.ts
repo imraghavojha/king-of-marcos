@@ -48,7 +48,12 @@ export function bearing(role: string, pose?: string): { unit: (typeof UNITS)[num
             : role === 'quartermaster'
               ? pose === 'eat' || pose === 'wrap' || pose === 'write'
                 ? 'eat'
-                : 'sit'
+                : // On his feet, and down on one knee: the way from the fight to the floor.
+                  pose === 'stand'
+                  ? 'snapshot'
+                  : pose === 'cower'
+                    ? 'kneel'
+                    : 'sit'
               : pose === 'wave'
                 ? 'cheer'
                 : 'talk';

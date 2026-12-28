@@ -90,6 +90,24 @@ export function loadCityTile(data: ArrayBufferLike): CityTile {
       (panel.furniture ??= []).push({ surface, center, half, yaw, ...(rail && { rail, pitch: (flags >> 16) / RAIL_TILT, ...(flags & OPEN && { open: true }) }) });
     }
   }
+  // The recreation centre's packed treadmills are single 1.10 m high
+  // blocks. Match the belt and grips in landmark-rec/gear/gymMill.py.
+  // Keep the console and handles attached to the destructible deck.
+  const gym = buildings.find(b => b.name === 'Student Recreation Center (SRC)');
+  if (gym) for (const p of gym.panels) {
+    const [w, h, d] = p.half;
+    if (p.kind !== 'partition' || p.build !== 'metalSheet' || p.furniture ||
+        Math.abs(w - 0.425) > 0.001 || Math.abs(h - 0.55) > 0.001 || Math.abs(d - 0.95) > 0.001) continue;
+    const { yaw, surface, center: [x, y, z] } = p, cs = Math.cos(yaw), sn = Math.sin(yaw);
+    const at = (u: number, up: number, v: number): Vec3 => [x + u * cs + v * sn, y - h + up, z - u * sn + v * cs];
+    p.center = at(0, 0.088, 0);
+    p.half = [w, 0.088, d];
+    p.furniture = [{ surface, yaw, center: at(0, 1.2, -0.72), half: [0.43, 0.14, 0.11] }];
+    for (const side of [-1, 1]) {
+      p.furniture.push({ surface, yaw, center: at(side * 0.39, 0.66, -0.61), half: [0.045, 0.53, 0.1] });
+      p.furniture.push({ surface, yaw, center: at(side * 0.385, 1, -0.37), half: [0.03, 0.04, 0.31] });
+    }
+  }
   // Arba's kitchen_run packs only the 2.10 × 0.62 × 0.92 m base, inset
   // by dress.py. A soldier could climb onto it through the wall cupboards.
   // Keep the slot over the range open and attach the upper to the same floor.

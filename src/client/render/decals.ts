@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { isFlat, type Panel } from '../../shared/city.ts';
 import type { Vec3 } from '../../shared/types.ts';
 
 export interface DecalOptions { kind: DecalKind; position: Vec3; normal: Vec3; size: number; amount?: number; seed?: number; turn?: number; /** Which way it was thrown, ran or was dragged: the picture's own upwards. Goes before `turn`. */ along?: Vec3; owner?: string | number }
@@ -68,8 +69,28 @@ export class Decals {
     return layers >= 3 ? oldest : -1;
   }
 
+  panel?: (building: number, id: number) => Pick<Panel, 'kind' | 'center' | 'half' | 'yaw' | 'pitch'> | undefined;
+
+  // A large stain needs width, not a deep projector. Align its box with
+  // the slab so that the far corners stop short of the opposite face too.
+  // This runs once per stamp. The grid and the shader use the same box.
+  private depth(options: DecalOptions) {
+    const depth = Math.max(DEPTH[options.kind] * options.size / 2, 0.03);
+    const id = options.owner;
+    const p = typeof id === 'number' ? this.panel?.(Math.floor(id / 65536), id & 65535) : undefined;
+    if (!p || !isFlat(p.kind)) return id === undefined && Math.abs(this.normal.y) > 0.65 ? Math.min(depth, 0.09) : depth;
+    const s = Math.sin(p.pitch);
+    const axis = this.local.set(Math.sin(p.yaw) * s, Math.cos(p.pitch), Math.cos(p.yaw) * s);
+    const facing = this.normal.dot(axis);
+    if (Math.abs(facing) < 0.65) return depth; // The edge of a slab.
+    this.normal.copy(axis).multiplyScalar(Math.sign(facing));
+    const offset = this.local.fromArray(options.position).sub(this.up.fromArray(p.center)).dot(this.normal);
+    return Math.min(depth, Math.max(0.001, p.half[1] + offset - 0.008));
+  }
+
   add(options: DecalOptions): number {
     this.normal.fromArray(options.normal).normalize();
+    const depth = this.depth(options);
     let i = stackable(options.kind) ? this.oldest(options) : -1;
     if (i < 0) {
       i = this.next;
@@ -85,7 +106,7 @@ export class Decals {
     }
     d[o] = options.position[0]; d[o + 1] = options.position[1]; d[o + 2] = options.position[2]; d[o + 3] = options.size / 2;
     d[o + 4] = this.q.x; d[o + 5] = this.q.y; d[o + 6] = this.q.z; d[o + 7] = this.q.w;
-    d[o + 8] = DECAL_KINDS.indexOf(options.kind); d[o + 9] = seed % 1000; d[o + 10] = options.amount ?? 1; d[o + 11] = Math.max(DEPTH[options.kind] * options.size / 2, 0.03);
+    d[o + 8] = DECAL_KINDS.indexOf(options.kind); d[o + 9] = seed % 1000; d[o + 10] = options.amount ?? 1; d[o + 11] = depth;
     this.owners[i] = options.owner ?? null;
     this.age[i] = ++this.version;
     this.above[i] = -1;

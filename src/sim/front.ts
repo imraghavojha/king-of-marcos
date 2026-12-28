@@ -145,23 +145,35 @@ export function frontTick(g: Game) {
       cast.size = size[k];
       continue;
     }
-    const most = p.dragging !== undefined ? 2 : Math.min(8, Math.max(1, castSize(g, friends[k]) + called(k)) + Math.round(cast.lean * (against(k) ? 1 : 4)) + (cast.camp > 0.6 ? 1 : 0));
+    // An act that asks for more of them at once (second.ts, press) means these too: eight round friends who stand together were the most in any case.
+    const sides = secondOf(g);
+    const more = s.players.length > 2 ? sides?.press ?? 0 : 0;
+    const most = p.dragging !== undefined ? 2 : Math.min(8 + more, Math.max(1, castSize(g, friends[k]) + called(k) + (friends[k] > 1 ? more : 0)) + Math.round(cast.lean * (against(k) ? 1 : 4)) + (cast.camp > 0.6 ? 1 : 0));
     // Somebody fell or ran. The others look at him first: 0.8 to 1.5 s, less when they feel strong.
     if (size[k] < cast.size) cast.next = s.time + Math.round((24 + ((s.time * 7 + k * 5) % 22)) * (1 - 0.55 * cast.lean));
     cast.size = size[k];
     if (held[k] >= most || s.time < cast.next || p.health <= 0) continue;
     // Bold men do not come one by one. They wait for each other, two seconds at most.
-    const wait = (n: number) => cast.lean > 0.3 && n > 0 && most - n < 3 && s.time < cast.next + 60;
+    // Nor does anybody else: whoever fell is not replaced by the next one alone every few seconds, to be shot alone. They wait until two can go, a little longer
+    // than three seconds at most, and then come from two sides. An act with a second side (second.ts) has its own groups for that.
+    const wait = (n: number) => n > 0 && (cast.lean > 0.3 ? most - n < 3 && s.time < cast.next + 60 : !sides && crowd[k] > 1 && most > 1 && most - n < 2 && s.time < cast.next + 105);
     if (wait(held[k])) continue;
     // From further off as many as before: until all who are out there are enough. Whoever stands near is called beside them.
-    for (let more = most - held[k], far = wait(size[k]) ? 0 : most - size[k]; more > 0; far--) {
-      const i = choose(g, k, p, outX[k], outZ[k], cast.camp, far > 0 ? FAR : PLACE);
+    let first = 0, sent = 0;
+    for (let free = most - held[k], far = wait(size[k]) ? 0 : most - size[k]; free > 0; far--) {
+      const i = choose(g, k, p, outX[k], outZ[k], cast.camp, far > 0 ? FAR : PLACE, first);
       if (i < 0) break;
       a.cast[i] = p.id + 1;
       const d = Math.max(0.1, c.distance[i]);
+      if (!sides) first ||= d;
+      // The second one calls it out, so that he hears them come before he sees them.
+      if (++sent === 2 && d > 6 && !sides) {
+        hold(g, i, HOLD.shout, 12);
+        counter(s, 'front/together');
+      }
       if (!distant || d <= PLACE) {
         a.place[i] = 1;
-        more--;
+        free--;
         for (let j = k + 1; j < s.players.length; j++) if (together(k, j)) held[j]++;
       }
       outX[k] += (b.x[i] - p.position[0]) / d;
@@ -183,13 +195,12 @@ function mindset(g: Game, k: number, cast: Cast) {
     // While the director lets them breathe, nobody grows bolder.
     calm = !!g.mission.acts && (s.acts.mood === 'fade' || s.acts.mood === 'rest');
   if (log?.length) cast.hurt = Math.max(cast.hurt, log[log.length - 2]);
-  const since = s.time - cast.hurt;
+  // Four guns have shot a group before it has made up its mind. Where an act says so they make it up sooner, and a blow that lands stops them for less long.
+  const since = s.time - cast.hurt, quick = Math.max(1, secondOf(g)?.lean ?? 1);
   if (calm) cast.hurt++;
-  else if (since < 45) cast.lean = Math.max(0, cast.lean - 1 / 75);
+  else if (since < 45 / quick) cast.lean = Math.max(0, cast.lean - 1 / 75);
   else if (crowd[k] > 2) {
-    // Four guns have shot a group before it has made up its mind. Where an act says so they make it up sooner.
-    const quick = secondOf(g)?.lean ?? 1;
-    if (since > Math.max(45, 120 / quick)) cast.lean = Math.min(1, cast.lean + quick / 390);
+    if (since > 120 / quick) cast.lean = Math.min(1, cast.lean + quick / 390);
   }
   if ((s.time + k * 7) % 30 === 0) {
     const still = (q[0] - cast.spot[0]) ** 2 + (q[2] - cast.spot[1]) ** 2 < 10;
@@ -250,7 +261,7 @@ function mindset(g: Game, k: number, cast: Cast) {
   turned[k] = s.time < cast.sideUntil ? 1 : 0;
   sideOf[k] = cast.side;
 }
-function choose(g: Game, k: number, p: PlayerState, outX: number, outZ: number, camp: number, reach: number) {
+function choose(g: Game, k: number, p: PlayerState, outX: number, outZ: number, camp: number, reach: number, first = 0) {
   const s = g.s,
     a = s.army,
     b = a.view,
@@ -267,7 +278,8 @@ function choose(g: Game, k: number, p: PlayerState, outX: number, outZ: number, 
     if (u === U.cavalry && s.casts[p.id].indoors) continue;
     // Not always the nearest, not always from the same side, and the wild ones first.
     const side = (outX * (b.x[i] - p.position[0]) + outZ * (b.z[i] - p.position[2])) / Math.max(1, d);
-    const v = d + side * 3 + (b.look[i] % 8) - (u === U.penitent || u === U.dog ? 8 : u === U.cavalry ? 5 : 0) + (a.slotUntil[i] > s.time ? 6 : 0)
+    // Whoever goes with somebody comes from another side, and has about as far to go.
+    const v = d + side * (first ? 7 : 3) + (first ? Math.abs(d - first) * 0.4 : 0) + (b.look[i] % 8) - (u === U.penitent || u === U.dog ? 8 : u === U.cavalry ? 5 : 0) + (a.slotUntil[i] > s.time ? 6 : 0)
       // Against somebody who only looks one way, those he does not look at.
       - (camp > 0.3 && behind(p, b.x[i], b.z[i]) ? 10 * camp : 0);
     if (v < cost) {

@@ -290,8 +290,19 @@ void main() {
 #ifndef FAR
   if (aMix < .99) { mat3x4 o = bone(aBone.y, f); m = m * aMix + o * (1. - aMix); }
 #endif
-  vec4 rest = vec4(aPos * 2.730583, 1.); vec3 p = (rest * m) * a.w;
-  p = vec3(p.x * b.x + p.z * b.y, p.y, -p.x * b.y + p.z * b.x) + a.xyz;
+  vec4 rest = vec4(aPos * 2.730583, 1.); vec3 p = (rest * m) * abs(a.w);
+  if (a.w < 0. && f < 0) {
+    // Live bones have already turned. Catch only the hanging cloth.
+    if (aBone.x != 30u && aBone.x != 31u) p.y = max(p.y, a.y + dot(b.xy, p.xz - a.xz) - .01);
+    b.xy = vec2(1., 0.);
+  } else {
+    p = vec3(p.x * b.x + p.z * b.y, p.y, -p.x * b.y + p.z * b.x) + a.xyz;
+    if (a.w < 0.) {
+      float code = floor(b.w / 2048.); b.w = mod(b.w, 2048.);
+      vec2 grade = (vec2(mod(code, 64.), floor(code / 64.)) - 32.) / 28.;
+      p.y = max(p.y, a.y - .01) + dot(grade, p.xz - a.xz);
+    }
+  }
 #ifdef DEPTH
   gl_Position = uLight * vec4(p, 1.);
 #else

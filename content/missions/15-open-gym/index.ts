@@ -7,8 +7,8 @@ import { course, ride, stands, theRide } from './ride.ts';
 import { handrails, housePieces } from './stairs.ts';
 import { arm, beaten, captain, frightened, laugh, mare, parting, settled, timber } from './field.ts';
 import { ago, hear, remind, speak, told, word } from './words.ts';
-import { life, lifeProps } from './life.ts';
-import { hallProps, officers } from './blanco.ts';
+import { life, lifeProps, TIES } from './life.ts';
+import { hallProps, officers, saddles } from './blanco.ts';
 import { lift, saddleUp, still, wayHome } from './home.ts';
 
 // Horsemen without horses, then horses without horsemen, and once, alone on a field, both. See PLAN.md, herd.ts and works.ts.
@@ -41,6 +41,8 @@ const next = (c: C) => {
 
 export default {
   id: '15-open-gym', supplies: 'army',
+  // Horses keep out of walls and columns with head and croup, and never squeeze through. See horse.ts.
+  firmHorses: true,
   day: 14,
   contingent: 'orsola',
   start,
@@ -69,10 +71,9 @@ export default {
     { reward: 'brick', at: [-1192, 21.4, 2] },
     { reward: 'heal', at: 'read' },
     { reward: 'ammo', at: 'circle' },
-    // The groundsman's cart looks across the field. Two horses nobody has unsaddled.
+    // The cart looks across the field. The spare horses wait inside.
     { vehicle: 'golfCart', at: [-1190, 21.4, -4], yaw: 1.95, tag: 'cart' },
-    { vehicle: 'horse', at: [-1186, 21.3, -10], yaw: 1.6, tag: 'mare' },
-    { vehicle: 'horse', at: [-1262, 17.6, 140], yaw: 0.4, tag: 'grey' },
+    ...TIES.map(({ tag, at, yaw }): Action => ({ vehicle: 'horse', at, yaw, tag })),
   ],
   props: [
     { id: 'gateFront', at: [-1111.3, 22.1, 45.1], via: 'use', radius: 3, work: 1.4, actions: [] },
@@ -90,7 +91,7 @@ export default {
   acts: [
     {
       id: 'stable',
-      goal: 'The hooves',
+      goal: 'Follow the hooves',
       // Grooms, not soldiers. They look up when somebody is loud.
       quiet: true,
       region: ['front', 'back', 'gym', 'heights'],
@@ -101,7 +102,7 @@ export default {
         { id: 'porters', kind: 'patrol', pastime: true, at: 'arcade', count: [3, 4, 4, 5], units: ['levy', 'levy', 'manAtArms'], route: ['arcade', 'corner', 'street', 'plaza'] },
         { id: 'eastmen', kind: 'guard', pastime: true, at: 'corner', count: [2, 2, 3, 3], units: ['spearman', 'crossbowman'] },
         { id: 'desk', kind: 'guard', pastime: true, at: 'desk', count: [2, 3, 3, 4], units: ['manAtArms', 'levy'] },
-        { id: 'grooms', kind: 'camp', at: 'middle', count: [5, 6, 7, 9], units: ['levy'], pose: 'work', calm: true },
+        { id: 'grooms', kind: 'camp', at: 'middle', count: [3, 4, 5, 7], units: ['levy'], pose: 'work', calm: true },
         { id: 'trackmen', kind: 'guard', pastime: true, at: 'track', count: [2, 3, 3, 4], units: ['crossbowman', 'levy'] },
         { id: 'smiths', kind: 'camp', pastime: true, at: 'weights', count: [4, 5, 6, 7], units: ['engineer', 'levy', 'levy'], pose: 'work' },
         { id: 'chapel', kind: 'stragglers', pastime: true, at: 'chapel', count: 4 },
@@ -114,6 +115,8 @@ export default {
       beats: [
         ...first,
         // Before the door, or as soon as the man with the broom has been seen.
+        // The goal says hooves, and there was not one to be heard until one stood among them.
+        { id: 'hooves', once: false, when: (c) => { if (c.tick % 270 === 45 && !loose(c)) c.act({ signal: 'stable/hooves' }); return false; }, actions: [] },
         word('idleStreet', (c) => c.elapsed > 24 && !!c.near(start, 8)),
         word('smell', (c) => c.elapsed > 14 || (c.elapsed > 1 && !!c.near('plaza', 14)), 60),
         { id: 'awake', when: (c) => c.elapsed > 15 && (c.seen || c.noise > 26 || c.elapsed > 110), actions: [{ director: true }] },
@@ -124,7 +127,7 @@ export default {
     },
     {
       id: 'ready',
-      goal: 'Four saddles, one horn',
+      goal: 'Fetch saddles and horn',
       enter: 'done',
       region: ['courts', 'gym', 'front', 'back'],
       beacon: job,
@@ -134,7 +137,7 @@ export default {
         { id: 'waterers', kind: 'camp', at: 'pool', count: [4, 5, 6, 7], units: ['levy'], pose: 'work', calm: true },
         { id: 'poolmen', kind: 'guard', at: 'ramp', count: [2, 2, 3, 4], units: ['spearman', 'levy'] },
         { id: 'hornman', kind: 'guard', at: 'ledge', count: [1, 1, 2, 2], units: ['crossbowman'] },
-        { id: 'tackmen', kind: 'patrol', pastime: true, at: 'tack', count: [2, 3, 3, 4], units: ['levy', 'manAtArms'], route: ['tack', 'lobby', 'tack'] },
+        { id: 'tackmen', kind: 'patrol', pastime: true, at: 'lobby', count: [2, 3, 3, 4], units: ['levy', 'manAtArms'], route: ['tack', 'lobby', 'tack'] },
       ],
       pressure: { limit: 6, rest: [30, 45], mix: grooms },
       beats: [
@@ -155,7 +158,7 @@ export default {
     },
     {
       id: 'stampede',
-      goal: 'Let them go',
+      goal: 'Open the court doors',
       enter: 'done',
       region: ['courts', 'gym', 'front', 'back', 'heights'],
       beacon: next,
@@ -172,14 +175,14 @@ export default {
     },
     {
       id: 'ride',
-      goal: 'The four with saddles',
+      goal: 'Mount a saddled horse',
       region: ['courts', 'gym', 'front', 'back'],
       enter: 'done',
       beacon: (c) => (c.big === '' || c.big === 'saddles' ? stands[Math.min(3, c.players.length - 1)].at : null),
       quiet: true,
       arrive: stands.map(({ at, yaw }, k): Action => ({ vehicle: 'horse', at, yaw, tag: 'ride' + k })),
       big: theRide,
-      beats: [...first, alive('line', drawUp),
+      beats: [...first, alive('line', drawUp), alive('spares', saddles),
         // Whoever has fetched the saddles knows whose they are.
         word('ours', (c) => c.big === 'saddles' && c.used('saddles'), 8), word('saddles', (c) => c.big === 'saddles' && !c.used('saddles'), 8),
         ...last],
@@ -189,7 +192,7 @@ export default {
     },
     {
       id: 'field',
-      goal: 'Out on the field',
+      goal: 'Ride onto the field',
       // Out here they are after the ride, or on foot if they would not get on. Nobody strolls past the stable by accident.
       enter: 'done',
       region: ['field', 'west', 'heights'],
@@ -241,7 +244,7 @@ export default {
     officers(first, last),
     {
       id: 'ridge',
-      goal: 'Up to Holland',
+      goal: 'Get up to Holland',
       // Every act may use these roads. Only the banner makes them the way home. Nobody fights any more: a ride of half a minute, and the view.
       enter: 'done',
       region: ['heights', 'blanco'],

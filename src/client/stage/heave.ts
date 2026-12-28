@@ -1,3 +1,7 @@
+import { floorBounds } from './floor-bounds.ts';
+import { floorShadow } from './floor-shadow.ts';
+import { PropShadows } from './prop-shadows.ts';
+import { looseShadow } from './loose-shadow.ts';
 import * as T from 'three/webgpu';
 import type { Course, Pose } from '../../shared/course.ts';
 import { toLocal, toWorld } from '../../shared/course.ts';
@@ -38,7 +42,7 @@ function mesh(data: MeshData, material: T.Material, slot: Uint16Array = new Uint
   g.setAttribute('info', new T.BufferAttribute(data.info, 4, true));
   g.setAttribute('slot', new T.BufferAttribute(slot, 2, true));
   g.setIndex(new T.BufferAttribute(data.index, 1));
-  g.computeBoundingSphere();
+  floorBounds(g);
   const m = new T.Mesh(g, material);
   m.castShadow = m.receiveShadow = true;
   m.matrixAutoUpdate = false;
@@ -94,7 +98,11 @@ export class Heaving {
   private readonly gusts = new Gusts();
   private readonly presses = new Presses();
   private things: Thing[][] = [];
+  private looseShadows: (() => void)[] = [];
   private breaking: (Broken | null)[] = [];
+  private readonly fragments = new PropShadows();
+  private readonly parentPose = new T.Matrix4();
+  private readonly fragmentPose = new T.Matrix4();
   private heardAt = new Map<string, number>();
   private readonly m = new T.Matrix4();
   private readonly q = new T.Quaternion();
@@ -155,6 +163,7 @@ export class Heaving {
         if (at) drawBreaks(def, at).forEach((d, k) => {
           if (!d.index.length) return;
           const edge = mesh(d, material);
+          floorShadow(edge);
           edge.geometry.userData.warmGeometry = true;
           this.breaking[this.pieces.length - 1]!.parts[k].add(edge);
         });
@@ -176,6 +185,11 @@ export class Heaving {
           this.group.add(thing);
           return { mesh: thing, spin: [r() * 5 - 2.5, r() * 3 - 1.5, r() * 5 - 2.5] };
         }));
+        const loose = this.things[this.things.length - 1];
+        // Keep separate culling for large set pieces and sparse props.
+        if (loose.length >= 8 && !isLean(ctx) && loose.every(t => t.mesh.geometry.attributes.position.count <= 512)) {
+          this.looseShadows.push(looseShadow(loose.map(t => t.mesh), this.group));
+        }
         const own = (model: string) => mesh(drawLoose({ model, at: [0, 0, 0] }), material);
         this.litter.push(def.blocks.flatMap((b, n) => (b.litter ? [new Litter(b, dice(def.id + n), own, this.group)] : [])));
         this.signs.push((def.signs ?? []).map((w) => new Sign(w, own, material, m, dice(def.id + w.t))));
@@ -188,11 +202,12 @@ export class Heaving {
   /** The mesh of a piece as it is, and the same in parts for the moment in which it breaks: they share their vertices, and only one of the two is drawn. */
   private cut(i: number, data: MeshData, material: T.Material, slot?: Uint16Array, back?: T.Matrix4): [T.Mesh, MeshData] {
     const b = this.breaking[i];
-    if (!b) return [mesh(data, material, slot), data];
+    if (!b) { const m = mesh(data, material, slot); floorShadow(m); return [m, data]; }
     const v = new T.Vector3(), cut = split(data, b.parts.length, (p) => (back ? partOf(b.at, v.set(...p).applyMatrix4(back).toArray()) : partOf(b.at, p)));
     let slots = slot;
     if (slot) { slots = new Uint16Array(slot.length + cut.from.length * 2); slots.set(slot); cut.from.forEach((o, n) => { slots![slot.length + n * 2] = slot[o * 2]; slots![slot.length + n * 2 + 1] = slot[o * 2 + 1]; }); }
     const m = mesh(cut.data, material, slots);
+    floorShadow(m);
     b.whole.push(m);
     m.userData = { old: data.position.length / 3, from: cut.from };
     cut.parts.forEach((index, k) => {
@@ -202,9 +217,10 @@ export class Heaving {
       // The pieces share vertices, but each has its own index. Keep the immutable cut for checkpoint repair.
       g.userData.warmGeometry = true;
       g.setIndex(new T.BufferAttribute(back ? index.slice() : index, 1));
-      g.computeBoundingSphere();
+      floorBounds(g);
       const part = new T.Mesh(g, material);
       part.castShadow = part.receiveShadow = true; part.matrixAutoUpdate = false;
+      floorShadow(part);
       if (back) { part.matrix.copy(back); part.userData.original = index; }
       part.userData.of = m;
       b.parts[k].add(part);
@@ -402,6 +418,18 @@ export class Heaving {
       const moving = course.moving(i, Math.floor(clock));
       const borrowed = this.parts[i];
       if (borrowed && !isLean(ctx)) this.shadows(borrowed, piece, begun && !moving, dt);
+      // The unbroken panels above are hidden after impact. Their children
+      // share vertices but have separate indices and settle at different times.
+      const broken = this.breaking[i];
+      if (broken && !isLean(ctx)) for (const group of broken.parts) {
+        const shown = piece.visible && group.visible;
+        if (shown) this.parentPose.multiplyMatrices(piece.matrix, group.matrix);
+        for (const o of group.children) {
+          if (!o.castShadow) continue;
+          if (shown) this.fragmentPose.multiplyMatrices(this.parentPose, o.matrix);
+          this.fragments.update(o as T.Mesh, dt, this.fragmentPose, shown);
+        }
+      }
       if (moving && piece.visible) {
         const was = course.poseAt(i, clock - 1), now = course.poseAt(i, clock), far = Math.hypot(...now.p.map((v, n) => v - ctx.camera.position.getComponent(n)));
         shaken = Math.max(shaken, (Math.hypot(...now.r.map((v, n) => v - was.r[n])) * 14 + Math.hypot(...now.p.map((v, n) => v - was.p[n]))) / (1 + far / 30));
@@ -440,6 +468,7 @@ export class Heaving {
         thing.mesh.matrix.multiplyMatrices(piece.matrix, this.m);
       });
     });
+    for (const update of this.looseShadows) update();
     stir(shaken > 0.0004, dt);
     this.wave.update(dt, ctx);
     // Ground that moves is felt all the time, not only when it breaks.

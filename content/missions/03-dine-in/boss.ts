@@ -200,7 +200,7 @@ export function atBolt(c: C) {
   const g = host(c);
   for (const p of alive(c)) if (p.use === 'work' && flat(p.position, areas.ice.center) < 3.4) guardOf(g, p).shot = Math.max(guardOf(g, p).shot, c.tick + 45);
 }
-/** He sits down on what is left of his bench and counts. Nobody who still fights fights for him. */
+/** He sits down and counts where the fight ended. Nobody who still fights fights for him. */
 function down(c: C, i: number, at: Vec3, book: boolean) {
   c.counters['beaten/x'] = at[0];
   c.counters['beaten/z'] = at[2];
@@ -208,6 +208,8 @@ function down(c: C, i: number, at: Vec3, book: boolean) {
   c.retire(host(c).s.army.view.id[i], true);
   c.act(cue('host/beaten'));
   c.act(book ? lines.bookBeaten : lines.beaten);
+  // The inactive ledger carries his seat in snapshots, including a late join.
+  c.act({ moveProp: 'book', at });
   c.act({ setProp: 'book', active: false });
   for (let k = 0; k < eaters.length; k++) c.act({ group: 'eater' + k, pose: 'flee' });
   c.act({ group: 'shields', pose: 'flee' });

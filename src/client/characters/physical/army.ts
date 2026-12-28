@@ -10,7 +10,7 @@ import { contactSound } from '../army/land.ts';
 import type { Man } from '../army/march.ts';
 import { clamp } from '../players/maths.ts';
 import type { Thing } from './ground.ts';
-import { engine, falling, GameGround, wanted } from './hook.ts';
+import { engine, falling, GameGround, readyEngine, wanted } from './hook.ts';
 import type { Place } from './parts.ts';
 import { SoldierBodies, type SoldierBody } from './soldier.ts';
 
@@ -26,6 +26,7 @@ const MOST = { low: 2, medium: 10, high: 12 } as const, FAR = 24;
 /** The same world as the players', but nobody is in his own way, and the dead lie on the dead. */
 class ArmyGround extends GameGround {
   falls!: Falls;
+  readonly bare = { floor: (x: number, z: number, max: number) => super.floor(x, z, max) };
   override floor(x: number, z: number, max: number) { const y = super.floor(x, z, max); return y + this.falls.heap(x, z, y); }
   override near(x: number, y: number, z: number, r: number, out: Thing[]) { this.soldier = (this.who ?? 0) - 11; return super.near(x, y, z, r, out); }
 }
@@ -35,6 +36,12 @@ export class ArmyBodies {
   readonly spare: Pick<Crowd, 'data' | 'commands'>; private readonly crowd: Crowd; private readonly most: number; private busy = 0;
   private readonly man: (id: number) => Man | undefined;
   constructor(ctx: ClientContext, crowd: Crowd, falls: Falls, man: (id: number) => Man | undefined) { this.man = man; this.crowd = crowd; this.falls = this.ground.falls = falls; this.ground.ctx = ctx; this.spare = { data: crowd.data, commands: new Uint32Array(64) }; this.most = MOST[ctx.tier as keyof typeof MOST] ?? 10; this.fall = falling(ctx); engine(); }
+  async prepare() {
+    const api = await readyEngine();
+    if (!api) return;
+    this.many ??= new SoldierBodies(api, this.falls.rig, this.most);
+    this.many.rehearse();
+  }
   static wanted = wanted; private readonly fall: boolean;
 
   /** Somebody on his own feet, near enough, who is not at an engine, in a saddle or in the middle of a scene. */
@@ -78,12 +85,17 @@ export class ArmyBodies {
     this.startles(dt, ctx, time, frame);
     let any = false; this.busy = 0; for (const s of this.many.pool) { const m = s.man; if (!m) continue; if (m.seen !== frame || m.slot < 0 || c.outfits[m.slot] !== m.outfit || (s.gone && s.late > 0.4 && m.alive) || !m.physics) { s.leave(); continue; } any = true; this.busy++; if (dt > 0) s.before(dt, rig, time); }
     if (!any) return;
-    for (const s of this.many.pool) {
-      const m = s.man; if (!m) continue; if (dt > 0) { s.step(dt, this.ground); if (!this.sound(s, m)) continue; if (!s.after(rig, dt, this.ground)) { s.leave(); continue; } if (!sound(s.matrices)) { this.loses(s, m, 'a bone was no number'); continue; } this.noise(s, ctx); }
-      const lies = s.lies; c.setBones(m.slot, s.matrices, lies || m.drawn < frame - 1); if (!lies) continue;
-      // At rest: the picture stays, the body is free for the next one, and others may fall on him.
-      m.frozen = true; if (ctx.level?.world.course) m.ride = { bones: s.matrices.slice(), moving: false, gone: false }; this.falls.lie(s.body.out.p); s.leave();
-    }
+    const pool = this.many.pool, course = ctx.level?.world.course;
+    const solve = () => {
+      for (const s of pool) {
+        const m = s.man; if (!m) continue; if (dt > 0) { s.step(dt, this.ground); if (!this.sound(s, m)) continue; if (!s.after(rig, dt, this.ground)) { s.leave(); continue; } if (!sound(s.matrices)) { this.loses(s, m, 'a bone was no number'); continue; } this.noise(s, ctx); }
+        const lies = s.lies; c.setBones(m.slot, s.matrices, lies || m.drawn < frame - 1); if (!lies) continue;
+        // At rest: the picture stays, the body is free for the next one, and others may fall on him.
+        m.frozen = true; if (ctx.level?.world.course) m.ride = { bones: s.matrices.slice(), moving: false, gone: false }; this.falls.lie(s.body.out.p); s.leave();
+      }
+    };
+    if (course && dt > 0) course.sampleTops(solve);
+    else solve();
   }
   /** For each player: seconds since he came down, or -1. */ private readonly since = [-1, -1, -1, -1, -1, -1, -1, -1]; private readonly close: number[] = [];
   /** They take a step back from him, a hand before the face. It is only drawn; the game has them where it had them. */

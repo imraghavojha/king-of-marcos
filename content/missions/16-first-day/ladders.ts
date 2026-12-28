@@ -43,14 +43,15 @@ const CREWS: UnitId[][] = [['levy', 'manAtArms', 'levy'], ['spearman', 'levy', '
   /** For three and four players: whoever is hit once at thirty metres does not arrive, and a wall nobody reaches is no siege. */
   STRONG: UnitId[][] = [['knight', 'manAtArms', 'spearman'], ['manAtArms', 'knight', 'manAtArms'], ['penitent', 'manAtArms', 'knight']];
 
-/** Metres beside the middle of their way on which the file for each ladder runs: all four have the same way round the corner, and ran it inside each other. */
-const LANES = [-0.9, 0.3, -0.3, 0.9];
-/** Where he is so far along his way, level, and beside its middle as long as he is on the ground. Round a corner it turns over two metres, and at the foot of the ladder all are in the middle. */
+// They peel off to the left in order. Put the first turn on the inside
+// so nobody has to run through a file continuing round the next tower.
+const LANES = [0.9, 0.3, -0.3, -0.9];
+/** Where he is so far along his way, level, and beside its middle as long as he is on the ground. Round a corner it turns over 3.4 metres, and at the foot of the ladder all are in the middle. */
 export function lane(k: number, d: number, x: number, z: number): [number, number] {
   const { points, at, foot, bridge } = WAYS[k], far = bridge ? 0 : LANES[k] * Math.min(1, Math.max(0, (foot - d) / 4));
   if (!far) return [x, z];
   const on = (q: number): [number, number] => { let n = 1; while (n < at.length - 1 && q > at[n]) n++; const a = points[n - 1], b = points[n], t = (q - at[n - 1]) / (at[n] - at[n - 1]); return [a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t]; };
-  const [ax, az] = on(d - 1), [bx, bz] = on(Math.min(foot, d + 1)), l = Math.hypot(bx - ax, bz - az) || 1;
+  const [ax, az] = on(d - 1.7), [bx, bz] = on(Math.min(foot, d + 1.7)), l = Math.hypot(bx - ax, bz - az) || 1;
   return [x - ((bz - az) / l) * far, z + ((bx - ax) / l) * far];
 }
 /** Whether they may start now: nobody of you has the place in sight. After three seconds they come all the same, the siege does not wait. */
@@ -64,6 +65,8 @@ export function unseen(c: C, key: string, places: () => Vec3[]): boolean {
  * outside men jump sideways by 90 cm in one tick. */
 function approach(k: number, d: number): Vec3 {
   const { points, at } = WAYS[k], [x, y, z] = points[0], [X, , Z] = points[1];
+  // Negative distance on a tower is the ladder inside its back wall.
+  if (WAYS[k].bridge && d < 0) return [x, y + d, z];
   const [px, pz] = lane(k, d, x + (X - x) * d / at[1], z + (Z - z) * d / at[1]);
   return [px, y, pz];
 }
@@ -87,12 +90,18 @@ export function send(c: C, k: number, count: number) {
   // Nor among those who are on their way to the same ladder already.
   if (!CLIMBS[k].bridge) for (const i of climbers(c)) if (c.counters[`up/${v.id[i]}/w`] === k && c.counters['up/' + v.id[i]] <= WAYS[k].foot) start = Math.min(start, c.counters['up/' + v.id[i]] - 2.2);
   if (start < -110) return;
-  const behind = (j: number) => (CLIMBS[k].bridge ? (count - 1 - j) * 1.4 : start - j * 2.2);
+  const behind = (j: number) => (CLIMBS[k].bridge ? -2.05 - j * 1.8 : start - j * 2.2);
   for (let j = 0; j < count; j++) {
     const first = v.count, was = new Set<number>();
     for (let i = 0; i < first; i++) if (a.hp[i] > 0) was.add(v.id[i]);
     c.act({ spawn: { unit: (c.players.length > 2 ? STRONG : CREWS)[n % 3][j % 3], at: approach(k, behind(j)), group: 'assault', fixed: true, passive: true } });
-    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !was.has(v.id[i])) [c.counters['up/' + v.id[i]], c.counters[`up/${v.id[i]}/w`]] = [behind(j), k];
+    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !was.has(v.id[i])) {
+      [c.counters['up/' + v.id[i]], c.counters[`up/${v.id[i]}/w`]] = [behind(j), k];
+      // The deck is above the wheels. The open ground resolved at spawn
+      // is not the floor of a man already on the rungs inside the tower.
+      // placed: the first rung inside the tower fixes the spawn height.
+      if (CLIMBS[k].bridge) [v.x[i], v.y[i], v.z[i]] = approach(k, behind(j));
+    }
   }
 }
 function release(c: C, i: number) {
@@ -213,6 +222,17 @@ function moves(c: C) {
     counters[key] = d = next;
     last[k] = d;
     if (d >= lip) queue[exit] = end - d;
+    if (way.bridge && d < 0) {
+      const [from, hinge] = way.points;
+      // placed: inside the tower, the rung fixes x and z while he climbs to the deck.
+      [v.x[i], v.y[i], v.z[i]] = approach(k, d);
+      v.yaw[i] = Math.atan2(from[0] - hinge[0], from[2] - hinge[2]);
+      v.anim[i] = anim.climb;
+      v.phase[i] = (d * 1.1 + 7) % 1;
+      a.vy[i] = 0;
+      a.passive[i] = 1;
+      continue;
+    }
     if (d >= end) {
       counters[`lad/${k}/over`] = (counters[`lad/${k}/over`] ?? 0) + 1;
       if (way.leap < 0) { release(c, i); continue; }
@@ -222,6 +242,9 @@ function moves(c: C) {
       counters[key + '/sinks'] = c.tick + SINKS;
       continue;
     }
+    // Spend the rest of this stride on the slope as soon as he crosses
+    // the hinge. Waiting a tick here gave him a double step on the plank.
+    if (way.bridge && n === 1 && d > way.at[n]) n++;
     const p = way.points[n - 1], q = way.points[n], t = Math.min(1, (d - way.at[n - 1]) / (way.at[n] - way.at[n - 1]));
     // Out of the window he drops: slowly at first, and then faster.
     const drops = n === way.leap, [x, z] = lane(k, d, p[0] + (q[0] - p[0]) * t, p[2] + (q[2] - p[2]) * t), y = p[1] + (q[1] - p[1]) * (drops ? t * t : t);
@@ -317,6 +340,16 @@ export function ladders(c: C, open: readonly number[]) {
   const k = counters.calls ?? -1;
   if (k >= 0 && c.near(CLIMBS[k].land, 9)) counters['calls/for']--;
   if (k >= 0 && (counters['lad/' + k] === undefined || counters['calls/for'] <= 0 || c.tick > counters['calls/until'])) { counters.calls = -1; counters['calls/next'] = c.tick + 5 * 30; }
+}
+/** The men already carrying ladders finish their approach during the last signal.
+ * Keep the shove usable and respect ladders the players knocked down. */
+export function lastLadders(c: C) {
+  moves(c);
+  for (const k of [2, 3]) {
+    if (c.counters['lad/' + k] !== undefined) {
+      if (host(c).events.some(e => e.type === 'mission' && e.phase === 'ladder' + k)) topples(c, k, 20);
+    } else if (c.big === 'light' && since(c, 'breach/lit') > (k === 2 ? 0.6 : 4.2) && c.tick >= (c.counters[`lad/${k}/down`] ?? 0)) raise(c, k);
+  }
 }
 /** The wall is decided, one way or the other. Whoever is still on a rung comes down with it. */
 export function drop(c: C) {

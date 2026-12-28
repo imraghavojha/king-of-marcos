@@ -1,5 +1,6 @@
 import type { SimEvent, SurfaceId } from '../../shared/types.ts';
 import type { ClientContext } from '../core/context.ts';
+import { curtain } from '../core/curtain.ts';
 import { settings } from '../core/settings.ts';
 import { Bank } from './bank.ts';
 import { Aftermath } from './after.ts';
@@ -212,7 +213,7 @@ export class Scene {
   /** Volume, night mode and mono as the player wants them, how far the rest steps back, and how well he still hears. Said when one of them changes. */
   private readonly told = [-1, -1, -1, -1, -1, -1, -1];
   private master() {
-    const { told } = this, volume = curve(settings.volume), night = settings.night ? 1 : 0, mono = settings.mono ? 1 : 0, duck = this.cues.duck, hearing = Math.round(Math.min(this.fight.hearing, this.under.hearing, Math.max(this.after.hearing, this.cues.speaks ? 0.62 : 0)) * 100) / 100, voices = curve(settings.voices), speaks = this.cues.speaks || this.mixer.now < this.friends.until ? 1 : 0;
+    const { told } = this, volume = curve(settings.volume) * (1 - curtain.quiet), night = settings.night ? 1 : 0, mono = settings.mono ? 1 : 0, duck = this.cues.duck, hearing = Math.round(Math.min(this.fight.hearing, this.under.hearing, Math.max(this.after.hearing, this.cues.speaks ? 0.62 : 0)) * 100) / 100, voices = curve(settings.voices), speaks = this.cues.speaks || this.mixer.now < this.friends.until ? 1 : 0;
     if (told[0] === volume && told[1] === night && told[2] === mono && told[3] === duck && told[4] === hearing && told[5] === voices && told[6] === speaks) return;
     told[0] = volume; told[1] = night; told[2] = mono; told[3] = duck; told[4] = hearing; told[5] = voices; told[6] = speaks;
     this.core.say(OP.set, volume, night, mono, duck, hearing, voices, speaks);

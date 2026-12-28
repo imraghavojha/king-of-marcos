@@ -269,8 +269,9 @@ function row(f: Frame) {
 function market(f: Frame) {
   if (!f.is('market', 'reader', 'place', 'shot')) return;
   // The first brazier cannot be seen around the bend from the alley.
-  // Keep the same lanterns there when the conversations are over.
-  f.lamp('alleyTurn', [-214.5, -23.44, 648.5], true, f.is('market') ? 370 : 85);
+  // Put the near lantern just past the wall so the next one is
+  // visible before someone reaches the flame.
+  f.lamp('alleyTurn', [-215.25, -23.44, 651], true, f.is('market') ? 370 : 85);
   f.lamp('alleyDoor', [-211.5, -23.44, 660.5], true, f.is('market') ? 415 : 85);
   TALKS.forEach((talk, k) => {
     // Hear two conversations and then find the reader. The book

@@ -64,3 +64,17 @@ test('he is not there any more from one tick to the next: she stands where he wa
   assert.equal(k.her, HER.road);
   assert.ok(far(g, horse) < 25, `${far(g, horse).toFixed(0)} m from where he was`);
 });
+
+test('a wreck off the road with both doors blocked lets her out locally before she heads to the kerb', () => {
+  const { g, k, spot, yaw } = taken();
+  const wreck = add(g, spot(200, 14), yaw);
+  wreck.health = 0;
+  for (const side of [11.6, 16.4]) add(g, spot(200, side), yaw).health = 0;
+  k.her = HER.car;
+  k['her/car'] = wreck.id;
+  run(g, 1 / 30);
+  assert.equal(k.her, HER.road);
+  assert.ok(far(g, wreck.position) < 3.9, 'appeared ' + far(g, wreck.position) + ' m from the wreck');
+  const [x, y, z] = g.s.people.find(p => p.id === 'ybarra')!.position;
+  assert.ok(!g.world.blocked(x, y + 0.15, z, 0.3, 1.6));
+});

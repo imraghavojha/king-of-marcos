@@ -92,6 +92,7 @@ function hides(c: C) {
     if (n < WOUNDS) { m['hides'] = c.tick; m['hides/n'] = n; c.act({ piece: 'castle/' + n, do: 'start', in: 1.6 }); }
   }
   if (t < 0) return;
+  if (t > 5 && mark(c, 'said/menFirst')) c.act(lines.menFirst);
   // It may be over while he is still behind it.
   const which = m['hides/n'];
   // Each time they have had to begin again there are fewer men, and never weaker ones.
@@ -108,6 +109,9 @@ function hides(c: C) {
   delete m['hides'];
   c.act({ piece: 'castle/' + which, do: 'then' });
   c.act({ signal: 'castle/up' });
+  // He is back, and there is one more thing in this theatre that comes down. Which one and where it is, at once and not after half a minute of looking.
+  const next = current(c);
+  if (next && !silenced(c)) c.act(next.say);
   // A wound that he has stays his. Whoever goes down after this begins again from here, not from the first rope.
   const g = host(c);
   if (g.s.players.every((p) => p.health > 0)) g.s.checkpoint = true;
@@ -189,7 +193,7 @@ const CREW: UnitId[] = ['pavise', 'manAtArms', 'crossbowman', 'spearman', 'cross
 /** His company, from under the stage, up both ramps. More of them for more players, never stronger ones: `each` more for every friend. */
 export function company(c: C, wave: number, least = 2, each = 2) {
   // The stage has room for twenty. Whoever kneels on the gantry does not take up any of it.
-  const below = c.alive('company') - high(c).length;
+  const below = c.alive('company') - high(c).length - crouching(c);
   const n = Math.min(4, Math.max(1, c.players.length)), west = wave % 2 === 0, many = Math.min(CALLED.length, least + 1 + each * (n - 1), 6 + 3 * n - below, 18 - below - c.alive('extras'));
   // Up one ramp, up the other, and one in four through the side of the house, so that no single place holds all of them.
   const doors = west ? [areas.dockWest, areas.dockEast, areas.dockWest, areas.gantryEast] : [areas.dockEast, areas.dockWest, areas.dockEast, areas.gantryWest];
@@ -209,6 +213,13 @@ export function high(c: C) {
   for (let i = 0; i < v.count; i++) if (a.group[i] === group && a.hp[i] > 0 && !v.pose[i] && v.y[i] > STAGE + 3) out.push(i);
   return out;
 }
+/** Those who have given up on the gantries and only wait there until nobody looks. */
+function crouching(c: C) {
+  const { army: a } = host(c).s, v = a.view, group = a.groups.indexOf('company');
+  let n = 0;
+  for (let i = 0; i < v.count; i++) if (a.group[i] === group && a.hp[i] > 0 && v.pose[i] && v.y[i] > STAGE + 3) n++;
+  return n;
+}
 /** How many are still to be fought on the stage. A crossbow stays at the foot of the ramp or on its gantry as long as it can see somebody, and runs when the others do. */
 export function coming(c: C) {
   const { army: a } = host(c).s, v = a.view, ours = [a.groups.indexOf('company'), a.groups.indexOf('extras')], far = [UNITS.indexOf('crossbowman'), UNITS.indexOf('pavise')];
@@ -218,7 +229,17 @@ export function coming(c: C) {
 }
 /** How many of them for this crew. A bolt has one target, so a crew needs more of them than one player does. */
 export const archers = (c: C) => [2, 3, 4, 5][Math.min(4, c.players.length) - 1] ?? 2;
-const FLEES = poses.indexOf('flee'), WALKS = poses.indexOf('patrol');
+const FLEES = poses.indexOf('flee'), WALKS = poses.indexOf('patrol'), COWERS = poses.indexOf('sit');
+/** The renderer can see the whole gantry. The first step back from the
+ * wings is the same length as any other, even after a blast. */
+function gantryStep(c: C, i: number, to: Vec3) {
+  const g = host(c), v = g.s.army.view, dx = to[0] - v.x[i], dz = to[2] - v.z[i];
+  const step = Math.min(1, RUN / 30 / Math.max(0.001, Math.hypot(dx, dz)));
+  const x = v.x[i] + dx * step, z = v.z[i] + dz * step;
+  const y = g.world.groundHeight(x, z, v.y[i] + 0.4);
+  if (Math.abs(y - v.y[i]) > 0.6) return;
+  v.x[i] = x; v.z[i] = z; v.y[i] = y;
+}
 /** It is over: those on the gantries go back the way they came, and are gone behind the booth. Without this they run straight off the edge.
  * After everything that may send them away in this tick. */
 export function leaves(c: C) {
@@ -227,12 +248,13 @@ export function leaves(c: C) {
   for (let i = v.count - 1; i >= 0; i--) {
     if (a.group[i] !== group || a.hp[i] <= 0 || !v.pose[i] || v.y[i] < STAGE + 3) continue;
     const [u, w] = across(v.x[i], v.z[i]);
-    // Behind the booth he is out of the way. Nobody sends him back along the gantry to look for a better place.
-    if (w > FROM - 1) { c.retire(v.id[i], true); continue; }
+    // Behind the booth he is out of the way, but whoever is up here with him still sees him. He crouches at the end of it and is gone when nobody looks.
+    if (w > FROM - 1 && hidden(g, v.x[i], v.y[i], v.z[i])) { c.retire(v.id[i], true); continue; }
+    if (w > FROM + 1.5) { v.pose[i] = COWERS; a.vx[i] = a.vy[i] = a.vz[i] = 0; continue; }
     // As one who flees the army would push him as well, straight away from the nearest player: he got no further, and at last over the rail.
     if (v.pose[i] === FLEES) v.pose[i] = WALKS;
     const from = stagePoint(Math.sign(u) * HIGH, w), to = stagePoint(Math.sign(u) * HIGH, w + RUN / 30);
-    v.x[i] = to[0]; v.z[i] = to[2]; v.y[i] = g.world.groundHeight(to[0], to[2], v.y[i] + 0.4); a.vx[i] = a.vy[i] = a.vz[i] = 0;
+    gantryStep(c, i, to); a.vx[i] = a.vy[i] = a.vz[i] = 0;
     v.yaw[i] = Math.atan2(from[0] - to[0], from[2] - to[2]); v.anim[i] = ANIMS.indexOf('run');
   }
 }
@@ -248,7 +270,7 @@ export function above(c: C) {
     a.panic[i] = 0; a.morale[i] = Math.max(40, a.morale[i]);
     if (!runs && off < 0.9 && off > -0.7 && w > -7) continue;
     const to = stagePoint(Math.sign(u) * (HIGH + Math.max(-0.7, Math.min(0.9, off))), runs ? w - RUN / 30 : Math.max(-7, w));
-    v.x[i] = to[0]; v.z[i] = to[2]; v.y[i] = g.world.groundHeight(to[0], to[2], v.y[i] + 0.4);
+    gantryStep(c, i, to);
     if (!runs) { a.vx[i] = a.vz[i] = a.vy[i] = 0; continue; }
     v.yaw[i] = Math.atan2(stagePoint(u, w)[0] - to[0], stagePoint(u, w)[2] - to[2]);
     v.anim[i] = ANIMS.indexOf('run'); a.wind[i] = 0;
@@ -264,7 +286,7 @@ export function above(c: C) {
   if (c.near(at, 7) || !hidden(g, ...at)) return;
   m['above'] = c.tick;
   m[lot] = (m[lot] ?? 0) + 1;
-  c.act({ spawn: { unit: c.players.length > 1 && (m['above/n'] = (m['above/n'] ?? 0) + 1) % 3 ? 'pavise' : 'crossbowman', at, group: 'company', fixed: true } });
+  c.act({ spawn: { unit: c.players.length > 1 && (m['above/n'] = (m['above/n'] ?? 0) + 1) % 3 ? 'pavise' : 'crossbowman', at, group: 'company', fixed: true, stays: true } });
   c.act({ signal: 'company/above' });
 }
 /** The rope of the flap at the west ramp is worth something as long as men come up there in earnest. */
@@ -293,12 +315,38 @@ export function house(c: C) {
 /** Under the stage there is no way out for a man in a robe but one: up through the prompter, hat first. */
 function fromBelow(c: C, i: number) {
   const v = host(c).s.army.view, m = c.counters;
+  if (climbs(c, i)) return;
   if (v.y[i] > STAGE - 1) return void delete m['below'];
-  if (m['below'] === undefined) m['below'] = c.tick;
+  if (m.below === undefined) m.below = c.tick;
   if (since(c, 'below') < 2.6) return;
-  delete m['below'];
-  [v.x[i], v.y[i], v.z[i]] = BOX;
-  c.act({ signal: 'box/climbs' });
+  delete m.below;
+  m.climbs = c.tick;
+  [m['pit/x'], m['pit/y'], m['pit/z']] = [v.x[i], v.y[i], v.z[i]];
+  delete m['pit/dust'];
+  climbs(c, i);
+}
+/** Cross the pit on foot. The dust and the climb start at the box, and
+ * the first climbing step starts at the level of the floor he ran on. */
+function climbs(c: C, i: number) {
+  const t = since(c, 'climbs'), v = host(c).s.army.view, m = c.counters;
+  if (t < 0) return false;
+  const x = m['pit/x'] ?? BOX[0], y = m['pit/y'] ?? BOX[1] - 1.9, z = m['pit/z'] ?? BOX[2];
+  const dx = BOX[0] - x, dz = BOX[2] - z, run = Math.hypot(dx, dz) / 3.8;
+  if (t < run) {
+    [v.x[i], v.y[i], v.z[i]] = [x + dx * t / run, y, z + dz * t / run];
+    v.yaw[i] = Math.atan2(-dx, -dz);
+    v.anim[i] = ANIMS.indexOf('run');
+    v.phase[i] = (t * 1.5) % 1;
+    return true;
+  }
+  const duration = Math.max(0.5, (BOX[1] - y) / 4);
+  if (t > run + duration + 0.05) return false;
+  if (mark(c, 'pit/dust')) c.act({ signal: 'box/climbs' });
+  const k = Math.min(1, (t - run) / duration);
+  [v.x[i], v.y[i], v.z[i]] = [BOX[0], y + (BOX[1] - y) * k * (2 - k), BOX[2]];
+  v.anim[i] = ANIMS.indexOf('climb');
+  v.phase[i] = k;
+  return true;
 }
 /** Where the prompter sits: down front, in the middle, with only her head above the boards. */
 export const BOX: Vec3 = stagePoint(0, 3.9);
@@ -333,5 +381,26 @@ function offers(c: C) {
 export const PAUSE: Record<By, number> = { swing: SWING.seconds + SWING.reset, deck: SPIN.seconds + SPIN.reset, trap: 2, weight: 4 };
 
 /** One thing after the other. First where the light is, then what it is for. */
-export const target = (c: C): Vec3 | null => (slot(c) < 0 || silenced(c) ? null : (current(c)?.hand ?? where(c)));
-export const hint = (c: C): Action => (full(c) ? lines.pull : (current(c)?.say ?? lines.idleHerald));
+/** While he hides no rope does anything: then it is his men, in front of the castle, and not the machine that comes after them. */
+export const target = (c: C): Vec3 | null => (slot(c) < 0 || silenced(c) ? null : hiding(c) ? FRONT : (current(c)?.hand ?? where(c)));
+const FRONT = stagePoint(0, -1.6, 0.05);
+export const hint = (c: C): Action => (hiding(c) ? lines.menFirst : full(c) ? lines.pull : (current(c)?.say ?? lines.idleHerald));
+
+/** Whatever is let down on somebody, he steps out from under it: a ship's side came down on a fisherman, and he stood in it to his chest for the whole storm. */
+export function clears(c: C) {
+  const { world: w, s } = host(c), a = s.army, v = a.view, course = w.course;
+  if (!course) return;
+  const inside = (x: number, y: number, z: number, r = 0.16) => course.overlap(x, y, z, r, 1.6) > 0.03;
+  for (let i = 0; i < v.count; i++) {
+    if (a.hp[i] <= 0 || a.thrown[i] || a.climb[i] || Math.abs(v.y[i] - STAGE) > 0.7) continue;
+    const [u, d] = across(v.x[i], v.z[i]);
+    if (Math.abs(u) > 7 || Math.abs(d) > 5.4 || !inside(v.x[i], v.y[i], v.z[i])) continue;
+    find: for (const far of [0.35, 0.6, 1, 1.5, 2.2]) for (let k = 0; k < 12; k++) {
+      const s = Math.sin((k * Math.PI) / 6), n = Math.cos((k * Math.PI) / 6), x = v.x[i] + s * far, z = v.z[i] + n * far, y = w.groundHeight(x, z, STAGE + 0.4);
+      if (Math.abs(y - STAGE) > 0.3 || inside(x, y, z, 0.26) || w.blocked(x, y, z, 0.26, 1.7)) continue;
+      // placed: a sidestep of nine centimetres out of a thing that has come down on him; tread() would go on through it.
+      v.x[i] += s * 0.09; v.z[i] += n * 0.09;
+      break find;
+    }
+  }
+}

@@ -49,11 +49,12 @@ export class Host {
   private readonly stride = new Float32Array(65536);
   private readonly lastX = new Float32Array(65536); private readonly lastZ = new Float32Array(65536);
   /** Last moment anyone near fought. */
+  private truce = false;
   private foughtAt = -100; private unaware = 0; private birdAt = 0;
   private bossAt = 0; private neighAt = 0; private dogAt = 0; private gaspAt = 0; private wasFighting = 0;
 
   constructor(scene: Scene) { this.scene = scene; }
-  reset() { this.lastAnim.fill(0); this.threat = 0; this.strength = 0; this.boss = null; this.tellAt.fill(0); this.bossAt = 0; this.birdAt = 0; this.foughtAt = -100; }
+  reset() { this.truce = false; this.lastAnim.fill(0); this.threat = 0; this.strength = 0; this.boss = null; this.tellAt.fill(0); this.bossAt = 0; this.birdAt = 0; this.foughtAt = -100; }
 
   /** Seconds since anybody near fought. */
   get peace() { return this.scene.mixer.now - this.foughtAt; }
@@ -66,6 +67,25 @@ export class Host {
     this.feet(s, dt);
     if ((this.wait -= dt) > 0) return;
     this.wait = 0.1;
+    // The army is still below the boards after it lays down its weapons.
+    // Keep the king's footfalls without picking battle cries from that crowd.
+    const truce = this.scene.mission === '16-first-day' && (this.scene.act === 'king' || this.scene.act === 'class');
+    if (truce && !this.truce) {
+      this.scene.mass.reset(); this.scene.solo.reset(); this.scene.tide.reset(); this.scene.voices.quiet();
+      this.threat = this.strength = this.fleeing = this.unaware = this.wasFighting = 0;
+      this.boss = null;
+    }
+    this.truce = truce;
+    if (truce) {
+      const e = this.scene.mixer.ear;
+      this.nearD.fill(1e9); this.nearWho.fill(-1);
+      for (let i = 0; i < s.count; i++) {
+        if (s.unit[i] !== U.boss || s.anim[i] === A.death) continue;
+        const d = (s.x[i] - e.x) ** 2 + (s.y[i] - e.y) ** 2 + (s.z[i] - e.z) ** 2;
+        if (d < 260) this.insert(this.nearD, this.nearWho, d, i);
+      }
+      return;
+    }
     if (this.scene.film.clear) { this.threat = this.strength = this.fleeing = 0; return; }
     this.survey(s);
   }

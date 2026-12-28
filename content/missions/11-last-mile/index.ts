@@ -10,7 +10,7 @@ import { again, aside, barrels, loses, saves, together, flight, kerb, leaps, lif
 import { grab, guest, her, HER, lane, ready, takes, toward, waits, wanted } from './guest.ts';
 import { halted, hunted, riders } from './riders.ts';
 import { wagons, wall } from './wall.ts';
-import { GATE, behind, boarded, boarding, camp, campAreas, campPeople, campProps, campSetup, campStructures, handed, hints, inside, onward, opened, riding, rode } from './wagons.ts';
+import { GATE, behind, boarded, boarding, camp, campAreas, campPeople, campProps, campSetup, campStructures, handed, hints, inside, onward, opened, riding, rode, spareBed } from './wagons.ts';
 import { arrived, back, coming, garage, into, OFF } from './into.ts';
 import { big } from './garage.ts';
 import { lines } from './lines.ts';
@@ -82,7 +82,7 @@ export function lastMile(state: Campaign = {}): Mission {
     acts: [
       {
         id: 'load',
-        goal: 'Cooler, then the hood',
+        goal: 'Load cooler, start engine',
         region: ['square'],
         beacon: (c) => (c.used('cooler') ? 'bonnet' : 'cooler'),
         quiet: true,
@@ -132,20 +132,20 @@ export function lastMile(state: Campaign = {}): Mission {
       },
       {
         id: 'run',
-        goal: 'Holland Street',
+        goal: 'Drive to Holland Street',
         region: ['before', 'hillside'],
         enter: 'done',
         beacon: (c) => toward(c, 'before'),
         arrive: [cue('truck/ours'), { weather: 'clear', hour: 16.4 }],
         pressure: street,
-        beats: [alive('life', life), alive('drive', back, (c) => { if (c.elapsed < 0.1) rested(c, 75); }, guest, ...wheels, homeHunt, halted, saves, (c) => together(c, false), wall)],
+        beats: [alive('life', life), alive('drive', back, (c) => { if (c.elapsed < 0.1) rested(c, 75); }, guest, ...wheels, spareBed, homeHunt, halted, saves, (c) => together(c, false), wall)],
         // Twice is a hint. The third time it is a parrot, and from another man's saddle it is a joke at her cost.
         nudge: (c) => (c.counters.her === 2 || (c.counters.nudged = (c.counters.nudged ?? 0) + 1) > 2 ? [] : [lines.idleRun]),
         done: (c) => c.counters.lid !== undefined && !!c.near('before', 50),
       },
       {
         id: 'wagons',
-        goal: 'Open the wall',
+        goal: 'Open the wagon wall',
         region: ['before', 'camp'],
         enter: 'done',
         beacon: inside,
@@ -159,7 +159,7 @@ export function lastMile(state: Campaign = {}): Mission {
       },
       {
         id: 'bed',
-        goal: 'Onto the truck',
+        goal: 'Get onto the truck',
         region: ['camp'],
         enter: 'done',
         beacon: behind,
@@ -179,7 +179,7 @@ export function lastMile(state: Campaign = {}): Mission {
       },
       {
         id: 'gold',
-        goal: 'The porch light',
+        goal: 'Reach the porch light',
         region: ['field', 'porch'],
         enter: 'done',
         beacon: (c) => toward(c, 'porch'),

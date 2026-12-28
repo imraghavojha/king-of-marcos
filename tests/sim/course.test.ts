@@ -225,6 +225,14 @@ test('climbing a wall and squeezing through a gap', () => {
   assert.ok(slot.worst < 0.05, `corrected by ${slot.worst} m at ${slot.worstAt}`);
 });
 
+test('a gap that begins beside him draws him in at a quick step, not in one pull', () => {
+  const slot = online({ lines: [{ id: 'gap', kind: 'squeeze', points: [[0, 0, -2], [0, 0, -5]] }] }, [0.5, 0, 0], 220, () => ({ moveY: 1 }));
+  assert.ok(slot.kinds.has('squeeze') && slot.me.position[2] < -5);
+  const most = Math.max(...slot.path.slice(1).map((p, i) => Math.hypot(p[0] - slot.path[i][0], p[2] - slot.path[i][2])));
+  assert.ok(most < 0.17, `${most} m in one tick`);
+  assert.ok(slot.worst < 0.05, `corrected by ${slot.worst} m at ${slot.worstAt}`);
+});
+
 test('whoever catches a lip is braked by his arms and drawn up to it, he is not there in one tick', () => {
   for (const [name, start, how] of [['stepping off', [0, 20, 0.4], hanging], ['falling past it', [0, 22, -1], () => ({})]] as [string, Vec3, typeof hanging][]) {
     let was: Vec3 | null = null, v: Vec3 | null = null, hard = 0, fast = 0, deep = 0, took = -1; const told: string[] = [];

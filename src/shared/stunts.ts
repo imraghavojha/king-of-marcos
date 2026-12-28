@@ -232,10 +232,15 @@ export function grab(p: PlayerState, buttons: number, wish: Wish, course: Course
 }
 
 /** Lying he slides over the rim of the piece `on`: does he get hold of its lip? One that nobody can let go of again is the mission's to give, not his to find. */
-export function slips(p: PlayerState, course: Course, on: number, crew?: Crew) {
+export function slips(p: PlayerState, course: Course, on: number, crew?: Crew, oppositeOnly = false) {
   const [x, y, z] = p.position, i = course.def.edges?.findIndex((def, n) => {
-    if (def.on === undefined || def.holds || course.piece(def.on) !== on || !course.open(def)) return false;
+    const across = def.acrossFrom !== undefined && course.piece(def.acrossFrom) === on;
+    if (def.holds || (!across && (oppositeOnly || def.on === undefined || course.piece(def.on) !== on)) || !course.open(def)) return false;
     const e = course.edge(n), flat = Math.hypot(e.tx, e.tz) || 1, u = ((x - e.a[0]) * e.tx + (z - e.a[2]) * e.tz) / flat / flat, out = (x - e.a[0]) * e.ox + (z - e.a[2]) * e.oz;
+    // He already lies at the lip. Catch the far side only when sliding toward it,
+    // within an arm's length in both axes together, with space for his hands.
+    if (across) return u >= 0 && u <= e.length && out > 0 && p.velocity[0] * e.ox + p.velocity[2] * e.oz < 0 &&
+      Math.hypot(out, e.a[1] + e.ty * u - y) <= 0.85 && course.freeNear(n, u) !== null;
     return u > -0.3 && u < e.length + 0.3 && out > -0.3 && out < 0.6 && Math.abs(e.a[1] + e.ty * u - y) < 0.6;
   }) ?? -1;
   if (i < 0) return false;
@@ -360,6 +365,8 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
     const end = (s.u <= 0 && !course.hangs(def.id)) || s.u >= l.length;
     const target = along(l.points, l.along, s.u).at;
     let gain = s.t < SETTLE && !end ? 0.4 : 1;
+    // Into a gap he steps, he is not thrown: it can begin half a metre beside him.
+    if (kind === 'squeeze' && gain < 1) gain = Math.min(gain, HASTE / Math.max(HASTE, Math.hypot(target[0] - p.position[0], target[1] - p.position[1], target[2] - p.position[2])));
     if (mount) {
       const gap = Math.hypot(target[0] - p.position[0], target[1] - p.position[1], target[2] - p.position[2]);
       if (gap > 0) gain = Math.min(gain, mount.speed * dt / gap);

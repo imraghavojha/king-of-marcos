@@ -68,11 +68,14 @@ function due(c: C) {
 function notices(c: C, i: number, p: PlayerState, lamp: Vec3) {
   const v = host(c).s.army.view, low = p.stance === 'crouch' || p.stance === 'dive' ? 1 : 0, dx = p.position[0] - v.x[i], dz = p.position[2] - v.z[i], d = Math.hypot(dx, dz), up = p.position[1] - v.y[i];
   if (d > 9 || Math.abs(up) > 3.2) return false;
-  const front = (-Math.sin(v.yaw[i]) * dx - Math.cos(v.yaw[i]) * dz) / Math.max(0.01, d) > 0.35;
+  // The flights are at different heights. Use the same eye line for the
+  // cone and the wall check, including when somebody jumps over the rail.
+  const eye = p.position[1] + (low ? 0.9 : 1.4), theirs = v.y[i] + 1.5;
+  const front = (-Math.sin(v.yaw[i]) * dx - Math.cos(v.yaw[i]) * dz) / Math.max(0.01, Math.hypot(d, eye - theirs)) > 0.35;
   const lit = Math.hypot(p.position[0] - lamp[0], p.position[1] - lamp[1], p.position[2] - lamp[2]) < LIT[low];
   const boots = !low && d < 5.5 && Math.abs(up) < 2.6 && Math.hypot(p.velocity[0], p.velocity[2]) > fit(5.2);
   if (!boots && !(front && (lit || d < DARK[low])) && !(d < 0.9 && Math.abs(up) < 1)) return false;
-  return !host(c).world.covered(p.position[0], p.position[1] + (low ? 0.9 : 1.4), p.position[2], v.x[i], v.y[i] + 1.5, v.z[i]);
+  return !host(c).world.covered(p.position[0], eye, p.position[2], v.x[i], theirs, v.z[i]);
 }
 /** By hand, from behind, and not while he already wonders. */
 function struck(c: C, i: number) {

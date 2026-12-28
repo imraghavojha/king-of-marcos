@@ -9,7 +9,7 @@ import { lived } from './paint.ts';
 import { across, ceilings, floors, inside } from './decks.ts';
 import { roofing } from './roof.ts';
 
-const { Discard, Fn, If, attribute, cameraPosition, cameraViewMatrix, dFdx, dFdy, float, floor, fract, int, ivec2, max, min, mix, normalGeometry, normalWorldGeometry, positionGeometry, positionLocal, positionWorld, screenCoordinate, select, smoothstep, step, texture, textureLoad, uniform, uniformArray, varying, vec2, vec3, vec4 } = tsl;
+const { Discard, Fn, If, renderGroup, attribute, cameraPosition, cameraViewMatrix, dFdx, dFdy, float, floor, fract, int, ivec2, max, min, mix, normalGeometry, normalWorldGeometry, positionGeometry, positionLocal, positionWorld, screenCoordinate, select, smoothstep, step, texture, textureLoad, uniform, uniformArray, varying, vec2, vec3, vec4 } = tsl;
 
 /** Must match MEAN in tools/city/buildings/textures.py. */
 const MEAN = 0.35;
@@ -98,7 +98,7 @@ export interface Materials {
 /** Flat roofs: sheets of felt with gravel on them. */
 const ROOF = LAYERS.findIndex((l) => l.name === 'membrane'), GRAVEL = LAYERS.findIndex((l) => l.name === 'gravelRoof');
 
-const STUCCO = layerOf('stucco');
+const STUCCO = layerOf('stucco'), PAINT = layerOf('paint');
 const TILE = layerOf('ceilingTile'), PILE = layerOf('carpet'), FABRIC = layerOf('canvas');
 const WORN = LAYERS.findIndex((l) => l.name === 'concreteWorn'), CAST = LAYERS.findIndex((l) => l.name === 'concrete');
 
@@ -114,7 +114,10 @@ export const bend = Fn(([tilt, at]: Node[]) => {
 
 export async function createMaterials(assets: AssetStore, tier: TierName, renderer: THREE.WebGPURenderer): Promise<Materials> {
   const [mapA, mapB] = await loadArrays(assets, tier, renderer), states = new States(), signs = new SignSheet(), night: Node = uniform(0);
-  const metres = uniformArray(LAYERS.map((l) => l.metres)), metals = uniformArray(LAYERS.map((l) => (l as { metal?: number }).metal ?? 0));
+  // Wall layers are common to every chunk. Keep one copy per render
+  // group instead of uploading both tables with each object's uniforms.
+  const metres = uniformArray(LAYERS.map((l) => l.metres)).setGroup(renderGroup);
+  const metals = uniformArray(LAYERS.map((l) => (l as { metal?: number }).metal ?? 0)).setGroup(renderGroup);
 
   // Shared vertex work. slot.x is the building, slot.y the level of detail: 0 near, 1 mid, 2 far, 3 always shown.
   const slot = floor(attribute('slot', 'vec2').mul(65535).add(0.5)), id = int(slot.x);
@@ -213,7 +216,9 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
     m.roughnessNode = mix(b.b, mix(float(0.93), 0.05, roof.y), roof.x.max(roof.y).greaterThan(0).select(1, 0)); m.metalnessNode = vMetal.mul(0.85);
     m.aoNode = b.a.mul(vInfo.x);
     m.normalNode = Fn(() => {
-      const tilt = b.rg.mul(2).sub(1).mul(1.15).toVar();
+      // The paint layer is enamel on casings, sashes, skirting and rails.
+      // Keep its colour and satin finish, with just a trace of brush grain.
+      const tilt = b.rg.mul(2).sub(1).mul(select(depth.equal(PAINT), 0.1, 1.15)).toVar();
       if (!loose && tier !== 'low') If(roof.x.greaterThan(0.02), () => { tilt.assign(mix(tilt, stone(mapB).rg.mul(2).sub(1).mul(1.5), roof.x)); });
       tilt.mulAssign(roof.y.oneMinus().mul(roof.z.mul(-0.88).add(1)));
       return bend(tilt, vMetre);
@@ -237,6 +242,9 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
     const u = mix(vMetre.x.sub(128), vMetre.x.sub(64), sized), v = mix(vMetre.y.sub(128).add(0.75), vMetre.y.sub(64), sized);
     const halfW = mix(0.55, vTint.r.mul(3), sized), tall = mix(1.5, vTint.g.mul(4), sized), middle = vTint.b.mul(6).sub(3).mul(sized), low = vInfo.z.mul(3).mul(sized);
     const dist = positionWorld.sub(cameraPosition).length();
+    // Diffuse runs before roughness and emission. Trace the room once per
+    // fragment and keep its glow and window dirt for those later stages.
+    const windowLight = tsl.property('vec4', 'kmWindowLight') as Node;
     const picture = () => {
       const n = normalWorldGeometry.normalize().toConst(), right = vec3(0, 1, 0).cross(n).normalize().toConst(), view = positionWorld.sub(cameraPosition).normalize().toConst();
       const d = vec3(view.dot(right), view.y, view.dot(n).negate().max(0.02)).toConst(), safe = select(d.abs().lessThan(1e-4), vec3(1e-4), d).toConst(), o = vec3(u, v, 0).toConst(), store = shop.greaterThan(0.5);
@@ -281,14 +289,15 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
         Discard(select(wide.greaterThan(0.42), h.greaterThan(0.15), line.lessThan(float(0.5).sub(max(0.035, wide.mul(0.55))))));
       });
       const p = picture(), pane = mix(p.inside, p.front.mul(0.8), p.covered).toConst();
-      return mix(mix(pane, vec3(0.34, 0.31, 0.26), grime()), vTint, max(sign, wire)).clamp(0.012, 0.85);
+      windowLight.assign(vec4(mix(p.glow, p.front.mul(0.42), p.covered), grime()));
+      return mix(mix(pane, vec3(0.34, 0.31, 0.26), windowLight.w), vTint, max(sign, wire)).clamp(0.012, 0.85);
     })();
     m.emissiveNode = Fn(() => {
-      const p = picture(), warm = mix(vec3(1, 0.72, 0.43), vec3(0.88, 0.94, 1), max(step(0.86, other), shop.mul(step(0.5, other))));
-      const room = mix(p.glow, p.front.mul(0.42), p.covered).mul(warm).mul(lit).mul(mix(mix(150, 1100, shop), mix(34, 42, shop), night)).mul(grime().oneMinus());
+      const warm = mix(vec3(1, 0.72, 0.43), vec3(0.88, 0.94, 1), max(step(0.86, other), shop.mul(step(0.5, other))));
+      const room = windowLight.rgb.mul(warm).mul(lit).mul(mix(mix(150, 1100, shop), mix(34, 42, shop), night)).mul(windowLight.w.oneMinus());
       return mix(room, vTint.mul(mix(60, 150, night)).mul(step(0.05, vState.b)).mul(step(0.5, vInfo.z)), sign).mul(wire.oneMinus());
     })();
-    m.roughnessNode = mix(mix(float(0.05), 0.5, grime()), 0.55, max(sign, wire)); m.metalnessNode = wire.mul(0.6);
+    m.roughnessNode = mix(mix(float(0.05), 0.5, windowLight.w), 0.55, max(sign, wire)); m.metalnessNode = wire.mul(0.6);
     // Every sheet hangs a little differently, so neighbouring panes catch different pieces of the sky.
     m.normalNode = Fn(() => {
       const n = normalWorldGeometry.normalize().toConst(), side = vec3(0, 1, 0).cross(n), own = fract(vec2(middle.mul(3.7).add(seed.mul(19.7)), seed.mul(57.3).add(low.mul(5.1)))).sub(0.5).mul(0.026), ripple = surfaceNoise(vec2(u.mul(0.22).add(seed), v.mul(0.16))).rg.sub(0.5).mul(mix(0.012, 0.004, shop));

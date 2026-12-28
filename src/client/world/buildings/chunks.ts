@@ -1,6 +1,6 @@
 import { isFlat, type BuildId, type Panel } from '../../../shared/city.ts';
 import { clipConvex } from './cut.ts';
-import { layerOf, type Tint } from './mesh.ts';
+import { hex, layerOf, type Tint } from './mesh.ts';
 import { FAMILY, RAW, seeded } from './wounds.ts';
 
 /** Everything the page needs to break a panel. The worker sends it. */
@@ -30,6 +30,24 @@ const STUD = aged(RAW.stud, 0.55, 0.66), OSB = aged(RAW.sheathing, 0.3, 0.78), W
 /** Cuts a panel into the pieces its material breaks into. Together they fill the panel, so nothing jumps when they part. */
 export function cutPanel(p: PanelSpec, seed: number, detail: number): Chunk[] {
   const r = seeded(seed), flat = isFlat(p.kind), W = p.half[0], H = p.half[flat ? 2 : 1], T = p.half[flat ? 1 : 2], out: Chunk[] = [], family = FAMILY[p.build];
+  // landmark-rec/dress.mjs builds one open rack, not a solid wooden
+  // partition. Split each shelf at a divider and release the pairs from
+  // their actual cubbies. Empty cells come from the baked interior mesh.
+  if (p.hero === 'landmark-rec' && p.kind === 'partition' && p.build === 'woodDoor' &&
+      Math.abs(W - 1.2) < 0.001 && Math.abs(H - 0.75) < 0.001 && Math.abs(T - 0.2) < 0.001) {
+    const maple = { layer: layerOf('woodFloor'), tint: hex('#dcb27c') };
+    const shoes = ['#302e2c', '#c5552e', '#3d7d84'].map(hex);
+    for (const y of [0.03, 0.4, 0.77, 1.14, 1.48]) for (const x of [-0.6, 0.6])
+      out.push({ shape: 'board', x, y: y - H, z: 0, w: 1.2, h: 0.04, d: 0.4, spin: 0, ...maple, heavy: 1.25 });
+    for (let n = 0; n <= 6; n++)
+      out.push({ shape: 'board', x: -1.18 + n * 0.393, y: 0, z: 0, w: 0.03, h: 1.5, d: 0.4, spin: 0, ...maple, heavy: 1.15 });
+    for (let n = 0; n < 24; n++) {
+      if ([8, 12, 14, 18, 22].includes(n)) continue;
+      for (const side of [-1, 1]) out.push({ shape: 'block', x: -0.98 + n % 6 * 0.393 + side * 0.07, y: 0.1 + Math.floor(n / 6) * 0.37 - H,
+        z: -0.03, w: 0.09, h: 0.09, d: 0.26, spin: 0, layer: layerOf('paint'), tint: shoes[n % 3], heavy: 0.9 });
+    }
+    return out;
+  }
   const area = 4 * W * H, fine = detail > 0.6;
   /** Rectangle in the plane, and a depth range from the outdoor face (0) to the indoor one (1). */
   const add = (shape: Shape, x0: number, y0: number, x1: number, y1: number, d0: number, d1: number, l: Skin, heavy = 1, spin = 0) => {

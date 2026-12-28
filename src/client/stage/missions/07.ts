@@ -39,6 +39,8 @@ const drowned = (f: Frame, z: number) => f.has('lake/rises') || (f.has('dam/brea
 
 /** What one length of the wall breaks into. */
 const SPLIT: Model[] = ['plank', 'damPost', 'plank', 'propTimber', 'shield', 'plank'];
+/** Where the wall lets water through: x along it, how far below the river behind it, and how thick. In the seams between the bays, and two in the middle of one. */
+const LEAKS: [x: number, down: number, size: number][] = [[457.8, 0.12, 0.2], [461.2, 0.35, 0.3], [462.9, 0.7, 0.18], [466.3, 0.3, 0.26], [467.4, 0.62, 0.32], [470.7, 0.1, 0.22]];
 function workingAt(f: Frame, at: Vec3) {
   const to = f.s.objective?.target;
   return f.is('dam') && to && Math.hypot(at[0] - to[0], at[2] - to[2]) < 1;
@@ -67,6 +69,12 @@ function dam(f: Frame) {
     f.put('basketBlaze' + k, 'torchFire', [x, crownY + 1.12, damZ - 0.35], { size: f.is('drum') ? 0.8 : 1.35, far: 260 });
     f.light('basketFire' + k, [x, crownY + 2.1, damZ + 0.4], (f.is('drum') ? 1500 : 3000) * flicker(f, k), 22, FIRE, 210);
   }
+  // It leaks from the first look at it, long before anybody says a word: a jet out of every seam, at the height the river stands behind it, and the
+  // more the wall groans the harder. Whoever comes down the path sees that this is not a fence.
+  if (age < 0 && !f.is('drift', 'after')) for (const [k, [x, down, size]] of LEAKS.entries()) {
+    const more = f.has('dam/burst') ? 1.5 : f.has('dam/groan') ? 1.3 : 1;
+    f.put('leak' + k, 'gush', [x, RIVER - down, damZ + 0.62], { size: size * more * (1 + 0.12 * Math.sin(f.t * 5.3 + k * 2.1)), yaw: 0.22 * Math.sin(k * 2.7), far: 150 });
+  }
   // The one in the middle, as thick as a leg, low down where the mud is. It has been there all evening.
   if (!f.has('pin/out')) {
     const worked = f.active('pin') && f.s.objective?.id === 'water' ? (f.s.objective.progress ?? 0) : 0;
@@ -81,12 +89,15 @@ function dam(f: Frame) {
   for (const [k, at] of wedges.entries()) {
     if (f.active('wedge' + k)) {
       const worked = f.s.objective?.id === 'dam' && f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 3.6) ? (f.s.objective.progress ?? 0) : 0;
-      f.put('wedge' + k, (['oakWedge', 'damBrace', 'damPost'] as const)[k], at, { roll: worked * (k ? 0.03 : 0.12) * Math.sin(f.t * (k ? 9 : 21)), pitch: k === POST ? -0.12 * worked : 0, far: 130 });
+      // It holds, and one sees that it is hard for it. Under it the water comes through.
+      const trembles = f.is('bed', 'dam') ? 0.007 * Math.sin(f.t * 27 + k * 2) * (0.6 + 0.4 * Math.sin(f.t * 1.7 + k)) : 0;
+      if (f.is('bed', 'dam')) f.put('seep' + k, 'gush', [at[0] + 0.3, Math.min(at[1] - 0.45, RIVER - 0.1), damZ + 0.62], { size: 0.15 + 0.12 * worked, yaw: 0.3, far: 110 });
+      f.put('wedge' + k, (['oakWedge', 'damBrace', 'damPost'] as const)[k], at, { roll: trembles + worked * (k ? 0.03 : 0.12) * Math.sin(f.t * (k ? 9 : 21)), pitch: k === POST ? -0.12 * worked : 0, far: 130 });
       if (f.is('bed', 'dam')) {
         // Keep all three ways usable. Put the strongest light at the
         // piece they are working on, unless they need timber or the bus.
         const next = workingAt(f, at);
-        f.light('wedgeLight' + k, f.at(at, 0, 0.7, 0.5), next ? 560 : 260, next ? 6 : 4.5, 0xffc887);
+        f.light('wedgeLight' + k, f.at(at, 0, 0.7, 0.5), next ? 3600 : 260, next ? 6 : 4.5, 0xffc887);
       }
     } else if (f.has('dam/jet' + k)) {
       const out = clamp(f.age('dam/jet' + k) / 1.5);
@@ -450,6 +461,12 @@ export const GRAVE_Y = [-39.7, -39.79, -39.88, -39.96];
 /** The mud under each boat. A test compares it with the ground. */
 export const BOAT_Y = [-44.39, -44.27, -44.46, -44.55, -44.49, -44.55, -44.47, -44.32, -44.33];
 /** One of the park's lamps, up to the shade in the water. `dim`: nobody is there any more, and the water is in the wires. */
+// The top bar of parkLamp is 1.1 m across with a 7 cm radius.
+const onBar = (f: Frame, side: number) => f.at(spot('rice').at, side * 0.4, 0.07, 0, 0.3);
+const atBar = (f: Frame, p: Vec3): Vec3 => {
+  const [x, , z] = spot('rice').at;
+  return Math.hypot(p[0] - x, p[2] - z) < 0.12 ? onBar(f, -1) : [...p];
+};
 function lampPost(f: Frame, id: 'rice' | 'post', dim: boolean) {
   const [x, top, z] = spot(id).at, foot = id === 'rice' ? -40.63 : -40.98, high = id === 'rice' ? 2.08 : 1.38, low = Math.min(top - high, foot);
   f.put('parkLamp' + id, 'parkLamp', [x, low, z], { size: (top - low) / high, yaw: 0.3, far: 260 });
@@ -462,7 +479,7 @@ function town(f: Frame) {
   if (f.has('lake/rises') && f.s.vehicles.some(v => v.kind === 'glassBoat')) return;
   let plants = 0;
   while (plants < PLANTS && f.has('life/rice/' + (plants + 1))) plants++;
-  const up = f.has('life/rice/up'), post = spot('rice').at, later = f.has('wave/after') && !up, tub: Vec3 = up ? [post[0] + 0.5, post[1] + 0.04, post[2]] : [later ? RICE.bank[0] + 0.9 : RICE.tub[0], later ? -41.9 : -41.34, later ? RICE.bank[1] - 0.5 : RICE.tub[1] + 0.9];
+  const up = f.has('life/rice/up'), later = f.has('wave/after') && !up, tub: Vec3 = up ? onBar(f, 1) : [later ? RICE.bank[0] + 0.9 : RICE.tub[0], later ? -41.9 : -41.34, later ? RICE.bank[1] - 0.5 : RICE.tub[1] + 0.9];
   // After the water she sets them where they came from. With hers in it, it is a river again.
   if (up) { f.put('riceTub', 'riceTub', tub, { size: 0.8, far: 160 }); if (!f.has('lake/rises')) lampPost(f, 'rice', false); } else lie(f, 'riceTub', 'riceTub', [tub[0], tub[2]], tub[1]);
   for (let i = 0; i < plants; i++) {
@@ -473,7 +490,7 @@ function town(f: Frame) {
   if (!later && !up) for (let i = 0; i < 5; i++) lie(f, 'riceHeap' + i, 'rice', [RICE.edge[0] - 0.7 - 0.22 * (i % 3), RICE.edge[1] + 0.4 * i - 0.8], -41.42, { yaw: i, roll: 1.1 });
   if (f.active('life/bucket')) lie(f, 'riceBucket', 'bucket', [RICE.edge[0] + 1.2, RICE.edge[1] + 1.2], -41.4);
   if (her) {
-    const [x, y, z] = her.position, by = (p: readonly [number, number]) => Math.hypot(x - p[0], z - p[1]) < 0.35, ducks = f.recent('life/rice/duck', 6), here: Vec3 = [x, y, z];
+    const [x, y, z] = her.position, by = (p: readonly [number, number]) => Math.hypot(x - p[0], z - p[1]) < 0.35, ducks = f.recent('life/rice/duck', 6), here: Vec3 = up ? atBar(f, her.position) : [x, y, z];
     const at = by(RICE.edge) ? 'edge' : by(RICE.tub) ? 'tub' : by(RICE.bank) ? 'bank' : '';
     const back = at === 'bank' && later, pose = up ? 'point' : ducks ? 'hide' : at === 'edge' && f.recent('life/bucket', 3) ? 'help' : at === 'edge' || at === 'tub' || back ? 'tend' : at === 'bank' ? 'wait' : wild ? 'run' : 'carry';
     const goes = trail(f, 'gardener', here), yaw = up ? face(here, across(0, y, 0)) : at === 'edge' ? face(here, [RICE.edge[0] - 1, y, RICE.edge[1] + 0.3]) : at === 'tub' ? face(here, tub) : at === 'bank' ? face(here, later ? [RICE.bank[0] - 2.2, y, RICE.bank[1]] : [434, y, 190]) : goes;
@@ -625,10 +642,10 @@ function park(f: Frame) {
   // Two from town, wherever they are.
   const her = people.find((p) => p.id === 'gardener'), him = people.find((p) => p.id === 'angler');
   if (her) {
-    const at: Vec3 = [...her.position] as Vec3, is = rescued(f, 'rice'), yaw = is === 1 ? nose + 1.2 : is === 2 ? trail(f, 'gardener', at) : face(at, boat.position);
+    const is = rescued(f, 'rice'), at: Vec3 = is === 0 ? atBar(f, her.position) : [...her.position], yaw = is === 1 ? nose + 1.2 : is === 2 ? trail(f, 'gardener', at) : face(at, boat.position);
     f.actor('person:gardener', 'nurse', at, is === 0 ? 'point' : is === 1 ? 'sit' : 'wait', yaw);
     // First the tub.
-    const tub: Vec3 = is === 0 ? [spot('rice').at[0] + 0.5, spot('rice').at[1] + 0.04, spot('rice').at[2]] : is === 1 ? stern(-0.6, DECK_Y) : f.at(at, 0.7, 0.02, 0.3);
+    const tub: Vec3 = is === 0 ? onBar(f, 1) : is === 1 ? stern(-0.6, DECK_Y) : f.at(at, 0.7, 0.02, 0.3);
     f.put('riceTub', 'riceTub', tub, { size: 0.8, far: 160 });
     for (let i = 0; i < 6; i++) f.put('rice' + i, 'rice', f.at(tub, 0.16 * Math.cos(i * 1.1), 0.17, 0.16 * Math.sin(i * 1.1)), { yaw: i * 2, far: 90 });
   }
@@ -675,6 +692,10 @@ export const highWater: Score = (f) => {
   cools(f);
   storms(f);
   wave(f);
+  // The last basket down in the bed was brighter than the work on
+  // the dam. Leave the approach lit for a friend still coming upstream.
+  const arrived = f.s.players.reduce((a, p) => p.health <= 0 ? a : Math.min(a, clamp((73 - p.position[2]) / 18)), 1);
+  const rain = f.is('dam') ? clamp(f.elapsed / 4) : f.is('drum', 'water') ? 1 : 0;
   for (const [k, [at, wet]] of FIRES.entries()) {
     if (f.has('lake/rises')) {
       // The lake takes its time, and one basket after the other.
@@ -692,7 +713,7 @@ export const highWater: Score = (f) => {
     }
     f.put('fire' + k, 'fireBasket', at, { ground: true, far: 150 });
     // Once it is about the dam nobody feeds the ones further down, and the rain gets at them. The brightest thing in the bed is where one has to go.
-    const low = at[2] > 70 && f.is('dam', 'drum', 'water') ? 0.45 : 1;
+    const low = 1 - rain * Math.max(wet ? 0.68 * arrived : 0, at[2] > 70 ? 0.55 : 0);
     f.put('fireBlaze' + k, 'torchFire', f.at(at, 0, 1.12), { size: 1.1 * low, far: 230 });
     f.light('fireLight' + k, f.at(at, 0, 1.9), (wet ? 2600 : 2100) * low * low * flicker(f, k + 3), 16, FIRE, 150);
   }
@@ -721,13 +742,16 @@ export const highWater: Score = (f) => {
       f.put('flock' + i, Math.sin(15 * t + i) > 0 ? 'gull' : 'glide', p, { yaw: Math.PI + 0.3 * Math.sin(i), roll: 0.15 * Math.sin(t * 2 + i), far: 200 });
     }
   }
-  if (f.is('after', 'complete')) {
-    // The man on the other bank.
+  if (f.is('lake', 'horse', 'drift', 'after', 'complete')) {
+    // He holds on at the wall through the flood and settles back onto
+    // the ledge as it drains. His boot stays on the ledge until then.
     const at = BOOTMAN, yaw = face(at, across(BANK, -41, -2));
-    f.actor('bootman', 'mechanic', at, 'sit', yaw);
-    f.put('hisBoot', 'boot', f.at(at, 0.32, 0.72, -0.42, yaw), { yaw, pitch: f.elapsed > 9 ? 2.3 : 0.4 });
-    if (f.elapsed > 9 && f.elapsed < 13) f.put('hisWater', 'stream', f.at(at, 0.32, 0.6, -0.5, yaw), { size: 1.6 });
-    f.light('bootLight', f.at(at, 0.4, 1.7, -1), 520, 6, 0xffb676);
+    const after = f.is('after', 'complete'), tips = after && f.elapsed > 9;
+    const rise = after ? 0 : Math.max(0, surface(f) - at[1] - 1.15);
+    f.actor('bootman', 'mechanic', f.at(at, 0, rise), rise > 0 ? 'afloat' : 'sit', yaw);
+    f.put('hisBoot', 'boot', f.at(at, 0.32, 0.72, -0.42, yaw), { yaw, pitch: tips ? 2.3 : 0.4 });
+    if (tips && f.elapsed < 13) f.put('hisWater', 'stream', f.at(at, 0.32, 0.6, -0.5, yaw), { size: 1.6 });
+    if (after) f.light('bootLight', f.at(at, 0.4, 1.7, -1), 520, 6, 0xffb676);
   }
 };
 export const TURTLE: Vec3 = [474.1, -43.9, 115];

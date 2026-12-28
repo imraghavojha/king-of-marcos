@@ -16,6 +16,16 @@ for (const [mission, keys] of [
   const { snapshot, events } = s.step([]), { world } = s.game;
   const frame = new Stage((await loadScore(mission))!).read(s.game, snapshot, events);
   let from = snapshot.players[0].position;
+  if (mission === '10-epiphany') {
+    const [x, y, z] = frame.notes.find(n => n.key === 'alleyTurnfire')!.position;
+    const next = frame.notes.find(n => n.key === 'alleyDoorfire')!.position;
+    const distance = Math.hypot(from[0] - x, from[2] - z);
+    for (const left of [0.5, 1, 1.5, 2]) {
+      const a = x + left * (from[0] - x) / distance;
+      const b = z + left * (from[2] - z) / distance;
+      assert.ok(!world.covered(a, y - 0.18 + 1.55, b, ...next), 'second lantern hidden with ' + left + ' m to go');
+    }
+  }
   for (const key of keys) {
     const light = frame.notes.find(n => n.key === key)!;
     assert.ok(light, key);

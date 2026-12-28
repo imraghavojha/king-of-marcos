@@ -26,14 +26,16 @@ export interface Hello {
   campaign?: Campaign;
 }
 export type LobbyAction = { t: 'ready'; ready: boolean } | { t: 'choose'; character: CharacterId } | { t: 'begin' } | { t: 'leave' };
-export type ClientText = Hello | LobbyAction | { t: 'loaded'; epoch: number } | { t: 'mission'; id: string };
+export type ClientText = Hello | LobbyAction | { t: 'loaded'; epoch: number } | /** He has skipped the last scene of the mission and sits in the dark. */ { t: 'skipped' } | { t: 'mission'; id: string };
 
-export interface RosterEntry { id: PlayerId; name: string; character: CharacterId; connected: boolean }
+export interface RosterEntry { id: PlayerId; name: string; character: CharacterId; connected: boolean; /** The start waits for him. */ loading?: boolean }
 export interface Welcome {
   /** Desktop friends games belong to the computer that opened them. */
   hostId?: PlayerId;
   /** A reconnect or late arrival can miss the single completion event. */
   completed?: boolean;
+  /** What the mission that is over has decided, for the save of each friend, also of one who came in when it had been decided. */
+  decided?: Campaign;
   t: 'welcome';
   loading?: boolean;
   code: string;
@@ -58,7 +60,7 @@ export interface Lobby {
   roster: RosterEntry[];
   ready: PlayerId[];
 }
-export type ServerText = Lobby | Welcome | { t: 'roster'; roster: RosterEntry[] } | { t: 'refused'; reason: Refusal };
+export type ServerText = Lobby | Welcome | { t: 'roster'; roster: RosterEntry[]; /** As in Welcome. */ decided?: Campaign } | { t: 'refused'; reason: Refusal } | /** To the host: his computer could not keep the progress. */ { t: 'unsaved' } | /** The room builds this mission and cannot say anything until it has. Comes every second or so meanwhile, from the server and not from the room. */ { t: 'building'; mission: string };
 
 export type Refusal = 'version' | 'full' | 'not-found' | 'busy' | 'too-many-tries' | 'bad-request' | 'replaced' | 'room-closed' | 'server-error';
 

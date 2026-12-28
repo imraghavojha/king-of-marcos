@@ -13,7 +13,7 @@ import { anim } from '../../../src/sim/state.ts';
 import type { Campaign } from '../campaign.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { HEAP, helpers, stands } from './friends.ts';
-import { areas, CREST, HANDS, towerWays, WALK } from './places.ts';
+import { areas, CREST, HANDS, towerLong, towerSpeed, towerTurn, towerWays, WALK } from './places.ts';
 import { hour, palisadeGoes, slots, torch } from './night.ts';
 import { bangs, gate, goes as wallGoes, KEGS, MAIN, PARTS, shuts, TOLD } from './wall.ts';
 import { lines } from './lines.ts';
@@ -117,8 +117,28 @@ const wagons: Piece[] = towerWays.map((path, k) => {
   return { id: 'wagon' + k, at, yaw: Math.atan2(from[0] - at[0], from[2] - at[2]), late: true, keys: [],
     blocks: [oak([0, 2.95, 0], [2.2, 2.8, 2.5], { holds: true })] };
 });
+// The rolling base follows the same bends and limited turn rate as the
+// visible engine. Stops pause its clock. At the wall the dock takes over.
+const axles: Piece[] = towerWays.map((path, k) => {
+  const at = path[0], keys: Key[] = [], length = path.slice(1).map(([x, , z], i) => Math.hypot(x - path[i][0], z - path[i][2]));
+  let t = (towerLong[k] - length.reduce((n, d) => n + d, 0)) / towerSpeed;
+  const yaw = Math.atan2(at[0] - path[1][0], at[2] - path[1][2]);
+  let angle = yaw;
+  keys.push({ t });
+  length.forEach((d, i) => {
+    const a = path[i], b = path[i + 1], duration = d / towerSpeed, turn = Math.atan2(a[0] - b[0], a[2] - b[2]) - angle;
+    const key = (s: number, facing: number) => keys.push({ t: t + s, ease: 'linear', turn: [facing - yaw, 0, 0],
+      move: a.map((x, j) => x - at[j] + (b[j] - x) * s / duration) as Vec3 });
+    const swing = Math.min(duration, Math.abs(turn) / towerTurn);
+    angle += Math.sign(turn) * swing * towerTurn;
+    if (swing > 0 && swing < duration) key(swing, angle);
+    key(duration, angle);
+    t += duration;
+  });
+  return { ...wagons[k], id: 'axle' + k, at, yaw, keys };
+});
 export const course: CourseDef = {
-  pieces: [walk, walkNorth, stair, rim, { id: 'light', at: RUN[0], blocks: [], keys: run }, heap, burning, ...gate, bangs, ...wagons],
+  pieces: [walk, walkNorth, stair, rim, { id: 'light', at: RUN[0], blocks: [], keys: run }, heap, burning, ...gate, bangs, ...wagons, ...axles],
   edges: [
     ...HANDS.map((z, k): Edge => ({ id: 'hand' + k, a: [CREST.west, CREST.top, z - 0.9], b: [CREST.west, CREST.top, z + 0.9], out: [-1, 0], hand: 'breach/' + k, shut: true })),
     // The same edge once nobody reaches down any more. Whoever is shoved over it hangs there, and is up again at once.
@@ -148,9 +168,9 @@ export const big: Big = {
   place: 'rampart',
   late: STANDS.walk,
   steps: [
-    // Their own people run from our wall. One thing comes towards it: a white light, and every other lamp goes out for it. You can stop the man.
+    // Their last files cover the man with the light up to the blast.
     // You cannot stop the light. The run begins in `light`, once it has stood there for a moment.
-    { id: 'light', matters: { on: 'light', at: [0, 2.6, 0], half: [3.2, 2.2, 3.2], pull: 1 }, stand: STANDS.walk, men: 'busy', actions: [cue('light/runs'), { group: 'assault', pose: 'flee' }, ...shuts, lines.light] },
+    { id: 'light', matters: { on: 'light', at: [0, 2.6, 0], half: [3.2, 2.2, 3.2], pull: 1 }, stand: STANDS.walk, men: 'busy', actions: [cue('light/runs'), ...shuts, lines.light] },
     // From his shoulder, along the inside of the wall: the gate four metres before him, and beside him the logs that come in. Thrown, he has all of it before him.
     { id: 'goes', after: 6, when: (c) => c.piece('light') >= ARRIVES, atMost: 24 + LIT, matters: { at: [-317.7, -4.9, 42.8], half: [1.6, 2.4, 3.4], pull: 1, wider: 10, back: 1.4 }, stand: STANDS.walk, men: 'busy', actions: [cue('wall/goes'), ...wallGoes] },
     // Nothing but his own breath, and the gap with the fire behind it.
@@ -216,7 +236,23 @@ function gathers(c: C) {
   if (c.big || c.id !== 'breach') return;
   const all = crew(c), here = all.some((p) => inside(areas.rampart, ...p.position));
   c.counters['breach/empty'] = here || !all.length ? 0 : n(c, 'empty') + 1;
-  if (n(c, 'empty') < PATIENCE * 30) return;
+  const empty = n(c, 'empty');
+  if (!empty) return;
+  // Do not take the last few steps away from somebody already climbing.
+  // One extra chance, never a permanent wait for a player stuck under the walk.
+  if (empty === PATIENCE * 30 - 12) {
+    if (!n(c, 'waited') && all.some((p) => {
+      const [along, high, out] = onWalk(p);
+      return along > 0.5 && along < 5 && out > -7.5 && out < -1 && high > -0.15;
+    })) {
+      c.counters['breach/waited'] = 1;
+      c.counters['breach/empty'] -= 4 * 30;
+      return;
+    }
+    // Leave the view time to close on the old place, before anybody moves.
+    c.act(cue('breach/return'));
+  }
+  if (empty < PATIENCE * 30) return;
   c.counters['breach/empty'] = 0;
   all.forEach((p, i) => haul(c, p, STANDS.walk[i % 4], RUN[1]));
 }
@@ -336,6 +372,7 @@ function light(c: C) {
   if (has < 0 && men.length) {
     if (counters['breach/has'] !== undefined) { counters['breach/shot'] = n(c, 'shot') + 1; counters['breach/lies'] = c.tick + (n(c, 'shot') > 5 ? 0 : 34); c.act(cue('light/falls')); if (mark(c, 'said/got')) c.act(lines.got); }
     counters['breach/has'] = v.id[men.reduce((p, q) => (flat(v.x[q], v.z[q], x, z) < flat(v.x[p], v.z[p], x, z) ? q : p))];
+    c.act(cue('light/bearer/' + counters['breach/has']));
   }
   // The mark is on the light, and whoever went for it stood behind the palisade and saw nothing of it. The others stand shoulder to shoulder behind him and
   // hold him up here. Whoever has jumped down all the same is led to the stair and up it again.
@@ -434,6 +471,9 @@ function blows(c: C) {
 // ---- The gap
 const CROWD: UnitId[] = ['levy', 'spearman', 'levy', 'manAtArms', 'levy', 'penitent', 'manAtArms', 'spearman'];
 const LANES = 7, LANE = 1.02, MIDDLE = 43;
+// How far each file gets ahead of the main body before it pours through.
+const BREAKS = [0, 2.2, 0.8, 4.6, 1.2, 3.1, 0.4];
+const crowdSize = (c: C) => Math.min(45, 36 + 3 * (c.players.length - 1));
 /** The handrail of the stair in the yard that still stands, from its foot to its head: [x, z]. The other one, 2.3 m south of it, goes down with the gate (night.ts). */
 const RAILS: [number, number][][] = [[[-321.7, 41.45], [-325.2, 42.05]]];
 /** Where he may go across the yard: between its walls with room for a shield, and not through a handrail. Whoever comes to one passes it on his own side. */
@@ -597,10 +637,10 @@ function press(c: C) {
   if (c.big === 'silence' || c.big === 'meet') for (const p of crew(c)) among(p);
   const { counters } = c, g = host(c), a = g.s.army, v = a.view, all = crew(c);
   // Shapes first. They come up the far side of what is left of the wall, against the fire, and look for us as we look for them.
-  // Only three rows fit in the hollow. A fourth stood on the bottom step,
-  // heads above the timber for anyone looking down from the stairs.
+  // From the higher step in the yard the back rank was visible over the
+  // ridge. Start two rows in the hollow and bring the others through in turn.
   if (since(c, 'breach/silence') > 1.2 && ['silence', 'meet', 'crush'].includes(c.big)) {
-    const count = Math.min(45, 36 + 3 * (c.players.length - 1)), sent = n(c, 'crowd'), rows = sent ? 1 : 3, last = CREST.west + 9.05;
+    const count = crowdSize(c), sent = n(c, 'crowd'), rows = sent ? 1 : 2, last = CREST.west + 8;
     const row = (at: number, from: number) => { for (let k = from; k < Math.min(count, from + LANES); k++) c.act({ spawn: { unit: CROWD[k % CROWD.length], at: [at, -7.8, MIDDLE + ((k % LANES) - 3) * LANE], group: 'press', fixed: true, passive: true, contingent: k % 3 ? 'household' : 'pilgrims' } }); };
     const free = !group(c, 'press').some((i) => v.x[i] > last - 0.9);
     if (sent < count && free) {
@@ -648,13 +688,18 @@ function press(c: C) {
       return;
     }
     if (own) {
-      // Behind whoever pushes on they keep their distance as everywhere, and the lens has its lane.
-      // The two at his shoulders always dare. Kept off by his gun like everybody else they stood a metre and a half away, and he walked through a crush in which nobody touched him.
-      if (own.place === 2 || own.place === 3 || c.tick - (counters['breach/leans' + own.p.id] ?? -99) < 30) dares(c, i);
+      // Steer the two at his back as well as the two at his shoulders.
+      // Otherwise the army's own step sends them through the lens lane
+      // before they can brake. A blow or a flinch still takes precedence.
+      if (own.place < 4 || c.tick - (counters['breach/leans' + own.p.id] ?? -99) < 30) dares(c, i);
       const { p, place } = own,
         // The two at his back stand further apart while he pushes on: he moves sideways as well, and at 0.6 m one of them was in the lane of the lens half of the time.
         [back, beside] = PLACES[place], aside = place !== 2 && place !== 3 && pushes(c, p) ? Math.sign(beside) * (place < 2 ? 0.95 : 1.55) : beside, tight = Math.min(1, (c.tick - c.counters['breach/heldAt' + p.id]) / 30 / TIGHT), leans = 0.07 * Math.sin(c.tick * 0.11 + k * 2.1);
       let x = lineOf(c, p) - back + CLOSER * tight * (place < 2 || place > 3 ? 1 : 0) + leans, z = p.position[2] + aside * (1 - (place > 1 ? 0.12 : 0) * tight) + leans;
+      // Aim on the player's side of the rail before going round the top.
+      // An unreachable shoulder made the second shield circle the stair.
+      if (place < 2 && p.position[0] > HEAD && p.position[0] < BOTTOM && x > HEAD && !pushes(c, p))
+        z = across(x, z, STAIR_WAYS[wayOf(p.position[0], p.position[2])], true);
       const [sx, sz] = place === 2 || place === 3 ? [x, z] : round(v.x[i], v.z[i], x, z, p.position), stair = sx !== x || sz !== z; [x, z] = [sx, sz];
       // Whoever has got into that lane goes out of it first, to the side on which he is, and comes after him from there.
       const off = v.z[i] - p.position[2], inLane = pushes(c, p) && v.x[i] < p.position[0] - 0.4 && Math.abs(off) < 0.72;
@@ -702,6 +747,13 @@ function press(c: C) {
     // A shove comes from behind and runs through the rows to the front. No two rows stand behind each other like tiles.
     const surge = c.big === 'crush' ? 0.32 * Math.max(0, Math.sin(((c.tick / 30) / SURGE - row * 0.12) * 2 * Math.PI)) ** 2 : 0;
     let x = front + row * (calm ? 1.05 : 0.88) + sway + 0.3 * Math.sin(k * 5.1) + does.x - surge, z = MIDDLE + ((k % LANES) - 3 + (row % 2) * 0.5 - 0.25) * LANE + 0.3 * Math.sin(k * 3.3) + sway + does.z;
+    const lead = BREAKS[k % LANES];
+    if (!crush) {
+      // The men behind follow through the same gaps. As the press catches
+      // up the leaders keep going, without turning back to form a line.
+      const early = Math.max(0, lead - (calm ? 0 : 3 * t));
+      x = Math.max(Math.min(front, mean + 1.1) + row * 0.88, x - early);
+    }
     for (const p of all) { const d = flat(x, z, p.position[0], p.position[2]); if (d < ELBOW + 0.12) { const u = d > 0.05 ? (ELBOW + 0.12) / d : 1; x = p.position[0] + (x - p.position[0] || 0.7) * u; z = p.position[2] + (z - p.position[2]) * u; } }
     // Behind him is the lens, and none of them between it and him. Whoever has been shoved in there gets out of it to the side first.
     if (c.big === 'crush') for (const p of all) {
@@ -720,9 +772,12 @@ function press(c: C) {
     }
     // Whoever is beside the lens or behind it lifts no shield: it would be all of the picture.
     const behind = all.some((p) => v.x[i] < p.position[0] + 0.2 && Math.abs(v.z[i] - p.position[2]) < 2.6), mixed = [anim.shove, anim.shieldWall, anim.brace, anim.run][k % 4];
-    const how = calm ? (v.x[i] - x > 0.12 ? anim.walk : k % 5 ? anim.idle : anim.brace) : v.x[i] - x > 1.4 ? anim.run : c.big !== 'crush' ? mixed : behind && does.how === anim.shieldWall ? anim.shove : does.how;
+    // A leading shield dips for two short steps over the broken timbers.
+    const slips = !crush && lead > 2.5 && v.x[i] < CREST.west + 0.95 && v.x[i] > CREST.west - 0.15;
+    const pace = calm ? 1.8 + lead * 0.44 : ARMOURED;
+    const how = calm && pace > 2.6 && v.x[i] - x > 0.6 ? anim.run : calm ? (v.x[i] - x > 0.12 ? anim.walk : k % 5 ? anim.idle : anim.brace) : v.x[i] - x > 1.4 ? anim.run : c.big !== 'crush' ? mixed : behind && does.how === anim.shieldWall ? anim.shove : does.how;
     const lane = c.big === 'crush' && all.some((p) => v.x[i] < p.position[0] - 0.3 && Math.abs(v.z[i] - p.position[2]) < 0.9);
-    goes(c, i, x, z, x > CREST.west ? CREST.top + 0.5 : v.y[i] + 0.7, calm ? 2.1 : c.big === 'meet' || lane || parts ? ARMOURED : 2.6, lane || parts ? anim.stagger : how, Math.PI / 2 + 0.3 * Math.sin(k * 2.9) + does.turn, !lane && !parts);
+    goes(c, i, x, z, x > CREST.west ? CREST.top + 0.5 : v.y[i] + 0.7, slips ? 1.5 : !crush || lane || parts ? pace : 2.6, slips || lane || parts ? anim.stagger : how, Math.PI / 2 + 0.3 * Math.sin(k * 2.9) + does.turn, !lane && !parts);
     all.forEach((p, j) => { if (flat(v.x[i], v.z[i], p.position[0], p.position[2]) < REACH) near[j]++; });
   });
   room(c, men);
@@ -798,12 +853,33 @@ function climbs(c: C, id: string, to: Vec3): boolean {
   h.position = [nx, g.world.groundHeight(nx, nz, y + 0.9), nz];
   return false;
 }
+// A man just behind the player can be directly in front of the lens. Keep
+// him through the turn and let him fall with the others in the fight.
+function inView(c: C, i: number) {
+  const { army: { view: v }, acts: { trail } } = host(c).s;
+  const close = (at: Vec3) => flat(v.x[i], v.z[i], at[0], at[2]) < 18;
+  return crew(c).some(p => close(p.position) || (trail?.[p.id] ?? []).some(close) ||
+    (v.x[i] - p.position[0]) * -Math.sin(p.yaw) + (v.z[i] - p.position[2]) * -Math.cos(p.yaw) > -0.4);
+}
+
 // ---- The hand. They come up the far side of the heap, where nobody in the yard sees them before they are at its top.
 function hand(c: C, freed: Campaign['freed']) {
   const g = host(c), course = g.world.course!;
   if (c.big === 'crush') mark(c, 'breach/pushes');
   const near = past(c, 'hand') || (c.big === 'crush' && crew(c).some((p) => p.position[0] > CREST.west - 5));
-  if ((near || since(c, 'breach/pushes') > 2.5) && past(c, 'crush') && mark(c, 'breach/helpers')) helpers(freed).forEach(({ kind = 'neighbour' }, k) => { c.act({ person: 'breach/' + k, kind, at: [-308.1, -7.8, HANDS[k]] }); c.act({ person: 'breach/' + k, mode: 'wait' }); });
+  // The last rank has cleared the foot while the players still face the
+  // press. Waiting until somebody reached the lip showed four people arriving at once.
+  if (c.counters['breach/helpers'] === undefined && past(c, 'meet')) {
+    const clear = since(c, 'breach/meet') >= 0.6 && n(c, 'crowd') >= crowdSize(c) &&
+      group(c, 'press').every(i => g.s.army.view.x[i] < -309.1);
+    if (clear || near || since(c, 'breach/pushes') > 2.5) {
+      mark(c, 'breach/helpers');
+      helpers(freed).forEach(({ kind = 'neighbour' }, k) => {
+        c.act({ person: 'breach/' + k, kind, at: [-308.1, -7.8, HANDS[k]] });
+        c.act({ person: 'breach/' + k, mode: 'wait' });
+      });
+    }
+  }
   // A metre from the edge, so that whoever comes to its foot sees who will pull him up, and hangs there for a third of a second and not for a whole one.
   if (near && !past(c, 'hold')) helpers(freed).forEach((_, k) => climbs(c, 'breach/' + k, [CREST.at[0] - 0.4, CREST.top, HANDS[k]]));
   // Where nobody of ours reaches down he pulls himself up.
@@ -822,8 +898,8 @@ function hand(c: C, freed: Campaign['freed']) {
     if (by) { goes(c, i, Math.min(v.x[i], CREST.west - 0.5), by.position[2] + (v.z[i] < by.position[2] ? -1.4 : 1.4), v.y[i] + 0.5, 4.2, anim.stagger, Math.PI / 2, true); continue; }
     if (v.x[i] < CREST.west - 0.4 || v.y[i] < CREST.top - 0.9) {
       // Whoever nobody looks at is gone: with all of them dead there they lay in rows, each in his own round pool. Of the others one falls now, one then.
-      const seen = crew(c).some((p) => (v.x[i] - p.position[0]) * -Math.sin(p.yaw) + (v.z[i] - p.position[2]) * -Math.cos(p.yaw) > -0.4);
-      if (!seen) c.retire(v.id[i], true); else if ((c.tick + i * 13) % (c.big === 'hand' ? 13 : 47) === 0) wound(g, i, 999, [1, 0, 0], 'melee');
+      const seen = inView(c, i);
+      if (!seen) c.retire(v.id[i], true); else if ((c.tick + i * 7) % (c.big === 'hand' ? 13 : 47) === 0) wound(g, i, 999, [1, 0, 0], 'melee');
       // The others come to a stand and hold against it.
       else if (c.big === 'hand') goes(c, i, v.x[i], v.z[i], v.y[i] + 0.7, 2, i % 3 ? anim.shove : anim.brace, v.yaw[i], true);
     }
@@ -934,7 +1010,7 @@ function runsBack(c: C, i: number) {
   const g = host(c), a = g.s.army, v = a.view, all = crew(c), key = 'breach/runs/' + v.id[i];
   delete c.counters[key]; a.wind[i] = 0;
   if (all.some((p) => v.x[i] < p.position[0] - 0.2) || v.x[i] < CREST.at[0] - 0.6) {
-    if (inBed(c, i)) overWith(c, i); else if (all.some((p) => (v.x[i] - p.position[0]) * -Math.sin(p.yaw) + (v.z[i] - p.position[2]) * -Math.cos(p.yaw) > -0.4)) wound(g, i, 999, [-1, 0, 0.6 * Math.sin(i * 5)], 'melee'); else c.retire(v.id[i], true);
+    if (inBed(c, i)) overWith(c, i); else if (inView(c, i)) wound(g, i, 999, [-1, 0, 0.6 * Math.sin(i * 5)], 'melee'); else c.retire(v.id[i], true);
     return;
   }
   c.counters['breach/back/' + v.id[i]] = Math.max(38.4, Math.min(45.4, v.z[i]));
@@ -1079,7 +1155,7 @@ function turns(c: C) {
   if ((past(c, 'turns') || (c.big === 'hold' && since(c, 'breach/rush2') >= SECOND)) && mark(c, 'breach/tower')) {
     c.act(cue('breach/groans'));
     // Nobody is left behind him, or he turns his back to it to shoot. The town has seen to them.
-    for (const i of [...group(c, 'press'), ...group(c, 'holders')]) if (v.x[i] < CREST.at[0] - 0.6) { if (inBed(c, i)) overWith(c, i); else if (crew(c).some((p) => (v.x[i] - p.position[0]) * -Math.sin(p.yaw) + (v.z[i] - p.position[2]) * -Math.cos(p.yaw) > -0.4)) wound(g, i, 999, [-1, 0, 0.6 * Math.sin(i * 5)], 'melee'); else c.retire(v.id[i], true); }
+    for (const i of [...group(c, 'press'), ...group(c, 'holders')]) if (v.x[i] < CREST.at[0] - 0.6) { if (inBed(c, i)) overWith(c, i); else if (inView(c, i)) wound(g, i, 999, [-1, 0, 0.6 * Math.sin(i * 5)], 'melee'); else c.retire(v.id[i], true); }
   }
   if (since(c, 'breach/falls') >= LANDED - 0.01 && mark(c, 'breach/warns')) strikes(c, true);
   if (since(c, 'breach/falls') >= STRIKES - 0.01 && mark(c, 'breach/strikes')) strikes(c, false);

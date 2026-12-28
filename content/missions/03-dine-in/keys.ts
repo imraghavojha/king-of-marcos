@@ -62,16 +62,19 @@ function his(c: C) {
   if (n['book/taken'] !== undefined) return ROBBED;
   return n.ate !== undefined || n['tray/his'] === 3 ? FED : 0;
 }
-/** They come along the front of the house, from where its wall begins: through the glass nobody sees them there. */
-function beside(g: Game, k: number, now = false): Vec3 | undefined {
-  let best: Vec3 | undefined, off = -1;
-  for (let x = 0.4; x > -19; x -= 1) {
-    const at = room(x - (x < 0 ? k * 1.1 : 0), -11.8 - (x < 0 ? 0 : k * 1.1)), d = Math.min(...g.s.players.map((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2])));
-    if (!watched(g, ...at) && d > 5) return at;
-    if (d > off) [best, off] = [at, d];
-  }
-  // Somebody stands out there and looks along the wall. They wait for him to look away, and after a while they come from the far end.
-  return now ? best : undefined;
+/** How far to both sides of the door they may come from, along the front of the house, and how far apart two of them are at least. */
+const ALONG = 34, APART = 1.2, /** This side of the pillars of the porch and beyond them. They stand on -11.8, and whoever walked along there hung on the first one. */ ROWS = [-11, -13];
+/** They come along the front of the house, from where its wall begins: through the glass nobody sees them there. All of them, or nobody yet. */
+export function besides(g: Game, count: number, now = false): Vec3[] {
+  const w = g.world, took: Vec3[] = [], free = (p: Vec3) => { const y = w.groundHeight(p[0], p[2], p[1] + 0.6); return Math.abs(y - p[1]) < 0.5 && !w.blocked(p[0], y + 0.05, p[2], 0.34, 1.7) && took.every((q) => flat(p, q) >= APART); };
+  const from = (p: Vec3) => Math.min(...g.s.players.map((q) => flat(q.position, p)));
+  const spots: Vec3[] = [];
+  for (let far = 0; far <= ALONG; far++) for (const side of far ? [-1, 1] : [1]) for (const depth of ROWS) spots.push(room(0.4 + side * far, depth));
+  for (const p of spots) if (took.length < count && from(p) > 5 && free(p) && !watched(g, ...p)) took.push(p);
+  if (took.length === count || !now) return took.length === count ? took : [];
+  // Four of them stand out there and look every way. Then they come from as far off as there is, and not out of the ground before somebody.
+  for (const p of spots.sort((a, b) => from(b) - from(a))) if (took.length < count && free(p)) took.push(p);
+  return took;
 }
 export function keys(c: C) {
   if (c.id !== 'keys') return;
@@ -106,9 +109,9 @@ export function keys(c: C) {
   if (n['keys/seen'] === undefined) for (const i of slotsOf(c, 'counted')) { a.calm[i] = 1; if (!v.pose[i] && a.hp[i] >= a.max[i]) pose(g, i, 'sit'); }
   // ---- The lanterns
   // Not under a sign that is still on its way down: that is so where somebody begins with this act.
-  const count = Math.min(4, 2 + c.players.length), places = t > COMES && n['party/at'] === undefined ? Array.from({ length: count }, (_, k) => beside(g, k, t > COMES + 14)) : [];
-  if (places.length && places.every(Boolean) && (!c.piece('sign') || since(c, 'sign/down') > 0.5) && mark(c, 'party/at')) {
-    for (let k = 0; k < count; k++) c.act({ spawn: { unit: k ? 'levy' : 'sergeant', at: places[k]!, group: 'party', pose: 'patrol', fixed: true, contingent: 'redBoar' } });
+  const count = Math.min(4, 2 + c.players.length), places = t > COMES && n['party/at'] === undefined && c.tick % 5 === 0 ? besides(g, count, t > COMES + 20) : [];
+  if (places.length === count && (!c.piece('sign') || since(c, 'sign/down') > 0.5) && mark(c, 'party/at')) {
+    for (let k = 0; k < count; k++) c.act({ spawn: { unit: k ? 'levy' : 'sergeant', at: places[k], group: 'party', pose: 'patrol', fixed: true, contingent: 'redBoar' } });
     c.act(cue('party/at'));
     c.act({ course: 'gap', open: true });
     if (alive(c).some((p) => indoors(p.position))) c.act(lines.sit);

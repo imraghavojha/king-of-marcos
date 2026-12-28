@@ -136,7 +136,9 @@ export function lead(g: Game, i: number, w: Way, key: string, { pace, side = 0, 
   const shift = 'horse/shift/' + b.id[i];
   if (!first && n[shift] === g.s.time - 1) {
     const here = on(w, s, o), dx = b.x[i] - here.x, dz = b.z[i] - here.z;
-    s = Math.max(w.s[0], Math.min(w.length, s - dx * Math.sin(here.yaw) - dz * Math.cos(here.yaw)));
+    // Ways go on straight before their first place and after their last one. Whoever rides out there is not put back onto it:
+    // beside the truck a rider went back two and a half metres every time its side had touched him.
+    s = Math.max(Math.min(w.s[0], s), Math.min(Math.max(w.length, s), s - dx * Math.sin(here.yaw) - dz * Math.cos(here.yaw)));
     o += dx * Math.cos(here.yaw) - dz * Math.sin(here.yaw);
     delete n[shift];
   }

@@ -2,7 +2,7 @@ import type { Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { gestures } from '../../../src/sim/gesture.ts';
 import { lure } from '../../../src/sim/lure.ts';
-import { poses } from '../../../src/sim/roles.ts';
+import { pose, poses } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, reach, since } from '../06-home-court/host.ts';
 import { cast, dismiss, doing, engage, hurt, leave, one, play, rise, seen, tell, towards, type Step } from '../10-epiphany/cast.ts';
@@ -87,6 +87,43 @@ function walk(c: C, id: string, [X, , Z]: Vec3, pace: number) {
   const k = Math.min(1, pace / 30 / d), nx = x + (X - x) * k, nz = z + (Z - z) * k;
   h.position = [nx, host(c).world.groundHeight(nx, nz, y + 0.7), nz];
   return false;
+}
+
+// Two of the grooms have brought the spare horses in. Along the edge
+// of each floor the way is level, clear of the gates and the later ride.
+const rail = (along: number, inset: number, y: number): Vec3 => [-1125.967 - 0.701 * along - 0.713 * inset, y, 42.478 + 0.713 * along - 0.701 * inset];
+export const TIES = [
+  { tag: 'mare', at: rail(-3.2, -12.5, 21.09), to: rail(6.2, -12.5, 21.09), side: -1 },
+  { tag: 'grey', at: rail(3.35, -1.3, 20.19), to: rail(10.85, -1.3, 20.19), side: 1 },
+].map(({ tag, at, to, side }) => {
+  const yaw = Math.atan2(at[0] - to[0], at[2] - to[2]);
+  return { tag, at, to, yaw, groom: beside(at, yaw, side * 1.05, -1.18), key: 'life/tie/' + tag };
+});
+export function ties(c: C) {
+  for (const { tag, at, to, yaw, groom, key } of TIES) {
+    const v = horse(c, tag);
+    if (!v || c.counters[key + '/free'] !== undefined) continue;
+    const id = 'tie/' + tag;
+    if (c.id === 'stable' || c.id === 'ready') enlist(c, id, [['levy', groom, at]]);
+    const [i] = cast(c, key);
+    if (!over(c, id) && (i === undefined || v.health <= 0 || hurt(c, key) || scared(c, id) ||
+        bang(c, at, 10) || (c.id !== 'stable' && c.id !== 'ready'))) {
+      end(c, id);
+      if (i !== undefined) { host(c).s.army.steady[i] = 0; pose(host(c), i, 'flee'); }
+    }
+    if (!over(c, id)) {
+      put(c, v, at, yaw, 0);
+      doing(c, i, 'work', at);
+      continue;
+    }
+    const t = since(c, key + '/over'), d = flat(v.position, to);
+    const pace = Math.min(6.4, 8 * t, Math.sqrt(14 * d));
+    const blocked = c.players.some(p => p.health > 0 && Math.abs(p.position[1] - at[1]) < 1.8 && flat(p.position, beside(v.position, yaw, 0, -1.6)) < 1);
+    if (v.health <= 0 || v.occupants.length || blocked || lead(c, v, to, pace)) {
+      release(v);
+      mark(c, key + '/free');
+    }
+  }
 }
 
 // ---- 1. The courts. A groom sweeps the free-throw line, because one does not leave a hall like that.
@@ -187,7 +224,8 @@ function treadmill(c: C) {
   once(c, id, k, t, 30, 'life/tread/mile');
   tell(c, 'life/tread/' + Math.min(5, k));
   if (up(pilgrim)) {
-    [v.x[pilgrim], v.y[pilgrim], v.z[pilgrim]] = TREAD.at;
+    const [x, y, z] = TREAD.at;
+    [v.x[pilgrim], v.y[pilgrim], v.z[pilgrim]] = [x, h.world.groundHeight(x, z, y + 0.1), z];
     v.yaw[pilgrim] = TREAD.yaw;
     v.pose[pilgrim] = 8;
     v.anim[pilgrim] = rests ? anim.pray : anim.walk;
@@ -534,5 +572,5 @@ export function life(c: C) {
   // Whoever prays or sleeps gets up again only if the engine is asked in every tick.
   gestures(c);
   deaf(c);
-  for (const tick of [broom, treadmill, colic, keeper, beds, students, pane, laundry, waits, lantern, apart]) tick(c);
+  for (const tick of [ties, broom, treadmill, colic, keeper, beds, students, pane, laundry, waits, lantern, apart]) tick(c);
 }

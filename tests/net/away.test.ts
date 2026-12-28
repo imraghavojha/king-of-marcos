@@ -156,6 +156,40 @@ test('his only friend crouches where nobody can stand: he crouches beside him', 
   await e.run(1);
   assert.ok(of(e, f).health > 0 && flat(of(e, f).position, of(e, a).position) < 2.5, `he is at ${of(e, f).position}`);
 }));
+test('the seats of the car his friends ride in are held by nobody: one of them is his, the one at the wheel stays', () => room(3, async (e) => {
+  const [a, b, f] = e.friends, back = unplug(f);
+  await e.run(4);
+  e.game.runtime.act({ vehicle: 'pickup', at: [-30, 0, 0], yaw: 0 });
+  const car = e.game.s.vehicles.at(-1)!;
+  // As in mission 11: 6 drives, 7 is a cooler.
+  car.occupants = [6, 7, id(a), id(b)];
+  for (const p of e.game.s.players) { p.vehicle = car.id; p.stance = 'driving'; p.position = [...car.position]; }
+  await e.run(0.5);
+  back(); const t = e.time.now; await e.run(10, () => ids(e).length === 3);
+  assert.ok(e.time.now - t < 4000 && ids(e).length === 3, `${ids(e).length} in the game after ${e.time.now - t} ms`);
+  assert.equal(of(e, f).vehicle, car.id);
+  assert.deepEqual([...car.occupants], [6, id(a), id(b), id(f)]);
+}));
+test('his friends ride: he is back in the saddle of a horse of his own beside them, and with no horse left he is there on foot', () => room(3, async (e) => {
+  // As in the last ride of mission 15, where he had no body until they got off.
+  const [a, b, f] = e.friends, { game } = e, horses = [a, b, f].map((_, i) => { game.runtime.act({ vehicle: 'horse', at: [-30 + i * 2, 0, 0], yaw: 0 }); return game.s.vehicles.at(-1)!; });
+  const mount = (who: Friend, i: number) => { const p = of(e, who), v = horses[i]; p.vehicle = v.id; p.stance = 'driving'; p.position = [...v.position]; v.occupants = [p.id]; };
+  [a, b, f].forEach(mount);
+  await e.run(0.5);
+  let back = unplug(f); await e.run(4);
+  assert.deepEqual(horses[2].occupants, []);
+  // They have ridden on meanwhile.
+  for (const i of [0, 1]) { horses[i].position = [horses[i].position[0], 0, -25]; game.s.players.find((p) => p.vehicle === horses[i].id)!.position = [...horses[i].position]; }
+  back(); let t = e.time.now; await e.run(10, () => ids(e).length === 3);
+  assert.ok(e.time.now - t < 4000, `back after ${e.time.now - t} ms`);
+  assert.equal(of(e, f).vehicle, horses[2].id); assert.deepEqual(horses[2].occupants, [id(f)]);
+  const apart = Math.min(...[a, b].map((o) => flat(of(e, o).position, of(e, f).position)));
+  assert.ok(apart > 1.2 && apart < 7, `${apart} m from the next one`);
+  back = unplug(f); await e.run(4); horses[2].health = 0;
+  back(); t = e.time.now; await e.run(10, () => ids(e).length === 3);
+  assert.ok(e.time.now - t < 5000 && ids(e).length === 3, `${ids(e).length} in the game after ${e.time.now - t} ms`);
+  assert.equal(of(e, f).vehicle, null); assert.ok(of(e, f).health > 0);
+}));
 test('nobody is here: the room waits, nothing moves, and whoever is back first goes on where he was', () => room(2, async (e) => {
   const [a, b] = e.friends; e.stall(a, 9000); e.stall(b, 12000);
   const at = new Map([a, b].map((f) => [id(f), [...of(e, f).position] as Vec3]));

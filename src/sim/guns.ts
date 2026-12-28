@@ -35,6 +35,45 @@ function addGun(k: Inventory, id: WeaponId, plan?: Supplies) {
   if (k.slot >= at) k.slot++;
   if (k.lastFirearm >= at) k.lastFirearm++;
   if (k.fell !== undefined && k.fell >= at) k.fell++;
+  if (k.swap && k.swap.from >= at) k.swap.from++;
+  if (k.swap && k.swap.to >= at) k.swap.to++;
+}
+/** Ticks until he can use what he has just pulled out. */
+const DRAW = 9;
+/** Another gun into his hands, at once and for everybody to see. His own machine hears of it and asks for that slot from then on. */
+export function swapGun(g: Game, p: PlayerState, k: Inventory, to: number) {
+  if (to < 0 || to === k.slot || !(k.clips[to] >= 0)) return false;
+  k.swap = { from: k.frame.weaponSlot, to };
+  equip(p, k, to);
+  k.cooldown = Math.max(k.cooldown, DRAW);
+  g.events.push({ type: 'swap', player: p.id, weapon: k.guns[to] });
+  return true;
+}
+/** The slot he gets: the one he asks for, unless the host has just given him another and he does not know it yet. */
+export function slotOf(k: Inventory, asks: number) {
+  const { swap } = k;
+  if (!swap) return asks;
+  if (asks === swap.to) swap.known = true;
+  else if (swap.known || asks !== swap.from) {
+    delete k.swap;
+    return asks;
+  }
+  return swap.to;
+}
+/** What he reaches for with an empty gun in his hands: the fullest of the others, else the pole, else the knife. -1: nothing. */
+export function nextGun(k: Inventory) {
+  let best = -1, most = 0;
+  k.guns.forEach((id, i) => {
+    if (i === k.slot || !(k.clips[i] >= 0)) return;
+    const worth = firearm(id) ? (k.clips[i] + k.spare[i]) / WEAPON_STATS[id].magazine : id === 'poleaxe' ? 2e-3 : id === 'knife' ? 1e-3 : 0;
+    if (worth > most) [best, most] = [i, worth];
+  });
+  return best;
+}
+/** He had only a blade left, and now there are rounds for the gun he put away for it. */
+export function backToGun(g: Game, p: PlayerState, k: Inventory) {
+  const i = k.lastFirearm;
+  if (k.swap && (p.weapon === 'knife' || p.weapon === 'poleaxe') && i >= 0 && k.clips[i] >= 0 && k.clips[i] + k.spare[i] > 0) swapGun(g, p, k, i);
 }
 /** A replacement is always useful, including a permanent pistol in place
  * of a loan. A spare magazine is only useful if there is room for it. */

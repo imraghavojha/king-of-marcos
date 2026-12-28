@@ -35,6 +35,11 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/king-of-marcos-release-XXXXXX")
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/tools/city" "$work/tests/missions" "$work/assets"
 rsync -a src server content package.json index.html vite.config.ts tsconfig.json "$work/"
+if [ -f src/client/ui/credits.ts ]; then
+  mkdir -p "$work/tools/audio"
+  cp CREDITS.md "$work/"
+  cp tools/audio/CREDITS.md "$work/tools/audio/"
+fi
 rsync -a tools/pack tools/lab "$work/tools/"
 cp tests/missions/*.ts "$work/tests/missions/"
 rsync -a --exclude '*.py' --exclude '*.pyc' --exclude '*.png' --exclude '*.blend*' --exclude '*.glb' tools/city/heroes "$work/tools/city/"

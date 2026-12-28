@@ -69,12 +69,12 @@ test('the door on nine: with the bar, and ten goes on sleeping', built, async ()
   assert.equal(t.act(), 'down');
   // His last round, and then he comes along.
   const seen = ['guard/pane', 'guard/book'], from = g.s.time;
-  assert.equal(g.s.objective!.goal, 'His last round');
+  assert.equal(g.s.objective!.goal, 'Walk his last round');
   assert.ok(t.until(() => seen.every(has), 80), t.heard.filter((h) => h.startsWith('guard')).join());
   assert.ok(t.until(() => t.n['guard/follows'] !== undefined, 12));
   assert.ok(g.s.time - from < 30 * 55, 'he does not stand at the glass until he gives up: ' + (g.s.time - from) / 30);
   t.wait(0.1);
-  assert.equal(g.s.objective!.goal, 'The red floor');
+  assert.equal(g.s.objective!.goal, 'Reach the red floor');
 });
 
 test('his last round: two do it for him, at two places, and he is ready much sooner', built, async () => {

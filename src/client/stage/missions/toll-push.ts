@@ -9,7 +9,11 @@ const rear: Step[] = [[0, 0.48, 1.08], [0.24, 0.48, 1.08], [0.69, 1.49, 1.08], [
 const side: Step[] = [[0, 0.48, 0.08], [0.24, 0.48, 0.08], [0.69, 1.49, 0.08], [0.92, 1.49, 0.61]];
 
 type Axes = (x: number, y: number, z: number) => Vec3;
+/** Which of the eight in the cars (toll-board.ts) push: the two behind get out first, then the two before them. */
+const WHO = [2, 3, 0, 1];
+/** Gives back who of them is outside. Whoever is not sits in the car. */
 export function pushers(f: Frame, at: Axes, roles: string[]) {
+  const busy = new Set<number>();
   const all = f.age('stall/all'), w = f.age('stall/walt'), goes = f.age('stall/starts');
   // If the passengers got there first, Walt stays at the wheel. Otherwise
   // they wait for him to pass, and board ahead of him on the way back.
@@ -29,11 +33,13 @@ export function pushers(f: Frame, at: Axes, roles: string[]) {
     }
     let k = 1;
     while (path[k][0] < t) k++;
-    const [a, x, z] = path[k - 1], [b, X, Z] = path[k], h = 0.02 - 0.35 * Math.max(0, 1 - t / 0.24);
+    const [a, x, z] = path[k - 1], [b, X, Z] = path[k], h = 0.02;
     const from = at(sign * x, h, z), to = at(sign * X, h, Z), place = mix(from, to, (t - a) / (b - a));
     const pushing = t === end, seated = t <= 0.24, outside = t >= 0.69;
     const yaw = seated || pushing ? face(at(0, 0, 0), at(pushing && path === side ? -sign * 0.45 : 0, 0, -1)) : goes < 0 ? face(from, to) : face(to, from);
-    f.actor(driver ? 'person:walt' : 'pushes' + i, driver ? 'neighbour' : roles[i], place,
+    if (!driver) busy.add(WHO[i]);
+    f.actor(driver ? 'person:walt' : 'held' + WHO[i], driver ? 'neighbour' : roles[WHO[i]], place,
       seated ? 'sitDuck' : !outside ? 'hide' : pushing ? 'push' : driver && goes < 0 ? 'walk' : 'run', yaw, { ground: outside });
   }
+  return busy;
 }

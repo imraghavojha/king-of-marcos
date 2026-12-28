@@ -34,3 +34,18 @@ test('the bus queue can call a shielded hook team, the rain sends unshielded thi
   assert.ok(!rain.some(o => o.plan === 'hooks'));
   assert.ok(queue.some(o => o.plan === 'hooks' && o.units.includes('pavise') && o.goals.includes('cut')));
 });
+
+test('the library sends men who fight in three ways and more, not one contingent four times', async () => {
+  const { default: library } = await import('../../content/missions/12-quiet-floor/index.ts');
+  for (const id of ['quiet', 'dark', 'door']) {
+    const mix = pressure(library as Mission, id).mix!, units = new Set(mix.flatMap((o) => o.units));
+    assert.ok(new Set(mix.map((o) => o.contingent)).size >= 3, id);
+    for (const u of ['lantern', 'spearman', 'pavise', 'hookman'] as const) assert.ok(units.has(u), `${id}: ${u}`);
+  }
+});
+
+test('the hall of the lake house: lamps, a spear and a boat hook, also alone', async () => {
+  const { default: lake } = await import('../../content/missions/05-still-water/index.ts');
+  const men = (lake as Mission).acts!.flatMap((a) => (a.population ?? []) as { id: string; units?: readonly string[]; count?: unknown }[]).find((x) => x.id === 'lobbymen')!;
+  assert.deepEqual([...new Set(men.units!.slice(0, 5))].sort(), ['hookman', 'lantern', 'spearman']);
+});

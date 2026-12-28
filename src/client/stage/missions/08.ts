@@ -25,6 +25,36 @@ export function carriage(f: Frame) {
   return { yaw, at: (dx: number, dy: number, dz: number) => f.at(bus.position, dx, dy, dz, yaw), position: bus.position };
 }
 
+type Carriage = NonNullable<ReturnType<typeof carriage>>;
+/** Where the four sit. The one who holds the other sits by the aisle from the start, so that nobody jumps across it. */
+const SEATS: Vec3[] = [[-0.93, 0.63, -2.26], [0.93, 0.63, -2.26], [-0.93, 0.63, -1.44], [-0.47, 0.63, -1.44]];
+/** From the origin of the bus down to the road, and half its length and width with room for a pair of shoulders. */
+const ROAD = 0.03, LONG = 6.7, WIDE = 1.75, DOORSTEP: Vec3 = [1.75, ROAD, -5.0];
+/** From the spot where he stopped round the bus to the front door, up the step and along the aisle, at a run and never a jump. */
+export function boards(bus: Pick<Carriage, 'yaw' | 'at' | 'position'>, from: Vec3, seat: Vec3, t: number): { at: Vec3; pose: 'run' | 'walk' | 'sit'; yaw: number } {
+  const dx = from[0] - bus.position[0], dz = from[2] - bus.position[2], s = Math.sin(bus.yaw), k = Math.cos(bus.yaw);
+  const x = dx * k - dz * s, z = dx * s + dz * k, start: Vec3 = [x, from[1] - bus.position[1], z], way: Vec3[] = [start];
+  // Round whichever end is nearer. Somebody on the side of the door goes straight to it.
+  if (x < WIDE) {
+    const front = Math.abs(z + LONG) + Math.abs(DOORSTEP[2] + LONG) <= Math.abs(z - LONG) + Math.abs(DOORSTEP[2] - LONG), end = front ? -LONG : LONG;
+    if (Math.abs(z) < LONG && x < 0) way.push([Math.min(x, -WIDE), ROAD, z], [-WIDE, ROAD, end]);
+    way.push([WIDE, ROAD, end]);
+  }
+  way.push(DOORSTEP);
+  const outside = way.length - 1;
+  way.push([0.95, 0.63, -4.9], [0, 0.63, -4.3], [0, 0.63, seat[2]], seat);
+  const long = way.slice(1).map((p, n) => Math.hypot(p[0] - way[n][0], p[2] - way[n][2])), all = long.reduce((a, b) => a + b, 0);
+  let left = Math.max(0, t) * Math.max(4.4, all / 4.6);
+  for (let n = 0; n < long.length; n++) {
+    if (left < long[n]) {
+      const at = mix(way[n], way[n + 1], left / long[n]);
+      return { at: bus.at(...at), pose: n < outside ? 'run' : 'walk', yaw: face(bus.at(...way[n]), bus.at(...way[n + 1])) };
+    }
+    left -= long[n];
+  }
+  return { at: bus.at(...seat), pose: 'sit', yaw: bus.yaw };
+}
+
 function theFour(f: Frame) {
   const playing = onStageNow(f), fell = f.age('play/beat2'), bus = carriage(f);
   for (let i = 0; i < 4; i++) {
@@ -43,10 +73,15 @@ function theFour(f: Frame) {
       note.pitch = 1.56 * drop * drop;
       note.fall = drop;
       note.position = f.at(note.position, 0, 0.12 * drop);
-    } else if (bus && person.mode === 'wait' && f.is('bridge', 'page', 'complete')) {
-      note.position = bus.at(i % 2 ? 0.93 : -0.93, 0.63, -2.26 + 0.82 * (i >> 1));
+    } else if (bus && f.is('page', 'complete')) {
+      note.position = bus.at(...SEATS[i]);
       note.pose = 'sit';
       note.yaw = bus.yaw;
+    } else if (bus && f.is('bridge') && f.has('bus/in/' + i)) {
+      const on = boards(bus, person.position, SEATS[i], f.age('bus/in/' + i));
+      note.position = on.at;
+      note.pose = on.pose;
+      note.yaw = on.yaw;
     }
   }
   const driver = f.notes.find((n) => n.key === 'person:driver');
@@ -58,14 +93,11 @@ function theFour(f: Frame) {
 
 /** On the way home, in the second row: one cannot stop shaking, and somebody has moved over and holds them. tools/characters/people */
 function thePair(f: Frame) {
-  const bus = f.is('bridge', 'page', 'complete') ? carriage(f) : null, sits = (i: number) => (f.s.people?.find((p) => p.id === 'cast' + i)?.mode === 'wait' ? f.notes.find((n) => n.key === 'person:cast' + i) : undefined);
+  const bus = f.is('bridge', 'page', 'complete') ? carriage(f) : null, sits = (i: number) => f.notes.find(n => n.key === 'person:cast' + i && n.pose === 'sit');
   if (!bus) return;
   const shakes = sits(2), holds = sits(3);
   if (shakes) shakes.pose = 'sitShake';
-  if (!holds) return;
-  // On the seat by the aisle from the start, so that nobody jumps across it when the other gets in.
-  holds.position = bus.at(-0.47, 0.63, -1.44);
-  if (shakes) holds.pose = 'sitHold';
+  if (holds && shakes) holds.pose = 'sitHold';
 }
 
 /** Everybody who could brush against a curtain. */
@@ -124,6 +156,15 @@ function theLight(f: Frame) {
 /** A gold rag and a gold lamp hang on everything that can still hurt him. Both are gone once he has seen it. */
 function theMachines(f: Frame, yaw: number) {
   const gone = !f.is('queue', 'wardrobe', 'call', 'play', 'storm', 'wood', 'battle', 'swords', 'herald'), spent = (by: string) => gone || f.has('herald/by/' + by), pulse = 1 + 0.22 * Math.sin(f.t * 3.1);
+  // Coming close to the rope brings the Herald into the light. Until
+  // then the handle is inactive. Keep its lamp steady and only make it
+  // flare once the mechanism is ready to pull.
+  const hand = f.is('herald') ? f.s.objective?.target : null;
+  const calling = (id: string) => {
+    if (!hand) return false;
+    const p = f.at(id);
+    return Math.hypot(p[0] - hand[0], p[2] - hand[2]) < 0.25;
+  };
   const since = f.age('rig/swung'), going = since >= 0 && since < SWING.seconds, back = since >= SWING.seconds ? clamp((since - SWING.seconds) / 2.6) : 1;
   const u = going ? swingAt(since) : since >= 0 ? SWING.reach - 2 * SWING.reach * back : -SWING.reach, up = going || since < 0 ? swingHeight(u) : 3.35 + 1.6 * Math.sin(Math.PI * back);
   const bridge = stagePoint(u, SWING.lane, up);
@@ -135,7 +176,11 @@ function theMachines(f: Frame, yaw: number) {
     const at = f.at(id, 0, id === 'rig/weight' ? 1.15 : 0.35), foot = f.at(at, 0, -1.15), front = face(foot, f.at('lectern'));
     if (id === 'rig/deck') { f.put(id, 'deckWheel', f.at(foot, 0, 1, -0.24, front), { yaw: front, roll: f.recent('rig/turned', 5) ? 9 * f.age('rig/turned') : 0 }); f.put(id + '-post', 'deckGear', foot, { yaw: front }); }
     else f.put(id, 'pinRail', foot, { yaw: front });
-    if ((f.active(id) || f.is('herald')) && !spent(by)) { f.put(id + '-rag', 'band', f.at(at, 0, 0.4), { yaw: 0.6 * f.t }); f.light(id + '-lamp', f.at(at, 0, 0.75, 0.3), (f.is('storm', 'wood', 'battle', 'swords', 'herald') && f.active(id) ? 620 : 190) * pulse, 2.8, GOLD); }
+    if ((f.active(id) || f.is('herald')) && !spent(by)) {
+      f.put(id + '-rag', 'band', f.at(at, 0, 0.4), { yaw: 0.6 * f.t });
+      const ready = f.active(id), glow = f.is('storm', 'wood', 'battle', 'swords', 'herald') && ready ? 620 : 190;
+      f.light(id + '-lamp', f.at(at, 0, 0.75, 0.3), calling(id) ? (ready ? 1550 * pulse : 920) : glow * pulse, 2.8, GOLD);
+    }
   }
   // The rope of the flap at the west ramp. It is only a rope: what it holds can be seen.
   f.put('bolt', 'pinRail', f.at('bolt', 0, 0), { yaw: face(f.at('bolt'), f.at('lectern')) });
@@ -150,7 +195,7 @@ function theMachines(f: Frame, yaw: number) {
     } else if (p.id === 'lever') {
       f.put('base', 'breaker', p.position, { yaw });
       f.put('lever', 'lever', f.at(p.position, 0, 0, 0.18, yaw), { yaw, pitch: -0.67 });
-      if (!spent('trap')) { f.light('leverLight', f.at(p.position, 0, 0.56, 0.54, yaw), 210 * pulse, 3, GOLD); f.light('trapGlow', f.at('trapEast', 0, 0.12), 90 * pulse, 1.8, GOLD); }
+      if (!spent('trap')) { f.light('leverLight', f.at(p.position, 0, 0.56, 0.54, yaw), calling('lever') ? (p.active ? 1550 * pulse : 920) : 210 * pulse, 3, GOLD); f.light('trapGlow', f.at('trapEast', 0, 0.12), 90 * pulse, 1.8, GOLD); }
     } else if (p.id === 'board') { f.put('sliders', 'lightDesk', f.at(p.position, 0, -0.99), { yaw }); f.light('boardLight', f.at(p.position, 0, 0.5), 130, 2.6, GOLD); }
   }
   // The house curtain hangs over the footlights on three ties. Every tie that goes lets a third of it sag.
@@ -199,7 +244,9 @@ function dress(f: Frame, key: string, part: string, at: Vec3, yaw: number) {
 function thePrompter(f: Frame, yaw: number) {
   if (f.is('bridge', 'page', 'complete')) return;
   const speaks = ['storm', 'wood', 'battle'].some((s) => [0, 1, 2].some((i) => f.recent(`cue/${s}/${i}`, 3))) || ['death/swing', 'death/cut', 'fall/sparks', 'fall/castle'].some((s) => f.recent(s, 3));
-  f.actor('prompter', 'elder', stagePoint(0, 4.35, -1.12), speaks ? 'wave' : 'wait', yaw + Math.PI);
+  f.actor('prompter', 'elder', stagePoint(0, 4.35, -1.13), speaks ? 'wave' : 'wait', yaw + Math.PI);
+  // The floor under the stage is half a metre too low for her, so she stands on a bench there.
+  f.put('promptBench', 'slatBench', stagePoint(0, 4.35, -1.6), { yaw: 0.145 });
   f.put('promptBox', 'prompterBox', stagePoint(0, 4.35), { yaw: 0.145 });
   f.put('promptBook', 'prompterBook', stagePoint(-0.05, 4.04, 0.112), { yaw: 0.145, pitch: 0.1 });
   const lamp = stagePoint(0.36, 4.06, 0.112);
@@ -360,13 +407,20 @@ function theIsland(f: Frame) {
   f.light('billLight', f.at(BILL, -0.7, 0.5, -0.5), 24 * flicker(4), 2.6, GOLD);
   // One warm door on every side.
   const home = f.is('bridge', 'page', 'complete');
-  for (const [n, door] of (['westDoor', 'northDoor', 'eastDoor', 'southDoor'] as const).entries()) f.light(door + 'Lamp', f.at(door, 0, 2.5), (home ? (door === 'southDoor' ? 3200 : 260) : 1300) * flicker(n + 7), 7.5, FOOT);
+  // During the show the north and south doors drew people off the
+  // stage. Keep the house low until the prompter sends them outside.
+  const show = f.is('storm', 'wood', 'battle', 'swords', 'death', 'herald', 'fall');
+  const swimming = f.s.players.some(p => p.swimming);
+  for (const [n, door] of (['westDoor', 'northDoor', 'eastDoor', 'southDoor'] as const).entries()) {
+    const light = home ? (door === 'southDoor' ? 3200 : 260) : show && !swimming ? 220 : 1300;
+    f.light(door + 'Lamp', f.at(door, 0, 2.5), light * flicker(n + 7), 7.5, FOOT);
+  }
   // On the way home there are lanterns on the causeway, one after the other, all the way to the bus.
   if (home) for (const [n, [x, y, z]] of ([[153.4, -35.3, 293], [154.3, -35.4, 299.5], [155.5, -35.5, 306], [156.3, -35.6, 312.5], [156.6, -35.8, 319]] as Vec3[]).entries()) f.lamp('homeward' + n, [x, y, z], true, 420 * flicker(n + 31));
   // Carry the warm light through the west door into the aisle. On the
   // bridge the rescue lamps at the broken rail used to lead down to the pond.
   if (f.is('queue', 'wardrobe')) f.light('westAisle', [129, -33.65, 262.8], 1550, 8, FOOT);
-  const landing = f.is('queue') && !f.s.players.some(p => p.swimming) ? 125 : 300;
+  const landing = (show || f.is('queue')) && !swimming ? 125 : 300;
   // A lantern on the edge wherever the rail is broken out, for whoever is in the water.
   for (const [n, [x, z]] of [[136.1, 233.2], [126.3, 242.1], [122.9, 270.6], [127.2, 279.3], [132.4, 284.6], [138, 287.4], [146.5, 289.3], [158.9, 285.4], [161, 235.9], [149, 230.6]].entries()) f.lamp('landing' + n, [x, -35.29, z], true, landing * flicker(n + 11));
   // The rail with your own coats, and a table with four painted faces.

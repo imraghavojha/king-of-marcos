@@ -95,6 +95,32 @@ export function carries(v: DrivingState, on: Rider[]) {
   for (const { p, u, w, low } of on) p.position = [v.position[0] + u * k + w * s, v.position[1] + vehicleHeight.bus + low, v.position[2] - u * s + w * k];
 }
 
+/**
+ * Twelve metres of bus drive the water before them, and it takes whoever swims there along the side of it. Without this it went over them, and they looked out of it
+ * from inside for a second and a half. Whoever is on the roof, or deep enough to pass beneath, is left alone.
+ */
+const SHOVES = 0.14;
+export function aside(c: C, v: DrivingState, on: Rider[]) {
+  const s = Math.sin(v.yaw), k = Math.cos(v.yaw), { width, length } = handling.bus, w = host(c).world, { army: a, players } = host(c).s;
+  const out = (x: number, y: number, z: number, tall: number): [number, number] | undefined => {
+    if (y > v.position[1] + vehicleHeight.bus - 0.7 || y + tall < v.position[1] + 0.2) return;
+    const dx = x - v.position[0], dz = z - v.position[2], u = dx * k - dz * s, l = dx * s + dz * k, side = width + 0.34 - Math.abs(u), end = length + 0.34 - Math.abs(l);
+    if (side <= 0 || end <= 0) return;
+    // To the nearer side, or the other way where that is the bank or a pier.
+    for (const [du, dl] of side < end + 1 ? [[Math.sign(u || 1), 0], [-Math.sign(u || 1), 0], [0, Math.sign(l || 1)]] : [[0, Math.sign(l || 1)], [Math.sign(u || 1), 0]]) {
+      const by = Math.min(SHOVES, du ? (du * u > 0 ? side : 2 * width + 0.68 - side) : end), X = x + (du * k + dl * s) * by, Z = z + (dl * k - du * s) * by;
+      if (!w.blocked(X, y, Z, 0.3, Math.min(1.2, tall), true)) return [X, Z];
+    }
+  };
+  for (const p of players) {
+    if (p.vehicle !== null || p.deck !== undefined || p.health <= 0 || on.some((r) => r.p === p)) continue;
+    const to = out(p.position[0], p.position[1], p.position[2], 1.7);
+    if (to) [p.position[0], p.position[2]] = to;
+  }
+  // placed: the river does it, a hand's breadth a tick, as with the players.
+  for (let i = 0; i < a.view.count; i++) if (a.hp[i] > 0 && !a.deck[i]) { const to = out(a.view.x[i], a.view.y[i], a.view.z[i], 1.7); if (to) [a.view.x[i], a.view.z[i]] = to; } // placed: see above
+}
+
 /** `now`: metres the bus has come. Called every tick once it moves. */
 export function drift(c: C, v: DrivingState, b: DrivingState | undefined, now: number) {
   const g = host(c), m = c.counters, t = since(c, 'lake/bus');

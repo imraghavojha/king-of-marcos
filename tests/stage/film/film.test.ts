@@ -29,6 +29,22 @@ function stage(soldiers: { x: number; anim: number; pose: number }[] = []) {
   return { ctx, film, run, ui, me };
 }
 
+test('a shot following the bearers stays with the stage clock across a stall and a late frame', async () => {
+  const { beside } = await import('../../../src/client/stage/film/scenes/beside.ts');
+  const { ctx, film, run } = stage();
+  Object.assign(ctx.snapshot!, { told: [] });
+  assert.ok(film.play(beside, ctx));
+  run(9);
+  assert.ok(film.time < 7);
+  Object.assign(ctx.snapshot!, { told: [{ id: 'sky/litter', at: ctx.snapshot!.tick }] });
+  run(1);
+  assert.equal(film.time, 8);
+  ctx.snapshot!.tick += 9 * 30;
+  run(0.5);
+  assert.equal(film.time, 17.5);
+  film.stop(ctx);
+});
+
 test('a scene gives the player back by itself, first the controls and then the picture', () => {
   const { ctx, film, run, ui } = stage();
   assert.ok(film.play(scene, ctx)); run(1); assert.ok(film.holds); assert.deepEqual(film.facing, [1, 0]); assert.ok(ui.names.has('filming'));

@@ -4,6 +4,8 @@ import type { Game } from './index.ts';
 import { inventory } from './players.ts';
 import type { Inventory } from './state.ts';
 import { enter } from './vehicles.ts';
+import { MAX_PLAYERS } from '../shared/constants.ts';
+import { handling } from '../shared/vehicle.ts';
 
 // Somebody whose line is gone is away: he is not in the game, and what he carries is kept for him. So nobody aims at him, nothing hurts him, nobody has
 // to help him or waits for him, and there is one player fewer to fight. When he is back he stands beside a friend. Only a room says who is away.
@@ -58,6 +60,29 @@ function beside(g: Game, friend: PlayerState, moving: boolean, tall = 1.75): Vec
   return [x, y, z];
 }
 
+/**
+ * His friends ride, and a horse carries one. So he gets a free one beside them: his own if it is still there, or else the nearest. Where none is left, or no
+ * room for one, he stands there on foot after a while: without a body he would be out of the game for as long as they ride. False: ask again.
+ */
+function mounts(g: Game, me: PlayerState, friend: Game['s']['vehicles'][number], own: number | null, asked: number): boolean {
+  const { s } = g, [x, y, z] = friend.position, yaw = friend.yaw;
+  const free = s.vehicles.filter((v) => v.kind === 'horse' && !v.occupants.length && v.health > 0 && v.held === undefined && !(s.counters['shut/' + v.id] >= s.time))
+    .sort((a, b) => Number(b.id === own) - Number(a.id === own) || flat(a.position, friend.position) - flat(b.position, friend.position))[0];
+  // Beside him or behind him, a horse's length from every other.
+  for (const [aside, back] of [[1.8, 0.6], [-1.8, 0.6], [0, 3.4], [2.2, 3], [-2.2, 3], [0, 6]]) {
+    const X = x + Math.cos(yaw) * aside + Math.sin(yaw) * back, Z = z - Math.sin(yaw) * aside + Math.cos(yaw) * back, h = ground(g, [X, y, Z], false, 2.1);
+    if (h === null || g.world.covered(x, y + 1, z, X, h + 1, Z) || s.players.some((q) => q !== me && Math.hypot(q.position[0] - X, q.position[2] - Z) < 1.3)) continue;
+    if (!free) { if (asked < MOVING) return false; me.position = [X, h, Z]; return true; }
+    // placed: nobody has sat on it since his line went, and it comes with him.
+    Object.assign(free, { position: [X, h, Z], rotation: [...friend.rotation], velocity: [...friend.velocity], yaw, speed: friend.speed, driveSpeed: friend.driveSpeed });
+    me.position = [X, h, Z];
+    return enter(g, me, true, free);
+  }
+  if (asked < MOVING) return false;
+  me.position = beside(g, s.players.find((q) => q.vehicle === friend.id) ?? me, true);
+  return true;
+}
+
 export function goAway(g: Game, id: number, remove: () => void) {
   const i = g.playerIndex(id);
   if (i < 0 || g.gone.has(id)) return;
@@ -95,7 +120,13 @@ export function comeBack(g: Game, id: number): boolean {
     self: k.self, ...(k.half && { half: k.half }), ...(k.lent && { lent: true }),
     ...(k.fell !== undefined && { fell: k.fell }), ...(k.beside && { beside: k.beside }), safe: { until: s.time + SAFE, health },
   });
-  if (drives && !enter(g, me)) { s.players.pop(); s.kit.pop(); return false; }
+  if (drives) {
+    // A mission can fill the free seats with nobody, so that no one gets on at that speed (11, a cooler among them). He was in the game before: one of
+    // those seats is his. Never the first, somebody drives there.
+    const car = s.vehicles[drives.vehicle!], all = car.occupants, empty = all.length < handling[car.kind].seats ? -1 : all.findLastIndex((q, i) => i > 0 && q >= MAX_PLAYERS && !s.players.some((x) => x.id === q));
+    if (empty > 0) car.occupants = all.filter((_, i) => i !== empty);
+    if (!enter(g, me) && !(car.kind === 'horse' && mounts(g, me, car, p.vehicle, n))) { car.occupants = all; s.players.pop(); s.kit.pop(); return false; }
+  }
   // Alone in his car, and the world has waited: he sits in it again.
   if (!near.length && p.vehicle !== null) enter(g, me);
   g.gone.delete(id);

@@ -48,3 +48,42 @@ test('100 ms and 2% loss: remote strides stay continuous and feet follow the mot
     }
   } finally { e.end(); }
 });
+
+test('150 ms, uneven, and 4% loss: a friend flies one arc in every jump, without a halt in the air or a sharp top', async () => {
+  for (const seed of [1, 2, 4]) {
+    const e = new Evening({ ping: 150, jitter: 30, loss: 0.04 }, seed, { mission: arena() });
+    try {
+      await e.arrive('arena');
+      for (let i = 1; i < 4; i++) await e.arrive();
+      const [observer, ...others] = e.friends;
+      observer.hand = () => ({});
+      for (const [i, friend] of others.entries()) friend.hand = tick => {
+        const phase = tick % 60, on = Math.floor(tick / 60) % 2 ? -1 : 1;
+        return { moveY: i ? on : 0, moveX: i === 1 ? on * 0.5 : 0, buttons: (phase === 12 + 7 * i ? Button.jump : 0) | (i === 2 ? Button.sprint : 0) };
+      };
+      const trails = others.map(() => [] as { tick: number; y: number; air: boolean }[]);
+      let seen = -1;
+      observer.drawn = () => {
+        const { snapshot } = observer;
+        if (!snapshot || snapshot.tick === seen) return;
+        seen = snapshot.tick;
+        for (const [i, friend] of others.entries()) { const p = snapshot.players.find(q => q.id === friend.net.playerId); if (p) trails[i].push({ tick: seen, y: p.position[1], air: p.stance === 'air' }); }
+      };
+      await e.run(20);
+      for (const [i, t] of trails.entries()) {
+        let jumps = 0;
+        for (let k = 2; k < t.length - 1; k++) {
+          const [a, b, c, d] = t.slice(k - 2, k + 2);
+          if (d.tick - a.tick !== 3) continue;
+          if (b.air && !a.air) jumps++;
+          // Nobody falls faster than a jump of his own ends, give or take a landing.
+          assert.ok(b.y - c.y < 0.26, `seed ${seed}, friend ${i} drops ${b.y - c.y} m in tick ${c.tick}`);
+          if (!(a.air && b.air && c.air && d.air)) continue;
+          const bend = (c.y - b.y) - (b.y - a.y);
+          assert.ok(bend < 0.01 && bend > -0.09, `seed ${seed}, friend ${i} changes his speed by ${bend} m a tick in the air at ${c.tick}`);
+        }
+        assert.ok(jumps >= 7, `${jumps} jumps seen`);
+      }
+    } finally { e.end(); }
+  }
+});

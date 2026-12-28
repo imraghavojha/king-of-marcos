@@ -95,17 +95,18 @@ export const crossing = {
 };
 /** A horse without a rider, on its way home. */
 export function crossingHorse(f: Frame, a: Vec3, b: Vec3) {
-  const t = f.age('sky/unridden-horse') / 4.6;
-  if (t < 0 || t >= 1) return;
+  const t = Math.max(0, f.age('sky/unridden-horse') / 4.6);
+  if (t >= 1) return;
   const yaw = face(a, b);
-  const phase = t * 5.5 * Math.PI * 2;
-  const at = mix(a, b, t);
-  f.put('mare', 'mare', f.at(at, 0, 0.023 * Math.cos(2 * phase)), { yaw, pitch: 0.028 * Math.sin(phase) });
+  // One length behind the rear bearer. Start with all four feet down.
+  const phase = t * 6.5 * Math.PI * 2, stride = Math.min(1, t * 12);
+  const at = mix(f.at(a, 0, 0, 3.6, yaw), b, t);
+  f.put('mare', 'mare', f.at(at, 0, 0.023 * stride * Math.cos(2 * phase)), { yaw, pitch: 0.028 * Math.sin(phase) });
   for (const s of sides)
     for (const z of sides) {
       const k = phase + (s < 0 ? Math.PI : 0) + (z > 0 ? 0.73 : 0);
-      const swing = Math.sin(k) * 0.34,
-        knee = swing + (z > 0 ? -0.57 : 0.72) * Math.max(0, Math.cos(k));
+      const swing = Math.sin(k) * 0.34 * stride,
+        knee = swing + (z > 0 ? -0.57 : 0.72) * Math.max(0, Math.cos(k)) * stride;
       const hip = f.at(at, s * 0.196, 1.183, z * 0.539, yaw);
       const joint = f.at(hip, 0, -0.595 * Math.cos(swing), -0.595 * Math.sin(swing) + (z > 0 ? 0.143 : 0), yaw);
       f.put('upper' + s + ':' + z, z > 0 ? 'hind' : 'fore', hip, { yaw, pitch: swing });

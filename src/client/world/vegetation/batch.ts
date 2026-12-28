@@ -1,3 +1,4 @@
+import { PlantDraws } from './draws.ts';
 import * as THREE from 'three/webgpu';
 import type { Instances, PlantData, Variant } from './data.ts';
 import type { Damage } from './damage.ts';
@@ -37,7 +38,7 @@ class Cells {
   }
 }
 
-interface View { camera: THREE.Camera; index: number; stamp: number; frame: number; matrix: Float32Array; starts: Record<'bark' | 'leaf', Int32Array>; counts: Record<'bark' | 'leaf', Int32Array>; sizes: Record<'bark' | 'leaf', Int32Array>; draws: Record<'bark' | 'leaf', number>; from: Int32Array; size: Int32Array }
+interface View { camera: THREE.Camera; index: number; stamp: number; frame: number; matrix: Float32Array; draws: Record<'bark' | 'leaf', PlantDraws>; from: Int32Array; size: Int32Array }
 
 /** Metres from the middle to the stems or boughs of a tree at 1.6 m, measured in plants.bin. The others stand on one trunk. */
 const WIDE: Record<string, number> = { crepe: 0.6, juniper: 0.9 };
@@ -112,7 +113,8 @@ export class PlantBatch {
     mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
     mesh.onBeforeRender = (_r, _s, camera) => {
       const view = this.view(camera), b = mesh as Node;
-      b._mergedDrawStarts = view.starts[kind]; b._mergedDrawCounts = view.counts[kind]; b._mergedDrawInstanceCounts = view.sizes[kind]; b._mergedDrawCount = view.draws[kind];
+      const draws = view.draws[kind];
+      b._mergedDrawStarts = draws.starts; b._mergedDrawCounts = draws.counts; b._mergedDrawInstanceCounts = draws.sizes; b._mergedDrawCount = draws.length;
     };
   }
 
@@ -139,7 +141,12 @@ export class PlantBatch {
   private view(camera: THREE.Camera): View {
     let view = this.views.find((q) => q.camera === camera);
     if (!view) {
-      if (this.views.length < VIEWS) { view = { camera, index: this.views.length, stamp: 0, frame: -1, matrix: new Float32Array(16), starts: {} as never, counts: {} as never, sizes: {} as never, draws: { bark: 0, leaf: 0 }, from: new Int32Array(this.plants.variants.length * 3), size: new Int32Array(this.plants.variants.length * 3) }; for (const k of ['bark', 'leaf'] as const) { const n = this.plants.variants.length * 3 + 1; view.starts[k] = new Int32Array(n); view.counts[k] = new Int32Array(n); view.sizes[k] = new Int32Array(n); } this.views.push(view); }
+      if (this.views.length < VIEWS) {
+        const n = this.plants.variants.length * 3;
+        view = { camera, index: this.views.length, stamp: 0, frame: -1, matrix: new Float32Array(16),
+          draws: { bark: new PlantDraws(n), leaf: new PlantDraws(n) }, from: new Int32Array(n), size: new Int32Array(n) };
+        this.views.push(view);
+      }
       else { view = this.views.reduce((a, b) => (a.stamp < b.stamp ? a : b)); view.camera = camera; view.frame = -1; }
     }
     view.stamp = ++this.clock;
@@ -195,12 +202,14 @@ export class PlantBatch {
 
     // Counting sort into buckets, then one draw per bucket.
     const base = this.capacity * view.index, out = this.buffer.array as Float32Array; let at = 0;
-    for (const k of ['bark', 'leaf'] as const) { view.starts[k][0] = 0; view.counts[k][0] = 0; view.sizes[k][0] = base; view.draws[k] = 1; }
+    view.draws.bark.reset(); view.draws.leaf.reset();
     let triangles = 0;
     for (let q = 0; q < variants.length * 3; q++) { // nearest level first, so close trees hide what is behind them
       const vi = q % variants.length, level = (q / variants.length) | 0, b = vi * 3 + level;
       const size = this.fill[b], start = at; at += size; this.fill[b] = start; view.from[b] = base + start; view.size[b] = size; if (!size) continue; const lod = variants[vi].lods[level];
-      for (const k of ['bark', 'leaf'] as const) { const q = view.draws[k]++; view.starts[k][q] = lod[k][0]; view.counts[k][q] = lod[k][1]; view.sizes[k][q] = size; triangles += (lod[k][1] / 3) * size; }
+      view.draws.bark.add(base + start, size, lod.bark[0], lod.bark[1]);
+      view.draws.leaf.add(base + start, size, lod.leaf[0], lod.leaf[1]);
+      triangles += ((lod.bark[1] + lod.leaf[1]) / 3) * size;
     }
     const order = main ? this.nearFirst(n) : null;
     for (let q = 0; q < n; q++) {

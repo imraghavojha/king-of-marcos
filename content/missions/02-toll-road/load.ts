@@ -1,5 +1,6 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { laden } from '../../../src/sim/truck.ts';
 import { handling } from '../../../src/shared/vehicle.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
@@ -36,7 +37,10 @@ export function load(c: C) {
       counters.load = taken;
       counters['load/car'] = car.id;
       for (const id of LOADS) c.act({ setProp: 'load/' + id, active: false });
-      if (LOADS[taken] === 'gas') for (const side of [-0.35, 0.35]) g.s.tanks.push({ position: [car.position[0] + side, car.position[1] + 1.15, car.position[2]], velocity: [0, 0, 0], on: car.id });
+      if (LOADS[taken] === 'gas') {
+        for (let i = 0; i < 2; i++) g.s.tanks.push({ position: [...car.position], velocity: [0, 0, 0], on: car.id });
+        laden(g);
+      }
       if (LOADS[taken] === 'doors') { car.health = Math.max(car.health, handling[car.kind].hp * 0.8); counters['load/health'] = car.health; }
       c.act(lines[LOADS[taken]]);
       return;

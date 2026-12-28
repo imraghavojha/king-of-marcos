@@ -63,6 +63,7 @@ export const lines = {
 
 /** Whose mouth it comes out of where the name alone does not say it, see src/sim/voices.ts. */
 export const voices: Voices = {
+  [lines.walk.line]: 'way/guard0',
   guard: ['tower', 'escort', 'r1', 'manAtArms', 'spearman', 'levy'],
   'There! By the fires!': 'road/hunt',
   'Hey. Where’s the fire?': 'road/fire*',

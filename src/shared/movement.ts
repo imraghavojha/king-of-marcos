@@ -14,8 +14,8 @@ export interface MovementWorld {
   groundHeight(x: number, z: number, maxY: number, sceneryOnly?: boolean): number;
   parkedAt?(x: number, y: number, z: number, r: number): number;
   blocked?(x: number, y: number, z: number, radius: number, height: number, sceneryOnly?: boolean): boolean;
-  vehicleTop?(x: number, z: number, limit: number): number;
-  ladderAt?(x: number, y: number, z: number): { foot: Vec3; height: number } | undefined;
+  vehicleTop?(x: number, z: number, limit: number, radius?: number): number;
+  ladderAt?(x: number, y: number, z: number): { foot: Vec3; height: number; face?: number } | undefined;
   /** With y the water at that height, which can stand lower in a pocket of air. See dive.ts. */
   waterHeight?(x: number, z: number, y?: number): number;
   swimDepth?(x: number, z: number): number;
@@ -128,16 +128,18 @@ export function support(w: MovementWorld, x: number, z: number, limit: number) {
 const SQUIRMS = 0.0398;
 /** Recover from an overlap caused by a moving object, spawn or correction.
  * Test the current storey first. Refine the first clear ring so a grazing
- * overlap moves by millimetres instead of a whole grid cell. */
-export function freePosition(w: MovementWorld, pos: Vec3, r: number, height: number) {
+ * overlap moves by millimetres instead of a whole grid cell.
+ * `lift` is how far up the way out may lead. */
+export function freePosition(w: MovementWorld, pos: Vec3, r: number, height: number, lift = 0.85) {
   if (!w.blocked || !w.blocked(pos[0], pos[1], pos[2], r, height)) return false;
   const [x, y, z] = pos;
+  const step = Math.min(0.39, lift);
   let best = Infinity,
     bx = x,
     by = y,
     bz = z;
-  const up = support(w, x, z, y + 0.85);
-  if (up > y && up <= y + 0.85 && !w.blocked(x, up, z, r, height)) {
+  const up = support(w, x, z, y + lift);
+  if (up > y && up <= y + lift && !w.blocked(x, up, z, r, height)) {
     best = (up - y) ** 2;
     by = up;
   }
@@ -149,14 +151,14 @@ export function freePosition(w: MovementWorld, pos: Vec3, r: number, height: num
         hi = radius;
       let X = x + dx * hi,
         Z = z + dz * hi,
-        Y = Math.max(y, support(w, X, Z, y + 0.39));
-      if (Y - y > 0.39 || w.blocked(X, Y, Z, r + 0.003, height)) continue;
+        Y = Math.max(y, support(w, X, Z, y + step));
+      if (Y - y > step || w.blocked(X, Y, Z, r + 0.003, height)) continue;
       for (let k = 0; k < 6; k++) {
         const mid = (lo + hi) * 0.5,
           u = x + dx * mid,
           v = z + dz * mid,
-          h = Math.max(y, support(w, u, v, y + 0.39));
-        if (h - y > 0.39 || w.blocked(u, h, v, r + 0.003, height)) lo = mid;
+          h = Math.max(y, support(w, u, v, y + step));
+        if (h - y > step || w.blocked(u, h, v, r + 0.003, height)) lo = mid;
         else {
           hi = mid;
           X = u;
@@ -208,6 +210,59 @@ export function onGrid(p: PlayerState) {
 
 /** Turns of 7 degrees each, up to 77, as cosine and sine. */
 const SLIDES = Array.from({ length: 11 }, (_, j) => [Math.cos(((j + 1) * 7 * Math.PI) / 180), Math.sin(((j + 1) * 7 * Math.PI) / 180)] as [number, number]);
+
+/** On a ladder: he takes the rungs by himself with so much air under him, hangs so near to their middle, comes there so fast, pushes himself
+ * off so fast, keeps so far below somebody's shoes and waits so many ticks for him. */
+const LADDER = { drop: 1.2, near: 0.12, ease: 1.2, kick: 2.4, gap: 1.85, waits: 45, climbs: 3.3, slides: 6.4, lets: 16, brakes: 22 };
+/** Nobody climbs into the one above him or down onto the one below: he goes as fast as that one does. Whoever only hangs there is passed after a while. */
+function waitsOn(p: PlayerState, m: Motion, w: MovementWorld) {
+  const [x, y, z] = p.position, v = p.velocity;
+  let near = false;
+  const behind = (X: number, Y: number, Z: number, up: number, first: boolean) => {
+    if (Math.abs(X - x) > 0.45 || Math.abs(Z - z) > 0.45 || Math.abs(Y - y) >= LADDER.gap) return;
+    if (v[1] > 0 ? Y < y - 0.01 || (Y < y + 0.01 && !first) : Y > y - 0.01) return;
+    near = true;
+    if (m.y < LADDER.waits) v[1] = v[1] > 0 ? Math.min(v[1], Math.max(0, up)) : Math.max(v[1], Math.min(0, up));
+  };
+  if (!v[1]) return;
+  if (w.crew) for (const o of w.crew) if (o.id !== p.id && o.health > 0 && o.vehicle === null) behind(...o.position, o.velocity[1], o.id < p.id);
+  const b = w.soldiers;
+  if (b) for (let i = 0; i < b.count; i++) {
+    if (b.flags[i] & 8) continue;
+    const stance = ANIMS[b.anim[i]];
+    if (stance !== 'death' && stance !== 'knockdown') behind(b.x[i], b.y[i], b.z[i], 0, true);
+  }
+  if (!near) m.y = 0;
+  else if (!v[1] && m.y < LADDER.waits) m.y++;
+}
+/** Every 15 degrees, as sine and cosine. */
+const ROUND = Array.from({ length: 24 }, (_, k) => [Math.sin((k * Math.PI) / 12), Math.cos((k * Math.PI) / 12)] as [number, number]);
+/** Where he can stand beside the end of a ladder: the nearest place, and of those as near the one he goes for. The height is the one he crosses the edge at. */
+function ladderOff(w: MovementWorld, [x, y, z]: Vec3, dx: number, dz: number): Vec3 | undefined {
+  let best = Infinity, found: Vec3 | undefined;
+  for (const [a, b] of ROUND)
+    for (let r = 0.4; r < 1.95; r += 0.15) {
+      const score = r - 0.7 * (a * dx + b * dz);
+      if (score >= best) break;
+      const X = x + a * r, Z = z + b * r, h = support(w, X, Z, y + 0.8);
+      if (h < y - 1.45 || w.blocked?.(X, h, Z, 0.33, 1.75)) continue;
+      // The end of a broken beam carries a foot, and with the next step he is down the hole again.
+      const carries = (f: number, g: number) => support(w, X + (a * f - b * g) * 0.3, Z + (b * f + a * g) * 0.3, y + 0.8) >= y - 1.45;
+      if (!carries(1, 0) || !carries(0, 0.8) || !carries(0, -0.8)) continue;
+      const over = Math.max(y, h);
+      let high: number | undefined;
+      for (const up of [0, 0.4, 0.8]) {
+        let clear = !w.blocked?.(x, over + up, z, 0.31, 1.29);
+        for (let k = 1; clear && k <= 8; k++) clear = !w.blocked?.(x + (a * r * k) / 8, over + up, z + (b * r * k) / 8, 0.31, 1.75);
+        if (clear) { high = over + up; break; }
+      }
+      if (high === undefined) continue;
+      best = score;
+      found = [X, high, Z];
+      break;
+    }
+  return found;
+}
 
 /** One 30 Hz step. Omit out for pure prediction. The sim may reuse its state as out. */
 export function stepMovement(state: PlayerState, input: InputFrame, world: MovementWorld = flatWorld, out?: PlayerState): PlayerState {
@@ -276,7 +331,7 @@ function passCrew(p: PlayerState, w: MovementWorld, x: number, z: number) {
 /** Online, only move the player whose step we are predicting. Lower ids have already stepped this tick.
  * A late input still gets its own step, and an empty input queue cannot drift the player between acknowledgments. */
 function giveWay(p: PlayerState, w: MovementWorld) {
-  if (p.health <= 0 || p.vehicle !== null || p.deck !== undefined || p.stunt || p.dragging !== undefined || p.draggedBy !== undefined ||
+  if (p.health <= 0 || p.vehicle !== null || p.stunt || p.dragging !== undefined || p.draggedBy !== undefined ||
       (p.motion?.ticks && !['dive', 'roll', 'slide'].includes(p.motion.action ?? ''))) return;
   const at = p.position;
   for (const other of w.crew!) {
@@ -288,8 +343,20 @@ function giveWay(p: PlayerState, w: MovementWorld) {
     // The further a runner can travel between snapshots, the less certain his neighbour's position is.
     const speed = Math.max(Math.hypot(p.velocity[0], p.velocity[2]), Math.hypot(other.velocity[0], other.velocity[2]));
     const step = Math.min(0.03 / (1 + speed), 0.56 - d), angle = p.id * 2.4 + 0.7;
-    const x = at[0] + (d > 0.03 ? dx / d : Math.cos(angle)) * step;
-    const z = at[2] + (d > 0.03 ? dz / d : Math.sin(angle)) * step;
+    let ax = d > 0.03 ? dx / d : Math.cos(angle), az = d > 0.03 ? dz / d : Math.sin(angle);
+    if (p.deck !== undefined) {
+      // On a boat nobody is moved over the side, nor onto its very edge: there he goes along it.
+      const room = (c: number, s: number) => w.deckAt?.(at[0] + c * (step + 0.15), at[1], at[2] + s * (step + 0.15)) === p.deck;
+      if (!room(ax, az)) {
+        const along = p.id & 1 ? 1 : -1;
+        if (room(-az * along, ax * along)) [ax, az] = [-az * along, ax * along];
+        else if (room(az * along, -ax * along)) [ax, az] = [az * along, -ax * along];
+        else continue;
+      }
+      at[0] += ax * step; at[2] += az * step;
+      continue;
+    }
+    const x = at[0] + ax * step, z = at[2] + az * step;
     const y = p.swimming || p.stance === 'air' ? at[1] : w.groundHeight(x, z, at[1] + 0.25);
     if (Math.abs(y - at[1]) <= 0.25 && !w.blocked?.(x, y, z, 0.3, 1.6)) {
       at[0] = x; at[1] = y; at[2] = z;
@@ -380,11 +447,11 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       parked.some(
         (v) => y + h > v.position[1] && y < v.position[1] + vehicleHeight[v.kind] - 0.01 && withinVehicle(v, x, z, r),
       );
-    world.vehicleTop = (x, z, limit) => {
+    world.vehicleTop = (x, z, limit, radius = 0) => {
       let top = -Infinity;
       for (const v of parked) {
         const y = v.position[1] + vehicleHeight[v.kind];
-        if (y <= limit && y > top && withinVehicle(v, x, z, 0)) top = y;
+        if (y <= limit && y > top && withinVehicle(v, x, z, radius)) top = y;
       }
       return top;
     };
@@ -439,7 +506,9 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     hooked = p.hooked !== undefined,
     hauled = p.draggedBy !== undefined || hooked;
   const b = trapped || hauling || floored || hooked ? input.buttons & ~(B.dive | B.jump | B.sprint) : input.buttons,
-    pressed = b & ~m.buttons;
+    pressed = b & ~m.buttons,
+    /** He is down because something hangs low, not because the key was held. */
+    ducked = p.stance === 'crouch' && !(m.buttons & B.crouch);
   m.buttons = input.buttons;
   p.ackSeq = input.seq;
   p.yaw = input.yaw;
@@ -471,7 +540,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   const wish = { x: dx, z: dz, strength: len },
     /** Metres a moving piece has just carried him. */
     ridden: Vec3 = [0, 0, 0];
-  let wedged = false;
+  let wedged = false, buried = false;
   if (course?.state.throws?.length && gait.on && p.stance !== 'mantle' && struck(p, course)) floored = true;
   if (free()) {
     m.ticks = m.buffered = 0;
@@ -525,14 +594,22 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     // A wall or a slab that comes at him takes him along, and one from above presses him down.
     const tall = p.under ? TALL : p.stance === 'stand' || p.stance === 'air' ? 1.75 : 1.29;
     for (let k = 0; k < 3; k++) {
-      const deep = course.overlap(pos[0], pos[1], pos[2], radius, tall);
+      let deep = course.overlap(pos[0], pos[1], pos[2], radius, tall);
       if (deep <= 0.005) break;
-      const [a, c, e] = course.normal;
+      const [a, c, e] = course.normal, hit = course.found;
+      // One that is suddenly there, like the body of a wagon that has just come to a stand, eases him out of itself: he used to be 1.5 m further on in one tick.
+      // That is so when the middle of him is in it. A shoulder between two struts is not, and one that moves takes him along or throws him off as fast as it goes.
+      const by = gait.on && deep > 0.31 ? course.speedAt(hit, pos) : undefined, rests = !!by && by[0] * by[0] + by[1] * by[1] + by[2] * by[2] < 1;
+      buried = rests && c <= -0.5; // Out through the floor: he goes sideways below.
+      if (rests && Math.abs(c) < 0.5 && deep > 0.16) { deep = 0.16; k = 3; }
       // Against a low side board the rounded bottom of the capsule points up.
       // Giving ground along that normal lifts his feet off the bed and lets him
       // walk over the board. Clear the edge sideways while he still stands on it.
       const side = a * a + e * e;
-      if (on >= 0 && course.found === on && c > 0 && side > 0.04 && deep < 0.04 && course.poseAt(on, course.now).r[4] > 0.999) {
+      // Only the crown of his head is in it, and the nearest way out is up: that is a beam and no step. Pushed up along it, whoever rose from under the edge of the
+      // floating door stood on top of it in one tick, 1.3 m higher (Mission 7, as the river comes). Like a beam of a house it is for his next step to duck or slide along.
+      if (c > 0 && tall > 1.3 && course.overlap(pos[0], pos[1], pos[2], radius, 1.29) <= 0.005) break;
+      if (on >= 0 && hit === on && c > 0 && side > 0.04 && deep < 0.04 && course.poseAt(on, course.now).r[4] > 0.999) {
         pos[0] += a * deep / side;
         pos[2] += e * deep / side;
         continue;
@@ -562,16 +639,23 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     p.stance === 'downed' || m.action === 'slide' || m.action === 'dive' || m.action === 'roll' ? 0.89 : 1.29;
   const [wasX, wasY, wasZ] = pos;
   // A position that came over the wire is rounded, and beside a wall it can lie a hair inside. That is no collision and costs no speed.
-  if (!onRung && !wedged && freePosition(world, pos, radius, clearance) && Math.hypot(pos[0] - wasX, pos[1] - wasY, pos[2] - wasZ) > 0.01) {
+  // Whoever falls past a rail with his chest against it goes out sideways, not up: with the step onto its foot on top of that he stood on the rail
+  // in one tick, 64 cm higher (Mission 12, the stair).
+  const wayOut = () => (gait.on && p.stance === 'air' && freePosition(world, pos, radius, clearance, 0.05)) || freePosition(world, pos, radius, clearance);
+  if (!onRung && !wedged && wayOut() && Math.hypot(pos[0] - wasX, pos[1] - wasY, pos[2] - wasZ) > 0.01) {
     // Recover a moving obstacle overlap gradually. A floor correction or a
     // step up is vertical and remains the responsibility of support().
     const far = Math.hypot(pos[0] - wasX, pos[2] - wasZ);
-    if (gait.on && far > SQUIRMS) {
-      pos[0] = wasX + (pos[0] - wasX) * SQUIRMS / far;
-      pos[2] = wasZ + (pos[2] - wasZ) * SQUIRMS / far;
+    const most = buried ? 0.16 : SQUIRMS;
+    if (gait.on && far > most) {
+      pos[0] = wasX + (pos[0] - wasX) * most / far;
+      pos[2] = wasZ + (pos[2] - wasZ) * most / far;
       pos[1] = wasY;
     }
-    v[0] = v[1] = v[2] = 0;
+    // Clearing a wall sideways in mid-air is not a landing. Keep
+    // falling until the feet actually meet a surface below them.
+    v[0] = v[2] = 0;
+    if (!gait.on || p.stance !== 'air' || pos[1] !== wasY || v[1] > 0) v[1] = 0;
     m.ticks = m.buffered = 0;
     m.action = '';
   }
@@ -587,6 +671,13 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   const planted = gait.on && v[1] === 0 && p.stance !== 'air';
   const footing = (X: number, Z: number) => {
     const h = support(world, X, Z, y + 0.39);
+    // Stepping off a parked roof: the centre clears the side before
+    // the trailing foot does. Dropping then puts him inside the door,
+    // and freePosition returns him to the roof on the very next tick.
+    if (planted && y - h > .39 && world.vehicleTop) {
+      const roof = world.vehicleTop(X, Z, y + .01, radius);
+      if (Math.abs(y - roof) < .01) return roof;
+    }
     return planted && y - h > 0.39 && y - h < 0.4 &&
       world.blocked?.(X, h, Z, radius, 1.29) && !world.blocked(X, y, Z, radius, 1.29) ? y : h;
   };
@@ -629,38 +720,92 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   const ladder = world.ladderAt?.(x, y, z);
   const inReach = !!ladder || world.ladder?.(x, y, z);
   if (!inReach && m.leavingLadder) delete m.leavingLadder;
+  const rungs = m.action === 'ladder', overLip = m.action === 'climb' && m.ticks > 0;
   const bottom = ladder ? y <= ladder.foot[1] + 0.11 : grounded;
-  const top = ladder ? y >= ladder.foot[1] + ladder.height : inReach && !world.ladder?.(x, y + 0.04, z);
-  const away = ladder && (x - ladder.foot[0]) * dx + (z - ladder.foot[2]) * dz > 0.04;
-  if (
-    inReach &&
-    ((bottom && (input.moveY < 0 || Math.abs(input.moveX) > 0.5 || away)) || (top && input.moveY >= 0) || b & B.jump)
-  )
-    m.leavingLadder = true;
-  if (!down && !trapped && inReach && !m.leavingLadder && (input.moveY || m.action === 'ladder')) {
+  const top = !ladder && inReach && !world.ladder?.(x, y + 0.04, z);
+  const outX = ladder ? x - ladder.foot[0] : 0, outZ = ladder ? z - ladder.foot[2] : 0, beside = Math.hypot(outX, outZ);
+  const away = outX * dx + outZ * dz > 0.04;
+  // Pressing slantwise at the rungs is still going for them. He used to walk through them instead.
+  const towards = !!ladder && len > 0.2 && outX * dx + outZ * dz < -0.7 * beside * Math.hypot(dx, dz);
+  if (!ladder) {
+    if (inReach && ((bottom && (input.moveY < 0 || Math.abs(input.moveX) > 0.5 || away)) || (top && input.moveY >= 0) || b & B.jump)) m.leavingLadder = true;
+  } else if (rungs) {
+    if (input.moveY <= 0) m.x = 0;
+    // A jump lets go, away from the rungs. With the key up held it is only a careless thumb, and nobody falls ten metres for that.
+    if (pressed & B.jump && input.moveY <= 0.2) {
+      m.leavingLadder = true;
+      m.buffered = m.grace = 0;
+      const far = len > 0.2 ? Math.hypot(dx, dz) : 1;
+      v[0] = (len > 0.2 ? dx / far : sin) * LADDER.kick;
+      v[2] = (len > 0.2 ? dz / far : cos) * LADDER.kick;
+    } else if (bottom && (input.moveY < 0 || (m.x === 1 && input.moveY > 0) || (!input.moveY && y <= ladder.foot[1] + 0.05))) m.leavingLadder = true;
+  } else if (m.leavingLadder && towards && input.moveY > 0.2 && m.x !== 1 && (bottom || !grounded)) delete m.leavingLadder; // He has changed his mind.
+  if (m.leavingLadder && m.x === 1 && input.moveY <= 0) m.x = 0;
+  /** So much air under him that he takes hold of the rungs by himself, whatever he presses. Who crouches means to drop. */
+  // A runner is over a small hole before he falls into it, and who has been falling for a while with no key held does not catch them any more.
+  const drops = !grounded && y - ground > LADDER.drop && !low && (len > 0.2 || v[1] > -3) && (v[0] ** 2 + v[2] ** 2 < 9 || !ladder || y < ladder.foot[1] + ladder.height - 0.3);
+  /** At its upper end: whoever walks at it there is on his way over the edge and not up. */
+  const high = !!ladder && y > ladder.foot[1] + ladder.height - 0.6;
+  const grips = ladder
+    ? rungs || (bottom && grounded ? input.moveY > 0.2 && (towards || beside <= LADDER.near) : grounded ? towards && (input.moveY < -0.2 || (input.moveY > 0.2 && !high)) : drops || (towards && input.moveY > 0.2 && !high))
+    : !!input.moveY || rungs;
+  if (!down && !trapped && !hooked && !overLip && inReach && !m.leavingLadder && grips) {
+    if (!rungs) {
+      // Over the edge from above with the key forward he goes on the way he goes, which is down, until he lets go of the key.
+      m.x = ladder && !bottom && !grounded && v[1] <= 0 && y > ladder.foot[1] + ladder.height * 0.5 && input.moveY > 0 && (beside > LADDER.near || v[0] ** 2 + v[2] ** 2 > 1) ? 1 : 0;
+      m.y = m.z = 0;
+    }
     p.stance = 'mantle';
     m.action = 'ladder';
-    m.ticks = 0;
+    m.ticks = m.buffered = 0;
     v[0] = v[2] = 0;
-    v[1] = input.moveY * 3.3;
-    const floor = ladder?.foot[1] ?? ground;
+    const floor = ladder?.foot[1] ?? ground, went = v[1];
+    v[1] = (m.x === 1 ? -1 : 1) * input.moveY * LADDER.climbs;
+    // Down with the key for running held he lets himself slide between his hands, and grips again before the ground.
+    if (rungs && ladder && b & B.sprint && !p.aiming && v[1] < -0.8 * LADDER.climbs) v[1] = -Math.max(LADDER.climbs, Math.min(LADDER.slides, LADDER.lets * dt - went, Math.sqrt(LADDER.climbs ** 2 + 2 * LADDER.brakes * Math.max(0, y - floor - 0.3))));
+    if (ladder) {
+      waitsOn(p, m, world);
+      // The rungs are in front of his chest and not an arm's length beside him.
+      // Which side of it he belongs on is known where the ladder has a face: whoever came over the edge from above goes round to it.
+      const side = ladder.face === undefined ? 0 : LADDER.near - 0.02, offX = outX - (side && side * Math.sin(ladder.face!)), offZ = outZ - (side && side * Math.cos(ladder.face!)), off = Math.hypot(offX, offZ), rest = side ? 0 : LADDER.near;
+      if (off > rest + 1e-4) {
+        const step = Math.min(off - rest, LADDER.ease * dt) / off, X = x - offX * step, Z = z - offZ * step;
+        if (!world.blocked?.(X, y, Z, 0.31, 1.29) || world.blocked(x, y, z, 0.31, 1.29)) { pos[0] = X; pos[2] = Z; }
+      }
+      if (bottom && v[1] <= 0) { p.stance = 'stand'; v[1] = 0; }
+    }
     pos[1] = Math.max(floor, y + v[1] * dt);
     if (ladder && pos[1] >= floor + ladder.height) {
       pos[1] = floor + ladder.height;
-      // Retain the last pull over an overhanging lip until the feet reach it.
-      const gap = support(world, x, z, pos[1] + 0.39) < pos[1] - 0.39;
-      v[1] = gap ? 2.9 : 0;
-      if (gap) {
+      v[1] = 0;
+      const stands = support(world, pos[0], pos[2], pos[1] + 0.39) >= pos[1] - 0.39, 
+        // A broken beam across the hole carries him, but no step from it does.
+        firm = stands && [[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].every(([a, c]) => support(world, pos[0] + a, pos[2] + c, pos[1] + 0.39) > pos[1] - 1.45),
+        off = !firm && ladderOff(world, pos, dx, dz);
+      if (!stands && !off) {
+        // Nowhere to go up there. Off a low one he steps forward, off a high one or at a wall he stays on the last rung.
+        if (pos[1] - ground > 3 || world.blocked?.(x + dx * 0.6, pos[1], z + dz * 0.6, radius, 1.29)) { pos[1] -= 0.02; return p; }
         v[0] = dx * 4.6;
+        v[1] = 2.9;
         v[2] = dz * 4.6;
       }
       m.leavingLadder = true;
       m.action = '';
       p.stance = 'stand';
+      m.x = 0;
+      if (off) {
+        // The last pull over the edge, to where there is a floor, whichever way he looks meanwhile.
+        m.action = 'climb';
+        m.ticks = CLIMB;
+        m.grace = 0;
+        [m.x, m.y, m.z] = off;
+        p.stance = 'mantle';
+        v[1] = 3.3;
+      }
     }
     return p;
   }
-  if (m.action === 'ladder') v[1] = 0;
+  if (m.action === 'ladder') { v[1] = 0; if (ladder && m.leavingLadder) m.action = ''; }
   const ways = {
     top: (X: number, Z: number, limit: number) => support(world, X, Z, limit),
     blocked: (X: number, Y: number, Z: number) => !!world.blocked?.(X, Y, Z, radius, 1.75),
@@ -687,7 +832,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       if (high > 0) {
         m.action = high < CHEST ? 'vault' : 'climb';
         m.ticks = high < CHEST ? VAULT : CLIMB;
-      } else if (high === 0) {
+      } else if (high === 0 && (wet > 0.4 || !world.blocked?.(x, y, z, radius, 1.75) || world.blocked(x, y, z, radius, 1.29))) { // Where he cannot stand up there is nothing to jump into: his head went through the boards and they threw him out at the side.
         v[1] = wet > 0.4 ? 4.1 : 6.05;
         m.leap = LEAPS;
       }
@@ -729,7 +874,9 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   if (m.ticks && (m.action === 'vault' || m.action === 'climb')) {
     const far = Math.sqrt((m.x - x) ** 2 + (m.z - z) ** 2),
       ask = len > 0.2 ? (far > 0.02 ? (dx * (m.x - x) + dz * (m.z - z)) / far : 0) * (sprint ? run : walking) : 0,
-      goes = over(ways, m, pos, v, ask, dt, len > 0.2);
+      went = over(ways, m, pos, v, ask, dt, len > 0.2),
+      // He is up when a floor carries him, and not a foot's length before it: off a ladder he fell back through the hole he had just come out of.
+      goes = went === 'up' && m.action === 'climb' && far > 0.1 && support(world, pos[0], pos[2], pos[1] + 0.39) < pos[1] - 0.5 ? 'on' : went;
     if (goes === 'off') m.ticks = 0;
     else {
       p.stance = goes === 'up' || !--m.ticks ? 'stand' : 'mantle';
@@ -742,7 +889,8 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     nx = x + (dx / push) * 0.4,
     nz = z + (dz / push) * 0.4;
   // What only his shoulder brushes, like the next flight of a stair beside him, is a wall to slide along. He ducks for it when he gets no further.
-  const skull = gait.on && (m.pressing ?? 0) < 12 ? 0.15 : radius;
+  // Once he has ducked for it he stays down as long as his shoulders would touch it: slantwise at the edge of a stage he used to bob up and down ten times a second.
+  const skull = gait.on && (m.pressing ?? 0) < 12 && !ducked ? 0.15 : radius;
   const beam =
     grounded && !swimming && !down && !low && push > 0.3 && !!world.blocked?.(nx, y, nz, skull, 1.75) && !world.blocked(nx, y, nz, radius, 1.29);
   const under = !!world.blocked?.(x, y, z, radius, 1.75);
@@ -976,7 +1124,8 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   // A diagonal wall can reject both component steps even when there is
   // room to slide along it. Keep only the requested tangential speed.
   // Whoever lies on the ground does not move because he lies, not because a wall holds him.
-  const pressedIntoWall = grounded && !swimming && !m.ticks && !down && !floored && len > 0.2 && pos[0] === x && pos[2] === z;
+  // Nor does he in somebody else's hands or at the end of a rope: there he walked off for one tick and was pulled back in the next.
+  const pressedIntoWall = grounded && !swimming && !m.ticks && !down && !floored && !hauled && len > 0.2 && pos[0] === x && pos[2] === z;
   // Gliding along the side of a hole he reaches for its edge just as well.
   if (pressedIntoWall || (gait.on && touches && grounded && !swimming && !m.ticks && !down && !floored && len > 0.2)) m.pressing = Math.min(12, (m.pressing ?? 0) + 1);
   else if (m.pressing) delete m.pressing;

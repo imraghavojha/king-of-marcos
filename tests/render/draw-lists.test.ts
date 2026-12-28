@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from 'three/webgpu';
-import { filterPasses } from '../../src/client/render/draw-lists.ts';
+import { depthOnly, filterPasses } from '../../src/client/render/draw-lists.ts';
 
 test('early rejection keeps the ordered opaque, glass and shadow draws for the chosen pass', () => {
   const scene = new T.Scene(), main = new T.PerspectiveCamera(), sun = new T.OrthographicCamera();
@@ -39,4 +39,63 @@ test('early rejection keeps the ordered opaque, glass and shadow draws for the c
   assert.deepEqual(kept(sun), [1, 2]);
   shadow = false;
   assert.deepEqual(kept(sun), [0, 1, 2, 3, 4, 5, 6, 7]);
+});
+
+test('only depth passes skip ordering, even after a failed shadow render', () => {
+  for (const initial of [false, true]) {
+    const renderer = { sortObjects: initial };
+    depthOnly(renderer, () => {
+      assert.equal(renderer.sortObjects, false);
+      depthOnly(renderer, () => assert.equal(renderer.sortObjects, false));
+      assert.equal(renderer.sortObjects, false);
+    });
+    assert.equal(renderer.sortObjects, initial);
+    assert.throws(() => depthOnly(renderer, () => { throw Error('interrupted'); }), /interrupted/);
+    assert.equal(renderer.sortObjects, initial);
+  }
+});
+
+test('an empty batch warms once, draws the first new instance, and leaves callbacks and other cameras alone', () => {
+  const scene = new T.Scene(), eye = new T.PerspectiveCamera(), sun = new T.OrthographicCamera();
+  const pipeline = { isCulled: (_o: T.Object3D, _camera: T.Camera) => false };
+  const passes = filterPasses({ drawingPipeline: pipeline, getRenderTarget: () => null } as unknown as T.WebGPURenderer, scene, eye, () => null);
+  const batch = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshStandardMaterial(), 3);
+  batch.frustumCulled = false;
+  batch.count = 0;
+  passes.collecting = true;
+  assert.equal(pipeline.isCulled(batch, eye), false);
+  assert.equal(pipeline.isCulled(batch, eye), true);
+  assert.equal(pipeline.isCulled(batch, sun), false);
+  batch.count = 1;
+  assert.equal(pipeline.isCulled(batch, eye), false);
+  batch.count = 0;
+  assert.equal(pipeline.isCulled(batch, eye), true);
+  batch.onBeforeRender = () => { batch.count = 3; };
+  assert.equal(pipeline.isCulled(batch, eye), false);
+  batch.onBeforeRender = T.Object3D.prototype.onBeforeRender;
+  batch.onAfterRender = () => {};
+  assert.equal(pipeline.isCulled(batch, eye), false);
+  batch.onAfterRender = T.Object3D.prototype.onAfterRender;
+  Object.assign(batch, { occlusionTest: true });
+  assert.equal(pipeline.isCulled(batch, eye), false);
+  Object.assign(batch, { occlusionTest: false });
+  passes.collecting = false;
+  assert.equal(pipeline.isCulled(batch, eye), false);
+});
+
+test('sun-only casters stay available to the light cameras but skip the perspective picture', () => {
+  const scene = new T.Scene(), main = new T.PerspectiveCamera(), sun = new T.OrthographicCamera();
+  const pipeline = { isCulled: (_o: T.Object3D, _camera: T.Camera) => false };
+  const passes = filterPasses({ drawingPipeline: pipeline, getRenderTarget: () => null } as unknown as T.WebGPURenderer, scene, main, () => null);
+  const vehicle = new T.Mesh();
+  vehicle.frustumCulled = false;
+  vehicle.userData.sunOnly = true;
+  passes.collecting = true;
+  assert.equal(pipeline.isCulled(vehicle, main), true);
+  assert.equal(pipeline.isCulled(vehicle, sun), false);
+  passes.collecting = false;
+  assert.equal(pipeline.isCulled(vehicle, main), false);
+  passes.collecting = true;
+  vehicle.userData.sunOnly = false;
+  assert.equal(pipeline.isCulled(vehicle, main), false);
 });

@@ -1,3 +1,4 @@
+import { lightSlot } from './light-cycle.ts';
 import * as THREE from 'three/webgpu';
 import type { WeatherId } from '../../shared/types.ts';
 import type { ClientContext, ClientModule } from '../core/context.ts';
@@ -5,7 +6,7 @@ import { render, screenTextures, type LocalLight, type Stage } from './api.ts';
 import { sunDirection } from './astronomy.ts';
 import { DecalPass } from './decal-pass.ts';
 import { fogOver } from './fog.ts';
-import { filterPasses } from './draw-lists.ts';
+import { depthOnly, filterPasses } from './draw-lists.ts';
 import { Gpu, isLit } from './gpu.ts';
 import { BLACK, BLACKS, bridgeFire, FIRES, RIFTS, STEADY, SUN_TURN } from './grade.ts';
 import { LampShadows } from './lamp-shadows.ts';
@@ -59,7 +60,7 @@ export function create(): ClientModule {
   /** The hour that is shown. In mist it glides to where a mission sets it. */
   let clock = 8, bound = 8, pace = 0;
   /** Seconds for which the clouds are still painted fast, because the hour moves or has just stopped. */
-  let gliding = 0;
+  let gliding = 0, changingUntil = 0;
   /** Height of the ground where the mission starts. Mist lies a little above it. */
   let home: number | null = null;
   /** What the eye is used to, as a power of two in nits. */
@@ -77,12 +78,14 @@ export function create(): ClientModule {
     if (forced) Object.assign(e, forced);
     // The mission's first weather arrives with the first snapshot. That is a start, not a change.
     if (!met && ctx.snapshot) { met = true; if (e.weather !== weather || Math.abs(e.hour - hour) > 0.02) render.snap = refill = true; }
+    if (render.snap) changingUntil = time + 3;
+    else if (weather !== e.weather || hour !== e.hour) changingUntil = time + render.weatherSeconds;
     weather = e.weather; hour = e.hour;
     const cheat = SUN_TURN[(ctx.level?.mission.id ?? '').slice(0, 2)], turn = cheat && hour < cheat.until ? cheat.degrees * Math.PI / 180 : 0;
     sky.rift = RIFTS[(ctx.level?.mission.id ?? '').slice(0, 2)];
     if (turn !== sky.swing) { sky.swing = turn; render.snap = refill = true; }
     // Acts of a mission set the hour in jumps. The sky must not jump, so evening falls within half a minute, and a sunrise in mist takes
-    // fifteen seconds. Only the picture does this. More than three hours is a cut: then the whole sky is painted at once.
+    // fifteen seconds. Only the picture does this. More than three hours is a cut: then the sky is refreshed in strips.
     if (hour !== bound) { bound = hour; pace = Math.abs(hoursTo(clock, hour)) / ((weather as string) === 'mist' ? 15 : 28); }
     if (!render.snap && Math.abs(hoursTo(clock, hour)) > 3) render.snap = refill = true;
     if (render.snap) clock = hour;
@@ -314,6 +317,8 @@ export function create(): ClientModule {
     }
   };
 
+  let overList: ReturnType<typeof filterPasses>;
+  let lightFrame = 0;
   const paint = (): void => {
     const { renderer, scene, camera } = ctx, s = screen, p = post;
     if (!s || !p) return;
@@ -347,14 +352,18 @@ export function create(): ClientModule {
     falling.update();
     under?.update(ctx, step); environment.bed.value = lakeAt(ctx.camera.position); if (under?.deep) falling.active = false;
     if (smoked !== render.smokeVersion) { smoked = render.smokeVersion; columns.set(render.smoke); }
-    void sky.draw(refill, gliding > 0); refill = false;
+    const slot = gpu.webgpu && ctx.tier === 'high' && !parading && !refill && gliding <= 0
+      ? lightSlot(lightFrame++, time >= changingUntil && now.gust <= 0.35 && !now.lightning && dazzled === 0) : undefined;
+    void sky.draw(false, gliding > 0, refill, slot); refill = false;
     const mask = camera.layers.mask;
     renderer.setMRT(null); renderer.setClearColor(0x000000, 0);
     cover.update(eye);
     const told = ctx.snapshot;
     bodies.update(eye, render.crowd ?? told?.soldiers ?? null, told?.players ?? [], told?.vehicles ?? [], ctx.local?.position ?? null, ctx.local?.state.id ?? -1);
-    shadows.update(eye, forward);
-    lamps.update(render.lights.picked, eye, forward, 2 ** sight * Math.PI / 0.2);
+    depthOnly(renderer, () => {
+      shadows.update(eye, forward, slot);
+      lamps.update(render.lights.picked, eye, forward, 2 ** sight * Math.PI / 0.2);
+    });
     render.lights.upload();
     custom('beforeOpaque', null, step);
 
@@ -364,7 +373,7 @@ export function create(): ClientModule {
     render.lights.adopting = true;
     gpu.begin('Scene');
     renderer.setRenderTarget(s.opaque); renderer.setMRT(s.outputs as THREE.MRTNode);
-    renderer.render(scene, camera);
+    overList.opaque(renderer, scene, camera, gpu.webgpu && !parading && !render.passes.some(p => p.stage === 'afterOpaque'));
     gpu.end();
     renderer.setMRT(null);
     renderer.opaque = true; renderer.transparent = true;
@@ -374,13 +383,14 @@ export function create(): ClientModule {
     if (under) waterPass?.draw(gpu, s, under.active || parading);
     if (flames?.shown || render.sharp) s.drawSharp();
     if (screenTextures.usesBehind) s.copyBehind();
-    const dusty = render.dust.draw(gpu, camera, flames?.farthest ?? Infinity, parading); flames?.dusty(dusty);
+    const dusty = render.dust.draw(gpu, camera, flames?.farthest ?? Infinity, parading);
+    const changed = flames?.dusty(dusty) ?? false;
 
     renderer.autoClear = false; renderer.opaque = false;
     s.over.viewport.set(0, 0, frame.size.value.x, frame.size.value.y);
     gpu.begin('Transparent');
     renderer.setRenderTarget(s.over);
-    renderer.render(scene, camera);
+    overList.transparent(renderer, scene, camera, changed);
     gpu.end();
     const warmWeather = index === 0 && (ctx.preroll || (!ctx.params.has('play') && !ctx.params.has('only')));
     p.falling.value = falling.active && !warmWeather ? 1 : 0;
@@ -440,11 +450,17 @@ export function create(): ClientModule {
       prepare(ctx.camera);
       if (ctx.level && !params.has('day')) e.day = (362 + (ctx.level.mission.day ?? 0)) % 365 + 1;
       renderer.shadowMap.enabled = false;
-      filterPasses(renderer, scene, ctx.camera, () => screen);
+      overList = filterPasses(renderer, scene, ctx.camera, () => screen);
       gpu = new Gpu(renderer);
       const quality = QUALITY[ctx.tier];
       for (const name of params.get('plain')?.split(',') ?? []) PLAIN.add(name);
       render.lights.most = quality.maxLights; render.decals.capacity = quality.decals;
+      render.decals.panel = (building, id) => {
+        const world = ctx.level?.world, base = world?.panelBase(building);
+        if (base === undefined) return;
+        const box = world?.boxes[base + id];
+        return box?.b === building ? box.panel : undefined;
+      };
       mark('start');
       const shapes = render.shapes = await createNoises(gpu);
       mark('noise');

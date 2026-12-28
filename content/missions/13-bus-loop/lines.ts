@@ -6,6 +6,8 @@ export const lines = {
   horn: say('raghav', 'That’s a bus. Somebody’s actually driving a bus.'),
   looters: say('dhruv', 'He’s got a shopping cart. Of candles.'),
   idleRain: say('raghav', 'Behind the student center. Follow the horn.'),
+  landing: say('student', 'Up here! Up! Come on!'),
+  light: say('dhruv', 'Somebody just turned a light on. Upstairs.'),
   // The queue
   driver1: say('driver', 'I’ve got room for eighteen and I count zero.'),
   driver2: say('driver', 'Ballroom. Jackson, second floor. Four on the garage roof.'),
@@ -48,6 +50,7 @@ export const lines = {
 
 /** Whose mouth it comes out of where the name alone does not say it, see src/sim/voices.ts. */
 export const voices: Voices = {
+  [lines.landing.line]: 'vaultGuide',
   'Is it a real bus?': 'ballroom',
   'We thought you were them.': 'jackson',
   'I am not leaving the car. Okay. I’m leaving the car.': 'deck',

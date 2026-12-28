@@ -15,7 +15,7 @@ import { CHAIR, life, things } from './life.ts';
 import { door, doorGoal, heard, mast, opened, roofGoal, hush, sleepers, spoken, talk as aboveTalk } from './above.ts';
 import { arrived, BALES, cut, lift, liftGoal, liftTalk, LOADING, LOADS, NEAR, riding } from './shaft.ts';
 import { crate, edge, waits } from './crate.ts';
-import { delivered, drive, driveGoal, driveTalk, strays } from './drive.ts';
+import { delivered, drive, driveGoal, driveTalk, post, strays } from './drive.ts';
 import { alone, archive, bearers, belowTalk, carried, empties, fetch, lastGoal, leaves, light, pact, ROPES, sawsDone, sawsGoal, BEAM, beam, FRAME, wardDone, wardGoal, windlass } from './below.ts';
 
 // You use their engines. They throw at whatever hangs red. See PLAN.md, and tower.ts, cloth.ts and people.ts for how.
@@ -200,10 +200,12 @@ export default {
     ...piles.filter((p) => !p.holds).map(({ id, level, x }) => ({ id: 'pile' + level, at: spot(level, x, -1.3, 0.9), via: 'use' as const, radius: 2.4, work: 3, actions: [{ collapse: id }] })),
     { id: 'sling', at: 'engineHill', via: 'shot', radius: 3, actions: [{ group: 'engines', pose: 'flee' }] },
   ],
+  // Whoever loses no health is pressed twice as soon, by those who are there already, and one warned shot or throw comes from the side. See src/sim/second.ts.
+  second: { from: 1, pause: 12, bows: 0, men: 2, lean: 2 },
   acts: voiced([
     {
       id: 'roof',
-      goal: 'The radio',
+      goal: 'Reach the radio',
       region: ['crown'],
       beacon: roofGoal,
       arrive: [cue('film/roof')],
@@ -211,7 +213,7 @@ export default {
         { id: 'feast', kind: 'camp', at: spot(11, -3, 7), count: [6, 7, 9, 12], units: ['levy', 'engineer', 'spearman', 'manAtArms'], pose: 'eat' },
         { id: 'servers', kind: 'guard', pastime: true, at: spot(11, 8.6, 0), count: [3, 3, 4, 5], units: ['manAtArms', 'levy'] },
       ],
-      pressure: { limit: 7, mobs: false, specials: false, every: [16, 24], mix: ropes, second: { from: 1, pause: 10, bows: 0, men: 2 } },
+      pressure: { limit: 7, mobs: false, specials: false, every: [16, 24], mix: ropes, second: { from: 1, pause: 10, bows: 0, men: 2, lean: 2 } },
       beats: [
         ...always,
         { id: 'crackle', when: (c) => c.elapsed > 9 && !c.used('radio') && !c.used('answer'), gap: 1, actions: [cue('radio/calls')] },
@@ -220,14 +222,19 @@ export default {
         // While one of them holds the mast, the others hold the roof.
         { id: 'climbs2', when: (c) => c.work('mast') > 0.2 || c.used('mast'), actions: [{ send: ['climber', 'levy', 'climber', 'manAtArms'], from: 'gap' }] },
       ],
-      // Not to somebody who is on the stairs already.
-      nudge: (c) => (since(c, 'fell/0') < 0 ? [lines.idleRadio] : lowest(c) > 11 ? [lines.idleRoof] : undefined),
+      // A stone can fall while we still need the ladder. Do not send
+      // anyone down just after asking them to climb up to the aerial.
+      nudge: (c) => {
+        if (lowest(c) <= 11 || c.prop('mast')?.active || c.prop('stay')?.active) return;
+        if (c.prop('radio')?.active || c.prop('answer')?.active) return [lines.idleRadio];
+        if (c.used('answer')) return [lines.idleRoof];
+      },
       settle: [{ setProp: 'radio', active: false }, { setProp: 'mast', active: false }, { setProp: 'answer', active: false }, { setProp: 'stay', active: false }],
       done: (c) => spoken(c) || stays(c, 11, 15) || (fell(c, 2) && below(c, 11)),
     },
     {
       id: 'knocking',
-      goal: 'Whoever is knocking',
+      goal: 'Follow the knocking down',
       region: ['upper'],
       beacon: knocking,
       arrive: [cue('nine/knock')],
@@ -252,7 +259,7 @@ export default {
     {
       // Nine, which nobody ever used. Not a sound but the two of them talking through a door, and then up again, past the sleepers.
       id: 'door',
-      goal: 'Get him out',
+      goal: 'Open the knocking door',
       region: ['upper'],
       enter: 'done',
       quiet: true,
@@ -266,7 +273,7 @@ export default {
       // From nine into the room on eight that has no way on. lean.ts leads on from here, or past it if somebody is below already.
       id: 'down',
       // The next goal is the red floor, and it is on the screen as soon as he comes along. people.ts
-      goal: 'His last round',
+      goal: 'Walk his last round',
       region: ['upper'],
       enter: 'done',
       // He will not go before he has signed off. Those who will not wait for that go on.
@@ -293,7 +300,7 @@ export default {
     },
     {
       id: 'cloth',
-      goal: 'The red floor',
+      goal: 'Reach the red floor',
       region: ['red'],
       // The first of them who goes down does not take the others off the ninth floor.
       enter: 'done',
@@ -322,7 +329,7 @@ export default {
     {
       // What three stones have done to the stairs. shaft.ts
       id: 'lift',
-      goal: 'The lift',
+      goal: 'Get to the lift',
       region: ['red'],
       enter: 'done',
       beacon: liftGoal,
@@ -335,7 +342,7 @@ export default {
     },
     {
       id: 'ward',
-      goal: 'The hospital',
+      goal: 'Reach the hospital',
       region: ['low'],
       enter: 'done',
       quiet: true,
@@ -357,7 +364,7 @@ export default {
     {
       // The saws are under the beds. Between the shelves, while they saw, nobody hears a step. below.ts
       id: 'saws',
-      goal: 'Stop the saws',
+      goal: 'Cut ropes behind shelves',
       region: ['low'],
       enter: 'done',
       quiet: true,
@@ -369,13 +376,13 @@ export default {
     },
     {
       id: 'last',
-      goal: 'The last man',
+      goal: 'Find the last man',
       region: ['low'],
       enter: 'done',
       quiet: true,
       beacon: lastGoal,
       beats: [
-        ...always, away, alive('empties', empties), alive('alone', alone), alive('driveTalk', driveTalk),
+        ...always, away, alive('empties', empties), alive('alone', alone), alive('post', (c) => { if (pact(c)) post(c); }), alive('driveTalk', driveTalk),
         // There is nobody left to carry, or nobody who would let them.
         { id: 'nobody', when: (c) => since(c, 'ward/shot') >= 0 || since(c, 'pact/broken') > 1 || (c.elapsed > 1 && !pact(c)), actions: [{ goto: 'out' }] },
       ],

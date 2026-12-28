@@ -82,27 +82,28 @@ export const THINGS: Thing[] = [
   thing('bedsheet_hung', 3593.15, -374.75, 3.93, 0, { y: -27.67 }),
   thing('shopping_cart', 3597.2, -365.2, 0.7, 0), thing('metal_toolbox', 3611.8, -376.8, 0.6, 1), thing('adjustable_wrench', 3612.5, -376.1, 1.2, 2), thing('trashbag', 3603.7, -375.3, 0.4, 1), thing('trashbag', 3604.5, -376, 2, 1), thing('leaves_patch', 3601.2, -369.6, 0.7, 1),
 ];
-/** What is large enough to run into: half sizes along x, up and z before turning. One can jump all of it. */
-const SOLID: [x: number, z: number, turn: number, half: Vec3][] = [
-  [3586.6, -334.4, 2.2, [0.5, 0.26, 0.45]],
-  [3597.2, -365.2, 0.7, [0.3, 0.5, 0.5]],
+/** What is large enough to run into: half sizes along x, up and z before turning, and how high the floor is there over GROUND: the yard
+ * falls by a metre from the houses to the street. Without that number half of it lay under the floor and the rest hung up to 54 cm over it. */
+const SOLID: [x: number, z: number, turn: number, half: Vec3, floor: number][] = [
+  [3586.6, -334.4, 2.2, [0.5, 0.26, 0.45], 0.17],
+  [3597.2, -365.2, 0.7, [0.3, 0.5, 0.5], -0.42],
   // Two low boxes, at 3581 -343.8 and 3582 -362.1, are not in this list: soldiers do not step over anything lower than 39 cm, and half of the first line stood at them for ever.
-  [3592.2, -360.3, 0.6, [0.7, 0.18, 0.5]],
+  [3592.2, -360.3, 0.6, [0.7, 0.18, 0.5], -0.34],
   // Measured on the models. None is higher than a step (0.39 m), so nobody is held up by it: he goes over it and not through it.
-  [3592.75, -320.91, 0.5, [0.55, 0.13, 0.42]],
-  [3592.81, -327.11, 1.2, [0.95, 0.18, 0.55]],
-  [3583, -339.21, 2.3, [0.95, 0.18, 0.55]],
-  [3595.68, -319.86, 0.9, [0.52, 0.12, 0.98]],
-  [3593.8, -366.6, 0.8, [0.52, 0.19, 0.98]],
-  [3584.42, -326.4, 1.5, [0.6, 0.18, 0.5]],
-  [3592.33, -342.47, 1.1, [0.47, 0.1, 0.18]],
-  [3586, -343.2, 0.9, [0.27, 0.18, 0.2]],
-  [3590.3, -347.64, 0.4, [0.15, 0.18, 0.14]],
-  [3589.1, -323.21, 0.6, [0.25, 0.18, 0.22]],
-  [3585.43, -358.69, 1.1, [0.25, 0.18, 0.19]],
-  [3580.86, -361.68, 0, [0.18, 0.19, 0.18]],
-  [3604.1, -375.65, 0.4, [0.5, 0.19, 0.3]],
-  [3611.8, -376.8, 0.6, [0.2, 0.15, 0.13]],
+  [3592.75, -320.91, 0.5, [0.55, 0.13, 0.42], 0.56],
+  [3592.81, -327.11, 1.2, [0.95, 0.18, 0.55], 0.27],
+  [3583, -339.21, 2.3, [0.95, 0.18, 0.55], 0.11],
+  [3595.68, -319.86, 0.9, [0.52, 0.12, 0.98], 0.53],
+  [3593.8, -366.6, 0.8, [0.52, 0.19, 0.98], -0.41],
+  [3584.42, -326.4, 1.5, [0.6, 0.18, 0.5], 0.62],
+  [3592.33, -342.47, 1.1, [0.47, 0.1, 0.18], 0],
+  [3586, -343.2, 0.9, [0.27, 0.18, 0.2], 0.08],
+  [3590.3, -347.64, 0.4, [0.15, 0.18, 0.14], 0.07],
+  [3589.1, -323.21, 0.6, [0.25, 0.18, 0.22], 0.62],
+  [3585.43, -358.69, 1.1, [0.25, 0.18, 0.19], -0.27],
+  [3580.86, -361.68, 0, [0.18, 0.19, 0.18], -0.05],
+  [3604.1, -375.65, 0.4, [0.5, 0.19, 0.3], -0.5],
+  [3611.8, -376.8, 0.6, [0.2, 0.15, 0.13], -0.54],
 ];
 const DEEP = 60;
 /** They wait under the ground until somebody needs them, and are there within two ticks. */
@@ -110,7 +111,7 @@ export const things: Piece = {
   id: 'things',
   at: [3586, GROUND - DEEP, -345],
   yaw: 0,
-  blocks: SOLID.map(([x, z, yaw, half]): Block => ({ at: [x - 3586, half[1], z + 345], half, yaw, look: 'none' })),
+  blocks: SOLID.map(([x, z, yaw, half, floor]): Block => ({ at: [x - 3586, floor + half[1], z + 345], half, yaw, look: 'none' })),
   keys: [{ t: 0.05, move: [0, DEEP, 0], ease: 'linear' }],
   cues: [],
 };

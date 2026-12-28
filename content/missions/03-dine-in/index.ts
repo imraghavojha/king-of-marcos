@@ -9,7 +9,7 @@ import { have, keys, keysDone, keysProp, wanted } from './keys.ts';
 import { atBolt, stores } from './boss.ts';
 import { atWash, base, boarded, dark, firstPost, from, heading, hide, hopeful, lull, lit, locked, mare, plugProp, ride, rideOver, waiting, washOver } from './ride.ts';
 import { boy, boyDone, ours, push, pushing, pushProp } from './boy.ts';
-import { bowlProps, cleared, grief, kitchen, kitchenHint, served, servedAll, where } from './kitchen.ts';
+import { bowlProps, cleared, grief, kitchen, kitchenHint, roundBack, served, servedAll, where } from './kitchen.ts';
 import { handles, kindness, life, peopled } from './life.ts';
 import { askRound, covered, how, manners, over, roundDone, ruined, sits, spoons } from './table.ts';
 import { course, propUp, signTick, T } from './sign.ts';
@@ -19,7 +19,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { cold, fires4, first, warden, warmProps } from './fires.ts';
 import { burnt, choreProps, idle } from './chores.ts';
 import { lines, voices } from './lines.ts';
-import { voiced } from './voice.ts';
+import { hushed, voiced } from './voice.ts';
 
 // Supper with a man who counts. NOTES.md says how it holds together: table.ts is the supper, sign.ts what ends it, boss.ts
 // the Quartermaster afterwards, hall.ts the camp around it, the cook and the net.
@@ -89,6 +89,8 @@ function surround(c: C) {
 const entered = (c: C) => c.players.some((p) => p.health > 0 && indoors(p.position, -0.5) && Math.abs(p.position[1] - areas.hall.center[1]) < 2);
 export default {
   id: '03-dine-in', supplies: 'army', voices,
+  // Horses keep out of walls and columns with head and croup, and never squeeze through. See horse.ts.
+  firmHorses: true,
   // He is a guest, and later somebody in a dark hall and under a car. Nobody rings.
   phone: false,
   day: 1,
@@ -167,10 +169,12 @@ export default {
     { id: 'shootLatch', at: 'latch', via: 'shot', radius: 0.62, actions: [] },
     ...handles, plugProp, pushProp, keysProp, lampProp,
   ],
+  // Whoever loses no health is pressed twice as soon, by those who are there already, and one warned shot or throw comes from the side. See src/sim/second.ts.
+  second: { from: 1, pause: 12, bows: 0, men: 2, lean: 2 },
   acts: voiced([
     {
       id: 'among',
-      goal: 'Supper',
+      goal: 'Go in to supper',
       region: camp,
       beacon: arriving,
       quiet: true,
@@ -190,7 +194,13 @@ export default {
         { id: 'riders', when: (c) => since(c, 'rude') > 6, actions: [send(['cavalry', 'cavalry'], 'cook', 'hunt', true)] },
         { id: 'more', when: (c) => since(c, 'rude') > 22, actions: [send(['spearman', 'levy', 'levy', 'crossbowman', 'levy'], 'line')] },
       ],
-      nudge: (c) => [rude(c) ? lines.rude : lines.idleCamp],
+      nudge: (c) => {
+        if (rude(c)) return [lines.rude];
+        const sent = since(c, 'door/told');
+        if (sent < 0) return [lines.idleCamp];
+        // The purple sign is behind them now. Let the marshal finish first.
+        return sent > 7 && hushed(c) >= 2 ? roundBack(c) : [];
+      },
       // The front door, the back door, the hatch: he does not mind which.
       done: entered,
     },
@@ -259,7 +269,7 @@ export default {
     },
     {
       id: 'house',
-      goal: 'The cooler',
+      goal: 'Reach the cooler door',
       region: ['indoors', 'top', ...camp],
       enter: 'done',
       beacon: (c) => (free(c) ? (outdoors(c) ? 'van' : 'behind') : inHerWay(c) ?? 'ice'),
@@ -303,7 +313,7 @@ export default {
     {
       // The hall they have eaten in, dark. He asks for a count again, and this time somebody can be three.
       id: 'keys',
-      goal: 'Her keys',
+      goal: 'Find keys by counter',
       region: ['indoors', 'top', ...camp],
       enter: 'done',
       beacon: wanted,
@@ -314,7 +324,7 @@ export default {
     },
     {
       id: 'lane',
-      goal: 'Her van',
+      goal: 'Get to her van',
       region: ['road', 'indoors', 'top', ...camp],
       enter: 'done',
       beacon: (c) => (pushing(c) ? host(c).s.props.find((p) => p.id === 'push')!.position : unseen(c) ?? 'van'),
@@ -351,7 +361,7 @@ export default {
     {
       // She goes one way with the children, and whoever has the light goes the other.
       id: 'ride',
-      goal: 'Lead them away',
+      goal: 'Drive taco car west',
       region: ['streetEast', 'streetWest', 'washYard', 'road', ...camp],
       enter: 'done',
       beacon: heading,
@@ -379,7 +389,7 @@ export default {
     {
       // Two come back for the lamp. Low and still under the roof, nobody is found.
       id: 'hide',
-      goal: 'Stay low',
+      goal: 'Stay low, under roof',
       region: ['road', 'streetEast', 'streetWest', 'washYard', ...camp],
       enter: 'done',
       beacon: waiting,
@@ -391,7 +401,7 @@ export default {
     {
       // The camp has gone quiet, and then it is behind them as well. Mission 4 begins where this stops.
       id: 'home',
-      goal: 'Wait for her',
+      goal: 'Wait for her here',
       region: ['road', 'streetEast', 'streetWest', 'washYard', ...camp],
       enter: 'done',
       beacon: waiting,

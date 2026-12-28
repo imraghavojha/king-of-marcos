@@ -26,7 +26,7 @@ import { Physics } from './physics.ts';
 import { PlayerBody, struggle, type State } from './player.ts';
 
 type Told = Extract<SimEvent, { type: 'body' }>;
-let api: typeof RAPIER | null = null, asked = false;
+let api: typeof RAPIER | null = null, asked: Promise<void> | undefined;
 /** The machine code of the engine is only made when it is first used: the first body anybody saw cost 30 ms, two pictures. So two boxes on a joint fall on a floor and on a wall while the game is still loading. */
 function rehearse(R: typeof RAPIER) {
   const w = new R.World({ x: 0, y: -9.81, z: 0 }), n = 4, floor = w.createCollider(R.ColliderDesc.heightfield(n, n, new Float32Array((n + 1) ** 2), { x: 4, y: 1, z: 4 })); void floor;
@@ -36,7 +36,21 @@ function rehearse(R: typeof RAPIER) {
   w.timestep = 1 / 60; for (let i = 0; i < 40; i++) w.step(); w.free();
 }
 /** The engine once it is there; the first call sends for it. */
-export function engine(): typeof RAPIER | null { if (!asked) { asked = true; void import('@dimforge/rapier3d-compat').then(async (m) => { await m.default.init(); rehearse(m.default); api = m.default; }).catch((e) => console.warn('No physical bodies:', e)); } return api; }
+export function engine(): typeof RAPIER | null {
+  asked ??= import('@dimforge/rapier3d-compat').then(async (m) => {
+    await m.default.init();
+    rehearse(m.default);
+    api = m.default;
+  }).catch((e) => console.warn('No physical bodies:', e));
+  return api;
+}
+
+/** During loading only. Live frames keep using the non-blocking engine(). */
+export async function readyEngine() {
+  engine();
+  await asked;
+  return api;
+}
 /** THE SWITCH, in two steps, the same on every setting. (a) On his feet: pushes, walls, stumbles, people, stairs. (b) Off them: thrown by a car, a rider or a blast, dying, lying, getting up. Not without (a).
  * With (b) off he falls and gets up by the recordings, as before. For tests: ?body=0 nothing, ?body=1 only (a), ?body=2 both. */
 export const ON_FEET = true;

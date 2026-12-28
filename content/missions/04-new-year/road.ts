@@ -50,9 +50,9 @@ export const FIRES: readonly Fire[] = [
   { at: [168, -67], who: 'household', men: [['levy', -1.6, 1.4, 'hurt'], ['levy', -0.5, 2, 'tend'], ['manAtArms', 1.8, -0.6, 'stare']] },
   { at: [195.5, -65.5], who: 'guild', men: [['engineer', -1.8, -0.8, 'cook'], ['levy', 0.6, 2.1, 'sleep'], ['engineer', 1.8, 0.4, 'mend'], ['levy', -0.7, -2.2, 'drink']] },
 ];
-/** They look for each other: from fire to fire, and into every face on the way. */
+/** They look for each other: from fire to fire, and into every face on the way. Round the parked cars, not through their corners. */
 export const SEEKERS: readonly (readonly P[])[] = [
-  [[122, 2], [126, -28], [150, -30], [146, -8]], [[178, -48], [182, -76], [156, -56], [152, -36]], [[196, -80], [180, -52], [204, -48]],
+  [[122, 2], [126, -28], [150, -30], [146, -8]], [[178, -48], [182, -76], [171.8, -65.9], [156, -56], [152, -36]], [[196, -80], [192.2, -67.9], [180, -52], [204, -48]],
 ];
 const fire = (k: number) => 'road/fire' + k, seeker = (k: number) => 'road/seeker' + k, RIDERS = 'road/riders';
 /** Metres of light round a fire, and how far one looks up from it when somebody runs. */
@@ -197,7 +197,8 @@ function uneasy(c: C) {
     n['rd/step' + k] = step < before && now > [0, 0.2, 0.5, 0.8][before] ? before : step;
     if (Math.abs((g.runtime.prop('road/heat' + k)?.position[0] ?? 0) - Math.round(now * 100)) >= 5) c.act({ moveProp: 'road/heat' + k, at: [Math.round(now * 100), 0, 0] });
     // Those who have had enough get up. Never more than six in the whole camp: it is a scuffle, and it is not a wave.
-    if (step === 3 && up > 0) for (const i of men) if (f.men[slots(c, fire(k)).indexOf(i)][3] !== 'hurt' && awake(c).length < 6) { rise(c, fire(k), i); mark(c, 'rd/fight'); }
+    // Only for a blow or a blade: whoever merely runs past them for long made them jump up and sit down again (`calmer`) every two seconds.
+    if (step === 3 && up > 0 && (!g.s.weaponsLowered || (since(c, 'rd/struck') >= 0 && since(c, 'rd/struck') < 9))) for (const i of men) if (f.men[slots(c, fire(k)).indexOf(i)][3] !== 'hurt' && awake(c).length < 6) { rise(c, fire(k), i); mark(c, 'rd/fight'); }
   });
 }
 const awake = (c: C) => [...FIRES.keys()].flatMap((k) => alive(c, fire(k))).concat(alive(c, RIDERS)).filter((i) => !quietly(c, i));
@@ -280,7 +281,12 @@ function joins(c: C) {
   const us = members(c), index = (id: string) => ALL.indexOf(id);
   // One of them has hurt his foot on the way out, and one has not been awake for two days.
   if (n['rd/limp'] === undefined && us.length > 1) n['rd/limp'] = index(us[1]);
-  if (n['rd/sleep'] === undefined && us.length > 3) { n['rd/sleep'] = index(us[us.length - 1]); n['rd/bear'] = index(us[us.length - 2]); }
+  if (n['rd/sleep'] === undefined && us.length > 3) {
+    // Whoever stands nearest takes him on his back, and lifts him: from two metres away he was on it in one step.
+    const s = us[us.length - 1], is = c.person(s)!.position, b = us.filter((id) => id !== s && index(id) !== n['rd/limp']).sort((p, q) => flat(c.person(p)!.position, is) - flat(c.person(q)!.position, is))[0];
+    n['rd/sleep'] = index(s); n['rd/bear'] = index(b);
+    if (flat(c.person(b)!.position, is) > 0.3) n['rd/heave'] = Math.max(OVER, Math.ceil(flat(c.person(b)!.position, is) / 0.08));
+  }
   tellWho(c);
 }
 function tellWho(c: C) {
@@ -442,7 +448,20 @@ function people(c: C) {
   });
   // On his back. He does not wake.
   const s = sleeps(c), b = bears(c), on_ = s && b && rides(c, s) === undefined ? c.person(b) : undefined;
-  if (s && on_ && !laid(c)) { const h = c.person(s)!; h.mode = 'drag'; h.position = [on_.position[0], on_.position[1] + 0.02, on_.position[2]]; }
+  if (s && on_ && !laid(c)) {
+    const h = c.person(s)!, back: Vec3 = [on_.position[0], on_.position[1] + 0.02, on_.position[2]], cart = host(c).s.vehicles[n['rd/lies'] ?? -1];
+    h.mode = 'drag';
+    if (cart) {
+      // He goes on sleeping in the cart until somebody stands beside it and takes him.
+      // placed: he lies in the bed of the car and goes along with it.
+      h.position = inCar(cart, BEDS[cart.kind]![n['rd/lies/bed'] ?? 0]);
+      if (n['rd/off/' + b] === undefined && flat(on_.position, besides(cart, on_.position)) < 0.7) { delete n['rd/lies']; delete n['rd/lies/bed']; n['rd/heave'] = OVER; }
+    } else if (n['rd/heave']) {
+      const u = 1 / n['rd/heave'];
+      h.position = [h.position[0] + (back[0] - h.position[0]) * u, h.position[1] + (back[1] - h.position[1]) * u, h.position[2] + (back[2] - h.position[2]) * u];
+      if (!--n['rd/heave']) delete n['rd/heave'];
+    } else h.position = back;
+  }
   if (c.elapsed > 9 && limps(c) && !why && mark(c, 'rd/say/limp')) c.act(LINES.limp);
   if (since(c, 'rd/say/limp') > 2.2 && mark(c, 'rd/say/no')) c.act(LINES.no);
 }
@@ -461,17 +480,20 @@ const inCar = (v: Wheels, [x, y, z]: Vec3): Vec3 => [v.position[0] + Math.cos(v.
 const fromCar = (v: Wheels, p: ArrayLike<number>): [right: number, back: number] => { const dx = p[0] - v.position[0], dz = p[2] - v.position[2]; return [dx * Math.cos(v.yaw) - dz * Math.sin(v.yaw), dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw)]; };
 /** Ticks for getting in or out over the side, and how near one stands before one does. */
 const OVER = 16, REACH = 1.9;
+/** Getting out: so long for one of them, and so much later the next one. */
+const DOWN = 24, NEXT = 9;
 /** Beside the bed, on the side where he already is. */
 function besides(v: Wheels, p: ArrayLike<number>): Vec3 { return inCar(v, [(fromCar(v, p)[0] < 0 ? -1 : 1) * (handling[v.kind].width + 0.42), 0, BEDS[v.kind]![0][2]]); }
 /** Whoever has been told to get in goes there first. For the one who sleeps it is the one who carries him that goes. */
 function towardsCar(c: C, id: string): Vec3 | undefined {
-  const n = c.counters, s = sleeps(c), k = n['rd/to/' + id] ?? (s && id === bears(c) && rides(c, s) === undefined ? n['rd/to/' + s] : undefined), v = k === undefined ? undefined : host(c).s.vehicles[k];
+  const n = c.counters, s = sleeps(c), k = n['rd/to/' + id] ?? (id === bears(c) ? n['rd/lies'] : undefined) ?? (s && id === bears(c) && rides(c, s) === undefined ? n['rd/to/' + s] : undefined), v = k === undefined ? undefined : host(c).s.vehicles[k];
   return v && besides(v, c.person(id)!.position);
 }
-/** Down over the side, in half a second and not in none. */
+/** Down over the side: he sits up, waits until the one before him is off, slides to the edge and stands. */
 function climbsOut(c: C, id: string) {
   const n = c.counters, left = n['rd/off/' + id];
   if (left === undefined) return false;
+  if (left > DOWN) { n['rd/off/' + id] = left - 1; return true; }
   const h = c.person(id)!, x = n['rd/off/x' + id], z = n['rd/off/z' + id];
   h.position = [h.position[0] + (x - h.position[0]) / left, h.position[1], h.position[2] + (z - h.position[2]) / left];
   h.position[1] += (host(c).world.groundHeight(x, z, h.position[1] + 0.4) - h.position[1]) / left;
@@ -507,8 +529,16 @@ function boards(c: C, us: string[]) {
     if (inside.length && (v.health <= 0 || (still && there) || (since(c, 'rd/left/' + k) > 1.5 && !living(c).some((q) => flat(q.position, v.position) < 6)))) {
       inside.forEach((id, i) => {
         const h = c.person(id)!, s = i % 2 ? 1 : -1, spot = (side: number) => inCar(v, [side * 1.7, 0, i >> 1]), free = (p: Vec3) => !g.world.blocked(p[0], g.world.groundHeight(p[0], p[2], v.position[1] + 0.8) + 0.05, p[2], 0.24, 1.5), to = free(spot(s)) || !free(spot(-s)) ? spot(s) : spot(-s);
+        const bed = n['rd/bed/' + id];
         delete n['rd/car/' + id]; delete n['rd/up/' + id]; delete n['rd/bed/' + id];
-        h.mode = 'wait'; n['rd/off/' + id] = OVER; n['rd/off/x' + id] = to[0]; n['rd/off/z' + id] = to[2];
+        if (id === sleeps(c) && bears(c) && !laid(c)) {
+          // Whoever is nearest takes him, and not only the one who had him before.
+          const near = us.filter((q) => q !== id && q !== limps(c)).sort((a, b) => flat(c.person(a)!.position, v.position) - flat(c.person(b)!.position, v.position))[0];
+          n['rd/lies'] = k; n['rd/lies/bed'] = bed ?? 0;
+          if (near && near !== bears(c)) { n['rd/bear'] = ALL.indexOf(near); tellWho(c); }
+          return;
+        }
+        h.mode = 'wait'; n['rd/off/' + id] = DOWN + NEXT * i; n['rd/off/x' + id] = to[0]; n['rd/off/z' + id] = to[2];
       });
       cue(c, 'road/out');
       return;
@@ -527,6 +557,7 @@ function boards(c: C, us: string[]) {
       if (bed === undefined) { forget(id); continue; }
       forget(id); delete g.s.errands[id];
       n['rd/car/' + id] = k; n['rd/bed/' + id] = bed; n['rd/up/' + id] = OVER;
+      if (id === sleeps(c)) { delete n['rd/lies']; delete n['rd/lies/bed']; delete n['rd/heave']; }
       if (!inside.length) cue(c, 'road/ride');
       inside.push(id); cue(c, 'road/in');
     }
@@ -562,7 +593,13 @@ function champion(c: C) {
   if (!v.pose[i]) pose(g, i, 'patrol');
   if (n['rd/n'] === undefined) return;
   // He was somewhere in the building. He comes out by the same door as they did.
-  if (mark(c, 'rd/him') && flat(him, along(c, 0)) > 14) { const q = on(c, [79, 9], -35.5); [v.x[i], v.y[i], v.z[i]] = q; }
+  // Not before their eyes: he vanished 46 m away and stood 17 m in front of somebody in the same step. Until nobody looks at either place he stands and looks after them.
+  if (n['rd/him'] === undefined) {
+    const door = on(c, [79, 9], -35.5);
+    if (flat(him, along(c, 0)) <= 14) mark(c, 'rd/him');
+    else if (hidden(g, ...him) && hidden(g, ...door)) { mark(c, 'rd/him'); [v.x[i], v.y[i], v.z[i]] = door; return; } // placed: nobody looks at him or at the door
+    else return void doing(c, i, 'stand', nearestTo(c, him)?.position);
+  }
   if (since(c, 'road/sir') >= 0 && since(c, 'road/sir') < 7) { const [r] = alive(c, RIDERS); return r === undefined ? undefined : void doing(c, i, 'stand', where(c, r)); }
   // His own place on the trail, so that he never cuts a corner through a fire.
   const last = n['rd/at'] - (Math.ceil(row(c).length / 2) * 1.15 + 5) / STEP;
@@ -570,9 +607,10 @@ function champion(c: C) {
   n['rd/his'] = Math.max(n['rd/his'] ?? 0, start);
   const to = along(c, n['rd/his']), there = flat(him, to) < 1;
   // Slower than they are, but never so far behind that he is not there when somebody comes for one of them.
-  const his = (last - n['rd/his']) * STEP > 12 ? groupPace(c) + 0.1 : HIS;
+  // At the end they stand and look at the lights, and he comes up the bank as the last one. He stopped twenty metres short of them once.
+  const ending = since(c, 'rd/end') >= 0, his = ending ? groupPace(c) + 0.4 : (last - n['rd/his']) * STEP > 12 ? groupPace(c) + 0.1 : HIS;
   if (there && n['rd/his'] < last) n['rd/his'] += his / 30 / STEP;
-  if (since(c, 'rd/end') < 0 && !there) towards(c, i, to, flat(him, to) > 4 ? Math.max(1.35, his + 0.2) : his + 0.1);
+  if (!there && (!ending || n['rd/his'] < last || flat(him, to) > 1.6)) towards(c, i, to, flat(him, to) > 4 ? Math.max(1.35, his + 0.2) : his + 0.1);
   else if (there && n['rd/his'] < last) { const q = along(c, n['rd/his'] + 1); towards(c, i, [him[0] + (q[0] - him[0]) * 0.6, q[1], him[2] + (q[2] - him[2]) * 0.6], his); }
   else doing(c, i, 'stand', nearestTo(c, him)?.position);
   // They get up for him, and out of his way.

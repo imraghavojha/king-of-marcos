@@ -80,10 +80,15 @@ function laces(f: Frame) {
   } else if (t < 9) { [at] = step(way, turnAt, t, 1.25); yaw = face(way, turnAt); pose = 'walk'; open = t > 6; }
   else if (t < 11) { at = step(way, turnAt, 9, 1.25)[0]; yaw = face(way, turnAt); pose = 'wait'; open = true; }
   else if (t < 20) { at = step(step(way, turnAt, 9, 1.25)[0], way, t - 11, 1.3)[0]; yaw = face(turnAt, way); pose = 'limp'; open = true; }
+  // The alarm can sound at the far end of a lap. Come back to the
+  // bench on foot, and only sit or fall once there.
+  const [boy, back] = goes(f, 'laces/boy', at, 3.5);
+  at = boy;
+  if (back) { pose = 'run'; yaw = face(back, at); }
   f.actor('life/laces/boy', 'courier', at, pose, yaw, { ground: true });
   // `neighbour` is who says the line, and lines.ts looks for the voice under that name.
-  const master = kneels ? (fell ? f.at(BENCH, 1.3, 0, -2) : knee) : f.at(BENCH, 1.5, 0, 0.2);
-  f.actor('neighbour', 'neighbour', master, kneels ? 'tend' : used && done < 12 ? 'wave' : low(f) ? 'hide' : pose === 'walk' && t > 6 ? 'point' : 'wait', kneels ? Math.PI : face(master, at), { ground: true });
+  const [master, walking] = goes(f, 'laces/master', kneels ? (fell ? f.at(BENCH, 1.3, 0, -2) : knee) : f.at(BENCH, -1.3, 0, -0.95), 1.8);
+  f.actor('neighbour', 'neighbour', master, walking ? 'walk' : kneels ? 'tend' : used && done < 12 ? 'wave' : low(f) ? 'hide' : pose === 'walk' && t > 6 ? 'point' : 'wait', walking ? face(walking, master) : kneels ? Math.PI : face(master, at), { ground: true });
   if (open || kneels) f.put('life/laces/lace', 'looseLace', f.at(at, 0.1, 0.02, fell ? 0.5 : -0.1, yaw), { yaw: yaw + 0.5 });
   f.put('life/laces/bench', 'slatBench', f.at(BENCH, 0, 0.011, 0.1), {});
   // What they came in, side by side. Nobody has asked for it back.

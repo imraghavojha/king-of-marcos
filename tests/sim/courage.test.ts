@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { World } from '../../src/sim/world.ts';
 import { Game } from '../../src/sim/index.ts';
 import { wound } from '../../src/sim/combat.ts';
 import { crowdLeaves, stepMovement } from '../../src/shared/movement.ts';
@@ -167,11 +168,15 @@ test('bodies stop somebody in their direction only, the same on client and host'
   g.tick();
   f.moveY = 1;
   f.buttons = B.sprint;
+  // NET-5, passCrew and client/core/mirror.ts: the client slides around the
+  // soldiers in its last picture. Predict against that picture before the host moves.
+  const mirror = new World([]);
   let moved = 0,
     pressed = 0;
   for (let t = 0; t < 20; t++) {
     p.health = 100;
-    const next = stepMovement(p, f),
+    mirror.soldiers = g.s.army.view;
+    const next = stepMovement(p, f, mirror),
       z = p.position[2];
     g.tick();
     assert.deepEqual(p.position, next.position);

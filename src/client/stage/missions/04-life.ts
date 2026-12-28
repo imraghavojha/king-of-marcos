@@ -150,6 +150,7 @@ function person(f: Frame, id: string, role: string) {
   if (!note || !man) return;
   const walks = note.pose === 'run' || note.pose === 'walk';
   [note.role, note.pose] = [role, walks ? 'walk' : man.mode === 'hide' ? 'cower' : 'wait'];
+  note.ground = true;
   return { note, walks, at: man.position, hides: man.mode === 'hide' };
 }
 

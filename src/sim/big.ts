@@ -33,6 +33,9 @@ export interface BigState {
 }
 /** Seconds the crew gets to come together, metres from which somebody is missing, ticks from the first twitch to a drawn gun. */
 const WAIT = 7,
+  // So near (m) somebody gets so many seconds more to finish the way on foot.
+  CLOSE = 12,
+  LAST = 8,
   LOST = 24,
   DRAW = 16;
 
@@ -220,7 +223,9 @@ export function bigTick(g: Game) {
     const waited = (s.time - b.since) / 30;
     // A brief stop at a turn or behind a friend is still part of the approach.
     if (big.catchUp && crew.some((p) => !here.includes(p) && Math.hypot(p.velocity[0], p.velocity[2]) > 0.3)) b.moving = s.time;
-    const wait = big.waits ?? (big.catchUp && b.moving !== undefined && s.time - b.moving < 45 ? big.catchUp : WAIT);
+    // Whoever is walking the last few metres when that time is over walks them: nobody is picked up within sight of the others.
+    const close = crew.every((p) => here.includes(p) || here.some((q) => far(p.position, q.position) < CLOSE));
+    const wait = big.waits ?? (big.catchUp && b.moving !== undefined && s.time - b.moving < 45 ? big.catchUp + (close ? LAST : 0) : WAIT);
     b.faced = here.some((p) => faces(p, at)) ? b.faced + 1 : 0;
     // Together, or after a few seconds without the last one. And always with somebody looking, unless he will not.
     if ((b.faced < 10 && waited < 12) || (here.length < crew.length && waited < wait)) return;

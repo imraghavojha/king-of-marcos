@@ -239,3 +239,21 @@ test('porch release invalidates both building views before the later collapse', 
   release();
   assert.ok(spot.broken.has(1) && !spot.pending.size && tile.stale);
 });
+
+test('a resting fragment checks its two widest axes in order, including equal lengths', () => {
+  const cells: number[][] = [];
+  const bed = Object.create(Debris.prototype) as {
+    spot(x: number, z: number): void;
+    under(a: Float32Array, at: number, slabs: never[], each: () => void): void;
+  };
+  bed.spot = (x, z) => { cells.push([x, z]); };
+  const a = new Float32Array(26);
+  a[9] = 1;
+  a[13] = a[14] = a[15] = 0.25;
+  bed.under(a, 0, [], () => {});
+  assert.deepEqual(cells, [[-0.125, -0.125], [-0.125, 0.125], [0.125, -0.125], [0.125, 0.125]]);
+  cells.length = 0;
+  a[15] = 0.375;
+  bed.under(a, 0, [], () => {});
+  assert.deepEqual(cells, [[-0.125, -0.1875], [0.125, -0.1875], [-0.125, 0.1875], [0.125, 0.1875]]);
+});

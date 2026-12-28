@@ -22,6 +22,8 @@ export type Carries = (p: PlayerState, at: Vec3, from: number, to: number) => Ve
 export type Floor = (x: number, y: number, z: number) => number;
 /** What pulls a player down each second, see stepMovement: in a jump of his own, and in any other fall. */
 const PULL = JUMPS, FALLS = G;
+/** Metres in the first tick of a jump, see stepMovement. */
+const TAKE_OFF = 5.45 / TICK_RATE;
 type Body = { id: number; position: Vec3; velocity: Vec3 };
 
 export function emptyView(capacity: number): SoldierView {
@@ -57,7 +59,7 @@ export class Playout {
   private turn = 0;
   private row = new Int32Array(ROW);
   /** Where each player and vehicle was heading when last shown, and the correction still fading out. */
-  private bodies = new Map<string, { tick: number; guessing: boolean; next: Vec3; offset: Vec3; y: number; jumping: boolean }>();
+  private bodies = new Map<string, { tick: number; guessing: boolean; next: Vec3; offset: Vec3; y: number; /** What he rose or sank in that tick. */ dy: number; jumping: boolean }>();
 
   /** Remote gait follows the distance actually shown, including a late correction. */
   private strides = new Map<PlayerId, { tick: number; x: number; z: number; dx: number; dz: number; catching: boolean }>();
@@ -205,6 +207,27 @@ export class Playout {
     this.strides.set(p.id, { tick, x: pos[0], z: pos[2], dx, dz, catching });
   }
 
+  /**
+   * The jump is shown late when its first packet was, and stands still or takes two steps at once when his inputs come in bunches.
+   * On screen he flies one arc all the same: from where he was drawn, at the speed he had there, to where and when the real one lands.
+   */
+  private arc(p: PlayerState, y: number, dy: number | null) {
+    const floor = Math.min(p.position[1], this.floor!(...p.position)), g = PULL / TICK_RATE ** 2;
+    let left = 1, h = p.position[1], v = p.velocity[1];
+    for (; h > floor && left < 40; left++) { v -= PULL / TICK_RATE; h += v / TICK_RATE; }
+    // As it should be: nothing to do.
+    if (Math.abs(p.position[1] - y - (dy === null ? TAKE_OFF : dy - g)) < 0.004 || Math.abs(p.position[1] - y) > 1.2) return;
+    // One tick more than he really had, see move.
+    left++;
+    let bend = dy === null ? 0 : 2 * (dy * left + y - floor) / (left * (left + 1));
+    // He rises like anybody who jumps, and saves the lost time on the way down.
+    if (dy !== null && dy > 0 && bend * left - dy < .205) bend = Math.min(bend, g);
+    // And never rises faster than a man can jump, however far he is behind.
+    dy = dy === null ? TAKE_OFF * Math.min(1, left / 8) : Math.min(TAKE_OFF, dy - Math.max(0, Math.min(3.5 * g, bend)));
+    p.position[1] = Math.max(floor, y + dy);
+    p.velocity = [p.velocity[0], (p.position[1] - y) * TICK_RATE, p.velocity[2]];
+  }
+
   /** Between two packets, blend. Past the newest one, keep going at the same speed. */
   private move<T extends Body & Partial<Pick<VehicleState, 'rotation'>> & Partial<Pick<PlayerState, 'yaw' | 'pitch' | 'behind'>>>(kind: string, a: T, aTick: number, b: T | undefined, bTick: number, tick: number): T {
     const key = kind + a.id, out = { ...a, position: [...a.position] as Vec3 };
@@ -239,17 +262,19 @@ export class Playout {
       out.position[1] = a.position[1];
       this.fall(player, Math.min(tick - aTick, MAX_AHEAD));
     }
+    // Off an edge the guess goes on falling too, but not through the ground.
+    if (player && !jumping && guessing && player.stance === 'air' && !player.stunt && player.vehicle === null && this.floor)
+      out.position[1] = Math.max(out.position[1], Math.min(a.position[1], this.floor(out.position[0], a.position[1], out.position[2])));
     if (jumping || last?.jumping) offset[1] = 0;
-    // When the first packet with the jump arrives several steps late,
-    // pick up the rise at take-off speed. Catch up as the real arc slows.
-    if (player && jumping && last?.tick === tick - 1 && out.position[1] - last.y < 1.2) {
-      const lift = out.position[1] - last.y > .2 ? 4.2 : 5.45;
-      out.position[1] = Math.min(out.position[1], last.y + lift / TICK_RATE);
-      const rise = (out.position[1] - last.y) * TICK_RATE;
-      if (rise > 0 && player.velocity[1] < rise) player.velocity = [player.velocity[0], rise, player.velocity[2]];
+    if (player && jumping && this.floor && last?.tick === tick - 1) this.arc(player, last.y, last.jumping ? last.dy : null);
+    // Landed a step early, he still falls the rest of the way, a tick or two.
+    let falling = false;
+    if (player && !jumping && !player.stunt && player.vehicle === null && last?.jumping && last.tick === tick - 1) {
+      const y = last.y + Math.min(0, last.dy) - PULL / TICK_RATE ** 2;
+      if (y > out.position[1] && y < out.position[1] + .5) { out.position[1] = y; falling = true; }
     }
     const next = out.position.map((v, i) => v + speed[i] / TICK_RATE) as Vec3;
-    this.bodies.set(key, { tick, guessing, offset, y: out.position[1] + offset[1], jumping, next: (him && this.carries!(him, next, tick, tick + 1)) || next });
+    this.bodies.set(key, { tick, guessing, offset, y: out.position[1] + offset[1], dy: last?.tick === tick - 1 ? out.position[1] + offset[1] - last.y : 0, jumping: jumping || falling, next: (him && this.carries!(him, next, tick, tick + 1)) || next });
     for (let i = 0; i < 3; i++) out.position[i] += offset[i];
     return out;
   }

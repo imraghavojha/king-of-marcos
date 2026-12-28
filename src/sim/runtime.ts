@@ -449,7 +449,7 @@ export class Runtime implements MissionContext {
       const first = s.army.view.count,
         { wakes, pose } = action.spawn;
       spawn(g, action.spawn);
-      comeIn(g, first);
+      if (!action.spawn.stays) comeIn(g, first);
       if (g.mission.acts && s.army.view.count > first) appoint(g, first, s.army.view.count - first);
       if (wakes && pose && g.mission.acts && s.army.view.count > first) {
         enlist(g, first, s.step, { calm: wakes === 'hurt' });
@@ -478,6 +478,7 @@ export class Runtime implements MissionContext {
       s.acts.sends.push({
         at: s.time + (action.horn ? 75 : 0),
         units: action.send,
+        ...(action.atDoor && { atDoor: true }),
         from: [...g.point(action.from)],
         contingent: action.contingent,
         group: action.group ?? 'sent',
@@ -506,7 +507,7 @@ export class Runtime implements MissionContext {
     else if ('goto' in action) s.next = action.goto;
   }
   run(actions?: Action[]) {
-    if (actions) for (const a of actions) this.act(a);
+    if (actions) for (const a of actions) this.g.safe('action ' + Object.keys(a)[0], () => this.act(a));
   }
   begin(index: number) {
     const g = this.g,

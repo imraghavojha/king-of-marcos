@@ -66,3 +66,30 @@ test('a friend cannot take the rescue van before the litter arrives, but can lea
     assert.equal(driver.vehicle, van.id);
   }
 });
+
+test('at the carts a nearby friend using the van cannot lift the delivered patient again', built, async () => {
+  const t = await tower(4, 1), { g } = t;
+  const { interact } = await import('../../src/sim/players.ts');
+  t.step();
+  const van = g.runtime.vehicle('van')!, p = g.s.players[3];
+  van.position = [110, g.world.groundHeight(110, 150, -34), 150];
+  van.yaw = Math.PI;
+  van.rotation = [0, 1, 0, 0];
+  van.occupants.push(g.s.players[0].id);
+  g.s.players[0].vehicle = van.id;
+  g.s.weaponsLowered = true;
+  g.s.counters['ward/pact'] = g.s.counters['last/home'] = g.s.counters['van/in/last'] = g.s.counters['drive/pass'] = g.s.time;
+  g.runtime.act({ person: 'last', kind: 'wounded', at: [...van.position] });
+  g.runtime.act({ goto: 'drive' });
+  t.step();
+  const h = g.runtime.person('last')!;
+  for (let k = 0; k < 65; k++) {
+    t.step();
+    t.put(p, [h.position[0], h.position[1], h.position[2] - 1.9]);
+    if (k > 40) {
+      assert.ok(g.runtime.canCarry(p, h.position));
+      assert.notEqual(interact(g, p, g.s.kit[3]), 'carry');
+    }
+  }
+  assert.ok(g.s.counters['last/out']);
+});

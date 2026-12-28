@@ -50,7 +50,7 @@ function slept(m: Make, r: number, x: number, k: number) {
   m.sheet(WOOLS[(k + 1) % 4], 12, 5, (u, t) => { const s = 0.5 - u, lift = 0.05 * Math.max(0, w(u * 13 + k)) * Math.sin(t * Math.PI) + (u > 0.7 ? 0.1 * Math.sin(t * Math.PI) * (u - 0.7) / 0.3 : 0), edge = t === 0; return [x + s * 1.55 + 0.05 * w(t * 7 + k), y + PAN + (edge ? -0.1 + 0.03 * w(u * 17 + k) : 0.012 + lift), z + mix(0.06, 0.43, t) - (edge ? 0.03 : 0)]; });
 }
 /** Straw, trodden flat in the gutter behind a row. */
-function straw(m: Make, r: number, x: number, long: number, k: number) {
+export function straw(m: Make, r: number, x: number, long: number, k: number) {
   const [y, z] = tread(r), b = z + 0.665;
   m.sheet(HAY, 9, 2, (u, t) => { const s = 0.5 - u, end = 1 - (2 * u - 1) ** 6; return [x + s * long, y + 0.004 + 0.03 * end * (t === 0.5 ? 1 + 0.5 * w(u * 23 + k) : 0.1), b + (t - 0.5) * (0.17 + 0.04 * w(u * 31 + k + t)) * (0.35 + 0.65 * end)]; });
   for (let i = 0; i < 7; i++) { const a = w(i * 3 + k) * 3, c = x + long * 0.42 * w(i + k * 5), l = 0.1 + 0.05 * w(i * 7); m.at([c, y + 0.03, b + 0.02 * w(i * 5)], [0.12 * w(i + 2), a, 0], () => m.flat(HAY, [[-l, -0.004], [l, -0.003], [l, 0.003], [-l, 0.004]].map(([p, q]) => [p, q] as const), 0)); }

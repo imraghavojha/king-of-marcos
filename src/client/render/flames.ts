@@ -305,7 +305,11 @@ export class Flames {
   }
 
   /** Whether there is dust in the picture for them to light. */
-  dusty(on: boolean): void { this.halo.visible = on && this.mesh.visible; }
+  dusty(on: boolean): boolean {
+    const before = this.halo.visible;
+    this.halo.visible = on && this.mesh.visible;
+    return before !== this.halo.visible;
+  }
 
   private all(world: World): Opening[] {
     if (this.openings) return this.openings;

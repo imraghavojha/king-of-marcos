@@ -70,10 +70,10 @@ const sheet = (width: number, height: number, format: THREE.PixelFormat, parts: 
   return texture;
 };
 const lightSheet = sheet(MOST, LIST_ROW + LIST_ROWS, THREE.RGBAFormat, 4), lightData = lightSheet.image.data as Float32Array;
-const listData = lightData.subarray(LIST_ROW * MOST * 4);
+const LIST_OFFSET = LIST_ROW * MOST * 4;
 /** Where a cell's entry sits in the sheet. */
 const cellAt = (cell: number): number => ((CELL_ROW + Math.floor(cell / (X * Y))) * MOST + cell % (X * Y)) * 4;
-const active = uniform(0).setGroup(renderGroup);
+const lastDepth = uniform(0).setGroup(renderGroup);
 /** Lights that reach across everything, such as stadium banks. They come first in the sheet and every pixel looks at them, instead of filling every cell. */
 const wide = uniform(0).setGroup(renderGroup);
 const WIDE_FROM = 90, MOST_WIDE = 8;
@@ -133,10 +133,18 @@ export class Lights {
     this.weight.length = 0;
     const far = this.picked.filter((l) => l.radius > WIDE_FROM).sort((a, b) => b.candela - a.candela).slice(0, MOST_WIDE);
     if (far.length) { const near = this.picked.filter((l) => !far.includes(l)); this.picked.length = 0; this.picked.push(...far, ...near); }
-    active.value = this.picked.length; wide.value = far.length;
-    // Nothing in view means nothing to sort or upload. Shaders check the count first.
+    wide.value = far.length;
+    lastDepth.value = 0;
+    // With no lights the depth test rejects every point, including the near slice.
     if (!this.picked.length) return;
+    // A point beyond the farthest lamp sphere gets neither direct nor
+    // bounced light. Include wide lights too. One metre covers rounding of
+    // the view matrix and the first slice, which starts at NEAR.
+    const view = this.view.elements;
     for (const light of this.picked) {
+      const { x, y, z } = light.position;
+      const depth = -(view[2] * x + view[6] * y + view[10] * z + view[14]);
+      lastDepth.value = Math.max(lastDepth.value, depth + light.radius + 1);
       const t = time * 9 + light.seed, waver = 1 - light.flicker * (0.32 + 0.3 * Math.sin(t) * Math.sin(t * 1.73 + 1) + 0.2 * Math.sin(t * 3.1));
       light.power = light.candela * waver * (light.life === Infinity ? (Hearths.takes(light) ? 1 : this.spared) : (1 - light.age / light.life) ** 2);
     }
@@ -152,9 +160,10 @@ export class Lights {
   /** The lights a pixel at this place looks at, read back from the sheet the way the shader does. For tests. */
   at(position: THREE.Vector3, camera: THREE.PerspectiveCamera): LocalLight[] {
     const p = position.clone().applyMatrix4(camera.matrixWorldInverse), depth = Math.max(-p.z, NEAR), tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / camera.zoom;
+    if (depth > lastDepth.value) return [];
     const cell = (v: number, n: number): number => Math.min(n - 1, Math.max(0, Math.floor((v * 0.5 + 0.5) * n)));
     const x = cell(p.x / depth / tan / camera.aspect, X), y = cell(-p.y / depth / tan, Y), z = Math.min(Z - 1, Math.max(0, Math.floor(Math.log(depth / NEAR) * LOG))), entry = cellAt((z * Y + y) * X + x), found = this.picked.slice(0, wide.value as number);
-    for (let n = 0; n < lightData[entry + 1]; n++) { const at = lightData[entry] + n, both = listData[at >> 1]; found.push(this.picked[at & 1 ? Math.floor(both / PAIR) : both % PAIR]); }
+    for (let n = 0; n < lightData[entry + 1]; n++) { const at = lightData[entry] + n, both = n < 4 ? lightData[entry + 2 + (n >> 1)] : lightData[LIST_OFFSET + (at >> 1)]; found.push(this.picked[at & 1 ? Math.floor(both / PAIR) : both % PAIR]); }
     return found;
   }
 
@@ -198,10 +207,33 @@ export class Lights {
         const y0 = low(y, tanY, cut), y1 = high(y, tanY, cut);
         if (y1 < -1 || y0 > 1 || low(x, tanX, cut) > 1 || high(x, tanX, cut) < -1) continue;
         for (let j = column(y0, Y), jn = column(y1, Y); j <= jn; j++) {
-          // The part of the disc that this row of cells sees.
-          const top = (j / Y) * 2 - 1, foot = ((j + 1) / Y) * 2 - 1, off = Math.max(0, Math.min(top * from, top * to) * tanY - y, y - Math.max(foot * from, foot * to) * tanY);
+          const top = (j * 2 / Y - 1) * tanY, foot = ((j + 1) * 2 / Y - 1) * tanY;
+          const off = Math.max(0, Math.min(top * from, top * to) - y, y - Math.max(foot * from, foot * to));
           if (off >= cut) continue;
-          const half = Math.sqrt(cut * cut - off * off), x0 = low(x, tanX, half), x1 = high(x, tanX, half);
+          const half = Math.sqrt(cut * cut - off * off);
+          let x0 = low(x, tanX, half), x1 = high(x, tanX, half);
+          // The first and last rows of depth also serve points outside the
+          // grid. Inside it, find the nearest point in this row's trapezoid
+          // in (height, depth) by projecting onto the nearer side ray.
+          if (z > 0 && z < Z - 1) {
+            let d = Math.max(from, Math.min(depth, to)), dy = 0;
+            if (y < top * d || y > foot * d) {
+              const slope = y < top * d ? top : foot;
+              d = Math.max(from, Math.min(to, (depth + slope * y) / (1 + slope * slope)));
+              dy = slope * d - y;
+            }
+            // Convexity bounds every lit point in the row by a disc about
+            // (x,d). Its tangent rays trim the loose interval from the two
+            // slice ends. Allow a centimetre for GPU coordinate rounding.
+            const radius2 = (r + 0.01) ** 2 - dy * dy - (d - depth) ** 2;
+            if (radius2 <= 0) continue;
+            const span = d * d - radius2;
+            if (span > 0.001) {
+              const extent = Math.sqrt(radius2 * (x * x + span));
+              x0 = Math.max(x0, (x * d - extent) / (span * tanX));
+              x1 = Math.min(x1, (x * d + extent) / (span * tanX));
+            }
+          }
           if (x1 < -1 || x0 > 1) continue;
           for (let i = column(x0, X), xn = column(x1, X); i <= xn; i++) visit((z * Y + j) * X + i);
         }
@@ -234,8 +266,10 @@ export class Lights {
     for (let i = first, k = 0; i < this.picked.length; i++) for (; k < this.ends[i]; k++) {
       const cell = this.touched[k], at = cellAt(cell), n = lightData[at + 1];
       if (n >= counts[cell]) continue;
-      const slot = (starts[cell] + n) >> 1;
-      if (n & 1) listData[slot] += i * PAIR; else listData[slot] = i;
+      // The cell header has two spare channels. Use them for the first
+      // four light IDs so short lists need no dependent texture fetch.
+      const slot = n < 4 ? at + 2 + (n >> 1) : LIST_OFFSET + ((starts[cell] + n) >> 1);
+      if (n & 1) lightData[slot] += i * PAIR; else lightData[slot] = i;
       lightData[at + 1] = n + 1;
     }
   }
@@ -266,8 +300,8 @@ const FAINT = 0.0004;
  */
 export const eachLight = (position: Node, shade: (light: { direction: Node; lux: Node; distance: Node; core: Node; /** Metres it reaches. */ reach: Node }) => void, shadow?: (layer: Node, clip: Node, direction: Node) => Node, bounce?: (lux: Node, spread: Node) => void, wall?: (direction: Node, distance: Node) => Node, face?: Node, litSide?: (direction: Node) => Node): void => {
   Fn(() => {
-    If(active.greaterThan(0), () => {
-      const view = frame.view.mul(vec4(position, 1)).xyz.toConst(), depth = view.z.negate().max(NEAR).toConst();
+    const view = frame.view.mul(vec4(position, 1)).xyz.toConst(), depth = view.z.negate().max(NEAR).toConst();
+    If(depth.lessThanEqual(lastDepth), () => {
       const flat = view.xy.div(depth).mul(frame.lens.xy).mul(vec3(1, -1, 0).xy).mul(0.5).add(0.5);
       const cell = ivec2(flat.mul(vec3(X, Y, 0).xy).clamp(vec3(0).xy, vec3(X - 1, Y - 1, 0).xy)).toConst();
       const deep = int(depth.div(NEAR).log().mul(LOG).clamp(0, Z - 1));
@@ -300,7 +334,9 @@ export const eachLight = (position: Node, shade: (light: { direction: Node; lux:
           if (wall) If(tint.w.mod(2).lessThan(0.75).and(place.w.greaterThan(FAR_LIGHT)).and(power.greaterThan(0)), () => { kept.assign(wall(direction, distance)); If(tint.w.lessThan(1.5), () => { power.mulAssign(kept); }); });
           // What comes back from the floor and walls. In a room it hardly depends on where you stand.
           if (bounce) bounce(tint.rgb.mul(window).mul(window).mul(cone).mul(kept).div(square.max(1)), tint.rgb.mul(window).mul(window).mul(kept).mul(tint.w.fract().div(0.49)).div(square.add(10)));
-          // Keep bounce even where the direct term is zero.
+          // Bumps cannot see a lamp through the back of the wall. Fade the
+          // last ten degrees on the underlying face, leaving bounce alone.
+          if (face) power.mulAssign(smoothstep(0, 0.17, face.dot(direction)));
           if (litSide) If(litSide(direction).lessThanEqual(0), () => { power.assign(0); });
           if (shadow) If(tint.w.greaterThan(1.5).and(power.greaterThan(0)), () => {
             // A wall the light only grazes is as coarse in the map as stairs, and would shade itself in stripes. So the question is asked a little in front of it.
@@ -316,8 +352,12 @@ export const eachLight = (position: Node, shade: (light: { direction: Node; lux:
       });
       Loop({ start: int(0), end: int(DEEPEST), name: 'n' }, ({ n }: Node) => {
         If(n.greaterThanEqual(count), () => { Break(); });
-        const at = start.add(n).toConst(), pair = at.div(2).toConst(), four = pair.div(4).toConst(), both = int(textureLoad(lightSheet, ivec2(four.mod(MOST), four.div(MOST).add(LIST_ROW))).element(pair.mod(4))).toConst();
-        visit(at.mod(2).equal(1).select(both.div(PAIR), both.mod(PAIR)).toConst());
+        const both = int(n.lessThan(2).select(entry.z, entry.w)).toVar();
+        If(n.greaterThanEqual(4), () => {
+          const pair = start.add(n).div(2).toConst(), four = pair.div(4).toConst();
+          both.assign(int(textureLoad(lightSheet, ivec2(four.mod(MOST), four.div(MOST).add(LIST_ROW))).element(pair.mod(4))));
+        });
+        visit(n.mod(2).equal(1).select(both.div(PAIR), both.mod(PAIR)).toConst());
       });
     });
   }, 'void')();

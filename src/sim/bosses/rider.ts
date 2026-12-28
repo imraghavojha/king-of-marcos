@@ -1,3 +1,5 @@
+import { fits } from '../horse.ts';
+import type { Car } from '../state.ts';
 import type { Vec3 } from '../../shared/types.ts';
 import { body, CHANGE, flat, TELL, wrap, type Blow, type Body, type C, type Def } from './basis.ts';
 import { more } from './way.ts';
@@ -280,6 +282,20 @@ function house(b: Body, l: Country) {
   rears(b);
 }
 
+/** At the whistle she turns before coming forward. Even a turn in place
+ * can put her head through a plank while the saddle is still clear. */
+export function comeBack(g: Body['g'], h: Car, at: Vec3) {
+  const [X, Y, Z] = h.position, dx = at[0] - X, dz = at[2] - Z;
+  const turn = wrap(Math.atan2(-dx, -dz) - h.yaw), yaw = h.yaw + Math.max(-0.12, Math.min(0.12, turn));
+  const k = Math.abs(turn) > 0.12 ? 0 : Math.min(1, fit(5) / 30 / Math.hypot(dx, dz));
+  const x = X + dx * k, z = Z + dz * k, y = g.world.groundHeight(x, z, Y + 0.6);
+  if (g.world.blocked(x, y, z, 0.42, 1.5, true) || !fits(g.world, x, y, z, yaw, true, h)) return false;
+  h.yaw = yaw;
+  h.rotation = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)];
+  h.position = [x, y, z];
+  return true;
+}
+
 function foot(b: Body, l: Country) {
   const { g, c } = b, tag = l.tag ?? TAG, horse = c.vehicle(tag), at = b.at;
   const taken = !!horse?.occupants.length, gone = !horse || horse.health <= 0 || horse.held !== undefined;
@@ -322,11 +338,7 @@ function foot(b: Body, l: Country) {
         b.mark('outAt');
         return b.enter(0);
       }
-      const dx = at[0] - h.position[0], dz = at[2] - h.position[2], k = Math.min(1, fit(5) / 30 / d), x = h.position[0] + dx * k, z = h.position[2] + dz * k, y = g.world.groundHeight(x, z, h.position[1] + 0.6);
-      h.yaw = Math.atan2(-dx, -dz);
-      h.rotation = [0, Math.sin(h.yaw / 2), 0, Math.cos(h.yaw / 2)];
-      if (!g.world.blocked(x, y, z, 0.42, 1.5, true)) h.position = [x, y, z];
-      else if (b.since('whistle') > stretch(300)) {
+      if (!comeBack(g, h, at) && b.since('whistle') > stretch(300)) {
         b.set('calling', 0);
         b.say('ignored');
       }

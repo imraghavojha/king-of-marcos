@@ -176,7 +176,8 @@ export interface Snapshot {
   /** Trees and posts that lie: number (see shared/trunks.ts) and direction in hundredths of a radian, 0 is +z. The picture shows exactly these. */
   felled?: number[];
   /** `on`: the vehicle in whose bed it stands. */
-  tanks?: {position:Vec3;velocity:Vec3;on?:EntityId}[];
+  /** `shut`: on a car that people have to stand behind and push. Bullets do nothing to it. */
+  tanks?: {position:Vec3;velocity:Vec3;on?:EntityId;shut?:true}[];
   /** Soldiers with a wound that lasts, or who have given up. Bits of `what` in src/sim/BODY.md. */
   maimed?: { id: number; what: number }[];
   /** Telephones that are ringing. Each bursts at tick `until`. */
@@ -235,6 +236,8 @@ export type SimEvent =
   | { type: 'playerDowned'; player: PlayerId }
   | { type: 'playerRevived'; player: PlayerId; by: PlayerId | null }
   | { type: 'pickup'; player: PlayerId; weapon: WeaponId }
+  /** The host has put another of his guns into his hands, because the one he had is empty. */
+  | { type: 'swap'; player: PlayerId; weapon: WeaponId }
   | { type: 'supply'; player: PlayerId; reward: 'heal' | 'ammo' | 'repair'; amount: number; weapon?: WeaponId }
   /** Boot meets man. `edge`: something to fall down is close, so he flies further. */
   | { type: 'kick'; player: PlayerId; soldier: number; position: Vec3; direction: Vec3; push: number; edge: boolean }

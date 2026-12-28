@@ -79,6 +79,25 @@ function aboard(c: C) {
     if (since(c, key) < 0) {
       const far = Math.hypot(p.position[0] - to[0], p.position[2] - to[2]), drives = pace(v) > 1.5;
       // Whoever is still on his way runs. Nobody waits for him for ever, and nobody sees him get there out of nothing.
+      // A friend may already have the engine running when the guard is
+      // still beside the litter. Keep the van here for the last few steps,
+      // around the nearer bumper and through the rear door.
+      if (id === 'guard' && far <= 14 && Math.abs(p.position[1] - to[1]) < 2.5) {
+        p.mode = 'wait';
+        delete host(c).s.errands.guard;
+        v.speed = v.velocity[0] = v.velocity[2] = 0;
+        if (since(c, 'van/door') < 0) {
+          const dx = p.position[0] - v.position[0], dz = p.position[2] - v.position[2];
+          const side = dx * Math.cos(v.yaw) - dz * Math.sin(v.yaw), back = dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw);
+          if (Math.abs(back) < 3 && side > 1.3) moves(p, at(1.55, 0, back < 0 ? -3.3 : 3.3), 0.16);
+          else if (side > -1.3 && Math.abs(back) >= 3) moves(p, at(-1.55, 0, back < 0 ? -3.3 : 3.3), 0.16);
+          else if (moves(p, at(-1.55, 0, 0.9), 0.16)) mark(c, 'van/door');
+          continue;
+        }
+        if (!moves(p, to)) continue;
+        mark(c, key);
+        continue;
+      }
       if (id === 'guard' && far > 4 && !drives) {
         mark(c, 'van/waits');
         // Left behind somewhere where nobody looks: he comes up behind them, and runs the rest like anybody else.
@@ -128,15 +147,20 @@ function beside(c: C, at: (x: number, y: number, z: number) => Vec3) {
   if (k === 1 && mark(c, 'drive/touched')) c.act({ signal: 'drive/touched' });
   return true;
 }
+// They can already be seen from the van. Set them at their posts while
+// the crew is still in the ward, or on entry for a direct start on the drive.
+export function post(c: C) {
+  if (mark(c, 'drive/set')) {
+    c.act({ spawn: { unit: 'sergeant', at: ground(c, POST), group: 'drive/post', fixed: true, pose: 'guard', yaw: 0 } });
+    for (const s of [-1, 1]) c.act({ spawn: { unit: 'levy', at: ground(c, [CARTS[0] + 3.4 * s, CARTS[1] + 5]), group: 'drive/carts', fixed: true, pose: 'spectate', yaw: 0 } });
+  }
+}
 export function drive(c: C) {
   const v = van(c), g = host(c);
   if (!v) return;
   aboard(c);
   if (v.occupants.length && mark(c, 'drive/off')) c.act({ signal: 'drive/off' });
-  if (c.elapsed > 0.5 && mark(c, 'drive/set')) {
-    c.act({ spawn: { unit: 'sergeant', at: ground(c, POST), group: 'drive/post', fixed: true, pose: 'guard', yaw: 0 } });
-    for (const s of [-1, 1]) c.act({ spawn: { unit: 'levy', at: ground(c, [CARTS[0] + 3.4 * s, CARTS[1] + 5]), group: 'drive/carts', fixed: true, pose: 'spectate', yaw: 0 } });
-  }
+  post(c);
   if (!g.s.weaponsLowered && c.elapsed > 0.5 && since(c, 'drive/home') < 0 && mark(c, 'drive/broken')) {
     c.act({ signal: 'drive/broken' });
     if (!passed(c)) c.act({ piece: 'wagon', do: 'start' });
@@ -158,8 +182,8 @@ export function drive(c: C) {
   }
   if (flat(v.position, CARTS) < 9 && pace(v) < 3.2 && (v.occupants.length || v.route) && mark(c, 'drive/home')) {
     delete v.route;
-    const p = c.person('last');
-    if (p) p.mode = 'wait';
+    // Keep the litter held through unloading. A friend reaching for the
+    // door could otherwise lift him straight back out of the medics' hands.
     c.act({ signal: 'drive/home' });
   }
   // Out at the back and down onto the ground, behind the open doors, where his own people are.

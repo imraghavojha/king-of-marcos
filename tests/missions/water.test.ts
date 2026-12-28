@@ -409,11 +409,14 @@ test('whoever carries a timber is one of them, also to those with the hammers', 
     const g = toCrew(), { slots } = bandOf(g, 'wedge')!, v = g.s.army.view, p = g.s.players[0];
     for (let i = 0; i < g.s.army.view.count; i++) if (!slots.includes(i) && i >= MEN) g.s.army.hp[i] = 0;
     if (timber) lift(g);
-    let hurt = 0;
+    let hurt = 0, at: Vec3 | undefined;
     for (let n = 0; n < 40; n++) {
       const man = alive(g, slots, 'manAtArms')[0];
       p.health = 100;
-      hurt += run(g, 0.3, { at: [v.x[man] + 2, v.y[man], v.z[man] + 1.3], mortal: true }).length && p.health < 100 ? 1 : 0;
+      // The guards now circle while they wait. Once one draws back, stand
+      // where he aimed instead of moving out of reach with every step.
+      if (!at || !g.s.army.wind[man]) at = [v.x[man] + 2, v.y[man], v.z[man] + 1.3];
+      hurt += run(g, 0.3, { at, mortal: true }).length && p.health < 100 ? 1 : 0;
     }
     assert.equal(g.s.counters['plank/0'] !== undefined, timber);
     return hurt;

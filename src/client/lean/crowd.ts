@@ -1,5 +1,6 @@
 import type { ClientContext } from '../core/context.ts';
 import { BONES, type ArmyData, type Clip, type MotionData } from '../characters/army/data.ts';
+import type { Incline } from '../characters/army/incline.ts';
 import { pose, type Man } from '../characters/army/march.ts';
 import { PartFlag, type Outfit } from '../characters/army/outfit.ts';
 import { bone, Rig } from '../characters/army/rig.ts';
@@ -122,8 +123,24 @@ export class LeanCrowd {
     this.found.set(key, p); return p;
   }
 
-  private put(kind: number, level: number, x: number, y: number, z: number, scale: number, yaw: number, frame: number, dress: number, mud: number): void {
-    const n = this.n; if (n >= MOST) return; const o = n * 9, r = this.raw; r[o] = x; r[o + 1] = y; r[o + 2] = z; r[o + 3] = scale; r[o + 4] = Math.cos(yaw); r[o + 5] = Math.sin(yaw); r[o + 6] = frame; r[o + 7] = dress; r[o + 8] = mud; this.order[n] = (level * 4096 + kind) * 65536 + n; this.n++;
+  private put(kind: number, level: number, x: number, y: number, z: number, scale: number, yaw: number, frame: number, dress: number, mud: number, bed?: Incline): void {
+    const n = this.n; if (n >= MOST) return; const o = n * 9, r = this.raw; r[o] = x; r[o + 1] = y; r[o + 2] = z; r[o + 3] = scale; r[o + 4] = Math.cos(yaw); r[o + 5] = Math.sin(yaw); r[o + 6] = frame; r[o + 7] = dress; r[o + 8] = mud;
+    if (bed) {
+      // Negative scale marks a settled pose. Live bones are already in
+      // world space, leaving their placement free for the support plane.
+      r[o + 3] = -scale;
+      if (frame < 0) {
+        r[o] = bed.x; r[o + 1] = bed.y + bed.lift; r[o + 2] = bed.z;
+        r[o + 4] = bed.dx; r[o + 5] = bed.dz;
+      } else {
+        // A baked pose also needs its yaw. A dress number occupies only
+        // eleven bits, so both signed grades fit exactly in the same float.
+        const grade = (v: number) => Math.max(0, Math.min(63, Math.round(v * 28) + 32));
+        r[o + 7] = dress + DRESSES * (grade(bed.dx) + 64 * grade(bed.dz));
+        r[o + 1] += bed.lift;
+      }
+    }
+    this.order[n] = (level * 4096 + kind) * 65536 + n; this.n++;
   }
   /** False: everybody is posed in every picture. For measuring. */ sparing = true; /** Poses worked out in this picture, and bones. For the tools. */ posed = 0; boned = 0; private turn = 0;
   private readonly owed = new WeakMap<Man, Owed>();
@@ -139,17 +156,17 @@ export class LeanCrowd {
     const due = this.due(m, o, dt, fresh, seat); if (due) { m.travel += fresh ? 0 : o.travel; pose(this, m, 0, ctx, dt + (fresh ? 0 : o.dt), time, fresh, near, seat); o.dt = o.travel = 0; o.anim = m.anim; o.seat = seat; this.posed++; }
     const own = m.distance < (m.fine ? 7 : 6) && !outfit.look.mount && this.data.part.size ? this.ownKind(m) : null; m.fine = own !== null; const kind = own ?? this.kind(outfit, m.unit, m.seed, m.offset, m.distance < 20 || !!look.boss), dress = this.wear(look, m.unit * 65536 + m.seed), level = m.distance < (m.level === 0 ? 13.5 : 12) || !!look.boss && m.distance < 25 ? 0 : m.distance < (m.level === 2 ? FAR - 2 : FAR) * this.lens || look.boss ? 1 : 2; m.level = level;
     const x = m.position[0] + m.seatX, y = m.position[1] + m.seatY, z = m.position[2] + m.seatZ, at = this.spotted++ * 4, { spots } = this; spots[at] = x; spots[at + 1] = m.position[1]; spots[at + 2] = z; spots[at + 3] = m.alive ? 0.55 : 0.8;
-    const alive = m.alive || !m.dying, close = near || m.distance < 30 && (seat !== 0 || !m.alive || m.seatY !== 0), h = look.height, mud = 0.45 + look.dirt * 0.75;
-    if (close && this.liveRows < LIVE) this.bones(m, o, due, time, fresh, alive, kind, level, dress, mud, x, y, z); else this.figure(m, alive, kind, level, dress, mud, x + m.staggerX, y, z + m.staggerZ, h);
+    const alive = m.alive, close = near || m.distance < 30 && (seat !== 0 || !m.alive || m.seatY !== 0), h = look.height, mud = 0.45 + look.dirt * 0.75;
+    if (close && this.liveRows < LIVE) this.bones(m, o, due, time, fresh, kind, level, dress, mud, x, y, z); else this.figure(m, alive, kind, level, dress, mud, x + m.staggerX, y, z + m.staggerZ, h);
   }
   /** Close by: bones of his own. */
-  private bones(m: Man, o: Owed, due: boolean, time: number, fresh: boolean, alive: boolean, kind: number, level: number, dress: number, mud: number, x: number, y: number, z: number): void {
+  private bones(m: Man, o: Owed, due: boolean, time: number, fresh: boolean, kind: number, level: number, dress: number, mud: number, x: number, y: number, z: number): void {
     const { rig, live } = this, first = this.liveRows * STRIDE, h = m.outfit.look.height, saved = (m.saved ??= new Float32Array(STRIDE)), row = -1 - this.liveRows++;
     // Whoever lies still is not worked out again.
-    const lies = !alive && !fresh && m.cycle >= 1 && m.blend >= 1 && m.drawn >= 0 && (m as { rested?: boolean }).rested; if (lies) { live.set(saved, first); this.put(kind, level, 0, 0, 0, 1, 0, row, dress, mud); return; }
+    const lies = m.frozen && !fresh && m.drawn >= 0 && (m as { rested?: boolean }).rested; if (lies) { live.set(saved, first); this.put(kind, level, 0, 0, 0, 1, 0, row, dress, mud, m.frozen ? m.bed : undefined); return; }
     if (due || this.turn - o.at > 3) {
-      rig.sample(m, time); for (let b = 0; b < BONES; b++) bone(saved, b * 12, rig.q[b], rig.p[b], rig.rest[b], h); skirts(saved, rig, h); rig.p[5].toArray(m.head); rig.p[3].toArray(m.chest); (m as { rested?: boolean }).rested = !alive && m.cycle >= 1 && m.blend >= 1; live.set(saved, first); this.boned++;
-      o.at = this.turn; o.x = x; o.y = y; o.z = z; o.yaw = m.yaw; for (let i = 0; i < 3; i++) { o.head[i] = m.head[i]; o.head[i + 3] = m.chest[i]; } this.put(kind, level, 0, 0, 0, 1, 0, row, dress, mud); return;
+      rig.sample(m, time); for (let b = 0; b < BONES; b++) bone(saved, b * 12, rig.q[b], rig.p[b], rig.rest[b], h); skirts(saved, rig, h); rig.p[5].toArray(m.head); rig.p[3].toArray(m.chest); (m as { rested?: boolean }).rested = m.frozen; live.set(saved, first); this.boned++;
+      o.at = this.turn; o.x = x; o.y = y; o.z = z; o.yaw = m.yaw; for (let i = 0; i < 3; i++) { o.head[i] = m.head[i]; o.head[i + 3] = m.chest[i]; } this.put(kind, level, 0, 0, 0, 1, 0, row, dress, mud, m.frozen ? m.bed : undefined); return;
     }
     // The bones of a picture ago, carried to where he is now and turned with him.
     live.set(saved, first); const yaw = m.yaw - o.yaw, c = Math.cos(yaw), s = Math.sin(yaw), { head } = o; this.put(kind, level, x - (o.x * c + o.z * s), y - o.y, z - (o.z * c - o.x * s), 1, yaw, row, dress, mud);
@@ -158,7 +175,7 @@ export class LeanCrowd {
   /** Further away: one of the poses in the file. */
   private figure(m: Man, alive: boolean, kind: number, level: number, dress: number, mud: number, x: number, y: number, z: number, h: number): void {
     const p = this.baked(m.body, m.outfit.stance, m.offset), f = p.loop ? Math.floor((m.cycle - Math.floor(m.cycle)) * p.count) : Math.round(Math.min(1, Math.max(0, m.cycle)) * (p.count - 1)), tall = alive ? 1 : 0.2, [px, py, pz] = m.position;
-    this.put(kind, level, x, y, z, h, m.yaw, p.first + f, dress, mud); m.head[0] = m.chest[0] = px; m.head[2] = m.chest[2] = pz; m.head[1] = py + m.seatY + 1.62 * h * tall; m.chest[1] = py + m.seatY + 1.25 * h * tall;
+    this.put(kind, level, x, y, z, h, m.yaw, p.first + f, dress, mud, m.frozen ? m.bed : undefined); m.head[0] = m.chest[0] = px; m.head[2] = m.chest[2] = pz; m.head[1] = py + m.seatY + 1.62 * h * tall; m.chest[1] = py + m.seatY + 1.25 * h * tall;
   }
   addHorse(_ctx: ClientContext, outfit: Outfit, rows: Float32Array): boolean {
     if (this.liveRows >= LIVE || !this.data.part.has('horse_body')) return false; const look = outfit.look, name = outfit.parts.map((p) => p.name).join(); let k = this.made.get(name) ?? (this.full(true) ? this.horse : undefined); if (k === undefined) this.made.set(name, k = this.horse = this.build(outfit, 7, CONTINGENTS.indexOf(look.contingent)));

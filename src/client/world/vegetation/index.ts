@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { SimEvent, Vec3 } from '../../../shared/types.ts';
 import type { ClientContext, ClientModule } from '../../core/context.ts';
-import { AGAIN, Gone, hides, parts, WITHIN } from '../../core/near.ts';
+import { AGAIN, Gone, WITHIN } from '../../core/near.ts';
 import { PlantBatch } from './batch.ts';
 import { Damage } from './damage.ts';
 import { hollow } from '../inside.ts';
@@ -87,7 +87,7 @@ export function create(): Vegetation {
   function aside(ctx: ClientContext, dt: number): void {
     const me = ctx.local; batch.gone.clear(); if (!me || ctx.film?.active) { going.clear(); return; } const { x, y, z } = shared.eye.value as THREE.Vector3; asked.clear();
     batch.leavesNear(x, y, z, (i, inside) => { if (inside || going.has(i)) asked.set(i, inside === 2 ? 0 : inside ? (WITHIN + AGAIN) / 2 : 9); });
-    if (me.state.vehicle === null) batch.trunksNear(x, z, 6, (i, trunk) => { const at: Vec3 = [plantRows[i * 8], plantRows[i * 8 + 1], plantRows[i * 8 + 2]], far = Math.max(0, Math.hypot(at[0] - x, at[2] - z) - trunk), share = going.ask(i, Math.min(far, asked.get(i) ?? 9), dt, parts(me).some((part) => hides([x, y, z], part, at, 9, trunk))); asked.delete(i); if (share) batch.gone.set(i, share); });
+    if (me.state.vehicle === null) batch.trunksNear(x, z, 6, (i, trunk) => { const at: Vec3 = [plantRows[i * 8], plantRows[i * 8 + 1], plantRows[i * 8 + 2]], far = Math.max(0, Math.hypot(at[0] - x, at[2] - z) - trunk), share = going.ask(i, Math.min(far, asked.get(i) ?? 9), dt); asked.delete(i); if (share) batch.gone.set(i, share); });
     for (const [i, far] of asked) { const share = going.ask(i, far, dt); if (share) batch.gone.set(i, share); }
   }
 

@@ -4,6 +4,7 @@ import { hanging, stuntChanged } from './heave.ts';
 import { stepWithReaction } from '../shared/backstep.ts';
 import { inOtherHands, eyeHeight, flatWorld, newMotion } from '../shared/movement.ts';
 import { WEAPON_STATS } from '../shared/weapons.ts';
+import { rounds } from './ease.ts';
 import { carries, comesWith, grenades, inBox, type Supplies } from '../shared/supplies.ts';
 import { receive } from './pack.ts';
 import { packed } from '../shared/pockets.ts';
@@ -18,7 +19,7 @@ import { alone, canFree } from './hook.ts';
 import { jamming, pedal } from './truck.ts';
 import { isJunk } from '../shared/toss.ts';
 import { enter, exit, handling } from './vehicles.ts';
-import { ownGun, takeGun, usefulGun } from './guns.ts';
+import { ownGun, takeGun, usefulGun, backToGun, nextGun, slotOf, swapGun } from './guns.ts';
 import { counter, dist, type Inventory } from './state.ts';
 import type { Game } from './index.ts';
 import { ownTick } from './own-tick.ts';
@@ -97,7 +98,7 @@ function collect(g: Game, p: PlayerState, k: Inventory) {
         available = (slot === k.slot ? p.reserve : k.spare[slot]) + packed(p.pack, weapon);
       // Leave a fallen man's last rounds for someone running low.
       if (loose && available + (slot === k.slot ? p.ammo : k.clips[slot]) > Math.max(3, WEAPON_STATS[weapon].magazine)) continue;
-      const amount = Math.min(carries(weapon, plan) - available, loose ?? inBox(weapon, plan));
+      const amount = Math.min(carries(weapon, plan) - available, loose ?? inBox(weapon, plan, !rounds(g, g.playerIndex(p.id)).left));
       if (slot === k.slot) p.reserve += amount;
       else k.spare[slot] += amount;
       g.events.push({ type: 'supply', player: p.id, reward, amount, weapon });
@@ -243,7 +244,10 @@ export function interact(g: Game, p: PlayerState, k: Inventory, apply = false): 
       pocket(g, p, i);
       return 'take';
     }
+    // Whoever has an empty gun in his hands takes the new one into them, not on his back.
+    const empty = firearm(p.weapon) && !p.ammo && !p.reserve;
     takeGun(g, p, k, i);
+    if (empty) swapGun(g, p, k, k.guns.indexOf(r));
     return 'take';
   }
   // A captured trebuchet fires along the operator's current bearing.
@@ -305,6 +309,14 @@ function revive(g: Game, i: number) {
       break;
     }
   }
+  // Whoever kneels beside a friend has his hands full. A blow or a shot that has begun still lands, but nobody begins a new one at him:
+  // with four, one fall brought the next, and most missions had twice the falls of a player alone.
+  if (by !== null) {
+    const guard = guardOf(g, players.find((q) => q.id === by)!);
+    guard.strike = Math.max(guard.strike, g.s.time + 12);
+    guard.shot = Math.max(guard.shot, g.s.time + 12);
+    guard.helps = g.s.time + 12;
+  }
   if (by !== null || (players.length === 1 && k.self && k.frame.buttons & B.use)) {
     if (++k.rescue >= (by === null ? 60 : 42)) {
       if (by === null) k.self = false;
@@ -317,6 +329,7 @@ function revive(g: Game, i: number) {
           const guard = guardOf(g, q);
           guard.strike = Math.max(guard.strike, g.s.time + 60);
           guard.shot = Math.max(guard.shot, g.s.time + 75);
+          guard.helps = g.s.time + 60;
         }
       }
       p.stance = 'crouch';
@@ -487,7 +500,10 @@ export function playerTick(g: Game, i: number) {
       k.lent = true;
     }
     equip(p, k, side);
-  } else equip(p, k, f.weaponSlot);
+  } else {
+    equip(p, k, slotOf(k, f.weaponSlot));
+    backToGun(g, p, k);
+  }
   if (k.slot < 0) {
     if (p.hooked !== undefined || oneHand(p)) return;
     // Bare hands can shove and kick.
@@ -512,7 +528,8 @@ export function playerTick(g: Game, i: number) {
     const kick = !!(b & B.sprint);
     const hit = melee(g, p, kick);
     if (!(pressed & B.melee)) {
-      if (!hit) return;
+      // Nobody at arm's length: whatever else he has, instead of a click.
+      if (!hit) return void swapGun(g, p, k, nextGun(k));
       if (p.motion) p.motion.buttons |= B.melee;
     }
     k.meleeTick = g.s.time;

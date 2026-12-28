@@ -3,7 +3,7 @@ import { registerPlan, type Band, type Plan } from '../../../src/sim/bands.ts';
 import { anim } from '../../../src/sim/state.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { host } from '../06-home-court/host.ts';
-import { along, crownY, damZ, down, wedges } from './places.ts';
+import { along, crownY, damZ, down, inBed, wedges } from './places.ts';
 
 // Three groups with an idea, all of them about this river. src/sim/BANDS.md says how a plan works, NOTES.md what each is for.
 
@@ -74,6 +74,9 @@ const holes = (c: Band) => [...[0, 2].filter((k) => c.g.runtime.used('wedge' + k
 const half = ({ g }: Band, k: number) => !!g.runtime.prop('wedge' + k)?.active && g.runtime.work('wedge' + k) > 0.15 && !g.s.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - wedges[k][0], p.position[2] - wedges[k][2]) < 3.4);
 /** He carries a timber, like everybody else here. */
 const belongs = (c: Band) => c.g.s.counters['plank/' + c.player.id] !== undefined;
+/** So far from the middle of the bed one walks on the grass, clear of the wall and of the trees behind it. */
+const WALK = 13;
+const less = ([x, , z]: Vec3, v: { x: ArrayLike<number>; z: ArrayLike<number> }, i: number): [number, number] => [x - v.x[i], z - v.z[i]];
 const crew: Plan<Crew> = {
   id: 'wedge',
   roles: [
@@ -103,8 +106,17 @@ const crew: Plan<Crew> = {
       const n = c.in('hammer').indexOf(i);
       const v = c.g.s.army.view, east = v.x[i] > x ? 1 : -1;
       out.x = x + n * 0.95; out.z = damZ - 0.3; out.pace = 3.6;
-      // Along the bank to the end of the crown, and then out on it. Not down through the mud, and round whoever is in the way.
-      if (v.z[i] > damZ + 3 && Math.abs(v.x[i] - x) > 4) { out.x = (east > 0 ? 481 : 447) + n * 0.95; out.z = damZ - 0.5; if (Math.hypot(p[0] - v.x[i], p[2] - v.z[i]) < 3) out.x += east * 5; }
+      // Along the top of the bank to the end of the crown, and then out on it: not in a straight line, there is a wall a metre high along the
+      // whole bed, and whoever came up against it from below stood there for good. Round whoever is in the way.
+      if (v.z[i] > damZ + 3 && Math.abs(v.x[i] - x) > 4) {
+        const here = along(v.x[i], v.z[i]), side = Math.hypot(...less(inBed(here.s, WALK), v, i)) < Math.hypot(...less(inBed(here.s, -WALK), v, i)) ? WALK : -WALK;
+        // He has been thrown down into the bed: up again by the way everybody takes.
+        if (here.off < WALK - 5) return false;
+        // Whoever stands in his way he passes seven metres off, on the side of the trees. Any closer, and he stops and waits for his turn to strike like everybody else.
+        const him = along(p[0], p[2]), wide = Math.abs(him.off - WALK) < 5 && him.s < here.s + 3 && him.s > here.s - 13 ? 7.5 * Math.sign(side) : 0;
+        const [bx, , bz] = inBed(Math.max(0, here.s - 4), side + wide), end = here.s < 6;
+        out.x = (end ? (east > 0 ? 481 : 447) : bx) + n * 0.95 * east; out.z = end ? damZ - 0.5 : bz;
+      }
       if (c.phase === 'drive') { out.yaw = Math.PI; out.anim = anim.operate; }
       return;
     }

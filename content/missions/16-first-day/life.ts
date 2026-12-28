@@ -26,7 +26,7 @@ export const TABLE: Vec3 = [-308.3, -3.01, -21.9], SIDES: Vec3[] = [[-313.5, -3.
 export const SLATE: Vec3 = [-147.6, -8.95, -29], TEACHER: Vec3 = [-148.5, -9, -27.9], PUPILS: Vec3[] = [[-151.2, -9.1, -30.2], [-151.2, -9.1, -28.6], [-152.7, -9.05, -30.2], [-152.7, -9.05, -28.6]];
 export const FREE: Vec3[] = [[-151.2, -9.05, -27], [-152.7, -9.05, -27]];
 /** Between the lines, south of Evans, and the other one's post. */
-export const GAME: Vec3 = [-246, -9.6, 88], POST: Vec3 = [-226.6, -10.75, 92], STOOL: Vec3 = [-244.9, -9.7, 88.3];
+export const GAME: Vec3 = [-246, -9.55, 87.1], POST: Vec3 = [-226.6, -10.75, 92], STOOL: Vec3 = [-244.9, -9.62, 87.4];
 /** Old Main: the end of the hall, a look-out over the roof, the upper corridor. */
 export const COUNTER: Vec3 = [-20.4, 0.02, -7.5], CLERK: Vec3 = [-20.2, 0.02, -6.7], SWORDS: Vec3 = [-18.7, 0.02, -7.6];
 export const LOOKOUT: Vec3 = [-22.9, 18.1, 2.4], BREAD: Vec3 = [-22.6, 18.1, 3.1], HATCH: Vec3 = [-23.5, 18.1, 1.1];

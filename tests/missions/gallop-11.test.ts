@@ -46,3 +46,24 @@ test('after a sideways shove the next stride starts at the saddle, even at a wal
   }
   assert.ok(Math.abs(v.x[0] - start.x) < 0.01);
 });
+
+test('a rider pushed off a high kerb drops under gravity before he can resume the chase', () => {
+  const g = new Game({ seed: 5, mission: mile.id, players: [{ id: 0, name: '', character: 'raghav' }] },
+    { mission: { ...mile, structures: [] }, capacity: 600 });
+  const t = track([[100, 300], [100, 100]]), counters = g.s.counters, v = g.s.army.view;
+  const start = along(t, 10, 3);
+  v.count = 1;
+  v.x[0] = start.x;
+  v.y[0] = 1.83;
+  v.z[0] = start.z;
+  v.yaw[0] = start.yaw;
+  Object.assign(counters, { 'ride/1/at': 10, 'ride/1/o': 3, 'ride/1/v': 4 });
+  for (let tick = 1; tick <= 30; tick++) {
+    const y = v.y[0];
+    ride({ g, counters, tick } as unknown as Parameters<typeof ride>[0], 0, 'ride/1', { t, way: 1, pace: 4, side: 3 });
+    assert.ok(v.y[0] >= 0 && y - v.y[0] <= 0.3, 'dropped ' + (y - v.y[0]) + ' m in one step');
+  }
+  assert.equal(v.y[0], 0);
+  assert.equal(g.s.army.vy[0], 0);
+  assert.ok(v.z[0] < start.z - 0.5);
+});

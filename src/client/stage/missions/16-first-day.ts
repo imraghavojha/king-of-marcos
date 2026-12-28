@@ -1,7 +1,7 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import type { FirstDay } from '../../../../content/missions/16-first-day/index.ts';
-import { FRIENDS, HEAP, helpers, here, REFUGE, runs, stands, WAYS } from '../../../../content/missions/16-first-day/friends.ts';
-import { areas, bays, BRIDGES, CLASS, CLIMBS, CREST, LADDERS, LAYS, towerWays } from '../../../../content/missions/16-first-day/places.ts';
+import { beckon, FRIENDS, HEAP, helpers, here, REFUGE, runs, stands, WAYS } from '../../../../content/missions/16-first-day/friends.ts';
+import { areas, bays, BRIDGES, CLASS, CLIMBS, CREST, CROSSING, LADDERS, LANDINGS, LAYS, ROOF_SEAT, SHAFT_YAW, towerWays } from '../../../../content/missions/16-first-day/places.ts';
 import { STRIKES, POT_FLIES, POTS, RUN } from '../../../../content/missions/16-first-day/breach.ts';
 import { tilt, tips } from '../../../../content/missions/16-first-day/ladders.ts';
 import { KEGS, MAIN, TOLD } from '../../../../content/missions/16-first-day/wall.ts';
@@ -29,6 +29,15 @@ const blaze = (f: Frame, key: string, at: Vec3, light: number, radius: number) =
   f.light('far/' + key, f.at(at, 0, 1), light * flicker(f.t, at[0]), radius, 0xff8a34);
 
 /** Everybody earlier missions set free, at the wall and then behind the players. */
+// The archer comes up to the stakes on the free side of the player.
+// Keep the same starting place for her fall when the planks break.
+function onWalk(f: Frame, one: (typeof FRIENDS)[number], age = 0): Vec3 {
+  const at = stands(one, 0);
+  if (one.id !== 'player1' || !f.has('light/runs')) return at;
+  const step = clamp((f.age('light/runs') - age - 0.25) / 1.65);
+  return mix(at, [-317.97, -4.3, 48.65], step * step * (3 - 2 * step));
+}
+
 function friends(f: Frame, saved: FirstDay['homecoming']) {
   let step = 0;
   for (let i = 1; i <= WAYS.length; i++) if (f.has('friends/' + i)) step = i;
@@ -38,7 +47,7 @@ function friends(f: Frame, saved: FirstDay['homecoming']) {
   for (const [k, one] of FRIENDS.entries()) {
     if (!here(one, saved.freed)) continue;
     // Nobody goes from one place to the other before anybody's eyes: down here he stays until no player has him in his picture, and up there he comes over the far side.
-    if (thrown >= 0 && !crowd.up.has(one.id)) { const at = below(f, k, one.role, 'friend/' + one.id, one, thrown); if (!(heap || busy.includes(one.id)) || (at && pictured(f, at))) continue; crowd.up.add(one.id); crowd.all.delete('friend/' + one.id); if (!busy.includes(one.id)) crowd.climbs.set(one.id, f.s.tick + 9 * k); continue; }
+    if (thrown >= 0 && !crowd.up.has(one.id)) { const at = below(f, k, one.role, 'friend/' + one.id, one, thrown, saved.freed?.court !== false); if (!(heap || busy.includes(one.id)) || (at && pictured(f, at))) continue; crowd.up.add(one.id); crowd.all.delete('friend/' + one.id); if (!busy.includes(one.id)) crowd.climbs.set(one.id, f.s.tick + 9 * k); continue; }
     if (busy.includes(one.id)) continue;
     if (heap && crowd.climbs.has(one.id)) {
       const since = (f.s.tick - crowd.climbs.get(one.id)!) / 30, to = stands(one, HEAP), foot: Vec3 = [-308.1, 0, to[2] < 40 ? 38.3 : Math.min(45.2, to[2])], edge: Vec3 = to[2] < 40 ? [to[0], 0, 38.3] : to, first = Math.hypot(edge[0] - foot[0], edge[2] - foot[2]), rest = Math.hypot(to[0] - edge[0], to[2] - edge[2]), way = since * 3.4;
@@ -51,12 +60,22 @@ function friends(f: Frame, saved: FirstDay['homecoming']) {
       }
       crowd.climbs.delete(one.id);
     }
-    const { at, from, to } = step ? runs(one, ages, k * 0.35) : { at: stands(one, heap ? (f.has('breach/turns') ? REFUGE : HEAP) : 0), from: undefined, to: undefined }, moves = !!from && !!to, shot = f.recent('friend/' + one.id, 0.09), white = f.is('breach') && f.has('light/runs') && !f.has('wall/blown') ? f.s.objective?.target : undefined, east = face(at, areas.stockade.center) + Math.sin(k * 2.3) * 0.22;
+    const { at, from, to } = step ? runs(one, ages, k * 0.35) : { at: heap ? stands(one, f.has('breach/turns') ? REFUGE : HEAP) : onWalk(f, one), from: undefined, to: undefined }, moves = !!from && !!to, shot = f.recent('friend/' + one.id, 0.09), white = f.is('breach') && f.has('light/runs') && !f.has('wall/blown') ? f.s.objective?.target : undefined, east = face(at, areas.stockade.center) + Math.sin(k * 2.3) * 0.22;
+    // Turn to the foot of the stair and lower the weapon before waving.
+    const call = f.is('breach') && !f.has('light/runs') ? beckon(one.id, saved.freed, f.elapsed) : 0;
+    if (call) {
+      const swing = face(at, [-323, -6.4, 46]) - east, yaw = east + Math.atan2(Math.sin(swing), Math.cos(swing)) * call;
+      f.actor('friend/' + one.id, one.role, at, call > 0.8 ? 'wave' : 'wait', yaw, { ground: true });
+      f.put('arm/' + one.id, one.bow ? 'bow' : 'shotgun', f.at(at, 0.12 + 0.23 * call, 1.32 - 0.54 * call, -0.34 + 0.3 * call, yaw), { yaw: yaw + Math.PI / 2, ground: false, pitch: one.bow ? 0 : Math.PI / 2 * (1 - call) });
+      continue;
+    }
     // The two on the walk beside him have seen it first: an arm out, and they shout.
-    const points = !!white && (one.id === 'forward' || one.id === 'player1') && f.age('light/runs') > 0.25 + k * 0.06;
+    const age = f.age('light/runs');
+    const joins = one.id === 'player1' && age > 0.25 && age < 1.9;
+    const points = !!white && one.id === 'forward' && age > 0.45 && age < 2.8;
     // On the heap they are down behind its edge until the tower lies there. Whoever has a player right beside him stays down: he would stand before the lens. They shoot from the knee, and every few seconds one of them loads.
     const crouches = heap && !moves && (!f.has('breach/look') || f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 2.6)), loads = crouches && !shot && (f.t + k * 2.7) % 8.1 < 2.1;
-    const low = crouches || (f.recent('quad/rise', 14) && !f.recent('quad/rise', 4)), yaw = moves ? face(from, to) : white ? face(at, white) : east;
+    const low = crouches || (f.recent('quad/rise', 14) && !f.recent('quad/rise', 4)), yaw = joins ? face(one.at, at) : moves ? face(from, to) : white ? face(at, white) : east;
     const ducks = heap && !moves ? fromTheTower(f, k, one) : undefined;
     if (ducks) {
       const { at, yaw, drops } = ducks, low = 1.32 + (0.08 - 1.32) * drops * drops;
@@ -67,7 +86,7 @@ function friends(f: Frame, saved: FirstDay['homecoming']) {
     }
     const does = heap && !moves ? onTheHeap(f, saved, one, at) : undefined;
     if (does) { f.actor('friend/' + one.id, one.role, does.at ?? at, does.pose, does.yaw ?? east, { ground: true }); continue; }
-    f.actor('friend/' + one.id, one.role, at, moves ? 'run' : points ? 'point' : loads ? 'tend' : low ? 'hide' : !fighting && one.id === 'cook' ? 'work' : 'wait', yaw, { ground: true });
+    f.actor('friend/' + one.id, one.role, at, joins ? 'walk' : moves ? 'run' : points ? 'point' : loads ? 'tend' : low ? 'hide' : !fighting && one.id === 'cook' ? 'work' : 'wait', yaw, { ground: true });
     if (points) continue;
     if (!fighting && one.id === 'cook') continue;
     const y = loads ? 0.5 : low && !moves ? 0.72 : 1.32;
@@ -181,12 +200,21 @@ function pots(f: Frame) {
 /** What is thrown over the low wall in the south lies deeper. */
 const yard = (x: number, z: number) => (z > 46.6 ? -7 : floor(x));
 /** Whom the blow throws off the wall with him, and where each of them comes down: on the paving and on the landing, where there is room to lie. The third number is the z of his place among the others later, if it is another. The player goes back to the heap along z 44 to 45: `player1` got up in that way, and he went through him. */
-const LANDS: Record<string, [number, number, number?]> = { guard: [-321.1, 40.7], forward: [-327.1, 45.2], player1: [-321, 42.9, 44.9] };
+const LANDS: Record<string, [number, number, number?]> = { guard: [-321.1, 40.7], forward: [-326.65, 42.4], player1: [-321, 42.9, 44.9] };
 /** They lie in the yard, get to their knees, stand up, and are then among the others. Whoever stood further back stays on his feet, and two of those run for help. Returns where he is, unless he is out of sight. */
-function below(f: Frame, k: number, role: string, key: string, one: (typeof FRIENDS)[number], age: number): Vec3 | undefined {
-  const from = stands(one, 0), lands = LANDS[one.id], crowd = crowdOf(f), others = taken(f);
+function below(f: Frame, k: number, role: string, key: string, one: (typeof FRIENDS)[number], age: number, court: boolean): Vec3 | undefined {
+  const from = onWalk(f, one, age), lands = LANDS[one.id], crowd = crowdOf(f), others = taken(f);
   if (!lands) {
     if (one.id !== 'cook' && one.id !== 'groundsman') { f.actor(key, role, from, 'hide', face(from, areas.stockade.center), { ground: true }); return from; }
+    // Help the forward on the landing. Come from the terrace on foot,
+    // away from the stairs that the crew use to get back to the breach.
+    if (one.id === 'groundsman' && court && !f.has('breach/meet')) {
+      const [x, z] = LANDS.forward;
+      const q = crowd.go(key, age < 0.45 ? { x: from[0], z: from[2] } : { x: x - 0.45, z: z - 0.85, from: { x: from[0], z: from[2] } }, others);
+      const at: Vec3 = [q.x, floor(q.x) + 0.12, q.z], close = Math.hypot(q.x - x, q.z - z) < 1.25;
+      f.actor(key, role, at, close ? 'tend' : q.speed > 0.6 ? 'run' : 'wait', close ? face(at, [x, floor(x), z]) : q.yaw, { ground: true });
+      return at;
+    }
     // 0.9 m further east than the corner: the groundsman's straight way led through the elm at (-339.7, 34.8).
     const q = crowd.go(key, age < 0.5 + 0.3 * k ? { x: from[0], z: from[2] } : { x: CORNER.x - 0.6 * k + 0.9, z: CORNER.z - 5, from: { x: from[0], z: from[2] } }, others);
     if (q.z < 33) return undefined;
@@ -197,7 +225,8 @@ function below(f: Frame, k: number, role: string, key: string, one: (typeof FRIE
   // It takes his feet away at once, and he is down flat by the time he strikes the ground: as `trip`, tipped over, he crossed the yard standing, landed on his soles and fell over a second later.
   // He turns onto his back in the air, and stays on it. Tipped by hand he was drawn standing for the whole flight, stood in the yard, and lay down two seconds late.
   // What falls is the middle of him: standing it is a metre above his feet, lying it isn't.
-  if (age < 1.75) { const turned = clamp(age / 0.55), at = mix(from, to, air); at[1] += 4.43 * air * (1 - air) + 0.85 * (turned * turned * (3 - 2 * turned) - air) + 0.12 * air; f.actor(key, role, at, 'lie', face(to, from) + 0.5 * Math.sin(k * 3), { fall: 0.02 + 0.6 * Math.sin(air * 3.14), ground: air === 1 }); return at; }
+  // Keep her where she landed. A prone body cannot step out of the camera's way.
+  if (age < 1.75 || (one.id === 'forward' && f.age('breach/silence') < 1.3 + 0.35 * k)) { const turned = clamp(age / 0.55), at = mix(from, to, air); at[1] += 4.43 * air * (1 - air) + 0.85 * (turned * turned * (3 - 2 * turned) - air) + 0.12 * air; f.actor(key, role, at, 'lie', face(to, from) + 0.5 * Math.sin(k * 3), { fall: 0.02 + 0.6 * Math.sin(air * 3.14), ground: air === 1 }); return at; }
   // Thrown five metres nobody stands there a second later as if nothing had been.
   const up = f.age('breach/silence') - 1.3 - 0.35 * k, back = f.age('breach/meet') - 0.4 - 0.25 * k, x = f.s.players.length ? Math.min(...f.s.players.map((p) => p.position[0])) : to[0];
   const q = crowd.go(key, back < 0 ? { x: to[0], z: to[2] } : { x: Math.min(to[0], x - 3.4 - (k % 2) * 0.8), z: lands[2] ?? to[2] }, others), at: Vec3 = [q.x, floor(q.x) + 0.12, q.z], runs = back >= 0 && q.speed > 0.6;
@@ -235,12 +264,22 @@ function ours(f: Frame) {
   // The tower comes over: nobody carries on with his work under it.
   const leans = f.has('breach/turns') ? f.age('breach/turns') : -1, tower = towerWays[0].at(-1)!;
   for (const [k, role] of CLOTHES.entries()) {
-    // Afterwards each of them stays as long as somebody has him in his picture.
-    if (done) { const q = crowd.all.get('ours/' + k); if (!q) continue; if (!pictured(f, [q.x, 0, q.z])) { crowd.all.delete('ours/' + k); continue; } }
     const key = 'ours/' + k, lane = (k % 7) - 3, row = Math.floor(k / 7), job = up >= 0 && !done && !f.has('breach/look') ? works(k, leans > 1 ? f.t - (leans - 1) : f.t) : undefined;
     let x: number, z: number, yaw = -Math.PI / 2 + 0.2 * Math.sin(k * 3);
+    // Back the way they came. Clear the stair rails before turning
+    // north behind Derrick, regardless of which way anyone is looking.
+    if (done) {
+      const old = crowd.all.get(key);
+      if (!old) continue;
+      // Feed the gap in the wreckage from the middle of each row.
+      const order = row * 7 + [4, 2, 0, 1, 3, 5, 6][k % 7];
+      const t = f.elapsed - order * 0.33, stepOut = row === 1 && t < 0.65;
+      const align = old.x > -317.15 && Math.abs(old.z - 42.25) > 0.25;
+      x = t <= 0 ? old.x : align || stepOut ? -315.25 : CORNER.x - (k % 3) * 0.9;
+      z = t <= 0 || stepOut ? old.z : old.x > -321 ? 42.25 : old.x > -336.4 ? 42.9 + lane * 0.78 : CORNER.z + 0.9 * Math.floor(k / 3);
+    }
     // Once the tower lies there they stand up and look, like everybody.
-    if (up >= 0) [x, z] = job ? [job.at[0], job.at[2]] : [CREST.west - 1.2 - row * 1.1, 40.4 + (k % 7) * 0.85];
+    else if (up >= 0) [x, z] = job ? [job.at[0], job.at[2]] : [CREST.west - 1.2 - row * 1.1, 40.4 + (k % 7) * 0.85];
     else {
       // They stood in two lines like railings. In the crush each stands as far in as he dares, and leans in and gives way again in his own time.
       const deep = pressing ? 0.75 * ((k * 3) % 5) / 4 + 0.3 * Math.sin(f.t * (1.1 + 0.13 * (k % 4)) + k * 2.3) : 0;
@@ -280,8 +319,16 @@ function breach(f: Frame) {
   // At the end it lies at the foot of the wall, behind the logs, and shines through between them.
   if (out && at) {
     const down = (lies >= 0 && lies < 1.1) || f.has('wall/goes');
-    f.put('far/white', 'flash', f.at(at, 0.3, down ? 0.25 : 2.05), { size: 0.85 + 0.14 * Math.sin(f.t * 31), yaw: f.t * 3 });
-    f.light('far/whiteLight', f.at(at, 0.3, down ? 0.5 : 2.4), (f.has('wall/goes') ? 1500 : 3400) * flicker(f.t), 26, 0xe4eeff);
+    const a = f.s.soldiers;
+    let carrier = -1, last = -1;
+    if (!down) for (const [key, tick] of f.cues) if (key.startsWith('light/bearer/') && tick >= last) {
+      carrier = a.id.indexOf(Number(key.slice(13))); last = tick;
+    }
+    const held = carrier >= 0 && carrier < a.count;
+    const flame = held ? f.at([a.x[carrier], a.y[carrier], a.z[carrier]], 0.34, 1.87, -0.28, a.yaw[carrier]) : f.at(at, 0.3, down ? 0.25 : 2.05);
+    f.put('far/white', 'flash', flame, { size: 1.15 + 0.14 * Math.sin(f.t * 31), yaw: f.t * 3 });
+    f.put('far/wick', 'torchFire', flame, { size: down ? 0.27 : 0.52 });
+    f.light('far/whiteLight', f.at(flame, 0, 0.3), (f.has('wall/goes') ? 1500 : 3400) * flicker(f.t), 26, 0xe4eeff);
   }
   const blown = f.age('wall/blown'), begun = f.age('wall/goes') - TOLD;
   // About one stop less than a fire gives elsewhere: the paving is pale, and shields and faces in front of it kept no colour.
@@ -305,6 +352,16 @@ function breach(f: Frame) {
   // The breath between the two rushes. The tower flares up, and for three seconds one sees all those who are standing there.
   const flares = f.age('breach/breath');
   if (f.has('breach/breath') && flares < 5) f.light('far/flare', [-297, 3, 34], 2500 * clamp(flares / 0.3) * Math.exp(-Math.max(0, flares - 2.4) * 1.4) * flicker(f.t), 48, 0xff9a48);
+  // The powder fires last only seconds. The broken ends of the timbers
+  // smoulder into flame behind the leading files, clear of the handholds.
+  const catches = clamp((blown - 3) / 2), dies = f.has('breach/hand') ? clamp(f.age('breach/hand') / 3) : 0;
+  const heat = catches * (1 - dies);
+  if (heat > 0) {
+    const edge: Vec3 = [CREST.at[0] + 1.15, CREST.top, 38.5];
+    f.put('heap/embersN', 'blaze', edge, { size: heat * 1.65 });
+    f.put('heap/embersS', 'blaze', [edge[0], edge[1], 46.95], { size: heat * 1.4 });
+    blaze(f, 'splinters', edge, 480 * heat, 12);
+  }
   // What burns on at both ends of the heap and out in the field. It is the only warm light there is, and it comes from things one sees.
   for (const [i, [at, size]] of FIRES.entries()) if (blown > 0.4 + i * 0.3) f.put('heap/fire' + i, 'blaze', at, { size: size * clamp((blown - 0.4) / 2) + 0.2 });
 }
@@ -471,9 +528,23 @@ function stockade(f: Frame) {
     // From our wall one looks at the outside of their logs. With the light behind them there was a piece of fire in the sky, and nothing that carried it.
     blaze(f, 'signal', f.is('wall', 'breach') ? f.at(at, -9.4, 1.6) : at, open ? 200 : 1500, open ? 12 : 34);
   }
-  if (f.is('quad') && !open) {
+  // Beyond the breach the signal is still 150 metres off. Keep a
+  // lantern on the approach to the ammunition, then light the open
+  // side of the engine between the two camps.
+  // Leave the lamps in place when the fighting moves up the hill.
+  const crossing = f.is('quad') && !open;
+  // What the last of them has passed goes down behind him, or it calls him back.
+  const last = Math.min(...f.s.players.filter((p) => p.health > 0).map((p) => p.position[0])), still = (x: number) => crossing && last < x + 7;
+  // From the rubble of the breach none of these can be seen. Two on that
+  // line, one at its foot and one where the camps open.
+  f.lamp('quadFoot', [-291, -8.52, 37], true, still(-291) ? 420 : 80);
+  f.lamp('quadLine', [-268, -9.62, 30], true, still(-268) ? 520 : 80);
+  f.lamp('quadPowder', [-273.2, -9.79, 20.4], true, still(-273.2) ? 480 : 95);
+  f.lamp('quadCooks', [-244.1, -10.09, 18.3], true, still(-244.1) ? 650 : 120);
+  f.lamp('quadSmiths', [-176.7, -9.91, 11.7], true, still(-176.7) ? 900 : 140);
+  if (crossing) {
     for (const s of [-1, 1]) f.put('grip' + s, 'rope', f.at('engine', s * 1.2, 0.9, 1.4), { pitch: 1.2 });
-    f.light('engineLight', f.at('engine', 0.6, 2.4), 260 * flicker(f.t), 9, 0xffa050);
+    f.light('engineLight', f.at('engine', 0.6, 2.4, -1), (still(f.at('engine')[0]) ? 800 : 140) * flicker(f.t), 9, 0xffa050);
   }
 }
 
@@ -505,11 +576,25 @@ function house(f: Frame) {
   }
   for (const [i, at] of ([[-22.8, 1.9, -12], [-20.9, 6.8, -8.3], [-22.4, 6.8, 3], [-24.5, 12.6, -7.9], [-4, 12.8, -10.6], [-14, 12.8, -12]] as Vec3[]).entries()) f.light('up' + i, at, 1300, 9, i > 2 ? 0xdcecff : 0xffcf96);
 }
+function post(name: 'rope' | 'king'): Vec3 {
+  const [x, , z] = areas[name].center;
+  return [x, 23.22, z + 0.6];
+}
+
+// The hand line bends round the first knot and straightens towards the tail.
+// These are the three spans at hand height on the heldLine prop.
+function grip(at: Vec3, d: number): Vec3 {
+  const y = d < 1.7 ? 1 : d < 3 ? 1 - 0.02 * (d - 1.7) / 1.3 : 0.98 - 0.03 * (d - 3) / 1.3;
+  const z = d < 1.7 ? -0.21 - 0.15 * (d - 0.6) / 1.1 : -0.36 + 0.17 * (d - 1.7) / 1.3;
+  return [at[0] - d, at[1] + y, at[2] + z];
+}
+
 function king(f: Frame, saved: FirstDay['homecoming']) {
   house(f);
   const progress = f.s.objective?.progress ?? 0, i = boss(f.s, 'king'), a = f.s.soldiers, alive = i >= 0 && !f.has('king/dead');
-  for (const s of [-1, 1]) for (let j = 0; j < 6; j++) f.put(`deck${s}${j}`, 'ridgeDeck', f.at('walk', s * (2.3 + j * 2), 6.125, 0, 0.133), { yaw: 0.133 });
-  for (const m of ['rope', 'king'] as const) f.put('post/' + m, 'linePost', f.at(areas[m].center, 0, -0.15, 0.6));
+  f.put('deck', 'ridgeDeck', f.at('walk', 0, 6.125), { yaw: 0.133 });
+  f.put('roofSeat', 'slatBench', ROOF_SEAT.origin, { yaw: ROOF_SEAT.yaw });
+  for (const m of ['rope', 'king'] as const) f.put('post/' + m, 'linePost', post(m));
   if (alive) {
     const at: Vec3 = [a.x[i], a.y[i], a.z[i]];
     f.light('kingRim', f.at(at, 0.9, 1.8, 0.8), 900, 4, 0xbfe2ff);
@@ -520,19 +605,44 @@ function king(f: Frame, saved: FirstDay['homecoming']) {
     if (k === 0) for (const s of [-1, 1]) f.put('king/glove' + s, 'glove', f.at(at, 0.1 * s, 0.02, 0.05 * s), { yaw: 0.7 * s, ground: true });
     else f.put('king/laid' + k, k === 1 ? 'helmet' : 'laid', at, { yaw: 0.6 + k, ground: true });
   });
+  // They wait in line on the boards while the players climb to the roof.
+  procession(f);
   if (!f.has('rope/out')) return;
   f.light('ropeGlow', f.at(areas.rope.center, 0, 1.3, 0.6), 160, 3.4, 0xffca79);
-  f.put('hold', 'heldLine', f.at(areas.rope.center, 0, 0.006 * Math.sin(f.t * 9) - 0.1, 0.6));
-  f.put('skyLine', 'line', f.at('king', 0, 1.15, 0.6), { yaw: 0.132 });
-  // Those he has set free stand beside it, in two files, and take hold behind him one after the other. Where hardly anybody was freed, his men fill up.
-  const theirs = FRIENDS.filter((one) => here(one, saved.freed)), pulls = progress > 0 && progress < 1, yaws = face(f.at(areas.rope.center), f.at('crack'));
+  const base = post('rope'), held = f.at(base, 0, 0.006 * Math.sin(f.t * 9));
+  f.put('hold', 'heldLine', held);
+  const pin = post('king');
+  // Once the opening shuts, its end of the line loses support. Leave
+  // the other ending taut: holding on deliberately keeps a thread open.
+  const loose = Math.max(0, f.age('sky/closes'));
+  const tip = Math.max(CROSSING[1][1] + 0.055 - (pin[1] + 1.07), 4.5 - 4.905 * loose * loose);
+  for (const [key, a, b] of [['shortLine', base, pin], ['skyLine', pin, areas.crack.center]] as const) {
+    const dx = b[0] - a[0], dz = b[2] - a[2], rise = key === 'skyLine' ? tip : 0;
+    f.put(key, 'line', f.at(a, 0, 1.07), { yaw: Math.atan2(-dz, dx), roll: Math.atan2(rise, Math.hypot(dx, dz)), size: Math.hypot(dx, dz, rise) / 23 });
+  }
+  // When nobody takes the rope, the crew work it themselves. The personal
+  // replies still belong to the player who actually holds on.
+  const theirs = FRIENDS.filter((one) => here(one, saved.freed));
+  const alone = f.has('bench') || !f.has('sky/arrows-rise');
+  const released = f.has('sky/closes') || f.has('sky/thread');
   for (let k = 0; k < Math.max(3, theirs.length); k++) {
-    const one = theirs[k], took = one ? f.age('rope/with/' + one.id) : pulls ? 9 : -1, t = took < 0 ? 0 : clamp(took / 0.7), side = k % 2 ? 1 : -1, back = -1.5 - k * 0.38;
-    f.actor(one ? 'friend/' + one.id : 'hand' + k, one?.role ?? (k === 1 ? 'neighbour' : 'prisoner'), f.at(areas.rope.center, back, 0.02, 0.45 - (back + 1.5) * 0.134 + side * (0.62 - 0.3 * t)), t === 1 && pulls ? 'pull' : 'wait', yaws, { ground: true });
+    const one = theirs[k], side = k % 2 ? 1 : -1, d = 1.03 + k * 0.425;
+    const age = one ? f.age('rope/with/' + one.id) : -1;
+    const take = age >= 0 ? age : alone || !one ? progress * 26 - k * 0.27 : f.age('sky/litter') - k * 0.26;
+    const reach = clamp(take / 0.7), pulling = reach === 1 && !released;
+    const hands = grip(held, d), at: Vec3 = [hands[0] - 0.23, base[1], hands[2] + side * (0.64 - 0.24 * reach)];
+    f.actor(one ? 'friend/' + one.id : 'hand' + k, one?.role ?? (k === 1 ? 'neighbour' : 'prisoner'), at,
+      pulling ? 'pull' : 'wait', face(at, hands), {
+        nerve: 'still',
+        ...(pulling && { leftHand: grip(held, d + 0.105 * side), rightHand: grip(held, d - 0.105 * side) }),
+      });
   }
   if (f.recent('sky/arrows-rise', 4)) for (let j = 0; j < 12; j++) f.put('shaft' + j, 'arrow', f.at('king', j * 1.3 - 5, 12 * clamp((f.age('sky/arrows-rise') - 0.16 * j) / 2), 1.6 * Math.cos(j)), { roll: 0.15 * Math.sin(j) });
-  const from = f.at(areas.rope.center, 1.2), to = f.at('crack'), yaw = face(from, to), t = clamp(f.age('sky/litter') / 5);
-  if (f.has('sky/litter') && t < 1) {
+}
+
+function procession(f: Frame) {
+  const [from, to] = CROSSING, yaw = face(from, to), t = clamp(f.age('sky/litter') / 5);
+  if (t < 1) {
     const at = mix(from, to, t);
     // The pad is at +0.75 along the bed. The patient's origin is at his
     // feet, so pitch him back along the poles, with his face to the sky.
@@ -592,6 +702,15 @@ export const firstDay: Score = (f) => {
   if (f.is('wall', 'breach', 'quad')) {
     friends(f, saved);
     reaches(f);
+    // Keep the simulation key for the handholds, but draw the person who
+    // will take up arms in exactly this spot once the last player is up.
+    if (f.is('breach') && f.s.people?.length) helpers(saved.freed).forEach((one, i) => {
+      const hand = f.notes.find(n => n.key === 'person:breach/' + i), key = 'friend/' + one.id;
+      if (hand && !f.notes.some(n => n.key === key)) {
+        hand.actorKey = key;
+        hand.role = one.role;
+      }
+    });
     ours(f);
     breach(f);
     towers(f);
@@ -604,6 +723,10 @@ export const firstDay: Score = (f) => {
     if (f.has('friends/1')) friends(f, saved);
   }
   if (f.is('hill', 'king') || (f.is('class') && !f.has('class/fluorescents'))) sky(f);
+  if (f.is('king', 'class', 'complete')) {
+    f.put('landing/ward', 'wardLanding', LANDINGS[0].origin, { yaw: SHAFT_YAW });
+    f.put('landing/attic', 'atticLanding', LANDINGS[1].origin, { yaw: SHAFT_YAW });
+  }
   if (f.is('king')) king(f, saved);
   if (f.is('class', 'complete')) {
     swords(f);

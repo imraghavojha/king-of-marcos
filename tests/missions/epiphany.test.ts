@@ -280,6 +280,7 @@ test('the duel: the key is on his belt, not at the first grab, then for whoever 
   assert.ok(said(open, 'court/door'), 'the door did not open');
   const over = open.concat(run(g, 8, { at: SILL }));
   assert.ok(act(g) === 'names' && said(over, 'captain/yields') && g.s.army.hp[i] > 0);
+  assert.ok(said(over, 'pilgrims/paroled'), 'the campaign does not hear of it');
   assert.ok(!said(run(g, 6, { at: [v.x[i] + 1.5, v.y[i], v.z[i]], mortal: true }), 'captain/swing'));
   // Nobody takes it: he swings until he has to lean on something, and the third time he stays down.
   const h = toDuel(), all = run(h, 60, { at: [-179.9, -25.34, 719], until: (e) => said(e, 'captain/yields') });

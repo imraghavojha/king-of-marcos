@@ -2,6 +2,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { ANIMS, UNITS } from '../../../src/shared/constants.ts';
 import { launch } from '../../../src/sim/combat.ts';
+import { callShot } from '../../../src/sim/second.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { keep } from './lake.ts';
 
@@ -53,7 +54,9 @@ export function shoots(c: C, i: number) {
     m[aims] = c.tick;
     // In turn, whoever of them it is: with four of them nobody is the one they always shoot at.
     m['bolts/n'] = (m['bolts/n'] ?? 0) + 1;
-    m['bolts/whom/' + id] = all[m['bolts/n'] % all.length].id;
+    const whom = all[m['bolts/n'] % all.length];
+    m['bolts/whom/' + id] = whom.id;
+    callShot(g, i, whom, Math.round(AIMS * 30));
   }
   const p = g.s.players.find((o) => o.id === m['bolts/whom/' + id]), t = since(c, aims) / AIMS;
   if (!p || !near(p, at)) { delete m[aims]; m[ready] = c.tick + 20; return true; }

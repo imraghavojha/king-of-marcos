@@ -175,10 +175,12 @@ test('they do not care about a war that is not about them', () => {
 });
 test('the war around them stops while they stand there, and goes on afterwards', () => {
   const g = stands(), at: Vec3 = [-566, 13.8, -50];
-  g.runtime.act({ spawn: { unit: 'manAtArms', at, group: 'enemy', count: 2 } });
+  // The two fighting here are already on the loop. Reinforcements would
+  // start outside the 70 m in which the line quiets the fighting.
+  g.runtime.act({ spawn: { unit: 'manAtArms', at, group: 'enemy', count: 2, stays: true } });
   const enemy = () => [...Array(g.s.army.view.count).keys()].filter((i) => g.s.army.hp[i] > 0 && name(g, i) === 'enemy');
   assert.ok(enemy().length === 2 && enemy().every((i) => !g.s.army.view.pose[i]));
-  // If somebody can see the place they begin behind the next corner.
+  assert.ok(enemy().every((i) => flat(where(g, i), STAND) < 70));
   const began = new Map(enemy().map((i) => [g.s.army.view.id[i], where(g, i)]));
   run(g, 1, { at: LOOP });
   assert.ok(enemy().every((i) => g.s.army.view.pose[i]), 'they fight on');

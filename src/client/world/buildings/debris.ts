@@ -159,7 +159,12 @@ export class Debris {
       g.setAttribute('look', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4));
       g.setAttribute('size', new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3));
       mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = tier !== 'low' && name !== 'shard' && name !== 'brick' && name !== 'crumb'; mesh.receiveShadow = true;
-      if (mesh.castShadow) indexShadow(mesh);
+      if (mesh.castShadow) {
+        const small = name === 'rough' && variant >= SMALL_ROUGH;
+        const body = small || name === 'board' || name === 'courses'
+          ? g : shape(name, variant, true).scale(0.995, 0.995, 0.995);
+        indexShadow(mesh, body, small);
+      }
       if (name !== 'rough' && name !== 'slab' && name !== 'block' && name !== 'brick' && name !== 'crumb') indexFaces(g);
       // The version is advanced once per moving shape below.
       scene.add(mesh);
@@ -428,6 +433,13 @@ export class Debris {
           const spot = this.spot(a[at], a[at + 2], low - a[at + 4] * step + 0.06, this.slabsOf[k][i], this.left.size ? this.left.get(k * 65536 + i) : undefined), floor = spot.ground + spot.pile;
           a[at + 16] = spot.ground;
           if (low >= floor) { this.write(k, i); continue; }
+          // A ledge under the centre of a cell can miss a small chip near its edge.
+          // Check the chip's own position before it starts tipping in midair.
+          if (this.bed && this.probes > 0 && !spot.pile && Math.max(a[at + 13], a[at + 14], a[at + 15]) < CELL) {
+            this.probes--;
+            const under = this.floorAt([a[at], floor + 0.3, a[at + 2]], this.slabsOf[k][i]);
+            if (under < floor - 0.2) { this.write(k, i); continue; }
+          }
           const speed = -a[at + 4], kg = a[at + 13] * a[at + 14] * a[at + 15] * DENSITY[MESHES[k].name];
           a[at + 1] = Math.max(a[at + 1], floor + tall);
           if (speed > 2.5 && kg > 6 && this.loud.length < 64) this.loud.push({ k: MESHES[k].name, at: [a[at], floor, a[at + 2]], kg, speed });
@@ -584,10 +596,28 @@ export class Debris {
   /** The places a piece covers, as `heap` counts them. */
   private under(a: Float32Array, at: number, slabs: readonly Slab[], each: (s: Spot) => void) {
     const x = a[at + 6], y = a[at + 7], z = a[at + 8], w = a[at + 9], y0 = a[at + 1] + 0.1;
-    // Two of its sides lie flat enough to count: the third is the one it stands thin on.
-    const ax = [[1 - 2 * (y * y + z * z), 2 * (x * z - y * w)], [2 * (x * y - z * w), 2 * (y * z + x * w)], [2 * (x * z + y * w), 1 - 2 * (x * x + y * y)]].map(([p, q], i) => [p * a[at + 13 + i], q * a[at + 13 + i]]).sort((p, q) => Math.hypot(q[0], q[1]) - Math.hypot(p[0], p[1]));
-    const nu = Math.max(1, Math.ceil(Math.hypot(ax[0][0], ax[0][1]) / CELL)), nv = Math.max(1, Math.ceil(Math.hypot(ax[1][0], ax[1][1]) / CELL));
-    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const s = i / nu - 0.5, t = j / nv - 0.5; each(this.spot(a[at] + ax[0][0] * s + ax[1][0] * t, a[at + 2] + ax[0][1] * s + ax[1][1] * t, y0, slabs)); }
+    // Use the two longest projected axes. Strict comparisons retain
+    // the original axis order on ties, including which cell is seen first.
+    const a0 = a[at + 13], a1 = a[at + 14], a2 = a[at + 15];
+    let ux = (1 - 2 * (y * y + z * z)) * a0, uz = 2 * (x * z - y * w) * a0;
+    let vx = 2 * (x * y - z * w) * a1, vz = 2 * (y * z + x * w) * a1;
+    const tx = 2 * (x * z + y * w) * a2, tz = (1 - 2 * (x * x + y * y)) * a2;
+    let u = Math.hypot(ux, uz), v = Math.hypot(vx, vz);
+    const third = Math.hypot(tx, tz);
+    if (v > u) {
+      [ux, vx] = [vx, ux]; [uz, vz] = [vz, uz]; [u, v] = [v, u];
+    }
+    if (third > u) {
+      vx = ux; vz = uz; v = u;
+      ux = tx; uz = tz; u = third;
+    } else if (third > v) {
+      vx = tx; vz = tz; v = third;
+    }
+    const nu = Math.max(1, Math.ceil(u / CELL)), nv = Math.max(1, Math.ceil(v / CELL));
+    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
+      const s = i / nu - 0.5, t = j / nv - 0.5;
+      each(this.spot(a[at] + ux * s + vx * t, a[at + 2] + uz * s + vz * t, y0, slabs));
+    }
   }
 
   /** Whether something still lies under a resting piece. When many fall, old ones are used again elsewhere, and what lay on them would stay in the air. */
@@ -790,9 +820,9 @@ export class Debris {
   private adopt(bed: Bed, piece: number) {
     const beside: number[] = [], touches = (a: Float32Array, at: number) => {
       const long = Math.max(a[at + 13], a[at + 14], a[at + 15]), y = a[at + 1];
-      return long > 0.13 && [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([x, z]) => { const f = bed.face(piece, [a[at] + (x * long) / 2, y + 0.5, a[at + 2] + (z * long) / 2]); return !!f && f.top > y - long - 0.5; });
+      return long > 0.13 && [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([x, z]) => { const f = bed.face(piece, [a[at] + (x * long) / 2, y + 0.5, a[at + 2] + (z * long) / 2], y - long - 0.5); return !!f && f.top > y - long - 0.5; });
     };
-    const [x0, z0, x1, z1] = bed.bounds(piece), on = (x: number, y: number, z: number) => { const f = bed.face(piece, [x, y + 0.35, z]); return f && Math.abs(f.top - y) < 0.35 ? f : null; };
+    const [x0, z0, x1, z1] = bed.bounds(piece), on = (x: number, y: number, z: number) => { const f = bed.face(piece, [x, y + 0.35, z], y - 0.35); return f && Math.abs(f.top - y) < 0.35 ? f : null; };
     for (let k = 0; k < MESHES.length; k++) for (let i = 0, a = this.state[k], n = this.used[k]; i < n; i++) {
       const at = i * STRIDE, id = k * 65536 + i;
       if (a[at] < x0 || a[at] > x1 || a[at + 2] < z0 || a[at + 2] > z1 || this.rides.has(id) || (this.live[k].has(i) && !(a[at + 19] > 0))) continue;
@@ -844,7 +874,11 @@ export class Debris {
         while (i >= this.used[k]) i -= this.used[k++];
       }
       if (this.live[k].has(i) || this.rides.has(k * 65536 + i)) continue;
-      const a = this.state[k], at = i * STRIDE, floor = this.floorAt([a[at], a[at + 1] + 0.3, a[at + 2]], this.slabsOf[k][i]);
+      const a = this.state[k], at = i * STRIDE;
+      // A vanished crumb has no footprint. At a step the cell centre and
+      // the crumb can disagree about the floor and restart every sweep.
+      if (a[at + 13] === 0 && a[at + 14] === 0 && a[at + 15] === 0) continue;
+      const floor = this.floorAt([a[at], a[at + 1] + 0.3, a[at + 2]], this.slabsOf[k][i]);
       const stands = floor > a[at + 16] - 0.2 || !Number.isFinite(floor);
       if (stands && this.held(k, i)) continue;
       // Let go once already and it came to lie where it had been: it has found its place. Else it would fall a finger's breadth for ever.

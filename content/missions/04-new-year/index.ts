@@ -7,7 +7,7 @@ import { first, whereabouts } from './champion.ts';
 import { PLACE } from './siege.ts';
 import { SHOULDERS } from './runners.ts';
 import { course, heed, LADDER, big } from './moment.ts';
-import { areas, bowl, doors, east, local, outside, south, start, west, yaw } from './places.ts';
+import { areas, bowl, doors, east, local, outside, south, start, tunnels, west, yaw } from './places.ts';
 import { lines, voices } from './lines.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
 import { camped, roadAct, roadAreas, roadProps, roadSetup } from './road.ts';
@@ -45,14 +45,19 @@ function way(ctx: MissionContext): Vec3 {
   const light = areas.light.center;
   if (!p) return light;
   const [x, y, z] = local(p.position);
-  if (y > 3 || x < 51 || outside(p.position)) return light;
+  if (y > 3 || x < 42.5 || outside(p.position)) return light;
+  // Between the two walls of the tunnel, which end at x 58: along it. Beside it, in the wedge under the seats, back and round that end.
+  if (z > 44.4 && z < 47.6) return x > 58.6 ? bowl(57, 46, 0.8) : x > 43.5 ? bowl(42, 46, 0.2) : light;
+  if (z > 47.6 && x < 62) return bowl(59.4, x > 58 ? 46 : 48.2, 0.9);
+  if (x < 51) return bowl(z > 42 ? 58.9 : 53.6, z > 42 ? 43.4 : 41, 0.8);
   // Out by the back door of a cell one stands behind the cells. From there round their north end: straight on is a wall, and the marker once jumped to and fro there.
   if (x > 69.6) return z < 38 ? bowl(70.7, 39.5, 0.2) : bowl(66, 41.5, 0.2);
   if (x > 60 && z > 38) return bowl(57.8, 41.5, 0.2);
   // While it is shut it is the door itself: somebody who shakes it three times is let out sooner.
   // The walls are at z 9 and 19. Beside the lockers one can stand right against the first.
   if (x > 61 && z > 9 && z < 19) return bowl(ctx.counters.gate === undefined ? 62 : 59.2, 13.1, 0.3);
-  return z < 42 ? bowl(57.4, 45.6, 0.2) : light;
+  if (z < 42) return bowl(56.8, 43.2, 0.7);
+  return x > 58.4 ? bowl(59.3, 45.6, 0.9) : bowl(59.1, 43.5, 0.8);
 }
 const exits = ['southOut', 'eastOut', 'westOut'] as const;
 /** The nearest way out for whoever is furthest from one. */
@@ -121,7 +126,7 @@ const acts: Act[] = [
   {
     // The big moment. One way, and it is up. See moment.ts.
     id: 'The tower',
-    goal: 'Up',
+    goal: 'Climb the tower',
     // Its own top, and outside, so that somebody out there is not taken for having left already. Not the bowl: the engine
     // moves on to the furthest act whose ground somebody enters, and this one has to be begun.
     region: ['towerTop', ...AROUND],
@@ -133,7 +138,7 @@ const acts: Act[] = [
   },
   {
     id: 'Out',
-    goal: 'Get them out',
+    goal: 'Lead prisoners outside',
     region: AROUND,
     beacon: nearestExit,
     // Riders without orders. They hunt, but there are more people running than there are of them.
@@ -152,6 +157,8 @@ const acts: Act[] = [
 
 export default {
   id: '04-new-year', voices, heavyHorses: true,
+  // Horses keep out of walls and columns with head and croup, and never squeeze through. See horse.ts.
+  firmHorses: true,
   day: 2,
   contingent: 'household',
   start,
@@ -162,7 +169,7 @@ export default {
   // Prisoners have no telephone, and nobody they could ring knows where they are.
   phone: false,
   areas: { ...areas, ...roadAreas },
-  structures: [...doors, camp],
+  structures: [...doors, tunnels, camp],
   course,
   ladders,
   // The jousting set is a clean one. The camp in camp.ts takes its place.

@@ -489,7 +489,7 @@ export default {
     },
     {
       id: 'armed',
-      goal: 'Cables from the clubhouse',
+      goal: 'Get the clubhouse cables',
       region: ['complex'],
       // There and back, across everything they have just run through.
       beacon: (c) => {
@@ -672,7 +672,7 @@ export default {
     },
     {
       id: 'drive',
-      goal: 'The overpass',
+      goal: 'Reach the overpass',
       region: away,
       beacon: onward,
       arrive: [

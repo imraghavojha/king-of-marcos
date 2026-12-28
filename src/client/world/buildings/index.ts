@@ -1,3 +1,5 @@
+import { skyFacing } from './sky-facing.ts';
+import { detailRange } from './detail-range.ts';
 import * as THREE from 'three/webgpu';
 import type { CityIndex } from '../../../shared/city.ts';
 import { TICK_RATE } from '../../../shared/constants.ts';
@@ -98,7 +100,11 @@ class Buildings implements ClientModule, CityHost {
         if ('error' in data) console.error('City worker:', data.error);
         entry?.done('error' in data ? null : data);
       };
-      worker.onerror = (e) => console.error('City worker failed:', e.message);
+      worker.onerror = (e) => {
+        console.error('City worker failed:', e.message);
+        // Nobody answers these any more. Whoever waits for them would wait for ever, and the street would stay a rough drawing.
+        for (const [ask, entry] of this.waiting) if (entry.worker === i) { this.waiting.delete(ask); this.workers[i].busy--; entry.done(null); }
+      };
       this.workers.push({ worker, busy: 0, loaded: new Set() });
     }
     const course = ctx.level?.world.course;
@@ -116,7 +122,7 @@ class Buildings implements ClientModule, CityHost {
         const spot: Spot = { holes: [], piece: null, asked: false, around: null, broken: new Set(), stale: false, fade: 0 };
         this.spots.set(id, spot);
         // Let the normal loading parade see the actual meshes, including their shadow passes.
-        await this.loadNear(id, spot, null);
+        await this.late(this.loadNear(id, spot, null), spot);
       }
     }
   }
@@ -175,25 +181,33 @@ class Buildings implements ClientModule, CityHost {
   private async skyline() {
     const blocks = new Map<string, Tile[]>();
     for (const t of this.tiles.values()) { const key = skyBlock(t.name), list = blocks.get(key); if (list) list.push(t); else blocks.set(key, [t]); }
-    const eye = this.ctx.level ? new THREE.Vector3(...this.ctx.level.mission.start) : this.ctx.camera.position, order = [...blocks.values()].map((list) => ({ list, d: Math.min(...list.map((t) => gap(t.min, t.max, eye))) })).sort((a, b) => a.d - b.d);
+    const eye = this.ctx.level ? new THREE.Vector3(...this.ctx.level.mission.start) : this.ctx.camera.position, order: { list: Tile[]; d: number; tries?: number }[] = [...blocks.values()].map((list) => ({ list, d: Math.min(...list.map((t) => gap(t.min, t.max, eye))) })).sort((a, b) => a.d - b.d);
     // The far edge of town may still be arriving when a mission starts.
     this.skylineLeft = order.filter((b) => b.d < 900).length;
     const next = async (): Promise<void> => {
       const block = order.shift();
       if (!block) return;
+      try { await one(block); } catch (error) {
+        console.error('A part of the skyline did not come:', error);
+        // Three times, a little later each. The start of the mission does not wait for it.
+        if (!block.tries && block.d < 900) this.skylineLeft--;
+        if ((block.tries = (block.tries ?? 0) + 1) < 3) { await new Promise((r) => setTimeout(r, 4000)); order.push(block); }
+      }
+      return next();
+    };
+    const one = async (block: (typeof order)[number]): Promise<void> => {
       if (block.d >= 900 && this.ctx.assets.afterStart) await this.ctx.assets.afterStart;
       const { list } = block, origin: Vec3 = [list[0].min[0], 0, list[0].min[2]].map(Math.round) as Vec3;
       const path = skyPath(skyBlock(list[0].name));
       if (this.ctx.assets.has?.(path)) {
         this.addSkyline(this.show(await readSky(await this.ctx.assets.buffer(path)), true), list);
-        if (block.d < 900) this.skylineLeft--;
-        return next();
+        if (block.d < 900 && !block.tries) this.skylineLeft--;
+        return;
       }
       const [tiles, heroes] = await Promise.all([Promise.all(list.map(async (t): Promise<[string, ArrayBuffer]> => [t.name, await this.ctx.assets.buffer(tilePath(t.name))])), this.heroFiles(list.flatMap((t) => t.ids))]);
       const made = await this.build({ kind: 'far', tiles, heroes, origin });
       if (made) this.addSkyline(this.show(made, true), list);
-      if (block.d < 900) this.skylineLeft--;
-      return next();
+      if (block.d < 900 && !block.tries) this.skylineLeft--;
     };
     await Promise.all([next(), next()]);
   }
@@ -207,7 +221,15 @@ class Buildings implements ClientModule, CityHost {
   private mesh(data: Sent, origin: Vec3, lane: Lane): ArenaPiece | null {
     for (const [v, text] of data.signs) { const row = this.materials.signs.take(text); for (let i = 0; i < 4; i++) data.info[(v + i) * 4 + 3] = row; }
     const { position, normal, uv, tint, info, slots, index } = data;
-    const piece = this.arena.add(lane, { position, normal, uv, tint, info, slot: slots, index }, { x: origin[0], y: origin[1], z: origin[2] });
+    // Only the skyline is immutable. Near and middle panel indices must
+    // remain addressable when a wall comes down.
+    const facing = (lane === this.lanes.skyFading || lane === this.lanes.skyGlassFading) && lane.options.material.side === THREE.FrontSide
+      ? skyFacing(this.ctx.camera, origin, position, index) : undefined;
+    const piece = this.arena.add(lane, { position, normal, uv, tint, info, slot: slots, index }, { x: origin[0], y: origin[1], z: origin[2] }, true);
+    if (piece) {
+      const trim = detailRange(this.ctx.camera, this.materials.states.data, slots, index);
+      piece.trim = facing ? facing(trim) : trim;
+    }
     if (piece && lane.options.casts) this.changed.union(this.arena.bounds(piece));
     return piece;
   }
@@ -225,6 +247,10 @@ class Buildings implements ClientModule, CityHost {
     for (const m of [piece.solid, piece.glass, piece.inside]) this.arena.remove(m);
   }
 
+  /** A file that does not come, or a worker that cannot build it, is asked again after a while: neither at once in every picture nor never. */
+  private late(job: Promise<void>, who: { asked: boolean }) {
+    return job.catch((error) => { console.error('A part of town did not come, it is asked again:', error); setTimeout(() => { who.asked = false; }, 5000); });
+  }
   // A group of worker replies can otherwise install three tiles in one frame.
   private readonly midReady: (() => void)[] = [];
   private async loadMid(t: Tile) {
@@ -236,7 +262,7 @@ class Buildings implements ClientModule, CityHost {
       if (render.playing) await new Promise<void>(resolve => this.midReady.push(resolve));
       this.drop(t.piece); t.piece = this.show(made);
       for (const id of t.ids) this.blankFar(t, id, this.gone(id));
-    }
+    } else throw new Error(`Tile ${t.name} was not built`);
     t.asked = false;
   }
   private async loadNear(id: number, spot: Spot, around: Vec3 | null) {
@@ -245,7 +271,8 @@ class Buildings implements ClientModule, CityHost {
     const rooms = id === this.craneHouse ? [] : around || spot.holes.length ? [...(around ? [{ at: around, radius: 20 }] : []), ...spot.holes.map((at) => ({ at, radius: 8 }))] : null;
     const body = { kind: 'near', low: this.ctx.tier === 'low', tile, data: null, precut: this.bed && !this.cut.has(id) ? this.ctx.tier : undefined, heroes: await this.heroFiles([id], this.lane(tile), !!rooms), id, around: rooms, broken: this.gone(id), army: this.army.get(id) } satisfies Ask;
     const made = await this.build(body, this.lane(tile)) ?? await this.build({ ...body, heroes: await this.heroFiles([id], this.lane(tile)), data: await this.ctx.assets.buffer(tilePath(tile)) }, this.lane(tile));
-    if (made?.cuts?.length && this.ctx.level) {
+    if (!made) throw new Error(`Building ${id} was not built`);
+    if (made.cuts?.length && this.ctx.level) {
       const world = this.ctx.level.world, base = world.panelBase(id);
       if (base !== undefined) for (const cut of made.cuts) {
         const wall = new StoneWall(id, cut, world.boxes[base + cut.panel].panel, this.materials.solid);
@@ -255,7 +282,7 @@ class Buildings implements ClientModule, CityHost {
       }
       this.cut.add(id);
     }
-    if (made && this.spots.get(id) === spot) { this.drop(spot.piece); spot.piece = this.show(made); this.blank(spot, this.gone(id)); }
+    if (this.spots.get(id) === spot) { this.drop(spot.piece); spot.piece = this.show(made); this.blank(spot, this.gone(id)); }
     spot.asked = false;
   }
 
@@ -290,7 +317,7 @@ class Buildings implements ClientModule, CityHost {
     for (const t of this.nearby) {
       const d = gap(t.min, t.max, eye), use = d < mid;
       if (t.stale > 0) t.stale += dt;
-      if (use && this.midReady.length < 3 && !t.asked && (!t.piece || t.stale > 1.5)) wanted.push({ d: d + 20, run: () => void this.loadMid(t) });
+      if (use && this.midReady.length < 3 && !t.asked && (!t.piece || t.stale > 1.5)) wanted.push({ d: d + 20, run: () => void this.late(this.loadMid(t), t) });
       const goal = use && t.piece ? 1 : 0;
       if (t.fade !== goal) {
         t.fade = goal > t.fade ? Math.min(1, t.fade + dt / FADE) : Math.max(0, t.fade - dt / FADE);
@@ -304,11 +331,12 @@ class Buildings implements ClientModule, CityHost {
         if (e < near) {
           if (!spot) this.spots.set(id, (spot = { holes: [], piece: null, asked: false, around: null, broken: new Set(), stale: false, fade: 0 }));
           const inside = e < INSIDE ? roomSpot(eye) : null;
-          // A landmark supplies its entire interior in one mesh. After a breach
-          // the rooms stay loaded, even as the camera crosses the room grid.
-          if (b.hero && spot.piece?.rooms && (id === this.craneHouse || spot.holes.length)) spot.around = inside;
+          // A landmark supplies its entire interior in one mesh. Update the
+          // ready position without uploading it again at each grid crossing.
+          // Keep the exit margin unless the interior must stay after a breach.
+          if (b.hero && spot.piece?.rooms && (inside || id === this.craneHouse || spot.holes.length)) spot.around = inside;
           const moved = inside ? !spot.around || inside.some((v, i) => v !== spot!.around![i]) : spot.around !== null && e > INSIDE * 2;
-          if (!spot.asked && (!spot.piece || spot.stale || moved)) { const s = spot; wanted.push({ d: spot.stale ? -1 : e, run: () => void this.loadNear(id, s, inside) }); }
+          if (!spot.asked && (!spot.piece || spot.stale || moved)) { const s = spot; wanted.push({ d: spot.stale ? -1 : e, run: () => void this.late(this.loadNear(id, s, inside), s) }); }
           if (spot.piece && spot.fade < 1) { spot.fade = Math.min(1, spot.fade + dt / FADE); states.set(id, 0, spot.fade); }
         } else if (spot && e > near + 8) this.leave(id, dt);
       }
@@ -319,7 +347,9 @@ class Buildings implements ClientModule, CityHost {
     if (this.bed) for (const wall of this.falling) {
       if (!wall.update(this.bed.clock, ctx, (at, drift) => this.debris.stoneDust(at, drift))) this.falling.delete(wall);
     }
-    this.debris.update(dt);
+    // The moving pieces stay put throughout this picture's rubble probes.
+    if (this.bed && this.debris.moving) this.bed.course.sampleTops(() => this.debris.update(dt));
+    else this.debris.update(dt);
     this.swapMaterials(); this.arena.update();
     if (!this.changed.isEmpty()) { render.staticChanged(this.changed.clone()); this.changed.makeEmpty(); }
   }
@@ -347,8 +377,16 @@ class Buildings implements ClientModule, CityHost {
 
   /** Panels that must not be drawn: broken ones and those of hidden sets. */
   private gone(id: number): number[] { return [...new Set([...(this.spots.get(id)?.broken ?? []), ...(this.hidden.get(id) ?? []), ...(this.lent.get(id) ?? [])])]; }
-  /** Rebuilds a building's meshes soon: near at once, the middle level once things calm down. */
-  private touch(id: number) { const spot = this.spots.get(id), t = this.tiles.get(this.index.buildings[id].tile); if (spot) spot.stale = true; if (t) t.stale ||= 0.001; const b = this.index.buildings[id]; this.changed.union(new THREE.Box3(new THREE.Vector3(...b.min), new THREE.Vector3(...b.max))); }
+  /** A landmark's middle mesh consists only of the indexed panels.
+   * Blanking their ranges already removes them. Restoring a panel or
+   * changing a generated facade still requires rebuilding the tile. */
+  private touch(id: number, removed = false) {
+    const b = this.index.buildings[id], spot = this.spots.get(id), tile = this.tiles.get(b.tile);
+    const blanked = removed && b.hero;
+    if (spot && (!blanked || !spot.piece?.rooms || spot.asked)) spot.stale = true;
+    if (tile && !blanked) tile.stale ||= 0.001;
+    this.changed.union(new THREE.Box3(new THREE.Vector3(...b.min), new THREE.Vector3(...b.max)));
+  }
 
   set(slug: string, set: string, shown: boolean) {
     const id = heroId(this.index, slug), panels = setPanels(this.index, slug, set), hidden = this.hidden.get(id) ?? new Set<number>();
@@ -394,7 +432,7 @@ class Buildings implements ClientModule, CityHost {
     if (spot && !away && !spot.broken.size) spot.holes.length = 0;
     if (spot && away && world && base !== undefined) for (const p of panels) { const c = world.boxes[base + p].panel.center; if (spot.holes.length < 8 && !spot.holes.some((h) => Math.hypot(h[0] - c[0], h[1] - c[1], h[2] - c[2]) < 6)) spot.holes.push([...c]); }
     if (away) { if (spot) this.blank(spot, panels); this.blankFar(this.tiles.get(this.index.buildings[id].tile), id, panels); }
-    this.touch(id);
+    this.touch(id, away);
   }
   rubble(specs: PanelSpec[], seed: number, push: Vec3, dusty = true) { this.debris.spawn(specs, seed, push, null, dusty, true); }
   light(building: string | number, share: number) { this.materials.states.set(typeof building === 'string' ? heroId(this.index, building) : building, 2, share); }
@@ -460,11 +498,7 @@ class Buildings implements ClientModule, CityHost {
       spot.broken.add(p);
       this.blank(spot, [p]);
       this.blankFar(this.tiles.get(tile), id, [p]);
-      // Hero meshes have no procedural wounds. The indices above are the same
-      // ones the worker would blank. Avoid copying the entire house on impact.
-      const b = this.index.buildings[id];
-      if (!b.hero || !spot.piece?.rooms) this.touch(id);
-      else this.changed.union(new THREE.Box3(new THREE.Vector3(...b.min), new THREE.Vector3(...b.max)));
+      this.touch(id, true);
     };
     if (e.type === 'collapseWarning') {
       if (porch) this.debris.porch(porch.roof, porch.deck, porch.stop, e.seed, porch.delay, () => reveal(0));

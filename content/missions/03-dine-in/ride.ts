@@ -295,6 +295,7 @@ function gather(c: C) {
   c.players.forEach((q, i) => {
     const p = g.s.players[i];
     if (q.health <= 0 || q.vehicle !== null || flat(q.position, v.position) < 45 || Math.abs(v.speed) < 0.1) return;
+    // placed: into the car, with the black picture that goes with 'brought'.
     p.position = [v.position[0], v.position[1] + 0.2, v.position[2]];
     delete p.stunt;
     p.netTicks = 0;
@@ -336,10 +337,11 @@ function wash(c: C) {
     // Nobody sees through it, on either side.
     for (let k = 0; k < 5; k++) g.s.smoke.push({ soldier: 60200 + k, position: bay(-4.5 + k * 2.4, k % 2 ? 0.8 : -0.8, 1.2), radius: 2.6, ticks: 48 * 30 });
   }
-  at('wash/mouth', 0.2, ...[-3, 0, 3].slice(0, Math.min(3, 1 + c.players.length)).map((x): Action => ({ spawn: { unit: 'cavalry', at: bay(-34, x), group: 'mouth', contingent: 'orsola', pose: 'guard' } })));
-  at('wash/exit', 2, ...[-3.4, 0, 3.4].map((x): Action => ({ spawn: { unit: 'cavalry', at: fromAfar(host(c), bay(30, x), bay(0, x)), group: 'after', contingent: 'orsola', pose: 'guard' } })));
+  // `fixed`: each of them has his own place below. Doubled for four players, the others were sent into the houses beside the wash.
+  at('wash/mouth', 0.2, ...[-3, 0, 3].slice(0, Math.min(3, 1 + c.players.length)).map((x): Action => ({ spawn: { unit: 'cavalry', at: bay(-34, x), group: 'mouth', fixed: true, contingent: 'orsola', pose: 'guard' } })));
+  at('wash/exit', 2, ...[-3.4, 0, 3.4].map((x): Action => ({ spawn: { unit: 'cavalry', at: fromAfar(host(c), bay(30, x), bay(0, x)), group: 'after', fixed: true, contingent: 'orsola', pose: 'guard' } })));
   at('wash/eats', 5.6, lines.eats, cue('wash/horses'));
-  at('wash/gropers', 6.5, { spawn: { unit: 'levy', at: fromAfar(host(c), bay(17, 1.9), bay(0, 1.9)), group: 'gropers', count: 2, pose: 'guard', contingent: 'pilgrims' } });
+  at('wash/gropers', 6.5, { spawn: { unit: 'levy', at: fromAfar(host(c), bay(17, 1.9), bay(0, 1.9)), group: 'gropers', count: 2, fixed: true, pose: 'guard', contingent: 'pilgrims' } });
   at('wash/idea', BELT.idea, lines.idea);
   at('wash/soap', 14.5, lines.soap);
   for (const [k, i] of slotsOf(c, 'mouth').entries()) walk(c, i, bay(-12 - (k % 2) * 1.5, (k - 1) * 2.8), 4.5, v.position, anim.brace);
@@ -517,7 +519,8 @@ export function hide(c: C) {
   if (!atWash(c) || c.elapsed < 0.4 || c.counters['hide/over'] !== undefined) return;
   const g = host(c), v = g.s.army.view;
   if (mark(c, 'hide/at')) {
-    for (const x of [-7.5, 7.8]) c.act({ spawn: { unit: x < 0 ? 'cavalry' : 'sergeant', at: fromAfar(host(c), bay(46, x), bay(0, x)), group: 'search', count: 1, pose: 'guard', contingent: 'orsola' } });
+    // Two, also for four players: doubled, both sergeants got down at the same place and stood in each other.
+    for (const x of [-7.5, 7.8]) c.act({ spawn: { unit: x < 0 ? 'cavalry' : 'sergeant', at: fromAfar(host(c), bay(46, x), bay(0, x)), group: 'search', fixed: true, pose: 'guard', contingent: 'orsola' } });
     // The second one is in the saddle as well, but he will get out of it.
     for (const i of slotsOf(c, 'search')) if (v.unit[i] === SERGEANT) v.flags[i] |= 8;
     c.act(lines.down);
@@ -540,7 +543,14 @@ export function hide(c: C) {
         const passing = cu < Math.max(u, HITCH) + 5;
         const far = walk(c, i, passing ? PASS : HORSE, 5.6 + canter(u), bay(0), anim.idle);
         if (!passing && far < 1.2) mark(c, 'hide/turns');
-        if (since(c, 'hide/turns') > 1.8 && (far < 1.2 || since(c, 'hide/turns') > 9)) { mark(c, 'hide/down'); v.flags[i] &= ~8; c.act({ vehicle: 'horse', at, yaw: v.yaw[i], tag: 'mare' }); swing(c, i, { position: at }, -1, 0); c.act(cue('hide/down')); }
+        if (since(c, 'hide/turns') > 1.8 && (far < 1.2 || since(c, 'hide/turns') > 9)) {
+          mark(c, 'hide/down');
+          n['mare/rider'] = v.id[i];
+          v.flags[i] &= ~8;
+          c.act({ vehicle: 'horse', at, yaw: v.yaw[i], tag: 'mare' });
+          swing(c, i, { position: at }, -1, 0);
+          c.act(cue('hide/down'));
+        }
       } else if (afoot(c, i)) {
         // The first time she shies at the very same moment, and he looks round at her instead.
         if (mark(c, 'hide/spared')) { n['horse/blows'] = c.tick; c.act(cue('horse/blows')); c.act(cue('hide/spared')); } else seen = true;

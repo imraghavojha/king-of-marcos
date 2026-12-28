@@ -1,18 +1,62 @@
 // The desktop launcher is offline-capable. Its HTTP connections can go idle while playing.
 import { spawn, execFile } from 'node:child_process';
+import { readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 function inspect(command, args, options) {
   return new Promise(resolve => execFile(command, args, options, (err, stdout) =>
-    resolve({ status: err ? err.code : 0, stdout })));
+    resolve({ status: err ? err.code : 0, stdout, late: !!err?.killed })));
 }
 
-export async function playing(run = inspect) {
-  if (process.platform !== 'darwin' && run === inspect) return false;
-  const options = { encoding: 'utf8', timeout: 2500 };
-  const sockets = await run('/usr/sbin/lsof', ['-nP', '-iTCP:8080', '-sTCP:ESTABLISHED', '-t'], options);
-  if (sockets.status !== 1 || sockets.stdout?.trim()) return true;
-  const apps = await run('/bin/ps', ['-axww', '-o', 'command='], options);
+// On a busy machine a probe can run out of its 2.5 s. No answer is not a player: ask again with more
+// time before anybody's film is thrown away. Still no answer counts as somebody playing.
+async function ask(run, command, args) {
+  let answer;
+  for (const timeout of [2500, 8000, 15000]) {
+    answer = await run(command, args, { encoding: 'utf8', timeout });
+    if (!answer.late) break;
+  }
+  return answer;
+}
+
+// One answer for the whole machine. Until 28 December every job asked for itself every 1.5 s, and asked again before the last answer had come:
+// with forty jobs that was a hundred programs started a second, and none of the forty got anywhere.
+const SAID = '/tmp/king-of-marcos-owner.json', ASKS = `${SAID}.asks`, FRESH = 2500, LOST = 30_000;
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const said = () => { try { const { at, is } = JSON.parse(readFileSync(SAID, 'utf8')); return Date.now() - at < FRESH ? is : null; } catch { return null; } };
+let asking = null;
+async function shared(knock) {
+  for (const end = Date.now() + LOST; Date.now() < end; await wait(200)) {
+    const known = said();
+    if (known !== null) return known;
+    try { writeFileSync(ASKS, String(process.pid), { flag: 'wx' }); } catch {
+      try { if (Date.now() - statSync(ASKS).mtimeMs > LOST) rmSync(ASKS, { force: true }); } catch { /* somebody else has done it */ }
+      continue;
+    }
+    try {
+      const is = await probe(inspect, knock), own = `${SAID}.${process.pid}`;
+      writeFileSync(own, JSON.stringify({ at: Date.now(), is })); renameSync(own, SAID);
+      return is;
+    } finally { rmSync(ASKS, { force: true }); }
+  }
+  return probe(inspect, knock);
+}
+
+export function playing(run = inspect, knock = 1200) {
+  if (run !== inspect) return probe(run, knock);
+  if (process.platform !== 'darwin') return Promise.resolve(false);
+  return (asking ??= shared(knock).finally(() => { asking = null; }));
+}
+async function probe(run, knock) {
+  const sockets = await ask(run, '/usr/sbin/lsof', ['-nP', '-iTCP:8080', '-sTCP:ESTABLISHED', '-t']);
+  if (sockets.late || (sockets.status !== 0 && sockets.status !== 1)) return true;
+  if (sockets.stdout?.trim()) {
+    // Other programs knock on the port for a moment to see what runs there. A game stays connected.
+    await new Promise(resolve => setTimeout(resolve, knock));
+    const still = await ask(run, '/usr/sbin/lsof', ['-nP', '-iTCP:8080', '-sTCP:ESTABLISHED', '-t']);
+    if (still.status !== 1 || still.stdout?.trim()) return true;
+  }
+  const apps = await ask(run, '/bin/ps', ['-axww', '-o', 'command=']);
   return apps.status !== 0 || apps.stdout.split('\n').some(line =>
     line.startsWith('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome ') &&
     line.includes('--app=http://localhost:8080/') && !line.includes('--type='));
@@ -37,9 +81,12 @@ async function heavy(argv) {
     if (!job.pid) return;
     try { process.kill(-job.pid, sig); } catch (err) { if (err.code !== 'ESRCH') throw err; }
   };
-  let paused = false;
+  let paused = false, busy = false;
   const watch = setInterval(async () => {
-    if (await playing() === paused) return;
+    if (busy) return;
+    busy = true;
+    const now = await playing().finally(() => { busy = false; });
+    if (now === paused) return;
     paused = !paused;
     signal(paused ? 'SIGSTOP' : 'SIGCONT');
   }, 1500);

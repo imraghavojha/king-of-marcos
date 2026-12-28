@@ -68,3 +68,23 @@ test('in the fire: when one of them falls, those behind him do not jump', built,
   assert.deepEqual([...fell.keys()], ['fire/line', 'fire/smoke']);
   for (const [key, far] of Object.entries(most)) assert.ok(far < 0.5, `${key}: ${far.toFixed(2)} m in one step`);
 });
+
+test('the copyists and novices reach the cane on foot as the smoke comes down', built, () => {
+  let last: ReturnType<typeof where> | undefined, first: ReturnType<typeof where> | undefined;
+  for (const { g, t } of play('fire', 160)) {
+    const n = g.s.counters, now = where(g, CHAIN);
+    if (n['fire/line'] !== undefined && last) assert.ok(moved(last, now) < 0.3, `step ${t}, ${moved(last, now)} m`);
+    last = now;
+    if (n['fire/smoke'] === undefined) continue;
+    first ??= now;
+    if (g.s.time - n['fire/smoke'] > 70) {
+      assert.ok(first.size >= 6);
+      for (const [id, p] of first) {
+        const q = now.get(id)!;
+        assert.ok(Math.hypot(p.x - q.x, p.z - q.z) > 1, 'followed the cane ' + id);
+      }
+      return;
+    }
+  }
+  assert.fail('no smoke');
+});

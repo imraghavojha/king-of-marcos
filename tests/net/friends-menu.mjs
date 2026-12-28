@@ -131,7 +131,7 @@ try {
     });
     await host.evaluate(() => window.__game.net.startMission('03-dine-in'));
     try {
-      await Promise.all(clients.slice(0, 3).map(page => page.getByText('Waiting for friends to load…').waitFor()));
+      await Promise.all(clients.slice(0, 3).map(page => page.getByText(/^Waiting for .+…$/).waitFor()));
       for (const page of clients.slice(0, 3)) assert.ok(await page.evaluate(() =>
         window.__game.ctx.level.mission.id === '03-dine-in' && !window.__game.ctx.snapshot));
     } finally { release(); }

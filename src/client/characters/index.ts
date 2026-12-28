@@ -1,5 +1,6 @@
 import type { ClientModule } from '../core/context.ts';
 import type { Rider } from './army/mounts.ts';
+import { HOPELESS, part } from '../core/held.ts';
 import { explosions, forgetBlows } from './motion/reaction.ts';
 import { Army } from './army/index.ts';
 export { soldierPose, stageSoldier, CrowdPose, onFallContact, type FallSound } from './army/index.ts';
@@ -9,7 +10,7 @@ const players = import.meta.glob<{ create(): Players }>('./players/index.ts');
 
 export function create(): ClientModule & { army: Army } {
   const army = new Army(true);
-  let player: Players | undefined;
+  let player: Players | undefined, failed = 0;
   return {
     name: 'characters',
     army,
@@ -19,16 +20,18 @@ export function create(): ClientModule & { army: Army } {
       await Promise.all([army.init(ctx), player?.init(ctx)]);
     },
     events(events, ctx, shown=events) {
-      explosions(ctx, events);
-      army.events(events, ctx);
+      part('blasts', () => explosions(ctx, events));
+      part('army events', () => army.events(events, ctx));
       player?.events?.(shown, ctx);
     },
     fired(shots, ctx) {
       player?.events?.(shots, ctx);
     },
     update(dt, ctx) {
-      army.update(dt, ctx);
-      player?.update?.(dt, ctx);
+      part('army', () => army.update(dt, ctx));
+      // For three seconds without a pause: then the page has to help, see HOPELESS.
+      failed = part('players', () => player?.update?.(dt, ctx)) ? 0 : failed + 1;
+      if (failed > HOPELESS) throw new Error('Nobody can be drawn any more');
       if (player && ctx.snapshot) army.mounts?.riders(ctx, player.bodies);
     },
     reset(broken, ctx) {

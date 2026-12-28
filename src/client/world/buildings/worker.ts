@@ -1,4 +1,5 @@
 import { deepenCases } from './aquarium.ts';
+import { trimPart } from './part-index.ts';
 import { fitFlights } from './flight.ts';
 import { lowerBack } from './supper-chair.ts';
 import { chairPanel } from '../../../shared/supper-chair.ts';
@@ -164,7 +165,13 @@ export function answer(ask: Exclude<Ask, { kind: 'panels' | 'dress' }>): Omit<Ex
       if (name === 'solid' && c.look.hero === 'arba') fitFlights(sent, c.building.panels, part.origin);
       if (name === 'inside' && c.look.hero === 'lake-hall') deepenCases(sent, c.building.panels, part.origin);
       if (name !== 'glass') wallHeights(sent, c, part.origin, name === 'inside');
-      if (!made) for (const p of ask.broken) sent.index.fill(0, sent.ranges[p * 2], sent.ranges[p * 2] + sent.ranges[p * 2 + 1]);
+      if (!made && ask.broken.length) {
+        // Both the standing landmark and each section it lends to a falling
+        // floor arrive with holes. Keep the cached panel offsets for rewind.
+        sent.ranges = sent.ranges.slice();
+        for (const p of ask.broken) sent.index.fill(0, sent.ranges[p * 2], sent.ranges[p * 2] + sent.ranges[p * 2 + 1]);
+        trimPart(sent);
+      }
       return sent;
     };
     const solid = pick('solid'), origin = made ? c.origin : c.heroOrigin, cuts: Fracture[] = [];

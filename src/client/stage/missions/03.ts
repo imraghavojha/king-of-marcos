@@ -1,8 +1,9 @@
 import { tippedTables } from '../../core/supper.ts';
 import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import { Course, toWorld } from '../../../shared/course.ts';
+import { BOSSES } from '../../../shared/look.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { bay, bowls, counted, delivery, doors, eaters, glow, HEAD, HOOK, indoors, laundry, leaks, leavers, letter, nets, off, riggers, room, round, speaker, stew, stoves, tins, tooth, trays, wagon, washYaw, yaw } from '../../../../content/missions/03-dine-in/places.ts';
+import { bay, bowls, counted, delivery, doors, eaters, glow, HEAD, HOOK, indoors, laundry, leaks, leavers, letter, nets, off, riggers, room, round, speaker, stew, stoves, tins, tooth, trays, VAN_FRONT, VAN_REAR, wagon, washYaw, yaw } from '../../../../content/missions/03-dine-in/places.ts';
 import { BOWLS, goes } from '../../../../content/missions/03-dine-in/kitchen.ts';
 import { BELT } from '../../../../content/missions/03-dine-in/ride.ts';
 import { course, T } from '../../../../content/missions/03-dine-in/sign.ts';
@@ -10,6 +11,8 @@ import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 
 // Black, violet neon, red lamps. The hall is the one warm room in it, until the violet comes in through the roof.
 const NEON = 0x9a4dff, RED = 0xff3524, WARM = 0xffb469, FIRE = 0xff8a36, NIGHT = 0x8fa4d8, FLOUR = 0xf1ead8;
+/** Seconds from the fight to the floor. */
+const SITS = 0.8;
 /** The pose of somebody who eats, as the simulation numbers it. */
 const EATS = 2;
 /** Tops of the five posts with lamps on the way to the house: the ground there (-32.31, -31.89, -32.06, -32.83, -32.52) and the post. */
@@ -440,14 +443,17 @@ export const dineIn: Score = (f) => {
   f.light('neonPole', f.at('neon', 0, 6.4), 1250 * hum(f), 11, NEON);
   // The man at the front sends us around the house. Carry the light
   // past the two corners to the kitchen instead of back into the camp.
+  const sent = f.is('among') && (f.has('door/told') || f.has('door/round'));
   if (f.is('among')) {
-    const sent = f.has('door/told') || f.has('door/round');
     f.light('frontStep', f.at('porch', 0, 1.45), sent ? 150 : 1850, 7, WARM);
+    // The second corner is hidden from the porch. The service lamp
+    // comes on down the side of the building as the red lights dim.
+    f.lamp('service', room(10.75, -5, -0.11), true, sent ? 1850 : 90);
     for (const [i, at] of round.slice(0, 3).entries())
       f.light('delivery' + i, f.at(at, 0, 1.5), sent ? 1100 + 420 * i : 105, 7, WARM);
   }
   f.light('neonBack', room(0, 12.6, 3), 1500, 12, RED);
-  for (const x of [-4.6, 4.6]) f.light('red' + x, room(x, -11.2, 2.5), 1500 * flicker(f, x), 9, RED);
+  for (const x of [-4.6, 4.6]) f.light('red' + x, room(x, -11.2, 2.5), (sent ? 220 : 1500) * flicker(f, x), 9, RED);
   if (since(f, 'cooler/open', 'cook') < 0) f.light('cooler', room(-4.9, 6, 1.9), f.recent('cooler/bang', 0.5) ? 1500 : 420, 5, 0x9ed4ff);
   f.light('kitchen', room(0.6, 5, 2.3), 760, 8, 0xd3ddff);
   f.light('counter', room(0.4, -1.4, 2.3), 700, 7, WARM);
@@ -502,11 +508,17 @@ export const dineIn: Score = (f) => {
     for (let i = 0; i < 12; i++) { const a = i * 2.4 + f.t * 0.15, r = 3 * Math.sqrt((i + 0.5) / 12) * grown; f.put('cloud' + i, i % 3 ? 'steam' : 'dust', room(0.2 + Math.cos(a) * r, 5.4 + Math.sin(a) * r * 0.9, 0.7 + (i % 4) * 0.45), { size: (1.2 + 0.9 * grown) * (0.4 + 0.6 * thin), yaw: a }); }
     f.light('cloudLight', room(0.2, 5.2, 1.6), 900 * thin, 6, FLOUR);
   }
-  // Beaten, he goes back to where his bench was and counts.
-  if (since(f, 'host/beaten', 'beaten') >= 0) {
-    const at = room(2.7, -2.2);
-    f.actor('counting', 'quartermaster', at, 'write', yaw + Math.PI + 0.5);
-    f.put('countBook', 'ledger', f.at(at, 0, 0.5, 0.42, yaw), { yaw });
+  // He keeps the ledger on his knees where the crew left him.
+  // He was on his feet a moment ago, and turned as he fought: he takes over like that, goes down on a knee and sits.
+  const sat = since(f, 'host/beaten', 'beaten');
+  if (sat >= 0) {
+    const at = f.s.props?.find(p => p.id === 'book')?.position ?? room(2.7, -2.2), goes = f.age('host/beaten'), rests = yaw + Math.PI + 0.5, v = f.s.soldiers;
+    let from = rests;
+    // The simulation leaves his place in the army empty where he stood. A late guest finds him sitting.
+    if (goes >= 0 && goes < SITS) for (let i = 0; i < v.count; i++) if (UNITS[v.unit[i]] === 'boss' && BOSSES[(v.look[i] & 1023) % BOSSES.length] === 'quartermaster') from = v.yaw[i];
+    const k = goes >= 0 ? clamp(goes / SITS) : 1, turned = from + Math.atan2(Math.sin(rests - from), Math.cos(rests - from)) * k * k * (3 - 2 * k);
+    f.actor('counting', 'quartermaster', at, k >= 1 ? 'write' : goes < 0.25 ? 'stand' : 'cower', turned);
+    if (k >= 1) f.put('countBook', 'ledger', f.at(at, 0, 0.5, 0.42, yaw), { yaw });
     f.light('countLight', f.at(at, 0, 1.7, 0.4, yaw), 260, 4, WARM);
   }
 
@@ -533,14 +545,28 @@ export const dineIn: Score = (f) => {
 
   // ---- Her van: full of people who are not coming out, and dark, until it catches
   const van = f.s.vehicles.find((v) => v.kind === 'suburban'), runs = since(f, 'van/catches', 'runs') >= 0;
+  if (van && since(f, 'meal/load', 'runs') >= 0) {
+    // The push can leave the doors fourteen metres ahead of the people
+    // on the kerb. They run along the passenger side while the engine idles.
+    const turn = 2 * Math.atan2(van.rotation[1], van.rotation[3]);
+    const board = (id: string, role: string, from: Vec3, back: number, delay: number) => {
+      if (f.s.people?.some(p => p.id === id)) return;
+      const door = f.at(van.position, 1.66, 0, back, turn), seat = f.at(van.position, 0.45, 0.4, back, turn);
+      const t = since(f, 'meal/load', 'runs') - delay, run = Math.min(5.8, Math.max(0.1, Math.hypot(door[0] - from[0], door[2] - from[2]) / 4.1));
+      const u = clamp((t - run) / 0.9), at = t < run ? mix(from, door, clamp(t / run)) : mix(door, seat, u * u * (3 - 2 * u));
+      const look = t < run ? face(from, door) : u < 1 ? face(door, seat) : id === 'cook' && taco && f.recent('delivery/lit', 6) ? face(seat, taco.position) : turn;
+      f.actor('person:' + id, role, at, t <= 0 ? 'wait' : t < run ? 'run' : 'sit', look, { ground: t < run });
+    };
+    const taco = f.s.vehicles.find(v => v.kind === 'sedan' && Math.hypot(v.position[0] - delivery[0], v.position[2] - delivery[2]) < 3);
+    board('cook', 'cook', VAN_FRONT, -0.9, 0);
+    if (f.has('meal/boy') || f.has('now/passenger')) board('boy', 'student', VAN_REAR, 0.65, 0.4);
+  }
   if (van && van.health > 0) {
     const turn = 2 * Math.atan2(van.rotation[1], van.rotation[3]), on = (x: number, y: number, z: number) => f.at(van.position, x, y, z, turn);
     if (broken) {
       // It coughs while somebody pushes: the lamps come up, and go out again.
       const cough = f.recent('push/cough', 1.4) ? Math.max(0, Math.sin(f.age('push/cough') * 9)) : 0, off = f.has('delivery/lit') || f.is('ride'), beam = runs ? (off ? 0 : 1) : cough * 0.6;
       // They chase lights, she says, and switches hers off. In the same second the taco goes on, and she points at it out of the window.
-      const taco = f.s.vehicles.find((v) => v.kind === 'sedan' && Math.hypot(v.position[0] - delivery[0], v.position[2] - delivery[2]) < 3);
-      if (runs && taco && f.is('lane', 'ride') && f.recent('delivery/lit', 6)) f.actor('cookPoints', 'cook', on(-0.45, 0.4, -0.9), 'sit', face(van.position, taco.position));
       if (beam > 0.05) { f.light('vanBeam', on(0, 0.95, -7), 2600 * beam, 20, 0xffe9c8); f.light('vanTail', on(0, 0.9, 3), 460 * beam, 7, RED); }
       if (cough || f.recent('van/catches', 5)) for (let i = 0; i < 3; i++) f.put('vanSmoke' + i, 'fume', on(0.5, 0.35 + i * 0.25, 3 + i * 0.5), { size: 0.8 + i * 0.4 });
       if (!runs) { f.light('vanPush', on(0, 1.5, 3.4), 180, 3.5, WARM); f.put('vanTools', 'tools', on(-1.4, 0, 0.2), { ground: true, yaw: turn }); }

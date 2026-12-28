@@ -39,6 +39,8 @@ export function record(state: Campaign, signal: string): Campaign {
   if (subject === 'freed' && (result === 'kitchen' || result === 'stadium' || result === 'square')) {
     return { ...state, freed: { ...state.freed, [result]: true } };
   }
+  // Fewer than four of the copyists got out of the library. The one of them who would have come on the thirteenth does not.
+  if (signal === 'stacks/lost') return { ...state, freed: { ...state.freed, binder: false } };
   switch (signal) {
     case 'sky/closes':
       return { ...state, sky: 'closed' };
@@ -55,6 +57,17 @@ export function record(state: Campaign, signal: string): Campaign {
     default:
       return state;
   }
+}
+
+/** What `after` has decided goes over what stood before. */
+export const merge = (before: Campaign, after: Campaign): Campaign => ({
+  ...before, ...after, ...((before.freed || after.freed) && { freed: { ...before.freed, ...after.freed } }), ...((before.captains || after.captains) && { captains: { ...before.captains, ...after.captains } }),
+});
+/** Whoever has finished these missions has beaten their captain: he yields, or he dies. Saves from before December 27 do not say so, and he would stand on the field again. */
+const BEATEN = { '10-epiphany': 'pilgrims', '15-open-gym': 'orsola' } as const;
+export function beaten(state: Campaign, done: readonly string[]): Campaign {
+  const missing = Object.entries(BEATEN).filter(([mission, who]) => done.includes(mission) && !state.captains?.[who]).map(([, who]) => [who, 'paroled'] as const);
+  return missing.length ? merge(state, { captains: Object.fromEntries(missing) }) : state;
 }
 
 const STOPS = ['kitchen', 'stadium', 'square', 'court', 'theatre', 'river', 'binder'] as const, CAPTAINS = ['pilgrims', 'redBoar', 'orsola', 'guild'] as const;

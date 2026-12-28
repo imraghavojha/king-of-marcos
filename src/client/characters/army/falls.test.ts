@@ -527,3 +527,35 @@ test('a shallow drop clears his own pile entry and starts every joint where it s
   for (let i = 0; i < 450 && !m.frozen; i++) falls.update(dt, c, renderer);
   assert.ok(m.frozen && m.chest[1] < y - 0.35, 'the old pile did not catch him');
 });
+
+test('six can rest on one flight, later casualties slide continuously to its own landing', async () => {
+  const { World } = await import('../../../sim/world.ts');
+  const { Stairs } = await import('./stairs.ts');
+  const pitch = 0.48, end = 2.4 * Math.cos(pitch) + 0.1 * Math.sin(pitch);
+  const base = { yaw: 0, storey: 1, surface: 'concrete' as const, build: 'slab' as const, health: 100,
+    mass: 60, supports: [], need: 0, outline: null, opening: null };
+  const world = new World([{ id: 1, hero: false, name: null, enterable: true, min: [-5, 0, -5], max: [5, 6, 5],
+    panels: [
+      { ...base, kind: 'floor', center: [0, 0.95, 0], half: [5, 0.05, 5], pitch: 0 },
+      { ...base, kind: 'stair', center: [0, 1 + 2.4 * Math.sin(pitch) - 0.1 * Math.cos(pitch), 0], half: [1.3, 0.1, 2.4], pitch },
+    ] }]);
+  const c = ctx(), stairs = new Stairs(), m = soldier();
+  c.level = { world } as unknown as ClientContext['level'];
+  c.world.floorBelow = (x, z, y) => world.groundHeight(x, z, y);
+  m.position = [0, world.groundHeight(0, -1.4), -1.4];
+  assert.equal(stairs.spill(world, [0, 1, -1.4], 0), undefined, 'one on the floor below');
+  for (let i = 0; i < 6; i++) assert.equal(stairs.spill(world, m.position, 0), undefined);
+  const d = fire(m, c);
+  d.vx = d.vy = d.vz = 0;
+  d.descent = stairs.spill(world, m.position, 0.5);
+  assert.ok(d.descent && d.descent.foot[2] > end && d.descent.foot[1] === 1);
+  for (let i = 0; i < 360 && !d.sleeping; i++) {
+    const z = d.z;
+    d.animate(m, dt, c);
+    assert.ok(d.z >= z && d.z - z < 0.06, 'a continuous slide');
+    assert.ok(d.y >= world.groundHeight(d.x, d.z) - 0.001);
+  }
+  assert.ok(d.sleeping && d.z > end && d.z < end + 2 && d.y === 1, `stopped at ${d.z}, ${d.y}`);
+  stairs.reset();
+  assert.equal(stairs.spill(world, [0, world.groundHeight(0, 0), 0], 0.5), undefined);
+});

@@ -53,7 +53,7 @@ try {
   console.log('Menu', page.url(), JSON.stringify(info));
   assert(info.secure && info.gpu && info.node === 'undefined');
   assert.deepEqual(info.public, ['quit', 'fullscreen']);
-  assert.deepEqual(info.buttons, ['Play alone', 'Play with friends', 'Settings', 'Quit']);
+  assert.deepEqual(info.buttons, ['Play alone', 'Play with friends', 'Settings', 'Controls', 'Credits', 'Quit']);
   await press('Play with friends');
   await page.getByRole('button', { name: 'Open my game', exact: true }).waitFor();
   await press('Back');

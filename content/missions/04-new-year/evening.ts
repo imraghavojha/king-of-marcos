@@ -26,7 +26,8 @@ import { lines } from './lines.ts';
 // a round is over when nobody in it is left, the evening is over when something has broken it.
 
 const CAVALRY = UNITS.indexOf('cavalry'),
-  FLEES = poses.indexOf('flee');
+  FLEES = poses.indexOf('flee'),
+  GUARD = poses.indexOf('guard');
 const say = (ctx: MissionContext, line: Action) => ctx.act(line);
 const cue = (ctx: MissionContext, signal: string) => ctx.act({ signal });
 /** True once, when a mark is this many seconds old. */
@@ -108,6 +109,8 @@ export function below(ctx: MissionContext) {
       openGate(ctx);
     }
   }
+  // Whoever comes up to the turn is taken through it: the sentry there goes ahead with his lantern and waits by the boards.
+  if (c.gate !== undefined && ctx.players.some((p) => { const [x, y, z] = local(p.position); return p.health > 0 && x > 51 && y < 3 && z > 38; }) && mark(ctx, 'led')) cue(ctx, 'way/leads');
   if (c.gate !== undefined && c.tunnel === undefined && since(ctx, 'gate') > 5 && ctx.near('cell', 7) && mark(ctx, 'said/passage')) say(ctx, lines.walk);
   // The queue shuffles. What is waiting for it can be heard, and comes down as dust.
   for (const at of [15, 32]) if (c.gate !== undefined && c.mouth === undefined && since(ctx, 'gate') > at && mark(ctx, 'roar' + at)) cue(ctx, 'below/roar');
@@ -297,21 +300,40 @@ function trapdoors(ctx: MissionContext) {
       if (v.anim[i] !== anim.attackLow && !a.stun[i]) v.anim[i] = anim.brace;
     }
   });
-  if (c.round !== 4 || c.broken !== undefined || c.yield !== undefined || c['champion/dead'] !== undefined) return;
-  const t = since(ctx, 'r4');
+  const fighting = c.round === 4 && c.broken === undefined && c.yield === undefined && c['champion/dead'] === undefined;
   if (c.cover !== undefined) {
-    if (ctx.tick < c.coverAt) return;
-    const [x, z] = COVERS[c.cover];
-    // Out of the hole under the lid that has just been thrown open, and from nowhere else. Whoever comes to fight at once is let in behind
-    // the next corner (src/sim/entrance.ts), and the chain would pull him from there across half the ring.
-    ctx.act({ spawn: { unit: 'dog', at: bowl(x, z), group: 'chain/' + c.cover, contingent: 'guild', fixed: true, pose: 'guard' } });
-    ctx.act({ group: 'chain/' + c.cover, pose: 'join' });
+    // The lid takes 21 ticks. As it clears, the dog springs up through the
+    // opening. Keep the original release time and the rule about feeding it.
+    const left = c.coverAt - ctx.tick, rise = 12, group = 'chain/' + c.cover;
+    if (left > rise) return;
+    const [x, z] = COVERS[c.cover], at = bowl(x, z);
+    if (left === rise && fighting) {
+      ctx.act({ spawn: { unit: 'dog', at, group, contingent: 'guild', fixed: true, pose: 'guard' } });
+    }
+    const code = a.groups.indexOf(group);
+    if (code < 0) { delete c.cover; return; }
+    for (let i = 0; i < v.count; i++) {
+      if (a.group[i] !== code || a.hp[i] <= 0 || a.thrown[i]) continue;
+      const t = 1 - Math.max(0, left) / rise;
+      v.x[i] = at[0];
+      v.z[i] = at[2];
+      v.y[i] = host(ctx).world.groundHeight(at[0], at[2], at[1] + 0.4) - 0.88 * (1 - t) ** 2 + 0.12 * Math.sin(Math.PI * t);
+      a.vy[i] = 0;
+      // Somebody stands right beside the hole: he still comes out of it first.
+      if (left > 0 && !v.pose[i]) v.pose[i] = GUARD;
+    }
+    if (left > 0) return;
+    if (!c['tame/' + c.cover]) ctx.act({ group, pose: fighting ? 'join' : 'flee' });
     cue(ctx, 'dog/' + c.cover);
     delete c.cover;
     return;
   }
+  if (!fighting) return;
+  const t = since(ctx, 'r4');
   if (t < 24 + (c.covers ?? 0) * 22 || (c.covers ?? 0) >= 6) return;
-  const p = ctx.players.find((q) => q.health > 0);
+  // One after the other, whoever is on his feet.
+  const up = ctx.players.filter((q) => q.health > 0),
+    p = up[(c.covers ?? 0) % up.length];
   if (!p) return;
   // Always the one he is not looking at, and never one that is already open.
   let best = -1,
@@ -452,14 +474,27 @@ function fair(ctx: MissionContext) {
     c = ctx.counters,
     a = g.s.army,
     v = a.view;
-  // The marshals and the spears at the wall keep people out of the seats. What happens in the ring is none of their business.
-  if (c.broken === undefined && ctx.tick % 10 === 0 && ctx.players.every((p) => p.health <= 0 || ringed(local(p.position)[0], local(p.position)[2]) < 1.25))
-    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && /^(marshal|line)\//.test(a.groups[a.group[i]] ?? '')) a.delay[i] = Math.max(a.delay[i], 25);
+  // The marshals and the spears at the wall keep people out of the seats. What happens in the ring is none of their business:
+  // each of them asks that of the one in front of him, so one friend on the stairs does not open fire on three in the ring.
+  // They keep the bow wound meanwhile. Set back to winding, they did nothing else for half a round.
+  if (c.broken === undefined && ctx.tick % 10 === 0) {
+    const inside = g.s.players.map((p) => p.health <= 0 || ringed(local(p.position)[0], local(p.position)[2]) < 1.25);
+    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && (inside[g.crowd.near[i]] ?? true) && /^(marshal|line)\//.test(a.groups[a.group[i]] ?? '')) a.aimAfter[i] = Math.max(a.aimAfter[i], ctx.tick + 25);
+  }
   // Its foot is where it is weak, and where everybody has been told to go. It has no arms down there.
   for (let i = 0; i < v.count; i++)
     if (v.engine[i] && a.hp[i] > 0 && ctx.players.some((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < 4.5)) a.delay[i] = Math.max(a.delay[i], 20);
   for (const e of g.events) {
-    if (e.type === 'playerDowned') c['fell/' + e.player] = (c['fell/' + e.player] ?? 0) + 1;
+    if (e.type === 'playerDowned') {
+      c['fell/' + e.player] = (c['fell/' + e.player] ?? 0) + 1;
+      // The second of them on the grass, and the whole stand is on its feet. They all look up at it, and the others get to their friends.
+      if (c.broken === undefined && ctx.players.length > 2 && ctx.players.filter((p) => p.health <= 0).length === 2)
+        for (const p of g.s.players) if (p.health > 0) {
+          const guard = guardOf(g, p);
+          guard.strike = Math.max(guard.strike, ctx.tick + 150);
+          guard.shot = Math.max(guard.shot, ctx.tick + 150);
+        }
+    }
     if (e.type !== 'playerHurt') continue;
     const p = g.s.players[g.playerIndex(e.player)];
     if (!p) continue;
@@ -789,6 +824,7 @@ function strays(ctx: MissionContext) {
   delete c.dragged;
   c.strayed = 0;
   for (const p of caught) {
+    // placed: at the drain, after they have been dragged off. The picture goes black, as for everybody whom the simulation moves.
     p.position = bowl(37 + (p.id % 2), 45.2 + (p.id % 3) * 0.6);
     p.velocity = [0, 0, 0];
     p.health = Math.max(55, p.health);

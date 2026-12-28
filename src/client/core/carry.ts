@@ -1,4 +1,4 @@
-import type { Vec3 } from '../../shared/types.ts';
+import type { Snapshot, Vec3 } from '../../shared/types.ts';
 import type { WorldQuery } from './context.ts';
 
 // A mission or a big moment puts somebody back among the others. A short cover hides a jump. But where it is only a step or two, up a
@@ -16,6 +16,15 @@ export const seen = (from: Vec3, to: Vec3, world: Pick<WorldQuery, 'raycast'> | 
 
 /** Total time including the fade. An open step never needs a cover. */
 export const coverMs = (open: boolean, breach: boolean, elapsed = Infinity) => open || (breach && elapsed < 2000) ? 0 : breach ? 150 : 420;
+
+/** A whole group stranded outside the rampart. The signal precedes the return by
+ * twelve ticks. Stay closed until the new view and its first inputs agree. */
+export function rampartFade(s: Pick<Snapshot, 'tick' | 'told'>, alpha: number) {
+  const start = s.told?.find((cue) => cue.id === 'breach/return')?.at;
+  if (start === undefined) return 0;
+  const age = s.tick + alpha - start;
+  return smooth(Math.max(0, Math.min(1, age / 10.5, (27 - age) / 10.5)));
+}
 
 export class Carry {
   private readonly last: Vec3 = [0, 0, 0];

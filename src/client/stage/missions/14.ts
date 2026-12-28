@@ -77,12 +77,26 @@ export const officeHours: Score = (f) => {
   const trail = f.is('site') && !f.has('crane/out') ? 'stair' : f.is('store') && smoke ? 'store' : f.is('gun') && !f.has('gun/fired') ? 'gun' : f.is('learned') ? 'home' : null;
   const last = Math.min(...f.s.players.filter((p) => p.health > 0).map((p) => p.position[1])), ahead = (floor: number) => clamp((floor + 1.2 - last) / 0.5);
   const street = f.s.players.some((p) => p.health > 0 && outdoors(p.position));
-  if (trail) for (const [i, at] of TRAILS[trail].entries()) { f.put('way' + trail + i, 'torchPole', f.at(at, 0, 0.55)); f.light('wayLight' + trail + i, f.at(at, 0, 1.9), ((trail === 'gun' ? 3100 : 1700) + i * (trail === 'gun' ? 700 : trail === 'store' ? 300 : 420) + 160 * Math.sin(w * 8 + i * 2)) * (trail === 'stair' ? 0.1 + 0.9 * ahead(at[1]) : trail === 'gun' && i < 2 && !street ? 0 : 1), 9, 0xff9a48, 160); }
+  if (trail) for (const [i, at] of TRAILS[trail].entries()) { f.put('way' + trail + i, 'torchPole', f.at(at, 0, 0.55)); f.light('wayLight' + trail + i, f.at(at, 0, 1.9), ((trail === 'gun' ? 3100 : 1700) + i * (trail === 'gun' ? 700 : trail === 'store' ? 300 : 420) + 160 * Math.sin(w * 8 + i * 2)) * (trail === 'stair' ? (i > 3 ? 0.04 + 0.96 * ahead(at[1] - 0.7) : 0.1 + 0.9 * ahead(at[1])) : trail === 'gun' && i < 2 && !street ? 0 : 1), 9, 0xff9a48, 160); }
   if (trail === 'store') f.lamp('wayLow', LOW, true, 2600);
   // Work lamps up the open stair of Sima Hall, two for every storey: over the foot of a flight, and over the landing where one turns. Each hangs
   // above a place where one stands, or people walk to the spot below it.
   // What the last of them has climbed past goes dark, or it draws them down again.
-  if (trail === 'stair') for (let k = 0; k < 6; k++) { const y = -1.4 + k * 4.4; f.light('stairLow' + k, [-791.8, y + 2, 268.4], (2600 + k * 500) * ahead(y), 8, 0xffe2b0, 170); f.light('stairHigh' + k, [-797.2, y + 4.1, 268.1], (2900 + k * 500) * ahead(y + 2.2), 7, 0xffe2b0, 170); }
+  if (trail === 'stair') for (let k = 0; k < 6; k++) {
+    const y = -1.4 + k * 4.4;
+    if (k === 0) f.light('stairLow0', [-791.8, y + 2, 268.4], 2600 * ahead(y), 8, 0xffe2b0, 170);
+    // From the half landing the floor above hides the lamp over the
+    // next turn. Hang it over the last tread of the return flight instead.
+    f.light('stairLow' + (k + 1), [-793.4, y + 5.95, 267.5], (3100 + k * 500) * ahead(y + 4.4), 8, 0xffe2b0, 170);
+    // On the last steps that one is beside him, and nothing was lit ahead: the floor itself, and from there the next flight.
+    const next = Math.min(...f.s.players.filter((p) => p.health > 0).map((p) => Math.abs(p.position[1] - y - 4.4)), 99);
+    f.light('stairLand' + k, [-791.4, y + 6.4, 268.5], next < 4 ? 2300 * ahead(y + 4.4) : 0, 7, 0xffe2b0, 170);
+    // The returning flight hid the light above the middle of the landing.
+    // Catch the top tread on the climbing side of the handrail instead.
+    f.light('stairHigh' + k, [-796.25, y + 3.15, 269.15], (1500 + k * 250) * ahead(y + 2.2), 7, 0xffe2b0, 170);
+    // People stopped under that one, on the last steps, where the next flight is hidden. The brighter one hangs at the back, where one turns.
+    f.light('stairTurn' + k, [-797.1, y + 3.3, 268.5], (3200 + k * 500) * ahead(y + 2.2), 7, 0xffe2b0, 170);
+  }
   if (trail === 'gun') for (const [i, at] of ([[-730.4, 15.65, 80.6], [-738.6, 15.9, 78.4]] as Vec3[]).entries()) { f.put('gunBasket' + i, 'fireBasket', at); f.light('gunFire' + i, f.at(at, 0, 1.5), 9000 + 1100 * Math.sin(w * 9 + i * 3), 17, 0xff8a34, 220); }
 
   // ---- Her bench: printers that never stop, and what comes out of them

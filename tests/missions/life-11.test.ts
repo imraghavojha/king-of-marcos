@@ -3,6 +3,7 @@ import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import { enter, exit } from '../../src/sim/vehicles.ts';
 import { ANIMS } from '../../src/shared/constants.ts';
+import { withinVehicle } from '../../src/shared/vehicle.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { Frame, Timeline } from '../../src/client/stage/score.ts';
 import { levelFor } from '../../tools/lab/level.ts';
@@ -130,6 +131,24 @@ test('shrine: watched, used, spoiled', () => {
   assert.equal(living(g, 'life/shrine').length, 0, 'they are still there');
   const left = drawn(g);
   assert.ok(left.size === 0 || !left.has('life/wick0'), 'candles burn');
+});
+
+test('the dog rounds the stopped pickup when chasing it or fleeing a gunshot', () => {
+  for (const scared of [false, true]) {
+    const g = start(4);
+    stand(g, AWAY, 1);
+    const truck = g.s.vehicles.find((v) => v.tag === 'truck')!;
+    if (scared) g.s.army.hp[living(g, 'life/dog')[0].i] = 1;
+    else g.s.counters.stolen = g.s.time;
+    let passed = false;
+    stand(g, AWAY, 5, { each: () => {
+      for (const dog of living(g, 'life/dog')) {
+        assert.ok(!withinVehicle(truck, dog.x, dog.z, 0.2), 'inside the pickup at ' + [dog.x, dog.z]);
+        if (dog.x > truck.position[0] + 2.6) passed = true;
+      }
+    } });
+    assert.ok(passed, 'he got past the front bumper');
+  }
 });
 
 test('dog: he barks at the trunk, shows it to whoever strokes him, runs after the truck, and is home before you', () => {

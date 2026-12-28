@@ -8,6 +8,19 @@ function combat(ctx: ClientContext): Combat | undefined {
   return modules?.find((m) => m.name === 'combat') as Combat | undefined;
 }
 
+/** Starts the sound again whenever it stands still and somebody could hear it. Safari calls it 'interrupted' when the system took it away. */
+export function waker(context: Pick<AudioContext, 'resume'> & { state: string }, hidden: () => boolean) {
+  let asking = false;
+  return () => {
+    if (asking || hidden() || context.state === 'running' || context.state === 'closed') return;
+    asking = true;
+    // Before the first click the browser refuses, or answers only after it. Both are no reason to stop asking.
+    const free = () => { asking = false; };
+    setTimeout(free, 1000);
+    context.resume().then(free, free);
+  };
+}
+
 /** Sound for the game. `?audio=file` sends nothing to the speakers and lets tools/audio/listen.mjs read the output. */
 export function create(): ClientModule {
   let scene: Scene | null = null, ac: AudioContext | null = null, shown: ClientContext | null = null;
@@ -16,10 +29,14 @@ export function create(): ClientModule {
     async init(ctx) {
       if (typeof AudioContext === 'undefined' || ctx.params.get('audio') === 'off') return;
       ac = new AudioContext({ sampleRate: 48000, latencyHint: 'interactive' });
-      const context = ac, wake = () => { if (context.state === 'suspended' && !document.hidden) void context.resume(); };
+      const context = ac, wake = waker(context, () => document.hidden);
+      // Headphones that go, another output, a laptop that wakes: the browser stops the sound, and says so only here.
+      context.addEventListener('statechange', () => setTimeout(wake, 300));
+      navigator.mediaDevices?.addEventListener?.('devicechange', () => setTimeout(wake, 300));
+      addEventListener('focus', wake);
       // Browsers wait for a click or a key before they allow sound.
       for (const type of ['pointerdown', 'keydown'] as const) addEventListener(type, wake, { capture: true, passive: true });
-      document.addEventListener('visibilitychange', () => { if (document.hidden) void context.suspend(); else wake(); });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) context.suspend().catch(() => {}); else wake(); });
       const opened = new Scene(context, ctx);
       let end: AudioNode = context.destination;
       if (ctx.params.get('audio') === 'file') {

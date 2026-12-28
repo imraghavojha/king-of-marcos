@@ -1,3 +1,4 @@
+import { part } from '../core/held.ts';
 import * as T from 'three/webgpu';
 import { strikes, type Strike } from '../world/buildings/strike.ts';
 import { drawnAt } from '../world/buildings/carry.ts';
@@ -144,7 +145,7 @@ export class Combat implements ClientModule {
 
   private readonly delayed:{event:SimEvent;hit:Strike}[]=[];
   fired(shots:EventOf<'shot'>[]) {
-    for (const shot of shots) this.handle(shot);
+    for (const shot of shots) part('shot',()=>this.handle(shot));
   }
   events(batch:SimEvent[],_ctx?:ClientContext,shown=batch) {
     if(this.range)return;
@@ -166,7 +167,7 @@ export class Combat implements ClientModule {
       }
       const contact=e.type==='impact' && next?.type==='soldierHit' && next.position[0]===e.position[0]
         && next.position[1]===e.position[1] && next.position[2]===e.position[2] ? next : undefined;
-      this.handle(e,contact);
+      part('combat '+e.type,()=>this.handle(e,contact));
     }
   }
 
@@ -207,6 +208,9 @@ export class Combat implements ClientModule {
         this.specialists.explosion(e);
         this.fx.explosion(e);
         this.strain.explosion(e);
+        break;
+      case 'body':
+        this.specialists.dropped(e);
         break;
       case 'projectile':
         if(!this.specialists.intercept(e))this.flights.launch(e,this.shotAge<.075?this.released:undefined);

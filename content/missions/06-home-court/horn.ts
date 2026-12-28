@@ -101,6 +101,15 @@ function walks(c: C, id: string, way: Vec3[], calm = false) {
   if (stops.length) Object.assign(q, { going: 'walk', stops, stop: 0, way: [], done: 0, pause: 0, calm });
 }
 const SHIFT: UnitId[] = ['sergeant', 'levy', 'spearman', 'levy', 'crossbowman', 'levy', 'manAtArms', 'levy'];
+/** Somebody has one of them in front of him, in the open, or so near (`close`) that he hears them behind his back. */
+export function inView(c: C, groups: string[], far: number, close: number) {
+  const g = host(c), a = g.s.army, v = a.view;
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && groups.includes(a.groups[a.group[i]] ?? '') && up(c).some((p) => {
+    const x = v.x[i] - p.position[0], z = v.z[i] - p.position[2], d = Math.hypot(x, z);
+    return d < close || d < far && -x * Math.sin(p.yaw) - z * Math.cos(p.yaw) > d * 0.6 && !g.world.covered(p.position[0], p.position[1] + 1.6, p.position[2], v.x[i], v.y[i] + 1.4, v.z[i]);
+  })) return true;
+  return false;
+}
 /** What comes of it. */
 export function answered(c: C) {
   const t = blown(c);
@@ -109,18 +118,18 @@ export function answered(c: C) {
   // Whoever has been fighting us drops it, too: it is not for them to ask why they are called.
   if (t > 1.1 && mark(c, 'horn/calls')) for (const group of ['host', 'early', 'rounds', 'north']) if (c.alive(group)) { if (group === 'host') { rest(c, group); c.act({ group, pose: 'guard' }); } else { c.act({ group, pose: 'flee' }); mark(c, 'scatter/' + group); } }
   if (c.tick % 15 === 0 && t < 60) scattered(c);
-  if (t > 4 && mark(c, 'say/march')) c.act(lines.march);
+  // Said over an empty hall both were only words. Whoever neither sees nor hears them is told nothing.
+  if (t > 4 && t < 40 && c.tick % 6 === 0 && inView(c, ['host', 'early', 'rounds', 'north'], 110, 80) && mark(c, 'say/march')) c.act(lines.march);
   const at = called(c), k = c.counters;
-  if (t > 3 && mark(c, 'shift')) comes(c, at);
-  if (t > 3.2 && mark(c, 'shift/goes')) {
+  if (t > 3 && t < STAY && k.shift === undefined && (t < 3.1 || c.tick % 6 === 0)) comes(c);
+  if (t > 3.2 && k.shift !== undefined && mark(c, 'shift/goes')) {
     const round: Vec3[] = [at, [at[0] + 5, at[1], at[2] - 3], [at[0] + 2, at[1], at[2] + 4]];
     for (const g of SHIFTS) walks(c, g, round);
     // Whoever stands at the front stands there because of the two hundred. They go and ask the one whose horn it is.
     walks(c, 'porch', [[HORN[0] - 3, -36.1, HORN[2] - 3], [HORN[0] - 5, -36.1, HORN[2] + 2]]);
     if (out(c)) walks(c, 'jailer', [[HORN[0] - 4, -36.1, HORN[2] - 1], [HORN[0] - 9, -36.1, HORN[2] + 1]], true);
   }
-  const near = SHIFTS.some((id) => { const m = squad(c, id), v = host(c).s.army.view; return !!m && up(c).some((p) => flat(p.position, [v.x[m.first], 0, v.z[m.first]]) < 30); });
-  if (t > 7.4 && (near || t > 14) && mark(c, 'say/here')) c.act(lines.shot);
+  if (t > 7.4 && t < STAY && c.tick % 6 === 3 && inView(c, SHIFTS, 45, 30) && mark(c, 'say/here')) c.act(lines.shot);
   if (c.id === 'doors' && t > 12 && !c.near('court', 24) && mark(c, 'say/other')) c.act([lines.back, lines.bread, lines.north, lines.front][k['in/door'] ?? 3]);
   // They have found nobody, and the soup gets cold.
   if (t > STAY && mark(c, 'shift/back')) { if (out(c)) walks(c, 'jailer', [DOORS[k['horn/door'] ?? 0].at, ...BEAT], true); for (const g of SHIFTS) walks(c, g, [at, DOORS[k['horn/door'] ?? 0].at, court(-3, 0, 3), court(2, 0, 8), court(-4, 0, -8)]); }
@@ -131,19 +140,26 @@ const STAY = 40, SHIFTS = ['shift0', 'shift1'];
 /** Out of the south gate and round the corner. */
 const LANE: Vec3 = [606, -36.1, 106];
 /** Out of the very door the crew was going for. */
-function comes(c: C, at: Vec3) {
-  const k = c.counters, seen = (p: Vec3) => up(c).some((q) => flat(q.position, p) < 11);
-  const i = [k['in/door'] ?? 0, 0, 1, 2, 3].find((n) => !seen(DOORS[n].out)) ?? 3, { out: doorstep, id } = DOORS[i];
+function comes(c: C) {
+  const k = c.counters, units = SHIFT.slice(0, [4, 5, 6, 8][Math.min(4, c.players.length) - 1]);
+  const place = ({ out: p, id }: typeof DOORS[number], n: number): Vec3 =>
+    [p[0] + (n % 2) * 0.9 - 0.45, p[1], p[2] + (id === 'south' ? -1 : 1) * (n >> 1) * 1.1];
+  // The last pair can be three metres nearer than the door. If every
+  // exit is watched, keep the men at their table and try again.
+  const i = [k['in/door'] ?? 0, 0, 1, 2, 3].find(d => units.every((_, n) => unseen(c, ...place(DOORS[d], n))));
+  if (i === undefined) return;
+  mark(c, 'shift');
+  const { out: doorstep, id } = DOORS[i];
   k['horn/door'] = i;
   // They are the ones who sat at the table. Whoever is in the hall already sees them sit there still.
   const inside = up(c).some((p) => flat(p.position, areas.court.center) < 24), a = host(c).s.army;
   let left = 4;
-  if (!inside) eachSoldier(c, (n) => { if (left && a.groups[a.group[n]] === 'mess' && c.alive('mess') > 4) { left--; c.retire(a.view.id[n]); } });
-  SHIFT.slice(0, [4, 5, 6, 8][Math.min(4, c.players.length) - 1]).forEach((unit, n) => c.act({ spawn: { at: [doorstep[0] + (n % 2) * 0.9 - 0.45, doorstep[1], doorstep[2] + (id === 'south' ? -1 : 1) * (n >> 1) * 1.1], unit, group: SHIFTS[n >> 2], pose: 'guard', wakes: 'seen', yaw: 0, fixed: true } }));
+  if (!inside) eachSoldier(c, (n) => { if (left && a.groups[a.group[n]] === 'mess' && c.alive('mess') > 4 && unseen(c, a.view.x[n], a.view.y[n], a.view.z[n])) { left--; c.retire(a.view.id[n]); } });
+  units.forEach((unit, n) => c.act({ spawn: { at: place(DOORS[i], n), unit, group: SHIFTS[n >> 2], pose: 'guard', wakes: 'seen', yaw: 0, fixed: true } }));
   // And he with the shoes is sent across to ask whose horn that was. He has the keys of the whole house on his belt, and he takes them along.
   const man = calm(c, 'jailer');
-  if (man && !inside && since(c, 'keys/have') < 0) {
-    const v = a.view, from = seen(LANE) ? doorstep : LANE;
+  if (man && !inside && since(c, 'keys/have') < 0 && unseen(c, ...man.at)) {
+    const v = a.view, from = unseen(c, ...LANE) ? LANE : doorstep;
     [v.x[man.i], v.y[man.i], v.z[man.i]] = from;
     delete k['laces/at'];
     mark(c, 'shoe/out');

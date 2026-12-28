@@ -4,6 +4,7 @@ import { environment, moving, render, skyOpen, surface } from '../../render/api.
 import { tsl, type Node } from '../../render/tsl.ts';
 import { BONES, type ArmyData } from './data.ts';
 import { LID_REACH } from './flesh.ts';
+import { RESTING } from './incline.ts';
 import { DRESS_WORDS, PartFlag } from './outfit.ts';
 
 const {
@@ -341,6 +342,13 @@ export function armyMaterial(
       const q = vec4(p, 1),
         world = vec3(dot(x, q), dot(y, q), dot(z, q)).toVar();
 
+      // A hem or a strapped pack can hang through a thin slab even
+      // with every joint above it. Loose kit has its own support plane.
+      If(about.bitAnd(uint(RESTING)).notEqual(uint(0)).and(worn.bitAnd(uint(PartFlag.held | PartFlag.shield)).equal(uint(0))), () => {
+        const plane = (i: number) => tsl.uintBitsToFloat(dress.element(at.add(uint(i))));
+        const floor = world.x.mul(plane(29)).add(world.z.mul(plane(30))).add(plane(31));
+        world.y.assign(world.y.max(floor.sub(0.01)));
+      });
       const normal = vec3(dot(x.xyz, n), dot(y.xyz, n), dot(z.xyz, n)).normalize().toVar();
       if (full) {
         const delta = p.sub(bind);

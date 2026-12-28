@@ -61,6 +61,36 @@ const still0 = (f: Parameters<Score>[0], id: string, p: Vec3) => trail(f, id, p)
 const asides = new Map<string, { t: number; x: number; z: number }>();
 /** Metres a second at which somebody steps aside, out of a picture that has turned to him, and back again. All at once it was a jump of up to three metres. */
 const STEPS = 2.4, HURRIES = 4;
+/** Higher than any yard or ground floor of the estate: somebody is on the stairs or above them. */
+const UPSTAIRS = -30.9;
+/** The place of the mechanic at the bonnet. Whoever stands on his mark has it: he works from beside them then, and not out of their chest. */
+export function beside(on: (side: number, up: number, ahead: number) => Vec3, players: readonly { position: readonly number[]; health: number; vehicle: unknown }[]): Vec3 {
+  const marks = [[0, 0], [-0.7, 0], [0.1, 0.7], [-0.7, 0.7]].map(([side, ahead]) => on(MECHANIC.side + side, 0, -MECHANIC.ahead - ahead));
+  return marks.find((p) => players.every((q) => q.health <= 0 || q.vehicle !== null || Math.hypot(q.position[0] - p[0], q.position[2] - p[2]) >= 0.62)) ?? marks[0];
+}
+/** Whoever nobody has set aside for half a second stands in his own place. */
+export function arrives(id: string, t: number) {
+  const was = asides.get(id);
+  if (!was || t < was.t || t - was.t >= 0.5) asides.set(id, { t, x: 0, z: 0 });
+}
+/** Where somebody who makes way may stand, beside `is` and beside those who are drawn already. */
+export function yields(is: readonly number[], place: Vec3, placed: readonly Vec3[]): Vec3 {
+  const wants: Vec3 = [...place], wide = Math.hypot(wants[0] - is[0], wants[2] - is[2]);
+  // On the stairs and in the halls above the yard nobody makes way by more than a shoulder: two metres beside a flight is the
+  // flight above or below it, and he was drawn a floor away and back again beside whoever came down with him.
+  if (is[1] > UPSTAIRS && wide > 0.3) {
+    wants[0] = is[0] + ((wants[0] - is[0]) * 0.3) / wide;
+    wants[2] = is[2] + ((wants[2] - is[2]) * 0.3) / wide;
+  }
+  // Two who make way for the same player do not make way to the same spot.
+  for (const o of placed) {
+    const dx = wants[0] - o[0], dz = wants[2] - o[2], d = Math.hypot(dx, dz);
+    if (d >= 0.62 || Math.abs(wants[1] - o[1]) > 1.5) continue;
+    wants[0] = o[0] + 0.62 * (d > 0.05 ? dx / d : 1);
+    wants[2] = o[2] + 0.62 * (d > 0.05 ? dz / d : 0);
+  }
+  return wants;
+}
 /** The place to draw him at: beside `is` where `wants` is, but no sooner than he can walk there. Whoever has just come into the picture is there already. */
 export function aside(f: { t: number }, id: string, is: readonly number[], wants: Vec3): Vec3 {
   const was = asides.get(id), dt = was ? f.t - was.t : -1;
@@ -171,7 +201,9 @@ export const quietHours: Score = (f) => {
     const up = f.s.players.some(p => p.position[1] > -30);
     if (up) {
       f.light('kitchen/counter', [3523.7, -23.45, -294.6], 265, 7, 0xffbb76);
-      f.light('flat/exit', [3525.7, -23.57, -291.95], 1150, 8, 0xffc887);
+      // The first ceiling panel in the hall, aimed through the doorway
+      // and down onto the runner. A point inside the jamb lights both rooms.
+      if (!f.s.lightsOut) f.put('flat/exit', 'light', [3526.893, -22.63, -291.602], { cd: 2375, radius: 8, color: 0xffc887, dir: [0, -1, 0], angle: 1.3 });
       // Once the last player passes the window, the lamp behind him
       // should no longer be the brightest thing in the hallway.
       const behind = f.s.players.reduce((v, p) => p.health > 0 && p.position[1] > -27
@@ -256,9 +288,12 @@ export const quietHours: Score = (f) => {
   if (truck) {
     const yaw = 2 * Math.atan2(truck.rotation[1], truck.rotation[3]),
       on = (x: number, y: number, z: number) => f.at(truck.position, x, y, z, yaw);
+    // The engine runs. From the bonnet back to where the simulation has him he walks: he was drawn two metres away from one picture to the next.
+    const him = act === 4 && mechanic ? f.notes.find((n) => n.key === 'person:mechanic') : undefined;
+    if (him && mechanic) him.position = aside(f, 'mechanic', mechanic.position, [...mechanic.position]);
     if (mechanic && act < 4) {
       f.notes = f.notes.filter((n) => n.key !== 'person:mechanic');
-      const at = on(MECHANIC.side, 0, -MECHANIC.ahead),
+      const at = beside(on, f.s.players),
         here = mechanic.position;
       // Behind the shutter while they are at it. He says where the cables are, and shows them.
       // After the shutter he runs ahead to the bonnet.
@@ -570,13 +605,16 @@ export const quietHours: Score = (f) => {
 
   // The ones who run with them. crowd.ts says who, where and when. Nobody stands and watches: at the first crack they duck, then
   // they run, and only when it is over do they hold on to each other.
-  if (act === 1 || act === 2 || act === 3) {
+  // Keep the neighbours in the lot while even the last friend can turn
+  // back to them. The truck and its first turn are still beside the lot.
+  if (act === 1 || act === 2 || act === 3 || (act === 4 && f.s.players.some(p => Math.hypot(p.position[0] - 3580, p.position[2] + 355) < 220))) {
     const lens = f.s.players.filter((p) => p.health > 0),
       // Which way somebody goes is worked out where everybody is drawn who has no score of their own.
       turned = new Map(f.notes.filter((q) => q.key.startsWith('person:')).map((q) => [q.key.slice(7), q.yaw])),
       quiet = f.has('big/quiet') || act > 1,
       crack = f.age('big/corner') - 1.3,
       danger = f.has('big/wing') ? court(-1, -16, 6) : court(9, 3, 6),
+      placed: Vec3[] = [],
       actor = (id: string, place: Vec3, pose: Pose, yaw: number, rest = {}) => {
         f.notes = f.notes.filter((q) => q.key !== 'person:' + id);
         // Keep the running errand intact when the player catches up. At the
@@ -589,15 +627,19 @@ export const quietHours: Score = (f) => {
           wants[0] = p.position[0] + 0.66 * (d > 0.05 ? dx / d : Math.cos(p.yaw));
           wants[2] = p.position[2] + 0.66 * (d > 0.05 ? dz / d : -Math.sin(p.yaw));
         }
-        const at = aside(f, id, people.find((q) => q.id === id)?.position ?? place, wants);
+        const is = people.find((q) => q.id === id)?.position ?? place;
+        // Until now he was drawn where he is. From there he makes way step by step, not at once when the running begins.
+        arrives(id, f.t);
+        const at = aside(f, id, is, yields(is, wants, placed));
+        placed.push(at);
         f.actor('person:' + id, id === guide ? 'courier' : 'resident', at, pose, yaw, { ground: true, far: 130, ...rest });
       };
     for (const p of people) {
       const n = p.id === 'mate' ? 0 : p.id.startsWith('runner') ? Number(p.id.slice(6)) + 1 : -1,
         way = turned.get(p.id) ?? 0,
         toDanger = face(p.position, danger);
-      // At the truck only the friend is left of them.
-      if (act === 3 && p.id !== guide) continue;
+      // Only the friend goes on to the truck. Those in cover stay below.
+      if (act === 4 || (act === 3 && p.id !== guide)) continue;
       if (p.id === 'pullsUp') {
         // An arm for whoever lies there, and then on to the light with him.
         const t = f.age('big/quiet'), low = lens.map((q) => ({ q, d: Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]) })).sort((a, b) => a.d - b.d)[0];
@@ -654,11 +696,12 @@ export const quietHours: Score = (f) => {
     // Round the corner they stay low until it is over: back to the wall, arms over the head, hands on somebody's shoulder.
     for (const [n, id] of [...Object.keys(IN), ...Object.keys(OUT)].entries()) {
       const p = people.find((q) => q.id === id);
-      if (p?.mode === 'hide' && act < 3) actor(id, p.position, LOW[n % LOW.length], face(p.position, id in IN ? front4(-20, -8 + (n % 3)) : front4(3 + (n % 2), -30)));
+      if (p?.mode === 'hide' && (act < 3 || id.startsWith('cross'))) actor(id, p.position, LOW[n % LOW.length], face(p.position, id in IN ? front4(-20, -8 + (n % 3)) : front4(3 + (n % 2), -30)));
     }
     // The nameless ones between the passage and the shutter. Never fewer than eight in the picture.
-    const file = act === 3 ? [] : filePastClub((cue) => f.age(cue));
-    for (const [n, r] of act === 3 ? [] : RUNNERS.entries()) {
+    const file = filePastClub((cue) => f.age(cue));
+    for (const [n, r] of RUNNERS.entries()) {
+      if (act >= 3 && !f.has('big/wing') && !f.has('big/quiet')) continue;
       // Those of the way to the clubhouse begin with a signal and not with a step, and may have set out a second before it.
       const later = r.step.startsWith('flow/'),
         t = f.age(later ? r.step : 'big/' + r.step);

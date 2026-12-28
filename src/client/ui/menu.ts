@@ -1,16 +1,18 @@
 import './style.css';
-import { continuation } from '../core/solo-save.ts';
+import { continuation, forgetSlot } from '../core/solo-save.ts';
 import { exploreId, PLACES, readExplore } from '../../../content/missions/explore.ts';
 import { CAMPAIGN } from '../../../content/missions/index.ts';
 import { TITLES } from '../../../content/missions/titles.ts';
 import { CHARACTERS } from '../../shared/constants.ts';
-import { DIFFICULTIES, isOpen, keep, save } from '../core/save.ts';
+import { beginAgain, DIFFICULTIES, isOpen, keep, save, standsAt } from '../core/save.ts';
 import { pickTier, saveSettings, settings, type Settings } from '../core/settings.ts';
 import { parseInvite } from '../core/transport.ts';
+import { controlsPanel, firstKeys } from './controls.ts';
+import { credits } from './credits.ts';
+import { padMenus } from './pads.ts';
 import { friends, invitation } from './friends.ts';
-import { el, pick } from './dom.ts';
+import { el, go, leaving, pick } from './dom.ts';
 
-const go = (query: Record<string, string>) => { location.search = new URLSearchParams(query).toString(); };
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 function who(): HTMLElement {
@@ -57,7 +59,7 @@ export function settingsPanel(back: () => void, running = false): HTMLElement {
   const tier = el('div', 'row'), tiers = ['low', 'medium', 'high'] as const;
   const draw = () => redraw(tier, tiers.map((t) => pick(cap(t), () => { saveSettings({ tier: t }); draw(); }, pickTier() === t)));
   draw();
-  return el('div', 'menu', running ? null : el('div', 'field', 'Graphics', tier), whole(), slide('Volume', 'volume', 0, 1, 0.01), slide('Music', 'music', 0, 1, 0.01), slide('Effects', 'effects', 0, 1, 0.01), slide('Voices', 'voices', 0, 1, 0.01), tick('Quiet nights', 'night'), tick('Mono', 'mono'), slide('Mouse', 'sensitivity', 0.2, 3, 0.05),
+  return el('div', 'menu', running ? null : el('div', 'field', 'Graphics', tier), whole(), slide('Volume', 'volume', 0, 1, 0.01), slide('Music', 'music', 0, 1, 0.01), slide('Effects', 'effects', 0, 1, 0.01), slide('Voices', 'voices', 0, 1, 0.01), tick('Softer loud sounds', 'night'), tick('Mono sound', 'mono'), slide('Mouse', 'sensitivity', 0.2, 3, 0.05),
     slide('Mouse, aiming', 'aimSensitivity', 0.2, 1.5, 0.05), slide('Field of view', 'fov', 45, 75, 1), slide('Camera shake', 'shake', 0, 1, 0.05), tick('Motion blur', 'motionBlur'), tick('Invert look', 'invertY'), pick('Back', back));
 }
 
@@ -71,6 +73,8 @@ window.addEventListener('keydown', (e) => {
   else return;
   e.preventDefault();
 });
+
+padMenus();
 
 /** Redraws a group of choices without losing the player's place in it. */
 function redraw(group: HTMLElement, choices: HTMLElement[]) {
@@ -105,19 +109,21 @@ export function showMenu(ui: HTMLElement) {
     screen.replaceChildren(settingsPanel(home));
     screen.querySelector<HTMLElement>('.pick')?.focus();
   };
+  const thanks = () => { screen.replaceChildren(credits(home)); screen.querySelector<HTMLElement>('.pick')?.focus(); };
+  const controls = () => { screen.replaceChildren(controlsPanel(home)); screen.querySelector<HTMLElement>('.pick')?.focus(); };
   const home = () => {
     const title = el('h1', 'name', 'KING OF', el('br'), 'MARCOS');
     if (desktop) {
       show(title, pick('Play alone', play), pick('Play with friends', () => friends(screen, home)),
-        pick('Settings', preferences), pick('Quit', () => desktop.quit()));
+        pick('Settings', preferences), pick('Controls', controls), pick('Credits', thanks), pick('Quit', () => desktop.quit()));
       return;
     }
-    show(title, pick('Play', play), pick('Explore', explore), pick('Join', join), pick('Settings', preferences),
+    show(title, pick('Play', play), pick('Explore', explore), pick('Join', join), pick('Settings', preferences), pick('Controls', controls), pick('Credits', thanks),
       /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? pick('Lab', () => { location.search = '?lab'; }) : null);
   };
   const play = async () => {
-    const slot = desktop ? await continuation().catch(() => undefined) : undefined;
-    let chosen = slot?.mission ?? CAMPAIGN.findLast(isOpen) ?? CAMPAIGN[0];
+    const slot = await continuation().catch(() => undefined);
+    let chosen = slot?.mission ?? standsAt();
     const resume = slot ? pick('Continue', () => {
       keep({ character: slot.character, difficulty: slot.difficulty });
       go({ mission: slot.mission, resume: '1' });
@@ -130,9 +136,11 @@ export function showMenu(ui: HTMLElement) {
     }));
     draw();
     show(list, resume, who(), howHard(), pick(desktop ? 'Start mission' : 'Alone', () => go({ mission: chosen })),
-      desktop ? pick('Explore', explore) : pick('With friends', () => go({ host: chosen })), pick('Back', home));
+      save.done.length ? pick('New campaign', anew) : null, desktop ? pick('Explore', explore) : pick('With friends', () => go({ host: chosen })), pick('Back', home));
     list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
   };
+  const anew = () => show(el('p', '', 'You begin again on December 29. What you decided before is forgotten. The missions you have finished stay open.'),
+    pick('Begin again', () => { beginAgain(); void forgetSlot().catch(() => {}).then(() => go({ mission: CAMPAIGN[0] })); }), pick('Back', () => void play()));
   /** Any part of town, any hour, any weather, and no goal. */
   const HOURS = [['Dawn', 7], ['Noon', 12.5], ['Evening', 17.4], ['Night', 21.5]] as const, SKIES = [['Clear', 'clear'], ['Mist', 'mist'], ['Fog', 'fog'], ['Rain', 'rain'], ['Storm', 'storm'], ['Snow', 'lightSnow']] as const;
   const explore = () => {
@@ -149,7 +157,7 @@ export function showMenu(ui: HTMLElement) {
   const join = () => {
     const input = el('input'), bad = el('p', 'bad');
     bad.role = 'alert';
-    Object.assign(input, { type: 'text', maxLength: 200, spellcheck: false, autocomplete: 'off', ariaLabel: 'Room code' });
+    Object.assign(input, { type: 'text', maxLength: 200, spellcheck: false, autocomplete: 'off', ariaLabel: 'Code' });
     const enter = () => {
       const invite = parseInvite(input.value);
       if (!invite) { bad.textContent = 'That code does not look right.'; return; }
@@ -160,19 +168,23 @@ export function showMenu(ui: HTMLElement) {
   };
   ui.append(screen);
   home();
-  // Browsers allow sound only after a click.
-  addEventListener('pointerdown', () => { void music().catch((error) => console.warn('No menu music:', error)); }, { once: true });
+  // Browsers allow sound only after a click or a key. The app allows it at once, and there the title is not silent.
+  let plays = false;
+  const sound = () => { if (plays) return; plays = true; void music().catch((error) => console.warn('No menu music:', error)); };
+  if (desktop) sound();
+  else for (const type of ['pointerdown', 'keydown']) addEventListener(type, sound, { once: true });
 }
 
 async function music() {
   const [{ playTitle }, { openAssets }] = await Promise.all([import('../audio/title.ts'), import('../core/assets.ts')]);
   const tier = pickTier();
-  await playTitle(await openAssets(tier), tier);
+  leaving.add(await playTitle(await openAssets(tier), tier));
 }
 
 /** Covers loading, then waits for a click, which the browser needs before it allows sound and mouse capture. */
-export function titleCard(ui: HTMLElement, mission: string) {
-  const place = readExplore(mission), title = place ? { date: '', place: PLACES.find((p) => p.id === place.area)!.name } : TITLES[mission], bar = el('div', 'bar'), text = el('div', '', title?.date ?? '', el('b', '', title?.place ?? '')), card = el('div', 'screen card', text, bar);
+export function titleCard(ui: HTMLElement, mission: string, comes = false) {
+  const place = readExplore(mission), title = place ? { date: '', place: PLACES.find((p) => p.id === place.area)!.name } : TITLES[mission], bar = el('div', 'bar'), text = el('div', '', title?.date ?? '', el('b', '', title?.place ?? '')), card = el('div', comes ? 'screen card comes' : 'screen card', text, bar);
+  let line: HTMLElement | undefined;
   ui.append(card);
   return {
     progress(part: number) { bar.style.width = `${part * 100}%`; },
@@ -184,9 +196,29 @@ export function titleCard(ui: HTMLElement, mission: string) {
       text.replaceChildren(said, ...hints.map((hint) => el('div', 'hint', hint)), ...(retry ? [retry] : []), back);
       (retry ?? back).focus();
     },
-    async open(wait: boolean) {
+    /** The first mission of somebody who has never played. */
+    teach() {
+      const table = el('div', 'hint controls');
+      for (const [does, key] of firstKeys(!!navigator.getGamepads?.().some((p) => p?.mapping === 'standard'))) table.append(el('span', '', key), el('span', '', does));
+      text.append(table);
+    },
+    /** One line under the name: whom everybody is waiting for. */
+    say(message: string) {
+      if (!line) { if (!message) return; text.append(line = el('div', 'hint')); line.role = 'status'; }
+      if (line.textContent !== message) line.textContent = message;
+    },
+    /** Until he has pressed Start. The card stays. */
+    async start() {
       bar.style.width = '100%';
-      if (wait) { bar.style.opacity = '0'; await new Promise<void>((r) => { const start = pick('Start', r); text.append(start); start.focus(); }); }
+      bar.style.opacity = '0';
+      const start = pick('Start', () => {});
+      text.append(start);
+      start.focus();
+      await new Promise<void>((r) => { start.onclick = () => r(); });
+      start.remove();
+    },
+    open() {
+      bar.style.opacity = '0';
       card.classList.add('off');
       setTimeout(() => card.remove(), 1000);
     },
@@ -199,7 +231,7 @@ export function pauseScreen(ui: HTMLElement, options: { resume(): void; code(): 
   const draw = () => {
     const code = options.code();
     const copy = code ? invitation(code) : null;
-    screen.replaceChildren(el('div', 'menu', pick('Resume', options.resume), copy, pick('Settings', () => { screen.replaceChildren(settingsPanel(draw, true)); screen.querySelector<HTMLElement>('input')?.focus(); }), pick('Leave', options.leave)));
+    screen.replaceChildren(el('div', 'menu', pick('Resume', options.resume), copy, pick('Settings', () => { screen.replaceChildren(settingsPanel(draw, true)); screen.querySelector<HTMLElement>('input')?.focus(); }), pick('Controls', () => { screen.replaceChildren(controlsPanel(draw)); screen.querySelector<HTMLElement>('.pick')?.focus(); }), pick('Leave', options.leave)));
   };
   ui.append(screen);
   return { show(on: boolean) { if (on) draw(); screen.hidden = !on; if (on) screen.querySelector<HTMLElement>('.pick')?.focus(); }, get open() { return !screen.hidden; } };
@@ -207,16 +239,23 @@ export function pauseScreen(ui: HTMLElement, options: { resume(): void; code(): 
 
 export function endScreen(ui: HTMLElement, next: string | undefined, proceed: () => void, leave: () => void) {
   const title = next ? TITLES[next] : undefined;
-  const onward = title ? pick(`${title.date}, ${title.place}`, proceed) : null;
+  const onward = title ? pick(`${title.date}, ${title.place}`, () => {
+    // With friends the host's computer builds the mission first. Until then the button has been pressed, and does not ask to be pressed again.
+    onward!.disabled = true;
+    setTimeout(() => { onward!.disabled = false; }, 8000);
+    proceed();
+  }) : null;
   const waiting = el('div', '', 'Waiting for the host to start the next mission…');
   const menu = next ? el('div', 'menu', pick('Leave', leave))
-    : el('div', 'menu', el('h1', 'name', 'KING OF', el('br'), 'MARCOS'), el('p', '', 'Campaign complete'), pick('Return to main menu', leave));
-  ui.append(el('div', 'screen shade', menu));
-  return (leads: boolean) => {
+    : el('div', 'menu', el('h1', 'name', 'KING OF', el('br'), 'MARCOS'), pick('Credits', () => { screen.replaceChildren(credits(() => { screen.replaceChildren(menu); })); }), pick('Leave', leave));
+  const screen = el('div', 'screen shade comes', menu);
+  ui.append(screen);
+  return Object.assign((leads: boolean, hostAway = false) => {
     if (!onward) return;
+    waiting.textContent = hostAway ? 'The host has lost the connection. The game waits two minutes.' : 'Waiting for the host to start the next mission…';
     const current = leads ? onward : waiting;
     if (menu.firstChild === current) return;
     (leads ? waiting : onward).remove();
     menu.prepend(current);
-  };
+  }, { remove: () => screen.remove() });
 }

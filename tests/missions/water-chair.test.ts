@@ -6,6 +6,7 @@ import { Session } from '../../src/lab/session.ts';
 import { toLocal } from '../../src/shared/course.ts';
 import { CHARACTERS } from '../../src/shared/constants.ts';
 import { levelFor } from '../../tools/lab/level.ts';
+import { spots } from '../../content/missions/07-high-water/lakeside.ts';
 import { lake } from '../../content/missions/07-high-water/lake.ts';
 import { life } from '../../content/missions/07-high-water/life.ts';
 
@@ -53,4 +54,21 @@ test('the door grounds before the lip and an unrescued angler stays clear of the
   }
   const [x, y, z] = him.position;
   assert.ok(Math.abs(y - g.world.groundHeight(x, z, y + 0.4)) < 0.2);
+});
+
+test('the gardener and the tub balance on opposite sides of the lamp crossbar', () => {
+  const g = start(), { snapshot, events } = g.tick();
+  snapshot.people!.find(p => p.id === 'gardener')!.position = [...spots.find(s => s.id === 'rice')!.at];
+  const f = new Timeline().read(g.mission, snapshot, [...events, { type: 'mission', id: mission, phase: 'life/rice/up' }]);
+  highWater(f);
+  const lamp = f.notes.find(n => n.key === 'parkLamprice')!;
+  const size = lamp.size ?? 1;
+  for (const [key, sign] of [['person:gardener', -1], ['riceTub', 1]] as const) {
+    const at = f.notes.find(n => n.key === key)!.position;
+    const x = at[0] - lamp.position[0], z = at[2] - lamp.position[2];
+    const side = (x * Math.cos(lamp.yaw) - z * Math.sin(lamp.yaw)) * sign;
+    assert.ok(side > 0.33 && side < 0.54 * size, key + ' at ' + side);
+    assert.ok(Math.abs(x * Math.sin(lamp.yaw) + z * Math.cos(lamp.yaw)) < 0.02);
+    assert.ok(Math.abs(at[1] - lamp.position[1] - 2.15 * size) < 0.02);
+  }
 });

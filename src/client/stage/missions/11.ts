@@ -1,9 +1,10 @@
+import { chaseCar } from '../../core/chase-car.ts';
 import { vehicles as springs } from '../../vehicles/api.ts';
 import { ANIMS } from '../../../shared/constants.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { GATE } from '../../../../content/missions/11-last-mile/wagons.ts';
 import { DOOR as HOME, HALVES, OUT, TRUCK, WAGONS, wagon } from '../../../../content/missions/11-last-mile/places.ts';
-import { clamp, mix, type Frame, type Score } from '../score.ts';
+import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 import { cars } from './11-cars.ts';
 import { life } from './11-life.ts';
 import { bolted, over, slides, worn } from './11-truck.ts';
@@ -22,6 +23,22 @@ export const lastMile: Score = (f) => {
   life(f);
   camp(f);
   cars(f);
+
+  // “Any car. Go!” The big car is already pointing out of the
+  // square. Answer with its hazards, only while the party is on foot.
+  // Their truck stands round the first corner, and four metres before it nothing said so. A lamp out on the crossing, from which one
+  // sees it, for as long as the truck is down there and somebody still up here.
+  const theirs = f.s.vehicles.find((v) => v.id === 0);
+  if (f.is('chase') && theirs && theirs.position[2] < 655 && f.s.players.some(({ health, position: [x, , z] }) => health > 0 && z > 658 && z < 690 && x > -160 && x < -120))
+    f.lamp('crossing', [-131, -26.95, 664], true, 1400);
+  if (f.is('chase')) {
+    const car = chaseCar(f.s, f.at('bonnet'));
+    if (car && f.s.tick % 24 < 14) {
+      const { at, yaw } = bolted(car);
+      for (const side of [-1, 1]) f.put('chase/blink' + side, 'tollBlinker', at(side * 0.85, 0.84, 2.65), { yaw });
+      f.light('chase/hazards', at(0, 0.88, 2.78), 430, 7, 0xff982b);
+    }
+  }
 
   // A pennon on every lance, so that you see them two bends ahead.
   for (let i = 0; i < soldiers.count; i++) {
@@ -116,8 +133,24 @@ export const lastMile: Score = (f) => {
       const d = Math.hypot(soldiers.x[i] - guest.position[0], soldiers.z[i] - guest.position[2]);
       if (d < near && f.age('guest/taken') >= 0 && f.age('guest/taken') < last(f)) [rider, near] = [i, d];
     }
-    const car = vehicles.filter((v) => v.health > 0).sort((a, b) => Math.hypot(a.position[0] - guest.position[0], a.position[2] - guest.position[2]) - Math.hypot(b.position[0] - guest.position[0], b.position[2] - guest.position[2]))[0];
-    if (car && rider < 0 && atWheel(f)) wheel(f, car);
+    // Health can reach zero after the guest mark was written. Her seat
+    // still belongs to the wreck until she actually steps out, even if
+    // another driver is coming up behind it.
+    let car: Car | undefined, best = Infinity;
+    for (const v of vehicles) {
+      if (v.kind === 'horse') continue;
+      const dx = guest.position[0] - v.position[0], dz = guest.position[2] - v.position[2];
+      if (dx * dx + dz * dz > 9 && (v.health <= 0 || best < 1)) continue;
+      const yaw = 2 * Math.atan2(v.rotation[1], v.rotation[3]), sin = Math.sin(yaw), cos = Math.cos(yaw), bed = v.kind === 'pickup';
+      const distance = Math.hypot(dx * cos - dz * sin - (bed ? 0 : 0.42), dx * sin + dz * cos - (bed ? 1.1 : 0.62),
+        guest.position[1] - v.position[1] - (bed ? 0.95 : 0.32));
+      if (distance < best && (v.health > 0 || distance < 1)) [car, best] = [v, distance];
+    }
+    if (car && rider < 0 && atWheel(f)) {
+      wheel(f, car);
+      const driver = f.notes.find(n => n.key === 'ybarra')!;
+      driver.position = lifted(f, 'wheel', car, driver.position);
+    }
     else if (rider >= 0) {
       // Across his saddle, and not quietly.
       const yaw = soldiers.yaw[rider], at: Vec3 = [soldiers.x[rider], soldiers.y[rider], soldiers.z[rider]];
@@ -148,8 +181,9 @@ export const lastMile: Score = (f) => {
 
   // Before the engine runs somebody has to look under the hood.
   // The cooler and the truck are across the square from one another.
-  // The work lamp belongs to the hood check only, including on a rejoin.
-  if (truck && f.is('load') && f.active('bonnet')) f.lamp('hood', on(truck, 0, 1.2, -2.2), true, 480);
+  // Light the front corner facing the cooler. A player coming from
+  // the square needs the hood before the driver’s door.
+  if (truck && f.is('load') && f.active('bonnet')) f.lamp('hood', on(truck, 0.84, 1.1, -2.4), true, 480);
   if (f.recent('engine/starts', 5) && truck) for (let i = 0; i < 3; i++) {
     const u = (f.t * 0.8 + i / 3) % 1;
     f.put('cough' + i, 'steam', on(truck, -0.5, 0.3 + 0.8 * u, 2.5 + u), { size: 0.3 + 0.6 * u });
@@ -164,7 +198,7 @@ export const lastMile: Score = (f) => {
   }
 };
 /** Where she was drawn last, and how she got there: beside a car that drives everything is as many metres from that car as it was. */
-let her: { how: string; since: number; t: number; at: Vec3; world: Vec3; from?: Vec3 } | undefined;
+let her: { how: string; car?: number; around?: boolean; since: number; t: number; at: Vec3; world: Vec3; from?: Vec3 } | undefined;
 const recentSeat = (t: number) => her && t >= her.t && t - her.t < 0.3 ? her : undefined;
 /** When she leaves a vehicle the seat no longer carries her. Cross the
  * side first, then put her weight on the ground at the door. */
@@ -174,7 +208,7 @@ function stepDown(f: Frame, feet: Vec3) {
   if (old?.how !== 'feet') {
     const from = old?.world;
     const near = from && Math.hypot(from[0] - to[0], from[1] - to[1], from[2] - to[2]) < 4;
-    her = { how: 'feet', since: f.t, t: f.t, at: to, world: to, from: near ? from : undefined };
+    her = { how: 'feet', car: old?.how === 'car' || old?.how === 'wheel' ? old.car : undefined, since: f.t, t: f.t, at: to, world: to, from: near ? from : undefined };
   }
   const move = her!, u = clamp((f.t - move.since) / 0.75);
   let at = to;
@@ -182,9 +216,13 @@ function stepDown(f: Frame, feet: Vec3) {
     const from = move.from, down = clamp(2 * u - 1);
     at = mix(from, to, u * u * (3 - 2 * u));
     at[1] = from[1] + (to[1] - from[1]) * down * down * (3 - 2 * down) + 0.43 * Math.sin(Math.PI * u) ** 2;
+    body.dismount = move.car;
     body.position = at;
     body.ground = false;
-    body.pose = u < 0.52 ? 'sit' : 'walk';
+    // Turn both legs out over the side. Starting the gait at the crest
+    // left her walking in the air a metre above the ground.
+    body.pose = u < 0.65 || at[1] - to[1] > 0.5 ? 'sit' : 'walk';
+    if (Math.hypot(to[0] - from[0], to[2] - from[2]) > 0.2) body.yaw = face(from, to);
   }
   move.t = f.t;
   move.world = move.at = at;
@@ -196,12 +234,26 @@ function lifted(f: Frame, how: string, car: Car | undefined, to: Vec3): Vec3 {
   const yaw = 2 * Math.atan2(car.rotation[1], car.rotation[3]), s = Math.sin(yaw), c = Math.cos(yaw), [x, y, z] = car.position;
   const inside = (p: Vec3): Vec3 => { const dx = p[0] - x, dz = p[2] - z; return [dx * c - dz * s, p[1] - y, dx * s + dz * c]; }, outside = ([u, h, v]: Vec3): Vec3 => [x + u * c + v * s, y + h, z - u * s + v * c];
   const goal = inside(to), old = recentSeat(f.t);
-  if (old?.how !== how) {
-    const from = old && (old.how === 'feet' ? inside(old.at) : old.at);
-    her = { how, since: f.t, t: f.t, at: goal, world: to, from: from && Math.hypot(from[0] - goal[0], from[1] - goal[1], from[2] - goal[2]) < 6 ? from : undefined };
+  if (old?.how !== how || old.car !== car.id) {
+    const same = old?.how !== 'feet' && old?.car === car.id;
+    const from = old && (same ? old.at : inside(old.world));
+    const around = same && car.kind === 'pickup' && (old.how === 'wheel' || how === 'wheel');
+    her = { how, car: car.id, around, since: f.t, t: f.t, at: goal, world: to, from: from && Math.hypot(from[0] - goal[0], from[1] - goal[1], from[2] - goal[2]) < 6 ? from : undefined };
   }
-  const u = clamp((f.t - her!.since) / LIFTS), k = u * u * (3 - 2 * u), at = her!.from && u < 1 ? mix(her!.from, goal, k) : goal;
-  if (her!.from && u < 1) at[1] += 0.9 * u * (1 - u);
+  const { around, since, from } = her!, u = clamp((f.t - since) / (around ? 1.16 : LIFTS));
+  let at = goal;
+  if (from && u < 1) {
+    if (around) {
+      // Over the rail and along the running board, not through the rear window.
+      const rail: Vec3 = [-1.21, 1.24, 1.06], door: Vec3 = [-1.25, 0.52, -0.12];
+      const path = how === 'wheel' ? [from, rail, door, goal] : [from, door, rail, goal];
+      const i = Math.floor(3 * u), v = 3 * u - i;
+      at = mix(path[i], path[i + 1], v * v * (3 - 2 * v));
+    } else {
+      at = mix(from, goal, u * u * (3 - 2 * u));
+      at[1] += 0.9 * u * (1 - u);
+    }
+  }
   her!.t = f.t;
   her!.at = at;
   her!.world = outside(at);

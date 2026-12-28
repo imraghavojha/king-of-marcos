@@ -160,7 +160,7 @@ export function ride(c: C, i: number, k: string, { t, way, pace, side }: Wish): 
       a = reached.at;
       q = reached.side;
     }
-    const h = g.world.groundHeight(p.x, p.z, y + 0.8);
+    const h = g.world.groundHeight(p.x, p.z, y + 0.42);
     const blocked = (x: number, height: number, z: number) => walled(g, x, height, z, yaw) || inCars(near, x, z, yaw) > wasCar || inBodies(list, x, z, yaw) > wasBody;
     if (Math.abs(h - y) > 0.8 || blocked(p.x, h, p.z)) return false;
     if (d > 0.5 && blocked((p.x + here.x) / 2, (h + y) / 2, (p.z + here.z) / 2)) return false;
@@ -182,8 +182,18 @@ export function ride(c: C, i: number, k: string, { t, way, pace, side }: Wish): 
   }
   const crushed = (n[k + '/crushed'] = wasCar > WIDE + 0.1 ? (n[k + '/crushed'] ?? 0) + 1 : 0);
   [n[k + '/at'], n[k + '/o'], n[k + '/v']] = [at, o, speed];
-  if (!went) v.y[i] = g.world.groundHeight(v.x[i], v.z[i], y + 0.8);
-  g.s.army.vy[i] = 0;
+  // A shove off the kerb can leave the saddle well above the street,
+  // especially if the next stride is blocked. A passive rider has no
+  // army step to carry the fall through to the ground.
+  const floor = went ? v.y[i] : g.world.groundHeight(v.x[i], v.z[i], y + 0.42), vy = g.s.army.vy;
+  if (floor < y - 0.42 || (vy[i] < 0 && floor < y)) {
+    vy[i] = Math.min(0, vy[i]) - 0.6;
+    v.y[i] = Math.max(floor, y + vy[i] / 30);
+    if (v.y[i] <= floor + 0.001) vy[i] = 0;
+  } else {
+    v.y[i] = floor;
+    vy[i] = 0;
+  }
   if (crushed > CRUSHED) return 'crushed';
   return speed > 0.3 || pace < 0.3 ? 'rides' : 'held';
 }

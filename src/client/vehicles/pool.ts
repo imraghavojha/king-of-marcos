@@ -12,8 +12,22 @@ export const REACH: Record<'lean' | 'low' | 'medium' | 'high', Reach> = {
   high: { parked: [5.5, 19, 52, 140, 900], hero: [13, 32, 80, 200, 1200], plain: 3 },
 };
 
-interface Draw { mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; slots: THREE.InstancedBufferAttribute; count: number }
+interface Draw { solid?: THREE.Material | THREE.Material[]; mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; slots: THREE.InstancedBufferAttribute; count: number }
 interface Batch { model: Model; open: Draw[]; clear: Draw[]; shadow: Draw; fixed?: Draw; members: number[]; /** Those of them that are anywhere near, and for how many pictures, for which lens and from where that holds. */ near: number[]; stale: number; lens: number; at: THREE.Vector3 }
+
+/** The baker puts the cut-out decals last. If any face breaks that rule,
+ * keep the original material on this entire level. Return an index count. */
+export function bodyIndices(model: Model, [start, count]: [number, number], decal: number): number {
+  if (decal < 0) return 0;
+  const index = model.index32.array, info = model.attributes.info.array;
+  let body = count;
+  for (let i = 0; i < count; i++) {
+    if (info[index[start + i] * 4] === decal) {
+      if (body === count) body = i;
+    } else if (body < count) return 0;
+  }
+  return body % 3 ? 0 : body;
+}
 
 /** Many vehicles that share one table of rows. Draws each model once per distance level. */
 export class Pool {
@@ -105,12 +119,23 @@ export class Pool {
     model.lods.forEach(([open, clear], i) => {
       if (i < model.first) return;
       batch.open[i] = draw(open, i >= this.reach.plain ? this.look.far : this.look.open, Math.min(0, i - 4)); // near cars first, they hide the rest
+      if (this.reach === REACH.high && i < this.reach.plain && model.name !== 'glassBoat') {
+        const d = batch.open[i], count = bodyIndices(model, open, this.library.materials.indexOf('decal'));
+        if (count === open[1]) d.solid = this.look.body;
+        else if (count) {
+          d.geometry.addGroup(open[0], count, 0);
+          d.geometry.addGroup(open[0] + count, open[1] - count, 1);
+          d.solid = [this.look.body, this.look.open];
+        }
+        if (d.solid) d.mesh.material = d.solid;
+      }
       if (clear[1]) batch.clear[i] = draw(clear, this.look.clear, 10);
     });
     // Each map asks for the cars in its own frustum. Moving and fixed casters use
     // separate slots because both passes may run during the same picture.
     const cast = (shadow: Draw, fixed: boolean) => {
       shadow.mesh.castShadow = true;
+      shadow.mesh.userData.sunOnly = true; // Perspective lamps always receive zero instances below.
       shadow.mesh.visible = !this.live || !fixed;
       shadow.mesh.layers.set(fixed ? Layer.fixed : Layer.shadowOnly);
       shadow.mesh.onBeforeRender = (_renderer, _scene, camera) => {
@@ -146,7 +171,7 @@ export class Pool {
     const lens = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / camera.zoom / 0.57735, eye = camera.position, s = this.spheres;
     this.shown = this.triangles = 0; let shaded = 0; const { slots, size } = this.under;
     for (const batch of this.batches.values()) {
-      for (const d of batch.open) if (d) d.count = 0;
+      for (const d of batch.open) if (d) { d.count = 0; if (d.solid) d.mesh.material = d.solid; }
       for (const d of batch.clear) if (d) d.count = 0;
       const { model } = batch, levels = model.class === 'parked' ? this.reach.parked : this.reach.hero, big = Math.max(1, model.radius / 3.2);
       // Of many cars, those far out of reach are only looked for now and then: in twelve pictures nobody comes thirty metres closer.
@@ -172,7 +197,10 @@ export class Pool {
         while (level < 4 && far > levels[level]) level++;
         // Lens clearance is a material effect. The row and shadow never leave the draw lists for it.
         const gone = Math.min(HALF, this.gone.get(row) ?? 0);
-        this.push(batch.open[level], row, gone);
+        const open = batch.open[level];
+        // A single material draws the entire range, including any decal group.
+        if (gone && open.solid) open.mesh.material = this.look.open;
+        this.push(open, row, gone);
         if (batch.clear[level]) this.push(batch.clear[level], row, gone);
         if (far < 70 && shaded < 200 && model.name !== 'glassBoat') {
           const wide = model.class === 'parked' || model.parts.length > 15 ? 0.9 : 0.62;

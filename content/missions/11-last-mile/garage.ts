@@ -404,6 +404,7 @@ function shoulders(c: C, pose: Parameters<typeof toLocal>[0]) {
     const other = give(b, -x, -z, gap - moved);
     if (other < gap / 2) give(a, x, z, gap / 2 - other);
   }
+  // placed: the bed carries both feet, with each player shifted at most 22 cm in its own coordinates.
   for (const foot of feet) if (foot.room < 0.22) foot.p.position = toWorld(pose, foot.local);
 }
 /** Seconds of the ride, or -1. */

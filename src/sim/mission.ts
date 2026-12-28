@@ -69,6 +69,8 @@ export interface Spawn {
   count?: number;
   yaw?: number;
   fixed?: boolean;
+  /** The mission has made sure that nobody sees him come (hidden() in director.ts): he starts just there. Else he starts behind the next corner, and from a gantry or a roof that is the street. */
+  stays?: boolean;
   passive?: boolean;
   group?: string;
   /** Acts, for men with a pose: all of them join in when one is hurt, or also when they see or hear a player. */
@@ -144,7 +146,7 @@ export type Action =
    * reaches the end unseen is gone. With `press` it pushes slowly, body against body, as in a breach. `way: null` ends it.
    */
   | { herd: string; way: (Vec3 | string)[] | null; press?: boolean; pace?: number; width?: number }
-  | { send: UnitId[]; from: Vec3 | string; contingent?: Contingent; group?: string; horn?: boolean; plan?: string }
+  | { send: UnitId[]; from: Vec3 | string; contingent?: Contingent; group?: string; horn?: boolean; plan?: string; atDoor?: boolean }
   /** The men of a group fight by a plan from now on. See BANDS.md. */
   | { band: string; plan: string; goal?: string; about?: import('./bands.ts').About; clumsy?: number }
   /** The director sends this one now. It comes unseen, and he counts it like his own. */
@@ -351,7 +353,7 @@ export interface BigStep {
 export interface Big {
   /** Seconds the crew gets to come together, instead of seven. Whoever is not there after that is not put there: he sees it from where he is. */
   waits?: number;
-  /** Optional upper limit in seconds for a friend still on the way. A stationary friend gets the usual seven. */
+  /** Optional upper limit in seconds for a friend still on the way. A stationary friend gets the usual seven, one who is walking the last 12 m up to eight more. */
   catchUp?: number;
   /** It waits until somebody stands here and looks at what matters in the first step, and up to 7 s for the rest of the crew. On a piece that moves: within 3 m of the point, and up there with it. */
   place: Spot;
@@ -395,6 +397,8 @@ export interface Act {
    * when it has been calm for too long, and spare somebody who is nearly down. Men in a scene (calm, or steady for good) stay in it.
    */
   quiet?: boolean | 'no waves';
+  /** When finding cover for incoming fighters, keep them on their assigned side of this boundary. */
+  entranceBoundary?: Area;
   /** Everybody walks, unless he holds sprint. { pace: 'run' } ends it. */
   pace?: 'walk';
   /** Seconds of silence when the act begins, after the big moment of the one before: nobody comes at all. */
@@ -465,7 +469,8 @@ export interface Mission {
   firmHorses?: boolean;
   /** Every ridden horse, a commander's as well, goes only where its head points, pulls up before it wheels, and wheels as tightly as its speed allows. */
   heavyHorses?: boolean;
-  ladders?: { id?: string; foot: Vec3; height: number }[];
+  /** `face`: the yaw of somebody who climbs it, towards the wall or the edge it stands against; without one he looks against the mission's yaw. `off`: how far its rungs stand in front of `foot`, .32 m where the wall leaves room. */
+  ladders?: { id?: string; foot: Vec3; height: number; face?: number; off?: number }[];
   /** Where a tower docks and how far its ramp drops below horizontal, radians. */
   siegeRamps?: { dock: Vec3; pitch: number }[];
 }

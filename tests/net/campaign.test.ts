@@ -50,3 +50,17 @@ test('a campaign from the net holds only what a campaign can hold, and fits into
   const read = parseText(hello);
   assert.ok(read?.t === 'hello'); assert.deepEqual(read.campaign, full);
 });
+test('a friend who comes in after something was decided takes it home, and nothing of what the host decided before', async () => {
+  const r = await open({ freed: { kitchen: true } });
+  r.step('orsola/dead');
+  await r.room.join(3, { t: 'hello', protocol: PROTOCOL, action: 'join' });
+  r.step('complete');
+  // And one who comes back when the mission is over.
+  await r.room.join(4, { t: 'hello', protocol: PROTOCOL, action: 'join' });
+  const last = r.sent.filter((s) => s.connection === 4).at(-1)!.text;
+  assert.ok(last.completed);
+  assert.deepEqual(last.decided, { captains: { orsola: 'dead' } });
+  assert.deepEqual(last.campaign, { freed: { kitchen: true }, captains: { orsola: 'dead' } });
+  await r.next('battle-50');
+  assert.equal(r.sent.at(-1)!.text.decided, undefined);
+});

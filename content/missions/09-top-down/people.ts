@@ -1,6 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { spawn } from '../../../src/sim/army.ts';
+import { FALLS } from '../../../src/sim/slabs.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim, unit } from '../../../src/sim/state.ts';
 import { eachSoldier, forget, host, mark, since } from '../06-home-court/host.ts';
@@ -56,22 +57,33 @@ export function climbers(c: C) {
       continue;
     }
     if (taken(c, 'nets')) {
+      // The broken net cannot support him. Leave gravity and the landing
+      // to the same fall as a soldier knocked off a stair.
+      delete n[key];
+      delete n[key + '/t'];
       a.hp[i] = Math.min(a.hp[i], 1);
+      pose(g, i, 'join');
+      a.vy[i] = FALLS;
       continue;
     }
     up++;
     const t = (c.tick - n[key + '/t']) / 30, top = levels[net.level - 1], y = levels[2] + PACE * t;
-    if (y >= top) {
-      [v.x[i], v.y[i], v.z[i]] = spot(net.level, 9.6, net.y, 0.02);
-      delete n[key];
-      pose(g, i, 'join');
-      continue;
-    }
-    const [x, , z] = spot(3, NET, net.y + 0.12 * Math.sin(t * 2.6));
+    // Hand over hand up the rope, then through the opening. The last
+    // 1.42 metres used to happen in one tick.
+    const across = Math.min(NET - 9.6, Math.max(0, (y - top) * 2));
+    const [x, , z] = spot(3, NET - across, net.y + 0.12 * Math.sin(t * 2.6) * (1 - across / (NET - 9.6)));
     v.x[i] = x;
-    v.y[i] = y;
+    v.y[i] = Math.min(y, top + 0.02);
     v.z[i] = z;
     v.yaw[i] = TO.ponds;
+    v.anim[i] = anim.climb;
+    v.phase[i] = (t * 1.3) % 1;
+    a.vy[i] = 0;
+    if (across >= NET - 9.6) {
+      delete n[key];
+      delete n[key + '/t'];
+      pose(g, i, 'join');
+    }
   }
   if (taken(c, 'nets') || c.tick < (n['climb/next'] ?? 0) || up > 1 + c.players.length || (n['climb/sent'] ?? 0) >= 14 + 4 * c.players.length) return;
   // Only to a floor somebody is on or will come through, and never to one that is about to go.
@@ -239,7 +251,7 @@ export function guard(c: C) {
   const waits = since(c, 'guard/left-alone') < 14 && !split(c);
   if (!n['guard/follows']) round(c, p, waits);
   const { objective } = host(c).s;
-  if (objective && c.id === 'down') objective.goal = signing(c) ? 'His last round' : 'The red floor';
+  if (objective && c.id === 'down') objective.goal = signing(c) ? 'Walk his last round' : 'Reach the red floor';
   // Wherever the floor has taken them, he has found another way by the time they look round.
   const friends = standing(c), friend = friends.find((q) => q.id === p.player) ?? friends[0];
   if (friend && mark(c, 'guard/tick')) n['guard/lost'] = 0;
@@ -346,7 +358,7 @@ export function runners(c: C) {
     for (let n = 0; n < want; n++) {
       let next = -1, far = -1;
       for (let i = 0; i < v.count; i++) {
-        if (a.group[i] !== code || !(a.hp[i] > 0) || v.pose[i] === FLEE || c.counters['ran/' + v.id[i]]) continue;
+        if (a.group[i] !== code || !(a.hp[i] > 0) || (id === 'climbers' && a.vy[i] <= FALLS) || v.pose[i] === FLEE || c.counters['ran/' + v.id[i]]) continue;
         const d = Math.hypot(v.x[i] - ex, v.z[i] - ez);
         if (d > far) [far, next] = [d, i];
       }

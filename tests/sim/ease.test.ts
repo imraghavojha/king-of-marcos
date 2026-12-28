@@ -85,15 +85,32 @@ test('each for himself: who struggles gets more time, his friend does not', () =
   assert.ok(easeGap(g, p) > 1.2, String(easeGap(g, p)));
   assert.equal(easeGap(g, q), 1);
 });
-test('nobody stands among them with empty guns for longer than ten seconds', () => {
+test('nobody stands among them with empty guns for longer than seven seconds', () => {
   const g = make([spawn('levy', [0, 0, -14])]), p = g.s.players[0], k = g.s.kit[0];
   p.ammo = p.reserve = 0;
   k.clips.fill(0); k.spare.fill(0);
   assert.equal(rounds(g, 0).left, 0);
   let given = 0;
-  run(g, 305, () => { const v = g.s.army.view; v.x[0] = 0; v.z[0] = -14; g.s.army.delay[0] = 90; if (!given && rounds(g, 0).left) given = g.s.time; });
+  run(g, 215, () => { const v = g.s.army.view; v.x[0] = 0; v.z[0] = -14; g.s.army.delay[0] = 90; if (!given && rounds(g, 0).left) given = g.s.time; });
   assert.ok(rounds(g, 0).left > 0);
   assert.ok(given >= 210, 'not at once: ' + given);
+});
+test('whoever runs low has a box on his way, ahead of him, where nobody sees it appear', () => {
+  const g = make([spawn('levy', [0, 0, 14])]), p = g.s.players[0], k = g.s.kit[0];
+  p.reserve = 0; p.ammo = 3;
+  k.clips.fill(0); k.spare.fill(0);
+  const goal = () => { g.s.objective = { ...g.s.objective, id: 'yard', target: [0, 0, -40] } as never; };
+  const boxes = () => g.s.pickups.filter((q) => q.reward === 'ammo');
+  // He looks at the goal over open ground: nothing appears before his eyes.
+  p.yaw = 0;
+  const hold = (yaw: number) => () => { p.yaw = k.frame.yaw = yaw; p.health = 100; goal(); const v = g.s.army.view; v.x[0] = 0; v.z[0] = 14; g.s.army.delay[0] = 90; };
+  run(g, 40, hold(0));
+  assert.equal(boxes().length, 0);
+  run(g, 40, hold(Math.PI));
+  assert.equal(boxes().length, 1);
+  assert.ok(boxes()[0].position[2] < -3 && boxes()[0].position[2] > -25, String(boxes()[0].position));
+  run(g, 900, hold(Math.PI));
+  assert.equal(boxes().length, 1, 'one is enough until he has had it');
 });
 test('a gun that lies somewhere does not count', () => {
   const g = make(), k = g.s.kit[0], p = g.s.players[0], other = k.slot ? 0 : 1;

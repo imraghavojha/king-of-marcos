@@ -5,7 +5,7 @@ import { isLean } from '../../lean/wanted.ts';
 import type { Body } from './body.ts';
 import { BONES, FACE_ROW, FACES, LEVELS, loadCast, loadFolk, loadMotion, loadSheets, type Folk, type Motion, type Who } from './data.ts';
 import { Props } from './props.ts';
-import { Gone, hides, HOLDS, parts, TAKES } from '../../core/near.ts';
+import { Gone, TAKES } from '../../core/near.ts';
 import { paint, Small } from './small.ts';
 import { FACE_AT, looks, STRIDE, WIDTH, type Looks } from './material.ts';
 
@@ -21,6 +21,8 @@ class Batch {
   readonly person = new T.InstancedBufferAttribute(new Float32Array(EACH * 4), 4).setUsage(T.DynamicDrawUsage);
   readonly meshes: T.Mesh<T.InstancedBufferGeometry>[] = [];
   count = 0;
+  private readonly bounds = new T.Sphere();
+  private readonly actor = new T.Sphere();
   constructor(group: T.Object3D, shapes: (T.InstancedBufferGeometry | null)[], materials: T.Material[], shadow: boolean) {
     shapes.forEach((source, i) => {
       if (!source) return;
@@ -29,10 +31,12 @@ class Batch {
       g.setAttribute('person', this.person);
       g.setIndex(source.index);
       g.instanceCount = 0;
-      g.boundingSphere = source.boundingSphere;
+      // The joint table moves the vertices. The rest sphere in the shared
+      // source stays at the origin and cannot cull this batch.
+      g.boundingSphere = this.bounds;
       const m = new T.Mesh(g, materials[i]);
       m.name = shadow ? 'People shade' : materials[i].name;
-      m.frustumCulled = m.visible = false;
+      m.visible = false;
       m.receiveShadow = !shadow;
       m.castShadow = shadow;
       if (shadow) m.layers.set(Layer.shadowOnly);
@@ -40,8 +44,16 @@ class Batch {
       group.add(m);
     });
   }
-  add(row: number, face: number, moving: number, seed: number) {
-    if (this.count < EACH) this.person.setXYZW(this.count++, row, face, moving, seed);
+  add(row: number, face: number, moving: number, seed: number, seen: Seen, origin: ArrayLike<number>) {
+    if (this.count >= EACH) return;
+    // Three metres about the posed hips includes outstretched limbs and
+    // coats even lying down. The group already carries the floating origin.
+    const a = this.actor;
+    a.center.fromArray(seen.body.p).applyMatrix4(seen.world);
+    a.center.x -= origin[0]; a.center.y -= origin[1]; a.center.z -= origin[2];
+    a.radius = 3 * seen.world.getMaxScaleOnAxis();
+    if (!this.count) this.bounds.copy(a); else this.bounds.union(a);
+    this.person.setXYZW(this.count++, row, face, moving, seed);
   }
   flush() {
     if (this.count) this.person.needsUpdate = true;
@@ -164,12 +176,12 @@ export class Troupe {
     return this.eye.setFromMatrixPosition(world).distanceTo(cam.position) * Math.min(1.25, Math.tan((cam.fov * Math.PI) / 360) / 0.577);
   }
 
-  /** 0 to 1: somebody stands at the lens and goes away for that, wholly and within 0.15 s, as the soldiers do. Not in a film, where the lens stands where it was put. */
+  /** 0 to 1: somebody touches the lens and goes away for that, wholly and at once, as the soldiers do. Not in a film, where the lens stands where it was put. */
   private readonly gone = new Gone<Seen>(); private passed = 0; private last = 0;
   private thins(seen: Seen) {
     if (this.ctx.film?.active) return 0; const e = seen.world.elements, c = this.ctx.camera.position, me = this.ctx.local, far = Math.hypot(Math.max(0, Math.hypot(e[12] - c.x, e[14] - c.z) - 0.24), Math.max(e[13] - c.y, c.y - e[13] - 1.75, 0));
     if (me && me.state.vehicle !== null) return this.gone.ask(seen, far - TAKES * Math.hypot(me.state.velocity[0], me.state.velocity[2]), this.passed);
-    return this.gone.ask(seen, far, this.passed, !!me && me.state.vehicle === null && parts(me).some((part) => hides([c.x, c.y, c.z], part, [e[12], e[13], e[14]], 1.75, me.down?.falls ? 0.4 : 0.26)), HOLDS);
+    return this.gone.ask(seen, this.gone.soon(seen, far, this.passed), this.passed);
   }
 
   /** Everybody has moved: fills the table and says how many of each are drawn. */
@@ -221,9 +233,9 @@ export class Troupe {
       seen.origin = this.era;
       let level = 0;
       while (level < LEVELS - 1 && far > reach[level]) level++;
-      this.batch(folk, level, false).add(row, folk.face, level < 2 ? folk.who.moving : 0, seen.seed);
+      this.batch(folk, level, false).add(row, folk.face, level < 2 ? folk.who.moving : 0, seen.seed, seen, o);
       this.triangles += (folk.body[level].index!.count + (folk.hair[level]?.index!.count ?? 0)) / 3;
-      if (seen.shade && far < 45) this.batch(folk, Math.max(2, level), true).add(row, folk.face, 0, seen.seed);
+      if (seen.shade && far < 45) this.batch(folk, Math.max(2, level), true).add(row, folk.face, 0, seen.seed, seen, o);
     });
     if (list.length) this.table.needsUpdate = true;
     for (const b of this.batches.values()) b.flush();

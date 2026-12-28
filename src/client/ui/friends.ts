@@ -1,16 +1,15 @@
 import { CAMPAIGN } from '../../../content/missions/index.ts';
 import { TITLES } from '../../../content/missions/titles.ts';
 import { CHARACTERS } from '../../shared/constants.ts';
-import { DIFFICULTIES, keep, save } from '../core/save.ts';
+import { DIFFICULTIES, keep, save, standsAt } from '../core/save.ts';
 import { lastRoom, parseInvite } from '../core/transport.ts';
-import { el, pick } from './dom.ts';
+import { el, go, pick } from './dom.ts';
 
 interface Game { code: string; address: string; port: number; blocked?: string }
 /** Where the app opens a game (server/lan.ts). */
 const GAME_PORT = 43870;
 const address = (game: Game) => `${game.address}:${game.port}`;
 const url = (game: Game) => `ws://${address(game)}/ws`;
-const go = (query: Record<string, string>) => { location.search = new URLSearchParams(query).toString(); };
 const join = (code: string, server: string) => go({ join: code, server });
 export async function localGame<T>(path: 'host' | 'nearby' | 'continue'): Promise<T | null> {
   try {
@@ -42,8 +41,7 @@ export function friends(screen: HTMLElement, home: () => void) {
   const who = () => choices(CHARACTERS, save.character, character => keep({ character }));
   const open = () => {
     const list = el('div', 'days');
-    let chosen = CAMPAIGN.findLast(id => save.done.includes(id)) ?? CAMPAIGN[0];
-    if (save.done.includes(chosen)) chosen = CAMPAIGN[CAMPAIGN.indexOf(chosen) + 1] ?? chosen;
+    let chosen = standsAt();
     for (const id of CAMPAIGN) {
       const button = pick('', () => {
         chosen = id;
@@ -62,7 +60,7 @@ export function friends(screen: HTMLElement, home: () => void) {
   const browse = () => {
     const list = el('div', 'days', 'Looking for games nearby…');
     const input = el('input'), warning = el('div');
-    Object.assign(input, { type: 'text', maxLength: 200, spellcheck: false, autocomplete: 'off', ariaLabel: 'Code or address and code', placeholder: 'Room code' });
+    Object.assign(input, { type: 'text', maxLength: 200, spellcheck: false, autocomplete: 'off', ariaLabel: 'Code or address and code', placeholder: 'Code' });
     warning.role = 'alert';
     let games: Game[] = [], previous = '', wanted = '', since = 0;
     const enter = () => {

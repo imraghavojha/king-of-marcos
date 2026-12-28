@@ -505,6 +505,20 @@ function lean(g: Game) {
       if (b.other) for (const x of [-1.6, 1.6]) pots.push([s.time + 15, b.other[0] + x, b.other[1] + 1, b.other[2]]);
       continue;
     }
+    // The way was found on the ground plan. If something has come to lie or stand across it since, a stage, a tower, they are soldiers like the others again.
+    const shut = men.some((i, rank) => {
+      if (!along(b.way, Math.max(0, at - rank * 1.25))) return false;
+      const d = Math.hypot(spot[0] - v.x[i], spot[2] - v.z[i]),
+        k = Math.min(1, 0.6 / Math.max(0.6, d)),
+        x = v.x[i] + (spot[0] - v.x[i]) * k,
+        z = v.z[i] + (spot[2] - v.z[i]) * k;
+      return g.world.blocked(x, g.world.groundHeight(x, z, spot[1] + 0.6) + 0.15, z, 0.26, 1.5) && !g.world.blocked(v.x[i], v.y[i] + 0.15, v.z[i], 0.26, 1.5);
+    });
+    if (shut) {
+      wake(g, q);
+      bars.splice(n, 1);
+      continue;
+    }
     men.forEach((i, rank) => {
       if (!along(b.way, Math.max(0, at - rank * 1.25))) return;
       const dx = spot[0] - v.x[i],

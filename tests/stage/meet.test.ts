@@ -119,3 +119,13 @@ test('mission 2: if a car has brought her to the table, Rosa takes the two steps
   play(20, 20, ['rosa', 'ines'], (t) => draw(toll as Mission, tollRoad, 'batteries', t, 10, { 'ines/home': 20 }, { rosa: [2374.4, -28.1, -363], ines: [2375.8, -28.1, -361.2] }), (_, [r, i]) => { if (r.pose === 'hug') { held++; assert.ok(flat(r, i) < 1.1); } });
   assert.ok(held > 150);
 });
+
+test('mission 8: waiting at a blocked stair does not put any of the four in a bus across the bridge', () => {
+  const bus = { id: 1, kind: 'bus', health: 100, position: [140, -35, 325], rotation: [0, 0, 0, 1], occupants: [] };
+  const people: People = { cast0: [145, -34, 274], cast1: [146, -34, 275], cast2: [146, -34, 277], cast3: [147, -34, 278] };
+  const get = draw(show as Mission, performance, 'bridge', 55, 30, {}, people, [bus]);
+  for (const [id, at] of Object.entries(people)) {
+    assert.deepEqual(get(id).position, at);
+    assert.ok(!get(id).pose?.startsWith('sit'));
+  }
+});

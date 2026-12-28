@@ -11,7 +11,7 @@ import type { Level } from '../core/level.ts';
 import type { Broken, SoloTransport } from '../core/solo.ts';
 import { bodies } from '../characters/players/api.ts';
 import { Anatomy } from './anatomy.ts';
-import { between } from './look.ts';
+import { between, replayStart } from './look.ts';
 import type { FromLab, ToLab } from './worker.ts';
 import { Panel } from './panel.ts';
 import { picture, reports } from './report.ts';
@@ -102,7 +102,7 @@ export class Lab {
     let from = 0;
     if (replay) {
       this.tape = Tape.unpack(replay.inputs, replay.recipe.players.length);
-      from = Math.max(0, Math.min(replay.ticks - 1, number('from') !== undefined ? number('from')! * 30 : replay.ticks - 300));
+      from = replayStart(replay.ticks, number('from'));
       this.tick = this.shownTick = from;
     }
     const worker = (this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }));

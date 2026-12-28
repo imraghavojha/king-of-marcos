@@ -1,3 +1,5 @@
+import { Incline, animalFloor, clothFloor, RESTING } from './incline.ts';
+import type { WorldQuery } from '../../core/context.ts';
 import { casts } from '../../core/near.ts';
 import { settleHorses } from './horse-fall.ts';
 import { hangTail, shortCloaks } from './riding.ts';
@@ -67,6 +69,7 @@ export function beastKit(source: Outfit, data: MotionData, dog: boolean): Outfit
     dress = source.dress.slice();
   dress.fill(0, 0, 32);
   dress.fill(0, 45);
+  dress[43] &= ~RESTING;
   const flags = parts.map((p) => PartFlag.worn | (/horse_(mane|tail)/.test(p.name) ? PartFlag.cards : 0));
   parts.forEach((p, i) => {
     dress[i] = p.id | flags[i];
@@ -151,6 +154,7 @@ export class Beast {
   private trot?: Clip;
   private run?: Clip;
   private fall?: Clip;
+  private bed?: Incline;
   private attacks: (Clip | undefined)[];
   constructor(c: Crowd, m: Man, dog: boolean) {
     this.outfit = beastKit(m.outfit, c.data, dog);
@@ -164,7 +168,7 @@ export class Beast {
     this.fall = get(!dog && m.id % 2 ? 'death_b' : 'death');
     this.attacks = dog ? [get('leap'), get('leap_attackLow'), get('leap_thrust')] : [];
   }
-  draw(c: Crowd, m: Man, dog: boolean, frame: number, dt: number) {
+  draw(c: Crowd, m: Man, dog: boolean, frame: number, dt: number, world?: WorldQuery) {
     this.riding = false;
     if (this.slot < 0 || c.commandCount >= c.budget.live - (dog ? 0 : 1)) return false;
     const lod = m.distance < 6 ? 0 : m.distance < 16 ? 1 : m.distance < 39 ? 2 : 3;
@@ -187,6 +191,17 @@ export class Beast {
     else this.aside = 0;
     const yaw = m.yaw + this.aside;
     a[o + 3] = bits(m.dying?.baseYaw ?? yaw);
+    if (!m.alive && world) {
+      const bed = this.bed ??= new Incline();
+      if (animalFloor(bed, world, p, m.dying?.baseYaw ?? yaw, dog) && clothFloor(this.outfit.dress, this.outfit.parts.length, bed))
+        c.redress(this.slot, 29, 44);
+      const t = Math.min(1, m.elapsed * 1.3);
+      a[o + 1] = bits(p[1] + bed.lift * t);
+      a[o + 16] = half2(bed.dx * t, bed.dz * t);
+    } else if (this.bed) {
+      this.bed = undefined;
+      if (clothFloor(this.outfit.dress, this.outfit.parts.length)) c.redress(this.slot, 43, 44);
+    }
     const attack = dog
       ? (this.attacks[m.anim - 5] ?? (m.anim === 3 ? c.data.clip.get('dog_growl') : undefined))
       : m.anim === 11

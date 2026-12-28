@@ -36,10 +36,18 @@ function bell(f: Frame) {
 
 /** Where the way goes on somebody has left a light: at every turn of the stairs, upwards until the list is taken, and downwards from then on. Never in the middle of floor 5. */
 const UPWARDS: Vec3[] = [...TURNS.map(([x, y, z]): Vec3 => [x - 0.7, y, z < 0 ? z - 1 : z > 5 ? z - 0.9 : z + 0.6]), [-384.2, 15.2, 90], [-400.2, 17.4, 4.2]];
+const FOYER: Vec3[] = [[-402.3, 3.18, 22.2], [-396.9, 3.18, 18.9]];
 const DOWNWARDS: Vec3[] = [[-433.4, 21.8, 7.8], [-431.4, 17.4, 7.6], [-420.8, 14.83, 92.8], [-420.8, 8.91, 89.8], [-420.8, 3.18, 86.8]];
 function guides(f: Frame) {
   if (dark(f)) return;
   for (const [i, at] of (f.has('list/taken') ? DOWNWARDS : UPWARDS).entries()) candle(f, 'guide' + i, at, 22, 5);
+  // Twenty metres from the north door to the stairs, round two corners, and
+  // not one flame in sight of either. One at the end of the passage, one at the foot.
+  // From the threshold itself one sees neither, so a lamp over the desk inside shows through the door, the next one hangs
+  // round the corner, and all of them burn high until somebody has reached the stairs.
+  const near = f.is('quiet') && !f.s.players.some((p) => p.health > 0 && p.position[2] < 21 && p.position[1] > 2.4);
+  if (near) for (const [i, at] of ([[-406.8, 4.3, 30.5], [-403, 4.3, 30.5]] as Vec3[]).entries()) f.light('within' + i, at, 470 * flicker(f.t, i), 7, WARM);
+  if (!f.has('list/taken')) for (const [i, at] of FOYER.entries()) candle(f, 'foyer' + i, at, near ? 420 : 90, 6);
 }
 
 function house(f: Frame) {
@@ -85,18 +93,29 @@ function house(f: Frame) {
   }
 }
 
-/** Somebody has put candles on the steps, on both sides, for the brothers who come from prayer. They also show the way. */
+// The steps have two landings and a cross slope. A constant grade
+// put some of the light sources two metres above their lanterns.
+const stepHeights = [-3.69, -3.69, -3.69, -3.69, -3.01, -2.6, -1.48, -1.06, -0.94, -0.49, 0.85, 1.35, 2.68, 3.18, 3.18, 3.18];
 function steps(f: Frame) {
-  for (let i = 0; i < 16; i++) {
-    const t = Math.floor(i / 2) / 7, s = i % 2 ? 1 : -1, at: Vec3 = [-357 - t * 31, -3.7 + 6.95 * clamp((t * 31 - 4) / 20), 41.5 + t * 3.6 + s * 4.4];
+  // The brighter wicks climb the north side towards the open door.
+  const arriving = f.is('candles') ? 1 : f.is('quiet') ? clamp(1 - f.elapsed / 3) : 0;
+  for (const [i, y] of stepHeights.entries()) {
+    const t = Math.floor(i / 2) / 7, s = i % 2 ? 1 : -1;
+    const at: Vec3 = i === 3 ? [-361.18, y, 45.16] : [-357 - t * 31, y, 41.5 + t * 3.6 + s * 4.4];
     f.put('stepCandle' + i, 'lamp', at, { ground: true });
-    f.light('stepFire' + i, f.at(at, 0, 0.6), 30 * flicker(f.t, i), 6.5, WARM, 170);
+    const wick = f.at(at, 0, 0.18), lit = i === 0 || i === 6 || i === 10 || i === 12 || i === 14;
+    if (lit) f.put('stepWick' + i, 'flame', wick, { far: 65 });
+    const power = lit ? 30 + 480 * arriving : 30;
+    f.light('stepFire' + i, wick, power * flicker(f.t, i), 6.5, WARM, 170);
   }
   // From the head of the steps the wall hides the north entrance.
   // Turn the existing pools of light round the corner, stopping at
   // the threshold instead of carrying straight past both doors.
   const approach: Vec3[] = [[-393, 5.6, 42], [-400.5, 5.1, 37.5], [-405.5, 5.1, 34.5]];
-  for (const [i, at] of approach.entries()) f.light('under' + i, at, (200 + 65 * i) * flicker(f.t, i), 9, WARM, 190);
+  // They stay bright until somebody is through the door. They used to fade
+  // three seconds after the first had come up the steps.
+  const door = f.is('candles') || (f.is('quiet') && !f.s.players.some((p) => p.health > 0 && p.position[2] < 32.6 && p.position[1] > 2.4)) ? 1 : 0;
+  for (const [i, at] of approach.entries()) f.light('under' + i, at, (200 + 310 * door + 65 * i) * flicker(f.t, i), 9, WARM, 190);
 }
 function door(f: Frame) {
   const [x, , z] = areas.exit.center, open = f.has('door/opens'), ringing = f.has('door/alarm') && !open;

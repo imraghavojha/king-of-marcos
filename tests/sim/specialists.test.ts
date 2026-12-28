@@ -8,9 +8,9 @@ import { explode, melee, shoot, wound, hurt } from '../../src/sim/combat.ts';
 import { anim, unit as U } from '../../src/sim/state.ts';
 import { arena, config, building, wall } from './arenas.ts';
 import { later, told } from './clock.ts';
-function foe(unit: UnitId, d = 7, n = 1, extra: Partial<Mission> = {}) {
+function foe(unit: UnitId, d = 7, n = 1, extra: Partial<Mission> = {}, buildings: ReturnType<typeof building>[] = []) {
   const g = new Game(config(8, n), {
-    capacity: 64,
+    capacity: 64, buildings,
     mission: arena({
       ...extra,
       setup: [{ spawn: { unit, at: [0, 0, -d], fixed: true, yaw: Math.PI } }, ...(extra.setup ?? [])],
@@ -113,12 +113,20 @@ test('climber grapples to a roof and falls when interrupted', () => {
   }
 });
 test('staggering a hornblower in the last wind-up tick prevents the call permanently', () => {
-  const g = foe('hornblower');
+  // STAY.md rule 1: only beyond 80 m and behind solid cover. A caller in
+  // the open still sounds his horn but his men must wait out of view.
+  const open = foe('hornblower');
+  run(open, 55);
+  assert.ok(open.s.director.call);
+  assert.equal(open.s.army.view.count, 1);
+  const caller = () => foe('hornblower', 7, 1, {}, [building(wall([14, 2, 0], [0.1, 2, 8]))]);
+  const g = caller();
   run(g, 54);
   assert.equal(g.s.army.view.count, 1);
   g.tick();
   assert.equal(g.s.army.view.count, 4);
-  const h = foe('hornblower');
+  for (let i = 1; i < 4; i++) assert.ok(g.s.army.view.x[i] > 80);
+  const h = caller();
   run(h, 54);
   wound(h, 0, 1, [0, 0, 0], 'bullet');
   run(h, 120);
@@ -166,15 +174,23 @@ test('lantern flash needs eye contact, disabling the mirror prevents it', () => 
   run(k, 30);
   assert.ok(!k.s.lightsOut);
 });
-test('porter absorbs light fire then throws his cover, leaving himself open', () => {
-  const g = foe('porter');
+test('porter absorbs light fire, never throws his door, and a handful of shots has it on the ground before his own feet', () => {
+  const g = foe('porter'), a = g.s.army, v = a.view;
   shoot(g, 'pistol', [0, 1, 0], [0, 0, -1]);
-  assert.equal(g.s.army.hp[0], 109);
-  run(g, told(35));
-  assert.equal(g.s.army.view.shield[0], 0);
-  assert.equal(g.s.missiles[0].kind, 'boulder');
-  shoot(g, 'pistol', [0, 1, 0], [0, 0, -1]);
-  assert.ok(g.s.army.hp[0] < 109);
+  assert.equal(a.hp[0], 109);
+  run(g, 120);
+  assert.equal(v.shield[0], 15);
+  assert.equal(g.s.missiles.length, 0);
+  let dropped = false;
+  for (let n = 0; n < 4 && !dropped; n++) {
+    g.events.length = 0;
+    shoot(g, 'pistol', [v.x[0], v.y[0] + 1, v.z[0] + 1.5], [0, 0, -1]);
+    dropped = g.events.some((e) => e.type === 'body' && e.what === 'drop' && e.part === 'armL' && e.push[2] <= 0);
+  }
+  assert.ok(dropped, 'it falls away from the shot, not towards it');
+  assert.equal(v.shield[0], 0);
+  shoot(g, 'pistol', [v.x[0], v.y[0] + 1, v.z[0] + 1.5], [0, 0, -1]);
+  assert.ok(a.hp[0] < 109);
 });
 test('surgeon drags wounded under cover, works on living allies only, and can be interrupted', () => {
   for (const save of [true, false]) {
@@ -200,12 +216,19 @@ test('looters take guns, flee, learn to shoot late and drop them again if hit', 
   }
 });
 test('director postpones visible formations, then rotates combinations and respects quiet intervals', () => {
+  // STAY.md rule 1: turning away does not hide an entry. Both players
+  // must leave the opening and go behind the wall before the first wave.
   const g = new Game(config(33, 2), {
-    mission: arena({ director: { entries: [[0, 0, -30]], initialDelay: 0, quiet: [2, 2], waves: 6, limit: 60 } }),
+    buildings: [building(wall([0, 2, -12], [9, 2, 0.1]))],
+    mission: arena({ director: { entries: [[0, 0, -95]], initialDelay: 0, quiet: [2, 2], waves: 6, limit: 60 } }),
   });
+  for (const p of g.s.players) p.position[0] += 18;
   run(g, 30);
   assert.equal(g.s.army.view.count, 0);
   for (const k of g.s.kit) k.frame.yaw = Math.PI;
+  run(g, 30);
+  assert.equal(g.s.army.view.count, 0);
+  for (const p of g.s.players) p.position[0] -= 18;
   const ids: string[] = [];
   let last = -100;
   for (let t = 0; t < 500; t++) {
@@ -265,12 +288,23 @@ test('the five contingents carry matching looks without HP scaling', () => {
 });
 
 test('director checks every teammate, rejects glass and does not pop in after cover breaks', () => {
-  const mission = arena({ director: { entries: [[0, 0, -23]], initialDelay: 0, waves: 1 } });
-  const g = new Game(config(2, 2), { mission });
+  // STAY.md rule 1: even behind brick, a nearby spawn is forbidden.
+  const near = new Game(config(), {
+    mission: arena({ director: { entries: [[0, 0, -23]], initialDelay: 0, waves: 1 } }),
+    buildings: [building(wall([0, 2, -10], [12, 2, 0.1]))],
+  });
+  near.tick();
+  assert.equal(near.s.army.view.count, 0);
+  const mission = arena({ director: { entries: [[0, 0, -95]], initialDelay: 0, waves: 1 } });
+  const g = new Game(config(2, 2), { mission, buildings: [building(wall([0, 2, -10], [9, 2, 0.1]))] });
+  g.s.players[1].position[0] = 18;
   g.s.kit[0].frame.yaw = Math.PI;
   g.tick();
   assert.equal(g.s.army.view.count, 0);
   g.s.kit[1].frame.yaw = Math.PI;
+  run(g, 30);
+  assert.equal(g.s.army.view.count, 0);
+  g.s.players[1].position[0] = 1;
   run(g, 30);
   assert.ok(g.s.army.view.count > 0);
   for (const surface of ['brick', 'glass'] as const) {
@@ -351,8 +385,17 @@ test('contingents change movement and the Guild breaks through occupied building
   assert.ok(ordinary.s.army.view.z[0] > knelt + 4);
   run(pilgrims, 150);
   assert.ok(pilgrims.s.army.view.z[0] > knelt + 4);
-  const boar = foe('levy', 5, 1, { contingent: 'redBoar' });
+  // GAME-6: when called, foot soldiers close the distance. Those waiting keep
+  // skirmishing. From five metres both must take at least half a metre.
+  const called = foe('levy', 5, 1, { contingent: 'redBoar' });
+  run(called, later(12) - 4);
+  assert.ok(called.s.army.cast[0] && called.s.army.view.z[0] > -4.5);
+  const boar = foe('levy', 5, 1, {
+    contingent: 'redBoar',
+    setup: [-4, -2, 2, 4].map((x) => ({ spawn: { unit: 'levy', at: [x, 0, -4], fixed: true } })),
+  });
   run(boar, later(12) - 4);
+  assert.equal(boar.s.army.cast[0], 0);
   assert.ok(boar.s.army.view.z[0] < -5.5);
   const hunters = foe('dog', 14, 1, { contingent: 'orsola' });
   run(hunters, later(20) - 8);

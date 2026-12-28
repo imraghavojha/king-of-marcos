@@ -18,7 +18,10 @@ export const grenades = (plan: Supplies = 'full') => (plan === 'full' ? 3 : 1);
 export const carries = (id: WeaponId, plan: Supplies = 'full') => (plan === 'full' ? startingReserve(id) : some(id, PLAN[plan].most));
 /** Spare rounds that lie beside a gun one finds, or that one begins with. */
 export const comesWith = (id: WeaponId, plan: Supplies = 'full') => (plan === 'full' ? startingReserve(id) : some(id, PLAN[plan].found));
-/** What a friend can spare for somebody who has nothing left: enough to get away with, not to go on as before. */
-export const handful = (id: WeaponId, plan: Supplies = 'full') => (plan === 'full' ? undefined : some(id, 0.5));
-/** What is in one box, for each of them. */
-export const inBox = (id: WeaponId, plan: Supplies = 'full') => (plan === 'full' ? 3 * WEAPON_STATS[id].magazine : some(id, PLAN[plan].box));
+/**
+ * What somebody gets who has nothing left, in magazines: from a fallen man he walks over or sees fall, out of a friend's bag, in his own last pocket.
+ * Half a magazine lasted four seconds. With this he fights for about ten and then has to have moved on.
+ */
+export const handful = (id: WeaponId, plan: Supplies = 'full') => some(id, plan === 'lean' ? 0.55 : 0.7);
+/** What is in one box, for each of them. Whoever comes to it with nothing finds more. */
+export const inBox = (id: WeaponId, plan: Supplies = 'full', empty = false) => (plan === 'full' ? 3 * WEAPON_STATS[id].magazine : some(id, empty ? Math.max(0.8, PLAN[plan].box) : PLAN[plan].box));

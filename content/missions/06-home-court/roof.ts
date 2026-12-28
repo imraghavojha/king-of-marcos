@@ -40,7 +40,12 @@ export function among(c: C) {
     if ((there || since(c, id + '/goes') > 26) && mark(c, id + '/stops') && k['torch/up/' + i] === undefined) { c.act({ herd: id, way: null }); c.act({ group: id, pose: 'guard' }); }
   });
   // They mind their own business until the wait is over, whichever way the last of them happens to look.
-  if (k['torch0/stops'] !== undefined) for (let j = 0; j < v.count; j++) { const i = FILES.findIndex((_, n) => a.group[j] === a.groups.indexOf('torch' + n)); if (i >= 0 && k['torch/up/' + i] === undefined) a.calm[j] = k['wait/over'] === undefined ? 1 : 0; }
+  // They can arrive in any order. The first to stop must not wake up
+  // while the file at the east door is still waiting for cover.
+  for (let j = 0; j < v.count; j++) {
+    const i = FILES.findIndex((_, n) => a.group[j] === a.groups.indexOf('torch' + n));
+    if (i >= 0 && k['torch/up/' + i] === undefined) a.calm[j] = k['wait/over'] === undefined ? 1 : 0;
+  }
   apart(c, ...FILES.map((_, i) => 'torch' + i));
   const g = (i: number) => a.groups.indexOf('torch' + i), nearest = (p: ArrayLike<number>, reach: number, all = false) => FILES.map((_, i) => ({ i, d: Math.min(99, ...Array.from({ length: v.count }, (_x, j) => (a.group[j] === g(i) && a.hp[j] > 0 ? Math.hypot(v.x[j] - p[0], v.z[j] - p[2]) : 99))) })).filter((x) => x.d < reach && k['torch/up/' + x.i] === undefined).sort((x, y) => x.d - y.d).slice(0, all ? 9 : 1);
   const wakes = (i: number) => { if (!mark(c, 'torch/up/' + i)) return; c.act({ herd: 'torch' + i, way: null }); c.act({ group: 'torch' + i, pose: 'join' }); };
@@ -68,12 +73,22 @@ export function button(c: C) {
   if (c.used('button') && mark(c, 'zero/click')) { cue(c, 'zero/click'); c.act(lines.dead); }
 }
 export function wait(c: C) {
+  // At zero, while the others are still looking at the clock, not on
+  // opening the hatch. A friend may have stayed outside by the fires.
+  if (c.id === 'zero') fires(c);
   const { s } = host(c), a = s.army;
   if (mark(c, 'wait')) {
     // Whoever was sent and is still outside, because there was no room, does not come in after the horn and begin again.
     s.acts.sends = s.acts.sends.filter((o) => !/^night/.test(o.group));
     const names = new Set<string>();
-    eachSoldier(c, (i, x, y, z) => { const p = inHall([x, y, z]), name = a.groups[a.group[i]]; if (theirs(name) && p[1] < 13) names.add(name); });
+    eachSoldier(c, (i, x, y, z) => {
+      const name = a.groups[a.group[i]];
+      if (!theirs(name) || inHall([x, y, z])[1] >= 13) return;
+      // A stray has no squad for rest() to quiet. Otherwise, seeing the players
+      // wakes him again within a second. Joining his group clears calm.
+      a.calm[i] = 1;
+      names.add(name);
+    });
     for (const name of names) {
       c.act({ group: name, pose: 'guard' });
       c.counters['wait/' + name] = 1;
@@ -106,10 +121,22 @@ export function wait(c: C) {
 }
 /** The whole of them, back round their fires behind the hall. One sees it as soon as one's head is through the hatch. */
 export function fires(c: C) {
-  if (!mark(c, 'fires')) return;
+  if (c.counters.fires !== undefined || (c.elapsed > 0.05 && c.tick % 15)) return;
   const [x, y, z] = areas.camp.center;
-  for (let k = -3; k <= 3; k++) c.act({ spawn: { at: [x - 6 - (Math.abs(k) % 2) * 5, y, z + k * 9], unit: 'levy', count: 22, yaw: -Math.PI / 2, pose: k % 2 ? 'sit' : 'guard', group: 'host3', fixed: true } });
-  for (const k of [-2, 0, 2]) c.act({ spawn: { at: [x + 1.5, y, z + k * 9 + 4], unit: 'bearer', yaw: -Math.PI / 2, pose: 'guard', group: 'host3', fixed: true } });
+  // The dock gives a narrow view of the middle of the camp. Let the
+  // other ranks settle independently while somebody watches that gap.
+  let waiting = false;
+  for (let k = -3; k <= 3; k++) {
+    const key = 'fires/' + k;
+    if (c.counters[key] !== undefined) continue;
+    const X = x - 6 - (Math.abs(k) % 2) * 5, Z = z + k * 9;
+    if ([-3, 0, 3].some(dx => !unseen(c, X + dx, y, Z) || !unseen(c, X + dx, y, Z + 3)) ||
+        (!(k % 2) && !unseen(c, x + 1.5, y, Z + 4))) { waiting = true; continue; }
+    mark(c, key);
+    c.act({ spawn: { at: [X, y, Z], unit: 'levy', count: 22, yaw: -Math.PI / 2, pose: k % 2 ? 'sit' : 'guard', group: 'host3', fixed: true } });
+    if (!(k % 2)) c.act({ spawn: { at: [x + 1.5, y, Z + 4], unit: 'bearer', yaw: -Math.PI / 2, pose: 'guard', group: 'host3', fixed: true } });
+  }
+  if (!waiting) mark(c, 'fires');
 }
 /** He has cut it, and stays beside it. */
 export function cutter(c: C) {

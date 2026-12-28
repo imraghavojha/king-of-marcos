@@ -62,7 +62,7 @@ export function enterAct(g: Game, index: number, finished = false) {
   s.baseline = s.kills;
   s.acts.seen = false;
   s.acts.retries = 0;
-  bigLeave(g);
+  g.safe('leaving big', bigLeave);
   s.acts.closest = Infinity;
   s.next = '';
   s.objective = act ? { id: act.id, act: index, goal: act.goal, target: null, progress: 0, startTick: s.time } : null;
@@ -78,8 +78,8 @@ export function enterAct(g: Game, index: number, finished = false) {
   s.acts.nextSpecial = s.time + 900;
   s.acts.anchorAt = s.time;
   g.runtime.run(act.arrive);
-  s.objective!.target = beacon(g);
-  if (act.cars) parkCars(g, act.cars);
+  g.safe('beacon', () => { s.objective!.target = beacon(g); });
+  if (act.cars) g.safe('parked cars', () => parkCars(g, act.cars!));
   if (!s.time) populate(g, 60);
   s.checkpoint = true;
 }
@@ -256,7 +256,7 @@ function arrivals(g: Game) {
         continue;
       }
     }
-    if (best >= 0 && muster(g, units, best, group, contingent, { plan: list[i].plan })) list.splice(i--, 1);
+    if (best >= 0 && muster(g, units, best, group, contingent, { plan: list[i].plan, atDoor: list[i].atDoor })) list.splice(i--, 1);
   }
 }
 /** Riders need room, and climbers their wall. */
@@ -327,25 +327,25 @@ export function actTick(g: Game) {
   if (!act || !s.objective) return;
   if (g.mission.clock) s.hour = ((s.hour ?? 10) + g.mission.clock / 1800) % 24;
   if (act.refill && s.time - s.acts.lastSave > 1800 && s.time % 30 === 0 && g.runtime.intensity < 0.1 && s.players.every((p) => p.health > 50)) s.checkpoint = true;
-  watch(g);
-  comeBack(g);
-  work(g);
-  arrivals(g);
-  feedTick(g);
+  g.safe('watch', watch);
+  g.safe('come back', comeBack);
+  g.safe('work', work);
+  g.safe('arrivals', arrivals);
+  g.safe('feed', feedTick);
   // A fixed beacon is set once, so that a { target } action can still move it.
-  if (typeof act.beacon === 'function') s.objective.target = beacon(g);
-  bigTick(g);
-  for (const beat of act.beats ?? []) {
+  if (typeof act.beacon === 'function') g.safe('beacon', () => { s.objective!.target = beacon(g); });
+  g.safe('act big', bigTick);
+  for (const beat of act.beats ?? []) g.safe('beat ' + act.id + '/' + beat.id, () => {
     const key = act.id + '/' + beat.id,
       was = s.acts.beats[key];
-    if (was && beat.once !== false) continue;
+    if (was && beat.once !== false) return;
     const now = beat.when(ctx);
     if (!now) s.acts.beats[key] = false;
-    if (!now || was || s.time - s.acts.lastBeat < (beat.gap ?? 0) * 30) continue;
+    if (!now || was || s.time - s.acts.lastBeat < (beat.gap ?? 0) * 30) return;
     s.acts.beats[key] = true;
     s.acts.lastBeat = s.acts.progressAt = s.time;
     ctx.run(beat.actions);
-  }
+  });
   if (s.time % 30 === 0) {
     const target = s.objective.target;
     let near = Infinity;
@@ -358,28 +358,37 @@ export function actTick(g: Game) {
       // A player can stop at several forks. Keep the next direction, but
       // don't repeat the same recording every time the idle timer fires.
       // Signals, reinforcements and other consequences keep their cadence.
-      for (const action of act.nudge?.(ctx) ?? []) {
+      g.safe('nudge', () => {
+       for (const action of act.nudge?.(ctx) ?? []) {
         if ('line' in action) {
           const key = 'nudge/' + action.line;
           if (s.acts.beats[key]) continue;
           s.acts.beats[key] = true;
         }
         ctx.act(action);
-      }
+       }
+      });
     }
   }
+  g.safe('act order', moveOn);
+}
+/** Is this act over, or has somebody gone ahead into another one? */
+function moveOn(g: Game) {
+  const s = g.s, ctx = g.runtime, acts = g.mission.acts!, act = acts[s.step];
   // Nothing moves on while everybody lies on the ground. It would save them like that.
   if (!s.players.some((p) => p.health > 0)) return;
   if (s.next) {
     const to = s.next === 'complete' ? acts.length : acts.findIndex((a) => a.id === s.next);
-    if (to < 0) throw new Error('Unknown act ' + s.next);
+    if (to < 0) { const { next } = s; s.next = ''; throw new Error('Unknown act ' + next); }
     return enterAct(g, to);
   }
   if (bigHolds(g)) return;
   // Furthest first. Ground shared with the current act belongs to the current act.
   const here = regionOf(g, s.step);
   for (let j = acts.length - 1; j > s.step; j--) {
-    const done = acts[j].done(ctx);
+    // One that cannot be asked must not keep them from the others.
+    let done = false;
+    g.safe('later act ' + acts[j].id, () => { done = acts[j].done(ctx); });
     // "Nobody of them is left" is also true before they exist. Only a change counts.
     if (!done) s.acts.open[j] = true;
     const region = regionOf(g, j);
@@ -389,9 +398,12 @@ export function actTick(g: Game) {
     )
       return enterAct(g, j);
   }
-  if (act.done(ctx)) enterAct(g, s.step + 1, true);
+  let over = false;
+  g.safe('act ' + act.id, () => { over = act.done(ctx); });
+  if (over) enterAct(g, s.step + 1, true);
 }
 export type Send = { at: number; units: import('../shared/types.ts').UnitId[]; from: Vec3; group: string } & {
   contingent?: import('./mission.ts').Contingent;
   plan?: string;
+  atDoor?: boolean;
 };

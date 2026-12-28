@@ -81,10 +81,10 @@ export const enters = (g: Game, x: number, y: number, z: number) => outside(g, x
 const BEYOND = 60;
 /** Walkable entrance for a wave. Start from its intended attack line and
  * follow the connected ground out, never a point across a shut gate. `near`: where there is none, a shielded place will do. */
-export function approachFrom(g: Game, square: number, near = false) {
+export function approachFrom(g: Game, square: number, near = false, allows?: (i: number) => boolean) {
   const { land, world } = g;
   if (square < 0 || land.gone(square)) return -1;
-  if (outside(g, ...land.point(square), ARRIVAL + 3)) return square;
+  if ((!allows || allows(square)) && outside(g, ...land.point(square), ARRIVAL + 3)) return square;
   const n = land.spread(square, 120), every = Math.max(1, Math.ceil(n / 350)),
     known = new Map([[square,true]]), course = world.course;
   // Far away first, if it lies the same way. Where there is no such place, the nearest shielded one: all of them out of one far corner of a small town
@@ -93,7 +93,7 @@ export function approachFrom(g: Game, square: number, near = false) {
     for (let k = free === shielded ? 0 : 1; k < n; k += every) {
       if (near && free === outside && land.cost(land.reached[k]) > BEYOND) break;
       const i = land.reached[k], x = land.x[i], y = land.y[i], z = land.z[i];
-      if (!free(g, x, y, z, ARRIVAL + 5) || world.blocked(x, y, z, .33, 1.8)) continue;
+      if ((allows && !allows(i)) || !free(g, x, y, z, ARRIVAL + 5) || world.blocked(x, y, z, .33, 1.8)) continue;
       if (course && !land.passable(i, j => course.overlap(land.x[j], land.y[j], land.z[j], .3, 1.6) > .03, known)) continue;
       return i;
     }

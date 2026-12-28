@@ -130,6 +130,11 @@ export function spot(scene: Scene, { at }: Told, part: string, name: string): Ve
   }
   // A piece of the moving ground, and how far up.
   if (key?.startsWith('@')) { const [id, up] = key.slice(1).split('+'); return placeOf(scene, id, Number(up ?? 0)) ?? cues.where(name); }
+  // A car, by its number: from its side, and near enough to be heard however far off it is.
+  if (key?.startsWith('%')) {
+    const car = ctx.snapshot?.vehicles.find((v) => v.id === Number(key.slice(1)))?.position; if (!car) return cues.where(name);
+    const dx = car[0] - e.x, dz = car[2] - e.z, d = Math.hypot(dx, dz) || 1, r = Math.min(d, 18); return [e.x + (dx / d) * r, d > r ? e.y : car[1] + 1, e.z + (dz / d) * r];
+  }
   // Somebody of theirs who moves about: whoever of that kind is nearest and stands.
   if (key?.startsWith('~')) {
     const s = ctx.snapshot?.soldiers, unit = UNITS.indexOf(key.slice(1) as (typeof UNITS)[number]); let who = -1, d = 80; for (let i = 0; i < (s?.count ?? 0); i++) if (s!.unit[i] === unit && s!.anim[i] !== DEAD) { const q = mixer.distance(s!.x[i], s!.y[i], s!.z[i]); if (q < d) { d = q; who = i; } }

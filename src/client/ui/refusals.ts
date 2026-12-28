@@ -19,5 +19,7 @@ const APP: Record<string, Words> = {
 /** `playing`: he was in the game already, and it broke off. */
 export function refusal(reason: string, playing = false): Words | undefined {
   if (playing && reason === 'unreachable') return { said: 'The connection to the game is gone.', hints: ['Choose Play with friends, then Rejoin or Join, to come back.'] };
+  // His computer has been started again in the meantime, and the game he was in is not there any more.
+  if (playing && reason === 'not-found') return { said: 'The host closed the game.', hints: ['When the host opens it again with Continue, choose Play with friends, then Join. It goes on from the last checkpoint.'] };
   return Object.hasOwn(APP, reason) ? APP[reason] : undefined;
 }

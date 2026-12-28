@@ -20,6 +20,7 @@ const WHO: UnitId[] = ['penitent', 'penitent', 'spearman', 'levy', 'penitent', '
 export const FAR_END: Vec3 = [-142.4, -26.4, 676.4];
 /** Out of the side streets, from behind the courthouse and the stalls, round the west end of the row. */
 const FROM: Vec3[] = [[-138, -26.6, 676], [-203, -24.6, 670], [-161, -25.9, 706], [-135, -26.7, 684], [-189, -24.6, 673], [-150, -26.6, 698], [-184, -24.9, 677], [-176, -25.3, 700], [-146, -26.3, 690], [-206, -24.6, 684], [-157, -26, 680], [-183, -24.9, 684], [-166, -25.5, 686]];
+const SHELTER: Vec3[] = [[-189, -24.4, 669], [-162, -26.15, 706], [-191, -24.4, 668.5], [-162, -26.18, 707.5]];
 const AMMO: Vec3[] = [[-172.6, -25.3, 667.4], [-167.9, -25.6, 668.9], [-168.6, -25.3, 663.2], [-172.8, -25.3, 668.6]];
 /** Seconds of light after a pull that does not catch. */
 export const FLASH = 1.3;
@@ -34,6 +35,16 @@ const place = (at: Vec3, k: number, r: number): Vec3 => { const a = 0.1 + k * 0.
 const up = (c: C) => c.players.filter((p) => p.health > 0);
 const men = (c: C) => { const a = host(c).s.army; return slots(c, DARK).filter((i) => a.hp[i] > 0); };
 const at = (c: C, i: number): Vec3 => { const v = host(c).s.army.view; return [v.x[i], v.y[i], v.z[i]]; };
+/** Check the ground on which he will actually stand. A wall at the
+ * written point used to push him two metres onto the street in view. */
+function entrance(c: C, [x, y, z]: Vec3, distance: number) {
+  const g = host(c), a = g.s.army, v = a.view;
+  if (c.players.some(p => flat(p.position, [x, y, z]) <= distance)) return false;
+  const floor = g.world.groundHeight(x, z, y + 0.4);
+  if (Math.abs(floor - y) > 0.6 || g.world.blocked(x, floor, z, 0.3, 1.8) || !hidden(g, x, floor, z)) return false;
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && Math.abs(v.y[i] - floor) < 1.2 && Math.hypot(v.x[i] - x, v.z[i] - z) < 0.6) return false;
+  return true;
+}
 function comes(c: C, n: number, from: Vec3) {
   const a = host(c).s.army, taken = men(c).map((i) => c.counters['dark/k' + a.view.id[i]]), free = WHO.map((_, k) => k).filter((k) => !taken.includes(k));
   c.act(one(DARK, WHO[n % ALL], from));
@@ -43,11 +54,10 @@ function comes(c: C, n: number, from: Vec3) {
 }
 /** He is there before anybody looks out of that door. */
 export function first(c: C) {
-  const g = host(c);
   // Whoever has kept the stairs has little left. It lies beside the front door, on both sides of it, so that nobody has to look for it at the other end of the town.
   if (mark(c, 'dark/ammo')) AMMO.slice(0, 2 + Math.ceil(c.players.length / 2)).forEach((spot) => c.act({ reward: 'ammo', at: spot }));
   if (c.counters['dark/first'] !== undefined || c.tick % 10) return;
-  const from = [FAR_END, ...FROM].find(([x, y, z]) => hidden(g, x, y, z) && up(c).every((p) => flat(p.position, [x, 0, z]) > 24));
+  const from = [FAR_END, ...FROM].find(p => entrance(c, p, 24));
   if (from && mark(c, 'dark/first')) comes(c, 0, from);
 }
 /** `n` pulls so far, the last of them `t` seconds ago. `engine`: where they are going. */
@@ -77,7 +87,10 @@ export function dark(c: C, engine: Vec3, n: number, t: number) {
     const round = FROM.map((_, k) => FROM[(k + sent * 3) % FROM.length]);
     // Whoever takes somebody's place comes from close by.
     if (sent >= ALL) round.sort((p, q) => flat(p, engine) - flat(q, engine));
-    const from = round.find((p) => hidden(g, ...p) && up(c).every((q) => flat(q.position, p) > 13) && men(c).every((i) => flat(at(c, i), p) > 1));
+    // Looking straight down the street exposes every usual entrance.
+    // Queue a little farther round the same two corners, one at a time.
+    const available = (p: Vec3) => entrance(c, p, 13) && men(c).every((i) => flat(at(c, i), p) > 1);
+    const from = round.find(available) ?? SHELTER.find(available);
     if (from) { counters['dark/sent'] = sent + 1; comes(c, sent, from); }
   }
   // Somebody shoots. Now they know who it is, and the next ones come running.

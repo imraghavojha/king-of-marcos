@@ -22,7 +22,7 @@ export class Contact {
   private c = 1; private s = 0;
   private state = false;
   /** Taken over standing: it keeps standing until its recorded stride agrees. */
-  private age = 0; private held = 0;
+  private age = 0; private held = 0; private room = .25;
   private previousX = 0; private previousZ = 0;
   private swing = 0; private over = 0;
   locked = false;
@@ -101,7 +101,7 @@ export class Contact {
     // Through the end of the push the heel can still roll over the toe.
     // Release as soon as the leg strains or the recorded heel lifts away.
     const push = sprint && behindHip > .24 && p[a+1] < .26 && this.strain < .018;
-    if (this.locked && (alone ? Math.hypot(this.x-x,this.z-z) > .33 || this.strain > .02 : !want && !push && this.held <= 0 || (stride <= 1 && behindHip > (push ? .49 : .4)) || Math.hypot(this.x-x, Math.max(0, y-this.y), this.z-z) > .223)) {
+    if (this.locked && (alone ? Math.hypot(this.x-x,this.z-z) > .33 || this.strain > .02 : !want && !push && this.held <= 0 || (stride <= 1 && behindHip > (push ? .49 : .4)) || Math.hypot(this.x-x, Math.max(0, y-this.y), this.z-z) > (down && want && this.strain < .018 && Math.abs(behindHip) < .3 ? .36 : .223))) {
       this.age = 0;
       this.swing = Math.max(clamp(footSpeed/3), clamp(Math.hypot(this.x-x,this.z-z)/.19));
       this.locked = false;
@@ -124,6 +124,9 @@ export class Contact {
       toe = ground(this.x,this.z);
       heel = ground(this.x+c*(p[a]-p[b])-s*(p[b+2]-p[a+2]),
                     this.z+s*(p[b]-p[a])+c*(p[a+2]-p[b+2]));
+      // Taken over in the middle of a step, it still has to come down.
+      this.y = Math.max(Math.min(this.y,toe+.012),this.y-.8*dt);
+      offset[1] = this.last[1] = this.y-y;
     }
     // Resolve the shoe about the ball of the foot. A riser is a step, not
     // a steep slope. Keep the sole level on either side of its edge.
@@ -183,7 +186,9 @@ export class Contact {
       qeuler(q, 0, 0, this.roll, 0); qmul(pose.local,(i+3)*4,q,0,pose.local,(i+3)*4);
     }
     const from = this.base, d = Math.hypot(target[0]-from[0],target[1]-from[1],target[2]-from[2]);
-    if (d > .25) for (let j = 0; j < 3; j++) target[j] = from[j]+(target[j]-from[j])*.25/d;
+    // A shoe that carries him may stay further behind the recorded one.
+    this.room = this.locked ? .38 : Math.max(.25,this.room-1.5*dt);
+    if (d > this.room) for (let j = 0; j < 3; j++) target[j] = from[j]+(target[j]-from[j])*this.room/d;
     if (this.locked || airborne) this.over = 0;
     this.ground = toe-at[1];
     this.clearance = Math.min(target[1]+at[1]-heel-.075,target[1]+v[1]+at[1]-toe-.012);

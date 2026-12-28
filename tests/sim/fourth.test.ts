@@ -209,3 +209,26 @@ test('a passive boss does not fight a scripted move toward another player', () =
   assert.ok(Math.abs(g.s.army.view.z[0] + 0.2) < 0.001);
   assert.equal(g.s.players[0].health, 100);
 });
+
+test('friends on the deck of a boat do not stand in each other, offline and online, and nobody is moved over the side', () => {
+  for (const online of [false, true]) for (const [x, z] of [[0, 0.5], [1.05, 2.2], [-1.2, -2.9]]) {
+    const g = new Game(config(5, 4), { mission: arena({ setup: [{ vehicle: 'glassBoat', tag: 'glass', at: [0, 0, 0] }] }) });
+    g.tick();
+    const boat = g.s.vehicles[0], four = g.s.players;
+    for (const p of four) { p.position = [x + p.id * 0.05, 0.45, z]; p.velocity = [0, 0, 0]; p.deck = boat.id; p.stance = 'stand'; }
+    let fast = 0;
+    for (let t = 0; t < 120; t++) {
+      const was = four.map((p) => [...p.position]);
+      // As a room does it: the higher number gives way in its own step.
+      if (online) { g.lag = { depth: () => 0, rewind: () => null } as never; }
+      for (const p of four) g.input(p.id, { ...f, seq: t + 2 });
+      g.tick();
+      for (const [i, p] of four.entries()) fast = Math.max(fast, Math.hypot(p.position[0] - was[i][0], p.position[2] - was[i][2]));
+    }
+    for (const p of four) {
+      assert.equal(p.deck, boat.id, `${p.id} has left the deck`);
+      for (const q of four) if (q.id < p.id) { const d = Math.hypot(p.position[0] - q.position[0], p.position[2] - q.position[2]); assert.ok(d > 0.5, `${online ? 'online' : 'offline'} at ${x}, ${z}: ${p.id} and ${q.id} are ${d.toFixed(2)} m apart`); }
+    }
+    assert.ok(fast < 0.13, `${fast.toFixed(2)} m in a tick`);
+  }
+});

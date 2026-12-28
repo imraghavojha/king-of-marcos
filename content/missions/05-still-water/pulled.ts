@@ -1,7 +1,6 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { carryDeck } from '../../../src/sim/water.ts';
-import { hidden } from '../../../src/sim/director.ts';
 import { gesture } from '../../../src/sim/gesture.ts';
 import { host } from '../06-home-court/host.ts';
 import { cue, move } from '../06-home-court/small.ts';
@@ -54,7 +53,8 @@ function tin(c: C) {
 export const SUNK = Array.from({ length: 32 }, (_, i) => 'sunk' + i);
 function lies(c: C, x: number, y: number, z: number) {
   const g = host(c), k = c.counters;
-  if (hidden(g, x, y, z) || !g.s.players.some((p) => Math.hypot(p.position[0] - x, p.position[2] - z) < 60)) return;
+  // A diver can turn back at any point during the descent.
+  if (!g.s.players.some((p) => Math.hypot(p.position[0] - x, p.position[2] - z) < 60)) return;
   // A place that is free, or one of which nobody sees that it is empty.
   const id = SUNK.find((s) => k['lies/' + s] === undefined) ?? SUNK.find((s) => !g.s.players.some((p) => Math.hypot(p.position[0] - k[`lies/${s}/x`], p.position[2] - k[`lies/${s}/z`]) < 60));
   if (!id) return;

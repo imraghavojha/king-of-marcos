@@ -102,6 +102,13 @@ export class Vaults {
     const pitch = mix(low, Math.max(low, least), over); qeuler(turn, 0, Math.atan2(-X, -Z) + ACROSS, pitch, -0.3);
   }
 
+  /** Metres a wrist has to go up on its way to the edge or home from it, so that it goes over the top and not through the front of it. Far below the top it is not on its way there. */
+  wrist(x: number, y: number, z: number): number {
+    if (!this.known) return 0;
+    const before = this.ahead - (x * this.wayX + z * this.wayZ), need = this.rise + 0.03 - y;
+    return need <= 0 ? 0 : need * (1 - smooth(0.26, 0.38, need)) * smooth(0.13, 0.03, before) * smooth(-this.deep - 0.12, -this.deep, before);
+  }
+
   /** On its way there out of the run the barrel may not go through the edge either: it comes up as far as its muzzle would be too low. */
   clears(long: number, at: Float32Array, turn: Float32Array) {
     rotate(v, 0, turn, 0, 0, 0, -long); const X = this.wayX, Z = this.wayZ, grip = this.ahead - (at[0] * X + at[2] * Z), tip = grip - (v[0] * X + v[2] * Z);

@@ -1,3 +1,4 @@
+import { fault } from '../core/held.ts';
 import type { SimEvent, Vec3, VehicleState } from '../../shared/types.ts';
 import { isLean } from '../lean/wanted.ts';
 import type { ClientContext, ClientModule } from '../core/context.ts';
@@ -14,7 +15,7 @@ import { Marks } from './marks.ts';
 import type { ParkedFile } from '../../shared/parked.ts';
 import { LEFT, loadParked, Parked, type Spot } from './parked.ts';
 import { Pool } from './pool.ts';
-import { boxed, Gone, HALF, INSIDE, struck, veils } from '../core/near.ts';
+import { boxed, Gone, HALF, INSIDE, shape } from '../core/near.ts';
 import { Puffs, type Blaze } from './puffs.ts';
 import { SiegeTrain } from './siege.ts';
 import { Belongings } from './belongings.ts';
@@ -51,7 +52,7 @@ export function create(): VehiclesModule {
 
   function follow(ctx: ClientContext, dt: number): void {
     const now = demo?.states ?? ctx.snapshot!.vehicles, before = demo?.last ?? ctx.previous?.vehicles ?? now, alpha = demo?.alpha ?? ctx.alpha, seen = new Set<number>(), order = new Map<string, number>();
-    for (const state of now) {
+    for (const state of now) try {
       if (state.kind === 'horse') continue;
       const nth = order.get(state.kind) ?? 0; order.set(state.kind, nth + 1); seen.add(state.id);
       let car = cars.get(state.id);
@@ -71,25 +72,25 @@ export function create(): VehiclesModule {
       for (const p of ctx.snapshot!.players) if (p.vehicle === state.id && p.aiming) car.lower(p.id);
       trail.update(car, dt, around, ctx.environment.wetness, ctx.camera.position);
       const quick = Math.abs(car.speed) * dt; car.mud = Math.min(0.85, car.mud + quick * (ctx.environment.wetness > 0.3 ? 0.0005 : 0.00004)); car.dust = Math.min(0.9, car.dust + quick * 0.00006); if (around.rain) car.dust = Math.max(0.12, car.dust - dt * 0.004);
-    }
+    } catch (error) { fault('car', error); }
     for (const [id, car] of cars) if (!seen.has(id)) { drop(car); cars.delete(id); }
   }
 
-  /** An empty car right before the lens, or between it and the player, stays at least half solid. One with people in it stays, or they would sit in the air. So does the one that threw him: what knocked him down is the thing to see in that second. */
-  const STILL: Vec3 = [0, 0, 0], going = new Gone<string>(), low: Vec3 = [0, 0, 0], high: Vec3 = [0, 0, 0], eye: Vec3 = [0, 0, 0]; let falling = 0;
+  /** An empty car that touches the lens goes half clear, and only as long as it does: it is what he stands behind. One with people in it stays, or they would sit in the air. So does the one that threw him: what knocked him down is the thing to see in that second. */
+  const going = new Gone<string>(), low: Vec3 = [0, 0, 0], high: Vec3 = [0, 0, 0], eye: Vec3 = [0, 0, 0];
   function aside(ctx: ClientContext, dt: number): void {
     for (const p of [pool, still]) p.gone.clear(); marks.away.value = stillMarks.away.value = -1;
     const me = ctx.local; if (!me || ctx.film?.active || me.state.vehicle !== null) { going.clear(); return; }
-    ctx.camera.position.toArray(eye); falling = me.down?.falls ? falling + dt : 0; const tall = me.state.stance === 'crouch' ? 0.65 : 1;
-    const ask = (key: string, in_: Pool, row: number, model: Model, body: THREE.Matrix4, goes: Readonly<Vec3> = STILL) => {
+    ctx.camera.position.toArray(eye);
+    const ask = (key: string, in_: Pool, row: number, model: Model, body: THREE.Matrix4) => {
       const e = body.elements, reach = model.radius + 5; if (Math.abs(e[12] - eye[0]) > reach || Math.abs(e[14] - eye[2]) > reach) { going.forget(key); return; }
       // During a fall the camera moves around the car. Do not dissolve it across his hands.
       if (me.down?.falls || me.state.floored) { going.forget(key); return; }
-      const { far, hides } = boxed(e, model.min.toArray(low), model.max.toArray(high), eye, me.seen, tall, me.blow), hips: Vec3 | null = me.down?.falls ? [me.position[0] + me.down.hips[0], me.position[1] + me.down.hips[1], me.position[2] + me.down.hips[2]] : null, near = hips ? boxed(e, low, high, hips, null).far : 9;
-      // What is about to hit him stays whole until the two are apart, the lens goes aside for it. After that, and what he lies beside: never gone, half clear where the lens stands in it, or where it still hides his hips.
-      const it = !!me.hit?.car && key === `${me.hit.id}`, stays = struck(me.down?.falls, near, it), solid = it && !!me.hit?.whole, over = stays && !solid && (hips ? veils(e, low, high, eye, hips, [goes[0] - me.state.velocity[0], goes[2] - me.state.velocity[2]], falling) : hides), share = stays ? going.ask(key, far < INSIDE && !solid ? 0 : 9, dt, over, 0, HALF) : going.ask(key, far, dt, hides, 0, HALF); if (share) in_.gone.set(row, share);
+      model.min.toArray(low); model.max.toArray(high); /* Bonnet and boot are lower than the roof: over them the lens touches nothing. */ const far = Math.min(...shape(low, high).map(([a, b]) => boxed(e, a, b, eye, null).far));
+      // What is about to hit him stays whole until the two are apart, the lens goes aside for it.
+      const it = !!me.hit?.car && key === `${me.hit.id}`, share = going.ask(key, it ? (far < INSIDE && !me.hit!.whole ? 0 : 9) : far + 0.15, dt, HALF); if (share) in_.gone.set(row, share);
     };
-    for (const v of ctx.snapshot!.vehicles) { const car = cars.get(v.id); const it = !!me.hit?.car && me.hit.id === v.id; if (car && (it || (Math.abs(car.speed) < 3 && !v.occupants.some((o) => o !== null && o >= 0))) && v.kind !== 'glassBoat' && me.state.deck !== v.id) ask(`${v.id}`, pool, car.row, car.model, car.body, v.velocity); }
+    for (const v of ctx.snapshot!.vehicles) { const car = cars.get(v.id); const it = !!me.hit?.car && me.hit.id === v.id; if (car && (it || (Math.abs(car.speed) < 3 && !v.occupants.some((o) => o !== null && o >= 0))) && v.kind !== 'glassBoat' && me.state.deck !== v.id) ask(`${v.id}`, pool, car.row, car.model, car.body); }
     parked.beside(eye[0], eye[2], (s) => ask(`parked ${s.id}`, s.slide ? pool : still, s.slide?.row ?? s.row, s.model, s.body));
   }
 

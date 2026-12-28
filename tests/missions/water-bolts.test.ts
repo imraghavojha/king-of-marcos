@@ -58,6 +58,21 @@ test('alone he is hit now and then, with time to get out of the way in between',
   for (let k = 1; k < meant.length; k++) assert.ok(meant[k] - meant[k - 1] >= 150, `${(meant[k] - meant[k - 1]) / 30} s apart`);
 });
 
+test('whoever is aimed at is told, by the man who aims, for as long as he aims', () => {
+  const g = start(4), told: { t: number; from: number; who: number; ticks: number }[] = [];
+  const tickOf = g.tick.bind(g);
+  let now = 0;
+  g.tick = () => { const out = tickOf(); now++; for (const e of out.events) if (e.type === 'rangedWarning') told.push({ t: now / 30, from: e.soldier, who: e.player, ticks: e.ticks }); return out; };
+  const { shots } = lie(g, 446, 176, 40, true);
+  const late = shots.filter((s) => s.t > AIMS + 0.1);
+  assert.ok(late.length >= 4, `${late.length} bolts`);
+  for (const s of late) {
+    const his = told.filter((w) => w.from === s.from && Math.abs(s.t - w.t - AIMS) < 0.2);
+    assert.equal(his.length, 1, `a bolt at ${s.t.toFixed(1)} s and nobody was told`);
+    assert.equal(his[0].ticks, Math.round(AIMS * 30));
+  }
+});
+
 test('nobody is shot at the slip where people are landed', () => {
   const g = start(4);
   lie(g, 446, 176, 8, true);

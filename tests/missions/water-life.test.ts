@@ -182,10 +182,17 @@ test('two who want to leave: seeing you decides it. They fight nobody, and leave
   const g = start();
   hold(g, 25, near(HEAP, -22, 12, -38));
   assert.ok(busy(g, 'leavers') && g.s.pickups.some((o) => o.reward === 'crossbow'));
+  const a = g.s.army, ids = crowd(g, 'leavers').map(({ i }) => a.view.id[i]);
   const e = hold(g, 6, facing(man(g, 'leavers'), 7, -39.5));
   assert.ok(said(e, 'life/leavers/away'));
-  hold(g, 25, AWAY);
-  assert.ok(crowd(g, 'leavers').every((m) => m.hp <= 0), 'they are still here');
+  const away = hold(g, 25, AWAY);
+  // FINISHA-page, water-life: entrance.ts keeps the two alive on their way out.
+  // Check the same 24 m departure distance as life.ts, for both men.
+  for (const { i, x, z, hp } of crowd(g, 'leavers')) {
+    assert.ok(ids.includes(a.view.id[i]) && hp > 0 && a.exiting[i] && !a.wind[i], 'both leave in peace');
+    for (const p of g.s.players) assert.ok(Math.hypot(x - p.position[0], z - p.position[2]) > 24, 'they are still here');
+  }
+  assert.ok(![...e, ...away].some((x) => x.type === 'soldierDeath' && ids.includes(x.soldier)));
   assert.ok(!g.events.some((x) => x.type === 'soldierDeath'));
 });
 

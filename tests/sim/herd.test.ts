@@ -197,3 +197,12 @@ test('they run through a gate and press forward without going through each other
   assert.ok(flight.inside < 260, `${flight.inside} in each other in flight`);
   assert.equal(press.inside, 0, `${press.inside} in each other in the press`);
 });
+
+test('a herd that runs does not go through a wall of ten centimetres', () => {
+  // Across the whole way, without a door. At full speed they look a metre ahead, which is the other side of it.
+  const g = run(24, { way: [[0, 0, -30], [0, 0, 30]], pace: 5.6, width: 6 }, [wall([0, 1.5, 0], [40, 1.5, 0.05], solid)]),
+    v = g.s.army.view;
+  let through = 0;
+  tick(g, 420, () => { for (let i = 0; i < 24; i++) if (g.s.army.hp[i] > 0 && v.z[i] > 0.1) through++; });
+  assert.equal(through, 0);
+});

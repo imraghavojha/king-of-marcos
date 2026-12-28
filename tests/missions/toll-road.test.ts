@@ -19,6 +19,7 @@ import { Trees } from '../../src/shared/trunks.ts';
 import { handling } from '../../src/shared/vehicle.ts';
 import { freed, gateFalls, jammed, open, wedged } from '../../content/missions/02-toll-road/road.ts';
 import { paid, SPOT } from '../../content/missions/02-toll-road/fare.ts';
+import { shoot as bullet } from '../../src/sim/combat.ts';
 import { stalled } from '../../content/missions/02-toll-road/stall.ts';
 import { WALKIN } from '../../content/missions/02-toll-road/harold.ts';
 import { loadOf, stacks, type Load } from '../../content/missions/02-toll-road/load.ts';
@@ -40,8 +41,11 @@ test('a recovery route through the ramp stops at the concrete before a soldier n
   const g = start(1, 'out'), { land, world } = g, a = g.s.army, b = a.view;
   const x = 2707.5, z = -422.5, y = world.groundHeight(x, z, -31.7);
   const i = b.count;
-  g.runtime.act({ spawn: { unit: 'levy', at: [x, y, z], fixed: true } });
+  // This man is already at the ramp. A reinforcement would enter from
+  // outside the player's view, beyond the reach of this recovery field.
+  g.runtime.act({ spawn: { unit: 'levy', at: [x, y, z], fixed: true, stays: true } });
   assert.equal(b.count, i + 1);
+  assert.deepEqual([b.x[i], b.z[i]], [x, z]);
   // The street map leads straight south through the fill of the new ramp (four, seed 1).
   const goal: Vec3 = [x, y, -435.5], field = new Field();
   field.fill(land, land.near(goal, 2), x, goal[2], 0, 0, 0);
@@ -943,7 +947,8 @@ test('in the motel act everybody whose road is gone goes home, also those whom f
   const g = start(1, 'motel'), c = g.runtime;
   stand(g, [2640, -32.1, -409]);
   hold(g, 0.5);
-  for (let i = 0; i < 6; i++) c.act({ spawn: { unit: i % 3 ? 'levy' : 'cavalry', at: [2656 + i * 2, -32.1, -412 + (i % 2) * 4], count: 3, group: 'left behind', yaw: 0 } });
+  // These are the men already left on this stretch of road. New arrivals enter beyond it.
+  for (let i = 0; i < 6; i++) c.act({ spawn: { unit: i % 3 ? 'levy' : 'cavalry', at: [2656 + i * 2, -32.1, -412 + (i % 2) * 4], count: 3, group: 'left behind', yaw: 0, stays: true } });
   const v = g.s.army.view, code = g.s.army.groups.indexOf('left behind'), near = () => Array.from(v.id.subarray(0, v.count), (_, i) => i).filter((i) => g.s.army.group[i] === code && g.s.army.hp[i] > 0 && Math.hypot(v.x[i] - g.s.players[0].position[0], v.z[i] - g.s.players[0].position[2]) < 40).length;
   hold(g, 0.1);
   assert.ok(near() >= 12, 'nobody is there to begin with: ' + near());
@@ -1252,6 +1257,19 @@ test('the first pull takes the chain off with the small door, and if nobody hang
   hold(g, 80, 0, () => open(c));
   assert.ok(open(c), 'nobody has to do anything');
 });
+test('gas on the car they have to push: a shot of their own into the bottle kills nobody who pushes, and it is a bomb again as soon as it runs', () => {
+  const g = dies(4), c = g.runtime, one = c.vehicle('one')!, bottle = () => g.s.tanks.find((t) => t.on === one.id)!;
+  for (const side of [-0.35, 0.35]) g.s.tanks.push({ position: [one.position[0] + side, one.position[1] + 1.15, one.position[2]], velocity: [0, 0, 0], on: one.id });
+  const fire = () => { const [x, y, z] = bottle().position; bullet(g, 'huntingRifle', [x - 9, y, z], [1, 0, 0], 3); };
+  for (let i = 0; i < 90; i++) { quietly(g); for (const k of [0, 1, 2]) behind(g, k); if (i === 60) fire(); g.tick(); }
+  assert.deepEqual(g.s.players.slice(0, 3).map((p) => p.health > 0), [true, true, true]);
+  assert.equal(g.s.tanks.filter((t) => t.on === one.id).length, 2, 'both are still on it');
+  hold(g, 60, 0, () => { quietly(g); return !stalled(c); });
+  stand(g, [one.position[0] - 25, one.position[1], one.position[2]]);
+  const before = g.s.tanks.length;
+  fire();
+  assert.equal(g.s.tanks.length, before - 1, 'now it goes up');
+});
 test('the car dies in the gate: pushed by two it is over sooner than by one, and by one sooner than by Walt', () => {
   const took = (hands: number) => {
     const g = dies(2), c = g.runtime, from = c.tick, at = c.vehicle('one')!.position[0];
@@ -1434,11 +1452,25 @@ test('beyond the gate: a car stops beside whoever is on foot, the marker is that
     const look = (seconds: number, buttons = 0, until?: () => boolean) => said.push(...hold(g, seconds, buttons, until).flatMap((e) => (e.type === 'line' ? [e.id] : [])));
     hold(g, 0.3);
     // The road behind them, as it is when the first car has been pushed.
-    for (const [tag, x] of [['one', 2576], ['two', 2560]] as const) { const v = c.vehicle(tag)!; v.position = [x, -31.8, -411]; v.yaw = -Math.PI / 2; delete v.route; }
+    // The road rises 57 cm between the cars. A common height put the
+    // second one inside the asphalt until the old recovery jump freed it.
+    for (const [tag, x] of [['one', 2576], ['two', 2560]] as const) {
+      const v = c.vehicle(tag)!, y = g.world.groundHeight(x, -411, -30, true);
+      assert.ok(!g.world.blocked(x, y, -411, 0.9, 1.5, true), tag);
+      v.position = [x, y, -411];
+      v.yaw = -Math.PI / 2;
+      delete v.route;
+    }
     stand(g, [2592, -31.9, -414]);
     c.act({ group: 'cornermen', pose: 'flee' });
-    look(12, 0, () => said.some((l) => /^Get in/.test(l)));
-    const car = c.vehicle('two')!, p = g.s.players[0], far = () => Math.hypot(g.s.objective!.target![0] - p.position[0], g.s.objective!.target![2] - p.position[2]);
+    const car = c.vehicle('two')!;
+    let [x, , z] = car.position;
+    look(12, 0, () => {
+      assert.ok(Math.hypot(car.position[0] - x, car.position[2] - z) < 1, 'the car drives up without a jump');
+      [x, , z] = car.position;
+      return said.some((l) => /^Get in/.test(l));
+    });
+    const p = g.s.players[0], far = () => Math.hypot(g.s.objective!.target![0] - p.position[0], g.s.objective!.target![2] - p.position[2]);
     assert.ok(c.counters['ride/two'] !== undefined, `${n}: she has stopped`);
     assert.ok(Math.hypot(car.position[0] - p.position[0], car.position[2] - p.position[2]) < 9, 'beside him');
     look(6, 0, () => said.some((l) => /^Get in/.test(l)));

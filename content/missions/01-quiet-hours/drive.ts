@@ -124,9 +124,10 @@ function board(c: C) {
       for (const p of c.players) {
         if (!hand(p, late ? 14 : 9) || enter(game, p, true, truck) || !late) continue;
         const from = p.position;
+        // placed: at the door, to ask from there whether there is a seat. Whoever gets one is brought to it with a black picture.
         p.position = doorOf(truck);
         if (enter(game, p, true, truck)) game.events.push({ type: 'brought', player: p.id, yaw: p.yaw });
-        else p.position = from;
+        else p.position = from; // placed: back where he stood, within the same tick
       }
       if (late || c.players.every((p) => p.vehicle !== null)) mark(c, 'drive/goes');
     } else if (c.elapsed > WAITS + 30) mark(c, 'drive/goes');

@@ -86,6 +86,23 @@ test('the chest goes over the ground, both keep their distance, and it moves as 
   assert.ok((v.x[a] - from[0]) * Math.sin(v.yaw[a]) + (v.z[a] - from[1]) * Math.cos(v.yaw[a]) > 1, 'backwards');
 });
 
+test('the one who pushes stands behind the chest, and neither of the two goes through whoever looks on', () => {
+  for (let seed = 1; seed < 13; seed++) {
+    const g = game([looters], seed), v = g.s.army.view as Gestured;
+    until(g, 'chest');
+    let t = 0;
+    while (t++ < 200 && !(alive(g).some((i) => v.gesture![i] === 59) && alive(g).some((i) => v.gesture![i] === 60))) g.tick();
+    const a = alive(g).find((i) => gestureOf(g, i) === 'drag')!, b = alive(g).find((i) => gestureOf(g, i) === 'push')!, from = [v.x[a], v.z[a]];
+    for (let k = 0; k < 150; k++) {
+      g.tick();
+      for (const i of alive(g)) for (const j of alive(g)) if (j < i) assert.ok(Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) > 0.6, `seed ${seed}: ${i} in ${j}`);
+    }
+    const dx = v.x[a] - from[0], dz = v.z[a] - from[1];
+    assert.ok(Math.hypot(dx, dz) > 1.5, `seed ${seed}: nothing moves`);
+    assert.ok((v.x[a] - v.x[b]) * dx + (v.z[a] - v.z[b]) * dz > 0, `seed ${seed}: the one who pushes goes ahead`);
+  }
+});
+
 test('a car: he stands at its window and looks in, and nobody looks into the same one twice', () => {
   const g = game([guard], 5, { models: ['midsize00'], cars: [[0, 23, -42, 0.4, 1, 0], [0, 500, 500, 0, 1, 0]] });
   until(g, 'car');

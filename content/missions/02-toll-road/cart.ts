@@ -4,7 +4,7 @@ import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { threat } from './ines.ts';
 import { lines } from './lines.ts';
-import { stolen, theft, theirEnd } from './tug.ts';
+import { pulling, stolen, theft, theirEnd } from './tug.ts';
 
 // The burger place, an hour later. The toll has taken the batteries out of every car, so that nobody leaves without having paid. They
 // stand on a hand cart by the fence. Somebody pulls it, and somebody keeps the others off. Then two hoods, and at one of them stands Walt.
@@ -72,7 +72,8 @@ function pulls(c: C) {
   if (theirs) walt(c, cart.position, 3);
   else if (n['cart/walt'] === undefined) {
     // Nobody takes it, or nobody any more: he spits in his hands, and from then on he stays with it.
-    if (walt(c, cart.position, 3) && since(c, 'cart/last') > (n['cart/moves'] === undefined ? LEAVES : AGAIN)) {
+    // He follows the cart, but he does not take the shafts while the thieves pull it back to the fence. They can be driven off sooner.
+    if (walt(c, cart.position, 3) && !pulling(c) && since(c, 'cart/last') > (n['cart/moves'] === undefined ? LEAVES : AGAIN)) {
       n['cart/walt'] = c.tick;
       if (mark(c, 'said/waltPulls')) c.act(lines.waltPulls);
     }

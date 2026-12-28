@@ -25,6 +25,8 @@ export class Arms {
   private yaw = 0;
   private pitch = 0;
   private clear = new Clear();
+  /** Metres the gun is held higher over a table. */
+  private props = 0;
   /** He lets go of the gun and takes it up again, 0 to 1. Neither it nor his arms get there in one picture. */
   private hold = NaN;
   private kept = new Float32Array(3); private keptQ = new Float32Array(4);
@@ -75,7 +77,7 @@ export class Arms {
       ease(this.aim,target,20,dt);
     const d = line.target;
     const by = wrap((d ? Math.atan2(-d[0],-d[2]) : s.yaw)-yaw);
-    this.yaw = ease(this.yaw, clamp(by,-.56,.56), d ? 30 : 16, dt);
+    this.yaw = ease(this.yaw, clamp(by,-.56,.56), d ? 60 : 16, dt);
     const elevation = d ? Math.asin(clamp(d[1],-1,1)) : s.pitch;
     this.pitch = ease(this.pitch, clamp(elevation,-1.05,1.05), d ? 30 : 18, dt);
     const look = this.yaw * aim, pitch = this.pitch * (gunner && high ? 1 : aim);
@@ -142,6 +144,15 @@ export class Arms {
       const h = Math.hypot(v[0],v[2]) || 1;
       Clear.tip(gun, -v[2]/h, v[0]/h, this.clear.turn);
       for (let j = 0; j < 3; j++) at[j] -= this.clear.back*v[j];
+      // Landing right before a table his knees give, and the hand under the
+      // barrel and its elbow went through the top. They stay above it.
+      let need = 0;
+      if (world && aim < .5) for (const far of [.12,.33]) {
+        const top = world.groundHeight(origin[0]+muzzle[0]*far, origin[2]+muzzle[2]*far, origin[1]+.2);
+        if (top > y+.55) need = Math.max(need, top+.17-(at[1]+y+v[1]*.33));
+      }
+      this.props = ease(this.props,Math.min(.26,need),need > this.props ? 30 : 7,dt);
+      at[1] += this.props;
       if (motion) {
         qmul(gripQ, 0, gun, 0, motion.quaternion, 0);
         // Absorb translation together. Both wrists still see the full

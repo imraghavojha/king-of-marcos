@@ -1,3 +1,4 @@
+import { inside } from './region.ts';
 import type { Game } from './index.ts';
 import type { Vec3 } from '../shared/types.ts';
 import { approachFrom, ARRIVAL, clearance, outside, DEPARTURE } from './continuity.ts';
@@ -42,7 +43,7 @@ export function watched(g: Game, x: number, y: number, z: number) {
 // Each restored state begins a new search budget, even when the tick number repeats.
 const searches = new WeakMap<State, { at: number; n: number; found: { key: string; to: number }[] }>();
 /** The nearest square on foot from here that no player sees, or -1. The way there is land.route() of it, until the next spread. */
-function cover(g: Game, x: number, y: number, z: number, exit = false, /** A horse needs more room, and between two places of the land there are two metres and perhaps a thin leaf. */ wide = false): number {
+function cover(g: Game, x: number, y: number, z: number, exit = false, /** A horse needs more room, and between two places of the land there are two metres and perhaps a thin leaf. */ wide = false, allows?: (i: number) => boolean): number {
   const { land, s } = g;
   let last = searches.get(s);
   if (!last || last.at !== s.time) {
@@ -53,7 +54,7 @@ function cover(g: Game, x: number, y: number, z: number, exit = false, /** A hor
   if (start < 0) return -1;
   // A whole company in one tick asks for the same corner.
   const key = `${exit}/${wide}/${Math.round(x / 4)}/${Math.round(y / 3)}/${Math.round(z / 4)}`,
-    known = last.found.find((f) => f.key === key);
+    known = !allows && last.found.find((f) => f.key === key);
   if (known) {
     if (known.to >= 0) land.spread(start, REACH + 8, known.to);
     return known.to >= 0 && land.cost(known.to) >= 0 ? known.to : -1;
@@ -75,6 +76,7 @@ function cover(g: Game, x: number, y: number, z: number, exit = false, /** A hor
     // Not two places of one corner, one after the other.
     if ((X - px) ** 2 + (Z - pz) ** 2 < 9 || s.players.some((p) => p.health > 0 && (p.position[0] - X) ** 2 + (p.position[2] - Z) ** 2 < NEAR * NEAR)) continue;
     [px, pz] = [X, Z];
+    if (allows && !allows(i)) continue;
     if (course && !land.passable(i, shut, ways)) continue;
     if (exit) {
       // Prefer a street leading away from everyone, even when the whole
@@ -87,7 +89,7 @@ function cover(g: Game, x: number, y: number, z: number, exit = false, /** A hor
     to = i;
     break;
   }
-  last.found.push({ key, to });
+  if (!allows) last.found.push({ key, to });
   return to;
 }
 /** The nearest place from here that no player sees and from which one can walk here: for a mission that brings somebody in itself. */
@@ -123,13 +125,19 @@ export function comeIn(g: Game, first: number) {
     a = s.army,
     v = a.view;
   if (!g.mission.acts || !s.time) return;
-  let n = 0, to = -1, corner = false;
+  const boundary = g.mission.acts[s.step]?.entranceBoundary;
+  let n = 0, to = -1, corner = false, allows: ((i: number) => boolean) | undefined;
   for (let i = first; i < v.count; i++) {
     if (v.pose[i] || a.passive[i] || a.boss[i] || v.engine[i] || a.deck[i] || a.diver[i] || a.aboard[i] || !(a.hp[i] > 0) || carried(g, v.x[i], v.y[i], v.z[i]) || outside(g, v.x[i], v.y[i], v.z[i])) continue;
     if (to < 0) {
-      to = approachFrom(g, g.land.near([v.x[i], v.y[i], v.z[i]], 3));
+      // A lawn patrol behind a hall wall would wake up inside the house.
+      if (boundary) {
+        const within = inside(boundary, v.x[i], v.y[i], v.z[i]);
+        allows = j => inside(boundary, g.land.x[j], g.land.y[j], g.land.z[j]) === within;
+      }
+      to = approachFrom(g, g.land.near([v.x[i], v.y[i], v.z[i]], 3), false, allows);
       // Shut in, or open country on all sides: then round the nearest corner, and not in the middle of the picture.
-      if (to < 0) corner = (to = cover(g, v.x[i], v.y[i], v.z[i])) >= 0;
+      if (to < 0) corner = (to = cover(g, v.x[i], v.y[i], v.z[i], false, false, allows)) >= 0;
       // Not from below a stage or off a roof: whoever walks in a formation does not find the stairs.
       if (corner && Math.abs(g.land.y[to] - v.y[i]) > 0.9) corner = !(to = -1);
     }
@@ -139,6 +147,7 @@ export function comeIn(g: Game, first: number) {
       room = land.spread(to, 7);
     for (let k = Math.min(room - 1, n * 2); k < room; k++) {
       const j = land.reached[k];
+      if (allows && !allows(j)) continue;
       if ((corner ? watched(g, land.x[j], land.y[j], land.z[j]) : !outside(g, land.x[j], land.y[j], land.z[j], ARRIVAL)) || taken(g, i, land.x[j], land.y[j], land.z[j])) continue;
       const [x, z] = [v.x[i], v.z[i]];
       [v.x[i], v.y[i], v.z[i]] = land.point(j);

@@ -184,7 +184,37 @@ function shoot(g: Game, k: number, front: number, set: Second) {
   // No ordinary shot on top of it.
   guard.shot = Math.max(guard.shot, s.time + a.wind[i] + 60);
   g.events.push({ type: 'rangedWarning', soldier: b.id[i], player: p.id, unit: UNITS[b.unit[i]], position: [b.x[i], b.y[i] + 1.4, b.z[i]], ticks: a.wind[i] });
+  if (bow) warnLine(g, i, p);
   counter(s, bow ? 'second/shot' : 'second/thrown');
+}
+/**
+ * A bolt hits the first who is in its way, and that is often a friend who stands nearer. Only the one it was meant for had been told, so four players
+ * together had wounds from thirty metres which nobody had called. Whoever stands in the line, or a step beside it, now hears and sees the same warning.
+ */
+export function warnLine(g: Game, i: number, p: PlayerState) {
+  const { army: a, players } = g.s,
+    b = a.view;
+  if (players.length < 2) return;
+  const x = b.x[i],
+    z = b.z[i],
+    dx = p.position[0] - x,
+    dz = p.position[2] - z,
+    d = Math.hypot(dx, dz);
+  if (d < 1) return;
+  for (const q of players) {
+    if (q === p || q.id === p.id || q.health <= 0 || q.vehicle !== null) continue;
+    const u = q.position[0] - x,
+      v = q.position[2] - z,
+      on = (u * dx + v * dz) / d;
+    // Behind the one it is meant for as well: he steps aside.
+    if (on < 2 || on > d + 6 || Math.abs(u * dz - v * dx) / d > 1.1) continue;
+    g.events.push({ type: 'rangedWarning', soldier: b.id[i], player: q.id, unit: UNITS[b.unit[i]], position: [x, b.y[i] + 1.4, z], ticks: a.wind[i] });
+  }
+}
+/** For a man whom a mission lets shoot by itself: glint, edge line and sound for the one he means, for as long as he aims. Without it the wound was the first one heard of him. */
+export function callShot(g: Game, i: number, p: PlayerState, ticks: number) {
+  const b = g.s.army.view;
+  g.events.push({ type: 'rangedWarning', soldier: b.id[i], player: p.id, unit: UNITS[b.unit[i]], position: [b.x[i], b.y[i] + 1.4, b.z[i]], ticks });
 }
 /** The men of a group that is sent, some of them with a crossbow: from the second side that is worth more than a thrown stone. */
 export function armed(g: Game, units: readonly UnitId[]): readonly UnitId[] {
@@ -194,24 +224,25 @@ export function armed(g: Game, units: readonly UnitId[]): readonly UnitId[] {
   let foot = 0;
   return units.map((u) => ((u === 'levy' || u === 'manAtArms' || u === 'spearman') && foot++ % one === one >> 1 ? 'crossbowman' : u));
 }
-/** He keeps him in his sights as long as the player goes on as he did when the call came, and not in the last moment. */
-export function follow(g: Game, i: number, p: PlayerState) {
+/** He keeps him in his sights as long as the player goes on as he did when the call came, and not in the last moment. `mark`: the shot from the side, or an
+ * ordinary bolt (army.ahead). */
+export function follow(g: Game, i: number, p: PlayerState, mark = g.s.army.second) {
   const a = g.s.army,
     b = a.view,
     q = p.position,
     [wx, wz] = heading(g.playerIndex(p.id)),
     guard = guardOf(g, p);
-  if (a.second[i] > 1 || a.wind[i] < LOCK) return;
+  if (mark[i] > 1 || a.wind[i] < LOCK) return;
   if (a.windup[i] - a.wind[i] <= HEARD) {
     guard.going = [wx, wz];
     guard.other = 0;
   } else guard.other = Math.hypot(wx - guard.going![0], wz - guard.going![1]) > OTHER ? guard.other! + 1 : 0;
   if (guard.other! >= HELD || (p.motion?.ticks ?? 0) > 0) {
-    a.second[i] = 2;
+    mark[i] = 2;
     // Wrong-footed. Also for somebody in a crowd, whose step is a short one.
     a.aimX[i] += (guard.going![0] - wx) * 0.5;
     a.aimZ[i] += (guard.going![1] - wz) * 0.5;
-    counter(g.s, 'second/heeded');
+    counter(g.s, mark === a.second ? 'second/heeded' : 'sim/heeded');
     return;
   }
   if (guard.other) return;

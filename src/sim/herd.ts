@@ -215,6 +215,11 @@ export function herdTick(g: Game) {
         if (s.players.some((p) => p.health > 0 && Math.abs(p.position[1] - b.y[i]) < 1.5 && (p.position[0] - X) ** 2 + (p.position[2] - Z) ** 2 < 0.3)) continue;
         const Y = solid ? w.groundHeight(X, Z, b.y[i] + 0.45) : b.y[i];
         if (Math.abs(Y - b.y[i]) > 0.8 || (solid && (w.blocked(X, Y, Z, 0.26, 1.6) || w.trees?.crosses(x, Y, z, X, Z, 0.26)))) continue;
+        // At a run it is a metre to the next look, and only the end of it was asked: men went through walls of ten centimetres.
+        if (solid && pace > 0.5) {
+          const mx = (x + X) / 2, mz = (z + Z) / 2;
+          if (w.blocked(mx, w.groundHeight(mx, mz, b.y[i] + 0.45), mz, 0.26, 1.6)) continue;
+        }
         if (crossesRail(w, x, b.y[i], z, X, Y, Z)) continue;
         grid[here]--;
         grid[there]++;

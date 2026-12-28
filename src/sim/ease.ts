@@ -1,16 +1,15 @@
 import { WEAPON_STATS } from '../shared/weapons.ts';
 import { packed } from '../shared/pockets.ts';
 import { handful } from '../shared/supplies.ts';
-import type { PlayerState, Vec3 } from '../shared/types.ts';
+import type { PlayerState } from '../shared/types.ts';
 import type { Game } from './index.ts';
-import { secondOf } from './second.ts';
 import { unit as U } from './state.ts';
 
 // The fight measures itself. Whoever struggles gets it a little easier, whoever nothing touches a little harder, each player for himself, over
 // half a minute, so that nobody notices. It bends what is there (pressure.ts, difficulty.ts, director.ts) and decides nothing by itself:
 // - men after the players at once (limitOf), the time between two blows or two shots at him, and how long a warning lasts;
 // - marksmen: whoever plays alone or struggles is only shot at by somebody he has in the picture;
-// - rounds: nobody stands among them with empty guns for more than a few seconds.
+// - rounds: nobody stands among them with empty guns for more than a few seconds. Whoever runs low has some on his way (salvage.ts: on the fallen and in a friend's bag, on hard too).
 // Never on hard, and in a big moment nothing but the rounds. Bosses strike as they always do. What a wound costs is the same for everybody.
 
 export interface Ease {
@@ -26,7 +25,7 @@ export interface Ease {
   /** Ticks in a row: men near him and nothing touches him, and men near him and no round left. */
   bored: number;
   dry: number;
-  /** Ticks until the next box may lie there. */
+  /** Ticks until the next box may be put on his way. */
   box: number;
 }
 /** Metres within which somebody is after him. */
@@ -44,8 +43,8 @@ const LEAST = -0.6, CREW = -1;
  * With the same number for all, mission 6 with four went from 3.1 downs in ten minutes to 1.1.
  */
 const USUAL = 0.5, FRIEND = 0.4;
-/** Ticks without a round until a box lies beside him, until two magazines go from hand to hand, and between two boxes. */
-const BOX = 210, HAND = 300, PAUSE = 360;
+/** Share of a magazine at which the next box is put on his way, ticks without a round until he finds a last handful, and between two boxes. */
+const LOW = 0.5, HAND = 210, PAUSE = 360;
 /** Ticks for which a marksman has to be in the picture before he begins. */
 const UNSEEN = 15;
 
@@ -92,7 +91,6 @@ export function easeTick(g: Game) {
     if (p.health <= 0 && m.health > 0 && s.players.length === 1) m.grade = Math.min(1, m.grade + FALLS);
     const touched = p.health < m.health;
     m.health = p.health;
-    if (m.box > 0) m.box--;
     if (p.health <= 0) { m.dry = 0; return; }
     let near = 0;
     for (let k = 0; k < v.count && near < 3; k++)
@@ -106,7 +104,7 @@ export function easeTick(g: Game) {
     else if (near > 1) m.bored++;
     // Nothing happens and nobody is there: back to the middle, slowly.
     const crew = s.players.length, usual = USUAL + FRIEND * (crew - 1),
-      costs = m.lost / 170 + 0.45 * m.fell + (m.dry > BOX ? 0.3 : 0) + (m.shots > 12 && m.hits < 0.25 * m.shots ? 0.15 : 0),
+      costs = m.lost / 170 + 0.45 * m.fell + (m.dry > 150 ? 0.3 : 0) + (m.shots > 12 && m.hits < 0.25 * m.shots ? 0.15 : 0),
       // It is too easy long before nothing touches them at all: whatever costs less than it should is made a little harder.
       light = near > 1 && !rides ? Math.min(1, Math.max(0, 2 * (1 - costs / usual))) * (crew > 1 ? CREW : LEAST) : 0,
       goal = costs > usual ? Math.min(1, 1.5 * (costs - usual)) : Math.max(crew > 1 ? CREW : LEAST, Math.min(light, -Math.max(0, m.bored - 600) / 1500));
@@ -125,7 +123,7 @@ function carried(g: Game, p: PlayerState) {
 function aims(g: Game) {
   const { s } = g, { army: a } = s, v = a.view;
   if (still(g)) return;
-  const alone = s.players.length === 1, called = alone && secondOf(g);
+  const alone = s.players.length === 1;
   for (let i = 0; i < v.count; i++) {
     const u = v.unit[i];
     if ((u !== U.crossbowman && u !== U.longbowman) || !(a.hp[i] > 0) || a.boss[i] || a.wind[i] || a.delay[i] > UNSEEN) continue;
@@ -133,9 +131,9 @@ function aims(g: Game) {
     if (!p || p.health <= 0 || !(alone && !a.band[i] ? grade(g, p) > LEAST / 2 : grade(g, p) > 0.25) || carried(g, p)) continue;
     const x = v.x[i] - p.position[0], z = v.z[i] - p.position[2];
     if (-x * Math.sin(p.yaw) - z * Math.cos(p.yaw) < 0.8 * Math.hypot(x, z)) {
-      // Keep his reload independent. Otherwise an archer on the flank never
-      // gets a turn to call his shot, even after the bow is ready.
-      if (called && !a.band[i]) a.aimAfter[i] = s.time + UNSEEN;
+      // Keep his reload independent. Otherwise he winds for as long as nobody looks at him, never gets a turn to call his
+      // shot from the flank, and never looks for a better place. A company that shoots together waits together.
+      if (!a.band[i]) a.aimAfter[i] = s.time + UNSEEN;
       else a.delay[i] = UNSEEN;
     }
   }
@@ -154,30 +152,52 @@ export function rounds(g: Game, i: number): { left: number; full: number; slot: 
 }
 /** Whoever has no gun at all is meant to have none (the ring in mission 4). */
 function supply(g: Game, p: PlayerState, i: number, m: Ease, near: number) {
-  const { s, land, world } = g, { left, full, slot } = rounds(g, i), kit = s.kit[i];
-  if (!full || left || !near) return void (m.dry = 0);
-  m.dry++;
-  if (m.dry >= HAND) {
-    // In the water and in what he drives there is nowhere to put a box, and a friend may have been quicker. Whoever does well gets one magazine.
-    const weapon = kit.guns[slot], amount = handful(weapon, g.mission.supplies) ?? (grade(g, p) < 0 ? 1 : 2) * WEAPON_STATS[weapon].magazine;
-    if (slot === kit.slot) p.reserve += amount;
-    else kit.spare[slot] += amount;
-    g.events.push({ type: 'supply', player: p.id, reward: 'ammo', amount, weapon });
-    m.dry = 0;
-    return;
+  const { s } = g, { left, full, slot } = rounds(g, i), kit = s.kit[i];
+  if (m.box > 0) m.box--;
+  if (!full || !near) return void (m.dry = 0);
+  // On the way before he is empty, so that it lies there when he comes and does not have to appear.
+  if (left <= LOW * full && m.box <= 0 && s.time % 15 === i && p.vehicle === null && !s.weaponsLowered) m.box = onTheWay(g, p) ? PAUSE : 15;
+  if (left) return void (m.dry = 0);
+  if (++m.dry < HAND) return;
+  // In the water, in what he drives and with his back to a wall there is nothing to find: a last few in his own pocket.
+  const weapon = kit.guns[slot], amount = handful(weapon, g.mission.supplies);
+  if (slot === kit.slot) p.reserve += amount;
+  else kit.spare[slot] += amount;
+  g.events.push({ type: 'supply', player: p.id, reward: 'ammo', amount, weapon });
+  m.dry = 0;
+}
+/** Nobody has this square in the picture. */
+function unseen(g: Game, x: number, y: number, z: number) {
+  return g.s.players.every((q) => {
+    const dx = x - q.position[0], dz = z - q.position[2], d = Math.hypot(dx, dz);
+    if (q.health <= 0 || d > 60 || -Math.sin(q.yaw) * dx - Math.cos(q.yaw) * dz < 0.5 * d) return true;
+    // The lens stands over one shoulder or the other, a little higher than his eyes.
+    return [-0.7, 0.7].every((side) => g.world.covered(q.position[0] + side * Math.cos(q.yaw), q.position[1] + 1.75, q.position[2] - side * Math.sin(q.yaw), x, y + 0.25, z));
+  });
+}
+/** Metres along the floor: no nearer, no further, and how far he is known to look for the goal. */
+const NEXT = 5, LAST = 18, LOOK = 90;
+/** A box on the way he has to go, round the next corner or behind his back, unless rounds lie there already. */
+function onTheWay(g: Game, p: PlayerState) {
+  const { s, land } = g, goal = s.objective?.target;
+  if (!land || !goal || p.swimming || p.deck !== undefined) return false;
+  const here = land.near(p.position, 2);
+  if (here < 0) return false;
+  const aim = land.near(goal, 3), n = land.spread(here, LOOK, aim);
+  let to = aim >= 0 && land.cost(aim) >= 0 ? aim : -1;
+  // Too far to count: the square that comes nearest to it.
+  if (to < 0) for (let k = 0, least = Infinity; k < n; k++) {
+    const j = land.reached[k], d = Math.hypot(land.x[j] - goal[0], 2 * (land.y[j] - goal[1]), land.z[j] - goal[2]) + 0.3 * land.cost(j);
+    if (d < least) [to, least] = [j, d];
   }
-  if (m.dry < BOX || m.box > 0 || !land || p.vehicle !== null || grade(g, p) < LEAST / 2 || s.pickups.some((q) => q.reward === 'ammo' && Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]) < 7)) return;
-  const goal = s.objective?.target ?? p.position, way = Math.atan2(goal[0] - p.position[0], goal[2] - p.position[2]);
-  let best = -1, most = -Infinity;
-  for (let k = 0; k < 12; k++) {
-    const turn = way + (k * Math.PI) / 6, x = p.position[0] + Math.sin(turn) * 2.6, z = p.position[2] + Math.cos(turn) * 2.6, cell = land.near([x, p.position[1], z] as Vec3, 1);
-    if (cell < 0 || Math.abs(land.y[cell] - p.position[1]) > 0.8 || world.covered(p.position[0], p.position[1] + 1, p.position[2], land.x[cell], land.y[cell] + 0.5, land.z[cell])) continue;
-    // Not where anybody looks: a box does not come out of nothing before his eyes.
-    const seen = s.players.some((q) => q.health > 0 && -Math.sin(q.yaw) * (x - q.position[0]) - Math.cos(q.yaw) * (z - q.position[2]) > 0.55 * Math.hypot(x - q.position[0], z - q.position[2])),
-      value = Math.cos(turn - way) - (seen ? 4 : 0);
-    if (value > most) [best, most] = [cell, value];
+  const way = land.trail(to).slice(0, LAST + 1), has = s.pickups.filter((q) => q.reward === 'ammo' && !q.had?.includes(p.id));
+  // What lies within his reach of that way he will have as he goes along it.
+  if (has.some((q) => way.some((j) => Math.abs(land.y[j] - q.position[1]) < 1.2 && Math.hypot(land.x[j] - q.position[0], land.z[j] - q.position[2]) < 3.5))) return true;
+  for (let k = Math.min(NEXT, way.length - 1); k < way.length; k++) for (const [u, v] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2]]) {
+    const at = way[k], j = u || v ? land.at(land.x[at] + u, land.y[at], land.z[at] + v, 0.5) : at;
+    if (k < 2 || j < 0 || !unseen(g, land.x[j], land.y[j], land.z[j]) || g.world.covered(land.x[at], land.y[at] + 1, land.z[at], land.x[j], land.y[j] + 0.16, land.z[j])) continue;
+    s.pickups.push({ reward: 'ammo', position: [land.x[j], land.y[j], land.z[j]] });
+    return true;
   }
-  if (best < 0) return;
-  m.box = PAUSE;
-  s.pickups.push({ reward: 'ammo', position: [land.x[best], land.y[best], land.z[best]] });
+  return false;
 }

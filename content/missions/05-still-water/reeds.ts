@@ -2,7 +2,6 @@ import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { fit } from '../../../src/shared/stride.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { WITS } from '../../../src/sim/wits.ts';
-import { hidden } from '../../../src/sim/director.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { cue, move, rest, squad, up, violence, type C } from '../06-home-court/small.ts';
 import { along, DECK, LAKE, LAST, LONG, STRINGS, walk } from './places.ts';
@@ -95,38 +94,33 @@ export function alongside(c: C) {
 // ---- The last forty metres
 /** How many come out of the water behind them, for one player to four. Metres between the last of the crew and the first of them, and between them. */
 const MANY = [3, 4, 5, 6], BEHIND = 2.6, APART = 2.1, OUT = 0.9, RUN = 7.6;
-/** They are in the water before anybody turns round to them: each comes in behind the last of the crew where nobody looks, and lies there up to his eyes. */
-function gathers(c: C) {
-  const k = c.counters, crew = up(c).map((p) => along(p.position)).filter((w) => w.off < 6), n = MANY[Math.min(4, c.players.length) - 1];
-  if (!crew.length || Math.max(...crew.map((w) => w.s)) < LAST - 24) return;
-  const g = host(c), { army } = g.s, last = Math.min(...crew.map((w) => w.s));
-  for (let j = 0; j < n; j++) {
+// They wait below the surface beside the last string, before anybody
+// reaches the planks. A straggler at the other bank must not pull the
+// whole ambush back to the first plank when the bells ring.
+const FIRST = LAST - 9 - 6;
+export function gathers(c: C) {
+  const k = c.counters, army = host(c).s.army;
+  for (let j = 0; j < MANY[Math.min(4, c.players.length) - 1]; j++) {
     const key = 'wet/in/' + j, side = j % 2 ? -2.4 : 2.4;
-    if (k[key] !== undefined) {
-      const m = man(c, 'wet' + j);
-      if (m < 0) continue;
-      army.wits[m] = Math.min(army.wits[m], WITS.sure - 40);
-      put(c, m, k[key], side, LAKE - 1.7);
-      continue;
+    if (k[key] === undefined) {
+      const { at, yaw } = walk(k[key] = FIRST - j * APART, side, LAKE - 1.7);
+      c.act({ spawn: { unit: 'lantern', at, group: 'wet' + j, pose: 'guard', wakes: 'hurt', fixed: true, yaw, contingent: 'lantern' } });
     }
-    const s = last - 13 - j * APART, { at, yaw } = walk(s, side, LAKE - 1.24);
-    if (s < 3 || !hidden(g, at[0], at[1] + 1.2, at[2])) continue;
-    k[key] = s;
-    c.act({ spawn: { unit: 'lantern', at, group: 'wet' + j, pose: 'guard', wakes: 'seen', fixed: true, yaw, contingent: 'lantern' } });
+    const m = man(c, 'wet' + j);
+    if (m < 0) continue;
+    army.wits[m] = Math.min(army.wits[m], WITS.sure - 40);
+    put(c, m, k[key], side, LAKE - 1.7);
   }
 }
 export function behindThem(c: C) {
   const k = c.counters, since0 = since(c, 'walk/last');
   if (since0 < 0) return gathers(c);
   if (k['walk/gone'] !== undefined) return;
-  const crew = up(c).map((p) => ({ p, ...along(p.position) })).filter((w) => w.off < 6 && w.s < LONG - 1), last = crew.sort((a, b) => a.s - b.s)[0], n = MANY[Math.min(4, c.players.length) - 1];
+  const crew = up(c).map((p) => ({ p, ...along(p.position) })).filter((w) => w.off < 6 && w.s < LONG - 1 && w.s > FIRST);
+  const last = crew.sort((a, b) => a.s - b.s)[0], n = MANY[Math.min(4, c.players.length) - 1];
   if (mark(c, 'wet/come')) {
-    const from = Math.max(6, (last?.s ?? LAST) - 6);
-    for (let j = 0; j < n; j++) {
-      const { at, yaw } = walk(from - j * APART, j % 2 ? -2.4 : 2.4, LAKE - 1.24);
-      k['wet/' + j] = from - j * APART;
-      if (k['wet/in/' + j] === undefined) c.act({ spawn: { unit: 'lantern', at, group: 'wet' + j, pose: 'guard', wakes: 'seen', fixed: true, yaw, contingent: 'lantern' } });
-    }
+    gathers(c);
+    for (let j = 0; j < n; j++) k['wet/' + j] = k['wet/in/' + j];
     cue(c, 'reed/come');
     return;
   }

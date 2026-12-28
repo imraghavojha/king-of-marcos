@@ -101,7 +101,9 @@ void main() {
 #elif KIND == 24
   // A man of the far ranks: an outline that turns to the lens, with what he carries over it. The colours of his cloth in whole steps, those of his house in what is left.
   { float l = (p.y + 1.45) * aB.z, load = floor(aB.y / 16.), body = aB.y - load * 16., row = floor(load / 8.); n = vec3(-uRight.z, .18, uRight.x); p = aA.xyz + uRight * p.x * aColor.w + vec3(0., l * (1. - aA.w) + aA.w * .18, 0.) + vec3(uRight.z, 0., -uRight.x) * (l - .9) * aA.w;
-    vUv = (aUv + vec2(aB.x, 9. - body)) / vec2(8., 10.); vUv2 = (aUv + vec2(load - row * 8., 1. - row)) / vec2(8., 10.); tint = vec4(floor(aColor.rgb) / 255., aB.w); vExtra = vec4(fract(aColor.rgb), 0.); }
+    float plane = floor(aB.x / 8.); vec2 grade = (vec2(mod(plane, 256.), floor(plane / 256.)) - 128.) * .01;
+    p.y += aA.w * dot(p.xz - aA.xz, grade);
+    vUv = (aUv + vec2(mod(aB.x, 8.), 9. - body)) / vec2(8., 10.); vUv2 = (aUv + vec2(load - row * 8., 1. - row)) / vec2(8., 10.); tint = vec4(floor(aColor.rgb) / 255., aB.w); vExtra = vec4(fract(aColor.rgb), 0.); }
 #elif KIND >= 10 && KIND <= 12
   {
     int row = int(aA.x + .5);

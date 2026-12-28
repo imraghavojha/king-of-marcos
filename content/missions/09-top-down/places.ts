@@ -249,7 +249,7 @@ export const BAY8 = [1267, 1268];
  * the way one walks up to it and climbs off ahead, in tower metres.
  */
 type Rungs = [id: string, level: number, x: number, y: number, to: [number, number], height?: number];
-const rungs = (list: Rungs[]) => list.map(([id, level, x, y, to, height]) => ({ id, level, to, foot: spot(level, x, y), height: height ?? levels[level] - levels[level - 1] }));
+const rungs = (list: Rungs[]) => list.map(([id, level, x, y, to, height]) => ({ id, level, to, foot: spot(level, x, y), height: height ?? levels[level] - levels[level - 1], face: Math.atan2(S * to[1] - C * to[0], S * to[0] + C * to[1]), off: id.startsWith('head') ? 0.24 : undefined }));
 export const holes = rungs([
   ['up11', 11, 8.6, 4.2, [0, 1]], ['up10', 10, 8.6, -2.3, [0, 1]], ['up9', 9, 6.2, 2.7, [1, 0]],
   ['shaft11', 11, -14.7, -12.2, [0, 1]], ['shaft10', 10, -10.9, -7.6, [0, -1]], ['shaft9', 9, -13.4, -9.9, [1, 0]],
@@ -447,7 +447,7 @@ export const course: CourseDef = {
     ...BRINK.map(({ id, y, Y, WIDE }) => ({ id: id + 'Rim', on: id, a: [-WIDE, 0, (y - Y) / 2 + 0.2] as Vec3, b: [-WIDE, 0, (Y - y) / 2 - 0.2] as Vec3, out: [-1, 0] as [number, number], reach: 1.6, climbs: 0.9, shut: true as const })),
     // The torn side of the half that stays, from the wall of the stairs to the windows. Where a desk stands above him, the hand leads him along to where there is room. With the guard behind it he has a hand for whoever jumps short, without him they need their own.
     ...([['lip', -2.3, 11.8], ['lipBack', -12.8, -8]] as const).flatMap(([id, y, Y]) => [true, false].map((guard) => ({
-      id: id + (guard ? 'Guard' : ''), a: spot(8, HALF.crack, y), b: spot(8, HALF.crack, Y), out: [-out.hill[0], -out.hill[1]] as [number, number], reach: 2.6, climbs: 0.9, shut: true as const, ...(guard && { hand: 'guard' }),
+      id: id + (guard ? 'Guard' : ''), acrossFrom: 'half', a: spot(8, HALF.crack, y), b: spot(8, HALF.crack, Y), out: [-out.hill[0], -out.hill[1]] as [number, number], reach: 2.6, climbs: 0.9, shut: true as const, ...(guard && { hand: 'guard' }),
     }))),
   ],
   lines: [rescue('across', 8, 4.3), rescue('acrossBelow', 7, 4.3), { id: 'landing', kind: 'sweep' as const, speed: 4, points: [spot(8, -7.1, -5, 0.05), spot(8, -7.1, -1, 0.05), spot(8, -6.4, 2.4, 0.05)] }, ...nets.map(({ id, level, y }) => ({ id, kind: 'climb' as const, out: out.hill, speed: 3.2, points: [spot(3, NET, y), spot(level, NET, y, 0.05), spot(level, 10.44, y)], ...(level === 8 && { shut: true as const }) }))],

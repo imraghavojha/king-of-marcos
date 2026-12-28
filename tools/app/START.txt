@@ -25,7 +25,7 @@ PLAY WITH FRIENDS
 Everyone needs the same release for their own system. Connect to the same home network. Guest Wi-Fi may keep devices apart.
 Host — Choose Play with friends → Open my game. Pick a mission, character and difficulty, then choose Open my game again. For a saved group campaign, choose Continue instead.
 Friends — Choose Play with friends → Join. Select the game in the list or type its five-character code. If it is missing, paste the host’s invite or type the address, a space and the code, for example 192.168.1.8:43870 ABCDE.
-Each friend chooses a free character and clicks Ready. The host clicks Start game. Click Start when your mission loads.
+Each friend chooses a free character and clicks Ready. The host clicks Start game.
 If you lose your connection, use Rejoin within two minutes. When the host quits everyone returns to the menu. To play again the host chooses Continue and shares the new code.
 For separate networks, the host can open the instructions for friends outside the network.
 

@@ -1,7 +1,8 @@
+import { along as onRoad } from '../../../../content/missions/02-toll-road/road.ts';
 import { WALKIN } from '../../../../content/missions/02-toll-road/harold.ts';
 import { UNITS } from '../../../shared/constants.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, barrier, convoyWay, deck, HOOK, jam, jamYaw, LOTFIRE, NORTH, RING, wreckAt, wrecks } from '../../../../content/missions/02-toll-road/places.ts';
+import { areas, barrier, convoyWay, deck, HOOK, jam, jamYaw, LOTFIRE, NORTH, RING, truckAt, wreckAt, wrecks } from '../../../../content/missions/02-toll-road/places.ts';
 import { placeOf, things, yawOf } from '../../../../content/missions/02-toll-road/camp.ts';
 import { trunks } from '../../../../content/missions/02-toll-road/trunks.ts';
 import { CANS, CAR, CAR_YAW, DOORS, DRUM, HOSE, KETTLE, KEYS, PAID, PAID_YAW, PHONES, RECEIPTS, ROOF, SHIELD, towelsAt, TROLLEY, turn, WEDDING, WEDDING_YAW, type Id } from '../../../../content/missions/02-toll-road/life.ts';
@@ -180,7 +181,15 @@ function stranded(f: Frame) {
   if (f.is('line') && near(f, wreckAt[0], 90)) {
     const yaw = NORTH + wrecks[0][2], on = (x: number, z: number, y = 0) => f.at(wreckAt[0], x, y, z, yaw), side = deck(-5.6, 213.4, wreckAt[0][1]);
     f.actor('stranded/turns', 'neighbour', on(-0.36, 0.2, 0.02), 'start', yaw);
-    f.actor('stranded/pushes', 'roommate', on(0.25, 2.78), 'push', yaw, { ground: true });
+    // When the riders come up behind the pickup, the man at the boot
+    // waves to the cab, then points across the gap as the driver calls it.
+    const boot = on(0.25, 2.78), truck = f.s.vehicles[0];
+    const distance = truck ? Math.hypot(truck.position[0] - truckAt[0], truck.position[2] - truckAt[2]) : Infinity;
+    const signal = clamp(f.t - 23) * clamp((33 - f.t) / 1.5) * clamp((44 - distance) / 30);
+    const point = clamp((f.t - 26) / 1.25);
+    const pose = signal === 0 ? 'push' : signal < 1 ? 'wait' : point === 0 ? 'wave' : point === 1 ? 'point' : 'wait';
+    const cab = face(boot, truckAt), look = cab + (face(boot, deck(2.8, 206)) - cab) * point;
+    f.actor('stranded/pushes', 'roommate', boot, pose, yaw + (look - yaw) * signal, { ground: true });
     f.actor('stranded/waits', 'student', side, 'lead', face(side, on(-0.4, 2.2)), { ground: true });
     f.light('strandedDome', on(0, 0.2, 1.1), 150, 3.6, 0xffd9a0);
   }
@@ -201,8 +210,14 @@ function reunited(f: Frame) {
   if (Math.hypot(rosa.position[0] - TO_DOOR[0][0], rosa.position[2] - TO_DOOR[0][2]) > 0.6) return;
   if (teo && f.age('ines/home') < 14) { teo.pose = 'mouth'; teo.yaw = face(teo.position, ines.position); }
   const seat: Vec3 = [...ines.position], up = along(TO_DOOR, 2.2 * Math.max(0, f.age('ines/home') - 0.4)), apart = Math.hypot(up.at[0] - ines.position[0], up.at[2] - ines.position[2]);
-  const met = since(f, 'reunited', apart < 2.4 || f.age('ines/home') > 6);
-  if (met < 0) { rosa.position = up.at; rosa.yaw = up.yaw; rosa.pose = 'run'; return; }
+  // The car can stop on the far side of the lot. Wait at the door
+  // until Ines reaches it. They cannot meet through the wall.
+  const age = f.age('ines/home'), met = since(f, 'reunited', apart < 2.4 && age < 14);
+  if (met < 0) {
+    const path = age < 14 ? up : along([...TO_DOOR].reverse(), (age - 14) * 1.35);
+    rosa.position = path.at; rosa.yaw = path.yaw; rosa.pose = path.end ? 'wait' : age < 14 ? 'run' : 'walk';
+    return;
+  }
   // Where Rosa has got to at that moment, not where she would be by now.
   rosa.position = along(TO_DOOR, 2.2 * Math.max(0, f.age('ines/home') - met - 0.4)).at;
   const left = embrace(f, 'reunited/hug', rosa, ines, 6);
@@ -303,8 +318,9 @@ export const tollRoad: Score = (f) => {
     f.light('tail' + k, at(0, 0.85, 3), v.driveSpeed !== undefined && Math.abs(v.driveSpeed) < 1 ? 340 : 120, 6, TAIL);
   }
 
+  let busy: Set<number> | undefined;
   if (f.is('stall', 'out') && (f.has('stall/walt') || f.has('stall/all')) && f.age('stall/starts') <= 2.5 && f.s.vehicles[1]) {
-    pushers(f, frame(f.s.vehicles[1]).at, ROLES);
+    busy = pushers(f, frame(f.s.vehicles[1]).at, ROLES);
   }
   // The clerk counts in the light of two cars and one lantern, and it is in his way.
   const purse = f.s.props?.find((p) => (p.id === 'fare/pay' || p.id === 'fare/paper') && p.active)?.position;
@@ -340,10 +356,19 @@ export const tollRoad: Score = (f) => {
     }
     // The first wreck hides the lane from the cab. A second taper on
     // the opposite shoulder brings the driver back towards the middle.
-    for (const [k, [side, along]] of ([[5.2, 165], [6.3, 171], [7.2, 177.5], [-6.8, 237], [-5.5, 229], [-4.2, 221]] as const).entries()) {
+    // Continue past the fire and between the two abandoned cars. The
+    // lights used to stop beside the wreck, leaving only the pickup's
+    // headlights behind and a burning car on the wrong shoulder.
+    const last = Math.max(...f.s.players.filter(p => p.health > 0).map(p => onRoad(p.position)));
+    const flares = [[5.2, 165], [4.5, 171], [3.8, 177.5], [-6.8, 237], [-4.2, 221], [2.8, 206],
+      [2, 146], [-1.5, 127], [1.2, 108], [1, 83], [0, 56]];
+    for (const [k, [side, along]] of flares.entries()) {
       const at = deck(side, along, -25.6 - (along - 40) * 0.0098), spit = 0.75 + 0.25 * Math.sin(f.t * 37 + k * 5) * Math.sin(f.t * 23 + k);
       f.put('flare' + k, 'tollFlare', at, { yaw: NORTH + 1.2 + k, ground: true });
-      f.light('flareLight' + k, f.at(at, 0, 0.35), 900 * spit, 11, 0xff3524);
+      // Leave the embers in place. A walker still behind the cab needs
+      // the whole taper until they too have passed it.
+      const burn = clamp((last - along + 12) / 12);
+      f.light('flareLight' + k, f.at(at, 0, 0.35), (110 + 1040 * burn) * spit, 11, 0xff3524);
       f.put('flareSmoke' + k, 'steam', f.at(at, 0.1 * Math.sin(f.t + k), 0.7), { size: 0.9 });
     }
   }
@@ -363,6 +388,14 @@ export const tollRoad: Score = (f) => {
   // ---- The line on the bridge
   if (f.is('line', 'strip')) {
     for (const [k, [x, z]] of ([[-8.8, 31.4], [8.8, 31.4], [-27, 31.4], [-14.4, 31.4]] as const).entries()) fire(f, 'wallFire' + k, deck(x, z), 2300, 15);
+    // Four fires along the wall, and the one that marks the way through hangs four metres up. The chain of flares used to end
+    // twenty metres before it: two more, in the gap itself and under the beam. They go down behind the last of them like the others.
+    const last = Math.max(...f.s.players.filter((p) => p.health > 0).map((p) => onRoad(p.position)));
+    for (const [k, along] of [30, 6].entries()) {
+      const at = deck(0, along, -25.6);
+      f.put('gapFlare' + k, 'tollFlare', at, { yaw: NORTH + 0.7 + k, ground: true });
+      f.light('gapFlareLight' + k, f.at(at, 0, 0.35), (110 + 1500 * clamp((last - along + 4) / 6)) * (0.75 + 0.25 * Math.sin(f.t * 37 + k) * Math.sin(f.t * 23 + k)), 11, 0xff3524);
+    }
     f.light('beamFire', deck(0, 2, -21.6), 1900 * flicker(f, 3), 16, FIRE);
     for (const side of [-1, 1]) f.put('tollFlag' + side, 'flag', deck(side * 3.6, 0, -22.2), { yaw: NORTH, size: 1.5 });
     f.light('tentFire', deck(-4, 15.4, -24.9), 900 * flicker(f, 2), 9, FIRE);
@@ -408,7 +441,7 @@ export const tollRoad: Score = (f) => {
   }
   // They wait at the tables, and run for the cars as soon as somebody opens.
   const out = f.age('people/out');
-  if (out >= 0 ? out < 18 : !outside && near(f, areas.bar.center, 190)) board(f, ROLES, out, f.s.vehicles.slice(1, 3).map((v) => frame(v).at));
+  if (out >= 0 || (!outside && near(f, areas.bar.center, 190))) board(f, ROLES, out, f.s.vehicles.slice(1, 3).map((v) => (v.health > 0 ? { at: frame(v).at, full: v.occupants.length > 0, near: near(f, v.position, 60) } : undefined)), busy);
 
   // ---- The gate
   if (near(f, areas.gate.center, 170)) {

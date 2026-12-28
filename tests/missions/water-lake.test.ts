@@ -20,7 +20,7 @@ import { Timeline } from '../../src/client/stage/score.ts';
 // The park as a lake: up on a door, round in a boat, out to a bus, and all of it gone again. Everybody here can be helped or left.
 const level = await levelFor('07-high-water');
 const CREW = ['raghav', 'aadin', 'mohit', 'dhruv'] as const;
-const start = (act: string, players = 1) => new Session({ mission: '07-high-water', seed: 5, act, players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: CREW[id] })) }, level()).game;
+const start = (act: string, players = 1, seed = 5) => new Session({ mission: '07-high-water', seed, act, players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: CREW[id] })) }, level()).game;
 const ctx = (g: Game) => g.runtime as unknown as MissionContext;
 const boat = (g: Game) => g.s.vehicles.find((v) => v.kind === 'glassBoat')!;
 const bus = (g: Game) => g.s.vehicles.find((v) => v.kind === 'bus')!;
@@ -227,6 +227,25 @@ test('while the lake runs out there is time to fetch the man on the door', () =>
   assert.ok(SHORE.some(([x, z]) => Math.hypot(him.position[0] - x, him.position[2] - z) < 0.4), `${him.position}`);
 });
 
+test('once the last of them is ashore nobody stands and waits for the rest of the lake', () => {
+  const g = start('drift');
+  unroped(g);
+  save(g, 'bus');
+  land(g, 'bus');
+  run(g, 70, { until: (e) => said(e, 'lake/jam') });
+  const jam = g.s.time;
+  run(g, 14);
+  save(g, 'chair', 9);
+  land(g, 'chair');
+  const left = DOWN + 1.5 - (g.s.time - jam) / 30, before = g.s.time;
+  assert.ok(left > 8, `${left}: too late to see anything`);
+  let high = up(g), step = 0;
+  assert.ok(said(run(g, left, { until: (e) => { step = Math.max(step, high - up(g)); high = up(g); return said(e, 'lake/gone'); } }), 'lake/gone'));
+  assert.ok((g.s.time - before) / 30 < left * 0.5, `${(g.s.time - before) / 30} of ${left} s`);
+  // It runs out, it does not jump: the level is told in steps of 2.5 cm.
+  assert.ok(step < 0.051, `${step} m in one tick`);
+});
+
 test('the men on the timber bridge stay on it until the bus comes by', () => {
   const g = start('lake', 2), a = g.s.army, v = a.view;
   run(g, 1);
@@ -377,8 +396,8 @@ test('the picture knows where everything is, before, during and after', () => {
 
 test('under the timber bridge: whoever dives gets past the men who want the boat, and meets somebody down there', () => {
   // The same way twice, along the bed and under the planks. Once at the top, where twelve men see him, and once two metres down.
-  const cross = (down: boolean) => {
-    const g = start('lake'), [p] = g.s.players;
+  const cross = (down: boolean, seed: number) => {
+    const g = start('lake', 1, seed), [p] = g.s.players;
     run(g, 1);
     ctx(g).act({ group: 'holdouts', pose: 'join' });
     ctx(g).counters['lake/ours'] = g.s.time;
@@ -394,7 +413,9 @@ test('under the timber bridge: whoever dives gets past the men who want the boat
     }
     return { hurt, under, air, z: p.position[2] };
   };
-  const above = cross(false), below = cross(true);
+  // One bolt can miss, so both ways are swum in two games. Whoever dives is hit in neither.
+  const both = (down: boolean) => { const [a, b] = [5, 1].map((seed) => cross(down, seed)); return { hurt: a.hurt + b.hurt, under: Math.min(a.under, b.under), air: Math.min(a.air, b.air), z: Math.max(a.z, b.z) }; };
+  const above = both(false), below = both(true);
   assert.ok(above.hurt > 0, 'at the top they shoot');
   assert.ok(below.under > 150, `${below.under} ticks under water`);
   assert.equal(below.hurt, 0);

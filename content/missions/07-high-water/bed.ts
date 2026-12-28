@@ -28,7 +28,7 @@ export const companyOf = (i: number) => Math.floor(i / (FILES * DEEP));
 export const bearerOf = (k: number) => k * FILES * DEEP + 2 * FILES + 3;
 /** Metres down the bed of the first rank while they wait. The last one stands 47 m nearer to the dam. */
 export const WAIT = 112;
-const LONG = (RANKS - 1) * STEP, TURNED = 1.15, HURRY = 2.4, FOOT = 4.5, PRESS = 1.1, DAWDLE = 0.45, FILE = 2.3, BACK = 6, YIELDS = 1.5, STARES = 1.2, FOREVER = 4e9;
+const LONG = (RANKS - 1) * STEP, TURNED = 1.15, HURRY = 2.4, NEARER = 3.4, FOOT = 4.5, PRESS = 1.1, DAWDLE = 0.45, FILE = 2.3, BACK = 6, YIELDS = 1.5, STARES = 1.2, FOREVER = 4e9;
 /** The posture whose picture is exactly the animation given here. */
 const OURS = 8;
 const [walk, runs, idle, brace, stagger, fallen, rises, climbs, flees] = (['walk', 'run', 'idle', 'brace', 'stagger', 'knockdown', 'getUp', 'climb', 'flee'] as const).map((n) => ANIMS.indexOf(n)), prays = ANIMS.indexOf('pray');
@@ -162,7 +162,8 @@ export function bed(c: C) {
   const both = since(c, 'dam/loose') >= 0, led = calls(c) || enough(c), foot = both && !beaten(c) ? PRESS : FOOT;
   if (gone) going = 0;
   // Three jets as thick as an arm: the body gives way, step by step and with its face to the water, and he is alone below the wall.
-  else if (c.big === 'pin') going = head(c) < BACK ? YIELDS : 0;
+  // Whoever was quick with the drum had them sixty metres off when they turned, and ran the whole bed alone behind a crowd he never reached.
+  else if (c.big === 'pin' || c.big === 'gives') going = head(c) > CLEAR ? -NEARER : c.big === 'pin' && head(c) < BACK ? YIELDS : 0;
   // Back to their files, past whoever beats the drum. Then they stand, and nobody has told them for what.
   else if (led) going = head(c) < CLEAR ? FILE : 0;
   // Half of it, and they no longer know what they came for. They stay where the drum has left them.

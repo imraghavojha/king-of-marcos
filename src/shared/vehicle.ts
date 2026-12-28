@@ -353,6 +353,13 @@ export function integrateVehicle<T extends DrivingState>(
   if (course && !blocked)
     for (const side of [0, -0.7, 0.7])
       if (course.overlap(x + dx * front * 1.3 - dz * side * h.width, p[1] + 0.25, z + dz * front * 1.3 + dx * side * h.width, 0.3, 1.2) > 0.05) blocked = true;
+  // A boat somebody steers goes through no tin box and no wall that belongs to a set piece, with its side as little as with its bow. Whoever is in one
+  // already gets out: only what brings it in deeper is refused. The boats of a mission keep to the course they were given.
+  if (boat && person && !blocked && W.course) {
+    const half = h.length - h.width, deep = (X: number, Z: number, yaw: number) => Math.max(...[-half, -half / 2, 0, half / 2, half].map((k) => W.course!.overlap(X - Math.sin(yaw) * k, p[1] + 0.25, Z - Math.cos(yaw) * k, h.width, 1.2)));
+    const now = deep(x, z, v.yaw);
+    if (now > 0.05 && now > deep(oldX, oldZ, oldYaw) + 0.001) { blocked = true; v.yaw = oldYaw; }
+  }
   if (!boat && !blocked && W.parkedAt && Math.abs(v.speed) > 0.1) {
     const id = W.parkedAt(x + dx * front, p[1], z + dz * front, h.width);
     if (id >= 0) {

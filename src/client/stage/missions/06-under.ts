@@ -12,6 +12,8 @@ import { blend, look, Make, mix, sides, w, type Look } from '../things/make.ts';
 import { material } from '../things/material.ts';
 import { offices } from '../things/offices.ts';
 import { rigging } from '../things/rigging.ts';
+import { concourse, westTracks } from './06-concourse.ts';
+import { fixtures } from '../fixtures.ts';
 import { FLOOR, FRONT } from './06-camp.ts';
 
 // The approach to section 100, in hall metres. Only the fixed east stand and
@@ -41,16 +43,19 @@ function sheltered() {
   return m;
 }
 
+function steelBeam(m: Make, length: number) {
+  m.box(enamel, [0, 0, 0], [0.046, 0.39, length], flat, 0);
+  for (const s of sides) m.box(s < 0 ? enamel : iron, [0, s * 0.195, 0], [0.24, 0.035, length], flat, 0);
+}
 function girder() {
   const m = new Make();
-  m.box(enamel, [0, 0, 0], [0.046, 0.39, 1], flat, 0);
-  for (const s of sides) m.box(s < 0 ? enamel : iron, [0, s * 0.195, 0], [0.24, 0.035, 1], flat, 0);
+  steelBeam(m, 1);
   return m.bake();
 }
 
 // Formwork joints, dark returns and mineral runs below the concrete treads.
 // The original diagonal deck is left intact behind the steps.
-function soffit(m: Make, panel: number, beam: (a: Vec3, b: Vec3) => void, high: boolean) {
+function soffit(m: Make, panel: number, beam: (a: Vec3, b: Vec3) => void, high: boolean, west = false) {
   const fan = panel === FAN, upper = panel === UPPER, n = fan ? 20 : 10;
   const rise = fan ? 0.4075 : upper ? 0.42 : 0.395, length = n * pitch;
   const edge = (z: number) => fan ? 1.125 + 10.2 * z / length : 3.1;
@@ -58,7 +63,9 @@ function soffit(m: Make, panel: number, beam: (a: Vec3, b: Vec3) => void, high: 
   // Leave the lip of the fan clear where the path skirts its lowest rows.
   // At the other side players step directly onto the first two east treads.
   const setback = fan ? 1.02 : 0;
-  const start = upper ? 0 : fan ? 2 * pitch : 3 * pitch;
+  // On the west the passage is open across the full width of the fan.
+  // The lowest flange must clear a standing player, even at the inside edge.
+  const start = upper ? 0 : west ? 8 * pitch : fan ? 2 * pitch : 3 * pitch;
   for (let i = fan ? -3 : -1; i <= (fan ? 2 : 1); i++) {
     const x = i * (fan ? 3.36 : 2.97);
     const z = fan ? Math.max(start, (Math.abs(x) + 0.13 + (x > 0 ? setback : 0) - 1.125) * length / 10.2) : start;
@@ -71,7 +78,7 @@ function soffit(m: Make, panel: number, beam: (a: Vec3, b: Vec3) => void, high: 
     beam([-edge(d) + 0.07, y, d], [edge(d) - setback - 0.07, y, d]);
   }
   if (!high) return;
-  for (let i = upper ? 1 : fan ? 2 : 4; i <= n; i++) {
+  for (let i = upper ? 1 : west ? 9 : fan ? 2 : 4; i <= n; i++) {
     const a = (i - 1) * pitch, b = i * pitch;
     const y = rake(a) - 0.03, l = edge(a), r = edge(b);
     const tone = blend(0x504940, 0xafa698, (a + (upper ? 7.8 : 0)) / 12 + w(i) * 0.045);
@@ -79,7 +86,7 @@ function soffit(m: Make, panel: number, beam: (a: Vec3, b: Vec3) => void, high: 
       const stain = Math.sin(2.9 * x + Math.sin(x * 7.1) + 0.24 * z) > 0.83;
       return blend(tone, 0x39372f, (stain ? 0.28 : 0) + (z < a + 0.05 ? 0.31 : 0));
     }, { under: 0xd1bfa1, wear: 0.24 });
-    m.sheet(bed, 18, 3, (u, v) => [(2 * u - 1) * mix(l, r, v) - u * setback, y, mix(a, b, v)]);
+    m.sheet(bed, west ? 10 : 18, west ? 2 : 3, (u, v) => [(2 * u - 1) * mix(l, r, v) - u * setback, y, mix(a, b, v)]);
     const joint = look('earth', blend(tone, 0x252326, 0.34));
     m.sheet(joint, Math.ceil(2 * r), 1, (u, v) => [mix(-r, r - setback, u), y + v * rise, b]);
     for (const s of sides) m.sheet(joint, 1, 1, (u, v) => {
@@ -140,6 +147,37 @@ function wall(m: Make) {
   for (let i = 0; i < 6; i++) m.box(iron, [-2.95 + i * 0.22, 3.015, 0.41], [0.012, 0.014, 0.21], flat, 0);
 }
 
+// The west service passage is fifty metres from section 100. Its banks
+// are fixed above the folding rows. The floor and the aisle stay clear.
+export function westStand(outside: T.Material) {
+  const quarter = Math.PI / 2;
+  const roof = fixtures('West concourse steel and soffits', outside, attach => {
+    const bank = (panel: number, origin: Vec3, yaw: number, shape: number) => {
+      attach(panel, m => m.at(origin, [0, yaw, 0], () => {
+        soffit(m, shape, (a, b) => {
+          const start = new T.Vector3(...a), end = new T.Vector3(...b);
+          const turn = new T.Euler().setFromRotationMatrix(new T.Matrix4().lookAt(end, start, T.Object3D.DEFAULT_UP));
+          const d = start.distanceTo(end);
+          m.at(start.lerp(end, 0.5).toArray(), [turn.x, turn.y, turn.z], () => steelBeam(m, d));
+        }, true, true);
+      }));
+    };
+    for (const [post, panel, z] of [[278, 281, -12.75], [284, 287, -4.25], [289, 292, 4.25], [295, 298, 12.75]]) {
+      bank(panel, [-FRONT - 7.8, 3.95, z], -quarter, UPPER);
+      attach(post, m => {
+        // Enamel and a padded kick guard around the original 34 cm post.
+        m.box(enamel, [-23.702, 3.29, z], [0.351, 6.58, 0.351], flat, 0);
+        m.box(maroon, [-23.702, 0.68, z], [0.39, 1.36, 0.39], flat, 0);
+        for (const y of [0.12, 1.19, 1.29]) m.box(y < 1 ? rubber : gold, [-23.702, y, z], [0.398, y < 1 ? 0.24 : 0.044, 0.398], flat, 0);
+      });
+    }
+    // The opposite fan crosses the cutout at the loading dock. Leave it bare.
+    bank(330, [-11.55, 0, 18.15], -Math.PI / 4, FAN);
+  });
+  roof.mesh.renderOrder = -1;
+  return roof;
+}
+
 // One instance buffer for the steel, one detail mesh per breakable panel.
 // Removing a support or restoring a checkpoint changes only the draw list.
 export function passage(ctx: ClientContext, building: number) {
@@ -181,9 +219,18 @@ export function passage(ctx: ClientContext, building: number) {
   beams.renderOrder = -1;
   beams.receiveShadow = true;
   group.add(beams);
-  ctx.scene.add(group);
+  const west = new T.Group(), deck = high ? westStand(outside) : null;
+  west.name = 'West concourse';
+  west.position.copy(group.position);
+  west.rotation.copy(group.rotation);
+  const stalls = high ? concourse(material(), stencil) : null;
+  if (deck && stalls) west.add(deck.mesh, stalls.mesh);
+  let tracked = false;
+  ctx.scene.add(group, west);
   const broken = new Set<number>();
   function refresh() {
+    deck?.refresh(broken);
+    stalls?.refresh(broken);
     beams.count = 0;
     for (const { panel, matrix } of bars) if (!broken.has(panel)) beams.setMatrixAt(beams.count++, matrix);
     beams.instanceMatrix.needsUpdate = true;
@@ -195,6 +242,7 @@ export function passage(ctx: ClientContext, building: number) {
   return {
     reset(panels: Record<number, number[]>) {
       broken.clear();
+      tracked = false;
       for (const id of panels[building] ?? []) broken.add(id);
       refresh();
     },
@@ -205,7 +253,12 @@ export function passage(ctx: ClientContext, building: number) {
         if (e.type === 'collapse' && e.building === building) for (const id of e.panels) broken.add(id);
       }
       if (before !== broken.size) refresh();
+      if (!tracked && high && !broken.has(184)) {
+        westTracks(render.decals, building);
+        tracked = true;
+      }
       const eye = ctx.camera.position;
+      west.visible = (eye.x - 574) ** 2 + (eye.z - 82) ** 2 < 75 ** 2;
       const d2 = (eye.x - lamp[0]) ** 2 + (eye.z - lamp[2]) ** 2;
       group.visible = d2 < 42 ** 2;
       group.renderOrder = d2 < 11 ** 2 ? -1 : 0;

@@ -166,7 +166,7 @@ export const camp: CompiledBuilding = {
 // and keeps that x,z until the top. Leave his 0.31 m radius plus 4 cm clear of the edge.
 const boxFoot = -42 + 0.60 + 0.31 + 0.04;
 export const ladders = [
-  { id: 'boxNorth', foot: bowl(boxFoot, 23.4, 0.3), height: 4.9 },
-  { id: 'boxSouth', foot: bowl(boxFoot, 30.6, 0.3), height: 4.9 },
+  { id: 'boxNorth', foot: bowl(boxFoot, 23.4, 0.3), height: 4.9, face: 1.71 },
+  { id: 'boxSouth', foot: bowl(boxFoot, 30.6, 0.3), height: 4.9, face: 1.71 },
 ];
 export const fires = things.filter((t) => t.kind === 'brazier' || t.kind === 'campfire');

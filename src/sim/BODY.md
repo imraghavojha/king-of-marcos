@@ -16,7 +16,7 @@ For whoever draws them ([client/characters/physical](../client/characters/physic
 | `drop` | an arm: `armR` his weapon is gone, `armL` his shield | – |
 | `yield` | gives up | he leaves |
 | `dead` | plays dead | `up` |
-| `up` | his own master again | |
+| `up` | a player: his own master again. A soldier who was down: he begins to get up, over one knee and one hand, for `ticks` (36, from one knee 20), and is his own master after that | |
 
 * `who`: soldier id, or player id with `player: true`. `by`: the soldier who shoved him, or ran or fell into him.
 * `part`: `head`, `torso`, `armL`, `armR`, `legL`, `legR`, his own left and right. `at`: where he was touched. For a blast: where it was.

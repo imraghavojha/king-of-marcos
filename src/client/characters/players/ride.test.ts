@@ -99,3 +99,15 @@ test('a jump: long legs in the air, deep knees when it lands, and a hand on the 
 test('in the aisle of the bus he takes the rail over his head when it brakes or turns', clips, () => {
   for (const name of ['bend', 'brake']) for (const rows of run(name, { bus: true })) { const x = after(rows, 1.8), first = x.find((r) => r.hand > 0.95); assert.ok(first, 'he holds on to nothing'); const off = Math.hypot(...first!.hands[0].map((v, i) => v - first!.hold[i])); assert.ok(off < 0.12, `his hand is ${cm(off)} cm from the rail`); assert.ok(first!.hold[1] > 1.5, 'that is no rail'); assert.ok(rows.at(-1)!.hand < 0.05, 'he never lets go'); }
 });
+
+test('aiming while braced brings the free hand back from the rim in a continuous reach', clips, () => {
+  for (const rate of [30, 60]) for (const [name, at] of [['wall', 2.7], ['brake', 2.65]] as const) {
+    const rows = run(name, { rate, wants: { at, does: 'aims' } })[0];
+    const release = rows.filter((r) => r.t > at - 0.06 && r.t < at + 0.35);
+    assert.ok(release[0].hand > 0.95 && release.at(-1)!.hand < 0.01);
+    for (let i = 1; i < release.length; i++) {
+      const distance = Math.hypot(...release[i].hands[0].map((x, k) => x - release[i - 1].hands[0][k]));
+      assert.ok(distance * rate < 4.5, `${name} at ${rate} Hz: wrist moved ${cm(distance)} cm in one frame`);
+    }
+  }
+});

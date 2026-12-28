@@ -118,6 +118,6 @@ export function nearby(channel = CHANNEL) {
       for (const [key, entry] of games) if (Date.now() - entry.heard > 3200) games.delete(key);
       return [...games.values()].map(v => v.game);
     },
-    close() { listener.close(); },
+    close() { try { listener.close(); } catch { /* It never opened. */ } },
   };
 }

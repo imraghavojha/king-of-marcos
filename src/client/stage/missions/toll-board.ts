@@ -13,10 +13,19 @@ const door: Vec3[] = [[2381, -28.1, -360.95], [2386.1, -28.2, -359.55], [2387.4,
 const lot: Vec3[] = [[2387.85, -28.2, -356.8], [2394.1, -28.45, -356.8], [2395.5, -28.5, -364.5], [2398.3, -28.65, -374.4]];
 const distance = (p: Vec3, q: Vec3) => Math.hypot(p[0] - q[0], p[2] - q[2]);
 type Axes = (x: number, y: number, z: number) => Vec3;
+/** `full`: players sit in it. */
+export interface Ride { at: Axes; full: boolean; near: boolean }
 
-export function board(f: Frame, roles: string[], out: number, cars: Axes[]) {
+/**
+ * Eight at the tables, and from there into the two cars. They stay in them, with their heads down, for as long as the cars are on their way: before, whoever stood
+ * beside the door saw them get in and be gone, and later others get out of the empty car to push it. `out`: seconds since they ran, `busy`: who of them is outside pushing.
+ */
+export function board(f: Frame, roles: string[], out: number, cars: (Ride | undefined)[], busy: ReadonlySet<number> = new Set()) {
   waiting.forEach((start, i) => {
-    const key = 'held' + i, role = roles[i], time = out - i * 0.36, car = cars[i >> 2];
+    const key = 'held' + i, role = roles[i], time = out - i * 0.36, ride = cars[i >> 2], car = ride?.at;
+    if (busy.has(i)) return;
+    // Their car has burned, or is far away.
+    if (out > 18 && !ride?.near) return;
     if (time <= 0 || !car) {
       f.actor(key, role, start, i % 3 === 0 ? 'hide' : i % 3 === 1 ? 'sit' : 'wait', 2.7 + i * 0.52, { ground: true });
       return;
@@ -42,8 +51,8 @@ export function board(f: Frame, roles: string[], out: number, cars: Axes[]) {
       p = q;
     }
     const s = remaining / 4.65;
-    if (s >= 1.4) return;
-    const seat = car(side * 0.46, 0.02 - 0.35 * clamp((s - 0.7) / 0.6), row);
+    // With players on the seats there is room for them on the floor only.
+    const seat = car(side * 0.46, ride!.full ? -0.33 : 0.02, row);
     f.actor(key, role, mix(step, seat, clamp(s / 0.55)), s < 0.4 ? 'hide' : 'sitDuck', face(car(0, 0, 0), car(0, 0, -1)));
   });
 }

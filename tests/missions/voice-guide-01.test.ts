@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { back } from '../../content/missions/01-quiet-hours/guide.ts';
+import { back, guide } from '../../content/missions/01-quiet-hours/guide.ts';
 import mission from '../../content/missions/01-quiet-hours/index.ts';
 import { Turns } from '../../src/client/core/turns.ts';
 import type { Action, Mission, MissionContext } from '../../src/sim/mission.ts';
@@ -85,4 +85,22 @@ test('a phone call cannot talk over a turn or follow the player round it', () =>
   assert.deepEqual(t.pass([phone, guide], 7, mission, acts), [guide]);
   assert.deepEqual(t.pass([phone], 7.5, mission, acts), []);
   assert.deepEqual(t.pass([], 9.99, mission, acts), []);
+});
+
+for (const crew of [1, 4]) test('a guide who comes back to the deck keeps going west with the neighbours, crew ' + crew, () => {
+  const who = crew === 1 ? 'mate' : 'runner0';
+  for (const [x, z] of [[3586, -345], [3576, -341], [3571, -337], [3564, -340]]) {
+    const actions: Action[] = [];
+    const c = {
+      tick: 1800, elapsed: 60, counters: { 'flow/yard': 300 },
+      person: () => ({ position: [x, -32, z + 1] }),
+      players: Array.from({ length: crew }, (_, id) => ({ id, health: 100, vehicle: null, position: [x, -32, z] })),
+      posture: () => 'lowered', used: () => false, near: () => false,
+      g: { world: { covered: () => false }, s: { errands: {}, army: { view: { count: 0 } } } },
+      act: (a: Action) => actions.push(a),
+    } as unknown as MissionContext;
+    guide(c);
+    const first = actions.find(a => 'person' in a && a.person === who);
+    assert.ok(first && 'to' in first && Array.isArray(first.to) && typeof first.to[0] === 'number' && first.to[0] < x, JSON.stringify({ x, z, first }));
+  }
 });

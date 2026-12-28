@@ -481,6 +481,12 @@ export class Land {
     }
     return free;
   }
+  /** Every square on the way from the start of the last spread to one it reached. */
+  trail(to: number) {
+    const steps: number[] = [];
+    if (this.cost(to) >= 0) for (let i = to; i >= 0; i = this.from[i]) steps.push(i);
+    return steps.reverse();
+  }
   /** Walking route from the start of the last spread to a square it reached: x, y, z of each corner. */
   route(to: number) {
     if (this.cost(to) < 0) return;

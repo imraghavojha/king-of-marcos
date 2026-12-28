@@ -178,7 +178,7 @@ function way(c: C, i: number) {
 }
 export function captain(c: C) {
   const g = host(c), a = g.s.army, v = a.view, i = who(c), { counters } = c;
-  if (i < 0) { if (counters.captain !== undefined && mark(c, 'captain/dead')) c.act({ signal: 'captain/falls' }); return; }
+  if (i < 0) { if (counters.captain !== undefined && mark(c, 'captain/dead')) { c.act({ signal: 'captain/falls' }); c.act({ signal: 'pilgrims/dead' }); } return; }
   if (counters['captain/hp'] === undefined) { a.hp[i] = a.max[i] = 1300 + 550 * (c.players.length - 1); counters['captain/hp'] = 1; }
   way(c, i);
   // He is posed for the engine, so that nothing but this file has a say.
@@ -194,7 +194,7 @@ export function captain(c: C) {
       if (e.part === 'leg' && behind && !down(c) && !(since(c, 'captain/knee') >= 0 && since(c, 'captain/knee') < kneels() + 3)) { counters['captain/knee'] = c.tick; delete counters['captain/long']; c.act({ signal: 'captain/kneels' }); }
     }
   // The door is open, and somebody comes out and looks at him.
-  if (counters.opened !== undefined && c.used('belt') && counters['mo/done'] !== undefined && now !== YIELDS && since(c, 'opened') > 1) { enter(c, YIELDS); c.act({ signal: 'captain/yields' }); }
+  if (counters.opened !== undefined && c.used('belt') && counters['mo/done'] !== undefined && now !== YIELDS && since(c, 'opened') > 1) { enter(c, YIELDS); c.act({ signal: 'captain/yields' }); c.act({ signal: 'pilgrims/paroled' }); }
   if (mode(c) === YIELDS) { v.anim[i] = since(c, 'captain/at') < 1.2 ? anim.idle : anim.kneel; return; }
 
   belt(c, i);

@@ -10,8 +10,12 @@ import { press } from './hands.ts';
 
 const local = new Matrix4(), shift = new Matrix4(), spin = new Quaternion(), q = new Float32Array(4);
 const hip = new Vector3(), point = new Vector3(), axis = new Vector3(), target = new Vector3();
-const sides = ['L', 'R'] as const, ONE = new Vector3(1, 1, 1), old = new Quaternion();
+const bend = new Vector3(), sides = ['L', 'R'] as const, ONE = new Vector3(1, 1, 1), old = new Quaternion();
 
+/** Metres a second at which he runs round to a door or up to a saddle. */
+const RUNS = 5.4;
+/** Seconds he takes to get going, and to stop at the saddle. */
+const STARTS = 0.16, STOPS = 0.14, HIP = 0.92;
 /** The saddle, in the horse's own frame. */
 export const HORSE: Seat[] = [{ name: 'driver', hip: [0, 1.5, 0.06], lean: 0, pose: 'ride', gunner: false, door: null, feet: [[-0.36, 0.78, -0.04], [0.36, 0.78, -0.04]], hands: [[-0.07, 1.62, -0.34], [0.07, 1.64, -0.31]], exit: [-1, 0, 0] }];
 
@@ -44,8 +48,10 @@ export class Doorway {
       this.corner.copy(at);
     } else {
       const edge = width/2 + 0.31;
-      this.door.set(this.side * edge, at.y, seat.hip[2] + 0.11);
-      this.corner.copy(at);
+      // Crouched or out of a jump he comes up, or down, to his own height on the way.
+      const tall = clamp(at.y,0.84,1.02);
+      this.door.set(this.side * edge, tall, seat.hip[2] + 0.11);
+      this.corner.copy(at); this.corner.y = tall;
       if (at.x*this.side < edge) {
         if (Math.abs(at.z) < length/2 + 0.15 && at.x*this.side < width/2 + 0.08) return false;
         this.corner.x = this.door.x;
@@ -56,7 +62,7 @@ export class Doorway {
     this.length = this.approach + this.door.distanceTo(this.inside);
     return this.length < 5.6;
   }
-  get walk() { return this.approach / 5.4; }
+  get walk() { return this.approach / RUNS; }
   // Crossing the sill and ducking under the roof take the same time
   // whether he started beside the door or ran round the boot first.
   progress(elapsed: number, duration: number) {
@@ -74,8 +80,12 @@ export class Doorway {
   }
   at(t: number, out: Vector3) {
     const d = t * this.length;
-    if (d < this.around) return out.lerpVectors(this.outside,this.corner,d/this.around);
-    if (d < this.approach) return out.lerpVectors(this.corner,this.door,(d-this.around)/(this.approach-this.around));
+    if (d < this.approach) {
+      if (d < this.around) out.lerpVectors(this.outside,this.corner,d/this.around);
+      else out.lerpVectors(this.corner,this.door,(d-this.around)/(this.approach-this.around));
+      if (!this.boat) out.y = mix(this.outside.y,this.door.y,smooth(0,Math.min(1.1,this.approach),d));
+      return out;
+    }
     const u = clamp((d-this.approach)/Math.max(0.01,this.length-this.approach));
     out.lerpVectors(this.door,this.inside,smooth(0,1,u));
     // Clear the roof before moving sideways past the sill.
@@ -88,26 +98,62 @@ export class Doorway {
  * the frame of the vehicle, 0 on his feet, 1 in the seat. */
 export class Climb {
   readonly from = new Vector3(); readonly to = new Vector3();
+  /** Where he goes up, and the corner he comes round to get there. */
+  readonly begin = new Vector3(); private readonly corner = new Vector3();
+  /** Metres he runs on the ground first. */
+  walk = 0; private around = 0;
   side = -1; horse = false; length = 0;
-  plan(at: Vector3, seat: Seat, horse: boolean) {
+  plan(at: Vector3, seat: Seat, horse: boolean, size?: readonly number[]) {
     this.from.copy(at); this.to.fromArray(seat.hip); this.horse = horse;
     if (seat.pose === 'stand') this.to.y += 0.92;
     this.side = Math.sign(at.x) || -1;
-    this.length = this.from.distanceTo(this.to);
-    return this.length < 5;
+    this.begin.copy(at); this.walk = 0;
+    if (size && at.y > 0.5 && at.y < 1.35) {
+      // From a few metres away nobody flies into the seat: he runs up to it, and climbs from there.
+      const edge = horse ? 0.85 : size[0]/2+0.4, end = size[2]/2;
+      this.corner.copy(at);
+      if (at.x*this.side < edge) this.corner.x = this.side*edge;
+      this.begin.set(this.side*edge,HIP,clamp(seat.hip[2],-end,end)); this.corner.y = HIP;
+      this.around = Math.hypot(this.corner.x-at.x,this.corner.z-at.z);
+      const walk = this.around+this.begin.distanceTo(this.corner);
+      if (walk > 0.7 && walk < 5.6 && (Math.abs(at.x) > edge-0.32 || Math.abs(at.z) > end)) this.walk = walk; else this.begin.copy(at);
+    }
+    this.length = this.begin.distanceTo(this.to);
+    return this.from.distanceTo(this.to) < 5;
+  }
+  /** Seconds he runs, and how far he has come after so many of them. */
+  get runs() { return this.walk ? this.walk/RUNS+(STARTS+STOPS)/2 : 0; }
+  gone(t: number) {
+    const all = this.runs, k = this.walk/(all-(STARTS+STOPS)/2), left = all-t;
+    if (t <= 0) return 0;
+    if (left <= 0) return this.walk;
+    // A short way he does not come to his full pace.
+    const a = Math.min(t,STARTS), b = Math.min(left,STOPS);
+    return clamp(t < STARTS ? k*a*a/(2*STARTS) : left < STOPS ? this.walk-k*b*b/(2*STOPS) : k*(t-STARTS/2),0,this.walk);
+  }
+  /** Along the ground, `d` metres from where he was. */
+  way(d: number, out: Vector3) {
+    // Round the corner, not on the spot at it.
+    const r = Math.min(0.42,Math.max(0,d),Math.max(0,this.walk-d));
+    this.leg(d-r,out); this.leg(d+r,bend);
+    return out.add(bend).multiplyScalar(0.5);
+  }
+  private leg(d: number, out: Vector3) {
+    return d < this.around ? out.lerpVectors(this.from,this.corner,d/this.around) :
+      out.lerpVectors(this.corner,this.begin,clamp((d-this.around)/Math.max(0.01,this.walk-this.around)));
   }
   /** On a horse the first third brings him to the stirrup, the second up over the saddle, the last down into it. */
   at(t: number, out: Vector3) {
     if (!this.horse) {
-      out.lerpVectors(this.from,this.to,smooth(0,1,t));
+      out.lerpVectors(this.begin,this.to,smooth(0,1,t));
       out.y += Math.min(0.32,0.13*this.length)*Math.sin(Math.PI*t);
       return out;
     }
     const near = smooth(0,0.42,t), up = smooth(0.26,0.72,t), over = smooth(0.46,0.94,t), beside = this.side*0.52;
-    out.x = mix(mix(this.from.x,beside,near),this.to.x,over);
-    out.z = mix(mix(this.from.z,this.to.z+0.04,near),this.to.z,over);
+    out.x = mix(mix(this.begin.x,beside,near),this.to.x,over);
+    out.z = mix(mix(this.begin.z,this.to.z+0.04,near),this.to.z,over);
     // He sinks a little before he goes up, and comes down into the saddle from above it.
-    out.y = mix(this.from.y,this.to.y+0.325,up)-0.325*smooth(0.7,1,t)-0.07*Math.sin(Math.PI*smooth(0.12,0.42,t));
+    out.y = mix(this.begin.y,this.to.y+0.325,up)-0.325*smooth(0.7,1,t)-0.07*Math.sin(Math.PI*smooth(0.12,0.42,t));
     return out;
   }
 }
@@ -180,8 +226,16 @@ export class Boarding {
     if (this.climbs) {
       local.copy(this.frame).invert();
       if (this.entering) point.copy(this.source); else { point.fromArray(p.position); point.y += 0.92; }
-      if (!this.climb.plan(point.applyMatrix4(local),seat,now.kind === 'horse')) return;
+      const { climb } = this;
+      if (!climb.plan(point.applyMatrix4(local),seat,now.kind === 'horse',this.entering ? now.kind === 'horse' ? [1.1,1.9,2.4] : SPECS[now.kind].size : undefined)) return;
+      // Not through a wall or the car beside it.
+      const w = ctx.level?.world;
+      if (w) for (let d=0.3; d<climb.walk; d+=0.14) {
+        climb.way(d,point).applyMatrix4(this.frame);
+        if (w.blocked(point.x,point.y-0.32,point.z,0.26,1.02,true) || w.lot?.overlap(point.x,point.y-0.32,point.z,0.26,1.02)) { climb.walk = 0; climb.begin.copy(climb.from); climb.length = climb.begin.distanceTo(climb.to); }
+      }
       this.duration = now.kind === 'horse' ? (this.entering ? 0.82 : 0.66) : clamp(0.3+0.14*this.climb.length,0.36,0.7);
+      this.duration += this.climb.runs;
     } else this.duration = (this.route.boat ? 0.36 : 0.42) + this.route.walk + (this.route.side !== Math.sign(seat.hip[0]) && !this.route.boat ? 0.24 : 0);
     this.elapsed = 0;
   }
@@ -228,9 +282,40 @@ export class Boarding {
     return true;
   }
 
+  /** The metres before it, on his own feet. Whoever drives already sees himself come. */
+  private showRun(dt: number, rig: Rig, group: Group, mount: Object3D): Pose {
+    const { climb, draw, frame } = this, d = climb.gone(this.elapsed), begins = smooth(0,0.18,this.elapsed), ends = smooth(climb.walk,climb.walk-0.6,d);
+    group.updateMatrix(); this.saved.copy(group.matrix);
+    draw.local.set(this.start.local);
+    for (const b of [B.spine1,B.spine2,B.chest]) { qeuler(q,0,0,-0.07,0); qblend(draw.local,b*4,draw.local,b*4,q,0,begins*ends); }
+    rig.solve(draw);
+    climb.way(Math.max(0,d-0.1),point).applyMatrix4(frame); climb.way(Math.min(climb.walk,d+0.1),axis).applyMatrix4(frame).sub(point);
+    this.rotation.slerp(spin.setFromAxisAngle(point.set(0,1,0),Math.atan2(-axis.x,-axis.z)),1-Math.exp(-11*dt));
+    group.quaternion.copy(this.rotation);
+    climb.way(d,hip); hip.y = mix(climb.from.y,HIP-0.05*ends,begins); hip.applyMatrix4(frame);
+    group.position.copy(hip).sub(point.fromArray(draw.p).applyQuaternion(group.quaternion));
+    group.updateMatrix(); shift.copy(group.matrix).multiply(local.copy(this.saved).invert());
+    mount.position.applyMatrix4(shift); mount.quaternion.premultiply(spin.setFromRotationMatrix(shift));
+    local.copy(group.matrix).invert();
+    for (const n of [0,1] as const) {
+      const S = sides[n], foot = B[`foot${S}`], side = n ? 1 : -1;
+      // Each shoe stays where it stands for half a stride, as on the way round to a door.
+      const phase = d/1.22+n*0.5, f = phase-Math.floor(phase), next = smooth(0.47,1,f);
+      climb.way(clamp(d+(next-f+0.22)*1.22,0,climb.walk),point);
+      point.y = HIP-0.84+Math.sin(Math.PI*next)*0.135*ends;
+      point.applyMatrix4(frame).add(axis.set(0.1*side,0,0).applyQuaternion(group.quaternion));
+      if (begins < 1) point.lerp(this.planted[n],1-begins); else this.planted[n].copy(point);
+      point.applyMatrix4(local);
+      rig.reach(draw,foot-2,foot-1,foot,'leg',S,point.x,point.y,point.z,side*0.22,0,-1);
+      qeuler(q,0,0,0,0); rig.place(draw,foot,q,0);
+    }
+    rig.solve(draw);
+    return draw;
+  }
+
   /** Up without a door, or down again. Legs: the shoe on his side goes to the stirrup or the sill first, the other one over it. */
   private showClimb(rig: Rig, pose: Pose, group: Group, mount: Object3D): Pose {
-    const { climb, draw } = this, u = this.elapsed/this.duration, t = this.entering ? u : 1-u;
+    const { climb, draw } = this, run = climb.runs, u = (this.elapsed-run)/(this.duration-run), t = this.entering ? u : 1-u;
     // Whoever jumps off something that drives stays where he left it.
     const frame = this.entering ? this.frame : this.parted, runs = this.entering ? 0 : (1-Math.exp(-7*this.elapsed))/7;
     group.updateMatrix(); this.saved.copy(group.matrix);
@@ -293,8 +378,9 @@ export class Boarding {
     const car = vehicles.car(this.car);
     // A rider dropping out of the saddle still has the horse's momentum.
     // Accelerating that clock on a jump also doubled his horizontal speed.
-    this.elapsed += dt*(this.climbs && this.climb.horse && !this.entering ? 1 : this.hurry);
+    this.elapsed += dt*(this.climbs && (this.climb.horse && !this.entering || this.elapsed < this.climb.runs) ? 1 : this.hurry);
     if (this.elapsed >= this.duration || !this.climbs && (!car || car.wrecked)) { this.elapsed = -1; return pose; }
+    if (this.climbs && this.elapsed < this.climb.runs) return this.showRun(dt,rig,group,mount);
     if (this.climbs || !car) return this.showClimb(rig,pose,group,mount);
     const route = this.route, u = this.elapsed/this.duration;
     const t = route.progress(this.entering ? this.elapsed : this.duration-this.elapsed, this.duration);
@@ -340,7 +426,7 @@ export class Boarding {
       const f = phase-Math.floor(phase), next = smooth(0.47,1,f);
       const path = clamp(d + (next-f+0.22)*1.22,0,route.approach);
       route.at(path/route.length,point); point.x += 0.125*side;
-      point.y = route.outside.y - 0.84 + Math.sin(Math.PI*next)*0.135 + 0.16*Math.sin(Math.PI*inSeat);
+      point.y = (route.boat ? route.outside.y : route.door.y) - 0.84 + Math.sin(Math.PI*next)*0.135 + 0.16*Math.sin(Math.PI*inSeat);
       point.applyMatrix4(car.body).applyMatrix4(local);
       const take = (1-inSeat)*smooth(0,0.12,u)*smooth(1,0.86,u);
       // The hips are already dropping onto the seat while the swinging

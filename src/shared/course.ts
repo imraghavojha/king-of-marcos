@@ -130,6 +130,8 @@ export interface Edge {
   out: [x: number, z: number];
   /** The piece it belongs to. a, b and out are then in that piece's own metres. */
   on?: string;
+  /** A narrowing gap. Somebody sliding off this piece can catch the opposite edge at arm’s length. */
+  acrossFrom?: string;
   /** How far from the lip a falling player is still caught. Default 0.85 m, 2.2 m with `hand`. */
   reach?: number;
   /** The person who grabs his wrist here. A friend who holds use comes first. */
@@ -608,6 +610,18 @@ export class Course {
   /** By piece, the panels of its building that it takes along. Filled in by World.install. */
   taken: number[][] = [];
 
+  private sampleTick: number | null = null;
+  private readonly sampled: (Placed | null)[] = [];
+  /** A synchronous, read-only batch of floor queries at the current tick.
+   * Physics may ask about hundreds of points under each body. Share the
+   * placed blocks, never a point's answer or a later tick's pose. */
+  sampleTops(read: () => void): void {
+    if (this.sampleTick !== null) { read(); return; }
+    for (let i = 0; i < this.count; i++) this.sampled[i] = this.here(i) ? this.placed(i, this.now) : null;
+    this.sampleTick = this.now;
+    try { read(); } finally { this.sampleTick = null; this.sampled.length = 0; }
+  }
+
   /** Top of the pieces under a point, below `limit`. Sets `normal` and returns the piece in `found`. */
   found = -1;
   top(x: number, z: number, limit: number, tick = this.now) {
@@ -615,9 +629,11 @@ export class Course {
     this.found = -1;
     const all = this.whole(tick);
     if (x < all.min[0] || x > all.max[0] || z < all.min[2] || z > all.max[2] || all.min[1] > limit) return best;
+    const batch = tick === this.sampleTick ? this.sampled : null;
     for (let i = 0; i < this.count; i++) {
-      if (!this.here(i)) continue;
-      const { min, max, solids } = this.placed(i, tick);
+      const piece = batch ? batch[i] : this.here(i) ? this.placed(i, tick) : null;
+      if (!piece) continue;
+      const { min, max, solids } = piece;
       if (x < min[0] || x > max[0] || z < min[2] || z > max[2] || min[1] > limit || max[1] <= best) continue;
       for (const s of solids) {
         if (s.holds) continue;

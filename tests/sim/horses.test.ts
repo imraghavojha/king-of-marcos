@@ -38,3 +38,26 @@ test('whoever runs into the flank of a horse is shed by it, a step or two to the
     assert.ok(told.length >= 1 && told.every((c) => c === 'body' || c === 'hands'), `${name}: ${told}`); assert.ok(back > 0.1, `${name}: ${(back * 100).toFixed(0)} cm back`); assert.ok(against < 20, `${name}: runs on the spot for ${against} ticks`); assert.ok(deep < 0.2, `${name}: ${(deep * 100).toFixed(0)} cm in it`); /* a rider who is his own master strikes him, his horse does not */ if (led) assert.equal(p.health, 100, name);
   }
 });
+
+test('a rider on his set course who may not throw him just then knocks him out of his way and does not run through him', () => {
+  for (const [yaw, runs] of [[0, 0], [0, 1], [0, -1], [Math.PI, 0]]) {
+    const g = new Game(config(3), { mission: arena({ setup: [{ spawn: { unit: 'cavalry', count: 1, at: [0.05, 0, 9], fixed: true } }] as never }) }), a = g.s.army, v = a.view, p = g.s.players[0];
+    g.tick();
+    v.x[0] = 0.05; v.z[0] = 9; p.position = [0, 0, 0]; p.yaw = yaw;
+    let done = -1, met = -1, inside = 0;
+    // As a mission leads him: nine metres a second, straight on.
+    Object.defineProperty(g.s, 'falls', { configurable: true, enumerable: true, get: () => { if (done !== g.s.time) { done = g.s.time; v.z[0] -= 9 / 30; v.yaw[0] = 0; } return []; } });
+    for (let t = 0; t < 60; t++) {
+      a.passive[0] = 1; a.stun[0] = a.wind[0] = 0; a.delay[0] = 99; a.herd[0] = 1;
+      g.s.counters['fall/last/0'] = g.s.time - 100;
+      g.input(0, { seq: t + 1, buttons: 0, moveX: 0, moveY: met < 0 ? runs : 0, yaw, pitch: 0, weaponSlot: 0 });
+      g.tick();
+      const z = p.position[2] - v.z[0], on = Math.max(-1.12, Math.min(1.32, -z)), d = Math.hypot(p.position[0] - v.x[0], z + on);
+      if (met < 0 && d < 0.72) met = t;
+      inside += +(d < 0.45);
+    }
+    assert.ok(met >= 0, 'they met');
+    assert.ok(!p.floored && inside <= 2, `${inside} ticks in the horse, facing ${yaw}, running ${runs}`);
+    assert.ok(Math.hypot(p.position[0], 0) > 0.5, `only ${p.position[0]} m aside`);
+  }
+});

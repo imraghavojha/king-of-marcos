@@ -3,7 +3,7 @@ import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { anim as A, unit as U, counter } from './state.ts';
 import { wound } from './combat.ts';
 import { idle, pose, poses } from './roles.ts';
-import { contact } from './body.ts';
+import { contact, UP } from './body.ts';
 
 // A kick turns a man into something that hits other things: his friends, a window,
 // a railing, the bottom of the stairs. From the kick until he is back on his feet he
@@ -196,7 +196,7 @@ function bowl(g: Game, i: number, x: number, z: number, speed: number) {
 function lie(g: Game, i: number, ticks: number) {
   const a = g.s.army;
   a.thrown[i] = LYING;
-  a.thrownTicks[i] = ticks;
+  a.thrownTicks[i] = Math.max(ticks, 6) + UP - 11;
   a.vx[i] = a.vz[i] = a.vy[i] = 0;
 }
 
@@ -208,13 +208,14 @@ export function flying(g: Game, i: number) {
   if (!a.thrown[i]) return false;
   if (a.thrown[i] === LYING) {
     const left = (a.stun[i] = --a.thrownTicks[i]);
-    b.anim[i] = left > 11 ? A.knockdown : A.getUp;
-    b.phase[i] = left > 11 ? 1 : 1 - left / 12;
+    // Over one knee and one hand, and not up in a third of a second as if nothing had been.
+    b.anim[i] = left >= UP ? A.knockdown : A.getUp;
+    b.phase[i] = left >= UP ? 1 : 1 - left / UP;
+    if (left === UP - 1) contact(g, i, { what: 'up', push: [0, 0, 0], ticks: UP });
     if (!left) {
       a.thrown[i] = 0;
       // Nobody else sets the picture of a man with a pose: he ran on as one who gets up.
       if (b.pose[i]) b.anim[i] = idle[b.pose[i]];
-      contact(g, i, { what: 'up', push: [0, 0, 0] });
     }
     return true;
   }

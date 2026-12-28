@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { LooseHorses } from '../../src/client/stage/missions/11-horses.ts';
 import { Game } from '../../src/sim/index.ts';
 import { enter } from '../../src/sim/vehicles.ts';
 import type { CompiledBuilding } from '../../src/shared/city.ts';
@@ -27,6 +28,7 @@ function chase(players: number, wood: CompiledBuilding[] = [], speed = 14) {
   car.speed = speed;
   for (const p of g.s.players) { p.position = [...car.position]; if (p.vehicle !== car.id) enter(g, p); }
   const v = g.s.army.view, was = new Map<number, [number, number, number]>(), found: string[] = [];
+  const mounts = new LooseHorses();
   let most = 0, stood = 0;
   const line = (i: number) => [-0.9, -0.45, 0, 0.45, 0.9].map((f) => [v.x[i] - Math.sin(v.yaw[i]) * f, v.z[i] - Math.cos(v.yaw[i]) * f]);
   for (let k = 0; k < 24 * 30; k++) {
@@ -37,7 +39,16 @@ function chase(players: number, wood: CompiledBuilding[] = [], speed = 14) {
     }
     car.health = 400;
     for (let i = 0; i < v.count; i++) if (g.s.army.groups[g.s.army.group[i]] === 'street') g.s.army.hp[i] = 0;
-    g.tick();
+    const { snapshot } = g.tick();
+    mounts.read(snapshot, g.world);
+    for (const id of was.keys()) if (c['on/' + id] !== undefined) {
+      assert.ok(mounts.horses.has(id), 'rider ' + id + ' lost the horse while boarding');
+    }
+    for (const [id, h] of mounts.horses) {
+      const [x, y, z] = h.position;
+      assert.ok(Math.hypot(x - h.previous[0], z - h.previous[2]) < 0.7, 'loose horse ' + id + ' jumped');
+      assert.ok(!g.world.blocked(x, y + 0.5, z, 0.25, 1.2), 'loose horse ' + id + ' in wall');
+    }
     const led = [...Array(v.count).keys()].filter((i) => g.s.army.hp[i] > 0 && g.s.army.groups[g.s.army.group[i]] === 'pack' && v.flags[i] & 8);
     most = Math.max(most, led.length);
     for (const i of led) {
@@ -49,12 +60,16 @@ function chase(players: number, wood: CompiledBuilding[] = [], speed = 14) {
     }
     stood = Math.max(stood, [...Array(v.count).keys()].filter((i) => g.s.army.hp[i] > 0 && g.s.counters['on/' + v.id[i]] !== undefined).length);
   }
-  return { found, most, stood };
+  return { found, most, stood, mounts };
 }
 test('four players are hunted by a whole pack, and none of them rides through another', () => {
-  const { found, most, stood } = chase(4);
+  const { found, most, stood, mounts } = chase(4);
   assert.ok(most >= 4, `only ${most} riders came`);
   assert.ok(stood > 0, 'nobody got onto the bed');
+  assert.ok(mounts.horses.size >= stood, 'the horses went away as their riders boarded');
+  assert.ok([...mounts.horses.values()].some(h => h.speed === 0), 'no horse ever came to a stop');
+  mounts.reset();
+  assert.equal(mounts.horses.size, 0);
   assert.deepEqual(found.slice(0, 5), [], `${found.length} times`);
 });
 test('where a wall stands beside the street they go round it or behind the car', () => {
@@ -99,4 +114,46 @@ test('nobody is gone in front of your eyes when the garage begins', () => {
   for (const i of theirs()) [v.x[i], v.z[i]] = [p.position[0] - Math.sin(p.yaw) * -30, p.position[2] - Math.cos(p.yaw) * -30];
   for (let k = 0; k < 12; k++) { g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw, pitch: 0, weaponSlot: 0, buttons: 0 }); g.tick(); }
   assert.equal(theirs().length, 0, 'behind his back they go');
+});
+
+test('looking away on an open road cannot bring a pack into the street just behind the truck', async () => {
+  const { pack } = await import('../../content/missions/11-last-mile/riders.ts');
+  const mission = { ...mile, structures: [] };
+  const g = new Game({ seed: 5, mission: mission.id, players: [{ id: 0, name: '', character: 'raghav' }] }, { mission, capacity: 600 });
+  g.tick();
+  const car = g.s.vehicles[0], p = g.s.players[0], v = g.s.army.view;
+  car.position = [t.x[FROM], 0, t.z[FROM]];
+  p.yaw = car.yaw = Math.atan2(t.x[FROM] - t.x[FROM + 1], t.z[FROM] - t.z[FROM + 1]);
+  car.speed = 14;
+  p.position = [...car.position];
+  p.vehicle = car.id;
+  const first = v.count;
+  assert.ok(pack(g.runtime as never, car, 2));
+  for (let i = first; i < v.count; i++) {
+    const d = Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]);
+    assert.ok(d >= 60, 'a rider appeared ' + d.toFixed(1) + ' metres behind the player');
+  }
+});
+
+test('a downed friend behind the truck still sees the road where the riders would start', async () => {
+  const { pack } = await import('../../content/missions/11-last-mile/riders.ts');
+  const mission = { ...mile, structures: [] };
+  const g = new Game({ seed: 5, mission: mission.id, players: (['raghav', 'aadin', 'mohit', 'dhruv'] as const).map((character, id) => ({ id, name: '', character })) }, { mission, capacity: 600 });
+  g.tick();
+  const car = g.s.vehicles[0], v = g.s.army.view;
+  car.position = [t.x[FROM], 0, t.z[FROM]];
+  car.yaw = Math.atan2(t.x[FROM] - t.x[FROM + 1], t.z[FROM] - t.z[FROM + 1]);
+  car.speed = 14;
+  for (const p of g.s.players) { p.position = [...car.position]; p.yaw = car.yaw; p.vehicle = car.id; }
+  const friend = g.s.players[3];
+  friend.vehicle = null;
+  friend.health = 0;
+  friend.stance = 'downed';
+  friend.position = [t.x[FROM - 31], 0, t.z[FROM - 31]];
+  const first = v.count;
+  pack(g.runtime as never, car, 5);
+  for (let i = first; i < v.count; i++)
+    assert.ok(Math.hypot(v.x[i] - friend.position[0], v.z[i] - friend.position[2]) >= 60, 'a rider started beside the friend');
+  friend.position = [...car.position];
+  assert.ok(pack(g.runtime as never, car, 5), 'the pack can still enter once the road is clear');
 });

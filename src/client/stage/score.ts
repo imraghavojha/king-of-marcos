@@ -54,6 +54,7 @@ export type Model =
   | 'dayShaft'
   /** Where water stands in a room: a wet, dark band on the walls above it and a ragged edge of foam along them. Origin on the water. For a room of 22 by 9.8 m. */
   | 'wetWalls'
+  | 'rainGlass' | 'rainEdge' | 'rainSill'
   /** The roof of the ballroom for the renderer's map of roofs, and the part of it that falls in. Never seen. */
   | 'roofMap'
   | 'lidMap'
@@ -61,6 +62,8 @@ export type Model =
 export type Mark = string | Vec3;
 export interface Note {
   key: string;
+  /** Same actor after the simulation hands control back to the stage. */
+  actorKey?: string;
   model: Model;
   position: Vec3;
   yaw: number;
@@ -76,6 +79,8 @@ export interface Note {
   /** Heavy prop this belongs to, visible to the player pulling it. */
   pulled?: string;
   carrier?: number;
+  /** Vehicle whose side this actor is climbing over while getting out. */
+  dismount?: number;
   /** Long and thin: the carrier has it under the side straps of the pack, upright, instead of on the shoulder. */
   slung?: boolean;
   /** Not on the shoulder of `carrier`: he lies over it in the water, with both arms. */

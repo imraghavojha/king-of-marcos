@@ -87,10 +87,12 @@ export const fall: Big = {
     { id: 'look back', after: 8, stand: wide, matters: at(0, -3.4, 2.2, [4, 2.2, 0.6], 0.9), men: 'flee', lasts: 6 },
   ],
 };
+/** Everybody who works in the house. They came down on him in the middle of the fire, five of them, and one struck him while he looked up at the castle. */
+const STAFF = ['lobby', 'carpenters', 'lampCrew', 'wings', 'props', 'studio'];
 export function falling(c: C) {
   if (c.id !== 'fall') return;
   // Nobody fights with somebody who is watching this, and nobody is left to run after.
-  for (const group of ['company', 'ushersWest', 'ushersEast', 'ushersNorth', 'ushersSouth']) if (c.alive(group)) c.act({ group, pose: 'flee' });
+  for (const group of ['company', 'herald/company', 'extras', 'ushersWest', 'ushersEast', 'ushersNorth', 'ushersSouth', ...STAFF]) if (c.alive(group)) c.act({ group, pose: 'flee' });
   // He has lost, and he stays on his knees whoever still shoots at him. A shot would make a fighting man of him again.
   const g = host(c), him = bossIndex(g, 'herald');
   if (him >= 0 && !g.s.army.view.pose[him]) pose(g, him, 'sit');

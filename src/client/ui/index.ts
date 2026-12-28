@@ -1,3 +1,4 @@
+import { pad } from './pads.ts';
 import './style.css';
 import { wearingPack } from '../../shared/pockets.ts';
 import { pockets } from './pockets.ts';
@@ -27,7 +28,7 @@ export function create(): ClientModule {
   const cross = el('div', 'cross', el('i'), el('i'), el('i'), el('i')), ticks = [...cross.children] as HTMLElement[];
   const clip = document.createTextNode(''), spare = el('small'), ammo = el('div', 'ammo', clip, spare);
   const hurt = el('div', 'hurt'), goal = el('div', 'goal'), mark = el('div', 'mark'), line = el('div', 'line');
-  const act = document.createTextNode(''), key = el('div', 'key', el('kbd', '', 'E'), act), toss = el('div', 'key toss', el('kbd', '', 'G'), 'Throw');
+  const act = document.createTextNode(''), useKey = el('kbd', '', 'E'), tossKey = el('kbd', '', 'G'), key = el('div', 'key', useKey, act), toss = el('div', 'key toss', tossKey, 'Throw');
   const pack = pockets(), bagKey = el('kbd', '', 'B'), bagHint = el('span', 'bagHint', bagKey, ' Bag');
   toss.append(bagHint);
   const root = el('div', 'hud', hurt, cross, ammo, mark, goal, line, key, toss, pack.root);
@@ -42,7 +43,7 @@ export function create(): ClientModule {
   // Quiet Hours gives the player a neighbour instead of a compass.
   // Each local player may lose sight of them independently of the crew.
   let progressTick = -1, best = Infinity, x = 0, z = 0, lastTask = '';
-  let returnedUntil = 0, goalUntil = 0, lineUntil = 0, shownGoal = '', shownAmmo = '', gap = 0, damage = 0, armedUntil = 0, checked = 0, held: unknown, tossUntil = 0, said = '', saidAt = 0, heard = 0;
+  let goalUntil = 0, lineUntil = 0, shownGoal = '', shownAmmo = '', gap = 0, damage = 0, armedUntil = 0, checked = 0, held: unknown, tossUntil = 0, said = '', saidAt = 0, heard = 0;
 
   /** Screen position in pixels, or null behind the camera. */
   const project = (ctx: ClientContext, x: number, y: number, z: number): [number, number] | null => {
@@ -69,12 +70,10 @@ export function create(): ClientModule {
     events(events, ctx) {
       for (const e of events) {
         if (e.type === 'mission' && e.phase === 'complete') ended = true;
-        else if (e.type === 'mission' && e.phase === 'restore' && (e.id === '11-last-mile' || e.id === '15-open-gym')) {
-          if (!ctx.local || ctx.film?.active) continue;
-          // A checkpoint puts the same player back in a different place. Keep
-          // their name beside the restored goal through the first second.
-          returnedUntil = performance.now() + 1800;
-          damage = 0;
+        else if (e.type === 'mission' && e.phase === 'restore') {
+          // Back at a checkpoint: what he has to do is said once more, and nothing of the blows that felled him is left.
+          if (shownGoal) goalUntil = performance.now() + 4000;
+          damage = 0; lineUntil = 0;
           for (const blow of blows) blow.left = 0;
         }
         else if (e.type === 'line') { line.textContent = e.id; line.classList.add('on'); lineUntil = performance.now() + 1500 + e.id.length * 55; }
@@ -146,7 +145,6 @@ export function create(): ClientModule {
         ? 'Nod or shake your head' : goalText;
       if (id + words !== shownGoal) { shownGoal = id + words; goalUntil = words ? now + 4000 : 0; }
       // Steps of the older missions have no goal of their own. They show only to someone who asks.
-      const returning = now < returnedUntil;
       const target = objective?.target, away = target ? Math.hypot(target[0] - me.position[0], target[1] - me.position[1], target[2] - me.position[2]) : 0;
       const guided = ctx.level?.mission.id === '01-quiet-hours';
       let lost = false;
@@ -162,11 +160,11 @@ export function create(): ClientModule {
         lost = snapshot.tick - progressTick >= 450 && !!objective && id !== 'overpass' && (id !== 'home' || inside(ctx.level!.mission.areas.flat, ...me.position));
       }
       const back = guided && id === 'armed' && !snapshot.props?.some(q => q.id === 'leads' && q.active);
-      goal.textContent = guided ? (back ? 'Take the street doors to the truck out front' : words || 'Leave the apartment') :
-        returning ? [names[me.character], words].filter(Boolean).join(' · ') : words || (asking && !objective?.act ? id : '');
-      goal.classList.toggle('on', guided ? lost : returning || asking || now < goalUntil);
+      goal.textContent = guided ? (back ? 'Take the street doors to the truck out front' : words || (lost ? 'Leave the apartment' : '')) :
+        words || ((asking || pad.asks) && !objective?.act ? id : '');
+      goal.classList.toggle('on', guided ? lost || asking || pad.asks : asking || pad.asks || now < goalUntil);
       const above = target ? target[1] - me.position[1] : 0, flat = target ? Math.hypot(target[0] - me.position[0], target[2] - me.position[2]) : 0;
-      place(mark, !guided && target && away > 5 && (asking || now < goalUntil) ? edge(ctx, target[0], target[1] + 1.6, target[2]) : null);
+      place(mark, !guided && target && away > 5 && (asking || pad.asks || now < goalUntil) ? edge(ctx, target[0], target[1] + 1.6, target[2]) : null);
       mark.dataset.way = flat < 14 && above > 2.6 ? 'up' : flat < 14 && above < -2.6 ? 'down' : '';
       if (now > lineUntil) line.classList.remove('on');
 
@@ -178,6 +176,9 @@ export function create(): ClientModule {
       if (use) act.data = use === 'drive' && me.vehicle !== null ? 'Get out' : WORDS[use];
       // Said once, for a moment. It comes back after the key has meant something else or nothing for a while. Somebody who needs help keeps it on.
       if (use === 'take' && snapshot.players.some(p => p.pack?.offering === me.id)) act.data = 'Take from friend';
+      // The button that is in his hands. The same names as in the bag (pockets.ts).
+      const [y, lb] = ctx.usingPad ? ['Y', 'LB'] : ['E', 'G'];
+      if (useKey.textContent !== y) { useKey.textContent = y; tossKey.textContent = lb; }
       const sense = use && (use === 'drive' && me.vehicle !== null ? 'out' : use);
       if (sense && (sense !== said || now - heard > 4000)) { said = sense; saidAt = now; }
       if (sense) heard = now;

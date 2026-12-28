@@ -17,7 +17,7 @@ import { rage, isGun } from './specialists.ts';
 import { exit } from './vehicles.ts';
 import { knock, pushed, spare } from './pressure.ts';
 import { blasted } from './nerve.ts';
-import { contactPlayer, limb, maim, struck, type Limb } from './body.ts';
+import { contactPlayer, DEAD, letGo, limb, maim, struck, type Limb } from './body.ts';
 import { MAIL, strength, wears } from './armour.ts';
 import { leads } from './answers.ts';
 import { kickAway } from './kick.ts';
@@ -124,6 +124,7 @@ export function wound(g: Game, i: number, amount: number, impulse: Vec3, cause: 
   a.special[i] = 0;
   if ((kind === U.pavise || kind === U.porter) && (cause === 'blast' || cause === 'vehicle')) {
     if (v.shield[i]) counter(s, 'shieldBlasted');
+    letGo(g, i, true, impulse);
     v.shield[i] = 0;
     v.flags[i] &= ~1;
     a.disabled[i] = 1;
@@ -138,6 +139,8 @@ export function wound(g: Game, i: number, amount: number, impulse: Vec3, cause: 
   }
   a.hp[i] -= amount;
   if (a.hp[i] > 0) {
+    // Whoever plays dead bears it and lies still. A stagger had him on his feet within a quarter of a second, and down again.
+    if (cause === 'bullet' && a.maimed[i] & DEAD) return;
     if (cause !== 'fire' && !v.engine[i] && !(kind === U.porter && v.shield[i])) {
       a.vx[i] += impulse[0];
       a.vz[i] += impulse[2];
@@ -182,7 +185,9 @@ export function wound(g: Game, i: number, amount: number, impulse: Vec3, cause: 
 }
 
 /** The share of a bullet that still hurts through armour that stopped it. */
-const BLUNT = 0.3;
+const BLUNT = 0.3,
+  /** So much of what his door stops tears it out of his hands. */
+  DOOR = 210;
 function armor(g: Game, i: number, part: Part, point: Vec3, d: Vec3, side: number, pen: number, damage: number) {
   const v = g.s.army.view,
     u = v.unit[i],
@@ -207,8 +212,22 @@ function armor(g: Game, i: number, part: Part, point: Vec3, d: Vec3, side: numbe
         energy: damage,
         seed: g.random(),
       });
+      // Every hit goes into his arm. A handful of them, and the door slips out of his hands and falls before his feet. A pavise stands by itself.
+      if (u === U.porter) {
+        const key = `door/${v.id[i]}`,
+          sum = (g.s.counters[key] ?? 0) + damage;
+        if (sum < DOOR) g.s.counters[key] = sum;
+        else {
+          delete g.s.counters[key];
+          letGo(g, i, true, [d[0] * 1.2, 0, d[2] * 1.2], point);
+          g.s.army.wind[i] = 0;
+          g.s.army.stun[i] = Math.max(g.s.army.stun[i], 8);
+        }
+      }
       return -1;
     }
+    // The last board goes: what is left of it falls from his arm.
+    if (v.shield[i] === quadrant && !v.engine[i] && !heavy) letGo(g, i, true, [d[0] * 1.2, 0, d[2] * 1.2], point);
     v.shield[i] &= ~quadrant;
     if (!v.shield[i]) v.flags[i] &= ~1;
     g.events.push({
@@ -364,6 +383,7 @@ export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1)
     }
     let tank = -1;
     for (let j = 0; j < g.s.tanks.length; j++) {
+      if (g.s.tanks[j].shut) continue;
       const t = raySphere(o, d, g.s.tanks[j].position, 0.36);
       if (t >= start && t < nearest) {
         tank = j;
@@ -525,6 +545,7 @@ export function melee(g: Game, p: PlayerState, kick: boolean, weapon?: WeaponId)
   if (kick) {
     if (v.shield[best]) counter(g.s, 'shieldKicked');
     if (v.unit[best] === U.pavise) g.s.army.disabled[best] = 1;
+    else if (!v.engine[best]) letGo(g, best, true, [dx * 1.6, 0, dz * 1.6]);
     v.shield[best] = 0;
     v.flags[best] &= ~1;
   }

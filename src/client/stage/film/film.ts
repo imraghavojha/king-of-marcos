@@ -53,7 +53,7 @@ export interface Scene {
   /** This ending starts while the mission is live. An early skip must still show the action until it finishes. */
   resumeOnSkip?: boolean;
   /** Cut on the same frame that the simulation changes the set, even if the picture clock ran ahead. */
-  cutOn?: { signal: string; at: number };
+  cutOn?: { signal: string; at: number; follow?: boolean };
   /** Name of the mission, small, for three seconds after the player has control. */
   name?: string;
   /** Large, over the picture. */
@@ -97,7 +97,7 @@ const STYLE = `
 .film { position: absolute; inset: 0; pointer-events: none; }
 .film .dark { position: absolute; inset: 0; background: #000; opacity: 0; }
 .film .veil { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 42%, #fffdf6 0%, #f3ede0 45%, #cfc9bd 100%); mix-blend-mode: screen; opacity: 0; }
-.film .say { position: absolute; bottom: 11%; left: 50%; transform: translateX(-50%); max-width: 32em; text-align: center; font-size: 21px; text-shadow: 0 1px 3px rgb(0 0 0 / .85); opacity: 0; transition: opacity .15s; }
+.film .say { position: absolute; bottom: 13%; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(34em, 86vw); text-align: center; text-wrap: balance; font-size: 21px; text-shadow: 0 1px 3px rgb(0 0 0 / .75); opacity: 0; transition: opacity .2s; }
 .film .say.on { opacity: 1; }
 .film .skip { position: absolute; right: 36px; bottom: 30px; font-size: 16px; opacity: 0; transition: opacity .25s; text-shadow: 0 1px 3px rgb(0 0 0 / .85); }
 .film .skip.on { opacity: .9; }
@@ -113,7 +113,7 @@ export class Film implements FilmControl {
   private readonly root = new T.Group(); private readonly actor = new Actor();
   private shot = -1; private ended = true; private startTick = -1; private heard = 0; private said = 0;
   private keys = new Set<string>(); private held = 0; private hint = 0; private black = 0; private skipping = false; private health = 100;
-  private dom: { root: HTMLElement; dark: HTMLElement; veil: HTMLElement; say: HTMLElement; skip: HTMLElement; bar: HTMLElement; name: HTMLElement; title: HTMLElement } | null = null;
+  private dom: { root: HTMLElement; dark: HTMLElement; veil: HTMLElement; say: HTMLElement; skip: HTMLElement; hold: HTMLElement; bar: HTMLElement; name: HTMLElement; title: HTMLElement } | null = null;
   private usual: Grade | null = null; private place: Place = { origin: [0, 0, 0], yaw: 0 }; private named = 0;
   /** A look that is still going: what it was, and `mine` to notice when the mission has put another one in its place. */
   private after: { tint: Partial<Grade>; usual: Grade; mine: Grade; t: number; seconds: number } | null = null;
@@ -127,8 +127,8 @@ export class Film implements FilmControl {
     ctx.film = this; this.root.name = 'Film'; ctx.scene.add(this.root);
     const make = (tag: string, name: string, parent: HTMLElement) => { const e = document.createElement(tag); e.className = name; parent.append(e); return e; };
     const style = document.createElement('style'); style.textContent = STYLE; document.head.append(style);
-    const root = make('div', 'film', ctx.ui), veil = make('div', 'veil', root), dark = make('div', 'dark', root), say = make('div', 'say', root), skip = make('div', 'skip', root); skip.textContent = 'Hold Space'; const bar = make('i', '', skip), name = make('div', 'name', root), title = make('div', 'title', root);
-    this.dom = { root, dark, veil, say, skip, bar, name, title };
+    const root = make('div', 'film', ctx.ui), veil = make('div', 'veil', root), dark = make('div', 'dark', root), say = make('div', 'say', root), skip = make('div', 'skip', root), hold = make('span', '', skip), bar = make('i', '', skip), name = make('div', 'name', root), title = make('div', 'title', root);
+    this.dom = { root, dark, veil, say, skip, hold, bar, name, title };
     window.addEventListener('keydown', (e) => { if (this.holds) { this.keys.add(e.code); if (!e.repeat) this.hint = 2.5; } });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code)); window.addEventListener('blur', () => this.keys.clear());
   }
@@ -199,13 +199,15 @@ export class Film implements FilmControl {
     if (!waiting && scene.cutOn && ctx.snapshot?.told) {
       const { signal, at } = scene.cutOn;
       // Hold the last frame of the first shot if the simulation is behind. Never show a frame of the old set from the new camera.
-      if (ctx.snapshot?.told?.some((e) => e.id === signal)) this.t = Math.max(at, this.t);
-      else this.t = Math.min(this.t, at - 0.001);
+      const cue = ctx.snapshot.told.find((e) => e.id === signal);
+      if (!cue) this.t = Math.min(this.t, at - 0.001);
+      // A moving subject on the stage uses snapshot time, even if the host stalls.
+      else this.t = scene.cutOn.follow ? at + Math.max(0, ctx.snapshot.tick - cue.at) / 30 : Math.max(at, this.t);
     }
     if (this.holds) {
       const pad = navigator.getGamepads?.().find((p) => p?.mapping === 'standard'), pressed = SKIP.some((k) => this.keys.has(k)) || !!pad?.buttons[0]?.pressed;
       this.held = pressed ? this.held + dt : 0; if (pressed) this.hint = 1;
-      this.hint = Math.max(0, this.hint - dt); d.skip.classList.toggle('on', this.hint > 0); d.bar.style.transform = `scaleX(${Math.min(1, this.held / HOLD)})`;
+      this.hint = Math.max(0, this.hint - dt); d.hold.textContent = ctx.usingPad ? 'Hold A' : 'Hold Space'; d.skip.classList.toggle('on', this.hint > 0); d.bar.style.transform = `scaleX(${Math.min(1, this.held / HOLD)})`;
       if (this.held > HOLD || (scene.black === undefined && ctx.local && ctx.local.state.health < this.health)) this.yield();
       if (this.skipping) { this.black = 1; this.dark = scene.black !== undefined && !(scene.resumeOnSkip && ctx.snapshot?.objective); this.call(scene); d.dark.style.opacity = '1'; render.cut(); sound(null); this.stop(ctx); return; }
     } else { d.skip.classList.remove('on'); ctx.ui.classList.remove('filming'); this.call(scene); }

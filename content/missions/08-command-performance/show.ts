@@ -6,14 +6,14 @@ import { poses } from '../../../src/sim/roles.ts';
 import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { across, call, land, onIt, spin, SPIN, stagePoint, STAGE, swing, SWING, X, Z } from './machines.ts';
-import { above, bolts, caught, fight, fighting, leaves, PAUSE, rigs } from './fight.ts';
+import { above, bolts, caught, fight, fighting, clears, leaves, PAUSE, rigs } from './fight.ts';
 import { dying, falling } from './big.ts';
 import { firstRows } from './house.ts';
 import { life } from './life.ts';
 import { call as lineUp } from './call.ts';
 import { drawn, lamp, real, reads, sceneOf, scenes } from './scenes.ts';
 import { restless, turns } from './turns.ts';
-import { dresses, gone, hands, loud, manners, off as goOff, part, played } from './wardrobe.ts';
+import { dresses, gone, hands, loud, manners, off as goOff, part, played, shown } from './wardrobe.ts';
 import { areas, building, rooms, traps } from './places.ts';
 import { lines } from './lines.ts';
 import { overTrap } from './sets.ts';
@@ -249,6 +249,9 @@ function witnesses(c: C) {
 export const along = (c: C) => cast.map((id) => c.person(id)!).filter(Boolean);
 export const aboard = (c: C, i: number) => c.counters['aboard/' + i] !== undefined;
 export const everybody = (c: C) => cast.every((_, i) => aboard(c, i));
+/** Long enough for the last of them to get round the bus, in and down the aisle. */
+export const BOARDING = 5;
+export const seated = (c: C) => cast.every((_, i) => aboard(c, i) && since(c, 'aboard/' + i) > BOARDING);
 export const bus = (c: C) => [c.vehicle('second'), c.vehicle('bus')].find((v) => v && v.health > 0);
 const door = (c: C): Vec3 => { const b = bus(c); return b ? [b.position[0], b.position[1], b.position[2]] : (areas.busStop.center as Vec3); };
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -286,6 +289,8 @@ function escape(c: C) {
       c.act({ person: id, mode: 'wait' });
       const n = cast.filter((_, k) => aboard(c, k)).length;
       c.act({ signal: 'bus/aboard' + n });
+      // Which of the four it is: the picture takes him from here round the bus, in at the front door and to his seat.
+      c.act({ signal: 'bus/in/' + i });
       c.act([lines.count1, lines.count2, lines.count3, lines.count4][n - 1]);
       continue;
     }
@@ -395,12 +400,14 @@ export function evening(c: C) {
   disguise(c);
   life(c);
   gone(c);
+  shown(c);
   lineUp(c);
   bolts(c);
   above(c);
   scenes(c);
   dying(c);
   falling(c);
+  clears(c);
   leaves(c);
   // Alone nobody takes the second one off him. With friends these two acts are as they were.
   const alone = c.players.length < 2 && ((c.id === 'swords' && real(c)) || c.id === 'bridge');

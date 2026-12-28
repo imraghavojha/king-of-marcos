@@ -6,7 +6,7 @@ import { pose } from '../../../src/sim/roles.ts';
 import { topple } from '../../../src/sim/kick.ts';
 import type { Big, MissionContext, Spot } from '../../../src/sim/mission.ts';
 import { RUNGS, F, RAIL, SPAN, T } from './board.ts';
-import { building, court, inHall, LINE, mess, row, seat, WALK } from './places.ts';
+import { building, court, inHall, LINE, mess, row, seat, WALK, WIDE } from './places.ts';
 import { eachSoldier, host, mark, since } from './host.ts';
 import { lines } from './lines.ts';
 import { LATE } from './army.ts';
@@ -148,10 +148,20 @@ export function fall(c: C) {
     if (mark(c, 'shut/' + side)) c.act({ piece: door, do: 'start' });
     if (t > tips && mark(c, 'gone/' + side)) c.act({ piece: way, do: 'start' });
   }
+  // At 1.4 s the span pitches a second time. The centre plate throws
+  // whoever still has their feet on it through the opening in the rail.
+  const down = c.piece('span');
+  if (down > 1.46 && down < 1.8 && mark(c, 'span/jolt')) {
+    const plate = poseOf(c, 'span');
+    for (const p of all) {
+      const [across, height, along] = toLocal(plate, p.position);
+      if (!p.stunt && !p.floored && Math.abs(across) < 2.65 && Math.abs(height) < 0.16 && along < 0 && along > -2 * WIDE)
+        c.act({ throw: way(-across * 1.1, -5.8), player: p.id, stands: true, now: true });
+    }
+  }
   // The rail holds until it hangs steep. Sooner, and whoever runs away from it all runs over the rim and falls onto the court.
   if (t > T.tears + 0.34 && mark(c, 'torn/goes')) for (const piece of ['torn', 'stub']) c.act({ piece, do: 'start' });
   // The bridge has come down, and is a heap of plates and bars that lies in nobody's way. So does the rail.
-  const down = c.piece('span');
   if (down > 4.3 && down < SPAN.lands + 0.1 && c.tick % 2 === 0) { const [, Y, Z] = inHall(poseOf(c, 'span').p); if (Y < 3.4) crush(c, (p) => Math.abs(p[0] - 0.5) < 8 && Math.abs(p[2] - Z) < 1.1 && p[1] < 1.4, [0, 1, 4]); }
   if (down > SPAN.lands && mark(c, 'span/down')) for (const piece of ['shutWest', 'shutEast', 'span']) c.act({ piece, do: 'remove' });
   if (c.piece('torn') > 1.75 && mark(c, 'torn/down')) c.act({ piece: 'torn', do: 'remove' });

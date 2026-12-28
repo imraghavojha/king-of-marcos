@@ -79,6 +79,7 @@ for (let k = from - 1; k < to; k++) {
     await e.run(0.5);
     if (e.game !== game) { bad('another game began by itself'); break; }
     if (out && turn % 40 === 0) writeFileSync(out + '.now', `${mission} ${Math.round(age())} s, act ${act}, downs ${downs}, restores ${restores}, blocked ${blocked.length}, wrong ${wrong.length}: ${[...blocked, ...wrong].slice(-3).join(' | ').slice(0, 600)}\n`);
+    if (args.includes('--memory') && turn % 40 === 0) { (globalThis as { gc?(): void }).gc?.(); const m = process.memoryUsage(), mb = (n: number) => Math.round(n / 1048576); console.log(`  ${Math.round(age())} s: ${mb(m.rss)} MB, heap ${mb(m.heapUsed)} of ${mb(m.heapTotal)}, buffers ${mb(m.arrayBuffers)}, enemies ${game.s.army.view.count}`); }
     const s = game.s, now = actOf({ objective: s.objective } as never), big = bigStep(game);
     if (now !== act) { if (act) { acts.push(`${act} ${Math.round(inAct())}`); trace.forEach((x) => { if (inAct() > 300) blocked.push(`trace ${x}`); }); trace = []; traced = 200; if (inAct() > 300) blocked.push(`LONG: act ${act} took ${Math.round(inAct())} s`); } act = now; actFrom = nearer = e.time.now; least = Infinity; pushed = false; }
     if (big && big !== bigSeen) { bigSeen = big; nearer = e.time.now; }

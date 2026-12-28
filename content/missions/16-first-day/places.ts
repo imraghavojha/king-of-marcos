@@ -94,7 +94,7 @@ export const areas = {
   /** Beside him on the boards. */
   bench: spot([-8.8, 23.36, -10.1], 1.6),
   ladder: spot([10.5, 0.02, -12.75], 2),
-  crack: spot([8.8, 23.44, -12.5], 3),
+  crack: spot([8.8, 23.44, -13.6], 3),
 
   // Class
   corridor: spot(room(17, 0, 5.45), 3),
@@ -122,12 +122,18 @@ export const corridorStarts: Vec3[] = [room(18.6, 0.2, 5.45), room(19.6, -0.6, 5
 
 /** His last round through the hall, past his wounded, to the foot of the ladder. At `STOPS`, in metres, he lays something down. */
 export const ROUND: Vec3[] = [[-19, 0.02, -8.9], [-14, 0.02, -9.4], [-9, 0.02, -10.4], [-1.2, 0.02, -11.4], [7, 0.02, -11.9], [9.6, 0.02, -12.2]];
+/** The two bearers walk abreast of the post and outside the hatch, on the north boards.
+ * The spare horse follows them. Only then does the king turn to join their path. */
+export const CROSSING: Vec3[] = [[-11.4, 23.22, -11.65], [areas.crack.center[0], 23.22, areas.crack.center[2]]];
+/** The bench is on the south lip of the boards, clear of the stretcher. */
+export const ROOF_SEAT = { origin: [-8.9375, 23.21875, -9.375] as Vec3, yaw: -0.25 };
 export const STOPS = [5.5, 14, 23];
 export const LAYS: Vec3[] = [[-13.6, 0.02, -10.1], [-5.2, 0.02, -11.6], [3.9, 0.02, -12.3]];
 export const ladders = [
-  { id: 'hatch', foot: areas.walk.center, height: 6.7 },
-  // The household climbed up the front of the hall on this one. It goes straight to the ridge.
-  { id: 'household', foot: [10.5, 0.02, -12.75] as Vec3, height: 24.65 },
+  { id: 'hatch', foot: areas.walk.center, height: 6.7, face: 1.7016 },
+  // Finish just below the walking surface. A rung above the boards
+  // catches the player's feet again on every step away from the ladder.
+  { id: 'household', foot: [10.5, 0.02, -12.75] as Vec3, height: 23.18, face: 1.7016 },
 ];
 
 const plank = (center: Vec3, half: Vec3, yaw: number, kind: Panel['kind'], health: number): Panel => ({
@@ -140,13 +146,58 @@ export const bays: { at: Vec3; long: number; yaw: number }[] = [
   ...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => ({ at: [-144.6, -8.9, -2.4 + k * 3.08] as Vec3, long: 1.55, yaw: Math.PI / 2 })),
 ];
 export const THEIRS = 160003, RIDGE = 160001, WELL = 160004;
+// In the repair walk's own frame, the outer runs go past both ladder
+// heads. There is room to land facing either way inside the handrails.
+export const BOARDS = [
+  [-7.7, 0, 7], [7.35, 0, 6.65], [16.05, 0, 0.65],
+  [1, -1.87, 15.7], [1, 1.87, 15.7],
+] as const;
+export const RAILS = [
+  [1, -2.75, 15.7, 0], [1, 2.75, 15.7, 0],
+  [-14.65, 0, 2.8, Math.PI / 2], [16.65, 0, 2.8, Math.PI / 2],
+] as const;
+export function onRidge(u: number, v: number, h = 23.22): Vec3 {
+  const [x, , z] = areas.walk.center, cs = Math.cos(0.133), sn = Math.sin(0.133);
+  return [x + cs * u + sn * v, h, z - sn * u + cs * v];
+}
+// The tower ladder passes through two whole floor bays. Re-deck the
+// margins and fence the well so a runner arriving from the east stair
+// cannot fall to the ward. Coordinates relative to the ladder, in the
+// building's frame. The attic bay ends just short of the east rail.
+export const SHAFT_YAW = 0.133, SHAFT_RAIL = 1.02;
+export const LANDINGS = [
+  { height: 4.97, west: -2.04, east: 1.22, north: -1.19, south: 1.65 },
+  { height: 10.72, west: -2.62, east: 0.65, north: -1.38, south: 1.84 },
+].map(({ height, west, east, north, south }) => {
+  const [x, , z] = areas.ladder.center, origin: Vec3 = [x, height, z];
+  const boards: [number, number, number, number][] = [];
+  const strip = (x0: number, x1: number, z0: number, z1: number) => {
+    if (x1 > x0) boards.push([(x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0]);
+  };
+  strip(west, -0.77, north, south);
+  strip(0.77, east, north, south);
+  strip(-0.77, Math.min(east, 0.77), north, -0.77);
+  strip(-0.77, Math.min(east, 0.77), 0.77, south);
+  return { origin, boards };
+});
+const landingPanels = LANDINGS.flatMap(({ origin: [x, y, z], boards }) => {
+  const cs = Math.cos(SHAFT_YAW), sn = Math.sin(SHAFT_YAW);
+  const at = (u: number, h: number, v: number): Vec3 => [x + u * cs + v * sn, y + h, z - u * sn + v * cs];
+  const panels = boards.map(([u, v, w, d]) => plank(at(u, -0.06, v), [w / 2, 0.06, d / 2], SHAFT_YAW, 'floor', 3200));
+  for (const side of [-SHAFT_RAIL, SHAFT_RAIL]) {
+    panels.push(plank(at(side, 0.55, 0), [0.045, 0.55, SHAFT_RAIL], SHAFT_YAW, 'parapet', 3200));
+    panels.push(plank(at(0, 0.55, side), [SHAFT_RAIL, 0.55, 0.045], SHAFT_YAW, 'parapet', 3200));
+  }
+  return panels;
+});
 export const structures: CompiledBuilding[] = [
   {
-    id: RIDGE, name: 'Ridge staging', hero: false, enterable: false, min: [-20, 23, -14], max: [12, 23.4, -7],
-    // Boards on the rafters, along the ridge. The hatch takes eight metres by five out of the roof, and the way to the rope leads across it:
-    // so two more lie beside them there, a step lower, and only the ladder of the hatch keeps a gap, one that a man walks over.
-    panels: [[-7, 0, 0, 6.3, 0.94], [7, 0, 0, 6.3, 0.94], [0.9, -1.74, 0.3, 4.9, 0.8], [0.9, 1.74, 0.3, 4.9, 0.8]].map(([along, beside, lower, long, wide]) =>
-      plank([areas.walk.center[0] + along * Math.cos(0.133) + beside * Math.sin(0.133), 23.145 - lower, areas.walk.center[2] - along * Math.sin(0.133) + beside * Math.cos(0.133)], [long, 0.075, wide], 0.133, 'floor', 3200)),
+    id: RIDGE, name: 'Ridge staging', hero: false, enterable: false, min: [-20, 4.8, -16], max: [14, 24.4, -5],
+    panels: [
+      ...landingPanels,
+      ...BOARDS.map(([u, v, length]) => plank(onRidge(u, v, 23.145), [length, 0.075, 0.94], 0.133, 'floor', 3200)),
+      ...RAILS.map(([u, v, length, turn]) => plank(onRidge(u, v, 23.77), [length, 0.55, 0.05], 0.133 + turn, 'parapet', 3200)),
+    ],
   },
   {
     // Between Math and Derrick a passage leads under Alkek's broad steps and ends there. Whoever crawled in did not get out.
@@ -164,14 +215,15 @@ export const structures: CompiledBuilding[] = [
  * have to be free: the first one goes through the gap in the stakes, the second one round the brick porch, and it stops before the house and not in it.
  */
 export const towerWays: Vec3[][] = [
-  // Square through the gap: it is as wide as the tower, and the stakes stand a little askew.
-  // Behind the gap it keeps south: a tree stands 3 m from the straight line there, and now it is solid.
-  // At z 24.15 a corner of it went 15 cm into that trunk when it turned late after a stop. Further north the barrier at (-276.2, 27.2) is in its way.
-  [[-251.3, -10, 25.9], [-264.7, -9.8, 25.6], [-269.2, -9.7, 23], [-278, -9.5, 24.5], [-282.6, -9.35, 26.4], [-291, -9, 27.3], [-309, -7.9, 27.5]],
-  [[-253.2, -10, 32.6], [-271.5, -9.8, 32.5], [-279.5, -9.3, 34.2], [-291, -8.7, 41], [-302, -8, 43.1], [-311, -7.5, 44.3]],
+  // Line up before the leading corner reaches the stakes. The gap is 4.50 m across
+  // for a 4.40 m base. Stay square to it until the rear wheels are past the posts.
+  [[-251.36, -10, 25.9], [-265.25, -9.8, 25.8], [-270.2, -9.7, 23.114], [-279.95, -9.5, 24.397], [-283.55, -9.35, 26.42], [-291, -9, 27.3], [-309, -7.9, 27.5]],
+  [[-253.2, -10, 32.6], [-271.75, -9.8, 32.36], [-279.6, -9.3, 33.92], [-291, -8.7, 41], [-302, -8, 43.1], [-311, -7.5, 44.3]],
 ];
 /** Metres from where the clock of each starts to its last place: when they arrive does not hang on the bends. */
 export const towerLong = [59, 66.3];
+/** Metres and radians a second, shared by the engine and its solid base. */
+export const towerSpeed = 1.35, towerTurn = 0.24;
 /**
  * Four ladders, two at Derrick's upper windows and two over the palisade beside the gate. `run` is the way through the dark,
  * `top` the edge, `land` where he stands behind it, `hand` what one pushes against. After them the bridges of the two towers.
@@ -188,12 +240,15 @@ export const DARK: Vec3[] = [[-281, -9.6, 12], [-289, -9, 20]];
 /** Behind the corner of the house in the south: nobody sees it from the wall, nor from the field before it. There the crews with the ladders begin. */
 export const BEHIND: Vec3[] = [[-285, -5.5, -16], [-285.5, -7.7, -4], [-284.5, -8.8, 3]];
 /** Behind the first tower, south of the second one, and between that and the foot of the wall. */
-const ROUND_IT: Vec3[] = [...BEHIND, DARK[1], [-298.8, -8.3, 29.5], [-299.6, -8.2, 37.6], [-304, -7.9, 39.7], [-312.5, -7.5, 39.8], [-314.6, -7.4, 42.4], [-314.7, -7.3, 46.3]];
+// The rail ends at x -298.2. Pass its end before turning north. At
+// the far ladders the files pass between two brick returns at z 46 and 47.
+const PAST_RAIL: Vec3[] = [...BEHIND, DARK[1], [-299.4, -8.2, 25.6]];
+const ROUND_IT: Vec3[] = [...PAST_RAIL, [-301, -8, 36.55], [-304.25, -7.9, 39.68], [-311.6, -7.5, 39.8], [-314.6, -7.4, 42.4], [-314.7, -7.3, 46.3]];
 export const CLIMBS: Climb[] = [
   { run: [...BEHIND, [-298, -8.3, 13.6], [-310.5, -7.8, 16.5], [-316.7, -7.6, 20.9]], top: [-319.1, -2.25, 20.6], land: [-320.5, -3.6, 20.4], hand: [-319.7, -2.4, 20.5], through: [[-320.5, -3.6, 26.5], [-321.9, -3.6, 27.8], [-323.4, -3.6, 29.6], [-322.7, -3.6, 33.7], [-322.1, -3.6, 36.6], ...YARD] },
-  { run: [...BEHIND, DARK[1], [-298.5, -8.2, 28.5], [-303, -8.05, 30.2], [-310, -7.75, 30.25], [-315.6, -7.5, 29.7]], top: [-317.9, -2.25, 29.4], land: [-319.5, -3.6, 29.2], hand: [-318.6, -2.4, 29.3], through: ROOMS },
-  { run: [...ROUND_IT, [-315.3, -7.3, 47.8]], top: [-317.2, -3, 47.8], land: [-318.4, -4.3, 48], hand: [-317.8, -4.3, 47.8], through: DOWN },
-  { run: [...ROUND_IT, [-315.3, -7.1, 50.8]], top: [-316.9, -3, 50.9], land: [-318.2, -4.3, 50.9], hand: [-317.5, -4.3, 50.9], through: DOWN },
+  { run: [...PAST_RAIL, [-303, -8.05, 30.2], [-310, -7.75, 30.25], [-315.6, -7.5, 29.7]], top: [-317.9, -2.25, 29.4], land: [-319.5, -3.6, 29.2], hand: [-318.6, -2.4, 29.3], through: ROOMS },
+  { run: [...ROUND_IT, [-315.38, -7.3, 46.95], [-315.3, -7.3, 47.8]], top: [-317.2, -3, 47.8], land: [-318.4, -4.3, 48], hand: [-317.8, -4.3, 47.8], through: DOWN },
+  { run: [...ROUND_IT, [-315.6, -7.3, 46.95], [-315.23, -7.25, 48.6], [-315.3, -7.1, 50.8]], top: [-316.9, -3, 50.9], land: [-318.2, -4.3, 50.9], hand: [-317.5, -4.3, 50.9], through: DOWN },
   // Back of the deck and hinge. The model's planked floor is 6.5 m
   // above the wheels, and its hinge 2.22 m ahead of their centre.
   { run: [[-307.5, -1.313, 27.5], [-311.22, -1.313, 27.525]], top: [-318.64, -2.32, 27.26], land: [-319.46, -3.6, 28.12], hand: [-318.8, -2.4, 27.2], bridge: true, through: ROOMS },

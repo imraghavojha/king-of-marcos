@@ -185,7 +185,13 @@ test('blackout, toppling, active shot points, repeated signals and moving props'
   s.ladders![0] = 2;
   s.lightsOut = 15;
   const f = read(t, m, s);
-  assert.equal(f.notes.find((n) => n.key === 'ladder0')?.pitch, -1.56);
+  // The upright ladder stands between the climber and the wall. Positive
+  // local pitch tips the top back over his foot, away from the wall.
+  const ladder = f.notes.find((n) => n.key === 'ladder0')!;
+  assert.equal(ladder.pitch, 1.5);
+  const foot = m.ladders![0].foot;
+  const towardFoot = (foot[0] - ladder.position[0]) * Math.sin(ladder.yaw) + (foot[2] - ladder.position[2]) * Math.cos(ladder.yaw);
+  assert.ok(towardFoot > 0 && Math.sin(ladder.pitch!) * m.ladders![0].height > towardFoot);
   assert.ok(!f.notes.some((n) => n.model === 'light'));
   // The chain of the cold room hangs where the prop is, wherever that has got to.
   const hall = by('03-dine-in'), pushed = snapshot(hall, 'supper'), pull = pushed.props!.find((p) => p.id === 'pullChain')!;

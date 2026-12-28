@@ -61,7 +61,7 @@ const files: Encounter[] = [
 ];
 
 /** One after the other, in any order. Each one is a small end of its own, and a place to come back to. */
-const three = (['Three from the list', 'Two more', 'One more']).map((goal, n): Act => ({
+const three = (['Check bars for three', 'Check bars for two', 'Check bars for one']).map((goal, n): Act => ({
   id: ['list', 'two', 'one'][n],
   goal,
   region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
@@ -159,7 +159,7 @@ export default {
   acts: [
     {
       id: 'market',
-      goal: 'Hear what they say',
+      goal: 'Eavesdrop behind those two',
       quiet: true,
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
       // From one pair of people who are talking to the next.
@@ -199,7 +199,7 @@ export default {
     },
     {
       id: 'place',
-      goal: 'Choose your place',
+      goal: 'Find view of judge',
       quiet: true,
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
       // Up there somebody has pulled the parapet down. It is one of three, and the best.
@@ -237,7 +237,7 @@ export default {
     },
     {
       id: 'houses',
-      goal: 'The lit window',
+      goal: 'Reach the lit window',
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
       enter: 'done',
       // Before anything has happened it is where this ends: whoever is set down in the next act begins there.
@@ -279,7 +279,7 @@ export default {
     },
     {
       id: 'drag',
-      goal: 'Drag the generator out',
+      goal: 'Drag generator to cable',
       quiet: true,
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
       enter: 'done',
@@ -296,7 +296,7 @@ export default {
     },
     {
       id: 'power',
-      goal: 'Start the generator',
+      goal: 'Pull the generator cord',
       quiet: true,
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
       enter: 'done',
@@ -311,7 +311,7 @@ export default {
     },
     {
       id: 'star',
-      goal: 'Follow the star',
+      goal: 'Follow star to roof',
       // The hall is part of it: whoever walks in from the street sees the other end of the same thing. See moment.ts.
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east', 'court', 'over'],
       enter: 'done',
@@ -335,7 +335,7 @@ export default {
     },
     {
       id: 'court',
-      goal: 'Get them out',
+      goal: 'Free whoever is knocking',
       quiet: true,
       // The hall is quiet, and empty but for him, for whoever looks in earlier. Nothing ends here before the star has come down.
       enter: 'done',

@@ -329,6 +329,7 @@ function overRim(c: C, i: number, up: boolean) {
   const v = host(c).s.army.view;
   stay(c, i, 'climb', 1 / 38);
   turn(c, i, copier);
+  // placed: the copier climbs the rim on the same 38 steps up and down, with his feet on the sill.
   [v.x[i], v.y[i], v.z[i]] = spot(4, foot[0] + (glass[0] - foot[0]) * across,
     foot[1] + (glass[1] - foot[1]) * across, top * lift * lift * (3 - 2 * lift));
   return true;

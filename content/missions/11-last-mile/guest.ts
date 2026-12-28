@@ -48,13 +48,22 @@ const seat = (c: C, car: Car) => {
   c.counters['her/car'] = car.id;
 };
 /** Beside the street and not in somebody's hallway, wherever the car ended. */
-const kerb = (c: C, at: Vec3): Vec3 => {
+const kerb = (c: C, at: Vec3, dismount = false): Vec3 => {
   const g = host(c), { t, at: n, off } = here(c, at);
   // Not into a wreck or a wall either: there she stood for ever. On her feet, with room to take a step.
   const free = ([x, y, z]: Vec3) => {
     const h = g.world.groundHeight(x, z, y + 1.5);
     return Math.abs(h - y) < 2 && !g.world.blocked(x, h, z, 0.45, 1.7) && !g.s.vehicles.some((v) => Math.hypot(v.position[0] - x, v.position[2] - z) < 6 && withinVehicle(v, x, z, 0.5));
   };
+  // The kerb may be a long walk away. When both doors are blocked
+  // look for a foothold beside the wreck first, even off the road.
+  if (dismount) {
+    for (const r of [0.45, 0.9, 1.35, 1.8, 2.25, 2.7, 3.15]) for (let i = 0; i < 16; i++) {
+      const x = at[0] + r * Math.sin(i * Math.PI / 8), z = at[2] + r * Math.cos(i * Math.PI / 8);
+      const h = g.world.groundHeight(x, z, at[1] + 0.65);
+      if (Math.abs(h - at[1]) < 0.7 && free([x, h, z])) return [x, h, z];
+    }
+  }
   if ((off < 5 || off > 60) && free(at)) return at;
   if (off < 5 || off > 60) for (const r of [2, 3.2, 4.6, 6.5]) for (let k = 0; k < 8; k++) {
     const x = at[0] + r * Math.sin(k * 0.785), z = at[2] + r * Math.cos(k * 0.785), p: Vec3 = [x, g.world.groundHeight(x, z, at[1] + 1.5), z];
@@ -82,7 +91,7 @@ function clears(c: C, at: Vec3) {
 /** She is on her feet where she got down, and walks to the kerb from there. Only where there is no room for her feet she stands a step farther on. */
 const stand = (c: C, from: Vec3) => {
   const g = host(c), y = g.world.groundHeight(from[0], from[2], from[1] + 1), here = !g.world.blocked(from[0], y + 0.15, from[2], 0.3, 1.6) && Math.abs(y - from[1]) < 2 && !parked(c, from[0], from[2]), to = kerb(c, [from[0], y, from[2]]);
-  const at = here ? [from[0], y, from[2]] as Vec3 : to;
+  const at = here ? [from[0], y, from[2]] as Vec3 : kerb(c, [from[0], y, from[2]], true);
   c.counters.her = HER.road;
   c.counters['her/down'] = c.tick;
   [c.counters['her/x'], c.counters['her/y'], c.counters['her/z']] = at;
@@ -115,6 +124,20 @@ function getsIn(c: C, car: Car) {
   p.position = [u, y, w];
   return false;
 }
+// At the wagons she may arrive in a sedan and leave driving the pickup.
+// Keep the walking person until she can actually reach the new door.
+export function changeTrucks(c: C, pickup: Car) {
+  const old = carOf(c);
+  if (state(c) === HER.car && old && old.id !== pickup.id) {
+    stand(c, door(c, old, pickup.position));
+    return false;
+  }
+  const p = c.person(NAME);
+  if (!p || state(c) !== HER.road) return true;
+  clears(c, p.position);
+  return getsIn(c, pickup);
+}
+
 /** What she has to do so that an act can begin with her on board. */
 export function ready(c: C) {
   if (state(c) !== HER.trunk) return;
@@ -376,6 +399,7 @@ export function guest(c: C) {
   const { counters } = c, g = host(c), t = truck(c), s = state(c);
   show(c);
   goal(c);
+  if (c.id === 'bed' && counters['hers/crossing'] !== undefined) return;
   if (s === HER.car) talks(c);
   if (s === HER.trunk) {
     if (!t || counters.stolen === undefined) return;
@@ -397,7 +421,10 @@ export function guest(c: C) {
   if (s === HER.taken) return gallop(c);
   if (s === HER.car) {
     const car = carOf(c)!;
-    if (car.health > 0 && ours(c, car)) {
+    // A door that the crew couldn't reach earlier doesn't eject her
+    // from the wheel. She drives even while nobody else is aboard.
+    const driving = counters['hers/car'] === car.id && counters['hers/wheel'] !== undefined && counters['hers/yours'] === undefined;
+    if (car.health > 0 && (driving || ours(c, car))) {
       counters['her/left'] = c.tick;
       return;
     }

@@ -53,6 +53,21 @@ fn plant(hip: u32, goal: vec3f) {
   let along = (l1 * l1 + len * len - l2 * l2) / (2.0 * len); let knee = a + x * along + pole * sqrt(max(l1 * l1 - along * along, 0.0)); let foot = a + x * len;
   G[hip] = qmul(between(normalize(k - a), normalize(knee - a)), G[hip]); G[hip + 1u] = qmul(between(normalize(f - k), normalize(foot - knee)), G[hip + 1u]); P[hip + 1u] = knee; P[hip + 2u] = foot;
 }
+// A folded knee can be 28 cm below the authored floor. Roll it out on
+// its circle about the hip-to-ankle line, keeping both bone lengths.
+fn restKnee(i: u32) {
+  let h = P[i-1u]; let k = P[i]; let a = P[i+1u];
+  if (k.y >= 0.035 || distance(h,a) < 0.001) { return; }
+  let axis = normalize(a-h); let centre = h + axis*dot(k-h,axis);
+  let side = cross(axis,vec3f(0.,1.,0.)); let s = length(side);
+  if (s < 0.001) { return; }
+  let r = distance(k,centre); let y = clamp((0.035-centre.y)/s,-r,r);
+  let d = select(-1.,1.,dot(k-centre,side)>=0.)*sqrt(max(0.,r*r-y*y));
+  let next = centre + (side*d + cross(side,axis)*y)/s;
+  G[i-1u] = qmul(between(normalize(k-h),normalize(next-h)),G[i-1u]);
+  G[i] = qmul(between(normalize(a-k),normalize(a-next)),G[i]);
+  P[i] = next;
+}
 ${planted.functions}
 // The prop axes come from rig.py. The weapon is modelled along the first knuckle line.
 const shaftR = vec3f(-0.38009, 0.44920, -0.80855);
@@ -385,7 +400,17 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     if (planted <= 0.0) { giveWay(c + ${CLEAR}u, commands[c + 35u], keep, select(min(frame.dt, 0.05), 1.0, fresh)); }
   }
   // Into the world. Height scales everything, girth widens the trunk and limbs.
-  let face = turn(Y, yaw); let tall = size.x;
+  let drop = bitcast<f32>(commands[c+23u]);
+  var face = turn(Y, yaw); let tall = size.x;
+  if (skeleton == 0u && drop > 0.0) {
+    // Catch hands, toes and folded knees that already dip below the
+    // authored floor, then carry that floor, with the whole pose, uphill.
+    restKnee(21u); restKnee(25u);
+    for (var b = 0u; b < 28u; b++) { P[b].y = max(P[b].y, 0.035); }
+  }
+  if ((skeleton == 0u && drop > 0.0) || (skeleton != 0u && speed.y > 0.0)) {
+    face = qmul(between(Y,normalize(vec3f(-slope.x,1.,-slope.y))),face);
+  }
   for (var b = 0u; b < BONES; b++) { P[b] = place + qrot(face, P[b] * tall); G[b] = qmul(face, G[b]); }
   if (skeleton == 1u && commands[c + 35u] != 0u) { hooves(slot * 16u, place.y, tall, fresh, commands[c + 35u] == 2u, min(frame.dt, 0.05)); }
 
@@ -397,7 +422,6 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
       }
     }
   }
-  let drop = bitcast<f32>(commands[c+23u]);
   if(passive && (seat==1u||seat==2u||seat==5u||seat==6u||seat==8u||seat==10u)){
     // Put carried weapons at rest next to the seat. The audience keeps its hands free.
     P[30]=place+qrot(face,vec3f(.35,.09,.08));G[30]=qmul(face,between(shaftR,Z));
@@ -411,8 +435,17 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
       let air=4.*t*(1.-t);
       let spread=.44+bend.y*.61;
       let offset=vec3f(side*spread,select(.045,.074,b==31u),side*(.17+.58*bend.y));
-      P[b]=mix(P[b],place+qrot(face,offset),select(drop*drop,t,speed.x>0.)) + Y*air*toss*.75;
-      G[b]=qmix(G[b],qmul(face,select(between(shaftR,Z),between(normalize(vec3f(-.73,.68,.05)),Y),b==31u)),select(drop,t,speed.x>0.));
+      var targetP = qrot(face,offset);
+      var targetQ = qmul(face,select(between(shaftR,Z),between(normalize(vec3f(-.73,.68,.05)),Y),b==31u));
+      if (skeleton == 0u && commands[c+28u] == 1u) {
+        let start = c + ${CLEAR}u;
+        let item = start + (b-30u)*3u;
+        let xz = half2(commands[item+2u]);
+        targetP = vec3f(xz.x,half2(commands[start+6u])[b-30u],xz.y);
+        targetQ = normalize(vec4f(half2(commands[item]),half2(commands[item+1u])));
+      }
+      P[b]=mix(P[b],place+targetP,select(drop*drop,t,speed.x>0.)) + Y*air*toss*.75;
+      G[b]=qmix(G[b],targetQ,select(drop,t,speed.x>0.));
       G[b]=qmul(turn(X,air*side*2.4),G[b]);
     }
   }

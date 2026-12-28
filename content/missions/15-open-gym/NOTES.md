@@ -35,7 +35,7 @@ PLAN.md says what it is. This says where things are.
 **One voice.** The screen shows only the newest sentence, for 1.5 s and 55 ms a letter. So nothing in this mission uses `lines` as an action any more.
 - `word(id, when, keep)` is a beat: the sentence comes once, while `when` is still true, and only if the one before it has been read. If that takes longer than `keep` seconds it is not said at all. An order therefore cannot come after the thing has happened.
 - `tell` is the same from inside a hook, `shout` does not wait: only warnings ("Get off the floor!", the casks, "Oh no.") may cut somebody short.
-- `remind` is the nudge of an act. It names what is still left, twice at most, and never what is done.
+- `remind` is the nudge of an act. It names each unfinished job once. After that, only a different unfinished job can prompt a reminder.
 - What has been said is kept in the checkpoint: nobody says it again to somebody who has fallen.
 - `hear` runs before the beats of each act and `speak` after them. A new act needs both, or its sentences stay in the queue.
 - Leave the first four seconds of a new picture without a word.

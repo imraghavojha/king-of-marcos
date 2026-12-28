@@ -227,8 +227,14 @@ export const WATCH: Vec3[][] = [
 export const HURT: Vec3 = edge(11.7, -2.4), SAFE: Vec3 = edge(3, -9);
 const LEE: Action = { person: 'lee', kind: 'student', at: [-615.8, 24.91, -36.9] };
 const keepers: Action[] = [...WATCH.map((at, i): Action => ({ person: 'wall' + i, kind: 'neighbour', at: at[0] })), { person: 'wallHurt', kind: 'wounded', at: HURT }];
-/** Those who hold the edge of the roof stand there before he comes up: as soon as the last ones have been called each takes his place where nobody looks, and at the latest when the towers come. */
+/** The edge is visible from below throughout the queue. The watch has
+ * already taken up its posts while the crew is still inside the mall. */
 export function posts(c: C, soon: boolean) {
+  if (c.id === 'rain') {
+    if (!mark(c, 'watch/roof')) return;
+    for (const a of keepers) if ('person' in a && a.person !== 'wallHurt' && mark(c, 'post/' + a.person)) c.act(a);
+    return;
+  }
   if (c.id !== 'tower' && !(c.id === 'queue' && soon && c.tick % 5 === 0)) return;
   const g = host(c);
   for (const a of [LEE, ...keepers]) {
@@ -319,8 +325,8 @@ function climbers(c: C) {
       continue;
     }
     const [x, , z] = onRung(i, v.y[k]);
-    v.x[k] = x;
-    v.z[k] = z;
+    // placed: horizontal position follows the inclined rung at the height reached by the army climb.
+    v.x[k] = x; v.z[k] = z;
   }
   if (!['across', 'taut'].includes(c.big)) return;
   const most = 3 + Math.min(3, c.players.length);

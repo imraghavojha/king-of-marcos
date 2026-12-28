@@ -44,8 +44,28 @@ class Space {
 
 interface Page { region: Region; geometry: THREE.BufferGeometry; vertices: Space; indices: Space; lanes: Map<Lane, Strip> }
 
+// Keep a single draw per building, even for a tower with many rooms.
+// The ranges never move. A blast can only blank triangles in place.
+const block = 128 * 3;
+function blocks(position: Float32Array, index: Uint32Array | Uint16Array) {
+  const cells: THREE.Box3[] = [];
+  for (let i = 0; i < index.length; i += block) {
+    let a = Infinity, b = Infinity, c = Infinity, x = -Infinity, y = -Infinity, z = -Infinity;
+    const end = Math.min(index.length, i + block);
+    for (let j = i; j < end; j++) {
+      const p = index[j] * 3, u = position[p], v = position[p + 1], w = position[p + 2];
+      if (u < a) a = u; if (v < b) b = v; if (w < c) c = w;
+      if (u > x) x = u; if (v > y) y = v; if (w > z) z = w;
+    }
+    cells.push(new THREE.Box3(new THREE.Vector3(a, b, c), new THREE.Vector3(x, y, z)).expandByScalar(0.05));
+  }
+  return cells;
+}
+
 /** One mesh in the arena. */
 export class Piece {
+  cells?: THREE.Box3[];
+  trim?: (camera: THREE.Camera, range: { first: number; count: number }) => void;
   readonly page: Page; lane: Lane; visible = true;
   readonly vertex: number; readonly vertices: number; readonly first: number; readonly count: number;
   /** In the region's own frame. */
@@ -58,7 +78,7 @@ export interface Lane { readonly options: LaneOptions }
 class Strip {
   readonly mesh: THREE.Mesh; readonly pieces = new Set<Piece>(); stale = true;
   private readonly frustum = new THREE.Frustum(); private readonly matrix = new THREE.Matrix4(); private readonly eye = new THREE.Vector3();
-  private order: { piece: Piece; d: number }[] = [];
+  private order: { d: number; first: number; count: number }[] = [];
   private readonly visibleOrder: typeof this.order = [];
   constructor(page: Page, options: LaneOptions) {
     const mesh = this.mesh = new THREE.Mesh(page.geometry, options.material), b = mesh as unknown as Node;
@@ -85,7 +105,21 @@ class Strip {
     const { order } = this; let n = 0;
     for (const piece of this.pieces) {
       if (!piece.visible || !this.frustum.intersectsSphere(piece.sphere) || !this.frustum.intersectsBox(piece.box)) continue;
-      const slot = order[n] ??= { piece, d: 0 }; slot.piece = piece; slot.d = piece.box.distanceToPoint(this.eye); n++;
+      let start = 0, end = piece.count;
+      const cells = piece.cells;
+      if (cells) {
+        let first = 0, last = cells.length;
+        while (first < last && !this.frustum.intersectsBox(cells[first])) first++;
+        if (first === last) continue;
+        while (last > first + 1 && !this.frustum.intersectsBox(cells[last - 1])) last--;
+        start = first * block; end = Math.min(end, last * block);
+      }
+      const slot = order[n] ??= { d: 0, first: 0, count: 0 };
+      slot.d = piece.box.distanceToPoint(this.eye);
+      slot.first = start; slot.count = end - start;
+      piece.trim?.(camera, slot);
+      if (!slot.count) continue;
+      slot.first += piece.first; n++;
     }
     // Near first hides what is behind. Glass goes the other way round.
     const list = this.visibleOrder;
@@ -93,7 +127,7 @@ class Strip {
     for (let i = 0; i < n; i++) list[i] = order[i];
     list.sort(backToFront ? (p, q) => q.d - p.d : (p, q) => p.d - q.d);
     if (b._mergedDrawStarts.length < n) { const size = n * 2; b._mergedDrawStarts = new Int32Array(size); b._mergedDrawCounts = new Int32Array(size); b._mergedDrawInstanceCounts = new Int32Array(size).fill(1); }
-    for (let i = 0; i < n; i++) { const { piece } = list[i]; b._mergedDrawStarts[i] = piece.first * 4; b._mergedDrawCounts[i] = piece.count; }
+    for (let i = 0; i < n; i++) { const row = list[i]; b._mergedDrawStarts[i] = row.first * 4; b._mergedDrawCounts[i] = row.count; }
     b._mergedDrawCount = n; b._multiDrawCount = n; b._multiDrawStarts = b._mergedDrawStarts; b._multiDrawCounts = b._mergedDrawCounts;
   }
 }
@@ -110,7 +144,7 @@ export class Arena {
   lane(options: LaneOptions): Lane { return { options }; }
 
   /** Copies a mesh in. `origin` is where its vertices are measured from. Null if there is nothing in it. */
-  add(lane: Lane, source: Source, origin: THREE.Vector3Like): Piece | null {
+  add(lane: Lane, source: Source, origin: THREE.Vector3Like, trim = false): Piece | null {
     const count = source.index.length, vertices = source.position.length / 3;
     if (!count || !vertices) return null;
     const region = this.regionAt(origin.x + source.position[0], origin.z + source.position[2]), page = this.room(region, vertices, count);
@@ -126,6 +160,7 @@ export class Arena {
     const index = new Uint32Array(count); for (let i = 0; i < count; i++) index[i] = source.index[i] + vertex;
     this.write(page.geometry.index!, first, index);
     const piece = new Piece(page, lane, vertex, vertices, first, count, box);
+    if (trim && count >= block * 3) piece.cells = blocks(position, source.index);
     this.strip(page, lane).pieces.add(piece); this.strip(page, lane).stale = true;
     return piece;
   }

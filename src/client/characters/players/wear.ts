@@ -99,29 +99,54 @@ const SWAYS: Record<string, () => Pendulum[]> = {
 const v = () => new THREE.Vector3(), q = () => new THREE.Quaternion();
 const root = q(), back = q(), anchor = v(), home = v(), next = v(), fore = v(), side = v(), up = v(), step = v(), was = v(), knees = [v(), v()], bent = q(), hold = q(), DOWN = v(), here = v();
 
+/** Which points of somebody's clothes a garment hides. The same for everybody who wears these clothes, and worked out once. */
+const under = new WeakMap<Piece, Map<object, Uint8Array>>();
+function covered(piece: Piece, kind: { geometry: THREE.BufferGeometry }): Uint8Array {
+  let all = under.get(piece); if (!all) under.set(piece, all = new Map());
+  let mask = all.get(kind.geometry); if (!mask) { const a = kind.geometry.attributes; all.set(kind.geometry, mask = hidden(piece, a.position.array, a.skinIndex.array, a.skinWeight.array)); }
+  return mask;
+}
+function shape(piece: Piece, level: Piece['levels'][number], position = piece.attributes.position): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry(); for (const [name, a] of Object.entries(piece.attributes)) g.setAttribute(name, name === 'position' ? position : a);
+  g.setIndex(new THREE.BufferAttribute(level, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.7); return g;
+}
+
 /** The garment on one body. */
 export class Worn {
-  what: Garment | null = null; private piece: Piece | null = null; private mesh: THREE.SkinnedMesh | null = null; private shapes: THREE.BufferGeometry[] = []; private level = -1; private masks = new Map<object, Uint8Array>();
+  what: Garment | null = null; private piece: Piece | null = null; private mesh: THREE.SkinnedMesh | null = null; private shapes: THREE.BufferGeometry[] = []; private level = -1; private readonly ahead = new Map<Piece, THREE.BufferGeometry>();
   private swings: Pendulum[] = []; private fresh = true; /** Seconds of the last step. */ private took = 1 / 60; private readonly at = new Float32Array(BONES * 3); private readonly turns = new Float32Array(BONES * 4);
 
   /** Takes a garment, or none. The body has to be dressed again afterwards: other parts of it are hidden now. */
-  take(piece: Piece | null) { this.piece = piece; this.what = piece?.name ?? null; this.masks.clear(); this.swings = (piece?.sways ?? []).flatMap((s) => SWAYS[s]()); this.fresh = true; }
+  take(piece: Piece | null) { this.piece = piece; this.what = piece?.name ?? null; this.swings = (piece?.sways ?? []).flatMap((s) => SWAYS[s]()); this.fresh = true; }
   /** Gear that has no room under it stays off as long as it is worn. */
   hides(group: string): boolean { return this.piece?.hides.has(group) ?? false; }
   /** The triangles of somebody's clothes that can still be seen. */
   trim(kind: { name: string; geometry: THREE.BufferGeometry }, index: Uint32Array): Uint32Array {
     if (!this.piece?.covers.length || kind.name !== 'cloth') return index;
-    let mask = this.masks.get(kind); if (!mask) { const a = kind.geometry.attributes; this.masks.set(kind, mask = hidden(this.piece, a.position.array, a.skinIndex.array, a.skinWeight.array)); }
+    const mask = covered(this.piece, kind);
     const out = new Uint32Array(index.length); let n = 0; for (let t = 0; t < index.length; t += 3) if (!(mask[index[t]] && mask[index[t + 1]] && mask[index[t + 2]])) { out[n++] = index[t]; out[n++] = index[t + 1]; out[n++] = index[t + 2]; }
     return out.slice(0, n);
   }
+  /**
+   * A garment of this mission before he puts it on, for `render.prepare()`. Its program takes about a second to build. Until 28 December that began when he took
+   * the coat: his own clothes were trimmed already, and for that second he was a head, two hands and a gun.
+   */
+  foresee(piece: Piece, skeleton: THREE.Skeleton, material: THREE.Material, person: Person): THREE.SkinnedMesh | null {
+    if (this.ahead.has(piece)) return null;
+    for (const kind of person.kinds) if (piece.covers.length && kind.name === 'cloth') covered(piece, kind);
+    const g = shape(piece, piece.levels[0]), mesh = new THREE.SkinnedMesh(g, material); this.ahead.set(piece, g);
+    mesh.bindMode = THREE.DetachedBindMode; mesh.bind(skeleton, new THREE.Matrix4()); mesh.castShadow = mesh.receiveShadow = true; mesh.name = `player will wear ${piece.name}`; return mesh;
+  }
+  /** He leaves the game. */
+  leave(group: THREE.Group) { this.dispose(group); for (const g of this.ahead.values()) g.dispose(); this.ahead.clear(); }
   dispose(group: THREE.Group) { if (this.mesh) group.remove(this.mesh); for (const g of this.shapes) g.dispose(); this.mesh = null; this.shapes = []; this.level = -1; }
   /** Hangs it on the body, on the same bones and in the same material. */
   put(group: THREE.Group, skeleton: THREE.Skeleton, material: THREE.Material, person: Person | null) {
     this.dispose(group); if (!this.piece) return;
     const { attributes, levels, head } = this.piece, position = head && person ? fitted(this.piece, person) : attributes.position;
-    this.shapes = levels.map((l) => { const g = new THREE.BufferGeometry(); for (const [name, a] of Object.entries(attributes)) g.setAttribute(name, name === 'position' ? position : a); g.setIndex(new THREE.BufferAttribute(l, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.7); return g; });
+    this.shapes = levels.map((l) => shape(this.piece!, l, position));
     const mesh = this.mesh = new THREE.SkinnedMesh(this.shapes[0], material); mesh.bindMode = THREE.DetachedBindMode; mesh.bind(skeleton, new THREE.Matrix4()); mesh.boundingSphere = this.shapes[0].boundingSphere!.clone(); mesh.castShadow = mesh.receiveShadow = true; mesh.name = `player wears ${this.piece.name}`; group.add(mesh);
+    return { mesh, shape: this.shapes[2] };
   }
   /** After the pose has been written into the bones and before they are drawn. `ground`: there is a floor at his feet. */
   update(dt: number, a: Animator, rest: Flat, bones: Float32Array, group: THREE.Object3D, level: number, ground: boolean, filmed = false) {
@@ -181,6 +206,8 @@ export class Outfits {
     const s = ctx.snapshot; if (!s || s.tick === this.tick) return; this.tick = s.tick; const asked = ctx.params.get('wear') as Garment | null;
     if (asked && GARMENTS.includes(asked)) { this.fetch(ctx.assets, asked); this.now = new Map(s.players.map((p) => [p.id, asked])); } else if (WARDROBE[this.mission]) this.now = wearing(this.mission, s, this.now);
   }
+  /** The garments of this mission that have arrived. */
+  get arrived(): Piece[] { return [...this.pieces.values()].filter((p): p is Piece => !!p); }
   /** What this player should have on, if it has arrived. */
   of(id: PlayerId): Piece | null { const g = this.now.get(id); return (g && this.pieces.get(g)) || null; }
 }

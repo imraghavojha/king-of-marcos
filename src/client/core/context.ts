@@ -76,6 +76,8 @@ export interface FilmControl {
   readonly active: boolean;
   /** Where the player must be looking when the picture comes back. */
   readonly facing: readonly [yaw: number, pitch: number] | null;
+  /** Ends it at once, wherever it is. */
+  stop?(ctx: ClientContext): void;
   /** Runs right after the chase camera has placed `ctx.camera`, and may move it. */
   camera(dt: number, ctx: ClientContext): void;
   /** How fast people walk when nothing is wrong, as a share of the stick. 1 outside quiet scenes. Sprinting ignores it. */

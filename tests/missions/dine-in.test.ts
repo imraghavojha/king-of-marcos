@@ -609,8 +609,13 @@ test('life: a hand lent is remembered', () => {
   // The second bowl.
   g = start();
   stay(g, 2, [wagon.pot], Button.use);
-  assert.ok(said(stay(g, 1, [wagon.door]), 'life/car/given') && part(g, 'car') === 'together');
-  assert.ok(g.s.pickups.some((o) => o.reward === 'ammo' && apart(o.position, wagon.door) < 1.6));
+  // Check the box where he leaves it. The next tick collects it automatically.
+  let atDoor = false;
+  const bowlEvents = stay(g, 1, [wagon.door], 0, () => {
+    atDoor ||= g.s.pickups.some((o) => o.reward === 'ammo' && apart(o.position, wagon.door) < 1.6);
+  });
+  assert.ok(said(bowlEvents, 'life/car/given') && part(g, 'car') === 'together');
+  assert.ok(atDoor && bowlEvents.some((e) => e.type === 'supply' && e.player === 0 && e.reward === 'ammo' && e.amount === 15));
   // Not carried there: he gets himself another one, and it can be tried again.
   g = start();
   stay(g, 2, [wagon.pot], Button.use);
@@ -665,7 +670,12 @@ test('life: a tin turned round, a cart that keeps its books, and the other end o
   act(h, 'ride');
   const cart = () => h.s.props.find((p) => p.id === 'cart')!.position;
   assert.ok(line(stay(h, 26, [[doors[0][0] - 4, doors[0][1], doors[0][2] - 5]]), lines.home), 'they knock where the sign goes out');
-  assert.ok(said(stay(h, 2, [cart()], Button.use), 'life/doors/receipt') && h.s.pickups.some((o) => apart(o.position, cart()) < 3));
+  let atCart = false;
+  const receipt = stay(h, 2, [cart()], Button.use, () => {
+    atCart ||= h.s.pickups.some((o) => o.reward === 'ammo' && apart(o.position, cart()) < 3);
+  });
+  assert.ok(said(receipt, 'life/doors/receipt') && atCart);
+  assert.ok(receipt.some((e) => e.type === 'supply' && e.player === 0 && e.reward === 'ammo' && e.amount === 15));
   assert.equal(count(h, /^life\/doors/), 2, 'and nobody minds');
   const { g: w } = washing();
   assert.ok(count(w, /^life\/shirts/) === 1);

@@ -53,6 +53,7 @@ import { jostleTick, stoodAt } from './jostle.ts';
 import { hoofTick } from './hoof.ts';
 import './groups/index.ts';
 import { finite, places } from './finite.ts';
+import { Faults } from './fault.ts';
 import { dustTick, houseDust } from './gust.ts';
 import { dreadTick } from './dread.ts';
 import { heedTick } from './heed.ts';
@@ -403,7 +404,7 @@ export class Game implements Sim {
       if (!p || p.vehicle !== seat) continue;
       const steps = Math.max(1, this.s.kit[i].moves?.length ?? 1);
       // In a car he may change seats. What counts is where the car is.
-      const [x, y, z] = (seat === null ? p : this.s.vehicles[seat]).position;
+      const [x, y, z] = ((seat === null ? null : this.s.vehicles[seat]) ?? p).position;
       if (Math.hypot(x - at[0], y - at[1], z - at[2]) < 1.3 + 1.2 * steps) continue;
       // He stands there now, on what is there now, and not where it was a few ticks ago.
       if (this.world.course) p.clock = this.s.time;
@@ -468,6 +469,14 @@ export class Game implements Sim {
       hurt(this, player, Math.min(STRIKES, p.mass), p.center);
     }
   }
+  /** Where people play, see fault.ts. */
+  forgiving = false;
+  private faults = new Faults();
+  /** One part of the tick. `name` begins with "act " if nobody can go on in the mission without it. */
+  safe(name: string, run: (g: Game) => void) {
+    if (!this.forgiving) return run(this);
+    try { run(this); } catch (error) { this.faults.note(name, error); }
+  }
   tick() {
     this.ran = true;
     remember(this);
@@ -478,7 +487,8 @@ export class Game implements Sim {
         { said } = this.s.acts,
         { ease } = this.s,
         lost = this.s;
-      this.restore();
+      this.safe('restore', () => this.restore());
+      this.s.retry = false;
       // The players remember what came before they fell. So nothing of that comes first now.
       this.s.acts.said = said;
       // And how it went for them.
@@ -522,105 +532,107 @@ export class Game implements Sim {
     for (const { id, yaw } of this.back.splice(0)) this.events.push({ type: 'brought', player: id, yaw });
     s.time++;
     s.noise = 0;
-    const before = s.players.map((p) => ({ id: p.id, seat: p.vehicle, at: [...(p.vehicle === null ? p : s.vehicles[p.vehicle]).position] as Vec3 }));
+    const before = s.players.map((p) => ({ id: p.id, seat: p.vehicle, at: [...((p.vehicle === null ? null : s.vehicles[p.vehicle]) ?? p).position] as Vec3 }));
     const kept = places(this);
-    beginPieces(this);
-    stoodAt(this);
-    for (let i = 0; i < s.players.length; i++) packTick(this, i);
-    for (let i = 0; i < s.players.length; i++) playerTick(this, i);
-    if (this.world.under) underTick(this);
-    heaveTick(this);
-    heedTick(this);
-    restTick(this);
+    this.safe('pieces', beginPieces);
+    this.safe('stoodAt', stoodAt);
+    for (let i = 0; i < s.players.length; i++) this.safe('pack', (g) => packTick(g, i));
+    for (let i = 0; i < s.players.length; i++) this.safe('player', (g) => playerTick(g, i));
+    if (this.world.under) this.safe('underTick', underTick);
+    this.safe('heaveTick', heaveTick);
+    this.safe('heedTick', heedTick);
+    this.safe('restTick', restTick);
     while (s.falls.length && s.falls[0].at <= s.time) {
       const fall = s.falls.shift()!;
-      this.world.settle(this, fall.building, fall.panels, fall.seed, fall.staged);
-      houseDust(this, fall.building, fall.panels);
+      this.safe('fall', (g) => {
+        g.world.settle(g, fall.building, fall.panels, fall.seed, fall.staged);
+        houseDust(g, fall.building, fall.panels);
+      });
     }
-    if (s.dust.length) dustTick(this);
+    if (s.dust.length) this.safe('dustTick', dustTick);
     if (s.drops.length) {
       const down = s.drops.filter((d) => d.at <= s.time);
       if (down.length) s.drops = s.drops.filter((d) => d.at > s.time);
       for (const d of down) {
         const base = this.world.panelBase(d.building);
-        if (base !== undefined) this.lands(this.world.boxes[base + d.panel].panel, d);
+        if (base !== undefined) this.safe('piece', () => this.lands(this.world.boxes[base + d.panel].panel, d));
       }
     }
-    drive(this);
+    this.safe('drive', drive);
     // Before anybody aims at them, and again before anybody is told.
     finite(this, kept);
-    if (this.world.lot) parkingTick(this);
-    if (this.world.trees) treesTick(this);
-    peopleTick(this);
-    errandTick(this);
+    if (this.world.lot) this.safe('parkingTick', parkingTick);
+    if (this.world.trees) this.safe('treesTick', treesTick);
+    this.safe('peopleTick', peopleTick);
+    this.safe('errandTick', errandTick);
     if (s.props.length)
-      for (const car of s.vehicles) if (Math.abs(car.speed) > 3) this.runtime.interact(car.position, 'vehicle');
-    laden(this);
-    unseen(this, 1, hazards);
-    mapTick(this);
+      for (const car of s.vehicles) if (Math.abs(car.speed) > 3) this.safe('car touches', (g) => g.runtime.interact(car.position, 'vehicle'));
+    this.safe('laden', laden);
+    this.safe('hazards', (g) => unseen(g, 1, hazards));
+    this.safe('mapTick', mapTick);
     if (!s.openingHold) {
-      sought(this, (g) => {
-        specialistTick(g);
-        armyTick(g);
-      });
-      stayAboard(this);
+      this.safe('army', (own) => sought(own, (g) => {
+        g.safe('specialists', specialistTick);
+        g.safe('soldiers', armyTick);
+      }));
+      this.safe('stayAboard', stayAboard);
     }
-    leaveGlances(this);
-    leaveShock(this);
-    leaveRanks(this);
-    leaveLanes(this);
-    waterTick(this);
+    this.safe('leaveGlances', leaveGlances);
+    this.safe('leaveShock', leaveShock);
+    this.safe('leaveRanks', leaveRanks);
+    this.safe('leaveLanes', leaveLanes);
+    this.safe('waterTick', waterTick);
     if (!s.openingHold) {
-      habitsTick(this);
-      answersTick(this);
-      jobTick(this);
-      leaveTick(this);
+      this.safe('habitsTick', habitsTick);
+      this.safe('answersTick', answersTick);
+      this.safe('jobTick', jobTick);
+      this.safe('leaveTick', leaveTick);
       if (this.mission.acts) {
-        crewTick(this);
-        holdTick(this);
+        this.safe('crewTick', crewTick);
+        this.safe('holdTick', holdTick);
       }
       if (this.mission.acts) {
-        trailTick(this);
-        press(this);
-        hunt(this);
+        this.safe('trailTick', trailTick);
+        this.safe('press', press);
+        this.safe('hunt', hunt);
       }
       else {
-        direct(this);
-        reserves(this);
+        this.safe('direct', direct);
+        this.safe('reserves', reserves);
       }
     }
-    if (this.mission.acts) actTick(this);
-    else if (s.objective && !s.openingHold) this.runtime.advance();
+    if (this.mission.acts) this.safe('actTick', actTick);
+    else if (s.objective && !s.openingHold) this.safe('objective', (g) => g.runtime.advance());
     else if (s.openingHold) s.since = s.time;
-    dreadTick(this);
-    salvage(this);
-    easeTick(this);
-    takeLanes(this);
-    takeRanks(this);
-    takeShock(this);
-    stable(this);
-    if (this.mission.acts) pastimes(this);
+    this.safe('dreadTick', dreadTick);
+    this.safe('salvage', salvage);
+    this.safe('easeTick', easeTick);
+    this.safe('takeLanes', takeLanes);
+    this.safe('takeRanks', takeRanks);
+    this.safe('takeShock', takeShock);
+    this.safe('stable', stable);
+    if (this.mission.acts) this.safe('pastimes', pastimes);
     // Whoever has knelt gets up again, also where the mission forgets to ask. A second call in the same tick costs nothing.
-    if ((s as { gestures?: unknown }).gestures) gestures(this);
-    takeGlances(this);
-    hoofTick(this);
-    jostleTick(this);
+    if ((s as { gestures?: unknown }).gestures) this.safe('gestures', gestures);
+    this.safe('takeGlances', takeGlances);
+    this.safe('hoofTick', hoofTick);
+    this.safe('jostleTick', jostleTick);
     if (s.vehicles.length) {
-      meetCars(this);
-      meetMen(this);
-      stepOut(this);
-      brushed(this);
+      this.safe('meetCars', meetCars);
+      this.safe('meetMen', meetMen);
+      this.safe('stepOut', stepOut);
+      this.safe('brushed', brushed);
     }
-    bereftTick(this);
-    keepSafe(this);
-    tellBodies(this);
-    tell(this);
+    this.safe('bereftTick', bereftTick);
+    this.safe('keepSafe', keepSafe);
+    this.safe('tellBodies', tellBodies);
+    this.safe('tell', tell);
     // Mission hooks can govern the motor after the physics step.
     finite(this, kept);
     for (const v of s.vehicles) v.driveSpeed = v.speed;
-    parkedFootprints(this);
-    risen(this);
-    for (let i = 0; i < s.players.length; i++) tuck(this, i);
+    this.safe('parkedFootprints', parkedFootprints);
+    this.safe('risen', risen);
+    for (let i = 0; i < s.players.length; i++) this.safe('tuck', (g) => tuck(g, i));
     if (this.checkpoint && s.players.length) {
       let dead = true;
       for (let i = 0; i < s.players.length; i++)
@@ -631,7 +643,9 @@ export class Game implements Sim {
       // Friends on the ground cannot help each other.
       const helpless = s.players.length > 1 && s.players.every((p) => p.health <= 0);
       s.wiped = helpless ? s.wiped + 1 : 0;
-      if (dead || s.wiped >= 60) s.retry = true;
+      // Behind the last picture nobody goes back to a checkpoint any more.
+      const over = s.step > 0 && s.step >= (this.mission.acts ?? this.mission.objectives).length;
+      if ((dead || s.wiped >= 60) && !over) s.retry = true;
     }
     if (s.checkpoint && (!this.mission.acts || sound(this) || s.acts.big?.save)) {
       s.checkpoint = false;
@@ -641,14 +655,14 @@ export class Game implements Sim {
       // remaining solo mission on a slower volley cadence.
       if (s.director.recovering < 2) s.director.recovering = 0;
       for (const k of s.kit) k.self = true;
-      this.checkpoint = this.save();
+      this.safe('save', () => { this.checkpoint = this.save(); });
     }
-    this.unsaid(before);
-    voicesTick(this);
+    this.safe('unsaid', () => this.unsaid(before));
+    this.safe('voicesTick', voicesTick);
     // Others have moved them since their step.
     for (const p of s.players) onGrid(p);
-    this.walls.check(this.events, s.heroSets);
-    for (let i = 0; i < s.players.length; i++) s.players[i].use = interact(this, s.players[i], s.kit[i]);
+    this.safe('walls', () => this.walls.check(this.events, s.heroSets));
+    for (let i = 0; i < s.players.length; i++) this.safe('hands', (g) => { s.players[i].use = interact(g, s.players[i], s.kit[i]); });
     const snap = this.output.snapshot;
     snap.weaponsLowered = s.weaponsLowered;
     if (this.cityIndex) snap.heroSets = s.heroSets;
@@ -659,7 +673,7 @@ export class Game implements Sim {
     if (this.world.lot) snap.parked = s.parked;
     if (s.felled.length) snap.felled = s.felled;
     else delete snap.felled;
-    snap.objective = approach(this);
+    this.safe('approach', (g) => { snap.objective = approach(g); });
     if (snap.objective) snap.objective.startTick = s.since;
     snap.pickups = s.pickups;
     snap.fires = s.fires;
@@ -680,7 +694,8 @@ export class Game implements Sim {
     snap.lightsOut = s.lightsOut;
     remember(this);
     snap.told = s.told;
-    if (this.world.under) torches(this, snap);
+    if (this.world.under) this.safe('torches', (g) => torches(g, snap));
+    if (this.forgiving) this.faults.settle(this);
     return this.output;
   }
 }

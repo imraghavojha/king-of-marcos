@@ -136,7 +136,7 @@ export const areas = {
   station: lot(2712, -392, 6),
   behind: lot(2684, -306, 6),
 } satisfies Record<string, Area>;
-export const ladders = [{ foot: areas.hatch.center, height: 3.85 }];
+export const ladders = [{ foot: areas.hatch.center, height: 3.85, face: 3.927 }];
 // Two open squares on the approach side of the parked van. A route to the centre of
 // the van leaves both of them pressing into the same guard at the passenger door.
 export const VAN_FRONT: Vec3 = [2691.5, -32.3, -370.5], VAN_REAR: Vec3 = [2690.5, -32.3, -369.5];

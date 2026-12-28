@@ -19,7 +19,7 @@ test('the eight enter through their own doors and let go once seated', () => {
   const opened = new Set<string>();
   for (let tick = 0; tick < 540; tick++) {
     const { f, doors } = picture(tick);
-    board(f, roles, tick / 30, [at, at]);
+    board(f, roles, tick / 30, [{ at, full: false, near: true }, { at, full: false, near: true }]);
     for (const door of doors) opened.add(door);
     for (const n of f.notes) if (!n.ground && n.pose === 'hide') {
       const i = Number(n.key.slice(4));

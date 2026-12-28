@@ -3,6 +3,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { handling } from '../../../src/shared/vehicle.ts';
 import { hurt, launch, wound } from '../../../src/sim/combat.ts';
+import { callShot } from '../../../src/sim/second.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { anim, unit } from '../../../src/sim/state.ts';
 import { host, mark } from '../06-home-court/host.ts';
@@ -210,8 +211,10 @@ export function beds(c: C, takes?: (i: number, car: Car, soon?: boolean) => bool
       if (beat < 34) {
         v.yaw[i] = Math.atan2(v.x[i] - p.position[0], v.z[i] - p.position[2]);
         v.anim[i] = beat < 26 ? anim.brace : anim.shoot;
-        if (beat === 0) c.act({ signal: 'crew/aims' });
-        if (beat === 26) bolt(c, [v.x[i], v.y[i] + 1.3, v.z[i]], p, ((v.look[i] * 7 + c.tick) % 5) - 2);
+        // Only at the one who has been warned: whoever is nearer by then has seen nobody aim at him.
+        const at = 'bed/aims/' + v.id[i], whom = 'bed/whom/' + v.id[i];
+        if (beat === 0) { c.act({ signal: 'crew/aims' }); counters[at] = c.tick; counters[whom] = p.id; callShot(host(c), i, p, 26); }
+        if (beat === 26 && c.tick - (counters[at] ?? -99) === 26 && counters[whom] === p.id) bolt(c, [v.x[i], v.y[i] + 1.3, v.z[i]], p, ((v.look[i] * 7 + c.tick) % 5) - 2);
       }
       continue;
     }

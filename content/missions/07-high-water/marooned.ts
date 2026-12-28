@@ -50,11 +50,11 @@ export function marooned(c: C) {
   if (m['marooned/down'] !== undefined) return;
   const gone = since(c, 'lake/over') >= 0;
   let down = gone;
-  let k = -1;
   for (let i = 0; i < v.count; i++) {
-    if (!inGroup(g, i, 'marooned')) continue;
-    const o = PLACES[++k];
-    if (!o || a.hp[i] <= 0) continue;
+    if (!inGroup(g, i, 'marooned') || a.hp[i] <= 0) continue;
+    // By where he is and not by his number: the one before him may be gone. Whoever a blast has torn off his trunk has lost it, nobody is put back up there.
+    const k = a.thrown[i] ? -1 : PLACES.findIndex((p) => Math.hypot(p.at[0] - v.x[i], p.at[2] - v.z[i]) < 0.32), o = PLACES[k];
+    if (!o) { if (!a.thrown[i] && a.passive[i]) { a.passive[i] = 0; pose(g, i, 'flee'); } continue; }
     if (o.roof) {
       // bereftTick may already have taken him. Never pull him back or walk him through an intact roof.
       if (a.thrown[i] || v.pose[i] !== poses.indexOf('guard')) continue;

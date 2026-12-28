@@ -27,6 +27,7 @@ import { actOf, guideOf, isComplete, isRestore, led } from '../../src/lab/adapte
 import { Session } from '../../src/lab/session.ts';
 import { solidRay } from '../../src/client/core/aim.ts';
 import { loadScore } from '../../src/client/stage/missions.ts';
+import { forget } from '../../src/client/stage/meet.ts';
 import type { Frame, Score } from '../../src/client/stage/score.ts';
 import { isPerson } from '../../src/client/stage/folk/roles.ts';
 import { scenes } from './blocked.ts';
@@ -185,12 +186,20 @@ export class Seats {
     this.taken.delete(b.key); return false;
   }
 }
+/** Somebody came or went and no player had him in sight. No case, but the other half of one who was handed over. */
+export type Unseen = { kind: 'appears' | 'vanishes'; worst: number; at: Vec3 };
 /** One who goes and one who comes on the same spot within a fifth of a second are the same man, handed from the army to the stage or back. One for one. */
-export function handed(cases: Case[]): Case[] {
-  const gone = cases.filter((c) => c.kind === 'vanishes'), same = new Set<Case>();
+export function handed(cases: Case[], unseen: Unseen[] = []): Case[] {
+  type One = Pick<Case, 'worst' | 'at'>;
+  const gone = cases.filter((c) => c.kind === 'vanishes'), same = new Set<One>(), fits = (o: One, c: One) => !same.has(o) && Math.abs(o.worst - c.worst) <= 6 && Math.abs(o.at[1] - c.at[1]) < 2 && flat(o.at, c.at) < 2;
   for (const c of cases) if (c.kind === 'appears') {
-    const was = gone.find((o) => !same.has(o) && Math.abs(o.worst - c.worst) <= 6 && Math.abs(o.at[1] - c.at[1]) < 2 && flat(o.at, c.at) < 2);
+    const was = gone.find((o) => fits(o, c));
     if (was) same.add(was).add(c);
+  }
+  // Behind a counter only one half of it is in sight: he is seen standing and not seen sitting, or the other way round.
+  for (const c of cases) if (!same.has(c) && (c.kind === 'appears' || c.kind === 'vanishes')) {
+    const other = unseen.find((o) => o.kind !== c.kind && fits(o, c));
+    if (other) same.add(other).add(c);
   }
   return cases.filter((c) => !same.has(c));
 }
@@ -209,6 +218,7 @@ export function aboard(b: Being, car: Being): boolean {
 }
 export class Contact {
   readonly cases: Case[] = [];
+  readonly unseen: Unseen[] = [];
   readonly ways = { men: new Set<string>(), horses: new Set<string>(), cars: new Set<string>() };
   readonly acts: Played['acts'] = [];
   finished = false; stage = 'yes';
@@ -274,7 +284,7 @@ export class Contact {
     if (!b) return `${t} ${key}: not there`;
     const [x, y, z] = b.at, s = Math.sin(b.yaw), c = Math.cos(b.yaw), i = b.slot;
     out.push(`${t} ${b.who} at ${b.at.map(f).join(' ')} yaw ${f(b.yaw)}, moved ${b.go ? f(Math.hypot(...b.go)) : '?'}${i === undefined ? '' : `, anim ${a.view.anim[i]} pose ${a.view.pose?.[i] ?? 0} hp ${f(a.hp[i])} climb ${a.climb[i]} thrown ${a.thrown[i]} gap ${a.gap[i]} vy ${f(a.vy[i])}`}, on purpose: ${Object.entries(b.free).filter(([, v]) => v).map(([k]) => k).join(' ') || 'no'}`);
-    out.push(`  floors: solid under y+0.42 ${f(w.groundHeight(x, z, y + 0.42))}, y+1 ${f(w.groundHeight(x, z, y + 1))}, y+3 ${f(w.groundHeight(x, z, y + 3))}, built only y+1 ${f(w.groundHeight(x, z, y + 1, true))}, terrain ${w.ground ? f(w.ground.terrainHeight(x, z)) : '-'}, pieces ${f(w.course?.top(x, z, y + 1) ?? -1e9)}, parked ${f(w.lot?.top(x, z, y + 1) ?? -1e9)}`);
+    out.push(`  floors: solid under y+0.42 ${f(w.groundHeight(x, z, y + 0.42))}, y+1 ${f(w.groundHeight(x, z, y + 1))}, y+3 ${f(w.groundHeight(x, z, y + 3))}, built only y+1 ${f(w.groundHeight(x, z, y + 1, true, 0))}, terrain ${w.ground ? f(w.ground.terrainHeight(x, z)) : '-'}, pieces ${f(w.course?.top(x, z, y + 1) ?? -1e9)}, parked ${f(w.lot?.top(x, z, y + 1) ?? -1e9)}`);
     // Every five centimetres along his body, or round the outline of a car, at several heights: which panel is solid just there, holes in it left out.
     const line: [number, number][] = b.box ? [-1, 1].flatMap((i) => Array.from({ length: 41 }, (_, n): [number, number] => [i * (b.box![0] - 0.1), (n / 20 - 1) * (b.box![1] - 0.1)])).concat([-1, 1].flatMap((i) => Array.from({ length: 21 }, (_, n): [number, number] => [(n / 10 - 1) * (b.box![0] - 0.1), i * (b.box![1] - 0.1)]))) : b.shape === 'rider' ? Array.from({ length: Math.round((NOSE + CROUP) / 0.05) + 1 }, (_, n): [number, number] => [0, NOSE - n * 0.05]) : [[0, 0]];
     const hits = new Map<string, number[]>(), add = (k: string, v: number) => { const l = hits.get(k); if (l) l.push(v); else hits.set(k, [v]); };
@@ -317,7 +327,9 @@ export class Contact {
       out.push({ key: `p${p.id}`, seat: p.vehicle !== null, shape: 'player', who: `player ${p.character}`, at: [...p.position], yaw: p.yaw, high: p.under ? TALL : p.stance === 'crouch' ? 1.2 : 1.75, free: { wall: stunt || p.health <= 0, floor: stunt || !!p.swimming || p.deck !== undefined || Math.abs(p.velocity[1]) > 0.1 || p.health <= 0, body: stunt || held || p.health <= 0 || !!p.floored, leap: stunt } });
     }
     for (const v of s.vehicles) {
-      if (v.held !== undefined || v.kind === 'glassBoat') continue;
+      // A groom holds the reins. Mounts draws the same horse before and after release.
+      // The wash uses -1 only after the rider has taken her back.
+      if ((v.held !== undefined && (v.kind !== 'horse' || v.held === -1)) || v.kind === 'glassBoat') continue;
       const yaw = 2 * Math.atan2(v.rotation[1], v.rotation[3]), h = handling[v.kind], fast = Math.hypot(v.velocity[0], v.velocity[2]);
       if (v.kind === 'horse') out.push({ key: `v${v.id}`, shape: 'rider', who: 'a horse to ride', at: [...v.position], yaw, high: 1.75, car: v.id, free: { floor: fast > 3 || Math.abs(v.velocity[1]) > 0.1 } });
       else out.push({ key: `v${v.id}`, shape: 'car', who: `${v.occupants.length ? 'driven ' : ''}${v.kind}`, at: [...v.position], yaw, high: vehicleHeight[v.kind], box: [h.width, h.length], car: v.id, free: { floor: fast > 3 || Math.abs(v.velocity[1]) > 0.1 } });
@@ -409,12 +421,23 @@ export class Contact {
     else if (y - h > 0.06) for (let k = 0; k < 8; k++) h = Math.max(h, w.groundHeight(x + Math.sin((k * Math.PI) / 4) * 0.18, z + Math.cos((k * Math.PI) / 4) * 0.18, y + 0.42));
     if (y - h > 0.06) { if (!afloat(w.waterHeight?.(x, z) ?? -Infinity, h, y)) this.note('floats', t, b, h < -500 ? 'nothing' : 'the floor', Math.min(99, y - h), y - h > 0.15); return; }
     if (b.box) return;
-    const top = Math.max(w.groundHeight(x, z, y + 1, true), w.course?.top(x, z, y + 1) ?? -Infinity);
+    const top = Math.max(w.groundHeight(x, z, y + 1, true, 0), w.course?.top(x, z, y + 1) ?? -Infinity);
     if (top - y > 0.06 && !b.free.furniture) this.note('sunk', t, b, 'the floor', top - y, top - y > 0.15);
+  }
+  /** A cavalryman and his horse share one id until he falls. Follow her
+   * only if that very rider is now on foot and she is still under him. */
+  private leftSaddle(b: Being) {
+    if (b.car === undefined || b.shape !== 'rider') return false;
+    const { vehicles, counters, army: { view: v } } = this.g.s, tag = vehicles[b.car]?.tag;
+    if (!tag) return false;
+    const i = tag === 'orsola/horse' ? counters['boss/rider/slot'] : v.id.indexOf(counters[tag + '/rider'] ?? -1);
+    if (i === undefined || i < 0 || i >= v.count || v.flags[i] & RIDER) return false;
+    const old = this.before.get('s' + v.id[i]);
+    return old?.shape === 'rider' && Math.hypot(old.at[0] - b.at[0], old.at[1] - b.at[1], old.at[2] - b.at[2]) < 0.7;
   }
   private moved(t: number, b: Being) {
     const was = this.before.get(b.key);
-    if (!was) { if (t > 30 && b.shape !== 'player' && b.shape !== 'car' && ![...this.cast.values(), ...this.left].some((c) => flat(c.at, b.at) < 2)) this.sighted('appears', t, b); return; }
+    if (!was) { if (t > 30 && b.shape !== 'player' && b.shape !== 'car' && !this.leftSaddle(b) && ![...this.cast.values(), ...this.left].some((c) => flat(c.at, b.at) < 2)) this.sighted('appears', t, b); return; }
     const d = Math.hypot(...b.at.map((v, i) => v - was.at[i])), v = b.car !== undefined ? this.g.s.vehicles.find((c) => c.id === b.car) : undefined, own = v ? Math.hypot(...v.velocity) / 30 : 0;
     // In the air, on a stunt, thrown, or getting into a car he may go further in a step, but nobody flies three metres in a thirtieth of a second.
     const announced = b.shape === 'player' && (this.put.get(Number(b.key.slice(1))) ?? -1) >= t, caused = d < (b.seat || was.seat ? SEAT : LEAP) && (b.free.leap || was.free.leap || this.blasts.some((e) => flat(e.at, b.at) < e.r));
@@ -432,6 +455,7 @@ export class Contact {
   private sighted(kind: 'appears' | 'vanishes', t: number, b: Being) {
     if (t < this.scene || t < this.rest) return;
     if (this.watched(t, b)) this.note(kind, t, b, kind === 'appears' ? 'out of nothing' : 'into nothing', 0, true);
+    else this.unseen.push({ kind, worst: t, at: round(b.at) });
   }
   private gone(t: number, now: Map<string, Being>) {
     if (t < this.rest) return;
@@ -507,7 +531,7 @@ export class Contact {
       const [x, y, z] = b.at;
       if (!b.free.wall && w.blocked(x, y + 0.15, z, 0.12, 0.9)) { const m = thing(w, x, y + 0.15, z, 0.12, 0.9); if (m && !m.furniture) { const middle = w.blocked(x, y + 0.15, z, 0.02, 0.9) && solid(w, x, y, z, 1.05); this.note(m.piece !== undefined && w.course!.moving(m.piece) ? 'piece' : 'wall', t, b, m.what, middle ? MAN + out(w, x, y + 0.15, z, 0.9) : 0.11, middle, 3); } }
       const riding = [...this.before.values()].filter((o) => o.shape === 'car' && this.seats.rides(b, o));
-      if (!b.free.floor && !riding.length) { const h = w.groundHeight(x, z, y + 0.42), top = Math.max(w.groundHeight(x, z, y + 1, true), w.course?.top(x, z, y + 1) ?? -Infinity); if (y - h > 0.06) { if (!afloat(w.waterHeight?.(x, z) ?? -Infinity, h, y)) this.note('floats', t, b, 'the floor', Math.min(99, y - h), y - h > 0.15, 3); } else if (top - y > 0.06 && top - y < 0.42) this.note('sunk', t, b, 'the floor', top - y, top - y > 0.15, 3); }
+      if (!b.free.floor && !riding.length) { const h = w.groundHeight(x, z, y + 0.42), top = Math.max(w.groundHeight(x, z, y + 1, true, 0), w.course?.top(x, z, y + 1) ?? -Infinity); if (y - h > 0.06) { if (!afloat(w.waterHeight?.(x, z) ?? -Infinity, h, y)) this.note('floats', t, b, 'the floor', Math.min(99, y - h), y - h > 0.15, 3); } else if (top - y > 0.06 && top - y < 0.42) this.note('sunk', t, b, 'the floor', top - y, top - y > 0.15, 3); }
       if (!b.free.body) for (const o of near) if (o.key > b.key && !o.free.body && Math.abs(o.at[1] - y) < 1) { const d = flat(o.at, b.at); if (d < 0.38) this.note('bodies', t, b, `${o.shape} ${o.who}`, 0.38 - d, d < 0.25, 3); }
       if (!b.free.body) for (const o of this.before.values()) if (!o.free.body && Math.abs(o.at[1] - y) < 1 && flat(o.at, b.at) < 5) {
         // The picture lets them step aside for a player who runs (giveWay() in stage/people.ts).
@@ -552,6 +576,7 @@ export class Tracer {
 
 export interface Turn { mission: string; seed: number; crew: number; minutes: number; act?: string; /** Compare the drawn houses beside the ways as well. */ houses?: boolean; /** key@step: raw numbers of him there. */ look?: string[] }
 export async function play(turn: Turn, level: () => SimOptions & { mission: Mission }, enough: number): Promise<Played> {
+  forget();   // Who met whom in the game before this one would otherwise stand in each other's arms from its first second.
   const who = CHARACTERS.slice(0, turn.crew).map((character, id) => ({ id, character, name: '' })), session = new Session({ mission: turn.mission, seed: turn.seed, players: who, ...(turn.act && { act: turn.act }) }, level()), { game } = session, g = game.s;
   const people = who.map((_, i) => person(game, turn.seed + i * 31, i)), tracer = new Tracer(game), look = new Contact(game, await loadScore(turn.mission), await scenes(), tracer), began = Date.now();
   let s: Snapshot = { tick: 0, players: g.players, soldiers: g.army.view, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups }, events: SimEvent[] = [], stopped = ''; const looked: string[] = [];
@@ -571,7 +596,7 @@ export async function play(turn: Turn, level: () => SimOptions & { mission: Miss
   let apart: Apart[] = [], note = '';
   if (turn.houses) try { const h = houses(game.world, look.ways); apart = h.list; note = `, ${h.houses} houses compared${h.skipped ? `, ${h.skipped} not` : ''}`; } catch (error) { note = `, houses: ${String((error as Error)?.stack ?? error).split('\n').slice(0, 3).join(' ')}`; }
   const ways = (list: Set<string>) => [...list].join(' ');
-  return { mission: turn.mission, seed: turn.seed, crew: turn.crew, ticks: session.tick, finished: look.finished, ...(stopped && { stopped }), acts: look.acts, cases: handed(look.cases), ways: { men: ways(look.ways.men), horses: ways(look.ways.horses), cars: ways(look.ways.cars) }, stage: look.stage + note, apart, posts: [look.posts.count, look.posts.known], seconds: Math.round((Date.now() - began) / 1000) };
+  return { mission: turn.mission, seed: turn.seed, crew: turn.crew, ticks: session.tick, finished: look.finished, ...(stopped && { stopped }), acts: look.acts, cases: handed(look.cases, look.unseen), ways: { men: ways(look.ways.men), horses: ways(look.ways.horses), cars: ways(look.ways.cars) }, stage: look.stage + note, apart, posts: [look.posts.count, look.posts.known], seconds: Math.round((Date.now() - began) / 1000) };
 }
 
 // ---- In words ----

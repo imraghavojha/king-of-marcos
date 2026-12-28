@@ -1,6 +1,7 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { ANIMS } from '../../../src/shared/constants.ts';
+import { pictured } from '../../../src/sim/director.ts';
 import { strike } from '../../../src/shared/movement.ts';
 import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
@@ -253,7 +254,14 @@ function extras(c: C, s: Scene) {
   if (come >= Math.min(all, EXTRAS.length) || m[k + 'done'] !== undefined) return;
   // The boards hold so many. Whoever is late for the scene does not squeeze in between those who fight there by now.
   if (c.alive('extras') + c.alive('company') >= BOARDS) return;
-  const free = ([u, v]: Place) => { const at = stagePoint(u, v); return !c.near(at, 1.2) && !c.sees(at, 40) && !onIt(c, at, 0.9); };
+  // The lens is several steps behind the player. An empty place just
+  // behind his shoulder is often in the middle of the picture.
+  const g = host(c);
+  const free = ([u, v]: Place) => {
+    const at = stagePoint(u, v);
+    return !c.near(at, 6.5) && !onIt(c, at, 0.9) && !c.sees(at, 40) &&
+      !c.players.some(p => p.stance !== 'dead' && pictured(g, p, ...at, -0.15));
+  };
   const place = [EXTRAS[come], ...EXTRAS, ...ELSEWHERE].find(free);
   if (!place) return;
   const [u, v] = place;

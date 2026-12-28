@@ -43,6 +43,7 @@ export function parseText(raw: string): ClientText | null {
   if (m.t === 'begin') return { t: 'begin' };
   if (m.t === 'loaded' && Number.isInteger(m.epoch) && m.epoch >= 0 && m.epoch <= 255) return { t: 'loaded', epoch: m.epoch };
   if (m.t === 'leave') return { t: 'leave' };
+  if (m.t === 'skipped') return { t: 'skipped' };
   if (m.t === 'mission') return isMissionId(m.id) ? { t: 'mission', id: m.id } : null;
   if (m.t !== 'hello' || !text(m.protocol, 40) || !['create', 'join', 'resume'].includes(m.action)) return null;
   const code = text(m.code, 20) ? normalizeCode(m.code) : undefined;

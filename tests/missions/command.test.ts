@@ -336,13 +336,19 @@ test('whoever runs from up on a gantry runs along it and is gone, wherever the n
     put(stagePoint(u, w));
     step(1);
     const [x, y, z] = stagePoint(side * 8, 0.8, 4.35);
-    c.act({ spawn: { unit: 'crossbowman', at: [x, y, z], group: 'company', fixed: true } });
+    c.act({ spawn: { unit: 'crossbowman', at: [x, y, z], group: 'company', fixed: true, stays: true } });
     const id = v.id[v.count - 1];
     step(1);
     c.act({ group: 'company', pose: 'flee' });
     for (let i = 0; i < 30 * 5; i++) { step(1); const k = v.id.indexOf(id); assert.ok(k < 0 || !(a.hp[k] > 0) || v.y[k] > STAGE + 3, `player at ${u} ${w}: he is over the rail after ${i} ticks`); }
+    // He crouches at the far end as long as somebody could see him, and is never gone before their eyes. 28 December: he vanished 15 m from a player, twice in one game.
     const k = v.id.indexOf(id);
-    assert.ok(k < 0 || !(a.hp[k] > 0), `player at ${u} ${w}: still there after five seconds, ${across(v.x[k], v.z[k])}`);
+    assert.ok(k < 0 || !(a.hp[k] > 0) || across(v.x[k], v.z[k])[1] > 17, `player at ${u} ${w}: he has not got away after five seconds, ${across(v.x[k], v.z[k])}`);
+    put(stagePoint(0, -4));
+    for (const p of g.s.players) p.yaw = 0.145;
+    step(2);
+    const n = v.id.indexOf(id);
+    assert.ok(n < 0 || !(a.hp[n] > 0), `player at ${u} ${w}: still there when nobody looks`);
   }
 });
 test('somebody may draw in the very tick in which a scene begins, in every one of them', () => {
@@ -830,7 +836,10 @@ test('losing both buses retries the bridge with a usable bus', () => {
     assert.equal(c.id, 'bridge');
     assert.equal(g.s.acts.retries, 1);
     g.s.players[0].position = [...bus(c)!.position];
+    // The last of them still has to get round the bus and into a seat before it goes.
     cast.forEach((_, i) => { c.counters['aboard/' + i] = c.tick; });
+    assert.ok(!g.mission.acts![g.s.step].done(c));
+    cast.forEach((_, i) => { c.counters['aboard/' + i] = c.tick - 6 * 30; });
     assert.ok(g.mission.acts![g.s.step].done(c));
   }
 });

@@ -1,4 +1,5 @@
 import { strike } from '../shared/movement.ts';
+import { firm } from './nerve.ts';
 import type { Game } from './index.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { anim as A, unit as U, counter } from './state.ts';
@@ -10,6 +11,7 @@ import { mayControl, reach, spared } from './control.ts';
 import { shove, spareHim } from './jostle.ts';
 import { gait } from '../shared/gait.ts';
 import { heed, LEAN, nudge } from '../shared/stride.ts';
+import { easeGap } from './ease.ts';
 
 // Being surrounded is frightening because of what the others do, not because
 // of how fast health disappears. A few men strike. The rest close the ring, take
@@ -20,7 +22,7 @@ import { heed, LEAN, nudge } from '../shared/stride.ts';
 export const RULES = {
   easy: { melee: 1, ranged: 1, perSecond: 45, gap: 38, shots: 110, tell: 1.4 },
   regular: { melee: 2, ranged: 1, perSecond: 45, gap: 27, shots: 70, tell: 1 },
-  hard: { melee: 3, ranged: 1, perSecond: 45, gap: 16, shots: 42, tell: 0.7 },
+  hard: { melee: 2, ranged: 1, perSecond: 45, gap: 16, shots: 42, tell: 0.7 },
 } as const;
 export type Difficulty = keyof typeof RULES;
 export const rules = (g: Game) => RULES[g.s.difficulty];
@@ -50,6 +52,10 @@ export interface Guard {
   flanked?: number;
   /** How he went when the call of that shot came. */
   going?: [number, number];
+  /** When the last blow at him was over, whether it hit or not. */
+  ended?: number;
+  /** Until then nobody begins a blow at him, however near: he is helping a friend up, or has only just been helped (players.ts). */
+  helps?: number;
   /** Ticks in a row in which he has gone another way since. */
   other?: number;
   /** How many stand packed in front of him, the way he wants to go. */
@@ -58,6 +64,15 @@ export interface Guard {
 export function guardOf(g: Game, p: PlayerState): Guard {
   return (g.s.guards[p.id] ??= { log: [], strike: 0, shot: 0, shove: 0, grab: 0, held: 0, until: 0, wall: 0 });
 }
+/** Whoever has come within AT metres strikes after so many ticks, though it is not yet time for the next blow, unless somebody else is striking this moment
+ * or has only just struck. He used to stand there chest to chest with his axe up for up to a second and a half. */
+export const EAGER = 4,
+  AT = 2.4,
+  BREATH = 8,
+  /** The rest of STILL he may spend drawing back: when the blow comes the push is long over. */
+  DRAWN = 10;
+export const dares = (g: Game, m: Guard, p: PlayerState, waited: number, striking: number) =>
+  waited >= EAGER && striking === 0 && g.s.time >= (m.helps ?? 0) && g.s.time - (m.ended ?? -99) >= BREATH * easeGap(g, p) && g.s.time >= (m.still ?? 0) - DRAWN;
 const SHOVE = 1,
   GRAB = 2,
   TELL = 14,
@@ -271,6 +286,13 @@ export function station(g: Game, i: number, k: number, q: Vec3, out: { x: number
       r = at(k, here + 1);
     if (Math.min(l, r) + 1 < at(k, here)) turn = l < r ? -1 : r < l ? 1 : i & 1 ? 1 : -1;
   }
+  // Nobody stands on one spot until his turn comes. Now and then each goes a few steps round him, where there are not more of them than here.
+  let strolls = false;
+  if (!turn && (s.time + look * 37) % 150 < (Math.hypot(x, z) < 3 ? 80 : 40)) {
+    const to = (look >> 3) & 1 ? 1 : -1;
+    turn = at(k, here + to) <= at(k, here) ? to : at(k, here - to) <= at(k, here) ? -to : 0;
+    strolls = turn !== 0;
+  }
   // He makes a run for it. Those in front step into his way, shoulder to shoulder.
   const gx = goalX[k],
     gz = goalZ[k],
@@ -289,8 +311,10 @@ export function station(g: Game, i: number, k: number, q: Vec3, out: { x: number
   const angle = Math.atan2(x, z) + (turn * WEDGE * 0.8);
   out.x = Math.sin(angle) * radius - x;
   out.z = Math.cos(angle) * radius - z;
+  // A stroll never leads to an edge: the crew on the dam lost a man over the wall that way.
+  if (strolls && !firm(g, b.x[i] + out.x, b.y[i], b.z[i] + out.z)) out.x = out.z = 0;
   const off = Math.hypot(out.x, out.z);
-  out.pace = off < 0.2 ? 0 : turn ? 3.5 : Math.min(3.4, 1.3 + off * 1.6);
+  out.pace = off < 0.2 ? 0 : strolls ? 1.5 : turn ? 3.5 : Math.min(3.4, 1.3 + off * 1.6);
 }
 
 /** Starts a shove or a grab if the moment is right. */

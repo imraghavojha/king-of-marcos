@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LeanCrowd, type MenInfo, type Pose } from '../../src/client/lean/crowd.ts';
 import { backup } from '../../src/client/characters/army/standin.ts';
-import { Man } from '../../src/client/characters/army/march.ts';
+import { Man, death } from '../../src/client/characters/army/march.ts';
 import { dressUp } from '../../src/client/characters/army/outfit.ts';
 import { lookOf } from '../../src/shared/look.ts';
 import type { ClientContext } from '../../src/client/core/context.ts';
@@ -46,4 +46,25 @@ test('two armies in one picture: the soldiers and the people in the stand are bo
   crowd.finish(); assert.equal(crowd.rows, 24);
   all(soldiers); all([]); crowd.finish(); assert.equal(crowd.rows, 12); assert.equal(drawn(), 12);
   all([]); crowd.finish(); assert.equal(crowd.rows, 0);
+});
+
+test('first sight of a body on a stair uses the resting plane in both live and baked rows', () => {
+  const data = backup(), crowd = new LeanCrowd(data, info());
+  const context = { ...ctx, world: { groundHeight: (x: number, z: number) => 3 + 0.5 * x - 0.25 * z } } as unknown as ClientContext;
+  const add = (distance: number) => {
+    const m = new Man(data, dressUp(data, lookOf('levy', 33)), 1, 0, 33);
+    m.alive = false; m.anim = death; m.position = [0, 3, 0]; m.elapsed = 10; m.distance = distance;
+    crowd.add(m, context, 1 / 60, 0, true, 0); crowd.flush(); crowd.finish();
+    assert.ok(m.frozen && crowd.table[3] < 0);
+    assert.equal(crowd.table[1], 3);
+  };
+  add(3);
+  assert.ok(crowd.table[6] < 0);
+  assert.deepEqual([...crowd.table.slice(4, 6)], [0.5, -0.25]);
+  const dress = crowd.table[7];
+  add(50);
+  const code = Math.floor(crowd.table[7] / 2048);
+  assert.equal(crowd.table[7] % 2048, dress);
+  assert.equal((code % 64 - 32) / 28, 0.5);
+  assert.equal((Math.floor(code / 64) - 32) / 28, -0.25);
 });

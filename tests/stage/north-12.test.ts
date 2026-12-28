@@ -23,3 +23,39 @@ test('from the top of the steps the light leads around the wall to the north doo
   }
   assert.ok(left < 1);
 });
+
+test('the lamps at the north door burn until somebody is inside, and then two candles lead to the stairs', { skip: !existsSync('assets/built/' + INDEX_PATH) }, async () => {
+  const mission = '12-quiet-floor', players = [{ id: 0, character: 'raghav' as const, name: '' }];
+  const s = new Session({ mission, act: 'quiet', seed: 1, players }, (await levelFor(mission))());
+  s.step([]);
+  const { snapshot } = s.step([]), { world } = s.game, stage = new Stage(quietFloor);
+  const read = (at: [number, number, number], later: number) => {
+    snapshot.players[0].position = at;
+    return stage.read(s.game, { ...snapshot, tick: snapshot.tick + later * 30 }, []).notes;
+  };
+  // Ten seconds after the first of them has come up the steps he still stands in front of it.
+  assert.ok(read([-399, 3.18, 38], 10).find(n => n.key === 'under2')!.cd! > 450);
+  const notes = read([-403, 3.18, 29], 20);
+  assert.ok(notes.find(n => n.key === 'under2')!.cd! < 400);
+  const [corner, foot] = [0, 1].map(i => notes.find(n => n.key === `foyer${i}wick`)!.position);
+  assert.ok(!world.covered(-402.8, 4.75, 29, ...corner));
+  assert.ok(!world.covered(-401.2, 4.75, 21.4, ...foot));
+  const [x, , z] = s.game.point('rope2');
+  assert.ok(Math.hypot(foot[0] - x, foot[2] - z) < 2.5);
+});
+
+test('from the threshold a lamp shows through the door, and the next one round the corner', { skip: !existsSync('assets/built/' + INDEX_PATH) }, async () => {
+  const mission = '12-quiet-floor', players = [{ id: 0, character: 'raghav' as const, name: '' }];
+  const s = new Session({ mission, act: 'quiet', seed: 1, players }, (await levelFor(mission))());
+  s.step([]);
+  const { snapshot } = s.step([]), { world } = s.game, stage = new Stage(quietFloor);
+  const read = (at: [number, number, number]) => { snapshot.players[0].position = at; return stage.read(s.game, snapshot, []).notes; };
+  const notes = read([-406, 3.18, 36]), at = (key: string) => notes.find(n => n.key === key)!.position;
+  assert.ok(!world.covered(-406, 4.75, 36, ...at('within0')));
+  assert.ok(!world.covered(-406, 4.75, 32, ...at('within1')));
+  assert.ok(!world.covered(-403, 4.75, 29.5, ...at('foyer0fire')));
+  // At the stairs they have done their work, and it is as dark in there as it was.
+  const later = read([-398, 3.18, 18]);
+  assert.ok(!later.some(n => n.key.startsWith('within')));
+  assert.ok(later.find(n => n.key === 'foyer0fire')!.cd! < 110);
+});

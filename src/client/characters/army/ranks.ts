@@ -2,6 +2,8 @@ import * as T from 'three/webgpu';
 import { moving, surface } from '../../render/api.ts';
 import { tsl } from '../../render/tsl.ts';
 import type { Look } from '../../../shared/look.ts';
+import type { WorldQuery } from '../../core/context.ts';
+import { Incline } from './incline.ts';
 import type { Man } from './march.ts';
 
 const { Fn, attribute, vec2, vec3, vec4, uv, texture, normalLocal, positionGeometry, mix, varying } = tsl;
@@ -209,6 +211,15 @@ export function outlined(l: Look): Far {
   };
 }
 
+// An outline has no bones. It still needs the same plane as the full
+// figure when the camera crosses the LOD boundary. The atlas frame uses
+// only three bits of an exact float integer, leaving room for two grades.
+export function rankFrame(frame: number, bed?: Incline) {
+  if (!bed) return frame;
+  const grade = (s: number) => Math.max(0, Math.min(255, Math.round(s * 100) + 128));
+  return frame + 8 * (grade(bed.dx) + 256 * grade(bed.dz));
+}
+
 export class Ranks {
   readonly mesh: T.Mesh<T.InstancedBufferGeometry, T.MeshStandardNodeMaterial>;
   private now: T.InstancedBufferAttribute;
@@ -216,7 +227,9 @@ export class Ranks {
   private tint: T.InstancedBufferAttribute;
   private state: T.InstancedBufferAttribute;
   count = 0;
-  constructor(capacity: number) {
+  private readonly world?: WorldQuery;
+  constructor(capacity: number, world?: WorldQuery) {
+    this.world = world;
     const geometry = new T.InstancedBufferGeometry();
     const quad = new T.PlaneGeometry(2.32, 3.1);
     geometry.setIndex(quad.index);
@@ -241,12 +254,17 @@ export class Ranks {
         const r = tsl.cameraWorldMatrix.element(0).xyz;
         const local = positionGeometry.y.add(1.45).mul(state.z);
         normalLocal.assign(vec3(r.z.negate(), 0.18, r.x).normalize());
+        const plane = state.x.div(8).floor();
+        const grade = vec2(plane.mod(256), plane.div(256).floor()).sub(128).mul(0.01);
+        const across = r.mul(positionGeometry.x.mul(tone.w));
+        const along = vec3(r.z, 0, r.x.negate()).mul(local.sub(0.9).mul(a.w));
+        const rise = across.xz.add(along.xz).dot(grade).mul(a.w);
         return a.xyz
-          .add(r.mul(positionGeometry.x.mul(tone.w)))
+          .add(across)
           .add(vec3(0, local, 0))
           .sub(vec3(0, local, 0).mul(a.w))
-          .add(vec3(r.z, 0, r.x.negate()).mul(local.sub(0.9).mul(a.w)))
-          .add(vec3(0, a.w.mul(0.18), 0));
+          .add(along)
+          .add(vec3(0, a.w.mul(0.18).add(rise), 0));
       }, 'vec3')();
     m.positionNode = moving(point('armyCurrent'), point('armyBefore'));
     // Row, and above it the load. Each colour channel holds his cloth in whole steps and his house colour in the fraction.
@@ -254,7 +272,7 @@ export class Ranks {
       body = state.y.sub(load.mul(16)),
       row = (r: ReturnType<typeof uv>) => tsl.float(ROWS - 1).sub(r);
     const map = atlas();
-    const at = varying(uv().add(vec2(state.x, row(body))).div(vec2(8, ROWS))),
+    const at = varying(uv().add(vec2(state.x.mod(8), row(body))).div(vec2(8, ROWS))),
       loadAt = varying(uv().add(vec2(load.mod(8), row(load.div(8).floor().add(BODIES)))).div(vec2(8, ROWS)));
     const cloth = varying(tone.rgb.floor().div(255)),
       house = varying(tone.rgb.fract());
@@ -288,7 +306,12 @@ export class Ranks {
     const seen = m.shield || l.shield === 'none' ? m.far.whole : m.far.broken,
       t = m.far.tint;
     this.tint.setXYZW(i, t[0], t[1], t[2], l.girth);
-    this.state.setXYZW(i, m.anim === 0 ? 0 : Math.floor((m.phase + m.offset) * 8) & 7, seen, l.height, coverage);
+    const frame = m.anim === 0 ? 0 : Math.floor((m.phase + m.offset) * 8) & 7;
+    if (!m.alive && this.world) {
+      const bed = m.outlineFloor ??= new Incline();
+      if (bed.moved(p[0], p[1], p[2])) bed.read(this.world, p[0], p[1], p[2]);
+    }
+    this.state.setXYZW(i, rankFrame(frame, m.outlineFloor), seen, l.height, coverage);
   }
   flush() {
     this.mesh.geometry.instanceCount = this.count;

@@ -2,9 +2,10 @@ import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import { Course, toLocal, toWorld, type Pose } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { SPAN, CLOCK, course, F, T } from '../../../../content/missions/06-home-court/board.ts';
-import { areas, court, HALL, held, LINE, row, seat, sides, table, WALK, type Side } from '../../../../content/missions/06-home-court/places.ts';
+import { areas, court, HALL, held, inHall, LINE, row, seat, sides, table, WALK, type Side } from '../../../../content/missions/06-home-court/places.ts';
 import { BARS, BELT, FIRE, FLIES, HOOP, LEASH, LINE as THROW, PAIR, PHONES, PLACE, ROLLS, SAINT, TUTOR, WALL } from '../../../../content/missions/06-home-court/life.ts';
-import { POST2 } from '../../../../content/missions/06-home-court/horn.ts';
+import { DOOR, GATE, PASSAGE } from '../../../../content/missions/06-home-court/lead.ts';
+import { OVERLOOK, POST2 } from '../../../../content/missions/06-home-court/horn.ts';
 import { FOOT, HATCH, HORNS, ways } from '../../../../content/missions/06-home-court/ladder.ts';
 import { LOCKER, ONE } from '../../../../content/missions/06-home-court/missing.ts';
 import { BALLS, things } from '../../../../content/missions/06-home-court/ready.ts';
@@ -53,11 +54,18 @@ function yard(f: Frame) {
   f.put('breadCart', 'cart', cart, { yaw: HALL });
   for (const i of [0, 1, 2]) f.put('loaf' + i, 'meal', f.at(cart, -0.3 + i * 0.3, 1.42, i % 2 ? 0.2 : -0.2, HALL), { yaw: i, size: 1.3 });
 }
+/** They have the horn and take it west along the lane, to where it can be heard. */
+function heads(f: Frame) {
+  const goal = f.s.objective?.target;
+  return !!(f.is('yard') && f.has('horn/have') && goal && Math.hypot(goal[0] - OVERLOOK[0], goal[2] - OVERLOOK[2]) < 1);
+}
 function prison(f: Frame) {
   // The dust hangs in the light and nowhere else.
   const trodden = f.is('board') && steel.state.starts[BOARD] > 0;
+  // Through the north doors the hall draws whoever carries the horn past it.
+  const west = heads(f);
   if (!dark(f) && !f.from('star') && !trodden) SHAFTS.forEach(([x, z], i) => {
-    f.light('shaft' + i, court(x + 1.5, 6.5, z), 1500, 9, DAY, 90);
+    f.light('shaft' + i, court(x + 1.5, 6.5, z), f.is('out') ? 1500 - 1260 * clamp(f.elapsed / 3) : west ? 260 : 1500, 9, DAY, 90);
     for (let k = 0; k < 4; k++) { const u = (f.t * 0.03 + k * 0.25 + i * 0.13) % 1; f.put(`mote${i}${k}`, 'dust', court(x + 2.6 * (1 - u) + Math.sin(k * 2 + u * 3) * 0.7, 0.4 + (1 - u) * 6.5, z + Math.cos(k * 1.7 + u * 2)), { size: 0.34 + 0.1 * k, yaw: k }); }
   });
   if (!trodden) for (let i = 0; i < 12; i++) { const k = gate(i % 4); f.put('straw' + i, 'straw', court(k[0] * (1 + 0.12 * (i % 3)), 0.01, k[2] * (1 + 0.1 * ((i * 2) % 3)) + Math.sin(i * 5) * 0.8), { yaw: i * 1.3, size: 1.1 }); }
@@ -305,10 +313,27 @@ function inFront(f: Frame) {
   // From the yard the tunnel is straight ahead, but the basket is
   // around the corner. Leave the lanterns in place after the pickup.
   const finding = f.is('yard') && !f.has('horn/have');
-  if (close(f, FIRE, 75)) {
+  // From the middle of the bowl the stands and concourse hide the yard.
+  // Keep the approach lit for anyone still outside, on the roof or near a door.
+  const outside = f.s.players.some(({ position }) => {
+    const [x, y, z] = inHall(position);
+    return Math.abs(x) >= 23 || Math.abs(z) >= 15 || y >= 13;
+  });
+  if (outside && close(f, FIRE, 75)) {
     f.lamp('yardTurn', [630, -36.11, 146], true, finding ? 430 : 95);
     f.lamp('yardSide', [628, -36.11, 140], true, finding ? 460 : 95);
-    f.lamp('yardEnd', [629, -36.11, 130], true, finding ? 510 : 95);
+    // Beyond both gates, where rounding the corner brings the fire into view.
+    f.lamp('yardEnd', [628, -36.11, 112], true, finding ? 510 : 95);
+  }
+  // “End of the lane.” The west end is hidden by the hall from the
+  // empty post. Only light this way once both horns have been collected
+  // and the party is heading west, never on the trip round to the north.
+  if (outside && close(f, [600, -36.11, 111], 85)) {
+    const west = heads(f);
+    const coming = west && f.s.players.some(p => p.health > 0 && p.position[0] > 611);
+    f.lamp('laneBend', [612, -36.11, 111], true, coming ? 570 : 55);
+    f.lamp('laneHalf', [592, -36.11, 111.4], true, west ? 660 : 55);
+    f.lamp('laneEnd', [573.75, -36.11, 111.75], true, west ? 760 : 55);
   }
   if (f.is(...EARLY) && close(f, FIRE, 50)) {
     f.put('drying', 'dryingBasket', FIRE, { ground: true, size: 0.8 });
@@ -363,6 +388,17 @@ function forTheDog(f: Frame) {
 function pool(f: Frame) {
   forTheDog(f);
   if (!f.is('yard', 'doors', 'out', 'missing', 'ready')) return;
+  // Daylight through the south gate, then at the two places where
+  // the leader can wave the next four prisoners through. From inside,
+  // the roof of the passage hides the far end of the pool completely.
+  if (f.is('out') && !f.has('out/opens')) {
+    const last = Math.min(...f.s.players.filter(p => p.health > 0).map(p => p.position[2]));
+    const gate = clamp((104 - last) / 5), next = f.has('out/wave/1');
+    f.light('southGate', f.at(GATE, -0.1, 4.15, -2.6), 2600 * gate * clamp(f.elapsed / 2), 10, DAY);
+    const turn = next ? clamp(f.age('out/wave/1') / 1.5) : 0;
+    f.light('poolCrossing', f.at(PASSAGE, 0, 2.8), 850 * (1 - turn), 8, DAY);
+    f.light('poolDoor', f.at(DOOR, 0, 2.8), 990 * turn, 8, DAY);
+  }
   f.light('tunnelLight', f.at('passage', 0, 1.74), f.has('out/opens') ? 900 : f.is('yard') && !f.has('horn/have') ? 145 : 420, 8, f.has('out/opens') ? FLAME : DAY);
   if (f.is('ready')) return;
   // A bar across the last door, for as long as nobody has lifted it. Then it lies beside it.

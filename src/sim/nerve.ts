@@ -5,7 +5,7 @@ import { leads } from './answers.ts';
 import { anim as A, unit as U, counter } from './state.ts';
 import { buried } from './heed.ts';
 import { mannered } from './manner.ts';
-import { contact, reel } from './body.ts';
+import { armedAgain, contact, reel } from './body.ts';
 
 // What a man does in the first second after something terrible happens near him.
 //
@@ -15,7 +15,7 @@ import { contact, reel } from './body.ts';
 // 3. He decides, by trade, company, courage and temper: shields up, cover,
 //    pray, run, or charge. After that the ordinary army code has him again.
 
-export const HOLD = { none: 0, shield: 1, pray: 2, shout: 3, toss: 4, yield: 5, /** In dust so thick that he sees nothing (gust.ts). */ dust: 6 } as const;
+export const HOLD = { none: 0, shield: 1, pray: 2, shout: 3, toss: 4, yield: 5, /** In dust so thick that he sees nothing (gust.ts). */ dust: 6, /** On one knee beside a fallen man, for his weapon (body.ts). */ arm: 7, /** On one knee, his eyes on the enemy: he gets no further just now (recovery.ts). */ low: 8 } as const;
 
 const NEAR = 10,
   // The start travels down a column at about this many ticks per metre.
@@ -238,7 +238,7 @@ function troop(g: Game, i: number) {
 
 let searches = 0;
 /** A place within a few steps that a shot from the source cannot reach. */
-export function shelter(g: Game, i: number, ticks: number) {
+export function shelter(g: Game, i: number, ticks: number, open = true) {
   const s = g.s,
     a = s.army,
     b = a.view,
@@ -274,6 +274,8 @@ export function shelter(g: Game, i: number, ticks: number) {
       Z = v;
     }
   }
+  // He is behind the only thing there is, or there is none, and he is not to go about in the open.
+  if (!open && (best === 49 || best < 1)) return false;
   if (best === 49) {
     // Nothing to hide behind. Get out of the line and away from the others.
     const h = temper(g, i, 11),
@@ -295,6 +297,54 @@ export function shelter(g: Game, i: number, ticks: number) {
   a.coverZ[i] = Z;
   a.coverUntil[i] = s.time + ticks;
   return true;
+}
+const ROUND = [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]];
+/** Ground there and a step round it, nowhere more than half a metre lower. */
+export const firm = (g: Game, x: number, y: number, z: number) => ROUND.every(([u, v]) => g.world.groundHeight(x + u, z + v, y + 0.42) > y - 0.5);
+/**
+ * A bow that is wound and whose turn does not come: somebody else is shooting at the same player. He does not stand there and
+ * wait. With a big shield he pulls it out of the ground, comes three metres closer behind it and plants it again, until he is ten
+ * metres away, and then goes round him. Everybody else goes aside or behind something, and is seen somewhere else the next time.
+ */
+export function restless(g: Game, i: number, q: Vec3, d: number) {
+  const s = g.s,
+    a = s.army,
+    b = a.view,
+    w = g.world;
+  if (!b.shield[i]) {
+    a.sourceX[i] = q[0];
+    a.sourceZ[i] = q[2];
+    if (shelter(g, i, 48, false)) {
+      s.counters['sim/restless'] = (s.counters['sim/restless'] ?? 0) + 1;
+      return;
+    }
+  }
+  const x = b.x[i],
+    y = b.y[i],
+    z = b.z[i],
+    X = (q[0] - x) / d,
+    Z = (q[2] - z) / d,
+    on = b.shield[i] ? Math.min(3, d - 10) : 0,
+    // To and fro: whoever always goes the same way ends up behind the houses. From far off they come a little closer each time.
+    side = (temper(g, i, 57) ^ Math.floor(s.time / 240)) & 1 ? 1 : -1,
+    near = d > 12 ? 0.9 : d < 7 ? -0.9 : 0;
+  // Closer. As close as he dares already, or a wall or a ledge there: two metres round him, to the one side or the other.
+  for (const [u, v] of [...(on < 1 ? [] : [[X * on, Z * on]]), [Z * side * 2.2 + X * near, -X * side * 2.2 + Z * near], [-Z * side * 2.2 + X * near, X * side * 2.2 + Z * near]]) {
+    const tx = x + u,
+      tz = z + v;
+    if (w.blocked(tx, y, tz, 0.34, 1.7) || w.covered(x, y + 0.6, z, tx, y + 0.6, tz) || Math.abs(w.groundHeight(tx, tz, y + 0.42) - y) > 0.4) continue;
+    // Nor over an edge, or so near one that a push is enough: at the dam one strolled off the wall.
+    if (!firm(g, x + u / 2, y, z + v / 2) || !firm(g, tx, y, tz)) continue;
+    // Right under a wall nobody up there sees him any more, nor he them.
+    if (Math.abs(q[1] - y) > 1.5 && w.covered(tx, y + 1.5, tz, q[0], q[1] + 1.4, q[2])) continue;
+    a.coverX[i] = tx;
+    a.coverZ[i] = tz;
+    a.coverUntil[i] = s.time + 40;
+    if (b.shield[i]) a.deployed[i] = 0;
+    const what = b.shield[i] ? 'sim/closer' : 'sim/restless';
+    s.counters[what] = (s.counters[what] ?? 0) + 1;
+    return;
+  }
 }
 
 export function hold(g: Game, i: number, what: number, ticks: number) {
@@ -415,7 +465,8 @@ function crack(g: Game, i: number) {
         b.shield[i] = 0;
         b.flags[i] &= ~1;
       }
-      hold(g, i, HOLD.yield, 210 + (h >>> 11) % 120);
+      // Two to three seconds on his knees, and then he makes off: see standing(). He used to kneel there for up to eleven, and fought on afterwards.
+      hold(g, i, HOLD.yield, 60 + (h >>> 11) % 36);
       contact(g, i, { what: 'yield', push: [0, 0, 0], ticks: a.holdTicks[i] });
       return;
     }
@@ -525,8 +576,8 @@ export function nerveTick(g: Game) {
   if (g.events.length) listen(g);
   let free = -1;
   for (let i = 0; i < b.count; i++) {
-    // A knife in the back makes no sound, but its owner knows.
-    if (b.pose[i] && b.pose[i] !== POSED_SPECTATOR && b.pose[i] !== POSED_FLEEING && a.hp[i] < a.max[i] && a.hp[i] > 0 && !a.startle[i] && s.players.length) {
+    // A knife in the back makes no sound, but its owner knows. A hit on a parked engine cannot start it rolling.
+    if (!b.engine[i] && b.pose[i] && b.pose[i] !== POSED_SPECTATOR && b.pose[i] !== POSED_FLEEING && a.hp[i] < a.max[i] && a.hp[i] > 0 && !a.startle[i] && s.players.length) {
       const q = nearestPlayer(g, i).position;
       a.startle[i] = a.roused[i] = 1;
       a.calm[i] = 0;
@@ -612,8 +663,11 @@ export function standing(g: Game, i: number, d: number) {
     b = a.view,
     what = a.hold[i];
   // Nobody finishes a prayer with an enemy at arm's length.
+  const full = a.holdTicks[i] === 1 && d >= 4.5 && !a.panic[i];
   if (!a.holdTicks[i] || !--a.holdTicks[i] || (what !== HOLD.yield && what !== HOLD.dust && d < (what === HOLD.pray ? 2.2 : 4.5)) || a.panic[i] || a.rage[i]) {
     a.hold[i] = a.holdTicks[i] = 0;
+    if (what === HOLD.arm && full) armedAgain(g, i);
+    if (what === HOLD.yield && !a.panic[i]) run(g, i, 240 + (temper(g, i, 43) % 120));
     return false;
   }
   if (what === HOLD.dust) {
@@ -625,7 +679,7 @@ export function standing(g: Game, i: number, d: number) {
     return true;
   }
   b.yaw[i] = Math.atan2(b.x[i] - a.sourceX[i], b.z[i] - a.sourceZ[i]);
-  b.anim[i] = what === HOLD.yield ? A.cower : what === HOLD.pray ? A.pray : what === HOLD.shout ? A.cheer : what === HOLD.toss ? A.throw : b.shield[i] ? A.shieldWall : A.brace;
+  b.anim[i] = what === HOLD.yield ? A.cower : what === HOLD.arm || what === HOLD.low ? A.kneel : what === HOLD.pray ? A.pray : what === HOLD.shout ? A.cheer : what === HOLD.toss ? A.throw : b.shield[i] ? A.shieldWall : A.brace;
   b.phase[i] = (b.phase[i] + 0.03) % 1;
   return true;
 }

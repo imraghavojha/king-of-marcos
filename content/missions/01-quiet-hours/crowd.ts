@@ -21,14 +21,14 @@ const STREET: Spot[] = [
 ];
 /** Ways that stay clear of the abandoned cars, of the corner of the clubhouse and of the rail behind it. Those with a third number were found and measured in the built mission. The first is the way of the players, and goes on past the shutter to the next light. */
 export const WAYS = {
-  main: [[3589.4, -321.5], [3588.4, -328.5], [3584.6, -335.2], [3584.2, -341.4], [3587.6, -347.8], [3589.4, -353], [3591, -360.4], [3598, -365.6], [3609, -367.6], [3624, -369], ...EAST],
+  main: [[3589.4, -321.5], [3588.4, -328.5], [3584.6, -335.2], [3584.2, -341.4], [3587.6, -347.8], [3589.4, -353], [3591, -360.4], [3598, -365.6], [3609, -367.6, 1.4], [3624, -369], ...EAST],
   /** Out of the dark on the right, close before the players, to the pool. */
-  across: [[3613, -364.6], [3602, -363.2], [3593.6, -360.8], [3584.6, -357], [3576, -351.6], [3568, -345], [3560, -341]],
+  across: [[3613, -364.6], [3602, -363.2], [3593.6, -360.8], [3584.6, -357], [3576, -351.6, 0.8], [3568, -345, 0.8], [3560, -341, 1], [3558.45, -341.3, 1], [3552.9, -348.9, 0.9], [3542.5, -362, 0.7], ...STREET],
   /** Along the carports, away from the fire. */
   right: [[3607.5, -345.5, 0.5], [3610, -358.5, 0.5], [3620.5, -367.5, 1.3], [3626, -370], ...EAST],
   /** Along the house that burns, from the left. */
   /** The shutter is locked: from there past the players, along the house to the pool. */
-  pool: [[3597, -368, 0.85], [3584, -353], [3569.5, -342.1, 1.3], [3558.6, -341.6, 1], [3555.5, -343.5, 0.7], [3554.5, -347, 0.6]],
+  pool: [[3597, -368, 0.85], [3584, -353], [3569.5, -342.1, 1.3], [3558.6, -341.6, 1], [3555.5, -343.5, 0.7], [3554.5, -347, 0.6], [3549, -352.5, 0.9], [3547.5, -355.3, 1.3], [3542, -362.5, 0.7], ...STREET],
   /** From the shutter and pool through the clubhouse. Each starts where the preceding group has reached. */
   yard: [[3604, -366.5], [3591.8, -351.5], [3579.5, -344.3], [3569, -342.7, 1.3], [3558.45, -341.3, 1], [3552.9, -348.9, 0.9], [3542.5, -362, 0.7], ...STREET],
   corner: [[3584, -345], [3569, -342.7, 1.3], [3558.45, -341.3, 1], [3552.9, -348.9, 0.9], [3542.5, -362, 0.7], ...STREET],
@@ -54,6 +54,8 @@ export interface Runner {
   help?: number;
   /** One old person, who hurries as well as they can. All others are under fifty: nobody of seventy sprints. */
   old?: true;
+  /** Wait along the wall or the cars where the line behind the start is blocked. */
+  wait?: [x: number, z: number];
 }
 const run = (step: Runner['step'], way: Runner['way'], from: number, speed: number, lane: number, rest: Partial<Runner> = {}): Runner => ({ step, way, from, speed, lane, ...rest });
 /** Where the ones with the players begin in the list: whoever helps names the other by number. */
@@ -71,21 +73,21 @@ export const RUNNERS: Runner[] = [
   run('lot', 'across', 1.4, 5.9, 1.3),
   run('lot', 'left', 0, 5.4, 0.4),
   run('lot', 'left', -4, 3.2, -0.5, { old: true }),
-  run('lot', 'left', 2.2, 5.8, 0.6),
+  run('lot', 'left', 2.2, 5.8, 0.6, { wait: [3577.2, -332.1] }),
   run('lot', 'right', 0.6, 5.6, 0),
   run('lot', 'right', 3.4, 6, 1.2),
   run('lot', 'across', 4.6, 5.7, -0.6),
   run('lot', 'main', 4.9, 6.6, 1.9),
-  run('lot', 'left', 6, 5.7, 1),
+  run('lot', 'left', 6, 5.7, 1, { wait: [3578.1, -331.6] }),
   run('lot', 'across', 7.8, 6, 0.8),
   run('lot', 'main', 8.4, 6.1, -2),
   run('lot', 'right', 8.8, 5.8, 0.4),
-  run('lot', 'left', 8.2, 5.9, -0.4),
-  run('lot', 'across', 10, 5.8, -0.8),
+  run('lot', 'left', 8.2, 5.9, -0.4, { wait: [3579, -331.1] }),
+  run('lot', 'across', 10, 5.8, -0.8, { wait: [3615.55, -364.2] }),
   run('lot', 'main', 10.4, 6.4, 1),
   // The house comes down, and whoever was still under it runs for it.
   run('wing', 'main', 0.2, 6.6, 1.4),
-  run('wing', 'left', 0.5, 6.4, 0),
+  run('wing', 'left', 0.5, 6.4, 0, { wait: [3579.9, -330.6] }),
   run('wing', 'main', 0.9, 6.9, -1.8),
   run('wing', 'right', 1.1, 6.2, 0.7),
   // All others have turned with the players, and run ahead of them and past them to the pool.
@@ -94,7 +96,7 @@ export const RUNNERS: Runner[] = [
   run('wing', 'pool', -0.5, 6.8, 2.2),
   run('wing', 'pool', 0.2, 6.6, -1.2),
   run('wing', 'across', -0.8, 6.1, 0.4),
-  run('wing', 'across', 0.6, 6.3, -1),
+  run('wing', 'across', 0.6, 6.3, -1, { wait: [3614.2, -362.95] }),
   // A few strides between them as they file past the pool fence.
   run('quiet', 'back', 0.1, 6.4, 0.55),
   run('quiet', 'back', 0.7, 6.4, 0.55),
@@ -106,14 +108,14 @@ export const RUNNERS: Runner[] = [
   run('flow/yard', 'yard', -0.6, 6.4, 2.4, { falls: 34 }),
   run('flow/yard', 'yard', 0.2, 6.4, 0.45, { help: RUNNERS_YARD + 2 }),
   run('flow/yard', 'yard', 1.4, 6.5, -1.5),
-  run('flow/yard', 'yard', 3.8, 6.4, 2),
-  run('flow/yard', 'yard', 5.2, 6.4, -1.9),
-  run('flow/yard', 'yard', 7.6, 6.4, 1.5),
+  run('flow/yard', 'yard', 3.8, 6.4, 2, { wait: [3603.7, -368.3] }),
+  run('flow/yard', 'yard', 5.2, 6.4, -1.9, { wait: [3606.2, -368.55] }),
+  run('flow/yard', 'yard', 7.6, 6.4, 1.5, { wait: [3602.4, -368.35] }),
   run('flow/pool', 'corner', -1.4, 6.7, 1.7),
   run('flow/pool', 'corner', -0.4, 6.7, -1.6),
-  run('flow/pool', 'corner', 1.2, 6.6, 1.4),
-  run('flow/pool', 'corner', 3, 6.5, -1.3),
-  run('flow/pool', 'corner', 5.4, 6.4, 1.8),
+  run('flow/pool', 'corner', 1.2, 6.6, 1.4, { wait: [3583.7, -346.2] }),
+  run('flow/pool', 'corner', 3, 6.5, -1.3, { wait: [3584.1, -343.7] }),
+  run('flow/pool', 'corner', 5.4, 6.4, 1.8, { wait: [3584.8, -346.9] }),
   run('flow/club', 'club', -1, 6.6, 1.5),
   run('flow/club', 'club', 0.6, 6.4, -1.4),
   run('flow/club', 'club', 2.8, 6.8, 1.2),
@@ -132,7 +134,7 @@ export const RUNNERS: Runner[] = [
   run('flow/back', 'garden', 7, 6.5, 1.4),
 ];
 /** Since when those of a step are already there, low behind the cars, in the corridor or beside the shutter, before they get up and run (nothing: since the running begins). Whoever begins in the open would come out of nothing. */
-const LOW: Partial<Record<`${Runner['step']} ${Runner['way']}`, string>> = { 'lot right': '', 'wing right': '', 'wing pool': 'big/lot', 'wing across': 'big/lot', 'quiet back': 'big/lot', 'flow/yard yard': '', 'flow/four four': 'big/wing' };
+const LOW: Partial<Record<`${Runner['step']} ${Runner['way']}`, string>> = { 'lot left': '', 'wing left': '', 'lot across': '', 'lot right': '', 'wing right': '', 'wing pool': 'big/lot', 'wing across': '', 'quiet back': 'big/lot', 'flow/yard yard': '', 'flow/pool corner': '', 'flow/four four': 'big/wing' };
 /** In the corridor of building 4 that line leads into the wall: there they sit along the middle of it. */
 const FOUR: [number, number][] = [[3572.3, -372.3], [3573, -373.1], [3573.7, -373.9], [3574.4, -374.7], [3575.1, -375.5]];
 /** Where each of them waits, one behind the other on the line of their first steps, and the signal since when. */
@@ -145,7 +147,7 @@ export function crouches(n: number) {
   const starts = runner(n, Math.max(me.from, 0) + 0.01);
   if (!starts) return;
   const mates = RUNNERS.filter((r, k) => k < n && r.way === me.way && LOW[`${r.step} ${r.way}`] !== undefined).length, back = me.from < 0 ? 0 : 0.75 * mates,
-    spot = me.way === 'four' ? FOUR[RUNNERS.filter((r, k) => k < n && r.way === 'four').length] : undefined,
+    spot = me.wait ?? (me.way === 'four' ? FOUR[RUNNERS.filter((r, k) => k < n && r.way === 'four').length] : undefined),
     off: [number, number] = spot ? [spot[0] - starts.at[0], spot[1] - starts.at[2]] : [Math.sin(starts.yaw) * back, Math.cos(starts.yaw) * back];
   waits.set(n, (w = { since, at: [starts.at[0] + off[0], starts.at[1], starts.at[2] + off[1]], yaw: starts.yaw, off }));
   return w;
@@ -228,7 +230,7 @@ const approaches = RUNNERS.flatMap((r, n) => {
   for (let i = 1; i <= door; i++) distance += Math.hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1]);
   // Both members of the pair are back on their feet before the approach.
   const running = r.from + distance / r.speed, arrives = running + (distance - stride(r, running)!.metres) / r.speed;
-  return [{ n, distance, arrives, cue: r.step === 'quiet' ? 'big/quiet' : r.step }];
+  return [{ n, distance, arrives, cue: r.step.startsWith('flow/') ? r.step : 'big/' + r.step }];
 });
 /** A single file through the doors. Ease into the queue on the way in, then
  * keep the same pace to the street so nobody overtakes in the passage. */
@@ -262,7 +264,7 @@ export function runner(n: number, t: number, place?: number): { at: Vec3; yaw: n
       [x1, z1] = way[i + 1],
       d = Math.hypot(x1 - x0, z1 - z0);
     if (left <= d) {
-      if (!helping && (me.step === 'lot' || me.step === 'wing')) left = bendPace(way, i, left, d);
+      if (place === undefined && !helping && (me.step === 'lot' || me.step === 'wing')) left = bendPace(way, i, left, d);
       const dx = (x1 - x0) / d,
         dz = (z1 - z0) / d,
         k = left / d,
@@ -301,6 +303,8 @@ export const AROUND: Vec3[] = [front4(9.4, -15.6), front4(9, -17), front4(8.6, -
 export function clear(at: Vec3, players: readonly { position: readonly number[]; yaw: number }[], room = 2.6): Vec3 {
   let [x, , z] = at;
   for (const p of players) {
+    // Whoever is a flight of stairs higher or lower stands in nobody's way.
+    if (Math.abs(p.position[1] - at[1]) > 1.5) continue;
     const bx = Math.sin(p.yaw),
       bz = Math.cos(p.yaw),
       dx = x - p.position[0],

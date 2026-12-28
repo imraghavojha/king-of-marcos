@@ -62,7 +62,21 @@ function aerial(f: Frame) {
   // The warning light used to be faintest both times someone had
   // to come and fix it. It steadies when the wire holds again.
   const fix = f.is('roof') && (f.active('mast') || f.active('stay'));
+  // The flashing tip can be seen over the stair head from the wrong
+  // side. The ladder is on the far wall. Two work lamps light its
+  // corners, one visible from the radio, one from the side of the hut.
+  f.lamp('aerialNear', spot(12, 4.5, -8.75, 0.02), true, fix ? 470 : 65);
+  f.lamp('aerialFar', spot(12, -2, -9, 0.02), true, fix ? 470 : 65);
+  // From the radio and everything south and east of it the stair head hides all of these: 250 of 834 places on the
+  // roof, and there he starts again after a fall. One at the open corner between the two.
+  f.lamp('aerialTurn', [141.5, 8.17, 66], fix, 520);
   const cd = fix ? 220 + 150 * Math.cos(f.t * 5) : f.has('mast/up') && !(slips * held > 0.3) ? 90 : 20;
+  // The stair head hides the top from the far parapet. Catch both
+  // ends of the ladder in the red pulse, brightest at the first rung.
+  if (fix) {
+    f.light('aerialRungs', spot(12, 1.1, -8.35, 3.2), 3 * cd, 4, 0xff4030, 40);
+    f.light('aerialFoot', spot(12, 1.1, -9, 0.65), 470 + 2 * cd, 4, 0xff6840, 40);
+  }
   f.light('mastLight', top(1.02), cd, fix ? 5 : 3, 0xff4030, 90);
 }
 

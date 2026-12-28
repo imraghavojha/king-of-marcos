@@ -54,10 +54,10 @@ test('alone in the open he still flies about 1.9 m and gets up again', () => {
   const flown = -a.view.z[0] - 1.5;
   assert.ok(flown > 1.4 && flown < 2.2, String(flown));
   assert.equal(a.hp[0], 45);
-  // Long enough on his back to be seen there, and then he is up again.
+  // Long enough on his back to be seen there, then 1.2 s over knee and hand (the lead's rule of 28 December; it was a third of a second), and he is up again.
   for (let t = 0; t < 15; t++) g.tick();
   assert.ok(a.thrown[0], 'up again at once');
-  for (let t = 0; t < 25; t++) g.tick();
+  for (let t = 0; t < 50; t++) g.tick();
   assert.equal(a.thrown[0], 0);
   assert.equal(a.stun[0], 0);
 });

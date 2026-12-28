@@ -97,6 +97,13 @@ test('up the middle of the street they shoot, and behind the wagon and in the ga
   const h = start(), quiet = [...run(h, 8, { at: [...COVER] as Vec3 }), ...run(h, 5, { at: spot(28, 1, -1) })];
   assert.equal(said(quiet, 'wall/volley'), 0);
 });
+test('whoever they shoot at from the wall has seen who aims at him', () => {
+  const g = start(), events: { t: number; e: SimEvent }[] = [];
+  for (let t = 0; t < 210; t++) for (const e of run(g, 1 / 30, { at: spot(1, -15) })) events.push({ t, e });
+  const volleys = events.filter(({ e }) => e.type === 'mission' && e.phase === 'wall/volley').map((x) => x.t);
+  assert.ok(volleys.length >= 1);
+  for (const t of volleys) assert.ok(events.some((x) => x.e.type === 'rangedWarning' && x.e.player === 0 && x.e.ticks === 25 && t - x.t === 25), `the volley at ${t}`);
+});
 test('alone nobody on the wall shoots while he has his air after a fall', () => {
   const h = start();
   h.s.counters['air/until'] = h.s.time + 240;
@@ -403,4 +410,30 @@ test('whoever stands at the mark beside the gardens is sent on to the chain, and
   const to = (right: number, on: number) => { const g = start(); run(g, 0.2, { at: spot(right, on), each: alone }); return flat(inside(g.runtime as never), PIN) < 1; };
   for (const [right, on] of [[14, -2], [13.4, -2.1], [15, -2.6], [2, -1.3], [-4.8, -1.1]]) assert.ok(to(right, on), `${right} ${on}: goes on`);
   for (const [right, on] of [[14, -8], [4, -9], [9, -25]]) assert.ok(!to(right, on), `${right} ${on}: first past the end of the ditch`);
+});
+
+test('the abandoned pickup stays put when the first of four reaches the wagons', () => {
+  const g = start(4, 'run'), truck = g.runtime.vehicle('truck')!;
+  const old: Vec3 = [-600, 0, -300];
+  truck.position = [...old];
+  g.s.counters.lid = g.s.time;
+  run(g, 0.4, { at: spot(0, -240) });
+  const waiting = g.s.vehicles.find(v => v.kind === 'pickup' && flat(v.position, COVER) < 5);
+  assert.ok(waiting && waiting.id !== truck.id, 'a separate pickup is already under cover');
+  run(g, 0.4, { at: [spot(0, -60), spot(0, -180), spot(2, -180), spot(4, -180)] });
+  assert.equal(act(g), 'wagons');
+  assert.ok(flat(truck.position, old) < 1);
+  assert.ok(flat(waiting.position, COVER) < 5);
+});
+
+test('nobody at the fire of the camp sits in a wall, and no two in one place', () => {
+  for (const players of [1, 2, 4]) {
+    const g = start(players), { army: a } = g.s, v = a.view, men: number[] = [];
+    for (let i = 0; i < v.count; i++) if (a.groups[a.group[i]] === 'camp') men.push(i);
+    assert.equal(men.length, 2 + players);
+    for (const i of men) {
+      assert.ok(!g.world.blocked(v.x[i], v.y[i] + 0.1, v.z[i], 0.28, 1.5), `${players} players: ${v.x[i].toFixed(1)}, ${v.z[i].toFixed(1)}`);
+      for (const j of men) if (j < i) assert.ok(Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) > 0.8, 'two in one place');
+    }
+  }
 });

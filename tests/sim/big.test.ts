@@ -248,3 +248,27 @@ test('the court gives late runners time to round the last turn and still gathers
   }
   assert.ok(log.some((e) => e.type === 'brought'));
 });
+
+test('a friend walking the last metres is not picked up in front of the others, and one who only walks up and down holds nobody for ever', async () => {
+  const { big: court } = await import('../../content/missions/01-quiet-hours/run.ts');
+  const g = new Game(config(5, 2), { mission: mission({ ...big, catchUp: court.catchUp }) }), log: SimEvent[] = [];
+  put(g, 0, [0, 0, 0]);
+  put(g, 1, [0, 0, 29]);
+  // On the way all the time, and at the end of the sixteen seconds eight metres off.
+  for (let t = 0; t < 15; t++) {
+    put(g, 1, [0, 0, 29]);
+    log.push(...run(g, 30, { 1: { moveY: 1 } }));
+  }
+  for (let t = 0; t < 4; t++) {
+    put(g, 1, [0, 0, 9]);
+    log.push(...run(g, 15, { 1: { moveY: 0.4 } }));
+  }
+  assert.equal(g.runtime.big, '', 'they wait for him');
+  assert.ok(!log.some((e) => e.type === 'brought'));
+  for (let t = 0; t < 20 && !g.runtime.big; t++) {
+    put(g, 1, [0, 0, 9]);
+    log.push(...run(g, 15, { 1: { moveY: 0.4 } }));
+  }
+  assert.equal(g.runtime.big, 'warning', 'but not for ever');
+  assert.ok(g.s.time < 27 * 30);
+});

@@ -2,7 +2,7 @@ import type { Game } from './index.ts';
 import { Button as B, type PlayerState, type Vec3 } from '../shared/types.ts';
 import { HANG, hands, OFF, start as onLine, stepBack, type StuntKind } from '../shared/stunts.ts';
 import { anim as A, counter, LIMIT } from './state.ts';
-import { Course, toLocal, toWorld } from '../shared/course.ts';
+import { Course, toLocal, toWorld, type Piece } from '../shared/course.ts';
 import { hurt, wound } from './combat.ts';
 import { strike } from '../shared/movement.ts';
 import { joltNow } from '../shared/footing.ts';
@@ -312,6 +312,15 @@ function up(g: Game, h: Game['s']['people'][number], on: number, u: number) {
   h.position = lip(g, on, u, -0.7);
 }
 
+/** The piece that all of it hangs on: of the bed and the boards of a truck, the truck. */
+function rootOf(pieces: readonly Piece[], i: number) {
+  for (let n = 0; n < 8 && pieces[i]?.on; n++) {
+    const next = pieces.findIndex((q) => q.id === pieces[i].on);
+    if (next < 0) break;
+    i = next;
+  }
+  return i;
+}
 /** Before the army thinks: whoever stands on a piece goes with it, and slides once it tips. */
 export function heaveTick(g: Game) {
   const c = g.world.course;
@@ -335,13 +344,18 @@ export function heaveTick(g: Game) {
       if (p.health <= 0 || p.vehicle !== null || (p.stunt && p.stunt.kind !== 'skid')) continue;
       // His place belongs to the tick of his last step, which on a bad line is a few before this one or after it. So does the ground around him.
       c.now = p.clock ?? now;
-      if (c.overlap(...p.position, 0.31, 1.29) > 0.12 && c.moving(c.found) && !pieces[c.found]?.gentle) hurt(g, p, 30, [...p.position]);
+      if (c.overlap(...p.position, 0.31, 1.29) > 0.12 && c.moving(c.found) && !pieces[c.found]?.gentle) {
+        // What belongs to the thing he stands on goes where he goes, and crushes nobody: the boards of a truck lean on him in a bend, that is all.
+        const by = rootOf(pieces, c.found), on = c.under(p.position, c.now);
+        if (on < 0 || rootOf(pieces, on) !== by) hurt(g, p, 30, [...p.position]);
+      }
       c.now = now;
     }
   const spot: Vec3 = [0, 0, 0];
   let on = -1;
+  const slidesAt = 0.3;
   /** Moves a point with its piece. The share of footing lost there, or -1 if it stands on none. */
-  const ride = (at: Vec3) => {
+  const ride = (at: Vec3, standing = false) => {
     const i = (on = c.under(at, now - 1));
     if (i < 0) return -1;
     if (!c.age(i)) return 0;
@@ -349,10 +363,15 @@ export function heaveTick(g: Game) {
     if (c.top(at[0], at[2], at[1] + 0.4) === -Infinity) return 0;
     const [nx, ny, nz] = c.normal, slip = Math.max(0, Math.min(1, (Math.hypot(nx, nz) - 0.2) / 0.22));
     if (slip) {
-      at[0] += nx * ny * slip * 0.42;
-      at[2] += nz * ny * slip * 0.42;
-      const y = c.top(at[0], at[2], at[1] + 0.4);
-      if (y > at[1] - 0.6) at[1] = y;
+      // Being carried with the deck and sliding across it are separate.
+      // Keep the carry, but don't slide a standing man through its side
+      // boards while the tower waits at an angle for the crew.
+      const x = at[0] + nx * ny * slip * 0.42, z = at[2] + nz * ny * slip * 0.42;
+      const floor = c.top(x, z, at[1] + 0.4), y = floor > at[1] - 0.6 ? floor : at[1];
+      if (standing && slip < slidesAt && c.overlap(x, y, z, 0.28, 1.66) > 0.03) return 0;
+      at[0] = x;
+      at[1] = y;
+      at[2] = z;
     }
     return slip;
   };
@@ -365,7 +384,7 @@ export function heaveTick(g: Game) {
     spot[0] = b.x[i];
     spot[1] = b.y[i];
     spot[2] = b.z[i];
-    const slip = ride(spot);
+    const slip = ride(spot, true);
     if (slip < 0) {
       if (c.def.pit !== undefined && b.y[i] < c.def.pit) wound(g, i, 1e4, [0, -4, 0], 'fall');
       continue;
@@ -373,7 +392,7 @@ export function heaveTick(g: Game) {
     // One in three finds something to hold on to, as long as it is not too steep. Some have a pillar to cling to.
     const holds = clings(c, on, spot, now) ?? (b.look[i] % 3 === 0 && slip < 0.95);
     // One goes after another, between 15 and 18 degrees, not all at a command.
-    const slides = slip >= 0.3 + (b.look[i] % 11) * 0.02;
+    const slides = slip >= slidesAt + (b.look[i] % 11) * 0.02;
     if (holds && slides) {
       spot[0] = b.x[i];
       spot[1] = b.y[i];

@@ -5,6 +5,7 @@ import { ANIMS } from '../../../shared/constants.ts';
 import type { BodyEvent } from '../../../shared/types.ts';
 import { BONES as ALL } from '../army/data.ts';
 import type { Man } from '../army/march.ts';
+import { Dropped } from '../army/dropped.ts';
 import { bone, type Rig } from '../army/rig.ts';
 import { smooth } from '../players/maths.ts';
 import type { Body, Truth } from './body.ts';
@@ -22,17 +23,48 @@ export function build(m: Man) { const heavy = /knight|manAtArms|pavise|sergeant|
 /** Share of a push that the chest takes when a runner brushes past his shoulder; his hips hold against the rest. */ const BRUSHED = 0.85;
 const RISES = ANIMS.indexOf('getUp'), STRIKES = ANIMS.map((a) => /^(attackHigh|attackLow|thrust|shoot|throw|shove|grab)$/.test(a)), DAZED = 0.95, HEAVY = 0.78;
 
-const HELD = 30, SHIELD = 31, SHAFT = new Quaternion().setFromUnitVectors(new Vector3(-0.38009, 0.4492, -0.80855).normalize(), new Vector3(0, 0, 1)), BOARD = new Quaternion().setFromUnitVectors(new Vector3(-0.73, 0.68, 0.05).normalize(), new Vector3(0, 1, 0)), UP = new Vector3(0, 1, 0);
-/** Something that has left his hand: it flies, turns and ends up flat on the ground, like the kit in army/falls.ts. */
-class Loose {
-  on = false; readonly p = new Vector3(); readonly q = new Quaternion(); private readonly v = new Vector3(); private readonly flat = new Quaternion(); private readonly spin = new Vector3(); private known = false; private high = 0.05; private still = false;
+const HELD = 30, SHIELD = 31;
+/** Something that has left his hand. Turn toward the floor under its
+ * current position while it falls, then stop sampling when it sleeps. */
+export class Loose {
+  on = false; readonly p = new Vector3(); readonly q = new Quaternion();
+  private readonly v = new Vector3(); private readonly spin = new Vector3();
+  private readonly bed = new Dropped();
+  private known = false; private still = false; private board = false;
+  private kind = ''; private size = 1; private yaw = 0;
   follow(p: Vector3, r: Quaternion, dt: number) { if (this.known && dt > 0) this.v.lerp(v.subVectors(p, this.p).multiplyScalar(1 / dt), 0.4); else this.v.set(0, 0, 0); this.known = true; this.p.copy(p); this.q.copy(r); }
-  go(yaw: number, board: boolean, chance: number) { this.on = true; this.known = this.still = false; this.high = board ? 0.071 : 0.045; this.flat.setFromAxisAngle(UP, yaw).multiply(board ? BOARD : SHAFT); this.v.clampLength(0, 4); this.v.y += 0.4; this.spin.set(chance - 0.5, chance * 3 % 1 - 0.5, chance * 7 % 1 - 0.5).normalize(); }
+  go(yaw: number, board: boolean, chance: number, kind: string, size: number) {
+    this.on = true; this.known = this.still = false;
+    this.kind = kind; this.size = size; this.yaw = yaw; this.board = board; this.bed.x = Infinity;
+    this.v.clampLength(0, 4); this.v.y += 0.4;
+    this.spin.set(chance - 0.5, chance * 3 % 1 - 0.5, chance * 7 % 1 - 0.5).normalize();
+  }
   /** How hard it hits the ground now, or 0. */
-  step(dt: number, ground: Ground) {
-    if (this.still) return 0; const y = ground.floor(this.p.x, this.p.z, this.p.y + 0.3) + this.high; this.v.y -= 9.81 * dt; this.p.addScaledVector(this.v, dt); this.q.premultiply(q.setFromAxisAngle(this.spin, dt * 2.5 * (this.p.y > y + 0.05 ? 1 : 0))); let hit = 0;
-    if (this.p.y < y) { this.p.y = y; if (this.v.y < -0.9) hit = -this.v.y; this.v.y *= -0.25; const k = Math.exp(-dt * 9); this.v.x *= k; this.v.z *= k; if (this.v.length() < 0.12 && this.q.angleTo(this.flat) < 0.02) this.still = true; }
-    if (this.p.y < y + 0.7) this.q.slerp(this.flat, 1 - Math.exp(-dt * 11)); return hit;
+  step(dt: number, ground: Ground, final = false) {
+    if (this.still) return 0;
+    const { p, v, bed } = this, w = ground.bare ?? ground;
+    v.y -= 9.81 * dt;
+    const max = p.y + 0.3;
+    p.addScaledVector(v, dt);
+    const floor = w.floor(p.x, p.z, max);
+    if (p.y > floor + 0.65 && !final) {
+      this.q.premultiply(q.setFromAxisAngle(this.spin, dt * 2.5));
+      return 0;
+    }
+    if (final || bed.moved(p.x, floor, p.z)) bed.fit(w, p.x, floor, p.z, this.yaw, this.board, this.kind, this.size);
+    this.q.slerp(bed.rotation, 1 - Math.exp(-dt * 11));
+    let hit = 0;
+    if (p.y <= floor + bed.height + bed.lift || final) {
+      if (v.y < -0.9) hit = -v.y;
+      v.y *= -0.25;
+      const k = Math.exp(-dt * 9); v.x *= k; v.z *= k;
+      if (final || (v.length() < 0.12 && this.q.angleTo(bed.rotation) < 0.02)) {
+        if (!final) bed.fit(w, p.x, floor, p.z, this.yaw, this.board, this.kind, this.size);
+        this.still = true; this.q.copy(bed.rotation);
+      }
+      p.y = floor + bed.height + bed.lift;
+    }
+    return hit;
   }
 }
 
@@ -107,8 +139,8 @@ export class SoldierBody {
   /** A dying hand opens before he is down; the shield goes with the arm until he hits the ground. */
   private drop(i: number, dt: number, ground?: Ground) {
     const k = this.kit[i - HELD], b = this.body, m = this.man!, has = (i === HELD ? m.outfit.heldAt : m.outfit.shieldAt) >= 0 && !m.aside; if (!has) return;
-    if (!k.on) { if (!this.gone || !ground || !(b.state === 'down' ? i === HELD || b.landing : i === HELD && b.lostBy > 0.35 + 0.6 * m.offset)) { k.follow(P1[i], Q1[i], dt); return; } k.go(m.yaw + m.offset * 2, i === SHIELD, m.offset); }
-    const hit = k.step(dt, ground!); if (hit > 0.5) this.heard.push(i === HELD ? 1 : 2, k.p.x, k.p.y, k.p.z, hit); P1[i].copy(k.p); Q1[i].copy(k.q);
+    if (!k.on) { if (!this.gone || !ground || !(b.state === 'down' ? i === HELD || b.landing : i === HELD && b.lostBy > 0.35 + 0.6 * m.offset)) { k.follow(P1[i], Q1[i], dt); return; } k.go(m.yaw + m.offset * 2, i === SHIELD, m.offset, i === SHIELD ? m.outfit.look.shield : m.outfit.look.held, m.outfit.look.height); }
+    const hit = k.step(dt, ground!, this.lies); if (hit > 0.5) this.heard.push(i === HELD ? 1 : 2, k.p.x, k.p.y, k.p.z, hit); P1[i].copy(k.p); Q1[i].copy(k.q);
   }
 }
 const P1 = Array.from({ length: ALL }, () => new Vector3()), Q1 = Array.from({ length: ALL }, () => new Quaternion());
@@ -120,6 +152,21 @@ export class SoldierBodies {
   private readonly most: number;
   /** One more in each picture until all are there: twelve at once would be felt. */
   grow() { if (this.pool.length < this.most) this.pool.push(this.another()); }
+  /** Run the first live joint solve behind the title. This private world is
+   * discarded so its contacts and sleeping state cannot reach a soldier. */
+  rehearse() {
+    const probe = this.another();
+    const ground: Ground = { floor: () => 0, grip: () => 0.95, near: () => 0 };
+    try {
+      probe.want.p.set(this.rest);
+      for (let i = 0; i < 3; i++) probe.body.watch(probe.want, 1 / 60);
+      probe.die('torso', 0.7, 0.15, -1.2);
+      for (let i = 0; i < 6; i++) probe.step(1 / 60, ground);
+      return !probe.physics.broken && probe.body.out.p.every(Number.isFinite);
+    } finally {
+      probe.physics.world.free();
+    }
+  }
   private another() { return new SoldierBody(this.api, this.rest, this.parents); }
   /** Instead of one that has gone wrong. */
   again(s: SoldierBody) { s.leave(); this.pool[this.pool.indexOf(s)] = this.another(); }

@@ -60,8 +60,20 @@ export const lasts = (keys: Key[]) => keys[keys.length - 1].t;
 
 // ---- The blind man's way through the smoke on five, and nobody else knows it
 export const LEADS = 2.5;
-export const CANE_IN: Vec3[] = [at(-2.1, 19, FIVE), at(-1.8, 14.6, FIVE), at(-3.4, 14.4, FIVE)];
-export const CANE_ON: Vec3[] = [at(-3.4, 14.4, FIVE), at(-7.6, 14.4, FIVE), at(-7.6, 1.9, FIVE), at(-4.4, 2, FIVE)];
+const PASS = 1.15;
+export const CANE_IN: Vec3[] = [at(-2.1, 19, FIVE), at(-1.8, 14.6 + PASS, FIVE), at(-3.4, 14.4 + PASS, FIVE)];
+export const CANE_ON: Vec3[] = [at(-3.4, 14.4 + PASS, FIVE), at(-7.6, 14.4, FIVE), at(-7.6, 1.9, FIVE), at(-4.4, 2, FIVE)];
+// The crew approaches from the north. Keep the meeting point on their
+// side of the turn while the guide and his line pass on the outside.
+// The marker still arrives and leaves at the same instant as the guide.
+const meet = (keys: Key[], ...turn: number[]) => {
+  for (const i of turn) {
+    const move = keys[i].move!;
+    move[0] -= PASS * S;
+    move[2] -= PASS * C;
+  }
+  return keys;
+};
 /** And on, to the stair in the north-east, past where the floor breaks off behind them. */
 export const CANE_OUT: Vec3[] = [at(-4.4, 2, FIVE), at(-4.6, 0.6, FIVE), at(-4.7, -8.5, FIVE), at(-2, -13, FIVE), at(-1.6, -14.8, FIVE)];
 /** All of it, as one way, for those who hold on to each other behind him. */
@@ -156,7 +168,7 @@ export const fireCourse: CourseDef = {
   pieces: [
     FAR, falls('far6', far, SIX, 0, -0.42), falls('far5', far, FIVE, 0, -0.42), NEAR, falls('near6', near, SIX, 0, 0.3), falls('near5', near, FIVE, 0, 0.3), ...stacks, ...rows, beam, shut, gap, roof,
     marker('spark', DESK, run(DESK, LINE_IN, 4.2), run(DESK, LINE_OUT, 4.4)),
-    marker('cane', CANE_IN[0], run(CANE_IN[0], CANE_IN, 1.9), run(CANE_IN[0], CANE_ON, LEADS)),
+    marker('cane', CANE_IN[0], meet(run(CANE_IN[0], CANE_IN, 1.9), 1, 2), meet(run(CANE_IN[0], CANE_ON, LEADS), 0)),
   ],
   lines: [
     // The banner is two metres across. Four lanes at 62 cm put the

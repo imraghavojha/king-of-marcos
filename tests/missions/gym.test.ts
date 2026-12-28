@@ -193,7 +193,8 @@ test('three passes: a line, two halves, and then their captain alone', () => {
   assert.ok(g.runtime.boss('orsolaCaptain')?.health);
   g.s.counters['boss/rider/end'] = 1;
   // He kneels, and there is time to see it.
-  run(g, 14, areas.far.center);
+  const end = run(g, 14, areas.far.center);
+  assert.ok(end.some((e) => e.type === 'mission' && e.phase === 'orsola/paroled'), 'the campaign does not hear of it');
   assert.equal(act(g), 'officers');
 });
 test('whoever stands in their way is ridden down, once in each pass, and lives', () => {
@@ -300,14 +301,16 @@ test('the hall stands alone for four seconds, and then one sentence after anothe
   assert.deepEqual(heard.slice(0, 4).map((l) => l.line), [lines.many, lines.jobs, lines.groom, lines.groom2].map((l) => l.line));
   heard.slice(1).forEach((l, k) => assert.ok(l.t - heard[k].t >= reads(heard[k].line) / 30, l.line));
 });
-test('the reminder names only what is left, twice at most, and then nobody nags', () => {
-  const g = start();
-  run(g, 0.2, areas.middle.center);
-  use(g, 'saddles');
-  const heard = spoken(g, 240, [-1097, 21.1, 60]);
-  assert.equal(heard.filter(is('stillHorn')).length, 2);
-  assert.equal(heard.filter(is('stillSaddles')).length, 0);
-  assert.equal(heard.filter(is('jobs')).length, 0, 'an order for something that has been done');
+test('the reminder names the unfinished job exactly once, whichever job came first', () => {
+  for (const [done, remaining, silent] of [['saddles', 'stillHorn', 'stillSaddles'], ['horn', 'stillSaddles', 'stillHorn']] as const) {
+    const g = start();
+    run(g, 0.2, areas.middle.center);
+    use(g, done);
+    const heard = spoken(g, 240, [-1097, 21.1, 60]);
+    assert.equal(heard.filter(is(remaining)).length, 1, remaining);
+    assert.equal(heard.filter(is(silent)).length, 0, silent);
+    assert.equal(heard.filter(is('jobs')).length, 0, 'an order for something that has been done');
+  }
 });
 test('with a door open nobody is told to open one', () => {
   for (const open of [true, false]) {

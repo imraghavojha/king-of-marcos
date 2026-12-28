@@ -12,7 +12,7 @@ import { calm, closed } from './dam.ts';
 import { toWorld } from '../../../src/shared/course.ts';
 import { lines } from './lines.ts';
 import { EDGE } from './shallows.ts';
-import { carries, drift, end, hullContact, pulled, ready, riders, ropes, shoots, swings } from './drift.ts';
+import { aside, carries, drift, end, hullContact, pulled, ready, riders, ropes, shoots, swings } from './drift.ts';
 import { busWay, LONG } from './pontoon.ts';
 import { believes, tide } from './tide.ts';
 import { risen, shoots as archer } from './bolts.ts';
@@ -60,9 +60,12 @@ export function wells(c: C) {
   const now = Math.floor(early(c) * 40) / 40;
   if (now > 0 && now !== m['lake/level']) { m['lake/level'] = now; c.act({ flood: level(now) }); }
 }
+/** Seconds it has been running out. Slowly while the man on the door is still out there. Once everybody stands on the grass there is nothing left to do but look at it, and it goes quicker. */
+const HASTE = 1.5;
+const out = (c: C) => { const t = since(c, 'lake/jam'), all = since(c, 'lake/all'); return t < 0 || all < 0 ? t : t + HASTE * all; };
 /** Metres the lake stands above the river, now. */
 export function height(c: C) {
-  const t = since(c, 'lake/at'), gone = since(c, 'lake/jam');
+  const t = since(c, 'lake/at'), gone = out(c);
   if (t < 0) return early(c);
   // What had come up already while they looked back stays up.
   const up = Math.max(gone < 0 ? early(c) : 0, RISE * Math.min(1, t / UP));
@@ -229,7 +232,7 @@ function hands(c: C) {
     // A hand held out: on the side somebody comes from, never inside the horse and never behind the boards of the shed.
     const arm = ARMS[s.id];
     if (arm) {
-      const p = up(c).sort((q, r) => flat(q.position, at) - flat(r.position, at))[0]?.position ?? at, d = flat(p, at) || 1, k = Math.max(s.id === 'horse' ? arm : 0, Math.min(arm, d - 0.3)) / d;
+      const p = up(c).sort((q, r) => flat(q.position, at) - flat(r.position, at))[0]?.position ?? at, d = flat(p, at) || 1, k = (s.id === 'horse' ? Math.max(arm, Math.min(HALTER, d - 0.1)) : Math.max(0, Math.min(arm, d - 0.3))) / d;
       prop.position = [at[0] + (p[0] - at[0]) * k, prop.position[1], at[2] + (p[2] - at[2]) * k];
     }
     const work = m['work/' + id] ?? 0;
@@ -272,7 +275,7 @@ function reins(c: C) {
     return [x, Math.max(was - 0.09, Math.min(was + 0.09, high)), z];
   };
   if (is === undefined) {
-    if (since(c, 'lake/jam') > DOWN) { m['lake/horse/free'] = c.tick; h.throttleLocked = false; }
+    if (out(c) > DOWN) { m['lake/horse/free'] = c.tick; h.throttleLocked = false; }
     // Until somebody comes she treads water where she is. She stood on the bottom of the lake, and came up a metre at once.
     else { h.position = deep(h.position[0], h.position[2]); h.velocity = [0, 0, 0]; }
     return;
@@ -291,6 +294,8 @@ function reins(c: C) {
 const SWIMS = 4.4;
 /** How far from their middle one can take hold of those who have something around them. */
 const ARMS: Record<string, number> = { horse: 1.7, roof: 3 };
+/** Her rope hangs this far out to whoever stands at the railing of the bank: a hand on the far side of its bars was no hand for him. */
+const HALTER = 2.2;
 
 // ---- What floats
 /** The door, and the man on it. It waits for somebody, and not for ever. */
@@ -343,8 +348,8 @@ function canopy(c: C) {
   const { depth, nx, nz } = hullContact(b, x, z, 0, 4.72, 3.05);
   if (depth <= 0) return;
   const step = Math.min(depth, 0.6), dx = step * nx, dz = step * nz;
-  b.position[0] += dx; b.position[2] += dz;
-  for (const p of host(c).s.players) if (p.vehicle === b.id || p.deck === b.id) { p.position[0] += dx; p.position[2] += dz; }
+  b.position[0] += dx; b.position[2] += dz; // placed: the hull slides along the covered stage, and whoever is aboard goes with it.
+  for (const p of host(c).s.players) if (p.vehicle === b.id || p.deck === b.id) { p.position[0] += dx; p.position[2] += dz; } // placed: the hull slides along the covered stage, and whoever is aboard goes with it.
   const inward = Math.sin(b.yaw) * nx + Math.cos(b.yaw) * nz;
   if (b.speed * inward > 0 && Math.abs(b.speed) > 1.5) b.speed *= 1 - 0.45 * inward * inward;
 }
@@ -428,6 +433,7 @@ function adrift(c: C) {
   v.rotation = [Math.sin(roll) * Math.cos(h), Math.sin(h), -Math.sin(roll) * Math.sin(h), Math.cos(h)];
   drift(c, v, b, now);
   carries(v, roof);
+  aside(c, v, roof);
   if (now >= LONG - 0.05 && mark(c, 'lake/jam')) { c.act(cue('lake/jam')); c.act(lines.jam); if (!off) { m['lake/is/bus'] = 2; c.act({ setProp: 'save/bus', active: false }); } }
 }
 /** A few who swim, each to the nearest thing he can stand on. Nobody chases them. */
@@ -534,7 +540,8 @@ export function lake(c: C) {
   ready(c);
   reins(c);
   // It hurts nobody any more. Cold, that is all.
-  if (since(c, 'lake/jam') > DOWN + 1.5 && mark(c, 'lake/over')) {
+  if (since(c, 'lake/jam') >= 0 && state(c, spot('chair')) === 2 && !aboard(c).length) mark(c, 'lake/all');
+  if (out(c) > DOWN + 1.5 && mark(c, 'lake/over')) {
     c.act({ flood: { ...closed, frontZ: closed.endZ + 4.5, drawdown: 0, crest: 0 } });
     c.act(cue('lake/gone'));
     for (const s of spots) if (c.prop('save/' + s.id)?.active) c.act({ setProp: 'save/' + s.id, active: false });

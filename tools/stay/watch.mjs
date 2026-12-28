@@ -13,6 +13,7 @@ import { levelFor } from '../lab/level.ts';
 import { Lens } from '../lab/view.ts';
 import { Stage } from '../lab/witness.ts';
 import { insight } from '../lab/contact.ts';
+import { LooseHorses } from '../../src/client/stage/missions/11-horses.ts';
 import { Continuity } from './continuity.mjs';
 
 const started=Date.now(), maxSeconds=Number(process.env.STAY_BUDGET || Infinity);
@@ -34,6 +35,7 @@ const views=players.map(({id})=>({
 const dead=ANIMS.indexOf('death'), spans=[10,17,31,13,42,19,25,62,16,91], queue=[];
 let state=game.s, finished=false, restores=0;
 let snapshot={...state,soldiers:state.army.view,tick:0};
+const loose=mission==='11-last-mile'?new LooseHorses():null;
 const retired=new Set(), retire=game.runtime.retire.bind(game.runtime);
 game.runtime.retire=(id,now)=>{
   const ok=retire(id,now);
@@ -75,11 +77,12 @@ while(!finished && session.tick<30*Number(seconds)) {
   const act=actOf(snapshot);
   if(act && act!==acts.at(-1)?.id)acts.push({id:act,tick});
   if(state!==game.s||isRestore(step.events)) {
-    state=game.s; restores++; retired.clear(); queue.length=0;
+    loose?.reset(); state=game.s; restores++; retired.clear(); queue.length=0;
     for(const v of views) {
       v.watch.reset(); v.lens=new Lens(game.world); v.stage=score&&new Stage(score);
     }
   }
+  loose?.read(snapshot,game.world);
   for(const e of step.events) {
     if(e.type==='brought') {
       const v=views.find(v=>v.id===e.player);
@@ -120,6 +123,7 @@ function sample({watch,stage,cut},player,eye,tick) {
     const horse=b.kind==='horse';
     add('v'+b.id,horse?'horse':'car',b.kind,...b.position,2*Math.atan2(b.rotation[1],b.rotation[3]),horse?1.8:1.55,horse?'rider':'car',horse?undefined:[1,2]);
   }
+  if(loose)for(const [id,h] of loose.horses)add('h'+id,'horse','loose',...h.position,h.yaw,1.8,'rider');
   if (mission==='15-open-gym') {
     const rider=bossIndex(game,'orsolaCaptain'), horse=game.runtime.vehicle('orsola/horse');
     if(rider>=0 && horse)watch.mount(now,'h'+v.id[rider],'v'+horse.id);

@@ -1,3 +1,4 @@
+import type { VehicleState } from '../shared/types.ts';
 import type { Game } from './index.ts';
 import { withinVehicle } from '../shared/vehicle.ts';
 import { outside } from './continuity.ts';
@@ -45,19 +46,31 @@ const RIDER = 8,
 /** World.blocked leaves held and manned cars to the contact solver. A horse needs both before it turns. */
 const car = (w: World, x: number, y: number, z: number, wide: number) => w.boats?.some((v) => v.kind !== 'horse' && Math.abs(v.position[1] - y) < 1.6 && withinVehicle(v, x, z, wide)) ?? false;
 /** Above a kerb or a low step, under the ears. `firm`: against those cars as well. */
-const solid = (w: World, x: number, y: number, z: number) => w.blocked(x, Math.max(y, w.groundHeight(x, z, y + 0.5)) + 0.3, z, WIDE, 1.5) || car(w, x, y, z, WIDE);
+const solid = (w: World, x: number, y: number, z: number, own?: VehicleState) => w.blocked(x, Math.max(y, w.groundHeight(x, z, y + 0.5)) + 0.3, z, WIDE, 1.5, false, false, own) || car(w, x, y, z, WIDE);
 /** No room for the saddle and whoever sits on it. */
 const shut = (w: World, x: number, y: number, z: number, firm: boolean) => w.blocked(x, y + 0.4, z, 0.42, 2) || (firm && car(w, x, y, z, 0.42));
 /** Between head and croup: breast, saddle with somebody on it, flank. Metres before the saddle and how high. */
 const MIDDLE = [[0, 2.1], [0.66, 1.5], [-0.56, 1.5]] as const;
-const middle = (w: World, x: number, y: number, z: number, yaw: number) =>
+const middle = (w: World, x: number, y: number, z: number, yaw: number, own?: VehicleState) =>
   MIDDLE.some(([f, high]) => {
     const X = x - Math.sin(yaw) * f, Z = z - Math.cos(yaw) * f;
-    return w.blocked(X, Math.max(y, w.groundHeight(X, Z, y + 0.5)) + 0.35, Z, WIDE, high) || car(w, X, y, Z, WIDE);
+    return w.blocked(X, Math.max(y, w.groundHeight(X, Z, y + 0.5)) + 0.35, Z, WIDE, high, false, false, own) || car(w, X, y, Z, WIDE);
   });
+/**
+ * solid() asks each end at the height of the ground under it. Where the bed of a river rises to a low wall, that ground lies inside the wall: its top was no more
+ * than a step above it, and the horse stood with its legs in the wall for as long as it liked (Mission 7, the wall along the bed, 0.9 m high). So where the ground
+ * rises, the way from the saddle to that end is asked from the height it stands on, with a hand's breadth for the slope and its kerb.
+ */
+const RISES = 0.15, ALONG = [0.45, 0.8, 1.1];
+const through = (w: World, x: number, y: number, z: number, sin: number, cos: number, end: number, own?: VehicleState) => {
+  if (w.groundHeight(x + sin * end, z + cos * end, y + 0.5) <= y + RISES) return false;
+  const side = Math.sign(end);
+  return ALONG.some((d) => w.blocked(x + sin * side * d, y + RISES + 0.25, z + cos * side * d, 0.1, 0.9, false, false, own));
+};
 /** Is there room for the whole horse? `firm`: for its middle and its rider too, which else only the steps of the rider ask for. */
-export const fits = (w: World, x: number, y: number, z: number, yaw: number, firm = false) =>
-  !solid(w, x - Math.sin(yaw) * HEAD, y, z - Math.cos(yaw) * HEAD) && !solid(w, x + Math.sin(yaw) * CROUP, y, z + Math.cos(yaw) * CROUP) && !(firm && middle(w, x, y, z, yaw));
+export const fits = (w: World, x: number, y: number, z: number, yaw: number, firm = false, own?: VehicleState) =>
+  !solid(w, x - Math.sin(yaw) * HEAD, y, z - Math.cos(yaw) * HEAD, own) && !solid(w, x + Math.sin(yaw) * CROUP, y, z + Math.cos(yaw) * CROUP, own) &&
+  !through(w, x, y, z, Math.sin(yaw), Math.cos(yaw), -HEAD, own) && !through(w, x, y, z, Math.sin(yaw), Math.cos(yaw), CROUP, own) && !(firm && middle(w, x, y, z, yaw, own));
 const between = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
 /** Ticks a light fence holds half a ton, and what counts as one: what a lance or two would break as well. */
@@ -165,6 +178,12 @@ export function stable(g: Game) {
         a.stride[i] = 0;
         continue;
       }
+      // Nor into a wall: whoever was knocked against the rail of the bowl stood with half a horse in it for up to a minute. It stops where it still has room.
+      if (walls && !a.thrown[i]) {
+        const x = b.x[i], y = b.y[i], z = b.z[i], yaw = b.yaw[i];
+        if (fits(w, x, y, z, yaw, firm)) [a.reinX[i], a.reinZ[i]] = [x, z];
+        else if ((x - a.reinX[i]) ** 2 + (z - a.reinZ[i]) ** 2 < 1 && fits(w, a.reinX[i], y, a.reinZ[i], yaw, firm)) [b.x[i], b.z[i]] = [a.reinX[i], a.reinZ[i]];
+      }
       a.rein[i] = a.stride[i] = 0;
       continue;
     }
@@ -174,8 +193,10 @@ export function stable(g: Game) {
       else a.stride[i] = 0;
     }
     // A commander, a patrol, whoever the story leads: somebody else knows his way and counts on him being there. He is never held, only his horse turns out of the wall.
-    // Whoever runs away goes his own way, like everybody who fights.
-    if (a.boss[i] || a.herd[i] || (b.pose[i] && !(firm && b.pose[i] === FLEES))) {
+    // The exit path is shared with men on foot. A retreating rider
+    // still needs room to turn round columns and follow the horse ahead.
+    const leaving = firm && b.pose[i] === FLEES && (!a.herd[i] || a.exiting[i]);
+    if (a.boss[i] || ((a.herd[i] || b.pose[i]) && !leaving)) {
       if (walls && !fits(w, b.x[i], b.y[i], b.z[i], b.yaw[i], firm)) {
         const t = clears(w, b.x[i], b.y[i], b.z[i], b.yaw[i], firm);
         if (t !== undefined && Math.abs(t) < LEANS) b.yaw[i] = between(0, b.yaw[i] + t);
@@ -319,6 +340,16 @@ export function stable(g: Game) {
       const t = clears(w, x, y, z, was, firm);
       if (t !== undefined) yaw = was + Math.max(-FASTEST, Math.min(FASTEST, Math.abs(t) < 0.01 && fits(w, x, y, z, eased) ? eased - was : t));
     }
+    // A narrow turn on the way out can put a column beside its flank:
+    // neither end can swing round until it takes a short step to the side.
+    if (leaving && a.exiting[i] && held && px === X && pz === Z && yaw === was && far > 0.01) {
+      for (const side of [0.06, -0.06]) {
+        const sx = X + Math.cos(was) * side, sz = Z - Math.sin(was) * side;
+        if (!room(sx, sz, was) || !room(sx, sz, eased) || !free(sx, sz, eased) || !floor(sx, sz)) continue;
+        [px, pz, yaw] = [sx, sz, eased];
+        break;
+      }
+    }
     if (px !== x || pz !== z) {
       b.x[i] = px;
       b.z[i] = pz;
@@ -337,7 +368,7 @@ export function stable(g: Game) {
       a.pinned[i] = held ? Math.min(a.pinned[i] + 1, a.tight[i] ? PATIENT - 1 : PATIENT) : Math.max(0, a.pinned[i] - 1);
       const tired = a.pinned[i] >= PATIENT;
       if (tired || (a.pinned[i] >= PATIENT - 1 && (g.s.time + i) % 30 === 0)) {
-        const to = further(g, i);
+        const to = a.exiting[i] ? undefined : further(g, i);
         if (to) {
           [b.x[i], b.y[i], b.z[i], b.yaw[i]] = to;
           a.rein[i] = a.jam[i] = a.tight[i] = a.pinned[i] = 0;

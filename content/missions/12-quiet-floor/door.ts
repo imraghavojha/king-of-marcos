@@ -115,6 +115,9 @@ function open(c: C) {
   if (!mark(c, 'door/open')) return;
   c.act({ collapse: DOOR, panels: [0] });
   for (const id of ['exit', 'breakIn', 'switch', 'cable', ...barProps.map((p) => p.id)]) c.act({ setProp: id, active: false });
+  // The last column is already on its way. The alarm must not keep
+  // raising fresh waves behind the readers all the way down the steps.
+  if (c.id === 'door') c.act({ director: 'no waves' });
   c.act({ signal: 'door/opens' });
   if (c.counters.pushed !== undefined) c.act(lines.open);
   // They do not wait for whoever is still fighting. The door is open, and they have waited for a week.

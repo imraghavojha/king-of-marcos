@@ -104,7 +104,9 @@ const TAIL = [Math.sin(EAST), Math.cos(EAST)];
 export const SITS: Vec3 = [TRUCK[0] + TAIL[0] * 5.6, -25.2, TRUCK[2] + TAIL[1] * 5.6];
 const LISTENS: Vec3 = [TRUCK[0] + TAIL[0] * 3.6, -25.25, TRUCK[2] + TAIL[1] * 3.6 + 0.5], TRUNK: Vec3 = [TRUCK[0] + TAIL[0], -24.6, TRUCK[2] + TAIL[1]];
 /** After them as far as the corner, and then home. It is three miles by road, and he does not take the road. */
-const AFTER: Vec3[] = [[-150, -26.4, 682], [-132, -27.4, 679]], HOMEWARD: Vec3[] = [[-150, -26.4, 679], [-196, -24.9, 678], [-222, -24.5, 688]];
+// Run round the tailgate first. The driver may still be waiting for the
+// others to board, and the straight line to the corner goes through the bed.
+const AFTER: Vec3[] = [[-175.5, -25.3, 682.5], [-150, -26.4, 682], [-132, -27.4, 679]], HOMEWARD: Vec3[] = [[-150, -26.4, 679], [-196, -24.9, 678], [-222, -24.5, 688]];
 /** Beside her door. */
 export const MAT: Vec3 = [DOOR.at[0] + DOOR.out[0] * 2.6 - DOOR.out[1] * 1.6, 28, DOOR.at[2] + DOOR.out[1] * 2.6 + DOOR.out[0] * 1.6];
 function dog(c: C) {
@@ -128,10 +130,10 @@ function dog(c: C) {
   a.hp[i] = a.max[i];
   on(c, id, !stolen && !off);
   const leg = counters['life/dog/leg'] ?? 0;
-  if (off || leg >= AFTER.length) return void leave(c, id, HOMEWARD, 3.4);
-  if (stolen) {
-    once(c, 'life/dog/runs');
-    if (towards(c, i, AFTER[leg], 6)) counters['life/dog/leg'] = leg + 1;
+  if ((off && leg > 0) || leg >= AFTER.length) return void leave(c, id, HOMEWARD, 3.4);
+  if (stolen || off) {
+    if (!off) once(c, 'life/dog/runs');
+    if (towards(c, i, AFTER[leg], off ? 3.4 : 6)) counters['life/dog/leg'] = leg + 1;
     return;
   }
   const t = now(c, 'dog'), told = ago(c, 'life/dog/used');

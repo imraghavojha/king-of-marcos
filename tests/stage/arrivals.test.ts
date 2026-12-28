@@ -44,3 +44,48 @@ test('whoever begins where somebody looks is not there until nobody does', () =>
   for (let i = 0; i < 90; i++) { if (i === 60) looks = false; const f = frame(i / 30, i < 10 ? [] : [someone([0, 0, 0], { pose: 'cower' })]); a.apply(f, () => looks, [[10, 2, 10]], open); if (f.notes.length) seen.push(i); }
   assert.ok(seen.length && seen[0] >= 60, `he appears at ${seen[0]}`);
 });
+test('whoever is put aside into a wall goes back to his place and out again step by step', () => {
+  // He walks past a pillar that stands beside his way; the script has him 1.5 m beside it for the whole way.
+  const a = new Arrivals(), pillar = { blocked: (x: number, _y: number, z: number) => x > 0.3 && Math.abs(z) < 0.4, groundHeight: () => 0 } as unknown as World;
+  let was: Vec3 | null = null, most = 0, least = 9;
+  for (let i = 0; i <= 120; i++) {
+    const z = -4 + (i / 30) * 2, f = frame(i / 30, [someone([1.5, 0, z], { key: 'person:mate' })]);
+    (f.s as unknown as { people: object[] }).people = [{ id: 'mate', position: [0, 0, z] }];
+    a.apply(f, () => true, [[10, 2, 10]], pillar);
+    const at = f.notes[0].position;
+    if (was) most = Math.max(most, Math.hypot(at[0] - was[0], at[2] - was[2]));
+    least = Math.min(least, at[0]); was = [...at];
+  }
+  assert.ok(least < 0.35, `he goes ${least.toFixed(2)} m beside his place through the pillar`);
+  assert.ok(most < 0.2, `${most.toFixed(2)} m in one step`);
+  assert.ok(Math.abs(was![0] - 1.5) < 0.01, `he stays at ${was![0].toFixed(2)}`);
+});
+test('behind a thin wall there is no place for him, and he does not stay in it either', () => {
+  // He comes along beside a wall that begins next to him; the script wants him on its other side.
+  const a = new Arrivals(), wall = { blocked: (x: number, _y: number, z: number) => x > 0.5 && x < 0.9 && z > 0, groundHeight: () => 0 } as unknown as World;
+  let inIt = 0, longest = 0, most = 0, was: Vec3 | null = null;
+  for (let i = 0; i <= 150; i++) {
+    const z = -3 + (i / 30) * 2, f = frame(i / 30, [someone([1.1, 0, z], { key: 'person:mate' })]);
+    (f.s as unknown as { people: object[] }).people = [{ id: 'mate', position: [0, 0, z] }];
+    a.apply(f, () => true, [[10, 2, 10]], wall);
+    const at = f.notes[0].position;
+    inIt = at[0] > 0.5 && at[0] < 0.9 && z > 0 ? inIt + 1 : 0;
+    longest = Math.max(longest, inIt);
+    if (was) most = Math.max(most, Math.hypot(at[0] - was[0], at[2] - was[2]));
+    was = [...at];
+  }
+  assert.ok(was![0] < 0.5, `he stands ${was![0].toFixed(2)} m beside his place, behind the wall`);
+  assert.ok(longest < 6, `${longest} steps in the wall`);
+  assert.ok(most < 0.25, `${most.toFixed(2)} m in one step`);
+});
+
+test('on the heap a friend who has not come over the edge cannot appear after six seconds in sight', () => {
+  const a = new Arrivals();
+  for (let i = 0; i < 300; i++) {
+    const f = frame(i / 30, i < 5 ? [] : [someone([-314, -5.92, 36.8], { key: 'friend/cook', pose: i % 60 < 45 ? 'hide' : 'tend' })]);
+    f.m = { id: '16-first-day' } as Frame['m'];
+    f.id = 'breach';
+    a.apply(f, () => i < 270 || i >= 275, [[-312, -4, 39]], open);
+    assert.equal(f.notes.length, i < 270 ? 0 : 1, 'cook at tick ' + i);
+  }
+});

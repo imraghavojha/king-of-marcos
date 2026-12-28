@@ -1,6 +1,6 @@
 import type { Game } from './index.ts';
 import { Button as B, type InputFrame, type PlayerState, type Vec3, type VehicleId } from '../shared/types.ts';
-import { handling, withinVehicle } from '../shared/vehicle.ts';
+import { handling, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 import { anim as A, counter, unit as U, type Car, type Inventory } from './state.ts';
 import { explode } from './combat.ts';
 import { idle } from './roles.ts';
@@ -81,7 +81,9 @@ function lay(v: Car, tank: Tank, n: number) {
     side = n % 2 ? 0.35 : -0.35;
   tank.position = [
     v.position[0] + Math.sin(v.yaw) * back + Math.cos(v.yaw) * side,
-    v.position[1] + 1.15,
+    // The SUV has no open bed. At bed height both bottles were hidden inside
+    // the car and a shot past the pushers at the gate set them off through it.
+    v.position[1] + (v.kind === 'suburban' ? vehicleHeight.suburban + 0.3 : 1.15),
     v.position[2] + Math.cos(v.yaw) * back - Math.sin(v.yaw) * side,
   ];
   tank.velocity = [...v.velocity];

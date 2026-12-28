@@ -4,7 +4,7 @@ import type { Block, CourseDef, Key, Piece } from '../../../src/shared/course.ts
 import { newMotion } from '../../../src/shared/movement.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { launch } from '../../../src/sim/combat.ts';
-import { hidden } from '../../../src/sim/director.ts';
+import { hidden, pictured } from '../../../src/sim/director.ts';
 import { unit } from '../../../src/sim/state.ts';
 import type { Action, Area, Big, MissionContext } from '../../../src/sim/mission.ts';
 import { polygon } from '../../../src/sim/region.ts';
@@ -478,16 +478,21 @@ const inPassage = (p: PlayerState) => { const [a, d] = local(p.position); return
 /** Where whoever leads them goes on if he has been left behind, without anybody seeing him come: at the far end of the passage or further along his way from there, round the corner, else on the way behind them. If there is no such place he stays where he is, and runs. */
 export function unseen(c: C, is: Vec3): Vec3 {
   const g = host(c), { land } = g, far = court(LANE + 0.5, MOUTH + 0.6), from = land?.near(far, 2) ?? -1, to = from < 0 ? -1 : land.near(GUIDE, 6, land.part[from]);
-  if (hidden(g, ...far)) return far;
+  // Turning one's back is not cover. Both ends have to be behind
+  // something solid, including from the lens as it comes round.
+  const covered = (x: number, y: number, z: number) => hidden(g, x, y, z)
+    && g.s.players.every(p => p.stance === 'dead' || !pictured(g, p, x, y, z, -1));
+  if (!covered(...is)) return is;
+  if (covered(...far)) return far;
   if (to >= 0) {
     land.spread(from, 2000, to);
     const way = land.route(to) ?? [];
-    for (let n = 0; n + 2 < way.length; n += 3) if (hidden(g, way[n], way[n + 1], way[n + 2])) return [way[n], way[n + 1], way[n + 2]];
+    for (let n = 0; n + 2 < way.length; n += 3) if (covered(way[n], way[n + 1], way[n + 2])) return [way[n], way[n + 1], way[n + 2]];
   }
   for (const p of up(c)) {
     // hidden() calls nothing unseen that is nearer than twelve metres.
     const [x, y, z] = p.position, n = land?.near([x + Math.sin(p.yaw) * 13, y, z + Math.cos(p.yaw) * 13], 1.5) ?? -1, at = n < 0 ? is : land.point(n);
-    if (n >= 0 && Math.abs(at[1] - y) < 0.8 && Math.hypot(at[0] - x, at[2] - z) < Math.hypot(is[0] - x, is[2] - z) && hidden(g, at[0], at[1], at[2])) return [at[0], at[1], at[2]];
+    if (n >= 0 && Math.abs(at[1] - y) < 0.8 && Math.hypot(at[0] - x, at[2] - z) < Math.hypot(is[0] - x, is[2] - z) && covered(at[0], at[1], at[2])) return [at[0], at[1], at[2]];
   }
   return is;
 }

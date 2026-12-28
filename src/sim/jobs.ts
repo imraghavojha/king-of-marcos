@@ -113,7 +113,7 @@ export function jobTick(g: Game) {
     const car = s.vehicles.find((o) => o.id === job.car),
       crates = () => s.pickups.findIndex((o) => Math.hypot(o.position[0] - job.to[0], o.position[2] - job.to[2]) < 1.5),
       lost = job.goal === 'burn' ? !car || Math.hypot(car.position[0] - job.to[0], car.position[2] - job.to[2]) > 4 : job.goal === 'steal' && job.stage !== 'away' && crates() < 0;
-    if (!q || q.awake || lost || !men.length || men.some((i) => !v.pose[i])) {
+    const stop = () => {
       // What he had under his arm lies where he fell.
       if (job.loot) {
         const i = men[0] ?? job.first;
@@ -122,6 +122,9 @@ export function jobTick(g: Game) {
       if (q && !q.awake && men.length) wake(g, q);
       say(g, job, 'stopped');
       list.splice(n, 1);
+    };
+    if (!q || q.awake || lost || !men.length || men.some((i) => !v.pose[i])) {
+      stop();
       continue;
     }
     q.pause = s.time + 30;
@@ -154,20 +157,26 @@ export function jobTick(g: Game) {
       there = at === null || !along(job.way, at) || s.time > job.until,
       gone = at ?? job.done;
     // A horse is longer than a man.
-    men.forEach((i, rank) => {
+    const blocked = men.some((i, rank) => {
       if (!along(job.way, Math.max(0, gone - rank * (v.flags[i] & 8 ? 3.2 : 1.25)))) return;
       const dx = spot[0] - v.x[i],
         dz = spot[2] - v.z[i],
         d = Math.hypot(dx, dz);
       if (d < 0.02) return;
       const step = Math.min(1, (fit(RUN) / 30 * 1.4) / d);
-      v.x[i] += dx * step;
-      v.z[i] += dz * step;
-      v.y[i] = g.world.groundHeight(v.x[i], v.z[i], spot[1] + 0.6);
+      // The route can be on the other side of a stairwell. Find the
+      // next tread from his own feet, and abandon the job at a broken span.
+      const x = v.x[i] + dx * step, z = v.z[i] + dz * step;
+      const y = g.world.groundHeight(x, z, v.y[i] + 0.6);
+      if (Math.abs(y - v.y[i]) > 0.6 || Math.abs(y - spot[1]) > 1.2) return true;
+      v.x[i] = x;
+      v.z[i] = z;
+      v.y[i] = y;
       v.yaw[i] = Math.atan2(-dx, -dz);
       v.anim[i] = job.stage === 'away' ? anim.carry : anim.run;
       v.phase[i] = (v.phase[i] + 0.043) % 1;
     });
+    if (blocked) { stop(); continue; }
     if (job.stage === 'away') {
       // Out of sight they are gone, and so is what they took.
       if ((there || s.time % 15 === 0) && men.every((i) => hidden(g, v.x[i], v.y[i], v.z[i]) && (there || s.players.every((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) > 22)))) {

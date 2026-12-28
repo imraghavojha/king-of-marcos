@@ -20,6 +20,12 @@ export const openGym: Score = (f) => {
   // lead across the plaza to the front gate, clear of its swinging leaf.
   f.lamp('plaza', [-1097, 19.87, 27], true, 400);
   f.lamp('frontSteps', [-1109, 20.93, 42], true, 510);
+  // From the front doors the bright weight room used to draw the whole
+  // party away before they saw the horses. The lobby looks into both.
+  if (f.is('stable')) {
+    f.light('lobbyTurn', f.at('lobby', 0, 1.6), 2200, 10, WARM);
+    f.light('courtFloor', f.at('middle', 0, 1.6), 4600, 14, WARM);
+  }
 
   // ---- The hall: lanterns on the rails of the track, and the light that falls out of the tall windows
   const quake = go >= 0 && go < 9 ? 0.75 + 0.25 * Math.sin(w * 31) : 1;
@@ -51,14 +57,14 @@ export const openGym: Score = (f) => {
   }
   // The horn is east of the saddles but the first steps are west.
   // Follow the lower hall to the return, then the gallery back above it.
-  if (f.is('ready') && f.active('horn') && !f.active('saddles')) {
+  if (f.is('ready', 'stable') && f.active('horn') && !f.active('saddles')) {
     for (const [i, at] of ([[-1149.5, 21.8, 39.5], [-1157.5, 21.8, 33.5], [-1166.5, 21.8, 31.5],
       [-1161.5, 25.9, 24.5], [-1141, 27, 28.5]] as Vec3[]).entries()) {
       f.light('hornWay' + i, at, i === 3 ? 970 : 590, i === 4 ? 12 : 7, WARM);
     }
   }
   // ---- The two jobs: a lamp at each, and what has been done stays to be seen. The winch has none: nobody is sent to the pool before the ride
-  if (f.is('ready', 'stable')) for (const [id, warm] of [['saddles', 0xffd9a0], ['horn', 0xffd9a0]] as const) if (f.active(id)) f.light(id + 'Lamp', f.at(id, 0, 0.7), 760, 6, warm, 90);
+  if (f.is('ready', 'stable')) for (const [id, warm] of [['saddles', 0xffd9a0], ['horn', 0xffd9a0]] as const) if (f.active(id)) f.light(id + 'Lamp', f.at(id, 0, 0.7), f.is('stable') ? 180 : 760, 6, warm, 90);
   if (!f.is('officers', 'ridge', 'last', 'complete')) {
     // The ramp hangs on its chain over the water until somebody lets it down, or the first horses of the ride are on it.
     const lets = f.has('job/ramp') ? 'job/ramp' : 'ride/corner', down = clamp(f.age(lets) / 1.6), dip = f.has(lets) ? down * down * 0.42 : -0.35;

@@ -5,7 +5,7 @@ import { handling, withinVehicle } from '../shared/vehicle.ts';
 import { anim as A, counter, unit as U, type Cause, type Part } from './state.ts';
 import { resting } from './control.ts';
 import { topple } from './kick.ts';
-import { run } from './nerve.ts';
+import { HOLD, hold, run } from './nerve.ts';
 import { mayHurl } from './slabs.ts';
 import { teamOf } from './manner.ts';
 
@@ -180,8 +180,75 @@ export function maim(g: Game, i: number, where: Limb, damage: number, push: Vec3
     counter(s, down ? 'body/kneel' : 'body/limp');
   }
 }
+const REACH = 14;
+/**
+ * Two in three go on with their fists after that, and they stood there, ten metres off, with empty hands. Whoever has nobody at his throat runs to one who has
+ * fallen, kneels, and gets up with a weapon again. Until he has it he can be stopped like anybody else. True while he looks for it on his knees.
+ */
+export function rearm(g: Game, i: number, p: PlayerState, d: number) {
+  const { army: a, time } = g.s,
+    b = a.view;
+  if (!(a.maimed[i] & HAND) || a.maimed[i] & (LEGS | KNEE | GONE) || b.unit[i] >= U.pavise || a.panic[i] || a.rage[i] || a.boss[i] || a.orders[i] || a.band[i] || d < 5.5) return false;
+  if ((time + i) % 6) return false;
+  const x = b.x[i],
+    y = b.y[i],
+    z = b.z[i];
+  let best = REACH,
+    of = -1;
+  for (let j = 0; j < b.count; j++) {
+    if (a.hp[j] > 0 || b.unit[j] >= U.pavise || Math.abs(b.y[j] - y) > 0.6) continue;
+    const far = Math.hypot(b.x[j] - x, b.z[j] - z);
+    // Not one who lies at the feet of the man with the gun.
+    if (far < best && Math.hypot(b.x[j] - p.position[0], b.z[j] - p.position[2]) > 5) [best, of] = [far, j];
+  }
+  if (of < 0) return false;
+  if (best < 1) {
+    a.sourceX[i] = b.x[of];
+    a.sourceZ[i] = b.z[of];
+    a.coverUntil[i] = 0;
+    hold(g, i, HOLD.arm, 30);
+    return true;
+  }
+  if (a.coverUntil[i] > time) return false;
+  const X = b.x[of] + ((x - b.x[of]) / best) * 0.55,
+    Z = b.z[of] + ((z - b.z[of]) / best) * 0.55;
+  if (g.world.blocked(X, y + 0.1, Z, 0.28, 1.6) || g.world.covered(x, y + 0.6, z, X, y + 0.6, Z)) return false;
+  a.coverX[i] = X;
+  a.coverZ[i] = Z;
+  a.coverUntil[i] = time + 30 + Math.round(best * 9);
+  return false;
+}
+/** He has it. */
+export function armedAgain(g: Game, i: number) {
+  g.s.army.maimed[i] &= ~HAND;
+  counter(g.s, 'body/rearmed');
+}
 /** Shot in the leg he goes at half his pace, in both at a third. */
 export const legsLeft = (maimed: number) => ((maimed & LEGS) === LEGS ? 0.34 : maimed & LEGS ? 0.52 : 1);
+
+/** From the ground to his feet, 1.2 s, and from one knee somewhat less. Whoever has just been shot does not spring up. */
+export const UP = 36,
+  FROM_KNEE = 20;
+/** He begins to get up. While he does he strikes nobody, and whoever hits him has him down again. A shot or a fall stays with him: he limps from then on. */
+export function rises(g: Game, i: number, ticks = UP, hurt = true) {
+  const a = g.s.army;
+  a.rising[i] = ticks;
+  a.wind[i] = a.press[i] = a.pressKind[i] = a.special[i] = 0;
+  if (hurt && whole(g, i) && !(a.maimed[i] & LEGS)) a.maimed[i] |= a.view.look[i] & 1 ? LEG_L : LEG_R;
+  contact(g, i, { what: 'up', push: [0, 0, 0], ticks });
+}
+/** Every tick of it. True while that is all he does. */
+export function rising(g: Game, i: number) {
+  const a = g.s.army,
+    b = a.view;
+  if (!a.rising[i]) return false;
+  const left = --a.rising[i];
+  b.anim[i] = A.getUp;
+  b.phase[i] = 1 - left / UP;
+  if (left) return true;
+  a.delay[i] = Math.max(a.delay[i], 8);
+  return false;
+}
 
 /** On one knee. He turns, strikes whoever comes close, and throws what he has. True while that is all he does. */
 export function kneeling(g: Game, i: number, k: number, p: PlayerState, d: number) {
@@ -190,8 +257,8 @@ export function kneeling(g: Game, i: number, k: number, p: PlayerState, d: numbe
   if (!(a.maimed[i] & KNEE)) return false;
   if (g.s.time >= a.kneeUntil[i]) {
     a.maimed[i] &= ~KNEE;
-    contact(g, i, { what: 'up', push: [0, 0, 0], ticks: 14 });
-    return false;
+    rises(g, i, FROM_KNEE);
+    return rising(g, i);
   }
   a.panic[i] = a.sentry[i] = 0;
   if (!(a.maimed[i] & HAND) && mayHurl(g, i, k, p, d)) return true;

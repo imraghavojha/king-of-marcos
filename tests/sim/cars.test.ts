@@ -5,7 +5,8 @@ import { Button as B, type BodyEvent, type InputFrame, type Vec3, type VehicleId
 import { bump } from '../../src/sim/cars.ts';
 import { fell } from '../../src/sim/felled.ts';
 import { Game } from '../../src/sim/index.ts';
-import { withinVehicle } from '../../src/shared/vehicle.ts';
+import { flatWorld, stepMovement } from '../../src/shared/movement.ts';
+import { handling, vehicleHeight, withinVehicle } from '../../src/shared/vehicle.ts';
 import { arena, building, config, wall } from './arenas.ts';
 
 cars.on = true;
@@ -182,4 +183,28 @@ test('nobody walks into a car that stands with somebody in it: he goes round it,
     assert.equal(deep, 0, `car at ${yaw.toFixed(1)}: men stood in it in ${deep} ticks`);
   }
   assert.ok(came >= 6, `only ${came} of 9 set out for him`);
+});
+
+test('sidestepping off either pickup roof edge clears its side and lands once, also in prediction', () => {
+  for (const sign of [-1, 1]) {
+    const g = new Game(config(), { mission: arena({ setup: [{ vehicle: 'pickup', at: [0, 0, 0] }] }) });
+    const v = g.s.vehicles[0], p = g.s.players[0];
+    g.world.boats = [v];
+    p.position = [sign * (handling.pickup.width - 0.14), vehicleHeight.pickup, 0];
+    const predicted = structuredClone(p);
+    predicted.parked = [{ kind: v.kind, position: [...v.position], rotation: [...v.rotation] }];
+    let airborne = 0;
+    for (let t = 1; t <= 72; t++) {
+      const f = { yaw: 0, pitch: 0, weaponSlot: 0, moveY: 0, seq: t, buttons: B.aim, moveX: sign };
+      const was = p.stance;
+      stepMovement(p, f, g.world, p);
+      stepMovement(predicted, f, flatWorld, predicted);
+      assert.deepEqual(predicted.position, p.position, `tick ${t}`);
+      if (p.stance === 'air' && was !== 'air') airborne++;
+    }
+    assert.equal(airborne, 1);
+    assert.equal(p.stance, 'stand');
+    assert.equal(p.position[1], 0);
+    assert.ok(sign * p.position[0] > handling.pickup.width + 0.4);
+  }
 });

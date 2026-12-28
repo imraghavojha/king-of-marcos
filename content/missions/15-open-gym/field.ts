@@ -1,5 +1,6 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { UNITS } from '../../../src/shared/constants.ts';
 import { ended, phaseOf } from '../../../src/sim/bosses/basis.ts';
 import { rider, type Country } from '../../../src/sim/bosses/rider.ts';
 import { planks, type Pen } from '../../../src/sim/bosses/works.ts';
@@ -109,6 +110,17 @@ function trots(c: C, i: number, to: Vec3, pace: number): boolean {
   v.phase[i] = (v.phase[i] + (pace / 30) * 0.19) % 1;
   return false;
 }
+/**
+ * From three players on. Whoever is within his reach is their captain's, and no bow on the field means him. They keep to those who stay
+ * away from it. Five of them shot into it from all sides at 50 m, at whoever was looking at his lance. `i`: where the captain stands in the army.
+ */
+export function leaves(c: C, i: number) {
+  const g = host(c), a = g.s.army, v = a.view;
+  if (i < 0 || g.s.players.length < 3 || c.tick % 10) return;
+  const his = g.s.players.map((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < REACH);
+  for (let k = 0; k < v.count; k++) if (v.unit[k] === BOW && a.hp[k] > 0 && his[g.crowd.near[k]]) a.aimAfter[k] = Math.max(a.aimAfter[k], c.tick + 25);
+}
+const BOW = UNITS.indexOf('crossbowman'), REACH = 22;
 export function captain(c: C) {
   const n = c.counters;
   if (c.id !== 'duel' && !(c.id === 'field' && since(c, 'pass/over') >= 0)) return;
@@ -120,10 +132,16 @@ export function captain(c: C) {
   }
   // He waits until they have looked.
   if (c.id !== 'duel' || since(c, 'captain/there') < LOOKS || n['duel/enough'] !== undefined) return;
+  leaves(c, slot(c));
   rider(c, COUNTRY);
   if (phaseOf(c, 'rider') === 2 && n['boss/rider/thrownAt'] === c.tick) tell(c, 'thrown', 3);
   held(c);
-  if (beaten(c)) { if (mark(c, 'duel/won') && ended(c, 'rider') === 'yields') tell(c, 'beaten', 4); return; }
+  if (beaten(c)) {
+    const how = ended(c, 'rider');
+    // The campaign remembers it (campaign.ts): tomorrow morning he does not stand on their field as if nothing had happened.
+    if (mark(c, 'duel/won')) { c.act({ signal: how === 'yields' ? 'orsola/paroled' : 'orsola/dead' }); if (how === 'yields') tell(c, 'beaten', 4); }
+    return;
+  }
   if (!tired(c)) return;
   // Without his horse he has nothing left to ride off on.
   if (phaseOf(c, 'rider') === 2) return yields(c);

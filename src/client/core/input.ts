@@ -38,7 +38,21 @@ export class Input {
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     window.addEventListener('keydown', (e) => {
-      if (!this.active || e.repeat) return;
+      if (!this.active) {
+        // Nobody has clicked here yet: he came in with his friends, straight out of the last mission. The first key takes the mouse, and counts.
+        if (!e.repeat && !e.defaultPrevented && e.code !== 'Escape' && !e.metaKey && !e.ctrlKey && !e.altKey && this.enabled && this.eager()) {
+          e.preventDefault();
+          this.early.add(e.code);
+          void this.capture().then(() => {
+            if (!this.active || !this.early.delete(e.code)) return;
+            this.usingPad = false;
+            this.keys.add(e.code);
+            if (e.code in KEYS) this.press(KEYS[e.code]);
+          });
+        }
+        return;
+      }
+      if (e.repeat) return;
       if (this.packing && ['ArrowLeft', 'ArrowRight', 'Enter'].includes(e.code)) {
         e.preventDefault();
         this.latchPocket(e.code === 'Enter' ? B.fire : e.code === 'ArrowLeft' ? B.prevPocket : B.nextPocket);
@@ -51,7 +65,7 @@ export class Input {
       if (e.code in KEYS) this.press(KEYS[e.code]);
       if (!this.packing && /^Digit[1-9]$/.test(e.code)) this.select(Number(e.code[5]) - 1);
     });
-    window.addEventListener('keyup', (e) => { this.keys.delete(e.code); if (e.code in KEYS) this.release(KEYS[e.code]); });
+    window.addEventListener('keyup', (e) => { this.early.delete(e.code); this.keys.delete(e.code); if (e.code in KEYS) this.release(KEYS[e.code]); });
     window.addEventListener('blur', () => this.clear());
     document.addEventListener('pointerlockchange', () => { if (!this.active) this.clear(); });
     canvas.addEventListener('mousedown', (e) => {
@@ -66,6 +80,11 @@ export class Input {
       if (this.packing) this.latchPocket(e.deltaY < 0 ? B.prevPocket : B.nextPocket);
       else this.select((this.slot + Math.sign(e.deltaY) + this.slots) % this.slots); } }, { passive: true });
   }
+
+  /** Whether a key may take the mouse now. The game says so (game.ts). */
+  eager = () => false;
+  /** Pressed, and the mouse is not here yet. */
+  private readonly early = new Set<string>();
 
   get active() { return this.enabled && document.pointerLockElement === this.canvas; }
 
@@ -108,7 +127,7 @@ export class Input {
     const pad = this.enabled ? navigator.getGamepads?.().find((p) => p?.mapping === 'standard') : null;
     if (pad) {
       const stick = (x: number, y: number) => { const n = Math.hypot(x, y); return n < 0.14 ? [0, 0] : [x / n, y / n].map((v) => v * Math.min(1, (n - 0.14) / 0.82)); };
-      const [mx, my] = stick(pad.axes[0], pad.axes[1]), [lx, ly] = stick(pad.axes[2], pad.axes[3]);
+      const [mx, my] = stick(pad.axes[0] || 0, pad.axes[1] || 0), [lx, ly] = stick(pad.axes[2] || 0, pad.axes[3] || 0);
       let now = 0;
       for (const [index, action] of PAD) if (pad.buttons[index]?.value > 0.35) now |= action;
       if (mx || my || lx || ly || now) this.usingPad = true;
@@ -130,6 +149,8 @@ export class Input {
       } else if (shift && !this.padShift) this.select((this.slot + shift + this.slots) % this.slots);
       this.padShift = shift;
     }
+    // Its cable came out or its battery is empty. What it held down it holds no longer, or he would shoot for ever.
+    else if (this.padHeld || this.usingPad) { this.release(this.padHeld); this.padHeld = this.padShift = 0; this.usingPad = false; }
     if (this.packing) return [0, 0];
     this.selecting = 0;
     return [yaw, pitch];

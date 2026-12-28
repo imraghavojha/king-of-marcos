@@ -44,8 +44,9 @@ try {
   };
   const click = (page, text, patience = 20_000) => page.getByRole('button', { name: text, exact: true }).click({ timeout: patience });
   const began = async (page) => {
-    await click(page, 'Start', 240_000);
-    await page.waitForFunction(() => window.__game?.ctx.snapshot && window.__game.predictor.current, null, { timeout: 60_000 });
+    // Whoever comes out of a menu or another mission goes straight in. Only an address opened by itself asks for a click.
+    void click(page, 'Start', 240_000).catch(() => {});
+    await page.waitForFunction(() => window.__game?.ctx.snapshot && window.__game.predictor.current, null, { timeout: 300_000 });
   };
   const see = (page) => page.evaluate(() => {
     const { ctx, net, predictor } = window.__game;

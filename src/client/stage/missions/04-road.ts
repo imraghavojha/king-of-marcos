@@ -114,9 +114,19 @@ function riders(f: Frame) {
     n++;
   }
 }
+/** Metres from the soles to the seat of somebody who sits. */
+const SEAT = 0.46;
 /** Who is lame, who sleeps and who carries him travels in one prop, as places in PEOPLE. Everybody walks here: nobody in this group can run. */
 function walkers(f: Frame) {
   const [lame, asleep, bears] = f.at('road/who'), over = f.has('road/end') ? f.age('road/end') : -1;
+  // Both a passenger under a blanket and someone on a friend's back use
+  // drag. On foot the simulation puts their feet at the same point. Once the
+  // sleeper goes over the side, let the carrier stand and walk unburdened.
+  const sleeper = f.s.people?.find((p) => p.id === PEOPLE[asleep]);
+  const bearer = f.s.people?.find((p) => p.id === PEOPLE[bears]);
+  const carried = sleeper?.mode === 'drag' && bearer && bearer.mode !== 'drag'
+    && Math.abs(sleeper.position[1] - bearer.position[1]) < 0.3
+    && Math.hypot(sleeper.position[0] - bearer.position[0], sleeper.position[2] - bearer.position[2]) < 0.6;
   PEOPLE.forEach((id, k) => {
     const note = f.notes.find((n) => n.key === 'person:' + id), who = f.s.people?.find((p) => p.id === id);
     if (!note || !who) return;
@@ -124,7 +134,7 @@ function walkers(f: Frame) {
     if (who.mode === 'drag') {
       const car = f.s.vehicles.find((v) => Math.hypot(v.position[0] - who.position[0], v.position[2] - who.position[2]) < 3.2 && v.occupants.length);
       const him = f.notes.find((n) => n.key === 'person:' + PEOPLE[bears]);
-      if (k === asleep && him && Math.hypot(him.position[0] - who.position[0], him.position[2] - who.position[2]) < 0.6) {
+      if (k === asleep && carried && him) {
         // On his back: his knees at the other one's hips, and his head on a shoulder.
         note.position = f.at(him.position, 0, 0.52, 0.3, him.yaw);
         [note.pose, note.yaw, note.pitch, note.ground] = ['sit', him.yaw, -0.22, false];
@@ -135,10 +145,18 @@ function walkers(f: Frame) {
       f.put('road/over' + k, 'shawl', f.at(who.position, 0, 0.3), { yaw: yaw + 0.2 * Math.sin(k * 2.1), size: 1.25, pitch: -1.5, far: 60 });
       return;
     }
+    // Just up from the floor of a cart: he sits on the edge of it with his legs outside until his feet are on the ground.
+    const cart = who.mode === 'wait' ? f.s.vehicles.find((v) => (v.kind === 'golfCart' || v.kind === 'pickup') && Math.hypot(v.position[0] - who.position[0], v.position[2] - who.position[2]) < 3.2) : undefined;
+    const up = cart ? who.position[1] - cart.position[1] : 0;
+    if (cart && up > 0.14 && up < 1.2) {
+      note.position = [who.position[0], who.position[1] - Math.min(up, SEAT), who.position[2]];
+      [note.pose, note.yaw, note.ground] = ['sit', Math.atan2(cart.position[0] - who.position[0], cart.position[2] - who.position[2]), false];
+      return;
+    }
     // He does not put him down when the others stop: he would not get him up again.
-    if (k === bears && f.s.people?.some((p) => p.id === PEOPLE[asleep] && p.mode === 'drag')) { note.pose = 'carry'; return; }
+    if (k === bears && carried) { note.pose = 'carry'; return; }
     if (who.mode === 'hide') { note.pose = 'cower'; return; }
-    if (walks) { note.pose = k === lame ? 'limp' : k === bears ? 'carry' : k % 3 === 0 ? 'cold' : 'walk'; return; }
+    if (walks) { note.pose = k === lame ? 'limp' : k % 3 === 0 ? 'cold' : 'walk'; return; }
     // Up there they turn to the lights. One sits down first, and then some of the others do.
     if (over >= 0) {
       note.yaw = west + 0.25 * Math.sin(k * 2.3);

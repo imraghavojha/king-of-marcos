@@ -1,3 +1,4 @@
+import { awayTo } from './away.ts';
 import { seatGrip } from './grip.ts';
 import * as T from 'three/webgpu';
 import { kickCurve, shoveCurve, SIGNATURES } from './signatures.ts';
@@ -77,7 +78,7 @@ export class Rig {
     if (w===this.weapon) return;
     const old=this.models[this.weapon];
     this.root.remove(old);
-    // What he held goes to the hip or over the shoulder and is not simply gone.
+    // What he held goes to the hip or down on its sling and is not simply gone.
     this.leaving.clear();this.leave=1;
     if(this.seen&&!isThrown(this.weapon)){this.leaving.add(old);this.leave=0;this.toHip=SHORT.has(this.weapon);}
     this.root.add(this.models[w]);
@@ -226,11 +227,10 @@ export class Rig {
     if(this.leave<1){
       this.leave=this.age<1?1:Math.min(1,this.leave+dt/.15);
       const t=this.leave,k=t*t*(3-2*t),sin=Math.sin(p.yaw),cos=Math.cos(p.yaw),tall=eyeHeight(p)/1.62;
-      // Short ones go to the right hip, muzzle down. Long ones up beside the pack, muzzle to the sky, in a curve outside the elbow.
-      const x=this.toHip?.24:.22,y=(this.toHip?.93:1.2)*tall,z=this.toHip?.04:.24,out=Math.sin(Math.PI*k)*(this.toHip?.05:.16);
+      const to=awayTo(this.toHip),{x,z}=to,y=to.y*tall,out=Math.sin(Math.PI*k)*to.out;
       this.leaving.position.set(this.held.x+(x*cos+z*sin-this.held.x)*k+out*cos,this.held.y+(y-this.held.y)*k,this.held.z+(z*cos-x*sin-this.held.z)*k-out*sin);
       this.leaving.position.x+=feet[0];this.leaving.position.y+=feet[1];this.leaving.position.z+=feet[2];
-      this.tilt.setFromEuler(this.euler.set(this.toHip?-1.35:1.3,p.yaw,0,'YXZ'));
+      this.tilt.setFromEuler(this.euler.set(to.pitch,p.yaw+to.turn,0,'YXZ'));
       this.leaving.quaternion.slerpQuaternions(this.turned,this.tilt,k);
       if(this.leave>=1)this.leaving.clear();
     }

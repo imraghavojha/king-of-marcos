@@ -16,7 +16,7 @@ function evening(crew: number, difficulty: 'regular' | 'hard' = 'regular', act =
   const g = s.game, c = g.runtime, a = g.s.army, v = a.view;
   const step = () => s.step(g.s.players.map((p) => ({ seq: 0, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, buttons: 0, weaponSlot: 0 }))).events as SimEvent[];
   const stand = (at: Vec3[]) => at.forEach((to, player) => s.do({ do: 'teleport', player, to }));
-  const bowman = (at: Vec3) => { const had = new Set(v.id.slice(0, v.count)); c.act({ spawn: { unit: 'crossbowman', at, group: 'company', fixed: true } }); step(); return [...Array(v.count).keys()].find((i) => !had.has(v.id[i]) && v.unit[i] === UNITS.indexOf('crossbowman'))!; };
+  const bowman = (at: Vec3) => { const had = new Set(v.id.slice(0, v.count)); c.act({ spawn: { unit: 'crossbowman', at, group: 'company', fixed: true, stays: true } }); step(); return [...Array(v.count).keys()].find((i) => !had.has(v.id[i]) && v.unit[i] === UNITS.indexOf('crossbowman'))!; };
   /** Everybody else goes, so that only those who are asked for shoot. */
   const only = (keep: number[]) => { for (let i = 0; i < v.count; i++) if (!a.boss[i] && !keep.includes(i) && a.hp[i] > 0) c.retire(v.id[i]); };
   s.do({ do: 'god', on: true });

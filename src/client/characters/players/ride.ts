@@ -76,6 +76,7 @@ export class Ride {
   }
   /** Once a picture, after the deck and with the same floor. `place`: where he stands on it; `yaw`: the way his hips face, in its frame; `who`: his number; `free`: which hand has no gun, -1 left, 1 right; `aims`: 0 to 1. */
   step(dt: number, deck: Deck, at: Three, X: Three, Z: Three, place: Three, yaw: number, who: number, free: number, aims: number, goes: Three, wants = false) {
+    const grip = this.hand;
     const vx = this.v[0], vz = this.v[2], told = this.feels(dt, at, X, Z, who, goes); if (!told) return; if (told === 2) this.plans(deck, place, yaw, free, aims);
     { const o = this.stood, walks = Math.hypot(place[0] - o[0], place[2] - o[1]) > 0.5 * dt && dt > 0; o[0] = place[0]; o[1] = place[2]; if (wants || walks || aims > 0.05) { this.wakes(); this.busy = Math.max(this.busy, 0.4); } }
     this.aims = Math.max(aims, this.aims - dt * 2);
@@ -100,6 +101,9 @@ export class Ride {
     this.knee = live * kneels * hill(t, 0.12 + hangs, down, E, E + RISES[0]); this.hand = live && this.holds ? hill(t, 0.02, 0.13 + late, falls ? E + 0.68 : 0.6 * T, falls ? T : 0.9 * T) * (1 - smooth(0.2, 0.7, this.aims)) : 0; this.port = live * hard * hill(t, -0.02, 0.06, E, E + RISES[1]) * (1 - smooth(0.2, 0.7, this.aims));
     if (t < (falls ? E + RISES[1] : T * 0.8) && t > 0.01 && t < this.wake) { const m = hard > 0.5 && this.front > 0.35 ? -this.back : 0.19 * much; deck.foot = this.foots; deck.out[0] = this.way[0] * m; deck.out[1] = this.way[1] * m; } else if (t < T + 0.1 && deck.foot === this.foots) deck.out[0] = deck.out[1] = 0;
     this.rest = 1 - 0.9 * live * smooth(0, 0.05, t) * (1 - smooth(T * 0.9, T + 0.4, t)); this.bends(dt, deck, X, Z, Number.isNaN(vx) ? this.v[0] : vx, Number.isNaN(vz) ? this.v[2] : vz); this.room(deck.walls, place); this.takes(dt, deck, place, yaw, free, aims, falls ? live * rests : 0, t - down);
+    // When he aims, the free hand still has to travel
+    // from the rim back to the gun. A new blow can choose another hold.
+    if (told !== 2 && (wants || this.aims > 0.05)) this.hand = Math.max(this.hand, grip - dt * 5.5);
     /* It lands hard: his trunk goes down with his knees. */ if (this.up > 0.08 && t > T) this.tip += (this.up - 0.08) * 1.3 * (1 - 0.6 * this.aims);
   }
   /** A bend pulls the floor aside under him: he leans into it, and his knees give. Across the way it goes, for along it motion/deck.ts and the wall have their say. */

@@ -3,7 +3,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { handling } from '../../../src/shared/vehicle.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark } from '../06-home-court/host.ts';
-import { hidden } from '../../../src/sim/director.ts';
+import { hidden, pictured } from '../../../src/sim/director.ts';
 import { may } from './alone.ts';
 import { board, driven, loose, own, saddle, point, room, type Car } from './bed.ts';
 import { roads, type RoadId } from './places.ts';
@@ -56,14 +56,20 @@ export interface Grab { can(car: Car): boolean; do(i: number, car: Car): boolean
 const BEHIND = 23, DOT = 63;
 /** A place on the street behind somebody where a horse has room and nobody sees it appear. */
 function comes(c: C, t: Track, from: number, way: 1 | -1, side: number, least: number, y: number) {
-  const g = host(c), up = c.players.filter((p) => p.health > 0);
+  // A downed friend may be looking straight down the street behind the truck.
+  const g = host(c), up = c.players.filter((p) => p.stance !== 'dead');
   for (let far = least; far < DOT + 24; far += 4) {
     const at = from - (way * far) / 2, h = climb(c, t, from, at, y);
     for (const q of [side, -side, side * 0.4]) {
       const p = spotOn(c, t, at, q, h);
       if (!p) continue;
       const yaw = p.yaw + (way < 0 ? Math.PI : 0), near = Math.min(...up.map((o) => Math.hypot(o.position[0] - p.at[0], o.position[2] - p.at[2])));
-      if (near >= Math.min(BEHIND, least) - 3 && (near >= DOT - 2 || hidden(g, ...p.at)) && roomy(g, ...p.at, yaw)) return { at: p.at, yaw, on: at, side: q };
+      if (near < Math.min(BEHIND, least) - 3) continue;
+      // A driver can turn the lens back down the road independently of
+      // the truck. Inside this distance hide both horse and rider.
+      if (near < DOT - 2 && (!hidden(g, ...p.at) || up.some(o =>
+        pictured(g, o, ...p.at, -1) || pictured(g, o, p.at[0], p.at[1] + 1, p.at[2], -1)))) continue;
+      if (roomy(g, ...p.at, yaw)) return { at: p.at, yaw, on: at, side: q };
     }
   }
   return;

@@ -149,13 +149,15 @@ export function over(w: Ways, m: { action: string; x: number; y: number; z: numb
       v[0] *= k;
       v[2] *= k;
     }
-    const X = x + v[0] * dt, Z = z + v[2] * dt, floor = w.top(X, Z, y + STEP), drop = m.y - floor, up = v[1] - (EDGE.sinks * dt * drop) / Math.max(EDGE.lowest, drop - EDGE.legs, drop * 0.45);
+    const X = x + v[0] * dt, Z = z + v[2] * dt, floor = w.top(X, Z, y + STEP), drop = Math.max(m.y, y) - floor, up = v[1] - (EDGE.sinks * dt * drop) / Math.max(EDGE.lowest, drop - EDGE.legs, drop * 0.45);
     if (floor < y - 1.5 || w.blocked(X, Math.max(floor, y + up * dt), Z)) return 'off';
     v[1] = up;
     pos[0] = X;
     pos[1] = Math.max(floor, y + up * dt);
     pos[2] = Z;
-    if (pos[1] > floor) return 'on';
+    // The far side is as high as the edge itself: he stands on it. The last of his pull used to carry him half a metre up from there, floating on as long as the key was held.
+    if (pos[1] > floor && (floor < m.y - 0.06 || pos[1] > floor + 0.08)) return 'on';
+    pos[1] = floor;
     v[1] = 0;
     return 'up';
   }
@@ -193,6 +195,13 @@ export function over(w: Ways, m: { action: string; x: number; y: number; z: numb
   if (w.blocked(x + ax * step, ny, z + az * step)) {
     step = 0;
     if (w.blocked(x, ny, z) || (rise < 0.02 && need === 0)) return 'off';
+  }
+  // A bank of earth stops nobody as a wall does: he used to climb up inside it and stood on top all at once, 1.7 m higher. He goes in as his feet come up to it.
+  const bank = (d: number) => w.top(x + ax * d, z + az * d, ny + STEP) > ny + STEP;
+  if (climbs && step > 0 && bank(step) && !bank(0)) {
+    let least = 0;
+    for (let k = 0; k < 4; k++) { const half = (least + step) / 2; if (bank(half)) step = half; else least = half; }
+    step = least;
   }
   v[0] = (ax * step) / dt;
   v[1] = (ny - y) / dt;

@@ -60,7 +60,7 @@ const prompts: Record<string, (Action | undefined)[]> = {
   flat: [lines.kitchen, lines.gallery, undefined, lines.stairs, lines.stairs, undefined, lines.lot, lines.lot, lines.arch],
   home: [lines.kitchen, lines.gallery, undefined, lines.stairs, lines.stairs, undefined, lines.lot, lines.lot, lines.arch, lines.bend, lines.court],
   there: [undefined, lines.hall, lines.hall, lines.garden, undefined, lines.glass, undefined, undefined, lines.cables],
-  deck: [undefined, lines.deck, undefined, lines.glass, undefined, undefined, lines.cables],
+  deck: [undefined, lines.deck, undefined, undefined, undefined, lines.glass, undefined, undefined, lines.cables],
   back: [undefined, lines.out, undefined, undefined, lines.truck],
 };
 // Spoken lines go to the whole crew. The clubhouse has two adjoining rooms.
@@ -110,7 +110,9 @@ const OUTSIDE: Vec3[] = [
 /** Before anything has happened: down the south stairs and as far as the door to the lot. Under the open sky it begins (`left` in index.ts).
  * It ended at the head of the stairs once, and whoever had gone down them was led up again. */
 const QUIET = OUTSIDE.slice(0, HALL.length + 4);
-const POOL: Vec3[] = [[3588, -32, -345], [3561, -32, -342], ...ENTRY];
+// Follow the neighbours around the west fence (WAYS.yard). A single
+// long leg across the deck took returning guides back to the burning lot.
+const POOL: Vec3[] = [[3579.5, -32, -344.3], [3569, -32, -342.7], [3558.45, -32, -341.3], [3552.9, -32, -348.9], ...ENTRY];
 const CROSSING: Vec3[] = [DOOR, ...LEAD];
 
 /** Rejoin from an alternate entrance or a checkpoint. Never have him go straight
@@ -121,6 +123,9 @@ function join(path: Vec3[], p: Vec3) {
   // up there was nearer than the foot of the other stairs: a floor up counts as a long way, a floor down as a short one.
   const far = (q: Vec3) => flat(p, q) + (q[1] > p[1] + 1.5 ? 12 : 1) * Math.abs(q[1] - p[1]);
   for (let j = 1; j < path.length; j++) if (far(path[j]) < far(path[i])) i = j;
+  // Someone rejoining on the deck has already passed the turn on
+  // their right, even if the smoke sent them a few metres off line.
+  if (path === POOL && i < 2 && p[0] < path[i][0] && p[2] >= -349) return i + 1;
   return Math.min(path.length - 1, i + Number(distance(p, path[i]) < 4));
 }
 function clear(c: C, p: Vec3, q: Vec3) {

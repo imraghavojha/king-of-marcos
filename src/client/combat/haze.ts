@@ -1,3 +1,4 @@
+import { hazeCard } from './haze-card.ts';
 import { uploadLive } from './upload.ts';
 import * as T from 'three/webgpu';
 import { attribute, cameraPosition, float, mix, positionView, positionWorld, screenSize, screenUV, smoothstep, uniform, uv, varying, vec2, vec3 } from 'three/tsl';
@@ -75,7 +76,7 @@ export class Haze {
     // The simple renderer of the weak machines has no such shader. There the torn sprites and a veil do it.
     if(!most||!api)return;
     if(api.render.shapes)this.palls.push(new Pall(ctx),new Pall(ctx));
-    const geo=new T.PlaneGeometry(2,2);
+    const geo=hazeCard();
     this.form=new T.InstancedBufferAttribute(new Float32Array(most*4),4);
     this.look=new T.InstancedBufferAttribute(new Float32Array(most*4),4);
     this.sun=new T.InstancedBufferAttribute(new Float32Array(most*4),4);

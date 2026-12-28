@@ -56,7 +56,9 @@ export function hoofTick(g: Game) {
           const unseen = led && ox * Math.sin(p.yaw) + oz * Math.cos(p.yaw) < 0;
           if (!(speed > HARD && meets > HARD && chest && !a.boss[i] && !unseen && fell(g, p, { x: fx * meets * 0.75 + beside[0] * 2.6, z: fz * meets * 0.75 + beside[1] * 2.6, up: 2.6, cause: 'body', by }, 'horse'))) {
             const k = gives(massOf(g, i), Math.max(at, meets > HARD ? 3.4 : 0)), rub = 0.35 * (meets - at);
-            jostle(g, p, { x: nx * k + fx * rub, z: nz * k + fz * rub, cause: 'body', by });
+            // With its chest it takes him out of its way, not along in front of it: there it would run through him the next moment.
+            if (chest) jostle(g, p, { x: beside[0] * k * 0.85 + fx * k * 0.5, z: beside[1] * k * 0.85 + fz * k * 0.5, cause: 'body', by });
+            else jostle(g, p, { x: nx * k + fx * rub, z: nz * k + fz * rub, cause: 'body', by });
           }
         } else if (!p.floored && p.health > 0) {
           // He runs into its flank himself. Half a ton that walks does not stop for him: he comes off it to the side, a step or two, and a little along with it. It costs him nothing.

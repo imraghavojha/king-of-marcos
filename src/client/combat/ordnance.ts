@@ -5,6 +5,8 @@ import { arms, parts } from '../stage/small.ts';
 
 const iron=0x424044,steel=0x949594,rope=0xb49365,brass=0xcc9851,oak=0x844729;
 const up=new T.Vector3(0,1,0);
+/** Every other board is a quarter darker. */
+const shade=(c:number)=>(c>>2&0x3f3f3f)*3;
 
 /** What tools/models/things has for this file, and how many of each are drawn at most. Until it is loaded, and without the files, the boxes, rods and balls below stand for them. */
 const MODELS={cord:704,sinker:192,hook:24,grapple:24,pavise:48,pavise1:48,pavise2:48,pavise4:48,pavise8:48,sewer:24,cardoor:24,siphon:24};
@@ -193,6 +195,27 @@ export class Ordnance {
     this.piece(0,.411,.363,0,.063,.615,.074,0x456771,.49);
     this.piece(0,-.136,.629,0,.854,.057,.072,0x456771);
     this.piece(0,.63,.126,.098,.21,.124,.139,iron,.12);
+  }
+
+  /** A shield off somebody's arm: boards with an iron rim, or a sheet of tin off a post. Upright and facing z at turn 0. */
+  board(pos:T.Vector3,yaw:number,turn:number,shape:string,tint:number) {
+    this.place(pos,yaw,turn);
+    if(shape.startsWith('sign')) {
+      const wide=shape==='signRect'?.46:.58,high=shape==='signRect'?.62:.58;
+      this.piece(0,0,0,0,wide,high,.018,tint||0xb9b4a6,shape==='signDiamond'?.785:0);
+      if(shape==='signOctagon')this.piece(0,0,0,0,wide*.98,high*.98,.017,tint||0xb9b4a6,.785);
+      this.piece(0,0,0,-.03,.05,.34,.03,oak);
+      return;
+    }
+    const round=shape==='round'||shape==='buckler',half=shape==='buckler'?.17:round?.36:.29,tall=shape==='kite'?.5:round?half:.38;
+    for(let i=0;i<7;i++) {
+      const x=(i-3)/3.5*half,u=Math.abs(x)/half,h=round?2*Math.sqrt(Math.max(.02,half*half-x*x)):tall*2*(1-.55*u*u),y=round?0:tall-h/2;
+      this.piece(0,x,y,-.06*u*u,half*2/7+.004,h,.024,i%2?tint:shade(tint));
+      this.piece(0,x,y+h/2,-.06*u*u,half*2/7+.006,.026,.034,iron);
+      this.piece(0,x,y-h/2,-.06*u*u,half*2/7+.006,.026,.034,iron);
+    }
+    this.piece(2,0,round?0:.06,.03,.11,.11,.06,iron);
+    this.piece(0,0,0,-.05,.05,.24,.03,oak);
   }
 
   bird(pos:T.Vector3,yaw:number,pitch:number,flap:number,dive:number) {

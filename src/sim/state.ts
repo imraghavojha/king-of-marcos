@@ -130,6 +130,8 @@ export function army(capacity: number) {
     away: [] as number[],
     /** Time of actual death, plus one. Zero includes scripted departures. */
     fallen: new Uint32Array(capacity),
+    /** The `fallen` of whoever has been searched for rounds. Another man in this slot has another time. */
+    searched: new Uint32Array(capacity),
     deployed: new Uint8Array(capacity),
     ...nerves(capacity),
     ...crowdings(capacity),
@@ -205,6 +207,8 @@ export interface Inventory {
   grenades: number;
   netSafe: number;
   lastFirearm: number;
+  /** swapGun() in guns.ts: the slot his own machine still asks for, the one he has instead, and whether his machine knows. */
+  swap?: { from: number; to: number; known?: true };
   meleeTick: number;
   fireTick: number;
   hits: [number, number];

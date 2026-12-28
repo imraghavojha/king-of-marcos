@@ -4,7 +4,7 @@ import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { broken, loose, out, pull } from './dam.ts';
 import { change, facing, first, over, scenes, wayOf } from './life.ts';
-import { areas, PIN, wedges } from './places.ts';
+import { areas, crownY, damZ, PIN, wedges } from './places.ts';
 import { BUS, PILE, POST, posts, SAW, SLACK, TOW } from './posts.ts';
 import { lines } from './lines.ts';
 
@@ -132,18 +132,32 @@ export function pins(c: C) {
   if (out(c, TOW) && fooled(c) && mark(c, 'tow/heard')) alarm(c, 'watch');
 }
 
+const UNDER_WAY = 0.2;
 /** Which of the three the arrow is for. It stays with one until that is out, or until somebody has clearly begun another: an arrow that changes its mind leads nowhere. */
 function choose(c: C) {
   const left = [SAW, POST, TOW].filter((k) => !out(c, k)), now = c.counters['dam/next'], done = (k: number) => c.work('wedge' + k);
   if (!left.length) return;
-  const other = left.find((k) => k !== now && done(k) > 0.2 && done(k) > (left.includes(now) ? done(now) : 0) + 0.15 && up(c).some((p) => flat(p.position, wedges[k]) < 6));
+  const other = left.find((k) => k !== now && done(k) > UNDER_WAY && done(k) > (left.includes(now) ? done(now) : 0) + 0.15 && up(c).some((p) => flat(p.position, wedges[k]) < 6));
   const k = other ?? (left.includes(now) ? now : left[0]);
   if (k !== now) c.counters['dam/next'] = k;
 }
+/** Whoever has gone over the back of the crown stands in the river. In the middle the wall is taller there than he can reach and there is no ladder, so
+ * under an arrow on the crown above him he went to and fro for a minute and a half. At both ends it is low enough: the nearer one of them. */
+function river([x, y, z]: Vec3): Vec3 | null {
+  if (y > -42 || z > damZ - 0.6 || z < damZ - 16 || x < 454 || x > 473.5) return null;
+  const west = x < damMiddle;
+  // From under the road bridge out between its piers first.
+  if (z < 40 && (west ? x < 459.5 : x > 468.5)) return [west ? 461 : 467, -42.6, Math.max(z, 34)];
+  if (z < 41) return [west ? 460 : 468, -42.6, 42.6];
+  return west ? [456.2, crownY, damZ - 0.4] : [471.8, crownY, damZ - 0.4];
+}
+const damMiddle = 464;
 /** Where the arrow points: the one somebody is at, or else the quiet ones first. */
 export function next(c: C): Vec3 | null {
   const me = up(c)[0], left = [SAW, POST, TOW].filter((k) => !out(c, k));
   if (!me) return left.length ? wedges[left[0]] : PIN;
+  const low = river(me.position);
+  if (low) return low;
   if (!left.length) return PIN;
   const driver = drives(c), carrier = up(c).find((p) => hauls(c, p.id));
   // In the bus: away from here for as long as it is chained, and then it has done what it can.
@@ -152,7 +166,9 @@ export function next(c: C): Vec3 | null {
   if (k === SAW) return wedges[SAW];
   if (k === POST) return fooled(c) && !carrier ? PILE : wedges[POST];
   const v = bus(c);
-  if (!v || v.health <= 0) return wedges[TOW];
+  // A crew already working by hand can be driven back into the bed.
+  // Keep the brace in sight instead of sending them up the bank for the bus.
+  if (!v || v.health <= 0 || c.work('wedge1') > UNDER_WAY) return wedges[TOW];
   // Out of the mud at the end of the crown, and not through whoever stands in the bed.
   if (me.position[1] < -42 && me.position[0] < 474) return [476.5, -41.4, 44.6];
   // She is twelve metres long. Whoever has a hand on her is there.

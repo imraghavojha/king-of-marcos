@@ -1,4 +1,7 @@
 import { FIRST_MORE, MORE, hold, names } from '../../stage/gestures.ts';
+import { dropTargets, type Dropped } from './dropped.ts';
+import { Incline } from './incline.ts';
+import { supportEnds, settle } from './rig.ts';
 import type { DeathMotion } from './impact.ts';
 import type { Beast } from './beasts.ts';
 import type { Far } from './ranks.ts';
@@ -86,6 +89,8 @@ export class Man implements SoldierPose {
   position: Vec3 = [0, 0, 0];
   head: Vec3 = [0, 0, 0];
   chest: Vec3 = [0, 0, 0];
+  /** Where his knees are drawn, once he is dead: he may hang over something, and then they come at the lens first. */
+  readonly knees: [Vec3, Vec3] = [[0, -99, 0], [0, -99, 0]];
   yaw = 0;
   phase = 0;
   anim = -1;
@@ -102,12 +107,22 @@ export class Man implements SoldierPose {
   travel = 0;
   turn = 0;
   speed = 0;
+  /** Seconds in which he has got nowhere, whatever the game calls it. */
+  still = 0;
+  /** He walks on the spot and means it: on a treadmill the game moves his stride and not him. */
+  marks = false;
+  /** On patrol, as the game calls it. */
+  strolls = false;
   vx = 0;
   vy = 0;
   vz = 0;
   staggerX = 0;
   staggerZ = 0;
   dying?: DeathMotion;
+  landing?: Vec3;
+  bed?: Incline;
+  outlineFloor?: Incline;
+  dropped?: [Dropped, Dropped];
   gaze = 0;
   pitch = 0;
   slopeX = 0;
@@ -186,6 +201,8 @@ export class Man implements SoldierPose {
   unease = 0;
   /** Weapon and shield are laid aside for a staged scene. */
   aside = false;
+  /** Only the weapon is gone, the shield is still on his arm. */
+  keeps = false;
   /** His outline in the far ranks. */
   far?: Far;
   /** Whole-body scenes for a man with nothing to do: leaning, squatting, tightening a strap. */
@@ -265,11 +282,13 @@ export class Man implements SoldierPose {
   }
   private sinks = 0;
   sample(v: SoldierView, i: number, prev: SoldierView, j: number, t: number, dt: number, fresh: boolean) {
-    const p = this.position,
-      x = prev.x[j] + (v.x[i] - prev.x[j]) * t,
-      z = prev.z[j] + (v.z[i] - prev.z[j]) * t;
-    const y = prev.y[j] + (v.y[i] - prev.y[j]) * t,
-      yaw = prev.yaw[j] + angle(v.yaw[i] - prev.yaw[j]) * t;
+    const same = v === prev && i === j,
+      p = this.position,
+      at = this.landing && v.anim[i] === death ? this.landing : undefined,
+      x = at ? at[0] : same ? v.x[i] : prev.x[j] + (v.x[i] - prev.x[j]) * t,
+      z = at ? at[2] : same ? v.z[i] : prev.z[j] + (v.z[i] - prev.z[j]) * t;
+    const y = at ? at[1] : same ? v.y[i] : prev.y[j] + (v.y[i] - prev.y[j]) * t,
+      yaw = same ? v.yaw[i] : prev.yaw[j] + angle(v.yaw[i] - prev.yaw[j]) * t;
     const dx = x - p[0],
       dz = z - p[2],
       d = Math.sqrt(dx * dx + dz * dz),
@@ -286,6 +305,9 @@ export class Man implements SoldierPose {
       }
     }
     this.speed += (this.travel / Math.max(0.001, dt) - this.speed) * Math.min(1, dt * 10);
+    this.still = this.speed < 0.12 ? this.still + dt : 0;
+    this.strolls = v.pose?.[i] === 8;
+    this.marks = !same && anim === 1 && this.strolls && prev.anim[j] === 1 && prev.x[j] === v.x[i] && prev.z[j] === v.z[i] && prev.phase[j] !== v.phase[i];
     this.turn += ((fresh ? 0 : clamp((angle(yaw - this.yaw) * 0.04) / Math.max(dt, 0.001), 0.23)) - this.turn) * Math.min(1, dt * 9);
     this.last[0] = fresh ? x : p[0];
     this.last[1] = fresh ? y : p[1];
@@ -296,13 +318,16 @@ export class Man implements SoldierPose {
     p[2] = z;
     this.yaw = yaw;
     this.phase = v.phase[i];
-    if (prev.anim[j] === anim) {
+    if (!same && prev.anim[j] === anim) {
       const delta = v.phase[i] - prev.phase[j];
       this.phase = prev.phase[j] + (this.clips[anim]?.loop ? wrap(delta) : delta) * t;
     }
     this.alive = anim !== death;
     if (this.alive) {
       this.frozen = false;
+      this.landing = undefined;
+      this.bed = this.outlineFloor = undefined;
+      this.dropped = undefined;
       this.ride = undefined;
       if (!this.physics) this.dying = undefined;
     }
@@ -402,6 +427,9 @@ export function pose(
     // A guard arrives braced. Until something happens he is a man on a long watch.
     clip = m.rest(dt) ?? (seat === 3 ? m.clips[3] : clip);
   }
+  // Nobody stands there in the middle of a stride. The game calls everybody on patrol a walker, also while he only looks on, and whoever is held up in a crowd
+  // a runner: five of them stood in the snow like statues. After a moment he puts his foot down. Whoever knows of an enemy stays on his guard.
+  else if ((anim === 1 || anim === 2) && m.still > 0.22 && !m.marks) clip = m.strolls ? (m.rest(dt) ?? m.clips[0]) : m.clips[3];
   // During a collapse dread.ts keeps the guard pose to stop the squad AI.
   // The animation still says which man runs, grabs, recoils or gets back up.
   else if (seat === 3 && !reaction && anim !== 2 && anim !== 12 && anim !== 13) clip = m.clips[3];
@@ -433,7 +461,7 @@ export function pose(
       ? (-dying.stepCount * 0.5 * dying.age) / dying.delay
       : Math.min(1, ((dying.age - dying.delay) * dying.rate) / clip.seconds);
   else if (m.alive && m.beast?.riding) m.cycle = m.beast.cycle;
-  else if (clip.stride) m.cycle += m.travel / (Math.abs(clip.stride) * l.height);
+  else if (clip.stride) m.cycle += (m.marks ? 1.3 * dt : m.travel) / (Math.abs(clip.stride) * l.height);
   else if (clip.unit && clip.hit !== undefined && !clip.loop) m.cycle = m.phase * clip.hit;
   else if (clip.beat) m.cycle = time / clip.seconds;
   else if (clip.loop) {
@@ -579,7 +607,23 @@ export function pose(
   m.planted = fresh ? plant : m.planted + clamp(plant - m.planted, dt * 4);
   a[o + 33] = bits(m.planted);
   a[o + 34] = l.held === 'falcon' && m.alive ? 1 : 0;
-  a[o + 16] = half2(m.slopeX, m.slopeZ);
+  // A dead man has no planted feet. Their word now carries the world
+  // gradient for the entire palette, including a first sighting at any LOD.
+  if (!m.alive) a[o + 28] = 0;
+  if (!m.alive && ctx.world && !dying?.splash && !stepping) {
+    const bed = m.bed ??= new Incline();
+    const final = (!dying || dying.sleeping) && m.cycle === 1 && m.blend === 1;
+    const changed = bed.moved(p[0], p[1], p[2]) || (final && !m.frozen);
+    if (changed) {
+      bed.read(ctx.world, p[0], p[1], p[2]);
+      supportEnds(c.data, m, ctx.world);
+    }
+    const weight = settle(m);
+    a[o + 16] = half2(bed.dx * weight, bed.dz * weight);
+    a[o + 1] = bits(p[1] + m.seatY + bed.lift * weight);
+    dropTargets(m, ctx.world, a, o, bed.lift * weight, changed);
+    a[o + 28] = 1; // No grip effort when dead. The two drop targets are valid.
+  } else a[o + 16] = m.alive ? half2(m.slopeX, m.slopeZ) : 0;
   a[o + 17] =
     m.slot |
     (fresh ? 8192 : 0) |

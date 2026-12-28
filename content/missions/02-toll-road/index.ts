@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, atReceipts, barrier, clock, closed, deck, fires, GATE, HOOK, ladders, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
-import { alone, noRiders, ride, below, calledUp, heldBack, rounds, aboard, along, board, calledOff, scatter, gateLost, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, jammed, onDeck, open, riding, settled, pullBack, shies, remains, spears, strays, through, truck, wedged } from './road.ts';
+import { alone, noRiders, ride, below, calledUp, heldBack, rounds, aboard, along, board, calledOff, scatter, gateLost, caltrops, tough, calm, clearRoad, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, jammed, onDeck, open, riding, settled, pullBack, shies, remains, spears, strays, through, truck, wedged } from './road.ts';
 import { keepFires } from './fires.ts';
 import { camp, trodden } from './camp.ts';
 import { FELLED, lying } from './trunks.ts';
@@ -13,7 +13,7 @@ import { closed as nothingYet, load, props as loads, stacks } from './load.ts';
 import { closed as shut, ines, inesAtWalt, CREW, opened, patrolWay, pickers, props as inesProps, SEDAN, shoulder, besideTree, southQueue } from './ines.ts';
 import { batteries, cartRolls, CARS_AT, closed as noCart, HOODS, props as cartProps, ready, there, fitted } from './cart.ts';
 import { closed as noFare, fare, fareBeacon, honoured, props as fareProps, settled as counted, SPOT } from './fare.ts';
-import { CLAIM, closed as noTug, GRABBERS, ROUND, loot, props as tugProps, THIEVES } from './tug.ts';
+import { CLAIM, closed as noTug, CORNER, GRABBERS, ROUND, loot, props as tugProps, THIEVES } from './tug.ts';
 import { BACK, BACKMEN, closed as noTrap, FRONT, FRONTMEN, loose, POLEMEN, props as trapProps, shafts, SIDE, trap } from './trap.ts';
 import { closed as noHarold, everybody, harold, haroldWaits, props as haroldProps, WALKIN } from './harold.ts';
 import { BESIDE, closed as noStall, props as stallProps, rolls, stall, stallBeacon } from './stall.ts';
@@ -215,7 +215,7 @@ const catchUp = alive('catchUp', (c) => {
   if (!open(c)) gateFalls(c);
   // Walt has driven it through for them, if they left it behind.
   const t = truck(c);
-  if (t && c.id === 'out' && !t.occupants.length && !c.near(t.position, 60) && !c.near(BROUGHT, 8) && mark(c, 'truck/brought')) {
+  if (t && c.id === 'out' && !t.occupants.length && c.counters['truck/brought'] === undefined && clearRoad(c, t.position, BROUGHT) && mark(c, 'truck/brought')) {
     t.position = [...BROUGHT];
     t.yaw = EAST;
     t.speed = 0;
@@ -312,6 +312,8 @@ const always: Beat[] = [
 
 export default {
   id: '02-toll-road', supplies: 'army', voices,
+  // Horses keep out of walls and columns with head and croup, and never squeeze through. See horse.ts.
+  firmHorses: true,
   /* The four trees that stood where they built the ramp: cut for it. */ felled: FELLED,
   day: 1,
   contingent: 'household',
@@ -398,7 +400,7 @@ export default {
   acts: [
     {
       id: 'line',
-      goal: 'Past the bridge',
+      goal: 'Get past the bridge',
       region: everywhere,
       beacon: lanes,
       // The first seconds belong to the picture. Whoever drives, shoots or is seen ends them.
@@ -457,7 +459,7 @@ export default {
     },
     {
       id: 'strip',
-      goal: 'The burger place',
+      goal: 'Reach the burger sign',
       region: everywhere,
       // From far away the sign, close up the door under it.
       beacon: (c) => down(c) ?? shafts(c) ?? (haroldWaits(c) ? WALKIN : c.near('bar', 45) ? 'bar' : 'sign'),
@@ -492,7 +494,7 @@ export default {
     },
     {
       id: 'ines',
-      goal: 'Get Ines out',
+      goal: 'Climb bank to Ines',
       region: everywhere,
       // Who is missing, and where she is: he says it, and only then is there somewhere to go.
       beacon: (c) => (opened(c) ? homeward(c) : since(c, 'said/missing') < 0 && c.elapsed < 14 ? c.person('walt')?.position ?? 'bar' : SEDAN),
@@ -516,7 +518,7 @@ export default {
     },
     {
       id: 'batteries',
-      goal: 'Batteries to the cars',
+      goal: 'Cart batteries to cars',
       region: everywhere,
       beacon: (c) => down(c) ?? loot(c) ?? (there(c) ? (fitted(c, 'one') ? HOODS.two : HOODS.one) : cartRolls(c) ? CARS_AT : c.prop('cart/pull')!.position),
       // The sign is dark now, and the cars stand there with their hoods up. Whoever came after Ines loses them in that, and nobody is here:
@@ -538,8 +540,9 @@ export default {
         { id: 'cartSeen', gap: 4, when: (c) => c.elapsed > 8 && c.counters['cart/moves'] === undefined, actions: [lines.cartSeen] },
         // They hear the wheels on the gravel, and want it back: two for the cart, see tug.ts, and from another side those who want to talk to whoever took it.
         { id: 'thieves', when: (c) => since(c, 'cart/moves') > 0.5 && claimants(c, 1, 'spearman', 'porter', 'spearman'), actions: [] },
-        // Many hands have it at the cars in ten seconds. So with friends they are there before, and look at it.
-        { id: 'pair', when: (c) => (c.players.length > 1 ? c.elapsed > 1.5 : since(c, 'cart/moves') > 3) && (c.act(send(['looter', 'spearman'], behind(c), THIEVES)), true), actions: [] },
+        // Many hands have it at the cars in ten seconds. So with friends they are there before, and look at it. From the road it is a hundred metres
+        // to where nobody sees them begin, and they came when it was over. So they come round the house.
+        { id: 'pair', when: (c) => (c.players.length > 1 ? c.elapsed > 1.5 : since(c, 'cart/moves') > 3) && (c.act(send(['looter', 'spearman'], c.players.length > 1 ? CORNER : behind(c), THIEVES)), true), actions: [] },
         // They have let go, and two more have seen that somebody stands there alone with it.
         { id: 'more', when: (c) => since(c, 'tug/over') > 2 && !there(c) && claimants(c, 0, 'spearman', 'porter'), actions: [] },
         { id: 'grabbers', when: (c) => (there(c) || (c.counters['cart/left'] ?? 99) < 6) && (c.act(send(['looter', 'levy'], behind(c), GRABBERS)), claimants(c, 1, 'spearman', 'porter')), actions: [] },
@@ -555,7 +558,7 @@ export default {
     },
     {
       id: 'fare',
-      goal: 'Be counted',
+      goal: 'Stand in the light',
       region: everywhere,
       beacon: (c) => down(c) ?? fareBeacon(c),
       // Two engines have been heard. Those who come now come with a list, and want eight dollars a head. See fare.ts.
@@ -597,7 +600,7 @@ export default {
     },
     {
       id: 'stall',
-      goal: 'Push',
+      goal: 'Push Walt’s car downhill',
       region: everywhere,
       beacon: (c) => down(c) ?? stallBeacon(c),
       // Two cars in a hole one car wide, and those who heard the gate fall. Nobody else: whoever pushes cannot shoot. See stall.ts.
@@ -690,7 +693,7 @@ export default {
     },
     {
       id: 'motel',
-      goal: 'The motel',
+      goal: 'Reach the lit motel',
       // `between` belongs to this act and not to `out`, because this one begins only when that one is over. With it in `out`, a step past the gate would have ended the act before.
       region: ['court', 'east', 'ramp', 'between'],
       // Only over the ramp. Nobody hears the end of it before he has been on it.

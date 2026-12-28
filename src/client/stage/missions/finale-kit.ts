@@ -1,4 +1,20 @@
+import { BOARDS, LANDINGS, RAILS, SHAFT_RAIL } from '../../../../content/missions/16-first-day/places.ts';
 import { brass, oak, red, steel, tar, wood, yellow, type Part } from '../kit.ts';
+
+function landing(p: Part, level: number) {
+  for (const [x, z, width, depth] of LANDINGS[level].boards) {
+    const count = Math.ceil(width / 0.22), span = width / count;
+    for (let i = 0; i < count; i++)
+      p.box(i % 2 ? oak : wood, [x - width / 2 + (i + 0.5) * span, -0.06, z], [span - 0.005, 0.12, depth], undefined, 0.005);
+  }
+  for (const side of [-SHAFT_RAIL, SHAFT_RAIL]) {
+    for (const corner of [-SHAFT_RAIL, SHAFT_RAIL]) p.box(wood, [side, 0.55, corner], [0.09, 1.1, 0.09]);
+    for (const h of [0.54, 1.06]) {
+      p.box(oak, [side, h, 0], [0.07, 0.08, 2 * SHAFT_RAIL]);
+      p.box(oak, [0, h, side], [2 * SHAFT_RAIL, 0.08, 0.07]);
+    }
+  }
+}
 
 /** Five three-metre bays per wall, hinged at grade for the breach. */
 export const finaleKit = {
@@ -125,11 +141,29 @@ export const finaleKit = {
     p.egg(steel, [0.42, 0.12, 0.12], [0.24, 0.3, 0.27], [0.5, 0, 0.7]);
     p.ring(tar, [0.5, 0.07, 0.14], 0.2, 0.23, [0.5, 0, 0.7]);
   },
+  wardLanding(p: Part) { landing(p, 0); },
+  atticLanding(p: Part) { landing(p, 1); },
   ridgeDeck(p: Part) {
-    for (let i = 0; i < 8; i++) {
-      const z = (i - 3.5) * 0.234;
-      p.box(i % 2 ? oak : wood, [0, 0, z], [1.99, 0.15, 0.226], undefined, 0.01);
-      for (const x of [-0.86, 0.86]) p.rod(steel, [x, 0.071, z], [x, 0.08, z], 0.018);
+    for (const [u, v, half] of BOARDS) {
+      const n = Math.ceil(half), span = (2 * half) / n;
+      for (let j = 0; j < n; j++) {
+        const x = u - half + (j + 0.5) * span;
+        for (let i = 0; i < 8; i++) {
+          const z = v + (i - 3.5) * 0.234;
+          p.box(i % 2 ? oak : wood, [x, 0, z], [span - 0.01, 0.15, 0.226], undefined, 0.01);
+          for (const side of [-1, 1]) p.rod(steel, [x + side * (span / 2 - 0.14), 0.071, z], [x + side * (span / 2 - 0.14), 0.08, z], 0.018);
+        }
+      }
+    }
+    for (const [u, v, half, turn] of RAILS) {
+      const n = Math.ceil(half);
+      for (let i = 0; i <= n; i++) {
+        const d = half * ((2 * i) / n - 1);
+        p.box(wood, [u + Math.cos(turn) * d, 0.56, v - Math.sin(turn) * d], [0.09, 1.13, 0.09]);
+      }
+      // Keep the view through the rail open for the stretcher and the horse.
+      const dx = Math.cos(turn) * half, dz = Math.sin(turn) * half;
+      for (const h of [0.55, 1.13]) p.rod(0x937557, [u - dx, h, v + dz], [u + dx, h, v - dz], 0.018);
     }
   },
   stockade(p: Part) {

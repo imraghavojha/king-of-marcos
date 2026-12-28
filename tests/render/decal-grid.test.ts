@@ -78,3 +78,23 @@ test('spend area on newer stamps, fade over a second, keep pools and reset recyc
   stamp(d, 'mud', 2);
   assert.deepEqual(frame(0.5, 0.8), [1, 0.5, 1, 1]);
 });
+
+test('a stain on either side of a pitched slab stops inside the concrete', async () => {
+  const { Quaternion, Vector3 } = await import('three/webgpu');
+  const d = new Decals(), yaw = -0.79, pitch = 0.48;
+  const n = new Vector3(Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), Math.cos(yaw) * Math.sin(pitch));
+  d.panel = (b, i) => b === 7 && i === 2 ? { kind: 'stair', center: [0, 0, 0], half: [1.3, 0.1, 2.4], yaw, pitch } : undefined;
+  for (const kind of ['blood', 'bloodPool', 'mud', 'soot', 'scorch'] as const) {
+    for (const side of [-1, 1]) {
+      const origin = n.clone().multiplyScalar(0.1 * side);
+      const i = stamp(d, kind, 0, { normal: [0, side, 0], position: origin.toArray(), size: 3, owner: 7 * 65536 + 2 });
+      const o = i * DECAL_PARTS, q = new Quaternion().fromArray(d.data, o + 4);
+      assert.equal(d.data[o + 3], 1.5);
+      assert.ok(d.data[o + 11] > 0.1);
+      for (const x of [-1.5, 1.5]) for (const y of [-1.5, 1.5]) {
+        const back = new Vector3(x, y, -d.data[o + 11]).applyQuaternion(q).add(origin);
+        assert.ok(back.dot(n) * side > -0.1);
+      }
+    }
+  }
+});

@@ -79,6 +79,7 @@ export const lines = {
   idleOutside: { speaker: 'raghav', line: 'Across the bridge. Head backstage.' },
   idlePlay: { speaker: 'aadin', line: 'Get onstage. Take their places.' },
   idleHerald: { speaker: 'dhruv', line: 'He can’t leave a light empty. Watch him.' },
+  menFirst: { speaker: 'mohit', line: 'He’s behind that castle. His men first!' },
   light: { speaker: 'herald', line: 'My light! At last.' },
   pull: { speaker: 'raghav', line: 'He’s in it. Pull!' },
   idleBridge: { speaker: 'mohit', line: 'South bridge. Follow the bus horn.' },

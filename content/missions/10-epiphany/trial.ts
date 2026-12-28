@@ -50,6 +50,8 @@ export function go(c: C, id: string, key: string, way: readonly Vec3[], pace: nu
   return true;
 }
 
+/** Inside, between the door and the dome. */
+const HALL: Vec3 = [-181.1, -25.34, 713.4];
 /** The list goes on. One is led out, answers, and is led back. */
 function read(c: C) {
   const { counters } = c;
@@ -63,6 +65,8 @@ function read(c: C) {
   if (n === 0) {
     // She has been standing there the whole time.
     if (tick === 105) c.act(lines.asked);
+    // The next one comes out of the hall to the door meanwhile. Nobody begins to exist on a doorstep.
+    if (tick === 300 && !c.person('called')) { c.act({ person: 'called', kind: 'prisoner', at: HALL }); c.act({ person: 'called', to: NORTH_DOOR, pace: 'walk' }); }
     if (tick === 180) c.act(lines.invoice);
   } else {
     if (tick === 30) {

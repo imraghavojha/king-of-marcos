@@ -1,18 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readdirSync, readFileSync } from 'node:fs';
-import { AGAIN, APART, arm, blocks, boxed, casts, CHARGE, crosses, gap, Gone, HALF, hides, HOLDS, HORSE, linked, LONGEST, parts, shape, stands, struck, TAKES, touches, veils, whole, WITHIN, over } from './near.ts';
+import { AGAIN, APART, arm, blocks, boxed, casts, CHARGE, crosses, gap, Gone, HALF, hides, HORSE, linked, LONGEST, parts, shape, stands, struck, TAKES, touches, veils, whole, WITHIN, over } from './near.ts';
 import { ANIMS } from '../../shared/constants.ts';
 import type { Vec3 } from '../../shared/types.ts';
 
 const dt = 1 / 60;
-test('what comes nearer than 1.2 m to the lens is gone within 0.15 s, wholly, and comes back only further out', () => {
-  const g = new Gone<string>(); assert.equal(g.ask('a', WITHIN + 0.01, dt), 0); assert.equal(g.size, 0, 'nobody is remembered who is far away');
-  let t = 0, share = 0; while (share < 1 && t < 1) { share = g.ask('a', WITHIN - 0.01, dt); t += dt; } assert.ok(t <= TAKES + dt * 1.01, `took ${t}`);
-  assert.equal(g.ask('a', AGAIN - 0.05, dt), 1, 'a step back does not bring it back'); t = 0; while (share > 0 && t < 1) { share = g.ask('a', AGAIN + 0.05, dt); t += dt; } assert.ok(t <= TAKES + dt * 1.01); assert.equal(g.size, 0);
+test('nobody dissolves in plain view: who touches the lens is gone within two pictures, who stands before it stays, and he is back within two pictures', () => {
+  const g = new Gone<string>(); assert.ok(WITHIN <= 0.35 && AGAIN <= 0.45); for (const far of [3, 1.2, 0.8, 0.5, WITHIN + 0.01]) { assert.equal(g.ask('a', far, dt), 0, `${far} m`); assert.equal(g.size, 0, 'nobody is remembered who does not touch it'); }
+  let n = 0, share = 0; while (share < 1 && n < 60) { share = g.ask('a', WITHIN - 0.01, 1 / 60); n++; } assert.ok(n <= 3, `gone after ${n} pictures`);
+  assert.equal(g.ask('a', AGAIN - 0.02, 1 / 60), 1, 'a hand further does not bring him back'); n = 0; while (share > 0 && n < 60) { share = g.ask('a', AGAIN + 0.01, 1 / 60); n++; } assert.ok(n <= 3, `back after ${n} pictures`); assert.equal(g.size, 0);
 });
 test('never half for longer than it takes, however he moves at the border', () => {
-  const g = new Gone<string>(); let run = 0, longest = 0; for (let i = 0; i < 1200; i++) { const s = g.ask('a', 1.2 + 0.2 * Math.sin(i / 9), dt); run = s > 0 && s < 1 ? run + dt : 0; longest = Math.max(longest, run); } assert.ok(longest <= TAKES, `${longest}`);
+  const g = new Gone<string>(); let run = 0, longest = 0; for (let i = 0; i < 1200; i++) { const s = g.ask('a', WITHIN + 0.2 * Math.sin(i / 9), dt); run = s > 0 && s < 1 ? run + dt : 0; longest = Math.max(longest, run); } assert.ok(longest <= TAKES + dt, `${longest}`);
 });
 test('somebody between the lens and him hides him, somebody beside, behind or under the line does not', () => {
   const eye: Vec3 = [0, 1.6, 3], me: Vec3 = [0, 0, 0]; assert.ok(hides(eye, me, [0, 0, 1.5], 1.8)); assert.ok(!hides(eye, me, [0.9, 0, 1.5], 1.8)); assert.ok(!hides(eye, me, [0, 0, 4], 1.8)); assert.ok(!hides(eye, me, [0, 0, 0.3], 1.8), 'who holds on to him stays'); assert.ok(!hides(eye, me, [0, 0, 1.5], 0.9), 'he sees over somebody who kneels');
@@ -21,7 +21,7 @@ test('who holds him by the hand over the edge stays in the picture, or he hangs 
   const holds = { id: 1, stunt: { with: 0 } }, hangs = { id: 0, stunt: { with: 1 } }, alone = { id: 2, stunt: {} }, stands = { id: 3 };
   assert.ok(linked(holds, hangs)); assert.ok(linked(hangs, holds)); assert.ok(linked(holds, { id: 0 })); for (const o of [alone, stands]) { assert.ok(!linked(o, hangs)); assert.ok(!linked(holds, o)); } assert.ok(!linked(alone, stands));
   // And the drawing asks it before it asks who stands in the way.
-  const drawn = readFileSync(new URL('../characters/players/index.ts', import.meta.url), 'utf8'), asks = drawn.indexOf('linked(s.state, me.state)'); assert.ok(asks > 0 && asks < drawn.indexOf('parts(me).some'));
+  const drawn = readFileSync(new URL('../characters/players/index.ts', import.meta.url), 'utf8'), asks = drawn.indexOf('linked(s.state, me.state)'); assert.ok(asks > 0 && asks < drawn.indexOf("this.gone.soon('friend'"));
 });
 test('a car: how near its side is, and whether it hides his chest and head, turned and tipped as it stands', () => {
   const c = Math.SQRT1_2, e = [c, 0, -c, 0, 0, 1, 0, 0, c, 0, c, 0, 10, 0, 0, 1], low: Vec3 = [-1, 0, -2.4], high: Vec3 = [1, 1.5, 2.4], at = (x: number, y: number, z: number): Vec3 => [10 + c * x + c * z, y, -c * x + c * z];
@@ -45,10 +45,6 @@ test('while he lies there a man is in the way with his shield, his hat and the r
   const beside: Vec3 = [-0.6, 0, 2]; assert.equal(stands(eye, [seen], beside, 0, 'man').hides, false); assert.equal(stands(eye, parts(me), beside, 0, 'man', true).hides, true);
   assert.equal(stands(eye, parts(me), [0.95, 0, 2], 0, 'man', true).hides, true, 'he hides the head'); assert.equal(stands(eye, parts(me), [-1.2, 0, 2], 0, 'man', true).hides, false, 'he stands well beside it'); assert.equal(stands(eye, parts(me), [0, 0, 5], 0, 'man', true).hides, false, 'behind him');
 });
-test('who mills about before the lens does not come and go', () => {
-  const g = new Gone<string>(); for (let i = 0; i < 12; i++) g.ask('a', 3, 1 / 60, true, 0.5); assert.equal(g.ask('a', 3, 1 / 60, false, 0.5), 1); for (let i = 0; i < 20; i++) assert.equal(g.ask('a', 3, 1 / 60, false, 0.5), 1);
-  for (let i = 0; i < 40; i++) g.ask('a', 3, 1 / 60, false, 0.5); assert.equal(g.size, 0); for (let i = 0; i < 12; i++) g.ask('b', 3, 1 / 60, true, 0.5); for (let i = 0; i < 12; i++) g.ask('b', 3, 1 / 60); assert.equal(g.size, 0, 'he runs again: at once');
-});
 test('the crowds of the stage know where the player is, or nobody in them goes out of the way of the lens', () => {
   const dir = new URL('../stage/', import.meta.url), files = readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts')).map((f) => [f, readFileSync(new URL(f, dir), 'utf8')] as const).filter(([, s]) => /new (this\.api\.)?Army\(/.test(s));
   assert.ok(files.length >= 3); for (const [f, s] of files) { assert.match(s, /\.local = ctx\.local/, f); assert.match(s, /\.film = ctx\.film/, f); }
@@ -58,20 +54,20 @@ test('something large comes down behind them: whoever stands before it goes away
   assert.equal(stands(eye, parts({ seen, position: seen }), before, 0, 'man').hides, false, 'without it he stays'); assert.equal(stands(eye, parts(me), before, 0, 'man').hides, true); assert.equal(stands(eye, parts(me), beside, 0, 'man').hides, false);
   const crate = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1.2, 0, 0.8, 1]; assert.equal(boxed(crate, [-0.4, 0, -0.4], [0.4, 1.9, 0.4], eye, seen).hides, false); assert.equal(boxed(crate, [-0.4, 0, -0.4], [0.4, 1.9, 0.4], eye, seen, 1, me.blow).hides, true);
 });
-test('he lies there and a dog or a man runs across: gone before it covers him, and who only stands there or runs elsewhere is not', () => {
+test('he lies there and a dog or a man runs across: it is known before it covers him, and who only stands there or runs elsewhere is not in the way', () => {
   const eye: Vec3 = [0, 1.8, 4], him: Vec3[] = [[0, -0.9, 0]]; for (const [who, v] of [['dog', 6], ['man', 4], ['rider', 9]] as const) {
-    const g = new Gone<number>(); let covers = 0; for (let x = -4; x < 1; x += v / 60) { const at: Vec3 = [x, 0, 1.2], share = g.ask(1, 3, 1 / 60, crosses(eye, him, at, -Math.PI / 2, who, true, v, 0).hides); if (stands(eye, him, at, -Math.PI / 2, who, true).hides && share < 0.6) covers++; }
-    assert.ok(covers <= 1, `${who}: ${covers} pictures before him`);
+    let known = 0, covers = -1; for (let x = -4, t = 0; x < 1 && covers < 0; x += v / 60, t += 1 / 60) { const at: Vec3 = [x, 0, 1.2]; if (crosses(eye, him, at, -Math.PI / 2, who, true, v, 0).hides) known ||= t; if (stands(eye, him, at, -Math.PI / 2, who, true).hides) covers = t; }
+    assert.ok(known > 0 && covers - known > 0.1, `${who}: ${(covers - known).toFixed(2)} s before`);
     assert.ok(!crosses(eye, him, [-2.5, 0, 1.2], -Math.PI / 2, who, true, -v, 0).hides, 'runs away'); assert.ok(!crosses(eye, him, [-2.5, 0, 1.2], -Math.PI / 2, who, true, 0, 0).hides, 'stands');
   }
   assert.ok(!crosses(eye, him, [-1.2, 0, 1.2], -Math.PI / 2, 'man', false, 5, 0).hides, 'he is on his feet: nobody goes early');
 });
 test('the car or the horse at his hips stays while he falls and lies, and the one that hit him wherever it goes on to', () => { assert.ok(struck(true, 0.3)); assert.ok(!struck(true, 6)); assert.ok(!struck(false, 0.3)); assert.ok(struck(false, 6, true)); });
-test('what hit him is never gone: half clear at most, with its shadow, and whole again once it hides him no more', () => {
-  const g = new Gone<number>(); let share = 0; for (let t = 0; t < 1; t += 1 / 60) { share = g.ask(1, 0, 1 / 60, true, 0, HALF); assert.ok(share <= HALF && casts(share)); } assert.equal(share, HALF);
+test('what hit him is never gone: half clear at most, with its shadow, and whole again once it does not touch the lens', () => {
+  const g = new Gone<number>(); let share = 0; for (let t = 0; t < 1; t += 1 / 60) { share = g.ask(1, 0, 1 / 60, HALF); assert.ok(share <= HALF && casts(share)); } assert.equal(share, HALF);
   // It had gone already when it hit him: it comes back at once as far as that.
-  for (let t = 0; t < 0.3; t += 1 / 60) share = g.ask(1, 0, 1 / 60, true); assert.equal(share, 1); share = g.ask(1, 0, 1 / 60, true, 0, HALF); assert.ok(share < 1); for (let t = 0; t < 0.1; t += 1 / 60) share = g.ask(1, 0, 1 / 60, true, 0, HALF); assert.equal(share, HALF);
-  for (let t = 0; t < 0.2; t += 1 / 60) share = g.ask(1, 9, 1 / 60, false, 0, HALF); assert.equal(share, 0);
+  for (let t = 0; t < 0.3; t += 1 / 60) share = g.ask(1, 0, 1 / 60); assert.equal(share, 1); for (let t = 0; t < 0.1; t += 1 / 60) share = g.ask(1, 0, 1 / 60, HALF); assert.equal(share, HALF);
+  for (let t = 0; t < 0.2; t += 1 / 60) share = g.ask(1, 9, 1 / 60, HALF); assert.equal(share, 0);
 });
 test('a horse or a car that will run into him is known more than half a second before the touch, one that stands, passes by or rides away is not', () => {
   const him: Vec3 = [0, 0, 0], no: Vec3 = [0, 0, 0], across = -Math.PI / 2; const t = touches([6, 0, 0], across, HORSE, [-11, 0, 0], him, no); assert.ok(t > 0.3 && t < 0.42, `${t}`);
@@ -97,10 +93,6 @@ test('he lies on the bonnet: seen over it, and not over the roof', () => {
   assert.ok(!covers([3.5, 1.9, -1.6], [0, 1.1, -1.6])); assert.ok(covers([3.5, 1.4, 0.5], [-1.6, 0.4, 0.5])); assert.ok(covers([0, 1.6, 4], [0, 1, -1.8]));
 });
 test('what has gone for the lens takes its shadow with it, and what is there has one', () => { const g = new Gone<number>(); assert.ok(casts(g.ask(1, 5, 1 / 60))); let share = 0; for (let t = 0; t < 0.3; t += 1 / 60) share = g.ask(1, 0.1, 1 / 60); assert.ok(share === 1 && !casts(share)); for (let t = 0; t < 0.3; t += 1 / 60) share = g.ask(1, 5, 1 / 60); assert.ok(casts(share)); });
-test('who sways in and out of the line stays gone between two sways, and is back soon after he has left it', () => {
-  const g = new Gone<number>(); let half = 0, t = 0, share = 0; const ask = (hidden: boolean) => { share = g.ask(1, 3, dt, hidden, HOLDS); t += dt; if (share > 0.02 && share < 0.98) half += dt; };
-  while (share < 1) ask(true); half = 0; for (let i = 0; i < 224; i++) ask(i % 24 < 8); assert.equal(half, 0, `half gone for ${half.toFixed(2)} s`); t = 0; while (share > 0 && t < 2) ask(false); assert.ok(t > HOLDS - dt && t < HOLDS + 0.6, `back after ${t}`);
-});
 test('the car that hit him turns half clear before it covers him, and not when it stands beside him or drives away', () => {
   // The lens looks over a car at the origin (it stands along z) at somebody who lies beside its far door.
   const e = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], low: Vec3 = [-0.9, 0, -2.3], high: Vec3 = [0.9, 1.45, 2.3], eye: Vec3 = [2.4, 2.2, 0], beside: Vec3 = [-1.3, 0.3, 0], before: Vec3 = [-1.3, 0.3, -3.1];
@@ -110,6 +102,6 @@ test('the car that hit him turns half clear before it covers him, and not when i
   assert.ok(!veils(e, low, high, [-4, 2.2, 0], beside, [0, 0]), 'the lens is on his side');
 });
 test('the lens in the horse that struck him: it goes before the lens is in it, not when it only passes beside the lens', () => {
-  const eye: Vec3 = [0, 1.7, 0]; assert.ok(over(eye, [2.6, 0, 0], Math.PI / 2, -11, 0)); assert.ok(!over(eye, [2.6, 0, 0], Math.PI / 2, 11, 0)); assert.ok(!over(eye, [1.3, 0, -2], 0, 0, 11)); assert.ok(!over(eye, [4, 0, 0], Math.PI / 2, -11, 0), 'no sooner than it must'); assert.ok(!over(eye, [0.6, 0, 0], 0, 0, 11), 'close beside the lens');
+  const eye: Vec3 = [0, 1.7, 0]; assert.ok(over(eye, [1.6, 0, 0], Math.PI / 2, -11, 0)); assert.ok(!over(eye, [1.6, 0, 0], Math.PI / 2, 11, 0)); assert.ok(!over(eye, [2.6, 0, 0], Math.PI / 2, -11, 0), 'two pictures before, not nine'); assert.ok(!over(eye, [1.3, 0, -2], 0, 0, 11)); assert.ok(!over(eye, [4, 0, 0], Math.PI / 2, -11, 0), 'no sooner than it must'); assert.ok(!over(eye, [0.6, 0, 0], 0, 0, 11), 'close beside the lens');
   const g = new Gone<number>(); let share = 0; for (let t = 0, x = 4; t < 0.3 && x > 0; t += 1 / 60, x -= 11 / 60) { share = g.ask(1, over(eye, [x, 0, 0], Math.PI / 2, -11, 0) ? 0 : 9, 1 / 60); if (x < 1.2) assert.ok(share > 0.85, `${x.toFixed(2)} m: ${share.toFixed(2)}`); }
 });

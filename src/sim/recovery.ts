@@ -180,8 +180,8 @@ function opening(g: Game, i: number, dx: number, dz: number) {
 const WALK = anim.walk,
   RUN = anim.run;
 /**
- * Nobody walks on the spot. Who gets nowhere for a second stops moving his legs. After two and a half he gives up,
- * stands, and tries another way later. Who has given up three times in one place, unseen, is put back on the map.
+ * Nobody walks on the spot. Who gets nowhere for a second stops moving his legs, and a group that is stuck breaks up: one goes round at once, one kneels
+ * and keeps his eyes on the enemy, one shouts. After two and a half he gives up, stands, and tries another way later. Who has given up three times in one place, unseen, is put back on the map.
  */
 export function balk(g: Game) {
   const s = g.s,
@@ -198,13 +198,30 @@ export function balk(g: Game) {
       if (a.balked[i] && (x - a.balkX[i]) ** 2 + (z - a.balkZ[i]) ** 2 > 4) a.balked[i] = 0;
       continue;
     }
-    if (b.anim[i] !== WALK && b.anim[i] !== RUN) {
+    // Whoever carries a shield before him walks as well, though it doesn't say so. Something is in his way if he does not get on.
+    if (b.anim[i] !== WALK && b.anim[i] !== RUN && !(b.anim[i] === anim.shieldWall && a.jam[i] > 5)) {
       a.treadAt[i] = s.time;
       continue;
     }
     const late = s.time - a.treadAt[i];
     if (late < 30) continue;
     b.anim[i] = a.passive[i] ? anim.idle : b.shield[i] ? anim.shieldWall : anim.brace;
+    if (late === 30 && !a.passive[i] && !a.hold[i] && !a.band[i] && !a.balked[i]) {
+      const near = s.players[g.crowd.near[i]],
+        role = (b.look[i] + i) % 3;
+      if (role === 0) {
+        // Another way, now.
+        a.paths.delete(i);
+        a.detour[i] = a.gap[i] = 0;
+        a.attempt[i]++;
+        a.jam[i] = Math.max(a.jam[i], 20);
+      } else if (near && near.health > 0 && Math.hypot(near.position[0] - x, near.position[2] - z) > 5) {
+        a.sourceX[i] = near.position[0];
+        a.sourceZ[i] = near.position[2];
+        hold(g, i, role === 1 ? HOLD.low : HOLD.shout, role === 1 ? 45 : 26);
+      }
+      counter(s, 'sim/breaksUp');
+    }
     if (late < 75 || a.passive[i] || breaks(g, i)) continue;
     a.treadAt[i] = s.time;
     a.paths.delete(i);

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { UNITS } from '../../src/shared/constants.ts';
 import { handling } from '../../src/shared/vehicle.ts';
 import { join } from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
@@ -458,6 +459,21 @@ test('their truck throws you aside, it does not park on you', () => {
   assert.ok(longest < 3, String(longest));
 });
 
+test('while their truck throws you aside you stay out of the walls, and the locked door puts you back where you stood', () => {
+  const g = start('load'), p = g.s.players[0], truck = g.s.vehicles[0];
+  run(g, 0.2);
+  g.s.used.push('cooler', 'bonnet');
+  run(g, 3);
+  let far = 0;
+  for (let k = 0; k < 120; k++) {
+    if (k === 30) p.position = [truck.position[0] - Math.sin(truck.yaw) * 6, 0, truck.position[2] - Math.cos(truck.yaw) * 6];
+    const [x, , z] = p.position;
+    run(g, 1 / 30, () => ({ buttons: k > 30 && k % 4 === 0 ? Button.use : 0 }));
+    if (k !== 30) far = Math.max(far, Math.hypot(p.position[0] - x, p.position[2] - z));
+  }
+  assert.ok(far < 0.5, `${far.toFixed(2)} m in one tick`);
+});
+
 test('whoever steps onto the bed leaves his horse behind, and hands her to one who has come for her on his own', () => {
   const { g, truck } = pursued('bed', 0, 16), a = g.s.army, v = a.view;
   const men = [...v.id.subarray(0, v.count)].map((id, i) => [id, i]).filter(([id, i]) => a.hp[i] > 0 && g.s.counters['on/' + id] === truck.id + 1), ids = men.map(([id]) => id);
@@ -621,6 +637,7 @@ test('whoever shoots at the thief at the wheel sees that it is no use: sparks, h
   assert.ok(first >= 0, 'he has been hit');
   assert.ok(events.some((e) => e.type === 'impact' && e.surface === 'metal') && !events.some((e) => e.type === 'soldierHit' && e.soldier === id), 'sparks and no blood');
   assert.ok(low >= 40 && low < 140, `his head is down for ${low} ticks, and comes up again`);
+  assert.ok(events.some((e) => e.type === 'rangedWarning' && e.player === 0 && e.unit === UNITS[v.unit[on(1)]] && e.ticks === 26), 'whoever he aims at is told by glint and sound');
   assert.ok(aims >= 0 && aims - first <= 1, `and somebody on the bed aims at once, not ${aims - first} ticks later`);
 });
 

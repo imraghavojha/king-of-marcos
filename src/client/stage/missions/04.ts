@@ -50,6 +50,10 @@ function under(f: Frame) {
     // Before that it is the masts' light, from above the mouth. It comes up while the eye gets used to it.
     else f.light('mouth', bowl(37.6, 46, 4.4), 190 * (f.has('mouth/opens') ? clamp(f.age('mouth/opens') / 1.2) : 1), 15, 0xe8efff);
   }
+  // Whoever still sits in the tunnel when the tower comes sees neither it nor its ladder, only a black hole. The fire of
+  // the evening stands in the mouth for him, and goes when the last of them has come out.
+  if (f.is('The tower') && f.s.players.some((p) => { const [x, y, z] = local(p.position); return p.health > 0 && x > 39.5 && x < 60 && y < 3 && z > 38 && z < 50; }))
+    f.light('mouthCall', bowl(38.9, 46, 2.1), 620 + 60 * Math.sin(f.t * 7.3), 9, 0xff7a2e);
   for (const [id, x, z, turn] of [['grilleA', 42.4, -6, west], ['grilleB', 42.4, 46, west], ['grilleS', 0, 88.4, north]] as const) if (f.active(id)) f.put(id, id === 'grilleS' ? 'grilleWide' : 'cageDoor', bowl(x, z, 0.2), { yaw: turn });
   // The next ones, in the pens by the other tunnel.
   if (!f.is('Out') && !f.has('stadium/salvo'))

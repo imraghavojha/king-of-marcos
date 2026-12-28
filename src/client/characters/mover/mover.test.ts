@@ -734,6 +734,58 @@ test('takeoff retains the planted hip height when the displayed position leads t
   }
 });
 
+test('off a kerb or a stair and straight into a jump, his hips stay in the world until the leap reaches them', { skip }, () => {
+  for (const dt of [1/60, 1/30]) for (const drop of [.18, .36]) for (const pace of [1.6, 3.4, 5.9]) for (const wait of [0, 1, 4]) {
+    const { a, s } = fixture();
+    let z = 0, y = 0, edge = -Infinity, last = 0, air = -1;
+    const world = { groundHeight: (_x: number, at: number) => at < edge ? -drop : 0, ray: () => -1, terrainRay: () => Infinity, distance: Infinity };
+    s.state.velocity = [0, 0, -pace];
+    const run = Math.round(1/dt), tick = Math.round(1/30/dt);
+    for (let i = 0; i < run+tick+wait+6; i++) {
+      if (i === run) edge = z;
+      z -= pace*dt;
+      if (i >= run) y = -drop*Math.min(1, (i-run+1)/tick);
+      if (i >= run+tick-1+wait) {
+        const t = ++air*dt;
+        s.state.stance = 'air'; s.state.motion!.leap = 20;
+        s.state.velocity[1] = 5.45-18*t; y += (5.45-9*t)*t;
+      }
+      s.position = [0, y, z];
+      a.update(dt, s, world as never, null);
+      const hip = y+a.pose.p[1];
+      if (air >= 0) assert.ok(last-hip < 1.2*dt+.005, `hips fell ${last-hip} in picture ${air} of the leap, ${pace} m/s, step ${drop}, ${wait} later`);
+      last = hip;
+    }
+  }
+});
+test('a step down right after a landing is a step for his knees and not the rest of the fall', { skip }, () => {
+  for (const dt of [1/60, 1/30]) for (const pace of [1.6, 3.4, 5.9]) for (const wait of [.1, .15]) {
+    const { a, s } = fixture();
+    const drop = .36, run = Math.round(.6/dt), tick = Math.round(1/30/dt), rest = Math.round(wait/dt);
+    let z = 0, y = 0, edge = -Infinity, last = 0, down = -1;
+    const world = { groundHeight: (_x: number, at: number) => at < edge ? -drop : 0, ray: () => -1, terrainRay: () => Infinity, distance: Infinity };
+    s.state.velocity = [0, 0, -pace];
+    for (let i = 0; i < 4*run; i++) {
+      const t = (i-run)*dt;
+      z -= pace*dt;
+      if (t >= 0 && down < 0) {
+        y = Math.max(0, (5.45-9*t)*t);
+        s.state.stance = y > 0 || t < .1 ? 'air' : 'stand';
+        s.state.motion!.leap = s.state.stance === 'air' ? 20 : 0;
+        s.state.velocity[1] = s.state.stance === 'air' ? 5.45-18*t : 0;
+        if (s.state.stance === 'stand') down = i;
+      } else if (down >= 0 && i >= down+rest) {
+        if (i === down+rest) edge = z;
+        y = -drop*Math.min(1, (i-down-rest+1)/tick);
+      }
+      s.position = [0, y, z];
+      a.update(dt, s, world as never, null);
+      const hip = y+a.pose.p[1];
+      if (down >= 0 && i >= down+rest) assert.ok(last-hip < 3.6*dt+.005, `hips fell ${last-hip} in one picture, ${pace} m/s, ${wait} s after the landing`);
+      last = hip;
+    }
+  }
+});
 test('a swinging toe clears the street through a sprint stop, even without a plant flag', { skip }, () => {
   for (const hz of [30,144]) {
     const { a,s } = fixture(), world = { groundHeight:()=>0, ray:()=>-1, terrainRay:()=>Infinity, distance:Infinity };
@@ -972,6 +1024,48 @@ test('a stop and a turn round never glide, whatever moment of the stride they co
     }
     assert.ok(glide<.3,`${buttons ? 'sprint' : 'jog'}, ${then ? 'round' : 'stop'} at ${from}: glided ${(100*glide).toFixed(0)} cm`);
   }
+});
+
+test('careless hands: short pushes, stops and turns back find a shoe under him, and it stands still', { skip }, () => {
+  const world = { groundHeight: () => 0, ray: () => -1, terrainRay: () => Infinity, distance: Infinity };
+  let way = 0, glide = 0, longest = 0;
+  for (let seed = 0; seed < 24; seed++) {
+    const { a, s } = fixture();
+    let R = seed*7919+17, last = s.state, was: number[][] | null = null, until = 0, moveX = 0, moveY = 0, buttons = 0, yaw = 0, turn = 0, aloft = 0;
+    const rnd = () => (R = (R*48271)%2147483647)/2147483647; rnd(); rnd();
+    for (let i = 0; i < 480; i++) {
+      const tick = i>>1;
+      if (i%2 === 0) {
+        if (tick >= until) {
+          until = tick+4+Math.floor(rnd()*16);
+          const g = rnd()*6.283, k = rnd();
+          if (k < .25) moveX = moveY = buttons = 0;
+          else if (k < .55) { moveX = -moveX; moveY = -moveY; }
+          else { moveX = Math.round(Math.sin(g)*1.3); moveY = Math.round(Math.cos(g)*1.3); buttons = rnd() < .4 ? Button.sprint : rnd() < .3 ? Button.aim : 0; }
+          turn = rnd() < .4 ? (rnd()-.5)*.25 : 0;
+        }
+        yaw += turn; last = s.state;
+        s.state = stepMovement(last, { seq: tick, buttons, moveX, moveY, yaw, pitch: 0, weaponSlot: 0 }, world);
+      }
+      for (const j of [0,1,2]) s.position[j] = last.position[j]+(s.state.position[j]-last.position[j])*(i%2)/2;
+      s.yaw = s.state.yaw; s.zoom = s.state.aiming ? 1 : 0;
+      a.update(1/60, s, world as never, null);
+      const q = a.pose.p, c = Math.cos(a.yaw), n = Math.sin(a.yaw), pace = Math.hypot(s.state.velocity[0], s.state.velocity[2]);
+      // Heel and ball of both shoes.
+      const at = [66,69,78,81].map(j => [s.position[0]+c*q[j]+n*q[j+2], q[j+1], s.position[2]+c*q[j+2]-n*q[j]]);
+      if (was && i > 20) {
+        way += pace/60;
+        const held = [0,2].filter(k => at[k][1] < .09 || at[k+1][1] < .03);
+        const slid = held.length ? Math.min(...held.flatMap(k => [k,k+1].map(m => Math.hypot(at[m][0]-was![m][0], at[m][2]-was![m][2])))) : 0;
+        if (slid*60 > .25) glide += slid;
+        aloft = held.length || pace > 2 ? 0 : aloft+1/60; longest = Math.max(longest, aloft);
+      }
+      was = at;
+    }
+  }
+  assert.ok(way > 200);
+  assert.ok(glide/way < .044, `${(100*glide/way).toFixed(1)} cm of glide in every metre`);
+  assert.ok(longest < .45, `no shoe on the ground for ${longest.toFixed(2)} s, at walking pace or standing`);
 });
 
 test('stepping slantwise behind the sights, or walking bent, one shoe always stands', { skip }, () => {
@@ -1382,5 +1476,126 @@ test('after a charge the supporting hand comes off the floor smoothly as he take
     }
     assert.ok(peak<.13,`wrist travelled ${peak} m in one frame`);
     assert.ok(a.pose.p[1]>.7,'up again');
+  }
+});
+
+test('a shoe handed over in the middle of a step comes down instead of standing in the air', { skip }, () => {
+  const { a,s }=fixture(), world = { groundHeight: () => 0, ray: () => -1, terrainRay: () => Infinity, distance: Infinity };
+  for(let i=0;i<60;i++) a.update(1/60,s,world as never,null);
+  const p=a.pose.p, c=Math.cos(a.yaw), n=Math.sin(a.yaw);
+  (a.mover as any).left.take(c*p[69]+n*p[71],.064,c*p[71]-n*p[69],s.position,true);
+  for(let i=0;i<12;i++) a.update(1/60,s,world as never,null);
+  assert.ok(p[70]<.02,`his toe stands ${p[70]} m above the floor`);
+});
+
+test('he looks round quickly while he shuffles: his shoes step, they do not skate', { skip }, () => {
+  const world = { groundHeight: () => 0, ray: () => -1, terrainRay: () => Infinity, distance: Infinity };
+  for (const [amp,f,hold,buttons] of [[1.2,.1,5,Button.sprint],[2.6,.22,8,Button.sprint],[2.6,.1,8,0]]) {
+   let slid=0, way=0;
+   for (let round=0;round<3;round++) {
+    const { a,s }=fixture();
+    let tick=0, last=s.state, feet:number[][] | undefined;
+    for (let i=0;i<60*4;i++) {
+      const t=i/2;
+      while (tick<=Math.floor(t)) {
+        last=s.state;
+        const push=Math.floor((tick+round*3)/hold);
+        s.state=stepMovement(last,{seq:tick++,buttons,moveX:[1,0,-1,0][push%4],moveY:[0,1,0,-1][push%4],yaw:amp*Math.sin(tick*f+round),pitch:0,weaponSlot:0},world as never);
+      }
+      for (const k of [0,2]) s.position[k]=last.position[k]+(s.state.position[k]-last.position[k])*(t%1);
+      s.yaw=s.state.yaw;
+      a.update(1/60,s,world as never,null);
+      const p=a.pose.p, c=Math.cos(a.yaw), n=Math.sin(a.yaw);
+      const now=[66,69,78,81].map(j=>[s.position[0]+c*p[j]+n*p[j+2],p[j+1]-(j===66||j===78 ? .075 : .012),s.position[2]+c*p[j+2]-n*p[j]]);
+      if (feet && i>30) {
+        const slip=Math.min(...now.map((v,k)=>v[1]<.015 ? Math.hypot(v[0]-feet![k][0],v[2]-feet![k][2]) : Infinity));
+        if (Number.isFinite(slip) && slip*60>.35) slid+=slip;
+        way+=Math.hypot(s.state.velocity[0],s.state.velocity[2])/60;
+      }
+      feet=now;
+    }
+   }
+   assert.ok(slid/way<.05,`shoes slid ${(slid*100).toFixed(0)} cm over ${way.toFixed(1)} m`);
+  }
+});
+
+test('at a calm walk too his hips carry their weight round a turn and his shoes step', { skip }, () => {
+  const world = { groundHeight: () => 0, ray: () => -1, terrainRay: () => Infinity, distance: Infinity };
+  for (const [amp,f,hold,buttons] of [[1.2,.1,8,0],[2.6,.1,12,0],[2,.15,12,0]]) {
+   let slid=0, way=0, jolt=0;
+   for (let round=0;round<3;round++) {
+    const { a,s }=fixture(); s.state.stroll=true;
+    let tick=0, last=s.state, feet:number[][] | undefined, hips:number[] | undefined, rate:number[] | undefined;
+    for (let i=0;i<60*4;i++) {
+      const t=i/2;
+      while (tick<=Math.floor(t)) {
+        last=s.state;
+        const push=Math.floor((tick+round*3)/hold);
+        s.state=stepMovement(last,{seq:tick++,buttons,moveX:[1,0,-1,0][push%4],moveY:[0,1,0,-1][push%4],yaw:amp*Math.sin(tick*f+round),pitch:0,weaponSlot:0},world as never);
+      }
+      for (const k of [0,2]) s.position[k]=last.position[k]+(s.state.position[k]-last.position[k])*(t%1);
+      s.yaw=s.state.yaw;
+      a.update(1/60,s,world as never,null);
+      const p=a.pose.p, c=Math.cos(a.yaw), n=Math.sin(a.yaw);
+      const now=[66,69,78,81].map(j=>[s.position[0]+c*p[j]+n*p[j+2],p[j+1]-(j===66||j===78 ? .075 : .012),s.position[2]+c*p[j+2]-n*p[j]]);
+      if (feet && i>30) {
+        const slip=Math.min(...now.map((v,k)=>v[1]<.015 ? Math.hypot(v[0]-feet![k][0],v[2]-feet![k][2]) : Infinity));
+        if (Number.isFinite(slip) && slip*60>.35) slid+=slip;
+        way+=Math.hypot(s.state.velocity[0],s.state.velocity[2])/60;
+      }
+      const hip=[s.position[0]+c*p[0]+n*p[2],s.position[2]+c*p[2]-n*p[0]], went=hips && hip.map((v,k)=>v-hips![k]);
+      if (went && rate && i>30) jolt=Math.max(jolt,Math.hypot(went[0]-rate[0],went[1]-rate[1]));
+      hips=hip; rate=went;
+      feet=now;
+    }
+   }
+   assert.ok(jolt<.015,`his hips change their pace by ${jolt} m in a frame`);
+   assert.ok(slid/way<.05,`shoes slid ${(slid*100).toFixed(0)} cm over ${way.toFixed(1)} m`);
+  }
+});
+
+test('out of a run into an aimed walk one shoe carries him all the way down', { skip }, () => {
+  const world = { groundHeight: () => 0, ray: () => -1, terrainRay: () => Infinity, distance: Infinity };
+  let slid=0;
+  for (let round=0;round<12;round++) {
+    const { a,s }=fixture(), slows=36+round;
+    let tick=0, last=s.state, feet:number[][] | undefined, low=0;
+    for (let i=0;i<60*2.6;i++) {
+      const t=i/2;
+      while (tick<=Math.floor(t)) {
+        last=s.state;
+        const runs=tick<slows;
+        s.state=stepMovement(last,{seq:tick++,buttons:runs ? Button.sprint : Button.aim,moveX:runs ? .5 : 0,moveY:1,yaw:runs ? 0 : .4,pitch:0,weaponSlot:0},world as never);
+      }
+      for (const k of [0,2]) s.position[k]=last.position[k]+(s.state.position[k]-last.position[k])*(t%1);
+      s.yaw=s.state.yaw; s.zoom=s.state.aiming ? 1 : 0;
+      a.update(1/60,s,world as never,null);
+      const p=a.pose.p, c=Math.cos(a.yaw), n=Math.sin(a.yaw);
+      const now=[66,69,78,81].map(j=>[s.position[0]+c*p[j]+n*p[j+2],p[j+1]-(j===66||j===78 ? .075 : .012),s.position[2]+c*p[j+2]-n*p[j]]);
+      if (feet && t>slows) {
+        const slip=Math.min(...now.map((v,k)=>v[1]<.015 ? Math.hypot(v[0]-feet![k][0],v[2]-feet![k][2]) : Infinity));
+        // A shoe that comes down skims the ground for a frame. More than that is dragged.
+        low=Number.isFinite(slip) && slip*60>.35 ? low+1 : 0;
+        if (low>1) slid+=slip;
+      }
+      feet=now;
+    }
+  }
+  assert.ok(slid/12<.005,`shoes dragged ${(slid*100/12).toFixed(1)} cm each time`);
+});
+
+test('out of a narrow gap he steps back to his place, he is not put there', { skip }, () => {
+  for (const hz of [30,60]) {
+    const { a,s,rig }=fixture(), world = { groundHeight: () => 0, ray: () => -1, terrainRay: () => Infinity, distance: Infinity };
+    s.state.stunt={ kind:'squeeze',on:0,u:.5,t:0,n:0,face:0 } as never;
+    for (let i=0;i<hz;i++) a.update(1/hz,s,world as never,null);
+    // The gap draws him beside his place, as in the booths of the diner.
+    a.pose.root[0]=.3; a.pose.root[2]=-.28; rig.solve(a.pose,0,28);
+    delete s.state.stunt;
+    let last:number[] | undefined, most=0;
+    const at=()=>{ const p=a.pose.p, c=Math.cos(a.yaw), n=Math.sin(a.yaw); return [c*p[0]+n*p[2],c*p[2]-n*p[0]]; };
+    last=at(); const from=Math.hypot(...last);
+    for (let i=0;i<hz;i++) { a.update(1/hz,s,world as never,null); const now=at(); most=Math.max(most,Math.hypot(now[0]-last[0],now[1]-last[1])); last=now; }
+    assert.ok(from>.35 && most<.055 && Math.hypot(...last)<.05,`${hz} Hz: ${most} m in one picture, from ${from} to ${Math.hypot(...last)}`);
   }
 });

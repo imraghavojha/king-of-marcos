@@ -3,7 +3,7 @@ import type { Area, Contingent, Group, TrucePose } from './mission.ts';
 import type { UnitId, Vec3 } from '../shared/types.ts';
 import { armed } from './second.ts';
 import { spawn } from './army.ts';
-import { groupOf } from './entrance.ts';
+import { groupOf, watched } from './entrance.ts';
 import { formBand, type Mission as Task } from './bands.ts';
 import { distant } from './choice.ts';
 import { approachFrom, enters, outside } from './continuity.ts';
@@ -106,7 +106,9 @@ function ranks(g: Game, square: number, n: number, ring: boolean, secret: boolea
     [x, , z] = land.point(square);
   const free = (at: Vec3) => {
     if (open) return g.s.players.every(p => distant(p, at[0], at[2]));
-    return g.s.time ? enters(g, ...at) : hidden(g, ...at);
+    // The trail checks eye height. The lens behind a player can still see
+    // over a low wall, including the last man at the edge of a rank.
+    return g.s.time ? enters(g, ...at) && !watched(g, ...at) : hidden(g, ...at);
   };
   if (land.gone(square) || (secret && !free(land.point(square)))) return out;
   const found = land.spread(square, 7);
@@ -173,10 +175,16 @@ export interface Orders extends Task {
   stay?: number;
   /** Far away in open country. See distant() in choice.ts. */
   open?: boolean;
+  /** For a wave entering a hall, try cover close to its assigned doorway first. */
+  atDoor?: boolean;
 }
-export function muster(g: Game, units: readonly UnitId[], square: number, group: string, contingent?: Contingent, { plan, stay, open: far, ...task }: Orders = {}) {
+export function muster(g: Game, units: readonly UnitId[], square: number, group: string, contingent?: Contingent, { plan, stay, open: far, atDoor, ...task }: Orders = {}) {
   if (!plan && stay === undefined) units = armed(g, units);
-  if (g.s.time && !far) square = approachFrom(g, square, true);
+  if (g.s.time && !far) {
+    const { land } = g;
+    const near = atDoor ? approachFrom(g, square, true, (j) => Math.hypot(land.x[j] - land.x[square], land.z[j] - land.z[square]) < 12) : -1;
+    square = near < 0 ? approachFrom(g, square, true) : near;
+  }
   if (square < 0) return false;
   const spots = ranks(g, square, units.length, false, true, far);
   const come = units.slice(0, spots.length),
@@ -680,11 +688,12 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
     // A follower can be on another storey than the route sample (ramp,
     // grandstand, stairwell). Probe from his own feet too. Never accept a
     // shortcut onto the floor below and back onto the roof next tick.
-    if (Math.abs(y - v.y[i]) > 0.6) y = g.world.groundHeight(x, z, v.y[i] + 0.45);
+    // Out of the picture there is no such shortcut to see, and a hollow is walked through: else he went on over it in the air.
+    if (seen && Math.abs(y - v.y[i]) > 0.6) y = g.world.groundHeight(x, z, v.y[i] + 0.45);
     const horse = !!(v.flags[i] & 8);
     // A route can cut the corner of a building or pass under a low slab.
     // A foothold below it tells us nothing about room for the rest of him.
-    const shut = () => Math.abs(y - v.y[i]) > 0.6 || g.world.blocked(x, Math.max(y, v.y[i]), z, horse ? 0.42 : 0.28, horse ? 2.5 : 1.66);
+    const shut = () => (seen && Math.abs(y - v.y[i]) > 0.6) || g.world.blocked(x, Math.max(y, v.y[i]), z, horse ? 0.42 : 0.28, horse ? 2.5 : 1.66);
     let stopped = shut();
     // Only the corner: he goes round it, as far as that still brings him on. The same way thought of
     // anew leads past the same corner, and he stood in front of it for the rest of the act.

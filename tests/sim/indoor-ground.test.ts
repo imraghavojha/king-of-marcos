@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import type { HeightField } from '../../src/shared/height.ts';
+import { World } from '../../src/sim/world.ts';
+import { building, wall } from './arenas.ts';
+
+test('only a standing floor or stair below the height limit replaces the terrain sample', () => {
+  const samples: number[] = [];
+  const ground = { heightAt(_x: number, _z: number, limit: number) { samples.push(limit); return -2; } } as HeightField;
+  const world = new World([building(
+    wall([0, 3, 0], [5, 0.125, 5], { kind: 'floor', opening: [-1, -1, 1, 1] }),
+    wall([8, 4, 0], [2, 0.125, 2], { kind: 'stair', pitch: 0.3 }),
+    wall([2, 3.5, 0], [0.5, 0.125, 0.5], { kind: 'partition' }),
+  )], ground);
+  assert.equal(world.groundHeight(2, 0, 4), 3.625);
+  assert.equal(world.groundHeight(3, 0, 4), 3.125);
+  assert.equal(world.groundHeight(8, 0, 6), 4 + 0.125 / Math.cos(0.3));
+  assert.deepEqual(samples, []);
+  assert.equal(world.groundHeight(0, 0, 4), -2);
+  assert.equal(world.groundHeight(2, 0, 2), -2);
+  world.hp[0] = 0;
+  assert.equal(world.groundHeight(3, 0, 4), -2);
+  assert.equal(world.groundHeight(2, 0, 4), 3.625);
+  assert.deepEqual(samples, [3.6, 1.6, 3.6, 3.6]);
+});

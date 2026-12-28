@@ -1,3 +1,4 @@
+import { LampCasters } from './lamp-casters.ts';
 import * as THREE from 'three/webgpu';
 import { pixelNoise, type Gpu } from './gpu.ts';
 import type { LocalLight } from './lights.ts';
@@ -5,11 +6,11 @@ import { PLAIN, type Quality } from './quality.ts';
 import { Layer, casterPass } from './shadows.ts';
 import { tsl, type Node } from './tsl.ts';
 
-const { Fn, If, texture, textureLoad, ivec2, uniformArray, vec2, float, int, mix, smoothstep } = tsl;
+const { Fn, If, texture, textureLoad, ivec2, renderGroup, uniformArray, vec2, float, int, mix, smoothstep } = tsl;
 /** Half the width of a household lamp with its shade, in metres. It makes a shadow sharp where it starts and soft further away. */
 const BULB = 0.045;
 
-interface Slot { light: LocalLight | null; readonly camera: THREE.PerspectiveCamera; readonly matrix: THREE.Matrix4; score: number; age: number; /** Where it looks, the view its kept map was drawn with, the view of the last frame. */ readonly look: THREE.Vector3; readonly kept: THREE.Matrix4; readonly last: THREE.Matrix4; stale: boolean; aged: boolean }
+interface Slot { light: LocalLight | null; readonly camera: THREE.PerspectiveCamera; readonly matrix: THREE.Matrix4; score: number; age: number; /** Where it looks, the view its kept map was drawn with, the view of the last frame. */ readonly look: THREE.Vector3; readonly kept: THREE.Matrix4; readonly last: THREE.Matrix4; stale: boolean; aged: boolean; quiet?: boolean; blocker?: THREE.Mesh }
 
 /**
  * Shadows for the few lamps that matter right now. A light earns a place by how much it lights what the player looks at, compared
@@ -23,7 +24,10 @@ export class LampShadows {
   private readonly gpu: Gpu; private readonly scene: THREE.Scene; private readonly size: number; private turn = 0;
   private readonly at = new THREE.Vector3(); private readonly way = new THREE.Vector3(); private readonly caster: ReturnType<typeof casterPass> | null = null;
   /** Per lamp, to turn stored depth back into metres: depth = x / metres - y. z: metres to texture at one metre. w: half the lamp's width. */
-  private readonly lens = Array.from({ length: 8 }, () => new THREE.Vector4(1, 0, 1, 0)); private readonly lenses: Node = uniformArray(this.lens, 'vec4');
+  private readonly lens = Array.from({ length: 8 }, () => new THREE.Vector4(1, 0, 1, 0));
+  // These eight projections stay fixed for the entire scene submission.
+  private readonly lenses: Node = uniformArray(this.lens, 'vec4').setGroup(renderGroup);
+  private readonly casters = new LampCasters();
   private readonly ranked: { light: LocalLight; score: number }[] = [];
 
   constructor(gpu: Gpu, scene: THREE.Scene, quality: Quality) {
@@ -70,7 +74,7 @@ export class LampShadows {
     ranked.sort((a, b) => b.score - a.score);
     ranked.length = Math.min(ranked.length, slots.length);
     // Lights keep their place while they stay on the list, so nothing flickers when the order changes.
-    for (const slot of slots) { slot.age++; if (slot.light && !ranked.some((r) => r.light === slot.light)) { slot.light.layer = 0; slot.light = null; } }
+    for (const slot of slots) { slot.age++; if (slot.light && !ranked.some((r) => r.light === slot.light)) { slot.light.layer = 0; slot.light = null; slot.blocker = undefined; slot.quiet = false; } }
     for (const { light } of ranked) {
       if (slots.some((s) => s.light === light)) continue;
       const free = slots.find((s) => !s.light)!;
@@ -78,6 +82,7 @@ export class LampShadows {
     }
     const { renderer } = this.gpu;
     this.turn++;
+    this.casters.begin();
     let restore: (() => void) | null = null;
     slots.forEach((slot, index) => {
       const { light, camera } = slot;
@@ -105,6 +110,10 @@ export class LampShadows {
       // Lamps that stand still keep the still part of their map. One that is carried is drawn whole.
       const same = !slot.aged && slot.kept.equals(slot.matrix), held = !slot.aged && slot.last.equals(slot.matrix);
       slot.last.copy(slot.matrix); slot.aged = false;
+      const quiet = held && this.casters.quiet(this.scene, slot);
+      const reuse = quiet && slot.quiet && same && !slot.stale;
+      slot.quiet = quiet;
+      if (reuse) return;
       const layer = this.region;
       restore ??= this.caster!.begin(this.scene);
       const show = (target: THREE.RenderTarget, mask: number, clear: boolean, name: string): void => { camera.layers.mask = mask; renderer.autoClear = clear; this.gpu.begin(name); renderer.setRenderTarget(target, index); renderer.render(this.scene, camera); this.gpu.end(); };

@@ -6,6 +6,7 @@ import { hidden } from '../../../src/sim/director.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas } from './places.ts';
 import { lines } from './lines.ts';
+import { walk } from './walk.ts';
 
 // What everybody wears, and what that makes them. In somebody else's coat and with empty hands one can walk through a whole
 // army that has come to see a play. Which coat decides who bows, who obeys, and how one gets the four off that stage.
@@ -146,5 +147,28 @@ export function gone(c: C) {
     if (a.hp[i] <= 0 || v.pose[i] !== runs || a.boss[i] || (a.groups[a.group[i]] ?? '').startsWith('seats')) continue;
     const at: Vec3 = [v.x[i], v.y[i], v.z[i]];
     if (!c.near(at, 7) && hidden(g, ...at)) c.retire(v.id[i]);
+  }
+}
+/**
+ * Fleeing is away from the nearest player. On a stage that ends at the back wall: one cowered in the middle of the last scene until it was over, another beside the
+ * dock. Whoever has stood there for a second takes the way out behind the wings, by the nearer side.
+ */
+export function shown(c: C) {
+  if (c.id !== 'death' && c.id !== 'fall') return;
+  const g = host(c), a = g.s.army, v = a.view, m = c.counters, runs = poses.indexOf('flee'), { center: [x, , z], radius } = areas.theatre;
+  for (let i = 0; i < v.count; i++) {
+    if (a.hp[i] <= 0 || v.pose[i] !== runs || a.boss[i] || a.thrown[i] || a.climb[i] || Math.hypot(v.x[i] - x, v.z[i] - z) > radius) continue;
+    const id = 'out/' + v.id[i], group = a.groups[a.group[i]] ?? '';
+    if (group.startsWith('seats') || group === 'company') continue;
+    if (m[id] === undefined) {
+      if (!['cower', 'idle', 'kneel'].includes(ANIMS[v.anim[i]])) { delete m[id + '/still']; continue; }
+      m[id + '/still'] ??= c.tick;
+      if (since(c, id + '/still') < 1) continue;
+      const [w, e] = [areas.dockWest.center, areas.dockEast.center].map((q) => Math.hypot(q[0] - v.x[i], q[2] - v.z[i]));
+      m[id] = w < e ? 1 : 2;
+    }
+    const to = (m[id] === 1 ? areas.shop : areas.studio).center as Vec3;
+    if (!walk(c, i, to, 1.5, 3.4 / 30, id)) continue;
+    a.vx[i] = a.vz[i] = 0; v.anim[i] = ANIMS.indexOf('run'); v.phase[i] = (v.phase[i] + 0.06) % 1;
   }
 }

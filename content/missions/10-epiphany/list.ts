@@ -343,7 +343,10 @@ export function drag(c: C) {
       h.position = [X, y, Z];
       break;
     }
-    if (d < 0.6 && (!close || (counters['gen/elbow'] > 300 && c.tick % 3 === 0)) && since(c, 'gen/held') !== 0 && up(c).some((p) => flat(p.position, at) < 9)) {
+    // Somebody pulled it aside, between tables or against a wall, and there is no room behind it. She does not stand there for the rest of
+    // the evening: after three seconds she takes it by whatever she can reach, and after eight it is dragged on in any case.
+    const far = counters['gen/far'] = d < 0.6 ? 0 : (counters['gen/far'] ?? 0) + 1, reaches = d < 0.6 || (far > 90 && flat(h.position, at) < 2.2) || far > 240;
+    if (reaches && (!close || (counters['gen/elbow'] > 300 && c.tick % 3 === 0)) && since(c, 'gen/held') !== 0 && up(c).some((p) => flat(p.position, at) < 9)) {
       const k = PUSH / 30, to: Vec3 = [at[0] + dx * k, 0, at[2] + dz * k];
       it.position = [to[0], Math.max(world.groundHeight(to[0], to[2], at[1] + 0.45), at[1] - 0.25), to[2]];
     }

@@ -25,6 +25,8 @@ const inHall = (p: PlayerState) => { const dx = p.position[0] - DOOR[0], dz = p.
 const atClub = (p: PlayerState) => flat(p.position, [3545, 0, -358.5]) < 8 || flat(p.position, [3546, 0, -372]) < 6;
 const atBack = (p: PlayerState) => p.position[0] < 3575 && p.position[0] > 3562 && p.position[2] < -379 && p.position[2] > -392;
 const BEHIND_THEM: Vec3[] = [front4(3, -13), front4(6, -15), [3608, Y, -352], [3604, Y, -338], [3594, Y, -334], [3576, Y, -336]];
+/** So many seconds after they have come to the pool nobody of the fence begins any more. */
+const COMES = 12;
 /** On the pool side of the fence. */
 const FENCE: Vec3[] = [[3551, Y, -343.4], [3548, Y, -346.4], [3545, Y, -349.2], [3542.4, Y, -352]];
 /** Alone, the first fight has an end. Six seconds and a half after the second group has come, or as soon as hardly anybody of it is left, all who still stand about at a distance lose heart and run: with somebody always in sight twenty metres off he stood at the shutter for a minute. */
@@ -80,8 +82,14 @@ export function flow(c: C) {
   }
   if (who.some(atPool) && mark(c, 'flow/pool')) {
     c.act({ signal: 'flow/pool' });
-    FENCE.forEach((at, i) => c.act({ spawn: { unit: i === 1 ? light(c, 'spearman') : 'levy', at, group: 'fence' } }));
-    c.act({ orders: 'fence', apart: true });
   }
+  // Whoever runs straight to the pool sees along the whole fence, 32 m off: they come one by one, each as soon as nobody looks at his place.
+  const pool = since(c, 'flow/pool');
+  if (pool >= 0 && pool < COMES && c.tick % 5 === 0) FENCE.forEach((at, i) => {
+    if (c.counters['flow/fence' + i] !== undefined || !hidden(host(c), at[0], at[1], at[2])) return;
+    mark(c, 'flow/fence' + i);
+    c.act({ spawn: { unit: i === 1 ? light(c, 'spearman') : 'levy', at, group: 'fence' } });
+    c.act({ orders: 'fence', apart: true });
+  });
   if (who.some(atClub) && mark(c, 'flow/club')) c.act({ signal: 'flow/club' });
 }

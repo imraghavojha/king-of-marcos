@@ -3,7 +3,7 @@ import { CHARACTERS, MAX_PLAYERS, MOST_MISSED, TICK_RATE } from '../src/shared/c
 import { decodeInput, SnapshotEncoder, WorldFrame, type Echo, type TimedInput } from '../src/shared/codec.ts';
 import { CAMPAIGN } from '../content/missions/index.ts';
 import type { Journal, Progress } from './friends-save.ts';
-import { type Campaign, record } from '../content/missions/campaign.ts';
+import { type Campaign, merge, record } from '../content/missions/campaign.ts';
 import { Button, type CharacterId, type SimEvent, type Snapshot } from '../src/shared/types.ts';
 import { CLOSE_REFUSED, type Hello, type Refusal, type RosterEntry, type ServerText } from '../src/client/core/net-protocol.ts';
 import { isMissionId, parseText, RateLimit } from './guard.ts';
@@ -18,10 +18,16 @@ import type { HostedSim, SimFactory } from './sim-contract.ts';
 const BYTES_PER_TICK = 37_000 / TICK_RATE, OVERHEAD = 44, SAVED_BYTES = 14_000, MAX_PACKET = 6_000;
 /** A dropped player's body waits this long for them. */
 const HOLD_SECONDS = 120;
+/** The room has sent him into the next mission, and his page opens anew. On a slow machine that takes minutes, and his place, or the whole room if it is his, is not given up meanwhile. */
+const COMES_SECONDS = 300;
 /** After this long without a word from his machine he is away: he is taken out of the game until it speaks again. */
 const AWAY_SECONDS = 3;
 /** After this long, a new player may take their place in a full room. */
 const SPARE_SECONDS = 10;
+/** The start of a mission waits this long for somebody whose line is gone. A page that changes the mission is back within it. */
+const BACK_SECONDS = 20;
+/** Everybody has skipped the last scene: so many ticks in one, and no more than this many ms of them. */
+const HURRY = 6, HURRY_MS = 22;
 /** When no input arrives, a player waits this long for it, and what comes late is played step by step. After that he stands still. */
 const WAIT_TICKS = 30;
 /** His friends see him go on for this long. Further than that nobody can guess. */
@@ -59,6 +65,10 @@ interface Slot {
   ready?: boolean;
   syncStart?: boolean;
   loading?: boolean;
+  /** Sent into this mission by the room, and not in it yet. */
+  comes?: boolean;
+  /** He has skipped the last scene of the mission. */
+  skipped?: boolean;
   id: number;
   name: string;
   character: CharacterId;
@@ -92,6 +102,8 @@ export class Room {
   emptySince: number;
   closed = false;
   private seed = 1;
+  /** Of the game this server gives out. A checkpoint of another one is not played on, its act begins again. */
+  private build?: string;
   /** What the missions played so far decided. Later ones are built from it. */
   campaign: Campaign;
   /** What this mission has told, by its own clock. It counts when the mission is over, and not if a checkpoint takes it back. */
@@ -101,6 +113,9 @@ export class Room {
   private continuing?: Progress;
   private checkpoint?: Progress['checkpoint'];
   private completed = false;
+  /** What the mission that is over has decided. */
+  private decided?: Campaign;
+  private unsaved = false;
   private friends = false;
   private waiting = false;
   private loadingUntil = 0;
@@ -123,10 +138,11 @@ export class Room {
   readonly uneven = { played: 0, waited: 0, dropped: 0, lost: 0 };
   private stat = { ticks: 0, total: 0, max: 0, bytes: 0, since: 0 };
 
-  constructor(options: { journal?: Journal; code: string; mission: string; difficulty?: 'easy' | 'regular' | 'hard'; campaign?: Campaign; createSim: SimFactory; out: Outbox; missions?: ReadonlySet<string> | null; now?: () => number; seed?: () => number }) {
+  constructor(options: { journal?: Journal; build?: string; code: string; mission: string; difficulty?: 'easy' | 'regular' | 'hard'; campaign?: Campaign; createSim: SimFactory; out: Outbox; missions?: ReadonlySet<string> | null; now?: () => number; seed?: () => number }) {
     this.code = options.code; this.mission = options.mission; this.difficulty = options.difficulty; this.createSim = options.createSim; this.out = options.out;
     this.missions = options.missions ?? null;
     this.journal = options.journal;
+    this.build = options.build;
     this.campaign = options.campaign ?? {};
     this.now = options.now ?? (() => performance.now());
     this.newSeed = options.seed ?? (() => randomBytes(4).readUInt32LE() >>> 1);
@@ -148,7 +164,8 @@ export class Room {
           return this.refuse(connection, 'not-found');
         }
         this.continuing = saved;
-        this.campaign = saved.campaign;
+        // What an older version did not write down is still in the host's own save.
+        this.campaign = merge(this.campaign, saved.campaign);
         this.difficulty = saved.difficulty;
       } catch { this.closed = true; return this.refuse(connection, 'server-error'); }
     }
@@ -157,14 +174,15 @@ export class Room {
       if (!slot) return this.refuse(connection, 'not-found');
       if (slot.link) this.refuse(slot.link.connection, 'replaced');
       this.connect(slot, connection);
-      if (this.sim) this.welcome(slot);
+      // While the next mission is being built there is nothing to come back to yet. It says so to everybody when it is there.
+      if (this.sim && !this.starting) this.welcome(slot);
       this.roster();
       return;
     }
     let id = this.slots.indexOf(null);
     if (id < 0) {
       // Someone new gets the place of whoever has been gone longest.
-      const gone = this.slots.filter((s) => s !== null && !s.link && now - s.lostAt > (this.friends ? HOLD_SECONDS : SPARE_SECONDS) * 1000 && !(this.friends && s.id === 0)).sort((a, b) => a!.lostAt - b!.lostAt)[0];
+      const gone = this.slots.filter((s) => s !== null && !s.link && now - s.lostAt > (this.friends ? this.holds(s) : (s.comes ? BACK_SECONDS * 3 : SPARE_SECONDS) * 1000) && !(this.friends && s.id === 0)).sort((a, b) => a!.lostAt - b!.lostAt)[0];
       if (gone) { id = gone.id; this.remove(gone); }
     }
     if (id < 0) return this.refuse(connection, 'full');
@@ -185,6 +203,8 @@ export class Room {
     if (this.waiting) { this.roster(); return; }
     if (this.sim && !this.starting) {
       this.sim.join({ id, character, name: slot.name, habits: slot.habits });
+      // Nobody has taken a step yet, so he begins with them.
+      slot.loading = !!(slot.syncStart && this.loadingUntil);
       this.welcome(slot);
     } else await this.restart();
     this.roster();
@@ -211,11 +231,12 @@ export class Room {
     const link = slot.link, now = this.now();
     slot.heardAt = now;
     if (typeof data === 'string') {
-      const m = link.texts.take(now) ? parseText(data) : null;
+      const heard = link.texts.take(now), m = heard ? parseText(data) : null;
       if (m?.t === 'loaded') {
-        if (m.epoch === link.encoder.epoch) slot.loading = false;
+        if (m.epoch === link.encoder.epoch) slot.loading = slot.comes = false;
         return;
       }
+      if (m?.t === 'skipped') { slot.skipped = true; return; }
       if (m?.t === 'leave' && this.friends && slot.id === 0) { this.close('room-closed'); return; }
       if (m?.t === 'leave') { this.remove(slot); this.out.close(connection, 1000, 'left'); return; }
       if (this.waiting) {
@@ -229,7 +250,9 @@ export class Room {
         if (m?.t === 'begin' && slot.id === 0 && this.slots.every(s => !s?.link || s.id === 0 || s.ready)) {
           this.waiting = false;
           void this.restart();
-        } else this.roster();
+        } else if (m) this.roster();
+        // Whoever clicks fast is only not heard. Rubbish counts.
+        else if (heard) this.mistake(slot);
         return;
       }
       // Only the longest-present player may change the mission.
@@ -241,6 +264,7 @@ export class Room {
     let packet;
     try { packet = decodeInput(data); } catch { this.mistake(slot); return; }
     if (packet.epoch !== link.encoder.epoch || this.loadingUntil || slot.loading) return;
+    slot.comes = false;
     link.echo = { stamp: packet.stamp, at: now };
     if (packet.echo) {
       const rtt = ((Math.round(now) - packet.echo.stamp) & 0xffff) - packet.echo.held;
@@ -277,15 +301,27 @@ export class Room {
       if (this.friends && !this.connected) this.emptySince += gap;
       this.next = now;
     }
-    while (this.next <= now) { this.step(); this.next += length; }
+    while (this.next <= now) {
+      // One bad tick is one bad tick. Without this it would be the end of the room for everybody.
+      try { this.step(); } catch (error) { this.fault('tick', error); }
+      this.next += length;
+    }
     return this.next;
+  }
+
+  private readonly faults = new Map<string, number>();
+  /** Written down the first time, and every thousandth. A log that fills the disk is no help to anybody. */
+  private fault(where: string, error: unknown) {
+    const n = (this.faults.get(where) ?? 0) + 1;
+    this.faults.set(where, n);
+    if (n % 1000 === 1) console.error(`room ${this.code}: ${where} failed (${n}), it goes on:`, error);
   }
 
   /** One tick for everyone. */
   step() {
     const sim = this.sim, started = performance.now();
     if (this.friends) {
-      for (const slot of this.slots) if (slot && !slot.link && this.now() - slot.lostAt > HOLD_SECONDS * 1000) {
+      for (const slot of this.slots) if (slot && !slot.link && this.now() - slot.lostAt > this.holds(slot)) {
         if (slot.id === 0) { this.close('room-closed'); return; }
         this.remove(slot);
       }
@@ -293,7 +329,7 @@ export class Room {
     if (!sim || this.starting || this.connected === 0) return;
     const now = this.now();
     if (this.loadingUntil) {
-      if (now < this.loadingUntil && this.slots.some(s => s?.loading)) {
+      if (now < this.loadingUntil && this.slots.some(s => s?.loading && (s.link || now - s.lostAt < BACK_SECONDS * 1000))) {
         // The clients' silence timer is five seconds, even behind the loading screen.
         if (now >= this.nextLoadingPing) { this.roster(); this.nextLoadingPing = now + 1000; }
         return;
@@ -303,7 +339,7 @@ export class Room {
     }
     for (const slot of this.slots) {
       if (!slot) continue;
-      if (!slot.link && now - slot.lostAt > HOLD_SECONDS * 1000) { this.remove(slot); continue; }
+      if (!slot.link && now - slot.lostAt > this.holds(slot)) { this.remove(slot); continue; }
       if (sim.away) this.presence(slot, sim, now);
     }
     // Nobody is here. The room waits, and nothing moves.
@@ -315,19 +351,19 @@ export class Room {
       const { view: _, ...input } = frame;
       sim.input(slot.id, input, moves);
     }
-    const result = sim.tick();
-    // The sim's own clock goes back when a checkpoint is restored. Players need one that never does. It also reuses its
-    // event objects, and ours may wait in a queue.
-    const snapshot = this.behind(onRoomClock(result.snapshot, ++this.tick)), events = structuredClone(result.events);
-    this.latest = snapshot;
-    this.lag.record(snapshot.tick, snapshot.soldiers);
-    this.remember(events);
-    // Said at the end of a mission. The next one in this room begins with it.
-    for (const e of events) if (e.type === 'mission' && e.phase.startsWith('habits/')) for (const slot of this.slots) if (slot) slot.habits = habitsTold(e.phase, slot.id) ?? slot.habits;
-    this.decide(events, result.snapshot.tick);
+    let { snapshot, events } = this.tell(sim);
+    // They all sit in the dark behind the last scene, and the mission itself is not over yet. Nobody has to wait for the rest of it.
+    const ends = () => this.completed || events.some((e) => e.type === 'mission' && (e.phase === 'complete' || e.phase === 'restore'));
+    for (let n = 1; n < HURRY && this.allSkipped() && !ends() && performance.now() - started < HURRY_MS; n++) {
+      for (const slot of this.slots) if (slot && !slot.away) { const { view: _, ...input } = { ...slot.last, ...STILL }; sim.input(slot.id, input, [input]); }
+      const more = this.tell(sim);
+      snapshot = more.snapshot;
+      events = [...events, ...more.events];
+    }
     if (!this.completed && events.some(e => e.type === 'mission' && e.phase === 'complete')) {
       this.completed = true;
       this.persist();
+      this.roster();
     } else if (this.journal && this.friends && !this.completed) {
       const checkpoint = sim.savedCheckpoint?.();
       if (checkpoint !== this.checkpoint) {
@@ -341,9 +377,29 @@ export class Room {
       if (sim.broken) this.broken = new Map(Object.entries(sim.broken()).map(([building, panels]) => [Number(building), new Set(panels)]));
       for (const slot of this.slots) if (slot?.link) { this.connect(slot, slot.link.connection); this.welcome(slot); }
     }
-    for (const slot of this.slots) if (slot?.link) this.sendState(slot, slot.link, snapshot, events, now);
+    for (const slot of this.slots) if (slot?.link) {
+      // What one of them cannot be told must not keep it from the others.
+      try { this.sendState(slot, slot.link, snapshot, events, now); } catch (error) { this.fault('telling ' + slot.id, error); slot.link.events = []; }
+    }
     const ms = performance.now() - started, stat = this.stat;
     stat.ticks++; stat.total += ms; stat.max = Math.max(stat.max, ms);
+  }
+
+  private allSkipped() { return this.slots.every((s) => !s || s.away || s.skipped); }
+
+  /** One tick of the mission, and what the room itself keeps of it. */
+  private tell(sim: HostedSim) {
+    const result = sim.tick();
+    // The sim's own clock goes back when a checkpoint is restored. Players need one that never does. It also reuses its
+    // event objects, and ours may wait in a queue.
+    const snapshot = this.behind(onRoomClock(result.snapshot, ++this.tick)), events = structuredClone(result.events);
+    this.latest = snapshot;
+    this.lag.record(snapshot.tick, snapshot.soldiers);
+    this.remember(events);
+    // Said at the end of a mission. The next one in this room begins with it.
+    for (const e of events) if (e.type === 'mission' && e.phase.startsWith('habits/')) for (const slot of this.slots) if (slot) slot.habits = habitsTold(e.phase, slot.id) ?? slot.habits;
+    this.decide(events, result.snapshot.tick);
+    return { snapshot, events };
   }
 
   private persist() {
@@ -355,16 +411,26 @@ export class Room {
       this.journal.save({
         mission: next ?? this.mission, campaign: this.campaign, difficulty: this.difficulty, players,
         seed: next ? this.newSeed() : this.seed, told: this.completed ? [] : this.told,
-        checkpoint: this.completed ? undefined : this.checkpoint, finished: this.completed && !next,
+        checkpoint: this.completed ? undefined : this.checkpoint, finished: this.completed && !next, build: this.build, act: this.completed ? undefined : this.sim?.act?.(),
       });
-    } catch (error) { console.error('Could not save the host campaign', error); }
+      this.unsaved = false;
+    } catch (error) {
+      // Said once, until it works again. The game goes on, and the next act tries it anew.
+      const host = this.slots[0]?.link;
+      if (!this.unsaved) { console.error('Could not save the host campaign', error); if (host) this.text(host.connection, { t: 'unsaved' }); }
+      this.unsaved = true;
+    }
   }
 
   private decide(events: SimEvent[], tick: number) {
     const said = events.filter((e) => e.type === 'mission');
     if (said.some((e) => e.phase === 'restore')) this.told = this.told.filter((t) => t.tick <= tick);
     for (const e of said) this.told.push({ signal: e.phase, tick });
-    if (said.some((e) => e.phase === 'complete')) { this.campaign = this.told.reduce((c, t) => record(c, t.signal), this.campaign); this.told = []; }
+    if (said.some((e) => e.phase === 'complete')) {
+      this.campaign = this.told.reduce((c, t) => record(c, t.signal), this.campaign);
+      this.decided = this.told.reduce((c, t) => record(c, t.signal), {} as Campaign);
+      this.told = [];
+    }
   }
 
   /** Is he here? Whoever is not for three seconds is taken out, and put back beside a friend when his machine speaks again. */
@@ -399,7 +465,9 @@ export class Room {
     return out;
   }
 
-  get expired() { return this.connected === 0 && this.now() - this.emptySince > HOLD_SECONDS * 1000; }
+  get expired() { return this.connected === 0 && this.now() - this.emptySince > Math.max(HOLD_SECONDS * 1000, ...this.slots.map((s) => (s ? this.holds(s) : 0))); }
+  /** How long his place is kept without a line, in ms. */
+  private holds(slot: Slot) { return (slot.comes ? COMES_SECONDS : HOLD_SECONDS) * 1000; }
 
   close(reason: Refusal) {
     this.closed = true;
@@ -419,8 +487,7 @@ export class Room {
       do {
         this.startAgain = false;
         this.seed = this.continuing?.seed ?? this.newSeed();
-        const players = this.slots.filter((s) => s !== null).map(({ id, character, name, habits }) => ({ id, character, name, habits }));
-        const sim = await this.createSim({ mission: this.mission, difficulty: this.difficulty, campaign: this.campaign, seed: this.seed, players });
+        const sim = await this.createSim({ mission: this.mission, difficulty: this.difficulty, campaign: this.campaign, seed: this.seed, players: this.members() });
         if (this.closed) return;
         this.sim = sim;
         // A new game begins with everybody in it.
@@ -431,8 +498,20 @@ export class Room {
       this.completed = false;
       this.told = this.continuing?.told ?? [];
       if (this.continuing?.checkpoint) {
-        this.sim.loadCheckpoint?.(this.continuing.checkpoint);
-        this.tick = Math.max(this.tick, this.continuing.checkpoint.state.time);
+        const { checkpoint, act, build } = this.continuing;
+        try {
+          if (this.build && build && build !== this.build) throw new Error('It was saved by another version');
+          this.sim.loadCheckpoint?.(checkpoint);
+          this.tick = Math.max(this.tick, checkpoint.state.time);
+        } catch (error) {
+          console.error(`room ${this.code}: this checkpoint cannot be used, its act begins again:`, error);
+          const again = async () => { this.sim = await this.createSim({ mission: this.mission, difficulty: this.difficulty, campaign: this.campaign, seed: this.seed, players: this.members() }); this.sim.lag = this.lag; };
+          await again();
+          if (this.closed) return;
+          // What was decided stays decided, and the clock begins anew.
+          this.told = this.told.map((t) => ({ ...t, tick: 0 }));
+          if (act) try { this.sim.startAt?.(act); } catch (error) { console.error(`room ${this.code}: ${act} cannot begin by itself:`, error); await again(); }
+        }
         if (this.sim.broken) this.broken = new Map(Object.entries(this.sim.broken()).map(([building, panels]) => [Number(building), new Set(panels)]));
       }
       this.continuing = undefined;
@@ -441,12 +520,16 @@ export class Room {
       this.frame = new WorldFrame();
       this.latest = null;
       // Only the crew present for a group start changes the clock. Late arrivals never stop play.
-      for (const slot of this.slots) if (slot) slot.loading = !!(slot.syncStart && slot.link && (changing || this.friends));
+      for (const slot of this.slots) if (slot) slot.loading = !!(slot.syncStart && (slot.link || this.now() - slot.lostAt < BACK_SECONDS * 1000) && (changing || this.friends));
+      for (const slot of this.slots) if (slot) slot.comes = changing && !!slot.syncStart && !!slot.link;
       this.loadingUntil = this.slots.some(s => s?.loading) ? this.now() + 45_000 : 0;
       this.nextLoadingPing = 0;
     } finally { this.starting = false; }
-    for (const slot of this.slots) if (slot?.link) { this.connect(slot, slot.link.connection); this.welcome(slot); }
+    // While it was being built nobody could be heard.
+    for (const slot of this.slots) if (slot?.link) { this.connect(slot, slot.link.connection); slot.heardAt = this.now(); this.welcome(slot); }
   }
+
+  private members() { return this.slots.filter((s) => s !== null).map(({ id, character, name, habits }) => ({ id, character, name, habits })); }
 
   private async restart() {
     try { await this.start(); } catch (error) { console.error(`room ${this.code}: could not start ${this.mission}:`, error); this.close('server-error'); }
@@ -463,22 +546,23 @@ export class Room {
     if (!before) { slot.lastSeq = -1; slot.heardAt = now; }
     slot.queue.length = 0;
     slot.owed = slot.idle = slot.stuck = 0;
+    slot.skipped = false;
   }
 
   private welcome(slot: Slot) {
     const broken = Object.fromEntries([...this.broken].map(([building, panels]) => [building, [...panels]]));
     this.text(slot.link!.connection, {
-      t: 'welcome', ...(slot.loading && { loading: true }), ...(this.completed && { completed: true }), ...(this.friends && { hostId: 0 }), code: this.code, token: slot.token, playerId: slot.id, epoch: slot.link!.encoder.epoch, tick: this.tick,
+      t: 'welcome', ...(slot.loading && { loading: true }), ...(this.completed && { completed: true, decided: this.decided }), ...(this.friends && { hostId: 0 }), code: this.code, token: slot.token, playerId: slot.id, epoch: slot.link!.encoder.epoch, tick: this.tick,
       mission: this.mission, seed: this.seed, roster: this.entries(), broken, campaign: this.campaign,
     });
   }
-  private entries(): RosterEntry[] { return this.slots.filter((s) => s !== null).map((s) => ({ id: s.id, name: s.name, character: s.character, connected: s.link !== null && !s.away })); }
+  private entries(): RosterEntry[] { return this.slots.filter((s) => s !== null).map((s) => ({ id: s.id, name: s.name, character: s.character, connected: s.link !== null && !s.away, ...(s.loading && this.loadingUntil && { loading: true }) })); }
   private roster() {
     const roster = this.entries();
     const ready = this.slots.flatMap(s => s?.ready ? [s.id] : []);
     for (const s of this.slots) if (s?.link) this.text(s.link.connection, this.waiting
       ? { t: 'lobby', playerId: s.id, token: s.token, code: this.code, mission: this.mission, roster, ready }
-      : { t: 'roster', roster });
+      : { t: 'roster', roster, ...(this.completed && { decided: this.decided }) });
   }
   private text(connection: number, message: ServerText) { this.out.send(connection, JSON.stringify(message)); }
   private refuse(connection: number, reason: Refusal) { this.text(connection, { t: 'refused', reason }); this.out.close(connection, CLOSE_REFUSED, reason); }
