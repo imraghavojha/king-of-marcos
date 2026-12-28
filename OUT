@@ -1,0 +1,4 @@
+Machine at 179d32fcda of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+
+slowest: tests/contact/gate-3.test.ts 517.3 s, tests/contact/gate-7.test.ts 387.1 s
+2 files: 4 pass, 0 fail, 0 skip, in 517 s with 4 at once
