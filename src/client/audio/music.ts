@@ -112,10 +112,23 @@ export class Music {
   constructor(ac: BaseAudioContext, bank: Bank, scene: Scene, core: Core, first: number) { this.ac = ac; this.bank = bank; this.scene = scene; this.core = core; this.first = first; }
 
   /** Everything it said was lost. It begins again. */
-  lost() { for (let v = 0; v < SCORE; v++) this.core.say(OP.stop, this.first + v, 0.1); this.inUse.fill(0); this.now = this.next = null; this.fading.length = 0; }
+  lost() { if (this.now?.cue === 'list') this.played = 0; for (let v = 0; v < SCORE; v++) this.core.say(OP.stop, this.first + v, 0.1); this.inUse.fill(0); this.now = this.next = null; this.fading.length = 0; }
   reset() { this.pressure = 'few'; this.phraseBar = this.nextBar = 0; this.asked = false; this.spot = null; this.tension = 0; this.fought = 0; this.wonUntil = 0; this.hopeUntil = 0; this.bossUntil = 0; this.act = this.aim = ''; this.heldUntil = this.liftUntil = this.easeUntil = this.listenUntil = 0; this.ended = false; this.calmSince = this.ac.currentTime; this.stopAll(1.2); this.restUntil = this.ac.currentTime + 1.5; }
   /** Nothing for so long, whatever happens. A big moment, a dead boss: what comes after it is heard because nothing plays. */
-  hush(seconds: number, fade = 0.25) { this.liftUntil = 0; this.stopAll(fade); this.heldUntil = Math.max(this.heldUntil, this.ac.currentTime + seconds); }
+  hush(seconds: number, fade = 0.25, cause?: 'impact') {
+    this.liftUntil = 0;
+    this.heldUntil = Math.max(this.heldUntil, this.ac.currentTime + seconds);
+    // The mast, bridge and sinking roof share one performance. Let the dome hit
+    // punch a hole in it without replaying the first bar when the roof gives way.
+    if (cause === 'impact' && this.spot?.cue === 'list' && this.now?.cue === 'list') {
+      for (const p of this.now.parts) {
+        p.level = 0;
+        this.core.say(OP.aim, this.first + p.voice, 0, 20000, 0, fade / 3);
+      }
+      return;
+    }
+    this.stopAll(fade);
+  }
   /** The fight is only half of it: something enormous is happening. The score plays everything for so long. */
   lift(seconds: number) { if (!this.lifted && this.now && TURN[this.now.cue] && !TURN[this.now.cue].includes(this.now.index)) { this.turns = true; this.next = null; } this.heldUntil = 0; this.restUntil = 0; this.liftUntil = Math.max(this.liftUntil, this.ac.currentTime + seconds); }
   /** The director has sent somebody, and this is what they want. */
@@ -247,6 +260,12 @@ export class Music {
   private advance(t: number) {
     const now = this.now;
     if (!this.wanted) { if (now && !this.want && t - this.since > 1) this.leave(now.bar * 0.35, this.line(now, t)); return; }
+    // The list cue is a single descent. Its last chord dies under the planks.
+    // A slow crossing should not bring the first blow of the mast back.
+    if (this.spot?.cue === 'list' && this.played > 0) {
+      if (now && now.end <= t) { this.fading.push(now); this.now = null; }
+      return;
+    }
     if (t < this.heldUntil - 6) return;
     if (t < this.restUntil && QUIET.has(this.wanted)) return;
     const changing = !now || now.cue !== this.wanted || this.turns;
@@ -401,6 +420,7 @@ export class Music {
 
   private layers() {
     if (!this.now) return;
+    if (this.now.cue === 'list' && this.ac.currentTime < this.heldUntil) return;
     if (this.phraseBar && this.ac.currentTime >= this.nextBar) this.shape(this.now.cue, this.nextBar);
     const mix = this.orchestration(this.now.cue);
     if (this.merged) mix.power = Math.max(mix.power, mix.pulse - 2);

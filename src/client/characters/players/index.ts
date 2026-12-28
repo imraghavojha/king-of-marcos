@@ -16,11 +16,12 @@ import { personMaterials, type PersonMaterials } from './material.ts';
 import { clamp, ease, smooth, wrap } from './maths.ts';
 import { outline } from './outline.ts';
 import { DirectSkeleton, Rig } from './skeleton.ts';
-import { Held } from './held.ts';
+import { Held, heldMesh } from './held.ts';
 import { Speech } from './speech.ts';
 import { REACHES } from '../motion/ward.ts';
 import { disturb, prepareFooting, wade } from './footing.ts';
-import { Boarding } from './boarding.ts';
+import { Boarding, HORSE } from './boarding.ts';
+import { Unpack } from './unpack.ts';
 import { Hang } from './hang.ts';
 import { Hook, wanted } from '../physical/hook.ts';
 import { Mien, NEAR, type Sight, type Toil } from './mien.ts';
@@ -45,7 +46,6 @@ const direction = new THREE.Vector3(), eye = new THREE.Vector3(), from = new THR
 const REACH = { low: [-1, 7, 24], medium: [4, 14, 40], high: [7, 20, 55] } as const;
 
 /** Saddle, stirrups and reins, from the ground under the horse. */
-const HORSE: Seat[] = [{ name: 'driver', hip: [0, 1.5, 0.06], lean: 0, pose: 'ride', gunner: false, door: null, feet: [[-0.36, 0.78, -0.04], [0.36, 0.78, -0.04]], hands: [[-0.07, 1.62, -0.34], [0.07, 1.64, -0.31]], exit: [-1, 0, 0] }];
 
 /** Which pieces of gear are on: the campaign hands them out as it goes. ?gear=0..4 overrides it. */
 const GEAR: Record<string, number> = { body: 0, shoes: 0, hat: 0, face: 0, hair: 0, hairfar: 0, holster: 1, pack: 2, rig: 5, extras: 9 };
@@ -100,13 +100,15 @@ export class Body {
   /** What pushes and hits do to him as a body, with ?body=2. See ../physical/README.md. */
   readonly flesh: Hook;
   look: Look = 'street';
+  inClass = false;
   /** What he has put on over his own clothes: a Brother's coat, a life jacket, a costume. */
   readonly worn = new Worn();
+  private readonly unpack = new Unpack();
   wear(piece: Piece | null, person: Person, ctx: ClientContext) { this.worn.take(piece); this.dress(person, this.look, ctx); }
   /** Puts clothes on: takes the old body off the stage and builds the new one on the same bones. */
   dress(person: Person, look: Look, ctx: ClientContext) {
     this.look = look; for (const mesh of this.meshes) this.group.remove(mesh); for (const levels of this.shapes) for (const g of levels) g.dispose(); this.meshes = []; this.shapes = []; this.level = -1;
-    const level = look === 'home' ? 0 : gearLevel(ctx); this.strapped = level >= GEAR.pack && !this.worn.hides('pack') ? 1 : 0; const groups = person.groups.map((name, i) => [name, i] as const).filter(([name]) => name !== 'under' && (GEAR[name] ?? 0) <= level && !this.worn.hides(name)).map(([, i]) => i);
+    const level = look === 'home' || this.inClass ? 0 : gearLevel(ctx); this.strapped = level >= GEAR.pack && !this.worn.hides('pack') ? 1 : 0; const groups = person.groups.map((name, i) => [name, i] as const).filter(([name]) => name !== 'under' && (GEAR[name] ?? 0) <= level && !this.worn.hides(name)).map(([, i]) => i);
     for (const kind of person.kinds) {
       const levels = [0, 1, 2, 3].map((l) => {
         const parts = groups.map((g) => (person.groups[g] === 'body' ? this.worn.trim(kind, kind.levels[g][l]) : kind.levels[g][l])), index = new Uint32Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { index.set(p, at); at += p.length; }
@@ -190,8 +192,14 @@ export class Body {
     else if (e.type === 'playerHurt' && e.player === this.id) { const p = this.shown.position, yaw = Math.atan2(-(e.from[0] - p[0]), -(e.from[2] - p[2])); a.hit(yaw - this.heads, e.amount); this.mark(yaw, e.amount); /* One he did not see coming takes the step when it lands. */ if (Math.hypot(e.from[0] - p[0], e.from[2] - p[2]) < REACHES) this.within(() => a.struck(yaw - this.heads, true)); }
   }
 
+  private lastRemoteTime = NaN;
   update(dt: number, ctx: ClientContext, bodies: Map<number, Body>) {
     const s = this.shown, p = s.state, a = this.animator;
+    const t = this.id !== ctx.transport.playerId && 'blend' in ctx.transport && ctx.snapshot
+      ? ctx.snapshot.tick + ctx.alpha : NaN;
+    const frozen = t === this.lastRemoteTime && a.mover?.active && !ctx.film?.active;
+    this.lastRemoteTime = t;
+    if (frozen) dt = 0;
     const pressed = (p.motion?.buttons ?? 0) & ~this.buttons; this.buttons = p.motion?.buttons ?? 0;
     if (pressed & Button.melee && p.stance === 'stand' && p.weapon !== 'knife' && p.weapon !== 'poleaxe') a.play((p.motion?.buttons ?? 0) & Button.sprint ? 'kick' : 'shove'); if (pressed & Button.throwItem && p.stance !== 'downed' && !p.holding) a.play('throw');
     // The thing in his hand flies when he lets go of the key, not when he presses it.
@@ -229,6 +237,8 @@ export class Body {
       Math.max(s.zoom, p.aiming || p.reloading || a.firing ? 1 : 0), p.stance !== 'air', p.stance === 'air');
     s.climbTick = p.stunt?.kind === 'climb' && ctx.level?.world.course ? drawnAt(ctx, ctx.level.world.course) : undefined;
     if (this.stands(dt, ctx)) { this.onDeck(() => a.update(dt, s, null, this.gun ? this.gunMotion : null), ctx.level?.world); /* From here on he is drawn like one who sits: with the vehicle, whichever way it tips. */ this.seat.copy(this.frame).multiply(shift.makeTranslation(this.place.x, this.place.y, this.place.z)).multiply(shift.makeRotationY(a.yaw - this.heads)).multiply(shift.makeTranslation(SEATED[0], SEATED[1], SEATED[2])); seated = true; s.seat ??= STOOD; } else a.update(dt, s, ctx.level?.world ?? null, this.gun ? this.gunMotion : null); this.hang.update(dt, a.carried, this.rig, a.pose, -this.mien.breath * this.mien.spent);
+    if (this.strapped) this.unpack.step(dt, p, this.rig, a.pose);
+    this.mount.userData.empty = this.inClass || !!p.unarmed || this.unpack.out || p.pack?.opened !== undefined;
     this.mount.userData.socket = a.socket;
     this.mount.position.fromArray(a.mountPosition); this.mount.quaternion.fromArray(a.mountQuaternion);
     if (seated) { this.group.matrix.copy(this.seat).multiply(shift.makeTranslation(-SEATED[0], -SEATED[1], -SEATED[2])); this.group.matrix.decompose(this.group.position, this.group.quaternion, this.group.scale); this.mount.position.applyMatrix4(this.group.matrix); this.mount.quaternion.premultiply(this.group.quaternion); }
@@ -238,6 +248,7 @@ export class Body {
     if (a.mover?.active) this.group.updateWorldMatrix(true, false);
     if (a.deck.on) { const { x, y, z, w } = this.group.quaternion; a.laid = Float32Array.of(x, y, z, w); }
     if (!a.mover?.active) this.flesh.update(dt, ctx, a, s, this.mount, this.group);
+    else this.flesh.remember(a, s, this.group, dt, ctx, this.mount);
     if (ctx.local && this.id === ctx.transport.playerId) this.tells(ctx.local, a);
     if (a.water.splash && !ctx.film?.active) {
       disturb(ctx, [s.position[0], a.water.at, s.position[2]], a.water.splash, true);
@@ -260,7 +271,7 @@ export class Body {
       }
     }
     const riding = this.boarding.show(dt, s, this.rig, a.pose, this.group, this.mount);
-    this.held.update(p.holding ?? null, a, this.rig, this.group);
+    this.held.update(this.unpack.out ? null : p.holding ?? null, a, this.rig, this.group);
     const filmed = ctx.film?.body(this.id, a, this.rig, this.group) ?? false;
     if (filmed !== this.filmed) { this.filmed = filmed; this.mount.userData.hidden = filmed; for (const mesh of this.meshes) mesh.frustumCulled = !filmed; }
     if (this.speech && !this.speech.update(dt, a.face)) this.speech = null;
@@ -371,7 +382,14 @@ export class Body {
   private onBed = false; /** Metres a second of what he rides on, as the simulation has it. */ private carGoes: readonly number[] = [0, 0, 0];
   private stands(dt: number, ctx: ClientContext) {
     const a = this.animator, { deck } = a, s = this.shown, seat = s.seat?.pose === 'stand'; if (!seat && (s.seat || !this.boards(dt, ctx))) { if (deck.on) { deck.forget(); a.ride.forget(); a.crosses(); } this.heads = 0; return false; }
-    const e = this.frame.elements, turned = Math.atan2(e[8], e[10]); if (!deck.on) a.crosses(); else a.yaw = wrap(a.yaw - this.heads + turned); /* He turns with the floor. */ this.heads = turned;
+    const e = this.frame.elements, turned = Math.atan2(e[8], e[10]); if (!deck.on) {
+      // Change basis from his upright heading to the same heading on the deck.
+      if (!seat && e[5] < .999999) {
+        turn.setFromRotationMatrix(this.frame).multiply(other.setFromAxisAngle(UP, a.yaw - turned));
+        turn.invert().multiply(other.setFromAxisAngle(UP, a.yaw));
+        a.crosses(Float32Array.of(turn.x, turn.y, turn.z, turn.w));
+      } else a.crosses();
+    } else a.yaw = wrap(a.yaw - this.heads + turned); /* He turns with the floor. */ this.heads = turned;
     // A walk along the bed is his own doing: only what the floor does counts.
     if (seat) { from.copy(this.place).applyMatrix4(this.frame).toArray(s.position); const w = this.onBed ? BOARDS : OPEN; for (let i = 0; i < 4; i++) deck.walls[i] = w[i]; }
     const at = seat ? s.position : [e[12], e[13], e[14]], X = [e[0], e[1], e[2]], Y = [e[4], e[5], e[6]], Z = [e[8], e[9], e[10]], { half } = a.ride, x = this.place.x; deck.step(dt, at, X, Y, Z, a.yaw - turned); half[0] = seat && this.onBed && x > 0 ? 0 : -Infinity; half[1] = seat && this.onBed && x < 0 ? 0 : Infinity;
@@ -435,7 +453,8 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
     name: 'players', bodies,
     async init(ctx) {
       prepareFooting(ctx);
-      if (ctx.level?.mission.id !== '01-quiet-hours') wardrobe.wear('street', true);
+      render.prepare(heldMesh('brick'), heldMesh('bottle'), heldMesh('phone'));
+      wardrobe.wear(ctx.level?.mission.id === '01-quiet-hours' ? 'home' : 'street', true); // mission 1 as he got up, also after a skipped scene or a checkpoint
       try { shared = await loadShared(ctx.assets, ctx.tier === 'low'); rig = new Rig(shared.motion, shared.grips); const me = ctx.snapshot?.players[0]?.character ?? save.character; await person(ctx, me); if (ctx.level?.mission.id === '01-quiet-hours') void person(ctx, me, wardrobe.look === 'home' ? 'street' : 'home'); breath.init(ctx); outfits.init(ctx); ready = true; } catch (error) { console.error('Player characters are missing. Run tools/characters/players/build.sh.', error); }
     },
     events(events) { for (const e of events) for (const body of bodies.values()) body.event(e); },
@@ -443,6 +462,8 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
       const now = ctx.snapshot; if (!ready || !now) return; seen.clear(); outfits.follow(ctx);
       // Every few frames is often enough to know whether anyone dangerous is about.
       if (--look <= 0) { look = 12; danger = 99; const e = now.soldiers, m = now.players[0]; for (let i = 0; i < e.count; i++) { if (e.anim[i] === DEATH || !m) continue; const d = Math.hypot(e.x[i] - m.position[0], e.z[i] - m.position[2]); if (d < danger) danger = d; } }
+      // In the last cut they are students again. Keep their clothes and shoes, leave the gear behind.
+      const inClass = ctx.level?.mission.id === '16-first-day' && (now.objective?.id === 'class' || (!now.objective && !!now.weaponsLowered));
       for (const p of now.players) {
         const mine = ctx.local && p.id === ctx.transport.playerId, body = currentBody(ctx, p) ?? resting.back(ctx, p); seen.add(p.id);
         if (!body) { if (!waiting.has(p.id)) void want(ctx, p); continue; }
@@ -457,15 +478,19 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
         } else {
           const old = ctx.previous?.players.find((q) => q.id === p.id && q.character === p.character) ?? p, t = ctx.alpha; s.state = p; for (let i = 0; i < 3; i++) s.position[i] = old.position[i] + (p.position[i] - old.position[i]) * t; s.yaw = old.yaw + wrap(p.yaw - old.yaw) * t; s.pitch = old.pitch + (p.pitch - old.pitch) * t; s.zoom = ease(s.zoom, p.aiming ? 1 : 0, 14, dt);
         }
-        s.lowered = !!now.weaponsLowered || !!p.unarmed || body.atHip(p, dt); body.mount.userData.empty = !!p.unarmed; s.safe = danger > 26; s.cold = ctx.environment.hour < 9.5 || ctx.environment.hour > 18.5 || ctx.environment.snow > 0.1 || ctx.environment.weather === 'lightSnow'; s.friend = null; let near = 4.2;
+        s.lowered = p.pack?.opened !== undefined || !!now.weaponsLowered || !!p.unarmed || body.atHip(p, dt); s.safe = danger > 26; s.cold = ctx.environment.hour < 9.5 || ctx.environment.hour > 18.5 || ctx.environment.snow > 0.1 || ctx.environment.weather === 'lightSnow'; s.friend = null; let near = 4.2;
         for (const [id, other] of bodies) { if (id === p.id || other.shown.state.stance === 'dead') continue; const o = other.shown.position, far = Math.hypot(o[0] - s.position[0], o[2] - s.position[2]); if (far < near) { near = far; const e = other.animator.pose.p; s.friend = heads[p.id & 3]; s.friend[0] = o[0]; s.friend[1] = o[1] + e[16] + 0.05; s.friend[2] = o[2]; const k = other.animator.gesture?.kind; s.watched = k === 'look' || k === 'nod'; } }
         const below = p.stunt?.kind === 'grip' && p.stunt.with !== undefined ? now.players.find((q) => q.id === p.stunt!.with)?.stunt : undefined; s.lifting = below?.kind === 'lift' ? clamp((below.t + ctx.alpha) / below.n) : 0;
         // Who is at the other end of the rope, or of the collar.
         s.other = null; if (p.hooked !== undefined) { const e = now.soldiers; for (let i = 0; i < e.count; i++) if (e.id[i] === p.hooked) { s.other = [e.x[i], e.y[i], e.z[i]]; break; } } else { const id = p.draggedBy ?? p.dragging; if (id !== undefined) s.other = typeof id === 'number' ? bodies.get(id)?.shown.position ?? null : now.people?.find((q) => q.id === id)?.position ?? null; }
         s.helping = p.stance === 'stand' && !!((p.motion?.buttons ?? 0) & Button.use) && now.players.some((q) => q.id !== p.id && q.stance === 'downed' && Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]) < 2.2);
+        if (body.inClass !== inClass) {
+          const clothes = closet.get(`${body.character} ${body.look}`);
+          if (clothes) { body.inClass = inClass; body.dress(clothes, body.look, ctx); }
+        }
         if (body.look !== wardrobe.look) { const key = `${body.character} ${wardrobe.look}`, clothes = closet.get(key); if (!clothes) void person(ctx, body.character); else if (wardrobe.hurry || !inView(ctx, body)) body.dress(clothes, wardrobe.look, ctx); }
         const over = outfits.of(p.id); if (over?.name !== (body.worn.what ?? undefined)) { const own = closet.get(`${body.character} ${body.look}`); if (own) body.wear(over, own, ctx); }
-        body.update(dt, ctx, bodies); if (p.stance !== 'dead' && !p.swimming && !(mine && ctx.film?.holds)) breath.add(dt, body, ctx); // in a close-up his own breath would hide his face
+        body.update(dt, ctx, bodies); if (!inClass && p.stance !== 'dead' && !p.swimming && !(mine && ctx.film?.holds)) breath.add(dt, body, ctx); // in a close-up his own breath would hide his face
       }
       breath.update(dt);
       for (const [id, body] of bodies) if (seen.has(id)) body.stays(dt); else if (body.vanish(dt)) { bodies.delete(id); resting.add(ctx, id, body); }

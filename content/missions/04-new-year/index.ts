@@ -1,5 +1,6 @@
 import type { Act, Action, Mission, MissionContext, Prop } from '../../../src/sim/mission.ts';
 import { ashore, away, below, burning, climbing, evening, field, leaving, OTHERS, PRISONERS, waiting } from './evening.ts';
+import { mark } from '../06-home-court/host.ts';
 import { seated } from './crowd.ts';
 import { camp, ladders, RING } from './camp.ts';
 import { first, whereabouts } from './champion.ts';
@@ -29,7 +30,7 @@ const prop = (id: string, x: number, z: number, y: number, signal: string, more:
   id, at: bowl(x, z, y), via: 'use', radius: 2, actions: [cue(signal)], ...more,
 });
 /** Things in the air. They can only be looked at until they have landed. */
-const gifts: Prop[] = [0, 1, 2, 3].map((i) => ({ id: 'gift' + i, at: bowl(10, 30, 0.2), via: 'shot', radius: 0.01, actions: [] }));
+const gifts: Prop[] = [0, 1, 2, 3, 4].map((i) => ({ id: 'gift' + i, at: bowl(10, 30, 0.2), via: 'shot', radius: 0.01, actions: [] }));
 
 /** The north gate is behind the north stand and cannot be reached from the grass, so it is nobody's nearest. */
 function fight(ctx: MissionContext): Vec3 {
@@ -89,7 +90,10 @@ const acts: Act[] = [
     beacon: way,
     quiet: true,
     beats: [always(life, evening, below)],
-    nudge: (ctx) => (ctx.counters.gate === undefined ? [lines.edge] : [lines.walk]),
+    nudge: (ctx) => {
+      if (ctx.counters.gate === undefined) return [lines.edge];
+      return ctx.counters.tunnel === undefined && mark(ctx, 'said/passage') ? [lines.walk] : [];
+    },
     settle: [{ weaponsLowered: false }, { setProp: 'bars', active: false }],
     done: (ctx) =>
       ctx.counters.broken !== undefined ||
@@ -104,6 +108,12 @@ const acts: Act[] = [
     region: ['bowl', 'eastSeats', 'northStand', 'tunnelSouth', 'under', ...AROUND],
     // Where it is fought. The way to the king leads through forty spears, and nobody is sent there.
     beacon: fight,
+    // Quivers left by the stakes and the south pad, beside the arrows already in the turf.
+    // Each holds three bolts. Leave them in place from the start for anyone who remembers them.
+    arrive: [
+      { reward: 'ammo', at: bowl(22.4, 36.8), hint: 'Bolts by the stakes!' },
+      { reward: 'ammo', at: bowl(16.8, 47.6) },
+    ],
     quiet: true,
     beats: [always(life, evening, field)],
     done: burning,
@@ -141,7 +151,7 @@ const acts: Act[] = [
 ];
 
 export default {
-  id: '04-new-year', voices,
+  id: '04-new-year', voices, heavyHorses: true,
   day: 2,
   contingent: 'household',
   start,
@@ -190,6 +200,7 @@ export default {
     { setProp: 'gift1', active: false },
     { setProp: 'gift2', active: false },
     { setProp: 'gift3', active: false },
+    { setProp: 'gift4', active: false },
     ...lifeSetup,
     ...roadSetup,
   ],
@@ -219,6 +230,9 @@ export default {
     ...['laneA0', 'laneB0', 'laneA1', 'laneB1'].map((id): Prop => ({ id, at: bowl(12, 31), via: 'shot', radius: 0.01, actions: [] })),
     // What the whole stand thinks of them, -40 to 100, in x.
     { id: 'love', at: [0, 0, 0], via: 'shot', radius: 0.01, actions: [] },
+    // Where the Champion came off his horse, and three metres before her head: the stage lets her run from there.
+    { id: 'freed', at: [0, 0, 0], via: 'shot', radius: 0.01, actions: [] },
+    { id: 'freedTo', at: [0, 0, 0], via: 'shot', radius: 0.01, actions: [] },
     // Only occupied as a runner turns aside. These are never targets.
     ...SHOULDERS.map((id): Prop => ({ id, at: [0, 0, 0], via: 'shot', radius: 0.01, actions: [] })),
     // The mood of each block, as a number in x. It is never touched, only read. See crowd.ts and stage/stand.ts.

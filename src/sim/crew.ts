@@ -1,6 +1,7 @@
 import type { Game } from './index.ts';
 import type { PlayerState } from '../shared/types.ts';
 import type { Goal } from './choice.ts';
+import { packed } from '../shared/pockets.ts';
 import { WEAPON_STATS } from '../shared/weapons.ts';
 
 // One player and four: section 6 of docs/DIRECTOR.md. Together there are reasons to split up, reasons not to be left
@@ -76,11 +77,31 @@ export function tellGoal(g: Game, goal: Goal) {
 /** Nobody rings somebody who has no phone, who is held, or who is hiding. */
 const phone = (g: Game) => g.mission.phone !== false && !g.s.players[0].unarmed && !g.s.weaponsLowered && !g.s.stroll;
 
-function dry(g: Game) {
-  const p = g.s.players[0],
-    k = g.s.kit[0];
-  if (!WEAPON_STATS[p.weapon].reload.length) return false;
-  return p.reserve === 0 && k.guns.every((id, j) => j === k.slot || !WEAPON_STATS[id].reload.length || k.clips[j] + k.spare[j] <= 0);
+function dry(g: Game, index = 0) {
+  const p = g.s.players[index], k = g.s.kit[index];
+  if (p.unarmed || !WEAPON_STATS[p.weapon].reload.length || p.ammo || p.reserve) return false;
+  return k.guns.every((id, j) => k.clips[j] < 0 || !WEAPON_STATS[id].reload.length || (!packed(p.pack,id) && (j === k.slot || k.clips[j] + k.spare[j] <= 0)));
+}
+
+/** Only point out ammunition that is still there, on this floor and in sight.
+ * A scripted tip can be spoken in the stadium, where nobody has a phone. */
+function pointOutAmmo(g: Game) {
+  const s = g.s;
+  if (s.weaponsLowered || s.stroll || s.time - s.acts.crew.spoke < 120 || s.kit.some(k => k.rescue)) return;
+  for (let i = 0; i < s.players.length; i++) {
+    const p = s.players[i];
+    if (!up(p) || p.vehicle !== null || p.carrying || !dry(g, i)) continue;
+    const [x, y, z] = p.position;
+    for (const item of s.pickups) {
+      if (item.reward !== 'ammo' || item.had?.includes(p.id)) continue;
+      const line = item.hint ?? (item.loose && s.director.enabled ? 'Check the fallen. They carry ammo.' : '');
+      if (!line || s.acts.crew.said.includes(line)) continue;
+      const [X, Y, Z] = item.position;
+      if (Math.abs(Y - y) > 1.8 || Math.hypot(X - x, Z - z) > 20 || g.world.covered(x, y + 1.55, z, X, Y + 0.16, Z)) continue;
+      say(g, line, 'player');
+      return;
+    }
+  }
 }
 function ring(g: Game, about: keyof typeof PHONE) {
   const line = PHONE[about].find((l) => !g.s.acts.crew.said.includes(l));
@@ -95,6 +116,7 @@ export function crewTick(g: Game) {
   if (s.time % 10) return;
   const { mood, retries } = s.acts,
     moment = !!s.acts.big && s.acts.big.step >= 0 && !s.acts.big.over;
+  if (!moment) pointOutAmmo(g);
   if (s.players.length > 1) {
     for (const p of s.players) {
       const others = s.players.filter((o) => o !== p && up(o)),

@@ -11,6 +11,7 @@ import { polygon } from '../../../src/sim/region.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { gone, GUIDE, INSIDE, OUT, TURN } from './crowd.ts';
 import { charging, dress, getaway, things, unstick } from './dropped.ts';
+import { two, YAW2 } from './life.ts';
 import { crossings } from './riders.ts';
 import { cos, court, DOOR, front4, LAMP, LANE, MOUTH, O, PORCH, sin, YAW } from './places.ts';
 
@@ -163,10 +164,58 @@ const club: Piece[] = [
   },
 ];
 
+// The third-floor gallery of Building 2, in its own plan coordinates.
+// Leave the hall, the stair returns and the entrance of the home itself clear.
+const flatLeaf = (id: string, u: number, v: number, floor: number, width = 1.16): Piece =>
+  ({ ...door(id, 0, 0, YAW2, width, 2.16), at: two(u, v, floor) });
+const fireDoors = (id: string, u: number, v: number, floor: number, yaw = YAW2 + Math.PI / 2, width = 2.42): Piece => ({
+  id, at: two(u, v, floor), yaw, keys: [], cues: [],
+  blocks: [
+    { at: [0, 2.44, 0], half: [width / 2, 0.29, 0.07], look: 'steel' },
+    ...[-1, 1].flatMap((side): Piece['blocks'] => [
+      { at: [side * width / 4, 1.08, 0], half: [width / 4 - 0.01, 1.08, 0.06], look: 'wood' },
+      { at: [side * width / 4, 1, 0], half: [width / 5, 0.035, 0.11], look: 'steel' },
+    ]),
+  ],
+});
+// The second floor has a broad opening from the landing. The closed
+// pair in the middle has a fixed panel on either side, clear of both flights.
+const middle = fireDoors('middleLanding', -6.55, 10.84, 1, YAW2);
+for (const side of [-1, 1]) middle.blocks.push({
+  at: [side * 2.21, 1.36, 0], half: [1, 1.36, 0.07], look: 'steel',
+});
+const home: Piece[] = [
+  // A closed slider still shows the skyline. The fallen sill sits outside.
+  {
+    id: 'homeSlider', at: two(-15.9, -21.1, 2), yaw: YAW2, cues: [], keys: [],
+    blocks: [
+      { at: [0, 1.08, 0], half: [2.38, 1.08, 0.035], look: 'window' },
+      { at: [0, 1.1, 0.055], half: [0.035, 1.1, 0.035], look: 'steel' },
+      { at: [0, 0.34, 0.44], half: [2.4, 0.35, 0.31], pitch: 0.16, look: 'concrete' },
+    ],
+  },
+  flatLeaf('quietNeighbour', -1.5, -10.8, 2),
+  flatLeaf('southFlat', -12.9, 10.86, 2),
+  // Keep the fire doors recessed beyond the lit turn into the cross corridor.
+  fireDoors('galleryEnd', -19.8, -9.66, 2),
+  fireDoors('northLeaf', -6.7, -9.68, 2),
+  fireDoors('southLeaf', -2.45, 9.68, 2),
+  fireDoors('westLeaf', -14.1, 9.68, 2),
+  fireDoors('upperGallery', -4.49, 13.38, 2, YAW2, 2.14),
+  fireDoors('midGallery', -4.49, 13.38, 1, YAW2, 2.14),
+  middle,
+  // Recess the closed doors beyond the junction. The exit leaf is
+  // already swung back against the long wall of the passage to the lot.
+  fireDoors('groundEast', -1.4, 9.68, 0),
+  fireDoors('groundCross', -10.74, 4.5, 0, YAW2, 2.34),
+  flatLeaf('groundOpen', -13.1, 8.63, 0),
+];
+
 export const course: CourseDef = {
   pieces: [
     things,
     ...club,
+    ...home,
     // Two storeys and the roof of the east corner. They turn inwards over it and lie down across the garden door.
     // Its dust fills the court and shoves nobody: a shove put some behind what lies there, where they saw nothing of the next two steps.
     { ...piece(
@@ -457,6 +506,9 @@ const LOT: Vec3[] = [court(LANE - 1.5, MOUTH - 1), court(LANE - 3, MOUTH - 0.6),
 const TURNS = 1.4;
 export const big: Big = {
   place: 'court',
+  // The front pair can reach the court while the last two are still in the
+  // corridor. Give them time to run the last turn before the door falls.
+  catchUp: 16,
   steps: [
     {
       id: 'corner',
@@ -611,11 +663,19 @@ export function run(c: C) {
     // Fleeing the car park would retire them before they can charge.
     for (const group of near) if (group && !group.startsWith('crossing') && !group.startsWith('line/')) c.act({ group, pose: 'flee' });
   }
-  // A friend who has let go of the keys is taken along by the others, as everywhere in the game. Whoever moves by himself, and whoever plays alone, never is.
-  if ((c.big === 'slab' || c.big === 'lot') && c.players.length > 1 && since(c, 'run/' + c.big) > 2.5 && c.tick % 5 === 0)
+  // A pivot, a landing or being blocked behind a friend can stop the feet
+  // for a moment. Only gather somebody who has actually stopped trying to move.
+  if ((c.big === 'slab' || c.big === 'lot') && c.players.length > 1)
     c.players.forEach((p, i) => {
+      const key = 'run/idle/' + p.id, input = host(c).s.kit[i].frame;
+      if (p.health <= 0 || p.stunt || p.floored || Math.hypot(input.moveX, input.moveY) > 0.1 || Math.hypot(p.velocity[0], p.velocity[2]) >= 0.3 || !inPassage(p)) {
+        delete c.counters[key];
+        return;
+      }
+      mark(c, key);
+      if (c.tick % 5 || since(c, key) < 2.5 || since(c, 'run/' + c.big) <= 2.5) return;
       const lot = c.big === 'lot', ahead = up(c).some((q) => q !== p && (lot ? local(q.position)[1] < MOUTH : inside(q)));
-      if (p.health > 0 && ahead && Math.hypot(p.velocity[0], p.velocity[2]) < 0.3 && inPassage(p) && (lot || !inside(p))) put(c, i, (lot ? LOT : SLAB)[i % 4], lot ? LAMP : court(LANE, MOUTH));
+      if (ahead && (lot || !inside(p))) put(c, i, (lot ? LOT : SLAB)[i % 4], lot ? LAMP : court(LANE, MOUTH));
     });
   // Once it lies there nothing more happens at the corner. The view is his own again, and with it the way he runs.
   if (at('corner', T.stone + 4.2, 'seen')) c.act({ gaze: null });

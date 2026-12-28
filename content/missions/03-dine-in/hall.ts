@@ -2,7 +2,7 @@ import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, beside, coldLine, HEAD, indoors } from './places.ts';
+import { areas, beside, coldLine, HEAD, indoors, VAN_FRONT } from './places.ts';
 import { alive, bring, endSupper, finish, flat, gestures, how, over } from './table.ts';
 import { beaten, rise, settle } from './boss.ts';
 import { LEAD, letGo, T, upend, YET } from './sign.ts';
@@ -182,26 +182,29 @@ const stuck = (c: C) => { if (c.id !== 'house' || beaten(c)) return false; const
 /** Where he is, while she waits for somebody to do something about him. */
 export const inHerWay = (c: C): Vec3 | null => (!free(c) && c.counters['cooler/out'] !== undefined ? spot(c) ?? areas.pass.center : null);
 export function cook(c: C) {
+  // The walking map learns about the open door on the next tick. Asking on the
+  // tick the panels fall gives her a route that ends inside the cooler.
+  if (free(c)) {
+    if (since(c, 'cooler/out') > 0 && mark(c, 'cook/runs')) c.act({ person: 'cook', to: VAN_FRONT, pace: 'run' });
+    return;
+  }
   // Somebody can get her out while the others keep him talking. It is loud, and then supper is over.
   if (!over(c) && !c.used('breakerPin')) return;
   const h = c.person('cook');
   if (!h) return;
-  if (!free(c)) {
-    if (!over(c)) finish(c, 'slipped');
-    const alone = since(c, 'truce/end') > (alive(c).every((p) => flat(p.position, h.position) > 45) ? 60 : 95);
-    if (!c.used('breakerPin') && !alone) return;
-    if (mark(c, 'cooler/out')) {
-      c.act(coldLine);
-      c.act({ setProp: 'breakerPin', active: false });
-      c.act(cue('cooler/open'));
-      c.act(alone && !c.used('breakerPin') ? lines.herself : lines.cook1);
-    }
-    // The door is open, and between it and the way out stands the man who has had her cook for him since noon. She does not
-    // walk past him. When he has sat down, or somebody has drawn him to the other end of the house, or she has had enough.
-    if (stuck(c) && !alone && since(c, 'cooler/out') < HER_PATIENCE) { if (since(c, 'cooler/out') > 2.6 && mark(c, 'said/past')) c.act(lines.pastHim); return; }
-    mark(c, 'cook/out');
-    c.act({ person: 'cook', to: 'van', pace: 'run' });
+  if (!over(c)) finish(c, 'slipped');
+  const alone = since(c, 'truce/end') > (alive(c).every((p) => flat(p.position, h.position) > 45) ? 60 : 95);
+  if (!c.used('breakerPin') && !alone) return;
+  if (mark(c, 'cooler/out')) {
+    c.act(coldLine);
+    c.act({ setProp: 'breakerPin', active: false });
+    c.act(cue('cooler/open'));
+    c.act(alone && !c.used('breakerPin') ? lines.herself : lines.cook1);
   }
+  // The door is open, and between it and the way out stands the man who has had her cook for him since noon. She does not
+  // walk past him. When he has sat down, or somebody has drawn him to the other end of the house, or she has had enough.
+  if (stuck(c) && !alone && since(c, 'cooler/out') < HER_PATIENCE) { if (since(c, 'cooler/out') > 2.6 && mark(c, 'said/past')) c.act(lines.pastHim); return; }
+  mark(c, 'cook/out');
 }
 /** Out of the walls, whichever way. */
 export const outdoors = (c: C) => alive(c).some((p) => !indoors(p.position, 1.2));

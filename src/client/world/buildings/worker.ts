@@ -1,3 +1,5 @@
+import { deepenCases } from './aquarium.ts';
+import { fitFlights } from './flight.ts';
 import { lowerBack } from './supper-chair.ts';
 import { chairPanel } from '../../../shared/supper-chair.ts';
 import { loadCityTile } from '../../../shared/city-load.ts';
@@ -8,10 +10,10 @@ import { cutPanel, type Chunk, type PanelSpec } from './chunks.ts';
 import type { Dress } from './occupation.ts';
 import { readLooks } from './look.ts';
 import { LETTER_LAYER, signRows } from './parts.ts';
-import { merge, type MeshData } from './mesh.ts';
+import { layerOf, merge, PAINTED, UV_SCALE, WALL_HEIGHT, type MeshData } from './mesh.ts';
 import { fracture, masonry, type Fracture } from './fracture.ts';
 import { expected } from './strike.ts';
-import { clearLanding, landingSlabs } from './kellam.ts';
+import { clearLanding, finishDividers, landingSlabs, lineUpFinishes } from './kellam.ts';
 import { readMeshes } from './mesh-file.ts';
 
 // Meshes tiles away from the main thread. Tiles stay parsed for a while, because neighbours ask for them again.
@@ -55,6 +57,55 @@ function coarse(from: { mesh: MeshData; origin: Vec3 }, gone: number[] = []): { 
   return { origin: from.origin, mesh: { position: pick(mesh.position, 3), normal: pick(mesh.normal, 4), uv: pick(mesh.uv, 2), tint: pick(mesh.tint, 4), info: pick(mesh.info, 4), index: Uint32Array.from(index), ranges } };
 }
 
+const paint = layerOf('paint'), board = layerOf('drywall'), seam = layerOf('seamMetal');
+
+/** Run on the outgoing copy, before holes are cut. Both packed and generated rooms have panel ranges.
+ * The seed is unused on solid walls. Keep the original UVs for the paint, normal map and broken pieces. */
+function wallHeights(m: MeshData, c: Context, origin: Vec3, interior: boolean): void {
+  const campus = interior && (c.look.hero === 'old-main' || c.look.hero === 'quad-derrick' || c.look.hero === 'quad-evans');
+  const { info, index, ranges, position, tint } = m;
+  // Slab edges and trim may share the wall material. Keep them above the reach of scuffs.
+  for (let a = 3; a < tint.length; a += 4) if (tint[a] === PAINTED[0] || tint[a] === PAINTED[1]) info[a] = 255;
+  for (let i = 0; i < c.building.panels.length; i++) {
+    const p = c.building.panels[i];
+    if ((p.kind !== 'wall' && p.kind !== 'partition') || p.half[1] < 1 || p.half[1] * 2 > WALL_HEIGHT || p.pitch) continue;
+    const bottom = p.center[1] - p.half[1] - origin[1];
+    // The plain paint also covers door frames, banners and lettering. Only change the large faces on the plane of the wall.
+    const sheet = p.build === 'drywall' && p.kind === 'partition';
+    const riser = c.look.hero === 'strahan' && p.build === 'metalSheet' && p.half[0] > 3 && Math.abs(p.half[1] - 1.955) < 0.01;
+    const nx = sheet || riser ? Math.sin(p.yaw) : 0, nz = sheet || riser ? Math.cos(p.yaw) : 0;
+    const start = ranges[i * 2], end = start + ranges[i * 2 + 1];
+    if (sheet || riser) for (let j = start; j < end; j += 3) {
+      let onFace = true;
+      for (let k = j; k < j + 3; k++) {
+        const v = index[k], a = v * 4 + 3;
+        if (m.normal[a - 2] || Math.abs(m.normal[a - 3] * nz - m.normal[a - 1] * nx) > 1) { onFace = false; break; }
+        const side = (position[v * 3] + origin[0] - p.center[0]) * nx + (position[v * 3 + 2] + origin[2] - p.center[2]) * nz;
+        if (Math.abs(Math.abs(side) - p.half[2]) > 0.005) { onFace = false; break; }
+      }
+      if (!onFace) continue;
+      for (let k = j; k < j + 3; k++) {
+        const v = index[k], a = v * 4 + 3;
+        if (tint[a] !== paint || info[a - 1]) continue;
+        tint[a] = sheet ? board : seam;
+        if (riser) {
+          // The back of the closed bleachers folds where the ten treads meet. Four ribs per 1.6 m repeat.
+          m.uv[2 * v + 1] = m.uv[2 * v];
+          m.uv[2 * v] = Math.round(UV_SCALE * (0.2 + 4 * (position[3 * v + 1] - bottom) / (2 * p.half[1])));
+        }
+      }
+    }
+    for (let j = start; j < end; j++) {
+      const v = index[j], a = v * 4 + 3;
+      // Room sides of the brick shells use the same cream paint as the boards. Keep the glossy
+      // dark casings and luminous fixtures, and never alter the exterior batch.
+      if (campus && p.kind === 'wall' && p.build === 'brick' && tint[a] === paint && !info[a - 1] &&
+        tint[a - 3] >= 205 && tint[a - 2] >= 195 && tint[a - 1] >= 175 && !m.normal[a - 2]) tint[a] = board;
+      if (PAINTED.includes(tint[a])) info[a] = Math.max(0, Math.min(255, Math.round((position[v * 3 + 1] - bottom) * 255 / WALL_HEIGHT)));
+    }
+  }
+}
+
 function join(list: { id: number; mesh: MeshData; origin: Vec3 }[], origin: Vec3, level: number): Sent {
   const { data, starts } = merge(list.map((l) => l.mesh), list.map((l) => [l.origin[0] - origin[0], l.origin[1] - origin[1], l.origin[2] - origin[2]] as Vec3));
   const slots = new Uint16Array((data.position.length / 3) * 2);
@@ -86,7 +137,7 @@ export function dressed(ask: Extract<Ask, { kind: 'dress' }>): Omit<Extract<Repl
 export function answer(ask: Exclude<Ask, { kind: 'panels' | 'dress' }>): Omit<Extract<Reply, { solid: Sent }>, 'ask'> | null {
   // The skyline visits every landmark. Decode interiors only when the player approaches.
   for (const [slug, data] of ask.heroes) {
-    const cached = heroes.get(slug);
+    const cached = heroes.get(slug), previousInside = cached?.inside;
     const inside = ask.kind === 'near' && ask.around, low = ask.kind === 'near' && ask.low;
     if (!cached || (ask.kind !== 'far' && !cached.near)) heroes.set(slug, readMeshes(data, ask.kind === 'far' ? true : inside ? false : 'exterior', low));
     else if (inside && !cached.inside) Object.assign(cached, readMeshes(data, 'interior', low));
@@ -96,6 +147,7 @@ export function answer(ask: Exclude<Ask, { kind: 'panels' | 'dress' }>): Omit<Ex
     }
     if (slug === 'jc-kellam' && inside) {
       const m = heroes.get(slug)?.inside;
+      if (m && m !== previousInside) { lineUpFinishes(m); finishDividers(m); }
       if (m) for (const panel of landingSlabs) clearLanding(m.position, m.index, m.ranges[panel * 2], m.ranges[panel * 2 + 1], panel);
     }
   }
@@ -109,6 +161,9 @@ export function answer(ask: Exclude<Ask, { kind: 'panels' | 'dress' }>): Omit<Ex
     const pick = (name: 'solid' | 'glass' | 'inside') => {
       const part = made ? { mesh: made[name], origin: c.origin } : hero(c, name === 'solid' ? 'near' : name);
       const sent = join([{ id: ask.id, ...part }], part.origin, 0);
+      if (name === 'solid' && c.look.hero === 'arba') fitFlights(sent, c.building.panels, part.origin);
+      if (name === 'inside' && c.look.hero === 'lake-hall') deepenCases(sent, c.building.panels, part.origin);
+      if (name !== 'glass') wallHeights(sent, c, part.origin, name === 'inside');
       if (!made) for (const p of ask.broken) sent.index.fill(0, sent.ranges[p * 2], sent.ranges[p * 2] + sent.ranges[p * 2 + 1]);
       return sent;
     };

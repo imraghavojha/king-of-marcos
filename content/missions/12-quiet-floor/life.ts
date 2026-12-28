@@ -155,7 +155,7 @@ function way(c: C, from: Vec3, to: Vec3): Vec3[] {
   return out;
 }
 /** One pace towards it, by a way that he has kept in mind. True when he is there. */
-function walks(c: C, i: number, key: string, to: Vec3, pace = 1.05, how: Doing = 'walk') {
+export function walks(c: C, i: number, key: string, to: Vec3, pace = 1.05, how: Doing = 'walk') {
   const n = c.counters, v = host(c).s.army.view;
   if (flat(place(c, i), to) < 0.09) return true;
   if (n[key + '/u'] !== to[0] || n[key + '/w'] !== to[2]) {

@@ -73,6 +73,8 @@ export function crowdings(n: number) {
     reinZ: new Float32Array(n),
     /** Radians a tick it is bending, and for how many ticks it still backs up. */
     bend: new Float32Array(n),
+    /** Metres a horse with weight made in its last tick (horse.ts). */
+    stride: new Float32Array(n),
     backs: new Uint8Array(n),
     /** Ticks in which there was no room for the whole of it. */
     pinned: new Uint8Array(n),

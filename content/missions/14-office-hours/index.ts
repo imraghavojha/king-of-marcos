@@ -28,7 +28,6 @@ const smiths: Encounter[] = [
 const crew: Encounter[] = [
   { id: 'gunners', contingent: 'guild', units: ['engineer', 'manAtArms', 'spearman', 'levy'] },
   { id: 'ropes', contingent: 'guild', units: ['climber', 'climber', 'engineer'] },
-  ...smiths,
 ];
 /** They have learned to hold it the right way round. Not much more. */
 const learned: Encounter[] = [
@@ -89,6 +88,10 @@ export default {
     { reward: 'brick', at: 'slope' },
     { reward: 'bottle', at: 'lounge' },
     { reward: 'ammo', at: 'slope' },
+    // A player who reached the glass with nothing left can get a shot
+    // without entering the store. Keep a second box beyond the doorway.
+    { reward: 'ammo', at: [-705, 8.94, 154] },
+    { reward: 'ammo', at: [-720, 10.17, 146] },
     { reward: 'heal', at: 'supple' },
   ],
   props: [
@@ -110,7 +113,7 @@ export default {
       // They have a routine. It goes on until somebody sees a stranger, or hears one.
       quiet: true,
       region: ['site', 'street', 'road'],
-      beacon: (c) => (c.big === 'hook' ? [-786.3, 25, 266.35] : c.big ? bound(c) : gone(c) ? OTHER : 'top'),
+      beacon: (c) => (c.big === 'hook' || (!c.big && c.inside('boarding')) ? [-786.3, 25, 266.35] : c.big ? bound(c) : gone(c) ? OTHER : 'top'),
       arrive: [cue('film/printer')],
       population: [
         { id: 'yardmen', kind: 'camp', pastime: true, at: 'yard', count: [4, 5, 6, 7], units: ['levy', 'engineer', 'spearman', 'levy'] },
@@ -154,7 +157,7 @@ export default {
         { id: 'dockers', kind: 'guard', pastime: true, at: 'dock', count: [2, 3, 4, 4], units: ['levy', 'crossbowman'], pose: 'work' },
         { id: 'roofmen', kind: 'guard', at: 'roof', perch: true, count: [2, 2, 3, 3], units: ['crossbowman', 'levy'] },
       ],
-      pressure: { limit: 9, rest: [24, 36], mix: smiths },
+      pressure: { limit: 9, rest: [24, 36], mix: smiths.slice(0, 2) },
       big: rule,
       beats: [
         ...works,
@@ -176,7 +179,7 @@ export default {
         { id: 'tanks', kind: 'camp', pastime: true, at: 'store', count: [3, 4, 5, 6], units: ['engineer', 'levy', 'firePot'], pose: 'work' },
         { id: 'fumes', kind: 'stragglers', pastime: true, at: 'slope', count: 3 },
       ],
-      pressure: { limit: 9, rest: [22, 34], mix: smiths },
+      pressure: { limit: 9, rest: [22, 34], mix: smiths.slice(2) },
       beats: [
         ...works,
         { id: 'with', when: (c) => c.elapsed > 0.3 && free(c), actions: [{ person: 'classmate', to: 'slope', pace: 'run' }] },
@@ -190,7 +193,12 @@ export default {
       region: ['lawn', 'road'],
       beacon: (c) => (fired(c) ? null : c.prop('fuse')?.active && aimed(c) >= 0 && (!c.prop('hoist')?.active || c.used('life/wedge')) && (c.counters['gun/runs'] ?? 0) === 0 ? 'fuse' : c.prop('hoist')?.active ? 'hoist' : 'gun'),
       // Whatever has happened below, by now she has got out on her own.
-      arrive: [{ person: 'classmate', to: 'nook', pace: 'run' }, { setProp: 'chain', active: false }, { reward: 'ammo', at: 'nook' }, { reward: 'ammo', at: [-731, 15.7, 70] }, { reward: 'heal', at: [-740, 15.9, 76] }],
+      arrive: [
+        { person: 'classmate', to: 'nook', pace: 'run' }, { setProp: 'chain', active: false },
+        { reward: 'ammo', at: 'nook' }, { reward: 'ammo', at: [-731, 15.7, 70] }, { reward: 'heal', at: [-740, 15.9, 76] },
+        // By the last turn in the hall and on the way back past the hoist.
+        { reward: 'ammo', at: [-715, 10.17, 127.5] }, { reward: 'ammo', at: [-736, 15.62, 86] },
+      ],
       population: [
         { id: 'gunners', kind: 'camp', at: [-730, 15.5, 73], count: [4, 5, 6, 7], units: ['engineer', 'engineer', 'manAtArms', 'sergeant'], pose: 'work' },
         { id: 'powdermen', kind: 'guard', pastime: true, at: 'wagons', count: [5, 6, 7, 9], units: ['levy', 'engineer', 'spearman', 'levy'], pose: 'work' },

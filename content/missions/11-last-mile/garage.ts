@@ -66,12 +66,36 @@ const LAWN = [9.97, 10.03, 10.1, 10.2, 10.46, 10.5, 10.53, 10.55, 10.66];
 const lawn = (d: number) => { const i = Math.min(LAWN.length - 2, Math.floor(d / 2)); return LAWN[i] + (LAWN[i + 1] - LAWN[i]) * Math.min(1, d / 2 - i); };
 /** How far its tail comes round in the end. */
 const ROUNDS = -1.3;
+// Straight chords round a hairpin change speed at their joins. Round the
+// joins in time for the whole truck, preserving the stops and the takeoff.
+function steer(keys: Key[]): Key[] {
+  const out = [keys[0]];
+  for (let i = 1; i < keys.length; i++) {
+    const a = keys[i - 1], b = keys[i], before = keys[i - 2] ?? a, after = keys[i + 1] ?? b;
+    const dt = b.t - a.t, steps = Math.ceil(dt * 30);
+    for (let j = 1; j < steps; j++) {
+      const u = j / steps, v = 1 - u;
+      const curve = (part: 'move' | 'turn') => a[part]!.map((x, k) => {
+        const y = b[part]![k], start = (y - before[part]![k]) / (b.t - before.t), end = (after[part]![k] - x) / (after.t - a.t);
+        return x + (y - x) * u * u * (1 + 2 * v) + dt * u * v * (v * start - u * end);
+      }) as Vec3;
+      out.push({ t: a.t + u * dt, move: curve('move'), turn: curve('turn'), ease: 'linear' });
+    }
+    out.push(b);
+  }
+  return out;
+}
 /** Up to the edge as a driver drives. Then nobody does. */
 function drive(): { from: Vec3; keys: Key[] } {
-  const way = points(STOPS), from = way[0].at, keys: Key[] = [], flat = (a: Vec3, b: Vec3) => Math.hypot(b[0] - a[0], b[2] - a[2]);
+  const way = points(STOPS), from = way[0].at, road: Key[] = [], flat = (a: Vec3, b: Vec3) => Math.hypot(b[0] - a[0], b[2] - a[2]);
   const turns = way.map((_, i) => { const a = way[Math.max(0, i - 1)].at, b = way[Math.min(way.length - 1, i + 1)].at; return Math.atan2(a[0] - b[0], a[2] - b[2]); });
   // Slower in a corner, and slowing down before it.
-  const fast = way.map((p, i) => p.fast * (1 - Math.min(0.42, Math.abs(wrap(turns[i] - turns[Math.max(0, i - 1)])) * 1.3)));
+  // Four metres between the two bearings. At the tighter return bends
+  // limit lateral acceleration to 5.5 m/s² and brake before turning in.
+  const fast = way.map((p, i) => {
+    const turn = Math.abs(wrap(turns[Math.min(way.length - 1, i + 1)] - turns[Math.max(0, i - 1)]));
+    return Math.min(p.fast, Math.sqrt(4 * 5.5 / Math.max(0.001, turn)));
+  });
   for (let i = way.length - 2; i >= 0; i--) fast[i] = Math.min(fast[i], Math.sqrt(fast[i + 1] ** 2 + 2 * 5 * 2));
   for (let i = 1; i < way.length; i++) fast[i] = Math.min(fast[i], Math.sqrt(fast[i - 1] ** 2 + 2 * 5.5 * 2));
   // They have stopped in front of it for a moment.
@@ -83,8 +107,9 @@ function drive(): { from: Vec3; keys: Key[] } {
     yaw += i ? turn : 0;
     if (i) t += Math.hypot(...p.at.map((v, j) => v - way[i - 1].at[j])) / ((fast[i] + fast[i - 1]) / 2);
     if (p.name) at[p.name] = t;
-    keys.push({ t: +t.toFixed(3), move: p.at.map((v, j) => v - from[j]) as Vec3, turn: [yaw, Math.atan2(b[1] - a[1], flat(a, b) || 1), -Math.max(-0.05, Math.min(0.05, turn * 0.25))], ease: 'linear' });
+    road.push({ t: +t.toFixed(3), move: p.at.map((v, j) => v - from[j]) as Vec3, turn: [yaw, Math.atan2(b[1] - a[1], flat(a, b) || 1), -Math.max(-0.05, Math.min(0.05, turn * 0.25))], ease: 'linear' });
   });
+  const keys = steer(road);
   const go = (time: number, u: number, v: number, y: number, tip: number, roll = 0, swing = 0) => { const q = uv(u, v, y); keys.push({ t: +(t + time).toFixed(3), move: q.map((n, j) => n - from[j]) as Vec3, turn: [yaw + swing, tip, roll], ease: 'linear' }); };
   // Fifteen metres down. The nose comes up on what is left of the wall, and then it is heavier than the rest.
   const FALLS = (KICK + Math.sqrt(KICK * KICK + 2 * G * (Y3 - GROUND))) / G, on = (d: number): [number, number] => [LIP + AIM[0] * d, EDGE + AIM[1] * d];
@@ -207,7 +232,7 @@ const ruin: Piece[] = [
 const metal = (at: Vec3, half: Vec3): Block => ({ at, half, look: 'none', surface: 'metal' });
 const hold = (at: Vec3, half: Vec3): Block => ({ ...metal(at, half), holds: true });
 /** Where they stand: right, up and back from the middle of the truck. */
-const PLACES: Vec3[] = [[-0.35, 0.73, 2.2], [0.45, 0.73, 2.45], [-0.3, 0.73, 1.75], [0.3, 0.73, 1.75]];
+const PLACES: Vec3[] = [[-0.35, 0.73, 2.53], [0.35, 0.73, 2.53], [-0.35, 0.73, 1.87], [0.35, 0.73, 1.87]];
 const STAND: Spot[] = PLACES.map((p) => ({ on: 'bed', at: p }));
 export const garage: CourseDef = {
   pieces: [
@@ -218,6 +243,9 @@ export const garage: CourseDef = {
       id: 'bed', on: 'truck', late: true, at: [0, 0, 0], keys: [],
       blocks: [
         metal([0, 0.62, 1.75], [0.86, 0.1, 1.12]),
+        // Running boards above the axles. Drawn on the sprung truck, so
+        // they stay with it when the driver gets the wheel back.
+        ...[HOLDS.left, HOLDS.right].map(([x, y, z]) => metal([x, y - 0.04, z], [0.22, 0.04, 0.66])),
         // Boards, tailgate and the wall of the cab, as high and as wide as one sees them. One shoots over them at whoever rides beside it.
         ...[-0.92, 0.92].map((x) => metal([x, 0.825, 1.57], [0.06, 0.305, 1.41])), metal([0, 0.825, 2.93], [0.98, 0.305, 0.05]), metal([0, 1.1, 0.4], [0.9, 0.6, 0.24]),
         // Nobody climbs on to the roof of the cab: there is no floor there.
@@ -229,16 +257,23 @@ export const garage: CourseDef = {
     ...ruin,
     {
       // While it drives nobody goes over the side by accident: over boards of half a metre everybody climbs without wanting to. They hold him and are
-      // nothing to stand on. As thick as a step in one tick is long, with closed corners: in the first bend somebody went through thin ones.
+      // nothing to stand on. Keep boots inside the wheel tubs, the strapped spare and the crate. Leave the running boards clear.
       id: 'sides', on: 'truck', late: true, at: [0, 0, 0], keys: [],
-      blocks: [...[-1.13, 1.13].map((x) => hold([x, 1.9, 1.75], [0.27, 1.2, 1.65])), hold([0, 1.9, 3.14], [1.4, 1.2, 0.27])],
+      blocks: [
+        ...[-0.86, 0.86].map((x) => hold([x, 1.9, 1.75], [0.2, 1.2, 1.65])),
+        hold([0, 1.9, 3.14], [1.4, 1.2, 0.3]),
+        // The hamper flanked by the two stacks of casks against the tool box.
+        hold([0, 1.9, 1.07], [0.88, 1.2, 0.49]),
+      ],
     },
   ],
   lines: [
     { id: 'seats', kind: 'climb', on: 'truck', out: [0, 1], points: [[-0.4, 0.3, 0], [0.4, 0.3, 0], [0.4, 0.9, 1.2], [0, 0.9, 2.2]], speed: 1 },
     // Both hands on the truck. Nobody lets go of it in the air, and nobody gets anywhere on it. Open only up there: an open line catches
     // whoever takes half a step beside it, and with both hands on the truck nobody shoots.
-    ...PLACES.map(([x, y, z], i) => ({ id: 'grip' + i, kind: 'climb' as const, on: 'truck', out: [0, 1] as [number, number], points: [[x, y - 0.3, z], [x, y + 0.3, z]] as Vec3[], speed: 0, shut: true as const })),
+    ...PLACES.map(([x, y, z], i) => ({ id: 'grip' + i, kind: 'climb' as const, on: 'truck', out: [-Math.sign(x), 0] as [number, number],
+      holds: true as const, rail: [[Math.sign(x) * 0.92, 1.13, z - 0.4], [Math.sign(x) * 0.92, 1.13, z + 0.4]] as [Vec3, Vec3],
+      points: [[x, y - 0.3, z], [x, y + 0.3, z]] as Vec3[], speed: 0, shut: true as const })),
   ],
 };
 
@@ -313,6 +348,64 @@ function set(c: C, p: PlayerState, i: number) {
   p.clock = c.tick;
   g.events.push({ type: 'brought', player: p.id, yaw: p.yaw });
 }
+function nearestPlaces(feet: { local: Vec3 }[], free: number[]) {
+  let best = Infinity, order: number[] = [];
+  const assign = (used: number[], cost: number) => {
+    if (cost >= best) return;
+    if (used.length === feet.length) { best = cost; order = used; return; }
+    const [x, , z] = feet[used.length].local;
+    for (const j of free) if (!used.includes(j)) assign([...used, j], cost + (x - PLACES[j][0]) ** 2 + (z - PLACES[j][2]) ** 2);
+  };
+  assign([], 0);
+  return order;
+}
+/** The truck carries all four at once. When a bend crowds them against a
+ * board, share the remaining space instead of pushing the last one into it. */
+function shoulders(c: C, pose: Parameters<typeof toLocal>[0]) {
+  const feet = c.players.flatMap((p) => {
+    if (p.health <= 0 || p.vehicle !== null || p.stunt || p.stance === 'air' || p.floored) return [];
+    const local = toLocal(pose, p.position);
+    // At the lip of a ramp a boot can lose the floor for one tick.
+    // Allow for the length of the step the truck took underneath him.
+    return onBed(local) && Math.abs(local[1] - 0.72) < 0.12 ? [{ p, local, room: 0.22 }] : [];
+  });
+  // At a sharp bend the truck has turned between the movement sweep and
+  // this tick. Check the final foot position against the spare and the load.
+  // With all four aboard the only free space is at the four corners. Share
+  // it by nearest reach, leaving a little give for a step in any direction.
+  const full = feet.length === 4 ? nearestPlaces(feet, [0, 1, 2, 3]) : undefined;
+  for (const [i, foot] of feet.entries()) {
+    const q = foot.local, corner = full && PLACES[full[i]];
+    const x = Math.max(corner && corner[0] > 0 ? 0.3 : -0.36, Math.min(corner && corner[0] < 0 ? -0.3 : 0.36, q[0]));
+    const z = Math.max(corner && corner[2] > 2.2 ? 2.49 : 1.84, Math.min(corner && corner[2] < 2.2 ? 1.91 : 2.54, q[2]));
+    const d = Math.hypot(x - q[0], z - q[2]);
+    if (!d) continue;
+    const step = Math.min(0.34, d);
+    q[0] += (x - q[0]) * step / d;
+    q[2] += (z - q[2]) * step / d;
+    foot.room = Math.max(0, foot.room - step);
+  }
+  // A short step at most, within the boards. Never move anyone vertically
+  // relative to the bed, or take away his own motion or the truck's.
+  const give = (foot: typeof feet[number], x: number, z: number, step: number) => {
+    const q = foot.local, length = Math.min(foot.room, step);
+    const dx = Math.sign(x) * Math.min(Math.abs(x) * length, Math.max(0, 0.35 - Math.sign(x) * q[0]));
+    const dz = Math.sign(z) * Math.min(Math.abs(z) * length, Math.max(0, z > 0 ? 2.53 - q[2] : q[2] - 1.87));
+    q[0] += dx;
+    q[2] += dz;
+    foot.room -= Math.hypot(dx, dz);
+    return x * dx + z * dz;
+  };
+  for (let pass = 0; pass < 3; pass++) for (const [i, a] of feet.entries()) for (let j = 0; j < i; j++) {
+    const b = feet[j], dx = a.local[0] - b.local[0], dz = a.local[2] - b.local[2], d = Math.hypot(dx, dz);
+    if (d >= 0.7) continue;
+    const x = d > 0.001 ? dx / d : 1, z = d > 0.001 ? dz / d : 0;
+    const gap = 0.7 - d, moved = give(a, x, z, gap / 2);
+    const other = give(b, -x, -z, gap - moved);
+    if (other < gap / 2) give(a, x, z, gap / 2 - other);
+  }
+  for (const foot of feet) if (foot.room < 0.22) foot.p.position = toWorld(pose, foot.local);
+}
 /** Seconds of the ride, or -1. */
 export const ridden = (c: C) => { const k = host(c).world.course!.state.starts[piece('truck')]; return k ? Math.max(0, c.tick - k) / 30 : -1; };
 export function moment(c: C) {
@@ -322,8 +415,9 @@ export function moment(c: C) {
   jumpers(c, JUMPS, at.lands);
   const air = t > at.lip - 1.1 && t < at.lands + 0.35;
   // Nobody climbs back into the seat, and the grips hold in the air only.
-  if (!k.state.shut.includes('seats') && t > 1 && !c.players.some((p) => p.stunt?.on === line('seats'))) c.act({ course: 'seats', open: false });
+  if (!k.state.shut.includes('seats') && !c.players.some((p) => p.stunt?.on === line('seats'))) c.act({ course: 'seats', open: false });
   if (air === k.state.shut.includes('grip0')) PLACES.forEach((_, i) => c.act({ course: 'grip' + i, open: air }));
+  const reaching: { p: PlayerState; local: Vec3 }[] = [];
   c.players.forEach((p, i) => {
     if (!(p.health > 0) || p.stance === 'downed') return;
     const s = p.stunt, seat = s?.on === line('seats') && s.kind === 'climb', grips = s?.kind === 'climb' && s.on >= line('grip0');
@@ -338,9 +432,7 @@ export function moment(c: C) {
       if (p.vehicle !== null) exit(g, p);
       p.motion = newMotion();
       p.velocity = [0, 0, 0];
-      const on = line('grip' + (i % 4));
-      onLine(p, k, 'climb', on, 0.3, k.line(on).out);
-      p.stance = 'mantle';
+      reaching.push({ p, local });
       return;
     }
     if (grips) {
@@ -357,6 +449,19 @@ export function moment(c: C) {
     // Once it stands everybody goes where he likes. The boards hold nobody any more, see below.
     if (t < at.stands && !onBed(local)) set(c, p, i);
   });
+  if (reaching.length) {
+    // The friends can have changed sides. Of at most 24 ways to reach the
+    // boards, use the one with the shortest total squared travel. Crossing
+    // each other's paths would cost more than exchanging those grips.
+    const free = PLACES.map((_, j) => j).filter((j) => !c.players.some((p) => p.stunt?.kind === 'climb' && p.stunt.on === line('grip' + j)));
+    const order = nearestPlaces(reaching, free);
+    order.forEach((j, n) => {
+      const on = line('grip' + j), { p } = reaching[n];
+      onLine(p, k, 'climb', on, 0.3, k.line(on).out);
+      p.stance = 'mantle';
+    });
+  }
+  if (!air && t < at.stands) shoulders(c, pose);
   if (t >= at.stands && mark(c, 'garage/open')) c.act({ piece: 'sides', do: 'remove' });
   // Who sees it, standing on something that stands still.
   if (c.big === 'behind') {

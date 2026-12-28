@@ -42,6 +42,9 @@ def missions():
     for f in sorted(glob.glob(ROOT + '/content/missions/*/*.ts')):
         s = open(f, encoding='utf8').read(); a, b = Q.format(1), Q.format(2)
         for m in re.finditer(r'speaker:\s*' + a + r'\s*,\s*line:\s*' + b + r'|\b(?:say|must)\(\s*' + Q.format(3) + r'\s*,\s*' + Q.format(4), s): yield (m['t1'] or m['t3'], plain(m['t2'] or m['t4'] or ''))
+        # A visible ammunition pickup can give any player a spoken direction (pointOutAmmo).
+        for item in re.finditer(r"reward:\s*['\"]ammo['\"][^{}]*?\bhint:\s*" + a, s):
+            yield 'player', plain(item['t1'])
         # Mission 15 calls the same helper `line`.
         if re.search(r'const line = \(speaker: string, line: string\)', s):
             for m in re.finditer(r'\bline\(\s*' + a + r'\s*,\s*' + b, s): yield m['t1'], plain(m['t2'])
@@ -59,6 +62,7 @@ def crew():
     for m in re.finditer(r'\w+: \[' + q + ', ' + q + r'\]', want): yield 'player', plain(m[1]); yield 'phone', plain(m[2])
     for row in re.finditer(r'\w+: \[(.*)\]', ring):
         for m in re.finditer(q, row[1]): yield 'phone', plain(m[1])
+    for m in re.finditer(r'item\.hint\s*\?\?[^;]*?\?\s*' + q, s): yield 'player', plain(m[1])
     for m in re.finditer(r"say\(g, " + q + r", '(\w+)'\)", s): yield m[2], plain(m[1])
     for m in re.finditer(r'^\s+line: ' + q, text('src/sim/answers.ts'), re.M): yield 'player', plain(m[1])
 def scenes():

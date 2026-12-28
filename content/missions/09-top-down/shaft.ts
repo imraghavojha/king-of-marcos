@@ -111,13 +111,16 @@ function chase(c: C) {
   if (loaded(c) || !living(c).some((p) => floorOf(p) === 5)) return;
   for (const [lot, { at, units }] of AFTER.entries()) {
     const many = c.players.length > 2, k = many ? 1 - lot : lot, x = k ? HILL : POND, starts = many && lot ? at - SOONER : at;
-    if (t < starts || t > starts + 25 || c.sees(spot(6, x, 0.6, 0), 40) || !mark(c, 'five/after/' + k)) continue;
-    c.act({ signal: 'five/after/' + k });
+    const signal = 'five/after/' + k;
+    if (t < starts || t > starts + 25 || since(c, signal) >= 0) continue;
+    // The ceiling hides them from five. Check every place for a friend
+    // still upstairs, then let the whole group start at this stair. An
+    // ordinary arrival can be redirected across the tower to the other one.
+    const places = Array.from({ length: units.length + c.players.length - 1 }, (_, i) => spot(6, x + 0.8 * (i % 3) - 0.8, 0.5 + 0.8 * Math.floor(i / 3), 0.02));
+    if (places.some((p) => c.sees(p, 40)) || !mark(c, signal)) continue;
+    c.act({ signal });
     if (k) c.act({ collapse: HEAP6 });
-    // One more for each friend.
-    for (let i = 0; i < units.length + c.players.length - 1; i++) {
-      c.act({ spawn: { unit: units[i % units.length], at: spot(6, x + 0.8 * (i % 3) - 0.8, 0.5 + 0.8 * Math.floor(i / 3), 0.02), group: 'after', fixed: true, yaw: TO.hill } });
-    }
+    for (const [i, at] of places.entries()) c.act({ spawn: { unit: units[i % units.length], at, group: 'after', fixed: true, yaw: TO.hill, pose: 'guard' } });
     c.act({ group: 'after', pose: 'join' });
   }
 }

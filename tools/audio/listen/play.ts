@@ -3,7 +3,7 @@
 import { clock, type Timing } from './clock.ts';
 import { devAssets } from '../../../src/client/core/assets.ts';
 import type { ClientContext } from '../../../src/client/core/context.ts';
-import { applyDamage, loadLevel } from '../../../src/client/core/level.ts';
+import { applyDamage, loadLevel, type Level } from '../../../src/client/core/level.ts';
 import { settings } from '../../../src/client/core/settings.ts';
 import { Turns } from '../../../src/client/core/turns.ts';
 import { Scene } from '../../../src/client/audio/engine.ts';
@@ -22,12 +22,17 @@ import { navigator as paths } from '../../../tests/missions/c-path.ts';
 
 const HZ = 30, RATE = 48000;
 
+// Keep the audio replay on the same collision map as the lab worker. loadLevel has already cut the ground.
+function simulation({ mission, tiles, ground, parked, trunks, props, cityIndex }: Level) {
+  return { mission, tiles, ground: ground ?? undefined, parked: parked ?? undefined, trunks: trunks ?? undefined, props: props ?? undefined, cityIndex: cityIndex ?? undefined };
+}
+
 async function setup(id: string, seed: number, skill: number) {
   const level = await loadLevel(id, devAssets()), n = Number(id.slice(0, 2)), m = level.mission;
   // Only fetched when a late mission is played: this bot is often being worked on.
   const late = n > 10 ? (await import('../../../tests/missions/c-pilot.ts')).pilot : null!;
   const make = () => {
-    const game = new Game({ mission: id, seed, players: [{ id: 0, character: CHARACTERS[0], name: '' }] }, { mission: m, tiles: level.tiles as ArrayBuffer[], ground: level.ground as ArrayBuffer, parked: level.parked ?? undefined, cityIndex: level.cityIndex ?? undefined, capacity: 3000 });
+    const game = new Game({ mission: id, seed, players: [{ id: 0, character: CHARACTERS[0], name: '' }] }, { ...simulation(level), capacity: 3000 });
     const bot: any = n <= 5 ? opening(m, skill, seed, game.world) : n <= 10 ? middle(m, plans[n] ?? {}, skill, seed, game.world) : wrap(late(m, skill, seed, true, game.world, paths(game.world)));
     return { game, bot };
   };
@@ -66,7 +71,7 @@ function loudness(take: Take | AudioBuffer, b = take as AudioBuffer) {
 async function recorded(rec: Recording) {
   steadyMath();
   const level = await loadLevel(rec.recipe.mission, devAssets(), rec.recipe.campaign);
-  const make = () => { const player = new Player(rec, { mission: level.mission, tiles: level.tiles as ArrayBuffer[], ground: level.ground as ArrayBuffer, parked: level.parked ?? undefined, cityIndex: level.cityIndex ?? undefined } as any); return { game: { input() {}, tick: () => player.next() } as unknown as Game, bot: (() => null) as any, player }; };
+  const make = () => { const player = new Player(rec, simulation(level)); return { game: { input() {}, tick: () => player.next() } as unknown as Game, bot: (() => null) as any, player }; };
   return { level, make };
 }
 

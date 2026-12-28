@@ -63,7 +63,11 @@ export class Clearance {
     this.x = ease(this.x, head > 0 ? -head*(c*direction[0]-sn*direction[2]) : 0, head > 0 ? 40 : 12, dt);
     this.z = ease(this.z, head > 0 ? -head*(sn*direction[0]+c*direction[2]) : 0, head > 0 ? 40 : 12, dt);
     root[0] += this.x; root[2] += this.z;
-    const bound = Math.max(1,Math.hypot(root[0],root[2])/.15);
+    // The root recovery radius includes the crouch. Keep the head below
+    // the ceiling and spend only the remaining reach on leaning away.
+    // Leave 1 mm inside the half-metre limit for rounding.
+    const roomXZ = s.state.stance === 'crouch' ? Math.sqrt(Math.max(0,.499**2-root[1]**2)) : .15;
+    const bound = Math.max(1,Math.hypot(root[0],root[2])/Math.min(.15,Math.max(.001,roomXZ)));
     root[0] /= bound; root[2] /= bound;
     if (!s.state.unarmed && !s.lowered) return;
     for (let j=0; j<2; j++) {

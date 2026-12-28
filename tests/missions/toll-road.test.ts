@@ -701,6 +701,7 @@ test('one or two at the foot of the ramp, or of the stair: the men from the hous
     const g = start(players, 'out'), c = g.runtime, a = g.s.army;
     hold(g, 6);
     for (const [group, x, z] of [['out/street', 2722, -404], ['out/street', 2726, -400], ['works', 2748, -404], ['cornermen', 2752, -412]] as const) c.act({ spawn: { unit: 'levy', at: [x, -32, z], group, yaw: 0 } });
+    const spare = () => g.s.players.reduce((n, p) => n + p.reserve, 0), before = spare();
     stand(g, [2734, -32.1, -420]);
     hold(g, 1);
     const near = (group: string) => men(g, group).filter((i) => !a.view.pose[i] && Math.hypot(a.view.x[i] - 2734, a.view.z[i] + 420) < 45);
@@ -713,7 +714,7 @@ test('one or two at the foot of the ramp, or of the stair: the men from the hous
       for (const id of since.keys()) if (!now.has(id)) since.delete(id);
       for (const id of now) { since.set(id, (since.get(id) ?? 0) + 0.1); stays = Math.max(stays, since.get(id)!); }
     }
-    return [stays, near('cornermen').length, g.s.pickups.filter((q) => q.reward === 'ammo' && Math.hypot(q.position[0] - 2734, q.position[2] + 420) < 8).length];
+    return [stays, near('cornermen').length, g.s.pickups.filter((q) => q.reward === 'ammo' && Math.hypot(q.position[0] - 2734, q.position[2] + 420) < 8).length, spare() - before];
   };
   const u = start(1, 'out'), up = u.s.players[0];
   hold(u, 6);
@@ -738,7 +739,8 @@ test('one or two at the foot of the ramp, or of the stair: the men from the hous
   const [one, two, three] = [left(1), left(2), left(3)];
   assert.ok(one[0] < 1 && two[0] < 1, `they run: ${one[0]} s, ${two[0]} s`);
   assert.ok(one[1] > 0 && three[0] > 5, `${one} | ${two} | ${three}`);
-  assert.ok(one[2] > 0, 'something to shoot with');
+  // Nobody shoots here. With an army's supplies he has fewer rounds on him, so he picks the box up as he comes by: it lies there, or he has what was in it.
+  assert.ok(one[2] > 0 || one[3] > 0, `something to shoot with: ${one[2]} lying there, ${one[3]} rounds more on him`);
 });
 test('when their road is gone, whoever is still after them lets go of them', () => {
   const g = start(1, 'motel'), c = g.runtime, p = g.s.players[0];

@@ -3,6 +3,7 @@ import test from 'node:test';
 import type { Panel } from '../../src/shared/city.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
 import { Game } from '../../src/sim/index.ts';
+import { separate } from '../../src/sim/recovery.ts';
 import { arena, building, config, wall } from './arenas.ts';
 
 // People who come to the same place stand beside each other there, not in each other.
@@ -65,4 +66,29 @@ test('through a door everybody still comes, also when he waits right behind it',
     assert.ok(through >= (stands < -4 ? 5 : 4), `he stands ${-stands} m behind the door, ${through} of 5 came through`);
     assert.ok(near(g) > 0.45, `two of them ${near(g).toFixed(2)} m apart`);
   }
+});
+
+test('a soldier makes room for a waiting student without moving the student away from the bench', () => {
+  const g = yard([wall([0.63, 0.9, 0], [0.1, 0.9, 1.5])], [4, 0, 0]);
+  come(g, [[0, 0, 0]]);
+  g.runtime.act({ spawn: { unit: 'engineer', count: 1, at: [0.08, 0, 0], fixed: true } });
+  const { crowd } = g, a = g.s.army, v = a.view;
+  const i = v.count - 1;
+  assert.ok(i >= 0 && a.hp[i] > 0);
+  [v.x[i], v.y[i], v.z[i]] = [0.08, 0, 0];
+  crowd.count = 1;
+  crowd.index[0] = i;
+  crowd.distance[i] = 4;
+  a.rail[i] = 1; // Following a route still leaves room to sidestep.
+  for (let n = 0; n < 8; n++) {
+    const x = v.x[i], z = v.z[i];
+    separate(g);
+    assert.ok(Math.hypot(v.x[i] - x, v.z[i] - z) <= 0.091);
+    assert.ok(!g.world.blocked(v.x[i], v.y[i], v.z[i], 0.28, 1.66));
+  }
+  assert.ok(Math.hypot(v.x[i], v.z[i]) >= 0.5);
+  assert.deepEqual(g.s.people[0].position, [0, 0, 0]);
+  [v.x[i], v.y[i], v.z[i]] = [0.08, 3, 0];
+  separate(g);
+  assert.ok(Math.abs(v.x[i] - 0.08) < 0.001, 'someone upstairs stays put');
 });

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import loop from '../../content/missions/13-bus-loop/index.ts';
 import { ids, queueSlot } from '../../content/missions/13-bus-loop/places.ts';
-import { aboard, ROLL, WALL } from '../../content/missions/13-bus-loop/bridge.ts';
+import { aboard, edge, ROLL, WALL } from '../../content/missions/13-bus-loop/bridge.ts';
 import { board } from '../../content/missions/13-bus-loop/crowd.ts';
 import { lines } from '../../content/missions/13-bus-loop/lines.ts';
 import { exit } from '../../src/sim/vehicles.ts';
@@ -56,6 +56,14 @@ test('13: whoever presses E at the parked bus stays where he stands and hears it
     }
     assert.ok(heard.includes((act === 'queue' ? lines.idleQueue : lines.seat).line), `${act}: ${heard}`);
   }
+});
+test('13: nobody gathers in the path of the tower while the queue is forming', () => {
+  const g = start(loop as Mission);
+  g.runtime.act({ director: false });
+  g.runtime.act({ goto: 'queue' });
+  // Facing away from the drive, far enough that the hidden spawn would pass.
+  for (let i = 0; i < 30; i++) tick(g, [-592.7, 13.6, -41], [-560, 12, 10]);
+  assert.equal(g.runtime.alive('gawkers'), 0);
 });
 test('13: those who look at the fallen tower are there when the bus comes by, and nobody saw them come', () => {
   const g = start(loop as Mission), a = g.s.army, many = () => g.runtime.alive('gawkers'), BUS: Vec3 = [-592.7, 13.6, -41];
@@ -119,4 +127,42 @@ test('13: sounding the horn does not erase the people at the kerb before the gro
   s.people = s.people?.filter((p) => p.id !== 'jackson');
   const aboard = draw('out');
   assert.ok(aboard.has('rider9') && !aboard.has('jackson1') && aboard.has('deck1'));
+});
+
+test('the tower climbers start at the foot and climb continuously before vaulting the lip', () => {
+  const g = start(loop as Mission), street: Vec3 = [-586, 13.6, -39];
+  g.runtime.act({director:false});
+  for (const id of ids) { g.s.counters['go/' + id] = 1; g.s.counters['way/' + id] = 1e4; }
+  for (let j=0; j<(ROLL+3)*30; j++) tick(g,street,[-610,14,0]);
+  const {army:a}=g.s, v=a.view, last=new Map<number,Vec3>();
+  let over=0;
+  for(let j=0;j<30*30;j++){
+    tick(g,WALL,aboard(0,12,0));
+    for(let k=0;k<v.count;k++){
+      if(a.groups[a.group[k]]!=='ladder'||!a.hp[k]||!a.climb[k]) continue;
+      const p:Vec3=[v.x[k],v.y[k],v.z[k]], old=last.get(v.id[k]);
+      if (!old) assert.ok(p[1]<14, 'first seen at '+p);
+      else assert.ok(Math.hypot(...p.map((x,n)=>x-old[n]))<0.42, 'jump from '+old+' to '+p);
+      if(p[1]>25.9) over++;
+      last.set(v.id[k],p);
+    }
+  }
+  assert.ok(last.size>=1 && over>0, 'climbers '+last.size+', over '+over);
+});
+
+test('no climber appears on the first rung while it is in sight from the street', () => {
+  const g = start(loop as Mission), street: Vec3 = [-586, 13.6, -39];
+  g.runtime.act({director:false});
+  for (const id of ids) { g.s.counters['go/' + id] = 1; g.s.counters['way/' + id] = 1e4; }
+  for (let j=0; j<(ROLL+3)*30; j++) tick(g, street, [-610,14,0]);
+  for (let j=0; j<900 && g.s.counters['ladders/up']===undefined; j++) tick(g,WALL,aboard(0,12,0));
+  assert.ok(g.s.counters['ladders/up']!==undefined);
+  const foot=edge(7.5,2.9,13.5), near=edge(7.5,8,13.5);
+  for (let j=0; j<120; j++) tick(g,near,foot);
+  assert.ok(g.runtime.sees(foot,60));
+  assert.equal(g.s.counters['climbed/1'],undefined);
+  for (let j=0; j<15; j++) tick(g,near,edge(7.5,17,13.5));
+  assert.equal(g.s.counters['climbed/1'],1);
+  for (let j=0; j<65; j++) tick(g,near,edge(7.5,17,13.5));
+  assert.equal(g.s.counters['climbed/1'],1, 'the delayed queue still keeps its spacing');
 });

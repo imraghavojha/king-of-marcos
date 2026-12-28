@@ -20,13 +20,31 @@ export interface ParkingArea {
   start: Vec3;
   areas: Record<string, { center: Vec3; radius: number }>;
 }
+/** Some cars were parked across through lanes. Correct the placements before either
+ * the host or the picture samples the road. Keep each row, paint seed and damage.
+ * Match the authored coordinates so new layouts and custom lots keep their own bays. */
+export function parkedAt(file: ParkedFile, id: number): ParkedFile['cars'][number] {
+  const row = file.cars[id];
+  if (id === 580 && row[1] === 114.67 && row[2] === 113.28 && file.models[row[0]] === 'suv00')
+    return [row[0], 117.4, 114.6, row[3], row[4], row[5]];
+  // Opposite kerb at the wagon wall. The smith and the oxen cross the old bay.
+  if (id === 1167 && row[1] === -1131.83 && row[2] === 9.6 && file.models[row[0]] === 'compact10')
+    return [row[0], -1129.16, -2.39, 1.03038, row[4], row[5]];
+  if (id === 1229 && row[1] === -492.42 && row[2] === 625.11 && file.models[row[0]] === 'truck10')
+    return [row[0], -486.39, 622, 0.12677, row[4], row[5]];
+  // On the grass beyond the road camp and both files of overtaking riders.
+  if (id === 2976 && row[1] === 2905.84 && row[2] === -267.53 && file.models[row[0]] === 'crossover')
+    return [row[0], 2902.46, -280.28, 0.98914, row[4], row[5]];
+  return row;
+}
+
 /** One physical roster for every tier. Preserve the placement tool's density ordering. */
 export function parkedForMission(file: ParkedFile, mission: ParkingArea): number[] {
   const zones = [{ center: mission.start, radius: 40 }, ...Object.values(mission.areas)];
   const result: number[] = [];
   const count = Math.min(file.cars.length, Math.max(1, Math.floor(file.cars.length * 0.45)));
   for (let i = 0; i < count; i++) {
-    const [, x, z] = file.cars[i];
+    const [, x, z] = parkedAt(file, i);
     for (const { center, radius } of zones) {
       if ((x - center[0]) ** 2 + (z - center[2]) ** 2 <= (120 + radius) ** 2) {
         result.push(i);

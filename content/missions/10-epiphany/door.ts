@@ -5,7 +5,7 @@ import type { Piece } from '../../../src/shared/course.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { openPiece } from '../../../src/sim/heave.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { cast, doing, one, rise, seek } from './cast.ts';
+import { cast, doing, one, rise, seek, towards } from './cast.ts';
 import { flat, slots } from './trial.ts';
 
 // The front door of the taproom while somebody drags four hundred pounds of iron towards it. It is heard outside. One of them looks in,
@@ -104,10 +104,20 @@ export function door(c: C, at: Vec3, inside: boolean) {
   const looks = since(c, 'door/looks');
   two.forEach((i, k) => {
     if (a.stun[i] || a.vy[i]) return;
-    const reach = WIDE - 0.25 - k * 0.55, to: Vec3 = k === 0 && !(looks > 1.8) ? [SILL_A[0], SILL_A[1], SILL_A[2] + 1.3] : [HINGE[0] + dx * reach + dz * 0.42, HINGE[1], HINGE[2] + dz * reach - dx * 0.42];
-    // Outside it is on the far side of the leaf, whichever way that stands.
-    if (k || looks > 1.8) { const s = share(c) > 0.5 ? -1 : 1; to[0] = HINGE[0] + dx * reach + dz * 0.42 * s; to[2] = Math.max(HINGE[2] + 0.35, HINGE[2] + dz * reach - dx * 0.42 * s); }
-    if (!seek(c, 'door/' + v.id[i], i, to, 3.6)) return;
+    // One follows the free end. The other waits beyond its arc until
+    // there is room behind the leaf, then comes in on the hinge side.
+    const step = Math.min(1, Math.max(0, (share(c) - 0.25) / 0.36));
+    const reach = WIDE + 0.48;
+    const x = k ? -1.98 * (1 - step) + (0.55 * dx - 0.59 * dz) * step : reach * dx;
+    const z = k ? 1.79 * (1 - step) + (0.55 * dz + 0.59 * dx) * step : reach * dz;
+    const to: Vec3 = [HINGE[0] + x, HINGE[1], HINGE[2] + Math.max(0.5, z)];
+    if (!k && looks <= 0.7) {
+      to[0] = SILL_A[0]; to[2] = SILL_A[2] + 1.3;
+    } else if (!k && share(c) === 1) to[0] = HINGE[0] + WIDE - 0.1;
+    // The last steps follow the moving edge directly. The street route
+    // refreshes every nine ticks and stops half a metre short.
+    const ready = flat(place(i), to) > 3 ? seek(c, 'door/' + v.id[i], i, to, 3.6) : towards(c, i, to, 3.6);
+    if (!ready) return;
     if (k === 0 && at[2] > 649.5 && mark(c, 'door/looks')) c.act({ signal: 'door/looks' });
     doing(c, i, looks >= 0 && looks < 1.8 && k === 0 ? 'shout' : looks > 1.8 ? 'work' : 'stand', k === 0 && looks < 1.8 ? at : SILL_A);
   });

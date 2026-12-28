@@ -9,14 +9,14 @@ import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { lake as level, LAKE, RISE, RIVER, spread, wet } from './basin.ts';
 import { calm, closed } from './dam.ts';
-import { ANGLER } from './places.ts';
+import { toWorld } from '../../../src/shared/course.ts';
 import { lines } from './lines.ts';
 import { EDGE } from './shallows.ts';
-import { carries, drift, end, pulled, ready, riders, ropes, shoots, swings } from './drift.ts';
+import { carries, drift, end, hullContact, pulled, ready, riders, ropes, shoots, swings } from './drift.ts';
 import { busWay, LONG } from './pontoon.ts';
 import { believes, tide } from './tide.ts';
 import { risen, shoots as archer } from './bolts.ts';
-import { crew, DECK, DECK_Y, DOOR, door, DOWN, ebb, FLOATS, goes, holding, HOLDS, MOORED, sail, SHORE, SLIP, spots, STALL, SWIMMERS, turns, UP, type Spot } from './lakeside.ts';
+import { CHAIR, crew, DECK, DECK_Y, DOOR, door, DOWN, ebb, FLOATS, goes, holding, HOLDS, MOORED, sail, SHORE, SLIP, spots, STALL, SWIMMERS, turns, UP, type Spot } from './lakeside.ts';
 
 /**
  * The same park, and two metres of water on it. What the army put into its river has stopped at the next bridge, and the
@@ -309,8 +309,7 @@ function raft(c: C) {
   if (since(c, 'lake/jam') > 0 && mark(c, 'lake/slips')) { c.act({ piece: 'door', do: 'then' }); c.act({ setProp: 'save/chair', active: true }); }
   if (since(c, 'lake/jam') > 9 && state(c, spot('chair')) === undefined && mark(c, 'lake/help')) c.act(lines.help);
   if (state(c, spot('chair')) !== undefined) return;
-  if (him && !drained(c)) { delete g.s.errands.angler; him.position = [at[0] + 0.55 * Math.cos(0.4), at[1] + 0.1, at[2] - 1.35]; }
-  else if (him && mark(c, 'lake/angler')) him.position = [ANGLER.pool[0], g.world.groundHeight(...ANGLER.pool, -39), ANGLER.pool[1]];
+  if (him) { delete g.s.errands.angler; him.position = toWorld(course.pose(i), CHAIR); }
   // One on the roof of the shed has a bolt left. He is as surprised as they are.
   if (since(c, 'lake/ride') > 17 && on.length && state(c, spot('roof')) === undefined && mark(c, 'lake/bolt')) {
     const a = spot('roof').at, to: Vec3 = [at[0] + 0.9, at[1] + 0.05, at[2] + 1.1], d = Math.hypot(to[0] - a[0], to[1] - a[1] - 1.4, to[2] - a[2]), k = 46 / d;
@@ -333,6 +332,21 @@ function keel(c: C) {
     b.position[0] += dx * step; b.position[2] += dz * step;
     for (const p of host(c).s.players) if (p.deck === b.id) { p.position[0] += dx * step; p.position[2] += dz * step; }
   }
+}
+/** The platform is underwater, but its canvas, lamps and four uprights
+ * still catch the upper rails. The ground only knows the platform (river-center/park.py). */
+function canopy(c: C) {
+  const b = boat(c);
+  if (!b) return;
+  const x = b.position[0] - 455.54, z = b.position[2] - 169;
+  if (Math.abs(x) > 10 || Math.abs(z) > 8) return;
+  const { depth, nx, nz } = hullContact(b, x, z, 0, 4.72, 3.05);
+  if (depth <= 0) return;
+  const step = Math.min(depth, 0.6), dx = step * nx, dz = step * nz;
+  b.position[0] += dx; b.position[2] += dz;
+  for (const p of host(c).s.players) if (p.vehicle === b.id || p.deck === b.id) { p.position[0] += dx; p.position[2] += dz; }
+  const inward = Math.sin(b.yaw) * nx + Math.cos(b.yaw) * nz;
+  if (b.speed * inward > 0 && Math.abs(b.speed) > 1.5) b.speed *= 1 - 0.45 * inward * inward;
 }
 /** Nothing goes the way it should twice. On the second round she picks up one of their tents. */
 function fouls(c: C, b: NonNullable<ReturnType<typeof boat>>) {
@@ -368,6 +382,9 @@ function adrift(c: C) {
     v.throttleLocked = true;
     v.health = Math.max(v.health, 400);
   }
+  // The seats are underwater. Keep the doors shut even at the weir. The crew
+  // can still reach the roof by jumping from the boat and taking a hand.
+  m['shut/' + v.id] = c.tick + 1;
   if (since(c, 'lake/jam') >= 0) {
     // It lies where the river has put it down.
     v.speed = 0;
@@ -465,8 +482,14 @@ function holdouts(c: C) {
       else if (a.passive[i]) pose(g, i, 'join');
       // Each keeps his own metre of it, or they would all stand at the end that is nearest to somebody.
       const room = (DECK.to[0] - DECK.from[0]) / men.length, own = DECK.from[0] + room * (n + 0.5), x = Math.max(own - room * 0.3, Math.min(own + room * 0.3, v.x[i]));
-      if (v.water[i] || v.x[i] !== x || Math.abs(v.z[i] - DECK.from[1]) > 0.45 || v.y[i] < DECK.y - 0.5) {
-        v.x[i] += Math.max(-0.25, Math.min(0.25, x - v.x[i])); v.z[i] = Math.max(DECK.from[1] - 0.45, Math.min(DECK.from[1] + 0.45, v.z[i])); v.y[i] = g.world.groundHeight(v.x[i], v.z[i], -38.4); v.water[i] = 0;
+      // The rails run 58 cm south over the length of the bridge. Keep both
+      // shoulders inside the planks even at the ends of the firing line.
+      const nextX = v.x[i] + Math.max(-0.25, Math.min(0.25, x - v.x[i]));
+      const centre = 186.5 + (nextX - DECK.from[0]) * 0.046;
+      const north = Math.max(centre, DECK.from[1]) - 0.45, south = Math.min(centre, DECK.from[1]) + 0.45;
+      const z = Math.fround(Math.max(north, Math.min(south, v.z[i])));
+      if (v.water[i] || v.x[i] !== x || v.z[i] !== z || v.y[i] < DECK.y - 0.5) {
+        v.x[i] = nextX; v.z[i] = z; v.y[i] = g.world.groundHeight(nextX, z, -38.4); v.water[i] = 0;
         // There is no way on. He stands and looks across, he does not run against nothing.
         if (v.anim[i] === code('run') || v.anim[i] === code('walk')) v.anim[i] = code('brace');
       }
@@ -504,6 +527,7 @@ export function lake(c: C) {
   keel(c);
   hands(c);
   adrift(c);
+  canopy(c);
   people(c);
   swim(c);
   holdouts(c);

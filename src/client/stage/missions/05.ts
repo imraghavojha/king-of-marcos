@@ -3,7 +3,7 @@ import type { Vec3 } from '../../../shared/types.ts';
 import { areas, bearing, BELLS, booth, COAT, DECK, FLOOR, hall, HALL, house, LAKE, LONG, MID, pocket, ROPE, STAGE, STAND, start, STRINGS, TOWER, walk } from '../../../../content/missions/05-still-water/places.ts';
 import { ROAD } from '../../../../content/missions/05-still-water/call.ts';
 import { DECKED, HIGH, OUTSIDE, SPAN } from '../../../../content/missions/05-still-water/cable.ts';
-import { COIL, SEAT, TRIDENT } from '../../../../content/missions/05-still-water/house.ts';
+import { SWIM_TIME, COIL, SEAT, swept, TRIDENT } from '../../../../content/missions/05-still-water/house.ts';
 import { planks, stand } from '../../../../content/missions/05-still-water/walk.ts';
 import { course, GLASS, LANTERNS, RISES, SINKS, T } from '../../../../content/missions/05-still-water/room.ts';
 import { hollow } from '../../world/inside.ts';
@@ -12,7 +12,7 @@ import { KNOCKS } from '../../../../content/missions/05-still-water/saved.ts';
 import { BOTTLES, COUNTER, CRUMBS, CUP, GRASS, LINE, LOG, RACK, SHOES, SHUTTER, WAITER, WAY } from '../../../../content/missions/05-still-water/life.ts';
 import { render } from '../../render/api.ts';
 import { city } from '../../world/buildings/api.ts';
-import { clamp, face, mix, type Frame, type Score } from '../score.ts';
+import { clamp, face, mix, shift, type Frame, type Score } from '../score.ts';
 
 // Almost no colour: grey, black, and the amber of a few flames. The only blue comes from below, and from there it is wrong.
 const EARLY = ['shore', 'coats', 'hall'], LAST_ACTS = ['far', 'ride', 'call', 'lamp', 'complete'];
@@ -21,10 +21,39 @@ const FLAME = 0xffa24e, GREY = 0xc9d6e2, BELOW = 0x8ecbff, SUN = 0xffc486;
 const GAP: Vec3 = (() => { const [x, y, z] = [0.845, 0.2, -0.5], c = Math.cos(HALL), s = Math.sin(HALL); return [x * c + z * s, y, z * c - x * s]; })();
 const room = new Course(course), ROOM = room.piece('room');
 /** Lamps on the floor of the ballroom, in front of those who kneel. */
-const PRINTS = 72;
 const LAMPS: Vec3[] = Array.from({ length: 12 }, (_, i) => [-7.6 + i * 1.55, 0, i % 2 ? -3.3 : -5.3 + (i < 5 || i > 7 ? 1.9 : 0)]);
 /** The way one really walks from the car park to the door on the hill: along the bank, round the east end of the house and up the slope. Straight on it led over the lake, five metres up. */
 const TRAIL: Vec3[] = ([[903, -36.95, -484], [899, -36.91, -488], [895, -36.93, -492], [891, -37, -496], [887, -37.13, -500], [883, -37.33, -504], [883, -37.54, -509], [883.5, -37.68, -514], [883.5, -37.58, -519.5], [883.5, -37.83, -525], [883, -37.84, -530], [883, -37.39, -535.5], [883, -36.8, -541], [883, -36.65, -546.5], [883, -36.57, -552], [883, -35.89, -557.5], [880.5, -34.91, -561.5], [876.5, -34.41, -565.5], [873, -31.34, -569], [868.5, -31.28, -568], [864, -30.21, -566.5], [860, -30.33, -563.5], [856, -31.56, -560], [852, -31.36, -557], [848, -30.71, -554]] as Vec3[]).concat([hall(-1, FLOOR + 1.4, 6.9)]);
+
+// The swimmer clears the abandoned shoes and runs alongside the wet
+// trail up the bank. The old second trail pointed back to the cars.
+const BANK: Vec3[] = [[882.5, -37.4, -505], [885, -37.3, -505.8], [885.2, -37.4, -509],
+  [884.6, -37.6, -514], [884.6, -37.6, -519.5], [884.5, -37.83, -525], [883, -37.84, -530]];
+function tracks(path: Vec3[], step: number) {
+  const prints: { at: Vec3; yaw: number }[] = [];
+  for (let k = 1; k < path.length; k++) {
+    const a = path[k - 1], b = path[k], yaw = face(a, b);
+    const count = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / step));
+    // Left and right are relative to the walk, including round the bend.
+    for (let i = 0; i < count; i++) {
+      const at = shift(mix(a, b, (i + 0.5) / count), prints.length % 2 ? 0.095 : -0.095, 0, 0, yaw);
+      prints.push({ at, yaw });
+    }
+  }
+  return prints;
+}
+const uphill = tracks(TRAIL, 0.82), swimming = tracks(BANK, 0.96);
+const closeTo = (a: Vec3, b: Vec3, radius: number) => (a[0] - b[0]) ** 2 + (a[2] - b[2]) ** 2 <= radius ** 2;
+function footprints(f: Frame, prints: typeof uphill, prefix: string, size: number) {
+  // Without a camera, cover every player plus ten metres for a following
+  // camera. Keep the short trail from the water together at the junction.
+  const near = (at: Vec3) => f.s.players.some(p => closeTo(at, p.position, 36));
+  const whole = !f.eye && (f.s.players.length === 0 || (prints === swimming && prints.some(p => near(p.at))));
+  for (const [i, { at, yaw }] of prints.entries()) {
+    if (f.eye ? !closeTo(at, f.eye, 26) : !whole && !near(at)) continue;
+    f.put(prefix + i, 'wetPrint', at, { ground: true, yaw, size });
+  }
+}
 
 /** The ballroom, wherever it is by now: lamps, the key, and the light that stands in it once the glass is gone. */
 function ballroom(f: Frame) {
@@ -193,10 +222,11 @@ function shore(f: Frame) {
   f.lamp('boothLamp', f.at(booth, 0, 1.352), !f.has('booth/bolts') && (!f.has('booth/dark') || latest(f, 'booth/light', 'booth/dark')), 90);
   if (!f.is(...EARLY)) return;
   // Bare feet, wet, from the car park to the door on the hill. They lead there and not back.
-  for (let i = 0; i < PRINTS; i++) {
-    const k = Math.min(TRAIL.length - 2, Math.floor((i / PRINTS) * (TRAIL.length - 1))), u = (i / PRINTS) * (TRAIL.length - 1) - k;
-    f.put('wet' + i, 'wetPrint', f.at(mix(TRAIL[k], TRAIL[k + 1], u), i % 2 ? 0.14 : -0.14), { ground: true, yaw: face(TRAIL[k], TRAIL[k + 1]), size: 0.8 });
-  }
+  footprints(f, uphill, 'wet', 0.8);
+  // The waiter is hidden from the cars. Catch the wet prints on the near
+  // side of the bend and light the second set where it joins the first.
+  f.lamp('bankBend', [891, -36.98, -498], true, 380);
+  f.lamp('bankShoes', [884, -37.33, -509], true, 410);
   // In front of the tanks, one for each of them.
   // The hall comes down on them. Without a roof over them they would light it up from below.
   if (!f.has('glass/falls')) [-9.2, -7.8, -6.4, 5.8, 7.2, 8.6, 10].forEach((x, i) => f.lamp('lobby' + i, hall(x, 0.23, 1.1 + (i % 2) * 0.4), true, i % 2 ? 0 : 120));
@@ -328,8 +358,7 @@ function onShore(f: Frame) {
       f.put('shoe' + i, 'boot', f.at(SHOES, (i % 2) * 0.17 + (hurry && i % 2 ? 0.5 : 0), 0, pair * 0.62, 0.45), { ground: true, yaw: hurry ? 2.1 + i : 1.2 + 0.09 * Math.sin(i * 2.3), roll: hurry && i % 2 ? 1.5 : 0, size: 0.78 + 0.05 * (pair % 4) });
     }
     BOTTLES.forEach((b, i) => { f.put('swimCup' + i, 'tinMug', f.at(b, 0.4, 0, 0.3 - i * 0.7), { ground: true, roll: i ? 1.5 : 0 }); f.put('swimTowel' + i, 'groundBlanket', f.at(b, 0.8, 0, -0.5), { ground: true, yaw: i * 2, size: 0.65 }); });
-    // Out of the water and past their shoes, long steps, all the way to the cars.
-    for (let i = 0; i < 26; i++) f.put('fled' + i, 'wetPrint', f.at(mix([882.5, -37.4, -505], [908, -36.4, -489], i / 26), (i % 2 ? 0.2 : -0.2) + 0.3 * Math.sin(i), 0, 0.2 * Math.sin(i * 1.7)), { ground: true, yaw: face([882.5, 0, -505], [908, 0, -489]), size: 0.85 });
+    footprints(f, swimming, 'fled', 0.85);
   }
   if (close(f, WAITER)) {
     f.lamp('waiterLamp', f.at(CUP, -0.1, -0.3, 0.7), true, 110);
@@ -513,9 +542,16 @@ function taken(f: Frame) {
 function swimmer(f: Frame) {
   const at = f.at('swimmer');
   if (!f.is('house', 'reeds', ...LAST_ACTS) || !Number.isFinite(at[0])) return;
-  // The current has let go of the others already, and she is not there yet.
-  if (!f.is('house') && Math.hypot(at[0] - SEAT[0], at[2] - SEAT[2]) < 4) return;
-  if (f.is('house')) { if (!f.has('house/current')) f.actor('swimmer', 'student', f.at(at, 0, 0.35), f.recent('house/knock', 2) ? 'bang' : 'afloat', STAGE); return; }
+  const t = f.age('house/current'), waiting = Math.hypot(at[0] - SEAT[0], at[2] - SEAT[2]) < 4;
+  if (t >= 0 && (t < SWIM_TIME || waiting || f.is('house'))) {
+    const age = Math.min(t, SWIM_TIME), here = swept(age).at;
+    const heading = face(swept(Math.max(0, age - 0.18)).at, swept(age + 0.18).at);
+    const turn = Math.atan2(Math.sin(heading - STAGE), Math.cos(heading - STAGE));
+    f.actor('swimmer', 'student', here, t < 0.3 ? 'afloat' : 'swim', STAGE + turn * clamp(t / 0.8));
+    return;
+  }
+  if (f.is('house')) { f.actor('swimmer', 'student', f.at(at, 0, 0.35), f.recent('house/knock', 2) ? 'bang' : 'afloat', STAGE); return; }
+  if (waiting) return;
   const near = f.s.players.filter((p) => p.health > 0).sort((a, b) => Math.hypot(a.position[0] - at[0], a.position[2] - at[2]) - Math.hypot(b.position[0] - at[0], b.position[2] - at[2]))[0];
   const rests = !f.is('reeds') && Math.hypot(at[0] - 596, at[2] + 158) < 1;
   // In the water she swims, and up the side of a plank she goes on her hands and knees.

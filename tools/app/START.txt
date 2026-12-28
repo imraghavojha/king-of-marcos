@@ -1,0 +1,32 @@
+KING OF MARCOS
+
+Use a copy from someone you trust. These builds have no publisher certificate.
+If the game asks to use your local network or accept connections, press Allow on your home network.
+
+MAC WITH APPLE SILICON
+1. Double-click the zip. Drag King of Marcos.app to Applications and open it there.
+2. If macOS cannot verify the developer, choose Done. Open System Settings → Privacy & Security.
+3. Find King of Marcos under Security, click Open Anyway and confirm. You may need your Mac password or Touch ID. If the button is missing, try opening the app again first.
+4. For co-op, allow King of Marcos Helper when the firewall asks. If you missed the question, check System Settings → Network → Firewall → Options. Allow incoming connections for King of Marcos and King of Marcos Helper where listed. Also check Privacy & Security → Local Network.
+If macOS reports malware or a damaged app, stop and ask for a fresh copy.
+
+WINDOWS x64
+1. Right-click the zip, choose Extract All and open the extracted folder. Keep everything together.
+2. Double-click King of Marcos.exe. If the blue “Windows protected your PC” screen appears, first confirm who gave you the file. For a trusted copy, choose More info → Run anyway. If Windows does not offer that choice, ask your administrator.
+3. If Windows Security asks, allow King of Marcos on Private networks only. To correct a missed prompt, go to Control Panel → Windows Defender Firewall → Allow an app or feature → Change settings. Check Private for King of Marcos and choose OK.
+
+LINUX x64
+1. Extract the zip to a folder under Home. Open that folder, right-click the background and choose Open in Terminal.
+2. Type sh start.sh and press Enter. Start the game this way each time.
+3. On some systems the launcher asks to set up the Chromium sandbox helper. For a trusted copy, type y and press Enter. If sudo asks, enter your password and press Enter. Nothing appears as you type. Without administrator access, ask your administrator.
+4. If you host and your firewall blocks friends, allow the TCP port shown in the game and UDP port 43871 on your home network.
+
+PLAY WITH FRIENDS
+Everyone needs the same release for their own system. Connect to the same home network. Guest Wi-Fi may keep devices apart.
+Host — Choose Play with friends → Open my game. Pick a mission, character and difficulty, then choose Open my game again. For a saved group campaign, choose Continue instead.
+Friends — Choose Play with friends → Join. Select the game in the list or type its five-character code. If it is missing, paste the host’s invite or type the address, a space and the code, for example 192.168.1.8:43870 ABCDE.
+Each friend chooses a free character and clicks Ready. The host clicks Start game. Click Start when your mission loads.
+If you lose your connection, use Rejoin within two minutes. When the host quits everyone returns to the menu. To play again the host chooses Continue and shares the new code.
+For separate networks, the host can open the instructions for friends outside the network.
+
+Play alone works offline. Esc opens the pause menu. Settings controls sound, graphics and full screen.

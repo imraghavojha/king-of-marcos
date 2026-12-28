@@ -179,6 +179,7 @@ const RULES: [string, Spec][] = [
   rule('ui.', 0, 1, 1, 'ui', 10, 3, 0, 0),
   rule('pickup.', -9, 1.5, 1, 'ui', 7, 2, 0.05, 0.04),
   rule('siege.hides', -5, 9, 0.8, 'world', 6, 1, 0.1, 0), rule('siege.after', 0, 60, 0.4, 'world', 8, 1, 0.1, 0), rule('siege.rolls', -5, 12, 0.62, 'world', 9, 1, 0.2, 0), rule('siege.lands', 1, 30, 0.4, 'loud', 10, 1, 0.25, 0), rule('siege.heave', -7, 20, 0.5, 'world', 8, 1, 0.3, 0.03), rule('siege.drums', -10, 20, 0.5, 'world', 8, 1, 0.25, 0), rule('siege.cable', -3, 20, 0.5, 'world', 9, 1, 0.25, 0), rule('siege.', 0, 20, 0.5, 'world', 9, 2, 0.25, 0),
+  rule('line.sergeant.open-loose-close-up', 6, 39, 0.5, 'line', 10, 1, 0.12, 0), // projects across the shield wall
   rule('line.phone.', 6, 16, 0.5, 'line', 10, 2, 0, 0), // at the ear: no room answers
   rule('line.ceiling.', 2, 40, 0.4, 'line', 10, 1, 0.3, 0), rule('line.sleeper.', 0, 8, 0.7, 'line', 9, 1, 0.3, 0), rule('line.usher.', 5, 24, 0.55, 'line', 9, 1, 0.12, 0), rule('line.flagman.', 7, 34, 0.5, 'line', 10, 1, 0.12, 0),
   rule('line.', 6, 16, 0.5, 'line', 10, 2, 0.12, 0),

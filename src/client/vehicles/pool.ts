@@ -1,6 +1,6 @@
 import { HALF } from '../core/near.ts';
 import * as THREE from 'three/webgpu';
-import { Layer } from '../render/api.ts';
+import { Layer, render } from '../render/api.ts';
 import { slice, type Library, type Model } from './library.ts';
 import { GOES, LIVE, materials, shadeMaterial, STILL, type Look } from './material.ts';
 
@@ -13,13 +13,16 @@ export const REACH: Record<'lean' | 'low' | 'medium' | 'high', Reach> = {
 };
 
 interface Draw { mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; slots: THREE.InstancedBufferAttribute; count: number }
-interface Batch { model: Model; open: Draw[]; clear: Draw[]; shadow: Draw; members: number[]; /** Those of them that are anywhere near, and for how many pictures, for which lens and from where that holds. */ near: number[]; stale: number; lens: number; at: THREE.Vector3 }
+interface Batch { model: Model; open: Draw[]; clear: Draw[]; shadow: Draw; fixed?: Draw; members: number[]; /** Those of them that are anywhere near, and for how many pictures, for which lens and from where that holds. */ near: number[]; stale: number; lens: number; at: THREE.Vector3 }
 
 /** Many vehicles that share one table of rows. Draws each model once per distance level. */
 export class Pool {
   readonly group = new THREE.Group();
   readonly data: Float32Array; readonly texture: THREE.DataTexture;
   readonly width: number;
+  readonly buffer?: THREE.StorageBufferAttribute;
+  /** Rows left on the GPU unchanged, including all part matrices and their previous poses. */
+  readonly resting = new Set<number>();
   /** Model per row, or null when the row is free. */
   readonly models: (Model | null)[];
   /** Centre and radius of each vehicle, for culling. */
@@ -28,20 +31,21 @@ export class Pool {
   /** Rows that make room for the lens, and how far each has gone, 0 to 1. One that drives takes its shadow with it; the shadows of parked ones are drawn once and kept, so theirs stay. */
   readonly gone = new Map<number, number>();
   private readonly look: Look; private readonly batches = new Map<Model, Batch>(); private readonly free: number[] = [];
-  private readonly far: Float32Array;
+  private readonly far: Float32Array; private readonly coarse: Uint8Array;
   private readonly frustum = new THREE.Frustum(); private readonly matrix = new THREE.Matrix4(); private readonly sphere = new THREE.Sphere();
   private readonly under: { mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; slots: THREE.InstancedBufferAttribute; size: THREE.InstancedBufferAttribute };
   private readonly live: boolean; private readonly reach: Reach; private readonly library: Library;
 
   constructor(library: Library, capacity: number, live: boolean, tier: keyof typeof REACH) {
     this.library = library; this.live = live; this.reach = REACH[tier]; this.width = live ? LIVE.width : STILL.width;
-    this.data = new Float32Array(this.width * 4 * capacity); this.models = Array(capacity).fill(null); this.spheres = new Float32Array(capacity * 4); this.far = new Float32Array(capacity);
+    this.data = new Float32Array(this.width * 4 * capacity); this.models = Array(capacity).fill(null); this.spheres = new Float32Array(capacity * 4); this.far = new Float32Array(capacity); this.coarse = new Uint8Array(capacity);
     this.texture = new THREE.DataTexture(this.data, this.width, capacity, THREE.RGBAFormat, THREE.FloatType); this.texture.name = live ? 'Vehicles' : 'Parked cars'; this.texture.needsUpdate = true;
     for (let i = capacity - 1; i >= 0; i--) this.free.push(i);
-    this.look = materials(library, this.texture, live, tier === 'low' || tier === 'lean'); this.group.name = this.texture.name;
+    if (live && tier !== 'lean') this.buffer = new THREE.StorageBufferAttribute(this.data, 4);
+    this.look = materials(library, this.texture, live, tier === 'low' || tier === 'lean', this.buffer); this.group.name = this.texture.name;
     const geometry = new THREE.InstancedBufferGeometry(), quad = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), slots = new THREE.InstancedBufferAttribute(new Float32Array(200), 1), size = new THREE.InstancedBufferAttribute(new Float32Array(800), 4);
     geometry.index = quad.index; geometry.setAttribute('position', quad.attributes.position); geometry.setAttribute('normal', quad.attributes.normal); geometry.setAttribute('slot', slots); geometry.setAttribute('under', size); geometry.instanceCount = 0;
-    const mesh = new THREE.Mesh(geometry, shadeMaterial(this.texture, live)); mesh.frustumCulled = false; mesh.renderOrder = -3; mesh.name = 'Shade under cars'; this.group.add(mesh);
+    const mesh = new THREE.Mesh(geometry, shadeMaterial(this.texture, live, this.buffer)); mesh.frustumCulled = false; mesh.renderOrder = -3; mesh.name = 'Shade under cars'; this.group.add(mesh);
     this.under = { mesh, geometry, slots, size };
   }
 
@@ -59,9 +63,34 @@ export class Pool {
   release(row: number): void {
     const model = this.models[row]; if (!model) return;
     const batch = this.batches.get(model)!, { members } = batch; members.splice(members.indexOf(row), 1); batch.stale = 0;
-    this.models[row] = null; this.free.push(row);
+    this.setRest(row, false); this.coarse[row] = 0; this.models[row] = null; this.free.push(row);
   }
   clear(): void { this.models.forEach((m, i) => { if (m) this.release(i); }); }
+
+  /** Only shadow membership changes. The colour, glass, marks and contact shade passes
+   * still use a single instance list each, so that waking never doubles or drops a car. */
+  setRest(row: number, rest: boolean): void {
+    if (rest === this.resting.has(row)) return;
+    const batch = this.batches.get(this.models[row]!)!;
+    if (rest) this.resting.add(row); else this.resting.delete(row);
+    if (batch.fixed) batch.fixed.mesh.visible = batch.members.some(i => this.resting.has(i));
+    render.staticChanged(this.ball(row).getBoundingBox(new THREE.Box3()));
+  }
+
+  /** Keep pending ranges until Three consumes them. A car can go to sleep out of sight
+   * before the first draw of the batch, or wake again while another one moves. */
+  upload(): void {
+    const { buffer, models, resting } = this;
+    if (!buffer) { if (models.some((m, i) => m && !resting.has(i))) this.texture.needsUpdate = true; return; }
+    const size = 4 * this.width;
+    let dirty = false;
+    for (let i = 0; i < models.length; i++) {
+      if (!models[i] || resting.has(i)) continue;
+      dirty = true;
+      if (!buffer.updateRanges.some(r => r.start === i * size)) buffer.addUpdateRange(i * size, size);
+    }
+    if (dirty) buffer.needsUpdate = true;
+  }
 
   private prepare(model: Model): Batch {
     const draw = (range: [number, number], material: THREE.Material, order: number): Draw => {
@@ -78,18 +107,26 @@ export class Pool {
       batch.open[i] = draw(open, i >= this.reach.plain ? this.look.far : this.look.open, Math.min(0, i - 4)); // near cars first, they hide the rest
       if (clear[1]) batch.clear[i] = draw(clear, this.look.clear, 10);
     });
-    const { shadow } = batch;
-    shadow.mesh.castShadow = true; shadow.mesh.visible = true;
-    if (this.live) shadow.mesh.layers.set(Layer.shadowOnly);
-    // Each shadow map asks for the cars it can see. The main camera must not draw the stand-ins.
-    shadow.mesh.onBeforeRender = (_renderer, _scene, camera) => {
-      shadow.count = 0;
-      if ((camera as THREE.OrthographicCamera).isOrthographicCamera) {
-        this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
-        for (const row of batch.members) if (this.frustum.intersectsSphere(this.ball(row))) this.push(shadow, row);
-      }
-      this.finish(shadow);
+    // Each map asks for the cars in its own frustum. Moving and fixed casters use
+    // separate slots because both passes may run during the same picture.
+    const cast = (shadow: Draw, fixed: boolean) => {
+      shadow.mesh.castShadow = true;
+      shadow.mesh.visible = !this.live || !fixed;
+      shadow.mesh.layers.set(fixed ? Layer.fixed : Layer.shadowOnly);
+      shadow.mesh.onBeforeRender = (_renderer, _scene, camera) => {
+        shadow.count = 0;
+        if ((camera as THREE.OrthographicCamera).isOrthographicCamera) {
+          this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
+          for (const row of batch.members) {
+            if (this.live && this.resting.has(row) !== fixed) continue;
+            if (this.frustum.intersectsSphere(this.ball(row))) this.push(shadow, row);
+          }
+        }
+        this.finish(shadow);
+      };
     };
+    cast(batch.shadow, !this.live);
+    if (this.live && model.class === 'hero') cast(batch.fixed = draw(model.shadow, this.look.shadow, 0), true);
     return batch;
   }
   private ball(row: number): THREE.Sphere { const o = row * 4, s = this.spheres; this.sphere.center.set(s[o], s[o + 1], s[o + 2]); this.sphere.radius = s[o + 3]; return this.sphere; }
@@ -124,7 +161,15 @@ export class Pool {
         const far = this.far[row];
         if (far > levels[4]) break;
         if ( !this.frustum.intersectsSphere(this.ball(row))) continue;
-        let level = model.first; while (level < 4 && far > levels[level]) level++;
+        // Measure the 60 m boundary from the centre, with the same lens and size
+        // correction as the other levels. A hit alone must never swap the mesh.
+        if (this.live) {
+          const distance = far + s[row * 4 + 3] * 0.6 * lens / big;
+          if (distance < 59) this.coarse[row] = 0;
+          else if (distance > 60 && this.resting.has(row)) this.coarse[row] = 1;
+        }
+        let level = this.coarse[row] ? 4 : model.first;
+        while (level < 4 && far > levels[level]) level++;
         // Lens clearance is a material effect. The row and shadow never leave the draw lists for it.
         const gone = Math.min(HALF, this.gone.get(row) ?? 0);
         this.push(batch.open[level], row, gone);

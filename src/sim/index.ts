@@ -1,3 +1,5 @@
+import { packTick, tuck } from './pack.ts';
+import { salvage } from './salvage.ts';
 import { easeTick } from './ease.ts';
 import { remember } from './told.ts';
 import { holdTick } from './blocks.ts';
@@ -28,6 +30,7 @@ import { sought, torches } from './lost.ts';
 import { breath, underTick, unseen } from './under.ts';
 import { peopleTick, withdrawReserves } from './roles.ts';
 import { reserves } from './reserves.ts';
+import { trailTick } from './continuity.ts';
 import { direct, hunt, press } from './director.ts';
 import { comeBack, goAway, keepSafe, type Away } from './away.ts';
 import { disown, giveBack, risen } from './guns.ts';
@@ -161,6 +164,8 @@ export class Game implements Sim {
   land!: Land;
   events: SimEvent[] = [];
   private checkpoint?: Checkpoint;
+  /** Borrowed by the host for serialization only. Its identity changes at each safe point. */
+  savedCheckpoint() { return this.checkpoint; }
   private walls: Walls;
   private restored = false;
   /** It has made its first step. */
@@ -346,6 +351,11 @@ export class Game implements Sim {
   save() {
     return { mission: this.mission.id, state: structuredClone(this.s), departures: { ...this.departures } };
   }
+  /** A saved campaign starts a fresh game. A later wipe must retry this checkpoint too. */
+  resumeFrom(checkpoint: Checkpoint) {
+    this.restore(checkpoint);
+    this.checkpoint = this.save();
+  }
   restore(checkpoint = this.checkpoint) {
     if (!checkpoint) return;
     if (checkpoint.mission !== this.mission.id || checkpoint.state.hp.length !== this.world.hp.length)
@@ -516,6 +526,7 @@ export class Game implements Sim {
     const kept = places(this);
     beginPieces(this);
     stoodAt(this);
+    for (let i = 0; i < s.players.length; i++) packTick(this, i);
     for (let i = 0; i < s.players.length; i++) playerTick(this, i);
     if (this.world.under) underTick(this);
     heaveTick(this);
@@ -569,6 +580,7 @@ export class Game implements Sim {
         holdTick(this);
       }
       if (this.mission.acts) {
+        trailTick(this);
         press(this);
         hunt(this);
       }
@@ -581,6 +593,7 @@ export class Game implements Sim {
     else if (s.objective && !s.openingHold) this.runtime.advance();
     else if (s.openingHold) s.since = s.time;
     dreadTick(this);
+    salvage(this);
     easeTick(this);
     takeLanes(this);
     takeRanks(this);
@@ -607,6 +620,7 @@ export class Game implements Sim {
     for (const v of s.vehicles) v.driveSpeed = v.speed;
     parkedFootprints(this);
     risen(this);
+    for (let i = 0; i < s.players.length; i++) tuck(this, i);
     if (this.checkpoint && s.players.length) {
       let dead = true;
       for (let i = 0; i < s.players.length; i++)

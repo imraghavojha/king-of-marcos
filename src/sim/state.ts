@@ -76,6 +76,8 @@ export function army(capacity: number) {
     morale: f(),
     wind: u(),
     delay: u(),
+    /** The solo player must see him before an ordinary shot. A called shot has its own warning. */
+    aimAfter: new Uint32Array(capacity),
     stun: u(),
     burn: u(),
     group: u(),
@@ -160,6 +162,10 @@ export interface Projectile {
   pierced: number;
 }
 export interface Inventory {
+  /** Raw keys for the pack. The rest of the game only gets the controls left over. */
+  packKeys?: number;
+  stowed?: number;
+  packHealth?: number;
   frame: InputFrame;
   /** The steps of this tick, when it is not just the one in `frame`. */
   moves?: InputFrame[];
@@ -347,6 +353,8 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
       contactAt: 0,
       /** Since then nobody has fought anybody. Only kept while no waves come. */
       stillAt: 0,
+      /** Where each player stood in the last ten seconds, once a second. See continuity.ts. */
+      trail: {} as Record<number, Vec3[]>,
       announced: [] as import('./director.ts').Announced[],
       gifts: [] as Vec3[],
       nextGift: 0,

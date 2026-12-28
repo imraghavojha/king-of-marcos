@@ -298,7 +298,7 @@ export const props = [
   { id: 'candle', at: PANE, via: 'shot' as const, radius: 0.55, actions: [] },
   { id: 'bag', at: BAG, via: 'use' as const, radius: 2.2, actions: [] },
   { id: 'plug', at: PLUG, via: 'use' as const, radius: 2.4, actions: [] },
-  { id: 'nails', at: [-161.4, -25.4, 724.6] as Vec3, via: 'use' as const, radius: 2.4, work: 5, actions: [] },
+  { id: 'nails', at: [-161.4, -24.75, 724.6] as Vec3, via: 'use' as const, radius: 2.4, work: 5, actions: [] },
   { id: 'light', at: VIGIL, via: 'use' as const, radius: 3.2, work: 9, actions: [] },
 ];
 /** All ten, every tick, in every act. */

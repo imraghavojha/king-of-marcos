@@ -2,7 +2,9 @@ import { manned } from '../shared/solid.ts';
 import { bumpParked } from './parked-combat.ts';
 import { bump } from './cars.ts';
 import { Button as B, type InputFrame, type PlayerState, type Vec3, type VehicleId } from '../shared/types.ts';
-import { freePosition } from '../shared/movement.ts';
+import { CARS } from '../shared/car-specs.ts';
+import { gait, REEL } from '../shared/gait.ts';
+import { freePosition, strike } from '../shared/movement.ts';
 import { handling, integrateVehicle, rainOf, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 export { handling } from '../shared/vehicle.ts';
 import { unit, dist, type Car } from './state.ts';
@@ -30,7 +32,7 @@ const WET = field('wet'), CARGO = field('cargo');
  */
 export const hands = new WeakMap<Car, { frame?: InputFrame; wet?: number; cargo?: number }>();
 
-export function addVehicle(g: Game, kind: VehicleId, at: Vec3, yaw = 0, tag?: string) {
+export function addVehicle(g: Game, kind: VehicleId, at: Vec3, yaw = 0, tag?: string, dismounting?: number) {
   g.s.vehicles.push({
     id: g.s.vehicles.length,
     kind,
@@ -45,16 +47,18 @@ export function addVehicle(g: Game, kind: VehicleId, at: Vec3, yaw = 0, tag?: st
     health: handling[kind].hp,
     occupants: [],
   });
-  clearFootprint(g, g.s.vehicles[g.s.vehicles.length - 1]);
+  clearFootprint(g, g.s.vehicles[g.s.vehicles.length - 1], dismounting);
 }
 
 // Spawn and dismount can make a previously open footprint solid beneath
 // an idle soldier. A stationary actor has no blocked movement to trigger recovery.
-function clearFootprint(g: Game, v: Game['s']['vehicles'][number]) {
+function clearFootprint(g: Game, v: Game['s']['vehicles'][number], dismounting?: number) {
   if (v.kind === 'glassBoat' || v.occupants.length) return;
   const a = g.s.army,
     b = a.view;
   for (let i = 0; i < b.count; i++) {
+    // A rider coming off this very horse already has a swept path to the ground.
+    if (v.kind === 'horse' && i === dismounting) continue;
     if (
       !a.hp[i] ||
       a.deck[i] ||
@@ -88,11 +92,12 @@ function outOfReach(g: Game, p: PlayerState, v: Car) {
     end = Math.max(-h.length, Math.min(h.length, (x - vx) * s + (z - vz) * c));
   return g.world.covered(x, y, z, vx + side * c + end * s, vy, vz - side * s + end * c);
 }
-export function enter(g: Game, p: PlayerState, apply = true) {
+export function enter(g: Game, p: PlayerState, apply = true, only?: Car) {
   if (p.vehicle !== null || !p.health) return false;
   let best = Infinity,
     selected = -1;
   for (const v of g.s.vehicles) {
+    if (only && v !== only) continue;
     const h = handling[v.kind],
       d = dist(p.position, v.position);
     if (
@@ -171,7 +176,7 @@ function beside(g: Game, p: PlayerState, v: Car, seat: number): Vec3 | null {
   for (const side of [own, -own]) { const to = at(side, 0); if (!W.blocked(...to, 0.31, 1.75)) return to; }
   return null;
 }
-export function exit(g: Game, p: PlayerState) {
+export function exit(g: Game, p: PlayerState, voluntary = false) {
   if (p.vehicle === null) return;
   const v = g.s.vehicles[p.vehicle],
     h = handling[v.kind];
@@ -191,10 +196,21 @@ export function exit(g: Game, p: PlayerState) {
     p.velocity = [0, 0, 0];
     return;
   }
-  p.position = beside(g, p, v, Math.max(0, index)) ?? p.position;
+  const ground = beside(g, p, v, Math.max(0, index));
+  p.position = ground ?? p.position;
   p.vehicle = null;
   p.stance = 'stand';
   p.velocity = [0, 0, 0];
+  // Getting out at speed takes a few steps along the road. Let the ordinary
+  // mover brake or steer each one, with the same walls and footing as a run.
+  // A forced ejection supplies its own impulse.
+  if (voluntary && ground && gait.on && CARS[v.kind]) {
+    const [x, , z] = v.velocity, speed = Math.hypot(x, z);
+    if (speed > 1) {
+      const keep = Math.min(1, 10 / speed);
+      strike(p, x * keep, z * keep, 0, Math.min(REEL.steps, Math.ceil(speed * 2)));
+    }
+  }
   // It does not run over whoever has just got out of it.
   g.s.counters[`car/left/${p.id}`] = g.s.time;
 }

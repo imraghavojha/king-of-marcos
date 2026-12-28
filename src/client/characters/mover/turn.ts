@@ -1,3 +1,6 @@
+import { tread } from './treads.ts';
+import type { World } from '../../../sim/world.ts';
+import type { Vec3 } from '../../../shared/types.ts';
 import type { Pose, Rig } from '../players/skeleton.ts';
 import { clamp, qaxis, qmul, rotate, smooth, wrap } from '../players/maths.ts';
 
@@ -40,7 +43,12 @@ export class Turn {
     this.angles[this.swing] = this.start+wrap(this.end-this.start)*smooth(0,1,this.phase);
   }
 
-  solve(rig: Rig, pose: Pose, yaw: number, down: boolean[]) {
+  solve(rig: Rig, pose: Pose, yaw: number, down: boolean[], world: World | null, at: Vec3) {
+    const C = Math.cos(yaw), S = Math.sin(yaw);
+    const height = (x: number, z: number) => {
+      const y = world ? tread(world,at[0]+C*x+S*z,at[2]+C*z-S*x,at[1]+.38) : undefined;
+      return y !== undefined && Number.isFinite(y) && y >= at[1]-.26 ? y-at[1] : 0;
+    };
     const {q} = pose;
     for (let i=0;i<2;i++) {
       const j = 20+i*4;
@@ -51,7 +59,9 @@ export class Turn {
       qmul(this.q,0,this.q,0,q,4*(j+2));
       const k = 3*(j+3), v = this.v;
       rotate(v,0,this.q,0,rig.offset[k],rig.offset[k+1],rig.offset[k+2]);
-      rig.reach(pose,j,j+1,j+2,'leg',i?'R':'L',c*x+s*z-v[0], Math.max(.075,.012-v[1])+lift,c*z-s*x-v[2],s*-1,0,-c);
+      const tx=c*x+s*z, tz=c*z-s*x, ax=tx-v[0], az=tz-v[2];
+      const floor = Math.max(height(ax,az)+.075,height(tx,tz)+.012-v[1]);
+      rig.reach(pose,j,j+1,j+2,'leg',i?'R':'L',ax,floor+lift,az,-s,0,-c);
       rig.place(pose,j+2,this.q,0); rig.joint(pose,j+2); rig.joint(pose,j+3);
       down[i] = lift < .005;
     }

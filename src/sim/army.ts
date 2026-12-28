@@ -253,6 +253,7 @@ export function spawn(g: Game, spec: Spawn) {
     a.hp[i] = a.max[i] = engine ? engineHealth[engine] : hp[u];
     a.morale[i] = u === U.levy ? 38 : u === U.knight ? 90 : 62;
     a.delay[i] = v.look[i] % 12;
+    a.aimAfter[i] = 0;
     if (s.director.recovering && s.players.length === 1 && (u === U.firePot || u === U.longbowman)) a.delay[i] += 150;
     if (spec.boss) a.boss[i] = BOSSES.indexOf(spec.boss) + 1;
     if (spec.role) changeRole(g, i, spec.role);
@@ -785,7 +786,8 @@ export function armyTick(g: Game) {
     if (a.climb[i]) {
       const ticks = a.climb[i]--;
       b.anim[i] = A.climb;
-      b.phase[i] = 1 - ticks / 18;
+      // Long ladders repeat the pull on the rungs before the usual mantle.
+      b.phase[i] = ticks > 18 ? (18 - ticks % 18) % 18 / 18 : 1 - ticks / 18;
       if (ticks > 7) b.y[i] += (a.aimY[i] - y) / (ticks - 7);
       else {
         const nx = x + (a.aimX[i] - x) / ticks,
@@ -836,10 +838,6 @@ export function armyTick(g: Game) {
     const prep = (a.hurl[i] || a.second[i]) && a.wind[i] ? a.windup[i] : Math.round(warned(g, e ? (e <= 2 ? 54 : 32) : wind[u]) * (e ? 1 : easeTell(g, p)));
     if (watching) a.wind[i] = 0;
     if (a.wind[i]) {
-      if (u === U.cavalry && a.band[i]) rideOn(g, i);
-      else if (!e) {
-        if (ranged || !strikeOnTheRun(g, i, p)) carryOn(g, i, q, u === U.cavalry ? 2 : 1.05, u === U.cavalry ? fit(speed[u]) : 0, p.velocity);
-      }
       // Behind a player's back he cries out first, and only then draws back his arm.
       const crying = !ranged && a.wind[i] > prep;
       if (a.wind[i] === prep && a.windup[i] > prep) b.anim[i] = u === U.spearman ? A.thrust : A.attackHigh;
@@ -855,7 +853,11 @@ export function armyTick(g: Game) {
         a.delay[i] = 20 + (b.look[i] % 14);
         continue;
       }
-      if (a.second[i]) follow(g, i, s.players[target]);
+      const locked = s.players[target];
+      if (u === U.cavalry && a.band[i]) rideOn(g, i);
+      else if (!e && (ranged || !strikeOnTheRun(g, i, locked)))
+        carryOn(g, i, locked.position, u === U.cavalry ? 2 : 1.05, u === U.cavalry ? fit(speed[u]) : 0, locked.velocity);
+      if (a.second[i]) follow(g, i, locked);
       if (u === U.cavalry && !lands(g, i, s.players[target], prep)) continue;
       if (!--a.wind[i]) {
         a.second[i] = 0;
@@ -941,7 +943,7 @@ export function armyTick(g: Game) {
       // Out on the other side first, and round again.
       !(gait.on && u === U.cavalry && a.orders[i] === 2) &&
       !(u === U.duelist && s.duel && s.duel.soldier !== i + 1) &&
-      !a.delay[i] &&
+      !a.delay[i] && s.time >= a.aimAfter[i] &&
       // Down from a breastwork first, then the shot.
       a.vy[i] >= STARTS &&
       d <= (u === U.cavalry ? draws(g, i, p, r, prep) : r) &&
@@ -1093,6 +1095,8 @@ export function armyTick(g: Game) {
       pace = 4.8;
     } else if (
       !blocked &&
+      // Bows with a plan do not loose over a house. They come on until they see him.
+      !(u === U.longbowman && a.band[i] && a.glance[i] & 1) &&
       (d < (support ? 8 : ranged ? r * 0.71 : r * 0.79) || (!ranged && d < 2.3 && attacks[k] >= 3))
     )
       pace = 0;

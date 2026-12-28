@@ -1,4 +1,5 @@
 import './style.css';
+import { continuation } from '../core/solo-save.ts';
 import { exploreId, PLACES, readExplore } from '../../../content/missions/explore.ts';
 import { CAMPAIGN } from '../../../content/missions/index.ts';
 import { TITLES } from '../../../content/missions/titles.ts';
@@ -6,6 +7,7 @@ import { CHARACTERS } from '../../shared/constants.ts';
 import { DIFFICULTIES, isOpen, keep, save } from '../core/save.ts';
 import { pickTier, saveSettings, settings, type Settings } from '../core/settings.ts';
 import { parseInvite } from '../core/transport.ts';
+import { friends, invitation } from './friends.ts';
 import { el, pick } from './dom.ts';
 
 const go = (query: Record<string, string>) => { location.search = new URLSearchParams(query).toString(); };
@@ -42,10 +44,20 @@ export function settingsPanel(back: () => void, running = false): HTMLElement {
     box.onchange = () => saveSettings({ [key]: box.checked });
     return el('label', '', text, box);
   };
+  // Only the app has a window of its own. F11, or the green button of a Mac, does the same, so it asks how things are.
+  const app = (globalThis as { desktop?: { fullscreen?(on?: boolean): Promise<boolean> } }).desktop;
+  const whole = () => {
+    if (!app?.fullscreen) return null;
+    const box = el('input');
+    box.type = 'checkbox'; box.checked = true;
+    void app.fullscreen().then((on) => { box.checked = on; }, () => {});
+    box.onchange = () => { void app.fullscreen!(box.checked); };
+    return el('label', '', 'Full screen', box);
+  };
   const tier = el('div', 'row'), tiers = ['low', 'medium', 'high'] as const;
   const draw = () => redraw(tier, tiers.map((t) => pick(cap(t), () => { saveSettings({ tier: t }); draw(); }, pickTier() === t)));
   draw();
-  return el('div', 'menu', running ? null : el('div', 'field', 'Graphics', tier), slide('Volume', 'volume', 0, 1, 0.01), slide('Music', 'music', 0, 1, 0.01), slide('Effects', 'effects', 0, 1, 0.01), slide('Voices', 'voices', 0, 1, 0.01), tick('Quiet nights', 'night'), tick('Mono', 'mono'), slide('Mouse', 'sensitivity', 0.2, 3, 0.05),
+  return el('div', 'menu', running ? null : el('div', 'field', 'Graphics', tier), whole(), slide('Volume', 'volume', 0, 1, 0.01), slide('Music', 'music', 0, 1, 0.01), slide('Effects', 'effects', 0, 1, 0.01), slide('Voices', 'voices', 0, 1, 0.01), tick('Quiet nights', 'night'), tick('Mono', 'mono'), slide('Mouse', 'sensitivity', 0.2, 3, 0.05),
     slide('Mouse, aiming', 'aimSensitivity', 0.2, 1.5, 0.05), slide('Field of view', 'fov', 45, 75, 1), slide('Camera shake', 'shake', 0, 1, 0.05), tick('Motion blur', 'motionBlur'), tick('Invert look', 'invertY'), pick('Back', back));
 }
 
@@ -88,17 +100,38 @@ export function showMenu(ui: HTMLElement) {
   if (behind) ui.append(behind);
   const screen = el('div', 'screen shade');
   const show = (...nodes: (Node | null)[]) => { screen.replaceChildren(el('div', 'menu', ...nodes)); screen.querySelector<HTMLElement>('input[type=text], .pick')?.focus({ preventScroll: true }); };
-  const home = () => show(el('h1', 'name', 'KING OF', el('br'), 'MARCOS'), pick('Play', play), pick('Explore', explore), pick('Join', join), pick('Settings', () => { screen.replaceChildren(settingsPanel(home)); screen.querySelector<HTMLElement>('.pick')?.focus(); }), /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? pick('Lab', () => { location.search = '?lab'; }) : null);
-  const play = () => {
-    let chosen = CAMPAIGN.findLast(isOpen) ?? CAMPAIGN[0];
+  const desktop = (globalThis as { desktop?: { quit(): void } }).desktop;
+  const preferences = () => {
+    screen.replaceChildren(settingsPanel(home));
+    screen.querySelector<HTMLElement>('.pick')?.focus();
+  };
+  const home = () => {
+    const title = el('h1', 'name', 'KING OF', el('br'), 'MARCOS');
+    if (desktop) {
+      show(title, pick('Play alone', play), pick('Play with friends', () => friends(screen, home)),
+        pick('Settings', preferences), pick('Quit', () => desktop.quit()));
+      return;
+    }
+    show(title, pick('Play', play), pick('Explore', explore), pick('Join', join), pick('Settings', preferences),
+      /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? pick('Lab', () => { location.search = '?lab'; }) : null);
+  };
+  const play = async () => {
+    const slot = desktop ? await continuation().catch(() => undefined) : undefined;
+    let chosen = slot?.mission ?? CAMPAIGN.findLast(isOpen) ?? CAMPAIGN[0];
+    const resume = slot ? pick('Continue', () => {
+      keep({ character: slot.character, difficulty: slot.difficulty });
+      go({ mission: slot.mission, resume: '1' });
+    }) : null;
     const list = el('div', 'days');
     const draw = () => redraw(list, CAMPAIGN.filter(isOpen).map((id) => {
-      const row = pick('', () => { chosen = id; draw(); }, id === chosen);
+      const row = pick('', () => { chosen = id; if (resume) resume.hidden = chosen !== slot?.mission; draw(); }, id === chosen);
       row.append(el('span', '', TITLES[id].date), el('span', '', TITLES[id].place));
       return row;
     }));
     draw();
-    show(list, who(), howHard(), pick('Alone', () => go({ mission: chosen })), pick('With friends', () => go({ host: chosen })), pick('Back', home));
+    show(list, resume, who(), howHard(), pick(desktop ? 'Start mission' : 'Alone', () => go({ mission: chosen })),
+      desktop ? pick('Explore', explore) : pick('With friends', () => go({ host: chosen })), pick('Back', home));
+    list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
   };
   /** Any part of town, any hour, any weather, and no goal. */
   const HOURS = [['Dawn', 7], ['Noon', 12.5], ['Evening', 17.4], ['Night', 21.5]] as const, SKIES = [['Clear', 'clear'], ['Mist', 'mist'], ['Fog', 'fog'], ['Rain', 'rain'], ['Storm', 'storm'], ['Snow', 'lightSnow']] as const;
@@ -111,7 +144,7 @@ export function showMenu(ui: HTMLElement) {
       redraw(skies, SKIES.map(([name, weather]) => pick(name, () => { at.weather = weather; draw(); }, weather === at.weather)));
     };
     draw();
-    show(list, hours, skies, who(), pick('Alone', () => go({ mission: exploreId(at) })), pick('With friends', () => go({ host: exploreId(at) })), pick('Back', home));
+    show(list, hours, skies, who(), pick('Alone', () => go({ mission: exploreId(at) })), desktop ? null : pick('With friends', () => go({ host: exploreId(at) })), pick('Back', desktop ? play : home));
   };
   const join = () => {
     const input = el('input'), bad = el('p', 'bad');
@@ -144,7 +177,13 @@ export function titleCard(ui: HTMLElement, mission: string) {
   return {
     progress(part: number) { bar.style.width = `${part * 100}%`; },
     /** `again`: the same address may work in a moment, and with no connection it opens the game that is already here. */
-    fail(message: string, again = false) { bar.remove(); const back = again ? pick('Try again', () => { location.reload(); }) : pick('Back', () => { location.search = ''; }), said = el('b', '', message); said.role = 'alert'; text.replaceChildren(said, back); back.focus(); },
+    fail(message: string, again = false, hints: string[] = []) {
+      bar.remove();
+      const retry = again ? pick('Try again', () => { location.reload(); }) : null, back = pick('Back', () => { location.search = ''; }), said = el('b', '', message);
+      said.role = 'alert';
+      text.replaceChildren(said, ...hints.map((hint) => el('div', 'hint', hint)), ...(retry ? [retry] : []), back);
+      (retry ?? back).focus();
+    },
     async open(wait: boolean) {
       bar.style.width = '100%';
       if (wait) { bar.style.opacity = '0'; await new Promise<void>((r) => { const start = pick('Start', r); text.append(start); start.focus(); }); }
@@ -154,20 +193,30 @@ export function titleCard(ui: HTMLElement, mission: string) {
   };
 }
 
-export function pauseScreen(ui: HTMLElement, options: { resume(): void; code(): string | null }) {
+export function pauseScreen(ui: HTMLElement, options: { resume(): void; code(): string | null; leave(): void }) {
   const screen = el('div', 'screen shade');
   screen.hidden = true;
   const draw = () => {
     const code = options.code();
-    const link = code ? `${location.origin}/?join=${code}` : '';
-    const copy: HTMLButtonElement | null = code ? pick(code, () => { if (!navigator.clipboard) { copy!.textContent = link; return; } void navigator.clipboard.writeText(link).then(() => { copy!.textContent = 'Link copied'; setTimeout(() => { copy!.textContent = code; }, 1500); }, () => {}); }) : null;
-    screen.replaceChildren(el('div', 'menu', pick('Resume', options.resume), copy, pick('Settings', () => { screen.replaceChildren(settingsPanel(draw, true)); screen.querySelector<HTMLElement>('input')?.focus(); }), pick('Leave', () => { location.search = ''; })));
+    const copy = code ? invitation(code) : null;
+    screen.replaceChildren(el('div', 'menu', pick('Resume', options.resume), copy, pick('Settings', () => { screen.replaceChildren(settingsPanel(draw, true)); screen.querySelector<HTMLElement>('input')?.focus(); }), pick('Leave', options.leave)));
   };
   ui.append(screen);
   return { show(on: boolean) { if (on) draw(); screen.hidden = !on; if (on) screen.querySelector<HTMLElement>('.pick')?.focus(); }, get open() { return !screen.hidden; } };
 }
 
-export function endScreen(ui: HTMLElement, next: string | undefined, proceed: (() => void) | null) {
+export function endScreen(ui: HTMLElement, next: string | undefined, proceed: () => void, leave: () => void) {
   const title = next ? TITLES[next] : undefined;
-  ui.append(el('div', 'screen shade', el('div', 'menu', next && proceed ? pick(`${title!.date}, ${title!.place}`, proceed) : null, pick('Leave', () => { location.search = ''; }))));
+  const onward = title ? pick(`${title.date}, ${title.place}`, proceed) : null;
+  const waiting = el('div', '', 'Waiting for the host to start the next mission…');
+  const menu = next ? el('div', 'menu', pick('Leave', leave))
+    : el('div', 'menu', el('h1', 'name', 'KING OF', el('br'), 'MARCOS'), el('p', '', 'Campaign complete'), pick('Return to main menu', leave));
+  ui.append(el('div', 'screen shade', menu));
+  return (leads: boolean) => {
+    if (!onward) return;
+    const current = leads ? onward : waiting;
+    if (menu.firstChild === current) return;
+    (leads ? waiting : onward).remove();
+    menu.prepend(current);
+  };
 }

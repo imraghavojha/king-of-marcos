@@ -146,3 +146,45 @@ test('the table counts by class and names the cause that was seen', () => {
   const cases = watch('levy', () => ({ at: [1, 0, -10] })), g: Played = { mission: '01-quiet-hours', seed: 1, crew: 1, ticks: 1800, finished: true, acts: [], cases: [...cases, { ...cases[0], kind: 'lost', key: 's9' }], ways: { men: '', horses: '', cars: '' }, stage: 'yes', seconds: 1 } as Played;
   const text = table([g]); assert.match(text, /\*\*01-quiet-hours\*\* \| \*\*all\*\* \| \*\*1\*\* \| 1 \| 0 \| 0 \| 1 \|/); assert.match(text, /soldiers in a wall/); assert.ok(cause(cases[0]).length > 5);
 });
+
+test('Last Mile follows the same woman between the street and her seat, including a real jump', () => {
+  const id = '11-last-mile', s = new Session({ mission: id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, { mission: { ...mission(), id } });
+  let tick = 0;
+  const look = new Contact(s.game, f => {
+    if (tick <= 9 || tick === 18) f.actor('person:ybarra', 'shawl', [0, 0, -6], 'wave', 0);
+    if (tick >= 12) f.actor('ybarra', 'shawl', [tick < 15 ? 0.5 : 3.5, 0.5, -6], 'sit', 0);
+  }, {}, new Tracer(s.game));
+  for (tick = 1; tick <= 18; tick++) {
+    const { snapshot, events } = s.step([still]);
+    look.after(tick, snapshot, events, [[0, 0]]);
+    if (tick === 12) assert.match(look.raw(tick, 'aperson:ybarra'), /ybarra \(sit\).*moved 0.71/);
+    if (tick === 18) {
+      assert.match(look.raw(tick, 'aperson:ybarra'), /ybarra \(wave\)/);
+      assert.match(look.raw(tick, 'aybarra'), /ybarra \(sit\)/);
+    }
+  }
+  look.end(18);
+  // The second jump is longer, so the finder groups both and reports its peak at 18.
+  const jumps = look.cases.filter(c => c.kind === 'jump');
+  assert.deepEqual(jumps.map(c => [c.key, c.from, c.first, c.worst, c.n, c.severe]), [['aperson:ybarra', 15, 15, 18, 2, true]]);
+});
+
+test('a driver belongs in his own pickup, the same position in somebody else’s cab is a collision', () => {
+  function inCab(other: boolean, slot: number, x = -0.46, leaving = false) {
+    return only(watch('levy', () => ({ at: [x, 0.2, -6.4] }), 40, {
+      more(t, { game: g }) {
+        if (t === 1) g.runtime.act({ vehicle: 'pickup', at: [0, 0, -6], yaw: 0, tag: 'rival' });
+        const car = g.runtime.vehicle('rival')!, { army, counters } = g.s, id = army.view.id[0];
+        const mine = car.id + 1 + Number(other);
+        army.deck[0] = counters['on/' + id] = mine;
+        counters['on/' + id + '/s'] = slot;
+        if (leaving) counters['on/' + id + '/off'] = 1;
+      },
+    }), 'bodies');
+  }
+  assert.equal(inCab(false, 0).length, 0);
+  assert.ok(inCab(false, 0, 0.46).some(c => c.what.includes('pickup') && c.severe));
+  assert.ok(inCab(false, 0, -0.46, true).some(c => c.what.includes('pickup') && c.severe));
+  assert.ok(inCab(true, 0).some(c => c.what.includes('pickup') && c.severe));
+  assert.ok(inCab(false, 2).some(c => c.what.includes('pickup') && c.severe));
+});

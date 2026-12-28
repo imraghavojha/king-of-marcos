@@ -1,7 +1,7 @@
 import type { Vec3 } from '../../shared/types.ts';
 import { body, CHANGE, flat, TELL, wrap, type Blow, type Body, type C, type Def } from './basis.ts';
 import { more } from './way.ts';
-import { charge, clear, frights, mounts, pass, rearing, rears, riding, thrown, type Fright, type Pass } from './ride.ts';
+import { charge, clear, frights, mounts, offSaddle, pass, rearing, rears, riding, thrown, type Fright, type Pass } from './ride.ts';
 import { beside, company, door, leave, loose, mouths, refuge, riders, stands, type Pen } from './works.ts';
 import { fit, stretch } from '../../shared/stride.ts';
 import { gait } from '../../shared/gait.ts';
@@ -224,13 +224,19 @@ function house(b: Body, l: Country) {
   if (!on) {
     if (riding(b) || (!inside && b.since('inAt') > 90)) return field(b, l);
     const at = b.at, last = way.length - 1, back = flat(at, way[last]) < flat(at, way[0]), first = way[back ? last : 0];
+    // Allow a long ride round the building, but not a whole ride spent under a missing floor.
+    const left = Math.hypot(flat(at, first), at[1] - first[1]);
+    if (!b.has('comes') || left < b.get('doorLeft', Infinity) - 0.5) {
+      b.set('doorLeft', left);
+      b.mark('doorProgress');
+    }
     if (!b.has('comes')) b.mark('comes'), b.say('comes');
     if (b.go(first, 8.5, 2)) {
       b.del('comes');
       b.set('leg/n', back ? last - 1 : 1);
       b.set('leg/by', back ? -1 : 1);
       b.say('inside');
-    } else if (b.since('comes') > stretch(1500)) {
+    } else if (b.since('doorProgress') > 300 || b.since('comes') > stretch(1500)) {
       // There is no way to the door today. Then he waits outside, and the dogs go.
       b.del('comes');
       b.mark('outAt');
@@ -279,6 +285,7 @@ function foot(b: Body, l: Country) {
   const taken = !!horse?.occupants.length, gone = !horse || horse.health <= 0 || horse.held !== undefined;
   if (b.blow()) return;
   if (b.open) {
+    offSaddle(b, horse);
     b.act(b.since('thrownAt') < 40 ? 'knockdown' : 'getUp', Math.min(0.99, b.since('thrownAt') / 75));
     return;
   }
@@ -297,6 +304,15 @@ function foot(b: Body, l: Country) {
     } else {
       const h = horse!, d = flat(h.position, at);
       if (d < 1.8) {
+        // He crosses the last strides as well. Never snap across a gap or a wall.
+        if (d > 0.19) {
+          b.turn(h.position, 5);
+          if (!b.step(h.position, 4.5, true, h) && b.since('whistle') > stretch(300)) {
+            b.set('calling', 0);
+            b.say('ignored');
+          }
+          return;
+        }
         // Up again, and with everything he has lost so far.
         mounts(b, h);
         b.del('pen');

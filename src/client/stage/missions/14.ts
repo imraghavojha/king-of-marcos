@@ -41,7 +41,9 @@ export const officeHours: Score = (f) => {
     const blink = f.t % 1.6 < 0.8;
     f.light('craneTop', [MAST[0], JIB + 7.4, MAST[2]], blink ? 5200 : 0, 14, 0xff3a26, far); f.light('craneTip', f.at(top, -74, 0.6, 0, a), blink ? 0 : 4200, 12, 0xff3a26, far);
     if (f.is('site')) {
-      f.light('loadWork', [hook[0], hook[1] - 1.1, hook[2]], 2600, 9, 0xffe2b0, 200);
+      // Hang the work light under the near spreader so it catches the
+      // gangway and the mouth of the load, away from the covered lift shaft.
+      f.light('loadWork', loadAt(t, [seat(-1.6, 0)[0], 3.38, seat(0, 0)[2]]), 3200, 8, 0xffe2b0, 200);
       f.light('loadBlink', [hook[0], hook[1] + 0.4, hook[2]], blink ? 3000 : 600, 8, 0xffa32e, 260);
     }
     // Dust in the hole it has made, and the porch light through it.
@@ -75,7 +77,7 @@ export const officeHours: Score = (f) => {
   const trail = f.is('site') && !f.has('crane/out') ? 'stair' : f.is('store') && smoke ? 'store' : f.is('gun') && !f.has('gun/fired') ? 'gun' : f.is('learned') ? 'home' : null;
   const last = Math.min(...f.s.players.filter((p) => p.health > 0).map((p) => p.position[1])), ahead = (floor: number) => clamp((floor + 1.2 - last) / 0.5);
   const street = f.s.players.some((p) => p.health > 0 && outdoors(p.position));
-  if (trail) for (const [i, at] of TRAILS[trail].entries()) { f.put('way' + trail + i, 'torchPole', f.at(at, 0, 0.55)); f.light('wayLight' + trail + i, f.at(at, 0, 1.9), ((trail === 'gun' ? 3100 : 1700) + i * (trail === 'gun' ? 700 : trail === 'store' ? 300 : 420) + 160 * Math.sin(w * 8 + i * 2)) * (trail === 'stair' ? 0.1 + 0.9 * ahead(-1.4) : trail === 'gun' && i < 2 && !street ? 0 : 1), 9, 0xff9a48, 160); }
+  if (trail) for (const [i, at] of TRAILS[trail].entries()) { f.put('way' + trail + i, 'torchPole', f.at(at, 0, 0.55)); f.light('wayLight' + trail + i, f.at(at, 0, 1.9), ((trail === 'gun' ? 3100 : 1700) + i * (trail === 'gun' ? 700 : trail === 'store' ? 300 : 420) + 160 * Math.sin(w * 8 + i * 2)) * (trail === 'stair' ? 0.1 + 0.9 * ahead(at[1]) : trail === 'gun' && i < 2 && !street ? 0 : 1), 9, 0xff9a48, 160); }
   if (trail === 'store') f.lamp('wayLow', LOW, true, 2600);
   // Work lamps up the open stair of Sima Hall, two for every storey: over the foot of a flight, and over the landing where one turns. Each hangs
   // above a place where one stands, or people walk to the spot below it.
@@ -150,8 +152,9 @@ export const officeHours: Score = (f) => {
     f.lamp('tableLamp', porch(1.7, 0.94, 2.35), true, 300);
     if (f.is('complete')) {
       f.put('pinsOut', 'pinRow', porch(1.15, 0.942, 2.62), { yaw: porchYaw });
-      // Nobody of the story is left in the snapshot once it is over, so she is drawn here.
-      f.actor('friend', 'student', porch(1.25, 0.05, 1.75), 'work', porchYaw, { ground: true });
+      // Keep her place and identity across the final step. Only a closing
+      // snapshot without people needs a stand-in beside the table.
+      if (!f.s.people?.some(p => p.id === 'classmate')) f.actor('person:classmate', 'student', porch(1.25, 0.05, 1.75), 'work', porchYaw, { ground: true });
     }
   }
 };

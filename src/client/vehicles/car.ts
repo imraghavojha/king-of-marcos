@@ -60,33 +60,80 @@ export class Car {
   }
   dispose(): void { this.pool.release(this.row); }
 
+  /** Visual rest is separate from held. A driver can always claim an empty truck. */
+  private quiet = 0;
+  private sleeping = false;
+  private still?: { health: number; held?: number; wheel: number; steer: number; locked?: boolean; rotation: Quat };
+  wake(): void {
+    this.quiet = 0;
+    if (this.sleeping) { this.sleeping = false; this.pool.setRest(this.row, false); }
+  }
+
+  /** Called before interpolation. Keep the same row, including the final pair of
+   * matching poses. Never retain a snapshot reference (prediction can mutate it). */
+  rest(dt: number, to: VehicleState & { route?: readonly Vec3[] }, rain: number, onPiece = false): boolean {
+    const { position: p, rotation: q, velocity: u } = to, a = this.position, was = this.still;
+    if (this.fresh || this.model.class !== 'hero' || this.kind === 'glassBoat' || this.kind === 'dirtBike' ||
+        to.occupants.length || to.chassis || onPiece || to.held || to.runaway || to.hand || to.slide ||
+        to.route?.length || to.driveSpeed || u[0] || u[1] || u[2] || this.engine || this.crash || this.laden ||
+        this.cabAge < 1 || (this.wrecked && this.burnt < 1) || (rain && this.dust > 0.12) ||
+        p[0] !== a.x || p[1] !== a.y || p[2] !== a.z) {
+      this.wake(); return false;
+    }
+    // Compare two source rotations. Interpolation normalizes quantized quaternions,
+    // so equality with the rendered quaternion would keep some empty cars awake.
+    if (!was || was.health !== to.health || was.held !== to.held || was.wheel !== to.wheelSpin ||
+        was.steer !== to.steer || was.locked !== to.throttleLocked ||
+        q[0] !== was.rotation[0] || q[1] !== was.rotation[1] || q[2] !== was.rotation[2] || q[3] !== was.rotation[3]) {
+      this.wake();
+      this.still = { health: to.health, held: to.held, wheel: to.wheelSpin, steer: to.steer, locked: to.throttleLocked, rotation: [...q] };
+      return false;
+    }
+    if (this.sleeping) return true;
+    this.quiet += dt;
+    if (this.quiet < 0.5 || this.winding.some(t => t > 0) || this.wound.some(t => t > 0) || this.held.some(t => t > 0)) return false;
+    const { data, width } = this.pool;
+    for (let i = 0; i < this.parts.length; i++) {
+      const o = (this.row * width + LIVE.parts + i * LIVE.stride) * 4;
+      for (let k = o; k < o + 12; k++) if (data[k] !== data[k + 12]) return false;
+    }
+    this.pool.setRest(this.row, true); this.sleeping = true;
+    return true;
+  }
+
   part(name: string): number { return this.model.part.get(name) ?? -1; }
   /** Metres by which something heavy presses the back down at the moment: a man who has jumped on. The springs do the rest. */
-  laden = 0;
+  private _laden = 0;
+  get laden(): number { return this._laden; }
+  set laden(value: number) { if (value !== this._laden) { this.wake(); this._laden = value; } }
   /** One impact, even when the same snapshot is drawn twice. The suspension
    * takes the impulse. The load that remains is still set by the stage. */
   cabAge = Infinity;
   landOnCab(age: number) {
-    if (age >= 0 && age < 0.1 && this.cabAge > 0.4) this.heave.speed -= 0.61;
+    if (age >= 0 && age < 0.1 && this.cabAge > 0.4) { this.wake(); this.heave.speed -= 0.61; }
     this.cabAge = age >= 0 ? age : Infinity;
   }
   /** So badly hurt it looks at least, whatever its health says: steps of hurt.ts. For a car a story has been hard on. */
-  worn = 0;
+  private _worn = 0;
+  get worn(): number { return this._worn; }
+  set worn(value: number) { if (value !== this._worn) { this.wake(); this._worn = value; } }
   /** Its lamps burn although it is day: a cellar, a car park. */
-  lamps = false;
+  private _lamps = false;
+  get lamps(): boolean { return this._lamps; }
+  set lamps(value: boolean) { if (value !== this._lamps) { this.wake(); this._lamps = value; } }
   /** Parts that hang by one corner: where that is, and how far they have turned about it to the side. */
   private readonly bent = new Map<number, { at: THREE.Vector3; roll: number }>();
   /** A tailgate on one hinge: open by `angle`, and down on one side by `roll` about the point `at`, in the car's own metres. */
-  dangle(name: string, angle: number, roll: number, at: readonly number[]): void { const p = this.part(name); if (p < 0) return; this.wanted[p] = angle; const b = this.bent.get(p); if (b) b.roll = roll; else this.bent.set(p, { at: new THREE.Vector3(at[0], at[1], at[2]), roll }); }
+  dangle(name: string, angle: number, roll: number, at: readonly number[]): void { this.wake(); const p = this.part(name); if (p < 0) return; this.wanted[p] = angle; const b = this.bent.get(p); if (b) b.roll = roll; else this.bent.set(p, { at: new THREE.Vector3(at[0], at[1], at[2]), roll }); }
   open(name: string, wide: boolean): void { this.hang(name, wide ? 1.12 : 0); }
   /** Leaves a part standing at an angle: a bonnet on its catch, a bumper on its last bracket. */
-  hang(name: string, angle: number): void { const p = this.part(name); if (p >= 0) this.wanted[p] = angle; }
+  hang(name: string, angle: number): void { const p = this.part(name); if (p >= 0 && this.wanted[p] !== angle) { this.wake(); this.wanted[p] = angle; } }
   has(name: string): boolean { const p = this.part(name); return p >= 0 && this.state[p * 4] < GONE; }
   /** As it left the yard. */
-  mend(): void { this.state.fill(0); this.wanted.fill(0); this.bent.clear(); this.flat.fill(0); this.nextDent = 0; const o = (this.row * this.pool.width + 8) * 4; this.pool.data.fill(0, o, o + LIVE.dents * 4); }
+  mend(): void { this.wake(); this.state.fill(0); this.wanted.fill(0); this.bent.clear(); this.flat.fill(0); this.nextDent = 0; const o = (this.row * this.pool.width + 8) * 4; this.pool.data.fill(0, o, o + LIVE.dents * 4); }
   carries(player: number): boolean { return this.riders?.includes(player) ?? false; }
   /** Someone in this seat shoots or aims, so their window goes down for a while. */
-  lower(player: number): void {
+  lower(player: number): void { this.wake();
     const seat = this.riders ? this.riders.indexOf(player) : -1, door = seat > 0 ? this.spec.seats[seat]?.door : null; if (!door) return;
     const p = this.model.parent.findIndex((leader, i) => leader === this.part(door) && this.model.parts[i].kind === 'glass'); if (p >= 0) this.winding[p] = 5;
   }
@@ -96,16 +143,18 @@ export class Car {
     if (riders && (riders.length !== now.length || riders.some((id, i) => id !== now[i]))) spec.seats.forEach((seat, i) => { if (seat.door && riders[i] !== now[i]) for (const name of seat.door === 'doorF' ? ['doorFA', 'doorFB'] : seat.door === 'doorR' ? ['doorRA', 'doorRB'] : [seat.door]) { const p = this.part(name); if (p >= 0) this.held[p] = 1.15; } });
     this.riders = now.slice(); for (let i = 0; i < this.held.length; i++) if (this.held[i] > 0) this.held[i] -= dt;
   }
-  crack(p: number, amount: number, at: THREE.Vector3): void {
+  /** Somebody goes in or out by the door of a seat that is not his. */
+  opens(name: string, seconds = 1.15): void { this.wake(); const p = this.part(name); if (p >= 0) this.held[p] = Math.max(this.held[p], seconds); }
+  crack(p: number, amount: number, at: THREE.Vector3): void { this.wake();
     if (p < 0 || this.state[p * 4] >= GONE) return;
     const total = this.state[p * 4] + amount;
     if (this.state[p * 4] <= 0) this.state.set([at.x, at.y, at.z], p * 4 + 1);
     // Windscreens are laminated and stay in the frame. The rest is tempered and falls out in crumbs.
     this.state[p * 4] = total >= 1 && this.model.parts[p].name !== 'glassWS' ? GONE : Math.min(total, 0.98);
   }
-  lose(p: number): void { if (p < 0) return; this.state[p * 4] = GONE; this.model.parent.forEach((leader, i) => { if (leader === p) this.state[i * 4] = GONE; }); }
+  lose(p: number): void { this.wake(); if (p < 0) return; this.state[p * 4] = GONE; this.model.parent.forEach((leader, i) => { if (leader === p) this.state[i * 4] = GONE; }); }
   /** Pushes a panel in around a point given in the vehicle's own frame. */
-  dent(at: THREE.Vector3, radius: number): void {
+  dent(at: THREE.Vector3, radius: number): void { this.wake();
     const d = this.pool.data, o = (this.row * this.pool.width + 8) * 4;
     for (let i = 0; i < LIVE.dents; i++) {
       const k = o + i * 4;
@@ -114,12 +163,12 @@ export class Car {
     const k = o + (this.nextDent++ % LIVE.dents) * 4; d[k] = at.x; d[k + 1] = at.y; d[k + 2] = at.z; d[k + 3] = Math.min(radius, 0.8);
   }
   /** A blow: how fast it changed its way, m/s, in the car's own frame. The body goes on for a moment, swings back on its springs, and is quiet. */
-  jolt(across: number, along: number): void {
+  jolt(across: number, along: number): void { this.wake();
     if (this.tyres || this.kind === 'glassBoat') return;
     this.jarred = Math.max(this.jarred, Math.min(1, Math.hypot(across, along) / 6));
     const [, , lean, dip] = RIDE[this.kind]!; this.lateral.speed += clamp(across, -9, 9) * lean * (this.kind === 'bus' ? 7 : 12); this.dive.speed += clamp(along, -9, 9) * dip * 24;
   }
-  puncture(i: number): void { if (!this.tyres) this.flat[i] = 1; }
+  puncture(i: number): void { this.wake(); if (!this.tyres) this.flat[i] = 1; }
   toLocal(point: THREE.Vector3): THREE.Vector3 { return point.applyMatrix4(m.copy(this.body).invert()); }
   partMatrix(p: number): THREE.Matrix4 { return this.parts[p]; }
 

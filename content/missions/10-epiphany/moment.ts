@@ -369,6 +369,9 @@ function stay(c: C) {
     }
   });
 }
+// A runner has his feet on the steel. Speed from a slide or a fall
+// cannot carry him on through a second collapse.
+const running = (p: P) => !p.stunt && !p.floored && p.stance === 'stand' && p.velocity[2] > 1.7;
 function roofs(c: C, t: number) {
   const { counters } = c, g = host(c), all = g.s.players, now = (key: string, when: number) => t >= when && mark(c, 'mo/' + key);
   if (counters['mo/in'] !== undefined) return inside(c);
@@ -380,8 +383,16 @@ function roofs(c: C, t: number) {
   const clock = t - HITS;
   SINKS.forEach((when, n) => { if (clock >= when + 0.2 && mark(c, 'mo/jolt' + n)) jolted(c, n); });
   if (counters['mo/dive'] === undefined) {
-    const lead = Math.max(...all.map((p) => (across(p) ? LONG : along(c, p))));
-    if (all.every(inDrum) || (clock >= SINKS[2] + 1 && lead >= LONG - 9) || clock >= LATE) dive(c);
+    // There is about a second between losing the last support and the
+    // kick of the far end. Account for the ground they cover in that time.
+    const lead = Math.max(...all.map(p => {
+      const u = along(c, p);
+      return u < 0 ? (across(p) ? LONG : u) : u + Math.max(0, p.velocity[2]);
+    }));
+    // The last bend is uphill. Keep the tip in place for a runner crossing
+    // under his own power rather than sliding him up a length of steel.
+    const crossing = clock < LATE + 6 && all.some(p => running(p) && along(c, p) > 0);
+    if (all.every(inDrum) || (clock >= SINKS[2] + 1 && lead >= LONG - 9) || (clock >= LATE && !crossing)) dive(c);
   }
   letGo(c, clock);
   const dived = since(c, 'mo/dive');
@@ -451,6 +462,11 @@ function letGo(c: C, clock: number) {
     // He stands there and looks at the view. It goes on without asking him, and he with it, forwards.
     if (dived < 0 && here.length && late > WAITS - 2.6 && mark(c, 'mo/push' + k)) for (const p of here) if (!p.stunt) c.act({ sweep: 'on' + k, near: [...p.position], radius: 0.6 });
     if (here.length && late < (dived >= 0 ? 6 : WAITS)) return;
+    // A hanging player's feet are outside the beam. The edge in his
+    // hands, rather than the empty space below him, tells us where he is.
+    const gripping = on.some(p => p.stunt && (p.stunt.kind === 'hang' || p.stunt.kind === 'pull') &&
+      steel(c).def.edges?.[p.stunt.on]?.on === name(k));
+    if (late < WAITS + 4 && (gripping || (dived < 0 && here.some(running)))) return;
     tear(c, k);
   }
 }

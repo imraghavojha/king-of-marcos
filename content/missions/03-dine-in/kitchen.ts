@@ -209,6 +209,13 @@ export function grief(c: C) {
 }
 /** He has been served, or has seen enough. Or somebody sits down first, has a gun up, or has her out already. */
 export const servedAll = (c: C) => c.counters.rude !== undefined || ruined(c) || c.melee() || c.noise > 45 || (c.elapsed > 1 && alive(c).some((p) => p.aiming)) || (c.counters['kitchen/sat'] ?? 0) > 240 || since(c, 'kitchen/enough') > 2.5 || since(c, 'his/told') > 2.6;
+// Match the same tray order as where(). A carrier needs the table,
+// so name it when someone is already carrying a bowl.
+export function kitchenHint(c: C) {
+  const id = BOWLS.find(k => bowl(c, k) === CARRIED);
+  if (id) return [{ window: lines.toWindow, cold: lines.toCold, wall: lines.toWall, his: lines.toHim }[id]];
+  return BOWLS.some(k => bowl(c, k) === ON_COUNTER) ? [lines.idleKitchen] : [];
+}
 /** The next pair of hands that is needed. */
 export function where(c: C): Vec3 {
   const id = BOWLS.find((k) => bowl(c, k) === CARRIED) ?? BOWLS.find((k) => k === 'cold' && served(c, k) && !told(c, k)) ?? BOWLS.find((k) => bowl(c, k) === ON_COUNTER);

@@ -1,3 +1,4 @@
+import { packedAssets } from './packed-assets.ts';
 import { existsSync, readdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import type { CityIndex } from '../src/shared/city.ts';
@@ -19,7 +20,9 @@ export function listMissions(): Set<string> {
   return new Set(readdirSync(MISSIONS, { withFileTypes: true }).filter((d) => d.isDirectory() && existsSync(new URL(`${d.name}/index.ts`, MISSIONS))).map((d) => d.name));
 }
 
+const packed = process.env.GAME_PACKS ? packedAssets(process.env.GAME_PACKS) : null;
 async function built(path: string): Promise<ArrayBuffer | null> {
+  if (packed) return packed(path);
   const data = await readFile(new URL(path, BUILT)).catch((e) => { if (e.code === 'ENOENT') return null; throw e; });
   return data && (data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer);
 }
@@ -45,6 +48,8 @@ export async function loadGame(config: SessionConfig): Promise<Game> {
 /** What a room needs from a game. */
 export function hosted(game: Game): HostedSim {
   return {
+    savedCheckpoint: () => game.savedCheckpoint(),
+    loadCheckpoint: point => game.resumeFrom(point),
     input: (id, frame, moves) => game.input(id, frame, moves),
     join: (member) => game.join(member),
     leave: (id) => game.leave(id),

@@ -231,7 +231,8 @@ function mates(g: Game) {
       if (d > TOUCH || Math.abs(p.position[1] - q.position[1]) > 1) continue;
       // Side by side in the water, in a dive or on their way through the air they come apart as well, and nothing more: four who got out of
       // the way of the same thing in the same moment ran on inside each other.
-      if (d < ROOM && loose(p) && loose(q) && !p.swimming === !q.swimming) makeRoom(g, p, q, dx, dz, d);
+      // Online both machines have already separated the pair during the predicted step.
+      if (!g.lag && d < ROOM && loose(p) && loose(q) && !p.swimming === !q.swimming) makeRoom(g, p, q, dx, dz, d);
       if (busy(p) || busy(q)) continue;
       const l = Math.max(0.05, d), rx = p.velocity[0] - q.velocity[0], rz = p.velocity[2] - q.velocity[2], r = Math.hypot(rx, rz), nx = d > 0.05 ? dx / l : rx / (r || 1), nz = d > 0.05 ? dz / l : rz / (r || 1), on = rx * nx + rz * nz;
       // Side by side or at a walk they make room for each other.

@@ -21,7 +21,7 @@ function loud({ g }: Band) {
     last = g.s.time - LATE;
   g.s.players.forEach((p, k) => {
     const { fireTick } = g.s.kit[k];
-    if (p.health > 0 && fireTick > last) [best, last] = [k, fireTick];
+    if (p.health > 0 && fireTick >= 0 && fireTick > last) [best, last] = [k, fireTick];
   });
   return best;
 }
@@ -37,7 +37,7 @@ registerPlan({
       k = loud(c);
     if (k >= 0 && s.time >= n.heard) {
       const p = s.players[k];
-      [n.heard, n.x, n.z] = [s.time, p.position[0], p.position[2]];
+      [n.heard, n.x, n.z] = [s.kit[k].fireTick, p.position[0], p.position[2]];
       if (n.who !== p.id) c.enter('turn');
       n.who = p.id;
     }
@@ -50,6 +50,7 @@ registerPlan({
   },
   // A second and a half they look there, and at nobody else.
   notices(c, n: Nest, at) {
+    n.who = -1;
     [n.heard, n.x, n.z] = [c.g.s.time + 45, at[0], at[2]];
     c.enter('turn');
   },
@@ -60,7 +61,7 @@ registerPlan({
   },
   // Only at whoever they are looking at, and only while he makes himself heard.
   aims: (_, n: Nest) => n.who,
-  strikes: (c, i, n: Nest) => n.who >= 0 && c.g.s.army.target[i] === n.who && c.g.s.time >= n.heard && c.g.s.time - n.heard < LATE,
+  strikes: (c, i, n: Nest) => n.who >= 0 && c.g.s.players[c.g.crowd.near[i]]?.id === n.who && c.g.s.time >= n.heard && c.g.s.time - n.heard < LATE,
   // Somebody else beside them, and it is over.
   broken: (c) => {
     const v = c.g.s.army.view;

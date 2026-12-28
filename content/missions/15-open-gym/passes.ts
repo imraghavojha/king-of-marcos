@@ -3,12 +3,13 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { hurt } from '../../../src/sim/combat.ts';
 import { knock } from '../../../src/sim/pressure.ts';
 import { pose } from '../../../src/sim/roles.ts';
-import { anim } from '../../../src/sim/state.ts';
+import { strength } from '../../../src/sim/army.ts';
+import { anim, unit } from '../../../src/sim/state.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { engage } from '../10-epiphany/cast.ts';
 import { areas, FORMS } from './places.ts';
-import { round } from './reins.ts';
+import { round, neighbours, occupied } from './reins.ts';
 import { over, standing } from './works.ts';
 import { shout } from './words.ts';
 
@@ -48,37 +49,65 @@ function rides(c: C, i: number, to: Vec3, pace: number, straight = false): boole
   if (army.stun[i]) return false;
   const want = Math.atan2(-dx, -dz), off = Math.atan2(Math.sin(want - v.yaw[i]), Math.cos(want - v.yaw[i])), bend = straight ? 0.2 : pace / 30 / 4.6;
   const near = d < 2.2;
-  v.yaw[i] += Math.max(-bend, Math.min(bend, off));
+  const facing = v.yaw[i] + Math.max(-bend, Math.min(bend, off));
   // Whoever is nearly there and faces the wrong way walks the rest.
   const speed = near ? Math.min(pace, 2 + d) : Math.abs(off) > 1.4 && d < 9 ? pace * 0.6 : pace, step = Math.min(speed / 30, near ? d : Infinity);
   // Round whatever stands there. Where there is no way round it he pulls up.
-  const goes = near ? want : v.yaw[i], free = round(g, v.x[i], v.y[i], v.z[i], goes, Math.min(2.4, Math.max(0.3, near ? d : 2.4)));
-  if (free === null) { v.yaw[i] += Math.max(-bend, Math.min(bend, 0.1)); v.anim[i] = anim.mounted; return near; }
-  if (free !== goes && !near) v.yaw[i] += Math.max(-0.12, Math.min(0.12, free - goes));
-  const x = v.x[i] - Math.sin(free) * step, z = v.z[i] - Math.cos(free) * step;
-  [v.x[i], v.y[i], v.z[i]] = [x, g.world.groundHeight(x, z, v.y[i] + 0.7), z];
+  const others = neighbours(g, i), goes = near ? want : facing, free = round(g, v.x[i], v.y[i], v.z[i], goes, Math.min(2.4, Math.max(0.3, d)), others);
+  // The gap ahead is only a guide. Test the body in the turn she can actually make
+  // this tick, including the croup swinging out, before moving either end of her.
+  const steer = free === null ? v.yaw[i] + 0.1 : near ? facing : free;
+  const yaw = v.yaw[i] + Math.max(-0.2, Math.min(0.2, steer - v.yaw[i]));
+  const along = near ? goes : yaw, x = v.x[i] - Math.sin(along) * step, z = v.z[i] - Math.cos(along) * step;
+  const y = g.world.groundHeight(x, z, v.y[i] + 0.7);
+  if (free === null || Math.abs(y - g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.7)) > 0.6 || occupied(g, others, x, y, z, yaw)) {
+    stands(c, i, yaw);
+    return near;
+  }
+  [v.x[i], v.y[i], v.z[i], v.yaw[i]] = [x, y, z, yaw];
   v.anim[i] = speed > 5 ? anim.mountedCharge : anim.mounted;
   v.phase[i] = (v.phase[i] + (speed / 30) * 0.19) % 1;
   return d < 0.5;
 }
 function stands(c: C, i: number, yaw: number) {
-  const v = host(c).s.army.view, off = Math.atan2(Math.sin(yaw - v.yaw[i]), Math.cos(yaw - v.yaw[i]));
-  v.yaw[i] += Math.max(-0.05, Math.min(0.05, off));
+  const g = host(c), v = g.s.army.view, off = Math.atan2(Math.sin(yaw - v.yaw[i]), Math.cos(yaw - v.yaw[i]));
+  const next = v.yaw[i] + Math.max(-0.05, Math.min(0.05, off));
+  if (!occupied(g, neighbours(g, i), v.x[i], v.y[i], v.z[i], next)) v.yaw[i] = next;
   v.anim[i] = anim.mounted;
 }
 /** He comes to timber with somebody behind it, and the horse does not. */
-function refuses(c: C, i: number) {
-  const g = host(c), v = g.s.army.view, at: Vec3 = [v.x[i], v.y[i], v.z[i]], yaw = v.yaw[i], n = (c.counters['pass/thrown'] = (c.counters['pass/thrown'] ?? 0) + 1);
-  c.act({ signal: 'pass/refuses' });
-  g.runtime.retire(v.id[i], true);
-  // Over her head he goes. She stands there and does not know what to do, and can be ridden.
-  if (n <= 3) c.act({ vehicle: 'horse', at: [at[0] + Math.sin(yaw) * 0.8, at[1], at[2] + Math.cos(yaw) * 0.8], yaw: yaw + 0.7, tag: 'line/horse/' + n });
-  c.act({ spawn: { unit: 'knight', at: [at[0] - Math.sin(yaw) * 1.5, at[1], at[2] - Math.cos(yaw) * 1.5], yaw, count: 1, fixed: true, group: THROWN, contingent: 'orsola' } });
-  const { army } = g.s, k = army.view.count - 1;
-  army.stun[k] = 70;
-  army.vy[k] = 2;
-  army.vx[k] = -Math.sin(yaw) * 3;
-  army.vz[k] = -Math.cos(yaw) * 3;
+function refuses(c: C, i: number): boolean {
+  const g = host(c), { army: a } = g.s, v = a.view, x = v.x[i], y = v.y[i], z = v.z[i], yaw = v.yaw[i];
+  const others = neighbours(g, i);
+  // He comes down to one side as she shies the other way. Keep riding round
+  // the timber if there is no room for both. Never exchange him for a fresh man.
+  for (const sign of [1, -1]) {
+    const dx = Math.cos(yaw) * sign, dz = -Math.sin(yaw) * sign;
+    const X = x + dx * 0.6, Z = z + dz * 0.6, Y = g.world.groundHeight(X, Z, y + 0.6);
+    const at: Vec3 = [x - dx * 0.25, y, z - dz * 0.25];
+    if (Math.abs(Y - y) > 0.3 || g.world.blocked(X, Y, Z, 0.3, 1.8) || occupied(g, others, ...at, yaw)) continue;
+    if (others.some(b => Math.hypot(b.x - X, b.z - Z) < 1.6) || c.players.some(p => flat(p.position, [X,Y,Z]) < 0.8)) continue;
+    const n = c.counters['pass/thrown'] = (c.counters['pass/thrown'] ?? 0) + 1;
+    c.act({ signal: 'pass/refuses' });
+    pose(g, i, 'join');
+    a.herd[i] = a.steady[i] = 0;
+    a.group[i] = a.groups.includes(THROWN) ? a.groups.indexOf(THROWN) : a.groups.push(THROWN) - 1;
+    v.unit[i] = unit.knight;
+    v.flags[i] &= ~8;
+    a.max[i] = strength[unit.knight];
+    a.hp[i] = Math.min(a.hp[i], a.max[i]);
+    [v.x[i], v.y[i], v.z[i]] = [X, Y, Z];
+    v.anim[i] = anim.knockdown;
+    a.stun[i] = 70;
+    a.vy[i] = 2;
+    a.vx[i] = dx * 2 - Math.sin(yaw) * 2;
+    a.vz[i] = dz * 2 - Math.cos(yaw) * 2;
+    const tag = 'line/horse/' + n;
+    c.counters[tag + '/rider'] = v.id[i];
+    c.act({ vehicle: 'horse', at, yaw, tag });
+    return true;
+  }
+  return false;
 }
 /** One tick of one of them straight ahead, whatever is there. */
 function gallops(c: C, i: number, dx: number, dz: number, pace: number, pass: number) {
@@ -86,15 +115,12 @@ function gallops(c: C, i: number, dx: number, dz: number, pace: number, pass: nu
   if (army.stun[i]) return;
   // Three metres in front of her head. Nobody rides into a wall on purpose either.
   for (const far of [1.8, 3]) if (w.blocked(v.x[i] + dx * far, v.y[i] + 0.4, v.z[i] + dz * far, 0.45, 1.1)) {
-    if (standing(c).some((p) => { const x = p.position[0] - v.x[i], z = p.position[2] - v.z[i], ahead = x * dx + z * dz; return ahead > 0 && ahead < 12 && Math.abs(x * dz - z * dx) < 4; }) && (n[`pass/thrown${pass}`] ?? 0) < MOST) { n[`pass/thrown${pass}`] = (n[`pass/thrown${pass}`] ?? 0) + 1; refuses(c, i); return; }
-    // With nobody behind it she simply goes round.
-    const side = w.blocked(v.x[i] + dx * far - dz * 2, v.y[i] + 0.4, v.z[i] + dz * far + dx * 2, 0.45, 1.1) ? 1 : -1;
-    v.x[i] += dz * side * 0.2;
-    v.z[i] -= dx * side * 0.2;
+    if (standing(c).some((p) => { const x = p.position[0] - v.x[i], z = p.position[2] - v.z[i], ahead = x * dx + z * dz; return ahead > 0 && ahead < 12 && Math.abs(x * dz - z * dx) < 4; }) && (n[`pass/thrown${pass}`] ?? 0) < MOST && refuses(c, i)) { n[`pass/thrown${pass}`] = (n[`pass/thrown${pass}`] ?? 0) + 1; return; }
+    // With nobody behind it, steer round it in rides() in the same stride.
     break;
   }
   rides(c, i, [v.x[i] + dx * 20, v.y[i], v.z[i] + dz * 20], pace, true);
-  if (pace < 5) return;
+  if (pace < 5 || v.anim[i] !== anim.mountedCharge) return;
   for (const p of c.players) {
     if (p.health <= 0 || Math.abs(p.position[1] - v.y[i]) > 1.5) continue;
     const x = p.position[0] - v.x[i], z = p.position[2] - v.z[i], ahead = x * dx + z * dz, side = x * dz - z * dx;
@@ -170,6 +196,7 @@ export function passes(c: C) {
     aims(c, 'pass/a', FORMS);
     c.act({ signal: 'line/charge' });
     shout(c, 'horn');
+    return;
   }
   if (n['pass/turn'] === undefined) {
     bears(c, 'pass/a', list, 34);
@@ -182,6 +209,7 @@ export function passes(c: C) {
     // On from where they are now, once to the left and once to the right of it.
     const me = middle(c), back = Math.atan2(-n['pass/ax'], -n['pass/az']);
     for (const [key, a] of [['pass/b', back + Math.PI - SPLIT], ['pass/c', back + Math.PI + SPLIT]] as const) [n[key + '0'], n[key + '1']] = [me[0] - Math.sin(a) * OUT, me[2] - Math.cos(a) * OUT];
+    return;
   }
 
   // ---- The second: two halves
@@ -192,6 +220,7 @@ export function passes(c: C) {
     mark(c, 'pass/two');
     for (const key of ['pass/b', 'pass/c']) aims(c, key, start(key));
     c.act({ signal: 'pass/two' });
+    return;
   }
   const t = since(c, 'pass/two');
   for (const key of ['pass/b', 'pass/c']) bears(c, key, list.filter((i) => half(i) === key), 20);

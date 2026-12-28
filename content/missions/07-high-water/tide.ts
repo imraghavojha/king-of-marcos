@@ -177,9 +177,11 @@ function slide(c: C, at: Pose, on: PlayerState[]) {
   for (const p of on) {
     // Whoever has somebody by the wrist holds on to him as well.
     if (p.stance === 'downed' || (pulls && pull && flat(p.position, pull.position) < 2.1)) continue;
-    const [u] = toLocal(at, p.position), low = Math.sign(lean), push = Math.min(0.95, Math.abs(lean) * 8) * (p.stance === 'crouch' ? 0.35 : 1);
-    // Two of them, and it takes him over the edge. One alone does not.
-    if (u * low > (Math.abs(lean) > 0.1 ? 2.3 : 1.6)) continue;
+    const [u] = toLocal(at, p.position), low = Math.sign(lean), braced = p.stance === 'crouch';
+    // On hands and knees he can still slip a little. Leave a hand's breadth
+    // at the edge even when two men hang on the same side for ten seconds.
+    const push = Math.min(0.95, Math.abs(lean) * 8) * (braced ? 0.08 : 1);
+    if (u * low > (!braced && Math.abs(lean) > 0.1 ? HALF[0] + 0.4 : HALF[0] - 0.3)) continue;
     const [x, , z] = toWorld({ r: at.r, p: [0, 0, 0] }, [(low * push) / 30, 0, 0]);
     p.position[0] += x;
     p.position[2] += z;

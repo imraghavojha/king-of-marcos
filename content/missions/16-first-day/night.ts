@@ -4,8 +4,8 @@ import { heroId, setPanels } from '../../../src/shared/city-load.ts';
 import { launch, wound } from '../../../src/sim/combat.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, bays, DARK, FIRES, HILL_FROM, THEIRS, towerLong, towerWays } from './places.ts';
-import { calls, clings, lands, drop, fighting, hush, ladders, most, send, unseen } from './ladders.ts';
+import { areas, bays, BRIDGES, DARK, FIRES, HILL_FROM, THEIRS, towerLong, towerWays } from './places.ts';
+import { calls, clings, lands, drop, fighting, hush, ladders, most, pane, send, unseen } from './ladders.ts';
 import { lines } from './lines.ts';
 
 // The siege. It runs every tick and reads the world. All memory is in the saved counters, so any moment can be restarted.
@@ -134,6 +134,7 @@ function towers(c: C) {
       mark(c, name + '/burns');
       mark(c, name + '/down');
       if (a.hp[i] > 0) wound(g, i, a.hp[i], [4, -2, 0], 'crush');
+      c.act({ piece: 'wagon' + k, do: 'remove' });
       c.act({ signal: name + '/falls' });
       return;
     }
@@ -155,10 +156,13 @@ function towers(c: C) {
     v.yaw[i] = d <= 0 || Math.abs(swing) > 1.2 ? v.yaw[i] + swing : v.yaw[i] + Math.max(-0.008, Math.min(0.008, swing));
     if (d < total || burnt >= 0) return;
     if (mark(c, name + '/here')) {
+      c.act({ piece: 'wagon' + k, do: 'start' });
       c.act({ signal: name + '/bridge' });
       if (!hush(c) && mark(c, 'said/bridge')) c.act(lines.bridge);
     }
     const here = since(c, name + '/here');
+    // The leading boards reach the window before the first man does.
+    if (here >= 1.5 && mark(c, name + '/glass')) pane(c, BRIDGES[k].top, true);
     // Out of the tower, over the bridge, onto the wall. For as long as it does not burn.
     const count = Math.min(3, most(c) - fighting(c));
     if (c.id === 'wall' && here > 1.6 && c.tick >= (counters[name + '/next'] ?? 0) && count > 0) {

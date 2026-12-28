@@ -46,9 +46,16 @@ for (const [name, groups] of [['in the grass', CHAIN], ['at the chest', CHEST]] 
 test('in the fire: when one of them falls, those behind him do not jump', built, () => {
   // First while they run to the stair, then on the way behind the blind man, hand on shoulder.
   const fell = new Map<string, number>(), most: Record<string, number> = {};
-  let last: ReturnType<typeof where> | undefined;
+  let last: ReturnType<typeof where> | undefined, porters: ReturnType<typeof where> | undefined;
+  let spread = false;
   for (const { g, t } of play('fire', 200)) {
-    const n = g.s.counters, now = where(g, CHAIN);
+    const n = g.s.counters, now = where(g, CHAIN), pair = where(g, CHEST);
+    if (porters) assert.ok(moved(porters, pair) < 0.2, 'porter jumped at step ' + t);
+    porters = pair;
+    if (n['fire/spread'] !== undefined) {
+      assert.equal(pair.size, 2);
+      spread = true;
+    }
     for (const [key, at] of fell) if (t > at && t <= at + 45) most[key] = Math.max(most[key] ?? 0, moved(last!, now));
     for (const [key, wait] of [['fire/line', 50], ['fire/smoke', 60]] as const) if (!fell.has(key) && n[key] !== undefined && g.s.time - n[key] > wait) {
       fell.set(key, t);
@@ -57,6 +64,7 @@ test('in the fire: when one of them falls, those behind him do not jump', built,
     last = now;
     if (fell.has('fire/smoke') && t > fell.get('fire/smoke')! + 60) break;
   }
+  assert.ok(spread, 'both porters made it under the ledge');
   assert.deepEqual([...fell.keys()], ['fire/line', 'fire/smoke']);
   for (const [key, far] of Object.entries(most)) assert.ok(far < 0.5, `${key}: ${far.toFixed(2)} m in one step`);
 });

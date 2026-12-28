@@ -25,7 +25,6 @@ const lines = {
   led: say('raghav', 'Stay. Good line.'),
   asks: say('raghav', 'Good afternoon. This is the line for taxes.'),
   fees: say('raghav', 'All of them. And the late fees.'),
-  taxes: say('dhruv', 'I’ve never seen a line move that fast.'),
   fight: say('driver', 'Not next to my people!'),
   bored: say('dhruv', 'They’re leaving. Nobody told them what it was for.'),
 };
@@ -34,7 +33,9 @@ export const OTHERS = 'otherline';
 /** Where the stop sign stands when the day begins: beside the front of the bus. */
 export const STAND: Vec3 = [-585.2, 13.78, -46];
 /** Where they come from, whichever nobody is looking at: round the corner of the Student Center, or up the drive. */
-const FROM: [at: Vec3, step: [number, number]][] = [[[-536, 14, -42], [1.1, 0.9]], [[-626, 11.7, -86], [-0.9, -1.1]]];
+// The east file starts along the pavement, clear of the raised edge
+// between the plaza and the street. Even its seventh man is on this side.
+const FROM: [at: Vec3, step: [number, number]][] = [[[-544, 13.8, -37.5], [0.7, -1.2]], [[-626, 11.7, -86], [-0.9, -1.1]]];
 /** Two good places for a line that is in nobody's way: under Jackson, and before the Student Center. */
 export const ASIDE: Record<'jackson' | 'centre', Vec3> = { jackson: [-576, 13.8, -66], centre: [-571, 13.9, -15.5] };
 /** Our own line, from the bus to its end. */
@@ -151,11 +152,15 @@ function begin(c: C) {
   // Nobody else is sent while they stand there. They come instead of the next group, not on top of it.
   c.counters['other/director'] = s.director.enabled ? 1 : 0;
   c.act({ director: false });
-  for (let i = 0; i < n; i++) c.act(one(OTHERS, i ? (['levy', 'manAtArms', 'levy', 'spearman'] as const)[i % 4] : 'sergeant', [from[0] + step[0] * i, from[1], from[2] + step[1] * i]));
+  for (let i = 0; i < n; i++) {
+    const x = from[0] + step[0] * i, z = from[2] + step[1] * i;
+    const y = host(c).world.groundHeight(x, z, from[1] + 0.6);
+    c.act(one(OTHERS, i ? (['levy', 'manAtArms', 'levy', 'spearman'] as const)[i % 4] : 'sergeant', [x, y, z]));
+  }
   engage(c, OTHERS);
   c.act({ signal: 'other/comes' });
 }
-function end(c: C, result: number, line: Action) {
+function end(c: C, result: number, line?: Action) {
   if (!mark(c, 'other/over')) return;
   c.counters['other/how'] = result;
   if (bearer(c) >= 0) setDown(c);
@@ -163,7 +168,7 @@ function end(c: C, result: number, line: Action) {
   wake(c);
   if (c.id === 'queue' && c.counters['other/director']) c.act({ director: true });
   c.act({ signal: 'other/over' });
-  tell(c, 'end', line);
+  if (line) tell(c, 'end', line);
 }
 
 /** Every tick from people() in crowd.ts, in every act that has the queue. */
@@ -230,7 +235,7 @@ export function other(c: C) {
   const told = talks ? c.work('first') : 0;
   if (told > 0.08) { if (mark(c, 'other/asks')) c.act({ signal: 'other/asks' }); mark(c, 'other/touch'); tell(c, 'asks', lines.asks); }
   if (told > 0.6) tell(c, 'fees', lines.fees);
-  if (pressed(c, 'first')) { c.act({ signal: 'other/taxes' }); end(c, TAXES, lines.taxes); return; }
+  if (pressed(c, 'first')) { c.act({ signal: 'other/taxes' }); end(c, TAXES); return; }
 
   // ---- How it ends
   const last = list.reduce((d, i) => Math.min(d, off(spot(c, i))), Infinity);

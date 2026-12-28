@@ -488,7 +488,7 @@ export class Sky {
       const level = color.dot(GREY), low = 1 - THREE.MathUtils.smoothstep(solar[1], 0.08, 0.3);
       color.lerp(this.tint.set(1.42, 0.92, 0.46).multiplyScalar(level), 0.72 * low).multiplyScalar(THREE.MathUtils.smoothstep(solar[1], 0.004, 0.045));
     }
-    if (!byDay) color.multiply(new THREE.Vector3(0.82, 0.92, 1.15));
+    if (!byDay) color.multiply(this.tint.set(0.82, 0.92, 1.15));
     // Under cloud most light still comes from above and from where the sun stands. Taking part of the sky's light as one soft key
     // gives people and trees the wide shadows that hold them to the ground. In steps, so that a blend does not redraw the city.
     this.cloudy = byDay && solar[1] > -0.02 ? Math.round((1 - weather.sun) * 2) / 2 : 0;
@@ -549,8 +549,20 @@ export class Sky {
     // Start over, or the first picture would keep a piece of the old sky, and its light would feed the next one.
     if (all) this.tile = 0;
     const idle = !all && !hurry && ++this.turn % this.quality.skyEvery !== 0;
-    const count = all ? TILES * TILES * 2 : idle ? 0 : hurry ? 4 : 1;
-    for (let i = 0; i < count; i++) this.drawCloudTile();
+    // Only the large, steady cloud map skips a tile on alternate draws.
+    // Keep the sky, probes and mirrors on their usual clocks.
+    const spare = !all && !hurry && this.quality.cloudSize === 1536 && this.turn % 2 !== 0;
+    const count = all ? TILES * TILES * 2 : idle || spare ? 0 : hurry ? 4 : 1;
+    // A full refresh needs both jitter phases. Their coordinates are
+    // map-relative, so each can go straight to its final texture.
+    if (all && gpu.webgpu) {
+      for (let i = 0; i < 2; i++) {
+        this.driftAt[2].copy(this.drift); cloud.drift.value.copy(this.drift);
+        cloud.tile.value.set(0, 0, 1, 1);
+        this.clouds.render(gpu, this.maps[2]);
+        this.finishMap();
+      }
+    } else for (let i = 0; i < count; i++) this.drawCloudTile();
     const { shiftA, shiftB, blend } = cloud, height = (cloud.base.value + cloud.top.value) / 2;
     const [a, b] = [this.driftAt[0], this.driftAt[1]];
     shiftA.value.set(this.drift.x - a.x, this.drift.y - a.y).divideScalar(height);
@@ -581,7 +593,9 @@ export class Sky {
     cloud.tile.value.set(column / TILES, row / TILES, 1 / TILES, 1 / TILES);
     this.clouds.render(this.gpu, this.brush);
     this.gpu.renderer.copyTextureToTexture(this.brush.texture, this.maps[2].texture, null, new THREE.Vector2(column * size, (this.gpu.webgpu ? row : TILES - 1 - row) * size));
-    if (++this.tile < TILES * TILES) return;
+    if (++this.tile === TILES * TILES) this.finishMap();
+  }
+  private finishMap(): void {
     this.tile = 0; cloud.round.value = (cloud.round.value + 1) % 64;
     this.maps = [this.maps[1], this.maps[2], this.maps[0]];
     this.driftAt = [this.driftAt[1], this.driftAt[2], this.driftAt[0]];

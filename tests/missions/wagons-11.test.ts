@@ -136,7 +136,7 @@ test('she takes the wheel, goes through the loose wagon, and waits for whoever w
   const through = run(g, 14, { at: spot(6, 4), each: alone });
   assert.equal(car.occupants[0], WHEEL);
   assert.equal(said(through, 'hers/wheel'), 1);
-  assert.ok(says(through, 'My husband drove worse.'));
+  assert.ok(says(through, 'It’s me. Get clear of the wheels.'));
   assert.equal(said(through, `wagon/${GATE}/gone`), 1);
   assert.equal(said(through, 'wall/breaks'), 1);
   assert.ok(past(car.position) > 5);
@@ -256,7 +256,7 @@ test('taken while the wall is still shut: she comes back by herself, and she has
   const e = [...run(g, 5, { at: YOKE, buttons: Button.use, each: (g) => { alone(g); k.her = HER.taken; k['her/by'] = -1; }, until: () => act(g) === 'bed' }), ...run(g, 6, { at: spot(6, 5), each: alone })];
   assert.equal(k.her, HER.car);
   assert.equal(hers(g).occupants[0], WHEEL);
-  assert.ok(says(e, 'I bit one of them.') && !says(e, 'My husband drove worse.'));
+  assert.ok(says(e, 'I bit one of them.') && !says(e, 'It’s me. Get clear of the wheels.'));
 });
 test('three men on a beam remember how you drove', () => {
   for (const [sign, cue] of [['life/jury/3', 'camp/jury/points'], ['life/jury/spoiled', 'camp/jury/shouts'], ['', 'camp/jury/looks']]) {
@@ -377,7 +377,7 @@ test('the three on the beam run when one of them is hurt, each his own way, and 
   }
 });
 test('whoever stands about in a garden is told of a way in, and whoever goes on hears nothing', () => {
-  const g = start(1), told = (e: ReturnType<typeof run>) => e.filter((x) => x.type === 'line' && /Not the yards|all the way through/.test(x.id)).length;
+  const g = start(1), told = (e: ReturnType<typeof run>) => e.filter((x) => x.type === 'line' && (x.id === 'Through the yards. Get behind the wagons.' || x.id === 'Through the stadium. Pull the chain pin.')).length;
   run(g, 1, { at: [spot(-30, -61)], each: alone });
   assert.equal(told(run(g, 26, { each: alone })), 2);
   assert.equal(act(g), 'wagons');
@@ -387,7 +387,7 @@ test('whoever stands about in a garden is told of a way in, and whoever goes on 
   // Measured from here, not from the first moment behind the wagon.
   delete h.s.counters['camp/near'];
   // The first of the two everybody hears once, three seconds after they have seen the wall. The second is only for whoever stands about.
-  assert.equal(run(h, 20, { each: (h) => { alone(h); h.s.players[0].position = spot(-13, -60 + (t += 1 / 30) * 1.6); } }).filter((x) => x.type === 'line' && /all the way through/.test(x.id)).length, 0);
+  assert.equal(run(h, 20, { each: (h) => { alone(h); h.s.players[0].position = spot(-13, -60 + (t += 1 / 30) * 1.6); } }).filter((x) => x.type === 'line' && x.id === 'Through the stadium. Pull the chain pin.').length, 0);
 });
 
 test('beside the gardens the mark does not jump to and fro: once past the ditch it stays on the chain', () => {

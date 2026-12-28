@@ -133,7 +133,7 @@ export function secondTick(g: Game) {
     { flank, round } = s.army,
     set = secondOf(g);
   if (s.time % 15 === 0) for (let i = 0; i < s.army.view.count; i++) if (flank[i] && flank[i] <= s.time) flank[i] = round[i] = 0;
-  if (!set || s.time % 3 || !pressed(g)) return;
+  if (!set || s.time % 3 || !pressed(g) || s.time < s.acts.calmUntil || (s.acts.retries && s.players.length === 1) || s.kit.some(k => k.rescue > 0)) return;
   let up = 0;
   for (const p of s.players) if (p.health > 0) up++;
   const mercy = inTurns(g) && s.acts.mood === 'fade' ? levelOf(g).mercy : 0;
@@ -141,7 +141,7 @@ export function secondTick(g: Game) {
   for (let k = 0; k < s.players.length; k++) {
     const p = s.players[k],
       guard = guardOf(g, p);
-    if (s.time < (guard.second ?? 0) || !stands(p) || p.health < mercy || g.crowd.arrows[k]) continue;
+    if (s.time < Math.max(guard.shot, guard.second ?? 0) || !stands(p) || p.health < mercy || g.crowd.arrows[k]) continue;
     const front = frontOf(g, k);
     if (front !== null) shoot(g, k, front, set);
   }

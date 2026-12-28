@@ -19,7 +19,9 @@ export const ebb = (t: number) => { const k = Math.max(0, Math.min(1, (t - 1.5) 
 export const DECK_Y = 0.45, FLOATS = 1.55;
 
 // ---- The door. Both wings of it, from the front of the river centre, with the sign that says when they open
-const ground = -41.75;
+const ground = -42.03;
+/** Chair feet on the upper face of the door, clear of the three seats for swimmers. */
+export const CHAIR: Vec3 = [0.5, 0.07, -1.35];
 /** It lies on the far bank, beside the man with the chair, until there is water under it. */
 const way: { t: number; at: P }[] = [
   { t: 0, at: ANGLER.pool }, { t: UP * 0.45, at: ANGLER.pool }, { t: UP * 0.7, at: [440.5, 212.5] }, { t: UP + 1, at: [447, 207] },
@@ -32,11 +34,11 @@ export function door(t: number): Vec3 {
   const i = Math.max(1, way.findIndex((k) => k.t >= t)), k = t >= way[way.length - 1].t ? way.length - 1 : i, a = way[k - 1], b = way[k], f = Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t)));
   return [a.at[0] + (b.at[0] - a.at[0]) * f, high(t), a.at[1] + (b.at[1] - a.at[1]) * f];
 }
-/** And back the way the river goes, once it goes. */
-const out: { t: number; at: P }[] = [{ t: 0, at: way[way.length - 1].at }, { t: 6, at: [472, 169] }, { t: 18, at: [464, 180] }, { t: 32, at: [453, 192] }, { t: DOWN + 2, at: [443, 203] }];
+/** The door grounds on the grass before the concrete lip, as the water runs off. */
+const out: { t: number; at: P }[] = [{ t: 0, at: way[way.length - 1].at }, { t: 6, at: [472, 169] }, { t: 18, at: [464, 180] }, { t: 32, at: [453, 192] }, { t: 36, at: [450.5, 194.8] }, { t: DOWN + 2, at: [450.5, 194.8] }];
 export function goes(t: number): Vec3 {
   const k = t >= DOWN + 2 ? out.length - 1 : Math.max(1, out.findIndex((o) => o.t >= t)), a = out[k - 1], b = out[k], f = Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t)));
-  return [a.at[0] + (b.at[0] - a.at[0]) * f, RIVER + (LAKE - RIVER) * ebb(t) + 0.06, a.at[1] + (b.at[1] - a.at[1]) * f];
+  return [a.at[0] + (b.at[0] - a.at[0]) * f, Math.max(ground, RIVER + (LAKE - RIVER) * ebb(t)) + 0.06, a.at[1] + (b.at[1] - a.at[1]) * f];
 }
 const at0 = door(0), times = [...new Set([...way.map((k) => k.t), (UP * (ground - RIVER)) / (LAKE - RIVER), UP])].filter((t) => t > 0).sort((a, b) => a - b);
 export const raft: Piece = {
@@ -85,11 +87,11 @@ export const spots: Spot[] = [
   { id: 'chair', at: door(DOOR.ends), men: 0, person: 'angler', work: 3, floats: true, after: lines.chair },
 ];
 /** Down the river, over the lawn past both footbridges, and out of sight towards the jam. */
-export const LANE: P[] = [[467, 26], [466, 52], [467.5, 80], [469, 104], [467, 126], [463, 150], [457, 174], [450, 190], [438, 203], [418, 207], [392, 206], [352, 208], [326, 210]];
-/** What a hull cannot go over: the shed, the footbridge, the timber bridge, and the garden wall in the east, whose top looks out of the water. A line, and how far from it one has to stay. */
-const BARS: { a: P; b: P; r: number }[] = [{ a: [475, 153.5], b: [481, 153.5], r: 9.5 }, { a: [445, 125.5], b: [455, 141], r: 5.5 }, { a: [423, 186.5], b: [443, 188], r: 6 }, { a: [407, 148.5], b: [413, 148.5], r: 5 }, { a: [497, 178], b: [481, 192], r: 5 }, { a: [481, 192], b: [476, 206], r: 5 }, { a: [505.8, 125.4], b: [511, 118.5], r: 4 }];
+export const LANE: P[] = [[467, 26], [466, 52], [467.5, 80], [469, 104], [467, 126], [463, 150], [464.4, 178], [459.6, 190.25], [438, 203], [418, 207], [392, 206], [352, 208], [326, 210]];
+/** What a hull cannot go over: the covered stage, the shed, the footbridge, the timber bridge, and the garden wall in the east, whose top looks out of the water. A line, and how far from it one has to stay. */
+const BARS: { a: P; b: P; r: number }[] = [{ a: [451.5, 169], b: [459.6, 169], r: 6 }, { a: [475, 153.5], b: [481, 153.5], r: 9.5 }, { a: [445, 125.5], b: [455, 141], r: 5.5 }, { a: [423, 186.5], b: [443, 188], r: 6 }, { a: [407, 148.5], b: [413, 148.5], r: 5 }, { a: [497, 178], b: [481, 192], r: 5 }, { a: [481, 192], b: [476, 206], r: 5 }, { a: [505.8, 125.4], b: [511, 118.5], r: 4 }];
 /** Open water beside them. */
-const PASSES: P[] = [[463.5, 146], [463, 162], [476, 142], [489, 143], [490.5, 160], [478, 165], [438, 122], [448, 118], [462, 139], [452, 148], [417, 180], [420, 150], [401, 148], [430, 179], [449, 179], [452, 190], [500, 119], [450, 201], [424, 200]];
+const PASSES: P[] = [[466, 163], [466, 175], [445, 163], [445, 175], [463.5, 146], [463, 162], [476, 142], [489, 143], [490.5, 160], [478, 165], [438, 122], [448, 118], [462, 139], [452, 148], [417, 180], [420, 150], [401, 148], [430, 179], [449, 179], [452, 190], [500, 119], [450, 201], [424, 200]];
 const off = ([x, z]: P, { a, b }: { a: P; b: P }) => { const dx = b[0] - a[0], dz = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a[0] - dx * k, z - a[1] - dz * k); };
 /** Whoever is beside one of them already may go away from it, and to somebody who sits on it. */
 const open = (from: P, to: P) => {

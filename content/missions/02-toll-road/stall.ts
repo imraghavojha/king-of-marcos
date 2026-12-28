@@ -3,14 +3,15 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
+import { UNDERPASS } from './places.ts';
 
 // The gate lies in the road, two cars drive through it, and the first one dies in the opening. Its battery had lit the sign for two nights.
 // The other one stands behind it and cannot pass. So: push. By hand, faster with more hands, or with the bumper of whatever has one.
 type C = MissionContext;
 /** Just past the fallen leaves, and where the road has begun to fall and it rolls by itself. */
-const FROM = 2553.2, TO = 2585.5, LANE = -411, LONG = TO - FROM;
+const FROM = 2553.2, TO = 2585.5, LANE = UNDERPASS, LONG = TO - FROM;
 /** Where one waits for them: beside the opening, and not in front of the bumper. */
-export const BESIDE: Vec3 = [2560, -31.1, LANE + 4];
+export const BESIDE: Vec3 = [2560, -31.1, -407];
 /** By hand and alone, in seconds. */
 const PUSH = 34;
 const DEAD = 92, EAST = -Math.PI / 2;

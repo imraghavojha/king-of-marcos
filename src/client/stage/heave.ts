@@ -5,7 +5,7 @@ import type { SimEvent, Vec3 } from '../../shared/types.ts';
 import { TICK_RATE } from '../../shared/constants.ts';
 import type { ClientContext } from '../core/context.ts';
 import { combatFor } from '../combat/index.ts';
-import { render } from '../render/api.ts';
+import { Layer, render } from '../render/api.ts';
 import { heave as shed } from '../combat/heave.ts';
 import { TILE } from '../combat/particles.ts';
 import { city } from '../world/buildings/api.ts';
@@ -77,7 +77,7 @@ const near = (at: Vec3, eye: T.Vector3) => Math.hypot(at[0] - eye.x, at[2] - eye
 interface Thing { mesh: T.Mesh; spin: Vec3 }
 /** A piece that breaks where it strikes (landing.ts). Until then `whole` is drawn, from then on one group for each part. */
 interface Broken { at: Cracks; parts: T.Group[]; whole: T.Mesh[]; struck: Struck[]; /** Which breaks have thrown out their crumbs, of the last blow. */ shed: number }
-interface Taken { meshes: { mesh: T.Mesh; ranges: Uint32Array; index: Uint32Array }[]; specs: PanelSpec[]; away: boolean; drawn: boolean; lent: boolean; lost: number[] }
+interface Taken { still?: T.Matrix4; held?: number; meshes: { mesh: T.Mesh; ranges: Uint32Array; index: Uint32Array }[]; specs: PanelSpec[]; away: boolean; drawn: boolean; lent: boolean; lost: number[] }
 export class Heaving {
   private readonly group = new T.Group();
   private course: Course | null = null;
@@ -296,7 +296,10 @@ export class Heaving {
   private hand(i: number, ctx: ClientContext, begun: boolean, gone: boolean) {
     const course = this.course!, part = this.parts[i], { building } = course.def.pieces![i].from!, panels = course.taken[i];
     if (!part) return;
-    const lent = begun && (gone || part.drawn || isLean(ctx));
+    // Some blows strip the original facing off, exposing the moving blocks.
+    // In that case no borrowed mesh should wait for a first draw.
+    const replace = course.def.pieces![i].from!.replace;
+    const lent = begun && (replace || gone || part.drawn || isLean(ctx));
     if (part.lent !== lent) {
       city.lend(building, panels, lent);
       part.lent = lent;
@@ -305,7 +308,7 @@ export class Heaving {
     if (part.away === begun) return;
     part.away = begun;
     part.drawn = false;
-    for (const { mesh } of part.meshes) mesh.visible = begun;
+    for (const { mesh } of part.meshes) mesh.visible = begun && !replace;
     if (begun && !lent) {
       // All opaque panels of a piece share one material. For a glass-only
       // piece wait for its glass instead. Submit even an offscreen first pose:
@@ -347,6 +350,23 @@ export class Heaving {
     }
     if (!begun) lost.length = 0;
   }
+  // The collapsed building can sit untouched for minutes. Keep the
+  // large solid panels in the static shadow maps while their transform
+  // holds. They still use dynamic lighting and never enter the roof map.
+  private shadows(part: Taken, piece: T.Group, stopped: boolean, dt: number) {
+    const still = stopped && piece.visible && part.drawn;
+    if (!still || !part.still?.equals(piece.matrix)) {
+      part.held = 0;
+      if (still) (part.still ??= new T.Matrix4()).copy(piece.matrix);
+    } else part.held = (part.held ?? 0) + dt;
+    let changed = false;
+    for (const { mesh } of part.meshes) {
+      if (!mesh.castShadow) continue;
+      const layer = mesh.visible && (part.held ?? 0) >= 0.3 ? Layer.settled : Layer.dynamic;
+      if (!mesh.layers.isEnabled(layer)) { mesh.layers.set(layer); changed = true; }
+    }
+    if (changed) { render.sun?.changed(); render.lampShadow?.changed(); }
+  }
   update(dt: number, ctx: ClientContext) {
     const { course } = this;
     if (!course || !this.pieces.length || !ctx.snapshot) return;
@@ -379,7 +399,10 @@ export class Heaving {
       if (stands && !begun) for (const { mesh: m } of this.parts[i]?.meshes ?? []) m.visible = false;
       const things = this.things[i], age = course.age(i, clock);
       place(piece.matrix, course.poseAt(i, clock));
-      if (course.moving(i, Math.floor(clock)) && piece.visible) {
+      const moving = course.moving(i, Math.floor(clock));
+      const borrowed = this.parts[i];
+      if (borrowed && !isLean(ctx)) this.shadows(borrowed, piece, begun && !moving, dt);
+      if (moving && piece.visible) {
         const was = course.poseAt(i, clock - 1), now = course.poseAt(i, clock), far = Math.hypot(...now.p.map((v, n) => v - ctx.camera.position.getComponent(n)));
         shaken = Math.max(shaken, (Math.hypot(...now.r.map((v, n) => v - was.r[n])) * 14 + Math.hypot(...now.p.map((v, n) => v - was.p[n]))) / (1 + far / 30));
       }

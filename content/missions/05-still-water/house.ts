@@ -1,8 +1,8 @@
-import type { Line, Piece } from '../../../src/shared/course.ts';
+import { along as alongCurrent, type Line, type Piece } from '../../../src/shared/course.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { cue, flat, move, on, up, type C } from '../06-home-court/small.ts';
-import { BEAM, areas, BOX, house, inHouse, LAKE, pocket, POCKETS, STAGE, WALK_WAY } from './places.ts';
+import { BEAM, areas, BOX, house, inHouse, LAKE, pocket, POCKETS, STAGE, walk, WALK_WAY } from './places.ts';
 import { bruise, HERS, knocked } from './pit.ts';
 import { byWater, launch, take, unseen } from './quiet.ts';
 import { say, told } from './talk.ts';
@@ -163,6 +163,18 @@ export const COIL: Vec3 = house(-1, -3.9, 7);
 export const TRIDENT: Vec3 = house(4.2, -3.5, 10.3);
 /** Where the one sits who knocks. */
 export const SEAT: Vec3 = pocket(2, 0.9, 0.9);
+// The current takes her under the lip of the box, then down the same channel
+// as the players. Come up beside the first plank, clear of the sweep exit.
+const dive: Vec3 = [SEAT[0], SEAT[1] + 0.35, SEAT[2]];
+const drift = [dive, house(-5.5, -2.75, 12), house(-6, -2.75, 14), ...current.points.slice(1, -3), walk(0.5, 2, LAKE - 1.15).at];
+const metres = [0];
+for (let i = 1; i < drift.length; i++) metres.push(metres[i - 1] + away(drift[i - 1], drift[i]));
+const pace = current.speed ?? 12;
+export const SWIM_TIME = 0.8 + metres.at(-1)! / pace;
+/** Ease into the current over the first 1.6 seconds. */
+export function swept(t: number) {
+  return alongCurrent(drift, metres, pace * (t < 1.6 ? t * t / 3.2 : t - 0.8));
+}
 /** Seconds from the open grate until the lake goes with it. */
 const TURNS = 6;
 export function knocks(c: C) {

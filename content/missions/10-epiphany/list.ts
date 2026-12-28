@@ -33,15 +33,20 @@ export const JUKE: Vec3 = [-184.6, -24.6, 648.5], ENGINE: Vec3 = [-169.2, -24.7,
 /** Three telephones, one further back than the other. He is behind the last. */
 export const PHONES: Vec3[] = [[-141, -26.2, 655.6], [-142.4, -26.2, 643.6], [-143.4, -26.2, 633.4]];
 export const HOUSES: House[] = [
-  { who: 'bethann', at: [-184.3, -24.6, 646.6], room: [-156, -21.49, 658.4], men: [['levy', [-180.6, -24.6, 647]], ['spearman', [-179.6, -24.6, 644.6]], ['levy', [-182, -24.6, 644.4]], ['levy', [-181.4, -24.6, 641.6]], ['levy', [-179.4, -24.6, 641.4]]] },
-  { who: 'imani', at: [-167.8, -24.7, 643.8], room: [-153.6, -21.49, 655], men: [['levy', [-170.4, -25.4, 648.6]], ['penitent', [-168.8, -25.4, 648.8]], ['levy', [-171.2, -25.4, 650.2]], ['levy', [-169.4, -25.4, 650.6]], ['levy', [-167.6, -25.4, 650.4]]] },
-  { who: 'luis', at: [-156.6, -25.9, 642.2], room: [-156.4, -21.49, 655.4], men: [['levy', by(TABLE, -1.4, -1)], ['levy', by(TABLE, 0.2, -1.1)], ['levy', by(TABLE, 1.6, -0.9)]] },
+  { who: 'bethann', at: [-184.3, -24.6, 646.6], room: [-156.9, -21.49, 658.4], men: [['levy', [-180.6, -24.6, 647]], ['spearman', [-179.6, -24.6, 644.6]], ['levy', [-182, -24.6, 644.4]], ['levy', [-181.4, -24.6, 641.6]], ['levy', [-179.4, -24.6, 641.4]]] },
+  { who: 'imani', at: [-167.8, -24.7, 643.8], room: [-153.95, -21.49, 655.3], men: [['levy', [-170.4, -25.4, 648.6]], ['penitent', [-168.8, -25.4, 648.8]], ['levy', [-171.2, -25.4, 650.2]], ['levy', [-169.4, -25.4, 650.6]], ['levy', [-167.6, -25.4, 650.4]]] },
+  { who: 'luis', at: [-156.6, -25.9, 642.2], room: [-156.95, -21.49, 655.4], men: [['levy', by(TABLE, -1.4, -1)], ['levy', by(TABLE, 0.2, -1.1)], ['levy', by(TABLE, 1.6, -0.9)]] },
   { who: 'ofelia', at: [-145.6, -26.2, 653.6], room: [-157, -21.49, 657.2], men: [['levy', [-149.6, -26.2, 646.6]], ['porter', [-150.6, -26.2, 644.4]], ['levy', [-151.2, -26.2, 646.2]], ['levy', [-149.4, -26.2, 643.8]]] },
   { who: 'phil', at: [-144, -26.2, 628.4], room: [-154, -21.49, 653.4], men: [] },
 ];
 /** Behind each front door. One comes in from the street. */
 const DOORS: Vec3[] = [[-180.6, -24.6, 657], [-170.4, -25.4, 658], [-158, -25.9, 650], [-146.4, -26.2, 658.4], [-141, -26.2, 657]];
-const key = (k: number) => 'l' + k, FRONT = FLIGHT[4], IN = FLIGHT.slice(4, -1);
+// At the head of the stairs they split before the two pillars. Walking all
+// the way to the window first took them through the pillar beside the beds.
+const key = (k: number) => 'l' + k, FRONT = FLIGHT[4];
+export const IN: Vec3[] = [...FLIGHT.slice(4, 9), [-157.65, -21.49, 653.25]];
+// Past the street furniture and around the post before she enters the taproom.
+export const CROSS: Vec3[] = [[-165.85, -25.5, 668.6], [-166.6, -25.5, 669.4], OUTSIDE];
 /** Out of the back of one kitchen, and out of two front doors. Where nobody lives any more. */
 const YARD: Vec3 = [-236, -23.5, 612], STREET: Vec3 = [-138, -26.6, 676];
 export const freed = (c: C, k: number) => c.counters['free/' + k] !== undefined;
@@ -313,16 +318,31 @@ export function drag(c: C) {
   if (h && counters['gen/there'] === undefined) {
     if (mark(c, 'gen/from')) [counters['gen/x'], counters['gen/y'], counters['gen/z']] = h.position;
     const from: Vec3 = [counters['gen/x'], counters['gen/y'], counters['gen/z']], inside = barAt(from) === 1;
-    const way = [from, ...(inside ? [] : [...(from[1] > -23 ? [...IN].reverse() : [IN[0]]), OUTSIDE, ...[...TRACK].reverse().filter((p) => p[2] > at[2] + 1 && p !== OUTSIDE)])];
+    const way = [from, ...(inside ? [] : [...(from[1] > -23 ? [...IN].reverse() : [IN[0]]), ...CROSS, ...[...TRACK].reverse().filter((p) => p[2] > at[2] + 1 && p !== OUTSIDE)])];
     if (go(c, who, 'gen/way', way, 4.3) || flat(h.position, at) < 1.6) mark(c, 'gen/there');
   } else if (h) {
-    const a = g.s.army, v = a.view, x = at[0] - dx - h.position[0], z = at[2] - dz - h.position[2], d = Math.hypot(x, z), step = Math.min(1, 3 / 30 / Math.max(0.01, d));
+    // At first her back is against the partition. Reach for the machine
+    // from closer in until it rolls off the boards.
+    const back = Math.min(1, 0.66 + Math.max(0, at[2] - ENGINE[2]));
+    const a = g.s.army, v = a.view, x = at[0] - dx * back - h.position[0], z = at[2] - dz * back - h.position[2], d = Math.hypot(x, z), step = Math.min(1, 3 / 30 / Math.max(0.01, d));
     let close = false;
     for (let i = 0; i < v.count && !close; i++) close = a.hp[i] > 0 && !v.pose[i] && Math.abs(v.y[i] - at[1]) < 2 && flat([v.x[i], 0, v.z[i]], h.position) < 3;
     // After ten seconds of that she goes on with one hand.
     counters['gen/elbow'] = close ? (counters['gen/elbow'] ?? 0) + 1 : 0;
-    const X = h.position[0] + x * step, Z = h.position[2] + z * step;
-    h.position = [X, world.groundHeight(X, Z, h.position[1] + 0.8), Z];
+    // When the generator turns the corner its handle swings through a
+    // wider arc. She sidesteps round the post, never onto its top.
+    for (const angle of [0, 0.42, -0.42, 0.86, -0.86, 1.32, -1.32]) {
+      const co = Math.cos(angle), si = Math.sin(angle);
+      const X = h.position[0] + (x * co - z * si) * step, Z = h.position[2] + (x * si + z * co) * step;
+      // The boards at the starting end are 66 cm high. Test the step
+      // under the leading foot as well as the middle of the stance.
+      const boards = Z < 646.8, top = h.position[1] + (boards ? 0.7 : 0.35);
+      let y = world.groundHeight(X, Z, top);
+      if (boards) y = Math.max(y, world.groundHeight(X, Z - 0.24, top));
+      if (Math.abs(y - h.position[1]) > (boards ? 0.68 : 0.4) || world.blocked(X, y + 0.15, Z, 0.22, 1.5)) continue;
+      h.position = [X, y, Z];
+      break;
+    }
     if (d < 0.6 && (!close || (counters['gen/elbow'] > 300 && c.tick % 3 === 0)) && since(c, 'gen/held') !== 0 && up(c).some((p) => flat(p.position, at) < 9)) {
       const k = PUSH / 30, to: Vec3 = [at[0] + dx * k, 0, at[2] + dz * k];
       it.position = [to[0], Math.max(world.groundHeight(to[0], to[2], at[1] + 0.45), at[1] - 0.25), to[2]];

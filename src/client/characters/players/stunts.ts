@@ -3,6 +3,7 @@ import type { StuntKind } from '../../../shared/stunts.ts';
 import type { ClimbPlane } from './climb-plane.ts';
 import { B, BONES } from './data.ts';
 import { clamp, ease, mix, qaxis, qblend, qeuler, qmul, qturn, rotate, smooth, type Flat } from './maths.ts';
+import { supper, type booth } from './supper.ts';
 import type { Pose, Rig } from './skeleton.ts';
 
 // Bodies that hang, climb, squeeze through and are swept away. No clips: hands and feet hold real places on the wall, and the body hangs
@@ -15,6 +16,7 @@ interface Hold { x: number; y: number; fx: number; fy: number; tx: number; ty: n
 const newHold = (): Hold => ({ x: 0, y: 0, fx: 0, fy: 0, tx: 0, ty: 0, t: 1, took: 0.3, wait: 0 });
 export interface StuntFrame {
   plane?: ClimbPlane;
+  booth?: ReturnType<typeof booth>;
   /** climb: the bar he braces himself against, both ends in the body's frame, and metres per second at which the floor carries him forwards. See `rail` in shared/course.ts. */ rail?: Flat; rush?: number; /** Which of the four he is: no two brace themselves alike. */ who?: number;
   /** Swept down a river: metres the water stands above his feet. 0 everywhere else. */ deep: number;
   /** swept: how the line carries him, see `as` in shared/course.ts. */ as?: 'rungs' | 'aloft';
@@ -315,6 +317,7 @@ export class Stunts {
   show(kind: StuntKind, rig: Rig, pose: Pose, f: StuntFrame, dt: number, high: number, metres: number) {
     if (kind !== this.kind) this.begin(kind);
     if (kind === 'hang') this.hang(rig, pose, f, dt); else if (kind === 'pull' || kind === 'lift') this.pullUp(rig, pose, f, high); else if (kind === 'leap') this.leap(rig, pose, f); else if (kind === 'climb') this.climb(rig, pose, f, dt);
+    else if (kind === 'squeeze' && f.booth) supper(this, rig, pose, f, metres);
     else if (kind === 'squeeze') this.squeeze(rig, pose, f, metres, f.side < -0.05 ? -1 : 1); else if (kind === 'borne') this.tumble(rig, pose, f); else if (kind === 'swept') { if (f.as === 'rungs') this.climb(rig, pose, f, dt); else if (f.as === 'aloft') this.aloft(rig, pose, f); else if (f.deep > 0) this.borne(rig, pose, f); else this.tumble(rig, pose, f); } else if (kind === 'held') this.dangle(rig, pose, f, dt, high); else if (kind === 'grip') this.grip(rig, pose, f, clamp(f.time / 0.5));
   }
 

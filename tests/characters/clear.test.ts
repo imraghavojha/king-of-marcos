@@ -110,3 +110,19 @@ test('a man who crosses the spear, and a wall that is suddenly there, turn it no
   }
   assert.ok(gave > stands().length / 2, `only ${gave} of them give way at all`);
 });
+
+test('turning across a closed door makes room for the fingers before the grip reaches it', () => {
+  for (const hz of [30,60,120]) {
+    const wall = walled(()=>-.4), clear = new Clear();
+    let least = 1, jump = 0;
+    for (let i=0; i<hz*.6; i++) {
+      const yaw = Math.max(0,1.7-6*i/hz), x = Math.sin(yaw), z = -Math.cos(yaw);
+      const before = clear.back;
+      clear.step(1/hz,wall,[0,0,0],[.5*x,1.25,.5*z],[x,0,z],.2,false,false,true);
+      least = Math.min(least,.4+z*(.5-clear.back));
+      jump = Math.max(jump,Math.abs(clear.back-before));
+    }
+    assert.ok(least > .09, `${hz} Hz, ${least} m for the fingers`);
+    assert.ok(jump*hz < 2.01, `${hz} Hz, ${jump*hz} m/s`);
+  }
+});

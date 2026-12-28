@@ -70,7 +70,13 @@ export const CANE: Vec3[] = [at(-2.1, 33, FIVE), ...CANE_IN, ...CANE_ON.slice(1)
 // ---- The banner, from under the roof down to five, and the sheet on four
 export const CLOTH: Vec3[] = [at(0.7, -7.6, 26.5), at(0.8, -6.7, 26.6), at(0.9, -5.7, 24.6), at(0.8, -3.4, 22.3), at(0.5, 0.4, 20.4), at(0, 4.4, 18.9), at(-0.6, 8.4, FIVE + 0.05), at(-0.8, 9.6, FIVE)];
 export const SHEET = at(1, 3.8, FOUR + 0.95);
-const JUMP: Vec3[] = [at(-2, 2.8, FIVE), at(-1.1, 3, FIVE + 0.55), at(-0.1, 3.4, FIVE), at(1, 3.8, FOUR + 0.5), at(1, 6, FOUR + 0.35), at(0.8, 8.6, FOUR)];
+// As the sheet gives, they roll out towards the bell. Turn across the
+// cloth gradually so the outside jumper does not swing through his neighbour.
+const JUMP: Vec3[] = [
+  at(-2.7, 3, FIVE), at(-1.1, 3, FIVE + 0.4), at(-0.35, 3.18, FIVE + 0.2),
+  at(0.12, 3.36, FIVE - 0.6), at(0.49, 3.63, FOUR + 2.4), at(0.77, 4, FOUR + 0.75),
+  at(0.94, 4.52, FOUR + 0.47), at(1, 5.2, FOUR + 0.39), at(1, 6, FOUR + 0.35), at(0.8, 8.6, FOUR),
+];
 
 // ---- What falls
 const wood = (a: Vec3, half: Vec3, more: Partial<Block> = {}): Block => ({ at: a, half, surface: 'wood', look: 'wood', ...more });
@@ -153,7 +159,9 @@ export const fireCourse: CourseDef = {
     marker('cane', CANE_IN[0], run(CANE_IN[0], CANE_IN, 1.9), run(CANE_IN[0], CANE_ON, LEADS)),
   ],
   lines: [
-    { id: 'cloth', kind: 'sweep', points: CLOTH, speed: 5.6, width: 0.9 },
-    { id: 'jump', kind: 'sweep', points: JUMP, speed: 5.4, width: 0.5 },
+    // The banner is two metres across. Four lanes at 62 cm put the
+    // outer two 93 cm from its centre, even when two catch it together.
+    { id: 'cloth', kind: 'sweep', points: CLOTH, speed: 5.6, width: 1.24, apart: true },
+    { id: 'jump', kind: 'sweep', points: JUMP, speed: 5.4, width: 1.24, apart: -1 },
   ],
 };

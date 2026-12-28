@@ -14,7 +14,9 @@ const WAY: [Vec3, number][] = [
 ];
 /** Oil lamps on the ground: up the steps from the Mall, inside at the doors, below at the stair, and round Jackson from Matthews Street. */
 const SET_DOWN: [Vec3, number][] = [
-  [[-477.5, 6.47, 45], 420], [[-487.5, 6.76, 35], 880], [[-505, 7.23, 36], 850],
+  // The straight line west ended below the porch. Take the outside
+  // steps on the south side before turning back towards the entrance.
+  [[-474.5, 4.8, 56], 420], [[-484, 5.33, 65], 680], [[-492.5, 8.45, 60], 850],
   [[-533.4, 9.56, 19.2], 520], [[-548.6, 9.56, 6], 560], [[-568, 9.56, -1], 700], [[-583, 13.88, -23], 900],
   [[-541, 7.34, 4.7], 700], [[-509.6, 5.12, -47], 420], [[-520, 8.85, -66], 620], [[-535, 13.29, -60.5], 800], [[-549.6, 14.27, -24.4], 520],
 ];
@@ -46,6 +48,18 @@ function point(way: readonly Vec3[], d: number): Vec3 {
 /** What they all look at in the end. */
 const TOWER: Vec3 = [-604, 18, -54];
 
+// The ballroom group crosses the row of canopy posts to reach the kerb.
+// Bend each path past the outside of the last post. The two parabolas
+// meet with the same tangent so nobody has to turn on the spot.
+function roundPost(from: Vec3, slot: Vec3, t: number): Vec3 {
+  if (t >= 1) return slot;
+  const at = mix(from, slot, t), crossing = (-576.9 - from[0]) / (slot[0] - from[0]);
+  if (crossing <= 0 || crossing >= 1) return at;
+  const u = t < crossing ? t / crossing : (1 - t) / (1 - crossing);
+  at[2] += u * (2 - u) * (-36.18 - mix(from, slot, crossing)[2]);
+  return at;
+}
+
 function crowd(f: Frame, id: GroupId) {
   const lead = f.s.people?.find((p) => p.id === id);
   if (!lead) return;
@@ -57,8 +71,13 @@ function crowd(f: Frame, id: GroupId) {
     const a = (i / people) * 6.28, r = 1.1 + ((i * 5) % 3) * 0.42, home = f.at(way[0], Math.cos(a) * r, 0, Math.sin(a) * r), back = d - i * 0.95 - ((i * 13) % 5) * 0.14, runs = Math.max(0, back);
     const line = point(way, runs), ahead = point(way, runs + 0.6), yaw = face(line, ahead), on = mix(home, f.at(line, i % 2 ? 0.28 : -0.28, 0, 0, yaw), clamp(back / 2.2));
     if (there) {
-      const slot = queueSlot(id, i), from = on, t = clamp((f.age('queue/' + id) * 3.6) / Math.max(1, flat(from, slot))), at = mix(from, slot, t);
-      f.actor(key, role, at, t < 1 ? 'run' : low ? 'hide' : f.recent('tower/falls', 9) && f.age('tower/falls') > 2.4 + (i % 5) * 0.35 && i % 3 === 0 ? 'wave' : 'wait', t < 1 ? face(from, slot) : f.has('tower/comes') || f.has('tower/falls') ? face(slot, TOWER) : face(slot, KERB[0]) + ((i * 37) % 7) * 0.09 - 0.3, { ground: true });
+      const slot = queueSlot(id, i), age = f.age('queue/' + id);
+      // The two abreast take turns going round the post. Those at the
+      // back have less ground to cover and keep pace with those in front.
+      const t = clamp(id === 'ballroom' ? (age - (i % 2 ? 0 : 2 / 30)) / 4.2 : age * 3.6 / Math.max(1, flat(on, slot)));
+      const at = id === 'ballroom' ? roundPost(on, slot, t) : mix(on, slot, t);
+      const facing = t >= 1 ? 0 : id === 'ballroom' ? face(at, roundPost(on, slot, t + 0.01)) : face(on, slot);
+      f.actor(key, role, at, t < 1 ? 'run' : low ? 'hide' : f.recent('tower/falls', 9) && f.age('tower/falls') > 2.4 + (i % 5) * 0.35 && i % 3 === 0 ? 'wave' : 'wait', t < 1 ? facing : f.has('tower/comes') || f.has('tower/falls') ? face(slot, TOWER) : face(slot, KERB[0]) + ((i * 37) % 7) * 0.09 - 0.3, { ground: true });
     } else if (going && back > 0) f.actor(key, role, on, 'run', back < 2.2 ? face(home, point(way, 2.2)) : yaw, { ground: true });
     else f.actor(key, role, home, i % 3 === 2 ? 'wait' : 'hide', a + 1.57, { ground: true });
   }
@@ -82,10 +101,11 @@ export const busLoop: Score = (f) => {
     for (const [i, at] of OVER_ROOF.entries()) f.light('roof' + i, at, roof.some((p) => p[1] > 24 && (i === 3 || p[2] < at[2] - 2)) ? 2600 + i * 400 : 0, 8, 0xdfe6ea);
     for (const [i, at] of DOWN.entries()) f.lamp('down' + i, f.at(at, 0, 0.05), roof.some((p) => at[1] < p[1] + 0.6), 3200 + i * 200);
   }
+  f.lamp('upperWalk', [-510, 7.91, 42], !(up || gone), 1050);
   // One lamp at each decision, the next always in sight of the last, and brighter: over the Mall's steps, the porch, the desk, the
   // west doors, up to the loop. What lies beside that way (the shop, the food court, the booths, upstairs) is lit, but dimmer.
   for (const [i, [at, cd]] of WAY.entries()) f.light('way' + i, at, up || gone ? (i < 5 ? cd : i === 5 ? 0 : i < 12 ? 250 : [600, 900, 700][i - 12]) : f.is('rain') ? cd : Math.min(cd, 1900), 11, i % 3 === 2 ? 0xfff0d2 : 0xffc98a);
-  for (const [i, [at, cd]] of SET_DOWN.entries()) f.lamp('floor' + i, f.at(at, 0, 0.05), !(up || gone) || (i > 2 && i < 6), cd);
+  for (const [i, [at, cd]] of SET_DOWN.entries()) f.lamp('floor' + i, f.at(at, 0, i < 3 ? 0 : 0.05), !(up || gone) || (i > 2 && i < 6), cd);
   for (const [i, at] of ([[-616.1, 15.8, -26.4], [-616.1, 19.4, -26.4], [-616.1, 23, -26.4], [-640.9, 15.8, -54], [-640.9, 19.4, -54], [-640.9, 23, -54]] as Vec3[]).entries()) f.light('garage' + i, at, roof.length ? 90 : up || gone ? 700 : 1900, 9, 0xdfe6ea);
   f.put('deskTable', 'table', f.at('desk', 0.45));
   f.lamp('deskWick', f.at('desk', 0.45, 0.8), true, 700);

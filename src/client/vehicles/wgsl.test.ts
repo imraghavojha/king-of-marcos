@@ -19,9 +19,11 @@ function shader(material: THREE.Material): string {
 test('the live and the parked materials build', () => {
   const said: string[] = [], old = console.error; console.error = (...a: unknown[]) => { said.push(a.join(' ')); }; // three.js reports a wrong node here and goes on
   const t = (): THREE.DataTexture => { const x = new THREE.DataTexture(new Uint8Array(4), 1, 1); x.needsUpdate = true; return x; }, library = { materials: NAMES, rig: t(), detail: t(), crack: t(), decals: t(), wood: t() } as unknown as Library;
-  for (const live of [true, false]) for (const cheap of [false, true]) {
-    const rows = new THREE.DataTexture(new Float32Array(LIVE.width * 4), LIVE.width, 1, THREE.RGBAFormat, THREE.FloatType), look = materials(library, rows, live, cheap);
-    for (const [name, m] of Object.entries(look)) { const text = shader(m as THREE.Material); assert.ok(text.length > 2000, `${name}: ${text.length}`); const passed = /struct VaryingsStruct \{([^}]*)\}/.exec(text)?.[1].match(/@location/g)?.length ?? 0; console.log(`# ${live ? 'live' : 'parked'}${cheap ? ', cheap' : ''} ${name}: ${text.length} characters, ${passed} passed on`); assert.ok(passed <= 16, `${name} passes ${passed}`); }
+  for (const mode of ['live', 'lean', 'parked']) for (const cheap of [false, true]) {
+    const live = mode !== 'parked';
+    const buffer = mode === 'live' ? new THREE.StorageBufferAttribute(new Float32Array(LIVE.width * 4), 4) : undefined;
+    const rows = new THREE.DataTexture(new Float32Array(LIVE.width * 4), LIVE.width, 1, THREE.RGBAFormat, THREE.FloatType), look = materials(library, rows, live, cheap, buffer);
+    for (const [name, m] of Object.entries(look)) { const text = shader(m as THREE.Material); if (buffer) assert.match(text, /var<storage, read>/); assert.ok(text.length > 2000, `${name}: ${text.length}`); const passed = /struct VaryingsStruct \{([^}]*)\}/.exec(text)?.[1].match(/@location/g)?.length ?? 0; console.log(`# ${mode}${cheap ? ', cheap' : ''} ${name}: ${text.length} characters, ${passed} passed on`); assert.ok(passed <= 16, `${name} passes ${passed}`); }
   }
   console.error = old; assert.deepEqual(said, []);
 });

@@ -4,7 +4,7 @@ import { breaker, buzzer, camp, early, empty, flood, gone, home, left, night, ra
 import { course, galleries } from './board.ts';
 import { big, fall, wayOut, wayUp } from './fall.ts';
 import { mark, since } from './host.ts';
-import { ball, BARS, BEADLE, BEAT, BELT, BOX, dropped, father, FIRE, horn, HORN, hound, laces, LEASH, LINE, names, phones, PHONES, pilgrim, REGISTER, register, ring, saint, SAINT, seats, ALTAR, TUTOR, WALL } from './life.ts';
+import { ball, BARS, BEADLE, BEAT, BELT, BOX, dropped, father, FIRE, horn, HORN, hound, laces, LEASH, LINE, names, phones, PHONES, pilgrim, REGISTER, register, ring, saint, SAINT, seats, ALTAR, TUTOR, WALL, water } from './life.ts';
 import { found, LOCKER, LOOK, missing, returned, wayBack } from './missing.ts';
 import { have, keys, loud, wake } from './keys.ts';
 import { ahead, back, eight, LANES, lead, waved } from './lead.ts';
@@ -23,8 +23,17 @@ type C = MissionContext;
 /** Not an event: something that lives while its act runs. */
 const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { seats(c); for (const part of parts) part(c); return false; }, actions: [] });
 const once = (key: string, run: (c: C) => void) => (c: C) => { if (mark(c, key)) run(c); };
-/** On the way up, on both sides, for as long as it takes: nobody stands up there with nothing in the gun. */
-const supplies = (c: C) => { if (c.big === '' && c.tick % 900 === 30) for (const x of [-22.6, 22.6]) { bag(c, 'ammo', x, 9); bag(c, 'heal', x, 9.9); } };
+/** One box on each stair for the whole climb. Going up the other side
+ * still pays. The nurse can keep bringing dressings and the janitor
+ * brings his own ammunition to the bench in the blackout. */
+export function supplies(c: C) {
+  if (c.big !== '' || c.tick % 900 !== 30) return;
+  const first = mark(c, 'bags/stands');
+  for (const x of [-22.6, 22.6]) {
+    if (first) bag(c, 'ammo', x, 9);
+    bag(c, 'heal', x, 9.9);
+  }
+}
 /** Somebody alone who stays down there and fights runs out of rounds, and nobody sends him up. One box on each side at the foot of the way up, once, laid there while nobody looks. */
 const lone = (c: C) => { if (c.big === '' && crew(c) === 1 && c.tick % 15 === 0) for (const side of [-1, 1]) { const [x, y, z] = seat(side * 13.2, 9); if (c.counters['foot/' + side] === undefined && unseen(c, x, y, z) && mark(c, 'foot/' + side)) bag(c, 'ammo', side * 13.2, 9); } };
 /** The clock is out. They hear it in this very tick: told in the next act, one whose arm was up already still struck a player after zero. */
@@ -55,6 +64,7 @@ export default {
   structures: [galleries],
   objectives: [],
   setup: [
+    { piece: 'upperAisle', do: 'start', in: 1 },
     { weather: 'overcast', hour: 15.2 },
     ...camp,
     { spawn: { at: 'guardSouth', unit: 'crossbowman', pose: 'guard', group: 'towers', fixed: true, wakes: 'seen' } },
@@ -64,6 +74,7 @@ export default {
     ...sides.flatMap((s) => held[s].map((id, i): Action => ({ person: id, kind: 'prisoner', at: id === 'NW0' ? TUTOR : i ? [areas[`cell${s}`].center[0] - 0.8, areas[`cell${s}`].center[1], areas[`cell${s}`].center[2] + 0.9] : `cell${s}` }))),
     ...['breaker', 'motor', 'buzzer', 'register', 'ball', 'keys', 'blow', 'blow2', 'horn2', 'bread', 'throw', 'leaf', 'wave', 'bar', 'balls', 'hatch', 'splice', 'rope', 'button', 'locker', ...things.map((t) => t.id), ...sides.map((s) => 'cell/' + s)].map((id): Action => ({ setProp: id, active: false })),
     { person: 'father', kind: 'neighbour', at: WALL },
+    { reward: 'bottle', at: water },
     { person: 'mascot', kind: 'neighbour', at: SAINT },
   ],
   props: [
@@ -132,13 +143,18 @@ export default {
         { id: 'four', when: (c) => c.elapsed > 2.5 && !has(c), actions: [lines.walk4] },
         { id: 'plan', gap: 5, when: (c) => c.elapsed > 7.5 && !has(c), actions: [lines.blowIt] },
         { id: 'two', gap: 3, when: (c) => needs(c) > 1 && c.elapsed > 11, actions: [lines.two] },
-        { id: 'other', when: (c) => since(c, 'horn/waits') > 3.5, actions: [lines.other] },
+        { id: 'other', when: (c) => blown(c) < 0 && since(c, 'horn/waits') > 3.5, actions: [lines.other] },
         { id: 'names', gap: 3.5, when: (c) => c.elapsed > 15 && !c.work('blow') && c.counters.wake === undefined, actions: [lines.names] },
         { id: 'band', gap: 2, when: (c) => since(c, 'horn/have') > 0.4, actions: [lines.band] },
         { id: 'where', gap: 3, when: (c) => needs(c) < 2 && since(c, 'horn/have') > 4 && !c.prop('blow')?.active, actions: [lines.where] },
         { id: 'many', when: (c) => has(c) && !c.work('blow') && (!!c.near(OVERLOOK, 9) || !!c.near(CORNER, 9)), gap: 1.5, actions: [lines.many] },
       ],
-      nudge: (c) => [has(c) ? lines.blowIt : lines.idleHorn],
+      nudge: (c) => {
+        if (blown(c) >= 0) return [];
+        if (!has(c)) return [lines.idleHorn];
+        if (needs(c) > 1 && !has(c, 1)) return [lines.north];
+        return [lines.where];
+      },
       settle: [{ setProp: 'blow', active: false }, { setProp: 'blow2', active: false }],
       // Whoever has his keys without any horn does not need one.
       done: (c) => blown(c) >= 0 || have(c),
@@ -337,7 +353,7 @@ export default {
         alive('star', once('all/free', freeAll), register, father, ring, ball, hound, strays, zero, fall, climb, home, goHome, onRoad, leave),
         { id: 'rope', gap: 3, when: (c) => since(c, 'zero') > 3 && !!wayDown(c), actions: [lines.rope] },
         { id: 'same', when: (c) => since(c, 'zero') > 2, actions: [lines.same] },
-        { id: 'walk', gap: 3, when: (c) => since(c, 'zero') > 5, actions: [lines.walk] },
+        { id: 'walk', gap: 6, when: (c) => since(c, 'zero') > 5, actions: [lines.walk] },
       ],
       nudge: () => [lines.idleStar],
       // Whoever has gone for a drink does not keep the others here for ever. With everybody here it goes on once he has had her in his arms, or after 14 s if he does not come.

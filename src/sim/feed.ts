@@ -170,7 +170,8 @@ export function feedTick(g: Game) {
     a = s.army;
   let hook = !!s.hook;
   for (let i = 0; i < a.view.count && !hook; i++) hook = a.hp[i] > 0 && a.view.unit[i] === U.hookman;
-  units[units.length - 1] = one === 'hookman' && hook ? 'crossbowman' : one;
+  // Not the last: where there is little room those at the end stay away, or the second half of them.
+  units[1] = one === 'hookman' && hook ? 'crossbowman' : one;
   const team = set.contingent ?? g.mission.contingent,
     together = s.players.every((q) => Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]) < TOGETHER),
     square = door(g, p);

@@ -91,3 +91,24 @@ test('on retry the previous pose starts at the new position and then tracks moti
   assert.ok(!part.matrixWorld.equals(first));
   assert.ok(motion.previousModelWorldMatrix.value.equals(first));
 });
+
+test('a stopped whole panel joins the resting shadow layer and releases it on rewind', async () => {
+  const { Layer } = await import('../../src/client/render/shadows.ts');
+  const { course, part, update, draw } = await scene();
+  course.state.starts[0] = 100;
+  update(100); draw();
+  for (let tick = 101; tick < 130; tick++) {
+    update(tick);
+    assert.ok(part.layers.isEnabled(Layer.dynamic));
+  }
+  for (let tick = 130; tick < 160; tick++) update(tick);
+  assert.ok(part.layers.isEnabled(Layer.settled));
+  assert.ok(!part.layers.isEnabled(Layer.fixed));
+  update(110);
+  assert.ok(part.layers.isEnabled(Layer.dynamic));
+  for (let tick = 130; tick < 160; tick++) update(tick);
+  assert.ok(part.layers.isEnabled(Layer.settled));
+  course.state.starts[0] = 0;
+  update(0);
+  assert.ok(part.layers.isEnabled(Layer.dynamic));
+});

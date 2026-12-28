@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { PARKED_PATH, parkedForMission, type ParkedChange, type ParkedFile, type ParkingArea } from '../../shared/parked.ts';
+import { PARKED_PATH, parkedAt, parkedForMission, type ParkedChange, type ParkedFile, type ParkingArea } from '../../shared/parked.ts';
 import { render, type LocalLight } from '../render/api.ts';
 import type { ClientContext } from '../core/context.ts';
 import type { Library, Model } from './library.ts';
@@ -59,7 +59,8 @@ export class Parked {
     let felt = grounds.get(file); if (!felt) grounds.set(file, felt = []);
     this.library = library;
     const hosted = new Set(mission ? parkedForMission(file, mission) : []);
-    file.cars.forEach(([kind, x, z, yaw, seed, mood], id) => {
+    file.cars.forEach((_, id) => {
+      const [kind, x, z, yaw, seed, mood] = parkedAt(file, id);
       const born = library.models.get(file.models[kind]), model = born && mood & Mood.burnt ? this.husk(born, mood) : born;
       // A car the host does not have would be a ghost to walk through.
       if (!born || !model || (mission && !hosted.has(id) && inPlay(mission, x, z))) return;

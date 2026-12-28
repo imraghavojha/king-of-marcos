@@ -22,7 +22,7 @@ const bridge = [-1.9, -0.6, 0.6, 1.9].map((x) => court(x, WALK + 0.05, LINE));
 const top = [on(-0.6, 0.6), on(0.7, 0.7), on(-0.7, -0.7), on(0.7, -0.7)];
 /** Rails to hold on to as it runs, and a place at each: line, x and z on the board. Nobody has to take these, any place along them will do that is an arm's length from the next man. */
 const RAILS = ['railEast', 'railNorth', 'railSouth'], HOLD: [x: number, z: number][] = [[2.02, 1.3], [0.7, -2.06], [0.7, 2.56], [2.02, -1.1]];
-const rail: Spot[] = [{ line: 'railEast', u: 2.4 }, { line: 'railNorth', u: 0.9 }, { line: 'railSouth', u: 0.9 }, { line: 'railEast', u: 0.9 }];
+const rail: Spot[] = [{ line: 'railEast', u: 2.4 }, { line: 'railNorth', u: 2.9 }, { line: 'railSouth', u: 2.9 }, { line: 'railEast', u: 0.9 }];
 /** Metres between two who hold on. */
 const ROOM = 0.95;
 /** Seconds before the blow at which it tears the rail out of his hands: one after the other. */
@@ -95,7 +95,8 @@ function shock(c: C, x: number, z: number) {
 /** The part of a world vector that hall metres give. */
 const way = (x: number, z: number, y = 0): Vec3 => { const a = court(x, 0, z), b = court(0, 0, 0); return [a[0] - b[0], y, a[2] - b[2]]; };
 /** Metres a second it has at the end, how far out they come down, and what throws them up: its nose falls at 1.4 when they fly off it, so 4.3 is left. */
-const RUNS = 9, LANDS = 15.9, KICK = 5.7;
+// 9 while the speed of the board was counted twice for whoever had just lost the rail. This is what it really does.
+const RUNS = 7.9, LANDS = 15.9, KICK = 5.7;
 /** Nobody lets go of the rail at the same moment as the others, nor stands on it the same way. What that makes of the kick, metres a second: outwards and up. */
 const OWN = [[0.05, 0.25], [0.05, -0.1], [0.3, -0.3], [-0.15, 0.45]];
 /** It stops dead, and whoever is on it does not (bodies.ts). Whoever stands beside it is thrown or staggers, the nearer the more. Told 0.4 s ahead. */
@@ -133,10 +134,20 @@ export function fall(c: C) {
   if (t <= 0) return;
   const pose = poseOf(c, 'board'), [x, y, z] = inHall(pose.p), all = upright(c).filter((p) => inHall(p.position)[1] < 13.4);
   if (mark(c, 'board/table')) c.act({ collapse: building, panels: mess });
-  // The ends of the bridge go one after the other, and each waits a little for whoever is still running along it. Who stays on it goes down with it.
-  for (const [id, side, at] of [['wayWest', -1, 1.5], ['wayEast', 1, 2.3]] as const) if (t > at && (t > at + 3.5 || !all.some((p) => { const [X, Y] = inHall(p.position); return Y > WALK - 1 && X * side > 7.9 && X * side < 21.5; })) && mark(c, 'gone/' + side)) c.act({ piece: id, do: 'start' });
-  // The shutters behind them. Not onto somebody: it would push him out over the rail.
-  for (const [id, side, at] of [['shutWest', -1, 0.8], ['shutEast', 1, 1.1]] as const) if (t > at && (t > 3.4 || !all.some((p) => { const [X, Y] = inHall(p.position); return Y > WALK - 2 && X * side > 6.6 && X * side < 10.5; })) && mark(c, 'shut/' + side)) c.act({ piece: id, do: 'start' });
+  // Looking at the board can start the brake a full four metres before
+  // the shutter. Keep both the walkway and its door until he passes, or
+  // until the span itself starts to tip. A body in the doorway always wins.
+  for (const [way, door, side, tips, shuts] of [['wayWest', 'shutWest', -1, 1.5, 0.8], ['wayEast', 'shutEast', 1, 2.3, 1.1]] as const) {
+    if (t <= shuts || t > T.snaps + SPAN.lands) continue;
+    const waiting = all.some(p => {
+      const [x, y, z] = inHall(p.position), d = x * side;
+      if (y < WALK - 2 || Math.abs(z - LINE) > 1.2) return false;
+      return Math.abs(d - 7.8) < 0.8 || (t < T.snaps - 1 && d > 6.6 && d < 21.9);
+    });
+    if (waiting) continue;
+    if (mark(c, 'shut/' + side)) c.act({ piece: door, do: 'start' });
+    if (t > tips && mark(c, 'gone/' + side)) c.act({ piece: way, do: 'start' });
+  }
   // The rail holds until it hangs steep. Sooner, and whoever runs away from it all runs over the rim and falls onto the court.
   if (t > T.tears + 0.34 && mark(c, 'torn/goes')) for (const piece of ['torn', 'stub']) c.act({ piece, do: 'start' });
   // The bridge has come down, and is a heap of plates and bars that lies in nobody's way. So does the rail.
@@ -173,7 +184,10 @@ export function fall(c: C) {
     const [X, Y, Z] = toLocal(pose, p.position), course = host(c).world.course!;
     for (const id of RAILS) {
       const on = course.def.lines!.findIndex((l) => l.id === id), [from, to] = course.def.lines![on].points, k = to[0] === from[0] ? 2 : 0, u = [X, Y, Z][k] - from[k];
-      if (u < 0.05 || u > to[k] - from[k] - 0.05 || Math.abs(k ? X - from[0] : Z - from[2]) > 0.45 || held(c).some((q) => q !== p && near(q, p) < ROOM)) continue;
+      if (u < 0.05 || u > to[k] - from[k] - 0.05 || Math.abs(k ? X - from[0] : Z - from[2]) > 0.45) continue;
+      // Measured from where the rail will have him, not from where he reaches for it: that can be half a metre nearer to the next man.
+      const place = toWorld(pose, k ? [from[0], Y, Z] : [X, Y, from[2]]);
+      if (held(c).some((q) => q !== p && Math.min(near(q, p), Math.hypot(...place.map((v, i) => v - q.position[i]))) < ROOM)) continue;
       holds(p, course, 'climb', on, u, course.line(on).out);
       break;
     }
@@ -195,8 +209,18 @@ export function fall(c: C) {
     }
   }
   if (t > T.lies && mark(c, 'board/lies')) c.act({ signal: 'board/lies' });
-  // The rail is torn out of their hands a little before the blow, one man after the other. From the hands he keeps the speed he had, and has to have lost it when he is thrown, or he flies as far again.
-  for (const p of all) if (p.stunt?.kind === 'climb' && t > T.hits - LETS[p.id % 4] && t < T.hits + 0.5) { delete p.stunt; p.stance = 'stand'; c.counters['lets/' + p.id] = c.tick; }
+  // The rail reports world speed. The moment his boots take over, movement
+  // carries him with the lid and expects speed relative to it. Counting it
+  // twice made him lurch over the broken rim before the impact.
+  for (const p of all) if (p.stunt?.kind === 'climb' && t > T.hits - LETS[p.id % 4] && t < T.hits + 0.5) {
+    const w = host(c).world.course!;
+    if (!w.def.lines![p.stunt.on].rail) continue;
+    const carried = w.speedAt(w.piece('board'), p.position, host(c).s.time);
+    for (let i = 0; i < 3; i++) p.velocity[i] -= carried[i];
+    delete p.stunt;
+    p.stance = 'stand';
+    c.counters['lets/' + p.id] = c.tick;
+  }
   // With nothing in his hands on a floor that shakes he reels, now to one side and now to the other, and cannot walk: his own steps would be added to what throws him, and he flew past the rows.
   for (const p of all) {
     const free = since(c, 'lets/' + p.id), n = Math.floor(free / 0.2);

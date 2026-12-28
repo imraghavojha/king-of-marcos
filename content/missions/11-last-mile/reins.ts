@@ -106,6 +106,15 @@ export interface Wish {
 export function ride(c: C, i: number, k: string, { t, way, pace, side }: Wish): 'rides' | 'held' | 'crushed' {
   const n = c.counters, g = host(c), v = g.s.army.view, end = t.x.length - 1, y = v.y[i], id = v.id[i];
   let at = n[k + '/at'], o = n[k + '/o'] ?? 0, speed = n[k + '/v'] ?? pace;
+  // A bonnet or another horse can push the saddle aside after our step.
+  // Start the next stride where the horse actually ended up. Aiming for
+  // last tick's lane first could take a 60 cm step sideways even at a walk.
+  const last = along(t, at, o);
+  if (Math.hypot(last.x - v.x[i], last.z - v.z[i]) > 0.03) {
+    const here = locate(t, v.x[i], v.z[i], at);
+    at = here.at;
+    o = here.side;
+  }
   const limit = (q: number) => Math.max(-VERGE, Math.min(VERGE, q)), wish = Math.abs(o) > VERGE ? Math.sign(o) * Math.max(Math.abs(o) - 1, Math.abs(limit(side))) : limit(side);
   speed = pace < speed ? Math.max(pace, speed - PULLS / 30) : Math.min(pace, speed + GATHERS / 30);
   const sees = Math.max(5, Math.min(32, (speed * speed) / (2 * PULLS) + speed * 0.35 + 3)), list = others(g, i, sees + 6), near = cars(g, v.x[i], y, v.z[i], sees + 12);
@@ -141,11 +150,20 @@ export function ride(c: C, i: number, k: string, { t, way, pace, side }: Wish): 
   const go = (a: number, q: number, yaw: number) => {
     if (a < 0 || a > end) return false;
     const p = along(t, a, q), jump = Math.hypot(p.x - here.x, p.z - here.z);
-    // No horse gets on faster than this: a blow or a bend has taken him off his line, and he rides back to it.
-    if (jump > 0.6) { p.x = here.x + ((p.x - here.x) * 0.6) / jump; p.z = here.z + ((p.z - here.z) * 0.6) / jump; }
-    const h = g.world.groundHeight(p.x, p.z, y + 0.8), d = Math.min(jump, 0.6);
-    if (Math.abs(h - y) > 0.8 || walled(g, p.x, h, p.z, yaw) || inCars(near, p.x, p.z, yaw) > wasCar || inBodies(list, p.x, p.z, yaw) > wasBody) return false;
-    if (d > 0.5 && walled(g, (p.x + here.x) / 2, (h + y) / 2, (p.z + here.z) / 2, yaw)) return false;
+    // At a gallop he covers more than 60 cm a tick. Limit a correction after
+    // a shove or a bend, but never count metres the horse did not travel.
+    const limit = Math.max(0.6, Math.min(34 / 30, step)), d = Math.min(jump, limit);
+    if (jump > limit) {
+      p.x = here.x + (p.x - here.x) * limit / jump;
+      p.z = here.z + (p.z - here.z) * limit / jump;
+      const reached = locate(t, p.x, p.z, a);
+      a = reached.at;
+      q = reached.side;
+    }
+    const h = g.world.groundHeight(p.x, p.z, y + 0.8);
+    const blocked = (x: number, height: number, z: number) => walled(g, x, height, z, yaw) || inCars(near, x, z, yaw) > wasCar || inBodies(list, x, z, yaw) > wasBody;
+    if (Math.abs(h - y) > 0.8 || blocked(p.x, h, p.z)) return false;
+    if (d > 0.5 && blocked((p.x + here.x) / 2, (h + y) / 2, (p.z + here.z) / 2)) return false;
     // placed: a whole horse has room there and halfway; walls, cars and bodies were asked above.
     [v.x[i], v.y[i], v.z[i], v.yaw[i]] = [p.x, h, p.z, Math.atan2(Math.sin(yaw), Math.cos(yaw))];
     [at, o] = [a, q];

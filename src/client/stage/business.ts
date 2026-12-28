@@ -1,3 +1,4 @@
+import { redCloth } from './red-cloth.ts';
 import { Part, brass, oak, wood, tar, steel, red, paper, blue, yellow } from './kit.ts';
 
 const sides = [-1, 1];
@@ -212,16 +213,25 @@ export const business = {
       p.box(yellow, [i * 0.08, 0.157, -0.204], [0.022, 0.014, 0.024], undefined, 0, 360);
     }
   },
-  curtain(p: Part) {
-    for (let i = -16; i <= 16; i++)
-      p.box(
-        i % 2 ? 0x8d302d : 0x74252b,
-        [0.424 * i, 0, 0.092 * Math.sin(i * 2)],
-        [0.49, 7, 0.136],
-        [0, i % 2 ? 0.31 : -0.31, 0],
-      );
-    p.box(brass, [0, -3.37, 0.23], [14, 0.075, 0.027]);
+  // slungPose looks down the roll along +z. +y faces out of the pack.
+  clothRoll(p: Part) {
+    const x = -0.05, y = 0.041;
+    const wrap = (c: number, start: number, end: number, d: number) => p.rod(c, [x, y, start], [x, y, end], d);
+    wrap(0x982129, -0.29, 0.16, 0.127);
+    wrap(0x601721, -0.296, 0.164, 0.101);
+    wrap(0x381d20, -0.298, 0.166, 0.044);
+    // A turned-under edge, a narrow selvedge and two canvas loops secured to the bag.
+    p.box(0xb83632, [x - 0.028, y + 0.056, -0.065], [0.032, 0.009, 0.449], [0, 0, 0.46]);
+    wrap(0xd69d53, -0.278, -0.27, 0.129);
+    for (const z of [-0.16, 0.092]) {
+      wrap(0x383627, z - 0.015, z + 0.015, 0.136);
+      p.box(0x494735, [0.009, y, z], [0.068, 0.024, 0.03]);
+      p.box(0x817053, [x, y + 0.068, z], [0.028, 0.006, 0.038]);
+    }
   },
+  curtain(p: Part) { redCloth(p, 'hanging'); },
+  windowCloth(p: Part) { redCloth(p, 'window'); },
+  deskCloth(p: Part) { redCloth(p, 'desk'); },
   flask(p: Part) {
     p.turn(
       0x486354,

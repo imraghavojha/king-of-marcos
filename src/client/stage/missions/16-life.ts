@@ -188,12 +188,19 @@ function receipts(f: Frame) {
   // Everybody who came before, and one more every twelve seconds. In an uproar each takes his own out again.
   const all = Math.min(16, 5 + Math.floor(Math.max(0, opens) / 12) + (used ? 1 : 0)), s = shock ? Math.max(0, all - 3) : all;
   for (let i = 0; i < s; i++) { const at = f.at(SWORDS, 0.13 * (i % 6) - 0.3, 0.012 * Math.floor(i / 6), 0.1 * Math.sin(i * 5)); f.put('life/receipts/sword' + i, 'laid', at, { yaw: 0.15 * Math.sin(i * 3) }); f.put('life/receipts/slip' + i, 'swordSlip', f.at(at, 0, 0, 0.3), { yaw: 0.3 * Math.sin(i * 2) }); }
-  // Three of them wait. The first one signs, gets his slip, and goes back to his blanket.
-  const place = (k: number): Vec3 => [COUNTER[0] + 0.15 + 0.85 * k, COUNTER[1], COUNTER[2] - 0.95 - 0.12 * k], shift = clamp((t - 10.6) / 1.2);
-  for (let k = 0; k < 3; k++) {
-    const at = !ends && !shock && k ? mix(place(k), place(k - 1), shift) : place(k), who = 'life/receipts/man' + ((k + Math.floor(r / 12)) % 3);
-    if (!shock && !ends && k === 0 && t > 10.6) { f.actor(who, 'prisoner', mix(place(0), place(3), shift), 'walk', face(place(0), place(3)), { ground: true }); continue; }
-    f.actor(who, 'prisoner', at, shock ? (k ? 'hide' : 'yield') : ends ? 'head' : k === 0 && t > 6 ? 'write' : 'wait', face(at, k ? place(k - 1) : COUNTER), { ground: true });
+  // Queue on the porch side of the desk. One signs, steps back along
+  // the desk and lets the others move up behind him, clear of the arch.
+  const places: Vec3[] = [[-21.53, 0.02, -7.49], [-22.38, 0.02, -5.95], [-23.35, 0.02, -6.88]];
+  const u = clamp((t - 10.1) / 1.6), shift = u * u * (3 - 2 * u);
+  const turnTo = (a: number, b: number, amount: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * clamp(amount);
+  const waiting = (k: number) => face(places[k], k ? places[k - 1] : COUNTER);
+  for (let k = 0; k < places.length; k++) {
+    const next = (k + 2) % 3, from = places[k], to = places[next], at = mix(from, to, shift);
+    const who = 'life/receipts/man' + ((k + Math.floor(r / 12)) % 3);
+    const moving = shift > 0 && shift < 1;
+    const forward = turnTo(waiting(k), face(from, to), (t - 9.55) / 0.65);
+    const yaw = turnTo(forward, waiting(next), (t - 11.5) / 0.5);
+    f.actor(who, 'prisoner', at, moving ? 'walk' : shock ? (k ? 'hide' : 'yield') : ends ? 'head' : k === 0 && t > 6 && t < 9.55 ? 'write' : 'wait', yaw, { ground: true });
     if (shock) f.put('life/receipts/held' + k, 'laid', f.at(at, 0.1, 0.9, -0.3, Math.PI), { pitch: 0.9 });
   }
   if (lately(f, 'receipts', 'used', 7)) f.put('life/receipts/yours', 'leaf', f.at(COUNTER, 0.1, 0.84, -0.34 + 0.1 * clamp(age(f, 'receipts', 'used') / 6)), { size: 0.9 });

@@ -199,10 +199,11 @@ function five(f: Frame, burn: Burn) {
 }
 /** The cloth from under the chests. They have carried everything up in it, and now they hold it by the corners. */
 function sheet(f: Frame) {
-  if (!f.has('fire/smoke') || age(f, 'pages') > 3 || f.is('names', 'complete')) return;
+  if (!f.has('fire/spread') || age(f, 'pages') > 3 || f.is('names', 'complete')) return;
+  const open = clamp(age(f, 'spread') * 2);
   const hit = Math.min(...f.s.players.map((p) => Math.hypot(p.position[0] - SHEET[0], p.position[2] - SHEET[2]) < 1.4 && p.position[1] < FOUR + 1.4 && p.stunt ? 0 : 1)), low = hit ? 0 : 0.35;
-  for (const [i, s] of [-0.42, 0.42].entries()) f.put('fire/sheet' + i, 'sheet', f.at(SHEET, 0, -0.06 - low, 0), { yaw: TURN + 0.001 * s, pitch: Math.PI / 2 + s * (0.18 + low), size: 1.75, far: 40 });
-  f.light('fire/sheetLight', f.at(SHEET, 0, 1.2), 150 * wild(f.t, 3), 6, 0xffa050, 60);
+  for (const [i, s] of [-0.42, 0.42].entries()) f.put('fire/sheet' + i, 'sheet', f.at(SHEET, 0, -0.06 - low, 0), { yaw: TURN + 0.001 * s, pitch: Math.PI / 2 + s * (0.18 + low), size: 1.75 * open, far: 40 });
+  f.light('fire/sheetLight', f.at(SHEET, 0, 1.2), 150 * open * wild(f.t, 3), 6, 0xffa050, 60);
 }
 /** All week it was what told the house to be quiet. It goes last, and it goes ringing. */
 function bell(f: Frame) {
@@ -233,7 +234,7 @@ function after(f: Frame) {
   for (let i = 0; i < 12; i++) f.put('fire/book' + i, i % 3 ? 'cover' : 'ledger', ground([BAGS[0] + 0.42 * (i % 4) - 0.6, BAGS[1] + 0.07 * Math.floor(i / 4), BAGS[2] + 0.3 * Math.floor(i / 4) - 0.3]), { yaw: i * 0.7, size: 0.7, ground: true, far: 60 });
   f.put('fire/campLamp', 'lamp', ground([BAGS[0] + 0.9, BAGS[1], BAGS[2] + 0.9]), { ground: true });
   f.light('fire/campLight', f.at(BAGS, 0.9, 0.7, 0.9), 70 * wild(f.t, 8), 8, 0xffa54a, 160);
-  if (!f.is('names', 'complete') || f.age('alkek/still') < 0.15) return;
+  if (!f.is('names', 'complete')) return;
   // The soldiers of the mission are gone by now. These are the same people, in the same grass.
   SEATS.forEach((p, k) => { if (f.has('fire/saved/' + k)) f.actor('fire/seat' + k, 'scribe', ground(p), 'write', Math.atan2(p[0] - BAGS[0], p[2] - BAGS[2]), { ground: true }); });
   if (f.has('fire/saved/blind')) f.actor('fire/blind', 'archivist', ground(SEATS[0]), 'wait', Math.atan2(SEATS[0][0] + 400, SEATS[0][2] - 30), { ground: true });

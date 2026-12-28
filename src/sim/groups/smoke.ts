@@ -55,8 +55,9 @@ const smoke: Plan<State> = {
       return dissolve(g, c.data, false);
     }
     const running = c.phase === 'cry' || c.phase === 'rush';
-    // Smoke hides them from him, and that is no reason to lose the order.
-    s.loose = c.phase !== 'open' && !running && !gathered(c, s) && !thick(c, s);
+    // Smoke hides them from him, and that is no reason to lose the order. The puffs the censer lets go on their way there are not that smoke:
+    // round a corner they would stand in them for ever.
+    s.loose = c.phase !== 'open' && !running && !gathered(c, s) && (c.phase === 'near' || !thick(c, s));
     if (s.loose || (s.hid && c.phase === 'near')) return;
     if (c.phase === 'form') {
       face(s, p[0], p[2], 0.3);

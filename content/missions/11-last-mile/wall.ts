@@ -51,7 +51,7 @@ export function wall(c: C) {
     c.act(lines.wall);
   }
   // Three seconds later, always. It is the whole idea of the place.
-  if (c.tick - (c.counters['wall/drum'] ?? c.tick) === 90 && mark(c, 'said/yards')) c.act({ speaker: 'dhruv', line: 'They watch the street. Not the yards.' });
+  if (c.tick - (c.counters['wall/drum'] ?? c.tick) === 90 && mark(c, 'said/yards')) c.act({ speaker: 'dhruv', line: 'Through the yards. Get behind the wagons.' });
   const up = WAGONS.map((_, k) => c.counters['wagon/' + k] === undefined), was = c.counters['wall/left'] ?? WAGONS.length, left = up.filter(Boolean).length;
   c.counters['wall/left'] = left;
   if (left < was) {

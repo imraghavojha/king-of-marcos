@@ -36,9 +36,16 @@ export class Surroundings {
   update(dt: number) {
     if ((this.wait -= dt) > 0) return;
     this.wait = 0.1;
-    const { film } = this.scene;
-    if (film.clear) { if (this.scene.space.indoors > 0.03) this.scene.mixer.hold('tone', this.scene.space.tone, 0, 0, 0, film.tone, FLAT, this.scene.space.pitch); return; }
-    const { ctx, mixer, space, fight, mission } = this.scene, env = ctx.environment, now = mixer.now, inside = space.indoors, out = 1 - inside;
+    const { film, ctx, mixer, space, fight, mission } = this.scene, env = ctx.environment, now = mixer.now, inside = space.indoors, out = 1 - inside;
+    if (film.clear) {
+      if (inside > 0.03) mixer.hold('tone', space.tone, 0, 0, 0, film.tone, FLAT, space.pitch);
+      // The camera is down in the rain with the turtle. Keep the same loop under the
+      // opening shots and hand it to the normal weather mix when the player takes over.
+      if (film.playing && !film.still && mission === '07-high-water' && this.scene.act === 'rain' && env.weather === 'storm') {
+        mixer.hold('rain', 'rain.heavy', 0, 0, 0, -15, FLAT);
+      }
+      return;
+    }
     const hour = env.hour, night = hour < 6.2 || hour > 18.7, wet = env.weather in RAIN, wind = Math.hypot(env.wind[0], env.wind[2]);
     // Fighting pushes the scenery back, as attention does.
     const { picture, after } = this.scene, calm = -5 * fight.heat + picture.back, may = (kind: Nature) => picture.nature(kind);

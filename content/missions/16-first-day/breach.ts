@@ -110,8 +110,15 @@ const burning: Piece = {
  */
 const RIM = -311.35;
 const rim: Piece = { id: 'rim', at: [RIM, CREST.top, 42.5], late: true, blocks: [oak([0, 0.2, 0], [0.2, 2.2, 8.5])], keys: [] };
+// Once a tower docks, its wagon fills the space below the bridge. It still takes
+// hits as a siege engine. Only bodies collide with this footprint.
+const wagons: Piece[] = towerWays.map((path, k) => {
+  const at = path.at(-1)!, from = path.at(-2)!;
+  return { id: 'wagon' + k, at, yaw: Math.atan2(from[0] - at[0], from[2] - at[2]), late: true, keys: [],
+    blocks: [oak([0, 2.95, 0], [2.2, 2.8, 2.5], { holds: true })] };
+});
 export const course: CourseDef = {
-  pieces: [walk, walkNorth, stair, rim, { id: 'light', at: RUN[0], blocks: [], keys: run }, heap, burning, ...gate, bangs],
+  pieces: [walk, walkNorth, stair, rim, { id: 'light', at: RUN[0], blocks: [], keys: run }, heap, burning, ...gate, bangs, ...wagons],
   edges: [
     ...HANDS.map((z, k): Edge => ({ id: 'hand' + k, a: [CREST.west, CREST.top, z - 0.9], b: [CREST.west, CREST.top, z + 0.9], out: [-1, 0], hand: 'breach/' + k, shut: true })),
     // The same edge once nobody reaches down any more. Whoever is shoved over it hangs there, and is up again at once.
@@ -359,7 +366,7 @@ const BLOWN: Vec3[] = [[-315.6, -6.4, 43.1], [-315.3, -6.7, 48.8]], THROWS = 11,
  */
 function hurls(c: C) {
   for (const p of crew(c)) {
-    const { d, x, z, hard } = wave(p);
+    const { d, x, z, hard } = wave(c, p);
     if (!hard || d > THROWS || p.vehicle !== null) continue;
     c.act({ throw: [x * 7 * hard, 1.5 * hard, z * 7 * hard], player: p.id, still: 0.5 });
     c.counters['breach/hurled' + p.id] = c.tick;
@@ -368,13 +375,17 @@ function hurls(c: C) {
 /** The others, in the moment it goes off: they catch themselves. */
 function shakes(c: C) {
   for (const p of crew(c)) {
-    const { x, z, hard, from } = wave(p);
+    const { x, z, hard, from } = wave(c, p);
     if (hard && p.vehicle === null && c.counters['breach/hurled' + p.id] === undefined) jostle(host(c), p, { x: x * 6 * hard, z: z * 6 * hard, cause: 'blast', at: from });
   }
 }
 /** Which way from the charge that is nearest to what he stands on, and how much of it reaches him. */
-function wave(p: PlayerState) {
-  const from = BLOWN[offWalk(p) ? 0 : 1], dx = p.position[0] - from[0], dz = p.position[2] - from[2], d = Math.hypot(dx, dz) || 1;
+function wave(c: C, p: PlayerState) {
+  // A step down from the boards is still over the charge under the walk.
+  // The gate blast would send somebody on the stair into the ditch behind the wall.
+  const course = host(c).world.course!;
+  const onStair = course.under(p.position, c.tick) === course.piece('stair');
+  const from = BLOWN[onStair || !offWalk(p) ? 1 : 0], dx = p.position[0] - from[0], dz = p.position[2] - from[2], d = Math.hypot(dx, dz) || 1;
   return { from, d, x: dx / d, z: dz / d, hard: Math.max(0, 1 - d / SHAKES) };
 }
 function blows(c: C) {
@@ -403,6 +414,7 @@ function blows(c: C) {
   }
   if (since(c, 'breach/goes') < TOLD + MAIN || !mark(c, 'breach/blown')) return;
   mark(c, 'open');
+  c.act({ piece: 'wagon1', do: 'remove' });
   c.act(cue('wall/blown'));
   c.act({ blast: BLOWN[1], radius: 2.4, kind: 'firePot', damage: 1 });
   shakes(c);
@@ -491,15 +503,16 @@ function wrestles(k: number, seconds: number): { how: number; x: number; z: numb
 }
 /** The yard they fill lies between the house in the north and the low wall of brick in the south. */
 const YARD = { north: 39.9, south: 46.2 };
+const inDitch = (p: PlayerState) => p.position[0] < CREST.west && p.position[2] > 46.3 && p.position[1] < -5.7;
 /**
  * Behind the low wall it goes down a metre and a half to a strip of bushes along Evans, and whoever was down there saw the crush over a parapet and was never
  * in it. Those who come running fill the yard from wall to wall and take him with them, away from both edges.
  */
 function among(p: PlayerState) {
-  const [x, y, z] = p.position;
+  const [x, , z] = p.position;
   if (p.stunt || x < -334 || x > CREST.west + 0.3) return;
   // Down there nobody pushes him. The way out goes round the end of the wall, on his own feet.
-  if (z > 46.3 && y < -5.7) return;
+  if (inDitch(p)) return;
   const over = z - YARD.south, under = YARD.north - z, hard = (d: number) => Math.round(Math.min(5.5, 1 + d * 9) * 8) / 8;
   if (over <= 0 && under <= 0) return;
   // Over the wall is out of the yard as well.
@@ -584,14 +597,16 @@ function press(c: C) {
   if (c.big === 'silence' || c.big === 'meet') for (const p of crew(c)) among(p);
   const { counters } = c, g = host(c), a = g.s.army, v = a.view, all = crew(c);
   // Shapes first. They come up the far side of what is left of the wall, against the fire, and look for us as we look for them.
-  // Four rows lie in the shadow of the heap. Behind them one sees over it: every other row comes into the last of these places once that is free.
+  // Only three rows fit in the hollow. A fourth stood on the bottom step,
+  // heads above the timber for anyone looking down from the stairs.
   if (since(c, 'breach/silence') > 1.2 && ['silence', 'meet', 'crush'].includes(c.big)) {
-    const count = Math.min(45, 36 + 3 * (c.players.length - 1)), sent = n(c, 'crowd'), last = CREST.west + 5.9 + 3 * 1.05;
+    const count = Math.min(45, 36 + 3 * (c.players.length - 1)), sent = n(c, 'crowd'), rows = sent ? 1 : 3, last = CREST.west + 9.05;
     const row = (at: number, from: number) => { for (let k = from; k < Math.min(count, from + LANES); k++) c.act({ spawn: { unit: CROWD[k % CROWD.length], at: [at, -7.8, MIDDLE + ((k % LANES) - 3) * LANE], group: 'press', fixed: true, passive: true, contingent: k % 3 ? 'household' : 'pilgrims' } }); };
     const free = !group(c, 'press').some((i) => v.x[i] > last - 0.9);
-    if (!sent) for (let j = 0; j < 4; j++) row(last - (3 - j) * 1.05, j * LANES);
-    else if (sent < count && free) row(last, sent);
-    if (!sent || free) counters['breach/crowd'] = Math.min(count, sent + (sent ? 1 : 4) * LANES);
+    if (sent < count && free) {
+      for (let j = 0; j < rows; j++) row(last - (rows - 1 - j) * 1.05, sent + j * LANES);
+      counters['breach/crowd'] = Math.min(count, sent + rows * LANES);
+    }
   }
   if (!['silence', 'meet', 'crush'].includes(c.big) || !all.length) return;
   const men = group(c, 'press'), mean = all.reduce((sum, p) => sum + p.position[0], 0) / all.length, t = since(c, 'breach/meet');
@@ -600,7 +615,9 @@ function press(c: C) {
   // First they have to be on him: counted from the start, whoever backed off from three who push on was free before anybody had come up to him.
   if (crush) for (const p of all) { const key = 'breach/left' + p.id, go = 'breach/letGo' + p.id, shut = counters['breach/shut' + p.id];
     counters[key] = all.length > 1 && !all.some((q) => q !== p && flat(q.position[0], q.position[2], p.position[0], p.position[2]) < 4) ? (counters[key] ?? 0) + 1 : 0;
-    if (counters[key] > ALONE * 30 || (shut !== undefined && Math.min(counters[key], c.tick - shut) > LEFT * 30)) counters[go] = 1; }
+    // Behind the low wall he has already fallen out of the press. They pass by
+    // while he climbs back around its end, just as for a friend left behind.
+    if (inDitch(p) || counters[key] > ALONE * 30 || (shut !== undefined && Math.min(counters[key], c.tick - shut) > LEFT * 30)) counters[go] = 1; }
   const on = (p: PlayerState) => late || !!counters['breach/letGo' + p.id];
   // The line is where they last stood before him. Whoever backs away has them after him.
   // One of four who falls far back has his own six for that: in the mean of all of them the rows stood on those who push on.
@@ -641,6 +658,10 @@ function press(c: C) {
       const [sx, sz] = place === 2 || place === 3 ? [x, z] : round(v.x[i], v.z[i], x, z, p.position), stair = sx !== x || sz !== z; [x, z] = [sx, sz];
       // Whoever has got into that lane goes out of it first, to the side on which he is, and comes after him from there.
       const off = v.z[i] - p.position[2], inLane = pushes(c, p) && v.x[i] < p.position[0] - 0.4 && Math.abs(off) < 0.72;
+      // If the stair brought him round the other side, follow that shoulder.
+      // Aiming for his old place again as soon as he clears the lane made him
+      // turn back into it, over and over.
+      if (!stair && pushes(c, p) && v.x[i] < p.position[0] - 0.4 && off * aside < 0) z = p.position[2] - aside;
       if (inLane) { x = Math.min(x, v.x[i]); z = p.position[2] + Math.sign(off || aside) * 1.05; }
       // From in front of him first past his shoulder.
       if (!stair && v.x[i] > p.position[0] - 0.3 && Math.abs(v.z[i] - p.position[2]) < 0.85) { x = Math.max(x, p.position[0] - 0.5); z = p.position[2] + Math.sign(aside) * (p.position[0] > HEAD && p.position[0] < BOTTOM && wayOf(p.position[0], p.position[2]) !== WIDE ? 0.68 : 0.95); }
@@ -1103,8 +1124,16 @@ export function breach(c: C, freed: Campaign['freed']) {
       torch(c, k);
     }
     // The one that burns on is a piece of its own from now on: the engine would not wait with its fall.
-    for (const i of slots(c, 'tower0')) c.retire(host(c).s.army.view.id[i], true);
+    // Retiring the crew leaves the engine wreck in the world. The burning piece
+    // replaces the whole tower, so remove its old hull just as for the second one.
+    const v = host(c).s.army.view;
+    for (const i of slots(c, 'tower0')) {
+      c.retire(v.id[i], true);
+      v.engine[i] = 0;
+      v.y[i] = -60;
+    }
     mark(c, 'tower0/down');
+    c.act({ piece: 'wagon0', do: 'remove' });
     c.act({ piece: 'burning', do: 'start' });
   }
   palisadeGoes(c);

@@ -82,12 +82,12 @@ export const campSetup: Action[] = [{ setProp: 'pin', active: false }, { setProp
 
 const says = {
   mind: { speaker: 'ybarra', line: 'Go on. I’ll mind the truck.' },
-  front: { speaker: 'dhruv', line: 'They watch the street. Not the yards.' },
-  stands: { speaker: 'raghav', line: 'The stadium goes all the way through.' },
+  front: { speaker: 'dhruv', line: 'Through the yards. Get behind the wagons.' },
+  stands: { speaker: 'raghav', line: 'Through the stadium. Pull the chain pin.' },
   chain: { speaker: 'raghav', line: 'Chain’s off! Get clear!' },
   cows: { speaker: 'dhruv', line: 'Did the cows just open it?' },
   who: { speaker: 'mohit', line: 'Who’s driving my truck?' },
-  worse: { speaker: 'ybarra', line: 'My husband drove worse.' },
+  worse: { speaker: 'ybarra', line: 'It’s me. Get clear of the wheels.' },
   bitten: { speaker: 'ybarra', line: 'I bit one of them.' },
   on: { speaker: 'ybarra', line: 'Jump on, dear. The brakes are soft.' },
   turn: { speaker: 'raghav', line: 'That was our turn!' },

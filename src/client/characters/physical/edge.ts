@@ -28,10 +28,20 @@ export class EdgeCatch {
   private readonly hands = { L: new Vector3(), R: new Vector3() };
   private readonly u = { L: 0, R: 0 };
   private ready = false;
+  private low = false;
+  private readonly freeWrist = new Vector3();
   private time = -1;
   private side: 'L' | 'R' = 'L';
   private on = -1;
   clear() { this.ready = false; this.time = -1; }
+  remember(pose: Pose, frame: Object3D) {
+    this.ready = true;
+    this.time = -1;
+    this.from.copy(pose);
+    this.rotation.fromArray(pose.q).premultiply(frame.quaternion);
+    this.start.fromArray(pose.p).applyQuaternion(frame.quaternion).add(frame.position);
+    for (const S of sides) this.hands[S].fromArray(pose.p, (shoulder[S]+2)*3).applyQuaternion(frame.quaternion).add(frame.position);
+  }
 
   step(dt: number, ctx: ClientContext, rig: Rig, a: Animator, s: Shown, frame?: Object3D) {
     const p = s.state, st = p.stunt, course = ctx.level?.world.course, pose = a.pose;
@@ -51,15 +61,21 @@ export class EdgeCatch {
           const u = delta.subVectors(frame.position, base).dot(across);
           if (u < 0 || u > e.length) continue;
           const y = e.a[1] + u*e.ty - frame.position.y;
-          if (y < 0.38 || y > 1.8) continue;
+          if (y > 1.8) continue;
           const gap = (frame.position.x - e.a[0])*e.ox + (frame.position.z - e.a[2])*e.oz;
           if (gap < 0 || gap > (def.reach ?? (def.hand ? 2.2 : 0.85)) + 0.08) continue;
+          // A skid goes over feet first. His trailing hand is still level with
+          // the lip. Start turning and reaching as his feet clear it.
+          const skid = def.holds && def.on !== undefined && p.motion?.rode !== undefined && !p.motion.leap &&
+            y > -0.35 && gap < 1.4 && p.velocity[0] * e.ox + p.velocity[2] * e.oz > 2;
+          const take = Math.max(smooth(0.38, 1.12, y), skid ? smooth(0, 0.88, gap) : 0);
+          if (take <= 0) continue;
           for (const S of sides) {
             delta.fromArray(pose.p, (shoulder[S]+2)*3).applyQuaternion(frame.quaternion).add(frame.position);
             const at = clamp(delta.sub(base).dot(across), 0, e.length);
             const d = delta.addScaledVector(across, -at).length();
-            if (d >= closest || d > 1.45) continue;
-            closest = d; pick = S; reach = smooth(0.38, 1.12, y);
+            if (d >= closest || d > (skid ? 2.2 : 1.45)) continue;
+            closest = d; pick = S; reach = take;
             fist.copy(base).addScaledVector(across, at);
             wall.setFromAxisAngle(axis, Math.atan2(e.ox, e.oz));
           }
@@ -90,12 +106,7 @@ export class EdgeCatch {
           rig.solve(pose);
         }
       }
-      if (this.ready) {
-        this.from.copy(pose);
-        this.rotation.fromArray(pose.q).premultiply(frame.quaternion);
-        this.start.fromArray(pose.p).applyQuaternion(frame.quaternion).add(frame.position);
-        for (const S of sides) this.hands[S].fromArray(pose.p, (shoulder[S]+2)*3).applyQuaternion(frame.quaternion).add(frame.position);
-      }
+      if (this.ready) this.remember(pose,frame);
       return preparing;
     }
     if (!this.ready && (this.time < 0 || this.on !== st.on)) return false;
@@ -117,6 +128,8 @@ export class EdgeCatch {
       this.side = dist('R') < dist('L') ? 'R' : 'L';
       const u = clamp(delta.subVectors(this.hands[this.side], base).dot(across), 0, e.length);
       this.u[this.side] = u;
+      this.low = !!course.def?.edges?.[st.on]?.holds && e.a[1] + u*e.ty - frame.position.y < 1.1;
+      this.freeWrist.copy(this.hands[this.side === 'L' ? 'R' : 'L']).sub(base);
       this.start.sub(base);
     }
     this.time = Math.min(DURATION, this.time + dt);
@@ -148,12 +161,15 @@ export class EdgeCatch {
     this.head.rotateTowards(q.fromArray(pose.local, B.head*4), 8*dt).toArray(pose.local, B.head*4);
     this.free.copy(pose);
     const slide = smooth(0.12, DURATION, t);
+    // Feet first, the free hand comes around with the torso. It has most
+    // of a body length to travel before both hands can carry the load.
+    const second = this.low ? smooth(0, DURATION, t) : smooth(0.045, SECOND, t);
     // Anchor in metres along the lip. The second hand reaches only once
     // the chest has come around. A bent elbow straightens under load.
     for (const S of sides) {
       const first = S === this.side, sign = S === 'L' ? -1 : 1;
       if (!first) this.u[S] = clamp(this.u[this.side] + way*sign*0.42, 0, e.length);
-      const h = a.stunts.hands[S], reach = first ? 1 : smooth(0.045, SECOND, t);
+      const h = a.stunts.hands[S], reach = first ? 1 : second;
       if (!reach) continue;
       const aim = this.hands[S];
       q.fromArray(h.q).premultiply(wall);
@@ -173,15 +189,17 @@ export class EdgeCatch {
       }
     }
     for (const S of sides) {
-      const first = S === this.side, j = shoulder[S], reach = first ? 1 : smooth(0.045, SECOND, t);
+      const first = S === this.side, j = shoulder[S], reach = first ? 1 : second;
       if (!reach) continue;
       const aim = this.hands[S];
+      const reaching = this.low && !first;
+      if (reaching && reach < 1) aim.lerp(delta.copy(this.freeWrist).add(base).sub(frame.position).applyQuaternion(inv), 1 - reach);
 
       pole.set(S === 'L' ? -0.75 : 0.75, -0.6, 0.3).applyQuaternion(wall).applyQuaternion(inv);
       rig.reach(pose, j, j+1, j+2, 'arm', S, aim.x, aim.y, aim.z, pole.x, pole.y, pole.z);
       q.fromArray(a.stunts.hands[S].q).premultiply(wall).premultiply(inv).toArray(tmp);
       rig.place(pose, j+2, tmp, 0);
-      for (let b = j*4; b < (j+3)*4; b += 4) qblend(pose.local, b, this.free.local, b, pose.local, b, reach);
+      for (let b = (reaching ? j+2 : j)*4; b < (j+3)*4; b += 4) qblend(pose.local, b, this.free.local, b, pose.local, b, reach);
     }
     rig.solve(pose); // Include the finger and prop bones attached to each wrist.
     return true;

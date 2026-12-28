@@ -549,7 +549,14 @@ export const officers = (first: Beat[], last: Beat[]): Act => ({
     word('bag', (c) => since(c, 'hall/bag') > 6 && !!on(c, 23.67) && (c.counters['hall/bell'] === undefined || told(c, 'casks')), 10),
     ...last,
   ],
-  nudge: (c) => (c.players.some((p) => p.position[1] > ROOF - 0.8 && indoors(p)) ? remind(c, 'mast') : c.players.some(housed(c)) ? remind(c, told(c, 'stairs') ? 'idleHall' : 'stairs') : remind(c, 'idleDoor')),
+  nudge: (c) => {
+    if (fallen(c)) return [];
+    if (on(c, ROOF)) return remind(c, 'mast');
+    if (!c.players.some(housed(c))) return remind(c, 'idleDoor');
+    const lower = on(c, 17.95);
+    if (lower && flat(lower.position, doorstep.back) < 8) return remind(c, 'stairsBack');
+    return remind(c, told(c, 'stairs') ? 'idleHall' : 'stairs');
+  },
   // Until they have looked, and somebody has said what everybody sees.
   done: (c) => since(c, 'banner/down') > 5.5,
 });

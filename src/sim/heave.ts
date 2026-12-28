@@ -34,9 +34,12 @@ export function startPiece(g: Game, id: string, seconds = 0, then = false) {
 }
 /** The way is open where it stood, or closed where it lies. Whoever has planned a way through there thinks again. */
 function shifted(g: Game, i: number) {
-  const c = g.world.course!;
   g.world.revision++;
-  if (!g.world.land) return;
+  if (g.world.land) markShifted(g, i);
+}
+/** Revisit both footprints, including when the map is rebuilt after loading a checkpoint. */
+export function markShifted(g: Game, i: number) {
+  const c = g.world.course!;
   for (const at of [c.state.starts[i], g.s.time]) {
     const [x, z, X, Z] = c.bounds(i, at);
     g.world.stale.push([x - 0.5, z - 0.5, X + 0.5, Z + 0.5]);
@@ -91,7 +94,7 @@ export function beginPieces(g: Game) {
     const start = c.state.starts[i], second = c.state.thens[i], end = (from: number, keys?: { t: number }[]) => from + Math.ceil((keys?.length ? keys[keys.length - 1].t : 0) * 30);
     if (start && !c.state.gone.includes(i) && [start + 1, end(start, def.keys), second && end(second, def.then?.keys)].includes(g.s.time)) shifted(g, i);
     if (def.vehicle !== undefined && start) hold(g, i);
-    if (!def.from || start !== g.s.time) return;
+    if (!def.from || def.from.keepFloor || start !== g.s.time) return;
     g.world.take(i);
     const ids = new Set(c.taken[i]);
     // Something that was about to fall anyway falls with the piece.

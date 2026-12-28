@@ -1,4 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
+import { hides, type Cover } from '../../core/surface.ts';
 import { clamp, type Frame, type Model } from '../score.ts';
 import { floors as light } from '../../../../content/missions/09-top-down/floors.ts';
 import { HALF, RACKS, TO, inTower, levels, spot } from '../../../../content/missions/09-top-down/places.ts';
@@ -109,15 +110,16 @@ const looks: Record<number, Look> = {
   5: {
     walls: [[['flag', 0, 0, 0, 0, 0.85]], [['spool', -0.2, 0.29, 0, 1.2, 1.4], ['spool', 0.4, 0.29, 0.1, 0.8, 1.4], ['spool', 0.1, 0.85, 0, 0.3, 1.4]], [['curtain', 0, 1.15, -0.05, 0, 0.13]]],
     room: [
-      ...along((x): Piece[] => [['curtain', x, 5.6, 1.5, Math.PI, 0.17]]),
-      ...offices((x, i): Piece[] => [['curtain', x, 8.9, 0.84, 0, 0.15, 1.571], ['chair', x, 8, 0, Math.PI], ['spool', x + 0.6, 8.9, 1.12, i, 1]]),
-      ...[-14.4, 8.4].flatMap((x): Piece[] => [-7, -4.6, -2.1, 0.3, 2.8].map((y): Piece => ['curtain', x, y, 0.84, 1.571, 0.13, 1.571])),
+      // The 4.83 m office bays end in a half wall after the last door.
+      ...[-7.83, -3, 1.83, 5.84].map((x): Piece => ['curtain', x, 5.6, 1.5, Math.PI, x > 5 ? 0.105 : 0.17]),
+      ...offices((x, i): Piece[] => [['deskCloth', -10.25 + i * 4.83, 8.91], ['chair', x, 8, 0, Math.PI], ['spool', x + 0.6, 8.9, 1.12, i, 1]]),
+      ...[-1, 1].flatMap((k): Piece[] => rows(5, (j) => [['deskCloth', -3 + k * 11.38, -7 + j * 2.44, 0, k * Math.PI / 2]])),
       // Under every roll that is ready to go.
       ['table', -7.4, 3, 0, 0], ['table', 1.4, 3.4, 0, 0], ['table', 7.6, -5, 0, 1.571],
     ],
     hang: [{ model: 'flag', up: 0, size: 0.9 }],
     board: [['curtain', 0, 1.32, 0.16, 0, 0.2]],
-    cover: { model: 'curtain', size: 0.34, down: 0.2 },
+    cover: { model: 'windowCloth', size: 0.34, down: 0.2 },
     glow: [[-10, 3.4, 1.9, 420, 10, RED], [-3, 3.4, 1.9, 480, 10, RED], [5, 3.4, 1.9, 420, 10, RED], [-3, -5, 1.7, 260, 8, RED], [-5, -10, 1.8, 260, 9, RED], [-3, 9, 1.8, 300, 11, RED]],
   },
   // Stores. When the tower gave a little, everything on the shelves slid to one end.
@@ -170,6 +172,8 @@ const gone = (level: number) => (level === 11 ? 2 : level >= 9 ? 3 : level >= 7 
 
 /** The whiteboard at each crossing: 1.85 m from the middle of it, facing back at the stairs. */
 const BOARD = { x: 141.7, z: 64.99, yaw: 5.651 };
+// On eight the board and the planks on it stand behind the desks.
+const boardAt = (n: number) => n === 8 ? 10.35 : 4.35;
 /** Wherever the pond half went: with four storeys of its own, and with the walls and lamps of the floor it leant on. */
 export function swept(f: Frame, level: number, x: number, _y: number) {
   // And on eight whatever stood behind the boards: the room there has to be free for whoever comes over the gap, and for the eye behind him.
@@ -184,8 +188,45 @@ export function swing(f: Frame, k: number) {
   return 0.42 * Math.sin(hit * 5.6) * Math.exp(-hit * 0.55) + 0.03 * Math.sin(f.t * 1.3 + k);
 }
 
+// The wheeled board belongs to the floor mesh (jc-kellam/offices.mjs).
+// Leave air below the tray and above the frame. A little depth on either
+// side keeps even an oblique camera ray from skipping the 4 cm sheet.
+const boards = levels.map((y, i): Cover => {
+  const span = [y + 0.84, y + 2.13] as const, divider = [y + 0.02, y + 1.69] as const;
+  return (x, z) => {
+    const [u, v] = inTower(x, z);
+    // The sewing desks face the windows. In the narrow gap behind them
+    // both the notice panel and its short return hide the whole player.
+    if (i === 4 && v > 7.9 && v < 9.5) {
+      const desk = Math.round((u + 10.25) / 4.83), dx = u + 10.25 - desk * 4.83;
+      if (desk >= 0 && desk < 4 && ((Math.abs(dx) < 0.98 && Math.abs(v - 9.35) < 0.12) ||
+        (Math.abs(dx - 0.92) < 0.12 && Math.abs(v - 8.7) < 0.69))) return divider;
+    }
+    return Math.abs(u + 3) <= 1.13 && Math.abs(v - boardAt(i + 1)) <= 0.13 ? span : null;
+  };
+});
+let watching = 0, clearBoard: (() => void) | undefined;
+function crossing(f: Frame) {
+  if (!f.eye) return;
+  const [x, y, z] = f.eye;
+  let n = 0;
+  if (Math.hypot(x - BOARD.x, z - BOARD.z) < 13) {
+    // Offices on levels 2 through 10. Once a slab falls its board goes too.
+    n = levels.findIndex((base, i) => i >= 1 && i <= 9 && y >= base && y < levels[i + 1]) + 1;
+    if (n) {
+      const at = spot(n, -3, boardAt(n));
+      if ((n !== 5 && Math.hypot(x - at[0], z - at[2]) >= 7) || f.has('kellam/fall/' + gone(n)) || swept(f, n, -3, boardAt(n))) n = 0;
+    }
+  }
+  if (watching === n) return;
+  clearBoard?.();
+  watching = n;
+  clearBoard = n ? hides(boards[n - 1]) : undefined;
+}
+
 /** Dresses the floors that somebody is on, and nothing else. */
 export function floors(f: Frame) {
+  crossing(f);
   const near = new Set<number>();
   for (const p of f.s.players) for (let n = 1; n <= 11; n++) if (p.position[1] > levels[n - 1] - 1.2 && p.position[1] < levels[n - 1] + 4.4 + (n === 11 ? 0.2 : 0)) near.add(n);
   const from = f.notes.length;
@@ -210,6 +251,9 @@ function dress(f: Frame, n: number) {
   if (at) {
     for (const [i, [x, h, z, yaw]] of at.spots.entries()) {
       if (!look.walls || away([x, h, z])) continue;
+      // This corridor already has fitted drapes. Its generic wall spots would
+      // add a second row through them and put a flag in the doorway.
+      if (n === 5 && Math.abs(inTower(x, z)[1] - WALL) < 0.4) continue;
       for (const [k, [model, side, up, out, turn = 0, size = 1, tilt = 0]] of look.walls[i % look.walls.length].entries())
         // The spot is standing room. Its things go half a metre back, against the wall.
         f.put('floor' + n + '/' + i + '/' + k, model, f.at([x, h, z], side, up, 0.42 - out, yaw), { yaw: yaw + turn, size, pitch: tilt });
@@ -222,13 +266,20 @@ function dress(f: Frame, n: number) {
     if (look.cover)
       for (const [i, [x, h, z, yaw]] of at.windows.entries()) {
         if (away([x, h, z]) || (from !== undefined && Math.cos(Math.atan2(x - 143, z - 61) - from) > 0.86) || opened(f, [x, h, z])) continue;
+        // Each bay has its own inward normal. A radial offset loses almost half
+        // its depth at the end windows. Clear the 30 cm sill even at the deepest fold.
+        if (look.cover.model === 'windowCloth') {
+          f.put('cover' + n + '/' + i, 'windowCloth', [x + 0.4 * Math.sin(yaw), h - (look.cover.down ?? 0), z + 0.4 * Math.cos(yaw)], { yaw, size: look.cover.size });
+          continue;
+        }
         const inward = Math.atan2(x - 143, z - 61), p = f.at([x - 0.22 * Math.sin(inward), h - (look.cover.down ?? 0), z - 0.22 * Math.cos(inward)]);
         if (look.cover.model === 'plank') for (const k of [-0.7, 0.6]) f.put('cover' + n + '/' + i + k, 'plank', f.at(p, 0, 0.5 * k), { yaw: yaw + 1.57, size: look.cover.size, roll: 0.08 * Math.sin(i * 3 + k * 5) });
         else f.put('cover' + n + '/' + i, look.cover.model, p, { yaw, size: look.cover.size, pitch: look.cover.pitch });
       }
   }
+  const board: Vec3 = n === 8 ? spot(n, -3, boardAt(n)) : [BOARD.x, y, BOARD.z];
   for (const [k, [model, side, up, out, turn = 0, size = 1, tilt = 0]] of (look.board ?? []).entries())
-    if (!away([BOARD.x, y, BOARD.z])) f.put('board' + n + '/' + k, model, f.at([BOARD.x, y, BOARD.z], side, up, -out, BOARD.yaw), { yaw: BOARD.yaw + turn, size, pitch: tilt });
+    if (!away(board)) f.put('board' + n + '/' + k, model, f.at(board, side, up, -out, BOARD.yaw), { yaw: BOARD.yaw + turn, size, pitch: tilt });
   // Paper goes with the wind: in at the front, out at the back.
   if (blown)
     for (let i = 0; i < 14; i++) {

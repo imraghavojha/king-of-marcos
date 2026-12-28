@@ -56,9 +56,9 @@ export const word = (id: LineId, when: (c: C) => boolean, keep = 4): Beat => ({
   },
   actions: [],
 });
-/** Reminders, for somebody who gets no further. The first one that is still true, and none of them more than twice. */
+/** Reminders, for somebody who gets no further. The first one that is still true, skipping anything already said. */
 export function remind(c: C, ...ids: (LineId | false | undefined)[]) {
-  const id = ids.find((o): o is LineId => !!o && (n(c)['told/' + o] ?? 0) < 2);
+  const id = ids.find((o): o is LineId => !!o && !told(c, o));
   if (id && free(c)) say(c, id);
   return [];
 }

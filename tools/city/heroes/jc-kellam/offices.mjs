@@ -65,7 +65,8 @@ export function office(s, owner, over, i, z, h) {
       h - 0.24,
     );
     // What stands beside the way, and above it a garland that hangs from the ceiling.
-    whiteboard(q, i);
+    // Leave the sightline to the breach open on eight.
+    whiteboard(i === 7 ? owner(-3, 10.35).global.at(-3, 10.35, z) : q, i);
     cooler(q.at(2.23, 0));
     // On eight the falling half throws people into this corridor. Keep the stand and hill-side pot behind the desks.
     const standY = i === 7 ? 11 : 5;

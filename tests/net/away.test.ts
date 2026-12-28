@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { Away, coming, fading, FADES, lineLost } from '../../src/client/core/absent.ts';
 import { hurt } from '../../src/sim/combat.ts';
 import type { Mission } from '../../src/sim/mission.ts';
-import type { Vec3 } from '../../src/shared/types.ts';
+import { Button, type Vec3 } from '../../src/shared/types.ts';
 import type { CourseDef } from '../../src/shared/course.ts';
 import { startPiece } from '../../src/sim/heave.ts';
 import { arena } from '../sim/arenas.ts';
@@ -111,6 +111,51 @@ test('not on a piece that is moving away, and not in a wall', () => {
     assert.ok(flat(at, of(e, c).position) < 2, `he stands at ${at}`); assert.ok(at[0] <= 60.2, 'on the free side of the wall');
   }, { start: [0, 1, 0], course });
 });
+test('all his friends ride on something: he does not look at them for ten seconds without a body, he is with them after three and stays there', () => {
+  // As in the hall on the lake in mission 5, where the floor goes on for most of a minute.
+  const course: CourseDef = { pieces: [{ id: 'deck', at: [0, 1, 0], blocks: [{ at: [0, -0.5, 0], half: [9, 0.5, 9] }], keys: [{ t: 40, move: [0, 0, -40], ease: 'linear' }] }] };
+  return room(3, async (e) => {
+    const [a, f, c] = e.friends, back = unplug(f);
+    of(e, a).position = [0, 1, 0]; of(e, c).position = [3, 1, 0];
+    await e.run(4);
+    startPiece(e.game, 'deck'); await e.run(0.3);
+    back(); const t = e.time.now;
+    await e.run(12, () => ids(e).length === 3);
+    const waited = (e.time.now - t) / 1000;
+    assert.ok(waited < 4, `he waited ${waited} s`);
+    await e.run(3);
+    const me = of(e, f), near = Math.min(flat(me.position, of(e, a).position), flat(me.position, of(e, c).position));
+    assert.ok(near < 3 && Math.abs(me.position[1] - of(e, a).position[1]) < 0.3 && me.health > 0, `he is ${near} m away at ${me.position}`);
+  }, { start: [0, 1, 0], course });
+});
+test('his only friend swims in the lake of mission 5: he comes back into the water beside him, and not when the swimming is over', async () => {
+  const e = new Evening(LINES[80], 3);
+  e.pace = () => ({ next: 1000 / 30, busy: 0 });
+  try {
+    await e.arrive('05-still-water'); await e.arrive(); for (const f of e.friends) f.wins = true;
+    await e.restart('sky'); await e.run(5);
+    const [a, f] = e.friends, back = unplug(f);
+    await e.run(40, () => ids(e).length === 1 && !!of(e, a).swimming); await e.run(1);
+    assert.ok(of(e, a).swimming, 'he swims');
+    back(); const t = e.time.now; await e.run(10, () => ids(e).length === 2);
+    assert.ok(e.time.now - t < 4000, `back after ${e.time.now - t} ms`);
+    assert.ok(flat(of(e, f).position, of(e, a).position) < 5, 'beside him');
+    await e.run(3);
+    assert.ok(of(e, f).health > 0 && of(e, f).position[1] > of(e, a).position[1] - 6, `three seconds later at ${of(e, f).position}, health ${of(e, f).health}`);
+  } finally { e.end(); }
+});
+test('his only friend crouches where nobody can stand: he crouches beside him', () => room(2, async (e) => {
+  const [a, f] = e.friends, free = e.game.world.blocked.bind(e.game.world), back = unplug(f);
+  a.hand = () => ({ buttons: Button.crouch });
+  await e.run(4);
+  for (const g of [e.game.world, ...e.friends.map((x) => x.level.world)]) g.blocked = (x, y, z, r, h = 1.75, ...more) => (Math.hypot(x + 30, z) < 6 && y + h > 1.4) || free(x, y, z, r, h, ...more);
+  of(e, a).position = [-30, 0, 0]; await e.run(0.5);
+  assert.equal(of(e, a).stance, 'crouch');
+  back(); const t = e.time.now; await e.run(10, () => ids(e).length === 2);
+  assert.ok(e.time.now - t < 4000, `back after ${e.time.now - t} ms`);
+  await e.run(1);
+  assert.ok(of(e, f).health > 0 && flat(of(e, f).position, of(e, a).position) < 2.5, `he is at ${of(e, f).position}`);
+}));
 test('nobody is here: the room waits, nothing moves, and whoever is back first goes on where he was', () => room(2, async (e) => {
   const [a, b] = e.friends; e.stall(a, 9000); e.stall(b, 12000);
   const at = new Map([a, b].map((f) => [id(f), [...of(e, f).position] as Vec3]));

@@ -7,9 +7,9 @@ import { lampProp, moths, mothSpawns } from './moths.ts';
 import { apart, fooled, loud, unseen } from './lane.ts';
 import { have, keys, keysDone, keysProp, wanted } from './keys.ts';
 import { atBolt, stores } from './boss.ts';
-import { atWash, base, boarded, dark, from, heading, hide, hopeful, lull, lit, locked, mare, plugProp, ride, rideOver, waiting, washOver } from './ride.ts';
+import { atWash, base, boarded, dark, firstPost, from, heading, hide, hopeful, lull, lit, locked, mare, plugProp, ride, rideOver, waiting, washOver } from './ride.ts';
 import { boy, boyDone, ours, push, pushing, pushProp } from './boy.ts';
-import { bowlProps, cleared, grief, kitchen, served, servedAll, where } from './kitchen.ts';
+import { bowlProps, cleared, grief, kitchen, kitchenHint, served, servedAll, where } from './kitchen.ts';
 import { handles, kindness, life, peopled } from './life.ts';
 import { askRound, covered, how, manners, over, roundDone, ruined, sits, spoons } from './table.ts';
 import { course, propUp, signTick, T } from './sign.ts';
@@ -148,6 +148,8 @@ export default {
     { reward: 'ammo', at: { ...areas.roof }.center },
     { reward: 'heal', at: 'window' },
     { reward: 'ammo', at: 'speaker' },
+    // Beside the far end of the wash, there even if they skip hiding.
+    { reward: 'ammo', at: [2342, -28.45, -356] },
     // The three camp posts close in on the horn. They do not materialise
     // beside the player at the end of the truce.
     ...['cook', 'kettle', 'queue'].map((at): Action => ({ spawn: { unit: 'netter', at, group: 'nets', count: at === 'cook' ? 2 : 1, pose: 'guard' } })),
@@ -208,7 +210,7 @@ export default {
         alive('kitchen', kitchen), alive('moths', moths),
         { id: 'hands', gap: 2, when: (c) => c.counters['said/his'] !== undefined && since(c, 'said/his') > 2, actions: [lines.hands] },
       ],
-      nudge: () => [lines.idleKitchen],
+      nudge: kitchenHint,
       done: servedAll,
     },
     {
@@ -279,7 +281,7 @@ export default {
         { id: 'cold', gap: 3, when: (c) => c.counters['cooler/out'] === undefined && c.work('breakerPin') < 0.02 && c.elapsed > 22, actions: [lines.cold] },
         // Whoever has listened to the speaker knows how it goes.
         { id: 'knack', when: (c) => c.counters['knows/bolt'] !== undefined && !free(c) && c.work('breakerPin') > 0.02 && (c.counters['work/breakerPin'] += 5 * 30) > 0, actions: [cue('cooler/knack')] },
-        { id: 'hold', when: (c) => !free(c) && c.counters.risen !== undefined && c.work('breakerPin') > 0.12 && (c.work('breakerPin') < 0.5 && c.counters['cooler/out'] === undefined && c.act(lines.hold), true), actions: [send(['levy', 'manAtArms', 'levy', 'looter'], 'behind', 'hunt', true)] },
+        { id: 'hold', when: (c) => !free(c) && c.counters.risen !== undefined && c.work('breakerPin') > 0.12 && (c.work('breakerPin') < 0.5 && c.counters['cooler/out'] === undefined && mark(c, 'said/hold') && c.act(lines.hold), true), actions: [send(['levy', 'manAtArms', 'levy', 'looter'], 'behind', 'hunt', true)] },
         { id: 'half', when: (c) => !free(c) && c.counters.risen !== undefined && c.work('breakerPin') > 0.55 && (c.counters['cooler/out'] === undefined && c.act(lines.half), true), actions: [send(['porter', 'levy', 'levy', 'spearman'], 'strip')] },
         { id: 'told', when: (c) => since(c, 'cook/out') > 3.5 && since(c, 'cook/out') < 30, actions: [lines.cook2] },
         // From above, now that there is a hole.
@@ -291,7 +293,11 @@ export default {
         { id: 'glass', when: (c) => c.elapsed > 44 && !outdoors(c) && c.counters['wall/covered'] === undefined, actions: [send(['sergeant', 'levy', 'manAtArms', 'levy', 'spearman'], 'strip', 'hunt', true), cue('kitchen/grate')] },
         { id: 'pots', when: (c) => c.inside('top') && c.elapsed > 40, actions: [send(['firePot', 'crossbowman'], 'line')] },
       ],
-      nudge: (c) => [free(c) ? lines.idleOut : lines.idleHouse, cue('cooler/bang')],
+      nudge: (c) => {
+        if (free(c)) return [lines.idleOut];
+        const knows = c.counters['knows/bolt'] !== undefined || c.counters['said/hold'] !== undefined;
+        return [knows ? lines.idleHouse : lines.cold, cue('cooler/bang')];
+      },
       done: (c) => c.id === 'house' && free(c) && since(c, 'cook/out') > 2,
     },
     {
@@ -312,14 +318,15 @@ export default {
       region: ['road', 'indoors', 'top', ...camp],
       enter: 'done',
       beacon: (c) => (pushing(c) ? host(c).s.props.find((p) => p.id === 'push')!.position : unseen(c) ?? 'van'),
-      arrive: [{ director: false }, cue('lane/roll')],
+      // On the bank above the lane. The van stays in view on the way back.
+      arrive: [{ director: false }, cue('lane/roll'), { reward: 'ammo', at: [2686, -33.37, -368] }],
       population: [
         { id: 'pickets', kind: 'guard', pastime: true, at: 'station', count: [2, 3, 4, 5], units: ['spearman', 'levy'] },
       ],
       pressure: { limit: 6, rest: [22, 32], mix: lane },
       beats: [
         ...always,
-        alive('fooled', fooled), alive('apart', apart),
+        alive('fooled', fooled), alive('apart', apart), alive('firstPost', firstPost),
         { id: 'walks', when: (c) => c.elapsed > 4.5 && loud(c) < 0 && free(c), actions: [lines.walks] },
         // The company knows its trade. As many files as there are of you, and the rest have eaten with you.
         alive('files', files),

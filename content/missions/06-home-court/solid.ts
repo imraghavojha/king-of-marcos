@@ -16,9 +16,14 @@ export const solid = (id: number, name: string, surface: Panel['surface'], boxes
 });
 
 /** Puts each piece into a world, or takes it out. The host and the client both call this, and it only acts on a change. */
-export function settle(world: PanelStore & { panelBase(id: number): number | undefined }, pieces: readonly CompiledBuilding[] | undefined, props: readonly { id: string; active: boolean }[] | undefined) {
+export function settle(world: PanelStore & { panelBase(id: number): number | undefined; markStale?(i: number): void }, pieces: readonly CompiledBuilding[] | undefined, props: readonly { id: string; active: boolean }[] | undefined) {
   for (const s of pieces ?? []) {
     const prop = props?.find((p) => p.id === s.name), base = prop && world.panelBase(s.id);
-    if (prop && base !== undefined && world.hiddenHp?.has(base) === prop.active) placePanels(world, s.id, s.panels.map((_, i) => i), prop.active);
+    if (!prop || base === undefined || world.hiddenHp?.has(base) !== prop.active) continue;
+    const panels = s.panels.map((_, i) => i);
+    placePanels(world, s.id, panels, prop.active);
+    // Collision changes at once. Let the host reconnect the walkable squares
+    // on either side too, or a cell can stay cut off until a checkpoint load.
+    if ('land' in world && world.land) for (const i of panels) world.markStale?.(base + i);
   }
 }

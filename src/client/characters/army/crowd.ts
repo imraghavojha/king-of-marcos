@@ -39,7 +39,12 @@ export const unorm2 = (a: number, b: number): number =>
 export class DrawList {
   // The index stream depends on kit, visibility and detail level, never the pose.
   // Keep it resident across camera holds. Shrinking a prefix needs only a new draw range.
-  dirty = true;
+  // Each entry already carries its absolute output offset. A change at
+  // the tail can leave the nearer soldiers' indices on the device.
+  private changedFrom = 0;
+  get dirty() { return this.changedFrom < this.count; }
+  set dirty(value: boolean) { this.changedFrom = value ? 0 : Infinity; }
+  get firstChange() { return this.changedFrom; }
   private retained = 0;
   uploaded() {
     this.retained = this.count;
@@ -70,7 +75,7 @@ export class DrawList {
     if (indices === 0 || this.written + indices > this.capacity || this.count * 2 >= this.entries.length) return false;
     const entry = slot | (level << 13);
     if (this.count >= this.retained || this.entries[this.count * 2] !== entry || this.entries[this.count * 2 + 1] !== this.written)
-      this.dirty = true;
+      this.changedFrom = Math.min(this.changedFrom, this.count);
     this.entries[this.count * 2] = entry;
     this.entries[this.count * 2 + 1] = this.written;
     this.count++;
@@ -382,13 +387,14 @@ export class Crowd {
       const list = i === 0 ? this.solid : i === 1 ? this.cards : i === 2 ? this.shadow : this.rear;
       if (list.count && list.dirty) {
         header[0] = first;
-        header[1] = list.count;
+        const start = list.firstChange, n = list.count - start;
+        header[1] = n;
         header[2] = list.cards ? 1 : 0;
         queue.writeBuffer(this.batches, i * 256, header);
-        queue.writeBuffer(g.entries, first * 8, list.entries, 0, list.count * 2);
+        queue.writeBuffer(g.entries, first * 8, list.entries, start * 2, n * 2);
         pass.setBindGroup(0, this.groups.index[i]);
-        pass.dispatchWorkgroups(Math.min(list.count, 32768), Math.ceil(list.count / 32768));
-        first += list.count;
+        pass.dispatchWorkgroups(Math.min(n, 32768), Math.ceil(n / 32768));
+        first += n;
         list.uploaded();
       }
       list.geometry.setDrawRange(0, list.written);

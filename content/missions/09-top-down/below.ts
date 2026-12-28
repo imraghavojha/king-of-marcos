@@ -282,9 +282,22 @@ export function truce(c: C) {
 }
 /** The bridge sees who is coming and what he has on his back. */
 export function bearers(c: C) {
+  // His sister keeps the van at the litter. Otherwise one friend can
+  // drive off and the wounded man boards it from across the valley.
+  if (c.id !== 'drive' && c.id !== 'out' && since(c, 'ward/shot') < 0 && since(c, 'pact/broken') < 0) {
+    const van = c.vehicle('van');
+    if (van) c.counters['shut/' + van.id] = c.tick + 1;
+  }
   if (since(c, 'ward/pact') < 0) return keep(c);
   const g = host(c), a = g.s.army, v = a.view, h = c.person('last');
-  if (h?.mode === 'carry' && mark(c, 'last/up')) c.act({ signal: 'last/up' });
+  if (h?.mode === 'carry') {
+    if (mark(c, 'last/up')) c.act({ signal: 'last/up' });
+    // His sister is waiting at the van. Follow the carrier across the bridge,
+    // even when the nearest friend stays in the ward or the litter changes hands.
+    const guard = c.person('guard');
+    if (guard && since(c, 'guard/follows') >= 0 && h.player !== undefined && guard.player !== h.player)
+      c.act({ person: 'guard', mode: 'follow', player: h.player });
+  }
   if (h && !carried(c) && since(c, 'last/up') >= 0 && Math.hypot(h.position[0] - areas.litter.center[0], h.position[2] - areas.litter.center[2]) < 4.4) {
     if (h.mode === 'carry') c.act({ person: 'last', mode: 'drop' });
     mark(c, 'last/home');

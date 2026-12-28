@@ -28,6 +28,8 @@ export const TOWN: Record<string, Record<string, Told>> = {
     'road/pumps': t(['blast.propane', 5, 0, BIG]), 'road/marching': t(...again(3, 0.9, ['drum.stroke.weak', 2, 0, OPEN])), 'road/host': still(-1.5, ['horn.household', 2, 0, OPEN]), 'run/stone': t(['boulder.pass', 3, 0, BIG], ['blast.boulder', 5, 0.9, OPEN]), 'run/door': t(['strike.shout', 3, 0, URGENT], ['door.blow', 4, 0.7], ['gear', 10, 1.6]),
     'big/quiet': t(['rubble.trickle', 0], ['shutter', 2, 0.8]), 'office/cables': t(['hook.bite', 0], ['gear', 2, 0.3]),
     // The way round by the outside: neighbours who run past, and the moment those who are left lose heart and throw down what is heavy.
+    'home/crossLot': near('firstExit', ...RUN(2), ['car.door', -3, 0, OPEN]),
+    'home/nextAcross': near('litArch', ...RUN(3), ['crowd.gasp', -1, 0.4, OPEN]),
     'home/mate': mute('he turns to whom he speaks to, and what he says is a line'),
     'flow/yard': near('ahead', ...RUN(8), ['crowd.gasp', 0, 0.9]), 'flow/four': near('ahead', ...RUN(5), ['crowd.gasp', -5, 0.5]), 'flow/back': near('ahead', ...RUN(5)), 'flow/pool': near('ahead', ...RUN(5), ['mail.move', 14, 1.1, OPEN], ['shield.clack', 2, 1.5, OPEN]), 'flow/club': near('ahead', ...RUN(4)),
     'flow/breaks': near('ahead', ['crowd.gasp', 1, 0, OPEN], ['drop.weapon', 13, 0.45], ['drop.shield', 15, 0.8], ['mail.move', 14, 1, OPEN], ['drop.weapon', 9, 1.35], ['mail.move', 12, 1.4, OPEN], ['mail.move', 9, 1.9, OPEN]),

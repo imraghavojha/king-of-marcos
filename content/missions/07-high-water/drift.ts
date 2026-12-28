@@ -123,7 +123,7 @@ export function drift(c: C, v: DrivingState, b: DrivingState | undefined, now: n
 
   const at = pontoon(now, t, since(c, 'drift/free'), m['drift/from'] ?? 0), water = RIVER + height(c), deck = Math.max(g.world.groundHeight(at.x, at.z, water + 0.3) + 0.35, water + RAFT.up);
   theirs(c, at, deck, men, up);
-  if (b) hulls(c, v, b, at, over);
+  if (b) hulls(c, v, b, at);
 }
 /** Whoever holds a rope holds it. Whoever shoots, shoots. The others stand ready. */
 function theirs(c: C, at: { x: number; z: number; yaw: number }, deck: number, men: number[], up: PlayerState[]) {
@@ -189,26 +189,60 @@ function aims(c: C, e: { id: number; origin: Vec3; velocity: Vec3 }, up: PlayerS
   missile.velocity = [...e.velocity];
 }
 /** The boat does not go through the bus, and not through the pontoon either. */
-function hulls(c: C, v: DrivingState, b: DrivingState, at: { x: number; z: number; yaw: number }, over: boolean) {
-  const g = host(c), m = c.counters, move = (x: number, z: number) => { b.position[0] += x; b.position[2] += z; for (const p of g.s.players) if (p.deck === b.id) { p.position[0] += x; p.position[2] += z; } };
-  if (!over) for (const w of [-2.4, 0, 2.4]) {
-    const x = b.position[0] + Math.sin(b.yaw) * w, z = b.position[2] + Math.cos(b.yaw) * w;
-    if (!withinVehicle(v, x, z, 1.35)) continue;
-    // Out by the side that is nearer, as fast as the bus turns and no jump.
-    const s = Math.sin(v.yaw), k = Math.cos(v.yaw), side = Math.sign((b.position[0] - v.position[0]) * k - (b.position[2] - v.position[2]) * s) || 1;
-    move(side * k * 0.09, -side * s * 0.09);
-    if (Math.abs(b.speed) > 1.5) b.speed *= 0.8;
-  }
+function hulls(c: C, v: DrivingState, b: DrivingState, at: { x: number; z: number; yaw: number }) {
+  const g = host(c), m = c.counters;
+  const move = (x: number, z: number) => {
+    b.position[0] += x; b.position[2] += z;
+    for (const p of g.s.players) if (p.deck === b.id || p.vehicle === b.id) { p.position[0] += x; p.position[2] += z; }
+  };
   const dx = b.position[0] - at.x, dz = b.position[2] - at.z, d = Math.hypot(dx, dz) || 1, s = Math.sin(at.yaw), k = Math.cos(at.yaw);
   const touches = [-2.4, 0, 2.4].some((w) => { const x = dx + Math.sin(b.yaw) * w, z = dz + Math.cos(b.yaw) * w; return Math.abs(x * k - z * s) < RAFT.half[0] + 1.1 && Math.abs(x * s + z * k) < RAFT.half[1] + 1.1; });
-  if (!touches) return;
-  move((dx / d) * 0.12, (dz / d) * 0.12);
-  if (Math.abs(b.speed) > 4 && (since(c, 'drift/rams') < 0 || since(c, 'drift/rams') > 5)) {
-    m['drift/rams'] = c.tick;
-    c.act(cue('drift/rams/' + (m['drift/rammed'] = (m['drift/rammed'] ?? 0) + 1)));
-    const k = [0, 1].find((n) => tight(c, n));
-    if (k !== undefined) off(c, k, 'slips');
-    for (const p of g.s.players) if (p.deck === b.id && p.vehicle === null) knock(p, dx, dz, 2);
-    b.speed *= -0.3;
-  } else if (Math.abs(b.speed) > 1) b.speed *= 0.85;
+  if (touches) {
+    move((dx / d) * 0.12, (dz / d) * 0.12);
+    if (Math.abs(b.speed) > 4 && (since(c, 'drift/rams') < 0 || since(c, 'drift/rams') > 5)) {
+      m['drift/rams'] = c.tick;
+      c.act(cue('drift/rams/' + (m['drift/rammed'] = (m['drift/rammed'] ?? 0) + 1)));
+      const k = [0, 1].find((n) => tight(c, n));
+      if (k !== undefined) off(c, k, 'slips');
+      for (const p of g.s.players) if (p.deck === b.id && p.vehicle === null) knock(p, dx, dz, 2);
+      b.speed *= -0.3;
+    } else if (Math.abs(b.speed) > 1) b.speed *= 0.85;
+  }
+  if (flat(v.position, b.position) < 12) {
+    // The steering footprint stops short of both ends. Use the full hull
+    // (vehicles/specs.ts) and the bus body, including its 20 cm rear offset.
+    const sv = Math.sin(v.yaw), cv = Math.cos(v.yaw);
+    const x = b.position[0] - v.position[0] - 0.2 * sv, z = b.position[2] - v.position[2] - 0.2 * cv;
+    const { depth, nx, nz } = hullContact(b, x, z, v.yaw, handling.bus.width, 6.08);
+    if (depth > 0) {
+      const step = Math.min(depth, 0.6);
+      // The bow sheers to the nearer side when they meet head-on. Keep
+      // steerage at low throttle or the bus can pin her for the whole ride.
+      const end = nx * sv + nz * cv;
+      const side = Math.abs(end) > 0.9 ? Math.sign((x * cv - z * sv) * end) * step * 0.45 : 0;
+      move(nx * step + nz * side, nz * step - nx * side);
+      const inward = Math.sin(b.yaw) * nx + Math.cos(b.yaw) * nz;
+      if (b.speed * inward > 0 && Math.abs(b.speed) > 1.5) b.speed *= 1 - 0.2 * inward * inward;
+    }
+  }
+}
+
+/** Depth and outward normal for the glass boat against another rectangle.
+ * x and z are the boat centre relative to its centre. Both sizes are half extents. */
+export function hullContact(b: DrivingState, x: number, z: number, yaw: number, width: number, length: number) {
+  const sv = Math.sin(yaw), cv = Math.cos(yaw), sb = Math.sin(b.yaw), cb = Math.cos(b.yaw);
+  const across = Math.abs(Math.cos(b.yaw - yaw)), along = Math.abs(Math.sin(b.yaw - yaw));
+  const beam = 1.45, half = 4.7;
+  // Project on the sides and ends of both. Resolve only the shallowest
+  // contact so a glancing blow can slide along the side.
+  let depth = Infinity, nx = 0, nz = 0;
+  const axis = (u: number, w: number, reach: number) => {
+    const d = x * u + z * w, overlap = reach - Math.abs(d);
+    if (overlap < depth) { depth = overlap; nx = d < 0 ? -u : u; nz = d < 0 ? -w : w; }
+  };
+  axis(cv, -sv, width + across * beam + along * half);
+  axis(sv, cv, length + along * beam + across * half);
+  axis(cb, -sb, beam + across * width + along * length);
+  axis(sb, cb, half + along * width + across * length);
+  return { depth, nx, nz };
 }

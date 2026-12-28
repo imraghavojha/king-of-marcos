@@ -62,7 +62,7 @@ const WATER: Record<string, Record<string, Told>> = {
     'saint/speaks': mute('what he says is a line'), 'saint/bread': told('saint', ['cloth.snap', -9]), 'saint/bolts': told('saint', ['ball.far', 4]), 'father/writes': told('coat', ['quill', 2]), 'father/gives': told('coat', ['page', 2]), 'ring/found': told('ringBox', ['spoon', 4, 0, 0, 1.6]),
     'ball/in': told('ball', ['cloth.snap', -9, 0, 0, 1.5]), 'ball/rim': told('ball', ['ball.far', 6], ['mast.creak', 0, 0.05]), 'ball/helmet': told('ball', ['drop.helmet', 6]), 'ball/goes': mute('it is in the air'), 'ball/misses': mute('it is in the air, and lands as a ball'), 'ball/game': mute('a count'),
     'hound/hears': told('leash', ['chain', -4]), 'hound/scratches': told('leash', ['sig.claws', -8]), 'hound/free': told('leash', ['sig.claws', 2]), 'hound/up': told('leash', ['sig.claws', 0]), 'hound/growls': told('ahead', ['dog.growl', 2]),
-    'horn/toot': told('horn', ['horn.pilgrims', -6, 0, 0, 0.8]), 'horn/answer': told('yard', ['horn.pilgrims', -4, 0, OPEN, 0.78], ['crowd.murmur.large', 0, 1.4, OPEN]), 'horn/hangs': told('horn', ['gear', 0]), 'horn/have': told('horn', ['gear', 2]), 'horn/looks': mute('he looks'),
+    'horn/toot': told('horn', ['horn.pilgrims', -6, 0, 0, 0.8]), 'horn/answer': told('yard', ['horn.pilgrims', -4, 0, OPEN, 0.78], ['crowd.murmur.large', 0, 1.4, OPEN]), 'horn/hangs': told('horn', ['gear', 0]), 'horn/have': told('horn', ['gear', 2]), 'horn/have2': told('horn2', ['gear', 2]), 'horn/looks': mute('he looks'),
     'phones/lights/#': told('phones', ['film.buzz', 8]), 'phones/have': told('phones', ['pocket.phone', 4]), 'phones/covers': mute('a helmet over a light'), 'phones/answers': told('phones', ['film.take', 2]),
   },
   '07': {

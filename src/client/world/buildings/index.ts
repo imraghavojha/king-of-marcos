@@ -225,12 +225,18 @@ class Buildings implements ClientModule, CityHost {
     for (const m of [piece.solid, piece.glass, piece.inside]) this.arena.remove(m);
   }
 
+  // A group of worker replies can otherwise install three tiles in one frame.
+  private readonly midReady: (() => void)[] = [];
   private async loadMid(t: Tile) {
     t.asked = true; t.stale = 0;
     const [data, heroes] = await Promise.all([this.ctx.assets.buffer(tilePath(t.name)), this.heroFiles(t.ids, this.lane(t.name))]);
     const made = await this.build({ kind: 'mid', tile: t.name, data, heroes, origin: [t.min[0], t.min[1], t.min[2]].map(Math.round) as Vec3, gone: t.ids.flatMap((id): [number, number[]][] => { const gone = this.gone(id); return gone.length ? [[id, gone]] : []; }), army: t.ids.flatMap((id): [number, Dress][] => { const a = this.army.get(id); return a ? [[id, a]] : []; }) }, this.lane(t.name));
     // Whatever broke while the worker was busy is not in its answer.
-    if (made) { this.drop(t.piece); t.piece = this.show(made); for (const id of t.ids) this.blankFar(t, id, this.gone(id)); }
+    if (made) {
+      if (render.playing) await new Promise<void>(resolve => this.midReady.push(resolve));
+      this.drop(t.piece); t.piece = this.show(made);
+      for (const id of t.ids) this.blankFar(t, id, this.gone(id));
+    }
     t.asked = false;
   }
   private async loadNear(id: number, spot: Spot, around: Vec3 | null) {
@@ -270,6 +276,7 @@ class Buildings implements ClientModule, CityHost {
   update(dt: number, ctx: ClientContext) {
     const eye = ctx.camera.position, { near, mid } = RANGE[ctx.tier], { states } = this.materials, hour = ctx.environment.hour;
     this.materials.night.value = THREE.MathUtils.smoothstep(Math.abs(hour - 12.4), 4.6, 6);
+    this.midReady.shift()?.();
     let budget = 3 - Math.min(this.waiting.size, 3);
     const wanted: { d: number; run: () => void }[] = [];
     // Keep everything that may enter range before the next refresh. Retain
@@ -283,7 +290,7 @@ class Buildings implements ClientModule, CityHost {
     for (const t of this.nearby) {
       const d = gap(t.min, t.max, eye), use = d < mid;
       if (t.stale > 0) t.stale += dt;
-      if (use && !t.asked && (!t.piece || t.stale > 1.5)) wanted.push({ d: d + 20, run: () => void this.loadMid(t) });
+      if (use && this.midReady.length < 3 && !t.asked && (!t.piece || t.stale > 1.5)) wanted.push({ d: d + 20, run: () => void this.loadMid(t) });
       const goal = use && t.piece ? 1 : 0;
       if (t.fade !== goal) {
         t.fade = goal > t.fade ? Math.min(1, t.fade + dt / FADE) : Math.max(0, t.fade - dt / FADE);

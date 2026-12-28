@@ -44,6 +44,7 @@ export class Arrivals {
   /** How far each of them has stepped aside for a car. */
   private readonly steps = new Map<string, [number, number]>();
   private last = -1;
+  private onFoot = false;
   reset() {
     this.known.clear();
     this.steps.clear();
@@ -91,6 +92,14 @@ export class Arrivals {
     const { t } = f, dt = t - this.last;
     const fresh = cut || this.last < 0 || dt < 0 || dt > 1;
     if (fresh) this.known.clear();
+    // Last Mile hands Mrs. Ybarra from the common script to the car, saddle
+    // or wagon. Do not hold back her seat on boarding or leave it full on exit.
+    const lastMile = f.m?.id === '11-last-mile';
+    const walking = lastMile && f.notes.some(n => n.model === 'actor' && n.key === 'person:ybarra');
+    const seat = lastMile && f.notes.find(n => n.model === 'actor' && n.key === 'ybarra' && n.role === 'shawl' && n.pose === 'sit');
+    const boarding = !fresh && this.onFoot && !walking && seat;
+    if (walking && !seat) this.known.delete('ybarra');
+    this.onFoot = walking;
     // A script moves people aside for the lens, and does not know the walls. Then he goes only as far as there is room.
     for (const n of f.notes) {
       if (n.model !== 'actor' || !n.key.startsWith('person:') || n.carrier !== undefined) continue;
@@ -122,6 +131,10 @@ export class Arrivals {
       for (let i = 0; i < s.count; i++) if (s.anim[i] !== DEATH && Math.hypot(s.x[i] - at[0], s.z[i] - at[2]) < SAME && Math.abs(s.y[i] - at[1]) < 2) return true;
       return people.some((n) => n.key !== key && flat(n.position, at) < SAME) || f.s.vehicles.some((v) => flat(v.position, at) < SEAT);
     };
+    // In the library the group already sits here before the reading.
+    // Only the exact seat handed over by the simulation may bypass the wait.
+    const seated = (key: string) => f.m?.id === '12-quiet-floor' && (key === 'fire/blind'
+      ? f.has('fire/saved/blind') : key.startsWith('fire/seat') && f.has('fire/saved/' + key.slice('fire/seat'.length)));
     for (const n of people) {
       now.add(n.key);
       const was = this.known.get(n.key);
@@ -130,7 +143,7 @@ export class Arrivals {
       if (!was || was.over !== undefined) {
         const k: Known = { note: { ...n }, t, go: [0, 0] };
         if (was) this.known.delete(n.key);
-        else if (!fresh && away(n.position) < FAR && (sees(n.position) || sees(stands(n))) && ![...this.known.values()].some((o) => o.held === undefined && flat(o.note.position, n.position) < SAME) && !other(n.position, n.key)) k.held = t;
+        else if (n !== boarding && !fresh && !seated(n.key) && away(n.position) < FAR && (sees(n.position) || sees(stands(n))) && ![...this.known.values()].some((o) => o.held === undefined && flat(o.note.position, n.position) < SAME) && !other(n.position, n.key)) k.held = t;
         this.known.set(n.key, k);
         if (k.held !== undefined) out.add(n.key);
         continue;
@@ -168,6 +181,12 @@ export class Arrivals {
         if (free === undefined) { k.go = [0, 0]; note.pose = 'cower'; }
       }
       f.notes.push({ ...note });
+    }
+    // One key for the renderer and contact finder, including the usual jump
+    // checks. If two bodies really are present retain both for inspection.
+    if (lastMile && !walking) {
+      const body = seat || f.notes.find(n => n.model === 'actor' && n.key === 'ybarra' && n.role === 'shawl');
+      if (body) body.key = 'person:ybarra';
     }
   }
 }

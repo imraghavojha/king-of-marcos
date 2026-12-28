@@ -98,6 +98,22 @@ export function stopHerd(g: Game, name: string) {
   for (let i = 0; i < a.view.count; i++) if (a.group[i] === group) a.herd[i] = 0;
 }
 
+// A stride is committed for five or twelve ticks at once. A bridge rail is
+// only 10 cm thick, so even two clear footfalls can straddle the bars.
+function crossesRail(w: Game['world'], x: number, y: number, z: number, X: number, Y: number, Z: number) {
+  const ground = w.ground;
+  if (!ground || (!ground.nearby(x, z).length && !ground.nearby(X, Z).length)) return false;
+  const steps = Math.ceil(Math.hypot(X - x, Z - z) / 0.08);
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps, feet = y + (Y - y) * t;
+    if (w.railTop(x + (X - x) * t, feet, z + (Z - z) * t, 1.6) > feet + 0.39) {
+      // A man pushed into the bars still has to be able to step out.
+      return w.railTop(x, y, z, 1.6) <= y + 0.39;
+    }
+  }
+  return false;
+}
+
 export function herdTick(g: Game) {
   const s = g.s;
   if (!s.herds.length) return;
@@ -199,6 +215,7 @@ export function herdTick(g: Game) {
         if (s.players.some((p) => p.health > 0 && Math.abs(p.position[1] - b.y[i]) < 1.5 && (p.position[0] - X) ** 2 + (p.position[2] - Z) ** 2 < 0.3)) continue;
         const Y = solid ? w.groundHeight(X, Z, b.y[i] + 0.45) : b.y[i];
         if (Math.abs(Y - b.y[i]) > 0.8 || (solid && (w.blocked(X, Y, Z, 0.26, 1.6) || w.trees?.crosses(x, Y, z, X, Z, 0.26)))) continue;
+        if (crossesRail(w, x, b.y[i], z, X, Y, Z)) continue;
         grid[here]--;
         grid[there]++;
         a.glideX[i] = (X - x) / every;

@@ -1737,3 +1737,18 @@ test('supper table: the recorded gaps between pedestals support a guest until th
     assert.ok(Math.abs(w.groundHeight(x, z, floor + 1) - floor) < 0.003);
   }
 });
+
+test('lane: the riders at the first bend are already there before the delivery car starts', () => {
+  for (const players of [1, 4]) {
+    const g = start(players), v = g.s.army.view;
+    g.tick();
+    act(g, 'lane');
+    g.tick();
+    const riders = () => slots(g, 'hounds').map((i) => v.id[i]);
+    const before = riders();
+    assert.equal(before.length, players === 1 ? 2 : 3);
+    act(g, 'ride');
+    g.tick();
+    assert.deepEqual(riders(), before);
+  }
+});

@@ -22,6 +22,14 @@ const at = async (id: string, act: string, where: Vec3) => {
 test('14: the tower on the roof stays on its watch, also when something has woken it', async () => {
   const { g, run } = await at('14-office-hours', 'gun', [-716, 14, 98]), a = g.s.army, v = a.view, i = v.engine.subarray(0, v.count).indexOf(4), was = [v.x[i], v.z[i]];
   assert.ok(i >= 0);
+  // Sample all four sides and the middle. The centre can be on the pavement
+  // while a corner of the tower goes through the glazing behind it.
+  const s = Math.sin(v.yaw[i]), c = Math.cos(v.yaw[i]);
+  for (const u of [-2.2, 0, 2.2]) for (const l of [-2.65, 0, 2.65]) {
+    const x = v.x[i] + u * c - l * s, z = v.z[i] - u * s - l * c;
+    assert.ok(!g.world.blocked(x, v.y[i] + 0.45, z, 0.1, 4, true), `tower in wall at ${x}, ${z}`);
+    assert.ok(!g.world.lot?.overlap(x, v.y[i] + 0.45, z, 0.1, 4), `tower in parked car at ${x}, ${z}`);
+  }
   a.passive[i] = 0;
   run(6);
   assert.ok(Math.hypot(v.x[i] - was[0], v.z[i] - was[1]) < 0.3, `it has rolled ${Math.hypot(v.x[i] - was[0], v.z[i] - was[1]).toFixed(1)} m`);

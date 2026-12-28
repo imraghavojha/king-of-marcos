@@ -53,8 +53,13 @@ export const lastMile: Score = (f) => {
 
   // The bed of the truck: what was on it from the beginning, and what you put there.
   const guest = f.s.props?.find((p) => p.id === 'her'), out = !!guest?.active;
+  // A late join has the load state even if the call at the kerb is over.
+  const loaded = f.has('cooler/up') || f.active('bonnet') || !f.is('load');
   if (truck) {
     const fixed = bolted(truck), { yaw, pitch, roll } = fixed, back = fixed.at, slip = slides(f, truck, yaw);
+    if (truck.kind === 'pickup') for (const side of [-1, 1]) {
+      f.put('step' + side, 'runningBoard', back(1.36 * side, 0.55, 1.7), { yaw: yaw + (side < 0 ? Math.PI : 0), pitch: pitch * side, roll: roll * side });
+    }
     if (hit && age < 0.34) {
       const u = age / 0.34;
       const x = (soldiers.x[roof] - truck.position[0]) * Math.cos(yaw) - (soldiers.z[roof] - truck.position[2]) * Math.sin(yaw);
@@ -62,22 +67,26 @@ export const lastMile: Score = (f) => {
         back(x + side * (0.18 + u * 0.2), 1.84 + 0.14 * u, -0.3 + 0.64 * u), { size: 0.46 * Math.sin(Math.PI * Math.sqrt(u)) });
     }
     if (f.has('crew/drives') || over(f)) worn(f, truck, fixed);
+    if (loaded && !out) f.put('cold', 'iceChest', back(slip, 1.21, 1.02), { yaw, pitch, roll, size: 0.8 });
     if (truck.health > 0) {
       const knock = f.age('trunk/knock'), beat = knock >= 0 && !out && knock % 1.4 < 0.5 ? Math.abs(Math.sin(knock * 21)) : 0, open = f.age('trunk/opens'), lid = open >= 0 ? clamp(open / 0.4) * (1 - clamp((open - 2.6) / 0.5)) : beat * 0.05;
-      f.put('hamper', 'wickerHamper', back(slip * 0.3, 0.74 + beat * 0.012 + hop(0.025, 0.68), 1.1), { yaw, pitch, roll });
-      f.put('lid', 'wickerLid', back(slip * 0.3, 1.35 + beat * 0.02 + hop(0.025, 0.68), 0.79), { yaw, pitch: pitch - lid * 1.9, roll });
+      // Between the wheel tubs, tight against the tool box. The hinge
+      // follows the hamper even when the springs kick it off the floor.
+      const basket = 0.68, shift = slip * 0.06, base = 0.7 + beat * 0.012 + hop(0.025, 0.68);
+      f.put('hamper', 'wickerHamper', back(shift, base, 1.33), { yaw, pitch, roll, size: basket });
+      f.put('lid', 'wickerLid', back(shift, base + 0.61 * basket, 1.33 - 0.31 * basket), { yaw, pitch: pitch - lid * 1.9, roll, size: basket });
       for (let n = 1; n <= 4; n++) if (!f.has(`cask/${n}/gone`) && !(n === casks(f) + 1 && f.recent('crew/lifts', 0.8))) {
-        // Two and two, one on top of the other, behind the hamper: the top ones go first. The last of them goes through the back window when the truck comes down.
+        // Two and two, one on top of the other, on the wheel tubs either side of the hamper: the top ones go first. The last of them goes through the back window when the truck comes down.
         if (n === 4 && over(f)) { f.put('cask4', 'oakCask', back(0.3, 1.27, 0.62), { yaw: yaw + 0.4, pitch: pitch - 1.25, roll: roll + 0.2, size: 0.8 }); continue; }
-        const top = n < 3, side = n % 2 ? -0.63 : 0.63, gone = f.age('truck/spills');
+        const top = n < 3, side = n % 2 ? -0.67 : 0.67, gone = f.age('truck/spills');
         if (top && (over(f) || gone >= 0)) {
           // Outward, down, and in pieces.
           const t = gone - n * 0.12;
-          if (gone >= 0 && t > 0 && t < 0.75) f.put('cask' + n, 'oakCask', back(side * (1 + 3.4 * t), 1.32 + 1.6 * t - 4.9 * t * t, 1.62 + 5 * t), { yaw: yaw + t * 4, pitch: t * 7, roll: side * t * 9, size: 0.8 });
+          if (gone >= 0 && t > 0 && t < 0.75) f.put('cask' + n, 'oakCask', back(side * (1 + 3.4 * t), 1.45 + 1.6 * t - 4.9 * t * t, 1.34 + 5 * t), { yaw: yaw + t * 4, pitch: t * 7, roll: side * t * 9, size: 0.75 });
           else if (gone >= 0 && t >= 0.75 && t < 1.4) f.put('spilt' + n, 'dust', back(side * 3.6, 0.2, 5.4 + 9 * (t - 0.75)), { size: 1.4 });
           continue;
         }
-        f.put('cask' + n, 'oakCask', back(side + slip * (top ? 0.2 : 0.1), (top ? 1.32 : 0.74) + hop(0.045, top ? 0.95 : 0.82), 1.62), { yaw: yaw + n * 0.3, pitch, roll: roll + (top ? slip * 0.25 : 0), size: 0.8 });
+        f.put('cask' + n, 'oakCask', back(side + shift, (top ? 1.45 : 0.91) + hop(0.045, top ? 0.95 : 0.82), 1.34), { yaw: yaw + n * 0.3, pitch, roll: roll + (top ? slip * 0.1 : 0), size: 0.75 });
       }
     }
     // Over his head, and then where you are, or were.
@@ -92,10 +101,14 @@ export const lastMile: Score = (f) => {
   }
 
   // Mrs. Ybarra and the cooler. She does not let go of it.
-  if (!f.has('cooler/up')) f.put('cold', 'iceChest', 'cooler', { ground: true });
-  else if (!out && truck) f.put('cold', 'iceChest', bolted(truck).at(0.5 + slides(f, truck, bolted(truck).yaw), 0.74, 0.75), { yaw: bolted(truck).yaw + 1.57 });
+  if (!loaded) {
+    f.put('cold', 'iceChest', 'cooler', { ground: true });
+    // Catch the white lid and blue handles in the winter light. The warm
+    // work lamp on the truck takes over as soon as the cooler is lifted.
+    f.light('coolerLight', f.at('cooler', 0.38, 0.95, -0.4), 510, 4, 0xfff2dc);
+  }
   const walks = f.s.people?.find((p) => p.id === 'ybarra');
-  if (walks) her = { how: 'feet', since: f.t, t: f.t, at: [...walks.position], from: undefined };
+  if (walks) stepDown(f, walks.position);
   if (out && guest && !walks) {
     let rider = -1, near = 2.2;
     for (let i = 0; i < soldiers.count; i++) {
@@ -134,7 +147,9 @@ export const lastMile: Score = (f) => {
   });
 
   // Before the engine runs somebody has to look under the hood.
-  if (truck && f.has('cooler/up') && !f.has('engine/starts')) f.lamp('hood', on(truck, 0, 1.2, -2.2), true, 30);
+  // The cooler and the truck are across the square from one another.
+  // The work lamp belongs to the hood check only, including on a rejoin.
+  if (truck && f.is('load') && f.active('bonnet')) f.lamp('hood', on(truck, 0, 1.2, -2.2), true, 480);
   if (f.recent('engine/starts', 5) && truck) for (let i = 0; i < 3; i++) {
     const u = (f.t * 0.8 + i / 3) % 1;
     f.put('cough' + i, 'steam', on(truck, -0.5, 0.3 + 0.8 * u, 2.5 + u), { size: 0.3 + 0.6 * u });
@@ -149,23 +164,48 @@ export const lastMile: Score = (f) => {
   }
 };
 /** Where she was drawn last, and how she got there: beside a car that drives everything is as many metres from that car as it was. */
-let her: { how: string; since: number; t: number; at: Vec3; from: Vec3 | undefined } | undefined;
+let her: { how: string; since: number; t: number; at: Vec3; world: Vec3; from?: Vec3 } | undefined;
+const recentSeat = (t: number) => her && t >= her.t && t - her.t < 0.3 ? her : undefined;
+/** When she leaves a vehicle the seat no longer carries her. Cross the
+ * side first, then put her weight on the ground at the door. */
+function stepDown(f: Frame, feet: Vec3) {
+  const body = f.notes.find((n) => n.key === 'person:ybarra');
+  const to = body?.position ?? feet, old = recentSeat(f.t);
+  if (old?.how !== 'feet') {
+    const from = old?.world;
+    const near = from && Math.hypot(from[0] - to[0], from[1] - to[1], from[2] - to[2]) < 4;
+    her = { how: 'feet', since: f.t, t: f.t, at: to, world: to, from: near ? from : undefined };
+  }
+  const move = her!, u = clamp((f.t - move.since) / 0.75);
+  let at = to;
+  if (body && move.from && u < 1) {
+    const from = move.from, down = clamp(2 * u - 1);
+    at = mix(from, to, u * u * (3 - 2 * u));
+    at[1] = from[1] + (to[1] - from[1]) * down * down * (3 - 2 * down) + 0.43 * Math.sin(Math.PI * u) ** 2;
+    body.position = at;
+    body.ground = false;
+    body.pose = u < 0.52 ? 'sit' : 'walk';
+  }
+  move.t = f.t;
+  move.world = move.at = at;
+}
 const LIFTS = 0.5;
 /** From her feet onto the car, from the car over to a saddle and back: hands do that, in half a second. She was in one place and then in the other. */
 function lifted(f: Frame, how: string, car: Car | undefined, to: Vec3): Vec3 {
   if (!car) return to;
   const yaw = 2 * Math.atan2(car.rotation[1], car.rotation[3]), s = Math.sin(yaw), c = Math.cos(yaw), [x, y, z] = car.position;
   const inside = (p: Vec3): Vec3 => { const dx = p[0] - x, dz = p[2] - z; return [dx * c - dz * s, p[1] - y, dx * s + dz * c]; }, outside = ([u, h, v]: Vec3): Vec3 => [x + u * c + v * s, y + h, z - u * s + v * c];
-  const goal = inside(to), old = her && Math.abs(f.t - her.t) < 0.3 ? her : undefined;
+  const goal = inside(to), old = recentSeat(f.t);
   if (old?.how !== how) {
     const from = old && (old.how === 'feet' ? inside(old.at) : old.at);
-    her = { how, since: f.t, t: f.t, at: goal, from: from && Math.hypot(from[0] - goal[0], from[1] - goal[1], from[2] - goal[2]) < 6 ? from : undefined };
+    her = { how, since: f.t, t: f.t, at: goal, world: to, from: from && Math.hypot(from[0] - goal[0], from[1] - goal[1], from[2] - goal[2]) < 6 ? from : undefined };
   }
   const u = clamp((f.t - her!.since) / LIFTS), k = u * u * (3 - 2 * u), at = her!.from && u < 1 ? mix(her!.from, goal, k) : goal;
   if (her!.from && u < 1) at[1] += 0.9 * u * (1 - u);
   her!.t = f.t;
   her!.at = at;
-  return outside(at);
+  her!.world = outside(at);
+  return her!.world;
 }
 const casks = (f: Frame) => [1, 2, 3, 4].filter((n) => f.has(`cask/${n}/gone`)).length;
 /** Since she was last safely with you. */

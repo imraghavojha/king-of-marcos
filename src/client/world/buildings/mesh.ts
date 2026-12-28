@@ -21,6 +21,11 @@ export function hex(value: string): Tint {
   return [toLinear((n >> 16) / 255), toLinear((n >> 8 & 255) / 255), toLinear((n & 255) / 255)];
 }
 
+/** Near drywall and plaster use the seed byte for height above the wall's base in 4 cm steps.
+ * Texture V includes an arbitrary offset, often 64 or 128 m, and runs through multiple storeys. */
+export const PAINTED = [layerOf('drywall'), layerOf('plaster')];
+export const WALL_HEIGHT = 255 * 0.04;
+
 /** uv is stored in 1/256 m, which covers 256 m before it wraps. */
 export const UV_SCALE = 256;
 

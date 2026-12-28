@@ -90,6 +90,19 @@ export function loadCityTile(data: ArrayBufferLike): CityTile {
       (panel.furniture ??= []).push({ surface, center, half, yaw, ...(rail && { rail, pitch: (flags >> 16) / RAIL_TILT, ...(flags & OPEN && { open: true }) }) });
     }
   }
+  // Arba's kitchen_run packs only the 2.10 × 0.62 × 0.92 m base, inset
+  // by dress.py. A soldier could climb onto it through the wall cupboards.
+  // Keep the slot over the range open and attach the upper to the same floor.
+  for (const b of buildings) if (/^Arba Building [1-4]$/.test(b.name ?? '')) {
+    for (const p of b.panels) if (p.kind === 'floor' && p.furniture) {
+      for (const { half: [w, h, d], center: [x, y, z], yaw, surface } of p.furniture) {
+        if (surface !== 'wood' || Math.abs(w - 1.015) > 0.001 || Math.abs(h - 0.435) > 0.001 || Math.abs(d - 0.275) > 0.001) continue;
+        // Packed yaw gives the axis but can face either way. Use the inset
+        // along that axis, inside the face of the microwave on either side.
+        p.furniture.push({ surface, center: [x, y + 1.35, z], half: [w, 0.4, 0.09], yaw });
+      }
+    }
+  }
   // The packed strip-tapo kit repeats the pedestal as its own child. Replace that
   // duplicate with the oak slab (model.py, Court and vinyl booths). Keep its owner
   // so each quarter falls with its own foot, for prediction and simulation alike.

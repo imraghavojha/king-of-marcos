@@ -147,6 +147,11 @@ export class Man implements SoldierPose {
   transition = 1;
   seatX = 0;
   seatY = 0;
+  // A change of kit replaces the Man. Keep just the visible saddle pose, never the old render slots.
+  unseated?: { x: number; y: number; z: number; clip: Clip; cycle: number };
+  thrownFrom(rider: Man) {
+    this.unseated = { x: rider.seatX, y: rider.seatY, z: rider.seatZ, clip: rider.body, cycle: rider.cycle };
+  }
   seatZ = 0;
   saved?: Float32Array;
   physics = false;
@@ -448,6 +453,21 @@ export function pose(
   // Once the simulation releases a strike, let the outgoing weapon follow through.
   if (m.blend < 1 && m.old.hit !== undefined) m.oldCycle = Math.min(1, m.oldCycle + dt / m.old.seconds);
   m.blend = Math.min(1, m.blend + dt * (reaction && anim === FLINCH ? 16 : action || reaction || !m.alive ? 10 : m.old.hit !== undefined ? 3.5 : on.rise && anim === 13 ? 1.8 : 6));
+  if (m.unseated) {
+    // The knockdown take starts standing and hits the ground at frame 18 of 50.
+    // Unfold his legs while the horse runs on, losing the extra saddle height by impact.
+    const from = m.unseated, u = m.elapsed / 0.55;
+    if (anim !== 12 || u >= 1) m.unseated = undefined;
+    else {
+      const weight = 1 - u * u * (3 - 2 * u);
+      m.seatX = from.x * weight;
+      m.seatY = from.y * weight;
+      m.seatZ = from.z * weight;
+      m.old = from.clip;
+      m.oldCycle = from.cycle;
+      m.blend = Math.min(1, m.elapsed / 0.32);
+    }
+  }
   const load = seat >= FIRST_LIFE ? m.load : undefined;
   hold(m, load);
   const t = m.blend * m.blend * (3 - 2 * m.blend),

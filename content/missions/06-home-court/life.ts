@@ -138,6 +138,8 @@ export function saint(c: C) {
 // ---- 5 The father. She was at the game. He has brought her coat every day.
 export const FRONT: Vec3 = [647.4, -36.17, 86.6];
 export const WALL: Vec3 = [627, -36.1, 147.4], ROPE: Vec3 = [614, -36.1, 152.4];
+/** He left his water where he waits. Out of reach of the coat prompt at the wall. */
+export const water: Vec3 = [627, -36.11, 150.5];
 export function father(c: C) {
   const k = c.counters, him = c.person('father');
   if (!him) return;
@@ -274,11 +276,13 @@ export const mute = (c: C) => c.counters['horn/have'] !== undefined;
 
 // ---- 10 The box of small lights. They took them from the eight. Since then somebody calls every one of them, all day.
 export const PHONES: Vec3 = [629.4, -35.6, 86.8];
+// On the lobby side of the post. Both can be reached from the door without going around it.
+export const loosePhones: Vec3[] = [[627.7, -36.093, 87.7], [627.7, -36.093, 88.4]];
 export function phones(c: C) {
   const k = c.counters, man = calm(c, 'keeper');
   if (pressed(c, 'phones') && mark(c, 'phones/have')) {
     cue(c, 'phones/have');
-    for (const z of [0.9, 1.6]) c.act({ reward: 'phone', at: [PHONES[0] - 1.2, -36.1, PHONES[2] + z] });
+    for (const at of loosePhones) c.act({ reward: 'phone', at });
   }
   if (violence(c, PHONES, 13)) joins(c, 'keeper');
   on(c, 'phones', k['phones/have'] === undefined);

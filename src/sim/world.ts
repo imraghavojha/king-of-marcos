@@ -100,7 +100,9 @@ export class World implements MovementWorld {
           const u = x - at[0], v = z - at[2], c = Math.cos(yaw), s = Math.sin(yaw);
           return Math.abs(u * c - v * s) <= half[0] && Math.abs(y - at[1]) <= half[1] && Math.abs(u * s + v * c) <= half[2];
         })) continue;
-        this.lent[i] = n + 1;
+        // Keep the panel id for the renderer even when only the seats
+        // come off and the original supporting floor stays in the map.
+        if (!def.from.keepFloor) this.lent[i] = n + 1;
         list.push(i - base);
       }
       if (!list.length) throw new Error(`${def.id} takes no panel of building ${def.from.building}`);
@@ -565,6 +567,16 @@ export class World implements MovementWorld {
         const dx = x - p.center[0], dz = z - p.center[2], side = dx * c - dz * s;
         if (side >= hole[0] && side <= hole[2] && Math.abs(dx * s + dz * c) <= p.half[2] + 0.2) base = sill;
       }
+      // A broken window still has a sill. Support a crossing until the
+      // capsule clears the wall. Unlike a doorway, there is no ramp up to it.
+      if (maxY - base <= 1.65) for (const i of list) {
+        const { panel: p, c, s } = this.boxes[i], hole = p.opening;
+        if (!hole || p.kind !== 'wall' || hole[1] + p.half[1] < 0.35 || hole[3] - hole[1] < 1.75) continue;
+        const sill = p.center[1] + hole[1];
+        if (sill <= base || sill > maxY || maxY - sill > 0.45 || !this.standing(i)) continue;
+        const dx = x - p.center[0], dz = z - p.center[2], side = dx * c - dz * s;
+        if (side >= hole[0] + 0.3 && side <= hole[2] - 0.3 && Math.abs(dx * s + dz * c) <= p.half[2] + 0.4) base = sill;
+      }
     }
     if (this.course && !sceneryOnly) base = Math.max(base, this.course.top(x, z, maxY));
     return this.lot && !sceneryOnly ? Math.max(base, this.lot.top(x, z, maxY, 0.31)) : base;
@@ -573,8 +585,21 @@ export class World implements MovementWorld {
   stopped = -1;
   /** The trunk that blocked() found last, or -1. */
   post = -1;
+  /** Handholds only. Keep the narrow bars out of groundHeight. */
+  railTop(x: number, y: number, z: number, height: number) {
+    const g = this.ground;
+    let top = -Infinity;
+    if (g) for (const p of g.nearby(x,z)) {
+      const kind = g.solids[p+13];
+      if (kind !== 4 && kind !== 6 && kind !== 8) continue;
+      const h = g.solidHeight(p,x,z);
+      if (h > top && h-g.solids[p+12] < y+height) top = h;
+    }
+    return top;
+  }
+
   /** `eye`: for the lens, which does not mind a rail. */
-  blocked(x: number, y: number, z: number, r: number, h: number, sceneryOnly = false, eye = false) {
+  blocked(x: number, y: number, z: number, r: number, h: number, sceneryOnly = false, eye = false, ownMount?: VehicleState) {
     this.stopped = this.post = -1;
     // The lens looks past trunks: the picture takes them away before it.
     if (this.trees && !eye && (this.post = this.trees.hit(x, y, z, r, h)) >= 0) return true;
@@ -582,7 +607,7 @@ export class World implements MovementWorld {
     if (this.course && !sceneryOnly && this.course.overlap(x, y, z, r, h, eye) > 0.03) return true;
     if (!sceneryOnly && this.boats)
       for (const v of this.boats) {
-        if (v.held !== undefined || manned(v) || y + h <= v.position[1] || y >= v.position[1] + vehicleHeight[v.kind] - 0.01) continue;
+        if (v === ownMount || v.held !== undefined || manned(v) || y + h <= v.position[1] || y >= v.position[1] + vehicleHeight[v.kind] - 0.01) continue;
         if (withinVehicle(v, x, z, r)) return true;
       }
     const list = r <= 0.4 ? this.underfoot(x, z) : this.nearby(x, z),

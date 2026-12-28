@@ -58,10 +58,25 @@ export function apart(c: C) {
 
 /** One after the other through that door as soon as it lies, and each to a place of his own on the steps. Never west of the middle: the way there leads under them. */
 function leave(c: C) {
-  const t = since(c, 'door/open'), [x, y, z] = areas.steps.center;
-  if (c.id === 'door' && t >= LIES && t < 6) ['reader/0', 'reader/1', 'reader/2', 'reader/3', 'tally'].forEach((id, k) => {
-    if (t >= LIES + k * 0.4 && c.person(id) && mark(c, 'leaves/' + id)) c.act({ person: id, to: [x + 1.3 * (k % 3), y, z + 1.4 * (k > 2 ? 1 : 0)], pace: 'run' });
-  });
+  const t = since(c, 'door/open');
+  if (c.id !== 'door' || t < LIES || t >= 6) return;
+  // From the far end of the lobby a reader has several metres on the
+  // lookout by the door. Sending them in seat order let him run through
+  // the column, then share a step with a reader all the way down.
+  const group = ['reader/0', 'reader/1', 'reader/2', 'reader/3', 'tally'];
+  const waiting = group.filter((id) => c.counters['leaves/' + id] === undefined);
+  const k = group.length - waiting.length;
+  if (!waiting.length || t < LIES + k * 0.4) return;
+  const [u, , v] = areas.exit.center;
+  let first = '', nearest = Infinity;
+  for (const id of waiting) {
+    const h = c.person(id);
+    if (!h) continue;
+    const d = Math.hypot(h.position[0] - u, h.position[2] - v);
+    if (d < nearest) { nearest = d; first = id; }
+  }
+  const [x, y, z] = areas.steps.center;
+  if (first && mark(c, 'leaves/' + first)) c.act({ person: first, to: [x + 1.3 * (k % 3), y, z + 1.4 * (k > 2 ? 1 : 0)], pace: 'run' });
 }
 /** Push until alarm sounds. It works from both sides, in every act. */
 export function door(c: C) {

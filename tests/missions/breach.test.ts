@@ -5,6 +5,7 @@ import { Game } from '../../src/sim/index.ts';
 import { wound } from '../../src/sim/combat.ts';
 import { startAt } from '../../src/lab/adapter.ts';
 import { levelFor } from '../../tools/lab/level.ts';
+import { insight } from '../../tools/lab/contact.ts';
 import { Lens, project } from '../../tools/lab/view.ts';
 import { toWorld } from '../../src/shared/course.ts';
 import { guideOf } from '../../src/lab/adapter.ts';
@@ -259,7 +260,7 @@ test('at the gate of the stockade somebody says what holds it, once, and the mar
   const said = (events: SimEvent[], what: string) => events.filter((e) => e.type === 'line' && e.id.startsWith(what)).length;
   const g = quad(), at: Vec3 = [areas.bar.center[0] - 1.4, areas.bar.center[1] - 1, areas.bar.center[2]], target = () => g.s.objective!.target;
   const events = stands(g, 80, at);
-  assert.equal(said(events, 'There’s a beam across it.'), 1);
+  assert.equal(said(events, 'Lift the beam off the gate.'), 1);
   assert.equal(said(events, 'We can go round'), 0);
   assert.deepEqual(target(), areas.stockade.center);
   g.s.counters.before = 2800;
@@ -524,4 +525,25 @@ test('at the foot of the ruin nobody is caught: from the place where the film of
     }
     assert.ok(out >= 5, `${z}: out in ${out} of 8: ${ways.join(' ')}`); assert.ok(pushed > -0.3, `pushed ${pushed}`); assert.ok(low > CREST.top - 0.3, `down to ${low}, way ${where}`);
   }
+});
+
+test('the first glimpse over the heap is of men already on their way up', built, () => {
+  const seen: number[] = [], arrived = new Set<number>();
+  const { g } = breach(40, 'meet', undefined, q => {
+    const a = q.s.army, v = a.view, group = a.groups.indexOf('press');
+    if (group < 0) return;
+    for (let i = 0; i < v.count; i++) {
+      if (a.group[i] !== group || arrived.has(v.id[i])) continue;
+      arrived.add(v.id[i]);
+      // The man on the steps looks over the heads of those in the yard.
+      // In the front rank the last timber used to hide the chest, but not the head.
+      for (const x of [-326, -324, -320]) for (const z of [40, 43, 46]) {
+        const eye = { at: [x - 2.7, q.world.groundHeight(x, z, -4) + 2.3, z + 0.5] as Vec3, yaw: -Math.PI / 2, pitch: -0.06, fov: 1.1 };
+        if (insight(q.world, eye, { key: String(i), who: 'press', shape: 'man', high: 1.7, yaw: v.yaw[i], at: [v.x[i], v.y[i], v.z[i]], free: {} })) seen.push(v.id[i]);
+      }
+    }
+  });
+  assert.equal(arrived.size, 36);
+  assert.equal(g.s.counters['breach/crowd'], 36);
+  assert.deepEqual([...new Set(seen)], []);
 });

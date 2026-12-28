@@ -28,8 +28,9 @@ const RUNS = 5, CLIMBS_AT = 1.9, CROSSES = 3.4,
 const WAYS = CLIMBS.map(({ run, top, land, bridge, through = [] }) => {
   const points = [...run, top, land, ...through], at = [0];
   for (let n = 1; n < points.length; n++) at.push(at[n - 1] + Math.hypot(...points[n].map((v, j) => v - points[n - 1][j])));
-  // The way out of the window: he falls as fast as anybody falls. At a running pace he came down like a man on a parachute.
-  const leap = points.findIndex((p, n) => n > run.length + 1 && points[n - 1][1] - p[1] > 1.5);
+  // Only the window is a drop. The palisade route loses 1.9 m too, but
+  // on a flight of stairs. Its runners must not take a turn at the sill.
+  const leap = points.findIndex((_, n) => points[n - 1] === OUT_OF);
   return { points, at, leap, falls: leap < 0 ? 0 : (at[leap] - at[leap - 1]) / Math.sqrt((2 * (points[leap - 1][1] - points[leap][1])) / 9.81), foot: bridge ? 0 : at[run.length - 1], over: at[run.length + 1], bridge: !!bridge, climbs: run.length };
 });
 export const ladderProps: Prop[] = CLIMBS.slice(0, LADDERS).map(({ hand }, k) => ({ id: 'ladder' + k, at: hand, via: 'use', radius: 2.3, work: 0.8, repeat: true, actions: [] }));
@@ -59,18 +60,23 @@ export function unseen(c: C, key: string, places: () => Vec3[]): boolean {
   delete c.counters['dark/' + key];
   return true;
 }
+/** All four files start where they run. Starting on the centre line made the
+ * outside men jump sideways by 90 cm in one tick. */
+function approach(k: number, d: number): Vec3 {
+  const { points, at } = WAYS[k], [x, y, z] = points[0], [X, , Z] = points[1];
+  const [px, pz] = lane(k, d, x + (X - x) * d / at[1], z + (Z - z) * d / at[1]);
+  return [px, y, pz];
+}
 /** Some come out of the dark for ladder k, or over bridge k - 4. */
 export function send(c: C, k: number, count: number) {
-  const g = host(c), a = g.s.army, v = a.view, [x, y, z] = CLIMBS[k].run[0], n = (c.counters['lad/sent'] = (c.counters['lad/sent'] ?? 0) + 1);
-  // Where his way begins for each of them: one behind the other. moves() takes him from there. On a tower they queue inside it.
-  const [X, , Z] = CLIMBS[k].run[1] ?? CLIMBS[k].top, l = Math.hypot(X - x, Z - z), at = (d: number, h: number): Vec3 => [x + ((X - x) / l) * d, h, z + ((Z - z) / l) * d];
+  const g = host(c), a = g.s.army, v = a.view, n = (c.counters['lad/sent'] = (c.counters['lad/sent'] ?? 0) + 1);
   // A defender can run along the wall towards the bend. Start the file
   // farther back on the same approach, keeping the tower bridge queue inside.
   let start = 0;
   if (!CLIMBS[k].bridge) {
     const close = () => {
       for (let j = 0; j < count; j++) {
-        const [px, , pz] = at(start - j * 2.2, y);
+        const [px, , pz] = approach(k, start - j * 2.2);
         if (clearance(g, px, pz) <= (ARRIVAL + 3) ** 2) return true;
       }
       return false;
@@ -85,7 +91,7 @@ export function send(c: C, k: number, count: number) {
   for (let j = 0; j < count; j++) {
     const first = v.count, was = new Set<number>();
     for (let i = 0; i < first; i++) if (a.hp[i] > 0) was.add(v.id[i]);
-    c.act({ spawn: { unit: (c.players.length > 2 ? STRONG : CREWS)[n % 3][j % 3], at: at(behind(j), y), group: 'assault', fixed: true, passive: true } });
+    c.act({ spawn: { unit: (c.players.length > 2 ? STRONG : CREWS)[n % 3][j % 3], at: approach(k, behind(j)), group: 'assault', fixed: true, passive: true } });
     for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !was.has(v.id[i])) [c.counters['up/' + v.id[i]], c.counters[`up/${v.id[i]}/w`]] = [behind(j), k];
   }
 }
@@ -147,7 +153,14 @@ export const climbing = (c: C, id: number) => c.counters['up/' + id] !== undefin
 
 function moves(c: C) {
   const g = host(c), a = g.s.army, v = a.view, { counters } = c, all = climbers(c), last = WAYS.map(() => Infinity);
-  all.sort((i, j) => counters['up/' + v.id[j]] - counters['up/' + v.id[i]] || i - j);
+  // The approaches have different lengths. Once inside, the three files
+  // feeding each exit have to queue by distance left, not distance run.
+  const remaining = (i: number) => {
+    const key = 'up/' + v.id[i];
+    return WAYS[counters[key + '/w']].at.at(-1)! - counters[key];
+  };
+  all.sort((i, j) => remaining(i) - remaining(j) || i - j);
+  const queue = { window: -Infinity, stair: -Infinity };
   for (const i of all) {
     const key = 'up/' + v.id[i], k = counters[key + '/w'], way = WAYS[k], up = counters['lad/' + k], end = way.at.at(-1)!;
     let d = counters[key];
@@ -177,12 +190,17 @@ function moves(c: C) {
     }
     let n = 1;
     while (n < way.at.length - 1 && d > way.at[n]) n++;
-    const climbs = !way.bridge && n === way.climbs, pace = climbs ? CLIMBS_AT : n === way.climbs + 1 || (way.bridge && n === 1) ? CROSSES : n === way.leap ? way.falls : RUNS;
+    const climbs = !way.bridge && n === way.climbs, pace = climbs ? CLIMBS_AT : n === way.climbs + 1 || (way.bridge && n <= way.climbs) ? CROSSES : n === way.leap ? way.falls : RUNS;
     let next = d + pace / 30;
     // One after the other, and not before it stands.
     if (d <= way.foot && next > way.foot && !way.bridge && !(since(c, 'lad/' + k) > 2)) next = way.foot;
     // On the ladder a rung apart, and before it in a file: all of them used to wait on the one spot at its foot, inside each other.
     next = Math.max(d, Math.min(next, last[k] - (next >= way.foot ? GAP : FILE)));
+    const exit = way.leap < 0 ? 'stair' : 'window';
+    // A file along the walk crosses another ladder's landing. Leave room
+    // there before stepping over the lip.
+    const lip = way.at[way.climbs];
+    if (next >= lip) next = Math.max(d, Math.min(next, end - queue[exit] - GAP));
     // Out of the window one at a time, whichever ladder he came by: nobody lands on the neck of the one before him.
     if (d <= sill && next > sill) {
       const soon = (counters['sill/next'] ?? 0) - c.tick;
@@ -194,6 +212,7 @@ function moves(c: C) {
     if (d < sill - 0.6 && next >= sill - 0.6) pane(c, OUT_OF);
     counters[key] = d = next;
     last[k] = d;
+    if (d >= lip) queue[exit] = end - d;
     if (d >= end) {
       counters[`lad/${k}/over`] = (counters[`lad/${k}/over`] ?? 0) + 1;
       if (way.leap < 0) { release(c, i); continue; }
@@ -215,7 +234,7 @@ function moves(c: C) {
     v.y[i] = Number.isNaN(ground) ? (Math.abs(under - y) < 0.5 ? under : y) : Math.abs(ground - was) < 0.7 ? was + Math.max(-0.12, Math.min(0.12, ground - was)) : ground;
     v.yaw[i] = Math.atan2(p[0] - q[0], p[2] - q[2]);
     // Through a window he ducks: it is a metre and twenty high. The engine's own men are in the same state there.
-    const house = k < 2 || k === 4, window = house && (n === way.climbs + 1 || (Math.abs(y - OUT_OF[1]) < 0.7 && Math.hypot(x - OUT_OF[0], z - OUT_OF[2]) < 0.6));
+    const house = k < 2 || k === 4, window = house && ((way.bridge && n === way.climbs && way.at[n] - d < 1.45) || n === way.climbs + 1 || (Math.abs(y - OUT_OF[1]) < 0.7 && Math.hypot(x - OUT_OF[0], z - OUT_OF[2]) < 0.6));
     a.gap[i] = window ? 1 : 0;
     v.anim[i] = climbs ? anim.climb : window || drops ? anim.kneel : waits ? anim.idle : anim.run;
     v.phase[i] = climbs ? (d * 1.1) % 1 : ((c.tick + i * 5) / 19) % 1;
@@ -230,11 +249,16 @@ function raise(c: C, k: number) {
   // Its hooks go through the glass.
   pane(c, CLIMBS[k].top);
 }
-function pane(c: C, [x, y, z]: Vec3) {
+export function pane(c: C, [x, y, z]: Vec3, ramp = false) {
   const { world } = host(c);
   for (const j of world.around(x, z, 1)) {
     const { b, panel } = world.boxes[j], base = world.panelBase(b);
-    if (panel.kind === 'window' && base !== undefined && world.hp[j] > 0 && Math.hypot(panel.center[0] - x, panel.center[2] - z) < 0.8 && Math.abs(panel.center[1] - y - 0.55) < 0.8) c.act({ collapse: b, panels: [j - base] });
+    if (base === undefined || !(world.hp[j] > 0)) continue;
+    // The north bridge strikes the end of a drywall partition just inside
+    // the window. Leaving it up put the whole file through that wall.
+    const inside = ramp && panel.kind === 'partition' && panel.build === 'drywall' && world.boxes[j].owner === j;
+    if ((panel.kind === 'window' || inside) && Math.hypot(panel.center[0] - x, panel.center[2] - z) < (inside ? 1 : 0.8) &&
+        Math.abs(panel.center[1] - y - 0.55) < 0.8) c.act({ collapse: b, panels: [j - base] });
   }
 }
 function topples(c: C, k: number, seconds: number) {
@@ -268,8 +292,8 @@ export function ladders(c: C, open: readonly number[]) {
       // The first crew always comes, however many are there: all four have to stand once.
       count = Math.min(2 + crew, Math.max(most(c) - 3 - fighting(c), counters[`lad/${k}/first`] === undefined ? 2 : 0));
     if (c.tick < next || c.tick < (counters[`lad/${k}/down`] ?? 0) - 11 * 30 || count < 1) continue;
-    const due = counters['dark/lad' + k] ?? c.tick, [[x, y, z], [X, , Z]] = CLIMBS[k].run, l = Math.hypot(X - x, Z - z);
-    if (!unseen(c, 'lad' + k, () => Array.from({ length: count }, (_, j) => [x + ((x - X) / l) * j * 2.2, y, z + ((z - Z) / l) * j * 2.2]))) continue;
+    const due = counters['dark/lad' + k] ?? c.tick;
+    if (!unseen(c, 'lad' + k, () => Array.from({ length: count }, (_, j) => approach(k, -j * 2.2)))) continue;
     // What he waited is taken off the next pause: as many come in a minute as before.
     counters[`lad/${k}/next`] = due + (lone ? 9 : crew > 2 ? 4 : 7) * 30;
     counters[`lad/${k}/first`] ??= c.tick;

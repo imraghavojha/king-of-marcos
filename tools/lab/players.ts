@@ -121,7 +121,9 @@ export class Body {
     if (fell) { this.broke++; this.patience = 75; [this.wider, this.no] = [1, []]; }
     if (moved && !rides) [this.wider, this.no] = [1, []];
     if ((moved && !rides) || lost || (changed && !rides) || fell || t < this.planned || (this.at >= this.points.length && t - this.planned > this.patience)) {
-      const found = this.w.under ? route(this.w, p, to, near, 40_000, 4, false, undefined, ((1 - breathOf(s.players[i], { breath: this.w.under.full / 30 })) * this.w.under.full) / 30) : route(this.w, p, to, near, ...this.learnt(p, lost, t, fell));
+      const [limit, greed, anew, shunned] = this.learnt(p, lost, t, fell);
+      const cars = s.vehicles.filter((v) => Math.hypot(v.velocity[0], v.velocity[2]) < 0.5 && Math.hypot(v.position[0] - p[0], v.position[2] - p[2]) < 60);
+      const found = this.w.under ? route(this.w, p, to, near, 40_000, 4, false, undefined, ((1 - breathOf(s.players[i], { breath: this.w.under.full / 30 })) * this.w.under.full) / 30, cars) : route(this.w, p, to, near, limit, greed, anew, shunned, 0, cars);
       // Whoever found no way looks further the next time. At a wall he would otherwise plan to stand where he stands, for ever.
       if (!found.reached) this.wider *= 4;
       // And if a step he failed at is on the only way there is, he has to try it again.
@@ -503,7 +505,10 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
       // Somebody was left behind. Pick them up, bring them, put them down at the goal.
       if (p.carrying) { plan = null; if (target && body.go(f, s, i, target, 3, false) < 3.5) f.buttons |= body.tap(s, i, 10); return f; }
       if (p.use === 'carry' && plan?.key.startsWith('person')) f.buttons |= body.tap(s, i, 10);
-      if (p.use && p.use !== 'drive' && p.use !== 'carry') f.buttons |= body.tap(s, i, 10);
+      // Heavy loads only move while Use stays down. A tap every ten steps
+      // leaves the load behind as soon as the marker switches to its destination.
+      if (typeof p.dragging === 'string' && s.props?.some((q) => q.active && q.id === p.dragging)) f.buttons |= B.use;
+      else if (p.use && p.use !== 'drive' && p.use !== 'carry') f.buttons |= body.tap(s, i, 10);
       else if (boards && (meant || plan?.key.startsWith('car') || (away > 40 && age > 60))) f.buttons |= body.tap(s, i, 10);
       // Work that wants the key held.
       if (p.use === 'work' && s.tick % 300 > 150) f.buttons |= B.use;

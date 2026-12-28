@@ -9,7 +9,12 @@ import type { ClientContext, ClientModule } from '../core/context.ts';
  * checks the files; this checks the picture's data while the game runs.
  */
 export interface Wound { who: string; what: string }
-export interface Rigged { parents: ArrayLike<number>; rest: ArrayLike<number> }
+export interface Rigged {
+  parents: ArrayLike<number>;
+  rest: ArrayLike<number>;
+  /** A removable prop can be carried by a hand instead of its normal joint. */
+  carried?: { prop: number; hand: number };
+}
 
 const NAMES: Record<number, string> = { 0: 'hips', 1: 'belly', 2: 'waist', 3: 'chest', 4: 'neck', 5: 'head', 7: 'left upper arm', 8: 'left forearm', 9: 'left hand', 14: 'right upper arm', 15: 'right forearm', 16: 'right hand', 20: 'left thigh', 21: 'left shin', 22: 'left foot', 24: 'right thigh', 25: 'right shin', 26: 'right foot' };
 
@@ -25,7 +30,10 @@ export function limbs(rig: Rigged, p: Float32Array, bones: readonly number[], mo
   for (const b of bones) {
     const a = rig.parents[b];
     if (a < 0) continue;
-    const length = (q: ArrayLike<number>) => Math.hypot(q[b * 3] - q[a * 3], q[b * 3 + 1] - q[a * 3 + 1], q[b * 3 + 2] - q[a * 3 + 2]), rest = length(rig.rest), now = length(p);
+    const length = (q: ArrayLike<number>, parent = a) => Math.hypot(q[b * 3] - q[parent * 3], q[b * 3 + 1] - q[parent * 3 + 1], q[b * 3 + 2] - q[parent * 3 + 2]);
+    // Keep the original attachment length and tolerance at both ends of
+    // the handoff. An item out of reach of both still fails.
+    const rest = length(rig.rest), now = rig.carried?.prop === b ? Math.min(length(p), length(p, rig.carried.hand)) : length(p);
     if (!Number.isFinite(now)) return [`bone ${b} is not a number`];
     if (now > rest * most + 0.04) out.push(`${NAMES[b] ?? `bone ${b}`} is ${(now * 100).toFixed(0)} cm from where it is joined, at rest ${(rest * 100).toFixed(0)}`);
   }
@@ -45,23 +53,50 @@ export function surface(skins: readonly Skin[], bones: number): Float64Array {
 }
 /** Triangles that are stretched across the body, and skin that is far from its bone. Looks at every `every`th triangle from `from`. */
 export function torn(s: Skin, m: ArrayLike<number>, rig: Rigged, p: Float32Array, from: number, every: number): string[] {
-  const n = s.position.length / 3, at = (v: number): [number, number, number] => {
-    const [x, y, z] = [s.position[v * 3], s.position[v * 3 + 1], s.position[v * 3 + 2]], out: [number, number, number] = [0, 0, 0];
-    let sum = 0;
-    for (let c = 0; c < 4; c++) { const w = s.weight[v * 4 + c]; if (!w) continue; sum += w; const o = s.joint[v * 4 + c] * 16; for (let k = 0; k < 3; k++) out[k] += (m[o + k] * x + m[o + 4 + k] * y + m[o + 8 + k] * z + m[o + 12 + k]) * w; }
-    return out.map((q) => q / (sum || 1)) as [number, number, number];
+  type Point = [number, number, number];
+  // A film checks thousands of triangles in one draw. Reuse the three
+  // corners, and measure rest lengths only when a fault is possible.
+  const tri = [0, 0, 0], q: Point[] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  const n = s.position.length / 3, at = (v: number, out: Point) => {
+    const x = s.position[v * 3], y = s.position[v * 3 + 1], z = s.position[v * 3 + 2];
+    let sum = 0, X = 0, Y = 0, Z = 0;
+    for (let c = 0; c < 4; c++) {
+      const w = s.weight[v * 4 + c];
+      if (!w) continue;
+      sum += w;
+      const o = s.joint[v * 4 + c] * 16;
+      X += (m[o] * x + m[o + 4] * y + m[o + 8] * z + m[o + 12]) * w;
+      Y += (m[o + 1] * x + m[o + 5] * y + m[o + 9] * z + m[o + 13]) * w;
+      Z += (m[o + 2] * x + m[o + 6] * y + m[o + 10] * z + m[o + 14]) * w;
+    }
+    out[0] = X / (sum || 1); out[1] = Y / (sum || 1); out[2] = Z / (sum || 1);
   };
   let edges = 0, longest = 0, loose = 0, furthest = 0, bone = -1;
   for (let t = from * 3; t + 2 < s.count; t += every * 3) {
-    const tri = [s.index[t], s.index[t + 1], s.index[t + 2]];
-    if (tri.some((v) => v >= n)) return [`${s.name} points past its vertices`];
-    const q = tri.map(at);
-    for (let e = 0; e < 3; e++) {
-      const a = tri[e], b = tri[(e + 1) % 3], rest = Math.hypot(s.position[a * 3] - s.position[b * 3], s.position[a * 3 + 1] - s.position[b * 3 + 1], s.position[a * 3 + 2] - s.position[b * 3 + 2]), now = Math.hypot(q[e][0] - q[(e + 1) % 3][0], q[e][1] - q[(e + 1) % 3][1], q[e][2] - q[(e + 1) % 3][2]);
-      if (!(now < 1e6)) return [`${s.name} has a corner that is not a number`];
-      if (now > 0.16 && now > rest * 2.6) { edges++; longest = Math.max(longest, now); }
+    for (let k = 0; k < 3; k++) {
+      tri[k] = s.index[t + k];
+      if (tri[k] >= n) return [`${s.name} points past its vertices`];
+      at(tri[k], q[k]);
     }
-    const v = tri[0], b = heaviest(s, v), was = Math.hypot(s.position[v * 3] - rig.rest[b * 3], s.position[v * 3 + 1] - rig.rest[b * 3 + 1], s.position[v * 3 + 2] - rig.rest[b * 3 + 2]), is = Math.hypot(q[0][0] - p[b * 3], q[0][1] - p[b * 3 + 1], q[0][2] - p[b * 3 + 2]);
+    for (let e = 0; e < 3; e++) {
+      const next = (e + 1) % 3;
+      const x = q[e][0] - q[next][0], y = q[e][1] - q[next][1], z = q[e][2] - q[next][2];
+      // Reject only well below the limit. Keep the exact distance at
+      // the boundary and for all non-finite values and diagnostics.
+      if (x * x + y * y + z * z < 0.15 ** 2) continue;
+      const now = Math.hypot(x, y, z);
+      if (!(now < 1e6)) return [`${s.name} has a corner that is not a number`];
+      if (now <= 0.16) continue;
+      const a = tri[e] * 3, b = tri[next] * 3;
+      const rest = Math.hypot(s.position[a] - s.position[b], s.position[a + 1] - s.position[b + 1], s.position[a + 2] - s.position[b + 2]);
+      if (now > rest * 2.6) { edges++; longest = Math.max(longest, now); }
+    }
+    const v = tri[0], b = heaviest(s, v);
+    const dx = q[0][0] - p[b * 3], dy = q[0][1] - p[b * 3 + 1], dz = q[0][2] - p[b * 3 + 2];
+    if (dx * dx + dy * dy + dz * dz < 0.24 ** 2) continue;
+    const is = Math.hypot(dx, dy, dz);
+    if (is <= 0.25) continue;
+    const was = Math.hypot(s.position[v * 3] - rig.rest[b * 3], s.position[v * 3 + 1] - rig.rest[b * 3 + 1], s.position[v * 3 + 2] - rig.rest[b * 3 + 2]);
     if (is > was + 0.25) { loose++; if (is > furthest) { furthest = is; bone = b; } }
   }
   const out: string[] = [];
@@ -71,7 +106,7 @@ export function torn(s: Skin, m: ArrayLike<number>, rig: Rigged, p: Float32Array
 }
 
 // What the renderer keeps to itself. If it changes, this finds nothing to read, and says so.
-interface PlayerBody { character: string; group: THREE.Group; skeleton: { boneMatrices: Float32Array }; meshes: THREE.SkinnedMesh[]; shapes: THREE.BufferGeometry[][]; level: number; rig: { parent: number[]; rest: Float32Array }; filmed: boolean; shown: { state: { stance: string } } }
+interface PlayerBody { unpack?: { out: boolean }; character: string; group: THREE.Group; skeleton: { boneMatrices: Float32Array }; meshes: THREE.SkinnedMesh[]; shapes: THREE.BufferGeometry[][]; level: number; rig: { parent: number[]; rest: Float32Array }; filmed: boolean; shown: { state: { stance: string } } }
 interface Soldier { id: number; slot: number; drawn: number; position: ArrayLike<number>; distance: number; unit: number; alive: boolean }
 interface ArmyInside { frame: number; men: (Soldier | undefined)[]; crowd?: { parity: number; budget: { slots: number }; device: GPUDevice; buffers: { bones: object }; data: { skeletons: { parents: number[]; rest: Float32Array }[] } } }
 
@@ -112,6 +147,9 @@ export class Anatomy {
       if (!body.meshes?.length || !body.shapes || !body.rig?.rest || !body.skeleton?.boneMatrices) { this.problem ||= 'the inside of a player looks different now, see anatomy.ts'; continue; }
       this.players++;
       const rig: Rigged = { parents: body.rig.parent, rest: body.rig.rest }, bones = body.rig.parent.length, m = body.skeleton.boneMatrices, who = `player ${body.character}`;
+      // Player joint 48 is the removable pack. It swings from the chest
+      // to the right hand (16) and back again when a player opens it.
+      if (body.unpack?.out) rig.carried = { prop: 48, hand: 16 };
       const at = joints(rig, bones, (b, r, c) => m[b * 16 + c * 4 + r]);
       for (const what of limbs(rig, at, Array.from({ length: bones }, (_, i) => i), 1.15)) this.say(tick, who, what);
       const place = p.id === ctx.transport.playerId && ctx.local ? ctx.local.position : p.position, g = body.group.position;

@@ -35,6 +35,10 @@ export const areas = {
   below: polygon([[-838, 226], [-776, 226], [-776, 312], [-838, 314]], -9, 31),
   /** The roof itself and not the last landing: there somebody still has the stair to think of. */
   top: spot([-792.6, 25, 269.4], 4, 0.7),
+  // A player can skirt the stairwell, follow the open edge and step
+  // straight aboard without entering the circle around the stair head.
+  boarding: polygon([[-796.6, 265.4], [-787.7, 265.4], [-787.7, 263.9], [-783.9, 263.9],
+    [-783.9, 268.8], [-787.7, 268.8], [-787.7, 273.4], [-796.6, 273.4]], 25, 0.7),
   yard: spot([-765, -2.6, 289], 7, 3),
   hall: spot([-778, -1.5, 290], 7, 3),
   lobbySite: spot([-791.3, -1.4, 282.7], 6),
@@ -88,7 +92,8 @@ export const areas = {
   fuse: spot([-735.6, 15.9, 72.4], 2),
   wagons: spot([-694, 10.4, 116], 6, 5),
   camp: spot([-764, 16.2, 106], 7, 4),
-  watch: spot([-775, 17.8, 87], 5, 5),
+  // The full 4.4 by 5.3 m base stands clear of the diagonal glass wall behind it.
+  watch: spot([-773, 17.8, 89], 5, 5),
   encino: spot([-714, 13.2, 32], 7, 4),
   walk: spot([-692, 12.6, 82], 8, 5),
   scienceLot: spot([-790, 17.5, 108], 8, 4),
@@ -155,7 +160,10 @@ const tables = TABLES.map(([[x, y, z], yaw, long, deep]) => box('wall', 'woodPos
 /** On the ground behind the low door in that stair: a lamp on a pole is hidden by the wall above it. */
 export const LOW: Vec3 = [-611.4, -3.45, 176.82];
 export const TRAILS: Record<'stair' | 'store' | 'gun' | 'home', Vec3[]> = {
-  stair: [[-753.5, -3.2, 293], [-762, -2.85, 286.6], [-770.5, -1.9, 278.6], [-778.5, -1.4, 273.6], [-788.6, -1.4, 271.4]],
+  // Take the street around the fence, then the ramp up to the open stair.
+  // The diagonal across the work site hid the last two torches.
+  stair: [[-755, -3.15, 297.5], [-773, -2.89, 299.34], [-786.32, -1.4, 294.23],
+    [-786.5, 1.51, 284.55], [-787, 3, 276.23], [-793.39, 3, 270.06]],
   // The first ones stand beside the way out of the workshop and at every bend of the stair behind the lobby, which goes up, down and up
   // again. Without them its own fires were all there was to see.
   store: [[-643.6, -5.07, 213.3], [-636.6, -5.07, 208.3], [-616.4, -5.07, 199.4], [-618.4, -5.07, 194], [-620.6, -5.07, 186], [-615.7, -2.52, 180], [-611.7, -0.7, 174.3], [-608.8, 1, 168.6], [-612.8, 1.13, 158.5], [-615.5, 2.35, 153], [-626.5, 3.11, 153.8], [-642, 5.16, 153.8], [-657, 6.48, 153.8], [-672, 7.32, 153.8], [-687, 7.93, 153.8], [-699.5, 8.76, 155.6], [-709.4, 9.02, 153.4], [-716, 10.17, 145.6]],

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232a38"/><stop offset=".55" stop-color="#6d5a4c"/><stop offset=".8" stop-color="#d9a765"/><stop offset="1" stop-color="#1a1512"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3d58a"/><stop offset="1" stop-color="#a8752c"/></linearGradient>
+    <linearGradient id="cloth" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#efe6d2"/><stop offset=".45" stop-color="#d8ccb2"/><stop offset=".7" stop-color="#efe6d2"/><stop offset="1" stop-color="#c9bb9d"/></linearGradient>
+    <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath>
+    <clipPath id="flag"><path d="M268 420h488v330l-244 122-244-122z"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#sky)"/>
+    <g clip-path="url(#flag)"><path d="M268 420h488v460H268z" fill="url(#cloth)"/><path d="M454 420h116v460H454zM268 556h488v112H268z" fill="#8f1d1d"/></g>
+    <path d="M268 420h488v330l-244 122-244-122z" fill="none" stroke="#2a1a12" stroke-width="12"/>
+    <path d="M288 386 256 208l128 84 128-124 128 124 128-84-32 178z" fill="url(#gold)" stroke="#2a1a12" stroke-width="12" stroke-linejoin="round"/>
+    <path d="M280 384h464v44H280z" fill="url(#gold)" stroke="#2a1a12" stroke-width="12"/>
+    <g fill="#8f1d1d" stroke="#2a1a12" stroke-width="8"><circle cx="512" cy="330" r="24"/><circle cx="386" cy="342" r="18"/><circle cx="638" cy="342" r="18"/></g>
+  </g>
+</svg>

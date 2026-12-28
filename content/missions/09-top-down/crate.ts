@@ -18,7 +18,11 @@ export const MEN = ['crate/0', 'crate/1'];
 /** The pond stairs from ten to eight and across the room there. Tower metres, and the height above nine. */
 const HALFWAY = -1.83, WAY: Step[] = [
   [-6.1, -1.5, 3.66], [-6.1, -6.1, 1.83], [-7.1, -6.9, 1.83], [-8.1, -6.1, 1.83], [-8.1, -1.5, 0], [-8, -0.7, 0], [-6.2, -0.7, 0],
-  [-6.1, -1.5, 0], [-6.1, -5.9, HALFWAY], [-7.1, -6.9, HALFWAY], [-8.1, -5.9, HALFWAY], [-8.1, -1.5, 2 * HALFWAY], [-8.3, -0.4, 2 * HALFWAY], [-10.6, 1.5, 2 * HALFWAY],
+  [-6.1, -1.5, 0], [-6.1, -5.9, HALFWAY], [-7.1, -6.9, HALFWAY], [-8.1, -5.9, HALFWAY], [-8.1, -1.5, 2 * HALFWAY],
+  // The return wall at x = -9.3 ends at y = 0.7. The box on the side of
+  // the chest projects another metre back toward it. Clear both before turning.
+  [-8.2, 0.8, 2 * HALFWAY], [-8.35, 1.5, 2 * HALFWAY], [-8.7, 1.92, 2 * HALFWAY],
+  [-9.05, 2, 2 * HALFWAY], [-9.7, 2, 2 * HALFWAY], [-10.6, 1.5, 2 * HALFWAY],
 ];
 const ends = WAY.map((_, k) => WAY.slice(1, k + 1).reduce((sum, b, j) => sum + Math.hypot(b[0] - WAY[j][0], b[1] - WAY[j][1], b[2] - WAY[j][2]), 0));
 /** Metres along it: where the hammer lies, where they put the chest down, and where they are through. */
@@ -34,8 +38,11 @@ export const LIT = [3.5, 2.5] as const, DARK = [3.1, 1.7] as const;
 /** Ticks somebody has to be in it until they believe their eyes. */
 const DOUBT = 26;
 export const where = (s: number): Step => {
-  const k = Math.max(1, ends.findIndex((e) => e >= s)), t = s >= THROUGH ? 1 : Math.max(0, (s - ends[k - 1]) / (ends[k] - ends[k - 1])), a = WAY[k], b = WAY[k - 1];
-  return s >= THROUGH ? WAY[WAY.length - 1] : [0, 1, 2].map((i) => b[i] + (a[i] - b[i]) * t) as Step;
+  // Continue the last straight by one arm for the man walking backwards.
+  // Both men keep their places when they set down the chest.
+  const k = s >= THROUGH ? ends.length - 1 : Math.max(1, ends.findIndex(e => e >= s));
+  const t = Math.max(0, (Math.min(s, THROUGH + ARM) - ends[k - 1]) / (ends[k] - ends[k - 1])), a = WAY[k], b = WAY[k - 1];
+  return [0, 1, 2].map((i) => b[i] + (a[i] - b[i]) * t) as Step;
 };
 const world = ([x, y, up]: Step, more = 0): Vec3 => spot(9, x, y, up + more);
 const who = (c: C, k: number) => {
@@ -129,8 +136,8 @@ export function crate(c: C) {
 function carry(c: C, [first, second]: number[]) {
   const n = c.counters, s = n['crate/s'], stops = since(c, 'crate/down'), on = since(c, 'crate/up');
   if (since(c, 'crate/there') >= 0) {
-    if (first >= 0) stands(c, first, THROUGH, THROUGH - 1, 'kneel');
-    if (second >= 0) stands(c, second, THROUGH - 1.6, THROUGH, 'idle');
+    if (first >= 0) stands(c, first, THROUGH + ARM, THROUGH - ARM, 'kneel');
+    if (second >= 0) stands(c, second, THROUGH - ARM, THROUGH + ARM, 'idle');
     return;
   }
   // One of them alone carries nothing. Beside the lamp he waits for a while and then goes up to look, without it. Whoever comes back finds nobody.

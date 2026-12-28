@@ -108,6 +108,7 @@ export function below(ctx: MissionContext) {
       openGate(ctx);
     }
   }
+  if (c.gate !== undefined && c.tunnel === undefined && since(ctx, 'gate') > 5 && ctx.near('cell', 7) && mark(ctx, 'said/passage')) say(ctx, lines.walk);
   // The queue shuffles. What is waiting for it can be heard, and comes down as dust.
   for (const at of [15, 32]) if (c.gate !== undefined && c.mouth === undefined && since(ctx, 'gate') > at && mark(ctx, 'roar' + at)) cue(ctx, 'below/roar');
   // From whichever side somebody came into it.
@@ -148,6 +149,12 @@ function prisoners(ctx: MissionContext) {
       ctx.act({ person: id, mode: 'follow' });
       near = true;
     }
+  }
+  // Once one cell is following, name the other only while somebody
+  // still waits there. A partial pickup in both cells is not a new turn.
+  if (m <= 220 && c.met !== undefined && c['said/otherCell'] === undefined) {
+    const waitingIn = (group: typeof PRISONERS) => group.some(([id]) => ctx.person(id)?.mode === 'wait');
+    if (waitingIn(PRISONERS) !== waitingIn(OTHERS) && waiting(ctx) && mark(ctx, 'said/otherCell')) say(ctx, lines.otherCell);
   }
   if (near) mark(ctx, 'met');
   else if (c.met === undefined && since(ctx, 'tm/done') > 4 && mark(ctx, 'said/them')) say(ctx, lines.them);

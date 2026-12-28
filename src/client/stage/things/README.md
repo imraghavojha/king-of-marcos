@@ -211,10 +211,11 @@ the place of `07`. A patch that is in is deleted here.
 | `bridgeBit` | A length of the bridge under the roof, its rail folded flat | 2.641 × 0.09 × 3.64 | 976 | standing | falls: `pitch` | the edge between plate and rail |
 | `pitchTorch` | Ash wood with a pitched rag; its flame is `flame` 0.45 up | 0.119 × 0.79 × 0.113 | 224 | the hand | lies: `pitch` 1.5 | where the hand is |
 | `standRails` | All railings of both stands of the hall in one mesh | 52.664 × 8.478 × 35.345 | 3904 | standing | stands still | the middle of the court, hall metres |
-| `campLeft` | Round an aisle of the stands where an army has slept: blankets, straw, seats torn off, pails, sacks, a cloth on the rail. The tunnel is on its −x side | 11.019 × 8.151 × 14.673 | 2753 | standing | stands still | the foot of the aisle, up the stand is +z |
+| `campLeft` | Round an aisle of the stands where an army has slept: blankets, straw, seats torn off, pails, sacks, a cloth on the rail. The tunnel is on its −x side | 5.846 × 8.151 × 14.673 | 2753 | standing | stands still | the foot of the aisle, up the stand is +z |
 | `campRight` | The same with the tunnel on its +x side | 10.97 × 8.151 × 14.892 | 2753 | standing | stands still | the same |
 | `campRowsLeft` | What lies on the lower rows between aisle and tunnel | 2.584 × 3.21 × 6.217 | 831 | standing | goes in and out with those rows | the same |
 | `campRowsRight` | The same on the other side | 2.49 × 3.241 × 6.209 | 831 | standing | the same | the same |
+| `campSteps` | A blanket caught on the wooden steps under the broken seats | 1.012 × 1.260 × 2.269 | 480 | standing | moves with the steps | west tunnel, south side |
 
 ### Mission 6, the long evening
 
@@ -423,6 +424,7 @@ the place of `07`. A patch that is in is deleted here.
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
 |---|---|---|---|---|---|---|
+| `runningBoard` | Ribbed steel step with two wheel brackets | 0.70 × 0.12 × 1.32 | 704 | standing | follows the pickup | origin on the tread, +x outwards |
 | `parkingMeter` | A parking meter with a wreath round its pipe | 0.29 × 1.452 × 0.283 | 1266 | standing | shakes: `roll` | ground; front towards -z |
 | `meterHandle` | Its handle | 0.066 × 0.025 × 0.049 | 136 | the hand | `roll` | its axle: 1.17 up, 0.07 in front of the meter's middle |
 | `meterFlag` | The red flag behind the glass, on both sides | 0.091 × 0.046 × 0.124 | 28 | the hand | put or not | the place of the meter |

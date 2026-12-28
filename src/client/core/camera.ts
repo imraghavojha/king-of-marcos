@@ -111,6 +111,19 @@ const PARTS = [1, 0.6, 0.25, 0] as const;
 const FAN = [[-0.45, 0.3], [0.45, 0.3], [-0.9, 0.55], [0.9, 0.55]] as const, SNUG = 1.45;
 /** How much larger he may become in a second, as a share: 4 % from one picture to the next at 30 a second. And as wide as the picture gets for that, degrees. */
 export const GROWS = 1.0, WIDEST = 86;
+
+// On a landing the wall can push the eye past the usual aiming distance.
+// Leave the gun's ray alone. Open just enough to keep the middle of the
+// drawn head inside the same horizontal margin as an orbit round a wall.
+export function shoulderField(eye: Vec3, feet: Vec3, head: Vec3, yaw: number, pitch: number, aspect: number): number {
+  const x = feet[0] + head[0] - eye[0], z = feet[2] + head[2] - eye[2];
+  if (x*x + z*z >= 1.6*1.6) return 0;
+  const y = feet[1] + head[1] - eye[1], c = Math.cos(yaw), s = Math.sin(yaw);
+  const depth = y * Math.sin(pitch) - (x*s + z*c) * Math.cos(pitch);
+  if (depth <= 0.2) return 0;
+  const side = Math.abs(x*c - z*s);
+  return Math.min(WIDEST, 360 / Math.PI * Math.atan(side / (depth * EDGE * aspect)));
+}
 /** Seconds the lens looks ahead along his way. */
 export const AHEAD = [0, 0.2, 0.4] as const;
 /** While he runs a scene tilts the view by no more than this: 5 degrees. And between walls it never turns it further from his way than this, or the way out is not in the picture. */
@@ -283,12 +296,16 @@ export class ChaseCamera {
   /** How fast the view is rising for a scene, radians a second, and how high something overhead lets it look. */
   private rising = 0;
   private roof = 0.6;
+  // The star is at the tip of a 60 m mast. The ordinary rooftop guide
+  // stops below it even with the full vertical field of view.
+  private star = false;
   private looked = 9;
   /** 0 to 1: the lens stands lower and further back than the view alone would put it, so that what is up there is over his head and not behind it. */
   private under = 0;
   private follow(dt: number, player: PlayerState, shown: Vec3, world: World | null) {
     this.rolls = false; const { engine, count } = this.army ?? { engine: undefined, count: 0 }; if (engine) for (let i = 0; i < count && !this.rolls; i++) this.rolls = engine[i] > 0;
     const g = calm.matches ? null : this.guide;
+    this.star = !!g && this.finds.mission === '10-epiphany' && g.pull >= 0.9 && g.at[1] - shown[1] > 16;
     this.idle += dt; const v = player.velocity, pace = Math.hypot(v[0], v[2]); this.rests = pace < 0.3 ? this.rests + dt : 0; this.runs = ease(this.runs, pace > 2.6 && player.vehicle === null ? 1 : 0, 5, dt);
     const stands = g?.stands ?? null; if (stands) this.spot = stands;
     this.apart = ease(this.apart, stands && !player.aiming && this.sinceShot > 0.5 && this.idle > 0.45 && player.vehicle === null ? 1 : 0, stands ? 2.2 : 3, dt); if (this.apart < 0.002) this.apart = 0;
@@ -314,7 +331,7 @@ export class ChaseCamera {
     const turn = Math.atan2(-x, -z) - this.yaw, side = Math.atan2(Math.sin(turn), Math.cos(turn)), sheer = Math.atan2(y, flat);
     // Who runs needs the ground before him: then the view goes up or down by five degrees at most, and what is higher the wide lens shows over his head.
     const high = stands ? sheer : mix(sheer, Math.max(-TILT, Math.min(TILT, sheer)), this.runs);
-    if (this.looked > 0.2) { this.looked = 0; this.roof = this.above(world, shown, turn + this.yaw, Math.min(0.6, high), Math.hypot(x, y, z)); }
+    if (this.looked > 0.2) { this.looked = 0; this.roof = this.above(world, shown, turn + this.yaw, Math.min(this.star ? 1.25 : 0.6, high), Math.hypot(x, y, z)); }
     // What gives way under his own feet he sees from where he stands: looked at straight down, the lens would go up above him, into whatever the floor hangs from.
     const down = stands ? -1.15 : mix(-UNDER, -1.15, clamp(flat - 1.5)), up = Math.max(down, Math.min(this.roof, high)) - this.pitch;
     // A few degrees off is close enough. Beyond that never faster than a person turns the head.
@@ -650,7 +667,10 @@ export class ChaseCamera {
     const ahead = crowded || !!(this.fallen.before && this.culprit?.car) || !!(this.strike && !driving && !player.aiming && this.strike.secs > 0 && this.strike.secs < 0.38 && this.strike.within(shown));
     // In a narrow room moves() already steers the eye and shows() keeps him
     // inside the frame. A second lag on the view alone would lose him.
-    const sidling = !lies && (blow ? !this.guide?.pull : !!(this.round || this.raise));
+    // A second turn limit on the guided impact view can leave it facing
+    // away from a passenger while the eye goes round a fast-moving truck.
+    const carried = !!(blow && this.guide?.pull) && aboard(player, shown, ledge, this.drawTick ?? ledge?.now ?? 0);
+    const sidling = !lies && (blow ? !this.guide?.pull || carried : !!(this.round || this.raise));
     // A rider needs the normal chase height even if a blow was already
     // expected before takeoff. Keep the catch orbit for somebody hanging.
     const riding = !grip && (falling || ahead || this.steady.holding) &&
@@ -666,7 +686,13 @@ export class ChaseCamera {
       this.cabLift = Math.max(0, Math.min(this.cabLift, ceiling - 0.24));
       this.position[1] += this.cabLift;
     }
-    const [heading, elevation] = this.steady.frame(dt,shown,this.down,falling && !riding,this.position,hand[0]+this.glance,hand[1]-this.bows,input[0],input[1],this.clearFall,jumped,ahead && !riding,grip,sidling,crowded && !riding,!!this.guide && !calm.matches);
+    // DriveEye already eases the orbit. The lens has moved through this
+    // angle around the cab, so its heading has to follow in the same frame.
+    // Keep the collision-safe eye over the deck, but let the guided
+    // view look above his shoulder. Direct input still owns the sight.
+    const highShot = this.star && walking && !blow && !player.aiming && this.idle > 0.45;
+    const lookUp = highShot ? Math.max(hand[1] - this.bows, this.pitch) : hand[1] - this.bows;
+    const [heading, elevation] = this.steady.frame(dt,shown,this.down,falling && !riding,this.position,hand[0]+this.glance,lookUp,input[0] + (road?.turn ?? 0),input[1] + (road?.tip ?? 0),this.clearFall,jumped,ahead && !riding,grip,sidling,crowded && !riding,!!this.guide && !calm.matches,highShot);
     this.glance = wrap(heading-hand[0]); this.bows = hand[1]-elevation; this.tip = this.lifted+this.bows;
     camera.position.fromArray(this.position);
     camera.rotation.set(elevation - Math.atan2(this.cabLift, 7), heading, cant * punch + (road?.roll ?? 0) + this.slant * (driving ? 0 : 1), 'YXZ');
@@ -678,6 +704,13 @@ export class ChaseCamera {
     }
     fov = mix(mix(fov, settings.fov, lies), Math.max(settings.fov, Math.min(fov, settings.fov + 8)) + this.blowLens.wider, blow);
     fov += (Math.min(fov,48)-fov)*this.steady.closeUp;
+    // Ease off after clearing the turn, including while releasing aim.
+    const fit = !driving && !down && !stunt && !lies && !blow && !this.apart && this.down && !this.down.falls && z > 0.1
+      ? shoulderField(this.position, shown, this.down.head, heading, elevation, camera.aspect || 16 / 9) : 0;
+    const extra = Math.max(0, Math.min(22, fit - fov));
+    this.shoulderExtra = driving || down || stunt || jumped ? 0 :
+      this.shoulderExtra + Math.max(-36 * dt, Math.min(120 * dt, extra - this.shoulderExtra));
+    fov += Math.min(this.shoulderExtra, Math.max(0, WIDEST - fov));
     let near = driving || down || lies || blow || this.apart > 0.05 || !world ? NEAR : Math.min(swims ? NEAR_WATER : Infinity, this.thin(dt, world, player, shown, hand[1] - this.bows, hand[0] + this.glance, fov));
     if (world && this.cleans) {
       // What follows is only for the picture: where the lens would stand without it goes on by itself, or one would push the other.
@@ -696,6 +729,7 @@ export class ChaseCamera {
     camera.updateMatrixWorld();
   }
 
+  private shoulderExtra = 0;
   private readonly plane = new ClimbPlane();
   private readonly axis = new Float32Array(3);
 

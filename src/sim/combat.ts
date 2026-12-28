@@ -505,7 +505,7 @@ export function melee(g: Game, p: PlayerState, kick: boolean, weapon?: WeaponId)
     best = i;
     min = d;
   }
-  if (best < 0) return;
+  if (best < 0) return false;
   const duel = g.s.duel;
   if (duel?.accepted && (duel.player !== p.id || duel.soldier !== v.id[best])) rage(g, duel.soldier - 1);
   if (weapon === 'poleaxe') {
@@ -528,7 +528,7 @@ export function melee(g: Game, p: PlayerState, kick: boolean, weapon?: WeaponId)
     v.shield[best] = 0;
     v.flags[best] &= ~1;
   }
-  if (kick && kickAway(g, p, best, dx, dz)) return;
+  if (kick && kickAway(g, p, best, dx, dz)) return true;
   const f = w ? w.knockback : kick ? 12 : 8;
   const back = (x - v.x[best]) * Math.sin(v.yaw[best]) + (z - v.z[best]) * Math.cos(v.yaw[best]) > 0.3;
   const stars = g.s.army.dazed[best] > 0;
@@ -553,13 +553,14 @@ export function melee(g: Game, p: PlayerState, kick: boolean, weapon?: WeaponId)
           pushed(g, p);
         }
       }
-      return;
+      return true;
     }
     wound(g, best, (w ? w.damage : 24) * 0.3, [dx * 2, 0, dz * 2], 'melee');
-    return;
+    return true;
   }
   const finish = deadly && !army.boss[best] && v.unit[best] !== U.boss;
   wound(g, best, finish ? army.hp[best] : w ? w.damage : kick ? 55 : 24, [dx * f, kick ? 3 : 1, dz * f], 'melee');
+  return true;
 }
 export function ignite(g: Game, p: Vec3, r = 2) {
   if (g.s.fires.length >= 64 || g.s.fires.some((f) => dist(f.position, p) < 1)) return;

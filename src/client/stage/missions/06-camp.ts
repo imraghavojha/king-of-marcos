@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { FENCES } from '../../../../content/missions/06-home-court/board.ts';
+import { FENCES, riser } from '../../../../content/missions/06-home-court/board.ts';
 import { row } from '../../../../content/missions/06-home-court/places.ts';
 import { iron, noise, oak, steel, tar } from '../things/grips.ts';
 import { blend, look, mix, sides, thing, w, type Draw, type Look, type Make } from '../things/make.ts';
@@ -93,13 +93,15 @@ const corner = (inner: 1 | -1, k: number): Draw => (m) => {
   torn(m, [outer * 1.9, 0, -0.5], [BACK, 0.7 + k, 0], LOW); torn(m, [outer * 3.4, 0, -0.35], [TENT, 2.4 * k, 0], LOW);
   pail(m, [outer * 1.45, 0, -0.28]); pail(m, [place(outer, 2), tread(5)[0] + PAN, tread(5)[1] + 0.26], 1.3); sack(m, [outer * 2.5, 0, -0.25], 0.2); sack(m, [outer * 2.75, 0, -0.5], 1.1, 0.85);
   sack(m, [place(outer, 0.4), tread(3)[0] + PAN, tread(3)[1] + 0.25], 0.3, 0.8);
-  // Further up on both sides, and thinner. The last rows on the outer side belong to the eight.
-  straw(m, 11, place(outer, 1.5), 1.8, k + 4); straw(m, 12, place(inner, 1.5), 2, k + 5); straw(m, 15, place(inner, 2), 1.7, k + 6);
-  over(m, 12, place(outer, 2), 2, k + 5); over(m, 11, place(inner, 1), 2, k + 6); over(m, 14, place(inner, 3.5), 2, k); over(m, 17, place(inner, 0.6), 2, k + 1);
-  slept(m, 13, place(inner, 2), k + 1); slept(m, 14, place(outer, 2.5), k + 3);
-  torn(m, [place(inner, 0), tread(13)[0] + PAN, tread(13)[1] + 0.2], [TENT, 1.1, 0], HIGH); torn(m, [place(outer, 0), tread(15)[0] + PAN, tread(15)[1] + 0.2], [UP, 4 + k, 0.1], HIGH);
-  torn(m, [place(inner, 1), tread(16)[0] + PAN, tread(16)[1] + 0.2], [BACK, 5, 0], HIGH);
-  pail(m, [place(inner, 0), tread(15)[0] + PAN, tread(15)[1] + 0.25]);
+  // The bank on the left is the route up from the broken rows. The camp
+  // uses the surviving seats across the adjoining aisle for those bundles.
+  const upper = (seat: number) => inner < 0 ? place(outer, seat + 5) : place(inner, seat);
+  straw(m, 11, place(outer, 1.5), 1.8, k + 4); straw(m, 12, upper(1.5), 2, k + 5); straw(m, 15, upper(2), 1.7, k + 6);
+  over(m, 12, place(outer, 2), 2, k + 5); over(m, 11, upper(1), 2, k + 6); over(m, 14, upper(3.5), 2, k); over(m, 17, upper(0.6), 2, k + 1);
+  slept(m, 13, upper(2), k + 1); slept(m, 14, place(outer, 2.5), k + 3);
+  torn(m, [upper(0), tread(13)[0] + PAN, tread(13)[1] + 0.2], [TENT, 1.1, 0], HIGH); torn(m, [place(outer, 0), tread(15)[0] + PAN, tread(15)[1] + 0.2], [UP, 4 + k, 0.1], HIGH);
+  torn(m, [upper(1), tread(16)[0] + PAN, tread(16)[1] + 0.2], [BACK, 5, 0], HIGH);
+  pail(m, [upper(0), tread(15)[0] + PAN, tread(15)[1] + 0.25]);
   hung(m, 4, outer * (15.4 - AISLE), k % 2 ? [0x7a1c20, 0x2b3c52] : [0x40553a, 0xc9bb98]);
 };
 /** The lower rows beside the tunnel, as far as four seats in. */
@@ -125,8 +127,24 @@ const rails: Draw = (m) => {
 
 export const camp = {
   standRails: thing('stand', [52.664, 8.478, 35.345], rails),
-  campLeft: thing('stand', [11.019, 8.151, 14.673], corner(-1, 1)),
+  campLeft: thing('stand', [5.846, 8.151, 14.673], corner(-1, 1)),
   campRight: thing('stand', [10.97, 8.151, 14.892], corner(1, 2)),
   campRowsLeft: thing('stand', [2.584, 3.21, 6.217], lower(-1, 3)),
   campRowsRight: thing('stand', [2.49, 3.241, 6.209], lower(1, 4)),
 };
+
+// A torn blanket caught by the ends of the treads when the seats shear
+// off. Each fold follows the actual riser, down to the hem on the step.
+const stripped: Draw = (m) => {
+  const folds: [number, number][] = [];
+  for (let i = 5; i < 12; i++) {
+    const { x, height, depth } = riser(i), z = -x - FRONT, y = height - FLOOR;
+    folds.push([z - depth / 2 - 0.006, y + 0.016], [z, y + 0.008], [z + depth / 2 - 0.024, y + 0.018]);
+  }
+  m.sheet(WOOLS[1], 12, folds.length - 1, (u, v) => {
+    const [z, y] = folds[Math.round(v * (folds.length - 1))];
+    const wrinkle = Math.sin(21 * u + 3 * v) + Math.sin(9 * u - 7 * v);
+    return [-1.35 - 0.87 * u - 0.12 * v + 0.03 * w(v * 13), y + 0.009 * (2 + wrinkle), z - 0.008 * (2 + wrinkle)];
+  });
+};
+export const wreckage = { campSteps: thing('stand', [1.012, 1.260, 2.269], stripped) };

@@ -1,5 +1,5 @@
 import type { PlayerId, SessionConfig } from '../src/shared/types.ts';
-import type { Sim } from '../src/sim/index.ts';
+import type { Checkpoint, Sim } from '../src/sim/index.ts';
 
 export type SessionPlayer = SessionConfig['players'][number];
 
@@ -17,6 +17,8 @@ export interface RewindSource {
 /** What the server uses from a simulation. */
 export interface HostedSim extends Required<Pick<Sim, 'input' | 'tick' | 'join' | 'leave'>> {
   /** Set by the server before the first tick, never in solo play. The sim's hit tests should ask it when it is there. */
+  savedCheckpoint?(): Checkpoint | undefined;
+  loadCheckpoint?(point: Checkpoint): void;
   lag?: RewindSource | null;
   /** His line is gone: he is taken out, and what he has is kept for him, see src/sim/away.ts. */
   away?(player: PlayerId): void;

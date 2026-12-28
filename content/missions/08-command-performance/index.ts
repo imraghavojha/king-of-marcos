@@ -19,12 +19,13 @@ const cue = (signal: string): Action => ({ signal });
 const enable = (setProp: string, active = true): Action => ({ setProp, active });
 /** Runs the evening in whatever act this is. A beat's condition is asked every tick, so this one never comes true. */
 const always = { id: 'evening', when: (c: C) => (evening(c), false), actions: [] };
-/** Everybody who has something to do in this house. The same men in the two acts that go through it. */
+/** All acts populate at load. These same people stay through wardrobe, inspection and the play. */
 const HOUSE: Group[] = [
     { id: 'lobby', kind: 'guard', pastime: true, at: areas.boxOffice.center, count: [2, 2, 3, 3], units: ['manAtArms', 'levy'] },
     { id: 'carpenters', kind: 'stragglers', pastime: true, at: areas.shop.center, count: 1, units: ['engineer'], pose: 'sit' },
     { id: 'lampCrew', kind: 'guard', at: areas.booth.center, count: 2, units: ['engineer', 'levy'], pose: 'work' },
-    { id: 'wings', kind: 'guard', pastime: true, at: areas.dockWest.center, count: [2, 2, 3, 4], units: ['sergeant', 'manAtArms'] },
+    // Beside the west partition, leaving the dock and the ramp free for the inspection.
+    { id: 'wings', kind: 'guard', pastime: true, at: [137.9, -35.29, 254.2], count: [2, 2, 3, 4], units: ['sergeant', 'manAtArms'] },
     { id: 'props', kind: 'stragglers', pastime: true, at: areas.dockEast.center, count: 1, units: ['levy'] },
     { id: 'studio', kind: 'camp', pastime: true, at: areas.studio.center, count: [3, 4, 5, 6], pose: 'eat' },
 ];
@@ -131,12 +132,12 @@ export default {
     },
     {
       id: 'call', goal: 'Stand in line', region: ['pond'], enter: 'done', beacon: queueUp, quiet: true,
-      population: HOUSE, beats: [always], pressure: { limit: 12, rest: [20, 35], mix: household }, nudge: () => [lines.places],
+      beats: [always], pressure: { limit: 12, rest: [20, 35], mix: household },
+      nudge: (c) => c.near('dockWest', 4) || passed(c) ? [] : [lines.places],
       done: (c) => passed(c) || (c.id === 'call' && loud(c)),
     },
     {
       id: 'play', goal: 'The four on stage', region: ['pond'], beacon: onstage, quiet: true,
-      population: HOUSE,
       beats: [
         always,
         { id: 'us', when: (c) => !!c.looks([146.4, -32.6, 258], 26), actions: [cue('moment/play'), lines.us] },
@@ -184,7 +185,7 @@ export default {
       beats: [
         always,
         { id: 'fire', when: (c) => hits(c) > 1, actions: [cue('house/torches')] },
-        { id: 'bus', gap: 4, when: (c) => outOfDoors(c), actions: [cue('bus/horn'), lines.bus] },
+        { id: 'bus', gap: 4, when: (c) => outOfDoors(c), actions: [cue('bus/horn')] },
       ],
       pressure: { limit: 13, mix: household },
       nudge: (c) => [hint(c)],
@@ -201,11 +202,14 @@ export default {
       // No director: it fills the whole shore, and forty men came to one causeway. The post, the riders and the dogs are all there is.
       // A causeway two metres wide, with crossbows at the far end. They look at whoever makes noise, and there is water on both sides.
       population: [{ id: 'post', kind: 'guard', at: 'post', count: [2, 4, 5, 6], units: ['crossbowman', 'pavise', 'crossbowman', 'pavise', 'crossbowman', 'pavise'], yaw: 0 }],
-      arrive: [cue('bus/horn'), lines.bus, { band: 'post', plan: 'nest' }, { reward: 'bottle', at: 'southDoor' }, { reward: 'heal', at: 'southDoor' }],
+      arrive: [cue('bus/horn'), { band: 'post', plan: 'nest' }, { reward: 'bottle', at: 'southDoor' }, { reward: 'heal', at: 'southDoor' }],
       pressure: { limit: 11, rest: [14, 22], every: [12, 18], mix: chase, mobs: false },
       beats: [
         always,
-        { id: 'inside', gap: 3, when: (c) => c.elapsed > 4 && c.counters['called'] === undefined, actions: [lines.inside] },
+        // The actors are still in the dressing room. Outside, the bus
+        // horn is audible, but the driver waits for their answer.
+        { id: 'inside', gap: 3, when: (c) => c.elapsed > 4 && c.counters.called === undefined, actions: [lines.inside] },
+        { id: 'bus', gap: 4, when: (c) => since(c, 'called') > 4 && !everybody(c), actions: [lines.bus] },
         { id: 'postCrew', when: (c) => !!c.near('southDoor', 7) && c.alive('post') > 0 && c.players.length > 1, actions: [cue('post/seen'), lines.post] },
         { id: 'postAlone', when: (c) => !!c.near('southDoor', 7) && c.alive('post') > 0 && c.players.length < 2, actions: [cue('post/seen'), lines.postAlone] },
         // One lance after the other. Two at once and whoever is out in front has no answer to the second.
@@ -218,17 +222,17 @@ export default {
         { id: 'horn', once: false, when: (c) => c.elapsed % 17 > 15, actions: [cue('bus/horn')] },
         { id: 'spare', when: (c) => c.elapsed > 1 && !bus(c), actions: [{ vehicle: 'bus', at: 'spare', yaw: 1.7, tag: 'second' }, lines.spare] },
       ],
-      nudge: (c) => (c.counters['called'] === undefined ? [lines.inside] : [cue('bus/horn'), lines.idleBridge]),
+      nudge: (c) => c.counters.called !== undefined && !everybody(c) && mark(c, 'said/idleBridge') ? [cue('bus/horn'), lines.idleBridge] : [],
       // All four sit in it, and somebody who came for them is there too.
       done: (c) => { const b = bus(c); return !!b && everybody(c) && !!c.near(b.position, 14); },
     },
     {
       id: 'page', region: ['pond'], beacon: () => null, quiet: true,
-      arrive: [{ director: false }],
+      // The closing shot cuts inside the bus before depart seats anyone or clears the bank.
+      // This shot ends in black, so nearby enemies cannot delay it.
+      arrive: [{ director: false }, cue('film/page')],
       beats: [
         { id: 'goes', when: (c) => (depart(c), false), actions: [] },
-        // A scene does not start with somebody hostile beside the player, so it waits until depart() has cleared the bank.
-        { id: 'film', when: (c) => c.elapsed > 0.2, actions: [cue('film/page')] },
         { id: 'last', when: (c) => c.elapsed > 7.4, actions: [lines.last] },
         { id: 'torn', when: (c) => c.elapsed > 10.2, actions: [lines.torn] },
       ],

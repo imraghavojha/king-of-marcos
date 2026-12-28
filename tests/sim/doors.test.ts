@@ -1,4 +1,7 @@
 // docs/CONTACT.md: four people get out of one car, each at his own door, and nobody stands in anybody.
+import { cars } from '../../src/shared/solid.ts';
+import { interact } from '../../src/sim/players.ts';
+import { stepMovement } from '../../src/shared/movement.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../../src/sim/index.ts';
@@ -35,4 +38,34 @@ test('a wall along one side: all four on the other one, and nobody behind the wa
   for (const p of g.s.players) exit(g, p);
   for (const p of g.s.players) assert.ok(p.position[0] > 0, `${p.id} at ${p.position[0].toFixed(2)}`);
   assert.ok(nearest(g) >= 0.6, nearest(g).toFixed(2));
+});
+
+test('using the door at speed carries him along the road and he brakes on his feet', () => {
+  const was = cars.on;
+  try {
+    for (const tyres of [false, true]) for (const speed of [-6, 0, 4, 15]) {
+      cars.on = tyres;
+      const { g, v } = car('sedan', 0);
+      let p = g.s.players[0];
+      v.velocity = [0,0,-speed];
+      assert.equal(interact(g, p, g.s.kit[0], true), 'drive');
+      assert.equal(p.vehicle, null);
+      const start = p.position[2];
+      assert.equal(p.velocity[2], speed ? -Math.min(10,speed) : 0);
+      for (let i=0; i<15; i++) {
+        const before = p.position[2];
+        p = stepMovement(p, { seq:i, moveX:0, moveY:0, yaw:0, pitch:0, buttons:0, weaponSlot:0 }, g.world);
+        assert.ok((before-p.position[2])*speed >= 0);
+        assert.ok(!withinVehicle(v, p.position[0], p.position[2], .3));
+        assert.ok(!p.floored);
+      }
+      const travel = Math.abs(p.position[2]-start);
+      assert.ok(speed ? travel > .4 && travel < 2 : travel === 0, `${speed} m/s carried him ${travel} m`);
+      assert.equal(Math.abs(p.velocity[2]),0);
+    }
+    const { g,v } = car('sedan',0);
+    v.velocity = [0,0,-15];
+    exit(g,g.s.players[0]);
+    assert.deepEqual(g.s.players[0].velocity,[0,0,0], 'forced exits have their own throw');
+  } finally { cars.on = was; }
 });

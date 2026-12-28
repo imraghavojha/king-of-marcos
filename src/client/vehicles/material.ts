@@ -7,7 +7,7 @@ import { MOST_PARTS, type Library } from './library.ts';
 const { Fn, If, Discard, attribute, cameraViewMatrix, cross, dFdx, dFdy, dot, float, int, ivec2, max, mix, normalGeometry, normalLocal, normalViewGeometry, positionGeometry, positionPrevious, positionView, positionViewDirection, property, screenCoordinate, select, sign, smoothstep, texture, textureLoad, uv, varying, varyingProperty, vec2, vec3, vec4 } = tsl;
 
 /**
- * Everything one vehicle needs to be drawn is a row in a texture.
+ * Everything one vehicle needs to be drawn occupies one row of vec4s.
  *   0 paint, fade   1 second colour, rust   2 mud, dust, blood, burnt   3 head, tail, left and right indicator
  *   4 plate, cabin light, metallic, glass tint
  * Still rows:  5-7 where it stands   8-11 dents   12-21 one number per part (see Still)
@@ -31,10 +31,19 @@ const LOOKS: Record<string, [number, number, number]> = {
   glass: [0x1b2022, 0.06, 0], lensClear: [0xb9bec0, 0.1, 0.35], lensRed: [0x8c1512, 0.14, 0], lensAmber: [0xbd6414, 0.14, 0], frit: [0x101112, 0.2, 0], hide: [0x73563c, 0.9, 0], woodDark: [0x57432f, 0.82, 0], water: [0x1c3a3e, 0.05, 0], gold: [0xb08a3e, 0.35, 1], leather: [0x5a3a26, 0.6, 0], bulbReverse: [0xdadad6, 0.25, 0],
 };
 
+/** Live cars share one stable address across all passes. WebGPU can write a range of a buffer,
+ * whereas an update to a DataTexture resends every row. Scenery and Lean keep their textures. */
+export function readRows(rows: THREE.DataTexture, buffer?: THREE.StorageBufferAttribute) {
+  const cells = buffer && tsl.storage(buffer, 'vec4', buffer.count).toReadOnly();
+  return (x: Node | number, row: Node): Node => cells
+    ? cells.element(row.mul(int(LIVE.width)).add(int(x)))
+    : textureLoad(rows, ivec2(x, row));
+}
+
 /** The dark patch a car keeps under itself on any day. One soft quad per car. */
-export function shadeMaterial(rows: THREE.DataTexture, live: boolean): THREE.MeshBasicNodeMaterial {
+export function shadeMaterial(rows: THREE.DataTexture, live: boolean, buffer?: THREE.StorageBufferAttribute): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), slot: Node = attribute('slot', 'float').round().toInt(), under: Node = attribute('under', 'vec4');
-  const row = (i: number): Node => textureLoad(rows, ivec2((live ? LIVE.parts : 5) + i, slot));
+  const read = readRows(rows, buffer), row = (i: number): Node => read((live ? LIVE.parts : 5) + i, slot);
   const at: Node = varyingProperty('vec2', 'kmUnder'), size: Node = varying(under, 'kmUnderSize');
   m.positionNode = Fn(() => {
     const reach = under.xy.add(0.45).toConst(), q = positionGeometry.xz.mul(2).toConst(), p = vec4(q.x.mul(reach.x), 0.035, q.y.mul(reach.y).add(under.z), 1).toConst();
@@ -78,13 +87,13 @@ export interface Look { open: THREE.MeshStandardNodeMaterial; /** The same car w
 const look: Node = property('vec4', 'kmCar'), glow: Node = property('vec3', 'kmCarGlow');
 const interleavedGradientNoise = (p: Node): Node => p.dot(vec2(0.06711056, 0.00583715)).fract().mul(52.9829189).fract();
 
-export function materials(library: Library, rows: THREE.DataTexture, live: boolean, cheap: boolean): Look {
+export function materials(library: Library, rows: THREE.DataTexture, live: boolean, cheap: boolean, buffer?: THREE.StorageBufferAttribute): Look {
   const id = (name: string): number => library.materials.indexOf(name), table = new Float32Array(64 * 4 * 2), c = new THREE.Color();
   library.materials.forEach((name, i) => { const [hex, rough, metal] = LOOKS[name] ?? LOOKS.plastic; c.setHex(hex); table.set([c.r, c.g, c.b, rough], i * 4); table[256 + i * 4] = metal; });
   const looks = new THREE.DataTexture(table, 64, 2, THREE.RGBAFormat, THREE.FloatType); looks.needsUpdate = true; looks.name = 'Vehicle looks';
 
   const slot: Node = attribute('slot', 'float').round().toInt(), info: Node = attribute('info', 'vec4');
-  const cell = (x: Node | number, row: Node = slot): Node => textureLoad(rows, ivec2(x, row));
+  const read = readRows(rows, buffer), cell = (x: Node | number, row: Node = slot): Node => read(x, row);
   // A shader may pass 16 values to its pixels, and lighting and motion take seven. So texture coordinates and the row ride along in spare corners.
   const rest4: Node = varyingProperty('vec4', 'kmCarRest'), normal4: Node = varyingProperty('vec4', 'kmCarNormal'), vRest: Node = rest4.xyz, vNormal: Node = normal4.xyz, vUV: Node = vec2(rest4.w, normal4.w), vState: Node = varyingProperty('vec4', 'kmCarState'), vInfo: Node = varying(vec4(info.xyz, attribute('slot', 'float')), 'kmCarInfo');
   /** The first five cells are the same all over a car, so they are read per vertex. */

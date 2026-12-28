@@ -43,13 +43,13 @@ function hull(s: number): P {
   return on(s);
 }
 
-/** The current runs east round the first trees and west past the second pair. In the narrow water
+/** The current carries the bow east of the first trees and past the end of the submerged bridge. In the narrow water
  * it keeps the long body nearly end-on, even if both ropes have gone. Out in the open it swings free. */
 export function busWay(s: number, swing = 0) {
-  const at = berth(s), east = ease((s - 94) / 20) * ease((145 - s) / 18), west = ease((s - 145) / 16) * ease((190 - s) / 19);
+  const at = berth(s), east = ease((s - 94) / 20) * ease((145 - s) / 18);
   const narrow = ease((s - 74) / 36) * ease((216 - s) / 40), turn = 0.5 + 0.35 * Math.sin(s * 0.07) + swing;
   const yaw = at.yaw + turn * (1 - narrow) + narrow * 0.11 * Math.tanh(turn / 0.11);
-  return { x: at.x + 1.75 * east - 1.2 * west, z: at.z, yaw };
+  return { x: at.x + 1.75 * east, z: at.z, yaw };
 }
 
 /** Metres a second once it has nothing on its ropes any more. */
@@ -69,11 +69,17 @@ export function farAlong(x: number, z: number) {
   return best;
 }
 
-// East of the elm but clear of the shed. Further on, give the whole deck room past the next two trees.
+// East of the elm but clear of the shed. Ease back alongside the bus before the tree past the shed.
 // Use the same channel when the last rope goes slack.
 function channel(s: number, side: number) {
-  const east = 1.5 * ease((s - 96) / 20) + 1.4 * ease((s - 130) / 16);
-  return berth(s, side - east * ease((193 - s) / 22));
+  const east = 1.28 * ease((s - 96) / 20);
+  const deck = berth(s, side - east * ease((143 - s) / 15));
+  // Only 4 m between the elm and the shed. Pass straight through, so
+  // the aft corner does not swing into the wall as the bow comes round.
+  const straight = ease((s - 112) / 9) * ease((136 - s) / 9);
+  deck.x += (470 - deck.x) * straight;
+  deck.yaw += Math.atan2(Math.sin(Math.PI - deck.yaw), Math.cos(Math.PI - deck.yaw)) * straight;
+  return deck;
 }
 /** Where it is: `bus` metres the bus has come, `t` seconds after that began, `free` seconds since the last rope came off, `from` where that was. */
 export function pontoon(bus: number, t: number, free = -1, from = 0) {

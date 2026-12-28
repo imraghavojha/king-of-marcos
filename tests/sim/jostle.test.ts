@@ -180,3 +180,19 @@ test('two people approaching down a corridor leave the runner room to pass', () 
   assert.ok(nearest >= 0.45, String(nearest));
   assert.ok(p.position[2] < -10, String(p.position));
 });
+
+test('a runner keeps clear of a jumping friend through the top of the arc', () => {
+  for (const side of [-1,1]) {
+    const g = yard([],2), [jumper,runner] = g.s.players;
+    jumper.position = [0,0,0];
+    runner.position = [side*.1,0,2.8];
+    let nearest = Infinity, top = 0;
+    run(g,56,(t,i)=>i ? { moveY:1, buttons:B.sprint } : { buttons:t===15 ? B.jump : 0 },()=>{
+      const [x,y,z] = jumper.position, [a,,b] = runner.position;
+      top = Math.max(top,y);
+      nearest = Math.min(nearest,Math.hypot(x-a,z-b));
+    });
+    assert.ok(top>.8 && runner.position[2]<-2);
+    assert.ok(nearest>.7, String(nearest));
+  }
+});

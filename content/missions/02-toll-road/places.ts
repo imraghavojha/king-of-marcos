@@ -17,13 +17,19 @@ const spot = (center: Vec3, radius = 4, height = 2.25) => ({ center, radius, hei
 
 export const start = deck(0, 262, -27.7);
 export const starts: Vec3[] = [deck(-1.9, 262, -27.7), deck(1.9, 262, -27.7), deck(-1.9, 264.6, -27.7), deck(1.9, 264.6, -27.7)];
+/** To the side of the spike of receipts, out of reach of the car door. */
+export const atReceipts: Vec3 = [2422.7, -29.595, -383];
 export const truckAt = deck(0, 262, -27.7);
 
 /** The gate under the bridge stands across Aquarena here, and this is how far it reaches. */
 export const GATE: Vec3 = [2551, -31.35, -411];
 /** Where the chain is hooked into the gate, and where its free end lies on the road. */
 export const RING: Vec3 = [2549.6, -30.2, -411];
-export const HOOK: Vec3 = [2539.4, -31.2, -411];
+// The bridge piers reach z = -411. Keep a full car width clear of them
+// both on the approach and when the driver reverses to take the chain.
+export const UNDERPASS = -413.4;
+// The diagonal deck crosses this lane two metres further east.
+export const HOOK: Vec3 = [2541.4, -31.4, UNDERPASS];
 
 export const areas = {
   // Ground of the acts. Highway and strip belong to every act up to the gate, so that nobody skips one by taking a bank.
@@ -151,6 +157,6 @@ export const fires: Record<'line' | 'strip' | 'east', [Vec3, number][]> = {
 
 /** The way the travellers drive once it is open: from the burger place under the bridge to the motel court. Round the trees: tests/missions/toll-road-trees.test.ts. */
 export const convoyWay: Vec3[] = [
-  [2408, -28.8, -383.5], [2424, -29.4, -404], [2450, -30.2, -410], [2480, -30.8, -411], [2520, -31.4, -411], [2551, -31.3, -411], [2590, -31.9, -411],
+  [2408, -28.8, -383.5], [2424, -29.4, -404], [2450, -30.2, -410], [2480, -30.8, -411], [2520, -31.4, UNDERPASS], [2551, -31.3, UNDERPASS], [2590, -31.9, -411],
   [2625, -32, -411], [2660, -32, -408], [2690, -32.1, -404], [2716, -32.2, -408], [2731.5, -32.1, -421.5], [2744, -32.1, -434], [2748, -32, -444],
 ];

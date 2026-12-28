@@ -6,7 +6,7 @@ import { environment } from './uniforms.ts';
 
 const { Fn, If, Loop, uniform, renderGroup, screenCoordinate, texture, textureLoad, vec2, vec3, vec4, float, int, ivec2, mix, smoothstep } = tsl;
 
-export const Layer = { dynamic: 0, fixed: 1, shadowOnly: 2 } as const;
+export const Layer = { dynamic: 0, fixed: 1, shadowOnly: 2, settled: 3 } as const;
 
 /** Shadow and height maps both look along one axis at the scene and keep a copy of what never moves. */
 const REACH = 900;
@@ -147,7 +147,7 @@ export class Shadows {
       // One big redraw per frame, unless the old map would be wrong.
       if (slice.stale && (lost || redrawn === 0)) {
         slice.stale = false; redrawn++;
-        slice.camera.layers.mask = 1 << Layer.fixed;
+        slice.camera.layers.mask = 1 << Layer.fixed | 1 << Layer.settled;
         this.draw(this.still, index, slice, true, 'Shadows, still');
       } else if (!due) return;
       if (this.copy) {

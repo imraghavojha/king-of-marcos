@@ -1,5 +1,6 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { PACE } from '../../../src/shared/gait.ts';
 import { along, spot } from '../../../src/sim/population.ts';
 import { WEAPON_STATS } from '../../../src/shared/weapons.ts';
 import { handful } from '../../../src/shared/supplies.ts';
@@ -34,15 +35,30 @@ function busy(c: C, at: Vec3, reach = 22, floor = true) {
 /** The same jacket in a crew. Their neighbour starts upstairs too. */
 export const leader = (c: C) => (c.players.length > 1 ? 'runner0' : 'mate');
 const distance = (a: Vec3, b: Vec3) => Math.hypot(flat(a, b), 2 * (a[1] - b[1]));
-function call(c: C, line: Action) {
-  if (!('line' in line) || c.tick - (c.counters['lead/lastCall'] ?? -Infinity) < 180) return false;
+// A landmark can span two acts, and a nudge can name the same place
+// as the guide. Spend its line only once, when it can actually be said.
+export function direction(c: C, line: Action): Action[] {
+  if (!('line' in line) || c.tick - (c.counters['lead/lastCall'] ?? -Infinity) < 180) return [];
+  const key = 'lead/said/' + line.line;
+  if (c.counters[key]) return [];
+  c.counters[key] = 1;
   c.counters['lead/lastCall'] = c.tick;
-  c.act({ ...line, must: true });
+  return [{ ...line, must: true }];
+}
+export function kitchen(c: C) {
+  if (!c.inside('flat') || c.counters['lead/started']) return false;
+  const bark = host(c).s.told.find(m => m.id === 'moment/dogs');
+  if (!bark || c.tick - bark.at < 54) return false;
+  const line = c.players.length === 1 ? lines.mate1 : lines.dogs;
+  const [call] = direction(c, line);
+  if (!call) return false;
+  c.counters['lead/started'] = 1;
+  c.act(call);
   return true;
 }
 const prompts: Record<string, (Action | undefined)[]> = {
-  flat: [lines.kitchen, lines.gallery, lines.stairs, undefined, undefined, lines.lot],
-  home: [lines.kitchen, lines.gallery, undefined, lines.stairs, lines.stairs, lines.lot, lines.arch, lines.bend, lines.court],
+  flat: [lines.kitchen, lines.gallery, undefined, lines.stairs, lines.stairs, undefined, lines.lot, lines.lot, lines.arch],
+  home: [lines.kitchen, lines.gallery, undefined, lines.stairs, lines.stairs, undefined, lines.lot, lines.lot, lines.arch, lines.bend, lines.court],
   there: [undefined, lines.hall, lines.hall, lines.garden, undefined, lines.glass, undefined, undefined, lines.cables],
   deck: [undefined, lines.deck, undefined, lines.glass, undefined, undefined, lines.cables],
   back: [undefined, lines.out, undefined, undefined, lines.truck],
@@ -52,36 +68,48 @@ export function atClub(c: C) {
   return !!c.near('lounge', 13) || !!c.near('office', 13);
 }
 function directions(c: C, leg: string, step: number, p: Vec3, q: Vec3, destination: Vec3) {
-  const line = prompts[leg]?.[step],
-    key = 'lead/' + leg + '/said/' + step;
-  if (!line || c.counters[key] || (line === lines.deck && atClub(c))) return;
+  const line = prompts[leg]?.[step];
+  if (!line || (line === lines.kitchen && c.counters['lead/started']) || (line === lines.deck && atClub(c))) return;
   // Call when both the speaker and the thing they name have cleared the wall.
   const landmark: Vec3 =
-    line === lines.truck ? truckAt : line === lines.glass ? ENTRY[2] : line === lines.lot ? [3546, -31.9, -284] : destination;
+    line === lines.truck ? truckAt : line === lines.glass ? ENTRY[2] : line === lines.lot ? [3546, -31.9, -284] : line === lines.arch ? [3563.8, -31.3, -282.4] : destination;
   if (flat(landmark, p) > 22 || !clear(c, p, landmark)) return;
   const me = c.players.find((a) => a.position === p);
-  if (!me || (p[0] - q[0]) * Math.sin(me.yaw) + (p[2] - q[2]) * Math.cos(me.yaw) < 0.48 * flat(p, q)) return;
-  if (call(c, line)) c.counters[key] = 1;
+  // He can hear a nearby speaker behind him. Requiring the camera to
+  // face the guide silenced the call precisely when he turned away.
+  if (!me || !clear(c, p, q)) return;
+  for (const action of direction(c, line)) c.act(action);
 }
 
+// At the last window, take the width of the corridor before turning
+// into the stair. The diagonal from the window cuts through its jamb.
+export const STAIR_DOOR: Vec3 = [3534.5, -25.36, -271.5];
+// The ground-floor hall at the foot of the other stair, below the balcony.
+const WEST_HALL: Vec3 = [3512.5, -31.86, -277.5];
+const STAIR_HEAD: Vec3 = [3536.5, -25.36, -268.5];
 const HALL: Vec3[] = [
   [3525.5, -25.36, -294.5],
   [3523.5, -25.36, -286.5],
   [3535.5, -25.36, -274.5],
-  [3536.5, -25.36, -268.5],
+  STAIR_DOOR,
+  STAIR_HEAD,
 ];
+const ARCH: Vec3 = [3564.5, -31.3, -283.5];
 const OUTSIDE: Vec3[] = [
   ...HALL,
   [3536.5, -31.86, -274.5],
   [3545.5, -31.86, -283.5],
-  [3564.5, -31.3, -283.5],
+  // The corner hides the entrance from the threshold. Stay on the
+  // paving where the two residents cross, clear of the shrubs by the wall.
+  [3553.5, -32, -289.5],
+  ARCH,
   [3571.5, -31.3, -290.5],
   [3562.5, -31.3, -302.5],
   [3577.5, -31.3, -309.5],
 ];
 /** Before anything has happened: down the south stairs and as far as the door to the lot. Under the open sky it begins (`left` in index.ts).
  * It ended at the head of the stairs once, and whoever had gone down them was led up again. */
-const QUIET: Vec3[] = [...OUTSIDE.slice(0, HALL.length + 2), [3552, -31.9, -284.5]];
+const QUIET = OUTSIDE.slice(0, HALL.length + 4);
 const POOL: Vec3[] = [[3588, -32, -345], [3561, -32, -342], ...ENTRY];
 const CROSSING: Vec3[] = [DOOR, ...LEAD];
 
@@ -129,16 +157,26 @@ function escort(c: C, path: Vec3[], leg: string, quiet = false) {
   if (visible) n[k + 'seen'] = c.tick;
   // A player at the guide's shoulder can briefly disappear behind a
   // chair or a door jamb. Turning round here loops them round the chair.
+  // At a stair return the slab briefly hides the lower half-flight.
+  // Wait below it. A fetch here makes him lead the player upstairs again.
+  const descending = (leg === 'flat' || leg === 'home') && p[1] > -31.6 && q[1] < p[1] - 0.35 &&
+    flat(p, STAIR_HEAD) < 5 && flat(q, STAIR_HEAD) < 5 && d < 6.5;
   const close = crossing || (leg === 'back' && d <= 2.8);
   // Whoever keeps three metres behind him stood before every corner for good, and so did he: each waited for the other. Now he goes
   // round it after a while, stands there, and comes back only if nobody follows.
   const unseen = c.tick - (n[k + 'seen'] ?? c.tick), round = (n[k + 'held'] ?? 0) > HOLDS;
-  if (!visible && !close && unseen > (round ? BEHIND : 12) && !n[k + 'fetch']) {
+  if (!visible && !close && !descending && unseen > (round ? BEHIND : 12) && !n[k + 'fetch']) {
     n[k + 'fetch'] = 1;
     // Once is enough. For somebody who just stands there he went in and out at the kitchen door for as long as they stood.
     if (round) n[k + 'rounds'] = ROUNDS + 1;
   }
-  const send = (to: Vec3) => c.act({ person: who, to: [...to], pace: 'run' });
+  const send = (to: Vec3) => {
+    // From the last stair tread the long route to the lot can double
+    // back upstairs. Clear the landing before asking for the long route.
+    const atWestStair = (leg === 'flat' || leg === 'home') && q[0] < 3511 && q[1] < -31 &&
+      flat(q, WEST_HALL) < 9 && p[1] < -31 && to === OUTSIDE[HALL.length];
+    c.act({ person: who, to: [...(atWestStair ? WEST_HALL : to)], pace: 'run' });
+  };
   let i = n[k + 'step'] ?? join(path, p);
   if (n[k + 'step'] === undefined) {
     n[k + 'step'] = i;
@@ -194,9 +232,14 @@ function escort(c: C, path: Vec3[], leg: string, quiet = false) {
     send(path[i]);
     n[k + 'since'] = c.tick;
   }
-  const at = distance(q, path[i]) < 2.2;
+  // Hold in the open mouth until the listener reaches the turn.
+  // From further back all he can see beyond the corner is a window.
+  // The raised arch has a narrow lip. A distant shoulder is visible
+  // over the right jamb even when the player cannot walk through it.
+  const doorway = path[i] === STAIR_DOOR || path[i] === ARCH;
+  const at = distance(q, path[i]) < (doorway ? 0.75 : 2.2);
   const atPorch = leg === 'back' && i === 2 && visible && d < 8;
-  if ((arrived || atPorch) && at && i < path.length - 1) {
+  if ((arrived || atPorch) && at && (!doorway || d < 2.25) && i < path.length - 1) {
     n[k + 'step'] = ++i;
     send(path[i]);
   }
@@ -223,7 +266,10 @@ function escort(c: C, path: Vec3[], leg: string, quiet = false) {
     n[k + 'wait'] = 1;
   } else {
     n[k + 'wait'] = 0;
-    e.pace = quiet ? 1.7 : ahead ? Math.max(1.6, 5.9 - 0.8 * (d - 2)) : 6;
+    // On the way down the jacket keeps up with a jog. Ease
+    // back to a walk if the listener falls behind before a turn.
+    const morning = n['lead/down'] ? Math.max(1.7, PACE.jog - 0.6 * Math.max(0, d - 3)) : 1.7;
+    e.pace = quiet ? morning : ahead ? Math.max(1.6, 5.9 - 0.8 * (d - 2)) : 6;
   }
   if (visible && ahead && !fighting && d > 1.6 && d <= 7) directions(c, leg, i, p, q, path[i]);
 }
@@ -287,6 +333,16 @@ function holdFireLane(c: C) {
   if (host(c).s.errands[who]) c.act({ person: who, mode: 'wait' });
   return true;
 }
+/** A running start in the gallery carries him past the stair opening
+ * into the monitor. Pick up the pace as he makes the turn itself. */
+export function leadOut(c: C) {
+  const n = c.counters;
+  if (!n['lead/down'] && c.near(STAIR_DOOR, 2.25)) {
+    n['lead/down'] = 1;
+    c.act({ pace: 'run' });
+  }
+  if (n['lead/down'] || c.elapsed > 24) leave(c, true);
+}
 export function leave(c: C, quiet = false) {
   if (holdFireLane(c)) return;
   escort(c, quiet ? QUIET : OUTSIDE, quiet ? 'flat' : 'home', quiet);
@@ -296,6 +352,10 @@ export function guide(c: C) {
   // The first gun and the charge belong together. When the party commits
   // to the deck instead, the same person joins them by that entrance.
   if (makeRoom(c) || holdFireLane(c) || c.elapsed < 3) return;
+  if (c.counters['flow/club'] !== undefined && !atClub(c) &&
+    c.players.some(p => p.health > 0 && flat(p.position, ENTRY[2]) < 19 && clear(c, p.position, ENTRY[2]))) {
+    for (const a of direction(c, lines.glass)) c.act(a);
+  }
   const outside = c.counters['flow/pool'] !== undefined || c.counters['flow/yard'] !== undefined;
   if (c.elapsed < 22 && c.players.some((p) => busy(c, p.position, 12))) {
     // Keep down in the recess while shots cross the corridor. Going
@@ -310,13 +370,13 @@ export function back(c: C) {
   if (makeRoom(c) || holdFireLane(c)) return;
   escort(c, ROUND, 'back');
 }
-/** The battery stands still when everybody is out hunting. The mechanic says so, from the bonnet, and the starter is heard. */
+/** The mechanic calls once if everybody leaves. After that, the starter carries from the bonnet. */
 export function alarm(c: C, beside: boolean) {
   const n = c.counters;
   if (beside) return void (n['truck/left'] = c.tick);
   if (c.tick - (n['truck/left'] ??= c.tick) < 5 * 30) return;
   n['truck/left'] = c.tick + 7 * 30;
-  c.act(lines.idleTruck);
+  for (const a of direction(c, lines.idleTruck)) c.act(a);
   c.act({ signal: 'truck/cranks' });
 }
 

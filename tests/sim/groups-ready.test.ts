@@ -46,7 +46,8 @@ test('sent by the director through streets, every group is ready before it stand
         g.s.players[0].health = 100;
         g.tick();
         const v = g.s.army.view;
-        if (band(g)?.formed) near = Math.min(...alive(g).map((i) => Math.hypot(v.x[i] - at[0], v.z[i] - at[2])));
+        // The group's own men. The town's people stroll through the same street, and they stand in nobody's order.
+        if (band(g)?.formed) near = Math.min(...alive(g).filter((i) => g.s.army.band[i] === band(g)!.id).map((i) => Math.hypot(v.x[i] - at[0], v.z[i] - at[2])));
       }
       assert.ok(near > 18, `${id}, seed ${seed}: ${near.toFixed(1)} m`);
     }

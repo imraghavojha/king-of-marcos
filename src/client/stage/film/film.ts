@@ -50,11 +50,17 @@ export interface Scene {
   leave?: number;
   /** The mission ends with this scene. The picture goes dark at `black`, in the middle of a movement, and stays dark. */
   black?: number;
+  /** This ending starts while the mission is live. An early skip must still show the action until it finishes. */
+  resumeOnSkip?: boolean;
+  /** Cut on the same frame that the simulation changes the set, even if the picture clock ran ahead. */
+  cutOn?: { signal: string; at: number };
   /** Name of the mission, small, for three seconds after the player has control. */
   name?: string;
   /** Large, over the picture. */
   title?: { at: number; until: number; text: string };
   star?: Performance;
+  /** Shared blocking for a scene where the whole crew is in the shot. */
+  cast?(position: Vec3): { show: Performance; place: Place } | undefined;
   /** The picture is what the player sees, so their own body is not in it. */
   unseen?: boolean;
   /** The picture's own look, on top of the mission's. It goes when the camera goes. */
@@ -190,12 +196,18 @@ export class Film implements FilmControl {
     // Behind the loading card the clock stands still, so the first frame waits for its audience.
     const waiting = !!ctx.ui.querySelector('.card:not(.off)') || (this.t === 0 && (ctx.snapshot?.tick ?? 0) < this.startTick + 2);
     if (!waiting) this.t += dt;
+    if (!waiting && scene.cutOn && ctx.snapshot?.told) {
+      const { signal, at } = scene.cutOn;
+      // Hold the last frame of the first shot if the simulation is behind. Never show a frame of the old set from the new camera.
+      if (ctx.snapshot?.told?.some((e) => e.id === signal)) this.t = Math.max(at, this.t);
+      else this.t = Math.min(this.t, at - 0.001);
+    }
     if (this.holds) {
       const pad = navigator.getGamepads?.().find((p) => p?.mapping === 'standard'), pressed = SKIP.some((k) => this.keys.has(k)) || !!pad?.buttons[0]?.pressed;
       this.held = pressed ? this.held + dt : 0; if (pressed) this.hint = 1;
       this.hint = Math.max(0, this.hint - dt); d.skip.classList.toggle('on', this.hint > 0); d.bar.style.transform = `scaleX(${Math.min(1, this.held / HOLD)})`;
       if (this.held > HOLD || (scene.black === undefined && ctx.local && ctx.local.state.health < this.health)) this.yield();
-      if (this.skipping) { this.black = 1; this.dark = scene.black !== undefined; this.call(scene); d.dark.style.opacity = '1'; render.cut(); sound(null); this.stop(ctx); return; }
+      if (this.skipping) { this.black = 1; this.dark = scene.black !== undefined && !(scene.resumeOnSkip && ctx.snapshot?.objective); this.call(scene); d.dark.style.opacity = '1'; render.cut(); sound(null); this.stop(ctx); return; }
     } else { d.skip.classList.remove('on'); ctx.ui.classList.remove('filming'); this.call(scene); }
     const t = this.t, last = scene.black !== undefined ? scene.black + 2.4 : Math.max(scene.home[1], scene.control);
     if (scene.black !== undefined && t > scene.black) { this.dark = true; this.black = Math.min(1, (t - scene.black) / 0.7); d.dark.style.opacity = String(this.black); }
@@ -223,6 +235,10 @@ export class Film implements FilmControl {
     // ---- and the way back to the player, without a cut
     const k = Math.max(scene.black !== undefined ? 0 : smooth(scene.home[0], scene.home[1], t), scene.leave ? 1 - smooth(0, scene.leave, t) : 0), cam = ctx.camera, wanted = cam.fov;
     cam.position.lerp(eye, 1 - k); homeTurn.copy(cam.quaternion); cam.quaternion.copy(turn).slerp(homeTurn, k); cam.fov = fov + (wanted - fov) * k;
+    // The gameplay lens may clip almost a metre to see past door frames.
+    // That would cut away a close subject such as the cup on the roof.
+    // The chase camera supplies its own near plane again on every frame.
+    cam.near = Math.min(cam.near, 0.08) + Math.max(0, cam.near - 0.08) * smooth(0.85, 1, k);
     cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.close = k < 0.02 && Math.hypot(cam.position.x - this.head[0], cam.position.y - this.head[1], cam.position.z - this.head[2]) < 1.1;
     const focus = s.focus && world(point(s.focus, t), away).distanceTo(eye);
     if (focus === undefined || k > 0.98) this.lens = null;
@@ -239,6 +255,15 @@ export class Film implements FilmControl {
   /** Before the notes of this frame are drawn. */
   staged(f: Frame) { if (this.touch) this.touch.asked = this.walks?.holds ?? null; if (this.scene) this.set?.staged?.(f, this.t); }
   body(id: number, animator: Animator, rig: Rig, group: T.Group): boolean {
+    if (this.scene?.cast && this.active) {
+      const player = this.now?.snapshot?.players.find((p) => p.id === id);
+      const part = player && this.scene.cast(player.position);
+      if (part) {
+        const { x, y, z } = group.position;
+        this.actor.play(part.show, this.t, part.place, animator, rig, [x, y, z]);
+        return this.actor.weight > 0;
+      }
+    }
     if (id !== this.me) return false;
     { group.updateWorldMatrix(true, false); const h = animator.pose.p; away.set(h[15], h[16] + 0.06, h[17]).applyMatrix4(group.matrixWorld); this.head = [away.x, away.y, away.z]; this.riding = this.now ? riding(this.now, this.head) : null; }
     // Seen through his own eyes: his hands would stand right in front of the lens.

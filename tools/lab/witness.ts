@@ -55,7 +55,9 @@ export class Stage {
   /** `film`: a scene is playing. Then everybody does what the scene says. */
   read(g: Game, s: Snapshot, events: SimEvent[], film = false, view?: { sees: Sees; eyes: Vec3[] }): Frame {
     const f = this.line.read(g.mission, s, events);
-    common(f, this.before, 1);
+    // The browser has an active course for hands on a ledge. Without it
+    // the witness only saw the two endpoints of a climb.
+    common(f, this.before, 1, g.world.course ?? null);
     this.score(f);
     this.shock?.events(events);
     if (film) this.shock?.reset(); else this.shock?.apply(f, g.world);

@@ -6,7 +6,7 @@ import { anim } from '../../../src/sim/state.ts';
 import { inside } from '../../../src/sim/region.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { along, alarmed, own, slot, step as paces, wayTo } from './ears.ts';
-import { things } from './life.ts';
+import { things, walks } from './life.ts';
 import { apart, readers, wayDown } from './door.ts';
 import { DOWN } from './places.ts';
 import { at, CANE, CANE_IN, CANE_ON, DESK, DOMINO, fireAreas, FIVE, FOUR, HOLE, inWell, LEADS, ROWS, SEVEN, SHEET, SIX, STANDS, T } from './well.ts';
@@ -25,12 +25,11 @@ export const words = {
   fire: say('scribe', 'Fire. Fire! FIRE!'),
   books: say('scribe', 'Leave the ink! Take the books!'),
   shut: say('mohit', 'Not that way. Not that way!'),
-  middle: say('dhruv', 'That was a floor. That was a whole floor.'),
+  middle: say('dhruv', 'Back from the edge!'),
   cloth: say('raghav', 'The banner! Hold on to the banner!'),
-  hand: say('archivist', 'Hands on shoulders. It is dark? It is always dark. Come.'),
-  jump: say('archivist', 'I hear two men below who have carried all week. Jump.'),
+  hand: say('archivist', 'Hands on shoulders. Follow my cane.'),
+  jump: say('archivist', 'I hear the porters. Jump!'),
   caught: say('porter', 'We have you! Forty books are heavier!'),
-  quiet: say('aadin', 'Nobody say shh.'),
 };
 
 const box = (u: number, v: number, y: number, half: Vec3, pull = 0.85, wider = 5, back = 0.4) => ({ at: at(u, v, y), half, pull, wider, back });
@@ -53,7 +52,7 @@ export const climbs: Big = {
     { id: 'rows', after: 5.4, place: 'corner', when: minds, atMost: 12, matters: box(-8, 16, FIVE + 1.4, [2.6, 1.5, 1.6], 1, 5), stand: STANDS.corner, late: STANDS.corner, behind: 'landed', men: 'busy', actions: [cue('fire/rows'), ...ROWS.map((_, k): Action => ({ piece: 'row' + k, do: 'start', in: DOMINO * k }))] },
     { id: 'cane', after: 4.4, when: minds, atMost: 12, matters: { on: 'cane', at: [0, 1.1, 0], half: [1.1, 1.1, 1.1], pull: 1, wider: 2 }, late: STANDS.between, men: 'busy', actions: [cue('fire/cane'), { piece: 'cane', do: 'then' }] },
     // Four metres and forty, onto a cloth that two men hold who have never dropped anything.
-    { id: 'sheet', after: 2, place: 'ledge', atMost: 14, matters: { at: at(1, 3.5, FOUR + 5), half: [1.8, 2.1, 1.7], pull: 1, wider: 6, back: 0.4 }, stand: STANDS.ledge, late: STANDS.ledge, men: 'busy', actions: [cue('fire/sheet'), { piece: 'gap5', do: 'start', in: 1.2 }, words.jump] },
+    { id: 'sheet', after: 2, place: 'ledge', atMost: 14, matters: { at: at(1, 3.5, FOUR + 5), half: [1.8, 2.1, 1.7], pull: 1, wider: 6, back: 0.4 }, stand: STANDS.ledge, late: STANDS.ledge, men: 'busy', actions: [cue('fire/sheet'), words.jump] },
     { id: 'bell', after: 1, when: (c) => down(c, FOUR), atMost: 14, matters: box(0.6, -1.4, FOUR + 2, [2.2, 2, 3], 1, 6, 0.6), stand: STANDS.four, late: STANDS.four, men: 'busy', actions: [cue('fire/bell'), { piece: 'roof', do: 'start', in: 0.9 }] },
     { id: 'pages', after: 5.5, when: minds, atMost: 9.5, matters: box(0.6, 0.4, FOUR + 2, [2.4, 2, 3.4], 0.9, 8, 0.8), stand: STANDS.four, late: STANDS.four, men: 'busy', actions: [cue('fire/pages')], lasts: 9 },
   ],
@@ -270,13 +269,27 @@ function blindLeads(c: C) {
     v.anim[i] = !on && k === 0 ? anim.point : on || Math.abs(close) > 0.001 ? anim.walk : anim.cower;
     v.phase[i] = ((c.tick + k * 7) / 26) % 1;
   });
+  // The jump and the line of readers can move at different speeds.
+  // Let the ceiling go only once the last shoulders are clear of it.
+  if (past(c, 'sheet') && (past(c, 'pages') || all.every(({ i }) => inWell([v.x[i], v.y[i], v.z[i]])[1] < -1.5)) && mark(c, 'fire/gap')) {
+    c.act({ piece: 'gap5', do: 'start' });
+  }
   // Iron on concrete, left, right. All week it meant: stand still. Now it means: this way.
   if (all.length && c.tick % 17 === 0) c.act(cue(master(c).length ? 'fire/taps' : 'fire/rings'));
   if (d - 1.05 * all.length > ALL || past(c, 'pages')) home(c);
 }
 function carriers(c: C) {
-  if (!past(c, 'smoke')) return;
-  numbered(c, 'fire/holds', holders(c)).forEach(({ i, k }) => stands(c, i, at(1 + (k ? 1.9 : -1.75), 3.8, FOUR), past(c, 'pages') ? 'kneel' : 'brace', SHEET));
+  if (!past(c, 'line')) return;
+  // At the first shout run to the edge of the well. Wait outside the
+  // falling floors, then carry the sheet under the jump from opposite sides.
+  const clear = past(c, 'smoke'), pair = numbered(c, 'fire/holds', holders(c));
+  let ready = true;
+  for (const { i, k } of pair) {
+    const to = at(1 + (k ? 1.9 : -1.75), clear ? 3.8 : 10, FOUR);
+    if (walks(c, i, 'fire/porter/' + k, to, 3.2)) stands(c, i, to, past(c, 'pages') ? 'kneel' : 'brace', SHEET);
+    else ready = false;
+  }
+  if (clear && ready && mark(c, 'fire/spread')) c.act(cue('fire/spread'));
   if (sliding(c, 'jump') && mark(c, 'fire/caught')) c.act(words.caught);
 }
 
@@ -289,8 +302,8 @@ export const BAGS: Vec3 = [-336.2, -4, 42.4];
 function home(c: C) {
   if (!mark(c, 'fire/home')) return;
   c.act(cue('fire/home'));
-  // Who has come out, for the stage: seat by seat.
-  numbered(c, 'fire/seat', chain(c)).forEach((o) => c.act(cue(`fire/saved/${o.group === 'archivist' ? 'blind' : o.k}`)));
+  // Reserve the seats now. Only those still alive at the reading change hands.
+  numbered(c, 'fire/seat', chain(c));
 }
 /** Once they are down there, and in every act after it. */
 function camp(c: C) {
@@ -396,7 +409,6 @@ export function fire(c: C) {
   if (c.big && c.big !== 'over') players(c);
   if (past(c, 'line') && since(c, 'fire/line') > 3 && mark(c, 'said/books')) c.act(words.books);
   if (past(c, 'far') && since(c, 'fire/far') > 3.4 && mark(c, 'said/middle')) c.act(words.middle);
-  if (past(c, 'pages') && since(c, 'fire/pages') > 5 && mark(c, 'said/quiet')) c.act(words.quiet);
   if (c.big === 'over') { home(c); counters['fire/done'] ??= c.tick; }
 }
 const KEYS: Record<string, string> = Object.fromEntries(climbs.steps.map((s) => [s.id, s.id === 'spark' ? 'out' : s.id === 'banner' ? 'near' : s.id]));
@@ -407,8 +419,14 @@ export function ashes(c: C) {
     c.act(cue('fire/pages'));
     home(c);
   }
-  // Nobody is left who could be seen running.
-  if (c.id !== 'names' && mark(c, 'fire/empty')) { const mine = new Set(keep(c).map((o) => o.i)), a = host(c).s.army; [...a.view.id.subarray(0, a.view.count)].forEach((id, i) => { if (a.hp[i] > 0 && !mine.has(i)) c.retire(id, !/street|^door/.test(a.groups[a.group[i]] ?? '')); }); }
+  // The fire can end while somebody is still in view on a lower
+  // landing. Leave him on his way out until the corner hides him.
+  if (c.id !== 'names' && mark(c, 'fire/empty')) {
+    const mine = new Set(keep(c).map((o) => o.i)), a = host(c).s.army;
+    for (let i = 0; i < a.view.count; i++) {
+      if (a.hp[i] > 0 && !a.exiting[i] && !mine.has(i)) c.retire(a.view.id[i]);
+    }
+  }
   camp(c);
   slotted(c);
   students(c);

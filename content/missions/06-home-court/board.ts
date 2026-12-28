@@ -122,8 +122,9 @@ const board: Piece = {
   // What they had left up there: when the board tips it comes past them on both sides, never through them, and goes over the rim before they do.
   loose: [
     { model: 'ball', at: [1.4, 1.98, -1.2], half: [0.07, 0.07, 0.07], grip: 0.05 }, { model: 'ball', at: [1.7, 1.98, -0.8], half: [0.07, 0.07, 0.07], grip: 0.06 }, { model: 'folder', at: [-1.5, 1.98, -1.6], half: [0.12, 0.02, 0.16], grip: 0.1 }, { model: 'mug', at: [-1.2, 1.98, -1.9], half: [0.05, 0.05, 0.05], grip: 0.12 },
-    // The heavy things lie at the south end and hold on longer. They go when everybody hangs in his own place (`apart`), and come over the rim beside the outermost of them, nearly a metre off.
-    { model: 'crate', at: [1.9, 1.98, 2.5], half: [0.3, 0.25, 0.3], yaw: 0.3, grip: 0.7 }, { model: 'spool', at: [0.5, 1.98, 2.5], half: [0.25, 0.25, 0.25], grip: 0.68 },
+    // The outside step feeds the south corner. Keep the heavy things on the
+    // opposite side so they miss the trailing arm as he catches the rim.
+    { model: 'crate', at: [1.9, 1.98, -2.14], half: [0.3, 0.25, 0.3], yaw: 0.15, grip: 0.7 }, { model: 'spool', at: [0.5, 1.98, -2.14], half: [0.25, 0.25, 0.25], grip: 0.68 },
   ],
   cues: [
     { t: 0, what: 'crack', at: [0, 2, 0], energy: 0.6 }, { t: 0.33, what: 'crack', at: [-2.4, 2, 0], energy: 0.6 }, { t: 1.85, what: 'crack', at: [0, 2, -2.4], energy: 0.7 }, { t: 2.8, what: 'creak', at: [0, 2, 0], energy: 0.8 }, { t: T.level, what: 'hit', at: [0, 2, 0], energy: 0.5 }, { t: 5.2, what: 'creak', at: [2, 2, 2], energy: 1 },
@@ -242,25 +243,33 @@ const shutters = ([['shutWest', -1], ['shutEast', 1]] as const).map(([id, side])
 export const DEEP = 6.2;
 /** Seconds after what they stand on has begun to move: it creeps, then goes, and is shut. */
 export const F = { goes: 2.6, shut: 6.4, opens: 1.3 };
-const KERB = row(18.2) + 0.24;
+const KERB = row(18.2) + 0.4;
+// Two treads per row and a full landing before the fixed upper stand.
+// Use the very same treads to place what is left of the seats on them.
+const TREADS = 19, LANDING = 0.64, RUN = (18.2 - 11.75 - LANDING) / (TREADS - 1);
+export function riser(i: number) {
+  const depth = i === TREADS - 1 ? LANDING : RUN;
+  return { depth, x: -11.75 - RUN * i - depth / 2, height: KERB * (i + 1) / TREADS };
+}
 const rows = (id: string, z0: number, z1: number): Piece[] => {
-  const z = (z0 + z1) / 2, x0 = -11.75, x1 = -18.2;
+  const z = (z0 + z1) / 2;
   return [{
     // What they run in on. It is a piece of its own, because the blow shakes the rows loose at once and it goes only when those who lie on them are up. Nobody sees it.
     id: 'slide' + id, at: court(0, 0, z), yaw: HALL,
     blocks: [{ at: [-15, -1, 0], half: [0.05, 0.05, 0.05], surface: 'metal', look: 'none' }],
-    keys: [{ t: F.goes, move: [-0.28, 0, 0], ease: 'linear' }, { t: F.shut, move: [-DEEP + 0.12, 0, 0], ease: 'fall' }],
+    keys: [{ t: F.goes, move: from([-0.28, REST, 0]), ease: 'linear' }, { t: F.shut, move: from([-DEEP + 0.12, REST, 0]), ease: 'fall' }],
     cues: [{ t: F.goes, what: 'creak', at: [-15, 1, 0], energy: 1 }, { t: F.shut, what: 'hit', at: [-15, 2, 0], energy: 1, dust: 0.45 }],
     // And out again, at whoever stands in front of it.
     then: { keys: [{ t: F.opens, move: [0, 0, 0], ease: 'fall' }], cues: [{ t: 0.1, what: 'creak', at: [-15, 1, 0], energy: 1 }, { t: F.opens, what: 'hit', at: [-15, 1, 0], energy: 1 }] },
   }, {
     id: 'rows' + id, on: 'slide' + id, at: [0, 0, 0],
-    from: { building, boxes: [{ at: court(-15.2, 1.8, z), half: [2.2, 1.7, (z1 - z0) / 2], yaw: HALL }] },
-    // Steps, so that one runs on them as on any stand.
-    blocks: Array.from({ length: 9 }, (_, i): Block => ({ at: [x0 + ((x1 - x0) * (i + 0.5)) / 9, (row(x0 + ((x1 - x0) * (i + 0.5)) / 9) + 0.06) / 2, 0], half: [Math.abs(x1 - x0) / 18, (row(x0 + ((x1 - x0) * (i + 0.5)) / 9) + 0.06) / 2, (z1 - z0) / 2], surface: 'wood', look: 'wood' }))
-      // The board at the top that bridges to the upper stand. The step up there is 0.7 m, too much to run up; once the rows go it is a matter of hands.
-      // Deep enough to stand on before one's chest is at the edge.
-      .concat({ at: [x1 + 0.23, KERB / 2, 0], half: [0.23, KERB / 2, (z1 - z0) / 2], surface: 'wood', look: 'wood' }),
+    // On the landing side the shells fly off (strikes in 06-fall.ts).
+    // Only the wooden treads are left to stand on.
+    from: { building, ...(id === 'South' && { replace: true as const }), boxes: [{ at: court(-15.2, 1.8, z), half: [2.2, 1.7, (z1 - z0) / 2], yaw: HALL }] },
+    blocks: Array.from({ length: TREADS }, (_, i): Block => {
+      const { x, depth, height } = riser(i);
+      return { at: [x, height / 2, 0], half: [depth / 2, height / 2, (z1 - z0) / 2], surface: 'wood', look: 'wood' };
+    }),
     keys: [{ t: 0.3, move: [-0.12, 0.03, 0], turn: [0, 0, 0.012], ease: 'slam' }],
     cues: [{ t: 0, what: 'crack', at: [-15, 1, 0], energy: 0.8 }],
     // Back where they were, so that every way over them is again the one the house knows.
@@ -277,6 +286,17 @@ const sides = ([['sideSouth', 1.38], ['sideNorth', -1.22]] as const).map(([id, z
   id, late: true, at: court(-15.3, 0, z), yaw: HALL, keys: [],
   blocks: Array.from({ length: 7 }, (_, i): Block => { const x = -12.3 - i * 0.98, half = Math.max(0.05, (row(x + 0.49) - 0.06) / 2); return { at: [x + 15.3, half, 0], half: [0.49, half, 0.04], surface: 'wood', look: 'wood' }; }),
 }));
+// The camp has stripped the upper bank above the landing for access to the
+// west bridge. Treads match the existing aisle on either end. Leave the room
+// below open: a full-height block would seal the passage under the stand.
+const upper: Piece = {
+  id: 'upperAisle', at: court(-18.5, 3.85, 4.25), yaw: HALL, keys: [],
+  from: { building, replace: true, keepFloor: true, boxes: [{ at: court(-22.46, 5.88, 4.25), half: [0.2, 0.2, 0.2], yaw: HALL }] },
+  blocks: Array.from({ length: 20 }, (_, i): Block => ({
+    at: [-0.39 * (i + 0.5), 0.213 * (i + 1) - 0.15, 0],
+    half: [0.195, 0.15, 3.10], surface: 'concrete', look: 'concrete',
+  })),
+};
 /** The seats of the mess table. The house draws them and knows only the table, so one ran through them. One piece for each part of the table, see `seats` in life.ts. */
 const places = [-1, 0, 1].map((j): Piece => ({
   id: 'bench' + j, late: true, at: court(j * PART, 0, 0), yaw: HALL, keys: [],
@@ -290,7 +310,7 @@ const foundation: Piece = {
 /** Inside the outer wall by the pool the map has a crack, a hand wide and half a metre deep. A hurt man slid into it and stayed. */
 const sill: Piece = { id: 'sill', at: [593.1, -36.155, 162.62], yaw: HALL, keys: [], blocks: [{ at: [0, 0, 0], half: [2.7, 0.045, 0.22], surface: 'concrete', look: 'none' }] };
 export const course: CourseDef = {
-  pieces: [foundation, sill, joint, bannister, ...cheeks, ...sides, ...stairs, ...ways, span, ...shutters, board, torn, stub, ...rows('South', 1.7, 7.5), ...rows('North', -6.4, -0.9), ...places],
+  pieces: [foundation, sill, joint, bannister, ...cheeks, ...sides, ...stairs, ...ways, span, ...shutters, board, torn, stub, ...rows('South', 1.7, 7.5), ...rows('North', -6.4, -0.9), ...places, upper],
   // Its upper rim, all the way round. Whoever slides off it hangs from it.
   // West is where it tips to, and there it goes on over the end of the step: there everybody hangs until the jerk has thrown it level, and nobody lets go. On the others he comes up when he likes, and after five seconds by himself. In the south, where the frame ends, he waits for the jerk as in the west: sooner, and it throws him off again. After it he comes up at once.
   edges: ([['west', -1, 0], ['east', 1, 0], ['north', 0, -1], ['south', 0, 1]] as const).map(([id, x, z]) => ({ id, on: 'board', reach: 1.7, out: [x, z] as [number, number], a: [x ? x * 2.52 : -2.4, 1.95, z ? (z > 0 ? 3.05 : -2.52) : -2.4] as Vec3, b: [x ? x * 2.52 : 2.4, 1.95, z ? (z > 0 ? 3.05 : -2.52) : id === 'west' ? 2.95 : 2.4] as Vec3, ...(id === 'west' ? { up: T.up, holds: true as const, apart: true as const } : id === 'south' ? { up: T.up } : { climbs: 5 }) })),
@@ -299,8 +319,10 @@ export const course: CourseDef = {
     // Whoever is within reach of a rail takes hold of it where he stands (fall.ts), and everybody faces the stand they are going into: in the east with the rail in his back,
     // in the north half turned with one arm along it, in the south low on the step, with a hand in the mesh.
     { id: 'railEast', kind: 'climb', on: 'board', speed: 0, holds: true, out: [1, 0], points: [[2.02, 1.98, -1.7], [2.02, 1.98, 1.9]], rail: [[2.45, 3, -2.4], [2.45, 3, 2.4]] },
-    { id: 'railNorth', kind: 'climb', on: 'board', speed: 0, holds: true, out: [0.94, 0.34], points: [[-0.2, 1.98, -2.06], [1.3, 1.98, -2.06]], rail: [[-2.4, 3, -2.45], [2.4, 3, -2.45]] },
-    { id: 'railSouth', kind: 'climb', on: 'board', speed: 0, holds: true, out: [0.9, -0.43], points: [[-0.2, 1.98, 2.56], [1.3, 1.98, 2.56]], rail: [[-2.4, 2.42, 3], [2.4, 2.42, 3]] },
+    // Both side rails reach the west corners. A man coming over that rim can
+    // brace within arm's reach instead of crossing two metres of pitching lid.
+    { id: 'railNorth', kind: 'climb', on: 'board', speed: 0, holds: true, out: [0.94, 0.34], points: [[-2.2, 1.98, -2.06], [1.3, 1.98, -2.06]], rail: [[-2.4, 3, -2.45], [2.4, 3, -2.45]] },
+    { id: 'railSouth', kind: 'climb', on: 'board', speed: 0, holds: true, out: [0.9, -0.43], points: [[-2.2, 1.98, 2.56], [1.3, 1.98, 2.56]], rail: [[-2.4, 2.42, 3], [2.4, 2.42, 3]] },
     // Up to the rim, and there he hangs until he pulls himself up, or a friend does.
 ...RUNGS.map((x, i) => ({ id: 'rungs' + i, kind: 'climb' as const, on: 'board', speed: 2.4, out: [0, 1] as [number, number], next: 'south', points: [[x, -4.1, 3.39], [x, -0.05, 3.39]] as Vec3[], shut: true as const })),
   ],

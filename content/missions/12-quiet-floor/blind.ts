@@ -113,7 +113,9 @@ export function blind(c: C) {
   }
   const from: Vec3 = [counters['blind/x'] ?? at[0], counters['blind/y'] ?? at[1], counters['blind/z'] ?? at[2]];
   if (state === HUNT) {
-    const d = (counters['blind/d'] = (counters['blind/d'] ?? 0) + 4.5 / 30), to: Vec3 = [counters['blind/u'], counters['blind/v'], counters['blind/w']];
+    // A noise on the stairs tells him which way to go. Using its height
+    // as a waypoint can put a direct path through the slab beneath him.
+    const d = (counters['blind/d'] = (counters['blind/d'] ?? 0) + 4.5 / 30), to: Vec3 = [counters['blind/u'], FLOOR, counters['blind/w']];
     if (step(c, i, wayTo(c, from, to), d, true)) {
       c.act({ signal: 'blind/loses' });
       set(WAIT);

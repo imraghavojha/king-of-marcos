@@ -2,8 +2,8 @@ import { tippedTables } from '../../core/supper.ts';
 import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import { Course, toWorld } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { bay, bowls, counted, delivery, doors, eaters, glow, HEAD, HOOK, indoors, laundry, leaks, leavers, letter, nets, off, riggers, room, speaker, stew, stoves, tins, tooth, trays, wagon, washYaw, yaw } from '../../../../content/missions/03-dine-in/places.ts';
-import { goes } from '../../../../content/missions/03-dine-in/kitchen.ts';
+import { bay, bowls, counted, delivery, doors, eaters, glow, HEAD, HOOK, indoors, laundry, leaks, leavers, letter, nets, off, riggers, room, round, speaker, stew, stoves, tins, tooth, trays, wagon, washYaw, yaw } from '../../../../content/missions/03-dine-in/places.ts';
+import { BOWLS, goes } from '../../../../content/missions/03-dine-in/kitchen.ts';
 import { BELT } from '../../../../content/missions/03-dine-in/ride.ts';
 import { course, T } from '../../../../content/missions/03-dine-in/sign.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
@@ -247,11 +247,14 @@ function idleHands(f: Frame) {
   }
 }
 /** Before supper: four bowls on trays, on the counter, in somebody's hands, or where they were wanted. */
-function bringing(f: Frame) {
+export function bringing(f: Frame) {
   if (!f.is('kitchen', 'supper') || f.has('now/over')) return;
-  for (const [k, id] of (['window', 'cold', 'wall', 'his'] as const).entries()) {
-    let state = 1, best = -1;
-    for (let v = 0; v < 4; v++) { const a = f.cues.get(`now/bowl/${id}/${v}`) ?? -1; if (a > best) { best = a; state = Math.max(1, v); } }
+  let ready = false;
+  for (const [k, id] of BOWLS.entries()) {
+    // The cook sets out four trays but only fills the ones that can
+    // be taken. A late arrival gets the same information in now/bowl.
+    let state = 0, best = -1;
+    for (let v = 0; v < 4; v++) { const a = f.cues.get(`now/bowl/${id}/${v}`) ?? -1; if (a > best) { best = a; state = v; } }
     let who = -1, held = -1;
     f.s.players.forEach((_, i) => { const a = f.cues.get(`tray/${id}/${i}`) ?? -1; if (a > held) { held = a; who = i; } });
     // What has just happened counts before what is said once a second.
@@ -259,6 +262,13 @@ function bringing(f: Frame) {
     if ((f.cues.get('tray/up/' + id) ?? -1) > Math.max(best, held)) state = 1;
     if ((f.cues.get('tray/down/' + id) ?? -1) > Math.max(best, held)) state = 3;
     const p = f.s.players[who];
+    if (state === 2 && f.is('kitchen')) {
+      // Pick out the waiting face, or the blue light over the cooler
+      // latch. Keep the spill on the approach side of the table.
+      const to = goes[id].to, at = goes[id].at;
+      const spill = mix(to, at, 0.45);
+      f.light('waiting/' + id, [spill[0], at[1] + 1.78, spill[2]], 340, 2.9, id === 'cold' ? 0x9ed4ff : WARM);
+    }
     if (state === 2 && p) {
       // It leans before it goes over, and everybody can see that.
       const slides = f.recent('tray/slides/' + who, 0.9) ? 0.3 * Math.sin(f.age('tray/slides/' + who) * 11) : 0, spilt = f.has('tray/spilt/' + who), at = f.at(p.position, -0.42 * Math.sin(p.yaw), p.stance === 'crouch' ? 0.8 : 1.08, -0.42 * Math.cos(p.yaw));
@@ -266,13 +276,19 @@ function bringing(f: Frame) {
       f.put('trayBowl' + k, spilt ? 'soupBowlEmpty' : 'soupBowl', f.at(at, 0.12 * slides, 0.04), { roll: slides, yaw: p.yaw });
       if (!spilt) f.put('traySteam' + k, 'steam', f.at(at, 0, 0.32), { size: 0.24 });
       if (f.recent('tray/spilt/' + who, 2)) for (let i = 0; i < 3; i++) f.put(`slop${k}${i}`, 'steam', f.at(p.position, 0.3 * Math.cos(i * 2), 0.15 + f.age('tray/spilt/' + who) * 0.3, 0.3 * Math.sin(i * 2)), { size: 0.5 });
-    } else if (state === 1 && f.is('kitchen')) {
+    } else if (state <= 1 && f.is('kitchen')) {
       f.put('tray' + k, 'tray', trays[k], { yaw: yaw + 1.57, size: 1.05 });
-      f.put('trayBowl' + k, 'soupBowl', f.at(trays[k], 0, 0.04));
-      f.put('traySteam' + k, 'steam', f.at(trays[k], 0, 0.32), { size: 0.26 });
-    } else if (state === 3 && id !== 'cold') f.put('served' + k, 'soupBowl', f.at(goes[id].to, 0, 0.8));
+      f.put('trayBowl' + k, state ? 'soupBowl' : 'soupBowlEmpty', f.at(trays[k], 0, 0.04));
+      if (state) {
+        ready = true;
+        f.put('traySteam' + k, 'steam', f.at(trays[k], 0, 0.32), { size: 0.26 });
+      }
+    } else if (state === 3 && id !== 'cold') {
+      // HEAD is at his face. The bowl belongs on the table.
+      f.put('served' + k, 'soupBowl', id === 'his' ? room(-1.55, -3.06, 0.816) : f.at(goes[id].to, 0, 0.8));
+    }
   }
-  if (f.is('kitchen')) f.light('pass', room(5, 4.4, 2), 420, 4, WARM);
+  if (f.is('kitchen')) f.light('pass', room(5, 4.4, 2), ready ? 420 : 95, 4, WARM);
   // He who mended the van still has his lamp.
   const boy = f.s.people?.find((p) => p.id === 'boy')?.position;
   if (boy) { f.lamp('boyLamp', f.at(boy, 0.32, 0.75), true, 260); if (f.has('answer/yes') && f.age('answer/yes') < f.age('now/boy')) f.put('boyBread', 'loaf', f.at(boy, -0.25, 1.05), { size: 0.8 }); }
@@ -422,6 +438,14 @@ export const dineIn: Score = (f) => {
   // ---- The place itself, from every side
   const fell = sign(f);
   f.light('neonPole', f.at('neon', 0, 6.4), 1250 * hum(f), 11, NEON);
+  // The man at the front sends us around the house. Carry the light
+  // past the two corners to the kitchen instead of back into the camp.
+  if (f.is('among')) {
+    const sent = f.has('door/told') || f.has('door/round');
+    f.light('frontStep', f.at('porch', 0, 1.45), sent ? 150 : 1850, 7, WARM);
+    for (const [i, at] of round.slice(0, 3).entries())
+      f.light('delivery' + i, f.at(at, 0, 1.5), sent ? 1100 + 420 * i : 105, 7, WARM);
+  }
   f.light('neonBack', room(0, 12.6, 3), 1500, 12, RED);
   for (const x of [-4.6, 4.6]) f.light('red' + x, room(x, -11.2, 2.5), 1500 * flicker(f, x), 9, RED);
   if (since(f, 'cooler/open', 'cook') < 0) f.light('cooler', room(-4.9, 6, 1.9), f.recent('cooler/bang', 0.5) ? 1500 : 420, 5, 0x9ed4ff);

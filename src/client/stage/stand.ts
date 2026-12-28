@@ -9,6 +9,7 @@ import { BLOCKS, bowl, east, eastSeats, local, northSeats, seats, south, west, y
 import { runners, WITH_YOU, type Runner } from '../../../content/missions/04-new-year/runners.ts';
 import { BEAT, MAST } from '../../../content/missions/04-new-year/moment.ts';
 import { danger } from './bowl/danger.ts';
+import { patrol } from './bowl/marshal.ts';
 import { Bowl } from './bowl/index.ts';
 import type { Frame } from './score.ts';
 import { MORE } from './gestures.ts';
@@ -69,7 +70,7 @@ export class Stand {
   /** Two guards beside a gate, what they have with each other, and which of the two he is. */
   private readonly pairs = new Map<number, [pair: number, second: number]>();
   private gesture = new Uint8Array(0);
-  private readonly roles = new Map<number, { role: number; unit: number }>();
+  private readonly roles = new Map<number, { role: number; unit: number; post?: number }>();
   /** How far each of those at the barrier has stepped back from a horse, a truck or a man with an axe. */
   private shy = new Float32Array(0);
   private view!: SoldierView;
@@ -118,9 +119,9 @@ export class Stand {
       this.people.push({ at: p, block: RINGSIDE, half: k % 2, yaw: Math.atan2(p[0] - bowl(9, 30)[0], p[2] - bowl(9, 30)[2]), late: 0 });
     }
     // Men with something to do: guards at every gate, drummers at their drums, and those who are past doing anything.
-    const post = (x: number, z: number, look: [number, number], role: number, unit: string) => {
+    const post = (x: number, z: number, look: [number, number], role: number, unit: string, post?: number) => {
       const p = bowl(x, z, 0.17), q = bowl(...look);
-      this.roles.set(this.people.length, { role, unit: UNITS.indexOf(unit as never) });
+      this.roles.set(this.people.length, { role, unit: UNITS.indexOf(unit as never), post });
       this.people.push({ at: p, block: POSTED, half: 0, yaw: Math.atan2(p[0] - q[0], p[2] - q[2]), late: 0 });
     };
     for (const [n, g] of GATES.entries()) for (const s of [-1, 1]) for (const k of [0, 1]) {
@@ -129,7 +130,7 @@ export class Stand {
       post(g.x + (dx / l) * out - (dz / l) * (g.half + 0.95) * s, g.z + (dz / l) * out + (dx / l) * (g.half + 0.95) * s, [RING.x, RING.z], GUARD, n % 2 ? 'spearman' : 'manAtArms');
     }
     // Marshals between the fence and the fight, and the next horsemen, who would rather it were already their turn.
-    for (let k = 0; k < (low ? 5 : 11); k++) { const a = k * 0.5712 + 0.2, [x, z] = onRing(a, -2.3); if (!GATES.some((g) => Math.hypot(g.x - x, g.z - z) < g.half + 1)) post(x, z, [RING.x, RING.z], PACE, k % 3 ? 'manAtArms' : 'spearman'); }
+    for (let k = 0; k < (low ? 5 : 11); k++) { const a = k * 0.5712 + 0.2, [x, z] = onRing(a, -2.3); if (!GATES.some((g) => Math.hypot(g.x - x, g.z - z) < g.half + 1)) post(x, z, [RING.x, RING.z], PACE, k % 3 ? 'manAtArms' : 'spearman', k); }
     for (const n of low ? [2] : [1, 2, 3]) { const g = GATES[n], dx = g.x - RING.x, dz = g.z - RING.z, l = Math.hypot(dx, dz); for (const [out, side] of [[7.5, -1.5], [8.4, 1.6], [11.5, 0.2]]) post(g.x + (dx / l) * out - (dz / l) * side, g.z + (dz / l) * out + (dx / l) * side, [RING.x, RING.z], GUARD, 'cavalry'); }
     for (const t of things) if (t.kind === 'drums') for (const s of [-0.8, 0.8]) post(t.x - 1.15, t.z + s, [t.x + 3, t.z + s], WORK, 'drummer');
     for (let k = 0; k < 17; k++) { const a = k * 2.399 + 0.7, r = 0.86 * Math.sqrt((k + 1.5) / 18); post(RING.x + Math.cos(a) * RING.rx * r, RING.z + Math.sin(a) * RING.rz * r, [k * 7.1, k * 3.3], DEAD, k % 4 === 1 ? 'manAtArms' : k % 5 === 2 ? 'penitent' : 'levy'); }
@@ -187,6 +188,7 @@ export class Stand {
     this.bowl?.reset();
     this.changed.fill(-99);
     this.close.fill(1);
+    this.shy.fill(0);
   }
   update(f: Frame, ctx: ClientContext, dt: number) {
     this.bowl?.update(f, ctx, dt);
@@ -207,7 +209,7 @@ export class Stand {
       flood = f.has('crowd/flood') ? f.age('crowd/flood') : past ? 60 : f.has('stadium/salvo') ? f.age('stadium/salvo') - BEAT.flood : -99,
       [ex, ey] = local([eye.x, eye.y, eye.z]),
       below = ex > 41 && ey < 1.2 + (ex - 41) * 0.45;
-    const threats = [...f.s.players.map((p) => [...p.position, 2] as const), ...f.s.vehicles.map((v) => [...v.position, Math.hypot(v.velocity[0], v.velocity[2]) > 2 ? 4.6 : 2.4] as const)];
+    const threats = [...f.s.players.map((p) => [...p.position, 2, p.velocity[0], p.velocity[2]] as const), ...f.s.vehicles.map((v) => [...v.position, Math.hypot(v.velocity[0], v.velocity[2]) > 2 ? 4.6 : 2.4, v.velocity[0], v.velocity[2]] as const)];
     // Quiet once they are lying in the tunnel: the last of them have run through it, over them.
     this.still = past ? 99 : f.has('moment/lookback') ? Math.max(0.001, f.age('moment/lookback')) : 0;
     this.eye = [eye.x, eye.z];
@@ -220,23 +222,17 @@ export class Stand {
         yaw = p.yaw,
         pose = p.half ? CHEER : SIT;
       if (p.block === POSTED) {
-        const { role, unit } = this.roles.get(i)!;
+        const { role, unit, post } = this.roles.get(i)!;
         if (far > 110) continue;
         const flight = role === DEAD ? 0 : (ringGone - p.late * 2) * 5;
         if (flight > 36) continue;
-        if (flight > 0) { x += Math.sin(yaw) * flight; z += Math.cos(yaw) * flight; }
-        else if (role === PACE) {
-          // Twenty steps along the fence and twenty back, and out of the way of anything with a point.
-          const u = (t * 0.11 + i * 0.37) % 2, k = u < 1 ? u : 2 - u, side = (k - 0.5) * 7;
-          x += Math.cos(yaw) * side; z -= Math.sin(yaw) * side;
-          for (const threat of threats) { const dx = x - threat[0], dz = z - threat[2], d = Math.hypot(dx, dz); if (d < threat[3] + 0.6 && d > 0.01) { x += (dx / d) * (threat[3] + 0.6 - d); z += (dz / d) * (threat[3] + 0.6 - d); } }
-          yaw += u < 1 ? -Math.PI / 2 : Math.PI / 2;
-        }
+        if (post !== undefined) [x, z, yaw] = patrol(post, t, Math.max(0, flight), threats, this.shy, i, dt);
+        else if (flight > 0) { x += Math.sin(yaw) * flight; z += Math.cos(yaw) * flight; }
         const pair = this.pairs.get(i), [does, round] = pair && flight <= 0 ? this.between(t, ...pair) : [0, 0];
         yaw += round * Math.PI;
         v.id[n] = i + 1;
         v.unit[n] = unit;
-        this.place(n, i, x, y, z, flight > 0 ? yaw + Math.PI : yaw, flight > 0 ? RUN : role === DEAD || role === PACE ? 0 : role, role === DEAD ? 1 : role === PACE ? (t * 0.95 + i * 0.31) % 1 : role === WORK ? (t * 1.7 + i * 0.5) % 1 : (t * 0.3 + i * 0.31) % 1);
+        this.place(n, i, x, y, z, flight > 0 && post === undefined ? yaw + Math.PI : yaw, flight > 0 ? RUN : role === DEAD || role === PACE ? 0 : role, role === DEAD ? 1 : role === PACE ? (t * 0.95 + i * 0.31) % 1 : role === WORK ? (t * 1.7 + i * 0.5) % 1 : (t * 0.3 + i * 0.31) % 1);
         this.gesture[n] = does;
         if (role === DEAD) v.anim[n] = ANIMS.indexOf('death');
         else if (role === PACE && flight <= 0) v.anim[n] = ANIMS.indexOf('walk');

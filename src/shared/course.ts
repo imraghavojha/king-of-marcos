@@ -75,7 +75,14 @@ export interface Piece {
    * are in the world, where the building stands. At its start the panels leave the building without a sound and the piece
    * carries their real meshes. Until then the piece is not there. `blocks` are what it is made of for feet and bullets.
    */
-  from?: { building: number; boxes: { at: Vec3; half: Vec3; yaw?: number }[] };
+  from?: {
+    building: number;
+    /** Draw only the new blocks once the piece starts. */
+    replace?: true;
+    /** A fixed stair can replace seats while keeping the supporting slab for navigation. */
+    keepFloor?: true;
+    boxes: { at: Vec3; half: Vec3; yaw?: number }[];
+  };
   blocks: Block[];
   /** A door: how far it swings open, in radians. `{ play: 'hold' }` moves it. */
   hinge?: number;
@@ -272,6 +279,9 @@ export interface Pose {
   p: Vec3;
 }
 interface Solid {
+  /** Horizontal half extents, as used by the downward rays of loose rubble. */
+  rx: number;
+  rz: number;
   /** Rotation of the block and its middle, in the world. */
   r: number[];
   c: Vec3;
@@ -538,12 +548,15 @@ export class Course {
     const pose = this.work(i, tick), min: Vec3 = [Infinity, Infinity, Infinity], max: Vec3 = [-Infinity, -Infinity, -Infinity];
     const solids = def.blocks.map((b): Solid => {
       const r = b.yaw || b.pitch ? multiply(pose.r, rotation(b.yaw ?? 0, b.pitch ?? 0, 0)) : pose.r, c = toWorld(pose, b.at), h = b.half;
+      let rx = 0, rz = 0;
       for (let n = 0; n < 3; n++) {
         const reach = Math.abs(r[n]) * h[0] + Math.abs(r[n + 3]) * h[1] + Math.abs(r[n + 6]) * h[2];
+        if (n === 0) rx = reach;
+        if (n === 2) rz = reach;
         min[n] = Math.min(min[n], c[n] - reach);
         max[n] = Math.max(max[n], c[n] + reach);
       }
-      return { r, c, h, surface: b.surface ?? 'concrete', holds: !!b.holds };
+      return { r, c, h, rx, rz, surface: b.surface ?? 'concrete', holds: !!b.holds };
     });
     if (memo.length > 40) memo.splice(0, 20);
     const slot: Placed = { one, two, held, on, open, pose, solids, min, max };
@@ -608,8 +621,10 @@ export class Course {
       if (x < min[0] || x > max[0] || z < min[2] || z > max[2] || min[1] > limit || max[1] <= best) continue;
       for (const s of solids) {
         if (s.holds) continue;
-        // Straight down through the block, from far above.
+        // A falling wing has many small blocks. Reject those whose projections
+        // miss this point, allowing for the nearly parallel axes below.
         const X = x - s.c[0], Z = z - s.c[2];
+        if (Math.abs(X) > s.rx + 0.01 || Math.abs(Z) > s.rz + 0.01) continue;
         let near = -Infinity, far = Infinity, axis = 0, sign = 1;
         for (let k = 0; k < 3; k++) {
           const o = s.r[k * 3] * X + s.r[k * 3 + 2] * Z, d = -s.r[k * 3 + 1];

@@ -1,6 +1,6 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
-import { areas, barrier, clock, closed, deck, fires, GATE, HOOK, ladders, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
+import { areas, atReceipts, barrier, clock, closed, deck, fires, GATE, HOOK, ladders, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
 import { alone, noRiders, ride, below, calledUp, heldBack, rounds, aboard, along, board, calledOff, scatter, gateLost, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, jammed, onDeck, open, riding, settled, pullBack, shies, remains, spears, strays, through, truck, wedged } from './road.ts';
 import { keepFires } from './fires.ts';
 import { camp, trodden } from './camp.ts';
@@ -244,12 +244,22 @@ const trusted = (c: C) => {
 };
 
 /** Lives in every act from the start: the gate can be opened and the people let out in any order. */
-/** They stand there before anybody can look up at the bridge: from the push at the gate on, as soon as nobody sees it. */
+/** Start looking for a clear moment at the gate. One player can already be
+ * watching the bridge when the others finish pushing the car. Check both
+ * outside files as well as the middle, even on the first step of "out". */
+const assembly = [5, 12, 19, 26, 33].flatMap((along) => [-3, 0, 3].map((side) => deck(side, along)));
 const bridge = (c: C) => {
-  if (!['stall', 'out'].includes(c.id)) return;
-  if (c.counters['column/there'] === undefined && (c.id === 'out' || ![5, 12, 19, 26, 33].some((along) => c.sees(deck(0, along), 140)))) { mark(c, 'column/there'); for (const x of column) c.act(x); }
-  // Nobody over there goes to the gate for one shot. Their turn comes when somebody wants their bridge.
-  if (c.id === 'stall') { const a = game(c).s.army; a.view.id.forEach((_, i) => { if (i < a.view.count && a.groups[a.group[i]] === 'column') a.calm[i] = 1; }); }
+  if (c.id !== 'gate' && c.id !== 'stall' && c.id !== 'out') return;
+  if (c.counters['column/there'] === undefined) {
+    // A game that begins on the bridge has no previous view of the empty deck.
+    const opening = c.id === 'out' && game(c).s.since <= 1;
+    if (!opening && assembly.some((at) => c.near(at, 9) || c.sees(at, 140))) return;
+    mark(c, 'column/there');
+    for (const x of column) c.act(x);
+  }
+  if (c.id === 'out') return;
+  const a = game(c).s.army, group = a.groups.indexOf('column');
+  for (let i = 0; i < a.view.count; i++) if (a.group[i] === group) a.calm[i] = 1;
 };
 const always: Beat[] = [
   alive('bridge', bridge),
@@ -357,7 +367,9 @@ export default {
     { reward: 'ammo', at: 'toll' },
     { reward: 'leverAction', at: [2380.4, -28.1, -360.4] },
     { reward: 'heal', at: [2374.6, -28.1, -365.6] },
-    { reward: 'ammo', at: [2381.6, -28.1, -363.4] },
+    // The rifle is at the counter. Its box is where the staff were making tea.
+    { reward: 'ammo', at: 'kitchen' },
+    { reward: 'bottle', at: atReceipts },
     { reward: 'brick', at: [2390.4, -28.2, -352] },
     { reward: 'propane', at: [2391.4, -28.2, -351] },
     { reward: 'propane', at: [2392.6, -28.2, -352.2] },
@@ -368,7 +380,8 @@ export default {
     { reward: 'heal', at: [2728, -31.4, -347] },
   ],
   props: [
-    { id: 'bar', at: 'bar', via: 'use', radius: 2.4, work: 1.2, actions: [cue('bar/off')] },
+    // The doorway centre is below the tiles. Reach for the crossbar itself.
+    { id: 'bar', at: [areas.bar.center[0], areas.bar.center[1] + 1.05, areas.bar.center[2]], via: 'use', radius: 2.4, work: 1.2, actions: [cue('bar/off')] },
     ...loads,
     ...lifeProps,
     ...inesProps,
@@ -411,6 +424,11 @@ export default {
       pressure: { limit: 9, rest: [16, 28], mix: road },
       beats: [
         alive('aboard', aboard),
+        // After the warning from behind, give a stationary driver both ways
+        // forward. The next cavalry charge stays on its own clock.
+        alive('first/turn', (c) => {
+          if (c.elapsed > 27 && c.near(truckAt, 12) && standing(c).every(p => along(p.position) > 244) && mark(c, 'said/line')) c.act(lines.idleLine);
+        }),
         alive('truck', tough),
         alive('volley', line),
         ...always,
@@ -434,7 +452,7 @@ export default {
         { id: 'beam', when: (c) => riding(c) && c.inside('toll') && (truck(c)?.occupants.length && mark(c, 'truck/holed'), true), actions: [tollGate, cue('toll/broken')] },
         { id: 'through', when: (c) => riding(c) && standing(c).some((p) => onDeck(p.position) && along(p.position) < -6), actions: [lines.over] },
       ],
-      nudge: () => [lines.idleLine, send(['cavalry', 'cavalry'], 'behind', 'chase', true)],
+      nudge: (c) => [...(mark(c, 'said/line') ? [lines.idleLine] : []), send(['cavalry', 'cavalry'], 'behind', 'chase', true)],
       done: (c) => standing(c).some((p) => onDeck(p.position) && along(p.position) < -18) || c.inside('west') || c.inside('under'),
     },
     {
@@ -649,6 +667,14 @@ export default {
         alive('rounds', rounds),
         alive('heldBack', heldBack),
         { id: 'ramp', when: (c) => c.elapsed > 2.5 && freed(c) && mark(c, 'ramp/told'), actions: [lines.ramp] },
+        // On the bypass the passenger was never rescued. Someone in the
+        // truck can still call the ramp once it clears the roadside trees.
+        {
+          id: 'ramp/driver',
+          when: (c) => !freed(c) && !c.big && c.elapsed > 2.5 && c.tick % 6 === 0 &&
+            !!c.sees(rampAt(60), 95) && mark(c, 'said/idleRamp'),
+          actions: [lines.idleRamp],
+        },
         { id: 'follow', gap: 4, when: (c) => calmly(c) && freed(c) && c.elapsed > 14 && c.counters['ride/two'] === undefined && ['one', 'two'].some((tag) => { const v = c.vehicle(tag); return !!v?.health && Math.abs(v.speed) > 2 && c.near(v.position, 16); }), actions: [lines.follow] },
         { id: 'keys', gap: 4, when: (c) => !c.big && freed(c) && c.vehicle('spare')?.occupants.length === 0 && !!c.near(c.vehicle('spare')!.position, 48) && !riding(c), actions: [lines.keys] },
         // Up there with her car after all.
@@ -659,7 +685,7 @@ export default {
         { id: 'chasersToo', when: (c) => since(c, 'convoy') > 8 && !c.big && c.players.length > 1, actions: [send(['cavalry', 'cavalry'], 'eastMouth', 'chase', true)] },
       ],
       // Once. He knows it then.
-      nudge: (c) => (c.big || !mark(c, 'said/idleRamp') ? [] : [lines.idleRamp]),
+      nudge: (c) => (c.big || (!freed(c) && !c.sees(rampAt(60), 95)) || !mark(c, 'said/idleRamp') ? [] : [lines.idleRamp]),
       done: (c) => c.id === 'out' && c.big === 'over',
     },
     {

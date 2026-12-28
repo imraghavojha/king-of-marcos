@@ -20,6 +20,8 @@ export interface BigState {
   since: number;
   /** Ticks in a row that somebody has faced it. */
   faced: number;
+  /** Last step a late friend was moving, for a long approach to the first checkpoint. */
+  moving?: number;
   over: boolean;
   /** Save this tick, in the air or not: a restart puts everybody on their feet at the step's own places. */
   save: boolean;
@@ -199,7 +201,7 @@ export function bigLeave(g: Game) {
 export function bigTick(g: Game) {
   const { s } = g, big = bigOf(g);
   if (!big) return;
-  const b = (s.acts.big ??= { step: -1, since: 0, faced: 0, over: false, save: false, director: true, reaching: {}, play: null });
+  const b: BigState = (s.acts.big ??= { step: -1, since: 0, faced: 0, over: false, save: false, director: true, reaching: {}, play: null });
   if (b.over) return;
   const crew = s.players.filter(alive), course = g.world.course!;
   if (b.step < 0) {
@@ -207,6 +209,7 @@ export function bigTick(g: Game) {
     if (!here.length) {
       if (b.since) delete course.state.gaze;
       b.since = b.faced = 0;
+      delete b.moving;
       return;
     }
     if (!b.since) {
@@ -215,9 +218,12 @@ export function bigTick(g: Game) {
       course.state.gaze = { at, pull: 0.7 };
     }
     const waited = (s.time - b.since) / 30;
+    // A brief stop at a turn or behind a friend is still part of the approach.
+    if (big.catchUp && crew.some((p) => !here.includes(p) && Math.hypot(p.velocity[0], p.velocity[2]) > 0.3)) b.moving = s.time;
+    const wait = big.waits ?? (big.catchUp && b.moving !== undefined && s.time - b.moving < 45 ? big.catchUp : WAIT);
     b.faced = here.some((p) => faces(p, at)) ? b.faced + 1 : 0;
     // Together, or after a few seconds without the last one. And always with somebody looking, unless he will not.
-    if ((b.faced < 10 && waited < 12) || (here.length < crew.length && waited < (big.waits ?? WAIT))) return;
+    if ((b.faced < 10 && waited < 12) || (here.length < crew.length && waited < wait)) return;
     b.director = s.director.enabled;
     s.director.enabled = false;
     if (!big.pass && big.waits === undefined) for (const p of crew) if (!here.includes(p)) bring(g, p, big.steps[0]);

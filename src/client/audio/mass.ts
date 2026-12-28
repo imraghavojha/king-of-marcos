@@ -190,6 +190,7 @@ export class Mass {
     if (flee > 7) mixer.hold('mass:flee', 'mass.flee', x / flee, y / flee + 1, z / flee, 3 * Math.log2(flee / 35), OPEN);
   }
 
+  // An individual voice follows the same walls as the shield beside it. Only whole crowds use the building shell.
   /** The faces you can see. A man who raises his arm shouts in that moment. The others mutter to each other. */
   private speak(s: SoldierView, close: number, crier: number, now: number) {
     const { mixer, voices } = this.scene;
@@ -198,13 +199,13 @@ export class Mass {
       const c = CONTINGENT[(s.look[crier] >> 10) & 15], who = NAMES[c];
       this.shoutAt = now + 0.7 + Math.random() * 1.1 + this.chanting * 1.5;
       const id = c === 4 ? null : voices.pick(Math.random() < 0.55 ? `${who}.taunt` : Math.random() < 0.6 ? 'any.cry' : `${who}.rally`) ?? voices.pick('any.cry');
-      if (id) mixer.play(id, s.x[crier], s.y[crier] + 1.6, s.z[crier], 1, OPEN);
+      if (id) mixer.play(id, s.x[crier], s.y[crier] + 1.6, s.z[crier], 1);
     }
     if (close >= 0 && now > this.talkAt) {
       const c = CONTINGENT[(s.look[close] >> 10) & 15];
       this.talkAt = now + 1.3 + Math.random() * 2.2 + this.heat * 3;
       const id = c === 4 ? null : voices.pick(Math.random() < 0.8 ? `${NAMES[c]}.wait` : `${NAMES[c]}.pray`) ?? voices.pick(`${NAMES[c]}.wait`);
-      if (id) mixer.play(id, s.x[close], s.y[close] + 1.5, s.z[close], 0, OPEN);
+      if (id) mixer.play(id, s.x[close], s.y[close] + 1.5, s.z[close], 0);
       if (Math.random() < 0.4) mixer.play(Math.random() < 0.5 ? 'shield.clack' : 'mail.move', s.x[close], s.y[close] + 1, s.z[close], 1);
     }
   }

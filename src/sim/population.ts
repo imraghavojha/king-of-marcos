@@ -6,7 +6,7 @@ import { spawn } from './army.ts';
 import { groupOf } from './entrance.ts';
 import { formBand, type Mission as Task } from './bands.ts';
 import { distant } from './choice.ts';
-import { approachFrom, ARRIVAL, outside } from './continuity.ts';
+import { approachFrom, enters, outside } from './continuity.ts';
 import { hidden, hunters, inTurns, limitOf, residentsOf } from './director.ts';
 import { close, open } from './slots.ts';
 import { appoint } from './officers.ts';
@@ -106,7 +106,7 @@ function ranks(g: Game, square: number, n: number, ring: boolean, secret: boolea
     [x, , z] = land.point(square);
   const free = (at: Vec3) => {
     if (open) return g.s.players.every(p => distant(p, at[0], at[2]));
-    return g.s.time ? outside(g, ...at, ARRIVAL + 3) : hidden(g, ...at);
+    return g.s.time ? enters(g, ...at) : hidden(g, ...at);
   };
   if (land.gone(square) || (secret && !free(land.point(square)))) return out;
   const found = land.spread(square, 7);
@@ -176,7 +176,7 @@ export interface Orders extends Task {
 }
 export function muster(g: Game, units: readonly UnitId[], square: number, group: string, contingent?: Contingent, { plan, stay, open: far, ...task }: Orders = {}) {
   if (!plan && stay === undefined) units = armed(g, units);
-  if (g.s.time && !far) square = approachFrom(g, square);
+  if (g.s.time && !far) square = approachFrom(g, square, true);
   if (square < 0) return false;
   const spots = ranks(g, square, units.length, false, true, far);
   const come = units.slice(0, spots.length),
@@ -279,7 +279,8 @@ function instead(g: Game, square: number) {
   for (const i of land.around(square)) {
     if (tried.some((o) => (land.x[o] - land.x[i]) ** 2 + (land.z[o] - land.z[i]) ** 2 < 4)) continue;
     tried.push(i);
-    if (!hidden(g, ...land.point(i))) continue;
+    // By the same rule as in ranks(), or they would be refused there and never come.
+    if (!(g.s.time ? enters : hidden)(g, ...land.point(i))) continue;
     // Nobody stands on ground of the mission just now, so nobody can say.
     if (!goals.length) return i;
     for (const goal of goals) {
@@ -660,8 +661,8 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
       dz = spot[2] - v.z[i],
       d = Math.hypot(dx, dz);
     if (d < 0.02) continue;
-    const step = Math.min(1, (pace * 1.4 * ticks) / d),
-      x = v.x[i] + dx * step,
+    const step = Math.min(1, (pace * 1.4 * ticks) / d);
+    let x = v.x[i] + dx * step,
       z = v.z[i] + dz * step;
     // Nobody can tell from far away how exactly a foot meets the ground: there every fourth step will do. But the straight line of his way
     // may run metres above a hollow, and whoever is stopped there, by the end of an act for example, would stand in the air for whoever comes.
@@ -681,8 +682,31 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
     // shortcut onto the floor below and back onto the roof next tick.
     if (Math.abs(y - v.y[i]) > 0.6) y = g.world.groundHeight(x, z, v.y[i] + 0.45);
     const horse = !!(v.flags[i] & 8);
-    if (Math.abs(y - v.y[i]) > 0.6 ||
-        (g.world.course && g.world.course.overlap(x, Math.max(y, v.y[i]), z, horse ? 0.42 : 0.28, horse ? 2.5 : 1.66) > 0.03)) {
+    // A route can cut the corner of a building or pass under a low slab.
+    // A foothold below it tells us nothing about room for the rest of him.
+    const shut = () => Math.abs(y - v.y[i]) > 0.6 || g.world.blocked(x, Math.max(y, v.y[i]), z, horse ? 0.42 : 0.28, horse ? 2.5 : 1.66);
+    let stopped = shut();
+    // Only the corner: he goes round it, as far as that still brings him on. The same way thought of
+    // anew leads past the same corner, and he stood in front of it for the rest of the act.
+    if (stopped) for (const turn of [0.6, -0.6, 1.1, -1.1, 1.5, -1.5]) {
+      // Straight to the side only if half a metre on it is open there: in front of a whole wall he stops.
+      if (Math.abs(turn) > 1.2) {
+        const c = (Math.cos(turn * 0.55) * 0.5) / d, n = (Math.sin(turn * 0.55) * 0.5) / d;
+        if (g.world.blocked(v.x[i] + dx * c - dz * n, v.y[i] + 0.1, v.z[i] + dz * c + dx * n, horse ? 0.42 : 0.28, horse ? 2.4 : 1.56)) continue;
+      }
+      const c = Math.cos(turn) * step, n = Math.sin(turn) * step;
+      x = v.x[i] + dx * c - dz * n;
+      z = v.z[i] + dz * c + dx * n;
+      y = g.world.groundHeight(x, z, v.y[i] + 0.45);
+      if (!(stopped = shut())) break;
+    }
+    // The line itself runs through that corner. Let it get ahead of him to the other side, and follow it from there.
+    if (stopped && d < 0.9) {
+      v.anim[i] = v.flags[i] & 8 ? anim.mounted : anim.idle;
+      moving = true;
+      continue;
+    }
+    if (stopped) {
       if (hunting) return wake(g, q);
       q.way = [];
       q.pause = s.time + 60;

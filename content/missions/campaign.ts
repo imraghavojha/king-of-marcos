@@ -57,6 +57,19 @@ export function record(state: Campaign, signal: string): Campaign {
   }
 }
 
+const STOPS = ['kitchen', 'stadium', 'square', 'court', 'theatre', 'river', 'binder'] as const, CAPTAINS = ['pilgrims', 'redBoar', 'orsola', 'guild'] as const;
+/** Only what a campaign can hold. From a save or from the net, so it may be anything. */
+export function cleanCampaign(v: unknown): Campaign {
+  const from = (x: unknown) => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : {}), raw = from(v), freed = from(raw.freed), captains = from(raw.captains), out: Campaign = {};
+  const stops = STOPS.filter((s) => Object.hasOwn(freed, s) && typeof freed[s] === 'boolean'), men = CAPTAINS.filter((c) => Object.hasOwn(captains, c) && ['fighting', 'dead', 'paroled'].includes(captains[c] as string));
+  if (stops.length) out.freed = Object.fromEntries(stops.map((s) => [s, freed[s]]));
+  if (men.length) out.captains = Object.fromEntries(men.map((c) => [c, captains[c]]));
+  if (raw.bus === 'loop' || raw.bus === 'relief') out.bus = raw.bus;
+  if (raw.car === 'home' || raw.car === 'lost') out.car = raw.car;
+  if (raw.sky === 'closed' || raw.sky === 'thread') out.sky = raw.sky;
+  return out;
+}
+
 /** Same async contract as loadMission. Resolve the saved variant before spawning the party. */
 export async function missionFor(
   id: string,

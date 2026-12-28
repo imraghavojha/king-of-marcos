@@ -1,7 +1,8 @@
+import { packed } from '../shared/pockets.ts';
 import { WEAPONS } from '../shared/constants.ts';
 import type { PlayerState, WeaponId } from '../shared/types.ts';
 import { WEAPON_STATS } from '../shared/weapons.ts';
-import { comesWith, type Supplies } from '../shared/supplies.ts';
+import { carries, comesWith, type Supplies } from '../shared/supplies.ts';
 import type { Game } from './index.ts';
 import { equip, firearm, reachable } from './players.ts';
 import type { Inventory, State } from './state.ts';
@@ -35,6 +36,14 @@ function addGun(k: Inventory, id: WeaponId, plan?: Supplies) {
   if (k.lastFirearm >= at) k.lastFirearm++;
   if (k.fell !== undefined && k.fell >= at) k.fell++;
 }
+/** A replacement is always useful, including a permanent pistol in place
+ * of a loan. A spare magazine is only useful if there is room for it. */
+export function usefulGun(g: Game, p: PlayerState, k: Inventory, id: WeaponId) {
+  const plan = g.mission.supplies;
+  if (!plan || plan === 'full' || !firearm(id) || (id === 'pistol' && k.lent)) return true;
+  const slot = k.guns.indexOf(id);
+  return slot < 0 || k.clips[slot] < 0 || (k.slot === slot ? p.reserve : k.spare[slot]) < carries(id, plan) - packed(p.pack, id);
+}
 /** He takes gun number `i` from the ground. */
 export function takeGun(g: Game, p: PlayerState, k: Inventory, i: number) {
   const { pickups } = g.s,
@@ -43,8 +52,13 @@ export function takeGun(g: Game, p: PlayerState, k: Inventory, i: number) {
   if (!k.guns.includes(r)) {
     addGun(k, r, g.mission.supplies);
   } else if (k.clips[k.guns.indexOf(r)] < 0) k.clips[k.guns.indexOf(r)] = n;
-  else if (p.weapon === r) p.reserve += n;
-  else k.spare[k.guns.indexOf(r)] += n;
+  else {
+    if (!usefulGun(g, p, k, r)) return;
+    const plan = g.mission.supplies, slot = k.guns.indexOf(r);
+    const cap = plan && plan !== 'full' && firearm(r) ? carries(r, plan) - packed(p.pack, r) : Infinity;
+    if (slot === k.slot) p.reserve = Math.min(cap, p.reserve + n);
+    else k.spare[slot] = Math.min(cap, k.spare[slot] + n);
+  }
   if (r === 'pistol') delete k.lent;
   g.events.push({ type: 'pickup', player: p.id, weapon: r });
   pickups.splice(i, 1);

@@ -319,6 +319,24 @@ test('horse meshes use the matching hair, gallop and animated saddle track', asy
     assert.equal(m.cycle, beast.cycle);
   }
   assert.ok(positions.size > 20);
+
+  // Same rider, a different suit of armour. Check the actual hips through the handoff and landing.
+  const foot = bossLook(1, 'champion', true), fallen = new Man(d, dressUp(d, lookOf('boss', foot)), m.id, 16, foot);
+  const rig = new Rig(d);
+  rig.sample(m, 0);
+  const last = rig.p[0].clone();
+  fallen.thrownFrom(m);
+  fallen.anim = 12;
+  for (let n = 0; n <= 40; n++) {
+    fallen.elapsed = n / 60;
+    fallen.seatX = fallen.seatY = fallen.seatZ = 0;
+    pose(c, fallen, 0, {} as ClientContext, 1 / 60, n / 60, !n, false, 0);
+    rig.sample(fallen, n / 60);
+    assert.ok(rig.p[0].distanceTo(last) < (n ? 0.15 : 0.001), 'saddle to grass at frame ' + n);
+    last.copy(rig.p[0]);
+  }
+  assert.ok(last.y < 0.35);
+  assert.equal(fallen.unseated, undefined);
 });
 
 test('the siphon sweep finishes on the arms after contact and yields to stagger', () => {

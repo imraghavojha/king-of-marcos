@@ -1,5 +1,6 @@
 import {
   parkingBounds,
+  parkedAt,
   parkedForMission,
   type ParkedChange,
   type ParkedFile,
@@ -67,7 +68,7 @@ export class Parking {
   normal: Vec3 = [0, 1, 0];
   constructor(file: ParkedFile, mission: ParkingArea, w: World) {
     for (const id of parkedForMission(file, mission)) {
-      const [model, x, z, yaw, , flags] = file.cars[id],
+      const [model, x, z, yaw, , flags] = parkedAt(file, id),
         c = Math.cos(yaw),
         s = Math.sin(yaw);
       const height = (u: number, v: number) => parkedOn(w, x + c * u + s * v, z - s * u + c * v);

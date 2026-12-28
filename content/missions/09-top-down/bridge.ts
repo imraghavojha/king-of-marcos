@@ -1,3 +1,4 @@
+import { lines } from './lines.ts';
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import { launch } from '../../../src/sim/combat.ts';
 import { pose } from '../../../src/sim/roles.ts';
@@ -87,6 +88,7 @@ export function bridge(c: C) {
     for (const i of list) delete n['bridge/low/' + v.id[i]];
     bolt(c, boy, carrier);
     c.act({ signal: 'bridge/up' });
+    c.act(lines.holdStill);
   }
   const up = since(c, 'bridge/up');
   // Whoever is about to push it down is on his way before one knows it.

@@ -115,17 +115,23 @@ export class Cues {
   hush(seconds: number, wait = 0) { this.hushFrom = this.scene.mixer.now + wait; this.hushUntil = this.hushFrom + seconds; }
 
   /** `place` comes with signals that belong to one spot. */
-  signal(name: string, place?: Vec3) {
+  signal(name: string, place?: Vec3, events?: readonly SimEvent[]) {
     CHANGES[name]?.(this.scene);
+    // The office clerk calls a ticket number a second after the bell. Don't queue
+    // either sound over the party talking their way across the crane.
+    if (name.startsWith('life/wait/call') && (this.speaks || this.lines.length > 0)) return;
+    // Using a prop emits its ID. In the stadium 'horn' is the pickup. Only horn/call sounds it.
+    // Keep positioned cavalry warnings even when somebody picks it up on the same tick.
+    if (name === 'horn' && !place && this.scene.mission === '06-home-court') return;
     if (name === 'horn') { this.horn = place ?? 'somewhere'; return; }
     if (name.startsWith('special/')) { this.announce(name.slice(8), place); return; }
-    if (this.told(name, place)) return;
+    if (this.told(name, place, events)) return;
     const hits = this.find(name);
     if (hits) this.ring(hits, place ?? this.where(name));
   }
 
   /** What this mission means by it (signals.ts). */
-  private told(name: string, place?: Vec3) {
+  private told(name: string, place?: Vec3, events?: readonly SimEvent[]) {
     const { scene } = this, as = toldAs(scene.mission, name);
     if (!as) return false;
     const { told, part } = as, fill = (id: string) => id.replace('#', part);
@@ -137,7 +143,12 @@ export class Cues {
     if (told.hits) {
       // His stick guides the player every 17 ticks. Vary the pressure, never the beat or its position.
       const trim = name === 'fire/taps' ? ((scene.ctx.snapshot?.tick ?? 0) % 7) * 0.25 : 0;
-      this.ring(told.hits.map(([id, db = 0, ...rest]) => [fill(id), db - trim, ...rest]), place ?? spot(scene, told, part, name));
+      // The first volley has a spoken order. Keep the shield sounds and use the generic yell
+      // only when the order is absent (including later volleys, missing takes and muted dialogue).
+      const order = name.startsWith('volley/') && scene.mixer.trim.line > 0 &&
+        events?.some(e => e.type === 'line' && e.speaker === 'sergeant' && scene.bank.has('line.sergeant.' + slug(e.id)));
+      const hits = order ? told.hits.filter(([id]) => id !== 'strike.shout') : told.hits;
+      this.ring(hits.map(([id, db = 0, ...rest]) => [fill(id), db - trim, ...rest]), place ?? spot(scene, told, part, name));
     }
     return true;
   }
@@ -229,16 +240,24 @@ export class Cues {
       const speaker = e.speaker === 'player' ? this.friend() : ctx.snapshot?.players.find((p) => p.character === e.speaker), own = speaker?.id === this.scene.me || e.speaker === 'phone';
       const key = `line.${e.speaker === 'player' ? speaker?.character : e.speaker}.${slug(e.id)}`;
       if (!bank.has(key)) continue;
+      // A number may already be ringing out, or waiting to start after the bell.
+      if (this.scene.mission === '14-office-hours' && e.speaker !== 'usher') mixer.cut('line.usher.number-', 0.07);
       const [x, y, z] = (e.speaker !== 'player' && at?.position) || speaker?.position || [mixer.ear.x + mixer.ear.fx * 3, mixer.ear.y, mixer.ear.z + mixer.ear.fz * 3];
       // Whose turn it is has been settled in core/turns.ts. Only somebody who shouts comes into another's sentence. The mixer waits for a line that is still being decoded.
       // What the other side says to itself further off is theirs: dull, and more of the room than of the man. You may guess at it.
       // The student calls across the burning ring and the friend warns about the breakers.
       // Both address us even if the guards have not yet noticed the players.
-      const guide = key === 'line.student.up-here-up-come-on' || key === 'line.dhruv.lights-they-found-the-breakers';
+      // The rooftop lookout also has to carry over the warning horn and the first impact,
+      // even though the soldiers below have not spotted the party yet.
+      const guide = key === 'line.raghav.they-re-not-aiming-at-us-they-hit-the-flag' ||
+        key === 'line.student.up-here-up-come-on' || key === 'line.dhruv.lights-they-found-the-breakers';
       const theirs = guide || speaker || own || !at?.position || !this.scene.host.secret || mixer.distance(x, y, z) < 7 ? 0 : FAR;
-      const wait = Math.max(AHEAD, this.scene.friends.until - mixer.now, this.busy - mixer.now, Math.min(2.6, this.scene.fight.roarUntil - mixer.now)), length = bank.seconds(key);
+      // Let the attack of a blast pass, but don't hold a shouted direction through
+      // the entire rumble. A later shout still waits for whoever is already speaking.
+      const urgent = shouted(e.id), tail = Math.min(urgent ? 0.35 : 2.6, this.scene.fight.roarUntil - mixer.now);
+      const wait = Math.max(AHEAD, this.scene.friends.until - mixer.now, this.busy - mixer.now, tail), length = bank.seconds(key);
       // Beside men who must not hear it a friend speaks to you and not to the street: near he is clear because it is quiet, ten metres off he is hardly there. The others do not shout either.
-      const low = guide || e.speaker === 'phone' || !this.scene.host.secret || shouted(e.id) ? 0 : speaker ? -13 - (own ? 0 : Math.min(9, 14 * Math.log10(Math.max(1, mixer.distance(x, y, z) / 2)))) : -8;
+      const low = guide || e.speaker === 'phone' || !this.scene.host.secret || urgent ? 0 : speaker ? -13 - (own ? 0 : Math.min(9, 14 * Math.log10(Math.max(1, mixer.distance(x, y, z) / 2)))) : -8;
       mixer.play(key, x, y, z, Math.min(low, at?.quiet ? QUIET : 0), own ? FLAT : theirs ? NOW | FAR : URGENT | NOW, 1, wait);
       this.busy = Math.max(this.busy, mixer.now + wait + length + 0.15);
       if (mixer.now > this.speakUntil) this.speakFrom = mixer.now + wait;

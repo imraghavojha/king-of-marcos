@@ -85,6 +85,7 @@ export interface FilmControl {
 }
 
 export interface ClientContext {
+  usingPad?: boolean;
   renderer: THREE.WebGPURenderer;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;

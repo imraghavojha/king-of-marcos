@@ -443,7 +443,10 @@ export class Army implements ClientModule {
       if (!m || m.seed !== seed || m.unit !== v.unit[i]) {
         if (m?.beast && m.beast.slot >= 0) c?.release(m.beast.slot);
         if (m && m.slot >= 0) c?.release(m.slot);
+        const previous = m;
         this.men[id] = m = new Man(data, dressUp(data, lookOf(v.unit[i], seed)), id, v.unit[i], seed);
+        if (stadium && previous?.drawn === this.frame - 1 && previous.outfit.look.mount &&
+            m.outfit.look.boss === 'champion' && !m.outfit.look.mount && v.anim[i] === 12) m.thrownFrom(previous);
       }
       const fresh = m.seen !== this.frame - 1;
       if (j >= 0 && j < prev.count && prev.id[j] === id) m.sample(v, i, prev, j, t, dt, fresh);

@@ -303,6 +303,7 @@ export class Land {
   private next:{x:number;z:number;wanted:Map<string,Wanted>;missing:Wanted[]}|null=null;
   /** Milliseconds a picture may spend on new ground. A tile takes about ten, so usually one is built and the rest wait. */
   private readonly budget=6;
+  private tileMs=1;
 
   update(ctx:ClientContext){
     const {x,z}=ctx.camera.position;
@@ -314,7 +315,14 @@ export class Land {
     if(jumped||(!this.next&&moved>=1.4)){this.lastX=x;this.lastZ=z;nearestLot(x,z);this.next=this.plan(x,z,ctx.camera.far);}
     const {next}=this;if(!next)return;
     const until=performance.now()+(jumped&&Number.isFinite(moved)?0:Number.isFinite(moved)?this.budget:Infinity);
-    while(next.missing.length&&(performance.now()<until||(jumped&&next.missing[0].d<this.tile*2)))this.make(next.missing.shift()!);
+    let made=false;
+    while(next.missing.length){
+      const start=performance.now();
+      if(start+(made?this.tileMs:0)>=until && !(jumped&&next.missing[0].d<this.tile*2))break;
+      this.make(next.missing.shift()!);
+      this.tileMs=Math.max(performance.now()-start,this.tileMs*.75);
+      made=true;
+    }
     if(next.missing.length&&!this.torn){if(jumped)this.torn=true;else return;}
     this.show(next);
     if(!next.missing.length){this.next=null;this.torn=false;}

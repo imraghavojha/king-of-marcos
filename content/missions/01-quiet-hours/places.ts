@@ -15,6 +15,10 @@ export const starts: Vec3[] = [
 /** On the wall of the flat, and the parcel box it opens, beside the north door two floors down. Both 0.9 m above the floor. */
 export const BUZZER: Vec3 = [3518.4, -24.46, -289.2],
   BOX: Vec3 = [3506, -30.96, -283];
+// Short trips off the errand. The door, cables and bend in the drive stay in view from these spots.
+export const flatPhone: Vec3 = [3579, -31.939, -379],
+  officeAmmo: Vec3 = [3512.4, -31.9, -369.88],
+  yardBrick: Vec3 = [3494, -32.07, -382];
 /** Front drive. Keep the truck, bonnet and supplies in the same frame as the road. */
 export const truckAt: Vec3 = [3494, -32.37, -397];
 export const truckYaw = Math.atan2(13, 17);
@@ -113,6 +117,9 @@ const miles = out.reduce<number[]>((m, p, i) => [...m, i ? m[i - 1] + Math.hypot
 const shift = 208 - miles[2];
 for (let i = 0; i < miles.length; i++) miles[i] += shift;
 export const START = miles[0];
+// He works at the driver's headlight. The other side of the bonnet belongs to
+// whoever holds the cables, even when the player stands right on their mark.
+export const MECHANIC = { ahead: 3.15, side: -0.7 };
 /** The same road for whoever rides on it, with round corners. */
 export const lane: Way = way(out.map((p) => [p[0], p[2]]), miles);
 /** A place on it: s metres from the lot, `side` metres right of the line, and the way one looks who drives there. */
@@ -169,6 +176,8 @@ export const areas: Record<string, Area> = {
     -27,
     12,
   ),
+  firstExit: { center: [3547, -31.86, -284.6], radius: 2.5, height: 2 },
+  litArch: { center: [3563.8, -31.3, -282.4], radius: 2.5, height: 2 },
   flat: { center: [3519, -25.36, -292], radius: 11, height: 1.5 },
   // In front of the closet of bedroom 4. The rifle case is at its left end, at the back.
   closet: { center: [3517.85, -25.36, -288.2], radius: 1.4, height: 1.2 },

@@ -5,6 +5,7 @@ import { addVehicle } from './vehicles.ts';
 import { dist } from './state.ts';
 import { away, chance, muster, populate, queuePopulation, regionOf, regroup, watch, within } from './population.ts';
 import { Land } from './land.ts';
+import { markShifted } from './heave.ts';
 import { arrived, feedTick, nearDoor } from './feed.ts';
 import { hunters, limitOf } from './director.ts';
 import { bigHolds, bigLeave, bigRaise, bigRetry, bigTick, checkBig } from './big.ts';
@@ -304,6 +305,11 @@ export function remap(g: Game) {
   const on = (p: PlayerState) => p.vehicle !== null || land.near(p.position, 1) >= 0 || !!(c && c.under(p.position, g.s.time) >= 0);
   land.reset();
   w.stale.length = 0;
+  // A moving piece can block a route without breaking a single wall. A queued start
+  // still lies ahead, so only rebuild footprints that have already changed.
+  if (c) c.state.starts.forEach((start, i) => {
+    if ((start && start < g.s.time) || c.state.gone.includes(i)) markShifted(g, i);
+  });
   for (let i = 0; i < w.hp.length; i++) if (!(w.hp[i] > 0) && w.boxes[i].panel.health > 0 && w.boxes[i].owner === i) w.markStale(i);
   for (const car of w.lot?.changed ?? []) for (const at of [car.home, car.state]) w.stale.push([at.x - 3, at.z - 3, at.x + 3, at.z + 3]);
   // What is gone is gone at once. The ways through what is broken follow in the next two seconds or so, while everybody still keeps
@@ -349,7 +355,17 @@ export function actTick(g: Game) {
       s.acts.progressAt = s.time;
     } else if (s.time - s.acts.progressAt >= 45 * 30) {
       s.acts.progressAt = s.time;
-      ctx.run(act.nudge?.(ctx));
+      // A player can stop at several forks. Keep the next direction, but
+      // don't repeat the same recording every time the idle timer fires.
+      // Signals, reinforcements and other consequences keep their cadence.
+      for (const action of act.nudge?.(ctx) ?? []) {
+        if ('line' in action) {
+          const key = 'nudge/' + action.line;
+          if (s.acts.beats[key]) continue;
+          s.acts.beats[key] = true;
+        }
+        ctx.act(action);
+      }
     }
   }
   // Nothing moves on while everybody lies on the ground. It would save them like that.

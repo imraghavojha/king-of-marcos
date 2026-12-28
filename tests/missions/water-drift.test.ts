@@ -272,3 +272,22 @@ test('the pontoon clears the trunks with both ropes and without them, with room 
     }
   }
 });
+
+test('the bus and the pontoon float past the submerged bridge and the shed without touching either', () => {
+  const w = start().world;
+  function clear(p: { x: number; z: number; yaw: number }, s: number, y: number, half: readonly [number, number]) {
+    const sn = Math.sin(p.yaw), cs = Math.cos(p.yaw);
+    for (const side of [-1, 0, 1]) for (let j = -10; j <= 10; j++) {
+      const u = side * half[0], v = j * half[1] / 10;
+      const x = p.x + cs * u + sn * v, z = p.z - sn * u + cs * v;
+      if (w.blocked(x, y, z, 0.16, 3.1, true)) assert.fail(`at ${s} m, ${x}, ${z} hits panel ${w.stopped} or post ${w.post}`);
+    }
+  }
+  // The bus rides 1.55 m deep. Check the body 45 cm up at the lowest
+  // point of its heave, including both ends of the 12.2 m drawn body.
+  for (let n = 525; n <= 1050; n++) {
+    const s = n / 5;
+    for (const swing of [-0.6, -0.35, 0.85, 2.05, 2.4]) clear(busWay(s, swing), s, -40.77, [1.29, 6.1]);
+    clear(pontoon(s, 40), s, -40.1, RAFT.half);
+  }
+});

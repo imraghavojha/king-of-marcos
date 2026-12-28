@@ -189,8 +189,9 @@ test('the director builds up, peaks, lets go and rests as long as it should', ()
   run(g, 30 * 420, () => {
     const p = g.s.players[0];
     for (const e of g.events) if (e.type === 'mission' && e.phase.startsWith('director/')) moods.push([e.phase.slice(9), g.s.time]);
-    // Somebody who defends himself: one man every two seconds, the closest first.
-    if (g.s.time % 45 === 0) {
+    // Somebody who defends himself: one man every two and a half seconds, the closest first. Only men who see him press him,
+    // so somebody who is much quicker than that keeps them all away and gets no rest.
+    if (g.s.time % 75 === 0) {
       const v = g.s.army.view;
       let best = -1,
         d = 20;

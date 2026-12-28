@@ -58,6 +58,13 @@ export function create(): VehiclesModule {
       if (car && car.kind !== state.kind) { drop(car); cars.delete(state.id); car = undefined; }
       if (!car) { const model = library!.models.get(state.kind); if (!model) continue; car = new Car(pool, model, state.kind, state.id, nth); if (car.row < 0) continue; cars.set(state.id, car); }
       const last: VehicleState = before.find((b) => b.id === state.id && b.kind === state.kind) ?? state;
+      // Every vehicle in a course has a clock, including the getaway truck on plain asphalt.
+      const course = ctx.level?.world.course;
+      const onPiece = state.clock !== undefined && !!course && course.under(state.position, state.clock) >= 0;
+      if (!demo && car.rest(dt, state, around.rain, onPiece)) {
+        if (car.health < 0.7) trail.update(car, dt, around, ctx.environment.wetness, ctx.camera.position);
+        continue;
+      }
       car.update(dt, last, state, alpha, around); hurt(car);
       if (demo && ctx.params.get('cars') === 'hurt' && car.kind === 'bus') { car.puncture(0); car.puncture(2); }
       if (car.kind === 'glassBoat') { well(car); const aboard = (ctx.local?.state.vehicle === state.id || ctx.local?.state.deck === state.id) && ctx.camera.position.y > car.position.y + 2.2; car.cutaway += ((aboard ? 1 : 0) - car.cutaway) * (1 - Math.exp(-dt * 7)); if (car.cutaway > 0.985 && aboard) car.cutaway = 1; }
@@ -118,7 +125,7 @@ export function create(): VehiclesModule {
       around.time += dt; around.cold = true; around.rain = environment.rain.value as number; around.night = sun < 0.07 || around.rain > 0.2 || weather === 'fog' ? 1 : 0;
       demo?.update(dt); follow(ctx, dt); train.update(dt, demo ? demo.machines : vehicles.machines, around.time, ground, puffs);
       parked.leave(vehicles.left, ctx); parked.follow(dt, ctx.snapshot.parked, ctx.previous?.parked, ctx.alpha, ctx.camera.position); impacts.update(dt, ground); puffs.update(dt, ctx.environment.wind); aside(ctx, dt);
-      pool.texture.needsUpdate = cars.size > 0 || parked.busy || train.busy;
+      pool.upload();
       cull(ctx.camera, true);
     },
     events(events: SimEvent[], ctx) { if (!library) return; for (const e of events) if (e.type === 'projectile' && (e.kind === 'boulder' || e.kind === 'bolt')) train.shot(e.origin, e.kind); else if (e.type === 'soldierHit') train.hit(e.soldier, 0.05); impacts.events(events, (origin, way) => ctx.world.raycast(origin, way, 120)?.distance ?? 120); },

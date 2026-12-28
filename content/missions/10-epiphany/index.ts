@@ -1,7 +1,7 @@
 import type { Act, Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { dazzled } from './dark.ts';
-import { areas, CLERK, DOCK, held, HERS, JUDGE, ladders, middle, READER, RETURN, SILL, start, starts, STAY, structures, VIEW } from './places.ts';
+import { areas, barAt, CLERK, DOCK, held, HERS, JUDGE, ladders, middle, READER, RETURN, SILL, start, starts, STAY, structures, VIEW } from './places.ts';
 import { comeBack, flood, gather, hush, south, thin } from './crowd.ts';
 import { AWNING, go, say, stop, stopped, trial } from './trial.ts';
 import { bulbs, down, fuse, hers, hooks, kitchen, KITCHEN, lawn, lit, opened as lookout, ram, remind, stray, toHers, withHer } from './houses.ts';
@@ -74,7 +74,7 @@ const three = (['Three from the list', 'Two more', 'One more']).map((goal, n): A
     alive('before', (c) => before(c, n)),
     alive('met', (c) => { if (!n) met(c); else south(c); }),
   ],
-  nudge: () => [lines.idleList],
+  nudge: (c) => c.players.some(p => p.health > 0 && barAt(p.position) >= 0) ? [] : [lines.idleList],
   done: (c) => list.listing(c) && list.count(c) > n,
 }));
 
@@ -227,9 +227,12 @@ export default {
         ...square,
         { id: 'her', when: (c) => c.elapsed > 1.5 && !!c.looks(DOCK, 120), actions: [lines.her] },
         { id: 'quiet', gap: 6, when: (c) => c.elapsed > 24 && !stopped(c), actions: [lines.quiet] },
-        { id: 'rope', gap: 6, when: (c) => c.elapsed > 30 && !stopped(c) && c.players.some((p) => p.position[1] > -20), actions: [lines.rope] },
+        { id: 'rope', gap: 6, when: (c) => c.elapsed > 30 && c.counters.chair === undefined && !stopped(c) && c.players.some(p => p.health > 0 && p.position[1] > -20) && !!c.sees(STAY, 45), actions: [lines.rope] },
       ],
-      nudge: () => [lines.idleTrial],
+      nudge: (c) => {
+        if (c.counters.chair !== undefined || stopped(c) || c.counters['hear/taken'] !== undefined) return [];
+        return c.players.some(p => p.health > 0 && p.position[1] > -20) ? [] : [lines.idleTrial];
+      },
       done: (c) => c.id === 'shot' && stopped(c),
     },
     {
@@ -271,6 +274,7 @@ export default {
         // It begins when somebody is with her.
         alive('wire', (c) => { if (c.counters.wire !== undefined || withHer(c, 5)) list.wire(c); }),
       ],
+      nudge: (c) => c.counters.wire === undefined && !withHer(c, 5) && list.count(c) >= list.NEEDED ? [lines.light] : [],
       done: (c) => c.id === 'wire' && list.wired(c) >= list.wires(c),
     },
     {

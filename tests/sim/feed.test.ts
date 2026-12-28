@@ -8,13 +8,18 @@ import type { Feed } from '../../src/sim/feed.ts';
 import { hidden, hunters, limitOf } from '../../src/sim/director.ts';
 import { wound } from '../../src/sim/combat.ts';
 import { polygon } from '../../src/sim/region.ts';
-import { arena, config } from './arenas.ts';
+import { arena, building, config, wall } from './arenas.ts';
 
 const areas: Mission['areas'] = { field: polygon([[-60, -60], [60, -60], [60, 60], [-60, 60]], 0, 3), end: { center: [0, 0, -58], radius: 1 } };
+// Houses all round them, 13 m wide. Since nobody may appear where he could have been seen (continuity.ts), nobody can come at all in an open field.
+const HOUSES = [building(...[-46, -26, 26, 46].flatMap((x) => [-46, -26, 0, 26, 46].flatMap((z) => house(x, z))), ...[-46, -26, 26, 46].flatMap((z) => house(0, z)))];
+function house(x: number, z: number) {
+  return [[0, -6.5, 6.5, 0.1], [0, 6.5, 6.5, 0.1], [-6.5, 0, 0.1, 6.5], [6.5, 0, 0.1, 6.5]].map(([dx, dz, hx, hz]) => wall([x + dx, 2, z + dz], [hx, 2, hz], { health: 1e9 }));
+}
 const START: Vec3[] = [[0, 0, 0], [3, 0, 0], [0, 0, 3], [3, 0, 3]];
 function field(players: number, { seed = 1, feed = { units: ['levy', 'spearman'] } as Feed | null, limit = 14 } = {}) {
   const act: Act = { id: 'field', region: ['field'], beacon: 'end', quiet: true, pressure: { limit, second: feed ? { feed } : undefined }, done: () => false, arrive: [{ spawn: { unit: 'levy', count: 4, at: [0, 0, -14], fixed: true } }] },
-    g = new Game(config(seed, players), { mission: arena({ areas, acts: [act] }), capacity: 256 });
+    g = new Game(config(seed, players), { mission: arena({ areas, acts: [act] }), capacity: 256, buildings: HOUSES });
   g.s.players.forEach((p, k) => { p.position = [...START[k]]; p.yaw = 0; });
   return g;
 }
@@ -42,10 +47,12 @@ test('a fight goes on: they come unseen, 11 m off or more, never more than the a
       assert.ok(g.s.players.every((p) => Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) > 10.5), 'too close');
       assert.ok(hidden(g, v.x[i], v.y[i], v.z[i]) || g.s.players.every((p) => Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) > 10.5));
     }
+    // Asked when they come: ease.ts moves the limit up and down all the time.
+    if (fresh.length) assert.ok(hunters(g) <= limitOf(g), `${hunters(g)} of ${limitOf(g)}`);
     most = Math.max(most, hunters(g));
   } });
   assert.ok(came.length >= 4, `${came.length} groups in two minutes`);
-  assert.ok(most <= limitOf(g), `${most} of ${limitOf(g)}`);
+  assert.ok(most > 8, `${most}`);
   const gaps = came.slice(1).map((x, k) => (x.t - came[k].t) / 30);
   assert.ok(Math.max(...gaps) >= 23, `no rest: ${gaps.map(Math.round)}`);
   const v = g.s.army.view, special = came.map(({ men }) => men.filter((i) => ['hookman', 'crossbowman'].includes(UNITS[v.unit[i]])).length);

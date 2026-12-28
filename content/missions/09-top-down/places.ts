@@ -202,7 +202,8 @@ const furniture: CompiledBuilding[] = FURNITURE.map(({ id, level, surface, list 
 export const HOARDING = 90031;
 const boards = (y: number, Y: number) => Array.from({ length: 5 }, (_, i): Panel => {
   const long = (Y - y) / 5;
-  return wood(8, -1.72 + 0.09 * (i % 2), y + long * (i + 0.5), 1.66, [long / 2 + 0.04, 1.62, 0.09], HOLDS, Math.PI / 2 + 0.02 * ((i % 3) - 1));
+  // Leave a shoulder's width on the tipping side of the crack for the three at the boards.
+  return wood(8, (y > 0 ? -2.06 : -1.72) + 0.09 * (i % 2), y + long * (i + 0.5), 1.66, [long / 2 + 0.04, 1.62, 0.09], HOLDS, Math.PI / 2 + 0.02 * ((i % 3) - 1));
 });
 const hoarding: CompiledBuilding = { id: HOARDING, name: 'Hoarding on floor 8', hero: false, enterable: false, min: [112, levels[7] - 1, 30], max: [170, levels[7] + 4, 90], panels: [...boards(0.1, 11.6), ...boards(-15.3, -8.1)] };
 /** The guard's door on nine. The house stands askew, and the frame has closed on it. It takes a bar, or a hole in the wall beside it. */
@@ -406,8 +407,10 @@ export const course: CourseDef = {
       signs: sifts,
       swings: LAMPS.map(([x, y]) => ({ model: 'lamp' as const, at: [x - HALF.x, levels[8] - levels[6] - 0.3, HALF.y - y] as Vec3, yaw: x * 0.7 })),
       loose: [
-        desk(-12.4, 3.4, 0.2), chair(-12.6, 4.6, 1), desk(-10.4, 2.6, -0.1), chair(-10.2, 3.8, 2.2), desk(-6.2, 3.1, 0.3), chair(-6.6, 4.3, 0.6), desk(-3.6, 2.2, 1.5), chair(-3.5, 3.6, 2),
-        desk(-11.4, 7.4, 1.4), chair(-10.2, 7.6, 3), desk(-6.2, 7.1), chair(-7.3, 8.2, 0.3), desk(-2.3, 9.7, 1.57), chair(-6.6, 10.4, 1.6), copier(-3.7, 6.8, 0.2), cabinet(-4.4, 1.2), cabinet(-3.9, 1.2), sofa(-8.4, 4.5, 0.1),
+        // Keep the aisle from the stairs to the breach clear. When the floor
+        // tips, the chairs slide across the aisle sooner than the heavy desks.
+        desk(-12.4, 3.4, 0.2), chair(-12.6, 4.6, 1), desk(-10.4, 2.6, -0.1), chair(-10.2, 3.8, 2.2), desk(-6.1, 1.64, 0.16), chair(-6.65, 2.48, 0.45), desk(-3.6, 1.94, 1.5), chair(-4.6, 2.23, -1.45),
+        desk(-11.4, 7.4, 1.4), chair(-10.2, 7.6, 3), desk(-6.2, 7.1), chair(-7.3, 8.2, 0.3), desk(-2.3, 9.7, 1.57), chair(-6.6, 10.4, 1.6), copier(-3.7, 6.8, 0.2), cabinet(-4.4, 1.2), cabinet(-3.9, 1.2), sofa(-8.55, 2.62, 0.1),
         desk(-12, -10.2, 0.1), desk(-6, -10.4, 1.3), chair(-7.4, -10.2, 2), cabinet(-4, -9.2), copier(-9.6, -10.8, 1),
       ],
       cues: [{ t: HANGS + 3.6, what: 'break', at: [0, 4, 0], energy: 0.2 }],

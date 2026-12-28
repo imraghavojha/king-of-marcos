@@ -89,7 +89,10 @@ export function walk(c: C, i: number, to: Vec3, pace: number, look: Vec3, does: 
   a.stun[i] = a.vx[i] = a.vz[i] = 0;
   const move = far > 0.4 ? (pace > 3 ? anim.run : anim.walk) : does;
   if (v.anim[i] !== move) { v.anim[i] = move; v.phase[i] = 0; }
-  if (far > 0.4) { stepTo(g, i, to, pace / 30, i); v.phase[i] = (v.phase[i] + (0.6 + pace * 0.2) / 30) % 1; } else turnTo(g, i, Math.atan2(v.x[i] - look[0], v.z[i] - look[2]), 0.12);
+  // A horse comes round before it goes there: it used to spin a quarter of a circle in five steps.
+  const off = Math.atan2(v.x[i] - to[0], v.z[i] - to[2]) - v.yaw[i], astern = v.flags[i] & 8 && far > 1.5 && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > 0.6;
+  if (far > 0.4 && astern) { turnTo(g, i, v.yaw[i] + off, 0.1); v.phase[i] = (v.phase[i] + 0.03) % 1; }
+  else if (far > 0.4) { stepTo(g, i, to, pace / 30, i); v.phase[i] = (v.phase[i] + (0.6 + pace * 0.2) / 30) % 1; } else turnTo(g, i, Math.atan2(v.x[i] - look[0], v.z[i] - look[2]), 0.12);
   return far;
 }
 /** Two outposts, one on either side of the road, a good way ahead of the light: beyond the interstate's near side, and by the last shops. */
@@ -106,10 +109,16 @@ function pursuit(c: C, leg: number) {
   // Under the interstate they have closed one half of the road. The other one is wet.
   on(2, 'pikes', { spawn: { unit: 'spearman', at: [2536, -31.4, -426], count: 4, group: 'gate', pose: 'guard', fixed: true, yaw: -Math.PI / 2, contingent: 'redBoar' } }, cue('ride/gate'));
 }
-/** They stand there before anybody can see that far: the first when the car is still parked, the others while it is dark. */
+// By the time the delivery car starts, a friend beside it already sees the
+// first bend. Put the riders there when the lane opens. Direct starts in
+// the car use the same post once, further down the street if it is watched.
+export const firstPost = (c: C) => posts(c, 0);
 function posts(c: C, k: number) {
   if (!mark(c, 'posts/' + k)) return;
-  for (const at of POSTS[k].slice(0, c.players.length > 2 ? 3 : 2)) c.act({ spawn: { unit: 'cavalry', at, group: 'hounds', contingent: 'orsola', pose: 'guard', fixed: true, yaw: Math.PI / 2 } });
+  for (const post of POSTS[k].slice(0, c.players.length > 2 ? 3 : 2)) {
+    const at = fromAfar(host(c), post, [post[0] + 10, post[1], post[2]]);
+    c.act({ spawn: { unit: 'cavalry', at, group: 'hounds', contingent: 'orsola', pose: 'guard', fixed: true, yaw: Math.PI / 2 } });
+  }
 }
 /**
  * They ride beside the light, not after it: they set off ahead of it, let it come up, and have it between them. From there it is
@@ -424,18 +433,47 @@ export function heading(c: C): Vec3 {
  * after is the light, and they take it with them, and the whole camp follows that. So it gets quiet. */
 // ---- The one who gets down
 /** Where he leaves his horse, and his way on foot: along one side of the place where the car stood, round the end, and back along the other. */
-const HORSE = bay(9.4, -0.6), AISLE = 2.3, ENDS = 6.6, AFOOT: readonly Vec3[] = [bay(7.6, -AISLE), bay(-ENDS, -AISLE), bay(-ENDS, AISLE), bay(ENDS, AISLE), bay(8.2, 0.9)];
+const HITCH = 9.4, HORSE = bay(HITCH, -0.6), PASS = bay(HITCH, 3.8), AISLE = 2.3, ENDS = 6.6, AFOOT: readonly Vec3[] = [bay(7.6, -AISLE), bay(-ENDS, -AISLE), bay(-ENDS, AISLE), bay(ENDS, AISLE)];
 /** Metres round his lantern, metres from which he hears a step, how long the horse blows, and how long it is quiet in between. */
 const LAMP = 3.3, HEARS = 7, BLOWS = 3.2, QUIET = 5.4;
 /** The horse has smelt somebody and makes so much noise that nobody hears a step. */
 export const blowing = (c: C) => { const t = since(c, 'horse/blows'); return t >= 0 && t < BLOWS; };
 /** Out of his way: the other side from the one he walks along. */
 const aside = (c: C) => bay(1, (c.counters['hide/leg'] ?? 0) >= 2 ? -2.4 : 2.4);
+/** Seconds out of the saddle and into it again, metres the seat is up, and metres beside her that he stands. */
+const SWINGS = 1, SEAT = 0.68, FLANK = 0.78;
+/** His place beside her, on the side of the aisle (-1) or the other one. */
+const flank = (horse: { position: Vec3 }, side: number): Vec3 => [horse.position[0] + 0.956 * side * FLANK, horse.position[1], horse.position[2] + 0.293 * side * FLANK];
+/** A leg over her back and down along her flank, with his face to the saddle. `k`: 0 in the saddle, 1 on the ground. Backwards he gets up. */
+function swing(c: C, i: number, horse: { position: Vec3 }, side: number, k: number) {
+  const g = host(c), a = g.s.army, v = a.view, soft = (n: number) => { const x = Math.max(0, Math.min(1, n)); return x * x * (3 - 2 * x); };
+  const to = flank(horse, side), out = soft(k / 0.55), [x, , z] = horse.position;
+  a.passive[i] = a.calm[i] = 1;
+  a.stun[i] = a.vx[i] = a.vz[i] = 0;
+  v.x[i] = x + (to[0] - x) * out;
+  v.z[i] = z + (to[2] - z) * out;
+  v.y[i] = g.world.groundHeight(v.x[i], v.z[i], horse.position[1] + 0.5) + SEAT * (1 - soft((k - 0.3) / 0.7)) + 0.1 * Math.sin(Math.PI * Math.min(1, k / 0.6));
+  if (v.anim[i] !== anim.climb) { v.anim[i] = anim.climb; v.phase[i] = 0; }
+  v.phase[i] = (v.phase[i] + 0.02) % 1;
+  turnTo(g, i, Math.atan2(to[0] - x, to[2] - z), 0.14);
+}
 /** True as soon as he has found somebody. */
 function afoot(c: C, i: number): boolean {
   const g = host(c), a = g.s.army, v = a.view, { counters: n } = c, t = since(c, 'hide/down'), at: Vec3 = [v.x[i], v.y[i], v.z[i]], leg = n['hide/leg'] ?? 0, horse = c.vehicle('mare');
+  if (horse && t < SWINGS) { swing(c, i, horse, -1, t / SWINGS); return false; }
+  const up = since(c, 'hide/mounts');
   // She smells who is under there. At first as soon as he has let go of the reins, then again and again, and always when he turns round.
   if (t > 1.4 && !blowing(c) && (since(c, 'horse/blows') < 0 || since(c, 'horse/blows') > BLOWS + QUIET)) { n['horse/blows'] = c.tick; c.act(cue('horse/blows')); }
+  if (up >= 0) {
+    // To her side, up into the saddle, and she is his horse again where she stands.
+    if (horse && up < 4 && n['hide/foot'] === undefined) { if (walk(c, i, flank(horse, 1), 2.2, horse.position, anim.brace) < 0.42) n['hide/foot'] = c.tick; return false; }
+    const k = horse ? since(c, 'hide/foot') / (SWINGS * 0.85) : 1;
+    if (horse && k >= 0 && k < 1) { swing(c, i, horse, 1, 1 - k); return false; }
+    if (horse) { [v.x[i], v.y[i], v.z[i]] = horse.position; v.yaw[i] = horse.yaw; horse.held = -1; horse.position = [HORSE[0], -900, HORSE[2]]; }
+    v.flags[i] |= 8;
+    mark(c, 'hide/up'); mark(c, 'hide/back');
+    return false;
+  }
   const hears = since(c, 'hide/hears'), spared = since(c, 'hide/spared');
   if (spared >= 0 && spared < 3.6) { walk(c, i, at, 1, HORSE, anim.brace); return false; }
   // Then he goes on from where he was, and only looks properly again once he has left them behind him, also if he turns round right beside them.
@@ -447,7 +485,7 @@ function afoot(c: C, i: number): boolean {
   else if (t > 1 && walk(c, i, AFOOT[leg], 1.75, AFOOT[Math.min(leg + 1, AFOOT.length - 1)], anim.brace) < 0.7) {
     if (leg < AFOOT.length - 1) { n['hide/leg'] = leg + 1; if (leg === 1) { n['horse/blows'] = c.tick; c.act(cue('horse/blows')); c.act(cue('hide/round')); } }
     // Up again, and to the lamp.
-    else { v.flags[i] |= 8; [v.x[i], v.y[i], v.z[i]] = HORSE; if (horse) { horse.held = -1; horse.position = [HORSE[0], -900, HORSE[2]]; } mark(c, 'hide/up'); mark(c, 'hide/back'); return false; }
+    else mark(c, 'hide/mounts');
   }
   let found = false;
   if (!goesOn) for (const p of alive(c)) {
@@ -497,9 +535,12 @@ export function hide(c: C) {
     // Under the roof somebody has said something. He gets down and has a look who the lads are.
     else if (!first && n['hide/back'] === undefined) {
       if (n['hide/down'] === undefined) {
-        const far = walk(c, i, HORSE, 5.6 + canter(u), bay(0), anim.idle);
-        if (far < 1.2) mark(c, 'hide/turns');
-        if (since(c, 'hide/turns') > 1.8 && (far < 1.2 || since(c, 'hide/turns') > 9)) { mark(c, 'hide/down'); v.flags[i] &= ~8; const g0 = bay(8.4, -1.9); c.act({ vehicle: 'horse', at: HORSE, yaw: washYaw, tag: 'mare' }); [v.x[i], v.y[i], v.z[i]] = [g0[0], v.y[i], g0[2]]; c.act(cue('hide/down')); }
+        // The empty car is still rolling out of the wash. Pass it on the right before
+        // crossing its lane to dismount, or its bonnet carries the horse back up the street.
+        const passing = cu < Math.max(u, HITCH) + 5;
+        const far = walk(c, i, passing ? PASS : HORSE, 5.6 + canter(u), bay(0), anim.idle);
+        if (!passing && far < 1.2) mark(c, 'hide/turns');
+        if (since(c, 'hide/turns') > 1.8 && (far < 1.2 || since(c, 'hide/turns') > 9)) { mark(c, 'hide/down'); v.flags[i] &= ~8; c.act({ vehicle: 'horse', at, yaw: v.yaw[i], tag: 'mare' }); swing(c, i, { position: at }, -1, 0); c.act(cue('hide/down')); }
       } else if (afoot(c, i)) {
         // The first time she shies at the very same moment, and he looks round at her instead.
         if (mark(c, 'hide/spared')) { n['horse/blows'] = c.tick; c.act(cue('horse/blows')); c.act(cue('hide/spared')); } else seen = true;

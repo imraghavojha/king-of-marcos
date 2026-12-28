@@ -43,7 +43,7 @@ export class Aftermath {
     if (hard <= 0.15) { this.from = this.until = now + ROAR; if (!again) this.plan(now + ROAR); return; }
     const fight = !over || host.peace < 4;
     this.from = now + ROAR * (0.7 + 0.3 * size); this.until = this.from + (fight ? BREATH : NOTHING[0] + r() * (NOTHING[1] - NOTHING[0])); this.deep = fight ? 0.2 : 0.035;
-    if (over) music.hush(this.until - now + (fight ? 0.3 : 3), 0.3);
+    if (over) music.hush(this.until - now + (fight ? 0.3 : 3), 0.3, 'impact');
     this.plan(this.until);
   }
   private plan(end: number) { const r = Math.random; this.first = this.dust = this.trickled = false; this.dies = 0; this.piece = end + 2.5 + r() * 2; this.next = end; this.turn = Math.floor(r() * 3); this.alarm = this.at + ALARM + r() * 6; this.rings = 2 + Math.floor(r() * 2); this.side = r() < 0.5 ? -1 : 1; }

@@ -135,7 +135,7 @@ export type Action =
   /** `alone`: what leans on them stands on by itself, like the next piece of a parapet. */
   | { collapse: number; panels?: number[]; alone?: true }
   | { blast: Vec3 | string; radius: number; kind?: import('./state.ts').Blast; damage?: number }
-  | { reward: WeaponId | 'heal' | 'repair' | 'ammo' | import('../shared/toss.ts').Junk; at: Vec3 | string }
+  | { reward: WeaponId | 'heal' | 'repair' | 'ammo' | import('../shared/toss.ts').Junk; at: Vec3 | string; hint?: string }
   | { alert: boolean }
   | { signal: string }
   /** Acts: a group that arrives out of sight, from the direction of a place. The horn sounds first. */
@@ -351,6 +351,8 @@ export interface BigStep {
 export interface Big {
   /** Seconds the crew gets to come together, instead of seven. Whoever is not there after that is not put there: he sees it from where he is. */
   waits?: number;
+  /** Optional upper limit in seconds for a friend still on the way. A stationary friend gets the usual seven. */
+  catchUp?: number;
   /** It waits until somebody stands here and looks at what matters in the first step, and up to 7 s for the rest of the crew. On a piece that moves: within 3 m of the point, and up there with it. */
   place: Spot;
   steps: BigStep[];
@@ -461,5 +463,9 @@ export interface Mission {
   armedLooters?: boolean;
   /** Horses squeeze through nothing, no wall and no car (horse.ts). */
   firmHorses?: boolean;
+  /** Every ridden horse, a commander's as well, goes only where its head points, pulls up before it wheels, and wheels as tightly as its speed allows. */
+  heavyHorses?: boolean;
   ladders?: { id?: string; foot: Vec3; height: number }[];
+  /** Where a tower docks and how far its ramp drops below horizontal, radians. */
+  siegeRamps?: { dock: Vec3; pitch: number }[];
 }

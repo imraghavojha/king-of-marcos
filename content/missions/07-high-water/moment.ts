@@ -1,3 +1,4 @@
+import { lines } from './lines.ts';
 import type { Action, Big, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
@@ -86,7 +87,7 @@ export const big: Big = {
     },
     {
       id: 'bridge', after: 2, atMost: 26, when: landed, matters: { at: across(BANK - 3, DECK + 0.2), half: [4.5, 1.3, 2], pull: 0.7, wider: 8, back: 0.6, low: -0.45 }, stand: PLANKS, late: PLANKS, lost: 34, men: 'flee',
-      actions: [cue('bridge/breaks'), ...(['landing', 'middle', 'adrift', 'ramp'].map((piece) => ({ piece, do: 'start' as const })))],
+      actions: [cue('bridge/breaks'), lines.floatingBridge, ...(['landing', 'middle', 'adrift', 'ramp'].map((piece) => ({ piece, do: 'start' as const })))],
     },
     {
       id: 'lookback', after: 5, atMost: 17, when: (c) => host(c).s.players.filter(alive).every(onBank), matters: { at: FIELD, half: [18, 2.9, 28], pull: 0.95, wider: 8, back: 0, stands: CRANE }, stand: ASHORE, lost: 9, lasts: 8,

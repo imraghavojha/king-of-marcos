@@ -4,13 +4,13 @@ const say = (speaker: string, line: string) => ({ speaker, line });
 // What somebody would really say, and mostly in half a voice. Nobody describes the lake.
 export const lines = {
   // The shore
-  bell: say('dhruv', 'Who rings a bell at seven in the morning?'),
+  bell: say('dhruv', 'You hear that? Out on the lake.'),
   steps: say('aadin', 'Mohit, stop walking when I stop.'),
   mine: say('mohit', 'I did stop.'),
-  boat: say('raghav', 'It’s got no key in it. My cousin did summers here, they hang it in the ballroom.'),
+  boat: say('raghav', 'My cousin worked here. Key’s in the ballroom.'),
   shot: say('dhruv', 'Great. Now everybody’s up.'),
   back: say('raghav', 'That’s the same ticket booth.'),
-  idleShore: say('mohit', 'Can we please not stand around in this.'),
+  idleShore: say('mohit', 'Try the boat by the dock.'),
   /** From behind the shutter of the ticket booth. */
   ticket: say('neighbour', 'We open at ten.'),
   // The hall
@@ -18,13 +18,13 @@ export const lines = {
   upstairs: say('raghav', 'Ballroom’s upstairs. You get in from the hill.'),
   idleHall: say('raghav', 'No key, no boat. It’s up there with the band.'),
   /** At the desk, in front of a sign of the hall. */
-  sign: say('mohit', '“Wet coats at the desk.” So where’s your coat, man.'),
+  sign: say('mohit', 'Wet coats at the desk. Let’s borrow one.'),
   kneel: say('aadin', 'Down. Get down. He’s looking.'),
   // The room
   listen: say('mohit', 'Is there water under us?'),
   gives: say('dhruv', 'Get off the wall. Get off the wall!'),
   up: say('raghav', 'The glass! Up on the bandstand, go!'),
-  key: say('aadin', 'I’ve still got the key. I’ve still got the stupid key.'),
+  key: say('aadin', 'Still got the key. Where’s the boat?'),
   // The lake
   bells: say('raghav', 'They steer by those bells. No bells, no boats.'),
   slow: say('raghav', 'Slower. They can hear the motor.'),
@@ -42,15 +42,15 @@ export const lines = {
   liar: say('mohit', 'It went for the bell. It doesn’t care who rings it.'),
   idleSky: say('raghav', 'It’s right under us. Under the light.'),
   /** Under the light. */
-  knock: say('dhruv', 'That’s not him. That’s somebody knocking.'),
+  knock: say('dhruv', 'Knocking. Under the light.'),
   breath: say('mohit', 'Big breath. Head down, and kick.'),
   hook: say('aadin', 'Hook! Get your head under!'),
   box: say('raghav', 'My mom was a mermaid here. That’s a whole theater down there.'),
   prods: say('dhruv', 'He got me with a pole. A pole!'),
   real: say('student', 'Are you real? Say something real.'),
-  shoes: say('aadin', 'Your shoes are still on the bank.'),
+  shoes: say('aadin', 'I’m freezing. Give me your hand.'),
   foot: say('student', 'My foot’s in the grate. He brings me air. He just won’t let me go.'),
-  iron: say('student', 'It won’t bend. There’s a trident on the stage.'),
+  iron: say('student', 'Trident, far end of the stage. Pry the grate up.'),
   rope: say('student', 'Ring the bell up there. They always run to it.'),
   ours: say('raghav', 'That was our boat.'),
   turns: say('student', 'Hold on to each other.'),
@@ -59,13 +59,13 @@ export const lines = {
   ram: say('mohit', 'Okay. Nobody touches a string again. Nobody.'),
   all: say('student', 'Wait. I didn’t touch it. Did you touch it?'),
   run: say('dhruv', 'Run. Run, run, run!'),
-  idleHouse: say('mohit', 'She’s still knocking. Or he is. Somebody.'),
-  idleWalk: say('raghav', 'There’s ground on the other side. Come on.'),
+  idleHouse: say('mohit', 'Dive under the light. Follow the knocking.'),
+  idleWalk: say('raghav', 'Across the walkway. Step over the strings.'),
   // The far bank
   home: say('aadin', 'He’s not guarding it. It’s so they can see where home is.'),
   cable: say('student', 'Three of them took the sky ride up. It won’t move till somebody gets in on this side.'),
   room: say('dhruv', 'Wait, wait. There’s room for everybody.'),
-  goes: say('dhruv', 'I want it on record that I hate this.'),
+  goes: say('dhruv', 'Don’t look down.'),
   meets: say('mohit', 'Don’t wave at them. Okay. He waved.'),
   whole: say('raghav', 'It’s still going. It’s still… how long is it?'),
   leaves: say('aadin', 'He’s got his guys back. What if he just leaves us out here?'),
@@ -79,8 +79,8 @@ export const lines = {
   hears: say('student', 'He quit knocking. He hears it too.'),
   lands: say('raghav', 'They saw it. They’re coming in.'),
   nine: say('neighbour', 'That’s the last one. Now you can turn that damn thing off.'),
-  idleCall: say('mohit', 'He knocks, it’s on. They ring, it’s off. That’s the whole job.'),
-  idleRide: say('student', 'Up the back of the tower. The stairs fell off in like, June.'),
+  idleCall: say('mohit', 'Knock, uncover it. Bell, cover it.'),
+  idleRide: say('student', 'Climb the back of the tower.'),
   idleFar: say('dhruv', 'One lamp left. It’s that one.'),
 };
 

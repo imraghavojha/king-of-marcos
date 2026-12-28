@@ -25,8 +25,12 @@ export const closed: Action[] = props.map(({ id }) => ({ setProp: id, active: fa
 export const ready = (c: C) => c.counters.ready !== undefined;
 export const there = (c: C) => c.counters['cart/there'] !== undefined;
 export const fitted = (c: C, id: Hood) => c.counters['fitted/' + id] !== undefined;
-/** It is on its way, whoever's hand is on it at the moment. Once it has stood still for five seconds it is the cart again that wants somebody. */
-export const cartRolls = (c: C) => c.counters['cart/moves'] !== undefined && since(c, 'cart/last') < 5;
+/** Show the cars as soon as somebody takes the shafts. A short release to change hands
+ * should not swing the marker back. Actual progress still governs Walt and the thieves. */
+export const cartRolls = (c: C) =>
+  c.players.some((p) => p.dragging === 'cart/pull') ||
+  (c.counters['cart/grip'] !== undefined && since(c, 'cart/grip') < 1) ||
+  (c.counters['cart/moves'] !== undefined && since(c, 'cart/last') < 5);
 /** Seconds Walt leaves it to them. He says something about it meanwhile. */
 const LEAVES = 40, AGAIN = 7;
 const EMPTY = 91;
@@ -52,6 +56,7 @@ function walt(c: C, to: Vec3, pace: number) {
 function pulls(c: C) {
   const g = host(c), n = c.counters, cart = c.prop('cart/pull')!;
   if (!c.used('cart/pull') && !cart.active) c.act({ setProp: 'cart/pull', active: true });
+  if (c.players.some((p) => p.dragging === 'cart/pull')) n['cart/grip'] = c.tick;
   // What counts is whether it gets anywhere, and not whether somebody has touched it: people let go again, or hold it and stand there.
   const left = flat(cart.position, CARS_AT),
     // Once he has it he goes on pulling, unless they bring it nearer by half a metre in every two seconds. Whoever holds it and stands there makes it twitch, and he ran after that for ever.

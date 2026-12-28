@@ -44,6 +44,8 @@ export interface StagedHorse {
   /** 0 head up, 1 pulling at something about 80 cm off the ground. */
   graze: number;
   barding?: Barding;
+  /** Its colour, if it is one that everybody knows. */
+  coat?: number;
 }
 const staged = new WeakMap<object, Map<number, VehicleState & { staged: StagedHorse }>>();
 /** Call it every frame, or with null to take the horse away. Ids are the caller's own. */
@@ -70,9 +72,10 @@ export function stageHorse(ctx: ClientContext, id: number, horse: StagedHorse | 
 }
 export const stagedHorses = (ctx: ClientContext) => staged.get(ctx.scene)?.size ?? 0;
 
-function tack(data: MotionData, seed: number, barding: Barding = 'none') {
+function tack(data: MotionData, seed: number, barding: Barding = 'none', coat?: number) {
   const look = lookOf('cavalry', seed);
   look.mount!.barding = barding;
+  if (coat !== undefined) look.mount!.coat = coat;
   return beastKit(dressUp(data, look), data, false);
 }
 
@@ -120,10 +123,10 @@ export class MountHorse {
   readonly id: number;
   /** 0 to 1, only for staged horses. */
   graze = 0;
-  constructor(data: MotionData, seed: number, id = -1, barding: Barding = 'none') {
+  constructor(data: MotionData, seed: number, id = -1, barding: Barding = 'none', coat?: number) {
     this.id = id;
     this.data = data;
-    this.outfit = tack(data, seed, barding);
+    this.outfit = tack(data, seed, barding, coat);
     this.offset = (Math.imul(seed, 0x9e3779b1) >>> 0) / 4294967296;
     this.phase = this.offset;
     for (let b = 0; b < BONES; b++) this.rest[b].fromArray(data.skeletons[1].rest, 3 * b);
@@ -433,7 +436,7 @@ export class Mounts {
     }
     for (const v of staged.get(ctx.scene)?.values() ?? []) {
       let horse = this.byId.get(v.id);
-      if (!horse) this.byId.set(v.id, (horse = new MountHorse(this.data, 0x51c3 ^ (v.id & 255), v.id, v.staged.barding ?? 'cloth')));
+      if (!horse) this.byId.set(v.id, (horse = new MountHorse(this.data, 0x51c3 ^ (v.id & 255), v.id, v.staged.barding ?? 'cloth', v.staged.coat)));
       horse.graze = v.staged.graze;
       horse.vehicle(v, v, 1, dt, frame, ctx);
       horse.draw(this.gpu, this.gl, ctx, this.support);

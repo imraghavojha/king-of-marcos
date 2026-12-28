@@ -5,7 +5,7 @@ import { HANDS, TABLE, scenes } from '../../../../content/missions/08-command-pe
 import { RACKS } from '../../../../content/missions/08-command-performance/wardrobe.ts';
 import { painted } from './08-boards.ts';
 import { curtains, stirred } from './08-velvet.ts';
-import { GATE } from '../../../../content/missions/08-command-performance/sets.ts';
+import { GATE, overTrap } from '../../../../content/missions/08-command-performance/sets.ts';
 import { boss } from '../lines.ts';
 import { kingHangs, MOUTH } from '../things/index.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
@@ -31,7 +31,10 @@ function theFour(f: Frame) {
     const note = f.notes.find((n) => n.key === 'person:cast' + i), person = f.s.people?.find((p) => p.id === 'cast' + i);
     if (!note || !person) continue;
     note.role = CAST[i];
-    if (playing && person.mode === 'wait') {
+    const [x, y, z] = person.position;
+    if (person.mode === 'wait' && y < STAGE && overTrap(x, z)) {
+      note.pose = 'startle';
+    } else if (playing && person.mode === 'wait') {
       const [u, v] = across(person.position[0], person.position[2]), front = v > 2.4 && Math.abs(u) < 2.6, moving = note.pose === 'run';
       // They kneel where the line says so, and fall one after the other, the last a little too early.
       const drop = fell >= 0 && fell < 17 ? clamp((fell - [0.2, 1.1, 1.9, 0.9][i]) / 0.8) : 0;
@@ -202,7 +205,13 @@ function thePrompter(f: Frame, yaw: number) {
   const lamp = stagePoint(0.36, 4.06, 0.112);
   f.put('promptLamp', 'prompterLamp', lamp, { yaw: 0.145 });
   if (!f.s.lightsOut) { f.put('promptLampwick', 'flame', f.at(lamp, 0, 0.2), { size: 0.7 }); f.light('promptLampfire', f.at(lamp, 0, 0.24), speaks ? 420 : 170, 5); }
-  if (f.is('wardrobe', 'call', 'play')) f.actor('stagehand', 'janitor', f.at('dockWest', 1.4, 0, 0.6), f.recent('stage/calls', 6) ? 'wave' : 'wait', 2.4, { ground: true });
+  if (f.is('wardrobe', 'call', 'play')) {
+    // On the flat beside the ramp, clear of the sergeant coming from the workshop.
+    const at = f.at('dockWest', 3.1, 0, 1.6);
+    const waiting = calledToWings(f) && f.is('wardrobe');
+    const wave = f.recent('stage/calls', 6) || (waiting && f.t % 5 < 1.6);
+    f.actor('stagehand', 'janitor', at, wave ? 'wave' : 'wait', face(at, f.at('dockWest')), { ground: true });
+  }
 }
 
 /** Three sets, three colours, and what goes over the boards in each. The ropes and the carpentry are the simulation's: sets.ts. */
@@ -331,6 +340,12 @@ function theLife(f: Frame) {
   if (much) f.light('snowLight', stagePoint(0, 0.5, 5.2), 900 * clamp((26 - all) / 6), 9, 0xdce8ff);
 }
 
+// Putting on one costume casts the whole crew. The stagehand is
+// hidden behind the west ramp until the last bend from the rail.
+function calledToWings(f: Frame) {
+  return (f.is('call') || (f.is('wardrobe') && f.has('part/coats'))) && !f.has('play/stops');
+}
+
 /** Everything that says where to go before anybody has said a word. */
 function theIsland(f: Frame) {
   const flicker = (n: number) => 1 + 0.13 * Math.sin(f.t * 9 + n * 2.3) + 0.08 * Math.sin(f.t * 23 + n);
@@ -348,19 +363,37 @@ function theIsland(f: Frame) {
   for (const [n, door] of (['westDoor', 'northDoor', 'eastDoor', 'southDoor'] as const).entries()) f.light(door + 'Lamp', f.at(door, 0, 2.5), (home ? (door === 'southDoor' ? 3200 : 260) : 1300) * flicker(n + 7), 7.5, FOOT);
   // On the way home there are lanterns on the causeway, one after the other, all the way to the bus.
   if (home) for (const [n, [x, y, z]] of ([[153.4, -35.3, 293], [154.3, -35.4, 299.5], [155.5, -35.5, 306], [156.3, -35.6, 312.5], [156.6, -35.8, 319]] as Vec3[]).entries()) f.lamp('homeward' + n, [x, y, z], true, 420 * flicker(n + 31));
+  // Carry the warm light through the west door into the aisle. On the
+  // bridge the rescue lamps at the broken rail used to lead down to the pond.
+  if (f.is('queue', 'wardrobe')) f.light('westAisle', [129, -33.65, 262.8], 1550, 8, FOOT);
+  const landing = f.is('queue') && !f.s.players.some(p => p.swimming) ? 125 : 300;
   // A lantern on the edge wherever the rail is broken out, for whoever is in the water.
-  for (const [n, [x, z]] of [[136.1, 233.2], [126.3, 242.1], [122.9, 270.6], [127.2, 279.3], [132.4, 284.6], [138, 287.4], [146.5, 289.3], [158.9, 285.4], [161, 235.9], [149, 230.6]].entries()) f.lamp('landing' + n, [x, -35.29, z], true, 300 * flicker(n + 11));
+  for (const [n, [x, z]] of [[136.1, 233.2], [126.3, 242.1], [122.9, 270.6], [127.2, 279.3], [132.4, 284.6], [138, 287.4], [146.5, 289.3], [158.9, 285.4], [161, 235.9], [149, 230.6]].entries()) f.lamp('landing' + n, [x, -35.29, z], true, landing * flicker(n + 11));
   // The rail with your own coats, and a table with four painted faces.
-  // One rail, three hooks. What hangs there is lit, and gone once somebody wears it.
+  // After the call, leave enough light to change parts. Spill the
+  // stage light around the corner instead of back onto the empty hooks.
+  const called = calledToWings(f);
+  if (called) {
+    // The crown and the tree are in separate rooms. Fade their door
+    // lights behind the last person who leaves each room.
+    for (const [room, x, z] of [['rackKing', 138.5, 275.5], ['rackTree', 144.5, 249.5]] as const) {
+      const at = f.at(room);
+      const near = f.s.players.reduce((d, p) => Math.min(d, Math.hypot(at[0] - p.position[0], at[2] - p.position[2])), 10);
+      f.light(room + 'Exit', [x, -33.75, z], 420 * clamp((10 - near) / 4), 4.5, GOLD);
+    }
+    f.light('westPassage', [137.25, -33.75, 259.5], 650, 7, GOLD);
+    f.light('westRamp', [138.5, -33.75, 251.5], 780, 6, GOLD);
+    f.light('westLine', f.at('dockWest', 0, 1.8), 920, 5, FOOT);
+  }
   for (const { part, at } of RACKS) {
     if (part === 'coats') f.put('rail', 'coats', f.at(at, 0, 0, 0.9), { yaw: 0 });
     else if (f.active('coat/' + part)) dress(f, 'rack/' + part, part, f.at(at, 0, 1.75), 0.6);
     if (part !== 'coats') f.put('hook/' + part, 'costumeStand', at, { yaw: 0.6 });
-    if (!home && f.active('coat/' + part)) f.light('coatLight/' + part, f.at(at, 0, 2.2), 420, 4.2, GOLD);
+    if (!home && f.active('coat/' + part)) f.light('coatLight/' + part, f.at(at, 0, 2.2), called ? 110 : 420, 4.2, GOLD);
   }
   f.put('vanity', 'table', f.at('dressingB', -1.2, 0, -1.2), { yaw: 0.145 });
   for (let i = 0; i < 4; i++) f.put('mask' + i, 'mask', f.at('dressingB', -1.62 + i * 0.28, 0.83, -1.15), { yaw: i * 0.3 });
-  if (!home) f.light('vanityLight', f.at('dressingB', -1.2, 1.7, -1), 420, 4.4, GOLD);
+  if (!home) f.light('vanityLight', f.at('dressingB', -1.2, 1.7, -1), called ? 110 : 420, 4.4, GOLD);
 }
 
 function theBus(f: Frame) {

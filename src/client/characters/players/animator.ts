@@ -14,6 +14,7 @@ import { carries, hold as clasp, onGround, rest } from './hands.ts';
 import { LOW, HOLDS, type Carry, type Hold } from './holds.ts';
 import { clamp, ease, mix, qaxis, qblend, qeuler, qinvmul, qmul, qmulinv, qturn, rotate, smooth, wrap, type Flat } from './maths.ts';
 import { Pose, type Rig } from './skeleton.ts';
+import { booth } from './supper.ts';
 import { Stunts, type StuntFrame } from './stunts.ts';
 import { HANG, OFF, type StuntKind } from '../../../shared/stunts.ts';
 import { bodyOf, type Body } from '../motion/player.ts';
@@ -210,7 +211,19 @@ export class Animator {
     const w = this.seen, p = this.last, x = p[0] - g.x, y = p[1], z = p[2] - g.z; return g.blow(wrap(yaw - this.yaw), above, this.yaw, (a, b) => this.deck.on ? Math.hypot(a, b) < BED && this.roomy(x + a, z + b) : !w || (!w.blocked?.(x + a, y + 0.05, z + b, 0.3, 1.6) && Math.abs(w.groundHeight(x + a, z + b, y + 0.4) - y) < 0.3), size);
   }
   /** He gets onto a floor that drives, or off it: from now on places are told in another frame. He himself goes on as he was. */
-  crosses() { this.crossed = this.started; this.started = false; this.lay = null; if (this.laid) { qeuler(q0, 0, -this.yaw, 0, 0); qmul(q0, 0, q0, 0, this.laid, 0); this.lay = q0.slice(0, 4); this.laid = null; } } private crossed = false;
+  private crossed = false;
+  crosses(entering: Float32Array | null = null) {
+    this.crossed = this.started;
+    this.started = false;
+    this.lay = null;
+    if (this.laid) {
+      qeuler(q0, 0, -this.yaw, 0, 0);
+      qmul(q0, 0, q0, 0, this.laid, 0);
+      this.lay = q0.slice(0, 4);
+      this.laid = null;
+    }
+    if (this.mover) this.mover.tilt = entering ?? this.lay;
+  }
   /** How his figure lay in the world in the last picture, while a leaning floor carried it: that picture of him is turned into the new frame. */ laid: Float32Array | null = null; private lay: Float32Array | null = null; private moved_ = false;
   private seen: World | null = null; /** The player holds a key to go somewhere. */ private wants = false;
   readonly reaction = new Reaction();
@@ -304,6 +317,8 @@ export class Animator {
     if (this.vaults.on) this.vaults.end();
     this.mode = s.state.stance === 'air' ? 'air' : 'ground';
     if (m.masked) { this.attach(s,gunMotion,true); return; }
+    this.stow = 0;
+    this.hurt = Math.max(0,this.hurt-2.8*dt);
     for (let i=0;i<3;i++) this.last[i] = s.position[i];
     this.started = false;
     this.sinceShot += dt;
@@ -410,7 +425,8 @@ export class Animator {
     // A rope or a friend's hand moves him, not his feet.
     this.towed = !driving && stance !== 'dead' && !p.swimming && ((p.hooked !== undefined && stance !== 'downed') || (p.draggedBy !== undefined && stance === 'downed'));
     const landed = this.drop.step(dt, s, world, this.yaw, !this.deck.on && !this.towed && !s.recovering);
-    const st = !driving && stance !== 'dead' && stance !== 'downed' && p.stunt && p.stunt.kind !== 'rise' && !(p.stunt.kind === 'borne' && (p.stunt.t > ROLLED || (this.mode !== 'borne' && Math.hypot(p.velocity[0], p.velocity[2]) < 2.5))) && !(p.stunt.kind === 'swept' && world?.course?.def.lines?.[p.stunt.on]?.foot) ? p.stunt : null, kind = this.stunt = st && st.kind !== 'skid' ? st.kind : null, mode = kind ? kind : st ? 'slide' : this.towed ? (p.hooked !== undefined ? 'hooked' : 'hauled') : p.floored && !driving ? 'floored' : driving ? (s.seat!.pose === 'ride' ? 'ride' : s.seat!.pose === 'stand' ? 'ground' : 'drive') : stance === 'dead' ? 'dead' : stance === 'downed' ? 'downed' : p.swimming ? 'swim' : stance === 'mantle' ? (p.motion?.action === 'ladder' ? 'ladder' : p.motion?.action === 'climb' ? 'mantle' : 'vault') : stance === 'slide' ? 'slide' : landed ? 'ground' : stance === 'dive' ? (p.motion?.action === 'roll' ? 'roll' : 'dive') : stance === 'air' ? 'air' : s.helping && speed < 0.6 ? 'revive' : 'ground';
+    const st = !driving && stance !== 'dead' && stance !== 'downed' && p.stunt && p.stunt.kind !== 'rise' && !(p.stunt.kind === 'borne' && (p.stunt.t > ROLLED || (this.mode !== 'borne' && Math.hypot(p.velocity[0], p.velocity[2]) < 2.5))) && !(p.stunt.kind === 'swept' && world?.course?.def.lines?.[p.stunt.on]?.foot) ? p.stunt : null, kind = this.stunt = st && st.kind !== 'skid' ? st.kind : null, mode = kind ? kind : st ? 'slide' : this.towed ? (p.hooked !== undefined ? 'hooked' : 'hauled') : p.floored && !driving && stance !== 'downed' ? 'floored' : driving ? (s.seat!.pose === 'ride' ? 'ride' : s.seat!.pose === 'stand' ? 'ground' : 'drive') : stance === 'dead' ? 'dead' : stance === 'downed' ? 'downed' : p.swimming ? 'swim' : stance === 'mantle' ? (p.motion?.action === 'ladder' ? 'ladder' : p.motion?.action === 'climb' ? 'mantle' : 'vault') : stance === 'slide' ? 'slide' : landed ? 'ground' : stance === 'dive' ? (p.motion?.action === 'roll' ? 'roll' : 'dive') : stance === 'air' ? 'air' : s.helping && speed < 0.6 ? 'revive' : 'ground';
+    this.doing.booth = kind === 'squeeze' ? booth(world?.course?.def.lines?.[st!.on], s.position) : undefined;
     const slope = kind === 'climb' && world?.course && this.plane.read(world.course, st!.on, s.position, s.climbTick) ? this.plane : undefined;
     const transfer = !!slope !== !!this.doing.plane || (slope && this.alongOn !== st!.on);
     this.doing.plane = slope;
@@ -470,7 +486,7 @@ export class Animator {
     if (driving) this.yaw = s.seat!.pose === 'stand' ? this.yaw : 0;
     else if (mode === 'dead') { /* stays as he fell */ }
     else if (this.towed) { const o = s.other, dx = o ? o[0] - s.position[0] : -Math.sin(this.yaw), dz = o ? o[2] - s.position[2] : -Math.cos(this.yaw), turn = p.hooked !== undefined ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz); this.yaw += wrap(turn - this.yaw) * (1 - Math.exp(-9 * dt)); }
-    else if (kind) this.yaw += wrap((slope?.yaw ?? st!.face) - this.yaw) * (1 - Math.exp(-(kind === 'leap' ? 9 : 16) * dt));
+    else if (kind) this.yaw += wrap((this.doing.booth?.yaw ?? slope?.yaw ?? st!.face) - this.yaw) * (1 - Math.exp(-(kind === 'leap' ? 9 : 16) * dt));
     else if (!ground && mode !== 'air') this.yaw += wrap((speed > 1.5 && (mode === 'dive' || mode === 'roll' || mode === 'slide') ? Math.atan2(-this.vx, -this.vz) : s.yaw) - this.yaw) * (1 - Math.exp(-18 * dt));
     else if (recorded) { this.swung = clamp(wrap(this.walk!.yaw - this.yaw) * inv, -11, 11); this.yaw = this.walk!.yaw; this.turning = false; this.angle = 0; this.back = false; }
     else if (speed > 0.35 && !this.stays || mode === 'air') {

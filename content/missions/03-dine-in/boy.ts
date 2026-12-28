@@ -1,7 +1,7 @@
 import type { Action, MissionContext, Prop } from '../../../src/sim/mission.ts';
 import { Button as B, type Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { HEAD, room } from './places.ts';
+import { HEAD, room, VAN_REAR } from './places.ts';
 import { lines } from './lines.ts';
 import { alive, flat, over, ruined } from './table.ts';
 import { slotsOf, walk } from './ride.ts';
@@ -33,7 +33,7 @@ export function boy(c: C) {
   const answered = ours(c) ? 'boy/ours' : n['boy/theirs'] !== undefined ? 'boy/theirs' : '';
   if (over(c)) {
     // One word from the roof, and he is out of the side door. He knows where the van is.
-    if (since(c, 'truce/end') > 0.4 && mark(c, 'boy/runs')) c.act(ours(c) ? { person: 'boy', to: 'van', pace: 'run' } : { person: 'boy', to: 'behind', pace: 'run' });
+    if (since(c, 'truce/end') > 0.4 && mark(c, 'boy/runs')) c.act(ours(c) ? { person: 'boy', to: VAN_REAR, pace: 'run' } : { person: 'boy', to: 'behind', pace: 'run' });
     if (!ours(c) && since(c, 'boy/runs') > 5 && !alive(c).some((p) => flat(p.position, h.position) < 26)) host(c).s.people = host(c).s.people.filter((q) => q !== h);
     // The man who brought him stands within arm's reach of the table. Until it is all over he is as amazed as the rest: with somebody
     // awake that close nobody looks up.

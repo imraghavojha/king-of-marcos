@@ -10,8 +10,10 @@ import { Button, type SimEvent, type Transport, type Vec3 } from '../../shared/t
 import { cleanHabits, habitsTold } from '../../shared/habits.ts';
 import { record } from '../../../content/missions/campaign.ts';
 import { filterLocalEchoes, predictLocalShot } from '../combat/prediction.ts';
+import { waitingRoom } from '../ui/friends.ts';
 import { endScreen, pauseScreen, titleCard } from '../ui/menu.ts';
 import { aimPoint, anglesTo, direction, steer } from './aim.ts';
+import { moduleReady, retryModule } from './fetch-file.ts';
 import { InstallError, openAssets, TRIED } from './assets.ts';
 import { firstPacks } from './install-manifest.ts';
 import { ChaseCamera } from './camera.ts';
@@ -34,15 +36,17 @@ import { Away } from './absent.ts';
 import { inPicture } from './seen.ts';
 import { OWN } from './strikes.ts';
 import { soloTransport, type SoloTransport } from './solo.ts';
+import { refusal } from '../ui/refusals.ts';
 import { connect, lastRoom, NetError, type NetTransport } from './transport.ts';
 import { Turns } from './turns.ts';
 
+const isApp = () => 'desktop' in globalThis;
 const DEATH = ANIMS.indexOf('death');
 const DEFAULT_GUNS = ['pistol', 'pumpShotgun', 'huntingRifle', 'knife'];
 
 const reasons: Partial<Record<string, string>> = {
   full: 'That room is full.', 'not-found': 'That room is gone.', unreachable: 'Could not reach the server.', version: 'Your game and your friend’s are different versions. Reload this page to get the newest one.',
-  'room-closed': 'The room closed.', replaced: 'You joined from another tab.', 'disk-full': 'Not enough space on this computer.', offline: 'You are offline.', slow: 'The server is not answering.', outdated: 'Reload to update the game.',
+  'room-closed': 'The host closed the game.', replaced: 'You joined from another tab.', 'disk-full': 'Not enough space on this computer.', offline: 'You are offline.', slow: 'The server is not answering.', outdated: 'Reload to update the game.',
 };
 /** A file of the game itself did not come: Chrome, Firefox and Safari each say it in their own words. */
 const lost = (error: unknown) => error instanceof TypeError && /dynamically imported module|module script|failed to fetch|load failed|networkerror/i.test(error.message);
@@ -68,7 +72,20 @@ export async function run(params: URLSearchParams) {
   const lab = params.has('lab') && playing && !online ? await (await import('../lab/index.ts')).openLab(params, ui) : null;
   let missionId = params.get('mission') ?? params.get('host') ?? 'yard';
   let card = testing ? null : titleCard(ui, params.has('join') ? '' : missionId);
-  try { await start(); } catch (error) { console.error(error); if (!card) throw error; card.fail(explain(error), lost(error) || (error instanceof InstallError && error.reason === 'offline')); }
+  function returnHome() {
+    document.exitPointerLock();
+    titleCard(ui, '').fail('The host closed the game.');
+    setTimeout(() => location.replace(location.pathname), 2400);
+  }
+  try { await start(); moduleReady(); } catch (error) {
+    if (retryModule(error)) return;
+    if (error instanceof NetError && error.reason === 'room-closed') return returnHome();
+    console.error(error);
+    if (!card) throw error;
+    const words = isApp() && error instanceof NetError ? refusal(error.reason) : undefined;
+    if (words) return card.fail(words.said, words.again, words.hints);
+    card.fail(explain(error), lost(error) || (error instanceof InstallError && error.reason === 'offline'));
+  }
 
   async function start() {
     const requested = pickTier(params.get('tier') ?? (wantsLean(params) ? 'low' : null)), lean = chooseLean(params, requested);
@@ -83,11 +100,20 @@ export async function run(params: URLSearchParams) {
     let net: NetTransport | null = null, solo: SoloTransport | null = null;
     if (online) {
       const room = lastRoom(), code = params.get('join') ?? undefined, server = params.get('server') ?? undefined;
-      net = await connect({ build: 'build' in assets ? assets.build : undefined, url: server, code, mission: params.get('host') ?? undefined, difficulty: save.difficulty, character: save.character, name: save.name, habits: cleanHabits(save.habits), token: room && room.code === code ? room.token : undefined });
+      const lobby = waitingRoom(ui);
+      const url = server ?? `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
+      try {
+        net = await connect({
+          syncStart: true, lobby: params.has('lobby'), continueGame: params.has('continue'), onLobby: lobby.show, build: 'build' in assets ? assets.build : undefined,
+          url, code, mission: params.get('host') ?? undefined, difficulty: save.difficulty, character: save.character,
+          name: save.name, habits: cleanHabits(save.habits), campaign: save.campaign,
+          token: room && room.code === code && room.url === url ? room.token : undefined,
+        });
+      } finally { lobby.hide(); }
       missionId = net.mission;
       // From here a reload comes back to the same place in the same room.
       history.replaceState(null, '', `?${new URLSearchParams({ join: net.code, ...(server && { server }) })}`);
-      if (params.has('join')) { card?.open(false); card = titleCard(ui, missionId); }
+      if (card && params.has('join')) { card.open(false); card = titleCard(ui, missionId); }
     }
     // Overlap the download with level construction, worker startup and shader work.
     // Only count missing bytes. The final 30% represents initialization and warm-up.
@@ -107,7 +133,7 @@ export async function run(params: URLSearchParams) {
     }
     const loading = createModules(params);
     void loading.catch(() => {});
-    const level = playing ? await loadLevel(missionId, assets, lab ? lab.campaign : net ? undefined : save.campaign) : null;
+    const level = playing ? await loadLevel(missionId, assets, lab ? lab.campaign : net ? net.campaign : save.campaign) : null;
     if (!net) {
       const config = { mission: playing ? missionId : 'none', difficulty: save.difficulty, campaign: save.campaign, seed: Number(params.get('seed') ?? 1), players: [{ id: 0, character: save.character, name: '', habits: cleanHabits(save.habits) }] };
       solo = lab ? await lab.transport(config, level) : await soloTransport(config, level);
@@ -133,9 +159,10 @@ export async function run(params: URLSearchParams) {
     }) : undefined;
     const mirror = level && (level.ground || level.tiles.length) ? new Mirror(level) : null;
     const predictor = mirror?.predictor ?? new Predictor(flatWorld);
-    view.yaw = level?.mission.yaw ?? 0;
-    const guns: string[] = [...(level?.mission.weapons?.length ? level.mission.weapons : DEFAULT_GUNS)];
+    view.yaw = solo?.resumed?.yaw ?? level?.mission.yaw ?? 0;
+    const guns: string[] = solo?.resumed?.guns ?? [...(level?.mission.weapons?.length ? level.mission.weapons : DEFAULT_GUNS)];
     input.slots = guns.length;
+    if (solo?.resumed) input.select(solo.resumed.selected);
 
     let rewound = false, snapshotTime = 0, seq = 0, paused = false, waiting = !testing || preroll, over = false;
     let pending: SimEvent[] = [];
@@ -145,9 +172,11 @@ export async function run(params: URLSearchParams) {
     /** The time of day the mission wants. A change of up to an hour and a half is a change of light, not a cut. */
     let hour: number | null = null, lit = false;
     /** Choices made in this mission, with the moment they were made. A checkpoint takes back whatever came after it. */
-    let choices: { signal: string; tick: number }[] = [];
+    let choices: { signal: string; tick: number }[] = solo?.resumed?.choices ?? [];
     if (net && mirror) { net.carries = mirror.carries; net.floor = mirror.floor; }
+    let waitingForFriends: HTMLElement | undefined;
     transport.onSnapshot((snapshot) => {
+      if (waitingForFriends) { waitingForFriends.remove(); waitingForFriends = undefined; }
       if (solo && inFlight) inFlight--;
       if (net) mirror?.aboard(snapshot, net.playerId, ctx.snapshot);
       receiveSnapshot(ctx, snapshot, rewound);
@@ -171,7 +200,7 @@ export async function run(params: URLSearchParams) {
     solo?.onReset(reset);
     // A new mission means a different part of town. Reloading is quick because everything is already on this machine.
     net?.onStart((s) => { if (s.mission === missionId) reset(s.broken); else location.reload(); });
-    net?.onStatus((status, reason) => { ui.classList.toggle('offline', status === 'reconnecting'); if (status === 'closed') { over = true; titleCard(ui, '').fail(reasons[reason ?? 'unreachable'] ?? 'Disconnected.'); document.exitPointerLock(); } });
+    net?.onStatus((status, reason) => { ui.classList.toggle('offline', status === 'reconnecting'); if (status === 'closed') { over = true; if (reason === 'room-closed') return returnHome(); const words = isApp() ? refusal(reason ?? 'unreachable', true) : undefined; titleCard(ui, '').fail(words?.said ?? reasons[reason ?? 'unreachable'] ?? 'Disconnected.', words?.again, words?.hints); document.exitPointerLock(); } });
 
     const resize = () => {
       const { innerWidth: w, innerHeight: h } = window;
@@ -183,10 +212,11 @@ export async function run(params: URLSearchParams) {
     window.addEventListener('resize', resize);
     resize();
 
+    const leave = () => { net?.close(); location.search = ''; };
     const pause = testing ? null : pauseScreen(ui, {
       // The browser may keep the mouse. The menu closes all the same.
       resume: () => { void input.capture().then(() => { if (!over && document.pointerLockElement !== canvas) { pause!.show(false); paused = false; } }); },
-      code: () => net?.code ?? null,
+      code: () => net?.code ?? null, leave,
     });
     if (pause) document.addEventListener('pointerlockchange', () => {
       const locked = document.pointerLockElement === canvas;
@@ -219,8 +249,13 @@ export async function run(params: URLSearchParams) {
       let frame = { seq: ++seq, moveX, moveY, yaw, pitch, buttons: still ? 0 : buttons, weaponSlot: input.slot };
       if (net) frame = quantizeInput(frame);
       if (lab) frame = lab.frame(frame);
-      if (net && mirror) mirror.step(frame); else predictor.step(frame);
-      if (net) predictLocalShot(ctx, frame, (event) => pending.push(event));
+      // The host needs the original controls. Local prediction sees the
+      // occupied hands, so selecting a loop on the pad cannot cause a jump.
+      const move = me?.pack?.opened !== undefined
+        ? { ...frame, buttons: Math.hypot(frame.moveX, frame.moveY) < 0.15 ? Button.crouch : 0 }
+        : frame;
+      if (net && mirror) mirror.step(move); else predictor.step(move);
+      if (net && !input.packing) predictLocalShot(ctx, frame, (event) => pending.push(event));
       tape?.tick(frame);
       transport.send(frame);
       if (solo) inFlight++;
@@ -232,9 +267,17 @@ export async function run(params: URLSearchParams) {
       finish(missionId);
       document.exitPointerLock();
       const next = after(missionId);
-      const proceed = next && (net ? (net.leads ? () => net!.startMission(next) : null) : () => { location.search = `?mission=${next}`; });
-      // A mission may end with a scene of its own. The menu waits until the picture is dark.
-      const show = () => { if (ctx.film?.active) setTimeout(show, 100); else endScreen(ui, next, proceed || null); };
+      // Leadership can change while this screen is up. Recheck on each roster, including reconnects.
+      const show = () => {
+        if (ctx.film?.active) { setTimeout(show, 100); return; }
+        const update = endScreen(ui, next, () => {
+          if (!next) return;
+          if (!net) location.search = `?mission=${next}`;
+          else if (net.leads) net.startMission(next);
+        }, leave);
+        if (net) net.onRoster(() => update(net!.leads));
+        else update(true);
+      };
       setTimeout(show, 2500);
     }
 
@@ -332,6 +375,8 @@ export async function run(params: URLSearchParams) {
         mirror?.answer(net);
       }
       if (playing) {
+        input.packing = predictor.current?.pack?.opened !== undefined;
+        ctx.usingPad = input.usingPad;
         const turned = input.poll(dt, view.zoom), facing = ctx.film?.facing;
         if (facing) [view.yaw, view.pitch] = facing; else view.turn(...turned);
       }
@@ -354,6 +399,8 @@ export async function run(params: URLSearchParams) {
       const events = ctx.snapshot && level ? turns.pass(pending, ctx.snapshot.tick * TICK_DT, level.mission.id, acts) : pending;
       pending = [];
       if (net && ctx.snapshot) away.look(ctx.snapshot, net.roster);
+      // A reconnect or slow load can span the frame with the completion event.
+      if (net?.completed && !over && !testing && !waiting && !events.some(e => e.type === 'mission' && e.phase === 'complete')) complete();
       if (events.length) {
         const shown = shots.collect(events,ctx.scene);
         react(shown);
@@ -421,6 +468,15 @@ export async function run(params: URLSearchParams) {
     // The recorder starts the tape only after this promise resolves.
     if (preroll) { await firstView; waiting = false; render.playing = true; ctx.preroll = false; }
     if (card) { if (!net) await firstView; await card.open(true); void input.capture(); waiting = false; render.playing = true; }
+    if (net?.loaded(missionId) && !ctx.snapshot) {
+      waitingForFriends = document.createElement('div');
+      waitingForFriends.className = 'screen card';
+      const message = document.createElement('div');
+      message.textContent = 'Waiting for friends to load…';
+      message.role = 'status';
+      waitingForFriends.append(message);
+      ui.append(waitingForFriends);
+    }
     startDetail?.();
     if (playing && 'ensureAll' in assets) void assets.ensureAll().catch((error) => console.warn('Offline install incomplete', error));
   }

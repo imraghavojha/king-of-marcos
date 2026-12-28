@@ -261,7 +261,10 @@ test('mistakes in a mission are named when it loads', () => {
 });
 
 test('a group that is sent for, and the director, only ever arrive out of sight', () => {
-  const g = game(mission([{ ...yard, population: [], pressure: { limit: 12 } }]));
+  // A long yard with a wall across it, and a way round either end. Nobody may appear nearer than 80 m, nor where nothing hides him (continuity.ts): in an open yard
+  // nobody can come at all.
+  const long = { ...areas, yard: polygon([[-40, -210], [40, -210], [40, -9], [-40, -9]], 0, 2), gate: { center: [0, 0, -200] as Vec3, radius: 4 } };
+  const g = new Game(config(5), { mission: mission([{ ...yard, population: [], pressure: { limit: 12 } }], { areas: long }), buildings: [flat, building(wall([0, 4, -150], [36, 4, 0.3], { health: 1e9 }))], capacity: 400 });
   const p = g.s.players[0],
     v = g.s.army.view;
   p.position = [0, 0, -40];
@@ -282,10 +285,9 @@ test('a group that is sent for, and the director, only ever arrive out of sight'
     look(yaw);
     run(g, 1);
     for (; count < v.count; count++) {
-      const dx = v.x[count] - p.position[0],
-        dz = v.z[count] - p.position[2];
-      const ahead = (-dx * Math.sin(yaw) - dz * Math.cos(yaw)) / Math.hypot(dx, dz);
-      assert.ok(ahead < 0.1, `man ${count} appeared in view at ${t}`);
+      // Behind the wall, wherever he looks: he may turn round at any moment.
+      const behind = g.world.covered(p.position[0], p.position[1] + 1.6, p.position[2], v.x[count], v.y[count] + 1.4, v.z[count]);
+      assert.ok(behind, `nothing hides man ${count} at ${t}`);
     }
   }
   assert.equal(g.s.army.group.slice(0, v.count).filter((i) => g.s.army.groups[i] === 'sent').length, 2);

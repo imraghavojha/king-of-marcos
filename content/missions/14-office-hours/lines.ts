@@ -9,11 +9,11 @@ export const lines = {
   bell: say('raghav', 'He’s going for the bell. That one, on the left!'),
   rung: say('aadin', 'Okay. So they know.'),
   idleSite: say('mohit', 'Top floor. Two staircases, or the scaffold round the back. Pick one.'),
-  stair: say('aadin', 'See the crane? It hangs right over their roof. And that house has a stair on the outside.'),
-  step: say('raghav', 'Half a metre. It’s half a metre. Don’t look at the other thirty.'),
+  stair: say('aadin', 'Outside stairs! They lead up to the crane.'),
+  step: say('raghav', 'Step onto the beams. Don’t look down.'),
   brake: say('dhruv', 'Did somebody touch something? Who touched something?'),
-  shoot: say('aadin', 'They’re shooting at us! We’re a piñata!'),
-  rope: say('mohit', 'That was a rope. That was one of the ropes!'),
+  shoot: say('aadin', 'Down! They can see us!'),
+  rope: say('mohit', 'Cable snapped! Hold on!'),
   into: say('raghav', 'Door. Door. DOOR!'),
   // The makerspace
   heard: say('student', 'No. Again. You had it too hot, look at it!'),
@@ -23,13 +23,13 @@ export const lines = {
   printers: say('mohit', 'Those are firing pins. They’re printing firing pins.'),
   idleForge: say('raghav', 'Somebody in there is giving them orders. In English. Follow the light.'),
   // The store
-  store: say('student', 'Yellow smoke, out of Supple. The aquarium hall. They’ve put the whole chemistry store in there.'),
+  store: say('student', 'Supple. Aquarium hall. Look for yellow smoke.'),
   far: say('student', 'One shot, through the window.'),
   tap: say('student', 'That’s open. That’s really open. Out, out, out!'),
   gone: say('aadin', 'My ears. Whose idea was that?'),
-  idleStore: say('student', 'The window. Shoot it.'),
+  idleStore: say('student', 'Aquarium hall. Shoot the window by the yellow smoke.'),
   // The gun
-  gun: say('dhruv', 'That’s a cannon. That is an actual cannon, pointing at Old Main.'),
+  gun: say('dhruv', 'That cannon’s aimed at Old Main!'),
   hoist: say('student', 'It’s loaded. The chain hoist turns it. Start it and keep them off it!'),
   front: say('mohit', 'Nobody wants to be in front of it. Look at them go!'),
   jam: say('student', 'They’ve stopped the chain! Start it again!'),
@@ -43,7 +43,7 @@ export const lines = {
   shot: say('dhruv', 'Was that a gun? They’ve got guns?'),
   bad: say('aadin', 'He had his eyes shut!'),
   door: say('student', 'McCoy! Down Comanche, where the lamp is!'),
-  idleRoad: say('student', 'I’m at the doors. I’d like not to be alone here.'),
+  idleRoad: say('student', 'McCoy. I’m by the light at the doors.'),
 };
 
 /** Whose mouth it comes out of where the name alone does not say it, see src/sim/voices.ts. */

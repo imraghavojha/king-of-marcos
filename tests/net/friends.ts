@@ -90,10 +90,10 @@ export class Evening {
     loop();
   }
   /** Opens the room the way server/main.ts does. */
-  private open(mission: string) {
+  private open(mission: string, campaign: Hello['campaign']) {
     let seed = Math.floor(this.random() * 1e6);
     this.room = new Room({
-      code: 'ABCDE', mission, missions: listMissions(), now: () => this.time.now, seed: () => ++seed,
+      code: 'ABCDE', mission, campaign, missions: listMissions(), now: () => this.time.now, seed: () => ++seed,
       createSim: async (config) => { this.game = this.stage ? new Game(config, this.stage) : await loadGame(config); this.games++; if (this.act) startAt(this.game, this.act); const sim = hosted(this.game); if (process.env.OLD_AWAY) { delete sim.away; delete sim.comeBack; } return { ...sim, get viewDistance() { return sim.viewDistance; }, set lag(source: typeof sim.lag) { sim.lag = source; }, input: (id: number, frame: InputFrame, moves?: readonly InputFrame[]) => { this.moves.set(id, moves ?? [frame]); sim.input(id, frame, moves); } }; },
       out: { send: (id, data) => this.wires.get(id)?.down(data), close: (id, code, reason) => { const w = this.wires.get(id); this.wires.delete(id); w?.shut(code, reason); } },
     });
@@ -106,7 +106,7 @@ export class Evening {
     if (wire.known) { this.room.message(id, data); return; }
     const hello = JSON.parse(data as string) as Hello;
     wire.known = true;
-    if (hello.action === 'create') this.open(hello.mission!);
+    if (hello.action === 'create') this.open(hello.mission!, hello.campaign);
     void this.room.join(id, hello);
   }
   gone(id: number) { if (this.wires.delete(id)) this.room.drop(id); }
@@ -342,9 +342,9 @@ export class Friend {
   get me() { return this.mirror?.predictor.current ?? null; }
 
   /** Opens the page: with a mission for a new room, with a token to come back. */
-  async sit(mission?: string, token?: string) {
+  async sit(mission?: string, token?: string, campaign?: Hello['campaign']) {
     const { evening } = this;
-    this.net = await evening.until(connect({ url: 'ws://here/ws', mission: token || !mission ? undefined : mission, code: mission && !token ? undefined : 'ABCDE', token, name: `Friend ${this.n + 1}`, character: CHARACTERS[this.n % 4] }));
+    this.net = await evening.until(connect({ url: 'ws://here/ws', mission: token || !mission ? undefined : mission, campaign, code: mission && !token ? undefined : 'ABCDE', token, name: `Friend ${this.n + 1}`, character: CHARACTERS[this.n % 4] }));
     await this.load();
     if (this.loading) await evening.run(this.loading);
     this.listening = true;
@@ -378,7 +378,7 @@ export class Friend {
       const { mission, buildings = [] } = stage, world = new World(appendStructures([...buildings], mission), undefined, mission.ladders);
       if (mission.course || mission.acts?.some((a) => a.big)) world.install(new Course(mission.course ?? {}));
       this.level = { mission, cityIndex: null, ground: null, tiles: [], parked: null, trunks: null, props: null, cuts: [], world };
-    } else this.level = await loadLevel(this.net.mission, assets);
+    } else this.level = await loadLevel(this.net.mission, assets, this.net.campaign);
     // What the page of this mission does while it loads, in stage/film/scenes/high-water.ts.
     if (this.net.mission === '07-high-water' && this.level.world.ground) spread(this.level.world.ground);
     this.ctx = { level: this.level, transport: this.net } as unknown as ClientContext;
@@ -387,7 +387,11 @@ export class Friend {
     this.brain = null;
   }
   private gone = false;
-  leave() { this.gone = true; this.net?.close(); this.evening.time.at(0, () => {}); clearInterval(this.timer); }
+  leave() {
+    this.gone = true; this.net?.close(); this.evening.time.at(0, () => {}); clearInterval(this.timer);
+    // His copy of the town, or a long evening with many who come and go does not fit into the memory.
+    this.level = this.mirror = this.ctx = undefined!; this.brain = this.brainOf = this.win = null; this.snapshot = this.previous = null; this.heard.clear();
+  }
 
   private show(s: Snapshot) {
     this.previous = this.snapshot ?? s;

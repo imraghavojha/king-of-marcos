@@ -1,3 +1,4 @@
+import { attacksOnFoot } from './front.ts';
 import { THICK } from '../shared/trunks.ts';
 import { strike } from '../shared/movement.ts';
 import type { Game } from './index.ts';
@@ -434,7 +435,8 @@ export function tactics(g: Game, i: number, p: PlayerState, d: number, out: Stee
   if (team === 1) {
     // They walk, and nothing stops them.
     out.pace *= 0.86;
-  } else if (team === 2) {
+  } else if (team === 2 && !(a.cast[i] && attacksOnFoot(u))) {
+    // A called spear has to cross the skirmish line. Archers and the men still waiting stay back.
     if (d < 7 && u !== U.porter && u !== U.hookman && u !== U.looter) {
       out.x = -nx;
       out.z = -nz;

@@ -210,7 +210,7 @@ export class Pictures {
     if (blow && stage !== 'first') scene.after.big(at[0], at[1], at[2], stage === 'finish' ? 1 : 0.45 + this.worst * 0.12, stage === 'finish');
     if (stage === 'finish') {
       if (blow) mixer.play('moment.finish', at[0], at[1], at[2], this.key === '06' ? -6 : -2, OPEN);
-      music.hush(6, 0.09);
+      music.hush(6, 0.09, 'impact');
       return;
     }
     if (blow) mixer.play('moment.hit', at[0], at[1], at[2], stage === 'first' ? -6 : -5 + this.worst * 1.5, OPEN);

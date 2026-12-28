@@ -1,3 +1,4 @@
+import { uploadLive } from './upload.ts';
 import * as T from 'three/webgpu';
 import { attribute, float, materialColor, mix, smoothstep, texture, output, vec4, vec3, screenUV, sin, time, uv, viewportSharedTexture, vec2, positionWorld, positionView } from 'three/tsl';
 import type { ClientContext } from '../core/context.ts';
@@ -42,13 +43,13 @@ class Batch {
   cursor = 0;
   constructor(scene: T.Scene, capacity: number, material: T.Material, order: number) {
     const geo = new T.BufferGeometry();
-    this.positions = new T.BufferAttribute(new Float32Array(capacity*12), 3).setUsage(T.DynamicDrawUsage);
-    this.colors = new T.BufferAttribute(new Float32Array(capacity*16), 4).setUsage(T.DynamicDrawUsage);
-    this.uvs = new T.BufferAttribute(new Float32Array(capacity*8), 2).setUsage(T.DynamicDrawUsage);
+    this.positions = new T.BufferAttribute(new Float32Array(capacity*12), 3);
+    this.colors = new T.BufferAttribute(new Float32Array(capacity*16), 4);
+    this.uvs = new T.BufferAttribute(new Float32Array(capacity*8), 2);
     geo.setAttribute('position', this.positions);
     geo.setAttribute('color', this.colors);
     geo.setAttribute('uv', this.uvs);
-    this.bare = new T.BufferAttribute(new Uint8Array(capacity*16), 4, true).setUsage(T.DynamicDrawUsage);
+    this.bare = new T.BufferAttribute(new Uint8Array(capacity*16), 4, true);
     geo.setAttribute('bare', this.bare);
     const indices = new Uint16Array(capacity*6);
     for (let i = 0; i < capacity; i++) {
@@ -80,7 +81,11 @@ class Batch {
     this.mesh.visible = this.cursor > 0;
     if (this.cursor) {
       this.mesh.geometry.setDrawRange(0,this.cursor*6);
-      this.positions.needsUpdate = this.colors.needsUpdate = this.uvs.needsUpdate = this.bare.needsUpdate = true;
+      const vertices = this.cursor * 4;
+      uploadLive(this.positions, vertices);
+      uploadLive(this.colors, vertices);
+      uploadLive(this.uvs, vertices);
+      uploadLive(this.bare, vertices);
     }
     this.cursor = 0;
   }

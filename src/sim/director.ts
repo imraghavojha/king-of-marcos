@@ -5,6 +5,7 @@ import { spawn } from './army.ts';
 import { outside } from './continuity.ts';
 import { groupOf } from './entrance.ts';
 import { counter } from './state.ts';
+import { GONE } from './body.ts';
 import { close, open } from './slots.ts';
 import { away, chance, enlist, muster, regionOf, within } from './population.ts';
 import { approach, BANDS, compose, note, options, suggest, type Goal, type Option, type Sentence } from './choice.ts';
@@ -257,8 +258,13 @@ function feel(g: Game) {
       looming = 0,
       engaged = false;
     for (let i = 0; i < v.count; i++) {
-      if (a.hp[i] <= 0 || v.pose[i] || a.passive[i]) continue;
+      // Retreating men, captured engines and stationary mantlets cannot press him.
+      if (a.hp[i] <= 0 || v.pose[i] || a.passive[i] || a.panic[i] || a.exiting[i] || v.engine[i] === 5 || (v.flags[i] & 16) || (a.maimed[i] & GONE)) continue;
       const d = (v.x[i] - p.position[0]) ** 2 + (v.z[i] - p.position[2]) ** 2 + 4 * (v.y[i] - p.position[1]) ** 2;
+      // Once a term is saturated, another sight test cannot change the heat.
+      if ((d < 64 && close >= 6) || (d >= 64 && looming >= 8)) continue;
+      if ((d < 64 || (a.band[i] && d < 2000)) && !a.wind[i] && !a.press[i] &&
+          g.world.covered(v.x[i], v.y[i] + 1.5, v.z[i], p.position[0], p.position[1] + 1.2, p.position[2])) continue;
       if (d < 400) engaged = true;
       if (d < 64) close++;
       // A shield wall or a line of archers is felt from across the street. That is what it is for.
@@ -401,7 +407,9 @@ function enlistResidents(g: Game, from: Option[]) {
   for (const q of g.s.acts.squads) {
     if (!q.awake || q.hired || q.count < 4) continue;
     const men: number[] = [];
-    for (let i = q.first; i < q.first + q.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !a.band[i] && !a.boss[i] && !v.engine[i] && !a.panic[i]) men.push(i);
+    for (let i = q.first; i < q.first + q.count; i++)
+      if (a.hp[i] > 0 && !v.pose[i] && !a.band[i] && !a.boss[i] && !v.engine[i] && !a.panic[i] &&
+          !a.wind[i] && !a.press[i] && !a.special[i] && !a.orders[i] && !a.passive[i]) men.push(i);
     if (men.length < 4 || away(g, v.x[men[0]], v.z[men[0]]) > 45) continue;
     const x = suggest(g, ideas, v.x[men[0]], v.z[men[0]]);
     if (!x || !formBand(g, x.plan!, men, { goal: x.goal, about: x.about, clumsy: levelOf(g).clumsy })) continue;
@@ -629,7 +637,14 @@ export function press(g: Game) {
     soon = mobs && !crowded && s.time >= m.nextMob - 450 && room >= Math.min(crowd, limitOf(g)) * 0.7,
     ordinary = soon ? from.map((o) => ({ ...o, goals: o.goals.filter((goal) => goal !== 'kill') })) : from,
     how = { room: two ? Math.ceil(room * 0.6) : room, way: { ahead: 0.1 } };
-  let first = compose(g, answered(g, ordinary), how);
+  const choices = answered(g, ordinary);
+  let first = compose(g, choices, how);
+  // Reserving a second approach can leave neither side enough room for a
+  // formation. Try just the plans that would fit if they came alone.
+  if (!first && two) {
+    const whole = choices.filter(o => o.plan && o.units.length > how.room && o.units.length <= room);
+    if (whole.length) first = compose(g, whole, { ...how, room });
+  }
   // A group with an answer to them is worth a few seconds of looking.
   const asked = army(g).asked;
   if (!first && asked && s.time - asked <= patience(g)) return;
@@ -639,13 +654,13 @@ export function press(g: Game) {
     if (s.time - m.dry < 120) return;
     if (!m.said.slice(-2).some((x) => x.goal === 'leave')) return leave(g, idle ? 90 : 240);
     if (s.time - m.dry < 450) return;
-    first = compose(g, from, { ...how, loose: true });
+    first = compose(g, from, { ...how, room, loose: true });
   }
   if (!first || !send(g, first)) return;
   m.dry = 0;
   if (d.call) counter(s, 'reinforcements');
   d.call = false;
-  if (two) {
+  if (two && room - first.units.length >= 1) {
     const others = crew > 1 ? from : from.map((o) => ({ ...o, goals: o.goals.filter((goal) => (goal === 'hold') !== (first.goal === 'hold')) })),
       second = compose(g, others, { room: room - first.units.length, besides: first });
     if (second) send(g, second, Math.max(1, Math.round(30 * level.late * chance(g))));
@@ -679,6 +694,11 @@ function onHisWay(g: Game, id: number, [x, , z]: Vec3) {
   } else if (d < n.best - 3 || d < 12) Object.assign(n, { best: Math.min(d, n.best), at: now });
   return now - nearer[id].at < PATIENCE;
 }
+/** Over a hundred metres away, behind him or well to the side. */
+const afar = ({ position: [px, , pz], yaw }: { position: Vec3; yaw: number }, x: number, z: number) => {
+  const dx = x - px, dz = z - pz, d = Math.hypot(dx, dz);
+  return d > 100 && -dx * Math.sin(yaw) - dz * Math.cos(yaw) < 0.3 * d;
+};
 /** One rider far away who only looks, and a horn. It says: they have seen you go. */
 function warn(g: Game, p: { position: Vec3; velocity: Vec3; yaw: number }) {
   const s = g.s, w = g.world, [px, py, pz] = p.position;
@@ -740,7 +760,7 @@ export function hunt(g: Game) {
   for (let t = 0; t < 14; t++) {
     // A driver meets them ahead of him. On foot they may come from anywhere.
     const angle = speed > fit(7) ? Math.atan2(p.velocity[0], p.velocity[2]) + (chance(g) - 0.5) * 1.6 : chance(g) * Math.PI * 2,
-      r = speed > fit(7) ? 85 + 55 * chance(g) : 85 + 35 * chance(g);
+      r = speed > fit(7) ? 85 + 55 * chance(g) : 100 + 25 * chance(g);
     const spots: Vec3[] = [];
     for (let k = 0; k < n; k++) {
       const side = (k - (n - 1) / 2) * 2.6,
@@ -748,8 +768,8 @@ export function hunt(g: Game) {
         z = p.position[2] + r * Math.cos(angle) - side * Math.sin(angle),
         y = w.groundHeight(x, z, p.position[1] + 8);
       if (Math.abs(y - p.position[1]) > 4 + r * 0.25 || w.blocked(x, y, z, 0.4, 2.2) || w.waterHeight(x, z) > y + 0.5) break;
-      // On a bare plain nobody can hide. Far enough away they are only dots on the horizon.
-      if (!outside(g, x, y, z)) break;
+      // On a bare plain nobody can hide. Over a hundred metres behind everybody's back they are only dots on the horizon, and the horn makes him turn round.
+      if (!outside(g, x, y, z) && !g.s.players.every((o) => o.health <= 0 || afar(o, x, z))) break;
       spots.push([x, y, z]);
     }
     if (spots.length < n) continue;

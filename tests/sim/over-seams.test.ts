@@ -82,3 +82,33 @@ test('straight after getting up he goes over it like at any other time', () => {
     assert.ok(Math.abs(n - early - ticks) <= 2, `${n - early} ticks, else ${ticks}`);
   }
 });
+
+test('leaving a crate just too high to step up never wedges his shins in its edge', () => {
+  const world = place(.395,1,0);
+  for (const buttons of [0, B.sprint]) {
+    let p = man(-3.8);
+    p.position[1] = .395;
+    for (let t=0; t<30; t++) {
+      p = run(p,t,world,false,1,buttons);
+      assert.ok(!world.blocked!(...p.position,.31,1.29), `tick ${t}, ${p.position}`);
+      assert.notEqual(p.stance,'crouch');
+    }
+    assert.ok(p.position[2] < -5 && p.position[1] === 0);
+  }
+});
+
+test('the last part of a vault eases over the crest across different heights', () => {
+  for (const high of [.76,.82,1.02,1.08]) {
+    const w = place(high,.15,1.2);
+    let { p,t } = vaulting(w,0);
+    assert.equal(p.stance,'mantle');
+    let lost = 0;
+    while (p.stance === 'mantle' && t < 160) {
+      const before = p.velocity[1];
+      p = run(p,t++,w);
+      if (p.position[2] < -3.15) lost = Math.max(lost,before-p.velocity[1]);
+    }
+    assert.equal(p.stance,'air');
+    assert.ok(lost < .55,`${high} m, lost ${lost} m/s in one tick`);
+  }
+});

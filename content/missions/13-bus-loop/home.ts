@@ -102,7 +102,7 @@ function door(c: C, bus: NonNullable<ReturnType<typeof coach>>) {
     army.stun[i] = 0;
     army.passive[i] = 0;
     if (army.hp[i] > 0 && c.players[0]) kickAway(g, c.players[0], i, Math.cos(bus.yaw), -Math.sin(bus.yaw));
-    c.act(lines.ticket);
+    if (bus.occupants.length) c.act(lines.ticket);
     return;
   }
   c.counters['door/hp'] = army.hp[i];
@@ -133,7 +133,8 @@ export function drive(c: C) {
   if (mark(c, 'bus/driven')) c.act({ signal: 'bus/driven' });
   // The pedal, for whoever sits there and waits for somebody else to drive.
   counters['bus/still'] = Math.abs(bus.speed) < 0.6 ? (counters['bus/still'] ?? 0) + 1 : 0;
-  if (counters['bus/still'] > 150 && mark(c, 'said/pedal')) c.act(lines.pedal);
+  if (Math.abs(bus.speed) > 2) mark(c, 'bus/moving');
+  if (counters['bus/moving'] === undefined && counters['bus/still'] > 150 && mark(c, 'said/pedal')) c.act(lines.pedal);
   const [ahead, side] = seen(bus, WRECK[0], WRECK[2]);
   if (ahead > 0 && ahead < 23 && Math.abs(side) < 14 && bus.speed > 2 && mark(c, 'said/wood')) c.act(lines.wood);
   if (Math.hypot(WRECK[0] - bus.position[0], WRECK[2] - bus.position[2]) < LONG + 6 && bus.speed > 2 && mark(c, 'bus/wreck')) {

@@ -1,6 +1,6 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { BLOCKS, blockAt, blockCentre, bowl, east, local } from './places.ts';
+import { BLOCKS, blockAt, blockCentre, bowl, east, local, yaw } from './places.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { RING, ringed } from './camp.ts';
 import { lines } from './lines.ts';
@@ -163,6 +163,36 @@ const GIFTS = [
   { at: 50, block: 1, reward: 'firework' },
 ] as const;
 
+/** The stand that threw the bow can spare one bundle per round. They
+ * throw it towards the archer, even when he is not the first player. */
+export function spareBolts(ctx: MissionContext) {
+  const c = ctx.counters, landing = c['gift/4'];
+  if (landing) {
+    if (ctx.tick >= landing) {
+      ctx.act({ reward: 'ammo', at: ctx.prop('gift4')!.position });
+      ctx.act({ setProp: 'gift4', active: false });
+      delete c['gift/4'];
+    }
+    return;
+  }
+  if (!c.round || c['bolts/' + c.round] !== undefined || ctx.tick % 6 || c['gift/2'] !== -1) return;
+  for (const p of ctx.players) {
+    if (p.health <= 0 || p.weapon !== 'crossbow' || p.unarmed || p.ammo || p.reserve || p.reloading) continue;
+    const [x, y, z] = local(p.position);
+    if (Math.abs(y - 0.2) > 1 || ringed(x, z) > 1.05) continue;
+    const g = host(ctx), [X, Y, Z] = p.position;
+    if (g.s.pickups.some(q => q.reward === 'ammo' && Math.hypot(X - q.position[0], Y - q.position[1], Z - q.position[2]) < 5)) continue;
+    const at = clear(ctx, x - Math.sin(p.yaw - yaw) * 3, z - Math.cos(p.yaw - yaw) * 3);
+    if (Math.hypot(X - at[0], Z - at[2]) > 6 || g.world.covered(X, Y + 1.5, Z, at[0], at[1] + 0.18, at[2])) continue;
+    mark(ctx, 'bolts/' + c.round);
+    ctx.act({ moveProp: 'gift4', at });
+    ctx.act({ setProp: 'gift4', active: true });
+    ctx.act({ signal: 'gift/4' });
+    c['gift/4'] = ctx.tick + 42;
+    return;
+  }
+}
+
 /** Things come over the wall: food when they are bored, bottles when they are cross, weapons when they have chosen. */
 function throwing(ctx: MissionContext) {
   const c = ctx.counters,
@@ -316,10 +346,14 @@ export function crowd(ctx: MissionContext, fighting: boolean) {
   deeds(ctx);
   trespass(ctx);
   pulled(ctx);
-  if (ctx.counters.broken) return;
+  if (ctx.counters.broken) {
+    if (ctx.counters['gift/4']) spareBolts(ctx);
+    return;
+  }
   if (fighting) boredom(ctx);
   else ctx.counters.busy = ctx.tick;
   throwing(ctx);
+  spareBolts(ctx);
   posture(ctx);
 }
 export { blockCentre };

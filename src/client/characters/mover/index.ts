@@ -5,12 +5,13 @@ import { Limits } from './limits.ts';
 import { PACE, reeling, wished } from '../../../shared/gait.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Animator, GunMotion, Shown } from '../players/animator.ts';
-import { clamp, ease, qaxis, qblend, qmul, smooth, wrap } from '../players/maths.ts';
+import { clamp, ease, qaxis, qblend, qinvmul, qmul, rotate, smooth, wrap } from '../players/maths.ts';
 import { Pose, type Rig } from '../players/skeleton.ts';
 import { Arms } from './arms.ts';
 import { Contact } from './contact.ts';
 import { Database, Query } from './database.ts';
 import { Inertial } from './inertial.ts';
+import { Stairs } from './stairs.ts';
 
 export class Mover {
   private db: Database;
@@ -21,8 +22,11 @@ export class Mover {
   private arms = new Arms();
   private next = new Pose();
   private sample = new Pose();
+  private swing = new Pose(); private swings = 0; private swung = 11984; private lands = false; private close = new Float32Array(4);
   private blend = new Inertial();
   readonly limits = new Limits();
+  /** Previous pose in the new support frame, consumed once on crossing. */
+  tilt: Float32Array | null = null;
   private outgoing = new Pose();
   private left = new Contact(true);
   private right = new Contact(false);
@@ -35,6 +39,7 @@ export class Mover {
   private localY = 0;
   private shownX = 0; private shownZ = 0;
   private stepping = new Turn();
+  private stairs = new Stairs(); private lastY = 0; private strides = 0; private aslant = false;
   private planar = new Float32Array(4);
   private trunk = new Float32Array(24);
   private tracked = false;
@@ -43,6 +48,10 @@ export class Mover {
   private yaw = 0; private turn = 0;
   private lower = 0; private timer = 0; private lastWish = 0;
   private air = 0; private land = 0;
+  private jogging = false; private hits = [0,0,0,0,0,0,0]; private climb = 0;
+  private way = 0; private backing = false;
+  private fell = 0; private dip = 0; private sink = 0; private give = 9; private landed = 0; private drop = 0; private fromY = 0; private raised = 0; private unfold = 0;
+  private wasReeling = false;
   private hurt = 0; private hitFrom = 0; private hard = false;
   private fresh = true;
   private cadence = 1/60;
@@ -51,7 +60,7 @@ export class Mover {
   private driftFrom = new Float32Array(3);
   private readonly counts = typeof window === 'undefined' ? { rootRecoveries: 0 } :
     ((window as Window & { __kom?: { rootRecoveries?: number } }).__kom ??= { rootRecoveries: 0 });
-  private falling = 0;
+  private falling = 0; private prone = false; private fallYaw = 0; /** Ticks he still lies, running with the picture and not from tick to tick. */ private lies = 0;
   private handoff = 0;
   get transferring() { return this.handoff > 0; }
   private kneel = 0;
@@ -78,7 +87,9 @@ export class Mover {
     this.driftTime = 0;
     this.stepping.reset(); this.elevation = NaN; this.fresh = true; this.handoff = this.kneel = 0; this.active = false; this.debt = 0; this.cadence = 1/60;
     this.impact = -1; this.masked = false; this.upperWeight = 0;
+    this.wasReeling = false;
     this.hurt = this.land = this.air = this.falling = 0;
+    this.jogging = false; this.fell = this.dip = this.sink = this.landed = this.raised = this.unfold = 0;
   }
 
   hit(amount: number, from = 0) {
@@ -113,10 +124,22 @@ export class Mover {
     this.falling = use && fall ? this.falling + dt : 0;
     const oldYaw = a.yaw, changed = this.active !== use;
     const bridge = kneeling && (down ? !this.kneel : this.kneel >= .84);
-    if ((changed || bridge) && !this.fresh) this.handoff = .2;
+    const tilt = this.tilt;
+    this.tilt = null;
+    if ((changed || bridge || tilt) && !this.fresh) this.handoff = .2;
     const crossing = !this.fresh && (kneeling || this.handoff > 0 || p.stance === 'mantle' || p.stance === 'slide');
     if (crossing || this.falling) this.outgoing.copy(a.pose);
     if (changed && use && !this.fresh) this.outgoing.q.set(a.pose.q);
+    if (tilt && !this.fresh) {
+      const { root, local, q } = this.outgoing;
+      // root is an offset from the rest pelvis. Turn about the floor.
+      const { rest } = this.rig;
+      rotate(root,0,tilt,0,root[0]+rest[0],root[1]+rest[1],root[2]+rest[2]);
+      for (let i=0;i<3;i++) root[i] -= rest[i];
+      qmul(local,0,tilt,0,local,0);
+      // The velocity limiter reads global joint rotations on return to land.
+      if (changed && use) for (let i=0;i<q.length;i+=4) qmul(q,i,tilt,0,q,i);
+    }
     this.active = use;
     this.masked = use && !fall && (gesture || s.helping || !!p.carrying || !!p.holding || !!p.arming ||
       p.dragging !== undefined || p.hooked !== undefined || !!p.netTicks);
@@ -134,13 +157,14 @@ export class Mover {
     this.cadence = ease(this.cadence, clamp(dt, .008, .07), 3, dt);
     const h = clamp(dt+this.debt, 0, Math.min(.075, this.cadence*1.45));
     this.debt = Math.min(.06, this.debt+dt-h);
+    let limitDt = h;
     if (use) {
       const [x,,z] = s.position;
       if (this.fresh || changed || Math.hypot(x-this.x,z-this.z) > 1.3 || Math.abs(s.position[1]-this.shownY)>1.3) {
         this.tracked = false; this.elevation = NaN; this.stepping.reset(); this.floor = NaN; this.shownY = s.position[1]; this.localY = 0;
         this.x = this.shownX = x; this.z = this.shownZ = z; this.yaw = this.fresh ? s.yaw : a.yaw;
         this.turn = this.locomotionFrame = this.timer = this.lower = this.lastWish = 0;
-        this.left.reset(); this.right.reset(); this.blend.reset(); this.limits.reset();
+        this.left.reset(); this.right.reset(); this.stairs.reset(); this.blend.reset(); this.limits.reset();
         // A masked action may already have written the other animator's
         // legs into a.pose. Measure speed from the last pose on screen.
         if (changed && !this.fresh) this.limits.follow(this.outgoing,oldYaw);
@@ -149,6 +173,7 @@ export class Mover {
       const steps = !this.fresh && !crossing && !this.falling &&
         Math.hypot(x-this.last[0],s.position[1]-this.last[1],z-this.last[2]) < 1.3 ?
         Math.max(1,Math.ceil(dt*60-.00001)) : 1;
+      if (steps > 1) limitDt = dt/steps;
       if (steps === 1) this.animate(Math.max(.0001,h),s,world,gun,a,oldYaw);
       else {
         const y=s.position[1], yaw=s.yaw, pitch=s.pitch, turn=wrap(yaw-this.last[3]);
@@ -160,6 +185,13 @@ export class Mover {
           s.yaw=this.last[3]+turn*f;
           s.pitch=this.last[4]+(pitch-this.last[4])*f;
           this.animate(dt/steps,s,world,gun,a,a.yaw);
+          if (i < steps) {
+            this.limits.solve(this.rig,a.pose,a.yaw,dt/steps,!!p.aiming);
+            if (!this.stepping.active && !this.stairs.on) {
+              this.left.plant(a.pose,s.position);
+              this.right.plant(a.pose,s.position);
+            }
+          }
         }
         s.position[0]=x; s.position[1]=y; s.position[2]=z; s.yaw=yaw; s.pitch=pitch;
         this.debt=0;
@@ -167,6 +199,8 @@ export class Mover {
       this.last.set(s.position); this.last[3]=s.yaw; this.last[4]=s.pitch;
     } else {
       this.impact = -1; this.upperWeight = 0; this.land = this.air = this.hurt = 0;
+      this.jogging = false; this.fell = this.dip = this.sink = this.landed = this.raised = this.unfold = 0;
+      this.wasReeling = false;
       if (kneeling) {
         const quick = this.kneel < .26 || this.kneel > .43 && this.kneel < .65;
         this.kneel = clamp(this.kneel + h*(down ? 1 : -.9)*(quick ? 1.1 : .55), 0, .84);
@@ -208,10 +242,7 @@ export class Mover {
         const height = j===20 ? left : right;
         const lift = deck ? clamp(-height,-.25,.25) : Math.min(.25,Math.max(.065-y,.01-joints[i+10]));
         if (lift <= 0 && !(deck && j===support && height>.065)) continue;
-        this.next.q.set(q.subarray(4*j+8,4*j+12),0);
-        this.rig.reach(pose,j,j+1,j+2,'leg',j===20?'L':'R',joints[i+6],y+lift,joints[i+8],
-          joints[i+3]-joints[i],joints[i+4]-joints[i+1],joints[i+5]-joints[i+2]);
-        this.rig.place(pose,j+2,this.next.q,0);
+        this.raise(pose,j,y+lift);
       }
     }
     if (use && !fall) this.checkRoot(a, dt);
@@ -219,16 +250,34 @@ export class Mover {
     // Keep the same joint envelope throughout an on-foot vault. Ending it
     // halfway up a wall would expose the old wrist rotation in one frame.
     if (!a.scripted && !a.deck.on)
-      this.limits.solve(this.rig, a.pose, a.yaw, h, !!p.aiming);
+      this.limits.solve(this.rig, a.pose, a.yaw, limitDt, !!p.aiming);
     else this.rig.solve(a.pose);
     if (use && !this.masked && !crossing && this.upperWeight <= .001 && gun)
       this.arms.seat(a.pose,a.mountQuaternion);
-    if (use && !this.stepping.active) {
+    if (use && !this.stepping.active && !this.stairs.on) {
       this.left.plant(a.pose,s.position);
       this.right.plant(a.pose,s.position);
     }
     this.handoff = Math.max(0, this.handoff-h);
     this.fresh = false;
+  }
+
+  // The knee of a fall is bent and turned as it was recorded. The solver has a
+  // hinge of its own: only what the lift changes in it is taken over, or the
+  // first millimetre would turn the whole leg in one picture.
+  private raise(pose: Pose, j: number, y: number) {
+    const { p, q } = pose, i = j*3, S = j===20 ? 'L' : 'R', old = this.next.q, ref = this.sample.q;
+    const x = p[i+6], z = p[i+8], bx = p[i+3]-p[i], by = p[i+4]-p[i+1], bz = p[i+5]-p[i+2];
+    old.set(q.subarray(4*j,4*j+12),0);
+    this.rig.reach(pose,j,j+1,j+2,'leg',S,x,p[i+7],z,bx,by,bz);
+    ref.set(q.subarray(4*j,4*j+8),0);
+    this.rig.reach(pose,j,j+1,j+2,'leg',S,x,y,z,bx,by,bz);
+    for (let k=0;k<2;k++) {
+      // new * ref^-1 * old, in the space of the body
+      qinvmul(ref,16,ref,4*k,old,4*k); qmul(old,4*k,q,4*(j+k),ref,16);
+    }
+    for (let k=0;k<3;k++) { this.rig.place(pose,j+k,old,4*k); this.rig.joint(pose,j+k); }
+    this.rig.joint(pose,j+3);
   }
 
   // The group already follows the interpolated simulation position.
@@ -242,7 +291,7 @@ export class Mover {
     if (before < .2) {
       this.counts.rootRecoveries = (this.counts.rootRecoveries ?? 0) + 1;
       this.driftFrom.set(r); this.handoff = 0;
-      this.blend.reset(); this.left.reset(); this.right.reset(); this.stepping.reset();
+      this.blend.reset(); this.left.reset(); this.right.reset(); this.stairs.reset(); this.stepping.reset();
       this.elevation = NaN; this.rise = this.lower = 0; this.tracked = false;
     }
     const t = smooth(.2, .3, this.driftTime);
@@ -279,7 +328,7 @@ export class Mover {
   private action(dt: number, s: Shown, speed: number, world: World | null) {
     const p = s.state;
     this.hurt -= dt;
-    if (this.falling) return this.falling < .38 || (p.floored ?? 0) > 24 ? 'Death01' : 'LayToIdle';
+    if (this.falling) return this.falling < .38 || this.lies > 24 ? 'Death01' : 'LayToIdle';
     if (p.stance === 'air') {
       this.air += dt;
       // A single uncovered stair edge is a step, not a jump take.
@@ -289,7 +338,10 @@ export class Mover {
         const floor = world?.groundHeight(x,z,y+.05) ?? 0;
         if (y-floor < .11*(-p.velocity[1]+.7)) return 'Jump_Land';
       }
-      return this.air < .15 && p.velocity[1] > 0 ? 'Jump_Start' : 'Jump_Loop';
+      // The recorded leap lasts as long as he flies: the leading knee opens
+      // towards the ground instead of hanging in one pose.
+      const start = this.db.clips.Jump_Start, f = this.locomotionFrame;
+      return (this.air < .15 && p.velocity[1] > 0) || (f > start.first && f < start.last-1) ? 'Jump_Start' : 'Jump_Loop';
     }
     if (this.air >= .16) this.land = speed > 1 ? .13 : .29;
     this.air = 0;
@@ -301,22 +353,34 @@ export class Mover {
   private animate(dt: number, s: Shown, world: World | null, gun: GunMotion | null, a: Animator, oldYaw: number) {
     const { db, rig, wish, sample, next } = this;
     const p = s.state, [x,,z] = s.position, [vx,,vz] = p.velocity;
+    const pushed = !!reeling(p.motion?.thrown);
     const speed = Math.hypot(vx,vz), aiming = p.aiming || a.firing;
     wished(p.motion?.wish, wish);
     const wants = Math.hypot(wish.x,wish.z);
+    // A push takes him the way it goes: over his knees onto his hands when it
+    // comes from behind, onto his back when it comes from before him, and from
+    // the side he turns with it to the nearer of the two.
+    this.lies -= 30*dt;
+    if (Math.abs(this.lies-(p.floored ?? 0)) > 1.2) this.lies = p.floored ?? 0;
+    if (this.falling && this.falling <= dt*1.01+.0001) {
+      const along = -(vx*Math.sin(this.yaw)+vz*Math.cos(this.yaw));
+      this.prone = speed > .6 && along > .12*speed;
+      this.fallYaw = speed > .6 ? Math.atan2(this.prone ? -vx : vx,this.prone ? -vz : vz) : this.yaw;
+    }
     const stationary = !this.falling && p.stance === 'stand' && speed < .14 && wants < .12;
     if (stationary && this.handoff <= 0) this.stepping.advance(dt,this.yaw,s.yaw,a.pose);
     else this.stepping.reset();
-    const desired = this.falling ? this.yaw : stationary ? (this.stepping.active ? s.yaw : this.yaw) : aiming ? s.yaw : speed > .32 ? Math.atan2(-vx,-vz) :
+    const desired = this.falling ? this.fallYaw : pushed && !aiming ? this.yaw : stationary ? (this.stepping.active ? s.yaw : this.yaw) : aiming ? s.yaw : speed > .32 ? Math.atan2(-vx,-vz) :
       wants > .05 && speed > .04 ? Math.atan2(-wish.x,-wish.z) : this.yaw;
     let by = wrap(desired-this.yaw);
-    const prev = db.take[Math.floor(this.locomotionFrame)];
+    const prev = this.jogging ? db.clips.Jog_Loop : db.take[Math.floor(this.locomotionFrame)];
     const sprint = speed > (prev.name === 'Sprint_Loop' ? 3.88 : 4.2) && !aiming && Math.abs(by) < 1;
     let action = this.action(dt, s, speed, world);
     // ACCAD recorded complete changes of pace. Start in either direction
     // of the transition only as long as the corresponding intent survives.
-    if (!action && !aiming) {
-      const going = wants > .25, plays = this.locomotionFrame < prev.last-.01;
+    if (!action && !aiming && !pushed) {
+      const going = wants > .25 && !(p.motion?.pressing && speed < .025);
+      const plays = this.locomotionFrame < prev.last-.01;
       if (going && prev.name === 'Pivot' && plays && Math.abs(wrap(this.pivot-Math.atan2(-wish.x,-wish.z))) < .85)
         action = 'Pivot';
       else if (speed > 2.35 && vx*wish.x+vz*wish.z < -.83*speed*wants) {
@@ -331,29 +395,50 @@ export class Mover {
         if (by > 2.2) by -= 2*Math.PI;
       }
     }
-    if (!action && sprint) action = 'Sprint_Loop';
+    if (!action && sprint && !pushed) action = 'Sprint_Loop';
+    // W alone is what he does most of the time. The search would change the
+    // recording several times a second for it and never finish a stride.
+    if (!action && !aiming && !pushed && wants > 1.8 && speed > (this.jogging ? 1.55 : 1.85) && Math.abs(by) < (this.jogging ? 1 : .7) &&
+      vx*wish.x+vz*wish.z > .6*speed*wants) action = 'Jog_Loop';
+    this.jogging = action === 'Jog_Loop';
     let changed = false;
     let rate = 1;
+    // Where he goes, seen from where he faces: the straight cycles step there.
+    const cycles = this.jogging || action === 'Sprint_Loop' || action === 'Crouch_Fwd_Loop';
+    let way = cycles && speed > .3 ? wrap(Math.atan2(-vx,-vz)-this.yaw) : 0;
+    this.backing = action === 'Crouch_Fwd_Loop' && Math.abs(way) > (this.backing ? 1.75 : 1.95);
+    if (this.backing) way = wrap(way-Math.PI);
+    if (!cycles) this.way = 0;
+    else this.way += wrap(clamp(way,this.jogging || action === 'Sprint_Loop' ? -.7 : -1.95,this.jogging || action === 'Sprint_Loop' ? .7 : 1.95)-this.way)*(1-Math.exp(-14*dt));
     if (action) {
       const t = db.clips[action];
       if (t !== prev) {
-        this.locomotionFrame = action.endsWith('Loop') && !action.startsWith('Jump') ? db.phase(this.locomotionFrame, t) : t.first + (action === 'Jump_Start' ? 4 : action === 'Death01' ? 14 : 0);
+        this.locomotionFrame = this.stairs.on && (this.jogging || action === 'Sprint_Loop') ? db.at(t,this.stairs.leg === 0,this.stairs.phase) :
+          action.endsWith('Loop') && !action.startsWith('Jump') ?
+          (speed < 1 || prev.name.endsWith('_Loop') ? db.phase(this.locomotionFrame, t) : db.enter(t, a.pose, this.left.locked, this.right.locked)) :
+          // Out of a run at the step for which his shoes stand right.
+          action === 'Brake' && speed < 4 ? db.enter(t, a.pose, this.left.locked, this.right.locked, t.first+26) :
+          t.first + (action === 'Jump_Start' ? 4 : action === 'Death01' ? 14 : 0);
         changed = true;
-      } else {
-        rate = action === 'Pivot' || action === 'Halt' ? 2.4 :
+      }
+      rate = action === 'Pivot' || action === 'Halt' ? 2.4 :
           action === 'Brake' ? 2.1 : action === 'Launch' ? 1.9 : action === 'Start' ? 1.5 :
-          action === 'Sprint_Loop' ? speed*(t.last-t.first)/(3.06*30) :
-          this.falling ? (action === 'Death01' ? 2 : clamp((t.last-this.locomotionFrame)/(p.floored || 1), 1, 2.25)) :
+          action === 'Jog_Loop' ? clamp(.62+.12*speed,.7,1.1) : action === 'Sprint_Loop' ? speed*(t.last-t.first)/(3.06*30) :
+          this.falling ? (action === 'Death01' ? 2 : clamp((t.last-this.locomotionFrame)/Math.max(1,this.lies), .6, 2.25)) :
           action === 'Crouch_Fwd_Loop' ? clamp(speed/.97,.6,1.65) :
-          action === 'Jump_Start' ? 1.35 : action === 'Jump_Land' ? (p.stance === 'air' ? 0 : .78) : 1;
-        this.locomotionFrame += 30*dt*rate;
+          action === 'Jump_Start' ? (this.air < .15 ? 1.35 : 1.8) : action === 'Jump_Land' ? (p.stance === 'air' ? 0 : .78) : 1;
+      if (!changed) {
+        this.locomotionFrame += 30*dt*(this.backing ? -rate : rate);
+        if (this.locomotionFrame < t.first) this.locomotionFrame += t.last-t.first;
         if (this.locomotionFrame >= t.last) {
-          if (action.endsWith('Loop')) this.locomotionFrame -= t.last-t.first;
+          if (action.endsWith('Loop')) { this.locomotionFrame -= t.last-t.first; changed = this.jogging; }
           else this.locomotionFrame = t.last;
         }
       }
       this.timer = 0;
+      if (this.stairs.touched) this.strides++; if (t !== prev) this.strides = 0;
     } else {
+      this.strides = 9;
       this.timer -= dt;
       const still = speed < .14 && (wants < .12 || speed < .025);
       if (still && prev === db.clips.Stop && this.locomotionFrame < prev.last-2) {
@@ -383,11 +468,96 @@ export class Mover {
         this.locomotionFrame = Math.min(db.take[Math.floor(this.locomotionFrame)].last, this.locomotionFrame+30*rate*dt);
       }
     }
+    const planted = !this.lastWish && this.left.locked && this.right.locked;
     this.lastWish = wants;
-    if (action || speed < .14) this.stride = 1;
+    if (this.jogging) this.stride = ease(this.stride,clamp(speed/(2.1*rate),1,1.6),14,dt);
+    else if (action || speed < .14) this.stride = 1;
     const contacts = db.sample(this.locomotionFrame, sample, this.speed);
     if (changed) db.sample(Math.min(db.take[Math.floor(this.locomotionFrame)].last,this.locomotionFrame+1), next, this.scratch);
-    this.blend.apply(sample, dt, changed, next, 30*rate);
+    if (this.falling && this.prone) for (const to of changed ? [sample,next] : [sample]) {
+      const t = to === next ? 1/30 : 0, knees = rig.motion.clips.deathKnees;
+      // Down as recorded. The recording ends in a blow on the floor, so he does
+      // not go back through that: he pushes himself up onto his knees and rises.
+      const up = clamp(1-(this.lies-30*t-2)/23), flat = 1-smooth(0,.62,up);
+      const lying = .27+.59*clamp((this.falling+t)/.44)**1.5, u = Math.min(lying,.64-.34*smooth(.5,1,up));
+      rig.sample(to,knees,u,1,0);
+      to.root[2] *= 1-smooth(.6,.84,u);
+      if (lying > .64 && flat > 0) {
+        const { swing } = this;
+        rig.sample(swing,knees,lying,1,0); swing.root[2] *= 1-smooth(.6,.84,lying);
+        for (let i=0;i<3;i++) to.root[i] += (swing.root[i]-to.root[i])*flat;
+        for (let i=0;i<112;i+=4) qblend(to.local,i,to.local,i,swing.local,i,flat);
+      }
+    }
+    // The straight run was recorded with the hands held still before the
+    // belly, the leaps from a stand with the arms spread. The arms of the
+    // sprint swing for both, at the same moment of the stride.
+    const run = db.clips.Sprint_Loop, long = run.last-run.first;
+    const leaps = action.startsWith('Jump_') && (speed > 1.5 || this.swings > 0);
+    if (action === 'Sprint_Loop') this.swung = this.locomotionFrame;
+    else if (this.jogging) this.swung = db.phase(this.locomotionFrame,run);
+    else if (leaps && p.stance === 'air') {
+      // The stride goes on in the air, as fast as he comes down: the shoe
+      // in front reaches the ground when he does.
+      const vy = p.velocity[1], over = Math.max(0,s.position[1]-(world?.groundHeight(s.position[0],s.position[2],s.position[1]+.05) ?? 0));
+      const time = (vy+Math.sqrt(vy*vy+19.62*Math.min(over,4)))/9.81, ahead = (left: boolean) => (db.at(run,left,.96)-this.swung+2*long)%long;
+      if (changed && action === 'Jump_Start') this.lands = ahead(true) > 2 && (ahead(true) < ahead(false) || ahead(false) <= 2);
+      const way = ahead(this.lands);
+      if (way < long*.8) this.swung += Math.min(way,way/Math.max(dt,time)*dt);
+    } else this.swung += 30*dt*.45;
+    if (this.swung >= run.last) this.swung -= long;
+    this.swings = leaps || this.jogging || action === 'Sprint_Loop' ? ease(this.swings,leaps ? .92 : clamp(.24*speed,0,.8),11,dt) :
+      this.swings < .01 ? 0 : ease(this.swings,0,11,dt);
+    if (this.swings && action !== 'Sprint_Loop') for (const to of changed ? [sample,next] : [sample]) {
+      const at = this.swung+(to === next ? 1 : 0);
+      db.sample(at >= run.last ? at-long : at,this.swing,this.scratch);
+      for (const j of [6,7,8,9,13,14,15,16]) qblend(to.local,j*4,to.local,j*4,this.swing.local,j*4,this.swings);
+      // So do his legs. The leaps from a stand land in a wide squat.
+      if (leaps) for (let j=20;j<28;j++) {
+        // The hips lean otherwise in the leap. The thighs keep their own way.
+        if (j % 4) this.close.set(this.swing.local.subarray(j*4,j*4+4));
+        else { qmul(this.close,0,this.swing.local,0,this.swing.local,j*4); qinvmul(this.close,0,to.local,0,this.close,0); }
+        qblend(to.local,j*4,to.local,j*4,this.close,0,.92*smooth(1,2.5,speed));
+      }
+    }
+    if (action.startsWith('Jump_')) for (const to of changed ? [sample,next] : [sample]) for (const j of [20,24]) {
+      qaxis(this.close,0,0,0,1,(j === 20 ? .15 : -.15)*(1-smooth(1,2.5,speed)));
+      qmul(to.local,j*4,this.close,0,to.local,j*4);
+    }
+    // The recorded jump ends in a half-metre squat that begins only once he
+    // stands. His knees take the speed he really comes down with, from the
+    // moment the shoes touch, and give back what they took.
+    // The knees unfold with the blend into the next take, not in one picture.
+    if (this.raised) {
+      const y = 2*Math.LN2/.036, e = Math.exp(-y*dt), step = (this.unfold+y*this.raised)*dt;
+      this.raised = (this.raised+step)*e; this.unfold = (this.unfold-y*step)*e;
+      if (this.raised < .001) this.raised = this.unfold = 0;
+    }
+    if (action === 'Jump_Land') {
+      this.unfold = 0;
+      if (p.stance !== 'air') this.raised = -sample.root[1];
+      sample.root[1] = next.root[1] = 0;
+    }
+    if (p.stance === 'air') this.fell = Math.max(0,-p.velocity[1]);
+    else if (this.fell > 0) {
+      if (this.fell > 1.6 && !this.falling) {
+        this.give = speed > 1 ? 8.5 : 7;
+        this.sink -= Math.min(8.5,this.fell)*(p.stance === 'crouch' ? .3 : 1);
+        this.landed = .2;
+      }
+      this.fell = 0;
+    }
+    // The picture is still a few centimetres above the floor on which the
+    // simulation has already put him. One fall, not both at once.
+    this.drop = this.landed > 0 && p.stance !== 'air' ? clamp(this.fromY-s.position[1],0,.35) : 0;
+    this.dip += this.drop; this.landed -= dt;
+    this.fromY = s.position[1];
+    if (this.dip || this.sink) {
+      const e = Math.exp(-this.give*dt), step = (this.sink+this.give*this.dip)*dt;
+      this.dip = Math.min(.05,(this.dip+step)*e); this.sink = (this.sink-this.give*step)*e;
+      if (Math.abs(this.dip) < .0005 && Math.abs(this.sink) < .01) this.dip = this.sink = 0;
+    }
+    this.blend.apply(sample, dt, changed, next, this.falling && this.prone ? 30 : 30*rate);
     a.pose.copy(sample);
     const pose = a.pose;
     // Data-driven displacement, exponential adjustment and clamping. The
@@ -404,6 +574,12 @@ export class Mover {
     this.x = x + dx*adjustment; this.z = z + dz*adjustment;
     const root = pose.root;
     root[0] += (c*dx-sn*dz)*adjustment; root[2] += (sn*dx+c*dz)*adjustment;
+    // The launch recording starts between the feet. Put the weight over
+    // the supporting shoe as the other leaves, easing back before it lands.
+    // The same hip filter as for a stop carries it across to the next foot.
+    if ((action === 'Launch' || action === 'Start') && this.stairs.on && Math.abs(by) < .4) {
+      root[0] += (this.stairs.leg ? -1 : 1)*.064*(1-smooth(.26,.8,this.stairs.phase));
+    }
     // One isolated long draw can advance the capsule several ticks. Spend
     // the available visual slack before letting the pelvis jump with it.
     const mx = x+c*root[0]+sn*root[2]-this.shownX, mz = z+c*root[2]-sn*root[0]-this.shownZ;
@@ -421,6 +597,14 @@ export class Mover {
     if (this.falling) { this.elevation = NaN; this.tracked = false; }
     if (!this.falling && !p.stroll && p.stance !== 'air' && !this.handoff) {
       const r = this.planar, rate = 19, e = Math.exp(-rate*dt);
+      // A wall stops the capsule within one tick. The body has weight and
+      // some room before its chest: it goes on a little and comes back.
+      // Only then: a correction from the net moves him without a jolt.
+      const h = this.hits, gx = dt > 0 ? (x-h[4])/dt : h[2], gz = dt > 0 ? (z-h[5])/dt : h[3];
+      h[6] = Math.hypot(h[0]-vx,h[1]-vz) > 1.2 && speed < Math.hypot(h[0],h[1]) ? .09 : h[6]-dt;
+      const less = Math.hypot(h[2]-gx,h[3]-gz);
+      if (this.tracked && h[6] > 0 && less > .5 && less < 7) { r[2] += h[2]-gx; r[3] += h[3]-gz; }
+      h[2] = gx; h[3] = gz;
       for (let i=0;i<2;i++) {
         const target = i ? c*root[2]-sn*root[0] : c*root[0]+sn*root[2];
         if (!this.tracked) { r[i]=target; r[i+2]=0; }
@@ -433,6 +617,7 @@ export class Mover {
       this.trunk.set(pose.local.subarray(0,24));
       this.tracked = true;
     } else this.tracked = false;
+    this.hits[0] = vx; this.hits[1] = vz; this.hits[4] = x; this.hits[5] = z;
     const g = a.going;
     g.vx = vx; g.vz = vz; g.wishX = wish.x; g.wishZ = wish.z; g.recorded = true;
     a.carried.speed = speed;
@@ -442,22 +627,17 @@ export class Mover {
       const high = world.groundHeight(x-sn*.49,z-c*.49,s.position[1]+.38);
       root[1] += clamp(high-s.position[1],0,.28)*.42;
     }
-    // The recorded landing is a deep squat. Ease out its last part
-    // before foot placement, including the blend back to locomotion.
-    if (action === 'Jump_Land' || (this.land > -.2 && p.stance === 'stand' && !this.falling)) {
-      const dip = Math.max(0, -root[1] - .14);
-      root[1] += dip * dip / (.18 + dip);
-    }
     // The planted legs absorb a step or landing. Bound the change in the
     // hips before solving their reach, especially across a missed picture.
     if (!this.falling && !this.fresh) {
-      const previous = p.stance === 'air' ? this.localY : this.shownY-s.position[1];
+      const previous = p.stance === 'air' || this.drop > 0 ? this.localY : this.shownY-s.position[1];
       const step = .008+(p.stance === 'air' ? 1.8 : 2.35)*Math.min(dt,this.cadence);
       root[1] += clamp(clamp(root[1],previous-step,previous+step)-root[1],-.16,.24);
     }
     // Track the source height. Clearance and leg corrections must not
     // accumulate into the next sample under a low ceiling.
     this.localY = root[1]; this.shownY = s.position[1]+root[1];
+    root[1] += this.dip;
     // Give the lens a quieter version of the support change, without
     // passing the vertical movement of every stride to the camera.
     const ground = s.position[1]+.03;
@@ -466,7 +646,8 @@ export class Mover {
     else this.floor = ease(this.floor,ground,18,dt);
     this.space.step(dt, rig, pose, s, world, c, sn);
     this.impact = -1;
-    if (reeling(p.motion?.thrown) && this.hurt <= 0) this.hit(12);
+    if (pushed && !this.wasReeling && this.hurt <= 0) this.hit(12,wrap(Math.atan2(vx,vz)-this.yaw));
+    this.wasReeling = pushed;
     if (!this.falling && this.hurt > 0) {
       const clip = db.clips[this.hard && this.hurt > 0 ? 'Hit_Head' : 'Hit_Chest'];
       const age = .28-Math.max(0,this.hurt);
@@ -497,40 +678,107 @@ export class Mover {
     rig.solve(pose, 0, 28);
     const inAir = p.stance === 'air';
     if (!this.falling && (!inAir || world)) {
-      const landing = action === 'Jump_Land';
-      const l = this.left.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 1) && (!landing || pose.p[70] < .048), inAir, this.stride, this.space.lift);
-      const r = this.right.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 2) && (!landing || pose.p[82] < .048), inAir, this.stride, this.space.lift);
+      const landing = action === 'Jump_Land', raised = this.raised && Math.max(0,this.raised+root[1]);
+      const { stairs } = this;
+      // Aiming he walks slantwise as no recording does.
+      const lead = Math.abs(Math.sin(Math.atan2(-vx,-vz)-this.yaw)), rim = this.aslant ? .1 : 0;
+      this.aslant = !this.falling && speed > (this.aslant ? .3 : .6) && speed < 2.4 && (p.aiming ? lead > .4-rim && lead < .9+rim*.5 : p.stance === 'crouch');
+      // From a full stop the two planted shoes choose the first support.
+      // A player already moving when he comes into view has no such plant.
+      // Finish that step even if his chest has already turned to follow it.
+      const starting = (action === 'Launch' || action === 'Start') && (Math.abs(by) > .65 || stairs.on || planted);
+      const flight = !inAir && !this.stepping.active && this.handoff <= 0 && !p.floored && (stairs.look(world,s.position,vx,vz,this.yaw) ||
+        // A stop and a turn round are never as long as their recording. The
+        // steps are chosen for the way he really has, then handed back.
+        (p.stance === 'stand' || this.aslant && p.stance === 'crouch') && !p.stroll && (starting || action === 'Brake' || action === 'Halt' || action === 'Pivot' || this.aslant ||
+          stairs.on && !(speed < .25 ? stairs.settled : (stairs.touched && this.strides > 6 || this.strides > 0 && stairs.phase > .8 && !!(contacts & (stairs.leg ? 1 : 2)) && stairs.apart(pose.p,s.position,this.yaw) < .12))));
+      if (flight !== stairs.on) {
+        const [a0,b0] = stairs.shoes;
+        if (flight) {
+          const ready = this.left.read(a0.at,this.lastY) && this.right.read(b0.at,this.lastY);
+          if (ready) {
+            db.sample(0,next,this.scratch); stairs.learn(rig,next);
+            stairs.begin(s.position,this.yaw,this.left.locked,this.right.locked,vx,vz);
+          }
+        } else {
+          stairs.reset();
+          this.left.take(a0.at[0],a0.at[1],a0.at[2],s.position,a0.down);
+          this.right.take(b0.at[0],b0.at[1],b0.at[2],s.position,b0.down);
+        }
+      }
+      if (stairs.on) {
+        stairs.step(dt,world,s.position,pose.p,root,this.yaw,vx,vz,action === 'Sprint_Loop' || wants > 4 ? .25 : .3,speed > .5 ? this.climb/speed : 0,action === 'Brake' || action === 'Halt' || action === 'Pivot' && speed > 1 ? .16 : 0);
+        // Arms and trunk keep the time of the steps.
+        if (this.jogging || action === 'Sprint_Loop') {
+          const t = db.clips[action], long = t.last-t.first;
+          let off = db.at(t,stairs.leg === 0,stairs.phase)-this.locomotionFrame;
+          off -= Math.round(off/long)*long;
+          this.locomotionFrame += off*(1-Math.exp(-9*dt));
+          if (this.locomotionFrame < t.first) this.locomotionFrame += long; else if (this.locomotionFrame >= t.last) this.locomotionFrame -= long;
+        }
+      }
+      const slow = !inAir && !this.jogging && speed < (action === 'Pivot' ? 9 : action === 'Sprint_Loop' ? 2.2 : 4) && this.handoff <= 0, low = pose.p[70] <= pose.p[82];
+      // Only in full flight. A cut or brake still needs a support below
+      // him straight away, just like a shorter stride.
+      const driving = action === 'Sprint_Loop' && speed > 4.6 && wants > 4 && Math.abs(by) < .4;
+      const l = stairs.on ? stairs.solve(rig,pose,s.position,this.yaw,dt,false) : this.left.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 1) && (!landing || pose.p[70]-raised < .048), inAir, this.stride, this.space.lift, raised, slow && !this.right.locked, low, this.way, driving);
+      const r = stairs.on ? 0 : this.right.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 2) && (!landing || pose.p[82]-raised < .048), inAir, this.stride, this.space.lift, raised, slow && !this.left.locked, !low, this.way, driving);
       this.lower = ease(this.lower, Math.min(.13, Math.max(l,r)), 32, dt);
-      const target = s.position[1]+root[1]-(joining ? 0 : this.lower);
-      if (!Number.isFinite(this.elevation) || inAir || this.handoff > 0 || p.stroll || Math.abs(target-this.elevation) > .6) {
+      let target = s.position[1]+root[1]-this.dip-(joining ? 0 : this.lower);
+      // At takeoff the displayed position can already be rising while
+      // the stance still has a planted shoe. Carry the drawn height into
+      // the push so the leg extension and the leap share one rise.
+      if (inAir && p.velocity[1] > 0 && this.handoff <= 0 && target-this.elevation > 0 && target-this.elevation < .6) {
+        const push = 3.3 + 2.1*smooth(0,.07,this.air);
+        this.elevation = Math.max(target-.24, Math.min(target,this.elevation+push*dt));
+        this.rise = 0;
+      } else if (!Number.isFinite(this.elevation) || inAir || this.handoff > 0 || (p.stroll && speed < .3) || Math.abs(target-this.elevation) > .6) {
         this.rise = 0; this.elevation = target;
+      } else if (this.drop > 0) {
+        this.rise = 0; this.elevation = target+(joining ? 0 : this.lower);
       } else {
-        const rate = 22, diff = this.elevation-target;
+        // On stairs the hips go with the flight, not a step behind it: too
+        // high above the next tread going down, dragged after him going up.
+        let climb = 0;
+        if (world && speed > .5) {
+          const ux = .45*vx/speed, uz = .45*vz/speed, y = s.position[1];
+          const ahead = world.groundHeight(x+ux,z+uz,y+.5)-y, behind = world.groundHeight(x-ux,z-uz,y+.5)-y;
+          if (Math.abs(ahead) < .5 && Math.abs(behind) < .5) climb = (ahead-behind)/.9*speed;
+        }
+        this.climb = ease(this.climb,climb,12,dt);
+        const rate = 22;
+        target += this.climb*(this.climb > 0 ? .5 : 2)/rate-clamp(-this.climb)*.06;
+        const diff = this.elevation-target;
         const fall = Math.exp(-rate*dt), term = (this.rise+diff*rate)*dt;
         this.elevation = target+(diff+term)*fall;
         this.rise = (this.rise-rate*term)*fall;
       }
-      if (landing && !inAir) this.elevation = Math.min(this.elevation,s.position[1]+.012);
       const before = root[1];
-      root[1] = this.elevation-s.position[1];
+      root[1] = this.elevation-s.position[1]+this.dip;
       if (!this.masked) a.mountPosition[1] += root[1]-before;
       rig.joint(pose, 0); rig.joint(pose, 20); rig.joint(pose, 24);
-      const support = Math.min(this.left.clearance, this.right.clearance);
+      if (stairs.on) stairs.solve(rig,pose,s.position,this.yaw,dt,true);
+      const support = stairs.on ? 0 : Math.min(this.left.clearance, this.right.clearance);
 
-      const settle = inAir ? 0 : Math.max(0,support-.005);
-      this.left.solve(rig,pose,settle); this.right.solve(rig,pose,settle);
-      if (!inAir && !this.stepping.active) {
+      // During the flight phase, pulling the nearer shoe all the way down
+      // makes it skim the surface and rebound before the real footfall.
+      const settle = inAir ? 0 : Math.max(0,support-.005)*(driving ? .7 : 1);
+      if (!stairs.on) { this.left.solve(rig,pose,settle); this.right.solve(rig,pose,settle); }
+      if (!inAir && !stairs.on && !this.stepping.active) {
         this.left.support(rig,pose,world,s.position);
         this.right.support(rig,pose,world,s.position);
         const near = this.left.clearance < this.right.clearance ? this.left : this.right;
-        if (near.clearance > .002) near.drop(rig,pose,near.clearance);
+        const drop = near.clearance - (near.canSettle ? 0 : .022);
+        if (drop > .002 && (!driving || near.canSettle)) near.drop(rig,pose,drop);
       }
     } else {
-      this.lower = 0; this.left.reset(); this.right.reset();
+      this.lower = 0; this.left.reset(); this.right.reset(); this.stairs.reset();
     }
+    this.lastY = s.position[1];
     g.down[0] = this.left.locked; g.down[1] = this.right.locked;
+    if (this.stairs.on) for (let i=0;i<2;i++) g.down[i] = this.stairs.shoes[i].down;
     if (this.stepping.active) {
-      this.stepping.solve(rig,pose,this.yaw,g.down);
+      this.stepping.solve(rig,pose,this.yaw,g.down,world,s.position);
       this.left.anchor(pose,s.position); this.right.anchor(pose,s.position);
     }
   }

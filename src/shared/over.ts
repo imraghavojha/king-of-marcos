@@ -31,14 +31,51 @@ const EDGE = {
   /** And he stops so many metres before the place if it is broad: his feet stand close behind the edge, and he may not lean out over them. */
   short: 0.2,
 };
+interface Rails { railTop?(x: number, y: number, z: number, height: number): number }
 interface Ways {
   /** Highest thing under this place that is not above `limit`. */
   top(x: number, z: number, limit: number): number;
   blocked(x: number, y: number, z: number): boolean;
 }
-/** Is there an edge he can take? `run` is how fast he goes that way. Fills `to` with the place on top and says how high it is above his feet, 0 for none.
+/** City rails can carry the hands but never support a standing player.
+ * Undefined leaves ordinary edges and jumps alone. A negative result
+ * consumes the jump too, so a short bridge parapet still guards a drop. */
+function railEdge(g: Rails, w: Ways, x: number, y: number, z: number,
+  sin: number, cos: number, run: number, to: { x: number; y: number; z: number }) {
+  if (!g.railTop) return;
+  const far = Math.min(EDGE.far, EDGE.near + Math.max(0, run) * EDGE.ahead);
+  let top = -Infinity, end = 0;
+  // Some posts are under 8 cm across. Follow all bars of the same
+  // section, including the broader concrete foot under the handrail.
+  for (let i = 1; i * .04 <= far + (end ? .8 : 0); i++) {
+    const d = i * .04, X = x - sin*d, Z = z - cos*d;
+    if (end && d > end + .12) break;
+    const h = g.railTop(X,y,Z,1.75);
+    if (h > y+STEP && !end) {
+      for (let f = .08; f < d; f += .08) if (w.top(x-sin*f,z-cos*f,y+REACH) > y+STEP) return;
+    }
+    if (h > y+STEP) { top = Math.max(top,h); end = d; }
+  }
+  if (!end) return;
+  if (top > y+REACH || end > far+.72 || w.blocked(x,top,z)) return -1;
+  const past = end + .4;
+  for (let d = .08; d < past; d += .08)
+    if (w.blocked(x-sin*d,top,z-cos*d)) return -1;
+  // Check the run-out as well as the first clear place behind the bar.
+  for (let d = past; d <= past + Math.max(.8,run*.4); d += .2) {
+    const X = x-sin*d, Z = z-cos*d, h = w.top(X,Z,top+.05);
+    if (h < y-.6 || h > y+STEP || w.blocked(X,h,Z)) return -1;
+  }
+  to.x = x-sin*past; to.z = z-cos*past; to.y = top;
+  return top-y;
+}
+/** Is there an edge he can take? `run` is how fast he goes that way. Fills `to` with the place on top and says how high it is above his feet, 0 for none, negative for an unsafe crossing.
  *  `stays`: he holds no key, so he wants up there and not over it, if there is room to stand. */
-export function edge(w: Ways, x: number, y: number, z: number, sin: number, cos: number, run: number, to: { x: number; y: number; z: number }, stays = false): number {
+export function edge(w: Ways, x: number, y: number, z: number, sin: number, cos: number, run: number, to: { x: number; y: number; z: number }, stays = false, rails?: Rails): number {
+  if (rails) {
+    const high = railEdge(rails,w,x,y,z,sin,cos,run,to);
+    if (high !== undefined) return high;
+  }
   const limit = y + REACH, far = Math.min(EDGE.far, EDGE.near + Math.max(0, run) * EDGE.ahead);
   // What rises step by step is a stair or a slope and no edge: his feet take it. `floor` is as high as they have come on the way there.
   let floor = y, at = 0, top = w.top(x - sin * EDGE.near, z - cos * EDGE.near, limit);
@@ -135,8 +172,11 @@ export function over(w: Ways, m: { action: string; x: number; y: number; z: numb
   let up: number;
   if (climbs) up = rise > EDGE.arms ? EDGE.spring : EDGE.pull;
   else up = Math.max(EDGE.least, Math.min(EDGE.most, (need * Math.max(along, want)) / Math.max(0.05, room - along * dt)));
-  // Up there the arc is flat.
-  up = Math.min(up, rise > 0 ? Math.sqrt(2 * 11 * rise) : 0, v[1] + EDGE.push);
+  // Cover only what remains of the arc. The speed at the start of
+  // the tick is higher than the mean by half a tick of deceleration.
+  // Using it for the whole step used to clip the last rise short.
+  const half = 11 * dt * 0.5;
+  up = Math.min(up, rise > 0 ? Math.sqrt(2 * 11 * rise + half * half) - half : 0, v[1] + EDGE.push);
   up = Math.max(up, Math.min(rise / dt, 0.5));
   let on = Math.min(climbs && !need ? Math.max(want, EDGE.through) : want, along + EDGE.give);
   // In a climb he goes up to the wall and stops there with his hands, in a vault he never stops.
@@ -145,6 +185,9 @@ export function over(w: Ways, m: { action: string; x: number; y: number; z: numb
   on = Math.max(on, along - EDGE.plant);
   if (need) on = Math.min(on, room / dt);
   if (rests) on = Math.min(on, Math.sqrt(2 * EDGE.brakes * stop), stop / dt);
+  // With no command to run on, brake while the arms can still hold
+  // the edge. Once the feet clear a high wall he keeps his speed.
+  else if (climbs && !keys && !need) on = Math.min(on, Math.sqrt(EDGE.drops ** 2 + 2 * EDGE.brakes * left));
   const ny = y + Math.min(rise, up * dt);
   let step = on * dt;
   if (w.blocked(x + ax * step, ny, z + az * step)) {

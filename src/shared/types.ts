@@ -20,7 +20,7 @@ export const Button = {
   fire: 1 << 0, aim: 1 << 1, jump: 1 << 2, sprint: 1 << 3, crouch: 1 << 4, reload: 1 << 5,
   melee: 1 << 6, use: 1 << 7, throwItem: 1 << 8, swapShoulder: 1 << 9, dive: 1 << 10,
   /** Held down: he walks, whatever goes on around him. */
-  walk: 1 << 11,
+  walk: 1 << 11, bag: 1 << 12, prevPocket: 1 << 13, nextPocket: 1 << 14,
 } as const;
 
 export interface InputFrame {
@@ -60,6 +60,7 @@ export interface PlayerState {
   /** Weapons are down and his hand is moving to his. 0 to 1, and at 1 it is drawn. */
   reaching?: number;
   /** One thing off the street. The throwing key throws it before any grenade. */
+  pack?: import('./pockets.ts').Pack;
   holding?: import('./toss.ts').Junk;
   /** The throwing key is down and his arm is back. He throws when it is let go. */
   arming?: boolean;
@@ -190,7 +191,7 @@ export interface Snapshot {
   weather?: WeatherId;
   hour?: number;
   /** `owner`: a player dropped it as he went down. Only the host needs to know, it does not go over the network. */
-  pickups?: { position: Vec3; reward: WeaponId | "heal" | "repair" | "ammo" | import('./toss.ts').Junk; owner?: PlayerId; /** Who has had his share of it, where little lies about. */ had?: PlayerId[] }[];
+  pickups?: { position: Vec3; reward: WeaponId | "heal" | "repair" | "ammo" | import('./toss.ts').Junk; owner?: PlayerId; /** Who has had his share of it, where little lies about. */ had?: PlayerId[]; /** Host only. A finite find on a fallen carrier. */ loose?: number; hint?: string }[];
   fires?: { position: Vec3; radius: number; ticks: number }[];
   /** Every signal the mission has given, and at which tick last. Whoever joins late can see from it what has happened. */
   told?: { id: string; at: number }[];

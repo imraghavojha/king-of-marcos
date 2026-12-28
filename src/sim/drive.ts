@@ -242,7 +242,12 @@ function choose(g: Game, k: number, reach: number) {
     if (!attacksOnFoot(u) || b.engine[i] || b.pose[i] || a.band[i] || a.boss[i] || a.orders[i] || a.deck[i] || a.rail[i] || a.cling[i] || a.call[i] || a.climb[i] || a.apart[i] || a.skyward[i] || a.wary[i] > s.time) continue;
     // At first sight, and when half of them are down, a contingent does for a moment what only it does (MANNERS.md).
     const host = mannered(g, i) ? hostOf(g, k, teamOf(g, i)) : undefined;
-    if (host && ((host.half && s.time - host.half < MOMENT) || (s.time - host.first < MOMENT && d > calledFrom(g, i)))) continue;
+    if (host && host.half && s.time - host.half < MOMENT) continue;
+    // A visible reload is a brief opening even before the contingent usually advances.
+    if (host && s.time - host.first < MOMENT && d > calledFrom(g, i)) {
+      if (!p.reloading || d > 15 || s.kit.some((h) => h.rescue > 0) ||
+          g.world.covered(b.x[i], b.y[i] + 1.5, b.z[i], q[0], q[1] + 1.1, q[2])) continue;
+    }
     // After somebody who runs away they go as chase.ts has it, and get out of breath.
     if (Math.abs(b.y[i] - q[1]) > 3 || runsFrom(g, i, p)) continue;
     // Rather a spear from behind than a shield: shields make the wall, and it stays closed.

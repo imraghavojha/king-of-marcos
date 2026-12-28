@@ -17,7 +17,7 @@ import { since } from '../06-home-court/host.ts';
 import { COUNTER, KAYAK } from './shallows.ts';
 import { edge } from './edge.ts';
 import { room } from './room.ts';
-import { drained, heading, lake, landed, truce } from './lake.ts';
+import { boat, drained, heading, lake, landed, truce } from './lake.ts';
 import { spots } from './lakeside.ts';
 import { lines, voices } from './lines.ts';
 
@@ -49,6 +49,8 @@ const atDam = (c: C) => !!c.near('crown', 14) || !!c.near('foot', 7) || wedges.s
 
 export default {
   id: '07-high-water', supplies: 'army', voices,
+  // A rider below the dam must clear the bank with his flank as well as his head.
+  firmHorses: true,
   day: 5,
   contingent: 'guild',
   start,
@@ -83,6 +85,12 @@ export default {
     { reward: 'heal', at: 'hire' },
     { reward: 'ammo', at: 'tablesEast' },
     { reward: 'ammo', at: 'tablesWest' },
+    // Two ways up the dry bed, below the archers. The boxes on the
+    // picnic tables and bridge deck are several metres overhead here.
+    { reward: 'ammo', at: [476.5, -42.77, 120] },
+    { reward: 'ammo', at: [468.5, -43.81, 120] },
+    { reward: 'ammo', at: [464, -43.64, 52] },
+    { reward: 'ammo', at: [471, -43.02, 54] },
     { reward: 'heal', at: 'stage' },
     { reward: 'heal', at: 'campWest' },
     { reward: 'dynamite', at: 'campEast' },
@@ -192,7 +200,7 @@ export default {
         { id: 'timber', gap: 2, when: (c) => !!c.near(PILE, 7) && !out(c, POST), actions: [lines.timber] },
         { id: 'bus', gap: 1, when: (c) => !!c.near(BUS.at, 7) && !out(c, TOW), actions: [lines.bus] },
         { id: 'taut', gap: 0, when: (c) => c.counters['tow/taut'] !== undefined && !out(c, TOW) && !!drives(c), actions: [lines.taut] },
-        { id: 'tow', gap: 0, when: (c) => since(c, 'tow/out') > 0.6, actions: [lines.tow] },
+        { id: 'tow', gap: 0, when: (c) => since(c, 'tow/out') > 0.6 && !!c.vehicle(BUS.tag)?.occupants.length, actions: [lines.tow] },
         { id: 'leak', when: (c) => since(c, 'dam/leaks') > 1.2 && !loose(c), actions: [lines.first] },
         // The second one. The drum stops, and all of them turn round.
         { id: 'turned', when: (c) => since(c, 'dam/alarm') > 5 && !loose(c), actions: [lines.turned] },
@@ -312,7 +320,12 @@ export default {
         { id: 'horn', when: (c) => c.elapsed > 1.5, actions: [lines.horn] },
         { id: 'drains', when: (c) => since(c, 'lake/jam') > 5, actions: [lines.drains] },
       ],
-      nudge: (c) => (since(c, 'lake/jam') >= 0 || c.counters['lake/is/bus'] !== undefined ? undefined : [lines.idleBus2]),
+      nudge: (c) => {
+        const leaving = since(c, 'lake/step');
+        if (boat(c)?.throttleLocked || (leaving >= 0 && leaving < 2)) return;
+        if (since(c, 'lake/jam') >= 0 || c.counters['lake/is/bus'] !== undefined) return;
+        return [lines.idleBus2];
+      },
       done: (c) => c.id === 'drift' && drained(c),
     },
     {

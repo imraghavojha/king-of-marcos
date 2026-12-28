@@ -241,7 +241,7 @@ export function guard(c: C) {
   const { objective } = host(c).s;
   if (objective && c.id === 'down') objective.goal = signing(c) ? 'His last round' : 'The red floor';
   // Wherever the floor has taken them, he has found another way by the time they look round.
-  const friend = standing(c)[0];
+  const friends = standing(c), friend = friends.find((q) => q.id === p.player) ?? friends[0];
   if (friend && mark(c, 'guard/tick')) n['guard/lost'] = 0;
   if (friend && !riding(c) && leaning(c) < 0 && since(c, 'guard/follows') > 0 && since(c, 'guard/hangs') < 0) {
     const far = Math.abs(p.position[1] - friend.position[1]) > 6;
@@ -395,11 +395,15 @@ export function sidestep(c: C) {
   }
 }
 
-/** Down one of the two stairs from any floor, at a run, and gone where nobody sees him any more. One pace of it for one man. True when he is out of the world. */
+/** Follow one flight, retiring only beyond the far landing. Both downward flights
+ * on four are barricaded. The men there can still get back to five. */
 const STAIRS = [-7.1, 1.1], SEW = 4.4 / 30;
-export function downstairs(c: C, i: number, k: string, stair: number) {
+export function stairs(c: C, i: number, k: string, stair: number, up = false) {
   const n = c.counters, g = host(c), v = g.s.army.view, s = STAIRS[(n[k + '/stair'] ??= stair)];
-  const way: [number, number][] = [[s + 1, 1.7], [s + 0.95, 0], [s + 0.95, -7.4], [s - 0.95, -7.4], [s - 0.95, 0], [s - 2.5, 1.8]], at = Math.floor(n[k] ?? 0), [x, y] = inTower(v.x[i], v.z[i]);
+  // Clear the jamb before turning across the corridor on the next floor.
+  const side = up ? -1 : 1, out = s + side * 0.95, back = s - side * 0.95;
+  const way: [number, number][] = [[out, 1.7], [out, 0], [out, -7.4], [back, -7.4], [back, 1.5], [s - side * 2.5, 1.8]];
+  const at = Math.floor(n[k] ?? 0), [x, y] = inTower(v.x[i], v.z[i]);
   // Whatever wakes them, they do not turn round.
   if (v.pose[i] !== 4) pose(g, i, 'work');
   // The flights below five may be gone. Then there is nowhere to run to.
@@ -438,7 +442,7 @@ export function sewers(c: C) {
     if (a.group[i] !== code || !(a.hp[i] > 0)) continue;
     if (v.pose[i] !== 4) pose(g, i, 'work');
     if (since(c, 'five/seen') < 0.6 + 0.55 * order++) continue;
-    if (downstairs(c, i, 'sew/' + v.id[i], n['five/stair'])) return;
+    if (stairs(c, i, 'sew/' + v.id[i], n['five/stair'])) return;
   }
 }
 

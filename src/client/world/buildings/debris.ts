@@ -7,9 +7,12 @@ import type { WorldQuery } from '../../core/context.ts';
 import { particleLight, softEdge, surfaceNoise } from '../../render/api.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
 import type { Bed, Face } from './carry.ts';
+import { nearbySlabs } from './slab-grid.ts';
+import { indexShadow } from './debris-shadow.ts';
 import { bend } from './material.ts';
 import { SHAPES, cutPanel, type Chunk, type PanelSpec, type Shape, type Slab } from './chunks.ts';
 import { drawnLayer, hex, layerOf } from './mesh.ts';
+import { indexFaces } from './index-face.ts';
 import { SMALL_ROUGH, STONY, VARIANTS, shape } from './pieces.ts';
 import { seeded } from './wounds.ts';
 
@@ -156,6 +159,8 @@ export class Debris {
       g.setAttribute('look', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4));
       g.setAttribute('size', new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3));
       mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = tier !== 'low' && name !== 'shard' && name !== 'brick' && name !== 'crumb'; mesh.receiveShadow = true;
+      if (mesh.castShadow) indexShadow(mesh);
+      if (name !== 'rough' && name !== 'slab' && name !== 'block' && name !== 'brick' && name !== 'crumb') indexFaces(g);
       // The version is advanced once per moving shape below.
       scene.add(mesh);
       return mesh;
@@ -278,18 +283,20 @@ export class Debris {
   /** The moving piece that was the floor when `floorAt` was asked last, or -1. */
   private on = -1;
   /** Where something falling from a point would come to lie. `skip`: not on this moving piece. */
-  private floorAt(at: Vec3, slabs: readonly Slab[], skip = -1): number {
+  private floorAt(at: Vec3, slabs: readonly Slab[], skip?: number): number {
     const world = this.world();
     this.on = -1;
     // The live collision grid already knows which floors are intact. The
     // stand-alone building viewer has only a terrain query and raycasts.
     let top = world.floorBelow?.(at[0], at[2], at[1] - 0.2) ?? Math.max(world.groundHeight(at[0], at[2]), this.floorUnder(at));
-    const under = this.bed?.under(at[0], at[2], at[1] - 0.2);
+    // floorBelow already includes the moving deck. Only spot() also
+    // needs the identity of that deck to attach a rider or skip a piece.
+    const under = skip === undefined ? null : this.bed?.under(at[0], at[2], at[1] - 0.2);
     if (under && under.piece >= 0 && under.top > top - 0.001) {
       if (under.piece !== skip) this.on = under.piece;
       else top = world.floorBelow?.(at[0], at[2], at[1] - 0.2, true) ?? top;
     }
-    for (const s of slabs) { const dx = at[0] - s.x, dz = at[2] - s.z; if (s.top > top && s.top < at[1] && Math.abs(dx * s.cos - dz * s.sin) <= s.w && Math.abs(dx * s.sin + dz * s.cos) <= s.d) top = s.top; }
+    for (const s of nearbySlabs(slabs, at[0], at[2])) { const dx = at[0] - s.x, dz = at[2] - s.z; if (s.top > top && s.top < at[1] && Math.abs(dx * s.cos - dz * s.sin) <= s.w && Math.abs(dx * s.sin + dz * s.cos) <= s.d) top = s.top; }
     return top;
   }
 
@@ -714,9 +721,17 @@ export class Debris {
       turn.setFromRotationMatrix(m.set(t(0, 0), t(0, 1), t(0, 2), 0, t(1, 0), t(1, 1), t(1, 2), 0, t(2, 0), t(2, 1), t(2, 2), 0, 0, 0, 0, 1)).normalize();
       if (turn.w < 0) turn.set(-turn.x, -turn.y, -turn.z, -turn.w);
       const spin: Vec3 = [(turn.x * 2) / dt, (turn.y * 2) / dt, (turn.z * 2) / dt], normals = new Map<number, Vec3>();
+      // Keep the transform order of toWorld(now, toLocal(before, from)).
+      // The destination is borrowed until this fragment has been written.
+      const to: Vec3 = [0, 0, 0];
       for (const [id, rider] of list) {
-        const k = id >> 16, i = id & 65535, a = this.state[k], at = i * STRIDE, from: Vec3 = [a[at], a[at + 1], a[at + 2]], to = toWorld(now, toLocal(before, from)), { face, away } = rider;
-        const speed: Vec3 = [(to[0] - from[0]) / dt, (to[1] - from[1]) / dt, (to[2] - from[2]) / dt];
+        const k = id >> 16, i = id & 65535, a = this.state[k], at = i * STRIDE, { face, away, last: speed } = rider;
+        const x = a[at] - before.p[0], y = a[at + 1] - before.p[1], z = a[at + 2] - before.p[2], height = a[at + 1];
+        const u = p[0] * x + p[1] * y + p[2] * z, v = p[3] * x + p[4] * y + p[5] * z, w = p[6] * x + p[7] * y + p[8] * z;
+        for (let j = 0; j < 3; j++) {
+          to[j] = r[j] * u + r[j + 3] * v + r[j + 6] * w + now.p[j];
+          speed[j] = (to[j] - a[at + j]) / dt;
+        }
         // Set back to its beginning, not moved.
         if (speed[0] ** 2 + speed[1] ** 2 + speed[2] ** 2 > 3600) { this.drop(bed, piece, id, [0, 0, 0], [0, 0, 0]); continue; }
         const key = face.block * 8 + face.axis * 2 + (face.sign > 0 ? 1 : 0);
@@ -736,14 +751,13 @@ export class Debris {
         if (rider.sinks > 0) { const down = Math.min(rider.sinks, 2.5 * dt); rider.sinks -= down; to[1] -= down; }
         if (rider.hollow < 0 && !(a[at + 19] > 0)) rider.hollow = this.hollow(id, -1 - rider.hollow, list);
         if (rider.hollow > 0) { const down = Math.min(rider.hollow, 2.5 * dt); rider.hollow -= down; to[1] -= down; a[at + 16] += down; }
-        a[at] = to[0]; a[at + 1] = to[1]; a[at + 2] = to[2]; a[at + 16] += to[1] - from[1]; a[at + 24] += to[1] - from[1];
+        a[at] = to[0]; a[at + 1] = to[1]; a[at + 2] = to[2]; a[at + 16] += to[1] - height; a[at + 24] += to[1] - height;
         for (const o of [6, 20]) {
           const q = this.q.set(a[at + o], a[at + o + 1], a[at + o + 2], a[at + o + 3]).premultiply(turn).normalize();
           a[at + o] = q.x; a[at + o + 1] = q.y; a[at + o + 2] = q.z; a[at + o + 3] = q.w;
         }
-        rider.last = speed;
         // Over a seam between two blocks of one floor it slides on.
-        const next = !bed.over(piece, face, to) ? bed.face(piece, [to[0], to[1] + 0.25, to[2]]) : undefined;
+        const next = !bed.over(piece, face, to, now) ? bed.face(piece, [to[0], to[1] + 0.25, to[2]]) : undefined;
         if (next && next.top > to[1] - 0.4) rider.face = next.face;
         else if (next !== undefined) this.drop(bed, piece, id, [speed[0] + away[0], speed[1] + away[1], speed[2] + away[2]], spin);
         if (this.live[k].has(i)) continue;

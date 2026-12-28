@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { Campaign, Captain } from '../campaign.ts';
 import { ranks } from './ranks.ts';
-import { areas, aisles, EAST, files, inStakes, ladders, mass, start, starts, structures, towerWays, WEST } from './places.ts';
+import { areas, aisles, BRIDGES, EAST, files, inStakes, ladders, mass, start, starts, structures, towerWays, WEST } from './places.ts';
 import { atQuad, atWall, decided, hour, keepers, openQuad, quad, wall } from './night.ts';
 import { fray } from './fray.ts';
 import { atBreach, big, breach, course, ruins } from './breach.ts';
@@ -15,6 +15,12 @@ import { life, lifeProps, lifeSetup } from './life.ts';
 
 // The last night of the siege, and the morning after it. PLAN.md has the reasons, NOTES.md says what is where.
 type C = MissionContext;
+// The visible props and approach points sit at foot level. Reach above
+// the sloped roof and the paving by the gate, which cover their centres.
+const reach = (name: 'rope' | 'bench' | 'basket'): [number, number, number] => {
+  const [x, y, z] = areas[name].center;
+  return [x, y + 0.65, z];
+};
 const cue = (signal: string): Action => ({ signal });
 /** Not an event: something that lives while its act runs. */
 const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { for (const part of parts) part(c); return false; }, actions: [] });
@@ -56,6 +62,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
     structures,
     course,
     ladders,
+    siegeRamps: BRIDGES,
     weapons: ['battleRifle', 'pumpShotgun', 'poleaxe'],
     objectives: [],
     setup: [
@@ -79,12 +86,12 @@ export function firstDay(state: Campaign = {}): FirstDay {
       ...towerWays.map((way, k): Action => ({ spawn: { unit: 'siegeTower', at: way[0], group: 'tower' + k, contingent: 'guild', passive: true, pose: 'guard', fixed: true } })),
     ],
     props: [
-      { id: 'basket', at: 'basket', via: 'use', radius: 2.4, actions: [] },
+      { id: 'basket', at: reach('basket'), via: 'use', radius: 2.4, actions: [] },
       { id: 'rack', at: 'rack', via: 'use', radius: 2.6, actions: [] },
       { id: 'bar', at: 'bar', via: 'use', radius: 2.6, work: 6, actions: [] },
-      { id: 'rope', at: 'rope', via: 'use', radius: 3.2, repeat: true, actions: [] },
+      { id: 'rope', at: reach('rope'), via: 'use', radius: 3.2, repeat: true, actions: [] },
       { id: 'seat', at: 'seat', via: 'use', radius: 1.9, actions: [] },
-      { id: 'bench', at: 'bench', via: 'use', radius: 1.7, actions: [] },
+      { id: 'bench', at: reach('bench'), via: 'use', radius: 1.7, actions: [] },
       ...ladderProps,
       ...lifeProps,
     ],
@@ -96,7 +103,9 @@ export function firstDay(state: Campaign = {}): FirstDay {
         beacon: atWall,
         // The siege has its own rhythm. The director only looks after people who leave.
         quiet: true,
-        arrive: [cue('film/siege')],
+        // These two lie below the wall from the first charge. The second
+        // is already by the gate before the walk above it collapses.
+        arrive: [cue('film/siege'), { reward: 'ammo', at: [-307.5, -8.27, 24.5] }, { reward: 'ammo', at: [-309, -7.72, 40] }],
         beats: [siege],
         nudge: (c) => (c.counters['rack/ready'] !== undefined && c.counters.seen === undefined && !c.used('rack') ? [lines.idleWall] : undefined),
         done: decided,
@@ -128,6 +137,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
           { reward: 'ammo', at: 'field1' },
           { reward: 'heal', at: 'fire1' },
           { reward: 'ammo', at: 'engineWest' },
+          { reward: 'ammo', at: [-244.5, -10.09, 19] },
           cue('quad/out'),
           { setProp: 'rack', active: false },
           { setProp: 'basket', active: false },
@@ -146,7 +156,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
           { id: 'letters', kind: 'camp', pastime: true, at: 'letters', count: [4, 5, 6, 7], contingent: 'pilgrims' },
           { kind: 'patrol', groups: 2 },
         ],
-        pressure: { limit: 13, rest: [9, 15], mix: camp, things: { hold: 'stockade' } },
+        pressure: { limit: 13, rest: [9, 15], mix: camp, things: { hold: 'stockade' }, second: { from: 1, pause: 9, bows: 0, men: 2 } },
         beats: [
           siege,
           alive('night', keepers, (c) => hour(c, 6.75, 0.006)),
@@ -166,7 +176,11 @@ export function firstDay(state: Campaign = {}): FirstDay {
         beacon: 'westDoor',
         quiet: true,
         breath: 30,
-        arrive: [{ setProp: 'bar', active: false }, { reward: 'heal', at: 'behind' }, { reward: 'ammo', at: 'behind' }],
+        arrive: [
+          { setProp: 'bar', active: false },
+          { reward: 'heal', at: 'behind' }, { reward: 'ammo', at: 'behind' },
+          { reward: 'ammo', at: [-147, -8.68, 10] },
+        ],
         beats: [alive('host', hill, quad, ruins, life)],
         nudge: () => [lines.quiet],
         settle: [cue('sky/opens')],
@@ -189,7 +203,13 @@ export function firstDay(state: Campaign = {}): FirstDay {
         id: 'class',
         // Not the town around it: whoever is in there has been put there.
         region: ['main'],
-        beacon: 'seat',
+        // Through the arch, then turn square to the narrow doorway.
+        // A straight line to the seat crosses the wall by the stair bench.
+        beacon: (c) => {
+          if (c.near('seat', 4.65)) return areas.seat.center;
+          if (c.near('turn201', 1.35) || c.near('inside201', 2.6)) return areas.inside201.center;
+          return areas.turn201.center;
+        },
         quiet: true,
         pace: 'walk',
         arrive: [
@@ -201,7 +221,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
           cue('film/swords'),
         ],
         beats: [alive('class', morning, life)],
-        nudge: () => [lines.coming],
+        nudge: (c) => mark(c, 'said/coming') ? [lines.coming] : [],
         done: (c) => c.id === 'class' && since(c, 'seated') > 15.5,
       },
     ],

@@ -1,3 +1,4 @@
+import { fetchFile } from '../core/fetch-file.ts';
 import * as T from 'three/webgpu';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
@@ -189,9 +190,10 @@ async function loadDetailed(ctx: ClientContext, models: Armory) {
 }
 
 export async function loadModels(ctx: ClientContext): Promise<Armory> {
-  const res = await fetch(modelUrl);
-  if (!res.ok || !res.body) throw new Error('Missing combat mesh bundle');
-  const bytes = await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const bytes = await fetchFile(modelUrl, async res => {
+    if (!res.body) throw new Error('Missing combat mesh bundle');
+    return new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  });
   const view = new DataView(bytes);
   const decoder = new TextDecoder();
   const name = (offset: number, size: number) => decoder.decode(new Uint8Array(bytes, offset, size)).split('\0')[0];

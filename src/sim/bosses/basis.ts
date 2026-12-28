@@ -1,4 +1,4 @@
-import type { PlayerState, SimEvent, Vec3 } from '../../shared/types.ts';
+import type { PlayerState, SimEvent, Vec3, VehicleState } from '../../shared/types.ts';
 import type { Boss } from '../../shared/look.ts';
 import type { MissionContext } from '../mission.ts';
 import type { Game } from '../index.ts';
@@ -309,12 +309,12 @@ export class Body {
     return Math.abs(left);
   }
   /** One tick straight ahead. False when something stands in the way. `ridden`: he is carried along at exactly this pace, by a horse in a ride or by his own rush. */
-  step(to: ArrayLike<number>, pace: number, ridden = false): boolean {
+  step(to: ArrayLike<number>, pace: number, ridden = false, ownMount?: VehicleState): boolean {
     const { world: w, s } = this.g, v = s.army.view, i = this.i, dx = to[0] - v.x[i], dz = to[2] - v.z[i], d = Math.hypot(dx, dz);
     if (d < 0.02) return true;
     const k = Math.min(1, (ridden ? carried(this.g, i, pace) : uphill(this.g, i, dx / d, dz / d, gather(this.g, i, dx, dz, pace))) / 30 / d), X = v.x[i] + dx * k, Z = v.z[i] + dz * k, Y = w.groundHeight(X, Z, v.y[i] + 0.6);
     const [r, high, rise] = this.mounted ? [0.42, 2.4, 0.9] : [0.3, 1.8, 0.7];
-    if (Math.abs(Y - v.y[i]) > rise || w.blocked(X, Y, Z, r, high)) return false;
+    if (Math.abs(Y - v.y[i]) > rise || w.blocked(X, Y, Z, r, high, false, false, ownMount)) return false;
     v.x[i] = X;
     v.y[i] = Y;
     v.z[i] = Z;

@@ -171,7 +171,9 @@ function people(f: Frame) {
     else if (last === 'life/slot/comes') her.pose = 'bag';
     else if (last === '' || last === 'life/slot/hides' || last === 'life/slot/runs') { her.pose = 'hide'; her.yaw = TURN; }
   }
-  if (him) {
+  // On the way out he runs with the others. Keep his stride and heading
+  // from common(), even when the last signal on the stair was a wave.
+  if (him && him.pose !== 'run' && !f.is('door', 'names')) {
     const [last] = newest(f, 'life/tally/holds', 'life/tally/waves', 'life/tally/hides', 'life/tally/out');
     him.role = 'student';
     // Held up, the hand is flat. Waving, it is not in a hurry.

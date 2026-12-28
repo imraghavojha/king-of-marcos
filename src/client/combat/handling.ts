@@ -98,7 +98,7 @@ export class Loader {
   reset() { this.at=-1;this.weapon=null;this.open=this.insert=this.chamber=0;this.moved=false;for(const w in this.kept)delete this.kept[w as WeaponId]; }
 
   step(p:PlayerState,dt:number) {
-    this.began=this.dropped=this.closing=this.shut=false;this.fed=0;
+    if (!this.moved) { this.began=this.dropped=this.closing=this.shut=false;this.fed=0; }
     const same=p.weapon===this.weapon,old=this.at;
     if(old>=0&&(!same||!p.reloading))this.stop();
     if(!same)this.weapon=p.weapon;
@@ -114,9 +114,9 @@ export class Loader {
       }
       const end=a.ticks+b.ticks*this.rounds,was=this.at;this.at+=dt*30;
       const crossed=(t:number)=>was<t&&this.at>=t;
-      this.dropped=crossed(a.ticks*OUT);
+      this.dropped ||= crossed(a.ticks*OUT);
       for(let i=1;i<=this.rounds;i++)if(crossed(a.ticks+b.ticks*i))this.fed++;
-      this.closing=crossed(end)||(this.began&&was===end);this.shut=crossed(end+c.ticks*.5);
+      this.closing ||= crossed(end)||(this.began&&was===end);this.shut ||= crossed(end+c.ticks*.5);
       this.open=Math.min(1,this.at/a.ticks);
       this.insert=this.at>=end?1:this.at<a.ticks?0:((this.at-a.ticks)%b.ticks)/b.ticks;
       this.chamber=Math.min(1,Math.max(0,(this.at-end)/c.ticks));

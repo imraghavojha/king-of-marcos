@@ -1,7 +1,7 @@
 // node tools/pack/pack.ts        Packs assets/built into dist/packs and writes dist/shell.json and dist/sw.js.
 // Run after `vite build`, or use `node tools/pack/build.mjs`, which does both.
 import { createHash } from 'node:crypto';
-import { cp, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { constants, copyFile, cp, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,7 +22,7 @@ const MIN = 2 << 20, SPREAD = 4 << 20, MAX = 16 << 20;
 const cutsAfter = (path: string, size: number) => parseInt(hash(path).slice(0, 8), 16) / 2 ** 32 < size / SPREAD;
 
 interface Rules { opening?: boolean; skyline?: boolean; places?: boolean; exclude: string[]; rules: { match: string; pack?: string; tiers?: TierName[] }[]; areas: Record<string, [number, number, number, number]> }
-export interface PackOptions { built: string; dist: string; rules: Rules; places?: PlaceFiles[]; log?: (line: string) => void }
+export interface PackOptions { built: string; dist: string; rules: Rules; places?: PlaceFiles[]; /** Packs made before. What is the same is cloned from there instead of written once more. */ reuse?: string; log?: (line: string) => void }
 
 const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex').slice(0, 32);
 
@@ -77,7 +77,7 @@ async function cityAreas(built: string, areas: Rules['areas']): Promise<{ areaOf
   return { areaOf, zoneOf };
 }
 
-export async function pack({ built, dist, rules, places, log = console.log }: PackOptions): Promise<Manifest> {
+export async function pack({ built, dist, rules, places, reuse, log = console.log }: PackOptions): Promise<Manifest> {
   const out = join(dist, 'packs'), next = `${out}.new`;
   await rm(next, { recursive: true, force: true });
   await mkdir(next, { recursive: true });
@@ -115,7 +115,7 @@ export async function pack({ built, dist, rules, places, log = console.log }: Pa
       if (!parts.length) return;
       const data = Buffer.concat(parts), id = hash(data);
       let at = shards.findIndex((s) => s.id === id);
-      if (at < 0) { at = shards.push({ id, size }) - 1; await writeFile(join(next, `${id}.pack`), data); }
+      if (at < 0) { at = shards.push({ id, size }) - 1; const old = reuse && join(reuse, `${id}.pack`); if (old && existsSync(old) && hash(await readFile(old)) === id) await copyFile(old, join(next, `${id}.pack`), constants.COPYFILE_FICLONE); else await writeFile(join(next, `${id}.pack`), data); }
       for (const [name, entry] of names) files[name] = { ...entry, s: at };
       indexes.push(at);
       parts = []; names = []; size = 0;

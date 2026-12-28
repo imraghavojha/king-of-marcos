@@ -1,4 +1,6 @@
 import './style.css';
+import { wearingPack } from '../../shared/pockets.ts';
+import { pockets } from './pockets.ts';
 import { inside } from '../../sim/region.ts';
 import { climbAim } from '../core/aim.ts';
 import * as THREE from 'three/webgpu';
@@ -26,7 +28,9 @@ export function create(): ClientModule {
   const clip = document.createTextNode(''), spare = el('small'), ammo = el('div', 'ammo', clip, spare);
   const hurt = el('div', 'hurt'), goal = el('div', 'goal'), mark = el('div', 'mark'), line = el('div', 'line');
   const act = document.createTextNode(''), key = el('div', 'key', el('kbd', '', 'E'), act), toss = el('div', 'key toss', el('kbd', '', 'G'), 'Throw');
-  const root = el('div', 'hud', hurt, cross, ammo, mark, goal, line, key, toss);
+  const pack = pockets(), bagKey = el('kbd', '', 'B'), bagHint = el('span', 'bagHint', bagKey, ' Bag');
+  toss.append(bagHint);
+  const root = el('div', 'hud', hurt, cross, ammo, mark, goal, line, key, toss, pack.root);
   /** Red arcs around the centre: where the last blows came from. */
   const blows = Array.from({ length: 4 }, () => { const node = el('div', 'blow'); root.append(node); return { node, from: [0, 0], left: 0 }; });
   // Held: where was I going? Nothing on screen tells the player what to do unless they ask.
@@ -136,7 +140,10 @@ export function create(): ClientModule {
         blow.node.style.opacity = String(Math.max(0, Math.min(1, blow.left * 1.6)));
       }
 
-      const objective = snapshot.objective, id = objective?.id ?? '', words = objective?.goal ?? '';
+      const objective = snapshot.objective, id = objective?.id ?? '', goalText = objective?.goal ?? '';
+      // The two phases of the bench conversation share a single instruction.
+      const words = ctx.level?.mission.id === '14-office-hours' && (goalText === 'Answer him' || goalText === 'Nod, or shake')
+        ? 'Nod or shake your head' : goalText;
       if (id + words !== shownGoal) { shownGoal = id + words; goalUntil = words ? now + 4000 : 0; }
       // Steps of the older missions have no goal of their own. They show only to someone who asks.
       const returning = now < returnedUntil;
@@ -165,15 +172,23 @@ export function create(): ClientModule {
 
       // The simulation says what the key would do, from the same rules that then do it. The snapshot's copy of the player has it, the predicted one doesn't.
       const own = snapshot.players.find((p) => p.id === me.id);
+      pack.show(own ?? me, snapshot, !!ctx.usingPad);
+      root.classList.toggle('packing',own?.pack?.opened !== undefined);
       const use = own?.use ?? (me.stance === 'downed' && snapshot.players.length === 1 ? 'help' : null);
       if (use) act.data = use === 'drive' && me.vehicle !== null ? 'Get out' : WORDS[use];
       // Said once, for a moment. It comes back after the key has meant something else or nothing for a while. Somebody who needs help keeps it on.
+      if (use === 'take' && snapshot.players.some(p => p.pack?.offering === me.id)) act.data = 'Take from friend';
       const sense = use && (use === 'drive' && me.vehicle !== null ? 'out' : use);
       if (sense && (sense !== said || now - heard > 4000)) { said = sense; saidAt = now; }
       if (sense) heard = now;
       key.classList.toggle('on', !!sense && (use === 'help' || use === 'free' || use === 'pull' || now - saidAt < 3000));
       // The first seconds with something in the hand. Whoever keeps it longer knows. In a flat where nothing has happened yet the first key a game teaches is not throwing: there it waits until the act has a goal.
       if (own?.holding !== held && (words || !own?.holding)) { held = own?.holding; tossUntil = held ? now + 3500 : 0; }
+      if (now < tossUntil && own) {
+        bagHint.hidden = !wearingPack(ctx.level.mission.id, own, snapshot) || !!own.stunt || own.vehicle !== null;
+        const binding = ctx.usingPad ? '↓' : 'B';
+        if (bagKey.textContent !== binding) bagKey.textContent = binding;
+      }
       toss.classList.toggle('on', now < tossUntil && !use);
       // A scene with its own camera, or the end of the mission: nothing to press, nothing to count.
       root.classList.toggle('away', !!ctx.film?.holds || ended);

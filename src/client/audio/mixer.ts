@@ -142,7 +142,12 @@ export class Mixer {
     this.cuts.send = spec.send * Math.min(3, 0.6 + d / 25) * (1 + wall * 0.6);
     // Consonants do not carry. What is left of a sentence across a field is that somebody says something.
     const lost = c.flags & FAR ? 1 : spec.bus === 'voice' && !urgent ? Math.max(0, Math.min(1, (d - WORDS) / (MURMUR - WORDS))) : 0;
-    if (lost) this.cuts.x = Math.min(this.cuts.x, 6000 * (460 / 6000) ** lost);
+    if (lost) {
+      // Ease into the distant voice filter over two metres. A step across WORDS used to
+      // switch a clear voice from about 13 kHz to 6 kHz even without a wall.
+      const far = 6000 * (460 / 6000) ** lost;
+      this.cuts.x -= Math.max(0, this.cuts.x - far) * Math.min(1, lost * 8);
+    }
     if (c.flags & FAR) { level *= Math.min(0.6, 6 / d); this.cuts.send = spec.send * 7; }
     return (c.level = level * this.trim[spec.bus] * this.hush(spec, c.flags));
   }
@@ -168,7 +173,7 @@ export class Mixer {
 
   private stop(c: Channel, fade: number) {
     const t = this.now;
-    if (this.heard && c.take) this.heard('cut', c.loop?.id ?? '', c.take, t, c.level, c.spec!.bus, c.flags, c.end - t);
+    if (this.heard && c.take) this.heard('cut', c.loop?.id ?? c.id, c.take, t, c.level, c.spec!.bus, c.flags, c.end - t);
     this.core.say(OP.stop, c.index, fade / 3);
     c.end = t + fade * 2 + 0.005;
     c.score = 0;

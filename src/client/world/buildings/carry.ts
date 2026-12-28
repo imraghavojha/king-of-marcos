@@ -23,7 +23,7 @@ export interface Bed {
   /** Which way that side looks now. */
   normal(i: number, face: Face): Vec3;
   /** Whether a point is still over it. */
-  over(i: number, face: Face, at: Vec3): boolean;
+  over(i: number, face: Face, at: Vec3, pose?: Pose): boolean;
 }
 
 /** How far this picture is from the last step but one of whoever moves the clock below to the last. Online his own steps and the snapshots come at different moments. */
@@ -97,9 +97,19 @@ export class CourseBed implements Bed {
     const r = this.axes(i, block), pose = this.pose(i), n: Vec3 = [r[axis * 3] * sign, r[axis * 3 + 1] * sign, r[axis * 3 + 2] * sign];
     return toWorld({ r: pose.r, p: [0, 0, 0] }, n);
   }
-  over(i: number, { block, axis }: Face, at: Vec3) {
-    const p = this.within(i, block, toLocal(this.pose(i), at)), h = this.course.def.pieces![i].blocks[block].half;
-    for (let k = 0; k < 3; k++) if (k !== axis && Math.abs(p[k]) > h[k] + 0.05) return false;
+  over(i: number, { block, axis }: Face, at: Vec3, pose = this.pose(i)) {
+    // The same floor carries thousands of fragments. Project onto the two
+    // axes of the face directly, without making local vectors for each one.
+    const { at: centre, half } = this.course.def.pieces![i].blocks[block], r = this.axes(i, block);
+    const x = at[0] - pose.p[0], y = at[1] - pose.p[1], z = at[2] - pose.p[2], m = pose.r;
+    const u = m[0] * x + m[1] * y + m[2] * z - centre[0];
+    const v = m[3] * x + m[4] * y + m[5] * z - centre[1];
+    const w = m[6] * x + m[7] * y + m[8] * z - centre[2];
+    for (let k = 0; k < 3; k++) {
+      if (k === axis) continue;
+      const j = k * 3;
+      if (Math.abs(r[j] * u + r[j + 1] * v + r[j + 2] * w) > half[k] + 0.05) return false;
+    }
     return true;
   }
 }

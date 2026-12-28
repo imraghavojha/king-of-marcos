@@ -47,33 +47,71 @@ function hatch(c: C) {
   for (const [collapse, panels] of found) c.act({ collapse, panels });
 }
 /** The next point on the way up that nobody has reached. */
-export function wayUp(c: C): Vec3 {
+export function wayUp(c: C): Vec3 | null {
   const { counters } = c;
+  // Sitting down is an answer. Asking for directions again must not
+  // point anyone back at the rope after the crew has chosen.
+  if (counters.sits !== undefined || counters.leaves !== undefined) return null;
   if (c.players.some((p) => p.health > 0 && p.position[1] > 22)) return counters.asked !== undefined ? areas.rope.center : areas.king.center;
   // First he himself. Then the ladder of his own men, straight up to the ridge.
   if ((counters.round ?? 0) >= LENGTH || counters['king/dead'] !== undefined) return areas.ladder.center;
   const [i] = slots(c, 'king'), v = host(c).s.army.view;
   return i === undefined ? areas.ladder.center : [v.x[i], v.y[i], v.z[i]];
 }
-const legs = ROUND.slice(1).map((p, i) => Math.hypot(p[0] - ROUND[i][0], p[2] - ROUND[i][2])), LENGTH = legs.reduce((a, b) => a + b, 0);
+// Walk all the way to the first rung. At the other end the ridge has a gap
+// for the hatch. Go round it on the lower boards on the south side.
+const hall = [...ROUND, areas.ladder.center];
+const ridge: Vec3[] = [[10.5, 23.43, -12.75], [8.9, 23.22, -12.27], [-1.55, 23.22, -10.9],
+  [-2.96, 22.92, -9.12], [-4.95, 22.92, -8.86], [-6.38, 23.22, -10.26], [-7.4, 23.22, -10.3]];
+const legs = hall.slice(1).map((p, i) => Math.hypot(p[0] - hall[i][0], p[2] - hall[i][2])), LENGTH = legs.reduce((a, b) => a + b, 0);
 /** Metres a second: beside his wounded, on the rungs. Seconds at each thing he lays down, and until he goes on alone. */
 const STROLL = 1.7, RUNGS = 2.9, LAYS_DOWN = 2.4, ALONE = 9;
 /** One walks beside him. He waits for whoever stays behind, but not for ever. True: he is up there. */
 function round(c: C, i: number): boolean {
-  const g = host(c), v = g.s.army.view, { counters } = c, d = counters.round ?? 0, [ux, uy, uz] = areas.king.center, foot = areas.ladder.center;
+  const g = host(c), v = g.s.army.view, { counters } = c, d = counters.round ?? 0, foot = areas.ladder.center;
   if (counters.above !== undefined) return true;
-  const above = () => { [v.x[i], v.y[i], v.z[i]] = [ux, uy, uz]; v.yaw[i] = 1.4; counters.round = LENGTH; mark(c, 'above'); return true; };
-  // Somebody has gone up another way, and nobody is down here to see him.
-  if (c.players.some((p) => p.health > 0 && p.position[1] > 22) && !c.near([v.x[i], v.y[i], v.z[i]], 40)) return above();
+  const above = () => {
+    [v.x[i], v.y[i], v.z[i]] = ridge[ridge.length - 1];
+    v.yaw[i] = 1.4;
+    v.anim[i] = anim.idle;
+    v.phase[i] = 0;
+    counters.round = LENGTH;
+    mark(c, 'above');
+    return true;
+  };
+  // A party already on the roof at the start has come up the other way.
+  // Once the king is on the ladder, being a few rungs higher mustn't skip the walk.
+  if (!d && c.players.some((p) => p.health > 0 && p.position[1] > 22) && !c.near([v.x[i], v.y[i], v.z[i]], 40)) return above();
   if (d >= LENGTH) {
-    const up = (counters.rungs = (counters.rungs ?? 0) + RUNGS / 30), high = Math.min(up, uy - 0.02);
-    [v.x[i], v.y[i], v.z[i]] = [foot[0], 0.02 + high, foot[2]];
-    [v.anim[i], v.phase[i], v.yaw[i]] = [anim.climb, (high * 0.9) % 1, 1.4];
-    return high < uy - 0.02 ? false : above();
+    const top = ridge[0][1] - foot[1];
+    if ((counters.rungs ?? 0) < top) {
+      const high = counters.rungs = Math.min(top, (counters.rungs ?? 0) + RUNGS / 30);
+      [v.x[i], v.y[i], v.z[i]] = [foot[0], foot[1] + high, foot[2]];
+      [v.anim[i], v.phase[i], v.yaw[i]] = [anim.climb, (high * 0.9) % 1, 1.4];
+      return false;
+    }
+    const distance = counters.ridgeWalk = (counters.ridgeWalk ?? 0) + 2 / 30;
+    let remaining = distance;
+    for (let j = 1; j < ridge.length; j++) {
+      const [x, y, z] = ridge[j - 1], [u, h, w] = ridge[j], length = Math.hypot(u - x, w - z);
+      if (remaining > length) { remaining -= length; continue; }
+      const t = remaining / length;
+      v.x[i] = x + (u - x) * t;
+      v.z[i] = z + (w - z) * t;
+      // Lower the weight over a single step at the edge, not all the way across the flat boards.
+      const step = j === 3 || j === 5 ? Math.max(0, Math.min(1, (t - (j === 3 ? 0.58 : 0.41)) * 4 + 0.5)) : t;
+      v.y[i] = y + (h - y) * step;
+      const turn = Math.atan2(x - u, z - w) - v.yaw[i];
+      v.yaw[i] += Math.max(-0.18, Math.min(0.18, Math.atan2(Math.sin(turn), Math.cos(turn))));
+      v.anim[i] = anim.walk;
+      v.phase[i] = (distance / 1.7) % 1;
+      return false;
+    }
+    return above();
   }
   let n = 0, rest = d;
   while (n < legs.length - 1 && rest > legs[n]) rest -= legs[n++];
-  const p = ROUND[n], q = ROUND[n + 1], t = rest / legs[n], x = p[0] + (q[0] - p[0]) * t, z = p[2] + (q[2] - p[2]) * t;
+  const p = hall[n], q = hall[n + 1], t = rest / legs[n], x = p[0] + (q[0] - p[0]) * t, z = p[2] + (q[2] - p[2]) * t;
   [v.x[i], v.z[i]] = [x, z];
   v.y[i] = g.world.groundHeight(x, z, 0.6);
   v.yaw[i] = Math.atan2(p[0] - q[0], p[2] - q[2]);
@@ -142,6 +180,10 @@ export function king(c: C, freed: Campaign['freed']) {
     c.act(counters.leaves === undefined ? lines.dead : lines.fallen);
     mark(c, 'asked');
   }
+  // Once he starts climbing, or the surgeon has taken over, the
+  // people still below need the ladder. Do not talk over the death.
+  if (!up.length && ((counters.round ?? 0) >= LENGTH || since(c, 'king/dead') > 4) &&
+      (alive || since(c, 'king/dead') > 4) && mark(c, 'said/roofLadder')) c.act(lines.roofLadder);
   if ((up.length || c.near([v.x[i], v.y[i], v.z[i]], 7)) && alive && mark(c, 'met')) c.act(lines.king);
   // He waits until he has their attention. A gun in his face does not count.
   if (alive && there && counters.asked === undefined) {
@@ -159,18 +201,19 @@ export function king(c: C, freed: Campaign['freed']) {
     c.act({ checkpoint: true });
   }
   // What is asked of him stands on the screen as long as it is asked.
-  if (s.objective) s.objective.goal = counters.leaves === undefined ? 'Hold the rope' : 'The king';
+  if (s.objective) s.objective.goal = counters.leaves === undefined && counters.sits === undefined && !c.used('bench') ? 'Hold the rope' : 'The king';
   if (counters.gone !== undefined) return;
   // Anybody's hands will do. Without them his own men take it, after a minute in which nothing goes on.
   const [x, y, z] = areas.rope.center;
   const hands = Math.min(2, c.players.filter((p) => p.health > 0 && (p.motion?.buttons ?? 0) & Button.use && Math.hypot(p.position[0] - x, p.position[1] - y, p.position[2] - z) < 3.4).length), held = hands > 0;
-  if (held && mark(c, 'said/hand')) {
+  if (held && counters.sits === undefined && !c.used('bench') && mark(c, 'said/hand')) {
     c.act(lines.hand);
     c.act({ signal: 'sky/arrows-rise' });
   }
   // Or somebody sits down beside him, and leaves it to those whose friends they are. That is an answer as well.
   if (c.used('bench') && mark(c, 'sits')) {
     c.act({ setProp: 'bench', active: false });
+    c.act({ setProp: 'rope', active: false });
     c.act({ signal: 'sky/arrows-rise' });
   }
   const sits = counters.sits !== undefined;
@@ -256,7 +299,14 @@ export function morning(c: C) {
   if (c.used('seat') && mark(c, 'seated')) {
     // The first one takes the chair beside the free one. For each of the others there is a chair as well, and the film begins with all of them on theirs.
     const [x, , z] = areas.seat.center, first = [...s.players].sort((p, q) => Math.hypot(p.position[0] - x, p.position[2] - z) - Math.hypot(q.position[0] - x, q.position[2] - z) || p.id - q.id)[0];
-    s.players.filter((p) => p !== first).forEach((p, i) => { p.position = [...CHAIRS[i % CHAIRS.length]]; p.velocity = [0, 0, 0]; p.motion = newMotion(); p.yaw = CLASS.yaw; });
+    let next = 0;
+    for (const p of s.players) {
+      p.position = [...(p === first ? CLASS.own : CHAIRS[next++])];
+      p.velocity = [0, 0, 0];
+      p.motion = newMotion();
+      p.stance = 'stand';
+      p.yaw = CLASS.yaw;
+    }
     c.act({ signal: 'film/lesson' });
     c.act({ signal: 'class/bag-under-chair' });
   }

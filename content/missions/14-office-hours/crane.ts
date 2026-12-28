@@ -186,11 +186,11 @@ const shooter = (at: Vec3, count = 1): Action => ({ spawn: { unit: 'crossbowman'
 /** What a passenger looks at. The mast stays in the middle of the circle they ride. */
 const MIDDLE = { at: [MAST[0], 26, MAST[2]] as Vec3, half: [5, 15, 5] as Vec3 };
 export const ride: Big = {
-  place: 'top', pass: true,
+  place: 'boarding', pass: true,
   late: seats,
   steps: [
     // It hangs there, half a metre off the edge, with nothing under it for thirty metres.
-    { id: 'hook', behind: 'below', matters: { ...RIG, pull: 1, wider: 3 }, stand: floor, late: floor, men: 'flee', actions: [{ signal: 'crane/hangs' }, lines.step] },
+    { id: 'hook', behind: 'below', matters: { ...RIG, pull: 1, wider: 3 }, stand: floor, late: floor, men: 'flee', actions: [{ signal: 'crane/hangs' }] },
     // Those who come up the stairs behind them are too late.
     { id: 'out', after: 5.5, when: aboard, behind: 'building', matters: { ...MIDDLE, pull: 1, wider: 10 }, stand: seats, men: 'busy', actions: [{ piece: 'load', do: 'start' }, { piece: 'arm', do: 'start' }, { piece: 'bar', do: 'start' }, { piece: 'gate', do: 'start' }, { signal: 'crane/out' }, lines.brake, { spawn: { unit: 'manAtArms', at: [-803, 25, 282], count: 3, fixed: true, group: 'behind', contingent: 'guild', pose: 'guard' } }] },
     // Whoever stands on it sees nothing that is under it. So everything they are to see is ahead, on the arc, a good fifty metres away.

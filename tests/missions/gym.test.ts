@@ -4,7 +4,7 @@ import { Game } from '../../src/sim/index.ts';
 import gym from '../../content/missions/15-open-gym/index.ts';
 import { ride, rider, RIDE } from '../../content/missions/15-open-gym/ride.ts';
 import { exit } from '../../src/sim/vehicles.ts';
-import { REST } from '../../content/missions/15-open-gym/passes.ts';
+import { passes, REST } from '../../content/missions/15-open-gym/passes.ts';
 import { lines, type LineId } from '../../content/missions/15-open-gym/lines.ts';
 import { reads, tell } from '../../content/missions/15-open-gym/words.ts';
 import { areas } from '../../content/missions/15-open-gym/places.ts';
@@ -134,6 +134,34 @@ test('through the front, the herd has broken the line before anybody gets there'
   run(g, 40, TRACK);
   assert.ok(broken(g.runtime));
 });
+test('the fourth rider thrown by the timber keeps his horse, wounds and identity', () => {
+  const g = start(), { army: a, counters: n } = g.s, v = a.view;
+  g.runtime.act({ goto: 'field' });
+  run(g, 0.2, HERE);
+  g.runtime.act({ spawn: { unit: 'cavalry', group: 'line', contingent: 'orsola', fixed: true,
+    at: [HERE[0], HERE[1], HERE[2] + 4], yaw: 0, count: 1, pose: 'guard' } });
+  const i = v.count - 1, id = v.id[i], x = v.x[i], z = v.z[i];
+  v.y[i] = g.world.groundHeight(x, z, HERE[1] + 0.6);
+  a.hp[i] = 45;
+  Object.assign(n, { 'pass/forms': 1, 'pass/one': 2, 'pass/count': 1, 'pass/ax': 0, 'pass/az': -1,
+    'pass/afar': 30, 'pass/thrown': 3, ['pass/n' + id]: 0 });
+  // A rail ahead and an obstacle on his right. He can fall only to his left.
+  g.world.blocked = (X, _y, Z) => Z < z - 1.6 || X > x + 0.55;
+  passes(g.runtime);
+  assert.equal(n['pass/thrown'], 4);
+  const h = g.runtime.vehicle('line/horse/4');
+  assert.ok(h);
+  assert.ok(Math.hypot(h.position[0] - x, h.position[2] - z) < 0.3);
+  assert.equal(h.yaw, 0);
+  assert.equal(v.id[i], id);
+  assert.equal(a.hp[i], 45);
+  assert.equal(a.groups[a.group[i]], 'line/thrown');
+  assert.equal(v.flags[i] & 8, 0);
+  assert.ok(v.x[i] < x && Math.hypot(v.x[i] - x, v.z[i] - z) < 0.7);
+  assert.ok(h.position[0] - v.x[i] > 0.75);
+  assert.ok(a.stun[i] > 0);
+});
+
 test('the line waits until somebody is on the grass, and then it comes', () => {
   const g = start();
   g.runtime.act({ goto: 'field' });

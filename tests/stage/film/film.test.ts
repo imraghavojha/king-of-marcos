@@ -36,6 +36,39 @@ test('a scene gives the player back by itself, first the controls and then the p
   run(2.3); assert.ok(!film.holds && film.active, 'the player walks while the camera is still coming back'); assert.equal(film.facing, null);
   run(1); assert.ok(!film.active); assert.equal(ctx.camera.position.distanceTo(new T.Vector3(7, 7, 7)), 0); assert.ok(!ui.names.has('filming'));
 });
+test('the last class fades on the last camera move and releases the end menu as the campaign ends', async () => {
+  const { lesson } = await import('../../../src/client/stage/film/scenes/first-day.ts');
+  const { ctx, film, run, ui } = stage();
+  assert.ok(film.play(lesson, ctx));
+  run(15.4);
+  assert.ok(film.holds && !ui.names.has('over'), 'the last reply still has the picture');
+  run(2.7);
+  assert.ok(!film.active && ui.names.has('over'), 'menu can open on black, 2.5 seconds after completion');
+  run(1);
+  assert.ok(ui.names.has('over'), 'never returns to the shoulder');
+});
+test('skipping the last class early does not leave a black screen while the dialogue plays', async () => {
+  const { lesson } = await import('../../../src/client/stage/film/scenes/first-day.ts');
+  const { ctx, film, run, ui } = stage();
+  Object.assign(ctx.snapshot!, { objective: { id: 'class' } });
+  film.play(lesson, ctx);
+  key('keydown', 'Space'); run(1); key('keyup', 'Space'); run(1);
+  assert.ok(!film.active && !ui.names.has('over'));
+});
+test('the camera comes down to the grass only on the frame the kneeling soldiers have gone', async () => {
+  const { swords } = await import('../../../src/client/stage/film/scenes/first-day.ts');
+  for (const time of [7.33, 12]) {
+    const { ctx, film, run } = stage();
+    Object.assign(ctx.snapshot!, { told: [] }); film.play(swords, ctx);
+    run(time);
+    assert.ok(ctx.camera.position.y > 10, 'above the crowd');
+    Object.assign(ctx.snapshot!, { told: [{ id: 'class/fluorescents', at: ctx.snapshot!.tick }] });
+    run(1 / 30);
+    assert.ok(ctx.camera.position.y < 2, 'the first empty frame');
+    run(8);
+    assert.ok(!film.active);
+  }
+});
 test('the way back has no jump in it', () => {
   const { ctx, film, run } = stage(); film.play(scene, ctx); run(2.3); let last = ctx.camera.position.clone(), most = 0;
   for (let i = 0; i < 60; i++) { run(1 / 30); most = Math.max(most, ctx.camera.position.distanceTo(last)); last = ctx.camera.position.clone(); }
@@ -147,4 +180,26 @@ test('a close-up of the player keeps their body solid, a wide shot and the game 
   const from = (z: number): Scene => ({ ...scene, place: { origin: [10, 3.6, 5], yaw: 0 }, control: 9, home: [8, 9], shots: [{ at: 0, eye: [[0, [0, 0, z]]], look: [[0, [0, 0, 0]]], lens: [[0, 25]] }] });
   film.play(from(-0.8), ctx); run(0.5); assert.equal(body(), true, 'the lens is near'); film.stop(ctx); assert.equal(body(), false, 'the scene is over');
   film.play(from(-4), ctx); run(0.5); assert.equal(body(), false, 'far away'); film.stop(ctx);
+});
+
+test('the roof close-up clears the gameplay clip plane and focuses on the cup', async () => {
+  const { above } = await import('../../../src/client/stage/film/scenes/top-down.ts');
+  const shot = above.shots[1];
+  assert.ok(shot.focus);
+  for (const t of [2.05, 2.8, 3.78]) {
+    const target = new T.Vector3(...point(shot.look, t));
+    const focus = new T.Vector3(...point(shot.focus, t));
+    const at = new T.Vector3(...point(shot.eye, t));
+    assert.ok(focus.distanceTo(target) < 0.02);
+    assert.ok(at.distanceTo(focus) < 0.7);
+  }
+  const { ctx, film, run } = stage();
+  assert.ok(film.play(scene, ctx));
+  ctx.camera.near = 0.9;
+  run(0.5);
+  assert.ok(ctx.camera.near <= 0.08);
+  run(4);
+  ctx.camera.near = 0.75;
+  run(1 / 30);
+  assert.equal(ctx.camera.near, 0.75);
 });

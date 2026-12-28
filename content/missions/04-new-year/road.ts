@@ -78,7 +78,7 @@ export const roadSetup: Action[] = [{ setProp: 'road/lift', active: false }];
 const say = (speaker: string, line: string): Action => ({ speaker, line });
 export const LINES = {
   begin: say('student', 'Nobody’s even looking at us.'),
-  answer: say('aadin', 'Who’d tell them to?'),
+  answer: say('aadin', 'Good. Keep walking toward the bank.'),
   limp: say('prisoner', 'Go on ahead. I’ll catch up.'),
   no: say('mohit', 'No you won’t.'),
   hey: say('guard', 'Hey. Where’s the fire?'),

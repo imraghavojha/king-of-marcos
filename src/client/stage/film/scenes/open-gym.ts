@@ -11,7 +11,16 @@ export const broom = opening('Open Gym', [
   take(4.6, { from: hall(-4.6, 3.4, 21.55), to: hall(-4.9, 3, 21.6), look: hall(-8, 0.6, 21.5), lookTo: hall(-8.2, 0.4, 21.9), lens: 34, lensTo: 30, sharp: hall(-7.6, 1.2, 21.6), range: 1.6, hand: 0.6 }),
   take(4.6, { from: hall(-2.4, 4.6, 22.7), to: hall(-1, 5, 23.1), look: hall(-9, 0.6, 22.4), lookTo: hall(-14, -5, 22.4), lens: 'normal', lensTo: 44, hand: 0.9 }),
   take(5.4, { from: [-1083.2, 21.5, 2.2], to: [-1083.4, 20.7, 2.9], look: [-1093, 28, 58], lookTo: [-1092.5, 25, 60], lens: 42, lensTo: 'wide', hand: 0.8 }),
-], { facing: 3.01, grade: { stops: -0.15, saturation: 0.86, contrast: 1.24, warmth: 0.05, vignette: 0.38 } });
+], {
+  // The groom sweeps at 2.7 radians per second until 6.4 s, then listens.
+  noises: [
+    { at: 0.18, id: 'court/sweep', position: hall(-7.6, 1.2) },
+    { at: 2.51, id: 'court/return', position: hall(-7.6, 1.2) },
+    { at: 4.84, id: 'court/stop', position: hall(-7.6, 1.2) },
+    { at: 6.23, id: 'court/mare', position: hall(-6.6, -4.4) },
+    { at: 8.19, id: 'court/breath', position: hall(-6.6, -4.4) },
+  ],
+  facing: 3.01, grade: { stops: -0.15, saturation: 0.86, contrast: 1.24, warmth: 0.05, vignette: 0.38 } });
 
 /** One noise. Every head comes up, and for two seconds nothing happens. Then the floor. */
 export const stampede: Scene = {

@@ -112,7 +112,12 @@ function ride(g: Game, i: number) {
   // The street map predates the course. A route through the fill of a ramp would
   // leave him inside concrete until freePosition put him metres away at its edge.
   // Drop that route before entering the piece and let ordinary steering take over.
-  if (Math.abs(Y - y) > 0.9 || (w.course && w.course.overlap(X, Math.max(y, Y), Z, 0.28, 1.66) > 0.03)) {
+  // Consecutive map squares can cut a corner even when both centres are
+  // clear. Stop before entering solid scenery, but let someone already
+  // caught in it get out. The higher sole keeps the stair tread below him.
+  const sole = Math.max(y, Y);
+  const enters = (r: number) => w.blocked(X, sole + 0.15, Z, r, 1.25, true) && !w.blocked(x, y + 0.15, z, r, 1.25, true);
+  if (Math.abs(Y - y) > 0.9 || (w.course && w.course.overlap(X, sole, Z, 0.28, 1.66) > 0.03) || enters(0.22) || enters(0.02)) {
     a.rail[i] = 0;
     return false;
   }
@@ -429,41 +434,57 @@ export function recover(g: Game, i: number, q: Vec3, expected: boolean) {
   return true;
 }
 
-/** Soldiers do not stand inside a player. How players make room for each other is in shared/movement.ts. */
+/** Soldiers make room for civilians as well as players. Only someone standing
+ * under their own weight needs a place here. The carrier already has one. */
 export function separate(g: Game) {
-  const s = g.s,
-    a = s.army,
-    b = a.view,
-    w = g.world;
-  for (let j = 0; j < s.players.length; j++) {
-    const p = s.players[j],
-      q = p.position;
+  const s = g.s;
+  for (const h of s.people) {
+    if (h.mode === 'wait' && (h.kind === 'student' || h.kind === 'neighbour') && h.health !== 0 && !h.hang && h.grip === undefined)
+      around(g, h.position, 0, true);
+  }
+  for (const p of s.players) {
     if (!p.health || p.vehicle !== null || p.deck !== undefined || p.swimming || p.stance === 'mantle' || p.stance === 'air') continue;
-    for (let n = 0; n < g.crowd.count; n++) {
-      const i = g.crowd.index[n];
-      if (
-        !a.hp[i] ||
-        a.passive[i] ||
-        a.climb[i] ||
-        b.engine[i] ||
-        b.unit[i] === unit.dog ||
-        Math.abs(b.y[i] - q[1]) > 0.85
-      )
-        continue;
-      const dx = b.x[i] - q[0],
-        dz = b.z[i] - q[2],
-        d2 = dx * dx + dz * dz;
-      if (d2 >= 0.65 * 0.65) continue;
-      const d = Math.sqrt(d2),
-        step = Math.min(0.15, 0.66 - d);
-      const x = b.x[i] + (d > 0.001 ? dx / d : -Math.sin(p.yaw)) * step,
-        z = b.z[i] + (d > 0.001 ? dz / d : -Math.cos(p.yaw)) * step;
+    around(g, p.position, p.yaw, false);
+  }
+}
+
+// The nearest way out can point straight into a workbench. Try either
+// shoulder along it before bracing against it.
+const SIDES = [0, 0.8, -0.8, 1.45, -1.45];
+function around(g: Game, q: Vec3, yaw: number, waiting: boolean) {
+  const a = g.s.army, b = a.view, w = g.world, radius = waiting ? 0.52 : 0.65;
+  for (let n = 0; n < g.crowd.count; n++) {
+    const i = g.crowd.index[n];
+    if (waiting && g.crowd.distance[i] > 14) break;
+    if (
+      !a.hp[i] ||
+      a.passive[i] ||
+      a.climb[i] ||
+      (waiting && (a.thrown[i] || a.deck[i] || (b.flags[i] & 8))) ||
+      b.engine[i] ||
+      b.unit[i] === unit.dog ||
+      Math.abs(b.y[i] - q[1]) > 0.85
+    )
+      continue;
+    const dx = b.x[i] - q[0],
+      dz = b.z[i] - q[2],
+      d2 = dx * dx + dz * dz;
+    if (d2 >= radius * radius) continue;
+    const d = Math.sqrt(d2),
+      step = Math.min(waiting ? 0.09 : 0.15, radius + 0.01 - d);
+    const ux = d > 0.001 ? dx / d : -Math.sin(yaw), uz = d > 0.001 ? dz / d : -Math.cos(yaw);
+    let moved = false;
+    for (let k = 0; k < (waiting ? SIDES.length : 1); k++) {
+      const angle = SIDES[k], cos = Math.cos(angle), sin = Math.sin(angle);
+      const x = b.x[i] + (ux * cos + uz * sin) * step, z = b.z[i] + (uz * cos - ux * sin) * step;
       const y = w.groundHeight(x, z, b.y[i] + 0.39);
-      if (Math.abs(y - b.y[i]) < 0.4 && !w.blocked(x, y, z, 0.28, 1.66)) {
-        b.x[i] = x;
-        b.z[i] = z;
-        b.y[i] = y;
-      } else if (!a.wind[i] && !a.special[i]) b.anim[i] = anim.brace;
+      if (Math.abs(y - b.y[i]) >= 0.4 || w.blocked(x, y, z, 0.28, 1.66)) continue;
+      b.x[i] = x;
+      b.z[i] = z;
+      b.y[i] = y;
+      moved = true;
+      break;
     }
+    if (!moved && !a.wind[i] && !a.special[i]) b.anim[i] = anim.brace;
   }
 }

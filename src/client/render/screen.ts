@@ -386,9 +386,17 @@ export class Screen {
   }
   private settleOld: Node = null;
 
-  /** Runs after the opaque scene and decals. */
+  // Include the far bilinear neighbour when the internal scale is below one.
+  private readonly live = new THREE.Box2();
+  copyBehind(): void {
+    const { x, y } = frame.size.value;
+    this.live.min.set(0, 0);
+    this.live.max.set(Math.min(this.width, x + 1), Math.min(this.height, y + 1));
+    this.gpu.renderer.copyTextureToTexture(this.lit.texture, this.behind.texture, this.gpu.webgpu ? this.live : null);
+  }
   /** Before the transparent things, when something among them has to end exactly at a surface. */
   drawSharp(): void { this.sharpPass.render(this.gpu, this.sharp, frame.size.value.x, frame.size.value.y); }
+  /** Runs after the opaque scene and decals. */
   draw(): void {
     const { gpu } = this, w = frame.size.value.x, h = frame.size.value.y, half = [Math.ceil(w / 2), Math.ceil(h / 2)] as const;
     this.farPass.render(gpu, this.far, ...half);

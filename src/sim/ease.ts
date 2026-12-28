@@ -1,4 +1,5 @@
 import { WEAPON_STATS } from '../shared/weapons.ts';
+import { packed } from '../shared/pockets.ts';
 import { handful } from '../shared/supplies.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import type { Game } from './index.ts';
@@ -124,15 +125,19 @@ function carried(g: Game, p: PlayerState) {
 function aims(g: Game) {
   const { s } = g, { army: a } = s, v = a.view;
   if (still(g)) return;
-  // An act that wants shots from the side for one player alone gets them: they are called, and there is a way out.
-  const alone = s.players.length === 1 && !secondOf(g);
+  const alone = s.players.length === 1, called = alone && secondOf(g);
   for (let i = 0; i < v.count; i++) {
     const u = v.unit[i];
     if ((u !== U.crossbowman && u !== U.longbowman) || !(a.hp[i] > 0) || a.boss[i] || a.wind[i] || a.delay[i] > UNSEEN) continue;
     const p = s.players[g.crowd.near[i]];
     if (!p || p.health <= 0 || !(alone && !a.band[i] ? grade(g, p) > LEAST / 2 : grade(g, p) > 0.25) || carried(g, p)) continue;
     const x = v.x[i] - p.position[0], z = v.z[i] - p.position[2];
-    if (-x * Math.sin(p.yaw) - z * Math.cos(p.yaw) < 0.8 * Math.hypot(x, z)) a.delay[i] = UNSEEN;
+    if (-x * Math.sin(p.yaw) - z * Math.cos(p.yaw) < 0.8 * Math.hypot(x, z)) {
+      // Keep his reload independent. Otherwise an archer on the flank never
+      // gets a turn to call his shot, even after the bow is ready.
+      if (called && !a.band[i]) a.aimAfter[i] = s.time + UNSEEN;
+      else a.delay[i] = UNSEEN;
+    }
   }
 }
 
@@ -142,7 +147,7 @@ export function rounds(g: Game, i: number): { left: number; full: number; slot: 
   let left = 0, full = 0, slot = -1;
   kit.guns.forEach((w, k) => {
     if (!WEAPON_STATS[w].reload.length || (k !== kit.slot && kit.clips[k] < 0)) return;
-    left += k === kit.slot ? p.ammo + p.reserve : kit.clips[k] + kit.spare[k];
+    left += packed(p.pack, w) + (k === kit.slot ? p.ammo + p.reserve : kit.clips[k] + kit.spare[k]);
     if (WEAPON_STATS[w].magazine > full) [full, slot] = [WEAPON_STATS[w].magazine, k];
   });
   return { left, full, slot };

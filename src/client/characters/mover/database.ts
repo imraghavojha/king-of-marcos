@@ -1,3 +1,4 @@
+import { fetchFile } from '../../core/fetch-file.ts';
 // Pose database and trajectory features after Holden's database.h and Ponton's
 // LinearMotionMatchingSearch. See CREDITS.md and tools/characters/mover/bake.py.
 import { drive } from '../../../shared/gait.ts';
@@ -5,8 +6,10 @@ import { clamp, mix, qblend, type Flat } from '../players/maths.ts';
 import type { Pose } from '../players/skeleton.ts';
 
 export const bones = [0,1,2,3,4,5,6,7,8,9,13,14,15,16,20,21,22,23,24,25,26,27];
-const WIDTH = 122, DIM = 27;
+const WIDTH = 122, DIM = 27, WRONG = .06;
 export interface Take { name: string; first: number; last: number }
+// Where the left shoe comes down in the cycles.
+const LEFT: Record<string, number> = { Jog_Loop: 3089, Sprint_Loop: 11987 };
 const weights = [1.55, 1.55, .78, .78, .9, 1.7, .45, 1.45, .5, 1.23, .45];
 const sizes = [3,3,3,3,3,2,2,2,2,2,2];
 
@@ -28,6 +31,9 @@ export class Database {
     }
     if (this.take.length * WIDTH !== src.length) throw new Error('Incorrect mover database length');
     this.end = this.clips.TR1.last;
+    // One whole stride out of the straight run, both feet alike. Its frames
+    // stay where they are, inside FR.
+    this.clips.Jog_Loop = { name: 'Jog_Loop', first: 3075, last: 3094 };
     this.data = Float32Array.from(src, (v, i) => v / (i % WIDTH >= 7 && i % WIDTH < 95 ? 32767 : 1000));
     const features = this.features = new Float32Array((this.end + 1) * DIM);
     for (let i = 0; i <= this.end; i++) {
@@ -64,6 +70,15 @@ export class Database {
 
   // Enter a cyclic action on the matching foot, never on a fixed side.
   phase(frame: number, take: Take) {
+    // From run to run at the same moment between two steps.
+    const from = this.take[Math.floor(frame)], jog = this.clips.Jog_Loop;
+    const left = frame >= jog.first && frame < jog.last ? LEFT.Jog_Loop : LEFT[from.name];
+    const to = LEFT[take.name];
+    if (left && to) {
+      const long = left === LEFT.Jog_Loop ? jog.last-jog.first : from.last-from.first;
+      const at = to+(frame-left)/long*(take.last-take.first);
+      return at < take.first ? at+take.last-take.first : at >= take.last ? at-take.last+take.first : at;
+    }
     const current = Math.floor(frame)*WIDTH+95;
     let best = take.first, cost = Infinity;
     for (let i = take.first; i < take.last; i++) {
@@ -73,6 +88,27 @@ export class Database {
         d += delta*delta*(j<6 ? 1 : .002);
       }
       if (d < cost) { best = i; cost = d; }
+    }
+    return best;
+  }
+
+  // The frame of a cycle at which this shoe has so much of its step behind it.
+  at(take: Take, left: boolean, phase: number) {
+    const long = take.last-take.first, f = LEFT[take.name]-take.first+(left ? 0 : long/2)-(1-phase)*long/2;
+    return take.first+((f%long)+long)%long;
+  }
+
+  // The same from the feet as they were drawn. A turn or a stop leaves them
+  // elsewhere than its recording, and the shoe that carries him must go on
+  // carrying him in the stride that follows.
+  enter(take: Take, pose: Pose, left: boolean, right: boolean, last = take.last) {
+    const { p } = pose, d = this.data, down = (left ? 1 : 0)+(right ? 2 : 0);
+    let best = take.first, cost = Infinity;
+    for (let i = take.first; i < last; i++) {
+      const a = i*WIDTH+95, wrong = (d[i*WIDTH+6]^down) & 3;
+      const c = (d[a]-p[69])**2+(d[a+2]-p[71])**2+(d[a+3]-p[81])**2+(d[a+5]-p[83])**2+
+        WRONG*((wrong & 1)+(wrong >> 1));
+      if (c < cost) { best = i; cost = c; }
     }
     return best;
   }
@@ -133,7 +169,5 @@ export class Query {
 
 export async function recordings() {
   if (typeof location === 'undefined' || new URLSearchParams(location.search).get('mover') === '2') return;
-  const res = await fetch(new URL('./poses.bin', import.meta.url));
-  if (!res.ok) throw new Error('Could not load mover recordings (' + res.status + ')');
-  return new Database(await res.arrayBuffer());
+  return new Database(await fetchFile(new URL('./poses.bin', import.meta.url), r => r.arrayBuffer()));
 }

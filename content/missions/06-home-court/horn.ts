@@ -67,7 +67,7 @@ export function wayIn(c: C): Vec3 {
 export function blow(c: C) {
   const k = c.counters;
   // Hers hangs there all the time. It is the men beside it.
-  if (pressed(c, 'horn2') && mark(c, 'horn/have2')) cue(c, 'horn/have');
+  if (pressed(c, 'horn2') && mark(c, 'horn/have2')) cue(c, 'horn/have2');
   on(c, 'horn2', needs(c) > 1 && !has(c, 1) && blown(c) < 0);
   HORNS.forEach((h, n) => {
     if (!has(c, n) || sounded(c, n) || blown(c) >= 0) return on(c, h.blow, false);

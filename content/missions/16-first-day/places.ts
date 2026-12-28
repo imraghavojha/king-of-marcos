@@ -98,19 +98,24 @@ export const areas = {
 
   // Class
   corridor: spot(room(17, 0, 5.45), 3),
-  door: spot(room(12.6, -2.1, 5.45), 2),
+  // The open leaf in the north wall is centred on u = 11.2.
+  turn201: spot(room(11.2, 0, 5.45), 1),
+  door: spot(room(11.2, -1.3, 5.45), 2),
+  inside201: spot(room(11.2, -3.4, 5.45), 1),
   seat: spot(room(11.75, -6.335, 5.45), 1.25),
 };
-const { center: SEAT } = areas.seat;
-/** The front row of 201. Chairs face the board, which hangs on the inner wall. */
+// Room 201 in old-main/rooms.py and quad-kit/inside.py. The interaction
+// stays in the middle aisle. The tablet chairs are on either side of it.
+const chair = (row: number, column: number) => room(10.7 + row, -6.335 + (column - 2.5) * 0.85 + (column < 3 ? -0.6 : 0.6), 5.45);
 export const CLASS = {
-  yaw: -1.438,
-  board: room(7.548, -6.335, 7),
-  teacher: room(8.7, -5.2, 5.45),
-  own: SEAT,
-  free: room(11.75, -5.45, 5.45),
-  others: [room(11.7, -7.36, 5.45), room(12.7, -8.21, 5.45), room(13.7, -7.36, 5.45), room(13.7, -5.4, 5.45), room(12.7, -4.46, 5.45), room(13.7, -6.4, 5.45)],
-  crew: [room(11.7, -7.2, 5.45), room(11.75, -4.55, 5.45), room(12.75, -6.3, 5.45)],
+  yaw: Math.PI - 1.438,
+  // The rail sets the board 45 mm off the wall, then the writing surface stands 12 mm proud of the frame.
+  board: room(7.5 + 0.02 + 0.045 + 0.012 + 0.006, -6.335, 7),
+  teacher: room(14.28, -4.42, 5.45),
+  own: chair(1, 1),
+  free: chair(1, 2),
+  others: [chair(1, 3), chair(0, 0), chair(1, 0), chair(0, 3), chair(1, 4), chair(0, 5)],
+  crew: [chair(1, 3), chair(0, 1), chair(0, 2)],
 };
 /** Where each of them stands when the picture comes back. */
 export const corridorStarts: Vec3[] = [room(18.6, 0.2, 5.45), room(19.6, -0.6, 5.45), room(19.8, 0.7, 5.45), room(20.8, 0, 5.45)];
@@ -189,9 +194,18 @@ export const CLIMBS: Climb[] = [
   { run: [...BEHIND, DARK[1], [-298.5, -8.2, 28.5], [-303, -8.05, 30.2], [-310, -7.75, 30.25], [-315.6, -7.5, 29.7]], top: [-317.9, -2.25, 29.4], land: [-319.5, -3.6, 29.2], hand: [-318.6, -2.4, 29.3], through: ROOMS },
   { run: [...ROUND_IT, [-315.3, -7.3, 47.8]], top: [-317.2, -3, 47.8], land: [-318.4, -4.3, 48], hand: [-317.8, -4.3, 47.8], through: DOWN },
   { run: [...ROUND_IT, [-315.3, -7.1, 50.8]], top: [-316.9, -3, 50.9], land: [-318.2, -4.3, 50.9], hand: [-317.5, -4.3, 50.9], through: DOWN },
-  { run: [[-307.5, -2.6, 27.5]], top: [-318.3, -2.25, 27.2], land: [-319.6, -3.6, 27.2], hand: [-318.8, -2.4, 27.2], bridge: true, through: ROOMS },
-  { run: [[-309.5, -2.9, 44.1]], top: [-317.3, -2.95, 45.2], land: [-318.5, -4.3, 45.5], hand: [-317.8, -4.3, 45.3], bridge: true, through: DOWN },
+  // Back of the deck and hinge. The model's planked floor is 6.5 m
+  // above the wheels, and its hinge 2.22 m ahead of their centre.
+  { run: [[-307.5, -1.313, 27.5], [-311.22, -1.313, 27.525]], top: [-318.64, -2.32, 27.26], land: [-319.46, -3.6, 28.12], hand: [-318.8, -2.4, 27.2], bridge: true, through: ROOMS },
+  { run: [[-309.5, -1.029, 44.1], [-313.2, -1.029, 44.593]], top: [-317.3, -2.95, 45.2], land: [-318.5, -4.3, 45.5], hand: [-317.8, -4.3, 45.3], bridge: true, through: DOWN },
 ];
+/** Angle below horizontal of the moving ramp and the planks that slide out over it. */
+export const BRIDGES = towerWays.map((way, k) => {
+  const { run, top } = CLIMBS[4 + k], hinge = run[1];
+  const span = Math.hypot(hinge[0] - top[0], hinge[2] - top[2]), drop = hinge[1] - top[1];
+  return { dock: way.at(-1)!, hinge, top, floor: k ? -7.42 : -7.57, pitch: Math.atan2(drop, span), length: Math.hypot(span, drop) };
+});
+
 /** How many of them are ladders. */
 export const LADDERS = 4;
 /** Where the first twenty fires come down: buildings everybody knows, and never on a player. */

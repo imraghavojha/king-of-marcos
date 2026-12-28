@@ -469,7 +469,7 @@ export class Runtime implements MissionContext {
     else if ('collapse' in action) g.world.collapse(g, action.collapse, action.panels, action.alone);
     else if ('blast' in action)
       explode(g, g.point(action.blast), action.radius, action.kind ?? 'boulder', action.damage);
-    else if ('reward' in action) s.pickups.push({ reward: action.reward, position: g.point(action.at) });
+    else if ('reward' in action) s.pickups.push({ reward: action.reward, position: g.point(action.at), ...(action.hint && { hint: action.hint }) });
     else if ('band' in action) bandGroup(g, action.plan, action.band, action);
     else if ('orders' in action) orderGroup(g, action.orders, action);
     else if ('encounter' in action) s.acts.asked.push({ ...action.encounter, at: s.time });

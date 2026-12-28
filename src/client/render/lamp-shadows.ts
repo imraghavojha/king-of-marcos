@@ -110,9 +110,9 @@ export class LampShadows {
       const show = (target: THREE.RenderTarget, mask: number, clear: boolean, name: string): void => { camera.layers.mask = mask; renderer.autoClear = clear; this.gpu.begin(name); renderer.setRenderTarget(target, index); renderer.render(this.scene, camera); this.gpu.end(); };
       const moving = 1 << Layer.dynamic | 1 << Layer.shadowOnly;
       if (!same || slot.stale) {
-        if (!held) { slot.kept.identity(); show(this.target!, moving | 1 << Layer.fixed, true, 'Lamp shadows'); return; }
+        if (!held) { slot.kept.identity(); show(this.target!, moving | 1 << Layer.fixed | 1 << Layer.settled, true, 'Lamp shadows'); return; }
         slot.kept.copy(slot.matrix); slot.stale = false;
-        show(this.still!, 1 << Layer.fixed, true, 'Lamp shadows, still');
+        show(this.still!, 1 << Layer.fixed | 1 << Layer.settled, true, 'Lamp shadows, still');
       }
       layer.min.set(0, 0, index); layer.max.set(this.size, this.size, index + 1);
       renderer.copyTextureToTexture(this.still!.depthTexture!, this.depth!, layer, layer.min);
@@ -134,12 +134,19 @@ export class LampShadows {
         const metres = (stored: Node): Node => lens.x.div((reversed ? stored : stored.oneMinus()).add(lens.y)), texel = w.div(lens.z).div(size).toConst();
         // With a single lamp, as on Low, the map has no layers and may not be asked for one.
         const read = (pixel: Node): Node => (this.slots.length > 1 ? textureLoad(depth, pixel).depth(int(layer)) : textureLoad(depth, pixel)).r;
+        // Both spirals turn by the same angle per pixel. Bake their offsets
+        // when the shader is built, as for the sun's soft shadows.
+        const c = turn.cos().toConst(), s = turn.sin().toConst();
+        const offset = (angle: number, radius: number) => {
+          const x = Math.cos(angle) * radius, y = Math.sin(angle) * radius;
+          return vec2(c.mul(x).sub(s.mul(y)), s.mul(x).add(c.mul(y)));
+        };
         const base = float(0.004).add(texel.mul(1.5)).add(texel.mul(lean)).toConst();
         // What stands between here and the lamp, and how far away is it? Close to the lamp the look round is narrow, or ceilings get spots. Metres away it is
         // wide, or a railing beside the lamp draws sharp stripes over the whole front of the house.
         const reach = lens.w.div(w).mul(lens.z).mul(mix(2.2, 5, smoothstep(1.5, 4.5, w))).clamp(1.5 / size, 0.06).toConst(), wide = reach.div(lens.z).mul(w).toConst(), limit = w.sub(base).sub(wide.mul(lean).min(most)).toConst(), near = float(plain ? w.mul(0.9) : 0).toVar(), hits = float(plain ? 1 : 0).toVar();
         for (let i = 0; i < SEARCH; i++) {
-          const a = turn.add(i * 2.39996), r = Math.sqrt((i + 0.5) / SEARCH), d = metres(read(ivec2(at.add(vec2(a.cos(), a.sin()).mul(reach.mul(r))).clamp(0, 0.9999).mul(size)))).toConst(), hit = d.lessThan(limit).select(1, 0);
+          const point = offset(i * 2.39996, Math.sqrt((i + 0.5) / SEARCH)), d = metres(read(ivec2(at.add(point.mul(reach)).clamp(0, 0.9999).mul(size)))).toConst(), hit = d.lessThan(limit).select(1, 0);
           near.addAssign(d.mul(hit)); hits.addAssign(hit);
         }
         // Never blurred wider than was searched. Past that edge one pixel finds the head beside the lamp and the next does not, and the ceiling gets a ring of dots.
@@ -147,8 +154,8 @@ export class LampShadows {
           const blocker = near.div(hits).max(0.05).toConst(), blur = w.sub(blocker).max(0).div(blocker).mul(lens.w).div(w).mul(lens.z).clamp(1.3 / size, 0.06).min(reach).toConst(), slack = base.add(blur.div(lens.z).mul(w).mul(lean).min(most)).div(w).toConst();
           const here = (reversed ? lens.x.div(w.mul(slack.oneMinus())).sub(lens.y) : lens.x.div(w.mul(slack.oneMinus())).sub(lens.y).oneMinus()).toConst(), sum = float(0).toVar();
           for (let i = 0; i < TAPS; i++) {
-            const a = turn.add(1.3 + i * 2.39996), r = Math.sqrt((i + 0.5) / TAPS);
-            sum.addAssign(texture(depth, at.add(vec2(a.cos(), a.sin()).mul(blur.mul(r)))).depth(int(layer)).compare(here).r);
+            const point = offset(1.3 + i * 2.39996, Math.sqrt((i + 0.5) / TAPS));
+            sum.addAssign(texture(depth, at.add(point.mul(blur))).depth(int(layer)).compare(here).r);
           }
           lit.assign(sum.div(TAPS));
         });

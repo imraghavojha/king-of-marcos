@@ -13,6 +13,8 @@ import { lines, voices } from './lines.ts';
 
 // Seven floors, one of them lit. Nobody attacks until somebody rings, and nobody rings without a reason. See PLAN.md.
 type C = MissionContext;
+const northStair = (c: C) => mark(c, 'said/northStair') ? [lines.idleDark] : [];
+const northDoor = (c: C) => mark(c, 'said/northDoor') ? [lines.idleOut] : [];
 const cue = (signal: string): Action => ({ signal });
 /** Not an event: something that lives while its act runs. */
 const alive = (...parts: ((c: C) => void)[]): Beat => ({ id: 'house', when: (c) => { for (const part of parts) part(c); return false; }, actions: [] });
@@ -27,8 +29,13 @@ const calmDown = (c: C) => {
   // They let the people with the books live, and somebody up there noticed.
   if (copyistsLeft(c) >= 4) c.act(cue('stacks/safe'));
   const g = host(c), a = g.s.army, v = a.view;
-  // The people of the house go on as people of the stage, where they are.
-  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0) c.retire(v.id[i], !/street|^door/.test(a.groups[a.group[i]] ?? ''));
+  // Hand each occupied seat to the stage in the tick the army releases
+  // it. Everyone else leaves by the usual route, out of sight.
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0) {
+    const seat = c.counters['fire/seat/' + v.id[i]];
+    if (seat !== undefined) c.act(cue('fire/saved/' + (a.groups[a.group[i]] === 'blind' ? 'blind' : seat)));
+    c.retire(v.id[i], seat !== undefined);
+  }
   g.s.missiles.length = 0;
 };
 /** The two with the chest end up outside, near the bench. When the door is open they are done and go, as soon as nobody sees them. Otherwise they would vanish beside whoever comes out. */
@@ -95,9 +102,10 @@ export default {
       beats: [
         house,
         { id: 'light', when: (c) => c.elapsed > 13, actions: [lines.light] },
+        { id: 'door/quad', when: (c) => c.elapsed > 28 && !!c.near(start, 12) && mark(c, 'said/northDoor'), actions: [lines.idleOut] },
         { id: 'names', gap: 5, when: (c) => c.elapsed > 13, actions: [lines.names] },
       ],
-      nudge: () => [lines.idleOut],
+      nudge: northDoor,
       done: (c) => c.players.some((p) => p.health > 0 && indoors(p.position) && (p.position[2] < 30 || p.position[2] > 61)),
     },
     {
@@ -111,7 +119,12 @@ export default {
         { id: 'hush', when: (c) => c.elapsed > 5 && !alarmed(c), actions: [lines.hush] },
         { id: 'bell', when: (c) => !!c.looks('bell', 22) || !!c.near('rope2', 7), actions: [lines.bell] },
       ],
-      nudge: () => [lines.idleIn],
+      nudge: (c) => {
+        const y = c.players.find(p => p.health > 0 && indoors(p.position))?.position[1];
+        if (y === undefined) return northDoor(c);
+        if (y >= 16.6) return northStair(c);
+        return y >= 12.2 ? [lines.idleIn] : [];
+      },
       done: (c) => c.players.some((p) => p.health > 0 && indoors(p.position) && p.position[1] > 16.6),
     },
     {
@@ -123,8 +136,14 @@ export default {
       beacon: wayUp,
       quiet: true,
       pressure: { limit: 8, rest: [20, 32], mix: night, mobs: false },
-      beats: [house, { ...alive(gallery), id: 'gallery' }],
-      nudge: () => [lines.idleDark],
+      beats: [
+        house, { ...alive(gallery), id: 'gallery' },
+        // Let the tapping and the warning land before pointing across
+        // the unlit stacks. Someone already past them needs no reminder.
+        { id: 'dark/stair', when: (c) => since(c, 'said/chain') > 10 && !!c.near('fifthSouth', 13) &&
+          (c.counters['said/blind'] === undefined || since(c, 'said/blind') > 4) && mark(c, 'said/northStair'), actions: [lines.idleDark] },
+      ],
+      nudge: northStair,
       settle: [cue('list/taken')],
       done: (c) => since(c, 'list') > 2,
     },
@@ -140,7 +159,14 @@ export default {
       pressure: { limit: 10, rest: [16, 26], mix: night },
       // The cable hangs beside the stair they come down now, and everybody cut it in passing: nobody ever heard the alarm. Whoever did it on the way up
       // walks out in silence. After the fire it is a black string.
-      arrive: [{ setProp: 'list', active: false }, { setProp: 'cable', active: false }, { reward: 'ammo', at: [-420, 13, 86] }, { reward: 'heal', at: 'lobby' }, { reward: 'ammo', at: [-407, 3.18, 63] }],
+      arrive: [
+        { setProp: 'list', active: false }, { setProp: 'cable', active: false },
+        { reward: 'ammo', at: [-420, 13, 86] }, { reward: 'heal', at: 'lobby' }, { reward: 'ammo', at: [-407, 3.18, 63] },
+        // The exit is a long hold. Stock the return through the east stacks
+        // and the recess just inside the alarmed door, after the quiet climb.
+        { reward: 'ammo', at: [-388, 3.18, 81] }, { reward: 'ammo', at: [-392, 3.18, 78] },
+        { reward: 'ammo', at: [-414, 3.18, 64] },
+      ],
       beats: [peopled(house), alive((c) => ears(hushed(c)), door, ashes, goHome)],
       nudge: () => [lines.idleDoor],
       done: (c) => c.id === 'door' && out(c),
@@ -157,7 +183,7 @@ export default {
         peopled(house),
         alive(ashes),
         { id: 'gone', when: (c) => (c.elapsed > 0.1 ? (calmDown(c), true) : false), actions: [] },
-        { id: 'read', when: (c) => c.elapsed > 1.5 && !!c.near('bench', 6), actions: [lines.read] },
+        { id: 'read', when: (c) => c.elapsed > 1.5 && (!!c.near('bench', 6) || !!c.sees('bench', 14)), actions: [lines.read] },
       ],
       // Not before `gone` has run: whoever stands at the bench already and is quicker than that would lose the people in the stacks he has saved.
       done: (c) => c.id === 'names' && ((c.used('names') && c.elapsed > 0.1 && mark(c, 'done')) || c.counters.done !== undefined || c.elapsed > 38),

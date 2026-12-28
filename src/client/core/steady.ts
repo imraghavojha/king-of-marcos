@@ -34,8 +34,9 @@ export class Steady {
   remember(eye: Vec3) { this.last = [...eye]; }
 
   frame(dt: number, foot: Vec3, body: Down | null, falling: boolean, eye: Vec3, yaw: number, pitch: number,
-    turn: number, tilt: number, free: Free, reset: boolean, impending: boolean, grip?: {lip: Vec3; normal: number; slide?: boolean}, shoulder = false, crowded = false, guided = false): [number, number] {
+    turn: number, tilt: number, free: Free, reset: boolean, impending: boolean, grip?: {lip: Vec3; normal: number; slide?: boolean}, shoulder = false, crowded = false, guided = false, star = false): [number, number] {
     const old = this.last, was = this.previous;
+    const up = star && !falling && !impending && !grip ? 1.25 : Math.PI / 4;
     if (reset) this.closeUp = 0;
     const approach = crowded || (falling && this.closeUp > 0);
     this.closeUp = Math.max(0, Math.min(1, this.closeUp + (approach ? 2 : -1)*dt));
@@ -44,7 +45,7 @@ export class Steady {
       this.left = 0;
       this.catchTime = 0;
       this.yaw = yaw;
-      this.pitch = limit(pitch, falling ? DOWN : Math.PI / 4);
+      this.pitch = falling ? limit(pitch, DOWN) : Math.min(up, Math.max(-Math.PI / 4, pitch));
       return [yaw, this.pitch];
     }
 
@@ -60,7 +61,13 @@ export class Steady {
         this.age = 0;
       }
       this.left = RETURN;
-    } else this.left = Math.max(0, this.left-dt);
+    } else {
+      // Coming off a grip, a rail can hold the orbit on the wrong side
+      // until the last instant. Finish the arc before giving the eye back.
+      const behind = this.catching && this.left > 0 && this.age < 2.75 &&
+        Math.hypot(eye[0]-old[0],eye[2]-old[2]) > 0.18 + Math.hypot(foot[0]-was[0],foot[2]-was[2]);
+      this.left = Math.max(behind ? 0.001 : 0, this.left-dt);
+    }
 
     if (grip) {
       // Travel on an arc about him. A chord from the shoulder to the open
@@ -159,6 +166,17 @@ export class Steady {
         point = [foot[0]+radius*Math.sin(a),level,foot[2]+radius*Math.cos(a)];
       }
       point ??= [eye[0],level,eye[2]];
+      if (this.catching) {
+        // A straight chord to the far side crosses his head. Keep the
+        // returning eye within the turn the view can follow.
+        const dx = point[0]-foot[0], dz = point[2]-foot[2];
+        const heading = this.yaw + turn, angle = wrap(Math.atan2(dx,dz)-heading);
+        if (Math.abs(angle) > 0.44) {
+          const a = heading + limit(angle,0.44), r = Math.hypot(dx,dz);
+          const arc: Vec3 = [foot[0]+r*Math.sin(a),level,foot[2]+r*Math.cos(a)];
+          if (free(at,arc,true)) point = arc;
+        }
+      }
       {
         // Ease behind the push. Stay on the safe side if the chord cuts a corner.
         // Orbit the previous eye by the hand's full turn before easing
@@ -219,8 +237,8 @@ export class Steady {
     const down = falling || impending ? DOWN : Math.PI/4;
     // A fresh downward input stops at the fall limit. An already steep view
     // still has to return at the usual angular speed.
-    const y = this.yaw+turn, p = Math.max(Math.min(this.pitch,-down),limit(this.pitch+tilt, Math.PI/4));
-    const dx = wrap(yaw-y), dy = Math.max(-down,limit(pitch,Math.PI/4))-p;
+    const y = this.yaw+turn, p = Math.max(Math.min(this.pitch,-down),Math.min(Math.max(this.pitch,up),this.pitch+tilt));
+    const dx = wrap(yaw-y), dy = Math.max(-down,Math.min(pitch,up))-p;
     const rate = Math.min(1,dt*RATE / Math.max(1e-9,Math.hypot(dx,dy)));
     this.yaw = wrap(y+rate*dx);
     this.pitch = p+rate*dy;

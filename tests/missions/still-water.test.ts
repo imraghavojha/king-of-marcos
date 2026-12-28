@@ -121,7 +121,7 @@ test('the boat does not go without the key, and somebody says where it hangs', (
   run(g, 0.5, { at: [872, -40, -512] });
   aboard(g);
   const events = run(g, 9, { forward: 1 });
-  assert.ok(said(events, 'boat/dead') && line(events, 'It’s got no key in it. My cousin did summers here, they hang it in the ballroom.'));
+  assert.ok(said(events, 'boat/dead') && line(events, 'My cousin worked here. Key’s in the ballroom.'));
   assert.ok(flat(boat(g).position, [873, 0, -518]) < 6, 'it has left');
   assert.equal(act(g), 'coats');
 });
@@ -570,7 +570,7 @@ test('the trident can be picked up on the way to her, and then nobody has to be 
   const e = swim(g, [box(1, -2.9), house(7, -2.9, 7.6), TRIDENT, house(-3.6, -3, 11), ...IN(2)]).events;
   e.push(...run(g, 12, { at: box(2) }));
   assert.ok(said(e, 'house/trident') && said(e, 'house/found'));
-  assert.ok(!line(e, 'It won’t bend. There’s a trident on the stage.') && ctx(g).prop('grate')!.active);
+  assert.ok(!line(e, 'Trident, far end of the stage. Pry the grate up.') && ctx(g).prop('grate')!.active);
 });
 test('what lies in the pit wakes only for whoever comes near it, and the lamps do not reach down there', () => {
   const g = from('house'), lit = (z: number) => {
@@ -1021,7 +1021,7 @@ test('the arrow goes up the tower with the first one and never back down, and wh
   use(g, 'lever');
   const e = run(g, 5, { at: [seat, below] });
   assert.ok(wayUp(ctx(g))![1] > TOWER[1] + 5);
-  assert.ok(line(e, 'Up the back of the tower. The stairs fell off in like, June.'));
+  assert.ok(line(e, 'Climb the back of the tower.'));
   // The first one gets out again: the arrow stays where he has to go.
   run(g, 1, { at: [FOOT, below] });
   assert.ok(wayUp(ctx(g))![1] > TOWER[1] + 5, 'it goes back down');
@@ -1087,7 +1087,7 @@ test('somebody walks beside them, and the first time they stand somebody says so
   aboard(g);
   const e = run(g, 9), order = ['boat/dead', 'steps/stop'].map((x) => when(e, x)), at = (text: string) => e.findIndex((x) => x.type === 'line' && x.id === text);
   assert.ok(order[0] >= 0 && order[0] < order[1] && at('Mohit, stop walking when I stop.') >= 0 && at('I did stop.') > at('Mohit, stop walking when I stop.'));
-  assert.ok(at('It’s got no key in it. My cousin did summers here, they hang it in the ballroom.') > at('I did stop.'), 'two talk at the same time');
+  assert.ok(at('My cousin worked here. Key’s in the ballroom.') > at('I did stop.'), 'two talk at the same time');
 });
 test('one voice at a time: nobody talks into anybody, and nobody into the picture of the mission', () => {
   // The boat on its way from bell to bell, and what all of them have to say about it.
@@ -1701,4 +1701,22 @@ test('what their hands do: sweep, pray, haul, carry a coat, and stop as soon as 
   assert.ok(far.s.counters['lesson/n'] >= 4, `${far.s.counters['lesson/n']} times into the water`);
   assert.equal([...(there.get('keeper') ?? [])].join(), 'tend');
   assert.ok(there.get('pupil')?.has('back') && there.get('teacher')?.has('cheer'));
+});
+
+test('the cloakroom guest stays clear of the ballroom instead of returning for his coat during the collapse', () => {
+  const g = begin();
+  run(g, 1, { at: LOBBY });
+  opened(g);
+  const v = g.s.army.view, i = squadOf(g, 'guest')!.first;
+  [v.x[i], v.y[i], v.z[i]] = hall(7.1, 0.23, -1.56);
+  let escaped = false;
+  run(g, 34, { at: ON_STAND, each: () => {
+    const c = ctx(g);
+    if (!c.counters['lobby/runs']) return;
+    const [x] = inHall([v.x[i], v.y[i], v.z[i]]);
+    if (x > 12) escaped = true;
+    if (escaped) assert.ok(x > 11, `guest came back under the room at ${g.s.time}`);
+  } });
+  assert.ok(escaped && g.s.army.hp[i] > 0);
+  assert.equal(poses[v.pose[i]], 'spectate');
 });

@@ -14,7 +14,7 @@ export const UP = 1.38, DOWN = -1.32, AIMS = 0.6;
 /** Seconds he sees ahead: about what the arms need. */ const AHEAD = 0.13;
 /** Upright the gun would stand in his face: radians the muzzle leans out past his ear, metres the hand goes that way and down, and what he tries one after the other where there is no room, each with the metres it must gain: nearer to his face it has to be worth it. */
 export const OUT = 0.26, ASIDE = 0.07, LOWER = 0.09; /** Metres from the grip to the hand under the barrel. */ export const FORE = 0.33; const LEANS = [1, 0.5, 0], WORTH = [0, 0.04, 0.12];
-/** Metres between his hand and the wall. */ const HAND = 0.11;
+/** Metres between his hand and the wall. */ const HAND = 0.135;
 const RISE = 16, FALL = 5, /** Seconds he keeps it so after the wall has gone: past the posts of a fence the muzzle does not nod. */ KEEP = 0.22;
 const origin: Vec3 = [0, 0, 0], way: Vec3 = [0, 0, 0], there: Vec3 = [0, 0, 0], along: Vec3 = [0, 0, 0], clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 
@@ -74,11 +74,15 @@ export class Clear {
     if (can && !this.off && length > 0.12) {
       const x = hand[0] - axis[0], z = hand[2] - axis[2]; this.look(world, cars, others, axis[0], hand[1], axis[2], x, z, muzzle[0], muzzle[1], muzzle[2], length, low, aims); want = this.wants; drawn = this.draws;
       const on = Math.hypot(w[4], w[5]) * AHEAD, round = w[6] * AHEAD;
-      if (on > 0.03 || Math.abs(round) > 0.05) { const c = Math.cos(round), s = Math.sin(round); this.look(world, cars, others, axis[0] + w[4] * AHEAD, hand[1], axis[2] + w[5] * AHEAD, x * c + z * s, z * c - x * s, muzzle[0] * c + muzzle[2] * s, muzzle[1], muzzle[2] * c - muzzle[0] * s, length, low, aims); if (want * this.wants >= 0 && Math.abs(this.wants) > Math.abs(want)) want = this.wants; drawn = Math.max(drawn, Math.min(this.draws, 0.1)); }
+      if (on > 0.03 || Math.abs(round) > 0.05) { const c = Math.cos(round), s = Math.sin(round); this.look(world, cars, others, axis[0] + w[4] * AHEAD, hand[1], axis[2] + w[5] * AHEAD, x * c + z * s, z * c - x * s, muzzle[0] * c + muzzle[2] * s, muzzle[1], muzzle[2] * c - muzzle[0] * s, length, low, aims); if (want * this.wants >= 0 && Math.abs(this.wants) > Math.abs(want)) want = this.wants; drawn = Math.max(drawn, Math.min(this.draws, 0.21)); }
       want = clamp(want, -most, most);
     }
     if (Math.abs(want) >= Math.abs(this.want) - 0.02 || want * this.want < 0) { this.want = want; if (want) this.held = KEEP; } else if ((this.held -= dt) <= 0) this.want = want;
-    this.drawn = drawn; this.turn += (this.want - this.turn) * (1 - Math.exp(-(Math.abs(this.want) > Math.abs(this.turn) ? RISE : aims ? RISE : FALL) * dt)); this.back += (this.drawn - this.back) * (1 - Math.exp(-(this.drawn > this.back ? RISE : FALL) * dt)); if (Math.abs(this.turn) < 1e-4 && !this.want) this.turn = 0;
+    // The fingers cross the door frame first in a turn. Bring the grip in
+    // ahead of the barrel, limiting how fast the hands can move in one draw.
+    this.drawn = drawn;
+    this.back += Math.min(2 * dt, (this.drawn - this.back) * (1 - Math.exp(-(this.drawn > this.back ? 28 : FALL) * dt)));
+    this.turn += (this.want - this.turn) * (1 - Math.exp(-(Math.abs(this.want) > Math.abs(this.turn) ? RISE : aims ? RISE : FALL) * dt)); if (Math.abs(this.turn) < 1e-4 && !this.want) this.turn = 0;
   }
   private leans = 1; private wants = 0; private draws = 0; /** Where he was, the way the barrel pointed, whether that is known, and his speed and spin. */ private readonly was = [0, 0, 0, 0, 0, 0, 0];
   /** One place and one direction: `wants` radians from here, `draws` metres back. */

@@ -19,6 +19,8 @@ export const lots:Lot[]=[
   {box:[3463,-347,3532,-283],drains:[{at:[3508,-326],from:[3514.6,-332.6]},{at:[3489.5,-309.5],from:[3490.2,-300]}],dry:[3502,-317,5]},
   // Arba, the east car park with the pickup, up to the fronts of the houses.
   {box:[3568,-412,3664,-252]},
+  // Toll Road forecourt. Water runs from the restaurant apron towards the two low edges by the cars.
+  {box:[2352,-402,2424,-332],drains:[{at:[2414,-375],from:[2402,-372]},{at:[2402,-393],from:[2393,-387]}],dry:[2398,-374,3]},
   // Paths and the bus loop, mission 13.
   {box:[-690,-120,-440,130],walk:true},
 ];

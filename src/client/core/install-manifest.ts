@@ -6,8 +6,8 @@ export interface FileEntry { s: number; o: number; n: number; z?: number; height
 export interface ShardEntry { id: string; size: number }
 export interface Manifest {
   format: 1;
-  /** Set in the folder download. The files are already on this disk, so nothing is copied into the browser. It holds this tier only. */
-  local?: TierName;
+  /** Set in the folder download. The files are already on this disk, so nothing is copied into the browser. A single-tier folder fixes the quality. The desktop app includes all three. */
+  local?: TierName | 'all';
   /** Changes when anything in the game changes. */
   build: string;
   files: Record<string, FileEntry>;
@@ -36,6 +36,10 @@ export function firstPacks(mission: string, character: string, preview: boolean,
     'vegetation', ...body, 'equipped', 'audio'];
   if (mission === '01-quiet-hours') packs.push('skyline-east', 'east');
   return packs;
+}
+
+export function localTier(local: Manifest['local'], selected: TierName): TierName {
+  return local && local !== 'all' ? local : selected;
 }
 
 /** Shards a tier needs from one pack, or from all of them. */

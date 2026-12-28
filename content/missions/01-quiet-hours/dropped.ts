@@ -43,9 +43,11 @@ export const CONE: [number, number] = [3589.8, -345.4];
 /** Two who hammer on the shutter, at its two ends: whoever runs there never covers them with their own back. */
 export const BANG: Vec3[] = [front4(-1, -5), front4(-1.05, 0.9)];
 /** Somebody who got theirs to run drives off without looking back, and as far as the torches at the edge. */
-// Keep the parked car clear of the runners crossing the lot, with the pole on its right.
-export const DEPARTURE: Vec3 = [3607.3, GROUND, -373.7], DEPARTURE_YAW = -3 * Math.PI / 4;
-export const GETAWAY: Vec3[] = [[3620, GROUND, -361], [3633, GROUND, -352], [3637, GROUND, -336]];
+// Pull out between the coupe and the pole, then turn up the empty aisle.
+// The old start put the front corner of the car through the coupe's bonnet.
+export const DEPARTURE: Vec3 = [3604.5, GROUND, -370.95];
+export const GETAWAY: Vec3[] = [[3625, GROUND, -365.5], [3627, GROUND, -352], [3624, GROUND, -336]];
+export const DEPARTURE_YAW = Math.atan2(DEPARTURE[0] - GETAWAY[0][0], DEPARTURE[2] - GETAWAY[0][2]);
 /** Where the water comes out of the ground when the wing has fallen. */
 export const PIPE: Vec3 = court(6.5, MOUTH - 3.2, -0.6);
 
@@ -121,7 +123,7 @@ export function parked(): Action[] {
       vehicle: kind, at: [at[0], GROUND, at[1]], yaw, tag: 'left/' + id,
       parked: health ? { held: 0, health } : { held: 0 },
     })),
-    { vehicle: 'horse', at: HORSE[0], yaw: 0.3, tag: 'loose', parked: {} },
+    { vehicle: 'horse', at: HORSE[0], yaw: -1.2, tag: 'loose', parked: {} },
     { vehicle: 'suburban', at: DEPARTURE, yaw: DEPARTURE_YAW, tag: 'left/away', parked: {} },
   ];
 }
@@ -150,7 +152,7 @@ export function getaway(c: C) {
   }
 }
 /** Along the wall of building 4, none of them closer than nine metres to a fire: no horse stands beside one. */
-const GATE: Vec3 = [3562, GROUND, -338], HORSE: Vec3[] = [[3568.5, GROUND, -350], [3574.5, GROUND, -351.5], GATE, [3584, GROUND, -356]];
+const GATE: Vec3 = [3562, GROUND, -338], HORSE: Vec3[] = [[3570, GROUND, -349], [3574.5, GROUND, -351.5], GATE, [3584, GROUND, -356]];
 /** The loose horse goes to the next of its places when somebody comes within eight metres, or when something blows up. */
 export function shy(c: C) {
   const horse = c.vehicle('loose');

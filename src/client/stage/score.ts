@@ -73,6 +73,8 @@ export interface Note {
   ground?: boolean;
   /** Index in the toll queue, shared by the body and its hazard lights. */
   queueCar?: number;
+  /** Heavy prop this belongs to, visible to the player pulling it. */
+  pulled?: string;
   carrier?: number;
   /** Long and thin: the carrier has it under the side straps of the pack, upright, instead of on the shoulder. */
   slung?: boolean;
@@ -215,6 +217,8 @@ export class Frame {
   beam?: (player: Snapshot['players'][number], glass: Vec3) => Vec3;
   courtHeight?: number;
   cargo?: Snapshot['vehicles'][number];
+  /** A passenger is using this door in this picture. */
+  holdDoor?: (id: number, door: string) => void;
   sets: Snapshot['heroSets'];
   /** How bright each of the great lamps of a hall still is, 0 to 1, for a mission that breaks them. */
   house?: number[];

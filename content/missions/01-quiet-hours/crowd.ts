@@ -29,7 +29,6 @@ export const WAYS = {
   /** Along the house that burns, from the left. */
   /** The shutter is locked: from there past the players, along the house to the pool. */
   pool: [[3597, -368, 0.85], [3584, -353], [3569.5, -342.1, 1.3], [3558.6, -341.6, 1], [3555.5, -343.5, 0.7], [3554.5, -347, 0.6]],
-  /** And back again when that way is gone, past the shutter and round the corner. */
   /** From the shutter and pool through the clubhouse. Each starts where the preceding group has reached. */
   yard: [[3604, -366.5], [3591.8, -351.5], [3579.5, -344.3], [3569, -342.7, 1.3], [3558.45, -341.3, 1], [3552.9, -348.9, 0.9], [3542.5, -362, 0.7], ...STREET],
   corner: [[3584, -345], [3569, -342.7, 1.3], [3558.45, -341.3, 1], [3552.9, -348.9, 0.9], [3542.5, -362, 0.7], ...STREET],
@@ -38,7 +37,9 @@ export const WAYS = {
   garden: [[3579, -379, 0.6], [3580, -380.5, 0.3], [3574.3, -386.6, 0.4], [3573.3, -386.6, 0.4], [3561.3, -375.5, 0.7], [3559.3, -372.8, 0.4], [3558, -372, 0.3], [3552, -377.8, 0.3], [3551.2, -377.9, 0.3], [3541.5, -368.5, 0.4], [3537.5, -365.3, 0.6], [3536.5, -365.3, 0.6], [3528.3, -372.3, 0.7], [3529, -387.3, 1.5], [3527, -392]],
   /** Along the corridor of building 4 and out by its west door: ahead of whoever goes through the hall. */
   four: [[3571.5, -372, 0.6], [3557.8, -357.3, 0.6], [3554.3, -353.8, 0.3], [3539.8, -364.3, 0.7], ...STREET],
-  back: [[3562, -341.6], [3570, -343], [3578, -347.4], [3586, -355], [3592.4, -361.4], [3600, -366.4], [3609, -368], [3624, -369], ...EAST],
+  // The last four by the pool take the west corner. Running back across
+  // the open shutter drew people east to the grass, away from both exits.
+  back: [[3562, -341.6, 1.1], [3558.45, -341.3, 1], [3552.9, -348.9, 0.9], [3542.5, -362, 0.7], ...STREET],
   left: [[3575.8, -332.3, 0.6], [3579.3, -347.3, 0.6], [3589, -362.3], [3596, -367.6, 1.2], [3603.8, -366.1], [3618.8, -367.1], [3624, -369], ...EAST],
 } satisfies Record<string, Spot[]>;
 export interface Runner {
@@ -94,20 +95,20 @@ export const RUNNERS: Runner[] = [
   run('wing', 'pool', 0.2, 6.6, -1.2),
   run('wing', 'across', -0.8, 6.1, 0.4),
   run('wing', 'across', 0.6, 6.3, -1),
-  // That way lies under a house now. They come back out of the dust, and the players run with them.
-  run('quiet', 'back', 0.1, 6.4, 1.6),
-  run('quiet', 'back', 0.7, 6.8, 2.6),
-  run('quiet', 'back', 1.2, 6.2, 1.9),
-  run('quiet', 'back', 1.6, 6.7, 3),
+  // A few strides between them as they file past the pool fence.
+  run('quiet', 'back', 0.1, 6.4, 0.55),
+  run('quiet', 'back', 0.7, 6.4, 0.55),
+  run('quiet', 'back', 1.2, 6.4, 0.55),
+  run('quiet', 'back', 1.7, 6.4, 0.55),
   // The estate empties, and all of it runs the same way: flow.ts.
   run('flow/yard', 'yard', -2.2, 6.6, 1.6),
-  run('flow/yard', 'yard', -1.5, 6.9, -1.8),
+  run('flow/yard', 'yard', -1.5, 6.6, -1.8),
   run('flow/yard', 'yard', -0.6, 6.4, 2.4, { falls: 34 }),
-  run('flow/yard', 'yard', 0.2, 6.7, 1.3, { help: RUNNERS_YARD + 2 }),
+  run('flow/yard', 'yard', 0.2, 6.4, 0.45, { help: RUNNERS_YARD + 2 }),
   run('flow/yard', 'yard', 1.4, 6.5, -1.5),
-  run('flow/yard', 'yard', 3, 6.8, 2),
-  run('flow/yard', 'yard', 5.2, 6.6, -1.9),
-  run('flow/yard', 'yard', 7.6, 6.9, 1.5),
+  run('flow/yard', 'yard', 3.8, 6.4, 2),
+  run('flow/yard', 'yard', 5.2, 6.4, -1.9),
+  run('flow/yard', 'yard', 7.6, 6.4, 1.5),
   run('flow/pool', 'corner', -1.4, 6.7, 1.7),
   run('flow/pool', 'corner', -0.4, 6.7, -1.6),
   run('flow/pool', 'corner', 1.2, 6.6, 1.4),
@@ -118,11 +119,11 @@ export const RUNNERS: Runner[] = [
   run('flow/club', 'club', 2.8, 6.8, 1.2),
   run('flow/club', 'club', 5, 6.5, -1.6),
   // Round the corner of the corridor, before he is there.
-  run('flow/four', 'four', 0, 5.6, 0.4),
+  run('flow/four', 'four', 0, 5.9, 0.4),
   run('flow/four', 'four', 0.8, 5.9, -0.4),
   run('flow/four', 'four', 2, 5.7, 0.2),
-  run('flow/four', 'four', 3.4, 6, -0.3),
-  run('flow/four', 'four', 5.2, 5.8, 0.3),
+  run('flow/four', 'four', 3.4, 5.7, -0.3),
+  run('flow/four', 'four', 5.2, 5.7, 0.3),
   // Out of the back of building 4, past whoever has come that way.
   run('flow/back', 'garden', 0, 6.5, 1.3),
   run('flow/back', 'garden', 0.8, 6.8, -1.4),
@@ -131,7 +132,7 @@ export const RUNNERS: Runner[] = [
   run('flow/back', 'garden', 7, 6.5, 1.4),
 ];
 /** Since when those of a step are already there, low behind the cars, in the corridor or beside the shutter, before they get up and run (nothing: since the running begins). Whoever begins in the open would come out of nothing. */
-const LOW: Partial<Record<`${Runner['step']} ${Runner['way']}`, string>> = { 'lot right': '', 'wing right': '', 'wing pool': 'big/lot', 'wing across': 'big/lot', 'quiet back': 'big/lot', 'flow/yard yard': 'big/wing', 'flow/four four': 'big/wing' };
+const LOW: Partial<Record<`${Runner['step']} ${Runner['way']}`, string>> = { 'lot right': '', 'wing right': '', 'wing pool': 'big/lot', 'wing across': 'big/lot', 'quiet back': 'big/lot', 'flow/yard yard': '', 'flow/four four': 'big/wing' };
 /** In the corridor of building 4 that line leads into the wall: there they sit along the middle of it. */
 const FOUR: [number, number][] = [[3572.3, -372.3], [3573, -373.1], [3573.7, -373.9], [3574.4, -374.7], [3575.1, -375.5]];
 /** Where each of them waits, one behind the other on the line of their first steps, and the signal since when. */
@@ -193,10 +194,7 @@ function bendPace(way: readonly Spot[], i: number, left: number, length: number)
     brake = Math.min(0.45, Math.max(0, (1 - dot) * 1.5));
   return left + (entering ? 1 : -1) * gap * brake * (1 - gap / run) ** 2;
 }
-/** Where one of them is, so many seconds after its step began. Undefined: not yet there, or gone. */
-export function runner(n: number, t: number): { at: Vec3; yaw: number; doing: Doing } | undefined {
-  const me = RUNNERS[n],
-    way: readonly Spot[] = WAYS[me.way];
+function stride(me: Runner, t: number) {
   let time = t - me.from,
     doing: Doing = 'flee';
   if (time < 0) return;
@@ -206,7 +204,8 @@ export function runner(n: number, t: number): { at: Vec3; yaw: number; doing: Do
   if (stop !== undefined) {
     const mine = (stop + (other ? SLIDES : 0)) / me.speed,
       begins = other ? other.from + stop / other.speed - me.from : mine,
-      ends = begins + HELD;
+      // By the pool the two have to leave in single file. The helper follows one stride later.
+      ends = begins + HELD + (other && me.way === 'yard' ? 0.24 : 0);
     if (time > mine) {
       if (time < Math.max(mine, ends)) {
         const s = time - begins;
@@ -217,13 +216,53 @@ export function runner(n: number, t: number): { at: Vec3; yaw: number; doing: Do
       } else time -= Math.max(mine, ends) - mine - (other ? 0 : SLIDES / me.speed);
     }
   }
-  let left = time * me.speed;
+  return { metres: time * me.speed, doing, helping: stop !== undefined };
+}
+
+// The yard, hall and pool all feed the same narrow doors. Work out when each
+// runner would reach the first door, including time spent picking someone up.
+const approaches = RUNNERS.flatMap((r, n) => {
+  const way: readonly Spot[] = WAYS[r.way], door = way.indexOf(STREET[0]);
+  if (door < 0) return [];
+  let distance = 0;
+  for (let i = 1; i <= door; i++) distance += Math.hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1]);
+  // Both members of the pair are back on their feet before the approach.
+  const running = r.from + distance / r.speed, arrives = running + (distance - stride(r, running)!.metres) / r.speed;
+  return [{ n, distance, arrives, cue: r.step === 'quiet' ? 'big/quiet' : r.step }];
+});
+/** A single file through the doors. Ease into the queue on the way in, then
+ * keep the same pace to the street so nobody overtakes in the passage. */
+export function filePastClub(age: (cue: string) => number) {
+  const line = [];
+  for (const approach of approaches) {
+    const t = age(approach.cue);
+    if (t >= 0) line.push({ ...approach, due: approach.arrives - t });
+  }
+  line.sort((a, b) => a.due - b.due || a.n - b.n);
+  const places: number[] = [];
+  let next = -Infinity;
+  for (const { n, distance, due } of line) {
+    const slot = Math.max(due, next);
+    next = slot + 0.18; // A little over a metre at 6.4 m/s.
+    if (due >= 2) continue;
+    // Take the extra time over the last two seconds of the approach.
+    const remaining = slot <= 0 ? slot * 6.4 : (2 * RUNNERS[n].speed * slot) / (2 + slot - due);
+    places[n] = distance - remaining;
+  }
+  return places;
+}
+/** Where one of them is, so many seconds after its step began. Undefined: not yet there, or gone. */
+export function runner(n: number, t: number, place?: number): { at: Vec3; yaw: number; doing: Doing } | undefined {
+  const me = RUNNERS[n], way: readonly Spot[] = WAYS[me.way], step = stride(me, t);
+  if (!step) return;
+  const { doing, helping } = step;
+  let left = place ?? step.metres;
   for (let i = 0; i + 1 < way.length; i++) {
     const [x0, z0] = way[i],
       [x1, z1] = way[i + 1],
       d = Math.hypot(x1 - x0, z1 - z0);
     if (left <= d) {
-      if (stop === undefined && (me.step === 'lot' || me.step === 'wing')) left = bendPace(way, i, left, d);
+      if (!helping && (me.step === 'lot' || me.step === 'wing')) left = bendPace(way, i, left, d);
       const dx = (x1 - x0) / d,
         dz = (z1 - z0) / d,
         k = left / d,

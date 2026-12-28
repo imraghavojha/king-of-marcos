@@ -1,3 +1,4 @@
+import { fetchFile } from '../core/fetch-file.ts';
 import { SetState } from './sets.ts';
 import { dark } from './film/morning.ts';
 import type { TheSquare } from '../../../tools/city/heroes/square-kit/square.mjs';
@@ -32,7 +33,7 @@ async function library(ctx: ClientContext, building: number) {
     import('../../../tools/city/heroes/alkek/fixtures.mjs'),
     import('../../../tools/city/heroes/alkek/hero.json'),
     import('../../../tools/city/heroes/alkek/fixtures.json'),
-    fetch(new URL('../../../tools/city/heroes/alkek/indirect.bin', import.meta.url)).then((r) => r.arrayBuffer()),
+    fetchFile(new URL('../../../tools/city/heroes/alkek/indirect.bin', import.meta.url), r => r.arrayBuffer()),
   ]);
   return (): Library => {
     const start = ctx.scene.children.length;

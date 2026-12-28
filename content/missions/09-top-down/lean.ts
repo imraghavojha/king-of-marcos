@@ -345,17 +345,24 @@ function fetch(c: C, all: readonly PlayerState[]) {
 function breach(c: C, t: number) {
   const g = host(c), a = g.s.army, b = a.view, { course } = g.world;
   if (t < AT.split - 0.4 || t > AT.goes) return;
-  if (mark(c, 'breach/there')) for (const [k, y] of [2.3, 4.6, 6.7].entries()) c.act({ spawn: { unit: k === 1 ? 'spearman' : 'levy', at: spot(8, 0.7 + 0.3 * k, y), group: 'breach' + k, fixed: true } });
-  const desks = course!.piece('things'), desk = course!.loose(desks)[HELD], pose = course!.pose(desks);
+  const desks = course!.piece('things'), desk = course!.loose(desks)[HELD], slope = course!.pose(desks);
+  // These three have been holding the other side of the boards. Start
+  // them on the moving floor, before the gap opens under their feet.
+  if (mark(c, 'breach/there')) for (const [k, y] of [2.3, 4.6, 6.2].entries()) {
+    const at = toWorld(slope, [HALF.crack - 0.14 - HALF.x, levels[7] - levels[6] - 0.01, HALF.y - y]);
+    c.act({ spawn: { unit: k === 1 ? 'spearman' : 'levy', at, group: 'breach' + k, fixed: true, pose: 'guard', yaw: Math.atan2(out[0], out[1]) } });
+  }
+  if (t < AT.split) return;
   for (let k = 0; k < 3; k++) {
     const code = a.groups.indexOf('breach' + k), i = Array.from({ length: b.count }, (_, n) => n).find((n) => a.group[n] === code && a.hp[n] > 0);
     if (code < 0 || i === undefined || a.thrown[i]) continue;
+    if (b.pose[i]) pose(g, i, 'join');
     // Out of the breach and down on to the slope, towards whoever is there. The first jolt gets them in the middle of it.
-    if (t < 5.4) lead(g, { men: {} }, i, spot(8, [-2.7, -3.6, -2.9][k], [2.3, 4.7, 6.8][k]), 4.4);
+    if (t < 5.4) lead(g, { men: {} }, i, spot(8, [-2.7, -3.6, -2.9][k], [2.3, 4.7, 6.2][k]), 4.4);
     // Then two of them only try to keep their feet, with one hand on the floor, and the third has a desk.
     else if (k) { if (t < AT.desks - 0.5) lead(g, { men: {} }, i, [b.x[i], b.y[i], b.z[i]], 0, A.brace, Math.atan2(out[0], out[1])); }
     else if (!desk.off && since(c, 'breach/down') < 0) {
-      const at = toWorld(pose, [desk.at[0] + 0.72, desk.at[1], desk.at[2]]), goes = Math.hypot(desk.vx, desk.vz);
+      const at = toWorld(slope, [desk.at[0] + 0.72, desk.at[1], desk.at[2]]), goes = Math.hypot(desk.vx, desk.vz);
       if (since(c, 'breach/holds') < 0 && lead(g, { men: {} }, i, at, 3.4, undefined) > 0.25) continue;
       mark(c, 'breach/holds');
       [b.x[i], b.y[i], b.z[i]] = at;
@@ -375,9 +382,18 @@ function mason(c: C, t: number) {
   if (!him) return;
   if (t >= 5.2 && mark(c, 'mason/looks')) c.act({ person: 'mason', to: spot(8, HALF.crack + 0.45, 4.3), pace: 'walk' });
   if (t >= AT.desks) {
-    const k = Math.min(1, (t - AT.desks) / 0.5), from = spot(8, HALF.crack + 0.45, 4.3), to = spot(8, HALF.crack - 0.34, 4.3, -2);
-    // The jolt takes his feet from under him.
-    if (k < 1) him.position = from.map((v, i) => v + (to[i] - v) * (i === 1 ? k * k : Math.min(1, 1.6 * k))) as Vec3;
+    const k = Math.min(1, (t - AT.desks) / 0.5);
+    // The last stride can end half a metre short of the mark. Start the fall
+    // at his planted feet and keep that point through a checkpoint.
+    if (k < 1) {
+      const n = c.counters, to = spot(8, HALF.crack - 0.34, 4.3, -2);
+      if (mark(c, 'mason/slips')) {
+        delete host(c).s.errands.mason;
+        [n['mason/x'], n['mason/y'], n['mason/z']] = him.position;
+      }
+      const across = Math.min(1, k * 1.6), u = across * across * (3 - 2 * across);
+      him.position = [n['mason/x'], n['mason/y'], n['mason/z']].map((v, i) => v + (to[i] - v) * (i === 1 ? k * k : u)) as Vec3;
+    }
     else if (mark(c, 'mason/hangs')) c.act({ course: 'reach', open: true }), c.act({ person: 'mason', hang: 'reach' }), c.act({ signal: 'mason/hangs' });
   }
   if (since(c, 'mason/hangs') > 0.5 && him.hang && c.near(him.position, 9) && since(c, 'lean/back') > 0.4 && mark(c, 'said/overHere')) c.act(lines.overHere);
@@ -386,8 +402,9 @@ function mason(c: C, t: number) {
   if (since(c, 'mason/hangs') > 0.5 && !him.hang && mark(c, 'mason/up')) {
     c.act({ signal: 'mason/up' });
     c.act({ course: 'reach', open: false });
-    c.act({ person: 'mason', to: spot(8, 3.2, 5.4), pace: 'walk' });
   }
+  // Keep his landing foot fixed while his hands and knees clear the lip.
+  if (since(c, 'mason/up') >= 0.9 && mark(c, 'mason/leaves')) c.act({ person: 'mason', to: spot(8, 3.2, 5.4), pace: 'walk' });
 }
 /** Towards the ponds, down the slope. */
 const out = (() => { const a = spot(8, 0, 0), b = spot(8, -1, 0); return [a[0] - b[0], a[2] - b[2]]; })();

@@ -8,7 +8,7 @@ import { Clear } from '../players/clear.ts';
 import { FINGERS } from '../players/data.ts';
 import { rest } from '../players/hands.ts';
 import { HOLDS } from '../players/holds.ts';
-import { clamp, ease, mix, qaxis, qblend, qeuler, qmul, rotate, wrap, type Flat } from '../players/maths.ts';
+import { clamp, ease, mix, qaxis, qblend, qeuler, qmul, rotate, smooth, wrap, type Flat } from '../players/maths.ts';
 import type { Pose, Rig } from '../players/skeleton.ts';
 
 const yawQ = new Float32Array(4), gripQ = new Float32Array(4), q = new Float32Array(4);
@@ -25,6 +25,10 @@ export class Arms {
   private yaw = 0;
   private pitch = 0;
   private clear = new Clear();
+  /** He lets go of the gun and takes it up again, 0 to 1. Neither it nor his arms get there in one picture. */
+  private hold = NaN;
+  private kept = new Float32Array(3); private keptQ = new Float32Array(4);
+  private bare = new Float32Array(20*4);
 
   // The limits can delay one arm on the first picture of recoil. Pivot
   // about the main grip to follow the two actual wrists, in body space.
@@ -42,7 +46,13 @@ export class Arms {
     at: Flat, gun: Flat, motion: GunMotion | null, world: World | null) {
     const { state: p } = s, { local, p: joints } = pose, side = s.shoulder;
     const held = rig.grips[p.weapon], hold = HOLDS[p.weapon];
-    const armed = !p.floored && !p.unarmed && !!held && !s.lowered;
+    // The last half second of getting up is for taking the gun again.
+    const armed = (p.floored ?? 0) < 13 && !p.unarmed && !!held && !s.lowered;
+    const before = this.hold;
+    this.hold = Number.isNaN(before) ? +armed : clamp(before+(armed ? dt/.34 : -dt/.2));
+    const hold01 = smooth(0,1,this.hold), taking = armed && this.hold < 1;
+    const rising = taking && p.floored;
+    if (rising) this.bare.set(local.subarray(0,20*4));
     const clock = motion?.load;
     if (clock) { clock.step(p,dt); clock.moved = true; }
     const hand = clock?.open ? offHand(p.weapon,clock,this.loading) : null;
@@ -65,8 +75,9 @@ export class Arms {
       ease(this.aim,target,20,dt);
     const d = line.target;
     const by = wrap((d ? Math.atan2(-d[0],-d[2]) : s.yaw)-yaw);
-    this.yaw = d ? by : ease(this.yaw, clamp(by,-.56,.56), 16, dt);
-    this.pitch = d ? Math.asin(clamp(d[1],-1,1)) : ease(this.pitch, clamp(s.pitch, -1.05, 1.05), 18, dt);
+    this.yaw = ease(this.yaw, clamp(by,-.56,.56), d ? 30 : 16, dt);
+    const elevation = d ? Math.asin(clamp(d[1],-1,1)) : s.pitch;
+    this.pitch = ease(this.pitch, clamp(elevation,-1.05,1.05), d ? 30 : 18, dt);
     const look = this.yaw * aim, pitch = this.pitch * (gunner && high ? 1 : aim);
     if (aim > .001) {
       // Aim relative to the photographed twist, keeping the pelvis and
@@ -157,6 +168,15 @@ export class Arms {
       at[0] = -.18; at[1] = joints[10]; at[2] = .24;
       qeuler(gun, 0, 0, 1.48, .2);
     }
+    // On its way between his hands and his back.
+    if (armed) { this.kept.set(at); this.keptQ.set(gun); }
+    if (taking) {
+      at[0] = mix(-.18,at[0],hold01); at[1] = mix(joints[10],at[1],hold01); at[2] = mix(.24,at[2],hold01);
+      qeuler(q,0,0,1.48,.2); qblend(gun,0,q,0,gun,0,hold01);
+    } else if (!armed && this.hold > 0) {
+      for (let i=0;i<3;i++) at[i] = mix(at[i],this.kept[i],hold01);
+      qblend(gun,0,gun,0,this.keptQ,0,hold01);
+    }
     this.span.set(0,0,0);
     for (const S of ['L','R'] as const) {
       const sign = S === 'R' ? 1 : -1;
@@ -203,16 +223,24 @@ export class Arms {
         rig.joint(pose, wrist-1);
         rig.place(pose, wrist, q, 0);
       }
+      // Getting up, the palm still carries his weight when the gun
+      // starts to come off his back. Reach for it over the same interval.
+      if (rising && grasp) {
+        const collar = S === 'L' ? 6 : 13;
+        for (let i=collar*4;i<(collar+4)*4;i+=4) qblend(local,i,this.bare,i,local,i,hold01);
+      }
       for (let j = 0; j < 15; j++) {
         const i = FINGERS[S][j]*4;
         if (grasp) {
           for (let k = 0; k < 4; k++) local[i+k] = grasp.fingers[j*4+k];
           if (j < 3 && held.trigger && sign === side)
             qblend(local, i, local, i, held.trigger[S], j*4, firing ? 1 : aim*.8);
-        } else {
+        }
+        if (!grasp || rising) {
           q.fill(0); q[3] = 1;
           rest(rig, S, j, q, 1, .18 + .52*clamp(Math.hypot(p.velocity[0],p.velocity[2])/4), 0, 0);
-          local.set(q, i);
+          if (grasp) qblend(local,i,q,0,local,i,hold01);
+          else local.set(q, i);
         }
       }
     }

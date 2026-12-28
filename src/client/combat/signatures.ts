@@ -38,7 +38,7 @@ export const SIGNATURES: Record<WeaponId, Signature> = {
   // Rolls right over the hand, fire out of the cylinder gap.
   revolver:        feel('cylinder-boom',  [.95, .75, 2, 0xffc987, 4],   [.44, .66, .1, .045],    [.04, .05, .014, .26],  [-1, brass, .011, .033, .8], 1.15),
   // A shove, then the hand goes to work.
-  pumpShotgun:     feel('pump-thunder',   [1.15, 1.05, 0, 0xffc27d, 5], [.64, .46, .05, .1],  [.085, .06, .014, .44],   [.287, 0xd4301d, .0205, .07, 2.2], .76),
+  pumpShotgun:     feel('pump-thunder',   [1.15, 1.05, 0, 0xffc27d, 5], [.64, .245, .05, .1],  [.085, .06, .014, .44],   [.287, 0xd4301d, .0205, .07, 2.2], .76),
   // The biggest kick you can hold with bare arms.
   doubleBarrel:    feel('break-roar',     [1.4, 1.1, 0, 0xffcf8c, 6],   [.66, .54, -.085, .12],[.11, .078, -.02, .25],   [-1, 0xd46a1d, .0205, .07, 1.2], .9),
   // Drives forward, a piston rather than a slap.

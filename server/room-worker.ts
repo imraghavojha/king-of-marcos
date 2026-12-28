@@ -1,5 +1,7 @@
 import { parentPort, workerData } from 'node:worker_threads';
+import type { Campaign } from '../content/missions/campaign.ts';
 import type { Hello } from '../src/client/core/net-protocol.ts';
+import { journal } from './friends-save.ts';
 import { Room, type RoomStats } from './room.ts';
 import type { SimFactory } from './sim-contract.ts';
 
@@ -14,13 +16,14 @@ export type FromRoom =
   | { k: 'close'; connection: number; code: number; reason: string }
   | { k: 'stats'; stats: RoomStats; memoryMb: number }
   | { k: 'end' };
-export interface RoomData { code: string; mission: string; difficulty?: 'easy' | 'regular' | 'hard'; missions: string[]; sim: string }
+export interface RoomData { saveDir?: string; code: string; mission: string; difficulty?: 'easy' | 'regular' | 'hard'; campaign?: Campaign; missions: string[]; sim: string }
 
 const port = parentPort!, setup = workerData as RoomData;
 const post = (message: FromRoom) => port.postMessage(message);
 const { createHostedSim } = (await import(setup.sim)) as { createHostedSim: SimFactory };
 const room = new Room({
-  code: setup.code, mission: setup.mission, difficulty: setup.difficulty, missions: new Set(setup.missions), createSim: createHostedSim,
+  journal: setup.saveDir ? journal(setup.saveDir) : undefined,
+  code: setup.code, mission: setup.mission, difficulty: setup.difficulty, campaign: setup.campaign, missions: new Set(setup.missions), createSim: createHostedSim,
   out: { send: (connection, data) => post({ k: 'send', connection, data }), close: (connection, code, reason) => post({ k: 'close', connection, code, reason }) },
 });
 
@@ -35,6 +38,7 @@ const end = () => { post({ k: 'end' }); port.close(); clearTimeout(timer); };
 let nextStats = performance.now() + 5000, timer: NodeJS.Timeout;
 const loop = () => {
   const next = room.run(), now = performance.now();
+  if (room.closed) { end(); return; }
   if (now >= nextStats) {
     nextStats = now + 5000;
     const { heapUsed, external } = process.memoryUsage();

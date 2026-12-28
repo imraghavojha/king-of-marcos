@@ -3,14 +3,14 @@ const say = (speaker: string, line: string) => ({ speaker, line });
 export const lines = {
   // The stable
   smell: say('dhruv', 'Is that… does the gym smell like a farm?'),
-  idleStreet: say('aadin', 'Front doors, the arcade, the yard round the back. It’s a gym. Everybody gets in somehow.'),
+  idleStreet: say('aadin', 'Through the front. Meet on the courts.'),
   many: say('mohit', 'That’s every horse they have. On a maple floor.'),
   // Before anybody rides
-  jobs: say('aadin', 'Okay. Saddles, somewhere. And that man on the climbing wall has a horn.'),
+  jobs: say('aadin', 'Weight room for saddles. Horn’s on the climbing wall.'),
   groom: say('groom', 'Not so loud. Please. They’ve been awake for two nights.'),
   groom2: say('groom', 'You want them gone? So do I. Take the four in the middle. The rest follow the grey.'),
   saddles1: say('dhruv', 'Four saddles. They’ve hung them on the treadmills.'),
-  hornGone: say('raghav', 'Got his horn. Nobody’s calling anybody now.'),
+  hornGone: say('raghav', 'Got the horn.'),
   stillSaddles: say('aadin', 'Still the saddles. In the weight room.'),
   stillHorn: say('aadin', 'Still that horn. On the climbing wall.'),
   winch: say('mohit', 'They water them in the pool. There’s a ramp. Who puts a ramp in a pool?'),
@@ -18,16 +18,16 @@ export const lines = {
   uneasy: say('groom', 'Easy. Easy! They’ll go through the wall if you do that.'),
   // The courts
   idea: say('raghav', 'Open a door. Then make a noise. Then don’t stand there.'),
-  board: say('dhruv', 'There’s the fire alarm. And that scoreboard’s got a horn.'),
+  board: say('dhruv', 'Pull the fire alarm or shoot the scoreboard.'),
   idleCourts: say('mohit', 'They’re nervous already. One loud thing would do it.'),
   hush: say('aadin', 'Oh no.'),
   go: say('raghav', 'Get off the floor!'),
   // The ride
-  saddles: say('aadin', 'Those four have saddles on. Why do those four have saddles on?'),
-  ours: say('aadin', 'They’ve left us four. With our saddles on.'),
-  ride: say('raghav', 'I have never done this. Nobody’s ever done this. Go!'),
+  saddles: say('aadin', 'Grab a saddled horse! Get on!'),
+  ours: say('aadin', 'Our saddles. Get on!'),
+  ride: say('raghav', 'Hold tight. I’ve never done this.'),
   pool: say('mohit', 'That’s the pool. That’s the POOL!'),
-  free: say('dhruv', 'I’m alive. The horse is alive. Who’s got my hat?'),
+  free: say('dhruv', 'Everybody still on?'),
   // The field
   loose: say('mohit', 'Look at that. Knights, chasing their own horses.'),
   line: say('dhruv', 'There’s a line of them. At the far end. They’re just… standing there.'),
@@ -42,9 +42,9 @@ export const lines = {
   beaten: say('dhruv', 'He’s kneeling. Is that… are we good?'),
   leaves: say('raghav', 'He’s leaving. He’s had enough of us.'),
   // The officers
-  home: say('mohit', 'Look at them run. All the same way. That’s where they live, isn’t it?'),
-  banner: say('raghav', 'That’s their banner. On the roof. As long as it’s up, they come back.'),
-  door: say('raghav', 'They rode a horse in through the door. The door’s just open. Go!'),
+  home: say('mohit', 'They’re heading for Blanco. Follow them.'),
+  banner: say('raghav', 'Banner on the roof! Take it down!'),
+  door: say('raghav', 'Front door’s open! Stairs in back!'),
   back: say('dhruv', 'Somebody’s propped the back door open with a keg.'),
   stairs: say('raghav', 'Stairs. Straight ahead, at the back.'),
   stairsBack: say('raghav', 'Stairs. On the right, all the way up.'),

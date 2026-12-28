@@ -2,6 +2,7 @@ import type { Game } from './index.ts';
 import { withinVehicle } from '../shared/vehicle.ts';
 import { outside } from './continuity.ts';
 import { poses } from './roles.ts';
+import { anim } from './state.ts';
 import type { World } from './world.ts';
 
 // A horse is two and a half metres long, and whoever moves a rider asks only for the place where the rider sits.
@@ -72,6 +73,34 @@ function breaks(g: Game, x: number, y: number, z: number, yaw: number) {
     w.damage(g, own, 999, [-sin * 3, 1.2, -cos * 3], [X, y + 0.9, Z]);
   }
 }
+/** Metres a second for each second gathering way and pulling up, how hard it can lean into a bend, and how fast it wheels where it stands, radians a tick. */
+const GATHERS = 9 / 900, PULLS = 14 / 900, GRIPS = 12 / 900, WHEELS = 0.095, /** Metres a tick with its quarry behind it: a walk, until its head is round. */ WALKS = 0.045;
+/** Metres a tick a blow moves it. */
+const ROCKS = 0.03;
+/** Ticks it waits where it has no room, before it goes by the way its rider was put. */
+const HELD = 24;
+/**
+ * Half a ton. Whoever moves its rider says where he would be: it goes there head first, in a bend, and never sideways or backwards.
+ * An order to be where he is already means stand: it pulls up, and then it turns to where he looks. `stride` below nothing: ticks without room.
+ */
+function weigh(g: Game, i: number, X: number, Z: number, was: number, firm: boolean) {
+  const a = g.s.army, b = a.view, w = g.world, dx = b.x[i] - X, dz = b.z[i] - Z, far = Math.hypot(dx, dz), last = Math.max(0, a.stride[i]), held = Math.max(0, -a.stride[i]);
+  const stands = far < 0.02 || (a.turnX[i] === b.x[i] && a.turnZ[i] === b.z[i]), to = stands ? (last > WALKS ? was : b.yaw[i]) : Math.atan2(-dx, -dz), off = between(was, to),
+    most = Math.min(WHEELS, GRIPS / Math.max(last, 0.01)), eased = Math.max(-most, Math.min(most, off * 0.35)), y = b.y[i], walls = w.boxes.length > 0 || !!w.lot || !!w.boats?.length;
+  for (const bend of [eased, most * (Math.sign(off) || 1), -most * (Math.sign(off) || 1)]) {
+    const yaw = was + bend, left = Math.abs(between(yaw, to)), wish = stands ? 0 : left < 0.5 ? far : Math.max(Math.min(far, WALKS), far * Math.cos(left)),
+      go = Math.max(last - PULLS, Math.min(last + GATHERS, wish)), step = go < 0.004 ? 0 : go, x = X - Math.sin(yaw) * step, z = Z - Math.cos(yaw) * step, floor = w.groundHeight(x, z, y + 0.42);
+    if (step && ((walls && !fits(w, x, y, z, yaw, firm)) || Math.abs(floor - y) > 0.42)) continue;
+    [b.x[i], b.y[i], b.z[i], b.yaw[i], a.stride[i]] = [x, floor, z, yaw, step];
+    return;
+  }
+  // No room that way. It stands and wheels, and after a while it goes where he was going to be put, at a walk.
+  a.stride[i] = -held - 1;
+  const k = held < HELD ? 0 : Math.min(1, WALKS / (far || 1));
+  b.x[i] = X + dx * k;
+  b.z[i] = Z + dz * k;
+  b.yaw[i] = was + Math.max(-WHEELS, Math.min(WHEELS, off * 0.35));
+}
 /** Everybody who sits on a horse, in this tick. */
 const riders: number[] = [];
 /** How deep its head and neck are in another horse, metres. Whoever has the lower number goes first, and the other one waits for him. */
@@ -119,13 +148,30 @@ export function stable(g: Game) {
     b = a.view,
     w = g.world,
     firm = !!g.mission.firmHorses,
+    heavy = !!g.mission.heavyHorses,
     walls = w.boxes.length > 0 || !!w.lot || !!w.trees || !!w.boats?.length;
   riders.length = 0;
   for (let i = 0; i < b.count; i++) if (b.flags[i] & RIDER && a.hp[i] > 0) riders.push(i);
   for (const i of riders) {
     if (a.thrown[i] || a.stun[i]) {
-      a.rein[i] = 0;
+      // A blow rocks a commander in his saddle. It does not send his horse sideways across the ground like a man on foot.
+      if (heavy && a.boss[i] && a.rein[i]) {
+        const dx = b.x[i] - a.reinX[i], dz = b.z[i] - a.reinZ[i], k = Math.min(1, ROCKS / (Math.hypot(dx, dz) || 1));
+        a.reinX[i] = b.x[i] = a.reinX[i] + dx * k;
+        a.reinZ[i] = b.z[i] = a.reinZ[i] + dz * k;
+        b.y[i] = w.groundHeight(b.x[i], b.z[i], b.y[i] + 0.42);
+        b.yaw[i] = a.rein[i];
+        if (b.anim[i] === anim.knockdown) b.anim[i] = anim.stagger;
+        a.stride[i] = 0;
+        continue;
+      }
+      a.rein[i] = a.stride[i] = 0;
       continue;
+    }
+    // Put somewhere, or since the last tick.
+    if (heavy && !a.climb[i]) {
+      if (a.rein[i] && (b.x[i] - a.reinX[i]) ** 2 + (b.z[i] - a.reinZ[i]) ** 2 < PUT * PUT) weigh(g, i, a.reinX[i], a.reinZ[i], a.rein[i], firm);
+      else a.stride[i] = 0;
     }
     // A commander, a patrol, whoever the story leads: somebody else knows his way and counts on him being there. He is never held, only his horse turns out of the wall.
     // Whoever runs away goes his own way, like everybody who fights.
@@ -134,7 +180,10 @@ export function stable(g: Game) {
         const t = clears(w, b.x[i], b.y[i], b.z[i], b.yaw[i], firm);
         if (t !== undefined && Math.abs(t) < LEANS) b.yaw[i] = between(0, b.yaw[i] + t);
       }
-      a.rein[i] = a.pinned[i] = a.backs[i] = a.tight[i] = 0;
+      a.pinned[i] = a.backs[i] = a.tight[i] = 0;
+      a.rein[i] = heavy ? b.yaw[i] || 1e-6 : 0;
+      a.reinX[i] = b.x[i];
+      a.reinZ[i] = b.z[i];
       continue;
     }
     const x = b.x[i],
@@ -153,7 +202,7 @@ export function stable(g: Game) {
       free = (px: number, pz: number, yaw: number) => first || crowded(g, i, px, pz, yaw) <= Math.max(0, deep),
       floor = (px: number, pz: number) => Math.abs(w.groundHeight(px, pz, y + 0.42) - y) < 0.42;
     const turn = between(was, wants),
-      eased = Math.abs(turn) < 0.02 ? wants : was + Math.max(-FASTEST, Math.min(FASTEST, turn * EASE));
+      eased = heavy || Math.abs(turn) < 0.02 ? wants : was + Math.max(-FASTEST, Math.min(FASTEST, turn * EASE));
     let px = x,
       pz = z,
       yaw = eased,

@@ -210,8 +210,10 @@ async function take(scene: Stage, o: Parameters<typeof capture>[0]): Promise<Tak
           m.ondataavailable = (d) => { sending = sending.then(async () => {
             for (let at = 0; at < d.data.size; at += 8e6) {
               while (socket.bufferedAmount > 3e7) await new Promise((r) => setTimeout(r, 5));
-              const part = await d.data.slice(at, at + 8e6).arrayBuffer();
-              socket.send(part); w.__film.sent! += part.byteLength;
+              // Send the recorder's bytes directly. Materialising a second
+              // multi-megabyte buffer here stalls the same thread as the game.
+              const part = d.data.slice(at, at + 8e6);
+              socket.send(part); w.__film.sent! += part.size;
             }
             w.__film.most = Math.max(w.__film.most ?? 0, d.data.size);
           }); };
@@ -221,7 +223,9 @@ async function take(scene: Stage, o: Parameters<typeof capture>[0]): Promise<Tak
             flash.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:99';
             requestAnimationFrame(() => { document.body.append(flash); w.__film.began = performance.now(); setTimeout(() => { flash.remove(); w.__lab.film.length = 0; w.__lab.until = to; w.__lab.speed = 1; }, 250); });
           }, 400);
-          m.start(1000);
+          // Spread the transfer over smaller chunks without asking for
+          // more keyframes. The receiver still verifies every byte.
+          m.start(250);
           w.__film.stop = () => new Promise((r) => { m.onstop = () => { void sending.then(() => { socket.close(); r(); }); }; m.stop(); });
         } catch (error) {
           // On a busy Mac Chrome sometimes gives up opening the tab as a source. It needs a new click for a new try.

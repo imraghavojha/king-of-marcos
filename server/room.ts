@@ -1,6 +1,9 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { CHARACTERS, MAX_PLAYERS, MOST_MISSED, TICK_RATE } from '../src/shared/constants.ts';
 import { decodeInput, SnapshotEncoder, WorldFrame, type Echo, type TimedInput } from '../src/shared/codec.ts';
+import { CAMPAIGN } from '../content/missions/index.ts';
+import type { Journal, Progress } from './friends-save.ts';
+import { type Campaign, record } from '../content/missions/campaign.ts';
 import { Button, type CharacterId, type SimEvent, type Snapshot } from '../src/shared/types.ts';
 import { CLOSE_REFUSED, type Hello, type Refusal, type RosterEntry, type ServerText } from '../src/client/core/net-protocol.ts';
 import { isMissionId, parseText, RateLimit } from './guard.ts';
@@ -53,6 +56,9 @@ interface Link {
   resync: boolean;
 }
 interface Slot {
+  ready?: boolean;
+  syncStart?: boolean;
+  loading?: boolean;
   id: number;
   name: string;
   character: CharacterId;
@@ -86,7 +92,19 @@ export class Room {
   emptySince: number;
   closed = false;
   private seed = 1;
+  /** What the missions played so far decided. Later ones are built from it. */
+  campaign: Campaign;
+  /** What this mission has told, by its own clock. It counts when the mission is over, and not if a checkpoint takes it back. */
+  private told: { signal: string; tick: number }[] = [];
   private sim: HostedSim | null = null;
+  private journal?: Journal;
+  private continuing?: Progress;
+  private checkpoint?: Progress['checkpoint'];
+  private completed = false;
+  private friends = false;
+  private waiting = false;
+  private loadingUntil = 0;
+  private nextLoadingPing = 0;
   private slots: (Slot | null)[] = Array(MAX_PLAYERS).fill(null);
   private tick = 0;
   private epoch = 0;
@@ -105,9 +123,11 @@ export class Room {
   readonly uneven = { played: 0, waited: 0, dropped: 0, lost: 0 };
   private stat = { ticks: 0, total: 0, max: 0, bytes: 0, since: 0 };
 
-  constructor(options: { code: string; mission: string; difficulty?: 'easy' | 'regular' | 'hard'; createSim: SimFactory; out: Outbox; missions?: ReadonlySet<string> | null; now?: () => number; seed?: () => number }) {
+  constructor(options: { journal?: Journal; code: string; mission: string; difficulty?: 'easy' | 'regular' | 'hard'; campaign?: Campaign; createSim: SimFactory; out: Outbox; missions?: ReadonlySet<string> | null; now?: () => number; seed?: () => number }) {
     this.code = options.code; this.mission = options.mission; this.difficulty = options.difficulty; this.createSim = options.createSim; this.out = options.out;
     this.missions = options.missions ?? null;
+    this.journal = options.journal;
+    this.campaign = options.campaign ?? {};
     this.now = options.now ?? (() => performance.now());
     this.newSeed = options.seed ?? (() => randomBytes(4).readUInt32LE() >>> 1);
     this.emptySince = this.now();
@@ -118,6 +138,20 @@ export class Room {
 
   async join(connection: number, hello: Hello) {
     const now = this.now();
+    if (this.closed) return this.refuse(connection, 'room-closed');
+    if (hello.action === 'create' && hello.lobby && !this.slots.some(Boolean)) this.waiting = this.friends = true;
+    if (hello.action === 'create' && this.friends && hello.continueGame) {
+      try {
+        const saved = this.journal?.load();
+        if (!saved || saved.finished || saved.mission !== this.mission) {
+          this.closed = true;
+          return this.refuse(connection, 'not-found');
+        }
+        this.continuing = saved;
+        this.campaign = saved.campaign;
+        this.difficulty = saved.difficulty;
+      } catch { this.closed = true; return this.refuse(connection, 'server-error'); }
+    }
     if (hello.action === 'resume') {
       const slot = this.slots.find((s) => s && sameToken(s.token, hello.token!));
       if (!slot) return this.refuse(connection, 'not-found');
@@ -130,19 +164,25 @@ export class Room {
     let id = this.slots.indexOf(null);
     if (id < 0) {
       // Someone new gets the place of whoever has been gone longest.
-      const gone = this.slots.filter((s) => s !== null && !s.link && now - s.lostAt > SPARE_SECONDS * 1000).sort((a, b) => a!.lostAt - b!.lostAt)[0];
+      const gone = this.slots.filter((s) => s !== null && !s.link && now - s.lostAt > (this.friends ? HOLD_SECONDS : SPARE_SECONDS) * 1000 && !(this.friends && s.id === 0)).sort((a, b) => a!.lostAt - b!.lostAt)[0];
       if (gone) { id = gone.id; this.remove(gone); }
     }
     if (id < 0) return this.refuse(connection, 'full');
+    // A saved campaign goes on: whoever was there before gets his own things back, in whatever order the friends arrive.
+    const own = this.continuing?.players.find(p => p.id > 0 && p.character === hello.character && this.slots[p.id] === null);
+    if (own && id > 0) id = own.id;
+    const original = this.continuing?.players.find(p => p.id === id);
+    if (original) hello = { ...hello, character: original.character, habits: original.habits && [...original.habits] };
     const taken = new Set(this.slots.map((s) => s?.character));
     const character = hello.character && !taken.has(hello.character) ? hello.character : CHARACTERS.find((c) => !taken.has(c))!;
     const still: TimedInput = { ...STILL, seq: 0, yaw: 0, pitch: 0, weaponSlot: 0, view: 0 };
     const slot: Slot = {
-      id, character, name: hello.name || character[0].toUpperCase() + character.slice(1), token: randomBytes(18).toString('base64url'),
+      id, character, syncStart: hello.syncStart, name: hello.name || character[0].toUpperCase() + character.slice(1), token: randomBytes(18).toString('base64url'),
       link: null, lostAt: now, queue: [], last: still, lastSeq: -1, owed: 0, heardAt: now, away: false, stuck: 0, hopes: 0, spare: SPARE_STEPS, idle: 0, habits: hello.habits,
     };
     this.slots[id] = slot;
     this.connect(slot, connection);
+    if (this.waiting) { this.roster(); return; }
     if (this.sim && !this.starting) {
       this.sim.join({ id, character, name: slot.name, habits: slot.habits });
       this.welcome(slot);
@@ -154,6 +194,9 @@ export class Room {
   drop(connection: number) {
     const slot = this.find(connection);
     if (!slot) return;
+    slot.ready = false;
+    // Changing mission reloads the page. The new socket gets the same seat and deadline.
+    if (this.loadingUntil && slot.syncStart) slot.loading = true;
     slot.link = null;
     slot.lostAt = this.now();
     slot.queue.length = 0;
@@ -169,16 +212,35 @@ export class Room {
     slot.heardAt = now;
     if (typeof data === 'string') {
       const m = link.texts.take(now) ? parseText(data) : null;
+      if (m?.t === 'loaded') {
+        if (m.epoch === link.encoder.epoch) slot.loading = false;
+        return;
+      }
+      if (m?.t === 'leave' && this.friends && slot.id === 0) { this.close('room-closed'); return; }
       if (m?.t === 'leave') { this.remove(slot); this.out.close(connection, 1000, 'left'); return; }
+      if (this.waiting) {
+        if (m?.t === 'ready') slot.ready = m.ready;
+        if (m?.t === 'choose' && !this.slots.some(s => s?.character === m.character)) {
+          const label = (c: CharacterId) => c[0].toUpperCase() + c.slice(1);
+          if (slot.name === label(slot.character)) slot.name = label(m.character);
+          slot.character = m.character;
+          slot.ready = false;
+        }
+        if (m?.t === 'begin' && slot.id === 0 && this.slots.every(s => !s?.link || s.id === 0 || s.ready)) {
+          this.waiting = false;
+          void this.restart();
+        } else this.roster();
+        return;
+      }
       // Only the longest-present player may change the mission.
-      if (m?.t === 'mission') { if (slot === this.slots.find((s) => s?.link && !s.away) && this.has(m.id)) { this.mission = m.id; void this.restart(); } return; }
+      if (m?.t === 'mission') { if ((this.friends ? slot.id === 0 : slot === this.slots.find((s) => s?.link && !s.away)) && this.has(m.id)) { this.mission = m.id; void this.restart(); } return; }
       this.mistake(slot);
       return;
     }
     if (!link.packets.take(now)) { this.mistake(slot); return; }
     let packet;
     try { packet = decodeInput(data); } catch { this.mistake(slot); return; }
-    if (packet.epoch !== link.encoder.epoch) return;
+    if (packet.epoch !== link.encoder.epoch || this.loadingUntil || slot.loading) return;
     link.echo = { stamp: packet.stamp, at: now };
     if (packet.echo) {
       const rtt = ((Math.round(now) - packet.echo.stamp) & 0xffff) - packet.echo.held;
@@ -206,7 +268,13 @@ export class Room {
     if (now - this.next > LONG_PAUSE) {
       const missed = Math.min(MOST_MISSED, Math.floor((now - this.next) / length));
       // It was the room that was silent, not they.
-      for (const slot of this.slots) if (slot) { if (slot.link) slot.owed += missed; slot.heardAt += now - this.next; }
+      const gap = now - this.next;
+      for (const slot of this.slots) if (slot) {
+        if (slot.link) slot.owed += missed;
+        else if (this.friends) slot.lostAt += gap;
+        slot.heardAt += gap;
+      }
+      if (this.friends && !this.connected) this.emptySince += gap;
       this.next = now;
     }
     while (this.next <= now) { this.step(); this.next += length; }
@@ -216,8 +284,23 @@ export class Room {
   /** One tick for everyone. */
   step() {
     const sim = this.sim, started = performance.now();
+    if (this.friends) {
+      for (const slot of this.slots) if (slot && !slot.link && this.now() - slot.lostAt > HOLD_SECONDS * 1000) {
+        if (slot.id === 0) { this.close('room-closed'); return; }
+        this.remove(slot);
+      }
+    }
     if (!sim || this.starting || this.connected === 0) return;
     const now = this.now();
+    if (this.loadingUntil) {
+      if (now < this.loadingUntil && this.slots.some(s => s?.loading)) {
+        // The clients' silence timer is five seconds, even behind the loading screen.
+        if (now >= this.nextLoadingPing) { this.roster(); this.nextLoadingPing = now + 1000; }
+        return;
+      }
+      this.loadingUntil = 0;
+      for (const s of this.slots) if (s?.link && !s.loading) s.heardAt = now;
+    }
     for (const slot of this.slots) {
       if (!slot) continue;
       if (!slot.link && now - slot.lostAt > HOLD_SECONDS * 1000) { this.remove(slot); continue; }
@@ -241,6 +324,17 @@ export class Room {
     this.remember(events);
     // Said at the end of a mission. The next one in this room begins with it.
     for (const e of events) if (e.type === 'mission' && e.phase.startsWith('habits/')) for (const slot of this.slots) if (slot) slot.habits = habitsTold(e.phase, slot.id) ?? slot.habits;
+    this.decide(events, result.snapshot.tick);
+    if (!this.completed && events.some(e => e.type === 'mission' && e.phase === 'complete')) {
+      this.completed = true;
+      this.persist();
+    } else if (this.journal && this.friends && !this.completed) {
+      const checkpoint = sim.savedCheckpoint?.();
+      if (checkpoint !== this.checkpoint) {
+        this.checkpoint = checkpoint;
+        this.persist();
+      }
+    }
     this.frame.update(snapshot);
     if (events.some((e) => e.type === 'mission' && e.phase === 'restore')) {
       // Walls are standing again and the dead are back, so everyone starts from a clean picture.
@@ -252,9 +346,30 @@ export class Room {
     stat.ticks++; stat.total += ms; stat.max = Math.max(stat.max, ms);
   }
 
+  private persist() {
+    const index = CAMPAIGN.indexOf(this.mission);
+    if (!this.journal || !this.friends || index < 0) return;
+    const next = this.completed ? CAMPAIGN[index + 1] : undefined;
+    const players = this.slots.flatMap(s => s ? [{ id: s.id, character: s.character, name: s.name, habits: s.habits }] : []);
+    try {
+      this.journal.save({
+        mission: next ?? this.mission, campaign: this.campaign, difficulty: this.difficulty, players,
+        seed: next ? this.newSeed() : this.seed, told: this.completed ? [] : this.told,
+        checkpoint: this.completed ? undefined : this.checkpoint, finished: this.completed && !next,
+      });
+    } catch (error) { console.error('Could not save the host campaign', error); }
+  }
+
+  private decide(events: SimEvent[], tick: number) {
+    const said = events.filter((e) => e.type === 'mission');
+    if (said.some((e) => e.phase === 'restore')) this.told = this.told.filter((t) => t.tick <= tick);
+    for (const e of said) this.told.push({ signal: e.phase, tick });
+    if (said.some((e) => e.phase === 'complete')) { this.campaign = this.told.reduce((c, t) => record(c, t.signal), this.campaign); this.told = []; }
+  }
+
   /** Is he here? Whoever is not for three seconds is taken out, and put back beside a friend when his machine speaks again. */
   private presence(slot: Slot, sim: HostedSim, now: number) {
-    const quiet = now - slot.heardAt > AWAY_SECONDS * 1000, silent = quiet || (slot.away && !slot.link);
+    const quiet = slot.loading || now - slot.heardAt > AWAY_SECONDS * 1000, silent = quiet || (slot.away && !slot.link);
     if (silent === slot.away) return;
     if (silent) { sim.away!(slot.id); this.lag.forget(slot.id); } else if (!sim.comeBack!(slot.id)) { slot.queue.length = 0; return; }
     slot.away = silent;
@@ -299,12 +414,13 @@ export class Room {
   private async start() {
     if (this.starting) { this.startAgain = true; return; }
     this.starting = true;
+    const changing = !!this.sim;
     try {
       do {
         this.startAgain = false;
-        this.seed = this.newSeed();
+        this.seed = this.continuing?.seed ?? this.newSeed();
         const players = this.slots.filter((s) => s !== null).map(({ id, character, name, habits }) => ({ id, character, name, habits }));
-        const sim = await this.createSim({ mission: this.mission, difficulty: this.difficulty, seed: this.seed, players });
+        const sim = await this.createSim({ mission: this.mission, difficulty: this.difficulty, campaign: this.campaign, seed: this.seed, players });
         if (this.closed) return;
         this.sim = sim;
         // A new game begins with everybody in it.
@@ -312,8 +428,22 @@ export class Room {
         sim.lag = this.lag = new LagHistory();
       } while (this.startAgain);
       this.broken.clear();
+      this.completed = false;
+      this.told = this.continuing?.told ?? [];
+      if (this.continuing?.checkpoint) {
+        this.sim.loadCheckpoint?.(this.continuing.checkpoint);
+        this.tick = Math.max(this.tick, this.continuing.checkpoint.state.time);
+        if (this.sim.broken) this.broken = new Map(Object.entries(this.sim.broken()).map(([building, panels]) => [Number(building), new Set(panels)]));
+      }
+      this.continuing = undefined;
+      this.checkpoint = this.sim.savedCheckpoint?.();
+      this.persist();
       this.frame = new WorldFrame();
       this.latest = null;
+      // Only the crew present for a group start changes the clock. Late arrivals never stop play.
+      for (const slot of this.slots) if (slot) slot.loading = !!(slot.syncStart && slot.link && (changing || this.friends));
+      this.loadingUntil = this.slots.some(s => s?.loading) ? this.now() + 45_000 : 0;
+      this.nextLoadingPing = 0;
     } finally { this.starting = false; }
     for (const slot of this.slots) if (slot?.link) { this.connect(slot, slot.link.connection); this.welcome(slot); }
   }
@@ -338,12 +468,18 @@ export class Room {
   private welcome(slot: Slot) {
     const broken = Object.fromEntries([...this.broken].map(([building, panels]) => [building, [...panels]]));
     this.text(slot.link!.connection, {
-      t: 'welcome', code: this.code, token: slot.token, playerId: slot.id, epoch: slot.link!.encoder.epoch, tick: this.tick,
-      mission: this.mission, seed: this.seed, roster: this.entries(), broken,
+      t: 'welcome', ...(slot.loading && { loading: true }), ...(this.completed && { completed: true }), ...(this.friends && { hostId: 0 }), code: this.code, token: slot.token, playerId: slot.id, epoch: slot.link!.encoder.epoch, tick: this.tick,
+      mission: this.mission, seed: this.seed, roster: this.entries(), broken, campaign: this.campaign,
     });
   }
   private entries(): RosterEntry[] { return this.slots.filter((s) => s !== null).map((s) => ({ id: s.id, name: s.name, character: s.character, connected: s.link !== null && !s.away })); }
-  private roster() { for (const s of this.slots) if (s?.link) this.text(s.link.connection, { t: 'roster', roster: this.entries() }); }
+  private roster() {
+    const roster = this.entries();
+    const ready = this.slots.flatMap(s => s?.ready ? [s.id] : []);
+    for (const s of this.slots) if (s?.link) this.text(s.link.connection, this.waiting
+      ? { t: 'lobby', playerId: s.id, token: s.token, code: this.code, mission: this.mission, roster, ready }
+      : { t: 'roster', roster });
+  }
   private text(connection: number, message: ServerText) { this.out.send(connection, JSON.stringify(message)); }
   private refuse(connection: number, reason: Refusal) { this.text(connection, { t: 'refused', reason }); this.out.close(connection, CLOSE_REFUSED, reason); }
 

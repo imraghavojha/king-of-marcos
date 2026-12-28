@@ -1,3 +1,4 @@
+import { PropShadows } from './prop-shadows.ts';
 import { supperFrame } from '../core/supper.ts';
 import * as T from 'three/webgpu';
 import type { ClientModule, ClientContext } from '../core/context.ts';
@@ -37,6 +38,7 @@ import { Herd } from './herd.ts';
 import { material } from './bowl/kit.ts';
 import { rough } from './missions/toll-kit.ts';
 import { stageHorse } from '../characters/army/index.ts';
+import { freed } from './missions/04-horse.ts';
 import { tied } from '../../../content/missions/02-toll-road/camp.ts';
 import { performer, roles, wardrobe } from './people.ts';
 import { Torch } from './torch.ts';
@@ -126,6 +128,7 @@ export function create(): ClientModule & { film(id: string): void } {
     heaving = new Heaving(),
     stand = new Stand(),
     aside = new Aside(),
+    shadows = new PropShadows(),
     siege = new Siege(),
     canopy = new Canopy(),
     venues = new Venues(),
@@ -149,6 +152,7 @@ export function create(): ClientModule & { film(id: string): void } {
     speaking = new Speaking();
   let soldierPose: typeof import('../characters/army/index.ts').soldierPose | undefined, leaving: typeof import('../characters/army/index.ts').leaving | undefined;
   let queue: ReturnType<typeof stoppedCars> = [];
+  const holdDoor = (id: number, door: string) => vehicles.car(id)?.opens(door, 0.15);
   let openTrunk: number | undefined;
   let hatch = 'trunk';
   function trunk(id?: number, door = 'trunk') {
@@ -246,7 +250,7 @@ export function create(): ClientModule & { film(id: string): void } {
         return;
       }
       const from = performance.now();
-      if (item) drop(item);
+      if (item) { shadows.drop(item.object); drop(item); }
       item = car && n.model === 'sedan'
         ? { signature, seen: 0, object: painted(n.key, car.geometry) }
         : make(n, signature);
@@ -336,6 +340,13 @@ export function create(): ClientModule & { film(id: string): void } {
           return one as T.Object3D;
         }),
       );
+      // The roadside canvas uses a different material from the other
+      // stage props. First seeing a tent from the truck must not compile it.
+      if (day === 2 || day === 11) {
+        const tent = piece('tollTentA', catalogue.tollTentA);
+        tent.material = weave ??= material();
+        props.push(tent);
+      }
       const effects = (['torchFire', 'flame', 'steam', 'fume', 'spume', 'silt'] as const).map(sprite);
       const early = withFades(props, effects, !!ctx.level.mission.acts?.some((act) => act.big));
       if (day === 15 && ctx.tier !== 'low') early.push(poolWake());
@@ -403,6 +414,7 @@ export function create(): ClientModule & { film(id: string): void } {
       venues.prepare(f);
       common(f, ctx.previous, ctx.alpha);
       f.weapon = weapon;
+      f.holdDoor = holdDoor;
       if (weapon) f.beam = (player, glass) => torch.direction(player, glass, ctx, dt);
       f.low = ctx.tier === 'low';
       f.eye = [ctx.camera.position.x, ctx.camera.position.y, ctx.camera.position.z];
@@ -439,6 +451,7 @@ export function create(): ClientModule & { film(id: string): void } {
       horses?.update(f, ctx, dt);
       libraryBanner?.update(f);
       if (f.m.id === '02-toll-road') tied.forEach((h, k) => stageHorse(ctx, 200 + k, f.is('line', 'strip') ? { ...h, speed: 0 } : null));
+      if (f.m.id === '04-new-year') freed(f, ctx);
       morning?.update(f, ctx, dt);
       const calm = quiet(ctx, f);
       touch.update(dt, ctx, calm);
@@ -462,13 +475,22 @@ export function create(): ClientModule & { film(id: string): void } {
       aside.begin(ctx, leaving?.(ctx));
       for (const n of f.notes) {
         const o = items.get(n.key)?.object;
-        if (o instanceof T.Mesh && !(o instanceof T.SkinnedMesh) && n.carrier === undefined) aside.ask(o);
+        if (!(o instanceof T.Mesh) || o instanceof T.SkinnedMesh) continue;
+        if (n.slung) aside.ask(o, true);
+        else if (n.carrier === undefined) aside.ask(o, n.pulled !== undefined && ctx.local?.state.dragging === n.pulled);
       }
       aside.settle(dt);
+      if (render.sun) for (const n of f.notes) {
+        if (!(n.model in catalogue || isThing(n.model) || small.has(n.model))) continue;
+        const mesh = items.get(n.key)?.object;
+        if (n.carrier !== undefined) shadows.drop(mesh);
+        else if (mesh instanceof T.Mesh && !(mesh instanceof T.SkinnedMesh) && !(mesh instanceof T.InstancedMesh)) shadows.update(mesh, dt);
+      }
       drawn(f.notes);
       if (f.m.id === '03-dine-in' && ctx.level) supperFrame(ctx.level.world, f.notes);
       for (const [key, item] of items)
         if (item.seen !== serial) {
+          shadows.drop(item.object);
           if (item.object) aside.drop(item.object);
           drop(item);
           items.delete(key);

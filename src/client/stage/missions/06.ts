@@ -1,8 +1,8 @@
 import { ANIMS, UNITS } from '../../../shared/constants.ts';
-import { Course, toWorld, type Pose } from '../../../shared/course.ts';
+import { Course, toLocal, toWorld, type Pose } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { SPAN, CLOCK, course, F, T } from '../../../../content/missions/06-home-court/board.ts';
-import { areas, court, HALL, held, inHall, LINE, row, seat, sides, table, WALK, type Side } from '../../../../content/missions/06-home-court/places.ts';
+import { areas, court, HALL, held, LINE, row, seat, sides, table, WALK, type Side } from '../../../../content/missions/06-home-court/places.ts';
 import { BARS, BELT, FIRE, FLIES, HOOP, LEASH, LINE as THROW, PAIR, PHONES, PLACE, ROLLS, SAINT, TUTOR, WALL } from '../../../../content/missions/06-home-court/life.ts';
 import { POST2 } from '../../../../content/missions/06-home-court/horn.ts';
 import { FOOT, HATCH, HORNS, ways } from '../../../../content/missions/06-home-court/ladder.ts';
@@ -34,9 +34,11 @@ function inStands(f: Frame) {
   for (const s of [-1, 1]) for (const t of [-1, 1]) {
     const yaw = HALL + (s * Math.PI) / 2, foot: Vec3 = [s * FRONT, FLOOR, t * AISLE], right = s * t > 0, piece = s < 0 ? steel.piece(t > 0 ? 'rowsSouth' : 'rowsNorth') : -1;
     f.put(`camp${s}${t}`, right ? 'campRight' : 'campLeft', court(...foot), { yaw, far: 50 });
-    // The rows on both sides of the west tunnel go in, with everything on them.
-    const at = piece < 0 || !steel.state.starts[piece] ? court(...foot) : toWorld(steel.poseAt(piece, f.s.tick), [foot[0], foot[1], foot[2] - inHall(steel.def.pieces![piece].at)[2]]);
-    f.put(`campRows${s}${t}`, right ? 'campRowsRight' : 'campRowsLeft', at, { yaw, far: 50 });
+    // The row's origin is local to the carriage beneath it. Mount the bedding
+    // in the row's resting frame so that it shudders and retracts with the wood.
+    const rest = court(...foot), pose = piece >= 0 && steel.state.starts[piece] ? steel.poseAt(piece, f.s.tick) : null;
+    const at = pose ? toWorld(pose, toLocal(steel.pose(piece, 0), rest)) : rest;
+    f.put(`campRows${s}${t}`, pose && !right ? 'campSteps' : right ? 'campRowsRight' : 'campRowsLeft', at, { ...(pose ? turned(pose, yaw - HALL) : { yaw }), far: 50 });
   }
 }
 /** Two hundred men round their fires, and later the fires alone. */
@@ -300,10 +302,18 @@ function inFront(f: Frame) {
     if (!taken && lit >= 0) f.light('taken', f.at(box, 0, 0.75), covered ? 14 : 80, covered ? 1 : 2.8, 0xcfe6ff);
     if (covered && !taken) f.put('overIt', 'helmet', f.at(box, -0.27 + 0.18 * (lit % 4), 0.47, lit < 4 ? -0.11 : 0.11, 0.2));
   }
+  // From the yard the tunnel is straight ahead, but the basket is
+  // around the corner. Leave the lanterns in place after the pickup.
+  const finding = f.is('yard') && !f.has('horn/have');
+  if (close(f, FIRE, 75)) {
+    f.lamp('yardTurn', [630, -36.11, 146], true, finding ? 430 : 95);
+    f.lamp('yardSide', [628, -36.11, 140], true, finding ? 460 : 95);
+    f.lamp('yardEnd', [629, -36.11, 130], true, finding ? 510 : 95);
+  }
   if (f.is(...EARLY) && close(f, FIRE, 50)) {
     f.put('drying', 'dryingBasket', FIRE, { ground: true, size: 0.8 });
     f.put('dryingFire', 'torchFire', f.at(FIRE, 0, 1), { size: 0.5 });
-    f.light('dryingLight', f.at(FIRE, 0, 1.6), 260, 7, FLAME);
+    f.light('dryingLight', f.at(FIRE, 0, 1.6), finding ? 720 : 260, 7, FLAME);
     // Both use the same ground sample. The strap stays on the peg while it dries and until somebody takes it.
     const foot = f.at('horn', 0, -0.9);
     f.put('hornPost', 'hornStake', foot, { ground: true });
@@ -314,8 +324,10 @@ function inFront(f: Frame) {
   if (f.is(...EARLY) && close(f, POST2, 50) && f.s.players.length > 1) {
     const foot = f.at(POST2, 0, -0.9);
     f.put('hornPost2', 'hornStake', foot, { ground: true });
-    if (!f.has('horn/have2')) f.put('hornItself2', 'hungHorn', foot, { ground: true });
-    f.light('hornLight2', f.at(POST2, -0.4, 0.9), 160, 5, FLAME);
+    if (!f.has('horn/have2')) {
+      f.put('hornItself2', 'hungHorn', foot, { ground: true });
+      f.light('hornLight2', f.at(POST2, -0.4, 0.9), 160, 5, FLAME);
+    }
   }
   for (const [n, id] of ['blow', 'blow2'].entries()) if (f.is('yard') && f.active(id)) f.put('carried' + n, 'oxHorn', f.at(id, 0.25, 0.25), { pitch: 0.5 });
   // He comes back every time, so they have tied him up. A bowl nobody has filled.
@@ -351,7 +363,7 @@ function forTheDog(f: Frame) {
 function pool(f: Frame) {
   forTheDog(f);
   if (!f.is('yard', 'doors', 'out', 'missing', 'ready')) return;
-  f.light('tunnelLight', f.at('passage', 0, 1.74), f.has('out/opens') ? 900 : 420, 8, f.has('out/opens') ? FLAME : DAY);
+  f.light('tunnelLight', f.at('passage', 0, 1.74), f.has('out/opens') ? 900 : f.is('yard') && !f.has('horn/have') ? 145 : 420, 8, f.has('out/opens') ? FLAME : DAY);
   if (f.is('ready')) return;
   // A bar across the last door, for as long as nobody has lifted it. Then it lies beside it.
   const off = f.has('out/opens');

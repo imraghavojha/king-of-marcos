@@ -219,3 +219,29 @@ test('an extended battle follows the enemy on both tiers and can build again', a
     } finally { o.done(); }
   }
 });
+
+test('the dome impact leaves a gap without restarting the mast cue when the roof falls', async () => {
+  for (const tier of ['high', 'low']) {
+    const o = orchestra(30, '10-epiphany', ['list', 'candle'], tier);
+    try {
+      o.music.signal('big/falls');
+      await o.run(4.5);
+      assert.ok(o.heard().length);
+      o.music.hush(6, 0.09, 'impact');
+      o.music.signal('big/bridge');
+      await o.run(2.8);
+      assert.equal(o.heard().length, 0);
+      o.music.lift(22);
+      o.music.signal('big/sinks');
+      await o.run(1);
+      assert.ok(o.heard().length);
+      o.music.signal('big/planks');
+      await o.run(28);
+      assert.equal(ofStem(o.log, 'bed').filter(v => v.name.startsWith('list/')).length, 1);
+      assert.equal(o.heard().length, 0);
+      o.music.signal('big/down');
+      await o.run(1);
+      assert.equal(o.heard().length, 0);
+    } finally { o.done(); }
+  }
+});

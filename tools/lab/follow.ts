@@ -89,7 +89,7 @@ function senses(world: Game['world']) {
         if (car.kind !== 'sedan' || flat(car.position, at) < 5 || !visible(car.position, 0.95)) continue;
         const moving = Math.hypot(...car.velocity) > 0.3;
         const lit = frame.notes.some(
-          (n) => n.model === 'led' && n.color !== undefined && n.color >> 16 > 2 * ((n.color >> 8) & 255) && flat(n.position, car.position) < 3
+          (n) => (n.model === 'led' || n.model === 'ledRed') && n.color !== undefined && n.color >> 16 > 2 * ((n.color >> 8) & 255) && flat(n.position, car.position) < 3
         );
         if (lit || moving) ideas.push({ at: [...car.position], why: 'tail lamps', seen: tick, score: 100 - flat(car.position, at) / 3 });
       }

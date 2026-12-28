@@ -145,7 +145,7 @@ export class Scene {
         else if (e.phase.startsWith('mercy/')) this.voices.mercy(e.phase.slice(6), e.at);
         else if (e.phase.startsWith('ranks/')) this.voices.ranks(e.phase.slice(6), e.at);
         else if (this.calls.signal(e.phase, e.at) || this.film.signal(e.phase)) continue;
-        else { if (!this.tells.signal(e.phase, e.at)) this.cues.signal(e.phase, e.at); this.cover.signal(e.phase); this.picture.signal(e.phase, e.at); this.siege.signal(e.phase); }
+        else { if (!this.tells.signal(e.phase, e.at)) this.cues.signal(e.phase, e.at, events); this.cover.signal(e.phase); this.picture.signal(e.phase, e.at); this.siege.signal(e.phase); }
       }
     }
     // What is drawn now is heard now. The rest of the frame can take a while.

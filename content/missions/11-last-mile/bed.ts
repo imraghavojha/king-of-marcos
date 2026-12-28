@@ -3,7 +3,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { handling } from '../../../src/shared/vehicle.ts';
 import { hurt, launch, wound } from '../../../src/sim/combat.ts';
-import { pose } from '../../../src/sim/roles.ts';
+import { pose, poses } from '../../../src/sim/roles.ts';
 import { anim, unit } from '../../../src/sim/state.ts';
 import { host, mark } from '../06-home-court/host.ts';
 import { THIEF } from './wheel.ts';
@@ -74,9 +74,8 @@ export function board(c: C, i: number, car: Car, slot: number) {
   saddle(g, i, false);
   g.s.army.deck[i] = car.id + 1;
   own(g, i);
-  // The riders come with the pose of a guard. On the bed they are no guards any more: the lab's player, too, may see them as the enemies they are.
-  // Not the one at the wheel: the cab is between you and him, and whoever only shoots at him never climbs on.
-  if (slot) g.s.army.view.pose[i] = 0;
+  // Leave the men in the bed free to fight. The cab shields the driver.
+  if (slot) v.pose[i] = 0;
   if (slot && ours(c, car)) {
     c.act({ signal: 'bed/lands' });
     if (mark(c, 'said/bed')) c.act(lines.bed);
@@ -167,6 +166,7 @@ export function beds(c: C, takes?: (i: number, car: Car, soon?: boolean) => bool
       [v.x[i], v.y[i], v.z[i]] = [to('x'), to('y') + ARC(DOWN) * u * (1 - u), to('z')];
       a.vy[i] = 0;
       own(g, i);
+      if (wheel) v.pose[i] = 0;
       v.anim[i] = anim.climb;
       v.phase[i] = 0;
       if (u < 1) continue;
@@ -191,6 +191,9 @@ export function beds(c: C, takes?: (i: number, car: Car, soon?: boolean) => bool
     v.yaw[i] = car.yaw;
     v.phase[i] = 0;
     v.anim[i] = wheel ? (car.occupants[0] === THIEF && c.tick - (counters['wheel/ducks'] ?? -99) < DUCKS ? anim.cower : anim.operate) : rise < 1 ? anim.climb : anim.kneel;
+    // A standing guard puts his head through the roof. The seated pose
+    // overrides reactions, so release it while he ducks under fire.
+    if (wheel) v.pose[i] = poses.indexOf(v.anim[i] === anim.cower ? 'guard' : 'sit');
     if (wheel || t < CLIMB) {
       if (wheel) continue;
     }

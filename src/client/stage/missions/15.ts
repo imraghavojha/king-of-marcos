@@ -16,6 +16,10 @@ const WARM = 0xffb469, CAVALRY = UNITS.indexOf('cavalry'), CHARGES = ANIMS.index
 export const openGym: Score = (f) => {
   const go = f.age('herd/go'), hush = f.age('herd/hush'), w = f.t;
   life(f);
+  // From the street the tall windows hide the door. These two lamps
+  // lead across the plaza to the front gate, clear of its swinging leaf.
+  f.lamp('plaza', [-1097, 19.87, 27], true, 400);
+  f.lamp('frontSteps', [-1109, 20.93, 42], true, 510);
 
   // ---- The hall: lanterns on the rails of the track, and the light that falls out of the tall windows
   const quake = go >= 0 && go < 9 ? 0.75 + 0.25 * Math.sin(w * 31) : 1;
@@ -44,6 +48,14 @@ export const openGym: Score = (f) => {
   if (f.is('ready', 'stable')) {
     f.put('trestle', 'saddleTrestle', [-1140, 19.89, 36], { ground: true });
     if (f.active('saddles')) for (let i = 0; i < 4; i++) f.put('saddle' + i, i % 3 ? 'workSaddleDark' : 'workSaddle', [-1140, 20.84, 35.07 + i * 0.62], { yaw: 0.05 * Math.sin(i * 3) });
+  }
+  // The horn is east of the saddles but the first steps are west.
+  // Follow the lower hall to the return, then the gallery back above it.
+  if (f.is('ready') && f.active('horn') && !f.active('saddles')) {
+    for (const [i, at] of ([[-1149.5, 21.8, 39.5], [-1157.5, 21.8, 33.5], [-1166.5, 21.8, 31.5],
+      [-1161.5, 25.9, 24.5], [-1141, 27, 28.5]] as Vec3[]).entries()) {
+      f.light('hornWay' + i, at, i === 3 ? 970 : 590, i === 4 ? 12 : 7, WARM);
+    }
   }
   // ---- The two jobs: a lamp at each, and what has been done stays to be seen. The winch has none: nobody is sent to the pool before the ride
   if (f.is('ready', 'stable')) for (const [id, warm] of [['saddles', 0xffd9a0], ['horn', 0xffd9a0]] as const) if (f.active(id)) f.light(id + 'Lamp', f.at(id, 0, 0.7), 760, 6, warm, 90);

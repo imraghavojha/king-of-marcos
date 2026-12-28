@@ -5,6 +5,8 @@ import { stepWithReaction } from '../shared/backstep.ts';
 import { inOtherHands, eyeHeight, flatWorld, newMotion } from '../shared/movement.ts';
 import { WEAPON_STATS } from '../shared/weapons.ts';
 import { carries, comesWith, grenades, inBox, type Supplies } from '../shared/supplies.ts';
+import { receive } from './pack.ts';
+import { packed } from '../shared/pockets.ts';
 import { blade, rage, isGun } from './specialists.ts';
 import { launch, melee, shoot } from './combat.ts';
 import { canReach, haul } from './drag.ts';
@@ -16,7 +18,7 @@ import { alone, canFree } from './hook.ts';
 import { jamming, pedal } from './truck.ts';
 import { isJunk } from '../shared/toss.ts';
 import { enter, exit, handling } from './vehicles.ts';
-import { ownGun, takeGun } from './guns.ts';
+import { ownGun, takeGun, usefulGun } from './guns.ts';
 import { counter, dist, type Inventory } from './state.ts';
 import type { Game } from './index.ts';
 import { ownTick } from './own-tick.ts';
@@ -64,7 +66,7 @@ function ammoSlot(p: PlayerState, k: Inventory, plan?: Supplies) {
     const gun = k.guns[i],
       active = i === k.slot;
     if (!firearm(gun) || k.clips[i] < 0) continue;
-    const reserve = active ? p.reserve : k.spare[i];
+    const reserve = (active ? p.reserve : k.spare[i]) + packed(p.pack, gun);
     if (reserve >= carries(gun, plan)) continue;
     if (active || i === k.lastFirearm) return i;
     const left = (reserve + (active ? p.ammo : k.clips[i])) / WEAPON_STATS[gun].magazine;
@@ -86,14 +88,16 @@ function collect(g: Game, p: PlayerState, k: Inventory) {
     if (reward !== 'heal' && reward !== 'ammo' && reward !== 'repair') continue;
     if (!reachable(g, p, position)) continue;
     if (reward === 'ammo') {
-      const plan = g.mission.supplies, shared = plan && plan !== 'full';
+      const plan = g.mission.supplies, loose = items[i].loose, shared = !loose && plan && plan !== 'full';
       // Where little lies about there is a share for each of them in it. Before, the first one there took it all.
       if (shared && items[i].had?.includes(p.id)) continue;
       const slot = ammoSlot(p, k, plan);
       if (slot < 0) continue;
       const weapon = k.guns[slot],
-        available = slot === k.slot ? p.reserve : k.spare[slot];
-      const amount = Math.min(carries(weapon, plan) - available, inBox(weapon, plan));
+        available = (slot === k.slot ? p.reserve : k.spare[slot]) + packed(p.pack, weapon);
+      // Leave a fallen man's last rounds for someone running low.
+      if (loose && available + (slot === k.slot ? p.ammo : k.clips[slot]) > Math.max(3, WEAPON_STATS[weapon].magazine)) continue;
+      const amount = Math.min(carries(weapon, plan) - available, loose ?? inBox(weapon, plan));
       if (slot === k.slot) p.reserve += amount;
       else k.spare[slot] += amount;
       g.events.push({ type: 'supply', player: p.id, reward, amount, weapon });
@@ -181,7 +185,7 @@ export function interact(g: Game, p: PlayerState, k: Inventory, apply = false): 
   const back = k.frame.moveY < -0.3;
   for (const other of g.s.players) if (canRevive(g, p, other)) return back && canReach(g, p, other.position) ? 'drag' : 'help';
   if (p.vehicle !== null) {
-    if (apply) exit(g, p);
+    if (apply) exit(g, p, true);
     return 'drive';
   }
   for (const other of g.s.players)
@@ -223,6 +227,7 @@ export function interact(g: Game, p: PlayerState, k: Inventory, apply = false): 
       }
       return back ? 'drag' : 'carry';
     }
+  if (receive(g, p, apply)) return 'take';
   if (heavyNear(g, p) >= 0) return 'drag';
   if (g.runtime.interact(p.position, 'use', apply)) return 'work';
   // Of two rifles side by side he takes his own.
@@ -232,6 +237,7 @@ export function interact(g: Game, p: PlayerState, k: Inventory, apply = false): 
     const pick = g.s.pickups[i],
       r = pick.reward;
     if (r === 'heal' || r === 'repair' || r === 'ammo' || r === p.holding || !reachable(g, p, pick.position)) continue;
+    if (!isJunk(r) && !usefulGun(g, p, k, r)) continue;
     if (!apply) return 'take';
     if (isJunk(r)) {
       pocket(g, p, i);
@@ -446,6 +452,10 @@ export function playerTick(g: Game, i: number) {
   if (!p.health && !k.bleed) return;
   const down = p.health <= 0;
   if (p.arming && (down || p.hooked !== undefined || p.floored || p.carrying || p.vehicle !== null || p.dragging !== undefined)) delete p.arming;
+  if (p.pack?.opened !== undefined) {
+    if (k.cooldown > 0) k.cooldown--;
+    return;
+  }
   if (!down && p.vehicle === null && g.s.pickups.length) collect(g, p, k);
   if (!down && pressed & B.use) interact(g, p, k, true);
   // On his back, or with somebody across his shoulders, he has no hand free.
@@ -495,10 +505,17 @@ export function playerTick(g: Game, i: number) {
   else k.cooldown = 0;
   const w = WEAPON_STATS[p.weapon],
     armed = !!w.reload.length;
-  if (!down && !single && pressed & B.melee && k.cooldown <= 0) {
-    k.meleeTick = g.s.time;
+  // A second pull at arm's length works like the melee key. Never turn
+  // the last shot, a held trigger or an automatic reload into a shove.
+  const dry = armed && !p.ammo && !p.reserve && !p.reloading && !p.arming && p.vehicle === null;
+  if (!down && !single && k.cooldown <= 0 && (pressed & B.melee || (dry && pressed & B.fire))) {
     const kick = !!(b & B.sprint);
-    melee(g, p, kick);
+    const hit = melee(g, p, kick);
+    if (!(pressed & B.melee)) {
+      if (!hit) return;
+      if (p.motion) p.motion.buttons |= B.melee;
+    }
+    k.meleeTick = g.s.time;
     k.cooldown = kick ? 21 : 13;
     return;
   }

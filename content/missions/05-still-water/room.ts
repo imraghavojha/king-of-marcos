@@ -5,7 +5,7 @@ import type { Dread } from '../../../src/sim/dread.ts';
 import { LEAD } from '../../../src/sim/heave.ts';
 import { settle, solid } from '../06-home-court/solid.ts';
 import { eachSoldier, host, mark } from '../06-home-court/host.ts';
-import { apart } from '../06-home-court/small.ts';
+import { apart, squad } from '../06-home-court/small.ts';
 import { FLOOR, HALF, HALL, LAKE, MID, STAND, hall, inHall, underBallroom } from './places.ts';
 import { boxes, current, theatre } from './house.ts';
 import { ashore, boards } from './walk.ts';
@@ -361,6 +361,10 @@ function underneath(c: C) {
     // One of the choir who has run down there runs alone, the others upstairs stay.
     if (UPSTAIRS.includes(group)) { v.pose[i] = 7; a.passive[i] = 0; } else if (group) runs.add(group);
   });
+  // His round would otherwise resume as soon as the pause at the counter ends,
+  // turning him back into the path of the floor even after he got clear.
+  const guest = squad(c, 'guest');
+  if (guest?.going === 'walk') delete guest.going;
   for (const group of runs) c.act({ group, pose: 'flee' });
 }
 export function building(c: C) {

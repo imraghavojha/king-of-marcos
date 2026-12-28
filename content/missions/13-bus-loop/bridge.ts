@@ -179,7 +179,9 @@ export function tower(c: C) {
   // At the end of the bridge the player turns all the way round. Give the
   // shoulder view time to follow him before looking back at the falling roof.
   if (state.gaze && (c.big === 'tips' || c.big === 'falls')) {
-    if (c.big === 'tips' && off(c) && upright(c).some((p) => (p.position[0] + 600) * 0.71 - (p.position[2] + 36.1) * 0.704 < -0.15)) mark(c, 'bridge/return');
+    // During a lift his shoulders cross the edge before his feet are back
+    // on the roof. He can still lose his grip and drop below the lip again.
+    if (c.big === 'tips' && home(c) && upright(c).some((p) => !p.stunt)) mark(c, 'bridge/return');
     if (c.big === 'falls') mark(c, 'bridge/turn');
     const t = since(c, c.big === 'tips' ? 'bridge/return' : 'bridge/turn');
     // Ease out while he is finishing his turn, and back in over twelve ticks.
@@ -300,11 +302,28 @@ export const ladderFoot = (i: number): Vec3 => edge(LADDERS[i].a, 2.6, 13.5);
 /** Somebody who is alone gets one ladder. The second was the same thing over again, with the hook already in his hand. */
 const raised = (c: C, i: number) => c.counters['ladders/both'] !== undefined || LADDERS[i].id === 'ladderNear';
 export const ladderUp = (c: C, i: number) => since(c, 'ladders/up') >= 0 && raised(c, i) && !c.used(LADDERS[i].id);
+const onRung = (i: number, y: number) => edge(LADDERS[i].a, 2.9 - (y - 13.5) * Math.tan(0.194), y);
 /** One man after another over the parapet, as long as the ladder stands. */
 function climbers(c: C) {
   const t = since(c, 'ladders/up');
-  if (t < 0 || !['across', 'taut'].includes(c.big)) return;
-  const most = 3 + Math.min(3, c.players.length), { army } = host(c).s, code = army.groups.indexOf('ladder');
+  if (t < 0) return;
+  const g = host(c), { army } = g.s, v = army.view, code = army.groups.indexOf('ladder');
+  // The army takes him up to the lip, then over it on the last seven ticks.
+  // Keep his boots on the outside of the inclined rungs all the way up.
+  if (code >= 0) for (let k = 0; k < v.count; k++) {
+    if (army.group[k] !== code || !(army.hp[k] > 0) || army.climb[k] <= 7) continue;
+    const along = -0.704 * (v.x[k] + 600) - 0.71 * (v.z[k] + 36.1), i = along < 4.5 ? 0 : 1;
+    if (c.counters['ladders/gone'] !== undefined || !ladderUp(c, i)) {
+      army.climb[k] = 0;
+      topple(g, k, 0.71, -0.704, 3.5);
+      continue;
+    }
+    const [x, , z] = onRung(i, v.y[k]);
+    v.x[k] = x;
+    v.z[k] = z;
+  }
+  if (!['across', 'taut'].includes(c.big)) return;
+  const most = 3 + Math.min(3, c.players.length);
   // Over the parapet head first, a few stumbling steps, and only then after somebody. Beside the wall he would turn round and look for another way.
   if (code >= 0) for (let i = 0; i < army.view.count; i++) {
     if (army.group[i] !== code || !(army.hp[i] > 0) || army.climb[i] || army.view.y[i] < 24.5) continue;
@@ -320,13 +339,24 @@ function climbers(c: C) {
   LADDERS.forEach(({ a }, i) => {
     const n = c.counters['climbed/' + i] ?? 0;
     if (!ladderUp(c, i) || n >= most || t < 1.6 + i * 1.3 + n * 3.1 || c.remaining('ladder') > 5) return;
+    // A delayed row must not send its whole queue onto the same rung.
+    if (c.tick - (c.counters['ladder/last/' + i] ?? -Infinity) < 93) return;
+    const k = v.count, foot = onRung(i, 13.5), over = edge(a, -1.5);
+    // A late player in the street can see the first rung. From the roof a
+    // horizontal look across the bridge cannot see the ground directly below.
+    if (c.sees(foot, 60) && c.players.some(p => {
+      const drop = p.position[1] - foot[1] - 0.5;
+      return Math.atan2(drop, 2.6 + Math.hypot(p.position[0] - foot[0], p.position[2] - foot[2])) < Math.abs(p.pitch) + 0.8;
+    })) return;
+    if (g.world.blocked(...foot, 0.28, 1.66)) return;
+    c.act({ spawn: { unit: n % 3 === 1 ? 'manAtArms' : 'levy', at: foot, yaw: YAW, count: 1, group: 'ladder', contingent: 'guild', fixed: true } });
+    if (v.count === k) return;
+    c.counters['ladder/last/' + i] = c.tick;
     c.counters['climbed/' + i] = n + 1;
     if (mark(c, 'said/ladders')) c.act(lines.ladders);
-    c.act({ spawn: { unit: n % 3 === 1 ? 'manAtArms' : 'levy', at: edge(a, 0.55, 23.1), yaw: YAW, count: 1, group: 'ladder', contingent: 'guild' } });
-    // He is on the last rungs, below the edge. One pull, and he comes over it.
-    const k = army.view.count - 1, over = edge(a, -1.5);
-    army.view.y[k] = 23.1;
-    army.climb[k] = 18;
+    // Six seconds from the first rung to the parapet, then over it.
+    v.y[k] = foot[1];
+    army.climb[k] = 180 + 7;
     [army.aimX[k], army.aimY[k], army.aimZ[k]] = [over[0], 26.05, over[2]];
   });
 }
@@ -518,7 +548,7 @@ export const bridge: Big = {
     // To the right of the tower, which has already come up and hides whatever lies behind it. But not far: whoever looks at the tower from the wall begins it too.
     { id: 'street', late: wall, matters: { at: STREET, half: [10, 6, 10], pull: 0.9, wider: 6 }, stand: wall, men: 'busy', actions: [{ signal: 'tower/street' }] },
     // It stands there with its bridge in the air, and everybody can see where that will come down.
-    { id: 'comes', after: 5.2, atMost: 10, when: looked, matters: HEAD, stand: deck, behind: 'below', men: 'busy', actions: [{ signal: 'tower/comes' }, lines.bridge, lines.hurt, { reward: 'ammo', at: edge(13, -6.5) }, { reward: 'heal', at: edge(10.5, -7.5) }] },
+    { id: 'comes', after: 5.2, atMost: 10, when: looked, matters: HEAD, stand: deck, behind: 'below', men: 'busy', actions: [{ signal: 'tower/comes' }, lines.hurt, { reward: 'ammo', at: edge(13, -6.5) }, { reward: 'heal', at: edge(10.5, -7.5) }] },
     { id: 'rams', after: 3.4, atMost: 100, when: (c) => rolled(c) && !busy(c) && ((c.counters['comes/seen'] ?? 0) > 170 || since(c, 'keep/ready') > 17), faces: true, matters: { on: 'keep', at: [0, 14.6, -1], half: [2.6, 4.6, 4], pull: 1, wider: 4 }, stand: deck, men: 'busy', actions: [{ piece: 'keep', do: 'start' }, { signal: 'tower/bridge' }, ...STRIKES] },
     {
       id: 'across', after: 4.6, matters: { on: 'keep', at: [0, 15, 0], half: [2.5, 3, 2.8], pull: 0.7, wider: 4 }, stand: deck,

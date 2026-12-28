@@ -2,8 +2,8 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState } from '../../../src/shared/types.ts';
 import { fit } from '../../../src/shared/stride.ts';
-import { CAUGHT, SHAFT, AWAY, BACK, areas, piles, building, clearance, course, ladders, levels, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf } from './places.ts';
-import { brace, drops, fell, finale, follow, highest, linger, living, lowest, standing } from './tower.ts';
+import { CAUGHT, SHAFT, AWAY, BACK, areas, piles, building, clearance, course, ladders, levels, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf, inTower } from './places.ts';
+import { brace, drops, fell, finale, follow, highest, linger, living, lowest, occupied, standing } from './tower.ts';
 import { MOMENT, lean, leaning, settled, split } from './lean.ts';
 import { cloth, clothGoal, hanging, helper, ROLLS, rolls } from './cloth.ts';
 import { apart, banner, ROUND, roundGoal, signing, climbers, curious, dazed, empty, guard, hospital, rubble, run, runners, sewers, sidestep, tables } from './people.ts';
@@ -37,6 +37,22 @@ const stays = (c: C, level: number, seconds = 25) => {
 };
 /** For whoever has fallen past eight: the top of the hill stairs. */
 const back = (c: C) => (!settled(c) && lowest(c) < 8 ? spot(8, 1.1, 0.6) : null);
+/** Follow the nearest stair one landing at a time. The direct line to
+ * the knock on nine cuts through a missing corner of the roof. */
+function knocking(c: C): Vec3 | string {
+  const returnTo = back(c);
+  if (returnTo) return returnTo;
+  const p = standing(c).sort((a, b) => a.position[1] - b.position[1])[0];
+  if (!p) return 'door';
+  const [x, height, z] = p.position;
+  const [across] = inTower(x, z), stair = across < -3 ? -7.1 : 1.1;
+  for (const floor of [11, 10, 9]) {
+    const landing = levels[floor - 1], rise = (levels[floor] - landing) / 2;
+    if (height > landing + rise + 0.35) return spot(floor, stair + 0.95, -7.4, rise);
+    if (height > landing + 0.35) return spot(floor, stair - 0.95, 1.5);
+  }
+  return 'door';
+}
 /** Far enough away, or beside the van, which stands just at that distance. */
 const atVan = (p: PlayerState) => Math.hypot(p.position[0] - areas.van.center[0], p.position[2] - areas.van.center[2]) < 9;
 /** Once out, he stays out while he waits for the others, unless he goes back to it. */
@@ -195,7 +211,7 @@ export default {
         { id: 'feast', kind: 'camp', at: spot(11, -3, 7), count: [6, 7, 9, 12], units: ['levy', 'engineer', 'spearman', 'manAtArms'], pose: 'eat' },
         { id: 'servers', kind: 'guard', pastime: true, at: spot(11, 8.6, 0), count: [3, 3, 4, 5], units: ['manAtArms', 'levy'] },
       ],
-      pressure: { limit: 7, mobs: false, specials: false, every: [16, 24], mix: ropes },
+      pressure: { limit: 7, mobs: false, specials: false, every: [16, 24], mix: ropes, second: { from: 1, pause: 10, bows: 0, men: 2 } },
       beats: [
         ...always,
         { id: 'crackle', when: (c) => c.elapsed > 9 && !c.used('radio') && !c.used('answer'), gap: 1, actions: [cue('radio/calls')] },
@@ -213,14 +229,14 @@ export default {
       id: 'knocking',
       goal: 'Whoever is knocking',
       region: ['upper'],
-      beacon: (c) => back(c) ?? 'door',
+      beacon: knocking,
       arrive: [cue('nine/knock')],
       population: [
         { id: 'sleepers', kind: 'camp', at: spot(10, -2.4, 3), count: [5, 6, 8, 9], units: ['levy', 'engineer', 'sapper', 'levy'], pose: 'sit', calm: true },
         { id: 'dressed', kind: 'guard', pastime: true, at: spot(10, 6.4, -9.6), count: [2, 3, 3, 4], units: ['climber', 'manAtArms'] },
         { id: 'desks', kind: 'guard', at: spot(8, -9, 5), count: [6, 7, 9, 11], units: ['manAtArms', 'crossbowman', 'levy', 'engineer'], pose: 'work' },
       ],
-      pressure: { limit: 8, mobs: false, specials: false, every: [16, 24], rest: [18, 30], mix: ropes },
+      pressure: { limit: 8, mobs: false, specials: false, every: [16, 24], rest: [18, 30], mix: stairs.filter(o => !ropes.includes(o)) },
       beats: [
         ...always,
         { id: 'after', when: (c) => c.elapsed > 4 && c.used('answer') && highest(c) > 10, actions: [{ send: ['climber', 'manAtArms', 'levy', 'climber'], from: 'eleven' }] },
@@ -228,7 +244,8 @@ export default {
         { id: 'who', gap: 3, when: (c) => (c.elapsed > 13 || highest(c) < 11) && calm(c), actions: [lines.knock] },
         { id: 'lamps', when: (c) => lowest(c) <= 10, actions: [cue('ten/lamps')] },
       ],
-      nudge: (c) => (highest(c) > 9 ? [lines.idleKnock] : highest(c) === 8 ? [lines.desks] : [lines.idleKnock]),
+      // The desks belong to the next stop. From eight, go back up to nine.
+      nudge: (c) => opened(c) ? [] : [lines.idleKnock],
       settle: [],
       done: heard,
     },
@@ -241,7 +258,7 @@ export default {
       quiet: true,
       beacon: (c) => back(c) ?? doorGoal(c),
       beats: always,
-      nudge: (c) => (opened(c) ? [lines.idleKnock] : [lines.bar]),
+      nudge: (c) => opened(c) ? [] : [c.used('bar') ? lines.idleKnock : lines.bar],
       settle: [cue('nine/quiet')],
       done: (c) => !!c.counters['guard/found'],
     },
@@ -381,7 +398,10 @@ export default {
         // Behind them the engines go on. There is nobody left in it.
         { id: 'stones', once: false, gap: 0, when: (c) => c.elapsed > 6 && Math.floor(c.elapsed * 30) % 390 === 0, actions: [cue('stone/loose'), cue('stone/hit')] },
         { id: 'walk', when: strays, actions: [{ goto: 'out' }] },
-        { id: 'there', when: delivered, actions: [{ goto: 'look' }] },
+        // The van can arrive without everyone. The last player still needs the exit
+        // objective while they are under the tower, where finale cannot bring it down.
+        { id: 'behind', when: (c) => delivered(c) && occupied(c, 6), actions: [{ goto: 'out' }] },
+        { id: 'there', when: (c) => delivered(c) && !occupied(c, 6), actions: [{ goto: 'look' }] },
       ],
       nudge: (c) => (c.vehicle('van')?.occupants.length ? undefined : [lines.idleDrive]),
       settle: [],

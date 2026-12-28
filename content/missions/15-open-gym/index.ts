@@ -55,6 +55,8 @@ export default {
     { weather: 'clear', hour: 16.55 },
     { reward: 'heal', at: 'desk' },
     { reward: 'ammo', at: 'lounge' },
+    // On the gym floor before mounting. Leaving a horse to get to it costs time.
+    { reward: 'ammo', at: [-1127, 21.09, 72] },
     // Nobody cuts the banner down before its time (blanco.ts).
     { setProp: 'rope', active: false },
     { reward: 'ammo', at: 'yard' },
@@ -112,6 +114,7 @@ export default {
       beats: [
         ...first,
         // Before the door, or as soon as the man with the broom has been seen.
+        word('idleStreet', (c) => c.elapsed > 24 && !!c.near(start, 8)),
         word('smell', (c) => c.elapsed > 14 || (c.elapsed > 1 && !!c.near('plaza', 14)), 60),
         { id: 'awake', when: (c) => c.elapsed > 15 && (c.seen || c.noise > 26 || c.elapsed > 110), actions: [{ director: true }] },
         ...last,
@@ -164,7 +167,7 @@ export default {
         word('board', (c) => c.elapsed > 0.5 && !loose(c) && opened(c).length > 0, 12),
         ...last,
       ],
-      nudge: (c) => (loose(c) ? [] : remind(c, 'idleCourts')),
+      nudge: (c) => (loose(c) || !opened(c).length ? [] : remind(c, 'idleCourts')),
       done: (c) => c.id === 'stampede' && out(c),
     },
     {
@@ -220,7 +223,9 @@ export default {
       beacon: mare,
       quiet: true,
       breath: 4,
-      arrive: [{ reward: 'ammo', at: 'centre' }, { reward: 'ammo', at: 'far' }, { reward: 'ammo', at: 'near' }, { reward: 'heal', at: 'shed' }],
+      // The box at the near end may still be there. Keep this share out
+      // in the field where a friend can dismount during the duel.
+      arrive: [{ reward: 'ammo', at: 'centre' }, { reward: 'ammo', at: 'far' }, { reward: 'ammo', at: [-1256, 21.79, 4] }, { reward: 'heal', at: 'shed' }],
       beats: [
         ...first,
         alive('arm', arm),

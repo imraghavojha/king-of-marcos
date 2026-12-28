@@ -137,3 +137,20 @@ test('the low front catches a runner from behind but never tows one who outruns 
   assert.equal(wingKick(9.4, 0, -1, [0, 0, -10]), 0);
   assert.equal(wingKick(9.4, 0, -1, [-4, 0, -3.97]), caught);
 });
+
+test('each group fleeing to the clubhouse keeps a stride between runners when the lanes narrow', () => {
+  for (const step of ['flow/yard', 'flow/four', 'flow/pool', 'flow/club']) {
+    const group = RUNNERS.map((r, i) => r.step === step ? i : -1).filter((i) => i >= 0);
+    assert.ok(group.length > 1);
+    for (let tick = -90; tick < 45 * 30; tick++) {
+      const seen: Vec3[] = [];
+      for (const i of group) {
+        const p = runner(i, tick / 30);
+        if (!p) continue;
+        for (const [x, , z] of seen)
+          assert.ok(Math.hypot(x - p.at[0], z - p.at[2]) >= 0.6, `${step} runner ${i} at tick ${tick}`);
+        seen.push(p.at);
+      }
+    }
+  }
+});

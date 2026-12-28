@@ -159,7 +159,7 @@ function jams(c: C) {
   c.act(lines.jams);
 }
 /** From the burger place to beside the free end of the chain. */
-const BRING: Vec3[] = [[2446, -30, -394.5], [2484, -30.9, -401], [2514, -31.1, -405.6]];
+const BRING: Vec3[] = [[2446, -30, -394.5], [2484, -30.9, -401], [2514, -31.1, HOOK[2]]];
 const PULLS = (v: { kind: string; health: number }) => v.health > 0 && (v.kind === 'pickup' || v.kind === 'suburban');
 /** They have come to the gate in something that cannot pull, or on foot, and the big car stands at the burger place. Whose it is brings it. */
 function brings(c: C) {
@@ -168,13 +168,16 @@ function brings(c: C) {
   if (v.occupants.length || g.s.vehicles.some((w) => PULLS(w) && (w.occupants.length || flat(w.position, HOOK) < 9))) { if (n.brings !== undefined) { n.brought = c.tick; delete v.route; } return; }
   if (mark(c, 'brings')) { n['brings/leg'] = 0; c.act({ signal: 'gate/brings' }); c.act(lines.waltBrings); }
   // Whatever they came in stands in the lane, so he pulls up beside it.
-  const free = [-405.4, -416.6].find((z) => g.s.vehicles.every((w) => w === v || Math.hypot(w.position[0] - 2535, w.position[2] - z) > 4.2)) ?? -405.4, way = [...BRING, [2535, -31.2, free] as Vec3], k = n['brings/leg'];
+  // Both stopping places must stay within chain reach, including when
+  // he stops short of the marker. The other side of the piers is too far.
+  const x = HOOK[0] - 4.4, free = [HOOK[2], HOOK[2] - 3.2].find((z) => g.s.vehicles.every((w) => w === v || Math.hypot(w.position[0] - x, w.position[2] - z) > 4.2)) ?? HOOK[2] - 3.2;
+  const way = [...BRING, [x, HOOK[1], free] as Vec3], k = n['brings/leg'];
   if (flat(v.position, way[k]) < (k === way.length - 1 ? 2.6 : 7)) { if (k < way.length - 1) n['brings/leg'] = k + 1; else { delete v.route; v.speed = 0; n.brought = c.tick; return; } }
   v.route = [way[n['brings/leg']]];
   v.waypoint = 0;
   v.cruise = n['brings/leg'] === way.length - 1 ? 5 : 11;
   // Something lies in the way for good: he is there all the same, as the others are helped along behind them.
-  if (since(c, 'brings') > 40) { v.position = [2535, g.world.groundHeight(2535, free, -30), free]; delete v.route; v.speed = 0; n.brought = c.tick; }
+  if (since(c, 'brings') > 40) { v.position = [x, g.world.groundHeight(x, free, -30), free]; delete v.route; v.speed = 0; n.brought = c.tick; }
 }
 export function gate(c: C) {
   if (open(c)) return;
@@ -380,6 +383,13 @@ export function convoy(c: C) {
       delete counters['leg/' + id];
       if (c.id === 'out' && counters['ride/' + id] !== undefined) mark(c, 'rode/' + id);
       if (flat(v.position, areas.court.center) < 16) counters[home] = c.tick;
+      continue;
+    }
+    // The engine has caught but the helpers are still climbing back in.
+    // A player at the wheel has already taken over above.
+    if (k === 0 && c.id === 'stall' && counters['stall/over'] !== undefined &&
+        (counters['stall/all'] !== undefined || counters['said/waltPushes'] !== undefined)) {
+      counters['stuck/' + id] = c.tick;
       continue;
     }
     const stop = v.runaway || counters.towing === v.id ? null : stopsFor(c, id);

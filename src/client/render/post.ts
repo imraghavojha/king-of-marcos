@@ -15,6 +15,12 @@ const own = (value: unknown): Node => uniform(value).setGroup(renderGroup);
 const squeeze = (c: Node): Node => c.div(luma(c).add(1));
 const unsqueeze = (c: Node): Node => c.div(luma(c).oneMinus().max(0.002));
 
+// At the corner of a source pixel the four closest taps are sqrt(1/2)
+// texels away. Keep them in the positive lobe even at high display DPR.
+// Beyond sqrt(2) all four weights can be negative and the filter falls
+// back to a blurry 3x3 average as the jitter moves across that corner.
+export const RECONSTRUCTION_LIMIT = 4 / 3;
+
 /** From the upscaler to the canvas. */
 export class Post {
   private old: THREE.RenderTarget; private fresh: THREE.RenderTarget;
@@ -63,7 +69,7 @@ export class Post {
       const reversed = gpu.renderer.reversedDepthBuffer;
       const murk = float(0).toVar(), best = float(reversed ? -1 : 2).toVar(), where = middle.toVar();
       const sum = vec3(0).toVar(), tent = vec3(0).toVar(), weight = float(0).toVar(), m1 = vec3(0).toVar(), m2 = vec3(0).toVar(), least = vec3(1e4).toVar(), most = vec3(0).toVar();
-      const ratio = outSize.div(frame.size).min(2).toConst();
+      const ratio = outSize.div(frame.size).min(RECONSTRUCTION_LIMIT).toConst();
       for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) {
         const p = middle.add(vec2(x, y)).toConst(), d = x && y && !quality.settleOcclusion ? null : load(screen.depth, p).r.toConst();
         if (d) If(reversed ? d.greaterThan(best) : d.lessThan(best), () => { best.assign(d); where.assign(p); });
@@ -163,16 +169,19 @@ export class Post {
         streak.mulAssign(float(width * 0.012).div(pixels).min(1));
         const mine = texture(screen.far.texture, internalUv(at)).level(0).r.toConst(), own2 = smear(at, texture(screen.motion, internalUv(at)).level(0).xy).mul(this.shutter).mul(outSize).length().toConst();
         const { near } = this.blur, free = (d: Node): Node => smoothstep(near, near.mul(1.35), d), still = free(mine).toConst();
-        const total = float(1).toVar();
-        for (let i = 0; i < quality.motionBlurTaps; i++) {
-          const t = float(i).add(0.5).add(noise).div(quality.motionBlurTaps).sub(0.5);
-          const spot = at.add(streak.mul(t)).clamp(0.001, 0.999).toConst(), inner = internalUv(spot).toConst();
-          const depth = texture(screen.far.texture, inner).level(0).r.toConst(), speed = texture(screen.motion, inner).level(0).xy.mul(this.shutter).mul(outSize).length();
-          // A sample counts if it is a moving thing in front of us, or if we are the moving thing.
-          const front = smoothstep(1.06, 0.98, depth.div(mine)), w = front.mul(smoothstep(0.5, 4, speed)).add(front.oneMinus().mul(smoothstep(0.5, 4, own2))).mul(free(depth)).mul(still).toConst();
-          result.addAssign(this.blurIn.sample(spot).level(0).rgb.mul(w)); total.addAssign(w);
-        }
-        result.divAssign(total);
+        // On the player every tap has zero weight. Keep the base sample.
+        If(still.greaterThan(0), () => {
+          const total = float(1).toVar();
+          for (let i = 0; i < quality.motionBlurTaps; i++) {
+            const t = float(i).add(0.5).add(noise).div(quality.motionBlurTaps).sub(0.5);
+            const spot = at.add(streak.mul(t)).clamp(0.001, 0.999).toConst(), inner = internalUv(spot).toConst();
+            const depth = texture(screen.far.texture, inner).level(0).r.toConst(), speed = texture(screen.motion, inner).level(0).xy.mul(this.shutter).mul(outSize).length();
+            // A sample counts if it is a moving thing in front of us, or if we are the moving thing.
+            const front = smoothstep(1.06, 0.98, depth.div(mine)), w = front.mul(smoothstep(0.5, 4, speed)).add(front.oneMinus().mul(smoothstep(0.5, 4, own2))).mul(free(depth)).mul(still).toConst();
+            result.addAssign(this.blurIn.sample(spot).level(0).rgb.mul(w)); total.addAssign(w);
+          }
+          result.divAssign(total);
+        });
       });
       return vec4(result, 1);
     })()) : null;

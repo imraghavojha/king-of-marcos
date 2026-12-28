@@ -1,3 +1,4 @@
+import { taproomSight } from './10-sight.ts';
 import { Course, toWorld } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { ANSWER, bars, DOCK, DOME, doorways, FLIGHT, gaps, HERS, JUDGE, middle, RETURN, SILL, STAY, toSnow, WINDOW } from '../../../../content/missions/10-epiphany/places.ts';
@@ -267,13 +268,24 @@ function row(f: Frame) {
 /** What people stand round in the snow, for as long as there is a trial to stand at. */
 function market(f: Frame) {
   if (!f.is('market', 'reader', 'place', 'shot')) return;
+  // The first brazier cannot be seen around the bend from the alley.
+  // Keep the same lanterns there when the conversations are over.
+  f.lamp('alleyTurn', [-214.5, -23.44, 648.5], true, f.is('market') ? 370 : 85);
+  f.lamp('alleyDoor', [-211.5, -23.44, 660.5], true, f.is('market') ? 415 : 85);
   TALKS.forEach((talk, k) => {
+    // Hear two conversations and then find the reader. The book
+    // used to have the dimmest light even when it was the only clue.
+    const target = f.s.objective?.target;
+    const next = f.is('market', 'reader') && target && Math.hypot(target[0] - talk.near[0], target[2] - talk.near[2]) < 1;
+    const heard = f.age('heard/' + talk.id);
+    const bright = k % 2 === 0 ? 2 : 4.2;
+    const strength = heard >= 0 ? 1 - 0.65 * clamp(heard / 2) : next ? bright : 1;
     // Between them and whoever listens, a little to the side, so that nobody has to walk through it.
     const mid = middleOf(talk), at = f.at(mix(mid, talk.near, 0.46), 0.55 * Math.cos(k * 2), 0, 0.55 * Math.sin(k * 2)), breath = 40 * Math.sin(f.t * 8 + k * 2);
     if (k % 2 === 0) {
       f.put('basketFire' + k, 'fireBasket', at, { ground: true });
       f.put('basketBlaze' + k, 'blaze', f.at(at, 0, 0.62), { size: 0.5 });
-      f.light('basketLight' + k, f.at(at, 0, 1), 225 + breath, 4.5, FLAME);
+      f.light('basketLight' + k, f.at(at, 0, 1), (225 + breath) * strength, next ? 6 : 4.5, FLAME);
       return;
     }
     // One sells candles for a hanging. The other keeps the book of who has stood here.
@@ -281,7 +293,7 @@ function market(f: Frame) {
     f.put('standKeg' + k, 'cask', at, { ground: true, size: 0.8 });
     if (k === 1) for (let i = 0; i < 9; i++) f.put('wax' + i, 'flame', f.at(at, 0.26 * Math.cos(i * 0.7), 0.76, 0.26 * Math.sin(i * 0.7)), { size: 0.3 + 0.04 * Math.sin(f.t * 9 + i) });
     else { f.put('dues', 'ledger', f.at(at, 0, 0.7), { yaw: 0.6 }); f.put('duesWax', 'flame', f.at(at, 0.3, 0.76, 0.1), { size: 0.34 }); }
-    f.light('standLight' + k, f.at(at, 0, 1), 78 + breath * 0.3, 3.3, FLAME);
+    f.light('standLight' + k, f.at(at, 0, 1), (78 + breath * 0.3) * strength, next ? 5 : 3.3, FLAME);
   });
 }
 /** Four small things at the edge of it. What was on the rug, in the chair and at the fire is still there afterwards. */
@@ -328,7 +340,7 @@ function stands(f: Frame) {
 function kept(f: Frame) {
   if (f.is('market', 'reader', 'place', 'shot')) return;
   const near = (at: Vec3, r = 26) => f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < r);
-  const engine = f.s.props?.find((p) => p.id === 'generator')?.position ?? ENGINE, [x, y, z] = engine, moves = f.recent('engine/drags', 1.4), out = z > OUTSIDE[2] - 1.3, ran = f.age('engine/runs'), stops = f.age('engine/stops'), runs = f.is('star', 'court', 'names') ? Math.max(ran, 99) : stops >= 0 && (ran < 0 || stops < ran) ? -1 : ran, coughs = f.recent('engine/coughs', 1.3), waits = f.active('engine') || f.active('generator') || [0, 1, 2].some((k) => f.active('pull' + k));
+  const engine = f.s.props?.find((p) => p.id === 'generator')?.position ?? ENGINE, [x, y, z] = engine, moves = f.recent('engine/drags', 1.4), out = Math.hypot(x - OUTSIDE[0], z - OUTSIDE[2]) < 1.2, ran = f.age('engine/runs'), stops = f.age('engine/stops'), runs = f.is('star', 'court', 'names') ? Math.max(ran, 99) : stops >= 0 && (ran < 0 || stops < ran) ? -1 : ran, coughs = f.recent('engine/coughs', 1.3), waits = f.active('engine') || f.active('generator') || [0, 1, 2].some((k) => f.active('pull' + k));
   // Whoever drags it walks in front of it, at the handles.
   const turned = 0.3 - 1.87 * clamp((z - ENGINE[2]) / 1.5);
   if (near(engine)) {
@@ -345,13 +357,13 @@ function kept(f: Frame) {
   // Under the front door of the taproom, from outside.
   if (f.active('wedge')) f.put('doorWedge', 'plank', f.at(WEDGE, 0, 0.1), { yaw: 0.146 + Math.PI / 2, pitch: 0.35, size: 0.3 });
   if (f.is('drag', 'power', 'star', 'court', 'names') && near(OUTSIDE, 60)) {
-    const from: Vec3 = [-155, -20.2, 664.1], corner: Vec3 = [-168.8, -22.4, 666.3], half: Vec3 = [-162, -21.7, 665.1], end: Vec3 = out ? f.at(engine, 0.16, 0.5, -0.59, turned) : [corner[0] - 0.15, corner[1] - 2 + 0.05 * Math.sin(f.t * 1.3), corner[2] + 0.5];
+    const from: Vec3 = [-155, -20.2, 664.1], corner: Vec3 = [OUTSIDE[0], -22.4, OUTSIDE[2]], half: Vec3 = [-162, -21.7, 665.1], end: Vec3 = out ? f.at(engine, 0.16, 0.5, -0.59, turned) : [corner[0], corner[1] - 2 + 0.05 * Math.sin(f.t * 1.3), corner[2]];
     ([[from, half], [half, corner], [corner, end]] as const).forEach(([a, b], k) => {
       const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
       f.put('cable' + k, 'wireRope', a, { yaw: face(a, b), pitch: Math.acos((a[1] - b[1]) / d), size: d / 6, far: 60 });
     });
     f.put('cablePlug', 'heavyPlug', out ? f.at(engine, 0.16, 0.385, -0.285, turned) : f.at(end, 0, -0.32), { yaw: turned, pitch: out ? -1.2 : 0 });
-    if (!out) f.light('cableEnd', end, 120 + 60 * Math.sin(f.t * 5), 3, BULB);
+    if (!out) f.light('cableEnd', end, 480 + 95 * Math.sin(f.t * 5), 5, BULB);
   }
   if (near(TABLE)) {
     f.put('drillTable', 'table', TABLE, { yaw: 0.05, ground: true });
@@ -570,6 +582,7 @@ function life(f: Frame) {
 }
 
 export const epiphany: Score = (f) => {
+  taproomSight(f.eye);
   trial(f);
   market(f);
   stands(f);

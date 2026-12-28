@@ -1,7 +1,7 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import type { FirstDay } from '../../../../content/missions/16-first-day/index.ts';
 import { FRIENDS, HEAP, helpers, here, REFUGE, runs, stands, WAYS } from '../../../../content/missions/16-first-day/friends.ts';
-import { areas, bays, CLASS, CLIMBS, CREST, LADDERS, LAYS, towerWays } from '../../../../content/missions/16-first-day/places.ts';
+import { areas, bays, BRIDGES, CLASS, CLIMBS, CREST, LADDERS, LAYS, towerWays } from '../../../../content/missions/16-first-day/places.ts';
 import { STRIKES, POT_FLIES, POTS, RUN } from '../../../../content/missions/16-first-day/breach.ts';
 import { tilt, tips } from '../../../../content/missions/16-first-day/ladders.ts';
 import { KEGS, MAIN, TOLD } from '../../../../content/missions/16-first-day/wall.ts';
@@ -11,6 +11,7 @@ import type { Pose } from '../people.ts';
 import { clamp, face, mix, shift, type Frame, type Score } from '../score.ts';
 import type { Decals } from '../../render/decals.ts';
 import { life } from './16-life.ts';
+import { schoolbag } from '../film/scenes/lesson.ts';
 import { CORNER, crowdOf, floor, taken, pictured, slope } from './16-crowd.ts';
 
 // It lives here and not beside its picture in host-lamps.ts: that file loads the burning tower, and no test can load the pictures of that.
@@ -359,10 +360,16 @@ function wall(f: Frame) {
   // Somebody beside him puts a coat over it as soon as the white one is seen.
   if (!f.has('wall/goes')) f.lamp('gateLamp', [-319.1, -4.3, 52.6], !f.is('breach') || !f.has('light/runs'), 45);
   // The blow throws it across the yard. Where it stood it was in the middle of his way through the crush, and between the lens and his legs.
-  const rolls = f.has('wall/blown') ? clamp((f.age('wall/blown') - 0.15) / 0.7) : 0, stood = f.at('basket', 0, 0), basket = mix(stood, [-319.7, stood[1], 40.3], rolls); basket[1] += 2.2 * rolls * (1 - rolls);
+  const rolls = f.has('wall/blown') ? clamp((f.age('wall/blown') - 0.15) / 0.7) : 0, stood = areas.basket.center, basket = mix(stood, [-319.7, stood[1], 40.3], rolls); basket[1] += 2.2 * rolls * (1 - rolls);
   f.put('basket', 'watchBasket', basket, { ground: rolls === 0 || rolls === 1, yaw: rolls * 4 });
-  if (lit) blaze(f, 'basket', [basket[0], basket[1] + 0.9, basket[2]], 130, 11);
-  else f.light('match', f.at('basket', 0, 1.3), 70, 3, 0xffc27a);
+  if (lit) blaze(f, 'gateBasket', [basket[0], basket[1] + 0.9, basket[2]], 130 + 540 * clamp(1 - f.age('quad/lamps') / 4), 11);
+  else {
+    // Soup first. When the mechanic calls, pick out the unlit rim and
+    // the paving next to it, without showing the signal fire too soon.
+    const target = f.s.objective?.target;
+    const asked = f.active('basket') && target && Math.hypot(target[0] - stood[0], target[2] - stood[2]) < 1;
+    f.light('match', f.at(stood, -1.4, 1.3), asked ? 420 : 70, asked ? 6 : 3, 0xffc27a);
+  }
   f.put('rack', 'rockets', f.at('rack', 0, -0.9), { yaw: -1.57, size: 1.15, ground: true });
   if (f.active('rack')) f.light('rackLight', f.at('rack', 0, 0.7), 90, 4, 0xffb25c);
   if (f.recent('rack/lit', 4.4)) {
@@ -387,11 +394,35 @@ function ladders(f: Frame) {
   }
 }
 
+/** The hinged leaf reaches 3.45 m. The rest slides out of the tower,
+ * overlapping the leaf by 40 cm before the first man comes across. */
+function gangway(f: Frame, k: number, towers: Vec3[]) {
+  const age = f.age('tower' + k + '/bridge'), { dock, floor } = BRIDGES[k];
+  // A friend joining after the bridge opened missed the signal.
+  const t = age < 0 && towers.some(([x, , z]) => Math.hypot(x - dock[0], z - dock[2]) < 0.0001) ? 1.6 : age;
+  if (t < 0.85) return;
+  const { hinge, top, pitch, length } = BRIDGES[k], yaw = face(hinge, top);
+  const u = clamp((t - 0.85) / 0.7), size = Math.max(1, (length - 3.05) / 2.54);
+  const along = length * u * u * (3 - 2 * u) - size * 1.27;
+  const dropped = Math.max(0, f.age('tower' + k + '/falls'), f.age(k ? 'wall/blown' : 'breach/turns'));
+  const boards = Math.floor(1.1 / (size * 0.215));
+  for (let j = 0; j < boards; j++) {
+    const fall = Math.max(0, dropped - j * 0.034);
+    const at = shift(hinge, (j - (boards - 1) / 2) * size * 0.213,
+      -along * Math.sin(pitch) - size * 0.044, -along * Math.cos(pitch), yaw);
+    const rest = floor + size * 0.044, drop = 4.905 * fall * fall;
+    const flatten = clamp(drop / Math.max(0.1, at[1] - rest));
+    at[1] = Math.max(rest, at[1] - drop);
+    f.put(`gangway/${k}/${j}`, 'plank', at, { size, yaw, pitch: -pitch * (1 - flatten) });
+  }
+}
+
 function towers(f: Frame) {
   const a = f.s.soldiers, found: Vec3[] = [];
   // While the white light runs the fire has sunk into the wood for a moment, and in the breach it never outshines the rest.
   const only = f.is('breach') ? (f.has('light/runs') && !f.has('wall/blown') ? 0.16 : 0.4) : 1;
   for (let i = 0; i < a.count; i++) if (a.engine?.[i] === 4) found.push([a.x[i], a.y[i], a.z[i]]);
+  for (const k of [0, 1]) gangway(f, k, found);
   // From the breach on there is only the second one among the soldiers. The first is a piece of the course: with the light of the one hanging on the
   // wreck of the other, on the heap, the whole breach was orange.
   const late = f.is('breach', 'quad'), falls = f.age('breach/turns');
@@ -455,13 +486,22 @@ function sky(f: Frame) {
   f.light('far/skyRoof', f.at('crack', -3, 1.6), 4200 * open, 15, 0xc8ecff);
 }
 
-const WARD: [number, number, number, number][] = [[-23, 0.02, -5, 0.4], [-19.5, 0.02, -8.6, 1.9], [-15.5, 0.02, -9.6, -1.1], [-12, 0.02, -8.7, 1.8], [-8, 0.02, -10.6, -1.2], [-3, 0.02, -9.8, 1.7], [2, 0.02, -12, -1.3], [7, 0.02, -11.2, 1.8], [-3.6, 0.02, -2, 0.2], [-0.6, 0.02, 1, 2.8], [-20, 4.97, -5.2, 0.6], [-17, 4.97, -9.4, 1.9], [-12, 4.97, -8.9, 1.7], [-6, 4.97, -9.7, -1.4], [3, 4.97, -10.4, 1.7]];
+// The hall bends past the arch. Keep each bed in the wall recesses, with the
+// patients looking into the aisle and the lamps alongside them on the floor.
+const WARD: [number, number, number, number][] = [
+  [-23.85, 0.02, -5.9, -0.25], [-19.5, 0.02, -10.6, -2.82], [-16.8, 0.02, -10.9, 2.95],
+  [-12, 0.02, -7.5, 0.28], [-9.2, 0.02, -11.9, -2.78], [-2.9, 0.02, -8.6, -0.24],
+  [2.4, 0.02, -13.6, 2.98], [7, 0.02, -10, 0.34],
+  [-3.6, 0.02, -2, 0.2], [-0.6, 0.02, 1, 2.8],
+  [-20, 4.97, -5.2, 0.6], [-17, 4.97, -10.6, -2.9], [-12, 4.97, -7.7, 0.2],
+  [-5.9, 4.97, -8.6, -0.2], [3.1, 4.97, -9.8, 0.27],
+];
 /** A school with wounded men along the walls. Nobody looks up for long. */
 function house(f: Frame) {
   for (const [i, [x, y, z, yaw]] of WARD.entries()) {
     f.actor('ward' + i, i % 4 === 3 ? 'neighbour' : 'prisoner', [x, y, z], i % 5 === 4 ? 'wrap' : i % 3 ? 'sit' : 'hide', yaw, { ground: true });
-    if (i % 3 !== 1) f.put('bed' + i, 'sheet', [x + 0.5, y + 0.05, z], { pitch: 1.55, size: 0.6 });
-    if (i % 3 === 0) f.lamp('wardLamp' + i, [x + 0.7, y + 0.02, z + 0.5], true, 260);
+    if (i % 3 !== 1) f.put('bed' + i, 'sheet', [x, y + 0.05, z], { yaw: 0.133, pitch: 1.55, size: 0.6 });
+    if (i % 3 === 0) f.lamp('wardLamp' + i, [x + 0.72, y + 0.02, z - 0.1], true, 260);
   }
   for (const [i, at] of ([[-22.8, 1.9, -12], [-20.9, 6.8, -8.3], [-22.4, 6.8, 3], [-24.5, 12.6, -7.9], [-4, 12.8, -10.6], [-14, 12.8, -12]] as Vec3[]).entries()) f.light('up' + i, at, 1300, 9, i > 2 ? 0xdcecff : 0xffcf96);
 }
@@ -469,7 +509,7 @@ function king(f: Frame, saved: FirstDay['homecoming']) {
   house(f);
   const progress = f.s.objective?.progress ?? 0, i = boss(f.s, 'king'), a = f.s.soldiers, alive = i >= 0 && !f.has('king/dead');
   for (const s of [-1, 1]) for (let j = 0; j < 6; j++) f.put(`deck${s}${j}`, 'ridgeDeck', f.at('walk', s * (2.3 + j * 2), 6.125, 0, 0.133), { yaw: 0.133 });
-  for (const m of ['rope', 'king'] as const) f.put('post/' + m, 'linePost', f.at(m, 0, -0.15, 0.6));
+  for (const m of ['rope', 'king'] as const) f.put('post/' + m, 'linePost', f.at(areas[m].center, 0, -0.15, 0.6));
   if (alive) {
     const at: Vec3 = [a.x[i], a.y[i], a.z[i]];
     f.light('kingRim', f.at(at, 0.9, 1.8, 0.8), 900, 4, 0xbfe2ff);
@@ -481,44 +521,55 @@ function king(f: Frame, saved: FirstDay['homecoming']) {
     else f.put('king/laid' + k, k === 1 ? 'helmet' : 'laid', at, { yaw: 0.6 + k, ground: true });
   });
   if (!f.has('rope/out')) return;
-  f.light('ropeGlow', f.at('rope', 0, 1.3, 0.6), 160, 3.4, 0xffca79);
-  f.put('hold', 'heldLine', f.at('rope', 0, 0.006 * Math.sin(f.t * 9) - 0.1, 0.6));
+  f.light('ropeGlow', f.at(areas.rope.center, 0, 1.3, 0.6), 160, 3.4, 0xffca79);
+  f.put('hold', 'heldLine', f.at(areas.rope.center, 0, 0.006 * Math.sin(f.t * 9) - 0.1, 0.6));
   f.put('skyLine', 'line', f.at('king', 0, 1.15, 0.6), { yaw: 0.132 });
   // Those he has set free stand beside it, in two files, and take hold behind him one after the other. Where hardly anybody was freed, his men fill up.
-  const theirs = FRIENDS.filter((one) => here(one, saved.freed)), pulls = progress > 0 && progress < 1, yaws = face(f.at('rope'), f.at('crack'));
+  const theirs = FRIENDS.filter((one) => here(one, saved.freed)), pulls = progress > 0 && progress < 1, yaws = face(f.at(areas.rope.center), f.at('crack'));
   for (let k = 0; k < Math.max(3, theirs.length); k++) {
     const one = theirs[k], took = one ? f.age('rope/with/' + one.id) : pulls ? 9 : -1, t = took < 0 ? 0 : clamp(took / 0.7), side = k % 2 ? 1 : -1, back = -1.5 - k * 0.38;
-    f.actor(one ? 'friend/' + one.id : 'hand' + k, one?.role ?? (k === 1 ? 'neighbour' : 'prisoner'), f.at('rope', back, 0.02, 0.45 - (back + 1.5) * 0.134 + side * (0.62 - 0.3 * t)), t === 1 && pulls ? 'pull' : 'wait', yaws, { ground: true });
+    f.actor(one ? 'friend/' + one.id : 'hand' + k, one?.role ?? (k === 1 ? 'neighbour' : 'prisoner'), f.at(areas.rope.center, back, 0.02, 0.45 - (back + 1.5) * 0.134 + side * (0.62 - 0.3 * t)), t === 1 && pulls ? 'pull' : 'wait', yaws, { ground: true });
   }
   if (f.recent('sky/arrows-rise', 4)) for (let j = 0; j < 12; j++) f.put('shaft' + j, 'arrow', f.at('king', j * 1.3 - 5, 12 * clamp((f.age('sky/arrows-rise') - 0.16 * j) / 2), 1.6 * Math.cos(j)), { roll: 0.15 * Math.sin(j) });
-  const from = f.at('rope', 1.2), to = f.at('crack'), yaw = face(from, to), t = clamp(f.age('sky/litter') / 5);
+  const from = f.at(areas.rope.center, 1.2), to = f.at('crack'), yaw = face(from, to), t = clamp(f.age('sky/litter') / 5);
   if (f.has('sky/litter') && t < 1) {
     const at = mix(from, to, t);
-    f.put('litter', 'litter', f.at(at, 0, 0.95), { yaw });
-    f.actor('patient', 'prisoner', f.at(at, 0.72, 1.1, 0, yaw), 'wait', yaw + 1.57, { roll: -1.57 });
-    for (const s of [-1, 1]) f.actor('bearer' + s, 'prisoner', f.at(at, 0, 0, 1.3 * s, yaw), 'carry', yaw);
+    // The pad is at +0.75 along the bed. The patient's origin is at his
+    // feet, so pitch him back along the poles, with his face to the sky.
+    const bed = f.at(at, 0, 0.95);
+    f.put('litter', 'litter', bed, { yaw });
+    f.actor('patient', 'prisoner', f.at(bed, 0, 0.19, -0.89, yaw), 'wait', yaw, { pitch: Math.PI / 2 });
+    for (const s of [-1, 1]) f.actor('bearer' + s, 'prisoner', f.at(at, 0, 0, 1.3 * s, yaw), 'carry', yaw, {
+      leftHand: f.at(bed, -0.311, 0, 1.12 * s, yaw), rightHand: f.at(bed, 0.311, 0, 1.12 * s, yaw),
+    });
   }
   crossingHorse(f, from, to);
 }
 
 function lesson(f: Frame, saved: FirstDay['homecoming']) {
-  const { yaw } = CLASS, freed = saved.freed ?? {}, age = f.age('class/bag-under-chair'), down = age < 0 ? 0 : clamp((age - 3.4) / 1.6);
-  f.put('lesson', 'firstLesson', CLASS.board, { yaw });
+  const { yaw } = CLASS, freed = saved.freed ?? {}, age = f.age('class/bag-under-chair');
+  f.put('lesson', 'firstLesson', CLASS.board, { yaw: yaw - Math.PI });
   f.light('window', f.at(CLASS.free, 2.4, 2.4, 2.6), 1500, 9, 0xffe2b4);
   f.light('front', f.at(CLASS.own, -1.6, 2.7), 1300, 9, 0xf2f6ff);
-  for (const [i, t] of [0.12, 0.38, 0.64, 0.9].entries()) f.light('hallway' + i, f.at('corridor', 31 * t, 2.5, -4.1 * t), 700, 8, 0xf4f7ff);
+  // The first fluorescent is directly across from the open classroom.
+  // Light from the room spills through the door and picks out the turn.
+  f.light('hallway0', f.at('turn201', 0, 2.5), 1150, 8, 0xf4f7ff);
+  f.light('lesson/door', f.at('door', 0, 1.94), 1600, 6, 0xffe2b4);
+  for (const [i, t] of [0.38, 0.64, 0.9].entries()) f.light('hallway' + (i + 1), f.at('corridor', 31 * t, 2.5, -4.1 * t), 520, 8, 0xf4f7ff);
   f.actor('teacher', 'owner', CLASS.teacher, age > 9.5 ? 'wave' : 'read', yaw + Math.PI, { ground: true });
   if (age < 9) f.put('book', 'ledger', f.at(CLASS.teacher, 0.2, 1.16, 0.2), { pitch: -0.6, size: 0.7 });
   const cast: [keyof NonNullable<FirstDay['homecoming']['freed']>, string][] = [['court', 'neighbour'], ['river', 'student'], ['theatre', 'owner'], ['square', 'student'], ['binder', 'roommate'], ['kitchen', 'cook']];
   for (const [i, at] of CLASS.others.entries()) if (freed[cast[i][0]] !== false && !(i === 0 && f.s.players.length > 3)) f.actor('mate' + i, cast[i][1], at, i === 1 ? 'write' : 'sit', yaw, { ground: true });
   // The seat that is free. A bag is on it until somebody asks.
   const free = CLASS.free;
-  f.put('bag', 'bag', f.at(free, 0.4 * Math.sin(down * Math.PI), 0.46 * (1 - down), -0.3 * down, yaw), { roll: 0.2 * down });
-  if (age < 0) f.actor('late', 'student', f.at(areas.door.center, 1.6, 0, 0.4), 'wait', yaw, { ground: true });
-  else {
-    const t = clamp((age - 0.6) / 2.4), sit = clamp((age - 6.6) / 0.8), stand = f.at(free, -0.75, 0, -0.1, yaw), from = f.at(areas.door.center, 0.4);
-    f.actor('stranger', 'student', sit ? mix(stand, free, sit) : mix(from, stand, t), sit === 1 ? 'sit' : t < 1 ? 'walk' : 'wait', t < 1 ? face(from, stand) : yaw, { ground: true });
-  }
+  f.put('bag', 'bag', f.at(CLASS.own, ...schoolbag(age), yaw), { yaw });
+  // From behind the back row, then along the centre aisle. Enter the chair from its open side.
+  const from = f.at(free, -4.5, 0, 1.65, yaw), corner = f.at(free, -0.89, 0, 1.65, yaw), stand = f.at(free, -0.89, 0, -0.09, yaw);
+  const t = clamp(age / 2), u = clamp((age - 2) / 1.1), sit = clamp((age - 6.45) / 0.92);
+  const at = t < 1 ? mix(from, corner, t) : u < 1 ? mix(corner, stand, u) : mix(stand, free, sit);
+  const turn = clamp((age - 1.82) / 0.34) - clamp((age - 2.9) / 0.35) + clamp((age - 6.24) / 0.55);
+  f.actor('late', 'student', at, sit === 1 ? 'sit' : age < 0 || (u === 1 && !sit) ? 'wait' : 'walk',
+    yaw - Math.PI / 2 * (1 - turn), { ground: true });
   // People on their way to other rooms.
   if (age < 0) for (let i = 0; i < 6; i++) {
     // To the end of it, a look at the number of the room, and back: whoever began again at the other end was suddenly there, before everybody's eyes.

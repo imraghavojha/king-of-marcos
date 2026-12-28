@@ -15,6 +15,11 @@ const WARM = 0xffc27a, FIRE = 0xff9a48, DAY = 0xdfe8f0;
 export function ways(f: Frame) {
   const on = new Set(f.s.players.map((p) => storey(p.position[1]))), near = (...n: number[]) => n.some((k) => on.has(k));
   const from = f.notes.length;
+  // A pool of warm light on the next landing, below the smoke.
+  // The door on nine has its own lamp once they can reach it.
+  const turn = f.s.objective?.target;
+  if (f.is('knocking') && turn && turn[1] > levels[8] && turn[1] < levels[11])
+    f.light('landing', f.at(turn, 0, 1.55), 510, 6, WARM);
   if (near(12, 13)) aerial(f);
   if (near(10)) bar(f);
   if (near(9)) nine(f);
@@ -54,7 +59,11 @@ function aerial(f: Frame) {
   // One wire has torn. The other two are what it is held by.
   for (const s of [-1, 1]) rope(f, 'stay' + s, top(0.9), f.at(foot, 1.9 * s, 0.05, 0.9, TO.ponds), 60);
   if (down < 0) rope(f, 'stay0', top(0.9), f.at(foot, 0, 0.05, -2, TO.ponds), 60);
-  f.light('mastLight', top(1.02), f.has('mast/up') && !(slips * held > 0.3) ? 90 : 20, 3, 0xff4030, 90);
+  // The warning light used to be faintest both times someone had
+  // to come and fix it. It steadies when the wire holds again.
+  const fix = f.is('roof') && (f.active('mast') || f.active('stay'));
+  const cd = fix ? 220 + 150 * Math.cos(f.t * 5) : f.has('mast/up') && !(slips * held > 0.3) ? 90 : 20;
+  f.light('mastLight', top(1.02), cd, fix ? 5 : 3, 0xff4030, 90);
 }
 
 // ---- Ten. It leans against the desk between two of the sleepers.

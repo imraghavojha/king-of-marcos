@@ -110,7 +110,7 @@ export class Band {
     this.men.length = this.role.length = 0;
     for (let n = 0; n < data.men.length; n++) {
       const i = data.slots[n];
-      if (b.id[i] !== data.men[n] || a.exiting[i] || !(a.hp[i] > 0) || a.panic[i]) continue;
+      if (data.roles[n] < 0 || b.id[i] !== data.men[n] || a.exiting[i] || !(a.hp[i] > 0) || a.panic[i]) continue;
       this.men.push(i);
       this.role.push(data.roles[n]);
     }
@@ -214,7 +214,9 @@ export function formBand(g: Game, name: string, slots: readonly number[], { goal
   const id = (g.s.bands.at(-1)?.id ?? 0) + 1;
   g.s.bands.push({ id, plan: name, men: slots.map((i) => b.id[i]), slots: [...slots], roles, player: g.s.players[0]?.id ?? 0, phase: '', since: g.s.time, formed: false, state: null, goal, about: about ?? null, clumsy });
   slots.forEach((i, n) => {
-    if (roles[n] >= 0) a.band[i] = id;
+    if (roles[n] < 0) return;
+    a.band[i] = id;
+    a.cast[i] = a.sent[i] = a.round[i] = a.flank[i] = a.slotUntil[i] = 0;
   });
   return true;
 }

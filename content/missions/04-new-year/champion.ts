@@ -193,7 +193,12 @@ export function champion(ctx: MissionContext): boolean {
     return false;
   }
   if (v.flags[i] & 8) riding(ctx, i, crew);
-  else walking(ctx, i, crew);
+  else {
+    walking(ctx, i, crew);
+    // The army can choose somebody behind him the instant he gets up.
+    const was = c['ch/footYaw'] ?? v.yaw[i], off = v.yaw[i] - was;
+    c['ch/footYaw'] = v.yaw[i] = was + Math.max(-0.16, Math.min(0.16, Math.atan2(Math.sin(off), Math.cos(off))));
+  }
   a.hp[i] = Math.max(1, Math.round((FULL * (v.flags[i] & 8 ? FALLS * 2 + HITS - (c['ch/falls'] ?? 0) * 2 : HITS - (c['ch/hits'] ?? 0))) / (FALLS * 2 + HITS)));
   c.champion = a.hp[i];
   return false;
@@ -255,13 +260,17 @@ function riding(ctx: MissionContext, i: number, crew: PlayerState[]) {
       away = Math.atan2(RING.z - pz, RING.x - px),
       end = bowl(RING.x + Math.cos(away) * RING.rx * 0.76, RING.z + Math.sin(away) * RING.rz * 0.76);
     ride(ctx, i, end[0], end[2]);
-    if (age > 30 && (Math.hypot(end[0] - x, end[2] - z) < 3 || age > 190) && flat(p.position, x, z) > 9) mode(ctx, SALUTE);
+    if (age > 30 && (Math.hypot(end[0] - x, end[2] - z) < 3 || age > 250) && flat(p.position, x, z) > 9) mode(ctx, SALUTE);
     return;
   }
   if (c['ch/mode'] === SALUTE) {
     if (age === 1) cue(ctx, 'champion/salute');
     go(ctx, i, x, z);
-    v.yaw[i] = Math.atan2(x - p.position[0], z - p.position[2]);
+    const face = Math.atan2(x - p.position[0], z - p.position[2]), off = Math.abs(Math.atan2(Math.sin(face - v.yaw[i]), Math.cos(face - v.yaw[i])));
+    v.yaw[i] = face;
+    // First he pulls up and brings her round. The lance comes down when she stands with her head to them.
+    if (age === 1) c['ch/wheel'] = 0;
+    if (age > 1 && off > 0.3 && (c['ch/wheel'] = (c['ch/wheel'] ?? 0) + 1) < 80) c['ch/at']++;
     // The lance comes down for as long as somebody needs to see it and to move.
     if (age < 38) return;
     // Twice to the same side, and that is where he rides. He shows it: the lance goes over to the other hand.
@@ -275,6 +284,7 @@ function riding(ctx: MissionContext, i: number, crew: PlayerState[]) {
     c['ch/pz'] = p.position[2];
     if (side) cue(ctx, 'champion/reads');
     c['ch/ran'] = 0;
+    c['ch/near'] = Number(against(ctx, x, z));
     [c['ch/ex'], c['ch/ez']] = across(x, z, [c['ch/tx'], 0, c['ch/tz']]);
     cue(ctx, 'champion/charge');
     mode(ctx, CHARGE);
@@ -293,7 +303,9 @@ function riding(ctx: MissionContext, i: number, crew: PlayerState[]) {
       hurt(g, q, mark(ctx, 'ch/met/' + q.id) ? Math.max(1, Math.min(27, q.health - 25)) : 27, [x, v.y[i] + 1.6, z], true, true);
       cue(ctx, 'champion/hits');
     }
-    if (fallen(ctx, i, x, z)) return fall(ctx, i);
+    // What stands beside her when she sets off does not bring her down, only what she runs into.
+    if (c['ch/near'] && !against(ctx, x, z)) c['ch/near'] = 0;
+    if (fallen(ctx, i, x, z, !c['ch/near'])) return fall(ctx, i);
     if (Math.hypot(c['ch/ex'] - x, c['ch/ez'] - z) > 2 && age < 200) return;
     // Which way did he go? Two times is a habit.
     const lx = c['ch/ex'] - c['ch/px'],
@@ -328,17 +340,17 @@ function riding(ctx: MissionContext, i: number, crew: PlayerState[]) {
     mode(ctx, CIRCLE);
   }
 }
+/** Carts, stakes, a car, and the tower where it lies: the same that brings any other horse down. */
+const against = (ctx: MissionContext, x: number, z: number) => trips(ctx, x, z) || host(ctx).s.vehicles.some((q) => q.kind !== 'horse' && Math.hypot(q.position[0] - x, q.position[2] - z) < 3.4);
 /** Pads, wet grass, the wreck, the truck. Any of them is heavier than he is. */
-function fallen(ctx: MissionContext, i: number, x: number, z: number) {
+function fallen(ctx: MissionContext, i: number, x: number, z: number, runs: boolean) {
   const g = host(ctx),
     c = ctx.counters;
   if (g.events.some((e) => e.type === 'mission' && e.phase.startsWith('pad/hit'))) return true;
   if (PADS.some(([X, Z], k) => c['pad/' + k] && flat(bowl(X, Z), x, z) < 3.2)) return true;
   if (c.balk && c.balk > ctx.tick) return true;
   if (g.events.some((e) => e.type === 'explosion' && Math.hypot(e.position[0] - x, e.position[2] - z) < e.radius)) return choice(ctx) !== 'cloak';
-  // Carts, stakes, and the tower where it lies: the same that brings any other horse down.
-  if (trips(ctx, x, z)) return true;
-  return g.s.vehicles.some((q) => q.kind !== 'horse' && Math.hypot(q.position[0] - x, q.position[2] - z) < 3.4);
+  return runs && against(ctx, x, z);
 }
 function fall(ctx: MissionContext, i: number) {
   const c = ctx.counters;
@@ -354,6 +366,9 @@ function fall(ctx: MissionContext, i: number) {
     return;
   }
   mark(ctx, 'champion/foot');
+  const { x, y, z, yaw } = host(ctx).s.army.view;
+  ctx.act({ moveProp: 'freed', at: [x[i], y[i], z[i]] });
+  ctx.act({ moveProp: 'freedTo', at: [x[i] - Math.sin(yaw[i]) * 3, y[i], z[i] - Math.cos(yaw[i]) * 3] });
   ctx.act({ boss: 'champion', role: 'foot' });
   cue(ctx, 'champion/foot');
   ctx.act(lines.onFoot);
@@ -369,6 +384,7 @@ function lay(ctx: MissionContext, i: number) {
   const a = host(ctx).s.army;
   a.wind[i] = 0;
   a.view.anim[i] = anim.knockdown;
+  ctx.counters['ch/footYaw'] = a.view.yaw[i];
   ctx.counters['ch/paid'] = 0;
   cue(ctx, 'champion/down');
   mode(ctx, DOWN);
@@ -383,7 +399,13 @@ function walking(ctx: MissionContext, i: number, crew: PlayerState[]) {
   if (c['ch/mode'] === DOWN) {
     go(ctx, i, v.x[i], v.z[i]);
     a.wind[i] = 0;
-    v.anim[i] = age < 62 ? anim.knockdown : anim.getUp;
+    // The back hits the turf at 0.55 s. Leave him there another half second, then
+    // give the whole get-up take its 57 ticks within the original three seconds.
+    v.anim[i] = age < 33 ? anim.knockdown : anim.getUp;
+    const p = quarry(ctx, crew, v.x[i], v.z[i]).position;
+    // Keep the shoulder on the ground until his weight is back on his knees.
+    const was = c['ch/footYaw'] ?? v.yaw[i];
+    v.yaw[i] = age < 70 ? was : Math.atan2(v.x[i] - p[0], v.z[i] - p[2]);
     if (struck && !c['ch/paid']) {
       // It counts. Nobody who saw it will forget it either.
       c['ch/paid'] = 1;

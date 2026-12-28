@@ -12,6 +12,8 @@ const FADE = 0.72;
 /** A car is big and people sit in it, so it takes twice as long. */
 const FADE_CAR = 0.86;
 const JUMP = 3;
+// Limit how much a correction can change a walking step, in metres per 30 Hz tick.
+const STRIDE_CHANGE = 0.045;
 const SAMPLES = 90;
 
 /** Where somebody who stands at `at` at one tick is at another, if a big moving piece carries him. Null: nothing does. */
@@ -55,7 +57,10 @@ export class Playout {
   private turn = 0;
   private row = new Int32Array(ROW);
   /** Where each player and vehicle was heading when last shown, and the correction still fading out. */
-  private bodies = new Map<string, { tick: number; guessing: boolean; next: Vec3; offset: Vec3 }>();
+  private bodies = new Map<string, { tick: number; guessing: boolean; next: Vec3; offset: Vec3; y: number; jumping: boolean }>();
+
+  /** Remote gait follows the distance actually shown, including a late correction. */
+  private strides = new Map<PlayerId, { tick: number; x: number; z: number; dx: number; dz: number; catching: boolean }>();
 
   constructor(self: PlayerId) { this.self = self; }
 
@@ -96,6 +101,10 @@ export class Playout {
     const leaps = p.motion ? p.motion.leap ?? 0 : v > 0 ? ticks : 0;
     for (let i = 0; i < ticks && (h > floor || v > 0); i++) { v -= (i < leaps && !p.floored ? PULL : FALLS) / TICK_RATE; h = Math.max(floor, h + v / TICK_RATE); }
     p.position[1] = h;
+    if (p.motion?.leap) {
+      p.motion = { ...p.motion, leap: Math.max(0, leaps - ticks) };
+      if (h === floor && v <= 0) p.stance = 'stand';
+    }
     p.velocity = [p.velocity[0], h > floor ? v : 0, p.velocity[2]];
   }
 
@@ -134,7 +143,9 @@ export class Playout {
       // Unless somebody else moves him. Then he is shown like everybody else.
       if (p.id === this.self && !(mine && inOtherHands(mine))) return mine ?? p;
       if (p.id === this.self) return { ...mine!, position: this.move('p', p, before.tick, after?.players.find((q) => q.id === p.id), after?.tick ?? 0, tick).position };
-      return this.move('p', p, before.tick, after?.players.find((q) => q.id === p.id), after?.tick ?? 0, tick);
+      const shown = this.move('p', p, before.tick, after?.players.find((q) => q.id === p.id), after?.tick ?? 0, tick);
+      this.walk(shown, tick, events, after ? 0 : tick - before.tick);
+      return shown;
     });
     const vehicles = before.vehicles.map((v): VehicleState => (
       // Whoever drives it sees it where his own machine expects it, see mirror.ts.
@@ -142,6 +153,56 @@ export class Playout {
     ));
     const snapshot: Snapshot = { ...before.world, tick, players, vehicles, objective: before.objective, soldiers: this.soldiers(tick) };
     return { snapshot, events };
+  }
+
+  /** The first real position after a gap can pay several steps at once. Spread the correction across
+   * strides, without letting the feet stand still while the body slides. Never move a seat or a scripted mark. */
+  private walk(p: PlayerState, tick: number, events: SimEvent[], missing: number) {
+    // A runner can take off in the middle of a correction. Keep paying it
+    // back horizontally across the jump, without planting him on a ramp.
+    const leap = p.stance === 'air' && !!p.motion?.leap;
+    if (p.vehicle !== null || p.stunt || p.deck !== undefined || p.floored || p.swimming || p.play || inOtherHands(p) ||
+        (!leap && p.stance !== 'stand' && p.stance !== 'crouch') || this.carries?.(p, p.position, tick, tick + 1)) return;
+    const prev = this.strides.get(p.id), pos = p.position;
+    let catching = false;
+    let dx = p.velocity[0] / TICK_RATE, dz = p.velocity[2] / TICK_RATE;
+    if (prev?.tick === tick - 1 && !events.some(e => (e.type === 'brought' || e.type === 'moved') && e.player === p.id)) {
+      const x = pos[0] - prev.x, z = pos[2] - prev.z, error = Math.hypot(x - dx, z - dz);
+      if (error < (leap || p.behind || prev.catching ? 2.5 : 1.5)) {
+        catching = error > .25 && (leap || !!p.behind || prev.catching);
+        // Keep ordinary steps exact. A correction should not turn into a second sprint.
+        const catchUp = catching ? Math.min(.1, error * .2) : STRIDE_CHANGE;
+        const weight = error > catchUp ? catchUp / error : 1;
+        dx += (x - dx) * weight; dz += (z - dz) * weight;
+        // Over a long break the picture will wait at MAX_AHEAD. Shorten the last four steps
+        // before that stop instead of freezing a runner at full speed.
+        if (missing > MAX_AHEAD - 4) {
+          const fraction = Math.max(0, MAX_AHEAD - missing) / 4;
+          dx *= fraction; dz *= fraction;
+        }
+        const turn = Math.hypot(dx - prev.dx, dz - prev.dz);
+        if (turn > STRIDE_CHANGE) {
+          dx = prev.dx + (dx - prev.dx) * STRIDE_CHANGE / turn;
+          dz = prev.dz + (dz - prev.dz) * STRIDE_CHANGE / turn;
+        }
+        // He can brake instantly at a wall. Never carry him past the stop.
+        const length = Math.hypot(dx, dz), distance = Math.hypot(x, z);
+        if (length > distance) { dx *= distance / length; dz *= distance / length; }
+        const nextX = prev.x + dx, nextZ = prev.z + dz;
+        if (!leap && this.floor && Math.abs(nextX - pos[0]) + Math.abs(nextZ - pos[2]) > 0.01) {
+          // A correction along steps or a ramp must use the ground at the shown position.
+          const y = this.floor(nextX, pos[1], nextZ);
+          if (Math.abs(y - pos[1]) > 0.32 || !Number.isFinite(y)) return;
+          pos[1] = y;
+        }
+        pos[0] = nextX; pos[2] = nextZ;
+        // Keep the runner's cadence. Feeding the entire network correction to the mover changes
+        // clips mid-stride, but leaving a stopped character at zero speed slides both planted feet.
+        const [vx, vy, vz] = p.velocity, mix = missing >= MAX_AHEAD ? 1 : 0.25;
+        p.velocity = [vx + (dx * TICK_RATE - vx) * mix, vy, vz + (dz * TICK_RATE - vz) * mix];
+      }
+    }
+    this.strides.set(p.id, { tick, x: pos[0], z: pos[2], dx, dz, catching });
   }
 
   /** Between two packets, blend. Past the newest one, keep going at the same speed. */
@@ -170,8 +231,25 @@ export class Playout {
       for (let i = 0; i < 3; i++) offset[i] = last.offset[i] * (kind === 'v' || (a as Partial<PlayerState>).vehicle != null ? FADE_CAR : FADE) + (last.guessing && !guessing ? last.next[i] - out.position[i] : 0);
       if (Math.hypot(...offset) > JUMP) offset.fill(0);
     }
+    // The last velocity is a bad forecast on a jump. It carries him through
+    // the floor, then the correction pulls him back down after he has landed.
+    const player = kind === 'p' ? out as unknown as PlayerState : null;
+    const jumping = !!player?.motion?.leap && player.stance === 'air' && !player.stunt && player.vehicle === null;
+    if (player && jumping && tick > aTick && this.floor) {
+      out.position[1] = a.position[1];
+      this.fall(player, Math.min(tick - aTick, MAX_AHEAD));
+    }
+    if (jumping || last?.jumping) offset[1] = 0;
+    // When the first packet with the jump arrives several steps late,
+    // pick up the rise at take-off speed. Catch up as the real arc slows.
+    if (player && jumping && last?.tick === tick - 1 && out.position[1] - last.y < 1.2) {
+      const lift = out.position[1] - last.y > .2 ? 4.2 : 5.45;
+      out.position[1] = Math.min(out.position[1], last.y + lift / TICK_RATE);
+      const rise = (out.position[1] - last.y) * TICK_RATE;
+      if (rise > 0 && player.velocity[1] < rise) player.velocity = [player.velocity[0], rise, player.velocity[2]];
+    }
     const next = out.position.map((v, i) => v + speed[i] / TICK_RATE) as Vec3;
-    this.bodies.set(key, { tick, guessing, offset, next: (him && this.carries!(him, next, tick, tick + 1)) || next });
+    this.bodies.set(key, { tick, guessing, offset, y: out.position[1] + offset[1], jumping, next: (him && this.carries!(him, next, tick, tick + 1)) || next });
     for (let i = 0; i < 3; i++) out.position[i] += offset[i];
     return out;
   }

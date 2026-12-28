@@ -26,7 +26,9 @@ const many = (n: number, players: number) => Math.ceil(players / 2) + (n === 2 ?
 /** At the top of the stairs, where one sees into her room through the gap. */
 const LANDING: Vec3 = [-158.8, -21.5, 649.6];
 /** Those without a light keep away from it: through the big room and the other gap in the wall, and then to her. It is her they have come for. */
-const ROUND: Vec3[] = [[-161.65, -25.8, 639.2], [-161.65, -25.8, 639.2], [-161.6, -21.5, 646.8], [-155, -21.5, 648.4], [-152.75, -21.5, 651.2], [-152.6, -21.5, 653.8], [-152.3, -21.5, 655.8], HERS];
+// At the top the brick return projects into the last step. Turn clear of it
+// before splitting up, or both files spend two seconds on that one tread.
+const ROUND: Vec3[] = [[-161.65, -25.8, 639.2], [-161.65, -25.8, 639.2], [-161.05, -21.5, 646.8], [-155, -21.5, 648.4], [-152.75, -21.5, 651.2], [-152.6, -21.5, 653.8], [-152.3, -21.5, 655.8], HERS];
 
 /** The way of the beam: through the yard, up the stairs, across the big room, through the gap in the wall and into hers. */
 export const WAY: Vec3[] = [[-162, -25.8, 627], [-161.6, -25.8, 639.4], [-161.5, -21.5, 646.6], [-159.4, -21.5, 649], [-158.75, -21.5, 650.4], [-158.75, -21.5, 657]];

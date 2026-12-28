@@ -2,6 +2,7 @@ import type { PlayerState, Vec3, VehicleState } from '../../shared/types.ts';
 import { gait } from '../../shared/gait.ts';
 import { carries } from '../lance.ts';
 import { knock, pushed } from '../pressure.ts';
+import { addVehicle } from '../vehicles.ts';
 import { changeRole } from '../roles.ts';
 import { flat, TELL, type Body } from './basis.ts';
 import { stretch } from '../../shared/stride.ts';
@@ -57,13 +58,20 @@ export const rearing = (b: Body) => b.since('rearAt') < 50;
 export function thrown(b: Body, tag: string) {
   const { g, c, i } = b, at = b.at, yaw = b.yaw;
   changeRole(g, i, 'foot');
-  const v = g.s.army.view;
-  for (const side of [1.7, -1.7]) {
-    const x = at[0] + Math.cos(yaw) * side, z = at[2] - Math.sin(yaw) * side, y = g.world.groundHeight(x, z, at[1] + 0.6);
-    if (g.world.blocked(x, y, z, 0.3, 1.8) || Math.abs(y - at[1]) > 1) continue;
-    [v.x[i], v.y[i], v.z[i]] = [x, y, z];
-    break;
+  // Find a whole clear fall to either side before separating the two bodies.
+  // If a wall crowds both sides, take the longest clear part of either path.
+  let best = 0;
+  for (const sign of [1, -1]) {
+    for (let k = 1; k <= 9; k++) {
+      const side = sign * k * 1.7 / 9;
+      const x = at[0] + Math.cos(yaw) * side, z = at[2] - Math.sin(yaw) * side;
+      const y = g.world.groundHeight(x, z, at[1] + 0.6);
+      if (Math.abs(y - at[1]) > 0.45 || g.world.blocked(x, y, z, 0.3, 1.8)) break;
+      if (k > best) { b.put('landing', [x,y,z]); best = k; }
+    }
+    if (best === 9) break;
   }
+  if (!best) b.put('landing', at);
   const old = c.vehicle(tag);
   if (old) {
     old.position = [...at];
@@ -71,11 +79,22 @@ export function thrown(b: Body, tag: string) {
     old.speed = 0;
     old.rotation = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)];
     delete old.held;
-  } else c.act({ vehicle: 'horse', at, yaw, tag });
+  } else addVehicle(g, 'horse', at, yaw, tag, i);
   b.del('ride');
   b.still();
   b.mark('thrownAt');
+  offSaddle(b, c.vehicle(tag));
   b.say('thrown');
+}
+
+/** Carry the rider out of the saddle over eight ticks. His own mount is the
+ * surface he is leaving. Other horses, vehicles and scenery still block him. */
+export function offSaddle(b: Body, horse?: VehicleState) {
+  const age = b.since('thrownAt');
+  if (age >= 8 || !b.has('landingX')) return;
+  const landing = b.place('landing'), left = flat(b.at, landing);
+  if (left > 0.02) b.step(landing, Math.min(left * 30, 10.5 - age * 1.05), true, horse);
+  b.act('knockdown', age / 75);
 }
 
 /** He is in the saddle again, and she is no longer a horse of her own. Below the world is where the engine keeps what is gone. */

@@ -68,3 +68,27 @@ test('both boots planted across compression, guard, overhead cut and recovery on
     assert.ok(high - contact > 0.5);
   }
 });
+
+test('the two side jumpers keep both boots on the tread as the pickup suspension moves', () => {
+  const data = backup(), truck = new Matrix4(), inv = new Matrix4(), rig = new Rig(data);
+  for (const place of [HOLDS.left, HOLDS.right]) {
+    const m = new Man(data, dressUp(data, lookOf('manAtArms', 0)), 7, 1, 0);
+    for (let f = 0; f <= 120; f++) {
+      const yaw = f / 60;
+      truck.makeRotationY(yaw).multiply(new Matrix4().makeRotationX(Math.sin(f / 10) * 0.13)).setPosition(f / 6, 2, 1);
+      new Vector3(...place).applyMatrix4(truck).toArray(m.position);
+      truck.elements[13] -= 0.1 * Math.sin(f / 8);
+      inv.copy(truck).invert();
+      m.yaw = yaw + Math.sign(place[0]) * Math.PI / 2;
+      m.anim = f < 30 ? 16 : 14;
+      m.phase = f < 30 ? (32 + f / 2) / 46 : 0;
+      m.elapsed = Math.max(0, (f - 30) / 60);
+      board(rig, m, truck);
+      for (const i of [23, 27]) {
+        const toe = rig.p[i].clone().applyMatrix4(inv);
+        assert.ok(Math.abs(toe.y - place[1]) < 0.03, `boot height ${toe.y} at frame ${f}`);
+        assert.ok(Math.abs(toe.x - place[0]) < 0.22 && Math.abs(toe.z - place[2]) < 0.66, `boot outside tread at ${toe.toArray()}`);
+      }
+    }
+  }
+});

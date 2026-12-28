@@ -5,7 +5,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, counted, depthOf, GAP, HOOK, indoors, room } from './places.ts';
+import { areas, coldLine, counted, depthOf, GAP, HOOK, indoors, room } from './places.ts';
 import { lines } from './lines.ts';
 import { alive, flat, how, sits } from './table.ts';
 import { staysBehind } from './boss.ts';
@@ -78,7 +78,13 @@ export function keys(c: C) {
   const g = host(c), a = g.s.army, v = a.view, { counters: n } = c, t = c.elapsed;
   if (mark(c, 'keys/at')) {
     // Whoever begins here has not fought anybody: he sits there already, and she is on her way.
-    if (mark(c, 'risen')) { mark(c, 'beaten'); mark(c, 'cook/out'); mark(c, 'cooler/out'); c.act({ setProp: 'breakerPin', active: false }); c.act({ person: 'cook', to: 'van', pace: 'run' }); }
+    if (mark(c, 'risen')) {
+      mark(c, 'beaten');
+      mark(c, 'cook/out');
+      // Open the same two panels as in the rescue before she looks for a route out.
+      if (mark(c, 'cooler/out')) c.act(coldLine);
+      c.act({ setProp: 'breakerPin', active: false });
+    }
     // "Out, it is coming down." Whoever can still run does, and they do not come back for a while.
     c.act({ director: false });
     c.act({ setProp: 'keys', active: true });

@@ -4,7 +4,7 @@ import { DECK, ladders } from '../../../../content/missions/04-new-year/camp.ts'
 import { DOWN as STAYS, WALKS } from '../../../../content/missions/04-new-year/king.ts';
 import { bowl, east, local, north, south, west, yaw } from '../../../../content/missions/04-new-year/places.ts';
 import { torches } from '../bowl/lanes.ts';
-import { clamp, mix, shift, type Frame, type Score } from '../score.ts';
+import { clamp, face, mix, shift, type Frame, type Score } from '../score.ts';
 import { concourse } from '../bowl/concourse.ts';
 import { life } from './04-life.ts';
 import { road } from './04-road.ts';
@@ -24,6 +24,16 @@ const some = (n: number) => {
 /** Under the stand. Everything you know about the evening comes through the ceiling. */
 function under(f: Frame) {
   const dark = f.has('stadium/dark');
+  // He stands within reach of the bars. Show where to rattle them,
+  // then turn his arm down the passage when the guard opens the gate.
+  if (f.is('Below') && (f.active('bars') || f.recent('gate/opens', 7))) {
+    const man = f.notes.find(n => n.key === 'person:ours/6');
+    if (man?.pose === 'wait') {
+      const shut = f.active('bars');
+      man.yaw = face(man.position, shut ? f.at('bars') : bowl(57.4, 22));
+      if (f.t % 5 < 2.5 || !shut) man.pose = 'point';
+    }
+  }
   if (f.active('cut')) f.put('edge', 'tornEdge', 'cut', { yaw: south });
   // On the road "prisoner" is one of those who walk. Without this his words would come from an empty cell behind them.
   if (!f.is('The road')) f.actor('oldhand', 'prisoner', f.at('oldHand', 0, 0, 0), 'sit', west);
@@ -88,9 +98,13 @@ const KINGS: [number, Vec3][] = (() => {
   const [x, , z] = local(ladders[1].foot);
   return [[0, bowl(-46, 27, DECK)], [2.4, bowl(x - 0.95, z, DECK)], [5, bowl(x, z, 0.3)], [6.4, bowl(-38.6, 29.7, 0.2)], [16.5, bowl(-12, 25.4, 0.18)], [WALKS, bowl(4.6, 27.6, 0.18)]];
 })();
-function onHisWay(f: Frame, t: number) {
+// A change in the crowd can send him back to his chair halfway to the rail.
+// The timeline owns this walk, including where he set off for the ladder or the exit.
+const seats = new WeakMap<object, { tick: number; out: number }>();
+const rail = bowl(-43.2, 28.4, DECK);
+function onHisWay(f: Frame, t: number, start: Vec3) {
   const back = t > STAYS, u = back ? WALKS - (t - STAYS) : Math.min(t, WALKS), k = Math.max(0, KINGS.findIndex((q, i) => i > 0 && u <= q[0]) - 1),
-    [from, a] = KINGS[k], [to, b] = KINGS[k + 1], s = clamp((u - from) / (to - from)), at = mix(a, b, s);
+    [from, fromAt] = KINGS[k], a = !back && k === 0 ? start : fromAt, [to, b] = KINGS[k + 1], s = clamp((u - from) / (to - from)), at = mix(a, b, s);
   if (u >= WALKS) f.actor('king', 'king', at, 'wait', east, { ground: true });
   else if (k === 1) f.actor('king', 'king', at, 'pull', east);
   else if (back) f.route('king', 'king', b, a, 1 - s);
@@ -98,16 +112,26 @@ function onHisWay(f: Frame, t: number) {
   if (!back) f.put('loaf', 'bread', f.at(at, 0.3, 1.05, 0.25, east), { yaw: 0.6 });
   if (k > 1) f.light('kingsWay', f.at(at, 0, 4.6), 1500, 9, 0xffd9a0);
 }
+/** Past the arm of the chair, across behind it and into the curtained wings, still on the boards. */
+function wing(f: Frame, who: 'king' | 'herald', start: Vec3, t: number) {
+  const side = who === 'king' ? 1 : -1, clear = bowl(-44.8, 27, DECK), turn = bowl(-47.1, 27 + side * 1.85, DECK);
+  if (who === 'king' && t < 1.6) return f.route(who, who, start, clear, t / 1.6);
+  if (who === 'king') t -= 1.6;
+  const aisle = bowl(-44.8, 27 + side * 1.85, DECK);
+  if (t < 1) f.route(who, who, who === 'king' ? clear : start, aisle, t);
+  else if (t < 2.4) f.route(who, who, aisle, turn, (t - 1) / 1.4);
+  else f.route(who, who, turn, bowl(-47.1, 27 + side * 4.5, DECK), (t - 2.4) / 2);
+}
 function king(f: Frame) {
   const seat = bowl(-46, 27, DECK),
     down = f.has('king/down') ? f.age('king/down') : -1,
-    home = STAYS + WALKS;
+    home = STAYS + WALKS, last = seats.get(f.cues), out = last?.out ?? 0,
+    start = mix(seat, rail, out);
   // Out into the light with the loaf in his own hand, and back the same way. Whatever breaks meanwhile, he is on his feet and not in his chair.
-  if (down >= 0 && down < home) return onHisWay(f, down);
+  if (down >= 0 && down < home) return onHisWay(f, down, start);
   if (f.has('king/leaves') || (down >= 0 && f.has('stadium/salvo'))) {
     const t = Math.min(f.has('king/leaves') ? f.age('king/leaves') : f.age('stadium/salvo'), down >= 0 ? down - home : 99);
-    // Behind the cloth at the side of the box, and up the seats to the glass.
-    if (t < 7) f.route('king', 'king', seat, bowl(-47.4, 33.4, DECK), t / 7);
+    if (t < 7) wing(f, 'king', down >= 0 ? seat : start, t);
     return;
   }
   if (f.has('king/gone')) return;
@@ -117,9 +141,13 @@ function king(f: Frame) {
   // What he thinks of it, for whoever looks up. Bored, he has his side to them and his supper in his hand. When the stand
   // likes them he comes to the edge and looks down.
   const love = f.at('love')[0] || 0,
-    held = f.has('king/guests') && !f.has('moment/thrown');
-  if (!held && !rises && love < -4) f.actor('king', 'king', seat, 'eat', north);
-  else if (!held && !rises && love >= 24) f.actor('king', 'king', bowl(-43.2, 28.4, DECK), 'wait', east);
+    held = f.has('king/guests') && !f.has('moment/thrown'),
+    edge = !held && !rises && love >= 24, step = last ? Math.max(0, f.s.tick - last.tick) / 66 : 1,
+    at = down >= home ? 0 : clamp(out + (edge ? step : -step));
+  seats.set(f.cues, { tick: f.s.tick, out: at });
+  if (at > 0 && at < 1) f.route('king', 'king', edge ? seat : rail, edge ? rail : seat, edge ? at : 1 - at);
+  else if (at === 1) f.actor('king', 'king', rail, 'wait', east);
+  else if (!held && !rises && love < -4) f.actor('king', 'king', seat, 'eat', north);
   else f.actor('king', 'king', seat, rises ? 'wait' : 'sit', east);
   f.light('kingLight', bowl(-43.8, 27.6, 7.8), rises ? 900 : asked ? 700 : 420, 8, 0xffd18a);
 }
@@ -148,7 +176,7 @@ function box(f: Frame) {
   // At midnight he puts the paper down and goes, behind the cloth at his side of the box.
   else if (f.recent('stadium/salvo', 6)) {
     f.put('desk', 'heraldDesk', front, { yaw: west });
-    f.route('herald', 'herald', bowl(-43.4, 25.4, DECK), bowl(-46.6, 20.6, DECK), f.age('stadium/salvo') / 5.5);
+    wing(f, 'herald', bowl(-43.4, 25.4, DECK), f.age('stadium/salvo'));
   }
   king(f);
 }
@@ -215,13 +243,13 @@ function lanes(f: Frame) {
 /** What the stand thinks, thrown. */
 function overTheWall(f: Frame) {
   const me = f.s.players.find((p) => p.health > 0)?.position;
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 5; i++) {
     if (!f.active('gift' + i)) continue;
     const t = clamp(f.age('gift/' + i) / 1.4),
       land = f.at('gift' + i),
       z = local(land)[2];
     const p = arc(bowl(-44, z + 6, 3), land, t, 9);
-    f.put('gift' + i, (['knife', 'staff', 'bow', 'rockets'] as const)[i], p, { roll: 11 * t, yaw: 5 * t });
+    f.put('gift' + i, (['knife', 'staff', 'bow', 'rockets', 'ammo'] as const)[i], p, { roll: 11 * t, yaw: 5 * t });
     f.light('giftGlow' + i, p, 60, 4, 0xffe0b0);
   }
   if (!me) return;
@@ -272,7 +300,7 @@ function ending(f: Frame) {
 export const newYear: Score = (f) => {
   if (f.active('bars')) f.put('bars', 'cageDoor', bowl(60.5, 14, 0.24), { yaw: west });
   if (f.active('farBars')) f.put('farBars', 'cageDoor', bowl(60.5, 32, 0.24), { yaw: west });
-  f.put('farBack', 'cageDoor', bowl(69.5, 32, 0.24), { yaw: west });
+  if (f.active('farBack')) f.put('farBack', 'cageDoor', bowl(69.5, 32, 0.24), { yaw: west });
   if (f.active('back')) f.put('back', 'plankDoor', bowl(69.5, 14, 0.24), { yaw: west });
   if (!f.is('complete')) under(f);
   if (f.is('complete')) return;

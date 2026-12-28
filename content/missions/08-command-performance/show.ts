@@ -1,6 +1,7 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { ANIMS } from '../../../src/shared/constants.ts';
+import { ANIMS, GRAVITY, TICK_DT } from '../../../src/shared/constants.ts';
+import { hidden } from '../../../src/sim/director.ts';
 import { poses } from '../../../src/sim/roles.ts';
 import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
@@ -15,6 +16,7 @@ import { restless, turns } from './turns.ts';
 import { dresses, gone, hands, loud, manners, off as goOff, part, played } from './wardrobe.ts';
 import { areas, building, rooms, traps } from './places.ts';
 import { lines } from './lines.ts';
+import { overTrap } from './sets.ts';
 
 // The whole evening runs from here, every tick, in every act. Nothing in it asks what the party did before, only what is
 // true now. All of it lives in counters, so a checkpoint or a late joiner finds the same evening.
@@ -120,6 +122,28 @@ function trapdoors(c: C) {
     const [x, , z] = areas[area].center;
     if (!stopped(c) && host(c).s.people.some((h) => (cast as readonly string[]).includes(h.id) && Math.hypot(h.position[0] - x, h.position[2] - z) < 2)) mishap(c);
     caught(c, 'trap', x, z, 1.9);
+  }
+  // A fleeing actor will not walk down a step deeper than 60 cm. If the floor
+  // itself opens, let gravity carry him to the pit before he resumes his route.
+  if (c.counters['trap/open0'] === undefined && c.counters['trap/open1'] === undefined) return;
+  for (const id of cast) {
+    const h = c.person(id), key = 'trap/drop/' + id, began = c.counters[key];
+    if (!h) continue;
+    const [x, y, z] = h.position;
+    if (began === undefined && (host(c).s.climbs.has(id) || (h.mode !== 'hide' && h.mode !== 'follow') || Math.abs(y - STAGE) > 0.3 || !overTrap(x, z))) continue;
+    const floor = w.groundHeight(x, z, y + 0.4);
+    if (began === undefined) {
+      if (floor >= y - 0.6) continue;
+      c.counters[key] = c.tick;
+      if (h.mode === 'follow') c.counters[key + '/follow'] = 1;
+      h.mode = 'wait';
+    }
+    const ticks = c.tick - c.counters[key] + 1;
+    h.position[1] = Math.max(floor, y + GRAVITY * TICK_DT * TICK_DT * ticks);
+    if (h.position[1] > floor) continue;
+    h.mode = c.counters[key + '/follow'] ? 'follow' : 'hide';
+    delete c.counters[key];
+    delete c.counters[key + '/follow'];
   }
 }
 
@@ -341,19 +365,25 @@ function audience(c: C) {
   out.sort((p, q) => p[3] - q[3]);
   for (const [n, [i, u, w, left]] of out.entries()) {
     const side = u < 0 ? -1 : 1, off = Math.abs(u);
-    // Through the door.
-    if (left < 0.4) { c.retire(v.id[i], true); continue; }
+    // The side door opens onto a corridor. If anyone can see him there,
+    // hand him to the retreating crowd to run on under his own identity.
+    if (left < 0.4) { c.retire(v.id[i], hidden(g, v.x[i], v.y[i], v.z[i])); continue; }
     const down = off < 7.9 && !(Math.abs(w - OUT_V) < 0.3 && v.y[i] < STAGE - 1), across_ = !down && Math.abs(w - OUT_V) > 0.15;
     const du = down ? side : across_ ? 0 : side, dw = across_ ? Math.sign(OUT_V - w) : 0, step = 3.1 * dt, to = stagePoint(u + du * step, w + dw * step);
     let wait = false;
     for (let k = 0; k < n && !wait; k++) { const j = out[k][0]; wait = a.hp[j] > 0 && Math.abs(v.y[j] - v.y[i]) < 1 && Math.hypot(v.x[j] - to[0], v.z[j] - to[2]) < 0.62; }
     v.yaw[i] = Math.atan2(v.x[i] - to[0], v.z[i] - to[2]);
     v.anim[i] = ANIMS.indexOf(wait ? 'brace' : 'flee');
-    if (wait) continue;
-    v.x[i] = to[0]; v.z[i] = to[2];
-    const floor = g.world.groundHeight(to[0], to[2], v.y[i] + 0.4);
-    // Off the edge he drops, he does not glide.
-    v.y[i] = floor < v.y[i] - 0.35 ? Math.max(floor, v.y[i] - 5.5 * dt) : floor;
+    if (!wait) { v.x[i] = to[0]; v.z[i] = to[2]; }
+    // The queue can stop his next stride, but once he leaves the riser he must still land.
+    const y = v.y[i], floor = g.world.groundHeight(v.x[i], v.z[i], y + 0.4);
+    if (floor < y - 0.35 || a.vy[i] < 0) {
+      a.vy[i] += GRAVITY * dt;
+      const nextY = y + a.vy[i] * dt;
+      v.y[i] = Math.max(floor, nextY);
+      v.anim[i] = ANIMS.indexOf('brace');
+      if (nextY <= floor) a.vy[i] = 0;
+    } else v.y[i] = floor;
   }
 }
 

@@ -119,12 +119,16 @@ function board(c: C) {
     // When the minute is over, whoever is near enough to jump comes along as well. If it stands empty then, it goes with the first who sits down:
     // once it was free at the sixtieth second, and one drove off a moment later past three who stood at its doors.
     if (truck.occupants.length && (late || c.players.every((p) => p.vehicle !== null || hand(p, 9)))) {
-      for (const p of c.players)
-        if (hand(p, late ? 14 : 9)) {
-          p.position = doorOf(truck);
-          enter(game, p);
-        }
-      mark(c, 'drive/goes');
+      // The nine metres mean the crew is gathering, not that a hand can
+      // reach a door. Use the usual range and cover from each runner's side.
+      for (const p of c.players) {
+        if (!hand(p, late ? 14 : 9) || enter(game, p, true, truck) || !late) continue;
+        const from = p.position;
+        p.position = doorOf(truck);
+        if (enter(game, p, true, truck)) game.events.push({ type: 'brought', player: p.id, yaw: p.yaw });
+        else p.position = from;
+      }
+      if (late || c.players.every((p) => p.vehicle !== null)) mark(c, 'drive/goes');
     } else if (c.elapsed > WAITS + 30) mark(c, 'drive/goes');
     scare(c, truck.position);
   } else if (counters['drive/health'] > truck.health && truck.health > 0) {
@@ -305,8 +309,12 @@ function convoy(c: C) {
   if (!car || car.health <= 0) return;
   const s = n['escape/s'] ?? START + 23,
     k = n['escape/speed'] ?? 0;
-  const gap = s - reached(c),
-    want = Math.max(0, Math.min(24, (34 - gap) * 1.55));
+  // At the original 34 m gap the gatepost hides the sedan from
+  // the cab. Wait within sight, then open the gap after the turn.
+  const progress = reached(c),
+    ahead = 26 + Math.min(8, Math.max(0, (progress - START - 13) / 2)),
+    gap = s - progress,
+    want = Math.max(0, Math.min(24, (ahead - gap) * 1.55));
   const speed = Math.max(0, k + Math.max(-0.24, Math.min(0.14, want - k)));
   n['escape/speed'] = speed;
   const travel = (n['escape/s'] = s + speed / 30);

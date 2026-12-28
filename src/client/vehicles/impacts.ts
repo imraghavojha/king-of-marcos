@@ -30,6 +30,7 @@ export class Impacts {
     return !!(car || spot);
   }
   private wound(car: Car, point: THREE.Vector3, face: THREE.Vector3, way: THREE.Vector3, energy: number, arrow: boolean): void {
+    car.wake();
     const pane = paneAt(car.model, point);
     if (pane >= 0) { car.crack(pane, 0.22 + energy / 9000, point); if (!arrow && car.model.parts[pane].name !== 'glassWS') return; }
     const local = t.copy(way).transformDirection(m.copy(car.body).invert());

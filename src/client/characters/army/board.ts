@@ -60,7 +60,12 @@ export function board(rig: Rig, m: Man, truck = m.truck !== undefined && vehicle
     const last = facing.get(m);
     if (last) yaw.copy(last.rotateTowards(yaw, 14 * Math.PI / 180));
     else facing.set(m, yaw.clone());
-    if (roof && t > 28) {
+    if (!roof && t > 28) {
+      // The simulation follows the course. The visible tread also follows
+      // the suspension, so plant the boots in its sprung frame.
+      local.set(Math.sign(local.x) * 1.36, 0.55, 1.7);
+      anchor.lerp(local.applyMatrix4(truck), smooth(28, 31, t));
+    } else if (roof && t > 28) {
       // Two places on the crown. Keep the outside boot inboard of the gutter.
       if (local.x < 0) local.set(-0.2, 1.805, -0.35);
       else local.set(0.455, 1.793, -0.2);

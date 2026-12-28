@@ -2,7 +2,7 @@ import type { Vec3 } from '../../../shared/types.ts';
 import { Course, toWorld } from '../../../shared/course.ts';
 import { HALF, LAMPS, NET, RAILS, RAMP, cornerOf, TO, WINDOWS, areas, course, inTower, levels, nets, spot } from '../../../../content/missions/09-top-down/places.ts';
 import { tell } from '../film/scenes/top-down.ts';
-import { clamp, face, type Frame, type Note, type Score } from '../score.ts';
+import { clamp, face, mix, type Frame, type Note, type Score } from '../score.ts';
 import { along, embrace, since } from '../meet.ts';
 import { floors, openings } from './09-floors.ts';
 import { free, life } from './09-life.ts';
@@ -47,6 +47,8 @@ const LENA: Vec3 = [95.4, -23.4, 24.6];
 function siblings(f: Frame) {
   const she = f.notes.find((n) => n.key === 'person:sister'), he = f.notes.find((n) => n.key === 'guard' || n.key === 'person:guard');
   if (him && him.t > f.t) him = null;
+  if (f.is('last')) stood.clear();
+  if (she && !f.is('drive')) she.ground = true;
   if (!f.is('last', 'drive', 'out', 'look', 'complete') || !she) return;
   const van = f.s.vehicles.find((v) => v.kind === 'suburban');
   if (!f.is('drive')) {
@@ -57,6 +59,13 @@ function siblings(f: Frame) {
     return;
   }
   if (!van) return;
+  // The litter moves with the van. The change in world position would
+  // otherwise make the wounded man run, even while they unload him.
+  const patient = f.notes.find((n) => n.key === 'person:last');
+  if (patient) {
+    patient.pose = 'floor';
+    patient.yaw = heading(van);
+  }
   const home = LENA, off = f.has('drive/off'), near = he && him && Math.hypot(him.at[0] - home[0], him.at[2] - home[2]) < 14 ? him.at : null;
   // Somebody is at the wheel, or somebody has come in later: both of them sit.
   const t = since(f, 'siblings', f.elapsed < 1.5);
@@ -65,10 +74,12 @@ function siblings(f: Frame) {
     // Once he gets out, to somebody who kneels beside it, and in again.
     // The same line as in drive.ts of the mission: past the door he stands in the road. Measured across the van, for at speed its picture is a little ahead of him.
     const yaw = heading(van), dx = he ? he.position[0] - van.position[0] : 9, dz = he ? he.position[2] - van.position[2] : 9, over = dx * Math.cos(yaw) - dz * Math.sin(yaw), across = Math.abs(over);
-    if (he && across < 1.05 && Math.hypot(dx, dz) < 3) {
+    const visiting = f.has('drive/found') && (!f.has('drive/touched') || f.recent('drive/touched', 3));
+    if (he && visiting && across > 0.5 && across < 1.65) f.holdDoor?.(van.id, over > 0 ? 'doorRR' : 'doorRL');
+    if (he && ((near && !visiting && stood.has(false)) || (across < 1.05 && Math.hypot(dx, dz) < 3))) {
       jumpsIn(f, he, van, false);
       // On his way to a door he slides along the seat, and from its edge his feet go down to the street.
-      if (Math.abs(over + 0.45) > 0.06) he.position = f.at(van.position, over, 0.47 * (1 - clamp((across - 0.65) / 0.4)), dx * Math.sin(yaw) + dz * Math.cos(yaw), yaw);
+      if (visiting && he.pose === 'sit' && Math.abs(over + 0.45) > 0.06) he.position = f.at(van.position, over, 0.47 * (1 - clamp((across - 0.65) / 0.4)), dx * Math.sin(yaw) + dz * Math.cos(yaw), yaw);
     }
     else if (he) for (const n of f.notes) if (n.key === 'person:last') he.yaw = face(he.position, n.position);
     // Among his own people again, and he looks back.
@@ -76,6 +87,8 @@ function siblings(f: Frame) {
     return;
   }
   she.position = [...home];
+  she.ground = true;
+  if (he && near) he.ground = true;
   greets(f, she, he, van, t, near);
   for (const n of [she, he]) if (n) stood.set(n === she, { t: f.t, at: [...n.position] });
 }
@@ -102,7 +115,8 @@ function jumpsIn(f: Frame, n: Note, van: Van, front: boolean) {
   if (!was || k < 0 || k >= 1) return void stood.delete(front);
   const to = n.position;
   if (Math.hypot(was.at[0] - to[0], was.at[2] - to[2]) < 0.4) return;
-  n.position = [0, 1, 2].map((q) => was.at[q] + (to[q] - was.at[q]) * k) as Vec3;
+  f.holdDoor?.(van.id, front ? 'doorFR' : 'doorRL');
+  n.position = mix(was.at, to, k);
   n.pose = 'walk';
   n.yaw = face(was.at, to);
 }
@@ -110,16 +124,35 @@ type Van = Frame['s']['vehicles'][number];
 const heading = ({ rotation: [x, y, z, w] }: Van) => Math.atan2(2 * (x * z + w * y), 1 - 2 * (y * y + x * x));
 /** Beside the wheel, or behind it. */
 function rides(f: Frame, n: Note, van: Van, front: boolean) {
+  n.ground = false;
   n.yaw = heading(van);
   n.position = f.at(van.position, front ? 0.44 : -0.44, 0.47, front ? -0.08 : 0.86, n.yaw);
   n.pose = 'sit';
 }
-/** On foot to the own door, round the bonnet if it is on the other side, and in. */
+// Go around the nearer end. From the litter they start at the tailgate,
+// so a straight line to the bonnet cuts right through the back seats.
 function aboard(f: Frame, n: Note, van: Van, from: Vec3, metres: number, front: boolean) {
-  const yaw = heading(van), at = (x: number, z: number) => f.at(van.position, x, 0, z, yaw), side = front ? 1 : -1,
-    now = (from[0] - van.position[0]) * Math.cos(yaw) - (from[2] - van.position[2]) * Math.sin(yaw) < 0 ? -1 : 1,
-    way = [from, ...(now === side ? [] : [at(1.5 * now, -3.3), at(1.5 * side, -3.3)]), at(1.5 * side, front ? -0.1 : 0.86)], step = along(way, metres);
-  if (step.end) return rides(f, n, van, front);
+  const yaw = heading(van), at = (x: number, z: number) => f.at(van.position, x, 0, z, yaw);
+  const dx = from[0] - van.position[0], dz = from[2] - van.position[2];
+  const x = dx * Math.cos(yaw) - dz * Math.sin(yaw), z = dx * Math.sin(yaw) + dz * Math.cos(yaw);
+  const side = front ? 1 : -1, end = z < 0 ? -3.3 : 3.3, door = at(1.5 * side, front ? -0.08 : 0.86);
+  const way = [from];
+  if (x * side < 1.2) {
+    if (x * side < -1.2 && Math.abs(z) < 3.3) way.push(at(-1.5 * side, end));
+    way.push(at(1.5 * side, end));
+  }
+  way.push(door);
+  const step = along(way, metres);
+  let atDoor = metres;
+  for (let i = 1; i < way.length; i++) atDoor -= Math.hypot(way[i][0] - way[i - 1][0], way[i][2] - way[i - 1][2]);
+  if (atDoor > -0.75 && atDoor < 1.2) f.holdDoor?.(van.id, front ? 'doorFR' : 'doorRL');
+  if (step.end) {
+    rides(f, n, van, front);
+    const k = clamp(atDoor / 1.1);
+    n.position = mix(door, n.position, k);
+    if (k < 0.65) n.pose = 'hide';
+    return;
+  }
   n.position = step.at;
   n.yaw = step.yaw;
   n.pose = 'walk';
@@ -133,16 +166,20 @@ function roof(f: Frame) {
   // The one red thing up here, and what the first stone is for.
   if (!f.has('stone/hit')) f.put('standard', 'flag', areas.corner.center, { size: 2.4, yaw: TO.hill + 0.12 * Math.sin(f.t * 2.1), roll: 0.05 * Math.sin(7 * f.t), pitch: 0.03 * Math.sin(5 * f.t) });
   // Somebody has run a radio off a car battery, on a crate, and left the lamp on.
-  const at = areas.radio.center, live = f.active('radio'), call = f.has('radio/calls') ? f.age('radio/calls') : 99;
+  const at = areas.radio.center, live = f.active('radio') || f.active('answer'), call = f.has('radio/calls') ? f.age('radio/calls') : 99;
   // It stands in the corner and looks out of it.
-  const looks = -0.75, post = f.at(at, 0.22, 0, -0.22), taken = f.has('radio/on') && f.age('radio/on') < 1.4;
+  const looks = -0.75, post = f.at(at, 0.22, 0, -0.22), taken = f.recent('radio/on', 1.4) || f.recent('radio/answer', 1.4);
   f.put('radioBody', 'radioPost', post, { yaw: looks });
   f.put('radioHand', 'radioHandset', f.at(post, -0.3, taken ? 0.75 : 0.615, taken ? -0.2 : -0.1, looks), { yaw: looks + 0.5, roll: taken ? 0.8 : 0 });
   // It speaks: the light on it goes with the words.
-  const speaks = live && call % 8 < 3.4 && Math.sin(f.t * 17) + Math.sin(f.t * 7.3) > -0.3;
+  // After raising the aerial somebody must come back to answer.
+  // Keep the handset lit until they do, even after a late join.
+  const speaks = live && (f.active('answer') || call % 8 < 3.4) && Math.sin(f.t * 17) + Math.sin(f.t * 7.3) > -0.3;
   if (live || f.recent('radio/on', 8)) f.put('radioLed', 'led', f.at(post, 0.06, 0.69, -0.17, looks), { yaw: looks, size: speaks ? 1 : 0.5 });
   f.lamp('radioLamp', f.at(post, 0.33, 0.605, -0.08, looks), true, 150);
-  if (live) f.light('radioGlow', f.at(at, 0, 1.3, 0.4), 260 + (speaks ? 160 : 0), 7, 0xffb868);
+  // The corner hides the handset from the starting side of the
+  // roof. Let its light reach the near face while the receiver is live.
+  if (live) f.light('radioGlow', f.at(at, 1.25, 1, 0), 440 + (speaks ? 160 : 0), 7, 0xffb868);
 }
 
 // ---- Red cloth
@@ -151,12 +188,11 @@ function cloths(f: Frame) {
     if (!f.active(id)) continue;
     for (const k of [0, 1, 2]) f.put(id + '/' + k, 'spool', f.at(id, k * 0.34 - 0.34, 0.06, 0.05 * k), { size: 1.5, yaw: 0.2 * k });
   }
-  // On the shoulder and over the back of whoever has one, so that the other three can see who.
+  // A cut length of cloth goes under the side straps. The reel stays on the table.
   for (const p of f.s.players) {
     const on = f.has('cloth/on/' + p.id) ? f.age('cloth/on/' + p.id) : Infinity, off = f.has('cloth/off/' + p.id) ? f.age('cloth/off/' + p.id) : Infinity;
     if (on >= off || on === Infinity || p.health <= 0) continue;
-    f.put('carried/' + p.id, 'spool', p.position, { carrier: p.id, size: 1.7 });
-    f.put('trail/' + p.id, 'curtain', f.at(p.position, -0.2, 0.98 + 0.03 * Math.sin(f.t * 9), 0.26, p.yaw), { yaw: p.yaw, size: 0.075, pitch: 0.12 + 0.02 * Math.hypot(p.velocity[0], p.velocity[2]) });
+    f.put('carried/' + p.id, 'clothRoll', p.position, { carrier: p.id, slung: true });
   }
   const hung: Vec3[] = [];
   WINDOWS.forEach((w, i) => {

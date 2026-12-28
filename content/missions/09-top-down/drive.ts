@@ -90,8 +90,19 @@ function aboard(c: C) {
           continue;
         }
       }
-      if (!drives && far <= 6) {
-        p.mode = id === 'last' ? 'drag' : 'wait';
+      // The far edge of the litter is over eight metres from his place.
+      // Hold the van while they lift him through the back, even if a friend
+      // is already at the wheel. Don't brake a van taken away before pickup.
+      if (id === 'last' && far <= 11) {
+        p.mode = 'drag';
+        v.speed = v.velocity[0] = v.velocity[2] = 0;
+        if (since(c, 'van/tail') < 0) {
+          if (moves(p, at(0, 0.1, 3))) mark(c, 'van/tail');
+          continue;
+        }
+        if (!moves(p, to)) continue;
+      } else if (!drives && far <= 6) {
+        p.mode = 'wait';
         if (!moves(p, to)) continue;
       }
       mark(c, key);

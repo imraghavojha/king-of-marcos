@@ -6,7 +6,7 @@ import { areas, BROTHERS, COPYISTS, NOVICES, TURNS, WICKS } from '../../../../co
 import { clamp, mix, type Frame, type Score } from '../score.ts';
 import { fire } from './12-fire.ts';
 import { life } from './12-life.ts';
-import { rooms } from './12-rooms.ts';
+import { COPY_DESKS, HOUSE, rooms } from './12-rooms.ts';
 
 const mount = new Vector3(), turn = new Euler(0, 0, 0, 'YXZ');
 const WARM = 0xffa54a;
@@ -61,13 +61,21 @@ function house(f: Frame) {
     for (const [i, at] of ([[-399, 3.24, 19.6], [-399, 8.66, 20.4], [-394.4, 13.06, 21.4], [-406, 3.24, 31.8]] as Vec3[]).entries()) candle(f, 'step' + i, at, 22, 5);
   }
   // Seven: a room full of candles, seen from the whole Quad.
-  if (!out || f.is('candles')) {
-    for (const [i, [x, y, z, yaw]] of COPYISTS.entries()) {
-      candle(f, 'seven' + i, [x - Math.sin(yaw) * 0.8, y + 0.74, z - Math.cos(yaw) * 0.8], 60, 7);
-      f.put('stool' + i, 'crate', [x, y, z], { yaw, size: 0.62 });
-      f.put('book' + i, 'ledger', [x - Math.sin(yaw) * 0.62 + 0.3, y + 0.76, z - Math.cos(yaw) * 0.62], { yaw });
-      f.put('quill' + i, 'quill', [x - Math.sin(yaw) * 0.6, y + 0.92, z - Math.cos(yaw) * 0.6], { roll: 0.4 + 0.16 * Math.sin(f.t * 5 + i * 2) });
-    }
+  const lit = !out || f.is('candles');
+  // Two have a writing stand. The others leave their things at their
+  // feet, clear of the opening through which the beam falls.
+  for (const [i, [x, y, z, yaw]] of COPYISTS.entries()) {
+    const desk = COPY_DESKS.get(i), size = desk ? 0.62 : 0.9;
+    const at = desk ? f.at(HOUSE.at, desk[0], y + 0.735, desk[1], HOUSE.yaw) : f.at([x, y, z], 0, 0, -0.57, yaw);
+    const lamp = f.at(at, desk ? -0.13 : -0.25, 0, 0, yaw);
+    f.put('stool' + i, 'crate', [x, y, z], { yaw, size: 0.62 });
+    if (lit) candle(f, 'seven' + i, lamp, 60, 7);
+    else f.put('seven' + i, 'lamp', lamp);
+    f.put('book' + i, 'ledger', f.at(at, 0.016, 0.011 * size, 0, yaw), { yaw, size });
+    // The tip and feather rest across the page when the writer gets up.
+    f.put('quill' + i, 'quill', f.at(at, 0.04, 0.09 * size, 0.02, yaw), { yaw, roll: -1.04, size: 0.78 * size });
+  }
+  if (lit) {
     for (const [i, at] of ([[-389, 28.6, 6], [-388, 28.6, 14], [-387, 28.6, 22], [-386, 28.6, 30], [-400, 28.8, 10], [-400, 28.8, 24]] as Vec3[]).entries()) f.light('glow' + i, at, 420 * flicker(f.t, i), 12, WARM, 260);
   }
   f.put('lectern', 'readingDesk', f.at('list', 0, -0.9));
@@ -84,7 +92,11 @@ function steps(f: Frame) {
     f.put('stepCandle' + i, 'lamp', at, { ground: true });
     f.light('stepFire' + i, f.at(at, 0, 0.6), 30 * flicker(f.t, i), 6.5, WARM, 170);
   }
-  for (const [i, at] of ([[-392, 6, 40], [-406, 6, 47], [-424, 6, 42]] as Vec3[]).entries()) f.light('under' + i, at, 260 * flicker(f.t, i), 15, WARM, 190);
+  // From the head of the steps the wall hides the north entrance.
+  // Turn the existing pools of light round the corner, stopping at
+  // the threshold instead of carrying straight past both doors.
+  const approach: Vec3[] = [[-393, 5.6, 42], [-400.5, 5.1, 37.5], [-405.5, 5.1, 34.5]];
+  for (const [i, at] of approach.entries()) f.light('under' + i, at, (200 + 65 * i) * flicker(f.t, i), 9, WARM, 190);
 }
 function door(f: Frame) {
   const [x, , z] = areas.exit.center, open = f.has('door/opens'), ringing = f.has('door/alarm') && !open;

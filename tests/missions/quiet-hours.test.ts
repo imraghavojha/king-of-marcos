@@ -197,7 +197,7 @@ test('the roommate, and the friend of a crew, are heard from where they stand', 
   }
   const bystander: Vec3 = [3501, -32, -300];
   frame.notes[1].position = bystander;
-  const voice = () => locate({ type: 'line', id: 'Come through the hall.', speaker: 'mate' }, frame as never);
+  const voice = () => locate({ type: 'line', id: 'End of the hall, then downstairs.', speaker: 'mate' }, frame as never);
   assert.equal(voice().entity, 'person:mate');
   frame.s.players.push({ ...frame.s.players[0], id: 1 });
   assert.equal(voice().entity, 'person:runner0');

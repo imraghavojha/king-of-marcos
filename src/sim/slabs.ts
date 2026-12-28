@@ -26,7 +26,10 @@ export function apart(g: Game, i: number, k: number) {
   const c = g.world.course;
   if (!c?.def.pieces?.length) return false;
   const mine = g.s.army.aboard[i] - 1;
-  return mine !== on[k] && ((mine >= 0 && c.age(mine) > 0) || (on[k] >= 0 && c.age(on[k]) > 0));
+  // Treads laid over the existing floor are continuous with it. Their
+  // start tick only changes the seats the renderer shows.
+  return mine !== on[k] && ((mine >= 0 && !c.def.pieces[mine].from?.keepFloor && c.age(mine) > 0) ||
+    (on[k] >= 0 && !c.def.pieces[on[k]].from?.keepFloor && c.age(on[k]) > 0));
 }
 /** Metres a second downwards from which a man is falling: more than half a metre deep, so no step of a stair. Then he does nothing else until he is down. */
 export const FALLS = -4;

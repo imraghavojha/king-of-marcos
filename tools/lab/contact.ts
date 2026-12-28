@@ -457,6 +457,18 @@ export class Contact {
     if (a.box && b.box) { const d = boxes(a, b); if (d > 0.1) this.note('bodies', t, a, `${b.shape} ${b.who}`, d, d > 0.25); return; }
     if (a.box || b.box) {
       const [box, one] = a.box ? [a, b] : [b, a];
+      // Last Mile seats the driver below the windows. Only the wheel of
+      // his assigned car is his seat. Keep checking him against other cars
+      // and the men on the bed against the cab, including during dismounts.
+      if (box.car !== undefined && one.slot !== undefined) {
+        const { army, counters } = this.g.s, key = 'on/' + army.view.id[one.slot];
+        if (army.deck[one.slot] === box.car + 1 && counters[key] === box.car + 1 &&
+            counters[key + '/s'] === 0 && counters[key + '/off'] === undefined) {
+          const dx = one.at[0] - box.at[0], dz = one.at[2] - box.at[2], sin = Math.sin(box.yaw), cos = Math.cos(box.yaw);
+          // The two wheel positions in bed.ts are (-0.46, 0.40) and (-0.42, 0.25).
+          if (Math.hypot(dx * cos - dz * sin + 0.44, -dx * sin - dz * cos - 0.325) < 0.15) return;
+        }
+      }
       // Men at a ram or a trebuchet have their hands on it.
       if ((box.shape === 'engine' && one.shape !== 'player') || one.at[1] > box.at[1] + (box.shape === 'car' ? 0.45 : box.high * 0.5)) return;
       const s = Math.sin(one.yaw), c = Math.cos(one.yaw), deep = Math.max(...(one.shape === 'rider' ? [-0.8, 0, 0.8] : [0]).map((f) => inBox(box, one.at[0] - s * f, one.at[2] - c * f)));

@@ -18,7 +18,7 @@ import { cut, front, rings, SIDE } from './walk.ts';
 /** Metres beside the middle of the walk, and how far a pair of running feet is heard. */
 const OFF = 4.3, HEARS = 11;
 /** Where his stretch begins and where it ends. */
-const FROM = (i: number) => (i ? STRINGS[i - 1] + 3 /* Nearer to the bank there is too little water to stand in up to the neck. */ : 6.5), TO = (i: number) => STRINGS[i] + 1.4;
+const FROM = (i: number) => (i ? STRINGS[i - 1] + 3 /* Nearer to the bank there is too little water to stand in up to the neck. */ : 6.5);
 /** He swims as fast as somebody walks. Seconds he goes on after they have stopped, and seconds he looks at them before he pulls. */
 const PACE = 3.6, LATE = 0.5, LOOKS = 2;
 /** Metres in one tick, at most. */
@@ -76,7 +76,9 @@ export function alongside(c: C) {
     if (moves) { k[key + '/last'] = c.tick; k[key + '/to'] = near.s; }
     const goes = since(c, key + '/last') >= 0 && since(c, key + '/last') < LATE && k['string/' + i] === undefined && hears < 0;
     if (goes) {
-      const d = Math.max(FROM(i), Math.min(TO(i), k[key + '/to'])) - s;
+      // Stop at the string. The lamp stand starts 40 cm beyond it and
+      // used to catch his shoulders on every step towards the next bend.
+      const d = Math.max(FROM(i), Math.min(STRINGS[i], k[key + '/to'])) - s;
       if (Math.abs(d) > 0.4) {
         k[key] = s + Math.sign(d) * Math.min(Math.abs(d), PACE / 30);
         k[key + '/way'] = (k[key + '/way'] ?? 0) + PACE / 30;
@@ -130,7 +132,7 @@ export function behindThem(c: C) {
   }
   const gone = front(c), { army } = host(c).s;
   // And those who still hold a string, where they are.
-  if (gone >= 0) STRINGS.forEach((_, i) => { const m = man(c, 'reed' + i); if (m >= 0 && !isPulled(c, army.view.id[m]) && gone > (k['reed/' + i] ?? TO(i))) { cue(c, 'deep/takes'); pull(c, army.view.id[m]); } });
+  if (gone >= 0) STRINGS.forEach((_, i) => { const m = man(c, 'reed' + i); if (m >= 0 && !isPulled(c, army.view.id[m]) && gone > (k['reed/' + i] ?? STRINGS[i])) { cue(c, 'deep/takes'); pull(c, army.view.id[m]); } });
   for (let j = 0; j < n; j++) {
     const m = man(c, 'wet' + j), key = 'wet/' + j;
     if (m < 0 || k[key + '/done'] !== undefined) continue;

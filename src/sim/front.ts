@@ -120,11 +120,13 @@ export function frontTick(g: Game) {
   const own = size.slice(),
     near = held.slice(),
     friends = [0, 0, 0, 0];
+  const together = (k: number, j: number) => {
+    const p = s.players[k].position, q = s.players[j].position;
+    return (p[0] - q[0]) ** 2 + (p[2] - q[2]) ** 2 < 196;
+  };
   for (let k = 0; k < s.players.length; k++)
     for (let j = 0; j < s.players.length; j++) {
-      const p = s.players[k].position,
-        q = s.players[j].position;
-      if (j !== k && (p[0] - q[0]) ** 2 + (p[2] - q[2]) ** 2 < 196) {
+      if (j !== k && together(k, j)) {
         size[k] += own[j];
         held[k] += near[j];
         friends[k]++;
@@ -160,12 +162,12 @@ export function frontTick(g: Game) {
       if (!distant || d <= PLACE) {
         a.place[i] = 1;
         more--;
-        for (let j = k + 1; j < s.players.length; j++) held[j]++;
+        for (let j = k + 1; j < s.players.length; j++) if (together(k, j)) held[j]++;
       }
       outX[k] += (b.x[i] - p.position[0]) / d;
       outZ[k] += (b.z[i] - p.position[2]) / d;
       cast.size++;
-      for (let j = k + 1; j < s.players.length; j++) size[j]++;
+      for (let j = k + 1; j < s.players.length; j++) if (together(k, j)) size[j]++;
     }
   }
 }
@@ -348,7 +350,7 @@ export function holdBack(g: Game, i: number, k: number, q: Vec3, d: number, out:
   // He shoots from one place, and this man stands where the barrel points.
   if (camp > 0.4 && d > 7 && a.coverUntil[i] + 60 < s.time && (s.time + look) % 20 === 0) {
     const p = s.players[k];
-    if (Math.abs(wrap(Math.atan2(-x, -z) - Math.PI - p.yaw)) < 0.3 || look % 4 === 0) {
+    if (Math.abs(wrap(Math.atan2(-x, -z) - p.yaw)) < 0.3 || look % 4 === 0) {
       a.sourceX[i] = q[0];
       a.sourceZ[i] = q[2];
       if (shelter(g, i, 60 + (look % 70))) counter(s, 'front/cover');

@@ -1,3 +1,4 @@
+import { uploadLive } from './upload.ts';
 import * as T from 'three/webgpu';
 import { attribute, cameraPosition, float, mix, positionView, positionWorld, screenSize, screenUV, smoothstep, uniform, uv, varying, vec2, vec3 } from 'three/tsl';
 import type { Vec3 } from '../../shared/types.ts';
@@ -75,9 +76,9 @@ export class Haze {
     if(!most||!api)return;
     if(api.render.shapes)this.palls.push(new Pall(ctx),new Pall(ctx));
     const geo=new T.PlaneGeometry(2,2);
-    this.form=new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
-    this.look=new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
-    this.sun=new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
+    this.form=new T.InstancedBufferAttribute(new Float32Array(most*4),4);
+    this.look=new T.InstancedBufferAttribute(new Float32Array(most*4),4);
+    this.sun=new T.InstancedBufferAttribute(new Float32Array(most*4),4);
     geo.setAttribute('hazeForm',this.form);geo.setAttribute('hazeLook',this.look);geo.setAttribute('hazeSun',this.sun);
     const form=varying(attribute('hazeForm','vec4')),look=varying(attribute('hazeLook','vec4')),sunward=varying(attribute('hazeSun','vec4')),toward=sunward.xy;
     // The smoke of a pot: torn like loose dust, and yet it hides like the dust of a house. Its outline is bent by a slow noise, or one could count the balls.
@@ -112,7 +113,6 @@ export class Haze {
     const hides=solid.mul(smoothstep(1,.62,square.length())).mul(look.w).mul(clear(positionWorld)).mul(mix(openView(),smoothstep(.6,4.6,positionView.z.negate()),stays));
     mat.opacityNode=hides.mul(api.softEdge(.8));
     this.mesh=new T.InstancedMesh(geo,mat,most);
-    this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     this.mesh.frustumCulled=this.mesh.visible=false;
     this.mesh.renderOrder=20;this.mesh.name='haze';
     ctx.scene.add(this.mesh);
@@ -251,6 +251,9 @@ export class Haze {
     }
     this.cover=cover;
     this.mesh.count=n;this.mesh.visible=n>0;this.twin!.count=Math.max(1,n);this.begins=Math.max(.6,begins);this.ends=ends;
-    if(n)this.form.needsUpdate=this.look.needsUpdate=this.sun.needsUpdate=this.mesh.instanceMatrix.needsUpdate=true;
+    if(n) {
+      uploadLive(this.form,n); uploadLive(this.look,n);
+      uploadLive(this.sun,n); uploadLive(this.mesh.instanceMatrix,n);
+    }
   }
 }

@@ -6,8 +6,8 @@ import { hands, help, helping } from './hand.ts';
 const hanging = new Map<string, { t: number; lip: Vec3; along: [number, number]; yaw: number; from: number; up: number | null }>();
 const DOWN = 1.92, HALFWAY = 0.95, OVER = 0.85;
 /** True as long as he is drawn here and nowhere else. */
-function hangs(f: Frame, p: NonNullable<Snapshot['people']>[number], at: Vec3, alpha: number) {
-  const key = 'person:' + p.id, course = hands.course, on = p.hang && course ? course.def.edges!.findIndex((e) => e.id === p.hang) : -1;
+function hangs(f: Frame, p: NonNullable<Snapshot['people']>[number], at: Vec3, alpha: number, course: typeof hands.course) {
+  const key = 'person:' + p.id, on = p.hang && course ? course.def.edges!.findIndex((e) => e.id === p.hang) : -1;
   let h = hanging.get(key);
   if (h && f.t < h.t) h = void hanging.delete(key);
   if (on >= 0) {
@@ -27,7 +27,7 @@ function hangs(f: Frame, p: NonNullable<Snapshot['people']>[number], at: Vec3, a
   return true;
 }
 const smooth = (a: number, b: number, v: number) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
-export function common(f: Frame, previous: Snapshot | null, alpha: number) {
+export function common(f: Frame, previous: Snapshot | null, alpha: number, course = hands.course) {
   f.m.ladders?.forEach(({ foot, height }, i) => {
     if (f.s.ladders?.[i] === 1 || f.m.id === '03-dine-in') return; // Steel hatch ladder is part of the Tapo interior.
     const age = Math.max(
@@ -76,7 +76,6 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number) {
       )
     )
       continue;
-    if (p.id === 'classmate' && f.is('Make room', 'complete')) continue;
     if (p.id === 'litter') {
       if (!f.is('Hold the rope') || (f.s.objective?.progress ?? 0) >= 0.65) continue;
       f.actor('patient', 'prisoner', f.at(p.position, -0.71, 1.15), 'wait', 1.57, { roll: -1.57 });
@@ -111,7 +110,7 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number) {
       f.actor('person:' + p.id, p.kind, mix(before, p.position, alpha), 'wait', Math.atan2(-e.ox, -e.oz));
       continue;
     }
-    if (hangs(f, p, p.position, alpha)) continue;
+    if (hangs(f, p, p.position, alpha, course)) continue;
     // His step is backwards, still facing the friend he just pulled up.
     if (p.id === 'lee' && f.m.id === '13-bus-loop' && hands.course && helping('person:lee')) {
       const e = hands.course.edge(0);

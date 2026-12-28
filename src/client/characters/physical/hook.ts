@@ -122,6 +122,15 @@ export class Hook {
   private stance: PlayerState['stance'] | '' = ''; private dies = false; private sinks = 0;
   /** He has helped himself up; nobody was there. */ private alone = false;
   private readonly edge = new EdgeCatch();
+  remember(a: Animator, s: Shown, frame: Object3D, dt: number, ctx: ClientContext, mount: Object3D) {
+    a.edgeGrip = false;
+    if (s.state.stance !== 'air') { this.edge.clear(); return; }
+    // Between a skid and a catch the ordinary airborne pose is still in
+    // charge. Let the trailing arm reach without starting a full fall.
+    if (s.state.motion?.rode !== undefined && ctx.level?.world.course?.def.edges?.some(e => e.holds)) {
+      if (this.edge.step(dt, ctx, this.rig, a, s, frame) && !s.state.unarmed) this.attach(a, s, mount, frame);
+    } else this.edge.remember(a.pose, frame);
+  }
   private activeFall = false;
   /** Where the game had him in the last picture. What he lies on may move, so his own speed is not all of it. */ private readonly lay = [0, 0, 0];
   private slides = false;

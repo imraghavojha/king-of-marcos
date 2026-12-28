@@ -13,6 +13,8 @@ export interface SiegeState {
   windup?: number;
   /** The crew is trying to walk on. Up against a wall, a ram batters and a tower drops its ramp. */
   pushing?: boolean;
+  /** A siege tower at its landing. Radians below horizontal when fully open. */
+  rampPitch?: number;
   /** Fixes the moment in the firing cycle, 0..1, for test pages. Without it the machine keeps its own time. */
   phase?: number;
 }

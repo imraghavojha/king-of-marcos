@@ -16,9 +16,13 @@ import { listMissions } from './host-sim.ts';
 import type { FromRoom, RoomData, ToRoom } from './room-worker.ts';
 import type { RoomStats } from './room.ts';
 import { handleLab } from './lab.ts';
+import { journal } from './friends-save.ts';
+import { nearby, share } from './lan.ts';
 import { StaticSite } from './static.ts';
 
 export interface ServerOptions {
+  desktop?: boolean;
+  saveDir?: string;
   port: number;
   host: string;
   /** Folder with the built game. */
@@ -51,6 +55,12 @@ interface Connection { socket: WebSocket; address: string; room: RoomHandle | nu
 export async function startServer(overrides: Partial<ServerOptions> = {}) {
   const options = { ...DEFAULTS, ...overrides };
   const { log } = options;
+  let lan: ReturnType<typeof share> | undefined, browser: ReturnType<typeof nearby> | undefined;
+  let stopBrowsing: NodeJS.Timeout | undefined;
+  if (options.desktop) {
+    if (options.host !== '127.0.0.1') throw new Error('Desktop files must stay on loopback');
+    options.maxRooms = 1;
+  }
   const missions = options.missions.length ? options.missions : [...listMissions()];
   const site = new StaticSite(options.site, options.packMbps);
   await site.index();
@@ -69,24 +79,49 @@ export async function startServer(overrides: Partial<ServerOptions> = {}) {
 
   const onRequest = (req: IncomingMessage, res: import('node:http').ServerResponse) => {
     if (req.url === '/healthz') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify({ ok: true, rooms: rooms.size, players: connections.size, protocol: PROTOCOL })); return; }
-    handleLab(req, res).then((done) => (done ? undefined : site.handle(req, res))).catch((error) => { log(`request failed: ${error}`); if (!res.headersSent) res.writeHead(500); res.end(); });
+    if (options.desktop) {
+      if (req.headers.host !== '127.0.0.1:' + port) { res.writeHead(403).end(); return; }
+      if (req.url === '/friends/host' || req.url === '/friends/nearby' || req.url === '/friends/continue') {
+        if (req.headers['x-kom'] !== 'friends') { res.writeHead(403).end(); return; }
+        if (req.url === '/friends/continue') {
+          try {
+            const saved = options.saveDir && journal(options.saveDir).load();
+            const mission = saved && !saved.finished && missions.includes(saved.mission) ? saved.mission : null;
+            res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(mission));
+          } catch { res.writeHead(500).end(); }
+          return;
+        }
+        if (req.url === '/friends/nearby') {
+          browser ??= nearby();
+          clearTimeout(stopBrowsing);
+          stopBrowsing = setTimeout(() => { browser?.close(); browser = undefined; }, 5000);
+        }
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+          .end(JSON.stringify(req.url === '/friends/host' ? lan?.game() ?? null : browser!.list()));
+        return;
+      }
+    }
+    (options.desktop ? Promise.resolve(false) : handleLab(req, res)).then((done) => (done ? undefined : site.handle(req, res))).catch((error) => { log(`request failed: ${error}`); if (!res.headersSent) res.writeHead(500); res.end(); });
   };
   const limits = { requestTimeout: 15_000, headersTimeout: 10_000, maxHeaderSize: 16_384 };
   const http = options.tls ? createTlsServer({ ...options.tls, ...limits }, onRequest) : createServer(limits, onRequest);
   http.maxConnections = 512;
   const sockets = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE, perMessageDeflate: false, clientTracking: false });
 
-  http.on('upgrade', (req, socket, head) => {
+  function upgrade(req: IncomingMessage, socket: import('node:stream').Duplex, head: Buffer, guest = false) {
     socket.on('error', () => socket.destroy());
     const refuse = (status: string) => { socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`); };
     if (req.url?.split('?')[0] !== '/ws') return refuse('404 Not Found');
+    if (options.desktop && req.headers.origin && (guest ? !/^http:\/\/127\.0\.0\.1:\d+$/.test(req.headers.origin)
+      : req.headers.origin !== 'http://127.0.0.1:' + port)) return refuse('403 Forbidden');
     if (options.origins.length && !options.origins.includes(req.headers.origin ?? '')) return refuse('403 Forbidden');
     const address = addressOf(req);
     if (connections.size >= maxConnections || (!isLocal(address) && (perAddress.get(address) ?? 0) >= options.maxPerAddress)) return refuse('503 Service Unavailable');
-    sockets.handleUpgrade(req, socket, head, (ws) => accept(ws, address));
-  });
+    sockets.handleUpgrade(req, socket, head, (ws) => accept(ws, address, guest));
+  }
+  http.on('upgrade', (req, socket, head) => upgrade(req, socket, head));
 
-  function accept(socket: WebSocket, address: string) {
+  function accept(socket: WebSocket, address: string, guest: boolean) {
     const id = nextConnection++, connection: Connection = { socket, address, room: null, alive: true };
     connections.set(id, connection);
     perAddress.set(address, (perAddress.get(address) ?? 0) + 1);
@@ -113,10 +148,13 @@ export async function startServer(overrides: Partial<ServerOptions> = {}) {
       const now = Date.now();
       let room: RoomHandle | undefined;
       if (hello.action === 'create') {
+        if (guest) return refuse('bad-request');
+        // One person sits at this computer. Whoever opens a game has done with the one before, also when its window broke off.
+        if (options.desktop) for (const old of [...rooms.values()]) forget(old, 'room-closed');
         if (rooms.size >= options.maxRooms) return refuse('busy');
         if (hello.mission && missions.length && !missions.includes(hello.mission) && !hello.mission.startsWith('explore:')) return refuse('bad-request');
         if (!allowed(address, now, 5)) return refuse('too-many-tries');
-        room = open(hello.mission ?? (missions.length && !missions.includes(DEFAULT_MISSION) ? missions[0] : DEFAULT_MISSION), hello.difficulty);
+        room = open(hello.mission ?? (missions.length && !missions.includes(DEFAULT_MISSION) ? missions[0] : DEFAULT_MISSION), hello.difficulty, hello.campaign);
       } else {
         // Wrong codes use up tries, so codes cannot be guessed by running through them.
         room = rooms.get(hello.code!);
@@ -139,14 +177,15 @@ export async function startServer(overrides: Partial<ServerOptions> = {}) {
 
   const tell = (room: RoomHandle, message: ToRoom) => room.worker.postMessage(message);
 
-  function open(mission: string, difficulty: RoomData['difficulty']): RoomHandle {
+  function open(mission: string, difficulty: RoomData['difficulty'], campaign: RoomData['campaign']): RoomHandle {
     let code: string;
     do code = Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join(''); while (rooms.has(code));
     const worker = new Worker(new URL('./room-worker.ts', import.meta.url), {
-      workerData: { code, mission, difficulty, missions, sim: options.sim } satisfies RoomData, resourceLimits: { maxOldGenerationSizeMb: options.roomMemoryMb },
+      workerData: { code, mission, difficulty, campaign, missions, sim: options.sim, saveDir: options.desktop ? options.saveDir : undefined } satisfies RoomData, resourceLimits: { maxOldGenerationSizeMb: options.roomMemoryMb },
     });
     const room: RoomHandle = { code, worker, connections: new Set(), heard: Date.now(), stats: null, memoryMb: 0 };
     rooms.set(code, room);
+    if (options.desktop) lan = share(code, (req, socket, head) => upgrade(req, socket, head, true));
     log(`room opened: ${mission} (${rooms.size}/${options.maxRooms})`);
     worker.on('message', (m: FromRoom) => {
       room.heard = Date.now();
@@ -172,6 +211,7 @@ export async function startServer(overrides: Partial<ServerOptions> = {}) {
 
   function forget(room: RoomHandle, reason: Refusal) {
     if (!rooms.delete(room.code)) return;
+    lan?.close(); lan = undefined;
     for (const id of room.connections) {
       const connection = connections.get(id);
       if (!connection) continue;
@@ -183,8 +223,15 @@ export async function startServer(overrides: Partial<ServerOptions> = {}) {
     log(`room closed (${rooms.size}/${options.maxRooms})`);
   }
 
+  let lastBeat = Date.now();
   const heartbeat = setInterval(() => {
     const now = Date.now();
+    // After the computer sleeps, grant both workers and peers a fresh heartbeat before judging them.
+    if (now - lastBeat > 18_000) {
+      for (const connection of connections.values()) connection.alive = true;
+      for (const room of rooms.values()) room.heard = now;
+    }
+    lastBeat = now;
     for (const connection of connections.values()) {
       if (!connection.alive) { connection.socket.terminate(); continue; }
       connection.alive = false;
@@ -201,6 +248,8 @@ export async function startServer(overrides: Partial<ServerOptions> = {}) {
     status: () => [...rooms.values()].map((r) => ({ ...r.stats, memoryMb: r.memoryMb })),
     async close() {
       clearInterval(heartbeat);
+      clearTimeout(stopBrowsing);
+      browser?.close();
       for (const room of [...rooms.values()]) forget(room, 'room-closed');
       await new Promise((r) => setTimeout(r, 50));
       for (const c of connections.values()) c.socket.terminate();

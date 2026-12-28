@@ -122,7 +122,8 @@ export default {
     { id: 'door', at: 'hillDoor', via: 'vehicle', actions: [] },
     { id: 'boards', at: hall(32.2, 1.2, 3.5), via: 'vehicle', actions: [] },
     { id: 'knock', at: hall(-0.8, FLOOR + 1, 7), via: 'use', radius: 2.2, repeat: true, actions: [] },
-    { id: 'key', at: 'key', via: 'use', radius: 2.4, actions: [cue('key/taken')] },
+    // The target is on the bandstand. Take hold above its top board.
+    { id: 'key', at: [areas.key.center[0], areas.key.center[1] + 0.65, areas.key.center[2]], via: 'use', radius: 2.4, actions: [cue('key/taken')] },
     ...BELLS.flatMap((at, i) => [
       { id: 'bell' + i, at: [at[0], at[1] + 0.9, at[2]] as Vec3, via: 'use' as const, radius: 5, actions: [] },
       { id: 'pull' + i, at: [at[0], at[1] + 0.9, at[2]] as Vec3, via: 'use' as const, radius: 4, repeat: true, actions: [] },
@@ -174,6 +175,7 @@ export default {
       ],
       beats: [
         alive('before', when('bell', (c) => c.elapsed > 3, { shout: true }), ...before),
+        { id: 'word/idleShore', when: (c) => c.elapsed > 13 && !!c.near(start, 7) && say(c, 'idleShore'), actions: [] },
       ],
       nudge: (c) => hint(c, 'idleShore'),
       // In the hall, at the slip, on the water, or on the way round the lake.
@@ -206,7 +208,7 @@ export default {
       beats: [
         alive('before', ...before, ...inHall_),
       ],
-      nudge: (c) => hint(c, 'idleHall'),
+      nudge: (c) => hint(c, bare(c) ? 'sign' : 'upstairs'),
       settle: [{ setProp: 'door', active: false }],
       done: open,
     },
@@ -220,7 +222,7 @@ export default {
       arrive: [cue('hall/lamps'), { pace: 'run' }],
       beats: [alive('before', (c) => { if (!open(c)) c.counters['door/open'] = c.tick; }, knock, ...before, ...inHall_, watches, emptied)],
       big,
-      nudge: (c) => (c.big === '' ? hint(c, 'idleHall') : undefined),
+      nudge: (c) => (c.big === '' ? hint(c, 'up') : undefined),
       settle: [cue('room/gone')],
       done: (c) => c.big === 'over',
     },
@@ -272,7 +274,10 @@ export default {
           // They stand at their strings before the current has brought anybody there.
           (c) => { if (since(c, 'house/current') > 0.5) reedmen(c); }),
       ],
-      nudge: (c) => (c.counters['house/found'] === undefined ? hint(c, 'idleHouse') : c.counters.trident === undefined ? hint(c, 'iron') : undefined),
+      nudge: (c) => {
+        if (c.counters['house/found'] === undefined) return c.counters['dived/down'] === undefined ? hint(c, 'idleHouse') : undefined;
+        return c.counters.trident === undefined ? hint(c, 'iron') : undefined;
+      },
       settle: [cue('sky/closes')],
       // The current has let go of them.
       done: (c) => since(c, 'house/current') > 3 && c.players.some((p) => p.health > 0 && !p.stunt && along(p.position).s < 20 && along(p.position).off < 24),

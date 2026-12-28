@@ -720,3 +720,18 @@ test('a grenade throws him over an edge as well, but not into a pit, nor where t
   const over = ends(deck(3), 3); assert.ok(over.y < 0.05 && over.x > 2 && over.up, 'down there, and up again: ' + JSON.stringify(over)); assert.ok(over.fast > 5 && over.fast < 8.5, 'he falls and is not led: ' + over.fast);
   for (const [name, course, high] of [['a pit', deck(3, { pit: 1 }), 3], ['closed', deck(3, { closed: [{ at: [2.2, 3, 0], radius: 3 }] }), 3], ['nine metres', deck(9), 9]] as [string, CourseDef, number][]) { const kept = ends(course, high); assert.ok(kept.y > high - 0.05 && kept.up, `${name}: he stays up there: ${JSON.stringify(kept)}`); }
 });
+
+test('running into the low side of a moving bed cannot walk him up over it', () => {
+  const bed: CourseDef = { pieces: [{ id: 'bed', at: [0, 1, 0], blocks: [
+    { at: [0, -0.1, 0], half: [1.6, 0.1, 3] },
+    { at: [-1.6, 0.25, 0], half: [0.05, 0.25, 3] },
+  ], keys: [{ t: 4, move: [0, 0, -10], ease: 'linear' }] }] };
+  const setup = [{ piece: 'bed', do: 'start' as const }];
+  for (const buttons of [0, B.sprint]) {
+    const run = online(bed, [0, 1, 0], 55, (t) => ({ moveX: -1, yaw: t < 22 ? 0 : -1, buttons }), { setup });
+    assert.ok(run.me.position[0] < -1 && run.me.position[2] < -3.5);
+    for (const [x, y] of run.path) assert.ok(x > -1.55 && Math.abs(y - 1) < 0.002, `x=${x} y=${y}`);
+  }
+  const jump = online(bed, [0, 1, 0], 55, (t) => ({ moveX: -1, buttons: B.sprint | (t === 9 ? B.jump : 0) }), { setup });
+  assert.ok(jump.me.position[0] < -2 && jump.me.position[1] < 1, jump.me.position.join());
+});

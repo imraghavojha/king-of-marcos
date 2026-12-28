@@ -180,6 +180,8 @@ export const box = (p: Part) => {
   for (let i = 0; i < 11; i++) for (let j = 0; j < 5; j++) { const t = (j + 0.5) / 5; p.box(i % 4 === 1 ? 0x5e1a1d : wine, [t * 6.2 - 3.1, 9.05 + 0.5 * Math.sin(t * 3.14) - 0.12 * Math.sin(i * 1.4), i - 5], [1.3, 0.035, 1.03], [0.03 * w(i), 0, 0.3 * Math.cos(t * 3.14)]); }
   for (let i = 0; i < 24; i++) p.box(i % 2 ? 0x7d6237 : wine, [3.1, 8.72, i * 0.46 - 5.3], [0.03, 0.5, 0.4], [0, 0.2 * Math.sin(i), 0]);
   for (const t of sides) hang(p, wine, [-2.7, 9, t * 5.2], [2.6, 9, t * 5.2], 3.6, 0.1, t + 4);
+  // The side curtains turn back on themselves. The two exits lie behind the folds.
+  for (const t of sides) hang(p, wine, [-1.1, 9, t * 5.2], [-1.1, 9, t * 2.6], 4.15, 0.1, t + 8);
   // The chair is a real one, from the chapter house of somebody who does not have it any more.
   p.box(dark, [-1, 5.5, 0], [1.05, 0.12, 1.15]); p.box(dark, [-1.5, 6.4, 0], [0.12, 2.1, 1.15]); for (const s of sides) { p.box(dark, [-0.95, 5.85, s * 0.54], [1, 0.1, 0.12]); p.rod(0x8a6d3a, [-1.5, 7.4, s * 0.52], [-1.5, 7.75, s * 0.52], 0.1); p.rod(dark, [-0.52, 5.1, s * 0.52], [-0.52, 5.86, s * 0.52], 0.1); }
   p.box(hide, [-0.2, 5.12, 0], [3.4, 0.03, 2.6]);

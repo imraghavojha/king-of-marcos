@@ -21,6 +21,16 @@ const bulb = (lit: boolean): Draw => (m) => {
 };
 
 export const lastMile = {
+  // Origin on the tread, +x out from the wheel. The supports reach
+  // under the bed on either side of the tyre.
+  runningBoard: thing('stand', [0.7, 0.12, 1.32], (m) => {
+    for (const z of [-0.52, 0.52]) {
+      m.box(iron, [-0.14, -0.088, z], [0.65, 0.064, 0.085], [0, 0, 0], 0.008);
+      m.box(steel, [-0.43, -0.06, z], [0.1, 0.12, 0.095], [0, 0, 0], 0.006);
+    }
+    m.box(iron, [0, -0.044, 0], [0.44, 0.064, 1.32], [0, 0, 0], 0.012);
+    for (let i = -5; i <= 5; i++) m.box(steel, [0, -0.008, i * 0.112], [0.41, 0.016, 0.022], [0, 0, 0], 0.004);
+  }),
   /** A parking meter with one head: 1.47 m, a pipe, a cast body, a window like an eye. The front looks towards -z. */
   parkingMeter: thing('stand', [0.29, 1.452, 0.283], (m) => {
     const cast = look('lacquer', (x, y, z) => blend(noise(x, y, z) > 0.5 ? 0x67757a : 0x73828a, 0x4c4a44, 0.5 * clamp(1 - (y - 1.02) * 9)), { under: 0xb9bdbf, underMetal: 1, wear: near([0, 1.17, -0.08], 0.09, 0.5) }), pipe = look('metal', (x, y, z) => blend(noise(x * 2, y, z * 2) > 0.4 ? 0x7d8182 : 0x8a8e8f, 0x6a5038, 0.8 * clamp(1 - y * 7)), { rough: 0.6, under: 0xb9bdbf, wear: 0.12 });

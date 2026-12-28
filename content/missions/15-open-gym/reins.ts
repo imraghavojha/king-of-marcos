@@ -17,12 +17,26 @@ export function walled(g: Game, x: number, y: number, z: number, yaw: number, he
 }
 /** The way that is nearest to the one he wants and leads into nothing, or null. */
 const ROUND = [0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95, 1.3, -1.3, 1.6, -1.6];
-export function round(g: Game, x: number, y: number, z: number, yaw: number, ahead: number): number | null {
-  // Whoever is in one already gets out of it straight on.
-  if (walled(g, x, y, z, yaw)) return yaw;
-  return ROUND.map((o) => yaw + o).find((a) => [0.4, 1].every((f) => !walled(g, x - Math.sin(a) * ahead * f, y, z - Math.cos(a) * ahead * f, a))) ?? null;
+export function round(g: Game, x: number, y: number, z: number, yaw: number, ahead: number, near: Body[]): number | null {
+  for (const o of ROUND) {
+    const a = yaw + o;
+    if ([0.4, 1].every((f) => !occupied(g, near, x - Math.sin(a) * ahead * f, y, z - Math.cos(a) * ahead * f, a))) return a;
+  }
+  return null;
 }
 type Body = { x: number; y: number; z: number; yaw: number };
+/** Only riders who can be in the way within the next two and a half metres. */
+export function neighbours(g: Game, i: number) {
+  const { army: a } = g.s, v = a.view, near: Body[] = [];
+  for (let j = 0; j < v.count; j++) {
+    if (j === i || !(v.flags[j] & RIDER) || v.engine[j] || a.hp[j] <= 0 || Math.abs(v.y[i] - v.y[j]) > 1.8) continue;
+    if (Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) < 5.2) near.push({ x: v.x[j], y: v.y[j], z: v.z[j], yaw: v.yaw[j] });
+  }
+  return near;
+}
+export function occupied(g: Game, near: Body[], x: number, y: number, z: number, yaw: number) {
+  return near.some((b) => Math.hypot(x - b.x, z - b.z) < 2.7 && between({ x, y, z, yaw }, b)[2] < APART) || walled(g, x, y, z, yaw);
+}
 /** From the nearest point of the other horse to the nearest one of this, along the ground. */
 function between(a: Body, b: Body) {
   let best = [0, 0, Infinity];

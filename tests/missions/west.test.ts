@@ -477,3 +477,42 @@ test('the cover on the roof is where the stage draws it', async () => {
   const drawn = [...DECK.filter((p) => SOLID[p.kind]).map((p) => [p.kind, p.a, p.o, p.turn]), ...PARKED.map((p) => ['car', p.a, p.o, p.turn])];
   assert.deepEqual(COVER.map(String).sort(), drawn.map(String).sort());
 });
+
+test('the first man on the near ladder climbs it from the drive before crossing the parapet', () => {
+  const g = ready(), a = g.s.army, v = a.view;
+  let id = -1, last = 0, steps = 0, over = false;
+  watch(g, 15);
+  for (let t = 0; t < 16 * 30; t++) {
+    watch(g, 1 / 30);
+    for (let i = 0; i < v.count; i++) {
+      if (a.groups[a.group[i]] !== 'ladder' || (id >= 0 && v.id[i] !== id)) continue;
+      if (id < 0) {
+        id = v.id[i];
+        assert.ok(v.y[i] < 14, `first seen at ${v.y[i]} m`);
+      } else if (a.climb[i] > 7) {
+        assert.ok(v.y[i] >= last && v.y[i] - last < 0.12, `rung at ${last} to ${v.y[i]}`);
+        const [x, , z] = edge(7.5, 2.6 - (v.y[i] - 13.5) * Math.tan(0.194), v.y[i]);
+        assert.ok(Math.hypot(v.x[i] - x, v.z[i] - z) < 0.4, 'left his ladder');
+        assert.ok(v.phase[i] >= 0 && v.phase[i] <= 1);
+        steps++;
+      } else if (!a.climb[i] && v.y[i] > 25) over = true;
+      last = v.y[i];
+    }
+    if (over) break;
+  }
+  assert.ok(over && steps > 120, `over=${over}, steps=${steps}`);
+});
+
+test('a man still halfway up falls with the ladder when it is pushed away', () => {
+  const g = ready(), a = g.s.army, v = a.view;
+  watch(g, 20);
+  const i = Array.from(v.id.subarray(0, v.count)).findIndex((_, i) => a.groups[a.group[i]] === 'ladder' && a.climb[i] > 7);
+  assert.ok(i >= 0);
+  const y = v.y[i];
+  g.runtime.activate(g.mission.props!.findIndex((p) => p.id === 'ladderNear'));
+  watch(g, 1 / 30);
+  assert.equal(a.climb[i], 0);
+  assert.ok(a.thrown[i]);
+  watch(g, 0.6);
+  assert.ok(v.y[i] < y, 'still suspended on the wall');
+});

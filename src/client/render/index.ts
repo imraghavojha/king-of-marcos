@@ -5,6 +5,7 @@ import { render, screenTextures, type LocalLight, type Stage } from './api.ts';
 import { sunDirection } from './astronomy.ts';
 import { DecalPass } from './decal-pass.ts';
 import { fogOver } from './fog.ts';
+import { filterPasses } from './draw-lists.ts';
 import { Gpu, isLit } from './gpu.ts';
 import { BLACK, BLACKS, bridgeFire, FIRES, RIFTS, STEADY, SUN_TURN } from './grade.ts';
 import { LampShadows } from './lamp-shadows.ts';
@@ -194,7 +195,7 @@ export function create(): ClientModule {
     // Before sunrise a man with the fire behind him would be a hole in the picture. A little more on people alone keeps the folds of a jacket.
     environment.halo.value = 1 + now.blue;
     environment.body.value = 1 + 1.6 * print;
-    environment.dawn.value.set(...([0.65, 1, 1.45].map((c) => 1 + 4 * c * print) as [number, number, number]));
+    environment.dawn.value.set(1 + 4 * 0.65 * print, 1 + 4 * print, 1 + 4 * 1.45 * print);
     environment.fill.value = render.fill ?? THREE.MathUtils.lerp(0.65, 0.34, dark * (1 - 0.6 * environment.indoor.value)) * (1 - 0.65 * known * environment.indoor.value);
   };
 
@@ -341,7 +342,7 @@ export function create(): ClientModule {
     environment.lens.value.set(0.3, THREE.MathUtils.clamp(back + 0.9, 0.7, 4.5));
     render.lights.hearths.top ??= (x, z) => ctx.world.groundHeight(x, z);
     render.lights.update(camera, step, time);
-    render.flames = !!flames; flames?.update(render.lights.all, ctx.level?.world ?? null, render.decals, eye, time, render.snap);
+    render.flames = !!flames; flames?.update(render.lights.all, ctx.level?.world ?? null, render.decals, eye, time, render.snap, camera);
     render.probes.update(eye, renderer);
     falling.update();
     under?.update(ctx, step); environment.bed.value = lakeAt(ctx.camera.position); if (under?.deep) falling.active = false;
@@ -357,7 +358,7 @@ export function create(): ClientModule {
     render.lights.upload();
     custom('beforeOpaque', null, step);
 
-    camera.layers.mask = 1 << Layer.dynamic | 1 << Layer.fixed;
+    camera.layers.mask = 1 << Layer.dynamic | 1 << Layer.fixed | 1 << Layer.settled;
     renderer.opaque = true; renderer.transparent = false;
     s.opaque.viewport.set(0, 0, frame.size.value.x, frame.size.value.y);
     render.lights.adopting = true;
@@ -372,7 +373,7 @@ export function create(): ClientModule {
     s.draw();
     if (under) waterPass?.draw(gpu, s, under.active || parading);
     if (flames?.shown || render.sharp) s.drawSharp();
-    if (screenTextures.usesBehind) renderer.copyTextureToTexture(s.lit.texture, s.behind.texture);
+    if (screenTextures.usesBehind) s.copyBehind();
     const dusty = render.dust.draw(gpu, camera, flames?.farthest ?? Infinity, parading); flames?.dusty(dusty);
 
     renderer.autoClear = false; renderer.opaque = false;
@@ -381,8 +382,10 @@ export function create(): ClientModule {
     renderer.setRenderTarget(s.over);
     renderer.render(scene, camera);
     gpu.end();
-    p.falling.value = falling.active ? 1 : 0;
-    if (falling.active) {
+    const warmWeather = index === 0 && (ctx.preroll || (!ctx.params.has('play') && !ctx.params.has('only')));
+    p.falling.value = falling.active && !warmWeather ? 1 : 0;
+    if (warmWeather) for (const child of falling.scene.children) child.visible = true;
+    if (falling.active || warmWeather) {
       s.air.viewport.set(0, 0, frame.size.value.x, frame.size.value.y);
       gpu.begin('Rain and snow');
       renderer.autoClear = true;
@@ -437,6 +440,7 @@ export function create(): ClientModule {
       prepare(ctx.camera);
       if (ctx.level && !params.has('day')) e.day = (362 + (ctx.level.mission.day ?? 0)) % 365 + 1;
       renderer.shadowMap.enabled = false;
+      filterPasses(renderer, scene, ctx.camera, () => screen);
       gpu = new Gpu(renderer);
       const quality = QUALITY[ctx.tier];
       for (const name of params.get('plain')?.split(',') ?? []) PLAIN.add(name);

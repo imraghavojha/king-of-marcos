@@ -100,8 +100,12 @@ function reach(p: PlayerState, course: Course, wish: Wish) {
     const u = ((x - e.a[0]) * tx + (z - e.a[2]) * tz) / flat, out = (x - e.a[0]) * e.ox + (z - e.a[2]) * e.oz;
     if (u < -0.3 || u > e.length + 0.3 || out < -0.35 || out > (def.reach ?? (def.hand ? 2.2 : 0.85)) * (1 + 0.45 * Math.min(3, course.state.mercy ?? 0))) return;
     const s = Math.max(Math.min(0.25, e.length / 2), Math.min(e.length - Math.min(0.25, e.length / 2), u)), hand = e.a[1] + e.ty * s - y;
+    // Feet first off a tipping floor, his hands trail him. At four metres a second the
+    // rim is already out of reach by the time he would be upright underneath it.
+    const trailing = def.holds && def.on !== undefined && p.motion?.rode !== undefined && !p.motion.leap &&
+      out > OFF && out < 1.4 && v[1] < 0 && v[0] * e.ox + v[2] * e.oz > 2;
     // Falling fast he passes more than a hand's breadth in a tick.
-    if (hand < 1.1 || hand > HANG + 0.12 + Math.max(0, -v[1] * dt)) return;
+    if (hand < (trailing ? 0.2 : 1.1) || hand > HANG + 0.12 + Math.max(0, -v[1] * dt)) return;
     // Somebody who pushes off is let go.
     if (!def.holds && v[0] * e.ox + v[2] * e.oz > 2 && (v[1] > 0 || wish.x * e.ox + wish.z * e.oz > 0.5) && !def.hand) return;
     const mark = Math.abs(out) + Math.abs(HANG - hand);
@@ -282,18 +286,19 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
     }
     if (kind === 'swept') {
       // Down a slope a lane stays as wide as it is: `flat` is what is left of the way when one looks at it from above.
-      const from = along(l.points, l.along, s.u), aloft = def.as === 'aloft', flat = (d: Vec3) => (aloft ? 1 / (Math.hypot(d[0], d[2]) || 1) : 1), wide = flat(from.dir), side: Vec3 = [-from.dir[2] * wide, 0, from.dir[0] * wide];
+      const from = along(l.points, l.along, s.u), aloft = def.as === 'aloft', flat = (d: Vec3) => (aloft || def.apart ? 1 / (Math.hypot(d[0], d[2]) || 1) : 1), wide = flat(from.dir), side: Vec3 = [-from.dir[2] * wide, 0, from.dir[0] * wide];
       let off = (p.position[0] - from.at[0]) * side[0] + (p.position[2] - from.at[2]) * side[2];
       const width = def.width ?? 1.5;
-      // On a steep stretch `side` is shorter than a metre, and the four lanes would run together.
-      if (def.apart) off /= Math.max(0.1, side[0] ** 2 + side[2] ** 2);
       // Whoever was further off is drawn in. He can steer inside the stream.
       if (def.apart) {
         // Each of the four is drawn to his own place across it, and the stream waits for whoever is still some way off.
         off = Math.abs(off) > width ? off * 0.92 : Math.max(-width, Math.min(width, off + (lane(p, Math.min(0.66, width / 2)) * (def.apart === -1 ? -1 : 1) - off) * Math.min(1, 6 * dt)));
         const behind = Math.hypot(from.at[0] + side[0] * off - p.position[0], from.at[2] + side[2] * off - p.position[2]);
         s.u = Math.min(l.length, s.u + (def.speed ?? 7) * Math.min(1, 0.35 + s.t / 18) * (behind > 0.8 ? 0.25 : 1) * dt);
-        const at = along(l.points, l.along, s.u), X = at.at[0] - at.dir[2] * off - p.position[0], Z = at.at[2] + at.dir[0] * off - p.position[2];
+        // The next segment may be steeper. Measure the same lateral metres
+        // against its horizontal normal as we used to find the current lane.
+        const at = along(l.points, l.along, s.u), span = off * flat(at.dir);
+        const X = at.at[0] - at.dir[2] * span - p.position[0], Z = at.at[2] + at.dir[0] * span - p.position[2];
         const k = Math.min(1, 0.36 / Math.max(0.36, Math.hypot(X, Z)));
         s.face = Math.atan2(-at.dir[0], -at.dir[2]);
         to(p, [p.position[0] + X * k, p.position[1] + (at.at[1] - p.position[1]) * 0.3 * k, p.position[2] + Z * k]);
@@ -359,7 +364,14 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
       const gap = Math.hypot(target[0] - p.position[0], target[1] - p.position[1], target[2] - p.position[2]);
       if (gap > 0) gain = Math.min(gain, mount.speed * dt / gap);
     }
-    to(p, target, gain);
+    // His feet already travel with the deck as his hand closes on the bar.
+    // Ease only the reach across it, or he slips behind then snaps ahead.
+    if (def.rail && def.on !== undefined && gain < 1) {
+      const carried: Vec3 = [...p.position];
+      course.carry(course.piece(def.on), carried);
+      for (let i = 0; i < 3; i++) carried[i] += (target[i] - carried[i]) * gain;
+      to(p, carried);
+    } else to(p, target, gain);
     p.stance = kind === 'climb' ? 'mantle' : 'crouch';
     if (s.u >= l.length && s.t > 1 && def.next) {
       const on = course.def.lines!.findIndex((o) => o.id === def.next), edge = course.def.edges?.findIndex((o) => o.id === def.next) ?? -1;
@@ -433,7 +445,8 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
   if (shut) s.u += Math.max(-ALONG * dt, Math.min(ALONG * dt, aside - s.u));
   if (kind === 'hang' && !shut) {
     const at = s.u;
-    if (def.apart) s.u = ownPlace(p, s.u, e.length);
+    // Alone there is nobody to make room for. Stay where his hands caught the rim.
+    if (def.apart && crew && crew.length > 1) s.u = ownPlace(p, s.u, e.length);
     // Too close to somebody: hand over hand away from him, as long as there is lip. The one with the smaller number goes to the beginning.
     else for (const q of hanging(p, s.on, crew)) {
       const d = s.u - q.u, rim = Math.min(0.25, e.length / 2);

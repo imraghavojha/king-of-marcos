@@ -184,7 +184,8 @@ export async function chrome(flags = [], cold = false) {
   const profile = await mkdtemp(join(tmpdir(), 'playwright-kept-shaders-')), [newest] = cold ? [] : await kept();
   await mkdir(join(profile, 'Default'), { recursive: true });
   if (newest) await cp(join(SHADERS, newest), join(profile, KEPT), { recursive: true }).catch(() => rm(join(profile, KEPT), { recursive: true, force: true }));
-  process.once('exit', () => rmSync(profile, { recursive: true, force: true }));
+  // A browser that is still closing may write into it meanwhile. That must not end a film that only gave way to a player.
+  process.once('exit', () => { try { rmSync(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 120 }); } catch { /* the system clears its own temporary folder */ } });
   const context = await chromium.launchPersistentContext(profile, { channel: 'chrome', headless: true, viewport: { width: 1280, height: 720 }, args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio', ...flags] });
   let first = context.pages()[0], open = true;
   return {

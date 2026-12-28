@@ -70,7 +70,7 @@ export class Solo {
     const { mixer, voices } = this.scene, i = this.who(s, 9, 48); if (i < 0) return 0;
     const c = CONTINGENT[(s.look[i] >> 10) & 15]; if (c === 4) return 0;
     const id = voices.pick(`${NAMES[c]}.${Math.random() < 0.5 ? 'order' : 'rally'}`) ?? voices.pick(`${NAMES[c]}.taunt`) ?? voices.pick('any.cry');
-    return id ? mixer.play(id, s.x[i], s.y[i] + 1.7, s.z[i], 4, OPEN) : 0;
+    return id ? mixer.play(id, s.x[i], s.y[i] + 1.7, s.z[i], 4) : 0;
   }
   private shield(s: SoldierView) {
     const { mixer } = this.scene, i = this.who(s, 5, 26); if (i < 0) return 0;

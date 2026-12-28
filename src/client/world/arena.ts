@@ -59,6 +59,7 @@ class Strip {
   readonly mesh: THREE.Mesh; readonly pieces = new Set<Piece>(); stale = true;
   private readonly frustum = new THREE.Frustum(); private readonly matrix = new THREE.Matrix4(); private readonly eye = new THREE.Vector3();
   private order: { piece: Piece; d: number }[] = [];
+  private readonly visibleOrder: typeof this.order = [];
   constructor(page: Page, options: LaneOptions) {
     const mesh = this.mesh = new THREE.Mesh(page.geometry, options.material), b = mesh as unknown as Node;
     mesh.name = options.name ?? 'Arena'; mesh.position.copy(page.region.origin); mesh.matrixAutoUpdate = false; mesh.updateMatrix();
@@ -87,7 +88,10 @@ class Strip {
       const slot = order[n] ??= { piece, d: 0 }; slot.piece = piece; slot.d = piece.box.distanceToPoint(this.eye); n++;
     }
     // Near first hides what is behind. Glass goes the other way round.
-    const list = order.slice(0, n).sort(backToFront ? (p, q) => q.d - p.d : (p, q) => p.d - q.d);
+    const list = this.visibleOrder;
+    list.length = n;
+    for (let i = 0; i < n; i++) list[i] = order[i];
+    list.sort(backToFront ? (p, q) => q.d - p.d : (p, q) => p.d - q.d);
     if (b._mergedDrawStarts.length < n) { const size = n * 2; b._mergedDrawStarts = new Int32Array(size); b._mergedDrawCounts = new Int32Array(size); b._mergedDrawInstanceCounts = new Int32Array(size).fill(1); }
     for (let i = 0; i < n; i++) { const { piece } = list[i]; b._mergedDrawStarts[i] = piece.first * 4; b._mergedDrawCounts[i] = piece.count; }
     b._mergedDrawCount = n; b._multiDrawCount = n; b._multiDrawStarts = b._mergedDrawStarts; b._multiDrawCounts = b._mergedDrawCounts;

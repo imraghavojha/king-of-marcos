@@ -264,7 +264,7 @@ const FAINT = 0.0004;
  * `face`: which way the surface looks, if it is one. `direction` points at the light, `lux` is its light there.
  * Works in the vertex shader as well, because cells are found from the world position.
  */
-export const eachLight = (position: Node, shade: (light: { direction: Node; lux: Node; distance: Node; core: Node; /** Metres it reaches. */ reach: Node }) => void, shadow?: (layer: Node, clip: Node, direction: Node) => Node, bounce?: (lux: Node, spread: Node) => void, wall?: (direction: Node, distance: Node) => Node, face?: Node): void => {
+export const eachLight = (position: Node, shade: (light: { direction: Node; lux: Node; distance: Node; core: Node; /** Metres it reaches. */ reach: Node }) => void, shadow?: (layer: Node, clip: Node, direction: Node) => Node, bounce?: (lux: Node, spread: Node) => void, wall?: (direction: Node, distance: Node) => Node, face?: Node, litSide?: (direction: Node) => Node): void => {
   Fn(() => {
     If(active.greaterThan(0), () => {
       const view = frame.view.mul(vec4(position, 1)).xyz.toConst(), depth = view.z.negate().max(NEAR).toConst();
@@ -300,6 +300,8 @@ export const eachLight = (position: Node, shade: (light: { direction: Node; lux:
           if (wall) If(tint.w.mod(2).lessThan(0.75).and(place.w.greaterThan(FAR_LIGHT)).and(power.greaterThan(0)), () => { kept.assign(wall(direction, distance)); If(tint.w.lessThan(1.5), () => { power.mulAssign(kept); }); });
           // What comes back from the floor and walls. In a room it hardly depends on where you stand.
           if (bounce) bounce(tint.rgb.mul(window).mul(window).mul(cone).mul(kept).div(square.max(1)), tint.rgb.mul(window).mul(window).mul(kept).mul(tint.w.fract().div(0.49)).div(square.add(10)));
+          // Keep bounce even where the direct term is zero.
+          if (litSide) If(litSide(direction).lessThanEqual(0), () => { power.assign(0); });
           if (shadow) If(tint.w.greaterThan(1.5).and(power.greaterThan(0)), () => {
             // A wall the light only grazes is as coarse in the map as stairs, and would shade itself in stripes. So the question is asked a little in front of it.
             const p = vec4(face ? position.add(face.mul(distance.mul(0.009).min(0.12))) : position, 1).toConst(), row = (r: number): Node => textureLoad(lightSheet, ivec2(id, 5 + r)).dot(p);

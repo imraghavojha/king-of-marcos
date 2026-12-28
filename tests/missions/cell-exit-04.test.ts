@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { existsSync } from 'node:fs';
+import { INDEX_PATH } from '../../src/shared/city-load.ts';
+import { Session } from '../../src/lab/session.ts';
+import { levelFor } from '../../tools/lab/level.ts';
+import { Stage } from '../../tools/lab/witness.ts';
+import { newYear } from '../../src/client/stage/missions/04.ts';
+import { face } from '../../src/client/stage/score.ts';
+import { lines } from '../../content/missions/04-new-year/lines.ts';
+
+test('a cellmate points at the bars, then the escort calls down the passage once', { skip: !existsSync('assets/built/' + INDEX_PATH) }, async () => {
+  const mission = '04-new-year', players = [{ id: 0, name: '', character: 'raghav' as const }];
+  const s = new Session({ mission, players, seed: 1 }, (await levelFor(mission))());
+  const stage = new Stage(newYear);
+  const { game } = s, c = game.runtime;
+  const { snapshot, events } = s.step([]), f = stage.read(game, snapshot, events);
+  const man = f.notes.find(n => n.key === 'person:ours/6')!;
+  assert.equal(man.pose, 'point');
+  assert.equal(man.yaw, face(man.position, f.at('bars')));
+  const [x, y, z] = snapshot.players[0].position, [a, h, b] = man.position;
+  assert.ok(!game.world.covered(x, y + 1.55, z, a, h + 1.35, b));
+  c.counters.rattles = 3;
+  s.step([]);
+  assert.equal(game.s.props.find(p => p.id === 'bars')!.active, false);
+  c.counters.gate = c.tick - 151;
+  const calls = [...s.step([]).events, ...s.step([]).events].filter(e => e.type === 'line' && e.id === lines.walk.line);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(s.mission.acts![0].nudge!(c), []);
+});

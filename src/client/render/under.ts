@@ -220,7 +220,7 @@ export class WaterPass {
     if (!active && !this.fresh) return;
     this.fresh = false;
     const { x, y } = frame.size.value as THREE.Vector2;
-    gpu.renderer.copyTextureToTexture(screen.lit.texture, screen.behind.texture);
+    screen.copyBehind();
     this.rayPass.render(gpu, this.rays, Math.ceil(x / 4), Math.ceil(y / 4));
     this.pass.render(gpu, screen.lit, x, y);
   }

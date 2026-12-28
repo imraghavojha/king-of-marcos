@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Session } from '../../src/lab/session.ts';
+import { CHARACTERS } from '../../src/shared/constants.ts';
+import { enter } from '../../src/sim/vehicles.ts';
+import { levelFor } from '../../tools/lab/level.ts';
+import { drive, waits } from '../../content/missions/01-quiet-hours/drive.ts';
+
+test('the fourth runner finishes crossing the lot before the truck pulls away', async () => {
+  const level = await levelFor('01-quiet-hours');
+  const { game } = new Session({ mission: '01-quiet-hours', seed: 1, act: 'drive', players: CHARACTERS.slice(0, 4).map((character, id) => ({ id, character, name: '' })) }, level());
+  game.tick();
+  const truck = game.runtime.vehicle('truck')!, [x, y, z] = truck.position;
+  const [driver, left, right, last] = game.s.players;
+  driver.position = [x - 2.4, y, z + 1];
+  assert.ok(enter(game, driver));
+  left.position = [x - 2.4, y, z - 1];
+  right.position = [x + 2.4, y, z];
+  last.position = [x + 3, y, z + 8];
+  const approach = [...last.position];
+  drive(game.runtime);
+  assert.deepEqual(last.position, approach, 'no jump across the lot');
+  assert.equal(last.vehicle, null);
+  assert.ok(waits(game.runtime));
+  last.position = [x + 2.4, y, z + 1];
+  const door = [...last.position];
+  drive(game.runtime);
+  assert.deepEqual(last.position, door, 'no detour through the driver’s door');
+  assert.ok(game.s.players.every(p => p.vehicle === truck.id));
+  assert.equal(waits(game.runtime), false);
+});
