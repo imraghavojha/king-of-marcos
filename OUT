@@ -1,0 +1,42 @@
+Machine at 65b6a4e8 of 2026-12-28 09:26, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+04-new-year 1 seed 1: 12.3 min in 90 s, 135 cases
+04-new-year 1 seed 2: 13.2 min in 97 s, 172 cases
+04-new-year 1 seed 3: 13.3 min in 98 s, 189 cases
+04-new-year 4 seed 1: 14.6 min in 247 s, 756 cases
+04-new-year 4 seed 2: 13.0 min in 223 s, 462 cases
+04-new-year 4 seed 3: 11.6 min in 199 s, 332 cases
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **04-new-year** | **all** | **50** | 164 | 1113 | 1882 | 0 | 6, 78 min |
+| 04 | people of the stage in another body | 17 | 30 | 9 | 17 | | |
+| 04 | horses in a wall, house or prop | 13 | 13 | 6 | 7 | | |
+| 04 | horses in another body | 7 | 14 | 9 | 11 | | |
+| 04 | dogs in a wall, house or prop | 3 | 27 | 0 | 0 | | |
+| 04 | soldiers in a wall, house or prop | 2 | 17 | 0 | 0 | | |
+| 04 | soldiers in another body | 2 | 5 | 9 | 11 | | |
+| 04 | soldiers in a moving piece | 2 | 5 | 0 | 0 | | |
+| 04 | cars in a wall, house or prop | 1 | 1 | 37 | 37 | | |
+| 04 | horses in the floor | 1 | 1 | 0 | 0 | | |
+| 04 | players jumps | 1 | 1 | 0 | 0 | | |
+| 04 | people of the stage vanishes in sight | 1 | 1 | 0 | 0 | | |
+| 04 | soldiers turns at once | 0 | 0 | 1003 | 1680 | | |
+| 04 | dogs turns at once | 0 | 0 | 40 | 115 | | |
+| 04 | people of the stage in a wall, house or prop | 0 | 42 | 0 | 2 | | |
+| 04 | soldiers jumps | 0 | 4 | 0 | 0 | | |
+| 04 | cars in a moving piece | 0 | 0 | 0 | 2 | | |
+| 04 | soldiers above the floor | 0 | 2 | 0 | 0 | | |
+| 04 | dogs in another body | 0 | 1 | 0 | 0 | | |
+
+### 04-new-year
+1. **r#** in a wall, house or prop, act The bowl, The tower, Out: 19 cases, 12 severe, 11 of them in sight, in 2 of 6 games. In rail (woodPost) of 30060, 0.84 m for 2.1 s, 27.3 m from a player at 4:50 (step 8700), 4 players, seed 2. At 1276.2 -36.1 -200.8; 1283.9 -36.1 -182.6.
+2. **somebody of the stage person:far/#** in another body, act The road, Out: 15 cases, 15 severe, 8 of them in sight, in 4 of 6 games. In person somebody of the stage person:ours/# (mouth), 0.16 m for 2.2 s, 0.5 m from a player at 10:23 (step 18693), 4 players, seed 1. At 1400.2 -37.0 -228.2; 1344.9 -35.8 -191.9; 1362.6 -35.5 -192.1; 1375.8 -35.8 -213.4.
+3. **somebody of the stage person:ours/#** in another body, act Out: 9 cases, 5 severe, 5 of them in sight, in 2 of 6 games. In man Out/street/manAtArms, 0.3 m for 1.6 s, 1.6 m from a player at 10:41 (step 19242), 4 players, seed 1. At 1345.0 -36.1 -205.8; 1355.4 -35.3 -189.0.
+4. **somebody of the stage person:far/#** in another body, act Out: 5 cases, 3 severe, 3 of them in sight, in 1 of 6 games. In man Out/street/spearman, 0.22 m for 1.5 s, 0.3 m from a player at 11:36 (step 20892), 4 players, seed 1. At 1355.0 -35.2 -188.3.
+5. **chain/#** in a wall, house or prop, act The bowl: 25 cases, 25 severe, 3 of them in sight, in 6 of 6 games. In floor (slab) of 2, 2.22 m for 0.1 s, 2.2 m from a player at 6:51 (step 12331), alone, seed 3. At 1304.4 -36.8 -209.8; 1314.0 -36.8 -199.1; 1287.0 -36.8 -197.2; 1291.2 -36.8 -182.6.
+6. **r#** in another body, act The bowl: 12 cases, 3 severe, 2 of them in sight, in 4 of 6 games. In man marshal/4/crossbowman, 0.34 m for 3.0 s, 28.6 m from a player at 6:22 (step 11467), alone, seed 3. At 1301.4 -36.1 -208.7; 1282.1 -36.1 -192.4; 1294.8 -36.1 -216.4; 1296.4 -36.1 -243.9. Moved by `src/sim/army.ts:421 < src/sim/army.ts:655`
+7. **r#** in another body, act The bowl: 3 cases, 2 severe, 2 of them in sight, in 1 of 6 games. In rider r2/cavalry, 0.44 m for 15.9 s, 1.9 m from a player at 3:16 (step 5894), 4 players, seed 2. At 1295.6 -36.1 -174.5; 1286.8 -36.1 -196.6; 1286.3 -36.1 -182.7. Moved by `src/sim/army.ts:1687 < src/sim/index.ts:477`
+8. **champion** in a wall, house or prop, act The bowl: 2 cases, 2 severe, 2 of them in sight, in 2 of 6 games. In rail (woodPost) of 30060, 0.28 m for 5.8 s, 1.6 m from a player at 5:00 (step 9029), 4 players, seed 3. At 1306.6 -36.1 -166.9. Moved by `src/sim/army.ts:1687 < src/sim/index.ts:477`
+9. **line/#** in a moving piece, act The tower: 5 cases, 5 severe, 2 of them in sight, in 2 of 6 games. In piece mast, 0.27 m for 0.2 s, 3.8 m from a player at 7:46 (step 13994), alone, seed 1. At 1254.5 -36.1 -176.7.
+10. **sim/leaves#** in a wall, house or prop, act The tower, The road: 6 cases, 6 severe, 1 of them in sight, in 1 of 6 games. In partition (woodPost) of 30049, 0.32 m for 85.1 s, 6.2 m from a player at 8:27 (step 15231), alone, seed 1. At 1340.4 -36.0 -184.2.
+
+Ghost trunks left: 0
