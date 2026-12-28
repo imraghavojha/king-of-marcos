@@ -1,0 +1,40 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+FAILS  tests/characters/bars.test.ts
+       at a wall the palm is there before the trunk and the arm gives like a spring
+       'running: comes off at 1.46 m/s'
+FAILS  tests/characters/critic5.test.ts
+       beside a horse his hand is on the ground before his chest is
+       Expected values to be strictly deep-equal: + actual - expected + [ +   'from 90, 15: a hand after 0.52 s, his chest 0.56 m up then, the elbow gives to 59', +   'from 180, 30: a hand after 0.52 s, his chest 0.68 m up then, the elbow gives to 54', +   'from 180, 60: a hand after 0.52 s, his chest 0.68 m up then, the elbow gives to 55', +   'from 180, uneven: a hand after 0.45 s, his chest 0.64 m up then, the elbow gives to 45' + ] - []
+FAILS  tests/characters/critic5.test.ts
+       a horse from before him lays him on a hip and a hand, not on his seat
+       Expected values to be strictly deep-equal: + actual - expected + [ +   'from 20, 15: hips tilted by 23 degrees, a hand after 0.52 s, his chest down after 0.78 s', +   'from 20, 30: hips tilted by -1 degrees, a hand after 0.55 s, his chest down after 0.78 s', +   'from 20, 60: hips tilted by 24 degrees, a hand after 0.53 s, his chest down after 0.78 s' + ] - []
+FAILS  tests/characters/aims.test.ts
+       aiming with a wall beside him, his own body never lies over the crosshair
+       places: 105600 pictures aiming, 194 leaps, 1026 times to the other side. He is inside the circle in 6085 (5.8 %), over more than a tenth of it in 4910 (4.6 %), over the crosshair itself in 3113 (2.9 %). Mostly: head 6050, arm 24, hand 7, chest 2, shoulder 2. Lens to head, least 0.19 m. Drawn half see-through 3708 (3.5 %), lens in a wall 5328 (5.0 %), a wall before his head 745 (0.7 %) 3113 !== 0
+FAILS  tests/characters/falls.test.ts
+       step (a) alone: his body never lays anybody down, and with both it tells the camera as long as he lies
+       'horse: he lay for 0.8 s, the camera knew of 1.85 s'
+FAILS  tests/characters/steps.test.ts
+       down a block his hips do not sink away from the lens
+       '1: {"least":0.6874881892447622,"most":0.9459798047452598,"dips":0.06002246770805042,"high":41.433333333332264}, without the floor of his body {"least":0.408216125008518,"most":0.9458265062183575,"dips":0.10289461075528325,"high":41.433333333332264}'
+FAILS  tests/characters/still.test.ts
+       and where it once did not: arba 3506.09 -26.364 -277.907
+       at 3505.875,-27.548,-277.702 looks 2.849 tilt 0.167 crouch 1 !== 0
+FAILS  tests/characters/through.test.ts
+       through the lens: run20
+       run20: 100 s. Hidden 3.42 s (longest 1.45), nearer than 1.8 m outside or 1 inside 1.08 s (least 0.75 and 0.59), half gone on more than 5 % 0.08 s, something within 0.35 m on more than 5 % 0.00 s, a wall cut away 6 times (6 at once), 0.38 s, his back in the middle 0.35 s, turned aside 0.00 s, a wall smears past 0.25 s, leaps 1, largest step in size 56 % 25.95 hidden for 0.77 s, lens 3.69 m outside, sees 1 of 5 (car 8 sedan), half 0 %, close 0 % 31.02 hidden for 0.07 s, lens 3.55 m outside, sees 1 of 5 (soldier 85), half 0 %, close 0 % 54.98 hidden for 0.17 s, lens 3.94 m outside, sees 0 of 5 (person person:parent), half 0 %, close 0 % 55.37 hidden for 0.12 s, lens 3.60 m outside, sees 0 of 5 (person person:parent), half 2 %, close 0 % person person:starter 55.62 hidden for 0.12 s, lens 3.50 m outside, sees 1 of 5 (person person:cross1), half 0 %, close 0 % 57.37 hidden for 0.17 s, lens 0.59 m inside, sees 1 of 5, half 0 %, close 0 % 79.77 hidden for 1.45 s, lens 3.12 m outside, sees 1 of 5 (car 8 sedan), half 0 %, close 0 % 81.35 hidden for 0.02 s, lens 2.18 m outside, sees 1 of 5 (car 8 sedan), half 36 %, close 0 % car 8 sedan
+FAILS  tests/characters/through.test.ts
+       through the lens: run16
+       run16: 50 s. Hidden 0.72 s (longest 0.30), nearer than 1.8 m outside or 1 inside 3.98 s (least 0.39 and 9.00), half gone on more than 5 % 0.10 s, something within 0.35 m on more than 5 % 0.00 s, a wall cut away 5 times (3 at once), 0.47 s, his back in the middle 1.08 s, turned aside 0.03 s, a wall smears past 0.72 s, leaps 11, largest step in size 73 % 4.97 hidden for 0.30 s, lens 3.11 m outside, sees 1 of 5 (person friend/groundsman), half 0 %, close 0 % 40.25 hidden for 0.02 s, lens 2.16 m outside, sees 0 of 5 (soldier 1501), half 0 %, close 0 % 40.32 hidden for 0.18 s, lens 2.42 m outside, sees 0 of 5 (soldier 1501), half 0 %, close 0 % 40.67 hidden for 0.12 s, lens 2.20 m outside, sees 0 of 5, out of the frame, half 0 %, close 0 % 49.52 hidden for 0.10 s, lens 1.21 m outside, sees 0 of 5, half 0 %, close 0 % 38.48 too near for 1.28 s, lens 0.39 m outside, sees 2 of 5, half 0 %, close 0 % 42.25 too near for 0.35 s, lens 1.71 m outside, sees 2 of 5, half 0 %, close 0 % 43.45 too near for 1.23 s, lens 1.34 m outside, sees 4 of 5, half 0 %, close 0 %
+FAILS  tests/characters/through.test.ts
+       through the lens: course
+       course: 78 s. Hidden 0.00 s (longest 0.00), nearer than 1.8 m outside or 1 inside 0.08 s (least 1.75 and 9.00), half gone on more than 5 % 0.00 s, something within 0.35 m on more than 5 % 0.00 s, a wall cut away 1 times (2 at once), 0.08 s, his back in the middle 0.00 s, turned aside 0.00 s, a wall smears past 0.22 s, leaps 0, largest step in size 2 % 51.15 too near for 0.08 s, lens 1.75 m outside, sees 5 of 5, half 0 %, close 0 % 53.53 cut for 0.08 s, lens 2.82 m outside, sees 5 of 5, half 0 %, close 0 % 49.65 smear for 0.02 s, lens 2.94 m outside, sees 5 of 5, half 0 %, close 0 % 51.75 smear for 0.20 s, lens 2.03 m outside, sees 5 of 5, half 0 %, close 0 %
+FAILS  tests/characters/through.test.ts
+       through the lens: arba
+       arba: 39 s. Hidden 0.00 s (longest 0.00), nearer than 1.8 m outside or 1 inside 0.00 s (least 2.08 and 1.27), half gone on more than 5 % 0.00 s, something within 0.35 m on more than 5 % 0.00 s, a wall cut away 2 times (3 at once), 0.22 s, his back in the middle 1.93 s, turned aside 0.05 s, a wall smears past 0.70 s, leaps 0, largest step in size 3 % 21.72 cut for 0.12 s, lens 1.47 m inside, sees 4 of 5, half 0 %, close 0 % 31.82 cut for 0.10 s, lens 1.65 m inside, sees 5 of 5, half 0 %, close 0 % 1.17 middle for 0.07 s, lens 1.55 m inside, sees 5 of 5, half 0 %, close 0 % 17.72 middle for 0.05 s, lens 1.52 m inside, sees 5 of 5, half 0 %, close 0 % 19.35 middle for 0.07 s, lens 1.58 m inside, sees 5 of 5, half 0 %, close 0 % 19.97 middle for 0.07 s, lens 1.56 m inside, sees 5 of 5, half 0 %, close 0 % 20.12 middle for 0.37 s, lens 1.50 m inside, sees 4 of 5, half 0 %, close 0 % 20.68 middle for 0.07 s, lens 1.51 m inside, sees 5 of 5, half 0 %, close 0 %
+FAILS  tests/characters/through.test.ts
+       through the lens on a slow machine: course
+       2: half 0.00 m, most 0.70, off 0.4 %, 0 leaps course: 78 s. Hidden 0.00 s (longest 0.00), nearer than 1.8 m outside or 1 inside 0.07 s (least 1.77 and 9.00), half gone on more than 5 % 0.00 s, something within 0.35 m on more than 5 % 0.00 s, a wall cut away 1 times (1 at once), 0.10 s, his back in the middle 0.00 s, turned aside 0.00 s, a wall smears past 0.33 s, leaps 0, largest step in size 2 %
+
+slowest: tests/characters/through.test.ts 198.5 s, tests/characters/aims.test.ts 121.5 s, tests/characters/still.test.ts 109.0 s, tests/characters/steps.test.ts 105.5 s, tests/characters/clear.test.ts 86.1 s, tests/characters/rates.test.ts 73.1 s
+52 files: 228 pass, 12 fail, 0 skip, in 449 s with 4 at once
