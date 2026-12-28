@@ -1,0 +1,7 @@
+Machine at 65b6a4e8 of 2026-12-28 09:26, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+FAILS  tests/missions/gladiator.test.ts
+       out by the back door of a cell, the marker leads round behind the cells and does not jump to and fro
+       '62.5,0.9,45.6, not 57.8, 41.5'
+
+slowest: tests/missions/water.test.ts 1536.0 s, tests/missions/still-water.test.ts 1360.5 s, tests/missions/fire-12.test.ts 589.5 s, tests/missions/blanco-15.test.ts 529.4 s, tests/missions/gladiator.test.ts 479.4 s, tests/missions/life-11.test.ts 399.8 s
+40 files: 371 pass, 1 fail, 0 skip, in 1660 s with 4 at once
