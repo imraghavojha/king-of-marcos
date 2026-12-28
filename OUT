@@ -1,0 +1,7 @@
+Machine at 65b6a4e8 of 2026-12-28 09:26, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+FAILS  tests/missions/command-walls.test.ts
+       the inspector goes round walls and the flap of the ramp, and still sees all four
+       he has seen everybody 1 !== 4
+
+slowest: tests/missions/dead-lie-c.test.ts 1159.2 s, tests/missions/top-down-edge.test.ts 817.7 s, tests/missions/road-04.test.ts 791.2 s, tests/missions/life-16.test.ts 712.8 s, tests/missions/top-down-1.test.ts 582.5 s, tests/missions/every-2.test.ts 290.2 s
+40 files: 250 pass, 1 fail, 0 skip, in 1420 s with 4 at once
