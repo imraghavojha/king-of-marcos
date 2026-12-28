@@ -1,0 +1,13 @@
+Machine at 65b6a4e8 of 2026-12-28 09:26, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+FAILS  tests/missions/moved-by-hand.test.ts
+       no mission moves anybody by hand in a new place
+       use tread() or lead(), or say why on the line: "placed: ..." + actual - expected + [ +   '09-top-down/siege.ts: 0 before, now 1, on lines 93' + ] - []
+FAILS  tests/missions/life-12.test.ts
+       chest, spoiled: they set it down before they do anything else, and only then does one run
+       The expression evaluated to a falsy value: assert.ok(spoil(t, 'chest', 0, [0.4, 0, 3.4]))
+FAILS  tests/missions/way-14.test.ts
+       along before the muzzle: they stop, the match goes out, it is lit again, and they hit their own camp
+       'somebody has to watch'
+
+slowest: tests/missions/life-12.test.ts 268.8 s, tests/missions/lip-13.test.ts 258.1 s, tests/missions/top-down-life.test.ts 202.3 s, tests/missions/way-14.test.ts 169.3 s, tests/missions/every-6.test.ts 127.7 s, tests/missions/last-mile.test.ts 106.8 s
+40 files: 214 pass, 3 fail, 0 skip, in 440 s with 4 at once
