@@ -1,0 +1,16 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+FAILS  tests/stage/wings-08.test.ts
+       the turn into the west wing is lit from the rail, before anyone sees the stagehand
+       'westPassage'
+skips  tests/stage/stage.test.ts: 06-home-court is made of acts now, the objectives this test stands in are gone (4)
+skips  tests/stage/stage.test.ts: 09-top-down is made of acts now, the objectives this test stands in are gone (3)
+skips  tests/stage/stage.test.ts: 05-still-water is made of acts now, the objectives this test stands in are gone (1)
+skips  tests/stage/stage.test.ts: 12-quiet-floor is made of acts now, the objectives this test stands in are gone (2)
+skips  tests/stage/stage.test.ts: 11-last-mile is made of acts now, the objectives this test stands in are gone (1)
+skips  tests/client/directions.test.ts: no reason given (1)
+skips  tests/render/lean-first-weather.test.ts: no reason given (2)
+skips  tests/render/window-light.test.ts: the large pictures of the buildings are not here (1)
+skips  tests/render/lean-all.test.ts: not built here: lean/men.json, lean/men.bin (16)
+
+slowest: tests/client/wear.test.ts 196.9 s, tests/stage/stones-13.test.ts 138.9 s, tests/stage/venues.test.ts 96.5 s, tests/stage/hand.test.ts 86.7 s, tests/stage/rubble-13.test.ts 83.9 s, tests/stage/vault-13.test.ts 72.6 s
+221 files: 691 pass, 1 fail, 31 skip, in 475 s with 4 at once
