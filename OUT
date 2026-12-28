@@ -1,0 +1,257 @@
+Machine at 65b6a4e8 of 2026-12-28 09:26, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: once out of the gate, the way never points backwards
+ok 1 - once out of the gate, the way never points backwards
+  ---
+  duration_ms: 17.189618
+  type: 'test'
+  ...
+# Subtest: the loose horse shies from whoever is near, even when no way leads from them to it
+ok 2 - the loose horse shies from whoever is near, even when no way leads from them to it
+  ---
+  duration_ms: 0.385461
+  type: 'test'
+  ...
+# Subtest: text stays rare: four words at most for a goal, and never the same goal twice
+ok 3 - text stays rare: four words at most for a goal, and never the same goal twice
+  ---
+  duration_ms: 0.107959
+  type: 'test'
+  ...
+# Subtest: nobody starts with a gun, three lie about, and the first one stands behind the door that opens for whoever ran
+ok 4 - nobody starts with a gun, three lie about, and the first one stands behind the door that opens for whoever ran
+  ---
+  duration_ms: 6.817004
+  type: 'test'
+  ...
+# Subtest: on the real level, the jumper still gets to the overpass
+ok 5 - on the real level, the jumper still gets to the overpass
+  ---
+  duration_ms: 92009.691217
+  type: 'test'
+  ...
+# Subtest: on the real level, the thief still gets to the overpass
+ok 6 - on the real level, the thief still gets to the overpass
+  ---
+  duration_ms: 63780.80727
+  type: 'test'
+  ...
+# Subtest: from the bedroom the run begins within a sensible time, and then somebody knows where to
+ok 7 - from the bedroom the run begins within a sensible time, and then somebody knows where to
+  ---
+  duration_ms: 6139.481035
+  type: 'test'
+  ...
+# Subtest: from the living the run begins within a sensible time, and then somebody knows where to
+ok 8 - from the living the run begins within a sensible time, and then somebody knows where to
+  ---
+  duration_ms: 4983.868896
+  type: 'test'
+  ...
+# Subtest: from the balcony the run begins within a sensible time, and then somebody knows where to
+ok 9 - from the balcony the run begins within a sensible time, and then somebody knows where to
+  ---
+  duration_ms: 5515.123756
+  type: 'test'
+  ...
+# Subtest: from the stairwell the run begins within a sensible time, and then somebody knows where to
+ok 10 - from the stairwell the run begins within a sensible time, and then somebody knows where to
+  ---
+  duration_ms: 5654.990025
+  type: 'test'
+  ...
+# Subtest: from the laundry the run begins within a sensible time, and then somebody knows where to
+ok 11 - from the laundry the run begins within a sensible time, and then somebody knows where to
+  ---
+  duration_ms: 5828.609733
+  type: 'test'
+  ...
+# Subtest: from the hedge the run begins within a sensible time, and then somebody knows where to
+ok 12 - from the hedge the run begins within a sensible time, and then somebody knows where to
+  ---
+  duration_ms: 3866.782362
+  type: 'test'
+  ...
+# Subtest: the dust of both falls starts on the ground, and that of the wing reaches the shutter
+ok 13 - the dust of both falls starts on the ground, and that of the wing reaches the shutter
+  ---
+  duration_ms: 520.692033
+  type: 'test'
+  ...
+# Subtest: alone, seed 1: from the court to the shutter nobody is moved further than he can step
+ok 14 - alone, seed 1: from the court to the shutter nobody is moved further than he can step
+  ---
+  duration_ms: 35458.999879
+  type: 'test'
+  ...
+# Subtest: alone, seed 2: from the court to the shutter nobody is moved further than he can step
+ok 15 - alone, seed 2: from the court to the shutter nobody is moved further than he can step
+  ---
+  duration_ms: 37813.69162
+  type: 'test'
+  ...
+# Subtest: the two who run out of the dust get to him, alone
+ok 16 - the two who run out of the dust get to him, alone
+  ---
+  duration_ms: 40845.536147
+  type: 'test'
+  ...
+# Subtest: the guide stays in sight and waves silently in the kitchen, crew 1
+ok 17 - the guide stays in sight and waves silently in the kitchen, crew 1
+  ---
+  duration_ms: 4347.051233
+  type: 'test'
+  ...
+# Subtest: the guide stays in sight and waves silently in the kitchen, crew 4
+ok 18 - the guide stays in sight and waves silently in the kitchen, crew 4
+  ---
+  duration_ms: 5118.953729
+  type: 'test'
+  ...
+# Subtest: the roommate, and the friend of a crew, are heard from where they stand
+ok 19 - the roommate, and the friend of a crew, are heard from where they stand
+  ---
+  duration_ms: 3.499482
+  type: 'test'
+  ...
+# Subtest: with the cables the friend leads through the street doors to the front drive
+ok 20 - with the cables the friend leads through the street doors to the front drive
+  ---
+  duration_ms: 10986.124114
+  type: 'test'
+  ...
+# Subtest: the pickup, bonnet, family and lead car line up before ignition
+ok 21 - the pickup, bonnet, family and lead car line up before ignition
+  ---
+  duration_ms: 1.258115
+  type: 'test'
+  ...
+# Subtest: the cables cross the lounge, turn at the porch and pass west of the sign
+ok 22 - the cables cross the lounge, turn at the porch and pass west of the sign
+  ---
+  duration_ms: 0.535361
+  type: 'test'
+  ...
+# Subtest: the header waits for the last body, even when dragged or carried
+ok 23 - the header waits for the last body, even when dragged or carried
+  ---
+  duration_ms: 0.221443
+  type: 'test'
+  ...
+# Subtest: alone: when the first shot can fall, nobody of theirs is between them and the men, or in the door
+not ok 24 - alone: when the first shot can fall, nobody of theirs is between them and the men, or in the door
+  ---
+  duration_ms: 36928.774098
+  type: 'test'
+  location: '/root/.cache/kom-run/1228-00021017-57813/tree/tests/missions/quiet-hours.test.ts:266:3'
+  failureType: 'testCodeFailure'
+  error: '5 of 183: mate'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1228-00021017-57813/tree/tests/missions/quiet-hours.test.ts:294:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: for two: when the first shot can fall, nobody of theirs is between them and the men, or in the door
+ok 25 - for two: when the first shot can fall, nobody of theirs is between them and the men, or in the door
+  ---
+  duration_ms: 57775.461095
+  type: 'test'
+  ...
+# Subtest: from the locked door on it goes one way, alone: down, up, off, and somebody to meet
+ok 26 - from the locked door on it goes one way, alone: down, up, off, and somebody to meet
+  ---
+  duration_ms: 41204.506639
+  type: 'test'
+  ...
+# Subtest: whatever lies about for the errand can be taken
+ok 27 - whatever lies about for the errand can be taken
+  ---
+  duration_ms: 3568.212254
+  type: 'test'
+  ...
+# Subtest: a crew gets its truck: nobody sits in it before it runs, nobody breaks it, and it waits for all of them, but not for ever
+ok 28 - a crew gets its truck: nobody sits in it before it runs, nobody breaks it, and it waits for all of them, but not for ever
+  ---
+  duration_ms: 22965.964878
+  type: 'test'
+  ...
+# Subtest: the lead car clears the parked escape car, the fallen wreck and the bus
+ok 29 - the lead car clears the parked escape car, the fallen wreck and the bus
+  ---
+  duration_ms: 19.599373
+  type: 'test'
+  ...
+# Subtest: the mechanic takes 90 s alone or 75 with the clips held, even with four hands
+ok 30 - the mechanic takes 90 s alone or 75 with the clips held, even with four hands
+  ---
+  duration_ms: 0.272677
+  type: 'test'
+  ...
+# Subtest: time in earlier acts cannot complete the later truck objective
+ok 31 - time in earlier acts cannot complete the later truck objective
+  ---
+  duration_ms: 0.125925
+  type: 'test'
+  ...
+# Subtest: whoever runs into a corner gives up there, and does not run on the spot
+ok 32 - whoever runs into a corner gives up there, and does not run on the spot
+  ---
+  duration_ms: 412.664501
+  type: 'test'
+  ...
+# Subtest: a column with its back to the gun starts within 0.3 s and has turned after one second
+ok 33 - a column with its back to the gun starts within 0.3 s and has turned after one second
+  ---
+  duration_ms: 5156.629347
+  type: 'test'
+  ...
+# Subtest: the start runs down a long column instead of reaching everybody at once
+ok 34 - the start runs down a long column instead of reaching everybody at once
+  ---
+  duration_ms: 300.409616
+  type: 'test'
+  ...
+# Subtest: a big host turns to the gun but sends only some of its men at a time
+ok 35 - a big host turns to the gun but sends only some of its men at a time
+  ---
+  duration_ms: 99.356281
+  type: 'test'
+  ...
+# Subtest: calm men look up and stay out of it until they are hurt
+ok 36 - calm men look up and stay out of it until they are hurt
+  ---
+  duration_ms: 8.90811
+  type: 'test'
+  ...
+# Subtest: steady fire does not freeze a crowd
+ok 37 - steady fire does not freeze a crowd
+  ---
+  duration_ms: 139.250203
+  type: 'test'
+  ...
+# Subtest: the same fight twice gives the same army, also through a checkpoint
+ok 38 - the same fight twice gives the same army, also through a checkpoint
+  ---
+  duration_ms: 603.490584
+  type: 'test'
+  ...
+# Subtest: a posed man who is hit and lives gets up, instead of standing there for good
+ok 39 - a posed man who is hit and lives gets up, instead of standing there for good
+  ---
+  duration_ms: 39.142087
+  type: 'test'
+  ...
+1..39
+# tests 39
+# suites 0
+# pass 38
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 486407.417843
