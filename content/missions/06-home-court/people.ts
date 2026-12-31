@@ -3,7 +3,7 @@ import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, benches, building, gates, held, seat, sides, start, type Side } from './places.ts';
 import { host, mark, since } from './host.ts';
 import { lines } from './lines.ts';
-import { gather } from './lead.ts';
+import { gather, rounds } from './lead.ts';
 
 // Four pens. Whoever comes out of one does something for you at once and something else in the dark, and each pen is answered from another
 // side. So the order is a decision: the coach has the dogs, the janitor has the front door, the nurse has a bag and the student the microphone.
@@ -71,6 +71,7 @@ export function pens(c: C) {
     if (c.id === 'pens' && !sides.every((q) => open(c, q))) answers[s](c);
   }
   halts(c);
+  rounds(c);
   // As long as somebody of theirs has a bag, there is always something by the bench.
   if (open(c, 'SW') && c.id !== 'star' && c.id !== 'pens' && c.id !== 'out' && c.tick % 30 === 0 && (since(c, 'nurse/last') < 0 || since(c, 'nurse/last') > 40)) { c.counters['nurse/last'] = c.tick; bag(c, 'heal', -24.6, 8.6); }
   if (open(c, 'NE') && c.id === 'dark' && c.tick % 30 === 0 && (since(c, 'ammo/last') < 0 || since(c, 'ammo/last') > 35)) { c.counters['ammo/last'] = c.tick; bag(c, 'ammo', -24.6, 3); }

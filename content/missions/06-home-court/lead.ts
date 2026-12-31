@@ -28,8 +28,27 @@ const WAVES = 2;
 const target = (n: number): Vec3 => (n < 1 ? PASSAGE : DOOR);
 /** Where he who leads them should stand. */
 export const ahead = (c: C): Vec3 => target(waved(c));
+/** Between the foot of the boarded ramp and the door. The map of the ground knows nothing of the rail on that ramp: whoever was sent past its foot
+ * was led over it, and stood at the rail for good. So everybody goes round it, and only then where he is going. */
+const ROUND = (i: number): Vec3 => [600.9 + (i % 3) * 0.6, -36.05, 94.6];
+const goes = (c: C, id: string, to: Vec3) => {
+  const h = c.person(id), i = eight.indexOf(id), round = !!h && h.position[2] < 94.4 && to[2] > 95;
+  if (round) c.counters['out/round/' + id] = c.tick; else delete c.counters['out/round/' + id];
+  c.act({ person: id, to: round ? ROUND(i) : to, pace: 'run' });
+};
+/** Whoever is round it goes on. In every act in which they are sent somewhere. */
+export function rounds(c: C) {
+  eight.forEach((id, i) => {
+    if (c.counters['out/round/' + id] === undefined) return;
+    const h = c.person(id);
+    if (!h) return void delete c.counters['out/round/' + id];
+    if (flat(h.position, ROUND(i)) > 1.7 && h.position[2] < 95) return;
+    delete c.counters['out/round/' + id];
+    c.act({ person: id, to: c.id === 'out' && waved(c) ? place(waved(c) - 1, i) : waits(i), pace: 'run' });
+  });
+}
 /** Out of the pen, and down to the others. */
-export const gather = (c: C, id: string) => c.act({ person: id, to: waits(eight.indexOf(id)), pace: 'run' });
+export const gather = (c: C, id: string) => goes(c, id, waits(eight.indexOf(id)));
 const place = (n: number, i: number) => spot(target(n), i, 1.4);
 const there = (c: C, n: number) => eight.every((id, i) => { const h = c.person(id); return !h || flat(h.position, place(n, i)) < 1.6; });
 
@@ -85,7 +104,7 @@ export function lead(c: C) {
   const walking = eight.flatMap((id) => { const h = c.person(id); return h ? [h.position] : []; });
   LANES.forEach((l, i) => watch(c, l.id, 'out/seen/' + i, walking, (p) => p[2] > l.z[0] && p[2] < l.z[1], i ? 'pool' : 'laneEnd'));
   // One after the other, and running.
-  if (n) eight.forEach((id, i) => { if (last > i * 0.25 && mark(c, `out/go/${n}/${id}`)) c.act({ person: id, to: place(n - 1, i), pace: 'run' }); });
+  if (n) eight.forEach((id, i) => { if (last > i * 0.25 && mark(c, `out/go/${n}/${id}`)) goes(c, id, place(n - 1, i)); });
   const ready = n === 0 ? c.elapsed > 2 : there(c, n - 1) || last > LATEST;
   // Whoever stands there and does not wave has them come by themselves, and so has whoever is further on already.
   const at = target(n), waits = n < WAVES && ready && up(c).some((p) => flat(p.position, at) < 5 || (p.position[2] > at[2] && p.position[2] < 152 && Math.abs(p.position[0] - at[0]) < 12));

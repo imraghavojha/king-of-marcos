@@ -661,7 +661,8 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
     }
   let moving = false,
     rank = 0;
-  if (along(q.way, q.done + pace * ticks)) q.done += pace * ticks;
+  const goes = along(q.way, q.done + pace * ticks);
+  if (goes) q.done += pace * ticks;
   else if (hunting) return wake(g, q);
   for (let i = q.first; i < q.first + q.count; i++) {
     if (a.exiting[i] || a.hp[i] <= 0 || !v.pose[i]) continue;
@@ -670,7 +671,8 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
     const dx = spot[0] - v.x[i],
       dz = spot[2] - v.z[i],
       d = Math.hypot(dx, dz);
-    if (d < 0.02) continue;
+    // At its end he is there when he is near it. The last point can lie closer to a wall than he can stand, and he pushed against it for good.
+    if (d < (goes ? 0.02 : 0.35)) continue;
     const step = Math.min(1, (pace * 1.4 * ticks) / d);
     let x = v.x[i] + dx * step,
       z = v.z[i] + dz * step;
