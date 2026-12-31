@@ -1,3 +1,4 @@
+import { libraryRooms } from '../shared/library-furniture.ts';
 import type { CompiledBuilding } from '../shared/city.ts';
 import type { Mission } from './mission.ts';
 
@@ -7,6 +8,7 @@ export function missionStructures(mission: Mission): readonly CompiledBuilding[]
 }
 
 export function appendStructures(buildings: CompiledBuilding[], mission: Mission) {
+  if (mission.id === '12-quiet-floor') libraryRooms(buildings);
   for (const structure of missionStructures(mission)) {
     if (!buildings.some((b) => b.id === structure.id)) buildings.push(structure);
   }

@@ -51,3 +51,24 @@ test('the same seed and floor used to draw ordinary rooms give them solid furnit
   }
   assert.ok(furnished > 10);
 });
+
+test('the library is furnished only in Quiet Floor, once, on the matching floors', built, async () => {
+  const { heroId, INDEX_PATH } = await import('../../src/shared/city-load.ts');
+  const { appendStructures } = await import('../../src/sim/structures.ts');
+  const { loadMission } = await import('../../content/missions/index.ts');
+  const { default: pieces } = await import('../../src/shared/library-furniture.json', { with: { type: 'json' } });
+  const index = JSON.parse(readFileSync('assets/built/' + INDEX_PATH,'utf8')), id = heroId(index,'alkek');
+  const file = readFileSync('assets/built/' + tilePath(index.buildings[id].tile));
+  const shared = new SharedArrayBuffer(file.length);
+  new Uint8Array(shared).set(file);
+  const library = loadCityTile(shared).buildings.find(b => b.id === id)!;
+  const count = () => library.panels.reduce((n,p) => n + (p.furniture?.length ?? 0), 0);
+  const before = count(), mission = await loadMission('12-quiet-floor');
+  appendStructures([library], await loadMission('13-bus-loop'));
+  assert.equal(count(),before);
+  appendStructures([library],mission);
+  appendStructures([library],mission);
+  assert.equal(count()-before,pieces.flat().length);
+  const world = new World([library]);
+  for (const {center:[x,y,z],half:[,h]} of pieces.flat()) assert.ok(world.blocked(x,y-h,z,.05,1.72));
+});
