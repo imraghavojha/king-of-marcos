@@ -79,7 +79,7 @@ const ridge: Vec3[] = [[10.5, 23.2, -12.75], [8.9, 23.22, -12.27], [-1.55, 23.22
   [-2.96, 23.22, -9.12], [-4.95, 23.22, -8.86], [-6.38, 23.22, -10.26], [-7.4, 23.22, -10.3]];
 const legs = hall.slice(1).map((p, i) => Math.hypot(p[0] - hall[i][0], p[2] - hall[i][2])), LENGTH = legs.reduce((a, b) => a + b, 0);
 /** Metres a second: beside his wounded, on the rungs. Seconds at each thing he lays down, and until he goes on alone. */
-const STROLL = 1.6, RUNGS = 2.9, LAYS_DOWN = 2.1, ALONE = 9;
+const STROLL = 1.6, CROSS = 2.25, RUNGS = 2.9, LAYS_DOWN = 2.1, ALONE = 9;
 /** One walks beside him. He waits for whoever stays behind, but not for ever. True: he is up there. */
 function round(c: C, i: number): boolean {
   const g = host(c), v = g.s.army.view, { counters } = c, d = counters.round ?? 0, foot = areas.ladder.center;
@@ -295,14 +295,15 @@ export function king(c: C, freed: Campaign['freed']) {
     // Turn into the same file as the wounded before the opening in the roof.
     const x = v.x[i], z = v.z[i], [u, h, w] = CROSSING[1], d = Math.hypot(u - x, w - z);
     if (d > 0.5 && since(c, 'leaves') < 14) {
-      const step = STROLL / 30, dx = x < -5.8 ? -5.72 - x : u - x, dz = x < -5.8 ? -11.89 - z : w - z;
+      // Once the file is through he walks briskly across the open boards.
+      const step = CROSS / 30, dx = x < -5.8 ? -5.72 - x : u - x, dz = x < -5.8 ? -11.89 - z : w - z;
       const k = step / Math.hypot(dx, dz);
       v.x[i] += dx * k;
       v.z[i] += dz * k;
       v.y[i] += ((h - v.y[i]) * step) / d;
       turnTo(g, i, Math.atan2(-dx, -dz), 0.14);
       v.anim[i] = anim.walk;
-      v.phase[i] = (c.tick % 32) / 32;
+      v.phase[i] = (v.phase[i] + step / 1.7) % 1;
       return;
     }
     mark(c, 'king/crossed');

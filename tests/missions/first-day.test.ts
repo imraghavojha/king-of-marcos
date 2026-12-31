@@ -191,7 +191,10 @@ function asked() {
   return g;
 }
 test('wounded, horse, king, in this order, and letting go closes the sky', () => {
-  const g = asked(), order = run(g, ALL + 13, areas.rope.center, Button.use).filter((e) => e.type === 'mission').map((e) => (e as { phase: string }).phase).filter((p) => /litter|horse|crossed|thread/.test(p));
+  const g = asked(), events = run(g, ALL + 13, areas.rope.center, Button.use);
+  // Count the five seconds from his crossing, not from leaving the rope.
+  assert.equal(g.s.counters.sky2 - g.s.counters.gone, 5 * 30);
+  const order = events.filter((e) => e.type === 'mission').map((e) => (e as { phase: string }).phase).filter((p) => /litter|horse|crossed|thread/.test(p));
   assert.deepEqual(order, ['sky/litter', 'sky/unridden-horse', 'king/crossed', 'sky/thread']);
   const short = asked();
   run(short, ALL + 0.2, areas.rope.center, Button.use);
