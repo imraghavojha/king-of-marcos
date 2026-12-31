@@ -62,7 +62,7 @@ async function serve() {
     performance.now = () => (on ? at : real());
     window.requestAnimationFrame = (f) => { if (!on) return native((t) => { if (on) queue.set(++next, f); else f(t); }); queue.set(++next, f); return next; };
     window.cancelAnimationFrame = (n) => { queue.delete(n); };
-    window.__clock = { start() { at = real(); on = true; }, step(ms) { at += ms; const now = [...queue.values()]; queue.clear(); for (const f of now) f(at); } };
+    window.__clock = { real, start() { at = real(); on = true; }, step(ms) { at += ms; const now = [...queue.values()]; queue.clear(); for (const f of now) f(at); } };
     Object.defineProperty(document, 'pointerLockElement', { get: () => held });
     const tell = () => document.dispatchEvent(new Event('pointerlockchange'));
     Element.prototype.requestPointerLock = async function () { held = this; tell(); };
@@ -83,6 +83,7 @@ async function serve() {
       const { ctx, view, lab } = window.__game, v = ctx.snapshot.vehicles.find((o) => o.kind === want); if (!v) throw new Error(`No ${want} here: ${ctx.snapshot.vehicles.map((o) => o.kind).join(' ')}`);
       const x = Math.cos(v.yaw), z = -Math.sin(v.yaw); lab.command({ do: 'teleport', player: 0, to: [v.position[0] - x * 2.4, v.position[1] + 0.1, v.position[2] - z * 2.4] }); view.yaw = v.yaw - Math.PI / 2;
     }, beside);
+    if (option('compare-hand')) writeFileSync(join(dir,'browser.json'), JSON.stringify(await opened.page.evaluate(async () => (await import('/tools/reuse-c/course.ts')).course())));
     await opened.page.evaluate(() => { document.querySelector('canvas').requestPointerLock(); window.__clock.start(); window.__game.pause(false); });
     return opened;
   });
@@ -131,6 +132,16 @@ async function serve() {
             window.__clock.step(ms); const until = Date.now() + 250; while (g.ctx.snapshot === was && Date.now() < until) await new Promise((r) => setTimeout(r, 2));
           }, { ms: FRAME, x: (by[0] * Math.PI) / 180 / PIXEL / frames, y: (-by[1] * Math.PI) / 180 / PIXEL / frames });
           at += FRAME / 1000;
+          if (film && (process.env.KOM_LENS || process.env.KOM_HAND)) {
+            const row = await page.evaluate(() => {
+              const g = window.__game, s = g.ctx.snapshot, p = s.players[0], key = document.querySelector('.prompts .use.on');
+              const anchor = p.on?.[0] === 'prop' && s.props?.[p.on[1]]?.position;
+              const v = anchor && g.ctx.camera.position.clone().fromArray(anchor).project(g.ctx.camera);
+              const error = key && v && key.classList.contains('there') ? Math.hypot(parseFloat(key.style.left) - (1 + v.x)*innerWidth/2, parseFloat(key.style.top) - (1 - v.y)*innerHeight/2)*720/innerHeight : null;
+              return { tick:s.tick, film:!!g.ctx.film?.active, at:p.position, on:p.on, done:p.done, label:key?.textContent, error, lens:window.__reuseLens };
+            });
+            appendFileSync(join(dir,'trace.jsonl'), JSON.stringify(row) + '\n');
+          }
           if (film) await shoot(join(dir, `${each}${String(frame++).padStart(4, '0')}.jpg`));
           if (at - from >= next - 1e-6 && shots.length < 12) { shots.push(await shoot(join(dir, `${String(n).padStart(4, '0')}-${shots.length}.jpg`))); next += Math.max(every, total / 12); }
           if (i % 5 === 0) appendFileSync(log, `${JSON.stringify({ order: n, at: +at.toFixed(2), ...(await facts()) })}\n`);

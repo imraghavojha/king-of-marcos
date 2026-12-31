@@ -217,6 +217,8 @@ export function overCab(eye: Vec3, cars: readonly VehicleState[]) {
   return rise;
 }
 
+export const lensExperiment: { mode?: string; solve?: typeof import('../../../tools/reuse-c/lens.ts').alternative } = {};
+
 export class ChaseCamera {
   yaw = 0;
   pitch = 0;
@@ -979,7 +981,9 @@ export class ChaseCamera {
       const centre: Vec3 = prone
         ? [shown[0] + mix(prone.hips[0],prone.head[0],0.4), shown[1] + Math.max(0.3,mix(prone.hips[1],prone.head[1],0.4)), shown[2] + mix(prone.hips[2],prone.head[2],0.4)]
         : [shown[0], shown[1] + (driving ? seat[1] : (seatEye(ride) ?? eyeHeight(player)) - 0.09), shown[2]];
-      distance = this.protect(dt, world, player, centre, this.position, heading, elevation, fov, camera.aspect || 16 / 9, jumped, walking && !strict && !down && !blow);
+      distance = lensExperiment.solve && lensExperiment.mode && lensExperiment.mode !== 'ours'
+        ? lensExperiment.solve(lensExperiment.mode, this, dt, world, player, centre, this.position, heading, elevation, fov, camera.aspect || 16 / 9, jumped)
+        : this.protect(dt, world, player, centre, this.position, heading, elevation, fov, camera.aspect || 16 / 9, jumped, walking && !strict && !down && !blow);
       camera.position.fromArray(this.position);
     } else this.clearance = this.lastDepth = Infinity;
     // The final sweep can shorten the arm even with a clear orbit (for

@@ -20,6 +20,8 @@ import type { Game } from './index.ts';
 // Of all that is in reach it takes what he looks at, and of two in the same direction the nearer one. The order of a list decides nothing. A friend who
 // needs a hand comes before everything else.
 
+export const experiment: Partial<ReturnType<typeof import('../../tools/reuse-c/hand.ts').hands>> = {};
+
 export interface Offer {
   use: UseAction;
   /** Null: it is about himself. He gets up, gets out, tears himself loose. */
@@ -95,12 +97,15 @@ const wounded = (h: Game['s']['people'][number]) => h.kind === 'wounded' && h.he
 export function offer(g: Game, p: PlayerState, k: Inventory): Offer | null {
   const has = bound(g, p, k);
   if (has !== undefined) return has;
+  const picker = experiment.pointer;
+  picker?.begin(p);
   let best: Offer | null = null, least = Infinity, first = false;
   /** `urgent`: somebody needs him. Then nothing that lies about is meant. */
   const may = (use: UseAction, on: Thing, at: Vec3, held = false, urgent = false, dear = 0) => {
     if (first && !urgent) return;
     let worth = answers(p, at) + dear;
     if (worth === Infinity) return;
+    picker?.add({ use, on, held }, at, urgent);
     if (same(on, k.on)) worth -= STAYS;
     if (worth < least || (urgent && !first)) { best = { use, on, held }; least = worth; first = urgent; }
   };
@@ -112,17 +117,18 @@ export function offer(g: Game, p: PlayerState, k: Inventory): Offer | null {
     else if (canRevive(g, p, q)) may(back && canReach(g, p, q.position) ? 'drag' : 'help', ['player', q.id], q.position, true, true);
     else if (q.netTicks && dist(q.position, p.position) < 5 && !g.world.covered(x, y + 1, z, q.position[0], q.position[1] + 1, q.position[2])) may('help', ['player', q.id], q.position, false, true);
   });
-  if (first) return best;
+  if (first) return picker ? picker.pick(best, true) : best;
+  if (p.vehicle !== null || p.carrying) picker?.pick(null, false);
   if (p.vehicle !== null) return { use: 'drive', on: null, held: false };
   if (p.carrying) return { use: 'drop', on: null, held: false };
   s.people.forEach((h, i) => {
     if (fainted(g, p, h)) may('help', ['person', i], h.position, true, true);
     else if (wounded(h) && dist(h.position, p.position) < 5 && g.runtime.canCarry(p, h.position)) may(back ? 'drag' : 'carry', ['person', i], h.position);
   });
-  if (first) return best;
+  if (first) return picker ? picker.pick(best, true) : best;
   const giver = receive(g, p, false);
   if (giver) may('take', ['player', giver.id], giver.position, false, true);
-  if (first) return best;
+  if (first) return picker ? picker.pick(best, true) : best;
   s.props.forEach((q, i) => {
     const def = g.mission.props![i];
     if (propInReach(g, p, i) && (def.work || def.hold || def.heavy || g.runtime.activate(i, false))) may(def.heavy ? 'drag' : 'work', ['prop', i], q.position, !!(def.work || def.hold || def.heavy));
@@ -140,7 +146,7 @@ export function offer(g: Game, p: PlayerState, k: Inventory): Offer | null {
     // And it reaches him with its nearest edge: whatever lies on its bed or leans on it is a smaller thing, and meant before it.
     may(v === jams ? 'jam' : 'drive', ['car', v.id], at, v === jams, false, under ? 0.7 : LARGE);
   }
-  return best ?? (g.runtime.canWork(p) ? { use: 'work', on: null, held: true } : null);
+  return (picker ? picker.pick(best, false) : best) ?? (g.runtime.canWork(p) ? { use: 'work', on: null, held: true } : null);
 }
 export function canRevive(g: Game, p: PlayerState, other: PlayerState) {
   const [x, y, z] = other.position;
@@ -168,6 +174,23 @@ function mans(g: Game, p: PlayerState, i: number) {
  */
 export function grasp(g: Game, p: PlayerState, k: Inventory, pressed: boolean): Offer | null {
   if (p.boards) { delete k.early; k.grip = 'spent'; return null; }
+  const advance = experiment.advance;
+  if (advance) {
+    const down = !!(k.frame.buttons & B.use);
+    if (!down && k.grip && advance(k, 'RELEASE') === 'free') delete k.grip;
+    if (k.early !== undefined && g.s.time > k.early && advance(k, 'EXPIRE') === 'free') delete k.early;
+    if (k.grip && k.grip !== 'spent' && !still(g, p, k.grip) && advance(k, 'CANCEL') === 'spent') k.grip = 'spent';
+    if (k.grip || (!down && k.early === undefined)) return null;
+    const found = offer(g, p, k);
+    const why = pressed && !found ? refusal(g, p) : undefined;
+    if (pressed) { if (why) k.no = { why, until: g.s.time + SAYS_NO }; else delete k.no; }
+    if (!pressed && !(found?.on && (found.held ? down : k.early !== undefined))) return null;
+    const next = advance(k, !found && !why ? 'MISS' : down && found?.held && found.on ? 'HOLD' : 'PRESS');
+    if (next === 'waiting') { k.early = g.s.time + EARLY; return null; }
+    delete k.early;
+    if (down) k.grip = next === 'holding' ? found!.on! : 'spent';
+    return pressed || !found?.held ? found : null;
+  }
   const down = !!(k.frame.buttons & B.use), early = !pressed && k.early !== undefined;
   if (early && g.s.time > k.early!) delete k.early;
   if (!down) delete k.grip;
