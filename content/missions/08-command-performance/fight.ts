@@ -240,9 +240,9 @@ export const archers = (c: C) => [2, 3, 3, 3][Math.min(4, c.players.length) - 1]
 const FLEES = poses.indexOf('flee'), WALKS = poses.indexOf('patrol'), COWERS = poses.indexOf('sit');
 /** The renderer can see the whole gantry. The first step back from the
  * wings is the same length as any other, even after a blast. */
-function gantryStep(c: C, i: number, to: Vec3) {
+function gantryStep(c: C, i: number, to: Vec3, pushed = 0) {
   const g = host(c), v = g.s.army.view, dx = to[0] - v.x[i], dz = to[2] - v.z[i];
-  const step = Math.min(1, RUN / 30 / Math.max(0.001, Math.hypot(dx, dz)));
+  const step = Math.min(1, (RUN / 30 + pushed) / Math.max(0.001, Math.hypot(dx, dz)));
   const x = v.x[i] + dx * step, z = v.z[i] + dz * step;
   const y = g.world.groundHeight(x, z, v.y[i] + 0.4);
   if (Math.abs(y - v.y[i]) > 0.6) return;
@@ -285,13 +285,19 @@ export function above(c: C) {
     // A volley may stagger him on the catwalk. An active hit owns the body and feet.
     if (a.thrown[i] || a.stun[i] || Math.abs(a.vy[i]) > 0.1) continue;
     if (helps && !a.wind[i]) a.delay[i] = Math.max(a.delay[i], 20);
-    const [u, w] = across(v.x[i], v.z[i]), off = Math.abs(u) - HIGH, runs = w > 1 + 1.6 * (v.id[i] % 3) && Math.abs(off) <= 1.5;
+    // Within sight of the player his own head turns his feet as well, back the way he came, and he ran on the spot halfway along.
+    // His run goes on from where his last stride ended, unless something has really thrown him about.
+    const m = c.counters, id = v.id[i], now = across(v.x[i], v.z[i]), last: [number, number] = [m['above/u/' + id] ?? now[0], m['above/w/' + id] ?? now[1]];
+    const pushed = Math.hypot(now[0] - last[0], now[1] - last[1]), own = pushed < 0.3;
+    const [u, w] = own ? last : now, off = Math.abs(u) - HIGH, runs = w > 1 + 1.6 * (v.id[i] % 3) && Math.abs(off) <= 1.5;
     // Up here he stays. After a minute of this men lose their nerve and run, and up here that means over the edge. Whoever has nowhere to run to goes on shooting.
     a.panic[i] = 0; a.morale[i] = Math.max(40, a.morale[i]);
+    if (!runs) delete m['above/u/' + id], delete m['above/w/' + id];
     if (!runs && off < 0.9 && off > -0.7 && w > -7) continue;
     const to = stagePoint(Math.sign(u) * (HIGH + Math.max(-0.7, Math.min(0.9, off))), runs ? w - RUN / 30 : Math.max(-7, w));
-    gantryStep(c, i, to);
+    gantryStep(c, i, to, runs && own ? pushed : 0);
     if (!runs) { a.vx[i] = a.vz[i] = a.vy[i] = 0; continue; }
+    [m['above/u/' + id], m['above/w/' + id]] = across(v.x[i], v.z[i]);
     turnTo(g, i, Math.atan2(stagePoint(u, w)[0] - to[0], stagePoint(u, w)[2] - to[2]), 0.18);
     v.anim[i] = ANIMS.indexOf('run'); a.wind[i] = 0;
   }
