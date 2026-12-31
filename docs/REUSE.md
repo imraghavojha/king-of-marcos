@@ -20,5 +20,6 @@ The order of the owner of 31 December ([his words](owner/2026-12-31.md)): readin
 | Animation | `src/client/characters/{motion,players,physical}` | Motion matching, springs and foot locks written after orangeduck/Motion-Matching and JLPM22/MotionMatching (MIT); the ragdoll method after ActiveRagdoll | never beside the originals or three.js' own mixer and solvers | experiment B |
 | Camera | `src/client/core/camera.ts` (1,907 lines), `near.ts` | one sweep after Godot's SpringArm3D (MIT) | never | experiment C |
 | Interactions | `src/sim/offers.ts`, `players.ts`, `src/client/ui/prompts.ts` | nothing | never | experiment C |
+| Finding the way (soldiers, companions, people) | `src/sim/navigation.ts`, `lanes.ts`, `errands.ts` with its own way round parked cars | nothing | never; recast-navigation 0.44 (MIT, WebAssembly, moving obstacles) is the one to try | after A to C |
 
 Every new substantial system gets a line here before it is written.

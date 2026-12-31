@@ -18,10 +18,11 @@
 | Drawn-clip meter `tools/clip` | `t3/a-clip-meter-that-measures-what-is-drawn` | done, merged `b63f39748`; [what it finds and misses](audit/clip-meter.md) |
 | Missions 1 5 9 13 | `t3/missions-1-5-9-13-…` | merged to `c54ede597`; second round: every act played with keys, films looked at |
 | Missions 4 8 12 16 | `t3/missions-4-8-12-16-…` | merged to `f938ad003`; [audit](audit/soldiers-and-bosses.md); second round as above |
-| Missions 2 6 10 14 | `t3/missions-2-6-10-14-…` | merged to `371fab071`, at work |
+| Missions 2 6 10 14 | `t3/missions-2-6-10-14-…` | merged to `371fab071`, at work. Open: mantlets out of nothing (14), a jump of 3.3 m on the breaking bridge (2 `out`) and of 1.2 m (6 `board`) |
 | Missions 3 7 11 15 | the same | at work, nothing merged yet |
 | Playing with friends | `t3/fundamentals-playing-with-friends` | merged to `31c74cf70`; a tool for two and more real clients, then what each screen shows |
 | Reuse before our own: three experiments, by people who did not write ours | `t3/reuse-a-…`, `-b-…`, `-c-…` | since 05:35: A walking and vehicles, B animation, C camera and interactions; [rule and results](REUSE.md). Until they report, no new substantial system in these five; repairs go on |
+| Were tests made easier? 161 older test files were changed | `t3/were-tests-made-easier-…` | began 05:50, by somebody who wrote none of them; result in `docs/audit/tests-changed.md` |
 | Blind players Anna and Boris | none, in a folder outside the repository | playing the unmarked known-bad build |
 
 ## Established
