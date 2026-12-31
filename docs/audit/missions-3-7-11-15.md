@@ -16,7 +16,7 @@ The player in every film and count is the lab's bot. Nobody has played these mis
 | 7 `horse` | Film from the start of `horse`, 0:02 to 0:04, player in the water beside the boat | The lens is under her deck, between green walls | The hull stops the lens, as above |
 | 7 `horse` | Same film, 0:09 to 0:11, player stands on her deck, the lens above and behind | The canvas roof fades out and back in twice within two seconds. In between the player's head and shoulders stick out of a blue sheet | Once it has faded it stays so until the lens is under it again |
 | 7 `water` | Film of `water`, 1:22 to 1:24 | The lens is behind the skin of the wave. Whole picture brown | The lens stays before the wave |
-| 3 `lane` | Film from the start of `lane`, 0:12 to 0:17 | When a scene pulled the view, the lens went through the kitchen's drinks machine, the menu strips and the curtain. The mission now pulls less. The cause is still there | Furniture stops the lens as walls do |
+| 3 `lane` | Film from the start of `lane`, 0:12 to 0:17 | When a scene pulled the view, the lens went through the kitchen's drinks machine, the menu strips and the curtain. The mission now pulls less. The cause is still there. (The clip, `20261231-031102`, was deleted by mistake on 31 December to free the disk. Its stills and `FILM.md` are left and do not show this moment: whoever wants to see it has to film it again) | Furniture stops the lens as walls do |
 | 3 `hide` | Film from `ride`, 2:00 and 2:16 | The lens is in a bush, then in the head of a horse | As above |
 
 ### Interaction and prompts
@@ -210,6 +210,7 @@ Whoever reviews this has to decide whether the replacement is right.
 | Test | Asked before | Asks now |
 |---|---|---|
 | `contact-15`, "the line clears the timber" | A horse comes nearer than 1 m to the player, which is inside him, and 1 mm of tolerance on her step | Nearer than 1.3 m, a hit is counted, and 5 mm of tolerance. Measured: 1.07 m, 20 health lost, 1.6 mm |
+| `supper-entry-03` | After the guard has spoken the lamps lead round the house to the kitchen, and the front step goes dim | The front door stands open since `b28e87718` and the arrow leads in at it. The step is the brightest thing on its side before and after, seen from 7 m to either side, and with keys the step and then the arrow lead into the house from three places. The commit did not name the change, and the old test was left red |
 | `water` | The player is `swept` along a rail. No gap in the wave along its whole way | The player is `borne` by the current. No gap up to the war wagon, where the wave parts |
 
 ## The ten fundamentals
