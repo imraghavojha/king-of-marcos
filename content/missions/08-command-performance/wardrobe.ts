@@ -34,6 +34,9 @@ const ACTING = ['queue', 'wardrobe', 'call', 'play', 'storm', 'wood', 'battle', 
 /** Who has taken what. Told by its own prop, and the nearest hand has it. */
 export function dresses(c: C) {
   const m = c.counters, told = host(c).s.told, open = ACTING.includes(c.id);
+  // An act-only resume at inspection has already passed the costume rail.
+  // Otherwise the waiting party starts armed, and the ushers attack during the roll call.
+  if (c.id === 'call' && m['play/began'] === undefined && !loud(c) && mark(c, 'cast/coats')) c.act({ signal: 'part/coats' });
   for (const { part: which, at, say } of RACKS) {
     // One coat of each. It is back on the hook once everybody has gone from there, for whoever wants another part.
     const taken = which !== 'coats' && c.players.some((p) => part(c, p.id) === which);

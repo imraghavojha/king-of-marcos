@@ -42,7 +42,9 @@ const light = (c: C) => {
   return corner(c, spot ?? areas.lectern.center);
 };
 function wardrobe(c: C) {
-  if (c.id !== 'wardrobe') return areas.dressingA.center;
+  // The wardrobe ends at the inspection line. Resuming there puts all four on the
+  // dock rather than on opposite sides of the solid costume rail.
+  if (c.id !== 'wardrobe') return areas.dockWest.center;
   const worn = costume(c), o = host(c).s.objective;
   if (o?.id === 'wardrobe') o.goal = worn ? 'Join the backstage line' : 'Find a costume';
   return corner(c, worn ? areas.dockWest.center : areas.dressingA.center);

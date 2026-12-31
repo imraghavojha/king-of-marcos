@@ -23,7 +23,16 @@ test('the inspector goes round walls and the flap of the ramp, and still sees al
     for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && a.groups[a.group[i]] === 'inspector' && g.world.blocked(v.x[i], v.y[i] + 0.15, v.z[i], 0.02, 1.25)) inside++;
   }
   assert.equal(inside, 0, 'ticks in a wall');
-  assert.equal(g.runtime.counters['call/n'], 4, 'he has seen everybody');
+  // call/n counts finished bows. The last player can leave after being inspected.
+  for (let k = 0; k < 4; k++) assert.ok(g.runtime.counters['call/at' + k] !== undefined, 'missed player ' + k);
+  assert.equal(g.runtime.id, 'play', 'the horn must release a party that splits up');
+});
+
+test('the inspector completes every turn when all four stay in line', () => {
+  const s = open('call', 4);
+  while (s.tick < 1260 && s.game.runtime.counters['call/done'] === undefined) still(s);
+  assert.equal(s.game.runtime.counters['call/n'], 4, 'he has finished all four inspections');
+  assert.equal(s.game.runtime.id, 'play');
 });
 
 test('from under the stage he climbs out of the prompter\'s hole, he does not just stand there', () => {
