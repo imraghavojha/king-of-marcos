@@ -27,7 +27,7 @@ On 7443aeb21, solo seed 2, the test player slid back onto the wing at 7794. On 5
 
 ### The end of 9, from the ward to the fall (pictures 0432, 0433, 0459 to 0464 of the second blind round)
 
-Played with keys from `last` to the menu, films in time order. Developer tested.
+Played with keys from `last` to the menu, films in time order, build e8486cba1: `reports/r6/end09` (drive-1 to 3 from the van, foot-fall-last-dust, lean-1 to 3 with lean.jsonl). Tests: brothers-09, van-09, top-down-litter, top-down-way, film, meet. Developer tested, alone; two or more players have not been seen.
 
 | Seen | Cause | Change |
 | --- | --- | --- |
@@ -66,4 +66,6 @@ Never tested with keys: 05 bells and boats; 09 the stairs and most use keys; 13 
 
 ## Next
 
-Check the first-shot recordings, then follow the breach and the pool with keys. The remaining acts need play in order on the integrated branch. Local logs are developer evidence only.
+1. Mission 1. `ways-01.test.ts:9`: the way `search` passes x 3586.3 at z −339.2, and the parked sedan at (3589.1, −339.6) has its nose at 3586.6. West of it six metres are free: lead it round by 1.2 m in places.ts. Then `:73`, the ammunition at (3512.4, −369.9), and the word about the spare sedan for friends left behind.
+2. The rest of 9: the lead's list, and "For the team of mission 9" in interactions-screen.md.
+3. 5, the black picture after the last film; 13, `shelter-13.test.ts:9`.
