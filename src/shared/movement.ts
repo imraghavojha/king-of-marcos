@@ -635,6 +635,8 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       // Only the crown of his head is in it, and the nearest way out is up: that is a beam and no step. Pushed up along it, whoever rose from under the edge of the
       // floating door stood on top of it in one tick, 1.3 m higher (Mission 7, as the river comes). Like a beam of a house it is for his next step to duck or slide along.
       if (c > 0 && tall > 1.3 && course.overlap(pos[0], pos[1], pos[2], radius, 1.29) <= 0.005) break;
+      // The same for a slab that comes down on him: his shins are clear of it, so it is over him and nothing he could stand on.
+      if (c > 0 && c * deep > 0.39 && course.overlap(pos[0], pos[1], pos[2], 0.15, 0.3) <= 0.005) break;
       if (on >= 0 && hit === on && c > 0 && side > 0.04 && deep < 0.04 && course.poseAt(on, course.now).r[4] > 0.999) {
         pos[0] += a * deep / side;
         pos[2] += e * deep / side;
