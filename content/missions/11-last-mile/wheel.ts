@@ -10,8 +10,8 @@ export type Road = readonly (readonly [number, number])[];
 /** Metres per second, per second, to the side: what the tyres of a pickup hold (CAR.md). Faster he slides off his line, and is slower for it. */
 const HOLDS = 8;
 /** How far to the other side he aims for each metre he is beside his line, and for each metre per second he goes sideways, and at most how far. Without the
- *  second he swung wider and wider on a straight, and turned round at 25 m/s. */
-const BACK = 1.4, CALMS = 0.4, MOST = 2.5;
+ *  second he swung wider and wider on a straight, and turned round at 25 m/s; with a third of it he swung to 3.5 m where he wanted 1.9, into the cars at the kerb. */
+const BACK = 1.4, CALMS = 1.2, MOST = 2.5;
 export interface Track { x: Float32Array; z: Float32Array; /** How fast a corner may be taken. */ fast: Float32Array; length: number }
 const laid = new Map<Road, Track>();
 /** The road as points two metres apart, corners cut the way a driver cuts them. */
