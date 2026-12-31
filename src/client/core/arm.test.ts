@@ -35,3 +35,22 @@ test('men and horses do not move it: whoever stands between them fades, and is w
   for (let i = 0; i < 60; i++) view.update(1 / 60, me, me.position, town([]), lens); assert.ok(Math.hypot(...lens.position.toArray().map((v, i) => v - free.off[i])) < 0.01, `${lens.position.toArray()} and ${free.off}`);
   const gone = new Gone<number>(); let share = 0; for (let i = 0; i < 12; i++) share = gone.ask(1, 1.5, 1 / 60, 1, true); assert.equal(share, VEIL); for (let i = 0; i < 30; i++) share = gone.ask(1, 1.5, 1 / 60); assert.equal(share, 0);
 });
+test('with his back pressed into a wall or a corner and his face to the lens his head hangs towards it, and he is in the picture all the same', () => {
+  // Measured as if he always hung away from it the lens stood so far aside that only his shoulder was left, or nothing.
+  const walls: Record<string, Box[]> = { wall: [[-9, 9, 0.3, 0.6]], corner: [[-9, 9, 0.3, 0.6], [0.3, 0.6, -9, 9]], niche: [[-9, 9, 0.3, 0.6], [0.5, 0.8, -9, 9], [-0.8, -0.5, -9, 9]] };
+  for (const [name, list] of Object.entries(walls)) for (const turned of [0, 0.4, -0.4]) {
+    const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), at = new Vector3(); view.yaw = turned; view.down = { hips: [0, 0.95, 0], head: [0, 1.62, 0.08], falls: false };
+    for (let i = 0; i < 90; i++) view.update(1 / 60, me, me.position, town(list), lens); lens.updateMatrixWorld(); lens.matrixWorldInverse.copy(lens.matrixWorld).invert(); const far = at.set(0, 1.62, 0.08).distanceTo(lens.position); at.project(lens);
+    assert.ok(far > 0.27, `${name} ${turned}: the lens is in his head, ${far}`); assert.ok(at.z < 1 && Math.abs(at.x) < 0.98 && Math.abs(at.y) < 0.98, `${name} ${turned}: his head at ${at.x.toFixed(2)} ${at.y.toFixed(2)}`);
+  }
+});
+test('shot down he looks round as far as his hand turns', () => {
+  // The picture went 43 degrees the other way for 160 of the hand.
+  const me = man({ stance: 'downed', health: 30 }), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100); view.down = { hips: [0, 0.4, 0], head: [0, 0.7, -0.3], falls: false };
+  for (let i = 0; i < 150; i++) { if (i > 60) view.turn(0.035, 0); view.update(1 / 60, me, me.position, town([]), lens); if (i > 60) assert.ok(Math.abs(Math.atan2(Math.sin(lens.rotation.y - view.yaw), Math.cos(lens.rotation.y - view.yaw))) < 1e-6, `picture ${i}`); }
+});
+test('a scene shows itself, and a hand that turns away from it keeps the view until there is another one', () => {
+  const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), at: Vec3 = [-20, 1.6, 0], go = (secs: number, turn = 0) => { for (let t = 0; t < secs; t += 1 / 60) { view.guide = { at, pull: 0.9, wider: 0, back: 0 }; view.turn(turn / 60, 0); view.update(1 / 60, me, me.position, town([]), lens); } return view.yaw; };
+  assert.ok(Math.abs(go(4) - Math.PI / 2) < 0.2, `it turns to it: ${view.yaw}`); const away = go(1, -1.5); assert.ok(Math.abs(go(4) - away) < 0.01, `it took the view back: ${view.yaw} after ${away}`);
+  at[0] = 20; assert.ok(go(5) < -1.2, `the next one is shown: ${view.yaw}`);
+});

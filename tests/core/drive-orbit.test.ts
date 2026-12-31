@@ -247,3 +247,15 @@ test('speed and a wide road shot still leave the rider and the road readable', (
     assert.ok(at(0,25) > -0.4 && at(0,25) < 0.5 && at(0,6) > -0.85);
   }
 });
+
+test('getting in the view goes the shortest way to where he will look, whichever way he walks round to the door', () => {
+  // On the glass boat it turned 138 degrees after him on his way to the wheel, and back.
+  for (const kind of ['glassBoat', 'pickup', 'bus'] as const) for (const from of [0, 1.2, -2.4]) {
+    const chase = new ChaseCamera(), camera = new PerspectiveCamera(56, 16 / 9, 0.08, 500), v = { id: 0, kind, position: [0, 0, 0], velocity: [0, 0, 0], rotation: [0, 0, 0, 1], driveSpeed: 0, health: 100, occupants: [] } as unknown as VehicleState;
+    const p = { id: 0, position: [-1.9, 0, -3], velocity: [0, 0, 0], health: 100, stance: 'stand', vehicle: null, aiming: false, weapon: 'pistol', motion: newMotion() } as PlayerState; chase.others = { vehicles: [v], players: [p] }; chase.yaw = from;
+    let turned = 0; const step = () => { const was = chase.yaw; chase.update(1 / 60, p, p.position, null, camera, p.vehicle === null ? null : kind, false, p.vehicle === null ? null : v); turned += Math.abs(chase.yaw - was); };
+    for (let i = 0; i < 40; i++) step(); turned = 0; p.boards = { car: 0, side: 1, fore: 0 }; for (let i = 0; i < 90; i++) { p.velocity = [2, 0, 2]; p.position = [p.position[0] + 2 / 60, 0, p.position[2] + 2 / 60]; step(); }
+    p.vehicle = 0; p.stance = 'driving'; p.position = [0, 0, 0]; p.velocity = [0, 0, 0]; delete p.boards; v.occupants = [0]; for (let i = 0; i < 120; i++) { v.settles = Math.max(0, sits(kind) - Math.floor(i / 2)); step(); }
+    assert.ok(turned < Math.abs(from) + 0.2, `${kind} from ${from}: turned ${turned}`); assert.ok(Math.abs(chase.yaw) < 0.12, `${kind}: ends at ${chase.yaw}`);
+  }
+});

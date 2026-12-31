@@ -57,6 +57,8 @@ const SEAT: Record<VehicleId, [back: number, height: number]> = {
 };
 /** The glass boat has an awning over a hull as wide as a room. Under it roof and boards were most of the picture, over it he was hidden. So the lens hangs outside her rail, on his side: metres from her middle to there, so far that the line to his head passes between two posts of the roof, her bow from her origin, and metres a second it changes sides at most, through the open boat, when he looks across. */
 const RAIL = 2.9, BOW = 4.85, CROSSES = 5;
+/** Radians of the hand that are a no to a scene, and metres to what it shows from which it is another one. */
+const REFUSES = 0.2, ELSEWHERE = 6;
 /** On foot: `arm` is the lens of arm.ts, `ours` the one before it, kept beside it until somebody independent has accepted the new one: `?lens=ours`, or KOM_LENS for the tools. See docs/audit/reuse-camera.md. */
 export const LENS = { way: ((globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.KOM_LENS ?? (typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('lens')) ?? 'arm') as 'arm' | 'ours' };
 /** Asked for less motion: nothing but the mouse moves the view. */
@@ -335,6 +337,7 @@ export class ChaseCamera {
   private apart = 0; private spot: Vec3 = [0, 0, 0];
   /** No key is pressed: from now on they mean what the view shows. Not while the lens stands apart, or the next step would lead back into what he runs from. */
   letGo() { if (this.apart < 0.3) this.bent = 0; }
+  /** Radians the hand has turned since the scene began to show something, and where that is. */ private refused = 0; private sceneAt: Vec3 | null = null;
   /** The way up from a floor that tips under him, or null. The picture leans with it, slowly, by a quarter of it and never more than 4 degrees. */
   slope: Vec3 | null = null;
   private slant = 0;
@@ -441,18 +444,20 @@ export class ChaseCamera {
     }
     this.rolls ||= this.hulls.length > 0;
     const g = calm.matches ? null : this.guide;
+    // Another scene, or another part of it: it may show him something again.
+    if (!g || !this.sceneAt || Math.hypot(g.at[0] - this.sceneAt[0], g.at[1] - this.sceneAt[1], g.at[2] - this.sceneAt[2]) > ELSEWHERE) this.refused = 0; this.sceneAt = g ? [...g.at] : null; const lets = LENS.way !== 'arm' || this.refused < REFUSES;
     this.star = !!g && this.finds.mission === '10-epiphany' && g.pull >= 0.9 && g.at[1] - shown[1] > 16;
     this.idle += dt; const v = player.velocity, pace = Math.hypot(v[0], v[2]); this.rests = pace < 0.3 ? this.rests + dt : 0; this.runs = ease(this.runs, pace > 2.6 && player.vehicle === null ? 1 : 0, 5, dt);
     const stands = g?.stands ?? null; if (stands) this.spot = stands;
-    this.apart = ease(this.apart, stands && !player.aiming && this.sinceShot > 0.5 && this.idle > 0.45 && player.vehicle === null ? 1 : 0, stands ? 2.2 : 3, dt); if (this.apart < 0.002) this.apart = 0;
+    this.apart = ease(this.apart, stands && lets && !player.aiming && this.sinceShot > 0.5 && this.idle > 0.45 && player.vehicle === null ? 1 : 0, stands ? 2.2 : 3, dt); if (this.apart < 0.002) this.apart = 0;
     // The scene is over: the view goes back behind him, the way he has been running.
     if (!stands && this.apart && this.bent && this.idle > 0.45) { const back = this.bent * (1 - Math.exp(-5 * dt)); this.yaw -= back; this.bent -= back; }
     if (pace < 0.4 || player.vehicle !== null) { if (this.apart < 0.3 || player.vehicle !== null) this.bent = 0; } else if (player.aiming || this.sinceShot < 0.5) this.bent = ease(this.bent, 0, 8, dt);
     this.wider = ease(this.wider, g && !player.aiming ? g.wider : 0, 1.6, dt);
     this.further = ease(this.further, g && !player.aiming ? g.back : 0, 1.6, dt);
     this.sunk = ease(this.sunk, g && !player.aiming ? (g.low ?? 0) : 0, 1.6, dt);
-    // The mouse always wins. Half a second after it rests the pull comes back, softly.
-    const want = g && !player.aiming && this.sinceShot > 0.5 && this.idle > 0.45 ? g.pull : 0;
+    // The mouse always wins. Once it has turned away from a scene that scene turns nothing any more: in 9, while the building tips, it took the view back 107 degrees within a second, again and again.
+    const want = g && lets && !player.aiming && this.sinceShot > 0.5 && this.idle > 0.45 ? g.pull : 0;
     this.lean = ease(this.lean, want, want > this.lean ? 2 + 4 * this.missed : 14, dt);
     this.looked += dt;
     if (!g && this.tilted && !player.aiming && this.sinceShot > 0.5 && this.idle > 0.45) {
@@ -499,7 +504,7 @@ export class ChaseCamera {
 
   turn(yaw: number, pitch: number) {
     if (Math.abs(yaw) + Math.abs(pitch) > 0.0004) this.idle = this.tilted = this.rising = 0;
-    this.pushed[0] += yaw; this.pushed[1] += pitch; this.yaw += yaw; this.bent -= Math.sign(this.bent) * Math.min(Math.abs(this.bent), Math.abs(yaw));
+    if (this.guide?.pull) this.refused += Math.abs(yaw) + Math.abs(pitch); this.pushed[0] += yaw; this.pushed[1] += pitch; this.yaw += yaw; this.bent -= Math.sign(this.bent) * Math.min(Math.abs(this.bent), Math.abs(yaw));
     this.pitch = Math.max(-1.35, Math.min(1.3, this.pitch + pitch));
   }
 
@@ -647,7 +652,7 @@ export class ChaseCamera {
     if (!player.aiming && this.aimed && !driving && !down && this.tight > 0.5 && this.back < 1.1) { this.cramped = true; this.crampedAt = [shown[0], shown[2], this.yaw, 0, shown[1], this.pitch]; this.steep = 0; this.going = null; }
     // The picture looks past the hand and he begins to aim: the hand takes over what the picture shows, so that the crosshair stays on what it was on.
     if (player.aiming && !this.aimed && (this.glance || this.bows)) { const bows = this.manned ? Math.min(BOWED, this.bows - this.nod) : this.bows - this.nod; this.holds.fill(0); this.fallen.handed(this.glance); this.yaw += this.glance; this.bent += this.glance; this.round = wrap(this.round - this.glance); this.pitch -= bows; this.raise -= bows; this.glance = this.bows = 0; this.going = null; } this.aimed = player.aiming;
-    if (!again && LENS.way === 'arm' && this.walks(player, down)) { this.walk(dt, player, shown, world, camera, punch, jolt, t); return; } this.onArm = false;
+    if (!again && LENS.way === 'arm' && this.walks(player)) { this.walk(dt, player, shown, world, camera, punch, jolt, t); return; } this.onArm = false;
     this.moves(dt, player);
     const yaw = this.round + this.yaw + this.swing[0] + this.kick[0] - cant * punch * 0.4 + jolt * (Math.sin(t) + Math.sin(t * 2.3 + 1)) * 0.5;
     let pitch = -this.raise + this.pitch - this.lifted + this.swing[1] + this.kick[1] + climb * punch + jolt * (Math.sin(t * 1.3 + 2) + Math.sin(t * 2.9)) * 0.5;
@@ -1154,8 +1159,8 @@ export class ChaseCamera {
   }
   private readonly arm = new Arm(); /** Where his head hangs as he is drawn, metres from where he stands, softly. */ private readonly inclines = [0, 0]; private onArm = false;
   /** The lens stands beside him as arm.ts has it. */ get atHim() { return this.onArm; }
-  /** On his feet, and nothing else is the matter: then the lens is that of arm.ts. In the air between a slide and the edge he catches the other one goes on, or it would be two leaps. */
-  private walks(p: PlayerState, down: boolean) { return p.vehicle === null && !(this.waits > 0) && !down && !p.stunt && !p.floored && !this.down?.falls && !this.apart && !this.star && (p.stance !== 'air' || this.onArm); }
+  /** On his feet, and nothing else is the matter: then the lens is that of arm.ts. In the air between a slide and the edge he catches the other one goes on, or it would be two leaps. Shot down he can still look round, crawl and shoot: the same lens at the height of his head there. */
+  private walks(p: PlayerState) { return p.vehicle === null && !(this.waits > 0) && p.stance !== 'dead' && !p.stunt && !p.floored && !this.down?.falls && !this.apart && !this.star && (p.stance !== 'air' || this.onArm); }
   private walk(dt: number, player: PlayerState, shown: Vec3, world: World | null, camera: THREE.PerspectiveCamera, punch: number, jolt: number, t: number) {
     const z = this.zoom, [shove, climb, cant] = this.blow, fresh = !this.onArm || !this.known_ || Math.hypot(shown[0] - this.stood[0], shown[1] - this.stood[1], shown[2] - this.stood[2]) > 2.5; this.onArm = true;
     const same = fresh && this.known_ && Math.hypot(shown[0] - this.stood[0], shown[2] - this.stood[2]) < 2.5, from: Vec3 = [this.position[0] - this.stood[0], this.position[1] - this.stood[1], this.position[2] - this.stood[2]];
