@@ -465,14 +465,23 @@ export default {
     },
     {
       id: 'look',
+      // On a fresh game the exit beacon points *inside* the tower, at
+      // the next door. The last camera is on the far side of the car park.
+      resumeAt: areas.clear.center,
       region: ['around'],
       enter: 'done',
       quiet: true,
-      beacon: (c) => occupied(c, 6) ? wayOutside(c) : null,
+      beacon: (c) => {
+        // Someone can still step back into danger after skipping the film.
+        const inside = occupied(c, 6), objective = host(c).s.objective;
+        if (objective?.id === 'look') objective.goal = inside ? 'Get everyone clear' : undefined;
+        return inside ? wayOutside(c) : null;
+      },
       // The scene runs over the last fifteen seconds and goes dark while the building still falls. src/client/stage/film/scenes/top-down.ts
       arrive: [{ director: false }, cue('look/back'), cue('film/down')],
       beats: [
         alive('drops', drops),
+        { id: 'clear', when: (c) => c.elapsed > 4 && occupied(c, 6), actions: [lines.van] },
         alive('fall', (c) => {
           run(c, 'front', 'ranks', 'bridge');
           runners(c);
