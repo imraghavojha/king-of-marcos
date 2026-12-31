@@ -208,7 +208,7 @@ export const areas: Record<string, Area> = {
   deck4: { center: [3558, -32.15, -340], radius: 11 },
   north: { center: [3568, -32.23, -410], radius: 13 },
   northBack: { center: [3547, -32.3, -393], radius: 8 },
-  hurt: { center: [3552, -31.94, -376.5], radius: 2, height: 1.8 },
+  hurt: { center: [3552.25, -31.94, -376.75], radius: 2, height: 1.8 },
   homesick: { center: [3545, -31.94, -372], radius: 1.2, height: 1.8 },
   // Behind the shutter of building 4.
   hall: { center: [3583.6, -32, -370], radius: 3 },
