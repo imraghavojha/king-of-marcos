@@ -8,6 +8,8 @@ Silent Low runs in tools/play. Times count from the first order including the op
 * **12 Quiet Floor, quiet** (704 × 396). At 0.1 s twigs cross him on the outdoor stairs. Strafe against the rail, aim, swap shoulders and shoot. At 4.15 s the crossbow counter falls to zero. R + 2 then wheel changes the knife to a shotgun (7/3 at 5.5 s). No weapon name or slot is visible. At 12.25 s B puts the opening label directly on top of dialogue. The second loop lights on Right at 12.8 s.
 * **04 New Year, The bowl** (704 × 396). Sprint toward the stands, sidestep across bodies, hold aim and switch shoulders. At 4.9 and 6.1 s he zooms while empty handed, with no reticle. Neither 2 nor the wheel produces a gun. At 12.1–12.7 s a wooden wheel enters from the left while backing up. The player is visible. Lighting makes the fighters hard to read beyond the firelight. This start cannot prove gun accuracy.
 
+* **12 Quiet Floor, door** (704 × 396). At 1.4 s in the upper hall the arrow and boxes are visible. During a right turn the collapse fills the frame at 4.0 s and the player disappears. He is back by 5.3 s. At 9.2 s crouch and aim puts much of him below the frame against the marked wall. At 11.7 s he is back on his feet.
+
 ## Comparisons
 
 * [The Last of Us Part I controls](https://blog.playstation.com/2022/08/26/the-last-of-us-part-i-full-list-of-accessibility-features/) separate shoulder choice during aim from backpack swaps. Preserve the player's preferred side across automatic clearance moves. [PC bindings](https://www.destructoid.com/the-last-of-us-part-1-all-controls-list-for-pc/) also distinguish immediate weapon choices from pack management.
