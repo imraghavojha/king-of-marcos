@@ -150,7 +150,7 @@ async function capture(label) {
 const PRESS = { [B.fire]: 'lmb', [B.aim]: 'rmb', [B.jump]: 'space', [B.sprint]: 'shift', [B.crouch]: 'c', [B.reload]: 'r', [B.melee]: 'f', [B.use]: 'e', [B.throwItem]: 'g', [B.swapShoulder]: 'q', [B.dive]: 'x' };
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 async function bots(length) {
-  const label = String(++shots).padStart(3, '0'), truths = new Map(), told = new Map(), last = [];
+  const label = String(++shots).padStart(3, '0'), truths = new Map(), told = new Map(), last = [], bare = [];
   let mind = null, brains = [], act = '', shot = -999, next = Date.now() + 60_000;
   const pages_ = pages.map(() => ({ down: new Set(), view: null, slot: 0 }));
   const say = (what, more) => {
@@ -166,9 +166,11 @@ async function bots(length) {
     const s = room.latest, why = [];
     if (s) {
       truths.set(s.tick, structuredClone({ players: s.players, vehicles: s.vehicles, objective: s.objective && { id: s.objective.id, goal: s.objective.goal }, props: s.props })); truths.delete(s.tick - 90);
-      for (const e of game.events) if (['playerDowned', 'playerRevived'].includes(e.type) || (e.type === 'mission' && /^(restore|complete|film)/.test(e.phase))) { say(`${e.type} ${e.phase ?? e.player}`); why.push(e.phase ?? e.type); }
+      for (const e of game.events) if (['playerDowned', 'playerRevived', 'brought', 'moved'].includes(e.type) || (e.type === 'mission' && /^(restore|complete|film)/.test(e.phase))) { say(`${e.type} ${e.phase ?? e.player}`); why.push(e.phase ?? e.type); }
       if ((s.objective?.id ?? 'over') !== act) { act = s.objective?.id ?? 'over'; say('act ' + act, { goal: s.objective?.goal }); why.push('act_' + act); }
     }
+    // Everybody whose page is here has to have a body.
+    if (s) for (const [i, v] of last.entries()) if (v && pages[i] && !s.players.some((q) => q.id === v.me)) { bare[i] = (bare[i] ?? 0) + 1; if (bare[i] === 150) { say(`P${v.me} has had no body for five seconds`); why.push('no body'); } } else bare[i] = 0;
     if (mind !== game) { mind = game; brains = pages.map(() => null); }
     await all(async (page, i) => {
       const me = pages_[i], id = me.view?.me ?? i, k = game.playerIndex(id), p = game.s.players[k];
@@ -199,11 +201,11 @@ async function bots(length) {
       const v = me.view, t = truths.get(v.tick);
       for (const [m, what, at] of v.pulls) { say(`P${id} corrected: ${what}`, { metres: m, at }); if (m > 0.8) why.push('corrected ' + what); }
       if (v.players && t) {
-        for (const q of t.players) { const o = v.players.find((z) => z.id === q.id), d = o && far(o.position, q.position);
-          if (!o) say(`P${id} does not see player ${q.id}`); else { if (d > 0.5) say(`P${id} sees player ${q.id} elsewhere`, { metres: +d.toFixed(2) });
+        for (const q of t.players) { const o = v.players.find((z) => z.id === q.id), on = (q.behind ?? 0) / 30, d = o && far(o.position, [q.position[0] + q.velocity[0] * on, q.position[1], q.position[2] + q.velocity[2] * on]);
+          if (!o) say(`P${id} does not see player ${q.id}`); /* His own state is newer than the picture. */ else if (q.id !== id) { if (d > 0.5) say(`P${id} sees player ${q.id} elsewhere`, { metres: +d.toFixed(2) });
             for (const f of ['stance', 'weapon', 'vehicle', 'unarmed']) if ((o[f] ?? null) !== (q[f] ?? null)) say(`P${id} sees another ${f} of player ${q.id}`, { sees: o[f], is: q[f] });
             if (Math.abs(o.health - q.health) > 1.5) say(`P${id} sees another health of player ${q.id}`, { sees: o.health, is: q.health }); } }
-        for (const c of t.vehicles) { const o = v.vehicles.find((z) => z.id === c.id); if (!o) say(`P${id} does not see a ${c.kind}`); else { const d = far(o.position, c.position); if (d > 1) say(`P${id} sees the ${c.kind} elsewhere`, { metres: +d.toFixed(2) }); if (String(o.occupants) !== String(c.occupants)) say(`P${id} sees others in the ${c.kind}`, { sees: o.occupants, is: c.occupants }); } }
+        for (const c of t.vehicles) { const o = v.vehicles.find((z) => z.id === c.id); if (c.occupants[0] === id) continue; if (!o) say(`P${id} does not see a ${c.kind}`); else { const d = far(o.position, c.position); if (d > 1) say(`P${id} sees the ${c.kind} elsewhere`, { metres: +d.toFixed(2) }); if (String(o.occupants) !== String(c.occupants)) say(`P${id} sees others in the ${c.kind}`, { sees: o.occupants, is: c.occupants }); } }
         if (t.objective?.goal !== v.objective?.goal || t.objective?.id !== v.objective?.id) say(`P${id} sees another goal`, { sees: v.objective?.goal, is: t.objective?.goal });
         for (const o of t.props ?? []) { const q = v.props?.find((z) => z.id === o.id); if (!q || q.active !== o.active || far(q.position, o.position) > 0.5) say(`P${id} sees another prop ${o.id}`); }
       }
