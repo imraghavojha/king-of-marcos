@@ -835,20 +835,21 @@ export class ChaseCamera {
     const lookUp = highShot ? Math.max(hand[1] - this.bows, this.pitch) : hand[1] - this.bows;
     let [heading, elevation] = this.steady.frame(dt,shown,this.down,falling && !riding,this.position,hand[0]+this.glance,lookUp,input[0] + turn,input[1] + tip,this.clearFall,jumped,ahead && !riding,grip,sidling || !!this.focus,crowded && !riding,!!this.guide && !calm.matches,highShot);
     [heading, elevation] = this.keepsHim(dt, heading, elevation, shown, player, walking && !lies && !blow && !highShot && !this.apart && z < 0.3 && !jumped);
-    if (walking && !player.aiming && !this.apart && !blow && !this.guide && Math.abs(this.round) > 0.3) {
+    if (walking && !player.aiming && !this.apart && !blow && !this.guide && this.crush < 0.05 && Math.abs(this.round) > 0.3) {
       elevation = Math.max(hand[1] - PAST, Math.min(hand[1] + PAST, elevation));
     }
-    // An impact can swing the view towards falling scenery while the
+    // Crowds raise the lens and impacts swing it towards scenery while the
     // player keeps walking. Keep his chest inside the same shot. Nothing
     // here changes the input bearing or competes with an aimed shot.
-    if (walking && !lies && !player.aiming && (blow || ahead || this.apart || this.steady.holding)) {
+    if (walking && !lies && !player.aiming && (blow || ahead || this.apart || this.steady.holding || this.crush >= 0.05)) {
       const x = shown[0] - this.position[0], y = shown[1] + (low ? 0.94 : 1.36) - this.position[1], dz = shown[2] - this.position[2];
       const width = Math.tan(Math.min(settings.fov, this.high) * Math.PI / 360);
+      const marginY = blow || ahead || this.apart || this.steady.holding ? 0.68 : 0.87;
       const limit = Math.atan(width * (camera.aspect || 16 / 9) * 0.72);
       if (Math.hypot(x, dz) > 0.35) {
         const offset = wrap(Math.atan2(-x, -dz) - heading);
         heading += offset - Math.max(-limit, Math.min(limit, offset));
-        const vertical = Math.atan2(y, -x * Math.sin(heading) - dz * Math.cos(heading)), margin = Math.atan(width * 0.68);
+        const vertical = Math.atan2(y, -x * Math.sin(heading) - dz * Math.cos(heading)), margin = Math.atan(width * marginY);
         elevation = Math.max(vertical - margin, Math.min(vertical + margin, elevation));
       }
     }
