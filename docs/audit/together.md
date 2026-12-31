@@ -16,7 +16,7 @@ By the owner of playing together, who also repaired it: **developer tested, noth
 
 **Slipping round the end of a wall** (`stride()`): no correction. 0.000 m at wall ends, doorways of 0.8 and 1.2 m, along a wall and in the open, 24 walks each, 80 and 150 ms. A shift of 0.1 m made on purpose was reported as 0.100 m.
 
-## What two pages saw, missions 3 to 10
+## What two pages saw, missions 3 to 14
 
 Played by the lab's person, who knows the way, at the real keys (`--bots`). Staged: the guest away for six seconds, 999 damage to the guest, then to both. No page error in any of them. At the end of each order act, goal, health, stance, weapon and seat of both were compared: 37 of 40 pairs the same, three apart by one change that one page had already shown and the other not yet. Every return gave a body at once, except in mission 3. Builds: 3 and 4 on 6af39459a, 5, 6 and 8 on af96ad235, 7, 9 and 10 on af96ad235 with the repairs of 48fbff1f9 half made.
 
@@ -33,12 +33,25 @@ Played by the lab's person, who knows the way, at the real keys (`--bots`). Stag
 
 Mission 11, `wagons` to `gold`, on 63a72da50, 126 s: both on the truck, the guest away and back into his seat, checkpoint saved while he was away, restored twice with both in it. During a hole in the line the truck is drawn up to 2.1 m from where it was.
 
+Mission 12, `candles` to `fire`, on a4075c26f, 216 s: no page error, the guest away and back in `dark`, helped up in `fire`, both restored after the wipe and on to "Jump onto the sheet". The pages agreed at the end of every order. Right after the restore both were corrected once, 1.4 and 2.2 m, and for 20 ticks each saw the other 0.6 to 1.4 m off: cause not looked for.
+
+Paused on 31 December, by order:
+
+| Mission | Two pages |
+|---|---|
+| 13 | not played: it was still loading |
+| 14 | **unfinished**, on a4075c26f: `site` and `forge`, helped up once, the guest away while he lay down and back beside his friend with 45 health. In `site` 0.5 to 1.3 m between the pages nine times, thrown 0.5 m once. The wipe was not reached |
+| 15, 16 | not started |
+| 3 (the return) and 5 (boarding the boat) | the repairs were not filmed |
+
 Seen in the pictures, not mine: harsh white bands behind swimmers in mission 5 (`t05/005-1.jpg`, **1 5 9 13**); dark triangles through the bald head of a hostage in mission 6 (`t06/004-1.jpg`, **2 6 10 14**).
 
 ## Open
 
 - **Mission 10, market.** Men step aside for him in the room, and his own machine lets them walk straight on; he brushes against somebody who has gone. The rules agree in every step (0 of 1776 differ). Ruled out: the crowd's lean in `sim/pressure.ts` never happens there.
 - A jump on the moving boat leaves him behind, alone as well as together: at 14 m/s he comes down 9 m behind it, in the arena (**driving**). `carryDeck()` in `src/sim/water.ts` takes only who stands, and he jumps off without the speed of the boat.
+- **Hit by a car at full speed** (`tests/net/cars.test.ts`). The first correction is the blow itself, 2.8 to 7.4 m. The largest one after it, in seeds 5, 6 and 7: 0.4, 0.7 and 1.3 m at 80 ms, 1.0, 1.6 and 0.8 m at 150 ms. The test runs seed 5 and allows four below 1.3 m; at 150 ms seeds 6 and 7 are red. To be brought down, then the limit. A slow push: 0.25 m at 80 ms, 0.45 to 0.60 m at 150 ms. Measured on b3f19c600 with the unproved shoulders of two friends in it; not known whether 6 and 7 were red before.
+- On a horse his machine knows the riders around him (`gone()` in `mirror.ts`, b93e9cb0e, by its owner): not looked at yet.
 - Four pages were tried in mission 2 only. Not tested with four since.
 - Getting into the boat was measured in the room (to its side, over the rail, then the seat) and not filmed.
 - The test "three thousand in a press cost little" is red on this Mac while it is busy. Old and new code in turns, three times each: 9.5 to 10.5 ms against 10.0 to 11.9. It is the Mac.
