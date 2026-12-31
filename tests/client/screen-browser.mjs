@@ -1,5 +1,5 @@
 // What stands on the screen in play, in a real page without a picture: one text at a time in the corner, names apart, and who is helped sees it.
-//   sh tools/heavy.sh node tests/client/screen-browser.mjs        Half a minute, no graphics chip. SHOTS=folder keeps pictures.
+//   KOM_QUICK=1 sh tools/heavy.sh node tests/client/screen-browser.mjs        Half a minute, no graphics chip. SHOTS=folder keeps pictures.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
@@ -12,7 +12,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }), errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(`http://127.0.0.1:${vite.httpServer.address().port}/`);
-  await page.getByRole('button', { name: 'Play alone' }).waitFor({ timeout: 60_000 });
+  await page.locator('#ui button').first().waitFor({ timeout: 60_000 });
   await page.evaluate(async () => {
     const { create } = await import('/src/client/ui/index.ts'), T = await import('/node_modules/three/build/three.webgpu.js');
     const ui = document.querySelector('#ui'), camera = new T.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 900), hud = create();
