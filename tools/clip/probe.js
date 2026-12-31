@@ -122,7 +122,7 @@ function thing(key, name, id, m, more) {
 let moves = [], places = [];
 const sphere = new THREE.Sphere();
 function walk(o, held) {
-  if (!o.visible || o.name === 'People' || o.isLight) return; const mount = mounts.exec(o.name); if (mount) held = +mount[2];
+  if (!o.visible || o.isLight) return; if (o.name === 'People') { for (const c of o.children) if (/^(Phones|Bags|Suitcases|Scripts|Bread)$/.test(c.name)) walk(c, held); return; } const mount = mounts.exec(o.name); if (mount) held = +mount[2];
   if (o.isMesh && !o.isSkinnedMesh && !o.isBatchedMesh && solid(o)) {
     const geo = o.geometry, name = called(o);
     if (geo.isInstancedBufferGeometry) { if (geo.instanceCount && !geo.attributes.slot) odd.set(name, (odd.get(name) ?? 0) + 1); }

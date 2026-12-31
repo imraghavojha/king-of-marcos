@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const home = join(fileURLToPath(new URL('../../', import.meta.url)), 'reports/clip'), args = process.argv.slice(2), option = (n, or) => { const i = args.indexOf(`--${n}`); return i < 0 ? or : args[i + 1]; }, load = (f) => JSON.parse(readFileSync(f, 'utf8'));
-const unit = (c) => (c.kind === 'pop' ? `${c.deep.toFixed(0)} m from the lens` : /jump|slide/.test(c.kind) ? `${c.deep.toFixed(1)} m` : `${Math.round(c.deep * 100)} cm`);
+const unit = (c) => (c.part === 'near plane' ? `${Math.round(c.deep / 0.003)}% of the picture` : c.kind === 'pop' ? `${c.deep.toFixed(0)} m from the lens` : /jump|slide/.test(c.kind) ? `${c.deep.toFixed(1)} m` : `${Math.round(c.deep * 100)} cm`);
 export const weight = (c) => (/pop|jump/.test(c.kind) ? 1.2 * c.times ** 0.5 : Math.min(c.deep, 0.6) * Math.min(4, 0.3 + c.seen)) * (c.open ? 1 : 0.1);
 const who = (c) => ({ player: 'player', person: 'person of the stage', soldier: 'soldier', loose: 'body without a man', horse: 'horse', dog: 'dog' }[c.sort] ?? (c.kind === 'camera' ? 'camera' : c.kind === 'set piece' ? 'set piece' : 'car')) + (/^staged/.test(c.who) ? ' of a scene' : '');
 const part = (c) => (/held|shield|weapon/.test(c.part) ? 'weapon or shield' : /foot|shin/.test(c.part) && !/thigh|hip|chest|head|belly/.test(c.parts?.slice(0, 3).map((p) => p.part).join() ?? '') ? 'foot' : /hand|forearm/.test(c.part) ? 'hand' : 'body');
@@ -18,6 +18,7 @@ export function cause(c) {
   if (c.kind === 'jump') return [`${w}: ${/pose/.test(c.part) ? 'the pose jumps' : 'jumps'}`, c.sort === 'person' ? 'src/client/stage/people.ts, src/client/stage/folk/body.ts' : c.sort === 'player' ? 'src/client/characters/players/' : 'src/client/characters/army/'];
   if (c.kind === 'slide') return [`${w}: feet slide over the ground`, c.sort === 'person' ? 'src/client/stage/folk/body.ts (steps), src/client/stage/people.ts (the way he is moved)' : c.sort === 'player' ? 'src/client/characters/players/animator.ts' : 'src/client/characters/army/compute.ts and march.ts'];
   if (c.kind === 'feet') return [`${w}: feet above the ground`, c.sort === 'person' ? 'src/client/stage/people.ts (his height)' : c.sort === 'player' ? 'src/sim (the floor of the rules is not the drawn one)' : 'src/client/characters/army/march.ts'];
+  if (c.kind === 'hand') return [`${w}: what he should hold is not in his hand`, c.sort === 'person' ? 'src/client/stage/folk/props.ts and body.ts' : c.sort === 'player' ? 'src/client/characters/players/' : 'src/client/characters/army/'];
   if (c.kind === 'weapon') return ['The weapon of a player in something', 'src/client/characters/players/ (no room is made for the weapon)'];
   if (c.kind === 'body in body') return [`${w} in ${/horse/.test(c.what) || c.sort === 'horse' ? 'a horse, or the other way round' : /^(staged )?soldier/.test(c.what) ? 'a soldier' : /^player/.test(c.what) ? 'a player' : 'a person of the stage'}`, c.sort === 'soldier' || /soldier/.test(c.what) ? 'src/sim/army.ts (how far men keep apart), src/client/characters/army/' : 'src/client/stage/people.ts and the script (content/missions/)'];
   if (c.kind === 'set piece') return [`A set piece that moves, in ${t}`, 'src/client/stage/ and src/shared/course.ts'];

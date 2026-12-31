@@ -26,6 +26,7 @@ A recording takes 60 to 250 MB in reports/clip/raw. capture.mjs does not start w
 | body in body | the same against the posed skin of another person, soldier or horse |
 | weapon | the weapon of a player, in the world or in somebody. Those of soldiers are parts of their bodies: `held ...`, `shield ...` |
 | feet | both soles more than 4 cm above the drawn floor while he stands (`hovers over`). Soles in the floor are `body in world` |
+| hand | what he should hold (a phone, bag, case, script or bread of the stage's people, the weapon of a soldier or player) is more than 10 to 12 cm from his hands |
 | slide | the stillest point of a sole on the ground still moves over it, more than 10 cm in one go. The deck he stands on is subtracted |
 | jump | hips faster than his kind can move (9 to 20 m/s), or a limb faster than 17 m/s against the hips and twice as fast as before |
 | pop | somebody appears or vanishes in the middle of the view with nothing before him and no cut |
@@ -47,7 +48,6 @@ floating, a box over the lens, a cart into a wall, vanishing. They are really dr
 ## What it cannot see
 
 - A body in itself (hand in the own hip), hair, beards, crests, skirts that go through legs.
-- Hands that should hold something and do not: see `holds` in the bodies of the recording; nothing is judged from it yet.
 - Leaves, boughs, grass, crape myrtles and junipers, wires, banners and curtains that the shader moves. Trunks are round pillars up to 3 m. Bullet holes, rubble thrown by the shader and the soldiers beyond the army's own (`Distant ranks`) are not there.
 - Cloth that the shader bends is measured where it hangs at rest.
 - What the script means. A man who lies in a car window on purpose is a clip.

@@ -62,7 +62,7 @@ export class World {
   }
 }
 function grow(shape) { const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(shape.position, 3)); g.setIndex(new BufferAttribute(shape.index, 1)); return new MeshBVH(g, { maxLeafTris: 6 }); }
-function item(key, name, shape, matrix, more, n = 0) { const it = { key, name, shape, matrix, inverse: null, box: new Box3(), was: null, moved: 0, last: -1, since: n, ...more }; it.soft = SOFT.test(name); it.air = AIR.test(name); return place(it); }
+function item(key, name, shape, matrix, more, n = 0) { const it = { key, name, shape, matrix, inverse: null, box: new Box3(), was: null, moved: 0, last: -1, since: n, ...more }; it.prop = /(^| )(Phones|Bags|Suitcases|Scripts|Bread)$/.test(name); it.soft = it.prop || SOFT.test(name); it.air = AIR.test(name); return place(it); }
 function place(it) { it.inverse = null; it.box.copy(it.shape.box).applyMatrix4(it.matrix); return it; }
 export const apply = (e, p) => [e[0] * p[0] + e[4] * p[1] + e[8] * p[2] + e[12], e[1] * p[0] + e[5] * p[1] + e[9] * p[2] + e[13], e[2] * p[0] + e[6] * p[1] + e[10] * p[2] + e[14]];
 function slab(b, a, d, most) { let lo = 0, hi = most; const min = [b.min.x, b.min.y, b.min.z], max = [b.max.x, b.max.y, b.max.z]; for (let k = 0; k < 3; k++) { if (Math.abs(d[k]) < 1e-12) { if (a[k] < min[k] || a[k] > max[k]) return false; continue; } const p = (min[k] - a[k]) / d[k], q = (max[k] - a[k]) / d[k]; lo = Math.max(lo, Math.min(p, q)); hi = Math.min(hi, Math.max(p, q)); if (lo > hi) return false; } return true; }
