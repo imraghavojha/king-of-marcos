@@ -5,6 +5,7 @@ import { ChaseCamera } from '../../src/client/core/camera.ts';
 import { sits, wayRound } from '../../src/shared/boards.ts';
 import { newMotion } from '../../src/shared/movement.ts';
 import type { PlayerState, VehicleState } from '../../src/shared/types.ts';
+import { withinVehicle } from '../../src/shared/vehicle.ts';
 
 test('accelerating after boarding from the opposite heading keeps the cab in the picture', () => {
   for (const hz of [30, 60, 90]) for (const sign of [-1, 1]) {
@@ -190,4 +191,18 @@ test('behind a horse the picture stays while he mounts and comes round by itself
   for (let i = 0; i < 40; i++) { chase.turn(-0.012, 0); v.position[2] -= 8*dt; step(); }
   const his = chase.yaw; for (let i = 0; i < 36; i++) { v.position[2] -= 8*dt; step(); }
   assert.ok(Math.abs(his) > 0.3 && Math.abs(chase.yaw - his) < 0.01, `the mouse put it at ${his}, and it is at ${chase.yaw}`);
+});
+
+for (const [name, x, turned] of [['at his back', 0.85, Math.PI/2], ['with its head at his back', 2.05, 0]] as const) test(`a horse ${name} does not push the lens into his cap`, () => {
+  // Off the horse on its far side, the lens went to half a metre behind his eyes and stayed there: neither he nor the horse was to be seen.
+  const chase = new ChaseCamera(), camera = new PerspectiveCamera(56, 16/9, 0.08, 500), dt = 1/60;
+  const v = { id: 0, kind: 'horse', position: [0,0,x], velocity: [0,0,0], rotation: [0,Math.sin(turned/2),0,Math.cos(turned/2)], driveSpeed: 0, health: 100, occupants: [] } as unknown as VehicleState;
+  const p = { id: 0, position: [0,0,0], velocity: [0,0,0], health: 100, stance: 'stand', vehicle: null, aiming: false, weapon: 'pistol', motion: newMotion() } as PlayerState;
+  chase.others = { vehicles: [v], players: [p] };
+  chase.yaw = 0;
+  for (let i = 0; i < 180; i++) chase.update(dt, p, p.position, null, camera, null, false, null);
+  const far = Math.hypot(camera.position.x, camera.position.z), top = camera.position.y;
+  assert.ok(far > 1.3, `${far} m behind him`);
+  // From there one sees his head over the horse.
+  for (let t = 0.05; t < 1; t += 0.05) { const z = camera.position.z*t, y = 1.6 + (top-1.6)*t, X = camera.position.x*t; assert.ok(y > 1.75 || !withinVehicle(v, X, z, 0.05), `the horse hides him at ${t}`); }
 });
