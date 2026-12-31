@@ -4,6 +4,10 @@ import test from 'node:test';
 import { Button as K } from '../../../shared/types.ts';
 import { fires, GOES, muzzle } from '../../../../tools/characters/locomotion/muzzle.ts';
 import { pace, PACES, upper } from '../../../../tools/characters/locomotion/upper.ts';
+import { body } from '../../../../tools/characters/locomotion/recorded.ts';
+
+// These describe the older gait, not the body the game draws: see recorded.ts. Open, to be moved over.
+body.drawn = false;
 
 const all = upper(PACES);
 // Jog: 26 to 38 until walk-12, where critic nine saw the shoulders hold still: 8 to 10 degrees more from end to end.

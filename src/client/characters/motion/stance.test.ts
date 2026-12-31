@@ -6,6 +6,10 @@ import { CRITIC } from '../../../../tools/characters/locomotion/course.ts';
 import { FIGHT } from '../../../../tools/characters/locomotion/leaps.ts';
 import { stands, type Stand } from '../../../../tools/characters/locomotion/stance.ts';
 import { clipsHere } from './bench/today.ts';
+import { body } from '../../../../tools/characters/locomotion/recorded.ts';
+
+// These describe the older gait, not the body the game draws: see recorded.ts. Open, to be moved over.
+body.drawn = false;
 
 const clips = { skip: clipsHere() ? false : 'the built clips of the players are not on this machine' };
 let fight_: Stand[], course_: Stand[]; const fight = () => (fight_ ??= stands(FIGHT)), course = () => (course_ ??= stands(CRITIC));

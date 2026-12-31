@@ -10,6 +10,7 @@ import { Pose, type Rig } from '../players/skeleton.ts';
 import { Arms } from './arms.ts';
 import { Contact } from './contact.ts';
 import { Kick } from './kick.ts';
+import { Sprint } from './sprint.ts';
 import { Database, Query } from './database.ts';
 import { Inertial } from './inertial.ts';
 import { Stairs } from './stairs.ts';
@@ -74,6 +75,7 @@ export class Mover {
   active = false;
   locomotionFrame = 0;
   readonly kick = new Kick();
+  private readonly sprint = new Sprint();
   private impact = -1;
   get frame() { return this.impact < 0 ? this.locomotionFrame : this.impact; }
   private upper = new Pose();
@@ -91,7 +93,7 @@ export class Mover {
     this.arms = new Arms();
     this.driftTime = 0;
     this.stepping.reset(); this.elevation = NaN; this.fresh = true; this.handoff = this.kneel = 0; this.active = false; this.debt = 0; this.cadence = 1/60;
-    this.impact = -1; this.masked = false; this.upperWeight = 0; this.kick.reset();
+    this.impact = -1; this.masked = false; this.upperWeight = 0; this.kick.reset(); this.sprint.reset();
     this.wasReeling = false;
     this.hurt = this.land = this.air = this.falling = 0;
     this.jogging = false; this.fell = this.dip = this.sink = this.landed = this.raised = this.unfold = 0;
@@ -214,7 +216,7 @@ export class Mover {
       }
       this.last.set(s.position); this.last[3]=s.yaw; this.last[4]=s.pitch;
     } else {
-      this.impact = -1; this.upperWeight = 0; this.kick.reset(); this.land = this.air = this.hurt = 0;
+      this.impact = -1; this.upperWeight = 0; this.kick.reset(); this.sprint.reset(); this.land = this.air = this.hurt = 0;
       this.jogging = false; this.fell = this.dip = this.sink = this.landed = this.raised = this.unfold = 0;
       this.wasReeling = false;
       if (kneeling) {
@@ -701,6 +703,12 @@ export class Mover {
       qaxis(next.q,0,-Math.cos(this.hitFrom),0,Math.sin(this.hitFrom),weight*(this.hard ? .27 : .15));
       qmul(pose.local,4,next.q,0,pose.local,4);
     }
+    // The back first: turned afterwards it took the hand off the gun.
+    // Something stands where he wants to go and pushes him along itself.
+    const along = this.jogging && vx*wish.x+vz*wish.z < .8*wants*wants &&
+      world?.blocked?.(s.position[0]+wish.x/wants*.13,s.position[1]+.42,s.position[2]+wish.z/wants*.13,.31,.95) ? Math.sign(wish.z*vx-wish.x*vz) : 0;
+    this.sprint.straightens(dt,rig,pose,this.jogging && !this.masked,along);
+    this.sprint.step(dt,rig,pose,action === 'Sprint_Loop' && !this.masked && !this.stairs.on && !this.kick.on);
     if (!this.masked) this.arms.update(dt, rig, pose, s, this.yaw, a.shotAge, this.line, a.mountPosition, a.mountQuaternion, gun, world);
     this.upperWeight = ease(this.upperWeight,this.masked ? 1 : 0,26,dt);
     if (this.upperWeight > .001) {
@@ -746,7 +754,9 @@ export class Mover {
         // A stop and a turn round are never as long as their recording. The
         // steps are chosen for the way he really has, then handed back.
         (p.stance === 'stand' || p.stance === 'crouch') && (starting || action === 'Brake' || action === 'Halt' || action === 'Pivot' || this.aslant || this.rounding || this.whirls || checks ||
-          stairs.on && !(speed < .25 ? stairs.settled : (stairs.touched && this.strides > 6 && stairs.apart(pose.p,s.position,this.yaw) < .16 || this.strides > 0 && stairs.touched && !!(contacts & (stairs.leg ? 1 : 2)) && stairs.apart(pose.p,s.position,this.yaw) < .12))));
+          stairs.on && !(speed < .25 ? stairs.settled : (stairs.touched && this.strides > 6 && stairs.apart(pose.p,s.position,this.yaw) < .16 || this.strides > 0 && stairs.touched && !!(contacts & (stairs.leg ? 1 : 2)) && stairs.apart(pose.p,s.position,this.yaw) < .12 ||
+            // Running at an even pace he lands farther before his hips than a chosen step does. Where a shoe pushes off the two agree: there he gets his own stride back.
+            this.strides > 0 && !contacts && (this.jogging || action === 'Sprint_Loop') && stairs.apart(pose.p,s.position,this.yaw) < .15))));
       if (flight !== stairs.on) {
         const [a0,b0] = stairs.shoes;
         if (flight) {
@@ -859,6 +869,7 @@ export class Mover {
       this.stepping.solve(rig,pose,this.yaw,g.down,world,s.position);
       this.left.anchor(pose,s.position); this.right.anchor(pose,s.position);
     }
+    if (!this.falling && !this.stairs.on) this.sprint.folds(rig,pose,g.down);
     if (!this.falling && this.kick.on) { this.kick.step(dt,rig,pose,this.before(world,s)); if (this.kick.leg) g.down[this.kick.leg === 20 ? 0 : 1] = false; }
   }
 }

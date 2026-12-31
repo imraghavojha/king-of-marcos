@@ -310,6 +310,11 @@ export class Animator {
       // The vault already has an inertial handoff and a pair of planted feet.
       // Start it with the last frame the mover actually drew.
       const yaw = this.yaw;
+      // The gun too. This half had not held it since he last left the ground, or never: it began at his feet and flew up into his hand.
+      { const at = this.mountPosition, c = Math.cos(yaw), n = Math.sin(yaw), x = at[0]-this.last[0], z = at[2]-this.last[2];
+        this.slungAt[0] = x*c-z*n; this.slungAt[1] = at[1]-this.last[1]; this.slungAt[2] = x*n+z*c;
+        qaxis(q0,0,0,1,0,-yaw); qmul(this.slungTurn,0,q0,0,this.mountQuaternion,0);
+        for (const S of ['L','R'] as const) { const h = B[`hand${S}`], now = this.handWas[S]; for (let k = 0; k < 3; k++) now[k] = this.pose.p[h*3+k]; for (let k = 0; k < 4; k++) now[3+k] = this.pose.q[h*4+k]; } }
       this.begin(s);
       this.mode = 'ground'; this.shown = true; this.yaw = this.lastYaw = yaw;
       this.vx = this.going.vx; this.vz = this.going.vz;
@@ -321,7 +326,7 @@ export class Animator {
       this.scripted || this.deck.on || this.risen || this.holds !== null ||
       this.act?.clip.name === 'getUp' || this.act?.clip.name === 'roll', !!this.act);
     if (!m.active) {
-      if (m.recovering || s.state.stance === 'downed' || s.state.stance === 'slide') this.attach(s,gunMotion,true); else if (s.seat) this.attach(s,gunMotion,false);
+      if (m.recovering || s.state.stance === 'downed' || s.state.stance === 'slide') this.attach(s,gunMotion,true); else if (s.seat || this.vaults.on && this.overWas) this.attach(s,gunMotion,false);
       return;
     }
     if (this.vaults.on) this.vaults.end();

@@ -1366,6 +1366,62 @@ test('a sprint pushes off the rear toe and swings through without a second scuff
   }
 });
 
+// Blind players: "one knee raised when he stops on a stair". Both shoes had stayed on the tread they came to, one up and one down, or both a tread above him, and he squatted there.
+test('whoever stops on a stair stands on one tread with both shoes and straight knees, up and down', { skip }, () => {
+  const rise=.17, tread=.29, steps=12;
+  for (const way of [1,-1]) for (let k=0;k<12;k++) {
+    // Twelve places to let go of the key, over one tread and a half.
+    const stop=1.2+k*.036, high=(z:number) => { const i=Math.max(0,Math.min(steps,Math.floor((-z-.4)/tread)+1)); return rise*(way>0 ? i : steps-i); };
+    const world={ groundHeight:(_x:number,z:number,max=Infinity)=>Math.min(high(z),max), ray:()=>-1, terrainRay:()=>Infinity, distance:Infinity };
+    const { a,s }=fixture();
+    s.state.position=[0,high(0),0]; s.position=[0,high(0),0];
+    let last=s.state;
+    for (let i=0;i<360;i++) {
+      if (i%2===0) { last=s.state; s.state=stepMovement(last,{seq:i/2,buttons:0,moveX:0,moveY:-last.position[2]<stop ? 1 : 0,yaw:0,pitch:0,weaponSlot:0},world); }
+      for (let j=0;j<3;j++) s.position[j]=last.position[j]+(s.state.position[j]-last.position[j])*(i%2)/2;
+      a.update(1/60,s,world as never,null);
+    }
+    const p=a.pose.p, name=`${way>0 ? 'up' : 'down'}, ${(-s.position[2]).toFixed(2)} m`;
+    assert.ok(-s.position[2]>1.1,`${name}: he is on the flight`);
+    assert.ok(Math.abs(p[67]-p[79])<.05,`${name}: one ankle is ${(100*Math.abs(p[67]-p[79])).toFixed(0)} cm above the other`);
+    assert.ok(p[67]<.14 && p[79]<.14,`${name}: ankles ${(100*p[67]).toFixed(0)} and ${(100*p[79]).toFixed(0)} cm over his place`);
+  }
+});
+
+// The chosen steps that start him kept his legs for the whole sprint: short, stiff steps with the shoes under and behind the hips, never the recorded stride.
+test('a sprint is a sprint: within a second the shoe lands before the hips, and the heel folds up behind', { skip }, () => {
+  const world = { groundHeight:()=>0, ray:()=>-1, terrainRay:()=>Infinity, distance:Infinity };
+  for (const hz of [30,60,144]) {
+    const { a,s }=fixture();
+    let last=s.state, tick=0;
+    const was=[1,1], heel=[0,0], lands:number[][]=[[],[]];
+    for (let i=0;i<hz*4;i++) {
+      const t=30*i/hz;
+      while (tick<=Math.floor(t)) {
+        last=s.state;
+        s.state=stepMovement(last,{seq:tick++,buttons:Button.sprint,moveX:0,moveY:1,yaw:0,pitch:0,weaponSlot:0},world);
+      }
+      for (let j=0;j<3;j++) s.position[j]=last.position[j]+(s.state.position[j]-last.position[j])*(t%1);
+      a.update(1/hz,s,world as never,null);
+      const p=a.pose.p;
+      for (const [k,foot] of [66,78].entries()) {
+        const toe=p[foot+4], down=toe<.05 ? 1 : 0;
+        if (i>=hz) {
+          heel[k]=Math.max(heel[k],p[foot+1]);
+          if (down && !was[k]) lands[k].push(p[2]-p[foot+2]);
+        }
+        was[k]=down;
+      }
+    }
+    for (const k of [0,1]) {
+      const name=`${hz} Hz, ${k ? 'right' : 'left'}`;
+      assert.ok(lands[k].length>=4,`${name}: ${lands[k].length} steps in three seconds`);
+      assert.ok(Math.min(...lands[k])>.15,`${name}: ankle ahead of the hips at the landing: ${lands[k].map(v=>(100*v).toFixed(0))} cm`);
+      assert.ok(heel[k]>.66,`${name}: heel only ${(100*heel[k]).toFixed(0)} cm up`);
+    }
+  }
+});
+
 test('crouching against a low edge keeps the hip below it until the knees extend', { skip }, () => {
   const { a,s }=fixture();
   const world = {
