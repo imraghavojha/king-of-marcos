@@ -57,6 +57,9 @@ export class Stairs {
     for (const f of this.shoes) for (const o of [f.at,f.from,f.to]) { const d = at(o[0],o[1],o[2]); for (let k = 0; k < 3; k++) o[k] += d[k]; }
   }
 
+  /** The shoe whose step `phase` counts. In the picture in which it lands `leg` is the other one already: led by that
+   *  one, arms and trunk were pulled back towards the opposite half of the stride at every landing. */
+  get steps() { return this.touched ? this.leg^1 : this.leg; }
   /** Are there treads where he goes? One kerb or one step is none. */
   look(world: World | null, at: Vec3, vx: number, vz: number, yaw: number): boolean {
     this.treads = false;
@@ -199,7 +202,7 @@ export class Stairs {
       }
       // The steps that end his run go to where he will stand, not onto the narrow lane he runs on: he stayed
       // with 13 cm between his ankles after every jog, and stands with 22.
-      const w = this.treads || this.rest === Infinity ? side(leg,1) : (leg ? 1 : -1)*Math.max(.085,Math.abs(this.stands[2]-this.stands[0])/2);
+      const w = this.treads || this.rest === Infinity ? side(leg,1) : (leg ? 1 : -1)*Math.max(.085,Math.abs(this.low ? p[81]-p[69] : this.stands[2]-this.stands[0])/2);
       const X = hx+Math.cos(yaw)*w+dx*along, Z = hz-Math.sin(yaw)*w+dz*along;
       // Sideways one shoe goes out and the other comes up to it, not past it.
       // The two foot lanes on a flight are already 17 cm apart. Adding
@@ -216,6 +219,12 @@ export class Stairs {
         this.kept = 0;
         const far = (leg: number) => { const [X,Z] = place(leg,0); return Math.hypot(X-shoes[leg].at[0],Z-shoes[leg].at[2]); };
         if (far(0) > far(1)) this.leg = 0; else this.leg = 1;
+        // Down into a crouch one shoe goes 60 cm out before him. Set there first it had to carry him alone while
+        // the other one moved: the one that comes to stand under him goes first.
+        if (this.low && !this.treads && far(this.leg^1) > .16) {
+          const [X,Z] = place(this.leg,0);
+          if (Math.hypot(X-hx,Z-hz) > .4) this.leg ^= 1;
+        }
         // Not onto the other shoe: that one goes first then.
         if (this.opens >= 0) { this.leg = this.opens; this.opens = -1; this.quiet = 0; }
         if (taken(this.leg) && !taken(this.leg^1)) this.leg ^= 1;

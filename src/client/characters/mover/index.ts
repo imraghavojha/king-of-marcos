@@ -515,7 +515,7 @@ export class Mover {
     if (action) {
       const t = db.clips[action];
       if (t !== prev) {
-        this.locomotionFrame = this.stairs.on && straight ? db.at(t,this.stairs.leg === 0,this.stairs.phase) :
+        this.locomotionFrame = this.stairs.on && straight ? db.at(t,this.stairs.steps === 0,this.stairs.phase) :
           action.endsWith('Loop') && !action.startsWith('Jump') ?
           (speed < 1 || prev.name.endsWith('_Loop') ? db.phase(this.locomotionFrame, t) : db.enter(t, a.pose, this.left.locked, this.right.locked)) :
           // Out of a run at the step for which his shoes stand right.
@@ -786,7 +786,8 @@ export class Mover {
     // What bends his way while he runs, not what starts or stops him. A jolt from the net is none of his.
     const heads = speed > 1.8 ? Math.atan2(-vx,-vz) : NaN, bent = dt > 0 ? wrap(heads-this.heads)/dt : 0; this.heads = heads;
     const upright = p.stance !== 'stand' || this.falling || speed <= .5;
-    this.sprint.leans(dt,rig,pose,upright ? 0 : this.climb/speed,upright || !Number.isFinite(bent) || aiming ? 0 : -clamp(bent*speed,-24,24)*Math.cos(wrap(heads-this.yaw)));
+    this.sprint.leans(dt,rig,pose,upright ? 0 : this.climb/speed,upright || !Number.isFinite(bent) || aiming ? 0 : -clamp(bent*speed,-24,24)*Math.cos(wrap(heads-this.yaw)),
+      upright || aiming || !(this.slows > 0) ? 0 : this.slows*Math.max(0,Math.cos(wrap(Math.atan2(-vx,-vz)-this.yaw))));
     this.sprint.step(dt,rig,pose,action === 'Sprint_Loop' && !this.masked && !this.stairs.on && !this.kick.on);
     if (!this.masked) this.arms.update(dt, rig, pose, s, this.yaw, a.shotAge, this.line, a.mountPosition, a.mountQuaternion, gun, world);
     // It gathers and dies away like any movement of a body. An exponential began at full speed:
@@ -872,9 +873,10 @@ export class Mover {
         // Arms and trunk keep the time of the steps.
         if (straight) {
           const t = db.clips[action], long = t.last-t.first;
-          let off = db.at(t,stairs.leg === 0,stairs.phase)-this.locomotionFrame;
+          let off = db.at(t,stairs.steps === 0,stairs.phase)-this.locomotionFrame;
           off -= Math.round(off/long)*long;
-          this.locomotionFrame += off*(1-Math.exp(-9*dt));
+          // The walk takes over at the landing and must be there by then: late, it lifted the shoe that had just come down.
+          this.locomotionFrame += off*(1-Math.exp(-(action === 'Walk_Loop' ? 28 : 9)*dt));
           // The jog does not close: its hips tilt 8 degrees otherwise at its end. Over that seam the next picture has to blend, whoever led the frame there.
           const was = this.locomotionFrame;
           if (this.locomotionFrame < t.first) this.locomotionFrame += long; else if (this.locomotionFrame >= t.last) this.locomotionFrame -= long;
