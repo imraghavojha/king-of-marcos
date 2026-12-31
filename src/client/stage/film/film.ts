@@ -107,6 +107,7 @@ const STYLE = `
 .film .skip.on { opacity: .9; }
 .film .name { position: absolute; left: 44px; bottom: 40px; font-size: 19px; font-weight: 600; letter-spacing: .02em; opacity: 0; transition: opacity 1s; text-shadow: 0 1px 4px rgb(0 0 0 / .7); }
 .film .name.on { opacity: .92; }
+#ui:has(.goal.on) .film .name { opacity: 0; transition: none; }
 .film .title { position: absolute; left: 0; right: 0; top: 27%; text-align: center; font-size: clamp(34px, 6.4vw, 104px); font-weight: 300; letter-spacing: .34em; text-indent: .34em; color: #f4ede0; text-shadow: 0 0 34px rgb(20 8 2 / .55); opacity: 0; }
 .film .skip i { display: block; height: 2px; margin-top: 5px; background: currentColor; transform-origin: left; transform: scaleX(0); }`;
 

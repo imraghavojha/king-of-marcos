@@ -436,3 +436,39 @@ test('a patrol far away whose way runs straight over a hollow walks through it, 
   run(g, 60);
   for (const i of men) assert.ok(Math.abs(air(i)) < 0.1, `a man stands ${air(i).toFixed(2)} m above the ground`);
 });
+
+test('a repeated goto cannot reset the clock or send an act backwards', () => {
+  const g = game(mission([home, { ...yard, population: [], done: c => c.elapsed > 1 }]));
+  g.s.next = 'yard';
+  g.tick();
+  for (let i=0; i<40 && g.s.objective; i++) {
+    g.s.next = i % 2 ? 'home' : 'yard';
+    g.tick();
+  }
+  assert.equal(g.s.objective,null);
+});
+
+test('a long quiet act saves on the ground and a solo wipe takes under four seconds before the curtain opens', () => {
+  const g = game(mission([{ ...home, done: () => false }]));
+  g.s.time = 1049;
+  g.tick();
+  assert.equal(g.savedCheckpoint()?.state.time,1050);
+  g.s.time += 60;
+  hurt(g,g.s.players[0],999,[1,0,0]);
+  assert.equal(g.s.players[0].stance,'downed');
+  run(g,120);
+  assert.ok(g.s.players[0].health > 0);
+  assert.ok(g.s.time < 1070);
+  assert.ok(g.s.guards[g.s.players[0].id].shot > g.s.time);
+});
+
+test('a pending checkpoint cannot record a failed attempt or unsupported feet', async () => {
+  const { sound } = await import('../../src/sim/acts.ts');
+  const g = game();
+  g.tick();
+  g.s.retry = true;
+  assert.equal(sound(g),false);
+  g.s.retry = false;
+  g.s.players[0].position[1] += 5;
+  assert.equal(sound(g),false);
+});

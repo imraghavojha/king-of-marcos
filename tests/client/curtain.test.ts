@@ -17,9 +17,10 @@ test('it is black when the simulation goes back, two seconds after the last one 
     assert.equal(run(c, OPENS + 0.1, [up]), 0);
   }
 });
-test('whoever can still help himself has his eight seconds, and is out of the dark at once when he does', () => {
+// The old eight-second bleed kept solo out of play longer than the five-second retry budget.
+test('the solo curtain leaves time to hold Use and opens at once on rescue', () => {
   const c = new Curtain();
-  assert.equal(run(c, 7.3, [helps]), 0);
+  assert.equal(run(c, 3.1, [helps]), 0);
   assert.ok(run(c, 0.5, [helps]) > 0.6);
   assert.equal(run(c, 0.3, [up]), 0);
 });
