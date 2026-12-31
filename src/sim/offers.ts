@@ -36,6 +36,8 @@ const ASIDE = 2, UPWARD = 0.45, METRE = 0.35, STAYS = 0.16;
 const THROUGH = 0.25, MEANT = 0.5, LARGE = 1.1;
 /** So near under his feet that a direction means nothing. */
 const FEET = 0.6;
+/** Whatever is in reach within this many radians of his look, he means before the boat he stands on. */
+const FACES = 0.7, SWAYS = 0.1;
 /** From how far away the marks of what can be used are seen, metres, and to which side: near things pass out of the picture later. A car is wanted from further off. */
 const SEEN = 9, CAR_SEEN = 24, SIDE = 0.8, NEAR = 5, WIDE = 1.5, MOST = 4, EVERY = 5;
 
@@ -95,12 +97,13 @@ const wounded = (h: Game['s']['people'][number]) => h.kind === 'wounded' && h.he
 export function offer(g: Game, p: PlayerState, k: Inventory): Offer | null {
   const has = bound(g, p, k);
   if (has !== undefined) return has;
-  let best: Offer | null = null, least = Infinity, first = false;
+  let best: Offer | null = null, least = Infinity, first = false, faces = Infinity;
   /** `urgent`: somebody needs him. Then nothing that lies about is meant. */
   const may = (use: UseAction, on: Thing, at: Vec3, held = false, urgent = false, dear = 0) => {
     if (first && !urgent) return;
     let worth = answers(p, at) + dear;
     if (worth === Infinity) return;
+    if (use !== 'drive') faces = Math.min(faces, turned(Math.atan2(x - at[0], z - at[2]) - p.yaw));
     if (same(on, k.on)) worth -= STAYS;
     if (worth < least || (urgent && !first)) { best = { use, on, held }; least = worth; first = urgent; }
   };
@@ -136,7 +139,9 @@ export function offer(g: Game, p: PlayerState, k: Inventory): Offer | null {
   // Who gets in, and from where, is for enter() to say. Asked for one car after the other, so that he gets into the one he looks at.
   for (const v of s.vehicles) if (v === jams || enter(g, p, false, v)) {
     const at = hull(v, p.position), under = (at[0] - x) ** 2 + (at[2] - z) ** 2 < FEET * FEET;
-    // On the deck of a boat, or against its side, it is the nearest thing in every direction. He means it only if he looks at nothing else.
+    // On the deck of a boat, or against its side, it is the nearest thing in every direction. He means it only if he faces nothing else: somebody in the
+    // water is reached from six metres, and by distance alone the wheel under his feet would win against him every time.
+    if (under && v !== jams && faces < FACES + (same(k.on, ['car', v.id]) ? -SWAYS : SWAYS)) continue;
     // And it reaches him with its nearest edge: whatever lies on its bed or leans on it is a smaller thing, and meant before it.
     may(v === jams ? 'jam' : 'drive', ['car', v.id], at, v === jams, false, under ? 0.7 : LARGE);
   }
