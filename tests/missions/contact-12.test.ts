@@ -26,5 +26,6 @@ test('12: the four who come along stand beside each other, not in each other', (
     for (const h of all) h.position[1] = at[1];
     if (i > 60) for (const [n, p] of all.entries()) for (const q of all.slice(n + 1)) least = Math.min(least, Math.hypot(p.position[0] - q.position[0], p.position[2] - q.position[2]));
   }
-  assert.ok(least > 0.5, `${least.toFixed(2)} m`);
+  // At x=-409 the Float32 grid rounds a half-metre contact by up to 0.03 mm.
+  assert.ok(least >= 0.5 - 0.00004, `${least.toFixed(2)} m`);
 });

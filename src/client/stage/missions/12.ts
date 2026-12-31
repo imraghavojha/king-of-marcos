@@ -66,13 +66,30 @@ function guides(f: Frame) {
     f.light('cornerSouth', [-417, 14.9, 86], 570, 9, 0x93ffe0);
     f.light('lobbyTurn', [-416, 5, 70], 460, 9, 0x93ffe0);
   }
-  if (dark(f)) return;
+  // Light only the landing ahead on this flight. The emergency bulbs survive the alarm.
+  const party = f.s.players.filter((p) => p.health > 0);
+  if (f.is('quiet', 'dark')) {
+    for (const [i, at] of TURNS.entries()) {
+      const climbing = party.some(({ position: [, y] }) => y >= at[1] - 3.25 && y < at[1] + 0.3);
+      if (climbing) f.light('landing' + i, f.at(at, 0, 1.4), 380, 6, dark(f) ? 0x93ffe0 : WARM);
+    }
+  }
+  if (f.is('dark')) {
+    // Keep the listening room dark. A narrow glow from the open north stair is visible between the stacks.
+    if (party.some(({ position: [, y] }) => y < 19)) f.light('northTurn', [-399, 18.6, 5], 410, 6, 0x93ffe0);
+  }
   if (f.is('quiet')) {
     // The bell stairs end on four. The next flight is at the opposite end of the stacks.
     for (const [i, at] of ([[-405, 14.8, 33], [-405, 14.8, 58], [-391, 14.8, 81], [-385, 16.4, 89]] as Vec3[]).entries())
-      f.light('southAisle' + i, at, 310, 9, WARM);
+      if (party.some(({ position: [, y, z] }) => y > 11.8 && y < 16.6 && z < at[2] + 1))
+        f.light('southAisle' + i, at, 310, 9, dark(f) ? 0x93ffe0 : WARM);
   }
-  for (const [i, at] of (f.has('list/taken') ? DOWNWARDS : UPWARDS).entries()) candle(f, 'guide' + i, at, 22, 5);
+  if (dark(f)) return;
+  for (const [i, at] of (f.has('list/taken') ? DOWNWARDS : UPWARDS).entries()) {
+    const ahead = f.has('list/taken') || party.some(({ position: [, y] }) => y < at[1] + 0.4);
+    if (ahead) candle(f, 'guide' + i, at, 22, 5);
+    else f.put('guide' + i, 'lamp', at);
+  }
   // Twenty metres from the north door to the stairs, round two corners, and
   // not one flame in sight of either. One at the end of the passage, one at the foot.
   // From the threshold itself one sees neither, so a lamp over the desk inside shows through the door, the next one hangs
@@ -81,7 +98,7 @@ function guides(f: Frame) {
   if (near) for (const [i, at] of ([[-406.8, 4.3, 30.5], [-403, 4.3, 30.5]] as Vec3[]).entries()) f.light('within' + i, at, 470 * flicker(f.t, i), 7, WARM);
   // At the foot of the stairs it was dark upwards. One over the first landing, seen all the way from the passage, until somebody stands on it.
   if (f.is('quiet') && !f.s.players.some((p) => p.health > 0 && p.position[1] > 5.5 && p.position[2] < 32)) f.light('within2', [-397, 7.6, 12.6], 850 * flicker(f.t, 2), 8, WARM);
-  if (!f.has('list/taken')) for (const [i, at] of FOYER.entries()) candle(f, 'foyer' + i, at, near ? 420 : 90, 6);
+  if (!f.has('list/taken') && party.some(({ position: [, y] }) => y < 5.5)) for (const [i, at] of FOYER.entries()) candle(f, 'foyer' + i, at, near ? 420 : 90, 6);
 }
 
 function house(f: Frame) {
@@ -116,7 +133,7 @@ function house(f: Frame) {
     else f.put('seven' + i, 'lamp', lamp);
     f.put('book' + i, 'ledger', f.at(at, 0.016, 0.011 * size, 0, yaw), { yaw, size });
     // The tip and feather rest across the page when the writer gets up.
-    f.put('quill' + i, 'quill', f.at(at, 0.04, 0.09 * size, 0.02, yaw), { yaw, roll: -1.04, size: 0.78 * size });
+    if (i !== 5 || !f.is('candles')) f.put('quill' + i, 'quill', f.at(at, 0.04, 0.09 * size, 0.02, yaw), { yaw, roll: -1.04, size: 0.78 * size });
   }
   if (lit) {
     for (const [i, at] of ([[-389, 28.6, 6], [-388, 28.6, 14], [-387, 28.6, 22], [-386, 28.6, 30], [-400, 28.8, 10], [-400, 28.8, 24]] as Vec3[]).entries()) f.light('glow' + i, at, 420 * flicker(f.t, i), 12, WARM, 260);
@@ -141,7 +158,7 @@ function steps(f: Frame) {
     const wick = f.at(at, 0, 0.18), lit = i === 0 || i === 6 || i === 10 || i === 12 || i === 14;
     if (lit) f.put('stepWick' + i, 'flame', wick, { far: 65 });
     const power = lit ? 30 + 480 * arriving : 30;
-    f.light('stepFire' + i, wick, power * flicker(f.t, i), 6.5, WARM, 170);
+    if (arriving || f.is('door', 'names', 'complete')) f.light('stepFire' + i, wick, power * flicker(f.t, i), 6.5, WARM, 170);
   }
   // From the head of the steps the wall hides the north entrance.
   // Turn the existing pools of light round the corner, stopping at
@@ -150,7 +167,7 @@ function steps(f: Frame) {
   // They stay bright until somebody is through the door. They used to fade
   // three seconds after the first had come up the steps.
   const door = f.is('candles') || (f.is('quiet') && !f.s.players.some((p) => p.health > 0 && p.position[2] < 32.6 && p.position[1] > 2.4)) ? 1 : 0;
-  for (const [i, at] of approach.entries()) f.light('under' + i, at, (200 + 310 * door + 65 * i) * flicker(f.t, i), 9, WARM, 190);
+  if (door) for (const [i, at] of approach.entries()) f.light('under' + i, at, (510 + 65 * i) * flicker(f.t, i), 9, WARM, 190);
 }
 function door(f: Frame) {
   const [x, , z] = areas.exit.center, open = f.has('door/opens'), ringing = f.has('door/alarm') && !open;

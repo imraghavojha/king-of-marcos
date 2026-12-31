@@ -8,7 +8,7 @@ import { barProps } from './hold.ts';
 import { approach, door, indoors, out, readers, wayDown, wayUp } from './door.ts';
 import { called, hushed, life, things } from './life.ts';
 import { act as fire, ashes, peopled, wayOut } from './fire.ts';
-import { fireAreas, fireCourse } from './well.ts';
+import { fireAreas, fireCourse, STANDS } from './well.ts';
 import { lines, voices } from './lines.ts';
 
 // Seven floors, one of them lit. Nobody attacks until somebody rings, and nobody rings without a reason. See PLAN.md.
@@ -161,7 +161,7 @@ export default {
     },
     fire(house),
     {
-      id: 'door',
+      id: 'door', resumeAt: STANDS.four[0],
       goal: 'Down the south stairs',
       region: ['low', 'high', 'quad', 'terrace'],
       beacon: wayOut,

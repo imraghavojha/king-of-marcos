@@ -1,15 +1,15 @@
 import { toWorld } from '../../../src/shared/course.ts';
-import { newMotion } from '../../../src/shared/movement.ts';
+import { turnTo } from '../../../src/sim/lure.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import type { Act, Action, Beat, Big, MissionContext } from '../../../src/sim/mission.ts';
 import { anim } from '../../../src/sim/state.ts';
-import { inside } from '../../../src/sim/region.ts';
+import { hidden } from '../../../src/sim/director.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { along, alarmed, own, slot, step as paces, wayTo } from './ears.ts';
+import { along, alarmed, own, slot, step as paces, stride, wayTo } from './ears.ts';
 import { things, walks } from './life.ts';
-import { apart, readers, wayDown } from './door.ts';
+import { LOBBY, readers, wayDown } from './door.ts';
 import { DOWN } from './places.ts';
-import { at, CANE, CANE_IN, CANE_ON, DESK, DOMINO, fireAreas, FIVE, FOUR, HOLE, inWell, LEADS, ROWS, SEVEN, SHEET, SIX, STANDS, T } from './well.ts';
+import { at, CANE, CANE_IN, CANE_ON, DESK, DOMINO, FIVE, FOUR, HOLE, inWell, LEADS, ROWS, SEVEN, SHEET, SIX, STANDS, T } from './well.ts';
 
 // The big moment: the fire climbs. After the library in The Name of the Rose; row 12 of docs/SETPIECES.md, and NOTES.md for what is
 // from where. One of the scribes has not slept for nine nights. His head sinks, his elbow moves the candle, and over it hang the pages
@@ -35,6 +35,7 @@ export const words = {
 const box = (u: number, v: number, y: number, half: Vec3, pull = 0.85, wider = 5, back = 0.4) => ({ at: at(u, v, y), half, pull, wider, back });
 export const climbs: Big = {
   place: 'scribes',
+  fromHereAfter: 12,
   late: STANDS.list,
   steps: [
     // A pen stops. It has not heard anybody.
@@ -102,24 +103,13 @@ function arrives(c: C) {
   counters['fire/first'] = first ? (counters['fire/first'] ?? 0) + 1 : 0;
   return down(c, FIVE) || (counters['fire/first'] > 20 && crew(c).every((p) => swept(c, p, 'cloth') || level(p, FIVE)));
 }
-/** Among the others again, in the blink of an eye. */
-function haul(c: C, p: PlayerState, to: Vec3, look: Vec3) {
-  const g = host(c);
-  p.position = [...to];
-  p.velocity = [0, 0, 0];
-  p.stance = 'stand';
-  p.motion = newMotion();
-  delete p.stunt;
-  p.yaw = g.s.kit[g.s.players.indexOf(p)].frame.yaw = Math.atan2(to[0] - look[0], to[2] - look[2]);
-  g.events.push({ type: 'brought', player: p.id, yaw: p.yaw });
-}
 /** An order to sweep counts 0.4 s later. Where he will be by then. */
 const soon = (p: PlayerState): Vec3 => [p.position[0] + p.velocity[0] * 0.4, p.position[1] + (p.stance === 'air' ? p.velocity[1] * 0.4 - 0.8 : 0), p.position[2] + p.velocity[2] * 0.4];
 function take(c: C, p: PlayerState, line: 'cloth' | 'jump') {
   const key = `fire/${line}/${p.id}`;
   if (p.stunt || since(c, key) >= 0 && since(c, key) < 0.7) return;
   c.counters[key] = c.tick;
-  c.act({ sweep: line, near: soon(p), radius: p.position[1] < (line === 'cloth' ? SEVEN : FIVE) - 0.5 ? 4 : 1.6 });
+  c.act({ sweep: line, near: soon(p), radius: 0.65 });
   c.act(cue(`fire/${line}`));
 }
 /** Heat. It drives him on, and it never kills him. */
@@ -128,51 +118,17 @@ function burns(c: C, p: PlayerState, from: Vec3) {
   p.health = Math.max(40, p.health - 5);
   host(c).events.push({ type: 'playerHurt', player: p.id, from, amount: 5 });
 }
-/** Seconds this one has not gone a step while the others go. */
-function rests(c: C, p: PlayerState) {
-  const key = 'fire/rests/' + p.id;
-  c.counters[key] = Math.hypot(p.velocity[0], p.velocity[2]) < 0.6 && !p.stunt ? (c.counters[key] ?? 0) + 1 : 0;
-  return c.counters[key] / 30;
-}
-/** Whoever stands there and stares is taken by the sleeve. */
-function pulled(c: C, p: PlayerState, i: number, u: number, v: number) {
-  const idle = rests(c, p), t = (key: string) => since(c, 'fire/' + key), y = p.position[1];
-  const to = (list: Vec3[], look: Vec3) => { haul(c, p, list[i % list.length], look); c.counters['fire/rests/' + p.id] = 0; };
-  if (Math.abs(y - SEVEN) < 1) {
-    if (c.big === 'nods' && v < -9.4) to(STANDS.list, DESK);
-    if (c.big === 'beam' && t('beam') < 1 && (u < -18.4 || (v > -7.6 && idle > 0.3))) to(STANDS.door, at(-19.6, -11.2, SEVEN));
-    if (c.big === 'spark' && t('out') > 0.3 && idle > 0.3 && v > -8) to(STANDS.door, at(-6, -10.6, SEVEN));
-    if (c.big === 'spark' && t('out') > 3 && idle > 1 && u < -6) to(STANDS.brink, at(0.9, 3, SEVEN));
-    if (c.big === 'far' && t('far') > 0.4 && idle > 0.3 && u < -6) to(STANDS.brink, at(0.9, 3, SEVEN));
-  } else if (c.big === 'smoke' && level(p, FIVE)) {
-    if (v < 6) to(STANDS.five, at(-2, 17, FIVE));
-    if (v < 12.4 && idle > 1 && t('smoke') > 3.4) to(STANDS.corner, at(-9, 15.6, FIVE));
-  } else if (c.big === 'sheet' && level(p, FIVE)) {
-    if (v > 6 && t('sheet') > 0.4) to(STANDS.ledge, SHEET);
-  } else if (c.big === 'cane' && level(p, FIVE)) {
-    if (v > 13 && u > -6.4 && idle > 0.6) to(STANDS.between, at(-7.6, 2, FIVE));
-    else if (v > 5 && idle > 0.6 && t('cane') > 3.2) to(STANDS.ledge, SHEET);
-  }
-}
+// Catch the cloth only at the lip and moving into the opening. A missed drop leaves the stairs.
 function players(c: C) {
-  const n = reached(c), is = (id: string) => c.big === id, t = (key: string) => since(c, 'fire/' + key);
-  crew(c).forEach((p, i) => {
-    pulled(c, p, i, ...inWell(p.position));
-    const [u, v] = inWell(p.position), y = p.position[1], over = u > HOLE.west && u < HOLE.east && v > HOLE.north && v < HOLE.south;
-    if (past(c, 'far') && !past(c, 'banner') && !past(c, 'slide')) {
-      // Ahead of it, on the field that goes. Somebody has him by the collar.
-      if (y < SEVEN - 1.2 || (v > HOLE.north + 0.2 && u > HOLE.west - 0.2 && !p.stunt)) haul(c, p, STANDS.brink[i % 4], at(0.9, 3, SEVEN));
-    } else if (past(c, 'banner') && !past(c, 'smoke') && y > FIVE + 1.4) {
-      // Whoever runs at it has it. Whoever falls gets hold of it. And under whoever does neither the last of the floor goes.
-      const late = is('slide') && t('slide') > 0.6 + 0.35 * i, near = t('near') > (minds(c) ? 1.9 : 5) && level(p, SEVEN) && v > HOLE.north - 1.1 && u > -2.6 && u < 4.2;
-      if (near || late || (over && y < SEVEN - 0.6)) take(c, p, 'cloth');
-    } else if (past(c, 'smoke') && !past(c, 'sheet')) {
-      if (y < FIVE - 1.2) haul(c, p, (is('cane') ? STANDS.ledge : STANDS.five)[i % 4], at(-3, 14, FIVE));
-    } else if (past(c, 'sheet') && !past(c, 'pages') && y > FOUR + 1.4) {
-      const near = t('sheet') > 2 && level(p, FIVE) && u > -2.9 && u < 0 && v > 0.8 && v < 5.4, late = level(p, FIVE) && t('sheet') > (c.counters['fire/rests/' + p.id] > 30 ? 2.6 : 7) + 0.6 * i;
-      if (near || (over && y < FIVE - 0.4)) take(c, p, 'jump');
-      else if (late && !p.stunt) { haul(c, p, STANDS.ledge[0], SHEET); take(c, p, 'jump'); }
-    }
+  const n = reached(c), t = (key: string) => since(c, 'fire/' + key);
+  crew(c).forEach((p) => {
+    const [u, v] = inWell(p.position), [x, z] = inWell(soon(p)), y = p.position[1];
+    if (past(c, 'banner') && !past(c, 'smoke') && t('near') > 1.6 && level(p, SEVEN)
+      && Math.abs(u - 0.8) < 1.3 && Math.abs(v - HOLE.north) < 1.45 && z > v + 0.2 && Math.abs(x - 0.8) < 1.4)
+      take(c, p, 'cloth');
+    if (past(c, 'sheet') && !past(c, 'pages') && level(p, FIVE)
+      && Math.abs(v - 3) < 1.3 && Math.abs(u - HOLE.west) < 1.5 && x > u + 0.2 && Math.abs(z - 3) < 1.4)
+      take(c, p, 'jump');
     if (n > order.indexOf('spark') + 1 && level(p, SEVEN) && u < -9 && t('out') > 5) burns(c, p, at(u - 3, v, y));
     if (past(c, 'cane') && level(p, FIVE) && v > 13 && t('cane') > 6.5) burns(c, p, at(u, v + 3, y));
   });
@@ -208,12 +164,20 @@ function stands(c: C, i: number, to: Vec3, how: keyof typeof anim, looks?: Vec3)
   const g = host(c), v = g.s.army.view, a = anim[how];
   own(c, i);
   v.pose[i] = 3;
+  const here: Vec3 = [v.x[i], v.y[i], v.z[i]];
+  // Only exchange an indoor mark for a camp seat once both are out of sight.
+  // The first tick sets up a skipped act before the first picture is shown.
+  if (c.tick > 1 && Math.hypot(to[0] - here[0], to[1] - here[1], to[2] - here[2]) > 0.1 && (!hidden(g, ...here) || !hidden(g, ...to))) {
+    v.anim[i] = anim.idle;
+    return;
+  }
   [v.x[i], v.z[i]] = [to[0], to[2]];
   const y = g.world.groundHeight(to[0], to[2], to[1] + 0.6);
   v.y[i] = Math.abs(y - to[1]) < 1 ? y : to[1];
   if (v.anim[i] !== a) { v.anim[i] = a; v.phase[i] = 0; }
   v.phase[i] = (v.phase[i] + 0.02) % 1;
-  if (looks) v.yaw[i] = Math.atan2(to[0] - looks[0], to[2] - looks[2]);
+  if (looks) turnTo(g, i, Math.atan2(to[0] - looks[0], to[2] - looks[2]), 0.16);
+  return true;
 }
 const length = (way: Vec3[]) => way.slice(1).reduce((n, p, k) => n + Math.hypot(p[0] - way[k][0], p[2] - way[k][2]), 0);
 const HEAD = length(CANE.slice(0, 2)), IN = length(CANE_IN), ON = length(CANE_ON), ALL = length(CANE);
@@ -261,17 +225,17 @@ function blindLeads(c: C) {
       const from: Vec3 = [n[key + '/x'], n[key + '/y'], n[key + '/z']];
       const offset = 1.05 * n[key + '/rank'], meet = along(CANE, HEAD - offset).at;
       const route = rank === undefined ? wayTo(c, from, meet) : [...wayTo(c, from, STAIR), ...wayTo(c, STAIR, meet)];
-      if (!paces(c, i, [...route, meet], t * 5.6, true)) return;
+      if (!paces(c, i, [...route, meet], t * 5.5, true)) return;
       n[key] = d - HEAD + offset;
     }
     // One step behind the other. When one falls, close up walking.
     const behind = n[key], close = Math.max(-0.04, Math.min(0.04, 1.05 * k - behind)), place = along(way, Math.max(0, d - behind - close));
     n[key] = behind + close;
-    [v.x[i], v.y[i], v.z[i]] = place.at;
+    const running = on && smoke;
+    stride(c, i, place.at, running);
     if (!smoke) { v.anim[i] = anim.cower; return; }
-    if (!place.end) v.yaw[i] = place.yaw;
-    if (!on && k === 0) v.yaw[i] = Math.atan2(place.at[0] - SHEET[0], place.at[2] - SHEET[2]);
-    v.anim[i] = !on && k === 0 ? anim.point : on || Math.abs(close) > 0.001 ? anim.walk : anim.cower;
+    if (!on && k === 0) turnTo(host(c), i, Math.atan2(place.at[0] - SHEET[0], place.at[2] - SHEET[2]), 0.15);
+    v.anim[i] = !on && k === 0 ? anim.point : running ? anim.run : Math.abs(close) > 0.001 ? anim.walk : anim.cower;
     v.phase[i] = ((c.tick + k * 7) / 26) % 1;
   });
   if (!smoke) return;
@@ -316,7 +280,7 @@ function camp(c: C) {
   if (since(c, 'fire/home') < 0) return;
   const g = host(c), ground = (p: Vec3): Vec3 => [p[0], g.world.groundHeight(p[0], p[2], -2), p[2]], middle: Vec3 = BAGS;
   // He stands with his face to it. He is the only one who hears which shelf it is.
-  numbered(c, 'fire/seat', chain(c)).forEach(({ i, group, k }) => { stands(c, i, ground(SEATS[k % SEATS.length]), group === 'archivist' ? 'spot' : 'idle', group === 'archivist' ? [-400, 0, 30] : middle); if (group !== 'archivist') g.s.army.view.pose[i] = 1; });
+  numbered(c, 'fire/seat', chain(c)).forEach(({ i, group, k }) => { const seated = stands(c, i, ground(SEATS[k % SEATS.length]), group === 'archivist' ? 'spot' : 'idle', group === 'archivist' ? [-400, 0, 30] : middle); if (seated && group !== 'archivist') g.s.army.view.pose[i] = 1; });
   if (past(c, 'pages') || c.id !== 'fire') numbered(c, 'fire/holds', holders(c)).forEach(({ i, k }) => {
     // They still have the last chest to fetch. Nobody has told them to stop.
     if (c.id === 'fire' && !past(c, 'over')) return;
@@ -327,30 +291,32 @@ function camp(c: C) {
 const OUT = 12, INSIDE: Vec3 = [-394.2, 3.18, 29.9], OUTSIDE: Vec3 = [-394.4, 3.18, 32.3], GRASS: Vec3 = [-337.4, -4, 42.6];
 function slotted(c: C) {
   const n = c.counters, t = since(c, 'fire'), him = alive(c, 'life/novice/0')[0], given = Math.min(OUT, Math.floor(Math.max(0, t - 8) / 4)), her = c.person('returns');
-  if (him) { if (given < OUT) stands(c, him.i, INSIDE, 'operate', OUTSIDE); else c.retire(host(c).s.army.view.id[him.i], true); }
+  if (him) {
+    if (given >= OUT) c.retire(host(c).s.army.view.id[him.i]);
+    else if (walks(c, him.i, 'fire/slot', INSIDE)) stands(c, him.i, INSIDE, 'operate', OUTSIDE);
+  }
   if (him && given > (n['fire/slot'] ?? 0)) { n['fire/slot'] = given; c.act(cue('fire/slot/' + given)); }
-  if (mark(c, 'fire/her')) { if (!her) c.act({ person: 'returns', kind: 'neighbour', at: OUTSIDE }); else her.position = [...OUTSIDE]; c.act({ person: 'returns', mode: 'wait' }); }
+  if (mark(c, 'fire/her')) { if (!her) c.act({ person: 'returns', kind: 'neighbour', at: OUTSIDE }); else c.act({ person: 'returns', to: OUTSIDE, pace: 'run' }); }
   if ((given >= OUT || !him) && mark(c, 'fire/bag')) c.act({ person: 'returns', to: GRASS, pace: 'walk' });
 }
 
 // ---- Four who read aloud, and one who has always known when one can go
-const LOBBY: Vec3[] = [[-407.5, 3.18, 62.5], [-406.2, 3.18, 63.4], [-407, 3.18, 64.4], [-405.4, 3.18, 62.2]], WATCH: Vec3 = [-409.2, 3.18, 61.6];
+const WATCH: Vec3 = [-409.2, 3.18, 61.6];
 /** He holds up his hand on the stair, for the last time, and waves. None of them is on any floor that burns. */
 function students(c: C) {
   const readers = [0, 1, 2, 3].map((k) => c.person('reader/' + k));
-  if (mark(c, 'fire/readers')) {
+  if (mark(c, 'fire/readers') && c.id === 'fire') {
     if (!c.counters.readers) { c.counters.readers = 1; c.act({ signal: 'readers/free' }); }
-    for (let k = 0; k < 4; k++) if (readers[k]) c.act({ person: 'reader/' + k, to: [STAIR[0] + 1.2 * (k % 2), STAIR[1], STAIR[2] + 1.2 * (k >> 1)], pace: 'run' });
   }
-  // Down the corner stairs while nobody looks. They have practised it on the wall for a week.
-  if (since(c, 'fire/readers') > 3 && !past(c, 'pages') || since(c, 'fire/done') >= 0) readers.forEach((h, k) => {
-    if (!h || c.counters['fire/reader/' + k] !== undefined || seen(c, h.position) && since(c, 'fire/readers') < 14 && c.id === 'fire') return;
+  // They can be in the reading room or upstairs with the players. Take the
+  // nearest stairs from there, leaving a stride between the four starts.
+  readers.forEach((h, k) => {
+    if (!h || c.id !== 'fire' || since(c, 'fire/readers') < k * 0.5 || c.counters['fire/reader/' + k] !== undefined) return;
     mark(c, 'fire/reader/' + k);
-    h.position = [...LOBBY[k]];
-    c.act({ person: 'reader/' + k, mode: 'wait' });
+    c.act({ person: h.id, to: LOBBY[k], pace: 'run' });
   });
   const boy = c.person('tally');
-  if (boy && !seen(c, boy.position) && mark(c, 'fire/tally')) { boy.position = [...WATCH]; c.act({ person: 'tally', mode: 'wait' }); }
+  if (boy && mark(c, 'fire/tally')) c.act({ person: 'tally', to: WATCH, pace: 'run' });
   if (c.id !== 'fire' && c.near('lobby', 9) && mark(c, 'fire/follow')) [...readers, boy].forEach((h) => { if (h) c.act({ person: h.id, mode: 'follow' }); });
 }
 const seen = (c: C, [x, y, z]: ArrayLike<number> & Iterable<number>) => c.players.some((p) => Math.abs(p.position[1] - y) < 3 && Math.hypot(p.position[0] - x, p.position[2] - z) < 26);
@@ -371,8 +337,6 @@ function flight(c: C) {
 const props = ['rope', 'silence', ...things.map((q) => q.id)];
 function begins(c: C) {
   if (!mark(c, 'fire')) return;
-  // Whoever starts here has just taken the list, and does not stand in the grass.
-  if (c.id === 'fire' && !crew(c).some((p) => inside(fireAreas.upstairs, ...p.position))) crew(c).forEach((p, i) => haul(c, p, STANDS.list[i % 4], DESK));
   // Whoever was after them has something else to do now, and so has the boy with the horn.
   mark(c, 'boy');
   if (alarmed(c)) delete c.counters.alarm;
@@ -380,27 +344,16 @@ function begins(c: C) {
   for (const id of props) if (c.prop(id)?.active) c.act({ setProp: id, active: false });
   // Whoever has never been on four has not met the four students. They are there all the same.
   readers(c);
-  // The author's way down, from floor 4 on.
-  c.counters.down = DOWN.findIndex((p) => p[1] < FOUR + 1);
-}
-/** It waits until somebody stands before the scribe, and "Out" sends them all away from him. So nobody waits for ever: once the
- * room has been empty for a moment everybody is there again, wherever he has run to, and it begins. */
-const EMPTY = 1.6;
-function gathers(c: C) {
-  const { counters } = c;
-  if (c.big || c.id !== 'fire') return;
-  const up = crew(c), here = up.some((p) => inside(fireAreas.scribes, ...p.position));
-  counters['fire/empty/t'] = here || !up.length ? 0 : (counters['fire/empty/t'] ?? 0) + 1;
-  if (counters['fire/empty/t'] < EMPTY * 30) return;
-  counters['fire/empty/t'] = 0;
-  up.forEach((p, i) => haul(c, p, STANDS.list[i % 4], DESK));
+  c.counters.down = 0;
 }
 /** Every tick of the act. */
 export function fire(c: C) {
   begins(c);
-  gathers(c);
   const o = host(c).s.objective;
-  if (o?.id === 'fire') o.goal = c.big === 'banner' ? 'Grab the banner'
+  const first = crew(c)[0];
+  if (o?.id === 'fire') o.goal = !first || first.stunt ? undefined
+    : past(c, 'smoke') && (first.position[1] > FIVE + 1 || first.position[1] < FIVE - 1) ? 'Down the south stairs'
+    : c.big === 'banner' || c.big === 'slide' ? 'Grab the banner'
     : ['smoke', 'rows'].includes(c.big) ? 'Follow the cane'
     : c.big === 'cane' || c.big === 'sheet' ? 'Jump onto the sheet' : undefined;
   if (past(c, 'line') && mark(c, 'fire/lit')) c.act({ piece: 'spark', do: 'start' });
@@ -440,7 +393,6 @@ export function ashes(c: C) {
   camp(c);
   slotted(c);
   students(c);
-  if (c.id === 'names') apart(c);
 }
 
 /** Where one has to go now. */
@@ -450,9 +402,12 @@ export function wayFire(c: C): Vec3 {
   if (!past(c, 'beam')) return at(-15.6, -10.4, SEVEN);
   if (!past(c, 'spark')) return at(-14, -11.4, SEVEN);
   if (!past(c, 'banner')) return STANDS.brink[0];
+  const p = crew(c)[0];
+  if (p && !p.stunt && p.position[1] > FIVE + 1 && past(c, 'smoke')) return wayOut(c);
+  if ((p && !p.stunt && p.position[1] < FIVE - 1) || past(c, 'bell')) return wayOut(c);
   if (!past(c, 'smoke')) return at(0.8, -7.6, SEVEN);
   if (!past(c, 'sheet')) return past(c, 'cane') && led(c) > HEAD + IN + ON - 1.5 ? STANDS.ledge[0] : piece('cane');
-  return past(c, 'bell') ? STANDS.four[0] : at(-1.7, 2.9, FIVE);
+  return at(-1.7, 2.9, FIVE);
 }
 /** What lies or is missing afterwards, for whoever starts behind it. */
 const FALLEN = ['far7', 'far6', 'far5', 'near7', 'near6', 'near5', ...ROWS.map((_, k) => 'row' + k), 'beam', 'shut', 'gap5'];
@@ -470,6 +425,7 @@ export function wayOut(c: C): Vec3 {
 export const peopled = (house: Beat): Beat => ({ id: 'peopled', when: (c) => { if (since(c, 'fire') < 0) house.when(c); return false; }, actions: [] });
 export const act = (house: Beat) => ({
   id: 'fire',
+  resumeAt: STANDS.list[0],
   goal: 'Leave the gallery',
   region: ['high', 'low', 'quad', 'terrace'],
   enter: 'done',
