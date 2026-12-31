@@ -54,11 +54,13 @@ for (const [prop, to] of [['gateFront', 'front'], ['gateCourt', 'court'], ['gate
     // The hall is empty but for four. Those are for the players.
     assert.equal(act(g), 'ride');
   });
-test('two jobs in any order, and then the doors', () => {
-  const g = start();
-  run(g, 0.2, areas.middle.center);
-  for (const id of ['horn', 'saddles']) { assert.equal(act(g), 'ready'); use(g, id); run(g, 0.2, TRACK); }
-  assert.equal(act(g), 'stampede');
+test('the saddles, and then the doors. Their horn can be taken along, and nothing waits for it', () => {
+  for (const jobs of [['saddles'], ['horn', 'saddles']]) {
+    const g = start();
+    run(g, 0.2, areas.middle.center);
+    for (const id of jobs) { assert.equal(act(g), 'ready'); use(g, id); run(g, 0.2, TRACK); }
+    assert.equal(act(g), 'stampede', jobs.join());
+  }
 });
 test('one shot in the stable is a warning, and a long fight sets the herd off', () => {
   const g = start();
@@ -80,8 +82,9 @@ test('the ride: everybody in a saddle, through the pool and the glass, and out o
   const events: SimEvent[] = [];
   const all = (seconds: number, at?: Vec3) => { for (let i = 0; i < seconds * 30; i++) { g.s.players.forEach((p, k) => { if (at) { p.position = [at[0] + k, at[1], at[2]]; p.velocity = [0, 0, 0]; } g.input(k, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: -2.25, pitch: 0, weaponSlot: 0, buttons: 0 }); }); events.push(...g.tick().events); } };
   // Nobody touches a horse. They are put into the saddles all the same.
-  all(9, [-1092, 21.1, 88]);
-  for (let n = 0; n < 200 && g.runtime.piece('pen0') < 1; n++) all(0.1);
+  // There is no house in this world: they are held up until the horses have them, thirteen seconds at most.
+  for (let n = 0; n < 160 && !(g.runtime.piece('pen0') > 0); n++) all(0.1, [-1092, 21.1, 88]);
+  for (let n = 0; n < 20 && g.runtime.piece('pen0') < 1; n++) all(0.1);
   assert.ok(g.runtime.piece('pen0') >= 1, 'it did not begin: ' + act(g) + ' ' + g.runtime.big);
   let furthest = 0;
   // Where each of them sits on the horse, in every tick. It must never change, or the picture jumps.
@@ -221,7 +224,9 @@ test('nobody is out on the grass yet: the line does not ride for an empty field'
   const g = start();
   g.runtime.act({ goto: 'field' });
   assert.equal(said(run(g, 20, areas.middle.center), 'pass/forms'), 0);
+  assert.ok(g.s.objective!.target, 'and nobody is told where it is');
   assert.equal(said(run(g, 3, HERE), 'pass/forms'), 1);
+  assert.equal(g.s.objective!.target, null);
 });
 test('whoever goes back to the hall instead does not wait for them for ever', () => {
   const g = start();
@@ -301,16 +306,13 @@ test('the hall stands alone for four seconds, and then one sentence after anothe
   assert.deepEqual(heard.slice(0, 4).map((l) => l.line), [lines.many, lines.jobs, lines.groom, lines.groom2].map((l) => l.line));
   heard.slice(1).forEach((l, k) => assert.ok(l.t - heard[k].t >= reads(heard[k].line) / 30, l.line));
 });
-test('the reminder names the unfinished job exactly once, whichever job came first', () => {
-  for (const [done, remaining, silent] of [['saddles', 'stillHorn', 'stillSaddles'], ['horn', 'stillSaddles', 'stillHorn']] as const) {
-    const g = start();
-    run(g, 0.2, areas.middle.center);
-    use(g, done);
-    const heard = spoken(g, 240, [-1097, 21.1, 60]);
-    assert.equal(heard.filter(is(remaining)).length, 1, remaining);
-    assert.equal(heard.filter(is(silent)).length, 0, silent);
-    assert.equal(heard.filter(is('jobs')).length, 0, 'an order for something that has been done');
-  }
+test('whoever has the horn is reminded of the saddles once, and nobody is ever sent for the horn', () => {
+  const g = start();
+  run(g, 0.2, areas.middle.center);
+  use(g, 'horn');
+  const heard = spoken(g, 240, [-1097, 21.1, 60]);
+  assert.equal(heard.filter(is('stillSaddles')).length, 1);
+  assert.equal(heard.filter(is('stillHorn')).length, 0);
 });
 test('with a door open nobody is told to open one', () => {
   for (const open of [true, false]) {

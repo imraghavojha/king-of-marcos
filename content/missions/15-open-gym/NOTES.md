@@ -7,7 +7,7 @@ PLAN.md says what it is. This says where things are.
 | `places.ts` | Ground of the acts and marks. `hall(u, v)` is a point in the courts, which stand at 45 degrees |
 | `herd.ts` | Forty-four horses. Where each one is follows from its number, the way out and the seconds since they broke loose. Used by the simulation and by the picture |
 | `ride.ts` | The big moment: the way through the building, four pens that carry the horses, eight steps |
-| `works.ts` | The two jobs, doors, herd, line of riders, banner. All memory is in saved counters |
+| `works.ts` | The saddles (and their horn, for whoever wants it), doors, herd, line of riders, banner. All memory is in saved counters |
 | `field.ts` | What the stampede has done to the cavalry, and their captain: how he comes, waits, is thrown or rides away. His four pens |
 | `home.ts` | The ride up to Holland, an hour later |
 | `words.ts` | Who may speak and when. See "One voice" |
@@ -97,7 +97,7 @@ Ten small situations after docs/LIFE.md, in `life.ts`, drawn in `src/client/stag
 
 The act in Blanco Hall, in `blanco.ts`, drawn in `src/client/stage/missions/15-blanco.ts`, tested in `tests/missions/blanco-15.test.ts`. Outside it is a fight. Inside it is a house at dinner, and as long as nobody shouts it stays one.
 
-**How it goes.** A ride of 190 m behind men who run home. The lawn, a fight of under a minute, or round it. Then the house, quiet or loud. Then six seconds at the rope with everybody on their way up.
+**How it goes.** A ride of 190 m behind men who run home. The lawn, a fight of under a minute, or round it. Then the house, quiet or loud. Then three and a half seconds at the rope with everybody on their way up.
 
 **Their plan.** The officers knew this day would come and wrote it down (four sheets on the third floor, in the room of the clerk). It has five sentences, and each of them is a hole:
 
