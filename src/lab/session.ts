@@ -31,7 +31,9 @@ export type Command =
   /** Knocked out at once, for finding out what somebody on the ground gets to see. */
   | { do: 'down'; player: number }
   /** Something off the street in his hand, for trying the throw where nobody disturbs it. */
-  | { do: 'holds'; player: number; what: Junk };
+  | { do: 'holds'; player: number; what: Junk }
+  /** Broken for good, for looking at what is left of it. */
+  | { do: 'wreck'; vehicle: number };
 
 export interface Recording {
   v: 1;
@@ -138,6 +140,7 @@ export class Session {
       const i = game.playerIndex(command.player), p = s.players[i];
       if (p?.health > 0) hurt(game, p, 1e4, [p.position[0] + 1, p.position[1] + 1, p.position[2]]);
     } else if (command.do === 'holds') s.players[game.playerIndex(command.player)].holding = command.what;
+    else if (command.do === 'wreck') s.vehicles[command.vehicle].health = 0;
     else if ('to' in command) place(game, game.playerIndex(command.player), command.to);
     else for (const [i, unit] of command.units.entries()) {
       const across = (i % 4 - 1.5) * 1.6, back = Math.floor(i / 4) * 1.8;
