@@ -31,7 +31,7 @@ export const called = (c: C, id: GroupId) => c.counters['go/' + id] !== undefine
 export const queued = (c: C, id: GroupId) => c.counters['in/' + id] !== undefined;
 export const everybody = (c: C) => ids.every((id) => queued(c, id));
 /** Seconds after the king's men have gone in which the last group waits to be fetched. Then it comes by itself. It decides how long `queue` is. */
-export const PATIENCE = 60;
+export const PATIENCE = 25;
 /** The king's men stand in front of the bus door, behind the stop sign. See turn.ts. */
 export const held = (c: C) => c.counters['other/on'] !== undefined && c.counters['other/over'] === undefined;
 /**
@@ -57,7 +57,17 @@ export function people(c: C) {
   const g = host(c), { counters } = c;
   for (const [k, id] of ids.entries()) {
     const h = c.person(id);
-    if (!h || queued(c, id)) continue;
+    if (queued(c, id)) continue;
+    // A missing leader must not strand a visible queue. The driver's
+    // relief van can collect them, as when the party goes to the roof early.
+    if (!h) {
+      if (c.id === 'queue' && c.elapsed > 5 && !held(c)) {
+        mark(c, 'go/' + id);
+        mark(c, 'in/' + id);
+        if (mark(c, 'queue/van')) c.act(lines.late);
+      }
+      continue;
+    }
     if (!called(c, id)) {
       if (c.near(h.position, 4.5)) {
         call(c, id);

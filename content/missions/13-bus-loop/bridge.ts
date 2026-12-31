@@ -210,6 +210,12 @@ export function tower(c: C) {
   hold(c);
   climbers(c);
   winch(c);
+  const goal = host(c).s.objective;
+  if (goal?.id === 'tower' && c.big) {
+    if (c.big === 'across') goal.goal = c.prop('eye')?.active ? 'Attach the cable' : 'Stop the winch';
+    else if (c.big === 'taut' || c.big === 'tips') goal.goal = 'Back across the bridge';
+    else goal.goal = '';
+  }
   // Lee's petrol. It never reaches anybody: the fire is for the eye, and for the light. stage/siege/inferno.ts draws it.
   if (c.big === 'across' && since(c, 'bridge/first') > BURNS && mark(c, 'tower/burns')) for (const act of [{ signal: 'tower/burns' }, lines.fire]) c.act(act);
   waves(c);
@@ -369,7 +375,7 @@ function climbers(c: C) {
 /** As long as he turns it, the eye hangs out of reach under the roof. He tires, so nobody has to shoot him. */
 function winch(c: C) {
   if (c.big !== 'across' || since(c, 'winch/turns') < 0 || c.counters['winch/free'] !== undefined) return;
-  if (since(c, 'winch/turns') < 2.5 || (c.remaining('winch') > 0 && since(c, 'winch/turns') < 28)) return;
+  if (since(c, 'winch/turns') < 2.5 || (c.remaining('winch') > 0 && since(c, 'winch/turns') < 12)) return;
   mark(c, 'winch/free');
   c.act({ signal: 'winch/free' });
   c.act({ setProp: 'eye', active: true });
