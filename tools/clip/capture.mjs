@@ -9,7 +9,7 @@ import { createServer as vite } from 'vite';
 
 const root = fileURLToPath(new URL('../../', import.meta.url)), home = join(root, 'reports/clip');
 const args = process.argv.slice(2), option = (n, or) => { const i = args.indexOf(`--${n}`); return i < 0 ? or : args[i + 1]; }, names = args.filter((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--'));
-const jobs = names.map((n) => JSON.parse(readFileSync(join(home, 'jobs', `${n}.json`), 'utf8'))), EVERY = Number(option('every', 1)), FPS = 30;
+const jobs = names.filter((n) => existsSync(join(home, 'jobs', `${n}.json`)) || console.error(`${n}: no job, plan it first (tools/clip/plan.ts). The others are filmed.`)).map((n) => JSON.parse(readFileSync(join(home, 'jobs', `${n}.json`), 'utf8'))), EVERY = Number(option('every', 1)), FPS = 30; if (!jobs.length) process.exit(2);
 const free = () => { const s = statfsSync(root); return (s.bavail * s.bsize) / 1e9; };
 // A fresh worktree has not got these three, git leaves them out. Without them Mission 1 has no furniture, and nobody can be inside of it.
 const kit = ['library', 'colour', 'surface'].filter((f) => !existsSync(join(root, `tools/city/heroes/arba-props/${f}.bin`))); if (kit.length) { console.error(`Mission 1 would have no furniture: link ${kit.map((f) => `tools/city/heroes/arba-props/${f}.bin`).join(', ')} from the main checkout. Not filmed.`); process.exit(3); }
