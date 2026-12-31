@@ -134,7 +134,10 @@ async function capture(label) {
   const rows = execFileSync('ps', ['-axo', 'pid=,ppid=,rss='], { encoding: 'utf8' }).trim().split('\n').map(r => r.trim().split(/\s+/).map(Number));
   for (let size = 0; size !== pids.size;) { size = pids.size; for (const [pid, parent] of rows) if (pids.has(parent)) pids.add(pid); }
   const rssMiB = Math.round(rows.reduce((sum, [pid,, rss]) => sum + (pids.has(pid) ? rss : 0), 0) / 1024);
-  const row = { label, seconds: seconds(), frame, ping, loss, retries, rssMiB, views };
+  // A retry restores the most recent checkpoint, which may be later than the start of the act.
+  const saved = game.savedCheckpoint()?.state;
+  const checkpoint = saved && { tick: saved.time, seats: saved.players.map(p => [p.id, p.vehicle]), at: saved.players.map(p => p.position) };
+  const row = { label, seconds: seconds(), frame, ping, loss, retries, rssMiB, gameTick: game.s.time, checkpoint, views };
   console.log(JSON.stringify(row));
   appendFileSync(join(out, 'views.jsonl'), JSON.stringify(row) + '\n');
 }
