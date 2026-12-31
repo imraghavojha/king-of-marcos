@@ -59,15 +59,20 @@ const UPWARDS: Vec3[] = [...TURNS.map(([x, y, z]): Vec3 => [x - 0.7, y, z < 0 ? 
 const FOYER: Vec3[] = [[-402.3, 3.18, 22.2], [-396.9, 3.18, 18.9]];
 const DOWNWARDS: Vec3[] = [[-433.4, 21.8, 7.8], [-431.4, 17.4, 7.6], [-420.8, 14.83, 92.8], [-420.8, 8.91, 89.8], [-420.8, 3.18, 86.8]];
 function guides(f: Frame) {
+  const party = f.s.players.filter((p) => p.health > 0);
   // The fire puts out the candles. The battery lights in the south stair stay on.
   if (f.is('door')) {
-    for (const [i, at] of DOWNWARDS.entries()) if (i >= 2)
+    for (const [i, at] of DOWNWARDS.entries()) if (i >= 2 || party.some(({ position: [, y] }) => y >= at[1] - 0.3))
       f.light('emergency' + i, f.at(at, 0, 1.6), 370, 7, 0x93ffe0);
+    // The stair lights are hidden behind the stacks at the landing. Pick out
+    // the next open aisle at eye level, including for anyone on floor five.
+    for (const [i, at] of ([[-402, 13, 39], [-405, 13, 58], [-409, 13, 77], [-404, 17.4, 60]] as Vec3[]).entries())
+      if (party.some(({ position: [, y, z] }) => Math.abs(y - at[1]) < 1 && z < at[2] - 1))
+        f.light('exitAisle' + i, f.at(at, 0, 1.6), 420, 8, 0x93ffe0);
     f.light('cornerSouth', [-417, 14.9, 86], 570, 9, 0x93ffe0);
     f.light('lobbyTurn', [-416, 5, 70], 460, 9, 0x93ffe0);
   }
   // Light only the landing ahead on this flight. The emergency bulbs survive the alarm.
-  const party = f.s.players.filter((p) => p.health > 0);
   if (f.is('quiet', 'dark')) {
     for (const [i, at] of TURNS.entries()) {
       const climbing = party.some(({ position: [, y] }) => y >= at[1] - 3.25 && y < at[1] + 0.3);
@@ -164,10 +169,8 @@ function steps(f: Frame) {
   // Turn the existing pools of light round the corner, stopping at
   // the threshold instead of carrying straight past both doors.
   const approach: Vec3[] = [[-393, 5.6, 42], [-400.5, 5.1, 37.5], [-405.5, 5.1, 34.5]];
-  // They stay bright until somebody is through the door. They used to fade
-  // three seconds after the first had come up the steps.
-  const door = f.is('candles') || (f.is('quiet') && !f.s.players.some((p) => p.health > 0 && p.position[2] < 32.6 && p.position[1] > 2.4)) ? 1 : 0;
-  if (door) for (const [i, at] of approach.entries()) f.light('under' + i, at, (510 + 65 * i) * flicker(f.t, i), 9, WARM, 190);
+  // Either entrance ends the approach. Never call the party back to the north door.
+  if (f.is('candles')) for (const [i, at] of approach.entries()) f.light('under' + i, at, (510 + 65 * i) * flicker(f.t, i), 9, WARM, 190);
 }
 function door(f: Frame) {
   const [x, , z] = areas.exit.center, open = f.has('door/opens'), ringing = f.has('door/alarm') && !open;
