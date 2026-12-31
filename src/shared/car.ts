@@ -197,7 +197,7 @@ const soft = (t: number) => t * (0.4 + 0.6 * t);
 const pedal = (y: number) => (y > 0 ? soft(clamp((y - 0.12) / 0.56, 0, 1)) : -soft(clamp((-y - 0.2) / 0.6, 0, 1))) || 0;
 
 /** One step of 1/30 s. Changes `v`. `f` is null when nobody drives. */
-export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: VehicleWorld, impact?: Impact<T>, bump?: (id: number, vx: number, vz: number, speed: number) => void, shove?: Shove) {
+export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: VehicleWorld, impact?: Impact<T>, bump?: (id: number, vx: number, vz: number, speed: number) => void, shove?: Shove, /** A player sits at the wheel, not the computer. */ person = true) {
   const s = CARS[v.kind]!, p = v.position, alive = v.health > 0;
   readChassis(v.chassis ?? (v.chassis = begin(v, W)), c);
   // Where it is, how fast it goes and where it points may have been changed by somebody since the last step. That counts.
@@ -391,10 +391,12 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   // Never under the ground, whatever happened.
   if (up < under - 0.3) { up = under - 0.3; vy = Math.max(0, vy); }
 
-  // ---- On its side or its roof. Whoever steers rocks it, and after a while it comes back by itself: nobody loses a mission to a ditch.
+  // ---- On its side or its roof. Whoever sits in it rocks it over with the keys for left and right, or gets out. It stood up by itself after a second and a half. Only the computer's come back by themselves:
+  // nobody loses a mission to a ditch.
   if (Math.abs(roll) > 1 && u * u + w * w < 6) {
-    c.over = Math.min(255, c.over + (x || y ? 3 : 1));
-    if (c.over > 60) { vr += clamp(-roll * 2.6 - vr * 1.4, -6, 6) * STEP * 2.6; vy = Math.max(vy, Math.abs(roll) > 1.4 ? 1.2 : 0.3); r *= 0.9; }
+    const rocks = !f ? 0 : person ? (Math.abs(x) > 0.3 ? 3 : 0) : x || y ? 3 : 1;
+    c.over = rocks ? Math.min(255, c.over + rocks) : Math.max(0, c.over - 2);
+    if (rocks && c.over > 60) { vr += clamp(-roll * 2.6 - vr * 1.4, -6, 6) * STEP * 2.6; vy = Math.max(vy, Math.abs(roll) > 1.4 ? 1.2 : 0.3); r *= 0.9; }
   } else if (Math.abs(roll) < 0.6) c.over = 0;
 
   for (let i = 0; i < 4; i++) { c[TREAD[i]] = tread[i]; c[SPRING[i]] = press[i]; last.slipping[i] = Math.floor(slipping / (1 << i)) % 2; }

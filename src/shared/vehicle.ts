@@ -290,7 +290,7 @@ export function integrateVehicle<T extends DrivingState>(
 ) {
   // He is still sitting down: a foot on the brake and no hand on the wheel yet.
   if (v.settles) { if (!--v.settles) delete v.settles; f = f && { ...f, moveX: 0, moveY: 0, buttons: 0 }; }
-  if (hasTyres(v.kind)) return rollCar(v, f, W, impact, bump, shove);
+  if (hasTyres(v.kind)) return rollCar(v, f, W, impact, bump, shove, person);
   const h = handling[v.kind],
     p = v.position,
     boat = v.kind === 'glassBoat',
