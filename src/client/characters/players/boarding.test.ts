@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { MeshoptDecoder } from 'meshoptimizer';
 import { vehicles } from '../../vehicles/api.ts';
 import { Group, Matrix4, Vector3 } from 'three/webgpu';
 import { SPECS } from '../../vehicles/specs.ts';
+import { BESIDE, doorsOf, sits } from '../../../shared/boards.ts';
+import { outline } from '../../../shared/vehicle.ts';
 import { Pose } from './skeleton.ts';
 import { Boarding, Climb, Doorway, HORSE } from './boarding.ts';
 
@@ -208,5 +212,48 @@ test('from a few metres away he runs up to a seat without a door and climbs ther
       }
       assert.ok(steps > 30 && ground > 1.2 && last.distanceTo(goal) < .25, `${kind}: ${steps} pictures, ${ground.toFixed(2)} m on the ground, ends ${last.distanceTo(goal).toFixed(2)} m from the seat`);
     } finally { vehicles.cars.delete(car.id); }
+  }
+});
+
+for (const leaves of [false, true]) for (const [i, seat] of SPECS.bus.seats.entries()) test(`${leaves ? 'out of' : 'into'} a bus by its door, seat ${i}`, () => {
+  // He flew from the kerb to the wheel in 0.7 s, through the wall and the first row of windows.
+  const r = new Doorway(), [width] = SPECS.bus.size, door = i > 1 ? 0.86 : -4.82, at = new Vector3(width/2 + 0.58, 0.92, door + 0.4), v = new Vector3();
+  assert.ok(r.aboard(at, seat, door, width, leaves));
+  const last = r.at(0, v).clone();
+  assert.ok(v.distanceTo(at) < 1e-5);
+  for (let k = 1; k <= 200; k++) {
+    r.at(k/200, v);
+    assert.ok(v.distanceTo(last) < 0.045, `${k}: ${v.distanceTo(last)}`); last.copy(v);
+    // Between the posts of the door while he is in its plane, and never lower than the floor allows.
+    if (Math.abs(v.x - width/2) < 0.2) assert.ok(Math.abs(v.z - door) < 0.3, `through the wall at ${v.z - door}`);
+    if (v.x < 0.6 && k*r.length/200 < r.approach) assert.ok(v.y > 1.4, `${k}: hips at ${v.y} over the floor of the bus`);
+  }
+  assert.ok(Math.hypot(v.x - seat.hip[0], v.z - seat.hip[2]) < 1e-5);
+  // The picture is as long as the game waits for him at the wheel.
+  if (!i && !leaves) assert.ok(Math.abs(r.walk + 0.45 - sits('bus')/30) < 0.12, `${r.walk + 0.45}`);
+});
+
+test('no door swings through whoever stands at his place beside it', async () => {
+  // It opened through his hip, and shut through his back when he had got out.
+  await MeshoptDecoder.ready;
+  const dir = new URL('../../../../assets/built/vehicles/', import.meta.url), index = JSON.parse(readFileSync(new URL('models.json', dir), 'utf8')), scale = index.scale/32767;
+  for (const kind of ['pickup','sedan','suburban'] as const) {
+    const model = index.models[kind], file = new Uint8Array(readFileSync(new URL(kind+'.bin', dir))), v = new Uint8Array(model.vertices*20);
+    MeshoptDecoder.decodeVertexBuffer(v, model.vertices, 20, file.subarray(0, model.split));
+    const data = new DataView(v.buffer);
+    SPECS[kind].seats.forEach((seat, n) => {
+      if (!seat.door) return;
+      const part = model.parts.findIndex((p: { name: string }) => p.name === seat.door), [hx,,hz] = model.parts[part].pivot as number[], far: number[] = [];
+      for (let i = 0; i < model.vertices; i++) if (data.getInt16(i*20+6, true) === part) far.push(Math.hypot(...[0,4].map((o,k) => data.getInt16(i*20+o, true)*scale - [hx,hz][k])));
+      // A few of its points belong to the frame.
+      const long = far.sort((a,b) => a-b)[Math.floor(far.length*0.98)];
+      assert.ok(long > 0.8 && long < 1.45, `${kind} ${seat.door}: ${long} m long`);
+      const [side, fore] = doorsOf(kind, n)[0], x = outline[kind].wide+BESIDE-Math.abs(hx), z = -fore-hz;
+      assert.equal(side, Math.sign(seat.hip[0]));
+      for (let a = 0; a <= 1.05; a += 0.05) {
+        const [tx,tz] = [Math.sin(a)*long, Math.cos(a)*long], k = Math.min(1, Math.max(0, (x*tx+z*tz)/(long*long)));
+        assert.ok(Math.hypot(x-tx*k, z-tz*k) > 0.235, `${kind} ${seat.door} at ${a.toFixed(2)}: ${Math.hypot(x-tx*k, z-tz*k)} m from him`);
+      }
+    });
   }
 });

@@ -4,6 +4,7 @@ import { HAUL } from '../shared/movement.ts';
 import { counter, dist, unit as U, type Inventory } from './state.ts';
 import { carry } from './blocks.ts';
 import { HOLD } from './nerve.ts';
+import { grips } from './offers.ts';
 
 // Hold use on a friend who is down and walk backwards: he comes with you. Both of you can
 // shoot, he looks behind you, and he does not bleed. Stand still and the revive begins.
@@ -45,7 +46,7 @@ function take(g: Game, p: PlayerState, k: Inventory) {
   let best = REACH * REACH,
     who: number | string | undefined;
   for (const q of g.s.players)
-    if (q !== p && q.stance === 'downed' && q.draggedBy === undefined && dist(q.position, p.position) < best && canReach(g, p, q.position)) {
+    if (q !== p && grips(g, p, 'player', q.id) && q.stance === 'downed' && q.draggedBy === undefined && dist(q.position, p.position) < best && canReach(g, p, q.position)) {
       best = dist(q.position, p.position);
       who = q.id;
     }

@@ -115,7 +115,7 @@ const everywhere = [...highway, 'west', 'under'];
 const people: Action[] = [
   { person: 'walt', kind: 'neighbour', at: [2378.6, -28.1, -362.4] },
   { person: 'rosa', kind: 'neighbour', at: [2374.4, -28.1, -363] },
-  { person: 'teo', kind: 'student', at: [2380.6, -28.1, -365.2] },
+  { person: 'teo', kind: 'student', at: [2381.8, -28.1, -365.2] },
 ];
 /** Where something can be done about the gate: at the chain with a truck, otherwise at their winch behind it. */
 const gateBeacon = (c: C) => {

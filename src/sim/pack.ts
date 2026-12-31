@@ -4,7 +4,8 @@ import { isJunk } from '../shared/toss.ts';
 import { carries } from '../shared/supplies.ts';
 import type { Game } from './index.ts';
 import { handling } from './vehicles.ts';
-import { firearm, reachable } from './players.ts';
+import { firearm } from './players.ts';
+import { reachable } from './offers.ts';
 import { dist, type Inventory } from './state.ts';
 
 const free = (p: PlayerState) => p.health > 0 && p.vehicle === null && !p.swimming && !p.stunt && !p.carrying &&
@@ -145,8 +146,8 @@ export function packTick(g: Game, i: number) {
 
 /** A rescuer can always get through. Only the host changes the two pockets,
  * together, after checking both players at the instant of acceptance. */
-export function receive(g: Game, p: PlayerState, apply: boolean) {
-  if (!free(p) || p.pack?.opened !== undefined || !wearingPack(g.mission.id, p, g.s)) return false;
+export function receive(g: Game, p: PlayerState, apply: boolean): PlayerState | undefined {
+  if (!free(p) || p.pack?.opened !== undefined || !wearingPack(g.mission.id, p, g.s)) return;
   for (const giver of g.s.players) {
     const bag = giver.pack;
     if (!bag || bag.opened === undefined || bag.offering !== p.id || !openTo(g, giver, p)) continue;
@@ -168,9 +169,8 @@ export function receive(g: Game, p: PlayerState, apply: boolean) {
       bag.moved = g.s.time;
       delete bag.offering;
     }
-    return true;
+    return giver;
   }
-  return false;
 }
 
 /** A hit can land after the movement step. Do not keep anybody in the pose. */

@@ -3,26 +3,24 @@ import { Button as B, type PlayerState, type Vec3 } from '../shared/types.ts';
 import { HAUL, pull } from '../shared/movement.ts';
 import { counter, dist, type Inventory } from './state.ts';
 import { letGo } from './drag.ts';
+import { grips, propInReach } from './offers.ts';
 
 // Building blocks that give friends a reason to help each other, and that one player can always do alone, only slower.
 // Authors write them on a prop: `heavy` and `hold`. See "Reasons to help each other" in MISSIONS.md.
 
 const ARM = 1.15,
-  REACH = 2,
   SLIPS = 2.7;
 
-const near = (g: Game, p: PlayerState, at: Vec3, r = REACH) =>
-  dist(p.position, at) < r * r && !g.world.covered(p.position[0], p.position[1] + 1, p.position[2], at[0], at[1] + 0.5, at[2]);
-/** Index of the heavy thing he could take hold of, or has. */
-export function heavyNear(g: Game, p: PlayerState) {
+/** Index of the heavy thing he has hold of. */
+function heavyHeld(g: Game, p: PlayerState) {
   if (typeof p.dragging === 'string') return heavyIndex(g, p.dragging);
-  return g.mission.props?.findIndex((def, i) => def.heavy && g.s.props[i].active && near(g, p, g.s.props[i].position, def.radius)) ?? -1;
+  return g.mission.props?.findIndex((def, i) => def.heavy && grips(g, p, 'prop', i) && propInReach(g, p, i, 0.3)) ?? -1;
 }
 const heavyIndex = (g: Game, id: string) => g.mission.props?.findIndex((def) => def.heavy && def.id === id) ?? -1;
 
 /** After his own step, instead of haul() in drag.ts. True while it is a thing and not a person he holds. */
 export function carry(g: Game, p: PlayerState, k: Inventory) {
-  const i = heavyNear(g, p);
+  const i = heavyHeld(g, p);
   if (i < 0) return false;
   const s = g.s,
     def = g.mission.props![i],
@@ -83,7 +81,7 @@ export function holdTick(g: Game) {
       prop = s.props[i];
     if (!h || !prop.active) return;
     const key = 'hold/' + def.id,
-      held = s.players.some((p, k) => p.health > 0 && s.kit[k].frame.buttons & B.use && near(g, p, prop.position, def.radius));
+      held = s.players.some((p) => grips(g, p, 'prop', i) && propInReach(g, p, i, 0.3));
     if (held) {
       n[key + '/last'] = s.time;
       n[key + '/sum'] = (n[key + '/sum'] ?? 0) + 1;

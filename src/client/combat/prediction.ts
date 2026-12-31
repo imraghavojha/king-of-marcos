@@ -1,8 +1,9 @@
 import { TICK_RATE } from '../../shared/constants.ts';
+import { canUseWeaponInSeat, seatEye } from '../../shared/boards.ts';
 import { eyeHeight } from '../../shared/movement.ts';
 import { noHand, oneHand } from '../../shared/stunts.ts';
 import { Button, type InputFrame, type SimEvent, type WeaponId } from '../../shared/types.ts';
-import { WEAPON_STATS } from '../../shared/weapons.ts';
+import { startingWeapons, WEAPON_STATS } from '../../shared/weapons.ts';
 import type { ClientContext } from '../core/context.ts';
 
 type Shot=Extract<SimEvent,{type:'shot'}>;
@@ -42,9 +43,8 @@ export class Prediction {
 
   private equip(ctx:ClientContext) {
     if(this.loadout.length)return;
-    const starting=ctx.level?.mission.weapons;
-    if(starting?.length)this.loadout.push(...starting);
-    else this.loadout.push('pistol','pumpShotgun','huntingRifle','knife');
+    const mission=ctx.level?.mission;
+    this.loadout.push(...startingWeapons(mission?.weapons, !!mission?.acts));
   }
   pickup(ctx:ClientContext,weapon:WeaponId) {
     this.equip(ctx);
@@ -59,7 +59,9 @@ export class Prediction {
     this.buttons=frame.buttons;
     this.cooldown=this.cooldown>0?Math.max(-.999,this.cooldown-(frame.seq-this.seq)):0;
     this.seq=frame.seq;
-    if (this.cooldown>0 || p.stance==='dead' || p.vehicle!==null && p.deck===undefined)return;
+    if (this.cooldown>0 || p.stance==='dead') return;
+    const ride = p.vehicle === null ? undefined : ctx.snapshot?.vehicles?.find(v => v.id === p.vehicle);
+    if (p.vehicle !== null && p.deck === undefined && (!ride || ride.settles || !canUseWeaponInSeat(p.id, ride))) return;
     if (noHand(p) || p.unarmed || p.floored || p.carrying || ctx.snapshot?.weaponsLowered) return;
     // One hand is on a friend's collar, on the rope or on the edge. The host puts the pistol into the other.
     const single=oneHand(p) || p.dragging!==undefined || p.hooked!==undefined;
@@ -87,7 +89,7 @@ export class Prediction {
     q.expires=performance.now()+Math.max(450,ctx.transport.latencyMs*2+320);
     const e=q.shot;
     e.shooter=p.id;e.weapon=weapon;e.seed=(Math.imul(frame.seq,2654435761)^p.id)>>>0;
-    e.origin[0]=p.position[0];e.origin[1]=p.position[1]+eyeHeight(p)-.09;e.origin[2]=p.position[2];
+    e.origin[0]=p.position[0];e.origin[1]=p.position[1]+(seatEye(ride) ?? eyeHeight(p))-.09;e.origin[2]=p.position[2];
     const cp=Math.cos(frame.pitch);
     e.direction[0]=-Math.sin(frame.yaw)*cp;e.direction[1]=Math.sin(frame.pitch);e.direction[2]=-Math.cos(frame.yaw)*cp;
     emit(e);

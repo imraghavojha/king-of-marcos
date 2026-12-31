@@ -63,6 +63,13 @@ export function heading(v: Pick<VehicleState, 'kind' | 'chassis' | 'rotation'>):
   return [0, Math.sin(half), 0, Math.cos(half)];
 }
 
+/** The place on its hull that is nearest to somebody, at the height of a handle. Its middle is three metres away from whoever stands at the rear light. */
+export function hull(v: Pick<VehicleState, 'kind' | 'position' | 'rotation'>, [x, , z]: readonly [number, number, number]): [number, number, number] {
+  const o = outline[v.kind], s = 2 * v.rotation[1] * v.rotation[3], c = 1 - 2 * v.rotation[1] ** 2, dx = x - v.position[0], dz = z - v.position[2],
+    side = Math.max(-o.wide, Math.min(o.wide, dx * c - dz * s)), end = Math.max(-o.front, Math.min(o.back, dx * s + dz * c));
+  return [v.position[0] + side * c + end * s, v.position[1] + Math.min(1.1, vehicleHeight[v.kind] * 0.6), v.position[2] - side * s + end * c];
+}
+
 export function withinVehicle(
   v: Pick<VehicleState, 'kind' | 'position' | 'rotation'>,
   x: number,
@@ -218,6 +225,18 @@ const LIMITS: Partial<Record<VehicleId, { pull: number; stops: number; rolls: nu
   dirtBike: { pull: 8.5, stops: 8.8, rolls: 1.7, leans: 9.8, back: 1.5 },
   horse: { pull: 5.2, stops: 7, rolls: 2.4, leans: 10.5, back: 1.4 },
 };
+/**
+ * A horse goes where its rider looks and points, as he does on his own feet: ahead is where the picture looks, and with the key for left it comes round to the left of
+ * that. It was steered like a car, while the picture stayed where it was. Back pulls it up and then a few steps backwards. With his arm up he looks at whom he
+ * shoots at: then the keys turn the horse itself, and it goes on along its way.
+ */
+function reined(f: InputFrame, yaw: number, speed: number): InputFrame {
+  const m = Math.min(1, Math.sqrt(f.moveX * f.moveX + f.moveY * f.moveY));
+  if (m < 0.15 || f.moveY < -0.1 || f.buttons & B.aim) return f;
+  const to = f.yaw - Math.atan2(f.moveX, f.moveY) - yaw, off = Math.atan2(Math.sin(to), Math.cos(to));
+  // Half round it goes at a walk, or it would need the whole street for it.
+  return { ...f, moveX: Math.max(-1, Math.min(1, -off * 2.2)), moveY: Math.abs(off) > 1 && speed > 3.5 ? 0 : Math.abs(off) > 1 ? Math.min(m, 0.6) : m };
+}
 const FROM = 35 / 3.6, SLIDES = 26, RUBS = 0.37, CAUGHT = 0.6;
 
 /** Changes `v`. Only the host really breaks walls. Whoever predicts can say in `impact` what he expects to give way. */
@@ -242,6 +261,7 @@ export function integrateVehicle<T extends DrivingState>(
   const oldX = p[0],
     oldZ = p[2],
     oldYaw = v.yaw;
+  if (person && f && v.kind === 'horse') f = reined(f, v.yaw, v.speed);
   const brake = !!(f && f.buttons & B.crouch), hand = locks.on && brake && !boat && v.kind !== 'horse', turned = Math.abs(f?.moveX ?? 0) > 0.15, sharp = v.kind === 'golfCart' || v.kind === 'dirtBike', fast = (hand && !sharp ? Math.hypot(v.speed, v.slip ?? 0) : Math.abs(v.speed)) > 5;
   const gas = f && !v.throttleLocked && v.health > 0 && !(hand && f.moveY * v.speed >= 0 && !(turned && fast)) ? f.moveY : 0;
   const legs = LIMITS[v.kind];

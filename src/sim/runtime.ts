@@ -9,7 +9,7 @@ import { alarm, enlist, resume } from './population.ts';
 import { pose, changeRole, bossIndex, nearest } from './roles.ts';
 import type { Boss } from '../shared/look.ts';
 import type { Posture, TrucePose } from './mission.ts';
-import { Button, type Vec3 } from '../shared/types.ts';
+import { Button, type SimEvent, type Vec3 } from '../shared/types.ts';
 import { spawn } from './army.ts';
 import { bandGroup, orderGroup } from './bands.ts';
 import { habitOf } from './habits.ts';
@@ -507,7 +507,17 @@ export class Runtime implements MissionContext {
     else if ('goto' in action) s.next = action.goto;
   }
   run(actions?: Action[]) {
-    if (actions) for (const a of actions) this.g.safe('action ' + Object.keys(a)[0], () => this.act(a));
+    if (!actions) return;
+    const g = this.g;
+    for (const a of actions) g.safe('action ' + Object.keys(a)[0], () => {
+      if (actions !== g.mission.setup || !('collapse' in a)) return this.act(a);
+      // These openings predate the first picture. Resolve supports now,
+      // with no falling bodies, delayed impacts, dust or breaking sounds.
+      const events: SimEvent[] = [];
+      g.world.collapse({ events, random: () => g.random(), crush() {} }, a.collapse, a.panels, a.alone);
+      const gone = events.flatMap(e => e.type === 'panelBreak' ? [e.panel] : e.type === 'collapse' ? e.panels : []);
+      if (gone.length) g.events.push({ type: 'walls', building: a.collapse, gone, back: [] });
+    });
   }
   begin(index: number) {
     const g = this.g,

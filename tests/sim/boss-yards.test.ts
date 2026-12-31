@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import test from 'node:test';
 import { archivistYard, championYard, escortYard, heraldYard, riderYard, THROUGH } from '../../content/missions/yard/bosses.ts';
 import { Button as B, type Vec3 } from '../../src/shared/types.ts';
+import { breakGate } from '../../content/missions/15-open-gym/works.ts';
 import { ended } from '../../src/sim/bosses/basis.ts';
 import { face, far, type Keys } from './boss-ring.ts';
 import { Yard } from './boss-yard.ts';
@@ -34,6 +35,9 @@ test('whoever runs across the floor is found, more often than not', { skip }, ()
 });
 test('the rider follows into the gym, right through it and out at the other end', { skip }, () => {
   const y = Yard.open(riderYard), end = THROUGH.at(-1)!, inside: Vec3 = [-1125, 21.09, 88];
+  // The 2.5 m stair door is for people on foot. Exercise the player's
+  // open-gate choice using the same roll door as the herd in mission 15.
+  breakGate(y.g.runtime, 'east');
   let near = Infinity;
   // Only him: the dogs are for another day. A matter of distance: with the new pace the player needs 30 s to the gym, and he is at its far end after 73 s and no longer after 55.
   y.play(later(75), (n, q) => { q.g.s.counters['boss/rider/dogs'] = q.t; return go(q, n, inside, B.sprint); }, (q) => { near = Math.min(near, far(q.boss, end)); return q.count('rider/outside') > 0; });

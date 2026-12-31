@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { ChaseCamera } from '../../src/client/core/camera.ts';
+import { sits, wayRound } from '../../src/shared/boards.ts';
 import { newMotion } from '../../src/shared/movement.ts';
 import type { PlayerState, VehicleState } from '../../src/shared/types.ts';
 
@@ -57,4 +58,136 @@ test('a tyre chassis leads the view through a bend, yields to the mouse and foll
   assert.ok(Math.cos(chase.yaw - 1) > 0.99, 'a rebound should not turn the view');
   step(240);
   assert.ok(Math.cos(chase.yaw - 1) < -0.99, 'the road behind is now ahead');
+});
+
+test('the door walk and seat change share one continuous pivot, including a long vehicle', () => {
+  for (const kind of ['pickup','bus','horse'] as const) {
+    const chase = new ChaseCamera(), camera = new PerspectiveCamera(56,16/9,0.08,500);
+    const v = { id: 0, kind, position: [0,0,0], rotation: [0,0,0,1], driveSpeed: 0, health: 100, occupants: [] } as unknown as VehicleState;
+    const p = { id: 0, position: [1.8,0,0], velocity: [0,0,0], health: 100, stance: 'stand', vehicle: null,
+      aiming: false, weapon: 'pistol', motion: newMotion(), boards: { car: 0, side: 1, fore: 0 } } as PlayerState;
+    const step = () => chase.update(1/60,p,p.position,null,camera,p.vehicle === null ? null : kind,false,p.vehicle === null ? null : v);
+    for (let i=0; i<60; i++) step();
+    p.vehicle = 0;
+    p.stance = 'driving';
+    p.position = [-0.45,0.15,0];
+    delete p.boards;
+    v.occupants = [0];
+    let largest = 0;
+    for (let i=0; i<90; i++) {
+      v.settles = Math.max(0,(kind === 'horse' ? 22 : 13) - Math.floor(i/2));
+      const was = camera.position.clone();
+      step();
+      largest = Math.max(largest,was.distanceTo(camera.position));
+    }
+    assert.ok(largest < 0.32, kind + ' moved ' + largest + ' m in one picture');
+    assert.ok(Math.abs(camera.position.x - p.position[0]) < 0.05, kind + ' remains outside the door');
+  }
+});
+
+test('a passenger, rider or cart driver can sight over both shoulders, other drivers follow the road', () => {
+  for (const kind of ['pickup','sedan','suburban','bus','dirtBike','glassBoat','golfCart','horse'] as const) {
+    for (const passenger of [false,true]) {
+      if (passenger && kind === 'horse') continue;
+      const chase = new ChaseCamera(), camera = new PerspectiveCamera(56,16/9,0.08,500);
+      const v = { id: 0, kind, position: [0,0,0], rotation: [0,0,0,1], driveSpeed: 0, health: 100, occupants: passenger ? [1,0] : [0] } as VehicleState;
+      const p = { id: 0, position: [0,0.15,0], velocity: [0,0,0], health: 100, stance: 'driving', vehicle: 0,
+        aiming: false, weapon: 'pistol', motion: newMotion() } as PlayerState;
+      chase.others = {vehicles:[v],players:[p]};
+      const step = (n:number) => {
+        for (let i=0;i<n;i++) chase.update(1/60,p,p.position,null,camera,kind,false,passenger ? null : v);
+      };
+      step(100);
+      p.aiming = true;
+      step(12);
+      if (!passenger && kind !== 'horse' && kind !== 'golfCart') {
+        assert.equal(chase.zoom,0,kind);
+        continue;
+      }
+      assert.ok(chase.zoom >= 0.98, kind);
+      step(50);
+      assert.ok(camera.position.x > 0.45, kind);
+      assert.ok(Math.abs(camera.position.y-p.position[1]-(kind==='horse'?2.2:kind==='golfCart'?1.35:1.59)) < 0.2,kind);
+      chase.shoulder=-1;
+      step(60);
+      assert.ok(camera.position.x < -0.45, kind);
+      assert.deepEqual(v.rotation,[0,0,0,1]);
+    }
+  }
+});
+
+test('from the wrong side of a bus the view goes round with him to its door, waits there until he sits, and ends behind the bus', () => {
+  // He walked round the front out of the picture, was carried through the wall in it, and then hung four metres over the roof for seven seconds.
+  const chase = new ChaseCamera(), camera = new PerspectiveCamera(56, 16/9, 0.08, 500);
+  const v = { id: 0, kind: 'bus', position: [0,0,0], velocity: [0,0,0], rotation: [0,0,0,1], driveSpeed: 0, health: 100, occupants: [] } as unknown as VehicleState;
+  const p = { id: 0, position: [-1.9,0,-1], velocity: [0,0,0], health: 100, stance: 'stand', vehicle: null, aiming: false, weapon: 'pistol', motion: newMotion() } as PlayerState;
+  chase.others = { vehicles: [v], players: [p] };
+  chase.yaw = -0.6;
+  const step = () => chase.update(1/60, p, p.position, null, camera, p.vehicle === null ? null : 'bus', false, p.vehicle === null ? null : v);
+  /** How far from the middle of the picture he stands, 1 is its edge. */
+  const across = (x: number, z: number) => { camera.updateMatrixWorld(); return Math.abs(new Vector3(x, 1.2, z).project(camera).x); };
+  for (let i = 0; i < 60; i++) step();
+  p.boards = { car: 0, side: 1, fore: 4.82 };
+  let far = 9, worst = 0, t = 0;
+  for (; t < 400 && far > 0.8; t++) {
+    const to = wayRound(v, p.position[0], p.position[2], 1, 4.82), d = Math.hypot(to.x - p.position[0], to.z - p.position[2]) || 1, k = Math.min(1, 3.6/60/d);
+    far = to.far;
+    p.velocity = [(to.x - p.position[0])/d*3.6, 0, (to.z - p.position[2])/d*3.6];
+    p.position = [p.position[0] + (to.x - p.position[0])*k, 0, p.position[2] + (to.z - p.position[2])*k];
+    step();
+    worst = Math.max(worst, across(p.position[0], p.position[2]));
+  }
+  assert.ok(far <= 0.8 && worst < 0.8, `he leaves the picture: ${worst}`);
+  const [doorX, , doorZ] = p.position;
+  p.vehicle = 0; p.stance = 'driving'; p.position = [0,0,0]; p.velocity = [0,0,0]; delete p.boards;
+  v.occupants = [0];
+  const seen: number[] = [];
+  for (let i = 0; i < 200; i++) {
+    v.settles = Math.max(0, sits('bus') - Math.floor(i/2));
+    const was = camera.position.clone();
+    step();
+    assert.ok(was.distanceTo(camera.position) < 0.45, `${i}: ${was.distanceTo(camera.position)} m in one picture`);
+    if (v.settles > 15) seen.push(Math.max(across(doorX, doorZ), Math.hypot(camera.position.x - doorX, camera.position.z - doorZ)/6));
+  }
+  assert.ok(Math.max(...seen) < 0.9, `the picture leaves him while he goes in: ${Math.max(...seen)}`);
+  assert.ok(Math.abs(Math.atan2(Math.sin(chase.yaw), Math.cos(chase.yaw))) < 0.12 && camera.position.z > 9, `${chase.yaw} ${camera.position.toArray()}`);
+});
+
+test('who gets out has the lens at his shoulder again after a second, whatever he got out of', () => {
+  // Out of a bus it stood ten metres off for almost four seconds, and soldiers were there before it.
+  for (const [kind, door] of [['bus', [2.2, 0, -4.82]], ['pickup', [-1.7, 0, -0.3]], ['horse', [-1.1, 0, 0]]] as const) for (const hz of [30, 60, 120]) {
+    const chase = new ChaseCamera(), camera = new PerspectiveCamera(56, 16/9, 0.08, 500), dt = 1/hz;
+    const v = { id: 0, kind, position: [0,0,0], velocity: [0,0,0], rotation: [0,0,0,1], driveSpeed: 0, health: 100, occupants: [0] } as unknown as VehicleState;
+    const seat: [number, number, number] = kind === 'bus' ? [-0.6,0.7,-4.4] : [0,0,0];
+    const p = { id: 0, position: seat, velocity: [0,0,0], health: 100, stance: 'driving', vehicle: 0, aiming: false, weapon: 'pistol', motion: newMotion() } as PlayerState;
+    chase.others = { vehicles: [v], players: [p] };
+    const step = () => chase.update(dt, p, p.position, null, camera, p.vehicle === null ? null : kind, false, p.vehicle === null ? null : v);
+    const off = () => Math.hypot(camera.position.x - p.position[0], camera.position.z - p.position[2]);
+    for (let i = 0; i < 3*hz; i++) step();
+    const from = off();
+    p.vehicle = null; p.stance = 'stand'; p.position = [...door]; v.occupants = [];
+    let fastest = 0, t = 0;
+    for (; t < 4 && off() > 3.9; t += dt) { const was = camera.position.clone(); step(); fastest = Math.max(fastest, was.distanceTo(camera.position)/dt); }
+    assert.ok(t < 1.3, `${kind} at ${hz}: ${t} s from ${from} m, still ${off()} m`);
+    assert.ok(fastest < 24, `${kind} at ${hz}: ${fastest} m/s`);
+  }
+});
+
+test('behind a horse the picture stays while he mounts and comes round by itself on the ride, and the mouse always wins', () => {
+  const chase = new ChaseCamera(), camera = new PerspectiveCamera(56, 16/9, 0.08, 500), dt = 1/60;
+  const v = { id: 0, kind: 'horse', position: [0,0,0], velocity: [0,0,0], rotation: [0,0,0,1], driveSpeed: 0, health: 100, occupants: [] } as unknown as VehicleState;
+  const p = { id: 0, position: [-0.9,0,0], velocity: [0,0,0], health: 100, stance: 'stand', vehicle: null, aiming: false, weapon: 'pistol', motion: newMotion() } as PlayerState;
+  chase.others = { vehicles: [v], players: [p] };
+  chase.yaw = -1.6;
+  const step = () => chase.update(dt, p, p.position, null, camera, p.vehicle === null ? null : 'horse', false, p.vehicle === null ? null : v);
+  for (let i = 0; i < 60; i++) step();
+  p.vehicle = 0; p.stance = 'driving'; p.position = v.position; v.occupants = [0]; v.settles = sits('horse');
+  for (let i = 0; i < 150; i++) { v.settles = Math.max(0, sits('horse') - Math.floor(i/2)); step(); }
+  assert.ok(Math.abs(chase.yaw + 1.6) < 0.01, `it turned to ${chase.yaw} while he got up`);
+  v.driveSpeed = 8; let fastest = 0;
+  for (let i = 0; i < 240; i++) { const was = chase.yaw; v.position[2] -= 8*dt; step(); fastest = Math.max(fastest, Math.abs(chase.yaw - was)/dt); }
+  assert.ok(Math.abs(chase.yaw) < 0.15 && fastest < 2.2, `${chase.yaw} rad off after four seconds, ${fastest} rad/s at most`);
+  for (let i = 0; i < 40; i++) { chase.turn(-0.012, 0); v.position[2] -= 8*dt; step(); }
+  const his = chase.yaw; for (let i = 0; i < 36; i++) { v.position[2] -= 8*dt; step(); }
+  assert.ok(Math.abs(his) > 0.3 && Math.abs(chase.yaw - his) < 0.01, `the mouse put it at ${his}, and it is at ${chase.yaw}`);
 });

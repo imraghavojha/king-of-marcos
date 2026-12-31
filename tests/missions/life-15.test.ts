@@ -313,7 +313,8 @@ test('the wall: whoever knocks brings them together', () => {
 test('the window: water for him, and he lends you his horse', () => {
   const g = house();
   assert.ok(animal(g, PANE.tag).held !== undefined);
-  hold(g, 4, PANE.side, { buttons: Button.use, until: () => g.runtime.used('life/pane') });
+  // The key does what he looks at, and with his back to a window he does not mean it.
+  hold(g, 4, PANE.side, { yaw: Math.atan2(PANE.side[0] - PANE.cot[0], PANE.side[2] - PANE.cot[2]), buttons: Button.use, until: () => g.runtime.used('life/pane') });
   const e = hold(g, 25, LAWN, { until: (e) => said(e, 'life/pane/yours') }), m = animal(g, PANE.tag);
   assert.ok(said(e, 'life/pane/yours') && m.held === undefined && off({ x: m.position[0], z: m.position[2] }, PANE.under) < 1);
 });

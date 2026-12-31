@@ -5,6 +5,7 @@ import { quantizeInput } from '../../shared/codec.ts';
 import { ANIMS, TICK_DT } from '../../shared/constants.ts';
 import { toWorld } from '../../shared/course.ts';
 import { footing, newFooting } from '../../shared/footing.ts';
+import { canUseWeaponInSeat, seatEye } from '../../shared/boards.ts';
 import { eyeHeight, flatWorld } from '../../shared/movement.ts';
 import { Button, type SimEvent, type Transport, type Vec3 } from '../../shared/types.ts';
 import { cleanHabits, habitsTold } from '../../shared/habits.ts';
@@ -12,7 +13,7 @@ import { merge, record } from '../../../content/missions/campaign.ts';
 import { filterLocalEchoes, predictLocalShot } from '../combat/prediction.ts';
 import { waitingRoom } from '../ui/friends.ts';
 import { endScreen, pauseScreen, titleCard } from '../ui/menu.ts';
-import { WEAPON_STATS } from '../../shared/weapons.ts';
+import { startingWeapons, WEAPON_STATS } from '../../shared/weapons.ts';
 import { aimPoint, anglesTo, barrelBlock, blockedSight, direction, steer } from './aim.ts';
 import { moduleReady, retryModule } from './fetch-file.ts';
 import { InstallError, openAssets, TRIED } from './assets.ts';
@@ -46,7 +47,6 @@ import { passOn, passedOn, soundIsFree, waitingFor } from './seam.ts';
 
 const isApp = () => 'desktop' in globalThis;
 const DEATH = ANIMS.indexOf('death');
-const DEFAULT_GUNS = ['pistol', 'pumpShotgun', 'huntingRifle', 'knife'];
 
 const reasons: Partial<Record<string, string>> = {
   full: 'That game is full.', 'not-found': 'There is no game with that code.', unreachable: 'Could not reach the server.', version: 'Your game and your friend’s are different versions. Reload this page to get the newest one.',
@@ -72,6 +72,8 @@ declare const __SIM_BUILD__: string;
 export async function run(params: URLSearchParams) {
   const ui = document.querySelector<HTMLElement>('#ui')!, canvas = document.querySelector<HTMLCanvasElement>('#game')!;
   const testing = params.has('only') || params.has('play'), playing = !params.has('only') || params.has('play');
+  // tools/play plays as somebody at the keys does: with the menus and the last screen, but without the click before the first picture.
+  const machine = testing && !params.has('person');
   const online = params.has('host') || params.has('join');
   const lab = params.has('lab') && playing && !online ? await (await import('../lab/index.ts')).openLab(params, ui) : null;
   let missionId = params.get('mission') ?? params.get('host') ?? 'yard';
@@ -194,8 +196,7 @@ export async function run(params: URLSearchParams) {
     const predictor = mirror?.predictor ?? new Predictor(flatWorld);
     view.yaw = solo?.resumed?.yaw ?? level?.mission.yaw ?? 0;
     // An explicit empty campaign loadout starts at slot zero on the host.
-    const loadout = level?.mission.weapons;
-    const guns: string[] = solo?.resumed?.guns ?? [...(loadout && (loadout.length || level?.mission.acts) ? loadout : DEFAULT_GUNS)];
+    const guns: string[] = solo?.resumed?.guns ?? [...startingWeapons(level?.mission.weapons, !!level?.mission.acts)];
     input.slots = guns.length;
     if (solo?.resumed) input.select(solo.resumed.selected);
 
@@ -301,10 +302,11 @@ export async function run(params: URLSearchParams) {
       const saved = !over && solo?.flush?.();
       onward(async () => { if (saved) await saved; net?.close(); location.search = ''; });
     };
-    const pause = testing ? null : pauseScreen(ui, {
+    const pause = machine ? null : pauseScreen(ui, {
       // The browser may keep the mouse. The menu closes all the same.
       resume: () => { void input.capture().then(() => { if (!over && document.pointerLockElement !== canvas) { pause!.show(false); paused = false; } }); },
       code: () => net?.code ?? null, leave,
+      ...(solo?.again && { again: () => { solo.again!(); pause!.show(false); void input.capture().then(() => { if (!over && document.pointerLockElement !== canvas) paused = false; }); } }),
     });
     if (pause) document.addEventListener('pointerlockchange', () => {
       const locked = document.pointerLockElement === canvas;
@@ -349,16 +351,20 @@ export async function run(params: URLSearchParams) {
       const still = over || (ctx.film?.holds ?? false), pace = buttons & Button.sprint ? 1 : ctx.film?.pace ?? 1;
       let yaw = view.yaw, pitch = view.pitch, moveX = still ? 0 : input.moveX * pace, moveY = still ? 0 : input.moveY * pace;
       if (me && ctx.local) {
-        const eye: Vec3 = [me.position[0], me.position[1] + eyeHeight(me) - 0.09, me.position[2]];
+        const ride = me.vehicle === null ? undefined : ctx.snapshot?.vehicles.find(v => v.id === me.vehicle);
+        const free = me.vehicle === null || (!!ride && !ride.settles && canUseWeaponInSeat(me.id, ride));
+        const eye: Vec3 = [me.position[0], me.position[1] + (seatEye(ride) ?? eyeHeight(me)) - 0.09, me.position[2]];
         const aim = aimPoint(level?.world ?? null, ctx.snapshot?.soldiers, DEATH, view.position, direction(view.yaw + view.glance, view.pitch - view.tip), eye);
         ctx.local.aim = aim;
         const spec = WEAPON_STATS[me.weapon];
-        const obstruction = me.vehicle === null && !me.unarmed && spec.penetration && spec.reload.length
+        const obstruction = free && !me.unarmed && spec.penetration && spec.reload.length
           ? barrelBlock(level?.world ?? null, eye, aim, spec.range) : undefined;
         if (obstruction) blockedSight.set(ctx.camera, obstruction);
         else blockedSight.delete(ctx.camera);
+        if (free) [yaw, pitch] = anglesTo(eye, aim);
+        // Reins and steering use the raw stick even when the shot crosses
+        // the body to meet the sight. Only foot movement needs compensation.
         if (me.vehicle === null) {
-          [yaw, pitch] = anglesTo(eye, aim);
           if (!moveX && !moveY) view.letGo();
           [moveX, moveY] = steer(moveX, moveY, view.yaw - view.bent, yaw);
         }
@@ -483,7 +489,7 @@ export async function run(params: URLSearchParams) {
           const habits = testing || lab ? undefined : habitsTold(e.phase, net?.playerId ?? 0);
           if (habits) keep({ habits });
           choices.push({ signal: e.phase, tick: ctx.snapshot?.tick ?? 0 });
-          if (e.phase === 'complete' && !over && !testing) complete();
+          if (e.phase === 'complete' && !over && !machine) complete();
         }
       } catch (error) { held.note('event ' + e.type, error); }
     }
@@ -510,7 +516,7 @@ export async function run(params: URLSearchParams) {
       const shut = String(Math.round(Math.max(curtain.shut, returning) * 100) / 100);
       if (cloth.style.opacity !== shut) cloth.style.opacity = shut;
       tell(dt);
-      if (!testing && !net && (document.hidden || paused || (waiting && warm))) {
+      if (!machine && !net && ((!testing && document.hidden) || paused || (waiting && warm))) {
         // The sound has to be told that time stands still, or the fight goes on behind the menu. And what he sets there he hears at once.
         if (paused && !document.hidden) for (const module of modules) if (module.name === 'audio') try { module.update?.(dt, ctx); } catch (error) { held.note('audio in the menu', error); }
         // A window that has just got another size is empty, also behind the menu.
@@ -523,7 +529,10 @@ export async function run(params: URLSearchParams) {
       if (playing) {
         // Friends play on behind the pause, but not with the stick that moves through it.
         input.enabled = !pause?.open;
-        input.pack = predictor.current?.pack;
+        const p = predictor.current;
+        const car = p?.vehicle == null ? undefined : ctx.snapshot?.vehicles.find(v => v.id === p.vehicle);
+        input.handsBusy = !!p && p.vehicle !== null && (!car || !!car.settles || !canUseWeaponInSeat(p.id, car));
+        input.pack = p?.pack;
         input.packing = input.pack?.opened !== undefined;
         ctx.usingPad = input.usingPad;
         const turned = input.poll(dt, view.zoom), facing = ctx.film?.facing;
@@ -531,7 +540,7 @@ export async function run(params: URLSearchParams) {
         if (facing) [view.yaw, view.pitch] = facing; else view.turn(...turned);
       }
       lab?.look(view, stepper.alpha);
-      const swapping = input.isHeld(Button.swapShoulder);
+      const swapping = !input.handsBusy && input.isHeld(Button.swapShoulder);
       if (swapping && !wasSwapping) view.shoulder = view.shoulder === 1 ? -1 : 1;
       wasSwapping = swapping;
       // Solo time stands still behind the title card and the pause menu, except for the first step that fills the picture.

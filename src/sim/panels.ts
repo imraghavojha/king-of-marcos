@@ -38,9 +38,9 @@ export class Walls {
   check(events: SimEvent[], shown: HeroSets) {
     const { known, world, index } = this;
     for (const e of events) {
-      if (e.type !== 'panelBreak' && e.type !== 'collapse') continue;
+      if (e.type !== 'panelBreak' && e.type !== 'collapse' && e.type !== 'walls') continue;
       const base = world.panelBase(e.building);
-      if (base !== undefined) for (const p of e.type === 'panelBreak' ? [e.panel] : e.panels) {
+      if (base !== undefined) for (const p of e.type === 'panelBreak' ? [e.panel] : e.type === 'walls' ? e.gone : e.panels) {
         known.hp[base + p] = 0;
         if (known.hiddenHp.has(base + p)) known.hiddenHp.set(base + p, 0);
       }

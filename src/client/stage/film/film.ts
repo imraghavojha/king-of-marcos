@@ -89,6 +89,9 @@ export interface SetPiece {
 /** How much of a scene's look is left when the player has control, if it lingers. */
 const LEFT = 0.6;
 const HOLD = 0.45, SKIP = ['Space', 'KeyE', 'Enter'];
+// Release and completion are observed on different frames. Leave room
+// for one late frame (the game caps the camera step at 100 ms).
+const HANDOFF = 0.4;
 const tinted = (usual: Grade, tint: Partial<Grade>, much: number): Grade => {
   const mixed: Grade = { ...usual }; for (const [name, value] of Object.entries(tint) as [keyof Omit<Look, 'fill'>, number][]) mixed[name] = usual[name] + (value - usual[name]) * much;
   return mixed;
@@ -152,6 +155,7 @@ export class Film implements FilmControl {
   }
   get holds() { return !!this.scene && this.t < this.scene.control; }
   get active() { return !!this.scene && !this.ended; }
+  get names() { return this.named > 0; }
   get facing() { return this.holds ? this.heading : null; }
   /** Seconds into the scene, for tests. */
   get time() { return this.t; }
@@ -260,11 +264,21 @@ export class Film implements FilmControl {
       if (this.held >= HOLD || danger(ctx, scene) || (scene.black === undefined && ctx.local && ctx.local.state.health < this.health)) this.yield();
       if (this.skipping) { this.call(scene); this.cutAway(ctx); return; }
     } else { d.skip.classList.remove('on'); ctx.ui.classList.remove('filming'); this.call(scene); }
-    const t = this.t, last = scene.black !== undefined ? scene.black + 2.4 : Math.max(Math.min(scene.home[1], scene.control + 0.5), scene.control);
-    if (scene.black !== undefined && t > scene.black && !ctx.snapshot?.objective) { this.dark = true; this.black = Math.min(1, (t - scene.black) / 0.7); d.dark.style.opacity = String(this.black); }
+    const t = this.t, last = scene.black !== undefined ? scene.black + 2.4 : Math.max(Math.min(scene.home[1], scene.control + HANDOFF), scene.control);
+    // A final act can still be finishing the event that is on screen.
+    // Fade on the authored cue. Only completion can keep the screen dark.
+    const objective = ctx.snapshot?.objective;
+    const finishing = scene.black !== undefined && !!objective && ctx.level?.mission.acts?.at(-1)?.id === objective.id;
+    if (scene.black !== undefined && t > scene.black && (!objective || finishing)) {
+      this.dark = !objective;
+      this.black = Math.min(1, (t - scene.black) / 0.7);
+      d.dark.style.opacity = String(this.black);
+    }
     if (scene.title) { const { at, until, text } = scene.title; d.title.textContent = text; d.title.style.opacity = String(smooth(at, at + 1.6, t) * smooth(until, until - 0.9, t)); }
     this.speak(scene, t);
-    if (t >= last) {
+    // 02 and 09 finish 0.3–0.6 s after their last shot. Allow one
+    // second for the completion tick. Skip and danger still release now.
+    if (t >= last && (!finishing || t >= last + 1)) {
       const usual = this.usual, { fill: _, ...tint } = { ...scene.grade, ...scene.shots.at(-1)!.grade }, seconds = scene.black === undefined ? scene.linger : undefined;
       this.ended = true; this.stop(ctx);
       if (seconds && usual) this.after = { tint, usual, mine: render.grade = tinted(usual, tint, LEFT), t: 0, seconds };

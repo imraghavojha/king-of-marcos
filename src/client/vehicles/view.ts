@@ -36,7 +36,15 @@ export class DriveEye {
     const { out } = this;
     // A picture without time in between (a pause, two pictures at one moment) stays as it is, or the lens would jump in at once and creep out again.
     if (dt <= 0 && Number.isFinite(this.y)) { out.turn = out.tip = out.hit = 0; return out; }
-    if (dt <= 0 || v.kind === 'horse' || v.kind === 'glassBoat') { out.turn = out.tip = out.back = out.lower = out.wider = out.roll = out.look = out.tremble = out.hit = 0; this.y = NaN; return out; }
+    if (dt > 0 && (v.kind === 'horse' || v.kind === 'glassBoat')) {
+      // It comes round behind a horse and a boat too, without hurry, when the hand has let go of the mouse for a while: with the key for left alone one rides a bend and sees where to.
+      const heads = 2 * Math.atan2(v.rotation[1], v.rotation[3]), goes = v.driveSpeed ?? Math.hypot(v.velocity[0], v.velocity[2]);
+      this.rest = looked || aims ? 0 : this.rest + dt; this.y = NaN;
+      out.tip = out.back = out.lower = out.wider = out.roll = out.look = out.tremble = out.hit = 0;
+      out.turn = goes > 1.5 ? wrap(heads - yaw) * (1 - Math.exp(-1.2 * Math.min(1, Math.max(0, this.rest - 0.8) / 0.5) * Math.min(1, goes / 5) * dt)) : 0;
+      return out;
+    }
+    if (dt <= 0) { out.turn = out.tip = out.back = out.lower = out.wider = out.roll = out.look = out.tremble = out.hit = 0; this.y = NaN; return out; }
     if (v.chassis) readChassis(v.chassis, c); else this.guess(dt, v);
     const u = v.driveSpeed ?? 0, w = v.slip ?? 0, fast = Math.hypot(u, w), fresh = !Number.isFinite(this.y);
     if (fresh) { this.away = Math.min(1.5, Math.max(0, fast - 5) * 0.07); this.into = 0; this.y = v.position[1]; this.speed = this.u = u; this.w = w; this.climb = this.since = this.backs = 0; }
