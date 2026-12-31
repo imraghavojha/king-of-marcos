@@ -102,3 +102,14 @@ test('the words: what the ring says already is left out, and there is always one
   const g = world({ setup: [{ vehicle: 'horse', at: [0, 0, -1.6] }] }), p = g.s.players[0];
   const { snapshot } = turn(g, 0); assert.equal(word(p, snapshot, undefined), 'Ride');
 });
+
+test('half a step too soon is soon enough: a press on the run counts a quarter of a second, and not a whole one', () => {
+  for (const [ahead, gets] of [[0.25, true], [2.5, false]] as const) {
+    const g = world({ props: [{ id: 'bell', via: 'use', at: [0, 1, -8], repeat: true, actions: [] }] }), p = g.s.players[0];
+    let t = 0;
+    while (p.position[2] > -6.02 + ahead && t++ < 200) { turn(g, 0, 0, 0, 1); assert.equal(p.use, null); }
+    turn(g, 0, B.use, 0, 1);
+    for (let i = 0; i < 40; i++) turn(g, 0, 0, 0, 1);
+    assert.equal(g.runtime.used('bell'), gets, `${ahead} m before`);
+  }
+});

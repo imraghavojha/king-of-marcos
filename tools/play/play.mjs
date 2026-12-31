@@ -85,7 +85,7 @@ async function serve() {
   const facts = () => page.evaluate(() => {
     const g = window.__game, s = g?.ctx?.snapshot, me = s?.players.find((p) => p.id === g.ctx.transport?.playerId) ?? s?.players[0]; if (!me) return null;
     const c = g.ctx.camera.position, f = (v) => +v.toFixed(2);
-    return { tick: s.tick, act: s.objective?.id, goal: s.objective?.goal, at: me.position.map(f), v: f(Math.hypot(me.velocity[0], me.velocity[2])), yaw: f(me.yaw), health: Math.round(me.health), stance: me.stance, weapon: me.weapon, ammo: me.ammo, vehicle: me.vehicle, use: me.use ?? null, aiming: !!me.aiming, stunt: me.stunt?.kind ?? null, film: !!g.ctx.film?.active, lens: f(Math.hypot(c.x - me.position[0], c.y - me.position[1] - 1.5, c.z - me.position[2])), target: s.objective?.target?.map(f) };
+    return { tick: s.tick, act: s.objective?.id, goal: s.objective?.goal, at: me.position.map(f), v: f(Math.hypot(me.velocity[0], me.velocity[2])), yaw: f(me.yaw), health: Math.round(me.health), stance: me.stance, weapon: me.weapon, ammo: me.ammo, vehicle: me.vehicle, use: me.use ?? null, on: me.on, no: me.no, around: me.around, marks: document.querySelectorAll('.usable.on').length, aiming: !!me.aiming, stunt: me.stunt?.kind ?? null, film: !!g.ctx.film?.active, lens: f(Math.hypot(c.x - me.position[0], c.y - me.position[1] - 1.5, c.z - me.position[2])), target: s.objective?.target?.map(f) };
   });
   const read = (text) => text.split(';').map((part) => part.trim()).filter(Boolean).map((part) => {
     const words = part.split(/\s+/), i = words.indexOf('turn'), by = i < 0 ? [0, 0] : words.splice(i, 3).slice(1).map(Number);

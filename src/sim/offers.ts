@@ -34,8 +34,8 @@ const BEHIND = 1.9, ARM = 2.25;
 const ASIDE = 2, UPWARD = 0.7, METRE = 0.35, STAYS = 0.16;
 /** So near under his feet that a direction means nothing. */
 const FEET = 0.6;
-/** From how far away the marks of what can be used are seen, metres, and to which side. A car is wanted from further off. */
-const SEEN = 9, CAR_SEEN = 24, SIDE = 0.8, MOST = 4, EVERY = 5;
+/** From how far away the marks of what can be used are seen, metres, and to which side: near things pass out of the picture later. A car is wanted from further off. */
+const SEEN = 9, CAR_SEEN = 24, SIDE = 0.8, NEAR = 5, WIDE = 1.5, MOST = 4, EVERY = 5;
 
 const turned = (a: number) => Math.abs(a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI);
 const same = (a: Thing | null | undefined, b: Thing | null | undefined) => !!a && !!b && a[0] === b[0] && a[1] === b[1];
@@ -156,16 +156,25 @@ function mans(g: Game, p: PlayerState, i: number) {
 /**
  * His hand, once per tick after his own step. What the prompt showed when he pressed is what he has hold of until he lets go, however the crowd pushes him about
  * and whatever comes nearer meanwhile. Whoever holds the key as he walks up to something that wants to be held has it too. A press that did something at once is
- * spent: the gun is on his back, and the same press does not go on to open the door behind it.
+ * spent: the gun is on his back, and the same press does not go on to open the door behind it. A press that finds nothing counts for a moment longer: whoever runs up to a car presses
+ * half a step too soon, and means it.
  */
 export function grasp(g: Game, p: PlayerState, k: Inventory, pressed: boolean): Offer | null {
-  if (!(k.frame.buttons & B.use)) { delete k.grip; return null; }
+  const down = !!(k.frame.buttons & B.use), early = !pressed && k.early !== undefined;
+  if (early && g.s.time > k.early!) delete k.early;
+  if (!down) delete k.grip;
+  if (!down && k.early === undefined) return null;
   if (k.grip && k.grip !== 'spent' && !still(g, p, k.grip)) delete k.grip;
   if (!pressed && k.grip) return null;
   const found = offer(g, p, k);
-  if (pressed) { const why = found ? undefined : refusal(g, p); if (why) k.no = { why, until: g.s.time + SAYS_NO }; else delete k.no; }
-  if (found?.held) { if (found.on) k.grip = found.on; else if (pressed) delete k.grip; }
-  else if (pressed) k.grip = found ? 'spent' : undefined;
+  if (pressed) {
+    const why = found ? undefined : refusal(g, p);
+    if (why) k.no = { why, until: g.s.time + SAYS_NO }; else delete k.no;
+    if (found || why) delete k.early; else k.early = g.s.time + EARLY;
+  }
+  if (found?.held) { if (down && found.on) k.grip = found.on; else if (pressed) delete k.grip; return pressed ? found : null; }
+  if (found?.on && k.early !== undefined) { delete k.early; delete k.no; if (down) k.grip = 'spent'; return found; }
+  if (pressed) k.grip = found ? 'spent' : undefined;
   return pressed ? found : null;
 }
 /** Why nobody gets into it now. The same reasons as in enter(). */
@@ -174,7 +183,7 @@ function refuses(g: Game, v: Car): 'locked' | 'wreck' | 'full' | undefined {
   if (v.held !== undefined || g.s.counters['shut/' + v.id] >= g.s.time) return 'locked';
   if (v.occupants.length >= handling[v.kind].seats) return 'full';
 }
-const SAYS_NO = 36, BEFORE = 1.5;
+const SAYS_NO = 36, BEFORE = 1.5, EARLY = 8;
 /** Nothing here for the key, and yet he has tried it at something that looks as if there were: a car nobody gets into, a door that is shut for good. */
 function refusal(g: Game, p: PlayerState): PlayerState['no'] {
   if (!p.health || p.vehicle !== null || p.stunt) return;
@@ -218,7 +227,7 @@ function around(g: Game, p: PlayerState, k: Inventory): Thing[] {
   const found: [number, Thing][] = [], { s } = g, [x, y, z] = p.position;
   const see = (on: Thing, at: Vec3, far: number) => {
     const dx = at[0] - x, dz = at[2] - z, d = Math.sqrt(dx * dx + dz * dz);
-    if (d > far || Math.abs(at[1] - y) > 4 || (d > FEET && turned(Math.atan2(-dx, -dz) - p.yaw) > SIDE)) return;
+    if (d > far || Math.abs(at[1] - y) > 4 || (d > FEET && turned(Math.atan2(-dx, -dz) - p.yaw) > (d < NEAR ? WIDE : SIDE))) return;
     found.push([answers(p, at), on]);
   };
   s.props.forEach((q, i) => { const def = g.mission.props![i]; if (q.active && def.via === 'use' && (def.radius ?? 2) >= 0.5) see(['prop', i], q.position, SEEN); });

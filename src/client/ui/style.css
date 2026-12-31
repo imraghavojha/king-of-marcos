@@ -30,7 +30,7 @@
 .key.on { opacity: 1; }
 /* What can be used: a mark from afar, the key and a word within reach (prompts.ts). Without a place of its own the key stands below the middle. */
 .prompts { position: absolute; inset: 0; }
-.usable { position: absolute; width: 11px; height: 11px; margin: -6px; border-radius: 50%; background: var(--paper); border: 2px solid rgb(0 0 0 / .55); box-sizing: border-box; box-shadow: 0 0 6px rgb(0 0 0 / .6); transform: scale(0); opacity: 0; transition: transform .16s, opacity .16s; }
+.usable { position: absolute; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: var(--paper); border: 2.5px solid rgb(12 13 15 / .75); box-sizing: border-box; box-shadow: 0 0 0 1.5px rgb(255 255 255 / .55), 0 0 7px rgb(0 0 0 / .6); transform: scale(0); opacity: 0; transition: transform .16s, opacity .16s; }
 .usable.on { transform: scale(var(--size, 1)); opacity: .92; }
 .use { position: absolute; left: 50%; top: 74%; height: 0; display: flex; align-items: center; gap: 9px; margin-left: -15px; font-size: 18px; font-weight: 650; white-space: nowrap; opacity: 0; transform: scale(.7); transform-origin: 15px 0; transition: opacity .12s, transform .12s; }
 .use.on { opacity: 1; transform: none; }

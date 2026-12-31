@@ -30,7 +30,7 @@ export function word(p: PlayerState, s: Snapshot, defs: Mission['props']): strin
 }
 
 /** Where it is in this very picture. Between two snapshots everything that moves is drawn in between, and so is the mark on it. */
-export function whereIs([kind, id]: Thing, s: Snapshot, was: Snapshot | null, alpha: number, me: Vec3): Vec3 | null {
+export function whereIs([kind, id]: Thing, s: Snapshot, was: Snapshot | null, alpha: number, me: Vec3, far = false): Vec3 | null {
   const between = (a: Vec3 | undefined, b: Vec3, up: number): Vec3 => {
     const t = a && Math.hypot(a[0] - b[0], a[2] - b[2]) < 3 ? alpha : 1, from = a ?? b;
     return [from[0] + (b[0] - from[0]) * t, from[1] + (b[1] - from[1]) * t + up, from[2] + (b[2] - from[2]) * t];
@@ -41,7 +41,9 @@ export function whereIs([kind, id]: Thing, s: Snapshot, was: Snapshot | null, al
   if (kind === 'player') { const q = s.players.find((p) => p.id === id); return q ? between(was?.players.find((p) => p.id === id)?.position, q.position, q.stance === 'downed' ? 0.5 : 1.2) : null; }
   if (kind === 'car') {
     const v = s.vehicles.find((c) => c.id === id); if (!v) return null;
-    return hull({ kind: v.kind, rotation: v.rotation, position: between(was?.vehicles.find((c) => c.id === id)?.position, v.position, 0) }, me);
+    const position = between(was?.vehicles.find((c) => c.id === id)?.position, v.position, 0);
+    // From afar the whole car is meant, close by the side he stands at.
+    return far ? [position[0], position[1] + 1, position[2]] : hull({ kind: v.kind, rotation: v.rotation, position }, me);
   }
   const i = s.soldiers.id.indexOf(id);
   return i >= 0 && i < s.soldiers.count ? [s.soldiers.x[i], s.soldiers.y[i] + 1.3, s.soldiers.z[i]] : null;
@@ -54,7 +56,17 @@ export function prompts() {
   const key = document.createTextNode('E'), said = el('span'), fill = svg('circle', { cx: '20', cy: '20', r: '17', class: 'fill', 'stroke-dasharray': `${ROUND}` }), ring = svg('svg', { viewBox: '0 0 40 40' });
   ring.append(svg('circle', { cx: '20', cy: '20', r: '17' }), fill);
   const node = el('div', 'use', el('kbd', '', key, ring), said), no = el('div', 'no'), marks = Array.from({ length: 4 }, () => el('i', 'usable')), root = el('div', 'prompts', ...marks, node, no), at = new Vector3();
-  let shown = '', since = 0, seen = 0;
+  let shown = '', since = 0, seen = 0, rides = false, boarded = 0, rode = false, stood = 0;
+  /** Nobody who has just taken the wheel wants to hear how to leave it. It is said when he has come somewhere and stands, or has sat there for long without setting off. */
+  const wouldLeave = (now: number, me: PlayerState, s: Snapshot) => {
+    const v = me.vehicle === null ? undefined : s.vehicles.find((c) => c.id === me.vehicle);
+    if (!v) { rides = false; return true; }
+    if (!rides) { rides = true; rode = false; boarded = stood = now; }
+    const speed = Math.hypot(v.velocity[0], v.velocity[2]);
+    if (speed > 4) rode = true;
+    if (speed > 1.5) stood = now;
+    return rode ? now - stood > 1200 : now - boarded > 9000 && now - stood > 1200;
+  };
   /** In pixels, or null where it is not in the picture. */
   const project = (camera: THREE.PerspectiveCamera, [x, y, z]: Vec3, rim: number): [number, number] | null => {
     at.set(x, y, z).project(camera);
@@ -64,8 +76,8 @@ export function prompts() {
   return {
     root,
     show(own: PlayerState | undefined, me: PlayerState, s: Snapshot, was: Snapshot | null, alpha: number, camera: THREE.PerspectiveCamera, defs: Mission['props'], pad: boolean) {
-      const now = performance.now(), use = own?.use, on = own?.on;
-      no.textContent = own?.no && !use ? NO[own.no] : ''; 
+      const now = performance.now(), on = own?.on, leaves = wouldLeave(now, me, s), use = own?.use === 'drive' && !on && !leaves ? null : own?.use;
+      no.textContent = own?.no && !use ? NO[own.no] : '';
       const id = use ? `${use}/${on ?? ''}/${me.vehicle !== null}` : '';
       if (id && (id !== shown || now - seen > 4000)) { shown = id; since = now; }
       if (id) seen = now;
@@ -86,12 +98,12 @@ export function prompts() {
       }
       const around = (own && !me.aiming && own.around) || [];
       marks.forEach((m, i) => {
-        const thing = around[i], here = thing && !(on && thing[0] === on[0] && thing[1] === on[1]) ? whereIs(thing, s, was, alpha, me.position) : null, p = here && project(camera, here, 12);
+        const thing = around[i], here = thing && !(on && thing[0] === on[0] && thing[1] === on[1]) ? whereIs(thing, s, was, alpha, me.position, true) : null, p = here && project(camera, here, 12);
         m.classList.toggle('on', !!p);
         if (!p || !here) return;
         const far = Math.hypot(here[0] - me.position[0], here[2] - me.position[2]);
         m.style.left = `${p[0].toFixed(1)}px`; m.style.top = `${p[1].toFixed(1)}px`;
-        m.style.setProperty('--size', String(Math.max(0.6, Math.min(1.1, 4.5 / (far + 2)) ).toFixed(2)));
+        m.style.setProperty('--size', Math.max(0.8, Math.min(1.1, 8 / (far + 3))).toFixed(2));
       });
     },
   };
