@@ -66,6 +66,16 @@ function parts(row) {
       door.splice(1, 4, ...hinge.center, row[4] - (104 * Math.PI) / 180);
       return [part([-0.41, 0, 0], [0.41, 0.66, 1.75]), bounds(door, { low: [-0.82, -0.112, 0.06], high: [0, 0.065, 1.16] })];
     }
+    // From the vertex extents by height in library.bin. Wheels or splayed
+    // feet should not make air over the front half of the seat stop the lens.
+    case 'dining_chair_02':
+      return [part([-0.22, -0.18, 0], [0.22, 0.29, 0.485]), part([-0.21, -0.29, 0.455], [0.21, -0.075, 0.975])];
+    case 'plastic_monobloc_chair_01':
+      return [
+        part([-0.315, -0.25, 0], [0.315, 0.31, 0.455]),
+        part([-0.265, -0.31, 0.43], [0.265, -0.16, 0.88]),
+        ...[-0.295, 0.245].map((x) => part([x, -0.175, 0.45], [x + 0.05, 0.19, 0.655])),
+      ];
     case 'chair_gaming':
       return [part([-0.355, -0.27, 0], [0.355, 0.25, 0.69]), part([-0.25, -0.45, 0.5], [0.25, -0.2, 1.39])];
     case 'chair_task':
