@@ -82,7 +82,8 @@ test('from the escort’s post the brighter end of the passage is an open turn t
   assert.ok(typeof beacon === 'function');
   const p = s.game.s.players[0];
   p.position = bowl(55.4, 18.35);
-  for (let i = 0; i < 3; i++) {
+  // From behind the guard post one bend more than before: its cart and its crates have bodies now.
+  for (let i = 0; i < 6 && local(p.position)[0] >= 51; i++) {
     const to = beacon(s.game.runtime);
     assert.ok(Array.isArray(to));
     const [a, b, c] = p.position;
@@ -150,5 +151,12 @@ test('the cell marker leads through the doorway before it asks for the turn down
     assert.ok(local(to)[0] < 60 && local(to)[2] < 15, 'turns before the door clears at ' + x);
   }
   p.position = bowl(59.2, 13.1, 0.26);
-  assert.ok(local(s.step([]).snapshot.objective!.target!)[2] > 38);
+  const turn = s.step([]).snapshot.objective!.target!;
+  assert.ok(local(turn)[2] > 38);
+  // Straight on from the door is past the guard post, and not into its cart.
+  const [a, b, c] = bowl(59.2, 13.1, 0.26);
+  for (let t = 0; t <= 1; t += 0.01) {
+    const x = a + (turn[0] - a) * t, z = c + (turn[2] - c) * t, floor = s.game.world.groundHeight(x, z, b + 1);
+    assert.ok(!s.game.world.blocked(x, floor + 0.1, z, 0.31, 1.65), `${local([x, floor, z])}`);
+  }
 });

@@ -382,13 +382,16 @@ test('the last scene begins for whoever a charge has pushed into a corner of the
   }
 });
 test('the last scene does not wait for somebody who stands in the seats and shoots at him', () => {
-  const { g, c, step, put } = evening('death'), [x, , z] = stagePoint(-5, 12);
+  const { g, c, heard, step, put } = evening('death'), [x, , z] = stagePoint(-5, 12);
   put([x, -35.29, z]);
   const p = g.s.players[0], [bx, , bz] = areas.lectern.center;
   for (let i = 0; i < 30 * 25 && !c.big; i++) step(1, { yaw: Math.atan2(p.position[0] - bx, p.position[2] - bz), buttons: i % 12 < 3 ? Button.fire : 0 });
   assert.ok(c.big, 'nothing began');
-  step(30 * 9);
-  assert.ok(Math.abs(p.position[1] - stagePoint(0, 0)[1]) < 1.3, 'not fetched up: ' + p.position.map((v) => v.toFixed(1)));
+  // Since 254d102b6 nobody is lifted out of his seat for it: the scene is played to its end over his head, and he stays where he is.
+  const from = [...p.position];
+  step(30 * 100, {}, () => heard.includes('big/theirs'));
+  assert.ok(heard.includes('big/theirs'), 'it stopped at ' + c.big);
+  assert.ok(Math.abs(p.position[1] - from[1]) < 0.5 && Math.hypot(p.position[0] - from[0], p.position[2] - from[2]) < 3, 'he was moved: ' + p.position.map((v) => v.toFixed(1)));
 });
 test('guests from the queue who stand on the stage are shown off it when a scene begins', () => {
   const { g, s, step } = evening('storm'), a = g.s.army, up = () => { let n = 0; for (let i = 0; i < a.view.count; i++) if (a.hp[i] > 0 && (a.groups[a.group[i]] ?? '').endsWith('/street') && Math.hypot(a.view.x[i] - areas.wings.center[0], a.view.z[i] - areas.wings.center[2]) < 6) n++; return n; };
@@ -561,13 +564,21 @@ test('the marker stays with one machine until it has been used, or until somebod
   // Held up there: after a minute one of the company comes up and pushes him over the rail, down to another machine.
   const above = () => { put(areas.balcony.center); return false; };
   step(30, {}, above);
+  // After a minute of nothing the audience hits him itself. While his castle hides him the marker is with his men, and then it is back where it was.
+  const holds = (at: Vec3 | null, times: number) => {
+    let hid = 0;
+    for (let i = 0; i < times; i++) { step(90, {}, above); if (hiding(c)) hid++; else assert.deepEqual(target(c), at); }
+    return hid;
+  };
   const at = target(c);
-  for (let i = 0; i < 30; i++) { step(90, {}, above); assert.deepEqual(target(c), at); }
+  assert.equal(holds(at, 19), 0);
+  assert.ok(holds(at, 14) > 0 && !hiding(c));
+  assert.equal(hits(c), 1);
   put(rigs[2].hand);
   step(5);
   assert.deepEqual(target(c), rigs[2].hand);
-  step(30 * 30, {}, above);
-  assert.deepEqual(target(c), rigs[2].hand);
+  holds(rigs[2].hand, 22);
+  assert.ok(!hiding(c));
 });
 test('every one of the four machines wounds him, three wounds are enough, and his castle hides him in between', () => {
   for (const skip of [0, 1, 2, 3]) {
