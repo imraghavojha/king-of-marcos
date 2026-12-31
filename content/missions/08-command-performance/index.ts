@@ -1,13 +1,14 @@
 import type { Action, Encounter, Group, Mission, MissionContext } from '../../../src/sim/mission.ts';
-import { mark, since } from '../06-home-court/host.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, bars, building, gaps, rooms, seats, start, structures } from './places.ts';
-import { bus, cast, depart, evening, everybody, freed, next, onBoards, onstage, seated, stopped, ties } from './show.ts';
+import { bus, readyToLeave, cast, depart, evening, everybody, freed, next, onBoards, onstage, stopped, ties } from './show.ts';
 import { RACKS, WORN, costume, loud } from './wardrobe.ts';
 import { death, fall } from './big.ts';
 import { passed, queueUp } from './call.ts';
 import { handles, peopled } from './life.ts';
-import { over, pool, whisper } from './scenes.ts';
+import { over, pool, real, whisper } from './scenes.ts';
 import { hint, hits, silenced, target } from './fight.ts';
+import { corner } from './walk.ts';
 import { stagePoint } from './machines.ts';
 import { course } from './sets.ts';
 import { lines, voices } from './lines.ts';
@@ -32,7 +33,17 @@ const HOUSE: Group[] = [
 /** At the foot of the stage, behind the west wing. */
 const wings = 'dockWest';
 /** The light. While there is none, where he reads. */
-const light = (c: C) => pool(c) ?? (areas.lectern.center as [number, number, number]);
+const light = (c: C) => {
+  if (real(c)) return null;
+  const spot = pool(c);
+  if (c.players.some(onBoards)) return spot;
+  return corner(c, spot ?? areas.lectern.center);
+};
+function wardrobe(c: C) {
+  const worn = costume(c), o = host(c).s.objective;
+  if (o?.id === 'wardrobe') o.goal = worn ? 'Join the backstage line' : 'Find a costume';
+  return corner(c, worn ? areas.dockWest.center : areas.dressingA.center);
+}
 const outOfDoors = (c: C) => c.players.some((p) => p.health > 0) && c.players.every((p) => p.health <= 0 || Math.hypot(p.position[0] - 147, p.position[2] - 259.5) > 25);
 /** Somebody is out on the causeway or at the doors: the way home has begun. */
 const leaving = (c: C) => c.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - 147, p.position[2] - 259.5) > 25);
@@ -75,28 +86,28 @@ export default {
   props: [
     // Everything that hangs, turns, drops or opens. All of it works from the first minute.
     ...[0, 1, 2].map((n) => ({ id: 'fly/' + n, at: 'bar' + n, via: 'shot' as const, radius: 1.2, actions: [{ collapse: building, panels: [bars[n]] }, cue('fly/fall' + n)] })),
-    { id: 'rig/swing', at: 'swingRope', via: 'use', radius: 3, repeat: true, actions: [enable('rig/swing', false), cue('rig/swung')] },
-    { id: 'rig/deck', at: 'crank', via: 'use', radius: 3, repeat: true, actions: [enable('rig/deck', false), cue('rig/turned')] },
-    { id: 'rig/weight', at: 'weightRope', via: 'use', radius: 2.2, repeat: true, actions: [enable('rig/weight', false)] },
-    { id: 'lever', at: 'lever', via: 'use', radius: 2.6, repeat: true, actions: [enable('lever', false)] },
+    { id: 'rig/swing', says: 'Swing bridge', at: 'swingRope', via: 'use', radius: 3, repeat: true, actions: [enable('rig/swing', false), cue('rig/swung')] },
+    { id: 'rig/deck', says: 'Turn stage', at: 'crank', via: 'use', radius: 3, repeat: true, actions: [enable('rig/deck', false), cue('rig/turned')] },
+    { id: 'rig/weight', says: 'Drop weight', at: 'weightRope', via: 'use', radius: 2.2, repeat: true, actions: [enable('rig/weight', false)] },
+    { id: 'lever', says: 'Open trapdoor', at: 'lever', via: 'use', radius: 2.6, repeat: true, actions: [enable('lever', false)] },
     ...ties.map((id, i) => ({ id, at: stagePoint(4 * (i - 1), 3, 5), via: 'shot' as const, radius: 0.55, actions: [cue('tie/cut')] })),
-    { id: 'board', at: 'dimmer', via: 'use', radius: 2.4, actions: [cue('booth/dark')] },
+    { id: 'board', says: 'Kill the lights', at: 'dimmer', via: 'use', radius: 2.4, actions: [cue('booth/dark')] },
     // Getting dressed takes a moment, and one can change one's mind.
-    ...RACKS.map(({ part, at }) => ({ id: 'coat/' + part, at, via: 'use' as const, radius: 2.2, repeat: true, work: 1.6, actions: [] })),
+    ...RACKS.map(({ part, at }) => ({ id: 'coat/' + part, at, via: 'use' as const, radius: 2.2, repeat: true, work: 0.7, says: 'Change costume', actions: [] })),
     ...handles,
     // Not targets. They carry the light, the falling weight and the middle of the play to the client.
     { id: 'spot', at: 'lectern', via: 'shot', radius: 0.001, repeat: true, actions: [] },
     { id: 'weight', at: 'lectern', via: 'shot', radius: 0.001, repeat: true, actions: [] },
     { id: 'mark', at: 'lectern', via: 'shot', radius: 0.001, repeat: true, actions: [] },
     // Held, it keeps the flap shut that his company comes through. Alone one jams it with a broom, which takes a while.
-    { id: 'bolt', at: 'bolt', via: 'use', radius: 2, hold: { open: [{ piece: 'flap', do: 'open' }], shut: [{ piece: 'flap', do: 'shut' }], lasts: 3, wedge: 8 }, actions: [{ piece: 'flap', do: 'open' }, enable('bolt', false)] },
+    { id: 'bolt', at: 'bolt', via: 'use', radius: 2, says: 'Jam the flap', hold: { open: [{ piece: 'flap', do: 'open' }], shut: [{ piece: 'flap', do: 'shut' }], lasts: 3, wedge: 2.5 }, actions: [{ piece: 'flap', do: 'open' }, enable('bolt', false)] },
     { id: 'mark2', at: 'lectern', via: 'shot', radius: 0.001, repeat: true, actions: [] },
     ...WORN.map((w) => ({ id: 'worn/' + w, at: 'lectern', via: 'shot' as const, radius: 0.001, repeat: true, actions: [] })),
     { id: 'thrown', at: 'lectern', via: 'shot', radius: 0.001, repeat: true, actions: [] },
   ],
   acts: [
     {
-      id: 'queue', goal: 'Reach the theatre', region: ['pond'], beacon: 'wings', quiet: true,
+      id: 'queue', goal: 'Reach the theatre', region: ['pond'], beacon: (c) => corner(c, areas.lobby.center), quiet: true,
       arrive: [cue('film/playbill'), cue('play/drum')],
       population: [
         { id: 'guests', kind: 'patrol', pastime: true, at: 'westBank', count: [3, 4, 5, 6], units: ['levy'], route: ['westBank', 'westBridge', 'forecourt'] },
@@ -124,7 +135,7 @@ export default {
       done: (c) => c.inside('theatre'),
     },
     {
-      id: 'wardrobe', goal: 'Find a costume', region: ['pond'], beacon: (c) => (costume(c) ? wings : 'dressingA'), quiet: true,
+      id: 'wardrobe', goal: 'Find a costume', region: ['pond'], beacon: wardrobe, quiet: true,
       population: HOUSE,
       beats: [
         always,
@@ -143,7 +154,7 @@ export default {
       done: (c) => passed(c) || (c.id === 'call' && loud(c)),
     },
     {
-      id: 'play', goal: 'Get on the stage', region: ['pond'], beacon: onstage, quiet: true,
+      id: 'play', goal: 'Take their places', region: ['pond'], beacon: (c) => { const actor = onstage(c); return actor && !c.players.some(onBoards) ? corner(c, actor) : actor; }, quiet: true,
       beats: [
         always,
         { id: 'us', when: (c) => !!c.looks([146.4, -32.6, 258], 26), actions: [cue('moment/play'), lines.us] },
@@ -198,13 +209,13 @@ export default {
       done: (c) => silenced(c),
     },
     {
-      id: 'fall', goal: 'Trust the prompter', region: ['pond'], enter: 'done', beacon: light, quiet: true, big: fall,
+      id: 'fall', goal: 'Stay in the light', region: ['pond'], enter: 'done', beacon: light, quiet: true, big: fall,
       arrive: [cue('moment/fire')],
       beats: [always], pressure: { limit: 4, mix: household }, nudge: () => [lines.burns],
       done: (c) => c.id === 'fall' && c.big === 'over',
     },
     {
-      id: 'bridge', goal: 'Get everyone aboard', region: ['pond'], beacon: next, quiet: true,
+      id: 'bridge', goal: 'Reach the bus', region: ['pond'], beacon: next, quiet: true,
       // No director: it fills the whole shore, and forty men came to one causeway. The post, the riders and the dogs are all there is.
       // A causeway two metres wide, with crossbows at the far end. They look at whoever makes noise, and there is water on both sides.
       population: [{ id: 'post', kind: 'guard', at: 'post', count: [2, 4, 5, 6], units: ['crossbowman', 'pavise', 'crossbowman', 'pavise', 'crossbowman', 'pavise'], yaw: 0 }],
@@ -232,8 +243,7 @@ export default {
         { id: 'spare', when: (c) => c.elapsed > 1 && !bus(c), actions: [{ vehicle: 'bus', at: 'spare', yaw: 1.7, tag: 'second' }, lines.spare] },
       ],
       nudge: (c) => c.counters.called !== undefined && !everybody(c) && mark(c, 'said/idleBridge') ? [cue('bus/horn'), lines.idleBridge] : [],
-      // All four sit in it, and somebody who came for them is there too.
-      done: (c) => { const b = bus(c); return !!b && seated(c) && !!c.near(b.position, 14); },
+      done: readyToLeave,
     },
     {
       id: 'page', region: ['pond'], beacon: () => null, quiet: true,

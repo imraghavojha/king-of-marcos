@@ -103,6 +103,15 @@ export function scenes(c: C) {
   const s = sceneOf(c);
   if (!s) return;
   const m = c.counters, k = s.id + '/', g = host(c);
+  const o = g.s.objective;
+  if (o?.id === s.id && !real(c)) {
+    const cue = s.cues[m[k + 'i']];
+    o.goal = !c.players.some(inHall) ? 'Return to the stage'
+      : m[k + 'at'] === undefined || m[k + 'st'] === HIS ? undefined
+      : m[k + 'st'] === WRONG ? 'Fight the company'
+      : cue.need === 'low' ? 'Crouch in the light' : cue.need === 'still' ? 'Stand still in light'
+      : cue.path.length > 1 ? 'Follow the light' : 'Enter the light';
+  }
   opens(c, s);
   if (over(c, s.id)) return;
   extras(c, s);
@@ -186,6 +195,8 @@ function begins(c: C, s: Scene) {
   clears(c);
   c.act(cue.say);
   if (cue.real) {
+    const o = host(c).s.objective;
+    if (o?.id === 'swords') o.goal = 'Fight the company';
     m[k + 'st'] = WRONG; m[k + 'wrong'] = c.tick;
     dark(c);
     c.act({ signal: 'battle/real' });
