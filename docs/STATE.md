@@ -4,7 +4,7 @@
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
-**Owner's order, 11:25:** the lead only coordinates, merges and reviews. One helper repairs physics and driving. No new helper while a message is unread. Only as many helpers as the Mac can test: six teams pause until the lines are short.
+**Owner's order, 11:25:** the lead only coordinates, merges and reviews. One helper repairs physics and driving. No new helper while a message is unread. Only as many helpers as the Mac can test: seven teams pause; what waits for them: [list](audit/waiting.md).
 
 **Nothing is independently verified yet:** [matrix](VERIFICATION.md). The first review of driving [refused it](evidence/review-driving-1.md); the second runs since 11:10 on `463728cca`.
 
@@ -15,9 +15,9 @@
 | Physics, driving, falling pieces, getting in and out | a branch of its own | one helper; [audit](audit/physics-driving.md) |
 | Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | working, first in importance |
 | What the stage draws and looks solid gets a body: 956 things had none | `whatever-the-stage-draws-…` | working; 2 and 11 done, not merged |
-| Second review of driving | none | working |
+| Second review of driving; first review of the camera | none | working |
 | Blind players | outside the repository | [first round](evidence/blind-1.md) judged. Second round: Cora plays (6 on ours), Dan pauses |
-| Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | back to its maker: the fight at a wall fails on the merged state; [audit](audit/camera-aiming.md) |
+| Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | **pause**, merged up to `ac411cf59`; first independent review runs on it; [page](audit/camera-review.md), [audit](audit/camera-aiming.md) |
 | Interactions, menus, screen | `fundamentals-interactions-menus-screen` | **pause**, merged; open: a bike's words, marks while he lies |
 | Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged up to `d55170ec8`; two pages played 3 to 11, half of 12 and 14; [table](audit/together.md) |
 | Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | **pause**, merged; [audit](audit/soldiers-and-bosses.md) |
@@ -33,7 +33,7 @@ Done and merged: [test audit](audit/tests-changed.md) (37 of 161 had been made e
 
 ## Broken, shared
 1. Limbs, clothes and weapons through things in the picture.
-2. The camera in hulls, reeds, trunks, furniture and parked cars; off the player in a crowd; two jumps at the bedroom door of mission 1.
+2. The camera: developer tested in hulls and at walls, still red for turning in a narrow place, 9, 12 and two recorded runs.
 3. Contacts left in the count: 2 (10), 9 (10), 7 (9); 16 not counted.
 4. Shoes that slide at a sprint and when he reverses (1 m/s); boots that slide into the standing pose (13, `hand.test.ts` red).
 5. On a line of 150 ms a car's slow push corrects him by up to 0.54 m, a blow at full speed by up to 1.6 m.
