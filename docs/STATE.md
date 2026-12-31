@@ -4,7 +4,7 @@
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
-**Now first:** the first independent review of driving [refused it](evidence/review-driving-1.md). Its findings in the simulation are repaired (`8c5a1fb5b`), developer tested, and go to a new reviewer; its camera findings are with the camera's team. All teams are merged again into `4a32358d5`, types clean; the run of all tests on it has begun. Nothing is independently verified yet: [matrix](VERIFICATION.md).
+**Now first:** the first independent review of driving [refused it](evidence/review-driving-1.md). What it found in the simulation is repaired (`8c5a1fb5b`) and goes to a new reviewer; the camera's team has the rest. All teams are merged again into `4a32358d5`, types clean; all tests run on it. Nothing is independently verified yet: [matrix](VERIFICATION.md).
 
 **Fewer hands.** The Codex account (Astra, Sol) is out of quota until 5 January; its jobs go on with Opus 5.6.
 
@@ -22,7 +22,7 @@
 | Missions 3 7 11 15 | `missions-3-7-11-15-…` | working |
 | What the stage draws and looks solid gets a body: 956 things had none | `whatever-the-stage-draws-…` | begun 08:08; missions 2 and 11 first |
 | Reuse before our own | `reuse-…` | six fields [tried and decided](REUSE.md) |
-| Were tests made easier? 161 older ones were changed | `were-tests-made-easier-…` | first findings: some limits were raised without a reason, also by the lead; they run with the old ones now |
+| Were tests made easier? 161 older ones were changed | `were-tests-made-easier-…` | some limits were raised without a reason, also by the lead: they run with the old ones now |
 | Blind players | none, outside the repository | [first round](evidence/blind-1.md) judged. Second round on: two players, first the known-bad build, then ours (3, 5, 6, 9) |
 
 Done and merged: [cutscenes and progression](audit/cutscenes-progression.md), [drawn-clip meter](audit/clip-meter.md), [what looks solid is solid](audit/furniture.md): 34 goals still lie in something, with the missions' teams.
@@ -30,7 +30,7 @@ Done and merged: [cutscenes and progression](audit/cutscenes-progression.md), [d
 ## Established
 - Rapier moves every body in the simulation. Severe contacts in one whole game each of 15 missions fell from 1,144 to 51 ([counts](evidence/contact-2026-12-31.md)).
 - **In the picture little of that arrived:** visible clips in the same 47 recordings went from 1,300 to 1,228, most of them poses, clothes and weapons.
-- Every car rolls on tyres and stands on slopes; people walk to a door, climb over the side of a boat and get out beside it, on a line of 150 ms without a pull; a crash is paid once, by the driver too; a boat's hull stops people. Nothing that only stands beside its way stops a vehicle any more: walls in pieces, posts and kerbs did. Nobody runs on the spot at a wall's end or beside a doorway (until 09:20 today everybody did). Trunks are drawn where the simulation has them, up to head height. Developer tested.
+- Every car rolls on tyres and stands on slopes; people walk to a door, climb over the side of a boat and get out beside it, on a line of 150 ms without a pull; a crash is paid once, by the driver too; a boat's hull stops people. What only stands beside its way stops no vehicle any more. Nobody runs on the spot at a wall's end or beside a doorway. Trunks are drawn where the simulation has them, up to head height. Developer tested.
 
 ## Broken, shared
 1. Limbs, clothes and weapons through things in the picture.
