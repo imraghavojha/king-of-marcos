@@ -205,3 +205,9 @@ The switch is `locks.on` in `src/shared/vehicle.ts`. Before, the key took 15 of 
 - Implicit wheel speed: standard numerics for stiff equations.
 
 Nothing was read, copied or measured from delirium-physics, gta4-reversed or gtav-recomp, and their source was not opened.
+
+## A car that nobody of ours drives
+`patrol` in `src/sim/vehicles.ts` steers it along its `route`. It waits three seconds for a player in its way and then creeps on. Where its nose stands against something, or the road is
+too narrow to come round in one go, it backs with the wheel over the other way and tries again (`backs`): a pickup turns in a street of nine metres. A way that a mission writes still has to
+be one that a car can drive: a pickup needs eleven metres to come round in one go. Whatever is let go inside something solid comes out of it by 12 cm in a tick (`src/physics/driver.ts`).
+Tests: `tests/sim/driving/led.test.ts`.
