@@ -266,6 +266,9 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | answer/no | A shake of the head was seen. |
 | answer/none | Nobody moved. |
 | boy/in | A man brings a boy with a lamp to the table. |
+| boy/calls | Supper is over. The boy runs into the middle of the kitchen, where the hall can see him, and beckons. |
+| boy/pulls | Somebody has come, or forty seconds are over. He runs on to the bolt of the cold room and pulls at it. |
+| boltShot | The bolt of the cold room, for one shot. Can be hit from the end of supper on. |
 | bowl/<i> | A spoonful, on `use`, four at most. The bowl stops steaming. |
 | hand/<i> | A hand went under the table. |
 | guards/eat | Bread goes round. |
