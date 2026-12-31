@@ -1,3 +1,4 @@
+import { Leans } from './leans.ts';
 import { atTrim } from '../../core/trims.ts';
 import { Mover } from '../mover/index.ts';
 import type { World } from '../../../sim/world.ts';
@@ -982,6 +983,8 @@ export class Animator {
     }
   }
 
+  /** Each wrist on wheel, bars or reins: place, turn, and how much it belongs there. */
+  private readonly wheel = { L: new Float32Array(8), R: new Float32Array(8) }; private readonly toWheel = new Leans();
   /** Places the gun, then both hands on it. */
   private arms(dt: number, s: Shown, hold: Hold, relYaw: number, motion: GunMotion | null, speed: number, mode: string) {
     const { rig, pose } = this, p = s.state, spec = WEAPON_STATS[p.weapon], ticks = TICK_RATE, side = this.side, c = this.carry;
@@ -1099,6 +1102,12 @@ export class Animator {
     this.bring = ease(this.bring, p.holding && !needs ? 1 : 0, 9, dt); this.junk.hand = spareS; this.junk.held = this.bring;
     if (this.haul > 0.01 && s.other) { const o = s.other, dx = o[0] - s.position[0], dz = o[2] - s.position[2], d = Math.hypot(dx, dz) || 1, near = Math.max(0.28, d - 0.50), c_ = Math.cos(this.yaw), s_ = Math.sin(this.yaw), wx = dx / d * near, wz = dz / d * near; this.stunts.collar(rig, spareS, wx * c_ - wz * s_, 0.40 + o[1] - s.position[1], wx * s_ + wz * c_); }
     const swung_ = smooth(0, 1, this.walk?.weight ?? 0) * (1 - zoom), oneHand = hold.support === null || (hold.kind === 'short' && (runs > 0.5 || p.stance === 'downed'));
+    // Wheel, bars or reins: where each wrist belongs there, and as much of his back as his arms are too short for.
+    for (const S of ['L', 'R'] as const) {
+      const o = this.wheel[S]; o[7] = seated ? smooth(0, 1, Math.max(taken, (S === 'R' ? 1 - swapT : swapT) * this.saddle.off)) : 0; if (!seated) continue;
+      const h = seated.hands[S === 'L' ? 0 : 1]; qturn(q2, 0, rig.fist[S], rig.forward[S], (S === 'R' ? 1 : -1) * -0.35, 0.9, 0.1, 0, -0.1, -1); o.set(q2, 3); rotate(v1, 0, q2, 0, rig.grip[S][0], rig.grip[S][1], rig.grip[S][2]); for (let k = 0; k < 3; k++) o[k] = h[k] - v1[k];
+    }
+    this.toWheel.step(dt, rig, pose, seated ? this.wheel : null);
     for (const S of ['L', 'R'] as const) {
       const main = S === 'R' ? swapT : 1 - swapT, i = B[`hand${S}`], sgn = S === 'R' ? 1 : -1;
       // Trigger hand.
@@ -1148,8 +1157,8 @@ export class Animator {
         // On its way it goes out in front of him, not through his chest.
         const out = Math.sin(Math.PI * fetch) * 0.09; qturn(q2, 0, rig.forward[S], rig.fist[S], v1[0], v1[1], v1[2], v2[0], v2[1], v2[2]); x = mix(x, v0[0], fetch) - out * 0.4; y = mix(y, v0[1], fetch); z = mix(z, v0[2], fetch) - out; qblend(q1, 0, q1, 0, q2, 0, fetch); loose = Math.max(loose, fetch); fist = mix(fist, 0.55, fetch); }
       // Reins, wheel or knee: both hands at ease, and with a pistol up the one that does not shoot.
-      const holds = seated ? smooth(0, 1, Math.max(taken, (1 - main) * this.saddle.off)) : 0;
-      if (holds > 0.001) { const h = seated!.hands[S === 'L' ? 0 : 1]; qturn(q2, 0, rig.fist[S], rig.forward[S], sgn * -0.35, 0.9, 0.1, 0, -0.1, -1); rotate(v1, 0, q2, 0, rig.grip[S][0], rig.grip[S][1], rig.grip[S][2]); x = mix(x, h[0] - v1[0], holds); y = mix(y, h[1] - v1[1], holds); z = mix(z, h[2] - v1[2], holds); qblend(q1, 0, q1, 0, q2, 0, holds); loose = mix(loose, 0, holds); fist = mix(fist, 1, holds); }
+      const h = this.wheel[S], holds = h[7];
+      if (holds > 0.001) { x = mix(x, h[0], holds); y = mix(y, h[1], holds); z = mix(z, h[2], holds); qblend(q1, 0, q1, 0, h, 3, holds); loose = mix(loose, 0, holds); fist = mix(fist, 1, holds); }
       // In danger: the forearm before his face, over his head, or thrown out for balance.
       const fears = this.peril, guard = S === 'L' && spareS === 'L' ? Math.max(fears.arm, fears.fling) * (1 - s.zoom) * (1 - this.full) : 0;
       if (guard > 0.001) {
