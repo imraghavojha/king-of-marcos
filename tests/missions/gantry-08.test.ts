@@ -73,3 +73,33 @@ test('the prompter stands on the riser in an opening through the stage slab and 
     assert.ok(Math.abs(w.groundHeight(a, b, top + 0.2) - top) < 0.1);
   }
 });
+
+test('a direct Herald start leaves the lectern clear for the staff', () => {
+  const session = new Session({ mission: '08-command-performance', seed: 1, act: 'herald', players: [{ id: 0, character: 'raghav', name: '' }] }, level());
+  const g = session.game, v = g.s.army.view, p = g.s.players[0];
+  for (let tick = 0; tick < 12; tick++) {
+    g.tick();
+    const i = v.id.indexOf(g.runtime.boss('herald')!.id);
+    assert.ok(Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) > 1.5);
+    assert.ok(Math.abs(p.position[1] - BOX[1]) < 0.1);
+  }
+});
+
+test('on the west stair and north bank, a stagger or patrol cannot hold a man above the floor', () => {
+  const g = new Game({ mission: '08-command-performance', seed: 1, players: [{ id: 0, name: '', character: 'raghav' }] }, level());
+  const a = g.s.army, v = a.view;
+  for (const [unit, x, y, z] of [['hookman', 131.83, -33.36, 259.05], ['spearman', 137.3, -35.8, 200.7]] as const) {
+    // Put the actor at the exact unsupported spot from the live trace, then leave him to the engine.
+    const floor = g.world.groundHeight(x, z, y + 0.42);
+    assert.ok(y - floor > 0.6);
+    g.s.players[0].position = [x + 5, g.world.groundHeight(x + 5, z, y + 0.5), z];
+    g.runtime.act({ spawn: { unit, at: [x, floor, z], group: 'check/' + unit, fixed: true, ...(unit === 'spearman' && { pose: 'patrol' as const }) } });
+    const i = a.group.indexOf(a.groups.indexOf('check/' + unit));
+    assert.ok(i >= 0);
+    [v.x[i], v.y[i], v.z[i]] = [x, y, z];
+    a.vy[i] = 0;
+    if (unit === 'hookman') a.stun[i] = 12;
+    for (let tick = 0; tick < 8; tick++) g.tick();
+    assert.ok(v.y[i] < y - 0.1, unit + ' still at ' + v.y[i]);
+  }
+});

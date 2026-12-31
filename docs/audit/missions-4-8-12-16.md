@@ -38,3 +38,16 @@ The second round starts from c7f024a8d. Times below are simulation ticks at 30 H
 - In 16 the controlled Quad restart now stands at (−292, −9.035, 33), the field point already used at the end of the breach. Input selected the pump shotgun and fired at 60. A separate 75-tick test confirmed no fall and an aimed shot.
 - The 04 arena contact run covered 10,800 ticks, through the Champion's charges. It logged 95 shots, no severe contact in sight, no contact with guildWreck and no forced ticks. The counter did find three brief off-camera intersections where dogs emerge from the drain covers. Release now begins on the turf after the lid opens. The follow-up test checked the release height and chain length. The focused wreck test without the blast still leaves a collision risk.
 - The 12 Names check used tools/play on 11e744285 merged with the mission changes. At the first playable picture the character was beside the bench facing the library and the E prompt was legible. Turning and pressing E played the lamp, list, page turn and library view through the fade. At tick 536 no objective or film was active. The Fire replay matched its recording through 137 seconds and reached the red-lock prompt.
+
+## Keyboard and mouse evidence after the shared fall correction
+
+These were short checks of the normal client through tools/play, starting at a named act. I used the actual input listeners and inspected the pictures next to the recorded game state. The weapon numbers are ammunition counts. They establish selection and discharge, not whether every projectile agreed with its reticle.
+
+| Mission | Input and observation |
+| --- | --- |
+| 04, The bowl | Ran with Shift and W, slid at tick 94 and stood again at 113. The player's body remained visible through the turn. The target was off the right edge for part of the turn. “Fight the levy” appeared, but I did not find the first opponent just from the opening picture. Top observed speed was 7.05 m/s. |
+| 08, herald | On the direct start at tick 9, (146.42, −33.67, 257.90), the Herald's arm crossed the player. The player and Herald had both started on the lectern. Moved only the act-start mark. The paired replay showed separate figures at 0.3 and 1 second, with the stage and lit rig in view. In the input check, 2 selected the pump shotgun at 36, right and left mouse buttons fired it by 64, and 1 selected the pistol at 76. A crouched reload brought the pistol back from 12 to 15 at tick 140. The goal advanced to “Fight the company”. |
+| 12, names | The on-screen E prompt and the page turn were checked in the live client as described above. This was the reading only. |
+| 16, quad | Started at the corrected field position. Shift and W, then A moved the player to (−286.34, −9.48, 31.11) with full health. The shotgun showed 7 then 6 at tick 99. The rifle showed 20 at 108 and 16 at 142. No browser error occurred. |
+
+The new support rule is in c90f76f22. Replaying the original queue inputs no longer produced the same hookman encounter at tick 990. In a separate built-level test at the recorded coordinates, the stunned hookman and patrolling spearman both started falling within eight ticks. The test exercises the shared correction, with no mission-specific shove or alternate path. The broad campaign and four-player counts belong to the engine owner.

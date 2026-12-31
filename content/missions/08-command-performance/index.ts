@@ -201,7 +201,8 @@ export default {
     },
     {
       // Quiet, as in the scenes: his company is the whole army tonight. While the director lets people breathe nobody grows bold, and he did so for most of this fight.
-      id: 'herald', goal: 'Silence the Herald', region: ['pond'], quiet: true,
+      // Only on an act start. The lectern belongs to the Herald and his staff.
+      id: 'herald', resumeAt: stagePoint(-2.4, 2.5), goal: 'Silence the Herald', region: ['pond'], quiet: true,
       beacon: target,
       // This act begins when the last of them is free. The campaign remembers it by this signal.
       arrive: [cue('actors/rope'), { reward: 'ammo', at: 'apron' }, { reward: 'heal', at: 'trapWest' }],
