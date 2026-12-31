@@ -173,6 +173,11 @@ Every one of these needs somebody else to say whether the replacement is right.
 | `tests/missions/stairs-15.test.ts`, the cupboard, east | The clock starts when the map of the ground reaches the house, and the test waits 50 s for the two instead of 45. They need 45.4 s, before 44.1: the furniture on their way is solid now. West stays at 45 |
 | `water-drift`, "run the boat into them" | The throttle is held. She used to coast 9 m into them, and now a man wades across her bow and takes 1.3 m/s off her, so she came at 3.3 m/s, and a blow counts from 4. **Not the fault of the engine as I had told the lead** |
 | `water-lake`, "use beside the stranded mare" and "whoever has got out of the boat can help" | The boat and the swimmer are placed from where she waits, at the same distances as before, instead of at fixed numbers | She has moved |
+| `water`, "whoever lets them hammer", again | Beside the cause, a number: at most one | After [the independent reading](tests-changed.md). It is one engineer, who runs after the bus over the edge of the crown |
+| `water`, "the front stays behind", again | The last 3 m before the wagon are asked too, over 4 m instead of 6. Everywhere else 6 m, now also past the wagon | He pushes along the wagon for a second and a half there. 4.7 m measured |
+| `water-drift`, "throws his hook", again | The crossbowmen shoot. What their bolts take is counted apart, and rope and water may cost nothing | One bolt, 34 |
+| `wagons-11`, the wall, again | 1.5 m at the end, as at first, and never deeper than 2 m on the way | 1.53 m at the deepest, 1.1 at the end |
+| `water-drift`, ramming | **Still held throttle, for Physics.** Coasting at 9 m/s the boat has 6.9 a tenth of a second later with one wading man under her bow, 8.4 without him, and without him the old demand is green | Merged state `f833d097c` |
 
 ### Places inside something solid (`occupied.md`), each judged
 

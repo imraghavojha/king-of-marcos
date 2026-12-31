@@ -3,7 +3,6 @@ import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { wound } from '../../src/sim/combat.ts';
-import { unit } from '../../src/sim/state.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { startAt } from '../../src/lab/adapter.ts';
 import { looks } from '../fixtures/looks.ts';
@@ -93,13 +92,14 @@ test('whoever loses his rope to a knife throws his hook, late enough to be seen,
   assert.ok(g.s.time - t > 60, `${(g.s.time - t) / 30} s`);
   assert.notEqual(p.hooked, undefined);
   p.health = 60;
-  // Only the rope and the water are asked about here. He used to be drawn through the bow into the lake, out of reach of the crossbowmen on the bank. Now its rail holds him, and one of them hit him.
-  const quiet = () => { const { army: a } = g.s; for (let i = 0; i < a.view.count; i++) if (a.view.unit[i] === unit.crossbowman) a.delay[i] = 60; };
-  quiet();
-  const rest = run(g, 9, { mortal: true, each: quiet });
+  // The crossbowmen on the pontoon shoot at him meanwhile, as they do. What a bolt takes comes with its own event. Whatever else he loses is the rope and the water.
+  let had = p.health, lost = 0;
+  const count = () => { lost += Math.max(0, had - p.health); had = p.health; }, rest = run(g, 9, { mortal: true, each: count });
+  count();
+  const bolts = rest.reduce((n, e) => n + (e.type === 'playerHurt' && e.player === 0 && rest.some((w) => w.type === 'rangedWarning' && w.player === 0 && Math.hypot(w.position[0] - e.from[0], w.position[2] - e.from[2]) < 4) ? e.amount : 0), 0);
   assert.equal(p.hooked, undefined);
   assert.equal(rest.filter((e) => e.type === 'hook').length, 0, 'and not a second time');
-  assert.equal(p.health >= 60, true, `he has lost ${60 - p.health} on the rope and in the water`);
+  assert.ok(p.health > 0 && lost - bolts <= 0, `he has lost ${lost - bolts} on the rope and in the water, and ${bolts} to bolts`);
 });
 test('whoever takes a step while the hook is whirled is missed', () => {
   const g = start(), p = g.s.players[0];
