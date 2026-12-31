@@ -1,6 +1,8 @@
-# How this game is built now
+# How a mission is built
 
-This replaces the mission structure in DESIGN.md. Where the two disagree, this file wins.
+> **Reference, not an order.** What is worked on now: [STATE.md](STATE.md). What "works" means: [ACCEPTANCE.md](ACCEPTANCE.md). Until the fundamentals are dependable no mission is redesigned (the owner, 30 December).
+
+About the structure of missions this file goes before DESIGN.md.
 
 ## Why
 
@@ -35,13 +37,13 @@ So every act, every film moment and every mechanic names its model: the game or 
 
 ## What must always be true
 
-The test lab checks these from hundreds of random, disobedient players. One failure blocks a release.
+The test lab checks these with random, disobedient players.
 
 1. The mission can be finished from every state a player can reach.
 2. Never more than 25 s in which there is no enemy, no visible goal and no event, unless the act is a quiet one by design.
 3. The goal can be reached on foot from wherever a living player stands.
 4. Every act can be entered from any side, and out of order.
-5. Death to playing again takes under 3 s.
+5. Death to playing again: see ACCEPTANCE.md, Progression.
 6. No fixed wait. If nothing is happening, the player can make it happen.
 
 ## Text
@@ -110,27 +112,4 @@ The war moves through all of it:
 
 Besides the campaign there is **Explore**: the whole town and campus, any time of day, with the army living in it.
 
-## Then the quality pass
-
-When everything stands, every part is worked on until it holds up next to The Last of Us and Kingmakers: see [QUALITY.md](QUALITY.md). Its table of looks applies from now on.
-
-## One Mac for everybody
-
-Twenty people share this machine, and whoever takes all of it stops the others.
-
-- Tests: only the files your change touches, through `tools/heavy.sh`. The whole suite and the full lab run in the cloud with every commit (`reports/ALL.md`).
-- Films and pictures: one job in the line per person, many views in one job. A film that failed because of the load is not a fault of the game: look at the recording before you repeat it.
-- Scripts of your own that open the game use `open()` or `chrome()` from `tools/bench/page.mjs`, not `chromium.launch`. Films and pictures then keep the compiled shaders from run to run and are ready a minute sooner. Timings start without them, like a new player.
-- With a weak charger and an empty battery the system puts four of the ten cores to sleep (`sysctl kern.sched_recommended_cores`: 1023 is all ten, 683 is six). Two films and two heavy jobs then run at once instead of three, and no timing is worth anything.
-- A script that prints a lot ends with `process.stdout.write('', () => process.exit(code))`. A plain `process.exit` throws away what a pipe has not read yet.
-- The charger gives 45 watts, and that is what this Mac can spend in a day of work, whatever we start. What needs no graphics chip (long games of the lab, whole suites, balance, comparisons of 100 games) costs the pictures their turn: give it to the cloud coordinator. While `~/.cache/kingofmarcos/guard/level` is not 0, start only what a picture needs.
-- **Tests, lab games and measurements go through `tools/cloud/send.sh <command>`**: it runs them on a cloud machine with the code as it lies here now, and prints the answer here ([how](../tools/cloud/README.md#borrow-a-processor)). `tools/heavy.sh` is for what has to happen on this Mac (Blender, packing) and for one short test file.
-- Below ten percent the guard keeps four heavy jobs awake, first those that have a turn on the graphics chip. A job that was asleep often ends with a timeout: that is no fault of the game, start it again.
-- Give up what you no longer need: `node tools/guard/guard.mjs done <folder>`.
-
-## Done means
-
-- A person who has never seen it can play it without being told anything, and would show it to a friend.
-- Next to a Kingmakers screenshot of the same kind of scene, it does not look like the poorer game.
-- The lab passes, on the released build, in a real browser.
-- It holds 60 fps on this Mac on the highest setting and 30 fps on the XPS (HD 615) on the lowest. Measured there, not estimated.
+The table of looks for each mission is in [QUALITY.md](QUALITY.md).

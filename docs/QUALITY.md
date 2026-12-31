@@ -1,6 +1,8 @@
-# The quality pass
+# The look
 
-Target, in the owner's words: **The Last of Us and Kingmakers as the minimum**, on the highest setting on this Mac at 60 fps. The XPS gets its own simpler version at 30 fps and must never hold back how the Mac version looks.
+> **Reference, not an order.** What is worked on now: [STATE.md](STATE.md). What "works" means: [ACCEPTANCE.md](ACCEPTANCE.md). Until the fundamentals are dependable no mission is redesigned (the owner, 30 December).
+
+Target, in the owner's words: **The Last of Us and Kingmakers as the minimum**, on the highest setting on this Mac at 60 fps. A slow laptop gets a simpler version, which never holds back how this one looks.
 
 Two demos made with almost the same tools as ours are the proof that a browser can do it. They are in `refs/demos/` (private): `bike/bike.mp4` (a real city by day, dusk and night), `med/berman.mp4` ("Ironfield", a medieval battle), `med/chazm.mp4` (a playable one), `med/kimm.mp4` (a dark night town, a market). The owner's comparison with our game: `refs/review/user/compare.jpg`. "The model or the browser is not an excuse."
 
@@ -14,28 +16,6 @@ Two demos made with almost the same tools as ours are the proof that a browser c
 6. **Real sizes and edges.** Doors have frames, frames have shadow gaps, kerbs are worn, windows have rooms behind them.
 
 And with restraint: everything in a frame has a reason to be there. A clear subject, a quiet area next to it, one way for the eye to go. Dense is not cluttered.
-
-## Order
-
-First everything stands: the full map, the full university, all 16 missions on the new structure. Then part by part, mission 1 first, up to 16. **Nobody moves on until the current part is really good.** Glitches and broken pictures are fixed when they are found.
-
-For every part, in this order:
-
-1. **Light.** Low sun, strong contrast, haze, dark smoke, no flat grey.
-2. **The frame is filled.** Soldiers near you, no big empty areas, and every element intended.
-3. **Ground, buildings, props.** Mud, dirt, wear, small details. Set pieces and film scenes.
-4. **Faces, clothes and animation** up close.
-5. **Shooting, hits, deaths, physics, destruction** that feel heavy.
-6. **Sound,** and no glitch left.
-
-## How a part is judged
-
-1. The lab passes (`npm run lab -- <mission>`), on a released build.
-2. A person's kind of play is recorded in real time on the highest setting: 60 to 120 s of real gameplay, not posed pictures.
-3. Moments from it are put next to a similar shot from The Last of Us, Kingmakers or the demos: same distance, same kind of place, same time of day.
-4. **A fresh critic,** who has not worked on it, watches both and says which looks worse and why, in order of importance.
-5. The reasons are fixed, and the next critic is a new one. The part is done when a critic cannot say at once which of the two is the poorer picture, or names only taste.
-6. The owner gets a short clip and the comparison, and work goes on without waiting.
 
 ## Every mission has its own look
 
