@@ -292,7 +292,7 @@ export function comeBack(g: Body['g'], h: Car, at: Vec3) {
   const turn = wrap(Math.atan2(-dx, -dz) - h.yaw), yaw = h.yaw + Math.max(-0.12, Math.min(0.12, turn));
   const k = Math.abs(turn) > 0.12 ? 0 : Math.min(1, fit(5) / 30 / Math.hypot(dx, dz));
   const x = X + dx * k, z = Z + dz * k, y = g.world.groundHeight(x, z, Y + 0.6);
-  if (g.world.blocked(x, y, z, 0.42, 1.5, true) || !fits(g.world, x, y, z, yaw, true, h)) return false;
+  if (g.world.blocked(x, y, z, 0.42, 1.5, true) || !fits(g.world, x, y, z, yaw, h)) return false;
   h.yaw = yaw;
   h.rotation = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)];
   h.position = [x, y, z];

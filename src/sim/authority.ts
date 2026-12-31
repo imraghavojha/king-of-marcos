@@ -91,7 +91,7 @@ export function authority(g: Game) {
     b.x[i] = at[0]; b.y[i] = at[1]; b.z[i] = at[2];
     // Where the wall has left it is where the horse goes on from. horse.ts kept a place of its own, up to 70 cm away, and in every tick each put him back to his.
     // Only where the whole horse has room, though: the engine's is shorter by a hand at both ends, and without the last place where it stood free it finds no way out.
-    if (a.rein[i] && (Math.hypot(at[0] - a.reinX[i], at[2] - a.reinZ[i]) > APART || fits(g.world, ...at, b.yaw[i], !!g.mission.firmHorses))) { a.reinX[i] = at[0]; a.reinZ[i] = at[2]; }
+    if (a.rein[i] && (Math.hypot(at[0] - a.reinX[i], at[2] - a.reinZ[i]) > APART || fits(g.world, ...at, b.yaw[i]))) { a.reinX[i] = at[0]; a.reinZ[i] = at[2]; }
   }
   for (const [h, o] of folk) if (o.x !== h.position[0] || o.z !== h.position[2] || o.Y !== h.position[1]) { const at = feet(g, o); h.position[0] = at[0]; h.position[1] = at[1]; h.position[2] = at[2]; }
   k.left.clear();
