@@ -1970,7 +1970,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
         else { const own = Math.sign(across) || this.shoulder; for (const a of [...PASSES.map((q) => q * own), ...PASSES.map((q) => -q * own)].sort((p, q) => Math.abs(p - across - this.skirt) - Math.abs(q - across - this.skirt))) if (past(a)) { skirt = a - across; break; } }
         // Neither before him nor past him is there room. With a wall behind them, or a roof over them: closer still, over the shoulder. Up there it showed his cap from above, and how far up was a matter of who stood where. Under the open sky it rises over them.
         if (near === 9 && !skirt && man < free) {
-          this.backed = !!world && (solidRay(world, head, [0, 1, 0], ROOFED, true) < ROOFED - 0.01 || [0, 0.8, -0.8].some((a) => solidRay(world, head, [behind[0] * Math.cos(a) + right[0] * Math.sin(a), 0, behind[2] * Math.cos(a) + right[2] * Math.sin(a)], BACKED + (this.backed ? 1 : 0), true) < BACKED + (this.backed ? 1 : 0) - 0.01));
+          this.backed = !!world && this.fought(shown) && (solidRay(world, head, [0, 1, 0], ROOFED, true) < ROOFED - 0.01 || [0, 0.8, -0.8].some((a) => solidRay(world, head, [behind[0] * Math.cos(a) + right[0] * Math.sin(a), 0, behind[2] * Math.cos(a) + right[2] * Math.sin(a)], BACKED + (this.backed ? 1 : 0), true) < BACKED + (this.backed ? 1 : 0) - 0.01));
           const most = OVER_MEN * far + 0.3; let over = this.backed ? most : 0.3; while (over < most && this.behindHim(player, head, [from[0] + behind[0] * far, from[1] + behind[1] * far + over, from[2] + behind[2] * far]) < free) over += 0.3;
           if (over < most) rise = Math.max(rise, over); else { near = Math.min(near, Math.max(this.backed ? 0.8 : 1.1, man - IN_FRONT)); low = true; }
         }
@@ -1993,6 +1993,8 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
   /** Metres the walls leave it behind him, whoever stands there. */ private walled = 3; /** There is a wall behind him: it does not rise over men. */ private backed = false; /** It has risen over a thing, not over a man. */ private thing_ = false;
   /** Radians the picture is turned towards a rider at a wall. */ private turned_ = 0;
   private wants = 0; /** Seconds for which it has stood high enough over a man it came in for. */ private clears = 0; /** It makes room for a man just now. */ private manned = false;
+  /** Does a soldier stand within three metres of him? */
+  private fought(p: Vec3) { const v = this.army; if (v) for (let i = 0; i < v.count; i++) if (v.anim[i] !== DEATH && !v.engine?.[i] && Math.hypot(v.x[i] - p[0], v.z[i] - p[2]) < 3 && Math.abs(v.y[i] - p[1]) < 1.5) return true; return false; }
   /** Metres from his head towards the lens and a little past it to the first who stands there: a soldier, somebody of the stage, a friend. 9 if nobody does. Who holds on to him does not count. */
   private behindHim(me: PlayerState, a: Vec3, b: Vec3, /** Metres of arm and coat beside his middle: what is seen of a man is broader than what he bumps with. */ broad = 0.1): number {
     const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], flat = Math.hypot(x, z), l = Math.hypot(x, y, z); if (flat < 0.5) return 9; let first = (flat + AT_LENS) / flat;
