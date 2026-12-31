@@ -280,3 +280,29 @@ test('the truck opening explicitly accepts a driver', async () => {
   key('keydown','Space'); run(0.5); key('keyup','Space');
   assert.ok(!film.active);
 });
+
+test('the last shot stays dark across the gap between the film and the final simulation tick', () => {
+  const {film,ctx,run,ui} = stage();
+  Object.assign(ctx, {level:{mission:{acts:[{id:'last'}]}}});
+  Object.assign(ctx.snapshot!, {objective:{id:'last'}});
+  film.play({...scene, control:Infinity, black:5},ctx);
+  run(7.9); // 09 ends about half a second after the last shot.
+  const dark = (film as unknown as { dom:{dark:{style:{opacity:string}}} }).dom.dark;
+  assert.equal(dark.style.opacity,'1');
+  assert.ok(film.active);
+  Object.assign(ctx.snapshot!, {objective:null});
+  run(0.3);
+  assert.ok(!film.active && ui.names.has('over'));
+  assert.equal(dark.style.opacity,'1');
+});
+
+test('a late final act that still needs play cannot trap the player in the dark', () => {
+  const {film,ctx,run,ui} = stage();
+  Object.assign(ctx, {level:{mission:{acts:[{id:'last'}]}}});
+  Object.assign(ctx.snapshot!, {objective:{id:'last'}});
+  film.play({...scene,control:Infinity,black:5},ctx);
+  run(9);
+  assert.ok(!film.active && !ui.names.has('over'));
+  const dark = (film as unknown as { dom:{dark:{style:{opacity:string}}} }).dom.dark;
+  assert.equal(dark.style.opacity,'0');
+});
