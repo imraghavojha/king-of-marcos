@@ -155,7 +155,7 @@ export class Hook {
   /** How he was drawn is where a throw takes him from, with the speed of every joint: from a stride, a slide or a dive, and not from the first picture of a clip. */
   private keeps(dt: number, ctx: ClientContext, a: Animator, s: Shown) {
     const p = s.state; if (dt <= 0 || ctx.film?.active || !falling(ctx) || !engine() || !whole(a.pose)) return;
-    if (s.seat || (p.stunt && !LAID.has(p.stunt.kind)) || p.swimming || p.vehicle !== null || p.hooked !== undefined || p.draggedBy !== undefined || p.dragging !== undefined || p.stance === 'dead' || p.stance === 'downed') return;
+    if (s.seat || (p.stunt && !LAID.has(p.stunt.kind)) || p.swimming || p.vehicle !== null || p.hooked !== undefined || p.draggedBy !== undefined || p.dragging !== undefined || p.stance === 'dead') return;
     if (!this.body) this.makes(); this.body!.saw(dt, a.pose, s.position, a.yaw);
   }
   private makes() { this.physics = new Physics(api!); this.body = new PlayerBody(this.physics, this.rig, new Pose(), 1, 80, true); this.body.body.who = this.id + 1; }
@@ -242,7 +242,10 @@ export class Hook {
     // Off the knee after helping himself he is the animator's when all of him
     // is: let go half way he stopped dead in that picture. Whoever gets up to
     // run is not held for that, or he would be off 0.3 s later.
-    if (ctx.params.get('body') === null && !state.floored && !longDrop && !this.falls && !this.body?.up.unfolds && !this.flight.active) {
+    // Whoever dies before our eyes is a body from then on. The recorded death
+    // begins on his feet: he leapt up from the floor he bled on to fall again.
+    const dies = state.stance === 'dead' && (this.dies || !!this.stance && this.stance !== 'dead') && !!engine() && this.fits(state, s);
+    if (ctx.params.get('body') === null && !state.floored && !longDrop && !dies && !this.falls && !this.body?.up.unfolds && !this.flight.active) {
       if (!asked) engine(); // warm the module so the first throw gets its event
       if (this.awake && this.body?.busy) { this.fade = 1; this.fadeFor = 0.18; }
       this.stance = state.stance;
@@ -386,7 +389,8 @@ export class Hook {
   /** Down from where he already sits, kneels or lies. Whoever dies there had hardly anything left. */
   private drops() { this.body!.floor(); if (this.state.dead) this.body!.body.life = 0.3; }
   /** Whether his weight is on his own feet, or on the floor. The game calls it a dive for a moment longer than it keeps him down. */
-  private fit(p: PlayerState, s: Shown) { return !s.seat && !p.stunt && !p.swimming && p.hooked === undefined && p.draggedBy === undefined && p.dragging === undefined && p.vehicle === null && (p.stance === 'stand' || p.stance === 'crouch' || (p.floored ?? 0) > 0 || (p.stance === 'dive' && !!this.body && (this.body.body.state === 'down' || this.body.rising >= 0)) || (p.stance === 'downed' && (this.sinks > 0 || (this.body?.turning ?? -1) >= 0)) || (p.stance === 'dead' && this.dies)); }
+  private fits(p: PlayerState, s: Shown) { return !s.seat && !p.stunt && !p.swimming && p.hooked === undefined && p.draggedBy === undefined && p.dragging === undefined && p.vehicle === null; }
+  private fit(p: PlayerState, s: Shown) { return this.fits(p, s) && (p.stance === 'stand' || p.stance === 'crouch' || (p.floored ?? 0) > 0 || (p.stance === 'dive' && !!this.body && (this.body.body.state === 'down' || this.body.rising >= 0)) || (p.stance === 'downed' && (this.sinks > 0 || (this.body?.turning ?? -1) >= 0)) || (p.stance === 'dead' && this.dies)); }
   private tell(e: Told, st: State) {
     const me = this.body!, b = me.body, [x, y, z] = e.push, part = (e.part ?? 'torso') as Place, falls = e.what === 'fall' || st.floored || st.dead; if (me.rising >= 0 || (b.state === 'down' && e.what !== 'fall')) return; b.bound = !falls; if (!falls && b.state === 'off' && me.rolls) return; /* whoever rolls over his shoulder feels no push of a hand */ if (e.cause === 'body') me.touched(); const catches = !falls && e.what === 'stagger' && e.cause !== 'bullet' && e.ticks > 0;
     if (e.what === 'fall' && e.cause === 'vehicle') b.rams(x, z); // before the push: steel takes hold sooner than air
