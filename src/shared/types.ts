@@ -215,6 +215,8 @@ export interface Snapshot {
   fires?: { position: Vec3; radius: number; ticks: number }[];
   /** Every signal the mission has given, and at which tick last. Whoever joins late can see from it what has happened. */
   told?: { id: string; at: number }[];
+  /** Rooms only: the film that somebody in this room is watching now, and the tick at which it began. Whoever comes in meanwhile joins it there. */
+  film?: { id: string; at: number };
   tick: number;
   players: PlayerState[];
   soldiers: SoldierView;
@@ -328,6 +330,8 @@ export interface SessionConfig {
 export interface Transport {
   readonly playerId: PlayerId;
   readonly latencyMs: number;
+  /** Rooms only: this page watches the film of the snapshot, or no longer. */
+  watches?(on: boolean): void;
   send(input: InputFrame): void;
   onSnapshot(listener: (snapshot: Snapshot) => void): void;
   onEvents(listener: (events: SimEvent[]) => void): void;

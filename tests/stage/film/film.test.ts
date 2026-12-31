@@ -350,16 +350,27 @@ test('return the lens within half a second even when release falls between frame
   }
 });
 
-test('a late guest joins the current shot without replaying old sounds, or starts free after the opening', () => {
-  const { ctx, film, run } = stage(), heard: string[] = [];
-  const off = onStageSound(n => { if (n) heard.push(n.id); });
+test('a late guest joins the film where the others are, without its old sounds, or begins free when it is over', () => {
+  const { ctx, film, run, ui } = stage(), heard: string[] = [], tick = ctx.snapshot!.tick;
+  const off = onStageSound((n) => { if (n) heard.push(n.id); });
   try {
-    assert.ok(film.play(scene, ctx, 1.6));
+    assert.ok(film.play(scene, ctx, tick - 48));
     run(0.1);
     assert.ok(Math.abs(film.time - 1.7) < 0.01, String(film.time));
     assert.deepEqual(heard, []);
     film.stop(ctx);
-    assert.equal(film.play(scene, ctx, scene.control), false);
+    // His title card is still up: for the others it goes on.
+    const card = ui.querySelector; ui.querySelector = (() => ({})) as never;
+    const from = ctx.snapshot!.tick - 30;
+    assert.ok(film.play(scene, ctx, from));
+    run(1);
+    ui.querySelector = card;
+    run(0.1);
+    assert.ok(Math.abs(film.time - 2.1) < 0.05, String(film.time));
+    film.stop(ctx);
+    // Who began with them sees it from its first picture.
+    assert.ok(film.play(scene, ctx, ctx.snapshot!.tick - 5)); assert.equal(film.time, 0); film.stop(ctx);
+    assert.equal(film.play(scene, ctx, ctx.snapshot!.tick - Math.ceil(scene.control * 30)), false);
     assert.ok(!film.holds && !film.active);
   } finally { off(); }
 });
