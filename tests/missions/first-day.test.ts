@@ -178,7 +178,9 @@ test('they kneel for a lowered weapon, a shot wakes a few, and it stops when it 
 
 /** On the ridge, and he has asked. */
 function asked() {
-  const g = start('king');
+  const g = start();
+  // Enter on the ridge. Moving up after he spawned in the ward no longer skips his walk.
+  g.s.next = 'king';
   run(g, 0.2, areas.rope.center);
   g.s.counters.met = g.s.time - 27 * 30;
   run(g, 0.2, areas.rope.center);

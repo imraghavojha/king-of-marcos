@@ -527,7 +527,7 @@ function stockade(f: Frame) {
     f.put('far/mast', 'longBar', f.at(at, 0, -3.05), { roll: Math.PI / 2 });
     f.put('far/basket', 'watchBasket', f.at(at, 0, -1.5), { size: 1.6 });
     // From our wall one looks at the outside of their logs. With the light behind them there was a piece of fire in the sky, and nothing that carried it.
-    blaze(f, 'signal', f.is('wall', 'breach') ? f.at(at, -9.4, 1.6) : at, open ? 200 : 1500, open ? 12 : 34);
+    if (!open) blaze(f, 'signal', f.is('wall', 'breach') ? f.at(at, -9.4, 1.6) : at, 1500, 34);
   }
   // Beyond the breach the signal is still 150 metres off. Keep a
   // lantern on the approach to the ammunition, then light the open
@@ -548,6 +548,11 @@ function stockade(f: Frame) {
     f.light('engineLight', f.at('engine', 0.6, 2.4, -1), (still(f.at('engine')[0]) ? 800 : 140) * flicker(f.t), 9, 0xffa050);
   }
 }
+
+const hillLamps: Vec3[] = [
+  [-137, -8.68, 5.45], [-124, -6.24, 5.45], [-104, -3.58, 5.45], [-96, -2.93, 3.45],
+  [-78, -1.92, 1.45], [-60, -0.76, -1.55], [-52, -0.85, -2.55], [-40, -0.85, -4.55], [-31, 0, -8.65],
+];
 
 /** The way home. It stands over the roof, and everybody looks at it. */
 function sky(f: Frame) {
@@ -682,9 +687,9 @@ function lesson(f: Frame, saved: FirstDay['homecoming']) {
   f.put('bag', 'bag', f.at(CLASS.own, ...schoolbag(age), yaw), { yaw });
   // From behind the back row, then along the centre aisle. Enter the chair from its open side.
   const from = f.at(free, -4.5, 0, 1.65, yaw), corner = f.at(free, -0.89, 0, 1.65, yaw), stand = f.at(free, -0.89, 0, -0.09, yaw);
-  const t = clamp(age / 2), u = clamp((age - 2) / 1.1), sit = clamp((age - 6.45) / 0.92);
+  const t = clamp(age / 2.3), u = clamp((age - 2.3) / 1.1), sit = clamp((age - 6.45) / 0.92);
   const at = t < 1 ? mix(from, corner, t) : u < 1 ? mix(corner, stand, u) : mix(stand, free, sit);
-  const turn = clamp((age - 1.82) / 0.34) - clamp((age - 2.9) / 0.35) + clamp((age - 6.24) / 0.55);
+  const turn = clamp((age - 2.12) / 0.34) - clamp((age - 3.2) / 0.35) + clamp((age - 6.24) / 0.55);
   f.actor('late', 'student', at, sit === 1 ? 'sit' : age < 0 || (u === 1 && !sit) ? 'wait' : 'walk',
     yaw - Math.PI / 2 * (1 - turn), { ground: true });
   // People on their way to other rooms.
@@ -726,6 +731,9 @@ export const firstDay: Score = (f) => {
     if (f.s.players.some((p) => p.position[0] < -230)) wall(f);
   } else if (f.is('hill')) {
     stockade(f);
+    // When the signal dies the lamps beside the open aisle lead up the flights to the west door.
+    const last = Math.min(...f.s.players.filter((p) => p.health > 0).map((p) => p.position[0]));
+    for (const [i, lamp] of hillLamps.entries()) f.lamp('hill/aisle/' + i, lamp, lamp[0] > last - 6, 480);
     // They stay where they are. From the hill one can still see them.
     if (f.has('friends/1')) friends(f, saved);
   }

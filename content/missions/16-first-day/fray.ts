@@ -1,3 +1,4 @@
+import { turnTo } from '../../../src/sim/lure.ts';
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { anim, unit as U } from '../../../src/sim/state.ts';
@@ -66,42 +67,35 @@ export function fray(c: C, freed: Campaign['freed']) {
     const id = v.id[i];
     if (still) {
       a.delay[i] = Math.max(a.delay[i], 20);
-      if (!a.wind[i] && !a.stun[i]) keep(i, id, anim.idle, 0, Math.atan2(v.x[i] + 285, v.z[i] - 34));
+      if (!a.wind[i] && !a.stun[i]) keep(i, anim.idle, 0, Math.atan2(v.x[i] + 285, v.z[i] - 34));
       continue;
     }
-    if (may.has(i)) { let_go(id); continue; }
+    if (may.has(i)) continue;
     // Whoever has begun a blow ends it.
     if (!a.wind[i]) waits(i, 14);
-    if (a.wind[i] || a.stun[i] || a.climb[i] || c.near([v.x[i], v.y[i], v.z[i]], 2.6)) { let_go(id); continue; }
+    if (a.wind[i] || a.stun[i] || a.climb[i] || c.near([v.x[i], v.y[i], v.z[i]], 2.6)) continue;
     if (drags(i, id)) continue;
     let post = -1, near = WORTH;
     posts.forEach((p, k) => { const d = flat(v.x[i], v.z[i], p[0], p[2]); if (!taken.has(k) && d < near && Math.abs(v.y[i] - p[1]) < (c.big === 'hold' ? 2.6 : 1.6)) [post, near] = [k, d]; });
-    if (post < 0) { let_go(id); continue; }
+    if (post < 0) continue;
     taken.add(post);
     const [px, , pz] = posts[post], yaw = Math.atan2(v.x[i] - px, v.z[i] - pz), t = (c.tick + id * 17) % 84;
-    if (near > ARM + 0.3) step(i, id, px, pz, 3.1, anim.run);
-    else keep(i, id, t < 16 ? anim.brace : t < 27 ? anim.attackHigh : t < 52 ? anim.shieldWall : t < 62 ? anim.shove : anim.brace, (t % 27) / 27, yaw);
+    if (near > ARM + 0.3) step(i, px, pz, 3.1, anim.run);
+    else keep(i, t < 16 ? anim.brace : t < 27 ? anim.attackHigh : t < 52 ? anim.shieldWall : t < 62 ? anim.shove : anim.brace, (t % 27) / 27, yaw);
   }
 
-  /** The place he was kept at is an old one, if a blow, the heap or the gate has moved him since. Back there would be a jump. */
-  function moved(i: number, id: number) { const x = counters[`fray/${id}/x`]; if (x !== undefined && flat(v.x[i], v.z[i], x, counters[`fray/${id}/z`]) > 0.4) let_go(id); }
-  function let_go(id: number) { delete counters[`fray/${id}/x`]; delete counters[`fray/${id}/z`]; }
-  /** He stays where he is, whatever the engine would like him to do. */
-  function keep(i: number, id: number, how: number, phase: number, yaw: number) {
-    moved(i, id);
-    v.x[i] = counters[`fray/${id}/x`] ??= v.x[i];
-    v.z[i] = counters[`fray/${id}/z`] ??= v.z[i];
-    [v.anim[i], v.phase[i], v.yaw[i]] = [how, phase, yaw];
+  function keep(i: number, how: number, phase: number, yaw: number) {
+    v.anim[i] = how;
+    v.phase[i] = phase;
+    turnTo(g, i, yaw, 0.14);
   }
-  function step(i: number, id: number, x: number, z: number, pace: number, how: number, backwards = false) {
-    moved(i, id);
-    const x0 = (counters[`fray/${id}/x`] ??= v.x[i]), z0 = (counters[`fray/${id}/z`] ??= v.z[i]), d = flat(x, z, x0, z0) || 1;
+  function step(i: number, x: number, z: number, pace: number, how: number, backwards = false) {
+    const x0 = v.x[i], z0 = v.z[i], d = flat(x, z, x0, z0) || 1;
     const x1 = x0 + ((x - x0) / d) * (pace / 30), z1 = z0 + ((z - z0) / d) * (pace / 30), y = g.world.groundHeight(x1, z1, v.y[i] + 0.6);
     // Something in his way: then the engine finds a way for him.
-    if (Math.abs(y - v.y[i]) > 0.6 || g.world.blocked(x1, y, z1, 0.28, 1.66)) { let_go(id); return false; }
-    [counters[`fray/${id}/x`], counters[`fray/${id}/z`]] = [x1, z1];
+    if (Math.abs(y - v.y[i]) > 0.6 || g.world.blocked(x1, y, z1, 0.28, 1.66)) return false;
     [v.x[i], v.y[i], v.z[i]] = [x1, y, z1];
-    v.yaw[i] = Math.atan2(x0 - x, z0 - z) + (backwards ? Math.PI : 0);
+    turnTo(g, i, Math.atan2(x0 - x, z0 - z) + (backwards ? Math.PI : 0), 0.15);
     [v.anim[i], v.phase[i]] = [how, ((c.tick + i * 5) / (backwards ? 34 : 19)) % 1];
     return true;
   }
@@ -120,24 +114,24 @@ export function fray(c: C, freed: Campaign['freed']) {
     if (mate < 0) {
       // He lies, until the one who has him is dead. Then he gets up by himself, or tries.
       const k = v.id.indexOf(-mate);
-      if (k < 0 || !(a.hp[k] > 0) || counters['drag/' + -mate] !== id) { delete counters['drag/' + id]; let_go(id); return false; }
+      if (k < 0 || !(a.hp[k] > 0) || counters['drag/' + -mate] !== id) { delete counters['drag/' + id]; return false; }
       a.delay[i] = 30;
-      keep(i, id, anim.knockdown, 1, v.yaw[i]);
+      keep(i, anim.knockdown, 1, v.yaw[i]);
       return true;
     }
-    const j = v.id.indexOf(mate), done = () => { delete counters['drag/' + id]; delete counters['drag/' + mate]; let_go(id); let_go(mate); return false; };
+    const j = v.id.indexOf(mate), done = () => { delete counters['drag/' + id]; delete counters['drag/' + mate]; return false; };
     if (j < 0 || !(a.hp[j] > 0)) return done();
-    if (flat(v.x[i], v.z[i], v.x[j], v.z[j]) > 1.5) return step(i, id, v.x[j], v.z[j], 3.4, anim.run) || done();
+    if (flat(v.x[i], v.z[i], v.x[j], v.z[j]) > 1.5) return step(i, v.x[j], v.z[j], 3.4, anim.run) || done();
     const to: Vec3 = [GONE + 4, 0, v.z[i] * 0.98 + 0.7];
     if (v.x[i] > GONE) { c.retire(mate); return done(); }
-    if (!step(i, id, to[0], to[2], 1.25, anim.grab, true)) return done();
+    if (!step(i, to[0], to[2], 1.25, anim.grab, true)) return done();
     // Take up the slack without snapping a man two metres across his rescuer.
     const dx = v.x[i] - 1.1 - v.x[j], dz = v.z[i] - v.z[j];
     const pull = Math.min(1, (3.4 / 30) / (Math.hypot(dx, dz) || 1));
-    counters[`fray/${mate}/x`] = v.x[j] + dx * pull;
-    counters[`fray/${mate}/z`] = v.z[j] + dz * pull;
+    v.x[j] += dx * pull;
+    v.z[j] += dz * pull;
     v.y[j] += Math.max(-0.12, Math.min(0.12, v.y[i] - v.y[j]));
-    v.yaw[j] = Math.PI / 2;
+    turnTo(g, j, Math.PI / 2, 0.14);
     return true;
   }
 }

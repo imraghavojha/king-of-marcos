@@ -79,41 +79,30 @@ test('the wall is the real one, and it breaks before his eyes: nobody is set dow
   const goes = at.get('wall/goes')!, blown = at.get('wall/blown')!;
   assert.ok(standing - goes <= 13 && Math.abs(thrown - blown) <= 3 && (blown - standing) / 30 > MAIN - 0.15, `goes ${goes}, moves ${standing}, blown ${blown}, thrown ${thrown}`);
 });
-// It asked that the blow carries everybody into the yard, also from outside. Now it asks that everybody feels it, and that nobody is carried: whoever stood outside is outside.
-test('whoever runs off the wall while the light comes is held up there, and the blow hits him wherever he is and takes him nowhere', built, () => {
-  for (const [x, z, last] of [[-346, 45, 0], [-322, 43, 9], [-309, 43, 9], [-301, 41, 9]] as const) {
-    const hits: number[] = [], falls: number[] = []; let stood: Vec3 = [0, 0, 0], brought = 0, drawn = 0, off = 0, light = 0, high = 0, from: Vec3 | undefined;
-    const { g } = breach(60, 'meet', (q) => {
-      const p = q.s.players[0], step = big.steps[q.s.acts.big?.step ?? -1]?.id;
-      if (step === 'light') { light++; if (last && q.world.course!.state.starts[q.world.course!.piece('light')] && q.s.counters['breach/set'] === undefined) { q.s.counters['breach/set'] = 1; p.position = [x, q.world.groundHeight(x, z, -5), z]; } if (p.position[1] < -5) off++; }
-      if (!falls.length) stood = [...p.position];
-      if (step === 'light' && !last) q.input(0, { seq: q.s.time + 1, moveX: 0, moveY: 1, yaw: Math.atan2(p.position[0] - x, p.position[2] - z), pitch: 0, weaponSlot: 0, buttons: Button.sprint });
-    }, (q, out) => {
-      brought += out.events.filter((e) => e.type === 'brought').length; drawn += out.events.filter((e) => e.type === 'stunt' && e.kind === 'swept').length;
-      if (q.s.counters['breach/blown'] === q.s.time) { from = [...q.s.players[0].position]; }
-      if (from && q.s.time - q.s.counters['breach/blown'] < 60) high = Math.max(high, q.s.players[0].position[1] - from[1]);
-      if (out.events.some((e) => e.type === 'body' && e.player && (e.cause === 'blast' || e.cause === 'floor') && (e.what === 'fall' || e.what === 'stagger'))) hits.push(q.s.time);
-      if (out.events.some((e) => e.type === 'body' && e.player && e.what === 'fall')) falls.push(q.s.time);
+test('the blast is local and never fetches a player who left the wall', built, () => {
+  for (const [x, z, thrown] of [[-346, 45, false], [-322, 43, true], [-309, 43, true], [-301, 41, false]] as const) {
+    let before: Vec3 | undefined, rise = 0;
+    const { g, events } = breach(60, 'meet', (q) => {
+      if (big.steps[q.s.acts.big?.step ?? -1]?.id !== 'light' || q.s.counters['breach/set']) return;
+      q.s.counters['breach/set'] = 1;
+      const p = q.s.players[0];
+      p.position = [x, q.world.groundHeight(x, z, -5), z];
+      p.velocity = [0, 0, 0];
+    }, (q) => {
+      const p = q.s.players[0];
+      if (q.s.counters['breach/blown'] === q.s.time) before = [...p.position];
+      if (before && q.s.time - q.s.counters['breach/blown'] < 60) rise = Math.max(rise, p.position[1] - before[1]);
     });
-    assert.deepEqual([brought, drawn], [0, 0], `${x}`);
-    // The throw is told ahead and may come a tick before the powder: counted only from there on, he had felt nothing.
-    const blown = g.s.counters['breach/blown']; assert.ok(hits.some((t) => Math.abs(t - blown) < 6), `${x}: he feels nothing: ${hits}, blown ${blown}`);
-    // From where he stood before it, not from the powder on: that is a tick after the throw. At -322 he stands in the corner of the low wall by then and is thrown against it: he goes down there, and gets no further.
-    assert.ok(falls.some((t) => Math.abs(t - blown) < 6), `${x}: he does not fall: ${falls}, blown ${blown}`);
-    const far = Math.hypot(g.s.players[0].position[0] - stood[0], g.s.players[0].position[2] - stood[2]); assert.ok(far > (x === -322 ? 0.1 : 1) && far < 8, `${x}: ${far} m`);
-    // The heap comes up under him, and he comes up with it. In half a second it shot him four metres into the air.
-    assert.ok(high < 2.8, `${x}: ${high} m up`);
-    if (!last) assert.ok(off < light * 0.1, `he was down for ${off} of ${light}`);
-    // Whoever ran from it all the time lies at the low wall, on the yard's side of it since the throw is a real one, and walks off on his own feet. And whoever lies in the ditch behind it, where the throw
-    // used to leave him, still gets out of there, round its end, a step and a half into the yard. Not back to -321.4 any more: the crush has come in by then, eight men stand on that way and shove him, as they should.
-    if (!last) {
+    assert.ok(before && rise < 2.8, 'the wall fell without launching the player in the air');
+    assert.equal(g.s.counters['breach/hurled0'] !== undefined, thrown, 'charge at ' + x);
+    assert.ok(!events.some((e) => e.type === 'brought' || e.type === 'moved' || (e.type === 'stunt' && e.kind === 'swept')));
+    assert.ok(Math.hypot(g.s.players[0].position[0] - x, g.s.players[0].position[2] - z) < 8);
+    if (x === -346) {
       const p = g.s.players[0], gets = (way: number[][]) => {
         let k = 0;
         for (let t = 0; t < 10 * 30 && k < way.length; t++) { g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw: Math.atan2(p.position[0] - way[k][0], p.position[2] - way[k][1]), pitch: 0, weaponSlot: 0, buttons: t % 20 ? 0 : Button.jump }); g.tick(); if (Math.hypot(p.position[0] - way[k][0], p.position[2] - way[k][1]) < 0.7) k++; }
         assert.equal(k, way.length, `he is still at ${p.position}`);
       };
-      assert.ok(p.position[2] < 46.3, `he lies behind the wall: ${p.position}`);
-      gets([[-321.4, 43.4]]);
       p.position = [-322, g.world.groundHeight(-322, 47.4, -6.5), 47.4]; p.velocity = [0, 0, 0];
       gets([[-318.3, 48.4], [-318.2, 45.5], [-318.3, 44]]);
     }
@@ -450,17 +439,21 @@ test('the hand: whoever pulls him up looks at him and holds his arms out from wh
   });
   assert.ok(hung > 40, `${hung}`); assert.deepEqual([...bad], []); assert.deepEqual([...did].sort(), ['carry', 'haul']); assert.ok(long > 1 && long <= 4, `${long.toFixed(1)} s`);
 });
-test('who runs for the light is held on the wall: nobody climbs over it into the field and misses the blow', built, () => {
-  let out = 0, light = 0, high = 0, hurled = false;
-  const { g } = breach(60, 'silence', (q) => {
-    const p = q.s.players[0]; if (big.steps[q.s.acts.big?.step ?? -1]?.id !== 'light') return;
-    light++; if (p.position[0] > -316.9 || p.position[1] < -5) out++; if (p.stance === 'mantle') high++;
+test('running at the flash does not cause a hidden pull back to the wall', built, () => {
+  let light = 0, most = 0, last: Vec3 | undefined;
+  const { events } = breach(60, 'silence', (q) => {
+    const p = q.s.players[0];
+    if (big.steps[q.s.acts.big?.step ?? -1]?.id !== 'light') return;
+    light++;
     q.input(0, { seq: q.s.time + 1, moveX: 0, moveY: 1, yaw: Math.atan2(p.position[0] + 290, p.position[2] - 41), pitch: 0, weaponSlot: 0, buttons: Button.sprint | (q.s.time % 24 < 3 ? Button.jump : 0) });
-  }, (_, out) => { hurled ||= out.events.some((e) => e.type === 'body' && !!e.player && e.what === 'fall' && e.cause === 'floor'); });
-  assert.ok(light > 200 && high > 0, `${light} ticks, ${high} of them climbing`);
-  assert.equal(out, 0, `outside for ${out} of ${light}`);
-  // Who hangs on the logs when they go falls down with them: he has to feel it and to lie inside, not to be in a certain place.
-  assert.ok(hurled && g.s.players[0].position[0] < -316.9, `${hurled} ${g.s.players[0].position}`);
+  }, (q) => {
+    const p = q.s.players[0];
+    if (last) most = Math.max(most, Math.hypot(p.position[0] - last[0], p.position[2] - last[2]));
+    last = [...p.position];
+  });
+  assert.ok(light > 200 && heard(events, 'wall/blown') === 1);
+  assert.ok(most < 0.6, 'largest horizontal step ' + most);
+  assert.ok(!events.some((e) => e.type === 'brought' || e.type === 'moved' || (e.type === 'stunt' && e.kind === 'swept')));
 });
 
 test('docs/CONTACT.md: our own people walk on the ground, are never in a wall, do not jump, do not run on the spot, and neither come nor go before his eyes', built, () => {

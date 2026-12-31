@@ -113,7 +113,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
       },
       {
         // One way, three minutes. Nobody can walk round it: `quad` only begins behind it.
-        id: 'breach',
+        id: 'breach', resumeAt: areas.rampart.center,
         goal: 'Climb the wall',
         region: ['west', 'field'],
         enter: 'done',
@@ -200,7 +200,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
         done: (c) => c.inside('westDoor') || c.inside('southDoors') || c.inside('eastPorch') || c.inside('main'),
       },
       {
-        id: 'king',
+        id: 'king', resumeAt: areas.foyer.center,
         goal: 'Go to the king',
         region: ['main', 'ridge', 'hill'],
         beacon: wayUp,
