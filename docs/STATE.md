@@ -12,14 +12,14 @@
 | Part | Branch `t3/…` | State |
 |---|---|---|
 | Coordinating, merging, reviewing, whole test runs | the integrated one, lead | |
-| Physics, driving, falling pieces, getting in and out | a branch of its own | one helper, from 11:45; [audit](audit/physics-driving.md) |
+| Physics, driving, falling pieces, getting in and out | a branch of its own | one helper; [audit](audit/physics-driving.md) |
 | Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | working, first in importance |
 | What the stage draws and looks solid gets a body: 956 things had none | `whatever-the-stage-draws-…` | working; missions 2 and 11 done, not merged |
 | Second review of driving | none | working |
 | Blind players | outside the repository | [first round](evidence/blind-1.md) judged. Second round: Cora plays (6 on ours), Dan pauses |
 | Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | one last fault, then pause and review; [audit](audit/camera-aiming.md) |
 | Interactions, menus, screen | `fundamentals-interactions-menus-screen` | **pause**, merged; open: a bike's words, marks while he lies |
-| Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged up to `d55170ec8`; two pages played 3 to 11, half of 12 and 14; open: 13, 15, 16, four players; [table](audit/together.md) |
+| Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged up to `d55170ec8`; two pages played 3 to 11, half of 12 and 14; [table](audit/together.md) |
 | Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | **pause**, merged; [audit](audit/soldiers-and-bosses.md) |
 | Missions 3 7 11 15 | `missions-3-7-11-15-…` | **pause**, merged; none of the four played to its end with keys |
 | Missions 1 5 9 13; missions 2 6 10 14 and the ways of soldiers | `missions-1-5-9-13-…`, `missions-2-6-10-14-…` | **pause**, three and two files not committed |
@@ -33,7 +33,7 @@ Done and merged: [test audit](audit/tests-changed.md) (37 of 161 had been made e
 
 ## Broken, shared
 1. Limbs, clothes and weapons through things in the picture.
-2. The camera in hulls, reeds, trunks, furniture and parked cars; off the player in a crowd; two jumps of a metre at the bedroom door of mission 1.
+2. The camera in hulls, reeds, trunks, furniture and parked cars; off the player in a crowd; two jumps at the bedroom door of mission 1.
 3. Contacts left in the count: 2 (10), 9 (10), 7 (9); 16 not counted.
 4. Shoes that slide at a sprint and when he reverses (1 m/s); boots that slide into the standing pose (13, `hand.test.ts` red).
 5. On a line of 150 ms a car's slow push corrects him by up to 0.54 m, a blow at full speed by up to 1.6 m.
@@ -44,7 +44,7 @@ Done and merged: [test audit](audit/tests-changed.md) (37 of 161 had been made e
 Whole games by anybody who does not know the way. Real-time feel. Everything marked `·` in the matrix.
 
 ## The Mac
-Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Helpers use the quick lanes and single files; whole missions run once per merged state, by the lead. Pictures: two pages work, eight may be open. Only the lead changes the numbers. 30 GB of disk are free, and must stay.
+Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Helpers use the quick lanes and single files; the lead runs everything once per merged state. Pictures: two pages work, eight may be open. Only the lead changes the numbers. 30 GB of disk are free, and must stay.
 
 ## Next
 1. Both lines short; the merged build's tests green.
