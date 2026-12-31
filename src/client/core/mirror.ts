@@ -30,6 +30,7 @@ export class Mirror {
   private said = 0;
   private then = 0;
   private men: { table: RowTable; tick: number; channels: Channel[] } | null = null;
+  private crew: Snapshot['players'] | null = null;
   readonly predictor: Predictor;
   readonly drive: DrivePredictor;
   private level: Pick<Level, 'world' | 'cityIndex'>;
@@ -112,6 +113,7 @@ export class Mirror {
     }
     if (this.nearby.id.length < around.length) this.nearby = emptyView(around.length * 2);
     if (newest.world.weather) this.level.world.rain = rainOf(newest.world.weather);
+    this.crew = newest.players;
     this.predictor.answer(self, inOtherHands(self));
     // The steps since that answer are driven again. What broke in them has to stand for them, or breaking it costs nothing this time.
     // What broke before is behind the car already, and would cost it twice.
@@ -124,6 +126,8 @@ export class Mirror {
   }
   /** The room takes his steps one tick after the other, and the men walk on between them. So they do here: where they are after so many ticks. */
   private march(steps: number, who: PlayerState) {
+    // So do his friends, unless their own line is stuck: then the room waits for them.
+    if (this.crew) this.level.world.crew = steps ? this.crew.map((p) => (p.id === who.id || p.vehicle !== null || p.behind ? p : { ...p, position: p.position.map((v, i) => (i === 1 ? v : v + (p.velocity[i] * Math.min(steps, KNOWN)) / 30)) as Vec3 })) : this.crew;
     const { men, around, nearby } = this;
     if (!men) return;
     nearby.count = 0;

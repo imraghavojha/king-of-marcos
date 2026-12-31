@@ -302,6 +302,31 @@ export function stepMovement(state: PlayerState, input: InputFrame, world: Movem
   onGrid(p);
   return p;
 }
+/** Metres between the middles of two friends who pass each other online, how far ahead he begins to give way, and how much of a step may go to the side. */
+const SHOULDER = 0.46, SEES = 1.9, ASIDE = 0.6;
+/** Online they are only led so far apart that their shoulders meet: they ran through each other. He never stops for it, also not in a doorway, where there is no way round. */
+function brush(w: MovementWorld, y: number, x: number, z: number, other: Pick<PlayerState, 'position' | 'velocity'>) {
+  const [u, v] = way, step = Math.sqrt(u * u + v * v);
+  if (step < 0.02) return;
+  const fx = u / step, fz = v / step, ox = other.position[0] - x, oz = other.position[2] - z, ahead = ox * fx + oz * fz, right = oz * fx - ox * fz;
+  // Whoever runs in front of him, as fast as he does, is no obstacle.
+  const nears = step - (other.velocity[0] * fx + other.velocity[2] * fz) / 30;
+  if (ahead <= 0 || ahead > SEES || nears < step * 0.3 || Math.abs(right) >= SHOULDER) return;
+  // Head-on each takes his own right.
+  const own = right > 0.08 ? -1 : 1;
+  let to = 0, gap = 0;
+  // Beside him there has to be room and a floor. In a passage they squeeze past each other.
+  for (const reach of [SHOULDER, 0.3, 0.15]) for (const way_ of [own, -own]) {
+    if (to) break;
+    const X = other.position[0] - fz * reach * way_, Z = other.position[2] + fx * reach * way_, floor = w.groundHeight(X, Z, y + STEP);
+    if (Math.abs(floor - y) <= 0.5 && !w.blocked?.(X, floor, Z, 0.3, 1.6)) { to = way_; gap = reach; }
+  }
+  const needs = gap + to * right;
+  if (!to || needs <= 0) return;
+  const side = Math.min(step * ASIDE, (needs * nears) / Math.max(ahead, nears)), on = Math.sqrt(step * step - side * side);
+  way[0] = fx * on - fz * side * to;
+  way[1] = fz * on + fx * side * to;
+}
 /** Which way a step goes past a friend or anybody else, and no further than it would have gone. At a head-on meeting both take their own right. */
 const way: [number, number] = [0, 0];
 function past(p: PlayerState, w: MovementWorld, dx: number, dz: number) {
@@ -324,6 +349,7 @@ function past(p: PlayerState, w: MovementWorld, dx: number, dz: number) {
     const lift = other.position[1] - y, air = other.velocity[1] !== 0 && lift > 0.15;
     pass(...other.position, 0.64 + (air ? Math.min(0.26, (lift - 0.15) * 0.5) : 0), air ? 1 : 0.65);
   }
+  if (w.steerCrew === false && w.crew) for (const other of w.crew) if (other.id !== p.id && other.health > 0 && other.vehicle === null && !other.stunt && Math.abs(other.position[1] - y) < 0.65) brush(w, y, x, z, other);
   if (w.people) for (const h of w.people) if (h.mode !== 'carry' && h.mode !== 'drag' && !h.hang && h.grip === undefined && h.kind !== 'wounded') pass(...h.position, 0.6);
   const b = w.soldiers;
   if (b) for (let i = 0; i < b.count; i++) {
