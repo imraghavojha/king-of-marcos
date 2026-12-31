@@ -4,6 +4,7 @@ import { packWish } from '../../../shared/gait.ts';
 import { Stairs } from './stairs.ts';
 import { Contact } from './contact.ts';
 import { rotate } from '../players/maths.ts';
+import { foreHand } from './arms.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -141,7 +142,9 @@ test('both wrists follow the gun as the view pitches past the elbow pole', { ski
       for (const side of ['L','R'] as const) {
         const hand = (side==='L' ? -1 : 1) === shoulder ? 'main' : 'support';
         const g = rig.grips.carbine[hand]![side];
-        rotate(target,0,a.mountQuaternion,0,g.p[0],g.p[1],g.p[2]);
+        // The other hand holds a long gun nearer to the grip since its butt stands before his shoulder (31 December 2026): at one place, foreHand.
+        const [up,back] = hand === 'support' ? foreHand('carbine') : [0,0];
+        rotate(target,0,a.mountQuaternion,0,g.p[0],g.p[1]+up,g.p[2]+back);
         const j = side === 'L' ? 27 : 48;
         assert.ok(Math.hypot(...target.map((v,k)=>v+a.mountPosition[k]-a.pose.p[j+k])) < .02);
       }
@@ -636,7 +639,8 @@ test('a sliding fore-end moves the support wrist and a moving bolt leaves the st
       for (const wrist of [9,16]) {
         const t = wrist===9 ? held.support!.L.p : held.main.R.p;
         const work = (wrist===9) === pump;
-        for (let j=0;j<3;j++) v[j] = t[j]+(work ? stroke[j] : 0);
+        const [up,back] = wrist===9 ? foreHand(weapon) : [0,0];
+        for (let j=0;j<3;j++) v[j] = t[j]+(work ? stroke[j] : 0)+(j===1 ? up : j===2 ? back : 0);
         rotate(v,0,a.mountQuaternion,0,v[0],v[1],v[2]);
         const b = wrist*3, p = a.pose.p, c = Math.cos(a.yaw), n = Math.sin(a.yaw);
         const error = Math.hypot(
@@ -822,13 +826,13 @@ test('firing through a half turn keeps the carbine in the support hand', { skip 
   for (const hz of [30,144]) {
     const {a,s,rig}=fixture(), gun={position:new Float32Array(3),quaternion:Float32Array.of(0,0,0,1)};
     s.state.aiming=true; s.zoom=1;
-    const support=rig.grips.carbine.support!.L.p, v=new Float32Array(3);
+    const support=rig.grips.carbine.support!.L.p, [up,back]=foreHand('carbine'), v=new Float32Array(3);
     for (let i=0;i<hz;i++) a.update(1/hz,s,null,gun);
     s.yaw=Math.PI;
     a.mover!.line.target=[0,0,1];
     for (let i=0;i/hz<.08;i++) {
       a.update(1/hz,s,null,gun);
-      rotate(v,0,a.mountQuaternion,0,support[0],support[1],support[2]);
+      rotate(v,0,a.mountQuaternion,0,support[0],support[1]+up,support[2]+back);
       const p=a.pose.p, c=Math.cos(a.yaw), n=Math.sin(a.yaw);
       const gap=Math.hypot(v[0]+a.mountPosition[0]-c*p[27]-n*p[29],
         v[1]+a.mountPosition[1]-p[28],v[2]+a.mountPosition[2]-c*p[29]+n*p[27]);

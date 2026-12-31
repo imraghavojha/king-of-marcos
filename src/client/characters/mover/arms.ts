@@ -1,6 +1,7 @@
 import type { FireLine } from '../../combat/fire-line.ts';
 import { offHand, type Reach } from '../../combat/handling.ts';
 import { Quaternion, Vector3 } from 'three/webgpu';
+import type { WeaponId } from '../../../shared/types.ts';
 import type { World } from '../../../sim/world.ts';
 import { SOCKETS } from '../../combat/sockets.ts';
 import type { GunMotion, Shown } from '../players/animator.ts';
@@ -13,6 +14,22 @@ import type { Pose, Rig } from '../players/skeleton.ts';
 
 const yawQ = new Float32Array(4), gripQ = new Float32Array(4), q = new Float32Array(4);
 const v = new Float32Array(3), origin = new Float32Array(3), muzzle = new Float32Array(3);
+
+/** Metres from the grip to the butt plate, the same for all with a stock (tests/characters/butt.test.ts asks the models), and how far before the joint of the shoulder it stands. */
+export const STOCK = .31, POCKET = .085, /** The top of a stock over the grip, and the underside of a jaw under the joint of the head. */ COMB = .075, JAW = .075, /** So much more where the gun hangs: its lower corner comes first. */ CORNER = .045;
+/** The other hand holds a long gun so many metres nearer to the grip than at the far end of the fore-end, and no nearer to it than this: further out no arm reaches it while the butt is at the shoulder.
+ *  One place for each gun: a hand that came and went along the barrel with every step looked worse than either. */
+const NEARER = .16, NEAREST = .2, /** A belt-fed gun is carried with that hand under its box, so far back and so far down. */ BOX = { back: .27, down: .065 };
+/** From the place in grips.json to where that hand holds the gun: up and back, metres. */
+export function foreHand(id: WeaponId): readonly [up: number, back: number] {
+  const h = HOLDS[id]; if (h.kind !== 'long' && h.kind !== 'heavy' || !h.support) return [0,0];
+  return h.load === 'belt' ? [-BOX.down,BOX.back] : [0,Math.max(0,Math.min(NEARER,-h.support[2]-NEAREST))];
+}
+/** Low ready: how far the muzzle hangs and points to the other side, and how far the chest turns away behind it, radians. */
+const LOWERED = { pitch: -.5, /** Crouched it lies over his knee. */ low: -.2, yaw: .3, blade: .3 }, /** And across his chest at a sprint. */ ACROSS = { pitch: -.4, yaw: 1.05, roll: .14 };
+
+/** Radians a second his gun may go to the side of his body. */
+const TURNS = 17, /** And upwards out of the low carry: any faster and the hand under the barrel is up to 16 cm behind it. */ RAISES = 7, /** For a shot from the hip he hurries. */ HURRIES = 8;
 
 const reach = new Vector3(), collar = new Vector3(), base = new Vector3(), pull = new Quaternion();
 export class Arms {
@@ -27,6 +44,7 @@ export class Arms {
   private clear = new Clear();
   /** Metres the gun is held higher over a table. */
   private props = 0; private tips = 0;
+  private low = 0;
   /** He lets go of the gun and takes it up again, 0 to 1. Neither it nor his arms get there in one picture. */
   private hold = NaN;
   private kept = new Float32Array(3); private keptQ = new Float32Array(4);
@@ -44,11 +62,28 @@ export class Arms {
     qmul(gun,0,q,0,gun,0);
   }
 
+  /** No stock goes through his chest: as far as the butt is behind the front of his shoulders, the gun goes forward along itself. One that passes beside his arm or stands upright before him is left alone. */
+  private before(at: Flat, gun: Flat, joints: Flat, main: number, off: number) {
+    rotate(v,0,gun,0,0,0,STOCK);
+    const x = joints[main]-joints[off], z = joints[main+2]-joints[off+2], wide = Math.hypot(x,z) || 1, sx = x/wide, sz = z/wide, turn = main === 42 ? 1 : -1;
+    // Backwards, square to the line between his shoulders.
+    const bx = -sz*turn, bz = sx*turn, dx = at[0]+v[0]-joints[main], dy = at[1]+v[1]-joints[main+1], dz = at[2]+v[2]-joints[main+2];
+    const deep = dx*bx+dz*bz+POCKET+CORNER*Math.min(1,Math.abs(v[1])/STOCK*1.7), back = (v[0]*bx+v[2]*bz)/STOCK, out = dx*sx+dz*sz;
+    if (deep > 0 && back > .05) {
+      const by = deep/Math.max(.45,back)*(1-smooth(.05,.12,out))*(1-smooth(.12,.2,dy))*smooth(.05,.35,back);
+      for (let i = 0; i < 3; i++) at[i] -= v[i]/STOCK*by;
+    }
+    // And under his jaw: crouched he bends his head down to the sights, into the stock.
+    const comb = at[1]+v[1]*.6+COMB, over = comb-(joints[16]-JAW), beside = Math.hypot(at[0]+v[0]*.6-joints[15],at[2]+v[2]*.6-joints[17]);
+    if (over > 0) at[1] -= over*(1-smooth(.1,.2,beside))*(1-smooth(.15,.3,over));
+  }
+
   update(dt: number, rig: Rig, pose: Pose, s: Shown, yaw: number, shotAge: number, line: FireLine,
     at: Flat, gun: Flat, motion: GunMotion | null, world: World | null) {
     const { state: p } = s, { local, p: joints } = pose, side = s.shoulder;
     const held = rig.grips[p.weapon], hold = HOLDS[p.weapon];
     // The last half second of getting up is for taking the gun again.
+    const fore = foreHand(p.weapon);
     const armed = (p.floored ?? 0) < 13 && !p.unarmed && !!held && !s.lowered;
     const before = this.hold;
     this.hold = Number.isNaN(before) ? +armed : clamp(before+(armed ? dt/.34 : -dt/.2));
@@ -66,18 +101,21 @@ export class Arms {
     this.sprint = clamp(this.sprint + (line.sprint ? dt/.18 : -dt/.135));
     const high = line.near || this.alert>0 || (shotAge>=.24 && shotAge<3);
     const ready = line.target || shotAge<2 || p.aiming;
+    // A long gun hangs lower: from there it comes further up to be ready.
+    const alert = hold.kind === 'long' || hold.kind === 'heavy' ? .46 : .42;
     const target = !armed || p.reloading || line.sprint ? 0 :
-      gunner ? (ready ? 1 : high ? .42 : 0) : +(p.aiming || firing);
+      gunner ? (ready ? 1 : high ? alert : 0) : +(p.aiming || firing);
     // Lower to the alert carry over half a second. A sprint keeps its
     // own carry and has a longer return to the shoulder.
-    const lower = target === .42 ? .58 : 1;
-    // Uphill, cover the longer arc before the next slow draw.
-    const raise = leaving ? .135 : mix(.065,.058,clamp((line.target?.[1] ?? 0)/.28));
+    const lower = target === alert ? 1-alert : 1;
+    // Uphill, cover the longer arc before the next slow draw; but no faster than both arms can follow.
+    const up = this.pitch-LOWERED.pitch, raise = Math.max(leaving ? .135 : mix(.065,.058,clamp((line.target?.[1] ?? 0)/.28)), up/(firing ? HURRIES : RAISES));
     const aim = this.aim = gunner ? this.aim+clamp(target-this.aim,-lower*dt/.5,dt/raise) :
       ease(this.aim,target,20,dt);
     const d = line.target;
     const by = wrap((d ? Math.atan2(-d[0],-d[2]) : s.yaw)-yaw);
-    this.yaw = ease(this.yaw, clamp(by,-.56,.56), d ? 60 : 16, dt);
+    // No faster than his upper arms may turn, or the hand under the barrel is left behind.
+    this.yaw += clamp(ease(this.yaw, clamp(by,-.56,.56), d ? 60 : 16, dt)-this.yaw,-TURNS*dt,TURNS*dt);
     const elevation = d ? Math.asin(clamp(d[1],-1,1)) : s.pitch;
     this.pitch = ease(this.pitch, clamp(elevation,-1.05,1.05), d ? 30 : 18, dt);
     const look = this.yaw * aim, pitch = this.pitch * (gunner && high ? 1 : aim);
@@ -94,6 +132,16 @@ export class Arms {
         qeuler(q, 0, a, pitch*.2, 0);
         qmul(local, i*4, q, 0, local, i*4);
       }
+    }
+    // Low ready he stands behind his gun: the shoulder it leans on goes back, the other comes forward, or the hand under the barrel does not reach it.
+    this.low = ease(this.low,p.stance === 'crouch' ? 1 : 0,9,dt);
+    const stocked = armed && (hold.kind === 'long' || hold.kind === 'heavy');
+    const behind = stocked ? (1-aim)*(1-this.sprint)*hold01 : 0;
+    if (behind > .001) {
+      qeuler(q,0,-side*LOWERED.blade*behind/3,0,0);
+      for (let i = 1; i <= 3; i++) qmul(local,i*4,q,0,local,i*4);
+      qeuler(q,0,side*LOWERED.blade*behind/2,0,0);
+      for (let i = 4; i <= 5; i++) qmul(local,i*4,q,0,local,i*4);
     }
     // Once the gun is lowered, allow the eyes and head to follow the view
     // without winding the spine around a stationary pair of feet.
@@ -121,8 +169,8 @@ export class Arms {
       const carry = hold.rest;
       qeuler(yawQ, 0, look, pitch, 0);
       const run = gunner ? this.sprint : 1;
-      qeuler(q,0,side*mix(.16,carry.yaw ?? 0,run)*(1-aim),
-        mix(-.44,carry.pitch ?? 0,run)*(1-aim),side*mix(.08,carry.roll ?? 0,run)*(1-aim));
+      qeuler(q,0,side*(stocked ? mix(LOWERED.yaw,ACROSS.yaw,run) : mix(.16,carry.yaw ?? 0,run))*(1-aim),
+        (stocked ? mix(mix(LOWERED.pitch,LOWERED.low,this.low),ACROSS.pitch,run) : mix(-.44,carry.pitch ?? 0,run))*(1-aim),side*mix(.08,stocked ? ACROSS.roll : carry.roll ?? 0,run)*(1-aim));
       qmul(gun, 0, yawQ, 0, q, 0);
       for (let i = 0; i < 3; i++) v[i] = mix(carry.at[i], hold.aim.at[i], aim);
       if (gunner) {
@@ -130,11 +178,17 @@ export class Arms {
         v[1] = mix(mix(-.09,carry.at[1]+(short?0:.025),run),hold.aim.at[1],aim);
         v[2] = mix(mix(short?-.36:-.17,carry.at[2]+(short?0:.064),run),hold.aim.at[2]+(short?.04:.05),aim);
       }
-      // The belt-fed gun's support is 45 cm ahead of the receiver.
-      // Centre its weight between the shoulders to leave room for both elbows.
-      if (p.weapon === 'beltFed') v[0] = -.045;
       rotate(at, 0, yawQ, 0, side*v[0], v[1], v[2]);
       for (let i = 0; i < 3; i++) at[i] += (joints[21+i]+joints[42+i])/2;
+      const main = side === 1 ? 42 : 21, off = side === 1 ? 21 : 42;
+      if (stocked && aim < 1) {
+        // Its butt against his shoulder, the rest hangs before him.
+        rotate(v,0,gun,0,0,0,-STOCK);
+        const c = Math.cos(look), n = Math.sin(look), k = 1-aim, far = POCKET+CORNER*Math.min(1,Math.abs(v[1])/STOCK*1.7);
+        at[0] = mix(at[0],joints[main]+v[0]-side*.03*c-far*n,k);
+        at[1] = mix(at[1],joints[main+1]+v[1]-.02,k);
+        at[2] = mix(at[2],joints[main+2]+v[2]+side*.03*n-far*c,k);
+      }
       const c = Math.cos(yaw), sn = Math.sin(yaw);
       const [x,y,z] = s.position, bore = SOCKETS[p.weapon].muzzle;
       origin[0] = x+c*at[0]+sn*at[2]; origin[1] = y+at[1]+bore[1]; origin[2] = z+c*at[2]-sn*at[0];
@@ -157,6 +211,7 @@ export class Arms {
       this.tips = ease(this.tips,tips,tips > this.tips ? 30 : 7,dt);
       at[1] += this.props;
       if (this.tips > .002) Clear.tip(gun,-v[2]/h,v[0]/h,this.tips);
+      if (stocked) this.before(at,gun,joints,main,off);
       if (motion) {
         qmul(gripQ, 0, gun, 0, motion.quaternion, 0);
         // Absorb translation together. Both wrists still see the full
@@ -165,14 +220,16 @@ export class Arms {
         for (let i=0;i<3;i++) this.shove[i] = gunner ? ease(this.shove[i],push[i],14,dt) : push[i];
         rotate(origin, 0, gun, 0, this.shove[0],this.shove[1],this.shove[2]);
       } else { gripQ.set(gun); origin.fill(0); }
+
       for (let i = 0; i < 3; i++) origin[i] += at[i];
       // A long fore-end can outrun a straight support arm. Bring the
       // whole gun back before either arm reaches for its grip.
       if (gunner && held.support && !hand) {
         const S = side===1 ? 'L' : 'R', t=held.support[S].p;
-        rotate(v,0,gripQ,0,t[0],t[1],t[2]+(hold.cycle==='pump' ? motion?.stroke?.[2] ?? 0 : 0));
+        rotate(v,0,gripQ,0,t[0],t[1]+fore[0],t[2]+fore[1]+(hold.cycle==='pump' ? motion?.stroke?.[2] ?? 0 : 0));
         reach.fromArray(origin).add(base.fromArray(v)).sub(collar.fromArray(joints,S==='L'?21:42));
-        const extra=reach.length()-rig.length['upper'+S]-rig.length['fore'+S]-.015;
+        const far = rig.length['upper'+S]+rig.length['fore'+S]+.015;
+        const extra=reach.length()-far;
         if(extra>0) {
           reach.setLength(extra);
           origin[0]-=reach.x; origin[1]-=reach.y; origin[2]-=reach.z;
@@ -207,6 +264,9 @@ export class Arms {
           const u = motion.stroke;
           rotate(v,0,gripQ,0,t[0]+u[0],t[1]+u[1],t[2]+u[2]);
         } else rotate(v, 0, gripQ, 0, t[0],t[1],t[2]);
+        // To the magazine and back it goes from where it holds.
+        const kept = sign !== side ? 1-(hand?.reach ?? 0) : 0;
+        if (kept > 0 && (fore[0] || fore[1])) { rotate(q,0,gripQ,0,0,fore[0]*kept,fore[1]*kept); for (let i=0;i<3;i++) v[i] += q[i]; }
         if (gunner && motion && !hand && held.support)
           this.span.addScaledVector(base.fromArray(v),sign);
         // A reach starts at the collar. Protract it when the wrist target

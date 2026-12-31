@@ -8,7 +8,7 @@ import { ease, qaxis, qmul, smooth, type Flat } from '../players/maths.ts';
 /** Radians the left and the right knee fold further at the highest place of the shoe: the runner of the recording has his right heel 13 cm lower. How much of the turn of the shoulders goes. Seconds over which their middle is taken: he may carry a gun aslant. */
 const FOLDS = [0.8, 1.12], CALM = 0.52, MIDDLE = 0.6;
 /** The shoulder of the arm that is behind is the high one, in all of the films: radians it tips for each radian the chest turns. The recording holds them level. */
-const TIPS = 0.35, COUNTERS = 1.4;
+const TIPS = 0.4, COUNTERS = 1.4;
 /** Metres the ball of the foot may hang under the ankle: a level shoe has 0.063. */
 const TOE = 0.05;
 /** Radians both elbows bend further: free arms swing at a right angle, the runner of the recording holds his at 88 to 103 degrees. A gun in both hands decides for itself. */
