@@ -48,7 +48,7 @@ test('a low wall and a car roof between them: the lens rises until it sees his h
 test('a rider before the lens: it comes in front of him, over a horse alone it looks, and for a friend it stays where it is', () => {
   const horse = { id: 1, kind: 'horse', position: [0.3, 0, 2], rotation: [0, Math.SQRT1_2, 0, Math.SQRT1_2], velocity: [0, 0, 0], occupants: [1] } as unknown as VehicleState;
   const back = (others: NonNullable<ChaseCamera['others']>) => after(1.5, [], {}, (c) => { c.others = others; }).lens.p[2], rider = back({ vehicles: [horse], players: [] }), friend = back({ vehicles: [], players: [man({ id: 1, position: [0.2, 0, 1.8] })] }), waits = back({ vehicles: [], players: [], people: [{ position: [0.2, 0, 1.8] }] }), alone = back({ vehicles: [], players: [man()] });
-  assert.ok(rider < 1.95, `rider: ${rider}`); const over = after(1.5, [], {}, (c) => { c.others = { vehicles: [{ ...horse, occupants: [] }], players: [] }; }).lens.p; assert.ok(over[1] > 2.2 || over[2] < 1.95, `horse: ${over}`); assert.ok(friend > 2.9, `friend: ${friend}`); assert.ok(waits > 2.9, `somebody: ${waits}`); assert.ok(alone > 2.9, `he himself: ${alone}`);
+  assert.ok(rider < 1.9, `rider: ${rider}`); const over = after(1.5, [], {}, (c) => { c.others = { vehicles: [{ ...horse, occupants: [] }], players: [] }; }).lens.p; assert.ok(over[1] > 2.2 || over[2] < 1.95, `horse: ${over}`); assert.ok(friend > 2.9, `friend: ${friend}`); assert.ok(waits > 2.9, `somebody: ${waits}`); assert.ok(alone > 2.9, `he himself: ${alone}`);
 });
 /** A scene that draws the view to a place high above, second by second. `hand`: the mouse moves at that moment. `over`: when the scene ends. */
 function drawn(seconds: number, boxes: Box[] = [], hand = 99, over = 99) {

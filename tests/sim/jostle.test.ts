@@ -89,16 +89,45 @@ test('the wave of a blast throws him back in the open and not behind a wall, and
   assert.ok(near.far > 0.95 && near.far < 1.06 && edge.far > 0.1 && edge.far < 0.6 && off.far < 0.01, `${near.far} ${edge.far} ${off.far}`); assert.ok(near.told[0].push[2] > 0);
   assert.ok(at(3, 'grenade', [wall([0, 1.5, -1.5], [3, 1.5, 0.2], { health: 1e9 })]).far < 0.05); assert.ok(at(3, 'firePot').far < 0.05);
 });
-test('two friends who run into each other both feel it or do not touch, one goes around the other and aim stays up', () => {
-  const meet = (apart: number) => {
-    const g = yard([], 2), [p, q] = g.s.players, told: BodyEvent[] = []; let aimed = 0, nearest = Infinity; p.position = [0, 0, 4]; q.position = [0.1 + apart, 0, 0];
-    for (let n = 0; n < 60; n++) { told.push(...run(g, 1, (_t, i) => (i ? { buttons: B.aim } : { moveY: 1, buttons: B.sprint }))); if (q.aiming) aimed++; nearest = Math.min(nearest, Math.hypot(p.position[0] - q.position[0], p.position[2] - q.position[2])); }
-    return { told, aimed, nearest, places: g.s.players.map((x) => [...x.position]) };
-  }, one = meet(0), none = meet(1.5);
-  // Whoever is led round him in time does not touch him.
-  assert.ok(one.nearest > 0.64 || (one.told.some((e) => e.who === 1 && e.what === 'shove') && one.told.some((e) => e.who === 0 && e.what === 'shove')), 'both feel it');
-  assert.ok(!one.told.some((e) => e.what === 'stagger')); assert.ok(one.nearest > 0.59, String(one.nearest)); assert.ok(one.places[0][2] < -2.6, String(one.places[0][2])); assert.equal(one.places[1][2], none.places[1][2]); assert.equal(one.aimed, none.aimed);
-  const h = yard([], 2); h.s.players[0].position = [0, 0, 0]; h.s.players[1].position = [0.5, 0, 0]; assert.equal(run(h, 60, () => ({ moveY: 1 })).length, 0);
+/** The first runs from z = 4 at the second, for two seconds. */
+function meet({ apart = 0, comes = false, online = false, walls = [] as ReturnType<typeof wall>[] } = {}) {
+  const g = yard([], 2, walls), [p, q] = g.s.players, told: BodyEvent[] = []; let aimed = 0, nearest = Infinity;
+  if (online) g.lag = { depth: () => 0, rewind: () => false };
+  p.position = [0, 0, 4]; q.position = [apart, 0, comes ? -4 : 0];
+  for (let n = 0; n < 60; n++) {
+    told.push(...run(g, 1, (_t, i) => (i ? (comes ? { moveY: 1, yaw: Math.PI, buttons: B.sprint } : { buttons: B.aim }) : { moveY: 1, buttons: B.sprint })));
+    if (q.aiming) aimed++;
+    nearest = Math.min(nearest, Math.hypot(p.position[0] - q.position[0], p.position[2] - q.position[2]));
+  }
+  return { told, aimed, nearest, places: g.s.players.map((x) => [...x.position]) };
+}
+// Turns red when nobody is told: the two contactPlayer() taken out of mates() in src/sim/jostle.ts.
+test('two friends who really run into each other both feel it, each away from the other, and neither staggers nor loses his aim', () => {
+  // A passage too narrow to go round each other, and the open field online, where nobody is led round a friend (steerCrew in src/sim/players.ts).
+  const passage = [wall([-0.7, 1.5, 0], [0.1, 1.5, 8], { health: 1e9 }), wall([0.7, 1.5, 0], [0.1, 1.5, 8], { health: 1e9 })], alone = meet({ apart: 9 });
+  for (const [name, how] of [['passage, he stands', { walls: passage }], ['passage, he comes', { walls: passage, comes: true }], ['online, he stands', { online: true }], ['online, he comes', { online: true, comes: true }]] as const) {
+    const { told, aimed, nearest } = meet(how);
+    assert.ok(nearest < 0.66, `${name}: they do not touch, ${nearest.toFixed(2)} m`);
+    for (const who of [0, 1]) {
+      const felt = told.find((e) => e.who === who && e.what === 'shove');
+      assert.ok(felt?.push, `${name}: ${who} feels nothing`);
+      assert.ok(felt.push[2] * (who ? -1 : 1) > 0.4, `${name}: ${who} is pushed ${felt.push}`);
+    }
+    assert.ok(!told.some((e) => e.what === 'stagger'), `${name}: somebody staggers`);
+    if (!('comes' in how)) assert.equal(aimed, alone.aimed, `${name}: his aim goes down`);
+  }
+});
+// Turns red when nobody is led round a friend: `if (w.steerCrew && w.crew)` never true in past(), src/shared/movement.ts.
+test('where there is room one goes round the other: he does not touch him, loses no way and leaves him where he stands', () => {
+  const free = meet({ apart: 9 });
+  for (const apart of [0, 0.1, 0.35]) {
+    const { told, nearest, places, aimed } = meet({ apart });
+    assert.equal(told.length, 0, `${apart}: ${told.map((e) => e.what)}`);
+    assert.ok(nearest > 0.66, `${apart}: ${nearest.toFixed(2)} m`);
+    assert.ok(places[0][2] < -2.9, `${apart}: he comes to ${places[0][2].toFixed(2)}`);
+    assert.equal(places[1][2], free.places[1][2]); assert.equal(aimed, free.aimed);
+  }
+  const h = yard([], 2); h.s.players[0].position = [0, 0, 0]; h.s.players[1].position = [0.5, 0, 0]; assert.equal(run(h, 60, () => ({ moveY: 1 })).length, 0, 'side by side at a walk nobody feels anything');
 });
 test('after a hard push nobody begins a blow for 0.7 s, and the next push does not make it longer', () => {
   const g = yard(), p = g.s.players[0]; run(g, 2); assert.ok(jostle(g, p, { x: 4, z: 0, cause: 'body' })); assert.ok(spareHim(g, p));

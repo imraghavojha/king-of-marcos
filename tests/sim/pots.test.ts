@@ -22,7 +22,7 @@ function sizes(men: number, save = false) {
     first ||= g.s.smoke[0]?.soldier ?? 0;
     const c = g.s.smoke.find((o) => o.soldier === first);
     if (c) out.push([c.radius, c.position[1]]);
-    if (out.length === 10) { const s = g.save(); if (save) g.restore(s); }
+    if (save && out.length === 10) g.restore(g.save());
   }
   return out;
 }

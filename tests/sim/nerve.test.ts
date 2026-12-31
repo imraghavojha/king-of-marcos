@@ -99,7 +99,7 @@ test('the same fight twice gives the same army, also through a checkpoint', () =
     const g = one('levy', { contingent: 'pilgrims' }, 60);
     for (let t = 0; t < 150; t++) {
       Object.assign(g.s.kit[0].frame, { buttons: t % 20 === 5 ? B.fire : 0 });
-      if (t === 12) { const s = g.save(); if (save) g.restore(s); }
+      if (save && t === 12) g.restore(g.save());
       g.tick();
     }
     const v = g.s.army.view;
