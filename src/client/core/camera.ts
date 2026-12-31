@@ -1048,8 +1048,7 @@ export class ChaseCamera {
     const scope = SCOPED[player.weapon] ?? 0.72;
     let fov = settings.fov * (1 + (scope - 1) * z) + 1.25 * this.pace + wide + this.close * (17 - 6 * z);
     // He aims, and whoever strikes at him stands beside him: the picture narrows only as far as that one stays in it, or opens a little.
-    { let need = 0; if (walking && player.aiming && this.army) { need = 9; const s = Math.sin(this.yaw), c = Math.cos(this.yaw), v = this.army; for (let i = 0; i < v.count; i++) { const x = v.x[i] - shown[0], q = v.z[i] - shown[2], ahead_ = -x * s - q * c; if (v.anim[i] === DEATH || v.engine?.[i] || ahead_ < 0 || Math.hypot(x, q) > BESET || Math.abs(v.y[i] - shown[1]) > 1.5) continue; const X = v.x[i] - this.position[0], Q = v.z[i] - this.position[2], deep = -X * s - Q * c; if (deep > 0.3) need = Math.min(need, Math.abs(X * c - Q * s) / deep); } if (need === 9) need = 0; }
-      const to = need ? Math.max(0, Math.min(settings.fov + OPENS, (Math.atan((need * 1.08) / (camera.aspect || 16 / 9)) * 360) / Math.PI) - fov) : 0; this.beset = Math.abs(this.beset - to) < 0.02 ? to : ease(this.beset, to, to > this.beset ? 9 : 2.5, dt); fov += this.beset; }
+    fov += this.besets(dt, player, shown, fov, camera.aspect || 16 / 9, walking);
     fov = mix(mix(fov, settings.fov, lies), Math.max(settings.fov, Math.min(fov, settings.fov + 8)) + this.blowLens.wider, blow);
     fov += (Math.min(fov,48)-fov)*this.steady.closeUp;
     // A downed player still needs to see the threat and the way out.
@@ -1141,6 +1140,11 @@ export class ChaseCamera {
     camera.updateMatrixWorld();
   }
 
+  /** Degrees the picture stays wider while he aims and somebody stands at his elbow, who strikes at him. */
+  private besets(dt: number, player: PlayerState, shown: Vec3, fov: number, aspect: number, on: boolean): number {
+    let need = 0; if (on && player.aiming && this.army) { need = 9; const s = Math.sin(this.yaw), c = Math.cos(this.yaw), v = this.army; for (let i = 0; i < v.count; i++) { const x = v.x[i] - shown[0], q = v.z[i] - shown[2], ahead_ = -x * s - q * c; if (v.anim[i] === DEATH || v.engine?.[i] || ahead_ < 0 || Math.hypot(x, q) > BESET || Math.abs(v.y[i] - shown[1]) > 1.5) continue; const X = v.x[i] - this.position[0], Q = v.z[i] - this.position[2], deep = -X * s - Q * c; if (deep > 0.3) need = Math.min(need, Math.abs(X * c - Q * s) / deep); } if (need === 9) need = 0; }
+    const to = need ? Math.max(0, Math.min(settings.fov + OPENS, (Math.atan((need * 1.08) / aspect) * 360) / Math.PI) - fov) : 0; this.beset = Math.abs(this.beset - to) < 0.02 ? to : ease(this.beset, to, to > this.beset ? 9 : 2.5, dt); return this.beset;
+  }
   private readonly arm = new Arm(); private onArm = false;
   /** The lens stands beside him as arm.ts has it. */ get atHim() { return this.onArm; }
   /** On his feet, and nothing else is the matter: then the lens is that of arm.ts. */
@@ -1165,11 +1169,11 @@ export class ChaseCamera {
     if (fresh) for (let i = 0; i < 3; i++) this.glides[i] = same ? from[i] + shown[i] - this.position[i] : 0; else { const l = Math.hypot(...this.glides), k = l > 1e-6 ? Math.max(0, 1 - Math.min(LEAVES / l, GLIDE) * dt) : 0; for (let i = 0; i < 3; i++) this.glides[i] *= k; }
     const glides = Math.hypot(...this.glides); if (glides < 0.004 || glides > 18) this.glides.fill(0); else { const to = [0, 1, 2].map((i) => this.position[i] + this.glides[i] - head[i]) as Vec3, l = Math.hypot(...to), room = l < 0.05 ? 1 : Math.min(1, Math.max(0, free(head, to.map((v) => v / l) as Vec3, l + 0.12) - 0.12) / l); for (let i = 0; i < 3; i++) this.position[i] = room < 1 ? head[i] + to[i] * room : this.position[i] + this.glides[i]; }
     // On his own side of the water. At a bank the water behind him may stand higher than at his feet: then it rises, and not in one picture.
-    if (world?.under) { const wade = !player.under && !player.swimming, dip = lensDip(world, head, this.position, wade && !wet ? undefined : under); this.dip = wade && !fresh ? Math.max(Math.min(dip, this.dip + 2.4 * dt), this.dip - 2.4 * dt) : dip; this.position[1] += this.dip; }
+    if (world?.under) { const wade = !player.under && !player.swimming, dip = lensDip(world, head, this.position, wade && !wet ? undefined : under); this.dip = wade && !fresh ? Math.max(Math.min(dip, this.dip + Math.min(0.04, 2.4 * dt)), this.dip - 2.4 * dt) : dip; this.position[1] += this.dip; }
     for (let i = 0; i < 3; i++) this.hung_[i] = this.position[i] - shown[i]; this.hungAt = this.yaw;
     // Who will run into him, or has: whoever draws them asks, see near.ts. The lens stays where it is for them.
     this.comes(dt, player, shown); this.hits(dt, false, shown); this.steps = this.fallen.keeps = this.fallen.before = false;
-    const aspect = camera.aspect || 16 / 9, fov = Math.max(settings.fov * (1 + ((SCOPED[player.weapon] ?? 0.72) - 1) * z) + 1.25 * this.pace + this.wider * (1 - z) + clamp((1.15 - this.arm.back) / 0.75) * (17 - 6 * z), this.arm.field(aspect));
+    const aspect = camera.aspect || 16 / 9; let fov = Math.max(settings.fov * (1 + ((SCOPED[player.weapon] ?? 0.72) - 1) * z) + 1.25 * this.pace + this.wider * (1 - z) + clamp((1.15 - this.arm.back) / 0.75) * (17 - 6 * z), this.arm.field(aspect)); fov += this.besets(dt, player, shown, fov, aspect, true);
     // What the other ways of the lens go on from.
     this.back = this.arm.back; this.side = Math.sign(this.arm.side) || this.shoulder; this.high = fov; this.hangs = this.position[1]; this.aimed = player.aiming; this.about = world; this.steady.remember(this.position);
     camera.position.fromArray(this.position); let seen = [pitch, yaw];
