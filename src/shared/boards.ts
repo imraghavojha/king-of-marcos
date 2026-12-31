@@ -15,8 +15,8 @@ export const seatEye = (v: Pick<VehicleState, 'kind'> | undefined) => (v?.kind =
 
 /** Metres from its flank to the middle of whoever stands at the door. */
 export const BESIDE = 0.58;
-/** Metres from his place at the door within which he takes hold of it. Nearer where a door swings: he has to be out of its way first. */
-export const holds = (kind: VehicleId) => (CLEAR[kind] ? 0.25 : 0.8);
+/** Metres from his place beside it within which he takes hold of it: he has to be out of the way of a door, and under the saddle. From a metre off his legs stayed behind while he was drawn up. A bus is entered on foot anyway. */
+export const holds = (kind: VehicleId) => (kind === 'bus' ? 0.8 : 0.25);
 type Door = readonly [side: 1 | -1, fore: number];
 /** Where he stands for the front and for the rear seats, metres ahead of the middle: behind the arc of the door, which is up to 1.36 m long. In front of it the door went
  * through him when it opened, and again when it shut. The rear seats of a pickup are its bed. */

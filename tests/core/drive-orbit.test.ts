@@ -172,3 +172,22 @@ test('who gets out has the lens at his shoulder again after a second, whatever h
     assert.ok(fastest < 24, `${kind} at ${hz}: ${fastest} m/s`);
   }
 });
+
+test('behind a horse the picture stays while he mounts and comes round by itself on the ride, and the mouse always wins', () => {
+  const chase = new ChaseCamera(), camera = new PerspectiveCamera(56, 16/9, 0.08, 500), dt = 1/60;
+  const v = { id: 0, kind: 'horse', position: [0,0,0], velocity: [0,0,0], rotation: [0,0,0,1], driveSpeed: 0, health: 100, occupants: [] } as unknown as VehicleState;
+  const p = { id: 0, position: [-0.9,0,0], velocity: [0,0,0], health: 100, stance: 'stand', vehicle: null, aiming: false, weapon: 'pistol', motion: newMotion() } as PlayerState;
+  chase.others = { vehicles: [v], players: [p] };
+  chase.yaw = -1.6;
+  const step = () => chase.update(dt, p, p.position, null, camera, p.vehicle === null ? null : 'horse', false, p.vehicle === null ? null : v);
+  for (let i = 0; i < 60; i++) step();
+  p.vehicle = 0; p.stance = 'driving'; p.position = v.position; v.occupants = [0]; v.settles = sits('horse');
+  for (let i = 0; i < 150; i++) { v.settles = Math.max(0, sits('horse') - Math.floor(i/2)); step(); }
+  assert.ok(Math.abs(chase.yaw + 1.6) < 0.01, `it turned to ${chase.yaw} while he got up`);
+  v.driveSpeed = 8; let fastest = 0;
+  for (let i = 0; i < 240; i++) { const was = chase.yaw; v.position[2] -= 8*dt; step(); fastest = Math.max(fastest, Math.abs(chase.yaw - was)/dt); }
+  assert.ok(Math.abs(chase.yaw) < 0.15 && fastest < 2.2, `${chase.yaw} rad off after four seconds, ${fastest} rad/s at most`);
+  for (let i = 0; i < 40; i++) { chase.turn(-0.012, 0); v.position[2] -= 8*dt; step(); }
+  const his = chase.yaw; for (let i = 0; i < 36; i++) { v.position[2] -= 8*dt; step(); }
+  assert.ok(Math.abs(his) > 0.3 && Math.abs(chase.yaw - his) < 0.01, `the mouse put it at ${his}, and it is at ${chase.yaw}`);
+});

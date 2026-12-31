@@ -346,7 +346,8 @@ export class ChaseCamera {
         this.waits = player.vehicle !== null && this.lastVehicle === null && ride?.occupants[0] === player.id ? Math.max(0, (ride.settles ?? 0) / 30 - 0.45) : 0;
         if (gap < 7) this.transfer = { delta, time: 0, duration: this.waits ? 0.9 : Math.max(0.35, (ride?.settles ?? 0) / 30, gap / 6) };
         else this.waits = 0;
-        this.homes = this.transfer && player.vehicle !== null && this.lastVehicle === null ? 2.5 : 0;
+        // A horse goes where he looks, so the picture stays where it is.
+        this.homes = this.transfer && player.vehicle !== null && this.lastVehicle === null && ride?.kind !== 'horse' ? 2.5 : 0;
         if (this.transfer && !this.waits && player.vehicle !== null && this.lastVehicle === null) this.besides(this.transfer.delta);
       }
       this.lastVehicle = player.vehicle;
@@ -378,7 +379,7 @@ export class ChaseCamera {
         const [x, , z] = player.position, to = wayRound(v, x, z, b.side, b.fore);
         if (v.kind === 'bus' && to.far < 1.6) want = heading + b.side * DOORWAY;
         else if (to.far > 1.2) want = Math.atan2(x - to.x, z - to.z);
-      } else if (this.waits > 0) want = v.kind === 'bus' ? heading + DOORWAY : heading;
+      } else if (this.waits > 0) want = v.kind === 'bus' ? heading + DOORWAY : v.kind === 'horse' ? null : heading;
       else if (this.homes > 0 && Math.abs(v.driveSpeed ?? 0) < 1) want = heading;
     }
     // Twelve metres behind him the same turn carries the lens four times as far.

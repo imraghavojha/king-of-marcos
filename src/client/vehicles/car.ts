@@ -292,7 +292,7 @@ export class Car {
     const old = blow.now - blow.side, grips = blow.now * old > 0 && Math.abs(blow.now) > 0.6 * Math.abs(old);
     const ahead = Math.abs(blow.ahead) > Math.max(2, blow.before * 0.2) && along * blow.ahead >= 0 ? blow.ahead : 0, side = !grips && Math.abs(blow.side) > Math.max(4, blow.before * 0.25) ? blow.side : 0;
     if (!ahead && !side) return;
-    this.crash = Math.max(this.crash, Math.min(1, Math.hypot(ahead, side) / 20)); this.struck = Math.sign(ahead) || 0;
+    /* One blow may take two steps. */ this.crash = Math.min(1, this.crash + Math.hypot(ahead, side) / 20); this.struck = Math.sign(ahead) || 0;
     if (!this.tyres) { this.dive.speed += clamp(ahead * 0.085, -1.9, 1.9); this.lateral.speed += clamp(side * 0.07, -1.3, 1.3); }
     this.jarred = 1; this.nods.speed += clamp(ahead * 0.16, -3.2, 2); this.swayed.speed += clamp(side * 0.16, -2.4, 2.4);
   }

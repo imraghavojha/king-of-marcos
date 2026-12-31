@@ -34,13 +34,15 @@ test('from every side of every vehicle he goes to a door on his own feet, throug
   }
 });
 test('until he sits his hands do nothing, and after that it drives', () => {
-  const { v, p, tick } = place('pickup', [-1.7, 0, 0]); tick({ buttons: B.use }); assert.equal(p.vehicle, 0);
+  const { v, p, tick } = place('pickup', [-1.7, 0, 0]); tick({ buttons: B.use });
+  // Half a second at most: a step back, out of the way of the door.
+  for (let t = 0; t < 15 && p.vehicle === null; t++) tick(); assert.equal(p.vehicle, 0);
   for (let t = 0; t < 9; t++) { tick({ moveY: 1 }); assert.ok(Math.abs(v.speed) < 0.05, `it drives after ${t} ticks`); }
   for (let t = 0; t < 40; t++) tick({ moveY: 1 }); assert.ok(v.speed > 4, `${v.speed}`); assert.equal(v.settles, undefined);
 });
 test('whoever turns away, draws or presses again on the way lets it be', () => {
   for (const [what, keys] of [['turns away', { moveY: -1, yaw: 0 }], ['aims', { buttons: B.aim }], ['jumps', { buttons: B.jump }], ['presses again', { buttons: B.use }]] as const) {
-    const { p, tick } = place('bus', [0, 0, outline.bus.back + 1.1]); tick({ buttons: B.use }); for (let t = 0; t < 10; t++) tick(); assert.ok(p.boards, what);
+    const { p, tick } = place('bus', [0, 0, outline.bus.back + 1.1]); tick({ buttons: B.use }); for (let t = 0; t < (what === 'presses again' ? 17 : 10); t++) tick(); assert.ok(p.boards, what);
     for (let t = 0; t < 3; t++) tick(keys); assert.equal(p.boards, undefined, what); for (let t = 0; t < 30; t++) tick(); assert.equal(p.vehicle, null, what);
   }
 });
@@ -61,4 +63,19 @@ test('his own machine takes the same steps', () => {
 test('he gets out of a bus by its door', () => {
   const { p, v, tick } = place('bus', [2.2, 0, -5.1]); tick({ buttons: B.use }); assert.equal(p.vehicle, 0); for (let t = 0; t < 20; t++) tick();
   tick({ buttons: B.use }); tick(); assert.equal(p.vehicle, null); assert.ok(p.position[0] > outline.bus.wide + 0.3 && Math.abs(p.position[2] - v.position[2] + 5.1) < 0.9, `${p.position}`);
+});
+test('a second press right after the first comes from impatience', () => {
+  const { p, tick } = place('bus', [0, 0, outline.bus.back + 1.1]); tick({ buttons: B.use }); for (let t = 0; t < 6; t++) tick(); tick({ buttons: B.use }); assert.ok(p.boards);
+});
+test('a horse goes where he looks, and with his arm up it goes on along its way', () => {
+  for (const [name, keys, to] of [['ahead', { moveY: 1, yaw: 1.9 }, 1.9], ['the other way', { moveY: 1, yaw: -2.8 }, -2.8], ['left of that', { moveY: 1, moveX: -1, yaw: 0.4 }, 0.4 + Math.PI / 4], ['right', { moveX: 1, yaw: 0.4 }, 0.4 - Math.PI / 2]] as const) {
+    const { v, p, tick } = place('horse', [-1, 0, 0]); for (let t = 0; t < 40; t++) tick({ buttons: t ? 0 : B.use }); assert.equal(p.vehicle, 0);
+    const off = () => Math.abs(Math.atan2(Math.sin(v.yaw - to), Math.cos(v.yaw - to))), from = [...v.position]; let round = 0, far = 0;
+    for (let t = 0; t < 150; t++) { tick(keys); if (off() > 0.15) { round = t; far = Math.hypot(v.position[0] - from[0], v.position[2] - from[2]); } }
+    assert.ok(off() < 0.05, `${name}: ${off()} rad off`); assert.ok(round < 75 && far < 7, `${name}: ${(round / 30).toFixed(1)} s and ${far.toFixed(1)} m to come round`); assert.ok(v.speed > 6, `${name}: ${v.speed}`);
+    // He looks aside and shoots. The horse does not turn under him.
+    const was = v.yaw; for (let t = 0; t < 30; t++) tick({ moveY: 1, yaw: to + 1.4, buttons: B.aim }); assert.ok(Math.abs(v.yaw - was) < 0.02, `${name}: it turned by ${v.yaw - was}`);
+    // Back pulls it up, and it does not turn round for that.
+    for (let t = 0; t < 75; t++) tick({ moveY: -1, yaw: to }); assert.ok(v.speed <= 0 && v.speed > -1.6 && Math.abs(v.yaw - was) < 0.05, `${name}: ${v.speed}`);
+  }
 });
