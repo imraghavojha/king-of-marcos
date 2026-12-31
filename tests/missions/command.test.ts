@@ -920,3 +920,14 @@ test('the house breaks a stalled Herald phase after the thrown boot reaches him'
   assert.equal(hits(c), 1);
   assert.ok(hiding(c));
 });
+
+test('the Herald takes over the battle after a short wait even if the party stays in the wings', () => {
+  const { c, put, step, heard } = evening('battle');
+  put(areas.shop.center);
+  step(3);
+  assert.ok(c.counters['battle/pause'] > 0);
+  c.counters['battle/pause'] = 25 * 30;
+  c.counters['battle/next'] = c.tick;
+  step(6);
+  assert.ok(heard.includes('cue/battle/0'));
+});

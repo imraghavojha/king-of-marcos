@@ -116,9 +116,13 @@ export function scenes(c: C) {
   opens(c, s);
   if (over(c, s.id)) return;
   extras(c, s);
-  // A scene without anybody in it is not played. It waits for them, and so does he.
-  // Real swords wait for nobody: they come after whoever has gone outside.
-  if (!c.players.some(inHall) && !real(c)) { for (const key of ['next', 'at', 'his', 'wrong', 'event']) if (m[k + key] !== undefined) m[k + key]++; return; }
+  // Give a player knocked into the wings time to return. After that the Herald
+  // plays their part. Repeated trips backstage cannot freeze the scene clock.
+  if (!c.players.some(inHall) && !real(c) && (m[k + 'pause'] ?? 0) < 25 * 30) {
+    m[k + 'pause'] = (m[k + 'pause'] ?? 0) + 1;
+    for (const key of ['next', 'at', 'his', 'wrong', 'event']) if (m[k + key] !== undefined) m[k + key]++;
+    return;
+  }
   // Whoever came in with a gun gets the same scene, only that nobody in it is acting.
   if (loud(c) && since(c, k + 'began') > 3) c.act({ group: 'extras', pose: 'join' });
   event(c, s);
