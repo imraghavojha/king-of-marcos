@@ -309,6 +309,8 @@ export default {
     },
     {
       id: 'star',
+      // Beside the generator: where the act before ends is the middle of it, and it has a body.
+      resumeAt: [-170.4, -25.4, 667],
       goal: 'Follow star to roof',
       // The hall is part of it: whoever walks in from the street sees the other end of the same thing. See moment.ts.
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east', 'court', 'over'],

@@ -4,6 +4,7 @@ import { SET_ID, stands } from '../../../src/shared/stage-set.ts';
 import { applyDamage } from '../../../src/client/core/level.ts';
 import { setTick } from '../../../src/sim/stage-set.ts';
 import { Game } from '../../../src/sim/index.ts';
+import { startAt } from '../../../src/sim/start-at.ts';
 import { levelFor } from '../../../tools/lab/level.ts';
 import { differs, gather, join } from '../../../tools/sets/build.mjs';
 import { loadCars } from '../../../tools/sets/scene.mjs';
@@ -208,4 +209,18 @@ test('who stands on it in a pose comes down when it is taken away', async () => 
   assert.ok(Math.hypot(players[0].position[0] - x, players[0].position[2] - z) < 9, 'the player is not beside him');
   assert.ok(Math.hypot(b.x[i] - x, b.z[i] - z) < 1.5, 'he is somewhere else');
   assert.ok(b.y[i] - floor < 0.06, `he hangs ${(b.y[i] - floor).toFixed(2)} m over the ground`);
+});
+
+test('whoever begins at a later act stands beside its things and not in them', async () => {
+  const id = '10-epiphany',
+    g = new Game({ mission: id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor(id))()),
+    base = g.world.panelBase(SET_ID);
+  startAt(g, 'star');
+  g.tick();
+  const { things } = g.mission.set,
+    engine = things.findIndex((t) => t.key === 'engineBody' && t.when[0].acts.includes(g.s.step)),
+    [x, , z] = things[engine].boxes.at(-1),
+    p = g.s.players[0].position;
+  assert.ok(g.world.hp[base + engine] > 0, 'the generator is drawn and nobody can lean on it');
+  assert.ok(Math.hypot(p[0] - x, p[2] - z) > 0.5, 'he begins in the generator');
 });
