@@ -104,6 +104,7 @@ What was found on the merged state, by tests and traces of one tick each. **Deve
 | 7 `drift` | The mark for tying up the bus was in its middle, 5 m off, and the wheel of the boat right under his feet: who looked at the bus and pressed got the wheel | It is on the side of the bus he lies at, `hands()` in `lake.ts` | `water-lake`, `water-drift` | Developer tested |
 | 3 `ride` | The riders ahead of the light kept 7 m/s whatever the car did | Their pace follows the car, `comes()` in `ride.ts` | `dine-in`, "two ride beside the light", limits unchanged | Developer tested |
 | 7 `lake` | The straight way from the mooring to the table, where the arrow leads first, went 1.5 m past the middle of the waiting mare: the hull went through her | She waits at (466, 127), 7.3 m from the nearest straight way between any two places. `spots` in `lakeside.ts` | `water-lake`, "the mare waits beside the ways of the boat" (new), three cases with her, `water-boughs`. **Not seen in a picture yet** | Developer tested |
+| 15 `duel`, the captain in the gym | Since `b93e9cb0e` horses push each other aside. His companion rode at his shoulder or before him, also through doorways, and he was held against the wall beside the corner at (-1110.2, 42.7), gave up and rode out where he had come in | In a house they ride one behind the other, `behind()` in `src/sim/bosses/works.ts`. Indoors nobody stands between him and a gun any more | `boss-yards`, three riding cases; `boss-rider`. Traced: out at 88.5 s, companion 3.3 to 4.1 m behind. **Not seen in a picture** | Developer tested |
 
 ### Repaired at the source, for the owner to look at
 
@@ -173,6 +174,11 @@ Every one of these needs somebody else to say whether the replacement is right.
 | `tests/missions/stairs-15.test.ts`, the cupboard, east | The clock starts when the map of the ground reaches the house, and the test waits 50 s for the two instead of 45. They need 45.4 s, before 44.1: the furniture on their way is solid now. West stays at 45 |
 | `water-drift`, "run the boat into them" | The throttle is held. She used to coast 9 m into them, and now a man wades across her bow and takes 1.3 m/s off her, so she came at 3.3 m/s, and a blow counts from 4. **Not the fault of the engine as I had told the lead** |
 | `water-lake`, "use beside the stranded mare" and "whoever has got out of the boat can help" | The boat and the swimmer are placed from where she waits, at the same distances as before, instead of at fixed numbers | She has moved |
+| `water`, "whoever lets them hammer", again | Beside the cause, a number: at most one | After [the independent reading](tests-changed.md). It is one engineer, who runs after the bus over the edge of the crown |
+| `water`, "the front stays behind", again | The last 3 m before the wagon are asked too, over 4 m instead of 6. Everywhere else 6 m, now also past the wagon | He pushes along the wagon for a second and a half there. 4.7 m measured |
+| `water-drift`, "throws his hook", again | The crossbowmen shoot. What their bolts take is counted apart, and rope and water may cost nothing | One bolt, 34 |
+| `wagons-11`, the wall, again | 1.5 m at the end, as at first, and never deeper than 2 m on the way | 1.53 m at the deepest, 1.1 at the end |
+| `water-drift`, ramming | **Still held throttle, for Physics.** Coasting at 9 m/s the boat has 6.9 a tenth of a second later with one wading man under her bow, 8.4 without him, and without him the old demand is green | Merged state `f833d097c` |
 
 ### Places inside something solid (`occupied.md`), each judged
 
@@ -182,7 +188,7 @@ Every one of these needs somebody else to say whether the replacement is right.
 | 11 `garage`, "late" and "stand" of all steps | Right as they are, by the code: they are four places on the truck's bed (`on: 'bed'`) and move with it. The list measured them against the parked truck. Not looked at in a film. The centre of the area is only the middle of a circle of 45 m |
 | 7 the marker for the horse | **Moved** to the man on the ridge of the roof. It hung in the shed under him. Not looked at in play |
 | 11 `load`, start of the fourth player | **Moved** one metre, out of something thin |
-| 15 `ridge`, centre of the area | **Moved** 1.6 m, out of a parked car. Same size |
+| 15 `ridge`, centre of the area | **Moved** 1.6 m, out of a parked car. Same size. The first new place put the straight way from the bend against a post, and `ground-15` went red: I had not run it. Now (-1472, -186.5), 1.6 m from the old one: 1.4 m of room there, and 0.75 m on each side along the way |
 | 15 the student at the wall in Blanco | **Moved** 0.6 m, out of the partition. The way to the other one led through walls at three places and now goes round them. The knocking still sounds from the old place, 0.6 m off |
 
 `tests/missions/clear-places.test.ts` holds the places of 11 and 15, and the whole way from one student to the other.

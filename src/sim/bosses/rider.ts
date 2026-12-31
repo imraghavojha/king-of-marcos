@@ -384,7 +384,7 @@ export function rider(c: C, l: Country) {
     // Beside the captain, also when he lies on the ground. Away from there only while the planks do it for them.
     // Against somebody who is alone the one rider stays a guard: two on horses are too much for one pair of eyes.
     if (b.has('bleeds') && b.has('handed') && b.c.players.length > 1) loose(b, edge(b, l));
-    else beside(b, riding(b) && b.get('leg') < 2, b.mounted && rearing(b));
+    else beside(b, riding(b) && b.get('leg') < 2, b.mounted && rearing(b), b.has('leg/n'));
   }
   if (b.changing) {
     if (b.since('hurtAt') < 2) for (const k of ['moves', 'pen', 'leaves', 'handed']) b.del(k);

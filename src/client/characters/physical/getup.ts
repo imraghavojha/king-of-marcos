@@ -87,15 +87,19 @@ export class GetUp {
   private rescuePace = 0;
   private helping = false;
   private readyPace = 0;
-  private rushing = false;
+  private rushing = false; private springs = 0;
+  /** Helped up, on his way from the knee to his feet, and not running off. */ get unfolds() { return this.time >= 0 && this.rescuePace > 0 && this.rushing && !this.going; }
   /** How much of the roll to the knee fits before control returns. A late
    * landing leaves less time to answer a held trigger or sprint. */
   prepare(ticks: number, pressing: boolean, helping: boolean) {
     this.helping = helping;
     if (this.rescuePace && !helping) {
       // Health is back. Push off the planted knee without another rest.
+      // The animator has him standing from this picture on: a hand that was
+      // already at the gun of the man lying there reaches for it anew.
+      if (!this.rushing) for (const l of this.arms) if (l.how === 'game') { l.u = l.clock = 0; l.took = 0.4; this.leaves(l); }
       this.rushing = true;
-      this.readyPace = 2.1;
+      this.readyPace = 1.6;
     }
     this.gathering = ticks > 0;
     this.left = ticks / 30;
@@ -154,9 +158,10 @@ export class GetUp {
     }
     // The place where he will stand up, so that his hips lie where they lie.
     this.at(0); const c = Math.cos(this.yaw), n = Math.sin(this.yaw), kx = K[1] * s, kz = K[3] * s; this.ox = p[0] - kx * c - kz * n - x; this.oz = p[2] + kx * n - kz * c - z;
-    this.off[0] = p[0]; this.off[2] = p[2]; this.off[1] = p[1] - this.base - K[2] * s; this.goals(); for (const [k, b, have] of [[0, J.pelvis, this.hips], [1, J.chest, this.trunk], [2, J.head, this.skull]] as const) { four(q0, 0, q, b * 4); one(this.dq[k], q0, have); }
+    this.off[0] = p[0]; this.off[2] = p[2]; this.off[1] = p[1] - this.base - K[2] * s; this.goals(); four(q0, 0, q, J.pelvis * 4); one(this.dq[0], q0, this.hips); qinvmul(q1, 0, this.hips, 0, this.trunk, 0); qinvmul(q0, 0, q, J.pelvis * 4, q, J.chest * 4); one(this.dq[1], q0, q1);
+    qinvmul(q1, 0, this.trunk, 0, this.skull, 0); qinvmul(q0, 0, q, J.chest * 4, q, J.head * 4); one(this.dq[2], q0, q1);
     for (let i = 0; i < 2; i++) { this.lies(this.arms[i], from, i ? J.armR : J.armL); this.lies(this.legs[i], from, i ? J.thighR : J.thighL); this.arms[i].plan = this.hand(i, belly); this.legs[i].plan = this.foot(i, belly); }
-    this.out.p.set(p); for (let k = 0; k < 3; k++) this.were[k] = p[k]; still(this.hips, 0, this.dq[0], 1); still(this.trunk, 0, this.dq[1], 1); still(this.skull, 0, this.dq[2], 1); this.solve(want, 0); for (let b = 0; b < BONES; b++) { qinvmul(this.gap, b * 4, this.out.q, b * 4, q, b * 4); if (this.gap[b * 4 + 3] < 0) for (let k = 0; k < 4; k++) this.gap[b * 4 + k] *= -1; } this.show(want, 1, 0); this.palms[0] = this.palms[1] = 0; this.busy = 1;
+    this.out.p.set(p); for (let k = 0; k < 3; k++) this.were[k] = p[k]; this.stays(1); this.solve(want, 0); for (let b = 0; b < BONES; b++) { qinvmul(this.gap, b * 4, this.out.q, b * 4, q, b * 4); if (this.gap[b * 4 + 3] < 0) for (let k = 0; k < 4; k++) this.gap[b * 4 + k] *= -1; } this.show(want, 1, 0); this.palms[0] = this.palms[1] = 0; this.busy = 1;
   }
   private lies(l: Limb, from: Pose, a: number) { const { p, q } = from, h = (a + 2) * 3, e = (a + 1) * 3, o = a * 3; l.x = p[h]; l.y = p[h + 1]; l.z = p[h + 2]; l.how = 'lies'; l.n = -1; l.u = 1; l.again = l.known = false; l.yaw = this.yaw; four(l.q, 0, q, (a + 2) * 4); l.held.set(l.q); for (let k = 0; k < 3; k++) l.pole[k] = p[e + k] - (p[o + k] + p[h + k]) / 2; if (Math.hypot(l.pole[0], l.pole[1], l.pole[2]) < 0.02) l.pole[1] += 0.03; }
   /** Metres right, up and back of where he stands up; heights over the ground come with what the limb does there. */
@@ -200,6 +205,13 @@ export class GetUp {
   /** How hips, trunk and head are meant to be turned now. */
   private goals() { const y = this.yaw; qeuler(this.hips, 0, y, K[4] * DEG, K[7] * DEG); qeuler(this.trunk, 0, y, K[5] * DEG, K[8] * DEG); qeuler(this.skull, 0, y, K[6] * DEG, K[8] * DEG * 0.4); }
 
+  /** So much of how he lay is still in him. His trunk goes with his hips and his
+   * head with his trunk: each for itself they could turn opposite ways round,
+   * and back or neck snapped over. */
+  private stays(k: number) {
+    qinvmul(q1, 0, this.trunk, 0, this.skull, 0); qinvmul(q0, 0, this.hips, 0, this.trunk, 0); still(this.hips, 0, this.dq[0], k);
+    still(q0, 0, this.dq[1], k); qmul(this.trunk, 0, this.hips, 0, q0, 0); still(q1, 0, this.dq[2], k); qmul(this.skull, 0, this.trunk, 0, q1, 0);
+  }
   /** `want`: the animator's pose in the world. True while there is something to draw. */
   step(dt: number, want: Pose, x: number, y: number, z: number, yaw: number, vx: number, vz: number, aims: number) {
     if (this.time < 0) return false; const speed = Math.hypot(vx, vz), was = this.time;
@@ -212,6 +224,8 @@ export class GetUp {
     const asks = this.helping || this.going || this.rushing || (!this.gathering && speed > 0.7) || aims > 0.3 || this.urgent;
     this.dt = dt;
     this.pace = this.helping ? this.rescuePace : this.gathering ? this.readyPace : this.urgent ? URGENT : !asks ? this.player && !this.sore ? 1 : this.leisure * this.eased : this.player ? Math.max(PUSH, this.readyPace) : HURRY * (0.5 + 0.5 * this.leisure);
+    // Off the knee he starts as a body does, not at full speed in one picture.
+    if (this.rescuePace && this.rushing) this.pace = this.springs = Math.min(this.pace, this.springs + dt * 5); else this.springs = this.rescuePace;
     if (this.dazed > 0 && !asks && was + dt * this.pace >= KNEELS && was <= KNEELS) { this.dazed -= dt; if (!this.sore) this.shakes += dt; this.time = KNEELS; this.pace = 0; } else { this.clock += dt; /* a trunk that turns far takes its time, but he is up when he always was */ if (!asks) this.pace = Math.max(this.pace, Math.min(this.leisure, (TAKES - this.time) / Math.max(0.2, UP_BY - this.clock))); this.time += dt * this.pace; this.shakes = Math.max(0, this.shakes - 3 * dt); } const t = this.time, s = this.size;
     this.vx = vx; this.vz = vz;
     if (this.player) {
@@ -248,7 +262,7 @@ export class GetUp {
       const px = O[0], pz = O[2];
       this.room(O); gx += O[0] - px; gz += O[2] - pz;
     }
-    still(this.hips, 0, this.dq[0], k); still(this.trunk, 0, this.dq[1], k); still(this.skull, 0, this.dq[2], k);
+    this.stays(k);
     if (this.player && (aims > 0 || this.recoil > 0)) {
       const line = this.sights * aims;
       qblend(this.trunk, 0, this.trunk, 0, want.q, J.chest * 4, line);
@@ -283,7 +297,8 @@ export class GetUp {
     for (let i = 0; i < 2; i++) { const a = this.arms[i]; this.palms[i] = a.how === 'palm' ? smooth(0.5, 1, a.u) : a.how === 'knee' || a.how === 'side' ? 0.5 * a.u : this.palms[i] * (1 - Math.min(1, h * 9)); } { const a = this.arms[0]; this.busy = a.how === 'game' ? 1 - smooth(0.1, 1, a.u) : 1; }
     // How fast his trunk really turned, whatever turned it: the keys, how he lay, or the way back to the animator.
     { const o = J.chest * 3, D = this.up_, x = O[o] - O[0], y_ = O[o + 1] - O[1], z = O[o + 2] - O[2], l = Math.hypot(x, y_, z) || 1, turned = D[0] > 2 ? 0 : Math.acos(clamp((x * D[0] + y_ * D[1] + z * D[2]) / l, -1, 1)) / dt; D[0] = x / l; D[1] = y_ / l; D[2] = z / l; if (this.pace > 0.05) this.eased += (clamp(EASY * this.pace / Math.max(turned, 1e-3), 0.4, 1) - this.eased) * (1 - Math.exp(-dt * 22)); }
-    if (this.gone >= 1 || t > TAKES + 0.05) { this.time = -1; this.palms[0] = this.palms[1] = this.busy = 0; }
+    // Helped up he goes faster than the clock was made for: he is the animator's when he is wholly there, not half way.
+    if (this.gone >= 1 || t > TAKES + 0.05 && !(this.rescuePace && asks && this.gone > 0)) { this.time = -1; this.palms[0] = this.palms[1] = this.busy = 0; }
     return true;
   }
   /** Where hips have to be for knees that carry, and never higher than a foot that carries can reach. */

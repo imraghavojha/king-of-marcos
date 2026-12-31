@@ -1,6 +1,6 @@
 # Verification
 
-Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for b3f19c600. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
+Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 85b0f9e15. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
 
 **F** failed · d developer tested · **V** independently verified · r needs revalidation (something of it has changed since) · – not applicable · `·` not tested. A mission is as good as its worst act.
 
@@ -11,19 +11,19 @@ Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.j
 | 03 Dine In | **F** | · | · | · | · | · | · | · | · | r |
 | 04 New Year | **F** | r | **F** | · | **F** | r | r | **F** | r | r |
 | 05 Still Water | **F** | r | **F** | **F** | **F** | r | r | · | r | · |
-| 06 Home Court | **F** | · | · | · | · | · | · | · | · | r |
+| 06 Home Court | **F** | · | · | · | **F** | **V** | **V** | · | · | r |
 | 07 High Water | **F** | · | · | · | · | · | · | · | · | r |
 | 08 Command Performance | **F** | **F** | **F** | **F** | **F** | r | r | **F** | r | r |
 | 09 Top Down | **F** | r | · | **F** | r | r | r | · | r | **F** |
 | 10 Epiphany | **F** | · | · | · | · | · | · | · | · | r |
-| 11 Last Mile | **F** | · | **F** | · | · | · | · | **F** | · | d |
-| 12 Quiet Floor | **F** | **F** | · | · | r | r | r | r | r | r |
+| 11 Last Mile | **F** | · | **F** | · | · | · | · | **F** | · | r |
+| 12 Quiet Floor | **F** | **F** | · | · | **F** | r | r | r | r | r |
 | 13 Bus Loop | **F** | · | **F** | **F** | r | · | · | **F** | r | · |
 | 14 Office Hours | **F** | · | · | · | · | · | · | · | · | · |
 | 15 Open Gym | **F** | · | **F** | · | · | · | · | · | · | · |
 | 16 First Day | **F** | **F** | · | **F** | r | r | **F** | r | r | · |
 
-Of 160: 0 verified, 45 failed, 1 developer tested, 41 to be repeated, 0 not applicable, 73 not tested.
+Of 160: 2 verified, 47 failed, 0 developer tested, 41 to be repeated, 0 not applicable, 70 not tested.
 
 ## Known failures
 - 01, physics: 2 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
@@ -73,3 +73,16 @@ Of 160: 0 verified, 45 failed, 1 developer tested, 41 to be repeated, 0 not appl
 - 13 `out`, driving: Bus: walks round to the door, seated in 3 s. Its roof hides the road just ahead, no hard crash tried. new-nbu. (37c4b1f2c, driving reviewer 1; [evidence](evidence/review-driving-1.md))
 - 04 `The bowl`, driving: Golf cart goes through the levy at 33 km/h. Its roof is in the view on getting out among soldiers. new-ngc. (37c4b1f2c, driving reviewer 1; [evidence](evidence/review-driving-1.md))
 - 01 `drive`, driving: Pickup: boards well, fells a rider. Reversing swings the view round, a crash at 51 km/h leaves the driver untouched. new-nc2. (37c4b1f2c, driving reviewer 1; [evidence](evidence/review-driving-1.md))
+- 01 `drive`, driving: The pickup pushes the father of the family ahead of it at 31 km/h, on his feet. A crash at 60 km/h costs the driver 23 now. father/0003, home/0004-0006. (463728cca, driving reviewer 2; [evidence](evidence/review-driving-2.md))
+- 02 `line`, driving: Getting out at 78 km/h and the camera in reverse are repaired. One crash at 73 km/h paid three times, 100 to 50. np/0002, road/0003-0004. (463728cca, driving reviewer 2; [evidence](evidence/review-driving-2.md))
+- 04 `The bowl`, driving: The golf cart stands at the wall with W held and its driver keeps losing health at 0 to 3 km/h. cart2/0005. (463728cca, driving reviewer 2; [evidence](evidence/review-driving-2.md))
+- 05 `lake`, driving: Camera beside the own hull now; the enemy boat's cabin still passes through it. Climbing in from the water works. boat/0003-0005. (463728cca, driving reviewer 2; [evidence](evidence/review-driving-2.md))
+- 11 `chase`, driving: One crash into a parked pickup paid again and again, 92 to 41 at 9 km/h. The dirt bike stands by itself after throwing its rider. Two players in one car work. pays/0003, mile/0002, pair1/003-005. (463728cca, driving reviewer 2; [evidence](evidence/review-driving-2.md))
+- 13 `out`, driving: Bus into a building: 2.7 s of rooms on the screen, neither bus nor driver. Its roof still hides the road. coach/0004-0007. (463728cca, driving reviewer 2; [evidence](evidence/review-driving-2.md))
+- 15 `field`, driving: The horse at the house wall is repaired: brakes, turns, rides off, hz/0001-0003. Failed for the shared fault only: one crash is paid again and again, seen with the same golf cart in 04, not filmed here. (463728cca, driving reviewer 2; [evidence](evidence/review-driving-2.md))
+- 06 `yard`, camera: Not drawn at all while two men strike as he aims at a wall (n06/0006, tick 852-872); a turn beside weights: gone 0.3-0.5 s, cuts of 1.3-2.3 m (n06/0003, 0004); pumps nine times in one fight (0009). Findings 1, 3, 7, 8, 9. (fa78a010e, camera reviewer 1; [evidence](evidence/review-camera-1.md))
+- 12 `quiet`, camera: A turn between the shelves: he fades out and in, two cuts; at another place the view turns 74 degrees in one tick. n12/0003, 0005, 0006. Findings 3 and 7. (fa78a010e, camera reviewer 1; [evidence](evidence/review-camera-1.md))
+- 01 `home`, camera: Bedroom, back against the wall: the lens 0.2 m over his head shows an empty room for 1.6 s, nobody touching the mouse. n01b/0004, tick 299-348. Finding 2. (fa78a010e, camera reviewer 1; [evidence](evidence/review-camera-1.md))
+- 01 `drive`, camera: At the pickup a horse's head hides him for 0.6 s while a lance takes 40 from him. n01c/0003, tick 285-302. Finding 5. (fa78a010e, camera reviewer 1; [evidence](evidence/review-camera-1.md))
+- 05 `coats`, camera: Between the houseboats the hull is cut open from inside, he is gone for 0.6 s in a turn. n05/0003, 0004. Finding 4. (fa78a010e, camera reviewer 1; [evidence](evidence/review-camera-1.md))
+- 05 `lake`, camera: Boarding the glass boat: the view swings 138 degrees away and 115 back by itself, he is out of the picture twice for 0.3 s. Under way it is good. n05v/0003. Finding 6. (fa78a010e, camera reviewer 1; [evidence](evidence/review-camera-1.md))

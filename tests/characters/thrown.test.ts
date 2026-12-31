@@ -20,9 +20,12 @@ test('nobody is thrown into the air by what he falls against', { skip: existsSyn
 test('a car takes him along and does not drive through him', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {
   const { run, SCENES } = await import('../../tools/characters/physical/course.ts'), show = Body.prototype.show;
   for (const name of ['car-hit', 'car-tall', 'car-dead']) {
-    let deep = 0, top = 0; Body.prototype.show = function (pose) { show.call(this, pose); if (this.state === 'off') return; top = Math.max(top, this.out.p[1]); for (const t of this.things.slice(0, this.count)) if (t.kind === 'car' && this.out.p[1] < t.y + t.hy) deep = Math.max(deep, t.hz - Math.abs(this.out.p[2] - t.z)); };
+    let deep = 0, top = 0, last = 0;
+    // The box goes up to the roof over its whole length, a car has a bonnet: over the first 1.15 m he is inside only below 0.9 m, behind that up to the roof.
+    // Before 31 December hips that lay on the bonnet of a tall car counted as 1.1 m inside of it, and hips that hung 60 cm above it as right.
+    Body.prototype.show = function (pose) { show.call(this, pose); if (this.state === 'off') return; const y = this.out.p[1]; last = y; top = Math.max(top, y); for (const t of this.things.slice(0, this.count)) if (t.kind === 'car' && y < t.y + t.hy) { const into = t.hz - Math.abs(this.out.p[2] - t.z), low = y < t.y - t.hy + 0.9; deep = Math.max(deep, low ? into : into - 1.15); } };
     try { await run(name, 'b', { folder }); } finally { Body.prototype.show = show; }
-    assert.ok(deep < 0.25, `${name}: his hips were ${deep.toFixed(2)} m inside of the car`); assert.ok(top < 1.9, `${name}: his hips were ${top.toFixed(2)} m up`);
+    assert.ok(deep < 0.25, `${name}: his hips were ${deep.toFixed(2)} m inside of the car`); assert.ok(top < 1.9, `${name}: his hips were ${top.toFixed(2)} m up`); assert.ok(last < 1.25, `${name}: at the end his hips are ${last.toFixed(2)} m up, over the bonnet and not on it`);
   }
 });
 

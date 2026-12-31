@@ -74,8 +74,18 @@ function place(b: Body, k: number, apart: number): Vec3 {
   const at = b.at, side = k % 2 ? 1 : -1, back = k < 2 ? 0.5 : 3.2, out = (k < 2 ? 1.8 : 0.9) + apart, s = Math.sin(b.yaw), c = Math.cos(b.yaw);
   return [at[0] + s * back + c * side * out, at[1], at[2] + c * back - s * side * out];
 }
+/** Metres from saddle to saddle in a house: a horse is 2.4 m long. */
+const FILE = 3.2;
+/**
+ * In a house they ride one behind the other. At his shoulder there was none of them any room in a doorway: horses push each other aside, and the captain was held against the wall beside the door.
+ * Whoever is in front of the one he follows goes round behind him, the others only keep their distance.
+ */
+function behind(x: number, z: number, yaw: number, at: Vec3): Vec3 {
+  const s = Math.sin(yaw), c = Math.cos(yaw), dx = at[0] - x, dz = at[2] - z, d = Math.hypot(dx, dz), ahead = d < 0.1 || dx * s + dz * c < 0;
+  return ahead ? [x + s * FILE, at[1], z + c * FILE] : [x + (dx / d) * FILE, at[1], z + (dz / d) * FILE];
+}
 /** One tick for all of them. `shy`: their horses have been frightened as well, and they are nowhere near. */
-export function beside(b: Body, rides: boolean, shy: boolean) {
+export function beside(b: Body, rides: boolean, shy: boolean, house = false) {
   b.set('sent', 0);
   const { g } = b, a = g.s.army, v = a.view, row = men(b, 'beside'), at = b.at;
   // Against everybody who has a gun and could use it, the nearest first.
@@ -88,7 +98,10 @@ export function beside(b: Body, rides: boolean, shy: boolean) {
     a.vx[i] = a.vy[i] = a.vz[i] = 0;
     const gun = guns.length ? guns[k % guns.length] : undefined, of = Math.ceil((row.length - (guns.length ? k % guns.length : 0)) / Math.max(1, guns.length)), nth = Math.floor(k / Math.max(1, guns.length));
     let to = place(b, k, shy ? 9 : 0);
-    if (!rides && !shy && gun) {
+    if (house) {
+      const j = k ? row[k - 1] : b.i;
+      to = behind(v.x[j], v.z[j], v.yaw[j], [v.x[i], v.y[i], v.z[i]]);
+    } else if (!rides && !shy && gun) {
       const d = Math.max(1, flat(gun.position, at)), x = (gun.position[0] - at[0]) / d, z = (gun.position[2] - at[2]) / d, off = (nth - (of - 1) / 2) * 1.3;
       if (d > 4) to = [at[0] + x * 2.2 - z * off, at[1], at[2] + z * 2.2 + x * off];
     }
