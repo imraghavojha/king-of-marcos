@@ -34,7 +34,7 @@ function drive(v: DrivingState, s: Scene, seq: number, w: World) {
   const moveX = s === 'turn' || s === 'bend' || (s === 'slide' && seq < 36) ? 1 : 0;
   return stepVehicle(v, { seq, moveY, moveX, buttons: s === 'slide' && seq < 25 ? Button.crouch : 0, yaw: 0, pitch: 0, weaponSlot: 0 }, w);
 }
-function run(s: Scene, v = fresh(s), start = 0) {
+export function run(s: Scene, v = fresh(s), start = 0) {
   const w = road(s), path = [];
   try {
     for (let i = start + 1; i <= (s === 'turn' ? 340 : 180); i++) {
