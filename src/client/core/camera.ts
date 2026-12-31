@@ -200,11 +200,11 @@ const OVER_WATER = 0.62, NEAR_WATER = 0.4;
 const NODS = 5.8, WHIRL = 6;
 /** Space for the lens and its near plane when the shoulder swings past a
  * stationary cab. Reach the roof before the lens reaches the metal. */
-export function overCab(eye: Vec3, cars: readonly VehicleState[]) {
+export function overCab(eye: Vec3, cars: readonly VehicleState[], margin = 0.28) {
   let rise = 0;
   for (const v of cars) {
     if (v.kind === 'horse' || v.kind === 'glassBoat' || Math.hypot(v.velocity[0], v.velocity[2]) > 3) continue;
-    const dy = eye[1] - v.position[1], high = vehicleHeight[v.kind] + 0.28;
+    const dy = eye[1] - v.position[1], high = vehicleHeight[v.kind] + margin;
     if (dy < 0 || dy >= high) continue;
     const h = handling[v.kind], dx = eye[0] - v.position[0], dz = eye[2] - v.position[2];
     if (dx * dx + dz * dz > (h.length + h.width + 1) ** 2) continue;
@@ -951,12 +951,24 @@ export class ChaseCamera {
     const riding = !grip && (falling || ahead || this.steady.holding) &&
       aboard(player, shown, ledge, this.drawTick ?? ledge?.now ?? 0);
     if (riding) this.steady.release();
-    // The last part of a shoulder swap can still sweep through the roof
-    // after the ordinary wall check. Do not lift the driver's view or a fall.
+    // Both a shoulder swap and a reversing vehicle can sweep the lens
+    // through a neighbouring cab. Exclude only the vehicle we ride.
     const walking = !driving && !falling && !stunt && !riding && !player.swimming && !player.under;
-    const riseOver = walking && this.others ? overCab(this.position, seated
-      ? this.others.vehicles.filter(v => v.id !== player.vehicle) : this.others.vehicles) : 0;
-    this.cabLift = !walking || jumped ? riseOver : Math.max(riseOver, ease(this.cabLift, riseOver, 10, dt));
+    const cabs = (walking || driving) && this.others && !cabin
+      ? seated ? this.others.vehicles.filter(v => v.id !== player.vehicle) : this.others.vehicles
+      : null;
+    let riseOver = cabs ? overCab(this.position, cabs) : 0;
+    // Reversing can put the cab just in front of the eye. Leave room
+    // below the line to the driver too, so a roof cannot fill the shot.
+    if (driving && cabs?.length) {
+      const forward = direction(hand[0], hand[1]);
+      const [x,y,z] = this.position;
+      for (const d of [0, 0.8, 1.6]) {
+        const point: Vec3 = [x + d*forward[0], y + d*forward[1], z + d*forward[2]];
+        riseOver = Math.max(riseOver, overCab(point, cabs, 0.35 + 0.32*d));
+      }
+    }
+    this.cabLift = !cabs || jumped ? riseOver : Math.max(riseOver, ease(this.cabLift, riseOver, 10, dt));
     if (this.cabLift > 0.001) {
       const ceiling = solidRay(world, this.position, [0, 1, 0], this.cabLift + 0.25, true);
       this.cabLift = Math.max(0, Math.min(this.cabLift, ceiling - 0.24));
@@ -1010,6 +1022,12 @@ export class ChaseCamera {
       const centre: Vec3 = prone
         ? [shown[0] + mix(prone.hips[0],prone.head[0],0.4), shown[1] + Math.max(0.3,mix(prone.hips[1],prone.head[1],0.4)), shown[2] + mix(prone.hips[2],prone.head[2],0.4)]
         : [shown[0], shown[1] + (driving ? seat[1] : (seatEye(ride) ?? eyeHeight(player)) - 0.09), shown[2]];
+      // The seat becomes a solid hull the moment he steps off. Start
+      // the sweep above its lip while the camera follows him to the door.
+      if (cabs && !prone && !player.aiming) {
+        const rise = overCab(centre, cabs);
+        if (rise > 0) centre[1] += Math.max(0, solidRay(world, centre, [0,1,0], rise + 0.2, true) - 0.2);
+      }
       distance = this.protect(dt, world, player, centre, this.position, heading, elevation, fov, camera.aspect || 16 / 9, jumped, walking && !strict && !down && !blow);
       camera.position.fromArray(this.position);
     } else this.clearance = this.lastDepth = Infinity;
