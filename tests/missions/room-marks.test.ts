@@ -52,9 +52,18 @@ test('campaign starts, checkpoints, people, patrols and spawn marks still have a
         if(!local.length)continue;
         const w=new World([b]), raw=readCityTile(data).buildings.find(o=>o.id===b.id)!;
         const before=new World([raw]);
-        for(const {at,who,radius,settled} of local) {
+        for(const {at,who,radius,settled,area} of local) {
           if(settled){reserved++;continue;}
           tested++;
+          if (area) {
+            let open = false;
+            for (let i=-area; !open && i<=area; i+=.5) for(let j=-area; !open && j<=area; j+=.5) {
+              const point: Vec3 = [at[0]+i,at[1],at[2]+j];
+              open = Math.hypot(i,j)<=area && indoors(b,point) && accessible(w,point,radius);
+            }
+            if (!open) wrong.push(who+' no accessible point in area');
+            continue;
+          }
           const blocked=w.blocked(...at,radius,1.72), hit=blocked?w.boxes[w.stopped]:null;
           if(hit?.panel.furnishing&&hit.panel.kind!=='rail')wrong.push(who+' in '+b.name+'/'+hit.id);
           else if(!accessible(w,at,radius)&&accessible(before,at,radius))wrong.push(who+' cut off in '+b.name);

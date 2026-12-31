@@ -141,6 +141,7 @@ function furnishPacked(b: CompiledBuilding, look: BuildingLook) {
     const [a,h,d,axis,edge,top] = site.shapes[shape], yaw = angle/10000;
     const x = ox+u/1000, y = oy+v/1000, z = oz+w/1000;
     const list = b.panels[id].furniture ??= [];
+    if ((b.id === 106 || b.id === 794) && !beforeSeats.has(b.panels[id])) beforeSeats.set(b.panels[id], list.length);
     list.push({center:[x,y,z],half:[a/1000,h/1000,d/1000],yaw,surface:'wood'});
     if (axis === undefined) continue;
     const turn = axis === 0 ? yaw + Math.PI/2 : yaw;
@@ -150,3 +151,18 @@ function furnishPacked(b: CompiledBuilding, look: BuildingLook) {
     });
   }
 }
+
+// These seats are already occupied. The audience has pose 'spectate' and the
+// cake party switches between sitting and gesturing. Both count as standing
+// in authority.ts while gesturing. Do not eject them on the first tick.
+// Keep the packed panels and their other children, and all seats in other missions.
+export function reserveSeats(buildings: CompiledBuilding[], mission: string) {
+  const seats = mission === '08-command-performance' ? [106,519,523] : mission === '10-epiphany' ? [794,141,141] : undefined;
+  if (!seats) return;
+  const [id,first,last] = seats, b = buildings.find(b => b.id===id);
+  if (b) for (const p of b.panels.slice(first,last+1)) {
+    const original = beforeSeats.get(p);
+    if (original !== undefined) p.furniture!.length = original;
+  }
+}
+const beforeSeats = new WeakMap<Panel,number>();
