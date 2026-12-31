@@ -1,4 +1,4 @@
-// node --experimental-strip-types --no-warnings tools/clip/plan.ts scenes [ids]     every scene of src/client/stage/film/scenes, each at the moment its mission really starts it
+// node --experimental-strip-types --no-warnings tools/clip/plan.ts scenes [ids or missions, as 06]     every scene of src/client/stage/film/scenes, each at the moment its mission really starts it
 // node --experimental-strip-types --no-warnings tools/clip/plan.ts play 01 [--act x] [--at 0] [--seconds 90]     a stretch of real play
 // Plays the missions without a picture, by the lab's player who plays like a person, and leaves recordings the page can play again. Prints one job a line and keeps them in reports/clip/jobs/.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -56,7 +56,7 @@ const keep = (job: Job) => { writeFileSync(join(JOBS, `${job.name}.json`), JSON.
 if (args[0] === 'one') { const row = SCENES.find((r) => r[0] === args[1])!, job = await scene(row); if (job) keep(job); else { console.log(`${args[1]}: nobody got into it`); process.exit(1); } }
 else if (args[0] === 'play') keep(await play(args[1]));
 else if (args[0] === 'scenes') {
-  // Each in a process of its own, four at once.
-  const wanted = SCENES.filter(([film, , m]) => (args.length < 2 || args.slice(1).includes(film)) && (args.length > 1 || !existsSync(join(JOBS, `${m}-${film}.json`)))), line = [...wanted];
-  await Promise.all([0, 1, 2, 3].map(async () => { for (let r = line.shift(); r; r = line.shift()) await new Promise<void>((done) => { spawn(process.execPath, ['--experimental-strip-types', '--no-warnings', import.meta.filename, 'one', r![0]], { stdio: 'inherit' }).on('exit', () => done()); }); }));
+  // Each in a process of its own, two at once: more of them, and the memory of the whole machine goes into the swap file.
+  const wanted = SCENES.filter(([film, , m]) => args.slice(1).includes(film) || (args.length < 2 || args.slice(1).includes(m)) && !existsSync(join(JOBS, `${m}-${film}.json`))), line = [...wanted];
+  await Promise.all([0, 1].map(async () => { for (let r = line.shift(); r; r = line.shift()) await new Promise<void>((done) => { spawn(process.execPath, ['--experimental-strip-types', '--no-warnings', import.meta.filename, 'one', r![0]], { stdio: 'inherit' }).on('exit', () => done()); }); }));
 } else { console.error(readFileSync(import.meta.filename, 'utf8').split('\n').slice(0, 3).join('\n')); process.exit(2); }

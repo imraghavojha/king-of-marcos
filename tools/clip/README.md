@@ -3,6 +3,11 @@
 It measures what is DRAWN. The real page runs without a window and without sound, one picture at a time; a recorder writes down where every bone, wall, car and thing was drawn; then a judge without the
 graphics chip says what is inside what. The game does not know about it and has no code for it. (`npm run lab -- contact` looks at the middle points of the bodies of the rules. A man whose arm is in a door is right there and wrong here.)
 
+    tools/clip/run.sh 06                 one mission from the beginning to the ranking. What was measured before goes to reports/clip/last/
+    tools/clip/run.sh all                all sixteen missions, one browser at a time; `tools/clip/run.sh --go-on all` goes on after a stop
+
+or step by step:
+
     node --experimental-strip-types --no-warnings tools/clip/plan.ts one wake            play a mission in Node until the scene comes, keep the recording (`scenes`: all of them)
     node --experimental-strip-types --no-warnings tools/clip/plan.ts play 06 --act keys --seconds 40      a stretch of play, as `npm run lab -- film` has it
     node tools/clip/capture.mjs 01-wake                                                  film it: waits in the line for the graphics chip, about 80 s for 15 s of film
@@ -15,7 +20,7 @@ graphics chip says what is inside what. The game does not know about it and has 
     node tools/clip/overlay.mjs 03-caught 20 out.jpg                                     the measured points over the picture, to see that the recording is right
 
 After a change of the GAME plan, film and judge again. After a change of a RULE of the meter judging again is enough. Scenes are played at their own moment of the mission: filmed anywhere else, the
-world would stand differently and half of the clips would be made by the tool. After a change of the simulation the old recordings go another way: `apart` in job.json says from which tick, plan again then.
+world would stand differently and half of the clips would be made by the tool. After a change of the simulation the old recordings go another way: `apart` in job.json says from which tick, and the table says it too; plan again then. A recording in which the scene never began is left out of the ranking.
 
 Before and after a change, for whoever owns a mission (about 5 minutes with the line for the graphics chip):
 
@@ -27,6 +32,8 @@ People walk a little differently after a change, so look at what was seen and de
 
 A fresh worktree needs `node_modules`, `assets/built` and the three `tools/city/heroes/arba-props/{library,colour,surface}.bin` from the main checkout, linked. Without the last Mission 1 stands there without furniture; capture.mjs refuses
 then. Whatever the page complains about stands above the table as `THE PAGE SAID`.
+
+A recording is filmed in 50 to 125 s (72 in the middle, on a busy machine) and measured in 5 to 60 s. All sixteen missions are 52 recordings. Planning plays each mission up to its scene in Node, two at once; the longest takes half an hour on a busy machine.
 
 A recording takes 60 to 250 MB in reports/clip/raw. capture.mjs does not start with less than 33 GB free. Delete raw folders after judging: `rm -r reports/clip/raw/<name>`; the results stay in out/.
 
