@@ -385,6 +385,8 @@ export function quad(c: C) {
   // The engine, powder, or lifting the gate bar by hand.
   if ((broken(c) >= 2 || c.used('bar')) && mark(c, 'stockade')) {
     c.act({ setProp: 'bar', active: false });
+    // Damage can open the gate after the beacon was sampled this tick.
+    if (g.s.objective?.id === 'quad') g.s.objective.target = atQuad(c);
     c.act({ signal: 'stockade/falls' });
     dust(c, Array.from({ length: 14 }, (_, k): Vec3 => [x - 4 + (k % 3) * 5, y, -3 + Math.floor(k / 3) * 5.4]), 11, 5.5);
     c.act({ group: 'bows', pose: 'flee' });

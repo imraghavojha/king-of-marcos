@@ -73,3 +73,17 @@ test('who sits or lies stays where the scene has put them, and who passes goes r
 test('whoever is not wanted any more is no body any more, however fast the screen is', () => {
   for (const fps of [24, 60, 144]) assert.equal(play([{ key: 'a', at: [0, 0, 3] }], 1, { fps }).size, 1);
 });
+test('whoever stands in a bus goes along with it and is not pushed out through its side', () => {
+  const world = new World([]), room = new Room(), bus = { id: 0, kind: 'bus', position: [0, 0, 0], rotation: [0, 0, 0, 1], velocity: [0, 0, 0], health: 100, occupants: [] };
+  world.boats = [bus] as never;
+  const ctx = { level: { world }, camera: { position: { x: 5, y: 1.6, z: -5 } } } as unknown as ClientContext;
+  for (let i = 0; i < 90; i++) {
+    bus.position[2] = -i * 0.1;
+    const driver = { key: 'driver', model: 'actor', role: 'mechanic', pose: 'wait', yaw: 0, position: [0.05, 0.63, -3.7 - i * 0.1] as Vec3 },
+      beside = { key: 'beside', model: 'actor', role: 'student', pose: 'wait', yaw: 0, position: [1.1, 0, 2] as Vec3 };
+    const s = { players: [], people: [], vehicles: [bus], soldiers: { count: 0 } };
+    room.place({ notes: [driver, beside], s } as unknown as Frame, ctx, 1 / 30, []);
+    assert.ok(far(driver.position, [0.05, 0, -3.7 - i * 0.1]) < 0.02, `${i}: ${driver.position}`);
+    if (i > 5 && i < 25) assert.ok(beside.position[0] > 1.4, `in the side of the bus: ${beside.position}`);
+  }
+});

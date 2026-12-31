@@ -120,6 +120,9 @@ export class Driver {
     engine.removeRigidBody(body);
     // The engine lets things sink into each other for a moment. A car stands in no wall: if its tail has swung into one, it is set beside it, and where there is no room for that it has not turned.
     if (!this.apart(at, placed, shape, firm)) { const x = at.x, z = at.z, turned = at.yaw; at.x = x0; at.z = z0; at.yaw = yaw0; at.turn = 0; if (!this.apart(at, placed, shape, firm)) { at.x = x; at.z = z; at.yaw = turned; } }
+    // Whoever is put down inside something, or let go in it, comes out in a few ticks and does not leap.
+    const gone = Math.hypot(at.x - x0, at.z - z0), most = far + PARTS;
+    if (gone > most) { at.x = x0 + ((at.x - x0) * most) / gone; at.z = z0 + ((at.z - z0) * most) / gone; }
     space.soil();
     return met;
   }

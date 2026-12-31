@@ -24,6 +24,12 @@ const east: Vec3[] = [
   hall(32.5, 4), [-1072.6, 21.09, 115.5], [-1064, 21.09, 119.5], [-1058.2, 20.8, 125.2], [-1039, 20, 131.8], [-1018, 19.4, 127.2], [-988.5, 19.9, 115.8], [-962, 19.8, 104.5], [-950, 19.7, 102],
 ];
 export const WAY: Record<Way, Vec3[]> = { front, court, east };
+/** The captain uses the same tall lobby opening as the herd. The short
+ * pedestrian door from the lobby to the courts is only 2.5 m high. */
+export const THROUGH: Vec3[] = [
+  [-1105.5, 20.5, 35], ...front.slice(1, 7).reverse(), hall(0, 0),
+  ...east.slice(1, 5), [-1040.5, 20.4, 109.5],
+];
 export const LENGTH = Object.fromEntries(WAYS.map((w) => [w, WAY[w].slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - WAY[w][i][0], p[2] - WAY[w][i][2]), 0)])) as Record<Way, number>;
 
 const noise = (k: number, salt: number) => { const x = Math.sin(k * 127.1 + salt * 311.7) * 43758.5453; return x - Math.floor(x); };

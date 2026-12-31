@@ -32,7 +32,7 @@ export function regroup(c: C) {
 
 // ---- The doors
 const PROP: Record<Way, string> = { front: 'gateFront', court: 'gateCourt', east: 'gateEast' };
-function breakGate(c: C, way: Way) {
+export function breakGate(c: C, way: Way) {
   const w = host(c).world;
   for (const [x, y, z] of GATE[way])
     for (const j of w.around(x, z, 1.6)) {

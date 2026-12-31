@@ -166,8 +166,8 @@ export const SPECS = {
       { name: 'wheelRR', center: [0.96, 0.48, 3.55], radius: 0.48, width: 0.58, steers: false, driven: true, travel: 0.14 },
     ],
     seats: [
-      seat('driver', [-0.72, 1.28, -4.4], 1.9, 'doorF', { hands: grips(busWheel.center, 0.24, 1.05), lean: 0.12, feet: [[-0.86, 0.86, -5.05], [-0.58, 0.86, -5.05]], exit: [1.9, 0, -5.1] }),
-      seat('aisleFront', [0, 0.66, -3.0], 1.9, 'doorF', { pose: 'stand', lean: 0, feet: [[-0.15, 0.66, -3], [0.15, 0.66, -3]], hands: [[-0.3, 2.35, -3], [0.3, 2.35, -3]], exit: [1.9, 0, -5.1] }),
+      seat('driver', [-0.72, 1.28, -4.4], 1.9, 'doorF', { hands: grips(busWheel.center, 0.24, 1.05), lean: 0.12, feet: [[-0.86, 0.86, -5.05], [-0.58, 0.86, -5.05]], exit: [1.9, 0, -4.82] }),
+      seat('aisleFront', [0, 0.66, -3.0], 1.9, 'doorF', { pose: 'stand', lean: 0, feet: [[-0.15, 0.66, -3], [0.15, 0.66, -3]], hands: [[-0.3, 2.35, -3], [0.3, 2.35, -3]], exit: [1.9, 0, -4.82] }),
       seat('aisleMiddle', [0, 0.66, -0.2], 1.9, 'doorR', { pose: 'stand', lean: 0, feet: [[-0.15, 0.66, -0.2], [0.15, 0.66, -0.2]], hands: [[-0.3, 2.35, -0.2], [0.3, 2.35, -0.2]], exit: [1.9, 0, 0.85] }),
       seat('aisleRear', [0, 0.66, 1.6], 1.9, 'doorR', { pose: 'stand', lean: 0, feet: [[-0.15, 0.66, 1.6], [0.15, 0.66, 1.6]], hands: [[-0.3, 2.35, 1.6], [0.3, 2.35, 1.6]], exit: [1.9, 0, 0.85] }),
     ],

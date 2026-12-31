@@ -201,7 +201,13 @@ const place = (g: Game, i: number): Vec3 => [g.s.army.view.x[i], g.s.army.view.y
 function shout(g: Game, i: number) {
   const { view: v } = g.s.army;
   army(g).arms.push([i, v.id[i], g.s.time + 30]);
-  if (!v.pose[i]) hold(g, i, HOLD.shout, 30);
+  // The army has already animated this tick. Start with the signal,
+  // even if the speaker is interrupted before the next army update.
+  if (!v.pose[i]) {
+    hold(g, i, HOLD.shout, 30);
+    v.anim[i] = anim.cheer;
+    v.phase[i] = 0;
+  }
 }
 function lift(g: Game, { arms, bearers }: Army) {
   const { hp, view: v } = g.s.army;
@@ -214,8 +220,9 @@ function lift(g: Game, { arms, bearers }: Army) {
     if (!(hp[i] > 0) || beside(g, i)) {
       arms.splice(n, 1);
       // Cut off in the middle of it, or no longer himself. The next one takes it up.
-      const others = bearers.find((b) => b.slots.includes(i))?.slots ?? [],
-        next = until - g.s.time > 8 ? nearest(g, (k) => others.includes(k), 70) : -1;
+      const group = bearers.find((b) => b.slots.some((slot, j) => slot === i && b.ids[j] === id));
+      const next = group && until - g.s.time > 8 ? nearest(g, (k) => bearers.some((b) =>
+        b.id === group.id && b.slots.some((slot, j) => slot === k && b.ids[j] === v.id[k])), 70) : -1;
       if (next >= 0) shout(g, next);
       continue;
     }

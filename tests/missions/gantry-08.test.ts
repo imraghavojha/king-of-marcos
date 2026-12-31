@@ -4,7 +4,7 @@ import { levelFor } from '../../tools/lab/level.ts';
 import { Game } from '../../src/sim/index.ts';
 import { Session } from '../../src/lab/session.ts';
 import { above, BOX, fight, leaves } from '../../content/missions/08-command-performance/fight.ts';
-import { stagePoint } from '../../content/missions/08-command-performance/machines.ts';
+import { across, stagePoint, STAGE } from '../../content/missions/08-command-performance/machines.ts';
 
 import { PROMPT } from '../../content/missions/08-command-performance/sets.ts';
 import { building } from '../../content/missions/08-command-performance/places.ts';
@@ -102,4 +102,21 @@ test('on the west stair and north bank, a stagger or patrol cannot hold a man ab
     for (let tick = 0; tick < 8; tick++) g.tick();
     assert.ok(v.y[i] < y - 0.1, unit + ' still at ' + v.y[i]);
   }
+});
+
+test('the four actors run and kneel clear of the prompter during the playbill', () => {
+  const g = new Game({ mission: '08-command-performance', seed: 1, players: [{ id: 0, name: '', character: 'raghav' }] }, level());
+  const front = new Set<string>();
+  for (let t = 0; t < 12 * 30; t++) {
+    g.tick();
+    const cast = g.s.people.filter((h) => /^cast[0-3]$/.test(h.id));
+    assert.equal(cast.length, 4);
+    for (const h of cast) {
+      const [u, v] = across(h.position[0], h.position[2]);
+      const gap = Math.hypot(Math.max(0, Math.abs(u) - 0.635), Math.max(0, Math.abs(v - PROMPT.v) - 0.44));
+      assert.ok(gap > 0.4, h.id + ' at tick ' + g.s.time + ', gap ' + gap);
+      if (t === 8 * 30 && Math.abs(u) < 2.6 && v > 2.4 && Math.abs(h.position[1] - STAGE) < 0.1) front.add(h.id);
+    }
+  }
+  assert.equal(front.size, 4);
 });

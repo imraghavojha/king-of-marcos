@@ -34,9 +34,16 @@ test('bedroom handoff clears the jamb and stays on the clear side after movement
   for (let i = 0; i < 100; i++) tick([walk[0][0],-25.359375,walk[0][1]],[0,0,0]);
   // Beyond 1.4 m this particular view sees the room from outside its door.
   const start = Math.hypot(lens.position.x-p.position[0],lens.position.y-p.position[1]-1.5,lens.position.z-p.position[2]);
+  // A calm last frame used to hide a metre-long step during W+D.
+  // Check every frame as the eye passes the door, including before rest.
+  let moving = 0;
   for (let k = 1; k < walk.length; k++) {
     const [x,z] = walk[k-1], dx = walk[k][0]-x, dz = walk[k][1]-z;
-    for (let j=1; j<=6; j++) tick([x+dx*j/6,-25.359375,z+dz*j/6],[dx*10,0,dz*10]);
+    for (let j=1; j<=6; j++) {
+      const was = lens.position.clone();
+      tick([x+dx*j/6,-25.359375,z+dz*j/6],[dx*10,0,dz*10]);
+      moving = Math.max(moving, lens.position.distanceTo(was));
+    }
   }
   let far = 0;
   for (let i=0;i<150;i++) {
@@ -45,5 +52,6 @@ test('bedroom handoff clears the jamb and stays on the clear side after movement
     if (i>=10) far = Math.max(far, lens.position.distanceTo(was));
   }
   game.world.rest();
+  assert.ok(moving < 0.15, 'largest step through the door ' + moving);
   assert.ok(start < 1.4 && far < 0.09, 'initial distance '+start+', largest step after release '+far);
 });
