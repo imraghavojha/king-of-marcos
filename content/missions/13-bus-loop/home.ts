@@ -90,15 +90,19 @@ function door(c: C, bus: NonNullable<ReturnType<typeof coach>>) {
   }
   const i = slot(c), t = since(c, 'door/on');
   if (i < 0) { mark(c, 'door/off'); return; }
+  // A shove or a collision can separate him from the bus before the
+  // next step. Once the hand has lost the rail, the ride is over.
+  const [ahead, side] = seen(bus, v.x[i], v.z[i]);
+  const separated = Math.hypot(ahead + HOLD[2], side - HOLD[0], v.y[i] - bus.position[1] - HOLD[1]) > (t < LEAPS ? 3.6 : 1.8);
   const last = c.counters['door/speed'] ?? bus.speed, brakes = last - bus.speed > 0.34 && last > 5;
   c.counters['door/speed'] = bus.speed;
   c.counters['door/brakes'] = brakes ? (c.counters['door/brakes'] ?? 0) + 1 : 0;
-  if (!(army.hp[i] > 0) || army.hp[i] < (c.counters['door/hp'] ?? army.hp[i]) || t > CLINGS || (t > 1 && c.counters['door/brakes'] > 5) || !bus.occupants.length) {
+  if (separated || !(army.hp[i] > 0) || army.hp[i] < (c.counters['door/hp'] ?? army.hp[i]) || t > CLINGS || (t > 1 && c.counters['door/brakes'] > 5) || !bus.occupants.length) {
     mark(c, 'door/off');
     c.act({ signal: 'door/off' });
     army.stun[i] = 0;
     army.passive[i] = 0;
-    if (army.hp[i] > 0 && c.players[0]) kickAway(g, c.players[0], i, Math.cos(bus.yaw), -Math.sin(bus.yaw));
+    if (!separated && army.hp[i] > 0 && c.players[0]) kickAway(g, c.players[0], i, Math.cos(bus.yaw), -Math.sin(bus.yaw));
     if (bus.occupants.length) c.act(lines.ticket);
     return;
   }
@@ -106,7 +110,6 @@ function door(c: C, bus: NonNullable<ReturnType<typeof coach>>) {
   const s = Math.sin(bus.yaw), k = Math.cos(bus.yaw), swing = 0.1 * Math.sin(c.tick * 0.31);
   // From where he stood he leaps at it, and only then he hangs there.
   if (c.counters['door/x'] === undefined) {
-    const [ahead, side] = seen(bus, v.x[i], v.z[i]);
     [c.counters['door/x'], c.counters['door/y'], c.counters['door/z']] = [side, v.y[i] - bus.position[1], -ahead];
   }
   const u = Math.min(1, t / LEAPS), e = u * u * (3 - 2 * u), way = (from: number, to: number) => from + (to - from) * e;

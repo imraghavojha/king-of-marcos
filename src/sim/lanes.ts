@@ -128,7 +128,7 @@ export function takeLanes(g: Game) {
         z = oz + ((z - oz) / far) * SIDESTEP;
       }
       if (w.boxes.length || w.ground || w.lot) {
-        const y = w.groundHeight(b.x[i] + x, b.z[i] + z, b.y[i] + 0.4);
+        const y = w.groundHeight(b.x[i] + x, b.z[i] + z, b.y[i] + 0.41);
         if (Math.abs(y - b.y[i]) > 0.45 || w.blocked(b.x[i] + x, Math.max(y, b.y[i]), b.z[i] + z, 0.26, 1.6)) continue;
         b.y[i] = y;
       }

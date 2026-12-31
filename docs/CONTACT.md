@@ -2,10 +2,10 @@
 
 > "I'm still seeing obvious clipping throughout gameplay, including horses passing through buildings in Mission 1. Establish a dedicated collision and physical interaction quality pass across all 16 missions. Check characters, horses, vehicles, weapons, clothing, props, debris, walls, floors and scripted sequences for unnatural intersections, floating, sliding and teleportation. Scripted movement must respect the physical environment. Use automated intersection detection alongside actual gameplay footage. Treat these as fundamental quality defects and fix them systematically before final release."
 
-This stands above new content and beside locomotion. A version with a severe case that a player can see is not finished.
+Technical definitions and rules. What counts as accepted: [ACCEPTANCE.md](ACCEPTANCE.md), Physics and Animation. Everything a player can see is a fault; the classes below only sort what a counter finds.
 
 ## Rules for everybody who moves something
-1. Whoever moves a person, a horse, a car or a piece by hand asks the walls and not only the ground: the whole shape (a horse is 2.5 m long, with a rider 2.6 m high), over the whole way and not only at its ends. Writing `v.x[i]`, `v.z[i]` or a position in a mission is only allowed through the common mover (being built, see reports/handoff/contact-ways.md).
+1. Whoever moves a person, a horse, a car or a piece by hand asks the walls and not only the ground: the whole shape (a horse is 2.5 m long, with a rider 2.6 m high), over the whole way and not only at its ends. Writing `v.x[i]`, `v.z[i]` or a position in a mission is only a wish: the engine (`src/sim/authority.ts`, `src/physics`) moves everybody at the end of the tick, past walls and each other.
 2. No way out through a wall. A thing that is stuck goes back, waits, takes another way or leaves where nobody looks; it is never let through.
 3. Nobody appears, disappears or jumps in sight of a player. In sight = within 60 m, inside the picture of any player, not covered by a wall.
 4. What stands, stands on something: soles, hooves, wheels, feet of furniture. What nothing holds falls.
@@ -14,7 +14,7 @@ This stands above new content and beside locomotion. A version with a severe cas
 7. What falls or flies ends on the ground or against something, never in it by more than a third of its size, and never hangs.
 8. Repair the cause (the way, the mover, the pose, the missing wall), never the measuring, never by hiding it in smoke.
 
-## Classes and the bar
+## Classes of the counters
 | Class | Severe (none allowed in sight of a player) | Light (count, and bring down) |
 |---|---|---|
 | person, horse, car in a wall, house, large prop | body middle inside, or horse/car deeper than 25 cm, for 2 steps | deeper than 10 cm for 0.3 s |
@@ -26,7 +26,7 @@ This stands above new content and beside locomotion. A version with a severe cas
 | prop, debris, set piece | hangs, or more than half in the ground or a wall; passes through a person without any effect | a third |
 
 ## How it is found
-- `npm run lab -- contact <mission>`: whole games without pictures, in the cloud; every case with mission, act, second, place, who, how deep, how far from the nearest player, whether in sight. Table: reports/handoff/contact/TABLE.md.
-- A scan of every act as it is set up: what stands in walls, in each other, in the air.
-- Films of every mission looked at only for this, by somebody who has not worked on it. What the eye finds and the tool does not becomes a new check in the tool.
-- A test in the whole suite holds the number of severe cases for each mission; it may only go down, and is zero at the end.
+- Bodies in the simulation: `npm run lab -- contact <mission>`, held by `tests/contact` and `severe.json`; that number may only go down.
+- What stands wrong when an act is set up: `npm run lab -- standing <mission>`.
+- What is really drawn, with limbs, clothes and weapons: `tools/clip`. The two do not replace each other: when the first fell by four fifths, the second hardly moved.
+- Eyes, on recordings in real time. What the eye finds and a tool does not becomes a new check in the tool.

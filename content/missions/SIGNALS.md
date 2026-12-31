@@ -895,6 +895,7 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | reed/come | Every bell rings, and behind them those who are left climb out of the water onto the planks and run. |
 | walk/rings | All the bells along the walk ring at once, and nobody has touched a string. |
 | walk/breaks | Behind them the far end of the boardwalk goes up in the air, plank by plank, and it comes nearer. |
+| walk/jump | The swimmer springs across a broken plank, bending both knees as she clears it. |
 | walk/wave | A wave takes whoever was in the water, and sets him down on the bank. |
 | walk/gone | Posts without planks. |
 | far/lamp | One lamp on the far bank. |

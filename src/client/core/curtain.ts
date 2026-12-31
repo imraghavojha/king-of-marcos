@@ -10,7 +10,7 @@ export const curtain = { shut: 0, quiet: 0 };
 /** Seconds: shutting before the checkpoint, black behind it, and opening again. */
 export const SHUTS = 0.6, BLACK = 0.2, OPENS = 0.7;
 /** From the fall of the last one to the checkpoint, as the simulation counts it: friends, or somebody alone who has helped himself once already, and somebody alone who still can. */
-const LOST = 2, ALONE = 8, LATE = 1.5;
+const LOST = 2, ALONE = 3.8, LATE = 1.5;
 
 export class Curtain {
   private down = 0;

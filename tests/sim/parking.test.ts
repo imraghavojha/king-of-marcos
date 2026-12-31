@@ -84,6 +84,8 @@ test('truck shoves move the collider, replay matches, and corrections reset old 
   g.runtime.act({ vehicle: 'pickup', at: [0, 0, 6] });
   g.input(0, { ...frame, buttons: B.use });
   g.tick();
+  // To its door, and sit down.
+  for (let t = 0; t < 90 && (g.s.players[0].vehicle === null || g.s.vehicles[0].settles); t++) { g.input(0, { ...frame, moveY: 0 }); g.tick(); }
   const mirror = new World();
   mirror.installParked(file(), g.mission);
   const baseline = g.save();

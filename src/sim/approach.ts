@@ -80,7 +80,7 @@ export function approach(g: Game) {
   for (let i = path[0]; i > 0 && i >= path[0] - 12; i -= 2) {
     const u = path[i],
       v = path[i + 1],
-      h = w.groundHeight(u, v, y + 0.39);
+      h = w.groundHeight(u, v, y + 0.41);
     // Do not cut a corner diagonally just because the shoulders can see
     // over the obstacle. The feet still have to follow the first bend.
     if (escort && Math.abs(u - x) > 0.05 && Math.abs(v - z) > 0.05) break;
@@ -96,7 +96,7 @@ export function approach(g: Game) {
       d = Math.hypot(dx, dz);
     const X = point[0] + (dx * 1.15) / d,
       Z = point[2] + (dz * 1.15) / d,
-      h = w.groundHeight(X, Z, y + 0.39);
+      h = w.groundHeight(X, Z, y + 0.41);
     if (Math.abs(h - y) < 0.55 && !w.blocked(X, h, Z, 0.31, 1.75) && !w.covered(x, y + 0.8, z, X, h + 0.8, Z))
       point = [X, h, Z];
   }

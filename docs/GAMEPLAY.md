@@ -1,6 +1,8 @@
-# The gameplay pass
+# What makes a mission good to play
 
-A second, equal benchmark, set by the owner. Order of work: finish building wide → cinematic and graphics pass, part by part ([QUALITY.md](QUALITY.md)) → **this pass, mission 1 to 16, one after the other.** The systems it needs are built now. The final game must meet both benchmarks. No more missions; the sixteen get deeper.
+> **Reference, not an order.** What is worked on now: [STATE.md](STATE.md). What "works" means: [ACCEPTANCE.md](ACCEPTANCE.md). Until the fundamentals are dependable no mission is redesigned (the owner, 30 December).
+
+Ideas and measures for the time when missions are deepened again. Nothing of section 7 is built before that.
 
 ## 1. Playable cinema
 
@@ -68,7 +70,7 @@ Every encounter is good alone and with two, three or four. More players change *
 
 ## 6. How a mission is judged
 
-After its own tests, on real gameplay film (`npm run lab -- judge <mission>`), by a **fresh critic** each time, next to the scenes it was modelled on:
+Questions for a fresh critic, on real gameplay film, next to the scenes it was modelled on:
 
 1. Does it feel distinctly different from the missions before it?
 2. Can the enemy force players to change their tactics?

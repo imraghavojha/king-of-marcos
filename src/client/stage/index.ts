@@ -55,6 +55,7 @@ import { locate, publish, Speaking } from './lines.ts';
 import { Venues } from './venues.ts';
 import { loadScore } from './missions.ts';
 import type { combatFor } from '../combat/index.ts';
+import { Blocking } from './film/blocking.ts';
 import { ENDS, Film, SCENES, Moments, MOMENTS, Gaze, Morning, SETS, WALKS, Walks, worth, Touch, HOLDS, heard, quiet, watcher } from './film/index.ts';
 export { onStageCut, onStageLine, onStageSound, type Sound, type Speech } from './lines.ts';
 const catalogue = { ...models, ...supplies, ...street, ...effects, ...business, ...crossing, ...arena, ...river, ...workshops };
@@ -138,6 +139,7 @@ export function create(): ClientModule & { film(id: string): void } {
     siege = new Siege(),
     canopy = new Canopy(),
     venues = new Venues(),
+    blocking = new Blocking(),
     film = new Film(),
     moments = new Moments(),
     touch = new Touch(),
@@ -191,6 +193,7 @@ export function create(): ClientModule & { film(id: string): void } {
     torch.reset();
     shock.reset();
     arrivals.reset();
+    blocking.reset();
     sift.reset();
     venues.reset(broken);
     if (libraryBanner) libraryBanner.mesh.visible = false;
@@ -453,7 +456,11 @@ export function create(): ClientModule & { film(id: string): void } {
       else part('shock', () => shock.apply(f, ctx.level!.world));
       around.struck = shock.eyes;
       film.staged(f);
-      part('arrivals', () => arrivals.apply(f, seen(ctx), [f.eye!], ctx.level!.world, film.active || f.t - filmed < 0.5 || brought));
+      const cut = film.takeCut() || brought, sees = seen(ctx);
+      part('arrivals', () => arrivals.apply(f, sees, [f.eye!], ctx.level!.world, cut));
+      part('blocking', () => {
+        if (!blocking.apply(f, ctx.level!.world, sees, film.active, cut)) film.cutAway(ctx);
+      });
       brought = false;
       if (f.m.id === '11-last-mile') trunk(f.cargo?.id, f.cargo?.kind === 'sedan' ? 'trunk' : 'tailgate');
       speaking.update(ctx.snapshot, f.t);

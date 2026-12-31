@@ -1,0 +1,67 @@
+# Verification
+
+Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 76c9ebbd4. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
+
+**F** failed · d developer tested · **V** independently verified · r needs revalidation (something of it has changed since) · – not applicable · `·` not tested. A mission is as good as its worst act.
+
+| | physics | movement | driving | animation | camera | aiming | selection | interactions | cutscenes | progression |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 01 Quiet Hours | **F** | r | r | **F** | **F** | · | · | r | r | **F** |
+| 02 Toll Road | **F** | · | · | · | · | · | · | · | · | · |
+| 03 Dine In | **F** | · | · | · | · | · | · | · | · | · |
+| 04 New Year | **F** | r | **F** | · | **F** | r | r | **F** | r | · |
+| 05 Still Water | **F** | r | · | **F** | **F** | r | r | · | r | · |
+| 06 Home Court | **F** | · | · | · | · | · | · | · | · | · |
+| 07 High Water | **F** | · | · | · | · | · | · | · | · | · |
+| 08 Command Performance | **F** | **F** | **F** | **F** | **F** | r | r | **F** | r | · |
+| 09 Top Down | **F** | r | · | **F** | r | r | r | · | r | **F** |
+| 10 Epiphany | **F** | · | · | · | · | · | · | · | · | · |
+| 11 Last Mile | **F** | · | · | · | · | · | · | **F** | · | · |
+| 12 Quiet Floor | **F** | **F** | · | · | r | r | r | r | r | · |
+| 13 Bus Loop | **F** | · | **F** | **F** | r | · | · | **F** | r | · |
+| 14 Office Hours | **F** | · | · | · | · | · | · | · | · | · |
+| 15 Open Gym | **F** | · | · | · | · | · | · | · | · | · |
+| 16 First Day | **F** | **F** | · | **F** | r | r | **F** | r | r | · |
+
+Of 160: 0 verified, 39 failed, 0 developer tested, 31 to be repeated, 0 not applicable, 90 not tested.
+
+## Known failures
+- 01, physics: 2 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
+- 02, physics: 14 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
+- 03, physics: 3 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
+- 05, physics: 6 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
+- 06, physics: 1 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
+- 07, physics: 7 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
+- 08, physics: 6 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
+- 09, physics: 7 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
+- 10, physics: 2 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
+- 11, physics: 1 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
+- 12, physics: 2 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
+- 13, physics: 2 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
+- 14, physics: 2 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
+- 15, physics: 2 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
+- 16, physics: 10 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
+- 04, physics: falling wreck through players and soldiers (9dcddd0ee, team 4/8/12/16; [evidence](audit/missions-4-8-12-16.md))
+- 04, driving: 3.06 m jump into the golf cart (9dcddd0ee, team 4/8/12/16; [evidence](audit/missions-4-8-12-16.md))
+- 04, camera: a cellmate blocks the second shot (9dcddd0ee, team 4/8/12/16; [evidence](audit/missions-4-8-12-16.md))
+- 04, interactions: jump on entering the cart (9dcddd0ee, team 4/8/12/16; [evidence](audit/missions-4-8-12-16.md))
+- 08, movement: a hookman hung after a climb (repaired in c90f76f22, to be seen in play) (9dcddd0ee, team 4/8/12/16; [evidence](audit/missions-4-8-12-16.md))
+- 08, driving: 8 m jump into the bus (9dcddd0ee, team 4/8/12/16; [evidence](audit/missions-4-8-12-16.md))
+- 08, animation: the Herald stood in the player (9dcddd0ee, team 4/8/12/16; [evidence](audit/missions-4-8-12-16.md))
+- 08, camera: the door hides the cross (9dcddd0ee, team 4/8/12/16; [evidence](audit/missions-4-8-12-16.md))
+- 08, interactions: jump on entering the bus (9dcddd0ee, team 4/8/12/16; [evidence](audit/missions-4-8-12-16.md))
+- 12, movement: a stop on the lip of the burning floor killed the player (repaired, to be seen in play) (9dcddd0ee, team 4/8/12/16; [evidence](audit/missions-4-8-12-16.md))
+- 16, movement: a spearman of mass3 jumps 1.5 m (9dcddd0ee, team 4/8/12/16; [evidence](audit/missions-4-8-12-16.md))
+- 16, animation: speaker in the player, two rescuers jump (repaired, to be seen in play) (9dcddd0ee, team 4/8/12/16; [evidence](audit/missions-4-8-12-16.md))
+- 16, selection: no weapon change while falling at a direct start (repaired, to be seen in play) (9dcddd0ee, team 4/8/12/16; [evidence](audit/missions-4-8-12-16.md))
+- 01, camera: a wall fills the right side after waking (1b4678c07, team 1/5/9/13; [evidence](audit/missions-1-5-9-13.md))
+- 05, animation: walking over missing boards (repaired, to be seen in play) (1b4678c07, team 1/5/9/13; [evidence](audit/missions-1-5-9-13.md))
+- 05, camera: reeds fill the picture (1b4678c07, team 1/5/9/13; [evidence](audit/missions-1-5-9-13.md))
+- 09, animation: climber walks in the air over the coping (repaired, to be seen in play) (1b4678c07, team 1/5/9/13; [evidence](audit/missions-1-5-9-13.md))
+- 09, progression: direct start of the lift stood three floors too high (repaired, to be seen in play) (1b4678c07, team 1/5/9/13; [evidence](audit/missions-1-5-9-13.md))
+- 13, driving: 8 m jump into the bus (1b4678c07, team 1/5/9/13; [evidence](audit/missions-1-5-9-13.md))
+- 13, animation: a soldier in the air at the falling tower (1b4678c07, team 1/5/9/13; [evidence](audit/missions-1-5-9-13.md))
+- 13, interactions: jump on entering the bus from its end (1b4678c07, team 1/5/9/13; [evidence](audit/missions-1-5-9-13.md))
+- 01, animation: shoulders swollen to balls when the arms hang (11e744285, lead; [evidence](archive/2026-12-30-fundamentals.md))
+- 01, progression: nothing says what to do or which key does what in the first half minute (11e744285, lead; [evidence](archive/2026-12-30-fundamentals.md))
+- 11 `chase`, interactions: "Any car. Go!" and no car shows that it can be used (11e744285, lead; [evidence](archive/2026-12-30-fundamentals.md))

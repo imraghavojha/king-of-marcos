@@ -1,4 +1,5 @@
 import { Button as B, type PlayerState, type Vec3, type WeaponId, type UseAction } from '../shared/types.ts';
+import { canUseWeaponInSeat, seatEye } from '../shared/boards.ts';
 import { noHand, oneHand, sway } from '../shared/stunts.ts';
 import { hanging, stuntChanged } from './heave.ts';
 import { climbOut } from './wedged.ts';
@@ -19,7 +20,7 @@ import { pocket, tossing } from './toss.ts';
 import { alone, canFree } from './hook.ts';
 import { jamming, pedal } from './truck.ts';
 import { isJunk } from '../shared/toss.ts';
-import { enter, exit, handling } from './vehicles.ts';
+import { board, boarding, exit, handling } from './vehicles.ts';
 import { ownGun, takeGun, usefulGun, backToGun, nextGun, slotOf, swapGun } from './guns.ts';
 import { counter, dist, type Inventory } from './state.ts';
 import type { Game } from './index.ts';
@@ -298,7 +299,7 @@ export function interact(g: Game, p: PlayerState, k: Inventory, apply = false): 
   }
   // Held, not pressed. See jamming().
   if (pedal(g, p)) return 'jam';
-  if (enter(g, p, apply)) return 'drive';
+  if (board(g, p, apply)) return 'drive';
   return g.runtime.canWork(p) ? 'work' : null;
 }
 function revive(g: Game, i: number) {
@@ -345,7 +346,7 @@ function revive(g: Game, i: number) {
 }
 function fire(g: Game, p: PlayerState, k: Inventory, id: WeaponId) {
   const w = WEAPON_STATS[id],
-    o: Vec3 = [p.position[0], p.position[1] + eyeHeight(p) - 0.09, p.position[2]];
+    o: Vec3 = [p.position[0], p.position[1] + ((p.vehicle === null ? undefined : seatEye(g.s.vehicles[p.vehicle])) ?? eyeHeight(p)) - 0.09, p.position[2]];
   if (id === 'knife' || id === 'poleaxe') k.meleeTick = g.s.time;
   else k.fireTick = g.s.time;
   const seed = g.random(),
@@ -476,7 +477,8 @@ export function playerTick(g: Game, i: number) {
     return;
   }
   if (!down && p.vehicle === null && g.s.pickups.length) collect(g, p, k);
-  if (!down && pressed & B.use) interact(g, p, k, true);
+  if (p.boards) boarding(g, p, f, pressed);
+  else if (!down && pressed & B.use) interact(g, p, k, true);
   // On his back, or with somebody across his shoulders, he has no hand free.
   if (p.floored || p.carrying || p.under || noHand(p)) {
     p.aiming = p.reloading = false;
@@ -491,7 +493,7 @@ export function playerTick(g: Game, i: number) {
       return;
     }
   }
-  if (p.vehicle !== null && g.s.vehicles[p.vehicle].occupants[0] === p.id) return;
+  if (p.vehicle !== null && !canUseWeaponInSeat(p.id, g.s.vehicles[p.vehicle])) return;
   const single = p.dragging !== undefined || p.hooked !== undefined || oneHand(p);
   if ((down || single) && k.guns.length) {
     let side = k.guns.indexOf('pistol');

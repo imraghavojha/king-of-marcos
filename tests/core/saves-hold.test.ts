@@ -101,3 +101,23 @@ test('a mission played again does not move the campaign, and a new campaign begi
   // Whoever has never had this field goes on after what he has finished last.
   assert.equal(read(JSON.stringify({ version: 2, done: ['01-quiet-hours'], at: 'moon' }))!.at, undefined);
 });
+
+test('quit keeps the exact position and inventory, dying uses the earlier safe checkpoint', async () => {
+  const make = async () => new Game(config(), { mission: arena(), capacity: 16 });
+  const g = await make();
+  g.s.time = 10;
+  const retry = g.save();
+  g.s.time = 77;
+  g.s.players[0].position = [4, 7, 8];
+  g.s.players[0].stance = 'air';
+  g.s.players[0].ammo = 3;
+  const point = g.save();
+  const on = await goOn(await make(), make, { point, retry });
+  assert.ok(on.whole);
+  assert.deepEqual(on.game.s.players[0].position,[4,7,8]);
+  assert.equal(on.game.s.players[0].ammo,3);
+  assert.equal(on.game.s.time,77);
+  on.game.restore();
+  assert.equal(on.game.s.time,10);
+  assert.deepEqual(on.game.s.players[0].position,retry.state.players[0].position);
+});

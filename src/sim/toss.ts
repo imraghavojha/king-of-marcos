@@ -82,7 +82,7 @@ export function dazed(g: Game, i: number) {
   a.stun[i] = left ? 2 : 0;
   a.wind[i] = a.special[i] = 0;
   a.vx[i] = a.vz[i] = 0;
-  b.y[i] = g.world.groundHeight(b.x[i], b.z[i], b.y[i] + 0.4);
+  b.y[i] = g.world.groundHeight(b.x[i], b.z[i], b.y[i] + 0.41);
   b.anim[i] = A.stagger;
   b.phase[i] = 1 - left / a.dazedFor[i];
   return true;

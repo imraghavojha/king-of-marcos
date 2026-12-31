@@ -12,10 +12,11 @@ export const FRIENDS: Friend[] = [
   { id: 'groundsman', role: 'mechanic', from: 'stadium', at: [-341.2, -3.7, 47.3], reaches: 2 },
   { id: 'guard', role: 'prisoner', from: 'court', at: [-321.4, -6.9, 39.4], reaches: 6, kind: 'prisoner' },
   { id: 'forward', role: 'neighbour', from: 'court', at: [-318.6, -4.3, 52], reaches: 5 },
-  { id: 'swimmer', role: 'neighbour', from: 'river', at: [-320, -7.2, 36.6], reaches: 0 },
+  // The gate helpers wait by the foot of the north steps, on the open side of the rail.
+  { id: 'swimmer', role: 'neighbour', from: 'river', at: [-315.65, -7.5, 35.9], reaches: 0 },
   { id: 'player1', role: 'owner', from: 'theatre', at: [-318.9, -4.3, 50.8], bow: true },
   { id: 'player2', role: 'student', from: 'theatre', at: [-320.2, -6.2, 56.8], bow: true, reaches: 3, kind: 'student' },
-  { id: 'binder', role: 'roommate', from: 'binder', at: [-322.8, -6.8, 36.6], bow: true, reaches: 1, kind: 'student' },
+  { id: 'binder', role: 'roommate', from: 'binder', at: [-315.65, -7.5, 34.65], bow: true, reaches: 1, kind: 'student' },
 ];
 /**
  * They come up behind the players, three times. The ways are measured on the ground of the Quad (steps, railings, the stallions, the houses), one for each of

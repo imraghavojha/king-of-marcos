@@ -30,7 +30,7 @@ function ground(g: Game, p: PlayerState, x: number, z: number, far: number) {
   if (!w.boxes.length && !w.ground && !w.lot && !w.course) return far;
   let y = Y;
   for (let r = 0.3; r <= far + 0.6; r += 0.3) {
-    const next = w.groundHeight(X + x * r, Z + z * r, y + 0.4);
+    const next = w.groundHeight(X + x * r, Z + z * r, y + 0.41);
     // Over an edge as well: held up there by nothing he would lean on an invisible wall. Not into a pit, and not where a mission says so (`closed`).
     if (next < y - DROP) return next > Y - DEEP && next > (w.course?.def.pit ?? -Infinity) + 1 && !w.course?.def.closed?.some((c) => Math.hypot(X + x * r - c.at[0], Z + z * r - c.at[2]) < c.radius && Math.abs(y - c.at[1]) < 3) ? far : Math.max(0, r - 0.9);
     // Behind a wall there is nothing to fall from.
