@@ -1,7 +1,7 @@
 // Plays the real game turn by turn, with keys, mouse and pictures only. For players who do not know the way: see README.md here.
 //
 //   node tools/play/play.mjs start <name> --mission 03-dine-in [--act lane] [--tier high] [--size 1280x720] [--menu]
-//   node tools/play/play.mjs do <name> "w+shift 2 turn 45 0; e; rmb+lmb 0.4; wait 1" [--every 0.5]
+//   node tools/play/play.mjs do <name> "w+shift 2 turn 45 0; e; rmb+lmb 0.4; wait 1" [--every 0.5] [--film]
 //   node tools/play/play.mjs facts <name> [--last 20]      what the simulation knows, for whoever checks a session and never for whoever plays it
 //   node tools/play/play.mjs stop <name>
 //
@@ -35,7 +35,7 @@ if (order === 'start') {
     await new Promise((r) => setTimeout(r, 300));
   }
   console.log(JSON.stringify(await ask({ say: 'wait 0.1' }), null, 1));
-} else if (order === 'do') console.log(JSON.stringify(await ask({ say: rest[0] ?? 'wait 0.1', every: Number(option('every', 0.5)) }).catch((error) => ({ error: `No session called ${name}: ${error.message}` })), null, 1));
+} else if (order === 'do') console.log(JSON.stringify(await ask({ say: rest[0] ?? 'wait 0.1', every: Number(option('every', 0.5)), film: option('film') === 'true' }).catch((error) => ({ error: `No session called ${name}: ${error.message}` })), null, 1));
 else if (order === 'facts') console.log(readFileSync(log, 'utf8').trim().split('\n').slice(-Number(option('last', 20))).join('\n'));
 else if (order === 'stop') { await ask({ stop: true }).catch(() => {}); rmSync(socket, { force: true }); console.log(`Over. Pictures and log: ${dir}`); }
 else await serve().catch((error) => { console.error(error); writeFileSync(join(dir, 'failed'), ''); process.exit(1); });
@@ -43,7 +43,7 @@ else await serve().catch((error) => { console.error(error); writeFileSync(join(d
 async function serve() {
   const { open, takeTurn } = await import('../bench/page.mjs');
   const KEYS = { w: 'KeyW', a: 'KeyA', s: 'KeyS', d: 'KeyD', shift: 'ShiftLeft', space: 'Space', c: 'KeyC', x: 'KeyX', r: 'KeyR', b: 'KeyB', f: 'KeyF', e: 'KeyE', g: 'KeyG', q: 'KeyQ', p: 'KeyP', tab: 'Tab', esc: 'Escape', enter: 'Enter', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [n, `Digit${n}`])) }, MOUSE = { lmb: 'left', rmb: 'right' };
-  const FRAME = 1000 / 30, IDLE = 25 * 60_000, LONGEST = 30, PIXEL = 0.0021, menu = option('menu') === 'true';
+  const FRAME = 1000 / 30, IDLE = 25 * 60_000, LONGEST = 30, FILMED = 12, PIXEL = 0.0021, menu = option('menu') === 'true';
   /** The clock of the page is ours, and a hidden browser may not capture the mouse. Everything else is as in a visible one. */
   const before = (page) => page.addInitScript(() => {
     const real = performance.now.bind(performance), native = window.requestAnimationFrame.bind(window); let on = false, at = 0, queue = new Map(), next = 1e6, held = null;
@@ -94,12 +94,12 @@ async function serve() {
     const seconds = Number(words[1] ?? (i < 0 ? 0.12 : 0.3)); if (!(seconds > 0 && seconds <= LONGEST) || by.some((v) => !Number.isFinite(v)) || by.length !== 2) throw new Error(`Not understood: "${part}"`);
     return { keys, seconds, by };
   });
-  async function play(text, every = 0.5) {
-    const steps = read(text), total = steps.reduce((a, b) => a + b.seconds, 0); if (total > LONGEST) throw new Error(`At most ${LONGEST} seconds in one order`);
+  async function play(text, every = 0.5, film = false) {
+    const steps = read(text), total = steps.reduce((a, b) => a + b.seconds, 0); if (total > LONGEST) throw new Error(`At most ${LONGEST} seconds in one order`); if (film && total > FILMED) throw new Error(`At most ${FILMED} seconds in one order with --film`);
     return turn(async () => {
       const shots = [], from = at, first = await facts(); n++;
       const shoot = async (path) => { await page.screenshot({ path, type: 'jpeg', quality: 86, timeout: 120_000 }); return path; };
-      let next = every;
+      const each = `${String(n).padStart(4, '0')}-f`; let next = every, frame = 0; if (film) next = Infinity;
       for (const { keys, seconds, by, click, wheel } of steps) {
         for (const k of keys) await (k in KEYS ? page.keyboard.down(KEYS[k]) : page.mouse.down({ button: MOUSE[k] }));
         if (click) await page.mouse.click(...click);
@@ -113,6 +113,7 @@ async function serve() {
             window.__clock.step(ms); const until = Date.now() + 250; while (g.ctx.snapshot === was && Date.now() < until) await new Promise((r) => setTimeout(r, 2));
           }, { ms: FRAME, x: (by[0] * Math.PI) / 180 / PIXEL / frames, y: (-by[1] * Math.PI) / 180 / PIXEL / frames });
           at += FRAME / 1000;
+          if (film) await shoot(join(dir, `${each}${String(frame++).padStart(4, '0')}.jpg`));
           if (at - from >= next - 1e-6 && shots.length < 12) { shots.push(await shoot(join(dir, `${String(n).padStart(4, '0')}-${shots.length}.jpg`))); next += Math.max(every, total / 12); }
           if (i % 5 === 0) appendFileSync(log, `${JSON.stringify({ order: n, at: +at.toFixed(2), ...(await facts()) })}\n`);
         }
@@ -121,8 +122,16 @@ async function serve() {
       const picture = await shoot(join(dir, `${String(n).padStart(4, '0')}.jpg`)); let sheet;
       if (shots.length > 1) { sheet = join(dir, `${String(n).padStart(4, '0')}-sheet.jpg`); execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', '1', '-i', join(dir, `${String(n).padStart(4, '0')}-%d.jpg`), '-vf', `scale=640:-1,tile=${Math.min(3, shots.length)}x${Math.ceil(shots.length / 3)}`, '-frames:v', '1', sheet]); }
       for (const s of shots) rmSync(s, { force: true });
+      // Every step of the game as one frame of the film, at the speed the player sees; and for eyes that see only pictures, every third frame side by side.
+      const reel = {}; if (film && frame) {
+        const frames = ['-loglevel', 'error', '-y', '-framerate', '30', '-i', join(dir, `${each}%04d.jpg`)]; reel.film = join(dir, `${String(n).padStart(4, '0')}.mp4`);
+        execFileSync('ffmpeg', [...frames, '-c:v', 'libx264', '-crf', '20', '-pix_fmt', 'yuv420p', reel.film]);
+        execFileSync('ffmpeg', [...frames, '-vf', "select='not(mod(n,3))',scale=426:-1,tile=4x5:padding=4", '-fps_mode', 'vfr', join(dir, `${String(n).padStart(4, '0')}-strip-%d.jpg`)]);
+        reel.strips = Array.from({ length: Math.ceil(Math.ceil(frame / 3) / 20) }, (_, i) => join(dir, `${String(n).padStart(4, '0')}-strip-${i + 1}.jpg`));
+        for (let i = 0; i < frame; i++) rmSync(join(dir, `${each}${String(i).padStart(4, '0')}.jpg`), { force: true });
+      }
       const now = await facts(); appendFileSync(log, `${JSON.stringify({ order: n, at: +at.toFixed(2), say: text, ...now })}\n`);
-      return { played: `${total.toFixed(1)} s, ${at.toFixed(1)} s in all`, picture, ...(sheet && { sheet }), reads: await reads(), ...(now?.act === undefined || first?.film === now?.film ? {} : { film: now.film }), errors: session.errors().slice(-3) };
+      return { played: `${total.toFixed(1)} s, ${at.toFixed(1)} s in all`, picture, ...(sheet && { sheet }), ...reel, reads: await reads(), ...(now?.act === undefined || first?.film === now?.film ? {} : { film: now.film }), errors: session.errors().slice(-3) };
     });
   }
   const over = async () => { rmSync(socket, { force: true }); await session.close().catch(() => {}); process.exit(0); };
@@ -133,7 +142,7 @@ async function serve() {
       text += d; if (!text.includes('\n')) return;
       const message = JSON.parse(text); last = Date.now();
       if (message.stop) { line.end('{}'); void over(); return; }
-      busy = busy.then(() => play(message.say, message.every)).then((answer) => line.end(JSON.stringify(answer)), (error) => line.end(JSON.stringify({ error: String(error.message ?? error) }))).then(() => { last = Date.now(); });
+      busy = busy.then(() => play(message.say, message.every, message.film)).then((answer) => line.end(JSON.stringify(answer)), (error) => line.end(JSON.stringify({ error: String(error.message ?? error) }))).then(() => { last = Date.now(); });
     });
   }).listen(socket);
   setInterval(() => { if (Date.now() - last > IDLE) void over(); }, 30_000);

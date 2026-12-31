@@ -153,7 +153,7 @@ export function uphill(g: Game, i: number, ux: number, uz: number, v: number) {
   const b = g.s.army.view,
     y = b.y[i],
     ahead = g.world.groundHeight(b.x[i] + ux * 0.6, b.z[i] + uz * 0.6, y + 0.6),
-    behind = g.world.groundHeight(b.x[i] - ux * 0.3, b.z[i] - uz * 0.3, y + 0.39);
+    behind = g.world.groundHeight(b.x[i] - ux * 0.3, b.z[i] - uz * 0.3, y + 0.41);
   return ahead < y - 0.8 || behind < y - 0.8 || Math.abs(ahead - behind) < 0.03 ? v : v * climbs((ahead - behind) / 0.9, v, gear(g.s.army, i));
 }
 /** How fast he may be with so many metres to go to the spot where he wants to stand. */

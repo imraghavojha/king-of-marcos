@@ -5,9 +5,9 @@ import { newMotion } from '../shared/movement.ts';
 import { along, toWorld } from '../shared/course.ts';
 import { start as onLine } from '../shared/stunts.ts';
 import { heeds } from './heed.ts';
+import { standingRoom } from './standing-room.ts';
 import { inside } from './region.ts';
 import { anim as A, counter } from './state.ts';
-import { exit } from './vehicles.ts';
 import { checkPlay, newPlay, playTick, type PlayState } from './plays.ts';
 
 // The big moment of an act. It waits until somebody stands in the right place and looks, then goes from step to step.
@@ -90,17 +90,25 @@ export function checkBig(g: Game) {
 /** What one has to win by going away from where it began. */
 const AWAY = new Set(['chase', 'burden', 'carried']);
 function bring(g: Game, p: PlayerState, step: BigStep | undefined, n = g.s.players.indexOf(p)) {
+  // A rally mark belongs to the foot route. A mounted player may be
+  // tens of metres past it already. Stepping out here both stole their
+  // seat and teleported them back to the last mark every half second.
+  if (p.vehicle !== null) return;
   const big = bigOf(g)!, friend = g.s.players.find((q) => q !== p && alive(q)),
     list = step?.late ?? big.late ?? step?.stand, at: Spot | undefined = list?.length ? list[n % list.length] : friend && ([...friend.position] as Vec3);
   if (!at) return;
-  if (p.vehicle !== null) exit(g, p);
   settle(g, p, at, Math.max(p.health, 40), step);
   g.events.push({ type: 'brought', player: p.id, yaw: p.yaw });
   counter(g.s, 'big/brought');
 }
 function settle(g: Game, p: PlayerState, place: Spot, health: number, step: BigStep | undefined) {
   const at = spot(g, place), w = g.world, y = w.groundHeight(at[0], at[2], at[1] + 0.5);
-  p.position = [at[0], y > at[1] - 1 ? y : at[1], at[2]];
+  // A line or a moving platform owns the exact contact. Ordinary rally
+  // points can have filled up since the checkpoint was authored.
+  const ordinary = typeof place === 'string' || Array.isArray(place);
+  const reserved = g.s.players.filter(q => q !== p && alive(q)).map(q => q.position);
+  const room = ordinary ? standingRoom(g, at, reserved) : undefined;
+  p.position = room ?? [at[0], y > at[1] - 1 ? y : at[1], at[2]];
   p.velocity = [0, 0, 0];
   // The place is where the ground is now, however far his own steps are behind.
   if (w.course) p.clock = g.s.time;
@@ -277,16 +285,20 @@ export function bigTick(g: Game) {
       if (closed.some((area) => there(g, p, area)) || (lost && age > 2 && (others.length > 0 || age > 6))) bring(g, p, step);
     }
   }
-  const next = big.steps[b.step + 1];
+  // A consequence only reachable by drawing a weapon must not impose
+  // its own place, timer or condition on the peaceful route.
+  let to = b.step + 1;
+  while (big.steps[to]?.onlyDrawn) to++;
+  const next = big.steps[to];
   // The last step ends by itself, so that nothing holds the mission up.
-  const { after = 4, atMost = Infinity, place, faces: must, when } = next ?? { after: step.lasts ?? 8 };
+  const { after = 4, place, faces: must, when } = next ?? { after: step.lasts ?? 8 };
+  // An authored deadline wins even when a cue refers to a lost piece.
+  // Limit automatic waits for scenery. Never solve a player's task or
+  // move the group through a travel gate merely because time passed.
+  const atMost = next?.atMost ?? (when && !place && !b.play && !must ? Math.max(90, after + 30) : Infinity);
+  if (crew.length && age >= atMost) return enter(g, to);
   const ready = (!b.play || b.play.done) && age >= after && (!place || crew.some((p) => there(g, p, place))) && (!must || crew.some((p) => faces(p, spot(g, next!.matters.on ? { on: next!.matters.on, at: next!.matters.at as Vec3 } : next!.matters.at)))) && (!when || when(c));
-  if (crew.length && (ready || age >= atMost)) {
-    let to = b.step + 1;
-    // A step that only answers a drawn weapon is passed over.
-    while (big.steps[to]?.onlyDrawn) to++;
-    enter(g, to);
-  }
+  if (crew.length && ready) enter(g, to);
 }
 function soldiers(g: Game, step: BigStep) {
   const { s } = g, last = s.acts.big!.step === bigOf(g)!.steps.length - 1, men = step.men ?? (last ? 'busy' : 'fight');

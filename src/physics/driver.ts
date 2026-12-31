@@ -1,7 +1,7 @@
 import RAPIER, { type Collider, type PhysicsHooks, type RigidBody } from './rapier.ts';
 import { groups, Kind, type Space } from './space.ts';
 import { handling, heading, outline, type Meeting, type Motion } from '../shared/vehicle.ts';
-import { heft } from '../shared/car.ts';
+import { goes, heft } from '../shared/car.ts';
 import { turned } from './shapes.ts';
 import type { VehicleState } from '../shared/types.ts';
 
@@ -22,8 +22,12 @@ const PARKED = 1500, NUDGED = 150, SLOW = 3.5;
 const LIFT = 0.2;
 /** So round are its corners, and of the speed at which two things meet so much they have left when they part. */
 const ROUND = 0.05, BOUNCE = 0.2, SCRAPES = 0.5;
+/** Steel folds: of the speed at which two things meet, they part with no more than this share. */
+const BACK = 0.12;
+/** Metres that it is set out of another car in one tick, before it drives on. Every car moves in its own turn, so the last one may have been left standing in the one before. */
+const PARTS = 0.12;
 /** Metres above the lower edge of its bodywork that its wheels still climb: 0.64 m above the road, as in shared/vehicle.ts. A ramp, a kerb and the edge of a deck are the road. */
-const CLIMBS = 0.44;
+const CLIMBS = 0.44, /** With wheels as small as those of a golf cart a third of a metre is a wall. It flew over it, a metre and a half high. */ SMALL = 0.1;
 const TICK = 1 / 30;
 
 /** What stands here for a vehicle or a parked car as long as the step lasts: as heavy as it is, and free to give way. The ones everybody else asks about stay as they are. */
@@ -69,13 +73,13 @@ export class Driver {
     space.move();
     space.near(at.x, at.y, at.z, Math.max(front, back) + far + 0.4, top);
     space.fresh();
-    const long = (front + back) / 2, mid = (back - front) / 2, high = (top - low) / 2, shape = this.hull(own.kind, wide, high, long),
+    const climbs = own.kind === 'golfCart' ? SMALL : CLIMBS, long = (front + back) / 2, mid = (back - front) / 2, high = (top - low) / 2, shape = this.hull(own.kind, wide, high, long),
       // Seen from its origin the middle of the hull lies behind or before it, and above.
       placed = (x: number, z: number, turn: number) => { const q = spun(turn, at.pitch, at.roll), o = turnBy(q, 0, (low + top) / 2, mid); return { p: { x: x + o.x, y: at.y + o.y, z: z + o.z }, q }; },
       mine = (c: Collider) => { if (this.under.has(c.handle)) return false; const o = space.ownerOf(c); return !(o && o.id === own.id && (o.kind === Kind.car || o.kind === Kind.driven)); }, meets = own.kind === 'glassBoat' ? MEETS & ~Kind.floor : MEETS;
     const { p, q } = placed(X, Z, yaw);
     this.under.clear();
-    if (own.kind !== 'glassBoat') this.rolls(p, q, shape);
+    if (own.kind !== 'glassBoat') this.rolls(p, q, shape, climbs);
     if (!engine.intersectionWithShape(p, q, shape, undefined, groups(0xffff, meets), undefined, undefined, mine) && !(own.kind === 'glassBoat' && town.boats?.some((o) => o.id !== own.id && o.kind === own.kind && o.held === undefined && near(o) && this.beside(o, p, q, shape)))) return free();
     // What may break is told what comes at it before it has to hold.
     if (strikes) for (let n = 0; n < 4; n++) {
@@ -85,13 +89,14 @@ export class Driver {
       space.mend(); space.fresh();
     }
 
-    if (own.kind !== 'glassBoat') { const { p, q } = placed(at.x, at.z, at.yaw); this.rolls(p, q, shape); }
+    if (own.kind !== 'glassBoat') { const { p, q } = placed(at.x, at.z, at.yaw); this.rolls(p, q, shape, climbs); }
+    if (own.kind !== 'glassBoat') this.part(own, at, placed, shape);
     met.wall = met.car = 0; met.cars.length = met.parked.length = 0;
     const body = this.stand(at.x, at.y, at.z, spun(at.yaw, at.pitch, at.roll), at.vx, at.vz, mass, inertia, 0.6, -ahead), firm = own.kind === 'glassBoat' ? FAST & ~Kind.floor : FAST,
       collider = engine.createCollider(this.bulk(own.kind, firm).setActiveHooks(RAPIER.ActiveHooks.FILTER_CONTACT_PAIRS), body);
     body.setAngvel({ x: 0, y: at.turn, z: 0 }, true);
     this.gather(own, at, near);
-    const steps = Math.max(1, Math.ceil(far / FINE)), was = engine.timestep;
+    const steps = Math.max(1, Math.ceil(far / FINE)), was = engine.timestep, { vx, vz } = at;
     engine.timestep = TICK / steps;
     let walls = 0, cars = 0;
     this.touched.clear();
@@ -107,10 +112,11 @@ export class Driver {
     }
     engine.timestep = was;
     const t = body.translation(), v = body.linvel(), f = turnBy(body.rotation(), 0, 0, -1), turned = Math.atan2(-f.x, -f.z);
-    at.x = t.x; at.z = t.z; at.vx = v.x; at.vz = v.z; at.turn = body.angvel().y;
+    at.x = t.x; at.z = t.z; at.turn = body.angvel().y;
+    const keeps = this.bound(v, vx, vz, vx, vz); at.vx = v.x; at.vz = v.z; at.turn *= keeps;
     at.yaw += Math.atan2(Math.sin(turned - at.yaw), Math.cos(turned - at.yaw));
     met.wall = walls / mass; met.car = cars / mass;
-    this.settle();
+    this.settle(vx, vz);
     engine.removeRigidBody(body);
     // The engine lets things sink into each other for a moment. A car stands in no wall: if its tail has swung into one, it is set beside it, and where there is no room for that it has not turned.
     if (!this.apart(at, placed, shape, firm)) { const x = at.x, z = at.z, turned = at.yaw; at.x = x0; at.z = z0; at.yaw = yaw0; at.turn = 0; if (!this.apart(at, placed, shape, firm)) { at.x = x; at.z = z; at.yaw = turned; } }
@@ -143,14 +149,14 @@ export class Driver {
   }
 
   /** Of what it touches here, all that its wheels take: where they would stand is no higher than they climb. */
-  private rolls(p: { x: number; y: number; z: number }, q: { x: number; y: number; z: number; w: number }, shape: Hulk) {
+  private rolls(p: { x: number; y: number; z: number }, q: { x: number; y: number; z: number; w: number }, shape: Hulk, climbs: number) {
     const { space: { engine, town }, under } = this, nose = turnBy(q, 0, 0, -1), flat = Math.hypot(nose.x, nose.z) || 1, rise = nose.y / flat, half = shape.halfExtents.y + ROUND;
     engine.intersectionsWithShape(p, q, shape, (o) => {
       if (under.has(o.handle)) return true;
       const t = o.contactShape(shape, p, q, 0);
       if (!t) return true;
       const l = Math.hypot(t.normal1.x, t.normal1.z), k = l > 0.01 ? 0.06 / l : 0, x = t.point1.x - t.normal1.x * k, z = t.point1.z - t.normal1.z * k,
-        low = p.y - half + (((x - p.x) * nose.x + (z - p.z) * nose.z) / flat) * rise, high = low + CLIMBS, from = high + 1,
+        low = p.y - half + (((x - p.x) * nose.x + (z - p.z) * nose.z) / flat) * rise, high = low + climbs, from = high + 1,
         far = o.castRay(new RAPIER.Ray({ x, y: from, z }, { x: 0, y: -1, z: 0 }), 3, true), top = far < 0 ? t.point1.y : from - far;
       if (top <= high && Math.max(town.groundHeight(x, z, high, true), town.course?.top(x, z, high) ?? -Infinity) >= top - 0.08) under.add(o.handle);
       return true;
@@ -179,6 +185,21 @@ export class Driver {
     at.x = x; at.z = z;
     return false;
   }
+  /** Out of another vehicle as that one stands now, by the shortest way over the ground and not into a wall. */
+  private part(own: VehicleState, at: Motion, placed: (x: number, z: number, turn: number) => { p: { x: number; y: number; z: number }; q: { x: number; y: number; z: number; w: number } }, shape: Hulk) {
+    const { space } = this, { p, q } = placed(at.x, at.z, at.yaw);
+    let deep = 0.01, nx = 0, nz = 0;
+    space.engine.intersectionsWithShape(p, q, shape, (o) => {
+      const it = space.ownerOf(o); if (!it || it.id === own.id) return true;
+      const t = o.contactShape(shape, p, q, 0), l = t ? Math.hypot(t.normal1.x, t.normal1.z) : 0;
+      if (t && l > 0.3 && -t.distance / l > deep) { deep = -t.distance / l; nx = t.normal1.x / l; nz = t.normal1.z / l; }
+      return true;
+    }, undefined, groups(0xffff, Kind.car | Kind.driven));
+    if (!nx && !nz) return;
+    const far = Math.min(deep, PARTS), x = at.x + nx * far, z = at.z + nz * far, there = placed(x, z, at.yaw);
+    if (space.engine.intersectionWithShape(there.p, there.q, shape, undefined, groups(0xffff, FAST | Kind.parked), undefined, undefined, (o) => !this.under.has(o.handle))) return;
+    at.x = x; at.z = z;
+  }
   /** A boat is not in the space, or nobody could stand on its deck. */
   private beside(o: VehicleState, p: { x: number; y: number; z: number }, q: { x: number; y: number; z: number; w: number }, shape: Hulk) {
     const [a, b, c, d] = heading(o), turn = { x: a, y: b, z: c, w: d }, { front, back, low, top } = outline[o.kind], m = turnBy(turn, 0, (low + top) / 2, (back - front) / 2);
@@ -204,7 +225,7 @@ export class Driver {
     others.length = 0;
     for (const car of space.town.boats ?? []) {
       if (car.id === own.id || car.held !== undefined || (car.kind === 'glassBoat') !== (own.kind === 'glassBoat') || !near(car)) continue;
-      const [x, y, z] = car.position, [a, b, c, d] = heading(car), vx = onWire(car.velocity[0]), vz = onWire(car.velocity[2]), mass = car.kind === 'glassBoat' ? 4000 : car.kind === 'horse' ? 500 : heft(car), half = handling[car.kind].length,
+      const [x, y, z] = car.position, [a, b, c, d] = heading(car), [fast0, fast2] = goes(car), vx = onWire(fast0), vz = onWire(fast2), mass = car.kind === 'glassBoat' ? 4000 : car.kind === 'horse' ? 500 : heft(car), half = handling[car.kind].length,
         body = this.stand(x, y, z, { x: a, y: b, z: c, w: d }, vx, vz, mass, (mass * (half * half + 1)) / 3), { wide, front, back } = outline[car.kind];
       engine.createCollider(this.bulk(car.kind, FAST).setCollisionGroups(groups(STUFF, FAST)), body);
       engine.createCollider(this.column(wide, (front + back) / 2, (back - front) / 2).setRestitution(car.kind === 'horse' ? 0 : BOUNCE), body);
@@ -221,11 +242,28 @@ export class Driver {
       others.push({ body, id, vx: 0, vz: 0 });
     });
   }
+  /**
+   * Nobody leaves a crash faster than the fastest came into it, and nobody comes back faster than what came at him, but for the little that steel gives back. Between a bus
+   * and a wall the engine found no answer in its few rounds: a saloon left at 52 km/h where nothing had come faster than 29, and threw the bus back. `v` is what it says,
+   * `vx`, `vz` what this one had, `ox`, `oz` what the one had whose turn it is. Returns the share that is left.
+   */
+  private bound(v: { x: number; z: number }, vx: number, vz: number, ox: number, oz: number) {
+    const had = Math.hypot(vx, vz), left = Math.hypot(v.x, v.z), l = had > 0.5 ? had : left;
+    if (l < 1e-6) return 1;
+    const ux = (had > 0.5 ? vx : v.x) / l, uz = (had > 0.5 ? vz : v.z) / l, own = vx * ux + vz * uz, goes = v.x * ux + v.z * uz;
+    let most = Math.max(own, ox * ux + oz * uz), least = Math.min(0, ox * ux + oz * uz);
+    for (const o of this.others) if (this.touched.has(o.body.handle)) { const a = o.vx * ux + o.vz * uz; most = Math.max(most, a); least = Math.min(least, a); }
+    if (Math.max(most, -least) < SLOW) return 1;
+    const to = Math.min(most + BACK * (most - Math.min(own, 0)), Math.max(least - BACK * (own - least), goes));
+    if (to === goes) return 1;
+    v.x += (to - goes) * ux; v.z += (to - goes) * uz;
+    return Math.abs(goes) > 1e-6 ? Math.min(1, Math.abs(to / goes)) : 1;
+  }
   /** Only what the blow has given them is told. Whoever moves them does it when their turn comes. */
-  private settle() {
+  private settle(vx: number, vz: number) {
     const { others, met, touched, space: { engine } } = this;
     for (const o of others) {
-      const v = o.body.linvel(), dx = v.x - o.vx, dz = v.z - o.vz, spin = o.body.angvel().y, hit = touched.has(o.body.handle);
+      const v = o.body.linvel(), spin = o.body.angvel().y * this.bound(v, o.vx, o.vz, vx, vz), dx = v.x - o.vx, dz = v.z - o.vz, hit = touched.has(o.body.handle);
       engine.removeRigidBody(o.body);
       if (!hit || Math.hypot(dx, dz) < 1e-4) continue;
       if (o.car) met.cars.push([o.car, dx, dz, spin, Math.hypot(dx, dz)]);

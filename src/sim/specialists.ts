@@ -305,7 +305,7 @@ export function specialStrike(g: Game, i: number, p: PlayerState, o: Vec3): bool
       // He has to plant his rear foot to haul the rope in. A narrow wall
       // can clear the throwing hand while leaving that foot in the air.
       // Whoever stands on something afloat has no ground under either foot.
-      const heel = g.world.groundHeight(v.x[i] - 0.55 * dx / d, v.z[i] - 0.55 * dz / d, v.y[i] + 0.4), afloat = v.y[i] - g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4) > 0.5;
+      const heel = g.world.groundHeight(v.x[i] - 0.55 * dx / d, v.z[i] - 0.55 * dz / d, v.y[i] + 0.41), afloat = v.y[i] - g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.41) > 0.5;
       if (!clear || (!afloat && v.y[i] - heel > 0.5) || miss > 1.7 || p.stance === 'dive' || !rangedHit(g, p)) {
         counter(s, 'hookEvaded');
         return true;

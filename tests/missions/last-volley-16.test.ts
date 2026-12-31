@@ -28,7 +28,9 @@ test('while the torch approaches the gate the last ladders rise and the archers 
     }
     const f = line.read(game.mission, { ...snapshot, tick: game.s.time, soldiers: game.s.army.view, told: [{ id: 'light/runs', at: 2 }] }, events);
     firstDay(f);
-    if (f.notes.some(n => n.key === 'friend/player1' && n.position[2] < 49.2)) friend++;
+    const caller = f.notes.find(n => n.key === 'friend/player1');
+    if (caller && caller.position[2] < 49.2) friend++;
+    if (caller) assert.ok(Math.hypot(caller.position[0] + 317.64, caller.position[2] - 49.05) > 0.65, 'caller in the player lane');
     if (f.notes.some(n => n.key === 'far/white' && n.position[1] > -9)) light++;
     seen++;
   }

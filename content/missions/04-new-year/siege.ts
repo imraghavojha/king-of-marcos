@@ -4,7 +4,8 @@ import { wound } from '../../../src/sim/combat.ts';
 import { UNITS } from '../../../src/shared/constants.ts';
 import { guardOf } from '../../../src/sim/pressure.ts';
 import { host, since } from '../06-home-court/host.ts';
-import type { Piece } from '../../../src/shared/course.ts';
+import { LEAD } from '../../../src/sim/heave.ts';
+import type { Key, Piece } from '../../../src/shared/course.ts';
 import { bowl, south } from './places.ts';
 
 // The Guild's tower as a thing one cannot walk through. The engine moves it and gives it health; it has no walls there.
@@ -51,13 +52,21 @@ export function inTower(ctx: MissionContext, x: number, z: number, more = 0): bo
 export const PLACE: [number, number] = [13, 17.5];
 const origin = bowl(14, -24), end = bowl(...PLACE);
 const RUN = 24.5;
+// Follow the visible tower around its right wheel (vehicles/siege.ts).
+// The course starts LEAD ticks after the release, when the hull disappears.
+const hinge = 2, height = LAIN.to - hinge;
+const lean = Array.from({ length: 19 }, (_, k): Key => {
+  const t = (k + 1) / 10;
+  return { t, turn: [0, 0, -Math.min(1.44, 0.03 * Math.expm1((t + LEAD / 30) * 1.75))], ease: 'linear' };
+});
 /** A moving course body, shared by the camera, feet and the army. The engine draws it. */
 export const guild: Piece[] = [
   { id: 'guild', at: origin, yaw: south, gentle: true, whole: true,
     blocks: [{ at: [0, 4, 0], half: [HALF.x, 4, HALF.z], look: 'none', surface: 'wood' }],
     keys: [{ t: RUN, move: [end[0] - origin[0], 0, end[2] - origin[2]], ease: 'linear' }] },
-  { id: 'guildWreck', at: end, yaw: south, late: true, whole: true, keys: [],
-    blocks: [{ at: [(LAIN.from + LAIN.to) / 2, 1.6, 0], half: [(LAIN.to - LAIN.from) / 2, 1.6, LAIN.z], look: 'none', surface: 'wood' }] },
+  { id: 'guildWreck', at: [end[0] + hinge * Math.cos(south), end[1], end[2] - hinge * Math.sin(south)],
+    yaw: south, late: true, whole: true, gentle: true, keys: lean,
+    blocks: [{ at: [-1.6, height / 2, 0], half: [1.6, height / 2, LAIN.z], look: 'none', surface: 'wood' }] },
 ];
 export function rolls(ctx: MissionContext) {
   const c = ctx.counters,

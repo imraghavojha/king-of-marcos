@@ -26,7 +26,7 @@ function place(g: Game, id: string, at: readonly number[]): Vec3 | [] {
     const r = 0.9 * (1 + (n >> 3)),
       x = at[0] + Math.sin((n * Math.PI) / 4) * r,
       z = at[2] + Math.cos((n * Math.PI) / 4) * r,
-      y = w.groundHeight(x, z, at[1] + 0.4);
+      y = w.groundHeight(x, z, at[1] + 0.41);
     if (Math.abs(y - at[1]) < 0.4 && free(x, y, z, 0.8) && !w.blocked(x, y, z, 0.25, 1.6) && !w.covered(at[0], at[1] + 1, at[2], x, y + 1, z)) return [x, y, z];
   }
   return [];

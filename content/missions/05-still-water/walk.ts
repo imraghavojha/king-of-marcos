@@ -202,7 +202,7 @@ export function swimmer(c: C) {
   if (comes) { k['she/s'] = 0; [k['she/x'], , k['she/z']] = walk(0.5, 2).at; k['she/y'] = LAKE - (carried >= 0 ? 1.15 : 3); }
   let to: Vec3, pace = 4.6;
   if (c.id === 'far' || c.id === 'ride' || c.id === 'call' || c.id === 'lamp' || c.inside('landing')) { k['she/s'] = Math.min(LONG, k['she/s'] + pace / 30); to = k['she/s'] < LONG - 0.1 ? walk(k['she/s']).at : BENCH; }
-  else { const s = along(lead.position), goal = s.off < 6 ? Math.max(0, s.s - 1.9) : 0, d = goal - k['she/s']; pace = Math.abs(d) > 4 ? 6 : 4; k['she/s'] += Math.sign(d) * Math.min(Math.abs(d), pace / 30); to = walk(k['she/s'], 0.35).at; }
+  else { const s = along(lead.position), goal = s.off < 6 ? Math.max(0, s.s - 1.9) : 0, d = goal - k['she/s']; pace = Math.abs(d) > 4 ? 4.75 : 4; k['she/s'] += Math.sign(d) * Math.min(Math.abs(d), pace / 30); to = walk(k['she/s'], 0.35).at; }
   const dx = to[0] - k['she/x'], dz = to[2] - k['she/z'], d = Math.hypot(dx, dz);
   const u = Math.min(1, (pace * 1.15) / 30 / Math.max(d, 1e-6));
   // She climbs beside a plank and then steps onto it. She came up through the boards.
@@ -222,6 +222,7 @@ export function swimmer(c: C) {
       const across = 1.9 / Math.max(d, 1e-6);
       const lip = y >= DECK - 0.2 && d > 0.01 && world.groundHeight(x + dx * across, z + dz * across, DECK + 0.4) >= DECK - 0.2;
       k['she/vy'] = lip ? 2.15 : 0;
+      if (lip) cue(c, 'walk/jump');
     }
     k['she/vy'] += GRAVITY / 30;
     k['she/y'] = Math.max(under, y + k['she/vy'] / 30);

@@ -19,7 +19,7 @@ const hauled = (t = 2.4): Piece['then'] => ({ keys: [{ t: 0.4, move: [0, -LOFT +
 
 /**
  * What carries the boards. They can be shot to pieces, and after an evening of fighting on them they are, so there is a second
- * floor a hand's breadth below, in one piece from the first minute to the last. It is open only where the two traps are.
+ * floor a hand's breadth below, in one piece from the first minute to the last. It is open at the two traps and at the prompter’s box.
  */
 const UNDER = 0.07, TRAPS = 1.06;
 export function overTrap(x: number, z: number) {
@@ -27,8 +27,15 @@ export function overTrap(x: number, z: number) {
   return Math.abs(Math.abs(u) - 4) <= TRAPS && Math.abs(v) <= TRAPS;
 }
 const joist = (u0: number, u1: number, v0: number, v1: number): Block => wood([(u0 + u1) / 2, -UNDER - 0.05, (v0 + v1) / 2], [(u1 - u0) / 2, 0.05, (v1 - v0) / 2]);
-const joists: Piece = { id: 'joists', at: stagePoint(0, 0), yaw: TURN, keys: [{ t: 0 }], blocks: [joist(-7, 7, -5, -TRAPS), joist(-7, 7, TRAPS, 5.3), joist(-7, -4 - TRAPS, -TRAPS, TRAPS), joist(-4 + TRAPS, 4 - TRAPS, -TRAPS, TRAPS), joist(4 + TRAPS, 7, -TRAPS, TRAPS)] };
-
+// The original stage slab at (0,4) is a solid two-metre square, all the way to the pit floor.
+// Replace it with boards around the shell and a half-metre wooden riser under the prompter.
+export const PROMPT = { slab: 495, v: 4.35, foot: -1.13 };
+const joists: Piece = { id: 'joists', at: stagePoint(0, 0), yaw: TURN, keys: [{ t: 0 }], blocks: [
+  joist(-7, 7, -5, -TRAPS), joist(-7, 7, TRAPS, 3), joist(-7, -1, 3, 5.3), joist(1, 7, 3, 5.3),
+  joist(-7, -4 - TRAPS, -TRAPS, TRAPS), joist(-4 + TRAPS, 4 - TRAPS, -TRAPS, TRAPS), joist(4 + TRAPS, 7, -TRAPS, TRAPS),
+  joist(-1, 1, 3, 3.94), joist(-1, 1, 4.76, 5.3), joist(-1, -0.56, 3.94, 4.76), joist(0.56, 1, 3.94, 4.76),
+  wood([0, PROMPT.foot - 0.245, PROMPT.v], [0.55, 0.245, 0.4]),
+] };
 /**
  * A flat on a hinge at the top of the west ramp, where his company comes up. It stands open along the side of the ramp. Whoever
  * holds its rope keeps it shut, and whoever is behind it has to walk round. Behind the scenes everything is held by somebody.

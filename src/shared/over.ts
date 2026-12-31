@@ -2,8 +2,9 @@
 // arc: he goes on as fast as the edge lets him while he rises. Nothing is kept from tick to tick but the place he goes to, so the machine of
 // the player and the host work out the same way from any tick. Only + - * / and Math.sqrt, like gait.ts.
 
-/** Metres above his feet that still count as a step: `blocked` lets him over it. */
-export const STEP = 0.39;
+/** So high he steps without being lifted by a hand. The engine begins to feel his body 0.4 m above his soles (physics/space.ts, SHIN), and this has to lie above that: with 0.39
+ * here, nothing told him of an edge of 0.4 m, neither as a step nor as a wall, and he waded through every low wall and bench of that height. */
+export const STEP = 0.41;
 /** As high as he reaches, and from where it is a climb with both hands and no vault. */
 export const REACH = 1.94, CHEST = 1.1;
 /** Ticks after which he lets go, whatever holds him up. */

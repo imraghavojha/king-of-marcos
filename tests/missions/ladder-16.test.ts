@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { firstDay } from '../../content/missions/16-first-day/index.ts';
-import { ladders, send } from '../../content/missions/16-first-day/ladders.ts';
+import { deckClear, ladders, send } from '../../content/missions/16-first-day/ladders.ts';
 import { CLIMBS } from '../../content/missions/16-first-day/places.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { anim } from '../../src/sim/state.ts';
@@ -130,4 +130,14 @@ test('both tower crews climb from inside before setting foot on the open bridge'
     });
   }
   for (const i of men) assert.ok(v.x[i] < deck(i)[0], 'left the hatch');
+});
+
+test('the tower cannot release a new file while the first rung is in view', () => {
+  const { c } = siege();
+  const p = c.players[0], [x, y, z] = CLIMBS[5].run[0];
+  p.position = [x - 20, y - 2, z];
+  p.yaw = -Math.PI / 2;
+  assert.equal(deckClear(c, 5, 3), false);
+  p.yaw = Math.PI / 2;
+  assert.equal(deckClear(c, 5, 3), true);
 });

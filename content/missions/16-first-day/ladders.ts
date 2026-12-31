@@ -71,6 +71,12 @@ function approach(k: number, d: number): Vec3 {
   const [px, pz] = lane(k, d, x + (X - x) * d / at[1], z + (Z - z) * d / at[1]);
   return [px, y, pz];
 }
+const rung = (rank: number) => -2.05 - rank * 1.8;
+/** Check the actual first rung, not the wheels several metres below it. */
+export function deckClear(c: C, k: number, count: number) {
+  for (let j = 0; j < count; j++) if (!hidden(host(c), ...approach(k, rung(j)))) return false;
+  return true;
+}
 /** Some come out of the dark for ladder k, or over bridge k - 4. */
 export function send(c: C, k: number, count: number) {
   const g = host(c), a = g.s.army, v = a.view, n = (c.counters['lad/sent'] = (c.counters['lad/sent'] ?? 0) + 1);
@@ -91,7 +97,7 @@ export function send(c: C, k: number, count: number) {
   // Nor among those who are on their way to the same ladder already.
   if (!CLIMBS[k].bridge) for (const i of climbers(c)) if (c.counters[`up/${v.id[i]}/w`] === k && c.counters['up/' + v.id[i]] <= WAYS[k].foot) start = Math.min(start, c.counters['up/' + v.id[i]] - 2.2);
   if (start < -110) return;
-  const behind = (j: number) => (CLIMBS[k].bridge ? -2.05 - j * 1.8 : start - j * 2.2);
+  const behind = (j: number) => (CLIMBS[k].bridge ? rung(j) : start - j * 2.2);
   for (let j = 0; j < count; j++) {
     const first = v.count, was = new Set<number>();
     for (let i = 0; i < first; i++) if (a.hp[i] > 0) was.add(v.id[i]);

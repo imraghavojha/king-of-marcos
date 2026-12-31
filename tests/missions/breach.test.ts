@@ -423,8 +423,18 @@ test('where the tower throws him nobody dead lies, and nobody is taken away befo
 });
 test('the hand: whoever pulls him up looks at him and holds his arms out from when he hangs there until he stands, and nobody else up there does one thing for longer than four seconds', built, () => {
   const line = new Timeline(), bad = new Set<string>(), same = new Map<string, { pose: string; from: number }>(), did = new Set<string>(); let hung = 0, long = 0;
+  const previous = new Map<string, Vec3>(), reached = new Set<string>();
   breach(110, 'turns', undefined, (g, out) => {
     const f = line.read(g.mission, out.snapshot, out.events), p = out.snapshot.players[0], step = big.steps[g.s.acts.big?.step ?? -1]?.id; f.notes = []; common(f, null, 1); score(f);
+    for (const id of ['binder', 'swimmer']) {
+      const key = 'friend/' + id, body = f.notes.filter((n) => n.key === key || n.actorKey === key);
+      if (!body.length) continue;
+      assert.equal(body.length, 1, 'double ' + id);
+      const at = body[0].position, last = previous.get(key);
+      if (last) assert.ok(Math.hypot(...at.map((q, i) => q - last[i])) < 1, id + ' jumped from ' + last + ' to ' + at + ' during ' + step);
+      previous.set(key, [...at]);
+      if (at[0] > CREST.west && at[1] >= CREST.top - 0.3) reached.add(id);
+    }
     if (!['crush', 'hand', 'hold'].includes(step) || f.age('breach/hold') > 0.8) return;
     for (const h of out.snapshot.people ?? []) {
       const n = f.notes.find((q) => q.key === 'person:' + h.id); if (!h.id.startsWith('breach/') || !n || h.position[1] < CREST.top - 0.6) continue;
@@ -437,6 +447,7 @@ test('the hand: whoever pulls him up looks at him and holds his arms out from wh
       const q = same.get(h.id); if (q?.pose !== n.pose) same.set(h.id, { pose: n.pose!, from: g.s.time }); else long = Math.max(long, (g.s.time - q!.from) / 30);
     }
   });
+  assert.equal(reached.size, 2, 'did not reach the ridge: ' + JSON.stringify([...previous]));
   assert.ok(hung > 40, `${hung}`); assert.deepEqual([...bad], []); assert.deepEqual([...did].sort(), ['carry', 'haul']); assert.ok(long > 1 && long <= 4, `${long.toFixed(1)} s`);
 });
 test('running at the flash does not cause a hidden pull back to the wall', built, () => {

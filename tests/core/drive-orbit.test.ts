@@ -27,3 +27,34 @@ test('accelerating after boarding from the opposite heading keeps the cab in the
     assert.ok(Math.cos(chase.yaw - angle) > 0.99);
   }
 });
+
+test('a tyre chassis leads the view through a bend, yields to the mouse and follows sustained reverse', () => {
+  const chase = new ChaseCamera(), camera = new PerspectiveCamera(56,16/9,0.08,500);
+  // The tyre heading is authoritative even when a rounded pose is a tick behind.
+  const car = { id: 1, kind: 'pickup', position: [0,0,0], rotation: [0,0,0,1], driveSpeed: 12,
+    slip: 0, chassis: [0,0], health: 100 } as VehicleState;
+  const p = { id: 0, position: car.position, velocity: [0,0,-12], health: 100, stance: 'driving', vehicle: 1,
+    aiming: false, weapon: 'pistol', motion: newMotion() } as PlayerState;
+  const step = (n: number) => {
+    for (let i = 0; i < n; i++) chase.update(1/60,p,car.position,null,camera,'pickup',false,car);
+  };
+  step(60);
+  car.chassis![1] = 1024;
+  for (let i = 1; i <= 120; i++) {
+    car.chassis![0] = Math.round(i / 120 * 16384);
+    step(1);
+  }
+  assert.ok(chase.yaw > 0.65 && chase.yaw < 1);
+  const bearing = chase.yaw;
+  chase.turn(-1.2,0);
+  step(30);
+  assert.ok(Math.abs(chase.yaw - bearing + 1.2) < 1e-6);
+  car.chassis![1] = 0;
+  step(150);
+  assert.ok(Math.abs(chase.yaw - 1) < 0.05);
+  car.driveSpeed = -5;
+  step(40);
+  assert.ok(Math.cos(chase.yaw - 1) > 0.99, 'a rebound should not turn the view');
+  step(240);
+  assert.ok(Math.cos(chase.yaw - 1) < -0.99, 'the road behind is now ahead');
+});

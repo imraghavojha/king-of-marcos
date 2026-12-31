@@ -1,6 +1,7 @@
 import type { Game } from './index.ts';
 import { Button, type PlayerState, type Vec3, type VehicleId } from '../shared/types.ts';
-import { newMotion } from '../shared/movement.ts';
+import { guardOf } from './pressure.ts';
+import { newMotion, support } from '../shared/movement.ts';
 import { addVehicle } from './vehicles.ts';
 import { dist } from './state.ts';
 import { away, chance, muster, populate, queuePopulation, regionOf, regroup, watch, within } from './population.ts';
@@ -51,6 +52,35 @@ function beacon(g: Game): Vec3 | null {
     at = typeof beacon === 'function' ? beacon(g.runtime) : beacon;
   return at ? [...g.point(at)] : null;
 }
+// A quiet act may have no caption of its own. Keep the spoken line and
+// give Tab a short answer using the actual interaction at the beacon.
+// Never overwrite instructions supplied by a mission while it plays.
+function guidance(g: Game) {
+  const { objective, props } = g.s;
+  if (!objective) return;
+  const authored = g.mission.acts![g.s.step]?.goal;
+  if (authored) {
+    // A temporary instruction may be cleared between two steps of a
+    // set piece. Tab can still show the purpose of the whole act.
+    objective.goal ||= authored;
+    return;
+  }
+  const key = 'guidance/' + g.s.step;
+  const def = g.mission.props ?? [];
+  const label = (i: number) => i === -1 ? 'Look around' : i === -2 ? 'Reach the marker' : def[i]?.says;
+  if (objective.goal && objective.goal !== label(g.s.counters[key])) return;
+  const at = objective.target;
+  let match = at ? -2 : -1, near = 9;
+  if (at) for (let i = 0; i < props.length; i++) {
+    const says = def[i]?.says;
+    if (!props[i].active || !says || says.trim().split(/\s+/).length > 4) continue;
+    const d = dist(at, props[i].position);
+    if (d < near) { near = d; match = i; }
+  }
+  g.s.counters[key] = match;
+  objective.goal = label(match);
+}
+
 /** Makes an act current from any state. Acts in between leave their settled state behind. */
 export function enterAct(g: Game, index: number, finished = false) {
   const s = g.s,
@@ -102,6 +132,16 @@ export function retryAct(g: Game, retries: number) {
   regroup(g);
   s.players.forEach((p, i) => kept[i] && (p.position = kept[i]));
   bigRetry(g);
+  // A restored wind-up is already inside the director's rest period.
+  // Give each member the same breathing room as after a friend's rescue.
+  for (const p of s.players) {
+    const guard = guardOf(g,p), until = s.time + 75;
+    guard.strike = Math.max(guard.strike, until);
+    guard.shot = Math.max(guard.shot, until);
+    guard.grab = Math.max(guard.grab, until);
+    guard.shove = Math.max(guard.shove, until);
+    guard.helps = Math.max(guard.helps ?? 0, until);
+  }
 }
 /** Puts cars in the street, facing along it, where there is room to drive off. The first one near the players. */
 function parkCars(g: Game, cars: readonly VehicleId[]) {
@@ -139,15 +179,36 @@ function parkCars(g: Game, cars: readonly VehicleId[]) {
     }
   });
 }
-/** Is this a moment to come back to? Somebody stands on firm ground, and nobody is about to die. */
+// A checkpoint can be pending for many ticks. Never turn a fall, a failed play or
+// the frame before a wipe into the new place to retry.
 export function sound(g: Game) {
   const s = g.s;
-  return (
-    s.time === 0 ||
-    (s.players.some((p) => p.health > 0) &&
-      s.players.every((p) => p.health <= 0 || (p.stance !== 'air' && p.stance !== 'dive' && p.stance !== 'mantle' && !p.stunt && p.position[1] > -500)) &&
-      !s.missiles.some((m) => m.enemy))
-  );
+  if (s.retry || !s.players.some(p => p.health > 0)) return false;
+  if (!s.time) return true;
+  if (s.missiles.some(m => m.enemy)) return false;
+  return s.players.every(p => {
+    if (p.health <= 0) return true; // regroup brings them back to a friend
+    if (!p.position.every(Number.isFinite) || p.position[1] < -500 || p.stunt || p.hooked !== undefined || p.draggedBy !== undefined || p.netTicks) return false;
+    if (p.vehicle !== null) return s.vehicles.some(v => v.id === p.vehicle && v.health > 0);
+    if (p.stance === 'air' || p.stance === 'dive' || p.stance === 'mantle') return false;
+    if (p.swimming || p.deck !== undefined || (g.world.course?.under(p.position, s.time) ?? -1) >= 0) return true;
+    const [x,y,z] = p.position;
+    return Math.abs(support(g.world,x,z,y+0.39) - y) < 0.25;
+  });
+}
+
+// Use the quiet gaps in long acts, not just the first one a director calls
+// a rest. Leave authored checkpoint timing alone while a set piece owns it.
+function rememberRest(g: Game) {
+  const {s} = g;
+  if (s.time % 30 || s.time - s.acts.lastSave < 30*35 || s.checkpoint || s.retry ||
+      (s.acts.big && s.acts.big.step >= 0 && !s.acts.big.over)) return;
+  if (s.players.some(p => p.health < 50 || p.swimming || p.deck !== undefined) ||
+      g.runtime.intensity > 0.25 || !sound(g)) return;
+  const {army:a} = s, v = a.view;
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !a.passive[i] &&
+      s.players.some(p => Math.hypot(v.x[i]-p.position[0],v.y[i]-p.position[1],v.z[i]-p.position[2]) < 14)) return;
+  s.checkpoint = true;
 }
 /** While somebody still stands, nobody stays dead. He catches up from where no enemy is. */
 function comeBack(g: Game) {
@@ -326,7 +387,11 @@ export function actTick(g: Game) {
     act = acts[s.step];
   if (!act || !s.objective) return;
   if (g.mission.clock) s.hour = ((s.hour ?? 10) + g.mission.clock / 1800) % 24;
-  if (act.refill && s.time - s.acts.lastSave > 1800 && s.time % 30 === 0 && g.runtime.intensity < 0.1 && s.players.every((p) => p.health > 50)) s.checkpoint = true;
+  rememberRest(g);
+  // Solo has two seconds to hold Use. Leave nearly two more to begin it,
+  // then enough time for the checkpoint curtain to open within five.
+  if (s.players.length === 1 && s.players[0].stance === 'downed' && s.kit[0].self)
+    s.kit[0].bleed = Math.min(s.kit[0].bleed, 114);
   g.safe('watch', watch);
   g.safe('come back', comeBack);
   g.safe('work', work);
@@ -371,6 +436,7 @@ export function actTick(g: Game) {
     }
   }
   g.safe('act order', moveOn);
+  guidance(g);
 }
 /** Is this act over, or has somebody gone ahead into another one? */
 function moveOn(g: Game) {
@@ -380,7 +446,10 @@ function moveOn(g: Game) {
   if (s.next) {
     const to = s.next === 'complete' ? acts.length : acts.findIndex((a) => a.id === s.next);
     if (to < 0) { const { next } = s; s.next = ''; throw new Error('Unknown act ' + next); }
-    return enterAct(g, to);
+    // A stale or duplicate signal used to run arrive again every tick,
+    // resetting elapsed and preventing the current goal from completing.
+    if (to > s.step) return enterAct(g, to);
+    s.next = '';
   }
   if (bigHolds(g)) return;
   // Furthest first. Ground shared with the current act belongs to the current act.

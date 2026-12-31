@@ -1,4 +1,5 @@
 import type { Vec3 } from '../shared/types.ts';
+import { standingRoom } from './standing-room.ts';
 import { enterAct } from './acts.ts';
 import type { Checkpoint, Game } from './index.ts';
 import type { Mission } from './mission.ts';
@@ -15,11 +16,26 @@ export function startAt(g: Game, id: string): void {
   if (mission.acts?.length) {
     const list = mission.acts, where = (i: number): Vec3 | null => { const { beacon } = list[i], at = typeof beacon === 'function' ? beacon(runtime) : beacon; return at ? g.point(at) : null; };
     s.openingHold = false;
-    stand(g, list[index].resumeAt ?? where(index - 1) ?? mission.start);
+    const entry = list[index].resumeAt ?? where(index - 1) ?? mission.start;
+    stand(g, entry);
     enterAct(g, index);
+    // Settling skipped acts can change floors or put a vehicle on the
+    // entrance. Check again in the world the players will actually see.
+    const places: Vec3[] = [];
+    for (const p of s.players) {
+      if (p.vehicle !== null || p.stunt) continue;
+      const safe = standingRoom(g, p.position, places);
+      if (safe) p.position = safe;
+      places.push(p.position);
+    }
     // The goal of the act before can be the goal of this one too. Whoever starts there would be done at once, so start further back.
     const from = [...list.slice(0, index - 1).map((_, i) => where(i)).reverse(), mission.start, ...list[index].region.map((name) => mission.areas[name].center)];
     for (const at of from) { if (!list[index].done(runtime)) break; if (at) stand(g, at); }
+    const target = s.objective?.target;
+    if (target) for (const p of s.players) {
+      const dx = p.position[0]-target[0], dz = p.position[2]-target[2];
+      if (Math.hypot(dx,dz) > 3 && p.vehicle === null && !p.stunt) p.yaw = Math.atan2(dx,dz);
+    }
     return;
   }
   for (const o of mission.objectives.slice(0, index)) {
@@ -34,14 +50,17 @@ export function startAt(g: Game, id: string): void {
 }
 
 /** Everybody on free ground around a point. The point itself may be a truck. */
-function stand(g: Game, [x, y, z]: Vec3) {
+function stand(g: Game, at: Vec3) {
   const free: Vec3[] = [];
-  for (let n = 0; n < 400 && free.length < g.s.players.length; n++) {
-    const r = Math.sqrt(n) * 0.45, at: Vec3 = [x + Math.cos(n * 2.4) * r, y, z + Math.sin(n * 2.4) * r];
-    at[1] = g.world.groundHeight(at[0], at[2], y + 0.6);
-    if (Math.abs(at[1] - y) < 1.6 && !g.world.blocked(at[0], at[1], at[2], 0.36, 1.75) && free.every((f) => Math.hypot(f[0] - at[0], f[2] - at[2]) > 1)) free.push(at);
+  for (const p of g.s.players) {
+    const near = standingRoom(g, at, free, 9);
+    const fallback = near ? -1 : g.land?.near(at, 24) ?? -1;
+    const point = near ?? (fallback >= 0 ? standingRoom(g, g.land.point(fallback), free) : undefined);
+    if (!point) continue;
+    p.position = point;
+    p.velocity = [0,0,0];
+    free.push(point);
   }
-  g.s.players.forEach((_, i) => place(g, i, free[i] ?? [x, y, z]));
 }
 
 /** Where the act before this one ended, which is where a player would come from. */
@@ -81,9 +100,18 @@ export function resumeWhole(game: Game, point: Checkpoint) {
  * Goes on from a checkpoint. One of another version, or one that cannot be read, still says which act it was: then a fresh game begins there,
  * and nobody loses more than the act he was in. `make` builds that game, because a restore that failed halfway leaves nothing one could play.
  */
-export async function goOn(game: Game, make: () => Promise<Game>, saved: { point?: Checkpoint; act?: string }): Promise<{ game: Game; whole: boolean }> {
+export async function goOn(game: Game, make: () => Promise<Game>, saved: { point?: Checkpoint; retry?: Checkpoint; act?: string }): Promise<{ game: Game; whole: boolean }> {
   if (saved.point) try {
-    resumeWhole(game, saved.point);
+    if (saved.retry) {
+      // Validate the retry first. Restore the exact exit state without
+      // promoting a fall, drive or fight to the player's retry point.
+      resumeWhole(game, saved.retry);
+      game.restore(saved.point);
+      game.tick();
+      // A trial tick may itself have saved a new checkpoint.
+      game.resumeFrom(saved.retry);
+      game.restore(saved.point);
+    } else resumeWhole(game, saved.point);
     return { game, whole: true };
   } catch (error) {
     console.error('This checkpoint cannot be used, its act begins again:', error);

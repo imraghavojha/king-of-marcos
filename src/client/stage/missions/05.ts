@@ -479,25 +479,23 @@ function onLake(f: Frame) {
     }
   }
 }
-/** How high the bank is under the two on their way from the boat to where they stay, at equal steps. */
-const SKIPPER = [-38.6, -39.26, -39.05, -38.82, -38.58, -38.43, -38.29, -38.14, -38.05, -37.95, -37.8, -37.7, -37.59], FERRIED = [-38.67, -39.23, -38.98, -38.72, -38.49, -38.33, -38.16, -38.03, -37.8, -37.61, -37.45, -37.3, -37.14];
-/** Out of the boat, through the shallow water and up the bank, on his own feet. */
-function ashore(f: Frame, key: string, role: string, to: Vec3, bank: readonly number[], u: number, then: 'wave' | 'kerb', yaw: number) {
-  if (u >= 1) return f.actor(key, role, to, then, yaw);
-  // Leave each passenger's own seat over the low side facing the bank.
-  // The extra height is the step over the gunwale, before the wade.
+/** Step from the seat onto the gunwale, then down onto the submerged
+ * bank on that side of the skiff. The two seats are two metres apart. */
+function ashore(f: Frame, key: string, role: string, to: Vec3, seconds: number, then: 'wave' | 'kerb', yaw: number) {
   const last = ROAD.at(-1)!, bow = face(ROAD.at(-2)!, last), aft = key === 'skipper';
-  const start = f.at(last, 0, aft ? 0.12 : 0.05, aft ? 0.9 : -1.1, bow);
-  const clear = f.at(last, -1.24, bank[2] - LAKE, aft ? 0.9 : -1.1, bow);
-  const t = clamp(u * 5);
-  if (t < 1) {
-    const at = mix(start, clear, t);
-    at[1] += 0.58 * Math.sin(Math.PI * t);
-    f.actor(key, role, at, 'walk', face(start, clear));
+  const z = aft ? 0.9 : -1.1;
+  const start = f.at(last, 0, aft ? 0.12 : 0.05, z, bow);
+  const rail = f.at(last, -0.78, 0.45, z, bow);
+  const clear = f.at(last, -1.24, aft ? -0.63 : -0.295, z, bow);
+  if (seconds < 1.35) {
+    const t = seconds < 0.55 ? seconds / 0.55 : (seconds - 0.55) / 0.8;
+    const at = seconds < 0.55 ? mix(start, rail, t) : mix(rail, clear, t);
+    f.actor(key, role, at, 'vault', face(start, clear), { fall: 0.32 * Math.sin(Math.PI * t) });
     return;
   }
-  const k = 2 + (u - 0.2) / 0.8 * (bank.length - 3), n = Math.min(bank.length - 2, Math.floor(k)), at = mix(clear, to, (u - 0.2) / 0.8);
-  f.actor(key, role, [at[0], bank[n] + (bank[n + 1] - bank[n]) * (k - n), at[2]], 'walk', face(clear, to));
+  // Wading follows the terrain, not a line sampled from the boat centre.
+  const u = clamp((seconds - 1.35) / (aft ? 5.25 : 6.25));
+  f.actor(key, role, mix(clear, to, u), u < 1 ? 'walk' : then, u < 1 ? face(clear, to) : yaw, { ground: true });
 }
 /** The old man with the pole, and the last of those he takes over. And the others, of whom one sees a lamp. */
 function ferry(f: Frame) {
@@ -509,9 +507,9 @@ function ferry(f: Frame) {
     f.put('skiffHull', 'skiff', [at[0], LAKE + 0.02 * Math.sin(f.t), at[2]], { yaw });
     f.put('skipperPole', 'boatHook', f.at(at, 0.5, knocks ? 0.35 + 0.12 * Math.abs(Math.sin(f.t * 9)) : 0.2, 0.8, yaw), { roll: 0.35 + 0.12 * Math.sin(f.t * 1.6), yaw });
     if (home < 0 || home < 4) f.actor('skipper', 'elder', f.at(at, 0, 0.12, 0.9, yaw), knocks ? 'work' : 'kerb', yaw);
-    else ashore(f, 'skipper', 'elder', [579.6, -37.59, -151.4], SKIPPER, (home - 4) / 6.6, 'wave', face([579.6, -36.8, -151.4], areas.lamp.center));
+    else ashore(f, 'skipper', 'elder', [579.6, -37.59, -151.4], home - 4, 'wave', face([579.6, -36.8, -151.4], areas.lamp.center));
     if (home < 3) f.actor('ferried', 'resident', f.at(at, 0, 0.05, -1.1, yaw), 'lie', yaw + Math.PI);
-    else ashore(f, 'ferried', 'resident', [580.8, -37.14, -149.6], FERRIED, (home - 3) / 7.6, 'kerb', 1.2);
+    else ashore(f, 'ferried', 'resident', [580.8, -37.14, -149.6], home - 3, 'kerb', 1.2);
     // He has no lamp, only a cigarette. It is enough to see that somebody is there.
     if (home < 0) f.light('ferryGlow', [at[0], LAKE + 1.5, at[2]], knocks ? 46 : 16, 3, FLAME, 60);
   }
@@ -622,6 +620,13 @@ function swimmer(f: Frame) {
   if (waiting) return;
   const near = f.s.players.filter((p) => p.health > 0).sort((a, b) => Math.hypot(a.position[0] - at[0], a.position[2] - at[2]) - Math.hypot(b.position[0] - at[0], b.position[2] - at[2]))[0];
   const rests = !f.is('reeds') && Math.hypot(at[0] - 596, at[2] + 158) < 1;
+  // The simulation sets the arc. Tuck her knees and lift both arms
+  // between push-off and landing instead of cycling through running steps.
+  if (f.recent('walk/jump', 0.44)) {
+    const tuck = Math.sin(Math.PI * f.age('walk/jump') / 0.44);
+    f.actor('swimmer', 'student', at, 'vault', near ? face(at, near.position) : 0, { fall: 0.48 * tuck });
+    return;
+  }
   // In the water she swims, and up the side of a plank she goes on her hands and knees.
   f.actor('swimmer', 'student', at, rests ? 'huddle' : at[1] < LAKE - 0.7 ? 'swim' : at[1] < DECK - 0.25 ? 'vault' : 'walk', near ? face(at, near.position) : 0);
 }

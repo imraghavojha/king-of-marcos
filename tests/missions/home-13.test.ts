@@ -4,7 +4,7 @@ import { Game } from '../../src/sim/index.ts';
 import city13 from '../../content/missions/13-bus-loop/index.ts';
 import { areas, busWay, groups, ids, start as START } from '../../content/missions/13-bus-loop/places.ts';
 import { coach } from '../../content/missions/13-bus-loop/crowd.ts';
-import { clinging } from '../../content/missions/13-bus-loop/home.ts';
+import { clinging, drive } from '../../content/missions/13-bus-loop/home.ts';
 import { lines } from '../../content/missions/13-bus-loop/lines.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
@@ -103,4 +103,21 @@ test('whoever begins the game on the garage sees the tower come', () => {
   let last = 0;
   for (let s = 0; s < 120 && g.s.counters['keep/stands'] === undefined; s++) { run(g, 1, [-640, 24.9, -20]); const now = g.runtime.piece('roller'); assert.ok(now >= last, `${last} -> ${now}`); last = now; }
   assert.notEqual(g.s.counters['keep/stands'], undefined);
+});
+
+test('a soldier who lost the moving handrail stays where he fell', () => {
+  const g = out(), bus = coach(g.runtime)!;
+  const at: Vec3 = [bus.position[0] + 42, bus.position[1], bus.position[2]];
+  const v = g.s.army.view, i = v.count;
+  g.runtime.act({ spawn: { unit: 'crossbowman', at, fixed: true, group: 'street' } });
+  assert.ok(v.count > i);
+  const before = [v.x[i], v.y[i], v.z[i]];
+  bus.occupants = [me(g).id];
+  me(g).vehicle = bus.id;
+  g.s.counters['bus/wreck'] = g.s.time - 80;
+  g.s.counters['door/id'] = v.id[i];
+  g.s.counters['door/on'] = g.s.time - 40;
+  drive(g.runtime);
+  assert.ok(!clinging(g.runtime));
+  assert.deepEqual([v.x[i], v.y[i], v.z[i]], before);
 });
