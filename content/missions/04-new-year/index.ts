@@ -100,7 +100,9 @@ function way(ctx: MissionContext): Vec3 {
   if (x > 69.6) return z < 38 ? bowl(70.7, 39.5, 0.2) : bowl(66, 41.5, 0.2);
   // While it is shut it is the door itself: somebody who shakes it is let out sooner.
   // The walls are at z 9 and 19. Beside the lockers one can stand right against the first.
-  if (x > 61 && z > 9 && z < 19) return bowl(ctx.counters.gate === undefined ? 62 : 59.2, 13.1, 0.3);
+  // The wall runs through x = 60.5. Keep leading through the opening
+  // until both shoulders are clear of the jamb.
+  if (x > 59.8 && z > 9 && z < 19) return bowl(ctx.counters.gate === undefined ? 62 : 59.2, 13.1, 0.3);
   return bowl(56.8, 43.2, 0.7);
 }
 const exits = ['southOut', 'eastOut', 'westOut'] as const;
@@ -166,7 +168,7 @@ const acts: Act[] = [
   },
   {
     id: 'The bowl', resumeAt: bowl(25, 43),
-    goal: 'Face the levy',
+    goal: 'Last until midnight',
     region: ['bowl', 'eastSeats', 'northStand', 'tunnelSouth', 'under', ...AROUND],
     // Where it is fought. The way to the king leads through forty spears, and nobody is sent there.
     beacon: fight,
@@ -261,7 +263,7 @@ export default {
     { spawn: { unit: 'levy', at: bowl(61.6, -2.6), group: 'escort', yaw: south, pose: 'sit', fixed: true } },
     ...[...PRISONERS, ...OTHERS].map(([person, x, z]): Action => ({ person, kind: 'prisoner', at: bowl(x, z, 0.26) })),
     // Three frightened men and nobody has told them why either.
-    { spawn: { unit: 'levy', at: bowl(27.2, 39.6), group: 'r1', count: 3, yaw: east, contingent: 'pilgrims', pose: 'guard' } },
+    { spawn: { unit: 'levy', at: bowl(27.2, 39.6), group: 'r1', count: 3, yaw: east, contingent: 'pilgrims', pose: 'guard', wakes: 'hurt' } },
     { vehicle: 'pickup', at: 'truck', tag: 'truck', yaw },
     { vehicle: 'golfCart', at: 'cart', tag: 'cart', yaw: west },
     ...SHOULDERS.map((id): Action => ({ setProp: id, active: false })),
@@ -283,7 +285,7 @@ export default {
   ],
   props: [
     prop('cut', 66.5, 10.95, 1.05, 'hands/free', { work: 0.6, says: 'Cut bonds' }),
-    prop('bars', 61.3, 13.1, 1.2, 'bars/rattle', { repeat: true, radius: 1.7 }),
+    prop('bars', 61.3, 13.1, 1.2, 'bars/rattle', { repeat: true, radius: 1.7, says: 'Rattle bars' }),
     prop('back', 68.6, 15, 1.1, 'back/open', { work: 1, says: 'Force door', radius: 1.8 }),
     prop('farBars', 59.8, 33, 1.1, 'far/open', { work: 0.8, says: 'Free prisoners' }),
     // Never opens by hand. It is here because settle() looks for a prop of the same name.

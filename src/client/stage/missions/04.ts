@@ -29,9 +29,12 @@ function under(f: Frame) {
   // He stands within reach of the bars. Show where to rattle them,
   // then turn his arm down the passage when the guard opens the gate.
   if (f.is('Below') && (f.active('bars') || f.recent('gate/opens', 7))) {
+    // Let the bars cast their shadow across the floor. Once the gate
+    // opens the spill and the pointing hand lead out into the passage.
+    const shut = f.active('bars');
+    f.light('cellLatch', bowl(59.55, 13.4, 1.85), shut ? 140 : 140 * (1 - clamp(f.age('gate/opens') / 7)), 4.5, 0xffc781);
     const man = f.notes.find(n => n.key === 'person:ours/6');
     if (man?.pose === 'wait') {
-      const shut = f.active('bars');
       man.yaw = face(man.position, shut ? f.at('bars') : bowl(57.4, 22));
       if (f.t % 5 < 2.5 || !shut) man.pose = 'point';
     }
@@ -322,7 +325,10 @@ export const newYear: Score = (f) => {
   // and the rungs beyond it only when the ring catches fire.
   if (f.is('The bowl') && !f.has('evening/breaks')) {
     const focus = f.s.objective?.target;
-    if (focus && !f.has('tower/stands') && !f.has('round/3'))
+    if (!f.has('round/1')) {
+      // Cool front light separates the waiting fighters from the fires.
+      f.light('arenaSpot', bowl(29.6, 41.1, 3.7), 1700, 9, 0xe0efff);
+    } else if (focus && !f.has('tower/stands') && !f.has('round/3'))
       f.light('arenaSpot', shift(focus, 0, 4), 1150, 10, 0xffe5b7);
     if (f.has('champion/enters') && focus) f.light('duelSpot', shift(focus, 0, 5), 1900, 12, 0xffe5b7);
   }
