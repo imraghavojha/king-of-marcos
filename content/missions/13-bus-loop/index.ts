@@ -341,6 +341,7 @@ export default {
     },
     {
       id: 'counted',
+      resumeAt: areas.drive.center,
       // Only the end of the drive leads here. The scene belongs to the end of the mission, see ENDS in stage/film.
       enter: 'done',
       region: ['lobby'],

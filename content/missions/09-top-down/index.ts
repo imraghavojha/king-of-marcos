@@ -285,6 +285,7 @@ export default {
     {
       // Nine, which nobody ever used. Not a sound but the two of them talking through a door, and then up again, past the sleepers.
       id: 'door',
+      resumeAt: areas.door.center,
       goal: 'Open the knocking door',
       region: ['upper'],
       enter: 'done',
@@ -371,6 +372,7 @@ export default {
     },
     {
       id: 'ward',
+      resumeAt: spot(3, ...LOADING),
       goal: 'Reach the hospital',
       region: ['low'],
       enter: 'done',
