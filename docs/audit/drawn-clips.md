@@ -174,28 +174,57 @@ What the meter found there and I had not written down:
 
 ## Faults built in on purpose
 
-`tools/clip/faults.sh`, build f27bc1ca4, four recordings (Missions 8, 10, 12, 8). A throwaway copy of the source, time stands still, one thing is done, taken back, the next is done. A fault counts as found only when the meter says something new, or 2 cm more, than it says about the same figure untouched.
-"cm placed" is what I built in, "cm said" what the meter answers in each recording. I looked at the pictures of every case.
+`tools/clip/faults.sh`, build 732f30ed8, four recordings (Missions 8, 10, 12, 8). A throwaway copy of the source, time stands still, one thing is done, taken back, the next is done. A fault counts as found only when the meter says something new, or 2 cm more, than it says about the same figure untouched.
+"cm placed" is what I built in, "cm said" what the meter answers in each recording. **In the first run on this build it found 29 of 34.** I looked for the reason of each miss and repaired three (below); judged again, the same recordings give 33 of 34. The second number is therefore no blind test.
 
 | built in | cm placed | found | cm said | |
 |---|---|---|---|---|
-| a hand in the own hip, person | 8 | 3 of 3 | 11, 14, 15 | the whole forearm has to come out |
+| a hand in the own hip, person | 8 | 3 of 3 | 16, 8, 15 | 2 of 3 before the repair |
 | half in a wall, person | 15 | 3 of 3 | 15, 15, 15 | |
-| half in a wall, soldier | 17 | 3 of 3 | 33, 48, 35 | the box goes 17 cm past his middle line; knees, cloak and weapon stand further back |
-| feet 10 cm in the floor, person | 10 | 3 of 3 | 8, 10, 10 | |
-| feet 10 cm in the floor, soldier | 10 | 3 of 3 | 16 (cloak), 11, 12 | |
-| two people in one place | | 3 of 3 | 45, 30, 51 | |
-| two soldiers in one place | | 3 of 3 | 48, 34, 42 | |
-| a horse in a horse, 30 cm beside it | | 3 of 3 | 43, 43, 43 | |
+| half in a wall, soldier | 17 | 3 of 3 | 38, 16, 35 | the box goes 17 cm past his middle line; knees, cloak and weapon stand further back |
+| feet 10 cm in the floor, person | 10 | 3 of 3 | 18, 10, 10 | the first had a foot 8 cm in the turntable already |
+| feet 10 cm in the floor, soldier | 10 | 3 of 3 | 10, 10, 12 | |
+| a foot half a metre beside its shin | 49 | 3 of 3 | 50, 35, 49 | 1 of 3 before the repair |
+| two people in one place | | 3 of 3 | 34, 50, 51 | |
+| two soldiers in one place | | 3 of 3 | 29, 50, 40 | |
+| a horse in a horse, 30 cm beside it | | 3 of 3 | 81, 81, 81 | too much: it is the way out for a whole leg. 43 before horses had legs for the meter |
 | crossbow through the player's chest | | 1 of 1 | 37 | |
-| **pistol in the middle of the player's chest** | | **0 of 2** | | the pistol is swallowed whole, no surface is crossed and nothing of it is in the picture. In one of the two it says "weapon 31 cm beside the hand" |
-| spear or crossbow through a soldier's chest | | 22 of 22 men | 35 to 86 | 13 of 20 before the repair |
+| **pistol in the middle of the player's chest** | | **1 of 2** | 17 | 0 of 2 before the repair. For the other it only says "weapon 31 cm beside the hand" |
+| spear or crossbow through a soldier's chest | | 22 of 22 men | 29 to 89 | |
 | coat through the legs, men who stand | | 9 of 9 men | 7 to 13 | |
-| **coat through the legs, men who sit or kneel** | | **3 of 54 men** | 10 to 11 | **blind:** the legs of the unspoiled ones are outside of the coat just as far (5 to 11 cm), so up to 10 cm is let pass there |
+| **coat through the legs, men who sit or kneel** | | **3 of 54 men** | 10 to 11 | **blind:** the legs of the unspoiled ones are outside of the coat just as far (5 to 11 cm), so up to 10 cm is let pass there. The script counts this line as found, I do not |
 | head through the helmet | 1 to 4 | 13 of 15 men | 1 to 4 | the other two wear a closed helmet the spoiled head hardly leaves (0.9 cm, the limit is 1) |
 
-**Clean scenes.** 15 with figures placed by me: hand beside the thigh, 1 cm before a wall, side by side at 0.8, 1 and 1.5 m. In 14 it says nothing about them. In one (two soldiers on the dark stair, 12) it reports the forearm of the second in his own body, 13 cm; that is the pose the game gives him, I did not touch it, and
-in the drawing the sleeve does go under his cape: it cannot be decided. In four of the 15 it also names furniture, a stair or a kneeling man into which I had put them; those are there.
-Of the unspoiled soldiers 66 heads, 20 coats and 55 of 58 weapons are left alone. The three weapons are no mistake: a flail shaft through a raised arm, an axe shaft in at the hip and out of the cloak, a pitchfork through the hood at the shoulder. The last is a shallow one and is called 53 cm: for long shafts the depth says how far it sticks through, not how far it would have to move aside.
+**Clean scenes: 16 of 19 silent.** The three it reports:
+- A hand beside the thigh, 8 cm in the own body. She wears a wide skirt, and the place 17 cm beside the hip where I put the hand is inside of it. My scene was not clean.
+- Two soldiers side by side. I had put the second into the stair of Mission 12. Not clean either.
+- Three of 58 unspoiled weapons: a flail shaft through a raised arm, an axe shaft in at the hip and out of the cloak, a pitchfork through the hood at the shoulder. Those are clips of the game. The last is a shallow one and is called 53 cm: for long shafts the depth says how far it sticks through, not how far it would have to move aside.
 
-**What this proof has repaired in the meter:** a body is asked about itself; long bars are asked between their ends too; a triangle without an area was a way out of everything near it, and a wall 10 cm deep could read 0; a hand that comes out from under a hem was 13 cm deep instead of 3; the lamp on the gun is part of the gun.
+**What these faults have repaired in the meter**
+- A body is asked about itself; long bars are asked between their ends too; the lamp on the gun is part of the gun.
+- A triangle without an area was a way out of everything near it, and a wall 10 cm deep could read 0. A hand that comes out from under a hem was 13 cm deep instead of 3.
+- A shoe, sleeve or glove that is a piece of its own could stand beside its limb without any skin being drawn long. What lies within 3 cm at rest now hangs together.
+- A forearm in the trunk with elbow and all, or a pistol in the chest, crosses no surface. Now it is asked whether the wrist, or the middle of the weapon, sees only the inner side of the skin all round.
+- Horses had no line through their legs, only a few points of skin. A table top through all four legs was told as 14 cm in the thigh.
+
+After the last three I judged eight ordinary recordings again: nothing new about people, only legs and tails of horses in Mission 15 (190 clips became 194 in one recording, 395 became 400 in the other).
+
+## Mission 15, `field`: the first horse and the ride
+
+Build 732f30ed8, one recording of 40 s from the start of the act, with the real page. Its game went another way than the planned one from tick 300 on. 194 clips, 77 of them in sight for 42 s together.
+
+**The legs torn apart while he mounts: found.** In picture 84 he becomes a rider, and from there the shoes stand beside the ankles:
+
+| picture (30 a second) | 83 | 84 | 86 | 88 | 90 | 92 | 94 | 96 | 103 |
+|---|---|---|---|---|---|---|---|---|---|
+| right leg, cm | 5 | 98 | 60 | 73 | 66 | 43 | 25 | 18 | 8 |
+| left leg, cm | 4 | 86 | 65 | 38 | 18 | 11 | 15 | 14 | 8 |
+| right arm, cm | 6 | 39 | 9 | 17 | 17 | 15 | 14 | 12 | 5 |
+| left arm, cm | 5 | 45 | 31 | 16 | 7 | 6 | 8 | 7 | 3 |
+
+It says 0.5 s, of which 0.1 s in sight: in this film his legs are mostly below the edge of the picture. **For the repair:** it begins in one picture, with all four limbs at once, and dies away over a third of a second. That looks like a blend from the standing pose to the riding one that carries each bone by itself; I have not traced it in the code.
+
+**The ridden horse in standing horses: found.** Leg 74 cm and gear 48 cm in the standing horse of slot 48, pictures 220 to 229. An edge test that shares no code with the meter sees the same pictures. Also a leg 61 cm in the wall of the room (1.7 s in sight), the forearm of soldier 4 through it (85 cm, 2.4 s in sight), the flail of soldier 7 (73 cm).
+
+**The horse in the ping-pong table: found, on a horse I led there.** The ride of this recording does not pass the tables, so I let a horse of my own stand in the middle one and walk through it on the real page: leg 76 cm, the marked picture shows the table top through its legs. The tables are in the recording as part of the room (`Rooms`), so the table says "room of house", not "table".
+The same horse 3.5 m from the tables is told only with hooves 6 cm in the floor, as most horses there are.
