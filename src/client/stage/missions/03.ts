@@ -296,6 +296,9 @@ export function bringing(f: Frame) {
   // He who mended the van still has his lamp.
   const boy = f.s.people?.find((p) => p.id === 'boy')?.position;
   if (boy) { f.lamp('boyLamp', f.at(boy, 0.32, 0.75), true, 260); if (f.has('answer/yes') && f.age('answer/yes') < f.age('now/boy')) f.put('boyBread', 'loaf', f.at(boy, -0.25, 1.05), { size: 0.8 }); }
+  // She runs ahead through the dark, with a lamp in her hand: one sees where she is.
+  const ahead = f.s.people?.find((p) => p.id === 'cook')?.position;
+  if (ahead && f.is('keys', 'lane') && !indoors(ahead)) f.lamp('cookLamp', f.at(ahead, 0.32, 0.75), true, 700);
   // He calls them into the kitchen and then to the bolt. Under way his legs belong to the way.
   const was = f.age('boy/pulls') >= 0 ? 'boy/pulls' : 'boy/calls', me = f.s.players.find((p) => p.health > 0);
   if (boy && me && f.is('house') && f.has('boy/calls') && since(f, 'cooler/open', 'cook') < 0) {

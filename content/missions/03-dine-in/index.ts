@@ -331,7 +331,7 @@ export default {
     },
     {
       id: 'lane',
-      goal: 'Follow the cook',
+      goal: 'Reach her van',
       region: ['road', 'indoors', 'top', ...camp],
       enter: 'done',
       beacon: (c) => (pushing(c) ? host(c).s.props.find((p) => p.id === 'push')!.position : unseen(c) ?? 'van'),

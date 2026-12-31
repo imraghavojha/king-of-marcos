@@ -1769,3 +1769,14 @@ test('lane: the riders at the first bend are already there before the delivery c
     assert.deepEqual(riders(), before);
   }
 });
+test('house: from the hall one walks to the cooler through the kitchen, and not round the house', () => {
+  const g = start();
+  g.tick();
+  act(g, 'house');
+  const land = g.land!, from = land.near(room(1, -5), 6), to = land.near(areas.ice.center, 4, land.part[from]);
+  land.spread(from, 4000, to);
+  const way = land.route(to)!;
+  assert.ok(way.length > 3);
+  for (let i = 0; i < way.length; i += 3) assert.ok(indoors([way[i], way[i + 1], way[i + 2]], 0.6), `it leads outside at ${way.slice(i, i + 3)}`);
+  assert.ok(way.length / 3 < 18, `${way.length / 3} steps`);
+});
