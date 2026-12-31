@@ -45,6 +45,7 @@ export class Predictor {
   lastError = 0;
   private from: Vec3 = [0, 0, 0];
   private offset: Vec3 = [0, 0, 0];
+  private shoved = false;
   private pending: InputFrame[] = [];
   private world: MovementWorld;
   constructor(world: MovementWorld) { this.world = world; }
@@ -59,7 +60,7 @@ export class Predictor {
   }
 
   /** Everything begins anew: a checkpoint, the next mission. What he pressed before belongs to a time that never was. */
-  forget() { this.pending.length = 0; this.current = null; this.offset = [0, 0, 0]; }
+  forget() { this.pending.length = 0; this.current = null; this.offset = [0, 0, 0]; this.shoved = false; }
 
   /** For somebody whom another one moves. He only looks where he likes. */
   look(frame: InputFrame) {
@@ -92,6 +93,9 @@ export class Predictor {
     // Slide small corrections in; a respawn or a vehicle seat jumps.
     // Knocked off his feet he flies, and his own machine hears of it late. The way there is part of the blow, so he is not simply put there.
     // An old place that is not a number is no place to slide from, and would never leave the picture again.
+    // A car began to push him while its packets were held up, and all of it comes at once, with the steps he has still on their way (0.54 m at 150 ms).
+    // Nobody could know it earlier. But the car is drawn where it was, so he must not shoot off ahead of it: he goes there about as fast as it pushes.
+    if (next.swept && !next.floored && this.lastError > 0.15) this.shoved = true;
     const jump = !(this.lastError <= (next.floored ? 4.5 : 2.5)) || next.vehicle !== old.vehicle;
     for (let i = 0; i < 3; i++) {
       this.from[i] -= gap[i];
@@ -103,7 +107,8 @@ export class Predictor {
   /** `alpha` is 0..1 between the last two steps. */
   show(dt: number, alpha: number) {
     if (!this.current) return this.shown;
-    const keep = Math.exp(-dt * 12);
+    if (this.shoved && Math.hypot(...this.offset) < 0.05) this.shoved = false;
+    const keep = Math.exp(-dt * (this.shoved ? 4 : 12));
     for (let i = 0; i < 3; i++) {
       this.offset[i] *= keep;
       this.shown[i] = this.from[i] + (this.current.position[i] - this.from[i]) * alpha + this.offset[i];
