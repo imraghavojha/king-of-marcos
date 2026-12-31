@@ -30,5 +30,5 @@ Everything here is developer tested only. Build: see the lead's message. Details
 
 ## Not checked
 
-The dirt bike above 9.5 m/s on film.
+The cross while he aims with men behind him (06): changed last, measured, never filmed. The dirt bike above 9.5 m/s on film.
 A gamepad in the hand. A real mouse at real speed. Two or more real players. Whole missions with this camera.
