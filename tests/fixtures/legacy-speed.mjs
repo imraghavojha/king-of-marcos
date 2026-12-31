@@ -12,8 +12,9 @@ if (process.platform === 'darwin' && !process.env.KOM_TURN) {
 }
 
 const root = new URL('../../', import.meta.url);
+// `leaps` measures the body that is drawn, at the pace of the game (since 31 Dec 2026).
 const courses = [
-  ...['begins', 'critic', 'gives', 'leaps', 'seen', 'shock', 'side', 'slow', 'stance', 'under', 'upper', 'weight']
+  ...['begins', 'critic', 'gives', 'seen', 'shock', 'side', 'slow', 'stance', 'under', 'upper', 'weight']
     .map(name => 'src/client/characters/motion/' + name),
   ...['aims', 'bars', 'climb', 'critic5', 'falls', 'first-picture', 'steps', 'through']
     .map(name => 'tests/characters/' + name),

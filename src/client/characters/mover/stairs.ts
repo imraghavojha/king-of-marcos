@@ -5,7 +5,7 @@ import type { World } from '../../../sim/world.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { clamp, ease, mix, qaxis, qmul, rotate, smooth, wrap, type Flat } from '../players/maths.ts';
 import type { Pose, Rig } from '../players/skeleton.ts';
-import { tread } from './treads.ts';
+import { tread, type Went } from './treads.ts';
 
 const q = new Float32Array(4), v = new Float32Array(3);
 /** From the ball of the foot to the tip of the shoe and to the back of the heel. */
@@ -50,6 +50,12 @@ export class Stairs {
   private fling = new Float32Array(3); private flung = 9; private aloft = false;
 
   reset() { this.on = false; this.need = 0; }
+
+  /** The floor took everything he stands on and steps to along. */
+  goesWith(y: number, at: Went) {
+    this.level += y;
+    for (const f of this.shoes) for (const o of [f.at,f.from,f.to]) { const d = at(o[0],o[1],o[2]); for (let k = 0; k < 3; k++) o[k] += d[k]; }
+  }
 
   /** Are there treads where he goes? One kerb or one step is none. */
   look(world: World | null, at: Vec3, vx: number, vz: number, yaw: number): boolean {

@@ -387,9 +387,10 @@ test('crouch extends the knees only into available headroom and leaves the soles
     assert.ok(Math.min(p[70],p[82])<.035 && Math.min(p[70],p[82])>-.015);
     return [p[1],p[16]];
   }
-  const low = posed(1), middle = posed(1.14), open = posed(2);
+  // His crown is at 1.2 m with folded knees since he no longer crouches with his face to the floor; the game lets him in nowhere under 1.29.
+  const low = posed(1.2), middle = posed(1.29), open = posed(2);
   assert.ok(Math.abs(open[0]-low[0]-.15)<.01, JSON.stringify({low,middle,open}));
-  assert.ok(middle[0]>low[0] && middle[0]<open[0] && middle[1]+.185<=1.14);
+  assert.ok(middle[0]>low[0] && middle[0]<open[0] && middle[1]+.185<=1.29);
 });
 
 test('a clear foot probe can report infinity without displacing a shoe', { skip }, () => {

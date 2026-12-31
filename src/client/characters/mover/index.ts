@@ -1,3 +1,4 @@
+import type { Went } from './treads.ts';
 import { FireLine } from '../../combat/fire-line.ts';
 import { Turn } from './turn.ts';
 import { Clearance } from './clearance.ts';
@@ -80,6 +81,8 @@ export class Mover {
   get frame() { return this.impact < 0 ? this.locomotionFrame : this.impact; }
   private upper = new Pose();
   private upperWeight = 0;
+  /** How much of it his back takes: most of a blow, a third of what only his hands do. */
+  private backs = .32;
   masked = false;
 
   constructor(rig: Rig, db: Database) {
@@ -117,6 +120,14 @@ export class Mover {
     this.hard = amount >= 25;
   }
 
+  private goesWith(x: number, y: number, z: number, at: Went) {
+    this.x += x; this.z += z; this.shownX += x; this.shownZ += z; this.shownY += y;
+    this.floor += y; this.elevation += y; this.fromY += y; this.lastY += y;
+    this.last[0] += x; this.last[1] += y; this.last[2] += z;
+    for (let i=0;i<6;i+=3) { const d = at(this.toes[i],this.toes[i+1],this.toes[i+2]); for (let k=0;k<3;k++) this.toes[i+k] += d[k]; }
+    this.left.goesWith(at); this.right.goesWith(at); this.stairs.goesWith(y,at);
+  }
+
   // Sole handoff to the scene / vehicle animator. It supplies a complete
   // destination pose on its frames. Only the transition offsets survive.
   update(dt: number, s: Shown, world: World | null, gun: GunMotion | null, a: Animator, legacy: () => void,
@@ -124,7 +135,7 @@ export class Mover {
     const p = s.state;
     // The impact tick already carries floored, one tick before the stance
     // becomes dive. Never hand that single standing frame to a second solver.
-    const fall = p.floored && !p.play && p.deck === undefined && p.health > 0;
+    const fall = p.floored && !a.thrown && !p.play && p.deck === undefined && p.health > 0;
     // Crawl is face down. The legacy get-up starts on his back. Pass
     // through the recorded kneeling fall instead of twisting through the floor.
     const rescue = !a.scripted && p.stunt?.kind === 'grip' && p.stunt.with === undefined ? p.stunt : null;
@@ -166,7 +177,9 @@ export class Mover {
       // stride. The upper-body source has its own feet in this buffer.
       this.outgoing.p.set(a.pose.p);
       legacy();
-      this.upper.copy(a.pose);
+      // In the picture in which a throw ends the other animator is back in
+      // its own stance at once. He comes out of the throw instead.
+      if (!gesture || a.acts || !this.upperWeight) { this.upper.copy(a.pose); this.backs = a.strikes ? .8 : .32; }
       a.pose.p.set(this.outgoing.p);
     }
     // A single stalled draw should not spend all its time on the next
@@ -176,6 +189,9 @@ export class Mover {
     const h = clamp(dt+this.debt, 0, Math.min(.075, this.cadence*1.45));
     this.debt = Math.min(.06, this.debt+dt-h);
     let limitDt = h;
+    // On a deck too steep to be his frame the floor takes his shoes along.
+    const went = use && !this.fresh && !a.deck.on ? a.borneBy(dt,s,world) : null;
+    if (went) { const d = went(...p.position); this.goesWith(d[0],d[1],d[2],went); };
     // Struck, he gives ground: in the picture alone, with steps of his own.
     if (use && !this.masked) a.feels(dt,s,world);
     this.gives[0] = dt > 0 ? a.yielded.dx/dt : 0; this.gives[1] = dt > 0 ? a.yielded.dz/dt : 0;
@@ -271,7 +287,7 @@ export class Mover {
     // Keep the same joint envelope throughout an on-foot vault. Ending it
     // halfway up a wall would expose the old wrist rotation in one frame.
     if (!a.scripted && !a.deck.on)
-      this.limits.solve(this.rig, a.pose, a.yaw, limitDt, !!p.aiming, s.seat && s.seat.pose !== 'stand' ? 61 : 0);
+      this.limits.solve(this.rig, a.pose, a.yaw, limitDt, !!p.aiming, s.seat && s.seat.pose !== 'stand' ? 61 : 0, a.rolls);
     else this.rig.solve(a.pose);
     if (use && !this.masked && !crossing && this.upperWeight <= .001 && gun)
       this.arms.seat(a.pose,a.mountQuaternion);
@@ -304,7 +320,8 @@ export class Mover {
   // The group already follows the interpolated simulation position.
   // root is the complete local displacement from that position, in metres.
   private checkRoot(a: Animator, dt: number) {
-    const r = a.pose.root, distance = Math.hypot(r[0], r[1], r[2]);
+    // His hips go half a metre down when he kneels and ducks. That is no drift: only beside his place, over it, or under the floor he is lost.
+    const r = a.pose.root, distance = Math.max(Math.hypot(r[0], r[2]), r[1], -r[1]-.35);
     if (distance <= .5 && (this.driftTime < .2 || this.driftTime >= .3)) { this.driftTime = 0; return; }
     const before = this.driftTime;
     this.driftTime += dt;
@@ -340,10 +357,30 @@ export class Mover {
     const left = this.handoff;
     const fraction = left <= dt ? 1 : 1-smooth(0,.2,left-dt)/smooth(0,.2,left);
     const t = Math.min(fraction,step,Math.min(.049,1.47*dt)/Math.max(.0001,d));
+    this.rises = this.active && !this.falling && t < 1 && (this.rises || p[1]-root[1] > .25);
     if (t >= 1) return;
     if (left <= dt) this.handoff = 2*dt;
+    if (this.rises) {
+      this.rig.solve(this.outgoing,0,28); this.rig.solve(pose,0,28);
+      for (let i=0;i<2;i++) { this.ankles.set(pose.p.subarray(66+12*i,69+12*i),3*i); this.soleTurns.set(pose.q.subarray(88+16*i,92+16*i),4*i); }
+    }
     for (let i=0;i<3;i++) p[i] = root[i]+(p[i]-root[i])*t;
     for (let i=0;i<q.length;i+=4) qblend(q,i,local,i,q,i,t);
+    if (this.rises) this.gathers(pose,dt);
+  }
+
+  private rises = false; private readonly ankles = new Float32Array(6); private readonly soleTurns = new Float32Array(8);
+  /** Up from the ground, out of a roll: his shoes go under him and his hips come up over them. Joint by joint, from tucked to standing, his legs would be straight half way, out in the air before him. */
+  private gathers(pose: Pose, dt: number) {
+    const { p, q } = this.outgoing, k = 1-Math.exp(-12*dt);
+    this.rig.solve(pose,0,28);
+    for (let i=0;i<2;i++) {
+      const j = 20+4*i, a = 3*(j+2), to = this.ankles, x = to[3*i]-p[a], y = to[3*i+1]-p[a+1], z = to[3*i+2]-p[a+2];
+      const by = Math.min(k,7*dt/Math.max(.001,Math.hypot(x,y,z)));
+      this.rig.reach(pose,j,j+1,j+2,'leg',i ? 'R' : 'L',p[a]+x*by,Math.max(.075,p[a+1]+y*by),p[a+2]+z*by,0,.35,-1);
+      qblend(this.soleTurns,4*i,q,4*(j+2),this.soleTurns,4*i,by);
+      this.rig.place(pose,j+2,this.soleTurns,4*i); this.rig.joint(pose,j+2); this.rig.joint(pose,j+3);
+    }
   }
 
   /** The way he looks, or the nearest to it in which there is room for him to go down on his hands: beside a wall he turns off it, and does not go through it. */
@@ -716,7 +753,7 @@ export class Mover {
     if (!this.masked) this.arms.update(dt, rig, pose, s, this.yaw, a.shotAge, this.line, a.mountPosition, a.mountQuaternion, gun, world);
     this.upperWeight = ease(this.upperWeight,this.masked ? 1 : 0,26,dt);
     if (this.upperWeight > .001) {
-      for (let i=4;i<80;i+=4) qblend(pose.local,i,pose.local,i,this.upper.local,i,this.upperWeight*(i<24 ? a.strikes ? .8 : .32 : 1));
+      for (let i=4;i<80;i+=4) qblend(pose.local,i,pose.local,i,this.upper.local,i,this.upperWeight*(i<24 ? this.backs : 1));
       if (this.masked) pose.local.set(this.upper.local.subarray(28*4),28*4);
     }
     // During a handover the outgoing hips already include the reach of
@@ -798,8 +835,10 @@ export class Mover {
       // Only in full flight. A cut or brake still needs a support below
       // him straight away, just like a shorter stride.
       const driving = action === 'Sprint_Loop' && speed > 4.6 && wants > 4 && Math.abs(by) < .4;
-      const l = stairs.on ? stairs.solve(rig,pose,s.position,this.yaw,dt,false) : this.left.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 1) && (!landing || pose.p[70]-raised < .048), inAir, this.stride, this.space.lift, raised, slow && !this.right.firm, low, this.way, driving);
-      const r = stairs.on ? 0 : this.right.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 2) && (!landing || pose.p[82]-raised < .048), inAir, this.stride, this.space.lift, raised, slow && !this.left.firm, !low, this.way, driving);
+      // Out of a roll his shoes are led from where they were drawn. Lengthened again in every picture they ran away before him.
+      const long = this.rises ? 1 : this.stride, way = this.rises ? 0 : this.way;
+      const l = stairs.on ? stairs.solve(rig,pose,s.position,this.yaw,dt,false) : this.left.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 1) && (!landing || pose.p[70]-raised < .048), inAir, long, this.space.lift, raised, slow && !this.right.firm, low, way, driving);
+      const r = stairs.on ? 0 : this.right.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 2) && (!landing || pose.p[82]-raised < .048), inAir, long, this.space.lift, raised, slow && !this.left.firm, !low, way, driving);
       this.lower = ease(this.lower, Math.min(.13, Math.max(l,r)), 32, dt);
       let target = s.position[1]+root[1]-this.dip-(joining ? 0 : this.lower);
       // At takeoff the displayed position can already be rising while
