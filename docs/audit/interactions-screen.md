@@ -41,7 +41,7 @@ Seen on `11e744285` with keys and pictures (`tools/play`).
 - The key vanishes in the same picture as its thing. It used to fade for an eighth of a second over an empty place.
 - A bottle breaks into splinters where it arrives, and a brick bounces off and stays lying there. Before, both vanished at the first touch without anything to be seen; with the sound off nobody could tell whether he had hit (two blind players).
 - "Throw" is not said while everybody keeps his hands down. At the start of mission 4 it stood there, and the key did nothing.
-- Wire format 15.
+- Wire format 16 (`way`, `far`).
 
 ## Tests that stay
 
@@ -137,9 +137,17 @@ Each session: real keys and mouse through `tools/play`, at least two minutes of 
 
 Mission 16, `wall`, an idle friend lying beside a case with a rifle (`tools/play start x --mission 16-first-day --act wall --query "friends=1&down=1"`). He wins against everything up to 109 degrees beside the look, also when the look goes straight at the case; and beyond that he loses against everything, although he still lies in the picture, lower right, with the camera over the shoulder: the key said "Take rifle" with the friend in plain sight. Changed since (see above); the new rule has not been played with two people yet.
 
-## The marker shows where, and not the way
+## The marker showed where, and not the way
 
-Missions 13 (`tower`) and 14 (`forge`): the marker stands at the target, through walls and over the edge of a roof. The owner wants it obvious where to go when it is not. One rule for all missions and not a repair in each: the marker stands at the next door, stair or corner of the way there and moves on when he is past it. Whether the paths of the soldiers can give that way has not been looked at yet.
+**Seen:** mission 2, the sign: the mark stays at 4 to 7 m however one walks, because the place lies behind a bare wall and the door is round the corner (blind players, repeated by hand). Mission 13 `tower`, mission 14 `forge`: through walls and over the edge of a roof. Mission 4: on a solid wall. One cause: the mark stood at the place the mission names, as the crow flies.
+
+**Now** (`src/sim/way.ts`): the mark stands at the next door, corner or stair of the way there, on the map the soldiers walk by, and at the place itself as soon as one can simply go up to it. The metres are those he has to walk. Each player has his own. Missions change nothing and notice nothing. In a car, in the water, on a deck and on the ground it is the place as before.
+
+**Permanent tests:** `tests/sim/way.test.ts` (a house whose door is at the back: whoever runs at the place never arrives, whoever runs at the mark does; open field; two players; the wire), `tests/client/screen-browser.mjs` (mark and metres on the screen, red on the old screen).
+
+**Tried in the simulation, not in the picture:** a runner who knows nothing goes straight at the mark, from four places behind walls in each act, 25 seconds, and steps aside when he hangs. Arrived of four, mark at the place against mark on the way:
+
+@@WALK@@
 
 ## Weak in our own system
 

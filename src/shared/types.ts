@@ -50,6 +50,8 @@ export interface PlayerState {
   no?: 'locked' | 'wreck' | 'full' | 'dead';
   /** What he could use a few steps on. */
   around?: Thing[];
+  /** The next door, corner or stair on his way to the target, and how many metres are left. Metres alone: he can go straight at the target. */
+  way?: Vec3; far?: number;
   /** On the ground: how much of his time is left, 1 to 0. */
   bleeds?: number;
   /** Local parked obstacles for replay when only player inputs are predicted. */
