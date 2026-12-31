@@ -1,0 +1,179 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { SET_ID, stands } from '../../../src/shared/stage-set.ts';
+import { applyDamage } from '../../../src/client/core/level.ts';
+import { setTick } from '../../../src/sim/stage-set.ts';
+import { Game } from '../../../src/sim/index.ts';
+import { levelFor } from '../../../tools/lab/level.ts';
+import { differs, gather, join } from '../../../tools/sets/build.mjs';
+import { loadCars } from '../../../tools/sets/scene.mjs';
+import { kept } from './sets.mjs';
+
+const ID = '02-toll-road',
+  ONLY = (act) => act === 0,
+  first = (set) => ({
+    things: set.things.flatMap((t) => {
+      const when = t.when.filter((w) => w.acts.includes(0)).map((w) => ({ ...w, acts: [0] }));
+      return when.length ? [{ ...t, when }] : [];
+    }),
+  });
+
+test('a crate that somebody puts on a stage is missed at once, and so is one that he takes away', async () => {
+  await loadCars();
+  const at = [2575, -24.9, -447];
+  const more = join(await gather(ID, ONLY, (score) => (f) => (score(f), f.put('forgotten', 'crate', at, { yaw: 0.4 }))));
+  const added = differs(more, first(kept(ID)));
+  assert.equal(added.length, 1, added.join('\n'));
+  assert.match(added[0], /forgotten \(crate\).*no body/);
+  const less = join(
+    await gather(ID, ONLY, (score) => (f) => (score(f), f.notes.splice(0, f.notes.length, ...f.notes.filter((n) => n.key !== 'camppot')))),
+  );
+  const gone = differs(less, first(kept(ID)));
+  assert.equal(gone.length, 1, gone.join('\n'));
+  assert.match(gone[0], /camppot .*not drawn/);
+  // Cloth gives way: no body, and no complaint either.
+  const soft = join(await gather(ID, ONLY, (score) => (f) => (score(f), f.put('cloak', 'shawl', at))));
+  assert.deepEqual(differs(soft, first(kept(ID))), []);
+});
+
+test('a thing is there in its acts, until its signal, after another one, and while the prop lies there', () => {
+  const thing = (w) => ({ key: 'x', model: 'crate', surface: 'wood', boxes: [], when: [w] });
+  const state = (act, tick, told, at) => ({
+    act,
+    tick,
+    told: new Map(told),
+    prop: () => (at ? { active: true, position: at } : undefined),
+  });
+  assert.ok(stands(thing({ acts: [1] }), state(1, 5, [])));
+  assert.ok(!stands(thing({ acts: [1] }), state(0, 5, [])));
+  assert.ok(!stands(thing({ acts: [1], until: ['a'] }), state(1, 5, [['a', 3]])));
+  const later = thing({ acts: [1], from: ['a', 30], ends: ['b'], with: ['c'] });
+  assert.ok(
+    !stands(
+      later,
+      state(1, 40, [
+        ['a', 20],
+        ['c', 1],
+      ]),
+    ),
+    'too early',
+  );
+  assert.ok(!stands(later, state(1, 90, [['a', 20]])), 'without the other signal');
+  assert.ok(
+    stands(
+      later,
+      state(1, 90, [
+        ['a', 20],
+        ['c', 1],
+        ['b', 10],
+      ]),
+    ),
+    'b came first',
+  );
+  assert.ok(
+    !stands(
+      later,
+      state(1, 90, [
+        ['a', 20],
+        ['c', 1],
+        ['b', 60],
+      ]),
+    ),
+    'b came after it',
+  );
+  const tied = thing({ acts: [1], at: [['p', 1, 2, 3]] });
+  assert.ok(stands(tied, state(1, 5, [], [1, 2, 3])));
+  assert.ok(!stands(tied, state(1, 5, [], [1.5, 2, 3])));
+  assert.ok(!stands(tied, state(1, 5, [])));
+});
+
+test('host, client and a restored game have the same things, and a thing appears only once the player is out of it', async () => {
+  const load = await levelFor(ID),
+    options = () => [{ mission: ID, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, load()];
+  const g = new Game(...options()),
+    // The world of a client: the same start, and from then on nothing but the events.
+    other = new Game(...options()).world,
+    base = g.world.panelBase(SET_ID),
+    { things } = g.mission.set,
+    count = things.length,
+    up = (w) => Array.from({ length: count }, (_, i) => (w.hp[base + i] > 0 ? 1 : 0)).join('');
+  const step = (n) => {
+    for (let k = 0; k < n; k++) applyDamage(other, structuredClone(g.tick().events));
+  };
+  step(3);
+  assert.ok(up(g.world).includes('1'));
+  assert.equal(up(other), up(g.world));
+  const i = things.findIndex((t) => t.key === 'camppot'),
+    [x, y, z] = things[i].boxes[0];
+  assert.ok(g.world.hp[base + i] > 0);
+  // Solid for a body, for a shot and for the lens, in both worlds.
+  for (const w of [g.world, other]) {
+    assert.ok(w.blocked(x, y - 0.2, z, 0.3, 1.6, true), 'a man stands in it');
+    assert.ok(w.ray(x - 4, y, z, 1, 0, 0, 6) >= 0, 'a shot goes through it');
+  }
+  const before = g.copy(),
+    was = up(g.world);
+  g.runtime.act({ signal: 'down/pot' });
+  step(2);
+  assert.equal(g.world.hp[base + i], 0, 'the broken one is no longer drawn and still stops people');
+  assert.equal(up(other), up(g.world));
+  assert.ok(!g.world.blocked(x, y - 0.2, z, 0.2, 1.4, true));
+  // Back to the save with somebody on the spot: it waits for him.
+  g.restore(before);
+  step(1);
+  assert.equal(up(g.world), was, 'a restored game has the things of its moment');
+});
+
+test('the same step gives the same things twice over', async () => {
+  const load = await levelFor(ID);
+  const run = () => {
+    const g = new Game({ mission: ID, seed: 7, players: [{ id: 0, character: 'raghav', name: '' }] }, load()),
+      out = [];
+    for (let k = 0; k < 90; k++) {
+      if (k === 20) g.runtime.act({ signal: 'down/tentA' });
+      out.push(
+        ...g
+          .tick()
+          .events.filter((e) => e.type === 'walls')
+          .map((e) => JSON.stringify([k, e])),
+      );
+    }
+    return out;
+  };
+  const a = run();
+  assert.ok(a.some((s) => s.includes(String(SET_ID))));
+  assert.deepEqual(run(), a);
+});
+
+test('what comes while a player or a car is in it becomes solid only once they are out, and beside it at once', async () => {
+  const load = await levelFor(ID),
+    g = new Game({ mission: ID, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, load()),
+    { things } = g.mission.set,
+    i = things.findIndex((t) => t.key === 'camppot'),
+    base = g.world.panelBase(SET_ID) + i,
+    [x, , z] = things[i].boxes[0],
+    p = g.s.players[0],
+    car = g.s.vehicles.find((v) => v.kind === 'pickup') ?? g.s.vehicles[0];
+  const y = g.world.groundHeight(x + 6, z, things[i].boxes[0][1] + 2);
+  const at = (who, dx) => {
+    who.position = [x + dx, y, z];
+    who.velocity = [0, 0, 0];
+  };
+  const appears = () => {
+    g.world.setPanel(base, false);
+    g.events.length = 0;
+    setTick(g);
+    return g.world.hp[base] > 0;
+  };
+  at(car, 60);
+  p.vehicle = null;
+  at(p, 0);
+  assert.equal(appears(), false, 'solid with a man in it');
+  at(p, 5);
+  assert.equal(appears(), true, 'not solid though he stands beside it');
+  car.yaw = 0;
+  at(car, 0.5);
+  assert.equal(appears(), false, 'solid with a car in it');
+  at(car, 6);
+  assert.equal(appears(), true, 'not solid though the car stands beside it');
+});

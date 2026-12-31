@@ -1,0 +1,79 @@
+import { PIECE, SET_ID, stands, type SetState, type SetThing } from '../shared/stage-set.ts';
+import { outline } from '../shared/vehicle.ts';
+import type { Game } from './index.ts';
+import type { Mission } from './mission.ts';
+import type { World } from './world.ts';
+
+// Puts the things of a stage into the world, and takes them out when the score draws them no more. See shared/stage-set.ts.
+
+/** By world: which of them stood when the map of the soldiers was made. */
+const first = new WeakMap<World, Uint8Array>();
+const told = new Map<string, number>();
+/** The pieces of the course whose beginning takes something off this stage: a deck comes down on a camp. By mission, worked out once. */
+const watched = new WeakMap<Mission, number[]>();
+function moving({ mission, world }: Game) {
+  let list = watched.get(mission);
+  if (!list) {
+    const ids = new Set(mission.set?.things.flatMap((t) => t.when.flatMap((w) => w.until ?? [])).filter((c) => c.startsWith(PIECE)));
+    watched.set(mission, (list = [...ids].map((c) => world.course!.piece(c.slice(PIECE.length)))));
+  }
+  return list;
+}
+function stateOf(g: Game): SetState {
+  const { s } = g;
+  told.clear();
+  for (const t of s.told) told.set(t.id, t.at);
+  const { course } = g.world;
+  if (course) for (const i of moving(g)) { const at = course.state.starts[i]; if (at > 0 && s.time >= at) told.set(PIECE + course.def.pieces![i].id, at); }
+  return { act: Math.min(s.step, (g.mission.acts?.length ?? 1) - 1), tick: s.time, told, prop: (id) => s.props.find((p) => p.id === id) };
+}
+/** Is a player in it, or a car? It stands in the picture already, but it becomes solid only once he is out. */
+function taken(g: Game, t: SetThing) {
+  /** A rectangle on the ground, from `y` up. */
+  const inside = (x: number, y: number, z: number, wide: number, long: number, turn: number, high: number) => t.boxes.some(([X, Y, Z, u, h, w, yaw, pitch = 0]) => {
+    const v = Math.abs(Math.cos(pitch)) * h + Math.abs(Math.sin(pitch)) * w;
+    if (y + high < Y - v || y > Y + v) return false;
+    // Apart as soon as they are on one of the four axes.
+    for (const a of [yaw, yaw + Math.PI / 2, turn, turn + Math.PI / 2]) {
+      const c = Math.cos(a), s = -Math.sin(a), of = (r: number, half: number, deep: number) => Math.abs(Math.cos(a - r)) * half + Math.abs(Math.sin(a - r)) * deep;
+      if (Math.abs((x - X) * c + (z - Z) * s) >= of(yaw, u, w) + of(turn, wide, long)) return false;
+    }
+    return true;
+  });
+  return g.s.players.some((p) => p.vehicle === null && p.health > 0 && inside(...p.position, 0.32, 0.32, 0, 1.75)) ||
+    g.s.vehicles.some((v) => {
+      if (!(v.health > 0)) return false;
+      const { wide, front, back } = outline[v.kind], off = (front - back) / 2, [x, y, z] = v.position;
+      return inside(x - Math.sin(v.yaw) * off, y, z - Math.cos(v.yaw) * off, wide, (front + back) / 2, v.yaw, 1.4);
+    });
+}
+/** What stands when the mission begins: before the map of the soldiers is made, and in the same way on every machine that predicts. */
+export function beginSet(world: World, mission: Mission) {
+  const base = world.panelBase(SET_ID), things = mission.set?.things;
+  if (base === undefined || !things) return;
+  const props = new Map((mission.props ?? []).map((p) => [p.id, { active: !p.phase, position: typeof p.at === 'string' ? mission.areas[p.at].center : p.at }]));
+  const state = { act: 0, tick: 0, told: new Map<string, number>(), prop: (id: string) => props.get(id) }, up = new Uint8Array(things.length);
+  things.forEach((t, i) => { if (stands(t, state)) up[i] = 1; else world.hp[base + i] = 0; });
+  world.revision++;
+  first.set(world, up);
+}
+/** At the end of a tick, when everybody has said what has happened in it. Nothing here is kept: the same state gives the same things. */
+export function setTick(g: Game) {
+  const { world: w } = g, base = w.panelBase(SET_ID), things = g.mission.set?.things;
+  if (base === undefined || !things) return;
+  const state = stateOf(g), gone: number[] = [], back: number[] = [];
+  for (let i = 0; i < things.length; i++) {
+    const want = stands(things[i], state);
+    if (want === w.hp[base + i] > 0 || (want && taken(g, things[i]))) continue;
+    w.setPanel(base + i, want);
+    (want ? back : gone).push(i);
+  }
+  if (!gone.length && !back.length) return;
+  g.events.push({ type: 'walls', building: SET_ID, gone, back });
+}
+/** After a checkpoint the map is the one from the beginning again. Whatever has come or gone since is looked at anew. */
+export function remapSet(g: Game) {
+  const base = g.world.panelBase(SET_ID), up = first.get(g.world);
+  if (base === undefined || !up) return;
+  for (let i = 0; i < up.length; i++) if (!!up[i] !== g.world.hp[base + i] > 0) g.world.markStale(base + i);
+}

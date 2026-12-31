@@ -1,5 +1,25 @@
 # Matching the stage and the world
 
+## What is drawn is solid
+
+Nobody types a box. `build.mjs` asks the score of a mission what it draws where, in every act and under every signal, prop and pair of signals it asks about, fits boxes to the mesh and writes `content/missions/<mission>/set.json`. The simulation, the prediction, the map of the soldiers, shots, throws and the lens read that list as walls of one building (`src/shared/stage-set.ts`).
+
+**You put something on a stage, moved it or took it away?**
+
+```sh
+KOM_QUICK=1 tools/heavy.sh node --experimental-strip-types --no-warnings tools/sets/build.mjs 02
+```
+
+For a long mission in parts, side by side: `--part=0/3`, `--part=1/3`, `--part=2/3`, then `--join`. `--dry` writes nothing. It prints what got a body, what had one, and what got none because it moves or goes with a car. If you forget, `tests/missions/sets` names the thing.
+
+- What gives way is one list for all missions: `YIELDS` in [solid.mjs](solid.mjs), with the rule above it. A new model is in no list and is solid.
+- Boxes from the mesh do not fit? `SHAPES` in the same file has shapes by hand (tents, animals).
+- A whole game by the lab's player, comparing picture and bodies twice a second, and naming everybody who stands in something: `tools/sets/watch.mjs 02 --act=strip --until=40`.
+- Does it hold? At every thing a player runs from four sides, a car drives at it and a shot is fired at it: `tools/sets/bump.mjs 02`, or `--only=batteries` with every step.
+- A thing may also go when a moving piece of the stage begins (`piece:floor12` in `until`): the deck that comes down on a camp. What rides on such a piece has the body of the piece.
+
+## The audit
+
 Run from a complete game. The audit is offline and needs no speakers or GPU.
 
 ```sh

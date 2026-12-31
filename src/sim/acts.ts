@@ -9,6 +9,7 @@ import { grips, propInReach } from './offers.ts';
 import { away, chance, muster, populate, queuePopulation, regionOf, regroup, watch, within } from './population.ts';
 import { Land } from './land.ts';
 import { markShifted } from './heave.ts';
+import { remapSet, setTick } from './stage-set.ts';
 import { arrived, feedTick, nearDoor } from './feed.ts';
 import { hunters, limitOf } from './director.ts';
 import { bigHolds, bigLeave, bigRaise, bigRetry, bigTick, checkBig } from './big.ts';
@@ -110,6 +111,8 @@ export function enterAct(g: Game, index: number, finished = false) {
   s.acts.nextSpecial = s.time + 900;
   s.acts.anchorAt = s.time;
   g.runtime.run(act.arrive);
+  // What this act draws stands before anybody is posted in it. A guard was put on the ground where a wagon came a moment later, and stood in its hay.
+  g.safe('setTick', setTick);
   g.safe('beacon', () => { s.objective!.target = beacon(g); });
   if (act.cars) g.safe('parked cars', () => parkCars(g, act.cars!));
   if (!s.time) populate(g, 60);
@@ -368,6 +371,7 @@ export function remap(g: Game) {
     if ((start && start < g.s.time) || c.state.gone.includes(i)) markShifted(g, i);
   });
   for (let i = 0; i < w.hp.length; i++) if (!(w.hp[i] > 0) && w.boxes[i].panel.health > 0 && w.boxes[i].owner === i) w.markStale(i);
+  remapSet(g);
   for (const car of w.lot?.changed ?? []) for (const at of [car.home, car.state]) w.stale.push([at.x - 3, at.z - 3, at.x + 3, at.z + 3]);
   // What is gone is gone at once. The ways through what is broken follow in the next two seconds or so, while everybody still keeps
   // away. Only if somebody was saved on ground the undamaged town does not have, behind a wall that fell, all of it is needed now,

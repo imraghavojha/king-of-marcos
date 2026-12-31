@@ -15,7 +15,7 @@ import { bowl, yaw } from '../../content/missions/04-new-year/places.ts';
 import { COUNT, stall, horse } from '../../content/missions/15-open-gym/herd.ts';
 import { wayOf } from '../../src/client/stage/herd.ts';
 import { tied } from '../../content/missions/02-toll-road/camp.ts';
-import { body, item, pose } from './compare.mjs';
+import { body, item, obstruction, pose } from './compare.mjs';
 
 const models = new Map(),
   air = new Set([
@@ -65,7 +65,7 @@ export async function loadCars() {
   );
   models.set('sedan', transport('sedan').geometry);
 }
-function geometry(n) {
+export function geometry(n) {
   const key = n.model + (n.model === 'ladder' ? n.height : '');
   if (!models.has(key)) {
     pack ??= unpack(Uint8Array.from(gunzipSync(readFileSync('assets/built/things/things.bin'))).buffer);
@@ -147,7 +147,12 @@ function course(scene, c) {
 }
 const horseTorso = new BoxGeometry(0.6, 0.85, 1.85);
 function horses(scene, f) {
-  const add = (key, p, a) => scene.items.push(item(key, 'horse', horseTorso, pose([p[0], p[1] + 1.18, p[2]], a), { source: 'horse' }));
+  const add = (key, p, a) =>
+    scene.items.push(
+      item(key, 'horse', horseTorso, pose([p[0], p[1] + 1.18, p[2]], a), {
+        source: 'horse',
+      }),
+    );
   if (f.m.id.startsWith('15-')) {
     const t = f.age('herd/go');
     if (t < 0 ? !f.is('officers', 'ridge', 'last', 'complete') : t < 50)
@@ -184,4 +189,30 @@ export function scene(g, f) {
   course(out, w.course);
   horses(out, f);
   return out;
+}
+/** Walls, floors and furniture of the city itself near the things on the stage. */
+export function support(g, s) {
+  const w = g.world,
+    seen = new Set();
+  for (const o of s.items) {
+    if (!obstruction(o)) continue;
+    const p = o.bounds.getCenter(o.box.min.clone()),
+      r = Math.min(20, o.bounds.getSize(o.box.min.clone()).length() / 2 + 0.25);
+    for (const i of w.around(p.x, p.z, r)) {
+      if (seen.has(i) || !w.active(i)) continue;
+      seen.add(i);
+      const { b, panel: q } = w.boxes[i];
+      if (q.opening || q.outline || g.mission.structures?.some((x) => x.id === b)) continue;
+      s.bodies.push(
+        body('city/' + b + '/' + i, q.half, pose(q.center, q.yaw, q.pitch), {
+          support: true,
+        }),
+      );
+    }
+  }
+  for (const v of g.s.vehicles)
+    if (v.kind === 'horse' && v.health > 0) {
+      const [x, y, z] = v.position;
+      s.bodies.push(body('mount/' + v.id, [0.38, 0.76, 1.1], pose([x, y + 0.98, z], v.yaw), { support: true }));
+    }
 }

@@ -2,6 +2,7 @@ import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../
 import type { Campaign } from '../campaign.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, EAST, roads, SPARES, start, starts, structures, TRUCK, WALL } from './places.ts';
+import set from './set.json' with { type: 'json' };
 import { ahead } from './ahead.ts';
 import { away, done, gone } from './away.ts';
 import { mercy } from './alone.ts';
@@ -51,6 +52,7 @@ export function lastMile(state: Campaign = {}): Mission {
     course: garage,
     // The acts are places. Between them the street is the way, and nobody is hunted for being on it.
     roads,
+    set: set as unknown as Mission['set'],
     structures: [...structures, ...campStructures],
     weapons: ['leverAction', 'pumpShotgun', 'knife'],
     objectives: [],

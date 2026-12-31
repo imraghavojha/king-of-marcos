@@ -78,6 +78,17 @@ export class World implements MovementWorld {
       rz = Math.abs(s) * p.half[0] + Math.abs(c) * depth + (p.furniture ? 1.5 : 0.4);
     this.stale.push([p.center[0] - rx, p.center[2] - rz, p.center[0] + rx, p.center[2] + rz]);
   }
+  /** A thing of the stage comes or goes (stage-set.ts). Nobody hears it break, and nothing hangs on it. */
+  setPanel(i: number, up: boolean) {
+    this.hp[i] = up ? this.boxes[i].panel.health : 0;
+    this.revision++;
+    this.changed(i);
+    // A cart is several boxes, and they reach further than what a cupboard has standing on it.
+    if (this.land) for (const f of this.boxes[i].panel.furniture ?? []) {
+      const r = Math.hypot(f.half[0], f.half[2], f.pitch ? f.half[1] : 0) + 0.4;
+      this.stale.push([f.center[0] - r, f.center[2] - r, f.center[0] + r, f.center[2] + r]);
+    }
+  }
   /** Pieces of ground the map has to look at again. */
   stale: [number, number, number, number][] = [];
   hp: Float32Array;

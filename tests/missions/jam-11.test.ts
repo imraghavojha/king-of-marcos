@@ -11,6 +11,8 @@ test('a pickup rocking against a sedan at the wagons backs out even when the whe
   const players = (['raghav', 'aadin', 'mohit', 'dhruv'] as const).map((character, id) => ({ id, character, name: '' }));
   const g = new Game({ seed: 1, mission, players }, level());
   startAt(g, 'bed');
+  // They are through: the wagon in the middle, that the drawing leaves out from then on, was in their way.
+  g.runtime.act({ signal: 'wagon/2/gone' });
   g.tick();
   const k = g.s.counters, truck = g.s.vehicles[k['hers/car']];
   k['hers/at'] = 21;
