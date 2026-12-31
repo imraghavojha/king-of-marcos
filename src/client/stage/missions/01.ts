@@ -113,6 +113,13 @@ const studs = (() => {
 export const quietHours: Score = (f) => {
   soot(f);
   f.put('gate/board', 'turnBoard', turnBoard.at, { yaw: turnBoard.yaw, far: 150 });
+  // The paint alone stays dull against the dawn. One arrow after the other flares, towards the turn.
+  for (const [i, x] of [0.93, 0.08, -0.77].entries()) {
+    const flare = Math.max(0, 1 - ((f.t * 1.5 - i * 0.22 + 9) % 1) / 0.55);
+    if (flare < 0.04) continue;
+    for (const [k, [dx, dy]] of ([[-0.29, 0], [-0.01, 0.235], [-0.01, -0.235], [0.27, 0.47], [0.27, -0.47]] as const).entries())
+      f.put(`gate/arrow${i}.${k}`, 'arrowLamp', f.at(turnBoard.at, x + dx, 2.48 + dy, 0.2, turnBoard.yaw), { yaw: turnBoard.yaw, size: 0.35 + 0.65 * flare, far: 150 });
+  }
   if (Math.sin(f.t * Math.PI * 2) > 0.45) {
     const lamp = f.at(bridgeFire.position, 0, 4, 0);
     f.put('bridge/lamp', 'led', lamp, { size: 2.3, color: 0xffac46, far: 1100 });
