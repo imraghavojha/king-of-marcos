@@ -16,7 +16,7 @@
 | Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | working, first in importance |
 | What the stage draws and looks solid gets a body: 956 things had none | `whatever-the-stage-draws-…` | working; hands over next |
 | First review of the camera, aiming, selection | none | first stage done (6, 12, 1, 5); **pause** until the repairs are in |
-| Blind players | outside the repository | [first round](evidence/blind-1.md) judged. Second round: Cora plays (6 on ours), Dan pauses |
+| Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions: nothing solid, great moments not shown, hands that touch nothing. Dan pauses |
 | Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | repairs what [its first review](evidence/review-camera-1.md) refused; [audit](audit/camera-aiming.md) |
 | Interactions, menus, screen | `fundamentals-interactions-menus-screen` | working: the use key fails in tests of eight missions; 14 may not go on at the bench |
 | Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged; two pages played 3 to 11; [table](audit/together.md) |
@@ -49,6 +49,6 @@ Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks und
 
 ## Next
 1. Both lines short; the merged build's tests green.
-2. The camera's repairs and second look, Cora's verdict on the old and the new build.
+2. The camera's repairs and second look.
 3. Reviews of camera and movement; then wake the paused teams, one for each that ends.
 4. Count all 16 missions again, bodies and picture.
