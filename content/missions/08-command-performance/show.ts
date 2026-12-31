@@ -15,7 +15,7 @@ import { call as lineUp } from './call.ts';
 import { drawn, lamp, real, reads, sceneOf, scenes } from './scenes.ts';
 import { restless, turns } from './turns.ts';
 import { dresses, gone, hands, loud, manners, off as goOff, part, played, shown } from './wardrobe.ts';
-import { areas, building, rooms, traps } from './places.ts';
+import { areas, building, DRIVER_SEAT, rooms, SEATS, traps } from './places.ts';
 import { corner } from './walk.ts';
 import { lines } from './lines.ts';
 import { overTrap } from './sets.ts';
@@ -322,6 +322,16 @@ function escape(c: C) {
       c.act({ signal: 'bus/in/' + i });
       continue;
     }
+    // The bridge is a single file between two rails. Use its surveyed centre
+    // from the doorway to the bank. Let the normal errand handle every stride.
+    if (h.position[2] >= 287 && h.position[2] < 322.4 && Math.abs(h.position[0] - 154) < 5) {
+      if (mark(c, 'way/bridge/' + i)) {
+        c.act({ person: id, mode: 'wait' });
+        const entry = h.position[2] < 289 ? areas.southDoor.center : [];
+        g.s.errands[id] = { way: [...h.position, ...entry, 156.25, -35.785, 322.42, 156.5, -35.85, 324.5], done: 0, run: true };
+      }
+      if (g.s.errands[id]) continue;
+    }
     // A new way when there is none, or when somebody has moved the bus.
     const moved = Math.hypot(to[0] - (m['way/x' + i] ?? 1e9), to[2] - (m['way/z' + i] ?? 1e9)) > 6;
     if ((!g.s.errands[id] || moved) && since(c, 'way/' + i) !== 0 && (since(c, 'way/' + i) < 0 || since(c, 'way/' + i) > 1)) {
@@ -357,10 +367,18 @@ export function depart(c: C) {
     p.vehicle = b.id; p.stance = 'driving'; delete p.carrying;
     if (!b.occupants.includes(p.id)) b.occupants.push(p.id);
   }
-  if (!mark(c, 'departed')) {
-    if (b && c.tick % 15 === 0) for (const id of [...cast, 'driver']) { const h = c.person(id); if (h) h.position = [...b.position]; }
-    return;
+  // The cut is already inside the bus. Carry only those who boarded, in their own seats.
+  if (b) {
+    const [x, y, z, w] = b.rotation, yaw = Math.atan2(2 * (x * z + w * y), 1 - 2 * (y * y + x * x));
+    const seat = (id: string, [u, h, v]: Vec3) => {
+      const actor = c.person(id);
+      if (actor) actor.position = [b.position[0] + u * Math.cos(yaw) + v * Math.sin(yaw), b.position[1] + h,
+        b.position[2] + v * Math.cos(yaw) - u * Math.sin(yaw)];
+    };
+    cast.forEach((id, i) => { if (aboard(c, i)) seat(id, SEATS[i]); });
+    seat('driver', DRIVER_SEAT);
   }
+  if (!mark(c, 'departed')) return;
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i]) { const d = b ? flat([v.x[i], 0, v.z[i]], b.position) : 99; if (d < 30) c.retire(v.id[i]); }
   for (const group of new Set(a.groups)) if (group) c.act({ group, pose: 'flee' });
   g.s.missiles.length = 0;

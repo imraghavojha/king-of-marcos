@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Vec3 } from '../../src/shared/types.ts';
+import { SEATS } from '../../content/missions/08-command-performance/places.ts';
 import { BOARDING } from '../../content/missions/08-command-performance/show.ts';
 import { boards } from '../../src/client/stage/missions/08.ts';
 import { shift } from '../../src/client/stage/score.ts';
@@ -8,7 +9,7 @@ import { shift } from '../../src/client/stage/score.ts';
 // They used to jump eleven metres into their seats the moment they were near the bus, in every game anybody recorded.
 test('the four run round the bus, in at its door and down the aisle, and are never put into a seat', () => {
   const yaw = 1.6, position: Vec3 = [142, -36.05, 324], bus = { yaw, position, at: (x: number, y: number, z: number) => shift(position, x, y, z, yaw) };
-  for (const seat of [[-0.93, 0.63, -2.26], [0.93, 0.63, -2.26], [-0.47, 0.63, -1.44]] as Vec3[]) for (let n = 0; n < 48; n++) {
+  for (const seat of SEATS) for (let n = 0; n < 48; n++) {
     const a = (n / 48) * Math.PI * 2, from: Vec3 = [position[0] + 8.4 * Math.cos(a), position[1] + 0.1, position[2] + 8.4 * Math.sin(a)];
     let last = from, door = false;
     for (let t = 0; t <= BOARDING; t += 1 / 30) {
