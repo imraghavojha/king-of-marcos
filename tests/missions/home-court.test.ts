@@ -226,6 +226,14 @@ test('the horn hangs there for whoever has shot the man beside it, and whoever h
     assert.ok(!prop(g, 'horn').active);
   }
 });
+test('whoever comes to the horn while the man beside it tries it out finds it there, and gets it', () => {
+  const g = begin(), empty: number[] = [];
+  // A whole round of his, and what one sees on the post in it.
+  for (let t = 0; t < 40; t++) { run(g, 1, { at: AWAY }); if (!prop(g, 'horn').active) empty.push(t); }
+  assert.deepEqual(empty, [], 'seconds in which it hangs there and there is no key');
+  run(g, 33 - ((g.s.time / 30) % 38) + 38, { at: AWAY });
+  use(g, 'horn'); assert.ok(said(run(g, 0.3), 'horn/have'));
+});
 test('two of us, two horns: the yard gets up for the first and waits, and marches for the second. A friend who comes late changes nothing any more', () => {
   const g = begin(2), yard = () => g.s.counters['host/leaves'] !== undefined;
   run(g, 7);
