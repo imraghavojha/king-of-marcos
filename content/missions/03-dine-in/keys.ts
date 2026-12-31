@@ -10,7 +10,7 @@ import { lines } from './lines.ts';
 import { alive, flat, how, sits } from './table.ts';
 import { staysBehind } from './boss.ts';
 import { slotsOf, walk } from './ride.ts';
-import { behind, gather, loose } from './lane.ts';
+import { gather, loose } from './lane.ts';
 
 // Her keys hang by the counter, in the hall they have eaten in. It is dark now, the sign lies in the soup, and everybody
 // who could run has run out from under the roof. Three men sit where the wall is, with room for one between them. Then one
@@ -142,7 +142,8 @@ function walks(c: C, party: number[], leave: number) {
   for (const [k, i] of party.entries()) {
     const at: Vec3 = [v.x[i], v.y[i], v.z[i]], d = depthOf(at), first = !k;
     if (leave >= 0) { walk(c, i, leave < k * 1.1 ? at : d > -9 && Math.abs(across(at) - 0.4) > 0.6 ? WITHIN : OUTSIDE, 1.9, GAP, anim.idle); continue; }
-    // Through the door one after the other.
+    // Through the door one after the other: whoever is behind waits until the one before him is through.
+    if (d < -9.2 && k && depthOf([v.x[party[k - 1]], 0, v.z[party[k - 1]]]) < -8.6) { walk(c, i, flat(at, room(0.4, -10.6)) < 1.4 ? room(0.4 + (across(at) < 0.4 ? -2 : 2), -11) : at, 1.6, GAP, anim.idle); continue; }
     if (d < -9.2) { walk(c, i, Math.abs(across(at) - 0.4) > 0.55 ? room(0.4, Math.min(-10.6, d)) : WITHIN, Math.abs(across(at) - 0.4) > 3 ? 2.8 : 1.9, GAP, anim.idle); continue; }
     if (!first) {
       const looks = n['party/looks'] !== undefined, strolls = k === 1 && c.players.length > 2;
@@ -204,17 +205,17 @@ function answered(c: C, party: number[], leave: number) {
 }
 /** Whoever is under that roof runs out by the nearer door. The rest stand where they are, and nobody wants to be the first to go in. */
 function front(c: C) {
-  const v = host(c).s.army.view, late: number[] = [], ahead: number[] = [];
+  const v = host(c).s.army.view, late: number[] = [];
   gather(c, true);
   for (const i of [...slotsOf(c, 'house'), ...loose(c)]) {
-    const at: Vec3 = [v.x[i], v.y[i], v.z[i]], x = across(at) - 0.4, d = depthOf(at), way = Math.abs(x) < 4 && Math.abs(d) < 14, near = Math.min(...alive(c).map((p) => flat(p.position, at)));
+    const at: Vec3 = [v.x[i], v.y[i], v.z[i]], x = across(at) - 0.4, d = depthOf(at), back = d > 0.4,
+      // Each has a place of his own out there, beyond the way along the house: on it the lanterns come, and could not get past them.
+      own = room(0.4 + (x < 0 ? -1 : 1) * (5 + (i % 4) * 1.2), back ? 11.5 + (i % 3) * 1.2 : -15.2 - (i % 3) * 1.2), way = (Math.abs(x) < 4 && Math.abs(d) < 14) || (Math.abs(d) > 10.4 && flat(at, own) < 6), near = Math.min(...alive(c).map((p) => flat(p.position, at)));
     if (!indoors(at, 0.8) && !way) { walk(c, i, at, 1, areas.guests.center, anim.brace); continue; }
-    // Two doors and forty men: whoever has not got through by then is not looked for in the dark.
-    if (c.elapsed > (near > 6 ? 3 : 6)) { late.push(v.id[i]); continue; }
-    if (behind(c, i, ahead)) continue;
-    const back = d > 0.4, door = back ? 9.6 : -9.6, out = Math.abs(d) > 10.4;
-    walk(c, i, out ? room(0.4 + (x < 0 ? -5 : 5), door * 1.2) : Math.abs(x) > 0.5 && Math.abs(d) > 7.5 ? room(0.4, d) : room(0.4, door * 1.2), 4.8, areas.guests.center, anim.brace);
-    ahead.push(i);
+    // Two doors and forty men. Whoever has not got through by then is gone as soon as nobody looks at him, and until then he goes on.
+    if (c.elapsed > (near > 6 ? 3 : 6) && !watched(host(c), ...at)) { late.push(v.id[i]); continue; }
+    const door = back ? 9.6 : -9.6, out = Math.abs(d) > 10.4;
+    walk(c, i, out ? own : Math.abs(x) > 0.5 && Math.abs(d) > 7.5 ? room(0.4, d) : room(0.4, door * 1.2), 4.8, areas.guests.center, anim.brace);
   }
   for (const id of late) c.retire(id);
 }

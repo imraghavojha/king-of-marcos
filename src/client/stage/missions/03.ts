@@ -3,7 +3,7 @@ import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import { Course, toWorld } from '../../../shared/course.ts';
 import { BOSSES } from '../../../shared/look.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { bay, bowls, counted, delivery, doors, eaters, glow, HEAD, HOOK, indoors, laundry, leaks, leavers, letter, nets, off, riggers, room, round, speaker, stew, stoves, tins, tooth, trays, VAN_FRONT, VAN_REAR, wagon, washYaw, way, yaw } from '../../../../content/missions/03-dine-in/places.ts';
+import { bay, bowls, counted, delivery, doors, eaters, glow, HEAD, HOOK, indoors, laundry, leaks, leavers, letter, nets, off, riggers, room, speaker, stew, stoves, tins, tooth, trays, VAN_FRONT, VAN_REAR, wagon, washYaw, way, yaw } from '../../../../content/missions/03-dine-in/places.ts';
 import { BOWLS, goes } from '../../../../content/missions/03-dine-in/kitchen.ts';
 import { BOY } from '../../../../content/missions/03-dine-in/boy.ts';
 import { BELT } from '../../../../content/missions/03-dine-in/ride.ts';
@@ -468,19 +468,10 @@ export const dineIn: Score = (f) => {
   // ---- The place itself, from every side
   const fell = sign(f);
   f.light('neonPole', f.at('neon', 0, 6.4), 1250 * hum(f), 11, NEON);
-  // The man at the front sends us around the house. Carry the light
-  // past the two corners to the kitchen instead of back into the camp.
-  const sent = f.is('among') && (f.has('door/told') || f.has('door/round'));
-  if (f.is('among')) {
-    f.light('frontStep', f.at('porch', 0, 1.45), sent ? 150 : 1850, 7, WARM);
-    // The second corner is hidden from the porch. The service lamp
-    // comes on down the side of the building as the red lights dim.
-    f.lamp('service', room(10.75, -5, -0.11), true, sent ? 1850 : 90);
-    for (const [i, at] of round.slice(0, 3).entries())
-      f.light('delivery' + i, f.at(at, 0, 1.5), sent ? 1100 + 420 * i : 105, 7, WARM);
-  }
+  // The door he is sent to stands open, and it is the brightest thing on that side.
+  if (f.is('among')) f.light('frontStep', f.at('porch', 0, 1.45), 1850, 7, WARM);
   f.light('neonBack', room(0, 12.6, 3), 1500, 12, RED);
-  for (const x of [-4.6, 4.6]) f.light('red' + x, room(x, -11.2, 2.5), (sent ? 220 : 1500) * flicker(f, x), 9, RED);
+  for (const x of [-4.6, 4.6]) f.light('red' + x, room(x, -11.2, 2.5), 1500 * flicker(f, x), 9, RED);
   // Shut, and somebody in it: the lamp over the cold room goes round, slowly, and the rest of the kitchen is dim beside it. With every
   // blow the cold comes out along the top of the door. Seen from the hall there is one thing in there that asks for somebody.
   const calls = f.is('house') && since(f, 'cooler/open', 'cook') < 0, turn = Math.max(0, Math.sin(f.t * 4.2)) ** 3;

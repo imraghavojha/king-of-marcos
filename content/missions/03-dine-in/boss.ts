@@ -4,7 +4,6 @@ import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { wound } from '../../../src/sim/combat.ts';
 import { more } from '../../../src/sim/bosses/way.ts';
 import { heed } from '../../../src/shared/stride.ts';
-import { stepTo } from '../../../src/sim/lure.ts';
 import { guardOf } from '../../../src/sim/pressure.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
@@ -114,14 +113,6 @@ export function stores(c: C) {
   const mode = n.host ?? HIDES, t = since(c, 'host/at'), guns = shooters(c), inside = alive(c).some((p) => indoors(p.position) && depthOf(p.position) > 0.9);
   for (const e of g.events) if (e.type === 'shot') n['shot/at'] = c.tick;
   count(c, guns);
-  // When he hands back to combat his shields must still yield if he is
-  // pinned against one of them. On the open floor only separate close contacts.
-  const space = mode === OUT && n['host/walks'] === undefined ? 0.4 : 0.65;
-  for (let j = 0; j < v.count; j++) {
-    const x = v.x[j] - at[0], z = v.z[j] - at[2], d = Math.hypot(x, z);
-    if (j === i || !(a.hp[j] > 0) || d > space || Math.abs(v.y[j] - at[1]) > 1.2) continue;
-    stepTo(g, j, d > 0.05 ? [v.x[j] + x / d, v.y[j], v.z[j] + z / d] : room(-1.4, 2.6), 0.06, j);
-  }
   if (mode === HIDES || mode === DUST) {
     if (v.pose[i] !== 8) { pose(g, i, 'patrol'); a.steady[i] = 4e9; a.calm[i] = 1; }
     a.stun[i] = a.vx[i] = a.vz[i] = 0;

@@ -36,6 +36,7 @@ import { Sift } from './sift.ts';
 import { around } from './folk/mind.ts';
 import { Siege } from './siege/index.ts';
 import { Stand } from './stand.ts';
+import { Boxes } from './seats.ts';
 import { HostLamps } from './host-lamps.ts';
 import { LooseHorses } from './missions/11-horses.ts';
 import { Herd } from './herd.ts';
@@ -133,6 +134,7 @@ export function create(): ClientModule & { film(id: string): void } {
     sift = new Sift(),
     heaving = new Heaving(),
     stand = new Stand(),
+    boxes = new Boxes(),
     aside = new Aside(),
     shadows = new PropShadows(),
     siege = new Siege(),
@@ -186,6 +188,7 @@ export function create(): ClientModule & { film(id: string): void } {
     company.reset(ctx);
     resetLoose(ctx);
     stand.reset();
+    boxes.reset();
     siege.reset();
     timeline.reset();
     torch.reset();
@@ -532,6 +535,7 @@ export function create(): ClientModule & { film(id: string): void } {
         if (n.carrier !== undefined) shadows.drop(mesh);
         else if (mesh instanceof T.Mesh && !(mesh instanceof T.SkinnedMesh) && !(mesh instanceof T.InstancedMesh)) shadows.update(mesh, dt, item?.rigid && !mesh.matrixAutoUpdate ? mesh.matrix : undefined);
       }
+      part('boxes to sit on', () => boxes.update(dt, ctx.scene, ctx.camera, f.s.soldiers, ctx.level!.world, (x, z) => f.notes.some((n) => n.model !== 'actor' && n.model !== 'light' && Math.abs(n.position[0] - x) < 0.55 && Math.abs(n.position[2] - z) < 0.55)));
       drawn(f.notes);
       if (f.m.id === '03-dine-in' && ctx.level) supperFrame(ctx.level.world, f.notes);
       for (const [key, item] of items)

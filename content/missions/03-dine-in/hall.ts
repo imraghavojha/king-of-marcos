@@ -2,7 +2,7 @@ import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, beside, coldLine, HEAD, indoors, room, round, VAN_FRONT } from './places.ts';
+import { areas, coldLine, HEAD, indoors, room, VAN_FRONT } from './places.ts';
 import { SIDE } from './lane.ts';
 import { alive, bring, endSupper, finish, flat, gestures, how, over } from './table.ts';
 import { beaten, rise, settle } from './boss.ts';
@@ -47,15 +47,12 @@ export function hush(c: C) {
   for (const group of new Set(host(c).s.army.groups)) if (group && !/^eater|^rig|^cook|^life/.test(group)) c.act({ group, pose: 'guard' });
   if (first) c.act(cue('camp/hush'));
 }
-/** Somebody who stops in the doorway, or in the kitchen, is still a guest. He calls once, and then they show him the bench. */
+/** Supper begins wherever in the house somebody stands. Whoever has a gun up starts with a spoon less, and whoever is still outside is called. */
 export function usher(c: C) {
   if (c.id !== 'supper' || c.big !== '' || over(c)) return;
   const armed = alive(c).some((p) => p.aiming) || c.melee() || c.noise > 45;
   if (armed && mark(c, 'usher/armed')) c.counters.unease = (c.counters.unease ?? 0) + 1.5;
   if (c.elapsed > (armed ? 0.5 : 6) && mark(c, 'usher/said')) c.act(armed ? lines.hand : lines.stands);
-  const t = since(c, 'usher/said');
-  if (t < (c.counters['usher/armed'] !== undefined ? 1.5 : 7)) return;
-  c.players.forEach((p, i) => { if (p.health > 0) bring(c, i, beside[i % beside.length], HEAD); });
 }
 /** The man at the door says how it goes, and tries it out once. */
 export function lesson(c: C) {
@@ -72,26 +69,13 @@ export function lesson(c: C) {
     }
   }
   if (n['door/ask'] === undefined) { if (c.near('porch', 6)) { mark(c, 'door/ask'); c.act(lines.door); c.act(cue('guard/open')); } return; }
-  if (n['door/told'] !== undefined) return shows(c);
+  if (n['door/told'] !== undefined) return;
   gestures(c);
   const t = since(c, 'door/ask'), i = c.players.findIndex((_, k) => (n[`head/${k}/at`] ?? -1) > n['door/ask'] + 25), says = i < 0 ? 0 : n['head/' + i];
   if (!says && t < 7.5) return;
   mark(c, 'door/told');
   c.act(says === 1 ? lines.doorYes : says === 2 ? lines.doorNo : lines.doorNone);
   c.act(cue('door/told'));
-}
-
-/** Round the house: he does not only say it, he goes ahead, and waits at every corner. The other one steps in front of the door. */
-const AHEAD: readonly Vec3[] = [room(4.4, -14.2), room(9.8, -13), round[1], room(2.4, 11.9)];
-function shows(c: C) {
-  if (since(c, 'door/told') < 1.2) return;
-  const [stays, goes] = slotsOf(c, 'door'), { counters: n } = c, v = host(c).s.army.view;
-  if (goes === undefined) return;
-  walk(c, stays, room(0.4, -11.1), 1.4, areas.awning.center);
-  const k = n['shows/leg'] ?? 0, at: Vec3 = [v.x[goes], v.y[goes], v.z[goes]], guest = alive(c).sort((p, q) => flat(p.position, at) - flat(q.position, at))[0];
-  // Not further ahead than somebody can see him in the rain.
-  const waits = !!guest && flat(guest.position, at) > 8;
-  if (walk(c, goes, waits ? at : AHEAD[k], 2.6, guest?.position ?? AHEAD[k]) < 0.5 && !waits && k < AHEAD.length - 1) n['shows/leg'] = k + 1;
 }
 
 /** Whoever has run far enough is gone. Nobody counts them, except one. */

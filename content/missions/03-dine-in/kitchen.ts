@@ -148,8 +148,7 @@ export function kitchen(c: C) {
   const moved = () => { n['kitchen/moved'] = c.tick; };
   // Whichever door. The man at the pot only sees hands.
   if (c.elapsed > 0.5 && mark(c, 'kitchen/in')) {
-    if (c.inside('back_rooms')) c.act(lines.helpBack);
-    else for (const line of roundBack(c)) c.act(line);
+    c.act(lines.helpBack);
   }
   const open = BOWLS.filter((id) => [ON_COUNTER, CARRIED].includes(bowl(c, id)) || (served(c, id) && !told(c, id))).length, first = wanted(c).filter((id) => id !== 'his'), next = first.find((id) => !bowl(c, id));
   if (c.elapsed > 2 && (alive(c).some((p) => flat(p.position, stew.man) < 6.5) || c.elapsed > 9 || next !== first[0])) {
@@ -221,9 +220,6 @@ export function grief(c: C) {
 /** He has been served, or has seen enough. Or somebody sits down first, has a gun up, or has her out already. */
 export const servedAll = (c: C) => c.counters.rude !== undefined || ruined(c) || c.melee() || c.noise > 45 || (c.elapsed > 1 && alive(c).some((p) => p.aiming)) || (c.counters['kitchen/sat'] ?? 0) > 240 || since(c, 'kitchen/enough') > 2.5 || since(c, 'his/told') > 2.6;
 // Heard outside if they missed the turn, otherwise just inside the front door.
-export function roundBack(c: C) {
-  return mark(c, 'said/helpFront') ? [lines.helpFront] : [];
-}
 // Match the same tray order as where(). A carrier needs the table,
 // so name it when someone is already carrying a bowl.
 export function kitchenHint(c: C) {

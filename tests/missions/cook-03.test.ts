@@ -23,7 +23,9 @@ test('starting at the keys opens the cooler, the cook waits behind the house for
   assert.ok(from(room(1.3, 11)) < 1.5, 'she has not waited: ' + cook.position.join(' '));
   g.s.counters['keys/have'] = g.s.time;
   // Somebody who stays close behind her is never waited for at a corner.
-  for (let k = 0; k < 40 && from(VAN_FRONT) > 1.5; k++) run(1, cook.position);
+  // Behind her, not in her: two bodies push each other.
+  const trail = [[...cook.position] as [number, number, number]];
+  for (let k = 0; k < 40 && from(VAN_FRONT) > 1.5; k++) { run(1, trail.at(-2) ?? trail[0]); if (from(trail.at(-1)!) > 1) trail.push([...cook.position]); }
   const [x, , z] = areas.van.center;
   assert.ok(Math.hypot(cook.position[0] - x, cook.position[2] - z) < areas.van.radius, cook.position.join(' '));
 });

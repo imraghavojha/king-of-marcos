@@ -1,7 +1,7 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import { Button as B, type PlayerState, type Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { beside, depthOf, eaters, HEAD, indoors, room } from './places.ts';
+import { depthOf, eaters, HEAD, indoors, room } from './places.ts';
 import { lines, questions, type Ask } from './lines.ts';
 import { talks } from './voice.ts';
 
@@ -233,16 +233,16 @@ export function manners(c: C) {
       n['off/' + i] = (n['off/' + i] ?? 0) + 1;
       uneasy(c, kitchen ? 1 / 90 : 1 / 130);
       if (n['off/' + i] === 20 && !n['tb/ask'] && !(since(c, 'said/off') < 9 && since(c, 'said/off') >= 0)) { n['said/off'] = c.tick; c.act(lines.stands); }
-      // In his kitchen, and nobody has said why. One of them takes an elbow.
+      // In his kitchen, and nobody has said why. It costs a little every two and a half seconds that he stays.
       // With somebody else at the table he asks first.
       const asks = c.players.length > 1 && (n['tb/absent'] === undefined || n['tb/ask'] === ASKS.indexOf('absent') + 1) && c.players.some(sits);
-      if (kitchen && !asks && n['off/' + i] > 75) { n['off/' + i] = 0; uneasy(c, 0.5); bring(c, i, beside[i % beside.length], HEAD); c.act(lines.kitchen); }
+      if (kitchen && !asks && n['off/' + i] > 75) { n['off/' + i] = 0; uneasy(c, 0.5); c.act(lines.kitchen); }
     }
-    // Out of the door: two men with nothing better to do bring him back.
+    // Out of the door: he calls, and every time it costs more. Nobody is fetched. If he stays out there supper is soon over.
     if (out) {
       n['out/' + i] = (n['out/' + i] ?? 0) + 1;
       if (n['out/' + i] === 12) c.act(lines.stay);
-      if (n['out/' + i] > 75) { n['out/' + i] = 0; uneasy(c, 2.5); bring(c, i, beside[i % beside.length], HEAD); c.act(lines.outside); }
+      if (n['out/' + i] > 75) { n['out/' + i] = 0; uneasy(c, 2.5); c.act(lines.stay); }
     } else n['out/' + i] = 0;
   });
   room8(c);

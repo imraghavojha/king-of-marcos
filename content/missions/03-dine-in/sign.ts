@@ -69,7 +69,7 @@ export function signTick(c: C) {
   // Nobody in the hall is a soldier now: once when the roof comes in, and once more when the sign does. eater3 is the captain, behind the hole
   // for whoever stands where the moment puts him. The two who sit right beside that place keep theirs, so nobody comes between him and the hole.
   // All of them have their seats again before the rest of it falls (T.down). The men from the roof belong to the sign.
-  for (const [key, when] of [['shock/roof', T.roof], ['shock/through', T.through - 0.12]] as const) if (t >= when && mark(c, key)) shock(host(c), { at: room(-0.4, -5.8), reach: 13, captain: 'eater3', still: ['eater1', 'eater6'], not: ['life/*', 'riggers', 'roofmen'] });
+  for (const [key, when] of [['shock/roof', T.roof], ['shock/through', T.through - 0.12]] as const) if (t >= when && mark(c, key)) shock(host(c), { at: room(-0.4, -5.8), reach: 13, captain: 'eater3', still: ['eater1', 'eater6', 'mourner'], not: ['life/*', 'riggers', 'roofmen'] });
   at('sign/through', T.through - 0.12, { signal: 'sign/through' }, { collapse: 1965, panels: [89, 40, 41] });
   // Those who come down with it sit where they land, from the moment the floor is gone under them: none of them gets up and fights while it falls. They have had enough of signs.
   if (t >= T.roof && t < T.hangs + 0.8) seat(c);
