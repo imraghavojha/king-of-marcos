@@ -28,3 +28,18 @@ tools/heavy.sh node --experimental-strip-types tools/sets/scan.mjs all --check
 ```
 
 The first check injects a clean object, missing body, missing mesh, misplaced box, partial body and new instance. It also checks every applicable camp piece. The second exits nonzero on a new mismatch or an unmodelled note. The list in `reviewed.json` is a record of existing findings, including unresolved ones. Remove resolved entries as they are fixed. Do not overwrite it just to pass a test. `report.mjs --write-review` is for preparing the initial inventory or inspecting a full rescan after deliberate changes.
+
+## Can he walk to the mark?
+
+```sh
+KOM_QUICK=1 tools/heavy.sh node --experimental-strip-types --no-warnings tools/sets/ways.mjs 16
+node tools/sets/way-report.mjs
+```
+
+Run one mission at a time. The full stage scan above includes this check, reusing the same loaded level. Open `reports/ways/index.md` for findings by mission and `reports/ways/16.json` for every outcome. Add `--strict` to the mission run to fail on any unresolved result. A report with no observations for a mission says pending. No ignored marks.
+
+The footprint is a body of radius 0.31 m and height 1.66 m at the exact horizontal mark. It uses the movement support function and the game's step height. It does not move the destination onto an adjacent navigation cell. A route either goes straight or connects to the real Land grid, checking support and collision at most 16 cm apart on each used link. The grid can miss a narrow way. A search which reaches 3,000 cells stops as incomplete, never as a pass. A closed door may open later, and a drive, ladder, jump or swim needs a different check.
+
+The sweep follows the active objective, calling the beacon again with the player at each preceding result until the goal repeats, disappears or returns 32 different marks. It checks every area centre in the act regions that contain it, each region itself, and any other centres at mission entry. It also checks starts, declared patrol routes, scene placements, mapped film marks, people sent to named destinations, and sampled actors and their route endpoints. From means the previous mark in a chain or the act entry when no earlier mark is given. A named area is not a promise that the centre is the intended spot for feet. A person sitting at a desk, a perch, a region high above the ground or a target on a vehicle remains in the report for its author to explain.
+
+This uses act starts with seed 1, one player and the first and twelfth ticks. Later branches, waves, hand-written movement between samples and campaigns with different choices still need play. A list of candidates is not proof of a blockage in a completed route.
