@@ -402,12 +402,12 @@ function reach(c: C, car: Car, patience: number) {
     if (c.counters[k] > 5 || c.counters[stands] > patience * 30) { climb(c, car, p); c.counters[k] = -30; }
   }
 }
-/** Nobody waits for ever. With one of you on the bed the others are fetched; with nobody on it she waits. */
+/** Nobody waits for ever. With one of you on the bed the others are fetched; with nobody on it she waits. Whoever begins with this act has not come here on foot, and is on the bed at once. */
 function fetch(c: C, car: Car, patience: number) {
   const missing = off(c, car), any = c.players.some((p) => p.vehicle === car.id && p.health > 0);
   c.counters['hers/miss'] = missing.length ? (c.counters['hers/miss'] ?? 0) + 1 : 0;
   const far = missing.every((p) => flat(p.position, car.position) > 70);
-  if (missing.length && ((any && c.counters['hers/miss'] > patience * 30) || (!any && far && c.counters['hers/miss'] > 240 && missing.some((p) => p.health > 0)))) {
+  if (missing.length && ((any && c.counters['hers/miss'] > patience * 30) || (!any && far && (c.counters['hers/miss'] > 240 || (c.id === 'ride' && c.elapsed < 1)) && missing.some((p) => p.health > 0)))) {
     // Whoever stands at the tailgate climbs on. Whoever is fetched from further off gets a black picture for it.
     for (const p of missing) { const near = flat(p.position, car.position) < 4; climb(c, car, p); if (!near) host(c).events.push({ type: 'brought', player: p.id, yaw: p.yaw }); }
     c.counters['hers/miss'] = 0;

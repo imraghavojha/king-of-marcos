@@ -88,7 +88,7 @@ function inCars(list: Car[], x: number, z: number, yaw: number, t = 0) {
 /** Has a whole horse with its rider no room there, for walls, parked cars and what has fallen? */
 export function walled(g: Game, x: number, y: number, z: number, yaw: number, wide = WIDE) {
   const w = g.world, s = -Math.sin(yaw), k = -Math.cos(yaw);
-  return HORSE.some((f) => { const X = x + s * f, Z = z + k * f, h = Math.max(y, w.groundHeight(X, Z, y + 0.6)); return w.blocked(X, h + 0.35, Z, wide, f === 0 ? 2.1 : 1.4); });
+  return HORSE.some((f) => { const X = x + s * f, Z = z + k * f, h = Math.max(y, w.groundHeight(X, Z, y + 0.6)); return w.blocked(X, h + 0.35, Z, wide, f === 0 ? 2.3 : 1.4); });
 }
 /** Free for him to be put there: nothing stands there, nobody is there. */
 export function roomy(g: Game, x: number, y: number, z: number, yaw: number) {
@@ -125,7 +125,7 @@ export function ride(c: C, i: number, k: string, { t, way, pace, side }: Wish): 
       const a = at + (way * m) / 2, reach = 0.15 + m * ASIDE, q = o + Math.max(-reach, Math.min(reach, lane - o));
       if (a < 0 || a > end) return m - LOOK;
       const p = along(t, a, q), yaw = p.yaw + (way < 0 ? Math.PI : 0), up = g.world.groundHeight(p.x, p.z, h + 1), when = m / Math.max(4, speed);
-      if (Math.abs(up - h) > 0.9 || g.world.blocked(p.x, up + 0.35, p.z, 0.4, 1.9) || inCars(near, p.x, p.z, yaw, when) > 0 || inBodies(list, p.x, p.z, yaw, when) > 0) return m - LOOK;
+      if (Math.abs(up - h) > 0.9 || g.world.blocked(p.x, up + 0.35, p.z, 0.4, 2.3) || inCars(near, p.x, p.z, yaw, when) > 0 || inBodies(list, p.x, p.z, yaw, when) > 0) return m - LOOK;
       h = up;
     }
     return sees;

@@ -78,7 +78,8 @@ export const METER: Vec3 = [-157, -26.2, 698];
 const ROW: Vec3[] = [[-157.1, -26.15, 697.1], [-159.2, -26.1, 697.9], [-160.4, -26.05, 698.8], [-161.4, -26, 699.6]], CHAPLAIN: Vec3 = [-156.7, -26.2, 699.1];
 /** One man's turn: a step, a coin, a bell, a prayer. */
 export const COIN = 14;
-const AWAY: Vec3[] = [[-150, -26.6, 694], [-128, -27.4, 684], [-126, -28, 660]];
+// South past the pillars and down to the corner: the garden wall north and east of them has no gate.
+const AWAY: Vec3[] = [[-152, -26.3, 702], [-151, -26.4, 711], [-146, -26.8, 727]];
 function shrine(c: C) {
   const id = 'life/shrine', gone = ago(c, 'life/shrine/spoiled') < Infinity;
   if (!gone && (hurt(c, id) || bang(c, METER, 32))) { cue(c, 'life/shrine/spoiled'); on(c, id, false); }
@@ -100,9 +101,9 @@ function shrine(c: C) {
 
 // ---- 2 Square. He knows who is in the trunk. He is the only one, and he says so all the time.
 const TAIL = [Math.sin(EAST), Math.cos(EAST)];
-/** Behind the tailgate, far enough from the door that nobody who wants to drive strokes a dog. */
-export const SITS: Vec3 = [TRUCK[0] + TAIL[0] * 5.6, -25.2, TRUCK[2] + TAIL[1] * 5.6];
-const LISTENS: Vec3 = [TRUCK[0] + TAIL[0] * 3.6, -25.25, TRUCK[2] + TAIL[1] * 3.6 + 0.5], TRUNK: Vec3 = [TRUCK[0] + TAIL[0], -24.6, TRUCK[2] + TAIL[1]];
+/** Behind the tailgate, so far from the cooler that whoever wants to load it strokes no dog. */
+export const SITS: Vec3 = [TRUCK[0] + TAIL[0] * 8, -25.2, TRUCK[2] + TAIL[1] * 8];
+const LISTENS: Vec3 = [TRUCK[0] + TAIL[0] * 3.6, -25.25, TRUCK[2] + TAIL[1] * 3.6 + 1.2], TRUNK: Vec3 = [TRUCK[0] + TAIL[0], -24.6, TRUCK[2] + TAIL[1]];
 /** After them as far as the corner, and then home. It is three miles by road, and he does not take the road. */
 // Run round the tailgate first. The driver may still be waiting for the
 // others to board, and the straight line to the corner goes through the bed.
