@@ -25,6 +25,8 @@ import { wake } from './scenes/wake.ts';
 
 /** `{ signal: 'film/<id>' }` in a mission plays the scene with that name. */
 export const SCENES: Record<string, Scene> = { key, wake, title, rain, printer, recoil, broom, stampede, turtle, playbill, page, hazard, tray, siege, beside, absent, swords, lesson, soup, still, court: zero, caught, below, epiphany: star, names, roof: above, down, pen };
+// These takes are framed for a passenger, a driver or a rider.
+for (const id of ['title', 'rain', 'stampede', 'page']) SCENES[id] = { ...SCENES[id], aboard: true };
 /** Scenes that end a mission. They play by themselves when it is complete, and it stays dark until the next one. */
 export const ENDS: Record<string, Scene> = {
   '11-last-mile': porch,
