@@ -110,7 +110,8 @@ export class Lab {
     await new Promise<void>((resolve, reject) => {
       worker.onerror = (e) => { this.say(`The simulation stopped: ${e.message}`); reject(new Error(e.message)); };
       worker.onmessage = ({ data }: MessageEvent<FromLab>) => {
-        if (data.type === 'ready') resolve();
+        if (data.type === 'listening') this.post({ type: 'start', recipe: this.recipe, replay, from, ground: level?.ground ?? null, tiles: level?.tiles ?? [], parked: level?.parked ?? null, trunks: level?.trunks ?? null, props: level?.props ?? null, cityIndex: level?.cityIndex ?? null, cuts: level?.cuts ?? [] });
+        else if (data.type === 'ready') resolve();
         else if (data.type === 'failed') { console.error('Simulation failed:', data.message); this.say(`The simulation stopped: ${data.message.split('\n')[0]}`); reject(new Error(data.message)); }
         else if (data.type === 'loading') this.say(`Playing up to the moment  ${Math.round(data.done * 100)}%`);
         else if (data.type === 'inside') this.inside = data.inside;
@@ -124,7 +125,6 @@ export class Lab {
           if (data.events.length) onEvents(data.events);
         }
       };
-      this.post({ type: 'start', recipe: this.recipe, replay, from, ground: level?.ground ?? null, tiles: level?.tiles ?? [], parked: level?.parked ?? null, trunks: level?.trunks ?? null, props: level?.props ?? null, cityIndex: level?.cityIndex ?? null, cuts: level?.cuts ?? [] });
     });
     return {
       playerId: this.recipe.players[this.as].id, latencyMs: 0,
