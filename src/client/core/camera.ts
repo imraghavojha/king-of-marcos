@@ -1144,13 +1144,16 @@ export class ChaseCamera {
   private readonly arm = new Arm(); private onArm = false;
   /** The lens stands beside him as arm.ts has it. */ get atHim() { return this.onArm; }
   /** On his feet, and nothing else is the matter: then the lens is that of arm.ts. */
-  private walks(p: PlayerState, down: boolean) { return p.vehicle === null && !(this.waits > 0) && !down && !p.stunt && !p.swimming && !p.under && !p.floored && !this.down?.falls && !this.apart && !this.star && !this.steady.holding; }
+  private walks(p: PlayerState, down: boolean) { return p.vehicle === null && !(this.waits > 0) && !down && !p.stunt && !p.floored && !this.down?.falls && !this.apart && !this.star && !this.steady.holding; }
   private walk(dt: number, player: PlayerState, shown: Vec3, world: World | null, camera: THREE.PerspectiveCamera, punch: number, jolt: number, t: number) {
     const z = this.zoom, [shove, climb, cant] = this.blow, fresh = !this.onArm || !this.known_ || Math.hypot(shown[0] - this.stood[0], shown[1] - this.stood[1], shown[2] - this.stood[2]) > 2.5; this.onArm = true;
     this.round = this.raise = this.glance = this.bows = this.tip = this.lifted = this.lift = this.over = this.crush = this.nod = 0; this.cramped = false; this.going = null; this.cut = '';
     const yaw = this.yaw + this.swing[0] + this.kick[0] - cant * punch * 0.4 + jolt * (Math.sin(t) + Math.sin(t * 2.3 + 1)) * 0.5, pitch = this.pitch + this.swing[1] + this.kick[1] + climb * punch + jolt * (Math.sin(t * 1.3 + 2) + Math.sin(t * 2.9)) * 0.5;
     const open = this.open * this.open * (3 - 2 * this.open), far = mix(ROOM, 3.08, open), head: Vec3 = [shown[0], this.floor! + this.height - this.sunk - 0.06, shown[2]];
-    const back = far + (mix(1.25, 1.75, this.open) - far) * z + (0.14 * this.pace + this.further * (0.3 + 0.7 * this.open)) * (1 - z), free = (o: Vec3, d: Vec3, l: number) => this.hard(world, o, d, l, true);
+    const back = far + (mix(1.25, 1.75, this.open) - far) * z + (0.14 * this.pace + this.further * (0.3 + 0.7 * this.open)) * (1 - z), wet = !!world?.under && depthAt(world, ...shown) > -0.3, under = !!player.under, level = wet ? head[1] + depthAt(world!, ...head) : 0;
+    // The surface is a floor to somebody whose head is above it, and a ceiling to somebody under it: the lens stays with him.
+    const free = (o: Vec3, d: Vec3, l: number) => { const far = this.hard(world, o, d, l, true); if (!wet || (under ? d[1] <= 0 : d[1] >= 0)) return far; return Math.min(far, Math.max(0, (level + (under ? -LENS_GAP : LENS_GAP) - o[1]) / d[1])); };
+    if (wet && !under) head[1] = Math.max(head[1], level + LENS_GAP + 0.02);
     this.arm.stand({ dt, free, head, velocity: player.velocity, yaw, pitch, back, side: SIDE + 0.12 * z, shoulder: this.shoulder, aims: z, fresh });
     for (let i = 0; i < 3; i++) { this.position[i] = this.arm.eye[i]; this.stood[i] = shown[i]; }
     if (shove * punch > 0.001) { const d = direction(yaw, pitch), l = Math.min(shove * punch, Math.max(0, free(this.position, [-d[0], -d[1], -d[2]], shove * punch + 0.06) - 0.06)); for (let i = 0; i < 3; i++) this.position[i] -= d[i] * l; }

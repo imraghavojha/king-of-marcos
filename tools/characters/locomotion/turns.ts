@@ -22,11 +22,11 @@ export class Eye {
   /** Is that point in the picture? */
   spot(lens: PerspectiveCamera, x: number, y: number, z: number) { const { q, d } = this; q.set(x, y, z); d.copy(q).applyMatrix4(lens.matrixWorldInverse); q.project(lens); return d.z < -0.05 && Math.abs(q.x) < 1 && Math.abs(q.y) < 1; }
   look(dt: number, view: ChaseCamera, lens: PerspectiveCamera, me: PlayerState, world: World, counts = true) {
-    lens.updateMatrixWorld(); lens.matrixWorldInverse.copy(lens.matrixWorld).invert(); const [X, Y, Z] = me.position, eye = lens.position.toArray() as Vec3, tall = me.stance === 'crouch' ? 0.72 : 1, e = lens.matrixWorld.elements;
+    lens.updateMatrixWorld(); lens.matrixWorldInverse.copy(lens.matrixWorld).invert(); const [X, Y, Z] = me.position, eye = lens.position.toArray() as Vec3, tall = me.under ? 0.5 : me.stance === 'crouch' ? 0.72 : 1, /** Metres from where he stands to his head; under water he lies. */ top = 1.62 * tall, e = lens.matrixWorld.elements;
     const off: Vec3 = [eye[0] - X, eye[1] - Y, eye[2] - Z], yaw = Math.atan2(e[8], e[10]), tilt = -Math.asin(Math.max(-1, Math.min(1, e[9])));
     // As the game takes him out of the picture, see near.ts. His skin is left out: that counts too little, never too much.
     const lean = 0.16 * (me.stance === 'stand' ? 0.5 : 1), sin = Math.sin(view.yaw), cos = Math.cos(view.yaw), hx = X - sin * lean, hz = Z - cos * lean, away = (h: number) => Math.hypot(eye[0] - hx, eye[1] - Y - h * tall, eye[2] - hz);
-    const share = this.self.ask(away(1.25), away(1.62), 9, me.aiming, dt, view.atHim), head = this.spot(lens, hx, Y + 1.62 * tall, hz), neck = this.spot(lens, X, Y + 1.42 * tall, Z);
+    const share = this.self.ask(away(1.25), away(1.62), 9, me.aiming, dt, view.atHim), head = this.spot(lens, hx, Y + top, hz), neck = this.spot(lens, X, Y + top - 0.2 * tall, Z);
     const shut = (h: number) => { const p: Vec3 = [hx - eye[0], Y + h * tall - eye[1], hz - eye[2]], l = Math.hypot(...p); return l > 0.3 && solidRay(world, eye, p.map((c) => c / l) as Vec3, l - 0.25, true) < l - 0.26; }, hidden = shut(1.62) && shut(1.25);
     this.say = share > 0.5 ? 'not drawn' : !head && !neck ? 'outside' : hidden ? 'behind a wall' : ''; const lost = !!this.say, edge = lost || !head || !neck; let near = 0;
     const t = Math.tan(lens.fov * Math.PI / 360); for (let a = 0; a < 10; a++) for (let b = 0; b < 5; b++) { const u = ((a + 0.5) / 5 - 1) * t * lens.aspect, v = (1 - (b + 0.5) / 2.5) * t, r: Vec3 = [e[0] * u + e[4] * v - e[8], e[1] * u + e[5] * v - e[9], e[2] * u + e[6] * v - e[10]], m = Math.hypot(...r); if (solidRay(world, eye, r.map((c) => c / m) as Vec3, 0.8, true) < 0.8) near++; }
@@ -57,7 +57,7 @@ export async function turn(level: Awaited<ReturnType<typeof levelFor>>, mission:
       const by = -degrees / DEG / n; hand += by; const { snapshot: s } = game.step([{ seq: ++seq, moveX: 0, moveY: y, buttons: 0, yaw: hand, pitch: 0, weaponSlot: 0 }]), me = s.players[0]; since++;
       for (const [k, { view, lens, eye }] of lenses.entries()) {
         view.turn(by, 0); view.others = s as never; view.army = s.soldiers; const t0 = performance.now(); view.update(1 / 30, me, me.position, world, lens); (spent[k] ??= []).push(performance.now() - t0); eye.look(1 / 30, view, lens, me, world, since >= 14);
-        if (trace) console.log(`${dir * 45}° ${k} ${(since / 30).toFixed(2)} ${me.position.map((c) => c.toFixed(2)).join(' ')} hand ${(view.yaw * DEG).toFixed(0)} back ${Math.hypot(lens.position.x - me.position[0], lens.position.z - me.position[2]).toFixed(2)} over ${(lens.position.y - me.position[1] - 1.62).toFixed(2)} fov ${lens.fov.toFixed(0)} ${me.stance} ${eye.say}`);
+        if (trace) console.log(`${dir * 45}° ${k} ${(since / 30).toFixed(2)} ${me.position.map((c) => c.toFixed(2)).join(' ')} hand ${(view.yaw * DEG).toFixed(0)} back ${Math.hypot(lens.position.x - me.position[0], lens.position.z - me.position[2]).toFixed(2)} over ${(lens.position.y - me.position[1] - 1.62).toFixed(2)} fov ${lens.fov.toFixed(0)} ${me.stance}${me.stunt ? ' ' + me.stunt.kind : ''}${me.floored ? ' floored' : ''}${view.atHim ? '' : ' other lens'} ${eye.say}`);
       }
     }
     out.push(lenses.map((l) => l.eye));
