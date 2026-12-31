@@ -66,6 +66,8 @@ function ground([x, z]: P): readonly [number, number] { const p = bowl(x, z); re
 export const roadProps: Prop[] = [
   // The other end of what they are lifting.
   { id: 'road/lift', at: bowl(132.4, -20.4, -0.2), via: 'use', radius: 2.4, work: 0.8, actions: [] },
+  // The fire on the roadside. A runner can finish now or wait for the rest of the group.
+  { id: 'road/home', at: bowl(...TOWN, 8), via: 'use', radius: 6, work: 0.6, says: 'Leave without stragglers', actions: [] },
   // Not a thing: who is lame, who sleeps, and who has him on his back. -1 is nobody.
   { id: 'road/who', at: [-1, -1, -1], via: 'shot', radius: 0.01, actions: [] },
   // Not a thing either: the numbers of the three with torches who come after them.
@@ -73,7 +75,7 @@ export const roadProps: Prop[] = [
   // How uneasy each fire is, 0 to 100, in x: read by the picture.
   ...FIRES.map((_, k): Prop => ({ id: 'road/heat' + k, at: [0, 0, 0], via: 'shot', radius: 0.01, actions: [] })),
 ];
-export const roadSetup: Action[] = [{ setProp: 'road/lift', active: false }];
+export const roadSetup: Action[] = [{ setProp: 'road/lift', active: false }, { setProp: 'road/home', active: false }];
 
 const say = (speaker: string, line: string): Action => ({ speaker, line });
 export const LINES = {
@@ -810,8 +812,19 @@ function arrives(c: C) {
   const us = members(c), met = here.length || n['rd/first'] === undefined ? undefined : living(c).find((p) => flat(p.position, top) < 45),
     up = met ? us.filter((id) => { const q = c.person(id)!.position; return above(q) && (flat(q, met.position) < 25 || flat(q, top) < 12); }) : brought(c);
   if (!here.length && !met) return;
-  // The player has reached town. Give stragglers time to arrive, then count only the people who made it.
-  if (since(c, 'rd/first') < 24 && (up.length < us.length || awake(c).concat(hunted(c)).some((i) => flat(where(c, i), met?.position ?? top) < 30))) return;
+  // A runner need not wait, but do not cut away while friends are still walking up the bank.
+  // Count progress along their path, even where it bends away from the destination.
+  const walking = n['rd/at'] ?? 0;
+  if (n['rd/lastStep'] === undefined || walking > n['rd/lastStep'] + 2) {
+    n['rd/lastStep'] = walking;
+    n['rd/lastWalk'] = c.tick;
+  }
+  if (up.length < us.length && !c.used('road/home') && since(c, 'rd/lastWalk') < 24 && since(c, 'rd/first') < 180) {
+    if (mark(c, 'rd/choice')) { c.act({ moveProp: 'road/home', at: [top[0], top[1] + 0.85, top[2]] }); c.act({ setProp: 'road/home', active: true }); }
+    return;
+  }
+  if (since(c, 'rd/first') < 24 && !c.used('road/home') && awake(c).concat(hunted(c)).some((i) => flat(where(c, i), met?.position ?? top) < 30)) return;
+  c.act({ setProp: 'road/home', active: false });
   mark(c, 'rd/end');
   n['rd/brought'] = up.length;
   cue(c, 'road/end');

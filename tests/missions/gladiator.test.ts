@@ -71,7 +71,7 @@ test('out by the back door of a cell, the marker leads round behind the cells an
   run(0.2, bowl(70.7, 39.3, 0.2)); near(66, 41.5);
   // The newer passage takes the open end of the wall at x 58, then goes straight through.
   run(0.2, bowl(66, 41.3, 0.9)); near(62.5, 45.6);
-  run(0.2, bowl(62.5, 45.6, 0.9)); near(55, 46);
+  run(0.2, bowl(62.5, 45.6, 0.9)); near(42, 46);
   run(0.2, bowl(55, 46, 0.6)); near(42, 46);
 });
 

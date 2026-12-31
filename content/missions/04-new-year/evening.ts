@@ -953,7 +953,7 @@ export function leaving(ctx: MissionContext) {
 export function together(ctx: MissionContext): number {
   return [...PRISONERS, ...OTHERS].filter(([id]) => {
     const h = ctx.person(id);
-    return h && (outside(h.position) || ctx.players.some((p) => p.health > 0 && outside(p.position) && Math.hypot(p.position[0] - h.position[0], p.position[2] - h.position[2]) < 30));
+    return h && (outside(h.position) || h.mode === 'follow' && ctx.players.some((p) => p.health > 0 && outside(p.position) && Math.hypot(p.position[0] - h.position[0], p.position[2] - h.position[2]) < 30));
   }).length;
 }
 /** The evening is won by getting people out of the building, not by crossing a line. */
@@ -965,7 +965,8 @@ export function away(ctx: MissionContext): boolean {
     return false;
   }
   mark(ctx, 'outsideSince');
-  const ok = together(ctx) >= 7 || since(ctx, 'outsideSince') >= 10;
+  // One beat for the door to open and the guides to appear, even on a late join.
+  const ok = since(ctx, 'leaving') > 0.3 && (together(ctx) >= 7 || since(ctx, 'outsideSince') >= 10);
   // No fireworks. What comes now begins in silence: road.ts.
   if (ok) mark(ctx, 'away');
   return ok;
