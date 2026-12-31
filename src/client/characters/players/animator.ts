@@ -960,6 +960,8 @@ export class Animator {
     }
   }
 
+  /** An experiment of docs/audit/reuse-animation.md (`?limbs=`), never there without its switch: the wrists on the wheel or the reins this picture, place, turn and whether at all. */
+  trial?: (rig: Rig, pose: Pose, held: Record<'L' | 'R', Float32Array>, dt: number) => void; readonly onWheel = { L: new Float32Array(8), R: new Float32Array(8) };
   /** Places the gun, then both hands on it. */
   private arms(dt: number, s: Shown, hold: Hold, relYaw: number, motion: GunMotion | null, speed: number, mode: string) {
     const { rig, pose } = this, p = s.state, spec = WEAPON_STATS[p.weapon], ticks = TICK_RATE, side = this.side, c = this.carry;
@@ -1117,7 +1119,7 @@ export class Animator {
       if (fetch > 0.001) { const c = this.toCap, pull = Math.sin(this.time * 5) * 0.008 * smooth(0.9, 1, fetch); if (c) { const h = B.head * 3; rotate(v0, 0, pose.q, B.head * 4, -0.125, 0.01 + pull, -0.165); for (let k = 0; k < 3; k++) v0[k] += pose.p[h + k]; rotate(v1, 0, pose.q, B.head * 4, 0.7, 0.7, 0.1); rotate(v2, 0, pose.q, B.head * 4, -0.7, 0.7, 0); } else { const h = B.upperarmL * 3; rotate(v0, 0, pose.q, B.chest * 4, -0.01, -0.12 + pull * 1.5, -0.17); for (let k = 0; k < 3; k++) v0[k] += pose.p[h + k]; rotate(v1, 0, pose.q, B.chest * 4, 0.8, 0.25, 0.2); rotate(v2, 0, pose.q, B.chest * 4, -0.2, 0.95, 0.1); }
         // On its way it goes out in front of him, not through his chest.
         const out = Math.sin(Math.PI * fetch) * 0.09; qturn(q2, 0, rig.forward[S], rig.fist[S], v1[0], v1[1], v1[2], v2[0], v2[1], v2[2]); x = mix(x, v0[0], fetch) - out * 0.4; y = mix(y, v0[1], fetch); z = mix(z, v0[2], fetch) - out; qblend(q1, 0, q1, 0, q2, 0, fetch); loose = Math.max(loose, fetch); fist = mix(fist, 0.55, fetch); }
-      if (s.seat && s.seat.pose !== 'stand' && taken > 0.5) { const h = s.seat.hands[S === 'L' ? 0 : 1]; x = h[0]; y = h[1]; z = h[2]; qturn(q1, 0, rig.fist[S], rig.forward[S], sgn * -0.35, 0.9, 0.1, 0, -0.1, -1); rotate(v1, 0, q1, 0, rig.grip[S][0], rig.grip[S][1], rig.grip[S][2]); x -= v1[0]; y -= v1[1]; z -= v1[2]; loose = 0; fist = 1; }
+      if (s.seat && s.seat.pose !== 'stand' && taken > 0.5) { const h = s.seat.hands[S === 'L' ? 0 : 1]; x = h[0]; y = h[1]; z = h[2]; qturn(q1, 0, rig.fist[S], rig.forward[S], sgn * -0.35, 0.9, 0.1, 0, -0.1, -1); rotate(v1, 0, q1, 0, rig.grip[S][0], rig.grip[S][1], rig.grip[S][2]); x -= v1[0]; y -= v1[1]; z -= v1[2]; loose = 0; fist = 1; if (this.trial) { const o = this.onWheel[S]; o[0] = x; o[1] = y; o[2] = z; o.set(q1, 3); o[7] = 1; } }
       // In danger: the forearm before his face, over his head, or thrown out for balance.
       const fears = this.peril, guard = S === 'L' && spareS === 'L' ? Math.max(fears.arm, fears.fling) * (1 - s.zoom) * (1 - this.full) : 0;
       if (guard > 0.001) {

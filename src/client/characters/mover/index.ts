@@ -210,7 +210,9 @@ export class Mover {
         this.rig.sample(a.pose,this.rig.motion.clips.deathKnees,this.kneel,1,0);
         a.pose.root[2] *= 1-smooth(.6,.84,this.kneel);
       } else {
+        a.onWheel.L[7] = a.onWheel.R[7] = 0;
         legacy();
+        if (a.trial && s.seat) a.trial(this.rig, a.pose, a.onWheel, h);
         // The partner in a two-player lift supplies a continuous lift phase.
         // An NPC goes over the lip at tick 40 (handTick). Brace on a knee
         // during that pull, keeping the reaching arm until the last part.

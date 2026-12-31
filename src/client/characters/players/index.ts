@@ -1,3 +1,4 @@
+import { tries } from '../reuse/switch.ts';
 import { part } from '../../core/held.ts';
 import { dressedShadow, releaseShadow, type OutfitPart } from './depth.ts';
 import * as THREE from 'three/webgpu';
@@ -92,7 +93,7 @@ export class Body {
   private armed = false; private held = new Held(); private buttons = 0; private wounds = 0; private health = 100; private id: number;
 
   constructor(id: number, state: PlayerState, person: Person, shared: Shared, rig: Rig, ctx: ClientContext) {
-    this.id = id; this.rig = rig; this.flesh = new Hook(id, rig); this.character = state.character; this.animator = new Animator(rig); this.materials = personMaterials(shared, person, ctx.tier);
+    this.id = id; this.rig = rig; this.flesh = new Hook(id, rig); this.character = state.character; this.animator = new Animator(rig); tries(this.animator, rig); this.materials = personMaterials(shared, person, ctx.tier);
     this.shown = { state, position: [...state.position], yaw: state.yaw, pitch: state.pitch, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: true, cold: false, friend: null, watched: false };
     this.group.name = `player:${id}`; this.group.userData.beam = () => this.animator.stunts.beam; this.mount.name = `weaponMount:${id}`;
     this.mount.userData.line = this.animator.mover?.line;
