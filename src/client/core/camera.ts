@@ -771,7 +771,15 @@ export class ChaseCamera {
         if (wall === sign && Math.abs(across) > 0.01) {
           trial[0] = pivot[0]; trial[2] = pivot[2];
           const centred = this.stands(world, pivot, right, behind, 0, high + this.lift, much);
-          if (centred >= Math.min(much, this.least())) { take = 0; much = centred; }
+          if (centred >= Math.min(much, this.least())) {
+            // Between two parallel walls the centre line keeps his back
+            // over the sight for the whole corridor. Keep half a shoulder
+            // whenever that still gives the same clear line.
+            const offset = sign * this.beside(world, pivot, right, sign, room_ * 0.6, false);
+            take = Math.abs(offset) > 0.2 && this.stands(world, pivot, right, behind, offset, high + this.lift, centred) >= centred - 0.02 ? 0.6 : 0;
+            if (take) { trial[0] += right[0] * offset; trial[2] += right[2] * offset; }
+            much = centred;
+          }
           else { trial[0] += right[0] * across; trial[2] += right[2] * across; }
         }
         // When even the centre is beside the wall, check that there is
@@ -798,7 +806,9 @@ export class ChaseCamera {
         }
       }
       this.chosen = take; this.part += Math.max(-4.4 * dt, Math.min(3 * dt, (Math.min(take, mix(1, 0.28, this.tight)) - this.part) * (1 - Math.exp(-12 * dt)) * 2));
-      const across = sign * this.beside(world, pivot, right, sign, room_ * this.part, false); base = [pivot[0] + right[0] * across, pivot[1] + high + this.lift, pivot[2] + right[2] * across];
+      // Do not collapse the shoulder offset twice during a swap.
+      const width = Math.min(room_, usual * this.part);
+      const across = sign * this.beside(world, pivot, right, sign, width, false); base = [pivot[0] + right[0] * across, pivot[1] + high + this.lift, pivot[2] + right[2] * across];
       // Where a turn of the view would sweep it into a wall it stands nearer beforehand: that is what makes one distance for a whole narrow place.
       if (open < 0.99) { let snug = 9; for (const [turn, spare_] of FAN) { const d = direction(yaw + turn, orbit + this.lifted), c = Math.cos(yaw + turn), n = -Math.sin(yaw + turn); snug = Math.min(snug, this.stands(world, pivot, [c, 0, n], [-d[0], -d[1], -d[2]], sign * room_ * 0.25, high, want) + spare_); } this.snug = ease(this.snug, Math.max(mix(SNUG, 1, this.tight), Math.min(want, snug)), snug < this.snug ? 6 : 1.2, dt); much = Math.min(much, mix(this.snug, want, open)); }
       // Beside or above him because of a wall it is no further away than it need be.
@@ -1057,14 +1067,15 @@ export class ChaseCamera {
   private clearance = Infinity;
   private lastDepth = Infinity;
   private lastDistance = 0;
+  private slide = 0;
 
   private protect(dt: number, world: World, player: PlayerState, anchor: Vec3, eye: Vec3,
     yaw: number, pitch: number, fov: number, aspect: number, cut: boolean, walking: boolean) {
     const dx = eye[0] - anchor[0], dy = eye[1] - anchor[1], dz = eye[2] - anchor[2];
     const length = Math.hypot(dx, dy, dz);
     if (length < 0.15) { this.clearance = this.lastDepth = Infinity; return length; }
-    const point = (d: number): Vec3 => [anchor[0] + dx * d / length, anchor[1] + dy * d / length, anchor[2] + dz * d / length];
     const arm: Vec3 = [dx / length, dy / length, dz / length];
+    const point = (d: number): Vec3 => [anchor[0] + arm[0] * d, anchor[1] + arm[1] * d, anchor[2] + arm[2] * d];
     const forward = direction(yaw, pitch), right: Vec3 = [Math.cos(yaw), 0, -Math.sin(yaw)];
     const half = Math.tan(fov * Math.PI / 360);
     // The same local Rapier space as prediction. reaches measures from the
@@ -1086,6 +1097,47 @@ export class ChaseCamera {
       }
       // A pivot inside a mount or a low beam cannot be used for a sweep.
       if (lo > 0.08) safe = lo;
+    }
+    // If the preferred line would put the lens in his back, look for
+    // an open direction on the same orbit. A post can be narrower than
+    // the change in arm length caused by moving straight in front of it.
+    const room = mix(1.07, NEAREST[1], this.open);
+    const prior = this.slide;
+    this.slide = 0;
+    if (walking && !cut && length > 0.8 && (prior || safe < room || (this.open > 0.5 && safe < this.lastDistance - 0.25))) {
+      const min = mix(1.01, 1.82, this.open);
+      const target = Math.max(min, Math.min(length, this.lastDistance - IN * dt));
+      const flat = Math.hypot(arm[0], arm[2]);
+      const angle = wrap(Math.atan2(arm[0], arm[2]) - yaw);
+      const toward = Math.sign(prior || -angle) || 1;
+      const decay = Math.sign(prior) * Math.max(0, Math.abs(prior) - dt * 4);
+      // Prefer giving up a little distance to crossing a post in one
+      // frame. Slide back to the original orbit once that line opens.
+      let best = Infinity, chosen = safe;
+      const limit = Math.atan(half * aspect);
+      // Include the outermost visible direction on both sides. A narrow
+      // opening can fall between the last sample and the frame edge.
+      for (let i = 0; i <= 2 * limit / 0.05 + 1 && (i * 0.05 * min) ** 2 < best; i++) for (const sign of [toward, -toward]) {
+        const offset = angle + decay + sign * i * 0.05;
+        if (Math.abs(offset) > limit + 0.05) continue;
+        const turn = Math.max(-limit, Math.min(limit, offset)) - angle;
+        const ray: Vec3 = [flat * Math.sin(yaw + angle + turn), arm[1], flat * Math.cos(yaw + angle + turn)];
+        // Choose the smallest combined change in angle and distance.
+        // A tiny turn at the short radius can mean a metre-long cut.
+        for (const far of [target, Math.max(min, target - 0.18), min]) {
+          const change = (far - target) ** 2 + (far * i * 0.05) ** 2;
+          if (change >= best) continue;
+          if (far < safe && !decay) break;
+          if (solidRay(world, anchor, ray, far + radius, true) < far + radius - 0.001) continue;
+          const end: Vec3 = [anchor[0]+ray[0]*far, anchor[1]+ray[1]*far, anchor[2]+ray[2]*far];
+          if (!clear(end)) continue;
+          best = change; chosen = far;
+          this.slide = turn;
+          arm[0] = ray[0]; arm[2] = ray[2];
+          break;
+        }
+      }
+      if (this.slide) safe = chosen;
     }
     // The ordinary crowd lift needs time. A soldier can also appear at
     // the lens on the first tick. Measure the surface around the requested
@@ -1114,7 +1166,7 @@ export class ChaseCamera {
     const [vx, , vz] = player.velocity, speed = Math.hypot(vx, vz);
     // The indoor orbit is already short. Only a long outdoor approach
     // needs extra room to stop before the player rounds the corner.
-    const follow = mix(SNUG, 1.15, this.open);
+    const follow = mix(SNUG, NEAREST[1], this.open);
     if (walking && !cut && safe > follow && speed > 2 && vx * forward[0] + vz * forward[2] > speed * 0.6) {
       const path: Vec3 = [vx / speed, 0, vz / speed];
       // Start behind him so the arm stays short until the
@@ -1155,7 +1207,8 @@ export class ChaseCamera {
       }
       return false;
     };
-    const min = player.vehicle === null || player.aiming ? 0.78 : 2;
+    // An edge alone must not drive the camera into his back.
+    const min = walking ? room : player.vehicle === null || player.aiming ? 0.78 : 2;
     if (safe > min && crowded(safe)) {
       let lo = min, hi = safe;
       for (let i = 0; i < 5; i++) {
@@ -1178,7 +1231,7 @@ export class ChaseCamera {
     this.lastDistance = limit;
     this.lastDepth = walking ? limit * projection : Infinity;
     this.clearance = limit < length - 0.005 ? limit : Infinity;
-    if (limit < length - 0.005) {
+    if (this.slide || limit < length - 0.005) {
       const at = point(limit);
       for (let i = 0; i < 3; i++) eye[i] = at[i];
     }
