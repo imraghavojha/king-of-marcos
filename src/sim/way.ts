@@ -14,12 +14,12 @@ const PORTION = 5000;
 const MOVED = 6;
 /** Metres round a place in which it may have its ground. A sign hangs high, a bar lies across a door. */
 const GROUND = 5;
-/** Metres. So near he has reached a corner. So many squares of the way are looked at for the next one. Beyond NEAR, in the open, only a real way round counts. */
+/** Metres. So near he has reached a corner. So many squares of the way are looked at for the next one. */
 const REACHED = 2.5, FAR = 45, NEAR = 25, WALL = 9;
 /** How many more squares the way to a place may have than an open field would, if he is to run straight at it. The map goes along its lines, not across. */
 const DETOUR = 1.2, STEP = 2, SHOULDER = 0.28, KNEE = 0.6;
-/** Radians between the place and the next corner of the way. Below that the place itself is shown, and a corner once shown stays until it is half of it. */
-const AWAY = 0.7;
+/** Far off in the open the place itself is shown, as long as the walk is no more than so many times the straight line. A corner once shown stays until it is less than the first. */
+const ABOUT = 1.07, ROUND = 1.15;
 /** The map is for soldiers' feet. It ends where the water comes over the knee, at the edge of a bank and at a low wall. He swims, drops and climbs: a metre in the water
  *  is worth so many on foot, a climb as well, and only a way round that is a good deal longer than that sends him across. */
 const WET = 0.7, SWIM = 2.5, DROP = 3, CLIMB = 1.15, CLIMBS = 8, LONGER = 1.3, ACROSS = 90;
@@ -30,7 +30,6 @@ interface Reach { aim: number; revision: number; cuts: number; field: Field; don
 interface Ways { land: Land; now: Reach; old: Reach | null; waits: Set<number> }
 const known = new WeakMap<Game, Ways>();
 
-const turned = (a: number) => Math.abs(a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI);
 /** The square beside this one under a place, by the links alone. */
 function beside(land: Land, i: number, u: number, v: number) {
   for (let d = 0; d < 4; d++) { const j = land.links[i * 8 + d]; if (j >= 0 && land.x[j] === u && land.z[j] === v) return j; }
@@ -117,7 +116,6 @@ export function wayFrom(g: Game, p: PlayerState, target: Vec3): { at?: Vec3; far
   if (!all) return null;
   aim = all.aim;
   const { field } = all, steps = field.way(here, 1 << 14);
-  const least = flat < NEAR || walled(g, p, dx / flat, dz / flat) ? 0 : AWAY * (p.way ? 0.5 : 1);
   /** He sees it, at the height of a chest, and gets there by running at it, with his shoulders and over nothing. It takes all of it: there are windows and railings, and stairs seen from below or from their side. */
   const plain = (to: Vec3, at: number) => {
     const X = to[0] - x, Z = to[2] - z, d = Math.hypot(X, Z), u = d ? (Z / d) * SHOULDER : 0, v = d ? (-X / d) * SHOULDER : 0;
@@ -125,23 +123,23 @@ export function wayFrom(g: Game, p: PlayerState, target: Vec3): { at?: Vec3; far
       && [1, -1].every((side) => !g.world.covered(x + side * u, y + KNEE, z + side * v, to[0] + side * u, to[1] + KNEE, to[2] + side * v));
   };
   const ahead = (at: Vec3, square: number) => ({ at, far: Math.hypot(at[0] - x, at[1] - y, at[2] - z) + rest(land, all, square) });
-  const shows = (to: Vec3) => turned(Math.atan2(to[0] - x, to[2] - z) - Math.atan2(dx, dz)) >= least;
   /** What he has been shown stays while the walk to it is as good as straight: a trunk that passes before it for a moment takes nothing away. */
   const still = (to: Vec3, at: number) => { const d = Math.hypot(to[0] - x, to[2] - z), walk = rest(land, all, here) - rest(land, all, at); return walk < d * 1.08 + 0.5 && walk > d * 0.9 - 1; };
   if (steps.length <= FAR && (plain(target, aim) || (!p.way && p.far !== undefined && still(target, aim)))) return straight;
   const round = rest(land, all, here), longer = !p.way && p.far !== undefined ? 1 : LONGER;
   if (round > flat * longer + 5 && round > across(g, p.position, target, flat) * longer + 5) return straight;
+  if (flat > NEAR && round < flat * (p.way ? ABOUT : ROUND) + 2 && !walled(g, p, dx / flat, dz / flat)) return { far: round };
   // The one he is going to stays until he is there, or has lost sight of it.
   if (p.way && (p.way[0] - x) ** 2 + (p.way[2] - z) ** 2 > REACHED * REACHED) {
     const at = land.near(p.way, 1, part);
-    if (at >= 0 && field.cost[at] >= 0 && field.cost[at] < field.cost[here] && (plain(p.way, at) || still(p.way, at)) && shows(p.way)) return ahead(p.way, at);
+    if (at >= 0 && field.cost[at] >= 0 && field.cost[at] < field.cost[here] && (plain(p.way, at) || still(p.way, at))) return ahead(p.way, at);
   }
   let k = Math.min(FAR, steps.length - 1);
   while (k > 1 && !plain(land.point(steps[k]), steps[k])) k--;
   // Broken away a moment ago, and the new way is not there yet.
   if (land.gone(steps[k])) return null;
   const at = land.point(steps[k]);
-  return shows(at) ? ahead(at, steps[k]) : straight;
+  return ahead(at, steps[k]);
 }
 
 export function tellWay(g: Game) {
