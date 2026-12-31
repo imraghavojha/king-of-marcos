@@ -192,8 +192,8 @@ test('driving prediction steers the mounted pose across the yaw seam and through
   v.occupants = [0];
   drive.answer(v, 0);
   let seq = 0;
-  const step = (x: number, y: number) => {
-    drive.step({ seq: ++seq, moveX: x, moveY: y, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 });
+  const step = (x: number, y: number, look = 0) => {
+    drive.step({ seq: ++seq, moveX: x, moveY: y, yaw: look, pitch: 0, buttons: 0, weaponSlot: 0 });
     const state = drive.show(1 / 30, 0.42)!;
     m.vehicle(state, state, 0.13, 1 / 30, seq, ctx);
     assert.deepEqual(m.position, state.position);
@@ -204,11 +204,15 @@ test('driving prediction steers the mounted pose across the yaw seam and through
   assert.equal(m.gait, 'walk');
   for (let i = 0; i < 30; i++) step(0, 1);
   assert.match(m.gait, /^gallop/);
-  for (let i = 0; i < 130; i++) {
-    step(1, 1);
+  // Since 31 December a horse goes where its rider looks (shared/vehicle.ts, reined()): with his eyes held still it comes round once and then
+  // goes straight on. He looks along with it here, as the view does, so it goes on turning as this test always wanted, right round.
+  for (let i = 0, look = 0; i < 130; i++) {
+    const r = step(1, 1, look).rotation;
+    look = 2 * Math.atan2(r[1], r[3]);
     if (i > 10) assert.ok(m.turn < -0.3);
   }
-  for (let i = 0; i < 50; i++) step(0, -1);
+  // It stopped from a gallop within 50 ticks, 4 m. Now it brakes with 7 m/s2, so from 13 m/s that is 56, and some more until it steps back.
+  for (let i = 0; i < 70; i++) step(0, -1);
   const phase = m.phase;
   assert.ok(step(0, -1).driveSpeed! < 0);
   assert.ok((m.phase - phase + 1) % 1 > 0.9);

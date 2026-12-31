@@ -80,3 +80,11 @@ Two minutes of play in each at least. "not checked" stays until somebody has loo
 | 14-office-hours | | | | all |
 | 15-open-gym | | | | all |
 | 16-first-day | | | | all |
+
+## 31 December, merged state 139286778: aiming from a saddle or a seat
+
+- **Broken:** whoever steered a horse or a cart shot with two raised, empty hands (mission 15, `ride`, tick 353, nine rounds then eight). `players/index.ts` hid the gun of everybody at the reins, while the host let him shoot. Passengers had theirs only up to 40 degrees aside: the joint limits hold the chest at 44 degrees from the hips because on foot the feet turn the rest, and in a seat nothing did. The gun went on round them, up to a metre from their hands. The barrel pointed past the cross at everything near.
+- **Changed:** one rule for every seat, `players/saddle.ts`. Hips turn up to 34 (saddle) or 24 degrees (bench), the chest up to 61 more, a rifle changes the shoulder behind him, a pistol goes to the hand of the side he shoots to and the other one stays on the reins or the wheel. Loading and changing use both hands and the vehicle is not turned for it. The gun gives way to the hands, never the other way round. The gun of whoever plays points from where he holds it to what lies under the cross.
+- **Measured:** hand to grip 0 cm, hand under the barrel at most 3.5 cm, all the way round with four weapons in four seats (`players/saddle.test.ts`: 17 of 18 fail on the old state, 18 pass). In the running game the barrel is 0.1 to 0.2 degrees off the cross at 1 m from a wall and at 49 m, 6.5 before the last change.
+- **Seen** (`tools/play`, mission 15, films of every step): standing to the wall, to the side, behind him, at a gallop, after a blow, loading; the horse keeps its way.
+- **Not seen yet:** golf cart and cars in the running game, a friend's rider over the net, all weapons.

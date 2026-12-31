@@ -253,7 +253,7 @@ export class Mover {
     // Keep the same joint envelope throughout an on-foot vault. Ending it
     // halfway up a wall would expose the old wrist rotation in one frame.
     if (!a.scripted && !a.deck.on)
-      this.limits.solve(this.rig, a.pose, a.yaw, limitDt, !!p.aiming);
+      this.limits.solve(this.rig, a.pose, a.yaw, limitDt, !!p.aiming, s.seat && s.seat.pose !== 'stand' ? 61 : 0);
     else this.rig.solve(a.pose);
     if (use && !this.masked && !crossing && this.upperWeight <= .001 && gun)
       this.arms.seat(a.pose,a.mountQuaternion);

@@ -48,7 +48,7 @@ export class Limits {
   /** The whole body has been turned round at once, joints and all: none of them moved for it. */
   carry(yaw: number) { this.yaw += yaw; }
 
-  solve(rig: Rig, pose: Pose, yaw: number, dt: number, aiming: boolean) {
+  solve(rig: Rig, pose: Pose, yaw: number, dt: number, aiming: boolean, /** Degrees the chest may turn further than the hips where the feet cannot follow, see players/saddle.ts. */ seated = 0) {
     const { q, local } = pose;
     qaxis(turn, 0, 0,1,0, this.yaw-yaw);
     this.clipped = 0;
@@ -69,7 +69,7 @@ export class Limits {
       }
       if (j === 3) {
         qinvmul(from,0,q,0,q,i);
-        const yaw = wrap(2*Math.atan2(from[1],from[3])), cap = (aiming ? 44 : 34)*2*halfRad;
+        const yaw = wrap(2*Math.atan2(from[1],from[3])), cap = (seated || (aiming ? 44 : 34))*2*halfRad;
         if (Math.abs(yaw) > cap) {
           qaxis(twist,0,0,1,0,clamp(yaw,-cap,cap)-yaw);
           qmul(from,0,twist,0,from,0); qmul(from,0,q,0,from,0);
