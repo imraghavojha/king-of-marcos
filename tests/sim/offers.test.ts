@@ -1,0 +1,104 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Game, type Mission } from '../../src/sim/index.ts';
+import { SnapshotDecoder, SnapshotEncoder, WorldFrame } from '../../src/shared/codec.ts';
+import { Button as B, type PlayerState, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
+import { polygon } from '../../src/sim/region.ts';
+import { plain, word } from '../../src/client/ui/prompts.ts';
+import { arena, building, config, wall } from './arenas.ts';
+
+// What the key does is what the screen shows: src/sim/offers.ts.
+const act: Partial<Mission> = { areas: { yard: polygon([[-40, -60], [40, -60], [40, 40], [-40, 40]], 1.5, 3) }, acts: [{ id: 'yard', region: ['yard'], beacon: null, population: [], quiet: true, done: () => false }] };
+const world = (mission: Partial<Mission>, players = 1, panels = [wall([38, 1.5, 0], [0.1, 1.5, 2], { health: 1e9 })]) => new Game(config(3, players), { mission: arena({ start: [0, 0, 0], ...act, ...mission }), buildings: [building(...panels)] });
+const turn = (g: Game, yaw: number, buttons = 0, id = 0, moveY = 0) => { g.input(id, { seq: g.s.time + 1, moveX: 0, moveY, yaw, pitch: 0, buttons, weaponSlot: 0 }); return g.tick(); };
+/** The yaw with which he looks at a place. */
+const to = (p: PlayerState, [x, , z]: Vec3) => Math.atan2(p.position[0] - x, p.position[2] - z);
+const bell: Vec3 = [0, 1, -1.8];
+
+test('a boat beside a bell: he gets what he looks at, whichever stands first in the list', () => {
+  for (const look of ['bell', 'boat'] as const) {
+    const g = world({ setup: [{ vehicle: 'glassBoat', at: [0, 0, 3] }], props: [{ id: 'bell', via: 'use', at: bell, repeat: true, says: 'Ring bell', actions: [] }] }), p = g.s.players[0];
+    const yaw = look === 'bell' ? 0 : Math.PI;
+    turn(g, yaw);
+    assert.deepEqual([p.use, p.on], look === 'bell' ? ['work', ['prop', 0]] : ['drive', ['car', 0]], look);
+    turn(g, yaw, B.use);
+    assert.equal(p.vehicle, look === 'bell' ? null : 0);
+    assert.equal(g.runtime.used('bell'), look === 'bell');
+  }
+});
+test('of two things in the same direction the nearer one, of two beside each other the one he faces', () => {
+  const g = world({ props: [
+    { id: 'far', via: 'use', at: [0, 1, -1.9], radius: 3, actions: [] }, { id: 'near', via: 'use', at: [0.1, 1, -1], radius: 3, actions: [] },
+    { id: 'left', via: 'use', at: [-1.4, 1, 0.3], radius: 3, actions: [] },
+  ] }), p = g.s.players[0];
+  turn(g, 0); assert.deepEqual(p.on, ['prop', 1]);
+  turn(g, to(p, [-1.4, 1, 0.3])); assert.deepEqual(p.on, ['prop', 2]);
+});
+test('the prompt never says one thing while the key does another: all round, in every direction', () => {
+  const props = (): Mission['props'] => [0, 1, 2, 3, 4].map((i) => ({ id: `p${i}`, via: 'use' as const, at: [Math.sin(i * 1.3) * (0.8 + i * 0.25), 1, Math.cos(i * 1.3) * (0.8 + i * 0.25)] as Vec3, actions: [] }));
+  for (let k = 0; k < 24; k++) {
+    const g = world({ props: props() }), p = g.s.players[0], yaw = (k / 24) * Math.PI * 2 - Math.PI;
+    turn(g, yaw);
+    const on = p.on; assert.equal(on?.[0], 'prop');
+    turn(g, yaw, B.use);
+    assert.deepEqual(g.s.used, [`p${on![1]}`], `yaw ${yaw.toFixed(2)}`);
+  }
+});
+test('one press does one thing: held on after it, the key goes on to nothing else', () => {
+  const g = world({ props: [{ id: 'note', via: 'use', at: [0, 1, -1], actions: [] }, { id: 'crank', via: 'use', at: [0, 1, -1.5], work: 0.5, actions: [] }] });
+  for (let t = 0; t < 60; t++) turn(g, 0, B.use);
+  assert.deepEqual(g.s.used, ['note']);
+  turn(g, 0);
+  for (let t = 0; t < 20; t++) turn(g, 0, B.use);
+  assert.deepEqual(g.s.used, ['note', 'crank']);
+});
+test('held work: its ring fills, letting go breaks it off, and what he has hold of stays his although he looks away', () => {
+  const g = world({ props: [{ id: 'crank', via: 'use', at: [0, 1, -1.5], work: 2, actions: [] }, { id: 'other', via: 'use', at: [1.6, 1, 0], work: 2, actions: [] }] }), p = g.s.players[0];
+  turn(g, 0);
+  assert.equal(p.holds, true); assert.equal(p.done, undefined);
+  for (let t = 0; t < 30; t++) turn(g, t < 10 ? 0 : -Math.PI / 2, B.use);
+  assert.ok(Math.abs(p.done! - 0.5) < 0.05, `${p.done}`);
+  assert.deepEqual(p.on, ['prop', 0]);
+  assert.equal(g.runtime.work('other'), 0, 'one pair of hands does one thing');
+  turn(g, -Math.PI / 2); turn(g, -Math.PI / 2);
+  assert.equal(p.done === undefined || p.on![1] === 1, true);
+  assert.deepEqual(g.s.used, []);
+});
+test('what lies behind his back is not meant, and nothing is through a wall', () => {
+  const g = world({ props: [{ id: 'behind', via: 'use', at: [0, 1, 1.6], actions: [] }] }), p = g.s.players[0];
+  turn(g, 0); assert.equal(p.use, null);
+  turn(g, Math.PI); assert.equal(p.use, 'work');
+  const shut = world({ props: [{ id: 'behind', via: 'use', at: [0, 1, -1.6], actions: [] }] }, 1, [wall([0, 1.5, -1], [2, 1.5, 0.05], { health: 1e9 })]);
+  for (let t = 0; t < 6; t++) turn(shut, 0);
+  assert.equal(shut.s.players[0].use, null); assert.equal(shut.s.players[0].around, undefined);
+});
+test('from a few steps away the usable ones have a mark, at most four, and a car nobody may take has none and says why', () => {
+  const g = world({ setup: [{ vehicle: 'sedan', at: [0, 0, -12] }], props: Array.from({ length: 7 }, (_, i) => ({ id: `p${i}`, via: i === 6 ? 'shot' as const : 'use' as const, at: [i - 3, 1, -5] as Vec3, actions: [] })) }), p = g.s.players[0];
+  for (let t = 0; t < 6; t++) turn(g, 0);
+  assert.equal(p.use, null); assert.equal(p.around!.length, 4); assert.ok(!p.around!.some(([, id]) => id === 6));
+  const car = world({ setup: [{ vehicle: 'sedan', at: [0, 0, -3.8] }] }), q = car.s.players[0];
+  for (let t = 0; t < 6; t++) turn(car, 0);
+  assert.deepEqual(q.around, [['car', 0]]);
+  for (let t = 0; t < 7; t++) { car.s.counters['shut/0'] = car.s.time + 5; turn(car, 0, t === 6 ? B.use : 0); }
+  assert.equal(q.around, undefined); assert.equal(q.vehicle, null); assert.equal(q.no, 'locked');
+});
+test('a friend on the ground comes before the gun beside him, and both see how far it is', () => {
+  const g = world({ weapons: ['pistol'], setup: [{ reward: 'carbine', at: [0, 0, -0.8] }] }, 2), [p, q] = g.s.players;
+  q.position = [0.3, 0, -1.6]; q.health = 0; q.stance = 'downed'; g.s.kit[1].bleed = 600;
+  turn(g, 0); assert.deepEqual([p.use, p.on], ['help', ['player', 1]]);
+  for (let t = 0; t < 21; t++) turn(g, 0, B.use);
+  assert.ok(p.done! > 0.4 && p.done === q.done, `${p.done} ${q.done}`); assert.ok(q.bleeds! > 0.9);
+  assert.ok(g.s.pickups.length === 1);
+});
+test('it all goes over the wire', () => {
+  const g = world({ props: [{ id: 'crank', via: 'use', at: [0, 1, -1.5], work: 2, actions: [] }, { id: 'b', via: 'use', at: [0, 1, -6], actions: [] }] });
+  let snapshot!: Snapshot; for (let t = 0; t < 30; t++) ({ snapshot } = turn(g, 0, B.use));
+  const wire = new WorldFrame(); wire.update(snapshot);
+  const back = new SnapshotDecoder(1).decode(new SnapshotEncoder(1).encode(wire, { budget: 8192, stamp: 0, events: [], ref: [0, 0, 0], echo: { held: 0, stamp: 0 }, tolerance: new Float32Array(0) }))!.players[0], p = snapshot.players[0];
+  assert.deepEqual([back.on, back.holds, back.around], [p.on, true, p.around]); assert.ok(p.around!.length === 2 && Math.abs(back.done! - p.done!) < 0.02);
+});
+test('the words: what the ring says already is left out, and there is always one', () => {
+  assert.equal(plain('Hold: lift the bar'), 'Lift the bar'); assert.equal(plain('Hold to pry'), 'Pry'); assert.equal(plain(undefined), 'Use'); assert.equal(plain('Hold the buzzer'), 'Hold the buzzer');
+  const g = world({ setup: [{ vehicle: 'horse', at: [0, 0, -1.6] }] }), p = g.s.players[0];
+  const { snapshot } = turn(g, 0); assert.equal(word(p, snapshot, undefined), 'Ride');
+});

@@ -55,6 +55,8 @@ async function serve() {
     const tell = () => document.dispatchEvent(new Event('pointerlockchange'));
     Element.prototype.requestPointerLock = async function () { held = this; tell(); };
     document.exitPointerLock = () => { if (held) { held = null; tell(); } };
+    // A browser takes Escape for itself while it holds the mouse: it gives the mouse back, and the page hears only of that. So the pause opens here as it does for people.
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && held) { e.stopImmediatePropagation(); e.preventDefault(); document.exitPointerLock(); } }, true);
   });
   const query = menu ? '' : `${option('act') ? 'lab&go&' : ''}play&mission=${option('mission', '01-quiet-hours')}&tier=${option('tier', 'high')}&drs=0${option('act') ? `&act=${option('act')}` : ''}${option('query') ? `&${option('query')}` : ''}`;
   const turn = async (work) => { const end = await takeTurn('picture'); try { return await work(); } finally { await end(); } };

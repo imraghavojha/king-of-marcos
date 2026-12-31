@@ -128,7 +128,11 @@ export function offer(g: Game, p: PlayerState, k: Inventory): Offer | null {
   for (let i = 0; i < b.count; i++) if (mans(g, p, i)) may('work', ['engine', b.id[i]], [b.x[i], b.y[i] + 1.2, b.z[i]]);
   const jams = pedal(g, p);
   // Who gets in, and from where, is for enter() to say. Asked for one car after the other, so that he gets into the one he looks at.
-  for (const v of s.vehicles) if (v === jams || enter(g, p, false, v)) may(v === jams ? 'jam' : 'drive', ['car', v.id], hull(v, p.position), v === jams);
+  for (const v of s.vehicles) if (v === jams || enter(g, p, false, v)) {
+    const at = hull(v, p.position), under = (at[0] - x) ** 2 + (at[2] - z) ** 2 < FEET * FEET;
+    // On the deck of a boat, or against its side, it is the nearest thing in every direction. He means it only if he looks at nothing else.
+    may(v === jams ? 'jam' : 'drive', ['car', v.id], at, v === jams, false, under ? 0.7 : 0);
+  }
   return best ?? (g.runtime.canWork(p) ? { use: 'work', on: null, held: true } : null);
 }
 export function canRevive(g: Game, p: PlayerState, other: PlayerState) {

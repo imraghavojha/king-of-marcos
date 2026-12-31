@@ -66,9 +66,12 @@
 .pick[hidden] { display: none; }
 .pick small { margin-left: 16px; font-size: 17px; font-weight: 500; color: var(--dim); }
 .invite > .pick:not([hidden]) { display: block; }
-.pick:hover, .pick:focus-visible, .pick.on { color: var(--paper); }
+.pick:focus, .pick.on { color: var(--paper); }
 .pick.on { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
-.pick:focus-visible { outline: 0; box-shadow: -14px 0 0 -10px var(--paper); }
+/* One light for mouse, keys and pad: the mouse takes the focus with it (menu.ts). */
+.pick:focus { outline: 0; }
+.menu > .pick:focus, .days .pick:focus, .invite > .pick:focus { background: linear-gradient(var(--rust), var(--rust)) -0px 50% / 4px 62% no-repeat; padding-left: 16px; margin-left: -16px; }
+.row .pick:focus { background: rgb(238 233 221 / .14); box-shadow: 0 0 0 8px rgb(238 233 221 / .14); border-radius: 2px; }
 .pick[disabled] { opacity: .35; pointer-events: none; }
 .days { overflow: auto; max-height: 58vh; display: grid; margin-bottom: 20px; }
 .days .pick { display: grid; grid-template-columns: 8.2em 1fr; font-size: 20px; padding: 6px 0; }
@@ -79,8 +82,11 @@
 .menu label, .menu .field { display: grid; grid-template-columns: minmax(6em, 10em) minmax(0, 1fr) 2.6em; align-items: center; gap: 16px; font-size: 19px; padding: 7px 0; }
 .menu input[type=range] { accent-color: var(--paper); }
 .menu input[type=checkbox] { appearance: none; justify-self: start; width: 22px; height: 22px; margin: 0; border: 2px solid var(--dim); border-radius: 4px; }
-.menu input[type=checkbox]:checked { background: var(--paper); border-color: var(--paper); }
+.menu input[type=checkbox]:checked { background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%2315161a' stroke-width='2.6'%3E%3Cpath d='M4 9.5l3.4 3.4L14 5.6'/%3E%3C/svg%3E") center / 100%; border-color: var(--paper); }
 .menu input:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; }
+.menu label:focus-within { background: linear-gradient(90deg, rgb(238 233 221 / .14), transparent); box-shadow: -12px 0 0 rgb(238 233 221 / .14); }
+/* Wide pages stand on an even ground, so that a number at their right edge can be read before a bright sky. */
+.backdrop + .shade:has(label, .controls, .credits) { background: rgb(9 10 12 / .78); }
 .menu .field .row { margin: 0; grid-column: 2 / -1; }
 .menu output { text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; }
 .menu input[type=range] { width: 100%; min-width: 0; margin: 0; }

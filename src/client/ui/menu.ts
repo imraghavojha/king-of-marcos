@@ -90,6 +90,14 @@ window.addEventListener('keydown', (e) => {
   e.preventDefault();
 });
 
+/** The mouse carries the focus with it, so there is never one line lit for the hand and another one for the keys. */
+window.addEventListener('mousemove', (e) => {
+  if (!e.movementX && !e.movementY) return;
+  const on = (e.target as Element | null)?.closest?.<HTMLElement>('#ui .screen button, #ui .screen label');
+  const to = on instanceof HTMLLabelElement ? on.control : on;
+  if (to && to !== document.activeElement && !(document.activeElement instanceof HTMLInputElement && (document.activeElement.type === 'text' || e.buttons))) to.focus({ preventScroll: true });
+});
+
 padMenus();
 
 /** Redraws a group of choices without losing the player's place in it. */
