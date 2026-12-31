@@ -142,6 +142,8 @@ const LEAP = 0.3;
 const PASSES = [0.5, 0.7, 0.9, 1.1] as const, SKIRTS = 0.6;
 /** How far the lens rises over men, as a share of its distance: 20 degrees over his eyes. Higher, with a wall behind it and a metre and a half away, one sees his cap and nobody who strikes at him. */
 const OVER_MEN = 0.36;
+/** Radians downward the hand takes over from the picture when he begins to aim. Only over men: the rest was to keep him in sight below a raised lens, and beside a wall the cross stays on what it was on. */
+const BOWED = 0.12;
 /** Radians beside the middle of the picture at which a rider stands when the lens is close beside him. */
 const BESIDE = 0.5;
 /** How fast it glides to his shoulder when there is no room behind him, 1/s, and how fast it comes in there, metres a second. */
@@ -529,7 +531,8 @@ export class ChaseCamera {
       if (still && (!this.aimed || this.lastShoulder !== this.shoulder || this.swapped === 0)) {
         const origin: Vec3 = [player.position[0], player.position[1] + (seatEye(ride) ?? eyeHeight(player)) - 0.09, player.position[2]];
         this.focus = aimPoint(world, this.army ?? undefined, DEATH, this.position,
-          direction(this.yaw + this.glance, this.pitch - this.tip), origin);
+          // No more of the bow that keeps him in the picture than BOWED: with all of it the cross and his hand stayed on the floor.
+          direction(this.yaw + this.glance, this.pitch - this.tip + (this.manned ? Math.max(0, this.bows - BOWED) : 0)), origin);
         this.focusFor = 0.85;
       }
       if (!still || (this.focusFor -= dt) < 0) this.focus = undefined;
@@ -627,7 +630,7 @@ export class ChaseCamera {
     // He stops aiming with a wall at his back: the lens stays at his shoulder until he moves or turns. On its way to the middle he would cross the picture for a moment, half gone.
     if (!player.aiming && this.aimed && !driving && !down && this.tight > 0.5 && this.back < 1.1) { this.cramped = true; this.crampedAt = [shown[0], shown[2], this.yaw, 0, shown[1], this.pitch]; this.steep = 0; this.going = null; }
     // The picture looks past the hand and he begins to aim: the hand takes over what the picture shows, so that the crosshair stays on what it was on.
-    if (player.aiming && !this.aimed && (this.glance || this.bows)) { const bows = this.bows - this.nod; this.holds.fill(0); this.fallen.handed(this.glance); this.yaw += this.glance; this.bent += this.glance; this.round = wrap(this.round - this.glance); this.pitch -= bows; this.raise -= bows; this.glance = this.bows = 0; this.going = null; } this.aimed = player.aiming;
+    if (player.aiming && !this.aimed && (this.glance || this.bows)) { const bows = this.manned ? Math.min(BOWED, this.bows - this.nod) : this.bows - this.nod; this.holds.fill(0); this.fallen.handed(this.glance); this.yaw += this.glance; this.bent += this.glance; this.round = wrap(this.round - this.glance); this.pitch -= bows; this.raise -= bows; this.glance = this.bows = 0; this.going = null; } this.aimed = player.aiming;
     this.moves(dt, player);
     const yaw = this.round + this.yaw + this.swing[0] + this.kick[0] - cant * punch * 0.4 + jolt * (Math.sin(t) + Math.sin(t * 2.3 + 1)) * 0.5;
     let pitch = -this.raise + this.pitch - this.lifted + this.swing[1] + this.kick[1] + climb * punch + jolt * (Math.sin(t * 1.3 + 2) + Math.sin(t * 2.9)) * 0.5;
