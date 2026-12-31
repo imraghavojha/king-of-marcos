@@ -45,6 +45,8 @@ export const WOUNDS = 3;
 const HAND = 3, IN = 1.1, GLOW = 5;
 /** Seconds he hides behind his castle after a wound, at least and at most. No light tempts him then: his company has the stage. */
 const HIDES = [10, 26] as const;
+/** So far back he is clear of it. */
+const BEHIND = -3.75;
 
 /** Wounds so far, whatever gave them to him. */
 export const hits = (c: C) => (silenced(c) ? WOUNDS : (c.counters['boss/herald/wounds'] ?? 0));
@@ -92,9 +94,12 @@ function hides(c: C) {
     mark(c, 'house/round/' + n);
     c.act({ signal: 'herald/hit' + n });
     c.act([lines.hurt1, lines.hurt2, lines.hurt3][n - 1]);
-    if (n < WOUNDS) { m['hides'] = c.tick; m['hides/n'] = n; c.act({ piece: 'castle/' + n, do: 'start', in: 1.6 }); }
+    if (n < WOUNDS) { m['hides'] = c.tick; m['hides/n'] = n; }
   }
   if (t < 0) return;
+  // It comes down in front of him and never on him: what falls on somebody hurts him, and that was a second wound for nothing after each one he had earned.
+  const him = where(c);
+  if (t > 1.6 && t < HIDES[0] - 3 && him && across(him[0], him[2])[1] < BEHIND && mark(c, 'castle/down/' + m['hides/n'])) c.act({ piece: 'castle/' + m['hides/n'], do: 'start' });
   if (t > 5 && mark(c, 'said/menFirst')) c.act(lines.menFirst);
   // It may be over while he is still behind it.
   const which = m['hides/n'];
@@ -110,7 +115,7 @@ function hides(c: C) {
   }
   if (t < HIDES[0] || (t < HIDES[1] + 5 * more && c.alive('company') > 1)) return;
   delete m['hides'];
-  c.act({ piece: 'castle/' + which, do: 'then' });
+  if (c.counters['castle/down/' + which] !== undefined) c.act({ piece: 'castle/' + which, do: 'then' });
   c.act({ signal: 'castle/up' });
   // He is back, and there is one more thing in this theatre that comes down. Which one and where it is, at once and not after half a minute of looking.
   const next = current(c);
