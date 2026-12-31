@@ -48,7 +48,9 @@ export class Predictor {
   private shoved = false;
   private pending: InputFrame[] = [];
   private world: MovementWorld;
-  constructor(world: MovementWorld) { this.world = world; }
+  /** Is told before each step who takes it and how many ticks after the last answer, so that whatever walks beside him has gone on as well. */
+  private before?: (ticks: number, who: PlayerState) => void;
+  constructor(world: MovementWorld, before?: (ticks: number, who: PlayerState) => void) { this.world = world; this.before = before; }
 
   step(frame: InputFrame) {
     // Kept even before the first answer, which has to be brought up to date with them.
@@ -56,7 +58,7 @@ export class Predictor {
     if (this.pending.length > 60) this.pending.shift();
     if (!this.current) return;
     this.from = [...this.current.position];
-    if (this.current.health > 0 || this.current.stance === 'downed') this.current = predict(this.current, frame, this.world);
+    if (this.current.health > 0 || this.current.stance === 'downed') { this.before?.(this.pending.length - 1, this.current); this.current = predict(this.current, frame, this.world); }
   }
 
   /** Everything begins anew: a checkpoint, the next mission. What he pressed before belongs to a time that never was. */
@@ -84,7 +86,7 @@ export class Predictor {
         // They come unevenly, one or two at a time. That is no reason to shake the ground.
         if (old?.clock !== undefined && Math.abs(old.clock - next.clock) <= 2) next.clock = old.clock;
       }
-    } else for (const frame of this.pending) next = predict(next, frame, this.world);
+    } else this.pending.forEach((frame, n) => { this.before?.(n, next); next = predict(next, frame, this.world); });
     this.current = next;
     if (!old) { this.from = [...next.position]; return; }
     const gap = next.position.map((v, i) => old.position[i] - v) as Vec3;
