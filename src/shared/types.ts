@@ -193,7 +193,7 @@ export interface Snapshot {
     hang?:string;
     /** Metres a second at which he falls: the floor he stood on is gone. */
     falls?:number;
-    /** A car or a horse has knocked him down: ticks until he stands again, and which way he fell, radians. */
+    /** A car or a horse has knocked him down: ticks until he stands again, and which way he looks, radians: against the way he flies. */
     down?:number;toward?:number}[];
   /** Which big pieces have begun to move, and what is shut. Where they are follows from course.ts. */
   course?: import('./course.ts').CourseState;

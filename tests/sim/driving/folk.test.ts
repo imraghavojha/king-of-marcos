@@ -17,7 +17,7 @@ function road(kind: VehicleId, kmh: number, x = 0, mode: 'wait' | 'follow' = 'wa
 for (const kind of ['pickup', 'sedan', 'suburban', 'bus', 'dirtBike', 'horse'] as const) test(`${kind}: whoever of the story is hit falls, comes off to the side and gets up again; it does not push him along`, () => {
   for (const kmh of kind === 'horse' ? [35] : [31, 60]) for (const x of [0.05, 0.3]) {
     const { v, h, go } = road(kind, kmh, x); let down = 0, inside = 0, standing = 0, leap = 0, last = [...h.position];
-    go(260, () => { const far = Math.hypot(h.position[0] - last[0], h.position[2] - last[2]); leap = Math.max(leap, far); if (h.down) down++; else if (far > 0.12) standing++; if (withinVehicle(v, h.position[0], h.position[2], 0)) inside++; last = [...h.position]; });
+    go(300, () => { const far = Math.hypot(h.position[0] - last[0], h.position[2] - last[2]); leap = Math.max(leap, far); if (h.down) down++; else if (far > 0.12) standing++; if (withinVehicle(v, h.position[0], h.position[2], 0)) inside++; last = [...h.position]; });
     const at = `${kmh} km/h, ${x} m from its middle: down ${down}, standing ${standing}, inside ${inside}, leap ${leap.toFixed(2)}, at ${h.position.map((q) => q.toFixed(1))}`;
     assert.ok(down > 90 && down < 120, at); assert.ok(standing <= 1, at); assert.ok(inside <= 3, at); assert.ok(leap < 0.75, at); assert.ok(!h.down && Math.hypot(h.position[0], h.position[2] + 45) < 12, at);
   }

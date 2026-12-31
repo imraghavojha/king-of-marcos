@@ -226,7 +226,7 @@ function hit(g: Game, v: VehicleState, p: PlayerState, blow: number, to: Vec3, o
 /** Health for each metre a second above that at which he goes down. */
 const BRUISES = 2.2;
 /** Ticks somebody of the story is on the ground, and how many of them he needs to get up: as the picture has it (client/stage/score.ts). */
-const FLAT = 108;
+const FLAT = 112;
 /**
  * People of the story. The engine only pushes them (authority.ts), and so a car had the father of mission 1 before its bumper at 31 km/h, on his feet, and a prisoner for 31 m at 60 km/h.
  * Whoever is hit is thrown off to the side he is on, lies there and gets up again. He has no health to lose, for the story still needs him. Below 15 km/h he steps aside.
@@ -254,7 +254,7 @@ export function meetFolk(g: Game) {
       if (speed < DOWN || front > flank + 0.5) { if (front < flank + 0.5) { const x = pos[0] + sx * ASIDE, z = pos[2] + sz * ASIDE; if (!w.blocked(x, pos[1], z, BODY - 0.03, 1.5, true)) { pos[0] = x; pos[2] = z; } } continue; }
       const off = Math.min(1, Math.abs(side) / wide), blow = Math.min(speed, 16), go = blow * (0.75 - 0.25 * off), out = 2 + 2 * off + blow * 0.3;
       h.down = FLAT; n[`${key}/x`] = pos[0]; n[`${key}/y`] = pos[1]; n[`${key}/z`] = pos[2]; n[`${key}/vx`] = fx * go + sx * out; n[`${key}/vz`] = fz * go + sz * out;
-      h.toward = Math.atan2(-n[`${key}/vx`], -n[`${key}/vz`]);
+      h.toward = Math.atan2(n[`${key}/vx`], n[`${key}/vz`]); // On his back, his feet to the car.
       pays(g, v, 0.12); counter(s, 'car/folk');
     }
     if (!h.down) continue;
