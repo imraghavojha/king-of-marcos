@@ -41,7 +41,7 @@ export const STARTER: Vec3 = onCar('hazard', -1.3, 0, 0.4);
 /** The foot of the cold lamp: x and z. */
 export const CONE: [number, number] = [3589.8, -345.4];
 /** Two who hammer on the shutter, at its two ends: whoever runs there never covers them with their own back. */
-export const BANG: Vec3[] = [front4(-1, -5), front4(-1.05, 0.9)];
+export const BANG: Vec3[] = [front4(-1, -5), front4(-1.05, 0.5)];
 /** Somebody who got theirs to run drives off without looking back, and as far as the torches at the edge. */
 // Pull out between the coupe and the pole, then turn up the empty aisle.
 // The old start put the front corner of the car through the coupe's bonnet.
