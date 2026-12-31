@@ -9,7 +9,7 @@ import { building, floorOf, HALF, HANGS, inTower, levels, spot } from '../../con
 import { toLocal } from '../../src/shared/course.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import { Button } from '../../src/shared/types.ts';
-import type { PlayerState, SimEvent, Vec3 } from '../../src/shared/types.ts';
+import type { InputFrame, PlayerState, SimEvent, Vec3 } from '../../src/shared/types.ts';
 import type { Mission } from '../../src/sim/mission.ts';
 import { Game } from '../../src/sim/index.ts';
 
@@ -102,6 +102,37 @@ export function riding(g: Game, p: PlayerState) {
   return Math.abs(x) < 7.7 && Math.abs(z) < 13.6 && y > -0.2 && y < 14;
 }
 
+/** In the broken office the walking map still shows a corridor.
+ * Use the running jump from play, then watch the wing fall instead of
+ * following a second search for supplies back over the same edge. */
+function crossOffice(g: Game, p: PlayerState, target: Vec3 | undefined, f: InputFrame) {
+  if (g.runtime.id !== 'lean' || !g.runtime.piece('half') || p.stunt || p.stance !== 'stand') return;
+  const [x, y, z] = p.position;
+  if (!riding(g, p)) {
+    if (floorOf(p) === 8 && inTower(x, z)[0] > HALF.crack) {
+      f.moveX = f.moveY = 0;
+      f.buttons &= Button.use | Button.fire | Button.reload;
+      f.yaw = toward(p, spot(8, -6, 4));
+    }
+    return;
+  }
+  if (!target) return;
+  const distance = flat(p.position, target);
+  if (distance < 1 || distance > 8 || target[1] > y || y - target[1] > 4) return;
+  const dx = (target[0] - x) / distance, dz = (target[2] - z) / distance;
+  const course = g.world.course!;
+  if (Math.abs(course.top(x, z, y + 0.3) - y) > 0.15) return;
+  const [nx, ny, nz] = course.normal, rise = -(dx * nx + dz * nz) / ny;
+  if (rise < 0.1) return;
+  f.yaw = toward(p, target);
+  f.moveX = 0;
+  f.moveY = 1;
+  f.buttons = Button.sprint;
+  const stride = 1.3, level = y + stride * rise;
+  if (g.world.groundHeight(x + stride * dx, z + stride * dz, level + 0.3) < level - 0.45 &&
+      p.velocity[0] * dx + p.velocity[2] * dz > 1.5) f.buttons |= Button.jump;
+}
+
 export const played = (crew: number, seed: number) =>
   test(`${crew} who play it: no floor falls while somebody alive is on it, and it ends`, built, async () => {
     const t = await tower(crew, seed), { seeker } = await import('../../tools/lab/players.ts');
@@ -115,6 +146,7 @@ export const played = (crew: number, seed: number) =>
       // Whoever is out waits for the others and shoots back. The bot by itself loses patience and goes in again.
       g.s.players.forEach((p, i) => {
         const f = bots[i].play(snap, i), waits = crew > 1 && g.s.counters['out/' + p.id] !== undefined && !g.s.players.some((q) => q.stance === 'downed' && flat(q.position, p.position) < 20);
+        crossOffice(g, p, snap.objective?.target ?? undefined, f);
         g.input(p.id, { ...f, ...(waits && { moveX: 0, moveY: 0, buttons: f.buttons & (Button.fire | Button.reload) }), seq: k + 2 });
       });
       const out = g.tick();
