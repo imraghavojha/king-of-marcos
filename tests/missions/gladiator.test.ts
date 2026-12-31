@@ -1,3 +1,4 @@
+import { ANIMS } from '../../src/shared/constants.ts';
 import { existsSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -499,4 +500,27 @@ test('crossbow bolts through both lamp knots bring down the siege tower', { skip
     assert.equal(g.runtime.prop('lashing' + k)!.active, false);
   }
   assert.equal(g.runtime.alive('tower'), 0);
+});
+
+
+test('the arena camera makes room for two unarmoured fighters but ignores fallen men and the row above', () => {
+  const { g } = game(), { snapshot } = g.tick(), p = g.s.players[0], v = snapshot.soldiers;
+  p.stance = 'stand';
+  v.count = 2;
+  for (const i of [0, 1]) {
+    v.x[i] = grass[0] + i + 1;
+    v.y[i] = grass[1];
+    v.z[i] = grass[2];
+    v.flags[i] = 0;
+    if (v.pose) v.pose[i] = 0;
+    v.anim[i] = ANIMS.indexOf('run');
+  }
+  const guide = () => mission.approach('The bowl', grass, p, snapshot);
+  assert.ok(guide()?.wider);
+  assert.equal(guide()?.pull, 0);
+  v.y[1] += 3;
+  assert.equal(guide(), null);
+  v.y[1] -= 3;
+  v.anim[1] = ANIMS.indexOf('death');
+  assert.equal(guide(), null);
 });

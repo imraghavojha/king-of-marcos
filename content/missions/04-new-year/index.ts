@@ -1,3 +1,4 @@
+import { ANIMS } from '../../../src/shared/constants.ts';
 import type { Act, Action, Mission, MissionContext, Prop } from '../../../src/sim/mission.ts';
 import { ashore, away, below, burning, climbing, evening, field, leaving, OTHERS, PRISONERS, waiting } from './evening.ts';
 import { mark } from '../06-home-court/host.ts';
@@ -141,6 +142,7 @@ function through(at: Vec3): Vec3 | null {
 /** Walking out is not the end of the evening. Only the evening is. So the outside belongs to every act. */
 const AROUND = ['aroundSouth', 'aroundNorth', 'aroundEast', 'aroundWest'];
 
+const DEAD = ANIMS.indexOf('death');
 const acts: Act[] = [
   {
     id: 'Below',
@@ -221,8 +223,8 @@ export default {
     if (act !== 'The bowl' || player.stance !== 'stand') return null;
     const v = snapshot.soldiers;
     let close = 0;
-    for (let i = 0; i < v.count && close < 3; i++)
-      if (!v.pose?.[i] && v.flags[i] && Math.hypot(v.x[i] - position[0], v.z[i] - position[2]) < 5) close++;
+    for (let i = 0; i < v.count && close < 2; i++)
+      if (!v.pose?.[i] && v.anim[i] !== DEAD && Math.abs(v.y[i] - position[1]) < 2 && Math.hypot(v.x[i] - position[0], v.z[i] - position[2]) < 5) close++;
     if (close < 2) return null;
     return { at: snapshot.objective?.target ?? position, pull: 0, wider: 9, back: -0.35, low: -0.85 };
   },
