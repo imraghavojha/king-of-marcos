@@ -48,9 +48,9 @@ const car = (w: World, x: number, y: number, z: number, wide: number) => w.boats
 /** Above a kerb or a low step, under the ears. `firm`: against those cars as well. */
 const solid = (w: World, x: number, y: number, z: number, own?: VehicleState) => w.blocked(x, Math.max(y, w.groundHeight(x, z, y + 0.5)) + 0.3, z, WIDE, 1.5, false, false, own) || car(w, x, y, z, WIDE);
 /** No room for the saddle and whoever sits on it. */
-const shut = (w: World, x: number, y: number, z: number, firm: boolean) => w.blocked(x, y + 0.4, z, 0.42, 2) || (firm && car(w, x, y, z, 0.42));
+const shut = (w: World, x: number, y: number, z: number, firm: boolean) => w.blocked(x, y + 0.4, z, 0.42, 2.2) || (firm && car(w, x, y, z, 0.42));
 /** Between head and croup: breast, saddle with somebody on it, flank. Metres before the saddle and how high. */
-const MIDDLE = [[0, 2.1], [0.66, 1.5], [-0.56, 1.5]] as const;
+const MIDDLE = [[0, 2.25], [0.66, 1.5], [-0.56, 1.5]] as const;
 const middle = (w: World, x: number, y: number, z: number, yaw: number, own?: VehicleState) =>
   MIDDLE.some(([f, high]) => {
     const X = x - Math.sin(yaw) * f, Z = z - Math.cos(yaw) * f;

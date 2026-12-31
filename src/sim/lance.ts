@@ -7,8 +7,8 @@ import { jostle } from './jostle.ts';
 // A rider who strikes in passing. His arm used to come down when his half second was over, wherever the horse was by then: a tenth of a second and more after its tail
 // had gone by, and the blow then pushed the man back the way the horse had come from. Now it lands while the horse is beside him, and what it does goes the way he rides.
 
-/** Metres before the saddle at which it strikes: there the horse's nose and the point meet him, how far behind it it can still be, and from which speed it is a blow in passing. */
-const POINT = 1.6, PAST = 0.9, RIDES = 3;
+/** Metres before the saddle at which it strikes: just before the horse has him, how far behind it it can still be, and from which speed it is a blow in passing. */
+const POINT = 2.45, PAST = 0.9, RIDES = 3;
 /** Ticks he may hold his arm longer than his warning, and by how many the warning may be shorter than it always was: by none. */
 const HOLDS = 12;
 /** From this speed on it takes him off his feet, metres a second. */
@@ -26,7 +26,7 @@ const ahead = (g: Game, i: number, p: PlayerState, now: number) => { const a = g
 /** From how far away he draws back his arm, so that he is there when it comes down. `r` is how far it reaches. */
 export function draws(g: Game, i: number, p: PlayerState, r: number, ticks: number) {
   const now = gait.on ? speedOf(g, i) : 0; if (now < RIDES) return r; const a = g.s.army, b = a.view, dx = b.x[i] - p.position[0], dz = b.z[i] - p.position[2], d = Math.hypot(dx, dz) || 1, comes = -(a.goX[i] * dx + a.goZ[i] * dz) / d + (p.velocity[0] * dx + p.velocity[2] * dz) / d;
-  return Math.max(r, Math.min(r + 4, POINT + (Math.max(0, comes) * ticks) / 30));
+  return Math.max(r, Math.min(r + 6, POINT + (Math.max(0, comes) * ticks) / 30));
 }
 /** Once a tick while his arm is up: false as long as it has to stay there. */
 export function lands(g: Game, i: number, p: PlayerState, prep: number) {
