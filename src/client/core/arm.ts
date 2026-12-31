@@ -16,13 +16,15 @@ export const SIDE = 0.5, PAST = 0.3;
 /** Metres his head hangs forward of his middle; metres the lens keeps from its middle; how far out he may stand in the widest picture, metres to the side for each metre before the lens; and the parts of the way to the side that are tried. */
 const LEANS = 0.08, KEEP = 0.4, EDGES = 1.35, PARTS = [1, 0.78, 0.56, 0.34, 0.12];
 /** Metres the lens keeps from what is behind it and from what is beside it: the picture begins 8 cm before it and is wider than high. */
-const BEHIND = 0.06, BESIDE = 0.15;
+const BEHIND = 0.06, BESIDE = 0.15, /** From a wall beside it, if that leaves it NARROW metres beside his head. */ LIKES = 0.7, NARROW = 0.34;
 /** Metres of length one radian of turning may cost at most, and one metre of walking. At 120 degrees a second that is 4 m/s, an eighth of a metre in a picture. */
 const TURN = 2, WALK = 1.3;
 /** Metres a second it comes in for what is only about to stand there. For what does stand there it comes at once. */
 const IN = 4.8;
 /** Radians and metres between two looks, seconds he is looked ahead. */
 const FINE = 0.1, STEP = 0.2, SOON = 0.4;
+/** What standing well to the side of him is worth, in metres behind him. */
+const BROAD = 0.8;
 /** Metres before the lens in which nothing firm should fill the picture. */
 const NEARBY = 0.75;
 /** Metres behind a shoulder that are enough: with them nobody asks for the other one. */
@@ -45,9 +47,9 @@ export class Arm {
   private wait = 0;
   readonly eye: Vec3 = [0, 0, 0];
 
-  private ray(q: Ask, from: Vec3, x: number, y: number, z: number, far: number) { const l = Math.hypot(x, y, z); return l < 1e-4 || far <= 0 ? far : q.free(from, [x / l, y / l, z / l], far); }
-  /** Room to one side of a head there, for a view turned so far. */
-  private room(q: Ask, at: Vec3, yaw: number, way: number, most: number) { return Math.max(0, this.ray(q, at, Math.cos(yaw) * way, 0, -Math.sin(yaw) * way, most + BESIDE) - BESIDE); }
+  private ray(q: Ask, from: Vec3, x: number, y: number, z: number, far: number) { const l = Math.hypot(x, y, z); return l < 1e-4 || far <= 0 ? far : Math.min(far, q.free(from, [x / l, y / l, z / l], far)); }
+  /** Room to one side of a head there, for a view turned so far. Along a wall it likes to stand nearer to him, or the wall is a third of the picture. */
+  private room(q: Ask, at: Vec3, yaw: number, way: number, most: number, wall = LIKES) { const far = this.ray(q, at, Math.cos(yaw) * way, 0, -Math.sin(yaw) * way, most + wall); return Math.min(most, Math.max(0, far - BESIDE, 0), Math.max(NARROW, far - wall)); }
   /** Room behind that shoulder, at most `most`, from where the head is seen. */
   private behind(q: Ask, at: Vec3, yaw: number, side: number, up: number, most: number, /** What is only just below the lens counts too: the ground falls, and in a moment it stands behind the top of that wall. */ below = 0) {
     if (most <= 0) return 0; const c = Math.cos(q.pitch), x = Math.sin(yaw) * c, y = -Math.sin(q.pitch), z = Math.cos(yaw) * c, rx = Math.cos(yaw) * side, rz = -Math.sin(yaw) * side;
@@ -86,14 +88,14 @@ export class Arm {
     for (const [k, way] of [q.shoulder, -q.shoulder].entries()) for (const part of PARTS) {
       const most = q.side * part, side = Math.min(most, rooms[k]);
       const far = this.length(q, side * way, 0, SEEN), deep = far + LEANS, out = Math.max(0, side - deep * EDGES), near = Math.max(0, KEEP - Math.hypot(side, deep));
-      const worth = Math.min(far, SEEN) + 0.45 * Math.min(1, side / q.side) + (k ? 0 : 0.12) + (Math.abs(side * way - this.side) < 0.08 ? 0.05 : 0) + (Math.sign(this.side) === way ? 0.08 : 0) - 4 * out - 5 * near; if (worth > best) { best = worth; take = side * way; }
+      const worth = Math.min(far, SEEN) + BROAD * Math.min(1, side / q.side) + (k ? 0 : 0.12) + (Math.abs(side * way - this.side) < 0.08 ? 0.05 : 0) + (Math.sign(this.side) === way ? 0.08 : 0) - 4 * out - 5 * near; if (worth > best) { best = worth; take = side * way; }
     } return take;
   }
   /** Where the lens stands now. */
   stand(q: Ask): Vec3 {
     const { dt, head, yaw, pitch } = q, to = this.place(q), way = Math.sign(this.side) || 1;
     // Everything to the side is a movement. Only out of a wall it goes at once.
-    if (q.fresh) this.side = to; else { const most = ACROSS * dt; this.side += Math.max(-most, Math.min(most, to - this.side)); const held = this.room(q, head, yaw, way, Math.abs(this.side)); if (Math.abs(this.side) > held + 0.04 && Math.sign(this.side) === way) this.side = way * held; }
+    if (q.fresh) this.side = to; else { const most = ACROSS * dt; this.side += Math.max(-most, Math.min(most, to - this.side)); const held = this.room(q, head, yaw, way, Math.abs(this.side), BESIDE); if (Math.abs(this.side) > held + 0.04 && Math.sign(this.side) === way) this.side = way * held; }
     this.up = this.rise(q, this.side, this.back); let far = this.length(q, this.side, this.up, q.back); while (far > SEEN && this.filled(q, this.side, this.up, far)) far = Math.max(SEEN, far - 0.2);
     if (!q.fresh && far < this.back) far = Math.max(far, Math.min(this.behind(q, head, yaw, this.side, this.up, this.back), this.back - IN * dt));
     if (q.fresh || far <= this.back) { this.wait = far < this.back - 0.01 ? PAUSE : this.wait; this.back = far; } else if ((this.wait -= dt) <= 0) this.back = Math.min(far, this.back + Math.min(OUT, (far - this.back) * 5 + 0.05) * dt);

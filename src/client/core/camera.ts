@@ -1151,7 +1151,9 @@ export class ChaseCamera {
     this.round = this.raise = this.glance = this.bows = this.tip = this.lifted = this.lift = this.over = this.crush = this.nod = 0; this.cramped = false; this.going = null; this.cut = '';
     const yaw = this.yaw + this.swing[0] + this.kick[0] - cant * punch * 0.4 + jolt * (Math.sin(t) + Math.sin(t * 2.3 + 1)) * 0.5, pitch = this.pitch + this.swing[1] + this.kick[1] + climb * punch + jolt * (Math.sin(t * 1.3 + 2) + Math.sin(t * 2.9)) * 0.5;
     const open = this.open * this.open * (3 - 2 * this.open), far = mix(ROOM, 3.08, open), head: Vec3 = [shown[0], this.floor! + this.height - this.sunk - 0.06, shown[2]];
-    const back = far + (mix(1.25, 1.75, this.open) - far) * z + (0.14 * this.pace + this.further * (0.3 + 0.7 * this.open)) * (1 - z), wet = !!world?.under && depthAt(world, ...shown) > -0.3, under = !!player.under, level = wet ? head[1] + depthAt(world!, ...head) : 0;
+    // He looks up: the lens goes down behind him, and never lower than his knee. What is missing it comes nearer.
+    const steep = pitch > 0.05 && !player.under ? Math.max(0.5, (head[1] - this.floor! - mix(KNEE[0], KNEE[1], this.low) - 0.02) / Math.sin(pitch)) : Infinity;
+    const back = Math.min(steep, far + (mix(1.25, 1.75, this.open) - far) * z + (0.14 * this.pace + this.further * (0.3 + 0.7 * this.open)) * (1 - z)), wet = !!world?.under && depthAt(world, ...shown) > -0.3, under = !!player.under, level = wet ? head[1] + depthAt(world!, ...head) : 0;
     // The surface is a floor to somebody whose head is above it, and a ceiling to somebody under it: the lens stays with him.
     const free = (o: Vec3, d: Vec3, l: number) => { const far = this.hard(world, o, d, l, true); if (!wet || (under ? d[1] <= 0 : d[1] >= 0)) return far; return Math.min(far, Math.max(0, (level + (under ? -LENS_GAP : LENS_GAP) - o[1]) / d[1])); };
     if (wet && !under) head[1] = Math.max(head[1], level + LENS_GAP + 0.02);
@@ -1160,15 +1162,21 @@ export class ChaseCamera {
     if (shove * punch > 0.001) { const d = direction(yaw, pitch), l = Math.min(shove * punch, Math.max(0, free(this.position, [-d[0], -d[1], -d[2]], shove * punch + 0.06) - 0.06)); for (let i = 0; i < 3; i++) this.position[i] -= d[i] * l; }
     if (world && !world.under) this.position[1] = Math.max(this.position[1], surface(null, this.position[0], this.position[2], this.position[1] + 0.6) + 0.12);
     // Where it stood when he got up or got out is not forgotten in one picture. Only through air from which it sees his head.
-    if (fresh) for (let i = 0; i < 3; i++) this.glides[i] = same ? from[i] + shown[i] - this.position[i] : 0; else for (let i = 0; i < 3; i++) this.glides[i] *= Math.exp(-GLIDE * dt);
-    const glides = Math.hypot(...this.glides); if (glides < 0.004 || glides > 16) this.glides.fill(0); else { const to = [0, 1, 2].map((i) => this.position[i] + this.glides[i] - head[i]) as Vec3, l = Math.hypot(...to), room = l < 0.05 ? 1 : Math.min(1, Math.max(0, free(head, to.map((v) => v / l) as Vec3, l + 0.12) - 0.12) / l); if (room < 1) this.glides.fill(0); else for (let i = 0; i < 3; i++) this.position[i] += this.glides[i]; }
+    if (fresh) for (let i = 0; i < 3; i++) this.glides[i] = same ? from[i] + shown[i] - this.position[i] : 0; else { const l = Math.hypot(...this.glides), k = l > 1e-6 ? Math.max(0, 1 - Math.min(LEAVES / l, GLIDE) * dt) : 0; for (let i = 0; i < 3; i++) this.glides[i] *= k; }
+    const glides = Math.hypot(...this.glides); if (glides < 0.004 || glides > 18) this.glides.fill(0); else { const to = [0, 1, 2].map((i) => this.position[i] + this.glides[i] - head[i]) as Vec3, l = Math.hypot(...to), room = l < 0.05 ? 1 : Math.min(1, Math.max(0, free(head, to.map((v) => v / l) as Vec3, l + 0.12) - 0.12) / l); for (let i = 0; i < 3; i++) this.position[i] = room < 1 ? head[i] + to[i] * room : this.position[i] + this.glides[i]; }
+    // On his own side of the water. At a bank the water behind him may stand higher than at his feet: then it rises, and not in one picture.
+    if (world?.under) { const wade = !player.under && !player.swimming, dip = lensDip(world, head, this.position, wade && !wet ? undefined : under); this.dip = wade && !fresh ? Math.max(Math.min(dip, this.dip + 2.4 * dt), this.dip - 2.4 * dt) : dip; this.position[1] += this.dip; }
     for (let i = 0; i < 3; i++) this.hung_[i] = this.position[i] - shown[i]; this.hungAt = this.yaw;
     // Who will run into him, or has: whoever draws them asks, see near.ts. The lens stays where it is for them.
     this.comes(dt, player, shown); this.hits(dt, false, shown); this.steps = this.fallen.keeps = this.fallen.before = false;
     const aspect = camera.aspect || 16 / 9, fov = Math.max(settings.fov * (1 + ((SCOPED[player.weapon] ?? 0.72) - 1) * z) + 1.25 * this.pace + this.wider * (1 - z) + clamp((1.15 - this.arm.back) / 0.75) * (17 - 6 * z), this.arm.field(aspect));
     // What the other ways of the lens go on from.
     this.back = this.arm.back; this.side = Math.sign(this.arm.side) || this.shoulder; this.high = fov; this.hangs = this.position[1]; this.aimed = player.aiming; this.about = world; this.steady.remember(this.position);
-    camera.position.fromArray(this.position); camera.rotation.set(pitch, yaw, cant * punch, 'YXZ'); if (Math.abs(camera.fov - fov) > 0.01 || camera.near !== NEAR) { camera.fov = fov; camera.near = NEAR; camera.updateProjectionMatrix(); } camera.updateMatrixWorld();
+    camera.position.fromArray(this.position); let seen = [pitch, yaw];
+    // He begins to aim, or takes the other shoulder, and the hand is still: the cross stays on the point it is on while the lens goes there.
+    if (this.focus) { const [az, el] = anglesTo(this.position, this.focus); if (Math.abs(wrap(az - this.yaw)) + Math.abs(el - this.pitch) < 0.4) { this.yaw += wrap(az - this.yaw); this.pitch = el; seen = [el, az]; } else this.focus = undefined; }
+    if (this.previousLook) { this.previousLook[2] = this.yaw; this.previousLook[3] = this.pitch; }
+    camera.rotation.set(seen[0], seen[1], cant * punch, 'YXZ'); if (Math.abs(camera.fov - fov) > 0.01 || camera.near !== NEAR) { camera.fov = fov; camera.near = NEAR; camera.updateProjectionMatrix(); } camera.updateMatrixWorld();
   }
 
   /** Metres the lens is moved across the boat to hang outside her rail, and at which side: -1 is his. */
