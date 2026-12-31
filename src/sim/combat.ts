@@ -335,6 +335,11 @@ export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1)
         engine = v.engine[i];
       if (engine ? r > 1.25 || h < 0 || h > (engine === 4 ? 5 : 2.3) : r > 0.41 || h < 0 || h > (dog ? 0.83 : 1.88))
         continue;
+      // Half a wall: through the frame there is nothing yet.
+      if (engine === 5 && v.flags[i] & 16 && v.phase[i] < 1) {
+        const front = d[0] * Math.sin(v.yaw[i]) + d[2] * Math.cos(v.yaw[i]) >= 0;
+        if (!(v.shield[i] & (1 << ((off > 0 === front ? 1 : 0) + (h > 1 ? 2 : 0))))) continue;
+      }
       let body: Part = 'torso';
       if (!engine && !dog) {
         if (h > 1.52) {
