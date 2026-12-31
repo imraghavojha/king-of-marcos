@@ -161,6 +161,19 @@ Every one of these needs somebody else to say whether the replacement is right.
 | `tests/stage/horn-15.test.ts`, "through the lobby to the courts" | From the lobby to the hall there is a way on foot, at most a quarter longer than straight on. Before: straight on with nothing in between | Horses stand there in their stalls, and since `6b0110ab5` they are solid |
 | `jam-11` | Looks for real rolling back within 45 ticks | She backs with the wheel turned |
 
+### Places inside something solid (`occupied.md`), each judged
+
+| Place | Verdict |
+|---|---|
+| 3 `van`, 3 the delivery car; 11 `chase`, 11 `bed` and `ride`; 15 `ride` with its film marks | Right as they are: the mark is on a car, on the truck the players stand on, or on a horse they are to mount |
+| 11 `garage`, "late" and "stand" of all steps | Right as they are, by the code: they are four places on the truck's bed (`on: 'bed'`) and move with it. The list measured them against the parked truck. Not looked at in a film. The centre of the area is only the middle of a circle of 45 m |
+| 7 the marker for the horse | **Moved** to the man on the ridge of the roof. It hung in the shed under him. Not looked at in play |
+| 11 `load`, start of the fourth player | **Moved** one metre, out of something thin |
+| 15 `ridge`, centre of the area | **Moved** 1.6 m, out of a parked car. Same size |
+| 15 the student at the wall in Blanco | **Moved** 0.6 m, out of the partition. The way to the other one led through walls at three places and now goes round them. The knocking still sounds from the old place, 0.6 m off |
+
+`tests/missions/clear-places.test.ts` holds the places of 11 and 15, and the whole way from one student to the other.
+
 ### Looked at in play, 31 December
 
 With `tools/play`, keys only, one player. A film certifies nothing.

@@ -91,7 +91,7 @@ export const areas = {
   road: spot([-1345, 24.2, 10], 9, 4),
   freedom: spot([-1372, 22.3, -45], 9, 4),
   bend: spot([-1400, 27.2, -110], 9, 4),
-  ridge: spot([-1472.6, 26.4, -188], 11, 4),
+  ridge: spot([-1471, 26.4, -188.4], 11, 4),
 };
 
 /** Where riders wait, and which way they look: at the gym, over the whole field. */

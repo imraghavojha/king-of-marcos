@@ -30,7 +30,7 @@ export const homeward = (c: { counters: Record<string, number> }): RoadId[] => (
 
 const spot = (center: Vec3, radius: number, height?: number) => ({ center, radius, ...(height && { height }) });
 export const start: Vec3 = [-171, -25.4, 693];
-export const starts: Vec3[] = [start, [-168.6, -25.5, 694.4], [-173.4, -25.4, 694.6], [-171, -25.4, 696]];
+export const starts: Vec3[] = [start, [-168.6, -25.5, 694.4], [-173.4, -25.4, 694.6], [-171, -25.4, 695]];
 /** The truck, in front of the courthouse, nose to the east. */
 export const TRUCK: Vec3 = [-172, -25.35, 685.5];
 export const EAST = -1.72;

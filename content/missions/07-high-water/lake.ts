@@ -687,5 +687,6 @@ function point(c: C): Vec3 | null {
   if (full) return slip;
   // They get out one after the other, and she waits for the last.
   if (heads(c) && since(c, 'lake/step') >= 0 && since(c, 'lake/step') < 2) return slip;
-  return adrift ? to : [to[0], LAKE + 0.4, to[2]];
+  // At the man on the ridge, and not in the shed under him.
+  return adrift ? to : [to[0], Math.max(LAKE + 0.4, to[1]), to[2]];
 }
