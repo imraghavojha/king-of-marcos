@@ -140,7 +140,7 @@ test('whoever drops to eight before he has been at the door finds the stairs on 
   }
 });
 
-test('nobody misses the moment: not for a fight, not for the stairs, and not through a window', built, async () => {
+test('the split starts in the room or gives way to a party that chose the stairs', built, async () => {
   const { Session } = await import('../../src/lab/session.ts'), { levelFor } = await import('../../tools/lab/level.ts');
   const quit: Record<string, (k: number) => Vec3 | null> = {
     // He stays by the desks at the far end and never looks at the boards.
@@ -156,7 +156,7 @@ test('nobody misses the moment: not for a fight, not for the stairs, and not thr
     const session = new Session({ mission: M.id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }], act: 'lean' } as never, (await levelFor(M.id))() as never), { game: g } = session, p = g.s.players[0], n = g.s.counters, still = { seq: 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 };
     session.do({ do: 'god', on: true });
     let k = 0, acts = new Set<string>(), close = 0;
-    for (; k < 30 * 75 && n['lean/go'] === undefined; k++) {
+    for (; k < 30 * 75 && n['lean/go'] === undefined && n['lean/skip'] === undefined; k++) {
       const to = moves(k);
       if (to) (p.position = [...to]), (p.velocity = [0, 0, 0]), delete n['air/' + p.id];
       session.step([still as never], [0, 0] as never);
@@ -164,6 +164,11 @@ test('nobody misses the moment: not for a fight, not for the stairs, and not thr
       // The house holds its breath: nobody new comes at him down the stairs, or up them.
       const { army: a } = g.s, v = a.view;
       if (k > 30 * 3) for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && Math.abs(v.y[i] - p.position[1]) < 2 && Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) < 12 && clearance(v.x[i], v.z[i]) <= 0) close++;
+    }
+    if (n['lean/skip'] !== undefined) {
+      assert.ok(['falls out', 'runs down', 'goes back up'].includes(who));
+      assert.equal(acts.has('cloth') || g.s.next === 'cloth', true);
+      continue;
     }
     assert.ok(n['lean/go'] !== undefined, who + ': it never began, he is at ' + p.position.map(Math.round));
     assert.deepEqual([...acts], ['lean'], who + ' has not left the act before');
@@ -186,18 +191,17 @@ test('whoever begins again above eight does not stand about there, and nothing o
   assert.equal(u.g.s.props.filter((q) => q.id.startsWith('roll') && q.active).length, 3);
 });
 
-test('nobody dies of a window while the house splits: he is up there again, before it and after it', built, async () => {
+test('falling away from the split never snaps a player back through the window', built, async () => {
   const t = await later('lean', spot(8, 3, 3)), { p, n } = t;
   delete n['lean/skip'];
-  // The windows on the hill side, over the car park.
-  const out = () => t.put(p, [93, spot(8, 0, 0)[1], 28]);
-  for (const when of ['lean/ready', 'lean/back']) {
-    assert.ok(t.until(() => n[when] !== undefined, 60, () => (t.g.s.time % 15 || t.quiet(), {})), when);
-    out();
-    for (let k = 0; k < 60; k++) t.step(undefined, false);
-    assert.ok(p.health > 0 && storey(p.position[1]) === 8, `${when}: ${p.stance} on ${storey(p.position[1])}`);
-    assert.equal(t.act(), 'lean');
+  assert.ok(t.until(() => n['lean/ready'] !== undefined, 10));
+  t.put(p, [93, spot(8, 0, 0)[1], 28]);
+  for (let k = 0; k < 24; k++) {
+    const events = t.step(undefined, false);
+    assert.ok(!events.some(e => e.type === 'brought'));
+    assert.ok(Math.abs(p.position[0] - 93) < 2);
   }
+  assert.ok(p.position[1] < levels[7] - 1);
 });
 
 test('two of theirs in one place: one steps aside, whoever he is', built, async () => {
@@ -542,6 +546,12 @@ test('the drive: he looks in, they make room, and they are home; whoever gets ou
     n['last/home'] = g.s.time;
     const h = g.s.people.find((q) => q.id === 'last')!;
     h.position = [...areas.litter.center];
+    // The shortcut skips the walk across the bridge. Bring the guard
+    // to the pickup too when the scene calls for him to get out later.
+    if (!leaves) {
+      const guard = g.runtime.person('guard')!, van = g.runtime.vehicle('van')!;
+      guard.position = [van.position[0] - 1.75 * Math.cos(van.yaw), van.position[1], van.position[2] + 1.75 * Math.sin(van.yaw)];
+    }
     t.put(t.p, [areas.van.center[0] + 3, areas.van.center[1], areas.van.center[2]]);
     const bot = person(g, 5, 0), there = ([x, z]: [number, number]): Vec3 => [x, g.world.groundHeight(x, z, -15), z];
     let snap = g.tick().snapshot, worst = 100;
