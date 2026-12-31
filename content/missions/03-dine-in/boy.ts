@@ -12,7 +12,8 @@ import { slotsOf, walk } from './ride.ts';
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 
-const DOOR = room(8.4, -1.4), AISLE = room(1.6, -1.5), STAND = room(0.45, -3.1), SITS = room(0.4, -6.3), PEELS = room(5, 2.9);
+const DOOR = room(8.4, -1.4), AISLE = room(1.6, -1.5), STAND = room(0.45, -3.1), SITS = room(0.4, -6.3), PEELS = room(5, 2.9), /** Beside the bolt, not in front of it. */ PULLS = room(-5.9, 5.6), /** In the middle of the kitchen: from almost everywhere in the hall somebody sees him there, and hardly the cooler. */ CALLS = room(-1.4, 4.4);
+export const BOY = { calls: CALLS, pulls: PULLS };
 const inWay: Vec3[] = [room(5.6, -1.4), AISLE, STAND];
 export const ours = (c: C) => c.counters['boy/ours'] !== undefined;
 /** Everybody has heard whose boy it is, or nobody will. */
@@ -27,13 +28,20 @@ export function boy(c: C) {
     c.act({ spawn: { unit: 'levy', at: room(8.9, -0.6), group: 'finder', fixed: true, pose: 'guard', contingent: 'redBoar' } });
     c.act(cue('boy/in'));
   }
+  // Supper is over before he was ever brought in: once the dust is down he comes in by the side door, because of her.
+  if (n['boy/in'] === undefined && !['among', 'kitchen', 'home', 'hide', 'wash', 'ride'].includes(c.id) && n['cook/out'] === undefined && since(c, 'truce/end') > 18 && mark(c, 'boy/in')) { mark(c, 'boy/theirs'); c.act({ person: 'boy', kind: 'student', at: DOOR, unseen: true }); }
   if (n['boy/in'] === undefined) return;
   const h = c.person('boy'), man = slotsOf(c, 'finder')[0], view = host(c).s.army.view;
   if (!h) return;
   const answered = ours(c) ? 'boy/ours' : n['boy/theirs'] !== undefined ? 'boy/theirs' : '';
   if (over(c)) {
-    // One word from the roof, and he is out of the side door. He knows where the van is.
-    if (since(c, 'truce/end') > 0.4 && mark(c, 'boy/runs')) c.act(ours(c) ? { person: 'boy', to: VAN_REAR, pace: 'run' } : { person: 'boy', to: 'behind', pace: 'run' });
+    // One word from the roof, and he runs: into the kitchen, and waves from there. As soon as somebody comes he runs on to the bolt, pulls at it, and is not
+    // strong enough. Whoever looks after him sees where she is.
+    if (since(c, 'truce/end') > 0.4 && n['cook/out'] === undefined && mark(c, 'boy/calls')) { c.act({ person: 'boy', to: CALLS, pace: 'run' }); c.act(cue('boy/calls')); }
+    const comes = alive(c).some((p) => flat(p.position, h.position) < 6.5 || flat(p.position, PULLS) < 6.5);
+    if (since(c, 'boy/calls') > 1.5 && n['cook/out'] === undefined && (comes || since(c, 'boy/calls') > 40) && mark(c, 'boy/pulls')) { c.act({ person: 'boy', to: PULLS, pace: 'run' }); c.act(cue('boy/pulls')); }
+    // Then out of the back with her. He knows where the van is.
+    if (since(c, 'cook/out') > 0.3 && mark(c, 'boy/runs')) c.act(ours(c) ? { person: 'boy', to: VAN_REAR, pace: 'run' } : { person: 'boy', to: 'behind', pace: 'run' });
     if (!ours(c) && since(c, 'boy/runs') > 5 && !alive(c).some((p) => flat(p.position, h.position) < 26)) host(c).s.people = host(c).s.people.filter((q) => q !== h);
     // The man who brought him stands within arm's reach of the table. Until it is all over he is as amazed as the rest: with somebody
     // awake that close nobody looks up.
@@ -55,7 +63,7 @@ export function boy(c: C) {
 
 // ---- She was not lying about the van
 /** Metres until it catches, seconds of pushing for one pair of hands, and how much of that somebody at the wheel saves. */
-export const PUSH = { far: 14, work: 18, wheel: 0.5, late: 40 };
+export const PUSH = { far: 14, work: 8, wheel: 0.6, late: 26 };
 export const pushProp: Prop = { id: 'push', at: 'van', via: 'use', radius: 2.4, work: PUSH.work, phase: 'nobody', actions: [cue('van/catches')] };
 export const pushing = (c: C) => c.counters['push/at'] !== undefined && c.counters['van/go'] === undefined;
 /** Whoever stands behind it and leans pushes: with use, or simply by walking into it. */

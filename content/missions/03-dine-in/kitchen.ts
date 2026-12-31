@@ -9,6 +9,7 @@ import { areas, depthOf, eaters, HEAD, indoors, mourner, off, outside, room, ste
 import { alive, flat, gestures, ruined, sits } from './table.ts';
 import { lines } from './lines.ts';
 import { chores } from './chores.ts';
+import { slotsOf } from './ride.ts';
 
 // Help in the kitchen. Two of his men have run off, so the guests carry the supper before they eat it. Four bowls go out:
 // to the window, to the cooler, to the man by the wall, and to him. Whoever carries one hears something, and the table asks
@@ -25,6 +26,8 @@ export const goes: Record<Bowl, { at: Vec3; to: Vec3 }> = {
   wall: { at: room(4.1, -4.9), to: mourner },
   his: { at: room(0.3, -2.1), to: HEAD },
 };
+/** One or two carry two: hers, so that they know where the cooler is and who is in it, and his, which leads to the table. More hands carry all four. */
+export const wanted = (c: C): readonly Bowl[] => (c.players.length > 2 ? BOWLS : ['cold', 'his']);
 const ON_COUNTER = 1, CARRIED = 2, SERVED = 3;
 export const bowl = (c: C, id: Bowl) => c.counters['tray/' + id] ?? 0;
 export const served = (c: C, id: Bowl) => bowl(c, id) === SERVED;
@@ -109,7 +112,7 @@ function stories(c: C) {
   c.act(says === 1 ? lines.missingYes : says === 2 ? lines.missingNo : lines.missingNone);
 }
 /** Everything has been said that goes with this bowl, or nobody has stayed for it. */
-const told = (c: C, id: Bowl) => served(c, id) && (id === 'cold' ? c.counters['cold/sends'] !== undefined || since(c, 'cold/at') > 24 : since(c, id + '/at') > 2);
+const told = (c: C, id: Bowl) => served(c, id) && (id === 'cold' ? (c.counters['cold/t'] ?? 0) > 6.6 * 30 || since(c, 'cold/at') > 14 : since(c, id + '/at') > 2);
 
 /** Whoever stands on his feet steps aside for somebody who walks into him. In a kitchen everybody does. */
 function aside(c: C) {
@@ -136,15 +139,20 @@ export function kitchen(c: C) {
     if (i < 0) back(c, id);
     else { n[by] = i; c.act(cue(`tray/${id}/${i}`)); }
   }
-  if (mark(c, 'kitchen/at')) n['kitchen/moved'] = c.tick;
+  if (mark(c, 'kitchen/at')) {
+    n['kitchen/moved'] = c.tick;
+    // Whoever has shown the way round the house stands guard again.
+    for (const i of slotsOf(c, 'door')) g.s.army.passive[i] = 0;
+    c.act({ group: 'door', pose: 'guard' });
+  }
   const moved = () => { n['kitchen/moved'] = c.tick; };
   // Whichever door. The man at the pot only sees hands.
   if (c.elapsed > 0.5 && mark(c, 'kitchen/in')) {
     if (c.inside('back_rooms')) c.act(lines.helpBack);
     else for (const line of roundBack(c)) c.act(line);
   }
-  const open = BOWLS.filter((id) => [ON_COUNTER, CARRIED].includes(bowl(c, id)) || (served(c, id) && !told(c, id))).length, first = BOWLS.filter((id) => id !== 'his'), next = first.find((id) => !bowl(c, id));
-  if (c.elapsed > 2 && (alive(c).some((p) => flat(p.position, stew.man) < 6.5) || c.elapsed > 9 || next !== 'window')) {
+  const open = BOWLS.filter((id) => [ON_COUNTER, CARRIED].includes(bowl(c, id)) || (served(c, id) && !told(c, id))).length, first = wanted(c).filter((id) => id !== 'his'), next = first.find((id) => !bowl(c, id));
+  if (c.elapsed > 2 && (alive(c).some((p) => flat(p.position, stew.man) < 6.5) || c.elapsed > 9 || next !== first[0])) {
     if (next && open < Math.min(3, c.players.length)) { offer(c, next); moved(); }
     else if (!next && !bowl(c, 'his') && first.every((id) => told(c, id))) { offer(c, 'his'); moved(); }
   }

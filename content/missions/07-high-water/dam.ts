@@ -61,7 +61,7 @@ function blasts(c: C) {
 function again(c: C, k: number) {
   delete c.counters.mend;
   c.counters['mended/' + k] = (c.counters['mended/' + k] ?? 0) + 1;
-  c.counters['work/wedge' + k] = 6 * 30;
+  c.counters['work/wedge' + k] = (host(c).mission.props?.find((p) => p.id === 'wedge' + k)?.work ?? 0) * 15;
   c.act({ setProp: 'wedge' + k, active: true });
   c.act(cue('dam/mended' + k));
   c.act(lines.back);

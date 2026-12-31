@@ -48,10 +48,11 @@ export function gates(c: C) {
   for (const w of WAYS) if (c.used(PROP[w]) && mark(c, 'open/' + w)) { breakGate(c, w); c.act({ signal: 'gate/' + w }); }
 }
 
-// ---- The two jobs, in any order. The ramp in the pool is none: whoever has been there knows the best moment of the ride before it comes.
-export const JOBS = ['saddles', 'horn'] as const;
+// ---- One job. Their horn on the climbing wall is worth having (a third fewer riders on the field), but nobody who sees it for the first time knows that, so no
+// act waits for it. The ramp in the pool is none either: whoever has been there knows the best moment of the ride before it comes.
+export const JOBS = ['saddles'] as const;
 export const left = (c: C) => JOBS.filter((id) => !c.used(id));
-const PLACE = { saddles: 'tack', horn: 'ledge' } as const;
+const PLACE = { saddles: 'tack' } as const;
 /** Where the nearest one is that is not done. */
 export const job = (c: C) => {
   const me = standing(c)[0]?.position ?? areas.middle.center, d = (id: (typeof JOBS)[number]) => flat(areas[PLACE[id]].center, me) + 2.5 * Math.abs(areas[PLACE[id]].center[1] - me[1]);
