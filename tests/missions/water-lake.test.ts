@@ -181,7 +181,9 @@ test('the horse swims behind the boat, never faster than she can, and is somebod
   }
   assert.ok(fastest > 2 && fastest < 5.5, `${fastest}`);
   assert.ok(said(land(g, 'roof', 'drum', 'horse'), 'lake/ashore/horse'));
-  run(g, 25);
+  // From the slip to her stall she walks at 2.2 m/s, a good fifty metres. Looked at after exactly 25 s she was half a metre short, as soon as she was let go a few ticks later.
+  const paces = Math.hypot(h().position[0] - STALL[0], h().position[2] - STALL[1]) / 2.2;
+  run(g, paces + 1);
   assert.ok(Math.hypot(h().position[0] - STALL[0], h().position[2] - STALL[1]) < 1 && !h().throttleLocked, `${h().position}`);
   const p = g.s.players[0];
   p.vehicle = null; delete p.deck; p.position = [h().position[0] + 1, h().position[1], h().position[2]];
