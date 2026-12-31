@@ -33,6 +33,8 @@ export interface Want { firm?: boolean; led?: boolean; loose?: boolean; drops?: 
 const JUMP = 1.3;
 /** Metres per second that somebody on foot, and a horse, can do at most, also to catch up. The pack behind the truck on the last mile comes up at 34. */
 const FAST = { foot: 8.4, horse: 36 };
+/** A horse that stands is not at full gallop in one tick, or it would be thrust into whatever stops it: so fast at once, and so much more than in the tick before. */
+const SETS_OFF = 16, GAINS = 14;
 const LINK = 1 / 30;
 /** Metres down that are an edge and no step. */
 const EDGE = 0.75;
@@ -132,6 +134,7 @@ export class Bodies {
     }
     for (const b of this.all.values()) {
       if (b.placed && !b.led) continue;
+      /** How far he came in the tick before. */ const was = Math.hypot(b.x - b.wasX, b.z - b.wasZ);
       b.wasX = b.x; b.wasZ = b.z;
       if (b.led) {
         const far = Math.hypot(b.X - b.x, b.Z - b.z) > JUMP || Math.abs(b.Y - b.y) > JUMP, to = { x: b.X, y: b.Y, z: b.Z };
@@ -163,7 +166,7 @@ export class Bodies {
         if (!b.slim) { if ((b.late > TURNS || b.tries > 2) && Math.hypot(vx, vz) > (b.there ? 0.35 / LINK : 0.4) && space.inside(b.x, b.Y, b.z, b.build.r + 0.03, b.build.h)) this.turn(b, true); }
         else if ((this.tick + b.key) % 8 === 0 && !b.late && !space.inside(b.x, b.Y, b.z, b.build.r, b.build.h)) this.turn(b, false);
       }
-      const v = Math.hypot(vx, vz), top = b.kind === Kind.horse ? FAST.horse : FAST.foot,
+      const v = Math.hypot(vx, vz), top = b.kind === Kind.horse ? Math.min(FAST.horse, Math.max(SETS_OFF, was / LINK + GAINS)) : FAST.foot,
         // Whoever was held up catches up at a walk, or somewhat faster than he was sent.
         most = b.there ? Math.min(top, Math.max(2.2, (1.5 * Math.hypot(b.X - b.lastX, b.Z - b.lastZ)) / LINK)) : top;
       if (v > most && !b.loose) { vx *= most / v; vz *= most / v; }

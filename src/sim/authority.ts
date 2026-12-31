@@ -54,7 +54,7 @@ export function authority(g: Game) {
     const key = b.id[i], x = b.x[i], z = b.z[i], reach = bodies.all.has(key) ? FAR : NEAR;
     if (!eyes.some((e) => (e[0] - x) ** 2 + (e[2] - z) ** 2 < reach * reach)) continue;
     if (SETTLED.has(b.pose[i]) && !(b.flags[i] & 8)) continue;
-    // Into the saddle or out of it: then he is in his horse, and his scene carries him.
+    // Into the saddle or out of it, or over somebody's shoulder: then he is in his horse or on that man, and goes where they go.
     if ((s.counters[`saddle/${b.id[i]}`] ?? -9) >= s.time - 1) continue;
     const mounted = !!(b.flags[i] & 8), build = mounted ? RIDER : b.unit[i] === U.dog ? DOG : heavy.has(b.unit[i]) ? HEAVY : MAN;
     moved.push([i, bodies.want(key, mounted ? Kind.horse : Kind.person, x, b.y[i], z, mounted ? b.yaw[i] : 0, { build, firm: !!(b.pose[i] && b.pose[i] < 7) || a.stun[i] > 0 && !a.thrown[i] && !a.vx[i], loose: !!a.thrown[i], drops: a.vy[i] < 0, fresh: !here && (!was || i >= was.count || was.id[i] !== key) })]);
