@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three/webgpu';
-import { aimPoint, anglesTo, barrelBlock, direction, solidRay } from '../../src/client/core/aim.ts';
+import * as ballistics from '../../src/client/core/aim.ts';
 import { ChaseCamera } from '../../src/client/core/camera.ts';
 import { Input } from '../../src/client/core/input.ts';
 import { Button, type PlayerState, type Vec3 } from '../../src/shared/types.ts';
 import { newMotion } from '../../src/shared/movement.ts';
 import { World } from '../../src/sim/world.ts';
 import type { CompiledBuilding } from '../../src/shared/city.ts';
+
+const { aimPoint, anglesTo, barrelBlock, direction, solidRay } = ballistics;
 
 function room(boxes: [center: Vec3, half: Vec3][]) {
   const building: CompiledBuilding = { id: 1, name: null, hero: true, enterable: true,
