@@ -57,7 +57,14 @@ function beacon(g: Game): Vec3 | null {
 // Never overwrite instructions supplied by a mission while it plays.
 function guidance(g: Game) {
   const { objective, props } = g.s;
-  if (!objective || g.mission.acts![g.s.step]?.goal) return;
+  if (!objective) return;
+  const authored = g.mission.acts![g.s.step]?.goal;
+  if (authored) {
+    // A temporary instruction may be cleared between two steps of a
+    // set piece. Tab can still show the purpose of the whole act.
+    objective.goal ||= authored;
+    return;
+  }
   const key = 'guidance/' + g.s.step;
   const def = g.mission.props ?? [];
   const label = (i: number) => i === -1 ? 'Look around' : i === -2 ? 'Reach the marker' : def[i]?.says;

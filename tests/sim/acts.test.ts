@@ -497,3 +497,13 @@ test('a checkpoint at a heavy prop puts the crew beside the load, not in it', as
     for (const q of g.s.players) if (p !== q) assert.ok(Math.hypot(p.position[0]-q.position[0],p.position[2]-q.position[2]) > 0.89);
   }
 });
+
+test('between temporary directions Tab still has the main task', () => {
+  const g = game(mission([{ ...home, done: () => false }]));
+  g.s.objective!.goal = 'Grab the rope';
+  g.tick();
+  assert.equal(g.s.objective!.goal, 'Grab the rope');
+  g.s.objective!.goal = undefined;
+  g.tick();
+  assert.equal(g.s.objective!.goal, 'Get out');
+});
