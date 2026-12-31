@@ -54,7 +54,7 @@ export class Mover {
   private yaw = 0; private turn = 0;
   private lower = 0; private timer = 0; private lastWish = 0;
   private air = 0; private land = 0;
-  private jogging = false; private hits = [0,0,0,0,0,0,0]; private climb = 0;
+  private jogging = false; private hits = [0,0,0,0,0,0,0]; private climb = 0; private heads = NaN;
   private way = 0; private backing = false;
   private fell = 0; private dip = 0; private sink = 0; private give = 9; private rounding = false; private whirls = false; private slows = 0; private pace = 0; private faced = 0; private landed = 0; private struck = 0; private drop = 0; private fromY = 0; private raised = 0; private unfold = 0;
   private wasReeling = false; /** How fast he gives ground under a blow, metres a second, x and z in the world. */ private readonly gives = new Float32Array(2); /** How far he still goes for it, and for which step that was. */ private readonly left_ = new Float32Array(2); private given = 0;
@@ -74,13 +74,13 @@ export class Mover {
   private stride = 1;
   private pivot = 0;
   active = false;
-  locomotionFrame = 0;
+  locomotionFrame = 0; private seam = false;
   readonly kick = new Kick();
   private readonly sprint = new Sprint();
   private impact = -1;
   get frame() { return this.impact < 0 ? this.locomotionFrame : this.impact; }
   private upper = new Pose();
-  private upperWeight = 0;
+  private upperWeight = 0; private upperPart = 0; private backPart = 0;
   /** How much of it his back takes: most of a blow, a third of what only his hands do. */
   private backs = .32;
   masked = false;
@@ -96,7 +96,7 @@ export class Mover {
     this.arms = new Arms();
     this.driftTime = 0;
     this.stepping.reset(); this.elevation = NaN; this.fresh = true; this.handoff = this.kneel = 0; this.active = false; this.debt = 0; this.cadence = 1/60;
-    this.impact = -1; this.masked = false; this.upperWeight = 0; this.kick.reset(); this.sprint.reset();
+    this.impact = -1; this.masked = false; this.upperWeight = this.upperPart = this.backPart = 0; this.kick.reset(); this.sprint.reset();
     this.wasReeling = false;
     this.hurt = this.land = this.air = this.falling = 0;
     this.jogging = false; this.fell = this.dip = this.sink = this.landed = this.raised = this.unfold = 0;
@@ -235,7 +235,7 @@ export class Mover {
       }
       this.last.set(s.position); this.last[3]=s.yaw; this.last[4]=s.pitch;
     } else {
-      this.impact = -1; this.upperWeight = 0; this.kick.reset(); this.sprint.reset(); this.land = this.air = this.hurt = 0;
+      this.impact = -1; this.upperWeight = this.upperPart = this.backPart = 0; this.kick.reset(); this.sprint.reset(); this.land = this.air = this.hurt = 0;
       this.jogging = false; this.fell = this.dip = this.sink = this.landed = this.raised = this.unfold = 0;
       this.wasReeling = false;
       if (kneeling) {
@@ -500,9 +500,10 @@ export class Mover {
           action === 'Jump_Start' ? (this.air < .15 ? 1.35 : 1.8) : action === 'Jump_Land' ? (p.stance === 'air' ? 0 : .78) : 1;
       if (!changed) {
         this.locomotionFrame += 30*dt*(this.backing ? -rate : rate);
+        changed = this.seam && this.jogging;
         if (this.locomotionFrame < t.first) this.locomotionFrame += t.last-t.first;
         if (this.locomotionFrame >= t.last) {
-          if (action.endsWith('Loop')) { this.locomotionFrame -= t.last-t.first; changed = this.jogging; }
+          if (action.endsWith('Loop')) { this.locomotionFrame -= t.last-t.first; changed ||= this.jogging; }
           else this.locomotionFrame = t.last;
         }
       }
@@ -544,6 +545,7 @@ export class Mover {
     if (this.jogging) this.stride = ease(this.stride,clamp(speed/(2.1*rate),1,1.6),14,dt);
     else if (action || speed < .14) this.stride = 1;
     const contacts = db.sample(this.locomotionFrame, sample, this.speed);
+    this.seam = false;
     if (changed) db.sample(Math.min(db.take[Math.floor(this.locomotionFrame)].last,this.locomotionFrame+1), next, this.scratch);
     if (this.falling && this.prone) for (const to of changed ? [sample,next] : [sample]) {
       const t = to === next ? 1/30 : 0, knees = rig.motion.clips.deathKnees;
@@ -749,11 +751,20 @@ export class Mover {
     const along = this.jogging && vx*wish.x+vz*wish.z < .8*wants*wants &&
       world?.blocked?.(s.position[0]+wish.x/wants*.13,s.position[1]+.42,s.position[2]+wish.z/wants*.13,.31,.95) ? Math.sign(wish.z*vx-wish.x*vz) : 0;
     this.sprint.straightens(dt,rig,pose,this.jogging && !this.masked,along);
+    // What bends his way while he runs, not what starts or stops him. A jolt from the net is none of his.
+    const heads = speed > 1.8 ? Math.atan2(-vx,-vz) : NaN, bent = dt > 0 ? wrap(heads-this.heads)/dt : 0; this.heads = heads;
+    const upright = p.stance !== 'stand' || this.falling || speed <= .5;
+    this.sprint.leans(dt,rig,pose,upright ? 0 : this.climb/speed,upright || !Number.isFinite(bent) || aiming ? 0 : -clamp(bent*speed,-24,24)*Math.cos(wrap(heads-this.yaw)));
     this.sprint.step(dt,rig,pose,action === 'Sprint_Loop' && !this.masked && !this.stairs.on && !this.kick.on);
     if (!this.masked) this.arms.update(dt, rig, pose, s, this.yaw, a.shotAge, this.line, a.mountPosition, a.mountQuaternion, gun, world);
-    this.upperWeight = ease(this.upperWeight,this.masked ? 1 : 0,26,dt);
+    // It gathers and dies away like any movement of a body. An exponential began at full speed:
+    // more than half of a throw in the first picture of a slow machine, his head 6 cm aside.
+    // The arm of a blow is there at once, his trunk goes after it.
+    this.upperPart = clamp(this.upperPart+(this.masked ? dt/(a.strikes ? .1 : .2) : -dt/.2));
+    this.backPart = clamp(this.backPart+(this.masked ? dt : -dt)/.22);
+    this.upperWeight = Math.max(smooth(0,1,this.upperPart),smooth(0,1,this.backPart)); const back = smooth(0,1,this.backPart)*this.backs, arm = smooth(0,1,this.upperPart);
     if (this.upperWeight > .001) {
-      for (let i=4;i<80;i+=4) qblend(pose.local,i,pose.local,i,this.upper.local,i,this.upperWeight*(i<24 ? this.backs : 1));
+      for (let i=4;i<80;i+=4) qblend(pose.local,i,pose.local,i,this.upper.local,i,i<24 ? back : arm);
       if (this.masked) pose.local.set(this.upper.local.subarray(28*4),28*4);
     }
     // During a handover the outgoing hips already include the reach of
@@ -828,7 +839,10 @@ export class Mover {
           let off = db.at(t,stairs.leg === 0,stairs.phase)-this.locomotionFrame;
           off -= Math.round(off/long)*long;
           this.locomotionFrame += off*(1-Math.exp(-9*dt));
+          // The jog does not close: its hips tilt 8 degrees otherwise at its end. Over that seam the next picture has to blend, whoever led the frame there.
+          const was = this.locomotionFrame;
           if (this.locomotionFrame < t.first) this.locomotionFrame += long; else if (this.locomotionFrame >= t.last) this.locomotionFrame -= long;
+          this.seam = this.jogging && was !== this.locomotionFrame;
         }
       }
       const slow = !inAir && !this.jogging && speed < (action === 'Pivot' ? 9 : action === 'Sprint_Loop' ? 2.2 : 4) && this.handoff <= 0, low = Math.min(pose.p[70]-.012,pose.p[67]-.075) <= Math.min(pose.p[82]-.012,pose.p[79]-.075);
