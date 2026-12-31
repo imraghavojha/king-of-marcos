@@ -4,7 +4,7 @@ import { ANIMS } from '../../../shared/constants.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import type { Pose } from '../people.ts';
 import { crouches, BEHIND, filePastClub, GUIDE, IN, OUT, ROOTED, runner, RUNNERS } from '../../../../content/missions/01-quiet-hours/crowd.ts';
-import { BANG, CARS, CONE, FIRES, GROUND, onCar, PIPE, SOOT, STARTER } from '../../../../content/missions/01-quiet-hours/dropped.ts';
+import { BANG, CARS, CONE, FIRES, GROUND, onCar as parkedAt, PIPE, SOOT, STARTER } from '../../../../content/missions/01-quiet-hours/dropped.ts';
 import { LEAD, STAIR_DOOR } from '../../../../content/missions/01-quiet-hours/guide.ts';
 import { face, type Score } from '../score.ts';
 import { clamp, mix } from '../score.ts';
@@ -373,6 +373,15 @@ export const quietHours: Score = (f) => {
     }
     // What people left behind, from the moment on in which nobody has time for it. Places in dropped.ts.
     if (f.has('run/dressed') && act < 4) {
+      // A blast can move a parked vehicle. Keep its lamps, arrows and
+      // the stone in its windscreen attached to the actual body.
+      const slots = f.m.setup?.filter(a => 'vehicle' in a);
+      const onCar = (id: keyof typeof CARS, right: number, up: number, fore: number) => {
+        const car = f.s.vehicles[slots?.findIndex(a => a.tag === 'left/' + id) ?? -1];
+        if (!car || car.kind !== CARS[id].kind) return parkedAt(id, right, up, fore);
+        const yaw = 2 * Math.atan2(car.rotation[1], car.rotation[3]);
+        return f.at(car.position, right, up, -fore, yaw);
+      };
       const blink = f.t * 1.4 % 1 < 0.5,
         dead = Math.sin(f.t * 23) + Math.sin(f.t * 7.3) > -0.9;
       // Hazard lights on all four corners, the lamps on, and nobody in it. It stands beside the way, so people run through its light.

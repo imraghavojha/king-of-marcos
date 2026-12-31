@@ -98,6 +98,9 @@ function siblings(f: Frame) {
       if (visiting && he.pose === 'sit' && Math.abs(over + 0.45) > 0.06) he.position = f.at(van.position, over, 0.47 * (1 - clamp((across - 0.65) / 0.4)), dx * Math.sin(yaw) + dz * Math.cos(yaw), yaw);
     }
     else if (he) for (const n of f.notes) if (n.key === 'person:last') he.yaw = face(he.position, n.position);
+    // A seat is measured from the van. On the sloping road beside the
+    // door, match the ground under each person's feet instead.
+    for (const n of [she, he]) if (n && (n.pose === 'walk' || n.pose === 'run' || n.pose === 'wait')) n.ground = true;
     // Among his own people again, and he looks back.
     if (f.has('drive/home')) for (const n of f.notes) if (n.key === 'person:last') n.yaw = face(n.position, van.position);
     return;
@@ -133,7 +136,9 @@ function jumpsIn(f: Frame, n: Note, van: Van, front: boolean) {
   if (Math.hypot(was.at[0] - to[0], was.at[2] - to[2]) < 0.4) return;
   f.holdDoor?.(van.id, front ? 'doorFR' : 'doorRL');
   n.position = mix(was.at, to, k);
-  n.pose = 'walk';
+  const atSeat = Math.hypot(n.position[0] - to[0], n.position[2] - to[2]) < 0.7;
+  n.pose = atSeat ? 'sit' : 'walk';
+  n.ground = !atSeat;
   n.yaw = face(was.at, to);
 }
 type Van = Frame['s']['vehicles'][number];

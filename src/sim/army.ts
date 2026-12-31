@@ -214,6 +214,8 @@ export function spawn(g: Game, spec: Spawn) {
     v.x[i] = x + side * Math.cos(yaw) + row * Math.sin(yaw);
     v.z[i] = z + row * Math.cos(yaw) - side * Math.sin(yaw);
     v.y[i] = soles(g, spec, i, x, y, z);
+    // On a cart, a bench or a plank that the world does not know: his scene holds him up there as long as he keeps his pose (authority.ts).
+    if (spec.pose && !spec.deck && v.y[i] - g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4) > 0.45) g.s.counters[`props/${v.id[i]}`] = 1;
     if (!engine && !spec.deck && !spec.diver && !spec.boss) {
       // Rows can straddle a wall even when their authored centre is clear, and two groups can
       // be given the same place. Resolve only on admission, before an actor has been seen.

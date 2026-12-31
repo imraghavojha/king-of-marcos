@@ -1,6 +1,6 @@
 # Cars with tyres
 
-`car-grid.ts` says what a car remembers and how exactly, `car.ts` moves it, `car-specs.ts` holds the numbers of each kind. All behind one switch (`?car=2` alone, a constant online). Boats, horses and the dirt bike stay with the old rules in `vehicle.ts`.
+`car-grid.ts` says what a car remembers and how exactly, `car.ts` moves it, `car-specs.ts` holds the numbers of each kind. Every car in the game has them since 31 December; `KOM_CAR=1` still starts the old ones for a comparison, until everything has been driven by somebody independent. Boats, horses and the dirt bike stay with the old rules in `vehicle.ts`.
 
 ## For the owner of the engine: the state
 
@@ -82,36 +82,36 @@ Four fixed smaller steps of 1/120 s in each step of 1/30 s. Forward is `f`, righ
 | 0 to 60 km/h, s | 4.1 | 4.2 | 4.7 | 9.4 | – |
 | 0 to 100 km/h, s | 9.3 | 9.2 | 10.4 | – | – |
 | top, km/h | 121 | 142 | 118 | 88 | 46 |
-| 60 km/h to 0, m | 17.6 | 16.6 | 18.5 | 20.7 | – |
-| 60 mph to 0, m | 44.0 | 41.3 | 45.7 | – | – |
-| nose down when braking, degrees | 2.1 | 2.4 | 2.8 | 1.2 | 2.2 |
+| 60 km/h to 0, m | 15.6 | 14.7 | 16.3 | 18.2 | – |
+| 60 mph to 0, m | 38.8 | 36.5 | 40.3 | – | – |
+| nose down when braking, degrees | 2.4 | 2.7 | 3.2 | 1.3 | 2.4 |
 | nose up under gas, degrees | 1.3 | 1.6 | 1.6 | 0.6 | 1.9 |
-| turning circle, m | 11.4 | 9.2 | 11.5 | 18.2 | 5.7 |
-| bend at 50 km/h, g | 0.86 | 0.94 | 0.80 | 0.64 | 0.50 |
-| lean in it, degrees | 6.6 | 5.5 | 6.9 | 4.0 | 4.4 |
-| tug at the handbrake at 60: tail out, degrees | 43 | 55 | 44 | 16 | 78 |
-| back in line after, s | 1.3 | 1.4 | 1.3 | 0.9 | 1.2 |
-| handbrake held until it stands: turned, degrees | 152 | 152 | 153 | 115 | 151 |
+| turning circle, m | 11.5 | 9.3 | 11.5 | 18.3 | 5.8 |
+| bend at 50 km/h, g | 0.86 | 0.93 | 0.80 | 0.64 | 0.41 |
+| lean in it, degrees | 6.6 | 5.5 | 7.0 | 4.0 | 4.2 |
+| tug at the handbrake at 60: tail out, degrees | 40 | 51 | 42 | 14 | 72 |
+| back in line after, s | 1.2 | 1.3 | 1.2 | 0.8 | 1.1 |
+| handbrake held until it stands: turned, degrees | 149 | 152 | 150 | 102 | 148 |
 
 **Sources are thin, and this is said plainly.** The network here opens no car magazine and no video. "Found" means: read in the excerpt of a web search, the page itself could not be opened. "Guess" means ordinary values from memory, or what films of the games look like, without a measurement behind it. Nobody seems to have published stopping distances, lean or grip for GTA IV or V: a search for them found opinions and handling mods only.
 
 | | Ours | Real | GTA IV | GTA V |
 |---|---|---|---|---|
 | Pickup, 0 to 60 mph | 8.8 s | 9.1 s, 1997 F-150 4x2, engine not named (found: The Auto Channel) | guess 9 to 11 s | guess 7 to 9 s |
-| Pickup, 60 mph to 0 | 44 m | guess 43 to 48 m | guess 50 m and more | guess 30 to 35 m |
+| Pickup, 60 mph to 0 | 39 m | guess 43 to 48 m | guess 50 m and more | guess 30 to 35 m |
 | Pickup, turning circle | 11.4 m | guess 12 to 13 m | guess wider | guess 11 m |
 | Pickup, grip and lean in a bend | 0.85 g, 6.6° | guess 0.70 to 0.75 g, 5 to 6° | guess 0.7 g, 8 to 10° | guess 1 g or more, 3 to 4° |
 | Pickup, top speed | 121 km/h | guess 160 km/h, held back by its electronics | – | about 154 km/h, Bobcat XL (found: GTABoom) |
 | Saloon, 0 to 60 mph | 8.6 s | 8.0 s with six cylinders, 1998 Accord (found: MotorWeek); about 9 s with four, as its maker says (found: Cars.com) | guess 8 to 10 s | guess 7 to 8 s |
-| Saloon, 60 mph to 0 | 41 m | 36.6 m, the same Accord (found: MotorWeek) | guess 45 m and more | guess 28 to 32 m |
+| Saloon, 60 mph to 0 | 36.5 m | 36.6 m, the same Accord (found: MotorWeek) | guess 45 m and more | guess 28 to 32 m |
 | Saloon, turning circle | 9.2 m | guess 11 to 12 m | – | – |
 | Bus, 0 to 80 km/h | 17 s | 16.4 s, a 7.6 m diesel bus (found: Altoona test); a full 12 m one is slower, guess 25 to 30 s | – | guess 12 to 15 s |
-| Bus, 60 km/h to 0 | 21 m, 6.7 m/s² | guess 20 to 28 m in an emergency. With people standing, planners allow 2.4 m/s² (found: TxDOT) | – | – |
+| Bus, 60 km/h to 0 | 18 m, 7.6 m/s² | guess 20 to 28 m in an emergency. With people standing, planners allow 2.4 m/s² (found: TxDOT) | – | – |
 | Character | – | – | heavy, soft, leans a lot (found: Kotaku, Car Throttle and players, all agree) | light, brakes late, changes its mind at once (found, the same) |
 
 **Where ours is poorer, or bent on purpose**
 - Top speeds are those the missions were built for, below real cars and below GTA V. The numbers above 100 km/h mean little on our maps.
-- The saloon brakes 5 m longer than a real one. On purpose: long braking is half of what weight feels like. It is still shorter than what GTA IV feels like.
+- The saloon brakes like the real one. Until 30 December it needed 5 m more, and every driver ran into what he had seen in time.
 - Turning circles are one or two metres smaller than real ones, for car parks and keys. The bus turns in 18 m, a real one needs 21 or more.
 - The saloon is driven from behind, a real one of its kind from the front. Else no tail would come round.
 - The bus pulls a third harder than a real one.
@@ -159,7 +159,7 @@ Fifty-two evenings of two minutes with four bots on a line that loses 2 %, `--ca
 | 15 ride, 150 | 2.0 → 2.0 | 2.0 → 2.0 | 1.5 → 1.5 | 5.2 → 5.2 | 21 → 21 |
 
 - **Worse:** the chase of 11 has more small pulls, and at 150 ms two over 30 cm where the old cars had none. That is about one minute of riding a row. Single rows waver: on the build before this one, 02 at 80 ms was worse and the chase better.
-- The bots of the new cars brake in time and the old ones do not (`car-bots.patch`). Part of the fewer jerks comes from that, because they climb in and out less.
+- The bots of the new cars brake in time and the old ones do not. Part of the fewer jerks comes from that, because they climb in and out less.
 - **15 says nothing about cars:** in it the bots ride horses, which keep the old rules.
 - Most jerks fall while the car stands still: bots climb in and out, and the meter counts the hop onto the seat.
 - Blows by other cars and losses to people under the wheels come in over a few steps.
@@ -168,7 +168,7 @@ Fifty-two evenings of two minutes with four bots on a line that loses 2 %, `--ca
 
 ## A wall on the driver's own machine
 
-`src/shared/car-mirror.patch` is for `src/client/core/mirror.ts`, about ten lines (`git apply src/shared/car-mirror.patch`). When the server answers, the last steps are driven again. A wall that broke in them has no strength left by then and costs nothing the second time, so the car is too fast at the next wall and drives through it, on this machine only. The patch gives such a wall its strength back while those steps are driven, unless it broke before the step that was answered. Mission 2, act `out`, two walls in a row: 3.7 to 4.2 m of correction without it, in four runs of four.
+In `src/client/core/mirror.ts`: When the server answers, the last steps are driven again. A wall that broke in them has no strength left by then and costs nothing the second time, so the car is too fast at the next wall and drives through it, on this machine only. The patch gives such a wall its strength back while those steps are driven, unless it broke before the step that was answered. Mission 2, act `out`, two walls in a row: 3.7 to 4.2 m of correction without it, in four runs of four.
 
 ## Keys, stick, camera
 

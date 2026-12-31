@@ -11,6 +11,7 @@ node tools/play/play.mjs stop anna
 
 - **An order** is a row of steps with `;` between them: keys joined by `+`, then seconds (0.12 without a number), then `turn <degrees right> <degrees up>` spread over that time. Also `wait 1`, `click x y`, `wheel 1`. At most 30 seconds. Keys: w a s d shift space c x r b f e g q tab esc enter 1–9 lmb rmb.
 - **The answer**: `picture` (the last one), `sheet` (up to twelve moments of the order, left to right), `reads` (text that can be read on the screen, with its place), `errors`.
+- **`--film`** (at most 12 seconds): every step of the game becomes one frame. `film` is the recording at the speed the player sees, `strips` are its moments a tenth of a second apart, left to right, top to bottom. Use it for anything about motion: steps, turns, jumps, doors, cars, cameras, hits, films. A single picture proves nothing about motion.
 - 20 seconds of play take about 10. A session ends by itself after 25 minutes without an order. Stop it when you are done: each one holds a browser.
 
 ## Two kinds of session

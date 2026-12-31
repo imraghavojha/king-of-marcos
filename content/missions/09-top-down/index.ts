@@ -352,6 +352,9 @@ export default {
     {
       // What three stones have done to the stairs. shaft.ts
       id: 'lift',
+      // The previous beacon follows the descent from eight. A fresh
+      // start needs the floor where the rolls are actually loaded.
+      resumeAt: areas.loom.center,
       goal: 'Load the lift',
       region: ['red'],
       enter: 'done',

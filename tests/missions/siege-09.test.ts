@@ -3,6 +3,7 @@ import test from 'node:test';
 import { EDGES, HOLD } from '../../content/missions/09-top-down/siege.ts';
 import { levels, spot, storey } from '../../content/missions/09-top-down/places.ts';
 import { Button } from '../../src/shared/types.ts';
+import { anim } from '../../src/sim/state.ts';
 import { built, tower } from './tower.ts';
 
 test('a stone on the roof is called before it lands, throws whoever stands there off his feet and leaves a hole that stays', built, async () => {
@@ -30,6 +31,8 @@ test('they come up ropes over two edges at the same time, hand over hand and nev
     const at = new Set<number>();
     for (let k = 0; k < v.count; k++) if (a.group[k] === own && a.hp[k] > 0) {
       const now = [v.x[k], v.y[k], v.z[k]], was = last.get(v.id[k]), e = (g.s.counters['edge/' + v.id[k]] ?? 0) - 1;
+      if (e >= 0 && now[1] > levels[11] + 0.1)
+        assert.equal(v.anim[k], anim.climb, 'walking above the coping at ' + now);
       if (!was) assert.ok(now[1] < levels[11] - 3, 'appears in sight at ' + (now[1] - levels[11]));
       else if (e >= 0) jump = Math.max(jump, Math.hypot(...now.map((x, n) => x - was[n])));
       last.set(v.id[k], now); if (e >= 0) { at.add(e); used.add(e); } else inside++;
