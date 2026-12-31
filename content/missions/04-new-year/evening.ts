@@ -444,7 +444,7 @@ function tower(ctx: MissionContext) {
     c['tower/z'] = v.z[i] - Math.sin(v.yaw[i]) * 6.5;
     c['tower/y'] = v.y[i];
     ctx.act({ piece: 'guild', do: 'remove' });
-    if (c['tower/there'] !== undefined) ctx.act({ piece: 'guildWreck', do: 'start', in: 2.1 });
+    if (c['tower/there'] !== undefined) ctx.act({ piece: 'guildWreck', do: 'start' });
     cue(ctx, 'tower/falls');
     for (const id of ['lashing0', 'lashing1', 'knot0', 'knot1']) ctx.act({ setProp: id, active: false });
     hush(ctx, 1.4);
