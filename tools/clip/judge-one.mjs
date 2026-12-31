@@ -5,12 +5,14 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { records } from './raw.mjs';
 import { apply, World } from './world.mjs';
-import { closed, DEEP, flesh, floor, HOVER, inside, itself, jointAt, LEAST, onLine, plan, pose, skin, solidPoints } from './measure.mjs';
+import { closed, DEEP, flesh, floor, HOVER, inside, itself, jointAt, LEAST, onLine, plan, pose, skin, solidPoints, stretched } from './measure.mjs';
 
 const home = join(fileURLToPath(new URL('../../', import.meta.url)), 'reports/clip'), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 /** Faster than this from one moment to the next is a jump, metres a second. */
 const FAST = { player: 14, person: 9, soldier: 14, loose: 20, horse: 19, dog: 16 }, LIMB = 17;
 /** From how deep something of a body in the same body counts: skin and cloth touch there all the time. */
+/** Skin along a limb drawn out further than this beyond its length at rest. Ordinary walking, kneeling, riding and dying: up to 16 cm in thirteen recordings, and 22 in one skirt. */
+const TORN = 0.25;
 const OWN = { arm: 0.05, weapon: 0.05, coat: 0.05, helmet: 0.01 };
 const LIES = /lie|lying|fall|dead|down|sleep|floor|crawl|prone|knock|collapse|carried|faint/i, SITS = /sit|chair|ride|seat|squat|kneel|crouch|bench|drive|row|bed/i;
 
@@ -60,6 +62,7 @@ export async function measure(name, start = 0, stop = Infinity) {
     }
     // ---- Everybody in himself ----
     for (const e of list) {
+      if (e.pose?.pts.length) { stride = e.stride; const t = stretched(e.rig, r.rows, e.from, e.b.sort, e.b.floor); if (t && t.depth > TORN) see(n, 'stretched', e.b.who, `${t.part}${t.to === t.part ? '' : ` to ${t.to}`}`, 'skin drawn long', t.depth, t.at, { sort: e.b.sort }); }
       if (!e.pose?.pts.length || !/soldier|person|player|loose/.test(e.b.sort) || !e.pose.p.human) continue; stride = e.stride; const arm = `stage/arm/${e.b.who.split('/').pop()}`, items = !/player|person/.test(e.b.sort) ? [] : [...world.items.values()].filter((it) => (e.b.sort === 'player' ? it.held === e.b.id : it.name.endsWith(arm)) && it.shape.size > 0.12 && dist(center(it), e.hip) < 2).map((it) => solidPoints(it, 0.04, 'weapon')).filter((q) => q.min[0] < 1e8);
       for (const f of itself(e.rig, r.rows, e.from, e.b.sort, e.pose, items, e.b.floor)) { if (f.depth < (f.what === 'own helmet' ? OWN.helmet : DEEP)) continue; const why = ownContact(f, e); see(n, why ? 'allowed' : 'own body', e.b.who, f.part, f.what, f.depth, f.at, { why: why || undefined, through: !!f.through, sort: e.b.sort }); }
     }

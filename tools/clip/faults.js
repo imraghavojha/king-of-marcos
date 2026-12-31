@@ -3,7 +3,7 @@
 import { onStage } from '/src/client/stage/people.ts';
 import { ChaseCamera } from '/src/client/core/camera.ts';
 import { stageHorse } from '/src/client/characters/army/mounts.ts';
-const { THREE } = window.__game, eye = new THREE.Vector3(), m = new THREE.MeshStandardNodeMaterial({ color: '#c33', side: THREE.DoubleSide }), off = new Map(), arms = new Map(), boxes = {}, list = [], V = (a) => new THREE.Vector3(...a);
+const { THREE } = window.__game, eye = new THREE.Vector3(), m = new THREE.MeshStandardNodeMaterial({ color: '#c33', side: THREE.DoubleSide }), off = new Map(), arms = new Map(), torn = new Set(), boxes = {}, list = [], V = (a) => new THREE.Vector3(...a);
 let cast = null, focus = null, at = -1, begun = 0; const LENGTH = 15, GAP = 8;
 const box = (name, size, p, yaw) => { const b = new THREE.Mesh(new THREE.BoxGeometry(...size), m); b.name = `fault ${name}`; b.position.set(...p); b.rotation.y = yaw; b.frustumCulled = false; window.__game.ctx.scene.add(b); boxes[name] = b; }, gone = () => { for (const k of Object.keys(boxes)) { boxes[k].removeFromParent(); delete boxes[k]; } };
 
@@ -11,7 +11,7 @@ const box = (name, size, p, yaw) => { const b = new THREE.Mesh(new THREE.BoxGeom
 function person(s) {
   const d = [0, 0, 0], copy = THREE.Matrix4.prototype.copy, put = s.body.put; off.set(s, d); s.world.copy = function (q) { copy.call(this, q); this.elements[12] += d[0]; this.elements[13] += d[1]; this.elements[14] += d[2]; return this; };
   let floor = s.floor; Object.defineProperty(s, 'floor', { get: () => (floor === null ? null : floor + d[1]), set: (v) => { floor = v; } });
-  s.body.put = function (rows, o, world, origin) { put.call(this, rows, o, world, origin); const to = arms.get(s); if (to) reach(rows, o, this.motion, to, origin); };
+  s.body.put = function (rows, o, world, origin) { put.call(this, rows, o, world, origin); const to = arms.get(s); if (to) reach(rows, o, this.motion, to, origin); if (torn.has(s)) for (const b of [22, 23]) { rows[o + b * 12 + 3] += 0.35; rows[o + b * 12 + 11] += 0.35; } };
   const e = () => s.world.elements; return { sort: 'person', name: s.key, s, d, get at() { return [e()[12], e()[13], e()[14]]; }, get front() { const l = Math.hypot(e()[8], e()[10]); return [e()[8] / l, e()[10] / l]; }, corners: () => corners(s) };
 }
 /** Turns the right arm in shoulder and elbow until the wrist is where it should be, like an arm would: nothing is stretched. */
@@ -42,7 +42,7 @@ const wall = (a, deep) => { const f = a.front, p = a.at, o = p[0] * f[0] + p[2] 
 function cases({ people: [a, b], men: [c, d], horses: [e, g], player: p }) {
   const l = [], add = (name, kind, deep, who, begin, look = who[0]) => { if (who.every(Boolean)) l.push({ name, kind, deep, who, begin, look }); };
   add('clean: he stands', null, 0, [a]); add('a hand in his own hip', 'own body', 8, [a], () => arms.set(a.s, (j) => j(24).add(new THREE.Vector3(0, 0.03, 0)))); add('clean: a hand beside his thigh', null, 0, [a], () => arms.set(a.s, (j) => { const h = j(24), out = h.clone().sub(j(20)).setY(0).normalize(); return h.addScaledVector(out, 0.17).add(new THREE.Vector3(0, -0.02, 0)); }));
-  add('half in a wall', 'body in world', 15, [a], () => wall(a, 0.15)); add('clean: 1 cm in front of the wall', null, 0, [a], () => wall(a, -0.01)); add('feet 10 cm in the floor', 'body in world', 10, [a], () => { a.d[1] = -0.1; }); add('two people in one place', 'body in body', 0, [a, b], () => put(a, b, 0)); add('clean: two people side by side, 80 cm', null, 0, [a, b], () => put(a, b, 0.8));
+  add('half in a wall', 'body in world', 15, [a], () => wall(a, 0.15)); add('clean: 1 cm in front of the wall', null, 0, [a], () => wall(a, -0.01)); add('feet 10 cm in the floor', 'body in world', 10, [a], () => { a.d[1] = -0.1; }); add('a foot half a metre beside its shin', 'stretched', 40, [a], () => torn.add(a.s)); add('two people in one place', 'body in body', 0, [a, b], () => put(a, b, 0)); add('clean: two people side by side, 80 cm', null, 0, [a, b], () => put(a, b, 0.8));
   add('clean: a soldier stands', null, 0, [c]); add('a soldier half in a wall', 'body in world', 17, [c], () => wall(c, 0.17)); add('a soldier, feet 10 cm in the floor', 'body in world', 10, [c], () => { c.d[1] = -0.1; }); add('two soldiers in one place', 'body in body', 0, [c, d], () => put(c, d, 0)); add('clean: two soldiers side by side, 1 m', null, 0, [c, d], () => put(c, d, 1));
   add('clean: a horse stands', null, 0, [e], () => e.out(0)); add('a horse in a horse, 30 cm beside it', 'body in body', 0, [e, g], () => { e.out(0); g.out(0.3); }); add('clean: two horses side by side, 1.5 m', null, 0, [e, g], () => { e.out(0); g.out(1.5); });
   add('clean: the player holds his weapon', null, 0, [p]); add('his weapon through his chest', 'own body', 10, [p], () => { p.moved = true; }); return l;
@@ -68,6 +68,6 @@ export function place(ctx, n) {
     cast = { people: people.length > 1 ? people.slice(0, 2).map(person) : [], men: all.slice(0, 2).map(soldier), horses: [horse(900), horse(901)], player: player() };
     const me = window.__game.ctx.scene.getObjectByName(`player:${ctx.snapshot.players[0].id}`), e = me.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; ground = { at: [e[12] - e[8] / l * 5, e[13], e[14] - e[10] / l * 5], side: [-e[10] / l, e[8] / l] }; if (cast.men.length < 2) cast.men.length = 0; plan = cases(cast); window.__proof = { faults: list, everybody: true }; at = 0; begun = n; start(n); return;
   }
-  if (at >= plan.length) return; if (n - begun === LENGTH) { gone(); arms.clear(); for (const id of horses.keys()) stageHorse(ctx, id, null); horses.clear(); for (const d of off.values()) d.fill(0); if (cast.player) cast.player.moved = false; } if (n - begun >= LENGTH + GAP) { at++; begun = n; if (at < plan.length) start(n); }
+  if (at >= plan.length) return; if (n - begun === LENGTH) { gone(); arms.clear(); torn.clear(); for (const id of horses.keys()) stageHorse(ctx, id, null); horses.clear(); for (const d of off.values()) d.fill(0); if (cast.player) cast.player.moved = false; } if (n - begun >= LENGTH + GAP) { at++; begun = n; if (at < plan.length) start(n); }
 }
 function start(n) { const c = plan[at]; c.look.home = null; c.look.home = [...c.look.at]; focus = c.look; c.begin?.(); list.push({ name: c.name, kind: c.kind, deep: c.deep / 100, who: c.who.map((w) => w.name), at: c.look.home, from: n, to: n + LENGTH }); window.__proof.done = at + 1 === plan.length; }

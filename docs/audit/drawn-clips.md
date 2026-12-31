@@ -171,3 +171,31 @@ What the meter found there and I had not written down:
 | a false one | the lamp that is clamped under the barrel, as "weapon in stage/lamp0, 20 cm" (12). Left out now |
 
 **Corrected by this:** in "Forty by lot" and cause 5 I called findings of a stage person's own gun false. They were not: the gun of the groundsman in Mission 16 really lies in his back. It is told as `own body` now.
+
+## Faults built in on purpose
+
+`tools/clip/faults.sh`, build f27bc1ca4, four recordings (Missions 8, 10, 12, 8). A throwaway copy of the source, time stands still, one thing is done, taken back, the next is done. A fault counts as found only when the meter says something new, or 2 cm more, than it says about the same figure untouched.
+"cm placed" is what I built in, "cm said" what the meter answers in each recording. I looked at the pictures of every case.
+
+| built in | cm placed | found | cm said | |
+|---|---|---|---|---|
+| a hand in the own hip, person | 8 | 3 of 3 | 11, 14, 15 | the whole forearm has to come out |
+| half in a wall, person | 15 | 3 of 3 | 15, 15, 15 | |
+| half in a wall, soldier | 17 | 3 of 3 | 33, 48, 35 | the box goes 17 cm past his middle line; knees, cloak and weapon stand further back |
+| feet 10 cm in the floor, person | 10 | 3 of 3 | 8, 10, 10 | |
+| feet 10 cm in the floor, soldier | 10 | 3 of 3 | 16 (cloak), 11, 12 | |
+| two people in one place | | 3 of 3 | 45, 30, 51 | |
+| two soldiers in one place | | 3 of 3 | 48, 34, 42 | |
+| a horse in a horse, 30 cm beside it | | 3 of 3 | 43, 43, 43 | |
+| crossbow through the player's chest | | 1 of 1 | 37 | |
+| **pistol in the middle of the player's chest** | | **0 of 2** | | the pistol is swallowed whole, no surface is crossed and nothing of it is in the picture. In one of the two it says "weapon 31 cm beside the hand" |
+| spear or crossbow through a soldier's chest | | 22 of 22 men | 35 to 86 | 13 of 20 before the repair |
+| coat through the legs, men who stand | | 9 of 9 men | 7 to 13 | |
+| **coat through the legs, men who sit or kneel** | | **3 of 54 men** | 10 to 11 | **blind:** the legs of the unspoiled ones are outside of the coat just as far (5 to 11 cm), so up to 10 cm is let pass there |
+| head through the helmet | 1 to 4 | 13 of 15 men | 1 to 4 | the other two wear a closed helmet the spoiled head hardly leaves (0.9 cm, the limit is 1) |
+
+**Clean scenes.** 15 with figures placed by me: hand beside the thigh, 1 cm before a wall, side by side at 0.8, 1 and 1.5 m. In 14 it says nothing about them. In one (two soldiers on the dark stair, 12) it reports the forearm of the second in his own body, 13 cm; that is the pose the game gives him, I did not touch it, and
+in the drawing the sleeve does go under his cape: it cannot be decided. In four of the 15 it also names furniture, a stair or a kneeling man into which I had put them; those are there.
+Of the unspoiled soldiers 66 heads, 20 coats and 55 of 58 weapons are left alone. The three weapons are no mistake: a flail shaft through a raised arm, an axe shaft in at the hip and out of the cloak, one I did not look at.
+
+**What this proof has repaired in the meter:** a body is asked about itself; long bars are asked between their ends too; a triangle without an area was a way out of everything near it, and a wall 10 cm deep could read 0; a hand that comes out from under a hem was 13 cm deep instead of 3; the lamp on the gun is part of the gun.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BoxGeometry, Matrix4 } from 'three';
 // @ts-expect-error plain script
-import { closed, floor, inside, itself, pose } from '../../tools/clip/measure.mjs';
+import { closed, floor, inside, itself, pose, stretched } from '../../tools/clip/measure.mjs';
 // @ts-expect-error plain script
 import { air, soft, World } from '../../tools/clip/world.mjs';
 
@@ -68,3 +68,11 @@ test('thighs outside of a coat that is too narrow are found', () => { const d = 
 test('a skull 3 cm outside of its helmet is found', () => { const d = self(man({ skull: 0.3 }), 'own helmet'); assert.ok(d > 0.025 && d < 0.06, `measured ${d}`); });
 test('a bar that has no corner inside of the body is found as well', () => assert.ok(self(man({ bar: true }), 'own body', /held/) > 0.08));
 test('a hand that comes out from under the hem of a jacket is as deep as the wrist, not as long as the hand', () => { const all = man({ arm: 0.215, hem: true }), d = self(all, 'own body', /hand/); assert.ok(self(all, 'own body', /forearm/) > 0.02 && d > 0.01 && d < 0.04, `measured ${d}`); });
+test('a shin that ends half a metre beside its foot is found, and an ordinary stride is not', () => {
+  // One leg in one piece: the upper half hangs from the thigh, the lower from the foot.
+  const g = new BoxGeometry(0.14, 0.9, 0.14, 2, 10, 2).translate(0.1, 0.5, 0), p = g.attributes.position.array, n = p.length / 3, joints = Array.from({ length: 28 }, () => [0, 1, 0]); joints[20] = [0.1, 0.95, 0]; joints[21] = [0.1, 0.5, 0]; joints[22] = [0.1, 0.08, 0]; joints[23] = [0.1, 0.03, 0.1];
+  const bone = new Uint8Array(n * 4), weight = new Float32Array(n * 4); for (let v = 0; v < n; v++) { bone[v * 4] = p[v * 3 + 1] > 0.5 ? 21 : 22; weight[v * 4] = 1; }
+  const rig = { position: Float32Array.from(p), index: Uint32Array.from(g.index!.array), bone, weight, rest: Float32Array.from(joints.flat()), parents: joints.map((_, i) => (i === 23 ? 22 : i === 22 ? 21 : i === 21 ? 20 : i ? 0 : -1)), groups: [['skin', 0, n, 0, g.index!.count]] };
+  const beside = (x: number) => { const rows = Float32Array.from(joints.flatMap(() => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])); rows[22 * 12 + 3] = x; return stretched(rig, rows, 0, 'player')?.depth ?? 0; };
+  assert.ok(beside(0) < 0.001); assert.ok(beside(0.08) < 0.1); const d = beside(0.5); assert.ok(d > 0.35 && d < 0.52, `measured ${d}`);
+});

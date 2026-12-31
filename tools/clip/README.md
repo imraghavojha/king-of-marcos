@@ -44,6 +44,7 @@ A recording takes 60 to 250 MB in reports/clip/raw. capture.mjs does not start w
 | body in world | a point of the skin is behind a drawn surface which the middle of its limb is in front of, or the line through a limb goes through one: deeper than 3 cm, in at least 3 pictures in a row. Also a hip, chest or head with the backs of triangles on all sides |
 | body in body | the same against the posed skin of another person, soldier or horse |
 | own body | the same body asked about itself: a hand or forearm in the own trunk or thigh, the own weapon in the trunk or head, legs outside of the coat or habit (from 5 cm on, cloth and skin touch there all the time), the head through the helmet (from 1 cm on) |
+| stretched | the skin along one arm or leg is drawn out more than 25 cm beyond its length at rest: the bones may be right each for itself and the shin still end beside the shoe. Ordinary poses reach 16 cm |
 | weapon | the weapon of a player, in the world or in somebody. Those of soldiers are parts of their bodies: `held ...`, `shield ...` |
 | feet | both soles more than 4 cm above the drawn floor while he stands (`hovers over`). Soles in the floor are `body in world` |
 | hand | what he should hold (a phone, bag, case, script or bread of the stage's people, the weapon of a soldier or player) is more than 10 to 12 cm from his hands |
