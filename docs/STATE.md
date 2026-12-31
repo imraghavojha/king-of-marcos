@@ -1,6 +1,6 @@
 # State
 
-31 December 2026, 16:40. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions, checked by others than its makers; no creative redesign before that.
+31 December 2026, 16:55. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions, checked by others than its makers; no creative redesign before that.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
@@ -18,7 +18,7 @@
 | First review of the camera, aiming, selection | none | first stage done (6, 12, 1, 5); **pause** until the repairs are in |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
 | Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | repairs what [its first review](evidence/review-camera-1.md) refused; [audit](audit/camera-aiming.md) |
-| Interactions, menus, screen | `fundamentals-interactions-menus-screen` | working: the use key fails in tests of eight missions; 14 may not go on at the bench |
+| Interactions, menus, screen | `fundamentals-interactions-menus-screen` | working: mission 14 goes on at the bench again; the horn of 6 and the cake of 9 repaired; next the bike, then what [the blind player](evidence/blind-2.md) pressed in vain |
 | Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged; two pages played 3 to 11; [table](audit/together.md) |
 | Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | **pause**, merged; [audit](audit/soldiers-and-bosses.md) |
 | Missions 3 7 11 15 | `missions-3-7-11-15-…` | **pause**, merged |
