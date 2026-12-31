@@ -8,7 +8,7 @@ import { bytes } from './catalogue.mjs';
 // Check the packed draw ranges, including the many desks and seats batched into a single
 // floor mesh. Two horizontal right triangles sharing their long edge make a rectangular top.
 // Keep leads separate from confirmed missing props: these meshes no longer have names.
-export function meshAudit(b, look, arranged = false) {
+export function meshAudit(b, look, arranged = false, active = b) {
   const { inside, near, glass } = readMeshes(bytes('city/buildings/heroes/' + look.hero + '.mesh'));
   if (look.hero === 'jc-kellam' && inside)
     for (const id of landingSlabs) clearLanding(inside.position, inside.index, inside.ranges[id * 2], inside.ranges[id * 2 + 1], id);
@@ -19,10 +19,11 @@ export function meshAudit(b, look, arranged = false) {
   for (const [id, p] of b.panels.entries()) {
     const boxes = [...(p.furniture ?? []).filter((f) => !f.rail)];
     if (p.furnishing) boxes.push(p);
-    const unmatched = new Set(boxes),
+    const live = active.panels[id];
+    const unmatched = new Set([...(live.furniture ?? []).filter((f) => !f.rail), ...(live.furnishing ? [live] : [])]),
       floor = p.kind === 'floor' && !p.pitch,
       bottom = p.center[1] + p.half[1];
-    if (!floor && !boxes.length) continue;
+    if (!floor && !unmatched.size) continue;
     for (const mesh of [inside, near, glass]) {
       if (!mesh) continue;
       const { index, position: v, ranges: r } = mesh,

@@ -21,3 +21,9 @@ test(
     assert.ok(readFileSync(file, 'utf8') === format(catalogue()), 'Run node --experimental-strip-types tools/furniture/catalogue.mjs --write');
   },
 );
+
+test('the venue seating agrees with both companion lists and the recorded library paths', async () => {
+  const { campus } = await import('../../tools/furniture/campus.mjs');
+  const list = JSON.parse(readFileSync(new URL('../../src/shared/campus-seats.json', import.meta.url), 'utf8'));
+  assert.deepEqual(list, campus());
+});

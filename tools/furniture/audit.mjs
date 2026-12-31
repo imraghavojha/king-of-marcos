@@ -7,11 +7,15 @@ import { readCityTile, loadCityTile, tilePath } from '../../src/shared/city-load
 import { readLooks, skinOf } from '../../src/shared/building-look.ts';
 import { room, roomHulls, reserveSeats } from '../../src/shared/room.ts';
 import { libraryRooms, libraryId } from '../../src/shared/library-furniture.ts';
+import { campusSeats } from '../../src/shared/campus-seats.ts';
+import { campus } from './campus.mjs';
+import { contains } from './arba.mjs';
 import { solids } from '../../tests/missions/rooms-12.solids.ts';
 import { index, bytes } from './catalogue.mjs';
 import { arba } from './arba.mjs';
 import { meshAudit } from './mesh.mjs';
 
+const venues = campus();
 const missions = new Map();
 for (const id of CAMPAIGN) {
   for (const key of missionTiles(index, await loadMission(id))) {
@@ -51,10 +55,14 @@ for (const [tile, ids] of missions) {
       slug = look.hero,
       meta = panels.subarray(first, (first += b.panels.length * 4));
     let result;
-    if (!slug) result = generated(b, look, meta);
-    else if (slug.startsWith('arba')) result = arba(slug, b);
-    else {
-      const { tops, bare } = meshAudit(b, look, true);
+    if (!slug) {
+      result = generated(b, look, meta);
+      result.bare = generated(live[i], look, meta).bare;
+    } else if (slug.startsWith('arba')) {
+      result = arba(slug, b);
+      result.bare = arba(slug, live[i]).bare;
+    } else {
+      const { tops, bare } = meshAudit(b, look, true, live[i]);
       result = { missing: tops.map((o) => ({ ...o, name: o.back ? 'seat' : 'rectangular top' })), bare };
     }
     if (slug === 'strip-tapo')
@@ -65,6 +73,20 @@ for (const [tile, ids] of missions) {
           top = y - p.half[1] + (id === 224 ? 3.225 : 2.26);
         result.missing.push({ name: 'stock', id, box: { center: [x, (bottom + top) / 2, z], half: [0.535, (top - bottom) / 2, 0.49] } });
       }
+    if (b.id === libraryId) {
+      const {
+          origin: [x, , z],
+          yaw,
+        } = venues.alkek,
+        c = Math.cos(yaw),
+        s = Math.sin(yaw);
+      for (let v = 19; v <= 27; v += 2)
+        result.missing.push({
+          name: 'bar stool',
+          id: 2287,
+          box: { center: [x - 14.7 * c - v * s, 3.58, z + 14.7 * s - v * c], half: [0.265, 0.4, 0.265] },
+        });
+    }
     const { missing, bare, conditional = [] } = result;
     const active = live[i],
       record = { tile, id: b.id, building: slug ?? b.name ?? look.family, missions: ids };
@@ -79,6 +101,47 @@ for (const [tile, ids] of missions) {
           if (seats.length) reserved[id] = summarize(seats);
         }
       console.log(JSON.stringify({ ...record, before: summarize(missing), remaining: summarize(remaining), bare, conditional, reserved }));
+    }
+    if (venues[slug]) {
+      const {
+          origin: [x, , z],
+          yaw,
+          rows,
+        } = venues[slug],
+        c = Math.cos(yaw),
+        s = Math.sin(yaw);
+      const mission = slug === 'alkek' ? '12-quiet-floor' : '13-bus-loop';
+      const before = new Set(active.panels.flatMap((p) => p.furniture ?? []));
+      campusSeats([active], mission);
+      const requested = rows.flatMap(([id, u, v, y, a, kind]) => {
+        const part = (name, h, d = 0) => ({
+          name,
+          id,
+          box: { center: [x + u * c - v * s + Math.sin(yaw + a) * d, y + h, z - u * s - v * c + Math.cos(yaw + a) * d] },
+        });
+        if (kind === 'monitor') return [part(kind, 1.073)];
+        const theatre = kind === 'theatre';
+        return [
+          ...(theatre && slug === 'alkek' ? [] : [part(kind, 0.45)]),
+          part(kind + ' back', theatre ? 0.81 : 0.72, theatre ? 0.187 : 0.206),
+        ];
+      });
+      const remaining = requested.filter(({ id, box }) => !active.panels[id].furniture?.some((f) => !before.has(f) && contains(f, box.center)));
+      const bare = active.panels.flatMap((p, id) =>
+        (p.furniture ?? [])
+          .filter((f) => !before.has(f) && !requested.some((o) => o.id === id && contains(f, o.box.center)))
+          .map((box) => ({ id, box })),
+      );
+      console.log(
+        JSON.stringify({
+          ...record,
+          building: slug + ' seating',
+          missions: [mission],
+          before: summarize(requested),
+          remaining: summarize(remaining),
+          bare,
+        }),
+      );
     }
     if (b.id === libraryId) {
       const placed = solids()

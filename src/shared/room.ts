@@ -183,6 +183,26 @@ export function furnishRooms(buildings: CompiledBuilding[], extra: Uint8Array, c
 export function furnishSites(buildings: CompiledBuilding[]) {
   const sites = fixtures as Record<number, { name: string; panels: number; rows: (number | string)[][] }>;
   for (const b of buildings) {
+    // The five library stools are tubes on the coffee slats, not on the bar.
+    // In alkek/model.py the slats are at (-13,16), stools at (-14.7,19..27).
+    if (b.id === 26 && b.name === 'Albert B. Alkek Library') {
+      const p = b.panels[2287];
+      if (p && Math.abs(p.half[0] - 2.35) < 0.001)
+        for (let d = 3; d <= 11; d += 2) {
+          const {
+              yaw,
+              center: [x, y, z],
+            } = p,
+            c = Math.cos(yaw),
+            s = Math.sin(yaw);
+          (p.furniture ??= []).push({
+            center: [x - 1.7 * c - d * s, y - p.half[1] + 0.4, z + 1.7 * s - d * c],
+            half: [0.265, 0.4, 0.265],
+            yaw,
+            surface: 'metal',
+          });
+        }
+    }
     // strip-tapo/model.py packs a 16 cm pallet alone. stores.py adds flour
     // above five rows of cases on 224, oil above four on 225 and 226.
     if (b.id === 1965)

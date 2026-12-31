@@ -14,7 +14,8 @@ test(
   async () => {
     const { index, bytes } = await import('../../tools/furniture/catalogue.mjs');
     const tiles = new Set(),
-      library = await loadMission('12-quiet-floor');
+      library = await loadMission('12-quiet-floor'),
+      ballroom = await loadMission('13-bus-loop');
     for (const id of CAMPAIGN) for (const tile of missionTiles(index, await loadMission(id))) tiles.add(tile);
     const lost = [];
     let open = 0;
@@ -23,6 +24,7 @@ test(
         raw = readCityTile(data).buildings,
         live = loadCityTile(data).buildings;
       appendStructures(live, library);
+      appendStructures(live, ballroom);
       for (const [i, b] of raw.entries()) {
         if (!live[i].panels.some((p) => p.furniture?.length)) continue;
         const doors = passages(b);

@@ -73,7 +73,9 @@ test('the library is furnished only in Quiet Floor, once, on the matching floors
   assert.equal(count(), before);
   appendStructures([library], mission);
   appendStructures([library], mission);
-  assert.equal(count() - before, pieces.flat().length);
+  const { places } = await import('../../src/shared/campus-seats.ts');
+  const seats = places('alkek').reduce((n, [, , , , , kind]) => n + (kind === 'theatre' || kind === 'monitor' ? 1 : 2), 0);
+  assert.equal(count() - before, pieces.flat().length + seats);
   const world = new World([library]);
   for (const {
     center: [x, y, z],
@@ -135,7 +137,9 @@ test('13 the leader has a continuous route from the ballroom seats to the doors'
   const { INDEX_PATH } = await import('../../src/shared/city-load.ts');
   const index = JSON.parse(readFileSync('assets/built/' + INDEX_PATH, 'utf8'));
   const data = Uint8Array.from(readFileSync('assets/built/' + tilePath(index.buildings[20].tile))).buffer;
-  const world = new World([loadCityTile(data).buildings.find((b) => b.id === 20)!]);
+  const { appendStructures } = await import('../../src/sim/structures.ts');
+  const { loadMission } = await import('../../content/missions/index.ts');
+  const world = new World(appendStructures([loadCityTile(data).buildings.find((b) => b.id === 20)!], await loadMission('13-bus-loop')));
   const route = groups.ballroom.way;
   for (let i = 1; i <= 4; i++) {
     const [x, y, z] = route[i - 1],
@@ -144,4 +148,26 @@ test('13 the leader has a continuous route from the ballroom seats to the doors'
     for (let j = 0; j <= steps; j++)
       assert.ok(!world.blocked(x + ((X - x) * j) / steps, y, z + ((Z - z) * j) / steps, 0.3, 1.66), 'segment ' + i);
   }
+});
+
+test('12 the coffee bar stools stand in front of the bar and leave with the slats', built, async () => {
+  const { INDEX_PATH, readCityTile } = await import('../../src/shared/city-load.ts');
+  const index = JSON.parse(readFileSync('assets/built/' + INDEX_PATH, 'utf8'));
+  const bytes = Uint8Array.from(readFileSync('assets/built/' + tilePath(index.buildings[26].tile))).buffer;
+  const b = loadCityTile(bytes).buildings.find((b) => b.id === 26)!;
+  const before = new World([readCityTile(bytes).buildings.find((b) => b.id === 26)!]),
+    w = new World([b]);
+  const stools = b.panels[2287].furniture!;
+  assert.equal(stools.length, 5);
+  for (const {
+    center: [x, , z],
+  } of stools) {
+    assert.ok(!before.blocked(x, 3.18, z, 0.1, 1.75));
+    assert.ok(w.blocked(x, 3.18, z, 0.1, 1.75));
+  }
+  w.hp[2287] = 0;
+  for (const {
+    center: [x, , z],
+  } of stools)
+    assert.ok(!w.blocked(x, 3.18, z, 0.1, 1.75));
 });
