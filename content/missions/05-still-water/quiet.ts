@@ -1,5 +1,6 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
+import { outline } from '../../../src/shared/vehicle.ts';
 import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
 import { pressed, squad } from '../06-home-court/small.ts';
 import { WITS } from '../../../src/sim/wits.ts';
@@ -109,7 +110,12 @@ const WRECK: Vec3 = [856, LAKE, -512];
 export function people(c: C) {
   if (!mark(c, 'lake/people')) return;
   const fewer = c.counters['shore/alarm'] !== undefined;
-  BELLS.forEach(([x, y, z], i) => launch(c, 'bell' + i, [x - 3.4, y, z + 2.2], bearing + [0.2, -0.3, 0.1][i], RINGERS[fewer ? 0 : n(c)], 'work'));
+  // Moor alongside the drum. A bow pointed at the bell used to start
+  // inside it, leaving neither boat nor ringer room to turn.
+  BELLS.forEach(([x, y, z], i) => {
+    const yaw = bearing + [0.2, -0.3, 0.1][i], off = outline.glassBoat.wide + 1.35;
+    launch(c, 'bell' + i, [x - Math.cos(yaw) * off, y, z + Math.sin(yaw) * off], yaw, RINGERS[fewer ? 0 : n(c)], 'work');
+  });
   // A house has just fallen into their lake. The nearer one comes to see, and whoever gets out of the wreck meets the rule before he knows it.
   const from = unseen(c, [[806, LAKE, -486], [797, LAKE, -480], [788, LAKE, -474]]);
   launch(c, 'watch', from, Math.atan2(from[0] - WRECK[0], from[2] - WRECK[2]), WATCH[fewer ? 0 : n(c)]);
