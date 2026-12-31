@@ -82,7 +82,7 @@ export class Driver {
    * One tick of it. `at` is where it is and how it goes, and afterwards where it has come to and what it has left. `strikes`: what it would run into and might break;
    * true if something has given way. Null: nothing was in its way, and it is where it wanted to be.
    */
-  go(own: VehicleState, at: Motion, mass: number, inertia: number, ahead = 0, strikes?: (panels: readonly number[]) => boolean): Meeting | null {
+  go(own: VehicleState, at: Motion, mass: number, inertia: number, ahead = 0, strikes?: (panels: readonly number[], stems: readonly number[]) => boolean): Meeting | null {
     const { space, met } = this, { town, engine } = space, { wide, front, back, low, top } = outline[own.kind], far = Math.hypot(at.vx, at.vz) * TICK, X = at.x + at.vx / 30, Z = at.z + at.vz / 30, yaw = at.yaw + at.turn / 30, x0 = at.x, z0 = at.z, yaw0 = at.yaw;
     const free = () => { at.x = X; at.z = Z; at.yaw = yaw; return null; };
     const still = far < 1e-5 && Math.abs(at.turn) < 1e-5, reach = Math.max(front, back) + wide, near = (o: VehicleState) => { const u = shapeOf(o), r = reach + Math.max(u.front, u.back) + u.wide + far + 0.2; return (o.position[0] - at.x) ** 2 + (o.position[2] - at.z) ** 2 < r * r && Math.abs(o.position[1] - at.y) < 1.8; };
@@ -102,9 +102,9 @@ export class Driver {
     if (!engine.intersectionWithShape(p, q, shape, undefined, groups(0xffff, meets), undefined, undefined, mine) && !(own.kind === 'glassBoat' && town.boats?.some((o) => o.id !== own.id && o.kind === own.kind && o.held === undefined && near(o) && this.beside(o, p, q, shape))) && !this.riders(own, at, far).some((i) => { const o = this.mounted(i); return shape.intersectsShape(p, q, shape, o.p, o.q); })) return free();
     // What may break is told what comes at it before it has to hold.
     if (strikes) for (let n = 0; n < 4; n++) {
-      const { p, q } = placed(at.x + at.vx * TICK, at.z + at.vz * TICK, yaw), panels: number[] = [];
-      engine.intersectionsWithShape(p, q, shape, (c) => { const o = space.ownerOf(c); if (o && o.id >= 0 && !c.parent() && !this.under.has(c.handle) && !panels.includes(o.id)) panels.push(o.id); return true; }, undefined, groups(0xffff, Kind.solid | Kind.floor | Kind.holds));
-      if (!panels.length || !strikes(panels)) break;
+      const { p, q } = placed(at.x + at.vx * TICK, at.z + at.vz * TICK, yaw), panels: number[] = [], stems: number[] = [];
+      engine.intersectionsWithShape(p, q, shape, (c) => { const o = space.ownerOf(c); const list = o?.kind === Kind.tree ? stems : panels; if (o && o.id >= 0 && !c.parent() && !this.under.has(c.handle) && !list.includes(o.id)) list.push(o.id); return true; }, undefined, groups(0xffff, Kind.solid | Kind.floor | Kind.holds | Kind.tree));
+      if ((!panels.length && !stems.length) || !strikes(panels, stems.sort((a, b) => a - b))) break;
       space.mend(); space.fresh();
     }
 

@@ -117,7 +117,9 @@ export type VehicleWorld = MovementWorld & {
   /** 0 to 1: how wet the roads are. */
   rain?: number;
   /** The engine's step for the body of a vehicle, src/physics/driver.ts. Null: nothing was in its way. A plain in a test has none, and nothing on it either. */
-  drive?(v: VehicleState, at: Motion, mass: number, inertia: number, ahead?: number, strikes?: (panels: readonly number[]) => boolean): Meeting | null;
+  drive?(v: VehicleState, at: Motion, mass: number, inertia: number, ahead?: number, strikes?: (panels: readonly number[], stems: readonly number[]) => boolean): Meeting | null;
+  /** What stands there round and upright. The first `trees` of them are trees, the rest lamps and signs. */
+  trees?: { trees: number; gives(i: number): boolean; energy(i: number): number; fell(i: number, vx: number, vz: number): void };
   /** All cars that somebody can drive, himself included. */
   boats?: readonly VehicleState[];
 };
@@ -183,6 +185,22 @@ function aboard(v: DrivingState, course: NonNullable<MovementWorld['course']>) {
 const SCRAPES = 0.27;
 /** From this speed on a blow between two cars costs health, metres per second, and how much for each one above it. As with parked cars. */
 const DENTS = 4, COSTS = 0.85, ROOMS = 1.2, ASIDE = 3;
+/** Health for each metre per second that a stem takes from it, as with a wall. */
+const SPLINTERS = 3;
+/** Young trees: what it brings along is enough to break the stem, or that stands and stops it. Host and driver both reckon this, and the list of what lies puts right who was wrong. A lamp
+ * stops it: the picture cannot lay one down. So does every stem a horse. */
+function snaps(v: DrivingState, W: VehicleWorld, at: Motion, mass: number, stems: readonly number[]) {
+  const t = W.trees;
+  if (!t || v.kind === 'horse') return;
+  for (const i of stems) {
+    const was = Math.abs(v.speed), rest = was * was - (2 * t.energy(i)) / mass;
+    if (i >= t.trees || !t.gives(i) || !(rest > 0)) continue;
+    const left = Math.sqrt(rest);
+    t.fell(i, at.vx, at.vz);
+    v.health = Math.max(0, v.health - (was - left) * SPLINTERS);
+    v.slip = (v.slip ?? 0) * (left / was); v.speed = Math.sign(v.speed) * left;
+  }
+}
 /**
  * The body of a vehicle goes where its wheels have pointed it, and the engine says where that is. Whoever is hit is told, by weight, and what cannot
  * hold it breaks first.
@@ -190,9 +208,10 @@ const DENTS = 4, COSTS = 0.85, ROOMS = 1.2, ASIDE = 3;
 export function rides<T extends DrivingState>(v: T, W: VehicleWorld, at: Motion, mass: number, inertia: number, ahead: number, impact?: Impact<T>, bump?: (id: number, vx: number, vz: number, speed: number) => void, shove?: Shove): Meeting | null {
   if (!W.drive) { at.x += at.vx / 30; at.z += at.vz / 30; at.yaw += at.turn / 30; return null; }
   const empty = !v.occupants.length, led = empty && !!(v as { route?: unknown[] }).route?.length;
-  const met = W.drive(v, at, mass, inertia, ahead, impact && Math.abs(v.speed) > 4 ? (panels) => {
+  const met = W.drive(v, at, mass, inertia, ahead, impact && Math.abs(v.speed) > 4 ? (panels, stems) => {
     const was = v.speed;
-    impact(v, -Math.sin(at.yaw), -Math.cos(at.yaw), at.vx, at.vz, panels);
+    if (panels.length) impact(v, -Math.sin(at.yaw), -Math.cos(at.yaw), at.vx, at.vz, panels);
+    if (stems.length) snaps(v, W, at, mass, stems);
     if (v.speed === was) return false;
     const left = v.speed / was;
     at.vx *= left; at.vz *= left;
