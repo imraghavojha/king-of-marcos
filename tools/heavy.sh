@@ -4,11 +4,16 @@
 # A test run gets two workers. The number of jobs is in /tmp/king-of-marcos-cpu.jobs (1 without that file). Only the lead writes it, after looking at memory,
 # swap and load (docs/STATE.md). When battery, memory or space run low, tools/guard lowers it further.
 case " $* " in *" --test-concurrency"*) ;; *" --test "*) case $1 in node|*/node) node=$1; shift; set -- "$node" --test-concurrency=2 "$@";; esac;; esac
+# Play and films wait for the graphics chip by themselves. Waiting there they would hold up every test here.
+case " $* " in *tools/play/play.mjs*|*tests/stage/film.mjs*|*tests/core/solo-exit.mjs*) exec "$@";; esac
+# Checking the types takes three seconds.
+case "$*" in "npm run typecheck"|*tsc\ --noEmit*) exec "$@";; esac
 slots=/tmp/king-of-marcos-heavy
 line=/tmp/king-of-marcos-heavy.line
 guard="$HOME/.cache/kingofmarcos/guard"
 mkdir -p "$slots" "$line"
-me="$line/$(date +%s)_$$"
+# KOM_FIRST=1 goes ahead of the others: only for what everybody waits for, a merge above all.
+me="$line/${KOM_FIRST:+0}$(date +%s)_$$"
 : > "$me"
 trap 'rm -f "$me"' EXIT
 trap 'exit 130' INT TERM HUP
