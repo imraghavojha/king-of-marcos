@@ -73,6 +73,6 @@ test('a shin that ends half a metre beside its foot is found, and an ordinary st
   const g = new BoxGeometry(0.14, 0.9, 0.14, 2, 10, 2).translate(0.1, 0.5, 0), p = g.attributes.position.array, n = p.length / 3, joints = Array.from({ length: 28 }, () => [0, 1, 0]); joints[20] = [0.1, 0.95, 0]; joints[21] = [0.1, 0.5, 0]; joints[22] = [0.1, 0.08, 0]; joints[23] = [0.1, 0.03, 0.1];
   const bone = new Uint8Array(n * 4), weight = new Float32Array(n * 4); for (let v = 0; v < n; v++) { bone[v * 4] = p[v * 3 + 1] > 0.5 ? 21 : 22; weight[v * 4] = 1; }
   const rig = { position: Float32Array.from(p), index: Uint32Array.from(g.index!.array), bone, weight, rest: Float32Array.from(joints.flat()), parents: joints.map((_, i) => (i === 23 ? 22 : i === 22 ? 21 : i === 21 ? 20 : i ? 0 : -1)), groups: [['skin', 0, n, 0, g.index!.count]] };
-  const beside = (x: number) => { const rows = Float32Array.from(joints.flatMap(() => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])); rows[22 * 12 + 3] = x; return stretched(rig, rows, 0, 'player')?.depth ?? 0; };
+  const beside = (x: number) => { const rows = Float32Array.from(joints.flatMap(() => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])); rows[22 * 12 + 3] = x; return Math.max(...(stretched(rig, rows, 0, 'player') as { depth: number }[]).map((t) => t.depth)); };
   assert.ok(beside(0) < 0.001); assert.ok(beside(0.08) < 0.1); const d = beside(0.5); assert.ok(d > 0.35 && d < 0.52, `measured ${d}`);
 });

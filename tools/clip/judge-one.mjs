@@ -62,7 +62,7 @@ export async function measure(name, start = 0, stop = Infinity) {
     }
     // ---- Everybody in himself ----
     for (const e of list) {
-      if (e.pose?.pts.length) { stride = e.stride; const t = stretched(e.rig, r.rows, e.from, e.b.sort, e.b.floor); if (t && t.depth > TORN) see(n, 'stretched', e.b.who, `${t.part}${t.to === t.part ? '' : ` to ${t.to}`}`, 'skin drawn long', t.depth, t.at, { sort: e.b.sort }); }
+      if (e.pose?.pts.length) { stride = e.stride; for (const t of stretched(e.rig, r.rows, e.from, e.b.sort, e.b.floor)) if (t.depth > TORN) see(n, 'stretched', e.b.who, t.part, 'skin drawn long', t.depth, t.at, { sort: e.b.sort, still: true }); /* one picture of it is enough, nothing else measures like that */ }
       if (!e.pose?.pts.length || !/soldier|person|player|loose/.test(e.b.sort) || !e.pose.p.human) continue; stride = e.stride; const arm = `stage/arm/${e.b.who.split('/').pop()}`, items = !/player|person/.test(e.b.sort) ? [] : [...world.items.values()].filter((it) => (e.b.sort === 'player' ? it.held === e.b.id : it.name.endsWith(arm)) && it.shape.size > 0.12 && dist(center(it), e.hip) < 2).map((it) => solidPoints(it, 0.04, 'weapon')).filter((q) => q.min[0] < 1e8);
       for (const f of itself(e.rig, r.rows, e.from, e.b.sort, e.pose, items, e.b.floor)) { if (f.depth < (f.what === 'own helmet' ? OWN.helmet : DEEP)) continue; const why = ownContact(f, e); see(n, why ? 'allowed' : 'own body', e.b.who, f.part, f.what, f.depth, f.at, { why: why || undefined, through: !!f.through, sort: e.b.sort }); }
     }
