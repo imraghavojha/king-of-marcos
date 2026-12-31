@@ -48,7 +48,7 @@ export function whereIs([kind, id]: Thing, s: Snapshot, was: Snapshot | null, al
     const v = s.vehicles.find((c) => c.id === id); if (!v) return null;
     const position = between(was?.vehicles.find((c) => c.id === id)?.position, v.position, 0);
     // From afar the whole car is meant, close by the side he stands at.
-    return far ? [position[0], position[1] + 1, position[2]] : hull({ kind: v.kind, rotation: v.rotation, position }, me);
+    return far ? [position[0], position[1] + 1, position[2]] : hull({ ...v, position }, me);
   }
   const i = s.soldiers.id.indexOf(id);
   return i >= 0 && i < s.soldiers.count ? [s.soldiers.x[i], s.soldiers.y[i] + 1.3, s.soldiers.z[i]] : null;
