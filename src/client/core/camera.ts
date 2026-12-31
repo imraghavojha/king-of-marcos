@@ -329,6 +329,8 @@ export class ChaseCamera {
   private readonly wheel = new DriveEye();
   private lastVehicle?: number | null;
   private transfer?: { delta: Vec3; time: number; duration: number };
+  /** Seconds the lens stays with him at the door because he is still on his way to the seat. */
+  private waits = 0;
 
   /** Follow the door walk as ordinary movement. The simulation switches
    * instantly to seat coordinates, while the body is still sitting down.
@@ -337,27 +339,33 @@ export class ChaseCamera {
     if (this.lastVehicle !== player.vehicle) {
       this.transfer = undefined;
       if (this.lastVehicle !== undefined && this.previousLook) {
-        const delta: Vec3 = [this.stood[0]-at[0], this.stood[1]-at[1], this.stood[2]-at[2]];
-        if (player.vehicle !== null && this.lastVehicle === null) {
-          const shoulder = 0.5 * this.part * this.side;
-          delta[0] += Math.cos(this.yaw) * shoulder;
-          delta[2] -= Math.sin(this.yaw) * shoulder;
-        }
-        const gap = Math.hypot(...delta);
-        if (gap < 6) {
-          const duration = Math.max(0.35, (ride?.settles ?? 0) / 30, gap / 6);
-          this.transfer = { delta, time: 0, duration };
-        }
+        const delta: Vec3 = [this.stood[0]-at[0], this.stood[1]-at[1], this.stood[2]-at[2]], gap = Math.hypot(...delta);
+        // Up the steps of a bus takes longer than a car door. The picture stays on him until he is about to sit, and only then goes out to the bus.
+        this.waits = player.vehicle !== null && this.lastVehicle === null && ride?.occupants[0] === player.id ? Math.max(0, (ride.settles ?? 0) / 30 - 0.45) : 0;
+        if (gap < 7) this.transfer = { delta, time: 0, duration: this.waits ? 0.9 : Math.max(0.35, (ride?.settles ?? 0) / 30, gap / 6) };
+        else this.waits = 0;
+        if (this.transfer && !this.waits && player.vehicle !== null && this.lastVehicle === null) this.besides(this.transfer.delta);
       }
       this.lastVehicle = player.vehicle;
     }
     const t = this.transfer;
     if (!t) return at;
+    if (this.waits > 0) {
+      this.waits = ride?.settles && player.vehicle !== null ? Math.max(0, this.waits - dt) : 0;
+      if (!this.waits) this.besides(t.delta);
+      else return [at[0] + t.delta[0], at[1] + t.delta[1], at[2] + t.delta[2]] as Vec3;
+    }
     t.time += dt;
     const x = clamp(t.time / t.duration);
     if (x === 1) { this.transfer = undefined; return at; }
     const remain = 1 - x * x * (3 - 2 * x);
     return [at[0] + t.delta[0]*remain, at[1] + t.delta[1]*remain, at[2] + t.delta[2]*remain] as Vec3;
+  }
+  /** On foot the lens looks over his shoulder, behind a car from the middle: that half metre is part of the way too. */
+  private besides(delta: Vec3) {
+    const shoulder = 0.5 * this.part * this.side;
+    delta[0] += Math.cos(this.yaw) * shoulder;
+    delta[2] -= Math.sin(this.yaw) * shoulder;
   }
   private dip = 0;
   private lean = 0;
@@ -511,7 +519,7 @@ export class ChaseCamera {
     const turn = this.taped ? 0 : drive?.turn ?? 0, tip = this.taped ? 0 : road?.tip ?? 0;
     this.yaw += turn;
     this.pitch += tip;
-    const driving = seated && !shoulderView, down = player.stance === 'downed' || player.stance === 'dead';
+    const driving = seated && !shoulderView && !(this.waits > 0), down = player.stance === 'downed' || player.stance === 'dead';
     const speed = Math.hypot(player.velocity[0], player.velocity[2]), seat = SEAT[vehicle ?? 'pickup'];
     // Leave a full 30 Hz input tick inside the 0.2 s budget for 98% zoom.
     this.zoom = ease(this.zoom, player.aiming && !driving && !down ? (player.reloading ? 0.8 : 1) : 0, player.aiming ? 26 : 8, dt);
@@ -1254,7 +1262,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
   /** A checkpoint can replay the very same piece and hit ID. Forget the old fall and the player's override of that one shot. */
   resetImpacts() {
     this.previousLook = this.focus = undefined;
-    this.lastVehicle = this.transfer = undefined;
+    this.lastVehicle = this.transfer = undefined; this.waits = 0;
     this.clearance = Infinity;
     this.lastDistance = 0;
     this.steady = new Steady();
