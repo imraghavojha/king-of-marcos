@@ -1,4 +1,5 @@
 import { manned } from '../shared/solid.ts';
+import { STEP } from '../shared/over.ts';
 import { inPool, poolLevel } from './pool.ts';
 import type { ParkedChange, ParkedFile, ParkingArea } from '../shared/parked.ts';
 import { Parking } from './parking.ts';
@@ -662,7 +663,7 @@ export class World implements MovementWorld {
         const across = p.kind === 'stair' && r >= 0.35 && h >= 1.29 && !eye
           ? Math.max(-p.half[0], Math.min(p.half[0], u)) : u;
         if (!panelCovers(p, across, v * cp - top * sp)) continue;
-        if (p.center[1] + top > y + 0.39 && p.center[1] + top - (2 * p.half[1]) / cp < y + h - 0.025) {
+        if (p.center[1] + top > y + STEP && p.center[1] + top - (2 * p.half[1]) / cp < y + h - 0.025) {
           this.stopped = i;
           return true;
         }
@@ -695,12 +696,12 @@ export class World implements MovementWorld {
         side - r >= p.opening[0] &&
         side + r <= p.opening[2] &&
         // Over a low sill he steps, as over anything else of that height. Beside it he stood fast in the wall.
-        y - p.center[1] >= p.opening[1] - (p.opening[1] + p.half[1] < 0.35 ? 0.39 : 0.04) &&
+        y - p.center[1] >= p.opening[1] - (p.opening[1] + p.half[1] < 0.35 ? STEP : 0.04) &&
         y + h - p.center[1] <= p.opening[3]
       )
         continue;
       if (p.outline && !faceCovers(p, side, isFlat(p.kind) ? v * cp - dy * sp : dy)) continue;
-      if (cp > 0.1 && p.center[1] + (p.half[1] - v * sp) / cp <= y + 0.39) continue;
+      if (cp > 0.1 && p.center[1] + (p.half[1] - v * sp) / cp <= y + STEP) continue;
       this.stopped = i;
       return true;
     }
@@ -708,7 +709,7 @@ export class World implements MovementWorld {
     if (g)
       for (const o of g.nearby(x, z)) {
         const top = g.solidHeight(o, x, z);
-        if (top > y + 0.39 && top - g.solids[o + 12] < y + h && g.solids[o + 13] !== 7) return true;
+        if (top > y + STEP && top - g.solids[o + 12] < y + h && g.solids[o + 13] !== 7) return true;
       }
     return false;
   }

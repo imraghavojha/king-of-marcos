@@ -121,7 +121,7 @@ function ranks(g: Game, square: number, n: number, ring: boolean, secret: boolea
     // Nobody lines up on a grid by himself.
     let X = land.x[i] + (chance(g) - 0.5) * 0.44,
       Z = land.z[i] + (chance(g) - 0.5) * 0.44,
-      Y = w.groundHeight(X, Z, land.y[i] + 0.4);
+      Y = w.groundHeight(X, Z, land.y[i] + 0.41);
     if (Math.abs(Y - land.y[i]) > 0.35 || w.blocked(X, Y, Z, 0.32, 1.8)) [X, Y, Z] = land.point(i);
     // No corner between them, so that they can fall in behind each other.
     if (k && w.covered(x, land.y[square] + 0.6, z, X, Y + 0.6, Z)) continue;
@@ -585,7 +585,7 @@ function apart(g: Game, q: Squad) {
         step = 0.07,
         x = v.x[i] + Math.sin(angle) * step,
         z = v.z[i] + Math.cos(angle) * step,
-        y = w.groundHeight(x, z, v.y[i] + 0.4);
+        y = w.groundHeight(x, z, v.y[i] + 0.41);
       if (Math.abs(y - v.y[i]) > 0.35 || w.blocked(x, y, z, 0.28, 1.66)) continue;
       v.x[i] = x;
       v.y[i] = y;

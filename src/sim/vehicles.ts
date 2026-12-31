@@ -124,8 +124,8 @@ const SITS = 13, MOUNTS = 22, /** Faster than this nobody walks round it to its 
  * The use key beside a vehicle. He walks round it to the door of his seat, or to the one on the other side if that is nearer or his own is blocked, and
  * gets in there. True if there is something to get into.
  */
-export function board(g: Game, p: PlayerState, apply = true) {
-  const v = inReach(g, p);
+export function board(g: Game, p: PlayerState, apply = true, only?: Car) {
+  const v = inReach(g, p, only);
   if (!v || !apply) return !!v;
   const near = Math.hypot(v.velocity[0], v.velocity[2]) > ROLLS || v.kind === 'glassBoat' || p.swimming || p.position[1] > v.position[1] + 0.6 ? null : nearestDoor(g, p, v);
   // Whoever stands in it already, because it was put where he was, has no way to go.
@@ -157,7 +157,8 @@ export function boarding(g: Game, p: PlayerState, f: InputFrame, pressed: number
   const stops = () => { delete p.boards; delete g.s.counters[`boards/${p.id}`]; delete g.s.counters[key]; };
   if (!v || !(v.health > 0) || p.health <= 0 || p.vehicle !== null || p.stunt || p.floored || p.swimming || p.hooked !== undefined || p.carrying || p.dragging !== undefined ||
     v.occupants.length >= handling[v.kind].seats || v.held !== undefined || Math.hypot(v.velocity[0], v.velocity[2]) > ROLLS * 2 || since > GIVES_UP ||
-    pressed & (B.use | B.jump | B.crouch | B.fire | B.aim | B.melee | B.throwItem)) return stops();
+    // A second press right after the first comes from impatience and is no change of mind.
+    pressed & ((since > 15 ? B.use : 0) | B.jump | B.crouch | B.fire | B.aim | B.melee | B.throwItem)) return stops();
   const { x, z, far } = wayRound(v, p.position[0], p.position[2], b.side, b.fore);
   if (far < HOLDS) { stops(); getIn(g, p, v); return; }
   const s = Math.sin(f.yaw), c = Math.cos(f.yaw), wx = f.moveX * c - f.moveY * s, wz = -f.moveX * s - f.moveY * c;
@@ -214,7 +215,7 @@ function beside(g: Game, p: PlayerState, v: Car, seat: number): Vec3 | null {
   if (v.kind === 'bus') for (const fore of [4.4, 0]) ways.push([-1, fore]);
   const at = (side: number, fore: number): Vec3 => {
     const x = vx + side * (outline[v.kind].wide + BESIDE) * cos - fore * sin, z = vz - side * (outline[v.kind].wide + BESIDE) * sin - fore * cos;
-    return [x, W.groundHeight(x, z, vy + 0.4), z];
+    return [x, W.groundHeight(x, z, vy + 0.41), z];
   };
   const { view: b, hp } = g.s.army;
   const taken = ([x, y, z]: Vec3) => {

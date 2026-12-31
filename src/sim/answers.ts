@@ -578,7 +578,7 @@ function scatter(g: Game, { slots, ids }: Bearers) {
     const step = Math.min(0.3, l * 0.5) / l,
       X = b.x[i] + x * step,
       Z = b.z[i] + z * step,
-      y = w.groundHeight(X, Z, b.y[i] + 0.4);
+      y = w.groundHeight(X, Z, b.y[i] + 0.41);
     if (Math.abs(y - b.y[i]) > 0.35 || w.blocked(X, y, Z, 0.28, 1.66)) continue;
     [b.x[i], b.y[i], b.z[i]] = [X, y, Z];
   }

@@ -4,6 +4,7 @@ import { HAUL } from '../shared/movement.ts';
 import { counter, dist, unit as U, type Inventory } from './state.ts';
 import { carry } from './blocks.ts';
 import { HOLD } from './nerve.ts';
+import { grips } from './offers.ts';
 
 // Hold use on a friend who is down and walk backwards: he comes with you. Both of you can
 // shoot, he looks behind you, and he does not bleed. Stand still and the revive begins.
@@ -45,7 +46,7 @@ function take(g: Game, p: PlayerState, k: Inventory) {
   let best = REACH * REACH,
     who: number | string | undefined;
   for (const q of g.s.players)
-    if (q !== p && q.stance === 'downed' && q.draggedBy === undefined && dist(q.position, p.position) < best && canReach(g, p, q.position)) {
+    if (q !== p && grips(g, p, 'player', q.id) && q.stance === 'downed' && q.draggedBy === undefined && dist(q.position, p.position) < best && canReach(g, p, q.position)) {
       best = dist(q.position, p.position);
       who = q.id;
     }
@@ -113,7 +114,7 @@ export function haul(g: Game, p: PlayerState, k: Inventory) {
     for (const axis of [0, 2] as const) {
       const x = at[0] + (axis === 0 ? (dx * pull) / 30 : 0),
         z = at[2] + (axis === 2 ? (dz * pull) / 30 : 0),
-        y = w.groundHeight(x, z, at[1] + 0.39);
+        y = w.groundHeight(x, z, at[1] + 0.41);
       if (w.blocked(x, y, z, 0.25, 0.8)) continue;
       at[0] = x;
       at[1] = Math.max(y, at[1] - 0.2);
@@ -137,7 +138,7 @@ function pursue(g: Game, p: PlayerState) {
     if (d < 1.4) continue;
     const sx = (dx / d) * (HAUL / 30),
       sz = (dz / d) * (HAUL / 30),
-      y = w.groundHeight(b.x[i] + sx, b.z[i] + sz, b.y[i] + 0.4);
+      y = w.groundHeight(b.x[i] + sx, b.z[i] + sz, b.y[i] + 0.41);
     if (Math.abs(y - b.y[i]) > 0.4 || w.blocked(b.x[i] + sx, y, b.z[i] + sz, 0.28, 1.66)) continue;
     b.x[i] += sx;
     b.y[i] = y;

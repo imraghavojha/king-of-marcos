@@ -8,7 +8,7 @@ import { loadHeight } from '../../shared/height.ts';
 import type { ParkedFile } from '../../shared/parked.ts';
 import type { InputFrame, SessionConfig, SoldierView } from '../../shared/types.ts';
 
-export type ToSolo = { type: 'save' } | { type: 'start'; save?: 'new' | 'resume'; config: SessionConfig; ground: ArrayBufferLike | null; tiles: ArrayBufferLike[]; parked: ParkedFile | null; trunks: ArrayBufferLike | null; props: ArrayBufferLike | null; cityIndex: CityIndex | null; cuts: GroundCut[] } | { type: 'input'; player: number; frame: InputFrame };
+export type ToSolo = { type: 'save' } | { type: 'again' } | { type: 'start'; save?: 'new' | 'resume'; config: SessionConfig; ground: ArrayBufferLike | null; tiles: ArrayBufferLike[]; parked: ParkedFile | null; trunks: ArrayBufferLike | null; props: ArrayBufferLike | null; cityIndex: CityIndex | null; cuts: GroundCut[] } | { type: 'input'; player: number; frame: InputFrame };
 
 let sim: Game | null = null;
 let saving: SessionConfig | undefined;
@@ -30,6 +30,8 @@ self.onmessage = ({ data }: MessageEvent<ToSolo>) => {
   // What an async listener throws is told to nobody, and the picture of the mission would load for ever.
   if (data.type === 'start') { start(data).catch((error) => { console.error('The mission could not begin:', error); postMessage({ type: 'failed', message: String(error?.message ?? error) }); }); return; }
   if (!sim) return;
+  // Back to the last checkpoint because he wants to. The next step does it, as after a fall.
+  if (data.type === 'again') { if (sim.savedCheckpoint()) sim.s.retry = true; return; }
   if (data.type === 'save') {
     const done = () => postMessage({ type: 'flushed' });
     if (!saving || !sim.s.objective || sim.s.retry || !sim.s.players.some(p => p.health > 0)) { done(); return; }

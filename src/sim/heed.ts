@@ -234,7 +234,7 @@ function shaken(g: Game, b: Blow) {
     const speed = 0.8 + 3 * felt.force, ticks = 6 + Math.round(5 * felt.force) - (h % 3);
     a.stun[i] = Math.min(8, ticks);
     a.wind[i] = 0;
-    const holds = g.world.groundHeight(v.x[i] + felt.push[0] * 0.8, v.z[i] + felt.push[1] * 0.8, v.y[i] + 0.4) < v.y[i] - 0.6;
+    const holds = g.world.groundHeight(v.x[i] + felt.push[0] * 0.8, v.z[i] + felt.push[1] * 0.8, v.y[i] + 0.41) < v.y[i] - 0.6;
     a.vx[i] = holds ? 0 : felt.push[0] * speed;
     a.vz[i] = holds ? 0 : felt.push[1] * speed;
     contact(g, i, { what: 'stagger', cause: 'floor', push: [felt.push[0] * speed, 0.3, felt.push[1] * speed], ticks: a.stun[i], metres: holds ? 0 : reel(speed, a.stun[i]) });

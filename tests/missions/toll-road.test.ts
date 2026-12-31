@@ -116,10 +116,10 @@ function stand(g: Game, at: Vec3) {
 const act = (g: Game) => g.s.objective?.id;
 const heard = (events: SimEvent[], phase: string) => events.filter((e) => e.type === 'mission' && e.phase === phase).length;
 /** Nobody does anything, and nobody dies of it. */
-function hold(g: Game, seconds: number, buttons = 0, until?: () => boolean) {
+function hold(g: Game, seconds: number, buttons = 0, until?: () => boolean, look?: Vec3) {
   const events: SimEvent[] = [];
   for (let i = 0; i < seconds * 30 && !until?.(); i++) {
-    for (const p of g.s.players) { p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons }); }
+    for (const p of g.s.players) { p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: look ? Math.atan2(p.position[0] - look[0], p.position[2] - look[2]) : 0, pitch: 0, weaponSlot: 0, buttons }); }
     events.push(...g.tick().events);
   }
   return events;
@@ -1070,7 +1070,8 @@ test('Ines: with a receipt one walks up to her upright, and without one, or at a
 });
 test('Ines: a horn that sticks at the other end draws them there', () => {
   const g = queue(south(-27.2, -108)), end = south(-25, -108), far = () => Math.min(...men(g, 'trunks').map((i) => Math.hypot(g.s.army.view.x[i] - end[0], g.s.army.view.z[i] - end[2])));
-  const before = far(), events = hold(g, 4, Button.use | Button.crouch);
+  // With his back to the car he has no hand on its horn.
+  const before = far(), events = hold(g, 4, Button.use | Button.crouch, undefined, g.runtime.prop('horn/stuck')!.position);
   assert.ok(events.some((e) => e.type === 'heard' && e.goes), 'somebody goes to look');
   stand(g, HIDDEN);
   let least = before;

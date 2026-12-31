@@ -1,0 +1,74 @@
+// What stands on the screen in play, in a real page without a picture: one text at a time in the corner, names apart, and who is helped sees it.
+//   KOM_QUICK=1 sh tools/heavy.sh node tests/client/screen-browser.mjs        Half a minute, no graphics chip. SHOTS=folder keeps pictures.
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { createServer } from 'vite';
+
+const vite = await createServer({ cacheDir: 'node_modules/.vite-screen', logLevel: 'error', server: { host: '127.0.0.1', port: 0, strictPort: false, hmr: false } });
+let browser;
+try {
+  await vite.listen();
+  browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio', '--disable-gpu'] });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }), errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(`http://127.0.0.1:${vite.httpServer.address().port}/`);
+  await page.locator('#ui button').first().waitFor({ timeout: 60_000 });
+  await page.evaluate(async () => {
+    const { create } = await import('/src/client/ui/index.ts'), T = await import('/node_modules/three/build/three.webgpu.js');
+    const ui = document.querySelector('#ui'), camera = new T.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 900), hud = create();
+    camera.position.set(0.5, 2, 4); camera.lookAt(0, 1.4, -10); camera.updateMatrixWorld();
+    const player = (id, character, position) => ({ id, character, position, velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'pistol', ammo: 15, reserve: 0, vehicle: null, aiming: false, reloading: false });
+    const me = player(0, 'raghav', [0, 0, 0]), army = { count: 0, id: [], x: [], y: [], z: [], anim: [] };
+    const snapshot = { tick: 1, players: [me, player(1, 'aadin', [0, 0, -9]), player(2, 'mohit', [0.1, 0, -10]), player(3, 'dhruv', [-0.1, 0, -11])], soldiers: army, vehicles: [], props: [{ id: 'lamp', position: [0, 1, -1.5], active: true }], people: [], pickups: [], objective: { id: 'a', goal: 'Load the truck', target: [0, 0, -60] } };
+    const film = { names: true, holds: false };
+    const ctx = window.__ctx = { ui, camera, film, snapshot, previous: null, alpha: 1, local: { state: me }, transport: { playerId: 0 }, level: { mission: { id: 'x', areas: {}, props: [{ id: 'lamp', says: 'Hold: light the lamp', via: 'use', work: 1 }] } } };
+    ui.replaceChildren(); hud.init(ctx);
+    // Every drawn frame is looked at, not only the moment a test asks for: two texts in one corner may be there for a second only.
+    const seen = window.__seen = { both: 0, frames: 0 }, has = (q) => +getComputedStyle(document.querySelector(q) ?? document.body).opacity;
+    const name = document.createElement('div'); name.className = 'name'; ui.append(name);
+    (function frame() { hud.update(1 / 60, ctx); seen.frames++; if (film.names && has('.goal') > 0.02) seen.both++; requestAnimationFrame(frame); })();
+  });
+  const has = (q, c) => page.evaluate(([q, c]) => document.querySelector(q).classList.contains(c), [q, c]), text = (q) => page.locator(q).innerText();
+  const shot = (name) => process.env.SHOTS && page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
+
+  await page.waitForTimeout(1500);
+  assert.ok(!(await has('.goal', 'on')), 'the name of the mission stands there');
+  await page.evaluate(() => { window.__ctx.film.names = false; });
+  await page.waitForTimeout(400); assert.ok(!(await has('.goal', 'on')), 'and fades first');
+  await page.waitForTimeout(1300); assert.ok(await has('.goal', 'on'), 'then the goal is said'); assert.equal(await text('.goal'), 'Load the truck');
+  assert.ok((await page.evaluate(() => window.__seen.frames)) > 30 && !(await page.evaluate(() => window.__seen.both)), 'never both at once');
+
+  // An act without a goal of its own: the mark, and no words that say nothing. Whoever asks gets an answer.
+  await page.evaluate(() => { window.__ctx.snapshot.objective = { id: 'b', goal: 'Reach the marker', target: [0, 0, -60] }; });
+  await page.waitForTimeout(300); assert.ok(!(await has('.goal', 'on')) && await page.evaluate(() => document.querySelector('.mark').style.display === ''), 'the mark alone');
+  await page.keyboard.down('Tab'); await page.waitForTimeout(200); assert.ok(await has('.goal', 'on')); await page.keyboard.up('Tab');
+
+  // Three friends in one line of sight: every name can be read.
+  const boxes = await page.evaluate(() => [...document.querySelectorAll('.friend')].map((n) => { const r = n.getBoundingClientRect(); return [n.textContent, r.left, r.right, r.top, r.bottom]; }));
+  assert.equal(boxes.length, 3);
+  for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) assert.ok(a[2] <= b[1] || b[2] <= a[1] || a[4] <= b[3] + 1 || b[4] <= a[3] + 1, `${a[0]} lies on ${b[0]}: ${JSON.stringify(boxes)}`);
+  await shot('names');
+
+  // At a thing: the key and what it does, without "Hold", and a ring that says so.
+  const set = (more) => page.evaluate((more) => Object.assign(window.__ctx.snapshot.players[0], more), more);
+  await set({ use: 'work', on: ['prop', 0], holds: true, done: 0.4 }); await page.waitForTimeout(300);
+  assert.equal((await text('.use span')).trim(), 'Light lamp'); assert.ok(await has('.use', 'on') && await has('.use', 'holds') && await has('.use', 'there'));
+  await shot('held');
+
+  // At the wheel no cross and no count, beside the driver both, and the same on a horse.
+  await set({ use: null, on: undefined, holds: undefined, done: undefined });
+  for (const [kind, seat, shoots] of [['sedan', 0, false], ['sedan', 1, true], ['horse', 0, true]]) {
+    await page.evaluate(([kind, seat]) => { const { snapshot } = window.__ctx, me = snapshot.players[0]; me.vehicle = 7; me.ammo--; snapshot.vehicles = [{ id: 7, kind, occupants: seat ? [1, 0] : [0], position: [0, 0, 0], rotation: [0, 0, 0, 1], velocity: [0, 0, 0], health: 100 }]; }, [kind, seat]);
+    await page.waitForTimeout(600);
+    assert.deepEqual(await page.evaluate(() => ['.cross', '.ammo'].map((q) => document.querySelector(q).style.opacity === '1')), [shoots, shoots], `${kind}, seat ${seat}`);
+  }
+  await page.evaluate(() => { const { snapshot } = window.__ctx; snapshot.players[0].vehicle = null; snapshot.vehicles = []; });
+
+  // On the ground, and a friend at work on him: no key, and how far it is. Let go of: gone.
+  await set({ use: null, on: undefined, holds: undefined, stance: 'downed', health: 0, done: 0.5 }); await page.waitForTimeout(300);
+  assert.equal((await text('.use span')).trim(), 'Getting up'); assert.ok(await has('.use', 'on') && await has('.use', 'raised'));
+  await shot('raised');
+  await set({ done: undefined }); await page.waitForTimeout(300); assert.ok(!(await has('.use', 'on')), 'nobody helps him any more');
+  assert.deepEqual(errors, []);
+  console.log('ok');
+} finally { await browser?.close(); await vite.close(); }

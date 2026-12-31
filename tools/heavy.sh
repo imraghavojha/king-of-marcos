@@ -8,16 +8,26 @@ case " $* " in *" --test-concurrency"*) ;; *" --test "*) case $1 in node|*/node)
 case " $* " in *tools/play/play.mjs*|*tests/stage/film.mjs*|*tests/stage/film/continuous.mjs*|*tests/core/solo-exit.mjs*) exec "$@";; esac
 # Checking the types takes three seconds.
 case "$*" in "npm run typecheck"|*tsc\ --noEmit*) exec "$@";; esac
-# KOM_QUICK=1: a measurement of a few seconds does not wait behind suites of twenty minutes. One at a time, on a lane of its own, and it is ended after two minutes.
+# KOM_QUICK=1: a measurement of a few seconds does not wait behind suites of twenty minutes. One at a time, on a lane of its own, and it is ended after a minute.
 if [ -n "$KOM_QUICK" ]; then
-  lane=/tmp/king-of-marcos-quick
-  while ! mkdir "$lane" 2>/dev/null; do owner=$(cat "$lane/pid" 2>/dev/null); [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null && rm -rf "$lane"; sleep 1; done
-  echo $$ > "$lane/pid"; trap 'rm -rf "$lane"' EXIT; trap 'exit 130' INT TERM HUP
+  lane=/tmp/king-of-marcos-quick line=/tmp/king-of-marcos-quick.line; mkdir -p "$line"
+  me="$line/${KOM_FIRST:+0}$(date +%s)_$$"; : > "$me"
+  trap 'rm -f "$me"' EXIT; trap 'exit 130' INT TERM HUP
+  # Whoever came first goes first here too: who asked at the right moment used to win, and others waited for ten minutes.
+  while :; do
+    first=
+    for place in "$line"/*; do if kill -0 "${place##*_}" 2>/dev/null; then first=$place; break; else rm -f "$place"; fi; done
+    [ "$first" = "$me" ] && mkdir "$lane" 2>/dev/null && break
+    [ -f "$me" ] || : > "$me"
+    owner=$(cat "$lane/pid" 2>/dev/null); [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null && rm -rf "$lane"
+    sleep 0.3
+  done
+  echo $$ > "$lane/pid"; trap 'rm -rf "$lane"' EXIT; rm -f "$me"
   export KOM_TURN=1
   "$@" <&0 &
-  job=$!; end=$(($(date +%s) + 120))
+  job=$!; end=$(($(date +%s) + 60))
   while kill -0 "$job" 2>/dev/null; do
-    [ "$(date +%s)" -ge "$end" ] && { kill -TERM "$job"; echo "Ended after two minutes: what takes longer goes through the ordinary line (without KOM_QUICK)." >&2; break; }
+    [ "$(date +%s)" -ge "$end" ] && { kill -TERM "$job"; echo "Ended after a minute: what takes longer goes through the ordinary line (without KOM_QUICK)." >&2; break; }
     sleep 0.2
   done
   wait "$job"; exit $?

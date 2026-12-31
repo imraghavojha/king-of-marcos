@@ -676,7 +676,8 @@ test('life: a tin turned round, a cart that keeps its books, and the other end o
   assert.equal(count(h, /^life\/doors/), 2, 'and nobody minds');
   const { g: w } = washing();
   assert.ok(count(w, /^life\/shirts/) === 1);
-  const e = stay(w, 6, [laundry.line], Button.use);
+  // Out of the car first, and the same press does nothing else.
+  const e = [...stay(w, 0.2, [laundry.line], Button.use), ...stay(w, 0.1, [laundry.line]), ...stay(w, 6, [laundry.line], Button.use)];
   assert.ok(said(e, 'life/shirts/held') && line(e, lines.warm) && part(w, 'shirts') === 'thanks');
   stay(w, BELT.out + 1, [laundry.line]);
   assert.ok(w.s.counters['life/shirts/off'] !== undefined || ctx(w).id === 'hide', 'when the riders come he is gone');
@@ -1139,6 +1140,8 @@ function drive(g: Game, seconds: number, until: (e: SimEvent[]) => boolean, each
   }
   return events;
 }
+/** The first press gets him out of the car, and is spent with that. So he lets go for a moment and presses again. */
+const again = (g: Game) => (g.s.time % 90 < 4 ? 0 : Button.use);
 /** With the light on, just before the wash. */
 function washing(players = 1) {
   const g = start(players);
@@ -1165,7 +1168,7 @@ test('ride: they run after her until the light moves, the sign goes out at the s
     if (!p.active) return 0;
     plugged = true;
     g.s.players[0].position = at(g, p.position);
-    return Button.use;
+    return again(g);
   });
   const list = phases(events);
   for (const [a, b] of [['ride/on', 'ride/horn'], ['ride/horn', 'light/out'], ['light/out', 'light/on'], ['light/on', 'wash/in']]) assert.ok(list.includes(a) && list.indexOf(a) < list.indexOf(b), `${a} before ${b}: ${list.join(' ')}`);
@@ -1188,7 +1191,7 @@ test('ride: two ride beside the light, one hooks the mirror, the ford throws the
       if (n['light/out'] !== undefined && n['light/on'] === undefined) dark = Math.max(dark, phases(e).filter((q) => q === 'ride/lance').length - (lit ??= phases(e).filter((q) => q === 'ride/lance').length));
       if (!p.active) return 0;
       list[0].position = at(g, p.position);
-      return Button.use;
+      return again(g);
     }, false);
     return { events, near: near / driven, far, dark, left: list.map((p) => p.health), blows: events.filter((e) => phases([e])[0] === 'ride/lance').length };
   };
@@ -1214,7 +1217,7 @@ test('ride: whoever has got rid of all of them beside the car meets one more bef
     const p = g.s.props.find((q) => q.id === 'plug')!;
     if (!p.active) return 0;
     g.s.players[0].position = at(g, p.position);
-    return Button.use;
+    return again(g);
   });
   assert.equal(most, 1);
   assert.ok(phases(events).lastIndexOf('ride/horn2') < phases(events).indexOf('ride/falls'), phases(events).join(' '));

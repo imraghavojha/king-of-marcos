@@ -43,6 +43,42 @@ try {
   assert.ok(!start.includes('New campaign') && !start.includes('Continue') && start.filter((n) => /December|January/.test(n)).length === 1, start.join());
   await first.context().close();
 
+  // Lines and choices: down goes from line to line, right along a line and chooses, and no key loses its place.
+  const keys = await open({ version: 2, done: ['01-quiet-hours'], campaign: {}, at: '02-toll-road', character: 'raghav', name: '', difficulty: 'regular' });
+  const at = () => keys.evaluate(() => [document.activeElement?.textContent, document.activeElement?.getAttribute('aria-pressed')]);
+  await keys.getByRole('button', { name: 'Play alone' }).click();
+  await keys.getByRole('button', { name: 'Start mission' }).waitFor();
+  await keys.getByRole('button', { name: 'Raghav' }).focus();
+  await keys.keyboard.press('ArrowRight'); assert.deepEqual(await at(), ['Aadin', 'true']);
+  await keys.keyboard.press('ArrowDown'); assert.deepEqual(await at(), ['Regular', 'true'], 'one line further, at what is chosen there');
+  await keys.keyboard.press('KeyD'); assert.deepEqual(await at(), ['Hard', 'true']);
+  await keys.keyboard.press('KeyS'); assert.deepEqual(await at(), ['Start mission', null]);
+  await press(keys, 12); await press(keys, 14); assert.deepEqual(await at(), ['Regular', 'true'], 'the pad goes the same ways');
+  if (process.env.SHOTS) await keys.screenshot({ path: `${process.env.SHOTS}/play.png` });
+  await keys.keyboard.press('Escape'); await keys.getByRole('button', { name: 'Settings' }).click();
+  if (process.env.SHOTS) await keys.screenshot({ path: `${process.env.SHOTS}/settings.png` });
+  await keys.keyboard.press('Escape'); await keys.getByRole('button', { name: 'Play alone' }).waitFor();
+
+  // The pause and the end, as the game opens them.
+  const paused = await keys.evaluate(async () => {
+    const { pauseScreen, endScreen } = await import('/src/client/ui/menu.ts'), ui = document.querySelector('#ui'), calls = []; ui.replaceChildren();
+    window.__pause = pauseScreen(ui, { resume: () => { calls.push('resume'); window.__pause.show(false); }, code: () => null, leave: () => calls.push('leave'), again: () => calls.push('again') });
+    window.__calls = calls; window.__end = () => endScreen(ui, '02-toll-road', () => calls.push('next'), () => calls.push('leave'))(true); window.__pause.show(true);
+    return [...ui.querySelectorAll('button')].map((b) => b.textContent);
+  });
+  assert.deepEqual(paused, ['Resume', 'Last checkpoint', 'Settings', 'Controls', 'Leave']);
+  if (process.env.SHOTS) await keys.screenshot({ path: `${process.env.SHOTS}/pause.png` });
+  assert.equal((await at())[0], 'Resume');
+  await keys.keyboard.press('ArrowDown'); await keys.keyboard.press('Enter'); assert.equal((await at())[0], 'Go back');
+  await keys.keyboard.press('Escape'); assert.equal((await at())[0], 'Resume', 'out of the question, not out of the pause');
+  await press(keys, 13); await press(keys, 13); await press(keys, 0); await keys.getByText('Field of view').waitFor();
+  await press(keys, 1); assert.equal((await at())[0], 'Resume');
+  await keys.keyboard.press('Escape'); assert.deepEqual(await keys.evaluate(() => window.__calls), ['resume']);
+  await keys.evaluate(() => window.__end());
+  assert.match((await at())[0], /December 30/, 'the next mission is one key away');
+  await keys.keyboard.press('Enter'); assert.deepEqual(await keys.evaluate(() => window.__calls), ['resume', 'next']);
+  await keys.context().close();
+
   // All sixteen are finished.
   const done = (await import('../../content/missions/index.ts')).CAMPAIGN;
   const last = await open({ version: 2, done, campaign: { freed: { kitchen: true } }, at: done.at(-1), character: 'raghav', name: '', difficulty: 'regular' });

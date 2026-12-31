@@ -285,3 +285,28 @@ test('a missing scenery cue releases the step, a travel gate still waits', () =>
     assert.equal(g.runtime.big,place ? 'warning' : 'hit');
   }
 });
+
+test('a rider 26 m from the rally point stays in the saddle at the half-second catch-up check', async () => {
+  const { bigTick } = await import('../../src/sim/big.ts');
+  const { addVehicle, enter } = await import('../../src/sim/vehicles.ts');
+  for (const kind of ['horse','pickup'] as const) {
+    const g = new Game(config(), { mission: mission({ ...big, steps: [big.steps[0], { ...big.steps[1], after: 13 }] }) });
+    put(g,0,[0,0,0]);
+    run(g,15);
+    assert.equal(g.runtime.big,'warning');
+    g.s.time = 720;
+    g.s.acts.big!.since = 470;
+    put(g,0,[26,0,0]);
+    addVehicle(g,kind,[26,0,0]);
+    const p = g.s.players[0];
+    assert.ok(enter(g,p));
+    const before = [...p.position];
+    g.events.length = 0;
+    bigTick(g);
+    assert.equal(p.vehicle,0);
+    assert.deepEqual(g.s.vehicles[0].occupants,[p.id]);
+    assert.deepEqual(p.position,before);
+    assert.ok(!g.events.some(e => e.type === 'brought'));
+    g.world.rest();
+  }
+});

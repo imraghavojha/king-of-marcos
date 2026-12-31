@@ -86,8 +86,11 @@ test('a friend who has come to him can take the gun up from where he stands', ()
     p.stance = 'dead';
     friend.position = [x, 0, z];
     g.s.kit[1].guns = ['knife']; g.s.kit[1].clips = [0]; g.s.kit[1].spare = [0]; g.s.kit[1].slot = 0; friend.weapon = 'knife';
-    input(g, 1); g.tick();
-    input(g, 1, B.use); run(g, 2);
+    // He looks at it. What lies behind his back is no longer his for a press (src/sim/offers.ts).
+    const [gx, , gz] = g.s.pickups.find((q) => q.reward === 'leverAction')!.position, yaw = Math.atan2(x - gx, z - gz);
+    const look = (buttons: number) => g.input(1, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw, pitch: 0, buttons, weaponSlot: 0 });
+    look(0); g.tick();
+    look(B.use); run(g, 2);
     assert.equal(lying(g, 'leverAction'), 0, `from ${x}, ${z}`);
     assert.ok(g.s.kit[1].guns.includes('leverAction'));
   }
@@ -130,8 +133,9 @@ test('two friends with the same rifle side by side: each takes his own', () => {
     fall(g, first);
     fall(g, second);
     assert.deepEqual(g.s.pickups.map((q) => q.owner), [first, second]);
-    // The one who fell last gets up first.
+    // The one who fell last gets up first: he lies nearer. A friend helps the one he has hold of, no longer everybody in reach at once.
     g.s.kit[second].rescue = 20;
+    players[first].position = [1, 0, 0];
     input(g, 2, B.use);
     run(g, 60, () => players[1].health > 0 || players[0].health > 0);
     const up = players[0].health > 0 ? 0 : 1;
