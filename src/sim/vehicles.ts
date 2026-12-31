@@ -178,7 +178,7 @@ export function boarding(g: Game, p: PlayerState, f: InputFrame, pressed: number
   if (since <= 5) g.s.counters[came] = asks ? Math.atan2(wx, wz) : 9;
   else if (asks && wx * (x - p.position[0]) + wz * (z - p.position[2]) < 0) {
     const first = g.s.counters[came] ?? 9, off = Math.atan2(wx, wz) - first;
-    if (first > 8 || Math.cos(off) < 0.6 || wx * (v.position[0] - p.position[0]) + wz * (v.position[2] - p.position[2]) < 0) return stops();
+    if (first > 8 || Math.cos(off) < 0.6 || (!aboard && wx * (v.position[0] - p.position[0]) + wz * (v.position[2] - p.position[2]) < 0)) return stops();
   }
   // Something stands in the way round it. From here he gets in as well as he can.
   if (aboard ? g.s.counters[deck] && (since - g.s.counters[deck]) % 10 === 9 : since % 10 === 9) { if ((g.s.counters[key] ?? Infinity) - far < 0.15) { stops(); if ((v.kind !== 'glassBoat' || (aboard && far < BESIDE_IT)) && inReach(g, p, v)) getIn(g, p, v); return; } g.s.counters[key] = far; }

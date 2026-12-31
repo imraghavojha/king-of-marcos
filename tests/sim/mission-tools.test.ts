@@ -195,6 +195,8 @@ test('a driver turns a boat under walking passengers and a guard on deck', () =>
   const f = g.s.kit[0].frame;
   f.buttons = B.use;
   f.moveY = 1;
+  // He goes along the deck to the wheel first.
+  for (let i = 0; i < 90 && g.s.players[0].vehicle === null; i++) run(g, 1);
   f.moveX = 0.25;
   g.s.kit[1].frame.moveY = 0.25;
   run(g, 30);
