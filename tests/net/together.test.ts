@@ -316,7 +316,7 @@ test('on ground that moves at a gallop nobody is pulled about, on foot or in the
   e.time.restore();
   assert.ok(vehicles[0].position[2] < -120 && players[1].position[2] < -120, 'both have come along');
   assert.ok(under.under(players[1].position, players[1].clock!) === 0, 'and stand on it');
-  assert.deepEqual(e.friends.flatMap((f) => f.pulls).filter((p) => p.metres > (p.why === 'setting out for a door' ? 0.4 : 0.15) && p.why !== 'getting in or out').map((p) => `${p.metres.toFixed(2)} m ${p.why} ${p.first?.slice(0, 160)}`), []);
+  assert.deepEqual(e.friends.flatMap((f) => f.pulls).filter((p) => p.metres > 0.15 && p.why !== 'getting in or out').map((p) => `${p.metres.toFixed(2)} m ${p.why} ${p.first?.slice(0, 160)}`), []);
 });
 
 test('late steps are counted one after the other, and a horse takes those of a rider who gets off among them', () => {
@@ -327,8 +327,8 @@ test('late steps are counted one after the other, and a horse takes those of a r
   steps(1);
   // One is always kept back in the room, so there are never as many as ticks have gone by.
   for (const n of [1, 0, 0, 2, 1, 0, 0, 0, 3, 1, 1]) { const was = p.clock!; steps(n); assert.equal(p.clock, was + n, `${n} steps`); }
-  steps(1, 128);
-  steps(1);
+  // He walks to the stirrup first and climbs up.
+  steps(1, 128); for (let i = 0; i < 90 && (p.vehicle === null || v.settles); i++) steps(1);
   assert.equal(p.vehicle, 0, 'he sits on it');
   g.runtime.act({ piece: 'deck', do: 'start' });
   for (let i = 0; i < 60; i++) steps(1);

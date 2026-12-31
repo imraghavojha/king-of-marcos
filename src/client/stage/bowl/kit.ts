@@ -1,3 +1,4 @@
+import { shelter } from '../../../../content/missions/04-new-year/shelter.ts';
 import * as T from 'three/webgpu';
 import { Part } from '../kit.ts';
 import { surface, surfaceNoise } from '../../render/api.ts';
@@ -22,6 +23,23 @@ const hang = (p: Part, color: number, a: Vec3, b: Vec3, drop: number, sag: numbe
     p.box(color, [x, y - long / 2, z], [wide * 1.12, long, 0.022], [0.05 * w(i + seed, 2), turn + 0.42 * Math.sin(i * 1.7 + seed), 0.02 * w(i)]);
   }
 };
+function pitchShelter(p: Part, kind:'tent'|'lean',variant:number,cloth:number) {
+  for(const {at,size,yaw,pitch,material} of shelter(kind,variant)){
+    const q=new T.Quaternion().setFromEuler(new T.Euler(pitch,yaw,0,'YXZ'));
+    const [x,y,z]=at,[w,h,d]=size;
+    if(material==='pole'||material==='tin') {
+      if(d>h)p.rod(dark,[x,y,z-d/2],[x,y,z+d/2],w);
+      else p.rod(material==='pole'?dark:tin,[x,y-h/2,z],[x,y+h/2,z],w);
+    } else if(material==='canvas' && (kind==='lean'||variant<2)){
+      // Keep the seams and patches across the span of each continuous strip.
+      for(let i=0;i<8;i++){
+        const u=w*((i+.5)/8-.5);
+        p.box((kind==='lean'?i%5===2:(i*5+Math.round(y*4/2.35-.5))%13===4)?0x8d7c5d:cloth,
+          [x+u*Math.cos(yaw),y,z-u*Math.sin(yaw)],[w/8+.008,h,d],q);
+      }
+    } else p.box(material==='board'?plank:material==='patch'?0x5a1a1e:cloth,at,size,q);
+  }
+}
 export const looks: Record<Exclude<Kind, 'box'>, Draw[]> = {
   hurdle: [0, 1, 2].map((v) => (p: Part) => {
     for (let i = 0; i < 7; i++) p.rod(i % 2 ? plank : dark, [i * 0.48 - 1.44, -0.2, 0], [i * 0.48 - 1.44 + 0.05 * w(i + v), 1.12 + 0.18 * w(i * 3 + v), 0.05 * w(i + v)], 0.075);
@@ -58,32 +76,17 @@ export const looks: Record<Exclude<Kind, 'box'>, Draw[]> = {
     for (const x of [-1.4, 0, 1.4]) { p.rod(iron, [x, 0, -0.18], [x, 0.44, -0.12], 0.05); p.rod(iron, [x, 0, 0.32], [x, 0.98, 0.3], 0.05); }
     p.egg(wine, [-0.8, 0.55, 0], [0.7, 0.16, 0.42]); p.egg(linen, [0.9, 0.53, 0.02], [0.5, 0.12, 0.4]);
   }],
-  tent: [0, 1, 2].map((v) => (p: Part) => {
-    // A soldier's wedge or a captain's bell, patched, sooty at the top, one flap open.
-    const cloth = [linen, 0x6a5d48, wine][v];
-    if (v < 2) {
-      const h = 2.35, half = 1.75, long = 2.1;
-      for (const s of sides) for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) {
-        const t = (j + 0.5) / 4, z = (i + 0.5) * (long * 2 / 8) - long, sag = 0.12 * Math.sin(t * 3.14) + 0.03 * w(i + j * 3 + v);
-        p.box((i * 5 + j) % 13 === 4 ? 0x8d7c5d : cloth, [s * (half * (1 - t) - sag), h * t, z], [0.035, (Math.hypot(h, half) / 4) * 1.08, (long * 2 / 8) * 1.06], [0, 0, s * Math.atan2(half, h)]);
-      }
-      p.rod(dark, [0, h, -long - 0.25], [0, h, long + 0.25], 0.09);
-      for (const s of sides) p.rod(dark, [0, 0, s * long], [0, h + 0.2, s * long], 0.1);
-      for (const s of sides) for (const z of [-long, 0, long]) p.rod(rope, [s * half * 0.8, 0.5, z], [s * (half + 0.9), 0, z * 1.15], 0.022);
-      for (const s of sides) p.box(cloth, [s * 0.78, 0.85, long + 0.02], [0.75, 1.7, 0.03], [0, s * 0.35, -s * 0.36]);
-    } else {
-      const r = 2.3;
-      for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.283; if (i === 12) continue; p.box(i % 4 === 1 ? 0x5a1a1e : cloth, [Math.cos(a) * r, 0.85, Math.sin(a) * r], [0.94, 1.7, 0.035], [0, -a + Math.PI / 2, 0]); }
-      for (let i = 0; i < 16; i++) for (let j = 0; j < 3; j++) { const a = (i / 16) * 6.283, t = (j + 0.5) / 3; p.box(i % 4 === 1 ? 0x5a1a1e : cloth, [Math.cos(a) * r * (1 - t) * 1.03, 1.66 + 1.7 * t - 0.12 * Math.sin(t * 3.1), Math.sin(a) * r * (1 - t) * 1.03], [(1 - t) * 1.0 + 0.1, 1.02, 0.03], [Math.atan2(r, 1.7), -a + Math.PI / 2, 0]); }
-      p.rod(dark, [0, 0, 0], [0, 3.75, 0], 0.12);
+  tent: [0,1,2].map(v=>(p:Part)=>{
+    const cloth=[linen,0x6a5d48,wine][v];
+    pitchShelter(p,'tent',v,cloth);
+    if(v<2)for(const s of sides){
+      for(const z of [-2.1,0,2.1])p.rod(rope,[s*1.4,.5,z],[s*2.65,0,z*1.15],.022);
+      p.box(cloth,[s*.78,.85,2.12],[.75,1.7,.03],[0,s*.35,-s*.36]);
     }
   }),
-  lean: [(p) => {
-    for (const s of sides) { p.rod(plank, [s * 1.7, 0, -1], [s * 1.7, 2.1, -1], 0.1); p.rod(plank, [s * 1.7, 0, 1.1], [s * 1.7, 1.1, 1.1], 0.1); }
-    for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) { const t = (j + 0.5) / 4; p.box(i % 5 === 2 ? 0x8d7c5d : 0x66583f, [i * 0.46 - 1.61, 2.08 - t - 0.1 * Math.sin(t * 3.1), -1.05 + 2.2 * t], [0.49, 0.03, 0.64], [-0.43, 0, 0.03 * w(i + j)]); }
-    p.box(plank, [0, 0.66, -0.2], [2.4, 0.06, 0.7]); for (const s of sides) p.box(dark, [s * 1, 0.32, -0.2], [0.09, 0.64, 0.6]);
-    for (let i = 0; i < 6; i++) p.rod(i % 2 ? iron : tin, [i * 0.33 - 0.9, 0.7, -0.2], [i * 0.33 - 0.9, 0.78 + 0.16 * (i % 3), -0.2], 0.16);
-    p.egg(hide, [0.9, 0.2, 0.5], [1.1, 0.42, 0.7]);
+  lean: [(p)=>{
+    pitchShelter(p,'lean',0,0x66583f);
+    p.egg(hide,[.9,.2,.5],[1.1,.42,.7]);
   }],
   brazier: [(p) => {
     for (let i = 0; i < 3; i++) { const a = i * 2.094; p.rod(iron, [0.38 * Math.cos(a), 0, 0.38 * Math.sin(a)], [0.2 * Math.cos(a), 0.86, 0.2 * Math.sin(a)], 0.045); }

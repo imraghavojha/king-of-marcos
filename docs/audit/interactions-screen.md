@@ -26,8 +26,10 @@ Seen on `11e744285` with keys and pictures (`tools/play`).
 - "Get out" is said when he has driven and stands, or has sat for nine seconds without setting off.
 - Own health bar while hurt, crew rows (name, bar, one word), help bar at the fallen; whoever is being helped sees the same ring.
 - The goal waits until the name of the mission has faded. An act without a goal of its own no longer says "Reach the marker" unasked. Mission 1 shows the marker to whoever is lost or holds Tab. Names of friends never lie on each other.
+- On the deck of a boat what he faces wins, near or far, and the wheel only when he turns away. Before, the wheel under his feet won against everybody further than two metres, and in mission 7 people are taken aboard from six.
+- A marker or a name that would lie on what is being said stands above it.
 - Beside a car the key starts the walk to the door of the car he looks at (`board`). On the way nothing is offered, and the press that stops it does not start it again. The cross and the count of rounds follow `canUseWeaponInSeat`: none at the wheel, both beside the driver and on a horse.
-- One press does one thing. Whoever gets out of a car with the key and keeps it down does not go on to work at what lies there. Tests of missions 3, 4, 15 and 2 that stood with their backs to a thing, or never let go, were corrected, with the reason beside them.
+- One press does one thing. Whoever gets out of a car with the key and keeps it down does not go on to work at what lies there. Tests of missions 2, 3, 4, 7, 10 and 15 that stood with their backs to a thing, or never let go, were corrected, with the reason beside them.
 - `tools/play` sessions open with `person`, so pause and end screen are there as people have them (`src/client/core/game.ts`).
 - Menus: up and down by line, left and right along it, one light for mouse, keys and pad, Escape goes back, "Continue" first, "Last checkpoint" in the pause (alone only), readable ground.
 - Wire format 15.
@@ -36,10 +38,10 @@ Seen on `11e744285` with keys and pictures (`tools/play`).
 
 | Test | Fails on |
 |---|---|
-| `tests/sim/offers.test.ts` | prompt and key disagreeing, a thing behind his back, things on a car, the early press, two cars, the walk to the door |
+| `tests/sim/offers.test.ts` | prompt and key disagreeing, a thing behind his back, things on a car, the early press, two cars, the walk to the door, the deck of a boat |
 | `tests/missions/use-key.test.ts` | all sixteen: from three distances and eight sides he gets the thing he looks at; nothing usable inside a wall (red: two controls, below) |
 | `tests/missions/use-words.test.ts` | all sixteen: a word at everything (red until the missions give it) |
-| `tests/client/menu-browser.mjs`, `tests/client/screen-browser.mjs` | menus by keys and pad; one text in the corner, names apart, rings, cross in seats. The first three were undone one by one, and it turned red each time |
+| `tests/client/menu-browser.mjs`, `tests/client/screen-browser.mjs` | menus by keys and pad; one text in the corner, names apart, rings, cross in seats, marks and names above what is said. Goal and name, names, ring, and marks over what is said were undone one by one, and it turned red each time |
 
 ## Compared with others
 
@@ -97,12 +99,28 @@ Each session: real keys and mouse through `tools/play`, at least two minutes of 
 | 02 Toll Road | `stall`, `strip`, 3:10 in all | Ran past the pickup, to the ramp, along the houses, stood in a corner with four soldiers, went down | Mark on the pickup from 14 m; goal and marker change with the act; "Get up" | – | Pushing Walt's car, the chain, the hood |
 | 03 Dine In | `kitchen`, 3:10 in all | Round the building, the drive-through, the kitchen, took a brick, held the tin and the warm pot | "Take brick"; marks at the shelf; the ring; the one he holds stays while the crowd passes | "Use" without a word (listed below) | Carrying bowls to the end |
 | 04 New Year | start, 2:10 | Cut bonds, forced the door, the gate, out to the fence, badly hurt | "Cut bonds" with ring, "Force door", mark at the gate from 7 m, health bar red when low | "Reach the marker" was said unasked (repaired since) | Winch, valves, cannon |
-| 11 Last Mile | `chase`, 0:55, and with four players from a recording, 0:30 | Ran at a car, pressed too early, drove, got out; one goes down, a friend lets go once and helps again | Mark on the car, "Get in", "Get out" only after standing; "Down", "Helping", "Getting up", both rings start again after letting go | Name of the mission and goal lay on each other, the fallen one saw no ring, names lay on each other (all three repaired, seen again) | |
+| 05 Still Water | `coats`, 2:14 | Off the deck into the reeds and under water, back to the house, badly hurt, back at the checkpoint | Marker at the edge of the picture with the way it lies, goal again after 20 s without progress, health bar; a mark at the desk | He never got the key: he stood at the bench and was not sent round it. Reeds before the lens | Pipes, skiff, coat, ring |
+| 06 Home Court | `yard`, 2:13 | Film skipped, round the building, took the horn between three soldiers, blew it where the marker said, was hurt, down, checkpoint | "Blow horn" with its key, also while he carries it; the marker moves on with each step; arc towards whoever hits him; health bar red | – | Breaker (inside a wall), stands, saint |
+| 07 High Water | `lake`, 2:11 | In and out of the boat six times, from the deck and from the water, the shed, the jetty with the horse | "Get in" on deck; no prompt while he sits down; "Not without a boat." | From the deck the wheel won against people in the water (repaired since, see causes). "Use" without a word at the shed and the horse | Somebody taken aboard, seen in the picture |
+| 08 Command Performance | `wardrobe`, `storm`, 2:13 | The dressing rooms, the wings, fell behind the light, got up twice, back on stage | Costume taken, the goal follows the scene, "Get up" with ring, a mark at the rope | A soldier's body was lost and made again (physics) | Costume of the king (inside a wall), net, trap |
+| 09 Top Down | `roof`, `knocking`, 2:13 | Fell off the roof, up the ladder, took the radio, down through the house, went down, got up | The mark on the radio from the ladder; name of the mission, then the goal; marker on the way down; "Get up" | At the first try he fell to his death beside the ladder: the picture does not say where it is (mission) | Crate, bridge, siege |
+| 10 Epiphany | `market`, 2:13 | Yard, stairs, roofs, the lane, the horse | Goal and marker, mark on the horse from 20 m, "Ride" | The metres of the marker lay on what was being said (repaired since). He climbed onto the neck of the horse instead of vaulting it (movement) | The market itself, the trial, the houses |
+| 11 Last Mile | `load`, 1:28, `chase`, 0:55, and with four players from a recording, 0:30 | Loaded the cooler, opened the hood, started the engine; ran at a car, pressed too early, drove, got out; one goes down, a friend lets go once and helps again | Mark on the car, "Get in", "Get out" only after standing; "Down", "Helping", "Getting up", both rings start again after letting go | Name of the mission and goal lay on each other, the fallen one saw no ring, names lay on each other (all three repaired, seen again) | |
+| 12 Quiet Floor | `candles`, `quiet`, 1:55 | Yard, wall, stairs with candles, into the hall, went down between four monks, got up, went down again | "Throw" and "Bag" once with a bottle in the hand; mark on the pickup in the dark; "Get up" the first time, back at the checkpoint the second | – | Wicks, the desk, the microphone |
+| 13 Bus Loop | `queue`, 1:45 | From the bus into the garage, the stairs, four fights, down four times | Goal and marker, the marker goes up the stairs with him, arcs, red bar, "×" where the barrel is blocked | The second time he goes down the picture shows a wall and not him (camera) | The bus, kettle, bridge |
 @@REST@@
 
 ## Faults of others, seen in passing
 
 - **Camera.** 03 at about 11 s: the lantern post stands right before the lens. 01 bathroom: the lens goes behind the shower curtain and he cannot be seen. 01 clubhouse: when he goes down, the soldiers around him fill the picture.
+- **Camera.** 05, off the boat house deck: the lens goes into the tall reeds and he cannot be seen for a moment; under water a reed lies across the picture.
+- **Progression.** 10, `epiphany.test.ts:267`: alone and down for six seconds he no longer lies there, the act has begun again. Fails without this work too; the test or the shorter wait is wrong.
+- **Mission 9.** Red without this work too: `top-down-crate.test.ts:47`, `top-down-way.test.ts:80`.
+- **Mission 16.** "wounded, horse, king" (`tests/missions/first-day.test.ts:193`) fails on the base copy too, before any of this work. Cause not looked for.
 - **Movement / camera.** 01 bathroom, pressed into the corner beside the door frame: his look turns up to 60° away from the view, because the cross meets the near wall.
+
+## Weak in our own system
+
+For experiment C (`docs/REUSE.md`, order of 31 December): which thing he means is a sum of weights set by hand (`answers()` in `src/sim/offers.ts`), and unlike things in one place have already beaten each other wrongly twice (hood and door, deck and swimmer). Reach is measured from his feet, so high things need wide radii. Sight is one ray to one point. Until the experiment has reported, nothing new of this kind is built here, faults are repaired.
 
 @@OPEN@@

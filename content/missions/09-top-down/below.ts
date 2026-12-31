@@ -4,7 +4,7 @@ import { anim, unit } from '../../../src/sim/state.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, clearance, floorOf, inTower, moves, spot } from './places.ts';
+import { areas, clearance, flat, floorOf, inTower, moves, spot } from './places.ts';
 import { COLUMNS, near, stay, turn, unaware } from './life.ts';
 import { lines } from './lines.ts';
 import { calm } from './voice.ts';
@@ -179,15 +179,19 @@ function notices(c: C, i: number, p: PlayerState) {
 /** Two to a saw, one on each side of the column, and the rest at the shores. They stand like that before anybody comes down. */
 const SAWING: [stands: At, looks: At][] = [[[-6.3, 6.2], COLUMNS[0]], [[-4.1, 6.4], COLUMNS[0]], [[1.3, 6.4], COLUMNS[1]], [[3.5, 6.2], COLUMNS[1]], [[-1.4, 6.6], [-1.4, 8]], [[5.2, 6.8], [5.2, 8]], [[-7.6, 6.8], [-7.6, 8]]];
 function posts(c: C) {
-  if (since(c, 'two/alarm') >= 0 || over(c) >= 0) return;
+  if (c.counters['two/posted'] !== undefined || since(c, 'two/alarm') >= 0 || over(c) >= 0) return;
   const v = host(c).s.army.view;
   let k = 0;
   unaware(c, 'saws', (i) => {
     if (v.pose[i] === 7) return;
     const [stands, looks] = SAWING[k++ % SAWING.length];
     [v.x[i], v.y[i], v.z[i]] = spot(2, ...stands);
-    turn(c, i, looks);
+    // Face the work from the first frame, before anyone can spot a
+    // stranger. Once posted, each man can turn or leave on his own.
+    const [x, z] = flat(...looks);
+    v.yaw[i] = Math.atan2(v.x[i] - x, v.z[i] - z);
   });
+  if (k) mark(c, 'two/posted');
 }
 export function archive(c: C) {
   const n = c.counters, down = here(c, 2);
@@ -195,7 +199,7 @@ export function archive(c: C) {
     c.act({ signal: 'two/saws' });
     c.act({ weaponsLowered: false });
   }
-  if (!down.length || c.tick % 30 === 0) posts(c);
+  posts(c);
   const live = down.length > 0 && over(c) < 0 && !warned(c, 6);
   ROPES.forEach((_, k) => { const q = c.prop('rope' + k); if (q && !c.used(q.id) && q.active !== live) c.act({ setProp: q.id, active: live }); });
   if (since(c, 'two/seen') < 0) return;

@@ -19,7 +19,7 @@ import { tend } from './burden.ts';
 import { pocket, tossing } from './toss.ts';
 import { jamming } from './truck.ts';
 import { isJunk } from '../shared/toss.ts';
-import { board, boarding, exit, handling } from './vehicles.ts';
+import { board, boarding, exit, handling, startWalk } from './vehicles.ts';
 import { takeGun, backToGun, nextGun, slotOf, swapGun } from './guns.ts';
 import { counter, dist, type Inventory } from './state.ts';
 import type { Game } from './index.ts';
@@ -359,7 +359,7 @@ export function playerTick(g: Game, i: number) {
   world.soldiers = g.s.army.view;
   // Online there can be none, or some that come late. Each belongs to a tick, and so does the ground under it.
   const moves = inOtherHands(p) ? [f] : (k.moves ?? [f]);
-  moves.forEach((move) => {
+  moves.forEach((move, n) => {
     if (world.course) p.clock = ownTick(p.clock, g.s.time, world.course, p.position);
     const drop = falling(p, k.drop), down = -p.velocity[1];
     stepWithReaction(p, move, world, p);
@@ -367,6 +367,12 @@ export function playerTick(g: Game, i: number) {
     const on = drop && lands(g, p, drop, down);
     if (on) k.drop = on;
     else if (k.drop) delete k.drop;
+    // A burst can contain the use press and many steps after it. Walk those steps toward
+    // the offered door, as on the client. Seats and all other actions still wait for grasp.
+    if (n + 1 < moves.length && (pressed & move.buttons & B.use) && p.use === 'drive' && p.on?.[0] === 'car' && !p.boards && p.pack?.opened === undefined) {
+      const found = offer(g, p, k);
+      if (found?.use === 'drive' && found.on?.[1] === p.on[1]) startWalk(g, p, g.s.vehicles[p.on[1]]);
+    }
   });
   // What has thrown him in this step was the ground, the piece or the push of a mission (bodies.ts). Everybody is told, and he is left alone until he stands.
   if (p.floored && !lay && p.vehicle === null) thrown(g, p);

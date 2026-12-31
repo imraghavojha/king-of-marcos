@@ -477,7 +477,7 @@ export class Friend {
     if (t - this.brought < 1500 || this.brings()) why = 'put somewhere';
     else if (now.vehicle !== was.vehicle) why = 'getting in or out';
     else if (now.vehicle !== null) return;
-    // His own machine learns only from the host that he walks to a door: by then he is a few steps behind.
+    // The use key started a different walk on one side, or one of them stopped early.
     else if (!now.boards !== !was.boards) why = 'setting out for a door';
     else if (now.stance === 'dead' || was.stance === 'dead') why = 'dead';
     else if (now.stunt || was.stunt) why = `stunt ${(now.stunt ?? was.stunt)!.kind}`;

@@ -245,6 +245,7 @@ export default {
     },
     {
       id: 'lake',
+      resumeAt: areas.slip.center,
       goal: 'Stop three lake bells',
       region: ['lake', 'hotel', 'park', 'slip'],
       enter: 'done',
@@ -301,6 +302,7 @@ export default {
     },
     {
       id: 'reeds',
+      resumeAt: walk(1).at,
       goal: 'Cross the boardwalk',
       region: ['walk', 'foot'],
       enter: 'done',
@@ -316,6 +318,8 @@ export default {
     },
     {
       id: 'far',
+      // Leave room on the bank for four, clear of the last sinking plank.
+      resumeAt: [631, -37.8, -182],
       goal: 'Reach the last lamp',
       region: ['far'],
       beacon: 'lamp',

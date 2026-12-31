@@ -288,7 +288,9 @@ function hours(c: C) {
     // Out to the door for what they have left there. If it is not there any more, they are two boys with a spring in their hands.
     if (!has(c, 'life/hours/how')) c.counters['life/hours/how'] = has(c, 'life/hours/bows') && armed() < 0 ? 1 : 2;
     if (val(c, 'life/hours/how') === 1) { leave(c, me, HOME, 3.4); return; }
-    for (const i of cast(c, me)) if (goes(c, i, by(BOWS, -0.4, -0.7), 3.6) || since(c, 'life/hours/over') > 6) { rise(c, me, i); const k = armed(); if (k >= 0) g.s.pickups.splice(k, 1); }
+    // Only one of them fits beside it. The other is up as soon as the first has it.
+    const taken = armed() < 0;
+    for (const i of cast(c, me)) if (goes(c, i, by(BOWS, -0.4, -0.7), 3.6) || taken || since(c, 'life/hours/over') > 6) { rise(c, me, i); const k = armed(); if (k >= 0) g.s.pickups.splice(k, 1); }
     return;
   }
   const look = met(c, id, by(PROF, 2, 0), 4.5, 25), guest = c.nearest(PROF)?.position, [first, second] = n % 2 ? [1, 0] : [0, 1];

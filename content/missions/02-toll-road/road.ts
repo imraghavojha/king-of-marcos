@@ -1,9 +1,9 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { Button } from '../../../src/shared/types.ts';
-import { handling } from '../../../src/shared/vehicle.ts';
 import { wound } from '../../../src/sim/combat.ts';
 import { hidden } from '../../../src/sim/director.ts';
+import { withinVehicle } from '../../../src/shared/vehicle.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { unit } from '../../../src/sim/state.ts';
 import { enter } from '../../../src/sim/vehicles.ts';
@@ -62,59 +62,6 @@ export function caltrops(c: C) {
     if (!far || v.velocity[0] * X + v.velocity[2] * Z <= 0) continue;
     v.speed *= far > 9 ? 0 : 0.82;
     if (mark(c, 'said/tires')) { c.act({ signal: 'road/caltrops' }); c.act(lines.tires); }
-  }
-}
-/**
- * Wedged between dead cars, foot down, and it goes a few metres to and fro: after ten seconds of that it slides free, at a walk,
- * toward the side with the most room. A car on the chain is supposed to stand still.
- */
-export function wedged(c: C) {
-  const g = host(c), { counters: n } = c;
-  for (const v of g.s.vehicles) {
-    const key = 'wedge/' + v.id, driver = v.occupants[0], frame = driver === undefined ? undefined : g.s.kit[g.s.players.findIndex((p) => p.id === driver)]?.frame;
-    if (!frame || !v.health || v.held !== undefined || v.route || c.big || n.towing === v.id) { if (n[key + 'at'] !== undefined) for (const k of ['at', 'x', 'z', 'gas', 'go', 'way']) delete n[key + k]; continue; }
-    const [x, y, z] = v.position, trees = g.world.trees;
-    // The front wing can move into a trunk even as the centre moves away.
-    // Compare clearance to each touched side or corner, including from inside.
-    const into = (X: number, Z: number) => {
-      if (!trees) return false;
-      const { length, width } = handling[v.kind], dx = -Math.sin(v.yaw), dz = -Math.cos(v.yaw);
-      const clearance = (u: number, w: number) => {
-        const end = Math.abs(u * dx + w * dz) - length, side = Math.abs(w * dx - u * dz) - width;
-        return end > 0 && side > 0 ? Math.hypot(end, side) : Math.max(end, side);
-      };
-      let deeper = false;
-      trees.touching(X, y, Z, dx, dz, length, width, (i) => {
-        const a = trees.data[i * 6], b = trees.data[i * 6 + 2];
-        if (clearance(a - X, b - Z) < clearance(a - x, b - z)) deeper = true;
-      });
-      return deeper;
-    };
-    if (n[key + 'go'] > c.tick) {
-      const way = (n[key + 'way'] * Math.PI) / 8, X = x + Math.cos(way) * 0.05, Z = z + Math.sin(way) * 0.05;
-      if (into(X, Z)) { n[key + 'go'] = 0; continue; }
-      v.position[0] = X;
-      v.position[2] = Z;
-      continue;
-    }
-    if (n[key + 'at'] === undefined || Math.hypot(x - n[key + 'x'], z - n[key + 'z']) > 7) { n[key + 'at'] = c.tick; n[key + 'x'] = x; n[key + 'z'] = z; n[key + 'gas'] = 0; continue; }
-    if (Math.abs(frame.moveY) > 0.5) n[key + 'gas']++;
-    if (c.tick - n[key + 'at'] < 300) continue;
-    n[key + 'at'] = c.tick;
-    if (n[key + 'gas'] > 180) {
-      let most = 0;
-      for (let k = 0; k < 16; k++) {
-        let far = 0;
-        for (let d = 1; d <= 6; d += 0.5) {
-          const X = x + Math.cos((k * Math.PI) / 8) * d, Z = z + Math.sin((k * Math.PI) / 8) * d, h = g.world.groundHeight(X, Z, y + 0.6);
-          if (Math.abs(h - y) > 0.5 || g.world.blocked(X, h + 0.1, Z, 1, 1.3, true) || into(X, Z)) break;
-          far = d;
-        }
-        if (far > most + 0.1) { most = far; n[key + 'way'] = k; }
-      }
-      if (most > 1.5) n[key + 'go'] = c.tick + 60;
-    }
-    n[key + 'gas'] = 0;
   }
 }
 export const riding = (c: C) => c.players.some((p) => p.vehicle !== null);
@@ -237,8 +184,8 @@ export function gate(c: C) {
       if (mark(c, 'said/hooked')) c.act(lines.hooked);
       return;
     }
-    // He stands there, and says what he needs. After a while he gets out and does it himself.
-    if (hook.active && near?.tag === 'one' && !near.occupants.length && mark(c, 'hook/waits')) c.act(lines.waltChain);
+    // He stands there with his hitch at the chain, and the light is on the ring. After a while he gets out and does it himself.
+    if (hook.active && near?.tag === 'one' && !near.occupants.length) mark(c, 'hook/waits');
     if (hook.active && since(c, 'hook/waits') > HOOKS) { c.act({ setProp: 'hook', active: false }); c.act(lines.waltHooks); return; }
     if (!!near !== hook.active) c.act({ setProp: 'hook', active: !!near });
     counters.offered = near ? 1 : 0;
@@ -323,8 +270,9 @@ export function seated(c: C) {
   for (const [id, car] of Object.entries({ ...PEOPLE, ines: 'one' })) {
     const h = c.person(id), v = c.vehicle(car);
     if (!h) continue;
-    // Not for ever: who cannot get there is there, once nobody has to wait for him.
-    if (v?.health && flat(h.position, v.position) > 3 && since(c, 'boarding') < 7) { left++; if (!g.s.errands[id] && c.tick % 20 === 0) c.act({ person: id, to: v.position, pace: 'run' }); continue; }
+    // To the door on his own feet: from three metres away he was on the seat in one step. Not for ever, and sooner once nobody sees him.
+    const waits = since(c, 'boarding') < 7 || (since(c, 'boarding') < 25 && !hidden(g, ...h.position));
+    if (v?.health && !withinVehicle(v, h.position[0], h.position[2], 0.75) && waits) { left++; if (!g.s.errands[id] && c.tick % 20 === 0) c.act({ person: id, to: v.position, pace: 'run' }); continue; }
     delete g.s.errands[id];
     g.s.people = g.s.people.filter((p) => p.id !== id);
     c.act({ signal: 'aboard/' + id });
@@ -354,7 +302,16 @@ function stopsFor(c: C, id: string): Vec3 | null {
   // Their own truck, or somebody at a wheel, is nearer: then they do not need her.
   if (up.every((p) => host(c).s.vehicles.some((w) => w !== v && w.health > 0 && w.held === undefined && !(CARS as readonly string[]).includes(w.tag ?? '') && flat(w.position, p.position) < 14))) return null;
   const who = [...up].sort((a, b) => flat(a.position, v.position) - flat(b.position, v.position))[id === 'one' && up.length > 1 ? up.length - 1 : 0];
-  return onWay(who.position);
+  const at = onWay(who.position);
+  return up.length > 1 ? abreast(c, at, id === 'one' ? LANE : -LANE) : at;
+}
+/** Metres from the middle of the road at which each of them stops, so that both have room beside the same two people. */
+const LANE = 1.8;
+/** That place so far to one side of the travellers' way, if a car fits there. */
+function abreast(c: C, at: Vec3, side: number): Vec3 {
+  const ahead = onWay([at[0] + 3, at[1], at[2]]), back = onWay([at[0] - 3, at[1], at[2]]), x = ahead[0] - back[0], z = ahead[2] - back[2], long = Math.hypot(x, z) || 1;
+  const X = at[0] - (z / long) * side, Z = at[2] + (x / long) * side, w = host(c).world, y = w.groundHeight(X, Z, at[1] + 0.8);
+  return Math.abs(y - at[1]) < 0.6 && [-2, 0, 2].every((k) => !w.blocked(X + (x / long) * k, y, Z + (z / long) * k, 1.05, 1.4)) ? [X, y, Z] : at;
 }
 /** The one that stands there for them. For whoever is on foot this is the marker. */
 export const ride = (c: C, from: Vec3): Vec3 | null => {

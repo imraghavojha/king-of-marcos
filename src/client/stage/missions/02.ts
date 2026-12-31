@@ -549,7 +549,7 @@ export const tollRoad: Score = (f) => {
   // ---- One man with a tray
   if (f.has('film/tray')) {
     const t = clamp((f.age('film/tray') - 4) / 7), from: Vec3 = [2722, -32.2, -409], to = areas.tray.center, at = mix(from, to, t), yaw = face(from, to);
-    f.actor('steward', 'cook', at, t < 1 ? 'carry' : 'wait', yaw, { ground: true });
+    f.actor('steward', 'cook', at, 'carry', yaw, { ground: true });
     f.put('stewardTray', 'tray', f.at(at, 0, 1.12, -0.42, yaw), { yaw });
     f.put('stewardCup', 'tinMug', f.at(at, 0.08, 1.16, -0.42, yaw));
     f.put('stewardCloth', 'foldedTowel', f.at(at, -0.42, 1.12, -0.1, yaw), { yaw });

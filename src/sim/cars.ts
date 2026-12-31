@@ -4,7 +4,7 @@ import type { PlayerState, Vec3, VehicleState } from '../shared/types.ts';
 import { strike } from '../shared/movement.ts';
 import { outline, reach, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 import { hasTyres } from '../shared/car.ts';
-import { cars, STANDS } from '../shared/solid.ts';
+import { cars, STANDS, CAR_BODY as BODY, PUSH_AHEAD as AHEAD } from '../shared/solid.ts';
 import { contact, contactPlayer } from './body.ts';
 import { helpless, resting } from './control.ts';
 import { fell } from './felled.ts';
@@ -22,9 +22,8 @@ import { carMeets } from './vehicles.ts';
 /** Metres per second from which he stumbles, and from which he goes down: 15 km/h, THROWS in vehicles.ts. */
 export const STUMBLE = 2.5,
   DOWN = 15 / 3.6;
-const BODY = 0.31,
-  /** Ticks a soldier is on the ground after it, about: what kick.ts makes of it. */
-  LAIN = 36,
+/** Ticks a soldier is on the ground after it, about: what kick.ts makes of it. */
+const LAIN = 36,
   /** Metres a tick a soldier gets off to the side while a slow car pushes him. */
   ASIDE = 0.07,
   /** Ticks before the same player can be hit again. Until then it only pushes. */
@@ -34,9 +33,6 @@ const BODY = 0.31,
   /** Seconds before a car that comes from behind makes itself heard. */
   HEARD = 1.1,
   FASTEST = 9,
-  /** Metres in front of it where it begins to push. His own machine carries on with the last push until it hears of the
-   * next one, 80 to 150 ms later. So a push grows and fades instead of coming and going. */
-  AHEAD = 0.3,
   /** Ticks after getting out in which no car touches him, as in vehicles.ts. */
   LEFT = 21,
   /** Ticks on its way after which a car throws whom it hits, and metres a second below which one without a driver only pushes: 10 km/h. */

@@ -56,9 +56,14 @@ export function whip(f: Frame, i: number, x: number, z: number, u: number) {
     // The blow runs down it, and the free end gets the most of it.
     const s = (k + 1) / n, bend = wild * s * Math.sin(u * 11 - s * 5 + i) + 0.35 * Math.exp(-u * 0.22) * Math.sin(u * 2.5 + 1.2 - s * 0.7);
     const q: Vec3 = [p[0] + step * Math.sin(bend) * Math.cos(way), p[1] - step * Math.cos(bend), p[2] + step * Math.sin(bend) * Math.sin(way)], a = court(...p), b = court(...q);
-    f.put(`whip${i}/${k}`, 'rope', a, { yaw: face(a, b), pitch: Math.atan2(Math.hypot(a[0] - b[0], a[2] - b[2]), a[1] - b[1]) + Math.PI, size: (step * 1.03) / 1.95, far: 60 });
+    f.put(`whip${i}/${k}`, k ? 'towLength' : 'chain', a, { yaw: face(a, b), pitch: Math.atan2(Math.hypot(a[0] - b[0], a[2] - b[2]), a[1] - b[1]) + Math.PI, size: step * 1.03, far: 60 });
     p = q;
   }
+}
+/** One that still holds, from the roof down to the board. */
+export function taut(f: Frame, i: number, a: Vec3, b: Vec3) {
+  const long = Math.hypot(...a.map((v, k) => v - b[k])), n = Math.max(1, Math.round(long)), pitch = Math.atan2(Math.hypot(a[0] - b[0], a[2] - b[2]), a[1] - b[1]) + Math.PI;
+  for (let k = 0; k < n; k++) f.put(`hoist${i}/${k}`, k ? 'towLength' : 'chain', a.map((v, j) => v + ((b[j] - v) * k) / n) as Vec3, { yaw: face(a, b), pitch, size: (long / n) * 1.03, far: 90 });
 }
 /** Torches in every fourth fist. The light of four of them is enough for all. */
 export function torches(f: Frame, age: number) {
@@ -122,16 +127,6 @@ const TEARS: [at: Vec3, yaw: number, pitch: number, roll: number, model: 'boardS
   [[1.2, 1.5, 2.85], 0, -0.6, -0.35, 'boardSkin'], [[-1.6, 1.2, 2.72], 0.1, 0.3, 0.15, 'boardRib'], [[-0.9, 1.1, -2.75], Math.PI, -0.5, 0.4, 'boardSkin'],
   [[2.8, 1.1, -1.4], 1.57, 0.7, 0.9, 'boardSkin'], [[2.72, 0.9, 1.3], 1.5, 0.35, -0.3, 'boardRib'], [[0.4, 2.4, -1.6], 0.4, -1.1, 0.2, 'boardSkin'],
 ];
-/** The bridge on the court: it breaks into six lengths where it strikes, and they fall flat from exactly where they were. `down`: seconds since, `pose`: where the whole of it was then. */
-export function bridge(f: Frame, down: number, pose: Pose, at: (p: Vec3) => Vec3) {
-  if (down < 0) return;
-  for (let i = 0; i < 6; i++) {
-    const from = at([-6.67 + i * 2.667, 0, 0]), start = turned(pose), u = clamp((down - 0.03 * Math.abs(i - 2)) / 0.42), k = u * u, bounce = 0.1 * Math.abs(Math.sin(clamp((down - 0.45) / 0.5) * Math.PI)), pitch = start.pitch * (1 - k), over = Math.sign(start.roll) * Math.PI;
-    // Its plate stands on its edge, already past upright (so `turned` gives it with a roll of half a turn), and goes over: never through the floor.
-    const stands = (p: number) => court(0, 0.1, 0)[1] + 1.6 * Math.abs(Math.sin(p));
-    f.put('span' + i, 'bridgeBit', [from[0] + 0.12 * dice(i + 80) * u, stands(pitch) + (from[1] - stands(start.pitch)) * (1 - k) + bounce, from[2] + 0.25 * dice(i + 81) * u], { yaw: start.yaw + 0.16 * dice(i + 82) * k, pitch, roll: over + (start.roll - over) * (1 - k), far: 70 });
-  }
-}
 /** What it does to the stand it goes into. Blocks first: rows of seats, sheets of its own housing, splinters. Then the lamps in it burst one after another. The dust is a wall of its own, see `fronts` in board.ts, and rises to the roof. */
 export function strikes(f: Frame, hit: number, pose: Pose, at: (p: Vec3) => Vec3) {
   if (hit < 0) return;

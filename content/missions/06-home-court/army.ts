@@ -156,10 +156,10 @@ const OUT = {
   east: [court(12, 0, 0.4), court(20, 0, 0.4), court(21, 0, 9)],
 };
 const UNDER = { left: [court(-12, 0, 0.4), TUNNEL, court(-25.8, 0, 0.2), court(-27.2, 0, -6)], right: [court(-12, 0, 0.4), TUNNEL, court(-25.8, 0, 0.6), court(-27.2, 0, 7)] };
-/** The first cable has snapped, and they stop and stare at it. They run when the rail that hung over them comes down, a second and a half before the board does: earlier, and nobody would be left for it to fall on. */
-const RUN = T.tears + 1.9;
+/** The first cable has snapped, and they stop and stare at it. They run when it tips over their heads, a second and a half before it falls: earlier, and nobody would be left for it to fall on. */
+const RUN = T.tears + 1;
 /** The last ones. They are not part of the crowd that sees it coming. */
-export const LATE = 'pushers';
+const LATE = 'pushers';
 /** Those on the far side of the board once it lies there. */
 const BACK = 'floodback';
 /** The board hangs over the court until here, in seconds of the piece. After that nobody has a reason to run any more. */
@@ -169,7 +169,7 @@ const CALM = T.hits + 7.5;
  * heads they stop and look up, see the step `snaps` in fall.ts. As it falls they belong to src/sim/scatter.ts: they run, fall over one another, and drag their friends away.
  */
 /** So long the crowd waits for a place nobody sees. Whoever has none by then stays away: from here it is three seconds to the court, and when the cable snaps they have to stand there. */
-const WAITS = T.snaps - 3.6;
+const WAITS = T.level + 0.4;
 /** Nobody sees somebody come here: not from where he stands, and not in his picture, which is taken from behind him and shows more than he sees over the edge of a floor. */
 const empties = (c: C, at: Vec3) => unseen(c, ...at) && !c.players.some((p) => pictured(host(c), p, ...at));
 export function flood(c: C) {
@@ -202,10 +202,8 @@ export function flood(c: C) {
   if (t > RUN + 2 && c.tick % 10 === 0) eachSoldier(c, (i, x, y, z) => { const a = g.s.army, name = a.groups[a.group[i]] ?? '', at = inHall([x, y, z]); if ((name.startsWith('flood') || (name === LATE && t > T.hits + 1)) && at[0] < -14.5 && at[1] < 1) leaves(c, i, x, y, z); });
   // Those outside have heard nothing of it and still push in, just as it comes their way.
   // Where somebody sees them come they stay away, like the others.
-  // Let them gather behind the corner before the lens swings down and exposes
-  // the end of the queue. They still set out at the same moment.
-  if (t > T.tears && t < T.runs - 5 && c.counters['flood/late'] === undefined && [-3.5, 0, 3.5].every((z) => [-1.5, 1.5].every((x) => empties(c, court(-27.4 + x, 0, -7.4 + z)))) && mark(c, 'flood/late')) c.act({ spawn: { at: PUSH, unit: 'levy', count: 14, group: LATE, fixed: true, pose: 'guard', yaw: HALL - Math.PI / 2 } });
-  if (t > T.runs - 5.4 && since(c, 'flood/late') > 1.1 && t < T.runs && mark(c, 'flood/in')) c.act({ herd: LATE, way: [PUSH, court(-27.2, 0, -6.4), court(-25.8, 0, 0.4), TUNNEL, GATE, court(-13, 0, 0.4), court(-9, 0, 0.4), court(-4, 0, 0.4)], pace: 5, width: 1.2 });
+  if (t > T.snaps + 0.2 && t < T.tears - 0.3 && c.counters['flood/late'] === undefined && [-3.5, 0, 3.5].every((z) => [-1.5, 1.5].every((x) => empties(c, court(-27.4 + x, 0, -7.4 + z)))) && mark(c, 'flood/late')) c.act({ spawn: { at: PUSH, unit: 'levy', count: 14, group: LATE, fixed: true, pose: 'guard', yaw: HALL - Math.PI / 2 } });
+  if (t > T.tears + 0.2 && since(c, 'flood/late') > 1.1 && t < T.runs && mark(c, 'flood/in')) c.act({ herd: LATE, way: [PUSH, court(-27.2, 0, -6.4), court(-25.8, 0, 0.4), TUNNEL, GATE, court(-13, 0, 0.4), court(-9, 0, 0.4), court(-4, 0, 0.4)], pace: 5, width: 1.2 });
   const board = course!.piece('board');
   // Whoever is still in the tunnel cannot see it and runs on.
   for (let k = 0; k < FLOOD.length; k++) if (t > (k < 4 ? T.snaps + 1.2 : T.tears - 0.2) && mark(c, 'flood/stands' + k)) { c.act({ herd: 'flood' + k, way: null }); c.act({ group: 'flood' + k, pose: 'spectate' }); }

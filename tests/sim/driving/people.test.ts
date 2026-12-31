@@ -15,18 +15,20 @@ function meet(speed: number, there: boolean, walls: ReturnType<typeof wall>[] = 
   try {
     const g = new Game(config(1, 2), { mission: arena({ setup: [{ vehicle: 'pickup', at: [0, 0, 12] }] as never }), buildings: walls.length ? [building(...walls)] : [] }), v = g.s.vehicles[0], [me, him] = g.s.players;
     me.vehicle = 0; me.stance = 'driving'; v.occupants = [me.id]; v.speed = v.driveSpeed = speed; v.velocity = [0, 0, -speed];
-    let inside = 0;
+    /** The most it has lost of the speed it had. */ let inside = 0, top = 0, lost = 0;
     for (let t = 0; t < 45; t++) {
       if (t === 0) him.position = there ? [0.2, 0, 0] : [40, 0, 0];
       g.input(0, { ...still, seq: t + 1, moveY: 1 }); g.input(1, { ...still, seq: t + 1 }); g.tick();
       if (withinVehicle(v, him.position[0], him.position[2], 0)) inside++;
+      top = Math.max(top, v.driveSpeed ?? 0); lost = Math.max(lost, 1 - (v.driveSpeed ?? 0) / top);
     }
-    return { inside, speed: v.driveSpeed ?? 0, health: him.health };
+    return { inside, lost, speed: v.driveSpeed ?? 0, health: him.health };
   } finally { [tyres.on, cars.on] = old; }
 }
 test('one man costs a pickup at 12 m/s what cars.ts says, about a fifth with the pushing after it, and he lives', () => {
   const hit = meet(12, true), free = meet(12, false);
-  assert.ok(hit.speed < free.speed - 0.1 && hit.speed > free.speed * 0.75, `${hit.speed} of ${free.speed}`);
+  // Until 31 December this compared where both had got to after a second and a half. Since every car has its own engine the free one gains 4 m/s in that time, and the measure was of the engine.
+  assert.ok(free.lost < 0.01 && hit.lost > 0.1 && hit.lost < 0.25, `it lost ${(hit.lost * 100).toFixed(0)} % of its speed, and ${(free.lost * 100).toFixed(0)} % with nobody there`);
   assert.equal(hit.health, 100, 'its weight, not a wound'); assert.ok(hit.inside < 6, `${hit.inside}`);
 });
 test('at 58 km/h a pickup goes through the wall of a house, and does not stop at the window that comes down with it', () => {

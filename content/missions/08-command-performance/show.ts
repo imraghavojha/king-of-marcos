@@ -15,7 +15,7 @@ import { call as lineUp } from './call.ts';
 import { drawn, lamp, real, reads, sceneOf, scenes } from './scenes.ts';
 import { restless, turns } from './turns.ts';
 import { dresses, gone, hands, loud, manners, off as goOff, part, played, shown } from './wardrobe.ts';
-import { areas, building, DRIVER_SEAT, rooms, SEATS, traps } from './places.ts';
+import { approachBus, areas, BOARD_RUN, building, DRIVER_SEAT, rooms, SEATS, traps } from './places.ts';
 import { corner } from './walk.ts';
 import { lines } from './lines.ts';
 import { overTrap } from './sets.ts';
@@ -307,6 +307,8 @@ function escape(c: C) {
   if (o?.id === 'bridge') o.goal = atBus ? 'Cover the bus' : 'Reach the bus';
   const called = atBus || m['called'] !== undefined || cast.some((_, i) => aboard(c, i)) || along(c).some((h) => h.mode === 'follow' || !!c.near(h.position, 7)) || c.elapsed > (m['shoes'] === undefined ? 5 : 2);
   if (called && mark(c, 'called')) c.act(along(c).some((h) => c.near(h.position, 9)) ? lines.met : lines.alone);
+  const coach = bus(c);
+  let first = -1, shortest = Infinity;
   for (const [i, id] of cast.entries()) {
     const h = c.person(id);
     if (!h || !called || aboard(c, i)) continue;
@@ -318,13 +320,13 @@ function escape(c: C) {
       m['bus/nearer'] = c.tick;
       m['bus/left/' + i] = distance;
     }
-    if (distance < 8.5) {
-      mark(c, 'aboard/' + i); mark(c, 'out/' + i);
+    if (coach && distance < 8.5) {
       c.act({ person: id, mode: 'wait' });
-      const n = cast.filter((_, k) => aboard(c, k)).length;
-      c.act({ signal: 'bus/aboard' + n });
-      // Which of the four it is: the picture takes him from here round the bus, in at the front door and to his seat.
-      c.act({ signal: 'bus/in/' + i });
+      // Admit the nearest first. Starting a longer run early sends
+      // that actor through the people waiting ahead of them.
+      const way = approachBus(coach, h.position);
+      const run = way.slice(1).reduce((d, p, k) => d + flat(way[k], p), 0) / BOARD_RUN;
+      if (run < shortest) { first = i; shortest = run; }
       continue;
     }
     // The bridge is a single file between two rails. Use its surveyed centre
@@ -354,6 +356,16 @@ function escape(c: C) {
     const e = g.s.errands[id];
     if (e) delete e.pace;
     if (e && (m[fear] ?? 0) < (friend ? 60 : 240) && threatened(c, h.position)) { m[fear] = (m[fear] ?? 0) + 1; e.pace = 0; }
+  }
+  // Leave a second between arrivals at the single front step, where
+  // they slow from a run to a walk and turn into the aisle.
+  const arrival = c.tick + Math.ceil(shortest * 30);
+  if (first >= 0 && arrival >= (m['bus/nextStep'] ?? 0)) {
+    m['bus/nextStep'] = arrival + 30;
+    mark(c, 'aboard/' + first);
+    mark(c, 'out/' + first);
+    c.act({ signal: 'bus/aboard' + cast.filter((_, k) => aboard(c, k)).length });
+    c.act({ signal: 'bus/in/' + first });
   }
   // The driver counts one after the other. Two got in within half a second, and he said "Four. Get in!" and after it "Three. Who's missing?".
   const n = cast.filter((_, k) => aboard(c, k)).length;

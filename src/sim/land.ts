@@ -154,7 +154,8 @@ export class Land {
       if (y === GONE) continue;
       const ramp = cols.hasRamp(w, x, z);
       this.links.fill(-1, i * LINKS, i * LINKS + LINKS);
-      let walled = false;
+      // A low wall of the ground is thinner than a square and may stand between two of them. Nobody steps over it, so beside one a real step is tried as well.
+      let walled = !!w.ground?.nearby(x, z).length;
       for (let d = 0; d < 8; d++) {
         // Doors in houses that stand at an angle can only be walked through diagonally.
         if (d === 4 && !walled && !ramp) break;

@@ -43,6 +43,8 @@ A recording takes 60 to 250 MB in reports/clip/raw. capture.mjs does not start w
 |---|---|
 | body in world | a point of the skin is behind a drawn surface which the middle of its limb is in front of, or the line through a limb goes through one: deeper than 3 cm, in at least 3 pictures in a row. Also a hip, chest or head with the backs of triangles on all sides |
 | body in body | the same against the posed skin of another person, soldier or horse |
+| own body | the same body asked about itself: a hand or forearm in the own trunk or thigh, the own weapon in the trunk or head, legs outside of the coat or habit (from 5 cm on, cloth and skin touch there all the time), the head through the helmet (from 1 cm on) |
+| stretched | the skin along one arm or leg is drawn out more than 25 cm beyond its length at rest: the bones may be right each for itself and the shin still end beside the shoe. A shoe or sleeve that is a piece of its own counts as joined where it touches the limb at rest. Ordinary poses stay under 25 cm |
 | weapon | the weapon of a player, in the world or in somebody. Those of soldiers are parts of their bodies: `held ...`, `shield ...` |
 | feet | both soles more than 4 cm above the drawn floor while he stands (`hovers over`). Soles in the floor are `body in world` |
 | hand | what he should hold (a phone, bag, case, script or bread of the stage's people, the weapon of a soldier or player) is more than 10 to 12 cm from his hands |
@@ -64,11 +66,17 @@ last line of each table and under `meant` in result.json: sitting (up to 9 cm), 
 stops the mission, looks at two people of the stage and does known things to them, one after the other: a wall 10, 5 and 2 cm into the back, a table through the hand, a floor 6 cm over the soles, one in the other, a jump, a slide,
 floating, a box over the lens, a cart into a wall, vanishing. They are really drawn. Take a recording that begins before its scene: once a scene holds the lens it looks where it likes, and what is out of the picture is not measured. The last command says what was found and how deep.
 
+    tools/clip/faults.sh                 or with other recordings: faults.sh 08-play-call:21 10-play-list:23 12-play-fire:6 08-play-call:17 (people of the stage, soldiers, player with a long gun, shapes; a planned job and the second in it)
+
+is the harder proof, asked for by the owner's rules (docs/audit/drawn-clips.md has the table): in a throwaway copy of the source it builds in a hand in the own hip, the rifle through the chest, men half in a wall, feet 10 cm in the floor, two in one place, a horse in a horse, a head through its helmet, a coat through the legs, and
+between them the same figures left alone, touching or side by side, which nothing may be said about. The table goes to reports/clip/FAULTS.md. Look at the pictures of the recordings before believing it: a fault that is not in the picture proves nothing.
+
 ## What it cannot see
 
-- A body in itself (hand in the own hip), hair, beards, crests, skirts that go through legs.
+- Of a body in itself: arm in arm, leg in leg, the pack, and the clothes of the stage's people, which are one skin with them. Whoever wears a shawl or has his hands in his sleeves is reported although it is meant. Hair, beards, crests.
 - Leaves, boughs, grass, crape myrtles and junipers, wires, banners and curtains that the shader moves. Trunks are round pillars up to 3 m. Bullet holes, rubble thrown by the shader and the soldiers beyond the army's own (`Distant ranks`) are not there.
 - Cloth that the shader bends is measured where it hangs at rest.
+- Bushes and small plants somebody walks through, and a walking pose in the air while he falls: nobody is told.
 - What stands behind leaves: they are not recorded, so `seen` is too high there.
 - Glass that is only a pane of light: the second mode calls such windows solid but not drawn.
 - Rooms of Mission 1 are drawn in one piece each: the table says `arba/home bed 1`, not whether it is the chair or the desk.

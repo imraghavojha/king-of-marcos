@@ -107,6 +107,23 @@ function reaches(c: C) {
   return c.players.some((p, i) => p.health > 0 && flat(p.position, at) < 2.4 && !!(kit[i].frame.buttons & Button.use) && eyesOn(p, at, 0.35));
 }
 
+/** It is between him and them. The others stay where they are and look: left to themselves they walked up to whoever they had been after, stood
+ * round them at arm's length and got onto the tables for it. When it goes loud they are who they were. */
+function audience(c: C) {
+  const g = host(c), a = g.s.army, v = a.view, over = !!ended(c), GUARD = poses.indexOf('guard');
+  if (over ? !mark(c, 'bn/audience') : c.tick % 3) return;
+  for (let i = 0; i < v.count; i++) {
+    if (!(a.hp[i] > 0) || v.engine[i] || a.boss[i] || a.groups[a.group[i]] === 'master') continue;
+    const key = 'bn/stays/' + v.id[i];
+    if (over) { if (c.counters[key] !== undefined && v.pose[i] === GUARD) pose(g, i, 'join'); continue; }
+    // Whoever is just climbing over something comes down first.
+    if (v.pose[i] || Math.abs(v.y[i] - FLOOR) > 0.3 || flat([v.x[i], 0, v.z[i]], MASTER) > 22) continue;
+    pose(g, i, 'guard');
+    v.yaw[i] = Math.atan2(v.x[i] - MASTER[0], v.z[i] - MASTER[2]);
+    c.counters[key] = c.tick;
+  }
+}
+
 /** Whoever walks out has answered as well, in whatever part of it. Their weapons are their own again a few seconds later. */
 function leaves(c: C) {
   const n = c.counters;
@@ -270,40 +287,9 @@ function order(c: C) {
   o.goal = n['bn/how'] === undefined ? 'Answer him' : 'Nod, or shake';
   o.target = [...((n['bn/ask'] ?? 0) > 1 ? LAY : MASTER)];
 }
-// The student is a person outside the army's separation pass. During
-// the truce the smith is also fixed at his mark. A guard coming to a
-// stop beside either must take the last step around them.
-function clearBench(c: C) {
-  const student = c.person('classmate');
-  if (!student || student.mode !== 'wait' || !c.near(MASTER, 30)) return;
-  const { s, world } = host(c), a = s.army, v = a.view;
-  const fixed = [student.position], master = a.groups.indexOf('master');
-  for (let i = 0; i < v.count; i++) {
-    if (a.group[i] === master && a.hp[i] > 0 && v.pose[i] === poses.indexOf('talk')) fixed.push([v.x[i], v.y[i], v.z[i]]);
-  }
-  for (let i = 0; i < v.count; i++) {
-    if (a.group[i] === master || !(a.hp[i] > 0) || a.climb[i] || v.engine[i] || a.rail[i]) continue;
-    for (const [x, y, z] of fixed) {
-      const dx = v.x[i] - x, dz = v.z[i] - z;
-      if (Math.abs(y - v.y[i]) > 0.65 || dx * dx + dz * dz >= 0.55 ** 2) continue;
-      const d = Math.hypot(dx, dz), step = Math.min(0.08, 0.55 - d), angle = d > 0.01 ? Math.atan2(dz, dx) : i;
-      for (const turn of [0, 0.75, -0.75, 1.3, -1.3]) {
-        const X = v.x[i] + step * Math.cos(angle + turn), Z = v.z[i] + step * Math.sin(angle + turn);
-        const Y = world.groundHeight(X, Z, v.y[i] + 0.25);
-        if (Math.abs(Y - v.y[i]) > 0.22 || world.blocked(X, Y, Z, 0.28, 1.66)) continue;
-        if (s.players.some(p => Math.abs(p.position[1] - Y) < 0.7 && Math.hypot(p.position[0] - X, p.position[2] - Z) < 0.46)) continue;
-        // placed: an 8 cm separation step after checking height, wall clearance and all players above.
-        v.x[i] = X; v.y[i] = Y; v.z[i] = Z;
-        break;
-      }
-    }
-  }
-}
-
 /** Lives in the act for as long as it runs. */
 export function bench(c: C) {
   if (c.id !== 'forge') return;
-  clearBench(c);
   // The order is the player's: a moment holds its act, but only once it has begun.
   if (c.big === '' && !ended(c)) {
     if (since(c, 'boiler/burst') > 3) return c.act({ goto: 'store' });
@@ -334,6 +320,7 @@ export function bench(c: C) {
   // Then he looks at them for a second before he asks anything.
   if ((c.big === 'come' || c.big === 'talk') && c.counters['crane/in'] !== undefined && c.counters['bn/ask'] === undefined && c.counters['bn/open'] === undefined && free(c) && mark(c, 'bn/said/door')) { speak(c, words.door); c.counters['bn/quiet'] += 30; }
   order(c);
+  if (talking(c) || (ended(c) && c.counters['bn/begins'] !== undefined)) audience(c);
   if (talking(c)) {
     if (since(c, 'bn/taken') < 2.5 && c.used('proof') && free(c) && mark(c, 'bn/said/takes')) speak(c, words.takes);
     gestures(c); turns(c); if (c.used('chain')) finish(c, 'won'); else leaves(c);
