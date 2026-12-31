@@ -1,6 +1,6 @@
 # Physics, driving, getting in and out
 
-By the lead until 31 December, 11:45, since then by the one helper for physics and driving: **developer tested. The first [independent review](../evidence/review-driving-1.md) of 37c4b1f2c refused it on 31 December;** what was repaired since stands under "Refused" and waits for the second. Last change 31 December, 13:15. Rules of contact: [CONTACT.md](../CONTACT.md). Numbers of the cars: [CAR.md](../../src/shared/CAR.md).
+By the lead until 31 December, 11:45, since then by the one helper for physics and driving: **developer tested. The first [independent review](../evidence/review-driving-1.md) of 37c4b1f2c refused it on 31 December;** what was repaired since stands under "Refused". **The [second](../evidence/review-driving-2.md) refused `463728cca` too;** its points 1 to 5 are repaired since and wait for the third. Last change 31 December, 15:00. Rules of contact: [CONTACT.md](../CONTACT.md). Numbers of the cars: [CAR.md](../../src/shared/CAR.md).
 
 ## What was wrong and what was changed
 
@@ -40,6 +40,16 @@ By the lead until 31 December, 11:45, since then by the one helper for physics a
 | A second press on the way to a door sends him back without a word | Meant as a change of mind | It does nothing. Walking away from the door is the change of mind | the same |
 
 With the camera's team: the lens under the roof of the boat, the picture that whips round when he backs, a cut-open car when he gets out, the roof of the bus before the road.
+
+## Refused by the second review, repaired since, not yet reviewed again
+
+| What the reviewer saw | Cause | Now | Check that was red before | Film |
+|---|---|---|---|---|
+| Suburban into a parked pickup: 92 to 41 health in a sixth of a second at 9 km/h. Golf cart held against a wall: 12 health at walking pace. Pickup pushing a bike: 30 payments, 100 to 1 | `blow` added every change of speed, speeding up too, and a car that pushes another judders between 19 and 27 km/h from tick to tick | One crash is paid once, by the speed that is lost for good (`src/sim/bed.ts`, `25f696b8c`). **The judder itself is still there as motion**, it costs nothing any more | `tests/sim/driving/paid-once.test.ts`, 4 of 7 | FILM1 |
+| The father of mission 1 before the bumper at 31 km/h, standing; a prisoner 31 m at 60 km/h; a friend 14 m, unhurt | The engine only pushed people of the story, and nothing else asked for them | From 15 km/h on he is thrown off to the side he is on, lands on his back, gets up after 3.7 s and goes on with what he did. He has no health to lose. Slower, he steps aside. A friend is hurt by 2.2 for each metre a second above 15 km/h, never to death; a ridden horse throws him too (`meetFolk()` and `hit()` in `src/sim/cars.ts`, `d8fe4c2c3`, `25d73f724`). A test that wanted "it costs no health" was changed for it, in `tests/sim/felled.test.ts` and `tests/net/cars.test.ts` | `tests/sim/driving/folk.test.ts`, 9 of 10 | 1 `drive`, the reviewer's order: father and daughter fly off to the left, lie, get up |
+| The bike stands by itself after it threw its rider | Nothing knew that it can lie | It falls on its side and slides to a stop: when it throws him, when he gets off at speed, when a car runs into it. Whoever gets on picks it up (`b0c2bf5e4`) | `tests/sim/driving/bike-falls.test.ts`, 3 of 3 | FILM2 |
+| The bike rides through cavalry and thirty soldiers | Everybody took the same few km/h from every vehicle | A man on foot takes a fifth of its speed, a horse with its rider three quarters, and that throws him (`3f46b3223`) | `tests/sim/driving/bike-hits.test.ts`; the thirty soldiers threw him with the new sum already | not filmed |
+| The vehicle breaks at 60 km/h and the driver stands beside it, unhurt | He was simply set down | In a car he stays where he is; after two seconds the fire takes 8 health every half second, until he gets out. Off a bike or a horse he falls at its speed (`bb1f61c21`, also in `src/sim/combat.ts`) | `tests/sim/driving/breaks.test.ts` | not filmed |
 
 ## Since 11:45, not reviewed by anybody else
 
@@ -81,12 +91,16 @@ that push, at up to 1,828 m/s (the bus in the river bed of mission 7, found by t
 4. **Every vehicle in every act of all missions, from eight sides, in and out** (`37c4b1f2c`, 31 December, 08:10; in the simulation, one player): 537 tries, 475 good. The other 62: in 24 the mission had put him at the wheel itself when the act was loaded (11 `run` and `gold`, the bus of 8 `page`), so the check judged nothing; 16 are locked by the mission and say so when the key is pressed (1 `home`, 13 `rain`); 8 are the pickup of 11 `ride`, which rolls; 8 the horses of 15 `ride`; 3 boats of 5 were not offered from one side, and 3 tries in 11 `garage` failed, a scene in which the car is moving with its floor: these 6 are not explained yet. Two were real: beside the pickup of 11 `ride`, which rolls at 4.4 m/s, the key put him into the seat from up to 3.7 m (repaired in `482418a8a`: he runs along to the door up to 4 m/s, what is faster is offered to nobody on the road; test in `tests/sim/boards.test.ts`), and in 15 `ride` whoever gets off his horse sits on another one in the same tick (with the missions' team).
 5. With all doors blocked by a wall he is still put into a vehicle without a way. It did not happen in any mission.
 6. Trunks were drawn leaning, 0.27 m beside themselves at the height of a head; now they are drawn upright so far. Above that they still lean, to 0.33 m at three metres: the roof of the boat meets that.
-7. Two of 36 crashes against a wall still leave a pickup 6 to 19 cm in the other car for four ticks.
+7. Four of 36 crashes into the side of a car that stands at a wall still leave them in each other: sedan at 30 km/h 15 cm, suburban at 80 km/h 34 cm, pickup at 55 and 80 km/h 19 and 18 cm, up to four ticks. Cause: the squeezed car turns about 7 degrees in its own turn, `apart()` then sets it out of the wall and into the other one, and `part()` cannot move it because of the wall. Two repairs failed: turning it back every time makes the one that pushes stop dead in every other tick, and only for empty cars it cures none of the four. Taken out again, one try is left.
 8. Never tried: driving with a full car of friends over a real connection.
-9. The repairs after the first independent review have not been reviewed.
-10. Mission 4 "Out": two riders stand 1.5 m in each other for 26 ticks, with and without `flanks()`. Found 31 December, cause not known.
+9. The repairs after the second independent review have not been reviewed. Its points 7 (through his own open door), 8 (a car on its side stands up by itself) and from 9 the lamp posts, the bike walled in on four sides and the empty pickup that brakes by itself come next.
+10. Mission 4 "Out": two riders stand 1.5 m in each other for 26 ticks, with and without `flanks()`. **No fault a player meets:** it happens 146 m from everybody, and nobody beyond 85 m of a player has a body in the engine. With a player beside them the same two never touch.
 11. Between the second boat of mission 5 and its buoy there is half a metre. Who rises exactly there does not get his head out, and has to swim on himself.
 12. The rope that pulls (`hooked`) keeps its full pull along a wall since `26cc21499`; the same for somebody who is dragged (`draggedBy`) is in the code, without a test of its own.
 13. Mission 7, "from the mud as well as from the crown" (`tests/missions/water.test.ts`): red, the third wedge does not come out from below within 20 s. It was red before 11:45 too, with the files of `4c5b5a004`. For the team of that mission.
+
+14. Boats, from the lead, not begun: over the stern he vanishes and is at the wheel 5.5 m away; the boat drives through a swimming mare; whoever jumps on a boat at 14 m/s comes down 9 m behind it; at x 448 to 478 in mission 7 it crept at 1 m/s.
+
+**Looked for and no fault:** the exit of the yard in mission 1 (3545.19, -31.86, -283.81) is an ordinary corner, the door is 1.3 m wide and its edge 29 cm to the right of him; square on he goes through. People of the story under falling pieces: all 16 missions, nobody stands where one comes down in play.
 
 **Asked again and not found on this build:** mission 11 `chase` beside the dirt bike (31 December, 13:05, the exact orders). "Get in" is shown, the first E brings him onto it, and he rides 26 m along the hedge without losing speed once, until he rides into a lamp post at 65 km/h and is thrown off, 19 health. The mark ends 2.1 m from the flank of the bike: from three centimetres further away there is neither mark nor answer.
