@@ -21,4 +21,4 @@ Everybody else reads these three, in this order, and nothing else by default:
 
 **After your memory was shortened:** read the three again, then your own brief. **Before you hand over:** [docs/HANDOFF.md](docs/HANDOFF.md).
 
-Look up when you need it: [architecture](docs/ARCHITECTURE.md), [contact rules](docs/CONTACT.md), [cars](src/shared/CAR.md), [movement](docs/LOCOMOTION.md), [lab commands](docs/TESTERS.md), [playing with keys and pictures](tools/play/README.md), [writing missions](src/sim/MISSIONS.md), [what is archived and why](docs/archive/README.md).
+Look up when you need it: [architecture](docs/ARCHITECTURE.md), [contact rules](docs/CONTACT.md), [cars](src/shared/CAR.md), [movement](docs/LOCOMOTION.md), [lab commands](docs/TESTERS.md), [playing with keys and pictures](tools/play/README.md), [writing missions](src/sim/MISSIONS.md), [what we reuse and what we tried](docs/REUSE.md), [what is archived and why](docs/archive/README.md).
