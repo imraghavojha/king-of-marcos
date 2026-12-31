@@ -85,6 +85,8 @@ export function authority(g: Game) {
     if (o.x === b.x[i] && o.z === b.z[i] && o.Y === b.y[i]) continue;
     const at = feet(g, o);
     b.x[i] = at[0]; b.y[i] = at[1]; b.z[i] = at[2];
+    // Where the wall has left it is where the horse goes on from. horse.ts kept a place of its own, up to 70 cm away, and in every tick each put him back to his.
+    if (a.rein[i]) { a.reinX[i] = at[0]; a.reinZ[i] = at[2]; }
   }
   for (const [h, o] of folk) if (o.x !== h.position[0] || o.z !== h.position[2] || o.Y !== h.position[1]) { const at = feet(g, o); h.position[0] = at[0]; h.position[1] = at[1]; h.position[2] = at[2]; }
   k.left.clear();
