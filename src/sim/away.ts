@@ -60,6 +60,18 @@ function beside(g: Game, friend: PlayerState, moving: boolean, tall = 1.75): Vec
   return [x, y, z];
 }
 
+/** His friend sits in a booth, hangs from an edge or creeps along one, and that too can last for minutes. Then he stands on the nearest firm ground that friend can see, a floor higher or lower if it must be. */
+function around(g: Game, friend: PlayerState): Vec3 | null {
+  const w = g.world, [x, y, z] = friend.position;
+  for (const far of [0.9, 1.4, 2, 2.8, 4, 6]) for (let k = 0; k < 12; k++) {
+    const turn = friend.yaw + (k * Math.PI) / 6, X = x + Math.sin(turn) * far, Z = z + Math.cos(turn) * far, floor = w.groundHeight(X, Z, y + 2.4);
+    if (Math.abs(floor - y) > 2.4) continue;
+    const h = ground(g, [X, floor, Z]);
+    if (h !== null && !w.covered(x, y + 1.2, z, X, h + 1.2, Z) && g.s.players.every((q) => flat(q.position, [X, h, Z]) > 0.6 || Math.abs(q.position[1] - h) > 1.5)) return [X, h, Z];
+  }
+  return null;
+}
+
 /**
  * His friends ride, and a horse carries one. So he gets a free one beside them: his own if it is still there, or else the nearest. Where none is left, or no
  * room for one, he stands there on foot after a while: without a body he would be out of the game for as long as they ride. False: ask again.
@@ -107,7 +119,7 @@ export function comeBack(g: Game, id: number): boolean {
     Math.abs(friend.position[1] - p.position[1]) < 1.5 &&
     !near.some(q => flat(q.position, p.position) < 0.65 && Math.abs(q.position[1] - p.position[1]) < 1.5) &&
     !g.world.covered(p.position[0], p.position[1] + 1, p.position[2], friend.position[0], friend.position[1] + 1, friend.position[2]);
-  const at = here ? p.position : friend ? beside(g, friend, n >= MOVING) : drives ? drives.position : low ? beside(g, low, true, LOW) : swimmer ? afloat(g, swimmer) : near.length ? null : ground(g, p.position) !== null ? p.position : was.firm ?? p.position;
+  const at = here ? p.position : friend ? beside(g, friend, n >= MOVING) : drives ? drives.position : low ? beside(g, low, true, LOW) : swimmer ? afloat(g, swimmer) : near.length ? (n >= MOVING ? near.reduce<Vec3 | null>((found, q) => found ?? (q.stunt && q.vehicle === null && q.health > 0 && !inOtherHands(q) ? around(g, q) : null), null) : null) : ground(g, p.position) !== null ? p.position : was.firm ?? p.position;
   if (!at) return false;
   const yaw = here ? p.yaw : (friend ?? drives ?? low ?? swimmer)?.yaw ?? p.yaw, health = p.health > 0 ? p.health : 45;
   const me: PlayerState = {

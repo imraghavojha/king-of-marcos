@@ -8,6 +8,10 @@ import { Room } from '../../server/room.ts';
 import { hosted, listMissions, loadGame } from '../../server/host-sim.ts';
 import { hurt } from '../../src/sim/combat.ts';
 import { place, startAt } from '../../src/sim/start-at.ts';
+import { person } from '../lab/person.ts';
+import { contender } from '../lab/plays.ts';
+import { led } from '../../src/lab/adapter.ts';
+import { Button as B } from '../../src/shared/types.ts';
 import { Time } from '../../tests/net/time.ts';
 import { before, read, KEYS, MOUSE, FRAME, PIXEL, FILMED, LONGEST } from './hands.mjs';
 
@@ -141,6 +145,82 @@ async function capture(label) {
   console.log(JSON.stringify(row));
   appendFileSync(join(out, 'views.jsonl'), JSON.stringify(row) + '\n');
 }
+// The person of the lab (tools/lab/person.ts) at the real keys and mouse of every page. He thinks with the room's own state, so he knows the way:
+// this shows what two screens make of the same game, not whether anybody finds through it.
+const PRESS = { [B.fire]: 'lmb', [B.aim]: 'rmb', [B.jump]: 'space', [B.sprint]: 'shift', [B.crouch]: 'c', [B.reload]: 'r', [B.melee]: 'f', [B.use]: 'e', [B.throwItem]: 'g', [B.swapShoulder]: 'q', [B.dive]: 'x' };
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+async function bots(length) {
+  const label = String(++shots).padStart(3, '0'), truths = new Map(), told = new Map(), last = [], bare = [];
+  let mind = null, brains = [], act = '', shot = -999, next = Date.now() + 60_000;
+  const pages_ = pages.map(() => ({ down: new Set(), view: null, slot: 0 }));
+  const say = (what, more) => {
+    const n = (told.get(what) ?? 0) + 1; told.set(what, n);
+    if (n <= 6 || n % 100 === 0) { const row = { label, bots: what, n, frame, gameTick: game.s.time, act: game.s.objective?.id, ...more }; console.log(JSON.stringify(row)); appendFileSync(join(out, 'bots.jsonl'), JSON.stringify(row) + '\n'); }
+  };
+  const picture = async (why) => { if (frame - shot < 60 || shots > 60) return; shot = frame; const name = `${label}-${frame}-${why.replace(/\W+/g, '_').slice(0, 40)}`; await all((page, i) => shoot(page, name + '-' + i)); console.log('picture', name); };
+  for (let j = 0; j < length * 30; j++) {
+    if (Date.now() > next) { await globalThis.passTurn?.(); next = Date.now() + 60_000; }
+    time.to(1000 + ++frame * FRAME);
+    room.step();
+    time.to(time.now);
+    const s = room.latest, why = [];
+    if (s) {
+      truths.set(s.tick, structuredClone({ players: s.players, vehicles: s.vehicles, objective: s.objective && { id: s.objective.id, goal: s.objective.goal }, props: s.props })); truths.delete(s.tick - 90);
+      for (const e of game.events) if (['playerDowned', 'playerRevived', 'brought', 'moved'].includes(e.type) || (e.type === 'mission' && /^(restore|complete|film)/.test(e.phase))) { say(`${e.type} ${e.phase ?? e.player}`); why.push(e.phase ?? e.type); }
+      if ((s.objective?.id ?? 'over') !== act) { act = s.objective?.id ?? 'over'; say('act ' + act, { goal: s.objective?.goal }); why.push('act_' + act); }
+    }
+    // Everybody whose page is here has to have a body.
+    if (s) for (const [i, v] of last.entries()) if (v && pages[i] && !s.players.some((q) => q.id === v.me)) { bare[i] = (bare[i] ?? 0) + 1; if (bare[i] === 150) { say(`P${v.me} has had no body for five seconds`); why.push('no body'); } } else bare[i] = 0;
+    if (mind !== game) { mind = game; brains = pages.map(() => null); }
+    await all(async (page, i) => {
+      const me = pages_[i], id = me.view?.me ?? i, k = game.playerIndex(id), p = game.s.players[k];
+      let keys = new Set(), x = 0, y = 0;
+      if (me.view?.holds) { if (me.view.filmTime > 2 + i) keys.add('space'); }
+      else if (p && s?.objective && s.players[k]?.id === id && me.view && !me.view.away) {
+        const b = brains[i] ??= { who: person(game, 1 + id * 31, k), win: contender(game, k) };
+        const f0 = b.who.play(led(game, s)); b.who.gaze = null;
+        const f = b.win(f0, (yaw) => { b.who.gaze = [yaw, 0]; });
+        for (const [bit, key] of Object.entries(PRESS)) if (f.buttons & bit) keys.add(key);
+        if (Math.hypot(f.moveX, f.moveY) > 0.2) { const a = Math.atan2(f.moveX, f.moveY); if (Math.cos(a) > 0.38) keys.add('w'); if (Math.cos(a) < -0.38) keys.add('s'); if (Math.sin(a) > 0.38) keys.add('d'); if (Math.sin(a) < -0.38) keys.add('a'); }
+        x = -wrap(f.yaw - me.view.yaw) / PIXEL; y = -(f.pitch - me.view.pitch) / PIXEL;
+        if (f.weaponSlot && f.weaponSlot !== me.slot && j - (me.chose ?? -99) > 12) { me.slot = f.weaponSlot; me.chose = j; await page.keyboard.press('Digit' + f.weaponSlot); }
+      }
+      for (const key of [...me.down]) if (!keys.has(key)) { me.down.delete(key); await (key in KEYS ? page.keyboard.up(KEYS[key]) : page.mouse.up({ button: MOUSE[key] })); }
+      for (const key of keys) if (!me.down.has(key)) { me.down.add(key); await (key in KEYS ? page.keyboard.down(KEYS[key]) : page.mouse.down({ button: MOUSE[key] })); }
+      me.view = await page.evaluate(async ([ms, x, y, full]) => {
+        await window.__sync();
+        if (x || y) window.dispatchEvent(new MouseEvent('mousemove', { movementX: x, movementY: y }));
+        window.__at(ms); window.__clock.step(0);
+        await window.__sync();
+        const { net, ctx, predictor, view } = window.__game, s = ctx.snapshot;
+        if (!predictor.__told) { predictor.__told = []; const answer = predictor.answer.bind(predictor); predictor.answer = (state, led) => { const was = predictor.current; predictor.lastError = 0; answer(state, led); if (was && !led && predictor.lastError > 0.3) { const now = predictor.current; predictor.__told.push([+predictor.lastError.toFixed(2), was.vehicle !== now.vehicle ? 'in or out of a car' : now.vehicle !== null ? 'riding' : now.stunt?.kind ?? (now.swept || was.swept ? 'pushed' : now.floored || was.floored ? 'thrown' : now.boards || was.boards ? 'to a door' : now.deck !== undefined ? 'on a vehicle' : now.swimming ? 'swimming' : now.stance), now.position.map((v) => +v.toFixed(1))]); } }; }
+        return { me: net.playerId, yaw: view.yaw, pitch: view.pitch, holds: !!ctx.film?.holds, film: !!ctx.film?.active, filmTime: ctx.film?.time ?? 0, over: document.querySelector('#ui').classList.contains('over'), pulls: predictor.__told.splice(0), status: net.status,
+          own: predictor.current?.position, shown: ctx.local?.position && [...ctx.local.position], tick: s?.tick,
+          ...(full && s && { players: s.players.map(({ id, position, health, stance, weapon, unarmed, ammo, vehicle }) => ({ id, position, health, stance, weapon, unarmed, ammo, vehicle })), vehicles: s.vehicles.map(({ id, kind, position, occupants }) => ({ id, kind, position, occupants })), props: s.props?.map(({ id, active, position }) => ({ id, active, position })), objective: s.objective && { id: s.objective.id, goal: s.objective.goal } }) };
+      }, [time.now, x, y, j % 10 === 0]);
+      const v = me.view, t = truths.get(v.tick);
+      for (const [m, what, at] of v.pulls) { say(`P${id} corrected: ${what}`, { metres: m, at }); if (m > 0.8) why.push('corrected ' + what); }
+      if (v.players && t) {
+        for (const q of t.players) { const o = v.players.find((z) => z.id === q.id), on = (q.behind ?? 0) / 30, d = o && far(o.position, [q.position[0] + q.velocity[0] * on, q.position[1], q.position[2] + q.velocity[2] * on]);
+          if (!o) say(`P${id} does not see player ${q.id}`); /* His own state is newer than the picture. */ else if (q.id !== id) { if (d > 0.5) say(`P${id} sees player ${q.id} elsewhere`, { metres: +d.toFixed(2) });
+            for (const f of ['stance', 'weapon', 'vehicle', 'unarmed']) if ((o[f] ?? null) !== (q[f] ?? null)) say(`P${id} sees another ${f} of player ${q.id}`, { sees: o[f], is: q[f] });
+            if (Math.abs(o.health - q.health) > 1.5) say(`P${id} sees another health of player ${q.id}`, { sees: o.health, is: q.health }); } }
+        for (const c of t.vehicles) { const o = v.vehicles.find((z) => z.id === c.id); if (c.occupants[0] === id) continue; if (!o) say(`P${id} does not see a ${c.kind}`); else { const d = far(o.position, c.position); if (d > 1) say(`P${id} sees the ${c.kind} elsewhere`, { metres: +d.toFixed(2) }); if (String(o.occupants) !== String(c.occupants)) say(`P${id} sees others in the ${c.kind}`, { sees: o.occupants, is: c.occupants }); } }
+        if (t.objective?.goal !== v.objective?.goal || t.objective?.id !== v.objective?.id) say(`P${id} sees another goal`, { sees: v.objective?.goal, is: t.objective?.goal });
+        for (const o of t.props ?? []) { const q = v.props?.find((z) => z.id === o.id); if (!q || q.active !== o.active || far(q.position, o.position) > 0.5) say(`P${id} sees another prop ${o.id}`); }
+      }
+      last[i] = v;
+    });
+    // The picture and the wire can only be compared at the same tick. This is what stays apart for longer than any line: where his own machine has him.
+    if (j % 30 === 0) for (const [i, v] of last.entries()) { const p = v && pages[i] && game.s.players.find((q) => q.id === v.me); if (p && v.own && p.stance !== 'dead') { const d = far(p.position, v.own); if (d > 6) { say(`P${v.me} stands elsewhere on his own machine`, { metres: +d.toFixed(1) }); why.push('elsewhere'); } } }
+    if (why.length) await picture(why[0]);
+    else if (j % 900 === 450) await picture('on the way');
+    if (room.completed) { say('complete'); break; }
+  }
+  await all(async (page, i) => { for (const key of pages_[i].down) await (key in KEYS ? page.keyboard.up(KEYS[key]) : page.mouse.up({ button: MOUSE[key] })); });
+  const sum = { label, sum: [...told] }; console.log(JSON.stringify(sum)); appendFileSync(join(out, 'bots.jsonl'), JSON.stringify(sum) + '\n');
+  await capture(label);
+}
 async function play(order, film = false) {
   const tracks = order.split('|').map(t => read(t).flatMap(step => {
     const n = Math.max(1, Math.round(step.seconds * 30));
@@ -206,6 +286,7 @@ try {
   for (const [j, arg] of args.entries()) {
     const value = args[j + 1], i = Number(value);
     if (arg === '--do' || arg === '--film') await play(value, arg === '--film');
+    if (arg === '--bots') await bots(+value);
     if (arg === '--line') {
       [ping, loss] = value.split(',').map(Number);
       if (!(ping >= 0 && ping < 5000 && loss >= 0 && loss < 1)) throw Error('--line ping,loss');
