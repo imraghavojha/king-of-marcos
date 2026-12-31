@@ -79,7 +79,7 @@ test('the same fight twice, also through a checkpoint', () => {
   const run = (save: boolean) => {
     const g = field(4);
     play(g, 12);
-    { const s = g.save(); if (save) g.restore(s); }
+    if (save) g.restore(g.save());
     play(g, 12);
     return [g.s.army.view.count, ...g.s.army.view.x.slice(0, 30), ...g.s.army.view.z.slice(0, 30)];
   };
