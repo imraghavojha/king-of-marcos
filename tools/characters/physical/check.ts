@@ -41,9 +41,9 @@ export async function hook(name: string, folder: string) {
   const { rig, skin } = await ready(folder); dice(); const c = CASES[name], yaw = c.yaw ?? 0, hz = c.frame ?? (() => 1 / 60), at = c.at ?? 0.6, h = new Hook(0, rig), a = new Animator(rig), mount = new Object3D(), flat = { groundHeight: () => 0, ...(c.blocked && { blocked: c.blocked }) } as unknown as MovementWorld;
   let p: PlayerState = { id: 0, character: 'raghav', position: [0, 0, 0], velocity: [0, 0, 0], yaw, pitch: 0, stance: 'stand', health: 100, weapon: ((c as { weapon?: string }).weapon ?? 'carbine') as 'carbine', ammo: 30, reserve: 90, reloading: false, aiming: !!c.aiming, vehicle: null, ackSeq: 0, motion: newMotion() }, before: Vec3 = [0, 0, 0];
   const s: Shown = { state: p, position: [0, 0, 0], yaw, pitch: 0, zoom: c.aiming ? 1 : 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: false, cold: false, friend: null, watched: false };
-  const ctx = { params: new URLSearchParams('body=2'), camera: new PerspectiveCamera(), world: flat, environment: { wetness: 0, snow: 0 }, level: null, snapshot: (c as { men?: unknown }).men ?? null } as unknown as ClientContext;
+  const ctx = { params: new URLSearchParams(''), camera: new PerspectiveCamera(), world: flat, environment: { wetness: 0, snow: 0 }, level: null, snapshot: (c as { men?: unknown }).men ?? null } as unknown as ClientContext;
   // The engine comes in its own time.
-  for (let i = 0; i < 80 && !h.body; i++) { a.update(1 / 60, s, flat as never, null); h.update(1 / 60, ctx, a, s, mount); await new Promise((r) => setTimeout(r, 5)); }
+  for (let i = 0; i < 80 && !h.body; i++) { h.before(ctx, a, s); a.update(1 / 60, s, flat as never, null); h.draws(1 / 60, ctx, a, s, mount); await new Promise((r) => setTimeout(r, 5)); }
   if (!h.body) throw new Error('the engine never came');
   if (c.joins !== undefined) h.rest(); h.body.body.logging = true;
   let t = 0, tick = 0, rx = 0, rz = 0, hit = false, told = !c.blow, acts = 0, jump = 0, jumpAt = 0, aim = 0, turn = 0, hands = 0, busy = 0, lowest = 9, after = 0, rises = 0; const last = new Float32Array(84), old = new Float32Array(84), P0 = new Vector3(), Q0 = new Quaternion(), away = new Vector3(), grip = [0, 0];
@@ -58,7 +58,7 @@ export async function hook(name: string, folder: string) {
     const k = 1 - Math.max(0, tick / 30 - t) * 30; s.state = p; for (let i = 0; i < 3; i++) s.position[i] = before[i] + (p.position[i] - before[i]) * k;
     if (c.aimsFrom !== undefined) s.zoom += ((p.aiming ? 1 : 0) - s.zoom) * 0.2;
     if (c.drives !== undefined && t > at + c.drives) p.vehicle = 1;
-    a.update(dt, s, flat as never, null); mount.position.fromArray(a.mountPosition); mount.quaternion.fromArray(a.mountQuaternion); P0.copy(mount.position); Q0.copy(mount.quaternion); const g0 = grips(); if (c.joins !== undefined && t < at + c.joins) continue; const deep = deepest(); h.update(dt, ctx, a, s, mount);
+    h.before(ctx, a, s); a.update(dt, s, flat as never, null); mount.position.fromArray(a.mountPosition); mount.quaternion.fromArray(a.mountQuaternion); P0.copy(mount.position); Q0.copy(mount.quaternion); const g0 = grips(); if (c.joins !== undefined && t < at + c.joins) continue; const deep = deepest(); h.draws(dt, ctx, a, s, mount);
     if (h.lost) throw new Error(`${name}: the body was lost at ${t.toFixed(2)}`);
     const body = h.body!.body, q = a.pose.p, cs = Math.cos(a.yaw), sn = Math.sin(a.yaw); if (h.body!.busy) busy++; else if (hit && t > c.seconds - 0.3) after++;
     if (c.aiming) { aim = Math.max(aim, P0.distanceTo(mount.position)); turn = Math.max(turn, Q0.angleTo(mount.quaternion)); const g1 = grips(); for (let i = 0; i < 2; i++) hands = Math.max(hands, Math.abs(g1[i] - g0[i])); }

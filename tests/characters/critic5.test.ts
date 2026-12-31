@@ -43,8 +43,9 @@ test('once he lies his legs come down: no foot hangs in the air', { skip }, asyn
   for (const [name, rhythm] of each) for (const [fall, from] of [['horse', 20], ['horse', 180], ['blast', 20]] as const) { const r = await lying(fall, from, rhythm), what = `${fall} from ${from}, ${name}: the higher foot up to ${r.high} m, ${r.up * 100} % of ${r.lay} s over 0.3 m`; if (process.env.SAY) console.log(what); must(r.lay > 0.3, what); must(r.high < 0.27, what); }
   end();
 });
+// On the body that is drawn. It used to ask a solver nobody saw, which let him stand for 0.45 s: the car takes him along at 2.5 m/s, and by then his hips would be a metre from his shoes.
 test('a light push moves his trunk before his feet', { skip }, async () => { const { must, end } = list();
-  for (const [name, rhythm] of each) for (const from of [0, 90, 270]) { const r = await nudge(9, from, { rhythm }), what = `9 km/h from ${from}, ${name}: lean ${r.lean}, first step after ${r.first} s`; if (process.env.SAY) console.log(what); must(!r.fell, what); must(r.lean[3] >= 4, what); must(r.first > 0.45, what); }
+  for (const [name, rhythm] of each) for (const from of [0, 90, 270]) { const r = await nudge(9, from, { rhythm }), what = `9 km/h from ${from}, ${name}: lean ${r.lean}, first step after ${r.first} s`; if (process.env.SAY) console.log(what); must(!r.fell, what); must(r.lean[1] >= 4, what); must(Math.max(...r.lean) >= 5 && Math.max(...r.lean) <= 15, what); must(r.lean[3] >= 3, what); must(r.first > 0.12, what); }
   end();
 });
 test('he runs into a wall: his elbows fold and a shoulder comes to it, but not into it', { skip }, async () => { const { must, end } = list(), beat = pace.beat; gait.on = true;

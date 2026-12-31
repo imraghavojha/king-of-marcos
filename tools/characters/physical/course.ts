@@ -97,11 +97,12 @@ S['over-wall'] = { title: 'thrown over a low wall', seconds: 5, view: [1.9, 0.3,
 S['over-wall-led'] = { ...S['over-wall'], title: 'thrown over a low wall, and the game takes him over', over: -1.75 };
 export const SCENES = S;
 
+import { recorded } from '../locomotion/recorded.ts';
 export type Which = 'a' | 'b' | 'c';
 interface Made { rig: Rig; skin: Skin[] }
 let made: Made | undefined;
 export async function ready(folder: string) {
-  if (made) return made; await RAPIER.init(); const info = JSON.parse(readFileSync(`${folder}/motion.json`, 'utf8')), bin = readFileSync(`${folder}/motion.bin`), motion: Motion = { frames: new Int16Array(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength)), clips: Object.fromEntries((info.clips as Clip[]).map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips };
+  if (made) return made; await RAPIER.init(); const info = JSON.parse(readFileSync(`${folder}/motion.json`, 'utf8')), bin = readFileSync(`${folder}/motion.bin`), motion: Motion = { /* as the game draws him, or the lab measures the older gait that nobody sees */ clean: recorded(), frames: new Int16Array(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength)), clips: Object.fromEntries((info.clips as Clip[]).map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips };
   return (made = { rig: new Rig(motion, grips(JSON.parse(readFileSync(`${folder}/grips.json`, 'utf8')))), skin: load(folder, 'raghav') });
 }
 export interface Options { /** Says when hand and shoulder reach the wall and how he comes off it. */ walls?: boolean; folder: string; /** Turns him and his blows, for scenes on open ground. */ turn?: number; /** Another man, or the same one another time. */ seed?: number; size?: number; every?: number; from?: number; cols?: number; view?: V; trace?: boolean; /** Prints where hands and shoulders are, for people in his way. */ reach?: boolean }

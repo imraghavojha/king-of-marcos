@@ -67,6 +67,7 @@ import type { Mission } from './mission.ts';
 import { Crowd } from './navigation.ts';
 import { inventory, playerTick } from './players.ts';
 import { tellOffer } from './offers.ts';
+import { tellWay } from './way.ts';
 import { Runtime } from './runtime.ts';
 import { initial, LIMIT, type State } from './state.ts';
 import { letGo } from './drag.ts';
@@ -670,6 +671,7 @@ export class Game implements Sim {
     for (const p of s.players) onGrid(p);
     this.safe('walls', () => this.walls.check(this.events, s.heroSets));
     for (let i = 0; i < s.players.length; i++) this.safe('hands', (g) => tellOffer(g, i));
+    this.safe('way', tellWay);
     const snap = this.output.snapshot;
     snap.weaponsLowered = s.weaponsLowered;
     if (this.cityIndex) snap.heroSets = s.heroSets;

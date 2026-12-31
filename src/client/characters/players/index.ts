@@ -192,13 +192,13 @@ export class Body {
     const q = this.aside; q[0] += (ox * far - q[0]) * (1 - Math.exp(-7 * dt)); q[1] += (oz * far - q[1]) * (1 - Math.exp(-7 * dt)); if (!s.seat) { s.position[0] += q[0]; s.position[2] += q[1]; }
   }
   event(e: SimEvent) {
-    if (!this.animator.mover || e.type !== 'body' || (e.what === 'fall' && !this.animator.mover.active)) this.flesh.event(e);
+    if (!this.animator.mover || e.type !== 'body' || e.what === 'fall') this.flesh.event(e);
     const a = this.animator; if (e.type === 'line' && e.speaker === this.character) this.say(e.id, Math.min(7, 0.4 + e.id.split(/\s+/).length * 0.33));
     if (e.type === 'shot' && e.shooter === this.id) this.keeps = false;
     if (e.type === 'shot' && e.shooter === this.id) { if (e.weapon === 'knife') a.play('slash'); else if (e.weapon === 'poleaxe') a.play('poleChop'); else if (e.weapon === 'grenade' || e.weapon === 'dynamite' || e.weapon === 'propane' || e.weapon === 'firework') a.play('throw'); else a.shot(WEAPON_STATS[e.weapon].recoil[0][1]); }
     else if (e.type === 'tug' && e.player === this.id) a.tug();
-    else if (e.type === 'body' && e.player && e.who === this.id && e.cause === 'blast' &&
-      (e.what === 'stagger' || e.what === 'shove')) a.reaction.contact(e.push, a.yaw);
+    // Every push he stands is seen on him, whatever it came from: a blast's in his hips as well.
+    else if (e.type === 'body' && e.player && e.who === this.id && (e.what === 'stagger' || e.what === 'shove')) { if (e.cause === 'blast') a.reaction.contact(e.push, a.yaw); a.sway.pushed(e.push, a.yaw); }
     // A fall belongs to flesh.event above, starting with the braced pose.
     else if (e.type === 'shot') a.waits.hears(...this.told(e.origin)); else if (e.type === 'explosion') { const at = this.told(e.position); a.waits.hears(...at); this.within(() => a.blast(...at, e.radius)); }
     else if (e.type === 'playerHurt' && e.player === this.id) { const p = this.shown.position, yaw = Math.atan2(-(e.from[0] - p[0]), -(e.from[2] - p[2])); a.hit(yaw - this.heads, e.amount); this.mark(yaw, e.amount); /* One he did not see coming takes the step when it lands. */ if (Math.hypot(e.from[0] - p[0], e.from[2] - p[2]) < REACHES) this.within(() => a.struck(yaw - this.heads, true)); }
@@ -213,7 +213,9 @@ export class Body {
     this.lastRemoteTime = t;
     if (frozen) dt = 0;
     const pressed = (p.motion?.buttons ?? 0) & ~this.buttons; this.buttons = p.motion?.buttons ?? 0;
-    if (pressed & Button.melee && p.stance === 'stand' && p.weapon !== 'knife' && p.weapon !== 'poleaxe') a.play((p.motion?.buttons ?? 0) & Button.sprint ? 'kick' : 'shove'); if (pressed & Button.throwItem && p.stance !== 'downed' && !p.holding) a.play('throw');
+    // Empty hands are called a knife in his state. They strike with either key, and that is seen.
+    const bare = !!p.unarmed && !p.holding && p.hooked === undefined;
+    if ((pressed & Button.melee || (bare && pressed & Button.fire)) && p.stance === 'stand' && (bare || (p.weapon !== 'knife' && p.weapon !== 'poleaxe'))) a.play((p.motion?.buttons ?? 0) & Button.sprint ? 'kick' : 'shove'); if (pressed & Button.throwItem && p.stance !== 'downed' && !p.holding) a.play('throw');
     // The thing in his hand flies when he lets go of the key, not when he presses it.
     if (this.armed && !p.arming && !p.holding && p.stance !== 'downed') a.toss(); this.armed = !!p.arming;
     if ((this.search -= dt) <= 0) { this.gun = ctx.scene.getObjectByName(`weapon:${this.id}`); this.search = 0.5; }
@@ -234,9 +236,7 @@ export class Body {
       }
     }
     a.scripted = !!ctx.film?.active;
-    const physical = this.flesh.body;
-    s.rising = !!physical && physical.rising >= 0;
-    s.recovering = this.flesh.falls || s.rising;
+    this.flesh.before(ctx, a, s);
     s.simple = ctx.tier === 'low';
     this.boarding.before(ctx, s, this.group, a.pose);
     let seated = this.ride(ctx); { const e = this.seat.elements; if (seated && s.seat!.pose === 'sit') a.ride.sits(dt, [e[12], e[13], e[14]], [e[0], e[1], e[2]], [e[8], e[9], e[10]], this.id, this.carGoes); else if (!s.seat && !a.deck.on) a.ride.forget(); } /* On a horse the gun on his back is seen as it is on foot; in a car it would stick in the seat. */ this.mount.userData.armed = s.seat !== null && s.seat.gunner && (a.armed || s.seat.pose === 'ride');
@@ -245,7 +245,7 @@ export class Body {
     // jump frees the feet, but the face still needs protection.
     const free = !s.seat && !p.floored && !s.recovering && !p.swimming && !p.stunt && p.hooked === undefined &&
       (p.stance === 'stand' || p.stance === 'crouch' || p.stance === 'air');
-    if (!a.mover) a.reaction.step(free ? surroundings(ctx) : undefined, s.position, a.yaw, this.id, dt,
+    a.reaction.step(free ? surroundings(ctx) : undefined, s.position, a.yaw, this.id, dt,
       Math.max(s.zoom, p.aiming || p.reloading || a.firing ? 1 : 0), p.stance !== 'air', p.stance === 'air');
     s.climbTick = p.stunt?.kind === 'climb' && ctx.level?.world.course ? drawnAt(ctx, ctx.level.world.course) : undefined;
     if (this.stands(dt, ctx)) { this.onDeck(() => a.update(dt, s, null, this.gun ? this.gunMotion : null), ctx.level?.world); /* From here on he is drawn like one who sits: with the vehicle, whichever way it tips. */ this.seat.copy(this.frame).multiply(shift.makeTranslation(this.place.x, this.place.y, this.place.z)).multiply(shift.makeRotationY(a.yaw - this.heads)).multiply(shift.makeTranslation(SEATED[0], SEATED[1], SEATED[2])); seated = true; s.seat ??= STOOD; } else a.update(dt, s, ctx.level?.world ?? null, this.gun ? this.gunMotion : null); this.hang.update(dt, a.carried, this.rig, a.pose, -this.mien.breath * this.mien.spent);
@@ -259,8 +259,7 @@ export class Body {
     // its skin palette, particularly on the first frame after respawn.
     if (a.mover?.active) this.group.updateWorldMatrix(true, false);
     if (a.deck.on) { const { x, y, z, w } = this.group.quaternion; a.laid = Float32Array.of(x, y, z, w); }
-    if (!a.mover?.active) this.flesh.update(dt, ctx, a, s, this.mount, this.group);
-    else this.flesh.remember(a, s, this.group, dt, ctx, this.mount);
+    this.flesh.draws(dt, ctx, a, s, this.mount, this.group);
     if (ctx.local && this.id === ctx.transport.playerId) this.tells(ctx.local, a);
     if (a.water.splash && !ctx.film?.active) {
       disturb(ctx, [s.position[0], a.water.at, s.position[2]], a.water.splash, true);

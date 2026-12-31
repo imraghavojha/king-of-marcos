@@ -114,7 +114,7 @@ test('the same twice, and the same after saving in the middle of it', () => {
   const run = (saves: boolean) => {
     const g = camp(3);
     glance(g, [0, 0, 0]);
-    for (let t = 0; t < 200; t++) { if (t === 30) { const s = g.save(); if (saves) g.restore(s); } tick(g); }
+    for (let t = 0; t < 200; t++) { if (saves && t === 30) g.restore(g.save()); tick(g); }
     return now(g);
   };
   const once = run(false);

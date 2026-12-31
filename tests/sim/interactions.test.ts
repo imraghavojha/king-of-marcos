@@ -196,8 +196,9 @@ test('a freed follower and a person seeking shelter clear low furniture they can
     for (let t = 0; t < 180; t++) {
       g.tick();
       around = Math.max(around, Math.abs(q.position[0]));
-      // So broad is a person for the engine.
-      assert.equal(g.world.blocked(...q.position, 0.19, 1.6), false);
+      // From the edge of the table, which is turned by 0.2. World.blocked asks with a square, and at a corner that reaches 35 cm.
+      const [x, , z] = q.position, c = Math.cos(0.2), n = Math.sin(0.2), off = Math.hypot(Math.max(0, Math.abs(x * c - z * n) - 2), Math.max(0, Math.abs(x * n + z * c) - 0.5));
+      assert.ok(off > 0.25, `${mode}: ${off.toFixed(2)} m from the table at tick ${t}`);
     }
     assert.ok(around > 2, mode);
     assert.ok(q.position[2] < -2, mode);

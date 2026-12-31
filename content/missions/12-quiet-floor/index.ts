@@ -175,8 +175,8 @@ export default {
         { setProp: 'list', active: false }, { setProp: 'cable', active: false },
         { reward: 'ammo', at: [-420, 13, 86] }, { reward: 'heal', at: 'lobby' }, { reward: 'ammo', at: [-407, 3.18, 63] },
         // The exit is a long hold. Stock the return through the east stacks
-        // and the recess just inside the alarmed door, after the quiet climb.
-        { reward: 'ammo', at: [-388, 3.18, 81] }, { reward: 'ammo', at: [-392, 3.18, 78] },
+        // and the recess just inside the alarmed door, on either side of the machine.
+        { reward: 'ammo', at: [-387, 3.18, 82.5] }, { reward: 'ammo', at: [-394, 3.18, 78.5] },
         { reward: 'ammo', at: [-414, 3.18, 64] },
       ],
       beats: [peopled(house), alive((c) => ears(hushed(c)), door, ashes, goHome)],

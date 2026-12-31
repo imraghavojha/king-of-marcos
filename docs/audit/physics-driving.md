@@ -1,6 +1,6 @@
 # Physics, driving, getting in and out
 
-By the lead, who also wrote it: **developer tested, nothing here is independently approved.** Last change 31 December, 08:25. Rules of contact: [CONTACT.md](../CONTACT.md). Numbers of the cars: [CAR.md](../../src/shared/CAR.md).
+By the lead, who also wrote it: **developer tested. The first [independent review](../evidence/review-driving-1.md) of 37c4b1f2c refused it on 31 December;** what was repaired since stands under "Refused" and waits for the second. Last change 31 December, 10:05. Rules of contact: [CONTACT.md](../CONTACT.md). Numbers of the cars: [CAR.md](../../src/shared/CAR.md).
 
 ## What was wrong and what was changed
 
@@ -22,8 +22,24 @@ By the lead, who also wrote it: **developer tested, nothing here is independentl
 | Off the horse he and the horse were invisible | Lens between them, 0.48 m from his head | He gets off on the side he is seen from; the lens rises | `tests/core/drive-orbit.test.ts` |
 | The horse went where its head pointed, the view stayed behind | Steered like a car | It goes where the rider looks, the view follows | the same |
 | A ridden horse went through tables and benches | What it climbs was counted from its belly | From the road: 0.64 m for wheels and hooves | `tests/sim/driving/legs.test.ts` |
-| At 83 km/h into the roadside the dirt bike burned and its rider stood beside it unhurt | Nothing asked how hard it had stopped | Who loses 25 km/h in one blow goes over the bars by the one rule for falls (`src/sim/bed.ts`), is hurt and lives | `tests/sim/driving/legs.test.ts`: at 12 and 20 m/s he used to stay on |
+| At 83 km/h into the roadside the dirt bike burned and its rider stood beside it unhurt | Nothing asked how hard it had stopped | Who loses 25 km/h goes over the bars by the one rule for falls (`src/sim/bed.ts`), is hurt and lives | `tests/sim/driving/legs.test.ts`: at 12 and 20 m/s he used to stay on |
 | On the boat the driver was a dark spot in an open hull | The lens stood above the roof, which was cut away for it | The lens rides under the roof | film only |
+
+## Refused by the independent review, repaired since, not yet reviewed again
+
+| What the reviewer saw | Cause | Now | Check that was red before |
+|---|---|---|---|
+| Out of a pickup at 77 km/h: 0.6 s later he stood there without a scratch | Whoever got out was put beside the door and staggered at most | Above 20 km/h he rolls along the road, up to about 11 m, is hurt by 2.6 for every metre a second above that, never killed, and stands after about three seconds. Bike, horse and golf cart too (`bails()` in `src/sim/felled.ts`) | `tests/sim/driving/hurts.test.ts` |
+| A wall at 51 km/h: the driver feels nothing | Only the car was asked | The blow is added up over the steps it takes; beyond 9 m/s it costs the driver 2.3 for each, once, and the picture jerks (`blow()` and `jolted()` in `src/sim/bed.ts`) | the same |
+| The bike loses 27 and 31 km/h and its rider stays seated | One blow spread over five steps was five small ones | The same sum throws him | `tests/sim/driving/legs.test.ts`, `hurts.test.ts` |
+| Every 5.8 m the bike drops from 32 to 4 km/h along a hedge, until it burns | The hedge has a low wall in it, made of pieces of 2.86 m. A vehicle along a wall leans a centimetre into the next piece, and to the engine that was the end of a wall straight ahead. **It held for every vehicle and every wall made of pieces** | What stands before no more than 7 cm of its flank does not stop it (`brushes()` in `src/physics/driver.ts`) | `tests/sim/driving/pieces.test.ts` |
+| The rider sits in the flames of his bike | The picture lights every vehicle below 15 % | A bike and a golf cart smoke while somebody can ride them | film only |
+| The horse gallops through the wall of a house, sticks there, cannot turn, both die | It broke walls like a car, and turned only while it moved | It pulls up before a wall, breaks nothing but light fences, and turns where it stands (`shies()` in `src/shared/vehicle.ts`, `src/sim/ram.ts`) | `tests/sim/driving/balks.test.ts` |
+| An enemy boat's roof goes through ours | The hull runs to a point, the roof does not | Between boats the roof counts (`src/physics/driver.ts`) | `tests/sim/driving/pieces.test.ts` |
+| A bus stops from 60 km/h in 18 m, a boat from 45 km/h in 2.7 m | The bus braked like a pickup; the boat lost 15 % of its speed in every step | The bus needs 23 m, the boat about 14 | `tests/sim/driving/balks.test.ts` for the bus |
+| A second press on the way to a door sends him back without a word | Meant as a change of mind | It does nothing. Walking away from the door is the change of mind | the same |
+
+With the camera's team: the lens under the roof of the boat, the picture that whips round when he backs, a cut-open car when he gets out, the roof of the bus before the road.
 
 ## Looked at in films by me
 
@@ -31,7 +47,7 @@ By the lead, who also wrote it: **developer tested, nothing here is independentl
 |---|---|---|---|---|---|
 | pickup | 1, 2, 11 | good | good | good | none seen |
 | bus | 13 `queue` | locked there on purpose, says so | – | – | driving it not looked at since |
-| horse | 15 `field` | good | good | good | rode through horses that are only drawn (missions 3/7/11/15 have it); hurdles break like paper |
+| horse | 15 `field` | good | I called it good; the reviewer broke a house wall with it and stuck there | good | rode through horses that are only drawn (missions 3/7/11/15 have it); hurdles break like paper |
 | glass boat | 7 `lake` | good | good, new lens | not with the new lens | looking down from the side the roof edge covers him |
 | glass boat | 5 `lake`, from the water | good now: over the side, along the bench to the helm. He used to rise through its bottom | good | good: over the side with a jump | standing on the deck the camera is in the hull and he sees only planks; branches go through the roof, a leaning trunk stands in the right side |
 | golf cart | 4 "The bowl" | good | good | good | camera: inside the pickup parked behind it for two seconds, and off the player when he gets out among soldiers |
@@ -54,4 +70,4 @@ that push, at up to 1,828 m/s (the bus in the river bed of mission 7, found by t
 6. Trunks were drawn leaning, 0.27 m beside themselves at the height of a head; now they are drawn upright so far. Above that they still lean, to 0.33 m at three metres: the roof of the boat meets that.
 7. Two of 36 crashes against a wall still leave a pickup 6 to 19 cm in the other car for four ticks.
 8. Never tried: driving with a full car of friends over a real connection.
-9. No independent review of any of it.
+9. The repairs after the first independent review have not been reviewed.

@@ -23,3 +23,12 @@ test('only a standing floor or stair below the height limit replaces the terrain
   assert.equal(world.groundHeight(2, 0, 4), 3.625);
   assert.deepEqual(samples, [3.6, 1.6, 3.6, 3.6]);
 });
+
+test('between two boards that lie a hair apart the ground does not drop', () => {
+  // Turned like the floors along Hopkins Street, where the hair was half a metre deep.
+  const yaw = -0.146, s = Math.sin(yaw), c = Math.cos(yaw), long = 1.96875 + 0.001,
+    world = new World([building(...[-1, 1].map((k) => wall([s * long * k, 3, c * long * k], [1.67, 0.55, 1.96875], { kind: 'floor', yaw })))]);
+  for (let u = -1.6; u < 1.6; u += 0.1) for (let v = -0.02; v < 0.02; v += 0.0005) assert.equal(world.groundHeight(c * u + s * v, c * v - s * u, 4), 3.55, `${u} ${v}`);
+  // And past the last of them it ends.
+  assert.ok(world.groundHeight(s * (long * 2 + 0.03), c * (long * 2 + 0.03), 4) < 3);
+});

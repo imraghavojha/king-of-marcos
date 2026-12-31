@@ -1,6 +1,7 @@
 import RAPIER, { type Collider } from './rapier.ts';
 import { Kind, SHIN, Space, TOWN } from './space.ts';
 import { STEP } from '../shared/over.ts';
+import { trials } from './trials.ts';
 import { turned, upright as standing } from './shapes.ts';
 import { ANIMS, UNITS } from '../shared/constants.ts';
 import type { MovementWorld, Slid } from '../shared/movement.ts';
@@ -108,6 +109,7 @@ export class Walker {
       space.near(x, y, z, r + go + 0.1, h);
       space.fresh();
       this.meet(p, go, h);
+      if (trials.walker === 'rapier') return this.rapier(c, x, up, z, dx, dz);
       for (let k = 0; k < 7 && go > 1e-5; k++) {
         const from = { x, y: up, z }, way = { x: dx, y: 0, z: dz };
         const hit = space.engine.castShape(from, upright, way, c, SKIN, 1, false, undefined, 0xffff0000 | MEETS, undefined, undefined, left.size ? this.others : undefined);
@@ -143,6 +145,39 @@ export class Walker {
       }
     }
     slid.x = x; slid.z = z;
+    return slid;
+  }
+  private controller?: ReturnType<Space['engine']['createCharacterController']>;
+  private query?: Collider;
+  /** The same step by Rapier's own character controller (docs/REUSE.md). Gait, steps, stairs and gravity stay on either side of it. */
+  private rapier(shape: ReturnType<typeof standing>, x: number, y: number, z: number, dx: number, dz: number) {
+    const { space, met, slid } = this, { engine } = space;
+    if (!this.controller) {
+      // Enough room for the grid of the wire and for casts thousands of metres from zero (tests/reuse/angles.mjs).
+      this.controller = engine.createCharacterController(0.005);
+      this.controller.setNormalNudgeFactor(0.002);
+      this.controller.setSlideEnabled(true);
+      this.controller.setMaxSlopeClimbAngle(Math.PI / 4);
+      this.controller.setMinSlopeSlideAngle(Math.PI / 4);
+      this.controller.setApplyImpulsesToDynamicBodies(false);
+    }
+    const { controller } = this, body = (this.query ??= engine.createCollider(new RAPIER.ColliderDesc(shape).setCollisionGroups(0)));
+    if (body.shape !== shape) body.setShape(shape);
+    body.setTranslation({ x, y, z });
+    // It only sees what is in the engine: his neighbours are, for as long as the step takes.
+    const people = met.map((o, i) => space.own(engine.createCollider(new RAPIER.ColliderDesc(o.shape).setTranslation(o.at.x, o.at.y, o.at.z).setRotation(o.turn)), Kind.person, i));
+    space.fresh();
+    controller.computeColliderMovement(body, { x: dx, y: 0, z: dz }, undefined, 0xffff0000 | MEETS | Kind.person);
+    const by = controller.computedMovement();
+    slid.x = x + by.x; slid.z = z + by.z;
+    for (let i = 0; i < controller.numComputedCollisions(); i++) {
+      const hit = controller.computedCollision(i)!, o = hit.collider && space.ownerOf(hit.collider), n = hit.normal1, l = Math.hypot(n.x, n.z);
+      if (o?.kind === Kind.person) { slid.people = true; continue; }
+      if (l < 0.12) continue;
+      slid.walls.push([n.x / l, n.z / l]);
+      if (o?.kind === Kind.piece && (this.town.course!.def.pieces![o.id].hinge !== undefined || this.town.course!.moving(o.id))) slid.holds = true;
+    }
+    for (const c of people) space.drop(c);
     return slid;
   }
   private readonly others = (c: Collider) => !this.left.has(c.handle);

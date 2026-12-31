@@ -751,7 +751,8 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   };
   const ground = deck >= 0 ? world.deckHeight!(deck) : footing(x, z);
   const wet = (world.waterHeight?.(x, z, chest(y)) ?? -Infinity) - y;
-  const swimming = deck < 0 && wet > 1.05 && wet + y - ground > (world.swimDepth?.(x, z) ?? 1.35);
+  // On his way over the rim he is out of it, or the water would take the climb from him in every tick.
+  const swimming = deck < 0 && !(m.ticks && m.action === 'climb') && wet > 1.05 && wet + y - ground > (world.swimDepth?.(x, z) ?? 1.35);
   p.swimming = swimming;
   if (swimming) delete m.rode;
   const flow = course?.state.streams?.length && gait.on ? course.flow([x, y + 0.9, z]) : null;
@@ -767,6 +768,8 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   m.grace = grounded ? 3 : Math.max(0, m.grace - 1);
   m.buffered = pressed & B.jump ? 4 : Math.max(0, m.buffered - 1);
   if (m.cooldown) --m.cooldown;
+  /** In the water he reaches for a rim when he wants up, or has gone against it for a moment. */
+  const reaches = swimming && !down && !trapped && !floored && !hooked && !hauled && (m.buffered > 0 || (len > 0.25 && (m.pressing ?? 0) >= 7));
   if (down || trapped || swimming || floored || hooked) {
     m.ticks = m.buffered = 0;
     m.action = '';
@@ -878,6 +881,15 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     top: (X: number, Z: number, limit: number) => support(world, X, Z, limit),
     blocked: (X: number, Y: number, Z: number) => !!world.blocked?.(X, Y, Z, radius, 1.75),
   };
+  if (reaches) {
+    const far = Math.sqrt(dx * dx + dz * dz), keys = len > 0.25 && far > 0.01;
+    if (edge(ways, x, y, z, keys ? -dx / far : sin, keys ? -dz / far : cos, 0, m, !keys, world) > 0) {
+      m.action = 'climb';
+      m.ticks = CLIMB;
+      m.grace = 0;
+      p.swimming = false;
+    }
+  }
   // Crossing an open edge of a damaged deck does not commit a mantle.
   // Reach for a lip when jumping or pressing into the side of the hole.
   if (!down && !trapped && !swimming && grounded && !m.ticks && ((len > 0.25 && m.pressing) || m.buffered)) {
@@ -1133,7 +1145,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   // Whoever lies on the ground does not move because he lies, not because a wall holds him.
   // Nor does he in somebody else's hands or at the end of a rope: there he walked off for one tick and was pulled back in the next.
   // Gliding along the side of a hole he reaches for its edge just as well.
-  if (touches && feet && !floored && !hauled && len > 0.2) m.pressing = Math.min(12, (m.pressing ?? 0) + 1);
+  if (touches && (feet || (swimming && !m.ticks)) && !floored && !hauled && len > 0.2) m.pressing = Math.min(12, (m.pressing ?? 0) + 1);
   else if (m.pressing) delete m.pressing;
   const boarding = world.deckAt?.(pos[0], y, pos[2]) ?? -1;
   if (boarding >= 0 && v[1] <= 0) {

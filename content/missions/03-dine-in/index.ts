@@ -66,12 +66,12 @@ const seated = (c: C) => c.players.every((p) => p.health <= 0 || sits(p));
 /** He sits, and you do not: the free bench. Then his face. */
 const place = (c: C) => (c.big === 'seat' && !seated(c) ? 'seat' : c.big === '' || c.big === 'seat' ? 'booth' : over(c) ? 'counter' : 'bowls');
 
-/** The violet sign, then the door, which stands open, and in at it. */
+/** The violet sign, then the door, which stands open, and in at it. Whoever goes straight to the door is not sent back to the sign. */
 function arriving(c: C) {
   // Whoever is there first. Friends who are still at a fire do not hold him up.
   const team = c.players.filter((q) => q.health > 0), { counters: n } = c, by = ([x, , z]: Vec3, far: number) => team.some((p) => Math.hypot(p.position[0] - x, p.position[2] - z) < far);
   if (!team.length || n.rude !== undefined) return 'porch';
-  if (n['door/told'] === undefined) { const warm = first(c); if (warm) return warm; if (by(areas.neon.center, 16)) mark(c, 'neon/seen'); return n['neon/seen'] === undefined ? 'neon' : 'porch'; }
+  if (n['door/told'] === undefined) { const warm = first(c); if (warm) return warm; if (by(areas.neon.center, 16) || by(areas.porch.center, 16)) mark(c, 'neon/seen'); return n['neon/seen'] === undefined ? 'neon' : 'porch'; }
   return 'hall';
 }
 function surround(c: C) {

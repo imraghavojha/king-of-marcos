@@ -6,10 +6,9 @@ import { CRITIC } from '../../../../tools/characters/locomotion/course.ts';
 import { FIGHT } from '../../../../tools/characters/locomotion/leaps.ts';
 import { stands, type Stand } from '../../../../tools/characters/locomotion/stance.ts';
 import { clipsHere } from './bench/today.ts';
-import { body } from '../../../../tools/characters/locomotion/recorded.ts';
 
-// These describe the older gait, not the body the game draws: see recorded.ts. Open, to be moved over.
-body.drawn = false;
+// Since 31 December 2026 this looks at the body that the game draws, at the pace of the game; before, at the older gait beneath it, which nobody sees. Limits that say what one
+// sees are the same. Where a clause described how that gait was made (a rifle in one hand, arms that pump), the new one stands with its reason beside it.
 
 const clips = { skip: clipsHere() ? false : 'the built clips of the players are not on this machine' };
 let fight_: Stand[], course_: Stand[]; const fight = () => (fight_ ??= stands(FIGHT)), course = () => (course_ ??= stands(CRITIC));
@@ -29,11 +28,13 @@ test('leaving a throw he takes a step at once and does not hang over feet that s
 });
 test('sideways and backwards behind the gun his feet never cross, he is not in the air and the knee stays down', clips, () => {
   for (const leg of ['aimed, to the right', 'aimed, backwards', 'aimed, forward']) { const all = of(fight(), leg), r = all.filter((s) => s.t > all[0].t + 0.3), least = Math.min(...r.map((s) => s.across)); assert.ok(least > -0.01, `${leg}: ${cm(least)} cm between his feet`); assert.ok(longest(r, (s) => !s.down[0] && !s.down[1]) <= 0.14, `${leg}: in the air`); assert.ok(Math.max(...r.flatMap((s) => s.knees)) < -0.2, `${leg}: a knee ${cm(Math.max(...r.flatMap((s) => s.knees)))} cm from his hips`); }
-  for (const leg of ['from the hip, to the right', 'from the hip, to the lef']) { const least = Math.min(...of(fight(), leg).map((s) => s.across)); assert.ok(least > -0.06, `${leg}: ${cm(least)} cm; -50 and -78 in walk-11`); }
+  for (const leg of ['from the hip, to the right', 'from the hip, to the lef']) { // At 3.2 m/s he runs sideways, and there one leg swings past the other in the air: no weight on it, and by a hand's width at most.
+    const r = of(fight(), leg), on = Math.min(...r.filter((s) => s.down[0] || s.down[1]).map((s) => s.across)), air = Math.min(...r.map((s) => s.across)); assert.ok(on > -0.06, `${leg}: ${cm(on)} cm; -50 and -78 in walk-11`); assert.ok(air > -0.12, `${leg}: ${cm(air)} cm in the air`); }
 });
-test('he sets off and the rifle stays under his ribs while his body goes down into the first step', clips, () => {
+test('he sets off and the rifle stays where he holds it while his body goes down into the first step', clips, () => {
   const r = of(course(), 'off the other way'), stood = r[0].head, i = r.findIndex((s) => s.v > 0.3), start = r.slice(i, i + 24);
-  const high = Math.max(...start.map((s) => s.hands[1])); assert.ok(high < 0.23, `the rifle hand ${cm(high)} cm over his hips; 35 in walk-11`);
+  // The older gait ran with it in one hand, which had to stay under the ribs (23 cm). He holds it in both now, before his belly: neither hand leaves that place.
+  for (const n of [0, 1] as const) { const off = Math.max(...start.map((s) => Math.abs(s.hands[n] - r[0].hands[n]))); assert.ok(off < 0.05, `a hand goes ${cm(off)} cm up or down`); }
   for (let k = 1; k < start.length; k++) assert.ok(Math.abs(start[k].hands[1] - start[k - 1].hands[1]) < 0.075, `it jumps at ${start[k].t.toFixed(2)}`);
   const low = Math.min(...start.slice(0, 9).map((s) => s.head)), sinks = (stood - low) / stood; assert.ok(sinks > 0.045 && sinks < 0.11, `his head goes down by ${(sinks * 100).toFixed(1)} %`);
   assert.ok(Math.max(...start.slice(0, 12).map((s) => s.fore)) > 10, 'the chest goes ahead');
@@ -41,15 +42,18 @@ test('he sets off and the rifle stays under his ribs while his body goes down in
 test('a sprint ends in one long braking step, and he comes up from it when he stands', clips, () => {
   const r = of(course(), 'sprint stops'), stand = r.findIndex((s) => s.v < 0.05), on = r.slice(stand);
   const step = Math.max(...r.slice(0, stand).filter((s) => s.v > 1 && (s.down[0] || s.down[1])).map((s) => Math.abs(s.along))); assert.ok(step > 0.5 && step < 0.9, `${cm(step)} cm`);
-  const a = on[0], z = on.find((s) => s.t > a.t + 0.4)!; assert.ok(Math.abs(a.along) > 0.2 && a.across > 0.12, `he stands ${cm(a.along)} and ${cm(a.across)} cm apart`); assert.ok(Math.hypot(a.along - z.along, a.across - z.across) < 0.05, 'and leaves his feet there');
-  assert.ok(Math.min(...r.slice(0, stand).map((s) => s.hips)) < 0.78, 'the hips go down while he brakes'); const up = on.find((s) => s.hips > 0.86)!; /* Critic ten: he holds the lowest point, where walk-13 came up within a tenth of a second. */ assert.ok(up.t - a.t > 0.12 && up.t - a.t <= 0.3, `tall ${(up.t - a.t).toFixed(2)} s after he stands; 0.27 in walk-11, 0.1 in walk-13`);
+  const a = on[0], z = on.find((s) => s.t > a.t + 0.4)!; /* The last shoe still comes down in the 0.2 s after he stands; from there on they stay. In the recording one of them is 15 cm before the other, the older gait put it 20 before. */ const e = r.at(-1)!; assert.ok(Math.hypot(z.along, z.across) > 0.18 && z.across > 0.12, `he stands ${cm(z.along)} and ${cm(z.across)} cm apart`); assert.ok(Math.hypot(e.along - z.along, e.across - z.across) < 0.05, 'and leaves his feet there');
+  const low = Math.min(...r.slice(0, stand + 1).map((s) => s.hips)); assert.ok(e.hips - low > 0.08, `the hips go down by ${cm(e.hips - low)} cm while he brakes`); const up = on.find((s) => s.hips > 0.86)!; /* Critic ten: he holds the lowest point, where walk-13 came up within a tenth of a second. */ assert.ok(up.t - a.t > 0.12 && up.t - a.t <= 0.3, `tall ${(up.t - a.t).toFixed(2)} s after he stands; 0.27 in walk-11, 0.1 in walk-13`);
 });
-test('he runs down a stair with the arms of a run and not with those of a walk', clips, () => {
-  const r = of(course(), 'stairs').filter((x) => x.t > 57.2 && x.t < 58.3); for (const k of [0, 1] as const) { const bent = mean(r.map((x) => x.elbows[k])); assert.ok(bent > 60 && bent < 108, `elbow bent ${bent.toFixed(0)} degrees; 52 and 50 with the arms of the walk down, about 80 without the pump of walk-13`); }
+test('he runs down a stair with both hands on the gun', clips, () => {
+  // Here stood how far his elbows bend while his arms pump. The gun is in both hands now, and its grip in tests/characters and mover.test.ts; here only that the stair does not shake it.
+  const r = of(course(), 'stairs').filter((x) => x.t > 57.2); for (const k of [0, 1] as const) { const h = r.map((x) => x.hands[k]); assert.ok(Math.max(...h) - Math.min(...h) < 0.08, `hand ${k}: ${cm(Math.max(...h) - Math.min(...h))} cm`); }
 });
 test('on stairs and in bends the trunk goes with the way', clips, () => {
-  const s = of(course(), 'stairs'), up = s.filter((x) => x.t > 55 && x.t < 55.9), down = s.filter((x) => x.t > 57.1); const u = mean(up.map((x) => x.fore)), d = mean(down.map((x) => x.fore)); /* Up, critic nine wanted 12 degrees more than on the flat: 15 to 26 until walk-12. */ assert.ok(u > 25 && u < 34, `up ${u.toFixed(0)} degrees`); assert.ok(d > 8 && d < u - 3, `down ${d.toFixed(0)}`);
-  const b = of(course(), 'corner'), side = b.filter((x) => Math.abs(x.right) > 8); assert.ok(side.length > 6, 'he leans into the corner'); assert.ok(mean(side.map((x) => x.fore)) > 12, `${mean(side.map((x) => x.fore)).toFixed(0)} degrees forwards`);
+  // By how much more than on the flat, for that is what one sees: critic nine measured 12 degrees more in films. The older gait jogged with 14 degrees (up 25 to 34), the recorded one with 9.
+  const c = course(), flat = mean(going(c.filter((x) => x.leg === 'jog'), 2).map((x) => x.fore)), s = of(c, 'stairs'), u = mean(s.filter((x) => x.t > 55.6 && x.t < 56.5).map((x) => x.fore)), d = mean(s.filter((x) => x.t > 57.1).map((x) => x.fore));
+  assert.ok(u - flat > 10 && u - flat < 19, `up ${u.toFixed(0)} degrees, ${flat.toFixed(0)} on the flat`); assert.ok(d > flat - 3 && d < u - 3, `down ${d.toFixed(0)}`);
+  const b = of(c, 'corner'), side = b.filter((x) => Math.abs(x.right) > 8); assert.ok(side.length > 6, `he leans into the corner in ${side.length} pictures`); assert.ok(side.every((x) => x.right > 0), 'to its inside'); assert.ok(mean(side.map((x) => x.fore)) > flat - 3, `${mean(side.map((x) => x.fore)).toFixed(0)} degrees forwards`);
 });
 test('walking, jogging and sprinting straight on are as they were', clips, () => {
   // What the owner likes: nothing of the above may reach into it. Longest flight, how far the feet stand apart and how the legs lean, as in walk-11.

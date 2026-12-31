@@ -19,6 +19,7 @@ import { UNITS } from '../shared/constants.ts';
 import { FIELDS } from '../shared/car-grid.ts';
 import { ownTick } from './own-tick.ts';
 import { leaveSeat, punctures, riders } from './bed.ts';
+import { bails, RUNS } from './felled.ts';
 
 const field = (which: string) => FIELDS.findIndex(([name]) => name === which);
 /** What a man or a beast weighs with everything he wears, kg. Everybody else 85. */
@@ -153,18 +154,23 @@ function getIn(g: Game, p: PlayerState, v: Car) {
 }
 /** After his step. Whoever turns away, wants his hands or is hit lets it be. */
 export function boarding(g: Game, p: PlayerState, f: InputFrame, pressed: number) {
-  const b = p.boards!, v = g.s.vehicles[b.car], since = g.s.time - (g.s.counters[`boards/${p.id}`] ?? 0), key = `boards/${p.id}/far`;
-  const stops = () => { delete p.boards; delete g.s.counters[`boards/${p.id}`]; delete g.s.counters[key]; };
+  const b = p.boards!, v = g.s.vehicles[b.car], since = g.s.time - (g.s.counters[`boards/${p.id}`] ?? 0), key = `boards/${p.id}/far`, came = `boards/${p.id}/way`;
+  const stops = () => { delete p.boards; for (const k of [`boards/${p.id}`, key, came]) delete g.s.counters[k]; };
   if (!v || !(v.health > 0) || p.health <= 0 || p.vehicle !== null || p.stunt || p.floored || (p.swimming && v.kind !== 'glassBoat') || p.hooked !== undefined || p.carrying || p.dragging !== undefined ||
     v.occupants.length >= handling[v.kind].seats || v.held !== undefined || Math.hypot(v.velocity[0], v.velocity[2]) > CATCH + 1 || since > GIVES_UP ||
-    // A second press right after the first comes from impatience and is no change of mind.
-    pressed & ((since > 15 ? B.use : 0) | B.jump | B.crouch | B.fire | B.aim | B.melee | B.throwItem)) return stops();
+    // Another press of the same key comes from impatience and is no change of mind: that he walks away is one.
+    pressed & (B.jump | B.crouch | B.fire | B.aim | B.melee | B.throwItem)) return stops();
   const { x, z, far } = wayRound(v, p.position[0], p.position[2], b.side, b.fore, b.tight);
   if (v.kind === 'glassBoat' && p.motion?.ticks && p.motion.action === 'climb') return;
   if (v.kind === 'glassBoat' ? isAboard(p, v) : far < holds(v.kind) + Math.hypot(v.velocity[0], v.velocity[2]) * 0.1) { stops(); getIn(g, p, v); return; }
   const s = Math.sin(f.yaw), c = Math.cos(f.yaw), wx = f.moveX * c - f.moveY * s, wz = -f.moveX * s - f.moveY * c;
-  // The key he came with is still down for a moment, and it points at the car.
-  if (since > 5 && Math.hypot(wx, wz) > 0.5 && (wx * (x - p.position[0]) + wz * (z - p.position[2])) < 0 && wx * (v.position[0] - p.position[0]) + wz * (v.position[2] - p.position[2]) < 0) return stops();
+  // The key he came with is still down for a while, and it points at the car. Any other that leads away from the door is a change of mind.
+  const asks = Math.hypot(wx, wz) > 0.5;
+  if (since <= 5) g.s.counters[came] = asks ? Math.atan2(wx, wz) : 9;
+  else if (asks && wx * (x - p.position[0]) + wz * (z - p.position[2]) < 0) {
+    const first = g.s.counters[came] ?? 9, off = Math.atan2(wx, wz) - first;
+    if (first > 8 || Math.cos(off) < 0.6 || wx * (v.position[0] - p.position[0]) + wz * (v.position[2] - p.position[2]) < 0) return stops();
+  }
   // Something stands in the way round it. From here he gets in as well as he can.
   if (since % 10 === 9) { if ((g.s.counters[key] ?? Infinity) - far < 0.15) { stops(); if (inReach(g, p, v)) getIn(g, p, v); return; } g.s.counters[key] = far; }
 }
@@ -268,9 +274,10 @@ export function exit(g: Game, p: PlayerState, voluntary = false) {
   // Getting out at speed takes a few steps along the road. Let the ordinary
   // mover brake or steer each one, with the same walls and footing as a run.
   // A forced ejection supplies its own impulse.
-  if (voluntary && ground && gait.on && CARS[v.kind]) {
+  if (voluntary && ground && gait.on) {
     const [x, , z] = v.velocity, speed = Math.hypot(x, z);
-    if (speed > 1) {
+    if (speed > RUNS) bails(g, p, x, z, [...v.position]);
+    else if (speed > 1) {
       const keep = Math.min(1, 10 / speed);
       strike(p, x * keep, z * keep, 0, Math.min(REEL.steps, Math.ceil(speed * 2)));
     }

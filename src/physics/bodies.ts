@@ -194,11 +194,17 @@ export class Bodies {
       if (off > 0.02 && !b.led) { this.tally.stopped++; b.late++; b.free = 0; } else { b.late = b.side = 0; if (b.tries && ++b.free > 30) b.tries = 0; }
       if (b.late === 30) this.tally.late++;
       // Wedged between two walls the engine holds him in both of them. That is no place either.
-      if (!b.led && !b.loose && !b.firm && !b.out && (this.tick + b.key) % 8 === 0 && space.inside(b.x, b.y, b.z, (b.kind === Kind.horse ? 0.36 : b.slim ? b.build.r * SLIM : b.build.r) - 0.05, b.build.h - 0.06)) b.tight = 9;
+      if (!b.led && !b.loose && !b.firm && !b.out && (this.tick + b.key) % 8 === 0 && this.wedged(b)) b.tight = 9;
     }
     this.tick++; this.tally.ticks++;
   }
 
+  /** A horse is broad below and its rider slim: asked at the breadth of the horse up to his helmet, he was wedged under every leaning slab that touched nobody, and driven out sideways, croup into the wall. */
+  private wedged(b: Body) {
+    const { space } = this, { r, h } = b.build;
+    if (b.kind === Kind.horse) return !!space.inside(b.x, b.y, b.z, 0.31, 1.5) || !!space.inside(b.x, b.y, b.z, 0.22, h - 0.06);
+    return !!space.inside(b.x, b.y, b.z, (b.slim ? r * SLIM : r) - 0.05, h - 0.06);
+  }
   /** Nothing is on the next quarter of a metre of his way, and nobody. */
   private clear(b: Body, vx: number, vz: number) {
     const k = 0.25 / Math.hypot(vx, vz);

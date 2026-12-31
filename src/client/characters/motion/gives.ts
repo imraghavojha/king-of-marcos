@@ -17,7 +17,7 @@ const KEYS: Record<Answer, readonly [number, number, number]> = { duck: [0.36, 0
 /** What each answer is made of: nobody covers his head without going down a little and away from it. */
 const MADE: Record<Answer, Partial<Record<Answer, number>>> = { duck: { duck: 0.82, slip: 0.4 }, slip: { slip: 0.62, duck: 0.45 }, cover: { cover: 1, duck: 0.5, slip: 0.35 }, fend: { fend: 0.55, duck: 0.5, slip: 0.3 } };
 /** The step itself is that of the man who covers his head and goes back, so much quicker than he did it; and when its two shoes leave the ground, seconds. */
-const HURRY = 1.5; export const SHOES = [0.06, 0.24] as const, STEP = 0.19;
+const HURRY = 1.7; export const SHOES = [0.06, 0.24] as const, STEP = 0.19;
 /** Behind his gun the lens looks over his shoulder at what he aims at, and a man who leaves the picture there has lost his sights: share of the way, metres at most, and share of the depth. */
 const AIMS = [0.45, 0.2, 0.4] as const;
 /** Radians his chest leans away from it on top of the take. */

@@ -32,10 +32,15 @@ export function hand(seed: number) {
   };
 }
 const fresh = (kind: VehicleId): VehicleState => ({ id: 0, kind, position: [0, 0, 0], rotation: [0, 0, 0, 1], velocity: [0, 0, 0], driveSpeed: 0, steer: 0, wheelSpin: 0, health: 5000, occupants: [0] });
-export function drives(kind: VehicleId, steps = 1800): string {
+/** `stops` false: his foot stays on the pedal all the time, for what stops otherwise than it did and still has to pull and turn as it did. */
+export function drives(kind: VehicleId, steps = 1800, stops = true): string {
   const sum = new Sum(), next = hand(ALL.indexOf(kind) * 7 + 1);
   let v = fresh(kind);
-  for (let t = 0; t < steps; t++) { v = stepVehicle(v, t % 397 === 396 ? null : next()); sum.car(v); }
+  for (let t = 0; t < steps; t++) {
+    const f = stops && t % 397 === 396 ? null : next();
+    if (f && !stops) { f.moveY = Math.max(0.2, f.moveY); f.buttons = 0; }
+    v = stepVehicle(v, f); sum.car(v);
+  }
   return sum.text;
 }
 if (process.argv[1]?.endsWith('record.ts')) { cars.on = false; for (const k of ALL) console.log(`  ${k}: '${drives(k)}',`); }
