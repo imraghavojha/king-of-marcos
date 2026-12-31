@@ -375,12 +375,27 @@ function breach(f: Frame) {
 // And never at a wall: a hand before the bricks it made a round yellow spot on them, and one saw no fire.
 const FIRES: [Vec3, number][] = [[[-308.4, -7.3, 35.6], 1.5], [[-300.5, -8.05, 45.9], 1.3]];
 interface Bit { model: 'wallStake' | 'wallStakeHalf' | 'gateBoard' | 'gateSplinter'; from: Vec3; v: Vec3; at: number; turn: Vec3; yaw: number }
+/** Where a piece is after so many seconds of flight, and when it comes down. What would fall on the terrace beside him stays below its edge. */
+const flown = (b: Bit, u: number): Vec3 => [b.from[0] + b.v[0] * u, b.from[1] + b.v[1] * u - 4.905 * u * u, Math.max(37.4, Math.min(52, b.from[2] + b.v[2] * u))];
+const lands = (b: Bit) => { let end = 0.1; while (end < 2.6) { const [x, y, z] = flown(b, end); if (y <= yard(x, z) + 0.1) break; end += 0.02; } return end; };
+/**
+ * A whole stake is a log a foot thick, and it stops people. Nine of the thirteen came to lie across the terrace, where a moment later the crowd, his friends and he
+ * himself run. So the blow takes them over its edge down into the yard, and there they lie along it.
+ */
+function aside(b: Bit): Bit {
+  if (b.model !== 'wallStake' && b.model !== 'wallStakeHalf') return b;
+  const at = { ...b, v: [...b.v] as Vec3 };
+  while (flown(at, lands(at))[2] < 47.7 && at.v[2] < 20) at.v[2] += 0.2;
+  // `blast` turns it by 0.6 a second on its way.
+  at.yaw = Math.PI / 2 + ((b.yaw % 0.7) - 0.35) - 0.6 * lands(at);
+  return at;
+}
 /** Whole stakes, boards of the leaves and splinters. A few with every crack, nearly all of them when it goes. */
 const BITS: Bit[] = Array.from({ length: 46 }, (_, k): Bit => {
   const a = Math.sin(k * 12.9898) * 43758.5453, r = (n: number) => { const x = Math.sin(a + n * 78.233) * 9973.13; return x - Math.floor(x); }, early = k >= 32, model = early ? (k % 3 ? 'gateSplinter' : 'gateBoard') : k < 7 ? 'wallStake' : k < 13 ? 'wallStakeHalf' : k < 25 ? 'gateBoard' : 'gateSplinter';
   const heavy = model === 'wallStake' ? 0.62 : model === 'wallStakeHalf' ? 0.8 : 1, z = 38.6 + r(1) * 9.6;
   return { model, from: [-317.6 - 0.02 * (z - 42), -6.6 + r(2) * 3.1, z], v: early ? [-2.4 - 3.4 * r(3), 1.6 + 2.6 * r(4), (r(5) - 0.5) * 3] : [-(4.5 + 8.5 * r(3)) * heavy, (3.6 + 5.6 * r(4)) * heavy, ((z - 43) * 0.28 + (r(5) - 0.5) * 4.6) * heavy], at: early ? KEGS[k % KEGS.length] + 0.03 : MAIN + 0.02 + 0.1 * r(6), turn: [Math.round((r(7) - 0.5) * 5) * Math.PI, 0, Math.round((r(8) - 0.5) * 3) * Math.PI], yaw: r(9) * 6.28 };
-});
+}).map(aside);
 /**
  * Every explosion leaves three marks on the ground, one inside the other, and here eight of them go off on the same few metres. Of all those only the largest
  * at each place is seen, but each is drawn over the whole of the picture when he climbs across them: that took 8 ms. So a mark that lies inside a larger one goes.
@@ -401,10 +416,8 @@ function thin() {
 function blast(f: Frame, t: number, blown: number) {
   for (const [k, b] of BITS.entries()) {
     const age = t - b.at; if (age < 0) continue;
-    // Down to where the ground is under it. What would come down on the terrace beside him stays below its edge.
-    const land = (u: number): Vec3 => [b.from[0] + b.v[0] * u, b.from[1] + b.v[1] * u - 4.905 * u * u, Math.max(37.4, Math.min(52, b.from[2] + b.v[2] * u))];
-    let end = 0.1; while (end < 2.6) { const [x, y, z] = land(end); if (y <= yard(x, z) + 0.1) break; end += 0.02; }
-    const u = Math.min(age, end), [x, y, z] = land(u), left = 1 - u / end, slid = clamp((age - end) * 3), thick = b.model === 'wallStake' || b.model === 'wallStakeHalf' ? 0.13 : 0.03, floor = yard(x, z) + thick;
+    const end = lands(b);
+    const u = Math.min(age, end), [x, y, z] = flown(b, u), left = 1 - u / end, slid = clamp((age - end) * 3), thick = b.model === 'wallStake' || b.model === 'wallStakeHalf' ? 0.13 : 0.03, floor = yard(x, z) + thick;
     f.put('fly/' + k, b.model, [x + b.v[0] * 0.07 * slid * (2 - slid), age >= end ? floor + 0.1 * Math.max(0, Math.sin(Math.min(1, (age - end) * 4) * Math.PI)) : Math.max(floor, y), z], { yaw: b.yaw + 0.6 * u, pitch: b.turn[0] * left, roll: b.turn[2] * left });
   }
   // Behind the logs: it comes through the gaps between them, and lights nobody's face but his.

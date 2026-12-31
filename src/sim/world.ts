@@ -863,23 +863,27 @@ export class World implements MovementWorld {
     }
     return true;
   }
-  /** Does this place lie in one of the boxes of a panel and its furniture? */
+  /** Does this place lie in a thing of the stage? Between its feet as well: the mark of a rail with a rope on it lies on the floor under it. */
   private within(owner: number, x: number, y: number, z: number) {
-    // Not `around`: whoever asks for a line of sight may be going through its list just now.
-    if (!this.parts) {
-      this.parts = new Map();
-      this.boxes.forEach((o, i) => { if (o.b === SET_ID) this.parts!.get(o.owner)?.push(i) ?? this.parts!.set(o.owner, [i]); });
+    if (!this.things) {
+      this.things = new Map();
+      for (const { b, owner: o, panel: p } of this.boxes) {
+        if (b !== SET_ID) continue;
+        const t = this.things.get(o) ?? [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity],
+          c = Math.abs(Math.cos(p.yaw)),
+          s = Math.abs(Math.sin(p.yaw)),
+          cp = Math.abs(Math.cos(p.pitch)),
+          sp = Math.abs(Math.sin(p.pitch)),
+          deep = p.half[2] * cp + p.half[1] * sp,
+          half = [p.half[0] * c + deep * s, p.half[1] * cp + p.half[2] * sp, p.half[0] * s + deep * c];
+        for (let k = 0; k < 3; k++) (t[k] = Math.min(t[k], p.center[k] - half[k])), (t[k + 3] = Math.max(t[k + 3], p.center[k] + half[k]));
+        this.things.set(o, t);
+      }
     }
-    return !!this.parts.get(owner)?.some((i) => {
-      const { panel: p, c, s, cp, sp } = this.boxes[i],
-        dx = x - p.center[0],
-        dy = y - p.center[1],
-        dz = z - p.center[2],
-        v = dx * s + dz * c;
-      return Math.abs(dx * c - dz * s) <= p.half[0] && Math.abs(dy * cp + v * sp) <= p.half[1] && Math.abs(v * cp - dy * sp) <= p.half[2];
-    });
+    const t = this.things.get(owner);
+    return !!t && [x, y, z].every((v, k) => v > t[k] - 0.15 && v < t[k + 3] + 0.15);
   }
-  private parts?: Map<number, number[]>;
+  private things?: Map<number, number[]>;
   /** First panel in this building, or undefined for absent or empty footprints. */
   panelBase(building: number) {
     const base = this.offsets.get(building);

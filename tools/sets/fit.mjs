@@ -44,7 +44,11 @@ export function fit(vertices, indices, matrix = new Matrix4(), most = MOST) {
   for (const piece of pieces(whole)) if (!trifle(piece, foot, tall)) tris.push(...piece);
   if (!tris.length) tris.push(...whole);
   for (const t of tris) for (const v of t) (low.min(v), high.max(v));
-  const cube = Math.min(0.16, Math.max(0.045, Math.max(high.x - low.x, high.y - low.y, high.z - low.z) / 30));
+  // A hill of rubble may have coarser ones, or it has a million.
+  const cube = Math.min(
+    Math.max(0.16, Math.sqrt((high.x - low.x) * (high.z - low.z)) / 110),
+    Math.max(0.045, Math.max(high.x - low.x, high.y - low.y, high.z - low.z) / 30),
+  );
   for (const [p, q, r] of tris) {
     const u = q.clone().sub(p),
       v = r.clone().sub(p),
@@ -148,13 +152,18 @@ function cut(points, yaw, cube, most) {
   };
   const parts = [wrap(all)];
   // Rows of a stand are one drawing. The larger it is, the more boxes it may have, so that nobody is stopped by the air between two of its things.
-  const limit = Math.round(most * Math.min(8, Math.max(1, Math.max(high[0] - low[0], high[2] - low[2]) / 5)));
+  // From ten metres on by its area: with 54 boxes the rubble of a tower, 28 m wide, stood 2.8 m high where it is drawn knee-high.
+  const wide = Math.max(high[0] - low[0], high[2] - low[2]);
+  const limit = Math.round(most * Math.min(16, Math.max(1, wide / 5, (wide * wide) / 50)));
+  // A third of air in a box ten metres long is a wall a metre higher than the slope that is drawn.
+  const fine = Math.min(1, 10 / wide),
+    air = AIR * fine;
   while (parts.length < limit) {
     // The cut that saves the most air, in whichever box.
     let best = null;
     for (const part of parts) {
-      if (part.air < 2 || part.air <= AIR * part.volume) continue;
-      part.best ??= split(part, wrap);
+      if (part.air < 2 || part.air <= air * part.volume) continue;
+      part.best ??= split(part, wrap, WORTH * fine);
       if (part.best && (!best || part.best.saved > best.best.saved)) best = part;
     }
     if (!best) break;
@@ -186,7 +195,7 @@ function cut(points, yaw, cube, most) {
     });
 }
 
-function split(part, wrap) {
+function split(part, wrap, worth) {
   let best = null;
   const grow = (e, o) => {
     for (let j = 0; j < 3; j++) {
@@ -217,7 +226,7 @@ function split(part, wrap) {
     for (let i = 1; i < n; i++) {
       grow(before, slices[i - 1]);
       const saved = part.volume - volume(before) - volume(after[i]);
-      if (saved > WORTH * part.volume && (!best || saved > best.saved)) best = { saved, k, at: from + i };
+      if (saved > worth * part.volume && (!best || saved > best.saved)) best = { saved, k, at: from + i };
     }
   }
   if (!best) return null;
