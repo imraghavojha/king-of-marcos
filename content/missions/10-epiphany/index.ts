@@ -15,6 +15,7 @@ import { life, props, QUARTERS, setup } from './life.ts';
 import * as list from './list.ts';
 import { market4, props as stands, setup as four } from './stalls.ts';
 import { hands, listened, market, middleOf, next, placed, ROOF, roofWay, stalls, TALKS, waits } from './market.ts';
+import set from './set.json' with { type: 'json' };
 
 // A trial in the snow, a crowd that is a wall and then a river, a row of bars, and one large man in a quiet hall. See PLAN.md.
 type C = MissionContext;
@@ -116,6 +117,7 @@ export default {
   },
   areas,
   ladders,
+  set: set as unknown as Mission['set'],
   structures,
   course,
   objectives: [],

@@ -17,6 +17,7 @@ import { quietNow, among, button, climb, cutter, EDGE, fires, FOOT, goHome, HORN
 import { flat, up } from './small.ts';
 import { crew, cue, freeAll, bag, leave, opened, pens, strays } from './people.ts';
 import { areas, court, diners, held, inHall, seat, sides, start } from './places.ts';
+import set from './set.json' with { type: 'json' };
 
 // Eight people are locked up on a basketball court. Getting in is easy. PLAN.md has the reasons, NOTES.md says what is where.
 type C = MissionContext;
@@ -61,6 +62,7 @@ export default {
   yaw: Math.PI / 2,
   areas,
   course: { ...course, pieces: [...course.pieces!, ...LEAVES] },
+  set: set as unknown as Mission['set'],
   structures: [galleries, gateBar],
   objectives: [],
   setup: [

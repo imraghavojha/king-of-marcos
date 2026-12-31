@@ -11,6 +11,7 @@ import { flow } from './flow.ts';
 import { lines, voices } from './lines.ts';
 import { big, course, hurry, local, run, runAreas, way } from './run.ts';
 import { lifeBeat, lifeProps, lifeSetup } from './life.ts';
+import set from './set.json' with { type: 'json' };
 
 // You find out by looking, in any order, from anywhere. See NOTES.md and plan.png.
 type C = MissionContext;
@@ -223,6 +224,7 @@ export default {
   starts,
   yaw: look,
   weapons: [],
+  set: set as unknown as Mission['set'],
   areas: { ...areas, ...runAreas },
   course,
   objectives: [],

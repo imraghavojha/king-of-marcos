@@ -14,6 +14,7 @@ import { life, lifeProps, lifeSetup } from './life.ts';
 import { camped, roadAct, roadAreas, roadProps, roadSetup } from './road.ts';
 import { gear } from './gear.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import set from './set.json' with { type: 'json' };
 
 // Gladiator. PLAN.md has the map and the reasons, evening.ts what happens, crowd.ts who is watching.
 
@@ -242,6 +243,7 @@ export default {
   // Prisoners have no telephone, and nobody they could ring knows where they are.
   phone: false,
   areas: { ...areas, ...roadAreas },
+  set: set as unknown as Mission['set'],
   structures: [...doors, tunnels, sinks, camp],
   course: { ...course, pieces: [...course.pieces!, ...gear] },
   ladders,

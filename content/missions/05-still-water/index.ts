@@ -16,6 +16,7 @@ import { across, breaks, reedmen, rotten, strings, swimmer, wayWalk } from './wa
 import { bandstand, big, building, course, wayOut } from './room.ts';
 import { cloakroom, wears, coat, COUNTER, CRUMBS, cups, CUP, disguise, emptied, flock, GRASS, GUEST, lesson, LINE, POOL, RACK, RING, BOTTLES, SHUTTER, skipper, sounding, TEACHER, ticket, turtles, WAITER, WAY } from './life.ts';
 import { busy as speaking, hint, say, told, when } from './talk.ts';
+import set from './set.json' with { type: 'json' };
 
 // The quiet one. They came out of this lake, and something is still open down there. PLAN.md has the reasons, NOTES.md
 // says what is where.
@@ -106,6 +107,7 @@ export default {
   areas,
   under: WET,
   course,
+  set: set as unknown as Mission['set'],
   structures: [bandstand, door, boards, ...stones],
   objectives: [],
   setup: [

@@ -20,6 +20,7 @@ import { room } from './room.ts';
 import { boat, drained, heading, lake, landed, truce } from './lake.ts';
 import { spots, CLEARED } from './lakeside.ts';
 import { lines, voices } from './lines.ts';
+import set from './set.json' with { type: 'json' };
 
 // The army drained a river to march in it. All of it is behind the road bridge. See PLAN.md.
 type C = MissionContext;
@@ -61,6 +62,7 @@ export default {
   // The timber bridge has twelve men on it who want the boat. Under it there are three metres of water.
   under: [areas.deep],
   areas,
+  set: set as unknown as Mission['set'],
   structures: [wall],
   felled: CLEARED,
   ladders,

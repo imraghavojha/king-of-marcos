@@ -10,6 +10,7 @@ import { ago, hear, remind, speak, told, word } from './words.ts';
 import { life, lifeProps, TIES } from './life.ts';
 import { hallProps, officers, saddles } from './blanco.ts';
 import { lift, saddleUp, still, wayHome } from './home.ts';
+import set from './set.json' with { type: 'json' };
 
 // Horsemen without horses, then horses without horsemen, and once, alone on a field, both. See PLAN.md, herd.ts and works.ts.
 type C = MissionContext;
@@ -52,7 +53,7 @@ export default {
   heroSets: { 'landmark-rec': { cavalry: true }, 'landmark-blanco': { occupied: true }, 'landmark-blanco-deck': { occupied: true } },
   weapons: ['leverAction', 'autoShotgun', 'knife'],
   objectives: [],
-  course: { ...course, pieces: [...course.pieces!, ...housePieces] }, structures: [...timber, handrails],
+  course: { ...course, pieces: [...course.pieces!, ...housePieces] }, set: set as unknown as Mission['set'], structures: [...timber, handrails],
   setup: [
     { weather: 'clear', hour: 16.55 },
     { reward: 'heal', at: 'desk' },

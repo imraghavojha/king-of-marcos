@@ -12,6 +12,7 @@ import { corner } from './walk.ts';
 import { stagePoint } from './machines.ts';
 import { course, PROMPT } from './sets.ts';
 import { lines, voices } from './lines.ts';
+import set from './set.json' with { type: 'json' };
 
 // A theatre on an island, and a play about how you died. Get the four off the stage and across the water, any way you like.
 // See PLAN.md and plan.png. The evening itself is in show.ts.
@@ -66,7 +67,7 @@ const chase: Encounter[] = [
 ];
 
 export default {
-  id: '08-command-performance', supplies: 'lean', voices, day: 6, contingent: 'household', start, yaw: -1.42, areas, course: { ...course, pieces: [...course.pieces!, ...tables] }, structures, objectives: [],
+  id: '08-command-performance', supplies: 'lean', voices, day: 6, contingent: 'household', start, yaw: -1.42, areas, course: { ...course, pieces: [...course.pieces!, ...tables] }, set: set as unknown as Mission['set'], structures, objectives: [],
   // Whoever is on the stage plays on, and the house stays in its seats until the play tells it otherwise.
   unmoved: ['company', 'extras', 'herald/company', 'seats*', 'life/*', 'inspector'],
   setup: [
@@ -76,7 +77,7 @@ export default {
     { vehicle: 'bus', at: 'busStop', yaw: 1.6, tag: 'bus' },
     ...seats.map((at, i): Action => ({ spawn: { at, unit: 'levy', pose: 'spectate', group: 'seats' + [0, 1, 1, 2, 1, 3][i % 6], yaw: 0.145, fixed: true } })),
     { spawn: { at: 'lectern', unit: 'boss', boss: 'herald', pose: 'talk', group: 'herald' } },
-    ...cast.map((person, i): Action => ({ person, kind: 'neighbour', at: marks([141.5, -33.67, 255], i), hideAt: rooms[i] })),
+    ...cast.map((person, i): Action => ({ person, kind: 'neighbour', at: marks([141.6, -33.67, 254.35], i), hideAt: rooms[i] })),
     ...peopled,
     { person: 'driver', kind: 'neighbour', at: [144.5, -36.32, 321.2] },
     ...['weight', 'spot', 'mark', 'mark2', 'bolt', 'thrown', ...WORN.map((w) => 'worn/' + w)].map((id) => enable(id, false)),

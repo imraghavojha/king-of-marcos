@@ -10,6 +10,7 @@ import { called, hushed, life, things } from './life.ts';
 import { act as fire, ashes, peopled, wayOut } from './fire.ts';
 import { fireAreas, fireCourse, STANDS } from './well.ts';
 import { lines, voices } from './lines.ts';
+import set from './set.json' with { type: 'json' };
 
 // Seven floors, one of them lit. Nobody attacks until somebody rings, and nobody rings without a reason. See PLAN.md.
 type C = MissionContext;
@@ -64,6 +65,7 @@ export default {
   yaw: WEST,
   areas: { ...areas, ...fireAreas },
   course: fireCourse,
+  set: set as unknown as Mission['set'],
   structures,
   weapons: ['crossbow', 'knife', 'pumpShotgun', 'pistol'],
   objectives: [],
