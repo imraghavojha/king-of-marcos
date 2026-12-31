@@ -5,12 +5,12 @@ import { CAMPAIGN } from '../../content/missions/index.ts';
 import { CHARACTERS } from '../../src/shared/constants.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
 import { Game } from '../../src/sim/index.ts';
-import { startAt, resumeWhole } from '../../src/sim/start-at.ts';
+import { goOn, startAt, resumeWhole } from '../../src/sim/start-at.ts';
 import { levelFor } from './level.ts';
 
 const ids = process.argv.slice(2).filter(s => !s.startsWith('--'));
 const crew = process.argv.includes('--four') ? 4 : 1;
-let count = 0, restored = 0, errors = 0;
+let count = 0, restored = 0, continued = 0, errors = 0;
 function path(g: Game, goal: Vec3 | null) {
   if (!goal) return 'no beacon';
   if (!goal.every(Number.isFinite)) throw Error('non-finite target');
@@ -59,7 +59,7 @@ for (const mission of CAMPAIGN.filter(m => !ids.length || ids.some(id => m === i
       }
       restored++;
       const {target, goal} = g.s.objective;
-      if (!goal) flags.push('no words');
+      if (!goal) flags.push('no authored goal');
       const route = path(g,target);
       if (route) flags.push(route);
       for (const p of g.s.players) {
@@ -79,11 +79,20 @@ for (const mission of CAMPAIGN.filter(m => !ids.length || ids.some(id => m === i
       if (different.length) flags.push('switch order affects ' + different.join(','));
       g.tick();
       if (g.s.objective?.id !== act.id) flags.push('leaves on first tick');
+      // Run the worker's continuation path after an actual step. Never
+      // accept the fallback that starts over at the right act by name.
+      const point = g.save();
+      const on = await goOn(g, async () => { throw Error('load required fallback'); }, { point, retry: saved, act: act.id });
+      if (!on.whole || g.s.time !== point.state.time || g.s.step !== point.state.step ||
+          g.s.players.some((p,i) => p.ammo !== point.state.players[i].ammo || p.position.some((x,k) => x !== point.state.players[i].position[k])))
+        throw Error('quit state changed on continuation');
+      g.restore();
+      if (g.s.step !== saved.state.step || g.s.time !== saved.state.time) throw Error('lost safe retry on continuation');
+      continued++;
     } catch (e) { errors++; flags.push('ERROR ' + String(e)); }
     console.log(mission + '/' + act.id, flags.join(' | ') || 'no flags');
   }
   g.world.rest();
 }
-console.log({count, crew, restored, errors});
+console.log({count, crew, restored, continued, errors});
 if (!count || errors) process.exitCode = 1;
-
