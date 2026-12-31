@@ -94,11 +94,15 @@ function perform(c: C) {
   scene.forEach((s, n) => { if (t >= s.from) { last = n ? stands(scene[n - 1].at) : (areas.wingR.center as Vec3); at = stands(s.at); k = clamp((t - s.from) / (s.to - s.from)); beat = n; } });
   if (scene[beat].line && t >= scene[beat].to && c.counters['play/line'] !== beat) { c.counters['play/line'] = beat; c.act(scene[beat].line!); c.act({ signal: 'play/beat' + beat }); }
   if (t < 1) c.counters['play/line'] = -1;
-  const middle = between(last, at, k);
+  // Split into two files on either side of the prompter. Keep the
+  // downstage pair behind the lip until they have passed the box.
+  const place = (p: Vec3, i: number) => p === areas.apron.center
+    ? stagePoint(i % 2 ? 1.45 : -1.45, i < 2 ? 2.65 : 3.72)
+    : marks(p, i);
   g.s.people.forEach((h) => {
     const i = cast.indexOf(h.id as (typeof cast)[number]);
     if (i < 0 || off(c, i)) return;
-    const target = marks(middle, i);
+    const target = between(place(last, i), place(at, i), k);
     const delta = Math.hypot(target[0] - h.position[0], target[2] - h.position[2]);
     h.position = between(h.position, target, Math.min(1, 4.4 / (30 * Math.max(0.001, delta))));
   });
