@@ -8,7 +8,7 @@ import { enter, exit } from '../../../src/sim/vehicles.ts';
 import { host, mark } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { solid, standing } from './herd.ts';
-import { hall } from './places.ts';
+import { areas, hall } from './places.ts';
 import { TIES } from './life.ts';
 import { out } from './works.ts';
 
@@ -149,6 +149,8 @@ const saddled = (c: C) => {
   // Four seconds of one horse dancing under its rider, and the others go too.
   return on === c.players.length || (c.counters['ride/waits'] = (c.counters['ride/waits'] ?? 0) + 1) > 120;
 };
+/** Metres from the middle of the field. Further off he is still in the house or before its door. */
+const OUT = 90;
 /**
  * Whoever begins after the ride, from the list of acts, begins where it ends: the four are out on the grass and nothing holds them any more. He stood in
  * the hall before a horse whose hooves were on the rails of its pen, and could not ride a metre.
@@ -156,6 +158,9 @@ const saddled = (c: C) => {
 function arrived(c: C) {
   mark(c, 'ride/over');
   for (const piece of ['five', ...stands.map((_, k) => 'pen' + k)]) c.act({ piece, do: 'remove' });
+  for (let k = 0; k < HORSES; k++) { const h = horseOf(c, k); if (h) h.throttleLocked = false; }
+  // Somebody is out there on foot already: no horse comes out of nothing beside him. They wait in the hall, and nothing holds them.
+  if (c.players.some((p) => Math.hypot(p.position[0] - areas.centre.center[0], p.position[2] - areas.centre.center[2]) < OUT)) return;
   for (let k = 0; k < HORSES; k++) {
     const h = horseOf(c, k), { at: [x, y, z], yaw } = rider(k, RIDE);
     if (!h) continue;
@@ -165,7 +170,6 @@ function arrived(c: C) {
     h.rotation = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)];
     h.velocity = [0, 0, 0];
     h.speed = 0;
-    h.throttleLocked = false;
     delete h.chassis;
   }
   if (c.id === 'field') c.players.forEach((_, i) => mount(c, i));

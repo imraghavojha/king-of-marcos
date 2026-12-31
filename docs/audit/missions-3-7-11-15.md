@@ -47,7 +47,7 @@ The player in every film and count is the lab's bot. Nobody has played these mis
 
 ### Bodies in the engine
 
-Whole counted game of mission 7 on this branch with the bodies of `c7f024a8d`, seed 1. The mission asks for steps of 0.24 m at most, `place()` in `bed.ts`. The finder names `lanes.ts:188` and `src/sim/authority.ts:85` together. Which of the two makes the jump has not been proven.
+Whole counted game of mission 7 on this branch with the bodies of `c7f024a8d`, seed 1. The mission asks for steps of 0.24 m at most, `place()` in `bed.ts`. The finder names `lanes.ts:188` and `src/sim/authority.ts:85` together. Which of the two makes the jump had not been proven then. **Probably** all of these are the fault of 31 December, "thrown by a thing that stands still", below: they lie at the war wagon and at the pieces of the bridge. Count again once that is repaired.
 
 | Act, tick | Who and where | What happens |
 |---|---|---|
@@ -86,6 +86,8 @@ What was found on the merged state, by tests and traces of one tick each. **Deve
 | 11 `wagons` | She ran the wagon against a wheel that was turned and stood there | She backs out with the wheel turned, `backs()` in `wagons.ts` | `jam-11`, `wagons-11` | Developer tested |
 | 7 `drift` | The bus kept the speed it had fallen with, 24 m/s, while its place was told in every tick, and killed the man with the hook | It has no speed of its own, `rests()` in `lake.ts` | `water-drift` | Developer tested |
 | 7 `water` | The arrow led through a bus that lies across the bed. Whoever followed it ran against its side for half a minute | It leads round the nearer end that can be walked, `past()` in `moment.ts` | `water`, "by the arrow alone" | Developer tested |
+| 7 `bed`, `water`, `drum` | Whoever of the column stood in the war wagon went on straight through it, and the files led up a bank as steep as a wall | He steps out by the shortest way, 0.12 m a tick; ground that rises more than 0.42 m within 0.6 m counts as a wall, `tread()` and `solid()` in `lanes.ts` | `water-bed` 3 of 3, `water-contact`, "nobody stands in it" | Developer tested |
+| 11 `chase` | With somebody on the bed the thief hung on a car and was put past it, 10 m in one tick | He steers round it on the side that is free, and is only put past it after 8 s, `crew.ts` | `last-mile`, `wagons-11`, `jam-11`, 76 of 76 | Developer tested. Never seen in play |
 | 7 `drift` | The mark for tying up the bus was in its middle, 5 m off, and the wheel of the boat right under his feet: who looked at the bus and pressed got the wheel | It is on the side of the bus he lies at, `hands()` in `lake.ts` | `water-lake`, `water-drift` | Developer tested |
 | 3 `ride` | The riders ahead of the light kept 7 m/s whatever the car did | Their pace follows the car, `comes()` in `ride.ts` | `dine-in`, "two ride beside the light", limits unchanged | Developer tested |
 
@@ -100,10 +102,12 @@ What was found on the merged state, by tests and traces of one tick each. **Deve
 
 | Owner | What | Small case |
 |---|---|---|
+| **Physics, first of all: every mission** | **Thrown by a thing that stands still.** Whoever touches a piece of the course that does not move can be thrown up to 13 m in one tick. `Space.fresh()` (`src/physics/space.ts`) makes a step of 0.0000001 s. Far from the origin the rounding of a place, 0.00003 m, divided by that is 400 m/s for the standing piece. `Bodies.solve()` calls it through `room()` in the middle of its loop, when others already have their speed for this tick: whoever touches the piece takes the 400 m/s into the real step. With the speeds put back after `fresh()` the red test passes, tried from outside in a test that was thrown away. `src/physics` has not been touched | `docs/audit/cases/standing-box-speed.ts`, no mission in it. In mission 7: act `drum`, seed 5, war wagon `[472.9, -44, 102.8]`, ticks 53, 117, 205, 245 of `water-contact`, "somebody drives the bus slowly into them" |
 | Driving | A car whose place is told in every tick piles up speed, and hurts people with it. Whoever does that has to clear `velocity`, `speed`, `driveSpeed`, `slip` and `chassis` himself | `rests()` in `lake.ts` shows what is needed |
 | Driving | An empty bus that stands on the steep edge of the river bed slides down 3 to 8 m, now and then after seconds at rest | `water`, seed 5, bus put to `[479.4, ground, 88.5]`, yaw -1.5 |
 | Bodies | The mark `props/<id>` that keeps somebody from falling is lost as soon as he fights. There is no way to say "he stands on this" for something the world has no floor for | crew of the pontoon, `drift` |
-| Bodies | `water-contact`, "the bus in the bed" and "somebody drives the bus slowly into them" (1.93 m in one tick), `water-bed` "they are far away" with four players, `gym` "74 ticks" | They fail the same way on `223dcda05` without my changes |
+| Bodies | `water-contact`, "somebody drives the bus slowly into them": still red, 10.35 m in one tick, the fault in the first row | It fails the same way without my changes, 10.36 m |
+| Bodies | `blanco-15`, "way 1, the front stair": still red, the closed stair further up in this list | `src/sim/entrance.ts` |
 
 ### Tests changed, and why
 
@@ -114,12 +118,38 @@ Every one of these needs somebody else to say whether the replacement is right.
 | `water`, `water-lake`, `water-drift`, `water-life`, `water-shallows`, `water-contact` | The bot looks at what it reaches for, `tests/fixtures/looks.ts` | The key means what one looks at, `src/sim/offers.ts`. It pressed with its eyes to the north |
 | `water`, `tow()` | One press, and up to 6 s until he is at the wheel, instead of 20 ticks | He walks round the bus to the door, `src/shared/boards.ts` |
 | `water-lake`, `save()` | A tenth of a second alongside before the press | The hand that is held out turns to him only then. Nobody arrives and presses in the same tick |
+| `water-lake`, "the bus is tied" and "from below the eaves" | A tenth of a second alongside, and he looks at what he reaches for | As in the two rows above |
+| `water`, the mare | 28 s instead of 25 | She needs half a second until she stands. Measured, not guessed |
+| `water-bed`, "they are far away" | Within 30 s, and within 40 m of where they start. Before: a loop of 40 s, and 40 m at the moment they line up | It measured the moment and not the way. **Look at this one first** |
 | `water-drift`, "left lying askew" | Reach is asked of the game, `propInReach()` | The test measured it differently and took the wheel instead of the rope |
 | `water`, "a group goes on after a save" | 55 s instead of 45 | The pin is back in after 44 to 46 s. The comparison of the two games is as strict as before |
 | `water`, "whoever lets them hammer" | No death but by the river, instead of no kill at all | An engineer who follows the bus over the edge now falls instead of walking on air, and stands in front of the jets. Nobody shot him |
 | `dine-in`, `drive()` | Whoever sits at the wheel drives, and nobody is put back while he walks to the door | It gave the keys to the first player also when the fourth was at the wheel: the car stood for 70 s |
 | `last-mile` | 95 s for the chase instead of 85; 480 ticks among the trees instead of 450; "throws you aside" puts the player there once the truck does 8 m/s; "flat out" counts the average until 20 m/s are reached; the bot brakes for bends | Measured alone on the empty road, tyres need 90 s. Distances and forces are unchanged |
 | `jam-11` | Looks for real rolling back within 45 ticks | She backs with the wheel turned |
+
+### Looked at in play, 31 December
+
+With `tools/play`, keys only, one player. A film certifies nothing.
+
+| Mission, act | What the film shows | What it does not show |
+|---|---|---|
+| 11 `ride`, all of it, 47 s, up to the hand-over at the wheel | She steers past the hay wagon and holds her lane. She turns round over the grass, and riders come up on both sides without touching the car. She stops at the road, gives up the wheel, and "Your turn" is said. No jump, nothing goes through anything that I could see at two pictures a second, nine a second beside the wagon | The act before it, more than one player |
+| 11 `ride`, 0:14 | **Fault, open:** "Horses. Both sides." is said while only her own mare without a rider is in sight. The riders start behind and out of sight, and come into the picture about 7 s later. `pack()` in `riders.ts` says it when they start. The list of words in `tests/needs/words/lines/11.patch` takes the sentence out | |
+| 11 `chase`, start | **Fault, open:** beside the truck the screen offers "Get in" while the crew is about to steal it. Pressing leads to nothing | |
+| 11 `chase` | **Not seen yet.** In 13 pieces of film I drove after the thief and never had them in the picture: it shows my own car, not how they drive | How the thief drives. Only numbers speak for that: twelve starts without a collision |
+### Results on this branch
+
+| Mission | Files | Passed | Failed |
+|---|---|---|---|
+| 3 | `dine-in` and all of `*-03` | 123 | 0 |
+| 7 | `water`, `water-contact`, `water-bed` | 66 | 1: the bus, thrown by a thing that stands still |
+| 7 | `water-life`, `-shallows`, `-tide`, `-drift`, `-lake`, `-shoved`, `-riders` | 84 | 0 |
+| 11 | `last-mile` and all of `*-11` | all | 0 |
+| 15 | `gym` and all of `*-15` | 132 | 1: `blanco-15`, the west stair |
+| Shared | `slabs`, `falls`, `falls-on`, `own-fall`, `rail-fall`, `climb-stopped`, `slab-grid`, `led`, `breach` | 59 | 0 |
+
+No picture on which a verdict in this list rests was taken in a room of Arba: none of the four missions is set there.
 
 ## Tests that were changed because they asked for the old behaviour
 
@@ -136,14 +166,14 @@ States as in the owner's order of 31 December. A bot played, never a person, alw
 
 | | 3 Dine In | 7 High Water | 11 Last Mile | 15 Open Gym |
 |---|---|---|---|---|
-| Physics | Needs revalidation: no severe case in sight in one game | Failed: jumps in the bed | Needs revalidation | Failed: `duel`, knight in a horse |
+| Physics | Needs revalidation: no severe case in sight in one game | Failed: thrown by a thing that stands still | Failed: the same engine, not yet seen here | Failed: `duel`, knight in a horse |
 | Movement | Needs revalidation | Needs revalidation | Needs revalidation | Failed: `officers`, west stair closed |
-| Driving | Needs revalidation | Failed: no climb into the boat | Needs revalidation, new cars are coming | Needs revalidation: the ride |
+| Driving | Needs revalidation | Failed: no climb into the boat | Needs revalidation: `ride` looked right in one film | Needs revalidation: the ride |
 | Animation | Failed: turns in one step | Failed: turns in one step | Not tested | Failed: turns in one step |
 | Camera | Failed: `hide` | Failed: `lake`, `horse`, `drift`, `water` | Needs revalidation | Needs revalidation |
 | Aiming | Not tested | Not tested | Not tested | Not tested |
 | Selection | Not tested | Not tested | Not tested | Not tested |
-| Interactions | Not tested, the bot does not judge prompts | Failed: key without a word | Failed: `chase`, no car shows that it can be used (lead) | Not tested, the bot does not judge prompts |
+| Interactions | Not tested, the bot does not judge prompts | Failed: key without a word | Failed: `chase`, "Get in" on a truck one cannot get into | Not tested, the bot does not judge prompts |
 | Cutscenes | Needs revalidation, `house` never seen since its repair | Needs revalidation | Needs revalidation | Needs revalidation |
 | Progression | Needs revalidation: one game to the end | Needs revalidation: one game to the end | Not tested as a whole | Needs revalidation: one game to the end |
 
@@ -154,7 +184,7 @@ Never looked at in a film: mission 7 `bed`, mission 11 `porch`, mission 15 `fiel
 
 | Owner | Faults in this list |
 |---|---|
-| Physics, driving | Getting into the boat, the pickup thrown out of its bed, the horse at the handrail, the knight in a riderless horse, the hounds that jump, the jumps in the bed of mission 7, the step beside the lawn |
+| Physics, driving | **Thrown by a thing that stands still, in every mission.** Getting into the boat, the pickup thrown out of its bed, the horse at the handrail, the knight in a riderless horse, the hounds that jump, the jumps in the bed of mission 7, the step beside the lawn |
 | Movement, animation | Turns in one step, the man who gets up into the floor, the closed stair in Blanco Hall (`src/sim/entrance.ts`) |
 | Camera, aiming, selection | Everything under "Camera" |
 | Interactions, menus, screen | The key without a word, "Get out" as the first thing one reads |
