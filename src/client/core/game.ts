@@ -296,7 +296,11 @@ export async function run(params: URLSearchParams) {
     net?.onBuilding((mission) => { if (over && !going && mission !== missionId) comes(mission); });
     // A new mission means a different part of town, so the page begins anew. Before and after it stands the same card: the name and the date of the next mission.
     net?.onStart((s) => { if (s.mission === missionId) reset(s.broken); else onward(() => { passOn(s.mission); location.reload(); }, s.mission); });
-    const leave = () => onward(() => { net?.close(); location.search = ''; });
+    const leave = () => {
+      if (going) return;
+      const saved = !over && solo?.flush?.();
+      onward(async () => { if (saved) await saved; net?.close(); location.search = ''; });
+    };
     const pause = testing ? null : pauseScreen(ui, {
       // The browser may keep the mouse. The menu closes all the same.
       resume: () => { void input.capture().then(() => { if (!over && document.pointerLockElement !== canvas) { pause!.show(false); paused = false; } }); },
