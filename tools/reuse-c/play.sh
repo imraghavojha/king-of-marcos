@@ -3,4 +3,11 @@
 set -eu
 export PLAY_HOME="$PWD/reports/reuse-c"
 mkdir -p "$PLAY_HOME"
-tools/heavy.sh node tools/play/play.mjs serve rc-trials --reuse-batch ${1:+--solver "$1"} ${2:+--course "$2"}
+record_trials() { tools/heavy.sh node tools/play/play.mjs serve rc-trials --reuse-batch "$@"; }
+# Each Chrome profile registers a cleanup listener until its Node process exits.
+if [ "$#" = 0 ]; then
+  record_trials --course camera
+  record_trials --course use
+else
+  record_trials --solver "$1" --course "$2"
+fi

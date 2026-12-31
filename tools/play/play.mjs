@@ -180,7 +180,15 @@ async function serve(dir,log) {
   }
   if (one) {
     try {
-      await play('wait 0.1');
+      if (option('at-cut')) {
+        await play('wait 0.2; space 0.7; wait 0.6');
+        await page.evaluate(() => {
+          const {ctx, view, lab} = window.__game;
+          const [x,y,z] = ctx.snapshot.props[0].position;
+          lab.command({do:'teleport',player:0,to:[x,ctx.level.world.groundHeight(x,z+1.2,y+0.2),z+1.2]});
+          view.yaw = 0; view.pitch = -0.35;
+        });
+      } else await play('wait 0.1');
       const result = await play(one, 0.5, true);
       console.log(JSON.stringify(result));
       if (result.errors.length) process.exitCode = 1;

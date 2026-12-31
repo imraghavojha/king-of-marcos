@@ -43,6 +43,7 @@ function us(run: () => void) {
   return +samples.sort((a,b) => a-b)[10].toFixed(2);
 }
 export function course(bench = false) {
+  const prior = { ...experiment };
   const g = yard(), base = g.save(), out = [];
   const crate: Vec3 = [0.65,0.55,-1.35], door: Vec3 = [-1,1,-1.4];
   for (const mode of ['ours','area','ray','state','tree','ray-state']) {
@@ -95,5 +96,7 @@ export function course(bench = false) {
     }
     out.push({ mode, looks, progress, replay, release, before, after, times });
   }
+  g.world.rest();
+  Object.assign(experiment, { pointer: prior.pointer, advance: prior.advance });
   return out;
 }

@@ -43,5 +43,5 @@ for(const mode of ['ours','ray-state']) {
   const data=rows(mode,'use');
   if (!data.length) continue;
   const anchored=data.filter(r=>r.error!=null);
-  console.log({mode,labels:[...new Set(data.map(r=>r.label))],anchored:anchored.length,worst:Math.max(...anchored.map(r=>r.error)),done:Math.max(...data.map(r=>r.done||0))});
+  console.log({mode,labels:[...new Set(data.map(r=>r.label))],anchored:anchored.length,worst:anchored.length?Math.max(...anchored.map(r=>r.error)):null,done:Math.max(...data.map(r=>r.done||0))});
 }
