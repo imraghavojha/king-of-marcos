@@ -19,14 +19,15 @@ function place(g: Game, id: string, at: readonly number[]): Vec3 | [] {
         const way = errands[h.id]?.way;
         return way ? way.slice(-3) : h.mode === 'follow' ? [Infinity, 0, 0] : h.position;
       }),
-    free = (x: number, y: number, z: number) => taken.every((o) => Math.abs(o[1] - y) > 1.5 || Math.hypot(o[0] - x, o[2] - z) > 0.55);
-  if (free(at[0], at[1], at[2])) return [];
+    free = (x: number, y: number, z: number, room: number) => taken.every((o) => Math.abs(o[1] - y) > 1.5 || Math.hypot(o[0] - x, o[2] - z) > room);
+  if (free(at[0], at[1], at[2], 0.55)) return [];
+  // Wide enough that the one in the middle still gets between them if he comes last.
   for (let n = 0; n < 24; n++) {
-    const r = 0.65 * (1 + (n >> 3)),
+    const r = 0.9 * (1 + (n >> 3)),
       x = at[0] + Math.sin((n * Math.PI) / 4) * r,
       z = at[2] + Math.cos((n * Math.PI) / 4) * r,
       y = w.groundHeight(x, z, at[1] + 0.4);
-    if (Math.abs(y - at[1]) < 0.4 && free(x, y, z) && !w.blocked(x, y, z, 0.25, 1.6) && !w.covered(at[0], at[1] + 1, at[2], x, y + 1, z)) return [x, y, z];
+    if (Math.abs(y - at[1]) < 0.4 && free(x, y, z, 0.8) && !w.blocked(x, y, z, 0.25, 1.6) && !w.covered(at[0], at[1] + 1, at[2], x, y + 1, z)) return [x, y, z];
   }
   return [];
 }
@@ -58,9 +59,9 @@ export function errandTick(g: Game) {
       n = people.findIndex((h) => h.id === id),
       h = people[n];
     // A new order from the mission or a player ends the errand.
-    const at = h?.mode === 'wait' ? onWay(e, e.pace ?? (e.run ? 4.3 : 1.4), undefined, { x: h.position[0], z: h.position[2] }) : null;
+    const at = h?.mode === 'wait' ? onWay(e, e.pace ?? (e.run ? 4.3 : 1.4), undefined, { x: h.position[0], z: h.position[2] }, 0.2) : null;
     // Sent to a car, or to where others stand already, he is there when he can get no nearer.
-    const there = !!h && (e.held ?? 0) > 20 && Math.hypot(e.way[e.way.length - 3] - h.position[0], e.way[e.way.length - 1] - h.position[2]) < 1.4;
+    const there = !!h && (e.held ?? 0) > 60 && Math.hypot(e.way[e.way.length - 3] - h.position[0], e.way[e.way.length - 1] - h.position[2]) < 1.4;
     if (!h || there || at === null || !along(e.way, at)) {
       delete errands[id];
       continue;

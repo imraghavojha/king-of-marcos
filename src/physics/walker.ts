@@ -56,6 +56,12 @@ export class Walker {
     if (!c) this.bodies.set(id, (c = standing(r, half)));
     return c;
   }
+  private readonly pillars = new Map<number, InstanceType<typeof RAPIER.Cylinder>>();
+  private tall(r: number) {
+    let c = this.pillars.get(r);
+    if (!c) this.pillars.set(r, (c = new RAPIER.Cylinder(6, r)));
+    return c;
+  }
   private person(r: number, h: number) {
     const id = Math.round(r * 1000) * 10000 + Math.round(h * 1000);
     let c = this.round.get(id);
@@ -152,26 +158,35 @@ export class Walker {
     out[0] = out[1] = out[2] = 0;
     space.near(x, y, z, r + 0.5, h);
     space.fresh();
+    let most = 1;
     for (let k = 0; k < 8; k++) {
-      let deep = 0.0015, nx = 0, ny = 0, nz = 0;
+      let deep = 0.0015, nx = 0, ny = 0, nz = 0, is = 0;
       const at = { x: x + out[0], y: up + out[1], z: z + out[2] };
       space.engine.collidersWithAabbIntersectingAabb(at, { x: r, y: half, z: r }, (o) => {
         const kind = space.ownerOf(o)?.kind ?? 0;
         if (!(kind & SOLID)) return true;
-        const t = o.contactShape(c, at, upright, 0);
+        let t = o.contactShape(c, at, upright, 0);
         if (!t || -t.distance <= deep) return true;
-        const l = Math.hypot(t.normal1.x, t.normal1.z);
+        let l = Math.hypot(t.normal1.x, t.normal1.z);
+        // Down is no way out where the floor is. Somebody much taller would have to go to the side, and so does he.
+        if (l <= 0.12 && t.normal1.y < 0 && y + out[1] + t.distance < this.town.groundHeight(at.x, at.z, y + 0.1) - 0.02) {
+          t = o.contactShape(this.tall(r), at, upright, 0);
+          if (!t || (l = Math.hypot(t.normal1.x, t.normal1.z)) <= 0.12) return true;
+        }
         deep = -t.distance;
+        is = kind;
         // Out of a slope over him there is a longer way to the side.
         if (l > 0.12) { nx = t.normal1.x / l / l; nz = t.normal1.z / l / l; ny = 0; } else { nx = nz = 0; ny = t.normal1.y; }
         return true;
       });
       if (deep <= 0.0015) return out;
       if (ny > 0) return null;
+      // From the middle of a car it is further than from the middle of a wall.
+      if (is & (Kind.car | Kind.parked)) most = 5;
       out[0] += nx * (deep + 0.001);
       out[1] += ny * (deep + 0.001);
       out[2] += nz * (deep + 0.001);
-      if (out[0] ** 2 + out[1] ** 2 + out[2] ** 2 > 1) return null;
+      if (out[0] ** 2 + out[1] ** 2 + out[2] ** 2 > most) return null;
     }
     return null;
   }

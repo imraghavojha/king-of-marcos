@@ -266,11 +266,12 @@ function ring(g: Game, play: PlayState, def: Extract<Play, { kind: 'ring' }>, cr
     const dx = p.position[0] - mid[0], dz = p.position[2] - mid[2], d = Math.hypot(dx, dz);
     tell(p, 'ring', 0, d / r);
     // Shoulder to shoulder there is no way out between them. The same pressure as in any crowd, so his own machine knows it.
-    if (d > r - 1.5 && d < r + 4) {
+    if (d > r - 1.3 && d < r + 4) {
       const out = Math.round(Math.atan2(dx, dz) / (Math.PI / 4));
       p.crush = [-1, 0, 1].reduce((all, k) => all | (3 << (((out + k) & 7) * 2)), p.crush ?? 0);
     }
-    if (d < r - 0.85 || d > r + 4 || play.t < (play.last[p.id] ?? 0)) continue;
+    // He is shoved where they stop him, or whoever leans on them would stand there for ever and nothing would come of it.
+    if (d < r - 1.25 || d > r + 4 || play.t < (play.last[p.id] ?? 0)) continue;
     play.last[p.id] = play.t + 24;
     strike(p, (-dx / d) * 5.2, (-dz / d) * 5.2);
     hurt(g, p, 4, [p.position[0] + dx / d, p.position[1] + 1, p.position[2] + dz / d]);
