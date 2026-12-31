@@ -1552,9 +1552,10 @@ test('everything done, and then one sits there and listens to the ram; and whoev
   clear(g);
   for (const t of things) use(g, t.id);
   const keep = () => { if (g.s.time % 60 === 0) clear(g); };
-  const events = run(g, 11, { at: UP, each: keep });
-  assert.ok(act(g) === 'ready' && events.filter((e) => e.type === 'mission' && e.phase === 'dock/ram').length >= 1);
-  run(g, 3, { at: UP, each: keep });
+  const events = run(g, 5, { at: UP, each: keep });
+  assert.equal(act(g), 'ready');
+  events.push(...run(g, 3, { at: UP, each: keep }));
+  assert.ok(said(events, 'dock/ram'));
   assert.equal(act(g), 'board');
   const idle = from('ready');
   run(idle, 64, { at: UP, each: () => { if (idle.s.time % 60 === 0) clear(idle); } });
