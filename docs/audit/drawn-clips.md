@@ -196,6 +196,6 @@ What the meter found there and I had not written down:
 
 **Clean scenes.** 15 with figures placed by me: hand beside the thigh, 1 cm before a wall, side by side at 0.8, 1 and 1.5 m. In 14 it says nothing about them. In one (two soldiers on the dark stair, 12) it reports the forearm of the second in his own body, 13 cm; that is the pose the game gives him, I did not touch it, and
 in the drawing the sleeve does go under his cape: it cannot be decided. In four of the 15 it also names furniture, a stair or a kneeling man into which I had put them; those are there.
-Of the unspoiled soldiers 66 heads, 20 coats and 55 of 58 weapons are left alone. The three weapons are no mistake: a flail shaft through a raised arm, an axe shaft in at the hip and out of the cloak, one I did not look at.
+Of the unspoiled soldiers 66 heads, 20 coats and 55 of 58 weapons are left alone. The three weapons are no mistake: a flail shaft through a raised arm, an axe shaft in at the hip and out of the cloak, a pitchfork through the hood at the shoulder. The last is a shallow one and is called 53 cm: for long shafts the depth says how far it sticks through, not how far it would have to move aside.
 
 **What this proof has repaired in the meter:** a body is asked about itself; long bars are asked between their ends too; a triangle without an area was a way out of everything near it, and a wall 10 cm deep could read 0; a hand that comes out from under a hem was 13 cm deep instead of 3; the lamp on the gun is part of the gun.
