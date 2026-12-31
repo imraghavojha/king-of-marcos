@@ -74,7 +74,8 @@ const lift = (g: Game, at: Vec3 = [PILE[0], PILE[1], PILE[2]]) => { run(g, 0.3, 
 function tow(g: Game, seconds = 9, pace = Infinity, id = 0) {
   const v = g.s.vehicles.find((o) => o.tag === 'gate')!, p = g.s.players[id], events: SimEvent[] = [];
   p.position = [v.position[0], v.position[1], v.position[2] + 1.9]; p.velocity = [0, 0, 0];
-  for (let i = 0; i < 20 && p.vehicle === null; i++) { g.input(id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: i % 6 < 2 ? Button.use : 0 }); g.tick(); }
+  // One press, and he walks round it to its door: that takes a few seconds, and a second press on the way would call it off.
+  for (let i = 0; i < 240 && p.vehicle === null; i++) { g.input(id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: i > 0 && i < 4 ? Button.use : 0 }); g.tick(); }
   assert.equal(p.vehicle, v.id, 'not at the wheel');
   for (let i = 0; i < seconds * 30 && !said(events, 'tow/out'); i++) {
     g.s.players.forEach((q) => { if (q.id !== id) { q.position = [...LAWN]; q.velocity = [0, 0, 0]; } q.health = 100; });
