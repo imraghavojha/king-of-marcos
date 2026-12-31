@@ -86,18 +86,23 @@ export function inside(body, tris) {
     return hits.length > 1 ? hits.sort((p, q) => p.t - q.t) : hits;
   };
   const put = (part, it, depth, at, n, more) => { const key = `${part}|${it.key}`, had = found.get(key); if (!had) found.set(key, { part, it, depth, at, n, points: 1, ...more }); else { had.points++; if (depth > had.depth) Object.assign(had, { depth, at, n, ...more }); } };
+  // The front of a bench is 40 cm from its back, but a hand in it is out again 5 cm higher: the shortest way counts, through any side of the thing the spot is behind of, and the whole limb has to get out there.
+  // A floor beside a wall is no way out of the wall, and a chest does not get out of a shelf upwards.
+  const ways = new Map(), out = (p, n, it, part, most) => { for (let i = 0; i < tris.count; i++) { if (tris.of[i].it !== it) continue; const o = i * 4, nx = N[o], ny = N[o + 1], nz = N[o + 2]; if (Math.abs(nx * n[0] + ny * n[1] + nz * n[2]) > 0.7) continue; const s = nx * p[0] + ny * p[1] + nz * p[2] - N[o + 3]; if (s > 0 || -s >= most || !within(T, i * 9, nx, ny, nz, p[0] - nx * s, p[1] - ny * s, p[2] - nz * s)) continue;
+    const key = `${part}|${Math.round(nx * 10)},${Math.round(ny * 10)},${Math.round(nz * 10)},${Math.round(N[o + 3] * 100)}`; let far = ways.get(key); if (far === undefined) { far = 0; for (const q of body.pts) if (q.s.part === part) far = Math.max(far, N[o + 3] - nx * q.p[0] - ny * q.p[1] - nz * q.p[2]); ways.set(key, far); } if (far < most) most = far; } return most; };
   const side = (p, at, n) => (p[0] - at[0]) * n[0] + (p[1] - at[1]) * n[1] + (p[2] - at[2]) * n[2];
   for (const q of body.pts) {
     const hits = through(q.a, q.p); if (!hits.length) continue; const byThing = new Map(); for (const h of hits) { const l = byThing.get(h.it); if (l) l.push(h); else byThing.set(h.it, [h]); }
     for (const [it, all] of byThing) {
       const list = all.filter((h, i) => !i || h.t - all[i - 1].t > 1e-5), one = list[0], two = list[list.length - 1], P = (h) => q.a.map((v, k) => v + (q.p[k] - v) * h.t), at = P(one); let depth = Math.abs(side(q.p, at, one.n));
       if (list.length % 2 === 0) { const end = P(two), dot = one.n[0] * two.n[0] + one.n[1] * two.n[1] + one.n[2] * two.n[2], back = Math.abs(side(q.a, end, two.n)); if (Math.abs(dot) > 0.8) depth = Math.min(depth, back); else { const mid = at.map((v, k) => (v + end[k]) / 2); depth = Math.min(depth, back, 2 * Math.min(Math.abs(side(mid, at, one.n)), Math.abs(side(mid, end, two.n)))); } }
+      if (list.length % 2 && depth > 0.03 && depth > (found.get(`${q.s.part}|${it.key}`)?.depth ?? 0)) depth = out(q.p, one.n, it, q.s.part, depth);
       put(q.s.part, it, depth, at, one.n, { tri: one.tri });
     }
   }
   // A limb whose bone goes through: the shorter way out is what is left of it on either side.
   const lined = new Set(); for (const l of body.lines) for (const h of through(l.a, l.b)) { const once = `${l.l.part}|${h.it.key}|${h.n.map((v) => Math.round(v * 8))}`; if (lined.has(once)) continue; lined.add(once); const at = l.a.map((v, k) => v + (l.b[k] - v) * h.t), dir = side(l.b, at, h.n) > 0 ? 1 : -1; let far = 0, back = 0; // Whoever sits lets his legs hang before the seat: only the limb itself tells how deep he is in it.
-    const seat = body.sits && Math.abs(h.n[1]) > 0.7 && /hips|belly|thigh/.test(l.l.part); for (const q of l.after) if ((!seat || q.s.b === l.l.b) && dist(q.p, at) < 0.9) far = Math.max(far, side(q.p, at, h.n) * dir); for (const q of body.pts) if ((!seat || q.s.b === l.l.b) && dist(q.p, at) < 0.9) back = Math.max(back, -side(q.p, at, h.n) * dir); put(l.l.part, h.it, Math.min(far, back), at, h.n, { through: true, tri: h.tri }); }
+    const seat = body.sits && Math.abs(h.n[1]) > 0.7 && /hips|belly|thigh/.test(l.l.part); for (const q of l.after) if ((!seat || q.s.b === l.l.b) && dist(q.p, at) < 0.9) far = Math.max(far, side(q.p, at, h.n) * dir); for (const q of body.pts) if ((!seat || q.s.b === l.l.b) && dist(q.p, at) < 0.9) back = Math.max(back, -side(q.p, at, h.n) * dir); const deep = Math.min(far, back), in2 = at.map((v, k) => v - h.n[k] * 0.02); put(l.l.part, h.it, deep > 0.03 ? out(in2, h.n, h.it, l.l.part, deep) : deep, at, h.n, { through: true, tri: h.tri }); }
   return found;
 }
 /** Is a point inside something closed? Looked at from the point into eight directions: from inside, one sees the backs of the triangles. */

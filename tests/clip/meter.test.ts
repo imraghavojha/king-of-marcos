@@ -23,6 +23,9 @@ const deepest = (w: InstanceType<typeof World>) => { const body = pose(post(), s
 for (const deep of [0.02, 0.05, 0.1]) test(`a wall ${deep * 100} cm into a body is ${deep * 100} cm deep`, () => {
   const w = world({ name: 'wall', size: [0.2, 3, 3], at: [0.15 - deep + 0.1, 1.5, 0] }); assert.ok(Math.abs(deepest(w) - deep) < 0.012, `measured ${deepest(w)}`);
 });
+test('the shortest way out counts: feet 6 cm in a step whose edge is 12 cm further', () => { const d = deepest(world({ name: 'step', size: [1, 0.3, 2], at: [0.53, -0.09, 0] })); assert.ok(Math.abs(d - 0.06) < 0.015, `measured ${d}`); });
+test('a chest does not get out of a shelf upwards', () => { const d = deepest(world({ name: 'shelf', size: [1, 0.06, 2], at: [0.53, 1.35, 0] })); assert.ok(Math.abs(d - 0.12) < 0.02, `measured ${d}`); });
+test('a floor beside a wall is no way out of the wall', () => { const w = world({ name: 'room', size: [0.2, 3, 3], at: [0.15 - 0.12 + 0.1, 1.5, 0] }); assert.ok(Math.abs(deepest(w) - 0.12) < 0.012, `measured ${deepest(w)}`); });
 test('a wall that only touches is nothing', () => assert.ok(deepest(world({ name: 'wall', size: [0.2, 3, 3], at: [0.26, 1.5, 0] })) < 0.005));
 test('a thin board through the whole body is found', () => assert.ok(deepest(world({ name: 'board', size: [2, 0.03, 2], at: [0, 1.1, 0] })) > 0.1));
 test('inside a closed box one sees the backs of its sides, beside it one does not', () => {
