@@ -102,6 +102,11 @@ try {
   assert.equal((await text('.use span')).trim(), 'Getting up'); assert.ok(await has('.use', 'on') && await has('.use', 'raised'));
   await shot('raised');
   await set({ done: undefined }); await page.waitForTimeout(300); assert.ok(!(await has('.use', 'on')), 'nobody helps him any more');
+  // Something in his hand while everybody keeps his hands down: the throw is not offered before it works.
+  await set({ use: null, on: undefined, stance: 'stand', health: 100, holding: 'brick' });
+  await page.evaluate(() => { window.__ctx.snapshot.weaponsLowered = true; }); await page.waitForTimeout(250); assert.ok(!(await has('.toss', 'on')), 'Throw is offered during a truce');
+  await page.evaluate(() => { window.__ctx.snapshot.weaponsLowered = false; }); await page.waitForTimeout(250); assert.ok(await has('.toss', 'on'), 'Throw is offered when the truce is over');
+  await set({ holding: undefined }); await page.waitForTimeout(100);
   // Whoever presses for something that does not answer hears it, once: a bag he has not got, a truck that does not run.
   await set({ stance: 'stand', health: 100, use: null, no: undefined }); assert.equal(await text('.no'), '');
   await page.evaluate((bag) => { window.__ctx.local.state.motion = { buttons: bag }; }, 1 << 12); await page.waitForTimeout(200); assert.equal(await text('.no'), 'No bag');
