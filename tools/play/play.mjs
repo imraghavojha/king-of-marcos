@@ -57,7 +57,11 @@ async function serve() {
     await opened.page.waitForTimeout(3000);
     if (beside) await opened.page.evaluate((want) => {
       const { ctx, view, lab } = window.__game, v = ctx.snapshot.vehicles.find((o) => o.kind === want); if (!v) throw new Error(`No ${want} here: ${ctx.snapshot.vehicles.map((o) => o.kind).join(' ')}`);
-      const x = Math.cos(v.yaw), z = -Math.sin(v.yaw); lab.command({ do: 'teleport', player: 0, to: [v.position[0] - x * 2.4, v.position[1] + 0.1, v.position[2] - z * 2.4] }); view.yaw = v.yaw - Math.PI / 2;
+      const x = Math.cos(v.yaw), z = -Math.sin(v.yaw), [X, Y, Z] = v.position, floor = (a, c) => ctx.level.world.groundHeight(a, c, Y + 0.6);
+      // Left of it, else right: where there is a floor at its height. A boat has water beside it, and he began at the bottom of the lake: there he starts aboard.
+      const side = [-1, 1].find((k) => Math.abs(floor(X + k * x * 2.4, Z + k * z * 2.4) - Y) < 0.8), aboard = side === undefined || want === 'glassBoat';
+      const to = aboard ? [X + Math.sin(v.yaw) * 1.2, Y + 0.5, Z + Math.cos(v.yaw) * 1.2] : [X + side * x * 2.4, Y + 0.1, Z + side * z * 2.4];
+      lab.command({ do: 'teleport', player: 0, to }); view.yaw = aboard ? v.yaw : v.yaw + side * (Math.PI / 2);
     }, beside);
     await opened.page.evaluate(() => { document.querySelector('canvas').requestPointerLock(); window.__clock.start(); window.__game.pause(false); });
     return opened;
