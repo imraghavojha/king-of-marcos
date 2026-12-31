@@ -84,3 +84,21 @@ test('a soldier closed in by something solid is not beamed out of it before the 
     assert.equal(a.hp[0], 0);
   }
 });
+test('a tower that comes down crushes a car under it, and its driver is out before', () => {
+  for (const driver of [false, true]) {
+    const g = new Game(config(3, 1), { mission: arena({ start: driver ? [1.6, 0, -7] : [14, 0, -6], course: tower(), setup: [{ vehicle: 'sedan', at: [0, 0, -7] }] } as never) }), p = g.s.players[0], v = g.s.vehicles[0], c = g.world.course!;
+    let seq = 0, leap = 0, inside = 0; const tick = () => { g.input(0, keys({ seq: ++seq })); g.tick(); };
+    for (let t = 0; t < 5; t++) tick();
+    if (driver) { p.vehicle = 0; v.occupants = [p.id]; p.position = [...v.position]; }
+    for (let t = 0; t < 5; t++) tick();
+    const at = [...v.position]; let last = [...p.position];
+    g.runtime.act({ piece: 'tower', do: 'start' });
+    for (let t = 0; t < 160; t++) {
+      tick();
+      if (p.vehicle === null) { leap = Math.max(leap, Math.hypot(p.position[0] - last[0], p.position[2] - last[2])); if (c.overlap(...p.position, 0.12, p.floored ? 0.6 : 1.6) > 0.05) inside++; }
+      last = [...p.position];
+    }
+    assert.equal(v.health, 0); assert.ok(Math.hypot(v.position[0] - at[0], v.position[2] - at[2]) < 0.6, 'it stays where it is');
+    if (driver) assert.ok(p.vehicle === null && p.health > 0 && p.health < 100 && leap < 1.5 && inside < 8, `he: ${p.health}, ${leap.toFixed(2)} m in a tick, ${inside} ticks in it`);
+  }
+});
