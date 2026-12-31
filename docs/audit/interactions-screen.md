@@ -118,8 +118,33 @@ Red tests of the full run in eight missions, decided by playing, not by reading 
 
 **Mission 14 with keys:** `forge` (talk, answer, take, lay down), `store`, `gun` (went down alone, got up, lit the fuse), `learned`, `ending`, in three sessions started at the acts. The first act, `site` with the crane, was not played by hand. So it is not shown in one go from the first second to the last.
 
+## The bike, and what the blind player pressed in vain in mission 9
+
+**The bike.** "Get on" and "Get off". Whoever lies knocked off his feet, by a car, a horse, a fall or the bike, is offered nothing and sees no small marks until he stands (`p.floored` in `bound()`, `around()`, `grips()`, `refusal()`); a friend he was helping up is not helped on by somebody who lies there. Seen in mission 11: thrown off, nothing for as long as he lies, then "Get on". "Get off" is tested and not seen in the picture. A wrecked bike is offered from no side, has no mark and says "Wrecked": this was right before, the test only keeps it so. It does not depend on `hull()`.
+
+**Mission 9, the causes that all missions share** (each with a test that is red on the old state):
+
+| What the player met | Cause | Now |
+|---|---|---|
+| 0354 the lamp, tapped: nothing, and nobody says hold | The ring was the only sign, and as long as it is empty it is nearly invisible | A tap on something that wants to be held answers "Hold" for a moment, to him and to nobody who holds it anyway. The empty ring is lighter |
+| 0244 down, the ring nearly full, black | His time ran on while he held the key. In a mission alone he has 3.8 seconds and needs 2: whoever began after 1.8 lost however long he held | His time stands still while he goes on holding, and the picture does not go dark. Before that the ring around the key and his own bar are the time he has left |
+| 0249 cartridge chest gives nothing | It holds a share for each gun up to a limit, and said nothing when he had it all | Whoever tries the key there reads "Full", or "Empty" when he has had his share. A first-aid bag says "Not hurt". Nobody else reads anything |
+| 0379 the chest is gone and he does not know what he got; it filled another gun than the one in his hand | Nothing on the screen said it | "+12" beside the count for two seconds, "+12 rifle" for another gun |
+| 0090, 0105 "Use" on robot vacuum and desk | The missions had no words. They have since the round of words: "Switch it off" and so on. That nothing much happens afterwards is the mission's, see below | |
+
+**For the team of mission 9** (nothing changed there):
+
+- **First-aid bags and cartridge chests that are only decoration look exactly like the real ones.** `src/client/stage/missions/09-floors.ts:133` (storey 4: two chests, one gun case), `:140`, `:143`, `:144`, `:146` (storey 3: bags in the rooms, on the table, at the boards), `09-ways.ts:253` (storey 3, the bag by the table). Real ones on storey 3: (3.6, 3.8) and (-8, 3.6). 0351 is most likely such a one: he stood at a camp bed with a third of his health and got nothing, and a real bag heals whoever is hurt by itself. The key cannot say anything there, because the simulation does not know them. To be: another model or closed and labelled otherwise, or real. The same in 1 (`01-life.ts:175`), 4 (`04-road.ts:96`), 11 (`11-life.ts:69`) and 14 (`14-life.ts:276`), not looked at in the picture.
+- 0090: the sweeper, switched off, shows a dark spot and stands; the line for it ("You can leave that on.") is only said when the guard is near (`life.ts:256`).
+- 0105: the desk on storey 9: after the press nothing is to be seen. Which of the things on it, the notes do not say.
+- 0354: "Light lamp" at a lamp that burns already, and 0356: his hands do not go to it.
+- The mark for "Reach the hospital" stands two metres before the lamp, and from the mark the lamp is not in reach yet: tried, `ward`, (136.8, -25.7, 59.3).
+
+**Seen on the way, for the camera:** mission 16, `wall`, at (-318.9, -6.6, 40.1) with his back to the palisade: the lens hangs over him and looks down at boards for seconds while he is being struck.
+
 ## Faults of others, seen in passing
 
+- **Playing with friends / movement.** `tests/net/together.test.ts:278` (150 ms, mission 13) is red: a correction of 0.51 m on foot, the limit is 0.5. The same number on the merged state `3cfac7bbe` without the work of this round.
 - **Mission 14.** Wedged for four seconds between anvil and plasma cutter at (-653.5, -5.07, 229.5), free after a jump. "Get out" has no marker (`o.target = null`). The gun lies on the master's table before anybody has laid it down.
 - **Mission 6, the chains of the scoreboard.** They have to be shot; the blind player had no round left and nothing there gives any. That is what stopped them, not the key.
 
@@ -184,14 +209,12 @@ For experiment C (`docs/REUSE.md`, order of 31 December): which thing he means i
 
 ## Not checked, or still open
 
+- The marks at a bike that lies there still take the standing outline, until `hull()` takes `shapeOf(v)` (the driving helper).
+- The horn of 6 while its guard has it at his mouth: 17 of 38 seconds.
 - The marker as above: table, films, cost since the last change.
-- A film of a player who goes down alone and cannot get up. The one who can: `reports/screen/get-up-alone-14.mp4` (not in the repository), the horn of 6: `horn-06.mp4`.
-- Mission 9, from the blind player: "Use" at the desk and at the robot vacuum without effect, the chests, the first-aid bag, the lamp that does not say "hold", and that the time limit on the ground is not shown.
+- A film of a player who goes down alone and cannot get up. The one who can: `reports/screen/get-up-alone-14.mp4` (not in the repository), one who begins late: `time-left-16.mp4`, the horn of 6: `horn-06.mp4`.
 - In a car the mark still stands at the place, also behind walls.
 - At the wheel the first thing offered is getting out again. A bare fist gives no sign whether it hit.
-- **"Get in" at a dirt bike** (lead's film, mission 11 `chase`, `--beside dirtBike`). `word()` in `src/client/ui/prompts.ts` knows only the horse as something one sits on. To be: "Get on" and "Get off" at the bike.
-- **The mark for the bike while he lies thrown off beside it** (same film). `bound()` and `around()` in `src/sim/offers.ts` ask for health, stunt, boarding and hook, and not whether he is lying from a fall. To be: nothing offered and no small marks until he stands, with a test that is red before.
-- **Marks at a broken bike:** they stand at `hull()` in `src/shared/vehicle.ts`, which takes the standing outline. After `4e411654f` it has to take `shapeOf(v)`. That nothing is offered at a wreck is to be tested for the bike.
 - The door of the locked house and the door with the crash bar in mission 1, seen in the picture; the marker and the cables there; mission 7 by hand; the horses of mission 15; a second full session in 13.
 - The rule about a friend on the ground, with two real people.
 - The words and "Locked", in the picture.

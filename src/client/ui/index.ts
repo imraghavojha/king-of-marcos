@@ -8,7 +8,7 @@ import { climbAim } from '../core/aim.ts';
 import * as THREE from 'three/webgpu';
 import { ANIMS } from '../../shared/constants.ts';
 import type { PlayerState, Snapshot, Vec3 } from '../../shared/types.ts';
-import { prompts } from './prompts.ts';
+import { prompts, THINGS } from './prompts.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import { saysNothing } from '../../shared/goals.ts';
 import { onStageCut } from '../stage/lines.ts';
@@ -24,7 +24,7 @@ const DEATH = ANIMS.indexOf('death');
 
 export function create(): ClientModule {
   const cross = el('div', 'cross', el('i'), el('i'), el('i'), el('i')), ticks = [...cross.children] as HTMLElement[];
-  const clip = document.createTextNode(''), spare = el('small'), ammo = el('div', 'ammo', clip, spare);
+  const clip = document.createTextNode(''), spare = el('small'), gain = el('em'), ammo = el('div', 'ammo', clip, spare, gain);
   const hurt = el('div', 'hurt'), goal = el('div', 'goal'), metres = el('b'), mark = el('div', 'mark', metres), line = el('div', 'line');
   const hands = prompts(), tossKey = el('kbd', '', 'G'), toss = el('div', 'key toss', tossKey, 'Throw');
   const pack = pockets(), bagKey = el('kbd', '', 'B'), bagHint = el('span', 'bagHint', bagKey, ' Bag');
@@ -44,7 +44,7 @@ export function create(): ClientModule {
   let progressTick = -1, best = Infinity, x = 0, z = 0, lastTask = '';
   /** How near he has been to the goal, since when he is no nearer, and how often that has been said to him. */
   let nearest = Infinity, stood = 0, reminded = 0, shownAway = -1, placedAt: Vec3 | null = null, placedSince = 0;
-  let goalUntil = 0, lineUntil = 0, shownGoal = '', shownAmmo = '', gap = 0, damage = 0, worn = 0, beat = 0, armedUntil = 0, checked = 0, held: unknown, tossUntil = 0, wellAt = 0, nameUntil = 0, said: DOMRect | null = null, page = 0;
+  let goalUntil = 0, lineUntil = 0, shownGoal = '', shownAmmo = '', gap = 0, damage = 0, worn = 0, beat = 0, armedUntil = 0, checked = 0, held: unknown, tossUntil = 0, wellAt = 0, nameUntil = 0, said: DOMRect | null = null, page = 0, gainUntil = 0;
 
   /** Screen position in pixels, or null behind the camera. */
   const project = (ctx: ClientContext, x: number, y: number, z: number): [number, number] | null => {
@@ -99,6 +99,11 @@ export function create(): ClientModule {
           for (const blow of blows) blow.left = 0;
         }
         else if (e.type === 'line') { line.textContent = e.id; line.classList.add('on'); said = null; lineUntil = performance.now() + 1500 + e.id.length * 55; }
+        // What he walked over: how much it was, and for which gun if it is not the one whose number stands there.
+        else if (e.type === 'supply' && e.player === ctx.transport.playerId && e.reward === 'ammo') {
+          const now = performance.now(), gun = e.weapon && e.weapon !== ctx.local?.state.weapon ? ` ${THINGS[e.weapon] ?? e.weapon}` : '';
+          gain.textContent = `+${e.amount}${gun}`; gainUntil = now + 1800; armedUntil = Math.max(armedUntil, now + 2500);
+        }
         else if (e.type === 'playerHurt' && e.player === ctx.transport.playerId) {
           damage = Math.min(1, damage + e.amount / 45);
           // An arc points at whoever did it. A fall or a blow of the scenery comes from the very place where he is himself (hurt() in combat.ts): it reddens the picture and points
@@ -151,6 +156,7 @@ export function create(): ClientModule {
         for (let i = 0; i < s.count; i++) if (s.anim[i] !== DEATH && !s.pose?.[i] && (s.x[i] - me.position[0]) ** 2 + (s.z[i] - me.position[2]) ** 2 < 2500) { armedUntil = Math.max(armedUntil, now + 1500); break; }
       }
       ammo.style.opacity = now < armedUntil && handsFree && !calm ? '1' : '0';
+      gain.classList.toggle('on', now < gainUntil);
       damage = Math.max(0, damage - dt * 1.4);
       // The blow itself is strong and over in a second. What stays while he is badly hurt lies at the rim only, and leaves within three seconds of his recovery.
       // Close to falling it beats with his heart, so that it can be read without colouring the whole picture for minutes.
@@ -227,7 +233,8 @@ export function create(): ClientModule {
       if (tossKey.textContent !== lb) tossKey.textContent = lb;
       // How he is himself: only while he is hurt, and three seconds longer.
       if (me.health < 99.5) wellAt = now + 3000;
-      life.style.width = `${Math.max(0, Math.min(100, me.health))}%`;
+      // On the ground it is the time he has left.
+      life.style.width = `${me.stance === 'downed' ? 100 * (own?.done ?? own?.bleeds ?? 0) : Math.max(0, Math.min(100, me.health))}%`;
       health.classList.toggle('on', alive && now < wellAt); health.classList.toggle('low', me.health < 35);
       // The first seconds with something in the hand. Whoever keeps it longer knows. In a flat where nothing has happened yet the first key a game teaches is not throwing: there it waits until the act has a goal.
       // While everybody keeps his hands down the key does nothing, or ends the truce: it is said when they are up again.

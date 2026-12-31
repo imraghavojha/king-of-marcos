@@ -23,7 +23,7 @@ export class Curtain {
   /** A checkpoint: everything is another moment. Also where nobody has fallen. */
   restored() { this.down = 0; this.hold = BLACK; this.opens = OPENS; curtain.shut = curtain.quiet = 1; }
   /** `still`: the time of the game stands, and only what has been asked for goes on. `mute`: a dark that is not ours, with nothing to hear in it. */
-  update(dt: number, players: readonly Pick<PlayerState, 'health' | 'use' | 'draggedBy'>[] | undefined, still = false, mute = false) {
+  update(dt: number, players: readonly Pick<PlayerState, 'health' | 'use' | 'draggedBy' | 'done'>[] | undefined, still = false, mute = false) {
     if (this.closing) {
       const step = dt / this.closing.seconds;
       curtain.shut = Math.min(1, curtain.shut + step);
@@ -32,15 +32,17 @@ export class Curtain {
     }
     if (still) return;
     const lost = !!players?.length && players.every((p) => p.health <= 0);
+    // Alone and getting himself up: as long as he goes on he has all the time he needs (players.ts).
+    const rises = lost && players.length === 1 && players[0].use === 'help' && !!players[0].done;
     if (!lost) { this.down = 0; this.self = false; }
     else {
       // Alone, and somebody drags him off: as long as that lasts he does not bleed (players.ts), and nothing is over yet.
-      if (players.length > 1 || players[0].draggedBy === undefined) this.down += dt;
+      if (!rises && (players.length > 1 || players[0].draggedBy === undefined)) this.down += dt;
       // What the key would do says whether he can still help himself.
       if (players.length === 1 && players[0].use === 'help') this.self = true;
     }
     // The checkpoint is late: a mission has other plans with him, or the line hangs. Then he sees what is there, and never sits before a black picture.
-    const over = this.down - (this.self ? ALONE : LOST), want = lost && over < LATE ? Math.min(1, Math.max(0, over / SHUTS + 1)) : 0;
+    const over = this.down - (this.self ? ALONE : LOST), want = lost && !rises && over < LATE ? Math.min(1, Math.max(0, over / SHUTS + 1)) : 0;
     if (this.hold > 0) this.hold -= dt;
     // Helped up in the last moment: out of the dark at once.
     else if (want >= curtain.shut) { curtain.shut = want; this.opens = 0.25; }

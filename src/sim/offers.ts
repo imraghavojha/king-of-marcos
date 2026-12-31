@@ -10,6 +10,7 @@ import { alone, canFree } from './hook.ts';
 import { receive } from './pack.ts';
 import { pedal, STUCK } from './truck.ts';
 import { enter } from './vehicles.ts';
+import { boxGives } from './players.ts';
 import { dist, type Car, type Inventory } from './state.ts';
 import type { Game } from './index.ts';
 
@@ -79,6 +80,8 @@ function bound(g: Game, p: PlayerState, k: Inventory): Offer | null | undefined 
   if (hanging(g, p)) return own('help', true);
   // Use and melee both tear at the hook. With a friend about, only he can help.
   if (p.hooked !== undefined) return alone(g, p) ? own('pull') : null;
+  // Knocked off his feet he has nothing to press until he stands again. What he had hold of waits for him.
+  if (p.floored) return null;
 }
 /** A line that is raised carries him along with it, and he looks anywhere while he hangs there. */
 function nearestProp(g: Game, p: PlayerState) {
@@ -221,9 +224,20 @@ function refuses(g: Game, v: Car): 'locked' | 'wreck' | 'full' | 'dead' | undefi
   if (v.occupants.length >= handling[v.kind].seats) return 'full';
 }
 const SAYS_NO = 36, BEFORE = 1.5, EARLY = 8;
+/** He stands at a box or a bag that he takes by walking up to it, and it gives him nothing. */
+function nothingLeft(g: Game, p: PlayerState): PlayerState['no'] {
+  let near = Infinity, why: PlayerState['no'];
+  g.s.pickups.forEach((q, i) => {
+    const d = dist(q.position, p.position);
+    if ((q.reward !== 'ammo' && q.reward !== 'heal') || d >= near || !reachable(g, p, q.position) || answers(p, q.position) === Infinity) return;
+    const gives = q.reward === 'heal' ? 'well' : boxGives(g, p, g.s.kit[g.s.players.indexOf(p)], i);
+    if (typeof gives === 'string') { near = d; why = gives; }
+  });
+  return why;
+}
 /** Nothing here for the key, and yet he has tried it at something that looks as if there were: a car nobody gets into, a door that is shut for good. */
 function refusal(g: Game, p: PlayerState): PlayerState['no'] {
-  if (!p.health || p.vehicle !== null || p.stunt) return;
+  if (!p.health || p.vehicle !== null || p.stunt || p.floored) return;
   const [x, y, z] = p.position, X = x - Math.sin(p.yaw) * BEFORE, Z = z - Math.cos(p.yaw) * BEFORE;
   for (const v of g.s.vehicles) { const why = refuses(g, v), [a, , c] = hull(v, p.position); if (why && (a - x) ** 2 + (c - z) ** 2 < 4 && Math.abs(v.position[1] - y) < 1.6 && answers(p, [a, y, c]) < Infinity) return why; }
   const parked = g.world.parkedAt(X, y, Z, 0.5);
@@ -233,7 +247,8 @@ function refusal(g: Game, p: PlayerState): PlayerState['no'] {
   let leaf = -1;
   // A gate is bars with gaps between them: a hand's width, and one of these meets a bar.
   for (const o of [0.025, -0.025, 0.07, -0.07]) if (c && leaf < 0) leaf = c.ray(x - dz * o, y + 1, z + dx * o, dx, 0, dz, far);
-  return (leaf >= 0 ? c!.shuts(leaf) : panel >= 0 && g.world.boxes[panel].panel.kind === 'door') ? 'locked' : undefined;
+  if (leaf >= 0 ? c!.shuts(leaf) : panel >= 0 && g.world.boxes[panel].panel.kind === 'door') return 'locked';
+  return nothingLeft(g, p);
 }
 /** Is it still there, and still in reach? Half a step more than where it was offered, so that nobody loses it by leaning back. */
 function still(g: Game, p: PlayerState, [kind, id]: Thing) {
@@ -252,7 +267,7 @@ function lasts(g: Game, p: PlayerState, [kind, id]: Thing) {
 /** Has he hold of just this? For whatever counts how long he does. */
 export const grips = (g: Game, p: PlayerState, kind: Thing[0], id: number) => {
   const k = g.s.kit[g.s.players.indexOf(p)];
-  return !!k && p.health > 0 && !!(k.frame.buttons & B.use) && k.grip !== 'spent' && same(k.grip, [kind, id]);
+  return !!k && p.health > 0 && !p.floored && !!(k.frame.buttons & B.use) && k.grip !== 'spent' && same(k.grip, [kind, id]);
 };
 
 /** How far his hands have got with it, 0 to 1. Whoever is being helped up sees it as well. */
@@ -271,7 +286,7 @@ function done(g: Game, p: PlayerState, k: Inventory, o: Offer | null) {
 
 /** What he could use a few steps on, the best first: small marks, so that a door that opens can be told from one that is painted on. */
 function around(g: Game, p: PlayerState, k: Inventory): Thing[] {
-  if (!p.health || p.vehicle !== null || p.boards || p.carrying || p.dragging !== undefined || p.hooked !== undefined || p.stunt) return [];
+  if (!p.health || p.vehicle !== null || p.boards || p.carrying || p.dragging !== undefined || p.hooked !== undefined || p.stunt || p.floored) return [];
   const found: [number, Thing][] = [], { s } = g, [x, y, z] = p.position;
   const see = (on: Thing, at: Vec3, far: number) => {
     const dx = at[0] - x, dz = at[2] - z, d = Math.sqrt(dx * dx + dz * dz);
@@ -309,7 +324,9 @@ export function tellOffer(g: Game, i: number) {
   if (now?.held) p.holds = true; else delete p.holds;
   const far = Math.min(1, done(g, p, k, now));
   if (far > 0) p.done = far; else delete p.done;
-  if (p.stance === 'downed' && k.bleed > 0) p.bleeds = Math.min(1, k.bleed / (g.s.players.length > 1 ? 600 : 240)); else delete p.bleeds;
+  // How long he still has, alone only as long as he can help himself. The simulation leaves him no more than that alone (actTick() in acts.ts).
+  const only = g.s.players.length === 1;
+  if (p.stance === 'downed' && k.bleed > 0 && (!only || k.self)) p.bleeds = Math.min(1, k.bleed / (only ? 114 : 600)); else delete p.bleeds;
   // At the wheel of something that does not run: the pedal answers, or he waits for a truck that never moves.
   const v = p.vehicle === null ? undefined : g.s.vehicles.find((c) => c.id === p.vehicle);
   if (v?.throttleLocked && v.occupants[0] === p.id && !v.settles && Math.abs(k.frame.moveY) > 0.3) k.no = { why: 'dead', until: g.s.time + SAYS_NO };
