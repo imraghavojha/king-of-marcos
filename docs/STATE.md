@@ -1,6 +1,6 @@
 # State
 
-31 December 2026, 16:55. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions, checked by others than its makers; no creative redesign before that.
+31 December 2026, 17:25. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions, checked by others than its makers; no creative redesign before that.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
@@ -36,7 +36,7 @@ Done and merged: [test audit](audit/tests-changed.md) (37 of 161 had been made e
 1. Limbs, clothes and weapons through things in the picture.
 2. The camera: with his back to a wall the player vanishes or an empty room is seen; it cuts while he turns beside things.
 3. Contacts left in the count: 2 (10), 9 (10), 7 (9).
-4. Shoes that slide at a sprint and when he reverses (1 m/s); boots that slide into the standing pose (13, `hand.test.ts` red).
+4. Shoes that slide at a sprint, when he reverses and in 4, less beside a friend since `e10072f00`; boots that slide into the standing pose (13, `hand.test.ts` red).
 5. On a line of 150 ms a car's slow push corrects him by up to 0.54 m, a blow at full speed by up to 1.6 m.
 6. Boats: from the stern he is at the wheel in an instant; the hull goes through a swimming horse; who jumps at 14 m/s lands 9 m behind.
 7. 843 trees of the town with branches in buildings, since `dde8085ad`: they are being planted again.
