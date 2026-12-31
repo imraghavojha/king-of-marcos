@@ -86,6 +86,8 @@ export interface Piece {
   blocks: Block[];
   /** A door: how far it swings open, in radians. `{ play: 'hold' }` moves it. */
   hinge?: number;
+  /** A door for the eye that nobody ever opens. Whoever tries the key at it is told so. */
+  shut?: true;
   /** It pushes whoever is in its way and never crushes him: for ground that jolts under his own feet. */
   gentle?: true;
   /** It does not break across where it strikes: it is made of pieces already, or has torn ends of its own. Without it a piece of 4 m or more does. */
@@ -606,6 +608,11 @@ export class Course {
     // A step that comes late over a bad line belongs to a tick in which the piece was still there.
     const end = this.state.ends?.find((e) => e[0] === i)?.[1];
     return (end === undefined ? !this.state.gone.includes(i) : this.now < end) && ((!this.def.pieces![i].from && !this.def.pieces![i].late) || this.begun(i));
+  }
+  /** Does it look like a door, and stand shut at this tick? */
+  shuts(i: number) {
+    const p = this.def.pieces?.[i];
+    return !!p && (!!p.shut || (!!p.hinge && !this.begun(i) && this.opened(i) < 0.1));
   }
   /** Is this a board or a stair somebody laid there to be walked on? It never moves, so its slope is no floor that tips over. */
   laid(i: number) {

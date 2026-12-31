@@ -1,10 +1,12 @@
 import { strike } from '../shared/movement.ts';
 import type { Course } from '../shared/course.ts';
-import { wound } from './combat.ts';
-import type { PlayerState } from '../shared/types.ts';
+import { hurt, wound } from './combat.ts';
+import type { PlayerState, Vec3 } from '../shared/types.ts';
+import { outline } from '../shared/vehicle.ts';
 import { fell, lastThrow, type Throw } from './felled.ts';
 import type { Game } from './index.ts';
 import { counter } from './state.ts';
+import { exit } from './vehicles.ts';
 
 // A tower that goes over, a beam that comes down: nothing that heavy may pass through a player, and pressed against the ground there is no way out of it. So a
 // moment before it is on him it throws him out from under it, to the nearest side where he has room.
@@ -74,4 +76,36 @@ export function fallsOnArmy(g: Game, c: Course, root: (piece: number) => number)
       counter(g.s, 'heave/crushed');
     }
   }
+}
+/** And through cars: a tower went over one with somebody at the wheel, both kept their health, and the car slid out from under it for five metres. It is crushed and stays where it is. Whoever
+ * sits in it is out by the door half a second before, and from there it throws him clear like anybody on foot. A car with a name is one its mission still needs: that one the engine pushes clear, as before. */
+export function fallsOnCars(g: Game, c: Course) {
+  const now = c.now;
+  for (const v of g.s.vehicles) {
+    if (v.held !== undefined || v.tag || !v.health || v.kind === 'glassBoat' || v.position[1] < -800) continue;
+    for (let k = 0; k <= (v.occupants.length ? SEES : 0); k += EACH) {
+      c.now = now + k;
+      const by = meets(c, v, k / 30);
+      if (by < 0) continue;
+      for (const id of [...v.occupants]) { const p = g.s.players[g.playerIndex(id)]; if (!p) continue; exit(g, p); hurt(g, p, Math.min(p.health - 1, 25), [...v.position]); }
+      if (k) break;
+      v.health = 0; v.held = by; v.speed = 0; v.velocity = [0, 0, 0];
+      counter(g.s, 'heave/car');
+      break;
+    }
+    c.now = now;
+  }
+}
+/** Ticks before it is there in which somebody gets out of a car. */
+const SEES = 16;
+/** The piece that comes down on this car, where it is in so many seconds, or -1. */
+function meets(c: Course, v: Game['s']['vehicles'][number], t: number) {
+  const o = outline[v.kind], x = -Math.sin(v.yaw), z = -Math.cos(v.yaw), tall = Math.max(0.8, o.top - 0.1);
+  for (const f of [0, o.front * 0.7, -o.back * 0.7]) {
+    const at: Vec3 = [v.position[0] + x * f + v.velocity[0] * t, v.position[1], v.position[2] + z * f + v.velocity[2] * t];
+    if (c.overlap(...at, 0.3, tall) < 0.15) continue;
+    const by = c.found;
+    if (c.moving(by) && c.speedAt(by, [at[0], at[1] + tall, at[2]])[1] <= -COMES && c.under(at, c.now) !== by) return by;
+  }
+  return -1;
 }

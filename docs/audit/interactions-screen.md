@@ -32,13 +32,15 @@ Seen on `11e744285` with keys and pictures (`tools/play`).
 - One press does one thing. Whoever gets out of a car with the key and keeps it down does not go on to work at what lies there. Tests of missions 2, 3, 4, 7, 10 and 15 that stood with their backs to a thing, or never let go, were corrected, with the reason beside them.
 - `tools/play` sessions open with `person`, so pause and end screen are there as people have them (`src/client/core/game.ts`).
 - Menus: up and down by line, left and right along it, one light for mouse, keys and pad, Escape goes back, "Continue" first, "Last checkpoint" in the pause (alone only), readable ground.
+- After two blind players (build 213364adc): with bare hands a bottle can be thrown (`players.ts` never reached the throw without a gun, so in mission 1 it stayed in his hand); W in a vehicle that does not run says "Won't start"; B without a bag says "No bag"; Tab in the first act says "Leave the apartment" and not "Look around"; the key at a shut door that belongs to no house (a piece of the course with `hinge` still closed, or marked `shut`) says "Locked" on both halves. Mission 1 has to mark its fire doors `shut` for that; until then they are silent.
 - Wire format 15.
 
 ## Tests that stay
 
 | Test | Fails on |
 |---|---|
-| `tests/sim/offers.test.ts` | prompt and key disagreeing, a thing behind his back, things on a car, the early press, two cars, the walk to the door, the deck of a boat |
+| `tests/sim/offers.test.ts` | prompt and key disagreeing, a thing behind his back, things on a car, the early press, two cars, the walk to the door, the deck of a boat, the pedal of what does not run, a shut door on both halves |
+| `tests/sim/toss.test.ts` | a throw with bare hands (red without the repair) |
 | `tests/missions/use-key.test.ts` | all sixteen: from three distances and eight sides he gets the thing he looks at; nothing usable inside a wall (red: two controls, below) |
 | `tests/missions/use-words.test.ts` | all sixteen: a word at everything (red until the missions give it) |
 | `tests/client/menu-browser.mjs`, `tests/client/screen-browser.mjs` | menus by keys and pad; one text in the corner, names apart, rings, cross in seats, marks and names above what is said. Goal and name, names, ring, and marks over what is said were undone one by one, and it turned red each time |
@@ -108,6 +110,9 @@ Each session: real keys and mouse through `tools/play`, at least two minutes of 
 | 11 Last Mile | `load`, 1:28, `chase`, 0:55, and with four players from a recording, 0:30 | Loaded the cooler, opened the hood, started the engine; ran at a car, pressed too early, drove, got out; one goes down, a friend lets go once and helps again | Mark on the car, "Get in", "Get out" only after standing; "Down", "Helping", "Getting up", both rings start again after letting go | Name of the mission and goal lay on each other, the fallen one saw no ring, names lay on each other (all three repaired, seen again) | |
 | 12 Quiet Floor | `candles`, `quiet`, 1:55 | Yard, wall, stairs with candles, into the hall, went down between four monks, got up, went down again | "Throw" and "Bag" once with a bottle in the hand; mark on the pickup in the dark; "Get up" the first time, back at the checkpoint the second | – | Wicks, the desk, the microphone |
 | 13 Bus Loop | `queue`, 1:45 | From the bus into the garage, the stairs, four fights, down four times | Goal and marker, the marker goes up the stairs with him, arcs, red bar, "×" where the barrel is blocked | The second time he goes down the picture shows a wall and not him (camera) | The bus, kettle, bridge |
+| 14 Office Hours | `site`, 1:04 | Ran to the machine shop, in, up the stairs, hurt down to 14 | Goal "Climb to the crane", the marker high up with its arrow, arcs, "×", red bar | – | The crane itself, the forge, everything after |
+| 15 Open Gym | `ready` to `stampede`, 1:40 | Court, hall, down once and up again, took the saddles, opened a door | "Get the saddles", then "Open the court doors" at once, "Get up", the hint about alarm and scoreboard | When he lies behind a pillar the picture shows the pillar (camera) | The horses, the alarm, the end |
+| 16 First Day | `wall`, 2:10 | Yard, brazier, up to the wall, down three times | Mark on the case, "Take bottle", "Get up" when he can save himself and no key when he cannot, goal, marker, arcs, "×" | – | Ladders, the later acts |
 @@REST@@
 
 ## Faults of others, seen in passing

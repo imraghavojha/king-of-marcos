@@ -1,9 +1,9 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
-import { flatPhone, officeAmmo, yardBrick, areas, away, BOX, BUZZER, court, front4, LANE, HUDDLE, CROSS, MECHANIC, look, on, PARENT, PORCH, starts, START, truckAt, truckYaw } from './places.ts';
+import { batteryCharge, flatPhone, officeAmmo, yardBrick, areas, away, BOX, BUZZER, court, front4, LANE, HUDDLE, CROSS, MECHANIC, look, on, PARENT, PORCH, starts, START, truckAt, truckYaw } from './places.ts';
 import { departure, drive, lingers, onward, shut, sights, waits } from './drive.ts';
 import { dress, parked, press, shy } from './dropped.ts';
-import { alarm, atClub, back, direction, ENTRY, feedBeat, guide, homeward, kitchen, leadOut, leave, leader } from './guide.ts';
+import { alarm, approachingArch, atClub, back, direction, ENTRY, feedBeat, guide, homeward, kitchen, leadOut, leave, leader } from './guide.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { AROUND, AWAY, BEHIND, GUIDE, INSIDE, LINE, NOOK, ROOTED, ROUND, SCATTER } from './crowd.ts';
 import { ease, hard } from './ease.ts';
@@ -84,7 +84,7 @@ const left = (c: C) => {
   return c.elapsed > 26 && c.counters['home/left'] > (low.length === all.length ? 1.5 : 15);
 };
 /** Clip the leads on to save ten seconds. Covering the mechanic works too. */
-export const charge = (c: C) => Math.min(1, (c.elapsed + 10 * Math.min(1, c.work('cables'))) / 36);
+export const charge = (c: C) => batteryCharge(c.elapsed, c.work('cables'));
 
 const foot: Encounter[] = [
   { id: 'searchers', contingent: 'pilgrims', units: ['levy', 'levy', 'spearman'] },
@@ -473,7 +473,7 @@ export default {
       nudge: (c) => {
         if (c.big) return [];
         if (c.inside('flat')) return direction(c, lines.gallery);
-        if (c.near('firstExit', 12)) return direction(c, lines.arch);
+        if (c.players.some(p => p.health > 0 && approachingArch(p.position))) return direction(c, lines.arch);
         return [];
       },
       big,

@@ -63,3 +63,12 @@ test('whoever rides a dirt bike into a wall goes over the bars and lies before i
     else assert.equal(p.health, 100);
   }
 });
+test('nobody climbs onto a horse as onto a wall: from no side, walking or running', () => {
+  for (let a = 0; a < 8; a++) for (const run of [false, true]) {
+    const t = (a / 8) * 2 * Math.PI, d = run ? 6 : 2.6, g = new Game(config(3), { mission: arena({ start: [Math.sin(t) * d, 0, -Math.cos(t) * d], setup: [{ vehicle: 'horse', at: [0, 0, 0] }] } as never) }), p = g.s.players[0];
+    for (let k = 0, high = 0; k < 120; k++) {
+      g.input(0, keys({ seq: k + 1, moveY: 1, yaw: Math.atan2(Math.sin(t), -Math.cos(t)), buttons: (run ? B.sprint : 0) | (k % 12 < 2 && k > 6 ? B.jump : 0) })); g.tick(); high = Math.max(high, p.position[1]);
+      assert.ok(p.stance !== 'mantle' && high < 1.2, `side ${a}${run ? ', running' : ''}: ${p.stance} at ${high.toFixed(2)} m`);
+    }
+  }
+});

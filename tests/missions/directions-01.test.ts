@@ -73,3 +73,17 @@ for (const crew of [1, 4]) test('the guide waits inside the lit arch until a pla
   leave(c);
   assert.ok(actions.some(a => 'person' in a && a.person === who && 'to' in a));
 });
+
+test('the guide waits beyond the first yard exit instead of coming back through the player', () => {
+  const actions: Action[] = [], who = 'mate';
+  const p = [3545.19, -31.86, -283.81], q = [3549, -31.94, -286.8];
+  const c = {
+    tick: 600, players: [{ id: 0, health: 100, position: p }],
+    counters: { 'lead/home/step': 7, 'lead/home/since': 90, 'lead/home/seen': 120, 'lead/home/x': p[0], 'lead/home/z': p[2] },
+    person: () => ({ id: who, position: q }), posture: () => 'stand',
+    g: { s: { errands: {}, army: { view: { count: 0 } } }, world: { covered: () => true } },
+    act: (a: Action) => actions.push(a),
+  } as unknown as MissionContext;
+  leave(c);
+  assert.ok(!actions.some(a => 'to' in a && Array.isArray(a.to) && typeof a.to[0] === "number" && a.to[0] <= p[0]), 'returned into the doorway');
+});

@@ -204,8 +204,10 @@ function refusal(g: Game, p: PlayerState): PlayerState['no'] {
   for (const v of g.s.vehicles) { const why = refuses(g, v), [a, , c] = hull(v, p.position); if (why && (a - x) ** 2 + (c - z) ** 2 < 4 && Math.abs(v.position[1] - y) < 1.6 && answers(p, [a, y, c]) < Infinity) return why; }
   const parked = g.world.parkedAt(X, y, Z, 0.5);
   if (parked >= 0) return (g.s.parked.find((b) => b.id === parked)?.health ?? 1) > 0 ? 'locked' : 'wreck';
-  const door = g.world.ray(x, y + 1, z, -Math.sin(p.yaw), 0, -Math.cos(p.yaw), BEFORE);
-  return door >= 0 && g.world.boxes[door].panel.kind === 'door' ? 'locked' : undefined;
+  const dx = -Math.sin(p.yaw), dz = -Math.cos(p.yaw), c = g.world.course, panel = g.world.ray(x, y + 1, z, dx, 0, dz, BEFORE), far = panel < 0 ? BEFORE : g.world.distance;
+  // Many doors stand in the way of a mission and belong to no house.
+  const leaf = c ? c.ray(x, y + 1, z, dx, 0, dz, far) : -1;
+  return (leaf >= 0 ? c!.shuts(leaf) : panel >= 0 && g.world.boxes[panel].panel.kind === 'door') ? 'locked' : undefined;
 }
 /** Is it still there, and still in reach? Half a step more than where it was offered, so that nobody loses it by leaning back. */
 function still(g: Game, p: PlayerState, [kind, id]: Thing) {
@@ -275,7 +277,10 @@ export function tellOffer(g: Game, i: number) {
   const far = Math.min(1, done(g, p, k, now));
   if (far > 0) p.done = far; else delete p.done;
   if (p.stance === 'downed' && k.bleed > 0) p.bleeds = Math.min(1, k.bleed / (g.s.players.length > 1 ? 600 : 240)); else delete p.bleeds;
-  if (k.no && g.s.time < k.no.until && !p.use) p.no = k.no.why; else delete p.no;
+  // At the wheel of something that does not run: the pedal answers, or he waits for a truck that never moves.
+  const v = p.vehicle === null ? undefined : g.s.vehicles.find((c) => c.id === p.vehicle);
+  if (v?.throttleLocked && v.occupants[0] === p.id && !v.settles && Math.abs(k.frame.moveY) > 0.3) k.no = { why: 'dead', until: g.s.time + SAYS_NO };
+  if (k.no && g.s.time < k.no.until && (k.no.why === 'dead' ? v?.throttleLocked : !p.use)) p.no = k.no.why; else delete p.no;
   if ((g.s.time + p.id) % EVERY) return;
   const marks = around(g, p, k);
   if (marks.length) p.around = marks; else delete p.around;

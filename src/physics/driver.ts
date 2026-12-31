@@ -154,13 +154,14 @@ export class Driver {
 
   /** Of what it touches here, all that its wheels take: where they would stand is no higher than they climb. */
   private rolls(p: { x: number; y: number; z: number }, q: { x: number; y: number; z: number; w: number }, shape: Hulk, climbs: number) {
-    const { space: { engine, town }, under } = this, nose = turnBy(q, 0, 0, -1), flat = Math.hypot(nose.x, nose.z) || 1, rise = nose.y / flat, half = shape.halfExtents.y + ROUND;
+    // Its underside as it lies now, with nose and lean: two wheels up a ramp and the other two on the road, the ramp is under it and no wall before it.
+    const { space: { engine, town }, under } = this, up = turnBy(q, 0, 1, 0), half = shape.halfExtents.y + ROUND, steep = Math.max(up.y, 0.5), tiltX = -up.x / steep, tiltZ = -up.z / steep;
     engine.intersectionsWithShape(p, q, shape, (o) => {
       if (under.has(o.handle)) return true;
       const t = o.contactShape(shape, p, q, 0);
       if (!t) return true;
       const l = Math.hypot(t.normal1.x, t.normal1.z), k = l > 0.01 ? 0.06 / l : 0, x = t.point1.x - t.normal1.x * k, z = t.point1.z - t.normal1.z * k,
-        low = p.y - half + (((x - p.x) * nose.x + (z - p.z) * nose.z) / flat) * rise, high = low + climbs, from = high + 1,
+        low = p.y - half + (x - p.x) * tiltX + (z - p.z) * tiltZ, high = low + climbs, from = high + 1,
         far = o.castRay(new RAPIER.Ray({ x, y: from, z }, { x: 0, y: -1, z: 0 }), 3, true), top = far < 0 ? t.point1.y : from - far;
       if (top <= high && Math.max(town.groundHeight(x, z, high, true), town.course?.top(x, z, high) ?? -Infinity) >= top - 0.08) under.add(o.handle);
       return true;
@@ -279,9 +280,10 @@ export class Driver {
 
 /** As the snapshots have it, so that whoever drives into it counts with the same speed as the host. */
 const onWire = (v: number) => Math.round(v * 64) / 64;
-/** Yaw, then pitch with the nose up, then leaning to the right. The vehicle faces -z. */
+/** Yaw, then pitch with the nose up, then its right side up, as the tyres (shared/car.ts) and the picture (client/vehicles/car.ts) have it. The vehicle faces -z. It leaned
+ * the other way here: with two wheels up a ramp its hull lay across the ramp like a wall, and a car stopped dead from 60 km/h. */
 function spun(yaw: number, pitch: number, roll: number) {
-  const cy = Math.cos(yaw / 2), sy = Math.sin(yaw / 2), cx = Math.cos(pitch / 2), sx = Math.sin(pitch / 2), cz = Math.cos(roll / 2), sz = -Math.sin(roll / 2);
+  const cy = Math.cos(yaw / 2), sy = Math.sin(yaw / 2), cx = Math.cos(pitch / 2), sx = Math.sin(pitch / 2), cz = Math.cos(roll / 2), sz = Math.sin(roll / 2);
   // y * x * z
   const x = cy * sx, y = sy * cx, z = -sy * sx, w = cy * cx;
   return { x: x * cz + y * sz, y: y * cz - x * sz, z: z * cz + w * sz, w: w * cz - z * sz };
