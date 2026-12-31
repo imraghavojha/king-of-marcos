@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import test from 'node:test';
+import { loadCityTile, tilePath } from '../../src/shared/city-load.ts';
+import { World } from '../../src/sim/world.ts';
+import { readLooks } from '../../src/client/world/buildings/look.ts';
+import { contextOf } from '../../src/client/world/buildings/facade.ts';
+import { Frame, MeshSink } from '../../src/client/world/buildings/mesh.ts';
+import { furnish } from '../../src/client/world/buildings/furniture.ts';
+
+const path = 'assets/built/' + tilePath('27_-3');
+const built = { skip: !existsSync(path) };
+const tile = () => loadCityTile(Uint8Array.from(readFileSync(path)).buffer);
+
+test('01 run seed 1, ticks 58–74: the red chair stops a body and the high back stops the lens', built, () => {
+  const home = tile().buildings.find(b => b.name === 'Arba Building 2')!;
+  const world = new World([home]);
+  assert.ok(world.blocked(3517.15, -25.36, -295.42, 0.3, 1.75));
+  assert.ok(world.blocked(3516.83, -24.25, -295.28, 0.04, 0.08, true, true));
+  assert.equal(world.blocked(3516.93, -24.25, -295.75, 0.04, 0.08, true, true), false, 'air above the seat');
+  world.hp[1229] = 0;
+  assert.equal(world.blocked(3516.83, -24.25, -295.28, 0.04, 0.08, true, true), false);
+});
+
+test('01 home: cupboards above the separate counter, air between them and the worktop', built, () => {
+  const home = tile().buildings.find(b => b.name === 'Arba Building 2')!;
+  const world = new World([home]);
+  const lens = (h: number) => world.blocked(3522.385, -25.36 + h, -292.17, 0.04, 0.08, true, true);
+  assert.ok(lens(1.6));
+  assert.ok(!lens(1.15));
+  world.hp[2815] = 0;
+  assert.ok(!lens(1.6));
+});
+
+test('the same seed and floor used to draw ordinary rooms give them solid furniture', built, () => {
+  const { buildings, extra } = tile(), { looks, panels } = readLooks(extra);
+  let start = 0, furnished = 0;
+  for (const [j, b] of buildings.entries()) {
+    const c = contextOf(b, looks[j], panels.subarray(start, start += 4 * b.panels.length));
+    if (c.look.hero) continue;
+    const top = Math.max(1, ...b.panels.map(p => p.kind === 'roof' ? p.storey : 0));
+    for (const [id, p] of b.panels.entries()) if (p.kind === 'floor' && p.storey < top && c.meta[id * 4] !== 6) {
+      const sink = new MeshSink();
+      sink.panel(0);
+      furnish(sink, Frame.of(p), p, c, id);
+      const mesh = sink.finish(1);
+      if (!mesh.index.length) continue;
+      furnished++;
+      assert.ok(p.furniture?.length, 'missing room ' + b.id + '/' + id);
+    }
+  }
+  assert.ok(furnished);
+});
