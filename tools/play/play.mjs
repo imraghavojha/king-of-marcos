@@ -40,10 +40,22 @@ else if (order === 'facts') console.log(readFileSync(log, 'utf8').trim().split('
 else if (order === 'stop') { await ask({ stop: true }).catch(() => {}); rmSync(socket, { force: true }); console.log(`Over. Pictures and log: ${dir}`); }
 else await serve().catch((error) => { console.error(error); writeFileSync(join(dir, 'failed'), ''); process.exit(1); });
 
+/** An open page holds 6 GB, also while it does nothing. Nine of them held up everybody's work on 31 December. Whoever began first goes first; the number is in /tmp/king-of-marcos-pages.jobs. */
+async function room() {
+  const age = (t) => t.split(/[-:]/).reverse().reduce((n, x, i) => n + Number(x) * [1, 60, 3600, 86400][i], 0);
+  for (let told = false; ; await new Promise((r) => setTimeout(r, 2000))) {
+    const all = execFileSync('ps', ['-axo', 'pid=,etime=,command='], { encoding: 'utf8', maxBuffer: 1 << 26 }).split('\n').map((l) => l.trim().split(/\s+/)).filter((w) => /(^|\/)node$/.test(w[2] ?? '') && w.some((x, i) => x.endsWith('play.mjs') && w[i + 1] === 'serve')).map(([pid, t]) => ({ pid: Number(pid), age: age(t) }));
+    const mine = all.find((o) => o.pid === process.pid)?.age ?? 0, before = all.filter((o) => o.age > mine || (o.age === mine && o.pid < process.pid)).length;
+    let most = 6; try { most = Number(readFileSync('/tmp/king-of-marcos-pages.jobs', 'utf8')) || most; } catch { /* nobody has set it */ }
+    if (before < most) return;
+    if (!told) { told = true; console.log(`Waiting: ${before} pages are open on this Mac, ${most} may be. Stop your own when you do not need them.`); }
+  }
+}
 async function serve() {
+  await room();
   const { open, takeTurn } = await import('../bench/page.mjs');
   const KEYS = { w: 'KeyW', a: 'KeyA', s: 'KeyS', d: 'KeyD', shift: 'ShiftLeft', space: 'Space', c: 'KeyC', x: 'KeyX', r: 'KeyR', b: 'KeyB', f: 'KeyF', e: 'KeyE', g: 'KeyG', q: 'KeyQ', p: 'KeyP', tab: 'Tab', esc: 'Escape', enter: 'Enter', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [n, `Digit${n}`])) }, MOUSE = { lmb: 'left', rmb: 'right' };
-  const FRAME = 1000 / 30, IDLE = 25 * 60_000, LONGEST = 30, FILMED = 12, PIXEL = 0.0021, menu = option('menu') === 'true';
+  const FRAME = 1000 / 30, IDLE = 12 * 60_000, LONGEST = 30, FILMED = 12, PIXEL = 0.0021, menu = option('menu') === 'true';
   /** The clock of the page is ours, and a hidden browser may not capture the mouse. Everything else is as in a visible one. */
   const before = (page) => page.addInitScript(() => {
     const real = performance.now.bind(performance), native = window.requestAnimationFrame.bind(window); let on = false, at = 0, queue = new Map(), next = 1e6, held = null;
