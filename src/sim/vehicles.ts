@@ -184,6 +184,7 @@ export function enter(g: Game, p: PlayerState, apply = true, only?: Car) {
   if (apply) {
     p.vehicle = selected;
     g.s.vehicles[p.vehicle].occupants.push(p.id);
+    delete g.s.vehicles[p.vehicle].fell;
     if (g.s.vehicles[p.vehicle].runaway) {
       delete g.s.vehicles[p.vehicle].runaway;
       p.holding ??= 'brick';
@@ -249,6 +250,8 @@ function beside(g: Game, p: PlayerState, v: Car, seat: number): Vec3 | null {
   for (const [side, fore] of ways) { const to = at(side, fore); if (to[1] > -Infinity && !W.blocked(...to, 0.31, 1.75)) return to; }
   return null;
 }
+/** Metres a second at which he can still put a bike on its stand as he gets off, and from which a blow knocks one off it. */
+const STANDS_BY = 1.5;
 export function exit(g: Game, p: PlayerState, voluntary = false) {
   if (p.vehicle === null) return;
   const v = g.s.vehicles[p.vehicle],
@@ -259,6 +262,8 @@ export function exit(g: Game, p: PlayerState, voluntary = false) {
   if (index >= 0) {
     leaveSeat(v, index);
     v.occupants.splice(index, 1);
+    // On its stand it stands only if he has put it there. It stayed upright by itself at 70 km/h, without the rider it had thrown.
+    if (v.kind === 'dirtBike' && !v.occupants.length && (!voluntary || Math.hypot(v.velocity[0], v.velocity[2]) > STANDS_BY)) v.fell = true;
     if (!index) delete v.settles;
   }
   clearFootprint(g, v);
@@ -609,6 +614,7 @@ function burden(g: Game, v: Car, chassis: number[]) {
 function struck(g: Game, v: Car, dvx: number, dvz: number, turn: number, blow: number) {
   const dx = -Math.sin(v.yaw), dz = -Math.cos(v.yaw);
   if (!v.occupants.length && !v.route?.length && Math.hypot(v.velocity[0], v.velocity[2]) < 1) v.parks = true;
+  if (v.kind === 'dirtBike' && !v.occupants.length && !v.route?.length && blow > STANDS_BY) v.fell = true;
   // Its driver's own machine knows nothing of the other one, so it comes in over a few steps.
   if (hasTyres(v.kind)) shoved(v, dvx * dx + dvz * dz, dvz * dx - dvx * dz, Math.max(-3, Math.min(3, turn)));
   else {

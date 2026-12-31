@@ -48,11 +48,13 @@ export const outline: Record<VehicleId, { wide: number; front: number; back: num
   glassBoat: { wide: 1.5, front: 4.7, back: 4.7, low: -0.4, top: 1.2 },
   horse: { wide: 0.35, front: 1.58, back: 1.2, low: 0.55, top: 1.65 },
 };
-/** A dirt bike that is broken lies on its side: as the picture has it, about its middle. */
+/** A dirt bike that is broken, or whose rider has been thrown, lies on its side: as the picture has it, about its middle. */
 const LYING = { wide: 0.56, front: 1.05, back: 1.05, low: 0.1, top: 0.5 };
-export const lies = (v: Pick<VehicleState, 'kind' | 'health' | 'held'>) => v.kind === 'dirtBike' && !(v.health > 0) && v.held === undefined;
+export const lies = (v: Pick<VehicleState, 'kind' | 'health' | 'held' | 'fell'>) => v.kind === 'dirtBike' && (!!v.fell || !(v.health > 0)) && v.held === undefined;
+/** Metres a second in each second that a bike on its side loses to the road. */
+const DRAGS = 6;
 /** What one sees of this one, as it is now. */
-export const shapeOf = (v: Pick<VehicleState, 'kind' | 'health' | 'held'>) => (lies(v) ? LYING : outline[v.kind]);
+export const shapeOf = (v: Pick<VehicleState, 'kind' | 'health' | 'held' | 'fell'>) => (lies(v) ? LYING : outline[v.kind]);
 /** Metres from its middle to the end that goes ahead: forwards, or backwards below 0. */
 /** Where something on a vehicle goes when that goes from one place to the other: with it and round with it. */
 export function movedWith(from: Pick<VehicleState, 'position' | 'rotation'>, to: Pick<VehicleState, 'position' | 'rotation'>, at: Readonly<Vec3>): Vec3 {
@@ -307,7 +309,9 @@ export function integrateVehicle<T extends DrivingState>(
   // Those two turn on the spot: their slide costs what it always did, or it would be over sooner.
   if (legs) {
     const holds = v.kind === 'horse' ? 1 : gripOn(W, p), was = v.speed, fast = Math.abs(was);
-    if (brake || v.speed * gas < 0) v.speed -= Math.sign(v.speed) * Math.min(fast, ((drift ? 0.35 : brake ? 1 : Math.abs(gas)) * legs.stops * holds) / 30);
+    // On its side it scrapes along, and no wheel steers it.
+    if (lies(v)) { v.speed -= Math.sign(v.speed) * Math.min(fast, DRAGS / 30); v.steer = 0; }
+    else if (brake || v.speed * gas < 0) v.speed -= Math.sign(v.speed) * Math.min(fast, ((drift ? 0.35 : brake ? 1 : Math.abs(gas)) * legs.stops * holds) / 30);
     else if (gas) v.speed += (gas * legs.pull * Math.max(0, 1 - (fast / (h.max * 1.06)) ** 2) * (gas < 0 ? 0.4 : 1)) / 30;
     else v.speed -= Math.sign(v.speed) * Math.min(fast, (legs.rolls * (0.6 + fast / h.max)) / 30);
     // Whoever drags it back by hand holds it back when he pushes it off as well.
