@@ -58,6 +58,8 @@ for (const unit of ['levy', 'manAtArms', 'spearman', 'crossbowman', 'longbowman'
 
 // ---- poses
 const bin = readFileSync(`${dir}/motion.bin`), rot = new Int16Array(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength)), pos = new Float32Array(rot.buffer), clipOf = new Map(motion.clips.map((c) => [c.name, c])), rig = motion.skeletons?.[0] ?? motion, parents = rig.parents, rest = rig.rest;
+// The far ones lie and kneel as the near ones do: on the floor.
+(await load('src/client/characters/army/firm.ts')).settleClips({ frames: new Uint32Array(rot.buffer), clips: motion.clips, skeletons: [{ parents, rest: Float32Array.from(rest.flat()) }] });
 const mul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
 const norm = (q) => { const l = Math.hypot(...q); return q.map((v) => v / l); }, mix = (a, b, t) => { const s = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -1 : 1; return norm(a.map((v, i) => v * (1 - t) + b[i] * s * t)); };
 const turn = (q, v) => { const [x, y, z, w] = q, c = [y * v[2] - z * v[1], z * v[0] - x * v[2], x * v[1] - y * v[0]]; return [v[0] + 2 * (w * c[0] + y * c[2] - z * c[1]), v[1] + 2 * (w * c[1] + z * c[0] - x * c[2]), v[2] + 2 * (w * c[2] + x * c[1] - y * c[0])]; };

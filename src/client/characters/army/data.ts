@@ -3,6 +3,7 @@ import { releasePixels } from '../../world/texture-array.ts';
 import { releaseBytes } from '../../core/bytes.ts';
 import type { AssetStore } from '../../core/context.ts';
 import { settleFlesh } from './flesh.ts';
+import { settleClips } from './firm.ts';
 
 /** One modelled piece of kit. Index offsets are into a shared list of 16-bit vertex numbers, local to the part. */
 export interface Part {
@@ -194,5 +195,6 @@ export async function loadArmy(assets: AssetStore, low: boolean, bare = false): 
     textures,
   };
   settleFlesh(data);
+  settleClips(data);
   return data;
 }
