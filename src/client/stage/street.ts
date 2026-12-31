@@ -1,6 +1,24 @@
 import { Part, steel, brass, tar, red, wood, oak, paper, yellow, blue } from './kit.ts';
 const sides = [-1, 1];
 export const street = {
+  // The reflective border and amber bulbs read from across the junction
+  // even when the sunrise washes the road surface out.
+  turnBoard(p: Part) {
+    for (const side of sides) {
+      p.box(steel, [side * 0.95, 1.07, 0], [0.116, 2.18, 0.116], undefined, 0.01);
+      p.box(tar, [side * 0.95, 0.05, 0], [0.28, 0.14, 0.28], undefined, 0.02);
+    }
+    p.box(0x373631, [0, 2.48, 0], [3.14, 1.48, 0.18], undefined, 0.055);
+    p.box(yellow, [0, 2.48, 0.092], [3.02, 1.36, 0.02], undefined, 0.009, 2);
+    p.box(tar, [0, 2.48, 0.109], [2.92, 1.26, 0.02]);
+    for (const x of [-0.77, 0.08, 0.93]) for (const side of sides) {
+      p.rod(yellow, [x - 0.29, 2.48, 0.122], [x + 0.27, 2.48 + 0.47 * side, 0.122], 0.13, 15);
+      for (let i = 0; i <= 4; i++) {
+        if (!i && side < 0) continue;
+        p.egg(0xffa320, [x - 0.29 + 0.14 * i, 2.48 + i * side * 0.1175, 0.176], [0.061, 0.061, 0.031], undefined, 560);
+      }
+    }
+  },
   // Inset amber road studs. The reflectors on the trailing edges face
   // the approaching driver. Each housing is low enough to drive over.
   roadStud(p: Part) {

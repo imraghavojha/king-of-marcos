@@ -20,6 +20,8 @@ export const flatPhone: Vec3 = [3579, -31.939, -379],
   officeAmmo: Vec3 = [3512.4, -31.9, -369.88],
   yardBrick: Vec3 = [3494, -32.07, -382];
 /** Front drive. Keep the truck, bonnet and supplies in the same frame as the road. */
+// On the pavement across Aquarena, facing the front gate.
+export const turnBoard = { at: [3475, -32.9, -423.8] as Vec3, yaw: 0.65 };
 export const truckAt: Vec3 = [3494, -32.37, -397];
 /** The hood and the work lights use the same clock, including partial holds. */
 export const batteryCharge = (elapsed: number, connected: number) => Math.min(1, (elapsed + 10 * Math.min(1, connected)) / 36);

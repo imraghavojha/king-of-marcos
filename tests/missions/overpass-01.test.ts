@@ -38,3 +38,18 @@ test('after losing the pickup, both players can follow the turns all the way to 
   }
   assert.deepEqual(onward(c), out.at(-1), 'the last direction ends on the deck');
 });
+
+test('a driver sees a solid left turn board above the bonnet before entering the junction', { skip: !existsSync('assets/built/' + INDEX_PATH) }, async () => {
+  const mission = '01-quiet-hours';
+  const s = new Session({ mission, seed: 1, act: 'drive', players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor(mission))());
+  const { snapshot } = s.step([]);
+  const sign = new Stage(quietHours).read(s.game, snapshot, []).notes.find(n => n.key === 'gate/board');
+  assert.ok(sign, 'no board across the T');
+  const [x, y, z] = sign.position, w = s.game.world;
+  assert.ok(w.course!.overlap(x, y + 1.5, z, 0.29, 1.7) > 0);
+  for (const distance of [0, 10, 17]) {
+    const { at: [a, b, c] } = on(START + distance);
+    assert.ok(!w.covered(a, b + 2.5, c, x + Math.sin(sign.yaw) * 0.4, y + 2.4, z + Math.cos(sign.yaw) * 0.4));
+    assert.ok((a - x) * Math.sin(sign.yaw) + (c - z) * Math.cos(sign.yaw) > 0);
+  }
+});
