@@ -2,7 +2,7 @@ import type { Vec3 } from '../../../shared/types.ts';
 import { DRIVER_SEAT, SEATS } from '../../../../content/missions/08-command-performance/places.ts';
 import { STAGE, SWING, across, stagePoint, swingAt, swingHeight } from '../../../../content/missions/08-command-performance/machines.ts';
 import { LASTS, SCENES, beamAt, chargeAt, waveAt } from '../../../../content/missions/08-command-performance/scenes.ts';
-import { HANDS, TABLE, scenes } from '../../../../content/missions/08-command-performance/life.ts';
+import { HANDS, TABLE, scenes, tables, sewing } from '../../../../content/missions/08-command-performance/life.ts';
 import { RACKS } from '../../../../content/missions/08-command-performance/wardrobe.ts';
 import { painted } from './08-boards.ts';
 import { curtains, stirred } from './08-velvet.ts';
@@ -341,7 +341,7 @@ function theLife(f: Frame) {
   if (!f.has(L + 'prompter/dark')) { const t = f.age(L + 'prompter/page'); if (t >= 0 && t < 0.8) f.put('turning', 'prompterPage', stagePoint(-0.05, 4.04, 0.135), { yaw: 0.145, pitch: 0.1, roll: Math.PI * clamp(t / 0.8) }); }
   if (f.has(L + 'prompter/shows')) f.put('ahead', 'paper', stagePoint(-0.7, 4.45, 0.03), { yaw: 0.5, size: 0.9 });
   // A broom for a staff, a curtain for a robe.
-  f.put('mirrorTable', 'table', mirror, { yaw: 1.4 }); f.lamp('mirrorLamp', f.at(mirror, 0, 0.8), true, 210);
+  f.lamp('mirrorLamp', f.at(mirror, 0, 0.8), true, 210);
   f.put('stick', 'broom', f.at(man('understudy', 0), 0.35, gone('understudy') ? 0.05 : 1), gone('understudy') ? { roll: 1.5 } : { yaw: 1.2, roll: f.recent(L + 'understudy/speech', 7) || f.recent(L + 'understudy/again', 7) ? 0.35 * Math.sin(f.t * 5) : 0.08 });
   // A king on two trestles, and which way his mouth goes.
   const turned = f.has(L + 'smile/turned'), up = turned || f.age(L + 'smile/up') >= 0 && (f.age(L + 'smile/down') < 0 || f.age(L + 'smile/up') < f.age(L + 'smile/down'));
@@ -358,13 +358,13 @@ function theLife(f: Frame) {
   }
   // What it costs to get in: boots, a bell, bread, somebody's good hat.
   {
-    f.put('ticketTable', 'table', TABLE, { yaw: 0 }); f.lamp('ticketLamp', f.at(TABLE, 0.3, 0.8, -0.2), true, 260);
+    f.lamp('ticketLamp', f.at(TABLE, 0.3, 0.8, -0.2), true, 260);
     for (const [n, thing] of (['boot', 'boot', 'bread', 'flask', 'boot', 'shawl'] as const).entries()) f.put('paid' + n, thing, f.at(TABLE, 0.55 - 0.2 * (n % 3), thing === 'bread' ? 0.065 : 0.02, -0.5 - 0.35 * (n >> 1)), { yaw: n });
     if (f.recent(L + 'ticket/bell', 23)) f.put('refused', 'handbell', f.at(TABLE, -0.2, 0.8, 0.1), { yaw: 0.4 });
   }
   // A woman with pins between her lips, and a levy who has been told not to breathe.
   if (!f.is('fall', 'bridge', 'page', 'complete')) f.actor('seamstress', 'neighbour', f.at(chair, 0.85, 0, 0.1), f.recent(L + 'needle/ouch', 2) ? 'wave' : 'work', 1.4, { ground: true });
-  f.put('sewing', 'table', f.at(chair, 1.7, 0, -0.5), { yaw: 1.57 }); f.lamp('sewingLamp', f.at(chair, 1.7, 0.8, -0.5), true, 260);
+  f.lamp('sewingLamp', f.at(sewing, 0, 0.8), true, 260);
   // Row one, on the aisle.
   if (!f.has('house/leaves') && !f.is('bridge', 'page', 'complete')) {
     f.actor('regular', 'elder', seat, f.recent('house/roars', 3) || f.recent(L + 'regular/hat', 3) ? 'wave' : 'sit', 0.145);
@@ -517,6 +517,8 @@ function theOthers(f: Frame) {
 export const performance: Score = (f) => {
   const yaw = face(f.at('lectern'), f.at('house'));
   theIsland(f);
+  // The staff leave. The tables are still there for somebody who goes back.
+  for (const { id, at, yaw } of tables) f.put(id, 'table', at, { yaw });
   if (!f.is('bridge', 'page', 'complete')) theLife(f);
   theBus(f);
   theFour(f);

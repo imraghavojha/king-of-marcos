@@ -1,3 +1,4 @@
+import { stageTable } from '../../../src/shared/stage-table.ts';
 import type { Action, MissionContext, Prop } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { anim } from '../../../src/sim/state.ts';
@@ -38,6 +39,10 @@ export const BOX = stagePoint(0, 4.35), TABLE: Vec3 = [121.6, -35.3, 259.6];
 const mirror = off(center('gantryWest'), 1, 0.2), actor = off(center('gantryWest'), -0.3, 0.4), trestle = off(center('shop'), 1.4, -0.4), chair = off(center('dressingB'), 0.6, 0.9), sheet = off(center('dockEast'), 1.1, -0.6), net = off(center('catwalkEast'), 0, -0.9);
 export const HANDS = { mirror, trestle, chair, sheet, net, shoes: off(center('dressingA'), 1.9, 2), knife: off(center('catwalkWest'), 0, 0.8), seat: stagePoint(4, 8.35) };
 
+// The dressing-room table stands out of the door aisle. Both its lamp and the feet move with it.
+export const sewing = off(chair, 1.7, 0);
+export const tables = [stageTable('ticketTable', TABLE, 0), stageTable('mirrorTable', mirror, 1.4), stageTable('sewing', sewing, 1.57)];
+
 export const scenes: readonly Scene[] = [
   // 1 She reads along, and is one page ahead. Whoever gets down beside her sees what comes next.
   { id: 'prompter', men: [], first: [], seconds: 28, keys: [{ t: 0, cue: 'page' }, { t: 14, cue: 'page' }], watch(c, k) {
@@ -49,7 +54,7 @@ export const scenes: readonly Scene[] = [
   // 2 The Herald has a cold coming, or so his understudy hopes.
   { id: 'understudy', men: ['levy'], first: [actor], seconds: 38, keys: [
     { t: 0, who: { 0: [actor, 'shout', mirror] }, cue: 'speech' }, { t: 7, who: { 0: [actor, 'point', mirror] } }, { t: 11, who: { 0: [actor, 'pray', mirror] } },
-    { t: 16, who: { 0: [off(actor, 1, 0.4), 'spot', mirror] } }, { t: 22, who: { 0: [actor, 'shout', mirror] }, cue: 'again' }, { t: 31, who: { 0: [actor, 'kneel', mirror] } },
+    { t: 16, who: { 0: [off(actor, 0.45, 0.4), 'spot', mirror] } }, { t: 22, who: { 0: [actor, 'shout', mirror] }, cue: 'again' }, { t: 31, who: { 0: [actor, 'kneel', mirror] } },
   ], watch(c, k) {
     // Somebody has seen it. He would like to be a coat rail.
     const who = near(c, actor, 3.4);

@@ -5,7 +5,7 @@ import { bus, readyToLeave, cast, marks, depart, evening, everybody, freed, next
 import { RACKS, WORN, costume, loud } from './wardrobe.ts';
 import { death, fall } from './big.ts';
 import { passed, queueUp } from './call.ts';
-import { handles, peopled } from './life.ts';
+import { handles, peopled, tables } from './life.ts';
 import { over, pool, real, whisper } from './scenes.ts';
 import { hint, hits, silenced, target } from './fight.ts';
 import { corner } from './walk.ts';
@@ -66,7 +66,7 @@ const chase: Encounter[] = [
 ];
 
 export default {
-  id: '08-command-performance', supplies: 'lean', voices, day: 6, contingent: 'household', start, yaw: -1.42, areas, course, structures, objectives: [],
+  id: '08-command-performance', supplies: 'lean', voices, day: 6, contingent: 'household', start, yaw: -1.42, areas, course: { ...course, pieces: [...course.pieces!, ...tables] }, structures, objectives: [],
   // Whoever is on the stage plays on, and the house stays in its seats until the play tells it otherwise.
   unmoved: ['company', 'extras', 'herald/company', 'seats*', 'life/*', 'inspector'],
   setup: [
