@@ -14,10 +14,10 @@
 | Coordinating, merging, reviewing, whole test runs | the integrated one, lead | |
 | Physics, driving, falling pieces, getting in and out | a branch of its own | one helper; [audit](audit/physics-driving.md) |
 | Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | working, first in importance |
-| What the stage draws and looks solid gets a body: 956 things had none | `whatever-the-stage-draws-…` | working; missions 2 and 11 done, not merged |
+| What the stage draws and looks solid gets a body: 956 things had none | `whatever-the-stage-draws-…` | working; 2 and 11 done, not merged |
 | Second review of driving | none | working |
 | Blind players | outside the repository | [first round](evidence/blind-1.md) judged. Second round: Cora plays (6 on ours), Dan pauses |
-| Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | one last fault, then pause and review; [audit](audit/camera-aiming.md) |
+| Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | back to its maker: the fight at a wall fails on the merged state; [audit](audit/camera-aiming.md) |
 | Interactions, menus, screen | `fundamentals-interactions-menus-screen` | **pause**, merged; open: a bike's words, marks while he lies |
 | Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged up to `d55170ec8`; two pages played 3 to 11, half of 12 and 14; [table](audit/together.md) |
 | Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | **pause**, merged; [audit](audit/soldiers-and-bosses.md) |
@@ -38,7 +38,8 @@ Done and merged: [test audit](audit/tests-changed.md) (37 of 161 had been made e
 4. Shoes that slide at a sprint and when he reverses (1 m/s); boots that slide into the standing pose (13, `hand.test.ts` red).
 5. On a line of 150 ms a car's slow push corrects him by up to 0.54 m, a blow at full speed by up to 1.6 m.
 6. Boats: from the stern he is at the wheel in an instant; the hull goes through a swimming horse; who jumps at 14 m/s lands 9 m behind.
-7. Replays that end differently in browser and Node (7, 8, 16): repaired in `01c174b0d`, not proved with new recordings.
+7. 843 trees of the town with branches in buildings, since the trunks bend by a new curve (`dde8085ad`): they are being planted again.
+8. Replays that end differently in browser and Node (7, 8, 16): repaired in `01c174b0d`, not proved with new recordings.
 
 ## Never tested
 Whole games by anybody who does not know the way. Real-time feel. Everything marked `·` in the matrix.
