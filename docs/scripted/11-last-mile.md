@@ -19,16 +19,16 @@ A list for the rebuild on the Rapier core. Nothing here has been rebuilt. Line n
 
 | What | Where | How |
 |---|---|---|
-| The thieves run to the cab | [crew.ts:78](../../content/missions/11-last-mile/crew.ts#L78) | A straight line in a fixed time |
-| The stolen truck drives | [crew.ts:202](../../content/missions/11-last-mile/crew.ts#L202), [wheel.ts:59](../../content/missions/11-last-mile/wheel.ts#L59) | A route with `cruise`. Its speed gets a push: [crew.ts:199](../../content/missions/11-last-mile/crew.ts#L199), [crew.ts:91](../../content/missions/11-last-mile/crew.ts#L91) |
-| It hangs for two seconds | [crew.ts:208](../../content/missions/11-last-mile/crew.ts#L208) | Put back in the middle of its way |
-| A cask hits a car | [crew.ts:244](../../content/missions/11-last-mile/crew.ts#L244) | Speed times 0.35 and a turn of 0.12. There is no cask with a body |
-| Two cars touch | [crew.ts:510](../../content/missions/11-last-mile/crew.ts#L510) | Overlap of two boxes, both shifted by half, speeds and noses corrected by factors |
-| Top speed | [crew.ts:550](../../content/missions/11-last-mile/crew.ts#L550) | 26 m/s, 0.7 a tick |
-| A car that rolls into somebody | [crew.ts:472](../../content/missions/11-last-mile/crew.ts#L472) | He is put beside it, 20 cm a tick, and loses 12 |
-| Over from one car to another | [crew.ts:459](../../content/missions/11-last-mile/crew.ts#L459) | Put into the other car, without a leap |
-| A car for whoever has none, and everybody back into it after a fall | [crew.ts:371](../../content/missions/11-last-mile/crew.ts#L371), [crew.ts:413](../../content/missions/11-last-mile/crew.ts#L413) | Put there, black picture |
-| The second truck | [crew.ts:554](../../content/missions/11-last-mile/crew.ts#L554) | Appears 36 to 78 m behind, with your speed |
+| The thieves run to the cab | [crew.ts:84](../../content/missions/11-last-mile/crew.ts#L84) | A straight line in a fixed time |
+| The stolen truck drives | [crew.ts:208](../../content/missions/11-last-mile/crew.ts#L208), [wheel.ts:59](../../content/missions/11-last-mile/wheel.ts#L59) | A route with `cruise`. Its speed gets a push: [crew.ts:205](../../content/missions/11-last-mile/crew.ts#L205), [crew.ts:97](../../content/missions/11-last-mile/crew.ts#L97) |
+| It hangs for two seconds | [crew.ts:214](../../content/missions/11-last-mile/crew.ts#L214) | Put back in the middle of its way |
+| A cask hits a car | [crew.ts:250](../../content/missions/11-last-mile/crew.ts#L250) | Speed times 0.35 and a turn of 0.12. There is no cask with a body |
+| Two cars touch | [crew.ts:516](../../content/missions/11-last-mile/crew.ts#L516) | Overlap of two boxes, both shifted by half, speeds and noses corrected by factors |
+| Top speed | [crew.ts:556](../../content/missions/11-last-mile/crew.ts#L556) | 26 m/s, 0.7 a tick |
+| A car that rolls into somebody | [crew.ts:478](../../content/missions/11-last-mile/crew.ts#L478) | He is put beside it, 20 cm a tick, and loses 12 |
+| Over from one car to another | [crew.ts:465](../../content/missions/11-last-mile/crew.ts#L465) | Put into the other car, without a leap |
+| A car for whoever has none, and everybody back into it after a fall | [crew.ts:377](../../content/missions/11-last-mile/crew.ts#L377), [crew.ts:419](../../content/missions/11-last-mile/crew.ts#L419) | Put there, black picture |
+| The second truck | [crew.ts:560](../../content/missions/11-last-mile/crew.ts#L560) | Appears 36 to 78 m behind, with your speed |
 | Riders beside the car | [reins.ts:167](../../content/missions/11-last-mile/reins.ts#L167) | Place written in each tick. Their weight does nothing to the car |
 | Leaps from the saddle to the bed, the struggle, off the bed again | [bed.ts:186](../../content/missions/11-last-mile/bed.ts#L186), [bed.ts:180](../../content/missions/11-last-mile/bed.ts#L180), [bed.ts:166](../../content/missions/11-last-mile/bed.ts#L166) | Curves of a third of a second, and fixed seats |
 | Mrs. Ybarra in and out of cars and saddles | [guest.ts:124](../../content/missions/11-last-mile/guest.ts#L124), [guest.ts:189](../../content/missions/11-last-mile/guest.ts#L189), [guest.ts:474](../../content/missions/11-last-mile/guest.ts#L474) | Put on a seat. On foot by `errands` |

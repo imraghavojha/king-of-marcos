@@ -6,7 +6,7 @@ import { ahead } from './ahead.ts';
 import { away, done, gone } from './away.ts';
 import { mercy } from './alone.ts';
 import { beds, driven, ours } from './bed.ts';
-import { again, aside, barrels, loses, saves, together, flight, kerb, leaps, lift, limit, patch, rival, theft, touch, truck, locked, LOCKED } from './crew.ts';
+import { again, aside, barrels, dead, loses, saves, together, flight, kerb, leaps, lift, limit, patch, rival, theft, touch, truck, locked, LOCKED } from './crew.ts';
 import { grab, guest, her, HER, lane, ready, takes, toward, waits, wanted } from './guest.ts';
 import { halted, hunted, riders } from './riders.ts';
 import { wagons, wall } from './wall.ts';
@@ -89,7 +89,7 @@ export function lastMile(state: Campaign = {}): Mission {
         arrive: [cue('film/key')],
         beats: [
           alive('life', life),
-          alive('kerb', kerb, (c) => { if (c.used('bonnet')) mark(c, 'engine'); }, theft, locked, (c) => { if (c.counters.stolen !== undefined) beds(c); }, aside),
+          alive('kerb', kerb, dead, (c) => { if (c.used('bonnet')) mark(c, 'engine'); }, theft, locked, (c) => { if (c.counters.stolen !== undefined) beds(c); }, aside),
           { id: 'cooler', when: (c) => c.elapsed > 3 && !c.used('cooler'), actions: [lines.cooler] },
         ],
         nudge: () => [lines.idleSquare],

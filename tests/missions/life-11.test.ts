@@ -51,6 +51,8 @@ function drive(g: Game, from: number, to: number, speed: number, { side = 2.4, r
   };
   place(from);
   const p = g.s.players[0];
+  // The cars are shut until the engine of the truck has been seen to. Here it is only about the street.
+  delete g.s.counters['shut/' + car.id];
   if (p.vehicle === null) { p.position = [...car.position]; assert.ok(enter(g, p)); }
   for (let i = 0; i < n; i++) { place(from + (way * i * speed) / 60); events.push(...step(g, buttons)); each?.(g, i / 30); }
   return events;
