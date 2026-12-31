@@ -4,6 +4,7 @@ import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { newMotion } from '../../../src/shared/movement.ts';
 import type { Big, MissionContext, Spot } from '../../../src/sim/mission.ts';
 import { wound } from '../../../src/sim/combat.ts';
+import { pose, poses } from '../../../src/sim/roles.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { course, DOWN, DROPS, LANDS, LIP, onSpan, PAST, PIER_AT, rampAt, REACH, SPAN, TOP, Z } from './flyover.ts';
@@ -283,6 +284,11 @@ export function moment(c: C) {
   // It leans, and the next thing it does is drop. Whoever is still in front of the truck then has nothing to hold on to: he runs, and is seen to run.
   // He used to be at the tailgate in five ticks, from seven metres off.
   if (now === 'trestle' && g.s.time - g.s.acts.big!.since >= RUN && c.tick % 3 === 0) for (const [i, p] of crew.entries()) if (p.vehicle === null && !p.stunt && !p.floored) stumble(c, p, i, car ? local(c, car.position)[0] : 0);
+  // Everybody runs from the edge, but those on the pier have none to run to: they went down the leaning trestle and lay dead at its foot. They duck behind what they have.
+  if (now === 'falls' || now === 'look') {
+    const a = g.s.army, v = a.view, pier = a.groups.indexOf('pier');
+    for (let i = 0; i < v.count; i++) if (a.group[i] === pier && a.hp[i] > 0 && v.pose[i] !== poses.indexOf('guard') && !a.stun[i] && v.y[i] > TOP - 0.6) pose(g, i, 'guard');
+  }
   if (!car || car.held === undefined) return;
 
   // It has dropped, and everybody is on it: whoever sat in it by themselves, the others with both hands on the tailgate.
