@@ -4,6 +4,7 @@
 
 ```sh
 node tools/play/play.mjs start anna --mission 03-dine-in          # --act lane begins there, --menu opens the title screen
+node tools/play/play.mjs start me --mission 04-new-year --act "The bowl" --beside golfCart   # only for whoever checks: at the left door of that vehicle
 node tools/play/play.mjs do anna "w+shift 2 turn 45 0; e; rmb+lmb 0.4; wait 1"
 node tools/play/play.mjs facts anna --last 40                     # only for whoever checks a session
 node tools/play/play.mjs stop anna

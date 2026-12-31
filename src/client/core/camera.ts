@@ -50,9 +50,9 @@ function aboard(player: PlayerState, at: Vec3, course: Course | undefined, tick:
 }
 
 const SCOPED: Partial<Record<WeaponId, number>> = { huntingRifle: 0.42, battleRifle: 0.5, fiftyCal: 0.36 };
-/** How far back and how high the camera rides, in metres. */
+/** How far back and how high the camera rides, in metres. On the boat it stays under her roof: from above the roof had to be cut away, and the driver was a dark spot in the hull. */
 const SEAT: Record<VehicleId, [back: number, height: number]> = {
-  pickup: [5.6, 2], sedan: [5.3, 1.85], suburban: [5.8, 2.1], golfCart: [4.6, 1.9], dirtBike: [3.9, 1.7], bus: [12.5, 3.9], glassBoat: [8.5, 3.4], horse: [5.7, 2.35],
+  pickup: [5.6, 2], sedan: [5.3, 1.85], suburban: [5.8, 2.1], golfCart: [4.6, 1.9], dirtBike: [3.9, 1.7], bus: [12.5, 3.9], glassBoat: [4.2, 1.45], horse: [5.7, 2.35],
 };
 /** Asked for less motion: nothing but the mouse moves the view. */
 const calm = typeof matchMedia === 'undefined' ? { matches: false } : matchMedia('(prefers-reduced-motion: reduce)');
