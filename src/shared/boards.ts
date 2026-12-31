@@ -137,16 +137,28 @@ export const AFT = [[-0.55, -2.55], [-1.05, -0.8], [1.05, -0.8], [0, 3]] as cons
 export const THERE = 0.3;
 /** On a boat: where the place is that is free for him, and how far he still has to go along the deck. He vanished at the stern and was at the wheel 5.5 m away in the same instant. */
 export function toSeat(p: PlayerState, v: VehicleState) {
-  const [right, back] = AFT[v.occupants.length] ?? AFT[0], [x, z] = place(v, right, -back);
-  return { x, z, far: Math.sqrt((x - p.position[0]) ** 2 + (z - p.position[2]) ** 2) };
+  const [right, ahead] = seen(v, p.position[0], p.position[2]), back = -ahead, to = AFT[v.occupants.length] ?? AFT[0], lane = right < 0 ? -SIDE : SIDE, off = Math.abs(right - lane), way: (readonly [number, number])[] = [];
+  // The well with its glass floor is in the middle. He goes along beside it, and round its end.
+  if (back > BOW && back < STERN) {
+    // Slantwise to the side, or he runs over the edge.
+    if (off > 0.12) way.push([lane, Math.max(BOW, back - off * 2.2)]);
+    if (to === AFT[3]) way.push([lane, STERN]); else if (to[0] !== lane * (SEAT / SIDE)) way.push([lane, BOW], [Math.sign(to[0]) * Math.min(SIDE, Math.abs(to[0])), BOW]);
+  } else if (back <= BOW && (to === AFT[1] || to === AFT[2]) && Math.abs(right - to[0]) > 0.25) way.push([Math.sign(to[0]) * SIDE, BOW]);
+  way.push(to);
+  let far = 0, x = right, z = back;
+  for (const [a, b] of way) { far += Math.sqrt((a - x) ** 2 + (b - z) ** 2); x = a; z = b; }
+  const next = place(v, way[0][0], -way[0][1]);
+  return { x: next[0], z: next[1], far, /** He crosses the deck before the well and has to stop at its other side: so far is that. */ near: back <= BOW && way.length > 1 ? Math.abs(way[0][0] - right) : far };
 }
+/** Metres to the side at which one walks along beside the well of a boat, and of the benches there. */
+const SIDE = 1, SEAT = 1.05, /** Where the well ends, metres behind the middle. */ BOW = -2.05, STERN = 2.9;
 /** Is he over it and aboard? */
 export const isAboard = (p: PlayerState, v: Seen) => p.motion?.action !== 'climb' && p.position[1] > v.position[1] + 0.2 && off(v, p.position[0], p.position[2]) < 0;
 /** What his legs do instead of what his hand says, as long as he is on his way there. */
 export function toDoor(p: PlayerState, f: InputFrame, boats?: readonly VehicleState[]): InputFrame {
   const v = boats?.[p.boards!.car];
   if (!v) return f;
-  const aboard = v.kind === 'glassBoat' && isAboard(p, v), to = aboard ? toSeat(p, v) : wayRound(v, p.position[0], p.position[2], p.boards!.side, p.boards!.fore, p.boards!.tight), dx = to.x - p.position[0], dz = to.z - p.position[2], d = Math.sqrt(dx * dx + dz * dz);
+  const aboard = v.kind === 'glassBoat' && isAboard(p, v), to: { x: number; z: number; far: number; near?: number } = aboard ? toSeat(p, v) : wayRound(v, p.position[0], p.position[2], p.boards!.side, p.boards!.fore, p.boards!.tight), dx = to.x - p.position[0], dz = to.z - p.position[2], d = Math.sqrt(dx * dx + dz * dz);
   if (d < 0.02) return { ...f, moveX: 0, moveY: 0, buttons: f.buttons & ~LEGS };
   const s = Math.sin(f.yaw), c = Math.cos(f.yaw), [cx, , cz] = v.velocity;
   // It rolls: its way on top of his own, or he would never reach the door. The deck of a boat takes him along by itself.
@@ -154,7 +166,7 @@ export function toDoor(p: PlayerState, f: InputFrame, boats?: readonly VehicleSt
     const own = (Math.min(1, 0.4 + to.far * 0.5) * PACE.jog) / d, wx = dx * own + cx, wz = dz * own + cz, w = Math.sqrt(wx * wx + wz * wz), runs = w > PACE.jog, k = Math.min(1, w / (runs ? PACE.sprint : PACE.jog)) / (w || 1);
     return { ...f, moveX: (wx * c - wz * s) * k, moveY: -(wx * s + wz * c) * k, buttons: (f.buttons & ~LEGS) | (runs ? B.sprint : 0) };
   }
-  const pace = Math.min(1, 0.4 + to.far * 0.5) / d;
-  return { ...f, moveX: (dx * c - dz * s) * pace, moveY: -(dx * s + dz * c) * pace, buttons: (f.buttons & ~LEGS) | (to.far > 3 ? B.sprint : 0) };
+  const pace = Math.min(1, 0.4 + (to.near ?? to.far) * 0.5) / d;
+  return { ...f, moveX: (dx * c - dz * s) * pace, moveY: -(dx * s + dz * c) * pace, buttons: (f.buttons & ~LEGS) | (to.far > 3 && !aboard ? B.sprint : 0) };
 }
 const LEGS = B.sprint | B.jump | B.crouch;
