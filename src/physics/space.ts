@@ -40,13 +40,13 @@ const KEEPS = 90, LOOKS = 32;
 /**
  * The hull of a boat for people. Below its deck it is as closed as a wall: they waded into the middle of it and stood there with their legs under the
  * boards. Its top is as high as the shins of somebody who is just high enough to step onto the deck (`deckAt`), so from a jetty he does, and from lower down he cannot get in. Ahead of the deck
- * and behind it bow and stern go up as high as the outline: over a rail lower than his shins he walked off the end of the deck and through them.
+ * the bow goes up as high as the outline: over a rail lower than his shins he walked off the end of the deck and through it. The stern is open.
  */
 function ship(wide: number, long: number, low: number, top: number) {
   const TOP = 0.29, DECK = 3.34, POINT = 1.6;
   const block = (plan: number[][], high: number) => RAPIER.ColliderDesc.convexHull(new Float32Array(plan.flatMap(([x, z]) => [-x, x, -x, x].flatMap((X, k) => [X, k < 2 ? low : high, z]))))!;
   const at = (z: number) => (wide * (long - z)) / POINT;
-  return [block([[0.05, -long], [wide, POINT - long], [wide, long]], TOP), block([[0.05, -long], [Math.min(wide, at(DECK)), -DECK]], top), block([[wide, DECK], [wide, long]], top)];
+  return [block([[0.05, -long], [wide, POINT - long], [wide, long]], TOP), block([[0.05, -long], [Math.min(wide, at(DECK)), -DECK]], top)];
 }
 
 interface Things { panels: number[]; solids: number[] }

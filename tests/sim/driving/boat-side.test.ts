@@ -40,17 +40,18 @@ for (const run of [0, B.sprint]) test(`${run ? 'at a run' : 'on foot'}, wading i
     assert.ok(deep <= 0, `from side ${k} his middle is ${deep.toFixed(2)} m inside, at ${p.position.map((q) => q.toFixed(2))}`);
   }
 });
-test('on its deck one walks to both ends and no further, and over its side one gets off', () => {
+test('on its deck one walks to the bow and no further, and off it over the side and the open stern', () => {
   for (const [name, turn] of [['bow', 0], ['stern', Math.PI], ['side', Math.PI / 2]] as const) {
     const g = new Game(config(3, 1), { mission: arena({ start: [0, 1.25, 0], setup: [{ vehicle: 'glassBoat', at: [0, 0, 0], yaw: 0 }] } as never) }), p = g.s.players[0], v = g.s.vehicles[0];
-    let most = 0, was = p.position[1], leap = 0;
+    let most = 0, last = 0;
     for (let i = 0; i < 120; i++) {
       v.position[0] = v.position[2] = 0; v.position[1] = 0.8; v.velocity.fill(0);
-      if (!i) { p.position = [0, 1.25, 0]; p.vehicle = null; p.deck = v.id; was = 1.25; }
+      if (!i) { p.position = [0, 1.25, 0]; p.vehicle = null; p.deck = v.id; }
       g.input(0, { seq: i + 1, buttons: 0, moveX: 0, moveY: i < 5 ? 0 : 1, yaw: turn, pitch: 0, weaponSlot: 0 }); g.tick();
-      most = Math.max(most, Math.abs(p.position[2])); leap = Math.max(leap, Math.abs(p.position[1] - was)); was = p.position[1];
+      most = Math.max(most, Math.abs(p.position[2])); if (p.deck === v.id) last = Math.abs(p.position[2]);
     }
     if (name === 'side') assert.ok(Math.abs(p.position[0]) > 2 && p.position[1] < 0.1, `over the side: he is at ${p.position.map((q) => q.toFixed(2))}`);
+    else if (name === 'stern') assert.ok(last > 4.4 && p.position[2] > 5 && p.position[1] < 0.1, `over the stern: on the deck as far as ${last.toFixed(2)} m, then at ${p.position.map((q) => q.toFixed(2))}`);
     else assert.ok(p.deck === v.id && most > 2.6 && most < 3.2 && Math.abs(p.position[1] - 1.25) < 0.02, `${name}: ${most.toFixed(2)} m from the middle, at ${p.position.map((q) => q.toFixed(2))}, deck ${p.deck}`);
   }
 });

@@ -3,6 +3,7 @@ import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { wound } from '../../src/sim/combat.ts';
+import { unit } from '../../src/sim/state.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { startAt } from '../../src/lab/adapter.ts';
 import { looks } from '../fixtures/looks.ts';
@@ -92,7 +93,10 @@ test('whoever loses his rope to a knife throws his hook, late enough to be seen,
   assert.ok(g.s.time - t > 60, `${(g.s.time - t) / 30} s`);
   assert.notEqual(p.hooked, undefined);
   p.health = 60;
-  const rest = run(g, 9, { mortal: true });
+  // Only the rope and the water are asked about here. He used to be drawn through the bow into the lake, out of reach of the crossbowmen on the bank. Now its rail holds him, and one of them hit him.
+  const quiet = () => { const { army: a } = g.s; for (let i = 0; i < a.view.count; i++) if (a.view.unit[i] === unit.crossbowman) a.delay[i] = 60; };
+  quiet();
+  const rest = run(g, 9, { mortal: true, each: quiet });
   assert.equal(p.hooked, undefined);
   assert.equal(rest.filter((e) => e.type === 'hook').length, 0, 'and not a second time');
   assert.equal(p.health >= 60, true, `he has lost ${60 - p.health} on the rope and in the water`);
