@@ -14,7 +14,7 @@ import { bang, cast, doing, one, seek, seen, towards } from '../10-epiphany/cast
 import { brought } from '../10-epiphany/trial.ts';
 import { air } from './alone.ts';
 import { aboard, driven, loose, ours, own, point, type Car } from './bed.ts';
-import { nudged, truck } from './crew.ts';
+import { truck } from './crew.ts';
 import { HER, changeTrucks, her, lane, toward } from './guest.ts';
 import { areas, OUT, roads, WALL } from './places.ts';
 import { pack } from './riders.ts';
@@ -414,19 +414,6 @@ function fetch(c: C, car: Car, patience: number) {
   }
   return missing;
 }
-/** She sees you. The car does not: whoever stands in its way is beside it a moment later. */
-function aside(c: C, car: Car) {
-  if (Math.abs(car.speed) < 0.4) return;
-  const g = host(c), { width } = handling[car.kind];
-  for (const p of c.players) {
-    if (!(p.health > 0) || p.vehicle !== null || Math.abs(p.position[1] - car.position[1]) > 1.4 || !withinVehicle(car, p.position[0], p.position[2], 0.34)) continue;
-    const s = Math.sin(car.yaw), k = Math.cos(car.yaw), x = p.position[0] - car.position[0], z = p.position[2] - car.position[2], fore = -x * s - z * k, first = x * k - z * s < 0 ? -1 : 1;
-    for (const side of [first, -first]) {
-      const [u, , w] = point(car, [side * (width + 0.5), fore, 0]), y = g.world.groundHeight(u, w, car.position[1] + 0.8);
-      if (!g.world.blocked(u, y, w, 0.31, 1.75)) { p.position = nudged(g, p.position, [u, y, w]); break; }
-    }
-  }
-}
 export const ROUND = roads.round;
 /** Everything both acts need of her in every tick. */
 function drives(c: C, patience: number): Car {
@@ -449,7 +436,6 @@ function drives(c: C, patience: number): Car {
   car.health = Math.max(car.health, handling[car.kind].hp * 0.4);
   reach(c, car, patience);
   seats(c, car);
-  aside(c, car);
   return car;
 }
 const here = (c: C, car: Car) => c.counters['hers/at'] ?? nearest(track(ROUND), car.position[0], car.position[2]);

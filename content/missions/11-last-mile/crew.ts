@@ -1,8 +1,7 @@
 import type { Game } from '../../../src/sim/index.ts';
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { handling, withinVehicle } from '../../../src/shared/vehicle.ts';
-import { hurt } from '../../../src/sim/combat.ts';
+import { handling } from '../../../src/shared/vehicle.ts';
 import { enter, exit } from '../../../src/sim/vehicles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
@@ -54,7 +53,7 @@ export function locked(c: C) {
     const k = 'foot/' + p.id, was = [counters[k + '/x'], counters[k + '/y'], counters[k + '/z']] as Vec3;
     if (p.vehicle === car.id) {
       exit(g, p);
-      // placed: he stands where he stood before he tried. Getting out put him on the left, whichever door he had tried: through the truck. Is the truck just rolling over that place, aside() goes on moving him out of its way.
+      // placed: he stands where he stood before he tried. Getting out put him on the left, whichever door he had tried: through the truck. Is the truck just rolling over that place, the engine moves him out of its way.
       if (Math.hypot(was[0] - car.position[0], was[2] - car.position[2]) < 6) p.position = was;
       if (c.tick - (counters['shoved/' + p.id] ?? -99) > 40) c.act({ signal: 'crew/shoves' });
       counters['shoved/' + p.id] = c.tick;
@@ -467,87 +466,6 @@ export function leaps(c: C) {
     if (!enter(g, p)) { p.position = beside; continue; }
     counters[k] = to.id + 1;
     c.act({ signal: 'leap' });
-  }
-}
-/** Half a metre further towards there, not all of it in one step. `most`: or less than that. */
-export function nudged(g: ReturnType<typeof host>, from: Vec3, to: Vec3, most = 0.5): Vec3 {
-  const d = Math.hypot(to[0] - from[0], to[2] - from[2]), k = d > most ? most / d : 1, x = from[0] + (to[0] - from[0]) * k, z = from[2] + (to[2] - from[2]) * k;
-  return k === 1 ? to : [x, g.world.groundHeight(x, z, from[1] + 0.6), z];
-}
-/** For the engine a car without one of you in it is parked, and a parked car does not move. This one does: whoever stands in its way is thrown aside. */
-export function aside(c: C) {
-  const g = host(c);
-  for (const car of g.s.vehicles) {
-    if (car.occupants.length || !(car.health > 0) || Math.abs(car.speed) < 0.4) continue;
-    const s = Math.sin(car.yaw), k = Math.cos(car.yaw), { width } = handling[car.kind];
-    for (const p of c.players) {
-      if (!(p.health > 0) || p.vehicle !== null || Math.abs(p.position[1] - car.position[1]) > 1.4 || !withinVehicle(car, p.position[0], p.position[2], 0.34)) continue;
-      const x = p.position[0] - car.position[0], z = p.position[2] - car.position[2], fore = -x * s - z * k, first = x * k - z * s < 0 ? -1 : 1;
-      for (const side of [first, -first]) {
-        const [u, , w] = point(car, [side * (width + 0.5), fore, 0]), y = g.world.groundHeight(u, w, car.position[1] + 0.8);
-        if (g.world.blocked(u, y, w, 0.31, 1.75)) continue;
-        // Out of the way at a run, and not through the corner of a wall.
-        const next = nudged(g, p.position, [u, y, w], 0.2);
-        if (g.world.blocked(...next, 0.28, 1.75) && !g.world.blocked(...p.position, 0.28, 1.75)) continue;
-        p.position = next;
-        break;
-      }
-      if (Math.abs(car.speed) > 4 && c.tick - (c.counters['aside/' + p.id] ?? -99) > 45) {
-        c.counters['aside/' + p.id] = c.tick;
-        hurt(g, p, 12, [...car.position], true);
-        c.act({ signal: 'crew/brushes' });
-      }
-    }
-  }
-}
-/** How deep two cars are in each other, corners too, and the shortest way out: from the first to the second. */
-export function overlap(a: Car, b: Car): [deep: number, x: number, z: number] {
-  const dx = b.position[0] - a.position[0], dz = b.position[2] - a.position[2], A = handling[a.kind], B = handling[b.kind];
-  const [sa, ca, sb, cb] = [Math.sin(a.yaw), Math.cos(a.yaw), Math.sin(b.yaw), Math.cos(b.yaw)];
-  let out: [number, number, number] = [Infinity, 0, 0];
-  for (const [x, z] of [[sa, ca], [ca, -sa], [sb, cb], [cb, -sb]]) {
-    const off = dx * x + dz * z, deep = A.length * Math.abs(sa * x + ca * z) + A.width * Math.abs(ca * x - sa * z) + B.length * Math.abs(sb * x + cb * z) + B.width * Math.abs(cb * x - sb * z) - Math.abs(off);
-    if (deep <= 0) return [0, 0, 0];
-    if (deep < out[0]) out = [deep, off < 0 ? -x : x, off < 0 ? -z : z];
-  }
-  return out;
-}
-/** Two cars that want to be in the same place. The engine knows walls and people, but not this. */
-export function touch(c: C) {
-  const g = host(c), cars = g.s.vehicles.filter((v) => v.health > 0 && (v.occupants.length || v.route || Math.abs(v.speed) > 1));
-  for (let m = 0; m < cars.length; m++) for (let n = m + 1; n < cars.length; n++) {
-    const a = cars[m], b = cars[n], A = handling[a.kind], B = handling[b.kind];
-    if (Math.hypot(a.position[0] - b.position[0], a.position[2] - b.position[2]) > A.length + B.length + 0.5 || Math.abs(a.position[1] - b.position[1]) > 2) continue;
-    const [deep, nx, nz] = overlap(a, b);
-    if (!deep) continue;
-    const closing = Math.max(0, (a.velocity[0] - b.velocity[0]) * nx + (a.velocity[2] - b.velocity[2]) * nz);
-    const shove = (v: Car, s: number) => {
-      const x = v.position[0] + nx * s, z = v.position[2] + nz * s, y = g.world.groundHeight(x, z, v.position[1] + 0.6);
-      if (g.world.blocked(x, y + 0.5, z, handling[v.kind].width, 0.8)) return false;
-      [v.position[0], v.position[2]] = [x, z];
-      return true;
-    };
-    // Where one has no room the other gives way for both.
-    if (!shove(a, -deep / 2)) shove(b, deep);
-    else if (!shove(b, deep / 2)) shove(a, -deep / 2);
-    // Along their noses: the one behind loses what the one in front gains.
-    const along = (v: Car) => -Math.sin(v.yaw) * nx - Math.cos(v.yaw) * nz;
-    a.speed -= along(a) * closing * 0.5;
-    b.speed += along(b) * closing * 0.5;
-    // From the side the nose swings.
-    a.yaw += (1 - Math.abs(along(a))) * Math.min(0.05, closing * 0.008) * Math.sign(nx * Math.cos(a.yaw) - nz * Math.sin(a.yaw));
-    b.yaw -= (1 - Math.abs(along(b))) * Math.min(0.05, closing * 0.008) * Math.sign(nx * Math.cos(b.yaw) - nz * Math.sin(b.yaw));
-    if (closing > 1.5 && c.tick - (c.counters['touch/t'] ?? -99) > 12) {
-      c.counters['touch/t'] = c.tick;
-      a.health = Math.max(1, a.health - closing * 2.2);
-      b.health = Math.max(1, b.health - closing * 2.2);
-      c.act({ signal: closing > 6 ? 'cars/crash' : 'cars/touch' });
-      // Nobody stands well on a bed when that happens.
-      for (const v of [a, b]) for (const i of aboard(c, v)) if (i !== undefined) {
-        const key = `on/${g.s.army.view.id[i]}/g`;
-        c.counters[key] = Math.max(0.05, c.counters[key] - closing * 0.07);
-      }
-    }
   }
 }
 

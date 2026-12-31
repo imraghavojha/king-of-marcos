@@ -90,17 +90,20 @@ export function into(c: C) {
 }
 /** It stands where it stopped, and from now on it is a car like any other. The same one: everything that has happened to it is still to be seen on it. */
 export function back(c: C) {
-  const g = host(c), k = g.world.course!;
-  if (!k.state.starts[pieceOf(c, 'truck')] || !mark(c, 'garage/back')) return;
-  const { p, r } = k.pose(pieceOf(c, 'truck'), c.tick), car = g.s.vehicles.find((o) => o.tag === CAR);
-  c.act({ piece: 'truck', do: 'remove' });
-  c.act({ piece: 'bed', do: 'remove' });
-  if (mark(c, 'garage/open')) c.act({ piece: 'sides', do: 'remove' });
-  if (!car) return;
+  const g = host(c), k = g.world.course!, piece = pieceOf(c, 'truck'), car = g.s.vehicles.find((o) => o.held === piece);
+  if (k.state.starts[piece] && mark(c, 'garage/back')) {
+    c.act({ piece: 'truck', do: 'remove' });
+    c.act({ piece: 'bed', do: 'remove' });
+    if (mark(c, 'garage/open')) c.act({ piece: 'sides', do: 'remove' });
+    if (car) car.tag = 'truck';
+  }
+  // The floor and the boards of its bed go a moment after they are told to. A car that is let go inside of them is thrown across the town.
+  if (!car || c.counters['garage/back'] === undefined || ['truck', 'bed', 'sides'].some((id) => k.here(pieceOf(c, id)))) return;
+  const { p, r } = k.pose(piece, c.tick);
   delete car.held;
   // Tyres and springs begin anew where it stands now, not where the course took hold of it.
   delete car.chassis;
-  [car.tag, car.position, car.velocity, car.yaw, car.speed, car.steer, car.health, car.occupants] = ['truck', [...p] as Vec3, [0, 0, 0], Math.atan2(r[6], r[8]), 0, 0, handling.pickup.hp, []];
+  [car.position, car.velocity, car.yaw, car.speed, car.steer, car.health, car.occupants] = [[...p] as Vec3, [0, 0, 0], Math.atan2(r[6], r[8]), 0, 0, handling.pickup.hp, []];
   car.rotation = [0, Math.sin(car.yaw / 2), 0, Math.cos(car.yaw / 2)];
   // Whoever begins in the car park has skipped the theft, and with it the key.
   c.act({ throttle: 'truck', enabled: true });
