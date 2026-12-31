@@ -56,6 +56,8 @@ His back is turned for 9.5 s after "Has somebody sent you", and once more for 5 
 
 **What the screen says during the talk.** `order()` in `bench.ts` writes goal and marker, every tick, as long as he talks: "Answer him" (marker on him), "Nod, or shake" if a question hangs for more than a second, "Show them the gun" (marker on the gun, then on the bench), "Stand back" when the prisoner has decided, "Get out" once the valve is open. Everything is in the snapshot, so whoever joins late reads the same. Before this the old order "Break the chain" stood there, and whoever obeyed it had ended the talk after 1 to 6 s.
 
+**Goals and prompts outside the talk.** One goal at a time, and it names the next thing the hands do. `site` "Climb to the crane", `forge` "Free the student", `store` "Blow up the store", at the gun `gun` writes it by itself: "Turn the cannon around", "Guard the hoist", "Light the fuse", "Get clear"; then `learned` "Run for the lamp". Every prop has `says`, which is the text beside the key, and no hold is longer than it takes to see that it works.
+
 **The ten minutes' break** lasts 90 s (`rest()`). Whoever the prisoner has sent out stays out and is taken away as soon as nobody sees him. It was 20 s, and then everybody whom nobody had shot stood in the yard: the best end of the talk was punished with the hardest way to the store.
 
 ## Who speaks

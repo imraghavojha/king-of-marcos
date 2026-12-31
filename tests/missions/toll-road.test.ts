@@ -198,7 +198,7 @@ for (const how of ['the chain', 'their own winch', 'explosives'] as const)
       hold(g, 0.3);
       events.push(...hold(g, 2, Button.use, () => c.counters.towing !== undefined));
       assert.ok(c.counters.towing !== undefined, 'one press, no more');
-      // Nobody does anything any more: Walt drives after fifteen seconds, hangs it on again after fourteen, and pulls for twenty-two.
+      // Nobody does anything any more: Walt sits in it, and pulls.
       events.push(...hold(g, 75, 0, () => open(c)));
     } else if (how === 'their own winch') {
       stand(g, [2554.6, -31.4, -409.4]);
@@ -206,7 +206,7 @@ for (const how of ['the chain', 'their own winch', 'explosives'] as const)
       events.push(...hold(g, 12, Button.use, () => open(c)));
     } else for (let i = 0; i < 12 && !open(c); i++) { c.act({ blast: [GATE[0] - 1, GATE[1] + 1.5, GATE[2]], radius: 7, damage: 600 }); events.push(...hold(g, 0.2)); }
     assert.ok(open(c), how);
-    // One pull is not enough: the small door comes out, and the big leaves catch in one another.
+    // The small door comes out first, and then one sees the big leaves give.
     assert.equal(heard(events, 'gate/jams'), how === 'the chain' ? 1 : 0);
     hold(g, 5);
     assert.equal(act(g), 'stall');
@@ -1137,7 +1137,7 @@ test('the chain and the winch together are quicker than the chain alone', () => 
     return c.tick - from;
   };
   const alone = took(false), two = took(true);
-  assert.ok(alone > 600 && two < alone * 0.5, `${two} ticks with somebody at the winch, ${alone} without`);
+  assert.ok(alone > 300 && two < alone * 0.5, `${two} ticks with somebody at the winch, ${alone} without`);
 });
 
 // ---- Be counted
@@ -1231,31 +1231,35 @@ test('counted: he looks into the wagons, finds a boot, and whoever stands in his
   assert.ok(looks(false), 'one boot, no charge');
   assert.ok(!looks(true), 'blankets');
 });
-test('whoever comes to the gate in a car that cannot pull: Walt brings his, and it opens', () => {
-  for (const afoot of [true, false]) {
-    const g = start(1, 'gate'), c = g.runtime, one = c.vehicle('one')!, two = c.vehicle('two')!;
+test('they drive ahead to the gate, he backs up to the chain, and nobody has to know how it opens', () => {
+  for (const how of ['follows them', 'comes in a car that cannot pull', 'does nothing at all'] as const) {
+    const g = start(1, 'gate'), c = g.runtime, one = c.vehicle('one')!, paid = c.vehicle('paid');
     assert.ok(Math.hypot(one.position[0] - HOOK[0], one.position[2] - HOOK[2]) > 100, 'it stands at the burger place');
-    if (!afoot) { two.position = [2533, -31.2, -410.5]; two.yaw = -Math.PI / 2; }
+    if (how === 'comes in a car that cannot pull' && paid) { paid.position = [2528, -31.2, -404]; paid.yaw = -Math.PI / 2; }
     c.vehicle('truck')!.health = 0;
-    stand(g, [2522, -31.2, -404]);
+    stand(g, how === 'does nothing at all' ? [2412, -29, -391] : [2522, -31.2, -404]);
     const quiet = () => { quietly(g); return false; };
-    hold(g, 60, 0, () => quiet() || c.prop('hook')!.active);
-    assert.ok(c.prop('hook')!.active && c.counters.brings !== undefined, 'it stands at the chain');
-    hold(g, 110, 0, () => quiet() || open(c));
-    assert.ok(open(c), 'and nobody had to do anything');
+    hold(g, 9, 0, quiet);
+    assert.ok(['walt', 'rosa', 'teo', 'ines'].every((id) => !c.person(id)), 'everybody has a seat, whatever the player does');
+    hold(g, 50, 0, () => quiet() || c.prop('hook')!.active);
+    assert.ok(c.prop('hook')!.active && Math.hypot(one.position[0] - HOOK[0], one.position[2] - HOOK[2]) < 9, 'Walt’s hitch is at the chain');
+    const from = c.tick;
+    hold(g, 60, 0, () => quiet() || open(c));
+    assert.ok(open(c), 'and nobody had to do anything: ' + how);
+    assert.ok(c.tick - from < 30 * 45, `${(c.tick - from) / 30} s`);
   }
 });
-test('the first pull takes the chain off with the small door, and if nobody hangs it on again Walt does', () => {
+test('one chain, hooked on once: it holds when the small door comes out, and he goes on pulling', () => {
   const g = start(1, 'gate'), c = g.runtime, v = c.vehicle('one')!;
   v.position = [HOOK[0] - 4, -31.3, HOOK[2]]; v.yaw = -Math.PI / 2;
   stand(g, [HOOK[0], HOOK[1], HOOK[2] + 1]);
   hold(g, 0.3); hold(g, 2, Button.use, () => c.counters.towing !== undefined);
   hold(g, 40, 0, () => jammed(c));
   hold(g, 1);
-  assert.ok(c.counters.towing === undefined && c.prop('hook')!.active, 'it lies on the road, and is offered again');
-  stand(g, [2520, -31.2, -407]);
-  hold(g, 80, 0, () => open(c));
+  assert.ok(c.counters.towing === v.id && !c.prop('hook')!.active, 'it is still on');
+  const events = hold(g, 30, 0, () => open(c));
   assert.ok(open(c), 'nobody has to do anything');
+  assert.deepEqual([1, 2, 3].map((k) => heard(events, 'gate/leans/' + k)), [1, 1, 1]);
 });
 test('gas on the car they have to push: a shot of their own into the bottle kills nobody who pushes, and it is a bomb again as soon as it runs', () => {
   const g = dies(4), c = g.runtime, one = c.vehicle('one')!, bottle = () => g.s.tanks.find((t) => t.on === one.id)!;
@@ -1270,7 +1274,7 @@ test('gas on the car they have to push: a shot of their own into the bottle kill
   fire();
   assert.equal(g.s.tanks.length, before - 1, 'now it goes up');
 });
-test('the car dies in the gate: pushed by two it is over sooner than by one, and by one sooner than by Walt', () => {
+test('the car dies in the gate: pushed by two it is over sooner than by one, and by one sooner than by those from the cars', () => {
   const took = (hands: number) => {
     const g = dies(2), c = g.runtime, from = c.tick, at = c.vehicle('one')!.position[0];
     if (!hands) stand(g, [2566, -31.2, -404]);
@@ -1281,14 +1285,14 @@ test('the car dies in the gate: pushed by two it is over sooner than by one, and
       quietly(g);
     }
     assert.ok(!stalled(c), 'it runs again');
-    assert.ok(c.vehicle('one')!.position[0] > at + 20, 'and it has moved');
+    assert.ok(c.vehicle('one')!.position[0] > at + 10, 'and it has moved');
     for (const id of ['one', 'two']) assert.equal(c.vehicle(id)!.held, undefined);
     hold(g, 4, 0, () => act(g) === 'out');
     assert.equal(act(g), 'out');
     return c.tick - from;
   };
-  const [walt, one, two] = [took(0), took(1), took(2)];
-  assert.ok(two < one * 0.75 && one < walt * 0.7, `${two}, ${one}, ${walt} ticks`);
+  const [none, one, two] = [took(0), took(1), took(2)];
+  assert.ok(two < one && one < none * 0.85 && none < 30 * 35, `${two}, ${one}, ${none} ticks`);
 });
 test('the car dies in the gate: it never takes a minute, and whoever comes back there finds something to shoot with', () => {
   const g = dies(), c = g.runtime, from = c.counters['stall/at'];

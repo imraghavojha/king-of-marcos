@@ -15,7 +15,7 @@ const TURN = 17;
 export const AWNING = 1, SHOT_JUDGE = 2, SHOT = 3, WALKED = 4, BEHIND = 5, OPENED = 6, BIT = 7;
 export const stopped = (c: C) => c.counters.how !== undefined;
 /** People are still only standing about, whoever comes. See market.ts. */
-const early = (c: C) => c.id === 'market' || c.id === 'reader';
+const early = (c: C) => c.id === 'market';
 /** Somebody has been set down somewhere else: their own machine closes its eyes over the jump, and they look at what matters there. */
 export function brought(c: C, p: PlayerState, to?: Vec3) {
   const g = host(c);

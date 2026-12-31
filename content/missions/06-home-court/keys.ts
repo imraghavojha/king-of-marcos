@@ -12,9 +12,9 @@ export const have = (c: C) => c.counters['keys/have'] !== undefined;
 /** Nobody carries them any more: they are on the floor, and whoever looks for a man looks for nothing. */
 export const lie = (c: C) => !have(c) && c.counters['keys/lies'] !== undefined;
 /** After so long on his feet he throws them down and runs: a chase after one man round a hall full of others is no goal. */
-const KEEPS = 40;
+const KEEPS = 14;
 /** Seconds a ring lies where he fell or threw it, which may be where nobody gets to. Then somebody has carried it back into the hall and let it fall there, while nobody looks; after twice as long, whoever looks. */
-const LIES = 60;
+const LIES = 20;
 /** On the open floor before the table. At the bars, where it used to hang again, it was behind a pen for three quarters of the court. */
 export const FLOOR: Vec3 = [598.5, -36.05, 77];
 /** Everybody at the table and on the towers gets up. */
@@ -38,7 +38,7 @@ export function keys(c: C) {
     c.act(man && k['shoe/at'] === undefined ? lines.took : lines.keys);
     return on(c, 'keys', false);
   }
-  const kneels = since(c, 'laces/at'), alive = !!q && army.hp[q.first] > 0;
+  const alive = !!q && army.hp[q.first] > 0;
   if (q && alive) { k['keys/x'] = v.x[q.first]; k['keys/y'] = v.y[q.first]; k['keys/z'] = v.z[q.first]; }
   const at: Vec3 = [k['keys/x'] ?? BARS[0], (k['keys/y'] ?? BARS[1]) + (alive ? 0.9 : 0.15), k['keys/z'] ?? BARS[2]];
   if (alive && !man && mark(c, 'keys/awake')) cue(c, 'keys/rattle');
@@ -50,5 +50,6 @@ export function keys(c: C) {
   if (lies > LIES && k['keys/back'] === undefined && flat(ring, FLOOR) > 3 && (lies > 2 * LIES || (up(c).every((p) => flat(p.position, ring) > 12) && unseen(c, ...ring) && unseen(c, ...hall)))) mark(c, 'keys/back');
   if (k['keys/back'] !== undefined) ring = hall;
   if (c.tick % 5 === 0) move(c, 'keys', ring);
-  on(c, 'keys', thrown || !alive || (!!man && ((kneels > 1 && kneels < 12) || since(c, 'shoe/at') > 1)));
+  // Behind his back as well, while he walks. It could only be done while he knelt, and whoever came at another moment stood beside the ring and nothing happened.
+  on(c, 'keys', thrown || !alive || !!man);
 }

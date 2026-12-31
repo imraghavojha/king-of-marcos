@@ -2,7 +2,7 @@ import { along as onRoad } from '../../../../content/missions/02-toll-road/road.
 import { WALKIN } from '../../../../content/missions/02-toll-road/harold.ts';
 import { UNITS } from '../../../shared/constants.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, barrier, convoyWay, deck, HOOK, jam, jamYaw, LOTFIRE, NORTH, RING, truckAt, wreckAt, wrecks } from '../../../../content/missions/02-toll-road/places.ts';
+import { areas, barrier, convoyWay, deck, fires, HOOK, jam, jamYaw, LOTFIRE, NORTH, RING, truckAt, turnOff, wreckAt, wrecks } from '../../../../content/missions/02-toll-road/places.ts';
 import { placeOf, things, yawOf } from '../../../../content/missions/02-toll-road/camp.ts';
 import { trunks } from '../../../../content/missions/02-toll-road/trunks.ts';
 import { CANS, CAR, CAR_YAW, DOORS, DRUM, HOSE, KETTLE, KEYS, PAID, PAID_YAW, PHONES, RECEIPTS, ROOF, SHIELD, towelsAt, TROLLEY, turn, WEDDING, WEDDING_YAW, type Id } from '../../../../content/missions/02-toll-road/life.ts';
@@ -58,6 +58,9 @@ const frame = (v: { position: Vec3; rotation: readonly number[] }) => ({
 });
 /** The three leaves of the gate: middle, and which model. Their panels stand in places.ts. */
 const LEAF = [[-414.6, 'tollLeaf'], [-409.8, 'tollLeaf'], [-406.1, 'tollWicket']] as const;
+
+/** How far the big leaves have come over since the small door went: one sees at every jerk how much of it is left. */
+const leaning = (f: Frame) => [1, 2, 3].reduce((lean, k) => lean + 0.1 * clamp(f.age('gate/leans/' + k) / 0.5), 0.11 * clamp(f.age('gate/jams') / 0.4));
 
 /** The two carts of the car park, see trap.ts of the mission. They stand across the way of whatever they have shut in, and one of them lies on its side in the end. */
 function box(f: Frame) {
@@ -319,7 +322,7 @@ export const tollRoad: Score = (f) => {
   }
 
   let busy: Set<number> | undefined;
-  if (f.is('stall', 'out') && (f.has('stall/walt') || f.has('stall/all')) && f.age('stall/starts') <= 2.5 && f.s.vehicles[1]) {
+  if (f.is('stall', 'out') && f.has('stall/all') && f.age('stall/starts') <= 2.5 && f.s.vehicles[1]) {
     busy = pushers(f, frame(f.s.vehicles[1]).at, ROLES);
   }
   // The clerk counts in the light of two cars and one lantern, and it is in his way.
@@ -371,6 +374,17 @@ export const tollRoad: Score = (f) => {
       f.light('flareLight' + k, f.at(at, 0, 0.35), (110 + 1040 * burn) * spit, 11, 0xff3524);
       f.put('flareSmoke' + k, 'steam', f.at(at, 0.1 * Math.sin(f.t + k), 0.7), { size: 0.9 });
     }
+  }
+  // ---- Off the bridge. The same red lights go on, one after the other, down the bank to the sign. Straight on it burns.
+  if (f.is('strip') && !f.has('people/met')) {
+    for (const [k, at] of turnOff.entries()) {
+      if (!near(f, at, 150)) continue;
+      const spit = 0.75 + 0.25 * Math.sin(f.t * 37 + k * 5);
+      f.put('turnOff' + k, 'tollFlare', at, { yaw: 1.2 + k, ground: true });
+      f.light('turnOffLight' + k, f.at(at, 0, 0.35), 1500 * spit, 12, 0xff3524, 160);
+      f.put('turnOffSmoke' + k, 'steam', f.at(at, 0.1 * Math.sin(f.t + k), 0.7), { size: 0.9 });
+    }
+    for (const [k, [at]] of fires.ahead.entries()) if (k % 2 === 0) f.light('ahead' + k, f.at(at, 0, 2), 5200 * flicker(f, k), 24, FIRE, 160);
   }
   // ---- The trees they cut for the ramp, beside it.
   if (near(f, trunks[1].at, 260)) for (const t of trunks) f.put('trunk' + t.id, t.look, t.at, { yaw: t.yaw, ground: true, far: 210 });
@@ -442,6 +456,11 @@ export const tollRoad: Score = (f) => {
   // They wait at the tables, and run for the cars as soon as somebody opens.
   const out = f.age('people/out');
   if (out >= 0 || (!outside && near(f, areas.bar.center, 190))) board(f, ROLES, out, f.s.vehicles.slice(1, 3).map((v) => (v.health > 0 ? { at: frame(v).at, full: v.occupants.length > 0, near: near(f, v.position, 60) } : undefined)), busy);
+  // Whoever sits at a wheel sits up, and has a name: what Walt and Rosa say comes out of their own cars.
+  for (const [key, id] of [['held0', 'walt'], ['held4', 'rosa']]) {
+    const n = f.has('aboard/' + id) && !f.s.people?.some((p) => p.id === id) ? f.notes.find((q) => q.key === key && q.pose === 'sitDuck') : undefined;
+    if (n) { n.key = 'person:' + id; n.pose = 'sit'; }
+  }
 
   // ---- The gate
   if (near(f, areas.gate.center, 170)) {
@@ -484,7 +503,7 @@ export const tollRoad: Score = (f) => {
   if (near(f, areas.gate.center, 170)) for (const [k, [z, model]] of LEAF.entries()) {
     // The small door goes first and by itself. The other two have caught in one another, and lean.
     const lies = down || (k === 2 && f.has('gate/jams')), fell = k === 2 && f.has('gate/jams') ? f.age('gate/jams') + 0.24 : since;
-    const t = lies ? clamp((fell - k * 0.12) / 1.5) : 0, strain = lies ? 0 : f.has('gate/jams') ? 0.11 + (f.recent('chain/taut', 2) ? 0.012 * Math.sin(f.t * 45) : 0) : f.recent('chain/taut', 2) ? 0.05 + 0.015 * Math.sin(f.t * 45) : 0;
+    const t = lies ? clamp((fell - k * 0.12) / 1.5) : 0, strain = lies ? 0 : f.has('gate/jams') ? leaning(f) + (f.recent('chain/taut', 2) ? 0.012 * Math.sin(f.t * 45) : 0) : f.recent('chain/taut', 2) ? 0.05 + 0.015 * Math.sin(f.t * 45) : 0;
     // Once it is down it bounces, once.
     const jump = lies && fell - k * 0.12 > 1.5 ? 0.07 * Math.max(0, 1 - Math.abs((fell - k * 0.12 - 1.72) / 0.22)) : 0;
     f.put('leaf' + k, model, [2551 - 0.3 * t, -31.35 + 0.12 * t, z], { yaw: 1.57, pitch: -(strain + t * t * t * 1.54 - jump) });

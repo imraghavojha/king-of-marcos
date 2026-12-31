@@ -23,10 +23,10 @@ const FROM: Vec3[] = [[2450, -30.2, -407], [2456, -30.4, -414], [2468, -30.6, -4
 const WINDOW: Vec3 = [2414.6, -29.3, -388];
 const POSTS: Vec3[] = [[2404, -29.5, -396.4], [2412.8, -29.6, -396.6], [2399.4, -29.3, -394.6], [2417.6, -29.7, -394.8], [2408.4, -29.6, -398], [2396.4, -29.2, -392.4]];
 const LOCKED = ['one', 'two', 'paid'];
-const PACE = 2.6, HEAD = 2.4, KEYS = 93;
+const PACE = 2.6, /** Until he stands before the first of them. */ COMES = 3.4, HEAD = 2.4, KEYS = 93;
 
 /** What one can do with him: pay, and take the receipt. */
-export const props = ['fare/pay', 'fare/paper'].map((id) => ({ id, at: SPOT, via: 'use' as const, radius: 2.6, work: 0.5, actions: [] as Action[] }));
+export const props = ['fare/pay', 'fare/paper'].map((id) => ({ id, at: SPOT, via: 'use' as const, radius: 2.6, says: id === 'fare/pay' ? 'Empty your pockets' : 'Take the receipt', work: 0.5, actions: [] as Action[] }));
 export const closed: Action[] = props.map(({ id }) => ({ setProp: id, active: false }));
 export const paid = (c: C) => c.counters['fare/paid'] !== undefined;
 const broken = (c: C) => c.counters['fare/broken'] !== undefined;
@@ -44,10 +44,10 @@ function* men(c: C, group: string) {
   for (let i = 0, k = 0; i < a.view.count; i++) if (a.group[i] === code) { if (a.hp[i] > 0 && a.view.pose[i]) yield { i, k }; k++; }
 }
 /** One step on his way, or he stands there and looks. True when he is there. */
-function stands(c: C, i: number, to: Vec3, look: Vec3, does: number = A.idle) {
+function stands(c: C, i: number, to: Vec3, look: Vec3, does: number = A.idle, pace = c.counters['fare/here'] === undefined ? COMES : PACE) {
   const g = host(c), v = g.s.army.view, dx = to[0] - v.x[i], dz = to[2] - v.z[i], way = Math.hypot(dx, dz);
   if (way > 0.12) {
-    const step = Math.min(way, PACE / 30);
+    const step = Math.min(way, pace / 30);
     v.x[i] += (dx / way) * step; v.z[i] += (dz / way) * step; v.y[i] = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.5);
     v.anim[i] = A.walk; v.phase[i] = (v.phase[i] + 0.04) % 1; v.yaw[i] = Math.atan2(-dx, -dz);
     return false;
@@ -145,7 +145,7 @@ export function fare(c: C) {
     mark(c, 'fare/here');
     // Not there, or not still: he looks at them, and waits. After a while he writes that down as well.
     const { who } = head, fidgets = who && (!inRow(who) || Math.hypot(who.velocity[0], who.velocity[2]) > 0.8);
-    if (fidgets && (n['fare/waits'] = (n['fare/waits'] ?? 0) + 1) < 420) {
+    if (fidgets && (n['fare/waits'] = (n['fare/waits'] ?? 0) + 1) < 180) {
       if (n['fare/waits'] > 45 && mark(c, 'said/still')) c.act(lines.fareStill);
       delete n['fare/head'];
       return;
@@ -177,26 +177,26 @@ export function fare(c: C) {
   }
   if (since(c, 'fare/looked') < (n['fare/light'] === undefined ? 1.6 : 4.2)) return;
   mark(c, 'fare/haggle');
-  says(c, 'fare/haggle', [[0, lines.fareYesterday], [2.2, lines.farePrice], [5.6, lines.fareCard], [7.6, lines.fareWhat]]);
-  if (since(c, 'fare/haggle') < 8.8) return;
+  says(c, 'fare/haggle', [[0, lines.fareYesterday], [2.2, lines.farePrice], [5.2, lines.fareCard], [6.7, lines.fareWhat]]);
+  if (since(c, 'fare/haggle') < 7.9) return;
   // Somebody empties a pocket into his hand. If nobody does, Ines has an idea.
   if (mark(c, 'fare/asks')) c.act({ setProp: 'fare/pay', active: true });
   if (n['fare/given'] === undefined) {
-    if (!c.used('fare/pay') && since(c, 'fare/asks') < 9) return;
+    if (!c.used('fare/pay') && since(c, 'fare/asks') < 5) return;
     mark(c, 'fare/given');
     c.act(c.used('fare/pay') ? lines.farePocket : lines.fareBurgers);
     c.act({ setProp: 'fare/pay', active: false });
     c.act({ signal: 'fare/given' });
   }
-  if (since(c, 'fare/given') < 2.6) return;
+  if (since(c, 'fare/given') < 2.7) return;
   if (mark(c, 'said/taken')) c.act(c.used('fare/pay') ? lines.fareButtons : lines.fareTaken);
-  if (since(c, 'fare/given') < 5.5) return;
+  if (since(c, 'fare/given') < 4.6) return;
   mark(c, 'fare/writes');
   says(c, 'fare/writes', [[2, lines.fareWrites]]);
-  if (since(c, 'fare/writes') < 8) return;
+  if (since(c, 'fare/writes') < 4.5) return;
   if (mark(c, 'fare/paper')) { c.act({ setProp: 'fare/paper', active: true }); c.act(lines.farePaper); }
   // Rosa takes it if nobody else wants to have it.
-  if (!paid(c) && (c.used('fare/paper') || since(c, 'fare/paper') > 14)) {
+  if (!paid(c) && (c.used('fare/paper') || since(c, 'fare/paper') > 7)) {
     mark(c, 'fare/paid');
     c.act({ setProp: 'fare/paper', active: false });
     c.act({ signal: 'fare/paid' });
@@ -204,8 +204,8 @@ export function fare(c: C) {
   // He finishes his sentence, however fast somebody takes it out of his hand.
   if (!paid(c) || since(c, 'fare/paper') < 4) return;
   mark(c, 'fare/toll');
-  says(c, 'fare/toll', [[0.2, lines.fareStay], [2.6, lines.fareWhere], [5.2, lines.fareToll], [8.2, lines.fareThanks]]);
-  if (since(c, 'fare/toll') > 10.6) ends(c, 'fare/over');
+  says(c, 'fare/toll', [[0.2, lines.fareStay], [2.4, lines.fareToll], [5.5, lines.fareThanks]]);
+  if (since(c, 'fare/toll') > 7.3) ends(c, 'fare/over');
 }
 
 /** What the receipt is good for: the men under the bridge have heard that these people are done, and look away until the chain rattles. */

@@ -171,17 +171,17 @@ Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the
 | chain/off | The truck is gone, the chain lies there again. |
 | windlass | Their own winch, on the far side. |
 | windlass/turned | It has run out. |
-| gate/jams | The wicket falls out of it, and the two leaves lean and have caught in one another. Only after a pull on the chain. |
-| gate/brings | Whoever is at the gate has nothing that can pull, so Walt brings the big car. |
+| gate/jams | The wicket flies out of it, on the chain. The two leaves lean. |
+| gate/leans/1, 2, 3 | The big leaves give by one more hand, and then they fall. |
+| aboard/<name> | Walt, Rosa, Teo or Ines has taken a seat, and is drawn in the car from now on. |
 | gate/falls | Two leaves of roof beams and the wicket, into the road. |
 | stall/dies | The first car stops in the opening: headlights out, four weak hazards, steam. Prop `stall/push` is its back bumper and moves with it. |
 | stall/push | The back bumper of the car that has stopped, to be pushed with use. It moves with the car. |
-| stall/walt | Nobody has pushed for 14 s, so Walt does. |
-| stall/all | It takes too long: the people under the blankets get out and push as well. |
+| stall/all | The doors open, and the three who can push get out and do. |
 | stall/starts | It catches. |
 | ramp/called | One or two stand at the foot of the ramp, or on foot at the stair: the men from the houses are called up onto the deck and run. |
 | rounds/out | Somebody has nothing left to shoot with: a crate is put out beside the nearer of the two cars. |
-| convoy/go | The two cars start. |
+| convoy/go | The two cars start, and lead the way to the gate. |
 | convoy/afoot | One is lost, its people run. |
 | convoy/in | One is in the yard. |
 | convoy/stops/one, convoy/stops/two | It has stopped beside somebody on foot, and the driver calls out of the window. It waits half a minute, and a whole one while somebody is fighting there. |
@@ -989,7 +989,7 @@ Made of acts, see its NOTES.md. The board, the bridge and the rows are pieces of
 | keys/jingle | Four keys, tried one after another. |
 | hall/empties | Those who are left in the hall drop what they hold and run for the doors, to tell the others. |
 | wave | An open hand, at the head of the passage and then at the last door. The next four come when they see it. |
-| out/wave/n | Bare feet and socks, four people, one after another, as quietly as they can. Four times. |
+| out/wave/n | Bare feet and socks, eight people, one after another, as quietly as they can. Twice. |
 | out/seen/n | A lantern swings round. A shout, and boots from the lane or the pool. Once for each lantern. |
 | bar | An iron bar across the last door of the passage. |
 | out/opens | The bar comes off, the door opens, and the car park behind it is full of torches, all of them coming this way. |

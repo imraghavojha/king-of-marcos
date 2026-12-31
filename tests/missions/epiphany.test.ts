@@ -886,20 +886,25 @@ test('the ring: whoever is pushed into the floor by it is set beside it, and not
 
 // ---- The market in the snow
 const hold = (g: Game, at: Vec3, seconds: number, buttons = 0) => run(g, seconds, { at, buttons });
-test('the market: two talks, then who reads, and every one of them can be heard to the end', () => {
+test('the market: one talk is enough, and every one of them can be heard to the end', () => {
   for (const [i, talk] of TALKS.entries()) {
     const g = start(), events = hold(g, talk.near, 26, Button.crouch);
     assert.ok(phases(events).includes('heard/' + talk.id), `${talk.id} (${i}) is never heard to the end`);
     assert.ok(talk.says.every(([, l]) => 'line' in l && line(events, l.line)), talk.id);
     assert.ok(!said(events, 'trial/ends') && !said(events, 'hoods/comes'));
   }
-  const g = start();
-  hold(g, TALKS[0].near, 24, Button.crouch);
-  assert.equal(act(g), 'market');
-  hold(g, TALKS[1].near, 24, Button.crouch);
-  assert.equal(act(g), 'reader');
-  hold(g, TALKS[3].near, 24, Button.crouch);
-  assert.equal(act(g), 'place');
+  // One of them is enough, whichever it is, and then the way goes up: to the foot of a ladder, and only from up there to the place itself.
+  for (const talk of TALKS) {
+    const g = start();
+    run(g, 0.2, { at: YARD });
+    assert.ok(flat(g.s.objective!.target!, TALKS[1].near) < 0.1, 'the arrow goes to the two with the rope');
+    run(g, 24, { at: talk.near, buttons: Button.crouch, until: () => act(g) !== 'market' });
+    assert.equal(act(g), 'place', talk.id);
+    run(g, 0.3, { at: talk.near });
+    assert.ok(g.s.objective!.target![1] < -22 && !g.world.blocked(g.s.objective!.target![0], g.s.objective!.target![1], g.s.objective!.target![2], 0.05, 0.1), 'it points at a wall');
+    run(g, 0.3, { at: [-200, -15.5, 662] });
+    assert.ok(flat(g.s.objective!.target!, VIEW) < 0.1);
+  }
 });
 test('the market: whoever does not kneel gets one warning, and then a sergeant', () => {
   const g = start(), at = TALKS[0].near, events: SimEvent[] = [];
@@ -907,7 +912,7 @@ test('the market: whoever does not kneel gets one warning, and then a sergeant',
   assert.ok(said(events, 'hoods/comes') && said(events, 'hoods/looks'), 'nobody minds');
   // Down on their knees, late: that is all he wanted.
   hold(g, at, 9, Button.crouch);
-  assert.ok(g.s.counters['hoods/deaf'] === undefined && act(g) === 'market' && !said(events, 'market/alarm'));
+  assert.ok(g.s.counters['hoods/deaf'] === undefined && !said(events, 'market/alarm'));
   // Four hundred people do not all turn round because somebody stays on their feet.
   const h = start(), all = hold(h, at, 100);
   assert.ok(phases(all).filter((k) => k === 'hoods/comes').length === 1 && h.s.counters['hoods/deaf'] !== undefined);

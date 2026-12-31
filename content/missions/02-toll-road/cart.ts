@@ -16,10 +16,10 @@ export const CART: Vec3 = [2401.5, -28.7, -347.5];
 export const CARS_AT: Vec3 = [2409, -28.9, -382.8];
 export const HOODS = { one: [2413.4, -28.4, -385.2], two: [2405.4, -28.1, -388.4] } as const satisfies Record<string, Vec3>;
 type Hood = keyof typeof HOODS;
-const FIT = 9, WALT = 21;
+const FIT = 4, WALT = 11;
 export const props = [
   { id: 'cart/pull', at: CART, via: 'use' as const, radius: 2.3, heavy: { to: CARS_AT, within: 3 }, actions: [] as Action[] },
-  ...(Object.keys(HOODS) as Hood[]).map((id) => ({ id: 'fit/' + id, at: HOODS[id] as Vec3, via: 'use' as const, radius: 2.2, work: FIT, actions: [] as Action[] })),
+  ...(Object.keys(HOODS) as Hood[]).map((id) => ({ id: 'fit/' + id, at: HOODS[id] as Vec3, via: 'use' as const, radius: 2.2, says: 'Hold: connect the battery', work: FIT, actions: [] as Action[] })),
 ];
 export const closed: Action[] = props.map(({ id }) => ({ setProp: id, active: false }));
 export const ready = (c: C) => c.counters.ready !== undefined;
@@ -32,7 +32,7 @@ export const cartRolls = (c: C) =>
   (c.counters['cart/grip'] !== undefined && since(c, 'cart/grip') < 1) ||
   (c.counters['cart/moves'] !== undefined && since(c, 'cart/last') < 5);
 /** Seconds Walt leaves it to them. He says something about it meanwhile. */
-const LEAVES = 40, AGAIN = 7;
+const LEAVES = 24, AGAIN = 6;
 const EMPTY = 91;
 /** Where his hands are when he works on it. */
 const beside = (id: Hood): Vec3 => [HOODS[id][0] + 0.7, HOODS[id][1] - 0.6, HOODS[id][2] + 0.9];
@@ -85,7 +85,7 @@ function pulls(c: C) {
       if (d > 1.2) { const x = cart.position[0] + dx * (1 - 1.2 / d), z = cart.position[2] + dz * (1 - 1.2 / d); cart.position = [x, g.world.groundHeight(x, z, cart.position[1] + 0.6), z]; }
     }
   }
-  if (n['cart/moves'] === undefined && n['cart/walt'] === undefined) ([[17, lines.waltBack], [29, lines.waltWaits]] as const).forEach(([at, line], k) => { if (since(c, 'cart/last') > at && mark(c, 'said/waltWaits/' + k)) c.act(line); });
+  if (n['cart/moves'] === undefined && n['cart/walt'] === undefined) ([[12, lines.waltBack], [17, lines.waltWaits]] as const).forEach(([at, line], k) => { if (since(c, 'cart/last') > at && mark(c, 'said/waltWaits/' + k)) c.act(line); });
   theirEnd(c);
   n['cart/left'] = flat(cart.position, CARS_AT);
   if (c.used('cart/pull') || flat(cart.position, CARS_AT) < 3) {

@@ -14,7 +14,7 @@ import { lines, voices } from './lines.ts';
 import { life, props, QUARTERS, setup } from './life.ts';
 import * as list from './list.ts';
 import { market4, props as stands, setup as four } from './stalls.ts';
-import { enough, hands, listened, market, middleOf, next, placed, ROOF, stalls, TALKS, waits } from './market.ts';
+import { hands, listened, market, middleOf, next, placed, ROOF, roofWay, stalls, TALKS, waits } from './market.ts';
 
 // A trial in the snow, a crowd that is a wall and then a river, a row of bars, and one large man in a quiet hall. See PLAN.md.
 type C = MissionContext;
@@ -61,7 +61,7 @@ const files: Encounter[] = [
 ];
 
 /** One after the other, in any order. Each one is a small end of its own, and a place to come back to. */
-const three = (['Check bars for three', 'Check bars for two', 'Check bars for one']).map((goal, n): Act => ({
+const three = (['Free three of five', 'Free two more', 'Free one more']).map((goal, n): Act => ({
   id: ['list', 'two', 'one'][n],
   goal,
   region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
@@ -101,7 +101,7 @@ export default {
   starts,
   yaw: 3.4,
   approach(act, [x, y, z], player, snapshot) {
-    if ((act !== 'market' && act !== 'reader') || !snapshot.weaponsLowered || player.aiming || Math.hypot(player.velocity[0], player.velocity[2]) > 0.01) return null;
+    if (act !== 'market' || !snapshot.weaponsLowered || player.aiming || Math.hypot(player.velocity[0], player.velocity[2]) > 0.01) return null;
     // A visitor has priority over the conversation, including after a checkpoint.
     const came = snapshot.told?.find((s) => s.id === 'hoods/comes')?.at;
     if (came !== undefined && came > (snapshot.told?.find((s) => s.id === 'hoods/goes')?.at ?? -1)) return null;
@@ -146,23 +146,23 @@ export default {
     ...list.props,
     { id: 'stay', at: [-209.6, -13.1, 652.2], via: 'shot', radius: 0.55, actions: [] },
     { id: 'awning', at: STAY, via: 'shot', radius: 1.1, actions: [] },
-    { id: 'charge', at: [-187.4, -23.2, 654.5], via: 'use', radius: 2.6, actions: [] },
+    { id: 'charge', at: [-187.4, -23.2, 654.5], via: 'use', radius: 2.6, says: 'Light the fuse', actions: [] },
     { id: 'jukebox', at: [-184.6, -23.6, 648.5], via: 'shot', radius: 0.8, repeat: true, actions: [cue('saloon/plays')] },
-    { id: 'phone', at: [-139.6, -25.2, 648.5], via: 'use', radius: 2.4, actions: [cue('root/up')] },
-    { id: 'waiting', at: [-169.95, -24.2, 718.02], via: 'use', radius: 2.4, work: 6, actions: [] },
+    { id: 'phone', at: [-139.6, -25.2, 648.5], via: 'use', radius: 2.4, says: 'Pick up', actions: [cue('root/up')] },
+    { id: 'waiting', at: [-169.95, -24.2, 718.02], via: 'use', radius: 2.4, says: 'Hold: open the door', work: 1.5, actions: [] },
     // Goes wherever he goes. See captain.ts.
-    { id: 'belt', at: DOCK, via: 'use', radius: 2.6, work: 1.5, actions: [] },
+    { id: 'belt', at: DOCK, via: 'use', radius: 2.6, says: 'Hold: take his key', work: 0.9, actions: [] },
     { id: 'chain', at: KNOT, via: 'shot', radius: 0.5, actions: [] },
-    { id: 'knot', at: KNOT, via: 'use', radius: 2, actions: [] },
-    { id: 'page', at: [-184.6, -24.1, 702.2], via: 'use', radius: 3, actions: [cue('names/page')] },
+    { id: 'knot', at: KNOT, via: 'use', radius: 2, says: 'Let the ring down', actions: [] },
+    { id: 'page', at: [-184.6, -24.1, 702.2], via: 'use', radius: 3, says: 'Take the list', actions: [cue('names/page')] },
   ],
   acts: [
     {
       id: 'market',
-      goal: 'Eavesdrop behind those two',
+      goal: 'Listen to those two',
       quiet: true,
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
-      // From one pair of people who are talking to the next.
+      // One conversation is enough. Three of them and then one about who reads took two minutes in which nobody knew what they were for.
       beacon: next,
       arrive: [cue('film/epiphany'), { setProp: 'page', active: false }, { setProp: 'waiting', active: false }, { setProp: 'belt', active: false }, { weaponsLowered: true, allowRaise: true }],
       population: [
@@ -185,25 +185,12 @@ export default {
       done: (c) => c.id === 'market' && c.elapsed > 1 && (listened(c) || placed(c) === ROOF || stopped(c)),
     },
     {
-      id: 'reader',
-      goal: 'Find out who reads',
-      quiet: true,
-      region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
-      beacon: next,
-      beats: [
-        ...square,
-        { id: 'small', gap: 3, when: (c) => !c.used('stay') && !!c.looks([-211, -13.4, 652.5], 16), actions: [lines.small] },
-      ],
-      nudge: () => [lines.idleMarket],
-      done: (c) => c.id === 'reader' && c.elapsed > 0.5 && (enough(c) || placed(c) === ROOF || stopped(c)),
-    },
-    {
       id: 'place',
-      goal: 'Find view of judge',
+      goal: 'Get onto the roof',
       quiet: true,
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
       // Up there somebody has pulled the parapet down. It is one of three, and the best.
-      beacon: (c) => (c.near(VIEW, 5) ? READER : VIEW),
+      beacon: (c) => (c.near(VIEW, 5) ? READER : roofWay(c)),
       // Going in by the back and letting the others out is a fourth. Until he has gone in there himself, and has sat down in front of it.
       arrive: [{ setProp: 'waiting', active: true }],
       beats: [
@@ -227,7 +214,7 @@ export default {
         ...square,
         { id: 'her', when: (c) => c.elapsed > 1.5 && !!c.looks(DOCK, 120), actions: [lines.her] },
         { id: 'quiet', gap: 6, when: (c) => c.elapsed > 24 && !stopped(c), actions: [lines.quiet] },
-        { id: 'rope', gap: 6, when: (c) => c.elapsed > 30 && c.counters.chair === undefined && !stopped(c) && c.players.some(p => p.health > 0 && p.position[1] > -20) && !!c.sees(STAY, 45), actions: [lines.rope] },
+        { id: 'rope', gap: 6, when: (c) => c.elapsed > 9 && c.counters.chair === undefined && !stopped(c) && c.players.some(p => p.health > 0 && p.position[1] > -20) && !!c.sees(STAY, 45), actions: [lines.rope] },
       ],
       nudge: (c) => {
         if (c.counters.chair !== undefined || stopped(c) || c.counters['hear/taken'] !== undefined) return [];
@@ -344,7 +331,7 @@ export default {
     },
     {
       id: 'court',
-      goal: 'Free whoever is knocking',
+      goal: 'Take his key',
       quiet: true,
       // The hall is quiet, and empty but for him, for whoever looks in earlier. Nothing ends here before the star has come down.
       enter: 'done',
@@ -356,6 +343,8 @@ export default {
         ...square,
         alive('before', (c) => { if (!passed(c)) before(c, 3); }),
         alive('hold', hold),
+        // First the key, and then the door. One goal for both sent people to a door that does not open.
+        alive('goal', (c) => { const { objective } = host(c).s; if (objective?.id === 'court') objective.goal = passed(c) && key(c) ? 'Open the waiting room' : opened(c) ? 'Beat the judge' : 'Take his key'; }),
         // The string is mended, and nobody is shooting any more.
         alive('comes', (c) => { if (c.elapsed > 14 && !c.near(HERS, 9)) comes(c); }),
         { id: 'legs', when: (c) => passed(c) && since(c, 'ring/down') < 9, actions: [lines.legs] },
