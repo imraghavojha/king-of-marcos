@@ -72,20 +72,16 @@ function door(c: C, bus: NonNullable<ReturnType<typeof coach>>) {
   const g = host(c), { army } = g.s, v = army.view;
   if (c.counters['door/on'] === undefined) {
     if (bus.speed < 4 || since(c, 'bus/wreck') < 0.6) return;
-    let best = -1, near = 6;
+    let best = -1, near = 3.4;
     for (let i = 0; i < v.count; i++) {
       if (!(army.hp[i] > 0) || v.engine[i] || army.boss[i] || army.vy[i] || v.unit[i] === U.cavalry || v.unit[i] === U.dog || Math.abs(v.y[i] - bus.position[1]) > 1.6) continue;
       const [ahead, side] = seen(bus, v.x[i], v.z[i]);
-      if (ahead < -1 || ahead > LONG + 1 || side < WIDE - 0.4 || side > near) continue;
+      if (Math.abs(ahead + HOLD[2]) > 2 || side < WIDE || side > near) continue;
       best = i;
       near = side;
     }
-    // Everybody has run the other way. Then somebody has waited by the road for exactly this.
-    if (best < 0) {
-      if (since(c, 'bus/wreck') < 3.2) return;
-      c.act({ spawn: { unit: 'levy', at: [bus.position[0] + 3 * Math.cos(bus.yaw), bus.position[1] + 0.2, bus.position[2] - 3 * Math.sin(bus.yaw)], count: 1, fixed: true, group: 'gawkers', contingent: 'guild' } });
-      best = v.count - 1;
-    }
+    // Only a real runner alongside the door can reach it.
+    if (best < 0) return;
     c.counters['door/id'] = v.id[best];
     mark(c, 'door/on');
     c.act({ signal: 'door/on' });
