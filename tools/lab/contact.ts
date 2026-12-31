@@ -118,8 +118,8 @@ function free(w: World, x: number, y: number, z: number, dx: number, dz: number,
   const c = pieces && w.course ? w.course.ray(x, y, z, dx, 0, dz, far) : -1; if (c >= 0) { far = w.course!.distance; what = `piece ${w.course!.def.pieces?.[c]?.id ?? c}`; piece = c; }
   return { far, what, piece };
 }
-/** Whether a piece is the body of the engine that stands here: it goes where the engine goes, to the centimetre. */
-const its = (w: World, piece: number, at: Vec3) => { const { p } = w.course!.poseAt(piece, w.course!.now); return Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]) < 0.1; };
+/** Whether a piece is the body of the engine that stands here: its middle goes where the engine's goes. A siege tower climbs a kerb half a second later than its axle. */
+const its = (w: World, piece: number, at: Vec3) => { const { p } = w.course!.poseAt(piece, w.course!.now); return Math.hypot(p[0] - at[0], p[2] - at[2]) < 0.35 && Math.abs(p[1] - at[1]) < 0.6; };
 /**
  * What stands between the place where he was and the place where he is, at height `up`. A piece that moves is asked in its own frame: the place where he was goes
  * along with it, so that both belong to the tick in which it stands where it stands now. In the frame of the world the rail of a moving load lies between the two

@@ -12,6 +12,7 @@ import { areas, bowl, doors, east, local, outside, sinks, south, start, tunnels,
 import { lines, voices } from './lines.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
 import { camped, roadAct, roadAreas, roadProps, roadSetup } from './road.ts';
+import { gear } from './gear.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 
 // Gladiator. PLAN.md has the map and the reasons, evening.ts what happens, crowd.ts who is watching.
@@ -143,6 +144,7 @@ function through(at: Vec3): Vec3 | null {
 const AROUND = ['aroundSouth', 'aroundNorth', 'aroundEast', 'aroundWest'];
 
 const DEAD = ANIMS.indexOf('death');
+const roadside: Action[] = [{piece:'road camp',do:'start'}, {piece:'cart waits',do:'start'}];
 const acts: Act[] = [
   {
     id: 'Below',
@@ -192,7 +194,7 @@ const acts: Act[] = [
     done: ashore,
   },
   {
-    id: 'Out', resumeAt: bowl(26, 42),
+    id: 'Out', arrive: roadside, settle: roadside, resumeAt: bowl(26, 42),
     goal: 'Lead prisoners outside',
     region: AROUND,
     beacon: nearestExit,
@@ -236,7 +238,7 @@ export default {
   phone: false,
   areas: { ...areas, ...roadAreas },
   structures: [...doors, tunnels, sinks, camp],
-  course,
+  course: { ...course, pieces: [...course.pieces!, ...gear] },
   ladders,
   // The jousting set is a clean one. The camp in camp.ts takes its place.
   heroSets: { stadium: { tournament: false } },

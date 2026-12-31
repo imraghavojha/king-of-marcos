@@ -27,11 +27,12 @@ const bus = (g: Game) => g.s.vehicles.find((v) => v.kind === 'bus')!;
 const spot = (id: string) => spots.find((s) => s.id === id)!;
 const said = (e: SimEvent[], phase: string) => e.some((x) => x.type === 'mission' && x.phase === phase);
 const up = (g: Game) => RIVER - Math.min(0, g.s.flood?.drawdown ?? 0);
-interface How { buttons?: number; each?(g: Game, t: number): void; until?(e: SimEvent[]): boolean }
-function run(g: Game, seconds: number, { buttons = 0, each, until }: How = {}) {
+interface How { buttons?: number; /** The prop everybody looks at. The key takes what one looks at. */ look?: string; each?(g: Game, t: number): void; until?(e: SimEvent[]): boolean }
+function run(g: Game, seconds: number, { buttons = 0, look, each, until }: How = {}) {
   const events: SimEvent[] = [];
   for (let i = 0; i < seconds * 30; i++) {
-    for (const p of g.s.players) { p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons }); }
+    const at = look && g.s.props.find((q) => q.id === look)!.position;
+    for (const p of g.s.players) { p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: at ? Math.atan2(p.position[0] - at[0], p.position[2] - at[2]) : 0, pitch: 0, weaponSlot: 0, buttons }); }
     events.push(...g.tick().events);
     each?.(g, i / 30);
     if (until?.(events)) break;
@@ -47,8 +48,10 @@ function moor(g: Game, x: number, z: number) {
 const beside = (g: Game, id: string): [number, number] => { const [x, , z] = where(ctx(g), spot(id)); const yaw = bus(g).yaw; return id === 'bus' ? [x + 3.4 * Math.cos(yaw), z - 3.4 * Math.sin(yaw)] : [x + 2.6, z + 1.4]; };
 function save(g: Game, id: string, seconds = 14) {
   moor(g, ...beside(g, id));
+  // A new press for each of them.
+  run(g, 1 / 30, { look: 'save/' + id });
   // The door does not wait: whoever is at the wheel stays beside it.
-  return run(g, seconds, { buttons: Button.use, each: (_, t) => { if (id === 'chair' && Math.round(t * 30) % 15 === 0) moor(g, ...beside(g, id)); }, until: (e) => said(e, 'lake/aboard/' + id) });
+  return run(g, seconds, { look: 'save/' + id, buttons: Button.use, each: (_, t) => { if (id === 'chair' && Math.round(t * 30) % 15 === 0) moor(g, ...beside(g, id)); }, until: (e) => said(e, 'lake/aboard/' + id) });
 }
 /** Their pontoon has had its ropes on the bus, and nobody is left to hold them. water-drift.test.ts has the other ways. */
 function unroped(g: Game) {
@@ -141,7 +144,10 @@ test('on the second round a tent gets into the propeller, and only a hand gets i
   const tent = () => g.s.props.find((p) => p.id === 'lake/tent')!;
   assert.ok(tent().active);
   moor(g, 440, 112);
-  e = run(g, 12, { buttons: Button.use, each: () => { const p = g.s.players[0], [x, , z] = tent().position; p.position = [x - 0.4 * Math.sin(b.yaw), b.position[1] + 0.5, z - 0.4 * Math.cos(b.yaw)]; p.velocity = [0, 0, 0]; }, until: (x) => said(x, 'lake/free') });
+  const aft = () => { const p = g.s.players[0], [x, , z] = tent().position; p.position = [x - 0.4 * Math.sin(b.yaw), b.position[1] + 0.5, z - 0.4 * Math.cos(b.yaw)]; p.velocity = [0, 0, 0]; };
+  // Pressed when he is there, not on the way: that would be the wheel.
+  aft();
+  e = run(g, 12, { look: 'lake/tent', buttons: Button.use, each: aft, until: (x) => said(x, 'lake/free') });
   assert.ok(said(e, 'lake/tent') && said(e, 'lake/free') && !b.throttleLocked && !tent().active);
 });
 
@@ -175,7 +181,9 @@ test('the horse swims behind the boat, never faster than she can, and is somebod
   }
   assert.ok(fastest > 2 && fastest < 5.5, `${fastest}`);
   assert.ok(said(land(g, 'roof', 'drum', 'horse'), 'lake/ashore/horse'));
-  run(g, 25);
+  // From the slip to her stall she walks at 2.2 m/s, a good fifty metres. Looked at after exactly 25 s she was half a metre short, as soon as she was let go a few ticks later.
+  const paces = Math.hypot(h().position[0] - STALL[0], h().position[2] - STALL[1]) / 2.2;
+  run(g, paces + 1);
   assert.ok(Math.hypot(h().position[0] - STALL[0], h().position[2] - STALL[1]) < 1 && !h().throttleLocked, `${h().position}`);
   const p = g.s.players[0];
   p.vehicle = null; delete p.deck; p.position = [h().position[0] + 1, h().position[1], h().position[2]];
@@ -189,7 +197,7 @@ test('the bus is tied to whoever comes alongside, and goes on without them', () 
   assert.ok(four.every((i) => v.y[i] > bus(g).position[1] + 2));
   moor(g, ...beside(g, 'bus'));
   const gap = Math.hypot(b.position[0] - bus(g).position[0], b.position[2] - bus(g).position[2]), z = bus(g).position[2];
-  const e = run(g, 14, { buttons: Button.use, until: (x) => said(x, 'lake/aboard/bus') });
+  const e = run(g, 14, { look: 'save/bus', buttons: Button.use, until: (x) => said(x, 'lake/aboard/bus') });
   assert.ok(said(e, 'lake/aboard/bus'));
   assert.ok(bus(g).position[2] > z + 1.2, `${bus(g).position[2] - z} m`);
   assert.ok(Math.abs(Math.hypot(b.position[0] - bus(g).position[0], b.position[2] - bus(g).position[2]) - gap) < 2, 'the boat stays beside it');

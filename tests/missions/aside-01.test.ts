@@ -34,13 +34,13 @@ test('nobody who runs with them runs through the clubhouse, the rail behind it o
       looked++;
       if (stuck(at[0], at[2])) bad.push(`${n} (${RUNNERS[n].way}) at ${at[0].toFixed(1)}, ${at[2].toFixed(1)}`);
     }
-  // The second runner from the carports cut across parked car 383.
-  // A static lot is separate from the building geometry.
+  // Measure from the pavement. Ground queries including parked vehicles
+  // can return the bonnet itself and put the probe above the obstruction.
   assert.ok(world.lot);
-  for (const n of [5, 12, 17]) for (let frame = 0; frame < 30 * 12; frame++) {
-    const p = runner(n, RUNNERS[n].from + frame / 30);
+  for (const [n, r] of RUNNERS.entries()) for (let frame = 0; frame < 30 * 60; frame++) {
+    const p = runner(n, r.from + frame / 30);
     if (!p) break;
-    const [x, , z] = p.at, y = world.groundHeight(x, z, -31);
+    const [x, , z] = p.at, y = world.groundHeight(x, z, -31, true);
     const car = world.lot.overlap(x, y + 0.1, z, 0.25, 1.5);
     assert.ok(!car, 'runner ' + n + ' in parked car ' + car?.home.id + ' at ' + x + ', ' + z);
   }

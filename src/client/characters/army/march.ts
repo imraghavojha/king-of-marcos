@@ -1,6 +1,7 @@
 import { FIRST_MORE, MORE, hold, names } from '../../stage/gestures.ts';
 import { dropTargets, type Dropped } from './dropped.ts';
 import { Incline } from './incline.ts';
+import { Seated, seatWord } from './seated.ts';
 import { supportEnds, settle } from './rig.ts';
 import type { DeathMotion } from './impact.ts';
 import type { Beast } from './beasts.ts';
@@ -21,6 +22,8 @@ export const death = ANIMS.indexOf('death');
 export const wrap = (a: number) => a - Math.floor(a + 0.5);
 export const angle = (a: number) => wrap(a / (2 * Math.PI)) * (2 * Math.PI);
 const clamp = (a: number, max: number) => Math.max(-max, Math.min(max, a));
+/** Radians a second a man on his feet turns at most. */
+const MOST_TURN = 12;
 
 const choices = new WeakMap<MotionData, Map<string, Clip[]>>();
 
@@ -79,6 +82,8 @@ export interface Ride {
   tick?: number;
 }
 
+/** Where nobody can fall. */
+const NOWHERE = {};
 /** Metres from the middle of a horse to its front and its hind hooves. */
 const HOOF = 0.6;
 export class Man implements SoldierPose {
@@ -132,6 +137,8 @@ export class Man implements SoldierPose {
   /** Feet and weight of motion/, none while their switches are off: see motion/switch.ts. */
   tread?: Tread; rides?: Deck; leans?: [number, number];
   staging = 0;
+  /** What he sits on. */
+  sits?: Seated;
   boarding = false;
   truck?: number;
   duck = 0;
@@ -281,14 +288,40 @@ export class Man implements SoldierPose {
     p[1] = y - this.sunk;
   }
   private sinks = 0;
+  /** The floor has gone from under him: the game lets him fall, and until he is down his legs do not run on. */
+  airborne = false;
+  /** Metres his knees give, in the air a little and at the landing as far as he came down fast. */
+  gives = 0;
+  private givesSpeed = 0;
+  private aloft = 0;
+  /** After sample(). Steps and kerbs also take him down fast for a moment, but not deep: the floor is asked, and he has to be without one for longer than one step. */
+  falling(world: { floorBelow?(x: number, z: number, maxY: number): number }, dt: number, fresh: boolean) {
+    const p = this.position, speed = fresh ? 0 : (p[1] - this.last[1]) / Math.max(dt, 0.001), may = !fresh && this.alive && !(this.flags & 8) && !!world.floorBelow && this.anim !== 16 && this.anim !== 12 && this.anim !== 13;
+    // Only who goes down is worth the question. A lift and the bed of a truck downhill are slower than a fall.
+    const high = may && speed < (this.airborne ? -0.3 : -1.5) ? p[1] - world.floorBelow!(p[0], p[2], p[1] + 0.3) : 0;
+    this.aloft = high > (this.airborne ? 0.05 : 0.25) ? this.aloft + dt : 0;
+    if (this.airborne && !this.aloft) this.givesSpeed = Math.min(6, Math.max(this.fell, -speed)) * 0.9;
+    this.airborne = this.airborne ? this.aloft > 0 : this.aloft > 0.045;
+    this.fell = this.airborne ? Math.max(this.fell, -speed) : 0;
+    if (fresh) this.gives = this.givesSpeed = 0;
+    if (!this.airborne && !this.gives && !this.givesSpeed) return;
+    for (let left = dt; left > 0; left -= 1 / 90) {
+      const h = Math.min(left, 1 / 90);
+      this.givesSpeed += (((this.airborne ? 0.07 : 0) - this.gives) * 120 - this.givesSpeed * 20) * h;
+      this.gives += this.givesSpeed * h;
+    }
+    this.gives = Math.min(0.24, Math.max(0, this.gives));
+    if (!this.airborne && this.gives < 0.001 && Math.abs(this.givesSpeed) < 0.02) this.gives = this.givesSpeed = 0;
+  }
+  private fell = 0;
   sample(v: SoldierView, i: number, prev: SoldierView, j: number, t: number, dt: number, fresh: boolean) {
     const same = v === prev && i === j,
       p = this.position,
       at = this.landing && v.anim[i] === death ? this.landing : undefined,
       x = at ? at[0] : same ? v.x[i] : prev.x[j] + (v.x[i] - prev.x[j]) * t,
       z = at ? at[2] : same ? v.z[i] : prev.z[j] + (v.z[i] - prev.z[j]) * t;
-    const y = at ? at[1] : same ? v.y[i] : prev.y[j] + (v.y[i] - prev.y[j]) * t,
-      yaw = same ? v.yaw[i] : prev.yaw[j] + angle(v.yaw[i] - prev.yaw[j]) * t;
+    const y = at ? at[1] : same ? v.y[i] : prev.y[j] + (v.y[i] - prev.y[j]) * t;
+    let yaw = same ? v.yaw[i] : prev.yaw[j] + angle(v.yaw[i] - prev.yaw[j]) * t;
     const dx = x - p[0],
       dz = z - p[2],
       d = Math.sqrt(dx * dx + dz * dz),
@@ -308,6 +341,12 @@ export class Man implements SoldierPose {
     this.still = this.speed < 0.12 ? this.still + dt : 0;
     this.strolls = v.pose?.[i] === 8;
     this.marks = !same && anim === 1 && this.strolls && prev.anim[j] === 1 && prev.x[j] === v.x[i] && prev.z[j] === v.z[i] && prev.phase[j] !== v.phase[i];
+    // Two dozen rules of the game set which way he looks, and most of them at once: he stood with his back to one in the next tick. Drawn
+    // he turns, half round in a third of a second, and his feet step round with him. On a horse he goes with the horse.
+    if (!fresh && d <= 2 && anim !== death && !(this.flags & 8)) {
+      const off = angle(yaw - this.yaw);
+      yaw = this.yaw + clamp(off, Math.min(MOST_TURN, 2 + 16 * Math.abs(off)) * dt);
+    }
     this.turn += ((fresh ? 0 : clamp((angle(yaw - this.yaw) * 0.04) / Math.max(dt, 0.001), 0.23)) - this.turn) * Math.min(1, dt * 9);
     this.last[0] = fresh ? x : p[0];
     this.last[1] = fresh ? y : p[1];
@@ -409,6 +448,7 @@ export function pose(
     reaction = anim >= REACTIONS,
     action = (anim >= 5 && anim <= 10) || (reaction && (anim === SHOVE || anim === GRAB));
   let clip = m.clips[anim] ?? m.clips[0];
+  m.falling(ctx.world ?? NOWHERE, dt, fresh || !near);
   const dying = m.alive ? undefined : m.dying;
   const stepping = !!dying && dying.age < dying.delay;
   if (!m.alive) clip = stepping ? m.clips[1] : c.data.clip.get(m.fall)!;
@@ -434,6 +474,8 @@ export function pose(
   // The animation still says which man runs, grabs, recoils or gets back up.
   else if (seat === 3 && !reaction && anim !== 2 && anim !== 12 && anim !== 13) clip = m.clips[3];
   if (m.boarding) clip = m.clips[3];
+  // In the air there is nothing to run on. He braces himself for the floor.
+  if (m.airborne && clip.loop && (!seat || seat === 3 || seat === 7)) clip = m.clips[3];
   // The wire phase stops at contact. Finish the specialist's arm motion while
   // returning the lower body to locomotion. An interruption cancels the sweep.
   if (fresh || !m.alive || clip.layer !== 'body' || hurry || seat) m.recovery = undefined;
@@ -590,7 +632,7 @@ export function pose(
   a[o + 3] = bits(tread ? tread.hips : m.yaw);
   putFeet(a, o + 36, tread);
   // Planted feet use their own hip correction instead of the stumble channel.
-  if (tread && r?.drop) a[o + 41] = half2(tread.out[10] - r.drop, tread.out[12]);
+  if (tread && (r?.drop || m.gives)) a[o + 41] = half2(tread.out[10] - Math.max(r?.drop ?? 0, m.gives), tread.out[12]);
   a[o + 8] = unorm2(fa, fb);
   a[o + 9] = unorm2(ua, ub);
   a[o + 10] = unorm2(1 - t, Math.max(overlay, m.coverWeight));
@@ -601,7 +643,7 @@ export function pose(
   // On a horse that goes another way than he looks his hips go with it.
   a[o + 15] = half2(m.push * f, m.beast?.riding ? m.beast.aside : 0);
   a[o + 29] = half2(m.recoil.head - duck * 0.31, m.recoil.arm * m.recoil.side);
-  a[o + 30] = half2(Math.min(0.29, m.recoil.knee + trip * 0.11 + Math.max(duck * 0.105, r?.drop ?? 0)), trip);
+  a[o + 30] = half2(Math.min(0.29, m.recoil.knee + trip * 0.11 + Math.max(duck * 0.105, r?.drop ?? 0, m.gives)), trip);
   a[o + 31] = bits(m.cycle % 1);
   const plant = l.shield === 'pavise' && m.speed < 0.3 && m.alive ? 1 : 0;
   m.planted = fresh ? plant : m.planted + clamp(plant - m.planted, dt * 4);
@@ -623,7 +665,7 @@ export function pose(
     a[o + 1] = bits(p[1] + m.seatY + bed.lift * weight);
     dropTargets(m, ctx.world, a, o, bed.lift * weight, changed);
     a[o + 28] = 1; // No grip effort when dead. The two drop targets are valid.
-  } else a[o + 16] = m.alive ? half2(m.slopeX, m.slopeZ) : 0;
+  } else a[o + 16] = m.alive ? (m.airborne ? 0 : half2(m.slopeX, m.slopeZ)) : 0;
   a[o + 17] =
     m.slot |
     (fresh ? 8192 : 0) |
@@ -632,7 +674,9 @@ export function pose(
       ? 32768
       : 0);
   // The solver knows the seats it bends itself. A scene is a finished clip.
-  a[o + 22] = seat >= FIRST_LIFE ? 0 : seat;
+  const sits = near && m.alive && (seat === 1 || seat === 2 || seat === 6);
+  if (sits) (m.sits ??= new Seated()).fit(ctx.world, m, seat !== 6);
+  a[o + 22] = seat >= FIRST_LIFE ? 0 : seatWord(seat, sits ? m.sits : undefined);
   a[o + 23] = !m.alive ? bits(Math.min(1, (dying?.age ?? m.elapsed) * 1.8)) : 0;
   a[o + 24] = Math.round(m.fade * 255);
   const blink = near ? Math.max(0, 1 - Math.abs(((time + 5 * m.offset) % (3 + m.offset * 2)) - 0.09) / 0.09) : 0;
@@ -657,10 +701,9 @@ export function pose(
     a[o + 21] = 1;
   }
   a[o + 18] = half2(l.height, l.girth);
-  // Offset only the settling torso. The lower shoulder of the side clip
-  // needs extra clearance and the discarded kit still lands on the floor.
+  // Offset only the settling torso: he lies on others. On the floor itself firm.ts has put every clip.
   const restWeight = dying && !stepping ? Math.min(1, Math.max(0, (m.cycle - 0.43) * 3)) : 0;
-  a[o + 19] = dying ? half2(dying.age, restWeight * (dying.support + (m.fall === 'death_side' ? 0.109 : 0))) : 0;
+  a[o + 19] = dying ? half2(dying.age, restWeight * dying.support) : 0;
   a[o + 32] = dying
     ? half2(
         stepping ? Math.min(1, dying.age * 9, (dying.delay - dying.age) * 12) : 0,

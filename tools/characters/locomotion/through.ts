@@ -9,7 +9,7 @@ import { direction, solidRay } from '../../../src/client/core/aim.ts';
 import { drawn } from '../../../src/client/core/leaves.ts';
 import { Gone, LARGE, WITHIN } from '../../../src/client/core/near.ts';
 import { settings } from '../../../src/client/core/settings.ts';
-import { readTrunks, type Trunks } from '../../../src/client/world/vegetation/trunks.ts';
+import { nearTrunks, readTrunks, type Trunks } from '../../../src/client/world/vegetation/trunks.ts';
 import { loadScore } from '../../../src/client/stage/missions.ts';
 import type { Note } from '../../../src/client/stage/score.ts';
 import { guideOf } from '../../../src/lab/adapter.ts';
@@ -93,7 +93,11 @@ function look(world: World, eye: Glass, he: PlayerState, at: Vec3, things: Thing
   const first = (d: Vec3, l: number, z: number): [number, Thing | null] => { const from = eye.near / z, o: Vec3 = [eye.p[0] + d[0] * from, eye.p[1] + d[1] * from, eye.p[2] + d[2] * from]; let best = from + solidRay(world, o, d, Math.max(0.01, l - from), true), what: Thing | null = null; for (const q of things) if ((gone.get(q.key) ?? 0) < 0.98) { const t = from + hits(q, o, d, best - from); if (t < best && !(q.r > 0.3 && t > l - 0.6)) { best = t; what = q; } } return [best, what]; };
   const flat = Math.hypot(f[0], f[2]) || 1; let sees = 0, framed = false, bent = false, by = ''; for (const [x, y, ahead = 0] of [[0, 1.6], [0, 1.25], [0.2, 1.35], [-0.2, 1.35], [0, 0.95], ...(he.aiming ? [BENT] : [])]) { const p: Vec3 = [at[0] + right[0] * x + (f[0] / flat) * ahead, at[1] + y * low, at[2] + right[2] * x + (f[2] / flat) * ahead], v = into(p), d: Vec3 = [p[0] - eye.p[0], p[1] - eye.p[1], p[2] - eye.p[2]], l = Math.hypot(...d); if (v.z < 0.1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) continue; if (!x || ahead) framed = true; for (let i = 0; i < 3; i++) d[i] /= l; const [reach, what] = first(d, l, v.z / l); if (reach > l - 0.16 || (what && (gone.get(what.key) ?? 0) > 0.5)) { if (ahead) bent = true; else sees++; } else by = what ? what.key : `wall ${reach.toFixed(2)} of ${l.toFixed(2)}`; }
   let half = 0, close = 0, what = ''; const names = new Map<string, number>();
-  for (let i = 0; i < W; i++) for (let j = 0; j < H; j++) { const X = (((i + 0.5) / W) * 2 - 1) * tan * WIDE, Y = (((j + 0.5) / H) * 2 - 1) * tan, l = Math.hypot(1, X, Y), d = f.map((v, k) => (v + right[k] * X + up[k] * Y) / l) as Vec3; let best = 3.2, q: Thing | null = null; for (const o of things) if ((gone.get(o.key) ?? 0) < 0.98) { const t = hits(o, eye.p, d, best); if (t < best && t / l >= eye.near) { best = t; q = o; } } if (!q) continue; if (solidRay(world, eye.p, d, best, true) < best - 0.01) continue; const g = gone.get(q.key) ?? 0; if (g > 0.02) half++; else if (best < WITHIN) close++; else continue; names.set(q.key, (names.get(q.key) ?? 0) + 1); }
+  // Only draw the prop grid if any prop can be inside the contact band
+  // or is fading. Visibility, walls and the near plane are always checked.
+  // Car distance is sampled in 10 cm increments, so include the last cell.
+  const contact = things.some(q => (gone.get(q.key) ?? 0) > 0 || away(q, eye.p) <= WITHIN + (q.car ? 0.1 : 0));
+  if (contact) for (let i = 0; i < W; i++) for (let j = 0; j < H; j++) { const X = (((i + 0.5) / W) * 2 - 1) * tan * WIDE, Y = (((j + 0.5) / H) * 2 - 1) * tan, l = Math.hypot(1, X, Y), d = f.map((v, k) => (v + right[k] * X + up[k] * Y) / l) as Vec3; let best = 3.2, q: Thing | null = null; for (const o of things) if ((gone.get(o.key) ?? 0) < 0.98) { const t = hits(o, eye.p, d, best); if (t < best && t / l >= eye.near) { best = t; q = o; } } if (!q) continue; if (solidRay(world, eye.p, d, best, true) < best - 0.01) continue; const g = gone.get(q.key) ?? 0; if (g > 0.02) half++; else if (best < WITHIN) close++; else continue; names.set(q.key, (names.get(q.key) ?? 0) + 1); }
   let wall = 0; for (let i = 0; i < 10; i++) for (let j = 0; j < 5; j++) { const X = (((i + 0.5) / 10) * 2 - 1) * tan * WIDE, Y = (((j + 0.5) / 5) * 2 - 1) * tan, l = Math.hypot(1, X, Y), d = f.map((v, k) => (v + right[k] * X + up[k] * Y) / l) as Vec3, o = eye.p.map((v, k) => v + d[k] * eye.near * l) as Vec3; if (solidRay(world, o, d, SMEAR, true) + eye.near * l < SMEAR) wall += 1 / 50; }
   let cut = 0; if (eye.near > 0.081) for (let i = 0; i < 12; i++) for (let j = 0; j < 7; j++) { const X = (((i + 0.5) / 12) * 2 - 1) * tan * WIDE, Y = (((j + 0.5) / 7) * 2 - 1) * tan, l = Math.hypot(1, X, Y), d = f.map((v, k) => (v + right[k] * X + up[k] * Y) / l) as Vec3; if (solidRay(world, eye.p, d, eye.near * l, true) < eye.near * l - 0.01) cut += 1 / 84; }
   let top = 0; for (const [k, n] of names) if (n > top) { top = n; what = k; }
@@ -109,7 +113,16 @@ function around(s: Snapshot, notes: readonly Note[], me: PlayerState, eye: Vec3)
   for (const n of notes) { if (!by(n.position, 7) || n.carrier !== undefined) continue; if (n.model === 'actor') { const down = ['lie', 'floor', 'floorHug', 'asleep', 'trip'].includes(n.pose ?? ''); out.push({ key: `person ${n.key}`, at: [...n.position], r: 0.24, h: down ? 0.5 : ['cower', 'hide', 'huddle', 'tend', 'despair'].includes(n.pose ?? '') ? 1.1 : 1.75 }); continue; } if (Math.abs(n.pitch ?? 0) + Math.abs(n.roll ?? 0) > 0.3) continue; const b = shapes?.(n); if (b && Math.max(b.high[0] - b.low[0], b.high[1] - b.low[1], b.high[2] - b.low[2]) > 0.25) out.push({ key: `thing ${n.key} ${n.model}`, at: [...n.position], r: 0, h: 0, box: { yaw: n.yaw, low: b.low.map((q) => q * (n.size ?? 1)) as Vec3, high: b.high.map((q) => q * (n.size ?? 1)) as Vec3 } }); }
   for (const c of s.vehicles) if (by(c.position, 9) && c.kind !== 'glassBoat' && me.vehicle !== c.id) out.push({ key: `car ${c.id} ${c.kind}`, at: [...c.position], r: 0, h: c.kind === 'horse' ? 1.75 : vehicleHeight[c.kind], car: c });
   for (const p of s.players) if (p.id !== me.id && p.vehicle === null && by(p.position, 5)) out.push({ key: `friend ${p.id}`, at: [...p.position], r: 0.24, h: 1.8 });
-  if (me.motion && s.soldiers.count === 0 && !s.vehicles.length && Math.hypot(me.position[0], me.position[2]) < 100) return out; const t = trees(); for (const [k, list] of t.cells) { const cx = Math.floor(k / 16384) - 4096, cz = (k % 16384) - 4096; if (Math.abs(cx * 16 + 8 - eye[0]) > 16 || Math.abs(cz * 16 + 8 - eye[2]) > 16) continue; for (const i of list) { const o = i * 6; if (by([t.data[o], 0, t.data[o + 2]], 6)) out.push({ key: `tree ${i}`, at: [t.data[o], t.data[o + 1], t.data[o + 2]], r: BOUGHS[t.data[o + 5].toFixed(1)]?.(t.data[o + 3]) ?? Math.max(0.06, t.data[o + 3]), h: t.data[o + 4] * 0.6 }); } }
+  if (me.motion && s.soldiers.count === 0 && !s.vehicles.length && Math.hypot(me.position[0], me.position[2]) < 100) return out;
+  const t = trees();
+  // Same six-metre neighbourhood, using the renderer’s index instead of
+  // scanning every cell in the city for each picture of the walk.
+  nearTrunks(t, eye[0], eye[2], 6, (i, distance) => {
+    if (distance >= 6) return;
+    const o = i * 6;
+    out.push({ key: `tree ${i}`, at: [t.data[o], t.data[o + 1], t.data[o + 2]],
+      r: BOUGHS[t.data[o + 5].toFixed(1)]?.(t.data[o + 3]) ?? Math.max(0.06, t.data[o + 3]), h: t.data[o + 4] * 0.6 });
+  });
   return out;
 }
 /** Too large to go away: the lens has to keep out of it by itself. */

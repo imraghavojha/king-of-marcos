@@ -27,6 +27,8 @@ import { HUNG, KNOT } from '../../content/missions/10-epiphany/ring.ts';
 // Mission 10 on the real Square. One test for each way it can be played, the wrong ones included.
 const level = await levelFor('10-epiphany');
 const YARD: Vec3 = [-208, -24, 636], FAR: Vec3 = [-60, -28.9, 760];
+/** The lock of the waiting room, behind whoever stands on its sill and looks north. The key takes what one looks at. */
+const LOCK: Vec3 = [-169.95, -24.2, 718.02];
 const CREW = ['raghav', 'aadin', 'mohit', 'dhruv'] as const;
 const start = (players = 1) => new Game({ seed: 3, mission: '10-epiphany', players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: CREW[id] })) }, level());
 const ctx = (g: Game) => g.runtime as unknown as MissionContext;
@@ -291,10 +293,8 @@ test('from the front nothing stops him. From behind, a knee, and one walks past'
   const calm = run(g, 5, { at, mortal: true });
   assert.ok(!said(calm, 'captain/swing') && g.s.players[0].health === 100, 'he struck on his knees');
   // The door is locked for as long as the iron still hangs, and he has the key.
-  assert.ok(!said(run(g, 4, { at: SILL, buttons: Button.use, until: (e) => said(e, 'court/door') }), 'court/door'));
+  assert.ok(!said(run(g, 4, { at: SILL, look: LOCK, buttons: Button.use, until: (e) => said(e, 'court/door') }), 'court/door'));
 });
-/** The prop `waiting`: the handle of the waiting room. */
-const DOOR: Vec3 = [-169.95, -24.2, 718.02];
 test('the duel: the key is on his belt, not at the first grab, then for whoever is beside him while he is down, or after the third time for everybody', () => {
   const g = toDuel(), i = who(ctx(g)), v = g.s.army.view, beside = (): Vec3 => [v.x[i] + Math.sin(v.yaw[i]) * 1.5, v.y[i], v.z[i] + Math.cos(v.yaw[i]) * 1.5];
   const belt = g.s.props.find((q) => q.id === 'belt')!;
@@ -311,7 +311,7 @@ test('the duel: the key is on his belt, not at the first grab, then for whoever 
   assert.ok(line(got, 'Got it. Got it, got it!') && !belt.active);
   // A new press, and with the eyes on the door: since the 31st of December a key held from the thing before does nothing at the next, nor one pressed with the back to it.
   run(g, 0.2, { at: SILL });
-  const open = run(g, 14, { at: SILL, look: DOOR, buttons: Button.use, until: (e) => said(e, 'court/door') });
+  const open = run(g, 14, { at: SILL, look: LOCK, buttons: Button.use, until: (e) => said(e, 'court/door') });
   assert.ok(said(open, 'court/door'), 'the door did not open');
   const over = open.concat(run(g, 8, { at: SILL }));
   assert.ok(act(g) === 'names' && said(over, 'captain/yields') && g.s.army.hp[i] > 0);
@@ -463,7 +463,7 @@ test('straight to the waiting room: the door ends the trial by itself', () => {
   const g = start();
   startAt(g, 'place');
   run(g, 1, { at: YARD });
-  const events = run(g, 14, { at: SILL, buttons: Button.use, until: (e) => said(e, 'trial/ends') });
+  const events = run(g, 14, { at: SILL, look: LOCK, buttons: Button.use, until: (e) => said(e, 'trial/ends') });
   assert.ok(said(events, 'trial/opened') && said(events, 'court/door'));
   // But the evening goes on, and the star is still to come. Afterwards nobody has to open that door a second time.
   reachesHer(g);
@@ -484,7 +484,7 @@ test('straight to the waiting room: the door ends the trial by itself', () => {
 test('the ten come out into the snow, and those who ran are back with empty hands', () => {
   const g = toDuel();
   use(g, 'belt');
-  run(g, 14, { at: SILL, buttons: Button.use, until: (e) => said(e, 'court/door') });
+  run(g, 14, { at: SILL, look: LOCK, buttons: Button.use, until: (e) => said(e, 'court/door') });
   run(g, 16, { at: SILL, until: () => act(g) === 'names' });
   assert.equal(act(g), 'names');
   const before = g.runtime.person('held0')!.position[2];
@@ -1116,6 +1116,11 @@ test('the beam goes over whoever ducks, two of them can carry it, and one cannot
 function haulOut(g: Game, hands: number, seconds = 90, gone = ['looks', 'l1', 'doors'], each?: () => void): number {
   const it = g.s.props.find((p) => p.id === 'generator')!, far: Vec3 = [OUTSIDE[0], OUTSIDE[1], OUTSIDE[2] + 4];
   g.s.players.forEach((p, k) => { p.position = [ENGINE[0] + 0.2, ENGINE[1], ENGINE[2] + 0.9 + k * 0.7]; p.velocity = [0, 0, 0]; });
+  // They look at it when they take hold of it. From then on it is theirs until they let go, wherever they look.
+  for (const buttons of [0, Button.use]) {
+    g.s.players.forEach((p, k) => g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: Math.atan2(p.position[0] - it.position[0], p.position[2] - it.position[2]), pitch: 0, weaponSlot: 0, buttons: k < hands ? buttons : 0 }));
+    g.tick();
+  }
   for (let i = 0; i < seconds * 30; i++) {
     // One before the other, there is no room for two between the tables.
     g.s.players.forEach((p, k) => {

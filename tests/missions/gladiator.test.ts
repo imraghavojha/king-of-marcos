@@ -531,3 +531,18 @@ test('the arena camera makes room for two unarmoured fighters but ignores fallen
   v.anim[1] = ANIMS.indexOf('death');
   assert.equal(guide(), null);
 });
+
+test('from the left door the arena cart can set off without reversing into camp', { skip: !installed }, () => {
+  const { g } = game();
+  startAt(g, 'The bowl');
+  const cart = g.s.vehicles.find(v => v.tag === 'cart')!;
+  const p = g.s.players[0], [x, y, z] = cart.position, { yaw } = cart;
+  p.position = [x - 2.4 * Math.cos(yaw), y + 0.1, z + 2.4 * Math.sin(yaw)];
+  for (let t = 0; t < 219; t++) {
+    g.input(0, { seq: t + 1, moveX: 0, moveY: t >= 99 ? 1 : 0, yaw: yaw - Math.PI / 2, pitch: 0, weaponSlot: 0, buttons: t >= 15 && t < 24 ? Button.use : 0 });
+    g.tick();
+    if (t >= 98) assert.equal(p.vehicle, cart.id, 'at the wheel');
+  }
+  const forward = (x - cart.position[0]) * Math.sin(yaw) + (z - cart.position[2]) * Math.cos(yaw);
+  assert.ok(forward > 10, 'only ' + forward.toFixed(2) + ' m in four seconds on the throttle');
+});
