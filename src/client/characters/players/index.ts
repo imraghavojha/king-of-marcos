@@ -213,7 +213,9 @@ export class Body {
     this.lastRemoteTime = t;
     if (frozen) dt = 0;
     const pressed = (p.motion?.buttons ?? 0) & ~this.buttons; this.buttons = p.motion?.buttons ?? 0;
-    if (pressed & Button.melee && p.stance === 'stand' && p.weapon !== 'knife' && p.weapon !== 'poleaxe') a.play((p.motion?.buttons ?? 0) & Button.sprint ? 'kick' : 'shove'); if (pressed & Button.throwItem && p.stance !== 'downed' && !p.holding) a.play('throw');
+    // Empty hands are called a knife in his state. They strike with either key, and that is seen.
+    const bare = !!p.unarmed && !p.holding && p.hooked === undefined;
+    if ((pressed & Button.melee || (bare && pressed & Button.fire)) && p.stance === 'stand' && (bare || (p.weapon !== 'knife' && p.weapon !== 'poleaxe'))) a.play((p.motion?.buttons ?? 0) & Button.sprint ? 'kick' : 'shove'); if (pressed & Button.throwItem && p.stance !== 'downed' && !p.holding) a.play('throw');
     // The thing in his hand flies when he lets go of the key, not when he presses it.
     if (this.armed && !p.arming && !p.holding && p.stance !== 'downed') a.toss(); this.armed = !!p.arming;
     if ((this.search -= dt) <= 0) { this.gun = ctx.scene.getObjectByName(`weapon:${this.id}`); this.search = 0.5; }
