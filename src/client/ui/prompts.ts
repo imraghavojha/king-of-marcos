@@ -83,20 +83,23 @@ export function prompts() {
     show(own: PlayerState | undefined, me: PlayerState, s: Snapshot, was: Snapshot | null, alpha: number, camera: THREE.PerspectiveCamera, defs: Mission['props'], pad: boolean) {
       const now = performance.now(), on = own?.on, leaves = wouldLeave(now, me, s), use = own?.use === 'drive' && !on && !leaves ? null : own?.use;
       no.textContent = own?.no && !use ? NO[own.no] : '';
-      const id = use ? `${use}/${on ?? ''}/${me.vehicle !== null}` : '';
+      // Whoever lies there and is being helped has nothing to press, and sees how far it is.
+      const raised = !use && me.stance === 'downed' && !!own?.done;
+      const id = use ? `${use}/${on ?? ''}/${me.vehicle !== null}` : raised ? 'raised' : '';
       if (id && (id !== shown || now - seen > 4000)) { shown = id; since = now; }
       if (id) seen = now;
       // About himself it is said once, for a moment, unless he needs it. At a thing it stays as long as he stands before it.
-      const lasting = !!on || own?.holds || use === 'pull';
+      const lasting = !!on || own?.holds || use === 'pull' || raised;
       node.classList.toggle('on', !!id && (lasting || now - since < 3000));
       if (id && own) {
-        const name = pad ? 'Y' : 'E', words = word(own, s, defs);
+        const name = pad ? 'Y' : 'E', words = raised ? 'Getting up' : word(own, s, defs);
         if (key.data !== name) key.data = name;
         if (said.textContent !== words) said.textContent = words;
         const place = on && whereIs(on, s, was, alpha, me.position), p = place && project(camera, place, 40);
         node.classList.toggle('there', !!p);
         node.style.left = p ? `${p[0].toFixed(1)}px` : ''; node.style.top = p ? `${p[1].toFixed(1)}px` : '';
-        const holds = !!own.holds;
+        const holds = !!own.holds || raised;
+        node.classList.toggle('raised', raised);
         node.classList.toggle('holds', holds);
         node.classList.toggle('pressed', !!((me.motion?.buttons ?? 0) & Button.use));
         fill.setAttribute('stroke-dashoffset', String(ROUND * (1 - (own.done ?? 0))));

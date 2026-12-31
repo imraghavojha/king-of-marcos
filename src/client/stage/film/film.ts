@@ -134,6 +134,7 @@ export class Film implements FilmControl {
   }
   get holds() { return !!this.scene && this.t < this.scene.control; }
   get active() { return !!this.scene && !this.ended; }
+  get names() { return this.named > 0; }
   get facing() { return this.holds ? this.scene!.facing : null; }
   /** Seconds into the scene, for tests. */
   get time() { return this.t; }
