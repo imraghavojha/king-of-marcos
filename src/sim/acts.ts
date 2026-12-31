@@ -3,6 +3,7 @@ import { type PlayerState, type Vec3, type VehicleId } from '../shared/types.ts'
 import { guardOf } from './pressure.ts';
 import { newMotion, support } from '../shared/movement.ts';
 import { addVehicle } from './vehicles.ts';
+import { LOOK, MARKER } from '../shared/goals.ts';
 import { dist } from './state.ts';
 import { grips, propInReach } from './offers.ts';
 import { away, chance, muster, populate, queuePopulation, regionOf, regroup, watch, within } from './population.ts';
@@ -68,7 +69,7 @@ function guidance(g: Game) {
   }
   const key = 'guidance/' + g.s.step;
   const def = g.mission.props ?? [];
-  const label = (i: number) => i === -1 ? 'Look around' : i === -2 ? 'Reach the marker' : def[i]?.says;
+  const label = (i: number) => i === -1 ? LOOK : i === -2 ? MARKER : def[i]?.says;
   if (objective.goal && objective.goal !== label(g.s.counters[key])) return;
   const at = objective.target;
   let match = at ? -2 : -1, near = 9;

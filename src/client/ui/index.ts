@@ -9,6 +9,7 @@ import { ANIMS } from '../../shared/constants.ts';
 import type { PlayerState, Snapshot } from '../../shared/types.ts';
 import { prompts } from './prompts.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
+import { saysNothing } from '../../shared/goals.ts';
 import { onStageCut } from '../stage/lines.ts';
 import { lineLost, LOST } from '../core/absent.ts';
 import type { ClientContext, ClientModule } from '../core/context.ts';
@@ -179,7 +180,7 @@ export function create(): ClientModule {
       const back = guided && id === 'armed' && !snapshot.props?.some(q => q.id === 'leads' && q.active);
       goal.textContent = guided ? (back ? 'Take the street doors to the truck out front' : words || (lost ? 'Leave the apartment' : '')) :
         words || ((asking || pad.asks) && !objective?.act ? id : '');
-      goal.classList.toggle('on', now >= nameUntil && (guided ? lost || asking || pad.asks : asking || pad.asks || now < goalUntil));
+      goal.classList.toggle('on', now >= nameUntil && (guided ? lost || asking || pad.asks : asking || pad.asks || (now < goalUntil && !saysNothing(words))));
       const above = target ? target[1] - me.position[1] : 0, flat = target ? Math.hypot(target[0] - me.position[0], target[2] - me.position[2]) : 0;
       // Somebody who comes no nearer for a while, and is not being hit, is told once more where it is. Each time he waits longer for it.
       if (away < nearest - 4 || now < goalUntil || damage > 0.05 || me.vehicle !== null || ctx.film?.holds) { stood = now; if (away < nearest - 4) { nearest = target ? away : Infinity; reminded = 0; } }

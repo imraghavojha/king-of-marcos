@@ -38,6 +38,11 @@ try {
   await page.waitForTimeout(1300); assert.ok(await has('.goal', 'on'), 'then the goal is said'); assert.equal(await text('.goal'), 'Load the truck');
   assert.ok((await page.evaluate(() => window.__seen.frames)) > 30 && !(await page.evaluate(() => window.__seen.both)), 'never both at once');
 
+  // An act without a goal of its own: the mark, and no words that say nothing. Whoever asks gets an answer.
+  await page.evaluate(() => { window.__ctx.snapshot.objective = { id: 'b', goal: 'Reach the marker', target: [0, 0, -60] }; });
+  await page.waitForTimeout(300); assert.ok(!(await has('.goal', 'on')) && await page.evaluate(() => document.querySelector('.mark').style.display === ''), 'the mark alone');
+  await page.keyboard.down('Tab'); await page.waitForTimeout(200); assert.ok(await has('.goal', 'on')); await page.keyboard.up('Tab');
+
   // Three friends in one line of sight: every name can be read.
   const boxes = await page.evaluate(() => [...document.querySelectorAll('.friend')].map((n) => { const r = n.getBoundingClientRect(); return [n.textContent, r.left, r.right, r.top, r.bottom]; }));
   assert.equal(boxes.length, 3);
