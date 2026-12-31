@@ -3,6 +3,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { Button } from '../../../src/shared/types.ts';
 import { wound } from '../../../src/sim/combat.ts';
 import { hidden } from '../../../src/sim/director.ts';
+import { withinVehicle } from '../../../src/shared/vehicle.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { unit } from '../../../src/sim/state.ts';
 import { enter } from '../../../src/sim/vehicles.ts';
@@ -302,8 +303,9 @@ export function seated(c: C) {
   for (const [id, car] of Object.entries({ ...PEOPLE, ines: 'one' })) {
     const h = c.person(id), v = c.vehicle(car);
     if (!h) continue;
-    // Not for ever: who cannot get there is there, once nobody has to wait for him.
-    if (v?.health && flat(h.position, v.position) > 3 && since(c, 'boarding') < 7) { left++; if (!g.s.errands[id] && c.tick % 20 === 0) c.act({ person: id, to: v.position, pace: 'run' }); continue; }
+    // To the door on his own feet: from three metres away he was on the seat in one step. Not for ever, and sooner once nobody sees him.
+    const waits = since(c, 'boarding') < 7 || (since(c, 'boarding') < 25 && !hidden(g, ...h.position));
+    if (v?.health && !withinVehicle(v, h.position[0], h.position[2], 0.75) && waits) { left++; if (!g.s.errands[id] && c.tick % 20 === 0) c.act({ person: id, to: v.position, pace: 'run' }); continue; }
     delete g.s.errands[id];
     g.s.people = g.s.people.filter((p) => p.id !== id);
     c.act({ signal: 'aboard/' + id });
