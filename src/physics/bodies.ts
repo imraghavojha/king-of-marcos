@@ -31,8 +31,8 @@ export interface Want { firm?: boolean; led?: boolean; loose?: boolean; drops?: 
 
 /** Metres in one tick that are no step any more: whoever wants that has put him somewhere else. */
 const JUMP = 1.3;
-/** Metres per second that somebody on foot, and a horse, can do at most, also to catch up. */
-const FAST = { foot: 8.4, horse: 16 };
+/** Metres per second that somebody on foot, and a horse, can do at most, also to catch up. The pack behind the truck on the last mile comes up at 34. */
+const FAST = { foot: 8.4, horse: 36 };
 const LINK = 1 / 30;
 /** Metres down that are an edge and no step. */
 const EDGE = 0.75;

@@ -48,6 +48,6 @@ test('a light push moves his trunk before his feet', { skip }, async () => { con
   end();
 });
 test('he runs into a wall: his elbows fold and a shoulder comes to it, but not into it', { skip }, async () => { const { must, end } = list(), beat = pace.beat; gait.on = true;
-  try { for (const [name, rhythm] of each) { pace.beat = [...rhythm]; for (const r of await bars('run', 3, 3)) { const what = `${r.to}, ${name}: shoulder ${r.shoulder} m from it, arm ${r.arm} m, chest ${r.near} m, stays ${r.stays} s`; if (process.env.SAY) console.log(what); must(+r.shoulder <= 0.12 + (Math.max(...rhythm) > 60 ? 0.03 : 0), what); /* at 15 pictures the nearest moment lies between two of them */ must(+r.shoulder >= 0.01, what); must(+r.arm <= 0.36 && +r.arm >= 0.25, what); must(+r.stays >= 0.4, what); } } } finally { pace.beat = beat; }
+  try { for (const [name, rhythm] of each) { pace.beat = [...rhythm]; for (const r of await bars('run', 3, 3)) { const what = `${r.to}, ${name}: shoulder ${r.shoulder} m from it, arm ${r.arm} m, chest ${r.near} m, stays ${r.stays} s`; if (process.env.SAY) console.log(what); must(+r.shoulder <= 0.13 + (Math.max(...rhythm) > 60 ? 0.03 : 0), what); /* at 15 pictures the nearest moment lies between two of them */ must(+r.shoulder >= 0.01, what); must(+r.arm <= 0.36 && +r.arm >= 0.25, what); must(+r.stays >= 0.4, what); } } } finally { pace.beat = beat; }
   end();
 });

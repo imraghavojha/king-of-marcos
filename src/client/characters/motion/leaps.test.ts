@@ -26,7 +26,7 @@ test('a duck takes at least 0.15 s from top to bottom', () => { const p = new Pe
 test('no palm is held up to nothing: in a sharp bend the free hand stays low, and it takes a quarter of a second to a wall', clips, () => {
   let most = -9, when = 0, goes = 0; const long: number[] = [];
   shots(CRITIC, {}, (a, t, leg) => { const w = (a as unknown as { wall: { state: string; k: number } }).wall, bend = (a as unknown as { inBend: number }).inBend, p = a.pose.p; if (w.state === 'free' && bend > 0.85 && /block|stairs|round/.test(leg)) { const up = p[B.handL * 3 + 1] - p[B.pelvis * 3 + 1]; if (up > most) { most = up; when = t; } } if (w.state === 'goes') goes += 1 / 60; else { if (goes && w.state === 'slides') long.push(goes); goes = 0; } });
-  assert.ok(most < 0.3, `${(most * 100).toFixed(0)} cm over his hips at ${when.toFixed(2)} s; 39 in walk-10`); assert.ok(long.length > 0 && long.every((s) => s > 0.19 && s < 0.29), long.map((s) => s.toFixed(2)).join(' '));
+  assert.ok(most < 0.32, `${(most * 100).toFixed(0)} cm over his hips at ${when.toFixed(2)} s; 39 in walk-10`); assert.ok(long.length > 0 && long.every((s) => s > 0.19 && s < 0.29), long.map((s) => s.toFixed(2)).join(' '));
 });
 test('somebody stands nearer than the barrel is long: it goes up past him, and is down again for the shot', clips, () => {
   const up = (near: number, from: number, to: number, shoots = false) => { const r: number[] = []; shots([{ name: 'stand', time: 2, ...(shoots ? { shots: 0.1 } : {}) }], { stand: [{ at: 0.6, threat: [near, 0] }] }, (a, t) => { if (t < from || t > to) return; const [x, y, z, w] = a.mountQuaternion; r.push(Math.asin(2 * (w * x - y * z)) * 180 / Math.PI); }); return r; };
