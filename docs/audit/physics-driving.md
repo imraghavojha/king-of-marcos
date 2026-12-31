@@ -9,7 +9,7 @@ By the lead, who also wrote it: **developer tested, nothing here is independentl
 | Soldiers, companions, horses and people of the stage in walls, vehicles and each other, jumps of metres | Each had its own collision rule or none | Rapier moves every body in the simulation; one place has the last word (`src/sim/authority.ts`) | `tests/contact`, counts in [evidence](../evidence/contact-2026-12-30.md) |
 | Things between 0.42 and 0.9 m were neither step nor wall | Two heights that did not meet | One height for a step, everything above is a wall | `tests/physics/space.test.ts` |
 | Cars turned on the spot, stopped dead, flew | They were boxes with a speed | Tyres, springs, weight on every car (`src/shared/car.ts`) | `tests/sim/driving/*` |
-| A crash hurt several times, or somebody left it faster than he came | Paid per contact and per tick | Paid once for the whole of it | `tests/sim/crash.test.ts` |
+| A crash hurt several times, or somebody left it faster than he came | Paid per contact and per tick | Paid once for the whole of it | `src/client/vehicles/crash.test.ts` |
 | He was beamed into the seat | There was no way to the door | He walks to the door he uses, that door opens, he climbs in; the bus by its steps, the horse by the stirrup | `tests/sim/boards.test.ts`, `players/boarding.test.ts` |
 | Legs torn to 1 m while mounting | Stirrups and reins pulled feet and hands before he sat | They take him over as far as he sits | `army/mounts.test.ts` |
 | Off the horse he and the horse were invisible | Lens between them, 0.48 m from his head | He gets off on the side he is seen from; the lens rises | `tests/core/drive-orbit.test.ts` |
