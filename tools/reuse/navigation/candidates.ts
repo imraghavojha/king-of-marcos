@@ -8,7 +8,7 @@ type Any = any;
 export type P3 = [number, number, number];
 const PKG = (process.env.NAV_PKG ?? '/tmp/reuse-d/pkg') + '/node_modules/';
 export interface Options { /** Metres a voxel, across and up. */ cs: number; ch: number; radius: number; height: number; climb: number; slope: number; tile: number; error: number; edge: number; region: number; detail: number }
-export const MAN: Options = { cs: 0.1, ch: 0.05, radius: 0.41, height: 1.7, climb: 0.41, slope: 50, tile: 149, error: 1.1, edge: 12, region: 0.5, detail: 6 };
+export const MAN: Options = { cs: 0.1, ch: 0.05, radius: 0.41, height: 1.7, climb: 0.41, slope: +(process.env.SLOPE ?? 50), tile: 149, error: 1.1, edge: 12, region: 0.5, detail: 6 };
 
 export interface Candidate {
   name: string; o: Options; size: number;
@@ -120,4 +120,9 @@ export async function navcat(tiles: [number, number][], o = MAN): Promise<Candid
     polys() { let k = 0; for (const t of Object.values(nm.tiles) as Any[]) k += t.polys.length; return k; },
     bytes: () => JSON.stringify(nm.tiles).length,
   };
+}
+/** Two maps, as the libraries' own examples do it for several sizes: the wide one is asked first, the narrow one only where the wide one has no way. */
+export async function both(make: typeof recast, tiles: [number, number][], o = MAN): Promise<Candidate> {
+  const wide = await make(tiles, { ...o, radius: 0.41 }), narrow = await make(tiles, { ...o, radius: 0.3 });
+  return { ...wide, name: wide.name + ' twice', tile: (a, b, m) => wide.tile(a, b, m) + narrow.tile(a, b, m), way: (a, b) => wide.way(a, b) ?? narrow.way(a, b), polys: () => wide.polys() + narrow.polys(), bytes: () => wide.bytes() + narrow.bytes() };
 }
