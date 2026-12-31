@@ -233,6 +233,7 @@ export class ChaseCamera {
   private side = 1;
   private cornerHold = 0;
   private height = 1.6;
+  private lastRide = NaN;
   private floor: number | null = null; private readonly climbs = { v: 0 };
   private back = 2.4;
   private pace = 0;
@@ -585,7 +586,15 @@ export class ChaseCamera {
     if (this.floor === null || Math.abs(shown[1] - this.floor) > 1.2 || player.stance === 'air') { this.floor = shown[1]; this.climbs.v = 0; }
     // The game puts him on a block or a stair in one step, his body takes 0.17 s to rise (motion/). The lens sets off as softly as he does.
     // While he walks, the ground as his hips take it: stepping down they sink before the game's own height falls, and his head would dip in the picture. It is smooth already.
-    const rides = this.down?.floor ?? NaN, walks = !driving && Math.abs(rides - shown[1]) < 0.6; this.floor = follow(this.floor, walks ? rides : shown[1], this.climbs, walks ? CLIMBS * 3 : CLIMBS, dt);
+    const rides = this.down?.floor ?? NaN, walks = !driving && Math.abs(rides - shown[1]) < 0.6;
+    // The animator gives the camera the previous picture's eased floor.
+    // On descent, follow its progress to this frame without filtering it
+    // a second time. The actual landing is the lower bound.
+    if (walks && rides > shown[1] && this.lastRide >= rides && this.lastRide - rides < 0.15) {
+      this.floor = Math.max(shown[1], rides - (this.lastRide - rides));
+      this.climbs.v = 0;
+    } else this.floor = follow(this.floor, walks ? rides : shown[1], this.climbs, walks ? CLIMBS * 3 : CLIMBS, dt);
+    this.lastRide = walks ? rides : NaN;
 
     this.roofs(dt, world, shown); if (Number.isNaN(this.yawed)) this.yawed = this.yaw; this.spins = ease(this.spins, Math.atan2(Math.sin(this.yaw - this.yawed), Math.cos(this.yaw - this.yawed)) / Math.max(dt, 1e-3), 14, dt); this.yawed = this.yaw;
     if (this.sinceShot > 0.3) this.kickTarget = [0, 0];
