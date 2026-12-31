@@ -698,9 +698,6 @@ export class Army implements ClientModule {
         }
         const o = c.command();
         if (o < 0) continue;
-        const detailed = clear && near && count < (m.detailed && !fresh ? 16 : 12);
-        const entered = detailed && !m.detailed;
-        m.detailed = detailed;
         if (
           outfit.shieldAt >= 0 &&
           m.shield !== mask &&
@@ -717,7 +714,7 @@ export class Army implements ClientModule {
         const settling = !m.alive && m.dying && m.distance < 24 && m.dying.age > 0.6 && !m.dying.splash;
         if (settling) this.falls.support(m, dt);
         pose(c, m, o, ctx, dt, this.time, fresh, near, seat, clear && count < (m.tread?.planted && !fresh ? 14 : 10));
-        if (detailed && m.alive) this.clearing.write(c.commands, o + 35, o + CLEAR, m, ctx, dt, fresh || entered, near);
+        if (clear && near && m.alive && m.distance <= NEAR) this.clearing.write(c.commands, o + 35, o + CLEAR, m, ctx, dt, fresh, near);
         else if (clear && near && m.alive) this.clearing.floor(c.commands, o + 35, o + CLEAR, m);
         else c.commands[o + 35] = 0xffffffff; // No wall or contact solve on Low, even if a slot was reused.
         if (m.frozen && m.bed && !m.ride?.moving && clothFloor(outfit.dress, outfit.parts.length, m.bed)) c.redress(m.slot, 29, 44);

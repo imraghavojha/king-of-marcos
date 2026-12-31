@@ -87,7 +87,6 @@ const NOWHERE = {};
 /** Metres from the middle of a horse to its front and its hind hooves. */
 const HOOF = 0.6;
 export class Man implements SoldierPose {
-  detailed = false;
   id: number;
   unit: number;
   seed: number;
@@ -542,9 +541,13 @@ export function pose(
   hold(m, load);
   const t = m.blend * m.blend * (3 - 2 * m.blend),
     arm = m.recovery ?? (wall ? m.wall : m.ready);
-  const arms = m.body.layer === 'body' ? 1 : 0,
-    was = m.old.layer === 'body' ? 1 : 0;
   const stance = m.outfit.stance;
+  // A blow throws the arms of a full clip about as if they held nothing. Whoever has a weapon for two hands keeps both on it: his trunk and his legs
+  // take the blow, and his arms go with the trunk.
+  const two = stance === 'pole' || stance === 'great' || stance === 'aim',
+    keeps = (clip: Clip) => (clip.layer === 'body' || (two && m.alive && clip.name.startsWith('hit_')) ? 1 : 0);
+  const arms = keeps(m.body),
+    was = keeps(m.old);
   const style =
     stance === 'pole' ? 2 : stance === 'great' ? 3 : stance === 'spear' ? 4 : stance === 'shield' || stance === 'onehand' ? 1 : 0;
   const charge = style !== 0 && !seat && !hurry && (anim === 2 || (anim === 1 && m.speed > 1.3) || (wall && m.speed > 0.35));
