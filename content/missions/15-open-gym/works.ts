@@ -63,11 +63,21 @@ export const job = (c: C) => {
 // ---- The herd
 export const loose = (c: C) => c.counters['herd/go'] !== undefined;
 export const way = (c: C): Way => WAYS[c.counters['herd/way'] ?? 1];
+/** Seconds since they went, for whoever begins after it: by then the last of them is over the hills. */
+const GONE = 60;
 /** One loud thing. Then two seconds in which nothing happens at all. */
 export function herd(c: C) {
   const g = host(c), { s } = g, { counters: n } = c;
   if (n['herd/hush'] === undefined) {
-    if (!['stable', 'ready', 'stampede'].includes(c.id)) return;
+    if (!['stable', 'ready', 'stampede'].includes(c.id)) {
+      // Whoever begins here, from a checkpoint or the list of acts, has not seen them go. They left a minute ago, through the thinnest door.
+      n['herd/go'] = c.tick - GONE * 30;
+      n['herd/hush'] = n['herd/go'] - 60;
+      n['herd/way'] = WAYS.indexOf('court');
+      n['herd/seen'] = c.tick;
+      if (mark(c, 'herd/free')) c.act({ piece: 'herd', do: 'remove' });
+      return;
+    }
     const near = standing(c).some((p) => flat(p.position, areas.middle.center) < 46);
     const loud = near && c.noise > 55 && c.inside('courts');
     if (!c.used('board') && !c.used('alarm')) {
