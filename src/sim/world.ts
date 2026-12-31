@@ -350,6 +350,10 @@ export class World implements MovementWorld {
   drive(v: VehicleState, at: Motion, mass: number, inertia: number, ahead = 0, strikes?: (panels: readonly number[]) => boolean) {
     return (this.driver ??= new Driver((this.walker ??= new Walker(this)).space)).go(v, at, mass, inertia, ahead, strikes);
   }
+  /** One tick of a parked car that has been run into. */
+  coast(id: number, v: [number, number, number]) {
+    return (this.driver ??= new Driver((this.walker ??= new Walker(this)).space)).coast(id, v);
+  }
   /** After a restart it is loaded anew, so that the same save always goes on in the same way. */
   rest() { this.walker?.free(); this.walker = this.driver = undefined; }
   boats?: readonly VehicleState[];
@@ -812,7 +816,11 @@ export class World implements MovementWorld {
       d = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (d <= 0.01) return false;
     if (this.lot?.ray(x, y, z, dx / d, dy / d, dz / d, d, ignoreCar, source)) return true;
-    if (this.course && this.course.ray(x, y, z, dx / d, dy / d, dz / d, d - 0.05) >= 0) return true;
+    if (this.course) {
+      const i = this.course.ray(x, y, z, dx / d, dy / d, dz / d, d - 0.05);
+      // What one takes hold of can sit inside the thing itself: a buoy's bell, a lashing in a wreck. A hand on its face reaches it.
+      if (i >= 0 && !(d - this.course.distance <= 1 && this.course.within(i, X, Y, Z))) return true;
+    }
     const j = this.ray(x, y, z, dx / d, dy / d, dz / d, d, ignore);
     if (j < 0) return false;
     // An interaction mark can sit in the near skin of the very wall it

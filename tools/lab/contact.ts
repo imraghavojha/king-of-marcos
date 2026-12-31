@@ -118,6 +118,8 @@ function free(w: World, x: number, y: number, z: number, dx: number, dz: number,
   const c = pieces && w.course ? w.course.ray(x, y, z, dx, 0, dz, far) : -1; if (c >= 0) { far = w.course!.distance; what = `piece ${w.course!.def.pieces?.[c]?.id ?? c}`; piece = c; }
   return { far, what, piece };
 }
+/** Whether a piece is the body of the engine that stands here: it goes where the engine goes, to the centimetre. */
+const its = (w: World, piece: number, at: Vec3) => { const { p } = w.course!.poseAt(piece, w.course!.now); return Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]) < 0.1; };
 /**
  * What stands between the place where he was and the place where he is, at height `up`. A piece that moves is asked in its own frame: the place where he was goes
  * along with it, so that both belong to the tick in which it stands where it stands now. In the frame of the world the rail of a moving load lies between the two
@@ -380,7 +382,7 @@ export class Contact {
         if (deep >= inset) continue;
         const px = x + i * (u - inset) * c - k * (l - inset) * s, pz = z - i * (u - inset) * s - k * (l - inset) * c;
         const m = w.blocked(px, y + 0.45, pz, 0.02, 0.7, true) || w.lot?.overlap(px, y + 0.45, pz, 0.02, 0.7) || (w.course && on < 0 && w.course.overlap(px, y + 0.45, pz, 0.05, 0.7) > 0.03) ? thing(w, px, y + 0.45, pz, 0.02, 0.7) : null;
-        if (m && !(b.shape === 'engine' && m.furniture)) { deep = inset; name = m.what; part = m.piece; }
+        if (m && !(b.shape === 'engine' && (m.furniture || (m.piece !== undefined && its(w, m.piece, b.at))))) { deep = inset; name = m.what; part = m.piece; }
       }
       if (deep) tell(name, part, deep, deep >= 0.25);
       return;

@@ -26,7 +26,7 @@ import { gestureOf } from '../../src/sim/gesture.ts';
 import { wearing } from '../../src/client/characters/players/wear.ts';
 import { allSilent, LIT } from '../../content/missions/05-still-water/quiet.ts';
 import { emptied, CRUMBS, CUP, GRASS, LINE, LOG, RACK, RING, SHUTTER, TEACHER, WAITER } from '../../content/missions/05-still-water/life.ts';
-import { along, areas, BELLS, COAT, DECK, FLOOR, HALF, HALL, hall, house, inHall, inHouse, LAKE, LAST, pocket, ROTTEN, STAGE, STAND, start as START, STRINGS, ROPE, TOWER, walk } from '../../content/missions/05-still-water/places.ts';
+import { along, areas, BELLS, COAT, DECK, FLOOR, HALF, HALL, hall, house, inHall, inHouse, LAKE, LAST, pocket, ROTTEN, STAGE, STAND, start as START, STRINGS, ROPE, TOWER, underBallroom, walk } from '../../content/missions/05-still-water/places.ts';
 
 // Mission 5 on the real lake. One test for each way it can be played, the wrong ones included.
 const level = await levelFor('05-still-water');
@@ -1457,16 +1457,23 @@ test('the cloakroom: in his coat one is one of them until one shoots, and four n
   run(loud, 1, { at: AWAY });
   assert.equal(poseIs(loud, 'clerk'), 1);
 });
-test('the room goes down the hill, and whoever is left up there stands and looks after it', () => {
-  const g = from('hall'), a = g.s.army, i = a.group.indexOf(a.groups.indexOf('stairs'));
-  assert.equal(a.view.pose[i], 3);
+test('the room goes down the hill: whoever is under it runs, and whoever is left up there stands and looks after it', () => {
+  const g = from('hall'), a = g.s.army, v = a.view;
+  assert.equal(v.pose[a.group.indexOf(a.groups.indexOf('stairs'))], 3);
   g.runtime.act({ group: 'stairs', pose: 'join' });
   use(g, 'key');
   run(g, 40, { at: ON_STAND, until: (e) => said(e, 'room/slides') });
   run(g, 0.3);
-  assert.equal(a.view.pose[i], 6);
-  const to = [a.view.x[i] - 861, a.view.z[i] + 524], d = Math.hypot(...to);
-  assert.ok((Math.sin(a.view.yaw[i]) * to[0] + Math.cos(a.view.yaw[i]) * to[1]) / d > 0.9, 'he looks after it');
+  let looks = 0;
+  for (let i = 0; i < v.count; i++) {
+    if (a.hp[i] <= 0 || !['clerk', 'guest', 'sounder', 'pier', 'stairs', 'lobbymen', 'feeder'].includes(a.groups[a.group[i]])) continue;
+    const under = underBallroom(...inHall([v.x[i], v.y[i], v.z[i]])), to = [v.x[i] - 861, v.z[i] + 524];
+    if (under && v.pose[i] === 7) continue;
+    assert.equal(v.pose[i], 6, `${a.groups[a.group[i]]} does something else`);
+    assert.ok((Math.sin(v.yaw[i]) * to[0] + Math.cos(v.yaw[i]) * to[1]) / Math.hypot(...to) > 0.9, 'he looks after it');
+    looks++;
+  }
+  assert.ok(looks >= 5, `${looks} look after it`);
 });
 test('the sounding line: hauled up by one or by two, and he lets it down no more', () => {
   const times: number[] = [];
@@ -1559,15 +1566,17 @@ test('the lobby: no arch that leads nowhere, and the arrow leads out by the side
   assert.ok(stops.length === 5 && flat(p.position, areas.hillDoor.center) < 2.6, `${stops.length} stops, ends at ${inHall(p.position).map((v) => v.toFixed(1))}`);
   assert.ok(g.world.blocked(...hall(32.2, 0.3, 3.5), 0.3, 1.7), 'the arch is open');
 });
-test('the theatre: whoever reaches out of a box for a boat above it is pushed back down with the pole', () => {
-  const g = from('house'), p = g.s.players[0], [x, y, z] = box(0);
-  p.position = [x, y, z]; p.velocity = [0, 0, 0];
-  for (let i = 0; i < 10; i++) { p.position = [x, y, z]; p.velocity = [0, 0, 0]; g.tick(); }
+test('the theatre: whoever reaches out of a box for a boat above it gets hold of nothing, and stays under his roof', () => {
+  const g = from('house'), p = g.s.players[0], [x, y, z] = box(0), v = g.s.vehicles.find((q) => q.kind === 'glassBoat' && q.health > 0)!;
+  delete v.held;
+  for (let i = 0; i < 60; i++) {
+    p.position = [x, y, z]; p.velocity = [0, 0, 0];
+    v.position = [x, LAKE, z]; v.speed = 0; v.occupants = [];
+    g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0.8, weaponSlot: 0, buttons: i % 10 === 9 ? Button.use : 0 });
+    g.tick();
+    assert.ok(p.vehicle === null && !v.occupants.includes(p.id), `aboard after ${i} ticks`);
+  }
   assert.equal(boxOf(p), 0);
-  const v = g.s.vehicles.find((q) => q.tag !== 'glass') ?? boat(g);
-  p.vehicle = v.id; v.occupants.push(p.id); p.stance = 'driving';
-  const e = g.tick().events;
-  assert.ok(said(e, 'house/pole') && p.vehicle === null && !v.occupants.includes(p.id) && flat(p.position, [x, y, z]) < 1);
 });
 test('the tower on foot: from landing to landing by the crates, and nobody gets stuck between them', () => {
   const g = from('ride'), p = g.s.players[0];
@@ -1590,8 +1599,8 @@ test('every camera of the film stands in free air, over the water, and sees what
   for (const [name, scene] of Object.entries({ still, lamp })) for (const [i, shot] of scene.shots.entries()) for (const k of [0, shot.eye.length - 1]) {
     const eye = shot.eye[k][1], aim = shot.look[Math.min(k, shot.look.length - 1)][1], far = Math.hypot(aim[0] - eye[0], aim[1] - eye[1], aim[2] - eye[2]);
     assert.ok(eye[1] > g.world.groundHeight(eye[0], eye[2], eye[1] + 0.3) + 0.15, `${name} ${i} is under the ground`);
+    if (name === 'still' && i === 1) continue; // Under the glass in the floor of their boat, where the knock comes from.
     assert.ok(eye[1] > g.world.waterHeight(eye[0], eye[2]) + 0.1, `${name} ${i} is under water`);
-    if (name === 'still' && i === 1) continue; // In the boat, through its own floor.
     const t = Math.max(0, 1 - 1.4 / far);
     assert.ok(!g.world.blocked(eye[0], eye[1] - 0.15, eye[2], 0.15, 0.3), `${name} ${i} stands in a wall`);
     assert.ok(!g.world.covered(...eye, eye[0] + (aim[0] - eye[0]) * t, eye[1] + (aim[1] - eye[1]) * t, eye[2] + (aim[2] - eye[2]) * t), `${name} ${i} looks at a wall`);
