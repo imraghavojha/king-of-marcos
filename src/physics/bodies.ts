@@ -20,15 +20,18 @@ export interface Body {
   /** He is in the air, and whoever wants him says how fast he falls. */ drops: boolean;
   /** The others have pushed him over an edge. */ over: boolean;
   /** Metres per second at which he comes down from an edge. */ falls: number;
+  /** The place is where he is to stand, and not the next step of his way. */ there: boolean;
   /** Ticks in which something above his head or at his feet has left him no room, and the place he goes to instead. */ tight: number; out: { x: number; z: number } | null;
 }
-export interface Want { firm?: boolean; led?: boolean; loose?: boolean; drops?: boolean; /** He was not there before: he begins in a free place. Whoever was is pushed out of what he is in, and does not jump. */ fresh?: boolean; build: Build }
+export interface Want { firm?: boolean; led?: boolean; loose?: boolean; drops?: boolean; there?: boolean; /** He was not there before: he begins in a free place. Whoever was is pushed out of what he is in, and does not jump. */ fresh?: boolean; build: Build }
 
 /** Metres in one tick that are no step any more: whoever wants that has put him somewhere else. */
 const JUMP = 1.3;
 /** Metres per second that somebody on foot, and a horse, can do at most, also to catch up. */
 const FAST = { foot: 8.4, horse: 16 };
 const LINK = 1 / 30;
+/** Metres between two bodies below which nobody can say who stands on which side. */
+const ONE = 0.06;
 /** Ticks of pushing against something before he looks for a way round it. */
 const AROUND = 7;
 
@@ -71,7 +74,7 @@ export class Bodies {
         c.setCollisionGroups(groups(kind, meets));
         return c;
       });
-      b = { key, kind, body, colliders, build: how.build, x, y, z, lastX: x, lastZ: z, X: x, Y: y, Z: z, yaw, firm: false, led: false, loose: false, drops: false, over: false, seen: -1, late: 0, placed: !!how.fresh, falls: 0, tight: 0, out: null };
+      b = { key, kind, body, colliders, build: how.build, x, y, z, lastX: x, lastZ: z, X: x, Y: y, Z: z, yaw, firm: false, led: false, loose: false, drops: false, there: false, over: false, seen: -1, late: 0, placed: !!how.fresh, falls: 0, tight: 0, out: null };
       this.all.set(key, b);
     } else {
       b.placed = Math.hypot(x - b.lastX, z - b.lastZ) > JUMP && Math.hypot(x - b.x, z - b.z) > JUMP;
@@ -83,7 +86,7 @@ export class Bodies {
     if (led !== b.led) b.body.setBodyType(led ? RAPIER.RigidBodyType.KinematicPositionBased : RAPIER.RigidBodyType.Dynamic, true);
     if (firm !== b.firm) b.body.setAdditionalMass(firm ? 1e5 : how.build.mass, true);
     if (loose !== b.loose) for (const c of b.colliders) c.setCollisionGroups(groups(kind, loose ? WALLS : kind === Kind.horse ? WALLS | BODIES : c === b.colliders[b.colliders.length - 1] ? BODIES : WALLS));
-    b.drops = !!how.drops; b.led = led; b.firm = firm; b.loose = loose;
+    b.drops = !!how.drops; b.there = !!how.there; b.led = led; b.firm = firm; b.loose = loose;
     if (yaw !== b.yaw) { b.body.setRotation(turned(yaw), true); b.yaw = yaw; }
     return b;
   }
@@ -128,11 +131,13 @@ export class Bodies {
       let vx = ((b.out ?? { x: b.X }).x - b.x) / LINK, vz = ((b.out ?? { z: b.Z }).z - b.z) / LINK;
       if (b.out) { const v = Math.hypot(vx, vz), k = Math.min(1, 2.6 / v); vx *= k; vz *= k; }
       // Straight before a post, a trunk or somebody's back he would push for ever. He goes round it, and if that is no good, round the other side.
-      else if (b.late > AROUND && !b.firm && Math.hypot(vx, vz) > 0.4) {
+      else if (b.late > AROUND && !b.firm && Math.hypot(vx, vz) > (b.there ? 0.35 / LINK : 0.4)) {
         const side = ((b.late >> 6) + b.key) & 1 ? 0.8 : -0.8;
         [vx, vz] = [vx * 0.6 - vz * side, vz * 0.6 + vx * side];
       }
-      const v = Math.hypot(vx, vz), most = b.kind === Kind.horse ? FAST.horse : FAST.foot;
+      const v = Math.hypot(vx, vz), top = b.kind === Kind.horse ? FAST.horse : FAST.foot,
+        // Whoever was held up catches up at a walk, or somewhat faster than he was sent.
+        most = b.there ? Math.min(top, Math.max(2.2, (1.5 * Math.hypot(b.X - b.lastX, b.Z - b.lastZ)) / LINK)) : top;
       if (v > most && !b.loose) { vx *= most / v; vz *= most / v; }
       // His feet say how high he is, every tick anew. Within the step he may give way upwards and downwards: held at his height, the edge of a
       // floor that barely touched his crown would have to throw him metres aside.
@@ -140,6 +145,7 @@ export class Bodies {
       b.body.setLinvel({ x: vx, y: 0, z: vz }, true);
       b.body.enableCcd(v > 9);
     }
+    this.apart();
     space.engine.step();
     for (const b of this.all.values()) {
       const t = b.body.translation(), low = Math.abs(b.Y - t.y) > 0.045 && !b.led && !b.loose;
@@ -155,6 +161,21 @@ export class Bodies {
     }
     this.tick++; this.tally.ticks++;
   }
+
+  /** Two on the very same spot have no side on which the engine could part them. Each of them gets one, always the same. */
+  private apart() {
+    const list = this.among;
+    list.length = 0;
+    for (const b of this.all.values()) if (!b.loose) list.push(b);
+    list.sort((a, b) => a.x - b.x || a.key - b.key);
+    for (let i = 0; i < list.length; i++) for (let k = i + 1; k < list.length && list[k].x - list[i].x < ONE; k++) {
+      const a = list[i], b = list[k], dx = b.x - a.x, dz = b.z - a.z;
+      if (Math.abs(dz) >= ONE || Math.hypot(dx, dz) >= ONE || Math.abs(a.Y - b.Y) > 1.5) continue;
+      const turn = Math.hypot(dx, dz) > 1e-3 ? Math.atan2(dx, dz) : ((a.key * 7 + b.key * 13) % 12) * (Math.PI / 6), x = Math.sin(turn) * ONE / 2, z = Math.cos(turn) * ONE / 2;
+      for (const [o, side] of [[a, -1], [b, 1]] as const) if (!o.led && !(o.firm && !(side < 0 ? b : a).firm)) o.body.setTranslation({ x: o.x + side * x, y: o.Y, z: o.z + side * z }, true);
+    }
+  }
+  private readonly among: Body[] = [];
 
   /** The nearest place to where he is wanted in which he fits, on the same floor. If there is none he gets the place he asked for, and the engine pushes him out. */
   private room(b: Body) {

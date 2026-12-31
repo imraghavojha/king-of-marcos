@@ -19,3 +19,4 @@ self.onmessage = async ({ data }: MessageEvent<Message>) => {
   };
   step();
 };
+postMessage('listening');

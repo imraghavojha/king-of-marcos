@@ -498,7 +498,7 @@ function lean(g: Game) {
       }
       continue;
     }
-    const at = onWay(b, RUN);
+    const at = onWay(b, RUN, undefined, { x: v.x[men[0]], z: v.z[men[0]] });
     if (at === null || !along(b.way, at)) {
       b.there = true;
       b.until = s.time + PATIENCE;

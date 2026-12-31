@@ -36,6 +36,8 @@ self.onmessage = ({ data }: MessageEvent<ToSolo>) => {
     postMessage({ type: 'skipped' });
   }
 };
+// The engine takes a moment to begin, and what is sent before somebody listens is lost.
+postMessage({ type: 'listening' });
 let failed = 0;
 
 async function start(data: Extract<ToSolo, { type: 'start' }>) {
