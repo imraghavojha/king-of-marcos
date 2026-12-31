@@ -144,6 +144,8 @@ export async function watch(id, { seed = 1, act, minutes = 20, without = false, 
       things.forEach((t, i) => {
         const [x, y, z] = t.boxes[0];
         if (!g.world.active(base + i) || t.model === 'horse' || Math.hypot(x - me[0], z - me[2]) > RADIUS) return;
+        // The score of a tower leaves out the storeys he is not on.
+        if (Math.abs(y - me[1]) > 3.4) return;
         const hulls = t.boxes.map((b) => body(t.key, b.slice(3, 6), pose([b[0], b[1], b[2]], b[6], b[7] ?? 0)));
         const drawn = f.notes.some((n) => {
           if (n.model !== t.model || Math.hypot(n.position[0] - x, n.position[2] - z) > 14) return false;

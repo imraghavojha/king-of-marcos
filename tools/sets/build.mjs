@@ -99,7 +99,7 @@ export async function gather(id, only = () => true, change = (f) => f) {
     worlds = new Map(),
     out = [];
   const solid = (n) => !why(n.model) && !String(n.key).startsWith('pickup') && geometryOf(n);
-  const { rows } = survey(o, solid, (act, index, base, g) => worlds.set(index, seen(g)), only);
+  const { rows } = survey(o, solid, (act, index, base, g) => worlds.set(index, { ...seen(g), then: g.copy() }), only);
   for (const [index, act] of o.g.mission.acts.entries())
     if (only(index))
       for (const h of horses(id, act.id))
@@ -112,9 +112,13 @@ export async function gather(id, only = () => true, change = (f) => f) {
           from: undefined,
           ...h,
         });
+  let now;
   for (const r of rows) {
-    const s = worlds.get(r.index),
-      drawn = r.note.model === 'horse' ? null : stageItem(r.note, o.g.world);
+    const s = worlds.get(r.index);
+    // Its own act, and not the last one that was looked at: there the lake may have risen or a floor may be gone.
+    if (now !== r.index) o.g.restore(s.then);
+    now = r.index;
+    const drawn = r.note.model === 'horse' ? null : stageItem(r.note, o.g.world);
     if (drawn && !bulky(drawn.bounds)) continue;
     const y = drawn ? drawn.matrix.elements[13] : r.note.position[1],
       row = {
