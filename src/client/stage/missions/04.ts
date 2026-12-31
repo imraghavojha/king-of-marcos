@@ -113,8 +113,8 @@ function onHisWay(f: Frame, t: number, start: Vec3) {
     [from, fromAt] = KINGS[k], a = !back && k === 0 ? start : fromAt, [to, b] = KINGS[k + 1], s = clamp((u - from) / (to - from)), at = mix(a, b, s);
   if (u >= WALKS) f.actor('king', 'king', at, 'wait', east, { ground: true });
   else if (k === 1) f.actor('king', 'king', at, 'pull', east);
-  else if (back) f.route('king', 'king', b, a, 1 - s);
-  else f.route('king', 'king', a, b, s);
+  else if (back) f.route('king', 'king', b, a, 1 - s, k > 1 ? 'run' : 'walk');
+  else f.route('king', 'king', a, b, s, k > 1 ? 'run' : 'walk');
   if (!back) f.put('loaf', 'bread', f.at(at, 0.3, 1.05, 0.25, east), { yaw: 0.6 });
   if (k > 1) f.light('kingsWay', f.at(at, 0, 4.6), 1500, 9, 0xffd9a0);
 }
@@ -142,12 +142,12 @@ function king(f: Frame) {
   }
   if (f.has('king/gone')) return;
   // Whoever is held up there is a metre and a half from him, and he does not lean back.
-  const asked = f.recent('king/guests', 20) && !f.has('moment/thrown'),
+  const asked = f.recent('king/guests', 20) && !f.has('king/nods') && !f.has('king/struck'),
     rises = f.recent('moment/yield', 30);
   // What he thinks of it, for whoever looks up. Bored, he has his side to them and his supper in his hand. When the stand
   // likes them he comes to the edge and looks down.
   const love = f.at('love')[0] || 0,
-    held = f.has('king/guests') && !f.has('moment/thrown'),
+    held = f.has('king/guests') && !f.has('king/nods') && !f.has('king/struck'),
     edge = !held && !rises && love >= 24, step = last ? Math.max(0, f.s.tick - last.tick) / 66 : 1,
     at = down >= home ? 0 : clamp(out + (edge ? step : -step));
   seats.set(f.cues, { tick: f.s.tick, out: at });

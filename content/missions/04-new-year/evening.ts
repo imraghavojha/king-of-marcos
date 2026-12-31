@@ -438,6 +438,8 @@ function tower(ctx: MissionContext) {
     c['tower/x'] = v.x[i] + Math.cos(v.yaw[i]) * 6.5;
     c['tower/z'] = v.z[i] - Math.sin(v.yaw[i]) * 6.5;
     c['tower/y'] = v.y[i];
+    ctx.act({ piece: 'guild', do: 'remove' });
+    if (c['tower/there'] !== undefined) ctx.act({ piece: 'guildWreck', do: 'start', in: 2.1 });
     cue(ctx, 'tower/falls');
     for (const id of ['lashing0', 'lashing1', 'knot0', 'knot1']) ctx.act({ setProp: id, active: false });
     hush(ctx, 1.4);
@@ -817,7 +819,6 @@ function strays(ctx: MissionContext) {
   const c = ctx.counters,
     gone = ctx.players.filter((p) => outside(p.position));
   if (!gone.length) {
-    delete c.dragged;
     return;
   }
   c.strayed = (c.strayed ?? 0) + 1;
@@ -831,28 +832,8 @@ function strays(ctx: MissionContext) {
     ctx.act({ send: hunt, from: gone[0].position, contingent: 'orsola', group: 'hunt', horn: true });
   }
   if (due(ctx, 'said/leave', 'said/gone', 26)) say(ctx, lines.leave);
-  // In a net or on the ground, he goes back in over somebody's saddle.
-  // Getting up again in between does not help: once he has been down among them, they have him.
-  const down = gone.filter((p) => p.netTicks || p.stance === 'downed');
-  if (!down.length && c.dragged === undefined) return;
-  const caught = down.length ? down : gone;
-  c.dragged ??= ctx.tick;
-  if (ctx.tick - c.dragged < 75) return;
-  delete c.dragged;
-  c.strayed = 0;
-  for (const p of caught) {
-    // placed: at the drain, after they have been dragged off. The picture goes black, as for everybody whom the simulation moves.
-    p.position = bowl(37 + (p.id % 2), 45.2 + (p.id % 3) * 0.6);
-    p.velocity = [0, 0, 0];
-    p.health = Math.max(55, p.health);
-    p.stance = 'crouch';
-    p.netTicks = 0;
-    p.motion = newMotion();
-  }
-  ctx.act({ group: 'hunt', pose: 'flee' });
-  cue(ctx, 'moment/dragged');
-  say(ctx, lines.back);
-  please(ctx, 'bleed');
+  // Nets and knockdowns use the same rescue and recovery as the fight on the grass.
+  // A runner may take the outside route. Let the guards follow instead of resetting the party.
 }
 /** Whoever has gone home is gone, once nobody can see him walk. */
 function home(ctx: MissionContext) {

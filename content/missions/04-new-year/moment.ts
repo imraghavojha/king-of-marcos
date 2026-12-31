@@ -9,6 +9,7 @@ import type { Big, MissionContext } from '../../../src/sim/mission.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { BEFORE, FLOOD, RUN_IN, rush, shoulders } from './runners.ts';
 import { CAMP_ID, pieces, things } from './camp.ts';
+import { guild } from './siege.ts';
 import { bowl, local, yaw } from './places.ts';
 
 // The tower and the mast. docs/SETPIECES.md says what it is for, PLAN.md where it sits in the evening.
@@ -151,6 +152,7 @@ export const course: CourseDef = {
         return { t: 0.3 + far / FLOOD_PACE, move: [p[0] - FLOOD[0][0], 0, p[2] - FLOOD[0][2]] as Vec3, ease: 'linear' as const };
       }),
     },
+    ...guild,
     { id: 'frame', on: 'tower', at: [0, 0, 0], late: true, blocks: frame, keys: [] },
   ],
   // A falling player can catch the top rail at the point he reaches it. No assigned places.

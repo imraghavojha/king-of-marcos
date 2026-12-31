@@ -36,6 +36,13 @@ const gifts: Prop[] = [0, 1, 2, 3, 4].map((i) => ({ id: 'gift' + i, at: bowl(10,
 function fight(ctx: MissionContext): Vec3 | null {
   const c = ctx.counters;
   if (c.broken !== undefined || c['over/' + c.round] !== undefined) return null;
+  // Through the broad gate first. Outside it an enemy on the other side of the rail
+  // made people charge the fence head-on.
+  const entrant = ctx.players.find((p) => p.health > 0);
+  if (entrant) {
+    const [x, , z] = local(entrant.position);
+    if (x > 30 && z > 36 && z < 49) return bowl(26, 41);
+  }
   if (c.round === 4) return c.yield === undefined ? whereabouts(ctx) : null;
   if (c.round === 3) {
     if (c['tower/down'] !== undefined) return null;
@@ -151,7 +158,7 @@ const acts: Act[] = [
       }),
   },
   {
-    id: 'The bowl',
+    id: 'The bowl', resumeAt: bowl(25, 43),
     goal: 'Face the levy',
     region: ['bowl', 'eastSeats', 'northStand', 'tunnelSouth', 'under', ...AROUND],
     // Where it is fought. The way to the king leads through forty spears, and nobody is sent there.
@@ -168,7 +175,7 @@ const acts: Act[] = [
   },
   {
     // The big moment. One way, and it is up. See moment.ts.
-    id: 'The tower',
+    id: 'The tower', resumeAt: bowl(-14, 32),
     goal: 'Climb the watchtower',
     // Its own top, and outside, so that somebody out there is not taken for having left already. Not the bowl: the engine
     // moves on to the furthest act whose ground somebody enters, and this one has to be begun.
@@ -180,7 +187,7 @@ const acts: Act[] = [
     done: ashore,
   },
   {
-    id: 'Out',
+    id: 'Out', resumeAt: bowl(26, 42),
     goal: 'Lead prisoners outside',
     region: AROUND,
     beacon: nearestExit,
@@ -205,6 +212,17 @@ export default {
   day: 2,
   contingent: 'household',
   start,
+  // See over a second rank of shields while surrounded. The normal camera still checks
+  // cover and owns every aiming frame. Keep the aim direction.
+  approach(act, position, player, snapshot) {
+    if (act !== 'The bowl' || player.stance !== 'stand') return null;
+    const v = snapshot.soldiers;
+    let close = 0;
+    for (let i = 0; i < v.count && close < 3; i++)
+      if (!v.pose?.[i] && v.flags[i] && Math.hypot(v.x[i] - position[0], v.z[i] - position[2]) < 5) close++;
+    if (close < 2) return null;
+    return { at: snapshot.objective?.target ?? position, pull: 0, wider: 9, back: -0.35, low: -0.85 };
+  },
   yaw: west,
   weapons: [],
   // Nobody in there has a gun, and falling over does not give him one.

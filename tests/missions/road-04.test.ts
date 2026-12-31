@@ -576,7 +576,7 @@ test('the end: the Champion who was spared comes up the bank after them while th
   const [i] = t.men('champion'), least = Math.min(...members(t.c).map((id) => Math.hypot(t.at(id)[0] - v.x[i], t.at(id)[2] - v.z[i])));
   assert.ok(over(t) && least < 9, `${least.toFixed(1)} m behind the last of them`);
 });
-test('the Champion does not vanish before their eyes when the road begins, and comes out of the door once nobody looks', { skip }, () => {
+test('the Champion walks to the road without a jump even when nobody looks', { skip }, () => {
   const t = game({ love: 40, spared: true }), v = t.g.s.army.view, [i] = t.men('champion'), p = t.g.s.players[0];
   // He stands in the open, twenty metres in front of somebody who looks at him (yaw 0 looks along -z).
   t.put(112, -6);
@@ -586,11 +586,11 @@ test('the Champion does not vanish before their eyes when the road begins, and c
   const each = () => { most = Math.max(most, Math.hypot(v.x[i] - was[0], v.z[i] - was[1])); was = [v.x[i], v.z[i]]; };
   t.stand(6, { each });
   assert.ok(most < 0.3, `${most.toFixed(1)} m in one step`);
-  assert.equal(t.n()['rd/him'], undefined, 'he waits for them to look away');
+  assert.ok(Math.hypot(v.x[i] - x, v.z[i] - z + 20) > 1, 'he sets off without waiting for the camera');
   // Past him, with their backs to him and to the door.
   const behind: Vec3 = [v.x[i], t.g.world.groundHeight(v.x[i], v.z[i] - 20, v.y[i] + 1), v.z[i] - 20];
-  t.stand(3, { each: () => { if (t.n()['rd/him'] === undefined) p.position = [...behind]; } });
-  assert.notEqual(t.n()['rd/him'], undefined, 'then he is at the door');
+  t.stand(3, { each: () => { each(); p.position = [...behind]; } });
+  assert.ok(most < 0.3, 'turning away does not move him to the door');
 });
 test('group: whoever sleeps is lifted onto a back, not there from one step to the next', { skip }, () => {
   const t = game({ love: 40 }), was = new Map(PEOPLE.map((id) => [id, [...t.at(id)] as Vec3]));

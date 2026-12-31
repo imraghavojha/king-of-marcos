@@ -376,6 +376,8 @@ export interface Beat {
 }
 export interface Act {
   id: string;
+  /** Free ground for a fresh start at this act when the previous goal is a moving target. */
+  resumeAt?: Vec3;
   /** At most four words, shown once. */
   goal?: string;
   /** Names from Mission.areas. Together they are all the ground of this act. */

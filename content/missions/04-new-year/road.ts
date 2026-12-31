@@ -5,7 +5,6 @@ import type { Car } from '../../../src/sim/state.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { hidden } from '../../../src/sim/director.ts';
-import { stands } from '../../../src/sim/mover.ts';
 import { polygon } from '../../../src/sim/region.ts';
 import { gesture, gestures, type Gesture } from '../../../src/sim/gesture.ts';
 import { handling } from '../../../src/shared/vehicle.ts';
@@ -333,19 +332,6 @@ function slowest(c: C) {
 }
 /** Those with a place in the row, front to back. The lame one first, so that nobody loses him. */
 const row = (c: C) => { const us = members(c).filter((id) => rides(c, id) === undefined), s = sleeps(c), l = limps(c); return us.filter((id) => id !== s || (!us.includes(bears(c)!) && !laid(c))).sort((a, b) => Number(b === l) - Number(a === l)); };
-/** Out of whoever stood there before him, a hand's breadth in a step. */
-function stepsOut(c: C, h: { position: Vec3 }, k: number, others: Vec3[]) {
-  const w = host(c).world, [x, y, z] = h.position, o = others.find((q) => Math.hypot(q[0] - x, q[2] - z) < 0.6);
-  if (!o) return;
-  const away = Math.hypot(x - o[0], z - o[2]) > 0.01 ? Math.atan2(x - o[0], z - o[2]) : k * 2.4;
-  for (const turn of [0, 0.8, -0.8, 1.6, -1.6]) {
-    const X = x + Math.sin(away + turn) * 0.04, Z = z + Math.cos(away + turn) * 0.04, Y = w.groundHeight(X, Z, y + 0.4);
-    if (Math.abs(Y - y) >= 0.3 || w.blocked(X, Y, Z, 0.25, 1.6)) continue;
-    // placed: four centimetres a step, and only where blocked() finds room for a man.
-    h.position = [X, Y, Z];
-    return;
-  }
-}
 // The map can join a landing and the ramp below in one straight line. The
 // errand looks for a floor at most 60 cm above that line. Keep the level
 // part in the route so a walker cannot fall through to the room underneath.
@@ -422,7 +408,7 @@ function people(c: C) {
     const h = c.person(id)!;
     if (climbsOut(c, id)) return;
     const back = Math.floor(k / 2) * 1.15 + 0.2, base = along(c, n['rd/at'] - back / STEP), next = along(c, n['rd/at'] - back / STEP + 1.5);
-    const d = Math.max(0.01, flat(base, next)), side = (k % 2 ? 0.45 : -0.45) * (walkers.length > 1 ? 1 : 0), car = towardsCar(c, id), to: Vec3 = car ?? roundCars(c, d < 0.05 ? base : [base[0] + ((next[2] - base[2]) / d) * side, base[1], base[2] - ((next[0] - base[0]) / d) * side], 9);
+    const d = Math.max(0.01, flat(base, next)), side = (k % 2 ? 0.45 : -0.45) * (walkers.length > 1 ? 1 : 0), car = towardsCar(c, id), to: Vec3 = car ?? (d < 0.05 ? base : [base[0] + ((next[2] - base[2]) / d) * side, base[1], base[2] - ((next[0] - base[0]) / d) * side]);
     const far = flat(h.position, to), errand = g.s.errands[id];
     if (why === 'down' || why === 'fear') { h.mode = 'hide'; h.hideAt = [...h.position]; delete g.s.errands[id]; return; }
     if (h.mode !== 'wait') h.mode = 'wait';
@@ -430,7 +416,6 @@ function people(c: C) {
     // Not further off than he can make good: whoever is five metres behind walks on an errand, slower than the row.
     if (!car && n['rd/at'] - back / STEP < Math.max(0, n['rd/n'] - KEPT + 1) && flat(h.position, base) < Math.min(3.5, 0.8 + back) && Math.abs(h.position[1] - base[1]) < 1.2) {
       if (errand) delete g.s.errands[id];
-      stepsOut(c, h, k, walkers.slice(0, k).map((q) => c.person(q)!.position));
       return;
     }
     // Still on the way out of the building, or left behind somewhere.
@@ -444,9 +429,7 @@ function people(c: C) {
     if (errand) delete g.s.errands[id];
     if (far < 0.01) return;
     const w = g.world, most = Math.min(far, ((far > 1 ? 2.9 : 2.5) + (hunting(c) ? 1 : 0)) / 30) / far, x = h.position[0] + (to[0] - h.position[0]) * most, z = h.position[2] + (to[2] - h.position[2]) * most, y = w.groundHeight(x, z, h.position[1] + 0.7);
-    // The middle of the trail is always free: somebody has just walked there.
-    if (w.blocked(x, y, z, 0.24, 1.6) && k % 2 === 0) { h.position = [h.position[0] + (base[0] - h.position[0]) * 0.05, h.position[1], h.position[2] + (base[2] - h.position[2]) * 0.05]; h.position[1] = w.groundHeight(h.position[0], h.position[2], h.position[1] + 0.7); return; }
-    h.position = roundCars(c, [x, Math.abs(y - h.position[1]) < 1.2 ? y : to[1], z]);
+    h.position = [x, Math.abs(y - h.position[1]) < 0.55 ? y : h.position[1], z];
   });
   // On his back. He does not wake.
   const s = sleeps(c), b = bears(c), on_ = s && b && rides(c, s) === undefined ? c.person(b) : undefined;
@@ -502,18 +485,6 @@ function climbsOut(c: C, id: string) {
   if (left > 1) n['rd/off/' + id] = left - 1;
   else for (const q of ['', 'x', 'z']) delete n['rd/off/' + q + id];
   return true;
-}
-/** Nobody walks through a car, also not through one with somebody at the wheel. `most`: metres in one step. A place where somebody is to stand goes
- *  all the way out at once: they walked into the standing cart as fast as they were pushed out of it. */
-function roundCars(c: C, p: Vec3, most = 0.12): Vec3 {
-  for (const v of host(c).s.vehicles) {
-    if (v.kind === 'horse' || Math.abs(v.position[1] - p[1]) > 1.6 || flat(v.position, p) > 6) continue;
-    const [x, z] = fromCar(v, p), dx = handling[v.kind].width + 0.32 - Math.abs(x), dz = handling[v.kind].length + 0.32 - Math.abs(z);
-    if (dx <= 0 || dz <= 0) continue;
-    const by = Math.min(most, dx, dz), out = dx < dz ? inCar(v, [x + (x < 0 ? -by : by), 0, z]) : inCar(v, [x, 0, z + (z < 0 ? -by : by)]);
-    if (!host(c).world.blocked(out[0], p[1] + 0.05, out[2], 0.24, 1.5)) p = [out[0], p[1], out[2]];
-  }
-  return p;
 }
 function boards(c: C, us: string[]) {
   const n = c.counters, g = host(c), all = g.s.vehicles, foot = us.filter((id) => rides(c, id) === undefined);
@@ -595,12 +566,10 @@ function champion(c: C) {
   if (!v.pose[i]) pose(g, i, 'patrol');
   if (n['rd/n'] === undefined) return;
   // He was somewhere in the building. He comes out by the same door as they did.
-  // Not before their eyes: he vanished 46 m away and stood 17 m in front of somebody in the same step. Until nobody looks at either place he stands and looks after them.
+  // He walks to the trail from wherever he finished the fight.
   if (n['rd/him'] === undefined) {
-    const door = on(c, [79, 9], -35.5);
-    if (flat(him, along(c, 0)) <= 14) mark(c, 'rd/him');
-    else if (hidden(g, ...him) && hidden(g, ...door)) { mark(c, 'rd/him'); [v.x[i], v.y[i], v.z[i]] = door; return; } // placed: nobody looks at him or at the door
-    else return void doing(c, i, 'stand', nearestTo(c, him)?.position);
+    if (flat(him, along(c, 0)) > 14) return void towards(c, i, along(c, 0), 3.4);
+    mark(c, 'rd/him');
   }
   if (since(c, 'road/sir') >= 0 && since(c, 'road/sir') < 7) { const [r] = alive(c, RIDERS); return r === undefined ? undefined : void doing(c, i, 'stand', where(c, r)); }
   // His own place on the trail, so that he never cuts a corner through a fire.
@@ -621,8 +590,6 @@ function champion(c: C) {
 }
 function room(c: C, j: number, him: Vec3) {
   if (!gesture(host(c), j, null)) return;
-  const p = where(c, j), d = Math.max(0.1, flat(p, him));
-  if (d < 2.6 && !towards(c, j, [p[0] + ((p[0] - him[0]) / d) * 0.8, p[1], p[2] + ((p[2] - him[2]) / d) * 0.8], 1.2)) return;
   doing(c, j, 'salute', him);
 }
 
@@ -642,13 +609,7 @@ function gallop(c: C, i: number, to: Vec3, speed: number, near = 0.5) {
   if (d < near) { v.pose[i] = 8; v.anim[i] = anim.mounted; return true; }
   let dx = (to[0] - v.x[i]) / d, dz = (to[2] - v.z[i]) / d;
   for (const f of FIRES) { const q = at(f.at), ox = v.x[i] - q[0], oz = v.z[i] - q[2], o = Math.hypot(ox, oz); if (o < 5 && o < d && flat(q, to) > 3.6) { const s = dx * oz - dz * ox > 0 ? 1 : -1, w = (5 - o) / 2; dx += ((ox / o) * 0.6 - (oz / o) * 0.8 * s * -1) * w; dz += ((oz / o) * 0.6 + (ox / o) * 0.8 * s * -1) * w; } }
-  // Round parked cars, with the whole horse: the least bend that is free for the next lengths, rather on the side to which he turns already.
-  const straight = Math.atan2(-dx, -dz), ahead = Math.min(3.6, d), free = (yaw: number) => [0.6, 1.8, 3.6].every((q) => q > ahead + 0.5 || !stands(g, v.x[i] - Math.sin(yaw) * q, v.y[i], v.z[i] - Math.cos(yaw) * q, yaw));
-  if (!free(straight)) {
-    const lean = (yaw: number) => Math.abs(Math.atan2(Math.sin(yaw - v.yaw[i]), Math.cos(yaw - v.yaw[i])));
-    const bend = [0.25, -0.25, 0.5, -0.5, 0.8, -0.8, 1.1, -1.1, 1.5, -1.5].sort((p, q) => Math.abs(p) + 0.5 * lean(straight + p) - Math.abs(q) - 0.5 * lean(straight + q)).find((b) => free(straight + b));
-    if (bend !== undefined) [dx, dz] = [-Math.sin(straight + bend), -Math.cos(straight + bend)];
-  }
+  // The rider asks for a heading. The horse body takes the step against parked cars.
   const m = Math.hypot(dx, dz) || 1, go = Math.min(d, speed / 30), x = v.x[i] + (dx / m) * go, z = v.z[i] + (dz / m) * go;
   [v.x[i], v.z[i]] = [x, z];
   v.y[i] += Math.max(-0.2, Math.min(0.2, g.world.groundHeight(x, z, v.y[i] + 0.8) - v.y[i]));
