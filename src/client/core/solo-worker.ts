@@ -8,7 +8,7 @@ import { loadHeight } from '../../shared/height.ts';
 import type { ParkedFile } from '../../shared/parked.ts';
 import type { InputFrame, SessionConfig, SoldierView } from '../../shared/types.ts';
 
-export type ToSolo = { type: 'start'; save?: 'new' | 'resume'; config: SessionConfig; ground: ArrayBufferLike | null; tiles: ArrayBufferLike[]; parked: ParkedFile | null; trunks: ArrayBufferLike | null; props: ArrayBufferLike | null; cityIndex: CityIndex | null; cuts: GroundCut[] } | { type: 'input'; player: number; frame: InputFrame };
+export type ToSolo = { type: 'save' } | { type: 'start'; save?: 'new' | 'resume'; config: SessionConfig; ground: ArrayBufferLike | null; tiles: ArrayBufferLike[]; parked: ParkedFile | null; trunks: ArrayBufferLike | null; props: ArrayBufferLike | null; cityIndex: CityIndex | null; cuts: GroundCut[] } | { type: 'input'; player: number; frame: InputFrame };
 
 let sim: Game | null = null;
 let saving: SessionConfig | undefined;
@@ -30,6 +30,16 @@ self.onmessage = ({ data }: MessageEvent<ToSolo>) => {
   // What an async listener throws is told to nobody, and the picture of the mission would load for ever.
   if (data.type === 'start') { start(data).catch((error) => { console.error('The mission could not begin:', error); postMessage({ type: 'failed', message: String(error?.message ?? error) }); }); return; }
   if (!sim) return;
+  if (data.type === 'save') {
+    const done = () => postMessage({ type: 'flushed' });
+    if (!saving || !sim.s.objective || sim.s.retry || !sim.s.players.some(p => p.health > 0)) { done(); return; }
+    try {
+      const slot = { checkpoint: sim.save(), retry: sim.savedCheckpoint(), choices: choices.slice() };
+      void writeSlot(saving, slot, actOf(sim.mission,sim.s.step))
+        .then(() => postMessage({ type: 'saved' }), cannotSave).finally(done);
+    } catch (error) { cannotSave(error); done(); }
+    return;
+  }
   // Every step is answered. The picture waits for the answer, and one that never comes would stop it for good.
   try { step(sim, data); } catch (error) {
     if (!failed++) console.error('A step failed, the game goes on:', error);
@@ -73,8 +83,8 @@ function step(sim: Game, data: Extract<ToSolo, { type: 'input' }>) {
     if (finished) {
       void writeSlot(saving, null).catch(cannotSave);
       saving = undefined;
-    } else if (sim.s.acts.lastSave === sim.s.time || (sim.s.time === 90 && !sim.s.acts.lastSave && !sim.s.retry)) {
-      void writeSlot(saving, { checkpoint: sim.save(), choices: choices.slice() }, actOf(sim.mission, sim.s.step)).then(() => postMessage({ type: 'saved' }), cannotSave);
+    } else if (sim.s.acts.lastSave === sim.s.time || (sim.s.time === 90 && !sim.s.acts.lastSave && !sim.s.retry && sim.s.players.every(p => p.health > 0))) {
+      void writeSlot(saving, { checkpoint: sim.save(), retry: sim.s.acts.lastSave ? undefined : sim.savedCheckpoint(), choices: choices.slice() }, actOf(sim.mission, sim.s.step)).then(() => postMessage({ type: 'saved' }), cannotSave);
     }
   }
   let broken: Record<number, number[]> | undefined;
