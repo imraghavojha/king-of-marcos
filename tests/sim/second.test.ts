@@ -131,7 +131,7 @@ test('the same fight twice, also through a checkpoint', () => {
     const g = field({ players: 4, men: crowd, places: [[0, 0, 0], [25, 0, 0], [28, 0, 0], [25, 0, 3]] });
     for (let t = 0; t < 600; t++) {
       for (const p of g.s.players) p.health = 100;
-      if (save && t === 300) g.restore(g.save());
+      if (t === 300) { const s = g.save(); if (save) g.restore(s); }
       g.tick();
     }
     return [...g.s.army.view.x.slice(0, 14), ...g.s.army.view.z.slice(0, 14), g.s.counters['second/thrown'] ?? 0];
