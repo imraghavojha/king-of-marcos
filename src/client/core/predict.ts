@@ -3,7 +3,8 @@ import { Button } from '../../shared/types.ts';
 import { TICK_DT } from '../../shared/constants.ts';
 import { stepWithReaction } from '../../shared/backstep.ts';
 import type { MovementWorld } from '../../shared/movement.ts';
-import { stepVehicle, type DrivingState, type Impact } from '../../shared/vehicle.ts';
+import { CAR_BODY, PUSH_AHEAD, standing } from '../../shared/solid.ts';
+import { outline, withinVehicle, stepVehicle, type DrivingState, type Impact } from '../../shared/vehicle.ts';
 import type { InputFrame, PlayerState, Quat, Vec3, VehicleState } from '../../shared/types.ts';
 
 const copy = (s: PlayerState): PlayerState => ({ ...s, position: [...s.position], velocity: [...s.velocity], motion: s.motion && { ...s.motion } });
@@ -16,7 +17,24 @@ function predict(p: PlayerState, frame: InputFrame, world: MovementWorld) {
     const car = world.boats?.[p.on[1]];
     if (car && car.id === p.on[1]) next.boards = walkToDoor(world, next, car);
   }
+  // While a packet is missing, do not carry him on past the edge of the bumper.
+  // A crowd uses the same velocity, so only release it as he actually crosses a moving car’s flank.
+  if (p.swept && !p.floored && p.vehicle === null && clearsBumper(p, next, world)) delete next.swept;
   return next;
+}
+
+function clearsBumper(p: PlayerState, next: PlayerState, world: MovementWorld) {
+  const from = world.crew?.find(q => q.id === p.id)?.position;
+  if (!from || !p.swept) return false;
+  for (const v of world.boats ?? []) {
+    // Both places at the time the server saw the contact. The car has not advanced with the predicted steps.
+    if (standing(v) || Math.abs(from[1] - v.position[1]) > 1.2 || !withinVehicle(v, from[0], from[2], CAR_BODY + PUSH_AHEAD)) continue;
+    const s = 2 * v.rotation[1] * v.rotation[3], c = 1 - 2 * v.rotation[1] ** 2;
+    const side = ([x, , z]: Vec3) => (x - v.position[0]) * c - (z - v.position[2]) * s;
+    const edge = outline[v.kind].wide + CAR_BODY, to = side(next.position);
+    if (Math.abs(side(p.position)) < edge && Math.abs(to) >= edge && to * (p.swept[0] * c - p.swept[1] * s) > 0) return true;
+  }
+  return false;
 }
 
 /** Moves the local player at once and folds in the simulation's answer when it comes back. */
