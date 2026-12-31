@@ -317,7 +317,7 @@ function students(c: C) {
   });
   const boy = c.person('tally');
   if (boy && mark(c, 'fire/tally')) c.act({ person: 'tally', to: WATCH, pace: 'run' });
-  if (c.id !== 'fire' && c.near('lobby', 9) && mark(c, 'fire/follow')) [...readers, boy].forEach((h) => { if (h) c.act({ person: h.id, mode: 'follow' }); });
+  // Each has a place in the lobby. They run in order when the door opens.
 }
 const seen = (c: C, [x, y, z]: ArrayLike<number> & Iterable<number>) => c.players.some((p) => Math.abs(p.position[1] - y) < 3 && Math.hypot(p.position[0] - x, p.position[2] - z) < 26);
 /** Everybody else drops what he does and is outside before anybody comes by. Whoever is seen is seen running. */

@@ -63,10 +63,15 @@ export function wayDown(c: C): Vec3 {
 
 /** Seconds until the door is down. */
 const LIES = 1.2;
-/** One after the other through that door as soon as it lies, and each to a place of his own on the steps. Never west of the middle: the way there leads under them. */
+// Clear the exit in single file and wait on the open terrace. Below the
+// first landing the rail narrows to one route for both the party and the students.
+export const TERRACE: Vec3[] = [
+  [-384.9, 3.18, 44.8], [-384.7, 3.18, 46.2], [-384.5, 3.18, 47.6],
+  [-384.3, 3.18, 49], [-384.1, 3.18, 50.4],
+];
 function leave(c: C) {
   const t = since(c, 'door/open');
-  if (c.id !== 'door' || t < LIES || t >= 6) return;
+  if (c.id !== 'door' || t < LIES) return;
   // From the far end of the lobby a reader has several metres on the
   // lookout by the door. Sending them in seat order let him run through
   // the column, then share a step with a reader all the way down.
@@ -82,8 +87,7 @@ function leave(c: C) {
     const d = Math.hypot(h.position[0] - u, h.position[2] - v);
     if (d < nearest) { nearest = d; first = id; }
   }
-  const [x, y, z] = areas.steps.center;
-  if (first && mark(c, 'leaves/' + first)) c.act({ person: first, to: [x + 1.3 * (k % 3), y, z + 1.4 * (k > 2 ? 1 : 0)], pace: 'run' });
+  if (first && mark(c, 'leaves/' + first)) c.act({ person: first, to: TERRACE[k], pace: 'run' });
 }
 /** Push until alarm sounds. It works from both sides, in every act. */
 export function door(c: C) {
