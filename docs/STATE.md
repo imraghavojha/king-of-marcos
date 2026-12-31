@@ -46,7 +46,7 @@ Done and merged: [test audit](audit/tests-changed.md) (37 of 161 had been made e
 Whole games by anybody who does not know the way. Real-time feel. Everything marked `·` in the matrix.
 
 ## The Mac
-Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Helpers use the quick lanes and single files; the lead runs everything once per merged state. Pictures: two pages work, eight may be open. Only the lead changes the numbers. 30 GB of disk are free, and must stay.
+Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Helpers use the quick lanes and single files; the lead runs everything once per merged state. Pictures: two pages work, eight may be open. Only the lead changes the numbers. 69 GB of disk are free; 30 is no longer a hard limit [O, 31 December].
 
 ## Next
 1. Both lines short; the merged build's tests green.
