@@ -107,3 +107,19 @@ test('04 both sleds stop a body at each pad, with air between them for a shot an
   }
   assert.ok(!w.blocked(...mission.areas.sled.center, 0.31, 1.66));
 });
+
+test('04 the queue and the student at the exit have room at the tunnel walls', { skip: !existsSync('assets/built/city') }, async () => {
+  const load = await levelFor(mission.id);
+  for (const act of ['Below', 'Out']) {
+    const game = new Session({ mission: mission.id, act, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, load()).game;
+    const f = new Frame(mission, game.tick().snapshot, new Map(), act, 1);
+    newYear(f);
+    const queue = f.notes.filter((n) => n.key.startsWith('queue/') || n.key === 'student');
+    assert.equal(queue.length, act === 'Below' ? 6 : 1);
+    for (const n of queue) {
+      const [x, y, z] = n.position,
+        floor = game.world.groundHeight(x, z, y + 0.65);
+      assert.ok(!game.world.blocked(x, floor, z, 0.31, 1.66), n.key);
+    }
+  }
+});

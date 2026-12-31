@@ -63,7 +63,7 @@ function under(f: Frame) {
     for (const [i, [x, z]] of ([[31.6, 2], [32.4, 4.4], [33.8, 1.6], [34.6, 3.8], [33.2, 3.1], [31.8, -9.4], [33.4, -7.6], [34.6, -9.2]] as const).entries())
       f.actor('penned' + i, 'held' + ((i * 5 + 3) % 8), bowl(x, z, 0.17), (['sit', 'wait', 'hide', 'sit'] as const)[i % 4], west + i * 1.3 + 0.15 * Math.sin(f.t * 0.27 + i));
   // The queue, six people whom one passes at arm's length and then stands beside until the boards open. They have the only light behind them,
-  // so each of them is an outline first. The middle of the tunnel stays free, z 45.3 to 46.9. Nobody turns round; what changes, changes slowly.
+  // so each of them is an outline first. The middle of the tunnel stays free between the two pairs. Nobody turns round; what changes, changes slowly.
   if (!f.is('Out') && !f.has('stadium/salvo')) {
     const called = f.has('mouth/wait'),
       gone = f.has('mouth/opens') ? f.age('mouth/opens') : -1,
@@ -71,15 +71,15 @@ function under(f: Frame) {
       roar = f.recent('below/roar', 5) && !called && !burns;
     // Whoever comes from the cells passes these two first: one lies along the wall, the other kneels and will not stop. Every now and then
     // there is a piece of bread, and the larger half is for the one who lies there.
-    f.actor('queue/hurt', 'held6', bowl(51.1, 44.55, 0.18), 'lie', west, { ground: true });
-    f.actor('queue/helps', 'held2', bowl(51.2, 45.08, 0.18), burns || f.t % 34 < 23 ? 'tend' : 'bread', north, { ground: true });
+    f.actor('queue/hurt', 'held6', bowl(51.1, 44.92, 0.18), 'lie', west, { ground: true });
+    f.actor('queue/helps', 'held2', bowl(51.2, 45.45, 0.18), burns || f.t % 34 < 23 ? 'tend' : 'bread', north, { ground: true });
     // This one has stopped waiting for anything. The boards go up, and nothing changes. And somebody sleeps on their shoulder all the same.
     // Both have their backs to the wall. The boards going up wakes the sleeper.
-    f.actor('queue/alone', 'held4', bowl(54.4, 47.2, 0.18), 'floorHug', north, { ground: true });
-    f.actor('queue/sleeps', 'held0', bowl(54.8, 47.2, 0.18), gone > 0.8 || burns ? 'floor' : 'asleep', north, { ground: true });
+    f.actor('queue/alone', 'held4', bowl(54.4, 47.1, 0.18), 'floorHug', north, { ground: true });
+    f.actor('queue/sleeps', 'held0', bowl(54.8, 47.1, 0.18), gone > 0.8 || burns ? 'floor' : 'asleep', north, { ground: true });
     // The next one, and whoever will not let them go. Both look up when they roar above. When the boards go up the hands open.
     f.actor('queue/next', 'held1', bowl(46.9, 47.1, 0.18), roar ? 'hark' : 'stand', called ? west : west + 2.2, { ground: true });
-    f.actor('queue/holds', 'held5', bowl(47.4, 47.2, 0.18), gone < 0.5 ? 'clutch' : gone < 2.2 ? 'stand' : 'mouth', west, { ground: true });
+    f.actor('queue/holds', 'held5', bowl(47.4, 47.1, 0.18), gone < 0.5 ? 'clutch' : gone < 2.2 ? 'stand' : 'mouth', west, { ground: true });
   }
   // On the other side of the boards the first of them walks past, and then he walks back.
   if (shut && f.has('mouth/wait')) {
