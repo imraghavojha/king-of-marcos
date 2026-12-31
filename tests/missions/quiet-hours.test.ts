@@ -390,11 +390,11 @@ test('the lead car clears the parked escape car, the fallen wreck and the bus', 
   const { convoyPose, S } = await import('../../content/missions/01-quiet-hours/drive.ts');
   const { START, on } = await import('../../content/missions/01-quiet-hours/places.ts');
   const { CARS } = await import('../../src/shared/car-specs.ts');
-  const wreck = on(S.stone + 5, 2.6), bus = on(S.bus, 1);
+  const wreck = on(S.stone, 1.4), bus = on(S.bus, 6);
   const parked = [
     { x: 3548.5, z: -407.5, yaw: 0.8, spec: CARS.sedan! },
-    { x: wreck.at[0], z: wreck.at[2], yaw: wreck.yaw + 1.45, spec: CARS.sedan! },
-    { x: bus.at[0], z: bus.at[2], yaw: bus.yaw + 1.35, spec: CARS.bus! },
+    { x: wreck.at[0], z: wreck.at[2], yaw: wreck.yaw, spec: CARS.sedan! },
+    { x: bus.at[0], z: bus.at[2], yaw: bus.yaw + 0.42, spec: CARS.bus! },
   ];
   let last = convoyPose(START + 23);
   for (let s = START + 23; s < 1340; s += 0.25) {

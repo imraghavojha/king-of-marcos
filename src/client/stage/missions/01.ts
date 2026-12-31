@@ -734,11 +734,11 @@ export const quietHours: Score = (f) => {
       f.put('hitFire', 'blaze', road(457, 1.4).at, { size: Math.min(3.6, 1 + 2 * hit), far: 240 });
       f.light('hitGlow', above(457, 1.4, 2.6), 11000 * flame(1), 38, 0xffaa4b, 220);
     }
-    // A city bus across both lanes. It burns from the engine at the back, so the light shows which end is shorter.
+    // A city bus across the right lane. It burns from the engine at the back, so the light shows which end is shorter.
     if (f.has('road/bus')) {
-      f.put('busFireA', 'blaze', above(985, 4.6, 1.2), { size: 5, far: 300 });
-      f.put('busFireB', 'blaze', above(985, 1.6, 2.4), { size: 3.2, far: 300 });
-      f.light('busGlow', above(980, 3, 4), 15000 * flame(3), 46, 0xffaa4b, 240);
+      f.put('busFireA', 'blaze', above(981, 7.6, 1.2), { size: 5, far: 300 });
+      f.put('busFireB', 'blaze', above(984, 6.4, 2.4), { size: 3.2, far: 300 });
+      f.light('busGlow', above(980, 6.4, 4), 15000 * flame(3), 46, 0xffaa4b, 240);
     }
     // The pumps: one burns, then all of them go, and the roof over them is a torch.
     if (f.has('road/shop')) {

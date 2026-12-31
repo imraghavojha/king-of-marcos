@@ -23,7 +23,7 @@ import { hard } from './ease.ts';
 //  690 runners    Neighbours run along the verge. Riders chase them.
 //  800 riders     Four overtake along the verge, cross in front of you and jump the ditch. Arrows hit the bed.
 //  880 camp       Straight through their breakfast.
-//  985 bus        A burning bus across both lanes. Round it over the lawn.
+//  985 bus        A burning bus angled into the right lane. Follow the taillights to the left.
 // 1085 pumps      The 7-Eleven.
 // 1170 host       They walk in your direction, all of them. That is when you know where it is.
 // 1240 bank       Up the grass, and there they are.
@@ -45,7 +45,10 @@ const BEND = along([2672, -32, -450]).s;
 export function roadBeacon(s: number): Vec3 {
   const t = Math.abs(s - (BEND - 30)) / 48;
   const shorten = t < 1 ? 7 * (1 + Math.cos(Math.PI * t)) : 0;
-  return on(s + 42 - shorten).at;
+  const next = s + 42 - shorten;
+  // Aim down the open lane before the curve exposes the bus.
+  const left = Math.max(0, 1 - Math.abs(next - S.bus) / 56);
+  return on(next, -2.8 * left).at;
 }
 /** Where the way goes on. By River Road as well, for whoever leaves by the back gate. */
 export function onward(c: C): Vec3 {
@@ -298,7 +301,7 @@ export function convoyPose(travel: number) {
       0.75 * bend(777, 18) -
       3.7 * bend(524, 24) -
       3 * bend(881, 28) -
-      7.5 * bend(S.bus, 30);
+      2.8 * bend(S.bus, 42);
     const a = on(s - 6).at,
       b = on(s + 6).at,
       m = on(s).at;
@@ -321,7 +324,7 @@ export function drive(c: C) {
   if (mark(c, 'drive/set')) {
     c.act({ vehicle: 'sedan', at: on(S.stone, 1.4).at, yaw: on(S.stone).yaw, tag: 'hit' });
     c.counters['shut/' + c.vehicle('hit')!.id] = c.tick + 1;
-    c.act({ vehicle: 'bus', at: on(S.bus, 1).at, yaw: on(S.bus).yaw + 1.35, tag: 'bus' });
+    c.act({ vehicle: 'bus', at: on(S.bus, 6).at, yaw: on(S.bus).yaw + 0.42, tag: 'bus' });
     c.counters['shut/' + c.vehicle('bus')!.id] = c.tick + 1;
   }
   convoy(c);
