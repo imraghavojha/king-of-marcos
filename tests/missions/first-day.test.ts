@@ -160,6 +160,9 @@ test('behind the stockade is the hill, whatever became of the wall', () => {
   const g = start('quad');
   run(g, 0.5, areas.behind.center);
   assert.equal(act(g), 'hill');
+  const base = g.world.panelBase(THEIRS)!;
+  const panels = structures.find((b) => b.id === THEIRS)!.panels;
+  assert.ok(panels.every((_, i) => !g.world.active(base + i)), 'no invisible stockade left across the hill');
 });
 
 test('they kneel for a lowered weapon, a shot wakes a few, and it stops when it stops', () => {

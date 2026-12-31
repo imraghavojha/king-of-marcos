@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { Campaign, Captain } from '../campaign.ts';
 import { ranks } from './ranks.ts';
-import { areas, aisles, BRIDGES, EAST, files, inStakes, ladders, mass, start, starts, structures, towerWays, WEST } from './places.ts';
+import { areas, aisles, bays, BRIDGES, EAST, files, inStakes, ladders, mass, start, starts, structures, THEIRS, towerWays, WEST } from './places.ts';
 import { atQuad, atWall, decided, hour, keepers, openQuad, quad, wall } from './night.ts';
 import { fray } from './fray.ts';
 import { atBreach, big, breach, course, ruins } from './breach.ts';
@@ -172,11 +172,12 @@ export function firstDay(state: Campaign = {}): FirstDay {
           const beat = c.near('engine', 40) ? 'engine' : 'round';
           if (!host(c).s.acts.beats['quad/' + beat] && mark(c, 'again/' + beat)) return [lines[beat]];
         },
-        settle: [cue('stockade/falls')],
+        // Skipping ahead must remove the same timber the player sees fall.
+        settle: [cue('stockade/falls'), { collapse: THEIRS, panels: bays.map((_, k) => k), alone: true }],
         done: openQuad,
       },
       {
-        id: 'hill',
+        id: 'hill', resumeAt: areas.behind.center,
         goal: 'Reach Old Main',
         region: ['slope', 'hill'],
         beacon: (c) => {
