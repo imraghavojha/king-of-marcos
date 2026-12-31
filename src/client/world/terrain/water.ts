@@ -104,7 +104,7 @@ export class Springs {
     const transmittance=mix(vec3(-.61,-.235,-.28),vec3(-3.4,-4.4,-6).mul(this.black.mul(1.6).add(1)),muddy).mul(optical).exp()
       .mul(float(1).sub(glint.mul(.87))).mul(float(1).sub(foam));
     const through=highWater?transmittance.mul(float(1).sub(film.mul(.62))):transmittance;
-    const tint=highWater?mix(waterTint,mix(vec3(.123,.052,.018),vec3(.62,.48,.32),foam),film):waterTint;
+    const tint=highWater?mix(waterTint,mix(vec3(.066,.05,.034),vec3(.54,.48,.39),foam),film):waterTint;
     mat.colorNode=tint.mul(vec3(1).sub(through)).add(rain.mul(.055));
     mat.emissiveNode=refracted.mul(through).mul(small.a.sub(.5).mul(.42).add(1));
     mat.opacityNode=depth.smoothstep(0,.15).max(.24);

@@ -274,7 +274,7 @@ function wave(f: Frame) {
     }
   }
   // Those who run with a torch are beside him: he is the one of three hundred whom one knows.
-  if (f.has('bed/turns') && !f.has('wave/takes')) for (const p of f.s.players) if (!p.stunt && p.health > 0) { const { dx, dz } = down(along(p.position[0], p.position[2]).s); f.light('runs' + p.id, [p.position[0] + dx * 1.7 - dz * 0.9, p.position[1] + 2.25, p.position[2] + dz * 1.7 + dx * 0.9], 560 * flicker(f, p.id + 3), 5, FIRE, 120); }
+  if (f.has('bed/turns') && !f.has('wave/takes')) for (const p of f.s.players) if (!p.stunt && p.health > 0) { const { dx, dz } = down(along(p.position[0], p.position[2]).s); f.light('runs' + p.id, [p.position[0] + dx * 1.7 - dz * 0.9, p.position[1] + 2.25, p.position[2] + dz * 1.7 + dx * 0.9], 300 * flicker(f, p.id + 3), 5, 0xffc490, 120); }
   // Each of them has something to hold on to.
   for (const p of f.s.players) if (p.stunt?.kind === 'swept' && course.lines![p.stunt.on].afloat) f.put('beam' + p.id, 'propTimber', p.position, { carrier: p.id, hugged: true, size: 0.62 });
   // The look back: it comes out of the bed and over the lawns, and what it brings goes round slowly between the trees. Four pieces still burn, one of them below the elm with the men in it.
