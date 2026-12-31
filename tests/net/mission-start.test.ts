@@ -168,3 +168,35 @@ test('a page that needs four minutes for the next mission still finds its place,
     assert.equal(said.at(-1), slow === 1 ? 'room-closed' : 'not-found');
   }
 });
+
+test('whoever comes during a film finds it running, and whoever comes after it is over does not', async () => {
+  const { room, step, loaded, seats, hello } = await crew();
+  const says = (phase: string) => { const sim = room.hostedSim!, tick = sim.tick; sim.tick = () => { sim.tick = tick; const r = tick(); r.events.push({ type: 'mission', id: 'two', phase }); return r; }; };
+  const film = () => room['latest']?.film, watch = (n: number, on: boolean, epoch = seats.get(n)!.epoch) => room.message(n, JSON.stringify({ t: 'film', on, epoch }));
+  loaded(2);
+  says('film/wake');
+  step(34);
+  const at = room.stats().tick;
+  for (let k = 0; k < 20; k++) step(34);
+  await room.join(3, hello);
+  step(34);
+  assert.deepEqual(film(), { id: 'wake', at }, 'the late one is told what runs, and since when');
+  // Still loading, he keeps nothing alive: the two others skip it, and he begins beside them.
+  watch(1, false); watch(2, false, 200); step(34);
+  assert.ok(film(), 'one still watches, and an old page has no say');
+  watch(2, false); step(34);
+  assert.equal(film(), undefined);
+  watch(3, true); step(34);
+  assert.equal(film(), undefined, 'what is over does not begin again');
+  // Any film, not only the first. Whoever joined it counts as well, whoever is gone does not.
+  says('film/title');
+  step(34);
+  watch(1, false); watch(2, false); step(34);
+  assert.equal(film()?.id, 'title');
+  room.drop(3); step(34);
+  assert.equal(film(), undefined);
+  says('film/title'); step(34);
+  assert.ok(film());
+  says('restore'); step(34);
+  assert.equal(film(), undefined, 'a checkpoint ends it');
+});

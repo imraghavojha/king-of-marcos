@@ -211,9 +211,9 @@ export default {
     { id: 'answer', at: spot(12, 4.9, 5.1, 1.1), via: 'use', radius: 2.4, says: 'Answer', work: 0.8, actions: [cue('radio/answer')] },
     { id: 'bar', at: spot(10, 1.7, 4.9, 0.7), via: 'use', radius: 1.9, says: 'Take the bar', actions: [cue('bar/taken')] },
     // The lamp on their chest, for whoever has it to himself. crate.ts
-    { id: 'crate', at: spot(10, -6.1, -2, 0.02), via: 'use', radius: 1.9, work: 0.5, actions: [] },
+    { id: 'crate', says: 'Take the lamp', at: spot(10, -6.1, -2, 0.02), via: 'use', radius: 1.9, work: 0.5, actions: [] },
     { id: 'door', at: spot(9, -5.1, -10.2, 1.1), via: 'use', radius: 2, says: 'Pry open', work: 1.2, actions: [] },
-    ...LOADS.map((id, k) => ({ id, at: spot(5, ...BALES[k], 0.02), via: 'use' as const, radius: 2, heavy: { to: spot(5, ...LOADING), within: NEAR }, actions: [cue('lift/' + id)] })),
+    ...LOADS.map((id, k) => ({ id, says: 'Pull the bale', at: spot(5, ...BALES[k], 0.02), via: 'use' as const, radius: 2, heavy: { to: spot(5, ...LOADING), within: NEAR }, actions: [cue('lift/' + id)] })),
     // His last round, and whoever would like to do some of it for him. people.ts
     ...([['pane', spot(9, -3.6, 11.2, 0.9)], ['book', areas.book.center]] as const).map(([k, at]) => ({ id: 'round/' + k, at: [at[0], levels[8] + 0.9, at[2]] as Vec3, via: 'use' as const, radius: 1.9, work: 1, says: k === 'pane' ? 'Check the window' : 'Sign the book', actions: [] })),
     { id: 'lamp', at: spot(3, 2.6, 4.2, 1.1), via: 'use', radius: 2.4, says: 'Light the lamp', work: 2, actions: [cue('ward/light')] },

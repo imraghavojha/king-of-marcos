@@ -266,7 +266,8 @@ function house(b: Body, l: Country) {
   }
   cut(b);
   const left = flat(at, to);
-  if (b.go(to, slow ? 2.4 : INDOORS, 1)) {
+  // To the corner itself: a metre short of it the next line runs into the door post.
+  if (b.go(to, slow ? 2.4 : INDOORS, 0.4)) {
     b.del('left');
     return b.set('leg/n', n + by);
   }

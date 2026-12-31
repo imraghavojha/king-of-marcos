@@ -6,6 +6,7 @@ import type { Game } from './index.ts';
 import { contact } from './body.ts';
 import { wound } from './combat.ts';
 import { before } from './jostle.ts';
+import { fits } from './horse.ts';
 import { drop } from './kick.ts';
 import { unit as U } from './state.ts';
 
@@ -43,6 +44,9 @@ export function forgetEngine(g: Game) {
 /** Somebody else moves him, or he holds on to something: his place follows from that and not from his feet. */
 const carried = (p: PlayerState) => p.vehicle !== null || p.stance === 'dead' || !!p.stunt || p.draggedBy !== undefined || p.hooked !== undefined || !!p.swimming || p.deck !== undefined || (!!p.motion?.ticks && p.stance === 'mantle');
 
+/** Metres between the place the engine gives a horse and the one its own rules keep, from which the engine is right in any case. */
+const APART = 0.5;
+
 type Person = Game['s']['people'][number];
 const moved: [number, Body][] = [], folk: [Person, Body][] = [];
 /** Only for a comparison with the game as it was. It goes when the old rules go. */
@@ -62,6 +66,7 @@ export function authority(g: Game) {
     const key = b.id[i], x = b.x[i], z = b.z[i], reach = bodies.all.has(key) ? FAR : NEAR;
     if (!eyes.some((e) => (e[0] - x) ** 2 + (e[2] - z) ** 2 < reach * reach)) continue;
     if (known(was, i, key) && b.y[i] > was!.y[i] - 0.003 && (a.vy[i] < 0 || Math.max(b.y[i] - was!.y[i], b.y[i] - (k.left.get(key) ?? b.y[i])) < 0.003) && (broke || a.vy[i] < 0 || (s.time + i) % 3 === 0)) unsupported(g, i, was!.y[i]);
+    if ((s.time + i) % 3 === 0 && a.vy[i] >= 0 && !b.pose[i]) sunk(g, i);
     if (SETTLED.has(b.pose[i]) && !(b.flags[i] & 8)) continue;
     // Into the saddle or out of it, or over somebody's shoulder: then he is in his horse or on that man, and goes where they go.
     if ((s.counters[`saddle/${b.id[i]}`] ?? -9) >= s.time - 1) continue;
@@ -84,6 +89,9 @@ export function authority(g: Game) {
     if (o.x === b.x[i] && o.z === b.z[i] && o.Y === b.y[i]) continue;
     const at = feet(g, o);
     b.x[i] = at[0]; b.y[i] = at[1]; b.z[i] = at[2];
+    // Where the wall has left it is where the horse goes on from. horse.ts kept a place of its own, up to 70 cm away, and in every tick each put him back to his.
+    // Only where the whole horse has room, though: the engine's is shorter by a hand at both ends, and without the last place where it stood free it finds no way out.
+    if (a.rein[i] && (Math.hypot(at[0] - a.reinX[i], at[2] - a.reinZ[i]) > APART || fits(g.world, ...at, b.yaw[i], !!g.mission.firmHorses))) { a.reinX[i] = at[0]; a.reinZ[i] = at[2]; }
   }
   for (const [h, o] of folk) if (o.x !== h.position[0] || o.z !== h.position[2] || o.Y !== h.position[1]) { const at = feet(g, o); h.position[0] = at[0]; h.position[1] = at[1]; h.position[2] = at[2]; }
   k.left.clear();
@@ -112,6 +120,22 @@ function unsupported(g: Game, i: number, from: number) {
   a.vy[i] = 0;
   if (hard) wound(g, i, 150, [0, -4, 0], 'fall');
 }
+/** Metres in three ticks by which somebody comes up out of a slab. */
+const RISES = 0.12;
+/**
+ * He stands in the edge of a slab that is no higher than a step: his body begins above it, so the engine has nothing against that, and whoever stands still takes no step that would put him on top (mission 16, a guard
+ * with his feet 35 cm in a lip of the yard). Unless a mission tells him his place again in every tick: then he stays where it wants him, or he would go up and down.
+ */
+function sunk(g: Game, i: number) {
+  const { army: a, counters } = g.s, b = a.view, key = `lip/${b.id[i]}`, given = counters[key];
+  if (a.boss[i] || a.aboard[i] || a.thrown[i] || a.cling[i] || a.drag[i] || !g.world.boxes.length && !g.world.ground || counters[`props/${b.id[i]}`]) return;
+  const y = b.y[i], top = g.world.groundHeight(b.x[i], b.z[i], y + STEP);
+  if (top < y + 0.04) { if (given !== undefined) delete counters[key]; return; }
+  if (given === HELD) return;
+  if (given !== undefined && y < given - 0.05) { counters[key] = HELD; return; }
+  b.y[i] = counters[key] = Math.min(top, y + RISES);
+}
+const HELD = -1e6;
 /** The highest floor under his soles: over a crack between two boards he stands on both of them. */
 function floorOf(g: Game, x: number, y: number, z: number) {
   let under = g.world.groundHeight(x, z, y + STEP);

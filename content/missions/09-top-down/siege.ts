@@ -89,7 +89,7 @@ export function ropes(c: C) {
     const t = Math.max(0, c.tick - n[key + '/t']) / 30, high = Math.min(COPING, PACE * t - BELOW), over = Math.max(0, (PACE * t - BELOW - COPING) * 1.3);
     if (!(a.hp[i] > 0) || over >= INSIDE) { delete n[key]; delete n[key + '/t']; if (a.hp[i] > 0) { a.vy[i] = 0; pose(g, i, 'join'); } continue; }
     const out = 0.34 - over, [x, , z] = spot(12, e.x - e.in[0] * out, e.y - e.in[1] * out);
-    // Over it he comes down on the inside, step by step, and not in one tick.
+    // Over it he comes down on the inside, step by step, and not in one tick. placed: he hangs on his ladder and then on the coping, and there is nothing else out there to run into.
     [v.x[i], v.y[i], v.z[i]] = [x, ROOF + (over > 0.7 ? COPING * Math.max(0, 1 - (over - 0.7) / 1.2) : high), z];
     // Keep his hands on the coping until his feet reach the roof.
     // Switching to a walk at the crest left him striding over the drop.

@@ -134,6 +134,8 @@ export class Evening {
   readonly unlike = new Map<string, { n: number; worst: number; example: string }>();
   stepped = 0;
   private before = new Map<number, PlayerState>();
+  private men?: Snapshot['soldiers'];
+  private folk?: Snapshot['people'];
   private moves = new Map<number, readonly InputFrame[]>();
   private steps() {
     const { game } = this;
@@ -147,12 +149,16 @@ export class Evening {
       // The others where the server has them, so that only the rules are compared.
       const crew = world.crew;
       world.crew = game.s.players.map((q) => (q.id < p.id ? q : { ...q, position: [0, -1e4, 0] as Vec3 }));
+      // So are the men beside him: this asks for the rules, not for what a line does to what he knows.
+      const men = world.soldiers, folk = world.people;
+      if (this.men && !process.env.OLD_MEN) { world.soldiers = this.men; world.people = this.folk; }
       const moves = this.moves.get(p.id) ?? [];
       let mine = was;
       moves.forEach((move, n) => { mine = stepMovement(world.course ? { ...mine, clock: game.s.time - moves.length + n } : mine, move, world); });
       const metres = Math.hypot(...mine.position.map((v, n) => v - p.position[n]));
       if (world.course) world.course.state = state!;
       world.crew = crew;
+      world.soldiers = men; world.people = folk;
       const speed = Math.hypot(...mine.velocity.map((v, n) => v - p.velocity[n]));
       if (metres < 0.004 && speed < 0.15) continue;
       const r = (v: unknown) => JSON.stringify(v, (_, x) => (typeof x === 'number' ? Math.round(x * 1000) / 1000 : x)), keys = [metres >= 0.004 ? 'position' : 'velocity', ...(['stance', 'motion', 'stunt', 'crush', 'swept', 'floored', 'swimming', 'deck', 'stroll', 'netTicks'] as const).filter((k) => r(mine[k]) !== r(p[k]))];
@@ -163,6 +169,8 @@ export class Evening {
       if (Math.max(metres, speed / 30) > old.worst) { old.worst = Math.max(metres, speed / 30); old.example = `player ${p.id} act ${game.s.objective?.id} at ${r(was.position)} from speed ${r(was.velocity)} ${was.stance} input ${r(game.s.kit[i].frame)} speeds ${r(mine.velocity)} ${r(p.velocity)}, others ${r(game.s.players.filter((q) => q !== p).map((q) => q.position))}: here ${r(mine.position)}, server ${r(p.position)}; ground ${in_(world, p.position)} | ${in_(game.world, p.position)}`; }
       this.unlike.set(key, old);
     }
+    // They move after the players: in the next tick these are the ones he meets.
+    this.men = structuredClone(game.s.army.view); this.folk = structuredClone(game.s.people);
   }
   async run(seconds: number, until: () => boolean = () => false) {
     const end = this.time.now + seconds * 1000;

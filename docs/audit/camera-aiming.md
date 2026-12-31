@@ -91,3 +91,29 @@ The additional `tests/core/reduced-orbit.test.ts` failed against 11e744285 at st
 * The intermediate fix exposed a 1.058 m step during W+D at 15.941 s in `bed4.mp4`. Checking only after release missed it. The added moving check in `tests/core/handoff-view.test.ts` reproduced 0.986 m. The orbit now checks both shoulders 0.2 and 0.4 s along the walk and favours an open side early. `bed5.mp4` and `bed5.json.gz` show the same turn, with a maximum step of 0.143 m during W+D and 0.0003 m after 16.7 s. At a run, two jambs and a clear centre line bring the camera through the gap before a turn. With the four swings of `src/client/core/solid.test.ts` the largest relative step went from 2.16 m to 0.149 m, with no sample of the near plane in the wall. At 9a34c35a8 the flat still averaged only 1.895 m. At 7.55 s the two side probes hit obstacles 1.82 m apart along the route. In dd3332cf0 the camera requires a pair of aligned posts before drawing in for a run, and keeps the existing indoor distance under a roof.
 * On 05, sampling the vegetation atlas along the whole arm every half metre still left the player behind a branch at 14 s and a shrub at 28 s. That experiment was discarded. Next isolate the drawn instances against the vegetation atlas. The waterline while down and overturned views during falls need separate checks. A crowd can still hide the player halfway along a clear camera arm.
 * Control traces for the table are under `reports/lens726/play/` as gzipped JSONL. The files have the prefix `lens726`, then m01–m06, b07–b11, m12, b13–b16. The table records what was visible in those runs. Later mount and handoff results above supersede the initial failures only in the repeated passages.
+
+## The driving review's camera findings, 31 December
+
+Developer tested. The reviewer's orders (`docs/evidence/review-driving-1.md`) were repeated with the same keys and looked at as films (`reports/lens3/films/`, local). A finding counts as repaired only where its film looks right.
+
+| Finding | Cause | Now |
+|---|---|---|
+| 5, 02 `line`, pickup: the view whips round in reverse | After 0.9 s of reversing the view went to the bonnet by itself | It stays behind the car. The same order: 364 degrees a second at most before, 24 now. Whoever turns the mouse to look back keeps that view until he drives on |
+| 4, 05 `lake`, glass boat: roof and hull fill the picture | The lens hung under the awning, in the boat | It hangs 2.9 m from her middle, outside the rail on the driver's side. Water ahead over the left half and more, his head between two posts. He looks across: it changes sides through the open boat |
+| 7, 11 `chase`, suburban cut open on getting out | The near plane began behind the corner of the body | It begins before every vehicle within 9 m |
+| 13 `out`, the bus roof hides the road just ahead | 3.9 m high, 12.5 m back | 6 m high. It climbs there at 5 m/s at most, also after he has sat down (one picture used to jump 0.42 m) |
+| 04 `The bowl`, golf cart roof on getting out | | Not seen again in the repeated order. No change made for it alone |
+| 1, 15 `field`, a wall behind the rider: the lens in his face | No room behind him, and a rider has no shoulder | **Open.** Beside his head and turned towards him he is in the picture, but his cap still covered the cross in the last film. On the way there the lens passes through a small tree for about half a second |
+
+**An enemy boat drives through the lens** in the second boat order. That is the other boat's way, not the camera's.
+
+**The dirt bike at speed (11 `chase`).** One limit in the existing drive orbit bounds distance and field of view together (1539b4715). Rider and bike, as a share of the picture's height at 23 m/s with a wide road shot: 14.6 % before, more than 32 % required by `tests/core/drive-orbit.test.ts` since. In the reviewer's film (build 37c4b1f2c, 9.5 m/s at most) they fill about half the height. **Not checked yet:** a film at full speed, and the exact share after the change.
+
+## Slow frames in 09: what differs
+
+Nothing has been changed for this yet. `through` was run on place 9 with the camera at 60 pictures a second and in the four slow rhythms, and every field of the two cameras was compared at the same moments (31 December, on 2c436d86c with the boat, bus and near plane changes above). Share of pictures more than half a metre apart: 7.0 % at 30 a second, 11.2 % at 20, 4.8 % at 15, 2.3 % in the uneven rhythm. The limit is 8 %, so the 20 a second case fails.
+
+* At 30 and 15 a second the longest parting is at 12.0 to 12.2 s and lasts 1.0 and 1.3 s, 1.0 m at most. Just before it the fast camera has seen a corner ahead (`cornerHold` 0.6) and gives the shoulder over to the left. The slow camera has not (`cornerHold` 0), keeps the right shoulder and swings round him instead. The question about the corner is asked once a picture, and the answer is yes for a moment that falls between two slow pictures.
+* The other partings last 0.2 to 0.5 s and stay under 0.45 m, mostly a change of shoulder that begins one slow picture later. In the uneven rhythm there are two longer ones, from 17.4 s (2.8 s, 0.8 m) and from 28.2 s (0.8 s, 0.7 m).
+* It is a decision that depends on the moment it is asked, and neither the gait nor a speed.
+* The 20 a second case, every parting over the whole walk: three are longer than a second, from 28.2 s (1.8 s, 1.25 m), from 30.7 s (3.1 s, 0.9 m) and from 37.2 s (4.1 s, 2.15 m). The last two are the same thing as at 12 s: the fast camera has seen the corner and gives the shoulder to the left, the slow one never does. At 28.2 s the slow camera is still stepping aside after a stop (`aside`), the fast one is through with it. 30 a second shows the corner at 37.2 s as well (1.6 s, 1.4 m).

@@ -209,6 +209,14 @@ export class Combat implements ClientModule {
         this.fx.explosion(e);
         this.strain.explosion(e);
         break;
+      case 'clatter': {
+        // Off the street, and seen to arrive: splinters of the bottle, a chip and dust off the brick.
+        const bottle=e.kind==='bottle',r=e.position;
+        this.flights.shatters(r,e.kind,e.soldier!==undefined);
+        this.fx.debris.burst(r,[0,1.2,0],bottle?'glass':'brick',Math.round((r[0]+r[2])*97),bottle?16:6,bottle?.05:.03);
+        this.fx.haze.puff(r,[0,.5,0],.12,bottle?.35:.5,bottle?0xc9d6cf:0xa88470,.35,.6,1.2);
+        break;
+      }
       case 'body':
         this.specialists.dropped(e);
         break;

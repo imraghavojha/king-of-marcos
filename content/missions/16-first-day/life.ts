@@ -61,9 +61,10 @@ const tools: Record<Id, [at: Vec3, radius: number, work?: number]> = {
   shirts: [BOARD, 1.9, 0.6], laces: [BENCH, 2, 0.6], english: [DESK, 1.7, 0.4], relief: [HINT, 2, 0.6], lesson: [FREE[0], 1.8, 0.4], chess: [GAME, 1.9, 0.5],
   receipts: [COUNTER, 1.7, 0.6], birds: [BREAD, 1.8, 0.4], dog: [BESIDE[0], 2, 0.5], phones: [FOUND, 1.6, 0.3],
 };
-const prop = (id: string, [x, y, z]: Vec3, radius: number, work?: number) => ({ id, at: [x, y + 0.8, z] as Vec3, via: 'use' as const, radius, work, repeat: true, actions: [] as Action[] });
+const SAYS: Record<Id, string> = { shirts: 'Hold the sleeves', laces: 'Tie his laces', english: 'Sit down', relief: 'Ask him', lesson: 'Sit down', chess: 'Move a piece', receipts: 'Get a receipt', birds: 'Take the bread', dog: 'Stroke the dog', phones: 'Give a phone back' };
+const prop = (id: string, says: string, [x, y, z]: Vec3, radius: number, work?: number) => ({ id, says, at: [x, y + 0.8, z] as Vec3, via: 'use' as const, radius, work, repeat: true, actions: [] as Action[] });
 /** At the height of a hand: what lies flat on the ground is behind the ground for the engine. */
-export const lifeProps = [...IDS.map((id) => prop(group(id), tools[id][0], tools[id][1], tools[id][2])), prop('life/lesson/2', FREE[1], 1.2, 0.4)];
+export const lifeProps = [...IDS.map((id) => prop(group(id), SAYS[id], tools[id][0], tools[id][1], tools[id][2])), prop('life/lesson/2', SAYS.lesson, FREE[1], 1.2, 0.4)];
 
 // ---- What all of them share
 const key = (id: Id, what: string) => `life/${id}/${what}`;

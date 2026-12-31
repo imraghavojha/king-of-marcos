@@ -24,3 +24,34 @@ for (const [name, at] of Object.entries({ 'its left side': [-2.6, 0, 0.5], 'its 
     assert.equal(p.vehicle, 0, `after ${ticks} ticks at ${p.position}, ${p.stance}`);
     assert.ok(ticks > 10 && ticks < 75 && leap < 0.3 && top > 0.6 && !through, `${ticks} ticks, ${leap.toFixed(2)} m in one, ${top.toFixed(2)} m up, ${through} in the hull`);
   });
+
+// A player who had never seen the game waded at the side of the boat of mission 5, and stood in the middle of it with his legs under its boards. It had no body for people.
+for (const run of [0, B.sprint]) test(`${run ? 'at a run' : 'on foot'}, wading into it from twelve sides: nobody gets into the hull`, () => {
+  for (let k = 0; k < 12; k++) {
+    const t = (k / 12) * 2 * Math.PI + 0.1, g = new Game(config(3, 1), { mission: arena({ start: [Math.sin(t) * 7, 0, Math.cos(t) * 7], setup: [{ vehicle: 'glassBoat', at: [0, 0, 0], yaw: 0.7 }] } as never) }), p = g.s.players[0], v = g.s.vehicles[0];
+    let deep = 0;
+    for (let i = 0; i < 90; i++) {
+      // Its bottom rests on nothing here: it is held where it would float over a bed 0.8 m below it.
+      v.position[0] = v.position[2] = 0; v.position[1] = 0.8; v.velocity.fill(0);
+      g.input(0, { seq: i + 1, buttons: run, moveX: 0, moveY: 1, yaw: Math.atan2(p.position[0], p.position[2]), pitch: 0, weaponSlot: 0 }); g.tick();
+      const s = Math.sin(v.yaw), c = Math.cos(v.yaw), side = Math.abs(p.position[0] * c - p.position[2] * s), end = Math.abs(p.position[0] * s + p.position[2] * c);
+      if (p.position[1] < v.position[1] - 0.12) deep = Math.max(deep, Math.min(1.5 - side, 3.1 - end));
+    }
+    assert.ok(deep <= 0, `from side ${k} his middle is ${deep.toFixed(2)} m inside, at ${p.position.map((q) => q.toFixed(2))}`);
+  }
+});
+test('on its deck one walks to the bow and no further, and off it over the side and the open stern', () => {
+  for (const [name, turn] of [['bow', 0], ['stern', Math.PI], ['side', Math.PI / 2]] as const) {
+    const g = new Game(config(3, 1), { mission: arena({ start: [0, 1.25, 0], setup: [{ vehicle: 'glassBoat', at: [0, 0, 0], yaw: 0 }] } as never) }), p = g.s.players[0], v = g.s.vehicles[0];
+    let most = 0, last = 0;
+    for (let i = 0; i < 120; i++) {
+      v.position[0] = v.position[2] = 0; v.position[1] = 0.8; v.velocity.fill(0);
+      if (!i) { p.position = [0, 1.25, 0]; p.vehicle = null; p.deck = v.id; }
+      g.input(0, { seq: i + 1, buttons: 0, moveX: 0, moveY: i < 5 ? 0 : 1, yaw: turn, pitch: 0, weaponSlot: 0 }); g.tick();
+      most = Math.max(most, Math.abs(p.position[2])); if (p.deck === v.id) last = Math.abs(p.position[2]);
+    }
+    if (name === 'side') assert.ok(Math.abs(p.position[0]) > 2 && p.position[1] < 0.1, `over the side: he is at ${p.position.map((q) => q.toFixed(2))}`);
+    else if (name === 'stern') assert.ok(last > 4.4 && p.position[2] > 5 && p.position[1] < 0.1, `over the stern: on the deck as far as ${last.toFixed(2)} m, then at ${p.position.map((q) => q.toFixed(2))}`);
+    else assert.ok(p.deck === v.id && most > 2.6 && most < 3.2 && Math.abs(p.position[1] - 1.25) < 0.02, `${name}: ${most.toFixed(2)} m from the middle, at ${p.position.map((q) => q.toFixed(2))}, deck ${p.deck}`);
+  }
+});

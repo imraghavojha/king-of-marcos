@@ -133,7 +133,8 @@ export function offer(g: Game, p: PlayerState, k: Inventory): Offer | null {
     else if (q.netTicks && dist(q.position, p.position) < 5 && !g.world.covered(x, y + 1, z, q.position[0], q.position[1] + 1, q.position[2])) saves('help', q, false);
   });
   if (friend && (p.vehicle !== null || p.carrying)) return friend;
-  if (p.vehicle !== null) return { use: 'drive', on: null, held: false };
+  // `stays/<vehicle>`, the counterpart of `shut/`: a mission keeps him in the saddle until this tick, and the key does not offer what would be taken back at once.
+  if (p.vehicle !== null) return g.s.counters['stays/' + g.s.vehicles[p.vehicle].id] >= g.s.time ? null : { use: 'drive', on: null, held: false };
   if (p.carrying) return { use: 'drop', on: null, held: false };
   s.people.forEach((h, i) => {
     if (fainted(g, p, h)) may('help', ['person', i], h.position, true, true);
@@ -226,7 +227,9 @@ function refusal(g: Game, p: PlayerState): PlayerState['no'] {
   if (parked >= 0) return (g.s.parked.find((b) => b.id === parked)?.health ?? 1) > 0 ? 'locked' : 'wreck';
   const dx = -Math.sin(p.yaw), dz = -Math.cos(p.yaw), c = g.world.course, panel = g.world.ray(x, y + 1, z, dx, 0, dz, BEFORE), far = panel < 0 ? BEFORE : g.world.distance;
   // Many doors stand in the way of a mission and belong to no house.
-  const leaf = c ? c.ray(x, y + 1, z, dx, 0, dz, far) : -1;
+  let leaf = -1;
+  // A gate is bars with gaps between them: a hand's width, and one of these meets a bar.
+  for (const o of [0.025, -0.025, 0.07, -0.07]) if (c && leaf < 0) leaf = c.ray(x - dz * o, y + 1, z + dx * o, dx, 0, dz, far);
   return (leaf >= 0 ? c!.shuts(leaf) : panel >= 0 && g.world.boxes[panel].panel.kind === 'door') ? 'locked' : undefined;
 }
 /** Is it still there, and still in reach? Half a step more than where it was offered, so that nobody loses it by leaning back. */

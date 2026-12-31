@@ -16,6 +16,8 @@
 .goal.on { opacity: 1; }
 .mark { position: absolute; width: 0; height: 0; font-size: 15px; font-weight: 650; line-height: 1; font-variant-numeric: tabular-nums; }
 .mark::before { content: ''; position: absolute; width: 15px; height: 15px; margin: -8px; background: var(--paper); border: 1.5px solid rgb(0 0 0 / .55); box-sizing: border-box; transform: rotate(45deg); box-shadow: 0 0 7px rgb(0 0 0 / .7); animation: here 1.5s ease-in-out infinite alternate; }
+.mark.aside::before { width: 20px; height: 24px; margin: -12px -10px; border: 0; box-shadow: none; clip-path: polygon(0 0, 100% 50%, 0 100%, 28% 50%); transform: rotate(var(--out, 0deg)); animation: none; }
+.mark.aside { filter: drop-shadow(0 0 2px rgb(0 0 0 / .9)); }
 .mark b { position: absolute; top: 17px; left: 0; transform: translateX(-50%); font-weight: inherit; white-space: nowrap; }
 .mark::after { position: absolute; left: 0; transform: translateX(-50%); }
 .mark[data-way=up]::after { content: '▲'; top: -29px; }

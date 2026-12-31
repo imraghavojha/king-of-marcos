@@ -320,7 +320,11 @@ function escape(c: C) {
       m['bus/nearer'] = c.tick;
       m['bus/left/' + i] = distance;
     }
-    if (coach && distance < 8.5) {
+    // A queue, one behind the other, in the order of the way: all of them used to stop on the same spot, in each other. On the bridge whoever
+    // is further along it is in front, however near the bus looks from there.
+    const left = (at: Vec3) => (at[2] < 287 || (at[2] < 324 && Math.abs(at[0] - 154) < 3.5) ? 1000 - at[2] : flat(at, to)), mine = left(h.position);
+    const before = cast.filter((other, k) => { const o = c.person(other); return o && k !== i && !aboard(c, k) && (left(o.position) < mine || (left(o.position) === mine && k < i)); });
+    if (coach && distance < 8.5 + 0.8 * before.length) {
       c.act({ person: id, mode: 'wait' });
       // Admit the nearest first. Starting a longer run early sends
       // that actor through the people waiting ahead of them.
@@ -329,6 +333,9 @@ function escape(c: C) {
       if (run < shortest) { first = i; shortest = run; }
       continue;
     }
+    // Nobody treads on the heels of whoever runs in front.
+    const heels = before.some((other) => flat(c.person(other)!.position, h.position) < 1);
+    if (g.s.errands[id]) { if (heels) { g.s.errands[id].pace = 0; continue; } delete g.s.errands[id].pace; }
     // The bridge is a single file between two rails. Use its surveyed centre
     // from the doorway to the bank. Let the normal errand handle every stride.
     if (h.position[2] >= 287 && h.position[2] < 322.4 && Math.abs(h.position[0] - 154) < 5) {

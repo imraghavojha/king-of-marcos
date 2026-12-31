@@ -22,3 +22,7 @@ test('one in a field, one on a bench, one who stands, one on a roof', () => {
 test('the mission has put a stove box there already', () => {
   assert.deepEqual(has(place(view([[9, 1, 8, 0]]), world, [0, 1, 0], () => true, () => true)), []);
 });
+test('the pose of the stands sits as well: in the open it gets a box, under a roof there is a seat', () => {
+  const men = view([[11, 6, 0, 0], [12, 6, 20, 0]]), hall = { groundHeight: (x: number, _z: number, y?: number) => (x > 15 && y === undefined ? 6 : 0), blocked: () => false } as never;
+  assert.deepEqual(has(place(men, hall, [10, 1, 0], () => true, () => false)).filter((id) => id > 10 && id < 13), [11]);
+});

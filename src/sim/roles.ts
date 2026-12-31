@@ -88,6 +88,8 @@ const tangent = Array.from({ length: 12 }, (_, i) => {
   const a = ((i % 2 ? 1 : -1) * (1 + (i >> 1)) * Math.PI) / 12;
   return [Math.cos(a), Math.sin(a)];
 });
+/** Two who follow keep this much between them, in metres. Their steps see to it: the engine alone lets them come to 0.46, half in each other. */
+const ELBOWS = 0.55;
 export function peopleTick(g: Game) {
   const s = g.s,
     w = g.world;
@@ -162,6 +164,7 @@ export function peopleTick(g: Game) {
         z = pos[2] + (dx * sin + dz * c) * step,
         y = w.groundHeight(x, z, pos[1] + 0.41);
       if (Math.abs(y - pos[1]) >= 0.6) continue;
+      if (!hiding && s.people.some((o) => { if (o === h || o.mode !== 'follow') return false; const d = Math.hypot(o.position[0] - x, o.position[2] - z); return d < ELBOWS && Math.abs(o.position[1] - y) < 1.7 && d < Math.hypot(o.position[0] - pos[0], o.position[2] - pos[2]); })) continue;
       [pos[0], pos[1], pos[2]] = [x, y, z];
       break;
     }

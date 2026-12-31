@@ -324,6 +324,17 @@ export class Body {
     v.phase[i] = (v.phase[i] + pace * (this.mounted ? 0.0062 : 0.017)) % 1;
     return true;
   }
+  /** Whether he could ride there in one line, by the measures of `step`. */
+  private straight(to: ArrayLike<number>) {
+    const { world: w } = this.g, [x, high, z] = this.at, far = flat(this.at, to), n = Math.ceil(far / 0.4);
+    let y = high;
+    for (let k = 1; k <= n; k++) {
+      const X = x + ((to[0] - x) * k) / n, Z = z + ((to[2] - z) * k) / n, Y = w.groundHeight(X, Z, y + 0.6);
+      if (Math.abs(Y - y) > 0.9 || w.blocked(X, Y, Z, 0.42, 2.4)) return false;
+      y = Y;
+    }
+    return Math.abs(y - to[1]) < 2;
+  }
   /** Towards a place, round corners. True once he is there. A second wound can be seen in his legs. */
   go(to: ArrayLike<number>, pace: number, near = 0.6): boolean {
     const at = this.at, { land } = this.g;
@@ -338,7 +349,8 @@ export class Body {
       if (old >= (far > 60 ? 60 : 12) || flat(this.place('goal'), to) > (far > 60 ? 6 : 1.5) || corner >= this.get('corners')) {
         this.mark('wayAt');
         this.put('goal', to);
-        const from = land.near(at, 3), goal = from < 0 ? -1 : land.near([to[0], to[1], to[2]], 4, land.part[from]);
+        // The map is for people on foot. It leads a rider to doors his horse is too tall for, so he takes the straight way wherever she fits.
+        const straight = this.mounted && this.straight(to), from = straight ? -1 : land.near(at, 3), goal = from < 0 ? -1 : land.near([to[0], to[1], to[2]], 4, land.part[from]);
         let way: ArrayLike<number> | undefined | null;
         if (goal >= 0 && from !== goal) {
           land.spread(from, Math.min(420, Math.max(90, far * 2.2)), goal);

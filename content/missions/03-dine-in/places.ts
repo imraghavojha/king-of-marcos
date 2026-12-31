@@ -260,8 +260,6 @@ export const trays: Vec3[] = [3.5, 4.1, 4.7, 5.3].map((d) => room(5.35, d, 0.95)
 export const mourner: Vec3 = room(5.3, -5.1);
 /** And later in the rain, beside the side door. */
 export const outside: Vec3[] = [room(5.6, -1.4), room(8.4, -1.4), room(8.4, 2.2)];
-/** Round the house to the back door, for a marker that goes ahead. */
-export const round: Vec3[] = [room(9.4, -11.5), room(9.6, 11.4), room(0.4, 11.6), room(0.4, 7.4)];
 
 // The loaded trolley closes the grill side of the service pass. It is
 // visible at supper, so players can learn the open gap on the way out.

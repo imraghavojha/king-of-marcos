@@ -1,6 +1,7 @@
 import { turnTo } from '../../../src/sim/lure.ts';
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { tread } from '../../../src/sim/tread.ts';
 import { host, since } from '../06-home-court/host.ts';
 
 // For the few whom the play itself moves: the inspector, and whoever has to get off the stage. They walk where anybody can walk.
@@ -45,7 +46,7 @@ function way(c: C, i: number, to: Vec3, far: number, who: string): [number, numb
 
 /**
  * One step of `step` metres towards a place, until he is `near` metres from it. False when he has not moved. tread() of the engine asks for walls but not for the edge of
- * a floor: from the back of the stage it sent them down 1.6 m, and under the ramp it held the inspector at the flap.
+ * a floor: from the back of the stage it sent them down 1.6 m. So the way is chosen here, and tread() only makes the next step of it.
  */
 export function walk(c: C, i: number, to: Vec3, near: number, step: number, who: string): boolean {
   const g = host(c), v = g.s.army.view, d = Math.hypot(to[0] - v.x[i], to[2] - v.z[i]);
@@ -55,7 +56,9 @@ export function walk(c: C, i: number, to: Vec3, near: number, step: number, who:
   const length = Math.min(step, e, 5.5 / 30), x = v.x[i] + ex * length / e, z = v.z[i] + ez * length / e;
   const y = g.world.groundHeight(x, z, v.y[i] + 0.4);
   if (Math.abs(y - v.y[i]) > 0.45) return false;
-  [v.x[i], v.y[i], v.z[i]] = [x, y, z];
+  [v.x[i], v.z[i]] = tread(g, { key: who, at: [v.x[i], v.y[i], v.z[i]], man: i }, [X, y, Z], length);
+  const floor = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4);
+  if (Math.abs(floor - v.y[i]) <= 0.45) v.y[i] = floor;
   turnTo(g, i, Math.atan2(-ex, -ez), 0.14);
   return true;
 }

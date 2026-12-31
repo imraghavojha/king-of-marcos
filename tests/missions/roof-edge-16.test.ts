@@ -65,3 +65,37 @@ test('a fall after committing to the bench never teleports either player or rese
   for (let i = 0; i < 45 * 30 && g.s.objective?.id === 'king'; i++) g.tick();
   assert.equal(g.s.objective?.id, 'class');
 });
+
+test('whoever falls off the ridge lies hurt where he fell and gets up by himself; he can walk back to the ladder, or one more jump ends at the checkpoint', async () => {
+  const level = (await levelFor('16-first-day'))();
+  for (const [u, side, roof] of [[-4.8, 1, true], [-4.8, -1, false], [8, 1, false], [8, -1, false]] as const) {
+    const g = new Game({ seed: 1, mission: level.mission.id, players: [{ id: 0, name: '', character: 'raghav' }] }, level), turn = 0.133, at = `from ${u}, side ${side}: `;
+    startAt(g, 'king');
+    g.tick();
+    const p = g.s.players[0];
+    p.position = board(u, 3.2 * side);
+    p.position[1] = 22.6;
+    p.velocity = [Math.sin(turn) * side * 4, 0, Math.cos(turn) * side * 4];
+    p.motion = newMotion();
+    let fell = false, back = 0;
+    for (let i = 0; i < 9 * 30; i++) for (const e of g.tick().events) { if (e.type === 'body' && e.player && e.what === 'fall') fell = true; if (e.type === 'brought' || e.type === 'moved') back++; }
+    assert.ok(fell && !back, at + 'he falls, and nobody puts him back');
+    assert.ok(p.stance === 'stand' && !p.floored && p.health > 0 && p.health < 50, at + `${p.stance}, ${p.health}`);
+    if (roof) {
+      // A roof beside the house, 13 m up, with no way down but the next jump. He is not left there.
+      assert.ok(p.position[1] > 12 && p.position[1] < 14, at + p.position);
+      let again = false;
+      for (let i = 0; i < 12 * 30 && !again; i++) {
+        g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw: Math.PI + turn, pitch: 0, weaponSlot: 0, buttons: i % 20 ? 0 : Button.jump });
+        g.tick();
+        again = g.s.retry;
+      }
+      assert.ok(again, at + 'no way on from the roof');
+    } else {
+      const land = g.land!, start = land.near(p.position, 3), foot = land.near([10.5, 0.02, -12.75], 3);
+      assert.ok(start >= 0 && foot >= 0, at + p.position);
+      land.spread(start, 260);
+      assert.ok(land.cost(foot) > 0, at + `no way from ${p.position} to the ladder`);
+    }
+  }
+});

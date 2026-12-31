@@ -35,7 +35,7 @@ function drive(kind: VehicleId, speed: number, wall: number, ticks: number, pres
   return { nose: Math.abs(nose), crash, end: Math.abs(end) };
 }
 test('into a wall at 90: the tail comes up 6 to 14 degrees, and it stands level again two seconds later', { skip: !index }, () => {
-  for (const kind of ['pickup', 'sedan', 'suburban'] as const) { const r = drive(kind, 25, 20, 100, { moveY: 1 }); assert.ok(r.nose > 6 && r.nose < 14, `${kind}: ${r.nose.toFixed(1)}`); assert.ok(r.crash > 0.8, `${kind}: ${r.crash}`); assert.ok(r.end < 1.5, `${kind} at the end: ${r.end.toFixed(1)}`); }
+  for (const kind of ['pickup', 'sedan', 'suburban'] as const) { const r = drive(kind, 25, 20, 100, { moveY: 1 }); assert.ok(r.nose > 6 && r.nose < 14, `${kind}: ${r.nose.toFixed(1)}`); assert.equal(r.crash, 1, kind); assert.ok(r.end < 1.5, `${kind} at the end: ${r.end.toFixed(1)}`); }
 });
 test('at 25 it is half of that and less, and brakes, handbrake and bends are no crash at all', { skip: !index }, () => {
   for (const kind of ['pickup', 'sedan', 'suburban', 'bus'] as const) {

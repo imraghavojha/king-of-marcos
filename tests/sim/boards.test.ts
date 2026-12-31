@@ -40,10 +40,18 @@ test('until he sits his hands do nothing, and after that it drives', () => {
   for (let t = 0; t < 9; t++) { tick({ moveY: 1 }); assert.ok(Math.abs(v.speed) < 0.05, `it drives after ${t} ticks`); }
   for (let t = 0; t < 40; t++) tick({ moveY: 1 }); assert.ok(v.speed > 4, `${v.speed}`); assert.equal(v.settles, undefined);
 });
-test('whoever turns away, draws or presses again on the way lets it be', () => {
-  for (const [what, keys] of [['turns away', { moveY: -1, yaw: 0 }], ['aims', { buttons: B.aim }], ['jumps', { buttons: B.jump }], ['presses again', { buttons: B.use }]] as const) {
-    const { p, tick } = place('bus', [0, 0, outline.bus.back + 1.1]); tick({ buttons: B.use }); for (let t = 0; t < (what === 'presses again' ? 17 : 10); t++) tick(); assert.ok(p.boards, what);
+test('whoever turns away, draws or jumps on the way lets it be', () => {
+  for (const [what, keys] of [['turns away', { moveY: -1, yaw: 0 }], ['aims', { buttons: B.aim }], ['jumps', { buttons: B.jump }]] as const) {
+    const { p, tick } = place('bus', [0, 0, outline.bus.back + 1.1]); tick({ buttons: B.use }); for (let t = 0; t < 10; t++) tick(); assert.ok(p.boards, what);
     for (let t = 0; t < 3; t++) tick(keys); assert.equal(p.boards, undefined, what); for (let t = 0; t < 30; t++) tick(); assert.equal(p.vehicle, null, what);
+  }
+});
+// Until 31 December the second press called him off, without a word, and whoever pressed every half second never sat in it. The key is no way back: walking away is.
+test('whoever presses again on the way, once or for as long as it takes, sits in it all the same', () => {
+  for (const kind of ['pickup', 'bus'] as const) for (const again of [[21], [45], [21, 45], [15, 30, 45, 60, 75, 90], [30, 60, 90]]) {
+    const { p, v, tick } = place(kind, [0, 0, outline[kind].back + 1.1]); tick({ buttons: B.use });
+    for (let t = 1; t < 180 && p.vehicle === null; t++) tick({ buttons: again.includes(t) ? B.use : 0 });
+    assert.equal(p.vehicle, v.id, `${kind}, pressed again after ${again} ticks`);
   }
 });
 test('with a wall before his own door he takes the other one', () => {
@@ -77,5 +85,30 @@ test('a horse goes where he looks, and with his arm up it goes on along its way'
     const was = v.yaw; for (let t = 0; t < 30; t++) tick({ moveY: 1, yaw: to + 1.4, buttons: B.aim }); assert.ok(Math.abs(v.yaw - was) < 0.02, `${name}: it turned by ${v.yaw - was}`);
     // Back pulls it up, and it does not turn round for that.
     for (let t = 0; t < 75; t++) tick({ moveY: -1, yaw: to }); assert.ok(v.speed <= 0 && v.speed > -1.6 && Math.abs(v.yaw - was) < 0.05, `${name}: ${v.speed}`);
+  }
+});
+
+/** A friend drives past him, straight on, at this speed. He stands `beside` metres from the middle of its way, with its front just past him, and presses the key. */
+function passing(kind: VehicleId, speed: number, beside: number) {
+  const WHERE = speed > 5 ? -40 : -14;
+  const { g, p, v, tick } = place(kind, [beside, 0, WHERE], 0, [], 2), q = g.s.players[1]; let last: Vec3 = [...p.position], most = 0, ticks = 0, inside = 0;
+  q.vehicle = 0; q.stance = 'driving'; v.occupants.push(1);
+  const go = (keys: object = {}) => { g.input(1, { seq: 9000 + g.s.time, moveX: 0, moveY: v.speed < speed ? 1 : 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 }); tick(keys); };
+  for (let t = 0; t < 400 && v.position[2] > WHERE + outline[kind].front - 1; t++) { p.position = [beside, 0, WHERE]; go(); }
+  const yaw = Math.sign(beside) * Math.PI / 2, was = v.speed; last = [...p.position]; go({ yaw }); const offered = p.use; go({ yaw, buttons: B.use });
+  while (p.vehicle === null && ticks++ < 180) { most = Math.max(most, Math.hypot(p.position[0] - last[0], p.position[2] - last[2])); if (withinVehicle(v, p.position[0], p.position[2], 0.2)) inside++; last = [...p.position]; go({ yaw }); }
+  return { p, v, was, offered, most, inside, ticks, seat: Math.hypot(p.position[0] - last[0], p.position[2] - last[2]) };
+}
+test('beside one that rolls he runs along to its door, and into one that drives past nobody jumps', () => {
+  for (const kind of ['pickup', 'sedan', 'suburban'] as const) for (const beside of [2.4, -2.4]) for (const speed of [2, 3.5]) {
+    const { p, was, most, inside, ticks, seat } = passing(kind, speed, beside), what = `${kind} at ${was.toFixed(1)} m/s, ${beside} m beside it`;
+    assert.ok(was > speed - 0.6 && was < speed + 0.8, what);
+    assert.equal(p.vehicle, 0, `${what}: not in after ${ticks} ticks`);
+    assert.ok(ticks > 8 && most < 0.3 && !inside, `${what}: ${ticks} ticks, ${most.toFixed(2)} m in one of them, ${inside} inside it`);
+    assert.ok(seat < 2.9, `${what}: ${seat.toFixed(1)} m into the seat`);
+  }
+  for (const kind of ['pickup', 'sedan'] as const) {
+    const { p, was, offered } = passing(kind, 9, 2.4);
+    assert.ok(was > 7, `${was}`); assert.equal(offered ?? null, null, 'nothing is offered'); assert.equal(p.vehicle, null, `${kind} at ${was.toFixed(1)} m/s: he jumped into it`);
   }
 });

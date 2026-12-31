@@ -1,4 +1,5 @@
 import { Button as B, type EntityId, type InputFrame, type PlayerState, type VehicleId, type VehicleState } from './types.ts';
+import { PACE } from './gait.ts';
 import type { MovementWorld } from './movement.ts';
 import { CLIMB, over, STEP } from './over.ts';
 import { floorOf, outline, withinVehicle } from './vehicle.ts';
@@ -68,12 +69,14 @@ export function wayRound(v: Pick<VehicleState, 'kind' | 'position' | 'rotation'>
   const [X, Z] = place(v, to[0] * side, to[1]);
   return { x: X, z: Z, far };
 }
-/** Faster than this nobody walks round it to its door. */
+/** Faster than this it does not stand any more. */
 export const ROLLS = 1.5;
+/** Up to this speed he runs beside it to its door, 5.2 m/s at most. What is faster nobody gets into from the road: from two metres beside a car that passed at 60 km/h he sat in it within one tick. */
+export const CATCH = 4;
 /** The door with the shortest way to it. Behind the one there may be a wall or a drop. */
 export function walkToDoor(world: MovementWorld, p: PlayerState, v: VehicleState): Boards | undefined {
   if (v.kind === 'glassBoat') return toSide(world, p, v);
-  if (Math.hypot(v.velocity[0], v.velocity[2]) > ROLLS || p.swimming || p.position[1] > floorOf(v, p.position[0], p.position[2]) + 0.6 || withinVehicle(v, p.position[0], p.position[2], 0)) return;
+  if (Math.hypot(v.velocity[0], v.velocity[2]) > CATCH || p.swimming || p.position[1] > floorOf(v, p.position[0], p.position[2]) + 0.6 || withinVehicle(v, p.position[0], p.position[2], 0)) return;
   let best: Boards & { far: number } | null = null;
   for (const beside of [BESIDE, TIGHT]) {
     for (const [side, fore] of doorsOf(v.kind, v.occupants.length)) {
@@ -136,7 +139,13 @@ export function toDoor(p: PlayerState, f: InputFrame, boats?: readonly VehicleSt
   if (!v) return f;
   const to = wayRound(v, p.position[0], p.position[2], p.boards!.side, p.boards!.fore, p.boards!.tight), dx = to.x - p.position[0], dz = to.z - p.position[2], d = Math.sqrt(dx * dx + dz * dz);
   if (d < 0.02) return { ...f, moveX: 0, moveY: 0, buttons: f.buttons & ~LEGS };
-  const s = Math.sin(f.yaw), c = Math.cos(f.yaw), pace = Math.min(1, 0.4 + to.far * 0.5) / d;
+  const s = Math.sin(f.yaw), c = Math.cos(f.yaw), [cx, , cz] = v.velocity;
+  // It rolls: its way on top of his own, or he would never reach the door.
+  if (cx * cx + cz * cz > 0.09) {
+    const own = (Math.min(1, 0.4 + to.far * 0.5) * PACE.jog) / d, wx = dx * own + cx, wz = dz * own + cz, w = Math.sqrt(wx * wx + wz * wz), runs = w > PACE.jog, k = Math.min(1, w / (runs ? PACE.sprint : PACE.jog)) / (w || 1);
+    return { ...f, moveX: (wx * c - wz * s) * k, moveY: -(wx * s + wz * c) * k, buttons: (f.buttons & ~LEGS) | (runs ? B.sprint : 0) };
+  }
+  const pace = Math.min(1, 0.4 + to.far * 0.5) / d;
   return { ...f, moveX: (dx * c - dz * s) * pace, moveY: -(dx * s + dz * c) * pace, buttons: (f.buttons & ~LEGS) | (to.far > 3 ? B.sprint : 0) };
 }
 const LEGS = B.sprint | B.jump | B.crouch;

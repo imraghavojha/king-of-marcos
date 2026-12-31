@@ -107,18 +107,18 @@ export default {
     { id: 'dam', at: [464.2, -46, 44.6] as [number, number, number], via: 'shot' as const, radius: 0.001, repeat: true, actions: [] },
     // Sawn through, dragged out, levered out. By hand the oak in the east takes ten seconds, in front of everybody. Nobody has to do it that way.
     ...wedges.map((at, k) => ({ id: 'wedge' + k, at, via: 'use' as const, radius: [3.4, 2.4, 3.4][k], work: [SAWS, 10, 6][k], says: ['Saw it through', 'Drag it out', 'Lever it out'][k], actions: [cue('wedge/out')] })),
-    { id: 'plank', at: PILE, via: 'use' as const, radius: 2.2, repeat: true, actions: [] },
+    { id: 'plank', says: 'Pick up a plank', at: PILE, via: 'use' as const, radius: 2.2, repeat: true, actions: [] },
     { id: 'bigDrum', at: SKIN, via: 'use' as const, radius: 2.8, work: BEATS, says: 'Beat the drum', actions: [] },
     // Bare wood as thick as a leg, in the mud. It can only be worked once somebody stands there and everybody sees it.
     { id: 'pin', at: PIN, via: 'use' as const, radius: 2, work: 2.5, says: 'Pull the pin', actions: [cue('pin/out')] },
     // Hands over the side. Only from a boat, lake.ts.
-    ...spots.map((s) => ({ id: 'save/' + s.id, at: [s.at[0], Math.min(s.at[1], -38.4), s.at[2]] as [number, number, number], via: 'use' as const, radius: 6.4, work: s.work, actions: [] })),
+    ...spots.map((s) => ({ id: 'save/' + s.id, says: s.says, at: [s.at[0], Math.min(s.at[1], -38.4), s.at[2]] as [number, number, number], via: 'use' as const, radius: 6.4, work: s.work, actions: [] })),
     // At the edge of the lake, edge.ts.
-    { id: 'lake/push', at: [KAYAK[0], -39, KAYAK[1]] as [number, number, number], via: 'use' as const, radius: 4.2, actions: [] },
-    { id: 'lake/tube', at: [COUNTER[0], -36.9, COUNTER[1]] as [number, number, number], via: 'use' as const, radius: 2.4, actions: [{ reward: 'heal' as const, at: [COUNTER[0] - 0.6, -38.1, COUNTER[1] - 1] as [number, number, number] }] },
+    { id: 'lake/push', says: 'Push the kayak', at: [KAYAK[0], -39, KAYAK[1]] as [number, number, number], via: 'use' as const, radius: 4.2, actions: [] },
+    { id: 'lake/tube', says: 'Take a hot drink', at: [COUNTER[0], -36.9, COUNTER[1]] as [number, number, number], via: 'use' as const, radius: 2.4, actions: [{ reward: 'heal' as const, at: [COUNTER[0] - 0.6, -38.1, COUNTER[1] - 1] as [number, number, number] }] },
     // On the door, tide.ts: somebody's wrist, and the planks that lie there.
-    { id: 'raft/hand', at: [447, -38.8, 207] as [number, number, number], via: 'use' as const, radius: 2, work: 1.5, repeat: true, actions: [] },
-    ...PLANKS.map((_, n) => ({ id: 'raft/plank' + n, at: [447, -38.8, 207] as [number, number, number], via: 'use' as const, radius: 1.1, work: 0.6, actions: [] })),
+    { id: 'raft/hand', says: 'Pull him up', at: [447, -38.8, 207] as [number, number, number], via: 'use' as const, radius: 2, work: 1.5, repeat: true, actions: [] },
+    ...PLANKS.map((_, n) => ({ id: 'raft/plank' + n, says: 'Pass a plank', at: [447, -38.8, 207] as [number, number, number], via: 'use' as const, radius: 1.1, work: 0.6, actions: [] })),
     // The ropes of the pontoon at both ends of the bus, drift.ts.
     ...[0, 1].map((k) => ({ id: 'drift/rope' + k, at: [466, -39, 24 + 11 * k] as [number, number, number], via: 'use' as const, radius: 4.2, work: 1.5, says: 'Cut the rope', actions: [] })),
     { id: 'lake/tent', at: [470, -39.6, 160], via: 'use', radius: 3.4, work: 2.5, says: 'Pull the tent off', actions: [] },

@@ -295,15 +295,15 @@ export default {
     prop('farBars', 59.8, 33, 1.1, 'far/open', { work: 0.8, says: 'Free prisoners' }),
     // Never opens by hand. It is here because settle() looks for a prop of the same name.
     { id: 'farBack', at: bowl(69.5, 32, 6), via: 'shot', radius: 0.01, actions: [] },
-    prop('mouth', 41.6, 46, 1.2, 'mouth/shove', { repeat: true, radius: 1.8 }),
+    prop('mouth', 41.6, 46, 1.2, 'mouth/shove', { says: 'Push the door', repeat: true, radius: 1.8 }),
     prop('grilleA', 43.4, -7.2, 1.1, 'grille/a', { work: 1, says: 'Lift grille', radius: 2.2 }),
     prop('grilleB', 43.4, 44.8, 1.1, 'grille/b', { work: 1, says: 'Lift grille', radius: 2.2 }),
     prop('grilleS', 2.6, 87.4, 1.1, 'grille/s', { work: 1, says: 'Lift grille', radius: 2.4 }),
     prop('breaker', 65, -7.2, 1.2, 'breaker/pulled', { work: 0.6, says: 'Kill lights', radius: 2.4 }),
     prop('wire', 69.6, 20, 14, 'wire/live', { work: 0.8, says: 'Light fuse', radius: 2.5 }),
     prop('mastWinch', -71.6, 66.4, 14, 'mast/loose', { work: 1, says: 'Release mast', radius: 2.4 }),
-    prop('valveA', 35.4, -2, 0.7, 'sprinkler/a', { repeat: true }),
-    prop('valveB', 35.4, 62, 0.7, 'sprinkler/b', { repeat: true }),
+    prop('valveA', 35.4, -2, 0.7, 'sprinkler/a', { says: 'Open the valve', repeat: true }),
+    prop('valveB', 35.4, 62, 0.7, 'sprinkler/b', { says: 'Open the valve', repeat: true }),
     // The two lashings at its feet. rolls() in siege.ts puts them there once it stands.
     ...[0, 1].flatMap((k) => {
       const x = PLACE[0] + (k ? 2.7 : -2.7), z = PLACE[1] + 1.7;
@@ -312,8 +312,8 @@ export default {
         prop('knot' + k, x, z, 0.86, 'tower/cut' + k, { via: 'shot', radius: 0.39 }),
       ];
     }),
-    prop('striper', 22, 13, 0.8, 'striper/burst'),
-    prop('cannon', 29.4, 31, 1, 'cannon/fire', { repeat: true }),
+    prop('striper', 22, 13, 0.8, 'striper/burst', { says: 'Tip the paint over' }),
+    prop('cannon', 29.4, 31, 1, 'cannon/fire', { says: 'Fire the cannon', repeat: true }),
     ...gifts,
     // Where the riders will ride, from A to B. Read by stage/missions/04.ts, which lights the torches.
     ...['laneA0', 'laneB0', 'laneA1', 'laneB1'].map((id): Prop => ({ id, at: bowl(12, 31), via: 'shot', radius: 0.01, actions: [] })),

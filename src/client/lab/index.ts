@@ -2,7 +2,8 @@ import { otherGame } from '../../lab/build.ts';
 import './lab.css';
 import type * as THREE from 'three/webgpu';
 import { WEAPONS, WEATHERS, TICK_DT } from '../../shared/constants.ts';
-import type { InputFrame, SessionConfig, SimEvent, Snapshot, WeaponId, WeatherId } from '../../shared/types.ts';
+import type { InputFrame, SessionConfig, SimEvent, Snapshot, Vec3, WeaponId, WeatherId } from '../../shared/types.ts';
+import { isJunk } from '../../shared/toss.ts';
 import { acts, actOf, type Inside } from '../../lab/adapter.ts';
 import { settle, Tape, type Command, type Recipe, type Recording } from '../../lab/session.ts';
 import type { ClientContext, ClientModule } from '../core/context.ts';
@@ -249,6 +250,12 @@ export class Lab {
       return;
     }
     for (const id of this.params.get('down')?.split(',') ?? []) if (this.recipe.players.some((p) => p.id === Number(id))) this.command({ do: 'down', player: Number(id) });
+    // For trying one thing in one place: `at=x,y,z` puts him there, `holds=bottle` in his hand, `man=x,y,z` somebody to throw it at.
+    const what = this.params.get('holds') ?? '', place = (key: string) => { const n = this.params.get(key)?.split(',').map(Number); return n?.length === 3 && n.every(Number.isFinite) ? n as Vec3 : undefined; };
+    const to = place('at'), man = place('man');
+    if (to) this.command({ do: 'teleport', player: this.recipe.players[0].id, to });
+    if (isJunk(what)) this.command({ do: 'holds', player: this.recipe.players[0].id, what });
+    if (man) this.command({ do: 'spawn', units: ['levy'], at: man });
     if (navigator.webdriver || this.params.has('go')) { this.say(''); return; }
     this.speed = 0;
     this.say('Click to start.  L opens the lab.  F8 reports a problem.');
