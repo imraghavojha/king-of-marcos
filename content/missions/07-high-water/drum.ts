@@ -17,7 +17,7 @@ type C = MissionContext;
 /** On the dam's side of the wagon, where the drum is. */
 export const SKIN: Vec3 = inBed(WAGON - 2.2, 0, -42.9);
 /** Seconds of drumming, and how far from the dam their rear is then. */
-export const BEATS = 14, CLEAR = 31;
+export const BEATS = 8, CLEAR = 31;
 /** Somebody beats it, now. */
 export const calls = (c: C) => since(c, 'drum/stroke') >= 0 && since(c, 'drum/stroke') < 1.2 && c.id === 'drum';
 export const beaten = (c: C) => since(c, 'drum/done') >= 0;
