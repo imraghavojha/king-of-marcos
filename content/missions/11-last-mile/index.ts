@@ -73,8 +73,8 @@ export function lastMile(state: Campaign = {}): Mission {
       ...campSetup,
     ],
     props: [
-      { id: 'cooler', at: 'cooler', via: 'use', radius: 2.8, actions: [{ setProp: 'bonnet', active: true }, cue('cooler/up'), lines.bonnet] },
-      { id: 'bonnet', at: 'bonnet', via: 'use', radius: 2.8, work: 2.2, actions: [cue('engine/starts')] },
+      { id: 'cooler', at: 'cooler', via: 'use', radius: 2.8, says: 'Load the cooler', actions: [{ setProp: 'bonnet', active: true }, cue('cooler/up'), lines.bonnet] },
+      { id: 'bonnet', at: 'bonnet', via: 'use', radius: 2.8, work: 1.6, says: 'Start the engine', actions: [cue('engine/starts')] },
       { id: 'her', at: TRUCK, via: 'shot', radius: 0, repeat: true, actions: [] },
       ...lifeProps,
       ...campProps,
