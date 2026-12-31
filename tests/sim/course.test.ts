@@ -737,7 +737,8 @@ test('running into the low side of a moving bed cannot walk him up over it', () 
   const setup = [{ piece: 'bed', do: 'start' as const }];
   for (const buttons of [0, B.sprint]) {
     const run = online(bed, [0, 1, 0], 55, (t) => ({ moveX: -1, yaw: t < 22 ? 0 : -1, buttons }), { setup });
-    assert.ok(run.me.position[0] < -1 && run.me.position[2] < -3.5);
+    // It takes him along, and he stands against its side: along something that moves nobody slides.
+    assert.ok(run.me.position[0] < -1 && run.me.position[2] < -3.3, run.me.position.join());
     for (const [x, y] of run.path) assert.ok(x > -1.55 && Math.abs(y - 1) < 0.002, `x=${x} y=${y}`);
   }
   const jump = online(bed, [0, 1, 0], 55, (t) => ({ moveX: -1, buttons: B.sprint | (t === 9 ? B.jump : 0) }), { setup });

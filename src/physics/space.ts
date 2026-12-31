@@ -26,6 +26,8 @@ const ALL = 0xffff;
 
 /** So high does a foot step without being lifted by a hand. */
 export const STEP = 0.39;
+/** Seconds of a step in which nothing moves. */
+const INSTANT = 1e-7;
 /** Side of the cubes in which the town is loaded. A step costs a little for everything that is loaded, also for what stands still: so it is only what is near. */
 const CELL = 4;
 const key = (a: number, b: number, c: number) => a + 32768 + (c + 32768) * 65536 + (b + 512) * 4294967296;
@@ -255,12 +257,15 @@ export class Space {
     this.engine.removeRigidBody(known.body);
     this.cars.delete(id);
   }
-  /** Questions find what has just been added or moved. The engine only learns that in a step, so this is one without time. */
+  /** Something in here is not where it was, and the next question has to know. */
+  soil() { this.stale = true; }
+  /** Questions find what has just been added or moved. The engine only learns that in a step, so this is one of no time worth speaking of. With none at
+   * all it forgets what stands still: of 300 walls three in a hundred could not be found any more (tests/physics/space.test.ts). */
   fresh() {
     if (!this.stale) return;
     this.stale = false;
     const dt = this.engine.timestep;
-    this.engine.timestep = 0;
+    this.engine.timestep = INSTANT;
     this.engine.step();
     this.engine.timestep = dt;
   }

@@ -118,19 +118,21 @@ export class Bodies {
       space.near(b.x, b.Y, b.z, 1.2);
       if (b.placed) space.near(b.X, b.Y, b.Z, 3);
     }
-    space.sync(true);
+    // Whoever is set down somewhere gets his place before anybody goes: looking for it takes a step of the engine, and whatever is on its way would arrive in that.
+    const down = [...this.all.values()].filter((b) => b.placed && !b.led);
+    space.sync(!down.length);
+    for (const b of down) {
+      const at = this.room(b);
+      b.body.setTranslation(at, true); b.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      b.x = b.wasX = at.x; b.y = at.y; b.z = b.wasZ = at.z; b.late = 0; b.set = this.tick;
+      if (this.tick) { this.tally.placed++; this.told?.(b); }
+    }
     for (const b of this.all.values()) {
+      if (b.placed && !b.led) continue;
       b.wasX = b.x; b.wasZ = b.z;
       if (b.led) {
         const far = Math.hypot(b.X - b.x, b.Z - b.z) > JUMP || Math.abs(b.Y - b.y) > JUMP, to = { x: b.X, y: b.Y, z: b.Z };
         if (far || b.placed) b.body.setTranslation(to, true); else b.body.setNextKinematicTranslation(to);
-        continue;
-      }
-      if (b.placed) {
-        const at = this.room(b);
-        b.body.setTranslation(at, true); b.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
-        b.x = at.x; b.y = at.y; b.z = at.z; b.late = 0; b.set = this.tick;
-        if (this.tick) { this.tally.placed++; this.told?.(b); }
         continue;
       }
       // Where he cannot stand upright nobody lets him stay: he goes to the next place where he can, on his own feet.

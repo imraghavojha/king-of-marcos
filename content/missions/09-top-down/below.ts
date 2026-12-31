@@ -39,7 +39,7 @@ export const surgeon = (c: C) => {
 export const wardDone = (c: C) => since(c, 'ward/shot') > 1 || since(c, 'ward/moved') > 9 || since(c, 'ward/asked') > 130;
 /** Three of them lie at the front windows, under the crack the last stone has made. They cannot walk, and he has two hands. */
 export const LYING: At[] = [[-7.6, 9.6], [6.6, 9.4], [-1.6, 10.2]];
-const BEDS: At[] = [[1.2, 1.6], [3.6, 1.6], [-0.2, 0.2]];
+export const BEDS: At[] = [[1.2, 1.6], [3.6, 1.6], [-0.2, 0.2]];
 /** Two to carry for one or two of them, and three for more: the first is a decision, and nobody should make an errand of it. It stays as it was when the ceiling cracked, whoever joins or leaves. */
 const beds = (c: C) => c.counters['ward/beds'] ?? (c.players.length > 2 ? 3 : 2);
 const lies = (c: C) => LYING.slice(0, beds(c)).map((_, k) => 'bed' + k);

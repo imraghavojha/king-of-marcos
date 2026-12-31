@@ -17,7 +17,7 @@ const MAN: Build = { r: 0.28, h: 1.72, mass: 85 }, HEAVY: Build = { r: 0.3, h: 1
 const SETTLED = new Set([1, 2, 4]);
 const heavy = new Set<number>([U.knight, U.boss, U.porter]);
 
-interface Kept { space: Space; bodies: Bodies; people: Map<string, number>; next: number; state: Game['s'] }
+interface Kept { space: Space; bodies: Bodies; people: Map<string, number>; next: number; state: Game['s']; /** Nobody has been moved in it yet. */ anew: boolean }
 const kept = new WeakMap<Game, Kept>();
 /** The engine's world of a game. It belongs to the state it was made for: after a restart there is a new one, or the same save would go on differently each time. */
 export function engineOf(g: Game): Kept {
@@ -25,7 +25,7 @@ export function engineOf(g: Game): Kept {
   if (k && k.state === g.s) return k;
   k?.space.free();
   const space = new Space(g.world);
-  kept.set(g, (k = { space, bodies: new Bodies(space), people: new Map(), next: 0, state: g.s }));
+  kept.set(g, (k = { space, bodies: new Bodies(space), people: new Map(), next: 0, state: g.s, anew: true }));
   return k;
 }
 /** With the next tick it starts from what the state says, as whoever loads this state will. */
@@ -46,14 +46,16 @@ export function authority(g: Game) {
   const { space, bodies, people } = engineOf(g), k = kept.get(g)!;
   const eyes = s.players.map((p) => (p.vehicle === null ? p : (s.vehicles[p.vehicle] ?? p)).position);
   moved.length = folk.length = 0;
-  const was = before(g);
+  // After a save or a load everybody has been there before, whoever has just made this engine. Else the one that was loaded would go on differently from the one it was saved from.
+  const was = before(g), here = k.anew && s.time > 2;
+  k.anew = false;
   for (let i = 0; i < b.count; i++) {
     if (!(a.hp[i] > 0) || b.engine[i] || a.climb[i] || a.deck[i] || b.water[i] === 1 || b.water[i] === 2 || b.water[i] === 3 || b.y[i] < -800) continue;
     const key = b.id[i], x = b.x[i], z = b.z[i], reach = bodies.all.has(key) ? FAR : NEAR;
     if (!eyes.some((e) => (e[0] - x) ** 2 + (e[2] - z) ** 2 < reach * reach)) continue;
     if (SETTLED.has(b.pose[i]) && !(b.flags[i] & 8)) continue;
     const mounted = !!(b.flags[i] & 8), build = mounted ? RIDER : b.unit[i] === U.dog ? DOG : heavy.has(b.unit[i]) ? HEAVY : MAN;
-    moved.push([i, bodies.want(key, mounted ? Kind.horse : Kind.person, x, b.y[i], z, mounted ? b.yaw[i] : 0, { build, firm: !!(b.pose[i] && b.pose[i] < 7) || a.stun[i] > 0 && !a.thrown[i] && !a.vx[i], loose: !!a.thrown[i], drops: a.vy[i] < 0, fresh: !was || i >= was.count || was.id[i] !== key })]);
+    moved.push([i, bodies.want(key, mounted ? Kind.horse : Kind.person, x, b.y[i], z, mounted ? b.yaw[i] : 0, { build, firm: !!(b.pose[i] && b.pose[i] < 7) || a.stun[i] > 0 && !a.thrown[i] && !a.vx[i], loose: !!a.thrown[i], drops: a.vy[i] < 0, fresh: !here && (!was || i >= was.count || was.id[i] !== key) })]);
   }
   for (const h of s.people) {
     if (h.mode === 'carry' || h.mode === 'drag' || h.kind === 'wounded' || h.hang || h.grip !== undefined || h.health === 0 || s.climbs.has(h.id) || h.position[1] < -800) continue;
@@ -62,7 +64,7 @@ export function authority(g: Game) {
     if (key === undefined) people.set(h.id, (key = 1e6 + k.next++));
     const [x, y, z] = h.position;
     if (!eyes.some((e) => (e[0] - x) ** 2 + (e[2] - z) ** 2 < NEAR * NEAR) || seated(g, x, y, z)) continue;
-    folk.push([h, bodies.want(key, Kind.person, x, y, z, 0, { build: PERSON, fresh: !known })]);
+    folk.push([h, bodies.want(key, Kind.person, x, y, z, 0, { build: PERSON, fresh: !known && !here })]);
   }
   for (const p of s.players) if (!carried(p)) bodies.want(2e6 + p.id, Kind.player, ...p.position, 0, { build: p.stance === 'stand' || p.stance === 'air' ? PLAYER : LOW, led: true });
   bodies.solve();

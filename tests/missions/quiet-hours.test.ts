@@ -268,6 +268,7 @@ for (const crew of [1, 2])
     const s = new Session({ mission: M.id, seed: 1, act: 'run', players: ['raghav', 'aadin'].slice(0, crew).map((character, id) => ({ id, character, name: '' })) } as never, (await levelFor(M.id))()), g = s.game.s, who = Array.from({ length: crew }, (_, i) => person(s.game, 1 + i * 31, i)), v = g.army.view;
     let snap = { tick: 0, players: g.players, soldiers: v, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups } as Parameters<(typeof who)[0]['play']>[0], armed = 0, line = 0, looked = 0, shot = false, before = 0;
     const names = new Set<string>();
+    let blocked = '';
     for (let t = 0; t < 30 * 160 && armed < 30 * 20; t++) {
       const out = s.step(who.map((w) => w.play(snap)), ...who.map((w) => w.look));
       snap = out.snapshot;
@@ -284,6 +285,7 @@ for (const crew of [1, 2])
             if (!shot) before++;
             else if (h.mode !== 'hide') line++;
             else continue;
+            if (!blocked) blocked = JSON.stringify({ armed, player: p.position, actor: h.id, at: h.position, mode: h.mode, enemy: [v.x[i], v.y[i], v.z[i]] });
             names.add(h.id); break;
           }
         }
@@ -291,7 +293,7 @@ for (const crew of [1, 2])
     }
     assert.ok(looked > 20, 'no man was in sight: ' + looked);
     assert.equal(before, 0, 'before the first shot: ' + [...names]);
-    assert.ok(line / looked < 0.02, `${line} of ${looked}: ${[...names]}`);
+    assert.ok(line / looked < 0.02, `${line} of ${looked}: ${[...names]} ${blocked}`);
   });
 
 // He once spent half a minute within eight metres of the locked door, and then half a minute alone.
@@ -346,7 +348,7 @@ test('whatever lies about for the errand can be taken', { skip: built ? false : 
 });
 
 // In three of four games one drove off with three still in a fight, or the truck was a wreck before they had the cables.
-test('a crew gets its truck: nobody sits in it before it runs, nobody breaks it, and it waits for all of them, but not for ever', { skip: built ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
+test('drive is only offered with a running engine, even alone or with a distant teammate', { skip: built ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
   const { Session } = await import('../../src/lab/session.ts'), { levelFor } = await import('../../tools/lab/level.ts'), { enter } = await import('../../src/sim/vehicles.ts'), level = await levelFor(M.id);
   const game = (act: string, crew: number) => {
     const s = new Session({ mission: M.id, seed: 1, act, players: ['raghav', 'aadin', 'raghav', 'aadin'].slice(0, crew).map((character, id) => ({ id, character, name: '' })) } as never, level()), g = s.game, truck = g.s.vehicles.find((v) => v.tag === 'truck')!;
@@ -355,46 +357,33 @@ test('a crew gets its truck: nobody sits in it before it runs, nobody breaks it,
     const run = (seconds: number, each: () => void) => { for (let t = 0; t < seconds * 30; t++) { each(); s.step([]); } };
     return { g, truck, stay, run };
   };
-  for (const act of ['armed', 'truck']) {
-    const { g, truck, stay, run } = game(act, 4);
+  for (const act of ['armed', 'truck']) for (const crew of [1, 4]) {
+    const { g, truck, stay, run } = game(act, crew);
+    assert.equal(g.runtime.prop('cables')?.active, act === 'truck');
     run(1, () => stay(0, 2.4));
     assert.equal(enter(g, g.s.players[0], false), false, `${act}: the doors are open`);
     truck.health = 0;
     run(0.2, () => stay(0, 2.4));
     assert.ok(truck.health >= 300, `${act}: broken, ${truck.health}`);
   }
-  // Alone everything is as it was.
-  { const { g, stay, run } = game('armed', 1); run(1, () => stay(0, 2.4)); assert.equal(enter(g, g.s.players[0], false), true); }
-  const { g, truck, stay, run } = game('drive', 4), all = (away: number) => () => [0, 1, 2, 3].forEach((i) => stay(i, i ? away : 2.4));
-  run(1, all(40));
-  assert.ok(enter(g, g.s.players[0]), 'it runs, and he cannot get in');
-  truck.health = 0;
-  run(5, all(40));
-  assert.ok(truck.throttleLocked && truck.health >= 440, `it does not wait, or it is a wreck: ${truck.health}`);
-  assert.ok(Math.hypot(g.s.objective!.target![0] - truck.position[0], g.s.objective!.target![2] - truck.position[2]) < 3, 'the others are not shown the truck');
-  // A wreck puts out whoever sat in it, and it runs again.
-  enter(g, g.s.players[0]);
-  // Two at the doors and one still on his way: it stands. All of them there: they are pulled in, and it goes.
-  run(1, () => [0, 1, 2, 3].forEach((i) => stay(i, i === 3 ? 20 : 2.4)));
-  assert.ok(truck.throttleLocked, 'it leaves one of them behind');
-  run(0.2, all(2.4));
-  assert.deepEqual(g.s.players.map((p) => p.vehicle), [truck.id, truck.id, truck.id, truck.id], 'not all of them sit in it');
-  assert.ok(!truck.throttleLocked, 'all sit in it, and it stands');
-  // Somebody who never comes holds up nobody for more than a minute.
-  const late = game('drive', 2);
-  late.run(1, () => { late.stay(0, 2.4); late.stay(1, 60); });
-  enter(late.g, late.g.s.players[0]);
-  late.run(55, () => { late.stay(0, 2.4); late.stay(1, 60); });
-  assert.ok(late.truck.throttleLocked, 'it leaves too early');
-  late.run(6, () => { late.stay(0, 2.4); late.stay(1, 60); });
-  assert.ok(!late.truck.throttleLocked, 'one man holds up everybody');
-  // Empty when the minute is over: it still takes along whoever stands beside it.
-  const free = game('drive', 3), near = () => [0, 1, 2].forEach((i) => free.stay(i, i ? 7 : 2.4));
-  free.run(65, near);
-  assert.ok(free.truck.throttleLocked, 'free for the first who comes, and the others stand beside it');
-  enter(free.g, free.g.s.players[0]);
-  free.run(0.2, near);
-  assert.deepEqual(free.g.s.players.map((p) => p.vehicle), [free.truck.id, free.truck.id, free.truck.id], 'one of three drives off alone');
+  for (const crew of [1, 4]) {
+    const { g, truck, stay, run } = game('drive', crew);
+    run(1, () => g.s.players.forEach((_, i) => stay(i, i ? 40 : 2.4)));
+    assert.ok(enter(g, g.s.players[0]));
+    const from = [...truck.position];
+    run(1.5, () => g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw: truck.yaw, pitch: 0, buttons: 0, weaponSlot: 0 }));
+    assert.ok(!truck.throttleLocked);
+    assert.ok(Math.hypot(truck.position[0] - from[0], truck.position[2] - from[2]) > 2, 'the pickup must actually move');
+    assert.ok(g.s.players.slice(1).every(p => p.vehicle === null));
+  }
+});
+
+test('a teammate at the pickup can start the defence as soon as the cables are found', () => {
+  const armed = M.acts!.find(a => a.id === 'armed')!;
+  const driver = { id: 1, health: 100, position: [0, 0, 0] };
+  const ctx = { counters: {}, players: [driver, { id: 2, health: 0, position: M.areas.lounge.center }],
+    vehicle: () => driver, near: () => driver, used: (key: string) => key === 'leads' };
+  assert.equal(armed.done(ctx as never), true);
 });
 
 test('the lead car clears the parked escape car, the fallen wreck and the bus', async () => {
@@ -425,13 +414,14 @@ test('the lead car clears the parked escape car, the fallen wreck and the bus', 
   }
 });
 
-test('the mechanic takes 90 s alone or 75 with the clips held, even with four hands', async () => {
+test('one second at the hood saves ten seconds, but the mechanic can finish alone', async () => {
   const { charge } = await import('../../content/missions/01-quiet-hours/index.ts');
   const level = (elapsed: number, work: number) => charge({ elapsed, work: () => work } as never);
-  assert.ok(level(74.99, 1) < 1);
-  assert.equal(level(75, 1), 1);
-  assert.ok(level(89.99, 0) < 1);
-  assert.equal(level(90, 0), 1);
+  assert.equal(M.props!.find(p => p.id === 'cables')?.work, 1);
+  assert.ok(level(25.99, 1) < 1);
+  assert.equal(level(26, 1), 1);
+  assert.ok(level(35.99, 0) < 1);
+  assert.equal(level(36, 0), 1);
 });
 
 test('time in earlier acts cannot complete the later truck objective', () => {
