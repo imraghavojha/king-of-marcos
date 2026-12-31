@@ -84,9 +84,8 @@ export function geometry(n) {
 export function stageItem(n, w) {
   const g = geometry(n);
   if (!g) return null;
-  const [x, y, z] = n.position,
-    floor = n.ground ? w.groundHeight(x, z, y + 0.65) : NaN;
-  return item(n.key, n.model, g, pose([x, Math.abs(floor - y) < 2.5 ? floor + 0.015 : y, z], n.yaw, n.pitch, n.roll, n.size), {
+  const [x, y, z] = n.position;
+  return item(n.key, n.model, g, pose([x, n.ground ? w.thingFloor(x, y, z) : y, z], n.yaw, n.pitch, n.roll, n.size), {
     source: 'note',
   });
 }

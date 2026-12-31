@@ -305,10 +305,7 @@ export function create(): ClientModule & { film(id: string): void } {
     obj.position.set(x, y + (car?.offset ?? 0), z);
     if (n.clear) obj.visible = (x - eye.x) ** 2 + (y - eye.y) ** 2 + (z - eye.z) ** 2 > n.clear ** 2;
     // Survey heights on the open road may sit below the current terrain pack.
-    if (ctx.level && n.ground) {
-      const floor = ctx.level.world.groundHeight(x, z, y + 0.65);
-      if (Math.abs(floor - y) < 2.5) obj.position.y = floor + 0.015;
-    }
+    if (ctx.level && n.ground) obj.position.y = ctx.level.world.thingFloor(x, y, z);
     obj.rotation.set(n.pitch ?? 0, n.yaw, n.roll ?? 0, 'YXZ');
     if (n.carrier !== undefined) {
       const carrier = ctx.snapshot?.players.find((p) => p.id === n.carrier);

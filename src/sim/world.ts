@@ -1,5 +1,6 @@
 import { manned } from '../shared/solid.ts';
 import { STEP } from '../shared/over.ts';
+import { SET_ID } from '../shared/stage-set.ts';
 import { inPool, poolLevel } from './pool.ts';
 import type { ParkedChange, ParkedFile, ParkingArea } from '../shared/parked.ts';
 import { Parking } from './parking.ts';
@@ -558,7 +559,7 @@ export class World implements MovementWorld {
     return ground;
   }
   /** Every board is a centimetre longer here than it is: between two of them there may be a gap of two millimetres, and no foot fits into that. */
-  groundHeight(x: number, z: number, maxY = Infinity, sceneryOnly = false, sillReach = 0.4) {
+  groundHeight(x: number, z: number, maxY = Infinity, sceneryOnly = false, sillReach = 0.4, without = -1) {
     const { bounds } = this;
     let best = -Infinity,
       interior = -Infinity;
@@ -575,7 +576,8 @@ export class World implements MovementWorld {
         !this.active(i)
       )
         continue;
-      const { panel: p, c, s, cp, sp } = this.boxes[i];
+      const { b, panel: p, c, s, cp, sp } = this.boxes[i];
+      if (b === without) continue;
       const dx = x - p.center[0],
         dz = z - p.center[2],
         v = dx * s + dz * c;
@@ -620,6 +622,11 @@ export class World implements MovementWorld {
     }
     if (this.course && !sceneryOnly) base = Math.max(base, this.course.top(x, z, maxY));
     return this.lot && !sceneryOnly ? Math.max(base, this.lot.top(x, z, maxY, 0.31)) : base;
+  }
+  /** Where a thing of the stage is drawn that lies on the ground. Its own body (stage-set.ts) is not that ground: it would lie on top of itself. */
+  thingFloor(x: number, y: number, z: number) {
+    const floor = this.groundHeight(x, z, y + 0.65, false, 0.4, SET_ID);
+    return Math.abs(floor - y) < 2.5 ? floor + 0.015 : y;
   }
 /** The box that blocked() found last, or -1 when it was a car, a boat, the ground or nothing. */
   stopped = -1;

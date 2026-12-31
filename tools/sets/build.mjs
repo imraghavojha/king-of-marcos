@@ -134,6 +134,7 @@ export async function gather(id, only = () => true, change = (f) => f) {
         from: r.from,
         props: r.props,
         y,
+        ground: r.note.ground,
       };
     const low = drawn?.bounds.min.y ?? y,
       high = drawn?.bounds.max.y ?? y + 1.7;

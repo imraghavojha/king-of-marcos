@@ -224,3 +224,29 @@ test('whoever begins at a later act stands beside its things and not in them', a
   assert.ok(g.world.hp[base + engine] > 0, 'the generator is drawn and nobody can lean on it');
   assert.ok(Math.hypot(p[0] - x, p[2] - z) > 0.5, 'he begins in the generator');
 });
+
+test('a thing on the ground is drawn where its body is, and not on top of it', async () => {
+  const id = '04-new-year',
+    g = new Game({ mission: id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor(id))()),
+    { set } = g.mission,
+    w = g.world;
+  await loadCars();
+  const rows = (await gather(id)).filter((r) => r.ground && r.boxes);
+  let seen = 0;
+  for (const r of rows) {
+    const own = set.things.findIndex((t) => t.key === r.key && t.model === r.model);
+    if (own < 0) continue;
+    const [x, y, z] = r.at,
+      hp = w.panelBase(SET_ID) + own;
+    w.hp[hp] = 0;
+    const alone = w.thingFloor(x, y, z);
+    w.hp[hp] = 100;
+    assert.ok(
+      Math.abs(w.thingFloor(x, y, z) - alone) < 1e-6,
+      `${r.key} is lifted by its own body: ${w.thingFloor(x, y, z)} instead of ${alone}`,
+    );
+    // The ordinary floor is the top of it: whoever steps there stands on it.
+    if (w.groundHeight(x, z, y + 0.65) > alone + 0.1) seen++;
+  }
+  assert.ok(seen > 0, 'nothing here that could lift itself: the test proves nothing');
+});
