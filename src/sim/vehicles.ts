@@ -250,6 +250,9 @@ function beside(g: Game, p: PlayerState, v: Car, seat: number): Vec3 | null {
   for (const [side, fore] of ways) { const to = at(side, fore); if (to[1] > -Infinity && !W.blocked(...to, 0.31, 1.75)) return to; }
   return null;
 }
+/** What a bike with its rider, 200 kg, has left of its speed after a man on foot, and after a horse with somebody on it: by their weight. It went through cavalry and lost 8 km/h, and what throws its
+ * rider off (bed.ts) asks how much it has lost. */
+const ON_FOOT = 0.8, HORSED = 0.26;
 /** Metres a second at which he can still put a bike on its stand as he gets off, and from which a blow knocks one off it. */
 const STANDS_BY = 1.5;
 export function exit(g: Game, p: PlayerState, voluntary = false) {
@@ -574,7 +577,7 @@ export function drive(g: Game) {
           }
         }
         if (tyres) costs(mass / (mass + weights[b.unit[i]] * UNDER));
-        else pace *= v.kind === 'bus' ? 0.979 : v.kind === 'pickup' || v.kind === 'suburban' ? 0.925 : 0.875;
+        else pace *= v.kind === 'dirtBike' ? (b.flags[i] & 8 ? HORSED : ON_FOOT) : v.kind === 'bus' ? 0.979 : v.kind === 'pickup' || v.kind === 'suburban' ? 0.925 : 0.875;
         if (Math.abs(pace) + Math.abs(aside) < 3) break;
       }
     }
