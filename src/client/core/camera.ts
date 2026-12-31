@@ -2,7 +2,7 @@ import type * as THREE from 'three/webgpu';
 import { ClimbPlane } from '../characters/players/climb-plane.ts';
 import { rotate } from '../characters/players/maths.ts';
 import { SHIN } from '../../physics/space.ts';
-import { canUseWeaponInSeat, seatEye } from '../../shared/boards.ts';
+import { canUseWeaponInSeat, seatEye, wayRound } from '../../shared/boards.ts';
 import { eyeHeight } from '../../shared/movement.ts';
 import { depthAt, LENS_GAP, lensDip } from '../../shared/under.ts';
 import { sway } from '../../shared/stunts.ts';
@@ -59,6 +59,8 @@ const calm = typeof matchMedia === 'undefined' ? { matches: false } : matchMedia
 /** Half width, height and half length of the engines, in the order of their kind. */
 const ENGINES = [[1.5, 3, 2.5], [0.7, 1.4, 1], [1.2, 2.2, 2.6], [2.2, 11, 2.65], [1.1, 2.1, 0.3]];
 const DEATH = ANIMS.indexOf('death');
+/** Radians off the way the bus looks from which one sees him go in at its door: from behind him, and a little from the rear. */
+const DOORWAY = 1.05;
 /** Seconds after the touch that the lens which has gone aside stays there if he keeps his feet. */
 const STAYS = 0.6;
 /** Before the touch: seconds from now at which it is asked where it stands. Not where it is now, the lens is not there sooner; and long enough that its whole way past him counts, or the lens goes to one side and back again. */
@@ -344,6 +346,7 @@ export class ChaseCamera {
         this.waits = player.vehicle !== null && this.lastVehicle === null && ride?.occupants[0] === player.id ? Math.max(0, (ride.settles ?? 0) / 30 - 0.45) : 0;
         if (gap < 7) this.transfer = { delta, time: 0, duration: this.waits ? 0.9 : Math.max(0.35, (ride?.settles ?? 0) / 30, gap / 6) };
         else this.waits = 0;
+        this.homes = this.transfer && player.vehicle !== null && this.lastVehicle === null ? 2.5 : 0;
         if (this.transfer && !this.waits && player.vehicle !== null && this.lastVehicle === null) this.besides(this.transfer.delta);
       }
       this.lastVehicle = player.vehicle;
@@ -360,6 +363,29 @@ export class ChaseCamera {
     if (x === 1) { this.transfer = undefined; return at; }
     const remain = 1 - x * x * (3 - 2 * x);
     return [at[0] + t.delta[0]*remain, at[1] + t.delta[1]*remain, at[2] + t.delta[2]*remain] as Vec3;
+  }
+  /** Radians a second at which the view goes round with him to the door of a vehicle, and behind it once he sits. */
+  private swings = 0; /** Seconds it still takes to get behind the vehicle he has just sat down in. */ private homes = 0;
+  /** He walks to the door by himself, so the view goes with him: round the front of a bus he had left the picture. The mouse is always right. */
+  private escort(dt: number, player: PlayerState, ride: VehicleState | null) {
+    let want: number | null = null;
+    // He has looked somewhere himself: then the view stays there.
+    if (player.vehicle === null || this.idle < 0.1 && !this.waits) this.homes = 0; else if (!this.waits) this.homes = Math.max(0, this.homes - dt);
+    const b = player.boards, v = b ? this.others?.vehicles.find((v) => v.id === b.car) : ride;
+    if (v && !this.taped && !calm.matches && !player.aiming && this.idle > 0.45) {
+      const heading = 2 * Math.atan2(v.rotation[1], v.rotation[3]);
+      if (b) {
+        const [x, , z] = player.position, to = wayRound(v, x, z, b.side, b.fore);
+        if (v.kind === 'bus' && to.far < 1.6) want = heading + b.side * DOORWAY;
+        else if (to.far > 1.2) want = Math.atan2(x - to.x, z - to.z);
+      } else if (this.waits > 0) want = v.kind === 'bus' ? heading + DOORWAY : heading;
+      else if (this.homes > 0 && Math.abs(v.driveSpeed ?? 0) < 1) want = heading;
+    }
+    // Twelve metres behind him the same turn carries the lens four times as far.
+    const most = Math.min(2.8, 11 / Math.max(1, this.back));
+    this.swings = ease(this.swings, want === null ? 0 : Math.max(-most, Math.min(most, wrap(want - this.yaw) * 3.4)), want === null ? 14 : 7, dt);
+    if (Math.abs(this.swings) < 0.002) this.swings = 0;
+    return this.swings * dt;
   }
   /** On foot the lens looks over his shoulder, behind a car from the middle: that half metre is part of the way too. */
   private besides(delta: Vec3) {
@@ -516,7 +542,7 @@ export class ChaseCamera {
     const drive = car ? this.wheel.update(dt, car, this.yaw, looked, (armedSeat && player.aiming) || this.sinceShot < 1, this.pitch) : null;
     if (!car) this.wheel.leaves();
     const road = calm.matches ? null : drive;
-    const turn = this.taped ? 0 : drive?.turn ?? 0, tip = this.taped ? 0 : road?.tip ?? 0;
+    const turn = this.taped ? 0 : (drive?.turn ?? 0) + this.escort(dt, player, ride ?? null), tip = this.taped ? 0 : road?.tip ?? 0;
     this.yaw += turn;
     this.pitch += tip;
     const driving = seated && !shoulderView && !(this.waits > 0), down = player.stance === 'downed' || player.stance === 'dead';
@@ -685,7 +711,7 @@ export class ChaseCamera {
     // Do not spend that entire difference on the first seated frame.
     const lastBack = this.back;
     this.back = free < this.back ? (this.cramped && !player.aiming ? Math.max(free, this.back - CROWDS * dt) : comes) : this.wait > 0 ? this.back : ease(this.back, free, 6 + 9 * this.tight, dt);
-    if (driving && hadEye) this.back = Math.min(this.back, lastBack + 12 * dt);
+    if (driving && hadEye) this.back = Math.min(this.back, lastBack + (this.homes > 0 ? 8 : 12) * dt);
     // Past a door frame his shoulder has no room for two pictures, and the lens has three metres of it: then it takes its time, or the picture twitches.
     const press = driving ? 0 : clamp((1.15 - least) / 0.75);
     this.pressing = press > this.tight + 0.02 ? this.pressing + dt : 0;
@@ -1126,7 +1152,7 @@ export class ChaseCamera {
     // neither the swing nor the extension can spend the distance twice.
     const projection = Math.max(0.1, depth);
     const release = this.lastDepth + Math.min(1.8, this.lastDepth) * dt;
-    const outward = walking ? Math.max(min, release / projection) : this.clearance + 1.8 * dt;
+    const outward = walking ? Math.max(min, release / projection) : /* Behind a bus it stands twelve metres off. */ this.clearance + (player.vehicle === null ? 1.8 : 11) * dt;
     const limit = cut ? safe : Math.min(safe, outward);
     this.lastDistance = limit;
     this.lastDepth = walking ? limit * projection : Infinity;
@@ -1317,7 +1343,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
   /** A checkpoint can replay the very same piece and hit ID. Forget the old fall and the player's override of that one shot. */
   resetImpacts() {
     this.previousLook = this.focus = undefined;
-    this.lastVehicle = this.transfer = undefined; this.waits = 0;
+    this.lastVehicle = this.transfer = undefined; this.waits = this.swings = this.homes = 0;
     this.clearance = this.lastDepth = Infinity;
     this.lastDistance = 0;
     this.steady = new Steady();

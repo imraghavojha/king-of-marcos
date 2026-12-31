@@ -225,7 +225,7 @@ test('a hurt truck boils on the chain; whoever lifts the hood is quicker than Wa
     const g = start(1, 'gate'), c = g.runtime, v = c.vehicle('one')!;
     stand(g, [2374, -28.1, -362]);
     hold(g, 1);
-    v.position = [HOOK[0] - 4, -31.3, HOOK[2]]; v.yaw = -Math.PI / 2; v.health = 200;
+    v.position = [HOOK[0] - 4, -31.3, HOOK[2]]; v.yaw = Math.PI / 2; v.health = 200;
     stand(g, [HOOK[0], HOOK[1], HOOK[2] + 1]);
     hold(g, 0.3);
     hold(g, 2, Button.use, () => c.counters.towing !== undefined);
@@ -1085,7 +1085,8 @@ for (const how of ['beside her', 'in her car', 'without anybody'] as const)
     assert.ok(opened(c));
     const car = c.vehicle('ines')!;
     if (how === 'in her car') {
-      hold(g, 0.2); hold(g, 0.1, Button.use);
+      // He goes to her door by himself, and gets in there.
+      hold(g, 0.2); hold(g, 0.1, Button.use); hold(g, 4, 0, () => g.s.players[0].vehicle !== null);
       assert.equal(g.s.players[0].vehicle, car.id, 'it is open now');
       follow(g, 60, () => act(g) !== 'ines');
       assert.equal(c.counters['ines/afoot'], undefined);
