@@ -53,10 +53,11 @@ export function go(c: C, id: string, key: string, way: readonly Vec3[], pace: nu
   if (held > 45) {
     const next = way[Math.min(now.next, way.length - 1)];
     if (apart(next, 0.9)) { if ((held - 46) % 150 === 0) c.act({ person: id, to: next, pace: 'run' }); return false; }
-    delete g.s.errands[id];
     counters[key + '/held'] = 0;
     d = long.slice(0, now.next).reduce((a, b) => a + b, 0);
   } else if (!held) d += pace / 30;
+  // From here on this moves him alone. The way round that he was sent on is over: left standing, it fetched him back down to where it ended.
+  delete g.s.errands[id];
   counters[key] = d;
   h.mode = 'wait';
   const then = after(d);
