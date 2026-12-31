@@ -1,12 +1,12 @@
 # State
 
-31 December 2026, 12:00. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions, checked by others than its makers; no creative redesign before that.
+31 December 2026, 14:00. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions, checked by others than its makers; no creative redesign before that.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
 **Owner's order, 11:25:** the lead only coordinates, merges and reviews. One helper repairs physics and driving. No new helper while a message is unread. Only as many helpers as the Mac can test: seven teams pause; what waits for them: [list](audit/waiting.md).
 
-**Nothing is independently verified yet:** [matrix](VERIFICATION.md). The first review of driving [refused it](evidence/review-driving-1.md); the second runs since 11:10 on `463728cca`.
+**Nothing is independently verified yet:** [matrix](VERIFICATION.md). The first review of driving [refused it](evidence/review-driving-1.md); [the second too](evidence/review-driving-2.md): one crash is paid many times, story people are pushed standing, a bike does not fall. Seven of the first one's faults are gone.
 
 ## Who does what
 | Part | Branch `t3/…` | State |
@@ -15,7 +15,7 @@
 | Physics, driving, falling pieces, getting in and out | a branch of its own | one helper; [audit](audit/physics-driving.md) |
 | Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | working, first in importance |
 | What the stage draws and looks solid gets a body: 956 things had none | `whatever-the-stage-draws-…` | working; 2 and 11 done, not merged |
-| Second review of driving; first review of the camera | none | working |
+| First review of the camera, aiming, selection | none | working |
 | Blind players | outside the repository | [first round](evidence/blind-1.md) judged. Second round: Cora plays (6 on ours), Dan pauses |
 | Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | **pause**, merged up to `ac411cf59`; first independent review runs on it; [page](audit/camera-review.md), [audit](audit/camera-aiming.md) |
 | Interactions, menus, screen | `fundamentals-interactions-menus-screen` | **pause**, merged; open: a bike's words, marks while he lies |
@@ -29,7 +29,7 @@ Done and merged: [test audit](audit/tests-changed.md) (37 of 161 had been made e
 ## Established
 - Rapier moves every body in the simulation. Severe contacts in one whole game each of 15 missions fell from 1,144 to 51 ([counts](evidence/contact-2026-12-31.md)).
 - **In the picture little of that arrived:** visible clips in the same 47 recordings went from 1,300 to 1,228, most of them poses, clothes and weapons.
-- Every car rolls on tyres and stands on slopes; people walk to a door, climb over the side of a boat and get out beside it, on a line of 150 ms without a pull; a crash is paid once, by the driver too; a boat's hull stops people. Trunks are drawn where the simulation has them, up to head height. Developer tested.
+- Every car rolls on tyres and stands on slopes; people walk to a door, climb over the side of a boat and get out beside it, on a line of 150 ms without a pull; a crash reaches the driver too; a boat's hull stops people. Trunks are drawn where the simulation has them, up to head height. Developer tested.
 
 ## Broken, shared
 1. Limbs, clothes and weapons through things in the picture.
@@ -49,6 +49,6 @@ Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks und
 
 ## Next
 1. Both lines short; the merged build's tests green.
-2. The second review of driving and Cora's verdict on the old and the new build.
+2. The camera review and Cora's verdict on the old and the new build.
 3. Reviews of camera and movement; then wake the paused teams, one for each that ends.
 4. Count all 16 missions again, bodies and picture.
