@@ -215,20 +215,20 @@ test('two of theirs in one place: one steps aside, whoever he is', built, async 
   for (const axis of [v.x, v.z]) axis[two[1]] = axis[two[0]];
   t.wait(3);
   assert.ok(gap() > 0.4, 'they are ' + gap().toFixed(2) + ' m apart');
-  // On the ramp in front of the tower they stand almost half a metre deep in the ground.
-  for (const [k, i] of two.entries()) [v.x[i], v.y[i], v.z[i]] = [131.894 + 0.033 * k, -34.03, 86.672 + 0.034 * k];
+  // On the ramp in front of the tower as well, on its stone: what lies half a metre under that was their place while nothing carried them there.
+  const stone = (x: number, z: number) => g.world.groundHeight(x, z, -32);
+  for (const [k, i] of two.entries()) { const x = 131.894 + 0.033 * k, z = 86.672 + 0.034 * k; [v.x[i], v.y[i], v.z[i]] = [x, stone(x, z), z]; }
   t.wait(3);
+  for (const i of two) assert.ok(Math.abs(v.y[i] - stone(v.x[i], v.z[i])) < 0.05, `he stands ${(stone(v.x[i], v.z[i]) - v.y[i]).toFixed(2)} m deep in the ramp`);
   assert.ok(gap() > 0.4, 'on the ramp they are ' + gap().toFixed(2) + ' m apart');
-  // Both have run away from somebody into the same corner of the stairs, and whatever moves them, their legs push them back. One gives up.
+  // Both run away from somebody into the same corner of the stairs. Until 30 December nothing kept them apart there but that one gave up. Now neither gets into the other.
   t.put(t.p, [132.14, -18.37, 62.12]);
+  for (const [k, i] of two.entries()) [v.x[i], v.y[i], v.z[i]] = [153.556 + 0.03 * k, -16.54, 58.715];
   g.runtime.act({ group: 'pairs', pose: 'flee' } as never);
-  let k = 0;
-  for (; k < 30 * 5 && two.every((i) => v.pose[i] !== 1); k++) {
-    for (const i of two) [v.x[i], v.y[i], v.z[i]] = [153.556, -16.54, 58.715];
-    t.step();
-  }
-  assert.ok(k < 80, 'nobody gives up in the corner');
-  t.wait(3);
+  t.wait(1);
+  let least = Infinity;
+  for (let k = 0; k < 30 * 4; k++) { t.step(); least = Math.min(least, gap()); }
+  assert.ok(least > 0.3, `in the corner they come as near as ${least.toFixed(2)} m`);
   assert.ok(gap() > 0.3, 'in the corner they are ' + gap().toFixed(2) + ' m apart');
 });
 

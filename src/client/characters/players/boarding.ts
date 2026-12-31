@@ -16,6 +16,8 @@ const bend = new Vector3(), sides = ['L', 'R'] as const, ONE = new Vector3(1, 1,
 const RUNS = 5.4;
 /** Seconds he takes to get going, and to stop at the saddle. */
 const STARTS = 0.16, STOPS = 0.14, HIP = 0.92;
+/** The floor of a bus and the step up to it, metres above the street. */
+const AISLE = 0.66, STEP = 0.34;
 /** The saddle, in the horse's own frame. */
 export const HORSE: Seat[] = [{ name: 'driver', hip: [0, 1.5, 0.06], lean: 0, pose: 'ride', gunner: false, door: null, feet: [[-0.36, 0.78, -0.04], [0.36, 0.78, -0.04]], hands: [[-0.07, 1.62, -0.34], [0.07, 1.64, -0.31]], exit: [-1, 0, 0] }];
 
@@ -31,10 +33,37 @@ export class Doorway {
   approach = 0;
   around = 0;
   length = 0;
+  /** Up the steps of a bus: the way of his hips from the kerb to the aisle, and how far along it each corner is. */
+  steps: Vector3[] = []; private readonly marks: number[] = [];
+  /** Metres a second on the way to the seat. */
+  pace = RUNS;
+  /** A bus has its doors on the right and its wheel on the left: in at the door, up two steps and along the aisle. `door`: metres behind the middle of the bus. */
+  aboard(at: Vector3, seat: Seat, door: number, width: number, leaves: boolean) {
+    this.boat = false; this.side = 1; this.pace = leaves ? 4.2 : 2.3;
+    if (at.x < width/2 || at.x > width/2 + 1.9 || Math.abs(at.z - door) > 1.6 || Math.abs(at.y - 0.92) > 0.6) return false;
+    this.outside.copy(at); this.inside.fromArray(seat.hip); if (seat.pose === 'stand') this.inside.y += 0.92;
+    const up = AISLE + 0.9, near = clamp(this.inside.z, door - 0.06, door + 0.06);
+    this.steps = [at.clone(), new Vector3(width/2 + 0.3, clamp(at.y,0.84,1.02), door), new Vector3(width/2 - 0.2, STEP + 0.88, door), new Vector3(0.36, up, near)];
+    // Past the seat to the wheel; whoever stands goes on along the aisle to his place.
+    if (seat.pose === 'sit') this.steps.push(new Vector3(-0.1, up, this.inside.z - 0.34));
+    else this.steps.push(new Vector3(0.06, up, door + Math.sign(this.inside.z - door) * Math.min(0.5, Math.abs(this.inside.z - door) * 0.5)), new Vector3(0, up, this.inside.z - Math.sign(this.inside.z - door) * 0.15));
+    this.marks.length = 0; let far = 0;
+    this.steps.forEach((p, i) => { if (i) far += p.distanceTo(this.steps[i - 1]); this.marks.push(far); });
+    this.corner.copy(this.steps[1]); this.door.copy(this.steps.at(-1)!); this.around = this.marks[1]; this.approach = far;
+    this.length = far + this.door.distanceTo(this.inside);
+    return true;
+  }
+  /** Height of what is under his foot there: the street, the step or the floor of the bus. */
+  tread(x: number) { const edge = this.steps[1].x - 0.3; return x > edge + 0.04 ? this.steps[1].y - 0.92 : x > edge - 0.36 ? STEP : AISLE; }
+  private stair(d: number, out: Vector3) {
+    const { steps, marks } = this; let i = 1; while (i < steps.length - 1 && d > marks[i]) i++;
+    return out.lerpVectors(steps[i - 1], steps[i], clamp((d - marks[i - 1]) / Math.max(0.01, marks[i] - marks[i - 1])));
+  }
   /** `side`: the door he uses, when it is not the one beside his own seat. */
   plan(at: Vector3, seat: Seat, width: number, length: number, boat: boolean, side = Math.sign(seat.hip[0]) || -1) {
     this.boat = boat;
     this.side = side;
+    this.steps = []; this.pace = RUNS;
     this.inside.fromArray(seat.hip);
     this.outside.copy(at);
     if (at.distanceTo(this.inside) > 5 || Math.abs(at.y-this.inside.y) > 1.15) return false;
@@ -62,7 +91,7 @@ export class Doorway {
     this.length = this.approach + this.door.distanceTo(this.inside);
     return this.length < 5.6;
   }
-  get walk() { return this.approach / RUNS; }
+  get walk() { return this.approach / this.pace; }
   // Crossing the sill and ducking under the roof take the same time
   // whether he started beside the door or ran round the boot first.
   progress(elapsed: number, duration: number) {
@@ -80,6 +109,12 @@ export class Doorway {
   }
   at(t: number, out: Vector3) {
     const d = t * this.length;
+    if (this.steps.length && d < this.approach) {
+      // Round the corners, not on the spot at them.
+      const r = Math.min(0.24, d, this.approach - d);
+      this.stair(d - r, out); this.stair(d + r, bend);
+      return out.add(bend).multiplyScalar(0.5);
+    }
     if (d < this.approach) {
       if (d < this.around) out.lerpVectors(this.outside,this.corner,d/this.around);
       else out.lerpVectors(this.corner,this.door,(d-this.around)/(this.approach-this.around));
@@ -89,7 +124,7 @@ export class Doorway {
     const u = clamp((d-this.approach)/Math.max(0.01,this.length-this.approach));
     out.lerpVectors(this.door,this.inside,smooth(0,1,u));
     // Clear the roof before moving sideways past the sill.
-    out.y = mix(this.door.y,this.inside.y,smooth(0,0.65,u)) - (this.boat ? 0.03 : 0.1)*Math.sin(Math.PI*u);
+    out.y = mix(this.door.y,this.inside.y,smooth(0,this.steps.length ? 1 : 0.65,u)) - (this.steps.length ? 0 : this.boat ? 0.03 : 0.1)*Math.sin(Math.PI*u);
     return out;
   }
 }
@@ -204,7 +239,7 @@ export class Boarding {
       this.elapsed = -1; return;
     }
     // He wants his hands: the rest of it goes quicker, but no picture is left out.
-    this.hurry = p.stance === 'mantle' || p.stance === 'slide' || p.stance === 'air' ? 2.2 : p.aiming ? 1.7 : 1;
+    this.hurry = this.entering && this.route.steps.length ? 1 : p.stance === 'mantle' || p.stance === 'slide' || p.stance === 'air' ? 2.2 : p.aiming ? 1.7 : 1;
     if (last === undefined || last === id) return;
     this.elapsed = -1;
     if (last !== null && id !== null) return;
@@ -236,7 +271,8 @@ export class Boarding {
       }
       this.duration = now.kind === 'horse' ? (this.entering ? 0.82 : 0.66) : clamp(0.3+0.14*this.climb.length,0.36,0.7);
       this.duration += this.climb.runs;
-    } else this.duration = (this.route.boat ? 0.36 : 0.42) + this.route.walk + (this.route.side !== Math.sign(seat.hip[0]) && !this.route.boat ? 0.24 : 0);
+    } else if (this.route.steps.length) this.duration = (this.entering ? 0.45 : 0.3) + this.route.walk;
+    else this.duration = (this.route.boat ? 0.36 : 0.42) + this.route.walk + (this.route.side !== Math.sign(seat.hip[0]) && !this.route.boat ? 0.24 : 0);
     this.elapsed = 0;
   }
 
@@ -253,13 +289,21 @@ export class Boarding {
 
   /** The way through a door, if there is one that is open to him. */
   private doorway(ctx: ClientContext, car: ReturnType<typeof vehicles.car>, seat: Seat, seats: Seat[], occupants: readonly number[], position: readonly number[]): boolean {
-    if (!car || seat.pose !== 'sit' || car.wrecked || Math.abs(car.speed) > 5) return false;
-    const boat = car.kind === 'glassBoat';
-    if (!boat && (!seat.door || !car.has(seat.door) || car.kind === 'bus')) return false;
+    this.route.steps = [];
+    if (!car || car.wrecked || Math.abs(car.speed) > 5) return false;
+    const boat = car.kind === 'glassBoat', bus = car.kind === 'bus';
+    if (!bus && (seat.pose !== 'sit' || !boat && (!seat.door || !car.has(seat.door)))) return false;
     local.copy(car.body).invert();
     if (this.entering) point.copy(this.source);
     else { point.set(position[0],position[1]+0.92,position[2]); }
     const route = this.route, at = point.applyMatrix4(local), { size } = car.spec;
+    if (bus) {
+      // In by the door he stands at, whichever his place is nearer to.
+      const [front, rear] = [-4.82, 0.86], z = Math.abs(at.z - front) < Math.abs(at.z - rear) ? front : rear;
+      if (!route.aboard(at, seat, z, size[0], !this.entering)) { route.steps = []; return false; }
+      for (const leaf of z === front ? ['doorFA','doorFB'] : ['doorRA','doorRB']) car.opens(leaf, 0.5 + route.walk);
+      this.door = -1; return true;
+    }
     let door = seat.door;
     if (!route.plan(at,seat,size[0],size[2],boat)) {
       // He stands at the other side: in at that door and across the empty seat.
@@ -393,14 +437,24 @@ export class Boarding {
     else hip.lerp(this.destination,smooth(0.33,1,u));
     const draw = this.draw;
     for (let i=0;i<BONES*4;i+=4) qblend(draw.local,i,this.start.local,i,pose.local,i,blend);
-    const duck = Math.sin(Math.PI*smooth(0,1,k));
+    const steps = route.steps.length > 0, duck = Math.sin(Math.PI*smooth(0,1,k))*(steps ? 0.4 : 1);
     for (const b of [B.spine1,B.spine2,B.chest]) {
       qeuler(q,0,route.side*0.14,-0.26,route.side*0.12);
       qblend(draw.local,b*4,draw.local,b*4,q,0,duck);
     }
     rig.solve(draw);
     // Turn to back into the opening before sitting down. Carry the weapon mount with the body.
-    this.face(group,smooth(0,1,u));
+    if (!steps) this.face(group,smooth(0,1,u));
+    else if (k > 0 && this.entering) this.face(group,seat);
+    else {
+      // He looks where he goes: in at the door, round to the seat, and out again. The last metre outside he turns as he likes.
+      const ahead = t+(this.entering ? 1 : -1)*0.12/route.length;
+      route.at(clamp(ahead),axis).applyMatrix4(car.body); route.at(t,point).applyMatrix4(car.body); axis.sub(point);
+      const his = this.entering ? 0 : smooth(0.6,1,u);
+      spin.setFromAxisAngle(point.set(0,1,0),Math.atan2(-axis.x,-axis.z)).slerp(group.quaternion,his);
+      this.rotation.slerp(spin,Math.max(his,1-Math.exp(-(this.entering ? 9 : 16)*dt)));
+      group.quaternion.copy(this.rotation);
+    }
     group.position.copy(hip).sub(point.fromArray(draw.p).applyQuaternion(group.quaternion));
     group.updateMatrix(); shift.copy(group.matrix).multiply(local.copy(this.saved).invert());
     mount.position.applyMatrix4(shift); mount.quaternion.premultiply(spin.setFromRotationMatrix(shift));
@@ -425,9 +479,11 @@ export class Boarding {
       const d = Math.min(t*route.length,route.approach), phase = d/1.22 + (outer ? 0.5 : 0);
       const f = phase-Math.floor(phase), next = smooth(0.47,1,f);
       const path = clamp(d + (next-f+0.22)*1.22,0,route.approach);
-      route.at(path/route.length,point); point.x += 0.125*side;
-      point.y = (route.boat ? route.outside.y : route.door.y) - 0.84 + Math.sin(Math.PI*next)*0.135 + 0.16*Math.sin(Math.PI*inSeat);
-      point.applyMatrix4(car.body).applyMatrix4(local);
+      route.at(path/route.length,point); if (!steps) point.x += 0.125*side;
+      point.y = (steps ? 0.08 + route.tread(point.x) : (route.boat ? route.outside.y : route.door.y) - 0.84) + Math.sin(Math.PI*next)*0.135 + 0.16*Math.sin(Math.PI*inSeat);
+      point.applyMatrix4(car.body);
+      if (steps) point.add(axis.set(0.11*side,0,0).applyQuaternion(group.quaternion));
+      point.applyMatrix4(local);
       const take = (1-inSeat)*smooth(0,0.12,u)*smooth(1,0.86,u);
       // The hips are already dropping onto the seat while the swinging
       // shin is still extending. The blended ankle can be below both ends

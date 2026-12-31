@@ -13,6 +13,7 @@ import { bang, cast, doing, engage, hurt, leave, one, towards } from '../10-epip
 import { horse, lead, release } from './life.ts';
 import { riding } from './ride.ts';
 import { areas, LINE_YAW } from './places.ts';
+import { THROUGH } from './herd.ts';
 import { over, standing } from './works.ts';
 import { tell } from './words.ts';
 
@@ -93,8 +94,7 @@ export const COMES: Vec3 = [-1328, 22, -56], STOPS: Vec3 = [-1290, 21.96, -28];
 const LOOKS = 3.4, LATEST = 9;
 const COUNTRY: Country = {
   at: COMES, yaw: LINE_YAW, field: { center: [-1242, 21.9, 0], radius: 44 },
-  // In at the front, across the courts, out at the back. Measured for a horse, with every door as it stands.
-  through: [[-1105.5, 20.5, 35], [-1110.8, 21.1, 44], [-1114.5, 21.1, 51.2], [-1097.3, 21.1, 85.7], [-1073.5, 21.1, 112.5], [-1067.5, 21.1, 111.5], [-1057.8, 21.1, 101], [-1054, 21, 99], [-1051, 20.7, 101.7], [-1040.5, 20.4, 109.5]],
+  through: THROUGH,
   inside: (at) => inside(areas.gym, at[0], at[1], at[2]), kennel: areas.shed.center as Vec3, tag: 'orsola/horse', pens: PENS,
 };
 const slot = (c: C) => { const i = c.counters['boss/rider/slot'], a = host(c).s.army; return i !== undefined && a.hp[i] > 0 ? i : -1; };

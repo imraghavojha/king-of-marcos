@@ -238,9 +238,13 @@ test('handbrake generates sideways slip and a truck can break a wood fence witho
   });
   const f = g.s.kit[0].frame,
     v = g.s.vehicles[0];
-  v.speed = 18;
   f.buttons = B.use;
   g.tick();
+  f.buttons = 0;
+  for (let t = 0; t < 90 && (g.s.players[0].vehicle === null || v.settles); t++) g.tick();
+  v.speed = 18;
+  v.velocity[0] = 0; v.velocity[2] = -18;
+  run(g, 5);
   assert.equal(g.world.hp[0], 0);
   assert.ok(v.speed > 10);
   f.moveX = 1;

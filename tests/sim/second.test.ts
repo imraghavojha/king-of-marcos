@@ -19,7 +19,7 @@ function field({ second = { from: 2 } as Second | null, players = 2, seed = 1, m
   return g;
 }
 /** What the first of them does about a warning. */
-type Does = 'stands' | 'runs' | 'aside' | 'shoots';
+type Does = 'stands' | 'runs' | 'turns' | 'aside' | 'shoots';
 function play(does: Does, seed: number, seconds = 40) {
   const g = field({ seed }), a = g.s.army, v = a.view, p = g.s.players[0], shots: { t: number; ticks: number; off: number; id: number }[] = [], thrown = new Set<string>();
   let hurt = 0, step = [0, 0], until = -99;
@@ -27,12 +27,18 @@ function play(does: Does, seed: number, seconds = 40) {
     p.health = 100;
     // What is counted here is the shot from the side, not what ease.ts makes of it. Over 60 seeds it hits as often with it as without: 11 of 187 who step aside, and 9 of 202.
     g.s.ease = {};
-    if (Math.hypot(p.position[0], p.position[2]) > 6) p.position = [0, 0, 0];
+    if (does !== 'runs' && Math.hypot(p.position[0], p.position[2]) > 6) p.position = [0, 0, 0];
     const f = g.s.kit[0].frame;
     f.yaw = 0;
     // A quarter of a second after the call he begins to step aside, for half a second. Whoever only runs on has not listened.
     if (does === 'aside') [f.moveX, f.moveY] = t >= until && t < until + 15 ? step : [0, 0];
-    if (does === 'runs') f.moveX = t % 180 < 90 ? 1 : -1;
+    if (does === 'turns') f.moveX = t % 180 < 90 ? 1 : -1;
+    // Cross the same field under his own power. Turn back at the edge
+    // only between attacks, never while the shot is being aimed or flying.
+    if (does === 'runs' && t >= until) {
+      if (p.position[0] >= 6) f.moveX = -1;
+      else if (p.position[0] <= -6 || !f.moveX) f.moveX = 1;
+    }
     const front = frontOf(g, 0), aimed = [...Array(v.count).keys()].filter((i) => a.second[i] && a.wind[i] === 1).map((i) => v.id[i]), { events } = g.tick(), after = frontOf(g, 0);
     for (const e of events) if (e.type === 'projectile') thrown[aimed.includes(g.s.missiles.find((m) => m.id === e.id)?.owner ?? -1) ? 'add' : 'delete'](e.origin.join());
     for (const e of events) {
@@ -42,7 +48,7 @@ function play(does: Does, seed: number, seconds = 40) {
         // Across the way the shot will come, not towards it.
         const x = e.position[0] - p.position[0], z = e.position[2] - p.position[2], d = Math.hypot(x, z) * (shots.length & 1 ? 1 : -1);
         step = [-z / d, -x / d];
-        until = t + 8;
+        until = t + (does === 'runs' ? e.ticks + 60 : 8);
         if (does === 'shoots') wound(g, e.soldier - 1, 500, [0, 0, 0], 'shot' as never);
       }
       if (e.type === 'playerHurt' && e.player === 0 && thrown.has(e.from.join())) hurt++;
@@ -64,11 +70,16 @@ test('it comes from beside the front, announced for 0.9 s, and never twice in 6 
   }
   assert.ok(n >= 6, `${n} shots in two minutes`);
 });
-test('whoever does not heed the call is hit more often than not, and whoever steps aside or shoots first is not', () => {
+test('whoever does not heed the call is hit more often than not, and whoever steps aside or shoots first is not', (t) => {
   // Once in twenty the crowd shoves him back into it.
   const sum = (does: Does) => [1, 2, 3, 4, 5, 6].map((seed) => play(does, seed)).reduce((r, { shots, hurt }) => [r[0] + shots.length, r[1] + hurt], [0, 0]),
-    [n, still] = sum('stands'), [m, aside] = sum('aside'), [r, runs] = sum('runs'), [, first] = sum('shoots');
+    [n, still] = sum('stands'), [m, aside] = sum('aside'), [r, runs] = sum('runs'), [z, turns] = sum('turns'), [, first] = sum('shoots');
   assert.ok(still > n * 0.5, `stands: ${still} of ${n}`);
+  // Whoever ignores the call and runs on should be hit more often than
+  // not. The original bot turned every 90 ticks and reset at 6 m, even
+  // in flight. Its 6 hits in 15 on f27bc1ca4 include genuine dodges.
+  t.diagnostic(`runs on: ${runs} of ${r}, turns: ${turns} of ${z}`);
+  assert.ok(z > 0 && turns < z, 'the turning run must exercise real misses');
   assert.ok(runs > r * 0.4, `runs on: ${runs} of ${r}`);
   assert.ok(m > 5 && aside <= m * 0.06, `aside: ${aside} of ${m}`);
   assert.equal(first, 0);

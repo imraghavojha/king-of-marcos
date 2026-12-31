@@ -40,7 +40,13 @@ const GLOW = 34;
 /** The lamp at the bow, and later a fist from below against the glass: three knocks, and the picture is gone before anyone can count its fingers. */
 function hand(root: T.Group): SetPiece {
   const air = glowing(), water = glowing(), core = glowing(), halo = new T.Mesh(new T.PlaneGeometry(4.4, 4.4), air), flame = new T.Mesh(new T.PlaneGeometry(0.62, 0.62), core), streak = new T.Mesh(new T.PlaneGeometry(0.5, 15).rotateX(-Math.PI / 2), water), side = Math.atan2(BOAT[0] - 11 - BOW[0], BOAT[2] + 8.4 - BOW[2]);
-  halo.position.set(BOW[0] - 0.2, BOW[1] + 0.18, BOW[2] + 0.15); flame.position.set(BOW[0] - 0.24, BOW[1] + 0.18, BOW[2] + 0.2); streak.position.set(BOW[0] + Math.sin(side) * 7.4, LAKE + 0.03, BOW[2] + Math.cos(side) * 7.4); halo.rotation.y = flame.rotation.y = streak.rotation.y = side; halo.renderOrder = streak.renderOrder = 6; flame.renderOrder = 7; root.add(halo, flame, streak);
+  halo.position.set(BOW[0] - 0.2, BOW[1] + 0.18, BOW[2] + 0.15); flame.position.set(BOW[0] - 0.24, BOW[1] + 0.18, BOW[2] + 0.2); streak.position.set(BOW[0] + Math.sin(side) * 7.4, LAKE + 0.03, BOW[2] + Math.cos(side) * 7.4); halo.rotation.y = flame.rotation.y = streak.rotation.y = side;
+  // Seen from the bow, the lamp at −4.15 m hangs in front of the
+  // windscreen at −3.92 m (vehicles/pool.ts draws the glass at 10).
+  streak.renderOrder = 6;
+  halo.renderOrder = 11;
+  flame.renderOrder = 12;
+  root.add(halo, flame, streak);
   // Wet leather. Against pale gravel it is a dark hand, and nobody looks for its nails.
   const skin = new T.MeshStandardMaterial({ color: 0x5e493d, roughness: 0.3, emissive: 0x201813 }), set = new T.Group(), fingers: T.Group[] = [];
   const part = (to: T.Group, r: number, l: number, x: number, z: number, turn = 0) => { const m = new T.Mesh(new T.CapsuleGeometry(r, l, 4, 10).rotateX(Math.PI / 2), skin); m.position.set(x, 0, z); m.rotation.y = turn; to.add(m); return m; };

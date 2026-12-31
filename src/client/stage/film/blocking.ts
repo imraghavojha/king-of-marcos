@@ -5,9 +5,9 @@ import { withinVehicle, vehicleHeight } from '../../../shared/vehicle.ts';
 import type { Frame, Note } from '../score.ts';
 import type { Sees } from '../arrivals.ts';
 
-// Seated, carried, kneeling and paired performances have their own supports.
-// Only extras standing on their own feet may take another mark.
-const UPRIGHT = new Set(['wait','walk','run','stand','wave','cold','mouth','head','film','call','talk','point','beckon','cough','breathless','listen','shawl','child','bag','pace','flee','limp','urge','frozen','glance','yield','shake']);
+// Seated, carried and paired performances have their own supports.
+// A performer on their feet or knees can stop short of another person.
+const GROUNDED = new Set(['wait','walk','run','stand','hide','wave','cold','mouth','head','film','call','talk','point','beckon','cough','breathless','listen','shawl','child','bag','pace','flee','limp','urge','frozen','glance','yield','shake']);
 const DEAD = ANIMS.indexOf('death');
 const overlaps = (a: Vec3,b: Vec3) => Math.abs(a[1]-b[1]) < 1.55 && (a[0]-b[0])**2+(a[2]-b[2])**2 < 0.62**2;
 type Mark = { x: number; z: number; at: Vec3; time: number };
@@ -31,7 +31,7 @@ export class Blocking {
     const actors: Note[] = [];
     for (const n of f.notes) {
       if (n.model !== 'actor' || n.carrier !== undefined) continue;
-      if (!UPRIGHT.has(n.pose ?? 'wait') || n.dismount !== undefined || n.fall !== undefined || n.pitch || n.roll || n.leftHand || n.rightHand) {
+      if (!GROUNDED.has(n.pose ?? 'wait') || n.dismount !== undefined || n.fall || n.pitch || n.roll || n.leftHand || n.rightHand) {
         fixed.push(n.position);
         continue;
       }
@@ -40,7 +40,16 @@ export class Blocking {
     if (!actors.length) { this.reset(); return true; }
     let clearShot = true;
     const next = new Map<string, Mark>(), walk = w.walk(me);
+    // Until an actor has stepped away, nobody else may take the place in
+    // which they were just seen. Otherwise script order favours the first
+    // runner and forces a stationary neighbour off their support.
+    const reserved = new Map<string, Vec3>();
+    if (!cut) for (const n of actors) {
+      const prior = this.marks.get(n.key);
+      if (prior && sees(prior.at)) reserved.set(n.key, prior.at);
+    }
     const clear = (at: Vec3) => {
+      for (const other of reserved.values()) if (overlaps(other,at)) return false;
       const [x,y,z] = at;
       if (fixed.some(p => overlaps(p,at))) return false;
       if (f.s.vehicles.some(v => v.position[1] < y+1.7 && v.position[1]+vehicleHeight[v.kind] > y+0.05 && withinVehicle(v,x,z,0.31))) return false;
@@ -48,7 +57,8 @@ export class Blocking {
     };
     for (const n of actors) {
       const was = this.marks.get(n.key), [x,y,z] = n.position;
-      if (!active && (!was || !sees(was.at) && !sees(n.position))) continue;
+      const visible = reserved.delete(n.key);
+      if (!active && (!was || !visible && !sees(n.position))) continue;
       const tryAt = (dx: number,dz: number): Vec3 | undefined => {
         const floor = w.groundHeight(x+dx,z+dz,y+0.42);
         if (!Number.isFinite(floor) || Math.abs(floor-y) > (n.ground ? 2.5 : 0.6)) return;
@@ -56,10 +66,9 @@ export class Blocking {
         return clear(at) ? at : undefined;
       };
       // A shot change can put the actor back on their original mark.
-      const visible = !!was && !cut && sees(was.at);
-      let at = visible ? tryAt(was.x,was.z) : tryAt(0,0);
+      let at = was && visible ? tryAt(was.x,was.z) : tryAt(0,0);
       let stopped = false;
-      if (visible && at) {
+      if (was && visible && at) {
         const [a,b,c] = was.at;
         const jump = Math.hypot(at[0]-a,at[1]-b,at[2]-c);
         // Clear endpoints do not imply a clear path. A delayed script can
@@ -69,10 +78,10 @@ export class Blocking {
       }
       // An actor already in view can wait for a path to clear. Do not jump
       // to a new mark when a moving car crosses the one they wanted.
-      if (!at && visible && clear(was.at) &&
+      if (!at && was && visible && clear(was.at) &&
           Math.abs(w.groundHeight(was.at[0],was.at[2],was.at[1]+0.42)-was.at[1]) < 0.08) {
         at = was.at;
-        n.pose = 'wait';
+        if (n.pose !== 'hide') n.pose = 'wait';
         stopped = true;
       }
       if (!at && active && !visible) {

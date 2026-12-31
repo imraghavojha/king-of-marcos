@@ -3,6 +3,7 @@ import test from 'node:test';
 import { vehicles } from '../../vehicles/api.ts';
 import { Group, Matrix4, Vector3 } from 'three/webgpu';
 import { SPECS } from '../../vehicles/specs.ts';
+import { sits } from '../../../shared/boards.ts';
 import { Pose } from './skeleton.ts';
 import { Boarding, Climb, Doorway, HORSE } from './boarding.ts';
 
@@ -209,4 +210,22 @@ test('from a few metres away he runs up to a seat without a door and climbs ther
       assert.ok(steps > 30 && ground > 1.2 && last.distanceTo(goal) < .25, `${kind}: ${steps} pictures, ${ground.toFixed(2)} m on the ground, ends ${last.distanceTo(goal).toFixed(2)} m from the seat`);
     } finally { vehicles.cars.delete(car.id); }
   }
+});
+
+for (const leaves of [false, true]) for (const [i, seat] of SPECS.bus.seats.entries()) test(`${leaves ? 'out of' : 'into'} a bus by its door, seat ${i}`, () => {
+  // He flew from the kerb to the wheel in 0.7 s, through the wall and the first row of windows.
+  const r = new Doorway(), [width] = SPECS.bus.size, door = i > 1 ? 0.86 : -4.82, at = new Vector3(width/2 + 0.58, 0.92, door + 0.4), v = new Vector3();
+  assert.ok(r.aboard(at, seat, door, width, leaves));
+  const last = r.at(0, v).clone();
+  assert.ok(v.distanceTo(at) < 1e-5);
+  for (let k = 1; k <= 200; k++) {
+    r.at(k/200, v);
+    assert.ok(v.distanceTo(last) < 0.045, `${k}: ${v.distanceTo(last)}`); last.copy(v);
+    // Between the posts of the door while he is in its plane, and never lower than the floor allows.
+    if (Math.abs(v.x - width/2) < 0.2) assert.ok(Math.abs(v.z - door) < 0.3, `through the wall at ${v.z - door}`);
+    if (v.x < 0.6 && k*r.length/200 < r.approach) assert.ok(v.y > 1.4, `${k}: hips at ${v.y} over the floor of the bus`);
+  }
+  assert.ok(Math.hypot(v.x - seat.hip[0], v.z - seat.hip[2]) < 1e-5);
+  // The picture is as long as the game waits for him at the wheel.
+  if (!i && !leaves) assert.ok(Math.abs(r.walk + 0.45 - sits('bus')/30) < 0.12, `${r.walk + 0.45}`);
 });

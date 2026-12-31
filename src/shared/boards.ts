@@ -18,7 +18,9 @@ export const BESIDE = 0.58;
 /** Metres from the door within which he takes hold of it. */
 export const HOLDS = 0.8;
 type Door = readonly [side: 1 | -1, fore: number];
-const BUS: readonly Door[] = [[1, 5.1], [1, -0.85]];
+const BUS: readonly Door[] = [[1, 4.82], [1, -0.86]];
+/** Steps from the door until he sits at the wheel, as long as the picture of it takes (client/characters/players/boarding.ts): up two steps and round to the seat of a bus, over the back of a horse. */
+export const sits = (kind: VehicleId) => (kind === 'bus' ? 43 : kind === 'horse' ? 22 : 13);
 /** The doors by which one gets to this seat, the best one first. The first seat is on the left, the second on the right, two rows. A bus has both its doors on the
  * right, and through the rear one nobody gets to the wheel without walking through the whole bus. */
 export function doorsOf(kind: VehicleId, seat: number): readonly Door[] {
