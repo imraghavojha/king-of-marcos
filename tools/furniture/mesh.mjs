@@ -1,3 +1,4 @@
+import { moveInterior } from '../../src/client/world/buildings/room-moves.ts';
 import { readMeshes } from '../../src/client/world/buildings/mesh-file.ts';
 import { clearLanding, landingSlabs } from '../../src/client/world/buildings/kellam.ts';
 import { STEP } from '../../src/shared/over.ts';
@@ -7,10 +8,11 @@ import { bytes } from './catalogue.mjs';
 // Check the packed draw ranges, including the many desks and seats batched into a single
 // floor mesh. Two horizontal right triangles sharing their long edge make a rectangular top.
 // Keep leads separate from confirmed missing props: these meshes no longer have names.
-export function meshAudit(b, look) {
+export function meshAudit(b, look, arranged = false) {
   const {inside,near,glass} = readMeshes(bytes('city/buildings/heroes/'+look.hero+'.mesh'));
   if (look.hero==='jc-kellam' && inside) for(const id of landingSlabs)
     clearLanding(inside.position,inside.index,inside.ranges[id*2],inside.ranges[id*2+1],id);
+  if (arranged && inside) moveInterior(b.id,look.build,inside,look.origin);
   const [ox,oy,oz] = look.origin;
   const bare = [], tops = [];
   for (const [id,p] of b.panels.entries()) {

@@ -82,3 +82,19 @@ test('01 club, ticks 573 from armed and 267 from drive: the dining chair in the 
   assert.equal(blocked(readCityTile(Uint8Array.from(readFileSync(path)).buffer)),false);
   assert.ok(blocked(tile()));
 });
+
+test('03 supper: oil tins and flour sacks block bodies and cameras until their own pallet breaks', built, async () => {
+  const { INDEX_PATH, readCityTile } = await import('../../src/shared/city-load.ts');
+  const index = JSON.parse(readFileSync('assets/built/' + INDEX_PATH, 'utf8'));
+  const data = Uint8Array.from(readFileSync('assets/built/' + tilePath(index.buildings[1965].tile))).buffer;
+  const hall = loadCityTile(data).buildings.find(b=>b.id===1965)!;
+  const world = new World([hall]), before = new World([readCityTile(data).buildings.find(b=>b.id===1965)!]);
+  for(const id of [224,225,226]){
+    const {center:[x,y,z]}=hall.panels[id];
+    assert.equal(before.blocked(x,y+.8,z,.02,.15),false);
+    assert.ok(world.blocked(x,y+.8,z,.02,.15));
+    assert.ok(world.blocked(x,y+1.5,z,.03,.08,true,true));
+    world.hp[id]=0;
+    assert.equal(world.blocked(x,y+.8,z,.02,.15),false);
+  }
+});

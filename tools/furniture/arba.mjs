@@ -54,8 +54,8 @@ function parts(row) {
   }
 }
 
-export function arba(slug, building) {
-  const site = matchingSites(lists,{[slug]:building.panels.length})[slug];
+export function arba(slug, building, original = false) {
+  const site = matchingSites(lists,{[slug]:building.panels.length},1,original)[slug];
   if (!site) throw Error('No matching list for ' + slug);
   const missing = [], conditional = [], bare = [], seen = new Set();
   for (const row of site.props) {

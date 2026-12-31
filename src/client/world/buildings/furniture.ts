@@ -34,7 +34,7 @@ const PIECES: Record<string, Piece> = {
 function legsAt(put: Put, x: number, z: number, w: number, d: number, h: number, l: Look) { for (const a of [-1, 1]) for (const b of [-1, 1]) put([x + a * (w - 0.04) - 0.02, 0, z + b * (d - 0.04) - 0.02], [x + a * (w - 0.04) + 0.02, h, z + b * (d - 0.04) + 0.02], l); }
 
 export function furnish(sink: MeshSink, f: Frame, p: Panel, c: Context, id: number) {
-  const piece = room(p, c.look, id);
+  const piece = room(p, c.look, id, c.building.id);
   if (!piece) return;
   const { name, x, z, yaw, pick } = piece, at = new Frame(f.point(x, p.half[1], z), yaw);
   PIECES[name]((a, b, l) => box(sink, at, [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.min(a[2], b[2])], [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.max(a[2], b[2])], l), pick, sink, at);

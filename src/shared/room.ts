@@ -1,3 +1,4 @@
+import { moves } from './room-moves.ts';
 import packed from './packed-rooms.json' with { type: 'json' };
 import fixtures from './room-fixtures.json' with { type: 'json' };
 import { readLooks, skinOf, type BuildingLook } from './building-look.ts';
@@ -14,7 +15,7 @@ const USE: Record<string, keyof typeof ROOMS> = {
 };
 
 // Preserve the sequence, including the draws for placement, for the colours and crate sizes that follow it.
-export function room(p: Panel, look: BuildingLook, id: number) {
+export function room(p: Panel, look: BuildingLook, id: number, building?: number) {
   const pieces = ROOMS[USE[look.family] ?? 'none'], [w, h, d] = p.half;
   // Leave stair landings, small corners and about a third of the floor empty.
   if (!pieces.length || p.opening || p.outline || Math.min(w, d) < 1.25) return;
@@ -22,7 +23,16 @@ export function room(p: Panel, look: BuildingLook, id: number) {
   const pick = (n: number) => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return (state >>> 8) % n; };
   if (pick(10) < 3) return;
   const name = pieces[pick(pieces.length)], turn = (w >= d ? 0 : 1) + 2 * pick(2), yaw = (turn * Math.PI) / 2;
-  return { name, yaw: p.yaw + yaw, x: (pick(5) - 2) * 0.08, z: (pick(5) - 2) * 0.08, pick };
+  let x = (pick(5) - 2) * 0.08, z = (pick(5) - 2) * 0.08;
+  const plan = building === undefined ? undefined : moves[building];
+  const move = plan?.seed === look.seed && plan.changes.find(row=>row[0]===id);
+  if(move) {
+    const [, , dx,dz] = move, c=Math.cos(p.yaw), s=Math.sin(p.yaw);
+    if (dx === undefined) return;
+    x += dx*c - dz*s;
+    z += dx*s + dz*c;
+  }
+  return { name, yaw: p.yaw + yaw, x, z, pick };
 }
 
 /** Metres in the axes of PIECES in client/world/buildings/furniture.ts.
@@ -111,7 +121,7 @@ export function furnishRooms(buildings: CompiledBuilding[], extra: Uint8Array, c
     const top = Math.max(1, ...b.panels.map(p => p.kind === 'roof' ? p.storey : 0));
     for (const [id, p] of b.panels.entries()) {
       if (p.kind !== 'floor' || p.storey >= top || panels[4 * (start + id)] === skinOf('base')) continue;
-      const piece = room(p, look, id);
+      const piece = room(p, look, id,b.id);
       if (piece) (p.furniture ??= []).push(...roomHulls(p, piece));
     }
   }
@@ -122,6 +132,14 @@ export function furnishRooms(buildings: CompiledBuilding[], extra: Uint8Array, c
 export function furnishSites(buildings: CompiledBuilding[]) {
   const sites = fixtures as Record<number, { name: string; panels: number; rows: (number | string)[][] }>;
   for (const b of buildings) {
+    // strip-tapo/model.py packs a 16 cm pallet alone. stores.py adds flour
+    // above five rows of cases on 224, oil above four on 225 and 226.
+    if (b.id===1965) for (const id of [224,225,226]) {
+      const p=b.panels[id];
+      if(!p || Math.abs(p.half[0]-.54)>.001 || Math.abs(p.half[1]-.08)>.001)continue;
+      const [x,y,z]=p.center, bottom=y+p.half[1], top=y-p.half[1]+(id===224?3.225:2.26);
+      (p.furniture??=[]).push({center:[x,(bottom+top)/2,z],half:[.535,(top-bottom)/2,.49],yaw:p.yaw,surface:'wood'});
+    }
     const site = sites[b.id];
     if (!site || b.name !== site.name || b.panels.length !== site.panels) continue;
     for (const row of site.rows) {
@@ -137,9 +155,12 @@ function furnishPacked(b: CompiledBuilding, look: BuildingLook) {
   const site = (packed as Record<string,{panels:number; build:string; shapes:number[][]; rows:number[][]}>)[look.hero!];
   if (!site || !look.origin || site.build !== look.build || site.panels !== b.panels.length) return;
   const [ox,oy,oz] = look.origin;
-  for (const [id,shape,u,v,w,angle] of site.rows) {
+  const plan=moves[b.id];
+  for (const [i,[id,shape,u,v,w,angle]] of site.rows.entries()) {
+    const move = plan?.seed===look.build ? plan.changes.find(row=>row[1]===i) : undefined;
+    if (move && move.length===10) continue;
     const [a,h,d,axis,edge,top] = site.shapes[shape], yaw = angle/10000;
-    const x = ox+u/1000, y = oy+v/1000, z = oz+w/1000;
+    const x = ox+u/1000+(move?.[10]??0), y = oy+v/1000, z = oz+w/1000+(move?.[11]??0);
     const list = b.panels[id].furniture ??= [];
     if ((b.id === 106 || b.id === 794) && !beforeSeats.has(b.panels[id])) beforeSeats.set(b.panels[id], list.length);
     list.push({center:[x,y,z],half:[a/1000,h/1000,d/1000],yaw,surface:'wood'});
