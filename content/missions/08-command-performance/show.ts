@@ -2,11 +2,12 @@ import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { ANIMS, GRAVITY, TICK_DT } from '../../../src/shared/constants.ts';
 import { hidden } from '../../../src/sim/director.ts';
+import { turnTo } from '../../../src/sim/lure.ts';
 import { poses } from '../../../src/sim/roles.ts';
 import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { across, call, land, onIt, spin, SPIN, stagePoint, STAGE, swing, SWING, X, Z } from './machines.ts';
-import { above, bolts, caught, fight, fighting, clears, leaves, PAUSE, rigs } from './fight.ts';
+import { above, bolts, caught, fight, fighting, leaves, PAUSE, rigs } from './fight.ts';
 import { dying, falling } from './big.ts';
 import { firstRows } from './house.ts';
 import { life } from './life.ts';
@@ -25,6 +26,8 @@ import { overTrap } from './sets.ts';
 type C = MissionContext;
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const between = (a: Vec3, b: Vec3, t: number): Vec3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+// At curtain-up the first crossing is already over. Give each actor a separate place in the left wing.
+export const marks = (middle: Vec3, i: number): Vec3 => [middle[0] + (i % 2 ? 0.62 : -0.62), STAGE, middle[2] + (i < 2 ? -0.55 : 0.55)];
 export const cast = ['cast0', 'cast1', 'cast2', 'cast3'] as const;
 
 /** The play. The four run, beg and fall, lie there for the applause, get up and do it again. */
@@ -95,7 +98,9 @@ function perform(c: C) {
   g.s.people.forEach((h) => {
     const i = cast.indexOf(h.id as (typeof cast)[number]);
     if (i < 0 || off(c, i)) return;
-    h.position = [middle[0] + (i % 2 ? 0.62 : -0.62), STAGE, middle[2] + (i < 2 ? -0.55 : 0.55)];
+    const target = marks(middle, i);
+    const delta = Math.hypot(target[0] - h.position[0], target[2] - h.position[2]);
+    h.position = between(h.position, target, Math.min(1, 4.4 / (30 * Math.max(0.001, delta))));
   });
   // Relief. Whoever comes and stands among them takes a place, and somebody walks off. How fast depends on the coat.
   if (disguised(c)) {
@@ -172,9 +177,8 @@ function herald(c: C) {
   if (!boss?.health) return;
   const v = g.s.army.view, i = v.id.indexOf(boss.id);
   guarded(c);
-  v.x[i] = X; v.z[i] = Z;
-  v.y[i] = g.world.groundHeight(X, Z, STAGE + 0.45);
-  v.yaw[i] = Math.atan2(X - areas.house.center[0], Z - areas.house.center[2]);
+
+  turnTo(g, i, Math.atan2(X - areas.house.center[0], Z - areas.house.center[2]), 0.14);
   v.anim[i] = ANIMS.indexOf('idle');
 }
 
@@ -251,7 +255,7 @@ export const along = (c: C) => cast.map((id) => c.person(id)!).filter(Boolean);
 export const aboard = (c: C, i: number) => c.counters['aboard/' + i] !== undefined;
 export const everybody = (c: C) => cast.every((_, i) => aboard(c, i));
 /** Long enough for the last of them to get round the bus, in and down the aisle. */
-export const BOARDING = 5;
+export const BOARDING = 7.5;
 export const seated = (c: C) => cast.every((_, i) => aboard(c, i) && since(c, 'aboard/' + i) > BOARDING);
 export const bus = (c: C) => [c.vehicle('second'), c.vehicle('bus')].find((v) => v && v.health > 0);
 const door = (c: C): Vec3 => { const b = bus(c); return b ? [b.position[0], b.position[1], b.position[2]] : (areas.busStop.center as Vec3); };
@@ -315,17 +319,11 @@ function escape(c: C) {
       mark(c, 'out/' + i);
       c.act({ person: id, to, pace: 'run' });
     }
-    // Somebody has blown the stairs away under them. They find another way down while nobody is looking.
-    if (Math.hypot(h.position[0] - (m['last/x' + i] ?? 1e9), h.position[2] - (m['last/z' + i] ?? 1e9)) > 1.2) { m['last/x' + i] = h.position[0]; m['last/z' + i] = h.position[2]; m['last/' + i] = c.tick; }
-    else if (since(c, 'last/' + i) > 11) {
-      const [x, y, z] = h.position, seen = c.players.some((p) => p.health > 0 && !g.world.covered(p.position[0], p.position[1] + 1.5, p.position[2], x, y + 1.2, z));
-      if (!seen || since(c, 'last/' + i) > 20) {
-        const steps = [areas.southDoor.center, areas.southBridge.center, areas.busStop.center], n = (m['hop/' + i] = (m['hop/' + i] ?? -1) + 1), [a, b, d] = steps[Math.min(n, 2)];
-        h.position = [a + (i % 2 ? 0.5 : -0.5), g.world.groundHeight(a, d, b + 0.8), d + (i < 2 ? 0.5 : -0.5)];
-        h.mode = 'wait';
-        delete g.s.errands[id];
-        m['last/' + i] = c.tick;
-      }
+    // Ask for a path from his actual feet if the scenery has changed.
+    const key = 'route/retry/' + i;
+    if (g.s.errands[id] && (m[key] === undefined || c.tick - m[key] > 150)) {
+      m[key] = c.tick;
+      c.act({ person: id, to, pace: 'run' });
     }
     const friend = !!c.near(h.position, 9), fear = 'fear/' + i;
     const e = g.s.errands[id];
@@ -388,18 +386,16 @@ function audience(c: C) {
   }
   // Whoever is nearest the door goes first, and nobody walks into the back of the man in front.
   out.sort((p, q) => p[3] - q[3]);
-  for (const [n, [i, u, w, left]] of out.entries()) {
+  for (const [i, u, w, left] of out) {
     const side = u < 0 ? -1 : 1, off = Math.abs(u);
     // The side door opens onto a corridor. If anyone can see him there,
     // hand him to the retreating crowd to run on under his own identity.
     if (left < 0.4) { c.retire(v.id[i], hidden(g, v.x[i], v.y[i], v.z[i])); continue; }
     const down = off < 7.9 && !(Math.abs(w - OUT_V) < 0.3 && v.y[i] < STAGE - 1), across_ = !down && Math.abs(w - OUT_V) > 0.15;
     const du = down ? side : across_ ? 0 : side, dw = across_ ? Math.sign(OUT_V - w) : 0, step = 3.1 * dt, to = stagePoint(u + du * step, w + dw * step);
-    let wait = false;
-    for (let k = 0; k < n && !wait; k++) { const j = out[k][0]; wait = a.hp[j] > 0 && Math.abs(v.y[j] - v.y[i]) < 1 && Math.hypot(v.x[j] - to[0], v.z[j] - to[2]) < 0.62; }
-    v.yaw[i] = Math.atan2(v.x[i] - to[0], v.z[i] - to[2]);
-    v.anim[i] = ANIMS.indexOf(wait ? 'brace' : 'flee');
-    if (!wait) { v.x[i] = to[0]; v.z[i] = to[2]; }
+    turnTo(g, i, Math.atan2(v.x[i] - to[0], v.z[i] - to[2]), 0.16);
+    v.anim[i] = ANIMS.indexOf('flee');
+    v.x[i] = to[0]; v.z[i] = to[2];
     // The queue can stop his next stride, but once he leaves the riser he must still land.
     const y = v.y[i], floor = g.world.groundHeight(v.x[i], v.z[i], y + 0.4);
     if (floor < y - 0.35 || a.vy[i] < 0) {
@@ -427,7 +423,6 @@ export function evening(c: C) {
   scenes(c);
   dying(c);
   falling(c);
-  clears(c);
   leaves(c);
   // Alone nobody takes the second one off him. With friends these two acts are as they were.
   const alone = c.players.length < 2 && ((c.id === 'swords' && real(c)) || c.id === 'bridge');

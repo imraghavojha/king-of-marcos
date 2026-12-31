@@ -1,3 +1,4 @@
+import { turnTo } from '../../../src/sim/lure.ts';
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { ANIMS, UNITS } from '../../../src/shared/constants.ts';
@@ -246,7 +247,7 @@ export function leaves(c: C) {
   const g = host(c), { army: a } = g.s, v = a.view;
   const group = a.groups.indexOf('company');
   for (let i = v.count - 1; i >= 0; i--) {
-    if (a.group[i] !== group || a.hp[i] <= 0 || !v.pose[i] || v.y[i] < STAGE + 3) continue;
+    if (a.group[i] !== group || a.hp[i] <= 0 || a.thrown[i] || a.stun[i] || !v.pose[i] || v.y[i] < STAGE + 3) continue;
     const [u, w] = across(v.x[i], v.z[i]);
     // Behind the booth he is out of the way, but whoever is up here with him still sees him. He crouches at the end of it and is gone when nobody looks.
     if (w > FROM - 1 && hidden(g, v.x[i], v.y[i], v.z[i])) { c.retire(v.id[i], true); continue; }
@@ -255,7 +256,7 @@ export function leaves(c: C) {
     if (v.pose[i] === FLEES) v.pose[i] = WALKS;
     const from = stagePoint(Math.sign(u) * HIGH, w), to = stagePoint(Math.sign(u) * HIGH, w + RUN / 30);
     gantryStep(c, i, to); a.vx[i] = a.vy[i] = a.vz[i] = 0;
-    v.yaw[i] = Math.atan2(from[0] - to[0], from[2] - to[2]); v.anim[i] = ANIMS.indexOf('run');
+    turnTo(g, i, Math.atan2(from[0] - to[0], from[2] - to[2]), 0.18); v.anim[i] = ANIMS.indexOf('run');
   }
 }
 /** Crossbows on the gantries, once the first lot has been seen: whoever stands and fights below is stood over from above.
@@ -267,6 +268,8 @@ export function above(c: C) {
   // While one of you lies there they keep you down with their shields and point, but do not shoot: whoever goes to him stands in the open.
   const helps = g.s.players.some((p) => p.stance === 'downed');
   for (const i of up) {
+    // A volley may stagger him on the catwalk. An active hit owns the body and feet.
+    if (a.thrown[i] || a.stun[i] || Math.abs(a.vy[i]) > 0.1) continue;
     if (helps && !a.wind[i]) a.delay[i] = Math.max(a.delay[i], 20);
     const [u, w] = across(v.x[i], v.z[i]), off = Math.abs(u) - HIGH, runs = w > 1 + 1.6 * (v.id[i] % 3) && Math.abs(off) <= 1.5;
     // Up here he stays. After a minute of this men lose their nerve and run, and up here that means over the edge. Whoever has nowhere to run to goes on shooting.
@@ -275,7 +278,7 @@ export function above(c: C) {
     const to = stagePoint(Math.sign(u) * (HIGH + Math.max(-0.7, Math.min(0.9, off))), runs ? w - RUN / 30 : Math.max(-7, w));
     gantryStep(c, i, to);
     if (!runs) { a.vx[i] = a.vz[i] = a.vy[i] = 0; continue; }
-    v.yaw[i] = Math.atan2(stagePoint(u, w)[0] - to[0], stagePoint(u, w)[2] - to[2]);
+    turnTo(g, i, Math.atan2(stagePoint(u, w)[0] - to[0], stagePoint(u, w)[2] - to[2]), 0.18);
     v.anim[i] = ANIMS.indexOf('run'); a.wind[i] = 0;
   }
   if (c.tick % 30 || silenced(c) || !(c.id === 'herald' ? hits(c) > 0 || (c.players.length > 1 && since(c, 'fight') > 14) : c.id === 'swords' && c.counters['swords/wave2'] !== undefined && c.counters['swords/done'] === undefined)) return;
@@ -393,22 +396,3 @@ export const PAUSE: Record<By, number> = { swing: SWING.seconds + SWING.reset, d
 export const target = (c: C): Vec3 | null => (slot(c) < 0 || silenced(c) ? null : hiding(c) ? FRONT : (current(c)?.hand ?? where(c)));
 const FRONT = stagePoint(0, -1.6, 0.05);
 export const hint = (c: C): Action => (hiding(c) ? lines.menFirst : full(c) ? lines.pull : (current(c)?.say ?? lines.idleHerald));
-
-/** Whatever is let down on somebody, he steps out from under it: a ship's side came down on a fisherman, and he stood in it to his chest for the whole storm. */
-export function clears(c: C) {
-  const { world: w, s } = host(c), a = s.army, v = a.view, course = w.course;
-  if (!course) return;
-  const inside = (x: number, y: number, z: number, r = 0.16) => course.overlap(x, y, z, r, 1.6) > 0.03;
-  for (let i = 0; i < v.count; i++) {
-    if (a.hp[i] <= 0 || a.thrown[i] || a.climb[i] || Math.abs(v.y[i] - STAGE) > 0.7) continue;
-    const [u, d] = across(v.x[i], v.z[i]);
-    if (Math.abs(u) > 7 || Math.abs(d) > 5.4 || !inside(v.x[i], v.y[i], v.z[i])) continue;
-    find: for (const far of [0.35, 0.6, 1, 1.5, 2.2]) for (let k = 0; k < 12; k++) {
-      const s = Math.sin((k * Math.PI) / 6), n = Math.cos((k * Math.PI) / 6), x = v.x[i] + s * far, z = v.z[i] + n * far, y = w.groundHeight(x, z, STAGE + 0.4);
-      if (Math.abs(y - STAGE) > 0.3 || inside(x, y, z, 0.26) || w.blocked(x, y, z, 0.26, 1.7)) continue;
-      // placed: a sidestep of nine centimetres out of a thing that has come down on him; tread() would go on through it.
-      v.x[i] += s * 0.09; v.z[i] += n * 0.09;
-      break find;
-    }
-  }
-}

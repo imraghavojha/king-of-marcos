@@ -63,32 +63,29 @@ export function turns(c: C) {
   }
 }
 
-const [IDLE, WALK, BRACE, WALL, CHEER, POINT] = (['idle', 'walk', 'brace', 'shieldWall', 'cheer', 'point'] as const).map((n) => ANIMS.indexOf(n));
-/** One round of it in ticks: he threatens, holds himself ready, and takes a step or two to one side, the next time to the other. */
-const ROUND = 170, THREAT = 36, POINTS = 66, SHIFTS = 118, PACE = 1.2;
+const [IDLE, BRACE, WALL, CHEER, POINT] = (['idle', 'brace', 'shieldWall', 'cheer', 'point'] as const).map((n) => ANIMS.indexOf(n));
+/** One round of it in ticks: he threatens, holds himself ready, and points without displacing his fighting stance. */
+const ROUND = 170, THREAT = 36, POINTS = 66;
 /** After the army has moved. Only for those who would stand there with their hands down. */
 export function restless(c: C) {
-  const g = host(c), { army: a, players, time } = g.s, v = a.view, w = g.world;
+  const g = host(c), { army: a, players, time } = g.s, v = a.view;
   if (g.s.difficulty === 'hard') return;
   for (let i = 0; i < v.count; i++) {
     if (v.anim[i] !== IDLE || a.hp[i] <= 0 || v.pose[i] || a.boss[i] || a.wind[i] || a.passive[i] || a.panic[i] || a.stun[i]) continue;
     const x = v.x[i], z = v.z[i];
     if (!players.some((p) => p.health > 0 && Math.hypot(p.position[0] - x, p.position[2] - z) < 40)) continue;
     const t = time + v.id[i] * 53, beat = t % ROUND;
+    // Advance on level boards only. The old side step was added on top of the army's
+    // stride, even when a man was reacting to an impact on the sloping wing.
+    if (beat >= 118 && !a.thrown[i] && !a.vy[i] && !a.deployed[i] && !a.flinch[i]) {
+      const dx = -Math.sin(v.yaw[i]) / 30, dz = -Math.cos(v.yaw[i]) / 30;
+      const floor = g.world.groundHeight(x + dx * 12, z + dz * 12, v.y[i] + 0.25);
+      if (Math.abs(floor - v.y[i]) < 0.08) {
+        v.x[i] += dx; v.z[i] += dz;
+        v.anim[i] = ANIMS.indexOf('walk');
+        continue;
+      }
+    }
     v.anim[i] = beat < THREAT ? CHEER : beat < POINTS ? POINT : v.shield[i] ? WALL : BRACE;
-    if (beat < SHIFTS || (a.deployed[i] && v.shield[i])) continue;
-    // Never into somebody, off an edge or against a wall. If there is no room on that side he takes the other, and if there is none at all he only holds himself ready.
-    const first = Math.floor(t / ROUND) % 2 ? 1 : -1, step = (PACE * Math.sin((Math.PI * (beat - SHIFTS)) / (ROUND - SHIFTS))) / 30, X = Math.cos(v.yaw[i]), Z = -Math.sin(v.yaw[i]);
-    const side = [first, -first].find((s) => {
-      const level = (far: number) => Math.abs(w.groundHeight(x + X * s * far, z + Z * s * far, v.y[i] + 0.4) - v.y[i]) < 0.2;
-      if (!level(0.05) || !level(0.45) || w.blocked(x + X * s * 0.15, v.y[i], z + Z * s * 0.15, 0.3, 1.66)) return false;
-      for (let k = 0; k < v.count; k++) if (k !== i && a.hp[k] > 0 && Math.abs(v.y[k] - v.y[i]) < 1.5 && ((v.x[k] - x) * X + (v.z[k] - z) * Z) * s > 0 && Math.hypot(v.x[k] - x, v.z[k] - z) < 0.95) return false;
-      return true;
-    });
-    if (!side) continue;
-    // placed: at most a few centimetres a tick, and `side` above has already asked the ground, the walls and everybody beside him for this very way.
-    v.x[i] += X * side * step; v.z[i] += Z * side * step;
-    v.y[i] = w.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4);
-    v.anim[i] = WALK;
   }
 }

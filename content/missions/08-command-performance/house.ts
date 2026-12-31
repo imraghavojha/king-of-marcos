@@ -52,11 +52,12 @@ export function firstRows(c: C) {
   for (const [k, i] of men) {
     const does = v.gesture?.[i] ?? 0, wants = PARTS[(k * 7 + 5 * Math.floor(t / DEALT)) % MEN];
     if (wants !== does && (c.tick + k) % 6 === 0 && (!stands(wants) || stands(does) || up < UP) && !watched(c, v.x[i], v.z[i])) {
-      const to = stagePoint((k % 12 - 5.5) * 1.02, 8.35 + (k >= 12 ? 1 : 0) - (stands(wants) ? STEP : 0));
       if (stands(wants) !== stands(does)) up += stands(wants) ? 1 : -1;
-      v.x[i] = to[0]; v.z[i] = to[2];
       show(g, i, wants);
     }
+    const to = stagePoint((k % 12 - 5.5) * 1.02, 8.35 + (k >= 12 ? 1 : 0) - (stands(v.gesture?.[i] ?? 0) ? STEP : 0));
+    const dx = to[0] - v.x[i], dz = to[2] - v.z[i], share = Math.min(1, 0.05 / Math.max(0.001, Math.hypot(dx, dz)));
+    v.x[i] += dx * share; v.z[i] += dz * share;
     // On his feet he talks to the stage. Sitting he has a friend on one side.
     turnTo(g, i, TURN - (stands(does) ? 0.12 : 0.62) * leans(k, t), 0.13);
   }

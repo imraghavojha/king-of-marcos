@@ -1,5 +1,6 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { turnTo } from '../../../src/sim/lure.ts';
 import { ANIMS } from '../../../src/shared/constants.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas } from './places.ts';
@@ -28,8 +29,8 @@ export function call(c: C) {
   const i = [...Array(v.count).keys()].find((k) => a.hp[k] > 0 && a.groups[a.group[k]] === 'inspector');
   if (i === undefined) { if (since(c, 'call/came') > 1) m['call/done'] = c.tick; return; }
   const n = m['call/n'] ?? 0, order = [...c.players].sort((p, q) => p.id - q.id), p = order[n], go = (to: Vec3, near: number) => {
-    const dx = to[0] - v.x[i], dz = to[2] - v.z[i], d = Math.hypot(dx, dz), step = Math.min(Math.max(0, d - near), 1.9 / 30);
-    v.yaw[i] = Math.atan2(-dx, -dz);
+    const dx = to[0] - v.x[i], dz = to[2] - v.z[i], d = Math.hypot(dx, dz), step = Math.min(Math.max(0, d - near), 1.6 / 30);
+    if (step <= 0.001) turnTo(g, i, Math.atan2(-dx, -dz), 0.14);
     // Round the corner of a wall and round the open flap of the ramp, and not through them.
     const walks = step > 0.001 && walk(c, i, to, near, step, 'call');
     v.anim[i] = ANIMS.indexOf(walks ? 'walk' : 'idle');
@@ -50,7 +51,7 @@ export function call(c: C) {
   if (as === 'coats' || !as) {
     // He wants to see one bow. Whoever will not gets shown how, by the neck.
     if (bows && t > 0.8 && mark(c, 'call/bowed')) c.act(lines.bowed);
-    if (!bows && t > ASK - 0.6 && m['call/bowed'] === undefined && mark(c, 'call/shown' + n)) { p.floored = 24; c.act({ signal: 'call/shoves' }); c.act(lines.shown); }
+    if (!bows && t > ASK - 0.6 && m['call/bowed'] === undefined && mark(c, 'call/shown' + n)) { v.anim[i] = ANIMS.indexOf('kneel'); c.act({ signal: 'call/shoves' }); c.act(lines.shown); }
     if (t > ASK || (m['call/bowed'] !== undefined && since(c, 'call/bowed') > 1.6)) { delete m['call/bowed']; m['call/n'] = n + 1; }
   } else if (t > 4) m['call/n'] = n + 1;
 }

@@ -43,14 +43,15 @@ export function boards(bus: Pick<Carriage, 'yaw' | 'at' | 'position'>, from: Vec
   way.push(DOORSTEP);
   const outside = way.length - 1;
   way.push([0.95, 0.63, -4.9], [0, 0.63, -4.3], [0, 0.63, seat[2]], seat);
-  const long = way.slice(1).map((p, n) => Math.hypot(p[0] - way[n][0], p[2] - way[n][2])), all = long.reduce((a, b) => a + b, 0);
-  let left = Math.max(0, t) * Math.max(4.4, all / 4.6);
+  const long = way.slice(1).map((p, n) => Math.hypot(p[0] - way[n][0], p[2] - way[n][2]));
+  let left = Math.max(0, t);
   for (let n = 0; n < long.length; n++) {
-    if (left < long[n]) {
-      const at = mix(way[n], way[n + 1], left / long[n]);
+    const duration = long[n] / (n < outside ? 5.3 : 1.6);
+    if (left < duration) {
+      const at = mix(way[n], way[n + 1], left / duration);
       return { at: bus.at(...at), pose: n < outside ? 'run' : 'walk', yaw: face(bus.at(...way[n]), bus.at(...way[n + 1])) };
     }
-    left -= long[n];
+    left -= duration;
   }
   return { at: bus.at(...seat), pose: 'sit', yaw: bus.yaw };
 }

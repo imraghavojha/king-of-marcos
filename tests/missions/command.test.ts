@@ -862,7 +862,7 @@ test('losing both buses retries the bridge with a usable bus', () => {
     // The last of them still has to get round the bus and into a seat before it goes.
     cast.forEach((_, i) => { c.counters['aboard/' + i] = c.tick; });
     assert.ok(!g.mission.acts![g.s.step].done(c));
-    cast.forEach((_, i) => { c.counters['aboard/' + i] = c.tick - 6 * 30; });
+    cast.forEach((_, i) => { c.counters['aboard/' + i] = c.tick - 8 * 30; });
     assert.ok(g.mission.acts![g.s.step].done(c));
   }
 });
