@@ -70,14 +70,17 @@ test('no car gets through the wall, however fast, and none gets round it', () =>
   const g = start(), car = hers(g);
   run(g, 0.2, { each: alone });
   for (const at of [spot(0, -9), spot(4.8, -9), spot(14, -9, -0.6), spot(18, -9, -0.6)]) {
+    let deepest = -Infinity;
     const yaw = Math.atan2(at[0] - spot(right(at), 9)[0], at[2] - spot(right(at), 9)[2]);
     for (let i = 0; i < 60; i++) {
       if (i === 0) { car.position = [at[0], g.world.groundHeight(at[0], at[2], at[1] + 1), at[2]]; car.health = 540; g.s.players[0].position = [...car.position]; if (g.s.players[0].vehicle === null) assert.ok(enter(g, g.s.players[0])); }
       if (past(car.position) < -2.5 && i < 14) { car.yaw = yaw; car.speed = 24; }
       run(g, 1 / 30, { each: alone });
+      deepest = Math.max(deepest, past(car.position));
     }
-    // On real tyres it slides on along the wagons into the corner beside them. Through is fourteen metres.
-    assert.ok(past(car.position) < 3, `through at ${right(at).toFixed(0)}: ${past(car.position).toFixed(1)}`);
+    // On real tyres it slides on along the wagons into the corner beside them: 1.53 m at the deepest, and then it comes back out, to 1.1. Through is fourteen metres.
+    assert.ok(deepest < 2, `at ${right(at).toFixed(0)} it was ${deepest.toFixed(1)} in`);
+    assert.ok(past(car.position) < 1.5, `through at ${right(at).toFixed(0)}: ${past(car.position).toFixed(1)}`);
     assert.ok(board(g) > 1e5);
   }
   assert.equal(act(g), 'wagons');
