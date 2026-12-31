@@ -114,16 +114,19 @@ export const SHAPES = {
 };
 
 const METAL =
-    /drum|can$|locker|machine|wreck|sedan|car[A-Z]|rail|cage|gener|barrel|tank|radio|switch|fuse|meter|kettle|cannon|grate|cooler|freez|trolley|cart$|brazier|basket|stove|copier|washer|walkin|winch|frame|post|lamp|stand|jib|crane|mast|bell|treadmill|weight|dumb|chair$|printer|valve|juke/i,
+    /drum|can$|locker|machine|wreck|sedan|car[A-Z]|rail|cage|gener|barrel|tank|radio|switch|fuse|meter|kettle|cannon|grate|cooler|freez|trolley|cart$|brazier|basket|stove|copier|washer|walkin|winch|frame|post|lamp|stand|jib|crane|mast|bell|treadmill|weight|dumb|chair$|printer|valve|juke|bronze|batter|breaker|pot$|speaker|penlock|tollgas|tollphones|wheelrim/i,
   STONE = /rock|grave|scree|brick|snow|stone/i,
-  CLOTH = /tent|bag|sack|sofa|couch/i;
+  // Animals stand here only as something to lean on: no splinters fly from them.
+  CLOTH = /tent|bag|sack|sofa|couch|^(horse|mare|ox)$/i;
 export const surfaceOf = (model) =>
   /^(oak|table|banquet|mess|desk|crate|picnic|toll(Cart|Desk|Chest|Leaf|Wicket|Patch|Pallets|Stump|Trunk|Tree))/.test(model)
     ? 'wood'
-    : STONE.test(model)
-      ? 'limestone'
-      : CLOTH.test(model)
-        ? 'cloth'
-        : METAL.test(model)
-          ? 'metal'
-          : 'wood';
+    : /^plaster$/.test(model)
+      ? 'drywall'
+      : STONE.test(model)
+        ? 'limestone'
+        : CLOTH.test(model)
+          ? 'cloth'
+          : METAL.test(model)
+            ? 'metal'
+            : 'wood';
