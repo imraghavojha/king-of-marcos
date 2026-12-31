@@ -10,6 +10,18 @@ function stands(c: C, x: number, y: number, z: number) {
   const w = host(c).world;
   return Math.abs(w.groundHeight(x, z, y + 0.4) - y) < 0.45 && !w.blocked(x, y, z, 0.26, 1.75);
 }
+/** The square to walk to. The nearest one may lie on the other side of a thin wall from the place itself, and then he has arrived and stands before the wall. */
+function square(c: C, to: Vec3, part: number) {
+  const { land, world } = host(c), plain = land!.near(to, 3, part);
+  let best = plain, least = Infinity;
+  for (let k = 0; k < 9; k++) {
+    const i = land!.near([to[0] + (k % 3) - 1, to[1], to[2] + Math.floor(k / 3) - 1], 1.5, part);
+    if (i < 0) continue;
+    const [x, y, z] = land!.point(i), d = Math.hypot(x - to[0], z - to[2]);
+    if (d < least && !world.covered(x, y + 1.2, z, to[0], to[1] + 1.2, to[2])) [best, least] = [i, d];
+  }
+  return best;
+}
 /** Where he goes next on his way to `to`: there, if nothing stands between for `far` metres, or else the next corner. */
 function way(c: C, i: number, to: Vec3, far: number, who: string): [number, number] {
   const g = host(c), v = g.s.army.view, m = c.counters, x = v.x[i], y = v.y[i], z = v.z[i], d = Math.hypot(to[0] - x, to[2] - z) || 1;
@@ -20,7 +32,7 @@ function way(c: C, i: number, to: Vec3, far: number, who: string): [number, numb
   if (m[who + '/wayAt'] === undefined || since(c, who + '/wayAt') > 0.5 || Math.hypot(m[who + '/wayX'] - x, m[who + '/wayZ'] - z) < 0.25) {
     m[who + '/wayAt'] = c.tick;
     [m[who + '/wayX'], m[who + '/wayZ']] = [to[0], to[2]];
-    const from = g.land.near([x, y, z], 3), goal = from < 0 ? -1 : g.land.near(to, 3, g.land.part[from]);
+    const from = g.land.near([x, y, z], 3), goal = from < 0 ? -1 : square(c, to, g.land.part[from]);
     if (goal >= 0 && goal !== from) {
       g.land.spread(from, 90, goal);
       const w = g.land.route(goal);
