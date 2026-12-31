@@ -174,3 +174,33 @@ test('the key on his way to a door lets it be, once and for good', () => {
   for (let t = 0; t < 30; t++) { turn(g, back); assert.equal(p.boards, undefined, `${t}: the same press starts it again`); }
   assert.equal(p.vehicle, null);
 });
+test('at the wheel of what does not run the pedal says so, and only as long as he tries', () => {
+  const g = world({ setup: [{ vehicle: 'pickup', at: [-1.7, 0, 0], tag: 'dead' }, { throttle: 'dead', enabled: false }] }), p = g.s.players[0], yaw = to(p, [-1.7, 0, 0]);
+  turn(g, yaw); turn(g, yaw, B.use);
+  for (let t = 0; t < 150 && (p.vehicle === null || g.s.vehicles[0].settles); t++) turn(g, yaw);
+  assert.equal(p.vehicle, 0); assert.equal(p.no, undefined);
+  turn(g, yaw, 0, 0, 1); assert.equal(p.no, 'dead');
+  for (let t = 0; t < 40; t++) turn(g, yaw);
+  assert.equal(p.no, undefined);
+  // It runs again: at once there is nothing to say.
+  turn(g, yaw, 0, 0, 1); g.runtime.act({ throttle: 'dead', enabled: true }); turn(g, yaw, 0, 0, 1);
+  assert.equal(p.no, undefined);
+  for (let t = 0; t < 30; t++) turn(g, yaw, 0, 0, 1);
+  assert.ok(Math.abs(g.s.vehicles[0].speed) > 2);
+});
+test('a shut door that belongs to no house says so on both its halves, one that stands open and a mere board say nothing', () => {
+  const pair = [-0.6, 0.6].map((x) => ({ at: [x, 1.08, 0] as Vec3, half: [0.59, 1.08, 0.06] as Vec3, look: 'wood' as const }));
+  const at: Vec3 = [0, 0, -1.2], leaf = { at: [0.6, 1.05, 0] as Vec3, half: [0.6, 1.05, 0.05] as Vec3 };
+  const pieces = { shut: { id: 'd', at, shut: true as const, keys: [], blocks: pair }, hinge: { id: 'd', at: [-0.6, 0, -1.2] as Vec3, hinge: -1.7, keys: [], blocks: [leaf] }, board: { id: 'd', at, keys: [], blocks: pair } };
+  for (const [kind, halves, says] of [['shut', [-0.5, 0.5], 'locked'], ['hinge', [0], 'locked'], ['board', [-0.5, 0.5], undefined]] as const) for (const x of halves) {
+    const g = world({ course: { pieces: [pieces[kind]] } }), p = g.s.players[0]; p.position = [x, 0, 0];
+    turn(g, 0); assert.equal(p.no, undefined);
+    turn(g, 0, B.use); assert.equal(p.no, says, `${kind} at ${x}`);
+    // With his back to it he has not meant it.
+    const h = world({ course: { pieces: [pieces[kind]] } }), q = h.s.players[0]; q.position = [x, 0, 0];
+    turn(h, Math.PI, B.use); assert.equal(q.no, undefined);
+  }
+  const g = world({ course: { pieces: [pieces.hinge] } }), p = g.s.players[0];
+  g.s.course!.opens = [[0, 1]];
+  for (let k = -4; k <= 4; k++) { turn(g, k * 0.1); turn(g, k * 0.1, B.use); assert.equal(p.no, undefined, `open, ${k}`); }
+});
