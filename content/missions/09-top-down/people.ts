@@ -109,7 +109,8 @@ export function climbers(c: C) {
 export function freeze(c: C, i: number) {
   const g = host(c), a = g.s.army, v = a.view;
   for (let j = 0; j < v.count; j++) if (j !== i && a.hp[j] > 0 && v.pose[j] && Math.abs(v.y[i] - v.y[j]) < 0.5 && Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) < 0.45) { c.counters['apart/' + v.id[i]] = 7; break; }
-  pose(g, i, 'spectate');
+  // On his feet. Whoever has the pose of an onlooker gets a crate to sit on, and when they ran there were fifty empty ones in front of the falling house.
+  pose(g, i, 'patrol');
   a.calm[i] = 1;
 }
 /**
@@ -261,6 +262,8 @@ export function banner(c: C) {
 // ---- Running away, one after the other and the last row first. Sixty men who turn at the same moment run into each other.
 const RUN: Record<string, number> = { front: 1.6, ranks: 1.2, bridge: 5, climbers: 6, saws: 6, 'life/listener/0': 6 };
 const FLEE = 7;
+/** His own walk, and only the mission leads him. He stands when he stands. */
+export const ON_FOOT = 8;
 export function run(c: C, ...groups: string[]) {
   for (const id of groups) mark(c, 'run/' + id);
 }

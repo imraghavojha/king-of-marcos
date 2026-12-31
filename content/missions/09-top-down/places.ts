@@ -81,6 +81,15 @@ const part = (level: number, x: number, y: number, X: number, Y: number) => slab
 export const start: Vec3 = spot(12, -4.4, 9.4);
 export const starts: Vec3[] = [start, spot(12, -2.8, 9.9), spot(12, -5.9, 10), spot(12, -1.3, 9.2)];
 export const START_YAW = TO.engines + 0.86;
+/**
+ * Lena's van. Its nose points at the first bend of the way down, round the end of the railing: with its back to it whoever took the wheel had to
+ * turn round on the slope between the trees first, and a player who did not know the way spent half a minute against one of them.
+ */
+export const VAN = { at: [93, -23.2, 22.4] as Vec3, yaw: 2.17 };
+/** Beside the van where it waits: metres to its right, and to its back. */
+export const byVan = (x: number, z: number): Vec3 => [VAN.at[0] + Math.cos(VAN.yaw) * x + Math.sin(VAN.yaw) * z, VAN.at[1] - 0.1, VAN.at[2] - Math.sin(VAN.yaw) * x + Math.cos(VAN.yaw) * z];
+/** Where Lena waits: beside the bonnet, on the side they come from. Nobody runs through the van to her. */
+export const LENA = byVan(-2.1, -2);
 export const areas = {
   // ---- Regions
   crown: slab(tower, levels[10] - 0.6, levels[11] + 32),
@@ -127,8 +136,8 @@ export const areas = {
   liftDoor: mark(spot(5, -3, -0.7), 2.4), lift: mark(spot(5, -3, -3.4), 2),
   ward: part(3, -16, -15, 10, 11.4),
   surgeon: mark(spot(3, 2.6, 3.4), 2),
-  /** Behind the van, up the bank from the far end of the bridge: where they put down whoever they have carried out. */
-  litter: mark([95.6, -23.3, 27.4], 2.6),
+  // Right behind the open tailgate of the van: whoever carries him puts him in, and he does not go the last metres by himself.
+  litter: mark(byVan(0, 3.7), 1.2),
   // ---- Podium
   hillDoor: mark([133.683, -25.69, 53.013], 3),
   bridge: slab(box(20, -9, 35, 6), levels[2] - 0.6, levels[2] + 2),
@@ -145,7 +154,7 @@ export const areas = {
   ranks: mark([99.5, -34.9, 111], 8, 8),
   /** Open car park. The whole tower is in view from here, with no tree in front of it. */
   clear: mark([112, -35.4, 122], 5, 6),
-  van: mark([93, -23.2, 22.4], 6, 6),
+  van: mark(VAN.at, 6, 6),
 } satisfies Record<string, Area>;
 
 // ---- Furniture piled on three flights, so that the way down crosses the floors: the ceiling and what stood

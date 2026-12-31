@@ -1,6 +1,6 @@
 # State
 
-31 December 2026, 17:25. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions, checked by others than its makers; no creative redesign before that.
+31 December 2026, 18:00. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions, checked by others than its makers; no creative redesign before that.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
@@ -18,11 +18,11 @@
 | First review of the camera, aiming, selection | none | first stage done (6, 12, 1, 5); **pause** until the repairs are in |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
 | Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | repairs what [its first review](evidence/review-camera-1.md) refused; [audit](audit/camera-aiming.md) |
-| Interactions, menus, screen | `fundamentals-interactions-menus-screen` | working: the bench of 14, the horn of 6 and the cake of 9 are repaired; next the bike, then what Cora pressed in vain |
+| Interactions, menus, screen | `fundamentals-interactions-menus-screen` | bench of 14, horn of 6, bike and the time left on the ground repaired; next decoration that looks like supplies, then a review by others |
 | Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged; two pages played 3 to 11; [table](audit/together.md) |
 | Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | **pause**, merged; [audit](audit/soldiers-and-bosses.md) |
 | Missions 3 7 11 15 | `missions-3-7-11-15-…` | **pause**, merged |
-| Missions 1 5 9 13 | `missions-1-5-9-13-…` | working since 16:20: the end of 9, then 1 |
+| Missions 1 5 9 13 | `missions-1-5-9-13-…` | the end of 9 is seen instead of a black screen; sent back: the house dissolves in the air, the wounded man floats out; then 1 |
 | Missions 2 6 10 14, ways of soldiers | `missions-2-6-10-14-…` | **pause**, two files not committed |
 
 Done and merged: [test audit](audit/tests-changed.md) (37 of 161 had been made easier, old limits back), [reuse before our own](REUSE.md), [cutscenes and progression](audit/cutscenes-progression.md), [drawn-clip meter](audit/clip-meter.md), [what looks solid is solid](audit/furniture.md): 34 goals still lie in something, with the missions' teams.

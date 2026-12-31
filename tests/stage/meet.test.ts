@@ -1,4 +1,5 @@
 // Two who should hold each other really stand together. For a while two pairs in mission 6 embraced the air, metres apart, and no test knew.
+import { LENA, VAN } from '../../content/missions/09-top-down/places.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Vec3 } from '../../src/shared/types.ts';
@@ -72,8 +73,7 @@ test('mission 8: one trembles in the bus and the neighbour holds them, beside ea
   }
 });
 
-const van = { id: 1, kind: 'suburban', health: 100, position: [93, -23.28, 22.4], rotation: [0, 0.98, 0, 0.19], occupants: [] };
-const LENA: Vec3 = [95.4, -23.4, 24.6];
+const van = { id: 1, kind: 'suburban', health: 100, position: [93, -23.28, 22.4], rotation: [0, Math.sin(VAN.yaw / 2), 0, Math.cos(VAN.yaw / 2)], occupants: [] };
 test('mission 9: Lena and her brother embrace before both of them get into the van', () => {
   const before: People = { sister: LENA, guard: [97.5, -23.4, 30.5] }, inside: People = { sister: [93, -23.6, 22.4], guard: [93.2, -23.6, 22.1] };
   let held = 0;
@@ -84,7 +84,7 @@ test('mission 9: Lena and her brother embrace before both of them get into the v
   assert.ok(held > 45, `held for ${(held / 30).toFixed(1)} s`);
 });
 test('mission 9: from the litter both take their own door, without cutting through the van or jumping onto a seat', () => {
-  const yaw = 0.9, car = { ...van, rotation: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)] };
+  const yaw = VAN.yaw, car = van;
   const before: People = { sister: LENA, guard: [98, -23.98, 26] }, inside: People = { sister: [93, -23.6, 22.4], guard: [93.2, -23.6, 22.1] };
   const doors = new Set<string>();
   let last: Vec3[] = [];
@@ -101,7 +101,8 @@ test('mission 9: from the litter both take their own door, without cutting throu
         assert.ok(doors.has(i ? 'doorRL' : 'doorFR'), 'closed door at ' + t);
         assert.ok(Math.abs(z - (i ? 0.86 : -0.08)) < 0.1);
       }
-      if (t > 211) assert.equal(pose, 'sit');
+      // She waits at the driver's side now, and walks round the bonnet to her own door.
+      if (t > 211.5) assert.equal(pose, 'sit');
     });
     last = pair.map((n) => n.position);
   });

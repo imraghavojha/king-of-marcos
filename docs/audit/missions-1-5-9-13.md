@@ -25,6 +25,25 @@ The guard's shut panel and the archive crew facing the wrong way were fixed in d
 
 On 7443aeb21, solo seed 2, the test player slid back onto the wing at 7794. On 5c7c4b1c7 I crossed with keys in round4/wing-from-desks by 435, wing-at by 686 and wing-bank by 1311 with 7.6 seconds left. The last two used placed starts. 96958fa02 uses the jump in the test and waits on the landing. All four runs passed, including two and four players. This proves feasibility only. In r5/map.log the actual land graph lost all 11 links across the sampled office tear by four seconds and none returned through 20. The objective marks the opposite side. This was not evidence of a stale navigation mesh. Check the climber at 2264, guard at 9468–12387, sister, guard and mason at 20445–21951 on current film.
 
+### The end of 9, from the ward to the fall (pictures 0432, 0433, 0459 to 0464 of the second blind round)
+
+Played with keys from `last` to the menu, films in time order, build e8486cba1: `reports/r6/end09` (drive-1 to 3 from the van, foot-fall-last-dust, lean-1 to 3 with lean.jsonl). Tests: brothers-09, van-09, top-down-litter, top-down-way, film, meet. Developer tested, alone; two or more players have not been seen.
+
+| Seen | Cause | Change |
+| --- | --- | --- |
+| The house falls unseen, the menu comes at once | A film is refused while anybody sits in a vehicle, and here everybody does | `down` may play aboard. It runs until the top is on the ground (dark at 16 s, was 12), begins with a cut and not with a flight through the tree over the van, and the night guard's sentence is heard. The dust of a fallen house (`haze.collapse`) rolls over the car park with it: `dust/over` had only a sound |
+| The wounded man and his brother never meet | He left through the closed side door, the brother stood 40 m behind | The tailgate opens, he goes in and out over its edge lying down. Whoever found him walks beside the window to the carts and kneels beside him. Film `brothers` |
+| He lay on the road beside the back wheel all the way down | `arrivals.ts` steps everybody aside who stands where a car is | He belongs to the van (`dismount`) |
+| Half a minute against a tree with the van | It stood with its nose away from the way, and the marker pointed through the railing | Its nose points at the first bend, the marker follows the bends round the end of the railing |
+| A save that begins at `last` or `drive` had no wounded man and no surgeon | The acts before it bring them | `resumes()` in below.ts |
+| Fifty empty orange crates before the falling house | Whoever stood still in the truce had the pose of an onlooker, and gets a seat for it (`seats.ts`) | He has the pose of one who walks where the mission leads him, `ON_FOOT` in people.ts. Without any pose he forbids the films: `danger()` takes him for an attacker |
+| "Find the last man" with him on the shoulder | One text for the whole act | "Carry him out" |
+
+Still open there, both in shared systems:
+
+- Reversing uphill the van makes 0.8 m/s, so whoever hits a tree needs five seconds to get off it (cars).
+- While the house tips (0157 to 0162), the lens hangs in his own face or in a desk. Seen again from a start at `lean` without a key pressed: he slides into the low corner, (151.8, −11.3, 75.2), wall at his back, yaw 1.03, and from tick 580 on the lens is 0.6 to 0.85 m from him, 1.9 m before. The view turns the right way, up the slope to the torn edge; the wall takes the distance (camera). Nothing changed in lean.ts.
+
 ## 13 Bus Loop
 
 Earlier boarding reached the door on foot but the camera cut away from the seat. Video in round4/king-of-marcos-play/bus13/0005.mp4. Driving and camera owners have that transition. The waiter at 7425, soldier 293 at 14452 and the whole bus drive need fresh play.
@@ -43,8 +62,10 @@ The full text is in `git show 720a79aca:docs/audit/missions-1-5-9-13.md`. None o
 - 13 `out`: a post hides the player at ticks 14–50. 13 `counted`: a direct start cannot show the bus arriving.
 - 13 `tower`: soldier 293 moved 12.66 m in one tick at 14451, written in `src/sim/authority.ts:85`. Physics.
 
-Never tested with keys: 05 bells and boats; 09 the stairs, the van and every use key; 13 aiming, changing weapons, the whole drive and reverse. Nowhere: whole games, four players in the picture, saving and rejoining at bad moments, real-time feel and sound.
+Never tested with keys: 05 bells and boats; 09 the stairs and most use keys; 13 aiming, changing weapons, the whole drive and reverse. Nowhere: whole games, four players in the picture, saving and rejoining at bad moments, real-time feel and sound.
 
 ## Next
 
-Check the first-shot recordings, then follow the breach and the pool with keys. The remaining acts need play in order on the integrated branch. Local logs are developer evidence only.
+1. Mission 1. `ways-01.test.ts:9`: the way `search` passes x 3586.3 at z −339.2, and the parked sedan at (3589.1, −339.6) has its nose at 3586.6. West of it six metres are free: lead it round by 1.2 m in places.ts. Then `:73`, the ammunition at (3512.4, −369.9), and the word about the spare sedan for friends left behind.
+2. The rest of 9: the lead's list, and "For the team of mission 9" in interactions-screen.md.
+3. 5, the black picture after the last film; 13, `shelter-13.test.ts:9`.

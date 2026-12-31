@@ -317,8 +317,6 @@ function archive(f: Frame) {
 // ---- The van among them, and their carts
 function lane(f: Frame) {
   const van = f.s.vehicles.find((v) => v.kind === 'suburban');
-  // Where they lay their man down: up the bank beside the van.
-  if (!f.has('last/home')) f.put('litterHere', 'litter', areas.litter.center, { yaw: 0.7, ground: true, far: 60 });
   if (!van) return;
   if (f.is('drive') && !van.occupants.length) {
     const yaw = 2 * Math.atan2(van.rotation[1], van.rotation[3]);
@@ -327,8 +325,9 @@ function lane(f: Frame) {
   if (f.is('last', 'drive')) {
     const [x, y, z, w] = van.rotation, yaw = Math.atan2(2 * (x * z + w * y), 1 - 2 * (y * y + x * x));
     for (const s of [-1, 1]) {
-      f.put('lamp' + s, 'headlamp', f.at(van.position, 0.72 * s, 0.05, -2.62, yaw), { size: 1.7, far: 260 });
-      f.light('beam' + s, f.at(van.position, 0.72 * s, 0.1, -3.6, yaw), 1900, 16, 0xffe6b8, 240);
+      // In its own two lamps, not two bulbs with their sockets hanging before the bumper.
+      f.put('lamp' + s, 'ledWhite', f.at(van.position, 0.72 * s, 0.88, -2.6, yaw), { size: 2, far: 260 });
+      f.light('beam' + s, f.at(van.position, 0.72 * s, 0.9, -3.6, yaw), 1900, 16, 0xffe6b8, 240);
     }
     // The light is on inside, so that anybody can see who it is.
     if (f.has('drive/stood')) f.light('inside', f.at(van.position, 0, 0.5, 1, yaw), 130, 3.5, WARM, 60);
