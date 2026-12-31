@@ -76,7 +76,8 @@ export function concourse(f: Frame) {
   const age = f.age('gate/opens');
   const lead = f.is('Below') && !f.has('stadium/dark') && f.s.players.some(p => p.health > 0 && local(p.position)[0] > 54)
     ? Math.min(1, Math.max(0, (age - 10) / 3)) : 0;
-  f.light('way/turn', bowl(56.8, 43.5, 2.9), 490 * lead, 11, 0xdbe6f5);
+  // Off the end of the wall, not in front of it: from the passage one sees lit floor beyond it, and somebody's shadow comes round it. On the blank side it drew people to the wall.
+  f.light('way/turn', bowl(60.4, 45.2, 2.9), 490 * lead, 11, 0xdbe6f5);
   f.light('way/glow', bowl(TORCH[0] + 0.1, TORCH[1], 2.45), (210 - 155 * lead) * (0.86 + 0.09 * Math.sin(f.t * 11.3) + 0.05 * Math.sin(f.t * 23.7)), 9, 0xff8f3c);
   if (!calm) return;
   // Five seconds after the bars open the escort calls through the
