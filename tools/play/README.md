@@ -1,0 +1,19 @@
+# Playing the real game, turn by turn
+
+`play.mjs` opens the game people get (same loop, worker, renderer, key and mouse listeners) in a silent hidden browser and stops its time between two orders. Whoever plays sees pictures and the text on the screen, and nothing else.
+
+```sh
+node tools/play/play.mjs start anna --mission 03-dine-in          # --act lane begins there, --menu opens the title screen
+node tools/play/play.mjs do anna "w+shift 2 turn 45 0; e; rmb+lmb 0.4; wait 1"
+node tools/play/play.mjs facts anna --last 40                     # only for whoever checks a session
+node tools/play/play.mjs stop anna
+```
+
+- **An order** is a row of steps with `;` between them: keys joined by `+`, then seconds (0.12 without a number), then `turn <degrees right> <degrees up>` spread over that time. Also `wait 1`, `click x y`, `wheel 1`. At most 30 seconds. Keys: w a s d shift space c x r b f e g q tab esc enter 1–9 lmb rmb.
+- **The answer**: `picture` (the last one), `sheet` (up to twelve moments of the order, left to right), `reads` (text that can be read on the screen, with its place), `errors`.
+- 20 seconds of play take about 10. A session ends by itself after 25 minutes without an order. Stop it when you are done: each one holds a browser.
+
+## Two kinds of session
+**Blind.** You are somebody who has just bought the game. You know the keys from the Controls page and nothing about the mission. You read no code, no notes, no facts. Play as people do: look round, walk into things, turn while running, stop in doorways, get into every car, press the key at everything, run back, stand still in a fight. For each thing that is wrong, note: what you did, what you expected, what happened, the picture. Say where you did not know what to do, after how many seconds, and what you tried.
+
+**Check.** You know the rule and test it in many places: the same with `facts`, and always with the picture beside it. A number without a picture proves nothing here, and neither does a bot that knows the way.
