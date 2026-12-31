@@ -713,7 +713,7 @@ export class Army implements ClientModule {
         }
         const settling = !m.alive && m.dying && m.distance < 24 && m.dying.age > 0.6 && !m.dying.splash;
         if (settling) this.falls.support(m, dt);
-        pose(c, m, o, ctx, dt, this.time, fresh, near, seat, clear && count < (m.tread?.planted && !fresh ? 14 : 10));
+        pose(c, m, o, ctx, dt, this.time, fresh, near, seat, clear && m.distance <= (m.tread?.planted ? NEAR + 2 : NEAR));
         if (clear && near && m.alive && m.distance <= NEAR) this.clearing.write(c.commands, o + 35, o + CLEAR, m, ctx, dt, fresh, near);
         else if (clear && near && m.alive) this.clearing.floor(c.commands, o + 35, o + CLEAR, m);
         else c.commands[o + 35] = 0xffffffff; // No wall or contact solve on Low, even if a slot was reused.
