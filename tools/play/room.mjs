@@ -7,7 +7,7 @@ import { WebSocketServer } from 'ws';
 import { Room } from '../../server/room.ts';
 import { hosted, listMissions, loadGame } from '../../server/host-sim.ts';
 import { hurt } from '../../src/sim/combat.ts';
-import { place } from '../../src/sim/start-at.ts';
+import { place, startAt } from '../../src/sim/start-at.ts';
 import { Time } from '../../tests/net/time.ts';
 import { before, read, KEYS, MOUSE, FRAME, PIXEL, FILMED, LONGEST } from './hands.mjs';
 
@@ -47,9 +47,7 @@ function connect(ws) {
       missions: listMissions(), now: () => time.now, seed: () => +opt('--seed', 1),
       createSim: async config => {
         game = await loadGame(config);
-        const sim = hosted(game);
-        if (config.mission === mission && opt('--act')) sim.startAt(opt('--act'));
-        return sim;
+        return hosted(game);
       },
       out: {
         send(i, data) {
@@ -189,12 +187,15 @@ try {
   browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio', '--disk-cache-size=50000000'] });
   await sit(0);
   if (args.includes('--menu')) {
+    if (opt('--act')) throw Error('--menu waits for the host before joining. Use --act with --mission instead.');
     await play('wait 0.6');
     await pages[0].keyboard.press('Escape');
     await shoot(pages[0], 'code');
     await pages[0].keyboard.press('Escape');
   }
   for (let i = 1; i < count; i++) await sit(i);
+  // Before tick one, join() uses the mission's original spawn. Move the whole group once it is assembled.
+  if (opt('--act')) startAt(game, opt('--act'));
   await play('wait 0.6');
   const ids = await all(page => page.evaluate(() => window.__game.predictor.current?.id));
   if (new Set(ids).size !== count || ids.includes(undefined)) throw Error('One or more pages did not draw a player');
