@@ -210,7 +210,7 @@ export class Animator {
   /** Under a blow he gives ground, see motion/gives.ts: what he does, whose blow it was, and whether his legs are busy with that alone. */ readonly yielded = new Gives(); readonly blows = new Blows(); private stays = false;
   /** Somebody strikes at him from there: radians in the world, and whether from over his head. False: he is not one who can step aside just now. `size`: 0 to 1. */
   struck(yaw: number, above: boolean, size = 1) {
-    const g = this.yielded; if (this.mode !== 'ground' || !this.own || this.low > 0.5 || this.act && WHOLE.has(this.act.clip.name) || this.legs > 0.6 && !this.stays || this.wants) return false;
+    const g = this.yielded; if (this.mode !== 'ground' || !this.own || (this.mover?.active ? this.crouches : this.low > 0.5 || this.legs > 0.6 && !this.stays) || this.act && WHOLE.has(this.act.clip.name) || this.wants) return false;
     const w = this.seen, p = this.last, x = p[0] - g.x, y = p[1], z = p[2] - g.z; return g.blow(wrap(yaw - this.yaw), above, this.yaw, (a, b) => this.deck.on ? Math.hypot(a, b) < BED && this.roomy(x + a, z + b) : !w || (!w.blocked?.(x + a, y + 0.05, z + b, 0.3, 1.6) && Math.abs(w.groundHeight(x + a, z + b, y + 0.4) - y) < 0.3), size);
   }
   /** He gets onto a floor that drives, or off it: from now on places are told in another frame. He himself goes on as he was. */
@@ -244,7 +244,11 @@ export class Animator {
     // If he ducks for it anyway, the blow is the beginning of that and not a second one on top.
     this.peril.blast(far, radius, at, this.danger_.free); this.shock.blast(far, at, this.peril.now !== was && this.danger_.free ? 0.5 : 1); this.effort = clamp(this.effort + 0.12 * clamp(1.3 - far / 20));
   }
-  /** Where his shoes are, for whoever looks at them. */ get own_feet() { return this.walk?.on ? this.walk.strides.foot : this.own?.feet.foot ?? []; }
+  /** Where his shoes point, for whoever looks at them: those that are drawn. */
+  get own_feet(): { yaw: number }[] {
+    if (!this.mover?.active) return this.walk?.on ? this.walk.strides.foot : this.own?.feet.foot ?? [];
+    const { p } = this.pose; return [[B.footL, B.toeL], [B.footR, B.toeR]].map(([a, b]) => ({ yaw: this.yaw + Math.atan2(-(p[b * 3] - p[a * 3]), -(p[b * 3 + 2] - p[a * 3 + 2])) }));
+  }
   /** Feet, getting up and hands of motion/, none while their switches are off: see motion/switch.ts. */
   private own: Body | null;
 
@@ -395,6 +399,24 @@ export class Animator {
       this.socket.wrist[k] = s.position[k]+v0[k];
       at[k] = this.socket.wrist[k]-v2[k];
     }
+  }
+
+  /** What blows, blasts and falling things do with him while the Mover has his legs. Until 31 December 2026 only legacy() asked for any of it, so none of it was seen.
+   * Where he gives ground to is told in `s.position`, like there; the Mover's own steps take him to it. */
+  feels(dt: number, s: Shown, world: World | null) {
+    const p = s.state, away = this.yielded; wished(p.motion?.wish, WISH); const goes = this.wants = Math.hypot(WISH.x, WISH.z) > 0.1; this.seen = world; this.crouches = p.stance === 'crouch';
+    if (!away.on) away.dx = away.dz = 0; else if (this.mode !== 'ground' && this.mode !== '' || p.floored) away.forget(); else { away.step(dt, this.yaw, goes, s.zoom); s.position[0] += away.x; s.position[2] += away.z; }
+    this.peril.ward.yields = away.much; this.behind(dt, s, Math.hypot(p.velocity[0], p.velocity[2]));
+  }
+  private crouches = false;
+  /** Metres his hips go down for it. */ get sinks() { return Math.max(this.peril.drop + this.shock.drop, this.reaction.drop) * (this.crouches ? 0.3 : 1) + this.yielded.drop; }
+  /** And his back and his head: on the pose the Mover has made, before his hands take the gun. `aims`, 0 to 1. */
+  cowers(pose: Pose, aims: number) {
+    const { rig, peril, shock, reaction, yielded } = this;
+    for (const f of [peril, shock, reaction]) if (f.tip || f.turn || f.roll) { qeuler(q0, 0, f.turn / 3, -f.tip / 3, f.roll / 3); for (const b of [B.spine1, B.spine2, B.chest]) qmul(pose.local, b * 4, q0, 0, pose.local, b * 4); pose.root[2] += f.tip * 0.1; }
+    if (yielded.on) { const t = yielded.turns; spun(q1, t, 0, 1); qmul(pose.local, 0, q1, 0, pose.local, 0); spun(q2, t, 3, 1); qmulinv(q1, 0, q2, 0, q1, 0); lent(q1, 1 / 3); for (const b of [B.spine1, B.spine2, B.chest]) { rig.solve(pose, 0, b + 1); const o = rig.parent[b] * 4; qmul(q2, 0, q1, 0, pose.q, o); qinvmul(q2, 0, pose.q, o, q2, 0); qmul(pose.local, b * 4, q2, 0, pose.local, b * 4); } }
+    const turn = peril.away * (1 - aims) + shock.away * (1 - 0.7 * aims) + reaction.away, nod = peril.nod * (1 - 0.8 * aims) + shock.nod + reaction.nod;
+    if (turn || nod) { qeuler(q0, 0, turn / 2, -nod / 2, 0); for (const b of [B.neck, B.head]) qmul(pose.local, b * 4, q0, 0, pose.local, b * 4); }
   }
 
   private legacy(dt: number, s: Shown, world: World | null, gunMotion: GunMotion | null) {
