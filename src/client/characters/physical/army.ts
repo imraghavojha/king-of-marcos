@@ -16,7 +16,8 @@ import { SoldierBodies, type SoldierBody } from './soldier.ts';
 
 /** Somebody comes down right in front of them: seconds until they start, how near that is, and how many of them. */
 /** Metres from where he was struck: a truck at full speed carries a man further than any blast, and he slides on. */ const FLIES = 60;
-/** Can a body still be right that is so many metres beside and above or below the place where the game has him? */ export const near = (flat: number, deep: number, stands: boolean) => (stands ? Math.hypot(flat, deep) < 1.5 : flat < FLIES && deep < 14);
+/** Metres down that somebody falls when the floor he lies on breaks out of a tower. */ const FALLS = 120;
+/** Can a body still be right that is so many metres beside and above or below the place where the game has him? `over`: metres it is above the ground beneath it; whoever goes down with a floor is right as long as there is ground under him. */ export const near = (flat: number, deep: number, stands: boolean, over = -9) => (stands ? Math.hypot(flat, deep) < 1.5 : flat < FLIES && (deep < 14 || (over > -2 && deep < FALLS)));
 const STARTLED = 0.12, BESIDE = 1.35, STARTLES = 2;
 /** The nearest men on their feet beside somebody who has just come down, the nearest first. Whoever strikes or reaches for him goes on with it: his blow has to be seen coming. */
 export function beside(p: PlayerState, v: SoldierView, out: number[]) {
@@ -107,7 +108,7 @@ export class ArmyBodies {
   }
   private noise(s: SoldierBody, ctx: ClientContext) { for (let i = 0; i < s.heard.length; i += 5) contactSound(ctx, (['body', 'weapon', 'shield'] as const)[s.heard[i]], s.heard[i + 1], s.heard[i + 2], s.heard[i + 3], s.heard[i + 4]); s.heard.length = 0; }
   /** Nobody may vanish because a body has gone wrong: it is made again, and he goes on with his clips. On his feet he is never far from where the game has him; thrown by a blast or a truck he may be. */
-  private sound(s: SoldierBody, m: Man) { const p = s.body.out.p; const flat = Math.hypot(p[0] - s.x, p[2] - s.z), deep = Math.abs(p[1] - s.y - 0.9), stands = s.body.state === 'up' && !s.body.losing && m.alive && !s.gone; if (!s.physics.broken && (s.body.state === 'off' || near(flat, deep, stands))) return true; this.loses(s, m, s.physics.broken ? 'its engine broke' : `${Math.hypot(flat, deep).toFixed(1)} m away from him, ${stands ? 'on his feet' : 'fallen'}`); return false; }
+  private sound(s: SoldierBody, m: Man) { const p = s.body.out.p; const flat = Math.hypot(p[0] - s.x, p[2] - s.z), deep = Math.abs(p[1] - s.y - 0.9), stands = s.body.state === 'up' && !s.body.losing && m.alive && !s.gone; if (!s.physics.broken && (s.body.state === 'off' || near(flat, deep, stands, p[1] < s.y ? p[1] - this.ground.bare.floor(p[0], p[2], p[1] + 2) : -9))) return true; this.loses(s, m, s.physics.broken ? 'its engine broke' : `${Math.hypot(flat, deep).toFixed(1)} m away from him, ${stands ? 'on his feet' : 'fallen'}`); return false; }
   private loses(s: SoldierBody, m: Man, why: string) { breaks(`soldier ${m.id}`, `his physical body was lost and is made again: ${why}`); this.lost++; this.many!.again(s); }
   lost = 0;
   /** For tools. */

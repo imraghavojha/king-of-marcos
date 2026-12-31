@@ -10,5 +10,6 @@ test('nobody who strikes, nobody a storey higher, nobody far away', () => { asse
 test('two at the same distance are both taken', () => { assert.deepEqual(beside(p, view([[0.8, 0, 0], [-0.8, 0, 0]]), []).sort(), [0, 1]); });
 test('a truck may carry a man off along the road; nobody on his feet and nobody deep in the ground is that far from himself', () => {
   assert.ok(near(14.4, 0.6, false) && near(45, 1, false) && near(0.4, 0.1, true));
+  assert.ok(near(4, 32, false, 0.2) && !near(4, 32, false, -9) && !near(4, 32, true, 0.2), 'down with a floor');
   assert.ok(!near(1.6, 0, true) && !near(1, 15, false) && !near(80, 0, false) && !near(NaN, 0, false) && !near(NaN, 0, true));
 });
