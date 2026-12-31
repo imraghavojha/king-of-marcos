@@ -10,7 +10,7 @@ import type { Sees } from '../arrivals.ts';
 const UPRIGHT = new Set(['wait','walk','run','stand','wave','cold','mouth','head','film','call','talk','point','beckon','cough','breathless','listen','shawl','child','bag','pace','flee','limp','urge','frozen','glance','yield','shake']);
 const DEAD = ANIMS.indexOf('death');
 const overlaps = (a: Vec3,b: Vec3) => Math.abs(a[1]-b[1]) < 1.55 && (a[0]-b[0])**2+(a[2]-b[2])**2 < 0.62**2;
-type Mark = { x: number; z: number; at: Vec3 };
+type Mark = { x: number; z: number; at: Vec3; time: number };
 
 // A mark belongs to the whole take. Keep it across the return to play until
 // the extra is out of view. Never write a correction into a snapshot.
@@ -51,20 +51,31 @@ export class Blocking {
       if (!active && (!was || !sees(was.at) && !sees(n.position))) continue;
       const tryAt = (dx: number,dz: number): Vec3 | undefined => {
         const floor = w.groundHeight(x+dx,z+dz,y+0.42);
-        if (Math.abs(floor-y) > (n.ground ? 2.5 : 0.6)) return;
+        if (!Number.isFinite(floor) || Math.abs(floor-y) > (n.ground ? 2.5 : 0.6)) return;
         const at: Vec3 = [x+dx,floor,z+dz];
         return clear(at) ? at : undefined;
       };
-      let at = was && tryAt(was.x,was.z);
-      at ??= tryAt(0,0);
+      // A shot change can put the actor back on their original mark.
+      const visible = !!was && !cut && sees(was.at);
+      let at = visible ? tryAt(was.x,was.z) : tryAt(0,0);
+      let stopped = false;
+      if (visible && at) {
+        const [a,b,c] = was.at;
+        const jump = Math.hypot(at[0]-a,at[1]-b,at[2]-c);
+        // Clear endpoints do not imply a clear path. A delayed script can
+        // put the next sample beyond a thin wall in a single picture.
+        if (jump > 0.02 && (jump > Math.max(0.16, (f.t-was.time)*8) ||
+            walk.reaches?.(a,b,c,...at,0.3,1.7) === false)) at = undefined;
+      }
       // An actor already in view can wait for a path to clear. Do not jump
       // to a new mark when a moving car crosses the one they wanted.
-      if (!at && was && !cut && sees(was.at) && clear(was.at) &&
-          Math.hypot(x-was.at[0],z-was.at[2]) < 1.5 && Math.abs(w.groundHeight(was.at[0],was.at[2],was.at[1]+0.42)-was.at[1]) < 0.08) {
+      if (!at && visible && clear(was.at) &&
+          Math.abs(w.groundHeight(was.at[0],was.at[2],was.at[1]+0.42)-was.at[1]) < 0.08) {
         at = was.at;
         n.pose = 'wait';
+        stopped = true;
       }
-      if (!at && active && (cut || !was || !sees(was.at))) {
+      if (!at && active && !visible) {
         for (let i = 1; i <= 64 && !at; i++) {
           const angle = i * 2.4, r = Math.sqrt(i) * 0.32;
           at = tryAt(Math.cos(angle)*r,Math.sin(angle)*r);
@@ -76,7 +87,9 @@ export class Blocking {
         continue;
       }
       const dx = at[0]-x, dy = at[1]-y, dz = at[2]-z;
-      if (active || dx || dz) next.set(n.key,{x:dx,z:dz,at});
+      if (active || dx || dz) next.set(n.key, {
+        x: stopped && was ? was.x : dx, z: stopped && was ? was.z : dz, at, time: f.t,
+      });
       if (dx || dz || Math.abs(dy)>0.001) {
         n.position = at;
         for (const o of f.notes) if (o.model !== 'actor' && o.carrier === undefined && o.key.startsWith(n.key+'/')) {

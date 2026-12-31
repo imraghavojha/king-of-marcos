@@ -43,3 +43,18 @@ test('no room to stand requests a cut, an explicitly carried performance keeps i
   assert.deepEqual(a.position,[0,0,0]);
   g.world.rest();
 });
+
+test('a clear destination across a solid wall does not move a visible actor through it', () => {
+  const { g, frame, blocking } = setup();
+  const one = extra('one',[1.45,0,0]);
+  const first = frame([one]);
+  first.t = 1;
+  assert.ok(blocking.apply(first,g.world,()=>true,true,true));
+  const following = extra('one',[2.55,0,0]);
+  const next = frame([following]);
+  next.t = 1.1;
+  assert.ok(blocking.apply(next,g.world,()=>true,true,false));
+  assert.deepEqual(following.position,one.position);
+  assert.equal(following.pose,'wait');
+  g.world.rest();
+});
