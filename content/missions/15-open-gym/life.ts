@@ -557,16 +557,16 @@ function lantern(c: C) {
 // ---- What index.ts takes from here
 const up = ([x, y, z]: Vec3, h: number): Vec3 => [x, y + h, z];
 export const lifeProps: NonNullable<Mission['props']> = [
-  { id: 'life/broom', at: up(hall(-5.3, 1.2), 1), via: 'use', radius: 1.9, work: 3, actions: [] },
-  { id: 'life/tread', at: beside(TREAD.at, TREAD.yaw, -0.3, 0.3, 1), via: 'use', radius: 2.4, work: 0.7, actions: [] },
-  { id: 'life/mare', at: up(onLap(0, MARE.r), 1), via: 'use', radius: 2.2, work: 7, actions: [] },
-  { id: 'life/goal', at: up(GOAL.at, 1), via: 'use', radius: 1.9, work: 1.5, actions: [] },
-  { id: 'life/beds', at: up(BEDS.boots, 0.6), via: 'use', radius: 1.9, work: 2.5, actions: [] },
-  { id: 'life/wall', at: up(WALL.one, 1), via: 'use', radius: 1.7, work: 1.2, actions: [] },
-  { id: 'life/pane', at: up(PANE.cot, 0.6), via: 'use', radius: 2.8, work: 2, actions: [] },
-  { id: 'life/wash', at: up(WASH.bench, 0.2), via: 'use', radius: 2, work: 2.5, actions: [] },
-  { id: 'life/waits', at: up(WAITS.stake, 1), via: 'use', radius: 1.6, work: 2, actions: [] },
-  { id: 'life/lamp', at: up(LAMP.stand, 1), via: 'use', radius: 1.8, work: 2, actions: [] },
+  { id: 'life/broom', says: 'Sweep with him', at: up(hall(-5.3, 1.2), 1), via: 'use', radius: 1.9, work: 3, actions: [] },
+  { id: 'life/tread', says: 'Stop the belt', at: beside(TREAD.at, TREAD.yaw, -0.3, 0.3, 1), via: 'use', radius: 2.4, work: 0.7, actions: [] },
+  { id: 'life/mare', says: 'Walk the mare', at: up(onLap(0, MARE.r), 1), via: 'use', radius: 2.2, work: 7, actions: [] },
+  { id: 'life/goal', says: 'Relieve him', at: up(GOAL.at, 1), via: 'use', radius: 1.9, work: 1.5, actions: [] },
+  { id: 'life/beds', says: 'Tie the laces', at: up(BEDS.boots, 0.6), via: 'use', radius: 1.9, work: 2.5, actions: [] },
+  { id: 'life/wall', says: 'Knock on the wall', at: up(WALL.one, 1), via: 'use', radius: 1.7, work: 1.2, actions: [] },
+  { id: 'life/pane', says: 'Give him water', at: up(PANE.cot, 0.6), via: 'use', radius: 2.8, work: 2, actions: [] },
+  { id: 'life/wash', says: 'Pull with him', at: up(WASH.bench, 0.2), via: 'use', radius: 2, work: 2.5, actions: [] },
+  { id: 'life/waits', says: 'Take the helmet', at: up(WAITS.stake, 1), via: 'use', radius: 1.6, work: 2, actions: [] },
+  { id: 'life/lamp', says: 'Send the signal', at: up(LAMP.stand, 1), via: 'use', radius: 1.8, work: 2, actions: [] },
 ];
 /** A noise is nothing to somebody who has something to do. Without this the engine walks him back to where he heard it. */
 function deaf(c: C) {

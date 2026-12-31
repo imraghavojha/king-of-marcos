@@ -524,10 +524,10 @@ export function beacon(c: C): Vec3 | string | null {
 const high = (at: Vec3, by: number): Vec3 => [at[0], at[1] + by, at[2]];
 export const hallProps: NonNullable<Mission['props']> = [
   { id: 'hall/bell', at: high(PLACES.bell, 1.9), via: 'shot', radius: 0.5, actions: [] },
-  { id: 'hall/hammer', at: high(PLACES.bell, 1), via: 'use', radius: 2, work: 0.5, actions: [] },
-  { id: 'hall/plan', at: high(PLACES.plan, 1), via: 'use', radius: 2.4, work: 1, actions: [] },
-  { id: 'hall/switch', at: high(PLACES.switch, 1.2), via: 'use', radius: 2.2, work: 1.2, actions: [] },
-  { id: 'hall/strings', at: high(PLACES.shaft, 0), via: 'use', radius: 2.4, work: 1.4, actions: [] },
+  { id: 'hall/hammer', says: 'Take the hammer', at: high(PLACES.bell, 1), via: 'use', radius: 2, work: 0.5, actions: [] },
+  { id: 'hall/plan', says: 'Take the plan', at: high(PLACES.plan, 1), via: 'use', radius: 2.4, work: 1, actions: [] },
+  { id: 'hall/switch', says: 'Switch the light off', at: high(PLACES.switch, 1.2), via: 'use', radius: 2.2, work: 1.2, actions: [] },
+  { id: 'hall/strings', says: 'Cut the strings', at: high(PLACES.shaft, 0), via: 'use', radius: 2.4, work: 1.4, actions: [] },
 ];
 const on = (c: C, y: number) => c.players.find((p) => up(p) && housed(c)(p) && Math.abs(p.position[1] - y) < 1.2);
 /** `first` and `last`: what goes on in every act of this mission, before and after its own. */

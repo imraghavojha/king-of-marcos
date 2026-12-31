@@ -45,7 +45,7 @@ const FRONT: Vec3 = room(0.4, -10.4), WITHIN: Vec3 = room(0.4, -8), OUTSIDE: Vec
 /** Seconds after which they come, when everybody who can run is out, and after which she starts it without. */
 const COMES = 6.2, WITHOUT = 100, LOOKS = 26, /** Metres of light round a lantern. */ LIGHT = 3.6, /** After he has told somebody to sit down. */ GRACE = 130,
   /** Metres from which he hears somebody run, and how fast that is. Seconds he holds his light that way. */ HEARS = 9, RUNS = 3.7, TURNS = 2.6;
-export const keysProp: Prop = { id: 'keys', via: 'use', at: HOOK, radius: 2.1, work: 1.4, phase: 'nobody', actions: [] };
+export const keysProp: Prop = { id: 'keys', says: 'Take the keys', via: 'use', at: HOOK, radius: 2.1, work: 1.4, phase: 'nobody', actions: [] };
 export const have = (c: C) => c.counters['keys/have'] !== undefined;
 /** Across the hall. */
 const across = (p: Vec3) => { const o = room(0, 0), e = room(1, 0); return (p[0] - o[0]) * (e[0] - o[0]) + (p[2] - o[2]) * (e[2] - o[2]); };

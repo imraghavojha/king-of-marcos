@@ -103,6 +103,7 @@ What was found on the merged state, by tests and traces of one tick each. **Deve
 | 7 `lake` | Whoever was taken into the glass boat, or let out, climbed over her side through the glass, the posts and the benches | In and out by the open stern: beside her to the rail, up, across, down, past the engine to one of four places; out the same way back, or behind the stern if the shore is there, `climbs()` in `lake.ts` | `water-aboard`, four cases (boat from beside, ahead, astern, askew): nobody in anything she is made of, no step over 0.2 m in one tick | Developer tested, **not filmed** |
 | 7 `drift` | The mark for tying up the bus was in its middle, 5 m off, and the wheel of the boat right under his feet: who looked at the bus and pressed got the wheel | It is on the side of the bus he lies at, `hands()` in `lake.ts` | `water-lake`, `water-drift` | Developer tested |
 | 3 `ride` | The riders ahead of the light kept 7 m/s whatever the car did | Their pace follows the car, `comes()` in `ride.ts` | `dine-in`, "two ride beside the light", limits unchanged | Developer tested |
+| 7 `lake` | The straight way from the mooring to the table, where the arrow leads first, went 1.5 m past the middle of the waiting mare: the hull went through her | She waits at (466, 127), 7.3 m from the nearest straight way between any two places. `spots` in `lakeside.ts` | `water-lake`, "the mare waits beside the ways of the boat" (new), three cases with her, `water-boughs`. **Not seen in a picture yet** | Developer tested |
 
 ### Repaired at the source, for the owner to look at
 
@@ -145,6 +146,8 @@ Six severe cases in sight, fifteen in all. No severe jump in sight. The sergeant
 | Driving | **Open, with the lead.** A vehicle at rest leaves its step with up to 1,828 m/s. The bus of mission 7 lies up to 0.55 m deep in the hulls of the ground, the contacts point almost straight up, and `stand()` lets it move only sideways: the solver pushes with the tiny sideways part. `bound()` does not limit it, as everybody was slow before. Not from the last merge: 38 such steps in 108 ticks before it, 19 after | `docs/audit/cases/vehicle-at-rest-speed.ts`; `water-drift`, "20 s", stays red until then, and its expectation stays as it is |
 | Bodies | The floor of her deck counts as flat over the glass well too: a player on the glass boat can stand 0.8 m over the glass | Mission 7, `lake`, middle of the boat |
 | Bodies | `blanco-15`, "way 1, the front stair": still red, the closed stair further up in this list | `src/sim/entrance.ts` |
+| Driving | **Open.** The glass boat goes through a horse, and through anything else that is not a boat: the pair is left out in `src/physics/driver.ts`, `(car.kind === 'glassBoat') !== (own.kind === 'glassBoat')` | Film `lake7`, orders 9 and 10: the boat from (468, 158) to (448, 123), the mare then at (457.8, 138.8) |
+| Boarding | **Open.** Whoever climbs onto the glass boat at the stern vanishes there and is at the wheel 5.5 m further on in the same instant. `boarding()` in `src/sim/vehicles.ts` asks only `isAboard` for the boat, where every other vehicle asks for the distance to the door | Film `lake7`, order 8, tick 581 to 586: (472.71, 161.79) to (468.41, 158.38) |
 
 ### Tests changed, and why
 
@@ -169,6 +172,7 @@ Every one of these needs somebody else to say whether the replacement is right.
 | `tests/missions/lobby-15.test.ts`, the tack patrol | Was asked three ticks after the shot and held for one draw of the lot only: both had noticed the player before. Now: both sides answer the shot within eight seconds, for three seeds |
 | `tests/missions/stairs-15.test.ts`, the cupboard, east | The clock starts when the map of the ground reaches the house, and the test waits 50 s for the two instead of 45. They need 45.4 s, before 44.1: the furniture on their way is solid now. West stays at 45 |
 | `water-drift`, "run the boat into them" | The throttle is held. She used to coast 9 m into them, and now a man wades across her bow and takes 1.3 m/s off her, so she came at 3.3 m/s, and a blow counts from 4. **Not the fault of the engine as I had told the lead** |
+| `water-lake`, "use beside the stranded mare" and "whoever has got out of the boat can help" | The boat and the swimmer are placed from where she waits, at the same distances as before, instead of at fixed numbers | She has moved |
 
 ### Places inside something solid (`occupied.md`), each judged
 
@@ -193,6 +197,7 @@ With `tools/play`, keys only, one player. A film certifies nothing.
 | 11 `ride`, 0:14 | **Fault, open:** "Horses. Both sides." is said while only her own mare without a rider is in sight. The riders start behind and out of sight, and come into the picture about 7 s later. `pack()` in `riders.ts` says it when they start. The list of words in `tests/needs/words/lines/11.patch` takes the sentence out | |
 | 11 `chase`, start | **Fault, open:** beside the truck the screen offers "Get in" while the crew is about to steal it. Pressing leads to nothing | |
 | 11 `chase` | **Not seen yet.** In 13 pieces of film I drove after the thief and never had them in the picture: it shows my own car, not how they drive | How the thief drives. Only numbers speak for that: twelve starts without a collision |
+| 7 `lake`, the boat, the state of `2b2728dfd` | Getting to the wheel and out again. Off the stern into the water, where the hull stops him. With the use key he wades round the stern by himself and climbs over the side. Then the jump to the wheel, and the mare in the hull, both in the tables above. While driving, roof and well fill most of the picture | **The rope, picking people up and letting them out: not seen.** My helper for steering missed the table, and the boat then crept along z = 34 to 36 at 1 m/s from x = 448 to 478: not looked into |
 ### Results on this branch
 
 | Mission | Files | Passed | Failed |

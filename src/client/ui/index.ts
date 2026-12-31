@@ -178,7 +178,7 @@ export function create(): ClientModule {
       // Steps of the older missions have no goal of their own. They show only to someone who asks.
       // Not the place behind the wall but the next door, corner or stair on the way there, with the metres he still has to go (src/sim/way.ts).
       const step = objective?.target && me.vehicle === null ? snapshot.players.find((p) => p.id === me.id) : undefined, target = step?.way ?? objective?.target;
-      const away = !target ? 0 : step?.way ? step.far ?? 0 : Math.hypot(target[0] - me.position[0], target[1] - me.position[1], target[2] - me.position[2]);
+      const away = !target ? 0 : step?.far ?? Math.hypot(target[0] - me.position[0], target[1] - me.position[1], target[2] - me.position[2]);
       // The way to a new place is known a moment later. Until then nothing is shown: the mark would stand behind a wall and jump.
       const to = objective?.target ?? null;
       if (!to || !placedAt || Math.hypot(to[0] - placedAt[0], to[1] - placedAt[1], to[2] - placedAt[2]) > 6) placedSince = now;

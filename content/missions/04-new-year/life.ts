@@ -571,22 +571,22 @@ const OUTDOORS = ['lamp', 'blanket'];
 export const lifeSetup: Action[] = [...OFFERS, ...OUTDOORS, 'hidden'].map((id) => ({ setProp: 'life/' + id, active: false }));
 const thing = (id: string, p: Vec3, more: Partial<Prop> = {}): Prop => ({ id: 'life/' + id, at: p, via: 'use', radius: 2, actions: [], ...more });
 export const lifeProps: Prop[] = [
-  thing('string', PEG, { work: 1.2 }),
+  thing('string', PEG, { says: 'Hold the string', work: 1.2 }),
   // Where somebody has walked through it, where he was frightened, and how far it goes. Never touched.
   thing('step', bowl(LINE.x, LINE.from), { via: 'shot', radius: 0.01 }),
   thing('blot', bowl(LINE.x, LINE.from), { via: 'shot', radius: 0.01 }),
   thing('end', bowl(LINE.x, LINE.from), { via: 'shot', radius: 0.01 }),
-  thing('fall', at(FALLS[1], 1), { radius: 2.4 }),
+  thing('fall', at(FALLS[1], 1), { says: 'Tap his chest', radius: 2.4 }),
   thing('wall', WALL, { via: 'shot', radius: 0.7 }),
-  thing('shirt', SHIRT, { radius: 1.8 }),
-  thing('hidden', at(HIDDEN, 1.7), { radius: 3, work: 1 }),
-  thing('scraps', SCRAPS, { work: 1 }),
-  thing('bet', at(BARREL, 1.1), { radius: 2.4 }),
-  thing('girth', at(RACK, 1), { work: 1.4 }),
-  thing('tape', at(COUCH, 0.95), { work: 2 }),
-  thing('bow', at(HALL, 1.2), { radius: 2.4 }),
-  thing('lamp', at(off(DESK, 0.9, 0.5), 1)),
-  thing('blanket', at(BLANKETS, 0.8)),
+  thing('shirt', SHIRT, { says: 'Take the shirt', radius: 1.8 }),
+  thing('hidden', at(HIDDEN, 1.7), { says: 'Look under the wagon', radius: 3, work: 1 }),
+  thing('scraps', SCRAPS, { says: 'Feed the dogs', work: 1 }),
+  thing('bet', at(BARREL, 1.1), { says: 'Place a bet', radius: 2.4 }),
+  thing('girth', at(RACK, 1), { says: 'Loosen the girth', work: 1.4 }),
+  thing('tape', at(COUCH, 0.95), { says: 'Sit down', work: 2 }),
+  thing('bow', at(HALL, 1.2), { says: 'Bow', radius: 2.4 }),
+  thing('lamp', at(off(DESK, 0.9, 0.5), 1), { says: 'Put the lamp up' }),
+  thing('blanket', at(BLANKETS, 0.8), { says: 'Take a blanket' }),
 ];
 /** All of them, every tick, in every act. Before the evening, which listens for one of their signals. */
 export function life(c: C) {

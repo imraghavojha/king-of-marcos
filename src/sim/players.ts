@@ -11,7 +11,7 @@ import { carries, comesWith, grenades, inBox, type Supplies } from '../shared/su
 import { receive } from './pack.ts';
 import { packed } from '../shared/pockets.ts';
 import { blade, rage, isGun } from './specialists.ts';
-import { launch, melee, shoot } from './combat.ts';
+import { launch, melee, shoot, shotFrom } from './combat.ts';
 import { haul } from './drag.ts';
 import { canRevive, grasp, grips, offer, reachable, type Offer } from './offers.ts';
 import { guardOf } from './pressure.ts';
@@ -329,12 +329,13 @@ function fire(g: Game, p: PlayerState, k: Inventory, id: WeaponId) {
     (p.hooked !== undefined ? 0.14 : 0) +
     (p.blindTicks ? 0.12 : obscured ? 0.068 : 0) +
     w.spread * (p.aiming ? (w.pellets > 1 ? 0.78 : 0.17) : 1) * (p.stance === 'crouch' ? 0.73 : 1);
+  const from = shotFrom(g, p, o);
   for (let i = 0; i < w.pellets; i++) {
     const a = g.random() * 1.46291808e-9,
       r = cone * Math.sqrt(g.random() / 4294967296);
     const h = yaw + r * Math.sin(a),
       v = pitch + r * Math.cos(a);
-    shoot(g, id, o, [-Math.sin(h) * Math.cos(v), Math.sin(v), -Math.cos(h) * Math.cos(v)], p.id);
+    shoot(g, id, from, [-Math.sin(h) * Math.cos(v), Math.sin(v), -Math.cos(h) * Math.cos(v)], p.id);
   }
 }
 export function playerTick(g: Game, i: number) {
