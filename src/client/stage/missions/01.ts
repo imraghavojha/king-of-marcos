@@ -10,7 +10,7 @@ import { face, type Score } from '../score.ts';
 import { clamp, mix } from '../score.ts';
 import { on as onWay } from '../../../sim/mover.ts';
 import { crossingPace, crossingSide, passes, searcher } from '../../../../content/missions/01-quiet-hours/riders.ts';
-import { flatPhone, officeAmmo, yardBrick, BOX, BUZZER, court, CROSS, DOORSTEP, front4, LAMP, LANE, MOUTH, MECHANIC, truckAt, on as road, FAMILY, RIDES, WAYS } from '../../../../content/missions/01-quiet-hours/places.ts';
+import { batteryCharge, flatPhone, officeAmmo, yardBrick, BOX, BUZZER, court, CROSS, DOORSTEP, front4, LAMP, LANE, MOUTH, MECHANIC, truckAt, turnBoard, on as road, along, out, START, FAMILY, RIDES, WAYS } from '../../../../content/missions/01-quiet-hours/places.ts';
 import { life } from './01-life.ts';
 
 // What stays in Quiet Hours for as long as the world is in that state. Things
@@ -92,8 +92,27 @@ function soot(f: Parameters<Score>[0]) {
     }
   });
 }
+// Reflectors continue round the bends even without a vehicle or a
+// working headlamp. At junctions the close spacing shows the turn
+// before the pickup gets to it. The open lane passes left of the bus.
+const studs = (() => {
+  const line = [], end = along(out[out.length - 1]).s;
+  for (let s = START + 6; s < end; ) {
+    const bend = s < 220 || s > end - 220 || Math.abs(s - 985) < 52;
+    const offset = -2.8 * Math.max(0, 1 - Math.abs(s - 985) / 56);
+    const at = road(s, offset).at, yaw = face(road(s - 3, offset).at, road(s + 3, offset).at);
+    // The ramp climbs earlier than the surveyed road centreline.
+    // Start the downward ground query above the lip.
+    if (s >= 1235 && s < 1266) at[1] += 1.65;
+    line.push({ at, yaw, bend, s });
+    s += bend ? 4 : 16;
+  }
+  return line;
+})();
+
 export const quietHours: Score = (f) => {
   soot(f);
+  f.put('gate/board', 'turnBoard', turnBoard.at, { yaw: turnBoard.yaw, far: 150 });
   if (Math.sin(f.t * Math.PI * 2) > 0.45) {
     const lamp = f.at(bridgeFire.position, 0, 4, 0);
     f.put('bridge/lamp', 'led', lamp, { size: 2.3, color: 0xffac46, far: 1100 });
@@ -163,6 +182,16 @@ export const quietHours: Score = (f) => {
       f.light('stairs/middle', [3536.9, -27.1, -269.65], 900, 4.5, 0xffdda3);
       f.light('stairs/lowerTurn', [3539.1, -28.7, -266.6], 790, 4, 0xffdda3);
     }
+    // Amber nosings on the first two down steps of each landing.
+    // The adjacent flight going up retains its plain concrete treads.
+    for (const [landing, floor] of [-25.36, -28.61].entries()) {
+      for (const [step, offset] of [1.46, 1.12].entries()) {
+        const sill: Vec3 = [3537.54 - 0.716 * offset, floor - (1.65 - offset) * 0.49, -267.39 - 0.698 * offset];
+        for (const side of [-1, 1])
+          f.put('stairs/edge/' + landing + '/' + step + '/' + side, 'roadStud', f.at(sill, side * 0.75, 0, 0, -2.343),
+            { yaw: -2.343, ground: true, far: 16, size: 0.7 });
+      }
+    }
     f.light('stairs/low', [3537.1, -30.3, -271.2], 820, 5, 0xffdda3);
     f.light('exit/turn', [3538.85, -29.95, -276.85], 1700, 9, 0xffecd1, 24);
     // The entrance to 3 is hidden by brick at the foot of the stairs.
@@ -170,6 +199,14 @@ export const quietHours: Score = (f) => {
     f.light('exit/spill', [3546.7, -29.95, -284.3], 1100, 9, 0xffdfad, 32);
     f.light('exit/bend', [3552.8, -29.6, -289.25], 2850, 10, 0xffd798, 36);
     f.put('arch/lamp', 'led', [3563.8, -29.04, -282.4], { color: 0xffdd94, size: 1.55, far: 65 });
+    // A pair of flashing work lights marks the only open passage
+    // across the yard. The windows have the same warm colour as the hall.
+    const flash = Math.max(0, Math.cos(f.t * 4.4)) ** 4;
+    for (const side of [-1, 1]) {
+      const lamp = f.at([3563.8, -29.04, -282.4], side * 0.76, -0.08, 0, -0.8);
+      f.put('arch/amber/' + side, 'led', lamp, { size: 1.55 + flash * 1.4, far: 55 });
+    }
+    f.light('arch/apron', [3563.3, -30.75, -283.8], 2400 * flash, 7, 0xff961a, 50);
     f.light('arch/path', [3562.5, -29.25, -282.7], 4200, 14, 0xffc778, 56);
     f.light('arch/hall', [3566.9, -29.6, -285.5], 1900, 10, 0xffdcaa, 42);
   }
@@ -265,6 +302,15 @@ export const quietHours: Score = (f) => {
     const boarding = act === 4 && truck.health > 0 && Math.hypot(truck.position[0] - truckAt[0], truck.position[2] - truckAt[2]) < 12 &&
       f.s.players.some(p => p.health > 0 && p.vehicle === null);
     if (returning || act >= 3) f.put('beacon', 'roofBeacon', on(0, 1.815, 0.2), { yaw, far: 130 });
+    if (returning || act >= 3) {
+      f.put('charge/case', 'chargePanel', on(0, 1.815, 0.41), { yaw, far: 85 });
+      const work = f.active('cables') ? (f.s.objective?.progress ?? 0) : 1;
+      const charging = act === 3 && truck.health > 0;
+      const bars = charging ? Math.min(5, 1 + Math.floor(batteryCharge(f.elapsed, work) * 5)) : boarding ? 6 : 0;
+      for (let i = 0; i < bars; i++)
+        f.put('charge/lit' + i, charging ? 'chargeSegment' : 'chargeReady',
+          on((i - 2.5) * 0.128, 1.91, 0.41), { yaw, far: 85 });
+    }
     if (truck.health > 0 && (returning || act === 3 || boarding)) {
       const turn = f.t * 4.2;
       if (boarding) {
@@ -305,6 +351,25 @@ export const quietHours: Score = (f) => {
           f.light('gate/beam' + side, on(side * 1.38, 0.94, -10), 10400, 14, 0xffe8b8, 70);
         }
       }
+    }
+  }
+
+  if (act === 3 || act === 4) {
+    for (const [i, { at, yaw, bend, s }] of studs.entries()) {
+      if (!f.s.players.some(p => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 125)) continue;
+      // Three separately grounded studs form a shallow V. A single
+      // flat decal would hang over the crown of the road.
+      const put = (side: number) => f.put('evac/' + i + '/' + side, 'roadStud',
+        f.at(at, side * 0.52, 0, side ? 0.58 : 0, yaw), { yaw, ground: true, far: 110 });
+      // The amber reflection runs out of the gate and round the bend.
+      // Light the road where a driver can see it past the bonnet.
+      const phase = 0.5 + 0.5 * Math.cos(4.2 * f.t - s * 0.28);
+      if (bend || i % 2 === 0) {
+        const y = s > 1234 && s < 1266 ? 0 : 0.55;
+        f.light('road/reflection/' + i, f.at(at, 0, y, 0), 240 + 2300 * phase ** 3, 5, 0xff9d20, 65);
+      }
+      put(0);
+      if (bend || i % 2 === 0) { put(-1); put(1); }
     }
   }
 

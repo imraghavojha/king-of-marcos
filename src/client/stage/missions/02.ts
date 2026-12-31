@@ -454,7 +454,8 @@ export const tollRoad: Score = (f) => {
     }
   }
   // They wait at the tables, and run for the cars as soon as somebody opens.
-  const out = f.age('people/out');
+  // Whoever begins at the gate has never opened to them, and they sit in their cars all the same: these drove off with nobody at the wheel.
+  const out = f.has('people/out') || !f.has('aboard/walt') ? f.age('people/out') : 60;
   if (out >= 0 || (!outside && near(f, areas.bar.center, 190))) board(f, ROLES, out, f.s.vehicles.slice(1, 3).map((v) => (v.health > 0 ? { at: frame(v).at, full: v.occupants.length > 0, near: near(f, v.position, 60) } : undefined)), busy);
   // Whoever sits at a wheel sits up, and has a name: what Walt and Rosa say comes out of their own cars.
   for (const [key, id] of [['held0', 'walt'], ['held4', 'rosa']]) {

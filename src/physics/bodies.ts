@@ -100,7 +100,7 @@ export class Bodies {
     const firm = !!how.firm, led = !!how.led, loose = !!how.loose;
     if (led !== b.led) b.body.setBodyType(led ? RAPIER.RigidBodyType.KinematicPositionBased : RAPIER.RigidBodyType.Dynamic, true);
     if (firm !== b.firm) b.body.setAdditionalMass(firm ? 1e5 : how.build.mass, true);
-    if (loose !== b.loose) for (const c of b.colliders) c.setCollisionGroups(groups(kind, loose ? WALLS | Kind.car | Kind.driven : kind === Kind.horse ? WALLS | BODIES : c === b.colliders[b.colliders.length - 1] ? BODIES : WALLS));
+    if (loose !== b.loose) for (const c of b.colliders) c.setCollisionGroups(groups(kind, loose ? WALLS | Kind.car | Kind.driven | Kind.boat : kind === Kind.horse ? WALLS | BODIES : c === b.colliders[b.colliders.length - 1] ? BODIES : WALLS));
     b.drops = !!how.drops; b.there = !!how.there; b.led = led; b.firm = firm; b.loose = loose;
     if (yaw !== b.yaw) { b.body.setRotation(turned(yaw), true); b.yaw = yaw; }
     return b;
@@ -124,15 +124,19 @@ export class Bodies {
       space.near(b.x, b.Y, b.z, 1.2);
       if (b.placed) space.near(b.X, b.Y, b.Z, 3);
     }
-    // Whoever is set down somewhere gets his place before anybody goes: looking for it takes a step of the engine, and whatever is on its way would arrive in that.
-    const down = [...this.all.values()].filter((b) => b.placed && !b.led);
-    space.sync(!down.length);
+    // Whoever is set down somewhere, or cannot stand upright where he is, gets his place before anybody goes: looking for it takes a step of the engine of no time, and whatever is on its way would
+    // arrive in that. Even what stands still has a speed in it, of rounding divided by no time: 400 m/s far from the origin, and whoever touched it took that along (tests/physics/bodies.test.ts).
+    const down: Body[] = [], cramped: Body[] = [];
+    for (const b of this.all.values()) if (b.led) continue; else if (b.placed) down.push(b); else if (b.tight > 4 && !b.out) cramped.push(b);
+    space.sync(!down.length && !cramped.length);
     for (const b of down) {
       const at = this.room(b);
       b.body.setTranslation(at, true); b.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
       b.x = b.wasX = at.x; b.y = at.y; b.z = b.wasZ = at.z; b.late = 0; b.set = this.tick;
       if (this.tick) { this.tally.placed++; this.told?.(b); }
     }
+    // He goes to the next place where he can stand, on his own feet.
+    for (const b of cramped) { const at = this.room(b); b.out = at.x === b.X && at.z === b.Z ? null : at; b.tight = 0; }
     for (const b of this.all.values()) {
       if (b.placed && !b.led) continue;
       /** How far he came in the tick before. */ const was = Math.hypot(b.x - b.wasX, b.z - b.wasZ);
@@ -142,8 +146,6 @@ export class Bodies {
         if (far || b.placed) b.body.setTranslation(to, true); else b.body.setNextKinematicTranslation(to);
         continue;
       }
-      // Where he cannot stand upright nobody lets him stay: he goes to the next place where he can, on his own feet.
-      if (b.tight > 4 && !b.out) { const at = this.room(b); b.out = at.x === b.X && at.z === b.Z ? null : at; b.tight = 0; }
       if (b.out && Math.hypot(b.out.x - b.x, b.out.z - b.z) < 0.08) b.out = null;
       // Off an edge he falls like everything, and only once he is past it: until then its rim carries him.
       if (!b.loose && !b.drops && b.Y < b.y - STEP - 0.02) {
@@ -205,7 +207,7 @@ export class Bodies {
   /** Round which end of what is before him the way is shorter. Between two like himself it is a matter of habit. */
   private shorter(b: Body, vx: number, vz: number) {
     const l = Math.hypot(vx, vz), tx = -vz / l, tz = vx / l,
-      hit = this.space.sweep([b.x, b.Y, b.z], [b.x + (vx / l) * 0.6, b.Y, b.z + (vz / l) * 0.6], (b.kind === Kind.horse ? 0.36 : b.build.r) - 0.03, b.build.h, WALLS | Kind.car | Kind.driven);
+      hit = this.space.sweep([b.x, b.Y, b.z], [b.x + (vx / l) * 0.6, b.Y, b.z + (vz / l) * 0.6], (b.kind === Kind.horse ? 0.36 : b.build.r) - 0.03, b.build.h, WALLS | Kind.car | Kind.driven | Kind.boat);
     if (!hit) return b.key & 1 ? 1 : -1;
     const c = hit.collider, o = c.translation(), along = (x: number, z: number) => (x - b.x) * tx + (z - b.z) * tz;
     let low = Infinity, high = -Infinity;

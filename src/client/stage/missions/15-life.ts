@@ -44,9 +44,6 @@ function rails(f: Frame) {
       const spot = beside(at, yaw, 0.56 * Math.sin(i * 4.6), (i - 4) * 0.44, 0.025);
       put(f, key + '/straw' + i, 'straw', spot, yaw + 1.1 * i, 0.39 + (i % 3) * 0.08);
     }
-    // Leather over the low rail between the upper lobby and weight floor.
-    if (at[1] < 21) for (let j = 0; j < 2; j++)
-      f.put(key + '/saddle' + j, j ? 'workSaddleDark' : 'workSaddle', beside(at, yaw, -1.5, -5.5 - j * 0.92, 2.02), { yaw });
     const source = beside(at, yaw, -2.25, 4.6, 3.1), aim = beside(at, yaw, 0, -1.8);
     const length = Math.hypot(aim[0] - source[0], aim[1] - source[1], aim[2] - source[2]);
     f.put(key + '/window', 'light', source, { dir: aim.map((n, j) => (n - source[j]) / length) as Vec3, cd: 3600, angle: 0.56, radius: 16, color: 0xffd69d });

@@ -48,7 +48,8 @@ test('the kerb and the truck never show the cooler at the same time, including a
 test('the lit front corner faces the cooler and offers the hood repair on foot', { skip: !existsSync('assets/built/' + INDEX_PATH) }, async () => {
   const mission = '11-last-mile', players = [{ id: 0, character: 'raghav' as const, name: '' }];
   const s = new Session({ mission, seed: 1, players }, (await levelFor(mission))());
-  s.step([]);
+  // The cars are locked from the first second on, until the engine has been seen to (`dead` in crew.ts). Before that nobody has got to the hood.
+  for (let i = 0; i < 40; i++) s.step([]);
   s.game.s.used.push('cooler');
   s.game.runtime.prop('bonnet')!.active = true;
   const truck = s.game.s.vehicles[0];

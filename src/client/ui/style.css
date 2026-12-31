@@ -3,6 +3,7 @@
 #ui { font: 500 17px/1.35 'Overpass Variable', 'Avenir Next', sans-serif; color: var(--paper); user-select: none; -webkit-font-smoothing: antialiased; }
 :where(#ui) :where(button, input) { font: inherit; color: inherit; }
 .hud { position: absolute; inset: 0; text-shadow: 0 1px 3px rgb(0 0 0 / .75); }
+#ui.paused .hud { visibility: hidden; }
 .cross { position: absolute; left: 50%; top: 50%; transition: opacity .12s; }
 .cross i { position: absolute; background: rgb(255 255 255 / .92); box-shadow: 0 0 2px rgb(0 0 0 / .9); }
 .cross i:nth-child(-n+2) { width: 8px; height: 2px; top: -1px; }
@@ -32,8 +33,8 @@
 .prompts { position: absolute; inset: 0; }
 .usable { position: absolute; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: var(--paper); border: 2.5px solid rgb(12 13 15 / .75); box-sizing: border-box; box-shadow: 0 0 0 1.5px rgb(255 255 255 / .55), 0 0 7px rgb(0 0 0 / .6); transform: scale(0); opacity: 0; transition: transform .16s, opacity .16s; }
 .usable.on { transform: scale(var(--size, 1)); opacity: .92; } .usable.on.behind { opacity: 0; }
-.use { position: absolute; left: 50%; top: 74%; height: 0; display: flex; align-items: center; gap: 9px; margin-left: -15px; font-size: 18px; font-weight: 650; white-space: nowrap; opacity: 0; transform: scale(.7); transform-origin: 15px 0; transition: opacity .12s, transform .12s; }
-.use.on { opacity: 1; transform: none; }
+.use { position: absolute; left: 50%; top: 74%; height: 0; display: flex; align-items: center; gap: 9px; margin-left: -15px; font-size: 18px; font-weight: 650; white-space: nowrap; opacity: 0; transform: scale(.7); transform-origin: 15px 0; }
+.use.on { opacity: 1; transform: none; transition: opacity .12s, transform .12s; }
 .use:not(.there) { transform: translateX(-32px); }
 .use kbd { position: relative; flex: none; font: inherit; font-size: 16px; font-weight: 750; width: 30px; height: 30px; line-height: 33px; text-align: center; border-radius: 7px; color: #15161a; background: var(--paper); box-shadow: 0 1px 6px rgb(0 0 0 / .65); text-shadow: none; transition: transform .07s; }
 .use.pressed kbd { transform: scale(.86); }
@@ -41,7 +42,7 @@
 .use svg { display: none; position: absolute; inset: -7px; width: 44px; height: 44px; transform: rotate(-90deg); fill: none; stroke: rgb(12 13 15 / .6); stroke-width: 4; }
 .use .fill { stroke: var(--paper); stroke-width: 4; }
 .use.holds svg { display: block; } .use.holds { gap: 15px; }
-.no { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); font-size: 18px; font-weight: 600; color: var(--dim); }
+.no { position: absolute; left: 50%; top: 67%; transform: translateX(-50%); font-size: 20px; font-weight: 700; }
 .health { width: 132px; height: 6px; border-radius: 3px; background: rgb(12 13 15 / .6); overflow: hidden; opacity: 0; transition: opacity .4s; }
 .health i { display: block; height: 100%; background: var(--paper); transition: width .15s; }
 .health.on { opacity: 1; } .health.low i { background: #ff7a57; }

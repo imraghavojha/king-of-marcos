@@ -150,7 +150,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
           { id: 'cooks', kind: 'camp', pastime: true, at: 'fire1', count: [5, 6, 8, 9], contingent: 'pilgrims' },
           { id: 'smiths', kind: 'camp', pastime: true, at: 'fire2', count: [5, 6, 8, 9], contingent: 'redBoar', units: ['crossbowman', 'levy', 'manAtArms'] },
           { id: 'gunners', kind: 'guard', at: 'engine', count: [3, 4, 5, 6], contingent: 'guild', units: ['engineer', 'engineer', 'manAtArms'], pose: 'work' },
-          { id: 'bows', kind: 'guard', at: [-150.5, -9.6, 3], count: [3, 4, 5, 6], contingent: 'household', units: ['longbowman', 'crossbowman'] },
+          { id: 'bows', kind: 'guard', at: [-147.6, -9.3, 3], count: [3, 4, 5, 6], contingent: 'household', units: ['longbowman', 'crossbowman'] },
           { id: 'lanemen', kind: 'patrol', pastime: true, at: 'lane', count: [3, 4, 5, 6], contingent: 'redBoar' },
           { id: 'riders', kind: 'horses', at: 'trail', count: [2, 3, 4, 5], contingent: 'orsola' },
           { id: 'letters', kind: 'camp', pastime: true, at: 'letters', count: [4, 5, 6, 7], contingent: 'pilgrims' },
@@ -234,9 +234,18 @@ export function firstDay(state: Campaign = {}): FirstDay {
         // A straight line to the seat crosses the wall by the stair bench.
         beacon: (c) => {
           if (c.counters.seated !== undefined) return null;
-          if (c.near('seat', 4.65)) return areas.seat.center;
-          if (c.near('turn201', 1.35) || c.near('inside201', 2.6)) return areas.inside201.center;
-          return areas.turn201.center;
+          // The chair backs leave no route straight from the door.
+          // Walk round the front of the desk, then up the middle aisle.
+          const p = c.near('inside201', 7);
+          if (!p) return areas.turn201.center;
+          const [x, , z] = p.position, [u, , v] = areas.turn201.center;
+          const [a, , b] = areas.inside201.center;
+          const into = ((x - u) * (a - u) + (z - v) * (b - v)) / 2.4;
+          const along = ((z - v) * (a - u) - (x - u) * (b - v)) / 2.4;
+          if (into < 0.8 && Math.abs(along) > 0.3) return areas.turn201.center;
+          if (into < 2.05) return areas.inside201.center;
+          if (into >= 6.1) return areas.seat.center;
+          return along > 2.8 || into > 3.1 ? areas.aisle201.center : areas.board201.center;
         },
         quiet: true,
         pace: 'walk',

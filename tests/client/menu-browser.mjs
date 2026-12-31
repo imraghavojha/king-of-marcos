@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
-const vite = await createServer({ cacheDir: '.vite-menu', logLevel: 'error', server: { host: '127.0.0.1', port: 0, strictPort: false, hmr: false } });
+const vite = await createServer({ cacheDir: 'node_modules/.vite-menu', logLevel: 'error', server: { host: '127.0.0.1', port: 0, strictPort: false, hmr: false } });
 let browser;
 try {
   await vite.listen();
@@ -61,19 +61,21 @@ try {
 
   // The pause and the end, as the game opens them.
   const paused = await keys.evaluate(async () => {
-    const { pauseScreen, endScreen } = await import('/src/client/ui/menu.ts'), ui = document.querySelector('#ui'), calls = []; ui.replaceChildren();
+    const { pauseScreen, endScreen } = await import('/src/client/ui/menu.ts'), ui = document.querySelector('#ui'), calls = [], hud = document.createElement('div'); hud.className = 'hud'; hud.textContent = 'said'; ui.replaceChildren(hud);
     window.__pause = pauseScreen(ui, { resume: () => { calls.push('resume'); window.__pause.show(false); }, code: () => null, leave: () => calls.push('leave'), again: () => calls.push('again') });
     window.__calls = calls; window.__end = () => endScreen(ui, '02-toll-road', () => calls.push('next'), () => calls.push('leave'))(true); window.__pause.show(true);
     return [...ui.querySelectorAll('button')].map((b) => b.textContent);
   });
   assert.deepEqual(paused, ['Resume', 'Last checkpoint', 'Settings', 'Controls', 'Leave']);
   if (process.env.SHOTS) await keys.screenshot({ path: `${process.env.SHOTS}/pause.png` });
+  assert.equal(await keys.locator('.hud').isVisible(), false, 'cross, marker and what is said do not stand behind the settings');
   assert.equal((await at())[0], 'Resume');
   await keys.keyboard.press('ArrowDown'); await keys.keyboard.press('Enter'); assert.equal((await at())[0], 'Go back');
   await keys.keyboard.press('Escape'); assert.equal((await at())[0], 'Resume', 'out of the question, not out of the pause');
   await press(keys, 13); await press(keys, 13); await press(keys, 0); await keys.getByText('Field of view').waitFor();
   await press(keys, 1); assert.equal((await at())[0], 'Resume');
   await keys.keyboard.press('Escape'); assert.deepEqual(await keys.evaluate(() => window.__calls), ['resume']);
+  assert.equal(await keys.locator('.hud').isVisible(), true);
   await keys.evaluate(() => window.__end());
   assert.match((await at())[0], /December 30/, 'the next mission is one key away');
   await keys.keyboard.press('Enter'); assert.deepEqual(await keys.evaluate(() => window.__calls), ['resume', 'next']);

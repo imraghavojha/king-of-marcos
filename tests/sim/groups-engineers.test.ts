@@ -2,6 +2,7 @@ import { gait } from './clock.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PLAIN, alive, field, band, go, gunner, has, look, middle, phases, run, wound, type Game } from './groups-field.ts';
+import { shoot } from '../../src/sim/combat.ts';
 import '../../src/sim/groups/index.ts';
 
 const ID = 'engineers';
@@ -25,6 +26,33 @@ test('engineers: hammering is heard for seconds before anything stands, and noth
     assert.ok(built.length >= 2 && built[0] - knock[0] > 100, `${level}: ${built[0] - knock[0]} ticks of hammering`);
     assert.ok(bolt > built[1] + 40, `${level}: a bolt at ${bolt}, the second wall at ${built[1]}`);
   }
+});
+test('engineers: a wall grows under the hammers, stops nothing where it has no boards yet, and falls apart if they are driven off', () => {
+  const { g } = field({ kind: ID }), a = g.s.army, v = a.view, seen: number[] = [], through: number[] = [];
+  const stops = (i: number, side: number) => {
+    const s = Math.sin(v.yaw[i]), c = Math.cos(v.yaw[i]), at = [v.x[i] + c * side, v.y[i] + 1.3, v.z[i] - s * side];
+    const n = g.events.length;
+    shoot(g, 'pistol', [at[0] - s * 0.6, at[1], at[2] - c * 0.6], [s, 0, c]);
+    return g.events.slice(n).some((e) => e.type === 'soldierHit' && e.soldier === v.id[i]);
+  };
+  run(g, 25, (t, g, k) => {
+    watch(t, g, k);
+    const i = walls(g)[0];
+    if (i === undefined || seen.at(-1) === 1) return;
+    seen.push(v.phase[i]);
+    if (v.phase[i] > 0.6 && v.phase[i] < 0.9 && !through.length) through.push(+stops(i, -0.5), +stops(i, 0.5));
+  }, () => band(g)?.phase === 'build' && seen.at(-1)! > 0.99 && walls(g).length > 1);
+  assert.ok(seen[0] < 0.1, `it begins at ${seen[0]}`);
+  assert.ok(seen.length > 100, `${seen.length} ticks from the first beam to the last board`);
+  assert.ok(seen.every((p, k) => !k || Math.abs(p - seen[k - 1]) < 0.06), 'it is there from one step to the next');
+  assert.deepEqual(through, [1, 0], 'the half with boards stops a bullet, the other does not');
+  // The second one is half done.
+  const half = walls(g)[1];
+  assert.ok(v.phase[half] < 1);
+  for (const i of has(g, 'engineer')) wound(g, i, 999, [0, 0, 0], 'bullet');
+  run(g, 1, watch);
+  assert.equal(band(g), undefined);
+  assert.ok(!(a.hp[half] > 0), 'half a wall stands with nobody at it');
 });
 test('engineers: what they build stands where they built it, and they stop at four', () => {
   const { g } = field({ kind: ID });

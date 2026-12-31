@@ -2,6 +2,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState } from '../../../src/shared/types.ts';
 import { ANIMS, UNITS } from '../../../src/shared/constants.ts';
 import { guardOf } from '../../../src/sim/pressure.ts';
+import { tread } from '../../../src/sim/tread.ts';
 import { host } from '../06-home-court/host.ts';
 
 // The Herald's company fights in turns: in his act, and with real swords and on the way to the bus for whoever is alone. As many men as ever, and every blow costs what it always did. Of 177 downs with four players
@@ -81,7 +82,7 @@ export function restless(c: C) {
       const dx = -Math.sin(v.yaw[i]) / 30, dz = -Math.cos(v.yaw[i]) / 30;
       const floor = g.world.groundHeight(x + dx * 12, z + dz * 12, v.y[i] + 0.25);
       if (Math.abs(floor - v.y[i]) < 0.08) {
-        v.x[i] += dx; v.z[i] += dz;
+        [v.x[i], v.z[i]] = tread(g, { key: 'turns/' + v.id[i], at: [x, v.y[i], z], man: i }, [x + dx * 30, v.y[i], z + dz * 30], 1 / 30);
         v.anim[i] = ANIMS.indexOf('walk');
         continue;
       }

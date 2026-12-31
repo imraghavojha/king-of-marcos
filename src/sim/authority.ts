@@ -62,6 +62,7 @@ export function authority(g: Game) {
     const key = b.id[i], x = b.x[i], z = b.z[i], reach = bodies.all.has(key) ? FAR : NEAR;
     if (!eyes.some((e) => (e[0] - x) ** 2 + (e[2] - z) ** 2 < reach * reach)) continue;
     if (known(was, i, key) && b.y[i] > was!.y[i] - 0.003 && (a.vy[i] < 0 || Math.max(b.y[i] - was!.y[i], b.y[i] - (k.left.get(key) ?? b.y[i])) < 0.003) && (broke || a.vy[i] < 0 || (s.time + i) % 3 === 0)) unsupported(g, i, was!.y[i]);
+    if ((s.time + i) % 3 === 0 && a.vy[i] >= 0 && !b.pose[i]) sunk(g, i);
     if (SETTLED.has(b.pose[i]) && !(b.flags[i] & 8)) continue;
     // Into the saddle or out of it, or over somebody's shoulder: then he is in his horse or on that man, and goes where they go.
     if ((s.counters[`saddle/${b.id[i]}`] ?? -9) >= s.time - 1) continue;
@@ -112,6 +113,22 @@ function unsupported(g: Game, i: number, from: number) {
   a.vy[i] = 0;
   if (hard) wound(g, i, 150, [0, -4, 0], 'fall');
 }
+/** Metres in three ticks by which somebody comes up out of a slab. */
+const RISES = 0.12;
+/**
+ * He stands in the edge of a slab that is no higher than a step: his body begins above it, so the engine has nothing against that, and whoever stands still takes no step that would put him on top (mission 16, a guard
+ * with his feet 35 cm in a lip of the yard). Unless a mission tells him his place again in every tick: then he stays where it wants him, or he would go up and down.
+ */
+function sunk(g: Game, i: number) {
+  const { army: a, counters } = g.s, b = a.view, key = `lip/${b.id[i]}`, given = counters[key];
+  if (a.boss[i] || a.aboard[i] || a.thrown[i] || a.cling[i] || a.drag[i] || !g.world.boxes.length && !g.world.ground || counters[`props/${b.id[i]}`]) return;
+  const y = b.y[i], top = g.world.groundHeight(b.x[i], b.z[i], y + STEP);
+  if (top < y + 0.04) { if (given !== undefined) delete counters[key]; return; }
+  if (given === HELD) return;
+  if (given !== undefined && y < given - 0.05) { counters[key] = HELD; return; }
+  b.y[i] = counters[key] = Math.min(top, y + RISES);
+}
+const HELD = -1e6;
 /** The highest floor under his soles: over a crack between two boards he stands on both of them. */
 function floorOf(g: Game, x: number, y: number, z: number) {
   let under = g.world.groundHeight(x, z, y + STEP);

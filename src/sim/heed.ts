@@ -183,6 +183,12 @@ function taken(g: Game, i: number, x: number, z: number) {
   return players.some((p) => Math.hypot(p.position[0] - x, p.position[2] - z) < 0.55 && Math.abs(p.position[1] - v.y[i]) < 1.5);
 }
 
+/** Before something heavy kills him: nobody else joins a fight because of it. */
+export function buries(g: Game, i: number) {
+  const s = g.s as Told, a = s.army, v = a.view, now = s.time;
+  for (let j = 0; j < v.count; j++) if (v.pose[j] && Math.hypot(v.x[j] - v.x[i], v.z[j] - v.z[i]) < 12) a.steady[j] = Math.max(a.steady[j], now + 45);
+  s.buried = [...(s.buried?.[0] === now ? s.buried : [now]), v.id[i]];
+}
 /** The blow itself. */
 function struck(g: Game, b: Blow) {
   const s = g.s, a = s.army, v = a.view, c = g.world.course!, now = s.time, hits: { i: number; d: number }[] = [];
@@ -202,10 +208,7 @@ function struck(g: Game, b: Blow) {
     counter(s, 'blow/struck');
     // It buries a few. The others are thrown aside by it.
     if (n < CRUSHED && !a.calm[i]) {
-      // Nobody else joins a fight because of it.
-      for (let j = 0; j < v.count; j++) if (v.pose[j] && Math.hypot(v.x[j] - v.x[i], v.z[j] - v.z[i]) < 12) a.steady[j] = Math.max(a.steady[j], now + 45);
-      const t = s as Told;
-      t.buried = [...(t.buried?.[0] === now ? t.buried : [now]), v.id[i]];
+      buries(g, i);
       wound(g, i, v.pose[i] ? a.hp[i] : 70 + 160 * b.force, [(x / l) * 3, 2, (z / l) * 3], 'crush');
     } else if (!v.pose[i]) topple(g, i, x / l, z / l, 4);
   });

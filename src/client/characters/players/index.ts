@@ -4,7 +4,7 @@ import * as THREE from 'three/webgpu';
 import { save } from '../../core/save.ts';
 import { Button, type CharacterId, type PlayerState, type SimEvent, type Vec3 } from '../../../shared/types.ts';
 import { ANIMS } from '../../../shared/constants.ts';
-import { clings, drawnAt, drives, low, moves, phaseOf, STOOD, toLocal, turnedWish, walls, type Course } from './aboard.ts';
+import { clings, drawnAt, drives, low, moves, phaseOf, STOOD, toLocal, turnedWish, walls, type Course, seated as sitsIn } from './aboard.ts';
 import { WEAPON_STATS } from '../../../shared/weapons.ts';
 import { isLean } from '../../lean/wanted.ts';
 import type { ClientContext, ClientModule } from '../../core/context.ts';
@@ -430,10 +430,11 @@ export class Body {
     /* His gun gives way there as well: the friends in his frame, the walls where the floor is at this tick. */ const { beside } = s, on = world?.course; if (!this.animator.clear.off && this.bed >= 0 && world && on) { const { r, p } = on.poseAt(this.bed, on.now); this.animator.clear.floor = { world, e: [r[0], r[1], r[2], 0, r[3], r[4], r[5], 0, r[6], r[7], r[8], 0, p[0], p[1], p[2], 1] }; if (beside) s.beside = beside.map((q) => here(q)!); }
     /* Under a blow he steps aside there too. */ try { this.within(work); this.place.x = s.position[0]; this.place.z = s.position[2]; } finally { s.beside = beside; this.animator.clear.floor = null; s.position = position; s.yaw = yaw; s.pitch = pitch; s.threat = threat; s.friend = friend; s.other = at; s.state = state; s.alarm = alarm; }
   }
+  /** The seat he has in a car that is a piece of the course. -1: he is on the list of the car, or in none. */ sitsAt = -1;
   /** Finds the seat and works out where hands, feet and aim are from it. */
   private ride(ctx: ClientContext): boolean {
     const s = this.shown, id = s.state.vehicle, now = id === null ? undefined : ctx.snapshot?.vehicles.find((v) => v.id === id); if (id === null || !now) { s.seat = null; this.aboard = null; return false; }
-    const old = ctx.previous?.vehicles.find((v) => v.id === id) ?? now, seats: Seat[] = now.kind === 'horse' ? HORSE : SPECS[now.kind].seats, index = Math.max(0, now.occupants.indexOf(this.id)), seat = seats[Math.min(index, seats.length - 1)];
+    const old = ctx.previous?.vehicles.find((v) => v.id === id) ?? now, seats: Seat[] = now.kind === 'horse' ? HORSE : SPECS[now.kind].seats, index = this.sitsAt >= 0 ? this.sitsAt : Math.max(0, now.occupants.indexOf(this.id)), seat = seats[Math.min(index, seats.length - 1)];
     // The vehicles module moves its cars after us, so last frame's seat is carried over to where the car is now.
     const known = this.aboard === id && vehicles.seat(id, index, this.offset); shift.copy(this.offset).invert();
     if (known) this.offset.premultiply(this.frame.invert()); else this.offset.makeTranslation(seat.hip[0], seat.hip[1], seat.hip[2]);
@@ -506,6 +507,7 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
         } else {
           const old = ctx.previous?.players.find((q) => q.id === p.id && q.character === p.character) ?? p, t = ctx.alpha; s.state = p; for (let i = 0; i < 3; i++) s.position[i] = old.position[i] + (p.position[i] - old.position[i]) * t; s.yaw = old.yaw + wrap(p.yaw - old.yaw) * t; s.pitch = old.pitch + (p.pitch - old.pitch) * t; s.zoom = ease(s.zoom, p.aiming ? 1 : 0, 14, dt);
         }
+        const sits = sitsIn(ctx.level?.world.course, s.state, now.vehicles); body.sitsAt = sits ? sits.index : -1; if (sits) s.state = { ...s.state, vehicle: sits.id, stunt: undefined };
         s.lowered = p.pack?.opened !== undefined || !!now.weaponsLowered || !!p.unarmed || body.atHip(p, dt); s.safe = danger > 26; s.cold = ctx.environment.hour < 9.5 || ctx.environment.hour > 18.5 || ctx.environment.snow > 0.1 || ctx.environment.weather === 'lightSnow'; s.friend = null; let near = 4.2;
         for (const [id, other] of bodies) { if (id === p.id || other.shown.state.stance === 'dead') continue; const o = other.shown.position, far = Math.hypot(o[0] - s.position[0], o[2] - s.position[2]); if (far < near) { near = far; const e = other.animator.pose.p; s.friend = heads[p.id & 3]; s.friend[0] = o[0]; s.friend[1] = o[1] + e[16] + 0.05; s.friend[2] = o[2]; const k = other.animator.gesture?.kind; s.watched = k === 'look' || k === 'nod'; } }
         const below = p.stunt?.kind === 'grip' && p.stunt.with !== undefined ? now.players.find((q) => q.id === p.stunt!.with)?.stunt : undefined; s.lifting = below?.kind === 'lift' ? clamp((below.t + ctx.alpha) / below.n) : 0;

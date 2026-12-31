@@ -1,6 +1,7 @@
 import { turnTo } from '../../../src/sim/lure.ts';
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { tread } from '../../../src/sim/tread.ts';
 import { host, since } from '../06-home-court/host.ts';
 
 // For the few whom the play itself moves: the inspector, and whoever has to get off the stage. They walk where anybody can walk.
@@ -9,6 +10,18 @@ type C = MissionContext;
 function stands(c: C, x: number, y: number, z: number) {
   const w = host(c).world;
   return Math.abs(w.groundHeight(x, z, y + 0.4) - y) < 0.45 && !w.blocked(x, y, z, 0.26, 1.75);
+}
+/** The square to walk to. The nearest one may lie on the other side of a thin wall from the place itself, and then he has arrived and stands before the wall. */
+function square(c: C, to: Vec3, part: number) {
+  const { land, world } = host(c), plain = land!.near(to, 3, part);
+  let best = plain, least = Infinity;
+  for (let k = 0; k < 9; k++) {
+    const i = land!.near([to[0] + (k % 3) - 1, to[1], to[2] + Math.floor(k / 3) - 1], 1.5, part);
+    if (i < 0) continue;
+    const [x, y, z] = land!.point(i), d = Math.hypot(x - to[0], z - to[2]);
+    if (d < least && !world.covered(x, y + 1.2, z, to[0], to[1] + 1.2, to[2])) [best, least] = [i, d];
+  }
+  return best;
 }
 /** Where he goes next on his way to `to`: there, if nothing stands between for `far` metres, or else the next corner. */
 function way(c: C, i: number, to: Vec3, far: number, who: string): [number, number] {
@@ -20,7 +33,7 @@ function way(c: C, i: number, to: Vec3, far: number, who: string): [number, numb
   if (m[who + '/wayAt'] === undefined || since(c, who + '/wayAt') > 0.5 || Math.hypot(m[who + '/wayX'] - x, m[who + '/wayZ'] - z) < 0.25) {
     m[who + '/wayAt'] = c.tick;
     [m[who + '/wayX'], m[who + '/wayZ']] = [to[0], to[2]];
-    const from = g.land.near([x, y, z], 3), goal = from < 0 ? -1 : g.land.near(to, 3, g.land.part[from]);
+    const from = g.land.near([x, y, z], 3), goal = from < 0 ? -1 : square(c, to, g.land.part[from]);
     if (goal >= 0 && goal !== from) {
       g.land.spread(from, 90, goal);
       const w = g.land.route(goal);
@@ -33,7 +46,7 @@ function way(c: C, i: number, to: Vec3, far: number, who: string): [number, numb
 
 /**
  * One step of `step` metres towards a place, until he is `near` metres from it. False when he has not moved. tread() of the engine asks for walls but not for the edge of
- * a floor: from the back of the stage it sent them down 1.6 m, and under the ramp it held the inspector at the flap.
+ * a floor: from the back of the stage it sent them down 1.6 m. So the way is chosen here, and tread() only makes the next step of it.
  */
 export function walk(c: C, i: number, to: Vec3, near: number, step: number, who: string): boolean {
   const g = host(c), v = g.s.army.view, d = Math.hypot(to[0] - v.x[i], to[2] - v.z[i]);
@@ -43,7 +56,9 @@ export function walk(c: C, i: number, to: Vec3, near: number, step: number, who:
   const length = Math.min(step, e, 5.5 / 30), x = v.x[i] + ex * length / e, z = v.z[i] + ez * length / e;
   const y = g.world.groundHeight(x, z, v.y[i] + 0.4);
   if (Math.abs(y - v.y[i]) > 0.45) return false;
-  [v.x[i], v.y[i], v.z[i]] = [x, y, z];
+  [v.x[i], v.z[i]] = tread(g, { key: who, at: [v.x[i], v.y[i], v.z[i]], man: i }, [X, y, Z], length);
+  const floor = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4);
+  if (Math.abs(floor - v.y[i]) <= 0.45) v.y[i] = floor;
   turnTo(g, i, Math.atan2(-ex, -ez), 0.14);
   return true;
 }

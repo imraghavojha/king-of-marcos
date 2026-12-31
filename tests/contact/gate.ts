@@ -6,7 +6,7 @@
 // It fails? Your change brought new cases: the message names the worst with time and place. Repair the way, the mover or the wall, never the number.
 // It is far below? Write the new numbers into severe.json in the same patch, so that nobody can climb back up.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import test from 'node:test';
 import { CAMPAIGN } from '../../content/missions/index.ts';
 import { insightOf, play, table, type Case } from '../../tools/lab/contact.ts';
@@ -27,6 +27,9 @@ export function gate(...numbers: number[]) {
     const before = most[id]; assert.ok(before, `${id} has no numbers in tests/contact/severe.json`);
     const level = await levelFor(id), game = await placed(() => play({ mission: id, seed: 1, crew: 1, minutes: 25, houses: false }, level, 700)), now = classes(game.cases), sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
     assert.ok(!game.stopped, `the game did not run: ${game.stopped}`); assert.ok(game.stage.startsWith('yes'), `the stage could not be read: ${game.stage}`);
+    // KOM_CASES=<folder>: every severe case in sight with its time and place, for whoever is to repair it.
+    const into = process.env.KOM_CASES;
+    if (into) { mkdirSync(into, { recursive: true }); writeFileSync(`${into}/${id}.json`, JSON.stringify(game.cases.filter((c) => c.severe && c.kind !== 'lost' && insightOf(c)).map(({ shape, kind, who, act, from, to, at, deep, what }) => ({ shape, kind, who, act, seconds: +(from / 30).toFixed(1), steps: to - from + 1, at, deep, what })), null, 1)); }
     t.diagnostic(`${id}: ${sum(now)} severe cases in sight, ${sum(before)} in severe.json, ${game.seconds} s`);
     if (sum(now) < sum(before) * 0.8) t.diagnostic(`write into tests/contact/severe.json for ${id}: ${JSON.stringify(now)}`);
     const worse = Object.entries(now).filter(([k, n]) => n > chance(before[k] ?? 0)).map(([k, n]) => `${k}: ${n}, was ${before[k] ?? 0}, at most ${chance(before[k] ?? 0)}`);

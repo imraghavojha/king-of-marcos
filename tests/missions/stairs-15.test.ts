@@ -5,7 +5,7 @@ import { levelFor } from '../../tools/lab/level.ts';
 import { ANIMS } from '../../src/shared/constants.ts';
 import { wound } from '../../src/sim/combat.ts';
 import type { SimEvent, Vec3 } from '../../src/shared/types.ts';
-import { beacon, STAIRS } from '../../content/missions/15-open-gym/blanco.ts';
+import { beacon, PLACES, STAIRS } from '../../content/missions/15-open-gym/blanco.ts';
 import { CUPBOARD, PUSH, type Side } from '../../content/missions/15-open-gym/stairs.ts';
 
 // Blanco Hall fights on its stairs with the men it has: a cupboard comes down, one man holds the last door with his weight, and if he is
@@ -22,6 +22,9 @@ class House {
     this.side = side;
     this.g = new Game({ seed: 5, mission: '15-open-gym', players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: CREW[id] })) }, level());
     this.tick(); this.g.runtime.act({ goto: 'officers' }); this.wait(1.4, [-1190, 24, 30]);
+    // After a start in the middle of the mission the map of the ground is still being made, and as long as it does not reach here nobody finds a way.
+    const { land } = this.g, all = PLACES.watch.slice(0, 3), known = () => { const from = land!.near(all[0], 4), to = from < 0 ? -1 : land!.near(STAIRS[side].foot, 1.6, land!.part[from]); if (to < 0) return false; land!.spread(from, 400, to); return !!land!.route(to) && all.every((q) => land!.near(q, 4) >= 0); };
+    assert.ok(known() || this.wait(20, [-1190, 24, 30], known), 'the map reaches the house');
     const a = this.g.s.army, v = a.view;
     for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !/^hall\/(watch|edge|asleep)|^life/.test(a.groups[a.group[i]] ?? '')) this.g.runtime.retire(v.id[i]);
     this.g.s.director.enabled = false;
@@ -55,7 +58,9 @@ test('nobody comes: both doors to the roof stand open, and the cupboards stand w
 });
 for (const side of ['west', 'east'] as const) test(`the cupboard: one hears it first, and whoever is on the flight goes down with it: ${side}`, () => {
   const r = new House(side), stand = (): boolean => r.men('hall/watch').filter((i) => r.does(i) === 'brace' && Math.abs(r.g.s.army.view.y[i] - 26.53) < 0.3).length === 2;
-  assert.ok(r.wait(45, STAIRS[side].foot, stand), 'two stand behind it');
+  // From their room to the east stair they run 110 m through the house and round its furniture, which stops them since 31 December: 45.4 s, before 44.1.
+  // This is how long the test waits, not something the scene promises.
+  assert.ok(r.wait(side === 'east' ? 50 : 45, STAIRS[side].foot, stand), 'two stand behind it');
   r.g.s.players[0].health = 100;
   const from = r.events.length;
   r.put(FLIGHT[side]);

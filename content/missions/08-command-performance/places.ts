@@ -6,7 +6,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 const mark = (center: Vec3, radius = 2.5, height = 2): Area => ({ center, radius, height });
 export const building = 106;
 /** The bus aisle and four passenger marks, shared by the sim and the boarding shot. */
-export const SEATS: Vec3[] = [[-0.93, 0.63, -2.19], [0.93, 0.63, -2.19], [-0.93, 0.63, -1.44], [-0.36, 0.63, -1.44]];
+export const SEATS: Vec3[] = [[-0.93, 0.63, -2.19], [0.93, 0.63, -2.19], [-0.93, 0.63, -1.44], [-0.47, 0.63, -1.44]];
 export const DRIVER_SEAT: Vec3 = [-0.78, 0.6, -4.55];
 /** From the origin of the bus down to the road, and half its length and width with room for a pair of shoulders. */
 const ROAD = 0.03, LONG = 6.7, WIDE = 1.75, DOORSTEP: Vec3 = [1.75, ROAD, -5.0];
@@ -48,7 +48,8 @@ export const areas = {
   /** Where one holds the rope of the flap, three steps in front of it. */
   bolt: mark([141.04, -33.67, 255.65], 2),
   /** At the south end of the causeway, behind their shields. One comes at them from the water, on either side. */
-  post: mark([160, -35.9, 325.5], 2.5),
+  // On the open bank: they look along the causeway, and stand east of the four who run from its end to the bus. Behind the wall at z 325 nobody there saw anything.
+  post: mark([161, -35.95, 321.5], 2.5),
   busStop: mark([142, -36, 324], 7, 4),
   spare: mark([118, -35.6, 322], 5, 4),
   westDoor: mark([121.036, -35.315, 263.861]),
@@ -115,7 +116,7 @@ export const seats: Vec3[] = [-33.67, -33.37, -33.07, -32.77, -32.47].flatMap((y
 }));
 
 /** One place each in the second dressing room, so that nobody stands in somebody else. */
-export const rooms: Vec3[] = [[141.2, -35.29, 274], [142.5, -35.29, 274.2], [141.1, -35.29, 275.4], [142.4, -35.29, 275.6]];
+export const rooms: Vec3[] = [[141.2, -35.29, 274.72], [142.5, -35.29, 274.7], [141.1, -35.29, 275.5], [142.4, -35.29, 275.6]];
 
 /** The block wall across each of the two dressing rooms. The house draws it among its furniture (`wardrobe` in tools/city/heroes/theatre-center/workroom.mjs) and gives it no body, so people and bullets went through brick. A little thinner than the drawn one, which hides it. */
 export const structures: CompiledBuilding[] = [

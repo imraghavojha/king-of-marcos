@@ -1,6 +1,7 @@
 import { lines } from './lines.ts';
 import type { Action, Big, MissionContext } from '../../../src/sim/mission.ts';
-import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
+import type { PlayerState, Vec3, VehicleState } from '../../../src/shared/types.ts';
+import { outline, withinVehicle } from '../../../src/shared/vehicle.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { across, along, areas, BANK, CROSSING, DECK, down, inBed, onPool, PIN, WAGON, wedges } from './places.ts';
 import { toWorld } from '../../../src/shared/course.ts';
@@ -25,7 +26,8 @@ const holds = (g: ReturnType<typeof host>, i: number) => onWall(g, i) || strands
 const cue = (signal: string): Action => ({ signal });
 const RUNS = poses.indexOf('flee'), LOOKS = poses.indexOf('spectate');
 const alive = (p: PlayerState) => p.health > 0;
-const rides = (p: PlayerState) => p.stunt?.kind === 'swept';
+/** The river has him: `borne` on its way down, `swept` in the last metres to the bank. */
+export const rides = (p: PlayerState) => p.stunt?.kind === 'borne' || p.stunt?.kind === 'swept';
 
 /** Seconds after the dam breaks at which it strikes behind the wave: when it stands up in the gap, when it is over the heads, and when it is right behind him. */
 export const STRIKES = [1.1, 5.4, 9.6], LAST_STRIKE = 2.2;
@@ -59,7 +61,7 @@ export const pulled = (c: C) => c.used('pin') && !c.prop('pin')?.active;
 
 /** The first one has landed, and the others with him, or two and a half seconds later. */
 function landed(c: C) {
-  const up = host(c).s.players.filter(alive), there = up.filter(onBridge);
+  const up = host(c).s.players.filter(alive), there = up.filter((p) => onBridge(p) || onPool(p.position).v > WIDTH + 0.6);   // or it has carried him through below
   if (there.length) mark(c, 'bridge/first');
   return (there.length > 0 && there.length === up.length) || since(c, 'bridge/first') > 2.5;
 }
@@ -96,6 +98,27 @@ export const big: Big = {
   ],
 };
 
+/** Metres of room beside a car that lies in his way, and from which on he has got round that corner of it. */
+const ROOM = 1.2, ROUND = 0.8;
+/** The way to `to` on foot, round a car that lies across it: twelve metres of bus in the bed, and whoever ran after the arrow ran against its side for half a minute. */
+function past(c: C, p: Vec3, to: Vec3): Vec3 {
+  const g = host(c), v = g.s.vehicles.find((o) => Math.hypot(o.position[0] - p[0], o.position[2] - p[2]) < 20 && !clear(o, p, to));
+  if (!v) return to;
+  const { wide, front, back } = outline[v.kind], s = Math.sin(v.yaw), k = Math.cos(v.yaw);
+  let best = to, least = Infinity;
+  for (const u of [-wide - ROOM, wide + ROOM]) for (const w of [-front - ROOM, back + ROOM]) {
+    const x = v.position[0] + u * k + w * s, z = v.position[2] - u * s + w * k, y = g.world.groundHeight(x, z, p[1] + 1.2), near = Math.hypot(x - p[0], z - p[2]), far = near + Math.hypot(x - to[0], z - to[2]);
+    if (near < ROUND || far >= least || Math.abs(y - p[1]) > 1 || g.world.blocked(x, y, z, 0.35, 1.7) || !clear(v, p, [x, y, z])) continue;
+    least = far; best = [x, y, z];
+  }
+  return best;
+}
+function clear(v: VehicleState, from: Vec3, to: Vec3) {
+  const x = to[0] - from[0], z = to[2] - from[2], d = Math.hypot(x, z);
+  // The first step does not count: he may be leaning on it.
+  for (let at = 0.5; at < d; at += 0.5) if (withinVehicle(v, from[0] + (x * at) / d, from[2] + (z * at) / d, 0.4)) return false;
+  return true;
+}
 /**
  * The last length goes under with its edge, and whoever had it in his hands went with it, four metres into the river bed. So
  * before that it is no edge any more: whoever still hangs there or stands on it goes where every swimmer goes, and the ranger gets off it.
@@ -106,7 +129,7 @@ function letRampGo(c: C) {
   const begun = course.state.starts[course.piece('ramp')], age = (s.time - begun) / 30;
   if (!begun || age < GONE.ramp - 2.9 || age > GONE.ramp) return;
   // Straight back over the planks. The engine's way for him would be round, through the water.
-  const ranger = c.person('ranger'), safe = across(BANK + 2.4, -42, 3);
+  const ranger = c.person('ranger'), safe = across(BANK + 2.4, -42, 0.9);
   if (ranger && onPool(ranger.position).u < BANK + 1.5 && onPool(ranger.position).u > 0) {
     const [x, y, z] = ranger.position, d = Math.hypot(safe[0] - x, safe[2] - z), k = Math.min(1, 0.21 / d), X = x + (safe[0] - x) * k, Z = z + (safe[2] - z) * k;
     delete s.errands.ranger;
@@ -147,6 +170,10 @@ export function moment(c: C) {
     for (const i of up.slice((c.id === 'water' ? 2 : 1) + s.players.length)) if (!stays(a.groups[a.group[i]])) pose(g, i, 'flee');
   }
   letRampGo(c);
+  // Nor does anybody hold on to a length that goes under. The river has him again, and takes him to the bank.
+  for (const id of ['landing', 'middle', 'adrift'] as const) if (c.piece(id) > GONE[id] - 1.5 && m['lip/' + id] === undefined) { m['lip/' + id] = c.tick; c.act({ course: 'lip/' + id, open: false }); }
+  // The pin is out: from here on nobody is told to pull it. While he ran from the wave it stood there again, with a mark towards the bridge.
+  if (step && step !== 'pin' && s.objective?.id === 'water' && s.objective.goal) s.objective.goal = undefined;
   if (!step || step === 'over') return;
   if (c.tick % 30 === 7) unstack(c);
   // It hurts, and it does not kill. Nobody lies on the ground during the one thing everybody has to see.
@@ -164,7 +191,7 @@ export function moment(c: C) {
     mark(c, 'gives');
     if (mark(c, 'dam/goes')) for (const a of [cue('dam/burst'), cue('wave/birds'), { director: false }] as Action[]) c.act(a);
     if (t > 1.9 && mark(c, 'bed/rout')) c.act(cue('bed/turns'));
-    if (t > 4.1 && mark(c, 'dam/breaks')) c.act(cue('dam/breaks'));
+    if (t > 4.1 && mark(c, 'dam/breaks')) { c.act(cue('dam/breaks')); for (const stream of ['river', 'piles']) c.act({ stream, do: 'start' }); }
     if (t > 1.9) before(c, leads(c), 0);
     return;
   }
@@ -180,13 +207,14 @@ export function moment(c: C) {
   // ---- It takes whoever it reaches, on the bank as well as in the bed
   const at = front(c), lead = 5.5;
   if (step === 'run' || step === 'swept') s.players.forEach((p) => {
+    if (p.stunt?.kind === 'borne') mark(c, 'wave/took');
     if (!alive(p) || p.stunt || m['took/' + p.id] !== undefined && since(c, 'took/' + p.id) < 1.2) return;
-    const here = along(p.position[0], p.position[2]).s;
-    if (here > at + lead || onBridge(p)) return;
+    const { s: here, off } = along(p.position[0], p.position[2]), d = down(here);
+    if (here > at + lead || onBridge(p) || off < d.half) return;
+    // In the bed the river takes him by itself. Whoever stands on the bank is struck by it and thrown in.
     m['took/' + p.id] = c.tick;
-    mark(c, 'wave/took');
-    // It is told now and happens twelve ticks later. He does not stand still for that.
-    c.act({ sweep: 'wave', near: p.position.map((v, n) => v + (n === 1 ? 0 : p.velocity[n] * 0.4)) as Vec3, radius: 3.4 });
+    const X = d.x + d.dx * 6 - p.position[0], Z = d.z + d.dz * 6 - p.position[2], far = Math.hypot(X, Z) || 1, hard = Math.min(11, 4 + far * 0.6);
+    c.act({ throw: [(X / far) * hard, 3, (Z / far) * hard], player: p.id });
   });
   // The standard comes down in front of the first of them.
   const first = Math.max(...s.players.filter(alive).map((p) => along(p.position[0], p.position[2]).s), 0);
@@ -199,7 +227,7 @@ export function moment(c: C) {
   if (step === 'lookback' && since(c, 'lookback') > LAST_STRIKE && mark(c, 'strike/last')) c.act(cue('storm/last'));
   if (at > CROSSING - 5 && mark(c, 'bridge/west')) { c.act({ piece: 'west', do: 'start' }); c.act(cue('bridge/struck')); }
   if (step === 'run' || step === 'swept') look(c, first, at);
-  if (step === 'lookback') { calm(c); wells(c); }
+  if (step === 'lookback') { if (mark(c, 'river/still')) for (const stream of ['river', 'piles']) c.act({ stream, do: 'stop' }); calm(c); wells(c); }
   // Whoever is off it and at the wall is seen from the bank: at his shoulder the lens would be between him and the wall. It stays there until the look back.
   if (step === 'bridge') {
     const up = s.players.filter(alive), hangs = up.find((p) => p.stunt && !rides(p) && onPool(p.position).u > 4), wet = up.find((p) => rides(p) && since(c, 'big/ashore') >= 0);
@@ -209,10 +237,12 @@ export function moment(c: C) {
     const seen = hangs ?? wet ?? up[0], how = m['big/aloft'];
     c.act({ gaze: !how || !seen ? { step, at: across(BANK - 3, DECK + 0.2), half: [4.5, 1.3, 2], pull: 0.7, wider: 8, back: 0.6, low: -0.45 } : { step, at: [seen.position[0], Math.max(-42.2, seen.position[1] + 0.9), seen.position[2]], half: [1.2, 1, 1.2], pull: 1, wider: 4, back: 0, stands: aloft(seen.position, how === 1) } });
   }
+  // Its first rush is past the bridge once everybody is there. Whoever falls off now is not torn away from the end of the ramp and the hand above it.
+  if (step === 'bridge' && !s.players.some((p) => alive(p) && p.stunt?.kind === 'borne' && onPool(p.position).v < -6) && mark(c, 'river/slow')) { c.act({ stream: 'river', do: 'start', speed: 0.25 }); c.act({ stream: 'piles', do: 'stop' }); }
   if (step === 'bridge') s.players.forEach((p) => {
     // Off it, and in the river: against the bank with him.
     const key = 'wet/' + p.id, { u } = onPool(p.position);
-    if (!alive(p) || p.stunt || u > BANK || p.position[1] > -42.9) { delete m[key]; return; }
+    if (!alive(p) || (p.stunt && p.stunt.kind !== 'borne') || u > BANK || p.position[1] > -42.9 || onPool(p.position).v < -6) { delete m[key]; return; }
     m[key] ??= c.tick;
     if (since(c, key) > 0.7) { delete m[key]; mark(c, 'big/ashore'); c.act({ sweep: 'ashore', near: [...p.position], radius: 1.2 }); }
   });
@@ -264,8 +294,8 @@ export function pointer(c: C): Vec3 | null {
     if (!p) return PIN;
     const { s } = along(p[0], p[2]);
     // Whoever stands in the bed goes up it, close under the east bank. The bank is a wall there: an arrow that pointed over it left people standing below it for minutes.
-    if (s > 34 && p[1] < -42.2) return inBed(s - 14, down(s - 14).half - 2, p[1]);
-    return s > 34 ? (p[2] > 76 ? [480.5, -41.5, Math.min(84, p[2] - 8)] : [478.5, -41.5, 62]) : PIN;
+    if (s > 34 && p[1] < -42.2) return past(c, p, inBed(s - 14, down(s - 14).half - 2, p[1]));
+    return s > 34 ? past(c, p, p[2] > 76 ? [480.5, -41.5, Math.min(84, p[2] - 8)] : [478.5, -41.5, 62]) : PIN;
   }
   if (c.big === 'pin') return PIN;
   if (c.big === 'over' || c.big === 'lookback') return null;

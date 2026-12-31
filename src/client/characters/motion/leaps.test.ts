@@ -8,6 +8,10 @@ import { FIGHT, leaps, shots, turns, type Shot } from '../../../../tools/charact
 import { B } from '../players/data.ts';
 import { clipsHere } from './bench/today.ts';
 import { Peril } from './peril.ts';
+import { body } from '../../../../tools/characters/locomotion/recorded.ts';
+
+// These describe the older gait, not the body the game draws: see recorded.ts. Open, to be moved over.
+body.drawn = false;
 
 const clips = { skip: clipsHere() ? false : 'the built clips of the players are not on this machine' };
 /** In g between one picture and the next, and degrees a chest or hips turn in one picture. */

@@ -37,7 +37,7 @@ const climbs = (x: Node): Node => x.abs().sub(wide.sub(SPILLS)), nears = (d: Nod
 const tongues = (x: Node, t: Node): Node => {
   const lane = x.div(wide.sub(SPILLS).max(1)), phase = lane.mul(4 * PI).add(t.mul(0.73)).add(lane.mul(5).sub(t.mul(0.95)).sin().mul(0.95));
   const surge = phase.sin().mul(0.5).add(0.5), push = lane.mul(7).add(t.mul(1.65)).sin().mul(0.52).add(2.4);
-  return surge.mul(push).add(2.1);
+  return surge.mul(push).mul(0.5).add(2.1);   // Longer ones hung down from it like icicles, and went through whoever ran before it.
 };
 const crown = (x: Node): Node => x.div(wide.sub(SPILLS).max(1)).abs().clamp().pow(2).mul(0.26).oneMinus().add(0.1);
 const skin = (u: Node, a: Node, t: Node): Node => {
@@ -78,7 +78,7 @@ export function bore() {
     still.push(u, y / W, (-(1 - f) * ahead * (1 - out) + b * LONG + 2.6 * out - wild * 0.5 * torn) / W);
     const white = Math.min(1, Math.max(0, (0.26 + wild * 0.51) * (1 - k) + 0.15 * Math.sin(u * 51 + f * 28)));
     const clear = Math.min(1, b * 8);
-    tint.push(0.135 - 0.122 * clear + 0.51 * white, 0.064 - 0.047 * clear + 0.42 * white, 0.025 - 0.004 * clear + 0.32 * white);
+    tint.push(0.11 - 0.097 * clear + 0.5 * white, 0.074 - 0.057 * clear + 0.44 * white, 0.043 - 0.022 * clear + 0.36 * white);
   }
   for (let j = 0; j < rows; j++) for (let i = 0; i < across; i++) { const a = j * (across + 1) + i, c = a + across + 1; index.push(a, c, a + 1, a + 1, c, c + 1); }
   const g = new T.BufferGeometry(); g.setIndex(index);
@@ -104,12 +104,12 @@ export function bore() {
   const clear: Node = back.smoothstep(0, 0.125).toConst();
   const trail: Node = small.r.mul(0.57).add(large.g.mul(0.23)).add(grain.b.mul(0.2)).add(lip.mul(0.11)).smoothstep(0.55, 0.715);
   const foam: Node = mix(froth, trail.mul(back.mul(-0.32).add(0.84)), clear).toConst();
-  const silt: Node = mix(vec3(0.065, 0.025, 0.009), vec3(0.166, 0.066, 0.019), large.r.smoothstep(0.25, 0.75));
-  const milk: Node = mix(vec3(0.38, 0.225, 0.112), vec3(0.74, 0.61, 0.43), grain.g.smoothstep(0.26, 0.68));
+  const silt: Node = mix(vec3(0.048, 0.031, 0.018), vec3(0.128, 0.085, 0.049), large.r.smoothstep(0.25, 0.75));
+  const milk: Node = mix(vec3(0.36, 0.28, 0.195), vec3(0.7, 0.62, 0.5), grain.g.smoothstep(0.26, 0.68));
   const river: Node = mix(vec3(0.013, 0.017, 0.021), vec3(0.34, 0.265, 0.185), foam);
   m.colorNode = mix(mix(silt, milk, foam), river, clear);
   // A wet edge picks up the sky, but even the light scattered by the bubbles has travelled through silt.
-  const muddyLight: Node = mix(vec3(0.04, 0.016, 0.006), vec3(0.19, 0.137, 0.081), foam).mul(front.mul(0.72).add(lip.mul(0.45)));
+  const muddyLight: Node = mix(vec3(0.028, 0.02, 0.012), vec3(0.17, 0.138, 0.1), foam).mul(front.mul(0.72).add(lip.mul(0.45)));
   const light: Node = mix(muddyLight, COLD.mul(foam).mul(0.7), clear);
   m.emissiveNode = light.div(frame.exposure).mul(0.56).add(environment.flash.rgb.mul(environment.flash.w).mul(light).mul(2.45));
   // The lens reaches the surface during the sweep. Keep a broad wet highlight there, with no repeated pinstripes.
@@ -158,8 +158,8 @@ function spray(name: string, count: number, puff: (own: Node) => Puff, scaled: b
     const solid = core.mul(1.05).add(density.mul(1.75)).smoothstep(0, 0.94).mul(toe.select(spatter, 1)).toConst();
     const sun = solid.mul(0.5).oneMinus().mul(0.7).add(big.g.mul(0.4));
     const wet = greyer(smokeLight(vec3(0.86, 0.81, 0.73), sun), 0.64).mul(vec3(...EARTH));
-    const tint = mix(vec3(0.46, 0.28, 0.15), vec3(0.96, 0.85, 0.65), look.y);
-    m.colorNode = wet.add(tint.mul(0.16)).mul(toe.select(vec3(0.67, 0.47, 0.32), vec3(1))).add(environment.flash.rgb.mul(environment.flash.w).mul(frame.exposure).mul(tint).mul(0.72));
+    const tint = mix(vec3(0.3, 0.255, 0.2), vec3(0.88, 0.83, 0.72), look.y);
+    m.colorNode = wet.add(tint.mul(0.16)).mul(toe.select(vec3(0.56, 0.52, 0.46), vec3(1))).add(environment.flash.rgb.mul(environment.flash.w).mul(frame.exposure).mul(tint).mul(0.72));
     m.opacityNode = solid.mul(round.smoothstep(0.58, 1).oneMinus()).mul(look.x).mul(softEdge(0.5));
   }
   const mesh = new T.Mesh(cloud(count), m); mesh.name = name; mesh.frustumCulled = false; mesh.renderOrder = 21;

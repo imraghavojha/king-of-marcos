@@ -377,7 +377,7 @@ export class ChaseCamera {
     if (v && !this.taped && !calm.matches && !player.aiming && this.idle > 0.45) {
       const heading = 2 * Math.atan2(v.rotation[1], v.rotation[3]);
       if (b) {
-        const [x, , z] = player.position, to = wayRound(v, x, z, b.side, b.fore);
+        const [x, , z] = player.position, to = wayRound(v, x, z, b.side, b.fore, b.tight);
         if (v.kind === 'bus' && to.far < 1.6) want = heading + b.side * DOORWAY;
         else if (to.far > 1.2) want = Math.atan2(x - to.x, z - to.z);
       } else if (this.waits > 0) want = v.kind === 'bus' ? heading + DOORWAY : v.kind === 'horse' ? null : heading;

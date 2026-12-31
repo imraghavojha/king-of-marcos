@@ -2,6 +2,8 @@ import * as T from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { ClientContext } from '../core/context.ts';
 import type { Vec3, WeaponId } from '../../shared/types.ts';
+import { toLocal, toWorld, type Course } from '../../shared/course.ts';
+import { drawnAt } from '../world/buildings/carry.ts';
 import type { EventOf } from './effects.ts';
 import type { Armory } from './models.ts';
 import type { Particles } from './particles.ts';
@@ -59,6 +61,28 @@ class Flight {
   id=0;
   trail=0;
   angle=0; spin=0; yaw=0; contact=0;
+  /** What moves and has it: the piece of the course, and place and direction in that piece's own metres. */
+  piece=-1;
+  readonly at:Vec3=[0,0,0]; readonly way:Vec3=[0,0,0];
+}
+
+/** An arrow that has struck goes with the piece it sticks in: a slab that tips used to leave them all standing in the air. */
+export function fasten(f:Pick<Flight,'pos'|'vel'|'piece'|'at'|'way'>,course:Course|undefined,clock:number) {
+  f.piece=-1;
+  if(!course?.def.pieces?.length)return;
+  const l=f.vel.length()||1,x=f.vel.x/l,y=f.vel.y/l,z=f.vel.z/l;
+  const i=course.ray(f.pos.x-x*.3,f.pos.y-y*.3,f.pos.z-z*.3,x,y,z,.45);
+  if(i<0)return;
+  const pose=course.poseAt(i,clock),a=toLocal(pose,[f.pos.x,f.pos.y,f.pos.z]),b=toLocal(pose,[f.pos.x+x,f.pos.y+y,f.pos.z+z]);
+  f.piece=i;
+  for(let k=0;k<3;k++){f.at[k]=a[k];f.way[k]=b[k]-a[k];}
+}
+/** Where it is in this picture. False: the piece has gone, and it with it. */
+export function follow(f:Pick<Flight,'pos'|'vel'|'piece'|'at'|'way'>,course:Course,clock:number,gone:readonly number[]) {
+  if(gone.includes(f.piece))return false;
+  const pose=course.poseAt(f.piece,clock),a=toWorld(pose,f.at),b=toWorld(pose,[f.at[0]+f.way[0],f.at[1]+f.way[1],f.at[2]+f.way[2]]);
+  f.pos.fromArray(a);f.vel.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);
+  return true;
 }
 
 const axis=new T.Vector3(0,1,0), forward=new T.Vector3(0,0,-1);
@@ -159,7 +183,7 @@ export class Flights {
     this.cursor=(this.cursor+1)%this.slots.length;
     f.id=e.id;
     f.pos.fromArray(e.origin); f.vel.fromArray(e.velocity);
-    f.stuck=false; f.age=f.trail=0;
+    f.stuck=false; f.age=f.trail=0; f.piece=-1;
     f.kind=e.kind==='grenade' && (released==='propane'||released==='dynamite')?released:e.kind;
     f.yaw=Math.atan2(-f.vel.x,-f.vel.z);f.angle=f.contact=0;
     const profile=massMotion[f.kind as Thrown];
@@ -180,10 +204,14 @@ export class Flights {
       best.pos.fromArray(pos);
       best.stuck=true;
       if (exploded) best.age=-1;
+      else this.fasten(best);
     }
   }
 
+  private fasten(f:Flight) { const course=this.ctx.level?.world.course; if(course)fasten(f,course,drawnAt(this.ctx,course)); }
+
   update(dt: number, fx: Particles) {
+    const course=this.ctx.level?.world.course,clock=course?drawnAt(this.ctx,course):0,gone=(this.ctx.snapshot?.course??course?.state)?.gone??[];
     for (const k in this.meshes) this.meshes[k as Kind].count=0;
     for(const k in this.far)this.far[k as Kind]!.count=0;
     const eye=this.ctx.camera.position;
@@ -218,6 +246,7 @@ export class Flights {
         if(f.contact && f.age-f.contact>.26){f.age=-1;continue;}
         f.angle+=f.spin*dt;
         if (f.stuck && !dart) { f.age=-1; continue; }
+        if (f.stuck) this.fasten(f);
         if (f.kind==='dynamite' && (f.trail-=dt)<=0) {
           f.trail+=.039;
           fx.random.seed=f.id+Math.floor(f.age*1000);
@@ -239,6 +268,7 @@ export class Flights {
           }
         }
       }
+      else if (f.piece>=0 && course && !follow(f,course,clock,gone)) { f.age=-1; continue; }
       d.position.copy(f.pos);
       if (f.kind==='rocket') {
         d.quaternion.setFromUnitVectors(forward,this.unit.copy(f.vel).normalize());

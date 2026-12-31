@@ -47,6 +47,28 @@ const lamp = (open: boolean): Draw => (m) => {
 };
 
 export const gym = {
+  /** One length of the walls round the lances on the field, 2.6 m: rough boards on two rails and three posts, a hand's breadth into the ground. The boards look towards -z. */
+  boardWall: thing('stand', [2.6, 2.698, 0.227], (m) => {
+    const wood = (i: number) => { const c = [0x8a6b45, 0x7a5c3a, 0x967650, 0x6d5133, 0x84673f][i % 5]; return look('wood', (x, y, z) => blend(noise(x * 5 + i, y * 0.6, z * 5) > 0.95 ? 0x4c3823 : c, 0x43362a, 0.65 * clamp(1 - (y + 0.05) * 2.4)), { under: 0xb8996a, wear: 0.06 }); };
+    for (let i = 0; i < 10; i++) { const top = 2.4 - 0.07 * Math.abs(w(i * 3)), low = -0.3, x = -1.17 + i * 0.26; m.box(wood(i), [x, (top + low) / 2, -0.085 + 0.006 * w(i)], [i === 0 || i === 9 ? 0.26 : 0.246, top - low, 0.036], [0, 0, i === 0 || i === 9 ? 0 : 0.006 * w(i, 3)], 0.006); }
+    for (const [k, y] of [0.5, 1.85].entries()) m.box(wood(k + 3), [0, y, -0.03], [2.56, 0.14, 0.085], [0, 0, 0.01 * w(k)], 0.008);
+    for (const [k, x] of [-1.1, 0.05, 1.1].entries()) m.box(wood(k + 1), [x, 0.98, 0.055], [0.11, 2.56, 0.11], [0, 0.04 * w(k), 0], 0.012);
+    // Two nails in each board on each rail, and rust under them.
+    for (let i = 0; i < 10; i++) for (const y of [0.47, 1.88]) m.box(steel, [-1.17 + i * 0.26 + 0.03 * w(i), y, -0.105 + 0.006 * w(i)], [0.014, 0.014, 0.01], [0, 0, i], 0.002);
+  }),
+  /** Six lances, upright between two bars. Their points are above the wall they stand behind, so one sees from the saddle what is in there. */
+  lanceRack: thing('stand', [1.94, 3.51, 0.16], (m) => {
+    const oak = look('wood', (x, y, z) => (noise(x * 4, y, z * 4) > 0.7 ? 0x59432c : 0x755a3b), { under: 0xa98b60, wear: 0.15 }), ash = (i: number) => look('wood', i % 3 ? 0xa88a5c : 0x5e1c20, { under: 0xc7ab7c, wear: 0.12 });
+    for (const s of sides) m.box(oak, [s * 0.92, 0.6, 0], [0.09, 1.7, 0.09], [0, 0, 0], 0.01);
+    for (const y of [0.32, 1.3]) for (const s of sides) m.box(oak, [0, y, s * 0.048], [1.94, 0.09, 0.05], [0, 0, 0], 0.007);
+    m.box(oak, [0, 0.0, 0], [1.9, 0.07, 0.16], [0, 0, 0], 0.008);
+    for (let i = 0; i < 6; i++) {
+      const x = -0.7 + i * 0.28, top = x + 0.03 * w(i), lean = 0.012 * w(i, 3);
+      m.rod(ash(i), [x, -0.04, 0], [top, 2.82, lean], 0.05, 0.034, 8);
+      m.rod(steel, [top, 2.8, lean], [top, 2.95, lean], 0.044, 0.05, 8); m.rod(steel, [top, 2.94, lean], [top, 3.26 - 0.02 * i, lean], 0.05, 0.004, 6);
+      if (i % 2) m.box(cotton, [top + 0.09, 2.66, lean], [0.2, 0.13, 0.012], [0, 0.2 * w(i), 0.12 * w(i)], 0.003);
+    }
+  }),
   /** The broom of the hall, 0.62 m wide. It leans as the kit's does: head at the origin, the end of its handle at 1.42 m and 0.42 m behind it (+z). */
   hallBroom: thing('stand', [0.635, 1.432, 0.468], (m) => {
     const stick = look('wood', (x, y, z) => blend(noise(x * 4, y, z * 4) > 0.4 ? 0xa07c4c : 0xb89160, 0x4f3a25, 0.5 * clamp(1 - Math.abs(y - 1.12) * 5) + 0.35 * clamp(1 - Math.abs(y - 0.78) * 6)), { rough: 0.45, under: 0xd8b98a, wear: 0.05 }), block = look('wood', (x, y, z) => (noise(x, y, z) > 0.4 ? 0x7a5733 : 0x8f6a42), { under: 0xc7a374, wear: (x, _y, z) => 0.5 * clamp((Math.abs(x) - 0.27) * 25) + 0.3 * clamp((-z - 0.02) * 40) });
