@@ -66,30 +66,9 @@ Read as code: Valve, [baseplayer_shared.cpp](https://github.com/ValveSoftware/so
 | Prompt | The Last of Us: a sign at the thing that turns into the button when near (from memory, not from footage) | the same idea, seen in our pictures |
 | Footage of the named games | **not looked at.** That is the job of the comparing reviewer. | |
 
-## Things without a word, for the mission teams
+## Words at the things
 
-`says` is missing. The screen then says "Use", which says nothing. The test `tests/missions/use-words.test.ts` stays red until they are there. At most three words; articles and "Hold:" are dropped by the screen.
-
-| Mission | Props |
-|---|---|
-| 01 Quiet Hours | `life/car`, `life/monitor`, `life/door`, `life/chalk`, `life/star`, `life/fire`, `life/ice`, `life/nurse`, `life/lamp`, `box` |
-| 02 Toll Road | `cart/pull` |
-| 03 Dine In | `take/window`, `take/cold`, `take/wall`, `take/his`, `give/window`, `give/cold`, `give/wall`, `give/his`, `warm/0`, `warm/1`, `warm/2`, `warm/3`, `stir`, `catch`, `catch2`, `sole`, `book`, `pullChain`, `speak`, `pennies`, `turnBowl`, `liftFriend`, `holdShield`, `cutCords`, `secondBowl`, `holdLight`, `taste`, `turnTin`, `cart`, `otherEnd`, `push`, `keys` |
-| 04 New Year | `bars`, `mouth`, `valveA`, `valveB`, `striper`, `cannon`, `life/string`, `life/fall`, `life/shirt`, `life/hidden`, `life/scraps`, `life/bet`, `life/girth`, `life/tape`, `life/bow`, `life/lamp`, `life/blanket`, `road/lift` |
-| 05 Still Water | `pipe0`, `pipe1`, `pipe2`, `shutter`, `crumbs`, `cup`, `coat`, `skiff`, `ring` |
-| 06 Home Court | – |
-| 07 High Water | `plank`, `save/table`, `save/rice`, `save/post`, `save/roof`, `save/drum`, `save/horse`, `save/bus`, `save/chair`, `lake/push`, `lake/tube`, `raft/hand`, `raft/plank0`, `raft/plank1`, `life/shield`, `life/rope`, `life/wedges`, `life/candles`, `life/boat`, `life/vest`, `life/bucket`, `life/cup` |
-| 08 Command Performance | `applaud`, `brush`, `buy`, `sew`, `shoes`, `sever`, `sheet`, `net` |
-| 09 Top Down | `cake`, `candles`, `sweeper`, `plumb`, `phone`, `cleaner`, `copier`, `shore`, `bowl`, `crate`, `load0`, `load1` |
-| 10 Epiphany | – |
-| 11 Last Mile | `life/shrine`, `life/dog`, `life/jury`, `life/guard`, `life/smith`, `life/mare`, `life/drum`, `life/joust`, `life/kite`, `life/light` |
-| 12 Quiet Floor | `wick/desk`, `wick/kettle`, `wick/maps`, `wick/ringer`, `wick/reader`, `exam`, `strap`, `blanket`, `volume`, `gap`, `slot`, `shoes`, `mic`, `board`, `lookout`, `plug` |
-| 13 Bus Loop | `nineteenth`, `card`, `pan`, `button`, `soup`, `kettle`, `mat`, `fuse`, `seat`, `case`, `timetable` |
-| 14 Office Hours | – |
-| 15 Open Gym | `winch`, `life/broom`, `life/tread`, `life/mare`, `life/goal`, `life/beds`, `life/wall`, `life/pane`, `life/wash`, `life/waits`, `life/lamp`, `hall/hammer`, `hall/plan`, `hall/switch`, `hall/strings` |
-| 16 First Day | `life/shirts`, `life/laces`, `life/english`, `life/relief`, `life/lesson`, `life/chess`, `life/receipts`, `life/birds`, `life/dog`, `life/phones`, `life/lesson/2` |
-
-Clumsy when read as a button: 04 `road/home` "Leave without stragglers"; 06 `wave` "Wave them over", `locker` "Take her inhaler", `balls` "Let balls go", `motor` "Fold stands out", `saint` "Talk to him", `coat` "Take her coat", `throw` "Throw it bread"; 15 `alarm` "Pull fire alarm", `horn` "Take their horn", `rope` "Cut banner down".
+Every thing the key can be used on now has a word of at most three (`says`), in all 16 missions; `tests/missions/use-words.test.ts` is green. The words were read off the code of each mission and **not seen in the picture**: a mission's team that knows better changes its own. The doors, fire doors and gates of mission 1 that never open answer "Locked" (`tests/missions/shut-01.test.ts`); at a gate the key used to look through between the bars.
 
 **Two controls that can never be used** (`tests/missions/use-key.test.ts` stays red until they are moved):
 
@@ -108,7 +87,7 @@ Each session: real keys and mouse through `tools/play`, at least two minutes of 
 |---|---|---|---|---|---|
 | 01 Quiet Hours | bedroom, `armed`, 3:40 in all | Every piece of furniture, the pause in the film, a fight without a gun, went down, got up, went down again, the hall, the kitchen | No sign at things that do nothing; "Get up" with its ring; own health bar; goal and who is hitting him; back at the checkpoint | No marker in this mission, not even for whoever asks (repaired since) | The cables, the hood of the truck |
 | 02 Toll Road | `stall`, `strip`, 3:10 in all | Ran past the pickup, to the ramp, along the houses, stood in a corner with four soldiers, went down | Mark on the pickup from 14 m; goal and marker change with the act; "Get up" | – | Pushing Walt's car, the chain, the hood |
-| 03 Dine In | `kitchen`, 3:10 in all | Round the building, the drive-through, the kitchen, took a brick, held the tin and the warm pot | "Take brick"; marks at the shelf; the ring; the one he holds stays while the crowd passes | "Use" without a word (listed below) | Carrying bowls to the end |
+| 03 Dine In | `kitchen`, 3:10 in all | Round the building, the drive-through, the kitchen, took a brick, held the tin and the warm pot | "Take brick"; marks at the shelf; the ring; the one he holds stays while the crowd passes | "Use" without a word | Carrying bowls to the end |
 | 04 New Year | start, 2:10 | Cut bonds, forced the door, the gate, out to the fence, badly hurt | "Cut bonds" with ring, "Force door", mark at the gate from 7 m, health bar red when low | "Reach the marker" was said unasked (repaired since) | Winch, valves, cannon |
 | 05 Still Water | `coats`, 2:14 | Off the deck into the reeds and under water, back to the house, badly hurt, back at the checkpoint | Marker at the edge of the picture with the way it lies, goal again after 20 s without progress, health bar; a mark at the desk | He never got the key: he stood at the bench and was not sent round it. Reeds before the lens | Pipes, skiff, coat, ring |
 | 06 Home Court | `yard`, 2:13 | Film skipped, round the building, took the horn between three soldiers, blew it where the marker said, was hurt, down, checkpoint | "Blow horn" with its key, also while he carries it; the marker moves on with each step; arc towards whoever hits him; health bar red | – | Breaker (inside a wall), stands, saint |
@@ -153,7 +132,7 @@ Mission 16, `wall`, an idle friend lying beside a case with a rifle (`tools/play
 | 05-still-water | 66346 | 0.83 | 0.00 | 0.23 | 14 ticks |
 | 07-high-water | 27433 | 1.27 | 0.00 | 0.36 | 13 ticks |
 | 11-last-mile | 12037 | 1.31 | 0.00 | 1.63 | 9 ticks |
-| 15-open-gym | 66372 | 3.39 | 0.00 | 1.70 | one never ticks |
+| 15-open-gym | 66372 | 3.39 | 0.00 | 1.70 | one of the four not within the measured time |
 
 Before it was spread: up to 63 ms in one tick. In a car, in the water, on a deck and on the ground it is the place as before.
 
@@ -161,10 +140,36 @@ Before it was spread: up to 63 ms in one tick. In a car, in the water, on a deck
 
 **Tried in the simulation, not in the picture:** a runner who knows nothing goes straight at the mark, from four places behind walls in each act, 25 seconds, and steps aside when he hangs. Arrived of four, mark at the place against mark on the way:
 
-@@WALK@@
+**The table of all missions is missing.** Only these were run with a fair comparison, before the last change of the rule (`2bf9af8cc`), and have to be run again:
+
+| Mission, act | Mark at the place | Mark on the way | Places |
+|---|---|---|---|
+| 01 `run` | 0 | 4 | 4 |
+| 01 `armed` | 3 | 3 | 4 |
+| 02 `out` | 4 | 3 | 4 |
+| 02 `motel` | 1 | 4 | 4 |
+| 05 `coats` | 2 | 3 | 4 |
+| 05 `hall` | 3 | 3 | 4 |
+| 05 `ride` | 2 | 2 | 4 |
+| 07 `rain` | 6 | 6 | 6 |
+| 07 `drum` | 2 | 5 | 6 |
+| 07 `lake` | 3 | 3 | 6 |
+
+Whoever has not arrived either hangs or has run out of time; the runner did not tell the two apart. Mission 2 `out` is worse with the way than without, cause not looked for. In 05 `ride` he hangs in the air at (604.3, -35.7, -175.2).
+
+**Seen in the picture:** mission 2 `strip`, followed to "Lift bar". Mission 13 `tower` with the rule before the last change only. **Not seen:** 14 `forge`, mission 1 in the apartment, a way over a stair, and nothing at all with the last change.
 
 ## Weak in our own system
 
 For experiment C (`docs/REUSE.md`, order of 31 December): which thing he means is a sum of weights set by hand (`answers()` in `src/sim/offers.ts`), and unlike things in one place have already beaten each other wrongly twice (hood and door, deck and swimmer). Reach is measured from his feet, so high things need wide radii. Sight is one ray to one point. Until the experiment has reported, nothing new of this kind is built here, faults are repaired.
 
-@@OPEN@@
+## Not checked, or still open
+
+- The marker as above: table, films, cost since the last change.
+- Films of a player who goes down alone and gets up, and of one who cannot.
+- In a car the mark still stands at the place, also behind walls.
+- At the wheel the first thing offered is getting out again. A bare fist gives no sign whether it hit.
+- "Get on" at a bike. No mark while he lies.
+- The door of the locked house and the door with the crash bar in mission 1, seen in the picture; the marker and the cables there; mission 7 by hand; the horses of mission 15; a second full session in 13.
+- The rule about a friend on the ground, with two real people.
+- The words and "Locked", in the picture.
