@@ -20,18 +20,23 @@ export const PACE = {
 /** What is left of a speed when he goes sideways and backwards. */
 export const SIDEWAYS = 0.88, BACKWARDS = 0.72;
 
-/** Metres per second and second. */
+/**
+ * Metres per second and second. A shooter answers at once: a jog is there 0.3 s after the key and gone 0.25 s after it, a sprint is there after 0.65 s
+ * (at a jog's pace after 0.3) and stands after 0.4 s and one metre. Until 30 December it was 0.43, 0.40, 1.2 and 0.8 s with 2.2 m, near GTA V's curve (1 s from
+ * a sprint, read off the picture, docs/LOCOMOTION-STUDY.md): right to look at and late to play. The Last of Us II takes about 0.75 s to come to rest,
+ * but its body and its place go apart meanwhile. Here his weight is in what is drawn (characters/mover) and not in the answer to the key.
+ */
 export const PUSH = {
-  /** Into a jog or a sprint, what is left of it at full sprint, and into a walk. */
-  start: 9.2, late: 2.35, stroll: 4.6,
-  /** The first step is a lean and not yet a push: so much of it from rest, all of it from `off` metres per second. Turning back he goes through this too, so there is a moment in which he hardly moves. */
-  rest: 0.45, off: 1.2,
+  /** Into a jog or a sprint, what is left of it above a jog, and into a walk. */
+  start: 12.5, late: 6, stroll: 8,
+  /** The first step is a lean and not yet a push: so much of it from rest, all of it from `off` metres per second. */
+  rest: 0.6, off: 1.2,
   /** Against the way he goes: letting go of the keys, or turning back. So much, and a little more for every metre per second he has. */
-  brake: 7.8, harder: 0.05,
+  brake: 13.2, harder: 0.1,
   /** Times the brake: when he pushes off the other way, and when it matters, that is aiming, shooting or going down behind cover. */
-  back: 1.56, hurry: 1.6,
-  /** Across it: how tight a bend can be. Radius = speed² / bend. */
-  bend: 9,
+  back: 1.4, hurry: 1.25,
+  /** Across it: how tight a bend can be. Radius = speed² / bend: 0.7 m at a jog, 1.8 m at a sprint. */
+  bend: 15,
 };
 
 /** Metres per second that are left to him right after a blow that was faster than he can run. */
@@ -58,7 +63,7 @@ export function steepness(rise: number, pace: number = PACE.jog) {
  * One step of the simulation from the speed he has to the one he wants. Legs can only push so hard, and how hard depends on the way:
  * least into a run that is already fast, most against it and across it. So speed builds up, runs out, and a fast man takes a wide bend.
  * `grip` is 1 on firm ground. `hurry`: he aims, shoots or goes down behind cover. Nobody may feel stuck under fire, so he starts at once and
- * stops in two steps instead of four. Nothing is remembered but the speed itself.
+ * stops harder still. Nothing is remembered but the speed itself.
  */
 export function drive(v: [number, number, number], wantX: number, wantZ: number, grip: number, dt: number, hurry = false) {
   const x = wantX - v[0], z = wantZ - v[2], far = Math.sqrt(x * x + z * z), now = Math.sqrt(v[0] * v[0] + v[2] * v[2]);
@@ -75,10 +80,9 @@ export function drive(v: [number, number, number], wantX: number, wantZ: number,
   if (now > 0.25) {
     const along = (x * v[0] + z * v[2]) / (far * now);
     // Below a jog the first few strides do the work. Above it lengthen the stride
-    // gradually. A sprinter coasts on release but plants hard on a reversal.
-    const running = Math.min(1, Math.max(0, (now - PACE.jog) / (PACE.sprint - PACE.jog)));
+    // gradually. He plants hard on a reversal.
     const reverse = wants > 0.05 && wantX * v[0] + wantZ * v[2] < 0;
-    const brake = (PUSH.brake + PUSH.harder * now) * (hurry ? PUSH.hurry : reverse ? PUSH.back : 1 - running * 0.56);
+    const brake = (PUSH.brake + PUSH.harder * now) * (hurry ? PUSH.hurry : reverse ? PUSH.back : 1);
     const on = along > 0 ? Math.min(push, PUSH.late + (PUSH.start - PUSH.late) * Math.min(1, Math.max(0, (PACE.jog - now) / 0.37))) : brake;
     most = 1 / Math.sqrt((along * along) / (on * on) + (1 - along * along) / (PUSH.bend * PUSH.bend));
   } else if (hurry) most = Math.max(most, PUSH.start);

@@ -91,7 +91,8 @@ export class Contact {
     if (alone && lower && !this.locked && this.tracked && this.sole < .034) {
       const sx = at[0]+this.shoe[0], sz = at[2]+this.shoe[2];
       if (Math.hypot(sx-this.moveX-x,sz-this.moveZ-z) < .3) {
-        this.x = sx-this.moveX; this.y = toe+.012; this.z = sz-this.moveZ;
+        // On its heel it stands too. The ball comes down after it.
+        this.x = sx-this.moveX; this.y = Math.max(toe+.012,at[1]+this.shoe[1]); this.z = sz-this.moveZ;
         this.locked = true; this.age = .001; this.swing = this.roll = 0;
         offset.fill(0); velocity.fill(0);
       }
@@ -288,7 +289,7 @@ export class Contact {
     shoe[0] = c*p[b]+s*p[b+2]; shoe[1] = p[b+1]; shoe[2] = c*p[b+2]-s*p[b];
     // The leg does not reach back to it any longer.
     this.strain = this.locked && this.age ? Math.hypot(this.atX+shoe[0]-this.x,this.atZ+shoe[2]-this.z) : 0;
-    this.sole = p[b+1]-this.ground-.012;
+    this.sole = Math.min(p[b+1]-this.ground-.012,p[b-2]-this.ground-.06);
     this.tracked = true;
   }
 }

@@ -42,7 +42,7 @@ export class Mover {
   private localY = 0;
   private shownX = 0; private shownZ = 0;
   private stepping = new Turn();
-  private stairs = new Stairs(); private lastY = 0; private strides = 0; private aslant = false;
+  private stairs = new Stairs(); private soles = new Float32Array(4); private lastY = 0; private strides = 0; private aslant = false;
   private planar = new Float32Array(4);
   private trunk = new Float32Array(24);
   private tracked = false;
@@ -737,8 +737,7 @@ export class Mover {
         if (flight) {
           const ready = this.left.read(a0.at,this.lastY) && this.right.read(b0.at,this.lastY);
           if (ready) {
-            db.sample(0,next,this.scratch); stairs.learn(rig,next);
-            stairs.begin(s.position,this.yaw,this.left.locked,this.right.locked,vx,vz);
+            stairs.begin(s.position,this.yaw,this.left.locked,this.right.locked,vx,vz,this.soles);
           }
         } else {
           stairs.reset();
@@ -747,7 +746,9 @@ export class Mover {
         }
       }
       if (stairs.on) {
-        stairs.step(dt,world,s.position,pose.p,root,this.yaw,vx,vz,action === 'Sprint_Loop' || wants > 4 ? .25 : .3,speed > .5 ? this.climb/speed : 0,action === 'Brake' || action === 'Halt' || action === 'Pivot' && speed > 1 ? .16 : 0);
+        const halts = action === 'Brake' || action === 'Halt' || action === 'Pivot' && vx*wish.x+vz*wish.z < 0;
+        stairs.step(dt,world,s.position,pose.p,root,this.yaw,vx,vz,action === 'Sprint_Loop' || wants > 4 ? .25 : .3,speed > .5 ? this.climb/speed : 0,action === 'Brake' || action === 'Halt' || action === 'Pivot' && speed > 1 ? .16 : 0,
+          halts ? Math.max(8,this.slows) : this.slows,halts ? 0 : wants,action === 'Pivot');
         // Arms and trunk keep the time of the steps.
         if (this.jogging || action === 'Sprint_Loop') {
           const t = db.clips[action], long = t.last-t.first;
@@ -822,6 +823,8 @@ export class Mover {
       this.lower = 0; this.left.reset(); this.right.reset(); this.stairs.reset();
     }
     this.lastY = s.position[1];
+    if (!this.stairs.known) { db.sample(0,next,this.scratch); this.stairs.learn(rig,next); }
+    Stairs.drawn(rig,pose,this.stairs.flat,this.soles);
     g.down[0] = this.left.locked; g.down[1] = this.right.locked;
     if (this.stairs.on) for (let i=0;i<2;i++) g.down[i] = this.stairs.shoes[i].down;
     if (this.stepping.active) {

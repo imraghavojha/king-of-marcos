@@ -1,4 +1,4 @@
-import { gait, PACE, PUSH, steepness } from './gait.ts';
+import { gait, PACE, PUSH as KEYS, steepness } from './gait.ts';
 import { UNITS } from './constants.ts';
 
 // How fast soldiers and people of the town go, beside a player who goes as gait.ts says.
@@ -31,6 +31,9 @@ export function unfit(v: number): number {
   if (v <= PACE.sprint) return WAS.jog + ((v - PACE.jog) * (WAS.sprint - WAS.jog)) / (PACE.sprint - PACE.jog);
   return WAS.sprint + (v - PACE.sprint);
 }
+/** The legs of a man with a rifle and a pack, whom nobody steers by a key, metres per second and second. A player answers his keys much quicker (PUSH in
+ *  gait.ts): that is a matter of the hand on them and not of legs, so soldiers and horses do not go by it. */
+export const PUSH = { start: 9.2, late: 2.35, rest: 0.45, off: 1.2, brake: 7.8, harder: 0.05, hurry: 1.6, bend: 9 };
 /** What legs hold against a speed `v`: hard first and soft at the end. */
 const hold = (v: number) => PUSH.brake + PUSH.harder * v;
 /**
@@ -38,7 +41,7 @@ const hold = (v: number) => PUSH.brake + PUSH.harder * v;
  * more. Whatever is above that adds up, and the crowd throws him across the street. So it is what they hold at SWAY metres per second.
  */
 const SWAY = 0.7;
-export const LEAN = () => (gait.on ? hold(SWAY) / 30 : 1);
+export const LEAN = () => (gait.on ? (KEYS.brake + KEYS.harder * SWAY) / 30 : 1);
 /**
  * A blow or a shove from one of the many round him, m/s for `strike`. One comes every second, and used to move him 2 cm for every metre per
  * second, 3.5 if he ran. Whoever staggers goes 9. So this is the push that moves him as far as it always did, or each blow would throw him out of reach of

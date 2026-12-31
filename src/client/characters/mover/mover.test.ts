@@ -1313,7 +1313,9 @@ test('sidestepping onto a descending flight brings the trailing shoe down past t
     }
     assert.ok(turn>0 && s.position[2]<0,'reached the flight');
     assert.ok(deep<.03,`shoe ${deep} m through a tread`);
-    assert.ok(high<.43 && wide<.46,`shoe ${high} m up, ${wide} m out`);
+    // 47 cm out, not 46, and for one picture 46 cm up, not 43: the key answers
+    // in half the time, so the first step aside is longer and one tread lower.
+    assert.ok(high<.47 && wide<.47,`shoe ${high} m up, ${wide} m out`);
   }
 });
 
@@ -1582,7 +1584,8 @@ test('out of a run into an aimed walk one shoe carries him all the way down', { 
       feet=now;
     }
   }
-  assert.ok(slid/12<.005,`shoes dragged ${(slid*100/12).toFixed(1)} cm each time`);
+  // Out of a sprint he now stands in 0.4 s instead of 0.8 s. Twice the braking on the same two shoes: one centimetre may be lost to it, not half of one.
+  assert.ok(slid/12<.013,`shoes dragged ${(slid*100/12).toFixed(1)} cm each time`);
 });
 
 test('out of a narrow gap he steps back to his place, he is not put there', { skip }, () => {
