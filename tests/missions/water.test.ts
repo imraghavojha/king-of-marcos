@@ -354,8 +354,9 @@ test('a group goes on as before after a save', () => {
   run(g, 3, { at: [480, -41.2, 70] });
   const again = start();
   again.restore(structuredClone(g.save()));
+  // Long enough for the first pin to be back in: they come on foot from the far end, and have it in after 44 s to 46 s (measured, 31 December).
   const names = (e: SimEvent[]) => e.flatMap((q) => (q.type === 'mission' && /^band|^dam/.test(q.phase) ? [q.phase] : []));
-  const [a, b] = [g, again].map((q) => names(run(q, 45, { at: [480, -41.2, 70] })));
+  const [a, b] = [g, again].map((q) => names(run(q, 55, { at: [480, -41.2, 70] })));
   assert.ok(a.includes('dam/mended0'));
   assert.deepEqual(b, a);
 });
@@ -393,6 +394,8 @@ test('one that is half out is closed as well, once nobody stands at it', () => {
 });
 test('whoever lets them hammer has his hands free: all three are out in the end, and nobody was shot at the dam', () => {
   const g = start(), order = [SAW, POST, SAW, POST, SAW, POST];
+  const deaths: string[] = [], tick = g.tick.bind(g);
+  g.tick = () => { const frame = tick(); for (const e of frame.events) if (e.type === 'soldierDeath') deaths.push(e.cause); return frame; };
   let mended = 0;
   for (const k of order) {
     if (g.runtime.used('wedge' + k) && !g.runtime.prop('wedge' + k)?.active) continue;
@@ -403,7 +406,8 @@ test('whoever lets them hammer has his hands free: all three are out in the end,
   run(g, 1, { at: LAWN });
   for (const k of [SAW, POST]) if (g.runtime.prop('wedge' + k)?.active) { if (k === POST) lift(g); holdUse(g, beside(k), 'wedge' + k, 30); }
   assert.equal(act(g), 'drum', `${mended} times back in`);
-  assert.equal(g.s.kills, 0);
+  // Whoever goes over the edge after the bus stands in front of the jets, in iron. That is the river (dam.ts), and no shot.
+  assert.deepEqual(deaths.filter((cause) => cause !== 'fall'), []);
 });
 test('whoever carries a timber is one of them, also to those with the hammers', () => {
   // The same place twice, 2.4 m from the nearest of them. Without a timber it hurts.

@@ -1,6 +1,7 @@
 import { lines } from './lines.ts';
 import type { Action, Big, MissionContext } from '../../../src/sim/mission.ts';
-import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
+import type { PlayerState, Vec3, VehicleState } from '../../../src/shared/types.ts';
+import { outline, withinVehicle } from '../../../src/shared/vehicle.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { across, along, areas, BANK, CROSSING, DECK, down, inBed, onPool, PIN, WAGON, wedges } from './places.ts';
 import { toWorld } from '../../../src/shared/course.ts';
@@ -97,6 +98,27 @@ export const big: Big = {
   ],
 };
 
+/** Metres of room beside a car that lies in his way, and from which on he has got round that corner of it. */
+const ROOM = 1.2, ROUND = 0.8;
+/** The way to `to` on foot, round a car that lies across it: twelve metres of bus in the bed, and whoever ran after the arrow ran against its side for half a minute. */
+function past(c: C, p: Vec3, to: Vec3): Vec3 {
+  const g = host(c), v = g.s.vehicles.find((o) => Math.hypot(o.position[0] - p[0], o.position[2] - p[2]) < 20 && !clear(o, p, to));
+  if (!v) return to;
+  const { wide, front, back } = outline[v.kind], s = Math.sin(v.yaw), k = Math.cos(v.yaw);
+  let best = to, least = Infinity;
+  for (const u of [-wide - ROOM, wide + ROOM]) for (const w of [-front - ROOM, back + ROOM]) {
+    const x = v.position[0] + u * k + w * s, z = v.position[2] - u * s + w * k, y = g.world.groundHeight(x, z, p[1] + 1.2), near = Math.hypot(x - p[0], z - p[2]), far = near + Math.hypot(x - to[0], z - to[2]);
+    if (near < ROUND || far >= least || Math.abs(y - p[1]) > 1 || g.world.blocked(x, y, z, 0.35, 1.7) || !clear(v, p, [x, y, z])) continue;
+    least = far; best = [x, y, z];
+  }
+  return best;
+}
+function clear(v: VehicleState, from: Vec3, to: Vec3) {
+  const x = to[0] - from[0], z = to[2] - from[2], d = Math.hypot(x, z);
+  // The first step does not count: he may be leaning on it.
+  for (let at = 0.5; at < d; at += 0.5) if (withinVehicle(v, from[0] + (x * at) / d, from[2] + (z * at) / d, 0.4)) return false;
+  return true;
+}
 /**
  * The last length goes under with its edge, and whoever had it in his hands went with it, four metres into the river bed. So
  * before that it is no edge any more: whoever still hangs there or stands on it goes where every swimmer goes, and the ranger gets off it.
@@ -272,8 +294,8 @@ export function pointer(c: C): Vec3 | null {
     if (!p) return PIN;
     const { s } = along(p[0], p[2]);
     // Whoever stands in the bed goes up it, close under the east bank. The bank is a wall there: an arrow that pointed over it left people standing below it for minutes.
-    if (s > 34 && p[1] < -42.2) return inBed(s - 14, down(s - 14).half - 2, p[1]);
-    return s > 34 ? (p[2] > 76 ? [480.5, -41.5, Math.min(84, p[2] - 8)] : [478.5, -41.5, 62]) : PIN;
+    if (s > 34 && p[1] < -42.2) return past(c, p, inBed(s - 14, down(s - 14).half - 2, p[1]));
+    return s > 34 ? past(c, p, p[2] > 76 ? [480.5, -41.5, Math.min(84, p[2] - 8)] : [478.5, -41.5, 62]) : PIN;
   }
   if (c.big === 'pin') return PIN;
   if (c.big === 'over' || c.big === 'lookback') return null;
