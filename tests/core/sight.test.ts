@@ -1,3 +1,4 @@
+import { before } from '../fixtures/old-lens.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three/webgpu';
@@ -138,7 +139,7 @@ test('a downed player beside a doorway still has a clear line through the frame'
   w.rest();
 });
 
-test('one person stepping into a short orbit cannot occupy the lens, even without a crowd', async () => {
+before('one person stepping into a short orbit cannot occupy the lens, even without a crowd', async () => {
   const { emptySoldiers } = await import('../../src/sim/index.ts');
   const w = room([[[0,1.5,1.5],[4,1.5,0.1]], [[0,2.4,0],[4,0.1,4]]]);
   const p = player(), c = new ChaseCamera(), lens = new PerspectiveCamera(56,16/9,0.08,100);

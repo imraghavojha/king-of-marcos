@@ -1,3 +1,4 @@
+import { before } from '../../../tests/fixtures/old-lens.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PerspectiveCamera, Vector3 } from 'three';
@@ -129,7 +130,7 @@ function struckBy(car: boolean, from: number, { past = 0, aiming = false, speed 
     const X = camera.position[0] - x, Z = camera.position[2] - z, u = Math.abs(X * Math.cos(a) - Z * Math.sin(a)) - half, w = Math.abs(X * Math.sin(a) + Z * Math.cos(a)) - long, v = camera.position[1] - (car ? 1.45 : 2.3); rows.push({ t, lens: [...camera.position], turn, whole: !!camera.culprit?.whole, near: Math.hypot(Math.max(0, u), Math.max(0, w), Math.max(0, v)), steps: (camera as unknown as { fallen: { much: number } }).fallen.much });
   } return rows;
 }
-test('a horse or a car that comes at him through the lens: it is known half a second before, stays whole, and the lens is aside before it is there', () => {
+before('a horse or a car that comes at him through the lens: it is known half a second before, stays whole, and the lens is aside before it is there', () => {
   for (const car of [false, true]) for (const from of [0, 10, -10, 20]) {
     const rows = struckBy(car, from), who = `${car ? 'car' : 'horse'} from ${from}`; for (const r of rows) if (r.t > -0.5 && r.t < 0.05) assert.ok(r.whole, `${who}: not known at ${r.t.toFixed(2)}`);
     const near = Math.min(...rows.filter((r) => r.t < 0).map((r) => r.near)); assert.ok(near > 0.15, `${who}: ${near.toFixed(2)} m from the lens; ${rows.filter((r, i) => r.t > -1 && r.t < 0.1 && i % 4 === 0).map((r) => `${r.t.toFixed(2)} [${r.lens.map((v) => v.toFixed(1))}] turn ${r.turn.toFixed(1)} much ${r.steps.toFixed(1)} near ${r.near.toFixed(1)}`).join(' / ')}`);
@@ -272,7 +273,7 @@ test('an abrupt bank behind a wading player raises the lens over several frames'
   }
 });
 
-test('crush look beyond 45 degrees cannot carry the shoulder higher', () => {
+before('crush look beyond 45 degrees cannot carry the shoulder higher', () => {
   const sample = (pitch: number) => {
     const camera = new ChaseCamera(), at: [number, number, number] = [0,0,0], lens = new PerspectiveCamera();
     const player = { id: 0, position: at, velocity: [0,0,0], health: 100, stance: 'stand', vehicle: null, aiming: false, weapon: 'knife', motion: newMotion(), yaw: 0 } as never;

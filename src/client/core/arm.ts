@@ -10,16 +10,16 @@ import type { Vec3 } from '../../shared/types.ts';
 export type Free = (from: Vec3, way: Vec3, far: number) => number;
 
 /** Metres of air it likes to have under it. */
-const UNDER = 0.12;
+const UNDER = 0.12, /** From his soles to the middle of his head. */ TALL = 1.56;
 /** Metres to the side of his head, and the least past its middle: more to the side, or else over it. */
 export const SIDE = 0.5, PAST = 0.3;
 /** Metres his head hangs forward of his middle; metres the lens keeps from its middle; how far out he may stand in the widest picture, metres to the side for each metre before the lens; and the parts of the way to the side that are tried. */
-const LEANS = 0.08, KEEP = 0.4, EDGES = 1.35, PARTS = [1, 0.78, 0.56, 0.34, 0.12];
+const LEANS = 0.08, KEEP = 0.4, /** Nearer it is in his head: near.ts takes him out of the picture then. */ OUTSIDE = 0.32, EDGES = 1.35, PARTS = [1, 0.78, 0.56, 0.34, 0.12];
 /** Metres the lens keeps from what is behind it and from what is beside it: the picture begins 8 cm before it and is wider than high. */
-const BEHIND = 0.06, /** From a wall that runs along the arm. */ GRAZE = 0.16, BESIDE = 0.15, /** From a wall beside it, if that leaves it NARROW metres beside his head. */ LIKES = 0.7, NARROW = 0.34;
+const BEHIND = 0.06, /** Half its width. */ BROADER = 0.13, /** From a ceiling it rises to. */ GRAZE = 0.2, BESIDE = 0.15, /** From a wall beside it, if that leaves it NARROW metres beside his head. */ LIKES = 0.7, NARROW = 0.34;
 /** Metres of length one radian of turning may cost at most, and one metre of walking. At 120 degrees a second that is 4 m/s, an eighth of a metre in a picture. */
 const TURN = 2, WALK = 1.3;
-/** Metres a second it comes in for what is only about to stand there. For what does stand there it comes at once. */
+/** Metres a second it comes in for what is only about to stand there, and one more if it is late. For what does stand there it comes at once. */
 const IN = 4.8;
 /** Radians and metres between two looks, seconds he is looked ahead. */
 const FINE = 0.1, STEP = 0.2, SOON = 0.4;
@@ -37,7 +37,7 @@ const ACROSS = 2.4;
 const WIDE = 86, EDGE = 0.8;
 
 export interface Ask {
-  dt: number; free: Free; /** The middle of his head, as he would hold it standing still. */ head: Vec3; velocity: Readonly<Vec3>; yaw: number; pitch: number;
+  dt: number; free: Free; /** The same without the water: that is a floor to the lens and no wall in the picture. */ firm: Free; /** The middle of his head, as he would hold it standing still. */ head: Vec3; velocity: Readonly<Vec3>; yaw: number; pitch: number;
   /** Metres it would like behind him and beside him. */ back: number; side: number; /** 1 right, -1 left. */ shoulder: number; /** 0 to 1: he aims. */ aims: number;
   /** He is somewhere else at once, or the lens comes from another way of seeing him. */ fresh: boolean;
 }
@@ -54,15 +54,19 @@ export class Arm {
   private behind(q: Ask, at: Vec3, yaw: number, side: number, up: number, most: number, /** What is only just below the lens counts too: the ground falls, and in a moment it stands behind the top of that wall. */ below = 0) {
     if (most <= 0) return 0; const c = Math.cos(q.pitch), x = Math.sin(yaw) * c, y = -Math.sin(q.pitch), z = Math.cos(yaw) * c, rx = Math.cos(yaw) * side, rz = -Math.sin(yaw) * side;
     let far = Math.max(0, this.ray(q, [at[0] + rx, at[1] + up, at[2] + rz], x, y, z, most + BEHIND) - BEHIND); if (below && far > 0) far = Math.min(far, Math.max(0, this.ray(q, [at[0] + rx, at[1] + up - below, at[2] + rz], x, y, z, far + BEHIND) - BEHIND));
-    // A wall that runs almost along the arm would end it a hand's breadth further on and a hair beside the lens: it is as wide as GRAZE, and to the inside too where he does not stand there himself.
-    for (const way of Math.abs(side) < 0.2 ? [1, -1] : [Math.sign(side)]) if (far > 0.05) { const w = GRAZE * way, wx = Math.cos(yaw) * w, wz = -Math.sin(yaw) * w, l = Math.hypot(far, GRAZE); far *= Math.min(1, this.ray(q, [at[0] + rx, at[1] + up, at[2] + rz], x * far + wx, y * far, z * far + wz, l) / l); }
+    // The lens is as wide as its picture is where it begins: a wall that runs almost along the arm, or a door frame it comes past, would else be a hair beside it. To the inside too where he does not stand there himself.
+    for (const way of Math.abs(side) < 0.2 ? [1, -1] : [Math.sign(side)]) if (far > 0.05) { const w = BROADER * way; far = Math.max(0, this.ray(q, [at[0] + rx + Math.cos(yaw) * w, at[1] + up, at[2] + rz - Math.sin(yaw) * w], x, y, z, far + BEHIND) - BEHIND); }
+    // A ceiling it rises to as he looks down, the same.
+    if (y > 0.02 && far > 0.05) { const l = Math.hypot(x * far, y * far + GRAZE, z * far); far *= Math.min(1, this.ray(q, [at[0] + rx, at[1] + up, at[2] + rz], x * far, y * far + GRAZE, z * far, l) / l); }
     // A post or the end of a wall between the two: nearer, until there is none.
     const sees = (b: number) => { const l = Math.hypot(rx + x * b, up + y * b, rz + z * b); return this.ray(q, at, rx + x * b, up + y * b, rz + z * b, l) > l - 0.01; };
     if (far > 0.05 && !sees(far)) { let a = 0, b = far; for (let i = 0; i < 7; i++) { const m = (a + b) / 2; if (sees(m)) a = m; else b = m; } far = a; } return far;
   }
   /** The longest arm for now that will not have to leap: as long as there is room, and no longer than a wall beside it allows for the time it takes to turn or walk there. */
   private length(q: Ask, side: number, up: number, most: number) {
-    let far = this.behind(q, q.head, q.yaw, side, up, most, UNDER);
+    // He falls: what is under the lens now stands behind it in a moment.
+    const falls = Math.max(0, -q.velocity[1]) * SOON, under = falls > UNDER ? Math.max(UNDER, Math.min(falls, q.free(q.head, [0, -1, 0], falls + 0.05) - 0.05, q.firm(q.head, [0, -1, 0], falls + TALL) - TALL)) : UNDER;
+    let far = this.behind(q, q.head, q.yaw, side, up, most, under);
     for (let turn = FINE; turn * TURN < far; turn += FINE) for (const way of [1, -1]) { const spare = turn * TURN, need = far - spare; if (need <= 0) break; far = Math.min(far, this.behind(q, q.head, q.yaw + turn * way, side, up, need) + spare); }
     const [vx, , vz] = q.velocity, speed = Math.hypot(vx, vz); if (speed > 0.4) {
       const walk = Math.min(WALK, IN / speed), goes = Math.min(speed * SOON, Math.max(0, this.ray(q, q.head, vx, 0, vz, speed * SOON + 0.3) - 0.3));
@@ -72,16 +76,18 @@ export class Arm {
   /** Does something firm right before the lens fill much of the picture: the top of a low wall, a post, a frame? Four looks, each halfway to a corner. */
   private filled(q: Ask, side: number, up: number, back: number) {
     const c = Math.cos(q.pitch), n = Math.sin(q.pitch), S = Math.sin(q.yaw), C = Math.cos(q.yaw), f: Vec3 = [-S * c, n, -C * c], u: Vec3 = [S * n, c, C * n], at: Vec3 = [q.head[0] + C * side - f[0] * back, q.head[1] + up - f[1] * back, q.head[2] - S * side - f[2] * back]; let shut = 0;
-    for (const x of [-0.5, 0.5]) for (const y of [-0.28, 0.28]) { const l = Math.hypot(1, x, y); if (this.ray(q, at, f[0] + C * x + u[0] * y, f[1] + u[1] * y, f[2] - S * x + u[2] * y, NEARBY * l) < NEARBY * l - 0.01) shut++; } return shut > 1;
+    for (const x of [-0.5, 0.5]) for (const y of [-0.28, 0.28]) { const l = Math.hypot(1, x, y); if (q.firm(at, [(f[0] + C * x + u[0] * y) / l, (f[1] + u[1] * y) / l, (f[2] - S * x + u[2] * y) / l], NEARBY * l) < NEARBY * l - 0.01) shut++; } return shut > 1;
   }
   /** Room beside him, now and in a moment. */
   private beside(q: Ask, way: number, most: number) {
     let far = this.room(q, q.head, q.yaw, way, most); for (const turn of [0.25, -0.25, 0.5, -0.5]) far = Math.min(far, this.room(q, q.head, q.yaw + turn, way, most) + Math.abs(turn) * 0.7);
     const [vx, , vz] = q.velocity, speed = Math.hypot(vx, vz); if (speed > 0.4) { const step = Math.min(speed * 0.15, Math.max(0, this.ray(q, q.head, vx, 0, vz, speed * 0.15 + 0.3) - 0.3)); far = Math.min(far, this.room(q, [q.head[0] + (vx / speed) * step, q.head[1], q.head[2] + (vz / speed) * step], q.yaw, way, most) + step * 0.5); } return far;
   }
-  /** Metres it rises to come past his head, and never so far that he falls out of the picture. */
+  /** Metres it rises to come past his head, and never so far that his shoulders fall out of the picture. */
   private rise(q: Ask, side: number, back: number) {
-    const past = Math.max(PAST, 0.42 * q.aims), over = Math.min(Math.sqrt(Math.max(0, past * past - side * side)), Math.max(0, back + LEANS) * (back < SEEN ? 0.7 : 1)); return over < 0.01 ? 0 : Math.max(0, this.ray(q, q.head, 0, 1, 0, over + 0.12) - 0.12);
+    // Softly from the side on: on a circle round his head the first centimetre would lift it by a hand. And right at his ear as far as it must, or it would be in it and he not drawn.
+    const past = Math.max(PAST, 0.42 * q.aims), deep = Math.max(0, back + LEANS), over = Math.max(Math.min(past * Math.max(0, 1 - (side / past) ** 2), deep * 0.3 + Math.max(0, back - SEEN)), Math.sqrt(Math.max(0, OUTSIDE ** 2 - side * side - deep * deep)));
+    return over < 0.01 ? 0 : Math.max(0, this.ray(q, q.head, 0, 1, 0, over + 0.12) - 0.12);
   }
   /** Where beside him: the usual shoulder as long as there is something behind it. Otherwise that place, at either side and as far out as may be, from which he is seen best: the most room behind it, he no further out than the edge of the picture and the lens not in his head. */
   private place(q: Ask): number {
@@ -99,7 +105,7 @@ export class Arm {
     // Everything to the side is a movement. Only out of a wall it goes at once.
     if (q.fresh) this.side = to; else { const most = ACROSS * dt; this.side += Math.max(-most, Math.min(most, to - this.side)); const held = this.room(q, head, yaw, way, Math.abs(this.side), BESIDE); if (Math.abs(this.side) > held + 0.04 && Math.sign(this.side) === way) this.side = way * held; }
     this.up = this.rise(q, this.side, this.back); let far = this.length(q, this.side, this.up, q.back); while (far > SEEN && this.filled(q, this.side, this.up, far)) far = Math.max(SEEN, far - 0.2);
-    if (!q.fresh && far < this.back) far = Math.max(far, Math.min(this.behind(q, head, yaw, this.side, this.up, this.back), this.back - IN * dt));
+    if (!q.fresh && far < this.back) far = Math.max(far, Math.min(this.behind(q, head, yaw, this.side, this.up, this.back), this.back - (IN + Math.min(1, (this.back - far) * 4)) * dt));
     if (q.fresh || far <= this.back) { this.wait = far < this.back - 0.01 ? PAUSE : this.wait; this.back = far; } else if (this.back < CLOSE) this.back = Math.min(far, this.back + FIRST * dt); else if ((this.wait -= dt) <= 0) this.back = Math.min(far, this.back + Math.min(OUT, (far - this.back) * 5 + 0.05) * dt);
     const c = Math.cos(pitch); this.eye[0] = head[0] + Math.cos(yaw) * this.side + Math.sin(yaw) * c * this.back; this.eye[1] = head[1] + this.up - Math.sin(pitch) * this.back; this.eye[2] = head[2] - Math.sin(yaw) * this.side + Math.cos(yaw) * c * this.back; return this.eye;
   }

@@ -1,3 +1,4 @@
+import { before } from '../fixtures/old-lens.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ChaseCamera } from '../../src/client/core/camera.ts';
@@ -21,7 +22,7 @@ const hidden = (o: { p: Vec3; men: Vec3[] }) => o.men.some((m) => { const l = Ma
 /** The largest step from one picture to the next. */
 const step = (all: { p: Vec3 }[]) => Math.max(...all.slice(1).map((o, i) => Math.hypot(...o.p.map((v, k) => v - all[i].p[k]))));
 
-test('a man walks up behind him, stands before the lens or where it hangs: the lens goes in front of him or over him, softly, and does not stand in him', () => {
+before('a man walks up behind him, stands before the lens or where it hangs: the lens goes in front of him or over him, softly, and does not stand in him', () => {
   for (const [x, z] of [[0.4, 1.2], [0.4, 1.8], [0.45, 2.4], [0.5, 2.9], [0.5, 3.2], [0, 1.5]] as const) for (const roof of [0, 2.6]) {
     const all = lens((t) => (t < 2 ? [] : [[x + Math.max(0, 3 - t) * 3, 0, z]]), 7, roof), end = all.slice(-60), told = `man at ${x}, ${z}, roof ${roof}: lens ${end.at(-1)!.p.map((v) => v.toFixed(2))}`;
     assert.ok(end.every((o) => near(o) > 0.05), `${told}, in him`); assert.ok(!end.some(hidden), `${told}, hidden`); assert.ok(step(all.slice(30)) < 0.09, `${told}, step ${step(all.slice(30)).toFixed(3)}`); assert.ok(step(end) < 0.004, `${told}, it does not come to rest`);

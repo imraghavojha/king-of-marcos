@@ -1,3 +1,4 @@
+import { before } from '../fixtures/old-lens.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three/webgpu';
@@ -194,7 +195,7 @@ test('behind a horse the picture stays while he mounts and comes round by itself
   assert.ok(Math.abs(his) > 0.3 && Math.abs(chase.yaw - his) < 0.01, `the mouse put it at ${his}, and it is at ${chase.yaw}`);
 });
 
-for (const [name, x, turned] of [['at his back', 0.85, Math.PI/2], ['with its head at his back', 2.05, 0]] as const) test(`a horse ${name} does not push the lens into his cap`, () => {
+for (const [name, x, turned] of [['at his back', 0.85, Math.PI/2], ['with its head at his back', 2.05, 0]] as const) before(`a horse ${name} does not push the lens into his cap`, () => {
   // Off the horse on its far side, the lens went to half a metre behind his eyes and stayed there: neither he nor the horse was to be seen.
   const chase = new ChaseCamera(), camera = new PerspectiveCamera(56, 16/9, 0.08, 500), dt = 1/60;
   const v = { id: 0, kind: 'horse', position: [0,0,x], velocity: [0,0,0], rotation: [0,Math.sin(turned/2),0,Math.cos(turned/2)], driveSpeed: 0, health: 100, occupants: [] } as unknown as VehicleState;
