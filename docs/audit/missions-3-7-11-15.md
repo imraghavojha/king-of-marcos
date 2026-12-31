@@ -57,19 +57,56 @@ Whole counted game of mission 7 on this branch with the bodies of `c7f024a8d`, s
 | `water`, 7141 | Man at arms s85, `[425.8, -42.8, 194.1]` | Jumps 4.7 m, 14.5 m from the player, in sight |
 | `drum`, 4069 and 4100 | Spearman s263, `[477.2, -42.3, 82.1]` and `[475.8, -42.2, 81.3]` | 0.32 m and 0.47 m in the wall of the bank for a tenth and a quarter of a second, 2 m from the player, in sight |
 
+## Faults of the missions themselves
+
+| Mission, act | State | What | Files |
+|---|---|---|---|
+| 3 `lane`, `among` | Needs revalidation | Two riders of the hunt appeared in the dark house, 43 m away and in sight (lead's game, tick 12142, `[2666, -32]`). They now start on open street where nobody looks, or wait until there is such a place. Never seen in play | `index.ts`, `riders()` |
+| 3 `house` | Needs revalidation | The lens went through furniture when the sign comes down. The view is pulled less. Not seen since | `index.ts`, steps `groan` to `look back` |
+| 7 `water` | Needs revalidation | The wave is a current instead of a rail: one can steer, hold on to planks and climb out. Looked at in one film, before the merge. Its water was red up to then, the new colour has never been seen | `course.ts`, `moment.ts`, `dam.ts`, `src/client/world/terrain/water.ts`, `src/client/stage/flood.ts` |
+| 7 `lake` | Needs revalidation | The boat drove through the lamp post and the woman on it (film from the start of `lake`, 0:52). The post is solid now. Nobody has driven against it since | `lakeside.ts`, `lake.ts` |
+| 7 `tide` | Needs revalidation | A crossbowman appeared on the roof in sight, 50 m away (tick 7632, `[485.4, -34.6, 205]`). He now waits until nobody can see the place | `tide.ts`, `believer()` |
+| 7 `after` | Needs revalidation | A spearman hung 2.8 m in the air beside a tree (tick 21425). He and two others climb down on something solid, on the side without a rail | `lakeside.ts`, `marooned.ts` |
+| 7 `water` | Failed | A man of the column is 0.44 m in the bridge piece `middle` for a tenth of a second, 28 m away (tick 7120, `[429.2, -44.5, 204.8]`) | `dam.ts`, `bed.ts` |
+| 11 `wagons` | Needs revalidation | The bot drove round and round behind the wagon and never got on ("alone, seed 2" of `way-on-11`). The pickup now stays in cover until the wall is open | `wagons.ts` |
+| 11 `gold` | Failed | When the game is started with this act the player sits in the standing pickup for about 17 s. Cause not known | `index.ts`, `crew.ts` |
+| 15 `ride` | Needs revalidation | The ridden horse was knocked off its way at the pool steps and stood in a wall for 9 s (lead's game, ticks 3981 to 4292). Its rider's steering is locked until the grass. In a trace with one player (seed 1) and with four (seed 2) all four horses reach the field, at most 1.35 m off their way. Not filmed since | `ride.ts` |
+| 15 `officers` | Failed | One of the men who read stands 0.33 m over the floor for 17 s, 26 m away, out of sight (tick 13231, `[-1315.2, 23.8, 213.8]`) | not looked for |
+
+## Tests that were changed because they asked for the old behaviour
+
+Whoever reviews this has to decide whether the replacement is right.
+
+| Test | Asked before | Asks now |
+|---|---|---|
+| `contact-15`, "the line clears the timber" | A horse comes nearer than 1 m to the player, which is inside him, and 1 mm of tolerance on her step | Nearer than 1.3 m, a hit is counted, and 5 mm of tolerance. Measured: 1.07 m, 20 health lost, 1.6 mm |
+| `water` | The player is `swept` along a rail. No gap in the wave along its whole way | The player is `borne` by the current. No gap up to the war wagon, where the wave parts |
+
 ## The ten fundamentals
 
-"Works" means seen in a film or a whole counted game on the current engine. "Fails" points at the lists above.
+States as in the owner's order of 31 December. A bot played, never a person, always alone except where it says so. A film or a bot run certifies nothing, so nothing here is verified. Everything that was seen before commit `c90f76f22` was merged needs to be seen again.
 
 | | 3 Dine In | 7 High Water | 11 Last Mile | 15 Open Gym |
 |---|---|---|---|---|
-| Physics | Works, no severe case in sight | See the open list | To be counted again | Works, one severe case in sight (`duel`) |
-| Locomotion | Works | Works on foot, on the door and in the current | Works | Works |
-| Driving | Works: car through the lane, wash and hide | Works: boat | Works: pickup, led cars wait and go on | Works: the horses of the ride |
-| Animation | Fails: turns in one step | Not checked | Not checked | Fails: turns in one step |
-| Camera | Fails | Fails | Works in the films looked at | Works in the films looked at |
-| Aiming | Not checked | Not checked | Not checked | Not checked |
-| Selection | Not checked | Not checked | Not checked | Not checked |
-| Interactions | Works: the bot finished every task | Fails: key without a word | Works: the bot finished every task | Works: the bot finished every task |
-| Cutscenes | Works, except the sign scene, which has to be filmed again | Works: the wave | Works | Works: stampede and ride |
-| Progression | Works: one whole game to the end | To be counted again | To be counted again | Works: one whole game to the end |
+| Physics | Needs revalidation: no severe case in sight in one game | Failed: jumps in the bed | Needs revalidation | Failed: `duel`, knight in a horse |
+| Movement | Needs revalidation | Needs revalidation | Needs revalidation | Failed: `officers`, west stair closed |
+| Driving | Needs revalidation | Failed: no climb into the boat | Needs revalidation, new cars are coming | Needs revalidation: the ride |
+| Animation | Failed: turns in one step | Failed: turns in one step | Not tested | Failed: turns in one step |
+| Camera | Failed: `hide` | Failed: `lake`, `horse`, `drift`, `water` | Needs revalidation | Needs revalidation |
+| Aiming | Not tested | Not tested | Not tested | Not tested |
+| Selection | Not tested | Not tested | Not tested | Not tested |
+| Interactions | Not tested, the bot does not judge prompts | Failed: key without a word | Failed: `chase`, no car shows that it can be used (lead) | Not tested, the bot does not judge prompts |
+| Cutscenes | Needs revalidation, `house` never seen since its repair | Needs revalidation | Needs revalidation | Needs revalidation |
+| Progression | Needs revalidation: one game to the end | Needs revalidation: one game to the end | Not tested as a whole | Needs revalidation: one game to the end |
+
+Never tested in any of the four: dying, saving, loading and resuming in the middle of a scripted sequence, doing things out of order on purpose, a second person at a real keyboard, sound.
+Never looked at in a film: mission 7 `bed`, mission 11 `porch`, mission 15 `field`, `stable`, `duel`, `officers`, `ridge` and `last`.
+
+## Shared faults by owner
+
+| Owner | Faults in this list |
+|---|---|
+| Physics, driving | Getting into the boat, the pickup thrown out of its bed, the horse at the handrail, the knight in a riderless horse, the hounds that jump, the jumps in the bed of mission 7, the step beside the lawn |
+| Movement, animation | Turns in one step, the man who gets up into the floor, the closed stair in Blanco Hall (`src/sim/entrance.ts`) |
+| Camera, aiming, selection | Everything under "Camera" |
+| Interactions, menus, screen | The key without a word, "Get out" as the first thing one reads |
