@@ -652,7 +652,7 @@ export class ChaseCamera {
     // Asked of that one, a door frame behind the shoulder sends it behind his head, there it has room and goes back to the shoulder, and so on in every picture.
     const room = usual * Math.abs(this.side), most = driving ? 0 : this.beside(world, pivot, right, sign, room, false), narrow = driving ? 0 : 1 - most / Math.max(0.01, room);
     // A crowd and the one right behind him are the same men: the lens rises once for both, and no steeper over him than OVER_MEN: over a crowd by the room the walls leave, for up there it stands back again, over one man by the distance it has. Over a car, a horse or a rail as far as it must.
-    const heads = this.crush * (0.65 + 0.45 * this.low) * (1 - 0.6 * z), men = Math.max(Math.min(heads, OVER_MEN * Math.max(1, this.walled)), Math.min(this.manned || !this.wants ? this.over : 0, OVER_MEN * Math.max(1, this.back, 0.9 * this.walled)));
+    const heads = this.crush * (0.65 + 0.45 * this.low) * (1 - 0.6 * z), men = Math.max(Math.min(heads, OVER_MEN * Math.max(1, this.walled)), Math.min(this.manned || !this.wants ? this.over : 0, OVER_MEN * Math.max(1, mix(0.7, 0.9, clamp((this.crush - 0.3) / 0.3)) * this.walled)));
     const others = Math.max(men, this.over && !this.manned && this.wants ? this.over : 0) + (driving ? 0 : this.uphill(world, shown, over, yaw, pitch + this.lifted, 2.3 + 0.78 * this.open) * (1 - z));
     let rise = others + 0.2 * narrow * (1 - this.tight) * (1 - 0.7 * z);
     // Outdoors a standing man fills six tenths of the picture's height, a running one half of it, as in The Last of Us and GTA V.
@@ -842,7 +842,7 @@ export class ChaseCamera {
       const unrisen: Vec3 = [pivot[0] + right[0] * usual_, base[1] - this.over, pivot[2] + right[2] * usual_], far_ = this.over > 0.01 || this.skirt ? this.beforeEngines(unrisen, plain, Math.min(this.stands(world, pivot, right, plain, usual_, high + this.lift - this.over, want), open < 0.99 ? mix(this.snug, want, open) : want)) : free;
       free = Math.max(0.12, Math.min(free, this.dodge(dt, world, player, shown, unrisen, plain, far_, z, right, usual_)));
       // Something stood in its way when it went out: it stays in front of that until he or the view has moved.
-      if (this.stop < 9) { if (Math.hypot(shown[0] - this.stopAt[0], shown[2] - this.stopAt[1]) > 0.25 || Math.abs(Math.sin((this.yaw - this.stopAt[2]) / 2)) > 0.05 || Math.abs(this.pitch - this.stopAt[3]) > 0.1 || Math.abs(this.part - this.stopAt[4]) > 0.1) { this.stop = 9; this.aside = false; } else free = Math.min(free, this.stop); }
+      if (this.stop < 9 || this.aside) { if (Math.hypot(shown[0] - this.stopAt[0], shown[2] - this.stopAt[1]) > 0.25 || Math.abs(Math.sin((this.yaw - this.stopAt[2]) / 2)) > 0.05 || Math.abs(this.pitch - this.stopAt[3]) > 0.1 || Math.abs(this.part - this.stopAt[4]) > 0.1) { this.stop = 9; this.aside = false; } else if (this.stop < 9) free = Math.min(free, this.stop); }
       // In at 3 m/s and out at 1, and near to him slower still: what counts is how much larger he becomes.
       if (free < this.back) { this.wait = 0.4; this.back = Math.max(free, this.back - Math.max(this.goes() * Math.min(1, 0.2 + (this.back - free) * 6), /* Fourteen metres behind a bus are not walked back in four seconds. */ this.left ? Math.min(LEAVES, (this.back - free) * 5) : 0) * dt); }
       else if (this.back < this.least() - 0.05) this.back = Math.min(free, this.back * (1 + QUICK * dt));
@@ -857,7 +857,7 @@ export class ChaseCamera {
         // But only once in a while: if that is undone at once, the two would take turns for ever.
         const again = this.sided < 0.5; if (now < this.back - 0.25 && !again) for (const part of PARTS) { const aside = sign * this.beside(world, pivot, right, sign, room_ * part, false), there = this.stands(world, pivot, right, behind, aside, high + this.lift, this.back); if (there > now + 0.2) { now = there; this.part = this.chosen = part; this.aside = true; this.sided = 0; for (const i of [0, 2]) base[i] = pivot[i] + right[i] * aside; } }
         // A post with room behind it, and he fills the picture: once over it to the other side. Otherwise it stays on this one.
-        const over_ = now < 0.8 && free > now + 0.3 ? this.stands(world, pivot, right, behind, across, high + this.lift, free) : 0; if (over_ > now + 0.3) this.back = over_; else if (this.aside && now > this.back - 0.02) { this.stop = 8; this.stopAt = [shown[0], shown[2], this.yaw, this.pitch, this.part]; } else { this.back = now; this.stop = Math.max(0.12, now - 0.01); this.stopAt = [shown[0], shown[2], this.yaw, this.pitch, this.part]; }
+        const over_ = now < 0.8 && free > now + 0.3 ? this.stands(world, pivot, right, behind, across, high + this.lift, free) : 0; if (over_ > now + 0.3) { this.back = over_; this.stopAt = [shown[0], shown[2], this.yaw, this.pitch, this.part]; } else if (this.aside && now > this.back - 0.02) { this.stop = 8; this.stopAt = [shown[0], shown[2], this.yaw, this.pitch, this.part]; } else { this.back = now; this.stop = Math.max(0.12, now - 0.01); this.stopAt = [shown[0], shown[2], this.yaw, this.pitch, this.part]; }
         this.behindWall = 0; }
       if (!settled) this.tight = ease(this.tight, clamp((1.15 - Math.min(least, this.before)) / 0.75), 7, dt); this.close = clamp((1.15 - this.back) / 0.75);
     }
@@ -1701,7 +1701,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
       for (let i = 0; i < 4; i++) {
         const a = yaw + side, b = pitch + up, ahead = -x * Math.sin(a) - z * Math.cos(a), across = x * Math.cos(a) - z * Math.sin(a), deep = ahead * Math.cos(b) + y * Math.sin(b), high = y * Math.cos(b) - ahead * Math.sin(b);
         if (deep < 0.05) { side += -Math.sign(across || 1) * 0.3; continue; }
-        const X = Math.atan(across / deep), Y = Math.atan(high / deep), X0 = Math.atan(HOLDS[0] * tan * 1.78), Y0 = Math.atan(HOLDS[1] * tan);
+        const X = Math.atan(across / deep), Y = Math.atan(high / deep), X0 = Math.atan(HOLDS[0] * tan * 1.78), Y0 = Math.atan(mix(HOLDS[1], 0.5, clamp(this.over / 0.5) * (1 - clamp((this.crush - 0.3) / 0.3))) * tan);
         side -= X - Math.max(-X0, Math.min(X0, X)); up += Y - Math.max(-Y0, Math.min(Y0, Y));
       }
       // Right over him every hand's breadth would swing the picture round.

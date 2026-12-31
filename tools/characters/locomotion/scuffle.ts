@@ -20,6 +20,8 @@ const CORNERED: readonly Step[] = [[0, 0, 0, 2.5], [0, -1, 0, 1], [0, 0, 0, 1], 
 export const SCENES: Record<string, Scene> = {
   lockers: { mission: '06-home-court', at: [614.23, -36.06, 141.69], yaw: 1.84 + Math.PI, units: three, from: [[-1.8, 1.4], [-2, -0.8], [2.4, 1.6]], keys: LOCKERS },
   wall: { mission: '06-home-court', at: [619.87, -36.11, 144], yaw: 1.14 + Math.PI, units: three, from: [[-2.4, -1.4], [-2.2, 0.2], [-1, -2.6]], keys: CORNERED },
+  /** As filmed on 31 December: he backs into the wall, and the lens rose over them until he was a cap at the lower edge. */
+  backed: { mission: '06-home-court', at: [619.87, -36.11, 144], yaw: 4.28, units: ['sergeant', 'levy', 'levy'], from: [[-2.4, -1.4], [-2.2, 0.2], [-1, -2.6]], keys: [[0, 0, 0, 1.5], [0, -1, 0, 1], [0, 0, 0, 0.6], [1, 0, 0, 0.8], [0, 0, 0, 0.5, 90], [-1, 0, 0, 0.8], [0, 0, 0, 0.4, -180], [0, 0, 0, 0.8], [0, 0, AIM, 1], [0, 0, 0, 0.8]] },
   gap: { mission: '05-still-water', act: 'coats', at: [856, -39.96, -525], yaw: 1.5, units: three, from: [[-1.6, 1.4], [1.8, 1.4], [0.2, -2.4]], keys: CORNERED },
   corridor: { mission: '12-quiet-floor', at: [NaN, 0, 0], yaw: 0, units: three, from: [[0.3, -2.4], [-0.4, -3.4], [0.2, 2.8]], keys: CORNERED },
   open: { mission: '04-new-year', act: 'The bowl', at: [NaN, 0, 0], yaw: 0, units: [...three, 'levy', 'spearman'] as UnitId[], from: [[2.2, 1.4], [2.6, -0.6], [-1.8, 2.6], [-2.4, -0.4], [0.4, -2.6]], keys: CORNERED },
