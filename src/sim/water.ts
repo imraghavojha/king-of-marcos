@@ -75,10 +75,10 @@ export function waterTick(g: Game) {
     }
     const push = w.wavePush(x, y, z) / 30;
     if (push) {
-      const next = w.groundHeight(x, z + push, y + 0.39);
+      const next = w.groundHeight(x, z + push, y + 0.41);
       if (next <= y + 0.39 && !w.blocked(x, Math.max(next, y), z + push, 0.25, 1.6)) b.z[i] += push;
     }
-    const floor = w.groundHeight(x, b.z[i], y + 0.4);
+    const floor = w.groundHeight(x, b.z[i], y + 0.41);
     if (water - floor <= w.swimDepth(x, b.z[i])) {
       a.air[i] = 0;
       continue;

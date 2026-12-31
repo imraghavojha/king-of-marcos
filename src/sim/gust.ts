@@ -23,7 +23,7 @@ function open(g: Game, from: Vec3, to: Vec3) {
   return g.world.distance >= d - 0.35;
 }
 /** As far as he can go that way without falling off anything. */
-const safe = (g: Game, at: Vec3, x: number, z: number, far: number) => [0.5, 1].every((k) => g.world.groundHeight(at[0] + x * far * k, at[2] + z * far * k, at[1] + 0.4) > at[1] - 0.6);
+const safe = (g: Game, at: Vec3, x: number, z: number, far: number) => [0.5, 1].every((k) => g.world.groundHeight(at[0] + x * far * k, at[2] + z * far * k, at[1] + 0.41) > at[1] - 0.6);
 
 /** Seconds after its edge has passed in which one sees two or three metres. As long as the picture hides everything (`pall`, client/combat/wear.ts). */
 export const THICK = 1.5;

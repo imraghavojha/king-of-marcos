@@ -39,7 +39,7 @@ export function rangedHit(g: Game, p: PlayerState) {
 function besideHim(g: Game, p: PlayerState): Vec3 {
   const [x, y, z] = p.position, c = Math.cos(p.yaw), s = Math.sin(p.yaw);
   for (const [side, on] of [[1.15, 0], [-1.15, 0], [0.8, 0.8], [-0.8, 0.8], [0.8, -0.8], [-0.8, -0.8]]) {
-    const X = x + c * side - s * on, Z = z - s * side - c * on, h = g.world.groundHeight(X, Z, y + 0.4);
+    const X = x + c * side - s * on, Z = z - s * side - c * on, h = g.world.groundHeight(X, Z, y + 0.41);
     if (Math.abs(h - y) < 0.3 && !g.world.blocked(X, h + 0.1, Z, 0.35, 0.5) && !g.world.covered(x, y + 1, z, X, h + 0.16, Z)) return [X, h, Z];
   }
   return [x, y, z];
