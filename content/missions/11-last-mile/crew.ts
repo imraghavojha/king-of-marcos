@@ -111,14 +111,20 @@ export function around(road: RoadId, at: number): number | undefined {
     });
     passes.set(road, list);
   }
-  return list.find((w) => at > w.at - 25 && at < w.at + 4)?.lane;
+  return list.find((w) => at > w.at - 25 && at < w.at + 6)?.lane;
 }
-/**
- * Stay left approaching the right turn by the river. Cutting the corner catches the pickup on the post at the kerb.
- * Over the grass at 25 m/s he swings wide in the first bend. Two trees stand there on his right, and close behind them one on his left: he keeps left of the middle
- * before he comes to the two, and is over on the right for the third. Two more stand on his right later on.
- */
-const between = (at: number) => (at > 66 && at < 90 ? -1.5 : at > 980 && at <= 1002 ? -0.9 : at > 1002 && at < 1018 ? 1.8 : at > 1040 ? -0.4 : undefined);
+/** Stay left approaching the right turn by the river. Cutting the corner catches the pickup on the post at the kerb. */
+const CORNER = [66, 94, -1.5];
+/** Over the grass between the trees, point of the road and metres right of its middle. One stands on his right at 1008 and one on his left at 1015, 14 m on; two more
+ *  on his right at 1076 and 1081. */
+const TREES: [at: number, lane: number][] = [[984, 0], [998, -0.6], [1006, -0.6], [1013, 1.6], [1021, 0.7], [1032, 0], [1048, -0.3], [1064, -0.4], [1075, -1], [1083, -1.2], [1094, 0]];
+function between(at: number) {
+  if (at > CORNER[0] && at < CORNER[1]) return CORNER[2];
+  const k = TREES.findIndex(([n]) => n > at);
+  if (k < 1) return;
+  const [a, u] = TREES[k - 1], [b, v] = TREES[k];
+  return u + ((v - u) * (at - a)) / (b - a);
+}
 /** Half a street is narrow for somebody who looks over his shoulder. At every wagon he leaves something of the truck, and always the same. */
 function knocks(c: C, car: Car) {
   const at = c.counters['truck/at'];
@@ -200,11 +206,11 @@ export function flight(c: C) {
   // Out of sight already, with somebody after them: at a walk, until he comes round the corner.
   const waits = seen < 0 ? (after ? 5 : 0) : seen < 14 ? seen * 1.5 : 99;
   const cruise = Math.min(waits, stalled ? 0 : on.length ? 25 : far > 150 ? 5 : far > 80 ? 11 : far < 34 ? Math.max(pace, Math.min(25.5, near + 5 - 9 * calm)) : pace);
-  // With somebody on their bumper they take the corners on two wheels.
+  // With somebody on their bumper they get away faster.
   if (far < 34 && calm < 0.5 && car.speed > 6 && car.speed < cruise) car.speed += 0.12;
-  const lane = around('river', counters['truck/at']) ?? between(counters['truck/at']) ?? Math.sin(c.tick / 34) * (counters['truck/at'] > OFF ? 0.3 : far < 22 ? 1.9 : 0.8);
+  const lane = (at: number) => around('river', at) ?? between(at) ?? Math.sin(c.tick / 34) * (at > OFF ? 0.3 : far < 22 ? 1.9 : 0.8);
   const n = track(road).x.length;
-  counters['truck/at'] = steer(car, road, counters['truck/at'], counters['truck/at'] > n - 14 ? Math.max(0, (n - 4 - counters['truck/at']) * 2) : cruise, lane, on.length ? 1.4 : 1.3 - 0.3 * calm);
+  counters['truck/at'] = steer(car, road, counters['truck/at'], counters['truck/at'] > n - 14 ? Math.max(0, (n - 4 - counters['truck/at']) * 2) : cruise, lane);
   knocks(c, car);
   // Whoever rides along cannot get him off a tree. After two seconds against something he is back in the middle of his way.
   counters['truck/hangs'] = on.length && t > LOCKED && counters['truck/at'] < n - 14 && Math.abs(car.speed) < 1 ? (counters['truck/hangs'] ?? 0) + 1 : 0;
