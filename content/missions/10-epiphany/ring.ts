@@ -1,6 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Key, Piece } from '../../../src/shared/course.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { ANIMS } from '../../../src/shared/constants.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { brought, flat } from './trial.ts';
@@ -95,6 +96,7 @@ export function ring(c: C) {
   const g = host(c), { counters } = c;
   if (mark(c, 'sawn')) saw(c);
   if (!fallen(c)) return;
+  dodge(c);
   // The start is announced 0.4 s ahead, so that every machine knows in time.
   if (since(c, 'ring') < LANDS + 0.4 || !mark(c, 'ring/down')) return;
   c.act({ signal: 'ring/lands' });
@@ -107,18 +109,37 @@ export function ring(c: C) {
   if (boss < 0 || mode(c) < 3 || Math.abs(v.y[boss] - FLOOR) > 1.5) return;
   const off = Math.hypot(v.x[boss] - HUNG[0], v.z[boss] - HUNG[2]);
   if (off > 8) return;
-  if (off > 3.6) {
+  if (counters['ring/out'] === undefined && off > 3.6) {
     // Beside it, it only takes his feet away.
     counters['captain/knee'] = c.tick;
     counters['captain/long'] = 6;
     return;
   }
-  // A thousand pounds of iron. He gets up again. Not at once.
+  // A thousand pounds of iron, and it catches him on his way out. He gets up again. Not at once.
   a.hp[boss] = Math.max(60, a.hp[boss] - 700);
   counters['captain/knee'] = c.tick;
   counters['captain/long'] = 8;
-  // On his knees beside the ring. The planks reach further out than the ring does, and nobody kneels inside of them.
-  const d = Math.max(0.1, off), dx = (v.x[boss] - HUNG[0]) / d, dz = (v.z[boss] - HUNG[2]) / d, far = Math.abs(dx * Math.sin(ALONG) + dz * Math.cos(ALONG)) * 3.4 < WIDE + 0.5 ? 4.2 : 3.4, x = HUNG[0] + dx * far, z = HUNG[2] + dz * far;
-  if (!g.world.blocked(x, FLOOR, z, 0.3, 1.8)) [v.x[boss], v.z[boss]] = [x, z];
   c.act({ signal: 'captain/buried' });
+}
+/**
+ * He sees it come and throws himself out from under it, and is on his knees beside it when it lands. He used to be set down there in the tick in
+ * which it landed, three metres in one step. The planks reach further out than the ring does, and nobody kneels inside of them.
+ */
+const DODGE = 0.5;
+function dodge(c: C) {
+  const { counters } = c, left = LANDS + 0.4 - since(c, 'ring'), i = who(c);
+  if (left > DODGE || left <= 0 || i < 0 || mode(c) < 3) return;
+  const g = host(c), v = g.s.army.view, ox = v.x[i] - HUNG[0], oz = v.z[i] - HUNG[2], off = Math.hypot(ox, oz);
+  if (counters['ring/out'] === undefined) {
+    if (off > 3.6 || Math.abs(v.y[i] - FLOOR) > 1.5) return;
+    const d = Math.max(0.1, off), dx = off < 0.1 ? 1 : ox / d, dz = oz / d, far = Math.abs(dx * Math.sin(ALONG) + dz * Math.cos(ALONG)) * 3.4 < WIDE + 0.5 ? 4.2 : 3.4;
+    counters['ring/x'] = HUNG[0] + dx * far;
+    counters['ring/z'] = HUNG[2] + dz * far;
+    counters['ring/out'] = c.tick;
+  }
+  const x = counters['ring/x']!, z = counters['ring/z']!, dx = x - v.x[i], dz = z - v.z[i], d = Math.hypot(dx, dz), pace = Math.min(d, 9 / 30);
+  if (d < 0.02) return;
+  const X = v.x[i] + (dx / d) * pace, Z = v.z[i] + (dz / d) * pace;
+  if (!g.world.blocked(X, FLOOR, Z, 0.3, 1.8)) [v.x[i], v.z[i]] = [X, Z];
+  v.anim[i] = ANIMS.indexOf('run');
 }

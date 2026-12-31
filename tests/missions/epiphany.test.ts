@@ -323,8 +323,15 @@ test('the ring comes down once: on him, and with whoever stands on its bridge', 
   const g = toCourt(), i = who(ctx(g)), hp = g.s.army.hp[i], p = g.s.players[0];
   p.position = [HUNG[0], HUNG[1] + 0.05, HUNG[2]];
   p.velocity = [0, 0, 0];
-  const events: SimEvent[] = [];
-  for (let n = 0; n < 30 && !said(events, 'ring/lands'); n++) events.push(...run(g, 1, { mortal: true }));
+  const events: SimEvent[] = [], v = g.s.army.view;
+  // He gets out from under it on his own feet. In one tick he was set down beside it, three metres off.
+  let stride = 0, was = [v.x[i], v.z[i]];
+  for (let n = 0; n < 900 && !said(events, 'ring/lands'); n++) {
+    events.push(...run(g, 1 / 30, { mortal: true }));
+    stride = Math.max(stride, Math.hypot(v.x[i] - was[0], v.z[i] - was[1])); was = [v.x[i], v.z[i]];
+  }
+  assert.ok(stride < 0.45, `${stride.toFixed(2)} m in one tick`);
+  assert.ok(flat([v.x[i], 0, v.z[i]], HUNG) > 3, 'he kneels in the iron');
   for (const s of ['dome/whistle', 'dome/hit', 'ring/falls', 'ring/lands']) assert.ok(said(events, s), s);
   assert.ok(p.position[1] < -22 && p.health > 70, `at ${p.position[1].toFixed(1)} with ${p.health}`);
   assert.ok(g.s.army.hp[i] < hp - 500 && g.s.army.hp[i] > 0);

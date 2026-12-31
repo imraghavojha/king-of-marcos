@@ -86,7 +86,8 @@ function hoods(c: C) {
   if (now === COMES) {
     if (!among(p)) return set(GOES);
     if (flat(here, p.position) < 1.9) { set(LOOKS); c.act({ signal: 'hoods/looks' }); c.act(lines.chair); return; }
-    if (t > 14) return set(GOES);
+    // From the far lawn it is sixty metres round the low wall: after fourteen seconds he used to turn back half way, again and again.
+    if (t > 50) return set(GOES);
     seek(c, 'hoods', boss, p.position, 2.1);
     return;
   }
