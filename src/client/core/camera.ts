@@ -1057,17 +1057,22 @@ export class ChaseCamera {
     // the frame reaches the lens. Look along his path for two jambs
     // with air between them. Follow through the gap before the turn.
     const [vx, , vz] = player.velocity, speed = Math.hypot(vx, vz);
-    if (walking && !cut && safe > 1.15 && speed > 2 && vx * forward[0] + vz * forward[2] > speed * 0.6) {
+    // The indoor orbit is already short. Only a long outdoor approach
+    // needs extra room to stop before the player rounds the corner.
+    const follow = mix(SNUG, 1.15, this.open);
+    if (walking && !cut && safe > follow && speed > 2 && vx * forward[0] + vz * forward[2] > speed * 0.6) {
       const path: Vec3 = [vx / speed, 0, vz / speed];
-      // Start a shoulder length behind him so it stays in until the
+      // Start behind him so the arm stays short until the
       // lens itself is through, even if he turns just past the frame.
       const through = 1.25, ahead = through + speed * 0.45;
       const gap = (side: number) => solidRay(world, [
         anchor[0] - path[0] * through + path[2] * side, anchor[1],
         anchor[2] - path[2] * through - path[0] * side,
       ], path, ahead, true);
-      if (gap(0.75) < ahead && gap(-0.75) < ahead && gap(0) >= ahead) {
-        safe = Math.min(safe, Math.max(1.15, this.lastDistance - speed * dt));
+      const left = gap(-0.75), right = gap(0.75);
+      // Staggered corners can bracket the path without forming a door.
+      if (Math.max(left, right) < ahead && Math.abs(left - right) < 0.45 && gap(0) >= ahead) {
+        safe = Math.min(safe, Math.max(follow, this.lastDistance - speed * dt));
       }
     }
     // Check the *picture*, not just the near plane. Across a doorway a
