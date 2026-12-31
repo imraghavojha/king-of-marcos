@@ -162,6 +162,7 @@ Every one of these needs somebody else to say whether the replacement is right.
 | `jam-11` | Looks for real rolling back within 45 ticks | She backs with the wheel turned |
 | `tests/missions/lobby-15.test.ts`, the tack patrol | Was asked three ticks after the shot and held for one draw of the lot only: both had noticed the player before. Now: both sides answer the shot within eight seconds, for three seeds |
 | `tests/missions/stairs-15.test.ts`, the cupboard, east | The clock starts when the map of the ground reaches the house, and the test waits 50 s for the two instead of 45. They need 45.4 s, before 44.1: the furniture on their way is solid now. West stays at 45 |
+| `water-drift`, "run the boat into them" | The throttle is held. She used to coast 9 m into them, and now a man wades across her bow and takes 1.3 m/s off her, so she came at 3.3 m/s, and a blow counts from 4. **Not the fault of the engine as I had told the lead** |
 
 ### Places inside something solid (`occupied.md`), each judged
 
