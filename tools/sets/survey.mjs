@@ -15,10 +15,13 @@ import { PIECE } from '../../src/shared/stage-set.ts';
 import { Stage } from '../lab/witness.ts';
 
 /** Seconds after which a scene that a signal has begun is over, and moments of it that are looked at. */
-const OVER = 600,
-  MOMENTS = [0.1, 1, 2, 4, 7, 12, 20, 40];
-/** Later in the same act, in seconds: whatever is somewhere else by then is on its way or in somebody's hand. */
-const LATER = [3.7, 17.3, 61.1];
+export const OVER = 600;
+const MOMENTS = [0.1, 1, 2, 4, 7, 12, 20, 40];
+/** Later in the same act, in seconds: whatever is somewhere else by then is on its way or in somebody's hand.
+ * Seven minutes, because a neighbour in mission 1 fetches his goods one by one. */
+const LATER = [3.7, 17.3, 61.1, 183.1, 421.3];
+/** Ticks from the beginning of an act in which a signal belongs to it. */
+const RECENT = 45;
 const NEAR = 0.05,
   TURN = 0.05;
 
@@ -30,12 +33,15 @@ export async function open(mission, change = (f) => f) {
     score = change(await loadScore(mission));
   if (!score) throw Error('No score for ' + mission);
   // The stage as it is without what was worked out last time. Some missions are made anew for every game, so it is taken out here and not there.
-  const level = load(),
-    g = new Game(
-      { mission, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] },
-      { ...level, mission: { ...level.mission, set: undefined } },
-    );
-  return { g, score, start: g.copy() };
+  const fresh = () => {
+      const level = load();
+      return new Game(
+        { mission, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] },
+        { ...level, mission: { ...level.mission, set: undefined } },
+      );
+    },
+    g = fresh();
+  return { g, score, fresh };
 }
 
 /** Somebody in every room of the act at once: a score draws a camp only while a player is near it. */
@@ -72,14 +78,13 @@ const same = (a, b) =>
  * Every act of a mission: `rows` of { note, act, until, from, props }. `solid` says of a model whether anybody has to care, so that
  * hundreds of flames and hands are not followed.
  */
-export function survey({ g, score, start }, solid, each, only = () => true) {
+export function survey({ g: first, score, fresh: another }, solid, each, only = () => true) {
   const rows = [],
     models = new Set();
-  let begun = false;
-  for (const [index, act] of g.mission.acts.entries()) {
+  for (const [index, act] of first.mission.acts.entries()) {
     if (!only(index)) continue;
-    if (begun) g.restore(start);
-    begun = true;
+    // A new game for every act: one that was restored still knew signals of the act before it, and the answer hung on the order.
+    const g = another();
     startAt(g, act.id);
     const stage = new Stage(() => {}),
       events = [...g.events];
@@ -105,7 +110,7 @@ export function survey({ g, score, start }, solid, each, only = () => true) {
       if (!course) return {};
       const starts = [...course.starts];
       for (const [id, age] of told)
-        if (id.startsWith(PIECE)) starts[pieces.findIndex((p) => PIECE + p.id === id)] = s.tick - Math.round(age * 30);
+        if (id.startsWith(PIECE)) starts[pieces.findIndex((p) => PIECE + p.id === id)] = age === null ? 0 : s.tick - Math.round(age * 30);
       return {
         course: {
           ...course,
@@ -118,10 +123,19 @@ export function survey({ g, score, start }, solid, each, only = () => true) {
         },
       };
     };
+    /** `told`: signals and how many seconds ago each came, or null for one that never came. */
     const ask = (change = {}, told = [], later = 0) => {
+      // A piece that began long ago: rather a moment ago and much later now, because a tick below nought would be no beginning.
+      const lag = Math.max(0, ...told.filter(([id]) => id.startsWith(PIECE)).map(([, age]) => age));
+      if (lag) {
+        later += lag;
+        told = told.map(([id, age]) => [id, age === null ? null : age - lag]);
+      }
       const c = new Asked(cues);
       c.asked = asked;
-      for (const [id, age] of told) if (!id.startsWith(PIECE)) c.set(id, s.tick - Math.round(age * 30));
+      for (const [id, age] of told)
+        if (age === null) c.delete(id);
+        else if (!id.startsWith(PIECE)) c.set(id, s.tick - Math.round(age * 30));
       const f = new Frame(
         g.mission,
         { ...s, tick: s.tick + Math.round(later * 30), ...begins(told), ...change },
@@ -235,27 +249,65 @@ export function survey({ g, score, start }, solid, each, only = () => true) {
     const affects = new Map(),
       byCue = new Map();
     const since = (list, told) => {
-      // How long after the last of these signals it has come to rest.
+      // How long after the last of these signals it has come to rest: first roughly, from the end, and then to the second.
       if (!list.length) return;
-      const open = new Set(list);
-      for (let m = MOMENTS.length - 1; m >= 0 && open.size; m--) {
-        const at = ask({}, [...told.slice(0, -1), [told.at(-1)[0], MOMENTS[m]]]);
-        for (const row of open)
-          if (!at || differs(at, row.k, row.note)) {
-            row.from.after = MOMENTS[m + 1] ?? OVER;
-            open.delete(row);
-          }
+      const when = (after) => ask({}, [...told.slice(0, -1), [told.at(-1)[0], after]]),
+        settle = (some, low, high) => {
+          for (const row of some) row.from.after = high;
+          if (!some.length || high - low <= 1) return;
+          const middle = (low + high) / 2,
+            at = when(middle),
+            late = some.filter((row) => !at || differs(at, row.k, row.note));
+          settle(late, middle, high);
+          settle(
+            some.filter((row) => !late.includes(row)),
+            low,
+            middle,
+          );
+        };
+      let open = [...list];
+      for (let m = MOMENTS.length - 1; m >= 0 && open.length; m--) {
+        const at = when(MOMENTS[m]),
+          late = open.filter((row) => !at || differs(at, row.k, row.note));
+        // Whatever still moves after the last of them comes to rest much later, or never.
+        if (m === MOMENTS.length - 1) for (const row of late) row.from.after = OVER;
+        else settle(late, MOMENTS[m], MOMENTS[m + 1]);
+        open = open.filter((row) => !late.includes(row));
       }
     };
+    // What came with the act itself and is still on its way: the board falls as the lights go out, and its wreck lies there for the rest of it.
+    const started = (cue) => (cue.startsWith(PIECE) ? course.starts[pieces.findIndex((p) => PIECE + p.id === cue)] : frame.cues.get(cue));
+    if ([...known.values()].some((row) => row.moves))
+      for (const cue of [...asked]) {
+        const at = started(cue);
+        if (!(at > 0) || s.tick - at > RECENT) continue;
+        const then = ask({}, [], OVER),
+          never = then && ask({}, [[cue, null]], OVER);
+        if (!never) continue;
+        const found = [...then]
+          .filter(([k, note]) => differs(never, k, note) && differs(base, k, note))
+          .map(([k, note]) => fresh(k, note, { from: { cue, after: 0 } }));
+        judge(found, {}, [[cue, OVER]]);
+        since(found, [[cue, OVER]]);
+        late.push(...found);
+      }
     for (const cue of [...asked]) {
       if (frame.cues.has(cue)) continue;
       if (cue.startsWith(PIECE)) {
         // What stood in its way or lay on it has gone from here. Where it has got to is the business of the piece, which has a body of its own.
-        // It began a moment ago and it is much later now: a tick below nought would be no beginning.
+        // What it tears off and leaves behind lies there from then on.
         const at = pieces.findIndex((p) => PIECE + p.id === cue),
+          told = [[cue, OVER]],
           still = !(course.starts[at] > 0) && ask({}, [], OVER),
-          then = still && ask({}, [[cue, 0]], OVER);
-        if (then) for (const [k, row] of known) if (!differs(still, k, row.note) && differs(then, k, row.note)) row.until.push(cue);
+          then = still && ask({}, told);
+        if (!then) continue;
+        for (const [k, row] of known) if (!differs(still, k, row.note) && differs(then, k, row.note)) row.until.push(cue);
+        const found = [...then]
+          .filter(([k, note]) => differs(still, k, note) && differs(base, k, note))
+          .map(([k, note]) => fresh(k, note, { from: { cue, after: 0 } }));
+        judge(found, {}, told);
+        since(found, told);
+        late.push(...found);
         continue;
       }
       const told = [[cue, OVER]],

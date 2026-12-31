@@ -7,12 +7,14 @@
 import { existsSync, mkdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { Matrix4, Vector3 } from 'three';
 import { COUNT, stall } from '../../content/missions/15-open-gym/herd.ts';
+import { PIECE } from '../../src/shared/stage-set.ts';
 import { tied } from '../../content/missions/02-toll-road/camp.ts';
 import { body, difference, item, pose } from './compare.mjs';
+import { DRAWN } from './moored.mjs';
 import { fit } from './fit.mjs';
 import { geometry, loadCars, scene, stageItem, support } from './scene.mjs';
 import { bulky, FLOATS, SHAPES, surfaceOf, why } from './solid.mjs';
-import { missionId, open, survey } from './survey.mjs';
+import { missionId, open, OVER, survey } from './survey.mjs';
 
 /** Nobody comes near what is further from every walkable place than this, and a head or the roof of a car stays below the other. */
 const FAR = 25,
@@ -75,8 +77,10 @@ function inside(b, bodies, pad = PAD) {
     return true;
   });
 }
-/** Horses that the score draws as animals and not as notes. */
-export function horses(mission, act) {
+/** What is drawn without a note: horses that the score draws as animals, and what the city hangs on its panels. */
+const others = (mission, act) => [...horses(mission, act), ...DRAWN.map((note) => ({ note, until: [] }))],
+  MADE = new Set(['horse', ...DRAWN.map((n) => n.model)]);
+function horses(mission, act) {
   const note = (key, position, yaw) => ({
     key,
     model: 'horse',
@@ -104,7 +108,7 @@ export async function gather(id, only = () => true, change = (f) => f) {
   const { rows } = survey(o, solid, (act, index, base, g) => worlds.set(index, { ...seen(g), then: g.copy() }), only);
   for (const [index, act] of o.g.mission.acts.entries())
     if (only(index))
-      for (const h of horses(id, act.id))
+      for (const h of others(id, act.id))
         rows.push({
           index,
           act: act.id,
@@ -120,7 +124,7 @@ export async function gather(id, only = () => true, change = (f) => f) {
     // Its own act, and not the last one that was looked at: there the lake may have risen or a floor may be gone.
     if (now !== r.index) o.g.restore(s.then);
     now = r.index;
-    const drawn = r.note.model === 'horse' ? null : stageItem(r.note, o.g.world);
+    const drawn = MADE.has(r.note.model) ? null : stageItem(r.note, o.g.world);
     if (drawn && !bulky(drawn.bounds)) continue;
     const y = drawn ? drawn.matrix.elements[13] : r.note.position[1],
       row = {
@@ -145,6 +149,11 @@ export async function gather(id, only = () => true, change = (f) => f) {
       out.push({ ...row, why: 'floats' });
       continue;
     }
+    // Never at rest, however long one waits.
+    if (r.from?.after >= OVER) {
+      out.push({ ...row, why: 'moves' });
+      continue;
+    }
     if (r.cars || r.moves) {
       const sways = SHAPES[r.note.model]?.sways;
       if (!sways || r.cars) {
@@ -161,6 +170,8 @@ export async function gather(id, only = () => true, change = (f) => f) {
     const tied = r.props.filter((p) => p.id),
       doors = tied.filter((p) => p.active).flatMap((p) => s.door(p.id)),
       shut = s.bodies.filter((b) => !tied.some((p) => !p.active && b.key.startsWith(p.id + '/'))).concat(doors);
+    // What a piece leaves behind is compared with where that piece has got to: some pieces are drawn by the score, and their body falls with them.
+    if (r.from?.cue.startsWith(PIECE)) shut.push(...landed(o.g, r.from.cue.slice(PIECE.length)));
     const bodies = drawn
       ? [...shut, ...city.bodies].filter((b) => b.bounds.clone().expandByScalar(0.1).intersectsBox(drawn.bounds))
       : shut.filter((b) => b.bounds.distanceToPoint(v.set(x, y + 1, z)) < 0.4);
@@ -180,6 +191,27 @@ export async function gather(id, only = () => true, change = (f) => f) {
     out.push({ ...row, boxes });
   }
   return out;
+}
+const falls = new WeakMap();
+/** The bodies of the course long after this piece has begun to move. */
+function landed(g, id) {
+  const c = g.world.course,
+    { state, now } = c;
+  if (!falls.has(state)) falls.set(state, new Map());
+  const all = falls.get(state);
+  if (!all.has(id)) {
+    const starts = [...state.starts];
+    starts[c.piece(id)] = now;
+    c.state = { ...state, starts };
+    c.now = now + OVER * 30;
+    try {
+      all.set(id, scene(g, { notes: [], m: g.mission, age: () => -1, is: () => false }).bodies);
+    } finally {
+      c.state = state;
+      c.now = now;
+    }
+  }
+  return all.get(id);
 }
 function geometryOf(n) {
   try {

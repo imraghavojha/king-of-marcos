@@ -14,11 +14,14 @@ import { levelFor } from '../lab/level.ts';
 import { person } from '../lab/person.ts';
 import { Stage } from '../lab/witness.ts';
 import { body, difference, pose } from './compare.mjs';
+import { DRAWN } from './moored.mjs';
 import { geometry, loadCars, scene, stageItem, support } from './scene.mjs';
 import { bulky, SHAPES, why } from './solid.mjs';
 import { missionId } from './survey.mjs';
 
 const EVERY = 30,
+  /** Small things of a score are drawn from 26 or 30 m on (`far`). */
+  SMALL = 24,
   RADIUS = 60;
 export async function watch(id, { seed = 1, act, minutes = 20, without = false, until = Infinity, look = true } = {}) {
   const level = (await levelFor(id))(),
@@ -76,7 +79,11 @@ export async function watch(id, { seed = 1, act, minutes = 20, without = false, 
       notes = f.notes.filter(
         (n) => !why(n.model) && n.carrier === undefined && n.size !== 0 && n.model !== 'actor' && !String(n.key).startsWith('pickup'),
       );
-    let walls;
+    let walls, set;
+    const base = g.world.panelBase(SET_ID),
+      hulls = (t) => t.boxes.map((b) => body(t.key, b.slice(3, 6), pose([b[0], b[1], b[2]], b[6], b[7] ?? 0))),
+      // `support` passes over what is lower than a step, and an ice box or a sack of flour is.
+      own = () => (set ??= base === undefined ? [] : things.flatMap((t, i) => (g.world.active(base + i) ? hulls(t) : [])));
     const note = (kind, key, model, at, more) => {
       const k = kind + '|' + key + '|' + model + '|' + at.map((v) => Math.round(v)).join(',');
       const o = found.get(k) ?? {
@@ -127,7 +134,7 @@ export async function watch(id, { seed = 1, act, minutes = 20, without = false, 
       });
       const city = { items: [o], bodies: [] };
       support(g, city);
-      const near = [...walls.bodies, ...city.bodies].filter((b) => b.bounds.clone().expandByScalar(0.4).intersectsBox(o.bounds));
+      const near = [...walls.bodies, ...city.bodies, ...own()].filter((b) => b.bounds.clone().expandByScalar(0.4).intersectsBox(o.bounds));
       const gap = SHAPES[n.model]?.boxes
         ? near.some((b) => b.bounds.distanceToPoint(o.bounds.getCenter(b.bounds.min.clone())) < 0.6)
           ? null
@@ -139,18 +146,22 @@ export async function watch(id, { seed = 1, act, minutes = 20, without = false, 
         });
     }
     last = new Map(notes.map((n) => [n.key + '|' + n.model, n]));
-    const base = g.world.panelBase(SET_ID);
     if (base !== undefined)
       things.forEach((t, i) => {
         const [x, y, z] = t.boxes[0];
-        if (!g.world.active(base + i) || t.model === 'horse' || Math.hypot(x - me[0], z - me[2]) > RADIUS) return;
+        if (
+          !g.world.active(base + i) ||
+          t.model === 'horse' ||
+          DRAWN.some((n) => n.model === t.model) ||
+          Math.hypot(x - me[0], z - me[2]) > SMALL
+        )
+          return;
         // The score of a tower leaves out the storeys he is not on.
         if (Math.abs(y - me[1]) > 3.4) return;
-        const hulls = t.boxes.map((b) => body(t.key, b.slice(3, 6), pose([b[0], b[1], b[2]], b[6], b[7] ?? 0)));
         const drawn = f.notes.some((n) => {
           if (n.model !== t.model || Math.hypot(n.position[0] - x, n.position[2] - z) > 14) return false;
           const o = stageItem(n, g.world);
-          return o && hulls.some((h) => h.bounds.clone().expandByScalar(0.25).intersectsBox(o.bounds));
+          return o && hulls(t).some((h) => h.bounds.clone().expandByScalar(0.25).intersectsBox(o.bounds));
         });
         if (!drawn)
           note('no picture', t.key, t.model, [x, y, z], {

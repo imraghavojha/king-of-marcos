@@ -11,6 +11,7 @@
 //   8. something to pick up, on its way, or carried by a car, a horse or a person.
 // 2 to 6 are the names below. A new model is in none of these lists, so it has a body from the first day. Whoever wants it to give way writes
 // its name here, and with it says so for all sixteen missions.
+import { CITY_SHAPES } from './moored.mjs';
 import { Vector3 } from 'three';
 
 const names = (text) => text.trim().split(/\s+/);
@@ -84,6 +85,7 @@ const laced = (long) => ({
 /** The shafts of a wagon lie before it on the ground, thin as an arm: a foot goes over them, and a wheel through them. */
 const noShafts = { keep: (o) => Math.abs(o.at[0]) < 2.6 };
 export const SHAPES = {
+  ...CITY_SHAPES,
   haywain: noShafts,
   housewain: noShafts,
   tollTentA: laced(2.2),

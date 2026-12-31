@@ -9,12 +9,12 @@ import type { World } from './world.ts';
 /** By world: which of them stood when the map of the soldiers was made. */
 const first = new WeakMap<World, Uint8Array>();
 const told = new Map<string, number>();
-/** The pieces of the course whose beginning takes something off this stage: a deck comes down on a camp. By mission, worked out once. */
+/** The pieces of the course whose beginning takes something off this stage or leaves something on it: a deck comes down on a camp, a scoreboard tears out rows of seats. By mission, worked out once. */
 const watched = new WeakMap<Mission, number[]>();
 function moving({ mission, world }: Game) {
   let list = watched.get(mission);
   if (!list) {
-    const ids = new Set(mission.set?.things.flatMap((t) => t.when.flatMap((w) => w.until ?? [])).filter((c) => c.startsWith(PIECE)));
+    const ids = new Set(mission.set?.things.flatMap((t) => t.when.flatMap((w) => [...(w.until ?? []), ...(w.from ? [w.from[0]] : [])])).filter((c) => c.startsWith(PIECE)));
     watched.set(mission, (list = [...ids].map((c) => world.course!.piece(c.slice(PIECE.length)))));
   }
   return list;

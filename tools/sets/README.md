@@ -16,7 +16,8 @@ For a long mission in parts, side by side: `--part=0/3`, `--part=1/3`, `--part=2
 - Boxes from the mesh do not fit? `SHAPES` in the same file has shapes by hand (tents, animals).
 - A whole game by the lab's player, comparing picture and bodies twice a second, and naming everybody who stands in something: `tools/sets/watch.mjs 02 --act=strip --until=40`.
 - Does it hold? At every thing a player runs from four sides, a car drives at it and a shot is fired at it: `tools/sets/bump.mjs 02`, or `--only=batteries` with every step.
-- A thing may also go when a moving piece of the stage begins (`piece:floor12` in `until`): the deck that comes down on a camp. What rides on such a piece has the body of the piece.
+- A thing may also go when a moving piece of the stage begins (`piece:floor12` in `until`): the deck that comes down on a camp. What rides on such a piece has the body of the piece. What it leaves behind has a body from the second in which it comes to rest (`from` with the same name): the rows of seats that the scoreboard of mission 6 tears out.
+- What the city draws past its own bodies gets one in [moored.mjs](moored.mjs): the tour boats at the hotel. The city need not be made anew for it, and no panel gets another number. `tools/sets/hulls.mjs 05` swims through the water and names every place where a head or a chest is in something drawn; `--bare` does it without the set.
 
 ## The audit
 
