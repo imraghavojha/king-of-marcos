@@ -6,7 +6,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 const mark = (center: Vec3, radius = 2.5, height = 2): Area => ({ center, radius, height });
 export const building = 106;
 /** The bus aisle and four passenger marks, shared by the sim and the boarding shot. */
-export const SEATS: Vec3[] = [[-0.93, 0.63, -2.19], [0.93, 0.63, -2.19], [-0.93, 0.63, -1.44], [-0.36, 0.63, -1.44]];
+export const SEATS: Vec3[] = [[-0.93, 0.63, -2.19], [0.93, 0.63, -2.19], [-0.93, 0.63, -1.44], [-0.47, 0.63, -1.44]];
 export const DRIVER_SEAT: Vec3 = [-0.78, 0.6, -4.55];
 /** From the origin of the bus down to the road, and half its length and width with room for a pair of shoulders. */
 const ROAD = 0.03, LONG = 6.7, WIDE = 1.75, DOORSTEP: Vec3 = [1.75, ROAD, -5.0];

@@ -1,6 +1,6 @@
 # Physics, driving, getting in and out
 
-By the lead, who also wrote it: **developer tested, nothing here is independently approved.** Last change 31 December, 07:20. Rules of contact: [CONTACT.md](../CONTACT.md). Numbers of the cars: [CAR.md](../../src/shared/CAR.md).
+By the lead, who also wrote it: **developer tested, nothing here is independently approved.** Last change 31 December, 08:25. Rules of contact: [CONTACT.md](../CONTACT.md). Numbers of the cars: [CAR.md](../../src/shared/CAR.md).
 
 ## What was wrong and what was changed
 
@@ -49,8 +49,8 @@ that push, at up to 1,828 m/s (the bus in the river bed of mission 7, found by t
 1. On a line of 150 ms a car that pushes somebody along slowly corrects him by up to 0.54 m. The one at the start of the walk to a door is gone (seven kinds of vehicle, 80 and 150 ms).
 2. A wrecked dirt bike stands. It needs a body that lies, in the simulation first (`outline` in `src/shared/vehicle.ts`), then in the picture.
 3. Replays: the repair of `copy()` is not yet proved with new recordings of 7, 8 and 16.
-4. In every mission every vehicle was entered from eight sides and left again, in the simulation (`c63511da6`): all that are not locked by the mission work. A count of seats taken without a walk is running.
-5. With the only doors of a bus blocked by a wall he is still put into it without a way.
+4. **Every vehicle in every act of all missions, from eight sides, in and out** (`37c4b1f2c`, 31 December, 08:10; in the simulation, one player): 537 tries, 475 good. The other 62: in 24 the mission had put him at the wheel itself when the act was loaded (11 `run` and `gold`, the bus of 8 `page`), so the check judged nothing; 16 are locked by the mission and say so when the key is pressed (1 `home`, 13 `rain`); 8 are the pickup of 11 `ride`, which rolls; 8 the horses of 15 `ride`; 3 boats of 5 were not offered from one side, and 3 tries in 11 `garage` failed, a scene in which the car is moving with its floor: these 6 are not explained yet. Two were real: beside the pickup of 11 `ride`, which rolls at 4.4 m/s, the key put him into the seat from up to 3.7 m (repaired in `482418a8a`: he runs along to the door up to 4 m/s, what is faster is offered to nobody on the road; test in `tests/sim/boards.test.ts`), and in 15 `ride` whoever gets off his horse sits on another one in the same tick (with the missions' team).
+5. With all doors blocked by a wall he is still put into a vehicle without a way. It did not happen in any mission.
 6. Trunks were drawn leaning, 0.27 m beside themselves at the height of a head; now they are drawn upright so far. Above that they still lean, to 0.33 m at three metres: the roof of the boat meets that.
 7. Two of 36 crashes against a wall still leave a pickup 6 to 19 cm in the other car for four ticks.
 8. Never tried: driving with a full car of friends over a real connection.
