@@ -871,8 +871,13 @@ export class ChaseCamera {
     this.shoulderExtra = driving || down || stunt || jumped ? 0 :
       this.shoulderExtra + Math.max(-36 * dt, Math.min(120 * dt, extra - this.shoulderExtra));
     fov += Math.min(this.shoulderExtra, Math.max(0, WIDEST - fov));
-    if (world && this.cleans && !falling && !player.under && !swimming && !grip && !lies && !this.apart && !stunt) {
-      const centre: Vec3 = [shown[0], shown[1] + (driving ? seat[1] : eyeHeight(player) - 0.09), shown[2]];
+    // A downed player still needs to see the threat and the way out.
+    // Trace from his drawn torso, since his feet may be across a doorway.
+    const prone = down && this.down?.falls ? this.down : null;
+    if (world && this.cleans && ((!falling && !lies) || prone) && !player.under && !swimming && !grip && !this.apart && !stunt) {
+      const centre: Vec3 = prone
+        ? [shown[0] + mix(prone.hips[0],prone.head[0],0.4), shown[1] + Math.max(0.3,mix(prone.hips[1],prone.head[1],0.4)), shown[2] + mix(prone.hips[2],prone.head[2],0.4)]
+        : [shown[0], shown[1] + (driving ? seat[1] : eyeHeight(player) - 0.09), shown[2]];
       this.protect(dt, world, player, centre, this.position, heading, elevation, fov, camera.aspect || 16 / 9, jumped);
       camera.position.fromArray(this.position);
     } else this.clearance = Infinity;
@@ -1175,7 +1180,9 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
 
   /** A checkpoint can replay the very same piece and hit ID. Forget the old fall and the player's override of that one shot. */
   resetImpacts() {
-    this.previousLook = undefined;
+    this.previousLook = this.focus = undefined;
+    this.clearance = Infinity;
+    this.lastDistance = 0;
     this.steady = new Steady();
     this.sliding = 0;
     this.strike = this.shoving = this.culprit = this.down = this.turned = null;

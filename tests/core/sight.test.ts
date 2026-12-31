@@ -107,3 +107,23 @@ test('numbers, wheel and pack navigation do not leak actions into play', () => {
   press('Enter'); handlers.get('blur')!({});
   assert.equal(keys.take(), 0);
 });
+
+test('a downed player beside a doorway still has a clear line through the frame', () => {
+  const w = room([[[2.25,1.5,1.1],[1.75,1.5,0.1]], [[-2.25,1.5,1.1],[1.75,1.5,0.1]]]);
+  const c = new ChaseCamera(), p = player(), lens = new PerspectiveCamera(56,16/9,0.08,100);
+  for (let i = 0; i < 60; i++) c.update(1/60,p,p.position,w,lens);
+  p.health = 0;
+  p.stance = 'downed';
+  c.down = { hips: [0,0.3,0], head: [0,0.55,-0.52], falls: true };
+  for (let i = 0; i < 120; i++) c.update(1/60,p,p.position,w,lens);
+  const eye = lens.position.toArray();
+  let blocked = 0;
+  for (let i = 0; i < 50; i++) {
+    const ray = new Vector3((i + 0.5) / 25 - 1, 0, 0.5).unproject(lens).sub(lens.position).normalize();
+    if (solidRay(w,eye,ray.toArray(),Math.hypot(...eye) - 0.4,true) < Math.hypot(...eye) - 0.41) blocked++;
+  }
+  assert.ok(blocked <= 10, blocked + '/50 columns obscured');
+  const chest = new Vector3(0,0.4,-0.2).project(lens);
+  assert.ok(Math.abs(chest.x) <= 1 && Math.abs(chest.y) <= 1 && chest.z < 1, chest.toArray().join(','));
+  w.rest();
+});
