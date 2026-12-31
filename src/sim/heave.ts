@@ -10,6 +10,7 @@ import { contact, contactPlayer, reel, slips } from './body.ts';
 import { letGo } from './drag.ts';
 import { gustTick } from './gust.ts';
 import { LOOSE, RIDES } from './rest.ts';
+import { fallsOn } from './falls-on.ts';
 
 // The host's side of moving ground: soldiers, people and things ride and slide on it, somebody gives somebody
 // a hand, and whoever falls too far is dead. Players themselves move in shared/movement.ts.
@@ -344,6 +345,12 @@ export function heaveTick(g: Game) {
   for (let i = 0; i < b.count; i++) a.aboard[i] = a.hp[i] > 0 || a.aboard[i] < RIDES ? 0 : LOOSE;
   if (!pieces.length) return;
   gustTick(g);
+  for (const p of s.players) {
+    c.now = p.clock ?? now;
+    const on = c.under(p.position, c.now), root = on < 0 ? -1 : rootOf(pieces, on);
+    fallsOn(g, p, c, (i) => root >= 0 && rootOf(pieces, i) === root);
+    c.now = now;
+  }
   if (now % 4 === 0)
     for (const p of s.players) {
       if (p.health <= 0 || p.vehicle !== null || (p.stunt && p.stunt.kind !== 'skid')) continue;
@@ -457,7 +464,7 @@ function sways(g: Game, i: number, on: number, at: Vec3) {
   // Whoever sits, climbs or is no ordinary man keeps his place. It is only seen.
   const free = !b.pose[i] && !a.boss[i] && !a.climb[i] && !a.special[i] && !a.thrown[i];
   if (free) {
-    const far = 0.35 + reel(speed * k, 8), stays = g.world.groundHeight(at[0] + (x / speed) * far, at[2] + (z / speed) * far, at[1] + 0.4) < at[1] - 0.6;
+    const far = 0.35 + reel(speed * k, 8), stays = g.world.groundHeight(at[0] + (x / speed) * far, at[2] + (z / speed) * far, at[1] + 0.41) < at[1] - 0.6;
     a.stun[i] = Math.max(a.stun[i], 8);
     a.wind[i] = 0;
     // Nobody is swayed over the brink.
@@ -513,7 +520,7 @@ export function stayAboard(g: Game) {
     // In the middle of a running step what counts is where it ends: over a gap one steps.
     const left = b.pose[i] === 7 && !a.herd[i] ? a.coast[i] : 0,
       y = b.y[i] + a.glideY[i] * left;
-    if (g.world.groundHeight(b.x[i] + a.glideX[i] * left, b.z[i] + a.glideZ[i] * left, y + 0.4) > y - 1.2) continue;
+    if (g.world.groundHeight(b.x[i] + a.glideX[i] * left, b.z[i] + a.glideZ[i] * left, y + 0.41) > y - 1.2) continue;
     b.x[i] = keptX[i];
     b.z[i] = keptZ[i];
     b.y[i] = Math.max(b.y[i], c.top(keptX[i], keptZ[i], b.y[i] + 0.8));

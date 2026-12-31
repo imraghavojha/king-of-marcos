@@ -41,7 +41,7 @@ function steadfast(g: Game, i: number) {
 /** Does the ground fall away within 1.5 m on this side? An edge, or stairs going down. */
 export function brink(g: Game, x: number, y: number, z: number, dx: number, dz: number) {
   for (let k = 1; k < 4; k++)
-    if (g.world.groundHeight(x + dx * k * 0.5, z + dz * k * 0.5, y + 0.4) < y - 0.2 - k * 0.14) return true;
+    if (g.world.groundHeight(x + dx * k * 0.5, z + dz * k * 0.5, y + 0.41) < y - 0.2 - k * 0.14) return true;
   return false;
 }
 
@@ -222,7 +222,7 @@ export function flying(g: Game, i: number) {
   const ticks = ++a.thrownTicks[i],
     x0 = b.x[i],
     z0 = b.z[i],
-    before = w.groundHeight(x0, z0, b.y[i] + 0.4);
+    before = w.groundHeight(x0, z0, b.y[i] + 0.41);
   a.stun[i] = 2;
   b.anim[i] = A.knockdown;
   b.phase[i] = Math.min(1, ticks / 12);
@@ -257,7 +257,7 @@ export function flying(g: Game, i: number) {
     b.z[i] = Z;
   }
   if (speed > 3) bowl(g, i, x0, z0, speed);
-  const floor = w.groundHeight(b.x[i], b.z[i], b.y[i] + 0.4),
+  const floor = w.groundHeight(b.x[i], b.z[i], b.y[i] + 0.41),
     over = floor < b.y[i] - 1;
   if (over && !a.falling[i]) {
     a.falling[i] = 1;

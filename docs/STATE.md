@@ -1,46 +1,47 @@
 # State
 
-31 December 2026, 01:00. Written by the lead, kept current, never a diary. Orders of the owner in force: [31 December](owner/2026-12-31.md), and before it "a complete gameplay fundamentals overhaul across all 16 missions … no creative mission redesign until the game is fundamentally dependable first".
+31 December 2026, 02:30. Written by the lead, kept current, never a diary. Orders of the owner in force: [31 December](owner/2026-12-31.md), and before it "a complete gameplay fundamentals overhaul across all 16 missions … no creative mission redesign until the game is fundamentally dependable first".
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The installed game of the owner is `213364adc`, broken in its fundamentals; it is our known-bad build.
 
-**Now first:** shared systems. Mission teams have rotated out and come back with what reviewers find. Nothing is independently verified yet: [matrix](VERIFICATION.md).
+**Now first:** shared systems, and the test of the testers. Nothing is independently verified yet: [matrix](VERIFICATION.md).
 
 ## Who does what
 | Part | Branch | State |
 |---|---|---|
-| Physics, driving, getting in and out; merging | the integrated branch, lead | cars with tyres, doors, falling: being finished |
-| Movement, animation, clothes and weapons on bodies | `t3/fundamentals-movement-and-animation` | at work |
-| Camera, aiming, selection | `t3/fundamentals-camera-aiming-weapon-choice` | first part ready to merge, going on |
-| Interactions, menus, screen | `t3/fundamentals-interactions-menus-screen` | at work |
-| Cutscenes, progression | `t3/fundamentals-cutscenes-and-progression` | first part ready to merge, going on |
-| Drawn-clip meter `tools/clip` | `t3/a-clip-meter-that-measures-what-is-drawn` | is being tested against built-in faults |
-| Missions 4 8 12 16, 1 5 9 13 | `t3/missions-…-make-the-way-forward` | handed in, to be merged, paused |
+| Physics, driving, getting in and out; merging | the integrated branch, lead | cars with tyres, doors, one step height, falling pieces: in. Tests of the merged build running |
+| Movement, animation, clothes and weapons on bodies | `t3/fundamentals-movement-and-animation` | at work, nothing merged yet |
+| Camera, aiming, selection | `t3/fundamentals-camera-aiming-weapon-choice` | merged to `6edfedbb1`, going on |
+| Interactions, menus, screen | `t3/fundamentals-interactions-menus-screen` | merged to `6164a693e`, playing missions 5 to 16 |
+| Cutscenes, progression | `t3/fundamentals-cutscenes-and-progression` | merged to `652c83cd1`; haze over glows on Low and a playbill cut coming |
+| Drawn-clip meter `tools/clip` | `t3/a-clip-meter-that-measures-what-is-drawn` | two faults of its own repaired, being tested against built-in faults |
+| Missions 1 5 9 13 | `t3/missions-1-5-9-13-…` | merged to `372a00095`; now the start of 09 `look`, tests after the merge |
+| Missions 4 8 12 16 | `t3/missions-4-8-12-16-…` | merged to `adf106752`; now seven red tests about soldiers and saving |
 | Missions 2 6 10 14, 3 7 11 15 | the same | finishing |
-| Independent reviewers | – | first round on the unmarked known-bad build is being prepared |
+| Blind players Anna and Boris | none, in a folder outside the repository | playing the unmarked known-bad build |
 
 ## Established
-- Rapier moves every body in the simulation. Severe contacts of bodies in whole games fell from about 1,100 to 73 ([counts](evidence/contact-2026-12-30.md)).
-- **In the picture little of that arrived:** in the same 47 recordings visible clips went from 1,300 to 1,228. Most of them come from poses, clothes and weapons, which the simulation does not know.
+- Rapier moves every body in the simulation. Severe contacts of bodies in whole games fell from about 1,100 to 73 ([counts](evidence/contact-2026-12-30.md)), on a build of 30 December. Not counted again since.
+- **In the picture little of that arrived:** in the same 47 recordings visible clips went from 1,300 to 1,228. Most of them come from poses, clothes and weapons, which the simulation does not know. The meter missed some: the true number may be higher.
+- Every car rolls on tyres. People walk to a door to get in. A crash is paid once, and nothing leaves it faster than it came. [Numbers](../src/shared/CAR.md). Developer tested.
 
 ## Broken, shared
 1. Drawn clipping of limbs, clothes, weapons (movement and animation).
-2. A standing man 0.4 m deep in a panel is not lifted out (mission 16, wall). Somebody pinned by a turning piece stays in it (4, bowl). A let-go car thrown out of solid pieces at hundreds of m/s (11, garage). One jump of 12.66 m by the engine's own hand (13, tower), before `c90f76f22`, to be looked for again. Physics.
-3. Dirt bike, horse and golf cart brake, reverse and climb as nothing real does. Driving.
-4. Camera in hulls, reeds, trunks and furniture; heads and walls in the first picture after a film.
+2. A let-go car thrown out of solid pieces at hundreds of m/s (11, garage). One jump of 12.66 m by the engine's own hand (13, tower), before `c90f76f22`, to be looked for again. Jumps of riders and riderless horses (15, ride and duel; 3, ride). Physics.
+3. Missions 2, 3 and 11 were written for the old cars: a truck on a chain, a ride beside riders, three chases. Driving and mission teams.
+4. Camera in hulls, reeds, trunks and furniture.
 5. Soldiers turn half round in one step; somebody who falls less than a storey goes on running in the air. Movement.
-6. Nothing says "Get out" can wait, or that a car can be used; prompts without a word.
+6. On a line of 150 ms the walk to a car door begins with a correction of up to 0.35 m. Riders' hands look empty.
 7. Replays of recordings diverge between browser and Node in missions 7, 8 and 16.
 
 ## Never tested
-Whole games by anybody who does not know the way. Passages between missions. Real-time feel, sound with picture. Two or more real clients. Everything marked `·` in the matrix.
+Whole games by anybody who does not know the way. Real-time feel. Two or more real clients. Everything marked `·` in the matrix.
 
 ## The Mac
-One line for tests (`tools/heavy.sh`, now three jobs of at most two workers, by `/tmp/king-of-marcos-cpu.jobs`), one page on the graphics chip. Measured with that: 36 % of the processor idle, 16 GB free, 35 GB of disk. Only the lead changes the numbers, down as soon as swap grows.
+Tests: `tools/heavy.sh`, three jobs of at most two workers (`/tmp/king-of-marcos-cpu.jobs`), and one lane for checks under 60 s (`KOM_QUICK=1`). Pictures: two pages at a time (`/tmp/king-of-marcos-gpu.jobs`). Measured with that: load 20 to 23 on ten cores, swap steady at 2.3 GB, 34 GB of disk. The processor is full: no more agents that compute. Only the lead changes the numbers.
 
 ## Next
-1. Finish and commit cars, doors, falls; merge the ready branches; types and tests.
-2. Known-bad build in a folder of its own; three fresh reviewers play it blind; sealed list beside it; judge them.
-3. Repair 2 and 3 of the list above, with tests that fail before.
-4. Recount all 16 missions on the merged build, bodies and picture.
-5. First independent reviews of the merged build: driving, movement, camera.
+1. Judge the blind round: found, met but missed, never met, false alarms. Then fresh players for missions 6, 9, 10, 13, 14, 15, 16.
+2. Get the tests of the merged build green or explained; repair 2 and 3 of the list above, with tests that fail before.
+3. Recount all 16 missions on the merged build, bodies and picture.
+4. First independent reviews of the merged build: driving, movement, camera.

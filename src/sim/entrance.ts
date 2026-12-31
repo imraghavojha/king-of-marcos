@@ -159,7 +159,7 @@ export function comeIn(g: Game, first: number) {
 }
 /** Does he stand on something that moves, or on nothing? A tower's crew belongs on the tower, and who hangs at an edge or drops from it has his way. */
 function carried(g: Game, x: number, y: number, z: number) {
-  const ground = g.world.groundHeight(x, z, y + 0.4);
+  const ground = g.world.groundHeight(x, z, y + 0.41);
   return Math.abs(ground - y) > 0.5 || ground - g.world.groundHeight(x, z, y + 0.4, true) > 0.3;
 }
 function taken(g: Game, i: number, x: number, y: number, z: number) {

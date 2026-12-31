@@ -1,5 +1,6 @@
 import { Bodies, type Body, type Build } from '../physics/bodies.ts';
-import { Kind, Space, STEP } from '../physics/space.ts';
+import { Kind, Space } from '../physics/space.ts';
+import { STEP } from '../shared/over.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import type { Game } from './index.ts';
 import { contact } from './body.ts';

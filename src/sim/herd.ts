@@ -81,7 +81,7 @@ export function startHerd(g: Game, name: string, way: readonly Vec3[], opts: { p
     if (a.group[i] === group && a.hp[i] > 0 && !a.boss[i] && !b.engine[i]) {
       b.pose[i] = press ? GUARD : FLEEING;
       // Placed a little too high by hand. He has to walk now.
-      const floor = g.world.groundHeight(b.x[i], b.z[i], b.y[i] + 0.4);
+      const floor = g.world.groundHeight(b.x[i], b.z[i], b.y[i] + 0.41);
       if (floor > b.y[i] - 3) b.y[i] = floor;
       a.herd[i] = 1;
       a.coast[i] = a.passive[i] = 0;

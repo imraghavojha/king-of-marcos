@@ -60,7 +60,7 @@ export function shift(g: Game, i: number, x: number, z: number) {
     X = b.x[i] + x,
     Z = b.z[i] + z;
   if (w.boxes.length || w.ground || w.lot || w.course) {
-    const y = w.groundHeight(X, Z, b.y[i] + 0.4);
+    const y = w.groundHeight(X, Z, b.y[i] + 0.41);
     if (Math.abs(y - b.y[i]) > 0.4 || w.blocked(X, y, Z, 0.28, 1.66)) return false;
     b.y[i] = y;
   }

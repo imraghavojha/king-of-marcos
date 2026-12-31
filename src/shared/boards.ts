@@ -7,6 +7,12 @@ import { outline } from './vehicle.ts';
 /** On his way round a vehicle to the door he gets in by. */
 export interface Boards { car: EntityId; /** 1: on its right, -1: on its left. */ side: 1 | -1; /** Metres ahead of its middle. */ fore: number }
 
+/** Has he his hands free where he sits? A passenger has, and so has whoever steers a horse or a golf cart: one hand does that. A wheel, a boat and a dirt bike take both.
+ * The host, the lens, the cross and the choice of weapons all ask this. */
+export const canUseWeaponInSeat = (id: number, v: Pick<VehicleState, 'kind' | 'occupants'> | undefined) => !v || v.occupants[0] !== id || v.kind === 'horse' || v.kind === 'golfCart';
+/** Metres above `position` from where he looks and shoots while he sits there: high on a horse, low in a cart. Everywhere else `eyeHeight` counts. */
+export const seatEye = (v: Pick<VehicleState, 'kind'> | undefined) => (v?.kind === 'horse' ? 2.2 : v?.kind === 'golfCart' ? 1.35 : undefined);
+
 /** Metres from its flank to the middle of whoever stands at the door. */
 export const BESIDE = 0.58;
 /** Metres from the door within which he takes hold of it. */

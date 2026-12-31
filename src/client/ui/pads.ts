@@ -38,7 +38,7 @@ function look() {
   if (now & A) { if (mine) at.click(); else key('ArrowDown'); }
   if (now & (LEFT | RIGHT)) {
     if (mine && at instanceof HTMLInputElement && at.type === 'range') { if (now & LEFT) at.stepDown(5); else at.stepUp(5); at.dispatchEvent(new Event('input', { bubbles: true })); }
-    else key(now & LEFT ? 'ArrowUp' : 'ArrowDown');
+    else key(now & LEFT ? 'ArrowLeft' : 'ArrowRight');
   }
 }
 export function padMenus() {
