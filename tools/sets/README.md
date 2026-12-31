@@ -1,0 +1,30 @@
+# Matching the stage and the world
+
+Run from a complete game. The audit is offline and needs no speakers or GPU.
+
+```sh
+tools/heavy.sh node --experimental-strip-types tools/sets/scan.mjs 04 15 --pictures
+tools/heavy.sh node --experimental-strip-types tools/sets/scan.mjs all --pictures
+tools/heavy.sh node --experimental-strip-types tools/sets/city.mjs
+node tools/sets/report.mjs
+```
+
+Open `reports/sets/index.md` for the ordered list and paired views and `reports/sets/04.json` for individual positions, names, cues by act and measured sizes. The pictures use model triangles in gold and collision volumes in blue, in the same projection. For the herd the diagram shows a torso probe. The first example of each kind has a picture. A mission number runs just that mission. Each run replaces the selected reports. `--entry` skips the walkable-ground pass for quick diagnosis.
+
+## Reading the evidence
+
+The first and twelfth ticks of each act are sampled from the game's initial save using the lab's act setup. The second sample also asks the score for every occupied 12 m cell of the navigation map, separately every 3 m vertically. This locates additional props gated by player distance. Each key and model is kept once per sample. It doesn't simulate walking all those routes. The `times` rows give requested act, tick, actual act, drawing count, body count and cells. When an act has already advanced the requested score is also asked with the current snapshot. Events later in an act need a recording.
+
+- A **missing** candidate has no nearby matching solid. A **partial** candidate touches something but leaves a sizeable part of the mesh exposed. Samples come from triangle centres above the bottom 15 cm. The test uses a 7.5 cm margin. It can miss thin poles and openings, as well as an uncovered part of an otherwise solid mesh.
+- **Bare** means that no collected triangle touches the body. The solid may actually be the backing for a building, terrain, effects or another renderer. The second pass checks for a nearby packed building surface and marks those candidates separately. Confirm a suspect in play before taking away collision.
+- The sample includes the scores, ordinary props, moving course blocks and loose models, the stadium camp and scripted horses. The herd has 44 possible placements across the ground, even though only the nearest 36 show at once on High. Horse probes do not measure skin or limbs. Freshly fallen pieces, character animation, arbitrary effects, individual clothes, buried foundations, irregular ground, venue-specific code and what a camera actually sees need the clip meter and play.
+- A hanging flag, loose shirt, cable, curtain, stalk or leaf can fold or give way. A stretched tent side, the pole that holds it up, a bench under a blanket or a cart carrying hay cannot. The ranking separates likely fabric for inspection and retains the rows.
+
+## Keeping new problems out
+
+```sh
+tools/heavy.sh node --test --import ./tests/fixtures/legacy-speed.mjs --experimental-strip-types --no-warnings tests/missions/set-solids.test.mjs tests/missions/set-gear-04.test.ts tests/missions/shelters-04.test.ts
+tools/heavy.sh node --experimental-strip-types tools/sets/scan.mjs all --check
+```
+
+The first check injects a clean object, missing body, missing mesh, misplaced box, partial body and new instance. It also checks every applicable camp piece. The second exits nonzero on a new mismatch or an unmodelled note. The list in `reviewed.json` is a record of existing findings, including unresolved ones. Remove resolved entries as they are fixed. Do not overwrite it just to pass a test. `report.mjs --write-review` is for preparing the initial inventory or inspecting a full rescan after deliberate changes.
