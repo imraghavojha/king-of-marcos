@@ -1,0 +1,108 @@
+# Interactions, menus and the screen
+
+Owner of the part: branch `t3/fundamentals-interactions-menus-screen`. State of my own work: *developer tested* at most. Nothing here is verified.
+
+## What was broken, by cause
+
+Seen on `11e744285` with keys and pictures (`tools/play`).
+
+| Cause | How one saw it |
+|---|---|
+| **Three places decided what the key does.** The prompt had its own rule (nearest prop with a word), the press another (first in a list), held work a third (whatever is in reach). | Boat instead of the bell beside it; the prompt named one thing and the key did another; held work jumped to a neighbour. |
+| **Nothing could be told from scenery.** | 01, bedroom, first 30 s: five presses at desk, chair, bed, door, no answer. 11 `chase`, 0–16 s: "Any car. Go!", and no car showed that it can be used. 03, first 30 s: nothing. |
+| **The prompt stood at the foot of the screen,** not at the thing, and without a word for 175 of the props. | 07: a box with E and nothing beside it, also in a fight. |
+| **"Get out" was the first thing said at a wheel.** | 07, boat. |
+| **A press half a step too soon counted for nothing.** | 11 `chase`: run at the car, press, stand beside it. Found after the first repair, in play. |
+| **A refusal was silent.** | Locked and wrecked cars, shut doors, full cars. |
+| **Held work showed no progress** except one mission's own bar, and letting go or walking off did not clearly end it. | 02 bar, 07 wedges. |
+| **Health showed only as red at the rim; a crew member's state only at his name in the world.** | |
+| **Menus: every choice was a stop of its own;** left and right did nothing, hover and focus lit two lines, numbers unreadable before a bright sky, no way back to the last checkpoint. | Title screen, settings, pause. |
+| **Sessions of `tools/play` had neither pause nor end screen,** so nobody could see them there. | Escape: nothing. |
+
+## What was changed
+
+- `src/sim/offers.ts` (new) is the only place that decides. `offer()` answers for the prompt, the press and the hold. It weighs distance, direction and height of the look; what the look goes straight through is meant first; walls count; what is behind him only at arm's length; a friend in need comes before all things; what lies on a car before the car. What he has hold of stays his until he lets go. A press that finds nothing counts for another 8 ticks.
+- `src/client/ui/prompts.ts` (new) draws only that: a dot on up to four usable things a few steps on (cars from 24 m), the key and a word at the thing within reach, a ring that fills for whatever is held, one word for a refusal.
+- "Get out" is said when he has driven and stands, or has sat for nine seconds without setting off.
+- Own health bar while hurt, crew rows (name, bar, one word), help bar at the fallen; whoever is being helped sees the same ring.
+- The goal waits until the name of the mission has faded. An act without a goal of its own no longer says "Reach the marker" unasked. Mission 1 shows the marker to whoever is lost or holds Tab. Names of friends never lie on each other.
+- Beside a car the key starts the walk to the door of the car he looks at (`board`). On the way nothing is offered, and the press that stops it does not start it again. The cross and the count of rounds follow `canUseWeaponInSeat`: none at the wheel, both beside the driver and on a horse.
+- One press does one thing. Whoever gets out of a car with the key and keeps it down does not go on to work at what lies there. Tests of missions 3, 4, 15 and 2 that stood with their backs to a thing, or never let go, were corrected, with the reason beside them.
+- `tools/play` sessions open with `person`, so pause and end screen are there as people have them (`src/client/core/game.ts`).
+- Menus: up and down by line, left and right along it, one light for mouse, keys and pad, Escape goes back, "Continue" first, "Last checkpoint" in the pause (alone only), readable ground.
+- Wire format 15.
+
+## Tests that stay
+
+| Test | Fails on |
+|---|---|
+| `tests/sim/offers.test.ts` | prompt and key disagreeing, a thing behind his back, things on a car, the early press, two cars, the walk to the door |
+| `tests/missions/use-key.test.ts` | all sixteen: from three distances and eight sides he gets the thing he looks at; nothing usable inside a wall (red: two controls, below) |
+| `tests/missions/use-words.test.ts` | all sixteen: a word at everything (red until the missions give it) |
+| `tests/client/menu-browser.mjs`, `tests/client/screen-browser.mjs` | menus by keys and pad; one text in the corner, names apart, rings, cross in seats. The first three were undone one by one, and it turned red each time |
+
+## Compared with others
+
+Read as code: Valve, [baseplayer_shared.cpp](https://github.com/ValveSoftware/source-sdk-2013/blob/master/src/game/shared/baseplayer_shared.cpp) `CBasePlayer::FindUseEntity` (own licence, only read, the family of engine of Left 4 Dead); Cogito, `PlayerInteractionComponent.gd` and `HoldInteraction.gd` (MIT, read in a copy, as the original address is gone); W3C radio group pattern for the menus. No code was taken over, so CREDITS.md has nothing new. bitECS is MPL-2.0 and was left alone.
+
+| Point | There | Here now |
+|---|---|---|
+| What the key means | Valve: straight under the cross wins; else nearest to the line of sight, within 80 units and 37°, not behind glass | the same order; also usable to the side and at the feet, because the lens stands behind him |
+| Held work | Cogito: a timer that ends with the key or with distance | the same, with half a step of tolerance |
+| Reach | Valve: from the eye to the nearest point of the thing | from his feet to the middle of the thing, so high things need a wider radius from the mission. Weak. |
+| Prompt | The Last of Us: a sign at the thing that turns into the button when near (from memory, not from footage) | the same idea, seen in our pictures |
+| Footage of the named games | **not looked at.** That is the job of the comparing reviewer. | |
+
+## Things without a word, for the mission teams
+
+`says` is missing. The screen then says "Use", which says nothing. The test `tests/missions/use-words.test.ts` stays red until they are there. At most three words; articles and "Hold:" are dropped by the screen.
+
+| Mission | Props |
+|---|---|
+| 01 Quiet Hours | `life/car`, `life/monitor`, `life/door`, `life/chalk`, `life/star`, `life/fire`, `life/ice`, `life/nurse`, `life/lamp`, `box` |
+| 02 Toll Road | `cart/pull` |
+| 03 Dine In | `take/window`, `take/cold`, `take/wall`, `take/his`, `give/window`, `give/cold`, `give/wall`, `give/his`, `warm/0`, `warm/1`, `warm/2`, `warm/3`, `stir`, `catch`, `catch2`, `sole`, `book`, `pullChain`, `speak`, `pennies`, `turnBowl`, `liftFriend`, `holdShield`, `cutCords`, `secondBowl`, `holdLight`, `taste`, `turnTin`, `cart`, `otherEnd`, `push`, `keys` |
+| 04 New Year | `bars`, `mouth`, `valveA`, `valveB`, `striper`, `cannon`, `life/string`, `life/fall`, `life/shirt`, `life/hidden`, `life/scraps`, `life/bet`, `life/girth`, `life/tape`, `life/bow`, `life/lamp`, `life/blanket`, `road/lift` |
+| 05 Still Water | `pipe0`, `pipe1`, `pipe2`, `shutter`, `crumbs`, `cup`, `coat`, `skiff`, `ring` |
+| 06 Home Court | – |
+| 07 High Water | `plank`, `save/table`, `save/rice`, `save/post`, `save/roof`, `save/drum`, `save/horse`, `save/bus`, `save/chair`, `lake/push`, `lake/tube`, `raft/hand`, `raft/plank0`, `raft/plank1`, `life/shield`, `life/rope`, `life/wedges`, `life/candles`, `life/boat`, `life/vest`, `life/bucket`, `life/cup` |
+| 08 Command Performance | `applaud`, `brush`, `buy`, `sew`, `shoes`, `sever`, `sheet`, `net` |
+| 09 Top Down | `cake`, `candles`, `sweeper`, `plumb`, `phone`, `cleaner`, `copier`, `shore`, `bowl`, `crate`, `load0`, `load1` |
+| 10 Epiphany | – |
+| 11 Last Mile | `life/shrine`, `life/dog`, `life/jury`, `life/guard`, `life/smith`, `life/mare`, `life/drum`, `life/joust`, `life/kite`, `life/light` |
+| 12 Quiet Floor | `wick/desk`, `wick/kettle`, `wick/maps`, `wick/ringer`, `wick/reader`, `exam`, `strap`, `blanket`, `volume`, `gap`, `slot`, `shoes`, `mic`, `board`, `lookout`, `plug` |
+| 13 Bus Loop | `nineteenth`, `card`, `pan`, `button`, `soup`, `kettle`, `mat`, `fuse`, `seat`, `case`, `timetable` |
+| 14 Office Hours | – |
+| 15 Open Gym | `winch`, `life/broom`, `life/tread`, `life/mare`, `life/goal`, `life/beds`, `life/wall`, `life/pane`, `life/wash`, `life/waits`, `life/lamp`, `hall/hammer`, `hall/plan`, `hall/switch`, `hall/strings` |
+| 16 First Day | `life/shirts`, `life/laces`, `life/english`, `life/relief`, `life/lesson`, `life/chess`, `life/receipts`, `life/birds`, `life/dog`, `life/phones`, `life/lesson/2` |
+
+Clumsy when read as a button: 04 `road/home` "Leave without stragglers"; 06 `wave` "Wave them over", `locker` "Take her inhaler", `balls` "Let balls go", `motor` "Fold stands out", `saint` "Talk to him", `coat` "Take her coat", `throw` "Throw it bread"; 15 `alarm` "Pull fire alarm", `horn` "Take their horn", `rope` "Cut banner down".
+
+**Two controls that can never be used** (`tests/missions/use-key.test.ts` stays red until they are moved):
+
+| Mission | Control | Why |
+|---|---|---|
+| 06 Home Court | `breaker`, "Blind them", at (572.7, -27.1, 91.6) | sits 20 cm behind a partition, no line from anywhere in its radius |
+| 08 Command Performance | `coat/king`, "Change costume", at (140.9, -35.3, 273.6) | sits inside a wall |
+
+Missions that read the key themselves, with ranges of their own, so no prompt can know of it: 03 (`ride.ts`, `kitchen.ts`, `table.ts`, `boy.ts`), 09 `siege.ts`, 11 `wagons.ts`, 13 `bridge.ts`, 14 `bench.ts`, 16 `king.ts`; `src/sim/bosses/herald.ts`, `archivist.ts`, `src/sim/plays.ts`.
+
+## Tried, mission by mission
+
+Each session: real keys and mouse through `tools/play`, at least two minutes of play time unless it says otherwise, the pictures looked at. Most of it was steered by a script that runs at the marker and at things nearby and gets stuck at walls, so it is messy, and it is not a person playing the mission through. Pictures one second apart say nothing about how it feels.
+
+| Mission | Place | What I did | Seen to work | Seen to fail | Not checked |
+|---|---|---|---|---|---|
+| 01 Quiet Hours | bedroom, `armed`, 3:40 in all | Every piece of furniture, the pause in the film, a fight without a gun, went down, got up, went down again, the hall, the kitchen | No sign at things that do nothing; "Get up" with its ring; own health bar; goal and who is hitting him; back at the checkpoint | No marker in this mission, not even for whoever asks (repaired since) | The cables, the hood of the truck |
+| 02 Toll Road | `stall`, `strip`, 3:10 in all | Ran past the pickup, to the ramp, along the houses, stood in a corner with four soldiers, went down | Mark on the pickup from 14 m; goal and marker change with the act; "Get up" | – | Pushing Walt's car, the chain, the hood |
+| 03 Dine In | `kitchen`, 3:10 in all | Round the building, the drive-through, the kitchen, took a brick, held the tin and the warm pot | "Take brick"; marks at the shelf; the ring; the one he holds stays while the crowd passes | "Use" without a word (listed below) | Carrying bowls to the end |
+| 04 New Year | start, 2:10 | Cut bonds, forced the door, the gate, out to the fence, badly hurt | "Cut bonds" with ring, "Force door", mark at the gate from 7 m, health bar red when low | "Reach the marker" was said unasked (repaired since) | Winch, valves, cannon |
+| 11 Last Mile | `chase`, 0:55, and with four players from a recording, 0:30 | Ran at a car, pressed too early, drove, got out; one goes down, a friend lets go once and helps again | Mark on the car, "Get in", "Get out" only after standing; "Down", "Helping", "Getting up", both rings start again after letting go | Name of the mission and goal lay on each other, the fallen one saw no ring, names lay on each other (all three repaired, seen again) | |
+@@REST@@
+
+## Faults of others, seen in passing
+
+- **Camera.** 03 at about 11 s: the lantern post stands right before the lens. 01 bathroom: the lens goes behind the shower curtain and he cannot be seen. 01 clubhouse: when he goes down, the soldiers around him fill the picture.
+- **Movement / camera.** 01 bathroom, pressed into the corner beside the door frame: his look turns up to 60° away from the view, because the cross meets the near wall.
+
+@@OPEN@@

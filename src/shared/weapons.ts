@@ -1,5 +1,10 @@
 import type { WeaponId } from './types.ts';
 
+/** An explicitly bare campaign start has no slots until the first pickup. */
+export function startingWeapons(weapons: readonly WeaponId[] | undefined, campaign: boolean): readonly WeaponId[] {
+  return weapons && (campaign || weapons.length) ? weapons : ['pistol', 'pumpShotgun', 'huntingRifle', 'knife'];
+}
+
 export type ReloadStep = { action: 'open' | 'insert' | 'chamber'; ticks: number };
 export interface WeaponSpec {
   damage: number;

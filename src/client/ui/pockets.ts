@@ -1,5 +1,6 @@
 import type { PlayerState, Snapshot } from '../../shared/types.ts';
 import { bundle, fits, OPEN, TEND, type Find } from '../../shared/pockets.ts';
+import { canUseWeaponInSeat } from '../../shared/boards.ts';
 import { isJunk } from '../../shared/toss.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import { Vector3, type PerspectiveCamera } from 'three/webgpu';
@@ -38,15 +39,15 @@ export function pockets() {
   // Leave the bottom subtitle band clear even in a small window.
   root.style.bottom = 'max(23%, 95px)';
   const chosen = el('div'), block = el('div', '', '×'), projected = new Vector3();
-  chosen.style.cssText = 'position:absolute;bottom:78px;right:36px;font-weight:650;font-size:16px;text-shadow:0 1px 4px black';
+  chosen.style.cssText = 'position:absolute;bottom:96px;right:36px;font-weight:650;font-size:16px;text-shadow:0 1px 4px black';
   block.style.cssText = 'position:absolute;transform:translate(-50%,-50%);color:#ff8063;font:bold 24px/1 sans-serif;text-shadow:0 1px 3px black';
   block.hidden = chosen.hidden = true;
   let last = '', weapon = '', until = 0;
-  function show(p: PlayerState, s: Snapshot, pad: boolean, camera: PerspectiveCamera) {
+  function show(p: PlayerState, s: Snapshot, pad: boolean, camera: PerspectiveCamera, handsFree: boolean) {
     const b = p.pack;
     const open = b?.opened !== undefined;
     root.classList.toggle('open',open);
-    const quiet = open || p.unarmed || p.health <= 0 || p.vehicle !== null || s.weaponsLowered;
+    const quiet = open || p.unarmed || p.health <= 0 || !handsFree || s.weaponsLowered;
     if (p.weapon !== weapon) {
       until = weapon ? s.tick + 36 : 0;
       weapon = p.weapon;

@@ -55,8 +55,10 @@ async function serve() {
     const tell = () => document.dispatchEvent(new Event('pointerlockchange'));
     Element.prototype.requestPointerLock = async function () { held = this; tell(); };
     document.exitPointerLock = () => { if (held) { held = null; tell(); } };
+    // A browser takes Escape for itself while it holds the mouse: it gives the mouse back, and the page hears only of that. So the pause opens here as it does for people.
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && held) { e.stopImmediatePropagation(); e.preventDefault(); document.exitPointerLock(); } }, true);
   });
-  const query = menu ? '' : `${option('act') ? 'lab&go&' : ''}play&mission=${option('mission', '01-quiet-hours')}&tier=${option('tier', 'high')}&drs=0${option('act') ? `&act=${option('act')}` : ''}${option('query') ? `&${option('query')}` : ''}`;
+  const query = menu ? '' : `${option('act') ? 'lab&go&' : ''}play&person&mission=${option('mission', '01-quiet-hours')}&tier=${option('tier', 'high')}&drs=0${option('act') ? `&act=${option('act')}` : ''}${option('query') ? `&${option('query')}` : ''}`;
   const turn = async (work) => { const end = await takeTurn('picture'); try { return await work(); } finally { await end(); } };
   const session = await turn(async () => {
     const opened = await open({ query, size: option('size', '1280x720'), ready: menu ? 5000 : 150_000, held: true, before });
@@ -83,7 +85,7 @@ async function serve() {
   const facts = () => page.evaluate(() => {
     const g = window.__game, s = g?.ctx?.snapshot, me = s?.players.find((p) => p.id === g.ctx.transport?.playerId) ?? s?.players[0]; if (!me) return null;
     const c = g.ctx.camera.position, f = (v) => +v.toFixed(2);
-    return { tick: s.tick, act: s.objective?.id, goal: s.objective?.goal, at: me.position.map(f), v: f(Math.hypot(me.velocity[0], me.velocity[2])), yaw: f(me.yaw), health: Math.round(me.health), stance: me.stance, weapon: me.weapon, ammo: me.ammo, vehicle: me.vehicle, use: me.use ?? null, aiming: !!me.aiming, stunt: me.stunt?.kind ?? null, film: !!g.ctx.film?.active, lens: f(Math.hypot(c.x - me.position[0], c.y - me.position[1] - 1.5, c.z - me.position[2])), target: s.objective?.target?.map(f) };
+    return { tick: s.tick, act: s.objective?.id, goal: s.objective?.goal, at: me.position.map(f), v: f(Math.hypot(me.velocity[0], me.velocity[2])), yaw: f(me.yaw), health: Math.round(me.health), stance: me.stance, weapon: me.weapon, ammo: me.ammo, vehicle: me.vehicle, use: me.use ?? null, on: me.on, no: me.no, around: me.around, marks: document.querySelectorAll('.usable.on').length, aiming: !!me.aiming, stunt: me.stunt?.kind ?? null, film: !!g.ctx.film?.active, lens: f(Math.hypot(c.x - me.position[0], c.y - me.position[1] - 1.5, c.z - me.position[2])), target: s.objective?.target?.map(f) };
   });
   const read = (text) => text.split(';').map((part) => part.trim()).filter(Boolean).map((part) => {
     const words = part.split(/\s+/), i = words.indexOf('turn'), by = i < 0 ? [0, 0] : words.splice(i, 3).slice(1).map(Number);

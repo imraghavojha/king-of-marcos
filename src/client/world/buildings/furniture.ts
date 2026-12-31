@@ -1,3 +1,4 @@
+import { room } from '../../../shared/room.ts';
 import type { Panel } from '../../../shared/city.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import type { Context } from './facade.ts';
@@ -32,23 +33,9 @@ const PIECES: Record<string, Piece> = {
 };
 function legsAt(put: Put, x: number, z: number, w: number, d: number, h: number, l: Look) { for (const a of [-1, 1]) for (const b of [-1, 1]) put([x + a * (w - 0.04) - 0.02, 0, z + b * (d - 0.04) - 0.02], [x + a * (w - 0.04) + 0.02, h, z + b * (d - 0.04) + 0.02], l); }
 
-const ROOMS: Record<string, readonly string[]> = {
-  home: ['sofa', 'bed', 'table', 'kitchen', 'shelves', 'bed', 'desk'], motel: ['bed', 'bed', 'desk'], shop: ['goods', 'goods', 'goods', 'counter'], diner: ['booth', 'booth', 'table', 'counter'],
-  office: ['desk', 'desk', 'shelves', 'table'], school: ['seats', 'desk', 'shelves', 'seats'], church: ['pews'], store: ['crates', 'crates', 'shelves'], none: [],
-};
-const USE: Record<string, keyof typeof ROOMS> = {
-  bungalow: 'home', victorian: 'home', ranch: 'home', suburban: 'home', trailer: 'home', duplex: 'home', garden: 'home', midrise: 'home', motel: 'motel', bigBox: 'shop', strip: 'shop', downtown: 'diner',
-  fastFood: 'diner', fuel: 'shop', office: 'office', campusStone: 'school', campusBrick: 'school', church: 'church', warehouse: 'store', shed: 'store',
-};
-
 export function furnish(sink: MeshSink, f: Frame, p: Panel, c: Context, id: number) {
-  const pieces = ROOMS[USE[c.look.family] ?? 'none'], [w, h, d] = p.half;
-  // Leave stair landings, small corners and about a third of the floor empty.
-  if (!pieces.length || p.opening || p.outline || Math.min(w, d) < 1.25) return;
-  let state = Math.imul(c.look.seed ^ (id * 2654435761), 1597334677) >>> 0;
-  const pick = (n: number) => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return (state >>> 8) % n; };
-  if (pick(10) < 3) return;
-  const name = pieces[pick(pieces.length)], turn = (w >= d ? 0 : 1) + 2 * pick(2), yaw = (turn * Math.PI) / 2;
-  const at = new Frame(f.point((pick(5) - 2) * 0.08, h, (pick(5) - 2) * 0.08), p.yaw + yaw);
+  const piece = room(p, c.look, id, c.building.id);
+  if (!piece) return;
+  const { name, x, z, yaw, pick } = piece, at = new Frame(f.point(x, p.half[1], z), yaw);
   PIECES[name]((a, b, l) => box(sink, at, [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.min(a[2], b[2])], [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.max(a[2], b[2])], l), pick, sink, at);
 }

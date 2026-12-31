@@ -5,7 +5,7 @@ import { Button as B, type InputFrame, type PlayerState, type Vec3, type Vehicle
 import { CARS } from '../shared/car-specs.ts';
 import { gait, REEL } from '../shared/gait.ts';
 import { freePosition, strike } from '../shared/movement.ts';
-import { BESIDE, doorAt, doorsOf, HOLDS, wayRound } from '../shared/boards.ts';
+import { BESIDE, doorAt, doorsOf, holds, sits, wayRound } from '../shared/boards.ts';
 import { handling, integrateVehicle, outline, rainOf, reach, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 export { handling } from '../shared/vehicle.ts';
 import { unit, dist, type Car } from './state.ts';
@@ -118,18 +118,17 @@ function inReach(g: Game, p: PlayerState, only?: Car): Car | undefined {
   }
   return selected;
 }
-/** Steps until he sits, from the door on: as long as the picture of it takes (client/characters/players/boarding.ts). */
-const SITS = 13, MOUNTS = 22, /** Faster than this nobody walks round it to its door. */ ROLLS = 1.5, /** Steps after which he gives it up. */ GIVES_UP = 180;
+const /** Faster than this nobody walks round it to its door. */ ROLLS = 1.5, /** Steps after which he gives it up. */ GIVES_UP = 180;
 /**
  * The use key beside a vehicle. He walks round it to the door of his seat, or to the one on the other side if that is nearer or his own is blocked, and
  * gets in there. True if there is something to get into.
  */
-export function board(g: Game, p: PlayerState, apply = true) {
-  const v = inReach(g, p);
+export function board(g: Game, p: PlayerState, apply = true, only?: Car) {
+  const v = inReach(g, p, only);
   if (!v || !apply) return !!v;
   const near = Math.hypot(v.velocity[0], v.velocity[2]) > ROLLS || v.kind === 'glassBoat' || p.swimming || p.position[1] > v.position[1] + 0.6 ? null : nearestDoor(g, p, v);
   // Whoever stands in it already, because it was put where he was, has no way to go.
-  if (!near || near.far < HOLDS || withinVehicle(v, p.position[0], p.position[2], 0)) { getIn(g, p, v); return true; }
+  if (!near || near.far < holds(v.kind) || withinVehicle(v, p.position[0], p.position[2], 0)) { getIn(g, p, v); return true; }
   p.boards = { car: v.id, side: near.side, fore: near.fore };
   g.s.counters[`boards/${p.id}`] = g.s.time;
   return true;
@@ -137,7 +136,7 @@ export function board(g: Game, p: PlayerState, apply = true) {
 function getIn(g: Game, p: PlayerState, v: Car) {
   const first = !v.occupants.length;
   if (!enter(g, p, true, v)) return;
-  if (first && Math.hypot(v.velocity[0], v.velocity[2]) <= ROLLS && v.kind !== 'glassBoat') v.settles = v.kind === 'horse' ? MOUNTS : SITS;
+  if (first && Math.hypot(v.velocity[0], v.velocity[2]) <= ROLLS && v.kind !== 'glassBoat') v.settles = sits(v.kind);
 }
 /** The door with the shortest way to it. Behind the one there may be a wall or a drop. */
 function nearestDoor(g: Game, p: PlayerState, v: Car) {
@@ -157,14 +156,15 @@ export function boarding(g: Game, p: PlayerState, f: InputFrame, pressed: number
   const stops = () => { delete p.boards; delete g.s.counters[`boards/${p.id}`]; delete g.s.counters[key]; };
   if (!v || !(v.health > 0) || p.health <= 0 || p.vehicle !== null || p.stunt || p.floored || p.swimming || p.hooked !== undefined || p.carrying || p.dragging !== undefined ||
     v.occupants.length >= handling[v.kind].seats || v.held !== undefined || Math.hypot(v.velocity[0], v.velocity[2]) > ROLLS * 2 || since > GIVES_UP ||
-    pressed & (B.use | B.jump | B.crouch | B.fire | B.aim | B.melee | B.throwItem)) return stops();
+    // A second press right after the first comes from impatience and is no change of mind.
+    pressed & ((since > 15 ? B.use : 0) | B.jump | B.crouch | B.fire | B.aim | B.melee | B.throwItem)) return stops();
   const { x, z, far } = wayRound(v, p.position[0], p.position[2], b.side, b.fore);
-  if (far < HOLDS) { stops(); getIn(g, p, v); return; }
+  if (far < holds(v.kind)) { stops(); getIn(g, p, v); return; }
   const s = Math.sin(f.yaw), c = Math.cos(f.yaw), wx = f.moveX * c - f.moveY * s, wz = -f.moveX * s - f.moveY * c;
   // The key he came with is still down for a moment, and it points at the car.
   if (since > 5 && Math.hypot(wx, wz) > 0.5 && (wx * (x - p.position[0]) + wz * (z - p.position[2])) < 0 && wx * (v.position[0] - p.position[0]) + wz * (v.position[2] - p.position[2]) < 0) return stops();
   // Something stands in the way round it. From here he gets in as well as he can.
-  if (since % 20 === 19) { if ((g.s.counters[key] ?? Infinity) - far < 0.3) { stops(); if (inReach(g, p, v)) getIn(g, p, v); return; } g.s.counters[key] = far; }
+  if (since % 10 === 9) { if ((g.s.counters[key] ?? Infinity) - far < 0.15) { stops(); if (inReach(g, p, v)) getIn(g, p, v); return; } g.s.counters[key] = far; }
 }
 export function enter(g: Game, p: PlayerState, apply = true, only?: Car) {
   const v = inReach(g, p, only), selected = v ? v.id : -1;
@@ -291,8 +291,29 @@ function patrol(g: Game, v: Game['s']['vehicles'][number]) {
       const creeps = time - (counters[waits] ??= time) > 90 + STOPS;
       f.moveY = creeps ? (v.speed < 1.2 ? 0.4 : v.speed > 2 ? -1 : 0) : v.speed > 0.7 ? -1 : 0;
     }
+    if (counters[waits] === undefined) backs(g, v, error);
   }
   return f;
+}
+/** Ticks at a standstill with the foot down after which something is in the way for good, and how long one backs away from it at most. */
+const STUCK = 18, BACKS = 80;
+/**
+ * No car turns on the spot. Where the road is too narrow to come round in one go, or its nose stands against something, it backs with the wheel over the other way
+ * until it points about where it wants to go, or until it touches something behind it, and tries again.
+ */
+function backs(g: Game, v: Car, error: number) {
+  const { counters, time } = g.s, f = g.autoDrive, still = `car/still/${v.id}`, from = `car/backs/${v.id}`;
+  if (counters[from] === undefined) {
+    if (f.moveY <= 0 || Math.abs(v.speed) > 0.35) { delete counters[still]; return; }
+    if (time - (counters[still] ??= time) < STUCK) return;
+    delete counters[still];
+    counters[from] = time;
+  }
+  const since = time - counters[from];
+  if (since > BACKS || (since > 12 && Math.abs(error) < 0.5) || (since > STUCK && v.speed > -0.2)) { delete counters[from]; return; }
+  f.moveX = -Math.sign(error) * Math.min(1, Math.abs(error) * 2);
+  f.moveY = v.speed > -2.6 ? -1 : 0;
+  f.buttons = 0;
 }
 // ---- A car and people. The car's side is here: it is never inside a person, pays for him, and says so. The body's side reads carMeets()
 // at the end of the tick, and it alone moves people, throws them and hurts players.

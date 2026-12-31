@@ -1,9 +1,11 @@
 import type { Game } from './index.ts';
-import { Button, type PlayerState, type Vec3, type VehicleId } from '../shared/types.ts';
+import { type PlayerState, type Vec3, type VehicleId } from '../shared/types.ts';
 import { guardOf } from './pressure.ts';
 import { newMotion, support } from '../shared/movement.ts';
 import { addVehicle } from './vehicles.ts';
+import { LOOK, MARKER } from '../shared/goals.ts';
 import { dist } from './state.ts';
+import { grips, propInReach } from './offers.ts';
 import { away, chance, muster, populate, queuePopulation, regionOf, regroup, watch, within } from './population.ts';
 import { Land } from './land.ts';
 import { markShifted } from './heave.ts';
@@ -67,7 +69,7 @@ function guidance(g: Game) {
   }
   const key = 'guidance/' + g.s.step;
   const def = g.mission.props ?? [];
-  const label = (i: number) => i === -1 ? 'Look around' : i === -2 ? 'Reach the marker' : def[i]?.says;
+  const label = (i: number) => i === -1 ? LOOK : i === -2 ? MARKER : def[i]?.says;
   if (objective.goal && objective.goal !== label(g.s.counters[key])) return;
   const at = objective.target;
   let match = at ? -2 : -1, near = 9;
@@ -267,13 +269,7 @@ function work(g: Game) {
     const prop = s.props[i];
     if (!def.work || !prop.active) return;
     // Four hands are faster than two. Nobody ever needs them.
-    const hands = s.players.filter(
-      (p, k) =>
-        p.health > 0 &&
-        s.kit[k].frame.buttons & Button.use &&
-        dist(prop.position, p.position) < (def.radius ?? 2) ** 2 &&
-        !g.world.covered(p.position[0], p.position[1] + 1, p.position[2], ...prop.position),
-    ).length;
+    const hands = s.players.filter((p) => grips(g, p, 'prop', i) && propInReach(g, p, i, 0.3)).length;
     const key = 'work/' + def.id;
     if (hands) {
       s.counters[key] = (s.counters[key] ?? 0) + 1 + 0.6 * (hands - 1);

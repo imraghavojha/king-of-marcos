@@ -28,12 +28,34 @@
 .key { position: absolute; bottom: 24%; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 600; white-space: nowrap; opacity: 0; transition: opacity .2s; }
 .key kbd { font: inherit; font-weight: 700; min-width: 20px; padding: 4px 7px 1px; text-align: center; border: 2px solid var(--paper); border-radius: 6px; background: rgb(0 0 0 / .35); }
 .key.on { opacity: 1; }
-.key i { position: absolute; left: 0; bottom: -9px; width: 0; height: 4px; border-radius: 2px; background: var(--paper); box-shadow: 0 1px 3px rgb(0 0 0 / .75); }
-.hud.away > :not(.line) { visibility: hidden; }
+/* What can be used: a mark from afar, the key and a word within reach (prompts.ts). Without a place of its own the key stands below the middle. */
+.prompts { position: absolute; inset: 0; }
+.usable { position: absolute; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: var(--paper); border: 2.5px solid rgb(12 13 15 / .75); box-sizing: border-box; box-shadow: 0 0 0 1.5px rgb(255 255 255 / .55), 0 0 7px rgb(0 0 0 / .6); transform: scale(0); opacity: 0; transition: transform .16s, opacity .16s; }
+.usable.on { transform: scale(var(--size, 1)); opacity: .92; } .usable.on.behind { opacity: 0; }
+.use { position: absolute; left: 50%; top: 74%; height: 0; display: flex; align-items: center; gap: 9px; margin-left: -15px; font-size: 18px; font-weight: 650; white-space: nowrap; opacity: 0; transform: scale(.7); transform-origin: 15px 0; transition: opacity .12s, transform .12s; }
+.use.on { opacity: 1; transform: none; }
+.use:not(.there) { transform: translateX(-32px); }
+.use kbd { position: relative; flex: none; font: inherit; font-size: 16px; font-weight: 750; width: 30px; height: 30px; line-height: 33px; text-align: center; border-radius: 7px; color: #15161a; background: var(--paper); box-shadow: 0 1px 6px rgb(0 0 0 / .65); text-shadow: none; transition: transform .07s; }
+.use.pressed kbd { transform: scale(.86); }
+.use.holds kbd { border-radius: 50%; } .use.raised kbd { color: transparent; background: rgb(12 13 15 / .45); box-shadow: none; }
+.use svg { display: none; position: absolute; inset: -7px; width: 44px; height: 44px; transform: rotate(-90deg); fill: none; stroke: rgb(12 13 15 / .6); stroke-width: 4; }
+.use .fill { stroke: var(--paper); stroke-width: 4; }
+.use.holds svg { display: block; } .use.holds { gap: 15px; }
+.no { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); font-size: 18px; font-weight: 600; color: var(--dim); }
+.health { width: 132px; height: 6px; border-radius: 3px; background: rgb(12 13 15 / .6); overflow: hidden; opacity: 0; transition: opacity .4s; }
+.health i { display: block; height: 100%; background: var(--paper); transition: width .15s; }
+.health.on { opacity: 1; } .health.low i { background: #ff7a57; }
+.hud > .health { position: absolute; right: 36px; bottom: 80px; }
+.crew { position: absolute; left: 36px; bottom: 78px; display: grid; gap: 5px; }
+.mate { display: grid; grid-template-columns: 4.6em 92px auto; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; }
+.mate .health { width: 92px; height: 5px; } .mate em { font-style: normal; } .mate.down { color: #ff9a7d; } .mate.down .health i { background: #ff7a57; } .mate.gone { opacity: .55; }
 .friend { position: absolute; transform: translate(-50%, -100%); font-size: 15px; font-weight: 600; white-space: nowrap; }
 .friend.down { color: #ff9a7d; }
+.friend.down::after { content: ''; display: block; height: 4px; margin-top: 2px; border-radius: 2px; background: linear-gradient(90deg, currentColor calc(var(--left, 0) * 100%), rgb(12 13 15 / .6) 0); }
+.friend.helped { color: var(--paper); }
 .friend.gone { opacity: .6; font-weight: 400; }
 .friend.taken { font-size: 18px; animation: wait .45s ease-in-out infinite alternate; }
+.hud.away > :not(.line) { visibility: hidden; }
 .screen { position: absolute; z-index: 2; inset: 0; display: flex; pointer-events: auto; }
 .screen[hidden] { display: none; }
 .screen > .menu { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--dim) transparent; justify-content: safe center; max-height: 100%; box-sizing: border-box; }
@@ -42,10 +64,14 @@
 .pick { all: unset; cursor: pointer; padding: 7px 0; font-size: 27px; font-weight: 600; color: var(--dim); }
 /* `all: unset` takes away what `hidden` does. */
 .pick[hidden] { display: none; }
+.pick small { margin-left: 16px; font-size: 17px; font-weight: 500; color: var(--dim); }
 .invite > .pick:not([hidden]) { display: block; }
-.pick:hover, .pick:focus-visible, .pick.on { color: var(--paper); }
+.pick:focus, .pick.on { color: var(--paper); }
 .pick.on { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
-.pick:focus-visible { outline: 0; box-shadow: -14px 0 0 -10px var(--paper); }
+/* One light for mouse, keys and pad: the mouse takes the focus with it (menu.ts). */
+.pick:focus { outline: 0; }
+.menu > .pick:focus, .days .pick:focus, .invite > .pick:focus { background: linear-gradient(var(--rust), var(--rust)) -0px 50% / 4px 62% no-repeat; padding-left: 16px; margin-left: -16px; }
+.row .pick:focus { background: rgb(238 233 221 / .14); box-shadow: 0 0 0 8px rgb(238 233 221 / .14); border-radius: 2px; }
 .pick[disabled] { opacity: .35; pointer-events: none; }
 .days { overflow: auto; max-height: 58vh; display: grid; margin-bottom: 20px; }
 .days .pick { display: grid; grid-template-columns: 8.2em 1fr; font-size: 20px; padding: 6px 0; }
@@ -56,8 +82,11 @@
 .menu label, .menu .field { display: grid; grid-template-columns: minmax(6em, 10em) minmax(0, 1fr) 2.6em; align-items: center; gap: 16px; font-size: 19px; padding: 7px 0; }
 .menu input[type=range] { accent-color: var(--paper); }
 .menu input[type=checkbox] { appearance: none; justify-self: start; width: 22px; height: 22px; margin: 0; border: 2px solid var(--dim); border-radius: 4px; }
-.menu input[type=checkbox]:checked { background: var(--paper); border-color: var(--paper); }
+.menu input[type=checkbox]:checked { background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%2315161a' stroke-width='2.6'%3E%3Cpath d='M4 9.5l3.4 3.4L14 5.6'/%3E%3C/svg%3E") center / 100%; border-color: var(--paper); }
 .menu input:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; }
+.menu label:focus-within { background: linear-gradient(90deg, rgb(238 233 221 / .14), transparent); box-shadow: -12px 0 0 rgb(238 233 221 / .14); }
+/* Wide pages stand on an even ground, so that a number at their right edge can be read before a bright sky. */
+.backdrop + .shade:has(label, .controls, .credits) { background: rgb(9 10 12 / .78); }
 .menu .field .row { margin: 0; grid-column: 2 / -1; }
 .menu output { text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; }
 .menu input[type=range] { width: 100%; min-width: 0; margin: 0; }
@@ -105,4 +134,4 @@
 .packCall::after { content:''; display:block; position:relative; top:2px; width:120px; margin:auto; height:2px; transform:scaleX(var(--treated)); background:#ffdd94; }
 .packKeys { display:flex; gap:13px; justify-content:center; font-size:14px; text-shadow:0 1px 3px #000; }
 .packKeys kbd { padding:2px 5px; font:inherit; font-weight:650; border-radius:3px; border:1px solid #fff8; background:#181a19b8; }
-.hud.packing :is(.key,.ammo,.cross) { opacity:0 !important; }
+.hud.packing :is(.key,.prompts,.ammo,.cross) { opacity:0 !important; }

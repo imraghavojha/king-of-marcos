@@ -1,3 +1,4 @@
+import { places } from '../../../../src/shared/campus-seats.ts';
 import { NAMES } from '../../../../content/names.ts';
 import * as T from 'three/webgpu';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -141,9 +142,12 @@ export function dress(root,ctx,info,fixtures){
     types.get(name).parts.push({id,matrix:dummy.matrix.clone(),x,y,z});
   }
   smallThings(info,add);
-  for(const [id,x,y,z,w,d,count,pc,style] of fixtures.furniture){
-    if(style==='theatre'){
-      add('theatre',id,x,y,z,w,()=>model(({soft,box,pipe})=>{
+  const seating=places(info.slug);
+  for(const [id,x,y,z,a,kind] of seating){
+    if(kind==='monitor')add(kind,id,x,y,z,a,()=>terminal(quiet?0x19191a:0x43596c));
+    else if(kind!=='theatre')add(kind,id,x,y,z,a,()=>chair(kind,upholstery));
+    else {
+      add('theatre',id,x,y,z,a,()=>model(({soft,box,pipe})=>{
         soft(wine,0,.46,0,.535,.124,.48,.056);
         soft(ink,0,.78,.187,.573,.745,.135,.061,.13);
         soft(0x972e3c,0,.782,.123,.54,.71,.12,.056,.13);
@@ -154,12 +158,10 @@ export function dress(root,ctx,info,fixtures){
         }
         for(let j=0;j<5;j++)box(0xd7ae63,.027*Math.sin(j*1.2566),.915+.027*Math.cos(j*1.2566),.039,.012,.065,.008,.136,0,-j*1.2566);
       }));
-    }else if(style==='banquet'){
-      for(let i=0;i<count;i++){
-        const a=i*2*Math.PI/count;
-        add('red',id,x+1.28*Math.sin(a),y-1.28*Math.cos(a),z,a,()=>chair('red',upholstery));
-      }
-    }else{
+    }
+  }
+  for(const [id,x,y,z,w,d,count,,style] of fixtures.furniture){
+    if(style==='desk'){
       if(!count)continue;
       if(id%4===0)add('bottle',id,x+w*.37,y+.22,z,0,()=>model(({add})=>{
         add(new T.CylinderGeometry(.039,.037,.195,10),0x72a6a6,0,.852,0);
@@ -170,18 +172,14 @@ export function dress(root,ctx,info,fixtures){
         soft(ivory,0,.78,0,.077,.043,.095,.012);
         for(let i=0;i<10;i++)pipe(ink,.005,[.152+.118*Math.cos(i*.6),.754,.09*Math.sin(i*.6)],[.152+.118*Math.cos(i*.6+.6),.754,.09*Math.sin(i*.6+.6)]);
       }));
-      if(id%9===3)add('jacket',id,x-w*(.5-.5/count),y-d/2-.54,z,0,()=>model(({soft})=>{
+      const coat=id%9===3 && seating.find(([panel,u,v,,,kind])=>id===panel && v<y && Math.abs(u-(x-w*(.5-.5/count)))<.01 && (kind==='oak'||kind==='lab'));
+      if(coat)add('jacket',id,coat[1],coat[2]-.234,z,0,()=>model(({soft})=>{
         soft(0x384459,0,.68,0,.44,.61,.135,.061,-.12);
         soft(0x45566f,.04,.945,.042,.34,.12,.18,.052);
         for(const k of [-1,1])soft(0x45566f,k*.209,.65,.05,.147,.61,.13,.064,.19,0,.12*k);
       }));
       add('lip',id,x,y,z,0,()=>model(({soft})=>soft(quiet?0x815e3b:oak,0,.717,0,1,.06,1,.019)),w,d);
-      for(const s of [-1,1])for(let i=0;i<count;i++){
-        const u=x+w*((i+.5)/count-.5),v=y-s*(d/2+.306),a=s>0?0:Math.PI;
-        const kind=pc?'lab':'oak';
-        add(kind,id,u,v,z,a+Math.sin(id+i+s)*.115,()=>chair(kind,upholstery));
-        if(pc)add('monitor',id,u,y-s*.165,z,a,()=>terminal(quiet?0x19191a:0x43596c));
-      }
+
     }
   }
   const prev=vec(1e5,0,0),eye=new T.Vector3(),missing=new Set();

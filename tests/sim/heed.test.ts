@@ -75,13 +75,38 @@ test('a mission that has its own scene for this moment keeps every man it wants 
   until(g, HIT + 12, () => { for (const i of has) assert.ok(!g.s.army.stun[i], `man ${i} is staggered out of it`); });
 });
 for (const pose of [undefined, 'guard']) test(`an officer who is buried ${pose ? 'in his pose' : 'while he fights'} does not take the others out of theirs`, () => {
-  let buried = 0;
   for (let seed = 1; seed <= 6; seed++) {
     const g = stage([...[-1.6, 0, 1.6].map((x) => ({ at: [x, 0, 0] as Vec3, pose, unit: 'sergeant' })), ...ring(5, 16, 'guard')], { seed });
-    until(g, HIT + 40, () => { for (const i of all(g)) if (i > 2 && g.s.army.hp[i] > 0) assert.ok(v(g).pose[i], `man ${i} lets go at ${g.s.time - HIT}, seed ${seed}`); });
-    buried += [0, 1, 2].filter((i) => !(g.s.army.hp[i] > 0)).length;
+    // A guard may be physically bowled over. On seed 2 a living officer
+    // hits him four ticks after impact. The death alone must wake nobody.
+    const struck = new Set<number>();
+    until(g, HIT + 40, () => {
+      const b = v(g);
+      for (const e of g.events) if (e.type === 'tumble' && e.what === 'struck') {
+        const by = b.id.indexOf(e.by), hit = b.id.indexOf(e.soldier);
+        assert.ok(by >= 0 && hit >= 0 && g.s.army.thrown[hit]);
+        // The swept contact in kick.ts has a 0.7 m radius. The bodies
+        // can each finish one more step before this snapshot.
+        const speed = (i: number) => Math.hypot(g.s.army.vx[i], g.s.army.vz[i]);
+        assert.ok(Math.hypot(b.x[by] - b.x[hit], b.z[by] - b.z[hit]) <= 0.7 + (speed(by) + speed(hit)) / 30);
+        struck.add(e.soldier);
+      }
+      for (const i of all(g)) if (i > 2 && g.s.army.hp[i] > 0 && !struck.has(b.id[i]))
+        assert.ok(b.pose[i], `man ${i} lets go at ${g.s.time - HIT}, seed ${seed}`);
+    });
   }
-  assert.ok(buried > 0, 'one of them was too slow');
+  // The fighting officers can all escape. Also send one in too late
+  // to dodge, with the guards already in place when the slab drops.
+  const late = stage(ring(8, 16, 'guard'));
+  until(late, HIT - 4);
+  const officer = v(late).count;
+  spawn(late, { unit: 'sergeant', at: [0, 0, 0], fixed: true, ...(pose && { pose: 'guard' as const }) });
+  until(late, HIT - 1);
+  assert.ok(late.s.army.hp[officer] > 0);
+  until(late, HIT + 40, () => {
+    for (let i = 0; i < officer; i++) assert.ok(v(late).pose[i], `guard ${i} woke at ${late.s.time}`);
+  });
+  assert.ok(!(late.s.army.hp[officer] > 0), 'the late arrival was buried');
 });
 test('who fights a player before him goes on, unless it comes down on him', () => {
   const g = stage(ring(6, 12), { more: { start: [0, 0, 7] } }); let led = 0;

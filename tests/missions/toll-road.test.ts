@@ -116,10 +116,10 @@ function stand(g: Game, at: Vec3) {
 const act = (g: Game) => g.s.objective?.id;
 const heard = (events: SimEvent[], phase: string) => events.filter((e) => e.type === 'mission' && e.phase === phase).length;
 /** Nobody does anything, and nobody dies of it. */
-function hold(g: Game, seconds: number, buttons = 0, until?: () => boolean) {
+function hold(g: Game, seconds: number, buttons = 0, until?: () => boolean, look?: Vec3) {
   const events: SimEvent[] = [];
   for (let i = 0; i < seconds * 30 && !until?.(); i++) {
-    for (const p of g.s.players) { p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons }); }
+    for (const p of g.s.players) { p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: look ? Math.atan2(p.position[0] - look[0], p.position[2] - look[2]) : 0, pitch: 0, weaponSlot: 0, buttons }); }
     events.push(...g.tick().events);
   }
   return events;
@@ -225,15 +225,21 @@ test('a hurt truck boils on the chain; whoever lifts the hood is quicker than Wa
     const g = start(1, 'gate'), c = g.runtime, v = c.vehicle('one')!;
     stand(g, [2374, -28.1, -362]);
     hold(g, 1);
-    v.position = [HOOK[0] - 4, -31.3, HOOK[2]]; v.yaw = -Math.PI / 2; v.health = 200;
+    v.position = [HOOK[0] - 4, -31.3, HOOK[2]]; v.yaw = Math.PI / 2; v.health = 200;
     stand(g, [HOOK[0], HOOK[1], HOOK[2] + 1]);
     hold(g, 0.3);
     hold(g, 2, Button.use, () => c.counters.towing !== undefined);
     hold(g, 25, 0, () => c.counters.steam !== undefined);
     assert.ok(c.counters.steam !== undefined && c.prop('hood')!.active, 'it boils');
     const from = g.s.time, at = c.prop('hood')!.position;
-    if (help) stand(g, [at[0] + 0.5, at[1], at[2] + 1.2]);
-    hold(g, 60, help ? Button.use : 0, () => open(c));
+    // In front of the hood and looking at it. Beside the fender the same key opens the door.
+    if (help) {
+      stand(g, [at[0] - 1.1, at[1], at[2] + 0.4]);
+      hold(g, 8, Button.use, () => c.used('hood'), at);
+      // And out of its way again.
+      stand(g, [at[0] - 1.1, at[1], at[2] + 4]);
+    }
+    hold(g, 60, 0, () => open(c));
     assert.ok(open(c));
     return { seconds: (g.s.time - from) / 30, health: v.health };
   };
@@ -366,7 +372,7 @@ for (const [id, wait] of [['line', 12], ['strip', 14], ['ines', 12], ['batteries
     const play = (again: boolean) => {
       const g = start(1, id === 'line' ? undefined : id);
       hold(g, wait);
-      if (again) { const save: Checkpoint = g.save(); hold(g, 6); g.restore(save); }
+      const save: Checkpoint = g.save(); if (again) { hold(g, 6); g.restore(save); }
       const events = hold(g, 10), { players, vehicles, counters } = g.s;
       let men = 0;
       for (const hp of g.s.army.hp) if (hp > 0) men++;
@@ -1070,7 +1076,8 @@ test('Ines: with a receipt one walks up to her upright, and without one, or at a
 });
 test('Ines: a horn that sticks at the other end draws them there', () => {
   const g = queue(south(-27.2, -108)), end = south(-25, -108), far = () => Math.min(...men(g, 'trunks').map((i) => Math.hypot(g.s.army.view.x[i] - end[0], g.s.army.view.z[i] - end[2])));
-  const before = far(), events = hold(g, 4, Button.use | Button.crouch);
+  // With his back to the car he has no hand on its horn.
+  const before = far(), events = hold(g, 4, Button.use | Button.crouch, undefined, g.runtime.prop('horn/stuck')!.position);
   assert.ok(events.some((e) => e.type === 'heard' && e.goes), 'somebody goes to look');
   stand(g, HIDDEN);
   let least = before;
@@ -1084,7 +1091,8 @@ for (const how of ['beside her', 'in her car', 'without anybody'] as const)
     assert.ok(opened(c));
     const car = c.vehicle('ines')!;
     if (how === 'in her car') {
-      hold(g, 0.2); hold(g, 0.1, Button.use);
+      // He goes to her door by himself, and gets in there.
+      hold(g, 0.2); hold(g, 0.1, Button.use); hold(g, 4, 0, () => g.s.players[0].vehicle !== null);
       assert.equal(g.s.players[0].vehicle, car.id, 'it is open now');
       follow(g, 60, () => act(g) !== 'ines');
       assert.equal(c.counters['ines/afoot'], undefined);
@@ -1317,7 +1325,7 @@ test('counted and stalled: saved and restored in the middle of it, it goes on th
   const play = (id: 'fare' | 'stall', again: boolean) => {
     const g = id === 'fare' ? row() : dies(), c = g.runtime;
     hold(g, id === 'fare' ? 32 : 20);
-    if (again) { const save: Checkpoint = g.save(); hold(g, 5); g.restore(save); }
+    const save: Checkpoint = g.save(); if (again) { hold(g, 5); g.restore(save); }
     hold(g, 6);
     return { act: act(g), counters: Object.entries(c.counters).filter(([k]) => /^(fare|stall)\//.test(k)), car: c.vehicle('one')!.position, low: g.s.weaponsLowered, clerk: men(g, 'fare/clerk').map((i) => [g.s.army.view.x[i], g.s.army.view.z[i], g.s.army.view.anim[i]]) };
   };
@@ -1575,7 +1583,7 @@ test('saved and restored while she is on her way back, and while Walt pulls', ()
     const g = start(1, id), c = g.runtime;
     hold(g, 1);
     if (id === 'ines') { stand(g, UNLOCKS); knock(g); hold(g, 9); assert.ok(c.person('ines'), 'on foot'); } else { hold(g, 48); assert.ok(c.counters['cart/walt'] !== undefined, 'he pulls'); }
-    if (again) { const save: Checkpoint = g.save(); hold(g, 6); g.restore(save); }
+    const save: Checkpoint = g.save(); if (again) { hold(g, 6); g.restore(save); }
     hold(g, 8);
     return { act: act(g), who: c.person(id === 'ines' ? 'ines' : 'walt')?.position, cart: c.prop('cart/pull')?.position };
   };

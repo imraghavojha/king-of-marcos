@@ -46,12 +46,12 @@ function game(n = 1) {
   const there = (i: number): Vec3 => { const w = g.s.army.view; return [w.x[i], w.y[i], w.z[i]]; };
   const up = (group: string) => men(group).filter((i) => !g.s.army.view.pose[i]).length;
   const use = (id: string) => { next.push((g) => assert.ok(g.runtime.activate(g.s.props.findIndex((p) => p.id === id)), id + ' cannot be used')); };
-  /** By hand, with the key held, from where somebody would stand. */
+  /** By hand, with the key held, from where somebody would stand, and with his eyes on it: whatever lies behind his back is not meant (src/sim/offers.ts). */
   const work = (id: string, dx = 0, dz = 0, long = 3) => {
-    const [x, y, z] = local(g.s.props.find((p) => p.id === id)!.position), n = said.length;
-    run(long, bowl(x + dx, z + dz, y - 0.6), { buttons: Button.use, until: () => said.includes(id, n) });
+    const at = g.s.props.find((p) => p.id === id)!.position, [x, y, z] = local(at), from = bowl(x + dx, z + dz, y - 0.6), n = said.length;
+    run(long, from, { yaw: Math.atan2(from[0] - at[0], from[2] - at[2]), buttons: Button.use, until: () => said.includes(id, n) });
     assert.ok(said.includes(id, n), id + ' can be worked from where it is');
-    run(0.1, bowl(x + dx, z + dz, y - 0.6));
+    run(0.1, from);
   };
   const shot = (at: Vec3) => { next.push((g) => g.events.push({ type: 'shot', origin: [...at] } as unknown as SimEvent)); };
   run(1 / 30, NOWHERE);
@@ -525,7 +525,8 @@ test('10, the cart: a blanket for everybody who comes, and the others are not th
     const { g, said, run, work } = game(n);
     run(0.5, NOWHERE);
     const lying = g.s.pickups.length;
-    for (let k = 0; k < n; k++) { work('life/blanket', 0.9, -0.9); run(0.4, NOWHERE); }
+    // All of them reach for it in the same moment. A press counts a quarter of a second longer (src/sim/offers.ts), so the second one gets the next blanket without asking again.
+    for (let k = 0; k < n && g.runtime.prop('life/blanket')!.active; k++) { work('life/blanket', 0.9, -0.9); run(0.4, NOWHERE); }
     assert.equal(said.filter((s) => s === 'cart/blanket').length, n);
     assert.ok(!g.runtime.prop('life/blanket')!.active && g.s.pickups.length >= lying);
   }
