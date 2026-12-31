@@ -191,9 +191,15 @@ function descent(p: PlayerState): Vec3 | undefined {
   for (const floor of [7, 6, 5]) {
     const bottom = levels[floor - 1], rise = (levels[floor] - bottom) / 2;
     if (h <= bottom + 0.35) continue;
-    const stairs = floor === 7 ? 1.1 : floor === 5 || across < -3 ? -7.1 : 1.1;
+    // Change to the pond side on seven, before the blocked flight on six.
+    // Someone already descending by the other stair finishes that flight.
+    const inFlight = depth < -1 && h < levels[floor] - 0.35;
+    const stairs = (inFlight ? across > -3 : floor === 7) ? 1.1 : -7.1;
     if (h <= bottom + rise + 0.35) return spot(floor, stairs - 0.95, 1.5);
-    if (Math.abs(across - stairs) > 2.4 || depth > 3) return spot(floor + 1, stairs + 0.95, 0.6);
+    // Clear the end of the central partition before looking down the run.
+    // On the return side the same light through the rail led into the divider.
+    if (!inFlight && (Math.abs(across - stairs - 0.95) > 1.15 || depth > 3))
+      return spot(floor + 1, stairs + 0.95, 1.7);
     return spot(floor, stairs + 0.95, -7.4, rise);
   }
 }

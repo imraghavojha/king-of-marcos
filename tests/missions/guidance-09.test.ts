@@ -30,7 +30,7 @@ test('the roll target is a real available pickup and the automatic breach never 
 
 test('the red floor route uses the unblocked flight on eight and six', () => {
   for (const [floor, stair] of [[8, 1.1], [6, -7.1]]) {
-    const door = spot(floor, stair + 0.95, 0.6);
+    const door = spot(floor, stair + 0.95, 1.7);
     const turn = spot(floor - 1, stair + 0.95, -7.4, (levels[floor - 1] - levels[floor - 2]) / 2);
     assert.deepEqual(clothGoal(at(spot(floor, -3, 4))), door);
     assert.deepEqual(clothGoal(at(door)), turn);
@@ -50,4 +50,12 @@ test('the siege opens only the lift when a teammate stays on the stairs or loses
     stairs(c);
     assert.deepEqual(actions, [{ signal: 'stone/loose' }, { signal: 'stone/hit' }, { collapse: LIFTDOORS[5] }]);
   }
+});
+
+test('from the return side of the partition, clear the rail before descending', () => {
+  const c = at([141.04077, -7.38965, 59.60571], spot(6, -1, 0));
+  c.players[1].health = 0;
+  c.players[1].stance = 'downed';
+  assert.deepEqual(clothGoal(c), spot(8, 1.1 + 0.95, 1.7));
+  assert.deepEqual(clothGoal(at(spot(7, 1, 1.5))), spot(7, -7.1 + 0.95, 1.7));
 });
