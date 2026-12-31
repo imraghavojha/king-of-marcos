@@ -21,6 +21,7 @@
 | Missions 2 6 10 14 | `t3/missions-2-6-10-14-…` | merged to `a0d5c8fcb`, at work |
 | Missions 3 7 11 15 | the same | at work, nothing merged yet |
 | Playing with friends | `t3/fundamentals-playing-with-friends` | began 05:15: a tool for two and more real clients, then what each screen shows |
+| Reuse before our own: three experiments, by people who did not write ours | `t3/reuse-*` | begin 05:50: A walking and vehicles, B animation, C camera and interactions; [rule and results](REUSE.md). Until they report, no new substantial system in these five; repairs go on |
 | Blind players Anna and Boris | none, in a folder outside the repository | playing the unmarked known-bad build |
 
 ## Established
