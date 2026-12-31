@@ -1,7 +1,7 @@
 // On his feet on a piece of the course that drives: the truck in the garage of mission 11, bed and load. He walks about there and has no seat. See Body.boards() and motion/deck.ts.
 import { packWish, wished } from '../../../shared/gait.ts';
 import { toLocal, type Course } from '../../../shared/course.ts';
-import type { PlayerState } from '../../../shared/types.ts';
+import type { PlayerState, VehicleState } from '../../../shared/types.ts';
 import type { Shown } from './animator.ts';
 import { drawnAt, phaseOf } from '../../world/buildings/carry.ts';
 
@@ -33,3 +33,15 @@ export const boarded = (c: Course, p: PlayerState) => p.vehicle === null && !p.s
   && (clings(c, p) >= 0 || (!p.stunt && (p.stance === 'stand' || p.stance === 'crouch' || p.stance === 'air')));
 /** That is no ladder: he goes low on the bed and stays there. */
 export const low = (p: PlayerState): PlayerState => ({ ...p, stunt: undefined, stance: 'crouch', aiming: false, velocity: [0, 0, 0], motion: p.motion && { ...p.motion, wish: undefined } }) as PlayerState;
+/** A car that has become a piece of the course (the belt of the car wash in mission 3) has nobody in it any more: whoever sat there is on a line that goes with it.
+ * Until it lets him go he still sits. Without this he stood up through the roof. The car, and which of its seats: front or back, left or right. */
+export function seated(c: Course | undefined, p: PlayerState, cars: readonly VehicleState[]): { id: number; index: number } | null {
+  const s = p.stunt, l = s?.kind === 'squeeze' ? c?.def.lines?.[s.on] : undefined;
+  if (!l || !c!.def.pieces?.some((q) => q.aboard === l.id && q.vehicle !== undefined)) return null;
+  let id = -1, near = 2.5;
+  for (const v of cars) { const d = v.kind === 'horse' ? 9 : Math.hypot(v.position[0] - p.position[0], v.position[2] - p.position[2]); if (d < near) { near = d; id = v.id; } }
+  if (id < 0) return null;
+  let on = 0, far = Infinity, u = 0;
+  for (let i = 0; i < l.points.length; i++) { if (i) u += Math.hypot(l.points[i][0] - l.points[i - 1][0], l.points[i][1] - l.points[i - 1][1], l.points[i][2] - l.points[i - 1][2]); const d = Math.abs(u - (s!.u ?? 0)); if (d < far) { far = d; on = i; } }
+  return { id, index: (l.points[on][2] > 0.2 ? 2 : 0) + (l.points[on][0] > 0 ? 1 : 0) };
+}

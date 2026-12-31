@@ -337,6 +337,7 @@ export class Support {
         health: anim === 'death' ? 0 : 1,
         // A captured engine is worked by a player. Its shot shows as a projectile.
         windup: anim === 'operate' && !(now.flags[i] & 16) ? now.phase[i] : undefined,
+        built: engine === 5 && now.flags[i] & 16 && now.phase[i] < 1 ? Math.max(old.phase[j], now.phase[i]) : undefined,
         pushing: anim === 'walk',
         rampPitch: engine !== 4 ? undefined : ctx.level?.mission.siegeRamps?.find(({ dock }) =>
           Math.hypot(now.x[i] - dock[0], now.z[i] - dock[2]) < 0.08)?.pitch,

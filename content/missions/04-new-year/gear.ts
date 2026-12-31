@@ -6,7 +6,7 @@ import { FIRES } from './road.ts';
 
 // Feet from the installed ground at each mark, in stadium metres. The picture
 // must not stand on top of its own newly solid crate by asking groundHeight.
-type Model = 'cart' | 'crate' | 'chair' | 'tapingTable' | 'fireBasket' | 'keg';
+type Model = 'cart' | 'crate' | 'chair' | 'tapingTable' | 'fireBasket' | 'keg' | 'tackleSled';
 type Box = [x: number, y: number, z: number, w: number, h: number, d: number, surface?: SurfaceId, pitch?: number];
 const shapes: Record<Model, Box[]> = {
   cart: [
@@ -17,6 +17,18 @@ const shapes: Record<Model, Box[]> = {
       [s * 0.96, 0.478, 0, 0.105, 0.91, 0.91, 'metal'],
     ]),
   ],
+  // The skids lie below a step. Each pad and its diagonal brace has its
+  // own shape, so rounds can go between pads and men can walk behind them.
+  tackleSled: [-2, -1, 0, 1, 2]
+    .flatMap((i): Box[] => [
+      [i * 1.05, 1, -0.6, 0.52, 1.18, 0.28, 'cloth', -0.12],
+      [i * 1.05, 0.655, 0.215, 0.075, 0.075, Math.hypot(1.01, 1.27), 'metal', Math.atan2(1.01, 1.27)],
+      [i * 1.05, 0.08, 0.2, 0.09, 0.09, 2.1, 'metal'],
+    ])
+    .concat([
+      [0, 0.1, -0.5, 4.6, 0.1, 0.1, 'metal'],
+      [0, 0.1, 0.9, 4.6, 0.1, 0.1, 'metal'],
+    ]),
   crate: [[0, 0.2425, 0, 0.89, 0.485, 0.606]],
   chair: [
     [0, 0.236, 0, 0.51, 0.472, 0.46],
@@ -43,6 +55,7 @@ export const guardPost = [
   put('way/crate2', 'crate', 54.7, 23.5, 0.122, yaw + 0.9),
   put('way/crate3', 'crate', 54.6, 24.2, 0.61, yaw + 0.5),
 ];
+export const sleds = [put('sled0', 'tackleSled', 15, 67, 0.15, yaw + 0.2), put('sled1', 'tackleSled', 20.6, 71, 0.15, yaw - 0.3)];
 export const equipment = [
   put('life/butcher', 'crate', TABLE[0] + 1, TABLE[1] + 0.3, 0.15, south + 0.3),
   put('life/couch', 'tapingTable', ...COUCH, 0.083, south),
@@ -87,6 +100,7 @@ function set(id: string, list: Prop[], late = false): Piece {
 export const gear = [
   set('guard post', guardPost),
   set('stadium equipment', equipment),
+  set('tackling sleds', sleds),
   set('road camp', roadside, true),
   set('cart waits', waiting, true),
   set('cart loaded', loaded, true),

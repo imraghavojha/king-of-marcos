@@ -348,7 +348,7 @@ export function heaveTick(g: Game) {
   for (const p of s.players) {
     c.now = p.clock ?? now;
     const on = c.under(p.position, c.now), root = on < 0 ? -1 : rootOf(pieces, on);
-    fallsOn(g, p, c, (i) => root >= 0 && rootOf(pieces, i) === root);
+    fallsOn(g, p, c, (i) => root >= 0 && rootOf(pieces, i) === root, on);
     c.now = now;
   }
   fallsOnArmy(g, c, (i) => rootOf(pieces, i));

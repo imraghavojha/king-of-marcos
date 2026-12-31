@@ -154,6 +154,33 @@ export class HeightField {
     return y === -Infinity ? triangle(a,p,p+6,p+9,x,z) : y;
   }
 
+  /**
+   * Does a way from here to there go over a railing or a low wall that is higher than a step and not above the head? These are narrower than any distance
+   * between two looks along the way, so their four edges are asked and nothing is sampled. Only what `floor` leaves out: everything wide is ground, and is found there.
+   */
+  fenced(x: number,y: number,z: number,X: number,Y: number,Z: number,step: number,tall: number) {
+    const a = this.solids, dx = X-x, dz = Z-z;
+    let last = empty;
+    for (const at of [0,.5,1]) {
+      const list = this.nearby(x+dx*at,z+dz*at);
+      if (list === last) continue;
+      last = list;
+      for (const p of list) {
+        const kind = a[p+13];
+        if (kind <= 3 || kind === 7 || kind === 9) continue;
+        for (let k = 0; k < 4; k++) {
+          const q = p+k*3, r = p+((k+1)%4)*3, ex = a[r]-a[q], ez = a[r+2]-a[q+2], turn = dx*ez-dz*ex;
+          if (Math.abs(turn) < 1e-9) continue;
+          const t = ((a[q]-x)*ez-(a[q+2]-z)*ex)/turn, u = ((a[q]-x)*dz-(a[q+2]-z)*dx)/turn;
+          if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+          const top = a[q+1]+(a[r+1]-a[q+1])*u, feet = y+(Y-y)*t;
+          if (top > feet+step && top-a[p+12] < feet+tall) return true;
+        }
+      }
+    }
+    return false;
+  }
+
   private floor(x: number,z: number,layer: GroundLayer) {
     if (layer === 'terrain') return -1;
     const limit = typeof layer === 'number' ? layer + .4 : Infinity;

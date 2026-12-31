@@ -19,8 +19,9 @@ export const Kind = {
   person: 256, horse: 512, player: 1024, engine: 2048,
   /** Kerbs, decks, walks and steps of the ground. */ ground: 4096,
   /** A vehicle on its way with somebody in it. */ driven: 8192,
+  /** The hull of a boat, for people. What drives meets it in its own way (driver.ts). */ boat: 16384,
 } as const;
-export const TOWN = Kind.solid | Kind.floor | Kind.tree | Kind.parked | Kind.piece | Kind.ground, BODIES = Kind.person | Kind.horse | Kind.player | Kind.car | Kind.driven | Kind.engine;
+export const TOWN = Kind.solid | Kind.floor | Kind.tree | Kind.parked | Kind.piece | Kind.ground, BODIES = Kind.person | Kind.horse | Kind.player | Kind.car | Kind.driven | Kind.engine | Kind.boat;
 /** Everything that stops a body. */
 export const WALLS = TOWN | Kind.holds;
 export const groups = (is: number, meets: number) => ((is << 16) | meets) >>> 0;
@@ -35,6 +36,18 @@ const CELL = 4;
 const key = (a: number, b: number, c: number) => a + 32768 + (c + 32768) * 65536 + (b + 512) * 4294967296;
 /** Steps after which a cube that nobody was in is given back, and how often somebody looks. */
 const KEEPS = 90, LOOKS = 32;
+
+/**
+ * The hull of a boat for people. Below its deck it is as closed as a wall: they waded into the middle of it and stood there with their legs under the
+ * boards. Its top is as high as the shins of somebody who is just high enough to step onto the deck (`deckAt`), so from a jetty he does, and from lower down he cannot get in. Ahead of the deck
+ * the bow goes up as high as the outline: over a rail lower than his shins he walked off the end of the deck and through it. The stern is open.
+ */
+function ship(wide: number, long: number, low: number, top: number) {
+  const TOP = 0.29, DECK = 3.34, POINT = 1.6;
+  const block = (plan: number[][], high: number) => RAPIER.ColliderDesc.convexHull(new Float32Array(plan.flatMap(([x, z]) => [-x, x, -x, x].flatMap((X, k) => [X, k < 2 ? low : high, z]))))!;
+  const at = (z: number) => (wide * (long - z)) / POINT;
+  return [block([[0.05, -long], [wide, POINT - long], [wide, long]], TOP), block([[0.05, -long], [Math.min(wide, at(DECK)), -DECK]], top)];
+}
 
 interface Things { panels: number[]; solids: number[] }
 /** What touches a cube. The same for every space over the same town. */
@@ -247,10 +260,10 @@ export class Space {
     }
     if (boats) for (const v of boats) {
       // One that a piece of the course carries along is that piece. A number that no such piece belongs to only locks its doors.
-      const known = this.cars.get(v.id), there = (v.held === undefined || (v.held >= 0 && course?.def.pieces?.[v.held]?.vehicle === undefined)) && v.kind !== 'glassBoat' && v !== own;
+      const known = this.cars.get(v.id), there = (v.held === undefined || (v.held >= 0 && course?.def.pieces?.[v.held]?.vehicle === undefined)) && (v.kind !== 'glassBoat' || v.health > 0) && v !== own;
       if (!there) { if (known) this.forget(v.id); continue; }
       const [x, y, z] = v.position, [a, b, c, d] = heading(v);
-      const kind = manned(v) ? Kind.driven : Kind.car;
+      const kind = v.kind === 'glassBoat' ? Kind.boat : manned(v) ? Kind.driven : Kind.car;
       if (known) {
         for (const o of known.colliders) if (this.owners.get(o.handle)!.kind !== kind) this.own(o, kind, v.id);
         const t = known.body.translation(), q = known.body.rotation();
@@ -262,6 +275,7 @@ export class Space {
       }
       const { wide, front, back, low, top } = outline[v.kind],
         body = this.engine.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, y, z).setRotation({ x: a, y: b, z: c, w: d }));
+      if (v.kind === 'glassBoat') { this.cars.set(v.id, { body, colliders: ship(wide, front, low, top).map((c) => this.own(this.engine.createCollider(c.setDensity(0).setFriction(0), body), kind, v.id)) }); continue; }
       this.cars.set(v.id, { body, colliders: [this.own(this.engine.createCollider(RAPIER.ColliderDesc.cuboid(wide, (top - low) / 2, (front + back) / 2).setTranslation(0, (top + low) / 2, (back - front) / 2).setDensity(0).setFriction(0), body), kind, v.id)] });
     }
     if (boats) for (const id of this.cars.keys()) if (!boats.some((v) => v.id === id)) this.forget(id);

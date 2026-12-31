@@ -61,7 +61,8 @@ export const areas = {
   // Both vehicles face an open lane. The cart heads west along the south touchline.
   truck: mark(24, 61.8, 3),
   cart: mark(21, 59, 2),
-  sled: mark(16, 66, 3),
+  // In front of the pads, which are solid.
+  sled: mark(16, 65.5, 3),
   striper: mark(22, 13, 2),
   cannon: mark(29.4, 31, 2),
   valveA: mark(35.4, -2, 2),

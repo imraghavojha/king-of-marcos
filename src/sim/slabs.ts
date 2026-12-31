@@ -53,9 +53,11 @@ export function dropping(g: Game, i: number, k: number) {
   const under = g.world.groundHeight(b.x[i], b.z[i], y + 0.41);
   // For a man who walks that is a step, for one who falls the last bit of his way.
   if (under > y - 0.42 && a.vy[i] > FALLS) return false;
-  // The first tick of it does not take the bow out of his hands: whoever is held goes on drawing.
-  if (a.wind[i] && a.vy[i] > -0.5) {
-    a.vy[i] = -0.6;
+  // The first tick of it does not take the bow out of his hands: whoever is held goes on drawing. That tick may have come from authority.ts already.
+  // It counts on from there: set to the same speed every tick, he hung in the air until his shot wherever that file has no say.
+  if (a.wind[i] && a.vy[i] > STARTS) {
+    a.vy[i] -= 0.6;
+    b.y[i] = Math.max(under, y + a.vy[i] / 30);
     return false;
   }
   a.cling[i] = a.wind[i] = a.hurl[i] = 0;

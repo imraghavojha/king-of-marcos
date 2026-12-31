@@ -3,8 +3,11 @@ import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { wound } from '../../src/sim/combat.ts';
+import { unit } from '../../src/sim/state.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { startAt } from '../../src/lab/adapter.ts';
+import { looks } from '../fixtures/looks.ts';
+import { propInReach } from '../../src/sim/offers.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { vehicleHeight } from '../../src/shared/vehicle.ts';
 import { berth, busWay, CREW, farAlong, HOOKS, LONG, pontoon, RAFT } from '../../content/missions/07-high-water/pontoon.ts';
@@ -30,13 +33,14 @@ function start(players = 1) {
   g.tick();
   return g;
 }
-interface How { buttons?: number; yaw?: number; /** The prop everybody looks at: the key takes what one looks at. */ look?: string; each?(t: number): void; until?(e: SimEvent[]): boolean; mortal?: true }
-function run(g: Game, seconds: number, { buttons = 0, yaw = 0, look, each, until, mortal }: How = {}) {
+interface How { buttons?: number; yaw?: number; /** The prop everybody looks at. Without it, at what he can reach. */ look?: string; each?(t: number): void; until?(e: SimEvent[]): boolean; mortal?: true; /** The throttle, for whoever is at a wheel. */ gas?: number }
+/** Who holds the key and sees nothing happen lets go and presses again: a hook wants to be torn at, and the press that did it is spent. */
+function run(g: Game, seconds: number, { buttons = 0, yaw, look, each, until, mortal, gas = 0 }: How = {}) {
   const events: SimEvent[] = [];
   for (let i = 0; i < seconds * 30 && !until?.(events); i++) {
     each?.(i / 30);
     const at = look && g.s.props.find((q) => q.id === look)!.position;
-    for (const p of g.s.players) { if (!mortal) p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: at ? Math.atan2(p.position[0] - at[0], p.position[2] - at[2]) : yaw, pitch: 0, weaponSlot: 0, buttons }); }
+    for (const p of g.s.players) { if (!mortal) p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: gas, ...(at ? { yaw: Math.atan2(p.position[0] - at[0], p.position[2] - at[2]), pitch: 0 } : yaw === undefined && buttons & Button.use ? looks(g, p) : { yaw: yaw ?? 0, pitch: 0 }), weaponSlot: 0, buttons: p.use && !p.done && i % 10 > 7 ? buttons & ~Button.use : buttons }); }
     events.push(...g.tick().events);
   }
   return events;
@@ -89,7 +93,10 @@ test('whoever loses his rope to a knife throws his hook, late enough to be seen,
   assert.ok(g.s.time - t > 60, `${(g.s.time - t) / 30} s`);
   assert.notEqual(p.hooked, undefined);
   p.health = 60;
-  const rest = run(g, 9, { mortal: true });
+  // Only the rope and the water are asked about here. He used to be drawn through the bow into the lake, out of reach of the crossbowmen on the bank. Now its rail holds him, and one of them hit him.
+  const quiet = () => { const { army: a } = g.s; for (let i = 0; i < a.view.count; i++) if (a.view.unit[i] === unit.crossbowman) a.delay[i] = 60; };
+  quiet();
+  const rest = run(g, 9, { mortal: true, each: quiet });
   assert.equal(p.hooked, undefined);
   assert.equal(rest.filter((e) => e.type === 'hook').length, 0, 'and not a second time');
   assert.equal(p.health >= 60, true, `he has lost ${60 - p.health} on the rope and in the water`);
@@ -112,7 +119,7 @@ test('left lying askew and six metres off, she is pulled in, to one rope and the
   beside(g, -6, 0);
   b.yaw += 1.2;
   // Whoever is on her presses the key only when he can reach something, or he would take the wheel.
-  const reach = () => { const p = g.s.players[0].position; return [0, 1].find((k) => { const q = g.s.props.find((o) => o.id === 'drift/rope' + k)!; return q.active && Math.hypot(q.position[0] - p[0], q.position[2] - p[2]) < 4.1; }); };
+  const reach = () => [0, 1].find((k) => propInReach(g, g.s.players[0], g.s.props.findIndex((o) => o.id === 'drift/rope' + k)));
   const events: SimEvent[] = [];
   for (let i = 0; i < 40 * 30 && ropes(ctx(g)); i++) {
     const k = reach();
@@ -190,7 +197,8 @@ test('run the boat into them: one of them loses his rope, and she does not go th
   p.deck = undefined; p.vehicle = b.id; p.stance = 'driving'; b.occupants = [0];
   b.position = [x + 9, b.position[1], z + 2.4]; b.yaw = Math.PI / 2; b.rotation = [0, Math.sin(b.yaw / 2), 0, Math.cos(b.yaw / 2)]; b.speed = 9; b.velocity = [-9, 0, 0];
   let least = 99;
-  const events = run(g, 4, { each: () => { const m = middle(g); least = Math.min(least, Math.hypot(b.position[0] - m[0], b.position[2] - m[2])); } });
+  // At the wheel, with the throttle held. She used to coast into them, and a man of the column who waded across her bow took so much way off her that it was no blow any more.
+  const events = run(g, 4, { gas: 1, each: () => { const m = middle(g); least = Math.min(least, Math.hypot(b.position[0] - m[0], b.position[2] - m[2])); } });
   assert.ok(starts(events, 'drift/rams/') === 1 && ropes(ctx(g)) === 1, `${starts(events, 'drift/rams/')}, ${ropes(ctx(g))}`);
   assert.ok(least > 2, `${least} m`);
 });

@@ -15,7 +15,7 @@ export const FRIENDS: Friend[] = [
   // The gate helpers wait by the foot of the north steps, on the open side of the rail.
   { id: 'swimmer', role: 'neighbour', from: 'river', at: [-315.65, -7.5, 35.9], reaches: 0 },
   { id: 'player1', role: 'owner', from: 'theatre', at: [-318.9, -4.3, 50.8], bow: true },
-  { id: 'player2', role: 'student', from: 'theatre', at: [-320.2, -6.2, 56.8], bow: true, reaches: 3, kind: 'student' },
+  { id: 'player2', role: 'student', from: 'theatre', at: [-318.2, -6.9, 55.4], bow: true, reaches: 3, kind: 'student' },
   { id: 'binder', role: 'roommate', from: 'binder', at: [-315.65, -7.5, 34.65], bow: true, reaches: 1, kind: 'student' },
 ];
 /**

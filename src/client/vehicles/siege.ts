@@ -3,6 +3,7 @@ import type { SiegeState } from './api.ts';
 import type { Library, Model } from './library.ts';
 import { LIVE } from './material.ts';
 import { random } from './paint.ts';
+import { BOARDS, FRAME } from '../../shared/mantlet.ts';
 import type { Puffs } from './puffs.ts';
 import type { Pool } from './pool.ts';
 
@@ -27,6 +28,8 @@ class Machine {
   distance(p: readonly number[]): number { return Math.hypot(this.was.x - p[0], this.was.z - p[2]); }
   private turn(out: THREE.Matrix4, i: number, axis: THREE.Vector3, angle: number): void { const p = this.model.parts[i].pivot; out.multiply(m.makeTranslation(...p)).multiply(m.makeRotationAxis(axis, angle)).multiply(m.makeTranslation(-p[0], -p[1], -p[2])); }
 
+  /** How far a mantlet is built. Never back: between two blows of the hammer the number runs a little ahead. */
+  private built = 0;
   shot(): void { if (this.fired > 0.4) this.fired = 0; }
   /** Where in the firing cycle this machine is. */
   private clock(dt: number, s: SiegeState): number {
@@ -54,6 +57,10 @@ class Machine {
     q.fromArray(s.rotation); body.compose(v.fromArray(s.position), q, ONE);
     // A tower without walls does not stay up. It goes over sideways, slowly at first.
     if (this.kind === 'siegeTower' && s.health <= 0) { this.fell = this.fresh ? 9 : this.fell + dt; const lean = Math.min(1.44, 0.03 * Math.exp(this.fell * 1.75) - 0.03); body.multiply(m.makeTranslation(2, 0, 0)).multiply(m.makeRotationZ(-lean)).multiply(m.makeTranslation(-2, 0, 0)); if (lean > 1.4 && !this.landed) { this.landed = true; if (!this.fresh) for (let i = 0; i < 14; i++) puffs.add({ at: new THREE.Vector3(3 + this.roll() * 9, 0.4, (this.roll() - 0.5) * 5).applyMatrix4(n.compose(v.fromArray(s.position), q, ONE)), velocity: new THREE.Vector3(this.roll() - 0.5, 0.5, this.roll() - 0.5).multiplyScalar(2), size: 1.2, grow: 3.5, life: 2.6, color: 0xa8957a, alpha: 0.32 }); } }
+    // What falls apart half built has no more boards than it had.
+    if (state.health > 0 || this.fresh) this.built = Math.max(this.built, state.built ?? 1);
+    // The two with the hammers set the frame down between them and swing it up.
+    if (this.kind === 'mantlet' && this.built < FRAME && s.health > 0) { const up = between(this.built / FRAME, 0.25, 1), down = between(this.built / FRAME, 0, 0.6); body.multiply(m.makeTranslation(0, 0.75 * (1 - down), 0.3 * (1 - up))).multiply(m.makeRotationX(1.35 * (1 - up))); }
     const broken = Math.floor((1 - Math.max(0, Math.min(1, s.health))) * (this.order.length + 0.99));
     for (let i = 0; i < model.parts.length; i++) {
       const out = parts[i], p = model.parts[i], leader = model.parent[i];
@@ -71,7 +78,7 @@ class Machine {
       const e = parts[i].elements, o = start + (LIVE.parts + i * LIVE.stride) * 4;
       if (!this.fresh) d.copyWithin(o + 12, o, o + 12);
       for (let k = 0; k < 3; k++) for (let j = 0; j < 4; j++) { d[o + k * 4 + j] = e[k + j * 4]; if (this.fresh) d[o + 12 + k * 4 + j] = e[k + j * 4]; }
-      d[o + 24] = this.hidden(model.parts[i].name, s) ? 100 : 0;
+      d[o + 24] = this.hidden(model.parts[i].name, s) || this.missing(model.parts[i].name) ? 100 : 0;
     }
     this.fresh = false;
     d.set([0.32, 0.27, 0.2, 0.4, 0.4, 0.05, 0.04, 0.25, 0.32 + this.tint * 0.3, 0.35 + this.tint * 0.3, 0, s.health <= 0 ? 0.35 : 0, 0, 0, 0, 0, 0, 0, 0, 0.3, 0, 0, 1, 0], start);
@@ -86,9 +93,18 @@ class Machine {
   /** The stone and the bolt are gone from the moment of the shot until the crew loads the next. */
   private hidden(name: string, s: Posed): boolean { return (name === 'stone' && s.phase > 0.115 && s.phase < 0.93) || (name === 'bolt' && s.phase > 0.02 && s.phase < 0.9); }
 
+  /** When board `k` begins to go on, as a share of the work. */
+  private begins(name: string): number { return this.kind === 'mantlet' && name.startsWith('board') ? FRAME + (1 - FRAME) * (+name.slice(5) + 0.1) / BOARDS : 0; }
+  private missing(name: string): boolean { return this.built < this.begins(name); }
+
   private pose(out: THREE.Matrix4, i: number, name: string, s: Posed, time: number): void {
     const f = s.phase, p = this.model.parts[i];
     if (p.kind === 'wheel') { this.turn(out, i, X, -s.roll / (p.radius ?? this.model.parts.find((x) => x.radius)?.radius ?? 0.5)); return; }
+    if (this.kind === 'mantlet' && this.built < 1 && name.startsWith('board')) {
+      // Each is put up from the ground on their side, and leans against the frame when half of its time is over.
+      const left = 1 - between((this.built - this.begins(name)) / ((1 - FRAME) / BOARDS), 0, 0.4);
+      out.multiply(m.makeTranslation(0, 0.12 * left, 0.75 * left)); this.turn(out, i, X, 0.7 * left); return;
+    }
     if (this.kind === 'trebuchet') {
       // Weight drops, arm whips over, then the winch hauls it down again.
       const loaded = 0.8, thrown = -1.75, swing = Math.min(1, Math.max(0, (f - 0.01) / 0.125)), up = f < 0.135 ? swing * swing * (1.6 - 0.6 * swing) : 1, haul = between(f, 0.32, 0.9);

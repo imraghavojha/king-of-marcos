@@ -102,7 +102,7 @@ const POSTS: readonly (readonly Vec3[])[] = [[[2634, -32, -403], [2630, -32, -42
 /** Under the interstate the road stands under water. A horse does not gallop into that. */
 const FORD = [2518, 2552], /** Here the road goes in between the wall and the pumps. */ NARROW = 2380;
 /** What a lance does through an open window, and metres from the car within which it gets there. */
-const LANCE = 9, REACHES = 4.4, /** Seconds between two blows, whoever strikes: alone, and with friends. */ TURN = [2.2, 1.2], /** Ticks he holds the lance drawn back before it comes: time enough to steer away. */ DRAWN = 32, /** Whoever has no more than this left has the door hit instead. */ SPARED = 30;
+const LANCE = 9, REACHES = 4.4, /** From the middle of the car to the middle of the horse: half a car, half a horse with his knees, and a metre between them. */ BESIDE = 2.7, /** Seconds between two blows, whoever strikes: alone, and with friends. */ TURN = [2.2, 1.2], /** Ticks he holds the lance drawn back before it comes: time enough to steer away. */ DRAWN = 32, /** Whoever has no more than this left has the door hit instead. */ SPARED = 30;
 /** Riders and pikes on the way, by the point of the way that has just been passed. */
 function pursuit(c: C, leg: number) {
   const on = (k: number, key: string, ...what: Action[]) => { if (leg >= k && mark(c, 'chase/' + key)) for (const a of what) c.act(a); };
@@ -120,6 +120,8 @@ function posts(c: C, k: number) {
     c.act({ spawn: { unit: 'cavalry', at, group: 'hounds', contingent: 'orsola', pose: 'guard', fixed: true, yaw: Math.PI / 2 } });
   }
 }
+/** Metres a second at which they ride on while the light comes up behind them: slowly as long as it is far, and nearly as fast as the car once it is there. */
+const comes = (car: number, ahead: number) => Math.max(3, Math.min(9.5, car - Math.max(3.5, ahead / 4)));
 /**
  * They ride beside the light, not after it: they set off ahead of it, let it come up, and have it between them. From there it is
  * their own ride, only that the horses keep up. One hooks the mirror, then the lances come in at the window. What helps: steer
@@ -134,9 +136,6 @@ function hunt(c: C, v: NonNullable<ReturnType<C['vehicle']>>) {
   for (const i of near) if (!taken.has(sideOf(i))) { taken.add(sideOf(i)); beside.add(i); }
   for (const [k, i] of slotsOf(c, 'hounds').entries()) {
     const id = 'hound/' + b.id[i];
-    // Beside a car the engine looks for a place to stand and fight from. He has no use for one: where he was, and from there on.
-    if (n[id + '/x'] !== undefined && now > 4) { b.x[i] = n[id + '/x']; b.z[i] = n[id + '/z']; }
-    delete n[id + '/x'];
     const dx = b.x[i] - v.position[0], dz = b.z[i] - v.position[2], ahead = -dx * sin - dz * cos, side = dx * cos - dz * sin, off = Math.hypot(dx, dz), here = side < 0 ? -1 : 1,
       // Behind the car whoever waits goes over to the side on which nobody rides.
       own = !beside.has(i) && ahead < -6 && taken.has(here) && !taken.has(-here) ? -here : here;
@@ -147,7 +146,7 @@ function hunt(c: C, v: NonNullable<ReturnType<C['vehicle']>>) {
       if (n[id + '/off'] === undefined) { if (ahead > (n['light/on'] === undefined ? 50 : n['posts/2'] !== undefined ? 18 : since(c, 'light/on') > 4 ? 90 : 30) || since(c, 'ride/on') < 2) continue; mark(c, id + '/off'); if (mark(c, 'ride/horn') || (n['light/on'] !== undefined && mark(c, 'ride/horn2/at'))) c.act(cue(n['light/on'] === undefined ? 'ride/horn' : 'ride/horn2')); }
       // A car that stands is not ridden along with. They come to it at a trot, and whoever is still looking for the door hears them.
       if (now < 4 && ahead > 12 && since(c, id + '/off') < 14) { walk(c, i, v.position, 6, v.position, anim.mountedCharge); continue; }
-      if (now >= 4 && ahead > 2.5 && since(c, id + '/off') < 14) { walk(c, i, [b.x[i] - 12, b.y[i], b.z[i] + Math.max(-4, Math.min(4, v.position[2] + own * -(3.4 + 2.2 * Math.min(1, rows[own]++ + (taken.has(own) ? 1 : 0))) - b.z[i]))], since(c, id + '/off') < 1.2 || n['light/on'] !== undefined ? 4 : 7, v.position, anim.brace); b.anim[i] = anim.mountedCharge; continue; }
+      if (now >= 4 && ahead > 2.5 && since(c, id + '/off') < 14) { walk(c, i, [b.x[i] - 12, b.y[i], b.z[i] + Math.max(-4, Math.min(4, v.position[2] + own * -(3.4 + 2.2 * Math.min(1, rows[own]++ + (taken.has(own) ? 1 : 0))) - b.z[i]))], since(c, id + '/off') < 1.2 || n['light/on'] !== undefined ? 4 : comes(now, ahead), v.position, anim.brace); b.anim[i] = anim.mountedCharge; continue; }
       mark(c, id);
       a.passive[i] = a.calm[i] = 0;
       pose(g, i, 'join');
@@ -168,17 +167,17 @@ function hunt(c: C, v: NonNullable<ReturnType<C['vehicle']>>) {
     if (now > 4 && off < 60) {
       const pace = Math.max(0, Math.min(wet ? 4 : now + 5, now + need * 1.2)), held = n[id + '/drawn'] !== undefined && a.wind[i] > 0,
         // With the lance drawn back he rides straight on. Whoever steers away from him now is out of its reach.
-        [fx, fz] = held ? [-Math.sin(n[id + '/yaw']), -Math.cos(n[id + '/yaw'])] : [0, 0], x = held ? b.x[i] + fx * 9 : v.position[0] - sin * want + cos * own * 2.7, z = held ? b.z[i] + fz * 9 : v.position[2] - cos * want - sin * own * 2.7, far = Math.hypot(x - b.x[i], z - b.z[i]);
+        [fx, fz] = held ? [-Math.sin(n[id + '/yaw']), -Math.cos(n[id + '/yaw'])] : [0, 0], x = held ? b.x[i] + fx * 9 : v.position[0] - sin * want + cos * own * BESIDE, z = held ? b.z[i] + fz * 9 : v.position[2] - cos * want - sin * own * BESIDE, far = Math.hypot(x - b.x[i], z - b.z[i]);
       if (far > 0.05) {
-        const step = Math.min(1, pace / 30 / far), X = b.x[i] + (x - b.x[i]) * step, Z = b.z[i] + (z - b.z[i]) * step, Y = g.world.groundHeight(X, Z, b.y[i] + 0.6);
-        // Round a lamp post he gets as well as the car does: a hand's breadth to the side.
-        if (g.world.blocked(X, Y, Z, 0.42, 2.2)) b.z[i] += (v.position[2] - b.z[i] > 0 ? 1 : -1) * 0.12; else [b.x[i], b.y[i], b.z[i]] = [X, Y, Z];
+        // Where he wants to be. Whether his horse gets there, past posts, walls and the car, the engine says.
+        // In the water only from where he was: his own charge has taken him on already, and beside the car he came through as if it were dry.
+        const step = Math.min(1, pace / 30 / far), wades = wet && n[id + '/x'] !== undefined, from = wades ? n[id + '/x'] : b.x[i], at = wades ? n[id + '/z'] : b.z[i], X = from + (x - from) * step, Z = at + (z - at) * step;
+        [b.x[i], b.y[i], b.z[i]] = [X, g.world.groundHeight(X, Z, b.y[i] + 0.6), Z];
       }
       if (off < 9) b.yaw[i] = v.yaw;
       a.orders[i] = 0;
-      n[id + '/x'] = b.x[i]; n[id + '/z'] = b.z[i];
     }
-    if (wet) { a.wind[i] = 0; continue; }
+    if (wet) { a.wind[i] = 0; [n[id + '/x'], n[id + '/z']] = [b.x[i], b.z[i]]; continue; }
     // The engine's lance goes where the car was when he drew it back. This one goes with it.
     if (!a.wind[i] || !boarded(c)) continue;
     if (rests || !beside.has(i)) { a.wind[i] = 0; delete n[id + '/drawn']; continue; }
@@ -216,7 +215,8 @@ function crowd(c: C) {
   }
   const lit = n['ride/on'] !== undefined, at = lit || !her ? v.position : her.position;
   if (lit && since(c, 'ride/on') > 3.2 && mark(c, 'crowd/turned')) c.act(lines.light);
-  for (const [k, i] of slotsOf(c, 'crowd').entries()) walk(c, i, [at[0] + Math.sin(k * 2.4) * 4, at[1], at[2] + Math.cos(k * 2.4) * 4], 4.6 + (k % 3) * 0.3, at, anim.brace);
+  // Ring after ring round it, an arm's length for each of them: there is no room for all of them in the first.
+  for (const [k, i] of slotsOf(c, 'crowd').entries()) { const r = 3.4 + Math.sqrt(k) * 1.1; walk(c, i, [at[0] + Math.sin(k * 2.4) * r, at[1], at[2] + Math.cos(k * 2.4) * r], 4.6 + (k % 3) * 0.3, at, anim.brace); }
 }
 
 /** Under the back seat is what he takes to the shops on Thursdays. Whoever does not drive has one in his hand again and again, and a

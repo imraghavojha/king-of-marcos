@@ -5,7 +5,7 @@ import { contact } from '../../../src/sim/body.ts';
 import { drop } from '../../../src/sim/kick.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { crew, DECK, holding, HOLDS } from './lakeside.ts';
+import { crew, DECK, holding, HOLDS, TREES } from './lakeside.ts';
 import { keep } from './lake.ts';
 
 /**
@@ -17,11 +17,9 @@ type C = MissionContext;
 type G = ReturnType<typeof host>;
 interface Up { roof?: boolean; unit: UnitId; at: readonly [x: number, y: number, z: number]; yaw: number; anim: (typeof ANIMS)[number]; /** What he does now and then instead. */ also?: (typeof ANIMS)[number] }
 /** Yaw 0 looks up the river, half a turn down to where whoever looks back at them stands. */
-const SOUTH = Math.PI, elm = [445.7, 188.9] as const, tall = [456.1, 188.9] as const;
+const SOUTH = Math.PI;
 export const PLACES: Up[] = [
-  { unit: 'levy', at: [elm[0] + 0.32, -39.2, elm[1] + 0.05], yaw: Math.PI / 2, anim: 'climb' },
-  { unit: 'spearman', at: [elm[0] - 0.3, -38.1, elm[1] - 0.1], yaw: -Math.PI / 2, anim: 'climb' },
-  { unit: 'levy', at: [tall[0] - 0.32, -39.1, tall[1] + 0.05], yaw: -Math.PI / 2, anim: 'climb' },
+  ...TREES.map(({ at, yaw }, k): Up => ({ unit: k === 1 ? 'spearman' : 'levy', at, yaw, anim: 'climb' })),
   { unit: 'levy', roof: true, at: [476.2, -35.4, 154], yaw: SOUTH - 0.6, anim: 'kneel', also: 'shout' },
 ];
 /** Those on the timber bridge, from west to east. They are the same men who hold it afterwards, lake.ts: nobody comes and nobody goes in between. */
@@ -66,10 +64,11 @@ export function marooned(c: C) {
       if (gone) { pose(g, i, 'flee'); continue; }
       v.y[i] = floor;
     } else if (gone) {
-      // Down the trunk as one climbs down, and then away.
-      const floor = g.world.groundHeight(v.x[i], v.z[i], o.at[1] - 1);
-      v.y[i] = Math.max(floor, v.y[i] - 0.055);
-      if (v.y[i] > floor) { down = false; v.anim[i] = ANIMS.indexOf('climb'); v.phase[i] = (v.phase[i] + 0.98) % 1; } else if (a.passive[i]) { a.passive[i] = 0; pose(g, i, 'flee'); }
+      // Down the trunk as one climbs down, on what he has under his feet, and then away.
+      if (mark(c, 'marooned/hold' + k)) c.act({ piece: 'hold' + k, do: 'start' });
+      const floor = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4);
+      if (floor > TREES[k].ground + 0.08) { v.y[i] = floor; down = false; v.anim[i] = ANIMS.indexOf('climb'); v.phase[i] = (v.phase[i] + 0.98) % 1; }
+      else if (a.passive[i]) { v.y[i] = floor; a.passive[i] = 0; pose(g, i, 'flee'); }
       continue;
     }
     a.passive[i] = a.calm[i] = 1;

@@ -7,7 +7,7 @@ import mission from '../../content/missions/04-new-year/index.ts';
 import { bowl, local, outside, seats, west } from '../../content/missions/04-new-year/places.ts';
 import { BEFORE, runners, SHOULDERS, shoulders, type Runner } from '../../content/missions/04-new-year/runners.ts';
 import { Course, toWorld } from '../../src/shared/course.ts';
-import { course, big, BEAT, FALL } from '../../content/missions/04-new-year/moment.ts';
+import { course, big, BEAT, FALL, heed } from '../../content/missions/04-new-year/moment.ts';
 import { DECK, ladders } from '../../content/missions/04-new-year/camp.ts';
 import { newMotion, stepMovement } from '../../src/shared/movement.ts';
 import { rolls } from '../../content/missions/04-new-year/siege.ts';
@@ -566,4 +566,18 @@ test('before the first blow the levy face the player and show a shove, and a won
   c['over/2'] = g.s.time;
   run(0.1);
   assert.doesNotMatch(g.s.objective!.goal ?? '', /levy/i);
+});
+
+test('when the ladder closes the player below sees the exit and the player above sees the deck', { skip: !installed }, () => {
+  const { g } = game();
+  startAt(g, 'The tower');
+  const p = g.s.players[0];
+  for (const step of ['midnight', 'mast', 'tips']) {
+    p.position = bowl(-27.6, 40.1);
+    const [x, y] = local(heed(step, g.runtime));
+    assert.ok(x > -27.6 && y < 1, step + ' points at ' + [x, y]);
+    const run = g.world.course!;
+    p.position = toWorld(run.pose(run.piece('tower')), [0, 13.98, 0]);
+    assert.ok(local(heed(step, g.runtime))[1] > 13);
+  }
 });

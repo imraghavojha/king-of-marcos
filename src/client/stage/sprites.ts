@@ -71,7 +71,8 @@ function material(kind: Kind) {
       const round = float(1).sub(x.mul(x).add(y.sub(0.5).mul(2).pow(2)).sqrt()).max(0);
       return round.mul(steam ? 1.5 : 1.15).add(a.mul(steam ? 0.6 : 0.75)).add(b.mul(steam ? 0.2 : 0.95)).smoothstep(steam ? 0.12 : 0.42, steam ? 1.1 : 0.78);
     })();
-    m.colorNode = nits(kind === 'fume' ? vec3(0.62, 0.5, 0.06) : steam ? vec3(0.62, 0.58, 0.54) : mix(vec3(0.16, 0.11, 0.07), vec3(0.46, 0.36, 0.26), cloud.mul(y)), 4);
+    // Steam has the light of the place it is in. It shone by itself, and at night a pot had a pale blue cloud over it that one saw across the whole camp.
+    m.colorNode = kind === 'steam' ? particleLight(vec3(0.74, 0.72, 0.7), { thickness: 0.35 }) : nits(kind === 'fume' ? vec3(0.62, 0.5, 0.06) : mix(vec3(0.16, 0.11, 0.07), vec3(0.46, 0.36, 0.26), cloud.mul(y)), 4);
     m.opacityNode = cloud.mul(0.5);
   }
   return m;

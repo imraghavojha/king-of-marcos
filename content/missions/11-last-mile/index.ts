@@ -6,7 +6,7 @@ import { ahead } from './ahead.ts';
 import { away, done, gone } from './away.ts';
 import { mercy } from './alone.ts';
 import { beds, driven, ours } from './bed.ts';
-import { again, aside, barrels, dead, loses, saves, together, flight, kerb, leaps, lift, limit, patch, rival, theft, touch, truck, locked, LOCKED } from './crew.ts';
+import { again, barrels, dead, loses, saves, together, flight, kerb, leaps, lift, limit, patch, rival, theft, truck, locked, LOCKED } from './crew.ts';
 import { grab, guest, her, HER, lane, ready, takes, toward, waits, wanted } from './guest.ts';
 import { halted, hunted, riders } from './riders.ts';
 import { wagons, wall } from './wall.ts';
@@ -24,9 +24,9 @@ const cue = (signal: string): Action => ({ signal });
 const gift = (reward: 'heal' | 'repair' | 'ammo', at: [number, number, number]): Action => ({ reward, at });
 /** Not an event: something that lives while its act runs. */
 const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { for (const part of parts) part(c); return false; }, actions: [] });
-const wheels = [doors, mercy, aside, again, lift, leaps, touch, (c: C) => beds(c, takes(c), (car) => waits(c, car)), (c: C) => riders(c, grab(c)), ahead, limit, wagons, lens];
-/** While she waits for you or drives herself: no spare cars, and nobody is thrown aside twice. */
-const onFoot = [doors, mercy, again, leaps, touch, (c: C) => beds(c, takes(c), (car) => waits(c, car)), (c: C) => riders(c, grab(c)), limit, wagons];
+const wheels = [doors, mercy, again, lift, leaps, (c: C) => beds(c, takes(c), (car) => waits(c, car)), (c: C) => riders(c, grab(c)), ahead, limit, wagons, lens];
+/** While she waits for you or drives herself: no spare cars. */
+const onFoot = [doors, mercy, again, leaps, (c: C) => beds(c, takes(c), (car) => waits(c, car)), (c: C) => riders(c, grab(c)), limit, wagons];
 
 const horse: Encounter[] = [
   { id: 'dogs', contingent: 'orsola', units: ['dog', 'dog', 'dog', 'levy'] },
@@ -74,7 +74,7 @@ export function lastMile(state: Campaign = {}): Mission {
     ],
     props: [
       { id: 'cooler', at: 'cooler', via: 'use', radius: 2.8, says: 'Load the cooler', actions: [{ setProp: 'bonnet', active: true }, cue('cooler/up'), lines.bonnet] },
-      { id: 'bonnet', at: 'bonnet', via: 'use', radius: 2.8, work: 1.6, says: 'Start the engine', actions: [cue('engine/starts')] },
+      { id: 'bonnet', at: 'bonnet', via: 'use', radius: 2.8, says: 'Start the engine', actions: [cue('engine/starts')] },
       { id: 'her', at: TRUCK, via: 'shot', radius: 0, repeat: true, actions: [] },
       ...lifeProps,
       ...campProps,
@@ -89,7 +89,7 @@ export function lastMile(state: Campaign = {}): Mission {
         arrive: [cue('film/key')],
         beats: [
           alive('life', life),
-          alive('kerb', kerb, dead, (c) => { if (c.used('bonnet')) mark(c, 'engine'); }, theft, locked, (c) => { if (c.counters.stolen !== undefined) beds(c); }, aside),
+          alive('kerb', kerb, dead, (c) => { if (c.used('bonnet')) mark(c, 'engine'); }, theft, locked, (c) => { if (c.counters.stolen !== undefined) beds(c); }),
           { id: 'cooler', when: (c) => c.elapsed > 3 && !c.used('cooler'), actions: [lines.cooler] },
         ],
         nudge: () => [lines.idleSquare],

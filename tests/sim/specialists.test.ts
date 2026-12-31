@@ -246,7 +246,7 @@ test('director postpones visible formations, then rotates combinations and respe
 test('boss ignores gunfire until use, shooting a prop and driving through the last phase', () => {
   const mission = arena({
     props: [
-      { id: 'lever', via: 'use', phase: 'start', at: [1, 0, 0], actions: [{ advanceBoss: true }] },
+      { id: 'lever', via: 'use', phase: 'start', at: [3.6, 0, 0], actions: [{ advanceBoss: true }] },
       { id: 'cable', via: 'shot', phase: 'swing', at: [0, 1, -3], bossIn: 'pit', actions: [{ advanceBoss: true }] },
       { id: 'gate', via: 'vehicle', phase: 'escape', at: [0, 0, -3], actions: [{ advanceBoss: true }] },
     ],
@@ -262,6 +262,9 @@ test('boss ignores gunfire until use, shooting a prop and driving through the la
     ],
   });
   const g = new Game(config(), { mission });
+  // He stands at the lever and not in the middle of the pickup: the key does what is nearest.
+  const p = g.s.players[0];
+  p.position = [3, 0, 0];
   for (let i = 0; i < 10; i++) shoot(g, 'fiftyCal', [0, 1, 0], [0, 0, -1]);
   assert.equal(g.s.kills, 0);
   assert.equal(g.events.filter((e) => e.type === 'mission' && e.phase === 'blocked').length, 1);
@@ -273,6 +276,9 @@ test('boss ignores gunfire until use, shooting a prop and driving through the la
   g.s.kit[0].frame.buttons = 0;
   g.tick();
   g.s.kit[0].frame.buttons = B.use;
+  // He walks to the door and climbs in.
+  for (let i = 0; i < 90 && p.vehicle === null; i++) g.tick();
+  assert.equal(p.vehicle, 0);
   g.s.kit[0].frame.moveY = 1;
   // Three metres from standing: a car with weight takes more than half a second.
   run(g, 60);

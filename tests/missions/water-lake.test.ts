@@ -7,6 +7,7 @@ import { levelFor } from '../../tools/lab/level.ts';
 import { enter } from '../../src/sim/vehicles.ts';
 import { wound } from '../../src/sim/combat.ts';
 import { ANIMS, UNITS } from '../../src/shared/constants.ts';
+import { looks } from '../fixtures/looks.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { lake as flood, LAKE, meadows, RIVER, spread, squares } from '../../content/missions/07-high-water/basin.ts';
 import { crew, DECK, DOOR, DOWN, FLOTSAM, MOORED, sail, SHORE, SLIP, spots, STALL, SWIMMERS, UP } from '../../content/missions/07-high-water/lakeside.ts';
@@ -27,12 +28,12 @@ const bus = (g: Game) => g.s.vehicles.find((v) => v.kind === 'bus')!;
 const spot = (id: string) => spots.find((s) => s.id === id)!;
 const said = (e: SimEvent[], phase: string) => e.some((x) => x.type === 'mission' && x.phase === phase);
 const up = (g: Game) => RIVER - Math.min(0, g.s.flood?.drawdown ?? 0);
-interface How { buttons?: number; /** The prop everybody looks at. The key takes what one looks at. */ look?: string; each?(g: Game, t: number): void; until?(e: SimEvent[]): boolean }
-function run(g: Game, seconds: number, { buttons = 0, look, each, until }: How = {}) {
+interface How { buttons?: number; /** The prop everybody looks at. Without it, at what he can reach. */ look?: string; /** Also without the key he looks at what he could reach. */ sees?: true; each?(g: Game, t: number): void; until?(e: SimEvent[]): boolean }
+function run(g: Game, seconds: number, { buttons = 0, look, sees, each, until }: How = {}) {
   const events: SimEvent[] = [];
   for (let i = 0; i < seconds * 30; i++) {
     const at = look && g.s.props.find((q) => q.id === look)!.position;
-    for (const p of g.s.players) { p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: at ? Math.atan2(p.position[0] - at[0], p.position[2] - at[2]) : 0, pitch: 0, weaponSlot: 0, buttons }); }
+    for (const p of g.s.players) { p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, ...(at ? { yaw: Math.atan2(p.position[0] - at[0], p.position[2] - at[2]), pitch: 0 } : sees || buttons & Button.use ? looks(g, p) : { yaw: 0, pitch: 0 }), weaponSlot: 0, buttons }); }
     events.push(...g.tick().events);
     each?.(g, i / 30);
     if (until?.(events)) break;
@@ -48,8 +49,8 @@ function moor(g: Game, x: number, z: number) {
 const beside = (g: Game, id: string): [number, number] => { const [x, , z] = where(ctx(g), spot(id)); const yaw = bus(g).yaw; return id === 'bus' ? [x + 3.4 * Math.cos(yaw), z - 3.4 * Math.sin(yaw)] : [x + 2.6, z + 1.4]; };
 function save(g: Game, id: string, seconds = 14) {
   moor(g, ...beside(g, id));
-  // A new press for each of them.
-  run(g, 1 / 30, { look: 'save/' + id });
+  // He has come alongside, and the hand that is held out to him turns to him. Only then does he press, and anew for each of them.
+  run(g, 0.1, { look: 'save/' + id });
   // The door does not wait: whoever is at the wheel stays beside it.
   return run(g, seconds, { look: 'save/' + id, buttons: Button.use, each: (_, t) => { if (id === 'chair' && Math.round(t * 30) % 15 === 0) moor(g, ...beside(g, id)); }, until: (e) => said(e, 'lake/aboard/' + id) });
 }
@@ -197,6 +198,7 @@ test('the bus is tied to whoever comes alongside, and goes on without them', () 
   assert.ok(four.every((i) => v.y[i] > bus(g).position[1] + 2));
   moor(g, ...beside(g, 'bus'));
   const gap = Math.hypot(b.position[0] - bus(g).position[0], b.position[2] - bus(g).position[2]), z = bus(g).position[2];
+  run(g, 0.1, { look: 'save/bus' });
   const e = run(g, 14, { look: 'save/bus', buttons: Button.use, until: (x) => said(x, 'lake/aboard/bus') });
   assert.ok(said(e, 'lake/aboard/bus'));
   assert.ok(bus(g).position[2] > z + 1.2, `${bus(g).position[2] - z} m`);
@@ -466,7 +468,7 @@ test('whoever has got out of the boat can help as well: from below the eaves of 
     for (const at of feet) {
       moor(g, by[0], by[1]);
       const p = g.s.players[0], y = Math.max(g.world.groundHeight(at[0], at[1], -39.5), g.world.waterHeight(at[0], at[1]) - 1.5), seen = new Set<unknown>();
-      for (let i = 0; i < 10; i++) { p.deck = undefined; p.vehicle = null; p.position = [at[0], y, at[1]]; p.velocity = [0, 0, 0]; run(g, 1 / 30); seen.add(p.use); }
+      for (let i = 0; i < 10; i++) { p.deck = undefined; p.vehicle = null; p.position = [at[0], y, at[1]]; p.velocity = [0, 0, 0]; run(g, 1 / 30, { sees: true }); seen.add(p.use); }
       assert.ok(seen.has('work'), `${id} from ${at.join()}: ${[...seen].join()}`);
     }
 });

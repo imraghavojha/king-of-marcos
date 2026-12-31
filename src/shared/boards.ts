@@ -1,12 +1,14 @@
 import { Button as B, type EntityId, type InputFrame, type PlayerState, type VehicleId, type VehicleState } from './types.ts';
+import { PACE } from './gait.ts';
 import type { MovementWorld } from './movement.ts';
-import { outline, withinVehicle } from './vehicle.ts';
+import { CLIMB, over, STEP } from './over.ts';
+import { floorOf, outline, withinVehicle } from './vehicle.ts';
 
 // Getting into a vehicle. Whoever presses the key anywhere beside one walks round it to the door by himself, and only there he is in it: from behind a bus he
 // was at its wheel within one step, eight metres further on. Both sides of the wire take these steps, so his own machine shows them at once.
 
 /** On his way round a vehicle to the door he gets in by. */
-export interface Boards { car: EntityId; /** 1: on its right, -1: on its left. */ side: 1 | -1; /** Metres ahead of its middle. */ fore: number }
+export interface Boards { car: EntityId; /** 1: on its right, -1: on its left. */ side: 1 | -1; /** Metres ahead of its middle. */ fore: number; /** Metres from its flank, if there is less room than usual. */ tight?: number }
 
 /** Has he his hands free where he sits? A passenger has, and so has whoever steers a horse or a golf cart: one hand does that. A wheel, a boat and a dirt bike take both.
  * The host, the lens, the cross and the choice of weapons all ask this. */
@@ -16,6 +18,8 @@ export const seatEye = (v: Pick<VehicleState, 'kind'> | undefined) => (v?.kind =
 
 /** Metres from its flank to the middle of whoever stands at the door. */
 export const BESIDE = 0.58;
+/** And where a wall leaves no more than 0.67 m: he goes sideways to the door. */
+export const TIGHT = 0.36;
 /** Metres from his place beside it within which he takes hold of it: he has to be out of the way of a door, and under the saddle. From a metre off his legs stayed behind while he was drawn up. A bus is entered on foot anyway. */
 export const holds = (kind: VehicleId) => (kind === 'bus' ? 0.8 : 0.25);
 type Door = readonly [side: 1 | -1, fore: number];
@@ -36,14 +40,23 @@ const place = (v: Pick<VehicleState, 'position' | 'rotation'>, right: number, ah
   const s = 2 * v.rotation[1] * v.rotation[3], c = 1 - 2 * v.rotation[1] ** 2;
   return [v.position[0] + right * c - ahead * s, v.position[2] - right * s - ahead * c];
 };
-export const doorAt = (v: Pick<VehicleState, 'kind' | 'position' | 'rotation'>, side: number, fore: number) => place(v, side * (outline[v.kind].wide + BESIDE), fore);
+export const doorAt = (v: Pick<VehicleState, 'kind' | 'position' | 'rotation'>, side: number, fore: number, beside = BESIDE) => place(v, side * (outline[v.kind].wide + beside), fore);
+/** The floor at a place beside it. On a slope the front door of a bus is a metre and a half higher than its middle, and that is no wall and no drop: so it is compared with the
+ * ground under the bus at that door, and may lie further from its middle the further off the door is. -Infinity: a drop, or a wall. */
+export function floorAt(world: Pick<MovementWorld, 'groundHeight'>, v: Pick<VehicleState, 'kind' | 'position' | 'rotation'>, x: number, z: number, fore: number, most = 1, up = 0.6) {
+  const from = v.position[1], more = STEEP * Math.abs(fore);
+  const [X, Z] = place(v, 0, fore), under = world.groundHeight(X, Z, from + up + more), floor = world.groundHeight(x, z, Math.max(from, under) + up);
+  return Math.abs(floor - from) <= most + more && Math.abs(floor - under) <= most ? floor : -Infinity;
+}
+/** Metres up for each metre along: the steepest road a car stands on. */
+const STEEP = 0.36;
 /** The way round it on foot: where to go next, and how far it is in all. */
-export function wayRound(v: Pick<VehicleState, 'kind' | 'position' | 'rotation'>, x: number, z: number, side: number, fore: number): { x: number; z: number; far: number } {
+export function wayRound(v: Pick<VehicleState, 'kind' | 'position' | 'rotation'>, x: number, z: number, side: number, fore: number, beside = BESIDE): { x: number; z: number; far: number } {
   const o = outline[v.kind], s = 2 * v.rotation[1] * v.rotation[3], c = 1 - 2 * v.rotation[1] ** 2, dx = x - v.position[0], dz = z - v.position[2];
   // Its own frame, the door always on the right.
-  const right = (dx * c - dz * s) * side, ahead = -dx * s - dz * c, out = o.wide + BESIDE;
+  const right = (dx * c - dz * s) * side, ahead = -dx * s - dz * c, out = o.wide + beside;
   let to: [number, number] = [out, fore], far = Math.sqrt((right - out) ** 2 + (ahead - fore) ** 2);
-  if (right < o.wide + 0.38) {
+  if (right < o.wide + Math.min(0.38, beside - 0.02)) {
     far = Infinity;
     for (const end of [o.front + BESIDE, -o.back - BESIDE]) {
       const past = end > 0 ? ahead > end - 0.25 : ahead < end + 0.25, last = out + Math.abs(end - fore);
@@ -56,28 +69,83 @@ export function wayRound(v: Pick<VehicleState, 'kind' | 'position' | 'rotation'>
   const [X, Z] = place(v, to[0] * side, to[1]);
   return { x: X, z: Z, far };
 }
-/** Faster than this nobody walks round it to its door. */
+/** Faster than this it does not stand any more. */
 export const ROLLS = 1.5;
+/** Up to this speed he runs beside it to its door, 5.2 m/s at most. What is faster nobody gets into from the road: from two metres beside a car that passed at 60 km/h he sat in it within one tick. */
+export const CATCH = 4;
 /** The door with the shortest way to it. Behind the one there may be a wall or a drop. */
 export function walkToDoor(world: MovementWorld, p: PlayerState, v: VehicleState): Boards | undefined {
-  if (Math.hypot(v.velocity[0], v.velocity[2]) > ROLLS || v.kind === 'glassBoat' || p.swimming || p.position[1] > v.position[1] + 0.6 || withinVehicle(v, p.position[0], p.position[2], 0)) return;
-  let best: { side: 1 | -1; fore: number; far: number } | null = null;
-  for (const [side, fore] of doorsOf(v.kind, v.occupants.length)) {
-    const [x, z] = doorAt(v, side, fore), y = world.groundHeight(x, z, v.position[1] + 0.6);
-    if (Math.abs(y - v.position[1]) > 1 || world.blocked?.(x, y, z, 0.29, 1.7)) continue;
-    const { far } = wayRound(v, p.position[0], p.position[2], side, fore);
-    if (!best || far < best.far) best = { side, fore, far };
-    if (v.kind === 'bus') break;
+  if (v.kind === 'glassBoat') return toSide(world, p, v);
+  if (Math.hypot(v.velocity[0], v.velocity[2]) > CATCH || p.swimming || p.position[1] > floorOf(v, p.position[0], p.position[2]) + 0.6 || withinVehicle(v, p.position[0], p.position[2], 0)) return;
+  let best: Boards & { far: number } | null = null;
+  for (const beside of [BESIDE, TIGHT]) {
+    for (const [side, fore] of doorsOf(v.kind, v.occupants.length)) {
+      const [x, z] = doorAt(v, side, fore, beside), y = floorAt(world, v, x, z, fore);
+      if (y === -Infinity || world.blocked?.(x, y, z, 0.29, 1.7)) continue;
+      const { far } = wayRound(v, p.position[0], p.position[2], side, fore, beside);
+      if (!best || far < best.far) best = { car: v.id, side, fore, far, ...(beside === TIGHT && { tight: TIGHT }) };
+      if (v.kind === 'bus') break;
+    }
+    if (best) break;
   }
-  if (best && best.far >= holds(v.kind)) return { car: v.id, side: best.side, fore: best.fore };
+  if (!best || best.far < holds(v.kind)) return;
+  const { far: _, ...way } = best;
+  return way;
 }
+/** The rail of a boat, metres above its origin, and how far inside of it he comes down: on the bench along its side. */
+const RAIL = 0.78, BENCH = 0.3, /** Metres ahead of and behind its middle where the side is low and straight. */ LOW = 2.6;
+type Seen = Pick<VehicleState, 'kind' | 'position' | 'rotation'>;
+/** In its own frame: metres to the right of its middle and ahead of it. */
+const seen = (v: Seen, x: number, z: number) => { const s = 2 * v.rotation[1] * v.rotation[3], c = 1 - 2 * v.rotation[1] ** 2, dx = x - v.position[0], dz = z - v.position[2]; return [dx * c - dz * s, -dx * s - dz * c] as const; };
+/** Metres from its side, less than nothing inside. */
+const off = (v: Seen, x: number, z: number) => { const [right, ahead] = seen(v, x, z), o = outline[v.kind]; return Math.max(Math.abs(right) - o.wide, ahead - o.front, -ahead - o.back); };
+/** A boat has no door. From the water or the shore he goes to its side where he is, or to the other one, and over it with his hands. He used to rise through its bottom. */
+function toSide(world: MovementWorld, p: PlayerState, v: VehicleState): Boards | undefined {
+  const [x, y, z] = p.position, [right, ahead] = seen(v, x, z);
+  if (Math.hypot(v.velocity[0], v.velocity[2]) > ROLLS || y > v.position[1] + 0.3 || y < v.position[1] + RAIL - 2.6 || off(v, x, z) < 0) return;
+  const near = right < 0 ? -1 : 1, fore = Math.max(-LOW, Math.min(LOW, ahead));
+  for (const side of [near, -near] as (1 | -1)[]) {
+    const [X, Z] = doorAt(v, side, fore), floor = Math.max(y, world.groundHeight(X, Z, y + STEP));
+    if (floor - y <= STEP && !world.blocked?.(X, floor, Z, 0.29, 1.7)) return { car: v.id, side, fore };
+  }
+}
+/** His step while he goes over the side. False: he is not there yet, and walks or swims. */
+export function overSide(p: PlayerState, v: VehicleState | undefined, dt: number): boolean {
+  const b = p.boards!, m = p.motion!;
+  if (v?.kind !== 'glassBoat') return false;
+  if (!(m.ticks && m.action === 'climb')) {
+    const [x, z] = doorAt(v, b.side, b.fore);
+    if (Math.hypot(p.position[0] - x, p.position[2] - z) > 0.3 || p.position[1] > v.position[1] + 0.3) return false;
+    m.action = 'climb';
+    m.ticks = CLIMB;
+    m.buffered = m.grace = 0;
+  }
+  const rail = v.position[1] + RAIL;
+  // It lies on the water and is never quite still: the place he goes to goes with it.
+  [m.x, m.z] = doorAt(v, b.side, b.fore, -BENCH);
+  m.y = rail;
+  const goes = over({ top: (x, z, limit) => (off(v, x, z) < 0 && rail <= limit ? rail : -Infinity), blocked: (x, y, z) => y < rail - STEP + 0.01 && off(v, x, z) < 0.31 }, m, p.position, p.velocity, 0, dt, false);
+  m.ticks = goes === 'on' ? m.ticks - 1 : 0;
+  if (!m.ticks) m.action = '';
+  p.swimming = false;
+  p.stance = m.ticks ? 'mantle' : 'stand';
+  return true;
+}
+/** Is he over it and aboard? */
+export const isAboard = (p: PlayerState, v: Seen) => p.motion?.action !== 'climb' && p.position[1] > v.position[1] + 0.2 && off(v, p.position[0], p.position[2]) < 0;
 /** What his legs do instead of what his hand says, as long as he is on his way there. */
 export function toDoor(p: PlayerState, f: InputFrame, boats?: readonly VehicleState[]): InputFrame {
   const v = boats?.[p.boards!.car];
   if (!v) return f;
-  const to = wayRound(v, p.position[0], p.position[2], p.boards!.side, p.boards!.fore), dx = to.x - p.position[0], dz = to.z - p.position[2], d = Math.sqrt(dx * dx + dz * dz);
+  const to = wayRound(v, p.position[0], p.position[2], p.boards!.side, p.boards!.fore, p.boards!.tight), dx = to.x - p.position[0], dz = to.z - p.position[2], d = Math.sqrt(dx * dx + dz * dz);
   if (d < 0.02) return { ...f, moveX: 0, moveY: 0, buttons: f.buttons & ~LEGS };
-  const s = Math.sin(f.yaw), c = Math.cos(f.yaw), pace = Math.min(1, 0.4 + to.far * 0.5) / d;
+  const s = Math.sin(f.yaw), c = Math.cos(f.yaw), [cx, , cz] = v.velocity;
+  // It rolls: its way on top of his own, or he would never reach the door.
+  if (cx * cx + cz * cz > 0.09) {
+    const own = (Math.min(1, 0.4 + to.far * 0.5) * PACE.jog) / d, wx = dx * own + cx, wz = dz * own + cz, w = Math.sqrt(wx * wx + wz * wz), runs = w > PACE.jog, k = Math.min(1, w / (runs ? PACE.sprint : PACE.jog)) / (w || 1);
+    return { ...f, moveX: (wx * c - wz * s) * k, moveY: -(wx * s + wz * c) * k, buttons: (f.buttons & ~LEGS) | (runs ? B.sprint : 0) };
+  }
+  const pace = Math.min(1, 0.4 + to.far * 0.5) / d;
   return { ...f, moveX: (dx * c - dz * s) * pace, moveY: -(dx * s + dz * c) * pace, buttons: (f.buttons & ~LEGS) | (to.far > 3 ? B.sprint : 0) };
 }
 const LEGS = B.sprint | B.jump | B.crouch;

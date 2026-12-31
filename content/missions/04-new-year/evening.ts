@@ -27,7 +27,8 @@ import { lines } from './lines.ts';
 // a round is over when nobody in it is left, the evening is over when something has broken it.
 
 const CAVALRY = UNITS.indexOf('cavalry'),
-  FLEES = poses.indexOf('flee');
+  FLEES = poses.indexOf('flee'),
+  GUARD = poses.indexOf('guard');
 const say = (ctx: MissionContext, line: Action) => ctx.act(line);
 const cue = (ctx: MissionContext, signal: string) => ctx.act({ signal });
 /** True once, when a mark is this many seconds old. */
@@ -154,7 +155,8 @@ function prisoners(ctx: MissionContext) {
     if (!h) continue;
     // With the gates open they can find their own way to the yard. Stagger the two
     // files so an empty cell stops calling someone back into the burning stadium.
-    if (ctx.id === 'Out' && h.mode === 'wait' && since(ctx, 'leaving') > 8 + k * 0.65 && mark(ctx, 'yard/' + id)) {
+    // The clicker's lamp, held up at the door (life.ts), brings them at once.
+    if (ctx.id === 'Out' && h.mode === 'wait' && since(ctx, 'leaving') > (c['count/lamp'] === undefined ? 8 : 1) + k * 0.65 && mark(ctx, 'yard/' + id)) {
       ctx.act({ person: id, to: bowl(84 + k % 2 * 1.3, 39.5 - Math.floor(k / 2) * 1.25), pace: 'run' });
       continue;
     }
@@ -318,11 +320,24 @@ function trapdoors(ctx: MissionContext) {
   });
   const fighting = c.round === 4 && c.broken === undefined && c.yield === undefined && c['champion/dead'] === undefined;
   if (c.cover !== undefined) {
-    // The visible lid clears in 21 ticks. The painted drain has no shaft
-    // beneath the turf, so start on its lip and keep the original release cue.
-    const left = c.coverAt - ctx.tick, group = 'chain/' + c.cover;
-    if (left === 11 && fighting) {
-      ctx.act({ spawn: { unit: 'dog', at: bowl(...COVERS[c.cover]), group, contingent: 'guild', fixed: true, pose: 'guard' } });
+    // The lid takes 21 ticks. As it clears, the dog springs up out of the open square: standing on its lip all at once he came from nowhere.
+    // The floor is closed under the picture of the hole, so his way up is given here and nobody's feet are asked.
+    const left = c.coverAt - ctx.tick, rise = 12, group = 'chain/' + c.cover;
+    if (left > rise) return;
+    const [x, z] = COVERS[c.cover], at = bowl(x, z);
+    if (left === rise && fighting) {
+      ctx.act({ spawn: { unit: 'dog', at, group, contingent: 'guild', fixed: true, pose: 'guard' } });
+    }
+    const code = a.groups.indexOf(group);
+    for (let i = 0; i < v.count; i++) {
+      if (code < 0 || a.group[i] !== code || a.hp[i] <= 0 || a.thrown[i]) continue;
+      const t = 1 - Math.max(0, left) / rise;
+      v.x[i] = at[0];
+      v.z[i] = at[2];
+      v.y[i] = host(ctx).world.groundHeight(at[0], at[2], at[1] + 0.4) - 0.88 * (1 - t) ** 2 + 0.12 * Math.sin(Math.PI * t);
+      a.vy[i] = 0;
+      // Somebody stands right beside the hole: he still comes out of it first.
+      if (left > 0 && !v.pose[i]) v.pose[i] = GUARD;
     }
     if (left > 0) return;
     if (!ctx.alive(group)) { delete c.cover; return; }

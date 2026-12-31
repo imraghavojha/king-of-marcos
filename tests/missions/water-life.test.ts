@@ -4,6 +4,7 @@ import { Game } from '../../src/sim/index.ts';
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { ANIMS } from '../../src/shared/constants.ts';
+import { looks } from '../fixtures/looks.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { ANGLER, BOATS, CRATE, eddy, first, floats, GRAVES, HEAP, HOOK, MUD, NORTH, RICE, scenes, SOUTH, TABLE, YARD } from '../../content/missions/07-high-water/life.ts';
 import { inBed, wedges } from '../../content/missions/07-high-water/places.ts';
@@ -27,13 +28,13 @@ type P = readonly [number, number];
 const near = ([x, z]: P, dx = 0, dz = 0, y = -39): Vec3 => [x + dx, y, z + dz];
 interface How { yaw?: number; buttons?: number; each?(g: Game, t: number): void; until?(e: SimEvent[]): boolean }
 /** Holds everybody at a place, or each at his own. */
-function hold(g: Game, seconds: number, at: Vec3 | Vec3[], { yaw = 0, buttons = 0, each, until }: How = {}) {
+function hold(g: Game, seconds: number, at: Vec3 | Vec3[], { yaw, buttons = 0, each, until }: How = {}) {
   const events: SimEvent[] = [], places = (typeof at[0] === 'number' ? g.s.players.map(() => at) : at) as Vec3[];
   for (let i = 0; i < seconds * 30; i++) {
     g.s.players.forEach((p, k) => {
       const [x, y, z] = places[k];
       p.position = [x, g.world.groundHeight(x, z, y + 0.6), z]; p.velocity = [0, 0, 0]; p.health = 100;
-      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw, pitch: 0, weaponSlot: 0, buttons });
+      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, ...(yaw === undefined && buttons & Button.use ? looks(g, p) : { yaw: yaw ?? 0, pitch: 0 }), weaponSlot: 0, buttons });
     });
     events.push(...g.tick().events);
     each?.(g, i / 30);
@@ -267,7 +268,7 @@ function flood(g: Game, until: (g: Game) => boolean) {
   hold(g, 14, [464.2, -43.8, 47.4], { until: (e) => said(e, 'big/pin') });
   for (let i = 0; i < 120 * 30 && !until(g); i++) {
     const to = pointer(ctx(g)), p = g.s.players[0], base = { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, weaponSlot: 0, buttons: 0 };
-    if (p.use === 'work') g.input(0, { ...base, buttons: Button.use });
+    if (p.use === 'work') g.input(0, { ...base, ...looks(g, p), buttons: Button.use });
     else if (to && Math.hypot(to[0] - p.position[0], to[2] - p.position[2]) > 0.6 && g.runtime.big !== 'gives') g.input(0, { ...base, yaw: Math.atan2(p.position[0] - to[0], p.position[2] - to[2]), moveY: 1, buttons: Button.sprint });
     else g.input(0, base);
     g.tick();

@@ -129,7 +129,8 @@ function crowded(v: DrivingState, W: VehicleWorld) {
 /** How fast it goes over the ground once it has taken what it is owed: for whoever runs into it, on the host and on every other machine alike. */
 export function goes(v: VehicleState): [x: number, z: number] {
   if (!v.chassis || !hasTyres(v.kind)) return [v.velocity[0], v.velocity[2]];
-  const [u, w] = afterwards(v.driveSpeed ?? 0, v.slip ?? 0, v.chassis), s = 2 * v.rotation[1] * v.rotation[3], k = 1 - 2 * v.rotation[1] ** 2;
+  // The heading to its last digit. The rotation is rounded on the wire, and with it the driver's machine pushed the other car a quarter of a millimetre further than the host did.
+  const [u, w] = afterwards(v.driveSpeed ?? 0, v.slip ?? 0, v.chassis), yaw = yawOf(v.chassis), s = sine(yaw), k = cosine(yaw);
   return [-s * u + k * w, -k * u - s * w];
 }
 const OWED = FIELDS.findIndex(([name]) => name === 'owedU'), LOSS = OWED + 3;
@@ -157,12 +158,34 @@ export function slowed(v: DrivingState, keeps: number) {
 export function halt(v: DrivingState) { v.speed = v.slip = 0; if (v.chassis) for (let i = OWED; i <= LOSS; i++) v.chassis[i] = 0; }
 
 /** The first state of a car that has none, from what is known of it. */
-function begin(v: DrivingState): number[] {
+function begin(v: DrivingState, W: VehicleWorld): number[] {
   for (const k in c) c[k as keyof Chassis] = 0;
   readChassis([], c);
   c.yaw = v.yaw; c.steer = v.steer; c.gear = 1;
   for (const k of TREAD) c[k] = v.speed;
+  if (!v.speed && !v.slip) stands(v, W);
   return onRoad(c);
+}
+/** Whatever is put down on a road stands on its four wheels from the first moment, on a hill as well. Put down level it had its tail in the road, a bus by a metre and a half
+ * at fifteen degrees, and was thrown out of it and over on its side. Over a ledge, in the air or among things it is put down level, as it was. */
+function stands(v: DrivingState, W: VehicleWorld) {
+  const s = CARS[v.kind]!, [x, y, z] = v.position, si = sine(v.yaw), co = cosine(v.yaw);
+  weigh(s, v.occupants.length, 0);
+  const { h, ahead, right } = all, top = (gx: number, gz: number, reach: number) => Math.max(W.groundHeight(gx, gz, reach, true), W.course?.top(gx, gz, reach) ?? -Infinity);
+  const middle = top(x, z, y + 0.64);
+  if (!(Math.abs(middle - y) < 0.3)) return;
+  let f = 0, r = 0, mean = 0;
+  for (let k = 0; k < 3; k++) {
+    const near = cosine(angle(f)), beside = cosine(angle(r)), g = [0, 1, 2, 3].map((i) => {
+      const a = i < 2 ? s.base : -s.base, b = i % 2 ? s.track : -s.track, fa = a * near, fb = b * beside;
+      return top(x - si * fa + co * fb, z - co * fa - si * fb, middle + 0.3 + (k ? f * fa + r * fb : 0.4 * Math.abs(a)));
+    });
+    mean = (g[0] + g[1] + g[2] + g[3]) / 4; f = (g[0] + g[1] - g[2] - g[3]) / (4 * s.base * near); r = (g[1] + g[3] - g[0] - g[2]) / (4 * s.track * beside);
+    if (!(Math.abs(f) < 0.4 && Math.abs(r) < 0.4 && Math.abs(g[0] + g[3] - g[1] - g[2]) < 0.2 && Math.abs(mean - middle) < 0.15)) return;
+  }
+  c.pitch = angle(f); c.roll = angle(r);
+  const cp = cosine(c.pitch);
+  v.position[1] = mean - h + ahead * sine(c.pitch) + (right * sine(c.roll) + h * cosine(c.roll)) * cp;
 }
 
 /**
@@ -176,7 +199,7 @@ const pedal = (y: number) => (y > 0 ? soft(clamp((y - 0.12) / 0.56, 0, 1)) : -so
 /** One step of 1/30 s. Changes `v`. `f` is null when nobody drives. */
 export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: VehicleWorld, impact?: Impact<T>, bump?: (id: number, vx: number, vz: number, speed: number) => void, shove?: Shove) {
   const s = CARS[v.kind]!, p = v.position, alive = v.health > 0;
-  readChassis(v.chassis ?? (v.chassis = begin(v)), c);
+  readChassis(v.chassis ?? (v.chassis = begin(v, W)), c);
   // Where it is, how fast it goes and where it points may have been changed by somebody since the last step. That counts.
   p[0] = roundTo(p[0], STEPS); p[1] = roundTo(p[1], STEPS); p[2] = roundTo(p[2], STEPS);
   // The ground itself may move, and takes it along.
@@ -386,6 +409,7 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
     u *= -BOUNCE; w *= 0.3; r = 0; yaw = yaw0; ex = x0; ez = z0;
   } else {
     set(x0, up, z0, yaw0, (cx - cx0) / STEP, (cz - cz0) / STEP, (yaw - yaw0) / STEP);
+    // As it leaned when this step began, which is how everybody sees it who runs into it in this step.
     at.pitch = pitch; at.roll = roll;
     const met: Meeting | null = rides(v, W, at, m, Iz, ahead, impact, bump, shove);
     if (met) {

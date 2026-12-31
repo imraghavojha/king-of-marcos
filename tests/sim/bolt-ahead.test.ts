@@ -7,7 +7,8 @@ import { arena, config } from './arenas.ts';
 /** One crossbowman 20 m away, and somebody who jogs past him: straight on, or with a change of direction a quarter of a second after each call. */
 function jog(does: 'on' | 'turns', difficulty: Difficulty = 'regular') {
   let shots = 0, hurt = 0, short = 99;
-  for (const seed of [1, 2, 3, 4]) {
+  // Forty games: with four of them there were 28 shots, and one bolt more or less decided about six in a hundred.
+  for (let seed = 1; seed <= 40; seed++) {
     const g = new Game({ ...config(seed), difficulty }, { capacity: 32, mission: arena({ setup: [{ spawn: { unit: 'crossbowman', at: [0, 0, -20], yaw: Math.PI, fixed: true } }] }) }),
       p = g.s.players[0], f = g.s.kit[0].frame;
     let way = 1, turn = -1;

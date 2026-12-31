@@ -214,13 +214,17 @@ export const big: Big = {
 /** The beacon leaves the deck as it falls. Cross the parapet clear of the wreck, then turn east for the open grille. */
 export function heed(step: string, ctx: MissionContext): Vec3 {
   if (step === 'climb') return LADDER;
-  if (step === 'midnight' || step === 'mast' || (step === 'tips' && falls(ctx) < FALL.leans)) {
-    const run = host(ctx).world.course!;
-    return toWorld(run.poseAt(run.piece('tower'), ctx.tick), [-1.2, 13.98, 0.7]);
-  }
-  if (step === 'tips') return RUN_IN;
-  // Show the next opening, never the point behind the player once he has passed it.
   const first = ctx.players.find((p) => p.health > 0);
+  // Midnight shuts the ladder even if someone stayed below. Only send
+  // someone standing on the deck to the far side of it.
+  if (first && (step === 'midnight' || step === 'mast' || step === 'tips')) {
+    const run = host(ctx).world.course!, tower = run.piece('tower');
+    if (run.under(first.position, ctx.tick) === tower) {
+      if (step === 'tips' && falls(ctx) >= FALL.leans) return RUN_IN;
+      return toWorld(run.poseAt(tower, ctx.tick), [-1.2, 13.98, 0.7]);
+    }
+  }
+  // Show the next opening, never the point behind the player once he has passed it.
   const [x] = first ? local(first.position) : [45];
   return x < -41 ? RUN_IN : x < -7 ? bowl(-3, 46.4) : x < 25 ? bowl(29.8, 41.7) : tunnel;
 }

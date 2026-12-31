@@ -187,7 +187,6 @@ const morning: Action[] = [
   { pace: 'run' },
   cue('horn'),
   cue('moment/horn'),
-  { group: 'lanterns', pose: 'join' },
   { weather: 'mist', hour: 7.06 },
   { person: 'neighbour', mode: 'hide' },
 ];
@@ -467,8 +466,10 @@ export default {
           return true;
         }, actions: [] },
         // They come after whoever has made it outside, clear of the narrow passage.
-        { id: 'scouts', when: (c) => !!c.big || afoot(c) || c.elapsed > 60, actions: [{ group: 'scouts', pose: 'join' }] },
-        { id: 'foot', when: (c) => c.elapsed > 12 && !c.big && (afoot(c) || c.elapsed > 60), actions: [{ send: ['levy', 'spearman', 'levy'], from: 'river', group: 'siege' }] },
+        // The patrol used to leave at the horn. While someone searched
+        // for the down flight it reached the stairwell before the guide.
+        { id: 'scouts', when: (c) => !!c.big || afoot(c), actions: [{ group: 'scouts', pose: 'join' }, { group: 'lanterns', pose: 'join' }] },
+        { id: 'foot', when: (c) => c.elapsed > 12 && !c.big && afoot(c), actions: [{ send: ['levy', 'spearman', 'levy'], from: 'river', group: 'siege' }] },
       ],
       nudge: (c) => {
         if (c.big) return [];

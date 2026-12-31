@@ -34,7 +34,7 @@ import { levelFor, simBuild } from './level.ts';
 import { pool, worker } from './pool.ts';
 import { Stage } from './witness.ts';
 
-const catalogue = { ...models, ...supplies, ...street, ...effects, ...business, ...crossing, ...arena, ...river, ...workshops } as Record<string, (typeof models)[keyof typeof models]>;
+export const catalogue = { ...models, ...supplies, ...street, ...effects, ...business, ...crossing, ...arena, ...river, ...workshops } as Record<string, (typeof models)[keyof typeof models]>;
 /** Light, fire, water and air have no body, and people are measured in the games (contact.ts). */
 const AIR = new Set(['light', 'blaze', 'dust', 'sparks', 'torchFire', 'steam', 'fume', 'spume', 'silt', 'bore', 'lakeSeam', 'actor', 'spring', 'sedan', 'flame', 'smoke', 'led', 'ledRed', 'ledWhite', 'flash', 'spray', 'tollBlinker', 'rope', 'cable', 'wire']);
 /** Metres a foot may be off its floor, and share of a thing that may be in something. */
