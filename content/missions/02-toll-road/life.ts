@@ -167,7 +167,8 @@ const hear = (c: C, at: Vec3, metres: number) => lure(host(c), [...at], metres);
 
 /** What a use changes, for the scene and for the fight after it. */
 /** Metres a car horn carries at night: to the men at the stables and before the shop. */
-const HORN = 38;
+/** As far as the men before the shop, wherever they have got to: 34 to 41 m. With 38 it was chance whether anybody heard a car sound its horn. */
+const HORN = 45;
 function use(c: C, s: Scene) {
   switch (s.id) {
     case 'stocking': steam(c, POT); break;

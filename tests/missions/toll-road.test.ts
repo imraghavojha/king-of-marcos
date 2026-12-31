@@ -857,8 +857,10 @@ test('life: the light on the roof sends the patrol away, and the keys call the o
     assert.ok(drive().every((i) => a.view.pose[i] === FLEES), `seed ${seed}: they still walk about`);
   }
   // Out of a quiet camp. Whoever has been woken by the gate is after him already, and does not go to look at a car.
-  const k = visit(scenes.window, place(scenes.window, 0.9), 0.1, 5, [2585, -31.7, -411]), events = hold(k, 2, Button.use);
-  assert.ok(events.some((e) => e.type === 'heard' && e.goes), 'nobody goes to look at the car');
+  for (const seed of [5, 1, 2, 3]) {
+    const k = visit(scenes.window, place(scenes.window, 0.9), 0.1, seed, [2585, -31.7, -411]), events = hold(k, 2, Button.use);
+    assert.ok(events.some((e) => e.type === 'heard' && e.goes), `seed ${seed}: nobody goes to look at the car`);
+  }
 });
 test('life: what goes on is the same after a restore', () => {
   const g = visit(scenes.drill, place(scenes.drill, 20), 4), save: Checkpoint = g.save();
