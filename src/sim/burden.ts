@@ -2,6 +2,7 @@ import type { Game } from './index.ts';
 import { Button as B, type PlayerState, type Vec3 } from '../shared/types.ts';
 import { helpless } from './control.ts';
 import { counter, dist, type Inventory } from './state.ts';
+import { grips } from './offers.ts';
 
 // Two ways to bring somebody wounded home. On your shoulders is quick, but both hands are full, whoever
 // swings at you hits him too, and a good blow puts you both on the ground. By the collar is slow, but you
@@ -48,12 +49,12 @@ export function jolt(g: Game, p: PlayerState, amount: number, from: Vec3) {
 }
 
 /** Somebody unconscious at his feet, who has to come round before he can be moved. */
-export function fainted(g: Game, p: PlayerState) {
-  return g.s.people.find((h) => h.health === 0 && h.mode === 'wait' && dist(h.position, p.position) < 5 && !p.carrying);
+export function fainted(g: Game, p: PlayerState, h: Game['s']['people'][number]) {
+  return h.health === 0 && h.mode === 'wait' && dist(h.position, p.position) < 5 && !p.carrying;
 }
 /** Hold use beside him, as with a friend who is down. */
 export function tend(g: Game, p: PlayerState, k: Inventory) {
-  const h = k.frame.buttons & B.use && p.health > 0 && !p.floored && p.vehicle === null ? fainted(g, p) : undefined;
+  const h = k.frame.buttons & B.use && p.health > 0 && !p.floored && p.vehicle === null ? g.s.people.find((h, i) => grips(g, p, 'person', i) && fainted(g, p, h)) : undefined;
   if (!h) {
     k.tend = 0;
     return;

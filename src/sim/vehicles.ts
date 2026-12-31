@@ -124,8 +124,8 @@ const SITS = 13, MOUNTS = 22, /** Faster than this nobody walks round it to its 
  * The use key beside a vehicle. He walks round it to the door of his seat, or to the one on the other side if that is nearer or his own is blocked, and
  * gets in there. True if there is something to get into.
  */
-export function board(g: Game, p: PlayerState, apply = true) {
-  const v = inReach(g, p);
+export function board(g: Game, p: PlayerState, apply = true, only?: Car) {
+  const v = inReach(g, p, only);
   if (!v || !apply) return !!v;
   const near = Math.hypot(v.velocity[0], v.velocity[2]) > ROLLS || v.kind === 'glassBoat' || p.swimming || p.position[1] > v.position[1] + 0.6 ? null : nearestDoor(g, p, v);
   // Whoever stands in it already, because it was put where he was, has no way to go.
