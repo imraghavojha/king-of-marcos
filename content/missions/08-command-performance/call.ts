@@ -42,9 +42,12 @@ export function call(c: C) {
   if (!p || since(c, 'call/came') > 40) { m['call/done'] = c.tick; c.act({ signal: 'call/through' }); c.act(lines.through); c.act({ group: 'inspector', pose: 'flee' }); return; }
   const here = p.health > 0 && Math.hypot(p.position[0] - LINE[0], p.position[2] - LINE[2]) < 4.5;
   if (m['call/in'] === undefined) { if (go(DOOR, 0.3)) m['call/in'] = c.tick; return; }
-  if (!go(here ? p.position : [LINE[0] + 1.2, LINE[1], LINE[2]], 1.15)) return;
-  if (!here) return;
   const as = part(c, p.id), key = 'call/at' + n;
+  // He can see across the queue. A bow already requested must finish even when that player moves away.
+  if (m[key] === undefined) {
+    const visible = here && !g.world.covered(v.x[i], v.y[i] + 1.5, v.z[i], p.position[0], p.position[1] + 1.3, p.position[2]);
+    if (!go(here ? p.position : [LINE[0] + 1.2, LINE[1], LINE[2]], visible ? 2.6 : 1.15) || !visible) return;
+  }
   if (mark(c, key)) { c.act({ signal: 'call/looks/' + (as ?? 'coats') }); c.act(as === 'king' ? lines.lookKing : as === 'sergeant' ? lines.lookSergeant : as === 'tree' ? lines.lookTree : lines.lookActor); }
   const t = since(c, key), bows = p.stance === 'crouch' || p.stance === 'dive';
   v.anim[i] = ANIMS.indexOf(as === 'king' ? 'kneel' : as === 'sergeant' ? 'brace' : as === 'tree' && t < 1.6 ? 'operate' : t < 2 ? 'point' : 'idle');

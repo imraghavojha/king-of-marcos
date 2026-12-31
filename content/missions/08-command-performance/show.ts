@@ -272,7 +272,10 @@ export const next = (c: C): Vec3 => {
 export function readyToLeave(c: C) {
   const b = bus(c);
   if (c.id !== 'bridge' || !b || !c.near(b.position, 14)) return false;
-  return seated(c) || (since(c, 'bus/wait') >= 35 && cast.every((_, i) => !aboard(c, i) || since(c, 'aboard/' + i) > BOARDING));
+  // The last two can still be on the narrow bridge when the first reach the bus.
+  const waiting = since(c, 'bus/wait'), progress = since(c, 'bus/nearer');
+  const moving = progress >= 0 && progress < 15 && waiting < 95;
+  return seated(c) || (!moving && waiting >= 35 && cast.every((_, i) => !aboard(c, i) || since(c, 'aboard/' + i) > BOARDING));
 }
 /** Somebody awake close to them. They make themselves small. */
 function threatened(c: C, at: Vec3) {
@@ -302,8 +305,15 @@ function escape(c: C) {
   for (const [i, id] of cast.entries()) {
     const h = c.person(id);
     if (!h || !called || aboard(c, i)) continue;
-    if (since(c, 'called') < i * (m['shoes'] === undefined ? 1.7 : 0.6)) continue;
-    if (flat(h.position, to) < 8.5) {
+    // Let one clear the crossing before the next turns into it. Two abreast jam against the posts.
+    if (since(c, 'called') < i * (m['shoes'] === undefined ? 3.2 : 2)) continue;
+    const distance = flat(h.position, to);
+    // Wait for actual progress along the bridge. A stranded actor cannot keep resetting the horn.
+    if (h.position[2] > 291 && distance < (m['bus/left/' + i] ?? Infinity) - 1) {
+      m['bus/nearer'] = c.tick;
+      m['bus/left/' + i] = distance;
+    }
+    if (distance < 8.5) {
       mark(c, 'aboard/' + i); mark(c, 'out/' + i);
       c.act({ person: id, mode: 'wait' });
       const n = cast.filter((_, k) => aboard(c, k)).length;
@@ -329,7 +339,6 @@ function escape(c: C) {
     const e = g.s.errands[id];
     if (e) delete e.pace;
     if (e && (m[fear] ?? 0) < (friend ? 60 : 240) && threatened(c, h.position)) { m[fear] = (m[fear] ?? 0) + 1; e.pace = 0; }
-    else if (m[fear] && c.tick % 6 === 0) m[fear]--;
   }
   // The driver counts one after the other. Two got in within half a second, and he said "Four. Get in!" and after it "Three. Who's missing?".
   const n = cast.filter((_, k) => aboard(c, k)).length;

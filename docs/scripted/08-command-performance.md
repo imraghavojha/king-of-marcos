@@ -19,3 +19,10 @@ Relative to content/missions/08-command-performance, or src/client/stage for sta
 - big.ts:33–45,78–87 specifies player marks, catch-up positions and moving scenery. 60–66 imposes knockdown and velocity, 109–110 puts a body above the fallen castle. fight.ts:241,257,277–280 places gantry men, 339,349 returns the Herald from the pit, 410 sidesteps scenery.
 - show.ts:324 moves stalled actors between exit, bridge and bus. 345–365 seats players, moves passengers and sets the bus route. 402–411 writes audience exits and drops.
 - Stage missions/08.ts:33–54,75–90 animates falls, bus boarding, seating and driver placement. 254,267,368–372,479,509–512 place the prompter, stagehand, regular, seamstress and waiting company. film/scenes/command-performance.ts:13 uses the live play, 28–52 anchors the reader's hands and closing shot to the bus.
+
+## Rapier pass
+
+- The inspector can address a visible player across the queue and finishes a request even if the player moves off. The two stage scenes can start after 45 seconds without moving the party.
+- The Herald runs out of the orchestra pit round the inside of the wing upright and up the existing ramp. The former prompter ascent crossed a solid stage slab. When a phase stalls for a minute, the audience throws its boot at the Herald. Each hit still gives way to the castle and company.
+- The cast set off at intervals. The driver gives anybody still advancing along the bridge more time, up to 95 seconds, and allows another 7.5 seconds for the last walk down the aisle. A missing actor cannot hold the bus.
+- In the guard replay the wing soldier kept his footing. The soldier body now gets the same floor reference as the player. The original 1.5 m drop was a rendered body reset.

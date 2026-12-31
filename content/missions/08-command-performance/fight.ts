@@ -12,6 +12,7 @@ import { across, men, stagePoint, STAGE, SWING, SPIN } from './machines.ts';
 import { areas } from './places.ts';
 import { HIDE } from './sets.ts';
 import { lines } from './lines.ts';
+import { walk } from './walk.ts';
 import { turns } from './turns.ts';
 
 // The Herald, once he has nobody left to act for him. The man himself is src/sim/bosses/herald.ts: he reads scenes, he
@@ -88,6 +89,7 @@ function hides(c: C) {
   const m = c.counters, n = hits(c), t = since(c, 'hides');
   if (n > (m['herald/told'] ?? 0)) {
     m['herald/told'] = n;
+    mark(c, 'house/round/' + n);
     c.act({ signal: 'herald/hit' + n });
     c.act([lines.hurt1, lines.hurt2, lines.hurt3][n - 1]);
     if (n < WOUNDS) { m['hides'] = c.tick; m['hides/n'] = n; c.act({ piece: 'castle/' + n, do: 'start', in: 1.6 }); }
@@ -318,40 +320,25 @@ export function house(c: C) {
   wound(host(c), best, 30, [0, 1, -2], 'crush');
 }
 
-/** Under the stage there is no way out for a man in a robe but one: up through the prompter, hat first. */
+// The pit has two open ends. Run along it, round the end of the ramp, then up the incline.
 function fromBelow(c: C, i: number) {
-  const v = host(c).s.army.view, m = c.counters;
-  if (climbs(c, i)) return;
-  if (v.y[i] > STAGE - 1) return void delete m['below'];
-  if (m.below === undefined) m.below = c.tick;
-  if (since(c, 'below') < 2.6) return;
-  delete m.below;
-  m.climbs = c.tick;
-  [m['pit/x'], m['pit/y'], m['pit/z']] = [v.x[i], v.y[i], v.z[i]];
-  delete m['pit/dust'];
-  climbs(c, i);
-}
-/** Cross the pit on foot. The dust and the climb start at the box, and
- * the first climbing step starts at the level of the floor he ran on. */
-function climbs(c: C, i: number) {
-  const t = since(c, 'climbs'), v = host(c).s.army.view, m = c.counters;
-  if (t < 0) return false;
-  const x = m['pit/x'] ?? BOX[0], y = m['pit/y'] ?? BOX[1] - 1.9, z = m['pit/z'] ?? BOX[2];
-  const dx = BOX[0] - x, dz = BOX[2] - z, run = Math.hypot(dx, dz) / 3.8;
-  if (t < run) {
-    [v.x[i], v.y[i], v.z[i]] = [x + dx * t / run, y, z + dz * t / run];
-    v.yaw[i] = Math.atan2(-dx, -dz);
-    v.anim[i] = ANIMS.indexOf('run');
-    v.phase[i] = (t * 1.5) % 1;
-    return true;
+  const g = host(c), v = g.s.army.view, m = c.counters, [u, w] = across(v.x[i], v.z[i]);
+  if (v.y[i] >= STAGE - 0.07) { delete m['pit/leg']; return false; }
+  if (m['pit/leg'] === undefined) {
+    if (v.y[i] > STAGE - 1) return false;
+    m['pit/side'] = u < 0 ? -1 : 1;
+    m['pit/leg'] = Math.abs(u) >= 9.8 && w < 3.2 ? 2 : 0;
   }
-  const duration = Math.max(0.5, (BOX[1] - y) / 4);
-  if (t > run + duration + 0.05) return false;
-  if (mark(c, 'pit/dust')) c.act({ signal: 'box/climbs' });
-  const k = Math.min(1, (t - run) / duration);
-  [v.x[i], v.y[i], v.z[i]] = [BOX[0], y + (BOX[1] - y) * k * (2 - k), BOX[2]];
-  v.anim[i] = ANIMS.indexOf('climb');
-  v.phase[i] = k;
+  const side = m['pit/side'];
+  // The upright beside the pit is at u=10. Turn inside it before heading for the foot.
+  if (m['pit/leg'] === 0 && side * u > 9.05) m['pit/leg'] = 1;
+  if (m['pit/leg'] === 1 && w < 3.9) m['pit/leg'] = 2;
+  if (m['pit/leg'] === 2 && Math.abs(w - 2) < 0.2) m['pit/leg'] = 3;
+  const to = m['pit/leg'] === 0 ? stagePoint(side * 9.25, 6.35, -1.62)
+    : m['pit/leg'] === 1 ? stagePoint(side * 9.42, 3.72, -1.62)
+    : m['pit/leg'] === 2 ? stagePoint(side * 9.6, 2, -1.62) : stagePoint(side * 6.6, 2);
+  const moving = walk(c, i, to, 0, 3.8 / 30, 'pit');
+  v.anim[i] = ANIMS.indexOf(moving ? 'run' : 'idle');
   return true;
 }
 /** Where the prompter sits: down front, in the middle, with only her head above the boards. */
@@ -364,14 +351,28 @@ export function fight(c: C) {
   if (mark(c, 'fight')) { a.hp[i] = a.max[i]; c.counters['aim'] = 0; c.act({ signal: 'herald/alone' }); }
   hides(c);
   const light = lights(c);
-  gently(c, () => script(c, stage(c, light)));
-  fromBelow(c, i);
+  if (!fromBelow(c, i)) gently(c, () => script(c, stage(c, light)));
   // He gives a light away to nobody. While he is in it he plays to the seats.
   if (light && full(c) && c.counters['boss/herald/blow'] === undefined && c.counters['boss/herald/scene'] === undefined) {
     const v = a.view, h = areas.house.center;
-    v.yaw[i] = Math.atan2(v.x[i] - h[0], v.z[i] - h[2]);
+    turnTo(g, i, Math.atan2(v.x[i] - h[0], v.z[i] - h[2]), 0.14);
   }
-  house(c);
+  // If he has held up the same scene for a full minute the audience turns on him.
+  // Use the same visible throw as the one that interrupts his men, and give it time to land.
+  const round = hits(c), key = 'house/heckle/' + round;
+  if (!silenced(c) && !hiding(c) && since(c, round ? 'house/round/' + round : 'fight') >= 60) {
+    if (mark(c, key)) {
+      const v = a.view;
+      c.act({ moveProp: 'thrown', at: [v.x[i], v.y[i] + 1.5, v.z[i]] });
+      c.act({ signal: 'house/throws' });
+      c.counters.throw = c.tick;
+    }
+    if (since(c, key) >= 0.5 && mark(c, key + '/hit')) {
+      a.stun[i] = Math.max(a.stun[i], 30);
+      strikes(c, 'herald');
+      c.act({ signal: 'house/roars' });
+    }
+  } else house(c);
   if (!silenced(c)) turns(c);
   if (silenced(c) && mark(c, 'herald/quiet')) c.act({ signal: 'herald/silent' });
   offers(c);

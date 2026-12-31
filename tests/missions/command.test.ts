@@ -908,3 +908,15 @@ test('the horn calls the cast and the bus can leave with a missing actor', () =>
   c.counters['aboard/0'] = g.s.time;
   assert.ok(!readyToLeave(c), 'somebody is still on the steps');
 });
+
+test('the house breaks a stalled Herald phase after the thrown boot reaches him', () => {
+  const { c, step, heard } = evening('herald');
+  step(2);
+  c.counters.fight = c.tick - 61 * 30;
+  step(10);
+  assert.ok(heard.includes('house/throws'));
+  assert.equal(hits(c), 0);
+  step(35);
+  assert.equal(hits(c), 1);
+  assert.ok(hiding(c));
+});
