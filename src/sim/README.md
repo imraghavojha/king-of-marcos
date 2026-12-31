@@ -187,7 +187,7 @@ The points are joined by straight lines, so put one at every corner. `player.swe
 
 [slabs.ts](slabs.ts), on top of heave.ts. A man who holds on to a tipping floor keeps shooting if he is a marksman, throws something otherwise, and grabs a player who comes within 1.5 m. Men who stand on another slab than the player, with air between, do not walk: they throw (26 ticks of warning, 17 damage, in the marksmen's turn), shake their shields and wait.
 
-[bereft.ts](bereft.ts): a plate breaks (`panelBreak`, `collapse`) and a man with a pose stood on it. He falls like a man who was kicked (`drop()` in kick.ts), lies, gets up and fights; a spectator or a `calm` man runs. Whoever hangs on a rope, a rung, a boat or a moving piece stays. It costs nothing in a tick in which nothing breaks.
+Whoever has nothing under him falls, whatever he was about to do. That is one rule for everybody, `unsupported()` and `lost()` in [authority.ts](authority.ts), at the end of a tick and after everybody has moved. A soldier with a pose falls like one who was kicked (`drop()` in kick.ts) if it is deeper than 1.2 m, lies, gets up and fights; a spectator or a `calm` man runs. One in a flinch, a daze or a push goes on falling through it. Somebody of the stage falls if the floor he stood on is gone. Whoever hangs on something, climbs, is thrown, or stands on a boat or a moving piece stays, and so does somebody whom his scene has put in the air.
 
 ## Courage
 

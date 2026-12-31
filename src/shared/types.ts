@@ -169,7 +169,9 @@ export interface Snapshot {
     /** The player he holds by the wrist. */
     grip?:number;
     /** Hangs from this edge of the course and needs a hand. */
-    hang?:string}[];
+    hang?:string;
+    /** Metres a second at which he falls: the floor he stood on is gone. */
+    falls?:number}[];
   /** Which big pieces have begun to move, and what is shut. Where they are follows from course.ts. */
   course?: import('./course.ts').CourseState;
   ladders?: number[];
