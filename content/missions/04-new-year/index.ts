@@ -103,6 +103,9 @@ function way(ctx: MissionContext): Vec3 {
   // The wall runs through x = 60.5. Keep leading through the opening
   // until both shoulders are clear of the jamb.
   if (x > 59.8 && z > 9 && z < 19) return bowl(ctx.counters.gate === undefined ? 62 : 59.2, 13.1, 0.3);
+  // The guard post stands across the straight way: its crates, its cart and the pillar beside them. The lane past it is at x 58.5.
+  if (z < 30.5 && x > 57.6) return bowl(58.3, 43.2, 0.7);
+  if (z < 28.5 && x > 53) return bowl(58.5, 23, 0.4);
   return bowl(56.8, 43.2, 0.7);
 }
 const exits = ['southOut', 'eastOut', 'westOut'] as const;
