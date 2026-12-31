@@ -183,7 +183,7 @@ export function dressed(folder: string, who: string, rig: Rig, a: Animator, s: S
       const o = i * 3; let x = P[o], y = P[o + 1], z = P[o + 2], nx = N[i * 4] / 127, ny = N[i * 4 + 1] / 127, nz = N[i * 4 + 2] / 127;
       if (morph) for (let t = 0; t < Math.min(k.morphs, much.length); t++) { const b = much[t]; if (!b) continue; const q = (t * n + i) * 3; x += morph[q] * d * b; y += morph[q + 1] * d * b; z += morph[q + 2] * d * b; if (slope) { nx += slope[q] * e * b; ny += slope[q + 1] * e * b; nz += slope[q + 2] * e * b; } }
       let X = 0, Y = 0, Z = 0, U = 0, V = 0, R = 0; for (let t = 0; t < 4; t++) { const g = W[i * 4 + t] / 255; if (!g) continue; const b = J_[i * 4 + t] * 16; X += g * (m[b] * x + m[b + 4] * y + m[b + 8] * z + m[b + 12]); Y += g * (m[b + 1] * x + m[b + 5] * y + m[b + 9] * z + m[b + 13]); Z += g * (m[b + 2] * x + m[b + 6] * y + m[b + 10] * z + m[b + 14]); U += g * (m[b] * nx + m[b + 4] * ny + m[b + 8] * nz); V += g * (m[b + 1] * nx + m[b + 5] * ny + m[b + 9] * nz); R += g * (m[b + 2] * nx + m[b + 6] * ny + m[b + 10] * nz); }
-      const l = Math.hypot(U, V, R) || 1; v[o] = s.position[0] + X * cy + Z * sy; v[o + 1] = Y; v[o + 2] = s.position[2] - X * sy + Z * cy; w[o] = (U * cy + R * sy) / l; w[o + 1] = V / l; w[o + 2] = (-U * sy + R * cy) / l;
+      const l = Math.hypot(U, V, R) || 1; v[o] = s.position[0] + X * cy + Z * sy; v[o + 1] = s.position[1] + Y; v[o + 2] = s.position[2] - X * sy + Z * cy; w[o] = (U * cy + R * sy) / l; w[o + 1] = V / l; w[o + 2] = (-U * sy + R * cy) / l;
     }
     const c = new Uint8Array(blob, k.color, n * 4).slice();
     // The iris is painted by the game's shader. Here it is a dark disc, so that one sees where he looks.
