@@ -281,6 +281,19 @@ test('the truck opening explicitly accepts a driver', async () => {
   assert.ok(!film.active);
 });
 
+// A blind player drove the whole mission home and saw neither the wounded man handed over nor the house fall: both films were refused to whoever sat in the van.
+test('the end of Top Down is shown to whoever has just driven the van to it', async () => {
+  const { SCENES } = await import('../../../src/client/stage/film/index.ts');
+  for (const id of ['brothers', 'down']) {
+    const { ctx, film, me, run } = stage();
+    Object.assign(me, { vehicle: 0, stance: 'driving' });
+    Object.assign(ctx.snapshot!, { objective: { id: 'look' }, vehicles: [{ id: 0, kind: 'suburban', position: [110, -34, 150], rotation: [0, 1, 0, 0] }] });
+    assert.ok(film.play({ ...SCENES[id], dress: undefined }, ctx), id);
+    run(3);
+    assert.ok(film.holds, id);
+  }
+});
+
 test('the last shot stays dark across the gap between the film and the final simulation tick', () => {
   const {film,ctx,run,ui} = stage();
   Object.assign(ctx, {level:{mission:{acts:[{id:'last'}]}}});

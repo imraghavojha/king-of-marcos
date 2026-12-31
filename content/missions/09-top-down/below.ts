@@ -4,7 +4,7 @@ import { anim, unit } from '../../../src/sim/state.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, clearance, flat, floorOf, inTower, moves, spot } from './places.ts';
+import { areas, byVan, clearance, flat, floorOf, inTower, moves, spot } from './places.ts';
 import { COLUMNS, near, stay, turn, unaware } from './life.ts';
 import { lines } from './lines.ts';
 import { calm } from './voice.ts';
@@ -255,6 +255,21 @@ export function archive(c: C) {
 
 // ---- The last man
 export const carried = (c: C) => since(c, 'last/home') >= 0;
+/**
+ * A game that begins here, from a save of another version. Nobody has been asked in the ward then, there was no surgeon and no wounded man,
+ * and the act sent everybody straight out, past the whole of its story. `home`: he lies in the van already.
+ */
+export function resumes(c: C, home = false) {
+  if (c.tick > 3 || asked(c) || since(c, 'ward/pact') >= 0 || !mark(c, 'last/resumes')) return;
+  for (const id of ['throw/0', 'fell/0', 'fell/1', 'fell/2', 'lean/skip', 'cloth/done', 'stairs/gone', 'lift/go', 'lift/down', 'guard/found', 'guard/follows', 'ward/asked', 'ward/lit', 'ward/crack', 'ward/moved', 'two/seen', 'two/cut', 'two/slack', 'two/leans', 'two/stands', 'said/hush', 'said/called', 'said/late-call', 'said/sister', 'said/lamp', 'said/saws', 'said/ropes', 'said/crack', 'said/slack', 'said/leans', 'said/stands']) c.counters[id] = c.tick - 9000;
+  const guard = c.person('guard');
+  if (guard) guard.position = home ? byVan(-1.75, 0) : spot(3, COT[0] - 1.6, COT[1] + 1.2);
+  c.act({ person: 'guard', mode: 'follow' });
+  if (!home) return c.act({ spawn: { unit: 'surgeon', at: spot(3, COT[0] + 1.3, COT[1] + 0.4), group: 'wounded', fixed: true, pose: 'work' } });
+  for (const id of ['ward/pact', 'last/up', 'last/home']) mark(c, id);
+  c.act({ person: 'last', kind: 'wounded', at: [...areas.litter.center] });
+  c.act({ weaponsLowered: true });
+}
 /** While they were downstairs the others have gone over the bridge. One is left who cannot walk, and the surgeon beside him. */
 export function empties(c: C) {
   if (since(c, 'ward/pact') >= 0 || since(c, 'ward/shot') >= 0 || !asked(c)) return;
@@ -302,13 +317,17 @@ export function bearers(c: C) {
     if (guard && since(c, 'guard/follows') >= 0 && h.player !== undefined && guard.player !== h.player)
       c.act({ person: 'guard', mode: 'follow', player: h.player });
   }
-  if (h && !carried(c) && since(c, 'last/up') >= 0 && Math.hypot(h.position[0] - areas.litter.center[0], h.position[2] - areas.litter.center[2]) < 4.4) {
-    if (h.mode === 'carry') c.act({ person: 'last', mode: 'drop' });
+  if (h && !carried(c) && since(c, 'last/up') >= 0 && Math.hypot(h.position[0] - areas.litter.center[0], h.position[2] - areas.litter.center[2]) < 1.35) {
+    if (h.mode === 'carry') {
+      c.act({ person: 'last', mode: 'drop' });
+      // From the shoulder, not up from the ground.
+      h.position = [h.position[0], areas.litter.center[1] + 1.1, h.position[2]];
+    }
     mark(c, 'last/home');
     c.act({ signal: 'last/home' });
   }
   // Over the edge of the boot and in, and not there all at once.
-  if (h && carried(c) && c.id !== 'drive' && h.mode !== 'carry' && Math.hypot(h.position[0] - areas.litter.center[0], h.position[2] - areas.litter.center[2]) < 6) moves(h, [areas.litter.center[0], areas.litter.center[1] + 0.3, areas.litter.center[2]]);
+  if (h && carried(c) && c.id !== 'drive' && h.mode !== 'carry' && Math.hypot(h.position[0] - areas.litter.center[0], h.position[2] - areas.litter.center[2]) < 6) moves(h, [areas.litter.center[0], areas.litter.center[1] + 0.7, areas.litter.center[2]], 0.05);
   // Somebody has raised a gun. Then it was a war after all.
   if (!g.s.weaponsLowered && since(c, 'ward/pact') > 0.2 && mark(c, 'pact/broken')) {
     c.act({ signal: 'pact/broken' });

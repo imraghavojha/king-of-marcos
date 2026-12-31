@@ -19,6 +19,10 @@ export const street = {
       }
     }
   },
+  // One bulb of that board while it is lit. As strong as a turn signal: 650 looks like paint at dawn.
+  arrowLamp(p: Part) {
+    p.egg(0xffa024, [0, 0, 0], [0.14, 0.14, 0.06], undefined, 26000);
+  },
   // Inset amber road studs. The reflectors on the trailing edges face
   // the approaching driver. Each housing is low enough to drive over.
   roadStud(p: Part) {

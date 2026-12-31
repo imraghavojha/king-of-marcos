@@ -18,15 +18,15 @@ import { names, star, string } from './scenes/epiphany.ts';
 import { brown, turtle } from './scenes/high-water.ts';
 import { hazard, tray } from './scenes/toll-road.ts';
 import { title } from './scenes/overpass.ts';
-import { above, down } from './scenes/top-down.ts';
+import { above, brothers, down } from './scenes/top-down.ts';
 import { names as roll, pen } from './scenes/quiet-floor.ts';
 import { key, porch } from './scenes/last-mile.ts';
 import { wake } from './scenes/wake.ts';
 
 /** `{ signal: 'film/<id>' }` in a mission plays the scene with that name. */
-export const SCENES: Record<string, Scene> = { key, wake, title, rain, printer, recoil, broom, stampede, turtle, playbill, page, hazard, tray, siege, beside, absent, swords, lesson, soup, still, court: zero, caught, below, epiphany: star, names, roof: above, down, pen };
-// These takes are framed for a passenger, a driver or a rider.
-for (const id of ['title', 'hazard', 'rain', 'stampede', 'page']) SCENES[id] = { ...SCENES[id], aboard: true };
+export const SCENES: Record<string, Scene> = { key, wake, title, rain, printer, recoil, broom, stampede, turtle, playbill, page, hazard, tray, siege, beside, absent, swords, lesson, soup, still, court: zero, caught, below, epiphany: star, names, roof: above, brothers, down, pen };
+// These takes are framed for a passenger, a driver or a rider. Top Down ends with everybody sitting in the van: without this the house fell unseen.
+for (const id of ['title', 'hazard', 'rain', 'stampede', 'page', 'brothers', 'down']) SCENES[id].aboard = true; // The scene itself, not a copy: a mission still sets its words, scenes/top-down.ts.
 /** Scenes that end a mission. They play by themselves when it is complete, and it stays dark until the next one. */
 export const ENDS: Record<string, Scene> = {
   '11-last-mile': porch,
