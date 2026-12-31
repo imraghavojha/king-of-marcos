@@ -63,3 +63,20 @@ test('a clear route around a table is still a walk', () => {
   assert.equal(line(w, a, b), false);
   assert.equal(walking(w, land)(a, b), 'walk');
 });
+
+test('a long corridor is checked to its end, including a door beyond 3,000 cells', () => {
+  const n = 3010,
+    links = new Int32Array(8 * n).fill(-1);
+  for (let i = 0; i < n - 1; i++) links[8 * i] = i + 1;
+  const land = {
+    count: n,
+    links,
+    part: new Uint8Array(n),
+    point: (i) => [i, 0, 0],
+    at: (x, y, z) => (x < 0 || x >= n || z !== 0 ? -1 : x),
+  };
+  const w = { groundHeight: () => 0, blocked: () => false };
+  assert.equal(walking(w, land)(land.point(0), land.point(n - 1)), 'walk');
+  w.blocked = (x) => Math.abs(x - 3005.5) < 0.31;
+  assert.equal(walking(w, land)(land.point(0), land.point(n - 1)), 'no checked grid path');
+});

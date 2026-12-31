@@ -58,34 +58,56 @@ export function walking(w, land) {
     ends.set(key, points);
     return points;
   }
-  const seen = new Uint32Array(land.count);
+  const seen = new Uint32Array(land.count),
+    parent = new Int32Array(land.count),
+    queue = new Int32Array(land.count),
+    target = new Uint32Array(land.count);
   let serial = 0;
   return (a, b) => {
-    const [X, Y, Z] = b;
+    const [X, , Z] = b;
     if (Math.hypot(a[0] - X, a[2] - Z) < 24 && line(w, a, b)) return 'walk';
     const roots = anchors(a, true),
       goals = anchors(b, false);
     if (!roots.length || !goals.length) return 'no grid approach';
     if (!roots.some((i) => goals.some((j) => land.part[i] === land.part[j]))) return 'separate grid regions';
-    serial++;
-    const score = (i) => (land.x[i] - X) ** 2 + (land.z[i] - Z) ** 2 + 4 * (land.y[i] - Y) ** 2;
-    const pending = roots.slice().sort((i, j) => score(j) - score(i));
-    let count = 0;
-    while (pending.length) {
-      const i = pending.pop();
-      if (seen[i] === serial) continue;
-      if (goals.includes(i)) return 'walk';
-      if (++count > 3000) return 'search incomplete';
-      seen[i] = serial;
-      const next = [];
-      for (let d = i * 8; d < i * 8 + 8; d++) {
-        const j = land.links[d];
-        if (j < 0 || seen[j] === serial) continue;
-        if (!tested[d]) tested[d] = line(w, land.point(i), land.point(j)) ? 1 : -1;
-        if (tested[d] > 0) next.push(j);
+    // Find a candidate in the unweighted grid first. Test only links on
+    // that path against the live world. Exclude every failing link before
+    // searching again. Failed and good links are reused throughout this act.
+    // A long detour no longer consumes the budget merely by covering ground.
+    for (;;) {
+      serial++;
+      for (const j of goals) target[j] = serial;
+      let used = 0,
+        goal = -1;
+      for (const i of roots) {
+        seen[i] = serial;
+        parent[i] = -1;
+        queue[used++] = i;
       }
-      next.sort((u, v) => score(v) - score(u));
-      pending.push(...next);
+      for (let head = 0; head < used; head++) {
+        const i = queue[head];
+        if (target[i] === serial) {
+          goal = i;
+          break;
+        }
+        for (let d = 8 * i; d < 8 * i + 8; d++) {
+          const j = land.links[d];
+          if (j < 0 || tested[d] < 0 || seen[j] === serial) continue;
+          seen[j] = serial;
+          parent[j] = d;
+          queue[used++] = j;
+        }
+      }
+      if (goal < 0) break;
+      let pass = true;
+      for (let j = goal; parent[j] >= 0;) {
+        const d = parent[j],
+          i = d >> 3;
+        if (!tested[d]) tested[d] = line(w, land.point(i), land.point(j)) ? 1 : -1;
+        if (tested[d] < 0) pass = false;
+        j = i;
+      }
+      if (pass) return 'walk';
     }
     return 'no checked grid path';
   };

@@ -23,7 +23,7 @@ The first and twelfth ticks of each act are sampled from the game's initial save
 ## Keeping new problems out
 
 ```sh
-tools/heavy.sh node --test --import ./tests/fixtures/legacy-speed.mjs --experimental-strip-types --no-warnings tests/missions/set-solids.test.mjs tests/missions/set-gear-04.test.ts tests/missions/shelters-04.test.ts
+tools/heavy.sh node --test --import ./tests/fixtures/legacy-speed.mjs --experimental-strip-types --no-warnings tests/missions/set-solids.test.mjs tests/missions/set-gear-04.test.ts tests/missions/shelters-04.test.ts tests/missions/set-ways.test.mjs tests/missions/set-tables-08.test.ts
 tools/heavy.sh node --experimental-strip-types tools/sets/scan.mjs all --check
 ```
 
@@ -36,9 +36,9 @@ KOM_QUICK=1 tools/heavy.sh node --experimental-strip-types --no-warnings tools/s
 node tools/sets/way-report.mjs
 ```
 
-Run one mission at a time. The full stage scan above includes this check, reusing the same loaded level. Open `reports/ways/index.md` for findings by mission and `reports/ways/16.json` for every outcome. Add `--strict` to the mission run to fail on any unresolved result. A report with no observations for a mission says pending. No ignored marks.
+Run one mission at a time. The full stage scan above includes this check, reusing the same loaded level. Open `reports/ways/occupied.md` for the short list of occupied destinations, `reports/ways/index.md` for all findings by mission and `reports/ways/16.json` for every outcome. Add `--strict` to the mission run to fail on any unresolved result. A report with no observations for a mission says pending. No ignored marks.
 
-The footprint is a body of radius 0.31 m and height 1.66 m at the exact horizontal mark. It uses the movement support function and the game's step height. It does not move the destination onto an adjacent navigation cell. A route either goes straight or connects to the real Land grid, checking support and collision at most 16 cm apart on each used link. The grid can miss a narrow way. A search which reaches 3,000 cells stops as incomplete, never as a pass. A closed door may open later, and a drive, ladder, jump or swim needs a different check.
+The footprint is a body of radius 0.31 m and height 1.66 m at the exact horizontal mark. It uses the movement support function and the game's step height. It does not move the destination onto an adjacent navigation cell. A route either goes straight or connects to the real Land grid, checking support and collision at most 16 cm apart on each used link. The grid can miss a narrow way. When a route crosses a newly blocked link, the search tries again without that link until it finds a checked route or runs out of paths. A closed door may open later, and a drive, ladder, jump or swim needs a different check.
 
 The sweep follows the active objective, calling the beacon again with the player at each preceding result until the goal repeats, disappears or returns 32 different marks. It checks every area centre in the act regions that contain it, each region itself, and any other centres at mission entry. It also checks starts, declared patrol routes, scene placements, mapped film marks, people sent to named destinations, and sampled actors and their route endpoints. From means the previous mark in a chain or the act entry when no earlier mark is given. A named area is not a promise that the centre is the intended spot for feet. A person sitting at a desk, a perch, a region high above the ground or a target on a vehicle remains in the report for its author to explain.
 
