@@ -17,11 +17,17 @@ test('room 201 is lit through the arch, with a clear turn through the door to th
   assert.ok(lamp.cd! > view.notes.find(n => n.key === 'hallway1')!.cd!);
   const [x, y, z] = corridorStarts[0];
   assert.ok(!game.world.covered(x, y + 1.55, z, ...lamp.position));
-  for (const area of [areas.turn201, areas.door, areas.inside201, areas.seat]) {
+  const route = [areas.turn201, areas.door, areas.inside201, areas.board201, areas.aisle201, areas.seat];
+  for (const area of route) {
     const [a, b, c] = area.center;
     assert.ok(!game.world.blocked(a, b + 0.03, c, 0.31, 1.66), 'blocked at ' + area.center);
   }
-  for (const [at, next] of [[areas.turn201, areas.inside201], [areas.inside201, areas.seat]]) {
+  for (const [i, point] of route.slice(1).entries()) {
+    const [x, y, z] = route[i].center, [u, , v] = point.center;
+    for (let j = 0; j <= 80; j++)
+      assert.ok(!game.world.blocked(x + (u - x) * j / 80, y + 0.03, z + (v - z) * j / 80, 0.31, 1.66), 'blocked on leg ' + i + ' at ' + j);
+  }
+  for (const [at, next] of [[areas.turn201, areas.inside201], [areas.door, areas.inside201], [areas.inside201, areas.board201], [areas.board201, areas.aisle201], [areas.aisle201, areas.seat]]) {
     game.s.players[0].position = [...at.center];
     game.s.players[0].velocity = [0, 0, 0];
     assert.deepEqual(s.step([]).snapshot.objective!.target, next.center);

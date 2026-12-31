@@ -546,3 +546,24 @@ test('from the left door the arena cart can set off without reversing into camp'
   const forward = (x - cart.position[0]) * Math.sin(yaw) + (z - cart.position[2]) * Math.cos(yaw);
   assert.ok(forward > 10, 'only ' + forward.toFixed(2) + ' m in four seconds on the throttle');
 });
+
+test('before the first blow the levy face the player and show a shove, and a won round stays won', { skip: !installed }, () => {
+  const { g, c, run } = game();
+  startAt(g, 'The bowl');
+  const p = g.s.players[0], a = g.s.army, v = a.view;
+  let seen = false;
+  for (let k = 0; k < 30 * 6; k++) {
+    g.tick();
+    for (let i = 0; i < v.count; i++) {
+      if (a.groups[a.group[i]] !== 'r1' || ANIMS[v.anim[i]] !== 'shove') continue;
+      const x = v.x[i] - p.position[0], z = v.z[i] - p.position[2];
+      if ((x * Math.sin(v.yaw[i]) + z * Math.cos(v.yaw[i])) > 0.8 * Math.hypot(x, z)) seen = true;
+    }
+  }
+  assert.ok(seen, 'no challenge before the levy attack');
+  assert.equal(p.health, 100);
+  c.round = 2;
+  c['over/2'] = g.s.time;
+  run(0.1);
+  assert.doesNotMatch(g.s.objective!.goal ?? '', /levy/i);
+});

@@ -136,3 +136,19 @@ test('whoever is still in the tunnel when the tower comes sees the way out of it
   }
   assert.equal(call(30, 46), undefined);
 });
+
+test('the cell marker leads through the doorway before it asks for the turn down the passage', async () => {
+  const mission = '04-new-year', players = [{ id: 0, character: 'raghav' as const, name: '' }];
+  const s = new Session({ mission, players, seed: 1 }, (await levelFor(mission))());
+  s.game.s.counters.rattles = 1;
+  s.step([]);
+  const p = s.game.s.players[0];
+  for (const x of [61.4, 60.5, 60.2]) {
+    p.position = bowl(x, 13.1, 0.26);
+    p.velocity = [0, 0, 0];
+    const to = s.step([]).snapshot.objective!.target!;
+    assert.ok(local(to)[0] < 60 && local(to)[2] < 15, 'turns before the door clears at ' + x);
+  }
+  p.position = bowl(59.2, 13.1, 0.26);
+  assert.ok(local(s.step([]).snapshot.objective!.target!)[2] > 38);
+});

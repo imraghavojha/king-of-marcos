@@ -585,7 +585,9 @@ export function melee(g: Game, p: PlayerState, kick: boolean, weapon?: WeaponId)
     return true;
   }
   const finish = deadly && !army.boss[best] && v.unit[best] !== U.boss;
-  wound(g, best, finish ? army.hp[best] : w ? w.damage : kick ? 55 : 24, [dx * f, kick ? 3 : 1, dz * f], 'melee');
+  // Away from him who pushes, as much as the way he looks: whoever stood beside the cross went past the shoulder that pushed him, or into the wall there.
+  const ox = v.x[best] - x, oz = v.z[best] - z, off = Math.max(0.05, Math.hypot(ox, oz)), px = dx + ox / off, pz = dz + oz / off, whole = Math.hypot(px, pz) || 1;
+  wound(g, best, finish ? army.hp[best] : w ? w.damage : kick ? 55 : 24, [(px / whole) * f, kick ? 3 : 1, (pz / whole) * f], 'melee');
   return true;
 }
 export function ignite(g: Game, p: Vec3, r = 2) {

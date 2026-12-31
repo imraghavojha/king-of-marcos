@@ -47,7 +47,7 @@ export interface PlayerState {
   holds?: boolean;
   done?: number;
   /** He has just tried the key at something nobody can use, and why. */
-  no?: 'locked' | 'wreck' | 'full';
+  no?: 'locked' | 'wreck' | 'full' | 'dead';
   /** What he could use a few steps on. */
   around?: Thing[];
   /** On the ground: how much of his time is left, 1 to 0. */

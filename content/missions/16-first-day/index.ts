@@ -234,9 +234,18 @@ export function firstDay(state: Campaign = {}): FirstDay {
         // A straight line to the seat crosses the wall by the stair bench.
         beacon: (c) => {
           if (c.counters.seated !== undefined) return null;
-          if (c.near('seat', 4.65)) return areas.seat.center;
-          if (c.near('turn201', 1.35) || c.near('inside201', 2.6)) return areas.inside201.center;
-          return areas.turn201.center;
+          // The chair backs leave no route straight from the door.
+          // Walk round the front of the desk, then up the middle aisle.
+          const p = c.near('inside201', 7);
+          if (!p) return areas.turn201.center;
+          const [x, , z] = p.position, [u, , v] = areas.turn201.center;
+          const [a, , b] = areas.inside201.center;
+          const into = ((x - u) * (a - u) + (z - v) * (b - v)) / 2.4;
+          const along = ((z - v) * (a - u) - (x - u) * (b - v)) / 2.4;
+          if (into < 0.8 && Math.abs(along) > 0.3) return areas.turn201.center;
+          if (into < 2.05) return areas.inside201.center;
+          if (into >= 6.1) return areas.seat.center;
+          return along > 2.8 || into > 3.1 ? areas.aisle201.center : areas.board201.center;
         },
         quiet: true,
         pace: 'walk',

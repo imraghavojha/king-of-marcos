@@ -88,3 +88,29 @@ Two minutes of play in each at least. "not checked" stays until somebody has loo
 - **Measured:** hand to grip 0 cm, hand under the barrel at most 3.5 cm, all the way round with four weapons in four seats (`players/saddle.test.ts`: 17 of 18 fail on the old state, 18 pass). In the running game the barrel is 0.1 to 0.2 degrees off the cross at 1 m from a wall and at 49 m, 6.5 before the last change.
 - **Seen** (`tools/play`, mission 15, films of every step): standing to the wall, to the side, behind him, at a gallop, after a blow, loading; the horse keeps its way.
 - **Not seen yet:** golf cart and cars in the running game, a friend's rider over the net, all weapons.
+
+## 31 December: a blow, a kick and a throw that can be seen
+
+Reported by blind players: they see the enemy's fork far better than anything they do themselves.
+
+- **Broken, the player:** the host decides a blow in the tick of the key. The hand of a shove or a stab was there 0.27 s after it, that of a throw after 0.5 s: when it arrived the other man had staggered already or the bottle was in the air. For a kick no foot moved at all, because the gaits own both legs and only the upper body of the gesture was taken over.
+- **Changed:** `Animator.play()` begins such a clip 0.1 s before it lands. `mover/kick.ts` lays the leg of the kick over the gait: the one that is further forward, hip high, out and back in 0.47 s, and it stops at a wall. The trunk takes 80 instead of 32 per cent of the blow.
+- **Broken, the other man:** at a wall or a piece of furniture he did not move at all, because the step of a stagger was all or nothing; and a shove went along the player's view, past whoever stood beside the cross. On open ground he goes 0.8 m back within 0.2 s, and a kick lays him down: that was so before.
+- **Changed:** he slides along the wall like everybody who walks (`army.ts`), and a shove goes away from who shoves, half by the view (`combat.ts`).
+- **Measured:** 0.13 s after the key the hand is 40 cm or more, the foot 70 cm or more before the hips and 65 cm high, from six places of the stride; the standing foot moves less than 1 cm (`mover.test.ts`: 0 of 8 before, 9 of 9 now). Two new tests in `tests/sim/body.test.ts`, both red before.
+- **Seen** (mission 15, `ride`, film step by step): shove, kick between a wall and a vending machine, throw. **Not seen yet:** a man who takes the shove in the running game; the enemies came too late in all three films.
+- **Red before and after, not from here:** `tests/sim/specialists.test.ts` "hook locks aim before pulling riders" and "boss ignores gunfire until use", both since the merge of 732f30ed8.
+- **Broken:** whoever had no weapon could not throw. "Throw" stood on the screen, G did nothing and the bottle stayed in his hand: in mission 1, that begins without a weapon, for its whole first half (two blind players). **Changed:** `players.ts` asks for the throw with bare hands too, and he can shove with the bottle in his hand. Test in `tests/sim/toss.test.ts`, red before; 12 of 12. Not yet seen in the running game.
+
+## 31 December: the rulers measured a body nobody sees
+
+Since the recorded motion (`mover/`) owns his legs and trunk, the game draws that body. The rulers in `tools/characters/locomotion` still loaded the older gait, so their tests were green or red about somebody else. `leaps.ts`, `upper.ts`, `seen.ts` and `pressed.ts` load the recordings now (`recorded.ts`). What that showed, and what was changed:
+
+- **Sprint.** The chosen steps that start him kept his legs for the whole sprint: his shoes came down 4 to 12 cm behind his hips, his heels 42 cm high. Now the recorded stride has him after 0.75 s, the shoe lands about 30 cm before the hips, the heel comes 73 to 76 cm up. `mover/sprint.ts` folds the knee, calms the back and lets the shoulders tip by 15 degrees with the arms (GTA V 13, RDR2 19); the pack goes 3.2 per cent to the side (limit 3.5). Test "a sprint is a sprint", red before.
+- **Jog.** He ran with his back bent 15 degrees forwards, more than in a sprint, and 2.7 degrees to his left. Now 9 and 0. Beside a wall that pushes him along he keeps his shoulder from it.
+- **Vault with a gun.** At the start of every vault the gun jumped to his feet and flew up into his hand within 0.15 s: the half of the animator that draws the vault had never been told where the gun was. The hand is on the grip in every picture now. `vaults.test.ts` says so of the drawn body; red before by 90 to 109 cm.
+- **Standing at a wall to his chest.** The gun was lifted over its top until the stock was 10 cm from the middle of his head, in his face. Now it goes up as far as his cheek and the muzzle gives the rest, upwards.
+- **Stopping on a stair** (blind player: "one knee raised"). Each shoe stayed on the tread it had come to: one knee bent by 71 degrees, or both by 65 when both were a tread above him. Both come to the tread under his middle. Test over 24 places, up and down, red before.
+- **Pool of mission 1** (blind player: no way out for a minute). No swimmer could climb or jump at all. Against the rim for a quarter of a second, or with the jump key at it, he pulls himself up with the climb everybody uses. Test at the real pool, 16 directions with and without the key, host and player's own picture alike: red before in nearly all, green now. On the shallow beach its rim needs the jump key, like every edge higher than a step.
+
+**Open.** `stance`, `leaps`, `loaded-walk`, `upper` and `under` in `src/client/characters/motion` still describe the older gait and say so in their first lines (`body.drawn = false`). They are to be moved over one by one, or taken out with a reason. In the first two pictures of a vault the hand with the gun rises unevenly by about 5 cm. Upstairs at 3.5 m/s behind the gun the swinging shoe is up to 60 cm behind its aim.

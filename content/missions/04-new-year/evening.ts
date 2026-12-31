@@ -1,5 +1,6 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
+import { turnTo } from '../../../src/sim/lure.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { poses } from '../../../src/sim/roles.ts';
 import { Button } from '../../../src/shared/types.ts';
@@ -656,6 +657,18 @@ export function field(ctx: MissionContext) {
   const round = c.round ?? 0,
     t = since(ctx, 'field');
   if (!round) {
+    // In the lamp pool the three challengers turn towards the newcomer.
+    // One after another they brace and show the bare-handed shove before
+    // the herald releases them. Until then nobody takes a hit.
+    const g = host(ctx), a = g.s.army, v = a.view, group = a.groups.indexOf('r1');
+    const entrant = ctx.players.find(p => p.health > 0);
+    if (entrant) for (let i = 0; i < v.count; i++) {
+      if (a.group[i] !== group || !v.pose[i] || a.hp[i] <= 0 || a.stun[i] || a.thrown[i]) continue;
+      turnTo(g, i, Math.atan2(v.x[i] - entrant.position[0], v.z[i] - entrant.position[2]), 0.12);
+      const beat = (t + 3 - (v.id[i] % 3) * 0.65) % 3;
+      v.anim[i] = beat < 0.7 ? anim.shove : anim.brace;
+      v.phase[i] = beat < 0.7 ? beat / 0.7 : 0;
+    }
     // He gets to look at it. If he walks towards them he has looked.
     // They are three metres from the tunnel. He gets one look at the stand.
     // The herald gets to say why they are here before anybody runs at them.

@@ -427,8 +427,9 @@ export function playerTick(g: Game, i: number) {
   }
   if (k.slot < 0) {
     if (p.hooked !== undefined || oneHand(p)) return;
-    // Bare hands can shove and kick.
+    // Bare hands can shove, kick and throw what they hold.
     if (k.cooldown > 0) k.cooldown--;
+    else if (!down && tossing(g, p, k)) return;
     else if (!down && pressed & (B.melee | B.fire)) {
       const kick = !!(b & B.sprint);
       k.meleeTick = g.s.time;
