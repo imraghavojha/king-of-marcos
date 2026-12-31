@@ -100,7 +100,7 @@ export class Bodies {
     const firm = !!how.firm, led = !!how.led, loose = !!how.loose;
     if (led !== b.led) b.body.setBodyType(led ? RAPIER.RigidBodyType.KinematicPositionBased : RAPIER.RigidBodyType.Dynamic, true);
     if (firm !== b.firm) b.body.setAdditionalMass(firm ? 1e5 : how.build.mass, true);
-    if (loose !== b.loose) for (const c of b.colliders) c.setCollisionGroups(groups(kind, loose ? WALLS | Kind.car | Kind.driven : kind === Kind.horse ? WALLS | BODIES : c === b.colliders[b.colliders.length - 1] ? BODIES : WALLS));
+    if (loose !== b.loose) for (const c of b.colliders) c.setCollisionGroups(groups(kind, loose ? WALLS | Kind.car | Kind.driven | Kind.boat : kind === Kind.horse ? WALLS | BODIES : c === b.colliders[b.colliders.length - 1] ? BODIES : WALLS));
     b.drops = !!how.drops; b.there = !!how.there; b.led = led; b.firm = firm; b.loose = loose;
     if (yaw !== b.yaw) { b.body.setRotation(turned(yaw), true); b.yaw = yaw; }
     return b;
@@ -207,7 +207,7 @@ export class Bodies {
   /** Round which end of what is before him the way is shorter. Between two like himself it is a matter of habit. */
   private shorter(b: Body, vx: number, vz: number) {
     const l = Math.hypot(vx, vz), tx = -vz / l, tz = vx / l,
-      hit = this.space.sweep([b.x, b.Y, b.z], [b.x + (vx / l) * 0.6, b.Y, b.z + (vz / l) * 0.6], (b.kind === Kind.horse ? 0.36 : b.build.r) - 0.03, b.build.h, WALLS | Kind.car | Kind.driven);
+      hit = this.space.sweep([b.x, b.Y, b.z], [b.x + (vx / l) * 0.6, b.Y, b.z + (vz / l) * 0.6], (b.kind === Kind.horse ? 0.36 : b.build.r) - 0.03, b.build.h, WALLS | Kind.car | Kind.driven | Kind.boat);
     if (!hit) return b.key & 1 ? 1 : -1;
     const c = hit.collider, o = c.translation(), along = (x: number, z: number) => (x - b.x) * tx + (z - b.z) * tz;
     let low = Infinity, high = -Infinity;

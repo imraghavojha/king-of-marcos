@@ -135,9 +135,14 @@ test('both tower crews climb from inside before setting foot on the open bridge'
 test('the tower cannot release a new file while the first rung is in view', () => {
   const { c } = siege();
   const p = c.players[0], [x, y, z] = CLIMBS[5].run[0];
+  // In front of it, on the wall, with the bridge before him: the boards are between them, whether he looks or not.
   p.position = [x - 20, y - 2, z];
   p.yaw = -Math.PI / 2;
-  assert.equal(deckClear(c, 5, 3), false);
+  assert.equal(deckClear(c, 5, 3), true, 'a defender on the wall keeps no crew in');
+  // Behind it the ladder stands open.
+  p.position = [x + 20, y - 2, z - 2];
   p.yaw = Math.PI / 2;
-  assert.equal(deckClear(c, 5, 3), true);
+  assert.equal(deckClear(c, 5, 3), false, 'seen from behind');
+  p.yaw = -Math.PI / 2;
+  assert.equal(deckClear(c, 5, 3), true, 'his back is turned');
 });

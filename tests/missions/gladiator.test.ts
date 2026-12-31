@@ -7,7 +7,7 @@ import mission from '../../content/missions/04-new-year/index.ts';
 import { bowl, local, outside, seats, west } from '../../content/missions/04-new-year/places.ts';
 import { BEFORE, runners, SHOULDERS, shoulders, type Runner } from '../../content/missions/04-new-year/runners.ts';
 import { Course, toWorld } from '../../src/shared/course.ts';
-import { course, big, BEAT, FALL } from '../../content/missions/04-new-year/moment.ts';
+import { course, big, BEAT, FALL, heed } from '../../content/missions/04-new-year/moment.ts';
 import { DECK, ladders } from '../../content/missions/04-new-year/camp.ts';
 import { newMotion, stepMovement } from '../../src/shared/movement.ts';
 import { rolls } from '../../content/missions/04-new-year/siege.ts';
@@ -545,4 +545,39 @@ test('from the left door the arena cart can set off without reversing into camp'
   }
   const forward = (x - cart.position[0]) * Math.sin(yaw) + (z - cart.position[2]) * Math.cos(yaw);
   assert.ok(forward > 10, 'only ' + forward.toFixed(2) + ' m in four seconds on the throttle');
+});
+
+test('before the first blow the levy face the player and show a shove, and a won round stays won', { skip: !installed }, () => {
+  const { g, c, run } = game();
+  startAt(g, 'The bowl');
+  const p = g.s.players[0], a = g.s.army, v = a.view;
+  let seen = false;
+  for (let k = 0; k < 30 * 6; k++) {
+    g.tick();
+    for (let i = 0; i < v.count; i++) {
+      if (a.groups[a.group[i]] !== 'r1' || ANIMS[v.anim[i]] !== 'shove') continue;
+      const x = v.x[i] - p.position[0], z = v.z[i] - p.position[2];
+      if ((x * Math.sin(v.yaw[i]) + z * Math.cos(v.yaw[i])) > 0.8 * Math.hypot(x, z)) seen = true;
+    }
+  }
+  assert.ok(seen, 'no challenge before the levy attack');
+  assert.equal(p.health, 100);
+  c.round = 2;
+  c['over/2'] = g.s.time;
+  run(0.1);
+  assert.doesNotMatch(g.s.objective!.goal ?? '', /levy/i);
+});
+
+test('when the ladder closes the player below sees the exit and the player above sees the deck', { skip: !installed }, () => {
+  const { g } = game();
+  startAt(g, 'The tower');
+  const p = g.s.players[0];
+  for (const step of ['midnight', 'mast', 'tips']) {
+    p.position = bowl(-27.6, 40.1);
+    const [x, y] = local(heed(step, g.runtime));
+    assert.ok(x > -27.6 && y < 1, step + ' points at ' + [x, y]);
+    const run = g.world.course!;
+    p.position = toWorld(run.pose(run.piece('tower')), [0, 13.98, 0]);
+    assert.ok(local(heed(step, g.runtime))[1] > 13);
+  }
 });

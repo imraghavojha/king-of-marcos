@@ -69,7 +69,7 @@ export function readShapes(vegetation) {
 /** Share of a plant that is inside rooms, 0 to 1, if every branch were half a metre longer: rooms begin half a metre behind the wall.  A row is x, y, z, turn, width, height, seed, kind, as in instances.bin; the maths is that of materials.ts. */
 export function share(rooms, shapes, r) {
   const pts = shapes[r[7]], c = Math.cos(r[3]), s = Math.sin(r[3]), code = Math.floor(r[6]), b = Math.floor(code / 64), lx = (code - b * 64 - 32) / 32, lz = (b - 32) / 32; let n = 0;
-  for (const p of pts) { const px = p[0] * r[4], py = p[1] * r[5], pz = p[2] * r[4], up = Math.max(py, 0), lean = (up * up) / (up + 3); const dx = px * c + pz * s + lx * lean, dz = pz * c - px * s + lz * lean, far = 1 + 0.5 / Math.max(Math.hypot(dx, dz), 0.5); if (rooms.inRoom(r[0] + dx * far, r[1] + py, r[2] + dz * far)) n++; }
+  for (const p of pts) { const px = p[0] * r[4], py = p[1] * r[5], pz = p[2] * r[4], up = Math.max(py - 1.9, 0), lean = (up * up) / (up + 0.5); const dx = px * c + pz * s + lx * lean, dz = pz * c - px * s + lz * lean, far = 1 + 0.5 / Math.max(Math.hypot(dx, dz), 0.5); if (rooms.inRoom(r[0] + dx * far, r[1] + py, r[2] + dz * far)) n++; }
   return n / Math.max(pts.length, 1);
 }
 /** One of the 420 points is one leaf in a room, and one leaf is seen: it sticks out of a wall. */

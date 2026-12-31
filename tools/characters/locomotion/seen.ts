@@ -20,9 +20,13 @@ const DOWN = 9.5 / deg, cd = Math.cos(DOWN), sd = Math.sin(DOWN), up = (y: numbe
 const BEHIND = 3.4, HIGH = 1.35 + BEHIND * Math.tan(DOWN), eye = (p: P3): [number, number] => { const y = p[1] - HIGH, z = BEHIND + p[2], deep = z * cd - y * sd; return [(p[0] * BEHIND) / deep, ((y * cd + z * sd) * BEHIND) / deep]; };
 function flat(a: Animator) { const p = one(a, B.pack), c = one(a, B.chest); return { edge: p[0], upright: p[1], cEdge: c[0], cUpright: c[1] }; }
 function one(a: Animator, b: number) { const q = a.pose.q.subarray(b * 4, b * 4 + 4), [x, y, z, w] = q, X = [1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y)], Y = [2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)]; return [Math.atan2(up(X[1], X[2]), X[0]) * deg, Math.atan2(-Y[0], up(Y[1], Y[2])) * deg]; }
-export function seen() {
+interface Take { first: number; last: number }
+/** Where in the stride of the recording the drawn body is, 0 to 1. */
+function stride(a: Animator) { const { mover, rig } = a as unknown as { mover: { locomotionFrame: number }; rig: { motion: { clean: { take: Take[]; clips: Record<string, Take> } } } }, f = mover.locomotionFrame, { take, clips } = rig.motion.clean, t = [clips.Jog_Loop, clips.Sprint_Loop].find((c) => f >= c.first && f <= c.last) ?? take[Math.floor(f)]; return (f - t.first) / (t.last - t.first); }
+/** `bare`: without a gun, so that both arms are free. */
+export function seen(bare = false) {
   const looks: Look[] = []; const animators: Animator[] = [];
-  const beats = upper(PACES, (a) => { animators.push(a); const p = a.pose.p, w = (a as unknown as { walk: { phase: number } }).walk; if (looks.length || true) looks.push({ leg: '', t: 0, j: Object.fromEntries(Object.entries(JOINTS).map(([k, b]) => [k, [p[b * 3], p[b * 3 + 1], -p[b * 3 + 2]]])) as Record<string, P3>, chest: 0, hips: 0, pack: 0, phase: w.phase, ...flat(a) }); });
+  const beats = upper(PACES, (a, s_) => { if (bare) s_.unarmed = true; animators.push(a); const p = a.pose.p, w = { phase: stride(a) }; if (looks.length || true) looks.push({ leg: '', t: 0, j: Object.fromEntries(Object.entries(JOINTS).map(([k, b]) => [k, [p[b * 3], p[b * 3 + 1], -p[b * 3 + 2]]])) as Record<string, P3>, chest: 0, hips: 0, pack: 0, phase: w.phase, ...flat(a) }); });
   // `each` comes before the picture is worked out: what it sees is the picture before.
   return (leg: string, after = 1.3) => {
     const r = beats.map((b, i) => ({ ...b, k: looks[i + 1] })).filter((b) => b.k && b.leg === leg && b.t > after); let n = r.length; const ph = r.map((b) => b.k.phase); while (n > 1 && Math.abs(((ph[n - 1] - ph[0] + 1.5) % 1) - 0.5) > 0.03) n--; const q = r.slice(0, n), phase = ph.slice(0, n), J = (k: string) => q.map((b) => b.k.j[k]), mid = (a: P3[], b: P3[]) => a.map((x, i) => x.map((v, d) => (v + b[i][d]) / 2) as P3);
@@ -33,4 +37,4 @@ export function seen() {
   };
 }
 export const told = (s: ReturnType<ReturnType<typeof seen>>) => Object.entries(s).map(([k, v]) => (Array.isArray(v) ? `${k} ${v[0].toFixed(1)}(${v[1].toFixed(2)}@${v[2].toFixed(2)})` : typeof v === 'number' ? `${k} ${v.toFixed(2)}` : `${k} ${Object.entries(v).map(([j, x]) => `${j} ${x.map((n) => n.toFixed(0)).join('/')}`).join(', ')}`)).join('  ');
-if (process.argv[1] === fileURLToPath(import.meta.url)) { const s = seen(); for (const leg of ['jog', 'sprint']) console.log(leg.padEnd(7), told(s(leg))); }
+if (process.argv[1] === fileURLToPath(import.meta.url)) { for (const bare of [false, true]) { const s = seen(bare); for (const leg of ['jog', 'sprint']) console.log(leg.padEnd(7), told(s(leg))); } }

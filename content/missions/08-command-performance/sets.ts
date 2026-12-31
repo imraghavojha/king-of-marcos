@@ -53,7 +53,8 @@ const wall = (w: number, h: number): Block[] => [
   wood([0, 0.95, 0.11], [0.75, 0.95, 0.03]), ...[-1, 1].map((x) => wood([x * (w - 0.35), 0.8, -0.45], [0.05, 0.8, 0.4])),
 ];
 /** Where he stands behind it, and where it comes down. */
-export const HIDE = stagePoint(0, -4.1), CASTLE = stagePoint(0, -3.2);
+/** He stops within a metre of a mark, so this one lies as far back as the boards go: at -4.1 he stood under his castle when it came down. */
+export const HIDE = stagePoint(0, -4.9), CASTLE = stagePoint(0, -3.2);
 /** Not lowered: let go. */
 const castle = (id: string): Piece => ({
   id, at: up(CASTLE), yaw: TURN, late: true, blocks: wall(2.6, 2.7),

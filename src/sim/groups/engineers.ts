@@ -1,7 +1,8 @@
 import { anim as A, counter, unit as U } from '../state.ts';
 import { spawn } from '../army.ts';
+import { covers } from '../../shared/mantlet.ts';
 import { gait } from '../../shared/gait.ts';
-import { ignite } from '../combat.ts';
+import { ignite, wound } from '../combat.ts';
 import { dissolve, registerPlan, type Band, type Plan } from '../bands.ts';
 import { SHUT, behind, abreast, carry, down, face, flanked, front, gathered, line, off, reached, spot, step, target, patient, sees, type Front } from './ground.ts';
 
@@ -13,6 +14,9 @@ interface State extends Front {
   /** The walls that stand: slot and id. */
   works: [slot: number, id: number][];
   built: number;
+  /** The one they are at: slot and id. */
+  rising?: [slot: number, id: number];
+  share?: number;
   /** Blows of the hammer on the next one, in ticks of one man. */
   work: number;
   beside: number;
@@ -34,7 +38,9 @@ const FAR = 17,
   OPEN = 50,
   PAUSE = 60,
   /** Ticks to come up into the gap. The bolt is a whole warning later. */
-  UP = 25;
+  UP = 25,
+  /** Ticks in which `army.ts` counts a captured engine ready again. */
+  LOADS = 110;
 const post = (c: Band) => c.goal !== 'kill';
 /** Left of the gap, right of it. Where they stay, the next two go outside of those. */
 const site = (c: Band, s: State): [number, number] => {
@@ -42,6 +48,36 @@ const site = (c: Band, s: State): [number, number] => {
     side = k & 1 ? 1 : -1;
   return spot(s, side * (1.75 + (post(c) ? (k >> 1) * 2.4 : 0)), 1.2);
 };
+
+/**
+ * The wall grows under their hammers: first the frame, which the two set down between them, then one board after the other. It used to
+ * be there from one step to the next. How far it is goes to the picture in the place where a captured engine keeps its loading.
+ */
+function raise(c: Band, s: State, x: number, z: number, share: number) {
+  const { g } = c, a = g.s.army, v = a.view;
+  if (s.rising && (v.id[s.rising[0]] !== s.rising[1] || !(a.hp[s.rising[0]] > 0))) {
+    // Shot to pieces before it was done. They begin again.
+    delete s.rising;
+    s.work = s.share = 0;
+    return;
+  }
+  if (!s.rising) {
+    const first = v.count;
+    if (first < v.id.length) spawn(g, { unit: 'mantlet', at: [x, s.y, z], yaw: s.yaw, fixed: true, group: 'works' });
+    if (v.count === first) return;
+    // Planks that somebody put down. They stand, burn and stop bolts, for him as well. Nobody has to be shot for them.
+    v.flags[first] |= 16;
+    v.shield[first] = s.share = 0;
+    s.rising = [first, v.id[first]];
+  }
+  const i = s.rising[0];
+  a.delay[i] = Math.round(LOADS * (1 - share));
+  v.anim[i] = A.operate;
+  v.phase[i] = 1 - a.delay[i] / LOADS;
+  // Only what is new: a board that was shot off meanwhile stays off.
+  v.shield[i] |= covers(share) & ~covers(s.share ?? 0);
+  s.share = share;
+}
 
 const engineers: Plan<State> = {
   id: 'engineers',
@@ -94,19 +130,16 @@ const engineers: Plan<State> = {
       const [x, z] = site(c, s);
       for (const i of c.in('hammer')) if (!a.stun[i] && !a.hold[i] && Math.hypot(v.x[i] - x, v.z[i] - z) < 1.3) s.work += 5;
       if (s.work && c.age % 15 < 5) g.events.push({ type: 'mission', id: g.mission.id, phase: 'garage/picks/group', at: [x, s.y + 0.8, z] });
-      if (s.work < 2 * WORK[g.s.difficulty]) return;
+      const share = Math.min(1, s.work / (2 * WORK[g.s.difficulty]));
+      if (s.work && c.goal !== 'burn') raise(c, s, x, z, share);
+      if (share < 1) return;
       s.work = 0;
       if (c.goal === 'burn') {
         c.enter('light');
         return;
       }
-      const first = v.count;
-      if (first < v.id.length) spawn(g, { unit: 'mantlet', at: [x, s.y, z], yaw: s.yaw, fixed: true, group: 'works' });
-      if (v.count > first) {
-        // Planks that somebody put down. They stand, burn and stop bolts, for him as well. Nobody has to be shot for them.
-        v.flags[first] |= 16;
-        s.works.push([first, v.id[first]]);
-      }
+      if (s.rising) s.works.push(s.rising);
+      delete s.rising;
       s.built++;
       g.events.push({ type: 'mission', id: g.mission.id, phase: 'band/engineers/built', at: [x, s.y + 1, z] });
       counter(g.s, 'band/engineers/built');
@@ -198,6 +231,12 @@ const engineers: Plan<State> = {
     c.is(i, 'bow')
       ? c.phase === 'volley' && c.age >= UP && !(c.in('bow').length > 1 && c.spoils(i, (c.data.state as State).volleys + 10 * (c.data.state as State).built))
       : c.is(i, 'cover') && c.g.s.army.view.unit[i] !== U.pavise && c.far(i) < 3.6,
+  // Nobody holds it up any more, and half a wall does not stand.
+  ends(c, s) {
+    const a = c.g.s.army;
+    if (s.rising && a.view.id[s.rising[0]] === s.rising[1] && a.hp[s.rising[0]] > 0) wound(c.g, s.rising[0], 9999, [0, 0, 0], 'fire');
+    delete s.rising;
+  },
   broken: (c, s) => s.lost || s.beside > 9 || c.men.length < s.of * 0.45 || down(c, c.in('hammer')) > 1,
 };
 registerPlan(patient(engineers));

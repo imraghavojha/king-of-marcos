@@ -10,6 +10,10 @@ import { Button as K } from '../../../shared/types.ts';
 import { B } from '../players/data.ts';
 import { clipsHere } from './bench/today.ts';
 import { Balance } from './mass.ts';
+import { body } from '../../../../tools/characters/locomotion/recorded.ts';
+
+// These describe the older gait, not the body the game draws: see recorded.ts. Open, to be moved over.
+body.drawn = false;
 
 const clips = { skip: clipsHere() ? false : 'the built clips of the players are not on this machine' }, F: [number, number] = [0, 1], deg = 180 / Math.PI;
 interface Seen { t: number; leg: string; down: boolean[]; v: number; /** Metres over the ground of the world. */ hips: number; head: number; ground: number; /** Degrees forwards. */ lean: number; /** Against the hips: across and forwards. */ feet: [number, number][]; hands: [number, number][]; elbows: [number, number][]; knees: number[] }

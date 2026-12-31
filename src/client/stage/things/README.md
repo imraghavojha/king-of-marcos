@@ -81,7 +81,7 @@ the place of `07`. A patch that is in is deleted here.
 | `stageSash` | Wine red silk with a rosette and a medal | 0.52 × 0.76 × 0.37 | 822 | the hand |  | middle of the chest: 0.42 m below the top of the head |
 | `treeCostume` | Two boards of canvas bark, a hat of twigs, leaves, one bird | 0.86 × 1.53 × 0.81 | 2230 | standing | may sway: `roll` | top of the head |
 | `costumeStand` | A tailor's figure with a wooden head | 0.5 × 1.75 × 0.44 | 1634 | standing |  | foot; its head ends at 1.75 m, so all three costumes fit it as they fit a person |
-| `prompterBox` | Shell over a hole in the stage, with a shelf | 1.27 × 0.73 × 0.88 | 1620 | standing |  | on the boards, open towards -z; whoever sits in it stands 1.12 m lower |
+| `prompterBox` | Shell over a hole in the stage, with a shelf | 1.27 × 0.73 × 0.88 | 1608 | standing |  | on the boards, open towards -z; whoever sits in it stands 1.12 m lower |
 | `prompterLamp` | Candle in a brass pan with a tin behind it | 0.19 × 0.265 × 0.15 | 768 | the hand |  | its foot; flame at 0.2 m |
 | `prompterBook` | The prompt book, open, with red pencil | 0.38 × 0.047 × 0.3 | 552 | the hand |  | under the spine, upper edge towards -z |
 | `prompterPage` | One leaf of it | 0.18 × 0.03 × 0.24 | 168 | the hand | `roll` 0 to Math.PI turns it over | the spine, 2 cm above the book's origin |
@@ -357,6 +357,8 @@ the place of `07`. A patch that is in is deleted here.
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
 |---|---|---|---|---|---|---|
+| `boardWall` | One length of the timber walls round the lances: rough boards on two rails and three posts | 2.6 × 2.698 × 0.227 | 1540 | standing |  | ground, 0.3 m deep in it; boards towards -z |
+| `lanceRack` | Six lances upright between two bars, points above the wall | 1.94 × 3.51 × 0.16 | 1496 | standing |  | ground |
 | `hallBroom` | The groom's broom, handle dark where his hands are | 0.635 × 1.432 × 0.468 | 2742 | standing | pushed, dropped | as the kit's `broom`: its head; it leans towards +z |
 | `leadRope` | A piece of halter rope, red and undyed | 0.016 × 0.016 × 0.16 | 98 | the hand | as many as the way needs | its middle, along z; `size` = length / 0.155 |
 | `leadEnd` | What hangs from the hand: a loop, a knot, a frayed end | 0.102 × 0.624 × 0.08 | 780 | the hand |  | the hand |

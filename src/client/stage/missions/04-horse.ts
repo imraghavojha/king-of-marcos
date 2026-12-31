@@ -9,7 +9,7 @@ import { stageHorse } from '../../characters/army/index.ts';
 import type { Frame } from '../score.ts';
 
 // The Champion has come off his horse. She used to be gone in the same picture. Now she stumbles on, finds her feet, canters round the
-// ring and out by the south gate, and stands there. She is only drawn: nothing in the simulation asks for her.
+// ring and out by the south gate, and stands there, on the side away from the tackling sleds. She is only drawn: nothing in the simulation asks for her.
 
 const ID = 300, STEP = 1 / 30, /** Metres a second when he comes off, at a canter, and radians a second. */ LOSES = 3.2, RUNS = 7, TURNS = 1.9;
 export interface Stride { x: number; z: number; yaw: number; speed: number }
@@ -21,7 +21,7 @@ export function bolt(from: Vec3, ahead: Vec3): Stride[] {
   let path = paths.get(key);
   if (path) return path;
   path = [];
-  const inside = [south.x, south.z - 7], door = [south.x, south.z + 3], stays = [south.x + 5.5, south.z + 11], legs = [inside, door, stays];
+  const inside = [south.x, south.z - 7], door = [south.x, south.z + 3], stays = [south.x - 5.5, south.z + 11], legs = [inside, door, stays];
   let [x, , z] = from, yaw = Math.atan2(from[0] - ahead[0], from[2] - ahead[2]), speed = LOSES, leg = 0;
   for (let k = 0; k < 40 * 30; k++) {
     path.push({ x, z, yaw, speed });

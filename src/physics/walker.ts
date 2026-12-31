@@ -17,7 +17,7 @@ export const WIDE = { soldier: 0.22, person: 0.23, friend: 0.27 };
 /** Around him this much is loaded, so that a step rarely has to wait for more. */
 const AROUND = 6;
 /** Everything he cannot stand in. What is being driven comes at him and pushes him itself (cars.ts), but he does not walk into it. */
-const SOLID = TOWN | Kind.holds | Kind.car, MEETS = SOLID | Kind.driven;
+const SOLID = TOWN | Kind.holds | Kind.car | Kind.boat, MEETS = SOLID | Kind.driven;
 const KNOCKED = new Set(['death', 'knockdown', 'climb'].map((a) => ANIMS.indexOf(a as (typeof ANIMS)[number])));
 const DOG = UNITS.indexOf('dog');
 const upright = { x: 0, y: 0, z: 0, w: 1 }, stands = { x: 0, y: 0, z: 0 };
@@ -199,7 +199,7 @@ export class Walker {
       if (deep <= 0.0015) return out;
       if (ny > 0) return null;
       // From the middle of a car it is further than from the middle of a wall.
-      if (is & (Kind.car | Kind.driven | Kind.parked)) most = 25;
+      if (is & (Kind.car | Kind.driven | Kind.parked | Kind.boat)) most = 25;
       out[0] += nx * (deep + 0.001);
       out[1] += ny * (deep + 0.001);
       out[2] += nz * (deep + 0.001);

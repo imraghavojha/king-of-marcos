@@ -347,7 +347,7 @@ const PLAYER: Keys<PlayerState> = [
   ['motion', optional(motion)], ['use', orNull(oneOf(['take', 'help', 'carry', 'drive', 'work', 'drag', 'free', 'jam', 'drop', 'pull']))],
   ['crush', optional(uint(8))], ['swept', optional(pair)], ['stunt', optional(stunt)], ['clock', optional(scaled(1, 3))], ['behind', optional(uint(3))],
   ['under', optional(bool)], ['air', optional(scaled(1, 3))],
-  ['on', optional(things(false))], ['holds', optional(bool)], ['done', optional(scaled(64, 4))], ['around', optional(things(true))], ['bleeds', optional(scaled(64, 4))], ['no', optional(oneOf(['locked', 'wreck', 'full']))],
+  ['on', optional(things(false))], ['holds', optional(bool)], ['done', optional(scaled(64, 4))], ['around', optional(things(true))], ['bleeds', optional(scaled(64, 4))], ['no', optional(oneOf(['locked', 'wreck', 'full', 'dead']))],
 ];
 const VEHICLE: Keys<VehicleState> = [
   ['id', uint(6)], ['kind', oneOf(VEHICLES)], ['position', position(GRID, 9)], ['rotation', rotation], ['velocity', vector(64, 6)],

@@ -5,6 +5,7 @@ import { Game } from '../../src/sim/index.ts';
 import { Button as B, type InputFrame, type SimEvent } from '../../src/shared/types.ts';
 import { tossArc } from '../../src/shared/toss.ts';
 import type { Spawn } from '../../src/sim/mission.ts';
+import { polygon } from '../../src/sim/region.ts';
 import { arena, building, config, wall } from './arenas.ts';
 import { wired } from './wire.ts';
 
@@ -58,6 +59,21 @@ test('use takes it, the key throws it when it is let go, and grenades wait their
   run(g, 60);
   run(g, 1, { buttons: B.throwItem });
   assert.equal(g.s.kit[0].grenades, 2);
+});
+// Mission 1 begins without a weapon. Two blind players pressed G there, the screen said "Throw", and the bottle stayed in his hand.
+test('whoever has no weapon throws it all the same, and shoves with it in his hand', () => {
+  const g = new Game(config(4), { mission: arena({ weapons: [], areas: { yard: { center: [0, 0, 0], radius: 40, height: 3 } }, acts: [{ id: 'yard', region: ['yard'], beacon: 'yard', quiet: true, done: () => false }] }) }), p = g.s.players[0];
+  g.runtime.act({ reward: 'bottle', at: [0, 0, 0] });
+  g.tick();
+  assert.ok(g.s.kit[0].slot < 0, 'he has bare hands');
+  toss(g);
+  assert.equal(p.holding, undefined);
+  assert.equal(g.s.missiles[0]?.kind, 'bottle');
+  run(g, 30);
+  g.runtime.act({ spawn: levy(0, -1.3) });
+  g.tick();
+  const log = run(g, 1, { buttons: B.melee });
+  assert.ok(log.some((e) => e.type === 'body' && e.what === 'stagger' && !e.player));
 });
 test('there is room for one: the other stays where the new one lay', () => {
   const g = range('bottle', []);
@@ -233,4 +249,18 @@ test('a game saved in the middle goes on the same way, and friends see all of it
   let heard = false;
   for (let t = 0; t < 60; t++) for (const e of wire().events) if (e.type === 'heard') heard = e.goes;
   assert.ok(heard);
+});
+test('with bare hands as well: in mission 1 he has a bottle long before he has a gun', () => {
+  const g = new Game(config(4), { mission: arena({ weapons: [], areas: { yard: polygon([[-40, -60], [40, -60], [40, 40], [-40, 40]], 1.5, 3) }, acts: [{ id: 'yard', region: ['yard'], beacon: null, population: [], quiet: true, done: () => false }] }) }), p = g.s.players[0];
+  g.runtime.act({ reward: 'bottle', at: [0, 0, 0] });
+  g.tick();
+  assert.equal(g.s.kit[0].slot, -1);
+  const log = toss(g);
+  assert.equal(p.holding, undefined, 'it is still in his hand');
+  assert.equal(p.arming, undefined);
+  assert.ok(g.s.missiles.some((m) => m.kind === 'bottle') || log.some((e) => e.type === 'clatter'));
+  // And his hands are free again: the next press is a shove, not a second throw.
+  run(g, 30);
+  run(g, 1, { buttons: B.melee });
+  assert.equal(g.s.kit[0].meleeTick, g.s.time);
 });

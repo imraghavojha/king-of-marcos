@@ -412,7 +412,8 @@ export class World implements MovementWorld {
     if (this.boats)
       for (const v of this.boats) {
         const top = v.position[1] + vehicleHeight[v.kind];
-        if (v.held === undefined && !manned(v) && top <= limit && top > h && withinVehicle(v, x, z, radius)) h = top;
+        // Nobody climbs onto an animal as onto a wall: he did, from every side, stood on its back and jumped off beyond it (mission 10).
+        if (v.kind !== 'horse' && v.held === undefined && !manned(v) && top <= limit && top > h && withinVehicle(v, x, z, radius)) h = top;
       }
     return h;
   }

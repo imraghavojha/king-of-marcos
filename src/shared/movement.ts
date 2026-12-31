@@ -1,7 +1,7 @@
 import { chest, stepUnder, stillUnder, TALL } from './under.ts';
 import { borne, fall, G, hurl, jerked, OFF_FEET, pull as takes, rises, struck, taken, topple } from './bodies.ts';
 import { drop, grab, stepStunt, swept } from './stunts.ts';
-import { toDoor } from './boards.ts';
+import { overSide, toDoor } from './boards.ts';
 import { vehicleHeight, withinVehicle } from './vehicle.ts';
 import { ANIMS, TICK_DT as dt, UNITS } from './constants.ts';
 import { drive, facing, gait, PACE, packWish, REEL, reel, reeling, stagger, steepness } from './gait.ts';
@@ -670,6 +670,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     wedged = course.overlap(pos[0], pos[1], pos[2], radius, 1.29) > 0.03 && course.moving(course.found);
     rides(-1);
   }
+  if (p.boards && overSide(p, world.boats?.[p.boards.car], dt)) return p;
   if (world.under && stepUnder(p, input, b, pressed, world)) return p;
   const onRung = m.action === 'ladder' && world.ladder?.(pos[0], pos[1], pos[2]);
   const clearance =
@@ -1098,7 +1099,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   v[0] -= ridesX;
   v[2] -= ridesZ;
   const feet = grounded && !swimming && !m.ticks && !down;
-  const touches = stride(p, world, (v[0] + (p.swept ? p.swept[0] : 0)) * dt, (v[2] + drift + (p.swept ? p.swept[1] : 0)) * dt, radius, height, gait.on && feet && !m.thrown ? { x: askX, z: askZ } : undefined);
+  const touches = stride(p, world, (v[0] + (p.swept ? p.swept[0] : 0)) * dt, (v[2] + drift + (p.swept ? p.swept[1] : 0)) * dt, radius, height, gait.on && feet && !m.thrown && !inOtherHands(p) ? { x: askX, z: askZ } : undefined);
   v[0] += ridesX;
   v[2] += ridesZ;
   // Whoever lies on the ground does not move because he lies, not because a wall holds him.

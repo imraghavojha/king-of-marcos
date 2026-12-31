@@ -6,7 +6,7 @@ import { topple } from '../../../src/sim/kick.ts';
 import type { Big, MissionContext } from '../../../src/sim/mission.ts';
 import { CABLES, F, T } from './board.ts';
 import { building, court, inHall, LINE, mess, row, WALK } from './places.ts';
-import { eachSoldier, host, mark, since } from './host.ts';
+import { crushes, eachSoldier, host, mark, since } from './host.ts';
 import { on } from './small.ts';
 import { lines } from './lines.ts';
 
@@ -128,6 +128,7 @@ export function fall(c: C) {
   // The blow shakes the rows loose. They shut as soon as nobody of us is on them, or after twelve seconds.
   if (t > T.hits - 0.05 && mark(c, 'rows/loose')) for (const piece of ['rowsSouth', 'rowsNorth']) c.act({ piece, do: 'start' });
   if (t > T.hits + 1.4 && (t > T.hits + 12 || !all.some(below)) && mark(c, 'rows/shut')) { c.act({ signal: 'seats/shut' }); c.act({ piece: 'joint', do: 'remove' }); for (const piece of ['slideSouth', 'slideNorth']) c.act({ piece, do: 'start' }); }
+  // Whoever stands behind them, in what is left of the tunnel.
   const s = c.piece('slideSouth');
   // Whoever is still there: the edge of the upper stand, which does not give way, sweeps him down the rows he stands on.
   if (s > F.goes && s < F.shut + 0.3) for (const p of all) {

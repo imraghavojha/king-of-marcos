@@ -10,6 +10,7 @@ import { building, wall } from '../arenas.ts';
 // The whole car against what stands beside the road (docs/CONTACT.md), both kinds of car. The engine holds it, src/physics/driver.ts.
 const was = cars.on, KINDS = ['pickup', 'sedan', 'suburban', 'bus'] as const;
 after(() => { cars.on = was; });
+const SEEDS = 16;
 type Bed = readonly [x: number, z: number, halfX: number, halfZ: number];
 const world = (beds: readonly Bed[]) => new World([building(...beds.map(([x, z, u, w]) => wall([x, 1, z], [u, 1, w], { health: 1e9 })))]) as unknown as VehicleWorld;
 /** How deep the car is in a bed, m: along the way out that is shortest, the four sides of both of them. */
@@ -43,13 +44,13 @@ for (const tyres of [false, true]) test(`driven badly between planters, no side,
   let all = 0;
   for (const kind of KINDS) {
     let most = 0, metres = 0, jump = 0, touched = 0;
-    for (let seed = 1; seed <= 4; seed++) { const r = drive(kind, seed, seed % 2 === 0); most = Math.max(most, r.most); metres += r.metres; jump = Math.max(jump, r.jump); touched += r.touched; }
+    for (let seed = 1; seed <= SEEDS; seed++) { const r = drive(kind, seed, seed % 2 === 0); most = Math.max(most, r.most); metres += r.metres; jump = Math.max(jump, r.jump); touched += r.touched; }
     if (process.env.SAY) console.log(kind, tyres, `${(most * 100).toFixed(1)} cm deep, ${metres.toFixed(0)} m, jumps ${jump.toFixed(2)}, touched in ${touched} ticks`);
-    assert.ok(touched > 100, `${kind} touched something in ${touched} ticks, or the test tests nothing`);
-    assert.ok(most < 0.05, `${kind}: ${(most * 100).toFixed(1)} cm in a wall`); assert.ok(jump < 0.35, `${kind}: jumps ${jump.toFixed(2)} m`); assert.ok(metres > 200, `${kind}: only ${metres.toFixed(0)} m, it is stuck`); all += metres;
+    assert.ok(touched > 25 * SEEDS, `${kind} touched something in ${touched} ticks, or the test tests nothing`);
+    assert.ok(most < 0.05, `${kind}: ${(most * 100).toFixed(1)} cm in a wall`); assert.ok(jump < 0.35, `${kind}: jumps ${jump.toFixed(2)} m`); assert.ok(metres > 50 * SEEDS, `${kind}: only ${metres.toFixed(0)} m, it is stuck`); all += metres;
   }
-  // A single kind goes 100 m more or less with every change of the brakes, for the same hands then hit other planters. All four together say whether they get on.
-  assert.ok(all > 1250, `${all.toFixed(0)} m, they are stuck`);
+  // The same hands hit other planters after every change of the brakes or the lean, and with four drives of each kind that was a quarter of the way more or less, for nothing. With sixteen it is a twentieth.
+  assert.ok(all > (1250 / 4) * SEEDS, `${all.toFixed(0)} m, they are stuck`);
 });
 test('in the open the engine changes nothing, to the last digit', () => {
   cars.on = false;

@@ -292,7 +292,8 @@ export function flood(c: C) {
       }
       const waiting = c.tick - a.progress[i] > 90;
       let at = land.at(x, v.y[i], z);
-      if (at < 0 || cost[at] === FAR) at = land.near([x, v.y[i], z], 3);
+      // The middle of his own square may lie behind the railing he stands at.
+      if (at < 0 || cost[at] === FAR || land.fenced(x, v.y[i], z, at)) at = land.near([x, v.y[i], z], 3);
       // Whoever is out of the square runs on down the street until nobody sees him any more: the last house of it is no edge of the world.
       if (leaves && (at < 0 || cost[at] === FAR || cost[at] <= 1 || a.fleeZ[i] < 0)) {
         a.fleeZ[i] = -1;
@@ -334,7 +335,7 @@ export function flood(c: C) {
       for (let n = 0; n < 3; n++) next = nearer(land, cost, next, i);
       let off = ((v.look[i] % 11) - 5) * 0.08, dx = land.x[next] + off - x, dz = land.z[next] - off - z, d = Math.max(0.2, Math.hypot(dx, dz));
       // Three squares ahead may be behind the end of a wall. Then only the next one, and right through the middle of it.
-      if (d > 0.2 && g.world.blocked(x + (dx / d) * 0.3, v.y[i] + 0.5, z + (dz / d) * 0.3, 0.2, 0.9)) {
+      if (d > 0.2 && (g.world.blocked(x + (dx / d) * 0.3, v.y[i] + 0.5, z + (dz / d) * 0.3, 0.2, 0.9) || land.fenced(x, v.y[i], z, next))) {
         next = nearer(land, cost, at, i);
         [dx, dz] = [land.x[next] - x, land.z[next] - z];
         d = Math.max(0.2, Math.hypot(dx, dz));

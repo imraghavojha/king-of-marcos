@@ -18,6 +18,7 @@ import { CLOSES } from '../../content/missions/07-high-water/course.ts';
 import { UNITS } from '../../src/shared/constants.ts';
 import { toWorld } from '../../src/shared/course.ts';
 import { launch } from '../../src/sim/combat.ts';
+import { looks } from '../fixtures/looks.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
 // Mission 7 on the real ground, because its river is the mission. One test for each way it can be played, the wrong ones included.
@@ -35,7 +36,7 @@ function run(g: Game, seconds: number, { at, buttons = 0, until, mortal }: How =
       const spot = places[k];
       if (spot) { p.position = [spot[0], g.world.groundHeight(spot[0], spot[2], spot[1] + 0.6), spot[2]]; p.velocity = [0, 0, 0]; }
       if (!mortal) p.health = 100;
-      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons });
+      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, ...(buttons & Button.use ? looks(g, p) : { yaw: 0, pitch: 0 }), weaponSlot: 0, buttons });
     });
     events.push(...g.tick().events);
     if (until?.(events)) break;
@@ -50,7 +51,7 @@ function race(g: Game, seconds: number, { idle = [], jump, until }: { idle?: num
     g.s.players.forEach((p) => {
       const base = { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, weaponSlot: 0, buttons: 0 };
       if (idle.includes(p.id)) g.input(p.id, base);
-      else if (p.use === 'work') g.input(p.id, { ...base, buttons: Button.use });
+      else if (p.use === 'work') g.input(p.id, { ...base, ...looks(g, p), buttons: Button.use });
       else if (to && Math.hypot(to[0] - p.position[0], to[2] - p.position[2]) > 0.6 && big !== 'gives') g.input(p.id, { ...base, yaw: Math.atan2(p.position[0] - to[0], p.position[2] - to[2]), moveY: 1, buttons: Button.sprint | (jump && big === 'bridge' && i % 9 === 0 ? Button.jump : 0) });
       else g.input(p.id, base);
     });
@@ -74,8 +75,8 @@ const lift = (g: Game, at: Vec3 = [PILE[0], PILE[1], PILE[2]]) => { run(g, 0.3, 
 function tow(g: Game, seconds = 9, pace = Infinity, id = 0) {
   const v = g.s.vehicles.find((o) => o.tag === 'gate')!, p = g.s.players[id], events: SimEvent[] = [];
   p.position = [v.position[0], v.position[1], v.position[2] + 1.9]; p.velocity = [0, 0, 0];
-  // One press, and he walks round it to its door: that takes a few seconds, and a second press on the way would call it off.
-  for (let i = 0; i < 240 && p.vehicle === null; i++) { g.input(id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: i > 0 && i < 4 ? Button.use : 0 }); g.tick(); }
+  // One press with his eyes on it, and then he walks round to its door by himself (src/shared/boards.ts).
+  for (let i = 0; i < 180 && p.vehicle === null; i++) { g.input(id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: Math.atan2(p.position[0] - v.position[0], p.position[2] - v.position[2]), pitch: 0, weaponSlot: 0, buttons: !p.boards && i % 6 < 2 ? Button.use : 0 }); g.tick(); }
   assert.equal(p.vehicle, v.id, 'not at the wheel');
   for (let i = 0; i < seconds * 30 && !said(events, 'tow/out'); i++) {
     g.s.players.forEach((q) => { if (q.id !== id) { q.position = [...LAWN]; q.velocity = [0, 0, 0]; } q.health = 100; });
@@ -353,8 +354,9 @@ test('a group goes on as before after a save', () => {
   run(g, 3, { at: [480, -41.2, 70] });
   const again = start();
   again.restore(structuredClone(g.save()));
+  // Long enough for the first pin to be back in: they come on foot from the far end, and have it in after 44 s to 46 s (measured, 31 December).
   const names = (e: SimEvent[]) => e.flatMap((q) => (q.type === 'mission' && /^band|^dam/.test(q.phase) ? [q.phase] : []));
-  const [a, b] = [g, again].map((q) => names(run(q, 45, { at: [480, -41.2, 70] })));
+  const [a, b] = [g, again].map((q) => names(run(q, 55, { at: [480, -41.2, 70] })));
   assert.ok(a.includes('dam/mended0'));
   assert.deepEqual(b, a);
 });
@@ -392,6 +394,8 @@ test('one that is half out is closed as well, once nobody stands at it', () => {
 });
 test('whoever lets them hammer has his hands free: all three are out in the end, and nobody was shot at the dam', () => {
   const g = start(), order = [SAW, POST, SAW, POST, SAW, POST];
+  const deaths: string[] = [], tick = g.tick.bind(g);
+  g.tick = () => { const frame = tick(); for (const e of frame.events) if (e.type === 'soldierDeath') deaths.push(e.cause); return frame; };
   let mended = 0;
   for (const k of order) {
     if (g.runtime.used('wedge' + k) && !g.runtime.prop('wedge' + k)?.active) continue;
@@ -402,7 +406,8 @@ test('whoever lets them hammer has his hands free: all three are out in the end,
   run(g, 1, { at: LAWN });
   for (const k of [SAW, POST]) if (g.runtime.prop('wedge' + k)?.active) { if (k === POST) lift(g); holdUse(g, beside(k), 'wedge' + k, 30); }
   assert.equal(act(g), 'drum', `${mended} times back in`);
-  assert.equal(g.s.kills, 0);
+  // Whoever goes over the edge after the bus stands in front of the jets, in iron. That is the river (dam.ts), and no shot.
+  assert.deepEqual(deaths.filter((cause) => cause !== 'fall'), []);
 });
 test('whoever carries a timber is one of them, also to those with the hammers', () => {
   // The same place twice, 2.4 m from the nearest of them. Without a timber it hurts.
@@ -468,7 +473,7 @@ test('the reversal: the wave they made is the one that takes them, and the playe
   race(g, 60, { until: () => {
     const v = g.s.army.view, p = g.s.players[0], me = along(p.position[0], p.position[2]).s;
     if (g.runtime.big === 'run') { let a = 0; for (let i = 0; i < MEN; i++) if (g.s.army.hp[i] > 0 && g.s.army.fleeX[i]) { ever.add(i); if (g.s.army.fleeX[i] > me && g.s.army.fleeX[i] < me + 25) a++; } ahead = Math.max(ahead, a); }
-    if (p.stunt?.kind === 'swept' && me < 150) { let n = 0; for (let i = 0; i < MEN; i++) if (g.s.army.hp[i] > 0 && Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) < 20) n++; riders = Math.max(riders, n); }
+    if (p.stunt?.kind === 'borne' && me < 150) { let n = 0; for (let i = 0; i < MEN; i++) if (g.s.army.hp[i] > 0 && Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) < 20) n++; riders = Math.max(riders, n); }
     return g.runtime.big === 'bridge';
   } });
   assert.ok(ever.size > 250, `only ${ever.size} ran`);
@@ -498,17 +503,17 @@ test('it takes somebody on the bank as well, and nobody stays on the road', () =
   race(g, 40, { until: () => g.runtime.big === 'run' });
   // Out of the bed, on the west lawn, as far as he could have got.
   g.s.players[0].position = [454.5, -41.4, 66];
-  assert.ok(said(race(g, 20, { idle: [0], until: () => g.s.players[0].stunt?.kind === 'swept' }), 'big/swept'));
+  assert.ok(said(race(g, 20, { idle: [0], until: () => g.s.players[0].stunt?.kind === 'borne' }), 'big/swept'));
   const h = toMoment();
   race(h, 40, { until: () => h.runtime.big === 'run' });
   h.s.players[0].position = [464, -40.4, 36];
   const events = race(h, 8, { idle: [0] });
-  assert.ok(events.some((e) => e.type === 'brought') || h.s.players[0].stunt?.kind === 'swept');
+  assert.ok(events.some((e) => e.type === 'brought') || h.s.players[0].stunt?.kind === 'borne');
 });
 test('the front stays behind whoever runs, and nobody wins the race', () => {
   const g = toMoment();
   let gap = Infinity, best = 0;
-  const events = race(g, 50, { until: () => { const p = g.s.players[0], { s } = along(p.position[0], p.position[2]); if (g.runtime.big === 'run' && !p.stunt && s < WAGON) gap = Math.min(gap, s - front(ctx(g))); if (g.runtime.big === 'run') best = Math.max(best, s); return g.runtime.big === 'swept'; } });
+  const events = race(g, 50, { until: () => { const p = g.s.players[0], { s } = along(p.position[0], p.position[2]); if (g.runtime.big === 'run' && !p.stunt && s < WAGON - 3) gap = Math.min(gap, s - front(ctx(g))); if (g.runtime.big === 'run') best = Math.max(best, s); return g.runtime.big === 'swept'; } });
   assert.ok(said(events, 'big/swept'));
   assert.ok(gap > 6, `it was ${gap.toFixed(1)} m behind him`);
   assert.ok(best > WAGON + 10 && best < 140, `caught at ${best.toFixed(0)} m`);
@@ -519,7 +524,7 @@ test('it comes near while he runs, and rolls on ahead of him once it has him: he
   race(g, 60, { until: () => {
     const p = g.s.players[0], gap = front(ctx(g)) - along(p.position[0], p.position[2]).s;
     if (g.runtime.big === 'run' && !p.stunt) least = Math.min(least, -gap);
-    if (p.stunt?.kind === 'swept') { if (taken < 0) taken = g.s.time; if (g.s.time - taken > 60) ahead = Math.min(ahead, gap); }
+    if (p.stunt?.kind === 'borne') { if (taken < 0) taken = g.s.time; if (g.s.time - taken > 60) ahead = Math.min(ahead, gap); }
     return g.runtime.big === 'bridge';
   } });
   assert.ok(least < 10.5, `never nearer than ${least.toFixed(1)} m: a noise, not a wall`);

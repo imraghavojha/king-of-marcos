@@ -3,6 +3,7 @@ import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { ANIMS } from '../../../src/shared/constants.ts';
 import { toLocal, toWorld, type Pose } from '../../../src/shared/course.ts';
 import { hurt } from '../../../src/sim/combat.ts';
+import { watched } from '../../../src/sim/entrance.ts';
 import { gesture } from '../../../src/sim/gesture.ts';
 import { knock } from '../../../src/sim/pressure.ts';
 import { pose } from '../../../src/sim/roles.ts';
@@ -243,7 +244,8 @@ function aims(c: C, e: { id: number; origin: Vec3; velocity: Vec3 }, k: number, 
 }
 function believer(c: C, age: number, rides: boolean, on: PlayerState[]) {
   const g = host(c), m = c.counters, a = g.s.army, v = a.view, n = c.players.length > 2 ? 2 : 1;
-  if (c.id === 'tide' && mark(c, 'raft/roof')) for (const at of ROOF.slice(0, n)) c.act({ spawn: { unit: 'crossbowman', at, pose: 'guard', wakes: 'hurt', fixed: true, group: 'believer', contingent: 'redBoar' } });
+  // He is up there before anybody looks that way. In the first second of the act he stood there out of nothing.
+  if (c.id === 'tide' && c.elapsed > 0.8 && !ROOF.slice(0, n).some((at) => watched(g, ...at) || c.looks(at, 160)) && mark(c, 'raft/roof')) for (const at of ROOF.slice(0, n)) c.act({ spawn: { unit: 'crossbowman', at, pose: 'guard', wakes: 'hurt', fixed: true, group: 'believer', contingent: 'redBoar' } });
   const group = a.groups.indexOf('believer');
   if (group < 0) return;
   const them: number[] = [];

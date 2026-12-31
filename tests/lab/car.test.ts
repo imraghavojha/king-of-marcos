@@ -6,12 +6,16 @@ import { Session, type Recipe } from '../../src/lab/session.ts';
 import type { Snapshot, Vec3 } from '../../src/shared/types.ts';
 
 // The person of the lab and a car that is the goal itself, as in 11 "run", where Mrs. Ybarra sits in it, and then somebody carries her off.
-const mission = '01-quiet-hours', level = await levelFor(mission);
+// In mission 1 the only car is locked until it runs, in 11 all are until the chase.
+const mission = '02-toll-road', level = await levelFor(mission);
 /** He starts beside a car with the marker on it. Once he sits in it `then` says where the goal is. Seconds until he sat, and for how long he stayed after that. */
 function ride(seconds: number, then: (car: Vec3, since: number) => Vec3) {
   const session = new Session({ mission, seed: 1, players: [{ id: 0, character: 'aadin', name: '' }] } as Recipe, level()), { game } = session, who = person(game, 1), me = game.s.players[0];
   const car = game.s.vehicles.find((v) => /sedan|suburban|pickup/.test(v.kind) && v.health > 0 && v.held === undefined && !v.occupants.length && Math.abs(v.rotation[0]) + Math.abs(v.rotation[2]) < 0.05)!;
   const yaw = Math.atan2(2 * (car.rotation[3] * car.rotation[1] + car.rotation[0] * car.rotation[2]), 1 - 2 * (car.rotation[1] ** 2 + car.rotation[0] ** 2)), at = [...car.position] as Vec3;
+  // With its first step the mission puts whoever stands at the truck into it. That would be no getting in of his own.
+  session.step([]);
+  if (me.vehicle !== null) { game.s.vehicles[me.vehicle].occupants = []; me.vehicle = null; me.stance = 'stand'; }
   me.position = [at[0] - Math.cos(yaw) * 2.2, at[1], at[2] + Math.sin(yaw) * 2.2]; me.velocity = [0, 0, 0];
   let s = { tick: 0, players: game.s.players, soldiers: game.s.army.view, vehicles: game.s.vehicles, objective: game.s.objective, props: game.s.props, people: game.s.people, pickups: [] } as unknown as Snapshot, sat = -1, out = -1;
   for (let t = 0; t < seconds * 30 && out < 0; t++) {

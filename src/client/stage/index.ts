@@ -26,6 +26,8 @@ import { arena } from './arena.ts';
 import { river } from './river.ts';
 import { workshops } from './workshops.ts';
 import { build, isThing } from './things/index.ts';
+import { city } from '../world/buildings/api.ts';
+import { pens, planks } from './pens.ts';
 import * as small from './small.ts';
 import { dayShaft, foamFront, foamRing, poolWake, roofMap, sprite, wetWalls } from './sprites.ts';
 import { bore, crest, gush, gushes, sparse } from './flood.ts';
@@ -36,6 +38,7 @@ import { Sift } from './sift.ts';
 import { around } from './folk/mind.ts';
 import { Siege } from './siege/index.ts';
 import { Stand } from './stand.ts';
+import { Boxes } from './seats.ts';
 import { HostLamps } from './host-lamps.ts';
 import { LooseHorses } from './missions/11-horses.ts';
 import { Herd } from './herd.ts';
@@ -134,6 +137,7 @@ export function create(): ClientModule & { film(id: string): void } {
     sift = new Sift(),
     heaving = new Heaving(),
     stand = new Stand(),
+    boxes = new Boxes(),
     aside = new Aside(),
     shadows = new PropShadows(),
     siege = new Siege(),
@@ -188,6 +192,7 @@ export function create(): ClientModule & { film(id: string): void } {
     company.reset(ctx);
     resetLoose(ctx);
     stand.reset();
+    boxes.reset();
     siege.reset();
     timeline.reset();
     torch.reset();
@@ -422,6 +427,7 @@ export function create(): ClientModule & { film(id: string): void } {
       part('shock events', () => shock.events(events));
       part('heaving events', () => heaving.events(events, ctx));
       part('siege events', () => siege.events(events, ctx));
+      if (ctx.level?.mission.id === '15-open-gym') part('timber on the field', () => planks(events, ctx.level!.mission.structures ?? [], (specs, seed, push) => city.rubble(specs, seed, [...push])));
       for (const e of events) {
         if (e.type === 'brought' && e.player === ctx.local?.state.id) brought = true;
         if (e.type === 'mission' && e.id === ctx.level?.mission.id) {
@@ -451,6 +457,7 @@ export function create(): ClientModule & { film(id: string): void } {
       f.low = ctx.tier === 'low';
       f.eye = [ctx.camera.position.x, ctx.camera.position.y, ctx.camera.position.z];
       part('stage of the mission', () => score?.(f));
+      if (f.m.id === '15-open-gym') part('timber on the field', () => pens(f, ctx.level!.world, f.m.structures));
       // In a film everybody does what the scene says.
       if (film.active) shock.reset();
       else part('shock', () => shock.apply(f, ctx.level!.world));
@@ -539,6 +546,7 @@ export function create(): ClientModule & { film(id: string): void } {
         if (n.carrier !== undefined) shadows.drop(mesh);
         else if (mesh instanceof T.Mesh && !(mesh instanceof T.SkinnedMesh) && !(mesh instanceof T.InstancedMesh)) shadows.update(mesh, dt, item?.rigid && !mesh.matrixAutoUpdate ? mesh.matrix : undefined);
       }
+      part('boxes to sit on', () => boxes.update(dt, ctx.scene, ctx.camera, f.s.soldiers, ctx.level!.world, (x, z) => f.notes.some((n) => n.model !== 'actor' && n.model !== 'light' && Math.abs(n.position[0] - x) < 0.55 && Math.abs(n.position[2] - z) < 0.55)));
       drawn(f.notes);
       if (f.m.id === '03-dine-in' && ctx.level) supperFrame(ctx.level.world, f.notes);
       for (const [key, item] of items)
