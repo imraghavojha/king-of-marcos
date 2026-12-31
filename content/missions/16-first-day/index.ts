@@ -1,5 +1,6 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { Campaign, Captain } from '../campaign.ts';
+import { unseenNear } from '../../../src/sim/entrance.ts';
 import { ranks } from './ranks.ts';
 import { areas, aisles, bays, BRIDGES, EAST, files, inStakes, ladders, mass, start, starts, structures, THEIRS, towerWays, WEST } from './places.ts';
 import { atQuad, atWall, decided, hour, keepers, openQuad, quad, wall } from './night.ts';
@@ -144,9 +145,6 @@ export function firstDay(state: Campaign = {}): FirstDay {
           { setProp: 'rack', active: false },
           { setProp: 'basket', active: false },
           { setProp: 'bar', active: true },
-          ...fighting.map((house): Action => ({
-            spawn: { unit: 'boss', boss: CAPTAINS[house][0], at: CAPTAINS[house][1], group: 'captain/' + house, contingent: house, pose: 'guard', wakes: 'seen' },
-          })),
         ],
         population: [
           { id: 'cooks', kind: 'camp', pastime: true, at: 'fire1', count: [5, 6, 8, 9], contingent: 'pilgrims' },
@@ -161,6 +159,20 @@ export function firstDay(state: Campaign = {}): FirstDay {
         pressure: { limit: 13, rest: [9, 15], mix: camp, things: { hold: 'stockade' }, second: { from: 1, pause: 9, bows: 0, men: 2 } },
         beats: [
           siege,
+          // The camp is already in view from the end of the breach.
+          // Bring each surviving captain in from reachable cover, waiting
+          // if a split party can see every approach.
+          ...fighting.map((house): Beat => ({
+            id: 'captain/' + house,
+            when(c) {
+              const [boss, post] = CAPTAINS[house];
+              const at = unseenNear(host(c), areas[post].center);
+              if (!at) return false;
+              c.act({ spawn: { unit: 'boss', boss, at, group: 'captain/' + house, contingent: house, pose: 'guard', wakes: 'seen' } });
+              return true;
+            },
+            actions: [],
+          })),
           alive('night', keepers, (c) => hour(c, 6.75, 0.006)),
           { id: 'where', when: (c) => c.elapsed > 6, actions: [lines.fire] },
           { id: 'engine', gap: 4, when: (c) => c.counters['again/engine'] === undefined && !!c.near('engine', 26), actions: [lines.engine] },

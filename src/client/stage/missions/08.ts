@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { DRIVER_SEAT, SEATS } from '../../../../content/missions/08-command-performance/places.ts';
+import { approachBus, BOARD_RUN, DRIVER_SEAT, SEATS } from '../../../../content/missions/08-command-performance/places.ts';
 import { STAGE, SWING, across, stagePoint, swingAt, swingHeight } from '../../../../content/missions/08-command-performance/machines.ts';
 import { LASTS, SCENES, beamAt, chargeAt, waveAt } from '../../../../content/missions/08-command-performance/scenes.ts';
 import { HANDS, TABLE, scenes } from '../../../../content/missions/08-command-performance/life.ts';
@@ -27,25 +27,15 @@ export function carriage(f: Frame) {
 }
 
 type Carriage = NonNullable<ReturnType<typeof carriage>>;
-/** From the origin of the bus down to the road, and half its length and width with room for a pair of shoulders. */
-const ROAD = 0.03, LONG = 6.7, WIDE = 1.75, DOORSTEP: Vec3 = [1.75, ROAD, -5.0];
 /** From the spot where he stopped round the bus to the front door, up the step and along the aisle, at a run and never a jump. */
 export function boards(bus: Pick<Carriage, 'yaw' | 'at' | 'position'>, from: Vec3, seat: Vec3, t: number): { at: Vec3; pose: 'run' | 'walk' | 'sit'; yaw: number } {
-  const dx = from[0] - bus.position[0], dz = from[2] - bus.position[2], s = Math.sin(bus.yaw), k = Math.cos(bus.yaw);
-  const x = dx * k - dz * s, z = dx * s + dz * k, start: Vec3 = [x, from[1] - bus.position[1], z], way: Vec3[] = [start];
-  // Round whichever end is nearer. Somebody on the side of the door goes straight to it.
-  if (x < WIDE) {
-    const front = Math.abs(z + LONG) + Math.abs(DOORSTEP[2] + LONG) <= Math.abs(z - LONG) + Math.abs(DOORSTEP[2] - LONG), end = front ? -LONG : LONG;
-    if (Math.abs(z) < LONG && x < 0) way.push([Math.min(x, -WIDE), ROAD, z], [-WIDE, ROAD, end]);
-    way.push([WIDE, ROAD, end]);
-  }
-  way.push(DOORSTEP);
+  const way = approachBus(bus, from);
   const outside = way.length - 1;
   way.push([0.95, 0.63, -4.9], [0, 0.63, -4.3], [0, 0.63, seat[2]], seat);
   const long = way.slice(1).map((p, n) => Math.hypot(p[0] - way[n][0], p[2] - way[n][2]));
   let left = Math.max(0, t);
   for (let n = 0; n < long.length; n++) {
-    const duration = long[n] / (n < outside ? 5.3 : 1.6);
+    const duration = long[n] / (n < outside ? BOARD_RUN : 1.6);
     if (left < duration) {
       const at = mix(way[n], way[n + 1], left / duration);
       return { at: bus.at(...at), pose: n < outside ? 'run' : 'walk', yaw: face(bus.at(...way[n]), bus.at(...way[n + 1])) };

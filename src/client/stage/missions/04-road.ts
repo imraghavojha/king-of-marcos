@@ -1,3 +1,4 @@
+import { loaded, waiting, roadside, showing } from '../../../../content/missions/04-new-year/gear.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import { FIRES, PEOPLE, ROAD } from '../../../../content/missions/04-new-year/road.ts';
@@ -60,6 +61,10 @@ function guides(f: Frame) {
 }
 /** Seven places where men have stopped. */
 function camp(f: Frame) {
+  const up = (name:string) => showing(name,f.m.course!.pieces!,f.s.course,f.s.tick);
+  if (!up('road camp')) return;
+  for (const list of [roadside, up('cart loaded') ? loaded : waiting])
+    for (const {key,model,position,yaw,size} of list) f.put(key,model,position,{yaw,size,far:60});
   FIRES.forEach((q, k) => {
     const [x, z] = q.at, here = bowl(x, z, -1);
     if (!f.s.players.some((p) => Math.hypot(p.position[0] - here[0], p.position[2] - here[2]) < 130)) return;
@@ -76,7 +81,6 @@ function camp(f: Frame) {
     }
     // A shopping trolley or a steel basket, and whatever burns: the lists, mostly.
     const heat = 0.9 + 0.1 * Math.sin(f.t * 9.1 + k) * Math.sin(f.t * 3.7 + k * 2);
-    put('basket', 'fireBasket', 0, 0, -1, k);
     f.put(`road/${k}/fire`, 'blaze', bowl(x, z, 0.2), { size: 0.7 });
     f.light(`road/${k}/light`, bowl(x, z, 0.5), 340 * heat, 13, WARM, 150);
     // Where the smoke does not go.
@@ -84,13 +88,6 @@ function camp(f: Frame) {
     put('straw1', 'straw', q.men[1][1], q.men[1][2], -0.95, k * 2.1 + 1);
     put('bag', 'bag', 2.6, 1.8 - k * 0.3, -1, k);
     if (k % 2) put('bottle', 'bottle', -1.2, 1.4, -0.95, 0, 1, { roll: 1.5 });
-    if (k === 2) {
-      // Three of them have been lifting this for half an hour. With somebody at the other end it is up.
-      const up = f.has('road/helped');
-      put('cart', 'cart', -4.6, -1.4, -1, west + 0.3, 1.2);
-      put('chest', 'crate', up ? -4.6 : -3.4, up ? -1.4 : -2.7, up ? 0.05 : -0.95, west + (up ? 0.3 : 0.7), 1.1);
-      put('keg', 'keg', -5.2, up ? -1.2 : -3.4, up ? 0.1 : -0.95, 1);
-    }
     if (k === 5) put('kit', 'aid', -1.3, 2.6, -0.95, 0.4);
   });
 }

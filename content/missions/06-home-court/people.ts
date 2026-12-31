@@ -1,9 +1,9 @@
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
-import { areas, benches, building, gates, held, seat, sides, start, type Side } from './places.ts';
+import { areas, building, gates, held, seat, sides, start, type Side } from './places.ts';
 import { host, mark, since } from './host.ts';
 import { lines } from './lines.ts';
-import { gather, rounds } from './lead.ts';
+import { gather, rounds, toBench } from './lead.ts';
 
 // Four pens. Whoever comes out of one does something for you at once and something else in the dark, and each pen is answered from another
 // side. So the order is a decision: the coach has the dogs, the janitor has the front door, the nurse has a bag and the student the microphone.
@@ -65,7 +65,7 @@ export function pens(c: C) {
   for (const s of sides) {
     if (!open(c, s) || !mark(c, 'pen/' + s)) continue;
     c.act({ collapse: building, panels: [gates[s]] });
-    for (const id of held[s]) if (c.id === 'pens') gather(c, id); else c.act({ person: id, to: benches[id], pace: 'run' });
+    for (const id of held[s]) if (c.id === 'pens') gather(c, id); else toBench(c, id);
     helps[s](c);
     // The last one calls nobody: the eight go out now, and whoever came would run into them in the passage.
     if (c.id === 'pens' && !sides.every((q) => open(c, q))) answers[s](c);

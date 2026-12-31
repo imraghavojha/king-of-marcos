@@ -108,6 +108,8 @@ export const areas = {
 // stays in the middle aisle. The tablet chairs are on either side of it.
 const chair = (row: number, column: number) => room(10.7 + row, -6.335 + (column - 2.5) * 0.85 + (column < 3 ? -0.6 : 0.6), 5.45);
 export const CLASS = {
+  // Between the west landing and the last classroom, before the east stairwell.
+  hall: (u: number, side: number) => room(u, side, 5.45),
   yaw: Math.PI - 1.438,
   // The rail sets the board 45 mm off the wall, then the writing surface stands 12 mm proud of the frame.
   board: room(7.5 + 0.02 + 0.045 + 0.012 + 0.006, -6.335, 7),

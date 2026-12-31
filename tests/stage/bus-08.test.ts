@@ -24,3 +24,36 @@ test('the four run round the bus, in at its door and down the aisle, and are nev
     assert.ok(door);
   }
 });
+
+test('cast members who reach the bus together leave room for one another at the door and in the aisle', async () => {
+  const { levelFor } = await import('../../tools/lab/level.ts');
+  const { Session } = await import('../../src/lab/session.ts');
+  const { Stage } = await import('../../tools/lab/witness.ts');
+  const { performance } = await import('../../src/client/stage/missions/08.ts');
+  const mission = '08-command-performance';
+  const s = new Session({ mission, act: 'bridge', seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor(mission))());
+  const { game: g } = s, stage = new Stage(performance);
+  const b = g.runtime.vehicle('bus')!;
+  g.s.counters.called = -360;
+  // A group catching up together from the bridge, a metre apart.
+  for (let i = 0; i < 4; i++) {
+    const h = g.runtime.person('cast' + i)!;
+    h.position = shift(b.position, 2, 0.03, 4.9 + i, b.yaw);
+    h.mode = 'wait';
+    delete g.s.errands[h.id];
+  }
+  let sat = 0;
+  for (let tick = 0; tick < 15 * 30; tick++) {
+    const { snapshot, events } = s.step([]);
+    const f = stage.read(g, snapshot, events);
+    const people = f.notes.filter(n => /^person:cast[0-3]$/.test(n.key));
+    assert.equal(people.length, 4);
+    for (const [i, one] of people.entries()) for (const other of people.slice(i + 1)) {
+      const d = Math.hypot(one.position[0] - other.position[0], one.position[2] - other.position[2]);
+      assert.ok(d > 0.38, one.key + ' and ' + other.key + ' at tick ' + tick + ': ' + d.toFixed(2) + ' m');
+    }
+    sat = people.filter(n => n.pose?.startsWith('sit')).length;
+    if (sat === 4) break;
+  }
+  assert.equal(sat, 4);
+});

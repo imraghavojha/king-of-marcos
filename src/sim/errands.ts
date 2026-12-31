@@ -2,12 +2,15 @@ import type { Game } from './index.ts';
 import type { Vec3 } from '../shared/types.ts';
 import { along, spot } from './population.ts';
 import { onWay, type Walk } from './legs.ts';
+import { outline } from '../shared/vehicle.ts';
 
 /** Somebody on his way to a place, whatever lies in between. */
 export interface Errand extends Walk {
   run: boolean;
   /** Metres per second as they stand in the code, if a mission wants another pace than running or walking. 0: he waits where he is. */
   pace?: number;
+  /** Metres of his way that lead round a car: there he keeps to the middle of it. */
+  narrow?: number;
 }
 /** Five who are sent to one place do not stand in each other there: a step beside whoever has it already, or is on his way to it. Nothing if it is free. */
 function place(g: Game, id: string, at: readonly number[]): Vec3 | [] {
@@ -52,6 +55,59 @@ export function sendPerson(g: Game, id: string, to: Vec3, run: boolean) {
   delete h.player;
   g.s.errands[id] = { way: [...h.position, ...route], done: 0, run };
 }
+/** Ticks somebody stands before a car until he takes the way round it, and how far from its side he walks. */
+const LOOKS = 9, CLEAR = 0.55;
+/**
+ * The map of ways knows the town and no car. Whoever is held up by one that stands goes round its corners, on the shorter side, and then on.
+ * The engine only led him round what is narrow: before the broad side of a car he walked against it until his way was over.
+ */
+function past(g: Game, h: { position: Vec3 }, e: Errand) {
+  const [x, y, z] = h.position;
+  for (const v of g.s.vehicles) {
+    if (v.kind === 'glassBoat' || Math.abs(v.speed) > 0.5 || Math.abs(v.position[1] - y) > 2) continue;
+    const { wide, front, back } = outline[v.kind], s = 2 * v.rotation[1] * v.rotation[3], c = 1 - 2 * v.rotation[1] ** 2;
+    // Beside it and along it, forward below zero, as in `withinVehicle`.
+    const own = (X: number, Z: number) => [(X - v.position[0]) * c - (Z - v.position[2]) * s, (X - v.position[0]) * s + (Z - v.position[2]) * c] as const;
+    const inside = ([a, b]: readonly [number, number], room: number) => Math.abs(a) < wide + room && b > -front - room && b < back + room;
+    const here = own(x, z);
+    if (!inside(here, 0.8)) continue;
+    /** Does the straight way from one to the other lead through it? */
+    const through = (p: readonly [number, number], q: readonly [number, number]) => {
+      let from = 0, to = 1;
+      for (const [a, d, low, high] of [[p[0], q[0] - p[0], -wide - 0.2, wide + 0.2], [p[1], q[1] - p[1], -front - 0.2, back + 0.2]]) {
+        if (Math.abs(d) < 1e-6) { if (a <= low || a >= high) return false; continue; }
+        const t = (low - a) / d, u = (high - a) / d;
+        from = Math.max(from, Math.min(t, u));
+        to = Math.min(to, Math.max(t, u));
+      }
+      return from < to - 1e-6;
+    };
+    // The next bend of his way that is not beside the car: there he comes back to it.
+    let left = e.at ?? e.done, k = 3;
+    for (; k + 3 < e.way.length; k += 3) { const d = Math.hypot(e.way[k] - e.way[k - 3], e.way[k + 2] - e.way[k - 1]); if (left <= d) break; left -= d; }
+    while (k + 3 < e.way.length && inside(own(e.way[k], e.way[k + 2]), CLEAR)) k += 3;
+    const goal = own(e.way[k], e.way[k + 2]);
+    if (!through(here, goal)) continue;
+    const a = wide + CLEAR, corners: [number, number][] = [[-a, -front - CLEAR], [a, -front - CLEAR], [a, back + CLEAR], [-a, back + CLEAR]];
+    let best: [number, number][] | undefined, short = Infinity;
+    const far = (p: readonly [number, number], q: readonly [number, number]) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+    const world = ([a, b]: readonly [number, number]) => { const X = v.position[0] + a * c + b * s, Z = v.position[2] - a * s + b * c; return [X, g.world.groundHeight(X, Z, y + 0.6), Z] as Vec3; };
+    const free = (p: [number, number]) => { const [X, Y, Z] = world(p); return Math.abs(Y - y) < 0.6 && !g.world.blocked(X, Y, Z, 0.25, 1.6); };
+    // One corner, or two next to each other. Whoever stands close to the side of it steps back from it on the way to the first.
+    for (let i = 0; i < 4; i++) for (const n of [0, 1, 3]) {
+      const way = n ? [corners[i], corners[(i + n) % 4]] : [corners[i]], end = way[way.length - 1];
+      const long = far(here, way[0]) + (n ? far(way[0], end) : 0) + far(end, goal);
+      if (long < short && !(Math.abs(here[0]) < wide + 0.2 && here[1] > -front - 0.2 && here[1] < back + 0.2) && !through(here, way[0]) && !through(end, goal) && way.every(free)) { short = long; best = way; }
+    }
+    if (!best) continue;
+    e.way = [x, y, z, ...best.flatMap(world), ...e.way.slice(k)];
+    e.narrow = far(here, best[0]) + (best.length > 1 ? far(best[0], best[1]) : 0) + 1;
+    // A step ahead of him, or the first thing he did would be to turn back to where he was a tick ago.
+    e.done = e.at = Math.min(0.4, far(here, best[0]));
+    delete e.held;
+    return;
+  }
+}
 export function errandTick(g: Game) {
   const { errands, people } = g.s;
   for (const id in errands) {
@@ -60,6 +116,7 @@ export function errandTick(g: Game) {
       h = people[n];
     // A new order from the mission or a player ends the errand.
     const at = h?.mode === 'wait' ? onWay(e, e.pace ?? (e.run ? 4.3 : 1.4), undefined, { x: h.position[0], z: h.position[2] }, 0.2) : null;
+    if (h && e.held && e.held % 30 === LOOKS) past(g, h, e);
     // Sent to a car, or to where others stand already, he is there when he can get no nearer.
     const there = !!h && (e.held ?? 0) > 60 && Math.hypot(e.way[e.way.length - 3] - h.position[0], e.way[e.way.length - 1] - h.position[2]) < 1.4;
     if (!h || there || at === null || !along(e.way, at)) {
@@ -70,7 +127,7 @@ export function errandTick(g: Game) {
       dz = spot[2] - h.position[2],
       d = Math.max(0.001, Math.hypot(dx, dz)),
       // Each keeps to his own side of the way, so that friends do not run inside each other.
-      side = Math.min(0.3, d * 0.5) * ((n % 3) - 1);
+      side = at < (e.narrow ?? 0) ? 0 : Math.min(0.3, d * 0.5) * ((n % 3) - 1);
     let x = spot[0] - (dz / d) * side,
       z = spot[2] + (dx / d) * side;
     // The route advances independently of a person standing in it. Walk

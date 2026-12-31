@@ -31,7 +31,7 @@ export function holds(man: Readonly<Vec3>, it: Pick<Asked, 'mesh' | 'long'>): bo
   const { x, y, z } = it.mesh.position; return it.long < 1 && y > man[1] + 0.5 && y < man[1] + 2.2 && Math.hypot(x - man[0], z - man[2]) < HANDS;
 }
 
-/** What a mission puts down goes away before the lens, wholly and within 0.15 s: a handlebar, a bench, a crate. What stands on it goes and comes back with it, or a flame hangs in the air where its basket was. What somebody holds goes with him. Its shadow stays. What somebody carries stays, and so does whatever is large. */
+/** What a mission puts down clears on contact with the lens using the shared fade: a handlebar, a bench, a crate. What stands on it goes and comes back with it, or a flame hangs in the air where its basket was. What somebody holds goes with him. Its shadow stays. What somebody carries stays, and so does whatever is large. */
 export class Aside {
   private readonly gone = new Gone<T.Mesh>(); private readonly own = new Map<T.Mesh, { material: T.Material; layers: number }>(); private readonly asked: Asked[] = []; private men: readonly { position: Readonly<Vec3>; veil: number }[] = []; private on = false; private readonly me: Vec3 = [0, 0, 0]; private tall = 1; private blow: Vec3[] = [];
   begin(ctx: ClientContext, men: Aside['men'] = []) { this.asked.length = 0; this.men = men; const me = ctx.local; share.value = 0; this.on = !!me && !ctx.film?.active && me.state.vehicle === null; if (!me) return; ctx.camera.position.toArray(eye); for (let i = 0; i < 3; i++) this.me[i] = me.seen[i]; this.blow = me.blow ?? []; this.tall = me.state.stance === 'crouch' ? 0.65 : 1; }

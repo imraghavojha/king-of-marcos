@@ -117,7 +117,7 @@ export function saint(c: C) {
   // Somebody brings bread, kneels, and goes backwards out of the door. Then he eats it.
   if (server) {
     const there = flat(server.at, ALTAR[1]) < 0.8, t = since(c, 'saint/bread');
-    if (there && (t < 0 || t > 14)) { k['saint/bread'] = c.tick; cue(c, 'saint/bread'); server.q.pause = Math.max(server.q.pause, c.tick + 240); }
+    if (there && (t < 0 || t > 20)) { k['saint/bread'] = c.tick; cue(c, 'saint/bread'); server.q.pause = Math.max(server.q.pause, c.tick + 240); }
     if (t >= 0 && t < 7) { does(c, 'server', 'sit'); faces(c, 'server', SAINT); acts(c, 'server', PRAYS); }
   }
   if (!watched && since(c, 'saint/bread') > 9 && since(c, 'saint/ate') < 0) { k['saint/ate'] = c.tick; cue(c, 'saint/eats'); }

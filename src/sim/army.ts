@@ -1,6 +1,7 @@
 import { easeGap, easeTell } from './ease.ts';
 import { hideByCar } from './car-cover.ts';
 import { freePosition } from '../shared/movement.ts';
+import { watched } from './entrance.ts';
 import { backOff, balk, recover, separate } from './recovery.ts';
 import { pose, changeRole, bossIndex } from './roles.ts';
 import { BOSSES, HOUSES_OF, bossLook, packLook, stageForDay } from '../shared/look.ts';
@@ -686,11 +687,22 @@ export function armyTick(g: Game) {
     ) {
       const spot: Vec3 = [b.x[i], b.y[i], b.z[i]];
       if (b.flags[i] & 8 ? freePosition(w, spot, 0.42, 2.5) : freePosition(w, spot, 0.28, 1.66)) {
-        b.x[i] = spot[0];
-        b.y[i] = spot[1];
-        b.z[i] = spot[2];
-        a.detour[i] = 0;
-        a.paths.delete(i);
+        // In front of somebody nobody is somewhere else all at once: he used to be, up to eleven metres. Whom something solid has closed in has not survived it.
+        // Whoever only sticks to it goes on trying: the engine moves him clear.
+        const far = a.boss[i] || b.engine[i] ? 0 : Math.hypot(spot[0] - b.x[i], spot[2] - b.z[i]), seen = far > 0.6 && (watched(g, b.x[i], b.y[i], b.z[i]) || watched(g, ...spot));
+        if (seen && w.blocked(b.x[i], b.y[i] + 0.4, b.z[i], 0.05, 1)) {
+          wound(g, i, a.hp[i], [0, -2, 0], 'crush');
+          counter(s, 'sim/buried');
+          continue;
+        }
+        if (seen) counter(s, 'sim/wedged');
+        else {
+          b.x[i] = spot[0];
+          b.y[i] = spot[1];
+          b.z[i] = spot[2];
+          a.detour[i] = 0;
+          a.paths.delete(i);
+        }
       }
     }
     const u = b.flags[i] & 8 ? U.cavalry : b.unit[i],

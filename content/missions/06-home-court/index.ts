@@ -97,7 +97,7 @@ export default {
     { id: 'splice', at: [HORNS[0], HORNS[1] + 0.9, HORNS[2]], via: 'use', radius: 2, says: 'Hold: splice the cable', work: 1.8, actions: [] },
     { id: 'rope', at: [EDGE[0], EDGE[1] + 0.9, EDGE[2]], via: 'use', radius: 2.6, says: 'Slide down', repeat: true, actions: [] },
     // In the dark. The breaker and the motor are on the wall behind the top row, the buzzer is down on the court.
-    { id: 'breaker', at: seat(-26.4, 9.4).map((v, i) => v + (i === 1 ? 1.1 : 0)) as [number, number, number], via: 'use', radius: 2.4, says: 'Blind them', actions: [] },
+    { id: 'breaker', at: seat(-26, 9.4).map((v, i) => v + (i === 1 ? 1.1 : 0)) as [number, number, number], via: 'use', radius: 2.4, says: 'Blind them', actions: [] },
     { id: 'motor', at: seat(-19.4, 7.6).map((v, i) => v + (i === 1 ? 0.8 : 0)) as [number, number, number], via: 'use', radius: 2.6, says: 'Fold the stands out', actions: [] },
     { id: 'buzzer', at: [605.9, -35.1, 83.2], via: 'use', radius: 2.6, says: 'Hold the buzzer', work: 6, actions: [] },
     // Small things, see life.ts. All of them can be left alone.

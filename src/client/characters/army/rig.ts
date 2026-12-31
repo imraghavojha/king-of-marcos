@@ -2,6 +2,7 @@ import { board } from './board.ts';
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import type { Man } from './march.ts';
 import { rigLegs } from '../motion/army.ts';
+import { LEANS, OVER, SEAT, thighs } from './seated.ts';
 import { BONES, type MotionData, type Clip } from './data.ts';
 
 const up = new Vector3(0, 1, 0),
@@ -82,9 +83,10 @@ export class Rig {
     }
     const seat = m.alive ? m.staging : 0,
       seated = seat === 1 || seat === 2 || seat === 6;
-    if (seated) root.copy(rest[0]).y -= 0.46;
+    const high = m.sits?.seat ?? SEAT, bend = seated ? thighs(high, m.sits?.foot ?? 0) : 0;
+    if (seated) root.copy(rest[0]).y += high + OVER - rest[20].y;
     if (seat === 10) root.copy(rest[0]).y -= 0.782;
-    if (r && !seated) root.y -= r.drop;
+    if ((r || m.gives) && !seated && m.alive) root.y -= Math.max(r?.drop ?? 0, m.gives);
     for (let i = 0; i < BONES; i++) {
       const parent = this.parents[i];
       a.joint(local, rot, i);
@@ -104,9 +106,9 @@ export class Rig {
       if (i === 5) local.premultiply(other.setFromAxisAngle(x, m.recoil.head));
       if (i === 3) local.premultiply(other.setFromAxisAngle(up, m.squeeze + m.recoil.shoulder));
       if (seated) {
-        if (i === 0) local.setFromAxisAngle(x, -0.065);
-        if (i === 20 || i === 24) local.setFromAxisAngle(x, 1.52);
-        if (i === 21 || i === 25) local.setFromAxisAngle(x, -1.52);
+        if (i === 0) local.setFromAxisAngle(x, LEANS);
+        if (i === 20 || i === 24) local.setFromAxisAngle(x, bend - LEANS);
+        if (i === 21 || i === 25) local.setFromAxisAngle(x, -bend);
         if (i === 22 || i === 26) local.identity();
       }
       if (i === 0 && seat === 10) local.setFromAxisAngle(z, m.offset > 0.5 ? 1.57 : -1.57);
@@ -123,8 +125,8 @@ export class Rig {
       }
     }
     if (!m.alive && m.bed && !m.dying?.splash) {
-      restKnee(p, q, 21, m.position[1] + 0.035 * h);
-      restKnee(p, q, 25, m.position[1] + 0.035 * h);
+      restKnee(p, q, 21, m.position[1] + 0.055 * h);
+      restKnee(p, q, 25, m.position[1] + 0.055 * h);
       const w = settle(m), bed = m.bed;
       const turn = other.setFromUnitVectors(up, temp.set(-bed.dx * w, 1, -bed.dz * w).normalize());
       const origin = second.fromArray(m.position);
