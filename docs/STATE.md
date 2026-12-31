@@ -44,7 +44,7 @@
 Whole games by anybody who does not know the way. Real-time feel. Two or more real clients. Everything marked `·` in the matrix.
 
 ## The Mac
-Tests: `tools/heavy.sh`, three jobs of at most two workers (`/tmp/king-of-marcos-cpu.jobs`), and one lane for checks under 60 s (`KOM_QUICK=1`). Pictures: two pages work at a time (`/tmp/king-of-marcos-gpu.jobs`), eight may be open (`/tmp/king-of-marcos-pages.jobs`, raised from six at 05:47 with 23 GB in browsers and no pressure): twelve of them brought the Mac to its memory limit at 05:17 and everything stood still. Nobody keeps more than one. Measured with that: load 20 to 23 on ten cores, swap steady at 2.3 GB, 34 GB of disk. The processor is full: no more agents that compute. Only the lead changes the numbers.
+Tests: `tools/heavy.sh`, two jobs of at most two workers (`/tmp/king-of-marcos-cpu.jobs`), and two lanes for checks under 60 s (`KOM_QUICK=1`): since 05:55, when 25 short checks stood in one line. Pictures: two pages work at a time (`/tmp/king-of-marcos-gpu.jobs`), eight may be open (`/tmp/king-of-marcos-pages.jobs`, raised from six at 05:47 with 23 GB in browsers and no pressure): twelve of them brought the Mac to its memory limit at 05:17 and everything stood still. Nobody keeps more than one. Measured with that: load 20 to 23 on ten cores, swap steady at 2.3 GB, 34 GB of disk. The processor is full: no more agents that compute. Only the lead changes the numbers.
 
 ## Next
 1. Judge the blind round: found, met but missed, never met, false alarms. Then fresh players for missions 6, 9, 10, 13, 14, 15, 16.
