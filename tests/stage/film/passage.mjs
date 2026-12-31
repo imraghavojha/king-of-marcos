@@ -11,7 +11,7 @@ import { CAMPAIGN } from '../../../content/missions/index.ts';
 import { open } from '../../../tools/bench/page.mjs';
 import { mux } from '../../../tools/rig/mux.mjs';
 import { headless } from './headless.mjs';
-import { checkLight, recordProbe } from './additive.mjs';
+import { checkBow, checkLight, recordProbe } from './additive.mjs';
 import { screen } from './screen.mjs';
 
 const [number, out = 'reports/cutscenes/passages'] = process.argv.slice(2).filter(s=>s!=='--light');
@@ -72,7 +72,7 @@ const session = await open({query:'mission='+mission+'&audio=file&tier=low&drs=0
         const status = [s?.objective?.id,!!film?.active,!!film?.holds,!!document.querySelector('.card:not(.off)'),!!document.querySelector('.comes')];
         if (JSON.stringify(status) !== last) {
           last = JSON.stringify(status);
-          void window.passageMark({ id, at: performance.timeOrigin + performance.now(), tick:s?.tick, status, time:film?.time, control:film?.scene?.control });
+          void window.passageMark({ id, at: performance.timeOrigin + performance.now(), tick:s?.tick, status, time:film?.time, control:film?.scene?.control, ending:film?.scene?.black!==undefined });
         }
         requestAnimationFrame(check);
       };
@@ -147,6 +147,11 @@ try {
     console.log('Playing',state);
     assert.equal(state[0],next);
     assert.ok(state[2].includes(mission));
+    const finalFilm = marks.find(m => m.id === mission && m.ending);
+    if (finalFilm) {
+      const end = marks.find(m => m.id === mission && m.at > finalFilm.at && !m.status[1]);
+      assert.ok(end && !end.status[0], 'final film released the camera before the mission ended');
+    }
     const opening = marks.find(m => m.id === next && m.status[1]);
     assert.ok(opening,'next opening did not play');
     const finish = marks.find(m => m.id === next && m.at > opening.at && !m.status[1]);
@@ -175,5 +180,6 @@ try {
   if (process.argv.includes('--light')) {
     await recordProbe(page,file+'.probe');
     await checkLight(page);
+    if (number==='04') await checkBow(file,marks.find(m=>m.id===next && m.status[1] && !m.status[3]),pts);
   }
 } finally { await session.close(); }

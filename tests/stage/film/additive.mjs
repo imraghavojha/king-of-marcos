@@ -85,7 +85,7 @@ export async function recordProbe(page, file) {
       const cam = ctx.camera;
       lamp.quaternion.copy(cam.quaternion);
       lamp.position.set(1.1,0.3,-5).applyMatrix4(cam.matrixWorld);
-      lamp.renderOrder = 6;
+      lamp.renderOrder = 11;
       ctx.scene.add(lamp);
       const start = performance.now();
       await new Promise(resolve => {
@@ -101,4 +101,23 @@ export async function recordProbe(page, file) {
   } finally { await capture.stop(); }
   writeFileSync(file+'.json.gz',gzipSync(JSON.stringify({pts:capture.pts})));
   mux(file);
+}
+
+// Fixed 896 × 504 compositor capture from the boat opening. At 2.8 s
+// the glass spans the centre of the halo. Compare its brightness with
+// four nearby patches, independent of the machine's frame rate.
+export async function checkBow(file, first, pts) {
+  const {execFileSync} = await import('node:child_process');
+  const start = (first.at-pts[0]/1000)/1000;
+  const luma = execFileSync('ffmpeg',['-loglevel','error','-ss',String(start+2.8),'-threads','2',
+    '-i',file+'.mp4','-vf','scale=896:504,format=gray','-frames:v','1','-f','rawvideo','-']);
+  assert.equal(luma.length,896*504);
+  const patch = (x,y) => {
+    let sum = 0;
+    for (let j=y-8;j<y+8;j++) for (let i=x-8;i<x+8;i++) sum += luma[j*896+i];
+    return Math.round(sum/256);
+  };
+  const middle = patch(450,171), around = [patch(333,164),patch(564,164),patch(450,110),patch(450,204)];
+  console.log('Bow lamp', { middle, around });
+  assert.ok(middle>Math.max(...around),'the bow lamp should be brighter than its surrounding halo');
 }
