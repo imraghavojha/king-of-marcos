@@ -36,6 +36,17 @@ class LocalMeshes {
   fill(world: World, from: Vec3, r: number, view: ChaseCamera, p: PlayerState) {
     this.list.length = 0;
     const [x,y,z] = from;
+    // Movement-only fixtures expose a procedural ray instead of a panel index.
+    if (!world.around) {
+      const proxy = this.pool[0] ??= new T.Mesh(geometry, mat);
+      proxy.raycast = (caster, hits) => {
+        const { origin, direction } = caster.ray;
+        world.ray(...origin.toArray(), ...direction.toArray(), caster.far);
+        if (world.distance < caster.far) hits.push({ distance:world.distance, point:caster.ray.at(world.distance,new T.Vector3()), object:proxy });
+      };
+      this.list.push(proxy);
+      return;
+    }
     for (const i of world.around(x,z,r)) {
       const { panel: b } = world.boxes[i];
       if (!world.active(i)) continue;

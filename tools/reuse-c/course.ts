@@ -8,7 +8,7 @@ import { eyeHeight } from '../../src/shared/movement.ts';
 import { Button, type Vec3 } from '../../src/shared/types.ts';
 import { hands } from './hand.ts';
 
-function yard() {
+export function yard() {
   return new Game(config(3, 2), {
     mission: arena({
       areas: { yard: polygon([[-40,-40],[40,-40],[40,40],[-40,40]], 1.5, 3) },
@@ -24,7 +24,7 @@ function yard() {
   });
 }
 
-function tick(g: Game, at: Vec3, down = false, both = false) {
+export function tick(g: Game, at: Vec3, down = false, both = false) {
   for (const p of g.s.players.slice(0,both ? 2 : 1)) {
     const x = p.position[0] - at[0], z = p.position[2] - at[2];
     g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: Math.atan2(x,z),
