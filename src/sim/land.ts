@@ -3,6 +3,7 @@ import type { World } from './world.ts';
 import type { Vec3 } from '../shared/types.ts';
 import { Columns } from './floors.ts';
 import { inside } from './region.ts';
+import { STEP } from '../shared/over.ts';
 
 export type Ground = 'street' | 'yard' | 'room' | 'roof';
 /** Height of a square that no longer exists. */
@@ -207,6 +208,8 @@ export class Land {
   }
   private passes(i: number, j: number) {
     const w = this.world;
+    // Three looks along a step miss a railing twenty centimetres wide. People ran against it for the rest of the evening (10, both railings of the west street).
+    if (w.ground?.fenced(this.x[i], this.y[i], this.z[i], this.x[j], this.y[j], this.z[j], STEP, 1.6)) return false;
     for (let k = 1; k < 4; k++) {
       const t = k / 4,
         x = this.x[i] + (this.x[j] - this.x[i]) * t,
@@ -335,8 +338,13 @@ export class Land {
     }
     return best;
   }
-  /** The closest square to a point, looking at most this many metres around. */
+  /** Does a railing or a low wall stand between this point and that square? Nobody gets over one on foot, however near the square is. */
+  fenced(x: number, y: number, z: number, i: number) {
+    return !!this.world.ground?.fenced(x, y, z, this.x[i], this.y[i], this.z[i], STEP, 1.6);
+  }
+  /** The closest square to a point, looking at most this many metres around. One on his side of a railing, if there is any. */
   near(p: Vec3, reach: number, part = 0) {
+    let beyond = -1;
     for (let r = 0; r <= reach; r++) {
       let best = -1,
         d = Infinity;
@@ -346,14 +354,14 @@ export class Land {
           const j = this.at(p[0] + u, p[1], p[2] + v, 1.3 + r * 0.15);
           if (j < 0 || (part && this.part[j] !== part)) continue;
           const e = (this.x[j] - p[0]) ** 2 + (this.z[j] - p[2]) ** 2 + 4 * (this.y[j] - p[1]) ** 2;
-          if (e < d) {
-            d = e;
-            best = j;
-          }
+          if (e >= d) continue;
+          if (this.fenced(p[0], p[1], p[2], j)) { if (beyond < 0) beyond = j; continue; }
+          d = e;
+          best = j;
         }
       if (best >= 0) return best;
     }
-    return -1;
+    return beyond;
   }
   /** Is there nothing any more where this square was? The lists of an act (`of`, `named`) are those of the undamaged town. */
   gone(i: number) {
