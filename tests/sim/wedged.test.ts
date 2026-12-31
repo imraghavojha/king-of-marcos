@@ -17,6 +17,6 @@ test('whoever falls into a gap he cannot walk out of climbs out of it', async ()
     }
     assert.equal(p.stance, 'stand', `from ${from} he is ${p.stance}`);
     assert.ok(longest < 100, `from ${from} he was held for ${longest} ticks`);
-    assert.ok(!session.game.world.blocked(p.position[0], p.position[1], p.position[2], 0.3, 1.6), 'he has room where he stands');
+    assert.ok(!session.game.world.walk(p).blocked!(p.position[0], p.position[1], p.position[2], 0.3, 1.6), 'he has room where he stands');
   }
 });

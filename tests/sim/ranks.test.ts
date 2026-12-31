@@ -124,7 +124,7 @@ test('the same game twice is the same game, also when it is saved and loaded in 
     for (let n = 0; n < 5; n++) {
       shoot(g, 3);
       for (let t = 0; t < 40; t++) tick(g);
-      if (save) { const s = g.save(); g = ranks(3); g.restore(s); }
+      const s = g.save(); if (save) { g = ranks(3); g.restore(s); }
     }
     return places(g);
   };

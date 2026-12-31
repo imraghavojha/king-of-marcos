@@ -117,7 +117,7 @@ test('shield wall: the same after a checkpoint in the middle of a volley', () =>
   const play = (save: boolean) => {
     const { g } = field({ kind: ID, far: 18 });
     run(g, 20, watch, () => band(g)?.phase === 'volley');
-    if (save) g.restore(g.save());
+    { const s = g.save(); if (save) g.restore(s); }
     run(g, 8, watch);
     const v = g.s.army.view;
     return [band(g)?.phase, ...v.x.slice(0, 6), ...v.z.slice(0, 6)];

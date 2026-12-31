@@ -65,7 +65,7 @@ for (const id of kinds) {
     const play = (save: boolean) => {
       const { g } = field({ kind: id, players: 2 });
       run(g, 7, watch);
-      if (save) g.restore(g.save());
+      { const s = g.save(); if (save) g.restore(s); }
       run(g, 9, watch);
       const v = g.s.army.view;
       return [band(g)?.phase, JSON.stringify(band(g)?.state), ...v.x.slice(0, 8), ...v.z.slice(0, 8)];
