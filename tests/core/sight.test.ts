@@ -87,10 +87,12 @@ test('at 30 and 60 Hz the cross stays on a two metre mark through aim and should
   }
 });
 
-test('numbers, wheel and pack navigation do not leak actions into play', () => {
+test('numbers, wheel and pack navigation do not leak actions into play', (t) => {
   const handlers = new Map<string, (e: unknown) => void>();
   const canvas = { addEventListener(name: string, callback: (e: unknown) => void) { handlers.set(name, callback); } };
   Object.assign(globalThis, { window: canvas, document: { ...canvas, pointerLockElement: canvas } });
+  // Not beyond this test: Rapier takes a page's clock where it finds a window, and stops when that has none.
+  t.after(() => { delete (globalThis as { window?: unknown }).window; delete (globalThis as { document?: unknown }).document; });
   const keys = new Input(canvas as never);
   const press = (code: string) => handlers.get('keydown')!({ code, preventDefault() {} });
   const wheel = (deltaY: number) => handlers.get('wheel')!({ deltaY, timeStamp: 100 });

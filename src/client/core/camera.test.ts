@@ -483,7 +483,8 @@ test('a warning holds the walking shot but follows a floor falling under both bo
     chase.guide = {at:[0,20,-5],pull:0,wider:0,back:0};
     chase.pitch = -0.12;
     let start = 0;
-    for (let i=-30;i<=60;i++) {
+    // A second before, not half of one: the lens comes from where a film left it, and is there after that.
+    for (let i=-60;i<=60;i++) {
       course.now = 16 + Math.floor(i/2);
       if (moving) course.state.starts[0] = 16;
       player.position[1] = course.poseAt(0,16+i/2).p[1];

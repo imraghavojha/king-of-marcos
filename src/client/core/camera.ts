@@ -1159,8 +1159,8 @@ export class ChaseCamera {
   }
   private readonly arm = new Arm(); private onArm = false;
   /** The lens stands beside him as arm.ts has it. */ get atHim() { return this.onArm; }
-  /** On his feet, and nothing else is the matter: then the lens is that of arm.ts. */
-  private walks(p: PlayerState, down: boolean) { return p.vehicle === null && !(this.waits > 0) && !down && !p.stunt && !p.floored && !this.down?.falls && !this.apart && !this.star && !this.steady.holding; }
+  /** On his feet, and nothing else is the matter: then the lens is that of arm.ts. In the air between a slide and the edge he catches the other one goes on, or it would be two leaps. */
+  private walks(p: PlayerState, down: boolean) { return p.vehicle === null && !(this.waits > 0) && !down && !p.stunt && !p.floored && !this.down?.falls && !this.apart && !this.star && (p.stance !== 'air' || this.onArm); }
   private walk(dt: number, player: PlayerState, shown: Vec3, world: World | null, camera: THREE.PerspectiveCamera, punch: number, jolt: number, t: number) {
     const z = this.zoom, [shove, climb, cant] = this.blow, fresh = !this.onArm || !this.known_ || Math.hypot(shown[0] - this.stood[0], shown[1] - this.stood[1], shown[2] - this.stood[2]) > 2.5; this.onArm = true;
     const same = fresh && this.known_ && Math.hypot(shown[0] - this.stood[0], shown[2] - this.stood[2]) < 2.5, from: Vec3 = [this.position[0] - this.stood[0], this.position[1] - this.stood[1], this.position[2] - this.stood[2]];
@@ -1184,10 +1184,10 @@ export class ChaseCamera {
     if (world?.under) { const wade = !player.under && !player.swimming, dip = lensDip(world, head, this.position, wade && !wet ? undefined : under); this.dip = wade && !fresh ? Math.max(Math.min(dip, this.dip + Math.min(0.04, 2.4 * dt)), this.dip - 2.4 * dt) : dip; this.position[1] += this.dip; }
     for (let i = 0; i < 3; i++) this.hung_[i] = this.position[i] - shown[i]; this.hungAt = this.yaw;
     // Who will run into him, or has: whoever draws them asks, see near.ts. The lens stays where it is for them.
-    this.comes(dt, player, shown); this.hits(dt, false, shown); this.steps = this.fallen.keeps = this.fallen.before = false;
+    this.comes(dt, player, shown); this.hits(dt, false, shown); this.steps = false; this.fallen.rests(); this.blowLens.reset(); this.pushed = [0, 0];
     const aspect = camera.aspect || 16 / 9; let fov = Math.max(settings.fov * (1 + ((SCOPED[player.weapon] ?? 0.72) - 1) * z) + 1.25 * this.pace + this.wider * (1 - z) + clamp((1.15 - this.arm.back) / 0.75) * (17 - 6 * z), this.arm.field(aspect)); fov += this.besets(dt, player, shown, fov, aspect, true);
     // What the other ways of the lens go on from.
-    this.back = this.arm.back; this.side = Math.sign(this.arm.side) || this.shoulder; this.high = fov; this.hangs = this.position[1]; this.aimed = player.aiming; this.about = world; this.steady.remember(this.position);
+    this.back = this.arm.back; this.side = Math.sign(this.arm.side) || this.shoulder; this.high = fov; this.hangs = this.position[1]; this.aimed = player.aiming; this.about = world; this.steady.follows(this.position, shown, yaw, pitch);
     camera.position.fromArray(this.position); let seen = [pitch, yaw];
     // He begins to aim, or takes the other shoulder, and the hand is still: the cross stays on the point it is on while the lens goes there.
     if (this.focus) { const [az, el] = anglesTo(this.position, this.focus); if (Math.abs(wrap(az - this.yaw)) + Math.abs(el - this.pitch) < 0.4) { this.yaw += wrap(az - this.yaw); this.pitch = el; seen = [el, az]; } else this.focus = undefined; }

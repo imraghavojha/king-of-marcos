@@ -54,6 +54,8 @@ export class FallLens {
   /** Something is about to strike him, or has and he is not up again: the place once chosen is kept unless another is far better, or the picture swings to and fro as it goes by. */ keeps = false; /** It has not touched him yet: then that it shows counts little, at the touch it is beside him anyway, and the lens takes the shortest way out of its path. */ before = false;
   private quick = false; private hit: Hit | null = null; /** Radians the picture is turned from him to what hit him. */ private lean = 0;
 
+  /** He is on his feet and another lens has him, see arm.ts. */
+  rests() { this.much = this.ramp = 0; this.keeps = this.before = false; }
   /** `hand`: where the player looks, yaw and pitch. He keeps the view: the lens goes round with it, and looks at least DOWN. `from`: where the walking lens is; it sets off from there. */
   update(dt: number, down: Readonly<Down> | null, falls: boolean, shown: Readonly<Vec3>, hand: readonly [number, number], from: Readonly<Vec3>, world: Around, /** He aims or runs: the other lens has to be there at once. */ hurry = false, /** What hit him, as long as that is to be seen. */ hit: Hit | null = null): void {
     const on = falls && down !== null; if (!on && !this.ramp) { this.much = 0; return; } const { at, off } = this;
