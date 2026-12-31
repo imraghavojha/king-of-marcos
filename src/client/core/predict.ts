@@ -1,3 +1,5 @@
+import { walkToDoor } from '../../shared/boards.ts';
+import { Button } from '../../shared/types.ts';
 import { TICK_DT } from '../../shared/constants.ts';
 import { stepWithReaction } from '../../shared/backstep.ts';
 import type { MovementWorld } from '../../shared/movement.ts';
@@ -5,6 +7,17 @@ import { stepVehicle, type DrivingState, type Impact } from '../../shared/vehicl
 import type { InputFrame, PlayerState, Quat, Vec3, VehicleState } from '../../shared/types.ts';
 
 const copy = (s: PlayerState): PlayerState => ({ ...s, position: [...s.position], velocity: [...s.velocity], motion: s.motion && { ...s.motion } });
+
+/** As in sim/players, use comes after the step. Only guess the walk for a car the room has offered.
+ * The room still decides who gets a seat. Replay the press, too, until the room acknowledges it. */
+function predict(p: PlayerState, frame: InputFrame, world: MovementWorld) {
+  const next = stepWithReaction(p, frame, world);
+  if (frame.buttons & Button.use && !((p.motion?.buttons ?? 0) & Button.use) && !p.boards && p.vehicle === null && p.use === 'drive' && p.on?.[0] === 'car') {
+    const car = world.boats?.[p.on[1]];
+    if (car && car.id === p.on[1]) next.boards = walkToDoor(world, next, car);
+  }
+  return next;
+}
 
 /** Moves the local player at once and folds in the simulation's answer when it comes back. */
 export class Predictor {
@@ -24,7 +37,7 @@ export class Predictor {
     if (this.pending.length > 60) this.pending.shift();
     if (!this.current) return;
     this.from = [...this.current.position];
-    if (this.current.health > 0 || this.current.stance === 'downed') this.current = stepWithReaction(this.current, frame, this.world);
+    if (this.current.health > 0 || this.current.stance === 'downed') this.current = predict(this.current, frame, this.world);
   }
 
   /** Everything begins anew: a checkpoint, the next mission. What he pressed before belongs to a time that never was. */
@@ -52,7 +65,7 @@ export class Predictor {
         // They come unevenly, one or two at a time. That is no reason to shake the ground.
         if (old?.clock !== undefined && Math.abs(old.clock - next.clock) <= 2) next.clock = old.clock;
       }
-    } else for (const frame of this.pending) next = stepWithReaction(next, frame, this.world);
+    } else for (const frame of this.pending) next = predict(next, frame, this.world);
     this.current = next;
     if (!old) { this.from = [...next.position]; return; }
     const gap = next.position.map((v, i) => old.position[i] - v) as Vec3;
