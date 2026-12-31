@@ -83,7 +83,7 @@ function siblings(f: Frame) {
       const was = stood.get(false)!;
       if (across < 1.05 && Math.hypot(dx, dz) < 1.4) rides(f, he, van, false);
       const to = he.position, d = Math.hypot(...to.map((v, i) => v - was.at[i]));
-      const step = Math.max(0, f.t - was.t) * 5.6;
+      const step = Math.max(0, f.t - was.t) * 5.5;
       if (d > step) {
         he.position = mix(was.at, to, step / d);
         he.yaw = face(was.at, to);
@@ -119,8 +119,8 @@ function greets(f: Frame, she: Note, he: Note | undefined, van: Van, t: number, 
     from = [...she.position];
   } else if (he && Math.hypot(he.position[0] - van.position[0], he.position[2] - van.position[2]) < 1.35) rides(f, he, van, false);
   if (left <= 0) { she.pose = 'mouth'; she.yaw = face(from, areas.litter.center as Vec3); return; }
-  aboard(f, she, van, from, 2.1 * left, true);
-  if (he && near) aboard(f, he, van, [...he.position], 1.8 * left, false);
+  aboard(f, she, van, from, 1.6 * left, true);
+  if (he && near) aboard(f, he, van, [...he.position], 1.6 * left, false);
 }
 /** Where the two of them were drawn last while they were not in it yet, and when. */
 const stood = new Map<boolean, { t: number; at: Vec3 }>();

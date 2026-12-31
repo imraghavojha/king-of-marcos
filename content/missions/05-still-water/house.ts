@@ -1,4 +1,6 @@
-import { along as alongCurrent, type Line, type Piece } from '../../../src/shared/course.ts';
+import type { Stream } from '../../../src/shared/stream.ts';
+import { founder } from './pulled.ts';
+import { along as alongCurrent, type Piece } from '../../../src/shared/course.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { cue, flat, move, on, up, type C } from '../06-home-court/small.ts';
@@ -13,20 +15,36 @@ import { say, told } from './talk.ts';
 // They swim it themselves (src/sim/UNDER.md). Without hurry the way over the seats takes two thirds of a breath, the one through the pit four fifths. In
 // between there is the surface, with their lamps on it.
 
-/** Out, when the thing behind the stage turns round. The one way that carries them. */
-export const current: Line = {
-  id: 'current', kind: 'sweep', speed: 12, width: 2.2,
-  points: [pocket(2), house(-7, -2.4, 18), ...([[618, -340], [606, -318], [598, -296], [604, -280], [622, -268], [648, -263], [676, -262], [694, -262]] as const).map(([x, z]): Vec3 => [x, LAKE - 2.3, z]),
-    // It throws them out at the foot of the boardwalk. Somewhere beside it they would swim past the whole of it.
-    [705, LAKE - 1.3, -262], [713, LAKE - 0.5, -262], [722, LAKE + 0.1, -261], [728.6, LAKE + 0.15, -257]],
+// The pressure drops at the grate. Water drains under the skirt of each
+// air box, through the open sides of the stage, then out into the lake.
+// This field lives on the theatre. Inputs still act in all three axes.
+export const drain: Stream = {
+  id: 'drain', kind: 'water', on: 'theatre', speed: 7, rough: 0.035, force: 2,
+  field(x, y, z, _t, v) {
+    if (Math.abs(x) > 14 || y < -5 || y > 0.5 || z < -9 || z > 18) return false;
+    const lane = z > 12 ? -6 : x < 0 ? -8 : 8;
+    v[0] = Math.max(-5, Math.min(5, (lane - x) * 1.5));
+    v[1] = Math.max(-4, Math.min(2, (-2.5 - y) * 3 - 0.6));
+    v[2] = 6;
+    return true;
+  },
 };
+export const current = {
+  // It lets go of them before the boardwalk. Up to its end it dragged whoever swims beside the first planks back to the steps.
+  id: 'current', kind: 'water', speed: [12, 12, 12, 12, 12, 12, 12, 12, 12, 9, 4, 1, 0], width: 15, high: 4, rough: 0.04, force: 2,
+  points: [house(-6, -2.75, 14), house(-7, -2.4, 18), ...([[618, -340], [606, -318], [598, -296], [604, -280], [622, -268], [648, -263], [676, -262], [694, -262]] as const).map(([x, z]): Vec3 => [x, LAKE - 2.3, z]),
+    [705, LAKE - 1.3, -262], [713, LAKE - 0.5, -262], [722, LAKE + 0.1, -261]],
+} satisfies Stream;
 const mass = (x: number, y: number, z: number, hx: number, hy: number, hz: number, look: 'wood' | 'steel' | 'concrete') => ({ at: [x, y, z] as Vec3, half: [hx, hy, hz] as Vec3, surface: look === 'steel' ? 'metal' as const : look, look });
 /** Six rows of benches on the ground, a gangway through them, and the stage with its frame. Nobody has painted it since. */
 export const theatre: Piece = {
   id: 'theatre', at: [645, LAKE, -375], yaw: STAGE, keys: [],
   blocks: [
     ...[-6.5, -4.7, -2.9, -1.1, 0.7, 2.5].flatMap((z) => [-3.6, 3.6].flatMap((x) => [mass(x, -3.72, z, 2.5, 0.05, 0.24, 'wood'), mass(x, -3.45, z - 0.26, 2.5, 0.22, 0.04, 'wood'), mass(x, -3.95, z, 2.2, 0.2, 0.06, 'concrete')])),
-    mass(0, -3.8, 11, 5.4, 0.3, 3, 'wood'), mass(-5.6, -2.6, 8.3, 0.25, 1.5, 0.25, 'concrete'), mass(5.6, -2.6, 8.3, 0.25, 1.5, 0.25, 'concrete'), mass(0, -1.25, BEAM.z, ...BEAM.half, 'wood'),
+    // The right upright has broken away. Leave that side open all the
+    // way under the beam, including for two people abreast.
+    mass(0, -3.8, 11, 5.4, 0.3, 3, 'wood'), mass(-5.6, -2.6, 8.3, 0.25, 1.5, 0.25, 'concrete'),
+    mass(0, -1.25, BEAM.z, ...BEAM.half, 'wood'),
   ],
 };
 /** Tin boxes with air in them, half out of the water. No boat sees in, and one leaves them only downwards. */
@@ -66,7 +84,7 @@ export function goesUnder(c: C) {
   // Not before he has heard that somebody is down there.
   if (open && k['dived/down'] === undefined && (k['over/light'] ?? 0) >= 3 && (c.id === 'house' || told(c, 'knock'))) say(c, 'breath', { fresh: 99 });
 }
-/** A boat right above the box, and somebody reaches for it from inside: they push him back down with the pole. */
+/** The air box roof keeps the swimmer and the boat apart. */
 function kept(c: C) {
   const { s } = host(c), k = c.counters;
   for (const p of up(c)) {
@@ -74,16 +92,6 @@ function kept(c: C) {
     // Keep the use key on the pipe or grate while a swimmer is underneath.
     if (p.under || boxOf(p) >= 0) for (const boat of s.vehicles)
       if (boat.kind === 'glassBoat' && flat(boat.position, p.position) < 5) k['shut/' + boat.id] = c.tick + 1;
-    const was = k['box/' + p.id];
-    if (p.vehicle !== null && was >= 0) {
-      const v = s.vehicles[p.vehicle], at = pocket(was);
-      v.occupants = v.occupants.filter((id) => id !== p.id);
-      p.vehicle = null;
-      p.stance = 'stand';
-      p.position = [...at];
-      p.velocity = [0, 0, 0];
-      cue(c, 'house/pole');
-    } else k['box/' + p.id] = boxOf(p);
   }
 }
 export function breaths(c: C) {
@@ -171,12 +179,12 @@ export const TRIDENT: Vec3 = house(4.2, -3.5, 10.3);
 /** Where the one sits who knocks. */
 export const SEAT: Vec3 = pocket(2, 0.9, 0.9);
 // The current takes her under the lip of the box, then down the same channel
-// as the players. Come up beside the first plank, clear of the sweep exit.
+// as the players. Come up beside the first plank, clear of the outflow.
 const dive: Vec3 = [SEAT[0], SEAT[1] + 0.35, SEAT[2]];
 const drift = [dive, house(-5.5, -2.75, 12), house(-6, -2.75, 14), ...current.points.slice(1, -3), walk(0.5, 2, LAKE - 1.15).at];
 const metres = [0];
 for (let i = 1; i < drift.length; i++) metres.push(metres[i - 1] + away(drift[i - 1], drift[i]));
-const pace = current.speed ?? 12;
+const pace = current.speed[0];
 export const SWIM_TIME = 0.8 + metres.at(-1)! / pace;
 /** Ease into the current over the first 1.6 seconds. */
 export function swept(t: number) {
@@ -202,7 +210,7 @@ export function knocks(c: C) {
   if (!c.used('grate') && since(c, 'say/shoes') > 4.5) say(c, 'foot', { fresh: 99 });
   // Whoever has picked it up on his way does not have to be told.
   if (since(c, 'say/foot') > 0 && k.trident === undefined && c.prop('grate')?.active === false) say(c, 'iron', { fresh: 99 });
-  for (const p of up(c)) if (p.under && away(p.position, TRIDENT) < 1.6 && mark(c, 'trident')) cue(c, 'house/trident');
+  for (const p of up(c)) if (p.under && away(p.position, TRIDENT) < 1.1 && mark(c, 'trident')) cue(c, 'house/trident');
   on(c, 'grate', k.trident !== undefined && there && !c.used('grate'));
   // The plan was to come up again and row away. Then something above them bumps against wood that is theirs.
   if (since(c, 'trident') > 2 && (told(c, 'foot') || c.used('grate')) && mark(c, 'house/boat')) cue(c, 'deep/bumps');
@@ -228,19 +236,21 @@ function sinks(c: C) {
   take(c, 'over0');
   c.act({ patrol: 'over1', route: [...OVER[1].slice(1), OVER[1][0]], speed: 2.8 });
   if (!v || !(v.health > 0) || v.occupants.length) return;
-  v.health = 0;
-  v.held = 0;
-  v.position = [v.position[0], -900, v.position[2]];
+  founder(c, 'glass');
 }
-/** Everybody goes with it, wherever he is by now. And those overhead take to their oars, away from it: nobody jumps out of a boat into this. */
 function out(c: C) {
-  if (mark(c, 'house/current')) { cue(c, 'house/current'); c.act({ group: 'over1', pose: 'spectate' }); c.act({ patrol: 'over1', route: [house(3, 0, -62)], speed: 6 }); }
-  const every = since(c, 'house/current') < 6 ? 20 : 45;
-  // It comes 0.4 s after it is called, and by then a swimmer is a metre and a half further on. Whoever has come up before it is taken as well.
-  if (c.tick % every === 0) for (const p of up(c)) if (p.vehicle === null && !p.stunt && (p.swimming || p.under) && flat(p.position, areas.theatre.center) < 45) c.act({ sweep: 'current', near: p.position.map((v, i) => v + p.velocity[i] * 0.4) as Vec3, radius: 3 });
+  if (!mark(c, 'house/current')) return;
+  cue(c, 'house/current');
+  c.act({ group: 'over1', pose: 'spectate' });
+  c.act({ patrol: 'over1', route: [house(3, 0, -62)], speed: 6 });
+  forgotten(c);
 }
-/** Whoever sits in a box while the others are already somewhere else is not left there. */
-export function forgotten(c: C) { if (c.tick % 60 === 0) for (const p of up(c)) if (boxOf(p) >= 0) c.act({ sweep: 'current', near: [...p.position], radius: 1.5 }); }
+/** Leave the channel open for a second swimmer, including on restart. */
+export function forgotten(c: C) {
+  if (!mark(c, 'channel/open')) return;
+  c.act({ stream: 'drain', do: 'start' });
+  c.act({ stream: 'current', do: 'start' });
+}
 
 /** The marker is shared. One driver must not call the swimmers back to the boat. */
 export function wayDown(c: C): Vec3 {

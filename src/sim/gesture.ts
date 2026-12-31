@@ -296,6 +296,8 @@ function rides(g: Game, d: Doing, mate: Doing) {
   v.y[j] = v.y[i];
   v.z[j] = v.z[i];
   v.yaw[j] = v.yaw[i];
+  // For the engine the two are one body: authority.ts.
+  g.s.counters[`saddle/${v.id[j]}`] = g.s.time;
 }
 /** Metres back after so many seconds. The same curve as gone() in tools/characters/army/gestures.py, or his feet slide. */
 const gone = (kind: Kind, ticks: number) => {

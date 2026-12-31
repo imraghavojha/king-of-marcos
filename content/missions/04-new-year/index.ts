@@ -1,3 +1,4 @@
+import { ANIMS } from '../../../src/shared/constants.ts';
 import type { Act, Action, Mission, MissionContext, Prop } from '../../../src/sim/mission.ts';
 import { ashore, away, below, burning, climbing, evening, field, leaving, OTHERS, PRISONERS, waiting } from './evening.ts';
 import { mark } from '../06-home-court/host.ts';
@@ -7,7 +8,7 @@ import { first, whereabouts } from './champion.ts';
 import { PLACE } from './siege.ts';
 import { SHOULDERS } from './runners.ts';
 import { course, heed, LADDER, big } from './moment.ts';
-import { areas, bowl, doors, east, local, outside, south, start, tunnels, west, yaw } from './places.ts';
+import { areas, bowl, doors, east, local, outside, sinks, south, start, tunnels, west, yaw } from './places.ts';
 import { lines, voices } from './lines.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
 import { camped, roadAct, roadAreas, roadProps, roadSetup } from './road.ts';
@@ -36,6 +37,13 @@ const gifts: Prop[] = [0, 1, 2, 3, 4].map((i) => ({ id: 'gift' + i, at: bowl(10,
 function fight(ctx: MissionContext): Vec3 | null {
   const c = ctx.counters;
   if (c.broken !== undefined || c['over/' + c.round] !== undefined) return null;
+  // Through the broad gate first. Outside it an enemy on the other side of the rail
+  // made people charge the fence head-on.
+  const entrant = ctx.players.find((p) => p.health > 0);
+  if (entrant) {
+    const [x, , z] = local(entrant.position);
+    if (x > 30 && z > 36 && z < 49) return bowl(26, 41);
+  }
   if (c.round === 4) return c.yield === undefined ? whereabouts(ctx) : null;
   if (c.round === 3) {
     if (c['tower/down'] !== undefined) return null;
@@ -102,6 +110,9 @@ function nearestExit(ctx: MissionContext) {
   if (them) return inward(ctx, them) ?? them;
   const p = ctx.players.find((q) => q.health > 0 && !outside(q.position)) ?? ctx.players[0];
   if (!p) return 'southOut';
+  if (ctx.counters['yard/ours/1'] !== undefined && !outside(p.position)) {
+    return inward(ctx, areas.tunnelStart.center) ?? through(p.position) ?? 'eastOut';
+  }
   const far = (name: (typeof exits)[number]) => {
     const [x, , z] = local(p.position),
       [a, , b] = local(areas[name].center);
@@ -131,6 +142,7 @@ function through(at: Vec3): Vec3 | null {
 /** Walking out is not the end of the evening. Only the evening is. So the outside belongs to every act. */
 const AROUND = ['aroundSouth', 'aroundNorth', 'aroundEast', 'aroundWest'];
 
+const DEAD = ANIMS.indexOf('death');
 const acts: Act[] = [
   {
     id: 'Below',
@@ -151,7 +163,7 @@ const acts: Act[] = [
       }),
   },
   {
-    id: 'The bowl',
+    id: 'The bowl', resumeAt: bowl(25, 43),
     goal: 'Face the levy',
     region: ['bowl', 'eastSeats', 'northStand', 'tunnelSouth', 'under', ...AROUND],
     // Where it is fought. The way to the king leads through forty spears, and nobody is sent there.
@@ -168,7 +180,7 @@ const acts: Act[] = [
   },
   {
     // The big moment. One way, and it is up. See moment.ts.
-    id: 'The tower',
+    id: 'The tower', resumeAt: bowl(-14, 32),
     goal: 'Climb the watchtower',
     // Its own top, and outside, so that somebody out there is not taken for having left already. Not the bowl: the engine
     // moves on to the furthest act whose ground somebody enters, and this one has to be begun.
@@ -180,7 +192,7 @@ const acts: Act[] = [
     done: ashore,
   },
   {
-    id: 'Out',
+    id: 'Out', resumeAt: bowl(26, 42),
     goal: 'Lead prisoners outside',
     region: AROUND,
     beacon: nearestExit,
@@ -205,6 +217,17 @@ export default {
   day: 2,
   contingent: 'household',
   start,
+  // See over a second rank of shields while surrounded. The normal camera still checks
+  // cover and owns every aiming frame. Keep the aim direction.
+  approach(act, position, player, snapshot) {
+    if (act !== 'The bowl' || player.stance !== 'stand') return null;
+    const v = snapshot.soldiers;
+    let close = 0;
+    for (let i = 0; i < v.count && close < 2; i++)
+      if (!v.pose?.[i] && v.anim[i] !== DEAD && Math.abs(v.y[i] - position[1]) < 2 && Math.hypot(v.x[i] - position[0], v.z[i] - position[2]) < 5) close++;
+    if (close < 2) return null;
+    return { at: snapshot.objective?.target ?? position, pull: 0, wider: 9, back: -0.35, low: -0.85 };
+  },
   yaw: west,
   weapons: [],
   // Nobody in there has a gun, and falling over does not give him one.
@@ -212,7 +235,7 @@ export default {
   // Prisoners have no telephone, and nobody they could ring knows where they are.
   phone: false,
   areas: { ...areas, ...roadAreas },
-  structures: [...doors, tunnels, camp],
+  structures: [...doors, tunnels, sinks, camp],
   course,
   ladders,
   // The jousting set is a clean one. The camp in camp.ts takes its place.

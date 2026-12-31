@@ -10,7 +10,9 @@ const BOAT: Vec3 = [873, LAKE, -518];
 const cos = Math.cos(bearing), sin = Math.sin(bearing);
 /** A point in the boat: x right, z astern. */
 export const aboard = (x: number, y: number, z: number): Vec3 => [BOAT[0] + x * cos + z * sin, BOAT[1] + y, BOAT[2] - x * sin + z * cos];
-const GLASS = aboard(0.02, 0.02, 0.2);
+// Second pane in the viewing well. The hull floats 9 cm above its sim
+// origin. The glass centre is 40.5 cm below it, with a 12 mm half-depth.
+const GLASS = aboard(0.02, 0.09 - 0.405 - 0.012, 0.03);
 /** Two knocks, and then one more, because nobody answers. */
 export const KNOCKS = [5.3, 5.75, 6.95] as const;
 const LAST: Vec3 = [areas.lamp.center[0] - 0.25, -34.9, areas.lamp.center[2] - 0.45];
@@ -40,7 +42,7 @@ function hand(root: T.Group): SetPiece {
   const air = glowing(), water = glowing(), core = glowing(), halo = new T.Mesh(new T.PlaneGeometry(4.4, 4.4), air), flame = new T.Mesh(new T.PlaneGeometry(0.62, 0.62), core), streak = new T.Mesh(new T.PlaneGeometry(0.5, 15).rotateX(-Math.PI / 2), water), side = Math.atan2(BOAT[0] - 11 - BOW[0], BOAT[2] + 8.4 - BOW[2]);
   halo.position.set(BOW[0] - 0.2, BOW[1] + 0.18, BOW[2] + 0.15); flame.position.set(BOW[0] - 0.24, BOW[1] + 0.18, BOW[2] + 0.2); streak.position.set(BOW[0] + Math.sin(side) * 7.4, LAKE + 0.03, BOW[2] + Math.cos(side) * 7.4); halo.rotation.y = flame.rotation.y = streak.rotation.y = side; halo.renderOrder = streak.renderOrder = 6; flame.renderOrder = 7; root.add(halo, flame, streak);
   // Wet leather. Against pale gravel it is a dark hand, and nobody looks for its nails.
-  const skin = new T.MeshStandardMaterial({ color: 0x17120e, roughness: 0.34 }), set = new T.Group(), fingers: T.Group[] = [];
+  const skin = new T.MeshStandardMaterial({ color: 0x5e493d, roughness: 0.3, emissive: 0x201813 }), set = new T.Group(), fingers: T.Group[] = [];
   const part = (to: T.Group, r: number, l: number, x: number, z: number, turn = 0) => { const m = new T.Mesh(new T.CapsuleGeometry(r, l, 4, 10).rotateX(Math.PI / 2), skin); m.position.set(x, 0, z); m.rotation.y = turn; to.add(m); return m; };
   part(set, 0.036, 0.05, -0.022, 0.03); part(set, 0.036, 0.05, 0.022, 0.03);
   part(set, 0.031, 0.07, 0, 0.085).position.y = -0.012; part(set, 0.047, 0.05, 0, 0.17).position.y = -0.03; part(set, 0.041, 0.5, 0, 0.42).position.y = -0.075;
@@ -51,20 +53,30 @@ function hand(root: T.Group): SetPiece {
     fingers.push(f);
     set.add(f);
   }
-  set.rotation.x = 0.35; for (const f of fingers) f.rotation.x = -1.9;
-  part(set, 0.0165, 0.05, 0.012, -0.052, Math.PI / 2).position.y = 0.012;
+  set.rotation.order = 'YXZ';
+  set.rotation.x = 0.35;
+  for (const f of fingers) f.rotation.x = -2.26;
+  // Fold the thumb across the fingers, connected at the base of the palm.
+  part(set, 0.021, 0.035, 0.042, -0.012, -0.18);
+  part(set, 0.0165, 0.05, 0.022, -0.034, Math.PI / 2).position.y = -0.004;
   set.position.set(...GLASS);
   set.rotation.y = bearing + 0.5;
   root.add(set);
+  // Keep the highest knuckle under the pane through a full bob of the hull.
+  const touch = new T.Box3().setFromObject(set, true).max.y - GLASS[1] + 0.009;
   return {
     // One lamp on the bow. It is all that is left of the morning.
-    staged(f, t) { if (t < DARK) { f.lamp('bowLamp', BOW, true, 1500); f.light('bowWater', [BOW[0], LAKE + 0.5, BOW[2]], 420, 7, 0xffa24e, 120); } quiet(f); },
+    staged(f, t) {
+      if (t < DARK) { f.lamp('bowLamp', BOW, true, 1500); f.light('bowWater', [BOW[0], LAKE + 0.5, BOW[2]], 420, 7, 0xffa24e, 120); }
+      else if (t < DARK + 3.2) f.light('glassLight', aboard(-0.38, -0.55, 0.15), 12, 1.8, 0x94cfcc);
+      quiet(f);
+    },
     update(t) {
       halo.visible = flame.visible = streak.visible = t < DARK;
       const burns = GLOW * (1 + 0.05 * Math.sin(t * 11) + 0.04 * Math.sin(t * 17.3));
       air.color.setRGB(1, 0.33, 0.09).multiplyScalar(burns * 0.6); core.color.setRGB(1, 0.62, 0.3).multiplyScalar(burns * 5); water.color.setRGB(1, 0.34, 0.09).multiplyScalar(burns * 0.25);
       const knock = KNOCKS.reduce((n, at) => Math.max(n, 1 - Math.min(1, Math.abs(t - at) / 0.13)), 0), here = clamp((t - 4.5) / 0.55);
-      set.position.y = GLASS[1] - 0.05 - 0.55 * (1 - here) - 0.13 * (1 - knock);
+      set.position.y = GLASS[1] - touch - 0.55 * (1 - here) - 0.13 * (1 - knock * knock * (3 - 2 * knock));
     },
   };
 }
@@ -89,8 +101,8 @@ function sunk(root: T.Group): SetPiece {
 export const still = opening('Still Water', [
   // Black water, then a light that lies on it, then what it hangs from. Somewhere in there a bell.
   take(DARK, { from: [BOAT[0] - 12.5, LAKE + 0.3, BOAT[2] + 9.6], to: [BOAT[0] - 10.6, LAKE + 0.24, BOAT[2] + 8], look: [BOAT[0] - 8.6, LAKE + 0.38, BOAT[2] + 6.2], lookTo: [BOW[0], LAKE + 1.15, BOW[2]], lens: 30, lensTo: 27, hand: 0.2, grade: { stops: -4.4, haze: 2.4, saturation: 0.7, contrast: 1.3, vignette: 0.5 } }),
-  // Down through the floor. A knock, from the wrong side. Dark enough that it is a fist and not a glove.
-  take(3.2, { from: aboard(0.14, 1.55, 1), to: aboard(0.1, 1.15, 0.8), look: aboard(0.02, 0, 0.14), lens: 'normal', sharp: GLASS, range: 0.5, hand: 0.5, grade: { stops: -2.2, contrast: 1.24 } }),
+  // Look along the underside of the pane so the surface cannot hide the knuckles.
+  take(3.2, { from: aboard(0.17, -0.66, -0.55), to: aboard(0.1, -0.61, -0.48), look: aboard(0.02, -0.43, 0.03), lens: 39, sharp: GLASS, range: 0.5, hand: 0.1, grade: { stops: -0.6, contrast: 1.12 } }),
   // The four of them at the edge of a car park, and a bell.
   take(3.6, { from: [start[0] + Math.sin(yaw) * 5.4 + 0.8, start[1] + 1.9, start[2] + Math.cos(yaw) * 5.4], to: [start[0] + Math.sin(yaw) * 3.5 + 0.5, start[1] + 1.8, start[2] + Math.cos(yaw) * 3.5], look: [start[0] - Math.sin(yaw) * 12, start[1] + 1.3, start[2] - Math.cos(yaw) * 12], lens: 42, hand: 0.7, grade: { stops: -1.3, contrast: 1.24, haze: 0.7 } }),
 ], {

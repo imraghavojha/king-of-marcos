@@ -90,17 +90,31 @@ export function people(c: C) {
       }
       continue;
     }
-    // Afraid for at most six seconds at a time, so that nobody can be held for ever.
-    const fear = 'fear/' + id;
-    if (threatened(c, h.position) && (counters[fear] ?? 0) < 180) {
-      counters[fear] = (counters[fear] ?? 0) + 1;
-      continue;
+    // The leader walks the actual flight. The engine measures progress
+    // against the feet, so a blocked leader cannot advance through the floor.
+    const route = groups[id].way, goal = route[route.length - 1];
+    const key = 'way/' + id, fear = 'fear/' + id;
+    if (counters['line/' + id] === undefined && (counters['leaving/' + id] !== undefined || !along(route, counters[key] ?? 0).end)) {
+      if (mark(c, 'leaving/' + id)) {
+        h.mode = 'wait';
+        g.s.errands[id] = { way: route.flat(), done: 0, run: true, pace: 3.3 };
+      }
+      const walk = g.s.errands[id];
+      if (walk) {
+        const afraid = (counters[fear] ?? 0) < 180 && threatened(c, h.position);
+        if (afraid) counters[fear] = (counters[fear] ?? 0) + 1;
+        walk.pace = afraid ? 0 : 3.3;
+        counters[key] = walk.at ?? walk.done;
+      }
+      if (flat(h.position, goal) > 1.45 || Math.abs(h.position[1] - goal[1]) > 2) {
+        if (since(c, 'leaving/' + id) < 45 || held(c)) continue;
+        // The driver has a second pickup. Don't count people who missed
+        // this bus, move them to the kerb or make the mission wait for them.
+        mark(c, 'in/' + id);
+        if (mark(c, 'queue/van')) c.act(lines.late);
+        continue;
+      }
     }
-    if (counters[fear] && c.tick % 3 === 0) counters[fear]--;
-    const way = 'way/' + id, d = (counters[way] = (counters[way] ?? 0) + 3.3 / 30), { at, end } = along(groups[id].way, d);
-    const y = g.world.groundHeight(at[0], at[2], at[1] + 0.9);
-    h.position = [at[0], Math.abs(y - at[1]) < 1.2 ? y : at[1], at[2]];
-    if (!end) continue;
     if (mark(c, 'line/' + id)) {
       c.act({ signal: 'queue/' + id });
       // He counts aloud, so that everybody knows how many are missing.
@@ -195,13 +209,12 @@ export function climb(c: C) {
   mark(c, 'climb/began');
   if (since(c, 'climb/began') > CLIMB) empty(c);
 }
-/** On the way out. Slows down for people on foot who want to get in, and frees itself when it is stuck. */
+/** On the way out. Slows down for people on foot who want to get in, and follows only once they are ahead. */
 export function ride(c: C) {
   const bus = coach(c), { counters } = c;
   if (!bus) return;
   if (bus.occupants.length) {
     bus.route = [];
-    delete counters.stuck;
     return;
   }
   if (counters['bus/home'] !== undefined) return;
@@ -222,17 +235,8 @@ export function ride(c: C) {
   // It goes only after somebody who is ahead of it, and not while somebody else is still running after it.
   const here = progress(bus.position), up = c.players.filter((p) => p.health > 0).map((p) => p.position), before = up.filter((at) => progress(at) > here + 10);
   steer(c, !before.length || up.some((at) => !before.includes(at) && flat(at, bus.position) < 60) ? 0 : lost ? (counters.lost < 1200 ? 0 : 8.5) : waits || far < 16 || c.elapsed < 40 ? 0 : 3.4);
-  const x = counters.busX ?? 0, z = counters.busZ ?? 0;
-  if (Math.hypot(bus.position[0] - x, bus.position[2] - z) > 1.5 || bus.cruise === 0) {
-    counters.busX = bus.position[0];
-    counters.busZ = bus.position[2];
-    counters.stuck = c.tick;
-  } else if (c.tick - (counters.stuck ?? c.tick) > (c.near(bus.position, 60) ? 420 : 150)) {
-    const to = busWay[Math.min(bus.waypoint ?? 0, busWay.length - 1)];
-    bus.position = [to[0], host(c).world.groundHeight(to[0], to[2], to[1] + 2), to[2]];
-    bus.speed = 0;
-    counters.stuck = c.tick;
-  }
+  // A driver on foot can return to this bus. If everyone has gone ahead
+  // to the hall, the driver will fetch the remaining passengers separately.
 }
 /** Metres along the bus's way of the place on it that is nearest. */
 export function progress(at: Vec3): number {

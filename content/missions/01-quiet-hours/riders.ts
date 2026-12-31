@@ -25,7 +25,7 @@ export function begin(c: C, name: string, w: Way, froms = [0]): boolean {
 /** Nobody sees him go either: out of the picture, behind a wall or far away. Until then he is still there. */
 export function leaves(c: C, i: number): boolean {
   const g = host(c), v = g.s.army.view, x = v.x[i], z = v.z[i];
-  if (!hidden(g, x, v.y[i] + 0.3, z) && c.players.some((p) => Math.hypot(p.position[0] - x, p.position[2] - z) < 60)) return false;
+  if (!hidden(g, x, v.y[i] + 0.3, z) || c.players.some((p) => Math.hypot(p.position[0] - x, p.position[2] - z) < 95)) return false;
   return c.retire(v.id[i]);
 }
 /** So long after its time a pair still sets off. After that the others have the yard. */
@@ -68,7 +68,11 @@ export function crossings(c: C) {
           }
         }
       }
-      if (s > w.length - LAST || (c.counters[key + '/shut'] ?? 0) > SHUT) leaves(c, i);
+      if (s > w.length - LAST || (c.counters[key + '/shut'] ?? 0) > SHUT) {
+        // Leave the pair in the world, including behind the camera.
+        c.act({ group: id, pose: 'flee' });
+        mark(c, 'run/rode' + n);
+      }
     });
     if (!pair.length) c.counters['run/rode' + n] = 1;
   });
@@ -78,7 +82,8 @@ const PASSES = 10.5;
 export const passes = (t: number) => spot(WAYS.gardenCorner, t * PASSES);
 export function passer(c: C) {
   const w = WAYS.gardenCorner;
-  for (const i of group(c, 'passes')) if (lead(host(c), i, w, 'led/passes', { pace: (c.counters['led/passes/s'] ?? 0) > w.length - 1 ? 0 : PASSES }) > w.length - 1.5) leaves(c, i);
+  if (c.counters['passes/clear'] !== undefined) return;
+  for (const i of group(c, 'passes')) if (lead(host(c), i, w, 'led/passes', { pace: (c.counters['led/passes/s'] ?? 0) > w.length - 1 ? 0 : PASSES }) > w.length - 1.5) { mark(c, 'passes/clear'); c.act({ group: 'passes', pose: 'flee' }); }
 }
 /** After so many metres he stops galloping and looks along the rows. */
 const GALLOPS = 40, SLOW = 2.4;

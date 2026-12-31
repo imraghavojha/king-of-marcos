@@ -88,12 +88,15 @@ export class SoldierBody {
   /** Where his clips have him, with the speed he goes at. For somebody who had no body until now. */
   first(rig: Rig, time: number) {
     const m = this.man!, { p } = this.want; this.read(rig, time); for (let n = 2; n >= 0; n--) { for (let i = 0; i < BONES; i++) { p[i * 3] -= m.vx * n / 60; p[i * 3 + 2] -= m.vz * n / 60; } this.body.watch(this.want, 1 / 60); for (let i = 0; i < BONES; i++) { p[i * 3] += m.vx * n / 60; p[i * 3 + 2] += m.vz * n / 60; } }
-    [this.lx, , this.lz] = m.position; this.had = true; this.truth.x = this.lx; this.truth.z = this.lz; this.truth.vx = m.vx; this.truth.vz = m.vz; [this.x, this.y, this.z] = m.position;
+    [this.lx, , this.lz] = m.position; this.had = true; this.truth.x = this.lx; this.truth.y = m.position[1]; this.truth.z = this.lz; this.truth.vx = m.vx; this.truth.vz = m.vz; [this.x, this.y, this.z] = m.position;
   }
   private read(rig: Rig, time: number) { rig.sample(this.man!, time); const { p, q: Q } = this.want; for (let i = 0; i < BONES; i++) { rig.p[i].toArray(p, i * 3); rig.q[i].toArray(Q, i * 4); } for (let i = BONES; i < ALL; i++) this.rides[i - BONES].copy(rig.q[rig.parents[i]]).invert().multiply(rig.q[i]); }
   /** His clip pose in the world. Call after Man.sample. A dead man has no more clips: his muscles keep the last thing they knew. */
   before(dt: number, rig: Rig, time: number) {
     const m = this.man!; if (this.gone) { this.late += dt; return; } this.read(rig, time); [this.x, this.y, this.z] = m.position;
+    // A stagger can lean beyond the deck or beside a stair. Keep the same foot
+    // reference as the player so stand() does not pick the floor below his chest.
+    this.truth.y = m.position[1];
     const t = this.truth, [x, , z] = m.position; if (this.had && dt > 0) { t.vx = (x - this.lx) / dt; t.vz = (z - this.lz) / dt; } this.lx = t.x = x; this.lz = t.z = z; this.had = true; t.dead = !m.alive; t.falls = this.fell || t.dead; t.acts = !t.falls;
     const b = this.body; this.dt = dt; if (this.fell && !t.dead && m.anim === RISES && b.state === 'down') this.rise(); if (this.up.time >= 0) { this.up.urgent = STRIKES[m.anim]; return; }
     if (b.state === 'off') { b.watch(this.want, dt); if (this.back >= 0) { this.back += dt; if (this.back > 0.7) this.back = -1; } }

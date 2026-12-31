@@ -67,7 +67,7 @@ export function stands(g: { world: World; s: { vehicles: Game['s']['vehicles'] }
   for (const f of HORSE) {
     const X = x + sx * f, Z = z + sz * f, h = Math.max(y, w.groundHeight(X, Z, y + 0.5));
     // Above a kerb. Over the saddle there sits somebody.
-    if (w.blocked(X, h + 0.35, Z, wide, f === 0 ? 2.1 : 1.45)) return true;
+    if (w.blocked(X, h + 0.35, Z, wide, f === 0 ? 2.25 : 1.45)) return true;
     for (const v of g.s.vehicles) if (v.kind !== 'horse' && Math.abs(v.position[1] - h) < 1.6 && withinVehicle(v, X, Z, wide)) return true;
   }
   return false;

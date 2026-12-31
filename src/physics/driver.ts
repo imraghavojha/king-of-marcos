@@ -18,6 +18,8 @@ const FAST = Kind.solid | Kind.floor | Kind.holds | Kind.tree | Kind.piece, MEET
 const FINE = 0.35;
 /** Weight of a parked car, and of one that is nudged aside at walking pace: that is pressure and not thirty crashes a second. */
 const PARKED = 1500, NUDGED = 150, SLOW = 3.5;
+/** Metres by which the lower edge of a parked one is higher while it rolls: a kerb is for its wheels. */
+const LIFT = 0.2;
 /** So round are its corners, and of the speed at which two things meet so much they have left when they part. */
 const ROUND = 0.05, BOUNCE = 0.2, SCRAPES = 0.5;
 /** Metres above the lower edge of its bodywork that its wheels still climb: 0.64 m above the road, as in shared/vehicle.ts. A ramp, a kerb and the edge of a deck are the road. */
@@ -27,9 +29,16 @@ const TICK = 1 / 30;
 /** What stands here for a vehicle or a parked car as long as the step lasts: as heavy as it is, and free to give way. The ones everybody else asks about stay as they are. */
 interface Other { body: RigidBody; car?: VehicleState; id: number; vx: number; vz: number }
 
+type Hulk = (InstanceType<typeof RAPIER.RoundCuboid> | InstanceType<typeof RAPIER.RoundConvexPolyhedron>) & { halfExtents: { x: number; y: number; z: number } };
+/** A boat runs to a point before its deck, over 1.6 m. With a flat bow it stood before a drowned tree and pushed for ever; so it glances off. */
+function bow(w: number, h: number, l: number) {
+  const plan = [[0, -l], [w, 1.6 - l], [w, l]];
+  return new Float32Array(plan.flatMap(([x, z]) => [-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [a * x, b * h, z]))));
+}
+
 export class Driver {
   readonly space: Space;
-  private readonly hulls = new Map<string, InstanceType<typeof RAPIER.RoundCuboid>>();
+  private readonly hulls = new Map<string, Hulk>();
   private readonly met: Meeting = { wall: 0, car: 0, cars: [], parked: [] };
   private readonly others: Other[] = [];
   private readonly touched = new Set<number>();
@@ -43,7 +52,7 @@ export class Driver {
 
   private hull(kind: string, w: number, h: number, l: number) {
     let c = this.hulls.get(kind);
-    if (!c) this.hulls.set(kind, (c = new RAPIER.RoundCuboid(w - ROUND, h - ROUND, l - ROUND, ROUND)));
+    if (!c) this.hulls.set(kind, (c = kind === 'glassBoat' ? Object.assign(new RAPIER.RoundConvexPolyhedron(bow(w - ROUND, h - ROUND, l - ROUND), undefined, ROUND), { halfExtents: { x: w - ROUND, y: h - ROUND, z: l - ROUND } }) : new RAPIER.RoundCuboid(w - ROUND, h - ROUND, l - ROUND, ROUND)));
     return c;
   }
   /**
@@ -109,8 +118,32 @@ export class Driver {
     return met;
   }
 
+  /** One tick of a parked car that somebody has run into: with its own hulls, until something stops it. `v`: metres per second and its turn, and afterwards what is left of that. */
+  coast(id: number, v: [number, number, number]) {
+    const { space, under } = this, { engine, town } = space, car = town.lot!.bodies.get(id)!, b = car.state, far = Math.hypot(v[0], v[2]) / 30;
+    space.mend(); space.move();
+    space.near(b.x, b.y, b.z, 3.4 + far, 2);
+    space.fresh();
+    under.clear();
+    for (const c of space.parkedIn(id)) under.add(c.handle);
+    const body = this.stand(b.x, b.y, b.z, turned(b.yaw), v[0], v[2], PARKED, (PARKED * (2.3 * 2.3 + 1)) / 3);
+    body.setAngvel({ x: 0, y: v[1], z: 0 }, true);
+    for (const h of car.hulls) engine.createCollider(RAPIER.ColliderDesc.cuboid(h.width, (h.top - h.bottom) / 2 - LIFT / 2, Math.abs(h.back - h.front) / 2).setTranslation(0, (h.top + h.bottom + LIFT) / 2, (h.front + h.back) / 2)
+      .setDensity(0).setFriction(SCRAPES).setCollisionGroups(groups(Kind.stand, MEETS)).setActiveHooks(RAPIER.ActiveHooks.FILTER_CONTACT_PAIRS), body);
+    const was = engine.timestep;
+    engine.timestep = TICK;
+    engine.step(undefined, this.hooks);
+    engine.timestep = was;
+    const t = body.translation(), go = body.linvel(), f = turnBy(body.rotation(), 0, 0, -1), at = { x: t.x, z: t.z, yaw: Math.atan2(-f.x, -f.z) };
+    v[0] = go.x; v[1] = body.angvel().y; v[2] = go.z;
+    engine.removeRigidBody(body);
+    under.clear();
+    space.soil();
+    return at;
+  }
+
   /** Of what it touches here, all that its wheels take: where they would stand is no higher than they climb. */
-  private rolls(p: { x: number; y: number; z: number }, q: { x: number; y: number; z: number; w: number }, shape: InstanceType<typeof RAPIER.RoundCuboid>) {
+  private rolls(p: { x: number; y: number; z: number }, q: { x: number; y: number; z: number; w: number }, shape: Hulk) {
     const { space: { engine, town }, under } = this, nose = turnBy(q, 0, 0, -1), flat = Math.hypot(nose.x, nose.z) || 1, rise = nose.y / flat, half = shape.halfExtents.y + ROUND;
     engine.intersectionsWithShape(p, q, shape, (o) => {
       if (under.has(o.handle)) return true;
@@ -124,7 +157,7 @@ export class Driver {
     }, undefined, groups(0xffff, Kind.solid | Kind.floor | Kind.piece));
   }
   /** Moves it out of what it is in, by the shortest way over the ground. False: there is none within half a metre. */
-  private apart(at: Motion, placed: (x: number, z: number, turn: number) => { p: { x: number; y: number; z: number }; q: { x: number; y: number; z: number; w: number } }, shape: InstanceType<typeof RAPIER.RoundCuboid>, firm: number) {
+  private apart(at: Motion, placed: (x: number, z: number, turn: number) => { p: { x: number; y: number; z: number }; q: { x: number; y: number; z: number; w: number } }, shape: Hulk, firm: number) {
     const { space } = this, { x, z } = at, half = shape.halfExtents, wide = Math.hypot(half.x, half.z) + 0.2, size = { x: wide, y: half.y + wide * 0.4, z: wide };
     for (let k = 0; k < 6; k++) {
       let deep = 0.004, nx = 0, nz = 0;
@@ -147,7 +180,7 @@ export class Driver {
     return false;
   }
   /** A boat is not in the space, or nobody could stand on its deck. */
-  private beside(o: VehicleState, p: { x: number; y: number; z: number }, q: { x: number; y: number; z: number; w: number }, shape: InstanceType<typeof RAPIER.RoundCuboid>) {
+  private beside(o: VehicleState, p: { x: number; y: number; z: number }, q: { x: number; y: number; z: number; w: number }, shape: Hulk) {
     const [a, b, c, d] = heading(o), turn = { x: a, y: b, z: c, w: d }, { front, back, low, top } = outline[o.kind], m = turnBy(turn, 0, (low + top) / 2, (back - front) / 2);
     return shape.intersectsShape(p, q, shape, { x: o.position[0] + m.x, y: o.position[1] + m.y, z: o.position[2] + m.z }, turn);
   }
@@ -158,7 +191,8 @@ export class Driver {
   }
   private bulk(kind: VehicleState['kind'], meets: number) {
     const { wide, front, back, low, top } = outline[kind];
-    return RAPIER.ColliderDesc.roundCuboid(wide - ROUND, (top - low) / 2 - ROUND, (front + back) / 2 - ROUND, ROUND).setTranslation(0, (low + top) / 2, (back - front) / 2)
+    const w = wide - ROUND, h = (top - low) / 2 - ROUND, l = (front + back) / 2 - ROUND;
+    return (kind === 'glassBoat' ? RAPIER.ColliderDesc.roundConvexHull(bow(w, h, l), ROUND)! : RAPIER.ColliderDesc.roundCuboid(w, h, l, ROUND)).setTranslation(0, (low + top) / 2, (back - front) / 2)
       .setDensity(0).setFriction(SCRAPES).setRestitution(kind === 'horse' ? 0 : BOUNCE).setCollisionGroups(groups(Kind.stand, meets | Kind.stand));
   }
   private column(wide: number, long: number, mid: number) {

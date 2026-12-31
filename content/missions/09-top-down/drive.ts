@@ -10,7 +10,6 @@ import { FLIGHT, hurl, living } from './tower.ts';
 import { moves, spot } from './places.ts';
 import { tense } from './bridge.ts';
 import { truce } from './below.ts';
-import { behind } from './people.ts';
 
 // The van goes back down. Their last wounded lies in the back, their carts stand behind their own army, and the only way is through the
 // middle of it, with nobody's weapon up. Somebody stops them, looks through the window, and sees what they have in there.
@@ -66,8 +65,8 @@ export function driveGoal(c: C): Vec3 | null {
 /** Whoever lies in it and whoever sits in it, wherever it is by now. */
 function aboard(c: C) {
   const v = van(c)!, at = (x: number, y: number, z: number): Vec3 => [v.position[0] + Math.cos(v.yaw) * x + Math.sin(v.yaw) * z, v.position[1] + y, v.position[2] - Math.sin(v.yaw) * x + Math.cos(v.yaw) * z];
-  const seats: [string, Vec3][] = [['last', at(0, 0.1, 1.5)], ['sister', at(0.45, -0.35, 0.1)]];
-  if (guarded(c) && !beside(c, at)) seats.push(['guard', at(-0.45, -0.35, 0.9)]);
+  const seats: [string, Vec3][] = [['last', at(0, 0.1, 1.5)], ['sister', at(0.44, 0.47, -0.08)]];
+  if (guarded(c) && !beside(c, at)) seats.push(['guard', at(-0.44, 0.47, 0.86)]);
   for (const [id, to] of seats) {
     // His own people have him by then. The other two stay in it, however far it still rolls.
     if (id === 'last' && since(c, 'drive/home') >= 0) continue;
@@ -96,21 +95,20 @@ function aboard(c: C) {
           else if (moves(p, at(-1.55, 0, 0.9), 0.16)) mark(c, 'van/door');
           continue;
         }
+        // From the door into the seat he is carried by the van.
+        p.mode = 'drag';
         if (!moves(p, to)) continue;
         mark(c, key);
         continue;
       }
       if (id === 'guard' && far > 4 && !drives) {
         mark(c, 'van/waits');
-        // Left behind somewhere where nobody looks: he comes up behind them, and runs the rest like anybody else.
-        const friend = living(c).find((q) => q.vehicle === null), back = far > 9 && friend && !c.sees(p.position, 45) ? behind(c, friend) : undefined;
-        // placed: nobody sees where he was, and nobody sees where he comes from.
-        if (back && !c.sees(back, 40) && Math.hypot(back[0] - to[0], back[2] - to[2]) < far) p.position = back;
-        if (since(c, 'van/waits') < 12) {
-          if (c.tick % 15 === 0) c.act({ person: 'guard', to: [v.position[0], v.position[1], v.position[2]], pace: 'run' });
-          continue;
-        }
+        if (since(c, 'van/waits') < 5) {
+          if (mark(c, 'van/called')) c.act({ person: 'guard', to: at(-1.6, 0, 0.9), pace: 'run' });
+        } else mark(c, 'van/missed');
+        continue;
       }
+      if (id === 'guard' && far > 4 && drives) { mark(c, 'van/missed'); continue; }
       // The far edge of the litter is over eight metres from his place.
       // Hold the van while they lift him through the back, even if a friend
       // is already at the wheel. Don't brake a van taken away before pickup.
@@ -123,9 +121,13 @@ function aboard(c: C) {
           continue;
         }
         if (!moves(p, to)) continue;
-      } else if (!drives && far <= 6) {
-        p.mode = 'wait';
-        if (!moves(p, to)) continue;
+      } else if (id === 'sister' && !drives && far <= 6) {
+        if (since(c, 'van/front') < 0) {
+          if (moves(p, at(1.6, 0, -0.08), 1.6 / 30)) mark(c, 'van/front');
+          continue;
+        }
+        p.mode = 'drag';
+        if (!moves(p, to, 1.6 / 30)) continue;
       }
       mark(c, key);
     }
@@ -145,7 +147,7 @@ function beside(c: C, at: (x: number, y: number, z: number) => Vec3) {
   p.mode = 'wait';
   // From his seat to the door, and on beside it.
   const x = -0.45 + (side * 1.7 + 0.45) * k, seat = Math.abs(x) < 1.05;
-  p.position = at(x, seat ? -0.35 : 0, 0.9 - 0.65 * k);
+  p.position = at(x, seat ? 0.47 : 0, 0.9 - 0.65 * k);
   if (!seat) p.position[1] = host(c).world.groundHeight(p.position[0], p.position[2], p.position[1] + 0.7);
   if (k === 1 && mark(c, 'drive/touched')) c.act({ signal: 'drive/touched' });
   return true;

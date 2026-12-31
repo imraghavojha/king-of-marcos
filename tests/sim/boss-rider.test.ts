@@ -1,3 +1,4 @@
+import { SADDLE } from '../../src/sim/bosses/ride.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Button as B, type Vec3 } from '../../src/shared/types.ts';
@@ -148,7 +149,8 @@ test('the rider travels the last metres off the saddle and back onto it one step
   let before: Vec3 | undefined, mounted = false;
   const positions: number[] = [];
   function record() {
-    const at = r.boss, now = !!(r.g.s.army.view.flags[r.slot] & 8);
+    // Where his hips are: in the saddle they are two feet higher above the same ground.
+    const now = !!(r.g.s.army.view.flags[r.slot] & 8), at: Vec3 = [r.boss[0], r.boss[1] + (now ? SADDLE : 0), r.boss[2]];
     if (before && now !== mounted) positions.push(Math.hypot(at[0]-before[0], at[1]-before[1], at[2]-before[2]));
     before = at; mounted = now;
     return false;

@@ -22,7 +22,7 @@ test('the neighbour starts clear of the coupe and makes it through the second ro
       const other = world.lot.overlap(x + u * co - d * si, y + 0.45, z - u * si - d * co, 0.04, 0.7);
       assert.ok(!other, `tick ${t}: parked car ${other?.home.id}`);
     }
-    if (car.held !== undefined) break;
+    if (!car.route && car.cruise === 0) break;
     s.time++;
     getaway(game.runtime);
     drive(game);

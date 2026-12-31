@@ -119,7 +119,7 @@ export function ease(c: C) {
   const gone: number[] = [];
   for (const [i, d] of men.sort((a, b) => b[1] - a[1] || a[0] - b[0])) {
     if (over <= 0 || d < 11) break;
-    if (d > 26 && hidden(g, v.x[i], v.y[i], v.z[i])) gone.push(v.id[i]);
+    if (d > 95 && hidden(g, v.x[i], v.y[i], v.z[i])) gone.push(v.id[i]);
     // One or two at a time, or it looks like an order.
     else if (runs < 2) { run(g, i, 200 + (v.look[i] % 80)); runs++; } else continue;
     over--;

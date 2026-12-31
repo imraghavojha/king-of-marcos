@@ -9,6 +9,8 @@ const HOUSE = [[-446, -12], [-380, -12], [-374, 104], [-440, 104]] as const;
 export const start: Vec3 = [-351, -3.7, 40];
 export const starts: Vec3[] = [start, [-349.6, -3.7, 41.6], [-349.4, -3.7, 38.4], [-347.8, -3.7, 40.2]];
 export const WEST = 1.55;
+/** The reader stands on the library side of the bench, facing the list. */
+export const BESIDE_BENCH: Vec3 = [-346.65, -3.7, 35.6];
 
 export const areas = {
   // Ground of the acts

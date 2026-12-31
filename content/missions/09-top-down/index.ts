@@ -7,7 +7,7 @@ import { CAUGHT, SHAFT, AWAY, BACK, areas, piles, building, clearance, course, l
 import { brace, drops, fell, finale, follow, highest, linger, living, lowest, occupied, standing } from './tower.ts';
 import { MOMENT, lean, leaning, settled, split } from './lean.ts';
 import { cloth, clothGoal, hanging, helper, ROLLS, rolls } from './cloth.ts';
-import { apart, banner, ROUND, roundGoal, signing, climbers, curious, dazed, empty, guard, hospital, rubble, run, runners, sewers, sidestep, tables } from './people.ts';
+import { banner, ROUND, roundGoal, signing, climbers, curious, dazed, empty, guard, hospital, rubble, run, runners, sewers } from './people.ts';
 import { open } from './floors.ts';
 import { forget, host, mark, since } from '../06-home-court/host.ts';
 import { lines, voices } from './lines.ts';
@@ -134,9 +134,7 @@ const tower: Beat[] = [
   alive('helper', helper),
   alive('hospital', hospital),
   alive('rubble', rubble),
-  alive('tables', tables),
   alive('runners', runners),
-  alive('sidestep', sidestep),
   alive('stitchers', sewers),
   alive('life', life),
   // What makes the way longer than its stairs: above.ts, shaft.ts and below.ts.
@@ -171,7 +169,7 @@ const talk: Beat[] = [
 ];
 /** Somebody has gone out of the house, whatever he was asked in there. */
 const away: Beat = { id: 'away', when: leaves, actions: [{ goto: 'out' }] };
-const always = [...tower, ...talk, alive('apart', apart), alive('dazed', dazed)];
+const always = [...tower, ...talk, alive('dazed', dazed)];
 
 export default {
   // Nobody rings in there: half of the way down is somebody holding his breath.
@@ -216,7 +214,7 @@ export default {
     ...([['pane', spot(9, -3.6, 11.2, 0.9)], ['book', areas.book.center]] as const).map(([k, at]) => ({ id: 'round/' + k, at: [at[0], levels[8] + 0.9, at[2]] as Vec3, via: 'use' as const, radius: 1.9, work: 1, says: k === 'pane' ? 'Check the window' : 'Sign the book', actions: [] })),
     { id: 'lamp', at: spot(3, 2.6, 4.2, 1.1), via: 'use', radius: 2.4, says: 'Light the lamp', work: 2, actions: [cue('ward/light')] },
     { id: 'post', at: spot(3, ...FRAME, 0.9), via: 'use', radius: 2, says: 'Brace the post', hold: { open: [cue('ward/post')], shut: [cue('ward/slips')], lasts: 1, wedge: 2 }, actions: [] },
-    { id: 'brake', at: spot(5, -3, -4.2, 1.1), via: 'use', radius: 2.3, says: 'Release the brake', work: 1.2, actions: [cue('lift/brake')] },
+    { id: 'brake', at: spot(5, -3, -3.15, 1.1), via: 'use', radius: 2.3, says: 'Release the brake', work: 1.2, actions: [cue('lift/brake')] },
     { id: 'hook', at: spot(5, SHAFT.x, SHAFT.middle + 0.35, 0.9 - CAUGHT), via: 'use', radius: 2.2, says: 'Free the hook', work: 1.5, actions: [cue('lift/hook')] },
     ...ROPES.map((at, k) => ({ id: 'rope' + k, at: spot(2, ...at, 0.8), via: 'use' as const, radius: 1.8, work: 1, says: 'Cut rope', actions: [cue('two/rope/' + k)] })),
     { id: 'beam', at: spot(2, ...BEAM, 1.1), via: 'use', radius: 2.2, says: 'Lift the beam', work: 1.5, actions: [cue('two/beam')] },
@@ -475,7 +473,6 @@ export default {
         alive('fall', (c) => {
           run(c, 'front', 'ranks', 'bridge');
           runners(c);
-          sidestep(c);
           if (c.elapsed < 0.2) for (const id of armed(c)) c.retire(id);
           finale(c, FALLS);
         }),

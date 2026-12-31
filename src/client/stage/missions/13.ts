@@ -111,7 +111,11 @@ function crowd(f: Frame, id: GroupId) {
     const covered = id === 'ballroom' && (i === 1 || i === 4) ? upstairs(f, i, key, home) : Infinity;
     if (covered < 0) continue;
     const follow = d - i * 0.95 - ((i * 13) % 5) * 0.14, back = Math.min(covered, follow), runs = Math.max(0, back);
-    const line = point(way, runs), ahead = point(way, runs + 0.6), yaw = face(line, ahead), on = mix(home, f.at(line, i % 2 ? 0.28 : -0.28, 0, 0, yaw), clamp(back / 2.2));
+    const line = point(way, runs), ahead = point(way, runs + 0.6), yaw = face(line, ahead);
+    // File down the outside flight behind the leader. Fan out again on
+    // the pavement, once both feet have cleared the bottom rail.
+    const width = id === 'jackson' ? clamp((line[2] + 65.8) / 2) : 1;
+    const on = mix(home, f.at(line, (i % 2 ? 0.28 : -0.28) * width, 0, 0, yaw), clamp(back / 2.2));
     if (there && covered >= follow) {
       const slot = queueSlot(id, i), age = Math.min(f.age('queue/' + id), (covered - follow) / 4.55);
       // The two abreast take turns going round the post. Those at the

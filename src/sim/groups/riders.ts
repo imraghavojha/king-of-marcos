@@ -26,6 +26,8 @@ interface State extends Front {
   /** Rides so far. The first one comes as soon as they are at his side. */
   rides: number;
   loose: boolean;
+  /** The first of them stands on the other side: nobody has to cross the way of the one beside him. */
+  swap?: boolean;
 }
 const STOP = 10.5,
   STEP = 0.8,
@@ -68,12 +70,20 @@ function wing(c: Band, s: State) {
         if (way > 1 && runway(g, v.x[i], v.y[i], v.z[i], (X - v.x[i]) / way, (Z - v.z[i]) / way, way, 0.6) < way - 1) continue;
         if (!start(g, s, X, Z, c.player)) continue;
         s.side = -k;
+        abreast(c, s);
         return true;
       }
   // From where they are, if that is not too close and not through their own spears.
   const far = c.far(i),
     turn = Math.atan2(v.x[i] - x, v.z[i] - z) - base;
-  return far > 11 && far < 32 && Math.cos(turn) < 0.85 && start(g, s, v.x[i], v.z[i], c.player);
+  if (!(far > 11 && far < 32 && Math.cos(turn) < 0.85 && start(g, s, v.x[i], v.z[i], c.player))) return false;
+  abreast(c, s);
+  return true;
+}
+/** Side by side as they come: half a ton does not ride through half a ton. */
+function abreast(c: Band, s: State) {
+  const v = c.g.s.army.view, all = c.in('rider'), i = all[0], j = all[all.length - 1];
+  s.swap = (v.z[j] - v.z[i]) * s.dx - (v.x[j] - v.x[i]) * s.dz < 0;
 }
 /** Those who stand where they should, ready to go. */
 const ready = (c: Band, s: State) => {
@@ -175,7 +185,7 @@ const riders: Plan<State & { fled: boolean }> = {
       return;
     }
     const all = c.in('rider'),
-      aside = (all.indexOf(i) - (all.length - 1) / 2) * 2.1,
+      aside = (all.indexOf(i) - (all.length - 1) / 2) * (s.swap ? -2.1 : 2.1),
       ride = c.phase === 'charge';
     if (s.hid && c.phase !== 'charge' && c.phase !== 'line') {
       [out.x, out.z] = spot(s, aside, -3.5);

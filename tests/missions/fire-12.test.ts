@@ -3,7 +3,8 @@ import { existsSync } from 'node:fs';
 import test from 'node:test';
 import mission from '../../content/missions/12-quiet-floor/index.ts';
 import { climbs } from '../../content/missions/12-quiet-floor/fire.ts';
-import { fireCourse, FIVE, FOUR, SEVEN, SIX } from '../../content/missions/12-quiet-floor/well.ts';
+import { forced } from '../../src/shared/stunts.ts';
+import { at, fireCourse, FIVE, FOUR, SEVEN, SIX } from '../../content/missions/12-quiet-floor/well.ts';
 import { led } from '../../src/lab/adapter.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import type { SimEvent, Snapshot, Vec3 } from '../../src/shared/types.ts';
@@ -53,13 +54,23 @@ test('the fire has its own act between the dark and the door, and nobody walks i
 for (const [name, how] of [['nobody has heard anything', {}], ['the bell has rung and the candles are out', { bell: true, seed: 2 }], ['somebody has killed the blind man', { blind: false, seed: 3 }]] as [string, How][]) {
   test(`the fire, when ${name}: every step in its turn, everybody out alive`, built, () => {
     let landed = NaN;
-    const p = play({ ...how, each: (q) => { if (Number.isNaN(landed) && q.steps.at(-1)?.[0] === 'bell') landed = q.g.s.players[0].position[1]; if (q.steps.length) for (const o of q.g.s.players) assert.ok(o.position[1] > 2, 'fell down the house at ' + q.g.runtime.big); } });
+    forced.ticks = 0;
+    const p = play({ ...how, until: (q) => q.t / 30 >= (q.steps.find(([id]) => id === 'over')?.[1] ?? Infinity) + 12,
+      each: (q) => {
+        if (Number.isNaN(landed) && q.steps.at(-1)?.[0] === 'bell') landed = q.g.s.players[0].position[1];
+        if (q.steps.length) for (const o of q.g.s.players) assert.ok(o.position[1] > 2, 'fell down the house at ' + q.g.runtime.big);
+      },
+    });
     assert.deepEqual(p.steps.map((s) => s[0]), ORDER);
     const long = p.steps.at(-1)![1] - p.steps[0][1];
     assert.ok(long > 55 && long < 110, `${long} s`);
     assert.ok(p.low >= 35, 'it drives him on and does not kill him: ' + p.low);
     assert.equal(group(p, 'copyists').length, 6);
-    assert.ok([...group(p, 'copyists'), ...group(p, 'life/sleeper/0')].every(([x, y]) => x > -350 && y < 0), 'they sit in the grass');
+    assert.equal(forced.ticks, 0, 'a line forced the player through a surface');
+    // A surviving copyist in view must finish leaving on foot. Follow the exit through
+    // the corner before requiring all the seats to be filled.
+    const saved = [...group(p, 'copyists'), ...group(p, 'life/sleeper/0')];
+    assert.ok(saved.every(([x, y]) => x > -350 && y < 0), 'remaining copyists at ' + JSON.stringify(saved));
     for (let k = 0; k < 4; k++) { const h = p.g.runtime.person('reader/' + k)!; assert.ok(Math.abs(h.position[1] - 3.18) < 0.6 && Math.hypot(h.position[0] + 407, h.position[2] - 63) < 6, 'reader ' + k); }
     assert.deepEqual(fields(p), [[false, false], [false, false], [false, false]]);
     // `bell` begins when he has landed: on floor 4. After that nobody holds him. The stairwell beside him is open, and some step into it: unhurt onto
@@ -76,12 +87,17 @@ test('the fire takes six fields of the floor, five rows of shelves and nothing e
   const p = play({ seed: 4, each: (q) => { if (q.t === 0) whole = count(q); } });
   assert.equal(whole - count(p), 11);
 });
-test('the fire with four of them: all four come down, nobody is left behind, and one after the other jumps', built, () => {
+test('the fire with four of them: sheet jumpers land and the stairs stay open for anyone who misses the sheet', built, () => {
+  forced.ticks = 0;
   const jumps = new Set<number>(), p = play({ crew: 4, seed: 5, each: (q) => { for (const o of q.g.s.players) if (o.stunt?.kind === 'swept' && fireCourse.lines![o.stunt.on].id === 'jump') jumps.add(o.id); } });
   assert.deepEqual(p.steps.map((s) => s[0]), ORDER);
-  assert.equal(jumps.size, 4);
-  // Nobody has to stay for the last quiet seconds.
-  for (const o of p.g.s.players) assert.ok(o.health > 0 && o.position[1] < FOUR + 1 && o.position[1] > -4, `player ${o.id} at ${o.position}`);
+  assert.ok(jumps.size >= 2, 'the party can jump together');
+  assert.equal(forced.ticks, 0, 'a latecomer was dragged through a wall');
+  for (const o of p.g.s.players) {
+    assert.ok(o.health > 0 && o.position[1] > -4, `player ${o.id} at ${o.position}`);
+    if (jumps.has(o.id)) assert.ok(o.position[1] < FOUR + 1, 'did not land: ' + o.position);
+    else assert.notEqual(o.stunt?.kind, 'swept');
+  }
 });
 test('after the fire the way is open: down, the four students and the boy with them, the copyists safe', built, () => {
   let safe = 0;
@@ -136,12 +152,42 @@ test('while the list is read, those who got out sit in the grass, each in his ow
 test('two who run off in different directions before it begins do not hold it up for ever', built, () => {
   const session = new Session({ mission: M.id, seed: 3, players: [{ id: 0, character: 'raghav', name: '' }, { id: 1, character: 'aadin', name: '' }], act: 'fire' }, level!()), g = session.game, still = { seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 };
   // One on the way down the corner stair, one still on floor 7, but at the other end of it.
-  const run = (seconds: number) => { for (let t = 0; t < seconds * 30; t++) session.step([still, still]); };
+  const run = (seconds: number) => {
+    for (let t = 0; t < seconds * 30; t++) {
+      const { events } = session.step([still, still]);
+      assert.ok(!events.some((e) => e.type === 'brought' || e.type === 'moved'));
+    }
+  };
   run(0.1);
   g.s.players[0].position = [-420, 8.6, 89];
   g.s.players[1].position = [-399, 26.2, 3.5];
   assert.equal(g.runtime.big, '');
   run(14);
   assert.notEqual(g.runtime.big, '', 'it has begun');
-  for (const p of g.s.players) assert.ok(Math.abs(p.position[1] - SEVEN) < 1, 'both are there');
+  assert.ok(g.s.players[0].position[1] < FOUR && g.s.players[1].position[1] > SIX, 'the stairs and the gallery remain separate');
+});
+
+test('both fire descents clear the real edges after the floor has fallen', built, () => {
+  const session = new Session({ mission: M.id, seed: 3, players: [{ id: 0, character: 'raghav', name: '' }], act: 'door' }, level!());
+  const g = session.game, p = g.s.players[0], course = g.world.course!;
+  const tick = () => session.step([{ seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 }]);
+  for (let t = 0; t < 240; t++) tick();
+  for (const [name, start, floor] of [['cloth', at(0.7, -7.6, SEVEN), FIVE], ['jump', at(-2.3, 3, FIVE), FOUR]] as const) {
+    // The banner ends with a roll. Let him get up before testing the second lip.
+    for (let t = 0; t < 60 && p.floored; t++) tick();
+    session.do({ do: 'teleport', player: 0, to: start });
+    const on = fireCourse.lines!.findIndex((l) => l.id === name);
+    course.state.sweeps = [{ at: g.s.time + 1, on, near: start, radius: 0.7 }];
+    forced.ticks = 0;
+    let seen = false;
+    for (let t = 0; t < 220; t++) {
+      tick();
+      if (p.stunt?.kind === 'swept' && p.stunt.on === on) seen = true;
+      else if (seen) break;
+      assert.equal(forced.ticks, 0, name + ' forced at ' + p.position);
+    }
+    assert.ok(seen && !p.stunt, name + ' ended at ' + p.position);
+    assert.equal(forced.ticks, 0);
+    assert.ok(Math.abs(p.position[1] - floor) < 0.35, name + ' landed at ' + p.position);
+  }
 });

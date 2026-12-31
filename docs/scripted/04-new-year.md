@@ -20,3 +20,10 @@ Paths below are relative to content/missions/04-new-year unless marked as stage 
 - road.ts:243–262,335–350,386–463 draws a trail, places walkers and transfers the sleeper. 493–567 boards and lowers passengers, 600 relocates the Champion, 638–659,670–788 drives riders and the abducted walker. hunt.ts:60,95,140–141 places pursuers and 193 puts the sleeper down.
 - Stage film/scenes/gladiator.ts:13–55 captors and dragged body, 57–90 cell placements, 91 tunnel walk, gladiator-acting.ts:19 player rising. bowl/concourse.ts:27–110 sentries and lantern. missions/04.ts:41–81 old hand and queue, 102–179 king, herald and squire routes. missions/04-horse.ts:19,43 freed horse. missions/04-life.ts:33–234 side-story doubles and missions/04-road.ts:25–59,98–120 guides, riders and walkers.
 - Stage stand.ts:47–56,89–173,229–240,294 onward sets seats, posts, patrol, crowd flight and runner doubles. bowl/marshal.ts:8 handles the patrol path.
+
+## Rapier pass
+
+- The arena entrance starts on the field. With two standing fighters within five metres the camera rises and widens without turning the player. Aiming retains the normal view. A dead fighter, spectators above the field and equipment flags no longer affect that decision.
+- The siege hull is a moving course piece. It no longer pushes by setting positions. A visit to the royal box, a missed exit or falling behind on the road no longer triggers a player reset. The west watchtower retains its ladder, moving deck and fall.
+- The cell washstands no longer cross the standing prisoners. Prisoners take the yard route on foot. A short timber ramp crosses the bank kerb on the escape road.
+- The stranger completed the mission without requesting a route. It spent 555 simulated seconds in Out before the yard changes. The paired field replay showed the opening fight and clear sight of the next opponent. The sampled tower player watched from the field and missed the climb.

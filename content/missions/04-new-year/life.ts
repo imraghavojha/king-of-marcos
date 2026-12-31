@@ -60,14 +60,7 @@ export const PEG: Vec3 = bowl(LINE.x, LINE.to + 0.8, 0.9);
 const ERRAND: P[] = [[59.4, -3.6], [59.4, -5.6], [39.5, -5.6], [29, -4], [28.5, 6]];
 const painting = (t: number) => (t < DONE ? LINE.from + PAINTS * t : t < TURNS ? LINE.to : t < HOME ? LINE.to - BACK * (t - TURNS) : LINE.from);
 /** Slowly, on his own two feet. True when he is there. */
-/** `round`: on a way nobody has laid out for him he goes round a column, not through it. */
-function stroll(c: C, h: { position: Vec3; mode: string }, [X, , Z]: Vec3, metres: number, round = false) {
-  if (round) {
-    const { world } = host(c), [x, y, z] = h.position, d = Math.hypot(X - x, Z - z), way = Math.atan2(X - x, Z - z);
-    const free = (yaw: number) => [0.35, 0.8].every((q) => { if (q > d) return true; const px = x + Math.sin(yaw) * q, pz = z + Math.cos(yaw) * q; return !world.blocked(px, world.groundHeight(px, pz, y + 0.7) + 0.05, pz, 0.26, 1.6); });
-    const bend = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6].find((b) => free(way + b));
-    if (bend) [X, Z] = [x + Math.sin(way + bend), z + Math.cos(way + bend)];
-  }
+function stroll(c: C, h: { position: Vec3; mode: string }, [X, , Z]: Vec3, metres: number) {
   const [x, y, z] = h.position, d = Math.hypot(X - x, Z - z), k = Math.min(1, metres / 30 / Math.max(d, 0.001)), nx = x + (X - x) * k, nz = z + (Z - z) * k;
   h.mode = 'wait';
   if (d > 0.02) h.position = [nx, host(c).world.groundHeight(nx, nz, y + 0.7), nz];
@@ -81,7 +74,7 @@ function line(c: C) {
     const [x, , z] = local(h.position);
     // Down the line first, round the end of the tunnel's wall, and then through the door, and only outside it aside, where the trainer does not stand. Once he is in the hall he does not turn back.
     if (x <= 45 || Math.abs(z - ERRAND[1][1]) < 0.4) mark(c, 'line/leaves');
-    stroll(c, h, n['line/leaves'] === undefined ? at(ERRAND[x < 58.5 || z > -3 ? 0 : 1]) : x < 74.6 ? bowl(75, -5.6) : bowl(76.4, -7), 2.6, true);
+    stroll(c, h, n['line/leaves'] === undefined ? at(ERRAND[x < 58.5 || z > -3 ? 0 : 1]) : x < 74.6 ? bowl(75, -5.6) : bowl(76.4, -7), 2.6);
     return;
   }
   if (heard(c, 'life/string')) { n['line/friend'] = c.tick; c.act({ signal: 'line/string' }); }
@@ -423,7 +416,7 @@ function ankles(c: C) {
   if (over >= 0 && over < 14) { h.mode = 'hide'; return; }
   if (!show(c)) {
     const [x, , z] = local(h.position), leg = (n['tape/leaves'] ??= x > 40 && x < 58.4 && z > 44.5 && z < 47.5 ? 2 : x > 42 ? 4 : z > 44.6 ? 1 : 0);
-    if (stroll(c, h, at(LEAVES[leg]), 2.4, true)) n['tape/leaves'] = Math.min(leg + 1, LEAVES.length - 1);
+    if (stroll(c, h, at(LEAVES[leg]), 2.4)) n['tape/leaves'] = Math.min(leg + 1, LEAVES.length - 1);
     return;
   }
   if (heard(c, 'life/tape')) { c.act({ setProp: 'life/tape', active: false }); mark(c, 'tape/done'); c.act({ signal: 'tape/done' }); c.act({ reward: 'heal', at: at(COUCH) }); }

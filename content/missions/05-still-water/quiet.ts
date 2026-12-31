@@ -1,5 +1,6 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
+import { outline } from '../../../src/shared/vehicle.ts';
 import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
 import { pressed, squad } from '../06-home-court/small.ts';
 import { WITS } from '../../../src/sim/wits.ts';
@@ -28,22 +29,12 @@ export const boatNear = (c: C, at: Vec3) => host(c).s.vehicles.some((v) => v.hea
 
 // ---- The fog
 const WAY: Vec3[] = [start, hall(0, 0, 0), ...BELLS, areas.spring.center, areas.round.center, areas.bend.center, areas.bank.center];
-/** On foot it has no far side. Whoever walks into it for long enough comes out of it where he began. */
+/** Call a wanderer back without taking control of their feet or view. */
 export function lost(c: C) {
-  if (c.counters['fog/been'] !== undefined && since(c, 'fog/been') < 8) say(c, 'back', { fresh: 8 });
   if (c.big !== '' || c.tick % 15) return;
-  up(c).forEach((p) => {
-    if (p.vehicle !== null || WAY.some((w) => flat(w, p.position) < 140)) return;
-    const { s, events, world } = host(c), i = s.players.indexOf(p), at: Vec3 = [start[0] + i * 1.2, 0, start[2] + 6];
-    p.position = [at[0], world.groundHeight(at[0], at[2], start[1] + 2), at[2]];
-    p.velocity = [0, 0, 0];
-    p.swimming = false;
-    delete p.stunt;
-    p.yaw = s.kit[i].frame.yaw = Math.atan2(at[0] - BELLS[0][0], at[2] - BELLS[0][2]);
-    events.push({ type: 'brought', player: p.id, yaw: p.yaw });
-    cue(c, 'fog/back');
-    mark(c, 'fog/been');
-  });
+  if (!up(c).some((p) => p.vehicle === null && WAY.every((w) => flat(w, p.position) >= 140))) return;
+  if (mark(c, 'fog/been')) cue(c, 'fog/back');
+  say(c, 'back', { fresh: 8 });
 }
 
 // ---- Noise
@@ -106,7 +97,8 @@ export function unseen(c: C, places: readonly Vec3[]): Vec3 {
 export function launch(c: C, tag: string, at: Vec3, yaw: number, units: UnitId[], pose: 'work' | 'guard' = 'guard') {
   c.act({ vehicle: 'glassBoat', tag, at, yaw });
   units.forEach((unit, i) => {
-    const along = 1.9 - i * 1.1, side = i % 2 ? 0.55 : -0.55;
+    // Stand on the boards between the rails, clear of the helm and posts.
+    const along = 1.25 - i * 1.15, side = i % 2 ? 0.36 : -0.36;
     const x = at[0] - Math.sin(yaw) * along + Math.cos(yaw) * side, z = at[2] - Math.cos(yaw) * along - Math.sin(yaw) * side;
     c.act({ spawn: { unit, at: [x, at[1] + 0.45, z], deck: tag, group: tag, pose, fixed: true, yaw, wakes: 'seen', contingent: 'lantern' } });
   });
@@ -118,7 +110,12 @@ const WRECK: Vec3 = [856, LAKE, -512];
 export function people(c: C) {
   if (!mark(c, 'lake/people')) return;
   const fewer = c.counters['shore/alarm'] !== undefined;
-  BELLS.forEach(([x, y, z], i) => launch(c, 'bell' + i, [x - 3.4, y, z + 2.2], bearing + [0.2, -0.3, 0.1][i], RINGERS[fewer ? 0 : n(c)], 'work'));
+  // Moor alongside the drum. A bow pointed at the bell used to start
+  // inside it, leaving neither boat nor ringer room to turn.
+  BELLS.forEach(([x, y, z], i) => {
+    const yaw = bearing + [0.2, -0.3, 0.1][i], off = outline.glassBoat.wide + 1.35;
+    launch(c, 'bell' + i, [x - Math.cos(yaw) * off, y, z + Math.sin(yaw) * off], yaw, RINGERS[fewer ? 0 : n(c)], 'work');
+  });
   // A house has just fallen into their lake. The nearer one comes to see, and whoever gets out of the wreck meets the rule before he knows it.
   const from = unseen(c, [[806, LAKE, -486], [797, LAKE, -480], [788, LAKE, -474]]);
   launch(c, 'watch', from, Math.atan2(from[0] - WRECK[0], from[2] - WRECK[2]), WATCH[fewer ? 0 : n(c)]);
@@ -477,7 +474,11 @@ export function wells(c: C) {
   for (const tag of ['glass', ...THEIRS, 'spare']) {
     const v = floats(c, tag), d = v ? flat(v.position, SKY) : 99;
     if (!v || d > 13 || v.occupants.length || tag.startsWith('over')) continue;
-    const a = d < 0.5 ? 1 : Math.atan2(v.position[2] - SKY[2], v.position[0] - SKY[0]), to = [a, a + 0.7, a - 0.7, a + 1.5, a - 1.5].map((w): Vec3 => [SKY[0] + Math.cos(w) * 17, LAKE, SKY[2] + Math.sin(w) * 17]).find((q) => wet(c, q[0], q[2]));
+    // A boat let go over the spring faces the third drum. Give it a
+    // heading along the open approach, clear of the bell and the air boxes.
+    const approach = v.position[0] > BELLS[2][0] && v.position[2] < BELLS[2][2];
+    const a = approach ? -Math.PI / 2 : Math.atan2(v.position[2] - SKY[2], v.position[0] - SKY[0]);
+    const to = [a, a + 0.7, a - 0.7, a + 1.5, a - 1.5].map((w): Vec3 => [SKY[0] + Math.cos(w) * 17, LAKE, SKY[2] + Math.sin(w) * 17]).find((q) => wet(c, q[0], q[2]));
     if (to) c.act({ patrol: tag, route: [to], speed: 2.6 });
   }
 }

@@ -1,4 +1,5 @@
-import type { Block, Line, Piece } from '../../../src/shared/course.ts';
+import type { Stream } from '../../../src/shared/stream.ts';
+import type { Block, Piece } from '../../../src/shared/course.ts';
 import { GRAVITY } from '../../../src/shared/constants.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { fit } from '../../../src/shared/stride.ts';
@@ -37,10 +38,11 @@ const rails = (from: number, to: number): Block[] => ([1, -1] as const).flatMap(
 const plank = ({ from, to, rotten }: Plank, i: number): Piece => {
   const long = to - from, { yaw } = walk((from + to) / 2), { at } = walk(to - 0.001);
   return {
-    // The pivot is its far end. That end stays up, the other goes under, and whoever swims finds a ramp.
+    // Earlier boards hinge into ramps. The final run tears off completely
+    // so that a swimmer cannot be wedged underneath the next ramp.
     id: 'plank' + i, at, yaw,
     blocks: [{ at: [0, -THIN, long / 2], half: [WIDE, THIN, long / 2 + (rotten ? 0 : 0.02)], ...wood }, ...(rotten ? [] : rails(from, to))],
-    keys: rotten
+    keys: rotten || to > LAST - 6
       ? [{ t: 0.12, move: [0, -0.12, 0], turn: [0, 0.05, 0.12], ease: 'slam' }, { t: 0.9, move: [0, -3, 0], turn: [0, 0.5, 0.4], ease: 'fall' }]
       : [{ t: 0.25, turn: [0, 0.04, 0.04], ease: 'slam' }, { t: 1.2, turn: [0, Math.asin(Math.min(Math.sin(0.42), 1.75 / long)), 0], ease: 'fall' }],
     cues: [{ t: 0, what: 'crack', at: [0, 0, long / 2], energy: rotten ? 0.3 : 0.45, dust: 0.05 }, { t: rotten ? 0.8 : 1.1, what: 'hit', at: [0, 0, long], energy: 0.4, dust: 0 }],
@@ -62,7 +64,7 @@ const posts: Piece = {
 };
 export const boards: Piece[] = [posts, ...planks.map(plank)];
 /** Whoever is in the water when it is all over is washed ashore. */
-export const ashore: Line = { id: 'ashore', kind: 'sweep', speed: 7, width: 2, points: [...[LAST - 6, LAST + 8, LAST + 20, LONG - 6].map((s) => walk(s, 0, LAKE - 1.2).at), [634, LAKE - 0.6, -186.4]] };
+export const ashore: Stream = { id: 'ashore', kind: 'water', speed: 8, width: 7, force: 2, rough: 0.06, level: 2.3, points: [...[LAST - 6, LAST + 8, LAST + 20, LONG - 6].map((s) => walk(s, 0, LAKE - 1.2).at), [634, LAKE - 0.6, -186.4]] };
 
 const planksAt = (s: number, t: number) => planks.findIndex((p) => s >= p.from && s < p.to && t > 0);
 const falls = (c: C, i: number) => { if (i >= 0 && mark(c, 'plank/' + i)) c.act({ piece: 'plank' + i, do: 'start' }); };
@@ -150,20 +152,30 @@ export function breaks(c: C) {
   const at = (k['walk/front'] += Math.max(SLOW, Math.min(FAST, (last - gap - k['walk/front']) * 1.5 + SLOW)) / 30);
   planks.forEach((q, i) => { if (q.from >= k['walk/from'] - 0.1 && q.from < at) falls(c, i); });
   if (at < LONG + 14 && c.tick % 3 === 0) c.act({ moveProp: 'taken', at: walk(Math.min(at, LONG - 2), 0, LAKE).at.map((v) => Math.round(v * 100) / 100) as Vec3 });
-  // Whoever it has caught up with goes with the wave.
+  // The wave belongs to the breaking planks. A swimmer can be between
+  // strokes or still on a sinking plank when its crest passes.
+  if (at > LAST - 6 && mark(c, 'wave/start')) {
+    cue(c, 'walk/wave');
+    c.act({ stream: 'ashore', do: 'start', lasts: 22 });
+  }
   for (const { p, s, off } of there) if (p.swimming && !p.stunt && s < at + 2 && off < 6 && s > LAST - 8 && c.tick % 20 === 0) {
-    if (mark(c, 'ashore/' + p.id)) { bruise(c, p, 20, 15, walk(at, 0, LAKE).at); cue(c, 'walk/wave'); }
-    c.act({ sweep: 'ashore', near: [...p.position], radius: 1.4 });
+    if (mark(c, 'ashore/' + p.id)) bruise(c, p, 20, 15, walk(at, 0, LAKE).at);
   }
 }
 /** The last bank: somebody stands on it, and nothing moves any more. */
-export const across = (c: C) => c.inside('landing') && (c.counters['walk/last'] === undefined || over(c));
+export function across(c: C) {
+  if (c.counters['walk/last'] === undefined) return c.inside('landing');
+  if (!over(c)) return false;
+  // The wash can land a swimmer on either side of the last plank.
+  return c.inside('landing') || up(c).some(p => !p.swimming && !p.stunt && p.vehicle === null &&
+    p.position[1] > LAKE && flat(p.position, walk(LONG).at) < 9);
+}
 
 /** Where the arrow points. Whoever has gone in sees the next steps out of the water, and not a bank behind eighty metres of reeds. */
 export function wayWalk(c: C, end: Vec3): Vec3 {
   // First of all up onto it. From down here the bank on the other side looks nearer than it is.
   if (c.counters['walk/up'] === undefined && c.players.some((p) => along(p.position).s < 16)) return walk(1.5).at;
-  const all = up(c), wet = all.map((p) => along(p.position)).filter((w, i) => all[i].swimming && !all[i].stunt && w.off < 16 && w.s < LAST);
+  const all = up(c), wet = all.map((p) => along(p.position)).filter((w, i) => all[i].swimming && (!all[i].stunt || all[i].stunt!.kind === 'borne') && w.off < 16 && w.s < LAST);
   if (!all.length || wet.length < all.length || front(c) >= 0) return end;
   const last = all.reduce((a, b) => (along(a.position).s < along(b.position).s ? a : b)), s = along(last.position).s, next = STEPS.find(([at]) => at > s - 3);
   if (!next) return end;

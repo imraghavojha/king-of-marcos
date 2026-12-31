@@ -1,3 +1,4 @@
+import { turnTo } from '../../../src/sim/lure.ts';
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { host, since } from '../06-home-court/host.ts';
@@ -38,15 +39,13 @@ export function walk(c: C, i: number, to: Vec3, near: number, step: number, who:
   const g = host(c), v = g.s.army.view, d = Math.hypot(to[0] - v.x[i], to[2] - v.z[i]);
   if (d <= near) return false;
   const [X, Z] = way(c, i, to, Math.min(30, d - near), who), ex = X - v.x[i], ez = Z - v.z[i], e = Math.hypot(ex, ez) || 1;
-  for (const turn of [0, 0.5, -0.5, 1, -1, 1.5, -1.5]) {
-    const s = Math.sin(turn), k = Math.cos(turn), ux = (ex * k - ez * s) / e, uz = (ez * k + ex * s) / e, x = v.x[i] + ux * step, z = v.z[i] + uz * step;
-    if (!stands(c, x, v.y[i], z)) continue;
-    // placed: a step like any other, asked for room and for the floor just above.
-    [v.x[i], v.y[i], v.z[i]] = [x, g.world.groundHeight(x, z, v.y[i] + 0.4), z];
-    v.yaw[i] = Math.atan2(-ux, -uz);
-    return true;
-  }
-  return false;
+  // The map chooses the aisle. Rapier decides how much of this stride is possible.
+  const length = Math.min(step, e, 5.5 / 30), x = v.x[i] + ex * length / e, z = v.z[i] + ez * length / e;
+  const y = g.world.groundHeight(x, z, v.y[i] + 0.4);
+  if (Math.abs(y - v.y[i]) > 0.45) return false;
+  [v.x[i], v.y[i], v.z[i]] = [x, y, z];
+  turnTo(g, i, Math.atan2(-ex, -ez), 0.14);
+  return true;
 }
 
 /** Show the next visible bend through the theatre. Cache only the short approach to it. */

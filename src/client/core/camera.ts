@@ -1466,7 +1466,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
       if (v.kind === 'glassBoat' || v.id === me.vehicle || v.id === me.deck ||
           (v.kind !== 'horse' && Math.hypot(v.velocity[0], v.velocity[2]) > 3)) continue;
       if (Math.hypot(v.position[0] - a[0], v.position[2] - a[2]) > free + 7) continue;
-      const top = v.position[1] + (v.kind === 'horse' ? 1.75 : vehicleHeight[v.kind]);
+      const top = v.position[1] + (v.kind === 'horse' ? (v.occupants.length ? 2.6 : 1.75) : vehicleHeight[v.kind]);
       for (let t = 0.1; t < free; t += 0.12) if (a[1] + d[1] * t < top && a[1] + d[1] * t > v.position[1] && withinVehicle(v, a[0] + d[0] * t, a[2] + d[2] * t, 0.05)) { free = t; break; }
     }
     return free;

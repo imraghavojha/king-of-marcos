@@ -2,10 +2,11 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import { Button, type Vec3 } from '../../../src/shared/types.ts';
 import { newMotion } from '../../../src/shared/movement.ts';
 import { hidden } from '../../../src/sim/director.ts';
+import { turnTo } from '../../../src/sim/lure.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, CLASS, corridorStarts, CROSSING, onRidge, RIDGE, ROOF_SEAT, ROUND, STOPS } from './places.ts';
+import { areas, CLASS, corridorStarts, CROSSING, RIDGE, ROOF_SEAT, ROUND, STOPS } from './places.ts';
 import type { Campaign } from '../campaign.ts';
 import { FRIENDS, here } from './friends.ts';
 import { hour, slots } from './night.ts';
@@ -78,15 +79,13 @@ const ridge: Vec3[] = [[10.5, 23.2, -12.75], [8.9, 23.22, -12.27], [-1.55, 23.22
   [-2.96, 23.22, -9.12], [-4.95, 23.22, -8.86], [-6.38, 23.22, -10.26], [-7.4, 23.22, -10.3]];
 const legs = hall.slice(1).map((p, i) => Math.hypot(p[0] - hall[i][0], p[2] - hall[i][2])), LENGTH = legs.reduce((a, b) => a + b, 0);
 /** Metres a second: beside his wounded, on the rungs. Seconds at each thing he lays down, and until he goes on alone. */
-const STROLL = 1.7, RUNGS = 2.9, LAYS_DOWN = 2.4, ALONE = 9;
+const STROLL = 1.6, RUNGS = 2.9, LAYS_DOWN = 2.1, ALONE = 9;
 /** One walks beside him. He waits for whoever stays behind, but not for ever. True: he is up there. */
 function round(c: C, i: number): boolean {
   const g = host(c), v = g.s.army.view, { counters } = c, d = counters.round ?? 0, foot = areas.ladder.center;
   if (counters.above !== undefined) return true;
   const above = () => {
-    // placed: the last fraction of the ridge walk, or the roof start when everyone is over 40 m from him.
-    [v.x[i], v.y[i], v.z[i]] = ridge[ridge.length - 1];
-    v.yaw[i] = 1.4;
+    turnTo(g, i, 1.4, 0.2);
     v.anim[i] = anim.idle;
     v.phase[i] = 0;
     counters.round = LENGTH;
@@ -95,24 +94,29 @@ function round(c: C, i: number): boolean {
   };
   // A party already on the roof at the start has come up the other way.
   // Once the king is on the ladder, being a few rungs higher mustn't skip the walk.
-  if (!d && c.players.some((p) => p.health > 0 && p.position[1] > 22) && !c.near([v.x[i], v.y[i], v.z[i]], 40)) return above();
+  if (!d && v.y[i] > 22) return above();
   if (d >= LENGTH) {
     const top = ridge[0][1] - foot[1];
     if ((counters.rungs ?? 0) < top) {
       const high = counters.rungs = Math.min(top, (counters.rungs ?? 0) + RUNGS / 30);
       // placed: fixed to the ladder as each rung takes his weight, at RUNGS metres per second.
       [v.x[i], v.y[i], v.z[i]] = [foot[0], foot[1] + high, foot[2]];
-      [v.anim[i], v.phase[i], v.yaw[i]] = [anim.climb, (high * 0.9) % 1, 1.4];
+      g.s.army.climb[i] = 1;
+      turnTo(g, i, 1.4, 0.16);
+      [v.anim[i], v.phase[i]] = [anim.climb, (high * 0.9) % 1];
       return false;
     }
-    const distance = counters.ridgeWalk = (counters.ridgeWalk ?? 0) + 2 / 30;
+    // A crowd on the boards may stop him. Advance the next mark only as he reaches it.
+    const distance = (counters.ridgeWalk ?? 0) + STROLL / 30;
     let remaining = distance;
     for (let j = 1; j < ridge.length; j++) {
       const [x, y, z] = ridge[j - 1], [u, h, w] = ridge[j], length = Math.hypot(u - x, w - z);
       if (remaining > length) { remaining -= length; continue; }
       const t = remaining / length;
-      v.x[i] = x + (u - x) * t;
-      v.z[i] = z + (w - z) * t;
+      const dx = x + (u - x) * t - v.x[i], dz = z + (w - z) * t - v.z[i];
+      const step = Math.min(1, STROLL / (30 * Math.max(0.001, Math.hypot(dx, dz))));
+      v.x[i] += dx * step; v.z[i] += dz * step;
+      if (step === 1 || Math.hypot(dx, dz) < 0.1) counters.ridgeWalk = distance;
       v.y[i] = y + (h - y) * t;
       const turn = Math.atan2(x - u, z - w) - v.yaw[i];
       v.yaw[i] += Math.max(-0.18, Math.min(0.18, Math.atan2(Math.sin(turn), Math.cos(turn))));
@@ -121,6 +125,7 @@ function round(c: C, i: number): boolean {
       const over = 0.8;
       if (distance < over) {
         v.y[i] += 0.14 * Math.sin(Math.PI * distance / over);
+        g.s.army.climb[i] = 1;
         v.anim[i] = anim.climb;
         v.phase[i] = (top * 0.9 + 0.5 * distance / over) % 1;
       } else {
@@ -134,9 +139,11 @@ function round(c: C, i: number): boolean {
   let n = 0, rest = d;
   while (n < legs.length - 1 && rest > legs[n]) rest -= legs[n++];
   const p = hall[n], q = hall[n + 1], t = rest / legs[n], x = p[0] + (q[0] - p[0]) * t, z = p[2] + (q[2] - p[2]) * t;
-  [v.x[i], v.z[i]] = [x, z];
-  v.y[i] = g.world.groundHeight(x, z, 0.6);
-  v.yaw[i] = Math.atan2(p[0] - q[0], p[2] - q[2]);
+  const dx = x - v.x[i], dz = z - v.z[i], gap = Math.hypot(dx, dz);
+  const step = Math.min(1, STROLL / (30 * Math.max(0.001, gap)));
+  v.x[i] += dx * step; v.z[i] += dz * step;
+  v.y[i] = g.world.groundHeight(v.x[i], v.z[i], 0.6);
+  turnTo(g, i, Math.atan2(p[0] - q[0], p[2] - q[2]), 0.14);
   const k = STOPS.findIndex((at, j) => d >= at && !(since(c, 'king/lays/' + j) > LAYS_DOWN)), beside = c.near([x, 0.02, z], 6);
   if (k >= 0) {
     if (mark(c, 'king/lays/' + k)) c.act({ signal: 'king/lays/' + k });
@@ -147,7 +154,7 @@ function round(c: C, i: number): boolean {
   counters.waits = beside ? 0 : (counters.waits ?? 0) + 1;
   // Nobody comes near him at all: then he goes his round alone.
   const goes = (since(c, 'met') > 1.5 && (beside || counters.waits > ALONE * 30)) || since(c, 'house') > 25;
-  if (goes) counters.round = d + STROLL / 30;
+  if (goes && gap < 0.1) counters.round = d + STROLL / 30;
   [v.anim[i], v.phase[i]] = goes ? [anim.walk, (c.tick % 34) / 34] : [anim.idle, 0];
   if (counters.round >= LENGTH) {
     // He asks while he has a hand on the ladder. What one answers is a deed, up there.
@@ -165,33 +172,6 @@ function behind(c: C, freed: Campaign['freed']) {
   if (word) c.act(word);
 }
 
-// A jump over the handrail or a missed step into either ladder well
-// must not send somebody through the whole building during the farewell.
-// Only catch players who made the top. Friends still climbing keep control.
-function catchFall(c: C) {
-  const [x, , z] = areas.walk.center, cs = Math.cos(0.133), sn = Math.sin(0.133);
-  for (const p of c.players) {
-    const key = 'ridge/' + p.id, [a, y, b] = p.position;
-    if (p.health <= 0 || p.stance === 'downed') continue;
-    if (y >= 23.2) {
-      if (Math.abs(a - x) < 18 && Math.abs(b - z) < 6) c.counters[key] = 1;
-      continue;
-    }
-    if (!c.counters[key] || y > 22.95) continue;
-    // Backwards onto the rungs he means to climb down. With the key forward (x = 1, movement.ts) he has only walked into the well.
-    if (p.motion?.action === 'ladder' && p.motion.x !== 1) { delete c.counters[key]; continue; }
-    const u = Math.max(-13.8, Math.min(15.9, (a - x) * cs - (b - z) * sn));
-    let v = Math.max(-1.95, Math.min(1.95, (a - x) * sn + (b - z) * cs));
-    if ((Math.abs(u) < 1.12 || Math.abs(u - 14.7) < 1.12) && Math.abs(v) < 1.4) v = v < 0 ? -1.55 : 1.55;
-    p.position = onRidge(u, v);
-    p.velocity = [0, 0, 0];
-    p.motion = newMotion();
-    p.stance = 'stand';
-    delete p.stunt;
-    host(c).events.push({ type: 'brought', player: p.id, yaw: p.yaw });
-  }
-}
-
 export function king(c: C, freed: Campaign['freed']) {
   const g = host(c), { s } = g, a = s.army, v = a.view, { counters } = c;
   if (mark(c, 'house')) {
@@ -199,13 +179,13 @@ export function king(c: C, freed: Campaign['freed']) {
     c.act({ ladder: 'household', state: 'enable' });
     c.act({ ladder: 'hatch', state: 'enable' });
     c.act({ setProp: 'rope', active: false });
-    c.act({ spawn: { unit: 'boss', boss: 'king', at: 'king', group: 'king', passive: true, pose: 'guard', yaw: 1.4, contingent: 'household' } });
+    const roof = c.players.some((p) => p.health > 0 && p.position[1] > 22);
+    c.act({ spawn: { unit: 'boss', boss: 'king', at: roof ? areas.king.center : ROUND[0], group: 'king', passive: true, pose: 'guard', yaw: 1.4, contingent: 'household' } });
     c.act({ setProp: 'bench', active: false });
     c.act({ signal: 'house/ward' });
     mark(c, 'sky');
   }
   truce(c);
-  catchFall(c);
   hour(c, 8.3, 0.004);
   const [i] = slots(c, 'king');
   // A missing actor follows the surgeon's branch just like a fallen king.
@@ -213,6 +193,7 @@ export function king(c: C, freed: Campaign['freed']) {
   if (alive) {
     a.wind[i] = a.special[i] = 0;
     a.delay[i] = 3;
+    a.climb[i] = 0;
     a.passive[i] = 1;
     a.steady[i] = 4e9;
     a.calm[i] = 1;
@@ -245,7 +226,7 @@ export function king(c: C, freed: Campaign['freed']) {
   if (counters.asked === undefined && since(c, 'house') > 70 && mark(c, 'asked')) c.act(lines.ask);
   if (s.objective?.id === 'king' && !up.length && counters.asked !== undefined)
     s.objective.goal = 'Climb the roof ladder';
-  if (counters.asked === undefined || (!there && !up.length)) return;
+  if (counters.asked === undefined || (!there && !up.length && counters['rope/out'] === undefined && since(c, 'asked') < 22)) return;
   if (mark(c, 'rope/out')) {
     c.act({ setProp: 'rope', active: true });
     c.act({ setProp: 'bench', active: true });
@@ -314,12 +295,12 @@ export function king(c: C, freed: Campaign['freed']) {
     // Turn into the same file as the wounded before the opening in the roof.
     const x = v.x[i], z = v.z[i], [u, h, w] = CROSSING[1], d = Math.hypot(u - x, w - z);
     if (d > 0.5 && since(c, 'leaves') < 14) {
-      const step = 0.075, dx = x < -5.8 ? -5.72 - x : u - x, dz = x < -5.8 ? -11.89 - z : w - z;
+      const step = STROLL / 30, dx = x < -5.8 ? -5.72 - x : u - x, dz = x < -5.8 ? -11.89 - z : w - z;
       const k = step / Math.hypot(dx, dz);
       v.x[i] += dx * k;
       v.z[i] += dz * k;
       v.y[i] += ((h - v.y[i]) * step) / d;
-      v.yaw[i] = Math.atan2(-dx, -dz);
+      turnTo(g, i, Math.atan2(-dx, -dz), 0.14);
       v.anim[i] = anim.walk;
       v.phase[i] = (c.tick % 32) / 32;
       return;
