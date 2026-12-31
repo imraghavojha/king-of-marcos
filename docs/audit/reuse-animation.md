@@ -42,8 +42,13 @@ On a full Mac (load 16 to 23), so times are rough; distances and angles do not d
 | CCDIKSolver for the back, our two bones for the arms | 0.0 | 42 to 101 | 0.8 | 0.05 to 0.13 |
 | closed-chain-ik, back and both arms at once | 0.1 | 36 to 51 | 0.6 | 0.15 |
 
+The same at 60, 30, 20, 15 and uneven pictures a second. The room in the car (`room.ts`): leaning costs the sedan 0.6 cm of head in the roof, and elbows go up to 2.5 cm into the thighs (Suburban), 1.3 in the pickup. The trunk does not come nearer to the wheel. Passengers were not measured.
+
 From shoulder to rim it is up to 23 cm further than a straight arm. No solver for an arm can close that. The trunk has to come, by up to 28 degrees, or the seats have to move. Five of eight vehicles miss N1 today.
 THREE.IK 0.1.0 does not load with three 0.188 (it imports `ConeBufferGeometry`) and has no hinge: could not be tried.
+
+### Hands on the weapon: nothing to replace
+`holds.ts`, on foot: carbine, pump and automatic shotgun, pistol; turning, walking, sprinting, aiming, sneaking. The other hand is 0.0 cm off its place in 99 of 100 pictures at every picture rate, once 2.0 cm. Reloading, walls and the picture itself are not in this. The complaint "hands off the weapon" must come from somewhere else (stunts, decks, soldiers), or from the skin.
 
 ### Changes of move on foot
 `changes.ts`, nine courses. AnimationMixer with cross fades of 0.1, 0.2 and 0.3 s in place of our inertialisation (`?fade=0.2`).
@@ -77,3 +82,38 @@ THREE.IK 0.1.0 does not load with three 0.188 (it imports `ConeBufferGeometry`) 
 
 ### ozz-animation as WebAssembly: works, 51 kB packed
 Built with zig, without SIMD. Same pose as ours to 0.04 cm. Two recordings, blend, 28 joints: ours 4.3 µs, ozz 2.2, AnimationMixer 9.1. Four limbs: ours 4.8, ozz 1.5, CCDIKSolver 28.7. For four players and thirty people that saves about 0.2 ms a picture. In the worst limb the middle joints differ by 11.9 cm, cause not found.
+
+### Cost
+Median of nine rounds, four players, whole animator, 60 pictures a second: on foot 0.12 ms ours, 0.13 with the mixer. At the wheel 0.21 ours, 0.23 `lean`, 0.41 closed-chain-ik, 0.38 CCDIKSolver. Thirty more people, reckoned and not measured: `lean` 0.1 ms, closed-chain-ik 1.5, CCDIKSolver 1.3 (both over N11). Packed size: closed-chain-ik 16 kB, CCDIKSolver 2, xstate 12, plain doll 3, ozz 51.
+
+## 3. Proposal
+
+| Part | | Technical reason |
+|---|---|---|
+| Two-bone arm and leg (`Rig.reach`) | **keep ours** | exact, no rounds; ozz has the same method and the same result |
+| Driver's hands | **use part of it**: the idea of closed-chain-ik, that the back belongs to the reach, with our arm (`lean`, about 25 lines) | 0.0 cm on all eight; closed-chain-ik gives nicer elbows for 17 times the extra time |
+| CCDIKSolver, THREE.IK | **do not use** | alone it stretches elbows and jumps; the other does not load |
+| Seats | **change the data** | pickup, sedan, bus: wheel and seat are up to 23 cm too far apart. Moving them lets him sit instead of lean |
+| Changes of move | **keep ours** | an offset that dies away answers at once and survives a change within a change; cross fades answer late |
+| Crouching down and up | **look at ours** | there the mixer is smoother: 1.1 to 2.4 cm against 3.0 |
+| Motion matching | **keep ours** | proved the same as the original; bounding boxes are not worth it at 1.5 searches a second |
+| State machine, blend tree | **do not use a library** | same states, more cost; the wishes for a hand seldom meet |
+| Row of wishes in `arms()` | **use part of it**: the form of Godot's `Transition` | one table with one owner for each hand and one fade. For order, not as a cure for visible faults |
+| Ragdoll of the dead, falls down stairs and over walls | **worth a trial in the game** | the plain doll is as good or better there with a thirtieth of the code of `body.ts`; it needs a place beside the simulation first |
+| Balance, stumbling, getting up | **keep ours** | no candidate does it |
+| ozz | **not now** | 0.2 ms a picture for 51 kB, a second toolchain and poses copied over; look again if hundreds need full bodies |
+
+**What would disappear:** little. The driver's reach replaces one line and nothing else goes. The plain doll could take over the dead from `body.ts`; how many of its 1,204 lines that frees was not worked out. No library removes a whole module.
+
+**Order, no broken week** (each step alone, behind its switch, on the owner's branch):
+1. `lean` as the default for drivers, after films of all eight vehicles; two lines in `mover/index.ts`, one in `animator.ts`.
+2. Seats and wheels of pickup, sedan and bus nearer to each other; `lean` then does less by itself.
+3. The step planner's handover when he stops (24 cm a picture here, 16.5 on the owner's branch) and the bent ankles in `physical/`. Repairs of ours, no library.
+4. The plain doll for the dead only, behind a switch, clip meter before and after.
+5. The table of owners for the hands, when `arms()` is opened anyway.
+
+## 4. Not known
+- Feet on stairs, getting in, vaults and passengers were not compared with a candidate.
+- `tools/clip` was not run. Room in the car is reckoned from joints and sizes, not from the skin.
+- Why ozz and ours differ by 11.9 cm in one limb.
+- `tests/characters/careless` "circles" is red on this branch; not run on the base.
