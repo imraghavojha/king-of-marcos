@@ -124,7 +124,7 @@ async function capture(label) {
     return page.evaluate(() => {
       const { net, ctx, predictor } = window.__game, s = ctx.snapshot;
       return { me: net.playerId, shown: ctx.local?.position, shownWeapon: ctx.local?.state.weapon, mission: net.mission, status: net.status, ping: Math.round(net.latencyMs), backend: ctx.renderer.backend.isLean ? 'lean' : ctx.renderer.backend.constructor.name,
-        tick: s?.tick, act: s?.objective?.id, film: !!ctx.film?.active, own: predictor.current?.position, yaw: window.__game.view.yaw,
+        tick: s?.tick, act: s?.objective?.id, film: !!ctx.film?.active, filmTime: ctx.film?.time, own: predictor.current?.position, yaw: window.__game.view.yaw,
         people: s?.players.map(({ id, position, health, stance, weapon, unarmed, ammo, vehicle, use }) => ({ id, position, health, stance, weapon: unarmed ? '-' : weapon, ammo, vehicle, use })),
         cars: s?.vehicles.filter(v => v.occupants.length).map(({id, kind, occupants, position}) => ({id, kind, occupants, position})),
         goal: s?.objective?.goal, text: document.querySelector('#ui').innerText.slice(0, 600) };

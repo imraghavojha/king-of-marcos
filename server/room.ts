@@ -127,6 +127,8 @@ export class Room {
   private lag = new LagHistory();
   private broken = new Map<number, Set<number>>();
   private latest: Snapshot | null = null;
+  /** The film that runs, and who watches it. It is over when nobody does: whoever comes then begins free, beside the others. */
+  private film: { id: string; at: number; by: Set<number> } | null = null;
   private starting = false;
   private startAgain = false;
   private createSim: SimFactory;
@@ -234,6 +236,10 @@ export class Room {
       const heard = link.texts.take(now), m = heard ? parseText(data) : null;
       if (m?.t === 'loaded') {
         if (m.epoch === link.encoder.epoch) slot.loading = slot.comes = false;
+        return;
+      }
+      if (m?.t === 'film') {
+        if (m.epoch === link.encoder.epoch) { if (m.on) this.film?.by.add(slot.id); else this.film?.by.delete(slot.id); }
         return;
       }
       if (m?.t === 'skipped') { slot.skipped = true; return; }
@@ -393,6 +399,7 @@ export class Room {
     // The sim's own clock goes back when a checkpoint is restored. Players need one that never does. It also reuses its
     // event objects, and ours may wait in a queue.
     const snapshot = this.behind(onRoomClock(result.snapshot, ++this.tick)), events = structuredClone(result.events);
+    this.runs(snapshot, events);
     this.latest = snapshot;
     this.lag.record(snapshot.tick, snapshot.soldiers);
     this.remember(events);
@@ -400,6 +407,18 @@ export class Room {
     for (const e of events) if (e.type === 'mission' && e.phase.startsWith('habits/')) for (const slot of this.slots) if (slot) slot.habits = habitsTold(e.phase, slot.id) ?? slot.habits;
     this.decide(events, result.snapshot.tick);
     return { snapshot, events };
+  }
+
+  /** The cue of a film is an event, and only who is here hears it. The snapshot says it to everybody for as long as somebody watches. */
+  private runs(snapshot: Snapshot, events: SimEvent[]) {
+    for (const e of events) if (e.type === 'mission') {
+      if (e.phase === 'restore' || e.phase === 'complete') this.film = null;
+      else if (e.phase.startsWith('film/')) this.film = { id: e.phase.slice(5), at: snapshot.tick, by: new Set(this.slots.flatMap((s) => (s?.link && !s.away ? [s.id] : []))) };
+    }
+    const { film } = this;
+    if (!film) return;
+    for (const id of film.by) { const s = this.slots[id]; if (!s?.link || s.away) film.by.delete(id); }
+    if (film.by.size) snapshot.film = { id: film.id, at: film.at }; else this.film = null;
   }
 
   private persist() {
@@ -518,7 +537,7 @@ export class Room {
       this.checkpoint = this.sim.savedCheckpoint?.();
       this.persist();
       this.frame = new WorldFrame();
-      this.latest = null;
+      this.latest = this.film = null;
       // Only the crew present for a group start changes the clock. Late arrivals never stop play.
       for (const slot of this.slots) if (slot) slot.loading = !!(slot.syncStart && (slot.link || this.now() - slot.lostAt < BACK_SECONDS * 1000) && (changing || this.friends));
       for (const slot of this.slots) if (slot) slot.comes = changing && !!slot.syncStart && !!slot.link;
