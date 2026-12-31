@@ -160,6 +160,8 @@ Every one of these needs somebody else to say whether the replacement is right.
 | `tests/stage/horn-15.test.ts` | The first two claims ask for a lamp at the horn, no trail of lights to it, and that the brighter lamp over the saddles is seen from the ramp. Before: five lights along the way to the horn | The horn has been optional since `3e5568b2e`, nobody is sent there, and its trail went with that commit. The test had been forgotten |
 | `tests/stage/horn-15.test.ts`, "through the lobby to the courts" | From the lobby to the hall there is a way on foot, at most a quarter longer than straight on. Before: straight on with nothing in between | Horses stand there in their stalls, and since `6b0110ab5` they are solid |
 | `jam-11` | Looks for real rolling back within 45 ticks | She backs with the wheel turned |
+| `tests/missions/lobby-15.test.ts`, the tack patrol | Was asked three ticks after the shot and held for one draw of the lot only: both had noticed the player before. Now: both sides answer the shot within eight seconds, for three seeds |
+| `tests/missions/stairs-15.test.ts`, the cupboard, east | The clock starts when the map of the ground reaches the house, and the test waits 50 s for the two instead of 45. They need 45.4 s, before 44.1: the furniture on their way is solid now. West stays at 45 |
 
 ### Places inside something solid (`occupied.md`), each judged
 
