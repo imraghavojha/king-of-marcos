@@ -109,7 +109,7 @@ export function one(turn: Turn, level: () => SimOptions & { mission: Mission }):
 export const BAR: Record<number, [number, number]> = { 1: [1, 2.5], 4: [2, 4.5] };
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`, sum = (l: readonly number[]) => l.reduce((a, b) => a + b, 0), range = (l: readonly number[], f: (n: number) => string) => { const [a, b] = [Math.min(...l), Math.max(...l)].map(f); return a === b ? a : `${a} to ${b}`; };
 export const downsOf = (games: readonly One[]) => sum(games.map((g) => g.downs)) / games[0].crew / (sum(games.map((g) => g.seconds)) / 600);
-/** What is outside the bar of docs/TESTERS.md for whole games. Nothing here looks at single acts: their bars come with the order. */
+/** What is outside our own provisional limits for whole games. Nothing here looks at single acts: their bars come with the order. */
 export function outside(games: readonly One[]): string[] {
   const out: string[] = [];
   for (const key of new Set(games.map((g) => `${g.mission}, ${g.crew}`))) {

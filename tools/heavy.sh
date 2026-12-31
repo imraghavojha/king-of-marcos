@@ -4,6 +4,8 @@
 # A test run gets two workers. The number of jobs is in /tmp/king-of-marcos-cpu.jobs (1 without that file). Only the lead writes it, after looking at memory,
 # swap and load (docs/STATE.md). When battery, memory or space run low, tools/guard lowers it further.
 case " $* " in *" --test-concurrency"*) ;; *" --test "*) case $1 in node|*/node) node=$1; shift; set -- "$node" --test-concurrency=2 "$@";; esac;; esac
+# Play and films wait for the graphics chip by themselves. Waiting there they would hold up every test here.
+case " $* " in *tools/play/play.mjs*|*tests/stage/film.mjs*) exec "$@";; esac
 slots=/tmp/king-of-marcos-heavy
 line=/tmp/king-of-marcos-heavy.line
 guard="$HOME/.cache/kingofmarcos/guard"
