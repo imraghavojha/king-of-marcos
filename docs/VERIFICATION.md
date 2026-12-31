@@ -1,6 +1,6 @@
 # Verification
 
-Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for a4075c26f. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
+Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 63a72da50. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
 
 **F** failed · d developer tested · **V** independently verified · r needs revalidation (something of it has changed since) · – not applicable · `·` not tested. A mission is as good as its worst act.
 
@@ -16,14 +16,14 @@ Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.j
 | 08 Command Performance | **F** | **F** | **F** | **F** | **F** | r | r | **F** | r | d |
 | 09 Top Down | **F** | r | · | **F** | r | r | r | · | r | **F** |
 | 10 Epiphany | **F** | · | · | · | · | · | · | · | · | d |
-| 11 Last Mile | **F** | · | · | · | · | · | · | **F** | · | · |
+| 11 Last Mile | **F** | · | · | · | · | · | · | **F** | · | d |
 | 12 Quiet Floor | **F** | **F** | · | · | r | r | r | r | r | · |
 | 13 Bus Loop | **F** | · | **F** | **F** | r | · | · | **F** | r | · |
 | 14 Office Hours | **F** | · | · | · | · | · | · | · | · | · |
 | 15 Open Gym | **F** | · | · | · | · | · | · | · | · | · |
 | 16 First Day | **F** | **F** | · | **F** | r | r | **F** | r | r | · |
 
-Of 160: 0 verified, 40 failed, 6 developer tested, 37 to be repeated, 0 not applicable, 77 not tested.
+Of 160: 0 verified, 40 failed, 7 developer tested, 37 to be repeated, 0 not applicable, 76 not tested.
 
 ## Known failures
 - 01, physics: 2 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))

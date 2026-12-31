@@ -31,6 +31,10 @@ Played by the lab's person, who knows the way, at the real keys (`--bots`). Stag
 | 9 | roof to down | restored | 0.3 to 1.8 m where he takes hold of the ladder: only the room starts that (**interactions**) |
 | 10 | market to list | restored | 0.3 to 0.8 m, 17 times in the market |
 
+Mission 11, `wagons` to `gold`, on 63a72da50, 126 s: both on the truck, the guest away and back into his seat, checkpoint saved while he was away, restored twice with both in it. During a hole in the line the truck is drawn up to 2.1 m from where it was.
+
+Seen in the pictures, not mine: harsh white bands behind swimmers in mission 5 (`t05/005-1.jpg`, **1 5 9 13**); dark triangles through the bald head of a hostage in mission 6 (`t06/004-1.jpg`, **2 6 10 14**).
+
 ## Open
 
 - **Mission 10, market.** Men step aside for him in the room, and his own machine lets them walk straight on; he brushes against somebody who has gone. The rules agree in every step (0 of 1776 differ). Ruled out: the crowd's lean in `sim/pressure.ts` never happens there.
