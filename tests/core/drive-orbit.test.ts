@@ -223,3 +223,25 @@ test('looking up and down on the glass boat keeps the lens between the gunwale a
     assert.ok(Math.abs(head.y)<0.85 && Math.abs(head.x)<0.85 && head.z<1);
   }
 });
+
+test('speed and a wide road shot still leave the rider and the road readable', () => {
+  const camera = new PerspectiveCamera(56,16/9,0.08,500), chase = new ChaseCamera();
+  const v = { id: 0, kind: 'dirtBike', position: [0,0,0], rotation: [0,0,0,1],
+    velocity: [0,0,0], driveSpeed: 0, health: 100, occupants: [0] } as unknown as VehicleState;
+  const p = { id: 0, position: v.position, velocity: v.velocity, health: 100, stance: 'driving',
+    vehicle: 0, aiming: false, weapon: 'pistol', motion: newMotion() } as PlayerState;
+  // Reproduce the transition from a nearby rider to a danger on the road.
+  // The bike and rider together should still take a third of the height.
+  for (let i=0; i<420; i++) {
+    const fast = i>=120;
+    chase.guide = { at: [0,0,-100], pull: 0, wider: fast ? 8 : -4, back: fast ? 1.3 : -1.7, low: fast ? 0 : 0.3 };
+    v.velocity[2] = -(v.driveSpeed = Math.max(0,Math.min(23,(i-120)*0.2)));
+    p.position[2] += v.velocity[2]/60;
+    chase.update(1/60,p,p.position,null,camera,v.kind,false,v);
+    if (i<240) continue;
+    const at = (h: number, d: number) => new Vector3(0,h,p.position[2]-d).project(camera).y;
+    const size = (at(1.7,0)-at(0,0))/2;
+    assert.ok(size > 0.32 && size < 0.55, 'rider and bike ' + size + ' at ' + v.driveSpeed + ' m/s');
+    assert.ok(at(0,25) > -0.4 && at(0,25) < 0.5 && at(0,6) > -0.85);
+  }
+});
