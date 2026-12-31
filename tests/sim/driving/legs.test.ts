@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { VehicleId } from '../../../src/shared/types.ts';
 import { Button as B } from '../../../src/shared/types.ts';
+import { outline } from '../../../src/shared/vehicle.ts';
 import { Game } from '../../../src/sim/index.ts';
 import { arena, building, config, wall } from '../arenas.ts';
 import { keys } from './both.ts';
@@ -36,5 +37,12 @@ test('a golf cart takes a kerb and stands before a ledge, and never flies', () =
     const { v, go } = mount('golfCart', { buildings: [building(wall([0, high / 2, -20], [8, high / 2, 6], { kind: 'floor', build: 'slab', surface: 'concrete', health: 1e6 }))] }); let top = 0;
     go(240, { moveY: 1 }, () => { top = Math.max(top, v.position[1]); });
     assert.ok(top < high + 0.35, `${high} m: ${top.toFixed(2)} m high`); assert.equal(v.position[2] < -16, passes, `${high} m: it came to ${v.position[2].toFixed(1)}`);
+  }
+});
+test('a horse and a dirt bike stand before a table, and take a kerb and a step', () => {
+  for (const kind of ['horse', 'dirtBike'] as const) for (const [high, passes] of [[0.2, true], [0.4, true], [0.76, false], [0.9, false]] as const) {
+    const { v, go } = mount(kind, { buildings: [building(wall([0, high / 2, -20], [8, high / 2, 6], { health: 1e6 }))] });
+    go(150, { moveY: 1 }); const deep = -14 - (v.position[2] - outline[kind].front);
+    if (passes) assert.ok(v.position[2] < -17, `${kind}, ${high} m: it came to ${v.position[2].toFixed(1)}`); else assert.ok(deep < 0.05 && deep > -1.5, `${kind}, ${high} m: ${deep.toFixed(2)} m deep in it`);
   }
 });
