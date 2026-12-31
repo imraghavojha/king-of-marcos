@@ -70,6 +70,10 @@ export function goesUnder(c: C) {
 function kept(c: C) {
   const { s } = host(c), k = c.counters;
   for (const p of up(c)) {
+    // The deck can be within reach vertically even through the tin roof.
+    // Keep the use key on the pipe or grate while a swimmer is underneath.
+    if (p.under || boxOf(p) >= 0) for (const boat of s.vehicles)
+      if (boat.kind === 'glassBoat' && flat(boat.position, p.position) < 5) k['shut/' + boat.id] = c.tick + 1;
     const was = k['box/' + p.id];
     if (p.vehicle !== null && was >= 0) {
       const v = s.vehicles[p.vehicle], at = pocket(was);
@@ -188,23 +192,29 @@ export function knocks(c: C) {
   // Whoever brushes past it in the dark has woken it a little. It is nearer later on.
   if (k['house/stirs'] === undefined) for (const p of up(c)) if (p.under && flat(p.position, COIL) < 2.5 && mark(c, 'house/touch')) cue(c, 'house/touch');
   if (there && mark(c, 'house/found')) cue(c, 'house/found');
+  const goal = host(c).s.objective;
+  if (goal && k['house/free'] === undefined && (k['house/found'] !== undefined || k.trident !== undefined))
+    goal.goal = k.trident === undefined ? 'Grab the trident' : 'Pry the grate open';
   const t = since(c, 'house/found');
   // They come up out of a long breath. She lets them have a few of the next ones between two sentences.
-  if (t > 1.2) say(c, 'real', { fresh: 99 });
-  if (told(c, 'real')) say(c, 'shoes', { fresh: 99 });
-  if (since(c, 'say/shoes') > 4.5) say(c, 'foot', { fresh: 99 });
+  if (t > 1.2 && !c.used('grate')) say(c, 'real', { fresh: 99 });
+  if (!c.used('grate') && told(c, 'real')) say(c, 'shoes', { fresh: 99 });
+  if (!c.used('grate') && since(c, 'say/shoes') > 4.5) say(c, 'foot', { fresh: 99 });
   // Whoever has picked it up on his way does not have to be told.
-  if (since(c, 'say/foot') > 6 && k.trident === undefined && c.prop('grate')?.active === false) say(c, 'iron', { fresh: 99 });
-  for (const p of up(c)) if (p.under && away(p.position, TRIDENT) < 1.6 && mark(c, 'trident')) cue(c, 'house/trident');
+  if (since(c, 'say/foot') > 0 && k.trident === undefined && c.prop('grate')?.active === false) say(c, 'iron', { fresh: 99 });
+  for (const p of up(c)) if (p.under && away(p.position, TRIDENT) < 1.85 && mark(c, 'trident')) cue(c, 'house/trident');
   on(c, 'grate', k.trident !== undefined && there && !c.used('grate'));
   // The plan was to come up again and row away. Then something above them bumps against wood that is theirs.
-  if (since(c, 'trident') > 2 && told(c, 'foot') && mark(c, 'house/boat')) cue(c, 'deep/bumps');
+  if (since(c, 'trident') > 2 && (told(c, 'foot') || c.used('grate')) && mark(c, 'house/boat')) cue(c, 'deep/bumps');
   const s = since(c, 'house/boat');
   for (const at of [1.1, 2.1]) if (s > at && mark(c, 'house/boat/' + at)) cue(c, 'deep/bumps');
   // It waits until somebody is on his way over the stage again and sees it.
   if (s > 3 && (up(c).some((p) => p.under && inHouse(p.position)[2] > PIT[1]) || (there && s > 8)) && mark(c, 'house/sinks')) sinks(c);
   if (there && since(c, 'house/sinks') > 4 && k['house/free'] === undefined) say(c, 'ours', { fresh: 8 });
-  if (c.used('grate') && mark(c, 'house/free')) cue(c, 'house/free');
+  if (c.used('grate') && mark(c, 'house/free')) {
+    cue(c, 'house/free');
+    if (goal) delete goal.goal;
+  }
   if (k['house/free'] !== undefined && k['house/current'] === undefined && (k['say/ours'] === undefined || told(c, 'ours'))) say(c, 'turns', { fresh: 5, shout: true });
   const f = since(c, 'house/free');
   if (f > 2.5 && mark(c, 'house/wakes')) cue(c, 'house/wakes');
@@ -236,11 +246,11 @@ export function forgotten(c: C) { if (c.tick % 60 === 0) for (const p of up(c)) 
 export function wayDown(c: C): Vec3 {
   const k = c.counters, crew = up(c), lead = crew[0];
   if (k['house/current'] !== undefined) return [WALK_WAY[0][0], LAKE + 0.4, WALK_WAY[0][1]];
-  // The iron can be found before her. Otherwise give her time to speak, but never require the line.
+  // The three air stops are optional. A swimmer who has found her needs the tool now.
   if (k.trident !== undefined) return pocket(2);
-  if (k['house/found'] !== undefined) return k['say/iron'] !== undefined || since(c, 'house/found') >= 60 ? TRIDENT : pocket(2);
-  // After a minute skip the optional air stops, even if everybody climbed back aboard.
-  if (since(c, 'knocks') >= 60) return pocket(2);
+  if (k['house/found'] !== undefined) return TRIDENT;
+  // After a short pause skip the optional air stops, even if everybody climbed back aboard.
+  if (since(c, 'knocks') >= 15) return pocket(2);
   if (lead && crew.every((p) => p.vehicle !== null) && k['dived/down'] === undefined)
     return byWater(c, flat(lead.position, areas.bend.center) < flat(lead.position, areas.spring.center) ? areas.bend.center : areas.spring.center);
   const been = (i: number) => c.players.some((p) => k[`air/${p.id}/${i}`] !== undefined);

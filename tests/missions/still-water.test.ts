@@ -12,7 +12,7 @@ import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/share
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { toLocal, toWorld } from '../../src/shared/course.ts';
 import { wayDoor } from '../../content/missions/05-still-water/choir.ts';
-import { boxOf, COIL, TRIDENT, wayDown } from '../../content/missions/05-still-water/house.ts';
+import { boxOf, breaths, COIL, TRIDENT, wayDown } from '../../content/missions/05-still-water/house.ts';
 import { MOUTH } from '../../content/missions/05-still-water/pit.ts';
 import { FOOT, GO, HOME, LEVER, wayUp } from '../../content/missions/05-still-water/cable.ts';
 import { BESIDE, FAR, RINGS, theyRing } from '../../content/missions/05-still-water/call.ts';
@@ -513,6 +513,17 @@ test('no hull stays over the light, so whoever climbs out there can go down', ()
   const { events } = swim(g, [[652, LAKE - 2.8, -379]], 4);
   assert.ok(said(events, 'dive/down') && g.s.players[0].under);
 });
+test('the theatre does not offer Drive through the roof of an air box', () => {
+  const g = from('house'), p = g.s.players[0], v = boat(g);
+  p.position = pocket(2);
+  p.vehicle = null;
+  delete p.under;
+  v.position = [p.position[0], LAKE, p.position[2]];
+  breaths(ctx(g));
+  assert.equal(g.s.counters['shut/' + v.id], g.s.time + 1);
+  assert.ok(!enter(g, p, false, v));
+});
+
 for (const crew of [1, 4]) test(`theatre guidance with ${crew}: a boat at the spring and a missed line cannot keep the grate shut`, () => {
   const g = from('house', crew), c = ctx(g), k = c.counters, lead = g.s.players[0];
   const places: Vec3[] = [[651, -38.27, -378], [652.4, -39.96, -380.7], [658, -38.27, -382], [648.5, -38.27, -375]];
@@ -520,11 +531,11 @@ for (const crew of [1, 4]) test(`theatre guidance with ${crew}: a boat at the sp
   lead.vehicle = boat(g).id;
   boat(g).occupants = [lead.id];
   delete k['dived/down'];
-  k.knocks = c.tick - 59 * 30;
+  k.knocks = c.tick - 14 * 30;
   assert.deepEqual(wayDown(c), crew === 1 ? areas.spring.center : pocket(0));
   k.knocks -= 30;
   assert.deepEqual(wayDown(c), pocket(2));
-  k['house/found'] = c.tick - 60 * 30;
+  k['house/found'] = c.tick;
   assert.equal(k['say/iron'], undefined);
   assert.deepEqual(wayDown(c), TRIDENT);
   k.trident = c.tick;
@@ -1108,7 +1119,7 @@ test('the lamp waits: a minute on the far bank, and nothing ends by itself', () 
   assert.ok(!said(run(g, 60, { at: [602, -36, -138] }), 'complete'));
 });
 
-test('the door upstairs: a wet coat opens it, and without one the third knock wakes them', () => {
+test('the door upstairs: one knock opens it, the wet coat keeps the ushers quiet', () => {
   const at = hall(-0.8, FLOOR, 7.3);
   const g = from('coats');
   run(g, 0.5, { at: LOBBY });
@@ -1119,7 +1130,8 @@ test('the door upstairs: a wet coat opens it, and without one the third knock wa
   assert.ok(said(e, 'door/opens') && act(g) === 'hall' && !g.world.blocked(...hall(-0.8, FLOOR + 0.1, 6.15), 0.3, 1.7));
   const bare = from('coats');
   run(bare, 0.5, { at: LOBBY });
-  for (let i = 0; i < 3; i++) { const v = press(bare, at, 0.1); v.push(...run(bare, 3, { at })); assert.equal(said(v, 'door/sign'), i < 2); assert.equal(said(v, 'door/opens'), i === 2); }
+  const reply = [...press(bare, at, 0.1), ...run(bare, 3, { at })];
+  assert.ok(said(reply, 'door/opens'));
   assert.ok(squadOf(bare, 'ushers')!.awake && act(bare) === 'hall');
 });
 test('inside: whoever moves while he looks round is told once. Whoever kneels is one of them', () => {

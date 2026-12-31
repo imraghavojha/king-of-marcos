@@ -38,7 +38,7 @@ const clock = (c: C) => { const k = c.counters, t = (k['call/clock'] ?? 0) / 30 
 const over = (c: C) => c.counters['call/lands'] !== undefined || c.counters['call/taken'] !== undefined;
 /** Whether it is their turn now. Once they have come there is nobody left to ring, and once they have been fetched neither. */
 export const theyRing = (c: C) => { const { into } = clock(c); return c.counters['call/runs'] === 1 && !c.counters['call/wait'] && !over(c) && into >= 0 && into < RINGS; };
-export const isIn = (c: C) => told(c, 'nine');
+export const isIn = (c: C) => told(c, 'nine') || since(c, 'call/home') > 7;
 /** It begins on the water, whether anybody stands at the lamp or not. */
 export function calls(c: C, [first, every]: readonly [number, number]) { if (mark(c, 'call')) { c.counters['call/first'] = first; c.counters['call/every'] = every; } }
 /** Everybody has been up there. The next bell gives them time to come down. */
