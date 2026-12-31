@@ -16,10 +16,10 @@ test('01 run seed 1, ticks 58–74: the red chair stops a body and the high back
   const home = tile().buildings.find(b => b.name === 'Arba Building 2')!;
   const world = new World([home]);
   assert.ok(world.blocked(3517.15, -25.36, -295.42, 0.3, 1.75));
-  assert.ok(world.blocked(3516.83, -24.25, -295.28, 0.04, 0.08, true, true));
-  assert.equal(world.blocked(3516.93, -24.25, -295.75, 0.04, 0.08, true, true), false, 'air above the seat');
+  assert.ok(world.ray(3516.83, -23.85, -295.28, 0, -1, 0, 0.5) >= 0);
+  assert.equal(world.ray(3516.93, -23.85, -295.75, 0, -1, 0, 0.5) >= 0, false, 'air above the seat');
   world.hp[1229] = 0;
-  assert.equal(world.blocked(3516.83, -24.25, -295.28, 0.04, 0.08, true, true), false);
+  assert.equal(world.ray(3516.83, -23.85, -295.28, 0, -1, 0, 0.5) >= 0, false);
 });
 
 test('01 home: cupboards above the separate counter, air between them and the worktop', built, () => {
@@ -33,7 +33,7 @@ test('01 home: cupboards above the separate counter, air between them and the wo
 });
 
 test('the same seed and floor used to draw ordinary rooms give them solid furniture', built, () => {
-  const { buildings, extra } = tile(), { looks, panels } = readLooks(extra);
+  const { buildings, extra } = loadCityTile(Uint8Array.from(readFileSync('assets/built/' + tilePath('20_5'))).buffer), { looks, panels } = readLooks(extra);
   let start = 0, furnished = 0;
   for (const [j, b] of buildings.entries()) {
     const c = contextOf(b, looks[j], panels.subarray(start, start += 4 * b.panels.length));
@@ -49,5 +49,5 @@ test('the same seed and floor used to draw ordinary rooms give them solid furnit
       assert.ok(p.furniture?.length, 'missing room ' + b.id + '/' + id);
     }
   }
-  assert.ok(furnished);
+  assert.ok(furnished > 10);
 });

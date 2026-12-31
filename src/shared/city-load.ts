@@ -1,3 +1,4 @@
+import { furnishRooms } from './room.ts';
 import { BUILDS, CITY_ROOT, CITY_VERSION, PANEL_KINDS, isFlat, type CityIndex, type CompiledBuilding, type GroundCut, type Panel } from './city.ts';
 import { SURFACES } from './constants.ts';
 import type { Vec3 } from './types.ts';
@@ -9,7 +10,7 @@ import type { Vec3 } from './types.ts';
 //   supports   u16 each, panel ids inside the same building, padded to 4 bytes
 //   floats     f32 pool for outlines, then openings
 //   names      utf-8
-//   extra      opaque bytes for the client only: looks and dressing
+//   extra      looks and dressing, including the room seed
 export const TILE_MAGIC = 0x31424d4b;
 export const HEADER_WORDS = 16;
 export const BUILDING_WORDS = 12;
@@ -25,11 +26,18 @@ export const tilePath = (tile: string) => `${CITY_ROOT}/tiles/${tile}.bin`;
 
 export interface CityTile {
   buildings: CompiledBuilding[];
-  /** Client-only bytes. The sim ignores them. */
+  /** The city worker also uses these bytes for its meshes. */
   extra: Uint8Array;
 }
 
 export function loadCityTile(data: ArrayBufferLike): CityTile {
+  const tile = readCityTile(data);
+  furnishRooms(tile.buildings, tile.extra, new Uint32Array(data, 0, HEADER_WORDS)[4]);
+  return tile;
+}
+
+/** The city before adding client dressing. For audits and repacking, so a round trip never bakes it twice. */
+export function readCityTile(data: ArrayBufferLike): CityTile {
   if (data.byteLength < HEADER_WORDS * 4) throw new Error('Truncated city tile');
   const header = new Uint32Array(data, 0, HEADER_WORDS);
   if (header[0] !== TILE_MAGIC || header[1] !== data.byteLength) throw new Error('Invalid city tile');
@@ -133,7 +141,8 @@ export function loadCityTile(data: ArrayBufferLike): CityTile {
     foot.half = [0.68, 0.045, 0.646];
     foot.yaw = p.yaw;
   }
-  return { buildings, extra: u8.subarray(extraOffset, extraOffset + extraBytes) };
+  const extra = u8.subarray(extraOffset, extraOffset + extraBytes);
+  return { buildings, extra };
 }
 
 export function loadCityIndex(index: CityIndex): CityIndex {
