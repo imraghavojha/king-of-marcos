@@ -1,3 +1,4 @@
+import { ANIMS } from '../../src/shared/constants.ts';
 import { existsSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -181,21 +182,21 @@ test('a group that goes down in the first round is helped up before the game goe
     assert.ok(up && said.includes('crowd/count') && !said.includes('restore'), `${n} players: ${said}`);
   }
 });
-test('the king asks one question, and whoever waits is back in the ring and will see him again', { skip: !installed }, () => {
+test('the king asks once without moving a visitor off the deck', { skip: !installed }, () => {
   const { g, said, run, c } = game();
   run(30, grass, () => said.includes('round/1'));
   g.s.players[0].position = bowl(-44, 27, 5.2);
   run(12);
   assert.ok(said.includes('king/asks') && !said.includes('moment/thrown'));
   assert.ok(local(g.s.players[0].position)[0] < -40, 'he is held where he was taken');
-  run(9, undefined, () => said.includes('moment/thrown'));
-  assert.ok(said.includes('king/nods') && local(g.s.players[0].position)[0] > -8 && c['king/gone'] === undefined);
+  run(9, undefined, () => said.includes('king/nods'));
+  assert.ok(said.includes('king/nods') && local(g.s.players[0].position)[0] < -40 && c['king/gone'] === undefined);
   assert.equal(c.broken, undefined);
   // The second time nobody asks him anything.
   said.length = 0;
   g.s.players[0].position = bowl(-44, 27, 5.2);
   run(4, undefined, () => said.includes('moment/thrown'));
-  assert.ok(said.includes('moment/thrown') && !said.includes('king/asks'));
+  assert.ok(!said.includes('moment/thrown') && !said.includes('king/asks'));
 });
 test('a hand raised against the king brings the Champion at once', { skip: !installed }, () => {
   const { g, said, run, c } = game();
@@ -254,7 +255,7 @@ test('the mood, the round and the lights survive a checkpoint', { skip: !install
   assert.equal(g.s.counters['fav/2'], 17);
   assert.ok(said.includes('stadium/floodlights'));
 });
-test('walking off ends in a net, and back at the mouth of the tunnel', { skip: !installed }, () => {
+test('walking off can end in a net but never a teleport', { skip: !installed }, () => {
   const { g, said, run, c } = game();
   run(40, bowl(88, 14, 0.3));
   assert.equal(c.broken, undefined);
@@ -265,7 +266,7 @@ test('walking off ends in a net, and back at the mouth of the tunnel', { skip: !
     if (!said.includes('moment/dragged')) g.s.players[0].netTicks = 90;
     run(1 / 30);
   }
-  assert.ok(said.includes('moment/dragged') && !outside(g.s.players[0].position));
+  assert.ok(!said.includes('moment/dragged') && outside(g.s.players[0].position));
 });
 test('a dog under the grass never gets further than its chain', { skip: !installed }, () => {
   const { g, run, said, c } = game();
@@ -461,10 +462,8 @@ test('the lit ropes can be cut with a strike and a short use, in either order', 
     run(1, grass);
     c.round = 2;
     c['over/2'] = g.s.time - 300;
-    c['tower/ax'] = 13;
-    c['tower/az'] = 17.5;
-    c['tower/leg'] = 1;
-    run(0.3, grass);
+    run(26, grass, () => c['tower/there'] !== undefined);
+    run(0.1, grass);
     assert.equal(g.s.objective?.goal, 'Cut both lit ropes');
     const x = 13 + (side ? 2.7 : -2.7), here = bowl(x, 20.7), id = 'lashing' + side;
     run(0.1, here);
@@ -489,10 +488,8 @@ test('crossbow bolts through both lamp knots bring down the siege tower', { skip
   run(1, grass);
   c.round = 2;
   c['over/2'] = g.s.time - 300;
-  c['tower/ax'] = 13;
-  c['tower/az'] = 17.5;
-  c['tower/leg'] = 1;
-  run(0.3, grass);
+  run(26, grass, () => c['tower/there'] !== undefined);
+  run(0.1, grass);
   for (const k of [0, 1]) {
     const to = g.runtime.prop('knot' + k)!.position;
     const from = bowl(k ? 21 : 5, 22, 1.6);
@@ -503,4 +500,27 @@ test('crossbow bolts through both lamp knots bring down the siege tower', { skip
     assert.equal(g.runtime.prop('lashing' + k)!.active, false);
   }
   assert.equal(g.runtime.alive('tower'), 0);
+});
+
+
+test('the arena camera makes room for two unarmoured fighters but ignores fallen men and the row above', () => {
+  const { g } = game(), { snapshot } = g.tick(), p = g.s.players[0], v = snapshot.soldiers;
+  p.stance = 'stand';
+  v.count = 2;
+  for (const i of [0, 1]) {
+    v.x[i] = grass[0] + i + 1;
+    v.y[i] = grass[1];
+    v.z[i] = grass[2];
+    v.flags[i] = 0;
+    if (v.pose) v.pose[i] = 0;
+    v.anim[i] = ANIMS.indexOf('run');
+  }
+  const guide = () => mission.approach('The bowl', grass, p, snapshot);
+  assert.ok(guide()?.wider);
+  assert.equal(guide()?.pull, 0);
+  v.y[1] += 3;
+  assert.equal(guide(), null);
+  v.y[1] -= 3;
+  v.anim[1] = ANIMS.indexOf('death');
+  assert.equal(guide(), null);
 });

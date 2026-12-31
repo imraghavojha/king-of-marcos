@@ -15,6 +15,12 @@ test('a player looking at the rescued group sees exactly one person in every occ
   let transferred = 0;
   for (let t = 0; t < 40; t++) {
     const { snapshot, events } = session.step([{ seq: t + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 }]);
+    if (t === 1) {
+      const p = g.s.players[0], [x, , z] = g.runtime.prop('names')!.position;
+      assert.ok(g.runtime.interact(p.position, 'use', false), 'the reader can use the page from the path');
+      assert.equal(g.world.course!.overlap(...p.position, 0.3, 1.7), 0);
+      assert.ok(g.world.course!.overlap(x, p.position[1], z, 0.3, 1.7) > 0.05, 'the boards hold the reader clear of the page');
+    }
     const f = timeline.read(g.mission, snapshot, events);
     quietFloor(f);
     arrivals.apply(f, () => true, [[-339, -2, 43]], g.world);

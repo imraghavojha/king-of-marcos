@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import { startAt } from '../../src/lab/adapter.ts';
-import { GRID, newMotion } from '../../src/shared/movement.ts';
+import { newMotion } from '../../src/shared/movement.ts';
 import { Button, type Vec3 } from '../../src/shared/types.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { areas } from '../../content/missions/16-first-day/places.ts';
@@ -35,7 +35,7 @@ test('the ridge holds a runner going straight on from the ladder, bench, rope an
   }
 });
 
-test('a fall after committing to the bench is caught on the next step and never resets the farewell', async () => {
+test('a fall after committing to the bench never teleports either player or resets the farewell', async () => {
   const level = (await levelFor('16-first-day'))();
   const g = new Game({ seed: 1, mission: level.mission.id, players: [
     { id: 0, name: '', character: 'raghav' }, { id: 1, name: '', character: 'dhruv' },
@@ -56,11 +56,10 @@ test('a fall after committing to the bench is caught on the next step and never 
     p.position[1] = 22.88;
     p.velocity = [0, -3.4, 0];
     const events = g.tick().events;
-    assert.ok(events.some((e) => e.type === 'brought' && e.player === 0));
+    assert.ok(!events.some((e) => e.type === 'brought' && e.player === 0));
     assert.equal(g.s.counters.sits, sat);
-    assert.equal(p.position[1], Math.ceil(23.22 * GRID) / GRID);
-    assert.ok(Math.abs(g.world.groundHeight(p.position[0], p.position[2], 23.45, true) - p.position[1]) < 0.05);
-    assert.deepEqual(p.velocity, [0, 0, 0]);
+    const [x, , z] = board(u, v);
+    assert.ok(Math.hypot(p.position[0] - x, p.position[2] - z) < 0.3, 'no return to the middle of the deck');
     assert.ok(friend.position[1] < 1);
   }
   for (let i = 0; i < 45 * 30 && g.s.objective?.id === 'king'; i++) g.tick();

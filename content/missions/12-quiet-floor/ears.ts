@@ -1,3 +1,4 @@
+import { turnTo } from '../../../src/sim/lure.ts';
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { pose } from '../../../src/sim/roles.ts';
@@ -100,17 +101,23 @@ export function along(way: Vec3[], d: number): { at: Vec3; yaw: number; end: boo
   }
   return { at: [...way[way.length - 1]], yaw: 0, end: true };
 }
-/** Moves a man who belongs to this mission, not to the engine. */
+// A sampled route describes a destination. A blocked walker still has only one stride on the next tick.
+export function stride(c: C, i: number, at: Vec3, run: boolean) {
+  const g = host(c), v = g.s.army.view, dx = at[0] - v.x[i], dz = at[2] - v.z[i];
+  const gap = Math.hypot(dx, dz), k = Math.min(1, (run ? 5.5 : 1.6) / 30 / Math.max(0.001, gap));
+  v.x[i] += dx * k;
+  v.z[i] += dz * k;
+  const y = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.42);
+  if (Math.abs(y - v.y[i]) < 0.5) v.y[i] = y;
+  if (gap > 0.01) turnTo(g, i, Math.atan2(-dx, -dz), 0.16);
+  return k === 1 && Math.abs(v.y[i] - at[1]) < 0.6;
+}
 export function step(c: C, i: number, way: Vec3[], d: number, run: boolean): boolean {
-  const g = host(c), a = g.s.army, v = a.view, { at, yaw, end } = along(way, d);
-  v.x[i] = at[0];
-  v.z[i] = at[2];
-  v.y[i] = g.world.groundHeight(at[0], at[2], at[1] + 0.7);
-  if (Math.abs(v.y[i] - at[1]) > 1) v.y[i] = at[1];
-  if (!end) v.yaw[i] = yaw;
-  v.anim[i] = end ? anim.idle : run ? anim.run : anim.walk;
+  const v = host(c).s.army.view, { at, end } = along(way, d);
+  const arrived = stride(c, i, at, run) && end;
+  v.anim[i] = arrived ? anim.idle : run ? anim.run : anim.walk;
   v.phase[i] = (c.tick / (run ? 20 : 34)) % 1;
-  return end;
+  return arrived;
 }
 export const slot = (c: C, group: string) => {
   const a = host(c).s.army, k = a.groups.indexOf(group);
@@ -165,9 +172,9 @@ export function again(c: C) {
   if (alarmed(c)) calm(c);
   const i = slot(c, 'blind'), p = c.players.find((q) => q.health > 0);
   if (i < 0 || !p || !(g.s.army.hp[i] > 0)) return;
-  // The old man is at the other end of his round, and has forgotten what he heard.
-  const v = g.s.army.view, far = (at: Vec3) => flat(at, p.position), n = BLIND_WAY.reduce((best, at, k) => (far(at) > far(BLIND_WAY[best]) ? k : best), 0);
-  [v.x[i], v.y[i], v.z[i]] = BLIND_WAY[n];
+  // Forget the alarm, keep his feet where the checkpoint put them.
+  const v = g.s.army.view, far = (at: Vec3) => Math.hypot(v.x[i] - at[0], v.z[i] - at[2]);
+  const n = BLIND_WAY.reduce((best, at, k) => far(at) < far(BLIND_WAY[best]) ? k : best, 0);
   for (const key of Object.keys(counters)) if (/^blind\/[a-z]$/.test(key)) delete counters[key];
   counters['blind/n'] = n + 1;
 }

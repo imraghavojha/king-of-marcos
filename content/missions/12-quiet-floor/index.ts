@@ -1,14 +1,14 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, BROTHERS, deskOf, start, starts, structures, WEST, WICKS } from './places.ts';
+import { areas, BESIDE_BENCH, BROTHERS, deskOf, start, starts, structures, WEST, WICKS } from './places.ts';
 import { alarmed, copyistsLeft, ears } from './ears.ts';
 import { blind, gallery } from './blind.ts';
 import { barProps } from './hold.ts';
 import { approach, door, indoors, out, readers, wayDown, wayUp } from './door.ts';
 import { called, hushed, life, things } from './life.ts';
 import { act as fire, ashes, peopled, wayOut } from './fire.ts';
-import { fireAreas, fireCourse } from './well.ts';
+import { fireAreas, fireCourse, STANDS } from './well.ts';
 import { lines, voices } from './lines.ts';
 
 // Seven floors, one of them lit. Nobody attacks until somebody rings, and nobody rings without a reason. See PLAN.md.
@@ -161,7 +161,7 @@ export default {
     },
     fire(house),
     {
-      id: 'door',
+      id: 'door', resumeAt: STANDS.four[0],
       goal: 'Down the south stairs',
       region: ['low', 'high', 'quad', 'terrace'],
       beacon: wayOut,
@@ -184,9 +184,9 @@ export default {
       done: (c) => c.id === 'door' && out(c),
     },
     {
-      id: 'names',
+      id: 'names', resumeAt: BESIDE_BENCH,
       region: ['quad'],
-      beacon: 'bench',
+      beacon: BESIDE_BENCH,
       enter: 'done',
       quiet: true,
       pace: 'walk',

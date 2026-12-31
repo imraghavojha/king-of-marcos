@@ -209,7 +209,8 @@ export function bigTick(g: Game) {
   const crew = s.players.filter(alive), course = g.world.course!;
   if (b.step < 0) {
     const at = spot(g, big.steps[0].matters.on ? { on: big.steps[0].matters.on, at: big.steps[0].matters.at as Vec3 } : big.steps[0].matters.at), here = crew.filter((p) => there(g, p, big.place));
-    if (!here.length) {
+    const due = big.fromHereAfter !== undefined && crew.length && g.runtime.elapsed >= big.fromHereAfter;
+    if (!here.length && !due) {
       if (b.since) delete course.state.gaze;
       b.since = b.faced = 0;
       delete b.moving;
@@ -228,10 +229,10 @@ export function bigTick(g: Game) {
     const wait = big.waits ?? (big.catchUp && b.moving !== undefined && s.time - b.moving < 45 ? big.catchUp + (close ? LAST : 0) : WAIT);
     b.faced = here.some((p) => faces(p, at)) ? b.faced + 1 : 0;
     // Together, or after a few seconds without the last one. And always with somebody looking, unless he will not.
-    if ((b.faced < 10 && waited < 12) || (here.length < crew.length && waited < wait)) return;
+    if (!due && ((b.faced < 10 && waited < 12) || (here.length < crew.length && waited < wait))) return;
     b.director = s.director.enabled;
     s.director.enabled = false;
-    if (!big.pass && big.waits === undefined) for (const p of crew) if (!here.includes(p)) bring(g, p, big.steps[0]);
+    if (!big.pass && big.fromHereAfter === undefined && big.waits === undefined) for (const p of crew) if (!here.includes(p)) bring(g, p, big.steps[0]);
     return enter(g, 0);
   }
   const step = big.steps[b.step], age = (s.time - b.since) / 30, c = g.runtime;
@@ -266,7 +267,7 @@ export function bigTick(g: Game) {
       return enter(g, big.steps.findIndex((o) => o.id === step.drawn));
     }
   } else for (const p of s.players) delete p.reaching;
-  if (s.time % 15 === 0 && !big.pass) {
+  if (s.time % 15 === 0 && !big.pass && big.fromHereAfter === undefined) {
     const from = step.stand?.length ? spot(g, step.stand[0]) : null,
       // What has closed behind them stays closed.
       closed = big.steps.flatMap((o, i) => (o.behind && (i < b.step || (i === b.step && age > 3)) ? [o.behind] : []));

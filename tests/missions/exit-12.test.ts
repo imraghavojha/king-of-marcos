@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { door } from '../../content/missions/12-quiet-floor/door.ts';
+import { door, TERRACE } from '../../content/missions/12-quiet-floor/door.ts';
 import { DOOR } from '../../content/missions/12-quiet-floor/places.ts';
 import { life } from '../../src/client/stage/missions/12-life.ts';
 import { Frame } from '../../src/client/stage/score.ts';
 import { Session } from '../../src/lab/session.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
 import { mapTick } from '../../src/sim/acts.ts';
+import { authority, forgetEngine } from '../../src/sim/authority.ts';
 import { errandTick } from '../../src/sim/errands.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 
-test('the lookout and the four readers keep their stride and a clear lane down the steps', async () => {
+test('the lookout and the four readers clear the door and gather beside the steps', async () => {
   const mission = '12-quiet-floor', level = await levelFor(mission);
   const g = new Session({ mission, seed: 1, act: 'door', players: [{ id: 0, name: '', character: 'raghav' }] }, level()).game;
   const c = g.runtime, { snapshot } = g.tick();
@@ -24,14 +25,18 @@ test('the lookout and the four readers keep their stride and a clear lane down t
     const h = c.person(id)!;
     h.position = [...starts[i]];
     h.mode = 'wait';
+    delete g.s.errands[id];
     return h;
   });
+  // The fixture moves the group to the lobby. Rebuild the solver at those positions.
+  forgetEngine(g);
   let least = Infinity;
   for (let i = 0; i < 840; i++) {
     g.s.time++;
     mapTick(g);
     errandTick(g);
     door(c);
+    authority(g);
     for (const [j, p] of group.entries()) for (const q of group.slice(j + 1)) {
       least = Math.min(least, Math.hypot(p.position[0] - q.position[0], p.position[2] - q.position[2]));
     }
@@ -45,5 +50,6 @@ test('the lookout and the four readers keep their stride and a clear lane down t
     }
   }
   assert.ok(least > 0.6, 'closest pair ' + least);
-  for (const h of group) assert.ok(h.position[0] > -359 && h.position[1] < -3, h.id + ' at ' + h.position);
+  for (const h of group) assert.ok(TERRACE.some(([x, y, z]) =>
+    Math.hypot(h.position[0] - x, h.position[1] - y, h.position[2] - z) < 1), h.id + ' at ' + h.position);
 });

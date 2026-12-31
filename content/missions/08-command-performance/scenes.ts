@@ -7,6 +7,7 @@ import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { across, onIt, stagePoint, STAGE } from './machines.ts';
 import { coming, company, house, rigs, type By } from './fight.ts';
+import { turnTo } from '../../../src/sim/lure.ts';
 import { boo, clears, loud, part } from './wardrobe.ts';
 import { lines } from './lines.ts';
 
@@ -115,9 +116,13 @@ export function scenes(c: C) {
   opens(c, s);
   if (over(c, s.id)) return;
   extras(c, s);
-  // A scene without anybody in it is not played. It waits for them, and so does he.
-  // Real swords wait for nobody: they come after whoever has gone outside.
-  if (!c.players.some(inHall) && !real(c)) { for (const key of ['next', 'at', 'his', 'wrong', 'event']) if (m[k + key] !== undefined) m[k + key]++; return; }
+  // Give a player knocked into the wings time to return. After that the Herald
+  // plays their part. Repeated trips backstage cannot freeze the scene clock.
+  if (!c.players.some(inHall) && !real(c) && (m[k + 'pause'] ?? 0) < 25 * 30) {
+    m[k + 'pause'] = (m[k + 'pause'] ?? 0) + 1;
+    for (const key of ['next', 'at', 'his', 'wrong', 'event']) if (m[k + key] !== undefined) m[k + key]++;
+    return;
+  }
   // Whoever came in with a gun gets the same scene, only that nobody in it is acting.
   if (loud(c) && since(c, k + 'began') > 3) c.act({ group: 'extras', pose: 'join' });
   event(c, s);
@@ -315,11 +320,11 @@ export function reads(c: C) {
   const boss = c.boss('herald'), g = host(c), s = sceneOf(c);
   if (!boss?.health) return;
   const m = c.counters, k = (s?.id ?? '') + '/', v = g.s.army.view, i = v.id.indexOf(boss.id), down = since(c, 'h/down') >= 0 && since(c, 'h/down') < 3.2, his = m[k + 'st'] === HIS && m[k + 'at'] !== undefined, lamp = pool(c), dead = c.big === 'cut' && since(c, 'big/still') >= 0 ? c.players.find(upon) : undefined, to: Vec3 = dead ? [dead.position[0] + 1.1, 0, dead.position[2]] : down ? [v.x[i], 0, v.z[i]] : his && lamp ? lamp : DESK;
-  const dx = to[0] - v.x[i], dz = to[2] - v.z[i], d = Math.hypot(dx, dz), step = Math.min(d, fit(his ? 3.8 : 2.6) / 30), [hx, , hz] = stagePoint(0, 11);
+  const dx = to[0] - v.x[i], dz = to[2] - v.z[i], d = Math.hypot(dx, dz), step = Math.min(d, (his ? 3.8 : 1.6) / 30), [hx, , hz] = stagePoint(0, 11);
   if (d > 0.05) { v.x[i] += (dx / d) * step; v.z[i] += (dz / d) * step; }
   v.y[i] = g.world.groundHeight(v.x[i], v.z[i], STAGE + 0.6);
-  v.yaw[i] = d > 0.3 ? Math.atan2(-dx, -dz) : Math.atan2(v.x[i] - hx, v.z[i] - hz);
-  const anim = down ? 'getUp' : d > 0.3 ? 'walk' : his ? 'cheer' : dead ? 'pray' : m[k + 'at'] !== undefined && since(c, k + 'at') < 2.5 ? 'point' : 'idle';
+  turnTo(g, i, d > 0.3 ? Math.atan2(-dx, -dz) : Math.atan2(v.x[i] - hx, v.z[i] - hz), 0.16);
+  const anim = down ? 'getUp' : d > 0.3 ? his ? 'run' : 'walk' : his ? 'cheer' : dead ? 'pray' : m[k + 'at'] !== undefined && since(c, k + 'at') < 2.5 ? 'point' : 'idle';
   v.anim[i] = ANIMS.indexOf(anim);
   v.phase[i] = down ? Math.min(0.99, since(c, 'h/down') / 3.2) : (v.phase[i] + (anim === 'walk' ? 0.045 : 0.02)) % 1;
 }

@@ -2,7 +2,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import { inside } from '../../../src/sim/region.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, DOOR, DOWN, READERS, TURNS, UP } from './places.ts';
+import { areas, BESIDE_BENCH, DOOR, DOWN, READERS, TURNS, UP } from './places.ts';
 import { ring } from './ears.ts';
 import { barProps, hold } from './hold.ts';
 import { lines } from './lines.ts';
@@ -58,44 +58,27 @@ export function wayDown(c: C): Vec3 {
   if (z > 58) return areas.breakIn.center;
   if (x < -391) return [-389, 3.18, 46];
   if (x < -360) return areas.steps.center;
-  return areas.bench.center;
+  return BESIDE_BENCH;
 }
 
-const SHOULDER = 0.75, /** Seconds until the door is down and the way through it is known. */ LIES = 1.2;
-/**
- * Whoever goes along stops one pace from the same player, by the same way, and so all of them stood in one spot. Each keeps a shoulder's
- * width from the next, and makes room for the player.
- */
-export function apart(c: C) {
-  const { s, world } = host(c), all = s.people, moves = (k: number) => all[k].mode === 'follow' && !s.climbs.has(all[k].id);
-  const aside = (at: Vec3, x: number, z: number) => {
-    const to: Vec3 = [at[0] + x, 0, at[2] + z];
-    to[1] = world.groundHeight(to[0], to[2], at[1] + 0.4);
-    if (Math.abs(to[1] - at[1]) < 0.4 && !world.blocked(...to, 0.25, 1.6)) [at[0], at[1], at[2]] = to;
-  };
-  for (let i = 0; i < all.length; i++) {
-    if (!moves(i)) continue;
-    const at = all[i].position, others = [...all.flatMap((h, j) => (j !== i && h.mode !== 'carry' ? [{ to: h.position, share: moves(j) ? 0.5 : 1 }] : [])), ...c.players.flatMap((q) => (q.health > 0 ? [{ to: q.position, share: 1 }] : []))];
-    for (const { to, share } of others) {
-      const x = at[0] - to[0], z = at[2] - to[2], far = Math.hypot(x, z);
-      if (far >= SHOULDER || Math.abs(at[1] - to[1]) > 1) continue;
-      const by = Math.min(0.06, (SHOULDER - far) * share), turn = far > 0.02 ? Math.atan2(z, x) : i * 2.4;
-      aside(at, Math.cos(turn) * by, Math.sin(turn) * by);
-    }
-  }
-}
-
-/** One after the other through that door as soon as it lies, and each to a place of his own on the steps. Never west of the middle: the way there leads under them. */
+/** Seconds until the door is down. */
+const LIES = 1.2;
+// Clear the exit in single file and wait on the open terrace. Below the
+// first landing the rail narrows to one route for both the party and the students.
+export const TERRACE: Vec3[] = [
+  [-384.9, 3.18, 44.8], [-384.7, 3.18, 46.2], [-384.5, 3.18, 47.6],
+  [-384.3, 3.18, 49], [-384.1, 3.18, 50.4],
+];
 function leave(c: C) {
   const t = since(c, 'door/open');
-  if (c.id !== 'door' || t < LIES || t >= 6) return;
+  if (c.id !== 'door' || t < LIES) return;
   // From the far end of the lobby a reader has several metres on the
   // lookout by the door. Sending them in seat order let him run through
   // the column, then share a step with a reader all the way down.
   const group = ['reader/0', 'reader/1', 'reader/2', 'reader/3', 'tally'];
   const waiting = group.filter((id) => c.counters['leaves/' + id] === undefined);
   const k = group.length - waiting.length;
-  if (!waiting.length || t < LIES + k * 0.4) return;
+  if (!waiting.length || t < LIES + k * 0.7) return;
   const [u, , v] = areas.exit.center;
   let first = '', nearest = Infinity;
   for (const id of waiting) {
@@ -104,12 +87,10 @@ function leave(c: C) {
     const d = Math.hypot(h.position[0] - u, h.position[2] - v);
     if (d < nearest) { nearest = d; first = id; }
   }
-  const [x, y, z] = areas.steps.center;
-  if (first && mark(c, 'leaves/' + first)) c.act({ person: first, to: [x + 1.3 * (k % 3), y, z + 1.4 * (k > 2 ? 1 : 0)], pace: 'run' });
+  if (first && mark(c, 'leaves/' + first)) c.act({ person: first, to: TERRACE[k], pace: 'run' });
 }
 /** Push until alarm sounds. It works from both sides, in every act. */
 export function door(c: C) {
-  apart(c);
   leave(c);
   const { counters } = c, g = host(c), base = g.world.panelBase(DOOR), gone = base !== undefined && g.world.hp[base] <= 0;
   const pushed = c.used('exit') || c.used('breakIn');
@@ -161,9 +142,10 @@ function open(c: C, destroyed = false) {
 }
 
 /** Four people who have been reading the tax code aloud for a week. */
+export const LOBBY: Vec3[] = [[-407.5, 3.18, 62.5], [-406.2, 3.18, 63.4], [-407, 3.18, 64.4], [-405.4, 3.18, 62.2]];
 export function readers(c: C) {
   const { counters } = c;
-  if (mark(c, 'readers/here')) READERS.forEach((at, k) => c.act({ person: 'reader/' + k, kind: 'student', at }));
+  if (mark(c, 'readers/here')) (c.id === 'door' || c.id === 'names' ? LOBBY : READERS).forEach((at, k) => c.act({ person: 'reader/' + k, kind: 'student', at }));
   if (counters.readers || !c.near('lab', 5) || c.tick % 10) return;
   // Not while somebody stands over them.
   const g = host(c), v = g.s.army.view, [x, y, z] = areas.lab.center;

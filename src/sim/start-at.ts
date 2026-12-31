@@ -15,7 +15,7 @@ export function startAt(g: Game, id: string): void {
   if (mission.acts?.length) {
     const list = mission.acts, where = (i: number): Vec3 | null => { const { beacon } = list[i], at = typeof beacon === 'function' ? beacon(runtime) : beacon; return at ? g.point(at) : null; };
     s.openingHold = false;
-    stand(g, where(index - 1) ?? mission.start);
+    stand(g, list[index].resumeAt ?? where(index - 1) ?? mission.start);
     enterAct(g, index);
     // The goal of the act before can be the goal of this one too. Whoever starts there would be done at once, so start further back.
     const from = [...list.slice(0, index - 1).map((_, i) => where(i)).reverse(), mission.start, ...list[index].region.map((name) => mission.areas[name].center)];
