@@ -213,6 +213,19 @@ test('he with the shoes is sent out with them: his keys are in the lane now, on 
   run(inside, 0.3);
   assert.equal(act(inside), 'pens');
 });
+test('the horn hangs there for whoever has shot the man beside it, and whoever has woken him gets it as well', () => {
+  for (const how of ['dead', 'awake'] as const) {
+    const g = begin(), a = g.s.army, him = () => [...a.view.id.keys()].filter((i) => i < a.view.count && a.groups[a.group[i]] === 'hornman');
+    run(g, 1, { at: [HORN[0] + 1, HORN[1], HORN[2]] });
+    assert.ok(him().length, 'he is there');
+    if (how === 'dead') for (const i of him()) a.hp[i] = 0; else for (const q of g.s.acts.squads) if (him().includes(q.first)) q.awake = true;
+    run(g, 0.2, { at: [HORN[0] + 1, HORN[1], HORN[2]] });
+    assert.ok(prop(g, 'horn').active, `${how}: the goal says "Blow their horn", and the key does nothing at it`);
+    const events = run(g, 0.4, { at: [HORN[0] + 1, HORN[1], HORN[2]], look: HORN, buttons: Button.use, holds: true });
+    assert.ok(said(events, 'horn/have') || said(run(g, 0.2), 'horn/have'), how);
+    assert.ok(!prop(g, 'horn').active);
+  }
+});
 test('two of us, two horns: the yard gets up for the first and waits, and marches for the second. A friend who comes late changes nothing any more', () => {
   const g = begin(2), yard = () => g.s.counters['host/leaves'] !== undefined;
   run(g, 7);

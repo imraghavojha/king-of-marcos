@@ -10,6 +10,7 @@ import { roles } from '../../src/client/stage/people.ts';
 import { firstDay as score } from '../../src/client/stage/missions/16-first-day.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
 import { BENCH, BESIDE, BOARD, BREAD, CHAIR, COUNTER, DESK, DOORS, FOUND, FREE, GAME, goesOn, HINT, IDS, LEADS, LOOKOUT, PHONES, PUPILS, ROUND, TABLE, TEACHER, type Id } from '../../content/missions/16-first-day/life.ts';
+import { thumb } from '../fixtures/thumb.ts';
 import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 
 // Life in the last mission, on its real ground. For each of the ten: it goes on alone, and each way of meeting it comes to an end.
@@ -36,7 +37,8 @@ function run(g: Game, seconds: number, { at, look, buttons = 0, gap = 0.5, keys,
       if (at) { p.position = [at[0] + p.id * gap, g.world.groundHeight(at[0], at[2], at[1] + 0.6), at[2]]; p.velocity = [0, 0, 0]; }
       p.health = 100;
       const e = [p.position[0], p.position[1] + 1.62, p.position[2]], d = look && [look[0] - e[0], look[1] - e[1], look[2] - e[2]];
-      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: keys?.[0] ?? 0, yaw: keys?.[1] ?? (d ? Math.atan2(-d[0], -d[2]) : 0), pitch: d ? Math.atan2(d[1], Math.hypot(d[0], d[2])) : 0, weaponSlot: 0, buttons: buttons & Button.fire && i % 10 ? 0 : buttons });
+      const held = buttons & Button.fire && i % 10 ? 0 : buttons;
+      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: keys?.[0] ?? 0, yaw: keys?.[1] ?? (d ? Math.atan2(-d[0], -d[2]) : 0), pitch: d ? Math.atan2(d[1], Math.hypot(d[0], d[2])) : 0, weaponSlot: 0, buttons: held & Button.use ? (held & ~Button.use) | thumb(g, g.s.players.indexOf(p)) : held });
     }
     events.push(...g.tick().events);
     each?.();

@@ -95,7 +95,10 @@ export function propInReach(g: Game, p: PlayerState, i: number, more = 0) {
   if (!prop?.active || def.via !== 'use') return false;
   const [x, y, z] = p.position, at = prop.position, r = (def.radius ?? 2) + more;
   // What is dragged or held open has its mark at its foot.
-  return dist(at, p.position) < r * r && !g.world.covered(x, y + 1, z, at[0], at[1] + (def.heavy || def.hold ? 0.5 : 0), at[2]);
+  if (dist(at, p.position) >= r * r) return false;
+  // His chest or his eyes: he reaches over the back of a chair to what stands on the table behind it. Through a wall neither of them comes.
+  const foot = at[1] + (def.heavy || def.hold ? 0.5 : 0);
+  return !g.world.covered(x, y + 1, z, at[0], foot, at[2]) || !g.world.covered(x, y + eyeHeight(p), z, at[0], foot, at[2]);
 }
 const wounded = (h: Game['s']['people'][number]) => h.kind === 'wounded' && h.health !== 0 && h.mode !== 'carry' && h.mode !== 'drag';
 

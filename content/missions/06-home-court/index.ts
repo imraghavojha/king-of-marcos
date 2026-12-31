@@ -157,7 +157,7 @@ export default {
         if (needs(c) > 1 && !has(c, 1)) return [lines.north];
         return [lines.where];
       },
-      settle: [{ setProp: 'blow', active: false }, { setProp: 'blow2', active: false }],
+      settle: [{ setProp: 'horn', active: false }, { setProp: 'blow', active: false }, { setProp: 'blow2', active: false }],
       // Whoever has his keys without any horn does not need one.
       done: (c) => blown(c) >= 0 || have(c) || c.inside('floor'),
     },

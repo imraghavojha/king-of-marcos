@@ -19,6 +19,7 @@ import { UNITS } from '../../src/shared/constants.ts';
 import { toWorld } from '../../src/shared/course.ts';
 import { launch } from '../../src/sim/combat.ts';
 import { looks } from '../fixtures/looks.ts';
+import { thumb } from '../fixtures/thumb.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
 // Mission 7 on the real ground, because its river is the mission. One test for each way it can be played, the wrong ones included.
@@ -36,7 +37,7 @@ function run(g: Game, seconds: number, { at, buttons = 0, until, mortal }: How =
       const spot = places[k];
       if (spot) { p.position = [spot[0], g.world.groundHeight(spot[0], spot[2], spot[1] + 0.6), spot[2]]; p.velocity = [0, 0, 0]; }
       if (!mortal) p.health = 100;
-      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, ...(buttons & Button.use ? looks(g, p) : { yaw: 0, pitch: 0 }), weaponSlot: 0, buttons });
+      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, ...(buttons & Button.use ? looks(g, p) : { yaw: 0, pitch: 0 }), weaponSlot: 0, buttons: buttons & Button.use ? (buttons & ~Button.use) | thumb(g, k) : buttons });
     });
     events.push(...g.tick().events);
     if (until?.(events)) break;
