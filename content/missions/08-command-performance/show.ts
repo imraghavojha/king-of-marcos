@@ -108,6 +108,7 @@ function perform(c: C) {
   });
   // Relief. Whoever comes and stands among them takes a place, and somebody walks off. How fast depends on the coat.
   if (disguised(c)) {
+    const middle = between(last, at, k);
     const who = c.players.find((p) => p.health > 0 && Math.abs(p.position[1] - STAGE) < 0.6 && Math.hypot(p.position[0] - middle[0], p.position[2] - middle[2]) < 3.2), as = who && part(c, who.id);
     if (who) c.counters['relief'] = (c.counters['relief'] ?? 0) + 1 / 30;
     const next = cast.findIndex((_, i) => !off(c, i));
