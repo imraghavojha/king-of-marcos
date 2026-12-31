@@ -13,7 +13,7 @@ import { big, LANDED } from '../../content/missions/16-first-day/breach.ts';
 import { beside, blows, blowsOf } from '../../src/shared/blow.ts';
 import { GROUNDS, MAIN, PARTS } from '../../content/missions/16-first-day/wall.ts';
 import { heroId } from '../../src/shared/city-load.ts';
-import { areas, CREST, HANDS } from '../../content/missions/16-first-day/places.ts';
+import { areas, bays, CREST, HANDS, THEIRS } from '../../content/missions/16-first-day/places.ts';
 import { firstDay as score } from '../../src/client/stage/missions/16-first-day.ts';
 import { common } from '../../src/client/stage/common.ts';
 import { floor } from '../../src/client/stage/missions/16-crowd.ts';
@@ -60,6 +60,7 @@ test('the breach goes through all its steps for somebody who only pushes on thro
   assert.ok(!events.some((e) => e.type === 'stunt' && e.kind === 'swept'), 'and nobody is drawn along a line');
   assert.ok(events.some((e) => e.type === 'stunt' && e.kind === 'held'), 'somebody has him by the collar');
   assert.equal(heard(events, 'tower0/falls'), 1);
+  assert.equal(g.s.counters['breach/felled0'], undefined, 'a player who stayed at the edge was also thrown');
 });
 test('the wall is the real one, and it breaks before his eyes: nobody is set down somewhere else, and no picture goes black', built, () => {
   const jumps: string[] = [], black: string[] = [], at = new Map<string, number>(); let was: Vec3 | undefined, standing = -1, thrown = -1;
@@ -135,14 +136,23 @@ test('whoever backs away in the crush and shoots has shields at his back after t
       for (const q of g.s.players) { const away = on && q === p; g.input(q.id, { seq: g.s.time + 1, moveX: 0, moveY: !on ? 0 : away ? -1 : 1, yaw: on ? Math.atan2(q.position[0] - FOOT[0], q.position[2] - HANDS[q.id]) : -Math.PI / 2, pitch: 0, weaponSlot: 0, buttons: away && t % 8 < 4 ? Button.fire : 0 }); }
       const was = p.position[0]; g.tick(); if (!on) continue;
       const [x, , z] = p.position, men = Array.from({ length: v.count }, (_, i) => i).filter((i) => g.s.army.hp[i] > 0 && !v.engine[i]).map((i) => [v.x[i] - x, v.z[i] - z]);
-      // Half a second each: nobody in mail runs faster than 4 m/s.
-      if (k % 15 === 0) for (let i = 0; i < v.count; i++) { if (g.s.army.groups[g.s.army.group[i]] !== 'press' || !(g.s.army.hp[i] > 0)) continue; const was = stood.get(v.id[i]); if (was && k) runs = Math.max(runs, Math.hypot(v.x[i] - was[0], v.z[i] - was[1]) * 2); stood.set(v.id[i], [v.x[i], v.z[i]]); }
+      // Count half-second runs. A body thrown by a hit has an impulse
+      // of its own. Start measuring again once he is on his feet.
+      for (let i = 0; i < v.count; i++) {
+        const a = g.s.army, id = v.id[i];
+        if (a.groups[a.group[i]] !== 'press' || !(a.hp[i] > 0)) continue;
+        if (a.thrown[i]) { stood.delete(id); continue; }
+        if (k % 15) continue;
+        const was = stood.get(id);
+        if (was) runs = Math.max(runs, Math.hypot(v.x[i] - was[0], v.z[i] - was[1]) * 2);
+        stood.set(id, [v.x[i], v.z[i]]);
+      }
       best = Math.max(best, x); moved = Math.max(moved, Math.abs(x - was) * 30); if (k === 105) at3 = best - x; if (k > 105 && k < 330) { most = Math.max(most, best - x - at3); if (men.filter(([a, b]) => a < -0.2 && Math.hypot(a, b) < 1.5).length) shut++; }
       const alone = players > 1 && g.s.players.every((q) => q === p || Math.hypot(q.position[0] - x, q.position[2] - z) > 4) && men.filter(([a, b]) => a > 0 && a < 3 && Math.abs(b) < 1.3).length > 1; left = alone ? left + 1 : 0; longest = Math.max(longest, left);
     }
     const ticks = g.s.time - (g.s.counters['breach/pushes'] ?? 0), closed = ((g.s.counters['breach/shut' + p.id] ?? 1e6) - (g.s.counters['breach/pushes'] ?? 0)) / 30, all = `${players} players: ${JSON.stringify({ at3, most, shut, longest, moved, ticks, closed, runs })}`;
     assert.ok(ticks < 14.5 * 30 && longest < 150 && moved < 6, all);
-    assert.ok(closed < 3.5 && runs < 4.4, all); if (players === 1) assert.ok(at3 < 3 && most < 2 && shut > 168, all);
+    assert.ok(closed < 3.5 && runs > 0 && runs < 4.4, all); if (players === 1) assert.ok(at3 < 3 && most < 2 && shut > 168, all);
   }
 });
 test('whoever falls from a ladder comes down on those below, who go over, and nobody dead hangs in the air', built, () => {
@@ -237,17 +247,36 @@ test('the hold: they run out of the dark into the light and are met on the heap,
 
 test('at the gate of the stockade somebody says what holds it, once, and the marker waits for whoever lifts the beam', built, () => {
   const quad = () => { const g = new Game({ seed: 3, mission: '16-first-day', players: [{ id: 0, name: '', character: 'raghav' }] }, level()); startAt(g, 'quad'); return g; };
-  const stands = (g: Game, seconds: number, [x, y, z]: Vec3, buttons = 0) => {
+  const stands = (g: Game, seconds: number, [x, y, z]: Vec3, buttons = 0, check?: () => void) => {
     const events: SimEvent[] = [], p = g.s.players[0];
     for (let t = 0; t < seconds * 30; t++) {
       p.position = [x, g.world.groundHeight(x, z, y + 1), z]; p.velocity = [0, 0, 0]; p.health = 100; p.stance = 'stand';
       g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: -Math.PI / 2, pitch: 0, weaponSlot: 0, buttons });
       events.push(...g.tick().events);
+      check?.();
     }
     return events;
   };
   const said = (events: SimEvent[], what: string) => events.filter((e) => e.type === 'line' && e.id.startsWith(what)).length;
   const g = quad(), at: Vec3 = [areas.bar.center[0] - 1.4, areas.bar.center[1] - 1, areas.bar.center[2]], target = () => g.s.objective!.target;
+  // With the siege active the enemy can burn down its own stockade.
+  // Check the live marker until that happens, and require two broken
+  // panels for a change without a hand on the bar.
+  const siege = quad(), base = siege.world.panelBase(THEIRS)!;
+  const live = stands(siege, 91, at, 0, () => {
+    if (siege.s.counters.stockade === undefined) assert.deepEqual(siege.s.objective!.target, areas.bar.center);
+    else if (siege.s.time === siege.s.counters.stockade) {
+      assert.ok(bays.filter((_, i) => siege.world.hp[base + i] <= 0).length >= 2);
+      assert.deepEqual(siege.s.objective!.target, areas.behind.center);
+    }
+  });
+  assert.equal(said(live, 'Lift the beam off the gate.'), 1);
+  assert.equal(said(live, 'We can go round'), 0);
+  assert.equal(heard(live, 'stockade/falls'), siege.s.counters.stockade === undefined ? 0 : 1);
+  assert.equal(siege.runtime.work('bar'), 0);
+  // Exercise the full wait and both parts of the lift separately on
+  // an intact gate, without a fire-pot wave interrupting the test.
+  g.runtime.act({ director: false });
   const events = stands(g, 80, at);
   assert.equal(said(events, 'Lift the beam off the gate.'), 1);
   assert.equal(said(events, 'We can go round'), 0);
@@ -387,9 +416,16 @@ test('the burning tower: all of it is in the picture for more than two and a hal
   assert.ok(best > 75, `all of it for ${(best / 30).toFixed(1)} s`);
   assert.ok(over && least > 1.5 && least < 9, `it comes down ${least.toFixed(1)} m from him`);
 });
+// The edge of the ridge is outside the knockdown radius. A player
+// testing the blow must step forward. Nobody pushes him off the edge.
+function approachTower(g: Game) {
+  const from = g.s.counters['breach/falls'];
+  if (from !== undefined && g.s.time - from < 14)
+    g.input(0, { ...g.s.kit[0].frame, yaw: -Math.PI / 2, moveY: 1 });
+}
 test('the tower strikes: it is told once and two seconds ahead, nobody of ours stands where it lies, whoever is near it goes down and gets up by himself, and everybody on the heap moves', built, () => {
   const line = new Timeline(), poses = new Map<string, Set<string>>(), under: string[] = []; let told = new Set<number>(), warned = 99, down = 0, fell = false, up = -1, flat_ = -99, hit = 0;
-  breach(130, 'over', undefined, (g, out) => {
+  breach(130, 'over', approachTower, (g, out) => {
     const f = line.read(g.mission, out.snapshot, out.events), course = g.world.course!, k = course.piece('burning'), then = course.state.thens[k], p = g.s.players[0]; score(f);
     if (!then) return;
     const age = (g.s.time - then) / 30 - LANDED, list = blows(course, g.s.time).filter((b) => b.piece === k && b.hit >= g.s.time);
@@ -409,7 +445,7 @@ test('the tower strikes: it is told once and two seconds ahead, nobody of ours s
 });
 test('where the tower throws him nobody dead lies, and nobody is taken away before his eyes for that', built, () => {
   let near: string[] | undefined; const was = new Map<number, [number, number, number]>(), jumps: string[] = [];
-  breach(130, 'over', undefined, (g) => {
+  breach(130, 'over', approachTower, (g) => {
     const a = g.s.army, v = a.view, p = g.s.players[0], hit = g.s.counters['breach/strikes'], late = g.s.counters['breach/tower'] !== undefined;
     if (late && hit === undefined) for (let i = 0; i < v.count; i++) {
       const q = was.get(v.id[i]); if (Math.hypot(v.x[i] + 313.8, v.z[i] - 43) > 3) { was.delete(v.id[i]); continue; }
