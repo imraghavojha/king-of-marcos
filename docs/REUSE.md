@@ -20,11 +20,19 @@ The order of the owner of 31 December ([his words](owner/2026-12-31.md)): readin
 | Animation | `src/client/characters/{motion,mover,players,physical}` | Motion matching, springs and foot locks written after orangeduck/Motion-Matching and JLPM22/MotionMatching (MIT); the ragdoll method after ActiveRagdoll | three's AnimationMixer and CCDIKSolver, closed-chain-ik, xstate, ozz in WebAssembly, the original motion matching, a plain Rapier ragdoll ([evidence](audit/reuse-animation.md), 31 December) | **Decided, see below** |
 | Camera | `src/client/core/camera.ts` (1,907 lines), `near.ts` | one sweep after Godot's SpringArm3D (MIT) | camera-controls, three-player-controller, spring arm, Phantom Camera's shape arm, four rays with our framing, in missions 1, 8, 11, 12 ([evidence](audit/reuse-camera.md), 31 December) | **Decided, see below** |
 | Interactions | `src/sim/offers.ts`, `players.ts`, `src/client/ui/prompts.ts` | nothing | pmndrs pointer events, XState, Mistreevous, the selection of Godot Interaction System, in mission 4 and on a course ([evidence](audit/reuse-interactions.md), 31 December) | **Decided, see below** |
-| Finding the way (soldiers, companions, people) | `src/sim/navigation.ts`, `lanes.ts`, `errands.ts` with its own way round parked cars | nothing | recast-navigation 0.44 (MIT, WebAssembly, moving obstacles) | experiment D, running |
+| Finding the way (soldiers, companions, people) | `src/sim/navigation.ts`, `lanes.ts`, `errands.ts` with its own way round parked cars | nothing | recast-navigation 0.44 and navcat 0.5 (both MIT), in missions 4, 6, 9, 10, 12, 13, 14 ([evidence](audit/reuse-navigation.md), 31 December) | **Decided, see below** |
 
 Every new substantial system gets a line here before it is written.
 
 ## Decided
+**Finding the way** (experiment D, by somebody who did not write ours; the lead decided on 31 December). No package goes into the game. Map, search and avoidance were judged apart.
+
+| Part | Decision | Reason with its number |
+|---|---|---|
+| Map | Ours stays, and takes one idea: a step between two squares is tried with the width of the body, not with 0.13 m | Recast's map is better (0 to 166 of 1,000 ways brush something solid, ours 368 to 697). But with its ways in the real game nobody arrived sooner or stood less, a broken wall costs it 22 to 141 ms against 2 to 4, and for missions 13 and 14 it is too large to send |
+| Search | Ours stays | 1,500 men with one goal: 1 to 2 ms, recast 14 to 17 |
+| Avoidance | Ours stays | 40 men past a bus in 8 s, recast 11 to 12.5; recast's crowd cannot be saved and loaded. Eight against eight in a door jam with all three: that needs a rule of our own, who waits |
+
 **Animation** (experiment B, by somebody who did not write ours; the lead decided on 31 December). No library replaces a part of ours as a whole, and no new package goes into the game.
 
 | Part | Decision | Reason with its number |

@@ -1099,7 +1099,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   v[0] -= ridesX;
   v[2] -= ridesZ;
   const feet = grounded && !swimming && !m.ticks && !down;
-  const touches = stride(p, world, (v[0] + (p.swept ? p.swept[0] : 0)) * dt, (v[2] + drift + (p.swept ? p.swept[1] : 0)) * dt, radius, height, gait.on && feet && !m.thrown ? { x: askX, z: askZ } : undefined);
+  const touches = stride(p, world, (v[0] + (p.swept ? p.swept[0] : 0)) * dt, (v[2] + drift + (p.swept ? p.swept[1] : 0)) * dt, radius, height, gait.on && feet && !m.thrown && !inOtherHands(p) ? { x: askX, z: askZ } : undefined);
   v[0] += ridesX;
   v[2] += ridesZ;
   // Whoever lies on the ground does not move because he lies, not because a wall holds him.

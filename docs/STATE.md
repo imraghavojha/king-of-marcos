@@ -21,7 +21,7 @@
 | Missions 2 6 10 14; ways of soldiers in all 16 | `missions-2-6-10-14-…` | its newest work was merged untested. Waits for 09:10 |
 | Missions 3 7 11 15 | `missions-3-7-11-15-…` | working |
 | What the stage draws and looks solid gets a body: 956 things had none | `whatever-the-stage-draws-…` | begun 08:08; missions 2 and 11 first |
-| Reuse before our own | `reuse-…` | five fields [tried and decided](REUSE.md); finding the way is being tried |
+| Reuse before our own | `reuse-…` | six fields [tried and decided](REUSE.md) |
 | Were tests made easier? 161 older ones were changed | `were-tests-made-easier-…` | waits for 09:10; result: `docs/audit/tests-changed.md` |
 | Blind players | none, outside the repository | [first round](evidence/blind-1.md) judged: they find faults of the way, the key and the camera, and miss clipping, films and aim |
 
