@@ -1,0 +1,4 @@
+// node tools/clip/sheet.mjs out.jpg columns width picture...     Several pictures on one page, for looking through findings by eye.
+import sharp from 'sharp';
+const [,, to, cols, w, ...files] = process.argv; const W = +w, tiles = await Promise.all(files.map(async (f) => sharp(f.split('#')[0]).resize(W).toBuffer({ resolveWithObject: true }))); const h = Math.max(...tiles.map((t) => t.info.height)), C = +cols;
+await sharp({ create: { width: W * C, height: h * Math.ceil(files.length / C), channels: 3, background: '#222' } }).composite(tiles.flatMap((t, i) => [{ input: t.data, left: (i % C) * W, top: Math.floor(i / C) * h }, { input: Buffer.from(`<svg width="${W}" height="22"><rect width="${W}" height="22" fill="#000a"/><text x="4" y="16" font-size="14" fill="#fff" font-family="Arial">${i + 1} ${files[i].split('/').slice(-2).join('/')}</text></svg>`), left: (i % C) * W, top: Math.floor(i / C) * h }])).jpeg({ quality: 85 }).toFile(to);
