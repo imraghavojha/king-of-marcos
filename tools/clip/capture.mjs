@@ -48,7 +48,7 @@ async function film(job) {
     out = createWriteStream(join(half, 'raw.bin')); bytes = 0; const begun = Date.now();
     const step = (n, look) => page.evaluate(async ({ n, look }) => {
       const g = window.__game, was = g.ctx.snapshot; if (look) window.__place?.(g.ctx, n); window.__clock.step(1000 / 30); const until = Date.now() + 300;
-      const film = g.ctx.film?.active ? g.ctx.film.time : null, seen = look ? await window.__probe.picture(n, { lab: window.__lab.tick }) : null; while (g.ctx.snapshot === was && Date.now() < until) await new Promise((r) => setTimeout(r, 1));
+      const film = g.ctx.film?.active ? g.ctx.film.time ?? 0 : null, seen = look ? await window.__probe.picture(n, { lab: window.__lab.tick }) : null; while (g.ctx.snapshot === was && Date.now() < until) await new Promise((r) => setTimeout(r, 1));
       return { tick: window.__lab.tick, film, seen, apart: window.__lab.apart, act: g.ctx.snapshot.objective?.id };
     }, { n, look });
     // Up to the beginning without looking.

@@ -246,6 +246,6 @@ export async function picture(n, info) {
   const rows = new Float32Array(poses.reduce((s, p) => s + p.length, 0)); let at = 0; for (const p of poses) { rows.set(p, at); at += p.length; }
   everybody.forEach((b, i) => { b.bones = poses[i].length / 12; });
   const s = ctx.snapshot;
-  record({ kind: 'frame', n, tick: s?.tick, act: s?.objective?.id, ...info, eye: eye.toArray(), film: ctx.film?.active ? +ctx.film.time.toFixed(3) : null, camera: { projection: cam.projectionMatrix.toArray(), inverse: cam.matrixWorldInverse.toArray(), near: cam.near, fov: cam.fov, reversed: !!cam.reversedDepth }, bodies: everybody, moves, gone, skipped, odd: first ? [...odd] : undefined, vehicles: (s?.vehicles ?? []).map((v) => [v.id, v.kind, v.position, v.velocity]) }, { rows, places: Float64Array.from(places) });
+  record({ kind: 'frame', n, tick: s?.tick, act: s?.objective?.id, ...info, eye: eye.toArray(), film: ctx.film?.active ? +(ctx.film.time ?? 0).toFixed(3) : null, camera: { projection: cam.projectionMatrix.toArray(), inverse: cam.matrixWorldInverse.toArray(), near: cam.near, fov: cam.fov, reversed: !!cam.reversedDepth }, bodies: everybody, moves, gone, skipped, odd: first ? [...odd] : undefined, vehicles: (s?.vehicles ?? []).map((v) => [v.id, v.kind, v.position, v.velocity]) }, { rows, places: Float64Array.from(places) });
   first = false; await flush(); return { bodies: everybody.length, moves: moves.length, shapes, skipped };
 }

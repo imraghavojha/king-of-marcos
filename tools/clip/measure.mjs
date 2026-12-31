@@ -6,8 +6,14 @@ const HUMAN = { 0: 'hips', 1: 'belly', 2: 'belly', 3: 'chest', 4: 'neck', 5: 'he
 const TAIL = { 0: 1, 1: 2, 2: 3, 3: 4, 4: 5, 7: 8, 8: 9, 14: 15, 15: 16, 20: 21, 21: 22, 22: 23, 24: 25, 25: 26, 26: 27 };
 const GEAR = /^(held_|shield_|pack_|belt_|quiver|horse_tack|horse_barding|scarf|cape|banner)/;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-const onLine = (p, a, b, lo = 0, hi = 1) => { const d = sub(b, a), l = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, t = l < 1e-10 ? 0 : Math.max(lo, Math.min(hi, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1] + (p[2] - a[2]) * d[2]) / l)); return [a[0] + d[0] * t, a[1] + d[1] * t, a[2] + d[2] * t]; };
+export const onLine = (p, a, b, lo = 0, hi = 1) => { const d = sub(b, a), l = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, t = l < 1e-10 ? 0 : Math.max(lo, Math.min(hi, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1] + (p[2] - a[2]) * d[2]) / l)); return [a[0] + d[0] * t, a[1] + d[1] * t, a[2] + d[2] * t]; };
 
+/** The line along the longest way through a thing: a spear leans in the resting hand, no side of its box runs along it, and its shaft has corners only at its ends. */
+function longest(at, from, n) {
+  const mid = [0, 0, 0], C = new Float64Array(9); for (let v = from; v < from + n; v++) for (let k = 0; k < 3; k++) mid[k] += at[v * 3 + k] / n; for (let v = from; v < from + n; v++) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) C[j * 3 + k] += (at[v * 3 + j] - mid[j]) * (at[v * 3 + k] - mid[k]);
+  let d = [0.31, 0.83, 0.46]; for (let i = 0; i < 60; i++) { const q = [0, 1, 2].map((j) => C[j * 3] * d[0] + C[j * 3 + 1] * d[1] + C[j * 3 + 2] * d[2]), l = Math.hypot(...q) || 1; d = q.map((x) => x / l); }
+  let lo = 1e9, hi = -1e9; for (let v = from; v < from + n; v++) { const t = (at[v * 3] - mid[0]) * d[0] + (at[v * 3 + 1] - mid[1]) * d[1] + (at[v * 3 + 2] - mid[2]) * d[2]; lo = Math.min(lo, t); hi = Math.max(hi, t); } const inset = Math.min(0.02, (hi - lo) / 4); return [mid.map((x, k) => x + d[k] * (lo + inset)), mid.map((x, k) => x + d[k] * (hi - inset))];
+}
 /** The points of a body that are asked each frame, once for each shape: a corner of the skin and, in the middle of the limb under it, the place it hangs from. */
 const plans = new WeakMap();
 export function plan(rig, sort) {
@@ -18,7 +24,7 @@ export function plan(rig, sort) {
   const tail = (b) => { if (!middles.has(b)) middles.set(b, tailOf(b)); return middles.get(b); };
   const tailOf = (b) => { if (human && TAIL[b] !== undefined && TAIL[b] < joints) return joint(TAIL[b]); const kids = []; for (let i = 0; i < joints; i++) if (parents[i] === b) kids.push(i); if (kids.length) return joint(kids.sort((x, y) => dist(joint(y), joint(b)) - dist(joint(x), joint(b)))[0]); const own = middle(b); if (own) return own; const up = parents[b] >= 0 ? joint(parents[b]) : joint(b), j = joint(b), l = dist(j, up) || 1, r = human && b === 5 ? 0.14 : human ? 0.05 : 0.1; return b === 5 && human ? [j[0], j[1] + r, j[2] + 0.02] : j.map((v, k) => v + ((v - up[k]) / l) * r); };
   const own = groups.map(([name]) => /^(held_|shield_)/.test(name) ? name.replace('_', ' ') : GEAR.test(name) ? 'gear' : ''), cells = new Map(), samples = [];
-  const axes = new Map(); groups.forEach(([, from, n], g) => { if (!/^(held|shield) /.test(own[g])) return; let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let v = from; v < from + n; v++) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], at[v * 3 + k]); hi[k] = Math.max(hi[k], at[v * 3 + k]); } const mid = lo.map((v, k) => (v + hi[k]) / 2), long = [0, 1, 2].sort((x, y) => hi[y] - lo[y] - hi[x] + lo[x])[0], a = [...mid], b = [...mid]; a[long] = lo[long] + 0.02; b[long] = hi[long] - 0.02; axes.set(g, [a, b]); });
+  const axes = new Map(); groups.forEach(([, from, n], g) => { if (!/^(held|shield) /.test(own[g])) return; const [a, b] = longest(at, from, n); axes.set(g, [a, b]); });
   for (let v = 0; v < main.length; v++) {
     const b = main[v], g = groupOf[v], pos = [at[v * 3], at[v * 3 + 1], at[v * 3 + 2]], part = own[g] || partOf(b), axis = axes.get(g), anchor = axis ? onLine(pos, ...axis) : onLine(pos, joint(b), tail(b), 0.05, 0.95), size = /hand|foot|head/.test(part) ? 0.025 : human ? 0.045 : 0.09, d = dist(pos, anchor); if (d < 0.004) continue;
     const key = `${part} ${b} ${Math.round(pos[0] / size)} ${Math.round(pos[1] / size)} ${Math.round(pos[2] / size)}`, had = cells.get(key); if (!had) { const s = { v, b, part, anchor, d }; cells.set(key, s); samples.push(s); } else if (d > had.d) Object.assign(had, { v, b, part, anchor, d });
@@ -90,7 +96,8 @@ export function inside(body, tris) {
     }
   }
   // A limb whose bone goes through: the shorter way out is what is left of it on either side.
-  const lined = new Set(); for (const l of body.lines) for (const h of through(l.a, l.b)) { const once = `${l.l.part}|${h.it.key}|${h.n.map((v) => Math.round(v * 8))}`; if (lined.has(once)) continue; lined.add(once); const at = l.a.map((v, k) => v + (l.b[k] - v) * h.t), dir = side(l.b, at, h.n) > 0 ? 1 : -1; let far = 0, back = 0; for (const q of l.after) if (dist(q.p, at) < 0.9) far = Math.max(far, side(q.p, at, h.n) * dir); for (const q of body.pts) if (dist(q.p, at) < 0.9) back = Math.max(back, -side(q.p, at, h.n) * dir); put(l.l.part, h.it, Math.min(far, back), at, h.n, { through: true, tri: h.tri }); }
+  const lined = new Set(); for (const l of body.lines) for (const h of through(l.a, l.b)) { const once = `${l.l.part}|${h.it.key}|${h.n.map((v) => Math.round(v * 8))}`; if (lined.has(once)) continue; lined.add(once); const at = l.a.map((v, k) => v + (l.b[k] - v) * h.t), dir = side(l.b, at, h.n) > 0 ? 1 : -1; let far = 0, back = 0; // Whoever sits lets his legs hang before the seat: only the limb itself tells how deep he is in it.
+    const seat = body.sits && Math.abs(h.n[1]) > 0.7 && /hips|belly|thigh/.test(l.l.part); for (const q of l.after) if ((!seat || q.s.b === l.l.b) && dist(q.p, at) < 0.9) far = Math.max(far, side(q.p, at, h.n) * dir); for (const q of body.pts) if ((!seat || q.s.b === l.l.b) && dist(q.p, at) < 0.9) back = Math.max(back, -side(q.p, at, h.n) * dir); put(l.l.part, h.it, Math.min(far, back), at, h.n, { through: true, tri: h.tri }); }
   return found;
 }
 /** Is a point inside something closed? Looked at from the point into eight directions: from inside, one sees the backs of the triangles. */

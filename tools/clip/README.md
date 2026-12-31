@@ -43,7 +43,7 @@ last line of each table and under `meant` in result.json: sitting (up to 9 cm), 
     node tools/clip/capture.mjs 02-tray --place /tools/clip/proof.js --as proof-02-tray --seconds 15; node tools/clip/judge.mjs proof-02-tray; node tools/clip/proof.mjs proof-02-tray
 
 stops the mission, looks at two people of the stage and does known things to them, one after the other: a wall 10, 5 and 2 cm into the back, a table through the hand, a floor 6 cm over the soles, one in the other, a jump, a slide,
-floating, a box over the lens, a cart into a wall, vanishing. They are really drawn. The last command says what was found and how deep.
+floating, a box over the lens, a cart into a wall, vanishing. They are really drawn. Take a recording that begins before its scene: once a scene holds the lens it looks where it likes, and what is out of the picture is not measured. The last command says what was found and how deep.
 
 ## What it cannot see
 
