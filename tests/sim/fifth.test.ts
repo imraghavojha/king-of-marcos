@@ -227,6 +227,9 @@ test('exiting a vehicle never completes a pre-boarding vault at the original loc
   Object.assign(p.motion!, { action: 'climb', ticks: 2, x: 1.48, y: 1.43, z: 0 });
   g.input(0, { ...frame, buttons: B.use });
   g.tick();
+  // He takes the step to the door himself.
+  g.input(0, frame);
+  for (let t = 0; t < 40 && p.vehicle === null; t++) g.tick();
   assert.equal(p.vehicle, 0);
   g.s.vehicles[0].position[0] = 400;
   g.input(0, frame);

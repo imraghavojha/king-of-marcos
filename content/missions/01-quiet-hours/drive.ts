@@ -45,7 +45,7 @@ const BEND = along([2672, -32, -450]).s;
 export function roadBeacon(s: number): Vec3 {
   const t = Math.abs(s - (BEND - 30)) / 48;
   const shorten = t < 1 ? 7 * (1 + Math.cos(Math.PI * t)) : 0;
-  const next = s + 42 - shorten;
+  const next = Math.min(lane.length, s + 42 - shorten);
   // Aim down the open lane before the curve exposes the bus.
   const left = Math.max(0, 1 - Math.abs(next - S.bus) / 56);
   return on(next, -2.8 * left).at;
@@ -57,10 +57,10 @@ export function onward(c: C): Vec3 {
     p = car?.position ?? c.players.find((q) => q.health > 0)?.position;
   if (!p) return on(1e4).at;
   const door = () => doorOf(truck!);
-  if (!car && waits(c)) return door();
-  // It runs, and nobody sits in it. That is the way: to the driver's door, not onto the roof. Whoever has stood beside it
-  // for twenty seconds does not want it, and is shown the road.
-  if (!car && truck && truck.health > 0 && far(p, truck.position) < 70 && (c.counters['drive/beside it'] ?? 0) < 600)
+  if (!car && waits(c) && far(p, truck!.position) < 9) return door();
+  // Offer the working pickup at the start. Once somebody leaves it on
+  // the road, a request for directions must not send them back to it.
+  if (!car && truck && truck.health > 0 && inLot(truck) && far(p, truck.position) < 9 && (c.counters['drive/beside it'] ?? 0) < 600)
     return door();
   const here = along(p, reached(c));
   if (here.off > 45 && reached(c) < 208 && (p[2] > -235 || p[0] > 3645)) return ahead(p, c.counters.leg ?? leg(p));
@@ -91,13 +91,13 @@ export function shut(c: C, least: number) {
 /** Help nearby friends board while the driver is stationary. Never lock the throttle. */
 export const waits = (c: C) => {
   const truck = c.vehicle('truck');
-  return crew(c) && !!truck && inLot(truck) && Math.abs(truck.speed) < 1 && c.counters['drive/goes'] === undefined;
+  return crew(c) && !!truck && truck.health > 0 && inLot(truck) && Math.abs(truck.speed) < 1 && c.counters['drive/goes'] === undefined;
 };
 /** Seconds the noise keeps them away from somebody alone who is not in it yet. It was seven, and he often starts with thirty of a hundred. */
 const QUIET = 45;
 export const lingers = (c: C) => {
   const truck = c.vehicle('truck');
-  return !crew(c) && !hard(c) && c.elapsed < QUIET && !!truck && inLot(truck) && c.players[0].vehicle === null;
+  return !crew(c) && !hard(c) && c.elapsed < QUIET && !!truck && truck.health > 0 && inLot(truck) && c.players[0].vehicle === null;
 };
 /** Leave the spare sedan available to stragglers as soon as the pickup opens. */
 function board(c: C) {
@@ -320,7 +320,7 @@ export function drive(c: C) {
   // As in the act before: it is not lost while they still fight for it in the lot. Four men once broke it in nine seconds beside
   // the man it was meant for, and he had twelve hundred metres to walk.
   const truck = c.vehicle('truck');
-  if (truck && (truck.health > 0 || crew(c)) && inLot(truck)) truck.health = Math.max(truck.health, 150);
+  if (truck && truck.health > 0 && inLot(truck)) truck.health = Math.max(truck.health, 150);
   if (mark(c, 'drive/set')) {
     c.act({ vehicle: 'sedan', at: on(S.stone, 1.4).at, yaw: on(S.stone).yaw, tag: 'hit' });
     c.counters['shut/' + c.vehicle('hit')!.id] = c.tick + 1;

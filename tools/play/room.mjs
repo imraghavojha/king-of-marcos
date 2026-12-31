@@ -7,7 +7,7 @@ import { WebSocketServer } from 'ws';
 import { Room } from '../../server/room.ts';
 import { hosted, listMissions, loadGame } from '../../server/host-sim.ts';
 import { hurt } from '../../src/sim/combat.ts';
-import { place } from '../../src/sim/start-at.ts';
+import { place, startAt } from '../../src/sim/start-at.ts';
 import { Time } from '../../tests/net/time.ts';
 import { before, read, KEYS, MOUSE, FRAME, PIXEL, FILMED, LONGEST } from './hands.mjs';
 
@@ -47,9 +47,7 @@ function connect(ws) {
       missions: listMissions(), now: () => time.now, seed: () => +opt('--seed', 1),
       createSim: async config => {
         game = await loadGame(config);
-        const sim = hosted(game);
-        if (config.mission === mission && opt('--act')) sim.startAt(opt('--act'));
-        return sim;
+        return hosted(game);
       },
       out: {
         send(i, data) {
@@ -136,7 +134,10 @@ async function capture(label) {
   const rows = execFileSync('ps', ['-axo', 'pid=,ppid=,rss='], { encoding: 'utf8' }).trim().split('\n').map(r => r.trim().split(/\s+/).map(Number));
   for (let size = 0; size !== pids.size;) { size = pids.size; for (const [pid, parent] of rows) if (pids.has(parent)) pids.add(pid); }
   const rssMiB = Math.round(rows.reduce((sum, [pid,, rss]) => sum + (pids.has(pid) ? rss : 0), 0) / 1024);
-  const row = { label, seconds: seconds(), frame, ping, loss, retries, rssMiB, views };
+  // A retry restores the most recent checkpoint, which may be later than the start of the act.
+  const saved = game.savedCheckpoint()?.state;
+  const checkpoint = saved && { tick: saved.time, seats: saved.players.map(p => [p.id, p.vehicle]), at: saved.players.map(p => p.position) };
+  const row = { label, seconds: seconds(), frame, ping, loss, retries, rssMiB, gameTick: game.s.time, checkpoint, views };
   console.log(JSON.stringify(row));
   appendFileSync(join(out, 'views.jsonl'), JSON.stringify(row) + '\n');
 }
@@ -189,12 +190,15 @@ try {
   browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio', '--disk-cache-size=50000000'] });
   await sit(0);
   if (args.includes('--menu')) {
+    if (opt('--act')) throw Error('--menu waits for the host before joining. Use --act with --mission instead.');
     await play('wait 0.6');
     await pages[0].keyboard.press('Escape');
     await shoot(pages[0], 'code');
     await pages[0].keyboard.press('Escape');
   }
   for (let i = 1; i < count; i++) await sit(i);
+  // Before tick one, join() uses the mission's original spawn. Move the whole group once it is assembled.
+  if (opt('--act')) startAt(game, opt('--act'));
   await play('wait 0.6');
   const ids = await all(page => page.evaluate(() => window.__game.predictor.current?.id));
   if (new Set(ids).size !== count || ids.includes(undefined)) throw Error('One or more pages did not draw a player');

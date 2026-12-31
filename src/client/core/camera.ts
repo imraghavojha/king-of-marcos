@@ -168,7 +168,7 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const HANGS = 0.85;
 /** Seconds that nothing but a place steeply over him may be free before the lens goes to his shoulder instead. */
 const STEEP = 0.12;
-const BENDS = 0.07, UPRIGHT = 0.16;
+const BENDS = 0.07, UPRIGHT = 0.25;
 /** Aiming: metres from the line behind his head to the lens, sideways and up taken together, that it keeps with room behind him (0) and with a wall at his back (1). Not reckoned from where the lens is just now, or the two would chase each other. Then neither head nor cap comes within 6 degrees of the crosshair, see tools/characters/locomotion/aims.ts. */
 export const beyond = (tight: number) => 0.48 - 0.19 * tight;
 /** Seconds the lens stays at the other shoulder at least once it has gone there for a wall. */
@@ -200,11 +200,11 @@ const OVER_WATER = 0.62, NEAR_WATER = 0.4;
 const NODS = 5.8, WHIRL = 6;
 /** Space for the lens and its near plane when the shoulder swings past a
  * stationary cab. Reach the roof before the lens reaches the metal. */
-export function overCab(eye: Vec3, cars: readonly VehicleState[]) {
+export function overCab(eye: Vec3, cars: readonly VehicleState[], margin = 0.28) {
   let rise = 0;
   for (const v of cars) {
     if (v.kind === 'horse' || v.kind === 'glassBoat' || Math.hypot(v.velocity[0], v.velocity[2]) > 3) continue;
-    const dy = eye[1] - v.position[1], high = vehicleHeight[v.kind] + 0.28;
+    const dy = eye[1] - v.position[1], high = vehicleHeight[v.kind] + margin;
     if (dy < 0 || dy >= high) continue;
     const h = handling[v.kind], dx = eye[0] - v.position[0], dz = eye[2] - v.position[2];
     if (dx * dx + dz * dz > (h.length + h.width + 1) ** 2) continue;
@@ -377,7 +377,7 @@ export class ChaseCamera {
     if (v && !this.taped && !calm.matches && !player.aiming && this.idle > 0.45) {
       const heading = 2 * Math.atan2(v.rotation[1], v.rotation[3]);
       if (b) {
-        const [x, , z] = player.position, to = wayRound(v, x, z, b.side, b.fore);
+        const [x, , z] = player.position, to = wayRound(v, x, z, b.side, b.fore, b.tight);
         if (v.kind === 'bus' && to.far < 1.6) want = heading + b.side * DOORWAY;
         else if (to.far > 1.2) want = Math.atan2(x - to.x, z - to.z);
       } else if (this.waits > 0) want = v.kind === 'bus' ? heading + DOORWAY : v.kind === 'horse' ? null : heading;
@@ -580,7 +580,7 @@ export class ChaseCamera {
     const line = player.stunt?.kind === 'squeeze' ? (world?.course ?? this.course)?.def.lines?.[player.stunt.on] : undefined;
     const upright = !!line && line.on === undefined, low = !driving && player.stance === 'crouch' && !player.under && !upright;
     const wasHigh = this.height;
-    this.height = ease(this.height, driving ? seat[1] + 0.2 * this.further - (road?.lower ?? 0) : low ? 1 + UPRIGHT * this.zoom : swept(player) ? FLOATS : /* Thrown, he counts as lying at once, and his body is still up there: the way down is the other lens's (fallen.ts). */ (upright || (player.floored && player.stance === 'dive') ? eyeHeight({ ...player, stance: 'stand' }) : (seatEye(ride) ?? eyeHeight(player))) + 0.08, !driving && this.left ? 7 : this.swims ? 4 : 12, dt); this.swims = swept(player) ? 0.5 : Math.max(0, this.swims - dt);
+    this.height = ease(this.height, driving ? seat[1] + 0.2 * Math.min(0, this.further) - (road?.lower ?? 0) : low ? 1 + UPRIGHT * this.zoom : swept(player) ? FLOATS : /* Thrown, he counts as lying at once, and his body is still up there: the way down is the other lens's (fallen.ts). */ (upright || (player.floored && player.stance === 'dive') ? eyeHeight({ ...player, stance: 'stand' }) : (seatEye(ride) ?? eyeHeight(player))) + 0.08, !driving && this.left ? 7 : this.swims ? 4 : 12, dt); this.swims = swept(player) ? 0.5 : Math.max(0, this.swims - dt);
     if (this.transfer) this.height = Math.max(wasHigh - 5 * dt, Math.min(wasHigh + 5 * dt, this.height));
     // A sloping edge can cause just one tick of skid. Let a sustained skid
     // lower the shoulder, without dipping to the knees on a passing contact.
@@ -642,7 +642,15 @@ export class ChaseCamera {
     // From further away nobody sees the weight on his feet.
     const open = 1 - (1 - this.open) * (1 - this.running);
     const far = mix(ROOM, 3.08, open * open * (3 - 2 * open));
-    let want = driving ? Math.max(seat[0] * 0.6, seat[0] + this.further + (road?.back ?? 0)) : far + (mix(1.25, 1.75, this.open) - far) * z + (0.14 * this.pace + this.further * (0.3 + 0.7 * this.open) + 0.9 * this.under + 0.5 * this.crush) * (1 - z);
+    // Road speed and a scene can request the same wide shot. Use the
+    // wider request only once. Keep the projected height of the vehicle
+    // by limiting the chase radius as the vertical field grows.
+    const speedField = road?.wider ?? (driving && !calm.matches ? Math.min(8, speed * 0.3) : 0);
+    const wide = driving ? Math.max(this.wider, speedField) + Math.min(0, this.wider) : this.wider * (1 - z);
+    const field = (degrees: number) => Math.tan(degrees * Math.PI / 360);
+    const framing = seat[0] * 1.12 * field(settings.fov) / field(settings.fov + Math.max(0,wide));
+    const chase = Math.min(framing, seat[0] + this.further + (road?.back ?? 0));
+    let want = driving ? Math.max(seat[0] * 0.6, chase) : far + (mix(1.25, 1.75, this.open) - far) * z + (0.14 * this.pace + this.further * (0.3 + 0.7 * this.open) + 0.9 * this.under + 0.5 * this.crush) * (1 - z);
     // Out of a car and aiming at once: the lens comes in from eight metres in half a second, and not from one picture to the next.
     if (shoulderView) {
       // The same zoom curve from a longer riding orbit. Releasing the
@@ -943,12 +951,24 @@ export class ChaseCamera {
     const riding = !grip && (falling || ahead || this.steady.holding) &&
       aboard(player, shown, ledge, this.drawTick ?? ledge?.now ?? 0);
     if (riding) this.steady.release();
-    // The last part of a shoulder swap can still sweep through the roof
-    // after the ordinary wall check. Do not lift the driver's view or a fall.
+    // Both a shoulder swap and a reversing vehicle can sweep the lens
+    // through a neighbouring cab. Exclude only the vehicle we ride.
     const walking = !driving && !falling && !stunt && !riding && !player.swimming && !player.under;
-    const riseOver = walking && this.others ? overCab(this.position, seated
-      ? this.others.vehicles.filter(v => v.id !== player.vehicle) : this.others.vehicles) : 0;
-    this.cabLift = !walking || jumped ? riseOver : Math.max(riseOver, ease(this.cabLift, riseOver, 10, dt));
+    const cabs = (walking || driving) && this.others && !cabin
+      ? seated ? this.others.vehicles.filter(v => v.id !== player.vehicle) : this.others.vehicles
+      : null;
+    let riseOver = cabs ? overCab(this.position, cabs) : 0;
+    // Reversing can put the cab just in front of the eye. Leave room
+    // below the line to the driver too, so a roof cannot fill the shot.
+    if (driving && cabs?.length) {
+      const forward = direction(hand[0], hand[1]);
+      const [x,y,z] = this.position;
+      for (const d of [0, 0.8, 1.6]) {
+        const point: Vec3 = [x + d*forward[0], y + d*forward[1], z + d*forward[2]];
+        riseOver = Math.max(riseOver, overCab(point, cabs, 0.35 + 0.32*d));
+      }
+    }
+    this.cabLift = !cabs || jumped ? riseOver : Math.max(riseOver, ease(this.cabLift, riseOver, 10, dt));
     if (this.cabLift > 0.001) {
       const ceiling = solidRay(world, this.position, [0, 1, 0], this.cabLift + 0.25, true);
       this.cabLift = Math.max(0, Math.min(this.cabLift, ceiling - 0.24));
@@ -984,16 +1004,9 @@ export class ChaseCamera {
     camera.position.fromArray(this.position);
     camera.rotation.set(elevation - Math.atan2(this.cabLift, 7), heading + (road?.look ?? 0), cant * punch + (road?.roll ?? 0) + this.slant * (driving ? 0 : 1), 'YXZ');
     const scope = SCOPED[player.weapon] ?? 0.72;
-    let fov = settings.fov * (1 + (scope - 1) * z) + 1.25 * this.pace + this.wider * (1 - z) + this.close * (17 - 6 * z) + (road ? road.wider : driving && !calm.matches ? Math.min(8, speed * 0.3) : 0);
+    let fov = settings.fov * (1 + (scope - 1) * z) + 1.25 * this.pace + wide + this.close * (17 - 6 * z);
     fov = mix(mix(fov, settings.fov, lies), Math.max(settings.fov, Math.min(fov, settings.fov + 8)) + this.blowLens.wider, blow);
     fov += (Math.min(fov,48)-fov)*this.steady.closeUp;
-    // Ease off after clearing the turn, including while releasing aim.
-    const fit = !driving && !down && !stunt && !lies && !blow && !this.apart && this.down && !this.down.falls && z > 0.1
-      ? shoulderField(this.position, shown, this.down.head, heading, elevation, camera.aspect || 16 / 9) : 0;
-    const extra = Math.max(0, Math.min(22, fit - fov));
-    this.shoulderExtra = driving || down || stunt || jumped ? 0 :
-      this.shoulderExtra + Math.max(-36 * dt, Math.min(120 * dt, extra - this.shoulderExtra));
-    fov += Math.min(this.shoulderExtra, Math.max(0, WIDEST - fov));
     // A downed player still needs to see the threat and the way out.
     // Trace from his drawn torso, since his feet may be across a doorway.
     const prone = down && this.down?.falls ? this.down : null;
@@ -1009,9 +1022,27 @@ export class ChaseCamera {
       const centre: Vec3 = prone
         ? [shown[0] + mix(prone.hips[0],prone.head[0],0.4), shown[1] + Math.max(0.3,mix(prone.hips[1],prone.head[1],0.4)), shown[2] + mix(prone.hips[2],prone.head[2],0.4)]
         : [shown[0], shown[1] + (driving ? seat[1] : (seatEye(ride) ?? eyeHeight(player)) - 0.09), shown[2]];
+      // The seat becomes a solid hull the moment he steps off. Start
+      // the sweep above its lip while the camera follows him to the door.
+      if (cabs && !prone && !player.aiming) {
+        const rise = overCab(centre, cabs);
+        if (rise > 0) centre[1] += Math.max(0, solidRay(world, centre, [0,1,0], rise + 0.2, true) - 0.2);
+      }
       distance = this.protect(dt, world, player, centre, this.position, heading, elevation, fov, camera.aspect || 16 / 9, jumped, walking && !strict && !down && !blow);
       camera.position.fromArray(this.position);
     } else this.clearance = this.lastDepth = Infinity;
+    // Fit the head from the final, collision-safe eye. Before the first
+    // pose arrives use the same lean as the shoulder clearance check.
+    let fit = 0;
+    if (!driving && !down && !stunt && !lies && !blow && !this.apart && !this.down?.falls && z > 0.1) {
+      const c = Math.cos(heading), n = Math.sin(heading);
+      const head: Vec3 = this.down?.head ?? [0.1 * this.shoulder * c - 0.16 * n, low ? 1.25 : 1.62, -0.1 * this.shoulder * n - 0.16 * c];
+      fit = shoulderField(this.position, shown, head, heading, elevation, camera.aspect || 16 / 9);
+    }
+    const extra = Math.max(0, Math.min(22, fit - fov));
+    this.shoulderExtra = driving || down || stunt || jumped ? 0 :
+      this.shoulderExtra + Math.max(-36 * dt, Math.min(120 * dt, extra - this.shoulderExtra));
+    fov += Math.min(this.shoulderExtra, Math.max(0, WIDEST - fov));
     // The final sweep can shorten the arm even with a clear orbit (for
     // example, as the lens swings past a doorpost). Ease the size of the
     // subject using that same safe distance, never the unobstructed request.
@@ -1234,6 +1265,36 @@ export class ChaseCamera {
     if (this.slide || limit < length - 0.005) {
       const at = point(limit);
       for (let i = 0; i < 3; i++) eye[i] = at[i];
+    }
+    // Pulling a shoulder camera towards the centre of the body can
+    // put his head back under the cross. Keep the aim ray parallel.
+    // Measure the clearance perpendicular to the look, including pitch.
+    if (player.aiming && player.vehicle === null && this.zoom > 0.65) {
+      const head = (player.stance === 'crouch' ? 1.25 : 1.65) - eyeHeight(player) + 0.09;
+      const up: Vec3 = [-right[2] * forward[1], Math.cos(pitch), right[0] * forward[1]];
+      const x = eye[0] - anchor[0], y = eye[1] - anchor[1] - head, z = eye[2] - anchor[2];
+      const across = x * right[0] + z * right[2] - this.shoulder * 0.10;
+      const above = x * up[0] + y * up[1] + z * up[2] + 0.2 * forward[1];
+      const depth = -(x * forward[0] + y * forward[1] + z * forward[2]);
+      const space = 0.29 + 0.11 * Math.max(0.5, depth + 0.25);
+      if (Math.hypot(across, Math.max(0, above)) < space) {
+        const side = Math.sign(across || this.side) || 1;
+        // Follow one continuous arc over the cap on a shoulder swap.
+        // Its tangent is horizontal where the usual shoulder takes over.
+        const u = across / space;
+        const shift = across * (1.5 - 0.5 * u * u);
+        const lift = Math.sqrt(Math.max(0, space * space - shift * shift)) - above;
+        const options = [[shift - across, lift], [side * space - across, 0], [-side * space - across, 0]];
+        choose: for (const step of [0,0.12,0.25,0.4]) for (const [h,v] of options) {
+          if (step && depth-step < 0.4) continue;
+          const p: Vec3 = [eye[0]+h*right[0]+v*up[0]+step*forward[0],
+            eye[1]+v*up[1]+step*forward[1], eye[2]+h*right[2]+v*up[2]+step*forward[2]];
+          const d: Vec3 = [p[0]-anchor[0],p[1]-anchor[1],p[2]-anchor[2]], l = Math.hypot(...d);
+          if (!clear(p) || solidRay(world,anchor,[d[0]/l,d[1]/l,d[2]/l],l+radius,true)<l+radius-0.001) continue;
+          for (let k=0;k<3;k++) eye[k]=p[k];
+          break choose;
+        }
+      }
     }
     return limit * projection;
   }

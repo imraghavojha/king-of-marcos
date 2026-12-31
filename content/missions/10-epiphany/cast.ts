@@ -1,3 +1,4 @@
+import { STEP } from '../../../src/shared/over.ts';
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { pose } from '../../../src/sim/roles.ts';
@@ -105,6 +106,8 @@ export function play(c: C, group: string, k: number, steps: readonly Step[], t: 
 /** Nothing in the way of somebody who walks straight there. */
 export function straight(g: Game, x: number, y: number, z: number, X: number, Z: number) {
   const n = Math.ceil(Math.hypot(X - x, Z - z) / 0.35);
+  // A railing is thinner than the distance between two looks, and lower than where they look.
+  if (g.world.ground?.fenced(x, y, z, X, y, Z, STEP, 1.6)) return false;
   for (let k = 1; k <= n; k++) if (g.world.blocked(x + ((X - x) * k) / n, y + 0.5, z + ((Z - z) * k) / n, 0.2, 0.9)) return false;
   return true;
 }

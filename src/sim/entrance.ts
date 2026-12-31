@@ -56,11 +56,11 @@ function cover(g: Game, x: number, y: number, z: number, exit = false, /** A hor
   const key = `${exit}/${wide}/${Math.round(x / 4)}/${Math.round(y / 3)}/${Math.round(z / 4)}`,
     known = !allows && last.found.find((f) => f.key === key);
   if (known) {
-    if (known.to >= 0) land.spread(start, REACH + 8, known.to);
+    if (known.to >= 0) land.spread(start, REACH + 8, known.to, wide);
     return known.to >= 0 && land.cost(known.to) >= 0 ? known.to : -1;
   }
   if (last.n++ >= SEARCHES) return -1;
-  const n = land.spread(start, REACH),
+  const n = land.spread(start, REACH, -1, wide),
     every = Math.ceil(n / TRIES),
     // The land does not know what moves: a gate that has come down, a board across a tunnel. Where he stands himself does not count.
     { course } = g.world,

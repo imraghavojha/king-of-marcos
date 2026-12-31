@@ -6,7 +6,7 @@ const half = Math.PI / 2;
 
 /** The path follows the barrier. On the north side the stakes leave less room for a turn. */
 export function patrol(post: number, t: number, flight: number, threats: readonly Threat[], shy: Float32Array, i: number, dt: number) {
-  const a = post * 0.5712 + 0.2, narrow = post === 7, inset = narrow ? 2.8 : 3.2,
+  const a = post * 0.5712 + 0.2, narrow = post === 7, inset = narrow ? 2.88 : 3.2,
     rx = RING.rx - inset, rz = RING.rz - inset,
     // Start the flight from the exact step where the marshal saw the fire.
     phase = ((t - flight / 5) * 0.11 + post * 0.37) * Math.PI,

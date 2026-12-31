@@ -108,7 +108,7 @@ const crew: Plan<Crew> = {
       out.x = x + n * 0.95; out.z = damZ - 0.3; out.pace = 3.6;
       // Along the top of the bank to the end of the crown, and then out on it: not in a straight line, there is a wall a metre high along the
       // whole bed, and whoever came up against it from below stood there for good. Round whoever is in the way.
-      if (v.z[i] > damZ + 3 && Math.abs(v.x[i] - x) > 4) {
+      if (v.z[i] > damZ + 0.9 && Math.abs(v.x[i] - x) > 4) {
         const here = along(v.x[i], v.z[i]), side = Math.hypot(...less(inBed(here.s, WALK), v, i)) < Math.hypot(...less(inBed(here.s, -WALK), v, i)) ? WALK : -WALK;
         // He has been thrown down into the bed: up again by the way everybody takes.
         if (here.off < WALK - 5) return false;

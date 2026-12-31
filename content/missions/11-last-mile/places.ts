@@ -7,7 +7,8 @@ import type { Road } from './wheel.ts';
 // Real streets, laid from the map of the city. Everything that drives by itself here drives on these.
 export const roads = {
   /** Over the hill: LBJ, Woods, Comanche, Student Center Drive, Sessom. 1.7 km. */
-  hill: [[-182, 683], [-120, 674], [-130, 618], [-140, 539], [-142, 532], [-144, 513], [-157, 434], [-158, 412], [-176, 290], [-184, 205], [-201, 205], [-317, 222], [-320, 222], [-325, 214], [-329, 210], [-338, 206], [-342, 206], [-418, 219], [-463, 225], [-489, 230], [-516, 233], [-523, 235], [-534, 236], [-544, 239], [-545, 222], [-548, 208], [-551, 201], [-558, 192], [-637, 113], [-651, 100], [-690, 70], [-764, -4], [-778, -21], [-792, -34], [-835, -79], [-840, -88], [-849, -112], [-860, -109], [-863, -107], [-890, -102], [-892, -95], [-931, -68], [-923, -79], [-923, -82], [-926, -88], [-934, -92], [-950, -86], [-970, -73], [-1042, -2], [-1055, 9], [-1061, 13], [-1076, 18], [-1083, 19], [-1101, 18]],
+  // At Student Center Drive round the island in seven metres. Drawn into the point of the junction it was a hairpin of two, and a car on tyres needs six.
+  hill: [[-182, 683], [-120, 674], [-130, 618], [-140, 539], [-142, 532], [-144, 513], [-157, 434], [-158, 412], [-176, 290], [-184, 205], [-201, 205], [-317, 222], [-320, 222], [-325, 214], [-329, 210], [-338, 206], [-342, 206], [-418, 219], [-463, 225], [-489, 230], [-516, 233], [-523, 235], [-534, 236], [-544, 239], [-545, 222], [-548, 208], [-551, 201], [-558, 192], [-637, 113], [-651, 100], [-690, 70], [-764, -4], [-778, -21], [-792, -34], [-835, -79], [-840, -88], [-849, -112], [-860, -109], [-863, -107], [-890, -102], [-892, -95], [-916.4, -77.8], [-924, -81.8], [-926, -88], [-934, -92], [-950, -86], [-970, -73], [-1042, -2], [-1055, 9], [-1061, 13], [-1076, 18], [-1083, 19], [-1101, 18]],
   /** Hopkins, Comanche, Lindsey, Academy. 1.4 km. */
   south: [[-182, 683], [-298, 701], [-344, 706], [-397, 713], [-404, 715], [-476, 724], [-486, 658], [-510, 469], [-530, 328], [-560, 335], [-603, 342], [-652, 353], [-657, 353], [-730, 372], [-757, 381], [-771, 391], [-779, 399], [-812, 350], [-829, 323], [-830, 319], [-840, 305], [-893, 250], [-965, 170], [-985, 152], [-1009, 127], [-1023, 115], [-1088, 49], [-1095, 40], [-1101, 18]],
   /** From the garage, once they have the truck: round in a wide turn, as it stands with its nose away from it, back over the hill, down Comanche, Hopkins, up North and Mary Street, Academy. 2.1 km. */
@@ -29,7 +30,7 @@ export const homeward = (c: { counters: Record<string, number> }): RoadId[] => (
 
 const spot = (center: Vec3, radius: number, height?: number) => ({ center, radius, ...(height && { height }) });
 export const start: Vec3 = [-171, -25.4, 693];
-export const starts: Vec3[] = [start, [-168.6, -25.5, 694.4], [-173.4, -25.4, 694.6], [-171, -25.4, 696]];
+export const starts: Vec3[] = [start, [-168.6, -25.5, 694.4], [-173.4, -25.4, 694.6], [-171, -25.4, 695]];
 /** The truck, in front of the courthouse, nose to the east. */
 export const TRUCK: Vec3 = [-172, -25.35, 685.5];
 export const EAST = -1.72;
@@ -46,7 +47,8 @@ export const areas = {
   lawns: spot([-540, 8, -172], 40),
   /** In front of the car park at the student centre. */
   garage: spot([-600.3, 13.4, -64.4], 45),
-  cooler: spot([-182, -24.99, 699], 2.4),
+  /** At the open end of the truck, seven steps from where they begin: what is to be loaded stands before what it goes into. */
+  cooler: spot([-176.2, -25.23, 684.9], 2.4),
   bonnet: spot([-168.8, -25.4, 686], 2.4),
   crew: spot([-190, -24.95, 693.5], 4),
   sedan: spot([-190, -24.96, 684.5], 4),

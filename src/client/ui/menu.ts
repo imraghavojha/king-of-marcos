@@ -269,7 +269,7 @@ export function pauseScreen(ui: HTMLElement, options: { resume(): void; code(): 
     screen.replaceChildren(el('div', 'menu', pick('Resume', options.resume), copy, options.again ? pick('Last checkpoint', () => { screen.replaceChildren(el('div', 'menu', el('p', '', 'Go back to the last checkpoint?'), pick('Go back', options.again!), pick('Cancel', back))); const [yes, no] = screen.querySelectorAll<HTMLElement>('.pick'); no.dataset.back = ''; yes.focus(); }) : null, pick('Settings', () => { screen.replaceChildren(settingsPanel(back, true)); screen.querySelector<HTMLElement>('input')?.focus(); }), pick('Controls', () => { screen.replaceChildren(controlsPanel(back)); screen.querySelector<HTMLElement>('.pick')?.focus(); }), pick('Leave', options.leave)));
   };
   ui.append(screen);
-  return { show(on: boolean) { if (on) draw(); screen.hidden = !on; if (on) screen.querySelector<HTMLElement>('.pick')?.focus(); }, get open() { return !screen.hidden; } };
+  return { show(on: boolean) { if (on) draw(); screen.hidden = !on; ui.classList.toggle('paused', on); if (on) screen.querySelector<HTMLElement>('.pick')?.focus(); }, get open() { return !screen.hidden; } };
 }
 
 export function endScreen(ui: HTMLElement, next: string | undefined, proceed: () => void, leave: () => void) {

@@ -2,6 +2,7 @@ import { Euler, Vector3 } from 'three/webgpu';
 import { SOCKETS } from '../../combat/sockets.ts';
 import { WAYS } from '../../../../content/missions/12-quiet-floor/hold.ts';
 import type { Vec3 } from '../../../shared/types.ts';
+import { inWing } from '../../../../content/missions/12-quiet-floor/door.ts';
 import { areas, BROTHERS, COPYISTS, NOVICES, TURNS, WICKS } from '../../../../content/missions/12-quiet-floor/places.ts';
 import { clamp, mix, type Frame, type Score } from '../score.ts';
 import { fire } from './12-fire.ts';
@@ -170,7 +171,8 @@ function steps(f: Frame) {
   // the threshold instead of carrying straight past both doors.
   const approach: Vec3[] = [[-393, 5.6, 42], [-400.5, 5.1, 37.5], [-405.5, 5.1, 34.5]];
   // Either entrance ends the approach. Never call the party back to the north door.
-  if (f.is('candles')) for (const [i, at] of approach.entries()) f.light('under' + i, at, (510 + 65 * i) * flicker(f.t, i), 9, WARM, 190);
+  // Whoever retries `quiet` begins on the steps outside and needs them as much as the first time.
+  if (f.is('candles') || (f.is('quiet') && !f.s.players.some((p) => p.health > 0 && inWing(p.position)))) for (const [i, at] of approach.entries()) f.light('under' + i, at, (510 + 65 * i) * flicker(f.t, i), 9, WARM, 190);
 }
 function door(f: Frame) {
   const [x, , z] = areas.exit.center, open = f.has('door/opens'), ringing = f.has('door/alarm') && !open;

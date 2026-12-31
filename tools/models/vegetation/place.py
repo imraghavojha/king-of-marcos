@@ -82,7 +82,7 @@ for s in np.unique(species.astype(str)):
 sy = np.clip(h / size[variant, 0], 0.42, 1.7); wide = cr / size[variant, 1]; bare = np.isin(species.astype(str), ['pecan', 'elm', 'redoak', 'cypress', 'crepe', 'sabal'])
 # Wide old crowns stay wide. Bare trees are stretched less, because their twigs show it.
 sx = np.where(bare, np.clip(wide, sy * 0.72, sy * np.where(species.astype(str) == 'cypress', 1.2, 1.5)), np.clip(wide, sy * 0.62, sy * 2.0)); rot = rng.random(n) * 6.28318
-# How far the crown is pushed sideways at height y is lean * y * y / (y + 3): nothing at the foot, so trunks stay where they are.
+# How far the crown is pushed sideways at height y is about lean * y * y / (y + 3); drawn is nothing up to the head of a man and the same from six metres on (leanAt in materials.ts), so trunks stay where they are.
 mid = 0.6 * h; reach = np.maximum(mid * mid / (mid + 3), 0.8); lean = np.stack([ox, oz], 1) / reach[:, None]; most = np.select([np.isin(species.astype(str), ['cypress', 'juniper', 'sabal']), bare], [0.06, 0.24], 0.44); lean /= np.maximum(np.hypot(*lean.T) / most, 1)[:, None]  # only oaks lean far
 rows = [np.stack([x, y, z, rot, sx, sy, rng.random(n), variant, lean[:, 0], lean[:, 1], np.zeros(n)], 1)]
 

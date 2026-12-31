@@ -1903,15 +1903,12 @@ What happens on a car is heard from inside it: close, dull, through the roof. Wh
 | crew/ducks | Bullets have hit the back of their cab. The one at the wheel shouts and pulls his head down. The sparks have their own sound. |
 | crew/aims | On their bed one winds and lays his crossbow on the tailgate. Three quarters of a second until the string. |
 | crew/stalls | Far ahead the engine of their truck coughs and dies. They shout at each other, and one gets out his whip. |
-| crew/brushes | Their truck brushes somebody aside who stood in its way. Sheet metal against a shoulder. |
 | crew/lifts | One of them lifts a full cask over his head. It is the moment to pull over. |
 | crew/hits | The cask bursts on your hood. Staves, water, and most of your speed gone. |
 | crew/misses | It bursts on the street beside you and rolls away behind. Also when one falls off their bed by itself: as the stalled truck jumps, and as they jump the kerb. |
 | cask/<n>/gone | One cask fewer on their bed. No sound of its own. |
 | leap | Somebody steps from one moving car into the other. Wind, a boot on metal, a door. |
 | truck/ours | The driver goes out on the left, and you have the wheel. |
-| cars/touch | Two cars rub along each other. |
-| cars/crash | Two cars hit each other hard, sheet metal. |
 | riders/horn | Behind you, two streets away: a short horn, then hooves that become louder. |
 | riders/stands | Right beside you a rider stands up in his stirrups. Leather, breath. A second later he is on your bed. |
 | riders/reaches | Right beside you a rider lets go of his reins and leans over for her. A second and a half. |

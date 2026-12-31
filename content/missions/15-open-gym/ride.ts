@@ -7,7 +7,9 @@ import { handling } from '../../../src/shared/vehicle.ts';
 import { enter, exit } from '../../../src/sim/vehicles.ts';
 import { host, mark } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
-import { hall } from './places.ts';
+import { solid, standing } from './herd.ts';
+import { areas, hall } from './places.ts';
+import { TIES } from './life.ts';
 import { out } from './works.ts';
 
 // Out of the king's stable on four of his own horses: through the lobby and the corridor, down the ramp into the pool, through the
@@ -86,8 +88,22 @@ const pen = (k: number): Piece => {
   // Level all the way, or the horse would slide out of it on every ramp. Low rails: they hold the hooves, and nobody shoots into them.
   return { id: 'pen' + k, at: [from.at[0], from.at[1] + 0.03, from.at[2]], yaw: from.yaw, keys, blocks: [rail([0, -0.06, 0], [1.1, 0.06, 1.85]), rail([-SLACK, 0.17, 0], [0.05, 0.2, 1.9]), rail([SLACK, 0.17, 0], [0.05, 0.2, 1.9]), rail([0, 0.17, -1.9], [1.15, 0.2, 0.05]), rail([0, 0.17, 1.9], [1.15, 0.2, 0.05])] };
 };
-export const course: CourseDef = { pieces: Array.from({ length: HORSES }, (_, k) => pen(k)) };
 export const stands = Array.from({ length: HORSES }, (_, k) => rider(k, 0));
+/** Five without riders that run before them: metres ahead of the first, and to the side. They wait in the same row from the first look into the hall,
+ * and the herd passes between the second and the third (tests/missions/herd-15.test.ts). */
+export const LOOSE_ONES = [[4.6, 0.6], [8.6, -0.6], [17.4, 0.4], [21.2, -0.5], [25.2, 0.5]] as const;
+/** Where one of them is, t seconds after the riders went. Null once it is over the grass. */
+export function runs(k: number, t: number): { at: Vec3; yaw: number; speed: number } | null {
+  const [ahead, side] = LOOSE_ONES[k];
+  // Those in front go first, and on the grass they spread.
+  const own = Math.max(0, t + 0.35), over = Math.max(0, t - RIDE), d = gone(own) + ahead + over * 11.5, wide = d > LONG - 62 ? 1 + (d - (LONG - 62)) * 0.09 : 1;
+  if (d > LONG + 40) return null;
+  const a = way(d - 1.1), b = way(d + 1.1), end = way(LONG - 2.4), last = way(LONG), out = Math.max(0, d - LONG), ex = last[0] - end[0], ez = last[2] - end[2], el = Math.hypot(ex, ez) || 1;
+  const yaw = out > 0 ? Math.atan2(-ex, -ez) : Math.atan2(a[0] - b[0], a[2] - b[2]), p = way(d);
+  return { at: [p[0] + (ex / el) * out + Math.cos(yaw) * side * wide, p[1], p[2] + (ez / el) * out - Math.sin(yaw) * side * wide], yaw, speed: t > 0 ? 11 : 0 };
+}
+const five: Piece = { id: 'five', at: hall(0, 0), blocks: LOOSE_ONES.flatMap((_, k) => solid(hall(0, 0), runs(k, -1)!)), keys: [] };
+export const course: CourseDef = { pieces: [...Array.from({ length: HORSES }, (_, k) => pen(k)), standing, five] };
 
 // ---- The simulation's side
 /** Panels it goes through, by place, because their numbers change with every build: the wall of the pool and one bay of the west glass. */
@@ -105,8 +121,9 @@ const horseOf = (c: C, k: number) => c.vehicle('ride' + k);
 function mount(c: C, i: number) {
   const g = host(c), p = g.s.players[i];
   if (p.health <= 0 || (p.vehicle !== null && g.s.vehicles[p.vehicle].tag?.startsWith('ride'))) return;
-  // The room keeps each player's slot when somebody ahead leaves. The roster shifts.
-  let v = horseOf(c, p.id);
+  // Back into the saddle he had. He got off one horse and sat on another in the same tick, four metres away.
+  // Whoever had none: the room keeps each player's slot when somebody ahead leaves. The roster shifts.
+  let v = horseOf(c, c.counters['ride/on/' + p.id] ?? p.id);
   if (!v || v.occupants.length) {
     for (let k = 0; k < HORSES; k++) {
       v = horseOf(c, k);
@@ -133,8 +150,34 @@ const saddled = (c: C) => {
   // Four seconds of one horse dancing under its rider, and the others go too.
   return on === c.players.length || (c.counters['ride/waits'] = (c.counters['ride/waits'] ?? 0) + 1) > 120;
 };
+/** Metres from the middle of the field. Further off he is still in the house or before its door. */
+const OUT = 90;
+/**
+ * Whoever begins after the ride, from the list of acts, begins where it ends: the four are out on the grass and nothing holds them any more. He stood in
+ * the hall before a horse whose hooves were on the rails of its pen, and could not ride a metre.
+ */
+function arrived(c: C) {
+  mark(c, 'ride/over');
+  for (const piece of ['five', ...stands.map((_, k) => 'pen' + k)]) c.act({ piece, do: 'remove' });
+  for (let k = 0; k < HORSES; k++) { const h = horseOf(c, k); if (h) h.throttleLocked = false; }
+  // Somebody is out there on foot already: no horse comes out of nothing beside him. They wait in the hall, and nothing holds them.
+  if (c.players.some((p) => Math.hypot(p.position[0] - areas.centre.center[0], p.position[2] - areas.centre.center[2]) < OUT)) return;
+  for (let k = 0; k < HORSES; k++) {
+    const h = horseOf(c, k), { at: [x, y, z], yaw } = rider(k, RIDE);
+    if (!h) continue;
+    // placed: the first tick of an act that nobody has come to by himself.
+    h.position = [x, host(c).world.groundHeight(x, z, y + 1), z];
+    h.yaw = yaw;
+    h.rotation = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)];
+    h.velocity = [0, 0, 0];
+    h.speed = 0;
+    delete h.chassis;
+  }
+  if (c.id === 'field') c.players.forEach((_, i) => mount(c, i));
+}
 export function ride(c: C) {
   const g = host(c), { s } = g, t = c.piece('pen0');
+  if (!['stable', 'ready', 'stampede', 'ride'].includes(c.id) && t <= 0 && s.counters['ride/over'] === undefined) arrived(c);
   // The pens keep these four on their marks. Leave them solid, but keep the
   // saddles unavailable until the court clears, including to late arrivals.
   if (c.id === 'stable' || c.id === 'ready' || c.id === 'stampede' || c.id === 'ride') {
@@ -145,9 +188,22 @@ export function ride(c: C) {
       if (!ready) c.counters['shut/' + v.id] = c.tick + 2;
       else delete c.counters['shut/' + v.id];
       if (c.big !== 'over') v.health = 150;
+      // The way is hers until they are on the grass. With the reins in his hands she stood on the rail of her pen before they went, and at the steps of the pool the handrail took her off it.
+      if (s.counters['ride/over'] === undefined) v.throttleLocked = true;
     }
+    // The two that the grooms have tied up do not run with the herd: whoever got on one stood between the door and the cabinets.
+    for (const { tag } of TIES) { const v = c.vehicle(tag); if (v) c.counters['shut/' + v.id] = c.tick + 2; }
+  }
+  // Whoever has got on stays on: a second press of the same key put them off again, and they stood beside the horse until the others left.
+  if (c.big === 'saddles' || c.big === 'go' || riding(c)) for (const p of c.players) {
+    const v = p.vehicle === null ? undefined : s.vehicles[p.vehicle], k = v?.tag?.startsWith('ride') ? +v.tag.slice(4) : -1;
+    if (!v || !(k >= 0)) continue;
+    c.counters['ride/on/' + p.id] = k;
+    c.counters['stays/' + v.id] = c.tick + 2;
+    if (c.big === 'saddles') c.counters['ride/up/' + p.id] = 1;
   }
   if (c.big === 'go' || riding(c)) c.players.forEach((_, i) => mount(c, i));
+  else if (c.big === 'saddles') c.players.forEach((p, i) => { if (c.counters['ride/up/' + p.id]) mount(c, i); });
   if (!riding(c)) return;
   // The loose ones in front go through first, two seconds ahead. So every rider's own machine knows in time that the wall is gone.
   if (t > AT.pool - 2.6 && mark(c, 'ride/wall')) breaks(c, -1182.6, 22.7, 73.5, 1.2);
@@ -165,11 +221,10 @@ export function ride(c: C) {
       if (back) h.position = [h.position[0] - rx * back, h.position[1], h.position[2] - rz * back];
       continue;
     }
-    // It gets there at a gallop and not in one picture: four metres at once went through the eyes of whoever sat on it.
-    const dx = r.at[0] - h.position[0], dz = r.at[2] - h.position[2], dy = r.at[1] + 0.05 - h.position[1], k0 = Math.min(1, 0.45 / (Math.hypot(dx, dy, dz) || 1));
-    // placed: forty-five centimetres a tick at most, a gallop.
-    h.position = [h.position[0] + dx * k0, h.position[1] + dy * k0, h.position[2] + dz * k0];
-    if (k0 < 1) { h.yaw += Math.atan2(Math.sin(r.yaw - h.yaw), Math.cos(r.yaw - h.yaw)) * 0.2; continue; }
+    // placed: something has thrown her off her pen, and the others are gone before she is back by herself. She is there again at once, and for whoever sits on her that is a blink.
+    h.position = [r.at[0], r.at[1] + 0.05, r.at[2]];
+    h.velocity = [0, 0, 0];
+    for (const id of h.occupants) if (s.players[id]) g.events.push({ type: 'brought', player: id, yaw: r.yaw });
     h.yaw = r.yaw;
     h.speed = 0;
     c.counters['ride/caught'] = (c.counters['ride/caught'] ?? 0) + 1;
@@ -194,7 +249,7 @@ export function ride(c: C) {
     }
   }
   // On the grass they fall into a walk, and then the horses are theirs.
-  if (t >= RIDE && mark(c, 'ride/over')) for (let k = 0; k < HORSES; k++) c.act({ piece: 'pen' + k, do: 'remove' });
+  if (t >= RIDE && mark(c, 'ride/over')) for (let k = 0; k < HORSES; k++) { c.act({ piece: 'pen' + k, do: 'remove' }); const h = horseOf(c, k); if (h) h.throttleLocked = false; }
 }
 const seat = (k: number): Spot => ({ on: 'pen' + k, at: [0, 0.05, 0] });
 const seats = Array.from({ length: HORSES }, (_, k) => seat(k)), beside: Spot[] = stands.map(({ at, yaw }) => [at[0] - Math.cos(yaw) * 1.7, at[1], at[2] + Math.sin(yaw) * 1.7]);
@@ -205,7 +260,7 @@ export const theRide: Big = {
   steps: [
     // The hall is empty but for four that were saddled for the king, and somebody is closing the doors.
     { id: 'saddles', matters: { at: row, half: [4, 1.5, 4], pull: 1, wider: 3 }, stand: beside, men: 'busy', actions: [{ signal: 'ride/saddles' }] },
-    { id: 'go', after: 4, when: saddled, atMost: 13, matters: { at: [-1126.5, 22.6, 63.8], half: [3, 1.7, 3], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [...stands.map((_, k) => ({ piece: 'pen' + k, do: 'start' as const })), { signal: 'ride/go' }, lines.ride] },
+    { id: 'go', after: 2.4, when: saddled, atMost: 13, matters: { at: [-1126.5, 22.6, 63.8], half: [3, 1.7, 3], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [{ piece: 'five', do: 'remove' as const }, ...stands.map((_, k) => ({ piece: 'pen' + k, do: 'start' as const })), { signal: 'ride/go' }, lines.ride] },
     { id: 'corner', after: AT.door + 0.9, matters: { at: [-1153.6, 22.6, 53.4], half: [3.6, 1.7, 3.4], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [{ signal: 'ride/corner' }] },
     { id: 'wall', after: AT.corner + 0.6 - AT.door - 0.9, matters: { at: [-1178.4, 22.6, 68.4], half: [1.6, 1.5, 1.6], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [lines.pool] },
     { id: 'pool', after: AT.pool - 0.9 - AT.corner - 0.6, matters: { at: [-1203, 22.4, 75.8], half: [7, 2.2, 5], pull: 1, wider: 8 }, late: seats, men: 'look' },

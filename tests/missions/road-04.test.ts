@@ -3,10 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import mission from '../../content/missions/04-new-year/index.ts';
 import { bowl, local } from '../../content/missions/04-new-year/places.ts';
-import { DOOR, FIRES, FOOT, KERB, PEOPLE, ROAD, TOWN, WAYS, bears, championAt, front, groupPace, limps, members, rides, sleeps, verdict } from '../../content/missions/04-new-year/road.ts';
+import { DOOR, FIRES, FOOT, KERB, PEOPLE, ROAD, TOWN, WAYS, bears, championAt, front, groupPace, limps, members, rides, roadGoal, sleeps, verdict } from '../../content/missions/04-new-year/road.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { enterAct } from '../../src/sim/acts.ts';
+import { startAt } from '../../src/sim/start-at.ts';
 import { Game } from '../../src/sim/index.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 
@@ -78,6 +79,15 @@ function game({ hunt = false, n = 1, people = 10, love = 0, spared = false, from
 }
 const over = (t: ReturnType<typeof game>) => t.said.includes('complete');
 
+test('way: begun afresh from an old saved game, he stands outside the east door and they are with him', { skip }, () => {
+  const g = new Game({ mission: mission.id, seed: 5, players: [{ id: 0, character: 'raghav', name: '' }] }, level());
+  startAt(g, ROAD);
+  for (let i = 0; i < 40; i++) g.tick();
+  const p = g.s.players[0].position;
+  assert.ok(flat(p, bowl(...DOOR)) < 4, String(local(p)));
+  assert.equal(members(g.runtime).length, 10);
+  for (const id of PEOPLE) { const at = g.runtime.person(id)!.position; assert.ok(local(at)[0] > 80 && !g.world.blocked(at[0], at[1] + 0.02, at[2], 0.28, 1.6), `${id}: ${local(at)}`); }
+});
 // ---- The ways
 for (const [name, way] of Object.entries(WAYS)) test(`way: ${name}, on foot, everybody arrives and nobody has been fought`, { skip }, () => {
   const t = game({ love: 30 }), long = t.walk(way);
@@ -87,6 +97,19 @@ for (const [name, way] of Object.entries(WAYS)) test(`way: ${name}, on foot, eve
   assert.equal(t.up(), 0);
   assert.ok(!t.said.some((s) => /^road\/(turn|up)\d/.test(s)), 'whoever walks is let through');
   assert.ok(FIRES.every((f, k) => t.men('road/fire' + k).length === f.men.length));
+});
+test('way: whoever only follows the marker comes up the ramp to the road, from every side', { skip }, () => {
+  const t = game({ people: 0 }), p = t.g.s.players[0];
+  for (const from of [[186, -76], [199, -86], [213, -86], [206, -74]] as P[]) {
+    t.put(...from);
+    let k = 0;
+    for (; k < 30 * 25 && local(p.position)[2] > -94; k++) {
+      const q = roadGoal(t.c);
+      t.g.input(0, { seq: 1e5 + t.g.s.time, moveX: 0, moveY: 1, yaw: Math.atan2(p.position[0] - q[0], p.position[2] - q[2]), pitch: 0, weaponSlot: 0, buttons: 0 });
+      t.tick();
+    }
+    assert.ok(k < 30 * 25, `from ${from}: still at ${local(p.position).map((v) => v.toFixed(1))}`);
+  }
 });
 test('way: it takes its two and a half minutes, because they are as fast as the slowest', { skip }, () => {
   const t = game({ love: 30 }), long = t.walk(WAYS.fires); assert.ok(over(t) && long > 120 && long < 190, `${long.toFixed(0)} s`);

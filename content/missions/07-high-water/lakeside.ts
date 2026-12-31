@@ -57,6 +57,13 @@ export const SHORE: P[] = [[477.2, 206.4], [478.6, 208], [477.4, 209.8], [479.8,
 /** Where she stands afterwards, on the first dry grass. */
 export const STALL: P = [475.5, 203.5];
 
+/**
+ * Eight trees that are not there in this mission, neither drawn nor solid (`felled` in index.ts). With the lake up their boughs hang where the boat's roof
+ * goes, on the straight way from one of the places to the next or beside the drifting bus, and the juniper stood right where she lands. Measured with every
+ * branch as it is drawn, tests/missions/water-boughs.test.ts. The two elms men hold on to stay.
+ */
+export const CLEARED: readonly P[] = [[460.7, 209.7], [467.8, 149.5], [461.4, 143.6], [494.3, 113.2], [453.2, 51.3], [452.1, 69], [417.8, 141.9], [460.5, 180.1]];
+
 // ---- The places
 export interface Spot {
   id: string;
@@ -86,6 +93,19 @@ export const spots: Spot[] = [
   // He has been sitting on it the whole evening, and now it is going somewhere he does not want to go.
   { id: 'chair', at: door(DOOR.ends), men: 0, person: 'angler', work: 3, floats: true, after: lines.chair },
 ];
+/** What they stand on up there. The lamps, the table and the forks of the trees are only drawn, and nobody holds a place with nothing under him. `at`: under his feet. */
+const under = (id: string, [x, y, z]: Vec3, half: P, own: Partial<Piece> = {}, post?: P): Piece => ({ id, at: [x, y - 0.05, z], keys: [], ...own, blocks: [{ at: [0, 0, 0], half: [half[0], 0.05, half[1]], surface: 'wood', look: 'none' }, ...(post ? [{ at: [post[0], -1.1, post[1]] as Vec3, half: [0.09, 1.05, 0.09] as Vec3, surface: 'metal' as const, look: 'none' as const }] : [])] });
+const foot = (id: string, k: number): Vec3 => { const s = spots.find((o) => o.id === id)!, [u, w] = s.stand?.[k] ?? [0, 0]; return [s.at[0] + u, s.at[1], s.at[2] + w]; };
+/** Those are there as long as the water is. With only a picture of a lamp post the boat went through it, and through the woman on it. */
+export const PERCHES: Piece[] = [under('perch/table', foot('table', 0), [0.8, 0.45], { late: true }), under('perch/rice', foot('rice', 0), [0.6, 0.25], { yaw: 0.3, late: true }, [0, 0]), ...[0, 1].map((k) => under('perch/post' + k, foot('post', k), [0.2, 0.2], { late: true }, k ? undefined : [-0.34, -0.1]))];
+/** In the two elms at the lower footbridge, on the side that has no rail under it. `ground`: where they come down to when the lake has gone, hand under hand. */
+const elm = [445.7, 188.9] as const, tall = [456.1, 188.9] as const, DOWNWARD = 1.65;
+export const TREES: { at: Vec3; yaw: number; ground: number }[] = [
+  { at: [elm[0] + 0.52, -39.2, elm[1] + 0.33], yaw: Math.PI / 2 - 0.56, ground: -41.98 },
+  { at: [elm[0] - 0.12, -38.4, elm[1] + 0.62], yaw: -0.19, ground: -41.99 },
+  { at: [tall[0] - 0.51, -39.1, tall[1] + 0.06], yaw: -Math.PI / 2, ground: -42.13 },
+];
+export const HOLDS_IN: Piece[] = TREES.map(({ at, ground }, k) => { const low = at[1] - ground + 0.12; return under('hold' + k, at, [0.2, 0.2], { keys: [{ t: +(low / DOWNWARD).toFixed(2), move: [0, -low, 0], ease: 'linear' }] }); });
 /** Down the river, over the lawn past both footbridges, and out of sight towards the jam. */
 export const LANE: P[] = [[467, 26], [466, 52], [467.5, 80], [469, 104], [467, 126], [463, 150], [464.4, 178], [459.6, 190.25], [438, 203], [418, 207], [392, 206], [352, 208], [326, 210]];
 /** What a hull cannot go over: the covered stage, the shed, the footbridge, the timber bridge, and the garden wall in the east, whose top looks out of the water. A line, and how far from it one has to stay. */

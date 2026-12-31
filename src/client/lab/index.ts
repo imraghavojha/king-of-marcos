@@ -90,9 +90,11 @@ export class Lab {
     const { params, replay } = this, number = (key: string) => (params.has(key) && Number.isFinite(Number(params.get(key))) ? Number(params.get(key)) : undefined);
     const weapons = params.get('weapons')?.split(',').filter((w): w is WeaponId => (WEAPONS as readonly string[]).includes(w));
     const weather = params.get('weather') as WeatherId | null;
+    // Friends who only stand there, for trying alone what needs a second one. See worker.ts.
+    const mates = (['aadin', 'mohit', 'dhruv'] as const).map((character, i) => ({ id: i + 1, character, name: character }));
     this.level = level;
     this.recipe = replay?.recipe ?? {
-      mission: config.mission, seed: number('seed') ?? 1, players: config.players,
+      mission: config.mission, seed: number('seed') ?? 1, players: [...config.players, ...mates.slice(0, number('friends') ?? 0)],
       ...(params.get('act') && { act: params.get('act')! }), ...(weapons?.length && { weapons }),
       ...(number('hour') !== undefined && { hour: number('hour') }), ...(number('soldiers') !== undefined && { soldiers: number('soldiers') }),
       ...(weather && WEATHERS.includes(weather) && { weather }),
@@ -246,6 +248,7 @@ export class Lab {
       this.say(otherGame(this.replay.build, BUILD) ?? '');
       return;
     }
+    for (const id of this.params.get('down')?.split(',') ?? []) if (this.recipe.players.some((p) => p.id === Number(id))) this.command({ do: 'down', player: Number(id) });
     if (navigator.webdriver || this.params.has('go')) { this.say(''); return; }
     this.speed = 0;
     this.say('Click to start.  L opens the lab.  F8 reports a problem.');

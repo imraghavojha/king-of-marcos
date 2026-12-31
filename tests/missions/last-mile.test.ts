@@ -58,7 +58,9 @@ const sit = (g: Game, car: Car) => {
 const driver = (road: keyof typeof roads, speed: number, wag = 0) => (g: Game): Partial<InputFrame> => {
   const v = g.s.vehicles[g.s.players[0].vehicle ?? 0], t = track(roads[road]), n = nearest(t, v.position[0], v.position[2]), k = Math.min(t.x.length - 1, n + 6);
   const h = Math.atan2(v.position[0] - t.x[k], v.position[2] - t.z[k]), e = Math.atan2(Math.sin(v.yaw - h), Math.cos(v.yaw - h));
-  return { moveX: wag ? ((g.s.time >> 4) & 1 ? wag : -wag) : Math.max(-1, Math.min(1, e * 2.4)), moveY: v.speed < speed ? 1 : 0 };
+  // He slows down for a bend, as one has to on tyres. With his foot down he was thirty metres off the street behind the corner by the river, and everybody off the bed.
+  const wish = Math.min(speed, t.fast[n]);
+  return { moveX: wag ? ((g.s.time >> 4) & 1 ? wag : -wag) : Math.max(-1, Math.min(1, e * 2.4)), moveY: v.speed < wish ? 1 : v.speed > wish + 1.5 ? -1 : 0 };
 };
 const aboard = (g: Game, car: Car) => { const v = g.s.army.view; let n = 0; for (let i = 0; i < v.count; i++) if (g.s.army.hp[i] > 0 && g.s.counters['on/' + v.id[i]] === car.id + 1) n++; return n; };
 
@@ -463,11 +465,12 @@ test('their truck throws you aside, it does not park on you', () => {
   run(g, 0.2);
   g.s.used.push('cooler', 'bonnet');
   run(g, 3);
-  let inside = 0, longest = 0, hits = 0;
-  for (let k = 0; k < 120; k++) {
-    // Right in front of it, however quickly it got going.
-    if (k === 45) p.position = [truck.position[0] - Math.sin(truck.yaw) * 4 + truck.velocity[0] * 0.1, 0, truck.position[2] - Math.cos(truck.yaw) * 4 + truck.velocity[2] * 0.1];
-    if (heard(run(g, 1 / 30), 'crew/brushes')) hits++;
+  let inside = 0, longest = 0, hits = 0, put = false;
+  for (let k = 0; k < 150; k++) {
+    // Right in front of it, once it really goes. Slower than 15 km/h, or with its flank, it only pushes (THROWS in src/sim/vehicles.ts).
+    if (!put && truck.speed > 8 && (put = true)) p.position = [truck.position[0] - Math.sin(truck.yaw) * 4 + truck.velocity[0] * 0.1, 0, truck.position[2] - Math.cos(truck.yaw) * 4 + truck.velocity[2] * 0.1];
+    run(g, 1 / 30);
+    if (p.floored) hits++;
     inside = withinVehicle(truck, p.position[0], p.position[2], 0.2) ? inside + 1 : 0;
     longest = Math.max(longest, inside);
   }
@@ -536,9 +539,10 @@ test('whoever drives flat out is worth riding after as well, and while they have
   g.s.counters['pack/n'] = 1;
   g.s.counters['pack/next'] = 0;
   const events: SimEvent[] = [];
-  let speed = 0;
-  for (let i = 0; i < 100 && !heard(events, 'riders/reaches'); i++) events.push(...run(g, 0.4, driver('river', 26))), (speed = truck.speed);
-  assert.ok(speed > 20, String(speed));
+  let speed = 0, i = 0;
+  for (; i < 100 && !heard(events, 'riders/reaches'); i++) events.push(...run(g, 0.4, driver('river', 26))), (speed += truck.speed);
+  // On the average of the way until he reaches her: for the corner by the river one has to brake, and that is where they get him.
+  assert.ok(speed / i > 20, String(speed / i));
   assert.ok(heard(events, 'riders/reaches'));
   assert.ok(events.some((e) => e.type === 'line' && e.id.includes('Brake')));
   // Whether he gets her is up to the driving. If he does, she is the goal.
@@ -586,7 +590,8 @@ test('the thief swings between the three trees on the grass with room for the wh
   for (const from of [900, 912, 924, 936, 948, 957]) {
     const { g, truck } = riding(from, []);
     let least = 99, where = '';
-    for (let k = 0; k < 450 && g.s.counters['truck/at'] < 1040; k++) {
+    // Sixteen seconds and not fifteen: on tyres he takes the bends there at 8 m/s² to the side, without them it was up to 17.
+    for (let k = 0; k < 480 && g.s.counters['truck/at'] < 1040; k++) {
       run(g, 1 / 30);
       const c = Math.cos(truck.yaw), s = Math.sin(truck.yaw);
       for (const [x, z, r] of trees) {
@@ -611,7 +616,8 @@ test('with somebody on the bed the thief passes all four wagons on the free side
       if (seconds > 2 && at < track(IN).x.length - 40 && truck.speed < slowest) [slowest, where] = [truck.speed, at];
     }
     assert.equal(id(), 'garage');
-    assert.ok(seconds < 85, `from ${from} he needs ${seconds.toFixed(0)} s`);
+    // On tyres he takes every bend at what they hold, and needs 91 s alone on the road (measured, 31 December). Without them it was less than 85.
+    assert.ok(seconds < 95, `from ${from} he needs ${seconds.toFixed(0)} s`);
     assert.ok(slowest > 6, `from ${from} he only does ${slowest.toFixed(1)} at ${where}`);
   }
 });

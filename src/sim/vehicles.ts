@@ -5,8 +5,8 @@ import { Button as B, type InputFrame, type PlayerState, type Vec3, type Vehicle
 import { CARS } from '../shared/car-specs.ts';
 import { gait, REEL } from '../shared/gait.ts';
 import { freePosition, strike } from '../shared/movement.ts';
-import { BESIDE, doorsOf, holds, ROLLS, sits, walkToDoor, wayRound } from '../shared/boards.ts';
-import { handling, integrateVehicle, outline, rainOf, reach, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
+import { BESIDE, CATCH, doorsOf, floorAt, holds, isAboard, ROLLS, sits, TIGHT, walkToDoor, wayRound } from '../shared/boards.ts';
+import { floorOf, handling, hull, integrateVehicle, outline, rainOf, reach, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 export { handling } from '../shared/vehicle.ts';
 import { unit, dist, type Car } from './state.ts';
 import type { Game } from './index.ts';
@@ -91,7 +91,13 @@ function outOfReach(g: Game, p: PlayerState, v: Car) {
     c = Math.cos(v.yaw),
     side = Math.max(-o.wide, Math.min(o.wide, (x - vx) * c - (z - vz) * s)),
     end = Math.max(-o.front, Math.min(o.back, (x - vx) * s + (z - vz) * c));
-  return g.world.covered(x, y, z, vx + side * c + end * s, vy, vz - side * s + end * c);
+  return g.world.covered(x, y, z, vx + side * c + end * s, floorOf(v, x, z) + 1, vz - side * s + end * c);
+}
+/** `withinVehicle` says no to every boat, because one stands on its deck. From the bank its bow and stern are as good as its side. */
+function besideHull(v: Car, p: PlayerState, r: number) {
+  if (v.kind !== 'glassBoat') return withinVehicle(v, p.position[0], p.position[2], r);
+  const [x, , z] = hull(v, p.position);
+  return Math.hypot(p.position[0] - x, p.position[2] - z) < r;
 }
 /** The vehicle he can get into from here, the nearest one. */
 function inReach(g: Game, p: PlayerState, only?: Car): Car | undefined {
@@ -107,8 +113,10 @@ function inReach(g: Game, p: PlayerState, only?: Car): Car | undefined {
       !(g.s.counters['shut/' + v.id] >= g.s.time) &&
       v.health > 0 &&
       v.occupants.length < h.seats &&
+      // Nobody jumps from the road into one that drives past. Whoever stands on it does not have to, and the one that rolls off without a driver is meant to be caught.
+      (Math.hypot(v.velocity[0], v.velocity[2]) <= CATCH || !!v.runaway || withinVehicle(v, p.position[0], p.position[2], 0.1)) &&
       (d < (outline[v.kind].wide + 2.1) ** 2 ||
-        (Math.abs(p.position[1] - v.position[1]) < 1.55 && withinVehicle(v, p.position[0], p.position[2], 1.6))) &&
+        (Math.abs(p.position[1] - floorOf(v, p.position[0], p.position[2])) < 1.55 && besideHull(v, p, 1.6))) &&
       d < best &&
       !outOfReach(g, p, v)
     ) {
@@ -147,12 +155,13 @@ function getIn(g: Game, p: PlayerState, v: Car) {
 export function boarding(g: Game, p: PlayerState, f: InputFrame, pressed: number) {
   const b = p.boards!, v = g.s.vehicles[b.car], since = g.s.time - (g.s.counters[`boards/${p.id}`] ?? 0), key = `boards/${p.id}/far`;
   const stops = () => { delete p.boards; delete g.s.counters[`boards/${p.id}`]; delete g.s.counters[key]; };
-  if (!v || !(v.health > 0) || p.health <= 0 || p.vehicle !== null || p.stunt || p.floored || p.swimming || p.hooked !== undefined || p.carrying || p.dragging !== undefined ||
-    v.occupants.length >= handling[v.kind].seats || v.held !== undefined || Math.hypot(v.velocity[0], v.velocity[2]) > ROLLS * 2 || since > GIVES_UP ||
+  if (!v || !(v.health > 0) || p.health <= 0 || p.vehicle !== null || p.stunt || p.floored || (p.swimming && v.kind !== 'glassBoat') || p.hooked !== undefined || p.carrying || p.dragging !== undefined ||
+    v.occupants.length >= handling[v.kind].seats || v.held !== undefined || Math.hypot(v.velocity[0], v.velocity[2]) > CATCH + 1 || since > GIVES_UP ||
     // A second press right after the first comes from impatience and is no change of mind.
     pressed & ((since > 15 ? B.use : 0) | B.jump | B.crouch | B.fire | B.aim | B.melee | B.throwItem)) return stops();
-  const { x, z, far } = wayRound(v, p.position[0], p.position[2], b.side, b.fore);
-  if (far < holds(v.kind)) { stops(); getIn(g, p, v); return; }
+  const { x, z, far } = wayRound(v, p.position[0], p.position[2], b.side, b.fore, b.tight);
+  if (v.kind === 'glassBoat' && p.motion?.ticks && p.motion.action === 'climb') return;
+  if (v.kind === 'glassBoat' ? isAboard(p, v) : far < holds(v.kind) + Math.hypot(v.velocity[0], v.velocity[2]) * 0.1) { stops(); getIn(g, p, v); return; }
   const s = Math.sin(f.yaw), c = Math.cos(f.yaw), wx = f.moveX * c - f.moveY * s, wz = -f.moveX * s - f.moveY * c;
   // The key he came with is still down for a moment, and it points at the car.
   if (since > 5 && Math.hypot(wx, wz) > 0.5 && (wx * (x - p.position[0]) + wz * (z - p.position[2])) < 0 && wx * (v.position[0] - p.position[0]) + wz * (v.position[2] - p.position[2]) < 0) return stops();
@@ -208,9 +217,9 @@ function beside(g: Game, p: PlayerState, v: Car, seat: number): Vec3 | null {
   for (const [side, fore] of doors) for (const off of more) ways.push([side, fore + off]);
   // A bus that lies against something on that side lets them out on the other, by the window of the driver.
   if (v.kind === 'bus') for (const fore of [4.4, 0]) ways.push([-1, fore]);
-  const at = (side: number, fore: number): Vec3 => {
-    const x = vx + side * (outline[v.kind].wide + BESIDE) * cos - fore * sin, z = vz - side * (outline[v.kind].wide + BESIDE) * sin - fore * cos;
-    return [x, W.groundHeight(x, z, vy + 0.41), z];
+  const o = outline[v.kind], at = (side: number, fore: number, out = BESIDE): Vec3 => {
+    const x = vx + side * (o.wide + out) * cos - fore * sin, z = vz - side * (o.wide + out) * sin - fore * cos;
+    return [x, floorAt(W, v, x, z, fore, 1.2, 0.41), z];
   };
   const { view: b, hp } = g.s.army;
   const taken = ([x, y, z]: Vec3) => {
@@ -219,11 +228,15 @@ function beside(g: Game, p: PlayerState, v: Car, seat: number): Vec3 | null {
     for (let i = 0; i < b.count; i++) if (hp[i] > 0 && Math.abs(b.y[i] - y) < 1.2 && Math.abs(b.x[i] - x) < 0.5 && Math.abs(b.z[i] - z) < 0.5) return true;
     return false;
   };
-  for (const [side, fore] of ways) {
-    const to = at(side, fore), [x, y, z] = to;
-    if (Math.abs(y - vy) < 1.2 && !W.blocked(x, y, z, 0.31, 1.75) && !W.covered(vx - fore * sin, vy + 1, vz - fore * cos, x, y + 1, z) && !taken(to)) return to;
-  }
-  for (const [side, fore] of ways) { const to = at(side, fore); if (!W.blocked(...to, 0.31, 1.75)) return to; }
+  const free = (to: Vec3, fore: number) => { const [x, y, z] = to; return y > -Infinity && !W.blocked(x, y, z, 0.31, 1.75) && !W.covered(vx - fore * sin, vy + 1, vz - fore * cos, x, y + 1, z) && !taken(to); };
+  for (const [side, fore] of ways) { const to = at(side, fore); if (free(to, fore)) return to; }
+  // Between two walls he goes sideways, and if there is no room at any door he climbs out over an end of it, while it stands.
+  for (const [side, fore] of ways) { const to = at(side, fore, TIGHT); if (free(to, fore)) return to; }
+  if (Math.abs(v.speed) < 1) for (const fore of [-o.back - TIGHT, o.front + TIGHT]) { const to = at(0, fore); if (free(to, fore)) return to; }
+  // Never inside it and never through a wall: then he is on its roof.
+  const roof = vy + vehicleHeight[v.kind];
+  if (v.kind !== 'horse' && v.kind !== 'dirtBike' && !W.blocked(vx, roof + 0.03, vz, 0.31, 1.2)) return [vx, roof, vz];
+  for (const [side, fore] of ways) { const to = at(side, fore); if (to[1] > -Infinity && !W.blocked(...to, 0.31, 1.75)) return to; }
   return null;
 }
 export function exit(g: Game, p: PlayerState, voluntary = false) {

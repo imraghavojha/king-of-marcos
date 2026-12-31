@@ -18,7 +18,7 @@ import type { Game } from './index.ts';
 // promise one thing while the key does another.
 //
 // Of all that is in reach it takes what he looks at, and of two in the same direction the nearer one. The order of a list decides nothing. A friend who
-// needs a hand comes before everything else.
+// needs a hand comes before everything else, all round him, unless he squarely faces something else and the friend lies well aside.
 
 export interface Offer {
   use: UseAction;
@@ -38,23 +38,29 @@ const THROUGH = 0.25, MEANT = 0.5, LARGE = 1.1;
 const FEET = 0.6;
 /** Whatever is in reach within this many radians of his look, he means before the boat he stands on. */
 const FACES = 0.7, SWAYS = 0.1;
+/** Radians: what lies within SQUARE of his look he faces, and means it before a friend on the ground who lies more than ASTRAY beside it. A car fills half the
+ * view, and is meant before him only when he lies behind. WAVERS keeps it from changing to and fro. INSIDE, metres: he stands on it, as on
+ * the deck of a boat, and it has no direction. */
+const SQUARE = 0.35, ASTRAY = 0.9, WAVERS = 0.08, INSIDE = 0.2;
 /** From how far away the marks of what can be used are seen, metres, and to which side: near things pass out of the picture later. A car is wanted from further off. */
 const SEEN = 9, CAR_SEEN = 24, SIDE = 0.8, NEAR = 5, WIDE = 1.5, MOST = 4, EVERY = 5;
 
 const turned = (a: number) => Math.abs(a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI);
 const same = (a: Thing | null | undefined, b: Thing | null | undefined) => !!a && !!b && a[0] === b[0] && a[1] === b[1];
 
-/** How well a place answers to where he stands and looks: less is better. Infinity: behind his back. */
-export function answers(p: PlayerState, at: Vec3) {
+const beside = (p: PlayerState, at: Vec3) => turned(Math.atan2(p.position[0] - at[0], p.position[2] - at[2]) - p.yaw);
+
+/** How well a place answers to where he stands and looks: less is better. Infinity: behind his back, unless he means it `round` himself. */
+export function answers(p: PlayerState, at: Vec3, round = false) {
   const x = at[0] - p.position[0], z = at[2] - p.position[2], flat = Math.sqrt(x * x + z * z);
   if (flat < FEET) return flat * METRE + 0.25 * ASIDE;
-  const aside = turned(Math.atan2(-x, -z) - p.yaw);
-  if (aside > BEHIND && flat * flat > ARM) return Infinity;
+  const aside = beside(p, at);
+  if (!round && aside > BEHIND && flat * flat > ARM) return Infinity;
   const rise = at[1] - p.position[1] - eyeHeight(p) + 0.09, up = Math.abs(Math.atan2(rise, flat) - p.pitch);
   const f = Math.cos(p.pitch), X = -Math.sin(p.yaw) * f, Y = Math.sin(p.pitch), Z = -Math.cos(p.yaw) * f, far = x * X + rise * Y + z * Z,
-    beside = (x - X * far) ** 2 + (rise - Y * far) ** 2 + (z - Z * far) ** 2;
+    off = (x - X * far) ** 2 + (rise - Y * far) ** 2 + (z - Z * far) ** 2;
   // Close by he looks past what lies at his feet, and still means it.
-  return flat * METRE + aside * ASIDE + up * UPWARD * Math.min(1, flat / 2) - (far > 0 && beside < THROUGH * THROUGH ? MEANT : 0);
+  return flat * METRE + aside * ASIDE + up * UPWARD * Math.min(1, flat / 2) - (far > 0 && off < THROUGH * THROUGH ? MEANT : 0);
 }
 
 /** In his way: he has this in his hands already, or somebody has him. Then there is no choice. `undefined`: his hands are free. */
@@ -97,35 +103,47 @@ const wounded = (h: Game['s']['people'][number]) => h.kind === 'wounded' && h.he
 export function offer(g: Game, p: PlayerState, k: Inventory): Offer | null {
   const has = bound(g, p, k);
   if (has !== undefined) return has;
-  let best: Offer | null = null, least = Infinity, first = false, faces = Infinity;
+  let best: Offer | null = null, least = Infinity, first = false, faces = Infinity, friend: Offer | null = null, astray = 0, square = false;
   /** `urgent`: somebody needs him. Then nothing that lies about is meant. */
   const may = (use: UseAction, on: Thing, at: Vec3, held = false, urgent = false, dear = 0) => {
     if (first && !urgent) return;
     let worth = answers(p, at) + dear;
     if (worth === Infinity) return;
-    if (use !== 'drive') faces = Math.min(faces, turned(Math.atan2(x - at[0], z - at[2]) - p.yaw));
+    const aside = beside(p, at);
+    if (use !== 'drive') faces = Math.min(faces, aside);
     if (same(on, k.on)) worth -= STAYS;
-    if (worth < least || (urgent && !first)) { best = { use, on, held }; least = worth; first = urgent; }
+    if (worth < least || (urgent && !first)) {
+      best = { use, on, held }; least = worth; first = urgent;
+      const flat = (at[0] - x) ** 2 + (at[2] - z) ** 2, wavers = friend && same(friend.on, k.on) ? WAVERS : -WAVERS;
+      square = flat > INSIDE * INSIDE && aside < SQUARE - wavers && astray > (use === 'drive' ? BEHIND : ASTRAY) + wavers;
+    }
+  };
+  /** A friend on the ground, wherever he lies. The camera stands over the shoulder: he is seen in the picture also where he is behind the back. */
+  let closest = Infinity;
+  const saves = (use: UseAction, q: PlayerState, held: boolean) => {
+    const on: Thing = ['player', q.id], worth = answers(p, q.position, true) - (same(on, k.on) ? STAYS : 0);
+    if (worth < closest) { closest = worth; friend = { use, on, held }; astray = beside(p, q.position); }
   };
   const { s } = g, back = k.frame.moveY < -0.3, [x, y, z] = p.position;
   const free = canFree(g, p);
   s.players.forEach((q) => {
     if (q === p) return;
-    if (free && s.hook?.player === q.id) may('free', ['player', q.id], q.position, true, true);
-    else if (canRevive(g, p, q)) may(back && canReach(g, p, q.position) ? 'drag' : 'help', ['player', q.id], q.position, true, true);
-    else if (q.netTicks && dist(q.position, p.position) < 5 && !g.world.covered(x, y + 1, z, q.position[0], q.position[1] + 1, q.position[2])) may('help', ['player', q.id], q.position, false, true);
+    if (free && s.hook?.player === q.id) saves('free', q, true);
+    else if (canRevive(g, p, q)) saves(back && canReach(g, p, q.position) ? 'drag' : 'help', q, true);
+    else if (q.netTicks && dist(q.position, p.position) < 5 && !g.world.covered(x, y + 1, z, q.position[0], q.position[1] + 1, q.position[2])) saves('help', q, false);
   });
-  if (first) return best;
-  if (p.vehicle !== null) return { use: 'drive', on: null, held: false };
+  if (friend && (p.vehicle !== null || p.carrying)) return friend;
+  // `stays/<vehicle>`, the counterpart of `shut/`: a mission keeps him in the saddle until this tick, and the key does not offer what would be taken back at once.
+  if (p.vehicle !== null) return g.s.counters['stays/' + g.s.vehicles[p.vehicle].id] >= g.s.time ? null : { use: 'drive', on: null, held: false };
   if (p.carrying) return { use: 'drop', on: null, held: false };
   s.people.forEach((h, i) => {
     if (fainted(g, p, h)) may('help', ['person', i], h.position, true, true);
     else if (wounded(h) && dist(h.position, p.position) < 5 && g.runtime.canCarry(p, h.position)) may(back ? 'drag' : 'carry', ['person', i], h.position);
   });
-  if (first) return best;
+  if (first) return friend && !square ? friend : best;
   const giver = receive(g, p, false);
   if (giver) may('take', ['player', giver.id], giver.position, false, true);
-  if (first) return best;
+  if (first) return friend && !square ? friend : best;
   s.props.forEach((q, i) => {
     const def = g.mission.props![i];
     if (propInReach(g, p, i) && (def.work || def.hold || def.heavy || g.runtime.activate(i, false))) may(def.heavy ? 'drag' : 'work', ['prop', i], q.position, !!(def.work || def.hold || def.heavy));
@@ -145,6 +163,7 @@ export function offer(g: Game, p: PlayerState, k: Inventory): Offer | null {
     // And it reaches him with its nearest edge: whatever lies on its bed or leans on it is a smaller thing, and meant before it.
     may(v === jams ? 'jam' : 'drive', ['car', v.id], at, v === jams, false, under ? 0.7 : LARGE);
   }
+  if (friend && !square) return friend;
   return best ?? (g.runtime.canWork(p) ? { use: 'work', on: null, held: true } : null);
 }
 export function canRevive(g: Game, p: PlayerState, other: PlayerState) {
@@ -168,7 +187,7 @@ function mans(g: Game, p: PlayerState, i: number) {
 /**
  * His hand, once per tick after his own step. What the prompt showed when he pressed is what he has hold of until he lets go, however the crowd pushes him about
  * and whatever comes nearer meanwhile. Whoever holds the key as he walks up to something that wants to be held has it too. A press that did something at once is
- * spent: the gun is on his back, and the same press does not go on to open the door behind it. A press that finds nothing counts for a moment longer: whoever runs up to a car presses
+ * spent: the gun is on his back, and the same press does not go on to open the door behind it. So is one whose object is gone. A press that finds nothing counts for a moment longer: whoever runs up to a car presses
  * half a step too soon, and means it.
  */
 export function grasp(g: Game, p: PlayerState, k: Inventory, pressed: boolean): Offer | null {
@@ -177,7 +196,8 @@ export function grasp(g: Game, p: PlayerState, k: Inventory, pressed: boolean): 
   if (early && g.s.time > k.early!) delete k.early;
   if (!down) delete k.grip;
   if (!down && k.early === undefined) return null;
-  if (k.grip && k.grip !== 'spent' && !still(g, p, k.grip)) delete k.grip;
+  // It is gone from under his hands: this press is over. Pushed out of reach he keeps hold of it, and goes on when he is back.
+  if (k.grip && k.grip !== 'spent' && !lasts(g, p, k.grip)) k.grip = 'spent';
   if (!pressed && k.grip) return null;
   const found = offer(g, p, k);
   if (pressed) {
@@ -191,9 +211,10 @@ export function grasp(g: Game, p: PlayerState, k: Inventory, pressed: boolean): 
   return pressed ? found : null;
 }
 /** Why nobody gets into it now. The same reasons as in enter(). */
-function refuses(g: Game, v: Car): 'locked' | 'wreck' | 'full' | undefined {
+function refuses(g: Game, v: Car): 'locked' | 'wreck' | 'full' | 'dead' | undefined {
   if (!(v.health > 0)) return 'wreck';
-  if (v.held !== undefined || g.s.counters['shut/' + v.id] >= g.s.time) return 'locked';
+  // His own truck with its hood up is not locked, it does not run.
+  if (v.held !== undefined || g.s.counters['shut/' + v.id] >= g.s.time) return v.throttleLocked ? 'dead' : 'locked';
   if (v.occupants.length >= handling[v.kind].seats) return 'full';
 }
 const SAYS_NO = 36, BEFORE = 1.5, EARLY = 8;
@@ -204,8 +225,10 @@ function refusal(g: Game, p: PlayerState): PlayerState['no'] {
   for (const v of g.s.vehicles) { const why = refuses(g, v), [a, , c] = hull(v, p.position); if (why && (a - x) ** 2 + (c - z) ** 2 < 4 && Math.abs(v.position[1] - y) < 1.6 && answers(p, [a, y, c]) < Infinity) return why; }
   const parked = g.world.parkedAt(X, y, Z, 0.5);
   if (parked >= 0) return (g.s.parked.find((b) => b.id === parked)?.health ?? 1) > 0 ? 'locked' : 'wreck';
-  const door = g.world.ray(x, y + 1, z, -Math.sin(p.yaw), 0, -Math.cos(p.yaw), BEFORE);
-  return door >= 0 && g.world.boxes[door].panel.kind === 'door' ? 'locked' : undefined;
+  const dx = -Math.sin(p.yaw), dz = -Math.cos(p.yaw), c = g.world.course, panel = g.world.ray(x, y + 1, z, dx, 0, dz, BEFORE), far = panel < 0 ? BEFORE : g.world.distance;
+  // Many doors stand in the way of a mission and belong to no house.
+  const leaf = c ? c.ray(x, y + 1, z, dx, 0, dz, far) : -1;
+  return (leaf >= 0 ? c!.shuts(leaf) : panel >= 0 && g.world.boxes[panel].panel.kind === 'door') ? 'locked' : undefined;
 }
 /** Is it still there, and still in reach? Half a step more than where it was offered, so that nobody loses it by leaning back. */
 function still(g: Game, p: PlayerState, [kind, id]: Thing) {
@@ -213,6 +236,13 @@ function still(g: Game, p: PlayerState, [kind, id]: Thing) {
   if (kind === 'player') { const q = g.s.players[g.playerIndex(id)]; return !!q && (p.dragging === id || canRevive(g, p, q) || (g.s.hook?.player === id && canFree(g, p))); }
   if (kind === 'person') { const h = g.s.people[id]; return !!h && (p.dragging === h.id || fainted(g, p, h)); }
   return kind !== 'car' || pedal(g, p)?.id === id;
+}
+/** Is it still a thing to have hold of, however far he has been pushed from it? */
+function lasts(g: Game, p: PlayerState, [kind, id]: Thing) {
+  if (kind === 'prop') return typeof p.dragging === 'string' || !!g.s.props[id]?.active;
+  if (kind === 'player') { const q = g.s.players[g.playerIndex(id)]; return !!q && (q.stance === 'downed' || p.dragging === id || g.s.hook?.player === id); }
+  if (kind === 'person') { const h = g.s.people[id]; return !!h && (p.dragging === h.id || (h.health === 0 && h.mode === 'wait')); }
+  return kind === 'car' && pedal(g, p)?.id === id;
 }
 /** Has he hold of just this? For whatever counts how long he does. */
 export const grips = (g: Game, p: PlayerState, kind: Thing[0], id: number) => {
@@ -275,7 +305,10 @@ export function tellOffer(g: Game, i: number) {
   const far = Math.min(1, done(g, p, k, now));
   if (far > 0) p.done = far; else delete p.done;
   if (p.stance === 'downed' && k.bleed > 0) p.bleeds = Math.min(1, k.bleed / (g.s.players.length > 1 ? 600 : 240)); else delete p.bleeds;
-  if (k.no && g.s.time < k.no.until && !p.use) p.no = k.no.why; else delete p.no;
+  // At the wheel of something that does not run: the pedal answers, or he waits for a truck that never moves.
+  const v = p.vehicle === null ? undefined : g.s.vehicles.find((c) => c.id === p.vehicle);
+  if (v?.throttleLocked && v.occupants[0] === p.id && !v.settles && Math.abs(k.frame.moveY) > 0.3) k.no = { why: 'dead', until: g.s.time + SAYS_NO };
+  if (k.no && g.s.time < k.no.until && (v ? k.no.why === 'dead' && v.throttleLocked : !p.use)) p.no = k.no.why; else delete p.no;
   if ((g.s.time + p.id) % EVERY) return;
   const marks = around(g, p, k);
   if (marks.length) p.around = marks; else delete p.around;

@@ -1,3 +1,4 @@
+import * as table from '../../shared/stage-table.ts';
 import { Part, oak, paper, steel, tar, red, brass, wood, blue, yellow } from './kit.ts';
 const sides = [-1, 1];
 export const effects = {
@@ -215,9 +216,8 @@ export const effects = {
     p.box(0xf3e0bd, [0, 0.003, 0], [1.91, 0.006, 0.098], undefined, 0, 14);
   },
   table(p: Part) {
-    p.box(oak, [0, 0.766, 0], [1.3, 0.063, 0.71], undefined, 0.027);
-    for (const s of sides)
-      for (const z of sides) p.rod(steel, [s * 0.56, 0, z * 0.261], [s * 0.56, 0.761, z * 0.261], 0.041);
+    p.box(oak, [0, table.board, 0], table.top, undefined, 0.027);
+    for (const [x, z] of table.legs) p.rod(steel, [x, 0, z], [x, table.length, z], table.leg);
   },
   tray(p: Part) {
     p.box(red, [0, 0.018, 0], [0.512, 0.034, 0.399], undefined, 0.013);

@@ -1,9 +1,10 @@
 import { strike } from '../shared/movement.ts';
-import type { Course } from '../shared/course.ts';
+import { toLocal, toWorld, type Course } from '../shared/course.ts';
 import { hurt, wound } from './combat.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { outline } from '../shared/vehicle.ts';
 import { fell, lastThrow, type Throw } from './felled.ts';
+import { buries } from './heed.ts';
 import type { Game } from './index.ts';
 import { counter } from './state.ts';
 import { exit } from './vehicles.ts';
@@ -19,15 +20,18 @@ const FAR = 4, UP = 2.4;
 /** What `fell` makes of a speed: metres for each m/s. */
 const SHARE = 0.045 + UP * 0.062;
 
-/** `mine`: does this piece belong to what he stands on? That goes where he goes. */
-export function fallsOn(g: Game, p: PlayerState, c: Course, mine: (piece: number) => boolean) {
+/** `mine`: does this piece belong to what he stands on? That goes where he goes. `on`: the piece under him, or -1. It takes him along: on the bed of a truck he is
+ * eight metres further on by the time a floor comes down where he is now. */
+export function fallsOn(g: Game, p: PlayerState, c: Course, mine: (piece: number) => boolean, on = -1) {
   const [x, y, z] = p.position, [vx, , vz] = p.velocity, now = c.now;
   if (p.vehicle !== null || p.deck !== undefined || p.swimming || p.stunt || p.stance === 'dead') return;
+  const place = on < 0 ? null : toLocal(c.pose(on, now), p.position);
   for (let k = 0; k <= AHEAD; k += EACH) {
     c.now = now + k;
+    const rides = place && toWorld(c.pose(on, now + k), place);
     // Whoever runs out from under it by himself is left alone.
-    const X = x + (vx * k) / 30, Z = z + (vz * k) / 30, deep = c.overlap(X, y, Z, 0.31, 1.29), i = c.found;
-    if (deep < 0.12 || c.normal[1] > -0.5 || !c.moving(i) || mine(i) || c.speedAt(i, [X, y + 1.3, Z])[1] > -COMES) continue;
+    const X = (rides ? rides[0] : x) + (vx * k) / 30, Y = rides ? rides[1] : y, Z = (rides ? rides[2] : z) + (vz * k) / 30, deep = c.overlap(X, Y, Z, 0.31, 1.29), i = c.found;
+    if (deep < 0.12 || c.normal[1] > -0.5 || !c.moving(i) || mine(i) || c.speedAt(i, [X, Y + 1.3, Z])[1] > -COMES) continue;
     c.now = now;
     const way = out(g, p, c, now + k);
     if (!way) return;
@@ -72,6 +76,7 @@ export function fallsOnArmy(g: Game, c: Course, root: (piece: number) => number)
       if (v[1] > -COMES) continue;
       const on = c.under([b.x[i], b.y[i], b.z[i]], c.now);
       if (on >= 0 && root(on) === root(by)) continue;
+      buries(g, i);
       wound(g, i, a.boss[i] ? 200 : a.hp[i], [v[0] * 0.3, -4, v[2] * 0.3], 'crush');
       counter(g.s, 'heave/crushed');
     }
@@ -87,6 +92,8 @@ export function fallsOnCars(g: Game, c: Course) {
       c.now = now + k;
       const by = meets(c, v, k / 30);
       if (by < 0) continue;
+      // His door is looked for as things stand now, and not as they will.
+      c.now = now;
       for (const id of [...v.occupants]) { const p = g.s.players[g.playerIndex(id)]; if (!p) continue; exit(g, p); hurt(g, p, Math.min(p.health - 1, 25), [...v.position]); }
       if (k) break;
       v.health = 0; v.held = by; v.speed = 0; v.velocity = [0, 0, 0];

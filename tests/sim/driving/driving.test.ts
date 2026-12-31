@@ -54,6 +54,8 @@ test('the driving course does what each station promises', () => {
   assert.ok(by.car.health < 350 && by.car.low < 24, `a car stops a car: from 50 to ${by.car.low.toFixed(0)}`); assert.ok(by.bus.lean < 5);
   // Over, and back on its wheels.
   assert.ok(by.over.over > 60 && by.over.lean > 80, 'turns over'); assert.ok(by.over.end > -5);
+  // The hull in the engine leaned the other way than the car, lay across the ramp like a wall and stopped it dead: it fell over where it stood, and lost health.
+  assert.ok(by.over.l > 310 && by.over.low > -1, `it slides on, and does not bounce off the ramp: ${by.over.l.toFixed(0)} m, ${by.over.low.toFixed(0)} km/h`); assert.equal(by.over.health, 660);
 });
 test('a child gets to the end of the road, and somebody good drives it cleanly', () => {
   for (const kind of ['pickup', 'sedan', 'suburban', 'bus'] as const) {
