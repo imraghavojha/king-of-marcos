@@ -239,7 +239,10 @@ export class Hook {
     const longDrop = air && this.peak - s.position[1] > 3.5;
     // The explicit body=1/2 lab modes still exercise the old standing solver
     // in isolation. Live characters only enter it for a throw or a long fall.
-    if (ctx.params.get('body') === null && !state.floored && !longDrop && !this.falls && !this.flight.active) {
+    // Off the knee after helping himself he is the animator's when all of him
+    // is: let go half way he stopped dead in that picture. Whoever gets up to
+    // run is not held for that, or he would be off 0.3 s later.
+    if (ctx.params.get('body') === null && !state.floored && !longDrop && !this.falls && !this.body?.up.unfolds && !this.flight.active) {
       if (!asked) engine(); // warm the module so the first throw gets its event
       if (this.awake && this.body?.busy) { this.fade = 1; this.fadeFor = 0.18; }
       this.stance = state.stance;
@@ -294,9 +297,9 @@ export class Hook {
     st.brace = this.activeFall && !hit;
     // Only a downed solo player with a rescue left gets this prompt.
     const helping = st.spent && p.stance === 'downed' && p.use === 'help' && (buttons & Button.use);
-    // Start gathering only if he tried to rescue himself during the
-    // knockdown. After lying still or crawling he takes the full sore rise.
-    this.heldHelp = helping && !hit && (st.ticks || this.heldHelp > 0) ? this.heldHelp + dt : 0;
+    // He gathers himself as long as the key is held, whenever he begins with
+    // it: lying still for those two seconds he looked as if it did nothing.
+    this.heldHelp = helping && !hit ? this.heldHelp + dt : 0;
     st.help = this.heldHelp;
     st.pressing = !!(buttons & (Button.fire | Button.aim | Button.sprint | Button.melee));
     if (st.armed && !st.floored && !st.dead && (me.rising >= 0 || me.body.state === 'down' || me.body.losing)

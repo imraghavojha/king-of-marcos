@@ -7,6 +7,7 @@ import { PACE, reeling, wished } from '../../../shared/gait.ts';
 import type { World } from '../../../sim/world.ts';
 import type { Animator, GunMotion, Shown } from '../players/animator.ts';
 import { clamp, ease, qaxis, qblend, qinvmul, qmul, rotate, smooth, wrap } from '../players/maths.ts';
+import { B } from '../players/data.ts';
 import { Pose, type Rig } from '../players/skeleton.ts';
 import { Arms } from './arms.ts';
 import { Contact } from './contact.ts';
@@ -18,6 +19,7 @@ import { Stairs } from './stairs.ts';
 
 /** Seconds in which a blow that he survives goes through him. Shorter, and a film at thirty pictures a second did not show it. */
 const HIT = .42;
+/** Where on the recorded fall to the knees he waits while he helps himself, seconds. */ const KNEELS = .36;
 
 export class Mover {
   private db: Database;
@@ -71,6 +73,7 @@ export class Mover {
   get transferring() { return this.handoff > 0; }
   private kneel = 0;
   recovering = false;
+  /** How far his hand is at his side, 0 to 1. */ private nurses = 0; private readonly side = new Float32Array(3);
   private stride = 1;
   private pivot = 0;
   active = false;
@@ -140,8 +143,12 @@ export class Mover {
     // through the recorded kneeling fall instead of twisting through the floor.
     const rescue = !a.scripted && p.stunt?.kind === 'grip' && p.stunt.with === undefined ? p.stunt : null;
     const down = p.stance === 'downed';
+    // Helping himself he gathers himself as far as the knee while the key is
+    // held, and goes on from there when the game has him up. Lying there as
+    // before for two seconds he looked as if nothing came of the key.
+    const tries = down && p.use === 'help' && !p.on && !p.aiming ? p.done ?? 0 : 0;
     const kneeling = !reserved && !p.stunt && !s.seat && !s.recovering && !p.swimming && !fall &&
-      p.draggedBy === undefined && (down ? !this.fresh && this.kneel < .84 :
+      p.draggedBy === undefined && (down ? !this.fresh && (this.kneel < .84 || tries > 0) :
         this.kneel > 0 && (p.stance === 'stand' || p.stance === 'crouch'));
     this.recovering = kneeling;
     if (!kneeling) this.kneel = down ? .84 : 0;
@@ -152,7 +159,7 @@ export class Mover {
       (!!fall || p.stance === 'stand' || p.stance === 'crouch' || p.stance === 'air');
     this.falling = use && fall ? this.falling + dt : 0;
     const oldYaw = a.yaw, changed = this.active !== use;
-    const bridge = kneeling && (down ? !this.kneel : this.kneel >= .84);
+    const bridge = kneeling && (down && !tries ? !this.kneel : this.kneel >= .84);
     const tilt = this.tilt;
     this.tilt = null;
     if ((changed || bridge || tilt) && !this.fresh) this.handoff = .2;
@@ -240,7 +247,9 @@ export class Mover {
       this.wasReeling = false;
       if (kneeling) {
         const quick = this.kneel < .26 || this.kneel > .43 && this.kneel < .65;
-        this.kneel = clamp(this.kneel + h*(down ? 1 : -.9)*(quick ? 1.1 : .55), 0, .84);
+        const goes = this.kneel + h*(down && !tries ? 1 : -.9)*(quick ? 1.1 : .55);
+        // Not at once and then still: he gets there shortly before the key has done its work.
+        this.kneel = tries ? Math.max(goes,Math.min(this.kneel,.84-(.84-KNEELS)*Math.min(1,tries*1.2))) : clamp(goes,0,.84);
         this.rig.sample(a.pose,this.rig.motion.clips.deathKnees,this.kneel,1,0);
         a.pose.root[2] *= 1-smooth(.6,.84,this.kneel);
       } else {
@@ -262,6 +271,8 @@ export class Mover {
     if (a.vaults.on && p.stance !== 'mantle') a.vaults.end();
     if (!use && crossing && !a.vaults.on) this.transfer(a.pose, oldYaw-a.yaw, h);
     if (kneeling && this.kneel === .84) this.handoff = .2+h;
+    this.nurses = ease(this.nurses, kneeling && (tries || !down && this.nurses > .01 && this.kneel > .2) ? 1 : 0, tries ? 6 : 9, dt);
+    if (this.nurses > .01 && !use) this.nurse(a.pose, this.nurses); else if (use) this.nurses = 0;
     // A blend between two supported poses can put the toe below both
     // originals. Preserve ankle rotation and bend the knee until it clears.
     // On a moving floor both poses are in the deck frame. During a
@@ -302,6 +313,19 @@ export class Mover {
   // The knee of a fall is bent and turned as it was recorded. The solver has a
   // hinge of its own: only what the lift changes in it is taken over, or the
   // first millimetre would turn the whole leg in one picture.
+  /** His left hand goes to his side, where it hurts. */
+  private nurse(pose: Pose, w: number) {
+    this.rig.solve(pose,0,28);
+    const { p, q } = pose, h = B.handL*3, at = this.side;
+    rotate(at,0,q,B.spine2*4,-.13,-.06,-.15);
+    for (let k=0;k<3;k++) at[k] = p[h+k]+(p[B.spine2*3+k]+at[k]-p[h+k])*w;
+    // The elbow comes round with the hand and not before it.
+    const u = B.upperarmL*3, v = 1-w;
+    this.rig.reach(pose,B.upperarmL,B.forearmL,B.handL,'arm','L',at[0],at[1],at[2],
+      (p[u+3]-p[u])*v-.17*w,(p[u+4]-p[u+1])*v-.12*w,(p[u+5]-p[u+2])*v+.17*w);
+    this.rig.solve(pose,B.upperarmL,B.clavR);
+  }
+
   private raise(pose: Pose, j: number, y: number) {
     const { p, q } = pose, i = j*3, S = j===20 ? 'L' : 'R', old = this.next.q, ref = this.sample.q;
     const x = p[i+6], z = p[i+8], bx = p[i+3]-p[i], by = p[i+4]-p[i+1], bz = p[i+5]-p[i+2];
