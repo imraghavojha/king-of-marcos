@@ -31,8 +31,8 @@ export interface Want { firm?: boolean; led?: boolean; loose?: boolean; drops?: 
 
 /** Metres in one tick that are no step any more: whoever wants that has put him somewhere else. */
 const JUMP = 1.3;
-/** Metres per second that somebody on foot, and a horse, can do at most, also to catch up. */
-const FAST = { foot: 8.4, horse: 16 };
+/** Metres per second that somebody on foot, and a horse, can do at most, also to catch up. The pack behind the truck on the last mile comes up at 34. */
+const FAST = { foot: 8.4, horse: 36 };
 const LINK = 1 / 30;
 /** Metres down that are an edge and no step. */
 const EDGE = 0.75;
@@ -47,11 +47,12 @@ function shapes(kind: number, b: Build, slim = 1) {
   if (slim !== 1) b = { ...b, r: b.r * slim };
   const out: [InstanceType<typeof RAPIER.ColliderDesc>, number][] = [];
   if (kind === Kind.horse) {
-    // From nose to croup, and the man on top of it: 2.4 m, for which every door is measured.
+    // From nose to croup, and the man on top of it with his helmet: 2.6 m, as he is drawn. No door lets him in.
     out.push([RAPIER.ColliderDesc.roundCuboid(b.r - 0.1, 0.36, 1.08, 0.1).setTranslation(0, STEP + 0.47, -0.02), WALLS | BODIES]);
     // Its neck and head: the nose is 1.6 m before him.
     out.push([RAPIER.ColliderDesc.capsule(0.2, 0.16).setTranslation(0, 1.5, -1.42), WALLS | BODIES]);
-    out.push([RAPIER.ColliderDesc.capsule(0.27, 0.25).setTranslation(0, 1.87, 0.08), WALLS | BODIES]);
+    // Flat on top: under something round he would be pushed down and through.
+    out.push([RAPIER.ColliderDesc.roundCylinder(0.52, 0.21, 0.04).setTranslation(0, 2.04, 0.08), WALLS | BODIES]);
     return out;
   }
   const low = STEP + 0.01, tall = Math.max(0.3, b.h - low), k = Math.min(b.r - 0.03, tall / 2 - 0.01);

@@ -122,7 +122,7 @@ export function parked(): Action[] {
   return [
     ...Object.entries(CARS).map(([id, { kind, at, yaw, health }]): Action => ({
       vehicle: kind, at: [at[0], GROUND, at[1]], yaw, tag: 'left/' + id,
-      parked: health ? { held: 0, health } : { held: 0 },
+      parked: health ? { health } : {},
     })),
     { vehicle: 'horse', at: HORSE[0], yaw: -1.2, tag: 'loose', parked: {} },
     { vehicle: 'suburban', at: DEPARTURE, yaw: DEPARTURE_YAW, tag: 'left/away', parked: {} },
@@ -149,7 +149,7 @@ export function getaway(c: C) {
   }
   if (car.route && (Math.hypot(car.position[0] - GETAWAY[2][0], car.position[2] - GETAWAY[2][2]) < 9 || since(c, 'left/goes') > 14)) {
     delete car.route;
-    car.held = 0;
+    car.cruise = 0;
   }
 }
 /** Along the wall of building 4, none of them closer than nine metres to a fire: no horse stands beside one. */
@@ -271,35 +271,6 @@ export function charging(c: C) {
     army.rage[i] = n < PRESS ? Math.max(army.rage[i], 30) : 0;
   }
 }
-/** What lies about is low, and a soldier neither steps nor climbs over anything between a hand and 39 cm: he runs against it for ever. Whoever of the first line has got no further for a second and a half goes three metres to the side, where it is free, and comes on from there. */
-export function unstick(c: C) {
-  if (c.tick % 10) return;
-  const g = host(c), { army } = g.s, v = army.view, { counters } = c;
-  for (const group of ['line/charge', 'line/left', 'line/right']) {
-    const code = army.groups.indexOf(group);
-    if (code < 0) continue;
-    for (let i = 0; i < v.count; i++) {
-      if (army.group[i] !== code || !(army.hp[i] > 0) || v.pose[i] || army.panic[i] || army.orders[i] || army.wind[i] || army.climb[i]) continue;
-      const x = v.x[i], y = v.y[i], z = v.z[i], key = 'held/' + v.id[i], here = Math.round(x) * 10000 + Math.round(z);
-      let to: Vec3 | null = null, d = Infinity;
-      for (const p of c.players) if (p.health > 0 && Math.hypot(p.position[0] - x, p.position[2] - z) < d) { d = Math.hypot(p.position[0] - x, p.position[2] - z); to = p.position; }
-      // Near enough to him they stand on purpose and wait for their turn.
-      if (!to || d < (group === 'line/charge' ? 3 : 16) || counters[key] !== here) { counters[key] = here; counters[key + '/n'] = 0; continue; }
-      if ((counters[key + '/n'] = (counters[key + '/n'] ?? 0) + 1) < 5) continue;
-      const turn = counters[key + '/side'] = (counters[key + '/side'] ?? v.id[i]) + 1, ahead = Math.atan2(to[0] - x, to[2] - z);
-      counters[key + '/n'] = 0;
-      for (const a of turn % 2 ? [1.4, -1.4, 2.3, -2.3] : [-1.4, 1.4, -2.3, 2.3]) {
-        const free = [1, 2, 3].every((m) => { const X = x + Math.sin(ahead + a) * m, Z = z + Math.cos(ahead + a) * m, h = g.world.groundHeight(X, Z, y + 0.4); return Math.abs(h - y) < 0.5 && !g.world.blocked(X, h, Z, 0.3, 1.66); });
-        if (!free) continue;
-        army.turnX[i] = x + Math.sin(ahead + a) * 3;
-        army.turnZ[i] = z + Math.cos(ahead + a) * 3;
-        army.orders[i] = 2;
-        army.jam[i] = 0;
-        break;
-      }
-    }
-  }
-}
 /** What makes them move on, every tick of the errand, for as long as somebody stands about in the car park. Not more men: a reason. */
 export function press(c: C) {
   const { counters } = c,
@@ -312,7 +283,6 @@ export function press(c: C) {
   idle(c);
   mark(c, 'line/comes');
   charging(c);
-  unstick(c);
   gone(c);
   if (counters['lot/search'] === undefined) {
     // Alone not into the first fight: a rider in the middle of it cost ten seconds and half his blood. Then only for whoever still stands about when it is long over.

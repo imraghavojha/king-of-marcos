@@ -1,7 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { cos, court, front4, LANE, MOUTH, O, sin } from './places.ts';
+import { court, front4 } from './places.ts';
 
 
 // The ones who flee. Model: the street in The Last of Us, where nobody stands. Between the passage and the shutter eight to twelve
@@ -28,11 +28,11 @@ export const WAYS = {
   right: [[3607.5, -345.5, 0.5], [3610, -358.5, 0.5], [3620.5, -367.5, 1.3], [3626, -370], ...EAST],
   /** Along the house that burns, from the left. */
   /** The shutter is locked: from there past the players, along the house to the pool. */
-  pool: [[3597, -368, 0.85], [3584, -353], [3569.5, -342.1, 1.3], [3558.6, -341.6, 1], [3555.5, -343.5, 0.7], [3554.5, -347, 0.6], [3549, -352.5, 0.9], [3547.5, -355.3, 1.3], [3542, -362.5, 0.7], ...STREET],
+  pool: [[3597, -368, 0.85], [3589, -358, 0.85], [3584.6, -357, 0.85], [3576, -351.6, 0.8], [3568, -345, 0.8], [3560, -341, 1], [3558.45, -341.3, 1], [3552.9, -348.9, 0.9], [3542.5, -362, 0.7], ...STREET],
   /** From the shutter and pool through the clubhouse. Each starts where the preceding group has reached. */
-  yard: [[3604, -366.5], [3591.8, -351.5], [3579.5, -344.3], [3569, -342.7, 1.3], [3558.45, -341.3, 1], [3552.9, -348.9, 0.9], [3542.5, -362, 0.7], ...STREET],
+  yard: [[3604, -366.5, 0.8], [3601, -363.4, 0.8], [3593, -362.5, 0.8], [3590, -357, 0.8], [3588, -348, 0.8], [3585, -344.3, 0.85], [3579.5, -344.3, 1], [3569, -342.7, 1.3], [3558.45, -341.3, 1], [3552.9, -348.9, 0.9], [3542.5, -362, 0.7], ...STREET],
   corner: [[3584, -345], [3569, -342.7, 1.3], [3558.45, -341.3, 1], [3552.9, -348.9, 0.9], [3542.5, -362, 0.7], ...STREET],
-  club: [[3560, -342.5, 0.5], [3557.8, -342.8, 0.5], [3549, -352.5, 0.9], [3547.5, -355.3, 1.3], [3542, -362.5, 0.7], ...STREET],
+  club: [[3554.1, -347.4, 0.55], [3552.9, -348.9, 0.9], [3542.5, -362, 0.7], ...STREET],
   /** The other way out of building 4, by the back, as people walk it. */
   garden: [[3579, -379, 0.6], [3580, -380.5, 0.3], [3574.3, -386.6, 0.4], [3573.3, -386.6, 0.4], [3561.3, -375.5, 0.7], [3559.3, -372.8, 0.4], [3558, -372, 0.3], [3552, -377.8, 0.3], [3551.2, -377.9, 0.3], [3541.5, -368.5, 0.4], [3537.5, -365.3, 0.6], [3536.5, -365.3, 0.6], [3528.3, -372.3, 0.7], [3529, -387.3, 1.5], [3527, -392]],
   /** Along the corridor of building 4 and out by its west door: ahead of whoever goes through the hall. */
@@ -57,9 +57,7 @@ export interface Runner {
   /** Wait along the wall or the cars where the line behind the start is blocked. */
   wait?: [x: number, z: number];
 }
-const run = (step: Runner['step'], way: Runner['way'], from: number, speed: number, lane: number, rest: Partial<Runner> = {}): Runner => ({ step, way, from, speed, lane, ...rest });
-/** Where the ones with the players begin in the list: whoever helps names the other by number. */
-const RUNNERS_YARD = 36;
+const run = (step: Runner['step'], way: Runner['way'], from: number, speed: number, lane: number, rest: Partial<Runner> = {}): Runner => ({ step, way, from, speed: Math.min(5.5, speed), lane, ...rest });
 export const RUNNERS: Runner[] = [
   run('lot', 'main', -2.6, 5.7, 1.1),
   run('lot', 'main', -1.4, 5.9, -1.2),
@@ -105,8 +103,8 @@ export const RUNNERS: Runner[] = [
   // The estate empties, and all of it runs the same way: flow.ts.
   run('flow/yard', 'yard', -2.2, 6.6, 1.6),
   run('flow/yard', 'yard', -1.5, 6.6, -1.8),
-  run('flow/yard', 'yard', -0.6, 6.4, 2.4, { falls: 34 }),
-  run('flow/yard', 'yard', 0.2, 6.4, 0.45, { help: RUNNERS_YARD + 2 }),
+  run('flow/yard', 'yard', -0.6, 6.4, 2.4),
+  run('flow/yard', 'yard', 0.2, 6.4, 0.45),
   run('flow/yard', 'yard', 1.4, 6.5, -1.5),
   run('flow/yard', 'yard', 3.8, 6.4, 2, { wait: [3603.7, -368.3] }),
   run('flow/yard', 'yard', 5.2, 6.4, -1.9, { wait: [3606.2, -368.55] }),
@@ -161,28 +159,6 @@ export type Doing = 'flee' | 'falls' | 'down' | 'up' | 'pulls';
 /** Metres of room beside a stretch of a way, from one point of it to the next. A little less than was measured, for the measure goes in quarters of a metre. */
 const PLENTY = 2.3,
   beside = (a: Readonly<Spot>, b: Readonly<Spot>, k: number) => (a[2] ?? PLENTY) * (1 - k) + (b[2] ?? PLENTY) * k - 0.15;
-/** How far somebody may step aside at this place without standing in a wall: as far as beside the narrow way he is on. Further from it, more and more. */
-export function roomAt(x: number, z: number) {
-  // The approach to the court and the broken passage are narrow. Fade out the step aside before the
-  // runners reach either opening, or a turn of the camera can put a shoulder through the partition.
-  const a = (x - O[0]) * cos - (z - O[2]) * sin, c = (x - O[0]) * sin + (z - O[2]) * cos,
-    approach = Math.max(0, Math.abs(a + 6.8) - 0.8, 6 - c, c - 18),
-    passage = Math.max(0, Math.abs(a - LANE) - 0.85, MOUTH - c, c + 2);
-  let least = 0.1 + 0.6 * Math.min(approach, passage);
-  for (const way of Object.values(WAYS))
-    for (let i = 0; i + 1 < way.length; i++) {
-      const a = way[i],
-        b = way[i + 1];
-      if (a[2] === undefined && b[2] === undefined) continue;
-      const dx = b[0] - a[0],
-        dz = b[1] - a[1],
-        k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))),
-        off = Math.hypot(x - a[0] - dx * k, z - a[1] - dz * k);
-      const past = off - beside(a, b, k);
-      if (past < 1.5) least = Math.min(least, past < 0 ? -past : past * 1.8);
-    }
-  return least;
-}
 /** Check the stride going into a bend and push off again coming out. The feet
  * still reach the corner together with the original clock. The narrower the turn,
  * the more speed comes off. No change to a fall or the person catching it. */
@@ -245,10 +221,10 @@ export function filePastClub(age: (cue: string) => number) {
   let next = -Infinity;
   for (const { n, distance, due } of line) {
     const slot = Math.max(due, next);
-    next = slot + 0.18; // A little over a metre at 6.4 m/s.
+    next = slot + 0.2; // Leave 1.1 m between runners.
     if (due >= 2) continue;
     // Take the extra time over the last two seconds of the approach.
-    const remaining = slot <= 0 ? slot * 6.4 : (2 * RUNNERS[n].speed * slot) / (2 + slot - due);
+    const remaining = slot <= 0 ? slot * 5.5 : (2 * RUNNERS[n].speed * slot) / (2 + slot - due);
     places[n] = distance - remaining;
   }
   return places;
@@ -299,31 +275,6 @@ export const ROUND: Vec3[] = [[3577, Y, -345.4], [3574.6, Y, -343], [3575.4, Y, 
 export const AWAY: Vec3[] = [[3536, Y, -366], [3534.4, Y, -367.4], [3533, Y, -369], [3530, Y, -370.3], [3529, Y, -372.2], [3529.6, Y, -374], [3529, Y, -376], [3528.4, Y, -378], [3528.6, Y, -380]];
 /** Where the nine go when the wall opens: past the shutter, behind the pickup that stands across the lane. They come back when the house falls. The lane itself, along building 4 and round its corner, is where the riders go. */
 export const AROUND: Vec3[] = [front4(9.4, -15.6), front4(9, -17), front4(8.6, -18.4), front4(8, -19.6), front4(7.4, -20.8), front4(10.6, -16.6), front4(10.2, -18), front4(6.6, -20)];
-/** Pushes a place out of the picture between somebody and the lens behind them, which is up to 3.2 m away. */
-export function clear(at: Vec3, players: readonly { position: readonly number[]; yaw: number }[], room = 2.6): Vec3 {
-  let [x, , z] = at;
-  for (const p of players) {
-    // Whoever is a flight of stairs higher or lower stands in nobody's way.
-    if (Math.abs(p.position[1] - at[1]) > 1.5) continue;
-    const bx = Math.sin(p.yaw),
-      bz = Math.cos(p.yaw),
-      dx = x - p.position[0],
-      dz = z - p.position[2],
-      u = Math.max(-0.6, Math.min(3.4, dx * bx + dz * bz)),
-      ox = dx - bx * u,
-      oz = dz - bz * u,
-      d = Math.hypot(ox, oz);
-    if (d >= room) continue;
-    // In front of somebody nobody is pushed aside further than an arm's length: there they are meant to be seen.
-    const want = u <= 0 ? Math.min(room, 1.3) : room;
-    if (d >= want) continue;
-    const kx = d > 0.05 ? ox / d : bz,
-      kz = d > 0.05 ? oz / d : -bx;
-    x += kx * (want - d);
-    z += kz * (want - d);
-  }
-  return [x, at[1], z];
-}
 /** At the first crack: away from the corner, along the wall, in front of everybody's eyes. The fifth stands rooted and only runs when the wall opens. */
 export const SCATTER: Vec3[] = [court(-1.7, 1.1), court(-4.4, 2.6), court(-3.5, 1), court(-3.4, 2.2), court(3.1, 2.2), court(-4.7, 5.2), court(-2.5, 0.9), court(-2.3, 2)];
 export const ROOTED = 4;
@@ -371,7 +322,7 @@ export function gone(c: MissionContext) {
       c.act({ person: id, to, pace: 'run' });
       const e = host(c).s.errands[id];
       // Whoever has pulled him up runs on ahead of him, and is out of the door before the first man is in sight.
-      if (e && id === 'pullsUp') e.pace = 6.4;
+      if (e && id === 'pullsUp') e.pace = 5.5;
     }
     // The way of a person has squares: near enough is there. With friends the first of them still has to lead.
     if (c.counters[key] !== undefined && flat(p.position, to) < (id === 'pullsUp' ? 4 : 1.3) && !(id === 'runner0' && c.players.length > 1)) c.act({ person: id, mode: 'hide' });
