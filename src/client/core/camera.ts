@@ -548,6 +548,10 @@ export class ChaseCamera {
     this.yaw += turn;
     this.pitch += tip;
     const driving = seated && !shoulderView && !(this.waits > 0), down = player.stance === 'downed' || player.stance === 'dead';
+    // On a covered boat the free eye-height range is much smaller than
+    // the radius of the chase view. Look up and down inside that gap.
+    const cabin = driving && ride?.kind === 'glassBoat';
+    if (cabin) this.pitch = Math.max(-0.26, Math.min(0.28, this.pitch));
     const speed = Math.hypot(player.velocity[0], player.velocity[2]), seat = SEAT[vehicle ?? 'pickup'];
     // Leave a full 30 Hz input tick inside the 0.2 s budget for 98% zoom.
     this.zoom = ease(this.zoom, player.aiming && !driving && !down ? (player.reloading ? 0.8 : 1) : 0, player.aiming ? 26 : 8, dt);
@@ -655,7 +659,7 @@ export class ChaseCamera {
     // What is missing in height it comes nearer to his shoulder, down to SNUGLY, and beyond that he stands lower in the picture.
     const stands_ = !driving && !player.under && !player.swimming && !player.stunt && !world?.under && !this.star && !this.apart, hung = Math.max(0.05, pivot[1] - this.floor + this.lift - (0.06 + (player.aiming ? 0 : 0.07 * this.tight + LOW * (1 - this.open))) * (1 - z) - mix(KNEE[0], KNEE[1], this.low));
     const steepest = stands_ ? Math.min(Math.PI / 4, Math.asin(Math.min(1, hung / SNUGLY))) : Infinity;
-    const orbit = Math.min(steepest, driving || player.aiming || player.under || player.swimming ? pitch : Math.max(guided ? -0.055 : -Math.PI / 4, pitch));
+    const orbit = cabin ? pitch * 0.25 : Math.min(steepest, driving || player.aiming || player.under || player.swimming ? pitch : Math.max(guided ? -0.055 : -Math.PI / 4, pitch));
     if (stands_ && orbit > 0.05) want = Math.min(want, hung / Math.sin(orbit));
     const back_ = direction(yaw, orbit - 0.27 * this.under), behind: Vec3 = [-back_[0], -back_[1], -back_[2]];
     // The same way without the tip of a raised lens, for whatever decides about raising it.
@@ -983,6 +987,13 @@ export class ChaseCamera {
     // A downed player still needs to see the threat and the way out.
     // Trace from his drawn torso, since his feet may be across a doorway.
     const prone = down && this.down?.falls ? this.down : null;
+    // Check the bounded arm against scenery, including during boarding.
+    // The boat's own roof is decorative and absent from the wall query.
+    if (cabin) {
+      const keel = ride.position[1];
+      this.position[1] = Math.max(keel + 1.32, Math.min(keel + 2.06, this.position[1]));
+      camera.position.fromArray(this.position);
+    }
     let distance = ridden;
     if (world && this.cleans && ((!falling && !lies) || prone) && !player.under && !swimming && !grip && !this.apart && !stunt) {
       const centre: Vec3 = prone
