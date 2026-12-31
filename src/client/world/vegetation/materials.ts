@@ -53,8 +53,9 @@ export const v = {
 /** The seed of a plant carries two small numbers in its whole part: how far a crown leans out from its trunk, or how a patch lies on a slope. */
 export const seedOf = (packed: Node) => fract(packed);
 export const leanOf = (packed: Node) => { const b = floor(packed.div(64)), a = floor(packed).sub(b.mul(64)); return vec2(a, b).sub(32).div(32); };
-/** Nothing at the foot, then more and more: trunks stay put and crowns reach out over the street. */
-export const leanAt = (y: Node) => { const h = max(y, 0); return h.mul(h).div(h.add(3)); };
+/** Nothing up to the head of a man, then more and more: trunks stay put and crowns reach out over the street. In the simulation a trunk stands upright (shared/trunks.ts), and
+ * bent from the foot it was drawn 0.27 m beside itself at the height of a head: people and cars stood in it. From six metres on the crown is where it was, to within 0.15 m. */
+export const leanAt = (y: Node) => { const h = max(y.sub(1.9), 0); return h.mul(h).div(h.add(0.5)); };
 /** Picture numbers, in the order of textures.py. */
 const among = (layer: Node, list: number[]) => list.map((n) => layer.equal(n)).reduce((a, b) => a.or(b));
 const TWIGS = [5, 6, 7, 9, 21], OPAQUE = [15, 29, 30, 31, 33], RICE = 28;

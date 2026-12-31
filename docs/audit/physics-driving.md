@@ -12,6 +12,7 @@ By the lead, who also wrote it: **developer tested, nothing here is independentl
 | Things between 0.42 and 0.9 m were neither step nor wall | Two heights that did not meet | One height for a step, everything above is a wall | `tests/physics/space.test.ts` |
 | Cars turned on the spot, stopped dead, flew | They were boxes with a speed | Tyres, springs, weight on every car (`src/shared/car.ts`) | `tests/sim/driving/*` |
 | A crash hurt several times, or somebody left it faster than he came | Paid per contact and per tick | Paid once for the whole of it | `src/client/vehicles/crash.test.ts` |
+| From the water or the shore he rose through the bottom of the boat to its helm | A boat had no door, so there was no way to it | He goes to its side and over it with his hands (`overSide()` in `src/shared/boards.ts`) | `tests/sim/driving/boat-side.test.ts` |
 | He was beamed into the seat | There was no way to the door | He walks to the door he uses, that door opens, he climbs in; the bus by its steps, the horse by the stirrup | `tests/sim/boards.test.ts`, `players/boarding.test.ts` |
 | A car with two wheels up a ramp stopped dead from 60 km/h and was badly damaged | It leaned one way on its tyres and the other way in the engine | One way for tyres, engine and picture (`spun()` in `src/physics/driver.ts`) | `tests/sim/driving/driving.test.ts` |
 | Two cars stood up to half a metre in each other for as long as five ticks after a crash against a wall | Whoever was hit gives way in its own turn, and with a wall behind it hardly at all; the other one had already driven into the place it was to leave. And one that is met stood upright in the engine, not with its lean | It stops at the other as that one stands, but for what that one really has room to go; the one that is met leans (`part()` and `leans()` in `src/physics/driver.ts`) | `tests/sim/driving/mended.test.ts`. 36 crashes, four kinds, nine places: deeper than 6 cm for more than one tick in 20 before, 2 now (a pickup, four ticks) |
@@ -32,7 +33,7 @@ By the lead, who also wrote it: **developer tested, nothing here is independentl
 | bus | 13 `queue` | locked there on purpose, says so | – | – | driving it not looked at since |
 | horse | 15 `field` | good | good | good | rode through horses that are only drawn (missions 3/7/11/15 have it); hurdles break like paper |
 | glass boat | 7 `lake` | good | good, new lens | not with the new lens | looking down from the side the roof edge covers him |
-| glass boat | 7 `lake`, on foot | aboard: good. **From the shore he rises through its bottom** | – | good: over the side with a jump | standing on the deck the camera is in the hull and he sees only planks; branches go through the roof, a leaning trunk stands in the right side |
+| glass boat | 5 `lake`, from the water | good now: over the side, along the bench to the helm. He used to rise through its bottom | good | good: over the side with a jump | standing on the deck the camera is in the hull and he sees only planks; branches go through the roof, a leaning trunk stands in the right side |
 | golf cart | 4 "The bowl" | good | good | good | camera: inside the pickup parked behind it for two seconds, and off the player when he gets out among soldiers |
 | dirt bike | 11 `chase` | good | good; at 23 m/s the lens is 8.8 m away and the bike tiny (camera has it) | thrown off now, not filmed again | its wreck stays upright on its stand. Laid on its side it would be wider than its body in the simulation, and one would walk through it |
 | suburban | 11 `chase` | good | good | good | none seen |
@@ -45,7 +46,7 @@ By the lead, who also wrote it: **developer tested, nothing here is independentl
 3. Replays: the repair of `copy()` is not yet proved with new recordings of 7, 8 and 16.
 4. In every mission every vehicle was entered from eight sides and left again, in the simulation (`c63511da6`): all that are not locked by the mission work. A count of seats taken without a walk is running.
 5. With the only doors of a bus blocked by a wall he is still put into it without a way.
-6. The trunks one sees lean, up to 0.7 m at the height of a head; the ones the simulation knows stand upright. A car, a boat or a man goes through the one or stops at the other.
+6. Trunks were drawn leaning, 0.27 m beside themselves at the height of a head; now they are drawn upright so far. Above that they still lean, to 0.33 m at three metres: the roof of the boat meets that.
 7. Two of 36 crashes against a wall still leave a pickup 6 to 19 cm in the other car for four ticks.
 8. Never tried: driving with a full car of friends over a real connection.
 9. No independent review of any of it.
