@@ -2,7 +2,7 @@ import type { Act, Action, Mission, MissionContext, Prop } from '../../../src/si
 import { ashore, away, below, burning, climbing, evening, field, leaving, OTHERS, PRISONERS, waiting } from './evening.ts';
 import { mark } from '../06-home-court/host.ts';
 import { seated } from './crowd.ts';
-import { camp, ladders, RING } from './camp.ts';
+import { camp, GATES, ladders, RING, ringed } from './camp.ts';
 import { first, whereabouts } from './champion.ts';
 import { PLACE } from './siege.ts';
 import { SHOULDERS } from './runners.ts';
@@ -32,12 +32,43 @@ const prop = (id: string, x: number, z: number, y: number, signal: string, more:
 /** Things in the air. They can only be looked at until they have landed. */
 const gifts: Prop[] = [0, 1, 2, 3, 4].map((i) => ({ id: 'gift' + i, at: bowl(10, 30, 0.2), via: 'shot', radius: 0.01, actions: [] }));
 
-/** The north gate is behind the north stand and cannot be reached from the grass, so it is nobody's nearest. */
-function fight(ctx: MissionContext): Vec3 {
-  const c = ctx.counters,
-    of = c.r4 !== undefined ? null : c['over/' + (c.round ?? 0)] !== undefined ? '' : ['', 'anselm', 'r2', 'tower'][c.round ?? 0];
-  // What the round is about, and it is over when that is: Sir Anselm, the last rider, the tower, him.
-  return (of === null ? whereabouts(ctx) : of ? first(ctx, of) : null) || bowl(RING.x, RING.z, 0.3);
+/** Follow the fight. Leave the grass unmarked between waves. */
+function fight(ctx: MissionContext): Vec3 | null {
+  const c = ctx.counters;
+  if (c.broken !== undefined || c['over/' + c.round] !== undefined) return null;
+  if (c.round === 4) return c.yield === undefined ? whereabouts(ctx) : null;
+  if (c.round === 3) {
+    if (c['tower/down'] !== undefined) return null;
+    if (c['tower/there'] === undefined) return first(ctx, 'tower');
+    const p = ctx.players.find((q) => q.health > 0);
+    const [x, , z] = p ? local(p.position) : [RING.x, 0, RING.z];
+    const side = x < PLACE[0] ? 0 : 1;
+    for (const k of [side, 1 - side]) {
+      const rope = ctx.prop('lashing' + k);
+      if (!rope?.active) continue;
+      // Round the front wheel when the remaining knot is on the far side.
+      if (k !== side) {
+        if (z < PLACE[1] + 2.9) return bowl(PLACE[0] + (side ? 3 : -3), PLACE[1] + 3.6, 0.2);
+        return bowl(PLACE[0] + (k ? 2.7 : -2.7), PLACE[1] + 3.4, 0.2);
+      }
+      return rope.position;
+    }
+    return null;
+  }
+  if (c.round === 2) return first(ctx, 'r2');
+  return first(ctx, c['r1/c'] === undefined ? 'r1' : 'anselm');
+}
+/** The west opening is offset from the watchtower. Clear its posts before turning. */
+function escape(ctx: MissionContext): Vec3 | null {
+  if (ctx.big === 'over') return null;
+  if (ctx.big && ctx.big !== 'climb') return heed(ctx.big, ctx);
+  const player = ctx.players.find((p) => p.health > 0);
+  if (player) {
+    const [x, , z] = local(player.position);
+    const gate = GATES.find((g) => g.name === 'west')!;
+    if (ringed(x, z) < 1.04) return bowl(gate.x - 2, gate.z - 0.5);
+  }
+  return LADDER;
 }
 /** Out of the cell by its door, down the passage, into the tunnel. A light behind two walls tells nobody where the door is. */
 function way(ctx: MissionContext): Vec3 {
@@ -58,7 +89,7 @@ function way(ctx: MissionContext): Vec3 {
   } else if (x < 51) return bowl(53.6, 41, 0.8);
   // Out by the back door of a cell one stands behind the cells. From there round their north end: straight on is a wall, and the marker once jumped to and fro there.
   if (x > 69.6) return z < 38 ? bowl(70.7, 39.5, 0.2) : bowl(66, 41.5, 0.2);
-  // While it is shut it is the door itself: somebody who shakes it three times is let out sooner.
+  // While it is shut it is the door itself: somebody who shakes it is let out sooner.
   // The walls are at z 9 and 19. Beside the lockers one can stand right against the first.
   if (x > 61 && z > 9 && z < 19) return bowl(ctx.counters.gate === undefined ? 62 : 59.2, 13.1, 0.3);
   return bowl(56.8, 43.2, 0.7);
@@ -121,7 +152,7 @@ const acts: Act[] = [
   },
   {
     id: 'The bowl',
-    goal: 'Last until midnight',
+    goal: 'Face the levy',
     region: ['bowl', 'eastSeats', 'northStand', 'tunnelSouth', 'under', ...AROUND],
     // Where it is fought. The way to the king leads through forty spears, and nobody is sent there.
     beacon: fight,
@@ -138,11 +169,11 @@ const acts: Act[] = [
   {
     // The big moment. One way, and it is up. See moment.ts.
     id: 'The tower',
-    goal: 'Climb the tower',
+    goal: 'Climb the watchtower',
     // Its own top, and outside, so that somebody out there is not taken for having left already. Not the bowl: the engine
     // moves on to the furthest act whose ground somebody enters, and this one has to be begun.
     region: ['towerTop', ...AROUND],
-    beacon: (ctx) => (ctx.big === '' ? LADDER : ctx.big === 'over' ? null : heed(ctx.big, ctx)),
+    beacon: escape,
     quiet: true,
     big,
     beats: [always(life, evening, climbing)],
@@ -224,24 +255,24 @@ export default {
     ...roadSetup,
   ],
   props: [
-    prop('cut', 66.5, 10.95, 1.05, 'hands/free', { work: 2.5 }),
+    prop('cut', 66.5, 10.95, 1.05, 'hands/free', { work: 0.6, says: 'Cut bonds' }),
     prop('bars', 61.3, 13.1, 1.2, 'bars/rattle', { repeat: true, radius: 1.7 }),
-    prop('back', 68.6, 15, 1.1, 'back/open', { work: 4, radius: 1.8 }),
-    prop('farBars', 59.8, 33, 1.1, 'far/open', { work: 3 }),
+    prop('back', 68.6, 15, 1.1, 'back/open', { work: 1, says: 'Force door', radius: 1.8 }),
+    prop('farBars', 59.8, 33, 1.1, 'far/open', { work: 0.8, says: 'Free prisoners' }),
     // Never opens by hand. It is here because settle() looks for a prop of the same name.
     { id: 'farBack', at: bowl(69.5, 32, 6), via: 'shot', radius: 0.01, actions: [] },
     prop('mouth', 41.6, 46, 1.2, 'mouth/shove', { repeat: true, radius: 1.8 }),
-    prop('grilleA', 43.4, -7.2, 1.1, 'grille/a', { work: 7, radius: 2.2 }),
-    prop('grilleB', 43.4, 44.8, 1.1, 'grille/b', { work: 7, radius: 2.2 }),
-    prop('grilleS', 2.6, 87.4, 1.1, 'grille/s', { work: 7, radius: 2.4 }),
-    prop('breaker', 65, -7.2, 1.2, 'breaker/pulled', { work: 2.5, radius: 2.4 }),
-    prop('wire', 69.6, 20, 14, 'wire/live', { work: 2, radius: 2.5 }),
-    prop('mastWinch', -71.6, 66.4, 14, 'mast/loose', { work: 3, radius: 2.4 }),
+    prop('grilleA', 43.4, -7.2, 1.1, 'grille/a', { work: 1, says: 'Lift grille', radius: 2.2 }),
+    prop('grilleB', 43.4, 44.8, 1.1, 'grille/b', { work: 1, says: 'Lift grille', radius: 2.2 }),
+    prop('grilleS', 2.6, 87.4, 1.1, 'grille/s', { work: 1, says: 'Lift grille', radius: 2.4 }),
+    prop('breaker', 65, -7.2, 1.2, 'breaker/pulled', { work: 0.6, says: 'Kill lights', radius: 2.4 }),
+    prop('wire', 69.6, 20, 14, 'wire/live', { work: 0.8, says: 'Light fuse', radius: 2.5 }),
+    prop('mastWinch', -71.6, 66.4, 14, 'mast/loose', { work: 1, says: 'Release mast', radius: 2.4 }),
     prop('valveA', 35.4, -2, 0.7, 'sprinkler/a', { repeat: true }),
     prop('valveB', 35.4, 62, 0.7, 'sprinkler/b', { repeat: true }),
     // The two lashings at its feet. rolls() in siege.ts puts them there once it stands.
-    prop('lashing0', PLACE[0] - 2.7, PLACE[1] + 1.7, 0.7, 'tower/cut0', { work: 3.5, radius: 1.9 }),
-    prop('lashing1', PLACE[0] + 2.7, PLACE[1] + 1.7, 0.7, 'tower/cut1', { work: 3.5, radius: 1.9 }),
+    prop('lashing0', PLACE[0] - 2.7, PLACE[1] + 1.7, 0.7, 'tower/cut0', { work: 0.6, radius: 2.2, says: 'Cut rope' }),
+    prop('lashing1', PLACE[0] + 2.7, PLACE[1] + 1.7, 0.7, 'tower/cut1', { work: 0.6, radius: 2.2, says: 'Cut rope' }),
     prop('striper', 22, 13, 0.8, 'striper/burst'),
     prop('cannon', 29.4, 31, 1, 'cannon/fire', { repeat: true }),
     ...gifts,

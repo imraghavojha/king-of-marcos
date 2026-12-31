@@ -31,7 +31,7 @@ function guides(f: Frame) {
   };
   if (f.is('Out')) {
     // Until some of the others are out of the cells everybody points to the cells. After that, to the door.
-    const held = f.s.people?.filter((p) => /^(ours|far)\//.test(p.id)) ?? [], go = !held.some((p) => p.mode === 'wait') || held.filter((p) => p.mode === 'follow').length >= 8;
+    const held = f.s.people?.filter((p) => /^(ours|far)\//.test(p.id)) ?? [], go = !held.some((p) => p.mode === 'wait') || held.filter((p) => p.mode === 'follow').length >= 7;
     // The key is the name of a speaker: "Don't leave us!" is called from the mouth of the tunnel, and not from the middle of the grass.
     torch('mouth', 40.6, 48.4, 0.2, 420);
     f.actor('student', 'held1', bowl(40.4, 47.2, 0.18), 'point', towards([40.4, 47.2], [64.6, 45.1]), { ground: true });

@@ -65,7 +65,7 @@ export const roadAreas = {
 function ground([x, z]: P): readonly [number, number] { const p = bowl(x, z); return [p[0], p[2]]; }
 export const roadProps: Prop[] = [
   // The other end of what they are lifting.
-  { id: 'road/lift', at: bowl(132.4, -20.4, -0.2), via: 'use', radius: 2.4, work: 2.2, actions: [] },
+  { id: 'road/lift', at: bowl(132.4, -20.4, -0.2), via: 'use', radius: 2.4, work: 0.8, actions: [] },
   // Not a thing: who is lame, who sleeps, and who has him on his back. -1 is nobody.
   { id: 'road/who', at: [-1, -1, -1], via: 'shot', radius: 0.01, actions: [] },
   // Not a thing either: the numbers of the three with torches who come after them.
@@ -809,7 +809,9 @@ function arrives(c: C) {
   // them are up and he is not far off: that is the end too. Without this they stood there, and the marker sent him back to the bank.
   const us = members(c), met = here.length || n['rd/first'] === undefined ? undefined : living(c).find((p) => flat(p.position, top) < 45),
     up = met ? us.filter((id) => { const q = c.person(id)!.position; return above(q) && (flat(q, met.position) < 25 || flat(q, top) < 12); }) : brought(c);
-  if ((!here.length && !met) || up.length < us.length || awake(c).concat(hunted(c)).some((i) => flat(where(c, i), met?.position ?? top) < 30)) return;
+  if (!here.length && !met) return;
+  // The player has reached town. Give stragglers time to arrive, then count only the people who made it.
+  if (since(c, 'rd/first') < 24 && (up.length < us.length || awake(c).concat(hunted(c)).some((i) => flat(where(c, i), met?.position ?? top) < 30))) return;
   mark(c, 'rd/end');
   n['rd/brought'] = up.length;
   cue(c, 'road/end');

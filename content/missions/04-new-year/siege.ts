@@ -83,6 +83,23 @@ export function rolls(ctx: MissionContext) {
   v.y[i] = host(ctx).world.groundHeight(p[0], p[2], p[1] + 0.6);
   v.yaw[i] = c['tower/yaw'] = old + Math.max(-0.012, Math.min(0.012, turn));
   army.orders[i] = 0;
+  // A deliberate blade strike can sever a knot too. Send the same event as use, before reading both cuts below.
+  if (c['tower/there'] !== undefined && c['over/3'] === undefined) {
+    const g = host(ctx);
+    g.s.players.forEach((player, index) => {
+      const kit = g.s.kit[index];
+      if (player.health <= 0 || player.vehicle !== null || (kit.meleeTick !== ctx.tick &&
+          (kit.fireTick !== ctx.tick || (player.weapon !== 'knife' && player.weapon !== 'poleaxe')))) return;
+      for (const id of ['lashing0', 'lashing1']) {
+        const rope = ctx.prop(id);
+        if (!rope?.active) continue;
+        const [x, y, z] = player.position, dx = rope.position[0] - x, dz = rope.position[2] - z;
+        const d = Math.hypot(dx, dz);
+        if (d > 2 || Math.abs(y - rope.position[1]) > 1.4 || -dx * Math.sin(player.yaw) - dz * Math.cos(player.yaw) < d * 0.5) continue;
+        if (!g.world.covered(x, y + 1, z, ...rope.position)) g.runtime.activate(g.s.props.indexOf(rope));
+      }
+    });
+  }
   // Green oak and a great deal of rope. With one of them cut it leans, with both it is a heap of oak.
   for (const k of [0, 1])
     if (c['tower/cut' + k] === undefined && host(ctx).events.some((e) => e.type === 'mission' && e.phase === 'tower/cut' + k)) {
