@@ -12,7 +12,7 @@ const SYSTEMS = {
   physics: ['src/physics', 'src/sim', 'src/shared'], movement: ['src/shared/movement.ts', 'src/shared/over.ts', 'src/shared/stunts.ts', 'src/shared/gait.ts', 'src/physics', 'src/sim/world.ts'],
   driving: ['src/shared/vehicle.ts', 'src/shared/car.ts', 'src/shared/car-specs.ts', 'src/shared/boards.ts', 'src/sim/vehicles.ts', 'src/sim/cars.ts', 'src/physics', 'src/client/vehicles'],
   animation: ['src/client/characters', 'src/client/core/carry.ts'], camera: ['src/client/core/camera.ts', 'src/client/vehicles/view.ts'], aiming: ['src/client/core/aim.ts', 'src/client/core/input.ts', 'src/shared/weapons.ts', 'src/sim/combat.ts'],
-  selection: ['src/sim/guns.ts', 'src/shared/pockets.ts', 'src/client/core/input.ts', 'src/client/ui'], interactions: ['src/sim/players.ts', 'src/sim/runtime.ts', 'src/client/ui'],
+  selection: ['src/sim/guns.ts', 'src/shared/pockets.ts', 'src/client/core/input.ts', 'src/client/ui'], interactions: ['src/sim/offers.ts', 'src/sim/players.ts', 'src/sim/runtime.ts', 'src/client/ui'],
   cutscenes: ['src/client/stage', 'src/sim/plays.ts'], progression: ['src/sim/acts.ts', 'src/sim/start-at.ts', 'src/sim/continuity.ts', 'src/client/core/save.ts'],
 };
 const MARK = { failed: '**F**', developer: 'd', verified: '**V**', old: 'r', na: '–', none: '·' }, HAND = { developer: 1, verified: 1 };
