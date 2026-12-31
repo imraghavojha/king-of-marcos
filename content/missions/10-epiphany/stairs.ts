@@ -32,7 +32,7 @@ const ROUND: Vec3[] = [[-161.65, -25.8, 639.2], [-161.65, -25.8, 639.2], [-161.0
 
 /** The way of the beam: through the yard, up the stairs, across the big room, through the gap in the wall and into hers. */
 // Below her stairs there is one opening in the partition, 3 m to the side of them: that is where they have to come through with it.
-export const WAY: Vec3[] = [[-162, -25.8, 627], [-160.6, -25.8, 634], [-158.5, -25.8, 636.9], [-158.5, -25.8, 638.6], [-159.2, -25.8, 639.15], [-161, -25.8, 639.15], [-161.75, -25.8, 639.8], [-161.25, -21.5, 646.3], [-159.4, -21.5, 649], [-158.75, -21.5, 650.4], [-158.75, -21.5, 657]];
+export const WAY: Vec3[] = [[-162, -25.8, 627], [-160.6, -25.8, 634], [-158.5, -25.8, 636.9], [-158.5, -25.8, 638.6], [-159.2, -25.8, 639.15], [-161, -25.8, 639.15], [-161.75, -25.8, 639.8], [-161.25, -21.5, 646.3], [-158.85, -21.5, 648.5], [-158.75, -21.5, 650.4], [-158.75, -21.5, 657]];
 const LEGS = WAY.slice(1).map((p, i) => flat(p, WAY[i])), LENGTH = LEGS.reduce((a, b) => a + b, 0), HEAD = LEGS.slice(0, 7).reduce((a, b) => a + b, 0);
 /** Metres a second, and half its length. */
 const PACE = 2.1, HALF = 1.15;

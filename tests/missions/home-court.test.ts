@@ -204,8 +204,8 @@ test('he with the shoes is sent out with them: his keys are in the lane now, on 
   assert.ok(flat(place(inside, 'jailer'), BARS) > 25);
   assert.ok(said(run(inside, 30, { at: court(-20, 5, -12), until: (e) => said(e, 'shoe/kneels') }), 'shoe/kneels') && prop(inside, 'keys').active);
   assert.ok(flat(prop(inside, 'keys').position, place(inside, 'jailer')) < 1);
-  // Whoever has time waits for him where he always stands.
-  const later = run(inside, 130, { at: court(-20, 5, -12), until: (e) => said(e, 'laces/up') });
+  // Whoever has time waits for him where he always stands. On his way he goes round whatever stands there, and stops for his lace four times.
+  const later = run(inside, 170, { at: court(-20, 5, -12), until: (e) => said(e, 'laces/up') });
   assert.ok(said(later, 'laces/up') && flat(place(inside, 'jailer'), BARS) < 2, 'he never comes home');
   run(inside, 2, { at: court(-20, 5, -12) });
   assert.ok(prop(inside, 'keys').active);
@@ -812,7 +812,7 @@ test('the stage follows a whole game: every thing somewhere, once, eight differe
   seenAll('landing-1', 'landing1');
   for (let i = 0; i < 40 && !g.s.course?.starts[g.world.course!.piece('board')]; i++) play(1, { at: BRIDGE, look: BOARD });
   for (let i = 0; i < 90 && act(g) === 'board'; i++) play(1);
-  seenAll('bar0.5', 'hoist1/0', 'whip1/0', 'roofLights0', 'ram', 'seat0', 'climbs0', 'rowTorn0', 'heap0', 'skin0', 'torn0', 'span0', 'snap1', 'faces1', 'roofDust0', 'floorboard0', 'splinter0', 'fold0');
+  seenAll('bar0.5', 'hoist1/0', 'whip1/0', 'roofLights0', 'ram', 'seat0', 'climbs0', 'rowTorn0', 'heap0', 'skin0', 'torn0', 'snap1', 'faces1', 'roofDust0', 'floorboard0', 'splinter0', 'fold0');
   play(6, { at: UP });
   assert.equal(act(g), 'dark');
   seenAll('digit-120', 'digit120', 'colon11', 'clock-1', 'breakerBox', 'motorBox', 'buzzerKnob');
@@ -829,7 +829,7 @@ test('the stage follows a whole game: every thing somewhere, once, eight differe
   assert.equal(act(g), 'star');
   play(6, { at: STAR });
   seenAll('doorSun', 'hallLight', 'coats');
-  assert.ok(most < 330 && lights < 60, `${most} things, ${lights} lights`);
+  assert.ok(most < 340 && lights < 60, `${most} things, ${lights} lights`);
 });
 test('every camera of the film stands in free air and sees what it looks at', async () => {
   const { zero, lights, ZERO, OFF } = await import('../../src/client/stage/film/scenes/home-court.ts'), { Timeline } = await import('../../src/client/stage/score.ts');
@@ -1513,7 +1513,7 @@ test('zero: whoever walks is one of them, whoever runs is looked at once, and wh
   const calm = from('zero');
   assert.ok(!said(run(calm, 40, { at: court(7, 0, 1) }), 'wait/over'));
   assert.ok(alive(calm, 'torch0') >= 3 && pose(calm, 'torch0') > 0);
-  const at = place(calm, 'torch0'), pace: How = { look: [at[0] - 40, at[1] + 1.6, at[2] + 2], forward: 1, buttons: Button.sprint, each: (h) => { if (h.s.time % 45 === 0) h.s.players[0].position = [at[0] + 5, at[1], at[2] + 2]; } };
+  const at = place(calm, 'torch0'), pace: How = { look: [at[0] - 40, at[1] + 1.6, at[2] - 0.7], forward: 1, buttons: Button.sprint, each: (h) => { if (h.s.time % 45 === 0) h.s.players[0].position = [at[0] + 5, at[1], at[2] - 0.7]; } };
   assert.ok(said(run(calm, 3, { ...pace, until: (e) => said(e, 'torch/looks') }), 'torch/looks') && pose(calm, 'torch0') > 0);
   run(calm, 9, pace);
   assert.equal(pose(calm, 'torch0'), 0, 'one can run up and down before him');

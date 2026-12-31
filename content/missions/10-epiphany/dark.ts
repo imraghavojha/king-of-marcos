@@ -131,7 +131,7 @@ export function dazzled(c: C, star: Vec3) {
     const away = 2.6 + n * 0.35;
     if (t < away) { doing(c, i, n % 3 === 1 ? 'duck' : n % 3 === 2 && t > 1 ? 'kneel' : 'stand', star); return; }
     // Not to the west: that is the way to the star.
-    const to = FROM[n % 2 ? 0 : 5];
+    const to = FROM[n % 2 ? 0 : 4];
     if (c.tick % 15 === 0 && t > away + 2 && (hidden(g, ...at(c, i)) || flat(at(c, i), to) < 2)) { g.runtime.retire(v.id[i]); return; }
     seek(c, 'dark/' + v.id[i], i, to, 3.4);
   });
