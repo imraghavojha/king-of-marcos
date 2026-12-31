@@ -89,6 +89,9 @@ export interface SetPiece {
 /** How much of a scene's look is left when the player has control, if it lingers. */
 const LEFT = 0.6;
 const HOLD = 0.45, SKIP = ['Space', 'KeyE', 'Enter'];
+// Release and completion are observed on different frames. Leave room
+// for one late frame (the game caps the camera step at 100 ms).
+const HANDOFF = 0.4;
 const tinted = (usual: Grade, tint: Partial<Grade>, much: number): Grade => {
   const mixed: Grade = { ...usual }; for (const [name, value] of Object.entries(tint) as [keyof Omit<Look, 'fill'>, number][]) mixed[name] = usual[name] + (value - usual[name]) * much;
   return mixed;
@@ -261,7 +264,7 @@ export class Film implements FilmControl {
       if (this.held >= HOLD || danger(ctx, scene) || (scene.black === undefined && ctx.local && ctx.local.state.health < this.health)) this.yield();
       if (this.skipping) { this.call(scene); this.cutAway(ctx); return; }
     } else { d.skip.classList.remove('on'); ctx.ui.classList.remove('filming'); this.call(scene); }
-    const t = this.t, last = scene.black !== undefined ? scene.black + 2.4 : Math.max(Math.min(scene.home[1], scene.control + 0.5), scene.control);
+    const t = this.t, last = scene.black !== undefined ? scene.black + 2.4 : Math.max(Math.min(scene.home[1], scene.control + HANDOFF), scene.control);
     // A final act can still be finishing the event that is on screen.
     // Fade on the authored cue. Only completion can keep the screen dark.
     const objective = ctx.snapshot?.objective;

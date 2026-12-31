@@ -333,3 +333,19 @@ test('every registered scene accepts a held skip from the first shot and later, 
     }
   }
 });
+
+test('return the lens within half a second even when release falls between frames', () => {
+  for (const ms of [16,17,21,33,67,99]) {
+    const {ctx,film} = stage();
+    assert.ok(film.play(scene,ctx));
+    let free = -1, home = -1;
+    for (let now=0;now<4200;now+=ms) {
+      ctx.snapshot!.tick++;
+      film.camera(ms/1000,ctx);
+      if (free<0 && !film.holds) free = now;
+      if (!film.active) { home = now; break; }
+    }
+    assert.ok(free>=0 && home>=free);
+    assert.ok(home-free<=500,`at ${ms} ms per picture, took ${home-free} ms`);
+  }
+});
