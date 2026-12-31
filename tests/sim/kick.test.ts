@@ -150,16 +150,13 @@ test('the same kick twice, and from a checkpoint in mid-flight, ends the same', 
   const run = (again: boolean) => {
     const g = yard(men, panels(), [0, 3, 0]);
     kick(g, 4);
-    if (again) g.restore(g.save());
+    { const s = g.save(); if (again) g.restore(s); }
     for (let t = 0; t < 50; t++) g.tick();
     const v = g.s.army.view;
     return JSON.stringify([[...v.x].slice(0, 3), [...v.y].slice(0, 3), [...v.z].slice(0, 3), [...g.s.army.hp].slice(0, 3), g.s.seed]);
   };
   assert.equal(run(false), run(false));
-  // The engine begins anew after a checkpoint and does not know any more what it had just touched. That may cost a millimetre, and nothing that counts.
-  const one = JSON.parse(run(false)).flat(), two = JSON.parse(run(true)).flat();
-  assert.equal(one.length, two.length);
-  one.forEach((v: number, i: number) => assert.ok(Math.abs(v - two[i]) < 0.002, `${v} and ${two[i]}`));
+  assert.equal(run(true), run(false));
 });
 test('its events survive the wire', () => {
   const g = yard([{ at: [0, 3, -1.6] }, { at: [0.2, 3, -2.4] }], [floor([0, 2.9, 0], [4, 0.1, 2.9]), rail([0, 3.55, -2.85])], [0, 3, 0]);

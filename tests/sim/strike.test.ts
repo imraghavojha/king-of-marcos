@@ -94,7 +94,7 @@ test('the same twice, and the same after saving in the middle of it', () => {
   const run = (saves: boolean) => {
     const g = supper(3), v = g.s.army.view;
     strikes(g);
-    for (let t = 0; t < 200; t++) { if (saves && t === 30) g.restore(g.save()); tick(g); }
+    for (let t = 0; t < 200; t++) { if (t === 30) { const s = g.save(); if (saves) g.restore(s); } tick(g); }
     return all(g).map((i) => [g.s.army.view.x[i], g.s.army.view.z[i], g.s.army.view.yaw[i], g.s.army.view.anim[i], v.id[i]]);
   };
   const once = run(false);
