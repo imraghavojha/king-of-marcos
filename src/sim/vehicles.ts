@@ -18,7 +18,7 @@ import { halt, hasTyres, heft, shoved, slowed, willGo } from '../shared/car.ts';
 import { UNITS } from '../shared/constants.ts';
 import { FIELDS } from '../shared/car-grid.ts';
 import { ownTick } from './own-tick.ts';
-import { leaveSeat, punctures, riders } from './bed.ts';
+import { broken, leaveSeat, punctures, riders } from './bed.ts';
 import { bails, RUNS } from './felled.ts';
 
 const field = (which: string) => FIELDS.findIndex(([name]) => name === which);
@@ -577,13 +577,10 @@ export function drive(g: Game) {
     if (v.runaway || s.tanks.length) rolled(g, v, before, tyres ? willGo(v)[0] : v.speed);
     v.driveSpeed = v.speed;
     riders(g, v, was, steps.length);
+    if (!v.health) broken(g, v, was);
     for (let j = v.occupants.length - 1; j >= 0; j--) {
       const rider = s.players[g.playerIndex(v.occupants[j])];
       if (!rider) continue;
-      if (!v.health) {
-        exit(g, rider);
-        continue;
-      }
       const seat = CARS[v.kind]?.seats[j], side = seat ? seat[1] : h.width * (j % 2 ? 1 : -1) * 0.48,
         fore = seat ? seat[0] : j > 1 ? -0.7 : 0.4;
       if (boat) onBoat(v, rider, j);

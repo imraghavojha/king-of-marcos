@@ -64,8 +64,8 @@ export function hurt(g: Game, whom: PlayerState, amount: number, from: Vec3, pie
   if (p.vehicle !== null) {
     const car = g.s.vehicles[p.vehicle];
     car.health = Math.max(0, car.health - amount * 2);
-    if (car.health === 0) exit(g, p);
-    else if (!pierce && car.kind !== 'horse' && car.kind !== 'dirtBike') return;
+    // A car that burns covers nobody, and nobody is put out of it: that he does himself.
+    if (car.health && !pierce && car.kind !== 'horse' && car.kind !== 'dirtBike') return;
   }
   // Whoever hangs from a wall cannot step aside. Bolts frighten him there more than they hurt.
   if (soft && p.stunt && p.stunt.kind !== 'skid') amount *= 0.35;

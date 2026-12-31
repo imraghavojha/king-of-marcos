@@ -4,7 +4,7 @@ import { strike } from '../shared/movement.ts';
 import { Button as B, type Vec3 } from '../shared/types.ts';
 import { contactPlayer } from './body.ts';
 import { bruise, hurt } from './combat.ts';
-import { fell } from './felled.ts';
+import { bails, fell, RUNS } from './felled.ts';
 import type { Game } from './index.ts';
 import { counter, type Car } from './state.ts';
 import { exit } from './vehicles.ts';
@@ -122,6 +122,28 @@ function jolted(g: Game, v: Car, lost: Blow) {
     if (p && p.health > 1) bruise(g, p, Math.min(p.health - 1, more), [v.position[0] + (x / speed) * 3, v.position[1] + 1, v.position[2] + (z / speed) * 3]);
   }
   counter(g.s, 'crash/felt');
+}
+
+/** Ticks after which it is hot in a car that burns, and from then on: ticks between two burns, and health for each. He has about eight seconds. */
+const HEATS = 60, SCORCHES = 15, BURNS = 8;
+/**
+ * It is broken. Whoever sat in a car was set on his feet beside it in that tick, unhurt, at 0 km/h, while it rolled on for 30 m. He stays where he is, it rolls out with him in it and burns, and
+ * he gets out when he wants to: by the key, and at speed that is a fall (felled.ts). Who only sat on it, on a bike or a horse, goes on as fast as it went, and falls.
+ */
+export function broken(g: Game, v: Car, was: Vec3) {
+  const n = g.s.counters, key = 'burns/' + v.id;
+  if (!v.occupants.length) { delete n[key]; return; }
+  const pit = g.world.course?.def.pit;
+  // On the water, down in the depths, or where a mission holds it: out, as before.
+  if (v.kind === 'glassBoat' || pit !== undefined && v.position[1] < pit) { for (const id of [...v.occupants]) { const p = g.s.players[g.playerIndex(id)]; if (p) exit(g, p); } return; }
+  if (v.kind === 'horse' || v.kind === 'dirtBike') {
+    const fast = Math.hypot(was[0], was[2]) > Math.hypot(v.velocity[0], v.velocity[2]) ? was : v.velocity;
+    for (const id of [...v.occupants]) { const p = g.s.players[g.playerIndex(id)]; if (!p) continue; exit(g, p); if (Math.hypot(fast[0], fast[2]) > RUNS) bails(g, p, fast[0], fast[2], [...v.position]); }
+    return;
+  }
+  const since = g.s.time - (n[key] ??= g.s.time);
+  if (since < HEATS || (since - HEATS) % SCORCHES) return;
+  for (const id of [...v.occupants]) { const p = g.s.players[g.playerIndex(id)]; if (p) hurt(g, p, BURNS, [v.position[0] - Math.sin(v.yaw) * 1.5, v.position[1] + 1, v.position[2] - Math.cos(v.yaw) * 1.5]); }
 }
 
 /** Metres per second in one blow that nobody holds on to a handlebar against: 25 km/h. */
