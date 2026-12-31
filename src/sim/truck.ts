@@ -11,7 +11,8 @@ import { unfit } from '../shared/stride.ts';
 // then the truck goes where it points, until it hits something, or for eight seconds. Whatever stands in the
 // bed goes with it. Ramming, spears and damage are those of any other car: this file only replaces the driver.
 
-const HOLD = 24,
+export const STUCK = 24;
+const HOLD = STUCK,
   HOWL = 30,
   LASTS = 240,
   TOP = 14,

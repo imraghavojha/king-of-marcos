@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { loadCityTile, tilePath } from '../../src/shared/city-load.ts';
+import { readCityTile, tilePath } from '../../src/shared/city-load.ts';
 import { World } from '../../src/sim/world.ts';
 
 type Row = [name: string, x: number, y: number, z: number, turn: number, rx: number, ry: number, size: number, tone: unknown, panel: number, cell: string, depth: number];
@@ -9,7 +9,8 @@ const path = 'assets/built/' + tilePath('27_-3'), read = (p: string) => JSON.par
 const NAMES: Record<string, string> = { arba: 'Arba Building 2', 'arba-three': 'Arba Building 3', 'arba-four': 'Arba Building 4' };
 
 test('what makes the flats lived in fits the city, stands on something, and leaves the doorways free', { skip: !existsSync(path) }, () => {
-  const tile = loadCityTile(Uint8Array.from(readFileSync(path)).buffer), models = read('arba-props/library.json').models;
+  // Check the room before adding these props. Otherwise a tree hits its own new box.
+  const tile = readCityTile(Uint8Array.from(readFileSync(path)).buffer), models = read('arba-props/library.json').models;
   const into = read('arba-lived/props.live.json').into as Record<string, { panels: number; props: Row[] }>;
   for (const [slug, { panels, props }] of Object.entries(into)) {
     const building = tile.buildings.find((b) => b.name === NAMES[slug])!, site = read(slug + '/props.live.json'), world = new World([building]);

@@ -5,12 +5,12 @@ import { EDDIES, farOf, FLOORS, layout, matrixOf, rooms, shapeOf, sheetAt, shows
 import { BROTHERS, COPYISTS, NOVICES, READERS, areas, structures } from '../../content/missions/12-quiet-floor/places.ts';
 import * as life from '../../content/missions/12-quiet-floor/life.ts';
 import { CANE, CLOTH, DRYING, FIVE, HOLE, STANDS, at as well, fireCourse } from '../../content/missions/12-quiet-floor/well.ts';
-import { INDEX_PATH } from '../../src/shared/city-load.ts';
+import { INDEX_PATH, loadCityTile } from '../../src/shared/city-load.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
 import { SOLIDS, solids, written } from './rooms-12.solids.ts';
 import { floorOf, inside, outside, unpack, WAYS } from './rooms-12.ways.ts';
 
-// The furniture of mission 12 is only drawn: nobody is stopped by it. So nothing that looks solid may stand where somebody walks. The ways
+// Nothing that looks solid may stand where somebody walks. The ways
 // are those of nine games (rooms-12.ways.ts), of the fire and of the ten small situations.
 const items = layout(), { games, men, once } = unpack(JSON.parse(readFileSync(WAYS, 'utf8')));
 type P = [number, number, number];
@@ -74,8 +74,10 @@ test('nor of the ten situations and of those who sit at the bell', () => {
 
 const built = { skip: !existsSync('assets/built/' + INDEX_PATH) };
 const world = built.skip ? null : await (async () => {
-  const { levelFor } = await import('../../tools/lab/level.ts'), { Game } = await import('../../src/sim/index.ts');
-  return new Game({ mission: '12-quiet-floor', seed: 1, players: [{ id: 0, name: '', character: 'raghav' }] } as never, (await levelFor('12-quiet-floor'))() as never).world;
+  // Test support against the room before dressing it. A piece cannot support itself.
+  const { levelFor } = await import('../../tools/lab/level.ts'), { World } = await import('../../src/sim/world.ts');
+  const { tiles, ground } = (await levelFor('12-quiet-floor'))();
+  return new World([...tiles!.flatMap(t => loadCityTile(t).buildings), ...structures], ground as import('../../src/shared/height.ts').HeightField);
 })();
 /** The place in the world of a point of a thing. */
 const point = ({ o }: Body, u: number, y: number, v: number): P => { const c = Math.cos(o.yaw), s = Math.sin(o.yaw); return outside([o.at[0] + u * c + v * s, o.at[1] + y, o.at[2] - u * s + v * c]); };

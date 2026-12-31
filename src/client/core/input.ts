@@ -17,11 +17,14 @@ export class Input {
   moveX = 0;
   moveY = 0;
   packing = false;
+  /** Ignore weapon requests while steering a vehicle that needs both
+   * hands. A wheel event must not cause a surprise change on exit. */
+  handsBusy = false;
   pack?: Pack;
   private wheelPixels = 0;
   private wheelAt = 0;
   private number(code: string) {
-    if (!/^Digit[1-9]$/.test(code)) return;
+    if (this.handsBusy || !/^Digit[1-9]$/.test(code)) return;
     const slot = Number(code[5]) - 1;
     if (!this.packing) return this.select(slot);
     const bag = this.pack;
@@ -92,7 +95,7 @@ export class Input {
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('mousemove', (e) => { if (this.active) { this.lookX += e.movementX; this.lookY += e.movementY; } });
     window.addEventListener('wheel', (e) => { if (this.active && e.deltaY) {
-      if (e.ctrlKey || e.metaKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      if (this.handsBusy || e.ctrlKey || e.metaKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
       // A trackpad emits a stream of tiny deltas, including after release.
       // Keep full mouse notches immediate, ignore the inertial tail.
       if (e.timeStamp - this.wheelAt > 160 || this.wheelPixels * e.deltaY < 0) this.wheelPixels = 0;
@@ -168,7 +171,7 @@ export class Input {
         const side = shift || (Math.abs(lx) > 0.65 ? Math.sign(lx) : 0);
         if (side && this.selecting !== side) this.latchPocket(side < 0 ? B.prevPocket : B.nextPocket);
         this.selecting = side;
-      } else if (this.slots && shift && this.padShift !== shift) this.select((this.slot + shift + this.slots) % this.slots);
+      } else if (!this.handsBusy && this.slots && shift && this.padShift !== shift) this.select((this.slot + shift + this.slots) % this.slots);
       this.padShift = shift;
     }
     // Its cable came out or its battery is empty. What it held down it holds no longer, or he would shoot for ever.
@@ -180,6 +183,10 @@ export class Input {
   private padShift = 0;
 
   /** Buttons for one simulation step. A tap shorter than a step still counts. */
-  take() { const buttons = this.held | this.latched; this.latched = 0; return buttons; }
+  take() {
+    const buttons = this.held | this.latched;
+    this.latched = 0;
+    return this.handsBusy ? buttons & ~(B.fire | B.aim | B.reload | B.throwItem | B.bag | B.melee | B.swapShoulder) : buttons;
+  }
   isHeld(button: number) { return (this.held & button) !== 0; }
 }

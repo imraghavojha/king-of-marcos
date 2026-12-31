@@ -101,7 +101,7 @@ for (const name of names) {
   };
   for (const q of squares.values()) list.push({ i: q.i, j: q.j, y: [q.lo, q.hi].map((v) => +v.toFixed(2)), sections: q.sections.map((s, k) => { const c = cluster(s); ib.push(Uint32Array.from(c.idx)); ni += c.idx.length; all[k] += c.idx.length / 3; for (const r of c.own) runs.push(...r); return [c.first, c.count]; }) });
   const flat = tidy({ vertices: new Uint8Array(Buffer.concat(vertices)), indices: Uint32Array.from(ib.flatMap((a) => [...a])), runs: Uint32Array.from(runs), clusters: Float32Array.from(clusters) });
-  let head = JSON.stringify({ columns: 1, vertices: flat.vertices.length / 20, indices: ni, runs: runs.length / 3, clusters: clusters.length / 8, buildings: ids, squares: list }); while ((head.length + 4) % 4) head += ' ';
+  let head = JSON.stringify({ columns: 1, arranged: true, vertices: flat.vertices.length / 20, indices: ni, runs: runs.length / 3, clusters: clusters.length / 8, buildings: ids, squares: list }); while ((head.length + 4) % 4) head += ' ';
   const u4 = Buffer.alloc(4); u4.writeUInt32LE(head.length); const z = gzipSync(Buffer.concat([u4, Buffer.from(head), encode(flat)]), { level: 9 }); writeFileSync(`${out}/${name}${distant ? '-far' : ''}.bin`, z); bytes += z.length;
   }
 }

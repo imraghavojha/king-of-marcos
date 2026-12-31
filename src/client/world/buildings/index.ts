@@ -541,13 +541,23 @@ class Buildings implements ClientModule, CityHost {
   events(events: SimEvent[]) {
     const hits = strikes(events, this.ctx);
     for (const e of events) {
-      if (e.type !== 'panelBreak' && e.type !== 'collapse' && e.type !== 'collapseWarning') continue;
+      if (e.type !== 'panelBreak' && e.type !== 'collapse' && e.type !== 'collapseWarning' && e.type !== 'walls') continue;
       const porch = e.type === 'collapseWarning' ? this.porch(e, hits) : undefined;
       if (e.type === 'collapseWarning' && !porch) continue;
-      const id = e.building, panels = e.type === 'panelBreak' ? [e.panel] : e.panels;
+      const id = e.building, panels = e.type === 'panelBreak' ? [e.panel] : e.type === 'walls' ? e.gone : e.panels;
       if (!this.index.buildings[id]?.panels) continue;
       let spot = this.spots.get(id);
       if (!spot) this.spots.set(id, (spot = { holes: [], piece: null, asked: false, around: null, broken: new Set(), stale: false, fade: 0 }));
+      // State synchronisation, including openings present at mission start.
+      // Only a break during play needs the fracture worker and debris.
+      if (e.type === 'walls') {
+        for (const p of e.back) { spot.pending?.delete(p); spot.broken.delete(p); }
+        for (const p of e.gone) { spot.pending?.delete(p); spot.broken.add(p); }
+        this.blank(spot, e.gone);
+        this.blankFar(this.tiles.get(this.index.buildings[id].tile), id, e.gone);
+        this.touch(id, !e.back.length);
+        continue;
+      }
       const pending = spot.pending ??= new Set<number>();
       const fresh = panels.filter((p) => !spot.broken.has(p) && !pending.has(p));
       if (!fresh.length) continue;

@@ -65,7 +65,8 @@ import { foresee } from '../shared/blow.ts';
 import { hazards, hurt, wound } from './combat.ts';
 import type { Mission } from './mission.ts';
 import { Crowd } from './navigation.ts';
-import { interact, inventory, playerTick } from './players.ts';
+import { inventory, playerTick } from './players.ts';
+import { tellOffer } from './offers.ts';
 import { Runtime } from './runtime.ts';
 import { initial, LIMIT, type State } from './state.ts';
 import { letGo } from './drag.ts';
@@ -349,8 +350,13 @@ export class Game implements Sim {
     f.weaponSlot = frame.weaponSlot | 0;
     Object.assign(f, clean(frame));
   }
+  /** The game's own checkpoint: whoever goes on and whoever loads it later go on from the very same place, the engine included. */
   save() {
     forgetEngine(this);
+    return this.copy();
+  }
+  /** For whoever only writes it down. The game does not notice: a save from outside made the engine begin anew in the browser, and a recording of that game went another way in the lab. */
+  copy() {
     return { mission: this.mission.id, state: structuredClone(this.s), departures: { ...this.departures } };
   }
   /** A saved campaign starts a fresh game. A later wipe must retry this checkpoint too. */
@@ -663,7 +669,7 @@ export class Game implements Sim {
     // Others have moved them since their step.
     for (const p of s.players) onGrid(p);
     this.safe('walls', () => this.walls.check(this.events, s.heroSets));
-    for (let i = 0; i < s.players.length; i++) this.safe('hands', (g) => { s.players[i].use = interact(g, s.players[i], s.kit[i]); });
+    for (let i = 0; i < s.players.length; i++) this.safe('hands', (g) => tellOffer(g, i));
     const snap = this.output.snapshot;
     snap.weaponsLowered = s.weaponsLowered;
     if (this.cityIndex) snap.heroSets = s.heroSets;

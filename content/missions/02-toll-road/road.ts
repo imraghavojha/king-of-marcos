@@ -154,7 +154,8 @@ function jams(c: C) {
 }
 /** Down to the gate, round, and back up to the free end of the chain: [x, z, metres a second]. The other one stops behind it, with its lamps on the gate. */
 const LEAD: Record<string, [number, number, number][]> = {
-  one: [[2431, -396, 11], [2450, -411, 11], [2484, -413, 11], [2512, -419, 8], [2531, -420.5, 6], [2540, -419.5, 3.5], [2542, -414, 3], [2537.2, -413, 3]],
+  // Between the wall and the pier of the bridge there are nine metres, and a truck wants eleven to come round: it goes round in two goes, as anybody would.
+  one: [[2431, -396, 11], [2450, -411, 11], [2484, -413, 11], [2512, -419, 8], [2531, -420.5, 5], [2536, -419.9, 3], [2526, -414, 3]],
   two: [[2431, -396, 11], [2450, -411, 11], [2484, -412, 10], [2504, -410, 7], [2516, -408.5, 3]],
 };
 const PULLS = (v: { kind: string; health: number }) => v.health > 0 && (v.kind === 'pickup' || v.kind === 'suburban');
@@ -182,7 +183,9 @@ function leads(c: C) {
     }
     // Their own truck stands at the chain already: he stays behind it.
     const theirs = !k && g.s.vehicles.some((w) => w !== v && PULLS(w) && flat(w.position, HOOK) < 9), last = theirs ? 3 : way.length - 1, i = Math.min(n[leg], last), [x, z, pace] = way[i], d = Math.hypot(v.position[0] - x, v.position[2] - z);
-    if (d < (i < 4 && i < last ? 6.5 : 2.8)) {
+    // Round in front of the gate with its tail to it, and near enough for the chain: a truck comes round in eleven metres and not on one spot.
+    const round = !k && i === last && !theirs && flat(v.position, HOOK) < 7.5 && Math.abs(v.position[1] - HOOK[1]) < 3 && Math.sin(v.yaw) > 0.75;
+    if (round || d < (i < 4 && i < last ? 6.5 : 2.8)) {
       if (i < last) { n[leg] = i + 1; continue; }
       delete v.route;
       v.speed *= 0.6;
@@ -191,7 +194,7 @@ function leads(c: C) {
       continue;
     }
     // Something lies in the way for good: he is there all the same, as they are helped along on the other side.
-    if (c.tick - n['lead/at/' + id] > 75 * 30) { const [X, Z] = way[last]; v.position = [X, g.world.groundHeight(X, Z, -30), Z]; v.yaw = k ? -Math.PI / 2 : Math.PI / 2; continue; }
+    if (c.tick - n['lead/at/' + id] > 75 * 30) { const [X, Z] = k ? way[last] : [2537.2, -413]; v.position = [X, g.world.groundHeight(X, Z, -30), Z]; v.yaw = k ? -Math.PI / 2 : Math.PI / 2; continue; }
     v.route = [[x, HOOK[1], z]];
     v.waypoint = 0;
     v.cruise = i < 5 && !c.near(v.position, 32) ? Math.min(pace, 3.5) : pace;

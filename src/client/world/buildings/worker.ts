@@ -1,3 +1,4 @@
+import { moveInterior } from './room-moves.ts';
 import { fitBackline } from './backline.ts';
 import { seatBallroom } from './ballroom.ts';
 import { hangCostumes } from './costumes.ts';
@@ -172,6 +173,7 @@ export function answer(ask: Exclude<Ask, { kind: 'panels' | 'dress' }>): Omit<Ex
       const part = made ? { mesh: made[name], origin: c.origin } : hero(c, name === 'solid' ? 'near' : name);
       const sent = join([{ id: ask.id, ...part }], part.origin, 0);
       if (name === 'solid' && c.look.hero === 'arba') fitFlights(sent, c.building.panels, part.origin);
+      if (name === 'inside' && !made) moveInterior(ask.id, c.look.build, sent, part.origin);
       if (name === 'inside' && c.look.hero === 'lake-hall') deepenCases(sent, c.building.panels, part.origin);
       if (name !== 'glass') wallHeights(sent, c, part.origin, name === 'inside');
       if (!made && ask.broken.length) {

@@ -49,7 +49,7 @@ const chance = (g: Game, p: PlayerState, n: number) => { const x = Math.imul(g.s
 
 export interface Throw { x: number; z: number; up: number; /** A point that meets him, and not the whole weight behind it. */ light?: true; cause: NonNullable<BodyEvent['cause']>; by?: number; at?: Vec3 }
 /** Throws him, if he may fall now. False: then a push has to do. */
-export function fell(g: Game, p: PlayerState, t: Throw, what: 'car' | 'horse' | 'blast') {
+export function fell(g: Game, p: PlayerState, t: Throw, what: 'car' | 'horse' | 'blast' | 'piece') {
   if (!mayFall(g, p)) return false;
   // The king's men take his control once in twenty seconds, whichever way (control.ts); a rider is one of them. Until then his blow is a push.
   if (what === 'horse' && g.s.time < controlOf(g, p).next) return false;

@@ -24,7 +24,22 @@ test('bag controls step across the loops without rotating the lens or switching 
     assert.equal(key('Enter'), Button.fire);
     window.dispatchEvent(Object.assign(new Event('mousemove'), { movementX:51, movementY:8 }));
     assert.deepEqual(input.poll(1/60,0), [0,0]);
+    // Opening a bag while moving the mouse used to select a neighbour
+    // before Enter or R arrived. Look motion now changes neither selection
+    // nor view. Deliberate wheel steps, numbers, arrows and pad still work.
+    assert.equal(input.take(), 0);
+    window.dispatchEvent(Object.assign(new Event('wheel'), { deltaY:100, deltaX:0, deltaMode:0 }));
     assert.equal(input.take(), Button.nextPocket);
+    window.dispatchEvent(Object.assign(new Event('wheel'), { deltaY:-100, deltaX:0, deltaMode:0 }));
+    assert.equal(input.take(), Button.prevPocket);
+    assert.equal(key('ArrowRight'), Button.nextPocket);
+    input.pack = { slot:0, loops:['phone','dressing','repair'] };
+    assert.equal(key('Digit1'), 0);
+    assert.equal(key('Digit2'), Button.nextPocket);
+    assert.equal(key('Digit3'), Button.prevPocket);
+    assert.equal(key('Digit4'), 0);
+    assert.equal(input.slot,0);
+    assert.equal(input.moveX,0);
     pad.axes[2] = -1;
     assert.deepEqual(input.poll(1/60,0), [0,0]);
     assert.equal(input.take(), Button.prevPocket);

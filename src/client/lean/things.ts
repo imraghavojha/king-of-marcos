@@ -28,7 +28,7 @@ uniform mat4 uLight;
 ${LIGHT}
 #endif
 uniform sampler2D uBones, uMorphs; uniform mat4 uBind, uUnbind; uniform int uMorphRows, uMorphCount; uniform vec4 uMorphA; uniform vec2 uMorphB;
-uniform vec4 uColor; uniform vec2 uPower; uniform vec3 uShine, uEmit, uRight, uUp; uniform float uSide;
+uniform vec4 uColor; uniform vec2 uPower; uniform vec3 uShine, uEmit, uRight, uUp; uniform float uSide, uAdditive;
 #if KIND >= 10 && KIND <= 12 || KIND == 20 || KIND == 21
 uniform sampler2D uRows, uRig, uLooks; uniform int uLive;
 #endif
@@ -172,6 +172,9 @@ void main() {
 #else
   light(p, n, 1., shine);
 #endif
+  // Additive light fades with distance (vKeep). The background has
+  // already contributed the air colour, even under a black map texel.
+  vAir *= 1. - uAdditive;
 #if KIND == 14
   { float open_ = smoothstep(.04, .35, aColor.a); vSun *= open_; vShine *= open_; } // the sun does not reach behind the lips or into the ear
 #endif

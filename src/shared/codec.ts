@@ -15,7 +15,7 @@ import type { InputFrame, PlayerState, SimEvent, Snapshot, SoldierView, VehicleS
  * Fields this file does not know about still travel: they go through a slower self-describing path. Give a field an entry
  * in the tables below when it is sent often. Bump CODEC_VERSION when the layout changes.
  */
-export const CODEC_VERSION = 14;
+export const CODEC_VERSION = 15;
 
 const TABLES = { UNITS, ANIMS, WEAPONS, VEHICLES, SURFACES, CHARACTERS, WEATHERS };
 
@@ -322,6 +322,14 @@ const records = (schema: Schema): Kind => {
 };
 const optional = (kind: Kind): Kind => ({ ...orNull(kind), q: (v) => (v == null ? [] : kind.q(v)), dq: (c) => (c.length ? kind.dq(c) : undefined) });
 
+const THINGS = ['prop', 'pickup', 'person', 'player', 'car', 'engine'];
+/** One Thing or a few, resent whole. */
+const things = (list: boolean): Kind => ({
+  q: (v) => { const flat = (list ? v : [v]).flatMap(([kind, id]: [string, number]) => [THINGS.indexOf(kind), id]); return flat.every((n: number) => Number.isInteger(n) && n >= 0 && n < LIMIT) ? flat : null; },
+  dq: (c) => { const out = Array.from({ length: c.length / 2 }, (_, i) => [THINGS[c[i * 2]], c[i * 2 + 1]]); return list ? out : out[0]; },
+  w: (w, c: number[]) => { if (list) w.uint(c.length / 2, 3); for (let i = 0; i < c.length; i += 2) { w.bits(c[i], 3); w.uint(c[i + 1], 6); } },
+  r: (r) => { const n = list ? r.uint(3) : 1; if (n > r.remaining) throw new RangeError('Packet too short'); return Array.from({ length: n }, () => [r.bits(3), r.uint(6)]).flat(); },
+});
 const STANCES = ['stand', 'crouch', 'slide', 'air', 'mantle', 'dive', 'downed', 'driving', 'dead'] as const;
 type Keys<T> = [T extends unknown ? Exclude<keyof T, 'type'> : never, Kind][];
 
@@ -339,6 +347,7 @@ const PLAYER: Keys<PlayerState> = [
   ['motion', optional(motion)], ['use', orNull(oneOf(['take', 'help', 'carry', 'drive', 'work', 'drag', 'free', 'jam', 'drop', 'pull']))],
   ['crush', optional(uint(8))], ['swept', optional(pair)], ['stunt', optional(stunt)], ['clock', optional(scaled(1, 3))], ['behind', optional(uint(3))],
   ['under', optional(bool)], ['air', optional(scaled(1, 3))],
+  ['on', optional(things(false))], ['holds', optional(bool)], ['done', optional(scaled(64, 4))], ['around', optional(things(true))], ['bleeds', optional(scaled(64, 4))], ['no', optional(oneOf(['locked', 'wreck', 'full']))],
 ];
 const VEHICLE: Keys<VehicleState> = [
   ['id', uint(6)], ['kind', oneOf(VEHICLES)], ['position', position(GRID, 9)], ['rotation', rotation], ['velocity', vector(64, 6)],

@@ -529,8 +529,9 @@ export function press(g: Game) {
     m.wave = 0;
     turn('rest');
     m.restFrom = toGoal(g);
-    // The best moment there is to come back to, should it go wrong later.
-    if (s.time - m.lastSave > 1350 && s.players.every((p) => p.health > 0)) s.checkpoint = true;
+    // A quiet-gap save can precede the fight. Keep the progress made in
+    // the fight too. The normal checkpoint gate still waits for safe feet.
+    if (s.players.every((p) => p.health > 0)) s.checkpoint = true;
   } else if (m.mood === 'rest' && (s.time >= m.restUntil || (lasted > 360 && m.restFrom - toGoal(g) > 60))) {
     // A team that is on its way again has rested enough.
     d.next = Math.min(d.next, s.time);

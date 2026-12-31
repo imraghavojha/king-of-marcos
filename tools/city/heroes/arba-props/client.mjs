@@ -1,3 +1,4 @@
+import { matchingSites } from './sites.mjs';
 // The small and soft things of Arba: scans and simulated cloth from library.bin, placed by the props.json of each block.
 // Pieces are merged per room, so a furnished flat costs two or three draws. Each room comes in three depths:
 // The textures are BC7 blocks. Their files end in .bin because the lab and the release copy files by their endings.
@@ -97,12 +98,9 @@ const nothing = { cells: [], settled: true, update() {}, power() {}, show() {}, 
 
 /** `panels` has the number of panels each block has in the running city. Props made for another build of a block are left out. */
 export async function installProps(ctx, panels) {
-  const sites = {};
   // A trial build often has as many panels as the published one. `trial` in the address asks for the newest list.
   const trial = new URLSearchParams(globalThis.location?.search ?? '').has('trial') ? -1 : 1;
-  for (const [path, s] of Object.entries(built).sort(([a], [b]) => trial * (Number(b.includes('.live.')) - Number(a.includes('.live.'))))) if (!s.into && (s.panels === undefined || panels[s.slug] === s.panels) && !sites[s.slug]) sites[s.slug] = s;  // without `panels`: things in the open that belong to no building
-  // A list with `into` has no place of its own: its rows join the rooms of a block, if that is the build they were made for.
-  for (const list of Object.values(built)) for (const [slug, more] of Object.entries(list.into ?? {})) if (sites[slug]?.panels === more.panels) sites[slug] = { ...sites[slug], props: [...sites[slug].props.filter((r) => !more.without.some(([name, cell]) => r[0] === name && r[10] === cell)), ...more.props] };
+  const sites = matchingSites(built, panels, trial);
   const slugs = Object.keys(sites);
   // Never silently: without this the rooms stand empty, and a film of them looks as if nobody had furnished them.
   const missing = !library ? 'library.json' : Object.keys(files).length < 3 ? 'library.bin, colour.bin or surface.bin' : '';

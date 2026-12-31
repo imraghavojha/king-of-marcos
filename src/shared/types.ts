@@ -36,9 +36,22 @@ export interface InputFrame {
 
 /** drag: he has a friend or a wounded man by the collar. free: cuts somebody loose. jam: sticks something on a pedal. */
 export type UseAction = 'take' | 'help' | 'carry' | 'drive' | 'work' | 'drag' | 'free' | 'jam' | 'drop' | 'pull';
+/** Something the use key can mean, and which one: the index of a prop, of a pickup or of one of the people, the id of a car, a player or a soldier. */
+export type Thing = [kind: 'prop' | 'pickup' | 'person' | 'player' | 'car' | 'engine', id: number];
 export interface PlayerState {
-  /** Current action on the use key, null when there is none. */
+  /** Current action on the use key, null when there is none. Decided in src/sim/offers.ts and nowhere else. */
   use?: UseAction | null;
+  /** The thing it is about. Absent: about himself. The prompt stands there. */
+  on?: Thing;
+  /** The key wants to be held for it, and how far it has got, 0 to 1. */
+  holds?: boolean;
+  done?: number;
+  /** He has just tried the key at something nobody can use, and why. */
+  no?: 'locked' | 'wreck' | 'full';
+  /** What he could use a few steps on. */
+  around?: Thing[];
+  /** On the ground: how much of his time is left, 1 to 0. */
+  bleeds?: number;
   /** Local parked obstacles for replay when only player inputs are predicted. */
   parked?: Pick<VehicleState,'kind'|'position'|'rotation'>[];
   swimming?: boolean;

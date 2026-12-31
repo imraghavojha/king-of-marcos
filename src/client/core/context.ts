@@ -74,6 +74,8 @@ export interface FilmControl {
   readonly holds: boolean;
   /** Also true while the camera is on its way back to the player, who can already move. */
   readonly active: boolean;
+  /** The name of the mission stands in the lower corner, where the goal stands otherwise. */
+  readonly names?: boolean;
   /** Where the player must be looking when the picture comes back. */
   readonly facing: readonly [yaw: number, pitch: number] | null;
   /** Ends it at once, wherever it is. */
