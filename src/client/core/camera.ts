@@ -1912,7 +1912,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
   private dodge(dt: number, world: World | null, player: PlayerState, shown: Vec3, from: Vec3, behind: Vec3, far: number, z: number, right: Vec3, across: number) {
     const hips: Vec3 = [shown[0], shown[1] + (player.stance === 'crouch' ? 0.55 : 0.95), shown[2]], head: Vec3 = [shown[0], shown[1] + (player.stance === 'crouch' ? 1.05 : 1.6), shown[2]], up = player.stance === 'stand' || player.stance === 'crouch' || player.stance === 'air';
     const sees = (to: Vec3, rise: number, walls: boolean) => this.between(world, player, to, [from[0] + behind[0] * far, from[1] + behind[1] * far + rise, from[2] + behind[2] * far], walls);
-    this.walled = ease(this.walled, far, 4, dt); let rise = 0, near = 9, bar = 0, man = 9, skirt = 0;
+    this.walled = ease(this.walled, far, 4, dt); let rise = 0, near = 9, bar = 0, man = 9, skirt = 0, low = false;
     if (up && far > 0.9 && z < 0.5) {
       const free = far - 0.15, thing = sees(hips, 0, false); let body = sees(hips, 0, true);
       // A horse right before the lens fills the picture also from above. Then in front of it, if there is room between them.
@@ -1930,17 +1930,19 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
         // With room between them it goes in front of him. Without, past him, to the side where that is less, and only then up. Where it is past him already it stays there as long as it sees the player: in front of him and past him by turns is a swing.
         const past = (a: number) => {
           const eye: Vec3 = [from[0] + right[0] * (a - across) + behind[0] * far, from[1] + behind[1] * far, from[2] + right[2] * (a - across) + behind[2] * far];
-          return Math.abs(a) <= SKIRTS * far && this.behindHim(player, head, eye, 0.15) > far + AT_LENS && this.between(world, player, head, eye, true) >= Math.hypot(eye[0] - head[0], eye[1] - head[1], eye[2] - head[2]) - 0.02;
+          // Only as far as the wall beside him lets it: it stood waiting for a step it could never take, with the man's back before it.
+          const waist: Vec3 = [shown[0], from[1], shown[2]];
+          return Math.abs(a) <= SKIRTS * far && this.beside(world, waist, right, Math.sign(a) || 1, Math.abs(a), false) > Math.abs(a) - 0.05 && this.behindHim(player, head, eye, 0.15) > far + AT_LENS && this.between(world, player, head, eye, true) >= Math.hypot(eye[0] - head[0], eye[1] - head[1], eye[2] - head[2]) - 0.02;
         };
         if (this.manned && this.passing && past(across + this.passing)) skirt = this.passing;
         else if (man - IN_FRONT >= this.least()) near = Math.min(near, man - IN_FRONT);
         else { const own = Math.sign(across) || this.shoulder; for (const a of [...PASSES.map((q) => q * own), ...PASSES.map((q) => -q * own)].sort((p, q) => Math.abs(p - across - this.skirt) - Math.abs(q - across - this.skirt))) if (past(a)) { skirt = a - across; break; } }
-        if (near === 9 && !skirt && man < free) { const most = OVER_MEN * far + 0.3; let over = 0.3; while (over < most && this.behindHim(player, head, [from[0] + behind[0] * far, from[1] + behind[1] * far + over, from[2] + behind[2] * far]) < free) over += 0.3; if (over < most) rise = Math.max(rise, over); else near = Math.min(near, Math.max(1.1, man - IN_FRONT)); }
+        if (near === 9 && !skirt && man < free) { const most = OVER_MEN * far + 0.3; let over = 0.3; while (over < most && this.behindHim(player, head, [from[0] + behind[0] * far, from[1] + behind[1] * far + over, from[2] + behind[2] * far]) < free) over += 0.3; if (over < most) rise = Math.max(rise, over); else { near = Math.min(near, Math.max(1.1, man - IN_FRONT)); low = true; } }
       }
     }
     if (!rise) rise = bar; this.hidden = rise || near < 9 || skirt ? Math.min(0.6, this.hidden + dt) : Math.max(0, this.hidden - dt * (this.manned ? 0.35 : 0.8));
     // Men mill about: it makes room sooner for one, and keeps it a second longer, or it would go in and out with each of them.
-    if (man < 9 && (rise || near < 9 || skirt)) this.manned = true; const now = this.hidden > (this.manned ? 0.12 : 0.25); if (!this.hidden) this.manned = false; if (now && rise) this.wants = rise; if (now && near < 9) this.before = near < this.before || !this.manned ? near : ease(this.before, near, 1.2, dt); if (now && skirt) this.passing = skirt; if (now && man < 9 && !skirt) this.passing = 0; if (!now) { this.wants = this.passing = 0; this.before = 9; } if (z > 0.5) this.wants = 0; // He aims: the height is the hand's again at once, and not a second later.
+    if (man < 9 && (rise || near < 9 || skirt)) this.manned = true; const now = this.hidden > (this.manned ? 0.12 : 0.25); if (!this.hidden) this.manned = false; if (now && rise) this.wants = rise; else if (now && low && !rise) this.wants = 0; /* In front of a man and high over him at once shows his cap. */ if (now && near < 9) this.before = near < this.before || !this.manned ? near : ease(this.before, near, 1.2, dt); if (now && skirt) this.passing = skirt; if (now && man < 9 && !skirt) this.passing = 0; if (!now) { this.wants = this.passing = 0; this.before = 9; } if (z > 0.5) this.wants = 0; // He aims: the height is the hand's again at once, and not a second later.
     // A step to the side is as quick as a man who steps into the picture, and back again slowly. Aiming, it is over at once: the shoulder is the hand's.
     { const to = z > 0.3 ? 0 : this.passing, most = (to ? 2.4 : z > 0.3 ? 3 : 0.9) * dt; this.skirt += Math.max(-most, Math.min(most, (to - this.skirt) * (1 - Math.exp(-9 * dt)))); if (!to && Math.abs(this.skirt) < 0.004) this.skirt = 0; }
     // In a crowd: it came in for a man while it was still low, and has risen over him since. Up here it may stand back again, under the sky and where there is room. Held at a metre up there, it looks away over his cap.
