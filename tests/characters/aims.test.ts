@@ -13,7 +13,9 @@ import { told, type Shot } from '../../tools/characters/locomotion/aims.ts';
 
 const TOOL = fileURLToPath(new URL('../../tools/characters/locomotion/aims.ts', import.meta.url)), run = promisify(execFile);
 test('aiming with a wall beside him, his own body never lies over the crosshair', { timeout: 600_000 }, async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'aims-')), parts = Math.max(1, Math.min(6, availableParallelism() - 1));
+  // This test starts its own processes. Respect the shared two-worker
+  // budget even when the Node test runner has only this file to run.
+  const dir = mkdtempSync(join(tmpdir(), 'aims-')), parts = Math.max(1, Math.min(2, availableParallelism() - 1));
   try {
     const all = (await Promise.all(Array.from({ length: parts }, async (_, i) => { const out = join(dir, `${i}.json`); await run(process.execPath, ['--experimental-strip-types', '--no-warnings', TOOL, 'places', '--part', `${i}/${parts}`, '--out', out], { maxBuffer: 1e8 }); return JSON.parse(readFileSync(out, 'utf8')) as Shot[]; }))).flat(), text = told('places', all), share = (is: (p: Shot) => boolean) => all.filter(is).length / all.length;
     assert.ok(all.length > 100_000, text); assert.equal(all.filter((p) => p.middle).length, 0, text);

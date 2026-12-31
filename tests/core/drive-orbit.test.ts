@@ -206,3 +206,20 @@ for (const [name, x, turned] of [['at his back', 0.85, Math.PI/2], ['with its he
   // From there one sees his head over the horse.
   for (let t = 0.05; t < 1; t += 0.05) { const z = camera.position.z*t, y = 1.6 + (top-1.6)*t, X = camera.position.x*t; assert.ok(y > 1.75 || !withinVehicle(v, X, z, 0.05), `the horse hides him at ${t}`); }
 });
+
+test('looking up and down on the glass boat keeps the lens between the gunwale and canopy', () => {
+  const chase = new ChaseCamera(), camera = new PerspectiveCamera(56,16/9,0.08,500);
+  const boat = { id: 2, kind: 'glassBoat', position: [0,-39.58,0], rotation: [0,0,0,1],
+    driveSpeed: 3, velocity: [0,0,-3], health: 100, occupants: [0,1,2] } as unknown as VehicleState;
+  const p = { id: 0, position: [-0.55,-39.13,-2.55], velocity: [0,0,-3], health: 100, stance: 'driving',
+    vehicle: 2, aiming: false, weapon: 'pistol', motion: newMotion() } as PlayerState;
+  for (let i=0; i<240; i++) {
+    chase.turn(0.035, i<60 ? 0 : i<120 ? 0.014 : -0.014);
+    chase.update(1/60,p,p.position,null,camera,'glassBoat',false,boat);
+    if (i<60) continue;
+    const h = camera.position.y - boat.position[1];
+    assert.ok(h >= 1.18 && h <= 2.12, 'eye above keel '+h+' at '+i);
+    const head = new Vector3(p.position[0],boat.position[1]+1.6,p.position[2]).project(camera);
+    assert.ok(Math.abs(head.y)<0.85 && Math.abs(head.x)<0.85 && head.z<1);
+  }
+});
