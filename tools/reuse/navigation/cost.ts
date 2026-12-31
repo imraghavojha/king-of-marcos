@@ -23,7 +23,12 @@ const NAV: Record<string, string> = { 'land.ts': 'map and fields', 'navigation.t
 const sums: Record<string, number> = {}, sub: Record<string, number> = {};
 const walk = (i: number, own: string | null) => { const x = by.get(i), f = basename(x.callFrame.url ?? ''), name = x.callFrame.functionName; own ??= NAV[f] ? `${NAV[f]}` : null; const t = self.get(i) ?? 0; if (own) { sums[own] = (sums[own] ?? 0) + t; const k = f + ' ' + name; sub[k] = (sub[k] ?? 0) + t; } for (const c of x.children ?? []) walk(c, own); };
 walk(profile.nodes[0].id, null);
+// Through which of our functions the dearest one is reached.
+const [dear] = Object.entries(sub).sort((a, b) => b[1] - a[1])[0], ways: Record<string, number> = {};
+const trace = (i: number, path: string[]) => { const x = by.get(i), here = basename(x.callFrame.url ?? '') + ' ' + x.callFrame.functionName, next = x.callFrame.functionName && /src\//.test(x.callFrame.url ?? '') ? [...path, here] : path; if (here === dear) { const k = path.slice(-6).join(' > '); ways[k] = (ways[k] ?? 0) + (self.get(i) ?? 0); } for (const c of x.children ?? []) trace(c, next); };
+trace(profile.nodes[0].id, []);
 each.sort((a, b) => a - b);
 const r = (x: number) => +x.toFixed(2);
+console.log(JSON.stringify({ dear, 'reached through, ms a tick': Object.entries(ways).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, t]) => r(t / +ticks) + ' ' + k) }));
 console.log(JSON.stringify({ id, act, soldiers: v.count, ticks: +ticks, tick_ms: { middle: r(each[each.length >> 1]), p99: r(each[Math.floor(each.length * 0.99)]) }, way_ms_a_tick: r(Object.values(sums).reduce((a, b) => a + b, 0) / +ticks), parts: Object.fromEntries(Object.entries(sums).map(([k, t]) => [k, r(t / +ticks)])), most: Object.entries(sub).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, t]) => k + ' ' + r(t / +ticks)) }));
 process.exit(0);
