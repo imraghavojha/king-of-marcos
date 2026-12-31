@@ -68,10 +68,10 @@ test('out by the back door of a cell, the marker leads round behind the cells an
   // Behind the wall of the cell at z 9 it changed with every step between its front door and the tunnel, 32 m apart.
   for (const z of [6.8, 8.5, 9.05, 9.6, 14, 25, 37]) { run(0.2, bowl(70.2, z, 0.2)); near(70.7, 39.5); }
   run(0.2, bowl(70.7, 39.3, 0.2)); near(66, 41.5);
-  run(0.2, bowl(66, 41.3, 0.2)); near(57.8, 41.5);
-  // Round the block that fills the middle of the bend, and then into the tunnel.
-  run(0.2, bowl(57.8, 42.2, 0.2)); near(53.6, 43.6);
-  run(0.2, bowl(53.8, 43.6, 0.2)); assert.ok(to()[0] < 51, 'and then into the tunnel');
+  // The newer passage takes the open end of the wall at x 58, then goes straight through.
+  run(0.2, bowl(66, 41.3, 0.9)); near(62.5, 45.6);
+  run(0.2, bowl(62.5, 45.6, 0.9)); near(55, 46);
+  run(0.2, bowl(55, 46, 0.6)); near(42, 46);
 });
 
 test('hands are tied, and nobody has to do anything about it', { skip: !installed }, () => {

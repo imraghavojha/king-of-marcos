@@ -958,6 +958,7 @@ export function together(ctx: MissionContext): number {
 }
 /** The evening is won by getting people out of the building, not by crossing a line. */
 export function away(ctx: MissionContext): boolean {
+  if (ctx.id !== 'Out') return false;
   // Let a runner turn back for them, but never pin the party to a doorway for a missing follower.
   if (!ctx.players.some((p) => p.health > 0 && outside(p.position))) {
     delete ctx.counters.outsideSince;
