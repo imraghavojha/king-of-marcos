@@ -80,7 +80,7 @@ const STRUTS = 2.5;
 /** And with which his knees slide back from under his hips. */
 const BELLY = 4;
 /** Newtons with which somebody who lies draws an arm that sticks up to his belly. */ const TO_BELLY = 25;
-/** Seconds after a car has struck him in which the game's own flight leads him. */ const RAMMED = 0.9; /** Of these, seconds until hips and knees are free again. */ const BOWS = 0.5; /** How much harder an arm is thrown out to break a fall than it holds: it has a quarter of a second. */ const SAVES = 4; /** Seconds he lies as he fell before the pain shows, and how far his chest goes with every breath, radians. */ const ACHES = 0.5, BREATHES = 0.075; /** Seconds after which nobody who has come down stays on his knees. */ const OVER_IN = 0.5; /** Metres from the road to the top of a bonnet. */ const BONNET = 0.9;
+/** Seconds after a car has struck him in which the game's own flight leads him. */ const RAMMED = 0.9; /** Metres from either end of a car over which it is no higher than its bonnet. */ const HOOD = 1.15; /** Of these, seconds until hips and knees are free again. */ const BOWS = 0.5; /** How much harder an arm is thrown out to break a fall than it holds: it has a quarter of a second. */ const SAVES = 4; /** Seconds he lies as he fell before the pain shows, and how far his chest goes with every breath, radians. */ const ACHES = 0.5, BREATHES = 0.075; /** Seconds after which nobody who has come down stays on his knees. */ const OVER_IN = 0.5; /** Metres from the road to the top of a bonnet. */ const BONNET = 0.9;
 /** Metres above his hips from which a foot is too high, for a man of 1. */ const RAISED = 0.22;
 /** Metres a second at which he draws a leg out from where a car is, and the first moment, in which he does not. */ const DRAWS = 2.2, ON_IT = 0.3; /** Radians a second at which he rolls clear of a car. */ const ROLLS_CLEAR = 3;
 /** Whoever has come to lie lets his legs down: how much of that there is, and from which height over the ground a foot is heavy and altogether so. */ const RESTS = 1, FOOT_UP = 0.11, FOOT_HIGH = 0.24;
@@ -751,8 +751,12 @@ export class Body {
   /** The leg he draws up, and the hand that goes to his side. */ private sore(i: number) { return i === (this.seed % 2 ? P.thighR : P.thighL) || i === (this.seed % 2 ? P.calfR : P.calfL) || i === (this.seed % 2 ? P.footR : P.footL); }
   /** 1 while he lies folded over the bonnet, gone half a second after the touch: he does not come down on his knees and stay there. */
   private bonnet() { return this.landed ? 0 : smooth(RAMMED - BOWS, RAMMED - BOWS + 0.25, this.rammed); }
-  /** Half as high as the car is for him. Its box goes up to the roof, but what throws him is a bonnet: his trunk goes back over that. A bus is flat in front. */
-  private nose(t: Thing) { return t.kind === 'car' && this.rammed > 0 && t.hy < 0.95 ? Math.min(t.hy, BONNET / 2) : t.hy; }
+  /** Half as high as the car is for him. Its box goes up to the roof, but what throws him is a bonnet: his trunk goes back over that. A bus is flat in front.
+   * And it stays one as long as he lies on it: the box that grew to the roof under him left him lying in the air. */
+  private nose(t: Thing) {
+    if (t.kind !== 'car' || t.hy >= 0.95) return t.hy; const c = this.com, along = Math.abs((c[0] - t.x) * Math.sin(t.yaw) + (c[2] - t.z) * Math.cos(t.yaw));
+    return this.rammed > 0 || this.state === 'down' && along > t.hz - HOOD ? Math.min(t.hy, BONNET / 2) : t.hy;
+  }
   /** The game's fall has already gone past something that stands in his way here, a fence it flew over or a piece that was quicker: he does not hang on it and jump after it later. */
   private leaves(t: Thing) {
     const { com, tcom } = this, x = tcom[0] - com[0], z = tcom[2] - com[2], top = t.y + t.hy, c = Math.cos(t.yaw), s = Math.sin(t.yaw), u = (com[0] - t.x) * c - (com[2] - t.z) * s, w = (com[0] - t.x) * s + (com[2] - t.z) * c;
