@@ -3,7 +3,7 @@ import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { flatPhone, officeAmmo, yardBrick, areas, away, BOX, BUZZER, court, front4, LANE, HUDDLE, CROSS, MECHANIC, look, on, PARENT, PORCH, starts, START, truckAt, truckYaw } from './places.ts';
 import { departure, drive, lingers, onward, shut, sights, waits } from './drive.ts';
 import { dress, parked, press, shy } from './dropped.ts';
-import { alarm, atClub, back, direction, ENTRY, feedBeat, guide, homeward, kitchen, leadOut, leave, leader } from './guide.ts';
+import { alarm, approachingArch, atClub, back, direction, ENTRY, feedBeat, guide, homeward, kitchen, leadOut, leave, leader } from './guide.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { AROUND, AWAY, BEHIND, GUIDE, INSIDE, LINE, NOOK, ROOTED, ROUND, SCATTER } from './crowd.ts';
 import { ease, hard } from './ease.ts';
@@ -473,7 +473,7 @@ export default {
       nudge: (c) => {
         if (c.big) return [];
         if (c.inside('flat')) return direction(c, lines.gallery);
-        if (c.near('firstExit', 12)) return direction(c, lines.arch);
+        if (c.players.some(p => p.health > 0 && approachingArch(p.position))) return direction(c, lines.arch);
         return [];
       },
       big,
