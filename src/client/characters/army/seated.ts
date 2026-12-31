@@ -3,11 +3,13 @@
 // knees are where both leave them.
 import { clamp } from '../players/maths.ts';
 
-interface Floors { floorBelow?(x: number, z: number, max: number): number }
+interface Floors { floorBelow?(x: number, z: number, max: number): number; groundHeight?(x: number, z: number): number }
 interface Sitter { position: ArrayLike<number>; yaw: number; outfit: { look: { height: number } } }
 
 /** Of a man of height 1, metres: hip joints over the seat, a seat nobody has built, thigh, shin, and the ankle over its sole. */
 export const OVER = .085, SEAT = .4, THIGH = .4265, SHIN = .4425, ANKLE = .072;
+/** In the open and with nothing to sit on: on the ground, his knees drawn up. A camp in the street sat on air. */
+export const GROUND = .1;
 /** What the pelvis leans back, radians (compute.ts, rig.ts). */
 export const LEANS = -.065;
 /** In the skeleton his knees are so far before his hips already, radians. */
@@ -21,7 +23,8 @@ export class Seated {
   seat = SEAT; foot = 0;
   private x = NaN; private y = 0; private z = 0; private yaw = 0;
 
-  fit(world: Floors | undefined, m: Sitter) {
+  /** `camps`: he is one who sits down where he is. A spectator has a place, also when nobody has told the world of it. */
+  fit(world: Floors | undefined, m: Sitter, camps = false) {
     const [x, y, z] = [m.position[0], m.position[1], m.position[2]], { yaw } = m, h = m.outfit.look.height;
     if (!world?.floorBelow || Math.abs(x - this.x) + Math.abs(y - this.y) + Math.abs(z - this.z) < .02 && Math.abs(yaw - this.yaw) < .03) return;
     this.x = x; this.y = y; this.z = z; this.yaw = yaw;
@@ -31,7 +34,9 @@ export class Seated {
     for (const by of [0, -.12]) { const top = over(by, HIGH + .05); if (top > LOW && top < HIGH) seat = Math.min(seat, top); }
     const floor = over(FEET * h, STEP);
     this.foot = floor > -STEP && floor < STEP ? floor / h : 0;
-    this.seat = seat < Infinity ? seat / h : SEAT + this.foot;
+    // Under a roof it is a chair the world does not know of, and over a hole a cart.
+    const open = camps && seat === Infinity && Math.abs(over(0, .1)) < .1 && !!world.groundHeight && world.groundHeight(x, z) < y + 1.8;
+    this.seat = seat < Infinity ? seat / h : open ? GROUND + Math.max(0, this.foot) : SEAT + this.foot;
   }
 }
 

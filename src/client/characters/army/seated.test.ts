@@ -22,14 +22,14 @@ if (!skip) {
 }
 const commands = new Uint32Array(COMMAND_WORDS), rig = new Rig(data);
 /** A seat of this height under him, a floor before it that is higher or lower than the ground he is counted on. */
-function sit(high: number, foot: number, yaw: number, tall = 1) {
+function sit(high: number, foot: number, yaw: number, tall = 1, roof = 0, seat = 1) {
   const m = new Man(data, dressUp(data, lookOf('levy', 33)), 1, 0, 33); m.outfit.look.height = tall;
-  m.slot = 1; m.alive = true; m.anim = 0; m.distance = 4; m.position = [7, 2, -3]; m.yaw = yaw; m.staging = 1;
+  m.slot = 1; m.alive = true; m.anim = 0; m.distance = 4; m.position = [7, 2, -3]; m.yaw = yaw; m.staging = seat;
   const floorBelow = (x: number, z: number, most: number) => {
     const ahead = -(x - 7) * Math.sin(yaw) - (z + 3) * Math.cos(yaw), y = 2 + (ahead < .2 && high ? high : ahead < .2 ? 0 : foot);
     return y <= most ? y : -9;
   };
-  pose({ data, commands }, m, 0, { world: { floorBelow, groundHeight: () => 2 } } as unknown as ClientContext, 1 / 60, 0, true, true, 1);
+  pose({ data, commands }, m, 0, { world: { floorBelow, groundHeight: () => 2 + roof } } as unknown as ClientContext, 1 / 60, 0, true, true, seat);
   rig.sample(m, 0);
   return rig.p.map((p) => p.y - 2);
 }
@@ -44,6 +44,17 @@ test('he sits on his seat and has his feet on the floor, whatever the height of 
   }
 });
 
-test('where nobody has built the seat he still stands on the floor with both feet', { skip }, () => {
-  for (const foot of [-.2, 0, .2]) { const y = sit(0, foot, .4); for (const f of [22, 26]) assert.ok(y[f] - foot > .045 && y[f] - foot < .11, `ankle ${(y[f] - foot).toFixed(3)} over the floor`); }
+test('where the world knows of no seat he still has both feet on the floor', { skip }, () => {
+  for (const foot of [-.2, 0, .2]) { const y = sit(0, foot, .4, 1, 3); for (const f of [22, 26]) assert.ok(y[f] - foot > .045 && y[f] - foot < .11, `ankle ${(y[f] - foot).toFixed(3)} over the floor`); }
+});
+
+test('in the open, where there is nothing to sit on, he sits on the ground and not on air', { skip }, () => {
+  for (const tall of [.92, 1, 1.08]) for (const seat of [1, 2]) for (const foot of [-.05, 0, .05]) {
+    const y = sit(0, foot, .4, tall, 0, seat), which = `${tall} m, ${foot}: `;
+    assert.ok(y[0] < .3, `${which}hips ${y[0].toFixed(3)} over the ground`);
+    for (let i = 0; i < 28; i++) assert.ok(y[i] > Math.min(0, foot), `${which}joint ${i} ${y[i].toFixed(3)}`);
+    for (const f of [22, 26]) assert.ok(y[f] - foot > .045 && y[f] - foot < .11, `${which}ankle ${(y[f] - foot).toFixed(3)} over the floor`);
+  }
+  // A spectator has a chair, also if the world does not know of it, and so has everybody under a roof.
+  assert.ok(sit(0, 0, .4, 1, 0, 6)[0] > .4 && sit(0, 0, .4, 1, 3, 1)[0] > .4);
 });
