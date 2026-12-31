@@ -17,6 +17,14 @@ graphics chip says what is inside what. The game does not know about it and has 
 After a change of the GAME plan, film and judge again. After a change of a RULE of the meter judging again is enough. Scenes are played at their own moment of the mission: filmed anywhere else, the
 world would stand differently and half of the clips would be made by the tool. After a change of the simulation the old recordings go another way: `apart` in job.json says from which tick, plan again then.
 
+Before and after a change, for whoever owns a mission (about 5 minutes with the line for the graphics chip):
+
+    node --experimental-strip-types --no-warnings tools/clip/plan.ts one lights && node tools/clip/capture.mjs 06-lights && node tools/clip/judge.mjs 06-lights && cp -R reports/clip/out/06-lights /tmp/before
+    ... change the game, then the first line again without the copy ...
+    node tools/clip/rank.mjs --compare /tmp/before/result.json reports/clip/out/06-lights/result.json
+
+People walk a little differently after a change, so look at what was seen and deep, not at the bare number of clips. Names: `<mission>-<scene>` as in SCENES of plan.ts, `<mission>-play-<act>` for play.
+
 A fresh worktree needs `node_modules`, `assets/built` and the three `tools/city/heroes/arba-props/{library,colour,surface}.bin` from the main checkout, linked. Without the last Mission 1 stands there without furniture; capture.mjs refuses
 then. Whatever the page complains about stands above the table as `THE PAGE SAID`.
 
