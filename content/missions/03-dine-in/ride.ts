@@ -120,6 +120,8 @@ function posts(c: C, k: number) {
     c.act({ spawn: { unit: 'cavalry', at, group: 'hounds', contingent: 'orsola', pose: 'guard', fixed: true, yaw: Math.PI / 2 } });
   }
 }
+/** Metres a second at which they ride on while the light comes up behind them: slowly as long as it is far, and nearly as fast as the car once it is there. */
+const comes = (car: number, ahead: number) => Math.max(3, Math.min(9.5, car - Math.max(3.5, ahead / 4)));
 /**
  * They ride beside the light, not after it: they set off ahead of it, let it come up, and have it between them. From there it is
  * their own ride, only that the horses keep up. One hooks the mirror, then the lances come in at the window. What helps: steer
@@ -144,7 +146,7 @@ function hunt(c: C, v: NonNullable<ReturnType<C['vehicle']>>) {
       if (n[id + '/off'] === undefined) { if (ahead > (n['light/on'] === undefined ? 50 : n['posts/2'] !== undefined ? 18 : since(c, 'light/on') > 4 ? 90 : 30) || since(c, 'ride/on') < 2) continue; mark(c, id + '/off'); if (mark(c, 'ride/horn') || (n['light/on'] !== undefined && mark(c, 'ride/horn2/at'))) c.act(cue(n['light/on'] === undefined ? 'ride/horn' : 'ride/horn2')); }
       // A car that stands is not ridden along with. They come to it at a trot, and whoever is still looking for the door hears them.
       if (now < 4 && ahead > 12 && since(c, id + '/off') < 14) { walk(c, i, v.position, 6, v.position, anim.mountedCharge); continue; }
-      if (now >= 4 && ahead > 2.5 && since(c, id + '/off') < 14) { walk(c, i, [b.x[i] - 12, b.y[i], b.z[i] + Math.max(-4, Math.min(4, v.position[2] + own * -(3.4 + 2.2 * Math.min(1, rows[own]++ + (taken.has(own) ? 1 : 0))) - b.z[i]))], since(c, id + '/off') < 1.2 || n['light/on'] !== undefined ? 4 : 7, v.position, anim.brace); b.anim[i] = anim.mountedCharge; continue; }
+      if (now >= 4 && ahead > 2.5 && since(c, id + '/off') < 14) { walk(c, i, [b.x[i] - 12, b.y[i], b.z[i] + Math.max(-4, Math.min(4, v.position[2] + own * -(3.4 + 2.2 * Math.min(1, rows[own]++ + (taken.has(own) ? 1 : 0))) - b.z[i]))], since(c, id + '/off') < 1.2 || n['light/on'] !== undefined ? 4 : comes(now, ahead), v.position, anim.brace); b.anim[i] = anim.mountedCharge; continue; }
       mark(c, id);
       a.passive[i] = a.calm[i] = 0;
       pose(g, i, 'join');

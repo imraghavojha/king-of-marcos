@@ -1132,9 +1132,10 @@ function drive(g: Game, seconds: number, until: (e: SimEvent[]) => boolean, each
     g.s.players.forEach((p, i) => {
       if (heal) p.health = 100;
       const inside = p.vehicle !== null, off = Math.atan2(Math.sin(Math.atan2(v.position[0] - to[0], v.position[2] - to[2]) - v.yaw), Math.cos(Math.atan2(v.position[0] - to[0], v.position[2] - to[2]) - v.yaw));
-      if (!inside && !p.stunt && ctx(g).id === 'ride' && Math.abs(v.speed) < 0.5 && !g.s.props.find((q) => q.id === 'plug')!.active) p.position = at(g, [v.position[0] + 2 * Math.cos(v.yaw) * (i % 2 ? -1 : 1), v.position[1], v.position[2] - 2 * Math.sin(v.yaw) * (i % 2 ? -1 : 1)]);
-      const enters = !inside && ctx(g).id === 'ride' && k % 8 === 0 ? Button.use : 0;
-      g.input(p.id, { seq: g.s.time + 1, moveX: inside ? Math.max(-1, Math.min(1, -off * 2.5)) : 0, moveY: inside && i === 0 ? 1 : 0, yaw: p.yaw, pitch: 0, buttons: extra || enters, weaponSlot: 0 });
+      // Whoever is on his way to the door of his seat walks there by himself (src/shared/boards.ts), and whoever comes to the wheel first drives.
+      if (!inside && !p.boards && !p.stunt && ctx(g).id === 'ride' && Math.abs(v.speed) < 0.5 && !g.s.props.find((q) => q.id === 'plug')!.active) p.position = at(g, [v.position[0] + 2 * Math.cos(v.yaw) * (i % 2 ? -1 : 1), v.position[1], v.position[2] - 2 * Math.sin(v.yaw) * (i % 2 ? -1 : 1)]);
+      const enters = !inside && !p.boards && ctx(g).id === 'ride' && k % 8 === 0 ? Button.use : 0;
+      g.input(p.id, { seq: g.s.time + 1, moveX: inside ? Math.max(-1, Math.min(1, -off * 2.5)) : 0, moveY: inside && v.occupants[0] === p.id ? 1 : 0, yaw: p.yaw, pitch: 0, buttons: extra || enters, weaponSlot: 0 });
     });
     events.push(...g.tick().events);
   }
