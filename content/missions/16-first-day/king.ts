@@ -290,7 +290,10 @@ export function king(c: C, freed: Campaign['freed']) {
   counters.beside = held || !up.length ? 0 : (counters.beside ?? 0) + 1;
   const touched = counters['said/hand'] !== undefined;
   if (!sits && !touched && alive && counters.beside > SAYS_HOW * 30 && mark(c, 'said/how')) c.act(lines.idleRope);
-  const helping = touched || sits || since(c, 'rope/out') > ALONE_AT_ROPE;
+  // Crossing the boards is still an approach. Give a moving player time to reach either choice.
+  if (!counters.pull && up.some((p) => Math.hypot(p.velocity[0], p.velocity[2]) > 0.5)) counters['rope/approach'] = c.tick;
+  const idleFrom = counters['rope/approach'] ?? counters['rope/out'];
+  const helping = touched || sits || !!counters.pull || c.tick - idleFrom > ALONE_AT_ROPE * 30;
   counters.pull = (counters.pull ?? 0) + (helping ? Math.max(1, hands) : 0) / 30;
   if (touched && !sits) behind(c, freed);
   if (s.objective) s.objective.progress = Math.min(1, counters.pull / ALL);
