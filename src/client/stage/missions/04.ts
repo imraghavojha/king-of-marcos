@@ -29,9 +29,12 @@ function under(f: Frame) {
   // He stands within reach of the bars. Show where to rattle them,
   // then turn his arm down the passage when the guard opens the gate.
   if (f.is('Below') && (f.active('bars') || f.recent('gate/opens', 7))) {
+    // Let the bars cast their shadow across the floor. Once the gate
+    // opens the spill and the pointing hand lead out into the passage.
+    const shut = f.active('bars');
+    f.light('cellLatch', bowl(59.55, 13.4, 1.85), shut ? 140 : 140 * (1 - clamp(f.age('gate/opens') / 7)), 4.5, 0xffc781);
     const man = f.notes.find(n => n.key === 'person:ours/6');
     if (man?.pose === 'wait') {
-      const shut = f.active('bars');
       man.yaw = face(man.position, shut ? f.at('bars') : bowl(57.4, 22));
       if (f.t % 5 < 2.5 || !shut) man.pose = 'point';
     }
