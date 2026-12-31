@@ -123,3 +123,30 @@ test('04 the queue and the student at the exit have room at the tunnel walls', {
     }
   }
 });
+
+test('04 trainer can leave for the lists or the exit at any point on his way around the taping table', async () => {
+  const { trainerMark } = await import('../../content/missions/04-new-year/life.ts');
+  const w = new World(),
+    c = new Course({ pieces: gear });
+  w.install(c);
+  type Pair = readonly [number, number];
+  const check = (start: Pair, goal: Pair, speed: number, interrupt = false) => {
+    let [x, z] = start;
+    for (let i = 0; i < 600; i++) {
+      const here = bowl(x, z, 0.083);
+      assert.ok(!w.blocked(...here, 0.31, 1.66), 'at ' + [x, z] + ' to ' + goal);
+      if (Math.hypot(x - goal[0], z - goal[1]) < 0.02) return;
+      if (interrupt && i % 5 === 0) {
+        check([x, z], [56, 42.8], 3.9);
+        check([x, z], [56, 30], 2.4);
+      }
+      const [u, v] = trainerMark(here, goal),
+        k = Math.min(1, speed / 30 / Math.max(0.001, Math.hypot(u - x, v - z)));
+      x += (u - x) * k;
+      z += (v - z) * k;
+    }
+    assert.fail('stalled at ' + [x, z]);
+  };
+  check([47.8, 33.35], [46.2, 30.4], 1.1, true);
+  check([46.2, 30.4], [45.9, 33.15], 1.1, true);
+});
