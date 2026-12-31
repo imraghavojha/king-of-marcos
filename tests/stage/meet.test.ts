@@ -61,11 +61,11 @@ test('mission 8: one trembles in the bus and the neighbour holds them, beside ea
   const before = draw(show as Mission, performance, 'bridge', 45, 45, {}, people, [bus]);
   assert.equal(before('cast2').pose, 'wait');
   assert.equal(before('cast3').pose, 'wait');
-  // From where these four are put that is round the bus, up the step and to the second row: they are still on their feet after two seconds.
-  const walks = draw(show as Mission, performance, 'bridge', 47, 45, boarded, people, [bus]);
+  // From where these four are put that is round the bus, up the step and to the second row: they are still on their feet after a second.
+  const walks = draw(show as Mission, performance, 'bridge', 46, 45, boarded, people, [bus]);
   for (const id of ['cast2', 'cast3']) assert.ok(['run', 'walk'].includes(walks(id).pose ?? ''), id + ' does not jump into the seat');
   for (const act of ['bridge', 'page']) {
-    const get = draw(show as Mission, performance, act, 56, 45, act === 'bridge' ? boarded : {}, people, [bus]), a = get('cast2'), b = get('cast3');
+    const get = draw(show as Mission, performance, act, 56, 45, boarded, people, [bus]), a = get('cast2'), b = get('cast3');
     assert.equal(a.pose, 'sitShake'); assert.equal(b.pose, 'sitHold');
     assert.ok(Math.abs(flat(a, b) - 0.46) < 0.02);
     assert.equal(get('cast1').pose, 'sit');

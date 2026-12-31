@@ -32,32 +32,28 @@ test('before the breach, somebody on the walk waves to a lost player and lets hi
   assert.equal(g.s.acts.big?.step, 0);
 });
 
-test('a player approaching the stair gets time to climb, and the picture closes before an emergency return', async () => {
+test('whoever stays in the yard is never carried up: no fade, no jump, and the wall waits with somebody waving', async () => {
   const level = (await levelFor('16-first-day'))();
-  const g = new Game({ seed: 1, mission: level.mission.id, players: [{ id: 0, name: '', character: 'raghav' }] }, level);
+  const g = new Game({ seed: 1, mission: level.mission.id, players: [{ id: 0, name: '', character: 'raghav' }] }, level), line = new Timeline();
   startAt(g, 'breach');
-  const p = g.s.players[0], c = g.s.counters;
+  const p = g.s.players[0];
   p.position = [-327, -6.4, 46];
   g.tick();
-  c['breach/empty'] = 407;
-  p.position = [-323.3, -6.4, 46];
-  for (let t = 0; t < 15; t++) {
+  let last = [...p.position], waves = 0;
+  // Longer than the fourteen seconds after which he used to be fetched.
+  for (let t = 0; t < 20 * 30; t++) {
     const out = g.tick();
     assert.equal(rampartFade(out.snapshot, 0), 0);
     assert.ok(!out.events.some((e) => e.type === 'brought'));
-  }
-  // If he still stays out, there is a limit. A fresh screen reads the same
-  // fade from the snapshot as one which saw him reach the bottom of the stair.
-  let returned = -1, full = 0, opening = 0, closing = 0;
-  for (let t = 0; t < 155; t++) {
-    const out = g.tick(), opacity = rampartFade(out.snapshot, 0);
-    if (out.events.some((e) => e.type === 'brought')) {
-      assert.equal(opacity, 1);
-      assert.equal(returned, -1);
-      returned = t;
+    assert.ok(Math.hypot(...p.position.map((x, k) => x - last[k])) < 0.3, 'moved at ' + t);
+    last = [...p.position];
+    if (t % 30 === 0) {
+      const f = line.read(g.mission, out.snapshot, out.events);
+      firstDay(f);
+      if (f.notes.some((n) => n.key.startsWith('friend/') && n.pose === 'wave')) waves++;
     }
-    if (opacity === 1) full++;
-    else if (opacity > 0) { if (returned < 0) closing++; else opening++; }
   }
-  assert.ok(returned >= 0 && closing >= 9 && opening >= 9 && full >= 4, JSON.stringify({ returned, closing, opening, full }));
+  assert.ok(waves >= 8, `somebody waves in ${waves} of 20 seconds`);
+  assert.equal(g.runtime.id, 'breach');
+  assert.equal(g.runtime.big, 'light', 'the wall does not go without him');
 });
