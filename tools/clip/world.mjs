@@ -8,7 +8,8 @@ const SOFT = /\b(blankets?|bed(?! lamp)|bedroll|mattress|pillows?|cushions?|(?<!
 const AIR = /\b(chalk|decals?|posters?|puddles?|stains?|shadows?|labels?|text|sign paint|smoke|steam|light|glow|beam|flare|sparks?|dust|ripples?|wake|splash|tracers?|markers?|ring|mist|halo)\b/;
 /** The words of a name, `stage/life/flatLeaf2` as "stage life flat leaf": a door leaf is no foliage and a steering wheel no ring. */
 const words = (name) => name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[^A-Za-z]+/g, ' ').toLowerCase();
-export const soft = (name) => SOFT.test(words(name)), air = (name) => AIR.test(words(name)) && !/\b(key|swim) ring\b/.test(words(name));
+/** `arba/home bed 1` is a whole bedroom in one piece, wardrobe and all. */
+export const soft = (name) => !name.startsWith('arba ') && SOFT.test(words(name)), air = (name) => AIR.test(words(name)) && !/\b(key|swim) ring\b/.test(words(name));
 
 const box = new Box3(), inverse = new Matrix4();
 export class World {
