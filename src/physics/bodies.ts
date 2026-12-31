@@ -13,7 +13,7 @@ export interface Body {
   /** Where he was wanted last, and now. */ lastX: number; lastZ: number; X: number; Y: number; Z: number; yaw: number;
   /** He keeps his place against everybody: he sits, kneels, is led by a scene. */ firm: boolean;
   /** Nothing moves him but whoever wants him: a player, whose own step has already asked the engine. */ led: boolean;
-  /** He goes through people but not through walls: he is thrown, or lies. */ loose: boolean;
+  /** He goes through people but not through walls and cars: he is thrown, or lies. */ loose: boolean;
   seen: number;
   /** Ticks for which he has not come where he is wanted. */ late: number;
   /** The tick in which he was last put somewhere. */ set: number;
@@ -48,7 +48,9 @@ function shapes(kind: number, b: Build, slim = 1) {
   const out: [InstanceType<typeof RAPIER.ColliderDesc>, number][] = [];
   if (kind === Kind.horse) {
     // From nose to croup, and the man on top of it: 2.4 m, for which every door is measured.
-    out.push([RAPIER.ColliderDesc.roundCuboid(b.r - 0.1, 0.36, 1.1, 0.1).setTranslation(0, STEP + 0.47, -0.1), WALLS | BODIES]);
+    out.push([RAPIER.ColliderDesc.roundCuboid(b.r - 0.1, 0.36, 1.08, 0.1).setTranslation(0, STEP + 0.47, -0.02), WALLS | BODIES]);
+    // Its neck and head: the nose is 1.6 m before him.
+    out.push([RAPIER.ColliderDesc.capsule(0.2, 0.16).setTranslation(0, 1.5, -1.42), WALLS | BODIES]);
     out.push([RAPIER.ColliderDesc.capsule(0.27, 0.25).setTranslation(0, 1.87, 0.08), WALLS | BODIES]);
     return out;
   }
@@ -94,7 +96,7 @@ export class Bodies {
     const firm = !!how.firm, led = !!how.led, loose = !!how.loose;
     if (led !== b.led) b.body.setBodyType(led ? RAPIER.RigidBodyType.KinematicPositionBased : RAPIER.RigidBodyType.Dynamic, true);
     if (firm !== b.firm) b.body.setAdditionalMass(firm ? 1e5 : how.build.mass, true);
-    if (loose !== b.loose) for (const c of b.colliders) c.setCollisionGroups(groups(kind, loose ? WALLS : kind === Kind.horse ? WALLS | BODIES : c === b.colliders[b.colliders.length - 1] ? BODIES : WALLS));
+    if (loose !== b.loose) for (const c of b.colliders) c.setCollisionGroups(groups(kind, loose ? WALLS | Kind.car | Kind.driven : kind === Kind.horse ? WALLS | BODIES : c === b.colliders[b.colliders.length - 1] ? BODIES : WALLS));
     b.drops = !!how.drops; b.there = !!how.there; b.led = led; b.firm = firm; b.loose = loose;
     if (yaw !== b.yaw) { b.body.setRotation(turned(yaw), true); b.yaw = yaw; }
     return b;

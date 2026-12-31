@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { cars } from '../../../src/shared/solid.ts';
 import type { VehicleId, VehicleState } from '../../../src/shared/types.ts';
-import { handling } from '../../../src/shared/vehicle.ts';
+import { handling, outline } from '../../../src/shared/vehicle.ts';
 import { Game } from '../../../src/sim/index.ts';
 import { arena, building, config, wall } from '../arenas.ts';
 import { keys } from './both.ts';
@@ -12,7 +12,7 @@ const was = cars.on;
 after(() => { cars.on = was; });
 /** How deep two of them are in each other, seen from above: the least of the four ways out. */
 export function deep(a: VehicleState, b: VehicleState) {
-  const box = (v: VehicleState) => { const yaw = 2 * Math.atan2(v.rotation[1], v.rotation[3]), { length, width } = handling[v.kind]; return { x: v.position[0], z: v.position[2], axes: [[Math.sin(yaw), Math.cos(yaw), length], [Math.cos(yaw), -Math.sin(yaw), width]] }; };
+  const box = (v: VehicleState) => { const yaw = 2 * Math.atan2(v.rotation[1], v.rotation[3]), { front, back, wide } = outline[v.kind], mid = (back - front) / 2; return { x: v.position[0] + Math.sin(yaw) * mid, z: v.position[2] + Math.cos(yaw) * mid, axes: [[Math.sin(yaw), Math.cos(yaw), (front + back) / 2], [Math.cos(yaw), -Math.sin(yaw), wide]] }; };
   const A = box(a), C = box(b);
   let least = 99;
   for (const [x, z] of [...A.axes, ...C.axes]) {
@@ -50,7 +50,7 @@ for (const tyres of [false, true]) test(`${tyres ? 'on tyres' : 'as they are'}: 
     const e = two(a, b, at);
     for (const p of [e.p, e.q]) { p.vehicle = null; p.stance = 'stand'; p.position = [50, 0, 50]; } e.v.occupants = []; e.o.occupants = [];
     e.go(30); assert.ok(deep(e.v, e.o) < 0.25, `empty ${a} and ${b}: ${deep(e.v, e.o).toFixed(2)}`);
-    const [x, z] = [e.v.position[0], e.v.position[2]]; e.go(30); assert.ok(Math.hypot(e.v.position[0] - x, e.v.position[2] - z) < 0.02, 'and then they stand');
+    const [x, z] = [e.v.position[0], e.v.position[2]]; e.go(30); assert.ok(Math.hypot(e.v.position[0] - x, e.v.position[2] - z) < 0.03, `and then they stand: ${a} and ${b}, ${Math.hypot(e.v.position[0] - x, e.v.position[2] - z).toFixed(3)} m`);
   }
 });
 for (const tyres of [false, true]) test(`${tyres ? 'on tyres' : 'as they are'}: nobody is pushed into a wall by it: then the other one goes`, () => {

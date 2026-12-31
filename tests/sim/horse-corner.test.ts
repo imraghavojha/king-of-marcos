@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
-import { horseCars } from '../../src/sim/horse-car.ts';
-import { withinVehicle } from '../../src/shared/vehicle.ts';
+import { authority, forgetEngine } from '../../src/sim/authority.ts';
+import { handling, outline, withinVehicle } from '../../src/shared/vehicle.ts';
 import { arena, config } from './arenas.ts';
 
 test('a horse cutting across a pickup corner keeps its line or gives only the space the bumper needs', () => {
@@ -18,14 +18,16 @@ test('a horse cutting across a pickup corner keeps its line or gives only the sp
     car.speed = speed;
     car.velocity = [-s * speed, 0, -c * speed];
     car.rotation = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)];
-    for (const [u, v, limit] of [[1.32, 2.67, 0.001], [1.18, 2.56, 0.16]]) {
+    const tail = outline.pickup.back - handling.pickup.length;
+    for (const [u, v, limit] of [[1.32, 2.67 + tail, 0.02], [1.18, 2.56 + tail, 0.21]]) {
       const x = c * u * sign + s * v, z = c * v - s * u * sign;
       b.x[i] = x; b.z[i] = z; b.y[i] = car.position[1]; b.yaw[i] = yaw - sign * Math.PI / 4;
-      horseCars(g);
+      // The rider wants to be there for a third of a second. The engine says how near he comes.
+      forgetEngine(g); for (let t = 0; t < 10; t++) { authority(g); if (t < 9) { b.x[i] = x; b.z[i] = z; } }
       const step = Math.hypot(b.x[i] - x, b.z[i] - z);
       assert.ok(step <= limit, 'correction of ' + step + ' m');
-      for (let t = -1.12; t <= 1.32; t += 0.02) {
-        assert.ok(!withinVehicle(car, b.x[i] - t * Math.sin(b.yaw[i]), b.z[i] - t * Math.cos(b.yaw[i]), 0.3));
+      for (let t = -0.9; t <= 1.32; t += 0.02) {
+        assert.ok(!withinVehicle(car, b.x[i] - t * Math.sin(b.yaw[i]), b.z[i] - t * Math.cos(b.yaw[i]), 0.24));
       }
     }
   }

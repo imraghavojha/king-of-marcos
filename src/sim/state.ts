@@ -226,6 +226,8 @@ export interface Car extends VehicleState {
   tag?: string;
   yaw: number;
   speed: number;
+  /** Nobody is in it and it stood when something ran into it: its handbrake is on. */
+  parks?: boolean;
 }
 export function initial(seed: number, capacity: number, hp: Float32Array) {
   return {
