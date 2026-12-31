@@ -30,14 +30,14 @@ export function mast(c: C) {
   }
 }
 /** She has said what she has to say. Somebody has held the mast for that long, and the others the roof. */
-export const spoken = (c: C) => since(c, 'mast/held') > 5 || since(c, 'radio/answered') > 60;
+export const spoken = (c: C) => since(c, 'mast/held') > 5 || since(c, 'radio/answered') > 16;
 const SLIPS = 4.6;
 /** Where one goes next up there. */
 export const roofGoal = (c: C) => (!c.used('radio') || (c.used('mast') && !(since(c, 'mast/slips') >= 0 && !c.used('stay'))) ? 'radio' : cutOff(c) ? 'mast' : spot(12, -5.2, 8.6));
 
 // ---- The door on nine
 /** Seconds after which he has got it open himself, from the inside. That is loud. */
-const SHOULDER = 120;
+const SHOULDER = 20;
 /** The wall it is in, and the two beside his room. Whoever makes a hole has made a way. */
 const WALLS: [x: number, y: number][] = [[-5.42, -10.68], [-7.83, -12.86], [-3, -12.86]];
 /** Looked up once for each world: it means going through every wall of the town. */
@@ -66,7 +66,7 @@ export function door(c: C) {
   const n = c.counters, found = !!n['guard/found'], on = (id: string, active: boolean) => { const q = c.prop(id); if (q && !c.used(id) && q.active !== active) c.act({ setProp: id, active }); };
   if (found || split(c)) return on('bar', false), on('door', false);
   if (before(c) && mark(c, 'door/heard')) c.act({ signal: 'door/heard' });
-  on('bar', since(c, 'door/heard') > 5 && living(c).some((p) => floorOf(p) === 10));
+  on('bar', living(c).some((p) => floorOf(p) === 10));
   on('door', c.used('bar') && living(c).some((p) => floorOf(p) === 9));
   if (c.used('bar') && mark(c, 'bar/taken')) {
     const p = c.nearest('bar');

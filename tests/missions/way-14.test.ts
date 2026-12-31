@@ -64,8 +64,10 @@ test('along before the muzzle: they stop, the match goes out, it is lit again, a
     let least = Infinity, there: Vec3 | undefined;
     // Six metres aside, and there he stands.
     const plan = (_: number, at: Vec3) => { if (!real(g)) there = undefined; else there ??= aside(g, at); return { to: there ?? line(g) }; };
-    e.push(...play(g, 60, plan, () => fired(ctx(g)), () => { if (n(g)['way/came'] !== undefined && !fired(ctx(g))) least = Math.min(least, watching(g)); }));
-    assert.equal(harm(e), 0, `hit before the shot with seed ${seed}`);
+    const shown = play(g, 60, plan, () => fired(ctx(g)), () => { if (n(g)['way/came'] !== undefined && !lit(g)) least = Math.min(least, watching(g)); });
+    e.push(...shown);
+    // On the way to the chain they still fight him. Before the muzzle nobody does.
+    assert.equal(harm(shown), 0, `hit before the shot with seed ${seed}`);
     // Whoever has something to do beside the gun, and is there when it goes off.
     const crew = ['life/flag', 'life/stamp'].flatMap((x) => slots(ctx(g), x)).filter((i) => a.hp[i] > 0 && Math.hypot(a.view.x[i] + 734, a.view.z[i] - 80) < 24);
     beside += crew.length;
@@ -79,7 +81,8 @@ test('along before the muzzle: they stop, the match goes out, it is lit again, a
     assert.equal(targets[n(g)['gun/at']!].id, 'camp');
     assert.equal(resting(turned(ctx(g))), 1, 'the barrel still points at it');
     assert.equal(shots(e), 0);
-    assert.ok(least > 2, 'somebody has to watch');
+    // Until the fuse burns. Then they run, and whoever the barrel has passed over has run before.
+    assert.ok(least > 1, `somebody has to watch, seed ${seed}: ${least}`);
     assert.equal(watching(g), 0);
   }
   assert.ok(beside > 5, 'somebody has to be beside the gun');

@@ -244,7 +244,7 @@ export function rest(c: C) {
 }
 /**
  * What the screen asks for, and where the marker is. The old order is gone as soon as he opens his mouth, or it wins against the scene:
- * "Break the chain" had it over after one second. Then it says whom to answer, with what, and what to bring.
+ * "Break the chain", as it was then, had it over after one second. Then it says whom to answer, with what, and what to bring.
  */
 function order(c: C) {
   const { s, mission } = host(c), o = s.objective;
@@ -369,7 +369,7 @@ export const rule: Big = {
 };
 /** Add to the mission's props. Both are off until the scene needs them. */
 export const things = [
-  { id: 'proof', at: PROOF, via: 'use' as const, radius: 2, work: 0.4, actions: [cue('bench/taken')] },
-  { id: 'lay', at: LAY, via: 'use' as const, radius: 2.4, work: 0.4, actions: [cue('bench/laid')] },
+  { id: 'proof', at: PROOF, via: 'use' as const, radius: 2, says: 'Take the gun', work: 0.3, actions: [cue('bench/taken')] },
+  { id: 'lay', at: LAY, via: 'use' as const, radius: 2.4, says: 'Lay it down', work: 0.3, actions: [cue('bench/laid')] },
 ];
 export const off: Action[] = things.map((p) => ({ setProp: p.id, active: false }));

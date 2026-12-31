@@ -12,8 +12,8 @@ Nobody tells you anything. A call breaks off, dogs stop barking, a horse in armo
 |---|---|---|---|
 | home | in an ordinary flat, unarmed, nobody hostile near you | you are seen, loud, gone from the complex or at the truck; or you have found five of the six wrong things; or after 170 s, up to 190 s if nobody stands where the horn can be seen | none |
 | run | unarmed, with neighbours running the same way, into the court of building 3 | the big moment is over: they stand at the shutter of building 4 and have looked back | After them |
-| armed | crossing the complex for jump leads, with the first gun in your hands | somebody who has the leads is at the truck. They are taken in the lounge of the clubhouse and go to everybody who comes within 6 m | Cables from the clubhouse |
-| truck | holding a car park while a dead battery charges | the battery holds | Get it running |
+| armed | crossing the complex for jump leads, with the first gun in your hands | anyone reaches the truck after the team finds the leads in the lounge | Cables from the clubhouse |
+| truck | holding a car park while a dead battery charges | 36 seconds of cover, or 26 with a one-second connection at the hood | Cover the mechanic |
 | drive | on Aquarena, with something going on every hundred metres | somebody is up on the interstate | The overpass |
 | overpass | looking at the host | you have taken it in: looked that way for 6.5 s in all, walked up to the rider, or fired. After 26 s otherwise | none |
 
@@ -32,7 +32,7 @@ The dogs, the power and the starter motor behind building 4 come to you wherever
 
 ## Two hands at home
 
-The buzzer in the flat opens the parcel box beside the north door, only while somebody holds it. One holds, one runs down past the man at the dryer: a bottle and a bandage. Alone it jams open after 20 s. It does not count as a wrong thing, so the horn does not come sooner.
+The buzzer in the flat opens the parcel box beside the north door, only while somebody holds it. One holds, one runs down past the man at the dryer: a bottle and a bandage. Alone it jams open after 2 s. It does not count as a wrong thing, so the horn does not come sooner.
 
 ## The run
 
@@ -102,7 +102,7 @@ A neighbour leaves first. The red tail lamps lead round the front and the driver
 
 `out` in places.ts is the way, `on(s, side)` a place on it, `along(p)` how far somebody is. `drive/s` only grows. While the truck runs and nobody sits in it, the beacon is the truck. Whoever leaves by the back gate follows the old way (`road`, `leg`) until it meets this one, and misses the first three sights.
 
-**With two to four players** (`shut`, `waits`, `board` in `drive.ts`; alone none of it happens). Before the engine runs the doors stay shut and the truck cannot be lost: whoever sat in it, waiting, drew every blow into it, twice as hard. Once it runs it is repaired, stands still with every other car in the lot, and the truck waits until all of them are in, 60 s at most. When one sits in it and the others stand within 9 m, they are pulled in together; when the minute is over, whoever is within 14 m. If it is empty at that moment, that happens with the first who sits down. Whoever fights near it runs from the engine.
+**Boarding** The pickup and spare sedan open at ignition. The mechanic does the job even when the player is busy shooting. Friends within ordinary door reach board together while stopped. The driver can leave immediately and a straggler can use the sedan.
 
 The host is 1,740 men in nine blocks, front rank first. After a long game with four players about 1,000 of the 3,000 slots are taken, so do not add more.
 

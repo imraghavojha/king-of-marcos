@@ -10,7 +10,7 @@ import { before, gives, jostle, massOf } from './jostle.ts';
 
 const HEAD = 1.32, CROUP = 1.12,
   /** Half a horse and half a man. */
-  WIDE = 0.68,
+  WIDE = 0.82,
   /** Metres per second from which it is a blow, and metres in front of its head where it begins to bend away. */
   HARD = 5, SEES = 2.6,
   /** Metres a tick to the side: at a trot, from a gallop, which half a ton does not leave so quickly, and round somebody who lies there. */

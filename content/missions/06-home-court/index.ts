@@ -78,38 +78,38 @@ export default {
     { person: 'mascot', kind: 'neighbour', at: SAINT },
   ],
   props: [
-    ...sides.map((s) => ({ id: 'cell/' + s, at: `gate${s}`, via: 'use' as const, radius: 2.4, work: 3.5, actions: [cue('pen/' + s.toLowerCase())] })),
-    { id: 'keys', at: BARS, via: 'use', radius: 1.9, repeat: true, actions: [] },
-    { id: 'blow', at: HORN, via: 'use', radius: 2.4, work: 4, actions: [] },
-    { id: 'blow2', at: POST2, via: 'use', radius: 2.4, work: 4, actions: [] },
-    { id: 'horn2', at: POST2, via: 'use', radius: 2, repeat: true, actions: [] },
-    { id: 'wave', at: [598.3, -35, 118.6], via: 'use', radius: 3, repeat: true, actions: [] },
-    { id: 'locker', at: LOCKER, via: 'use', radius: 1.9, work: 2.5, actions: [] },
-    { id: 'bar', at: [598.4, -35.1, 150.6], via: 'use', radius: 2.4, work: 3, actions: [] },
-    ...things.map((t) => ({ id: t.id, at: t.at, via: 'use' as const, radius: 2.2, work: t.work, actions: [] })),
+    ...sides.map((s) => ({ id: 'cell/' + s, at: `gate${s}`, via: 'use' as const, radius: 2.4, says: 'Hold: open the pen', work: 1.2, actions: [cue('pen/' + s.toLowerCase())] })),
+    { id: 'keys', at: BARS, via: 'use', radius: 2.1, says: 'Take the keys', repeat: true, actions: [] },
+    { id: 'blow', at: HORN, via: 'use', radius: 2.4, says: 'Hold: blow the horn', work: 1.5, actions: [] },
+    { id: 'blow2', at: POST2, via: 'use', radius: 2.4, says: 'Hold: blow the horn', work: 1.5, actions: [] },
+    { id: 'horn2', at: POST2, via: 'use', radius: 2, says: 'Take the horn', repeat: true, actions: [] },
+    { id: 'wave', at: [598.3, -35, 118.6], via: 'use', radius: 4, says: 'Wave them over', repeat: true, actions: [] },
+    { id: 'locker', at: LOCKER, via: 'use', radius: 1.9, says: 'Take her inhaler', work: 0.6, actions: [] },
+    { id: 'bar', at: [598.4, -35.1, 150.6], via: 'use', radius: 2.4, says: 'Hold: lift the bar', work: 1.2, actions: [] },
+    ...things.map((t) => ({ id: t.id, at: t.at, via: 'use' as const, radius: 2.2, says: t.says, work: t.work, actions: [] })),
     // The ring once more, on the same belt, and the iron box under the table it opens.
-    { id: 'button', at: [605.9, -35.1, 83.2], via: 'use', radius: 2.2, work: 1.2, actions: [] },
-    { id: 'balls', at: BALLS, via: 'use', radius: 2.2, repeat: true, actions: [] },
-    { id: 'hatch', at: [FOOT[0], FOOT[1] + 1, FOOT[2]], via: 'use', radius: 1.6, repeat: true, actions: [] },
-    { id: 'splice', at: [HORNS[0], HORNS[1] + 0.9, HORNS[2]], via: 'use', radius: 2, work: 5, actions: [] },
-    { id: 'rope', at: [EDGE[0], EDGE[1] + 0.9, EDGE[2]], via: 'use', radius: 2.6, repeat: true, actions: [] },
+    { id: 'button', at: [605.9, -35.1, 83.2], via: 'use', radius: 2.2, says: 'Press the buzzer', work: 0.4, actions: [] },
+    { id: 'balls', at: BALLS, via: 'use', radius: 2.2, says: 'Let the balls go', repeat: true, actions: [] },
+    { id: 'hatch', at: [FOOT[0], FOOT[1] + 1, FOOT[2]], via: 'use', radius: 1.6, says: 'Climb', repeat: true, actions: [] },
+    { id: 'splice', at: [HORNS[0], HORNS[1] + 0.9, HORNS[2]], via: 'use', radius: 2, says: 'Hold: splice the cable', work: 1.8, actions: [] },
+    { id: 'rope', at: [EDGE[0], EDGE[1] + 0.9, EDGE[2]], via: 'use', radius: 2.6, says: 'Slide down', repeat: true, actions: [] },
     // In the dark. The breaker and the motor are on the wall behind the top row, the buzzer is down on the court.
-    { id: 'breaker', at: seat(-26.4, 9.4).map((v, i) => v + (i === 1 ? 1.1 : 0)) as [number, number, number], via: 'use', radius: 2.4, actions: [] },
-    { id: 'motor', at: seat(-19.4, 7.6).map((v, i) => v + (i === 1 ? 0.8 : 0)) as [number, number, number], via: 'use', radius: 2.6, actions: [] },
-    { id: 'buzzer', at: [605.9, -35.1, 83.2], via: 'use', radius: 2.6, work: 11, actions: [] },
+    { id: 'breaker', at: seat(-26.4, 9.4).map((v, i) => v + (i === 1 ? 1.1 : 0)) as [number, number, number], via: 'use', radius: 2.4, says: 'Blind them', actions: [] },
+    { id: 'motor', at: seat(-19.4, 7.6).map((v, i) => v + (i === 1 ? 0.8 : 0)) as [number, number, number], via: 'use', radius: 2.6, says: 'Fold the stands out', actions: [] },
+    { id: 'buzzer', at: [605.9, -35.1, 83.2], via: 'use', radius: 2.6, says: 'Hold the buzzer', work: 6, actions: [] },
     // Small things, see life.ts. All of them can be left alone.
-    { id: 'register', at: REGISTER, via: 'use', radius: 1.8, repeat: true, actions: [] },
-    { id: 'belt', at: [BELT[0], BELT[1] + 1.2, BELT[2] + 0.9], via: 'use', radius: 2, repeat: true, actions: [] },
-    { id: 'saint', at: [SAINT[0] - 0.4, SAINT[1] + 0.9, SAINT[2]], via: 'use', radius: 2.2, repeat: true, actions: [] },
-    { id: 'coat', at: [WALL[0], WALL[1] + 0.9, WALL[2]], via: 'use', radius: 2.4, repeat: true, actions: [] },
-    { id: 'ringBox', at: BOX, via: 'use', radius: 1.5, repeat: true, actions: [] },
-    { id: 'ball', at: LINE, via: 'use', radius: 1.9, repeat: true, actions: [] },
-    { id: 'leash', at: [LEASH[0], LEASH[1] + 0.7, LEASH[2]], via: 'use', radius: 2.2, repeat: true, actions: [] },
-    { id: 'horn', at: HORN, via: 'use', radius: 2, repeat: true, actions: [] },
-    { id: 'bread', at: BREAD, via: 'use', radius: 1.7, repeat: true, actions: [] },
-    { id: 'throw', at: BREAD, via: 'use', radius: 3, repeat: true, actions: [] },
-    { id: 'leaf', at: LEAF, via: 'use', radius: 1.1, repeat: true, actions: [] },
-    { id: 'phones', at: PHONES, via: 'use', radius: 2.2, repeat: true, actions: [] },
+    { id: 'register', at: REGISTER, via: 'use', radius: 1.8, says: 'Take the list', repeat: true, actions: [] },
+    { id: 'belt', at: [BELT[0], BELT[1] + 1.2, BELT[2] + 0.9], via: 'use', radius: 2, says: 'Stop the belt', repeat: true, actions: [] },
+    { id: 'saint', at: [SAINT[0] - 0.4, SAINT[1] + 0.9, SAINT[2]], via: 'use', radius: 2.2, says: 'Talk to him', repeat: true, actions: [] },
+    { id: 'coat', at: [WALL[0], WALL[1] + 0.9, WALL[2]], via: 'use', radius: 2.4, says: 'Take her coat', repeat: true, actions: [] },
+    { id: 'ringBox', at: BOX, via: 'use', radius: 1.5, says: 'Take the ring', repeat: true, actions: [] },
+    { id: 'ball', at: LINE, via: 'use', radius: 1.9, says: 'Shoot the ball', repeat: true, actions: [] },
+    { id: 'leash', at: [LEASH[0], LEASH[1] + 0.7, LEASH[2]], via: 'use', radius: 2.2, says: 'Untie the dog', repeat: true, actions: [] },
+    { id: 'horn', at: HORN, via: 'use', radius: 2, says: 'Take the horn', repeat: true, actions: [] },
+    { id: 'bread', at: BREAD, via: 'use', radius: 1.7, says: 'Take the bread', repeat: true, actions: [] },
+    { id: 'throw', at: BREAD, via: 'use', radius: 3, says: 'Throw it the bread', repeat: true, actions: [] },
+    { id: 'leaf', at: LEAF, via: 'use', radius: 1.1, says: 'Shut the door', repeat: true, actions: [] },
+    { id: 'phones', at: PHONES, via: 'use', radius: 2.2, says: 'Take the phones', repeat: true, actions: [] },
   ],
   // For three and four: a second side, and the next group while they still fight. See src/sim/second.ts and feed.ts.
   second: { pause: 6, men: 3, every: 9, press: 3, feed: { groups: 4, rest: 16, when: (c) => c.counters.wake !== undefined && ['yard', 'pens', 'missing', 'dark'].includes(c.id), units: ['levy', 'penitent', 'spearman', 'manAtArms'] } },
@@ -146,7 +146,6 @@ export default {
         { id: 'other', when: (c) => blown(c) < 0 && since(c, 'horn/waits') > 3.5, actions: [lines.other] },
         { id: 'names', gap: 3.5, when: (c) => c.elapsed > 15 && !c.work('blow') && c.counters.wake === undefined, actions: [lines.names] },
         { id: 'band', gap: 2, when: (c) => since(c, 'horn/have') > 0.4, actions: [lines.band] },
-        { id: 'where', gap: 3, when: (c) => needs(c) < 2 && since(c, 'horn/have') > 4 && !c.prop('blow')?.active, actions: [lines.where] },
         { id: 'many', when: (c) => has(c) && !c.work('blow') && (!!c.near(OVERLOOK, 9) || !!c.near(CORNER, 9)), gap: 1.5, actions: [lines.many] },
       ],
       nudge: (c) => {
@@ -157,7 +156,7 @@ export default {
       },
       settle: [{ setProp: 'blow', active: false }, { setProp: 'blow2', active: false }],
       // Whoever has his keys without any horn does not need one.
-      done: (c) => blown(c) >= 0 || have(c),
+      done: (c) => blown(c) >= 0 || have(c) || c.inside('floor'),
     },
     {
       id: 'doors',
@@ -207,7 +206,7 @@ export default {
       done: (c) => opened(c) === 4,
     },
     {
-      // Four, and then four, past two men with lanterns. See lead.ts.
+      // All eight, in two runs, past two men with lanterns. See lead.ts.
       id: 'out',
       goal: 'Out the south gate',
       region: ['hall', 'bowl', ...AROUND],
@@ -218,8 +217,7 @@ export default {
       beats: [
         alive('out', once('all/free', freeAll), register, saint, pilgrim, father, ring, ball, hound, phones, horn, pens, strays, gone, dusk(16.1), lead, scent),
         { id: 'fled', when: (c) => c.elapsed > 0.8 && c.counters.wake !== undefined, actions: [lines.fled] },
-        { id: 'four', gap: 2, when: (c) => c.elapsed > 2, actions: [lines.four] },
-        { id: 'ahead', gap: 3, when: (c) => c.elapsed > 5 && !waved(c), actions: [lines.ahead] },
+        { id: 'ahead', gap: 2, when: (c) => c.elapsed > 2 && !waved(c), actions: [lines.ahead] },
         { id: 'bar', when: (c) => c.work('bar') > 0.3, actions: [lines.bar] },
         { id: 'opens', when: (c) => since(c, 'out/opens') > 1.6, actions: [lines.opens] },
       ],
@@ -230,7 +228,7 @@ export default {
     {
       // Seven. See missing.ts.
       id: 'missing',
-      goal: 'Get her inhaler',
+      goal: 'Bring the student back',
       region: ['hall', 'bowl', ...AROUND],
       enter: 'done',
       beacon: (c) => wayBack(c),
@@ -248,7 +246,7 @@ export default {
     {
       // They come home by the same road. There is no other house, so this one has to hold. See ready.ts.
       id: 'ready',
-      goal: 'Block gates, wax floor',
+      goal: 'Barricade the hall',
       region: ['hall', 'bowl', ...AROUND],
       enter: 'done',
       beacon: (c) => next(c),
@@ -287,7 +285,7 @@ export default {
     },
     {
       id: 'dark',
-      goal: 'Hold stands until zero',
+      goal: 'Hold out until zero',
       region: ['hall', 'bowl', ...AROUND],
       enter: 'done',
       beacon: (c) => (c.counters.night !== undefined && left(c) < 3 ? null : when(c) ? BALLS : 'seats'),
@@ -309,7 +307,7 @@ export default {
     {
       // Zero, and nobody goes home. See roof.ts.
       id: 'zero',
-      goal: 'Press scorer’s table buzzer',
+      goal: 'Press the buzzer',
       region: ['hall', 'bowl', ...AROUND],
       enter: 'done',
       beacon: (c) => (quietNow(c) ? 'scorer' : null),

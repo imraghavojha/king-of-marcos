@@ -292,14 +292,14 @@ export const setup: Action[] = [
   { reward: 'heal', at: [-217, -23.4, 669.6] }, { reward: 'ammo', at: by(SLEEPER, -0.4, 1.3) }, { setProp: 'plug', active: false }, { setProp: 'nails', active: false },
 ];
 export const props = [
-  { id: 'snowman', at: MAN, via: 'use' as const, radius: 2.2, actions: [] },
+  { id: 'snowman', at: MAN, via: 'use' as const, radius: 2.2, says: 'Put it straight', actions: [] },
   { id: 'helmet', at: [MAN[0], MAN[1] + 1.62, MAN[2]] as Vec3, via: 'shot' as const, radius: 0.3, actions: [] },
-  { id: 'slice', at: SLICE, via: 'use' as const, radius: 2.2, actions: [] },
+  { id: 'slice', at: SLICE, via: 'use' as const, radius: 2.2, says: 'Eat a slice', actions: [] },
   { id: 'candle', at: PANE, via: 'shot' as const, radius: 0.55, actions: [] },
-  { id: 'bag', at: BAG, via: 'use' as const, radius: 2.2, actions: [] },
-  { id: 'plug', at: PLUG, via: 'use' as const, radius: 2.4, actions: [] },
-  { id: 'nails', at: [-161.4, -24.75, 724.6] as Vec3, via: 'use' as const, radius: 2.4, work: 5, actions: [] },
-  { id: 'light', at: VIGIL, via: 'use' as const, radius: 3.2, work: 9, actions: [] },
+  { id: 'bag', at: BAG, via: 'use' as const, radius: 2.2, says: 'Open the bag', actions: [] },
+  { id: 'plug', at: PLUG, via: 'use' as const, radius: 2.4, says: 'Plug it in', actions: [] },
+  { id: 'nails', at: [-161.4, -24.75, 724.6] as Vec3, via: 'use' as const, radius: 2.4, says: 'Hold: pull the nails', work: 2, actions: [] },
+  { id: 'light', at: VIGIL, via: 'use' as const, radius: 3.2, says: 'Hold: light the candles', work: 3, actions: [] },
 ];
 /** All ten, every tick, in every act. */
 export function life(c: C) {
@@ -310,7 +310,7 @@ export function life(c: C) {
     const pane = host(c).world.boxes.find((q) => q.panel.kind === 'window' && flat(q.panel.center, ROPE) < 0.6 && Math.abs(q.panel.center[1] - ROPE[1]) < 1.5);
     if (pane) c.act({ collapse: pane.b, panels: [pane.id] });
     // Whoever is set down later in the evening finds what is left of it.
-    if (!['market', 'reader', 'place', 'shot'].includes(c.id)) {
+    if (!['market', 'place', 'shot'].includes(c.id)) {
       for (const group of ['snowboy', 'snowmen', 'billet', 'watch', 'sleeper', 'lazy']) dismiss(c, group);
       for (const signal of ['snow/helmet', 'snow/straight', 'chalk/0', 'count/0', 'chalk/1', 'count/1', 'chalk/2']) tell(c, signal);
     }

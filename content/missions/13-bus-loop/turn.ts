@@ -10,7 +10,7 @@ import { ids, type GroupId } from './places.ts';
 // The turn in the middle of `queue`. A line draws a line: once two groups are on their way, a few of the king's men see it too. They
 // have learned in this town that there is something at the end of a queue, so they put themselves behind the stop sign, in front of
 // the bus door, and wait. While they stand there nobody shoots, and the last group does not dare to come past them. Once they are
-// gone the war is back, and somebody fetches the last ones, or after a minute they come by themselves: fetching, pretending, fetching. Four ways: carry the sign somewhere else and they follow it, tell the first of
+// gone the war is back, and somebody fetches the last ones, or after a short wait they come by themselves: fetching, pretending, fetching. Four ways: carry the sign somewhere else and they follow it, tell the first of
 // them what the line is for, fight them beside eighteen people, or leave them standing until they have had enough. See NOTES.md, "The other line".
 // All memory is in the counters and in the place of one prop, so that a checkpoint and somebody who joins late have all of it.
 type C = MissionContext;
@@ -49,8 +49,8 @@ export function off(at: ArrayLike<number>): number {
   return Math.hypot(at[0] - a[0] - dx * t, at[2] - a[2] - dz * t);
 }
 export const turnProps: Prop[] = [
-  { id: 'stopsign', at: [STAND[0], STAND[1] + HANDS, STAND[2]], via: 'use', radius: 1.7, actions: [] },
-  { id: 'first', at: [STAND[0] + 3, STAND[1] + HANDS, STAND[2] - 1], via: 'use', radius: 1.9, work: 6, actions: [] },
+  { id: 'stopsign', at: [STAND[0], STAND[1] + HANDS, STAND[2]], via: 'use', radius: 1.7, says: 'Move stop sign', actions: [] },
+  { id: 'first', at: [STAND[0] + 3, STAND[1] + HANDS, STAND[2] - 1], via: 'use', radius: 1.9, says: 'Talk to him', work: 1.5, actions: [] },
 ];
 export const turnSetup: Action[] = turnProps.map(({ id }) => ({ setProp: id, active: false }));
 

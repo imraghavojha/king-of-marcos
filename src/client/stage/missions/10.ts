@@ -1,7 +1,7 @@
 import { taproomSight } from './10-sight.ts';
 import { Course, toWorld } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { ANSWER, bars, DOCK, DOME, doorways, FLIGHT, gaps, HERS, JUDGE, middle, RETURN, SILL, STAY, toSnow, WINDOW } from '../../../../content/missions/10-epiphany/places.ts';
+import { ANSWER, bars, DOCK, DOME, doorways, FLIGHT, gaps, HERS, JUDGE, middle, RETURN, SILL, STAY, toSnow, VIEW, WINDOW } from '../../../../content/missions/10-epiphany/places.ts';
 import { course, POINTS } from '../../../../content/missions/10-epiphany/moment.ts';
 import { FOOT, GOES, LONG, lost, onMast, PARTS, SIDE, SINKS, SLAM } from '../../../../content/missions/10-epiphany/mast.ts';
 import { BAG, BASKET, CAKE, DOORS, flame, LANDED, LIGHTS, LODGER, PANE, PLUG, POSTS, QUARTERS, ROPE, SHOP, SILL_OUT, SLEEPER, SLICE, SNOWMEN, TALLY, TREE, VIGIL } from '../../../../content/missions/10-epiphany/life.ts';
@@ -267,17 +267,22 @@ function row(f: Frame) {
 
 /** What people stand round in the snow, for as long as there is a trial to stand at. */
 function market(f: Frame) {
-  if (!f.is('market', 'reader', 'place', 'shot')) return;
+  if (!f.is('market', 'place', 'shot')) return;
   // The first brazier cannot be seen around the bend from the alley.
   // Put the near lantern just past the wall so the next one is
   // visible before someone reaches the flame.
   f.lamp('alleyTurn', [-215.25, -23.44, 651], true, f.is('market') ? 370 : 85);
   f.lamp('alleyDoor', [-211.5, -23.44, 660.5], true, f.is('market') ? 415 : 85);
+  // The feet of both ladders, and the gap in the parapet they lead to. In the dark a ladder is only another line on a wall.
+  if (f.is('market', 'place')) {
+    f.lamp('ladderAlley', [-190.9, -24.25, 661.2], true, f.is('place') ? 420 : 90);
+    f.lamp('ladderRear', [-218.2, -23.59, 641.4], true, f.is('place') ? 420 : 90);
+    if (f.is('place')) f.light('lookoutLight', [VIEW[0], VIEW[1] + 1.4, VIEW[2] - 1.2], 260, 6, FLAME, 120);
+  }
   TALKS.forEach((talk, k) => {
-    // Hear two conversations and then find the reader. The book
-    // used to have the dimmest light even when it was the only clue.
+    // The pair one is sent to is the brightest of them.
     const target = f.s.objective?.target;
-    const next = f.is('market', 'reader') && target && Math.hypot(target[0] - talk.near[0], target[2] - talk.near[2]) < 1;
+    const next = f.is('market') && target && Math.hypot(target[0] - talk.near[0], target[2] - talk.near[2]) < 1;
     const heard = f.age('heard/' + talk.id);
     const bright = k % 2 === 0 ? 2 : 4.2;
     const strength = heard >= 0 ? 1 - 0.65 * clamp(heard / 2) : next ? bright : 1;
@@ -339,7 +344,7 @@ function stands(f: Frame) {
 }
 /** Five houses in which somebody is kept because they can do something. */
 function kept(f: Frame) {
-  if (f.is('market', 'reader', 'place', 'shot')) return;
+  if (f.is('market', 'place', 'shot')) return;
   const near = (at: Vec3, r = 26) => f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < r);
   const engine = f.s.props?.find((p) => p.id === 'generator')?.position ?? ENGINE, [x, y, z] = engine, moves = f.recent('engine/drags', 1.4), out = Math.hypot(x - OUTSIDE[0], z - OUTSIDE[2]) < 1.2, ran = f.age('engine/runs'), stops = f.age('engine/stops'), runs = f.is('star', 'court', 'names') ? Math.max(ran, 99) : stops >= 0 && (ran < 0 || stops < ran) ? -1 : ran, coughs = f.recent('engine/coughs', 1.3), waits = f.active('engine') || f.active('generator') || [0, 1, 2].some((k) => f.active('pull' + k));
   // Whoever drags it walks in front of it, at the handles.

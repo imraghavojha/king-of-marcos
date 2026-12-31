@@ -134,22 +134,9 @@ export function peopleTick(g: Game) {
       s.climbs.set(h.id, { to: [...lip], ticks: 18 });
       continue;
     }
-    // Those who follow somebody are no crowd in one spot. Who stands still in another steps out of him.
-    // Those who run for cover keep clear of each other too, as long as the other one is still on his way: who has arrived never holds up a door.
-    const near = s.people.filter((o) => o !== h && o.health !== 0 && (hiding ? !!g.s.errands[o.id] || (o.mode === 'hide' && !!o.hideAt && dist(o.position, o.hideAt) > 0.4) : o.mode === 'follow') && Math.abs(o.position[1] - pos[1]) < 1 && Math.hypot(o.position[0] - pos[0], o.position[2] - pos[2]) < 0.7),
-      closer = (x: number, z: number) => near.some(({ position: o }) => { const d = Math.hypot(o[0] - x, o[2] - z); return d < 0.5 && d < Math.hypot(o[0] - pos[0], o[2] - pos[2]); });
-    if (!dest || dist(pos, dest) < (hiding ? 0.15 : 2.56)) {
-      const o = near.find(({ position: q }) => Math.hypot(q[0] - pos[0], q[2] - pos[2]) < 0.45);
-      if (!o) continue;
-      const k = s.people.indexOf(h), d = Math.hypot(pos[0] - o.position[0], pos[2] - o.position[2]), out = d > 0.01 ? Math.atan2(pos[0] - o.position[0], pos[2] - o.position[2]) : k * 2.4;
-      for (const turn of [0, 0.8, -0.8, 1.6, -1.6]) {
-        const x = pos[0] + Math.sin(out + turn) * 0.04, z = pos[2] + Math.cos(out + turn) * 0.04, y = w.groundHeight(x, z, pos[1] + 0.4);
-        if (Math.abs(y - pos[1]) >= 0.3 || w.blocked(x, y, z, 0.25, 1.6)) continue;
-        [pos[0], pos[1], pos[2]] = [x, y, z];
-        break;
-      }
-      continue;
-    }
+    if (!dest || dist(pos, dest) < (hiding ? 0.15 : 2.56)) continue;
+    // Somebody has the place already: he stays beside him.
+    if (hiding && dist(pos, dest) < 1.3 && s.people.some((o) => o !== h && o.health !== 0 && dist(o.position, dest) < 0.5)) continue;
     let dx = dest[0] - pos[0],
       dz = dest[2] - pos[2];
     if (
@@ -166,25 +153,16 @@ export function peopleTick(g: Game) {
         dz = f.tz(j) - pos[2];
       }
     }
-    const step = Math.min(1, (hiding ? 0.145 : 0.112) / Math.max(0.001, Math.hypot(dx, dz)));
+    // Past walls, cars and whoever stands there the engine leads him (authority.ts). A floor that is no step away he does not even try.
+    const far = Math.hypot(dx, dz), step = Math.min(1, (hiding ? 0.145 : 0.112) / Math.max(0.001, far));
     for (let i = -1; i < tangent.length; i++) {
       const c = i < 0 ? 1 : tangent[i][0],
-        sin = i < 0 ? 0 : tangent[i][1];
-      const x = pos[0] + (dx * c - dz * sin) * step,
+        sin = i < 0 ? 0 : tangent[i][1],
+        x = pos[0] + (dx * c - dz * sin) * step,
         z = pos[2] + (dx * sin + dz * c) * step,
         y = w.groundHeight(x, z, pos[1] + 0.4);
-      // A follower or someone heading for cover uses the same sidestep
-      // around a player as around a companion. Leave room to move apart.
-      if (s.players.some((p) => {
-        const [a, b, c] = p.position;
-        if (!p.health || p.vehicle !== null || Math.abs(b - y) > 0.65) return false;
-        const d = (a - x) ** 2 + (c - z) ** 2;
-        return d < 0.56 ** 2 && d < (a - pos[0]) ** 2 + (c - pos[2]) ** 2;
-      })) continue;
-      if (Math.abs(y - pos[1]) >= 0.6 || closer(x, z) || w.blocked(x, y, z, 0.25, 1.6)) continue;
-      pos[0] = x;
-      pos[1] = y;
-      pos[2] = z;
+      if (Math.abs(y - pos[1]) >= 0.6) continue;
+      [pos[0], pos[1], pos[2]] = [x, y, z];
       break;
     }
   }

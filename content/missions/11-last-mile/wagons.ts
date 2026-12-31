@@ -51,8 +51,11 @@ export const BOLT = [YOKE, spot(-4.9, 14), spot(-4.4, 24), spot(-4, 40), spot(-3
 export const BEAM = spot(-8.6, 17.5, 0.2), FIRE = spot(-8.2, 26, 0.2), LINES = spot(11.5, 27, -0.2), TENTS = [spot(12.4, 12.5, -0.4), spot(12.8, 19, -0.3)];
 export const seatOn = (k: number): Vec3 => { const [x, y, z] = BEAM; return [x + OUT[0] * (k - 1) * 0.9, y, z + OUT[1] * (k - 1) * 0.9]; };
 export const campAreas: Record<string, Area> = { camp: { center: spot(0, 20), radius: 21 } };
-/** On both lawns a ditch, and behind it stakes, pointed at the street. A person climbs over. Nothing with wheels does. */
-export const STAKES: [Vec3, Vec3][] = [[spot(12.3, 0.4, -0.9), spot(16.2, 2.2, -0.9)], [spot(16.2, 2.2, -0.9), spot(20.2, 4.4, -0.9)], [spot(-12.2, 0.2, 0.9), spot(-14.4, 0.2, 1)]];
+/** On both lawns a ditch, and behind it stakes, pointed at the street. Between the last wagon on the right and the first stake one person walks through, and
+ * their own man goes his round there. With the row closed the mark led to a dead end, and the only way in on foot was at the other end of the wall. Nothing
+ * with wheels fits. */
+export const SLIP = spot(13.5, 0.6);
+export const STAKES: [Vec3, Vec3][] = [[spot(14.6, 1.5, -0.9), spot(16.2, 2.2, -0.9)], [spot(16.2, 2.2, -0.9), spot(20.2, 4.4, -0.9)], [spot(-12.2, 0.2, 0.9), spot(-14.4, 0.2, 1)]];
 const stake = ([a, b]: [Vec3, Vec3]): Panel => ({
   kind: 'partition', surface: 'wood', build: 'woodPost', storey: 1, center: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.55, (a[2] + b[2]) / 2], half: [Math.hypot(b[0] - a[0], b[2] - a[2]) / 2, 0.6, 0.18],
   yaw: Math.atan2(-(b[2] - a[2]), b[0] - a[0]), pitch: 0, health: 1e7, mass: 90, need: 0, supports: [], outline: null, opening: null,
@@ -69,15 +72,15 @@ export const campStructures: CompiledBuilding[] = [
   { id: WALL + 91, name: 'Tents', hero: false, enterable: false, min: [-1150, 17, -30], max: [-1115, 25, 10], panels: TENTS.flatMap(tent) },
 ];
 export const campProps: Prop[] = [
-  { id: 'pin', at: PIN, via: 'use', radius: 1.6, work: 9, actions: [] },
-  { id: 'oxen', at: [YOKE[0], YOKE[1] + 1, YOKE[2]], via: 'use', radius: 2.7, actions: [] },
+  { id: 'pin', at: PIN, via: 'use', radius: 1.6, work: 4, says: 'Pull the chain pin', actions: [] },
+  { id: 'oxen', at: [YOKE[0], YOKE[1] + 1, YOKE[2]], via: 'use', radius: 2.7, says: 'Slap the ox', actions: [] },
   /** The mare from the river road, or where she is. Nobody uses her here. */
   { id: 'camp/mare', at: LINES, via: 'shot', radius: 0, repeat: true, actions: [] },
 ];
 /** Two on top of the wagons, who see the whole street, and two who walk round. */
 export const campPeople: Group[] = [
   ...[-4.8, 4.8].map((side): Group => ({ id: 'wall/top', kind: 'guard', at: spot(side, 0, 1.75), perch: true, count: 1, units: ['crossbowman'], yaw: AWAY + Math.PI })),
-  { id: 'camp/round', kind: 'patrol', pastime: true, count: [1, 2, 2, 3], units: ['levy', 'spearman'], route: [spot(9.5, 7), spot(10, 22), spot(1, 34), spot(-11, 31)] },
+  { id: 'camp/round', kind: 'patrol', pastime: true, count: [1, 2, 2, 3], units: ['levy', 'spearman'], route: [spot(13.5, -5), spot(13.4, 3), spot(9.5, 7), spot(10, 22), spot(1, 34), spot(-11, 31)] },
 ];
 export const campSetup: Action[] = [{ setProp: 'pin', active: false }, { setProp: 'oxen', active: false }];
 

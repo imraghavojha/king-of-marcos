@@ -34,16 +34,16 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 
 | Act | Goal | Kind of play | What it is |
 |---|---|---|---|
-| `market`, `reader` | Hear what they say · Find out who reads | pretending | Hoods up, weapons under the coat. Stand where people stand, kneel when they kneel, and two pairs tell you how it is guarded. The third says who reads |
-| `place` | Choose your place | climbing or sneaking | The roof over the street, behind the judge's chair, or the front row. Somebody can also go in by the back and let the others out |
+| `market` | Listen to those two | pretending | Hoods up, weapons under the coat. Stand where people stand, kneel when they kneel. The two by the candles talk about the one rope that holds the canvas, and that is enough. The other three pairs are still there for whoever stops by them. (It was three talks and an act of its own about who reads. Nobody new to it knew what they were for.) |
+| `place` | Get onto the roof | climbing or sneaking | The roof over the street: the arrow goes to the foot of the nearer ladder (`roofWay`), and both are lit. Behind the judge's chair and the front row count as well. Somebody can also go in by the back and let the others out |
 | `shot` | Stop the trial | one shot | It is her turn. Rope, judge, any shot, walking up, sitting down behind him. If nobody does anything he has her taken in after 47 s, and she bites |
 | `houses` | The lit window | escaping | 0.7 s of nothing, then 280 people run. She lights a bulb, and calls the ranks to the south side. The street empties while you cross it |
-| `list`, `two`, `one` | Three from the list · Two more · One more | sabotage, rescue | Three of five houses, any order. Saloon: move while the music plays. Taproom: start the generator. Harvers: talk to three boys with empty hands. Barfish: the oven speaks. Root Collar: follow the telephones. In each one can also simply shoot |
+| `list`, `two`, `one` | Free three of five · Free two more · Free one more | sabotage, rescue | Three of five houses, any order. Saloon: move while the music plays. Taproom: start the generator. Harvers: talk to three boys with empty hands. Barfish: the oven speaks. Root Collar: follow the telephones. In each one can also simply shoot |
 | `wire` | Keep the stairs clear | holding a place | She needs her fuse, so it is dark. Twice two of them come: one stops on the landing and holds up the only candle, and one without a light comes by the far gap meanwhile, and wants her, not you. Then all of them in one file, and in front four with a beam, who push everybody on the landing back into her room. See `stairs.ts` |
 | `drag` | Drag the generator out | carrying, with a door to watch | Her cable ends in front of the taproom, the generator stands on the stage at the other end of it. One drags it out in 15 s, two in 8, and one of the freed pushes: slow, but it always gets there. On the boards it screams, and that is heard outside: one looks in and shouts, two swing the front door shut in five shoves and wedge it, and then the way out is the other opening, seven metres further on. See `door.ts` |
 | `power` | Start the generator | sabotage, in the dark | Out in the street now, under the star. Three pulls at the cord, and each of them lights the whole street for a second. First: one man at its far end, who turns his head. Second: twelve, half way. Third: within reach, and then the light stays on. See `dark.ts` |
 | `star` | Follow the star | the big moment | `Act.big`. Eleven quiet seconds under a star that lights up, then the mast, the run over the street, the dome, the planks and down |
-| `court` | Get them out | a duel | The key is on his belt. Take it while he is on his knees. After the third time he stays there |
+| `court` | Take his key, then: Open the waiting room | a duel | The key is on his belt. Take it while he is on his knees. After the third time he stays there |
 | `names` | | quiet | She reads them. One does not answer. Then it is light |
 
 **Rules that are easy to break**

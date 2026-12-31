@@ -55,7 +55,7 @@ test('at the bench the screen says what the scene wants, and whoever does it hea
   assert.equal(ended(ctx(g)), 'won');
   const from = all.find((x) => x.text === words.rule.line)!.t; assert.ok(g.s.time / 30 - from > 35, `${(g.s.time / 30 - from).toFixed(0)} s`);
   for (const w of [words.smiths, words.sent, words.missed, words.look, words.notches, words.come]) assert.ok(all.some((x) => x.text === w.line), w.line);
-  assert.ok(goals.includes('Answer him') && goals.includes('Show them the gun')); assert.ok(!goals.slice(goals.indexOf('Answer him')).includes('Break the chain'));
+  assert.ok(goals.includes('Answer him') && goals.includes('Show them the gun')); assert.ok(!goals.slice(goals.indexOf('Answer him')).includes('Free the student'));
   assert.deepEqual(cut(all), []);
 });
 test('what follows the nod: the shop empties, one sees the pins, and then it is time to get out', () => {
@@ -75,7 +75,7 @@ test('ten minutes are ten minutes: whoever has been sent out does not stand in t
 test('the chain is out of reach while he looks, and when it has gone loud it is the goal again', () => {
   const g = atBench(); reads(g, 6); assert.ok(talking(ctx(g))); assert.equal(g.runtime.prop('chain')!.active, false); assert.deepEqual(g.s.objective!.target, [...MASTER]);
   for (let k = 0; k < 90 && !ended(ctx(g)); k++) { g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, ...face(g.s.players[0], MASTER), buttons: Button.fire, weaponSlot: 0 }); g.tick(); }
-  assert.equal(ended(ctx(g)), 'drawn'); g.tick(); assert.equal(g.runtime.prop('chain')!.active, true); assert.equal(g.s.objective!.goal, 'Break the chain');
+  assert.equal(ended(ctx(g)), 'drawn'); g.tick(); assert.equal(g.runtime.prop('chain')!.active, true); assert.equal(g.s.objective!.goal, 'Free the student');
 });
 test('four at the bench: the same words for all of them, and it can be won', () => {
   const g = atBench(4), { all } = reads(g, 100, () => !!ended(ctx(g))); assert.equal(ended(ctx(g)), 'won'); assert.deepEqual(cut(all), []);

@@ -171,10 +171,10 @@ function harvers(c: C) {
   else if (armed || shot) { if ((counters.talk ?? 0) > 60) say(c, 'putdown', lines.putDown); counters.talk = Math.min(counters.talk ?? 0, 60); }
   const t = (counters.talk ?? 0) / 30, who = here[0]?.position ?? FRONT;
   lines.talk.forEach(([at, line], n) => { if (t > at) say(c, 'talk' + n, line); });
-  HOUSES[2].men.forEach(([, at], k) => play(c, key(2), k, here.length ? (t > 9 + k ? [[0, 'stand', at, who]] : [[0, k === 1 ? 'shout' : 'salute', at, who], [2, 'salute', at, who]]) : [[0, 'duck', at, HOUSES[2].at]], here.length ? t % 5 : 0));
+  HOUSES[2].men.forEach(([, at], k) => play(c, key(2), k, here.length ? (t > 7 + k ? [[0, 'stand', at, who]] : [[0, k === 1 ? 'shout' : 'salute', at, who], [2, 'salute', at, who]]) : [[0, 'duck', at, HOUSES[2].at]], here.length ? t % 5 : 0));
   if (t > TALKED) free(c, 2);
 }
-export const TALKED = 15.5;
+export const TALKED = 11.5;
 /** Through the door of the back room, between the tables, out of the front door and past the column of the porch: each point lies in the middle of the way that is free. */
 const OUT: Vec3[] = [[-157, -25.9, 649.5], [-157, -25.9, 652], [-155.4, -25.9, 655.4], [-155.2, -25.9, 661.8], [-154.5, -25.9, 662.8], [-154.5, -25.9, 667], [-150, -26, 676]];
 // ---- The Barfish kitchen. An oven that speaks. Once, and they come to look. Once more, when they stand in front of it.
@@ -247,13 +247,13 @@ export function already(c: C, n: number) {
   }
 }
 export const props = [
-  { id: 'engine', at: by(ENGINE, 0, 0) as Vec3, via: 'use' as const, radius: 2.3, work: 4, actions: [] as Action[] },
-  { id: 'generator', at: by(ENGINE, 0, 0) as Vec3, via: 'use' as const, radius: 2.3, heavy: { to: OUTSIDE, within: 1.2 }, actions: [] as Action[] },
-  ...[0, 1, 2].map((k) => ({ id: 'pull' + k, at: by(OUTSIDE, 0, 0) as Vec3, via: 'use' as const, radius: 2.3, work: 3.5, actions: [] as Action[] })),
-  { id: 'panel', at: PANEL, via: 'use' as const, radius: 2.2, actions: [] as Action[] },
-  { id: 'again', at: PANEL, via: 'use' as const, radius: 2.2, actions: [] as Action[] },
-  ...PHONES.map((at, k) => ({ id: 'ring' + k, at: [at[0], at[1] + 0.8, at[2]] as Vec3, via: 'use' as const, radius: 2.2, actions: [] as Action[] })),
-  { id: 'wedge', at: WEDGE, via: 'use' as const, radius: 1.7, work: 1.5, actions: [] as Action[] },
+  { id: 'engine', at: by(ENGINE, 0, 0) as Vec3, via: 'use' as const, radius: 2.3, says: 'Hold: pull the cord', work: 1.5, actions: [] as Action[] },
+  { id: 'generator', at: by(ENGINE, 0, 0) as Vec3, via: 'use' as const, radius: 2.3, says: 'Hold: drag it', heavy: { to: OUTSIDE, within: 1.2 }, actions: [] as Action[] },
+  ...[0, 1, 2].map((k) => ({ id: 'pull' + k, at: by(OUTSIDE, 0, 0) as Vec3, via: 'use' as const, radius: 2.3, says: 'Hold: pull the cord', work: [1.2, 1.8, 2.5][k], actions: [] as Action[] })),
+  { id: 'panel', at: PANEL, via: 'use' as const, radius: 2.2, says: 'Press the green one', actions: [] as Action[] },
+  { id: 'again', at: PANEL, via: 'use' as const, radius: 2.2, says: 'Press it again', actions: [] as Action[] },
+  ...PHONES.map((at, k) => ({ id: 'ring' + k, at: [at[0], at[1] + 0.8, at[2]] as Vec3, via: 'use' as const, radius: 2.2, says: 'Pick up', actions: [] as Action[] })),
+  { id: 'wedge', at: WEDGE, via: 'use' as const, radius: 1.7, says: 'Hold: knock it out', work: 1, actions: [] as Action[] },
   { id: 'taper', at: DARK, via: 'use' as const, radius: 0.1, actions: [] as Action[] },
   { id: 'beam', at: WAY[0], via: 'use' as const, radius: 0.1, actions: [] as Action[] },
 ];

@@ -233,7 +233,10 @@ export const quietHours: Score = (f) => {
     f.light('club/inside', [3525.5, -29.95, -366.4], 660, 11, 0xffc887);
     // Throw light onto the lounge floor beyond the computer room partition.
     f.light('club/jamb', [3517.35, -30.45, -363.68], 3200, 8, 0xffd596);
-    f.light('club/leads', [3515.7, -30.4, -363.5], 980, 7, 0xffc887);
+    const cables = f.at('lounge');
+    f.put('club/case', 'case', cables, { ground: true, yaw: 1.5 });
+    f.put('club/clips', 'cableEnds', f.at(cables, 0, 0.2, 0), { yaw: 1.5, size: 1.3 });
+    f.light('club/leads', f.at(cables, 0, 1.15, 0), 1150, 7, 0xffc887);
   }
 
   // The missing phone leaves the room dark. A second handset would look like another find.
@@ -303,7 +306,12 @@ export const quietHours: Score = (f) => {
       if (act > 0 && Math.hypot(here[0] - at[0], here[2] - at[2]) > 3)
         f.actor('person:mechanic', 'mechanic', aside(f, 'mechanic', here, clear(here, f.s.players, 1)), runs ? 'flee' : act === 2 && Math.hypot(here[0] - BEHIND[0], here[2] - BEHIND[2]) < 2 ? 'point' : 'wait', runs ? course : face(here, LEAD[1]), { ground: true });
       else f.actor('person:mechanic', 'mechanic', aside(f, 'mechanic', here, at), 'work', face(at, truck.position), { ground: true });
-      f.put('battery', 'battery', on(1.15, 0, -3.1), { yaw });
+      f.put('battery', act === 3 ? 'jumpLeads' : 'battery', on(1.15, 0, -3.1), { yaw, ground: true });
+      if (act === 3) {
+        const clip = on(0.59, 1.08, -2.49), connected = f.age('truck/charged');
+        if (connected >= 0 && connected < 0.3) f.light('clip/flash', clip, 1300 * (1 - connected / 0.3), 6, 0xdaf6ff);
+        if (f.active('cables')) f.put('clip/red', 'ledRed', clip, { size: 0.8 + 0.4 * Math.cos(6 * f.t) });
+      }
       if (act !== 1) f.light('worklight', on(0.2, 1.75, -2.6), 95, 4, 0xfff0d0);
     }
     // The amber beacon of a maintenance truck. It sweeps the walls and the fog,
@@ -659,7 +667,7 @@ export const quietHours: Score = (f) => {
       if (act === 1 && !f.has('big/corner') && (p.id === 'runner2' || p.id === 'runner4')) continue;
       const [still, course] = trail(f, p.id, p.position);
       // While somebody fights near he keeps his head down, where the way goes on.
-      if (p.id === guide && still && (lens.some((q) => q.aiming) || (act === 2 && f.elapsed < 40 && fights(f, p.position)))) {
+      if (p.id === guide && still && ((act === 2 && p.mode === 'hide') || lens.some((q) => q.aiming) || (act === 2 && f.elapsed < 40 && fights(f, p.position)))) {
         actor(p.id, p.position, 'cower', course);
         continue;
       }

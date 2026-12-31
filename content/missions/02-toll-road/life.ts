@@ -103,8 +103,9 @@ export const lifeSetup: Action[] = [
   { vehicle: 'sedan', at: PAID, yaw: PAID_YAW, tag: 'paid' },
   { reward: 'heal', at: [2584, -31.9, -427.6] },
 ];
+const SAYS: Record<Id, string> = { stocking: 'Tip the pot over', kettle: 'Drink the tea', receipt: 'Take a receipt', wash: 'Turn it up', phones: 'Take the phone', drill: 'Beat the drum', wedding: 'Rattle the cans', window: 'Press the key', roof: 'Take the flashlight', towels: 'Take a towel' };
 /** At the height of a hand: what lies flat on the ground is behind the ground for the engine. */
-export const lifeProps = all.map((s) => ({ id: 'life/' + s.id, at: [s.tool[0], s.tool[1] + 0.8, s.tool[2]] as Vec3, via: 'use' as const, radius: s.radius ?? 1.9, work: s.work, repeat: s.id === 'wedding', actions: [] as Action[] }));
+export const lifeProps = all.map((s) => ({ id: 'life/' + s.id, at: [s.tool[0], s.tool[1] + 0.8, s.tool[2]] as Vec3, via: 'use' as const, radius: s.radius ?? 1.9, says: SAYS[s.id], work: s.work, repeat: s.id === 'wedding', actions: [] as Action[] }));
 export const lifeClosed: Action[] = all.map((s) => ({ setProp: 'life/' + s.id, active: false }));
 
 /** What one man of a scene does at `t` seconds of its round: an animation, and where he looks or stands if that is not where he was. */

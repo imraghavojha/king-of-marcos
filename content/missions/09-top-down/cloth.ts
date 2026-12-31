@@ -1,7 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
-import type { PlayerState } from '../../../src/shared/types.ts';
+import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { eachSoldier, forget, host, mark, since } from '../06-home-court/host.ts';
-import { building, inTower, spot, TARGETS, WINDOWS, type Side, floorOf } from './places.ts';
+import { building, inTower, levels, spot, TARGETS, WINDOWS, type Side, floorOf } from './places.ts';
 import { drop, hurl, living, lowest } from './tower.ts';
 import { lines } from './lines.ts';
 
@@ -17,7 +17,7 @@ export const ROLLS = ['roll0', 'roll1', 'roll2'];
 /** Where the cloth lies ready on the fifth floor. */
 export const rolls = [spot(5, -7.4, 3, 0.9), spot(5, 1.4, 3.4, 0.9), spot(5, 7.6, -5, 0.9)];
 /** They have to turn the engines first when they have been made fools of once. */
-const TURNS = 26;
+const TURNS = 6;
 const turning = (c: C) => ((c.counters['cloth/times'] ?? 0) === 1 ? TURNS : 0);
 /** Over the front a second time: the first three blocks are gone, and the stones come down between the next three. */
 const NEXT = [spot(1, -3, 49, -2), spot(1, -12, 50, -2), spot(1, 7, 49, -2)];
@@ -184,10 +184,43 @@ export function helper(c: C) {
 }
 /** Where nobody has asked for stones yet, not even with the one that hangs there now. Then the front, where the next row stands. */
 const open = (c: C) => FIRST.find((s) => !taken(c, s) && !(hanging(c) && WINDOWS[c.counters['cloth/window']].side === s)) ?? 'front';
+/** The lift is still shut. Desks block the pond flight on eight and the
+ * hill flight on six. Change sides on the open landing, never mid-flight. */
+function descent(p: PlayerState): Vec3 | undefined {
+  const [x, h, z] = p.position, [across, depth] = inTower(x, z);
+  for (const floor of [7, 6, 5]) {
+    const bottom = levels[floor - 1], rise = (levels[floor] - bottom) / 2;
+    if (h <= bottom + 0.35) continue;
+    // Change to the pond side on seven, before the blocked flight on six.
+    // Someone already descending by the other stair finishes that flight.
+    const inFlight = depth < -1 && h < levels[floor] - 0.35;
+    const stairs = (inFlight ? across > -3 : floor === 7) ? 1.1 : -7.1;
+    if (h <= bottom + rise + 0.35) return spot(floor, stairs - 0.95, 1.5);
+    // Clear the end of the central partition before looking down the run.
+    // On the return side the same light through the rail led into the divider.
+    if (!inFlight && (Math.abs(across - stairs - 0.95) > 1.15 || depth > 3))
+      return spot(floor + 1, stairs + 0.95, 1.7);
+    return spot(floor, stairs + 0.95, -7.4, rise);
+  }
+}
 /** Where one goes: to a roll, and with it on the shoulder to the nearest window that has something under it. */
 export function clothGoal(c: C) {
   const p = living(c).find((p) => carrying(c, p));
-  if (!p || (c.counters['cloth/times'] ?? 0) >= LAST) return 'loom';
+  const times = c.counters['cloth/times'] ?? 0;
+  const goal = host(c).s.objective;
+  const onFloor = living(c).find(q => Math.abs(q.position[1] - levels[4]) < 0.35);
+  if (goal?.id === 'cloth') goal.goal = hanging(c) ? 'Stand clear' : p ? 'Hang at the window' :
+    times >= LAST - 1 ? 'Clear the stairs' : onFloor ? 'Take red cloth' : 'Reach the red floor';
+  if (times >= LAST || hanging(c)) return 'loom';
+  if (!p) {
+    if (!onFloor) {
+      const lead = living(c).filter(q => q.health > 0).sort((a, b) => a.position[1] - b.position[1])[0];
+      return lead ? descent(lead) ?? 'loom' : 'loom';
+    }
+    if (times >= LAST - 1) return 'loom';
+    const dist = (v: Vec3) => Math.hypot(onFloor.position[0] - v[0], onFloor.position[2] - v[2]);
+    return ROLLS.filter(id => c.prop(id)?.active).map(id => c.prop(id)!.position).sort((a, b) => dist(a) - dist(b))[0] ?? 'loom';
+  }
   const level = Math.max(4, Math.min(6, floorOf(p))), at = inTower(p.position[0], p.position[2]), free = open(c);
   const list = WINDOWS.filter((w) => w.level === level && w.side === free), far = (w: (typeof list)[number]) => Math.hypot(w.x - at[0], w.y - at[1]);
   // Behind some windows stands a desk.

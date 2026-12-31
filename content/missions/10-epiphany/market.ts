@@ -28,21 +28,25 @@ const BEAT = 72, LONG = 9.6;
 export const middleOf = ({ at: [a, b] }: Talk): Vec3 => [(a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2];
 export const heard = (c: C, id: string) => c.counters['heard/' + id] !== undefined;
 const known = (c: C) => TALKS.filter((t) => heard(c, t.id)).length;
-/** Two of the three places, and then who reads. */
-export const listened = (c: C) => known(c) >= 2;
-export const enough = (c: C) => heard(c, 'book') && known(c) >= 3;
+/** Whoever has stood by one of them to the end knows what he has to know. */
+export const listened = (c: C) => known(c) >= 1;
 /** It has not begun for anybody but her. */
-export const early = (c: C) => c.id === 'market' || c.id === 'reader';
-/** The next pair worth standing next to. The one that says who reads comes last. */
+export const early = (c: C) => c.id === 'market';
+/** The pair worth standing next to: those two who talk about the one rope, because from the roof one sees it. Whoever stops by another one hears that one. */
 export function next(c: C): Vec3 {
-  const left = TALKS.filter((t) => !heard(c, t.id)), open = known(c) < 2 ? left.filter((t) => t.id !== 'book') : left.filter((t) => t.id === 'book'), list = open.length ? open : left;
-  const p = c.players.find((q) => q.health > 0)?.position ?? DOCK;
-  // It stays with the one it has pointed at, until that is done.
-  const now = list.find((t) => TALKS.indexOf(t) + 1 === c.counters['market/next']);
-  const best = now ?? list.reduce((a, b) => (flat(p, b.near) < flat(p, a.near) ? b : a), list[0]);
-  if (!best) return DOCK;
-  c.counters['market/next'] = TALKS.indexOf(best) + 1;
-  return best.near;
+  const near = TALKS.find((t) => !heard(c, t.id) && c.near(t.near, 3.5));
+  return (near ?? TALKS.find((t) => t.id === 'rope')!).near;
+}
+/** The way up, and only then the place itself: a marker on a roof, seen from the street, makes people run into the wall under it. */
+const FEET: Vec3[] = [[-190.25, -23, 659.5], [-219.25, -22.4, 640]];
+export function roofWay(c: C): Vec3 {
+  const up = c.players.filter((p) => p.health > 0);
+  if (!up.length || up.some((p) => p.position[1] > -18.5)) return VIEW;
+  const p = up.reduce((a, b) => (flat(a.position, VIEW) < flat(b.position, VIEW) ? a : b)).position, from = c.counters['way/roof'] === 2 ? 4 : c.counters['way/roof'] === 1 ? -4 : 0;
+  // The nearer of the two, and it stays with that one until the other is a good deal nearer.
+  const second = flat(p, FEET[1]) < flat(p, FEET[0]) + from;
+  c.counters['way/roof'] = second ? 2 : 1;
+  return FEET[second ? 1 : 0];
 }
 
 /** The wave of knees, as in crowd.ts: from this second after a name until that one somebody at `at` is down. */
@@ -196,7 +200,7 @@ function one2one(c: C, talk: Talk) {
   });
 }
 /** What there is to do with one's hands beside each pair. */
-export const hands = TALKS.map((t) => ({ id: t.id, at: [t.near[0], t.near[1] + 0.8, t.near[2]] as Vec3, via: 'use' as const, radius: 1.9, work: LONG, actions: [] }));
+export const hands = TALKS.map((t) => ({ id: t.id, at: [t.near[0], t.near[1] + 0.8, t.near[2]] as Vec3, via: 'use' as const, radius: 1.9, says: 'Listen', work: LONG, actions: [] }));
 
 // ---- Three places for the first shot
 export const ROOF = 1, CHAIR = 2, ROWS = 3;

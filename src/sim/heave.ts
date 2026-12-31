@@ -217,14 +217,19 @@ function handTick(g: Game) {
     if (!s0) return;
     const def = c.def.edges?.[s0.on];
     if (s0.kind === 'hang' && def?.hand && s0.t > 6) {
-      const h = g.runtime.person(def.hand), goal = c.freeNear(s0.on, s0.u) ?? s0.u, near = lip(g, s0.on, goal, -0.4), side = def.clear && h ? Math.abs((h.position[0] - near[0]) * c.edge(s0.on).tx + (h.position[2] - near[2]) * c.edge(s0.on).tz) : 0;
+      const h = g.runtime.person(def.hand), goal = (def.clear ? c.freeNear(s0.on, s0.u) : room(g, s0.on, s0.u)) ?? s0.u, near = lip(g, s0.on, goal, -0.4), side = h ? Math.abs((h.position[0] - near[0]) * c.edge(s0.on).tx + (h.position[2] - near[2]) * c.edge(s0.on).tz) : 0;
       // Round whatever lies over the edge, not through it.
       const at = side > 0.8 ? lip(g, s0.on, goal, -AROUND) : near;
       if (!h || h.hang || h.mode === 'carry' || h.mode === 'drag' || h.health === 0 || Math.hypot(...h.position.map((v, n) => v - at[n])) > 25) return;
       delete s.errands[h.id];
       const d = Math.hypot(...h.position.map((v, n) => v - at[n]));
       // Where nobody could get up, a hand would hold him for ever.
-      if (d <= 0.3 && (at !== near || goal !== s0.u || room(g, s0.on, s0.u) === null)) return;
+      if (d <= 0.3 && (at !== near || room(g, s0.on, s0.u) === null)) return;
+      if (d <= 0.3 && Math.abs(goal - s0.u) > 0.01) {
+        // Whoever hangs under a desk goes along the edge, hand over hand, to where he is waited for. Where the place is shown he does that himself.
+        if (!def.clear) p.stunt = { ...s0, u: s0.u + Math.max(-0.035, Math.min(0.035, goal - s0.u)) };
+        return;
+      }
       // He comes running, however he can.
       if (d > 0.3) h.position = h.position.map((v, n) => v + ((at[n] - v) / d) * Math.min(d, 0.27)) as Vec3;
       else {

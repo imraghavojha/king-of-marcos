@@ -1,7 +1,7 @@
 import { downpour } from './13-rain.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { aloft, areas, FIRST, groups, ids, KERB, queueSlot, RAILS, RAMP, type GroupId } from '../../../../content/missions/13-bus-loop/places.ts';
-import { aboard, edge, rolling, ROLL, WOUND } from '../../../../content/missions/13-bus-loop/bridge.ts';
+import { aboard, edge, rolling, ROLL, WINCH, WOUND } from '../../../../content/missions/13-bus-loop/bridge.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 import { PARKED } from '../siege/roof.ts';
 import { counts, life } from './13-life.ts';
@@ -121,6 +121,8 @@ function crowd(f: Frame, id: GroupId) {
       const facing = t >= 1 ? 0 : id === 'ballroom' ? face(at, roundPost(on, slot, t + 0.01)) : face(on, slot);
       f.actor(key, role, at, t < 1 ? 'run' : low ? 'hide' : f.recent('tower/falls', 9) && f.age('tower/falls') > 2.4 + (i % 5) * 0.35 && i % 3 === 0 ? 'wave' : 'wait', t < 1 ? facing : f.has('tower/comes') || f.has('tower/falls') ? face(slot, TOWER) : face(slot, KERB[0]) + ((i * 37) % 7) * 0.09 - 0.3, { ground: true });
     } else if (going && back > 0) f.actor(key, role, on, 'run', back < 2.2 ? face(home, point(way, 2.2)) : yaw, { ground: true });
+    else if (i === 2 && f.is('queue') && !going)
+      f.actor(key, role, home, 'beckon', face(home, way[1]), { ground: true });
     else f.actor(key, role, home, i % 3 === 2 ? 'wait' : 'hide', a + 1.57, { ground: true });
   }
 }
@@ -160,7 +162,19 @@ export const busLoop: Score = (f) => {
   // From here on the way leads away from the bus. It puts its own lights out, and the garage is the bright thing. Whoever is still
   // inside the building is led out of it: what lies beside the way there is almost dark.
   const up = f.is('tower') && !f.has('tower/comes');
-  if (up) for (const [i, [at, cd]] of UP.entries()) f.light('up' + 'abcdefghijkl'[i], at, cd, i ? 8 : 16, i ? 0xdfe6ea : 0xfff0d2);
+  const group = f.is('queue') && f.s.objective?.goal;
+  if (group === 'Lead them away' && f.s.objective?.target) {
+    // The cleared pavement stays bright as the stop sign comes off its foot.
+    f.light('signSpace', f.at(f.s.objective.target, 0, 1.8), 1300, 9, 0xffdb97);
+  } else if (group === 'Reach the ballroom') {
+    f.light('westEntry', [-555.4, 16.1, -27], 1600, 9, 0xe8f0ff);
+    f.light('westTurn', [-557.9, 16.2, -12], 1300, 8, 0xe8f0ff);
+  } else if (group === 'Jackson, second floor') {
+    f.light('barrierGap', [-550.2, 15.3, -43], 1200, 9, 0xffcd8a);
+    f.light('outsideStair', [-555.3, 16.1, -66.2], 1500, 9, 0xffcd8a);
+    f.light('sheetDoor', [-550.3, 20, -71.2], 1200, 8, 0xffcd8a);
+  }
+  if (up || group === 'Search the garage roof') for (const [i, [at, cd]] of UP.entries()) f.light('up' + 'abcdefghijkl'[i], at, cd, i ? 8 : 16, i ? 0xdfe6ea : 0xfff0d2);
   // And down again, as long as somebody is up there: with the bus gone people went over the wall. Lamps over the roof, on the
   // stair oil lamps in the corners, each seen from the landing above it. What the last of them has passed is dark, or it draws him back.
   // Between the cars it is almost dark meanwhile.
@@ -224,6 +238,7 @@ export const busLoop: Score = (f) => {
       f.light('head' + side, bay(side * 0.94, 0.91, -5.8), !lit || up ? 0 : 900, 14, 0xffe5c2);
       f.light('hazard' + side, bay(side * 1.1, 1, 5.3), gone ? 90 : blink && !up ? 700 : 0, 7, gone ? 0xff3322 : 0xff9a20);
     }
+    if (f.is('out') && !bus.occupants.length) f.light('driverDoor', bay(1.85, 1.9, -4.3), 1800, 6, 0xffda90);
     f.light('busStrip', bay(0, 2.5, 0), up ? 60 : 220, 5, 0xffe8c5);
     if (!gone) counts(f) || f.actor('driver', 'mechanic', bay(1.95, 0, -4.4), f.recent('queue/down', 2.9) ? 'hide' : 'wave', yaw - 1.47, { ground: true });
     // Everybody has got out, but for one: asleep in the back, his bag on the seat in front of him.
@@ -258,7 +273,8 @@ export const busLoop: Score = (f) => {
     const loose = f.age('winch/free');
     if (f.has('winch/turns') && !f.has('hook/taut') && !(loose > 0.55)) {
       const at = aboard(0, loose < 0 ? WOUND + 0.05 * Math.sin(f.t * 5) : WOUND - (WOUND - 13.1) * clamp(loose / 0.45) ** 2, 2.1);
-      f.light('eyeLight', at, 700, 5, 0xff6a3a);
+      f.light('winchLight', f.at(aboard(...WINCH), 0, 1.55), 1300, 5, 0xff9448);
+      f.light('eyeLight', at, 160, 3, 0xff6a3a);
     }
     if (f.active('eye') && !(loose >= 0 && loose <= 0.55)) { f.light('eyeLight', f.at('eye', 0, 0.2), 900 + 300 * Math.sin(f.t * 5), 5, 0xffd27a); }
   }

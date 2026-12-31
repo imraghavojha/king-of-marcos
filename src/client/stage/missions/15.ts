@@ -52,19 +52,12 @@ export const openGym: Score = (f) => {
   }
 
   if (f.is('ready', 'stable')) {
-    f.put('trestle', 'saddleTrestle', [-1140, 19.89, 36], { ground: true });
-    if (f.active('saddles')) for (let i = 0; i < 4; i++) f.put('saddle' + i, i % 3 ? 'workSaddleDark' : 'workSaddle', [-1140, 20.84, 35.07 + i * 0.62], { yaw: 0.05 * Math.sin(i * 3) });
+    f.put('trestle', 'saddleTrestle', [-1140, 19.89, 45.5], { ground: true });
+    if (f.active('saddles')) for (let i = 0; i < 4; i++) f.put('saddle' + i, i % 3 ? 'workSaddleDark' : 'workSaddle', [-1140, 20.84, 44.57 + i * 0.62], { yaw: 0.05 * Math.sin(i * 3) });
   }
-  // The horn is east of the saddles but the first steps are west.
-  // Follow the lower hall to the return, then the gallery back above it.
-  if (f.is('ready', 'stable') && f.active('horn') && !f.active('saddles')) {
-    for (const [i, at] of ([[-1149.5, 21.8, 39.5], [-1157.5, 21.8, 33.5], [-1166.5, 21.8, 31.5],
-      [-1161.5, 25.9, 24.5], [-1141, 27, 28.5]] as Vec3[]).entries()) {
-      f.light('hornWay' + i, at, i === 3 ? 970 : 590, i === 4 ? 12 : 7, WARM);
-    }
-  }
-  // ---- The two jobs: a lamp at each, and what has been done stays to be seen. The winch has none: nobody is sent to the pool before the ride
-  if (f.is('ready', 'stable')) for (const [id, warm] of [['saddles', 0xffd9a0], ['horn', 0xffd9a0]] as const) if (f.active(id)) f.light(id + 'Lamp', f.at(id, 0, 0.7), f.is('stable') ? 180 : 760, 6, warm, 90);
+  // ---- The saddles, and their horn for whoever wants it: a lamp at each, and what has been done stays to be seen. The winch has none: nobody is sent to the pool before the ride
+  if (f.is('ready', 'stable') && f.active('horn')) f.light('hornLamp', f.at('horn', 0, 0.7), f.is('stable') ? 180 : 760, 6, WARM, 90);
+  if (f.is('ready', 'stable') && f.active('saddles')) f.light('saddlesLamp', f.at('saddles', 0, 1.7), f.is('stable') ? 180 : 3200, 11, WARM, 110);
   if (!f.is('officers', 'ridge', 'last', 'complete')) {
     // The ramp hangs on its chain over the water until somebody lets it down, or the first horses of the ride are on it.
     const lets = f.has('job/ramp') ? 'job/ramp' : 'ride/corner', down = clamp(f.age(lets) / 1.6), dip = f.has(lets) ? down * down * 0.42 : -0.35;

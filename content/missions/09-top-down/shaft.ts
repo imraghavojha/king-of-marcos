@@ -55,7 +55,21 @@ const onStairs = (p: PlayerState) => { const [x, y] = inTower(p.position[0], p.p
 /** Both flights between five and three, a moment after the third hit and never under somebody's feet. Whoever does not want a third gets it over with after a while. */
 export function stairs(c: C) {
   const times = c.counters['cloth/times'] ?? 0;
-  if (cut(c) || times < LAST - 1 || since(c, 'cloth/done') < 2.4 || living(c).some(onStairs)) return;
+  if (cut(c)) return;
+  // The siege continues even if the cloth was lost. Once someone has
+  // reached five, a late strike can open the lift independently of the
+  // volleys. Leave occupied flights and their landings completely intact.
+  const occupied = living(c).some(onStairs);
+  if (c.id === 'cloth' && since(c, 'five/seen') > 55 && (occupied || times < LAST - 1)) {
+    if (mark(c, 'lift/strike')) c.act({ signal: 'stone/loose' });
+    if (since(c, 'lift/strike') > 2.6 && mark(c, 'stairs/gone')) {
+      mark(c, 'said/stairs');
+      c.act({ signal: 'stone/hit' });
+      c.act({ collapse: LIFTDOORS[5] });
+    }
+    return;
+  }
+  if (times < LAST - 1 || since(c, 'cloth/done') < 2.4 || occupied) return;
   if (times < LAST && (since(c, 'cloth/done') < THIRD || hanging(c))) return;
   // Somebody on four would be shut in there. The marker calls him up, and if he will not come he keeps the flight above him.
   const four = living(c).some((p) => floorOf(p) === 4), top = four ? levels[3] : levels[4];
@@ -73,6 +87,9 @@ export function stairs(c: C) {
 export const wanted = (c: C) => (c.players.length > 2 ? 1 : 2);
 const loaded = (c: C) => LOADS.filter((id) => c.used(id)).length >= wanted(c);
 export function liftGoal(c: C): string | Vec3 | null {
+  const goal = host(c).s.objective;
+  if (goal?.id === 'lift') goal.goal = riding(c) ? (jam(c) ? 'Free the hook' : '') :
+    !loaded(c) ? 'Load the lift' : living(c).some(p => aboard(c, p)) ? 'Release the brake' : 'Board the lift';
   if (riding(c)) return jam(c) ? spot(5, SHAFT.x, SHAFT.middle + 0.9, -CAUGHT) : null;
   if (since(c, 'lift/down') >= 0) return 'surgeon';
   if (!cut(c)) return 'loom';

@@ -375,7 +375,11 @@ export function turn(c: C, boats: readonly string[]) {
     k['turn/at'] = c.tick;
     cue(c, 'hand/bell');
   }
-  if (!chosen) return;
+  if (!chosen) {
+    // No boat left for the creature. Open the dive even if the relief patrol was sunk.
+    if (!list.length && t > 18) { mark(c, 'turned'); cue(c, 'follower/under'); }
+    return;
+  }
   // The picture of this mission. Nobody says a word, until four seconds after it is over.
   silence(c, 4);
   const v = c.vehicle(chosen)!, s = since(c, 'turn/at');
