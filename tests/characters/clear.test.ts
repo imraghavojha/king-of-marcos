@@ -116,19 +116,21 @@ test('a man who crosses the spear, and a wall that is suddenly there, turn it no
   assert.ok(gave > stands().length / 2, `only ${gave} of them give way at all`);
 });
 
-test('in a crowd every man near the lens keeps his spear out of his neighbours, not only the first dozen', { skip }, () => {
+test('in a crowd every man near the lens keeps his spear out of his neighbours and his feet on the ground, not only the first dozen', { skip }, () => {
   // Only the nearest twelve were told of anybody: with fifty levies before the lens every other spear went through a chest (mission 3).
-  const levies: number[] = []; for (let n = 0; levies.length < 48 && n < 4000; n++) { const l = lookOf('levy', n); if (l.held === 'spear' && l.shield === 'none') levies.push(n); } assert.equal(levies.length, 48);
+  let planted = 1; const levies: number[] = []; for (let n = 0; levies.length < 48 && n < 4000; n++) { const l = lookOf('levy', n); if (l.held === 'spear' && l.shield === 'none') levies.push(n); } assert.equal(levies.length, 48);
   const crowd = (off: boolean) => {
     const camera = new THREE.PerspectiveCamera(56, 16 / 9, 0.05, 900), nothing = () => {}; camera.position.set(0, 1.7, 9); camera.updateMatrixWorld();
     const n = levies.length, v = { count: n, id: Uint16Array.from(levies, (_, i) => i), unit: new Uint8Array(n).fill(UNITS.indexOf('levy')), look: Uint16Array.from(levies), flags: new Uint8Array(n), anim: new Uint8Array(n).fill(ANIMS.indexOf('walk')), x: Float32Array.from(levies, (_, i) => ((i % 8) - 3.5) * 0.64 + (((i * 7) % 5) - 2) * 0.05), y: new Float32Array(n), z: Float32Array.from(levies, (_, i) => -Math.floor(i / 8) * 0.68 + (((i * 3) % 5) - 2) * 0.05), yaw: new Float32Array(n).fill(Math.PI), phase: new Float32Array(n) };
     const snapshot = { tick: 0, players: [], soldiers: v, vehicles: [], props: [], people: [], pickups: [] }, ctx = { renderer: { backend: {} }, scene: new THREE.Scene(), camera, tier: 'high', environment: { weather: 'clear', hour: 12, day: 363, wetness: 0, snow: 0, wind: [0, 0, 0] }, assets: {}, transport: { playerId: 0 }, params: new URLSearchParams(off ? 'clear=0' : ''), alpha: 1, snapshot, previous: snapshot, local: { state: { id: 0, position: [0, 0, 9], velocity: [0, 0, 0], stance: 'stand', vehicle: null }, position: [0, 0, 9], yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, depth: -Infinity, seen: [0, 0, 9], shake: nothing }, level: { world: { ...walled(() => -400), groundHeight: () => 0 }, mission: {} }, world: { groundHeight: () => 0, floorBelow: () => 0, raycast: () => null } } as never;
     const troop = new Troop(ctx); let through = 0, looked = 0; for (let i = 0; i < 90; i++) { for (let k = 0; k < n; k++) v.z[k] += 1.2 / 30; troop.army.update(1 / 30, ctx); if (i < 45 || i % 5) continue;
-      const men = [...troop.men(n, v.id)], rest = troop.data.skeletons[0].rest, end = (slot: number, l: number) => troop.at(slot, 30, [0, 1, 2].map((k) => rest[90 + k] + SHAFT[k] * l)); looked += men.length;
+      const men = [...troop.men(n, v.id)], rest = troop.data.skeletons[0].rest, end = (slot: number, l: number) => troop.at(slot, 30, [0, 1, 2].map((k) => rest[90 + k] + SHAFT[k] * l)); looked += men.length; if (!off) planted = Math.min(planted, men.filter((m) => m.tread?.planted).length / men.length);
       for (const m of men) { const a = end(m.slot, REACH.spear[0]), b = end(m.slot, -REACH.spear[1]); if (men.some((o) => { if (o === m) return false; const low = troop.at(o.slot, 0), high = troop.at(o.slot, 4); for (let k = 0; k <= 40; k++) { const p = [0, 1, 2].map((q) => b[q] + (a[q] - b[q]) * (k / 40)), t = (p[1] - low[1]) / (high[1] - low[1]); if (t > 0 && t < 1 && Math.hypot(p[0] - low[0] - (high[0] - low[0]) * t, p[2] - low[2] - (high[2] - low[2]) * t) < 0.09) return true; } return false; })) through++; } }
     return { through: through / looked, looked };
   };
   const before = crowd(true), now = crowd(false); if (process.env.SHOW) console.log(before, now); assert.ok(now.looked > 300, `${now.looked}`); assert.ok(before.through > 0.1, `the crowd is no trial: ${before.through.toFixed(3)}`); assert.ok(now.through < before.through / 4, `${now.through.toFixed(3)} of them, ${before.through.toFixed(3)} if nobody gave way`);
+  // Behind the first ten all of them slid: 81 seconds of sliding feet in sight in the first half minute of mission 3.
+  assert.equal(planted, 1);
 });
 test('a blow does not take the second hand off a weapon for two hands', { skip }, () => {
   // The clips of a blow throw both arms about: a crossbow, a halberd and a pitchfork hung in one hand, the other one up to 93 cm away.
