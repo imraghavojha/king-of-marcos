@@ -40,7 +40,7 @@ export function create(): ClientModule {
   const cross = el('div', 'cross', el('i'), el('i'), el('i'), el('i')), ticks = [...cross.children] as HTMLElement[];
   const clip = document.createTextNode(''), spare = el('small'), ammo = el('div', 'ammo', clip, spare);
   const hurt = el('div', 'hurt'), goal = el('div', 'goal'), metres = el('b'), mark = el('div', 'mark', metres), line = el('div', 'line');
-  const act = document.createTextNode(''), useKey = el('kbd', '', 'E'), tossKey = el('kbd', '', 'G'), key = el('div', 'key', useKey, act), toss = el('div', 'key toss', tossKey, 'Throw');
+  const act = document.createTextNode(''), useKey = el('kbd', '', 'E'), tossKey = el('kbd', '', 'G'), worked = el('i'), key = el('div', 'key', useKey, act, worked), toss = el('div', 'key toss', tossKey, 'Throw');
   const pack = pockets(), bagKey = el('kbd', '', 'B'), bagHint = el('span', 'bagHint', bagKey, ' Bag');
   toss.append(bagHint);
   const root = el('div', 'hud', hurt, cross, ammo, mark, goal, line, key, toss, pack.root);
@@ -56,6 +56,7 @@ export function create(): ClientModule {
   // Each local player may lose sight of them independently of the crew.
   let progressTick = -1, best = Infinity, x = 0, z = 0, lastTask = '';
   /** How near he has been to the goal, since when he is no nearer, and how often that has been said to him. */
+  let workWas = 0, workAt = 0;
   let nearest = Infinity, stood = 0, reminded = 0, shownAway = -1;
   let goalUntil = 0, lineUntil = 0, shownGoal = '', shownAmmo = '', gap = 0, damage = 0, worn = 0, beat = 0, armedUntil = 0, checked = 0, held: unknown, tossUntil = 0, said = '', saidAt = 0, heard = 0;
 
@@ -205,7 +206,11 @@ export function create(): ClientModule {
       const sense = use && (use === 'drive' && me.vehicle !== null ? 'out' : use);
       if (sense && (sense !== said || now - heard > 4000)) { said = sense; saidAt = now; }
       if (sense) heard = now;
-      key.classList.toggle('on', !!sense && (use === 'help' || use === 'free' || use === 'pull' || now - saidAt < 3000));
+      key.classList.toggle('on', !!sense && (use === 'help' || use === 'free' || use === 'pull' || use === 'work' || now - saidAt < 3000));
+      // How far his hands have got with it. Without that nobody knows that a key wants to be held.
+      const done = use === 'work' ? objective?.progress ?? 0 : 0;
+      if (done !== workWas) { if (done > workWas) workAt = now; workWas = done; }
+      worked.style.width = done > 0 && now - workAt < 400 ? `${done * 100}%` : '0';
       // The first seconds with something in the hand. Whoever keeps it longer knows. In a flat where nothing has happened yet the first key a game teaches is not throwing: there it waits until the act has a goal.
       if (own?.holding !== held && (words || !own?.holding)) { held = own?.holding; tossUntil = held ? now + 3500 : 0; }
       if (now < tossUntil && own) {

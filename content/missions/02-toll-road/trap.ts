@@ -20,7 +20,7 @@ type Car = ReturnType<typeof host>['s']['vehicles'][number];
 /** In plain sight across the lane, and out of the way beside the pen. */
 export const FRONT: Vec3 = [2421, -29.4, -365.6], BACK: Vec3 = [2434, -29.9, -352], SIDE: Vec3 = [2431, -29.8, -375];
 export const props = [
-  { id: 'trap/front', at: FRONT, via: 'use' as const, radius: 2.7, work: 2.6, actions: [] as Action[] },
+  { id: 'trap/front', at: FRONT, via: 'use' as const, radius: 2.7, says: 'Hold: lift the cart', work: 1.6, actions: [] as Action[] },
   { id: 'trap/back', at: BACK, via: 'use' as const, radius: 0.1, actions: [] as Action[] },
 ];
 export const closed: Action[] = props.map(({ id }) => ({ setProp: id, active: false }));

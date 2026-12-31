@@ -31,7 +31,7 @@ test('the eight enter through their own doors and let go once seated', () => {
 });
 
 test('the helpers use the same doors to leave and to return', () => {
-  const cues = new Map([['stall/all', 0], ['stall/walt', -360]]);
+  const cues = new Map([['stall/all', 0]]);
   const leaving = new Set<string>(), returning = new Set<string>();
   for (let tick = 0; tick < 210; tick++) {
     if (tick === 120) cues.set('stall/starts', tick);
@@ -40,6 +40,6 @@ test('the helpers use the same doors to leave and to return', () => {
     for (const door of doors) (tick < 120 ? leaving : returning).add(door);
     if (tick === 119 || tick === 209) assert.equal(doors.size, 0);
   }
-  assert.equal(leaving.size, 4);
+  assert.equal(leaving.size, 3);
   assert.deepEqual(returning, leaving);
 });

@@ -56,7 +56,7 @@ const WAIT = 13, PULL = 0.72, WALT = 0.75;
 const LOST = 4;
 /** Somebody with a battery under his arm does not run fast. */
 const RUNS = 3.7;
-export const props = [{ id: 'battery/loose', at: [2401.5, -28.7, -347.5] as Vec3, via: 'use' as const, radius: 2.2, actions: [] as Action[] }];
+export const props = [{ id: 'battery/loose', at: [2401.5, -28.7, -347.5] as Vec3, via: 'use' as const, radius: 2.2, says: 'Pick up the battery', work: 0.3, actions: [] as Action[] }];
 export const closed: Action[] = [{ setProp: 'battery/loose', active: false }];
 
 /** Two at the back of the cart. With four hands on it it rolls nearly as fast as they run, so then they run as fast as they can. */
