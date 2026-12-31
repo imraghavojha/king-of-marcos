@@ -129,7 +129,6 @@ export function fall(c: C) {
   if (t > T.hits - 0.05 && mark(c, 'rows/loose')) for (const piece of ['rowsSouth', 'rowsNorth']) c.act({ piece, do: 'start' });
   if (t > T.hits + 1.4 && (t > T.hits + 12 || !all.some(below)) && mark(c, 'rows/shut')) { c.act({ signal: 'seats/shut' }); c.act({ piece: 'joint', do: 'remove' }); for (const piece of ['slideSouth', 'slideNorth']) c.act({ piece, do: 'start' }); }
   // Whoever stands behind them, in what is left of the tunnel.
-  crushes(c, ['slideSouth', 'slideNorth', 'rowsSouth', 'rowsNorth'], [0, 0, 0]);
   const s = c.piece('slideSouth');
   // Whoever is still there: the edge of the upper stand, which does not give way, sweeps him down the rows he stands on.
   if (s > F.goes && s < F.shut + 0.3) for (const p of all) {
