@@ -12,7 +12,7 @@ import { Button, type PlayerState, type SoldierView, type Vec3, type VehicleId, 
 import { handling, vehicleHeight, withinVehicle } from '../../shared/vehicle.ts';
 import { arm, blocks, CHARGE, gap, HORSE, touches, whole } from './near.ts';
 import { Steady } from './steady.ts';
-import { Arm, SIDE, type Free } from './arm.ts';
+import { Arm, LEANS, SIDE, type Free } from './arm.ts';
 import { DriveEye, FOLLOW_TURN } from '../vehicles/view.ts';
 import type { World } from '../../sim/world.ts';
 import { atTrim, trimRay } from './trims.ts';
@@ -1157,7 +1157,7 @@ export class ChaseCamera {
     const l = Math.hypot(...to); if (l > 1e-4) { const room = Math.min(1, SHY / l, Math.max(0, free(eye, [to[0] / l, to[1] / l, to[2] / l], l + 0.12) - 0.12) / l); for (let i = 0; i < 3; i++) to[i] *= room; }
     const by = Math.hypot(to[0] - this.shy[0], to[1] - this.shy[1], to[2] - this.shy[2]), k = fresh || by < 1e-5 ? 1 : Math.min(1, ((l > Math.hypot(...this.shy) ? 4 : 0.8) * dt) / by); for (let i = 0; i < 3; i++) this.shy[i] += (to[i] - this.shy[i]) * k;
   }
-  private readonly arm = new Arm(); private onArm = false;
+  private readonly arm = new Arm(); /** Where his head hangs as he is drawn, metres from where he stands, softly. */ private readonly inclines = [0, 0]; private onArm = false;
   /** The lens stands beside him as arm.ts has it. */ get atHim() { return this.onArm; }
   /** On his feet, and nothing else is the matter: then the lens is that of arm.ts. In the air between a slide and the edge he catches the other one goes on, or it would be two leaps. */
   private walks(p: PlayerState, down: boolean) { return p.vehicle === null && !(this.waits > 0) && !down && !p.stunt && !p.floored && !this.down?.falls && !this.apart && !this.star && (p.stance !== 'air' || this.onArm); }
@@ -1173,7 +1173,8 @@ export class ChaseCamera {
     // The surface is a floor to somebody whose head is above it, and a ceiling to somebody under it: the lens stays with him.
     const free = (o: Vec3, d: Vec3, l: number) => { const far = this.hard(world, o, d, l, true); if (!wet || (under ? d[1] <= 0 : d[1] >= 0)) return far; return Math.min(far, Math.max(0, (level + (under ? -LENS_GAP : LENS_GAP) - o[1]) / d[1])); };
     if (wet && !under) head[1] = Math.max(head[1], level + LENS_GAP + 0.02);
-    this.arm.stand({ dt, free, firm: (o, d, l) => this.hard(world, o, d, l, true), head, velocity: player.velocity, yaw, pitch, back, side: SIDE + 0.12 * z, shoulder: this.shoulder, aims: z, fresh });
+    const h = this.down?.head, l = fresh ? 1 : 1 - Math.exp(-8 * dt); for (const i of [0, 1]) this.inclines[i] += (Math.max(-0.25, Math.min(0.25, h ? h[i * 2] : -(i ? Math.cos(yaw) : Math.sin(yaw)) * LEANS)) - this.inclines[i]) * l;
+    this.arm.stand({ dt, free, leans: -(this.inclines[0] * Math.sin(yaw) + this.inclines[1] * Math.cos(yaw)), firm: (o, d, l) => this.hard(world, o, d, l, true), head, velocity: player.velocity, yaw, pitch, back, side: SIDE + 0.12 * z, shoulder: this.shoulder, aims: z, fresh });
     for (let i = 0; i < 3; i++) this.stood[i] = shown[i]; this.keepsOff(dt, shown, free, fresh, z); for (let i = 0; i < 3; i++) this.position[i] = this.arm.eye[i] + this.shy[i];
     if (shove * punch > 0.001) { const d = direction(yaw, pitch), l = Math.min(shove * punch, Math.max(0, free(this.position, [-d[0], -d[1], -d[2]], shove * punch + 0.06) - 0.06)); for (let i = 0; i < 3; i++) this.position[i] -= d[i] * l; }
     if (world && !world.under) this.position[1] = Math.max(this.position[1], surface(null, this.position[0], this.position[2], this.position[1] + 0.6) + 0.12);
