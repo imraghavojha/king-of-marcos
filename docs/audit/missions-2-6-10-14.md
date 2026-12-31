@@ -35,7 +35,7 @@ Acts: 2 line, strip, ines, batteries, fare, gate, stall, out, motel. 6 yard, doo
 |---|---|---|---|---|
 | 1 Physics | Failed (3, 10, 15, 16). Developer tested: `line` | Failed (5, 11, 12). Developer tested: walls, stands, fence and leaf in `yard`, `out` | Failed (2, 6). Not played | Failed (1). Not played |
 | 2 Movement | Not tested on foot | Developer tested: run, turn, jump, crouch, climb over the stands, in `yard`, `out` | Not tested | Not tested |
-| 3 Driving | Developer tested: `line` and the first metres of `strip`, with the **old** cars. Needs revalidation | Not applicable, nobody drives | Not applicable, nobody drives | Not tested |
+| 3 Driving | Developer tested: `line` and the first metres of `strip`, with the **old** cars. Needs revalidation | Not applicable: the mission has no vehicle and no horse | Not tested (two horses, `index.ts:137`) | Not applicable: the mission has no vehicle and no horse |
 | 4 Animation | Not tested, but for the hands on the wheel in the first film | Developer tested: only the player, from behind, in `yard`, `out` | Not tested | Not tested |
 | 5 Camera | Failed (9). Developer tested: driving and reversing in `line` | Developer tested: outside, in `yard`, `out`. Not tested in the narrow passages | Failed (13), film | Not tested |
 | 6 Aiming | Not tested | Developer tested: aim and shots in `out`, no marks at 2, 8 and 30 m | Not tested | Not tested |
