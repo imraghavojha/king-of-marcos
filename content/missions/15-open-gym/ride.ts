@@ -165,7 +165,10 @@ export function ride(c: C) {
     // The two that the grooms have tied up do not run with the herd: whoever got on one stood between the door and the cabinets.
     for (const { tag } of TIES) { const v = c.vehicle(tag); if (v) c.counters['shut/' + v.id] = c.tick + 2; }
   }
+  // Whoever has got on stays on: a second press of the same key put them off again, and they stood beside the horse until the others left.
+  if (c.big === 'saddles') for (const p of c.players) if (p.vehicle !== null && s.vehicles[p.vehicle].tag?.startsWith('ride')) c.counters['ride/up/' + p.id] = 1;
   if (c.big === 'go' || riding(c)) c.players.forEach((_, i) => mount(c, i));
+  else if (c.big === 'saddles') c.players.forEach((p, i) => { if (c.counters['ride/up/' + p.id]) mount(c, i); });
   if (!riding(c)) return;
   // The loose ones in front go through first, two seconds ahead. So every rider's own machine knows in time that the wall is gone.
   if (t > AT.pool - 2.6 && mark(c, 'ride/wall')) breaks(c, -1182.6, 22.7, 73.5, 1.2);
@@ -223,7 +226,7 @@ export const theRide: Big = {
   steps: [
     // The hall is empty but for four that were saddled for the king, and somebody is closing the doors.
     { id: 'saddles', matters: { at: row, half: [4, 1.5, 4], pull: 1, wider: 3 }, stand: beside, men: 'busy', actions: [{ signal: 'ride/saddles' }] },
-    { id: 'go', after: 4, when: saddled, atMost: 13, matters: { at: [-1126.5, 22.6, 63.8], half: [3, 1.7, 3], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [{ piece: 'five', do: 'remove' as const }, ...stands.map((_, k) => ({ piece: 'pen' + k, do: 'start' as const })), { signal: 'ride/go' }, lines.ride] },
+    { id: 'go', after: 2.4, when: saddled, atMost: 13, matters: { at: [-1126.5, 22.6, 63.8], half: [3, 1.7, 3], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [{ piece: 'five', do: 'remove' as const }, ...stands.map((_, k) => ({ piece: 'pen' + k, do: 'start' as const })), { signal: 'ride/go' }, lines.ride] },
     { id: 'corner', after: AT.door + 0.9, matters: { at: [-1153.6, 22.6, 53.4], half: [3.6, 1.7, 3.4], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [{ signal: 'ride/corner' }] },
     { id: 'wall', after: AT.corner + 0.6 - AT.door - 0.9, matters: { at: [-1178.4, 22.6, 68.4], half: [1.6, 1.5, 1.6], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [lines.pool] },
     { id: 'pool', after: AT.pool - 0.9 - AT.corner - 0.6, matters: { at: [-1203, 22.4, 75.8], half: [7, 2.2, 5], pull: 1, wider: 8 }, late: seats, men: 'look' },
