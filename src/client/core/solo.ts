@@ -6,7 +6,7 @@ import type { SoloChoice } from './solo-save.ts';
 import type { ToSolo } from './solo-worker.ts';
 
 type Resumed = { choices: SoloChoice[]; guns: string[]; selected: number; yaw: number };
-type FromSolo = { type: 'ready'; resumed?: Resumed } | { type: 'save-error' } | { type: 'saved' } | { type: 'failed'; message: string } | /** A step without an answer. */ { type: 'skipped' } | { type: 'tick'; snapshot: Snapshot; events: SimEvent[]; broken?: Broken };
+type FromSolo = { type: 'listening' } | { type: 'ready'; resumed?: Resumed } | { type: 'save-error' } | { type: 'saved' } | { type: 'failed'; message: string } | /** A step without an answer. */ { type: 'skipped' } | { type: 'tick'; snapshot: Snapshot; events: SimEvent[]; broken?: Broken };
 export type Broken = Record<number, number[]>;
 export interface SoloTransport extends Transport { resumed?: Resumed; onReset(listener: (broken: Broken) => void): void; onSkipped?(listener: () => void): void; /** The simulation itself is gone. */ onLost?(listener: () => void): void }
 
@@ -32,6 +32,10 @@ export async function soloTransport(config: SessionConfig, level: { ground: Arra
   await new Promise<void>((resolve, reject) => {
     worker.onerror = (e) => { console.error('Simulation failed:', e.message); if (ready) lostListener(); reject(new Error(e.message)); };
     worker.onmessage = ({ data }: MessageEvent<FromSolo>) => {
+      if (data.type === 'listening') {
+        worker.postMessage({ type: 'start', config, save, ground: level?.ground ?? null, tiles: level?.tiles ?? [], parked: level?.parked ?? null, trunks: level?.trunks ?? null, props: level?.props ?? null, cityIndex: level?.cityIndex ?? null, cuts: level?.cuts ?? [] } satisfies ToSolo);
+        return;
+      }
       if (data.type === 'saved') {
         // From here a reload, for whatever reason, goes on instead of beginning the mission again.
         if (!asked.has('resume')) { asked.set('resume', '1'); history.replaceState(null, '', `?${asked}`); }
@@ -50,7 +54,6 @@ export async function soloTransport(config: SessionConfig, level: { ground: Arra
       snapshotListener(data.snapshot);
       if (data.events.length) eventListener(data.events);
     };
-    worker.postMessage({ type: 'start', config, save, ground: level?.ground ?? null, tiles: level?.tiles ?? [], parked: level?.parked ?? null, trunks: level?.trunks ?? null, props: level?.props ?? null, cityIndex: level?.cityIndex ?? null, cuts: level?.cuts ?? [] } satisfies ToSolo);
   });
   return {
     playerId, resumed, latencyMs: 0,

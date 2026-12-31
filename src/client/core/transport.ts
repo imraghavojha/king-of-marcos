@@ -10,12 +10,12 @@ export function localTransport(config: SessionConfig): Transport {
   const playerId = config.players[0].id;
   let snapshotListener = (_: Snapshot) => {};
   let eventListener = (_: SimEvent[]) => {};
-  worker.onmessage = ({ data }: MessageEvent<{ snapshot: Snapshot; events: SimEvent[] }>) => {
+  worker.onmessage = ({ data }: MessageEvent<{ snapshot: Snapshot; events: SimEvent[] } | 'listening'>) => {
+    if (data === 'listening') { worker.postMessage({ type: 'start', config }); return; }
     snapshotListener(data.snapshot);
     if (data.events.length) eventListener(data.events);
   };
   worker.onerror = (e) => console.error('Simulation worker failed:', e.message);
-  worker.postMessage({ type: 'start', config });
   return {
     playerId, latencyMs: 0,
     send(frame) { worker.postMessage({ type: 'input', player: playerId, frame }); },

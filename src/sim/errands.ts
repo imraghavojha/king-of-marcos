@@ -63,7 +63,7 @@ export function errandTick(g: Game) {
       n = people.findIndex((h) => h.id === id),
       h = people[n];
     // A new order from the mission or a player ends the errand.
-    const at = h?.mode === 'wait' ? onWay(e, e.pace ?? (e.run ? 4.3 : 1.4)) : null;
+    const at = h?.mode === 'wait' ? onWay(e, e.pace ?? (e.run ? 4.3 : 1.4), undefined, { x: h.position[0], z: h.position[2] }) : null;
     if (!h || at === null || !along(e.way, at)) {
       delete errands[id];
       continue;

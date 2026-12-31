@@ -11,6 +11,7 @@ import { Troupe, type Seen } from './folk/troupe.ts';
 import type { Frame, Note } from './score.ts';
 import { inHand } from './gestures.ts';
 import { Transfer, drape } from './folk/transfer.ts';
+import { Room } from './folk/room.ts';
 import { forget } from './meet.ts';
 import { hands, helping, pull } from './hand.ts';
 
@@ -153,8 +154,7 @@ class Actor extends T.Object3D {
       far = troupe!.distance(this.matrixWorld),
       tipped = Math.abs(this.rotation.x) + Math.abs(this.rotation.z) > 0.35,
       still = tipped || this.fall > 0,
-      attached = this.carried || tipped || this.pose.startsWith('sit') || this.pose === 'start',
-      paired = this.pose === 'lead' || this.pose === 'led' || this.pose === 'clutch' || this.pose === 'case' || this.pose === 'trip' || this.pose === 'haul' || this.pose === 'hauled' || helping(this.key);
+      attached = this.carried || tipped || this.pose.startsWith('sit') || this.pose === 'start';
     seen.shade = this.castShadow;
     let dx = x - this.at[0],
       dz = z - this.at[2];
@@ -178,11 +178,10 @@ class Actor extends T.Object3D {
       this.at[2] += mz;
       this.speed = ease(this.speed, dt > 0 ? Math.hypot(mx, mz) / dt : 0, 9, dt);
     }
-    // Two who hold on to each other are not parted, and nobody lets a player push them off their suitcase.
     if (this.landing && this.transfer) {
       this.aside[0] = this.landing[0];
       this.aside[2] = this.landing[2];
-    } else this.giveWay(dt, attached || still || paired);
+    } else for (const k of [0, 2]) this.aside[k] = ease(this.aside[k], 0, 1.4, dt);
     // A body turns with its feet, not like a compass needle. Who drags a case along walks backwards, with the face to it.
     let toward = this.rotation.y + (this.pose === 'case' && this.speed > 0.15 ? Math.PI : 0);
     if (this.talk) {
@@ -294,28 +293,6 @@ class Actor extends T.Object3D {
     return this.kid;
   }
 
-  /** Somebody comes running: one step to the side, and back when they are past. */
-  private giveWay(dt: number, fixed: boolean) {
-    let x = 0,
-      z = 0;
-    if (!fixed)
-      for (const p of around.players) {
-        const v = Math.hypot(p.vx, p.vz);
-        if (!(v >= 2.2)) continue;
-        const dx = this.at[0] - p.at[0],
-          dz = this.at[2] - p.at[2],
-          ahead = (dx * p.vx + dz * p.vz) / v;
-        if (ahead < -0.6 || ahead > v * 0.9 || Math.abs(this.at[1] - p.at[1]) > 1.5) continue;
-        const side = (dx * p.vz - dz * p.vx) / v;
-        if (Math.abs(side) > 1) continue;
-        const go = (1.05 - Math.abs(side)) * (side < 0 ? -1 : 1);
-        x += (p.vz / v) * go;
-        z += (-p.vx / v) * go;
-      }
-    const rate = x || z ? 7 : 1.4;
-    this.aside[0] = ease(this.aside[0], clamp(x, -1, 1), rate, dt);
-    this.aside[2] = ease(this.aside[2], clamp(z, -1, 1), rate, dt);
-  }
   startle(amount: number) {
     this.body?.startle(amount);
   }
@@ -433,6 +410,8 @@ export function performer(role: string) {
 
 export const sizeOf = Actor.size;
 
+/** Everybody has room of his own, see folk/room.ts. */
+const room = new Room();
 /** Shots and explosions of the last moment. */
 const bangs: { at: Vec3; loud: number; time: number }[] = [];
 export function heard(at: Vec3, loud: number) {
@@ -461,13 +440,6 @@ export function gather(f: Frame, ctx: ClientContext, dt: number) {
   while (bangs.length && clock - bangs[0].time > 1.2) bangs.shift();
   const loudest = bangs.reduce<(typeof bangs)[number] | null>((a, b) => (!a || b.loud > a.loud ? b : a), null);
   if (loudest) sights.push({ at: loudest.at, pull: 1, fear: loudest.loud * 0.8, kind: 'bang' });
-  for (const n of f.notes) {
-    if (n.model === 'blaze' && sights.length < 24) sights.push({ at: [n.position[0], n.position[1] + 2 + (n.size ?? 1) * 0.6, n.position[2]], pull: Math.min(1, 0.45 + (n.size ?? 1) / 9), fear: 0.2, kind: 'fire' });
-    else if (n.model === 'actor' && n.role && isPerson(n.role)) people.push({ key: n.key, at: n.position, yaw: n.yaw });
-  }
-  if (sights.some((s) => s.kind === 'fire')) soot = Math.min(1, soot + step / 40);
-  soldiers(f.s, ctx);
-  inHand.update(ctx, f.s.soldiers, step, f.s.people);
   for (const p of f.s.players) {
     const own = ctx.local?.state.id === p.id ? ctx.local.position : p.position,
       was = speeds.get(p.id) ?? { at: [...own] as Vec3, vx: 0, vz: 0 };
@@ -481,6 +453,14 @@ export function gather(f: Frame, ctx: ClientContext, dt: number) {
     players.push({ at: was.at, head: 1.6, vx: was.vx, vz: was.vz });
   }
   pairs(f.notes);
+  room.place(f, ctx, step, players);
+  for (const n of f.notes) {
+    if (n.model === 'blaze' && sights.length < 24) sights.push({ at: [n.position[0], n.position[1] + 2 + (n.size ?? 1) * 0.6, n.position[2]], pull: Math.min(1, 0.45 + (n.size ?? 1) / 9), fear: 0.2, kind: 'fire' });
+    else if (n.model === 'actor' && n.role && isPerson(n.role)) people.push({ key: n.key, at: n.position, yaw: n.yaw });
+  }
+  if (sights.some((s) => s.kind === 'fire')) soot = Math.min(1, soot + step / 40);
+  soldiers(f.s, ctx);
+  inHand.update(ctx, f.s.soldiers, step, f.s.people);
 }
 /** The nearest few soldiers to the camera on their feet. Nobody can watch a whole host. */
 function soldiers(s: Snapshot, ctx: ClientContext) {
@@ -582,6 +562,7 @@ export function facing(key: string, at: Vec3): number {
 
 /** Forgets who plays whom, for a new run of the mission. */
 export function strike() {
+  room.reset();
   field = undefined;
   forget();
   inHand.reset();

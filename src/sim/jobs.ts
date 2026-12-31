@@ -153,7 +153,7 @@ export function jobTick(g: Game) {
       list.splice(n, 1);
       continue;
     }
-    const at = onWay(job, RUN),
+    const at = onWay(job, RUN, undefined, { x: v.x[men[0]], z: v.z[men[0]] }),
       there = at === null || !along(job.way, at) || s.time > job.until,
       gone = at ?? job.done;
     // A horse is longer than a man.
