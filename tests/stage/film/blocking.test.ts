@@ -58,3 +58,25 @@ test('a clear destination across a solid wall does not move a visible actor thro
   assert.equal(following.pose,'wait');
   g.world.rest();
 });
+
+test('a kneeling performer cannot take a neighbour’s mark mid-shot, whichever is drawn first', () => {
+  for (const reverse of [false,true]) {
+    const { g, frame, blocking } = setup();
+    const take = (t: number, x: number) => {
+      const one = extra('runner',[x,0,1]), two = extra('stationary',[0,0,1]);
+      one.pose = 'hide';
+      one.fall = 0;
+      const f = frame(reverse ? [two,one] : [one,two]);
+      f.t = t;
+      assert.ok(blocking.apply(f,g.world,()=>true,true,t===1));
+      assert.deepEqual(two.position,[0,0,1]);
+      assert.ok(one.position[0] >= 0.62);
+      assert.equal(one.pose,'hide');
+      return one.position;
+    };
+    const before = take(1,0.68);
+    assert.deepEqual(take(1.033,0.57),before);
+    assert.deepEqual(take(1.066,0.7),[0.7,0,1]);
+    g.world.rest();
+  }
+});

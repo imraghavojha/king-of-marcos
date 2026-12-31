@@ -1,8 +1,8 @@
 // tools/heavy.sh node tests/stage/film/continuous.mjs <out stem> <mission> [act]
 // Real time and live input. Tap only the game mix, with speakers muted.
 // With an act, try a disordered route, stop, and hold movement on a wipe.
-import { spawn, execFileSync } from 'node:child_process';
-import { once } from 'node:events';
+import { execFileSync } from 'node:child_process';
+import { screen } from './screen.mjs';
 import { mkdirSync, writeFileSync, rmSync, renameSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -20,7 +20,6 @@ try {
   const { page } = session;
   if (act) await page.evaluate(() => document.querySelector('canvas').requestPointerLock());
   else await page.getByRole('button', { name: 'Start', exact: true }).waitFor({ timeout: 150000 });
-  const cdp = await page.context().newCDPSession(page), pts = [];
   const frames = [];
   let trace;
   // Like tools/audio/listen/game.mjs, tap the game's existing audio=file
@@ -45,19 +44,8 @@ try {
     window.mixStart = performance.timeOrigin + performance.now();
     recorder.start();
   });
-  const ff = spawn('ffmpeg', ['-v','error','-y','-f','image2pipe','-framerate','30','-vcodec','mjpeg','-i','-',
-    '-pix_fmt','yuv420p','-vcodec','libx264','-threads','2','-preset','veryfast','-bf','0','-crf','23','-f','h264',file+'.h264'],
-    { stdio: ['pipe','ignore','inherit'] });
-  const done = once(ff,'close');
-  cdp.on('Page.screencastFrame', ({metadata,data,sessionId}) => {
-    void cdp.send('Page.screencastFrameAck',{sessionId}).catch(() => {});
-    const stamp = Math.round(metadata.timestamp*1e6);
-    if (stamp <= (pts.at(-1) ?? 0) || ff.stdin.writableEnded) return;
-    pts.push(stamp);
-    ff.stdin.write(Buffer.from(data,'base64'));
-  });
+  const recording = await screen(page,file), {pts} = recording;
   try {
-    await cdp.send('Page.startScreencast',{format:'jpeg',quality:86});
     trace = await page.evaluate(async () => {
       const { curtain } = await import('/src/client/core/curtain.ts');
       const g = window.__game, start = performance.now();
@@ -99,9 +87,7 @@ try {
     }
     frames.push(...await page.evaluate(() => window.filmFrames));
   } finally {
-    await cdp.send('Page.stopScreencast').catch(() => {});
-    ff.stdin.end();
-    if ((await done)[0]) throw Error('Encoder failed');
+    await recording.stop();
   }
   const {audio, first} = await page.evaluate(async () => ({ audio: await window.endMix(), first: window.mixStart }));
   const offset = (first - pts[0]/1000) / 1000;
