@@ -1,7 +1,7 @@
 import type { FireLine } from '../../combat/fire-line.ts';
 import { offHand, type Reach } from '../../combat/handling.ts';
 import { Quaternion, Vector3 } from 'three/webgpu';
-import type { WeaponId } from '../../../shared/types.ts';
+import type { Vec3, WeaponId } from '../../../shared/types.ts';
 import type { World } from '../../../sim/world.ts';
 import { SOCKETS } from '../../combat/sockets.ts';
 import type { GunMotion, Shown } from '../players/animator.ts';
@@ -32,6 +32,8 @@ const LOWERED = { pitch: -.5, /** Crouched it lies over his knee. */ low: -.2, y
 const TURNS = 17, /** And upwards out of the low carry: any faster and the hand under the barrel is up to 16 cm behind it. */ RAISES = 7, /** For a shot from the hip he hurries. */ HURRIES = 8;
 
 const reach = new Vector3(), collar = new Vector3(), base = new Vector3(), pull = new Quaternion();
+/** How far the ribs of somebody who aims may hang forward, radians, and how softly that ends. */
+const STOOPS = .16, EASES = .07;
 export class Arms {
   private loading: Reach = { at:[0,0,0], reach:0 };
   alert = 0;
@@ -41,7 +43,7 @@ export class Arms {
   private shove = new Float32Array(3);
   private yaw = 0;
   private pitch = 0;
-  private clear = new Clear();
+  private clear = new Clear(); private readonly near: Vec3[] = []; private readonly foe: Vec3 = [0,0,0];
   /** Metres the gun is held higher over a table. */
   private props = 0; private tips = 0;
   private low = 0;
@@ -127,9 +129,15 @@ export class Arms {
       const natural = wrap(2*Math.atan2(g[3]*g[13]-g[1]*g[15]-g[2]*g[12]+g[0]*g[14],
         g[0]*g[12]+g[1]*g[13]+g[2]*g[14]+g[3]*g[15]));
       const blade = clamp(look + hold.blade[0]*side*aim+natural, -.54, .54) - natural - look;
+      // The search may lead his legs with a step out of a run, whose trunk hangs 25 degrees forward, or with one that hangs 8. Behind the sights he
+      // holds it the same whichever it is.
+      rotate(v,0,g,12,0,1,0);
+      const most = mix(STOOPS,STOOPS+.42,this.low), over = Math.max(0,Math.atan2(-v[2],v[1])-most);
+      const steadies = aim*(over-EASES*Math.tanh(over/EASES));
       for (let i = 1; i <= 5; i++) {
         const a = i <= 3 ? (look+blade)/3 : -blade/2;
-        qeuler(q, 0, a, pitch*.2, 0);
+        // The head came along with the trunk and keeps where it looks.
+        qeuler(q, 0, a, pitch*.2+(i <= 3 ? steadies/3 : -steadies/2), 0);
         qmul(local, i*4, q, 0, local, i*4);
       }
     }
@@ -194,7 +202,11 @@ export class Arms {
       origin[0] = x+c*at[0]+sn*at[2]; origin[1] = y+at[1]+bore[1]; origin[2] = z+c*at[2]-sn*at[0];
       rotate(v, 0, gun, 0, 0, 0, -1);
       muzzle[0] = c*v[0]+sn*v[2]; muzzle[1] = v[1]; muzzle[2] = c*v[2]-sn*v[0];
-      this.clear.step(dt, world, s.position, origin, muzzle, -bore[2], v[1]<-.35, aim>.5, !!world, s.cars, s.beside);
+      // An enemy at arm's length is in the way of a gun that is not up yet, like a friend. Aiming and firing it points at him.
+      this.near.length = 0;
+      if (s.beside) for (const one of s.beside) this.near.push(one);
+      if (s.threat && !ready) { const f = this.foe; f[0] = s.threat[0]; f[1] = s.threat[1]-1.6; /* told by his head */ f[2] = s.threat[2]; this.near.push(f); }
+      this.clear.step(dt, world, s.position, origin, muzzle, -bore[2], v[1]<-.35, aim>.5, !!world, s.cars, this.near);
       const h = Math.hypot(v[0],v[2]) || 1;
       Clear.tip(gun, -v[2]/h, v[0]/h, this.clear.turn);
       for (let j = 0; j < 3; j++) at[j] -= this.clear.back*v[j];

@@ -32,6 +32,7 @@ import { WallHand } from '../motion/wall.ts';
 import { ASIDE, FORE, LOWER, OUT, THIGH, Clear } from './clear.ts';
 import { LASTS, Quiet, type Small } from '../motion/quiet.ts';
 import { Reaction } from '../motion/reaction.ts';
+import { Sway } from '../motion/sway.ts';
 import { Peril, type Danger } from '../motion/peril.ts';
 import { Shock } from '../motion/shock.ts';
 import { Trunk } from '../motion/mass.ts';
@@ -145,6 +146,7 @@ export class Animator {
   /** How far the folds of the bent pose have come in: arms, left leg, right leg, aiming. */
   readonly folds = new Float32Array(4);
   gesture: { kind: Small; t: number } | null = null; /** What he does while he waits. */ readonly waits = new Quiet(Math.random); /** The free hand on its way to a strap or to his head. */ private fetch = 0; private toCap = 0; private facedYaw = 0; private facedPitch = 0;
+  /** Knocked down, and the physical body draws him: no recorded fall then. */ thrown = false;
   /** Whether the physical body has him, see physical/hook.ts: it keeps his balance itself. */ set flesh(has: boolean) { if (this.own) this.own.balance.yields = has; }
   /** How much he stands on one leg, at rest. */ private onOne = 0; private lean2 = 0; private calm = 0; private glance = 0; private glanceYaw = 0; private glancePitch = 0;
   private blink = 1; private nextBlink = 2; private eyeX = 0; private eyeY = 0; private eyeToX = 0; private eyeToY = 0; private nextLook = 0.5; private danger = 0; private peek = 0; private flees = 0; private relief = 0; private burst = 0; private cry = 0;
@@ -229,7 +231,7 @@ export class Animator {
   }
   /** How his figure lay in the world in the last picture, while a leaning floor carried it: that picture of him is turned into the new frame. */ laid: Float32Array | null = null; private lay: Float32Array | null = null; private moved_ = false;
   private seen: World | null = null; /** The player holds a key to go somewhere. */ private wants = false;
-  readonly reaction = new Reaction();
+  readonly reaction = new Reaction(); readonly sway = new Sway();
   private afterRise = 0;
   get shotAge() { return this.sinceShot; }
   get firing() { return this.sinceShot < 0.24 || !!this.mover?.line.target; }
@@ -290,7 +292,7 @@ export class Animator {
   }
   /** A one-off action over whatever else is going on: shove, kick, slash, throw. */
   play(name: string) { const clip = this.rig.motion.clips[name]; if (clip) { /* The host has decided a blow when the key goes down. What is drawn of it begins just before it lands: with the whole swing his hand arrived a quarter of a second after the other man had staggered. */ const from = clip.hit ? Math.max(0, clip.hit * clip.seconds - LANDS) : 0; this.act = { clip, t: from, from }; this.gesture = null; this.jolt(from ? 0.09 : 0.16); if (name === 'throw') this.cry = 0.8; if (name === 'kick') this.mover?.kicks(this.pose); } }
-  /** He strikes, shoves, kicks or throws: his trunk goes with it. */ get strikes() { return !!this.act?.clip.hit; }
+  /** He strikes, shoves, kicks or throws: his trunk goes with it. */ get strikes() { return !!this.act?.clip.hit; } get acts() { return !!this.act; } get rolls() { return this.act?.clip.name === 'roll' || this.mode === 'roll'; }
   /** His body gets up by itself: the recorded way does not begin a second time underneath, and what it comes up to is a man who stands and not one who still lies. For the next picture. */
   private risen = false;
   /** Which way he faces while he gets up, radians: the way he lay. When he stands he turns with steps, like anybody who looks round. */ holds: number | null = null; private held = 0; private fresh_ = 0;
@@ -327,18 +329,23 @@ export class Animator {
       this.earlier.set(this.pose.local.subarray(0,STORED*4));
       this.lastDt = dt;
     }
+    const rolled = this.act?.clip.name === 'roll';
     m.update(dt, s, world, gunMotion, this, () => this.legacy(dt,s,world,gunMotion),
       this.scripted || this.deck.on || this.risen || this.holds !== null ||
       this.act?.clip.name === 'getUp' || this.act?.clip.name === 'roll', !!this.act);
     if (!m.active) {
-      if (m.recovering || s.state.stance === 'downed' || s.state.stance === 'slide') this.attach(s,gunMotion,true); else if (s.seat || this.vaults.on && this.overWas) this.attach(s,gunMotion,false);
+      if (m.recovering || s.state.stance === 'downed' || s.state.stance === 'slide') this.attach(s,gunMotion,true);
+      // In a dive and a roll too it is in his hand and not beside it: it hung up to 45 cm away. While he aims there, the sights keep their direction.
+      else if (s.state.stance === 'dive' || rolled || this.act?.clip.name === 'roll') this.attach(s,gunMotion,s.zoom < .4 && this.sinceShot > .3);
+      else if (s.seat || this.vaults.on && this.overWas) this.attach(s,gunMotion,false);
       return;
     }
     if (this.vaults.on) this.vaults.end();
     this.creases();
     this.mode = s.state.stance === 'air' ? 'air' : 'ground';
     if (m.masked) { this.attach(s,gunMotion,true); return; }
-    this.stow = 0;
+    // Weapons down, his is on his back: whoever is thrown out of that has it there, and not in his hand.
+    this.calm = ease(this.calm, s.lowered ? 1 : 0, 7, dt); this.stow = ease(this.stow, s.lowered ? 1 : 0, s.lowered ? 14 : 60, dt);
     this.hurt = Math.max(0,this.hurt-2.8*dt);
     for (let i=0;i<3;i++) this.last[i] = s.position[i];
     this.started = false;
@@ -406,19 +413,25 @@ export class Animator {
   feels(dt: number, s: Shown, world: World | null) {
     const p = s.state, away = this.yielded; wished(p.motion?.wish, WISH); const goes = this.wants = Math.hypot(WISH.x, WISH.z) > 0.1; this.seen = world; this.crouches = p.stance === 'crouch';
     if (!away.on) away.dx = away.dz = 0; else if (this.mode !== 'ground' && this.mode !== '' || p.floored) away.forget(); else { away.step(dt, this.yaw, goes, s.zoom); s.position[0] += away.x; s.position[2] += away.z; }
+    if (p.floored) this.sway.forget(); else this.sway.step(dt);
     this.peril.ward.yields = away.much; this.behind(dt, s, Math.hypot(p.velocity[0], p.velocity[2]));
   }
   private crouches = false;
   /** Metres his hips go down for it. */ get sinks() { return Math.max(this.peril.drop + this.shock.drop, this.reaction.drop) * (this.crouches ? 0.3 : 1) + this.yielded.drop; }
   /** And his back and his head: on the pose the Mover has made, before his hands take the gun. `aims`, 0 to 1. */
   cowers(pose: Pose, aims: number) {
-    const { rig, peril, shock, reaction, yielded } = this;
-    for (const f of [peril, shock, reaction]) if (f.tip || f.turn || f.roll) { qeuler(q0, 0, f.turn / 3, -f.tip / 3, f.roll / 3); for (const b of [B.spine1, B.spine2, B.chest]) qmul(pose.local, b * 4, q0, 0, pose.local, b * 4); pose.root[2] += f.tip * 0.1; }
+    const { rig, peril, shock, reaction, yielded, sway } = this;
+    for (const f of [peril, shock, reaction, sway]) if (f.tip || f.turn || f.roll) { qeuler(q0, 0, f.turn / 3, -f.tip / 3, f.roll / 3); for (const b of [B.spine1, B.spine2, B.chest]) qmul(pose.local, b * 4, q0, 0, pose.local, b * 4); pose.root[2] += f.tip * 0.1; }
     if (yielded.on) { const t = yielded.turns; spun(q1, t, 0, 1); qmul(pose.local, 0, q1, 0, pose.local, 0); spun(q2, t, 3, 1); qmulinv(q1, 0, q2, 0, q1, 0); lent(q1, 1 / 3); for (const b of [B.spine1, B.spine2, B.chest]) { rig.solve(pose, 0, b + 1); const o = rig.parent[b] * 4; qmul(q2, 0, q1, 0, pose.q, o); qinvmul(q2, 0, pose.q, o, q2, 0); qmul(pose.local, b * 4, q2, 0, pose.local, b * 4); } }
-    const turn = peril.away * (1 - aims) + shock.away * (1 - 0.7 * aims) + reaction.away, nod = peril.nod * (1 - 0.8 * aims) + shock.nod + reaction.nod;
-    if (turn || nod) { qeuler(q0, 0, turn / 2, -nod / 2, 0); for (const b of [B.neck, B.head]) qmul(pose.local, b * 4, q0, 0, pose.local, b * 4); }
+    const turn = peril.away * (1 - aims) + shock.away * (1 - 0.7 * aims) + reaction.away, nod = peril.nod * (1 - 0.8 * aims) + shock.nod + reaction.nod + sway.nod;
+    if (turn || nod || sway.tilt) { qeuler(q0, 0, turn / 2, -nod / 2, sway.tilt / 2); for (const b of [B.neck, B.head]) qmul(pose.local, b * 4, q0, 0, pose.local, b * 4); }
   }
 
+  /** Where a moving piece of the course takes any place on it in this picture; null while it stands still or he is not on one. */
+  borneBy(dt: number, s: Shown, world: World | null): typeof this.floorWent {
+    const p = s.state, c = world?.course, i = c?.def.pieces && !s.seat && (p.stance === 'stand' || p.stance === 'crouch') ? c.under(p.position, p.clock ?? c.now) : -1; if (i < 0) return null;
+    const now = p.clock ?? c!.now, at = (x: number, y: number, z: number) => { const v = c!.speedAt(i, [x, y, z], now); v[0] *= dt; v[1] *= dt; v[2] *= dt; return v; }, d = at(...p.position); return d[0] || d[1] || d[2] ? at : null;
+  }
   private legacy(dt: number, s: Shown, world: World | null, gunMotion: GunMotion | null) {
     if (!this.risen) return this.shows(dt, s, world, gunMotion);
     this.risen = false; const p = s.state; if (p.floored) s.state = { ...p, floored: undefined, stance: 'stand' };
@@ -458,7 +471,7 @@ export class Animator {
     const away = this.yielded; { wished(p.motion?.wish, WISH); const goes = this.wants = Math.hypot(WISH.x, WISH.z) > 0.1; this.seen = world; if (away.on) { if (this.mode !== 'ground' && this.mode !== '' || s.seat) away.forget(); else away.step(dt, this.yaw, goes, s.zoom); s.position[0] += away.x; s.position[2] += away.z; } else away.dx = away.dz = 0; this.stays = away.on && !goes && (away.since < 0.7 || away.much > 0.01); this.peril.ward.yields = away.much; if (this.walk) this.walk.holds = this.stays; }
     { const x = (s.position[0] - this.last[0]) * inv, y = (s.position[1] - this.last[1]) * inv, z = (s.position[2] - this.last[2]) * inv, ax = (x - this.rawX) * inv, az = (z - this.rawZ) * inv, c = Math.cos(this.yaw), n = Math.sin(this.yaw), k = this.carried; k.right = ax * c - az * n; k.ahead = -ax * n - az * c; k.up = (y - this.rawY) * inv; if (this.deck.on) { const [px, , pz] = this.deck.pull; k.right += px * c - pz * n; k.ahead -= px * n + pz * c; } this.rawX = x; this.rawY = y; this.rawZ = z; }
     // What a floor does with him is no step and no stair of his: only what he does on it himself counts. Where it is level enough he is worked out in its frame and `world` is null, see boards().
-    this.floorWent = null; { const c = world?.course, i = c?.def.pieces && !s.seat && (p.stance === 'stand' || p.stance === 'crouch') ? c.under(p.position, p.clock ?? c.now) : -1; if (i >= 0) { const now = p.clock ?? c!.now, at = (x: number, y: number, z: number) => { const v = c!.speedAt(i, [x, y, z], now); v[0] *= dt; v[1] *= dt; v[2] *= dt; return v; }, d = at(...p.position); if (d[0] || d[1] || d[2]) { this.floorWent = at; for (let k = 0; k < 3; k++) this.last[k] += d[k]; this.own?.goesWith(d, at); this.walk?.strides.goesWith(d[1], at); } } }
+    { const at = this.floorWent = this.borneBy(dt, s, world); if (at) { const d = at(...p.position); for (let k = 0; k < 3; k++) this.last[k] += d[k]; this.own?.goesWith(d, at); this.walk?.strides.goesWith(d[1], at); } }
     this.vx = ease(this.vx, (s.position[0] - this.last[0] - away.dx) * inv, 16, dt); this.vz = ease(this.vz, (s.position[2] - this.last[2] - away.dz) * inv, 16, dt);
     const moved = Math.hypot(s.position[0] - this.last[0], s.position[2] - this.last[2]); const climbed = s.position[1] - this.last[1]; for (let i = 0; i < 3; i++) this.last[i] = s.position[i];
     this.ax = ease(this.ax, (this.vx - ovx) * inv, 8, dt); this.az = ease(this.az, (this.vz - ovz) * inv, 8, dt);
@@ -855,7 +868,7 @@ export class Animator {
   private begin(s: Shown) {
     this.water.forget(); this.drop.forget();
     const goes = this.crossed && this.shown, yaw = this.yaw, legs = this.legs, phase = this.phase; this.crossed = false;
-    this.started2 = false; this.swung = 0; this.lies = false; this.trunk.forget(); this.yielded.forget();
+    this.started2 = false; this.swung = 0; this.lies = false; this.trunk.forget(); this.yielded.forget(); this.sway.forget();
     this.own?.forget(); this.started = true; this.shown = false; this.last = [...s.position]; this.vx = this.vz = this.ax = this.az = 0; this.yaw = this.lastYaw = s.yaw; this.settle = 9; this.fresh = false; this.legs = 0; this.phase = 0.05; this.mode = ''; for (const f of this.feet) { f.planted = false; f.step = 1; f.ox = f.oz = f.oyaw = f.ground = f.tilt = f.slope = 0; f.set = f.loose = false; f.fx = s.position[0]; f.fz = s.position[2]; f.fyaw = s.yaw; } this.sink = 0;
     this.fresh = false; this.inertia.fill(0); this.inertiaV.fill(0); this.inertiaRoot.fill(0); this.inertiaRootV.fill(0);
     if (goes) { this.shown = true; this.yaw = yaw; this.legs = legs; this.phase = phase; this.walk?.forget(); this.jolt(0.3); this.moved_ = true;

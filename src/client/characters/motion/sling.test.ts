@@ -18,7 +18,7 @@ for (const [weapon, lowered] of [['pumpShotgun', true], ['pistol', true], ['hunt
     const p = { id: 0, stance: 'stand', position: [13, 3, -7], velocity: [0, 0, 0], health: 100, weapon, vehicle: null, swimming: false, aiming: false, reloading: false } as unknown as PlayerState;
     const s = { state: p, position: p.position, yaw: 1.2, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered, safe: false, cold: false, friend: null, watched: false } as unknown as Shown;
     let floor = 3, worst = 0;
-    const ctx = { params: new URLSearchParams('body=2'), camera: new PerspectiveCamera(), world: { groundHeight: () => floor }, environment: {} };
+    const ctx = { params: new URLSearchParams(''), camera: new PerspectiveCamera(), world: { groundHeight: () => floor }, environment: {} };
     for (let n = -60; n < 110; n++) {
       if (!n) {
         floor = 0; p.stance = 'dive'; p.floored = 60;
@@ -29,9 +29,9 @@ for (const [weapon, lowered] of [['pumpShotgun', true], ['pistol', true], ['hunt
         p.position[0] = 13 + Math.min(1, t) * 3; p.position[1] = Math.max(0, 3 + t * (2 - 4.905 * t));
         p.velocity = p.position[1] > 0 ? [3, 2 - 9.81 * t, 0] : [0, 0, 0];
       }
-      a.update(1 / 60, s, null, null);
+      h.before(ctx as never, a, s); a.update(1 / 60, s, null, null);
       gun.position.fromArray(a.mountPosition); gun.quaternion.fromArray(a.mountQuaternion);
-      h.update(1 / 60, ctx as never, a, s, gun);
+      h.draws(1 / 60, ctx as never, a, s, gun);
       if (n < 0) continue;
       assert.equal(a.armed, !lowered);
       const hip = weapon === 'pistol', bone = lowered ? hip ? B.pelvis : B.chest : B.handR;

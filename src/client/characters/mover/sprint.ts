@@ -17,18 +17,29 @@ const ELBOW = 0.07;
 const STRAIGHT = 0.14;
 /** The runner of that recording also hangs 2.7 degrees to his left. And by how much one keeps his shoulder from a wall that he is pushed along. */
 const HANGS = 0.053, KEEPS = 0.075;
+/** Radians the trunk goes into a flight of stairs or a steep slope upwards. The recordings were all made on a flat floor: he went up as upright as he walked. */
+const CLIMBS = 0.27;
+/** Into a bend: radians for each m/s² that turns him aside, and at most. The straight runs that he is drawn with know of no bend. */
+const BENDS = 0.03, BANKS = 0.19;
 const turn = new Float32Array(4), chest = new Float32Array(4), neck = new Float32Array(4), arms = new Float32Array(8);
 const yaw = (q: Flat, i: number) => Math.atan2(2 * (q[i] * q[i + 2] + q[i + 3] * q[i + 1]), 1 - 2 * (q[i] * q[i] + q[i + 1] * q[i + 1]));
 
 export class Sprint {
-  private much = 0; private jogs = 0; private aside = 0; private middle = 0;
-  reset() { this.much = this.jogs = this.aside = 0; }
+  private much = 0; private jogs = 0; private aside = 0; private middle = 0; private up = 0; private bank = 0; private bends = 0;
+  reset() { this.much = this.jogs = this.aside = this.up = this.bank = this.bends = 0; }
   /** Bent from the hips up, a little at each of the two lower joints of the back. The head stays as it was. `wall`: on his right 1, on his left -1, or 0. */
   straightens(dt: number, rig: Rig, pose: Pose, jogs: boolean, wall: number) {
     this.jogs = ease(this.jogs, jogs ? 1 : 0, 7, dt); this.aside = ease(this.aside, wall * KEEPS - HANGS, 6, dt); if (this.jogs < 0.002) { this.jogs = 0; return; }
     const { q } = pose; rig.solve(pose, 0, 28); for (let k = 0; k < 4; k++) { neck[k] = q[16 + k]; arms[k] = q[28 + k]; arms[4 + k] = q[56 + k]; }
     for (const [j, part] of [[1, 0.5], [2, 1]]) { qaxis(turn, 0, 1, 0, 0, STRAIGHT * part * this.jogs); qmul(chest, 0, turn, 0, q, j * 4); qaxis(turn, 0, 0, 0, 1, this.aside * part * this.jogs); qmul(chest, 0, turn, 0, chest, 0); rig.place(pose, j, chest, 0); rig.joint(pose, j); }
     // The arms swing as far as before, whatever the back does.
+    rig.joint(pose, 3); rig.place(pose, 4, neck, 0); for (const [j, o] of [[7, 0], [14, 4]]) { rig.joint(pose, j - 1); rig.place(pose, j, arms, o); }
+  }
+  /** `slope`: metres up for each metre on. `aside`: m/s² to his right by which his way bends. His back goes with both, his face and his arms stay as they were. */
+  leans(dt: number, rig: Rig, pose: Pose, slope: number, aside: number) {
+    this.up = ease(this.up, smooth(0.15, 0.5, slope), 6, dt); this.bank = ease(this.bank, /* The simulation turns him thirty times a second: every other picture tells of no bend. */ Math.max(-BANKS, Math.min(BANKS, (this.bends = ease(this.bends, aside, 14, dt)) * BENDS)), 7, dt); if (this.up < 0.002 && Math.abs(this.bank) < 0.002) return;
+    const { q } = pose; rig.solve(pose, 0, 28); for (let k = 0; k < 4; k++) { neck[k] = q[16 + k]; arms[k] = q[28 + k]; arms[4 + k] = q[56 + k]; }
+    for (const [j, part] of [[1, 0.5], [2, 1]]) { qaxis(turn, 0, 1, 0, 0, -CLIMBS * part * this.up); qmul(chest, 0, turn, 0, q, j * 4); qaxis(turn, 0, 0, 0, 1, -this.bank * part); qmul(chest, 0, turn, 0, chest, 0); rig.place(pose, j, chest, 0); rig.joint(pose, j); }
     rig.joint(pose, 3); rig.place(pose, 4, neck, 0); for (const [j, o] of [[7, 0], [14, 4]]) { rig.joint(pose, j - 1); rig.place(pose, j, arms, o); }
   }
   /** `runs`: he sprints and nothing else has his legs. The joints under `pose.local` are changed and solved. */
