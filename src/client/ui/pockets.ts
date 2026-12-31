@@ -2,6 +2,8 @@ import type { PlayerState, Snapshot } from '../../shared/types.ts';
 import { bundle, fits, OPEN, TEND, type Find } from '../../shared/pockets.ts';
 import { isJunk } from '../../shared/toss.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
+import { Vector3, type PerspectiveCamera } from 'three/webgpu';
+import { blockedSight } from '../core/aim.ts';
 import { el } from './dom.ts';
 
 const shapes = {
@@ -33,11 +35,32 @@ function icon(item: Find | null) {
 export function pockets() {
   const loops = [0,1,2].map(() => el('span','loop')), call = el('div','packCall'), control = el('div','packKeys');
   const root = el('div','pockets', el('div','loops', ...loops), call, control);
-  let last = '';
-  function show(p: PlayerState, s: Snapshot, pad: boolean) {
+  // Leave the bottom subtitle band clear even in a small window.
+  root.style.bottom = 'max(23%, 95px)';
+  const chosen = el('div'), block = el('div', '', '×'), projected = new Vector3();
+  chosen.style.cssText = 'position:absolute;bottom:78px;right:36px;font-weight:650;font-size:16px;text-shadow:0 1px 4px black';
+  block.style.cssText = 'position:absolute;transform:translate(-50%,-50%);color:#ff8063;font:bold 24px/1 sans-serif;text-shadow:0 1px 3px black';
+  block.hidden = chosen.hidden = true;
+  let last = '', weapon = '', until = 0;
+  function show(p: PlayerState, s: Snapshot, pad: boolean, camera: PerspectiveCamera) {
     const b = p.pack;
     const open = b?.opened !== undefined;
     root.classList.toggle('open',open);
+    const quiet = open || p.unarmed || p.health <= 0 || p.vehicle !== null || s.weaponsLowered;
+    if (p.weapon !== weapon) {
+      until = weapon ? s.tick + 36 : 0;
+      weapon = p.weapon;
+      chosen.textContent = (weapon[0].toUpperCase() + weapon.slice(1)).replace(/([a-z])([A-Z])/g, '$1 $2');
+    }
+    chosen.hidden = !!quiet || s.tick >= until;
+    const hit = blockedSight.get(camera);
+    block.hidden = !hit || !!quiet || p.reloading;
+    if (hit && !block.hidden) {
+      projected.fromArray(hit).project(camera);
+      block.hidden = projected.z < 0 || projected.z > 1;
+      block.style.left = (50 + 49 * Math.max(-1, Math.min(1, projected.x))) + '%';
+      block.style.top = (50 - 48 * Math.max(-1, Math.min(1, projected.y))) + '%';
+    }
     if (!b || b.opened === undefined) { last = ''; return; }
     const held = b.loops[b.slot], age = s.tick - b.opened;
     const busy = b.tending !== undefined;
@@ -59,12 +82,13 @@ export function pockets() {
       loops[j].classList.toggle('occupied', !!b.loops[j]);
       loops[j].classList.toggle('wide', b.loops[j]==='brick');
       loops[j].replaceChildren(icon(b.loops[j]));
+      if (!pad && !covered) loops[j].prepend(el('kbd', '', String(j+1)));
     }
     call.textContent = selected;
     control.replaceChildren();
     const key = (k: string, action: string) => control.append(el('span','',el('kbd','',k),' '+action));
     if (age >= OPEN && !busy) {
-      key(pad ? '← →' : '← →','Select');
+      if (pad) key('← →','Select');
       if (held) {
         key(pad ? 'X' : 'R',isJunk(held) ? 'Equip' : 'Use');
         if (near) key(pad ? 'Y' : 'E','Hold to offer');
@@ -72,5 +96,5 @@ export function pockets() {
     }
     key(pad ? '↓' : 'B','Close');
   }
-  return { root, show };
+  return { root: el('div', '', root, block, chosen), show };
 }

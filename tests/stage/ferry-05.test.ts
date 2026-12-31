@@ -19,10 +19,13 @@ test('each ferry passenger steps over the side from their own seat, then down to
     const f = new Frame(s.game.mission, snapshot, cues, 'call', t / 30);
     stillWater(f);
     for (const key of ['ferried', 'skipper']) {
-      const at = f.notes.find(n => n.key === key)!.position, last = previous.get(key);
+      const person = f.notes.find(n => n.key === key)!;
+      const at = person.position, last = previous.get(key);
+      if (person.pose === 'walk') assert.ok(person.ground, key + ' needs the bank underfoot');
       if (last) assert.ok(Math.hypot(...at.map((v, k) => v - last[k])) < 0.09, key + ' jumped on tick ' + t);
       const side = (at[0] - x) * Math.cos(bow) - (at[2] - z) * Math.sin(bow);
       if (Math.abs(side + 0.68) < 0.08) {
+        assert.equal(person.pose, 'vault');
         assert.ok(at[1] > LAKE + 0.32, key + ' in the hull on tick ' + t);
         crossed.add(key);
       }

@@ -76,8 +76,8 @@ export const below: Scene = {
   shots: [
     // One take on the ground: straw in front, the face, and what falls on it.
     { at: 0, eye: [[0, [0.98, 0.17, -1.22]], [OPEN, [0.94, 0.18, -1.18]], [UPRIGHT - 1.2, [0.8, 0.5, -1.3]]], look: [[0, [0.62, 0.17, 0]], [OPEN, [0.62, 0.17, 0]], [4.2, [0.52, 0.42, 0]], [UPRIGHT - 1.2, [0.3, 0.8, 0]]], lens: [[0, 21], [OPEN, 19], [UPRIGHT - 1.2, 30]], focus: [[0, [0.66, 0.15, -0.12]], [OPEN, [0.66, 0.15, -0.12]], [UPRIGHT - 1.2, [0.35, 0.78, -0.1]]], range: 0.07, spread: 5.5, hand: 0.7, grade: { stops: -1.5, saturation: 0.7 } },
-    // Behind him as he comes to his feet: the bars, and the light on the other side of them. This one becomes his own.
-    { at: UPRIGHT - 1.2, eye: [[UPRIGHT - 1.2, [-0.75, 0.62, 1.7]], [FREE, [-0.42, 1.62, 1.9]]], look: [[UPRIGHT - 1.2, [0.5, 0.95, -6]], [FREE, [0.6, 1.45, -6]]], lens: [[UPRIGHT - 1.2, 40], [FREE, 47]], focus: [[UPRIGHT - 1.2, [0, 0.7, 0]], [7.6, [0, 1.1, 0]], [9.2, [1.6, 1.3, -6.1]]], range: 0.8, spread: 3.4, hand: 1.3 },
+    // Stay on the north shoulder. The prisoner on the south side stands between the old camera and the straw.
+    { at: UPRIGHT - 1.2, eye: [[UPRIGHT - 1.2, [0.88, 0.95, 1.7]], [FREE, [0.58, 1.62, 1.9]]], look: [[UPRIGHT - 1.2, [0.5, 0.95, -6]], [FREE, [0.6, 1.45, -6]]], lens: [[UPRIGHT - 1.2, 40], [FREE, 47]], focus: [[UPRIGHT - 1.2, [0, 0.7, 0]], [7.6, [0, 1.1, 0]], [9.2, [1.6, 1.3, -6.1]]], range: 0.8, spread: 3.4, hand: 1.3 },
   ],
   grade: { stops: -0.55, contrast: 1.32, saturation: 0.84, vignette: 0.48, grain: 0.45, fill: 0.02 },
   noises: [{ at: 0, id: 'stand/stomp', position: [0, 3.4, -1] }, { at: 3.6, id: 'straw/rustle', position: [0.4, 0.1, -0.2] }, { at: 5.2, id: 'chain/drag', position: [-0.3, 0.1, 0.2] }],

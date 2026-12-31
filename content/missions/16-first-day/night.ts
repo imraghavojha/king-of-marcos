@@ -5,7 +5,7 @@ import { launch, wound } from '../../../src/sim/combat.ts';
 import { anim, unit } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, bays, BRIDGES, DARK, FIRES, HILL_FROM, THEIRS, towerLong, towerSpeed, towerTurn, towerWays } from './places.ts';
-import { calls, clings, lands, lastLadders, drop, fighting, hush, ladders, most, pane, send, unseen } from './ladders.ts';
+import { calls, clings, deckClear, lands, lastLadders, drop, fighting, hush, ladders, most, pane, send, unseen } from './ladders.ts';
 import { lines } from './lines.ts';
 
 // The siege. It runs every tick and reads the world. All memory is in the saved counters, so any moment can be restarted.
@@ -176,6 +176,8 @@ function towers(c: C) {
     // Out of the tower, over the bridge, onto the wall. For as long as it does not burn.
     const count = Math.min(3, most(c) - fighting(c));
     if (c.id === 'wall' && here > 1.6 && c.tick >= (counters[name + '/next'] ?? 0) && count > 0) {
+      // If the hatch is in view wait for a clear turn, without holding up the siege.
+      if (!deckClear(c, 4 + k, count)) { counters[name + '/next'] = c.tick + 12; return; }
       counters[name + '/next'] = c.tick + (c.players.length > 1 ? 7 : 10) * 30;
       send(c, 4 + k, count);
     }

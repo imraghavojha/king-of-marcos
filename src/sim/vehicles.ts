@@ -5,6 +5,7 @@ import { Button as B, type InputFrame, type PlayerState, type Vec3, type Vehicle
 import { CARS } from '../shared/car-specs.ts';
 import { gait, REEL } from '../shared/gait.ts';
 import { freePosition, strike } from '../shared/movement.ts';
+import { BESIDE, doorAt, doorsOf, HOLDS, wayRound } from '../shared/boards.ts';
 import { handling, integrateVehicle, outline, rainOf, reach, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 export { handling } from '../shared/vehicle.ts';
 import { unit, dist, type Car } from './state.ts';
@@ -92,10 +93,10 @@ function outOfReach(g: Game, p: PlayerState, v: Car) {
     end = Math.max(-o.front, Math.min(o.back, (x - vx) * s + (z - vz) * c));
   return g.world.covered(x, y, z, vx + side * c + end * s, vy, vz - side * s + end * c);
 }
-export function enter(g: Game, p: PlayerState, apply = true, only?: Car) {
-  if (p.vehicle !== null || !p.health) return false;
-  let best = Infinity,
-    selected = -1;
+/** The vehicle he can get into from here, the nearest one. */
+function inReach(g: Game, p: PlayerState, only?: Car): Car | undefined {
+  if (p.vehicle !== null || !p.health) return;
+  let best = Infinity, selected: Car | undefined;
   for (const v of g.s.vehicles) {
     if (only && v !== only) continue;
     const h = handling[v.kind],
@@ -111,10 +112,62 @@ export function enter(g: Game, p: PlayerState, apply = true, only?: Car) {
       d < best &&
       !outOfReach(g, p, v)
     ) {
-      selected = v.id;
+      selected = v;
       best = d;
     }
   }
+  return selected;
+}
+/** Steps until he sits, from the door on: as long as the picture of it takes (client/characters/players/boarding.ts). */
+const SITS = 13, MOUNTS = 22, /** Faster than this nobody walks round it to its door. */ ROLLS = 1.5, /** Steps after which he gives it up. */ GIVES_UP = 180;
+/**
+ * The use key beside a vehicle. He walks round it to the door of his seat, or to the one on the other side if that is nearer or his own is blocked, and
+ * gets in there. True if there is something to get into.
+ */
+export function board(g: Game, p: PlayerState, apply = true) {
+  const v = inReach(g, p);
+  if (!v || !apply) return !!v;
+  const near = Math.hypot(v.velocity[0], v.velocity[2]) > ROLLS || v.kind === 'glassBoat' || p.swimming || p.position[1] > v.position[1] + 0.6 ? null : nearestDoor(g, p, v);
+  // Whoever stands in it already, because it was put where he was, has no way to go.
+  if (!near || near.far < HOLDS || withinVehicle(v, p.position[0], p.position[2], 0)) { getIn(g, p, v); return true; }
+  p.boards = { car: v.id, side: near.side, fore: near.fore };
+  g.s.counters[`boards/${p.id}`] = g.s.time;
+  return true;
+}
+function getIn(g: Game, p: PlayerState, v: Car) {
+  const first = !v.occupants.length;
+  if (!enter(g, p, true, v)) return;
+  if (first && Math.hypot(v.velocity[0], v.velocity[2]) <= ROLLS && v.kind !== 'glassBoat') v.settles = v.kind === 'horse' ? MOUNTS : SITS;
+}
+/** The door with the shortest way to it. Behind the one there may be a wall or a drop. */
+function nearestDoor(g: Game, p: PlayerState, v: Car) {
+  let best: { side: 1 | -1; fore: number; far: number } | null = null;
+  for (const [side, fore] of doorsOf(v.kind, v.occupants.length)) {
+    const [x, z] = doorAt(v, side, fore), y = g.world.groundHeight(x, z, v.position[1] + 0.6);
+    if (Math.abs(y - v.position[1]) > 1 || g.world.blocked(x, y, z, 0.29, 1.7)) continue;
+    const { far } = wayRound(v, p.position[0], p.position[2], side, fore);
+    if (!best || far < best.far) best = { side, fore, far };
+    if (v.kind === 'bus') break;
+  }
+  return best;
+}
+/** After his step. Whoever turns away, wants his hands or is hit lets it be. */
+export function boarding(g: Game, p: PlayerState, f: InputFrame, pressed: number) {
+  const b = p.boards!, v = g.s.vehicles[b.car], since = g.s.time - (g.s.counters[`boards/${p.id}`] ?? 0), key = `boards/${p.id}/far`;
+  const stops = () => { delete p.boards; delete g.s.counters[`boards/${p.id}`]; delete g.s.counters[key]; };
+  if (!v || !(v.health > 0) || p.health <= 0 || p.vehicle !== null || p.stunt || p.floored || p.swimming || p.hooked !== undefined || p.carrying || p.dragging !== undefined ||
+    v.occupants.length >= handling[v.kind].seats || v.held !== undefined || Math.hypot(v.velocity[0], v.velocity[2]) > ROLLS * 2 || since > GIVES_UP ||
+    pressed & (B.use | B.jump | B.crouch | B.fire | B.aim | B.melee | B.throwItem)) return stops();
+  const { x, z, far } = wayRound(v, p.position[0], p.position[2], b.side, b.fore);
+  if (far < HOLDS) { stops(); getIn(g, p, v); return; }
+  const s = Math.sin(f.yaw), c = Math.cos(f.yaw), wx = f.moveX * c - f.moveY * s, wz = -f.moveX * s - f.moveY * c;
+  // The key he came with is still down for a moment, and it points at the car.
+  if (since > 5 && Math.hypot(wx, wz) > 0.5 && (wx * (x - p.position[0]) + wz * (z - p.position[2])) < 0 && wx * (v.position[0] - p.position[0]) + wz * (v.position[2] - p.position[2]) < 0) return stops();
+  // Something stands in the way round it. From here he gets in as well as he can.
+  if (since % 20 === 19) { if ((g.s.counters[key] ?? Infinity) - far < 0.3) { stops(); if (inReach(g, p, v)) getIn(g, p, v); return; } g.s.counters[key] = far; }
+}
+export function enter(g: Game, p: PlayerState, apply = true, only?: Car) {
+  const v = inReach(g, p, only), selected = v ? v.id : -1;
   if (selected < 0) return false;
   if (apply) {
     p.vehicle = selected;
@@ -154,11 +207,13 @@ function onBoat(v: Car, p: PlayerState, seat: number) {
  */
 function beside(g: Game, p: PlayerState, v: Car, seat: number): Vec3 | null {
   const h = handling[v.kind], W = g.world, sin = Math.sin(v.yaw), cos = Math.cos(v.yaw), [vx, vy, vz] = v.position;
-  // The first seat is on the left, the second on the right, two rows. On the bus everybody uses its left side, one behind the other.
-  const own = v.kind !== 'bus' && seat % 2 ? 1 : -1, rows = v.kind === 'bus' ? [0, -0.8, -1.6, -2.4] : h.length > 1.3 ? [0, -0.8, 0.8, -1.6] : [0, -0.7];
-  const first = rows[(v.kind === 'bus' ? seat : seat >> 1) % rows.length], fores = [first, ...rows.filter((r) => r !== first)];
+  // His own door first, or a step further along, then the one on the other side.
+  const more = v.kind === 'bus' ? [0, 0.7, -0.7] : h.length > 1.3 ? [0, -0.8, 0.8, -1.6] : [0, -0.7], ways: (readonly [number, number])[] = [];
+  for (const [side, fore] of doorsOf(v.kind, seat)) for (const off of more) ways.push([side, fore + off]);
+  // A bus that lies against something on that side lets them out on the other, by the window of the driver.
+  if (v.kind === 'bus') for (const fore of [4.4, 0]) ways.push([-1, fore]);
   const at = (side: number, fore: number): Vec3 => {
-    const x = vx + side * (outline[v.kind].wide + 0.58) * cos - fore * sin, z = vz - side * (outline[v.kind].wide + 0.58) * sin - fore * cos;
+    const x = vx + side * (outline[v.kind].wide + BESIDE) * cos - fore * sin, z = vz - side * (outline[v.kind].wide + BESIDE) * sin - fore * cos;
     return [x, W.groundHeight(x, z, vy + 0.4), z];
   };
   const { view: b, hp } = g.s.army;
@@ -168,12 +223,11 @@ function beside(g: Game, p: PlayerState, v: Car, seat: number): Vec3 | null {
     for (let i = 0; i < b.count; i++) if (hp[i] > 0 && Math.abs(b.y[i] - y) < 1.2 && Math.abs(b.x[i] - x) < 0.5 && Math.abs(b.z[i] - z) < 0.5) return true;
     return false;
   };
-  for (const side of [own, -own])
-    for (const fore of fores) {
-      const to = at(side, fore), [x, y, z] = to;
-      if (Math.abs(y - vy) < 1.2 && !W.blocked(x, y, z, 0.31, 1.75) && !W.covered(vx - fore * sin, vy + 1, vz - fore * cos, x, y + 1, z) && !taken(to)) return to;
-    }
-  for (const side of [own, -own]) { const to = at(side, 0); if (!W.blocked(...to, 0.31, 1.75)) return to; }
+  for (const [side, fore] of ways) {
+    const to = at(side, fore), [x, y, z] = to;
+    if (Math.abs(y - vy) < 1.2 && !W.blocked(x, y, z, 0.31, 1.75) && !W.covered(vx - fore * sin, vy + 1, vz - fore * cos, x, y + 1, z) && !taken(to)) return to;
+  }
+  for (const [side, fore] of ways) { const to = at(side, fore); if (!W.blocked(...to, 0.31, 1.75)) return to; }
   return null;
 }
 export function exit(g: Game, p: PlayerState, voluntary = false) {
@@ -186,6 +240,7 @@ export function exit(g: Game, p: PlayerState, voluntary = false) {
   if (index >= 0) {
     leaveSeat(v, index);
     v.occupants.splice(index, 1);
+    if (!index) delete v.settles;
   }
   clearFootprint(g, v);
   if (v.kind === 'glassBoat' && v.health) {
@@ -488,8 +543,8 @@ export function drive(g: Game) {
         exit(g, rider);
         continue;
       }
-      const side = h.width * (j % 2 ? 1 : -1) * 0.48,
-        fore = j > 1 ? -0.7 : 0.4;
+      const seat = CARS[v.kind]?.seats[j], side = seat ? seat[1] : h.width * (j % 2 ? 1 : -1) * 0.48,
+        fore = seat ? seat[0] : j > 1 ? -0.7 : 0.4;
       if (boat) onBoat(v, rider, j);
       else {
         rider.position[0] = p[0] - dz * side + dx * fore;

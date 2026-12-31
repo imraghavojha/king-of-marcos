@@ -97,6 +97,8 @@ export interface PlayerState {
   reloading: boolean;
   aiming: boolean;
   vehicle: EntityId | null;
+  /** He walks round a vehicle to its door, see boards.ts. */
+  boards?: import('./boards.ts').Boards;
   /** Online, his line is stuck: so many ticks he should have moved on already. His friends show him that much further. */
   behind?: number;
   /** Last input the sim has applied, for client prediction. */
@@ -130,6 +132,8 @@ export interface SoldierView {
 }
 
 export interface VehicleState {
+  /** So many steps until whoever got in at the wheel sits: until then his hands do nothing. */
+  settles?: number;
   /** As for players: the tick this state belongs to, only where the ground moves. */
   clock?: number;
   /** The piece of the course whose body it is now, by position in the course. Nobody can drive it, and `rotation` is its whole attitude. */

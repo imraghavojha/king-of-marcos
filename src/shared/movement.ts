@@ -1,6 +1,7 @@
 import { chest, stepUnder, stillUnder, TALL } from './under.ts';
 import { borne, fall, G, hurl, jerked, OFF_FEET, pull as takes, rises, struck, taken, topple } from './bodies.ts';
 import { drop, grab, stepStunt, swept } from './stunts.ts';
+import { toDoor } from './boards.ts';
 import { vehicleHeight, withinVehicle } from './vehicle.ts';
 import { ANIMS, TICK_DT as dt, UNITS } from './constants.ts';
 import { drive, facing, gait, PACE, packWish, REEL, reel, reeling, stagger, steepness } from './gait.ts';
@@ -38,6 +39,8 @@ export interface MovementWorld {
   push?(x: number, y: number, z: number, r: number, h: number): readonly [number, number, number] | null;
   /** Whether nothing stands between two places. */
   reaches?(x: number, y: number, z: number, X: number, Y: number, Z: number, r: number, h: number): boolean;
+  /** All vehicles that somebody can get into, by number. */
+  boats?: readonly import('./types.ts').VehicleState[];
   /** Everybody who plays. */
   crew?: readonly Pick<PlayerState, 'id' | 'position' | 'velocity' | 'health' | 'vehicle' | 'stunt'>[];
   ladder?(x: number, y: number, z: number): boolean;
@@ -292,7 +295,7 @@ function ladderOff(w: MovementWorld, [x, y, z]: Vec3, dx: number, dz: number): V
 
 /** One 30 Hz step. Omit out for pure prediction. The sim may reuse its state as out. */
 export function stepMovement(state: PlayerState, input: InputFrame, world: MovementWorld = flatWorld, out?: PlayerState): PlayerState {
-  const p = walk(state, input, world, out);
+  const p = walk(state, state.boards ? toDoor(state, input, world.boats) : input, world, out);
   // Whoever wants to go somewhere is on his way, even if his legs have only just begun.
   if (world.crew && world.steerCrew === false) giveWay(p, world);
   else if (world.crew && Math.abs(input.moveX) + Math.abs(input.moveY) < 0.1) makeRoom(p, world);

@@ -1,9 +1,9 @@
-// What was mended in today's cars (switch off) before the release: docs/handoff/cars/page.md says why.
+// Cars against other cars, walls and kerbs.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { cars } from '../../../src/shared/solid.ts';
 import { Button as B, type VehicleId, type VehicleState } from '../../../src/shared/types.ts';
-import { stepVehicle, type VehicleWorld } from '../../../src/shared/vehicle.ts';
+import { outline, stepVehicle, type VehicleWorld } from '../../../src/shared/vehicle.ts';
 import { World } from '../../../src/sim/world.ts';
 import { Game } from '../../../src/sim/index.ts';
 import { arena, building, config, wall } from '../arenas.ts';
@@ -14,15 +14,26 @@ import { vehicles } from '../../../src/client/vehicles/api.ts';
 import { built, drawn, keys, look } from './both.ts';
 
 const was = cars.on;
-before(() => { cars.on = false; });
+before(() => { cars.on = true; });
 after(() => { cars.on = was; });
 const KINDS: readonly VehicleId[] = ['pickup', 'sedan', 'suburban', 'bus'];
 const fresh = (kind: VehicleId, kmh: number): VehicleState => ({ id: 0, kind, position: [0, 0, 0], rotation: [0, 0, 0, 1], velocity: [0, 0, -kmh / 3.6], driveSpeed: kmh / 3.6, steer: 0, wheelSpin: 0, health: 1000, occupants: [0] });
 const lot = (kind: VehicleId, cars: object[], walls = false) => {
   const g = new Game(config(3, 1), { mission: arena({ setup: [{ vehicle: kind, at: [0, 0, 0] }, ...cars] } as never), buildings: walls ? [building(wall([0, 1.5, -26], [9, 1.5, 0.3], { health: 1e6 }))] : [] });
   let seq = 0; const go = (n: number, f: object, each: () => void = () => {}) => { for (let i = 0; i < n; i++) { g.input(0, keys({ seq: ++seq, ...f })); g.tick(); each(); } };
-  go(1, { buttons: B.use }); go(1, {}); assert.equal(g.s.players[0].vehicle, 0);
+  // He walks to its door and sits down first. Two that stood in each other roll apart meanwhile, and then he asks again.
+  for (let t = 0; t < 120 && (g.s.players[0].vehicle === null || g.s.vehicles[0].settles); t++) go(1, t % 40 || g.s.players[0].vehicle !== null ? {} : { buttons: B.use }); go(1, {}); assert.equal(g.s.players[0].vehicle, 0);
   return { g, go, v: g.s.vehicles[0], o: g.s.vehicles[1] };
+};
+/** How deep one car is in another, m: along the shortest way out of the four sides of both. */
+const inside = (a: VehicleState, b: VehicleState) => {
+  const box = (v: VehicleState) => { const { wide, front, back } = outline[v.kind], s = 2 * v.rotation[1] * v.rotation[3], c = 1 - 2 * v.rotation[1] ** 2, m = (front - back) / 2; return { x: v.position[0] - s * m, z: v.position[2] - c * m, s, c, wide, long: (front + back) / 2 }; };
+  const p = box(a), q = box(b), dx = q.x - p.x, dz = q.z - p.z; let least = Infinity;
+  for (const { s, c } of [p, q]) for (const [ux, uz] of [[s, c], [c, -s]]) {
+    const far = (o: typeof p) => Math.abs(o.s * ux + o.c * uz) * o.long + Math.abs(o.c * ux - o.s * uz) * o.wide;
+    least = Math.min(least, far(p) + far(q) - Math.abs(dx * ux + dz * uz));
+  }
+  return least;
 };
 const saloon = (at: number[], yaw = Math.PI / 2, more = {}) => ({ vehicle: 'sedan', at, yaw, ...more });
 test('nobody drives through another car: it is pushed aside, both lose for it, and nobody dies of it', () => {
@@ -37,8 +48,13 @@ test('nobody drives through another car: it is pushed aside, both lose for it, a
 test('a car against a wall holds whoever pushes it, and he gets away backwards', () => {
   for (const kind of KINDS) {
     const { go, v, o } = lot(kind, [saloon([0, 0, -23])], true);
-    go(240, { moveY: 1 }); assert.ok(v.position[2] > o.position[2] + 1.5, `${kind} stands at ${v.position[2].toFixed(1)}, the saloon at ${o.position[2].toFixed(1)}`); assert.ok(v.health > 0, kind);
-    const at = v.position[2]; go(90, { moveY: -1 }); assert.ok(v.position[2] > at + 4, `${kind} came ${(v.position[2] - at).toFixed(1)} m back`);
+    // Thrown aside by the blow it may well find its way round the saloon. Through it or through the wall it does not go.
+    // In the one step of the blow itself the front folds; in the next one they stand side by side.
+    let deep = 0, long = 0, most = 0, back = 0;
+    go(240, { moveY: 1 }, () => { const d = inside(v, o); deep = Math.max(deep, d); most = Math.max(most, (long = d > 0.06 ? long + 1 : 0)); back = Math.max(back, -v.speed); });
+    assert.ok(deep < 0.16 && most <= 1, `${kind} is ${(deep * 100).toFixed(0)} cm in the saloon, and more than 6 cm for ${most} steps`); assert.ok(v.position[2] > -25.7 || Math.abs(v.position[0]) > 9, `${kind} is in the wall: ${v.position}`); assert.ok(v.health > 0, kind);
+    assert.ok(back < 2.2, `${kind} is thrown back at ${back.toFixed(1)} m/s`);
+    const [x, , z] = v.position; go(90, { moveY: -1 }); assert.ok(Math.hypot(v.position[0] - x, v.position[2] - z) > 4, `${kind} came ${Math.hypot(v.position[0] - x, v.position[2] - z).toFixed(1)} m back`);
   }
 });
 test('whoever is put into another car drives out of it', () => {
@@ -47,7 +63,8 @@ test('whoever is put into another car drives out of it', () => {
 test('a car that a mission sends gets past an empty one in its way: that one gives way as far as it must, and no further', () => {
   const { go, g } = lot('bus', [saloon([40, 0, -20], 0, { tag: 'a' }), saloon([40, 0, -45], 0), { patrol: 'a', route: [[40, 0, -80]], speed: 9 }]);
   go(240, {}); const [, a, b] = g.s.vehicles;
-  assert.ok(a.position[2] < -60, `it came to ${a.position[2].toFixed(1)}`); assert.ok(Math.hypot(b.position[0] - 40, b.position[2] + 45) < 6, `the empty one went to ${b.position.map((n) => n.toFixed(1))}`);
+  // Hit in the back half a metre off its middle by a car as heavy as itself at 9 m/s, one with locked wheels goes 7 to 8 m before that one is past it.
+  assert.ok(a.position[2] < -60, `it came to ${a.position[2].toFixed(1)}`); assert.ok(Math.hypot(b.position[0] - 40, b.position[2] + 45) < 8.5, `the empty one went to ${b.position.map((n) => n.toFixed(1))}`);
   assert.ok(Math.abs(a.position[0] - b.position[0]) > 1.7 || Math.abs(a.position[2] - b.position[2]) > 4.3, 'they stand in each other');
 });
 const own = new World([]);
@@ -55,12 +72,13 @@ const town = (boats: VehicleState[]) => { own.boats = boats; return own as unkno
 test('the driver\'s own machine sees the same blow as the host, to the last digit', () => {
   const { go, g, v, o } = lot('pickup', [saloon([0.4, 0, -22])]); v.speed = v.driveSpeed = 14;
   let same = 0, blows = 0;
-  for (let i = 0; i < 40; i++) {
+  // Until they have met, and half a second longer.
+  for (let i = 0; i < 70; i++) {
     const before = structuredClone(g.s.vehicles), f = keys({ moveY: 0.3 }), mine = stepVehicle(before[0], f, town(before));
     const fast = v.speed; go(1, { moveY: 0.3 }); if (fast - v.speed > 1) blows++;
     assert.deepEqual([mine.position[0], mine.position[2], mine.speed, mine.slip], [v.position[0], v.position[2], v.speed, v.slip]); same++;
   }
-  assert.ok(same === 40 && blows >= 1 && o.position[2] < -22);
+  assert.ok(same === 70 && blows >= 1 && o.position[2] < -22);
 });
 
 test('the wheels take a kerb and the body follows on its springs, it never jumps', { skip: !built }, () => {

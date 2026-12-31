@@ -1,0 +1,56 @@
+import { Button as B, type EntityId, type InputFrame, type PlayerState, type VehicleId, type VehicleState } from './types.ts';
+import { outline } from './vehicle.ts';
+
+// Getting into a vehicle. Whoever presses the key anywhere beside one walks round it to the door by himself, and only there he is in it: from behind a bus he
+// was at its wheel within one step, eight metres further on. Both sides of the wire take these steps, so his own machine shows them at once.
+
+/** On his way round a vehicle to the door he gets in by. */
+export interface Boards { car: EntityId; /** 1: on its right, -1: on its left. */ side: 1 | -1; /** Metres ahead of its middle. */ fore: number }
+
+/** Metres from its flank to the middle of whoever stands at the door. */
+export const BESIDE = 0.58;
+/** Metres from the door within which he takes hold of it. */
+export const HOLDS = 0.8;
+type Door = readonly [side: 1 | -1, fore: number];
+const BUS: readonly Door[] = [[1, 5.1], [1, -0.85]];
+/** The doors by which one gets to this seat, the best one first. The first seat is on the left, the second on the right, two rows. A bus has both its doors on the
+ * right, and through the rear one nobody gets to the wheel without walking through the whole bus. */
+export function doorsOf(kind: VehicleId, seat: number): readonly Door[] {
+  if (kind === 'bus') return seat < 2 ? BUS : [BUS[1], BUS[0]];
+  const own = seat % 2 ? 1 : -1, fore = seat > 1 && kind !== 'golfCart' && kind !== 'dirtBike' && kind !== 'horse' ? -0.8 : 0;
+  return [[own, fore], [-own as 1 | -1, fore]];
+}
+const place = (v: Pick<VehicleState, 'position' | 'rotation'>, right: number, ahead: number): [number, number] => {
+  const s = 2 * v.rotation[1] * v.rotation[3], c = 1 - 2 * v.rotation[1] ** 2;
+  return [v.position[0] + right * c - ahead * s, v.position[2] - right * s - ahead * c];
+};
+export const doorAt = (v: Pick<VehicleState, 'kind' | 'position' | 'rotation'>, side: number, fore: number) => place(v, side * (outline[v.kind].wide + BESIDE), fore);
+/** The way round it on foot: where to go next, and how far it is in all. */
+export function wayRound(v: Pick<VehicleState, 'kind' | 'position' | 'rotation'>, x: number, z: number, side: number, fore: number): { x: number; z: number; far: number } {
+  const o = outline[v.kind], s = 2 * v.rotation[1] * v.rotation[3], c = 1 - 2 * v.rotation[1] ** 2, dx = x - v.position[0], dz = z - v.position[2];
+  // Its own frame, the door always on the right.
+  const right = (dx * c - dz * s) * side, ahead = -dx * s - dz * c, out = o.wide + BESIDE;
+  let to: [number, number] = [out, fore], far = Math.sqrt((right - out) ** 2 + (ahead - fore) ** 2);
+  if (right < o.wide + 0.38) {
+    far = Infinity;
+    for (const end of [o.front + BESIDE, -o.back - BESIDE]) {
+      const past = end > 0 ? ahead > end - 0.25 : ahead < end + 0.25, last = out + Math.abs(end - fore);
+      // Beside it on the wrong side he first has to come to its end.
+      const near = past || right > -o.wide - 0.05 ? Math.sqrt((out - right) ** 2 + (end - ahead) ** 2) + last - out : Math.sqrt((out + right) ** 2 + (end - ahead) ** 2) + out + last;
+      if (near >= far) continue;
+      far = near; to = past || right > -o.wide - 0.05 ? [out, end] : [-out, end];
+    }
+  }
+  const [X, Z] = place(v, to[0] * side, to[1]);
+  return { x: X, z: Z, far };
+}
+/** What his legs do instead of what his hand says, as long as he is on his way there. */
+export function toDoor(p: PlayerState, f: InputFrame, boats?: readonly VehicleState[]): InputFrame {
+  const v = boats?.[p.boards!.car];
+  if (!v) return f;
+  const to = wayRound(v, p.position[0], p.position[2], p.boards!.side, p.boards!.fore), dx = to.x - p.position[0], dz = to.z - p.position[2], d = Math.sqrt(dx * dx + dz * dz);
+  if (d < 0.02) return { ...f, moveX: 0, moveY: 0, buttons: f.buttons & ~LEGS };
+  const s = Math.sin(f.yaw), c = Math.cos(f.yaw), pace = Math.min(1, 0.4 + to.far * 0.5) / d;
+  return { ...f, moveX: (dx * c - dz * s) * pace, moveY: -(dx * s + dz * c) * pace, buttons: (f.buttons & ~LEGS) | (to.far > 3 ? B.sprint : 0) };
+}
+const LEGS = B.sprint | B.jump | B.crouch;

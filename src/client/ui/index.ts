@@ -194,7 +194,7 @@ export function create(): ClientModule {
 
       // The simulation says what the key would do, from the same rules that then do it. The snapshot's copy of the player has it, the predicted one doesn't.
       const own = snapshot.players.find((p) => p.id === me.id);
-      pack.show(own ?? me, snapshot, !!ctx.usingPad);
+      pack.show(own ?? me, snapshot, !!ctx.usingPad, ctx.camera);
       root.classList.toggle('packing',own?.pack?.opened !== undefined);
       const use = own?.use ?? (me.stance === 'downed' && snapshot.players.length === 1 ? 'help' : null);
       if (use) act.data = use === 'drive' && me.vehicle !== null ? 'Get out' : use === 'work' ? workWords(ctx.level.mission.props, snapshot, me.position) : WORDS[use];

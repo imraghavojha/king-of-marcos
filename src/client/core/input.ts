@@ -1,4 +1,5 @@
 import { Button as B } from '../../shared/types.ts';
+import { anchor, type Pack } from '../../shared/pockets.ts';
 import { settings } from './settings.ts';
 
 // Ctrl is left alone on purpose: Ctrl+W would close the tab in the middle of a fight.
@@ -16,7 +17,20 @@ export class Input {
   moveX = 0;
   moveY = 0;
   packing = false;
-  private sweep = 0;
+  pack?: Pack;
+  private wheelPixels = 0;
+  private wheelAt = 0;
+  private number(code: string) {
+    if (!/^Digit[1-9]$/.test(code)) return;
+    const slot = Number(code[5]) - 1;
+    if (!this.packing) return this.select(slot);
+    const bag = this.pack;
+    if (!bag || slot >= bag.loops.length) return;
+    // With three loops any other one is a single turn away. Both halves
+    // of a brick select the same item. Selection alone never uses it.
+    const to = anchor(bag, slot);
+    if (to !== bag.slot) this.latchPocket((to - bag.slot + 3) % 3 === 1 ? B.nextPocket : B.prevPocket);
+  }
   private selecting = 0;
   private latchPocket(button: number) { this.latched |= button; }
   slot = 0;
@@ -47,6 +61,7 @@ export class Input {
             if (!this.active || !this.early.delete(e.code)) return;
             this.usingPad = false;
             this.keys.add(e.code);
+            this.number(e.code);
             if (e.code in KEYS) this.press(KEYS[e.code]);
           });
         }
@@ -63,7 +78,7 @@ export class Input {
       this.keys.add(e.code);
       this.tapped.add(e.code);
       if (e.code in KEYS) this.press(KEYS[e.code]);
-      if (!this.packing && /^Digit[1-9]$/.test(e.code)) this.select(Number(e.code[5]) - 1);
+      this.number(e.code);
     });
     window.addEventListener('keyup', (e) => { this.early.delete(e.code); this.keys.delete(e.code); if (e.code in KEYS) this.release(KEYS[e.code]); });
     window.addEventListener('blur', () => this.clear());
@@ -77,8 +92,17 @@ export class Input {
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('mousemove', (e) => { if (this.active) { this.lookX += e.movementX; this.lookY += e.movementY; } });
     window.addEventListener('wheel', (e) => { if (this.active && e.deltaY) {
+      if (e.ctrlKey || e.metaKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      // A trackpad emits a stream of tiny deltas, including after release.
+      // Keep full mouse notches immediate, ignore the inertial tail.
+      if (e.timeStamp - this.wheelAt > 160 || this.wheelPixels * e.deltaY < 0) this.wheelPixels = 0;
+      this.wheelAt = e.timeStamp;
+      this.wheelPixels += e.deltaY * (e.deltaMode ? 48 : 1);
+      if (Math.abs(this.wheelPixels) < 48) return;
+      this.wheelPixels = 0;
+      this.usingPad = false;
       if (this.packing) this.latchPocket(e.deltaY < 0 ? B.prevPocket : B.nextPocket);
-      else this.select((this.slot + Math.sign(e.deltaY) + this.slots) % this.slots); } }, { passive: true });
+      else if (this.slots) this.select((this.slot + Math.sign(e.deltaY) + this.slots) % this.slots); } }, { passive: true });
   }
 
   /** Whether a key may take the mouse now. The game says so (game.ts). */
@@ -96,7 +120,11 @@ export class Input {
   select(slot: number) { if (slot >= 0 && slot < this.slots) this.slot = slot; }
   press(button: number) { this.held |= button; this.latched |= button; }
   release(button: number) { this.held &= ~button; }
-  clear() { this.held = 0; this.keys.clear(); this.tapped.clear(); }
+  clear() {
+    this.held = this.latched = this.padHeld = this.padShift = this.selecting = 0;
+    this.moveX = this.moveY = this.lookX = this.lookY = this.wheelPixels = 0;
+    this.keys.clear(); this.tapped.clear(); this.early.clear();
+  }
 
   /** What the mouse has turned since the last `poll`, without taking it away. For a picture that is drawn later than it was worked out. */
   since(zoom: number): [yaw: number, pitch: number] {
@@ -116,13 +144,6 @@ export class Input {
     this.tapped.clear();
     const scale = settings.sensitivity * (1 + (settings.aimSensitivity - 1) * zoom), flip = settings.invertY ? -1 : 1;
     let yaw = -this.lookX * RADIANS_PER_PIXEL * scale, pitch = -this.lookY * RADIANS_PER_PIXEL * scale * flip;
-    if (this.packing) {
-      this.sweep += this.lookX;
-      if (Math.abs(this.sweep) > 48) {
-        this.latchPocket(this.sweep < 0 ? B.prevPocket : B.nextPocket);
-        this.sweep = 0;
-      }
-    } else this.sweep = 0;
     this.lookX = this.lookY = 0;
     const pad = this.enabled ? navigator.getGamepads?.().find((p) => p?.mapping === 'standard') : null;
     if (pad) {
@@ -142,11 +163,12 @@ export class Input {
       if (this.padHeld & ~now) this.release(this.padHeld & ~now);
       this.padHeld = now;
       const shift = Number(pad.buttons[15]?.pressed ?? 0) - Number(pad.buttons[14]?.pressed ?? 0);
+      if (shift) this.usingPad = true;
       if (this.packing) {
         const side = shift || (Math.abs(lx) > 0.65 ? Math.sign(lx) : 0);
         if (side && this.selecting !== side) this.latchPocket(side < 0 ? B.prevPocket : B.nextPocket);
         this.selecting = side;
-      } else if (shift && !this.padShift) this.select((this.slot + shift + this.slots) % this.slots);
+      } else if (this.slots && shift && this.padShift !== shift) this.select((this.slot + shift + this.slots) % this.slots);
       this.padShift = shift;
     }
     // Its cable came out or its battery is empty. What it held down it holds no longer, or he would shoot for ever.

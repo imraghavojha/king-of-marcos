@@ -52,10 +52,23 @@ export function solidRay(world: World | null, o: Vec3, d: Vec3, limit: number, e
 
 /** What the crosshair is on. Starts beside the player so nothing between the camera and the shoulder blocks the aim. */
 export function aimPoint(world: World | null, soldiers: SoldierView | undefined, death: number, camera: Vec3, look: Vec3, eye: Vec3): Vec3 {
-  const skip = Math.max(0, (eye[0] - camera[0]) * look[0] + (eye[1] - camera[1]) * look[1] + (eye[2] - camera[2]) * look[2]) + 0.45;
+  const skip = Math.max(0, (eye[0] - camera[0]) * look[0] + (eye[1] - camera[1]) * look[1] + (eye[2] - camera[2]) * look[2]) + 0.03;
   const start: Vec3 = [camera[0] + look[0] * skip, camera[1] + look[1] * skip, camera[2] + look[2] * skip];
   const range = 600, hit = Math.min(solidRay(world, start, look, range), soldierRay(soldiers, death, start, look, range), range);
-  // Very close targets would swing the gun sideways across the body.
-  const reach = Math.max(hit, 1.4);
+  // Preserve the true depth even when the mark is closer than the barrel.
+  const reach = hit;
   return [start[0] + look[0] * reach, start[1] + look[1] * reach, start[2] + look[2] * reach];
 }
+
+/** The simulation shoots from the player's eye line, not from the lens.
+ * Stop the second ray at the sight target. Penetration still belongs to combat. */
+export function barrelBlock(world: World | null, origin: Vec3, target: Vec3, range: number): Vec3 | undefined {
+  const to: Vec3 = [target[0] - origin[0], target[1] - origin[1], target[2] - origin[2]];
+  const distance = Math.hypot(...to);
+  if (!world || distance < 0.05) return;
+  for (let i = 0; i < 3; i++) to[i] /= distance;
+  const limit = Math.min(range, distance), at = solidRay(world, origin, to, limit);
+  if (at < limit - 0.04) return [origin[0] + to[0] * at, origin[1] + to[1] * at, origin[2] + to[2] * at];
+}
+
+export const blockedSight = new WeakMap<object, Vec3>();

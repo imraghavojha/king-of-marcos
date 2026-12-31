@@ -717,6 +717,25 @@ function hand(c: C, freed: Campaign['freed']) {
   const g = host(c), course = g.world.course!;
   if (c.big === 'crush') mark(c, 'breach/pushes');
   const near = past(c, 'hand') || (c.big === 'crush' && crew(c).some((p) => p.position[0] > CREST.west - 5));
+  // The two on the north landing are still visible when help arrives.
+  // Hand off at their own posts and walk them up the existing north steps.
+  const hands = helpers(freed);
+  if (past(c, 'silence')) hands.forEach((one, k) => {
+    if (one.id !== 'binder' && one.id !== 'swimmer') return;
+    const id = 'breach/' + k;
+    if (mark(c, 'breach/north/' + k)) {
+      c.act({ person: id, kind: one.kind ?? 'neighbour', at: one.at });
+      c.act({ person: id, mode: 'wait' });
+    }
+    if (past(c, 'hold')) return;
+    const lane = one.id === 'swimmer' ? -313.9 : -312.5;
+    const turn = 'breach/turn/' + k, stair = 'breach/stair/' + k;
+    if (c.counters[turn] === undefined) {
+      if (climbs(c, id, [lane, -7.5, 33.25])) mark(c, turn);
+    } else if (c.counters[stair] === undefined) {
+      if (climbs(c, id, [lane, CREST.top, 37.85])) mark(c, stair);
+    } else climbs(c, id, [CREST.at[0] - 0.4, CREST.top, HANDS[k]]);
+  });
   // The last rank has cleared the foot while the players still face the
   // press. Waiting until somebody reached the lip showed four people arriving at once.
   if (c.counters['breach/helpers'] === undefined && past(c, 'meet')) {
@@ -724,16 +743,19 @@ function hand(c: C, freed: Campaign['freed']) {
       group(c, 'press').every(i => g.s.army.view.x[i] < -309.1);
     if (clear || near || since(c, 'breach/pushes') > 2.5) {
       mark(c, 'breach/helpers');
-      helpers(freed).forEach(({ kind = 'neighbour' }, k) => {
+      hands.forEach(({ kind = 'neighbour' }, k) => {
+        if (c.counters['breach/north/' + k] !== undefined) return;
         c.act({ person: 'breach/' + k, kind, at: [-308.1, -7.8, HANDS[k]] });
         c.act({ person: 'breach/' + k, mode: 'wait' });
       });
     }
   }
   // A metre from the edge, so that whoever comes to its foot sees who will pull him up, and hangs there for a third of a second and not for a whole one.
-  if (near && !past(c, 'hold')) helpers(freed).forEach((_, k) => climbs(c, 'breach/' + k, [CREST.at[0] - 0.4, CREST.top, HANDS[k]]));
+  if (near && !past(c, 'hold')) hands.forEach((_, k) => {
+    if (c.counters['breach/north/' + k] === undefined) climbs(c, 'breach/' + k, [CREST.at[0] - 0.4, CREST.top, HANDS[k]]);
+  });
   // Where nobody of ours reaches down he pulls himself up.
-  const reach = helpers(freed).length;
+  const reach = hands.length;
   if (c.big === 'hand' && mark(c, 'breach/lips')) HANDS.forEach((_, k) => { if (k >= reach) { c.act({ course: 'hand' + k, open: false }); c.act({ course: 'lip' + k, open: true }); } });
   if (c.big === 'hand') crew(c).forEach((p) => {
     // He has got to the foot of it, and the next thing he feels is somebody at his collar.
@@ -871,7 +893,7 @@ function hold(c: C, freed: Campaign['freed']) {
     mark(c, 'breach/hold');
     // Whoever pulled somebody up goes to one end of the heap, out of his picture, and takes his rifle again: from there on he is a friend like the others.
     if (since(c, 'breach/hold') > 0.8) aside(freed).forEach(({ id, to }) => climbs(c, id, to));
-    if (since(c, 'breach/hold') > 1.5) g.s.people = g.s.people.filter((h) => { const one = aside(freed).find((q) => q.id === h.id); return !one || (flat(h.position[0], h.position[2], one.to[0], one.to[2]) > 0.1 && since(c, 'breach/hold') < 8); });
+    if (since(c, 'breach/hold') > 1.5) g.s.people = g.s.people.filter((h) => { const one = aside(freed).find((q) => q.id === h.id); return !one || flat(h.position[0], h.position[2], one.to[0], one.to[2]) > 0.1; });
     const one = since(c, 'breach/rush1'), two = since(c, 'breach/rush2'), rest = since(c, 'breach/breath');
     if (one < 0 && mark(c, 'breach/rush1')) rush(c, 1);
     // It breaks when most of them lie there, or when they have had enough of it.

@@ -7,6 +7,8 @@ declare const __SIM_BUILD__: string;
 export interface SoloChoice { signal: string; tick: number }
 export interface SoloSlot {
   checkpoint: Checkpoint;
+  /** Leaving mid-step saves exactly here. A wipe still uses the last safe point. */
+  retry?: Checkpoint;
   choices: SoloChoice[];
 }
 interface Summary {
@@ -59,11 +61,26 @@ export async function continuation() {
 }
 
 /** A checkpoint is a structured clone of the simulation, including typed arrays. Never mix simulation builds: of another one only the act counts. */
-export async function resumeSlot(config: SessionConfig): Promise<{ point?: Checkpoint; act?: string; choices: SoloChoice[] }> {
-  const summary = await continuation().catch(() => undefined);
-  if (!summary || summary.mission !== config.mission) return { choices: [] };
-  const slot = summary.build === __SIM_BUILD__ && summary.character === config.players[0].character ? await read<SoloSlot>('slot').catch(() => undefined) : undefined;
-  return { point: slot?.checkpoint, act: summary.act, choices: (slot?.choices ?? summary.choices ?? []).filter((c) => typeof c?.signal === 'string') };
+export async function resumeSlot(config: SessionConfig): Promise<{ point?: Checkpoint; retry?: Checkpoint; act?: string; choices: SoloChoice[] }> {
+  // Read both keys in one transaction. Another window can save a completely
+  // different character or mission between two independent reads.
+  const database = await open().catch(() => undefined);
+  if (!database) return { choices: [] };
+  return new Promise(resolve => {
+    const tx = database.transaction('campaign');
+    const store = tx.objectStore('campaign');
+    const summary = store.get('summary'), body = store.get('slot');
+    tx.onabort = () => resolve({ choices: [] });
+    tx.oncomplete = () => {
+      const meta = summary.result as Summary | undefined, slot = body.result as SoloSlot | undefined;
+      if (!usable(meta, __SIM_BUILD__) || meta.mission !== config.mission) return resolve({ choices: [] });
+      const same = meta.build === __SIM_BUILD__ && meta.character === config.players[0].character &&
+        slot?.checkpoint?.mission === config.mission && slot.checkpoint.state?.time === meta.tick;
+      const choices = same ? slot?.choices ?? meta.choices : meta.choices;
+      resolve({ point: same ? slot?.checkpoint : undefined, retry: same ? slot?.retry : undefined, act: meta.act,
+        choices: Array.isArray(choices) ? choices.filter(c => typeof c?.signal === 'string' && Number.isFinite(c.tick)) : [] });
+    };
+  });
 }
 
 /** A new campaign: nothing to continue. */

@@ -19,7 +19,7 @@ import { pocket, tossing } from './toss.ts';
 import { alone, canFree } from './hook.ts';
 import { jamming, pedal } from './truck.ts';
 import { isJunk } from '../shared/toss.ts';
-import { enter, exit, handling } from './vehicles.ts';
+import { board, boarding, exit, handling } from './vehicles.ts';
 import { ownGun, takeGun, usefulGun, backToGun, nextGun, slotOf, swapGun } from './guns.ts';
 import { counter, dist, type Inventory } from './state.ts';
 import type { Game } from './index.ts';
@@ -298,7 +298,7 @@ export function interact(g: Game, p: PlayerState, k: Inventory, apply = false): 
   }
   // Held, not pressed. See jamming().
   if (pedal(g, p)) return 'jam';
-  if (enter(g, p, apply)) return 'drive';
+  if (board(g, p, apply)) return 'drive';
   return g.runtime.canWork(p) ? 'work' : null;
 }
 function revive(g: Game, i: number) {
@@ -476,7 +476,8 @@ export function playerTick(g: Game, i: number) {
     return;
   }
   if (!down && p.vehicle === null && g.s.pickups.length) collect(g, p, k);
-  if (!down && pressed & B.use) interact(g, p, k, true);
+  if (p.boards) boarding(g, p, f, pressed);
+  else if (!down && pressed & B.use) interact(g, p, k, true);
   // On his back, or with somebody across his shoulders, he has no hand free.
   if (p.floored || p.carrying || p.under || noHand(p)) {
     p.aiming = p.reloading = false;
