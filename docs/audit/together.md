@@ -1,29 +1,45 @@
 # Playing together
 
-Developer tested on one Mac. [Tool](../../tools/play/TOGETHER.md), seed 1, muted Low 800 × 450 Chrome contexts, real WebSockets and Room. Exact orders, paired pictures, films and page logs under `reports/together/` in this worktree (`orders.sh`). 30 Hz controlled playback. No judgment on hardware latency, retry time or sound.
+By the owner of playing together, who also repaired it: **developer tested, nothing here is independently approved.** One Mac, seed 1, [real pages](../../tools/play/TOGETHER.md) at Low 800 × 450, real WebSockets and Room, 80 ms and 2 % loss unless it says otherwise. No judgment on two separate machines, sound or loading time.
 
-## What each saw
+## Repaired
 
-- **01 home, 31c74cf70, 0 ms.** Play → With friends. Escape showed ABCDE. Join accepted it 0.6 s late. At tick 94 the host reached for his bedside phone while the guest saw him standing at the desk. Space skipped for one and jumped for the other (`home/004` films). After W and D both saw two standing by the chair, unarmed, 100 health, “Look around”. A 1 s absence kept the body. Guest returned as player 1.
-- **01 overpass → 02 line, 81d43cce4, 2% loss.** `cross/` at 80 ms. Same closing line and skip. Only host could choose Interstate 35. Both reloaded into the rainy pickup scene. Earlier `change/` left the guest in the bedroom during the ending. Fixed the tool in cab273d7d by staging the group after all joins. In 02 they exited, walked and fired together, both pistols at 13. At 150 ms, placed at opposite doors, E 0.4 s apart seated both. Passenger fired to 10, exited and was placed ahead. The truck pushed him without damage. The crosshair landed on his own cap (`025`). A staged wipe restored both seats.
-- **Four pages, 02 line.** `road/`, cab273d7d, 150 ms, 2% loss. Two standing in the bed. All agreed on seats 0–3, ammo 15/12/15/13, 100 health, “Get past the bridge”. Staged roadside damage and held E. Host saw Help, guest Getting up, others progress. All reported 78 health after rescue. Guest placed ahead of pickup moved 1.25 m without further damage. Wipe returned just the driver seated. `repeat/021` on 81d43cce4 confirmed checkpoint 498 had exactly that arrangement.
-- **81d43cce4, 0/80/150 ms, 2% loss.** `doors/` all four exited and reboarded manually at each delay. At displayed tick 610 two pages counted two occupants and two counted three. Waiting two seconds before aiming let rear passengers finish boarding. All agreed on four riders, then 15/11/9/9 rounds while driving. `fight/` staged two by the blue sedan. Firing side by side they differed by one round at tick 374. Both saw fallen enemies, empty pistols then 15 each after reload. After 5.5 s offline the host saw “Aadin lost connection”. Guest 1 returned with health 78, 15 rounds and the same goal.
-- **Cost excluding queues.** `home` took 42.7 s including rejoin. Summed process RSS rose from 4,895 MiB to 7,805 (+2,910), peak sampled 7,847. Four pages took 34–45 s to first capture and 61–79 s including 24–30 game seconds. Sampled peaks 8,560–14,064 MiB. Shared pages may count twice.
+| What one saw | Cause | Now | Check that was red before |
+|---|---|---|---|
+| Whoever sat beside the driver and shot hit nobody: 3 of 19 aimed rounds at 80 km/h | He is drawn in the car as it was 200 ms ago and aims at the men of that moment. The room let his round start where the car is by now | It starts where he saw himself (`shotFrom()` in `src/sim/combat.ts`): 18 of 19, 19 of 19 at a standstill | `tests/net/deck.test.ts` |
+| On the deck of the glass boat under way he stood 2.2 m off his place on his own screen. Whoever drove saw him up to 6.2 m behind it | Boat and man came from different moments. In a hole in the line the boat went on and he did not | His steps are taken on the boat, and he is drawn on it where it is drawn: less than 1 mm | the same |
+| – | The playout evened out a stuck car in the very packet that the prediction stands on | It has its own copy | the same |
+| Among many men he was pulled back again and again (mission 3: 28 times over 25 cm in 45 s) | His own machine knew only the men named in the newest packet, and none of them walked while it replayed his steps | It knows all of them, and they walk on (`march()` in `src/client/core/mirror.ts`): 5 times | `tests/net/men.test.ts` |
+| Whoever came back while his friend sat, hung or crept had no body for as long as that lasted, 45 s in mission 3 | `comeBack()` took no friend with a `stunt` | Beside him after three seconds. Not seen on real pages since | `tests/net/away.test.ts` |
+| A late guest saw nothing of the opening film, and stood in it | The film was an event, and events are not repeated | The snapshot says which film runs and since when. He joins it where the others are; if it is over, he stands beside them, free | `tests/net/mission-start.test.ts`, `tests/stage/film/film.test.ts` |
+| Pushed by a car after a lost packet he shot 0.54 m ahead of it at 6 m/s | **Not** a field shared by crowd and car: there was no crowd in any tick. The push began in a hole of 250 ms, and his machine heard of it three ticks late, with six steps on their way. Nobody can know it earlier, so the 0.54 m remain | On his screen he goes there at 2.5 to 3.3 m/s | `tests/net/cars.test.ts` |
 
-## Shared repairs
+**Slipping round the end of a wall** (`stride()`): no correction. 0.000 m at wall ends, doorways of 0.8 and 1.2 m, along a wall and in the open, 24 walks each, 80 and 150 ms. A shift of 0.1 m made on purpose was reported as 0.100 m.
 
-**3b561c4ed** fixed `tests/net/door.test.ts` at 150 ms. Client prediction alone left 0.296 m because the room walked a late batch before handling Use. Both now choose the offered door in `shared/boards.ts`. `predict.ts` replays Use and `sim/players.ts` starts the walk mid-batch. Only the room seats anyone. Eight boarding tests and the moving deck case passed without the 0.4 m exception.
+## What two pages saw, missions 3 to 10
 
-**31c74cf70** fixed the second slow pickup correction in `tests/net/cars.test.ts`, red on d6d7700cc. Player 1 extrapolated to x 1.70 while the room stopped at 1.33. Releasing the shove at the moving flank reduced 0.43 to 0.12 m. **0.54 m remains** when movement resumes after loss. Crowd and car pushes share a field, so source is inferred. All four car tests and types passed. The isolated two-player 01 first-shot test passed on 81d43cce4 (`shot-full.log`, built city). No mission edits.
+Played by the lab's person, who knows the way, at the real keys (`--bots`). Staged: the guest away for six seconds, 999 damage to the guest, then to both. No page error in any of them. At the end of each order act, goal, health, stance, weapon and seat of both were compared: 37 of 40 pairs the same, three apart by one change that one page had already shown and the other not yet. Every return gave a body at once, except in mission 3. Builds: 3 and 4 on 6af39459a, 5, 6 and 8 on af96ad235, 7, 9 and 10 on af96ad235 with the repairs of 48fbff1f9 half made.
+
+| Mission | Acts | Wipe | What did not agree, and what it was |
+|---|---|---|---|
+| 3 | among to supper | restored | no body after the return, repaired. Falling sign, ticks 6392 to 6542: each of them is fetched twice, 3 to 10 m, with a black blink (**3 7 11 15**) |
+| 4 | Below, The bowl | none: in a battle the dead rise again on ground already reached, here 20 m away | – |
+| 5 | lake, sky, house | restored | on deck and in the boat, repaired. Played before that repair |
+| 6 | yard to missing | restored | 0.3 to 0.8 m among the men beside the gate |
+| 7 | rain, bed | restored twice, the first without staging | – |
+| 8 | battle, swords | restored | knocked over by a blow: 0.8 m |
+| 9 | roof to down | restored | 0.3 to 1.8 m where he takes hold of the ladder: only the room starts that (**interactions**) |
+| 10 | market to list | restored | 0.3 to 0.8 m, 17 times in the market |
+
+## Open
+
+- **Mission 10, market.** Men step aside for him in the room, and his own machine lets them walk straight on; he brushes against somebody who has gone. The rules agree in every step (0 of 1776 differ). Ruled out: the crowd's lean in `sim/pressure.ts` never happens there.
+- A jump on the moving boat leaves him behind, in the room as well: whoever is in the air is not carried (**driving**).
+- Four pages were tried in mission 2 only. Not tested with four since.
+- Getting into the boat was measured in the room (to its side, over the rail, then the seat) and not filmed.
+- The test "three thousand in a press cost little" is red on this Mac while it is busy. Old and new code in turns, three times each: 9.5 to 10.5 ms against 10.0 to 11.9. It is the Mac.
 
 ## Reuse before further development
 
-Source review only. No `src/net` here. `server/room.ts` owns seats and input batches, `src/shared/codec.ts` sends deltas. In `src/client/core`, transport resumes tickets, net-playout buffers remote bodies, mirror and predict replay inputs.
-
-- Try [geckos Snapshot Interpolation](https://github.com/geckosio/snapshot-interpolation) (BSD-3-Clause) first for remote players and vehicles. Measure its [JSON copy and ID matching](https://github.com/geckosio/snapshot-interpolation/blob/master/src/snapshot-interpolation.ts) before including soldiers. It cannot correct local shoves.
-- [Colyseus](https://github.com/colyseus/colyseus) (MIT) merits a separate [Room](https://github.com/colyseus/colyseus/blob/master/packages/core/src/Room.ts) and [reconnect](https://docs.colyseus.io/room/reconnection) trial for seats, joins and retries. Pass binary updates through. Check identity across token renewal, reload, host loss and full seats.
-- [Lance](https://github.com/lance-gg/lance) (Apache-2.0) [replays inputs and spreads corrections](https://github.com/lance-gg/lance/blob/master/src/syncStrategies/ExtrapolateStrategy.ts). Try one pickup if its world can handle zero to many inputs per tick. [NetplayJS](https://github.com/rameshvarun/netplayjs) (ISC) rewinds peer games, a poor first fit for partial server views of 1,500 soldiers.
-
-Before trials commit [limits](../REUSE.md). Compare identical seeded lines, both corrections, moving decks, battles and reconnect across retry. Judge paired films blind, response within 100 ms, seats, events, CPU, memory and 40 KB/s per player. No retention decision yet.
-
-**Next** repeat the late opening and bumper close-up with cutscene and camera owners. Full games, 03–16 and separate machines remain untested here.
+- Next trial: [geckos Snapshot Interpolation](https://github.com/geckosio/snapshot-interpolation) (BSD-3-Clause) for remote players and vehicles, by the rules in [REUSE.md](../REUSE.md), limits committed first. It cannot correct local shoves.
+- [Colyseus](https://github.com/colyseus/colyseus) (MIT) for seats, joins and retries, [Lance](https://github.com/lance-gg/lance) (Apache-2.0) for replays: read, not tried. [NetplayJS](https://github.com/rameshvarun/netplayjs) (ISC) rewinds peer games, a poor fit for partial views of 1,500 soldiers.

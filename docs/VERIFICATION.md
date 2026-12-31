@@ -1,21 +1,21 @@
 # Verification
 
-Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 81d43cce4. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
+Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for a4075c26f. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
 
 **F** failed · d developer tested · **V** independently verified · r needs revalidation (something of it has changed since) · – not applicable · `·` not tested. A mission is as good as its worst act.
 
 | | physics | movement | driving | animation | camera | aiming | selection | interactions | cutscenes | progression |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 01 Quiet Hours | **F** | r | r | **F** | **F** | · | · | r | **F** | **F** |
-| 02 Toll Road | **F** | d | d | · | · | d | · | d | d | d |
-| 03 Dine In | **F** | · | · | · | · | · | · | · | · | · |
-| 04 New Year | **F** | r | **F** | · | **F** | r | r | **F** | r | · |
-| 05 Still Water | **F** | r | · | **F** | **F** | r | r | · | r | · |
-| 06 Home Court | **F** | · | · | · | · | · | · | · | · | · |
-| 07 High Water | **F** | · | · | · | · | · | · | · | · | · |
-| 08 Command Performance | **F** | **F** | **F** | **F** | **F** | r | r | **F** | r | · |
+| 02 Toll Road | **F** | r | r | · | · | r | · | r | r | r |
+| 03 Dine In | **F** | · | · | · | · | · | · | · | · | d |
+| 04 New Year | **F** | r | **F** | · | **F** | r | r | **F** | r | d |
+| 05 Still Water | **F** | r | r | **F** | **F** | r | r | · | r | · |
+| 06 Home Court | **F** | · | · | · | · | · | · | · | · | d |
+| 07 High Water | **F** | · | · | · | · | · | · | · | · | d |
+| 08 Command Performance | **F** | **F** | **F** | **F** | **F** | r | r | **F** | r | d |
 | 09 Top Down | **F** | r | · | **F** | r | r | r | · | r | **F** |
-| 10 Epiphany | **F** | · | · | · | · | · | · | · | · | · |
+| 10 Epiphany | **F** | · | · | · | · | · | · | · | · | d |
 | 11 Last Mile | **F** | · | · | · | · | · | · | **F** | · | · |
 | 12 Quiet Floor | **F** | **F** | · | · | r | r | r | r | r | · |
 | 13 Bus Loop | **F** | · | **F** | **F** | r | · | · | **F** | r | · |
@@ -23,7 +23,7 @@ Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.j
 | 15 Open Gym | **F** | · | · | · | · | · | · | · | · | · |
 | 16 First Day | **F** | **F** | · | **F** | r | r | **F** | r | r | · |
 
-Of 160: 0 verified, 40 failed, 6 developer tested, 30 to be repeated, 0 not applicable, 84 not tested.
+Of 160: 0 verified, 40 failed, 6 developer tested, 37 to be repeated, 0 not applicable, 77 not tested.
 
 ## Known failures
 - 01, physics: 2 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
