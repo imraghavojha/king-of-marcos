@@ -123,7 +123,7 @@ const glass: Stream = {
   },
 };
 const washed: Stream = {
-  id: 'washed', kind: 'water', speed: 6, force: 2, rough: 0.09,
+  id: 'washed', kind: 'water', speed: 6.5, force: 2, rough: 0.09,
   box: { at: beside(0, -1.2, -0.5), half: [HALF + 1, 3, 7.5], yaw: HALL },
   way: [OUT[0] + 0.28 * Math.cos(HALL), -0.14, OUT[2] - 0.28 * Math.sin(HALL)],
 };
@@ -375,7 +375,9 @@ export function building(c: C) {
   // Air escapes as the bars break. The wash follows the roof down,
   // wherever people have managed to swim in the meantime.
   if (t > YIELDS && mark(c, 'room/bubbles')) c.act({ stream: 'glass', do: 'start', lasts: 9 });
-  if (gone && g.s.time > gone + 38 && mark(c, 'room/washed')) c.act({ stream: 'washed', do: 'start', lasts: 4.5 });
+  // Start building the wash as the far end goes under. Allow for the
+  // engine's lead time before the bay windows tilt into the swimmers.
+  if (gone && g.s.time > gone + 24 && mark(c, 'room/washed')) c.act({ stream: 'washed', do: 'start', lasts: 4.5 });
   if (t > T.under && mark(c, 'room/drowned')) {
     // Nobody who was in there stays behind in a door frame.
     const v = g.s.army.view, inside = UPSTAIRS.map((id) => g.s.army.groups.indexOf(id));
