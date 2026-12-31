@@ -78,6 +78,15 @@ try {
   await set({ use: 'work', on: ['prop', 0], holds: true, done: 0.4 }); await page.waitForTimeout(300);
   assert.equal((await text('.use span')).trim(), 'Light lamp'); assert.ok(await has('.use', 'on') && await has('.use', 'holds') && await has('.use', 'there'));
   await shot('held');
+  // The thing is gone: the key is gone in the very next picture, and does not fade over an empty place.
+  const left = await page.evaluate(() => new Promise((done) => {
+    const me = window.__ctx.snapshot.players[0], node = document.querySelector('.use'), seen = [];
+    Object.assign(me, { use: null, on: undefined, holds: undefined, done: undefined });
+    const look = () => { if (!node.classList.contains('on')) seen.push(Number(getComputedStyle(node).opacity)); if (seen.length === 3) done(seen); else requestAnimationFrame(look); };
+    requestAnimationFrame(look);
+  }));
+  assert.deepEqual(left, [0, 0, 0]);
+  await set({ use: 'work', on: ['prop', 0], holds: true, done: 0.4 }); await page.waitForTimeout(300);
 
   // At the wheel no cross and no count, beside the driver both, and the same on a horse.
   await set({ use: null, on: undefined, holds: undefined, done: undefined });
@@ -98,6 +107,13 @@ try {
   await page.evaluate((bag) => { window.__ctx.local.state.motion = { buttons: bag }; }, 1 << 12); await page.waitForTimeout(200); assert.equal(await text('.no'), 'No bag');
   await page.evaluate(() => { window.__ctx.local.state.motion = { buttons: 0 }; }); await page.waitForTimeout(1500); assert.equal(await text('.no'), '');
   await set({ no: 'dead', use: 'drive' }); await page.waitForTimeout(200); assert.equal(await text('.no'), 'Won’t start'); assert.ok(!(await has('.use', 'on')));
+  // It can be read in passing: as bright as any other word, and clear of the cross even with the widest gun.
+  await set({ no: 'locked', use: null, weapon: 'doubleBarrel', ammo: 2, velocity: [0, 0, -5] }); await page.waitForTimeout(600);
+  const refusal = await page.evaluate(() => {
+    const no = document.querySelector('.no'), r = no.getBoundingClientRect(), of = (n) => getComputedStyle(n).color;
+    return { colour: of(no) === of(document.querySelector('.hud')), gap: Math.round(r.top - Math.max(...[...document.querySelectorAll('.cross i')].map((i) => i.getBoundingClientRect().bottom))), cross: getComputedStyle(document.querySelector('.cross')).opacity };
+  });
+  assert.equal(refusal.cross, '1'); assert.ok(refusal.colour, 'paler than the rest'); assert.ok(refusal.gap > 8, `${refusal.gap} px below the cross`);
   assert.deepEqual(errors, []);
   console.log('ok');
 } finally { await browser?.close(); await vite.close(); }

@@ -73,6 +73,28 @@ test('held work: its ring fills, letting go breaks it off, and what he has hold 
   assert.equal(p.done === undefined || p.on![1] === 1, true);
   assert.deepEqual(g.s.used, []);
 });
+test('what he has hold of goes away in the middle: the same press takes nothing else, whoever took it from him', () => {
+  const props: Mission['props'] = [{ id: 'crate', via: 'use', at: [0, 1, -1.5], work: 2, actions: [] }, { id: 'door', via: 'use', at: [0.5, 1, -1.3], work: 0.5, actions: [] }];
+  for (const how of ['broken', 'finished by a friend'] as const) {
+    const g = world({ props }, 2), [p, q] = g.s.players; q.position = [0.4, 0, 0]; p.position = [-0.4, 0, 0];
+    const yaw = to(p, [0, 1, -1.5]);
+    const hold = (n: number) => { for (let t = 0; t < n; t++) { g.input(1, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: to(q, [0, 1, -1.5]), pitch: 0, buttons: how === 'broken' ? 0 : B.use, weaponSlot: 0 }); turn(g, yaw, B.use); } };
+    turn(g, yaw); assert.deepEqual(p.on, ['prop', 0]);
+    if (how === 'broken') { hold(2); g.s.props[0].active = false; hold(60); } else { hold(100); assert.ok(g.runtime.used('crate')); }
+    assert.equal(g.runtime.work('door'), 0, `${how}: the held key goes on to the door`); assert.ok(!g.runtime.used('door'), `${how}: the held key opened the door`);
+    // Let go and pressed anew he means it.
+    turn(g, yaw); for (let t = 0; t < 30; t++) turn(g, yaw, B.use);
+    assert.ok(g.runtime.used('door'), `${how}: a new press does nothing, ${p.use} ${p.on} ${g.runtime.work('door')}`);
+  }
+});
+test('pushed half a step away he keeps hold of the same thing: nothing else is taken meanwhile, and back again he goes on', () => {
+  const g = world({ props: [{ id: 'crank', via: 'use', at: [0, 1, -1.5], work: 1, actions: [] }, { id: 'other', via: 'use', at: [0, 1, 3], radius: 3, work: 0.3, actions: [] }] }), p = g.s.players[0];
+  turn(g, 0); for (let t = 0; t < 10; t++) turn(g, 0, B.use);
+  p.position = [0, 0, 1.6]; for (let t = 0; t < 20; t++) turn(g, Math.PI, B.use);
+  assert.equal(g.runtime.work('other'), 0); assert.ok(!g.runtime.used('other'));
+  p.position = [0, 0, 0]; for (let t = 0; t < 35; t++) turn(g, 0, B.use);
+  assert.ok(g.runtime.used('crank')); assert.ok(!g.runtime.used('other'));
+});
 test('what lies behind his back is not meant, and nothing is through a wall', () => {
   const g = world({ props: [{ id: 'behind', via: 'use', at: [0, 1, 1.6], actions: [] }] }), p = g.s.players[0];
   turn(g, 0); assert.equal(p.use, null);
@@ -98,6 +120,40 @@ test('a friend on the ground comes before the gun beside him, and both see how f
   for (let t = 0; t < 21; t++) turn(g, 0, B.use);
   assert.ok(p.done! > 0.4 && p.done === q.done, `${p.done} ${q.done}`); assert.ok(q.bleeds! > 0.9);
   assert.ok(g.s.pickups.length === 1);
+});
+test('a friend on the ground is meant all round him, unless he squarely faces something else and the friend lies well aside', () => {
+  const at = (deg: number, far: number): Vec3 => [-Math.sin(deg * Math.PI / 180) * far, 0, -Math.cos(deg * Math.PI / 180) * far];
+  const says = (friend: number, thing: number, far = 1.9, what: 'rifle' | 'door' | 'car' = 'rifle') => {
+    const [x, , z] = at(thing, what === 'car' ? 3 : 1.3), g = world(what === 'rifle' ? { weapons: ['pistol'], setup: [{ reward: 'carbine', at: [x, 0.9, z] }] } : what === 'car' ? { setup: [{ vehicle: 'suburban', at: [x, 0, z], yaw: Math.PI / 2 }] }
+      : { props: [{ id: 'door', via: 'use', at: [x, 1, z], work: 1, actions: [] }] }, 2);
+    const [p, q] = g.s.players;
+    p.position = [0, 0, 0]; q.position = at(friend, far); q.health = 0; q.stance = 'downed'; g.s.kit[1].bleed = 600;
+    turn(g, 0);
+    const said = p.use, on = p.on;
+    assert.ok(said === 'help' || said === { rifle: 'take', door: 'work', car: 'drive' }[what], `${what} at ${thing}, friend at ${friend}: ${said}`);
+    // And the key does just that.
+    turn(g, 0, B.use);
+    if (said === 'help') assert.deepEqual(g.s.kit[0].grip, ['player', 1], `friend at ${friend}, ${what} at ${thing}`);
+    else assert.notDeepEqual(g.s.kit[0].grip, ['player', 1], `friend at ${friend}, ${what} at ${thing}`);
+    return said === 'help' ? on![0] : what;
+  };
+  // Over his shoulder he still sees him, lower down in the picture: he presses for his friend and gets a gun.
+  for (const what of ['rifle', 'door'] as const) for (const friend of [115, 130, -115, -130]) assert.equal(says(friend, 60, 1.9, what), 'player', `${what}, friend at ${friend}`);
+  // He looks straight at the thing, and the friend lies beside or behind him: he means the thing.
+  for (const what of ['rifle', 'door'] as const) for (const friend of [75, 100, 180, -75, -100]) for (const thing of [0, 10, -10]) assert.equal(says(friend, thing, 1.9, what), what, `${what} at ${thing}, friend at ${friend}`);
+  // In doubt the friend: both in front of him.
+  for (const what of ['rifle', 'door', 'car'] as const) for (const friend of [0, 25, 40, -40]) assert.equal(says(friend, 0, 1.9, what), 'player', `${what} ahead, friend at ${friend}`);
+  // A car fills half the view: it is meant before him only when he lies behind.
+  assert.equal(says(90, 0, 1.9, 'car'), 'player');
+  assert.equal(says(180, 0, 1.9, 'car'), 'car');
+});
+test('turning past a friend on the ground the prompt changes over once and does not flicker', () => {
+  const g = world({ weapons: ['pistol'], setup: [{ reward: 'carbine', at: [0, 0.9, -1.3] }] }, 2), [p, q] = g.s.players;
+  p.position = [0, 0, 0]; q.position = [1.9, 0, 0]; q.health = 0; q.stance = 'downed'; g.s.kit[1].bleed = 6000;
+  const said: string[] = [];
+  // From the friend to the rifle, with a hand that shakes by a degree and a half.
+  for (let t = 0; t <= 180; t++) { turn(g, -Math.PI / 2 + (t / 180) * Math.PI / 2 + (t % 2 ? 0.026 : 0)); if (p.use !== said.at(-1)) said.push(p.use!); }
+  assert.deepEqual(said, ['help', 'take']);
 });
 test('it all goes over the wire', () => {
   const g = world({ props: [{ id: 'crank', via: 'use', at: [0, 1, -1.5], work: 2, actions: [] }, { id: 'b', via: 'use', at: [0, 1, -6], actions: [] }] });
@@ -203,4 +259,14 @@ test('a shut door that belongs to no house says so on both its halves, one that 
   const g = world({ course: { pieces: [pieces.hinge] } }), p = g.s.players[0];
   g.s.course!.opens = [[0, 1]];
   for (let k = -4; k <= 4; k++) { turn(g, k * 0.1); turn(g, k * 0.1, B.use); assert.equal(p.no, undefined, `open, ${k}`); }
+});
+test('a vehicle that a mission keeps shut says why: locked, or that it does not run', () => {
+  for (const [setup, says] of [[[], 'locked'], [[{ throttle: 'car', enabled: false }], 'dead']] as const) {
+    const g = world({ setup: [{ vehicle: 'pickup', at: [-1.9, 0, 0], tag: 'car' }, ...setup] }), p = g.s.players[0], yaw = to(p, [-1.9, 0, 0]);
+    const shut = () => { g.s.counters['shut/' + g.s.vehicles[0].id] = g.s.time + 2; };
+    shut(); turn(g, yaw); shut(); assert.equal(p.use, null); assert.equal(p.no, undefined);
+    turn(g, yaw, B.use); assert.equal(p.no, says); assert.equal(p.vehicle, null);
+    for (let t = 0; t < 40; t++) { shut(); turn(g, yaw); }
+    assert.equal(p.no, undefined);
+  }
 });
