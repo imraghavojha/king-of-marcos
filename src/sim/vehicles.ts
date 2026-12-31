@@ -216,9 +216,9 @@ function onBoat(v: Car, p: PlayerState, seat: number) {
 /**
  * Where he stands when he has got out: at his own door. All seats had one place, left of the middle, and four who got out stood in each other.
  * If somebody is there already, or a wall, a parked car or a drop, he takes the next door, on his own side first. Any place without a wall is
- * the last way out, as it always was. Null: there is none.
+ * the last way out, as it always was, but for whoever only wants to (`asks`): he stays where he sits. Null: there is none.
  */
-function beside(g: Game, p: PlayerState, v: Car, seat: number): Vec3 | null {
+function beside(g: Game, p: PlayerState, v: Car, seat: number, asks = false): Vec3 | null {
   const h = handling[v.kind], W = g.world, sin = Math.sin(v.yaw), cos = Math.cos(v.yaw), [vx, vy, vz] = v.position;
   // His own door first, or a step further along, then the one on the other side.
   const more = v.kind === 'bus' ? [0, 0.7, -0.7] : h.length > 1.3 ? [0, -0.8, 0.8, -1.6] : [0, -0.7], ways: (readonly [number, number])[] = [];
@@ -247,7 +247,9 @@ function beside(g: Game, p: PlayerState, v: Car, seat: number): Vec3 | null {
   // Never inside it and never through a wall: then he is on its roof.
   const roof = vy + vehicleHeight[v.kind];
   if (v.kind !== 'horse' && v.kind !== 'dirtBike' && !W.blocked(vx, roof + 0.03, vz, 0.31, 1.2)) return [vx, roof, vz];
-  for (const [side, fore] of ways) { const to = at(side, fore); if (to[1] > -Infinity && !W.blocked(...to, 0.31, 1.75)) return to; }
+  if (asks && v.health > 0) return null;
+  // Never to the other side of a wall. Off a bike with one on every side he stood behind it.
+  for (const [side, fore] of ways) { const to = at(side, fore); if (to[1] > -Infinity && !W.blocked(...to, 0.31, 1.75) && !W.covered(vx - fore * sin, vy + 1, vz - fore * cos, to[0], to[1] + 1, to[2])) return to; }
   return null;
 }
 /** What a bike with its rider, 200 kg, has left of its speed after a man on foot, and after a horse with somebody on it: by their weight. It went through cavalry and lost 8 km/h, and what throws its
@@ -260,7 +262,10 @@ export function exit(g: Game, p: PlayerState, voluntary = false) {
   const v = g.s.vehicles[p.vehicle],
     h = handling[v.kind];
   const index = v.occupants.indexOf(p.id),
-    { moves } = g.s.kit[g.s.players.indexOf(p)] ?? {};
+    { moves } = g.s.kit[g.s.players.indexOf(p)] ?? {},
+    place = () => beside(g, p, v, Math.max(0, index), voluntary);
+  // Walls on every side: he can only drive out.
+  if (voluntary && v.health > 0 && v.kind !== 'glassBoat' && !place()) return;
   if (index === 0 && moves) v.owes = moves.length;
   if (index >= 0) {
     leaveSeat(v, index);
@@ -278,7 +283,8 @@ export function exit(g: Game, p: PlayerState, voluntary = false) {
     p.velocity = [0, 0, 0];
     return;
   }
-  const ground = beside(g, p, v, Math.max(0, index));
+  // Once more, now that whoever stood in it has made room.
+  const ground = place();
   p.position = ground ?? p.position;
   p.vehicle = null;
   p.stance = 'stand';
