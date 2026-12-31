@@ -1135,6 +1135,8 @@ test('the batteries: one pulls, both hoods, and with somebody at the second it t
       for (const to of [[2403, -28.7, -360], [2412, -29, -372], [2411, -29, -381.5], [2409, -29, -384]] as Vec3[]) if (!there(c)) walk(g, to, { use: Button.use, each: quiet });
       assert.ok(there(c), 'he has pulled it all the way');
       stand(g, [HOODS.two[0], HOODS.two[1], HOODS.two[2] + 1.4]);
+      // He lets go of the shafts before he takes the battery. Since 2b5a178db a held key is spent when its object is gone, and this one had been down since the fence: nothing was done at the hood in 80 s.
+      hold(g, 0.3);
     }
     hold(g, 150, helps ? Button.use : 0, () => { quiet(); return ready(c); });
     assert.ok(ready(c), 'and nobody has to');

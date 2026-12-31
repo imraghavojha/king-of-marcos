@@ -325,8 +325,9 @@ function stopsFor(c: C, id: string): Vec3 | null {
   const at = onWay(who.position);
   return up.length > 1 ? abreast(c, at, id === 'one' ? LANE : -LANE) : at;
 }
-/** Metres from the middle of the road at which each of them stops, so that both have room beside the same two people. */
-const LANE = 1.8;
+/** Metres from the middle of the road at which each of them aims, so that both have room beside the same two people, and whoever stands between them stands beside one of them. With
+ * 1.8 there was not a metre between the two hulls. */
+const LANE = 2.7;
 /** That place so far to one side of the travellers' way, if a car fits there. */
 function abreast(c: C, at: Vec3, side: number): Vec3 {
   const ahead = onWay([at[0] + 3, at[1], at[2]]), back = onWay([at[0] - 3, at[1], at[2]]), x = ahead[0] - back[0], z = ahead[2] - back[2], long = Math.hypot(x, z) || 1;
@@ -446,7 +447,10 @@ export function convoy(c: C) {
     const stop = v.runaway || counters.towing === v.id ? null : stopsFor(c, id);
     if (stop) {
       const d = flat(v.position, stop), [X, , Z] = v.position, still = Math.hypot(X - (counters['x/' + id] ?? 0), Z - (counters['z/' + id] ?? 0)) < 1.5;
-      const drives = d > 4.5 && !(counters['ride/' + id] !== undefined && d < 9);
+      // Walt has a lane of his own beside them and goes on until he is in it: from four metres before it there was hardly a metre between him and her. And whoever brakes for the
+      // people themselves has arrived: she stood six metres before them for seven seconds and said nothing.
+      const beside = id === 'one' && c.players.filter(onFoot).length > 1, waiting = d < 9 && Math.abs(v.speed) < 0.4 && counters['car/waits/' + v.id] !== undefined;
+      const drives = d > (beside ? 2.2 : 4.5) && !waiting && !(counters['ride/' + id] !== undefined && d < 9);
       if (!still || !drives) { counters['x/' + id] = X; counters['z/' + id] = Z; counters['stuck/' + id] = c.tick; }
       // At the gate keep steering while a friend waits beside the car.
       else if (c.tick - (counters['stuck/' + id] ??= c.tick) > 120) {
