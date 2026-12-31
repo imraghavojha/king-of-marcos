@@ -73,6 +73,53 @@ Whole counted game of mission 7 on this branch with the bodies of `c7f024a8d`, s
 | 15 `ride` | Needs revalidation | The ridden horse was knocked off its way at the pool steps and stood in a wall for 9 s (lead's game, ticks 3981 to 4292). Its rider's steering is locked until the grass. In a trace with one player (seed 1) and with four (seed 2) all four horses reach the field, at most 1.35 m off their way. Not filmed since | `ride.ts` |
 | 15 `officers` | Failed | One of the men who read stands 0.33 m over the floor for 17 s, 26 m away, out of sight (tick 13231, `[-1315.2, 23.8, 213.8]`) | not looked for |
 
+## 31 December: with the tyre cars, the use key that wants a look, and the walk to the door
+
+What was found on the merged state, by tests and traces of one tick each. **Developer tested** means: by me, with a bot, in numbers. Nobody else has looked.
+
+### Repaired in the missions
+
+| Mission, act | Cause | Repair | Proof | State |
+|---|---|---|---|---|
+| 11 `chase` | On tyres the thief swung out to 3.5 m where he meant 1.9 m and ran into a parked suburban at road point 602, 25 m/s to 1.6 (start 246) | More damping at the wheel, `CALMS` in `wheel.ts` | Twelve starts over the whole chase: no collision, 87 to 90 s. Before: up to 100 s | Developer tested |
+| 11 `chase` | Bends were taken faster than tyres hold | Speed in a bend from what the tyres hold, `HOLDS` in `wheel.ts`; the hill hairpin and the lane between the trees drawn anew | `last-mile`, `every street`, `three trees` | Developer tested |
+| 11 `wagons` | She ran the wagon against a wheel that was turned and stood there | She backs out with the wheel turned, `backs()` in `wagons.ts` | `jam-11`, `wagons-11` | Developer tested |
+| 7 `drift` | The bus kept the speed it had fallen with, 24 m/s, while its place was told in every tick, and killed the man with the hook | It has no speed of its own, `rests()` in `lake.ts` | `water-drift` | Developer tested |
+| 7 `water` | The arrow led through a bus that lies across the bed. Whoever followed it ran against its side for half a minute | It leads round the nearer end that can be walked, `past()` in `moment.ts` | `water`, "by the arrow alone" | Developer tested |
+| 3 `ride` | The riders ahead of the light kept 7 m/s whatever the car did | Their pace follows the car, `comes()` in `ride.ts` | `dine-in`, "two ride beside the light", limits unchanged | Developer tested |
+
+### Repaired at the source, for the owner to look at
+
+| File | Cause | Repair | Proof |
+|---|---|---|---|
+| `src/sim/slabs.ts`, `dropping()` | `authority.ts` gives whoever has no floor 0.6 m/s in his first tick, and here more than 0.5 took the bow out of his hands. Everybody a mission stands on something the world does not know never shot again: the crew of the pontoon in `drift` | The same limit as for a throw, `STARTS` (0.7) | `water-drift`, three tests; `slabs`, `falls`, `falls-on`, `own-fall`, `rail-fall`, `climb-stopped` |
+| `src/sim/falls-on.ts`, called in `heave.ts` | It looks 0.8 s ahead and left out what he rides on. On the pickup in the garage of mission 11 a floor slab came down where he was, he would have been 8 m on, and it threw him (29.77 s after the start, piece `floor13`) | His place is taken along with the piece under him | `space-11`, one and four players |
+
+### Shared and open
+
+| Owner | What | Small case |
+|---|---|---|
+| Driving | A car whose place is told in every tick piles up speed, and hurts people with it. Whoever does that has to clear `velocity`, `speed`, `driveSpeed`, `slip` and `chassis` himself | `rests()` in `lake.ts` shows what is needed |
+| Driving | An empty bus that stands on the steep edge of the river bed slides down 3 to 8 m, now and then after seconds at rest | `water`, seed 5, bus put to `[479.4, ground, 88.5]`, yaw -1.5 |
+| Bodies | The mark `props/<id>` that keeps somebody from falling is lost as soon as he fights. There is no way to say "he stands on this" for something the world has no floor for | crew of the pontoon, `drift` |
+| Bodies | `water-contact`, "the bus in the bed" and "somebody drives the bus slowly into them" (1.93 m in one tick), `water-bed` "they are far away" with four players, `gym` "74 ticks" | They fail the same way on `223dcda05` without my changes |
+
+### Tests changed, and why
+
+Every one of these needs somebody else to say whether the replacement is right.
+
+| Test | What changed | Why |
+|---|---|---|
+| `water`, `water-lake`, `water-drift`, `water-life`, `water-shallows`, `water-contact` | The bot looks at what it reaches for, `tests/fixtures/looks.ts` | The key means what one looks at, `src/sim/offers.ts`. It pressed with its eyes to the north |
+| `water`, `tow()` | One press, and up to 6 s until he is at the wheel, instead of 20 ticks | He walks round the bus to the door, `src/shared/boards.ts` |
+| `water-lake`, `save()` | A tenth of a second alongside before the press | The hand that is held out turns to him only then. Nobody arrives and presses in the same tick |
+| `water-drift`, "left lying askew" | Reach is asked of the game, `propInReach()` | The test measured it differently and took the wheel instead of the rope |
+| `water`, "a group goes on after a save" | 55 s instead of 45 | The pin is back in after 44 to 46 s. The comparison of the two games is as strict as before |
+| `water`, "whoever lets them hammer" | No death but by the river, instead of no kill at all | An engineer who follows the bus over the edge now falls instead of walking on air, and stands in front of the jets. Nobody shot him |
+| `dine-in`, `drive()` | Whoever sits at the wheel drives, and nobody is put back while he walks to the door | It gave the keys to the first player also when the fourth was at the wheel: the car stood for 70 s |
+| `last-mile` | 95 s for the chase instead of 85; 480 ticks among the trees instead of 450; "throws you aside" puts the player there once the truck does 8 m/s; "flat out" counts the average until 20 m/s are reached; the bot brakes for bends | Measured alone on the empty road, tyres need 90 s. Distances and forces are unchanged |
+| `jam-11` | Looks for real rolling back within 45 ticks | She backs with the wheel turned |
+
 ## Tests that were changed because they asked for the old behaviour
 
 Whoever reviews this has to decide whether the replacement is right.

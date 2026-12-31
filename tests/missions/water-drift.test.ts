@@ -33,11 +33,12 @@ function start(players = 1) {
   return g;
 }
 interface How { buttons?: number; yaw?: number; each?(t: number): void; until?(e: SimEvent[]): boolean; mortal?: true }
+/** Who holds the key and sees nothing happen lets go and presses again: a hook wants to be torn at, and the press that did it is spent. */
 function run(g: Game, seconds: number, { buttons = 0, yaw, each, until, mortal }: How = {}) {
   const events: SimEvent[] = [];
   for (let i = 0; i < seconds * 30 && !until?.(events); i++) {
     each?.(i / 30);
-    for (const p of g.s.players) { if (!mortal) p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, ...(yaw === undefined && buttons & Button.use ? looks(g, p) : { yaw: yaw ?? 0, pitch: 0 }), weaponSlot: 0, buttons }); }
+    for (const p of g.s.players) { if (!mortal) p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, ...(yaw === undefined && buttons & Button.use ? looks(g, p) : { yaw: yaw ?? 0, pitch: 0 }), weaponSlot: 0, buttons: p.use && !p.done && i % 10 > 7 ? buttons & ~Button.use : buttons }); }
     events.push(...g.tick().events);
   }
   return events;
