@@ -42,9 +42,9 @@ test('his mission poses him again in every tick, and he comes down all the same'
   for (let t = 0; t < 45; t++) { tick(); b.pose[0] = 8; g.s.army.passive[0] = 1; } assert.ok(b.y[0] < 0.05, `still ${b.y[0].toFixed(2)} m up`);
 });
 test('whom something else holds stays where he is', () => {
-  // On the other plate, on a rope over the broken one, on a boat, on a ladder.
+  // On the other plate, holding on to something over the broken one, on a boat, on a ladder.
   const { g, a, b, tick, breaks } = hall([man('guard', 8), man('guard', 0), man('guard', 0.8), man('guard', -0.8)]); tick(3);
-  const hung = [1, 2, 3].map((i) => (i === 1 ? (b.y[i] = UP + 1.2) : b.y[i])); a.deck[2] = 1; a.climb[3] = 1;
+  const hung = [1, 2, 3].map((i) => (i === 1 ? (b.y[i] = UP + 1.2) : b.y[i])); a.cling[1] = 1; a.deck[2] = 1; a.climb[3] = 1;
   breaks(); tick(1); assert.ok(b.pose[0] && Math.abs(b.y[0] - UP) < 0.05);
   [1, 2, 3].forEach((i, k) => assert.ok(b.pose[i] && !a.thrown[i] && Math.abs(b.y[i] - hung[k]) < 0.05, `man ${i} at ${b.y[i]}`));
 });
@@ -52,4 +52,22 @@ test('a row falls as one and gets up one after the other', () => {
   const { a, b, tick, breaks } = hall([-1.5, -0.9, -0.3, 0.3, 0.9, 1.5].map((x) => man('sit', x))); tick(3); breaks(); const up = new Map<number, number>();
   for (let t = 0; t < 110; t++) { tick(); for (let i = 0; i < b.count; i++) if (t > 5 && !a.thrown[i] && !up.has(i)) up.set(i, t); }
   assert.equal(up.size, 6); assert.ok(new Set(up.values()).size >= 3, `they are up at ${[...up.values()].join(', ')}`);
+});
+test('hit in the air he goes on falling, whatever keeps his legs from it', () => {
+  // The director's hookman of mission 8 was hit as he came over the top of a climb with nothing behind it. For eleven ticks he stood in the air.
+  const { g, a, b, tick } = hall([man('guard', 0)]); b.pose[0] = 0; a.passive[0] = 0; tick(3);
+  for (const held of ['flinch', 'startle', 'dazed', 'hold'] as const) {
+    b.x[0] = 5; b.z[0] = -8; b.y[0] = 1.9; a.vy[0] = 0; tick(1); let last = b.y[0], still = 0, down = -1;
+    for (let t = 0; t < 30 && down < 0; t++) { a[held][0] = 9; tick(); if (b.y[0] < 0.05) down = t; else if (t > 2 && b.y[0] > last - 0.005) still++; last = b.y[0]; }
+    a[held][0] = 0; assert.ok(down >= 0 && !still, `${held}: ${b.y[0].toFixed(2)} m up, ${still} ticks without falling`); tick(20);
+  }
+});
+test('somebody of the stage falls with the floor he stood on, and whom his scene holds up there stays', () => {
+  // The mason of mission 9 had been told all he was to do. The eighth floor went, and he stood where it had been until the end of the act.
+  const { g, tick, breaks } = hall([{ person: 'mason', kind: 'neighbour', at: [0, UP, -8] }, { person: 'cleaner', kind: 'neighbour', at: [5, UP + 1, -8] }]), who = (id: string) => g.s.people.find((h) => h.id === id)!;
+  who('cleaner').position = [5, UP + 1, -8];
+  tick(3); assert.ok(Math.abs(who('mason').position[1] - UP) < 0.05, `${who('mason').position}`); breaks(); let last = UP, still = 0, down = -1;
+  for (let t = 0; t < 45 && down < 0; t++) { tick(); const y = who('mason').position[1]; if (y < 0.05) down = t; else if (t > 1 && y > last - 0.005) still++; last = y; }
+  assert.ok(down > 5 && !still, `he is ${last.toFixed(2)} m up, ${still} ticks without falling`); assert.equal(who('mason').falls, undefined);
+  assert.ok(Math.abs(who('cleaner').position[1] - UP - 1) < 0.02, `she is at ${who('cleaner').position[1]}`);
 });
