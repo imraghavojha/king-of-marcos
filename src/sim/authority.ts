@@ -1,0 +1,95 @@
+import { Bodies, type Body, type Build } from '../physics/bodies.ts';
+import { Kind, Space, STEP } from '../physics/space.ts';
+import type { PlayerState } from '../shared/types.ts';
+import type { Game } from './index.ts';
+import { before } from './jostle.ts';
+import { unit as U } from './state.ts';
+
+// The last word on where everybody is. Plans, scenes, pushes, horses and cars have all said by now where they want somebody to be. That was a wish.
+// Here the engine moves everybody there at once, past walls, furniture, cars and each other, and where it leaves them is where they are: for the
+// picture, for the next tick, and for whoever aims at them. Nothing after this moves anybody, and nothing before it can put anybody into something.
+
+/** Metres from a player within which somebody is a body, and from which he is none any more. Out there nobody sees him, and his plans move him alone. */
+const NEAR = 85, FAR = 95;
+const MAN: Build = { r: 0.28, h: 1.72, mass: 85 }, HEAVY: Build = { r: 0.3, h: 1.8, mass: 125 }, RIDER: Build = { r: 0.4, h: 2.45, mass: 560 }, DOG: Build = { r: 0.24, h: 0.8, mass: 35 },
+  PLAYER: Build = { r: 0.3, h: 1.75, mass: 100 }, LOW: Build = { r: 0.3, h: 1.29, mass: 100 }, PERSON: Build = { r: 0.27, h: 1.66, mass: 75 };
+/** Whoever sits, eats, works or lies has a chair, a bench or a bed round him, and is where his author put him. */
+const SETTLED = new Set([1, 2, 4]);
+const heavy = new Set<number>([U.knight, U.boss, U.porter]);
+
+interface Kept { space: Space; bodies: Bodies; people: Map<string, number>; next: number; state: Game['s'] }
+const kept = new WeakMap<Game, Kept>();
+/** The engine's world of a game. It belongs to the state it was made for: after a restart there is a new one, or the same save would go on differently each time. */
+export function engineOf(g: Game): Kept {
+  let k = kept.get(g);
+  if (k && k.state === g.s) return k;
+  k?.space.free();
+  const space = new Space(g.world);
+  kept.set(g, (k = { space, bodies: new Bodies(space), people: new Map(), next: 0, state: g.s }));
+  return k;
+}
+/** With the next tick it starts from what the state says, as whoever loads this state will. */
+export function forgetEngine(g: Game) {
+  kept.get(g)?.space.free();
+  kept.delete(g);
+}
+/** Somebody else moves him, or he holds on to something: his place follows from that and not from his feet. */
+const carried = (p: PlayerState) => p.vehicle !== null || p.stance === 'dead' || !!p.stunt || p.draggedBy !== undefined || p.hooked !== undefined || !!p.swimming || p.deck !== undefined || (!!p.motion?.ticks && p.stance === 'mantle');
+
+const moved: [number, Body][] = [], folk: [Game['s']['people'][number], Body][] = [];
+/** Only for a comparison with the game as it was. It goes when the old rules go. */
+const off = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.KOM_ENGINE === '0';
+export function authority(g: Game) {
+  if (off) return;
+  const { s } = g, a = s.army, b = a.view;
+  if (!g.world.boxes.length && !g.world.ground && !g.world.course) return;
+  const { space, bodies, people } = engineOf(g), k = kept.get(g)!;
+  const eyes = s.players.map((p) => (p.vehicle === null ? p : (s.vehicles[p.vehicle] ?? p)).position);
+  moved.length = folk.length = 0;
+  const was = before(g);
+  for (let i = 0; i < b.count; i++) {
+    if (!(a.hp[i] > 0) || b.engine[i] || a.climb[i] || a.deck[i] || b.water[i] === 1 || b.water[i] === 2 || b.water[i] === 3 || b.y[i] < -800) continue;
+    const key = b.id[i], x = b.x[i], z = b.z[i], reach = bodies.all.has(key) ? FAR : NEAR;
+    if (!eyes.some((e) => (e[0] - x) ** 2 + (e[2] - z) ** 2 < reach * reach)) continue;
+    if (SETTLED.has(b.pose[i]) && !(b.flags[i] & 8)) continue;
+    const mounted = !!(b.flags[i] & 8), build = mounted ? RIDER : b.unit[i] === U.dog ? DOG : heavy.has(b.unit[i]) ? HEAVY : MAN;
+    moved.push([i, bodies.want(key, mounted ? Kind.horse : Kind.person, x, b.y[i], z, mounted ? b.yaw[i] : 0, { build, firm: !!(b.pose[i] && b.pose[i] < 7) || a.stun[i] > 0 && !a.thrown[i] && !a.vx[i], loose: !!a.thrown[i], fresh: !was || i >= was.count || was.id[i] !== key })]);
+  }
+  for (const h of s.people) {
+    if (h.mode === 'carry' || h.mode === 'drag' || h.kind === 'wounded' || h.hang || h.grip !== undefined || h.health === 0 || s.climbs.has(h.id) || h.position[1] < -800) continue;
+    let key = people.get(h.id);
+    const known = key !== undefined;
+    if (key === undefined) people.set(h.id, (key = 1e6 + k.next++));
+    const [x, y, z] = h.position;
+    if (!eyes.some((e) => (e[0] - x) ** 2 + (e[2] - z) ** 2 < NEAR * NEAR) || seated(g, x, y, z)) continue;
+    folk.push([h, bodies.want(key, Kind.person, x, y, z, 0, { build: PERSON, fresh: !known })]);
+  }
+  for (const p of s.players) if (!carried(p)) bodies.want(2e6 + p.id, Kind.player, ...p.position, 0, { build: p.stance === 'stand' || p.stance === 'air' ? PLAYER : LOW, led: true });
+  bodies.solve();
+  for (const [i, o] of moved) {
+    if (o.x === b.x[i] && o.z === b.z[i]) continue;
+    const at = feet(g, o);
+    b.x[i] = at[0]; b.y[i] = at[1]; b.z[i] = at[2];
+  }
+  for (const [h, o] of folk) if (o.x !== h.position[0] || o.z !== h.position[2]) { const at = feet(g, o); h.position[0] = at[0]; h.position[1] = at[1]; h.position[2] = at[2]; }
+}
+/** In a car's seat the car carries him. */
+function seated(g: Game, x: number, y: number, z: number) {
+  return g.s.vehicles.some((v) => {
+    const dx = x - v.position[0], dz = z - v.position[2];
+    return dx * dx + dz * dz < 9 && y > v.position[1] + 0.25 && y < v.position[1] + 1.6 && Math.hypot(dx, dz) < 2.4;
+  });
+}
+const spot: [number, number, number] = [0, 0, 0];
+/** Where the floor is under the place at which the engine has left him. Nobody is pushed over an edge by that: there he stays where he had one. */
+function feet(g: Game, o: Body) {
+  const { world: w } = g, moving = Math.hypot(o.x - o.X, o.z - o.Z) > 0.003;
+  spot[0] = o.x; spot[1] = o.Y; spot[2] = o.z;
+  if (!moving) return spot;
+  const under = w.groundHeight(o.X, o.Z, o.Y + STEP);
+  // In the air he falls on.
+  if (o.Y - under > 0.3) return spot;
+  const y = w.groundHeight(o.x, o.z, o.Y + STEP);
+  if (o.Y - y < 0.75) spot[1] = y;
+  return spot;
+}

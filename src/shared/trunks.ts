@@ -125,6 +125,21 @@ export class Trees {
   private stands(i: number) {
     return !this.down[i] && !this.ghosts.has(i);
   }
+  /** It has a body now. */
+  solid(i: number) {
+    return this.data[i * STRIDE + 3] > 0 && this.there(i) && !this.ghosts.has(i);
+  }
+  /** Everything whose middle is in this square. */
+  *near(x0: number, z0: number, x1: number, z1: number) {
+    const { data: d, start, list, w } = this;
+    for (let b = Math.max(0, Math.floor(z0 / CELL) - this.z0); b <= Math.min(this.h - 1, Math.floor(z1 / CELL) - this.z0); b++)
+      for (let a = Math.max(0, Math.floor(x0 / CELL) - this.x0); a <= Math.min(w - 1, Math.floor(x1 / CELL) - this.x0); a++)
+        for (let k = a + b * w, j = start[k]; j < start[k + 1]; j++) {
+          const i = list[j], x = d[i * STRIDE], z = d[i * STRIDE + 2];
+          // A trunk is listed in every cell it reaches. Only the one with its middle counts.
+          if (x >= x0 && x < x1 && z >= z0 && z < z1 && Math.floor(x / CELL) - this.x0 === a && Math.floor(z / CELL) - this.z0 === b) yield i;
+        }
+  }
 
   /** The trunk that an upright round body of this radius and height would stand in, or -1. Exact and round. */
   hit(x: number, y: number, z: number, r: number, height: number) {
