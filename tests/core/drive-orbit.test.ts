@@ -30,7 +30,7 @@ test('accelerating after boarding from the opposite heading keeps the cab in the
   }
 });
 
-test('a tyre chassis leads the view through a bend, yields to the mouse and follows sustained reverse', () => {
+test('a tyre chassis leads the view through a bend, yields to the mouse and stays behind the car in reverse', () => {
   const chase = new ChaseCamera(), camera = new PerspectiveCamera(56,16/9,0.08,500);
   // The tyre heading is authoritative even when a rounded pose is a tick behind.
   const car = { id: 1, kind: 'pickup', position: [0,0,0], rotation: [0,0,0,1], driveSpeed: 12,
@@ -58,7 +58,8 @@ test('a tyre chassis leads the view through a bend, yields to the mouse and foll
   step(40);
   assert.ok(Math.cos(chase.yaw - 1) > 0.99, 'a rebound should not turn the view');
   step(240);
-  assert.ok(Math.cos(chase.yaw - 1) < -0.99, 'the road behind is now ahead');
+  // It used to end at the bonnet: see src/client/vehicles/view.test.ts.
+  assert.ok(Math.cos(chase.yaw - 1) > 0.99, 'it stays behind the car until he looks back himself');
 });
 
 test('the door walk and seat change share one continuous pivot, including a long vehicle', () => {

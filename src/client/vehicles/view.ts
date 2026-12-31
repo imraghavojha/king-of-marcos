@@ -28,11 +28,13 @@ const DOWN = -0.1;
 /** Automatic orbit speed, in radians per second. Never limit manual look. */
 export const FOLLOW_TURN = 2.8;
 const followTurn = (angle: number, dt: number) => Math.max(-FOLLOW_TURN * dt, Math.min(FOLLOW_TURN * dt, angle));
+/** Radians from the way the car points beyond which the hand has turned the view to look back. */
+const LOOKS_BACK = 1.2;
 /** Metres farther back than the seat in core/camera.ts: standing still the whole car has to be in the picture, down to its wheels. */
 const ROOM = 1.1;
 export class DriveEye {
   private rest = 0; private pull = 0; private speed = 0; private lean = 0; private bump = 0; private springs = 0; private yaw = NaN; private rate = 0; private y = NaN; private climb = 0;
-  private u = 0; private w = 0; private since = 0; private lurch = 0; private jar = 0; private backs = 0; private into = 0; private away = 0;
+  private u = 0; private w = 0; private since = 0; private lurch = 0; private jar = 0; private into = 0; private away = 0;
   readonly out: DriveView = { turn: 0, tip: 0, back: 0, lower: 0, wider: 0, roll: 0, look: 0, tremble: 0, hit: 0 };
   /** `yaw`, `pitch`: where the camera looks now. `looked`: the mouse or the right stick moved it in this frame. `aims`: he shoots out of the car. */
   update(dt: number, v: VehicleState, yaw: number, looked: boolean, aims: boolean, pitch = DOWN): DriveView {
@@ -50,21 +52,22 @@ export class DriveEye {
     if (dt <= 0) { out.turn = out.tip = out.back = out.lower = out.wider = out.roll = out.look = out.tremble = out.hit = 0; this.y = NaN; return out; }
     if (v.chassis) readChassis(v.chassis, c); else this.guess(dt, v);
     const u = v.driveSpeed ?? 0, w = v.slip ?? 0, fast = Math.hypot(u, w), fresh = !Number.isFinite(this.y);
-    if (fresh) { this.away = Math.min(1.5, Math.max(0, fast - 5) * 0.07); this.into = 0; this.y = v.position[1]; this.speed = this.u = u; this.w = w; this.climb = this.since = this.backs = 0; }
+    if (fresh) { this.away = Math.min(1.5, Math.max(0, fast - 5) * 0.07); this.into = 0; this.y = v.position[1]; this.speed = this.u = u; this.w = w; this.climb = this.since = 0; }
     out.hit = this.struck(dt, v, u, w);
     // A hand on the mouse is always right. Six tenths of a second after it lets go the camera swings back behind the car.
     // A blow is seen from where he was looking: the lens waits as long again.
     this.rest = looked || aims || out.hit > 0.15 ? 0 : this.rest + dt;
-    // It looks back only for somebody who really drives backwards, not for a car that springs back from a wall.
-    this.backs = u < -2 ? this.backs + dt : 0;
     // Behind where the car goes, not where it points: in a slide one sees its flank, and the road one is heading for.
-    const slide = fast > 4 && u > 0 ? Math.atan2(w, u) * 0.65 : 0, want = c.yaw - slide + (this.backs > 0.9 ? Math.PI : 0), off = wrap(want - yaw);
+    const slide = fast > 4 && u > 0 ? Math.atan2(w, u) * 0.65 : 0, off = wrap(c.yaw - slide - yaw);
+    // Backwards too it stays behind the car. It used to go round to the bonnet by itself after a second and back again at the first step forward: half a turn in 0.7 s,
+    // which a reviewer and two blind players each lost their way in (31 December). Who wants to see where he backs to turns the mouse, and until he drives on it stays there.
+    if (u < -0.5 && Math.abs(off) > LOOKS_BACK) this.rest = 0;
     // Unhurried, so that a bend shows the flank of the car, 20 to 35 degrees of it, and the picture comes round about a second later. That is how GTA IV
     // and V show that a car turns. Further round than that it hurries, or he would not see the street he turns into.
     // At walking pace too, or a look aside at a crossing would leave him driving with a shop front in the picture.
     const free = this.rest > 0.6 && fast > 1 ? Math.min(1, (this.rest - 0.6) / 0.4) * Math.min(1, 0.3 + fast / 9) : 0, rate = free * Math.min(5.5, 1.9 + 4 * Math.max(0, Math.abs(off) - 0.55));
-    // A switch between forward and reverse can put the target a full
-    // half-turn away. Damping alone makes that first step the fastest.
+    // Driving on after a look back puts the target up to half a turn away.
+    // Damping alone makes that first step the fastest.
     out.turn = followTurn(off * (1 - Math.exp(-rate * dt)), dt);
     // Up and down with the street, and level again after a look at the sky.
     this.climb = ease(this.climb, fast > 3 ? Math.max(-0.25, Math.min(0.25, (v.position[1] - this.y) / dt / fast)) : 0, 1.6, dt); this.y = v.position[1];
@@ -85,7 +88,7 @@ export class DriveEye {
     return out;
   }
   /** Nobody drives now. What the car did before is forgotten, or the next one would begin with a blow. */
-  leaves(): void { this.y = this.yaw = NaN; this.rest = this.pull = this.lurch = this.jar = this.lean = this.bump = this.backs = this.into = this.away = 0; }
+  leaves(): void { this.y = this.yaw = NaN; this.rest = this.pull = this.lurch = this.jar = this.lean = this.bump = this.into = this.away = 0; }
   /** 0 to 1: how hard something hit the car in this frame. Known from the speed it lost at once, which no brake can do, or from a push to the side. */
   private struck(dt: number, v: VehicleState, u: number, w: number): number {
     this.since += dt;
