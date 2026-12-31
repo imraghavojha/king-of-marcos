@@ -1,6 +1,6 @@
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from './host.ts';
-import { apart, calm, cue, flat, on, pressed, up, violence, type C } from './small.ts';
+import { calm, cue, flat, on, pressed, up, violence, type C } from './small.ts';
 import { scatter, scattered, unseen } from './army.ts';
 import { benches, court, held, sides } from './places.ts';
 import { lines } from './lines.ts';
@@ -110,14 +110,12 @@ export function back(c: C) {
     for (const herd of ['van', 'host2']) c.act({ herd, way: [[598.2, -36.1, 174]], pace: 4, width: 1.6 });
   }
   if (c.tick % 15 === 0 && c.id === 'ready') scattered(c);
-  if (since(c, 'back') < 12) apart(c, 'van', 'host2');
   if (since(c, 'back') > 12 && c.tick % 15 === 0) { const a = host(c).s.army, v = a.view, ids: number[] = []; for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && (a.groups[a.group[i]] === 'host2' || a.groups[a.group[i]] === 'van') && unseen(c, v.x[i], v.y[i], v.z[i])) ids.push(v.id[i]); for (const id of ids) c.retire(id); }
   for (const id of ['wave', 'bar']) on(c, id, false);
 }
 /** Whoever is hit steps out of the column, and the column walks on. Only its first row turns round. */
 export function column(c: C) {
   const a = host(c).s.army, v = a.view, n = a.groups.indexOf('host2');
-  apart(c, 'van', 'host2');
   if (n < 1 || c.tick % 5) return;
   for (let i = 0; i < v.count; i++) if (a.group[i] === n && a.hp[i] >= a.max[i] && !v.pose[i]) v.pose[i] = 3;
 }
