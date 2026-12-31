@@ -296,7 +296,10 @@ export function lightAt(c: C): Vec3 { const course = host(c).world.course!; retu
 const BED = { x: -313.8, z: 43, r: 2 };
 /** The same place, or the nearest one outside the bed. Those who stand round the light die where they stand when the wall goes, and two of them did it there. */
 function kept(x: number, z: number): [number, number] {
-  const dx = x - BED.x, dz = z - BED.z, d = Math.hypot(dx, dz) || 1, k = d < BED.r ? BED.r / d : 1;
+  // The mark is between his feet. Leave room for the rest of his
+  // body as well when the blast knocks him down beside the landing.
+  const clear = BED.r + ELBOW;
+  const dx = x - BED.x, dz = z - BED.z, d = Math.hypot(dx, dz) || 1, k = d < clear ? clear / d : 1;
   return [BED.x + dx * k, BED.z + dz * k];
 }
 function light(c: C) {
@@ -1030,7 +1033,7 @@ function strikes(c: C, ahead: boolean) {
       // On its eastern side he has the steps of the heap before him, and the jolt comes up through them. He is in the air for longer then, and needs less speed for the same way.
       slope = Math.min(1.6, Math.max(0, CREST.top - p.position[1]) * 4), far = flies(5.6 * hard), west = Math.min(far * -x, room), south = Math.min(Math.sqrt(far * far - west * west), Math.max(0.05, FREE_TO - (p.id % 4) * 0.3 - p.position[2])),
       way = Math.hypot(west, south), quick = leaves(way) / way / (1 + 0.5 * slope);
-    if (ahead && d < FELLS && mayFall(g, p)) { c.counters[key] = c.tick; c.act({ throw: [-west * quick, 0.9 + 1.3 * hard + slope, south * quick], player: p.id, still: 0.15 }); }
+    if (ahead && d < FELLS && mayFall(g, p)) { c.counters[key] = c.tick; c.act({ throw: [-west * quick, 0.9 + 1.3 * hard + slope, south * quick], player: p.id }); }
     if (!ahead && c.counters[key] === undefined) jostle(g, p, { x: x * 4.5 * hard, z: z * 4.5 * hard, cause: 'blast', at });
   }
   if (ahead) return;
