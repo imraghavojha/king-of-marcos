@@ -349,3 +349,17 @@ test('return the lens within half a second even when release falls between frame
     assert.ok(home-free<=500,`at ${ms} ms per picture, took ${home-free} ms`);
   }
 });
+
+test('a late guest joins the current shot without replaying old sounds, or starts free after the opening', () => {
+  const { ctx, film, run } = stage(), heard: string[] = [];
+  const off = onStageSound(n => { if (n) heard.push(n.id); });
+  try {
+    assert.ok(film.play(scene, ctx, 1.6));
+    run(0.1);
+    assert.ok(Math.abs(film.time - 1.7) < 0.01, String(film.time));
+    assert.deepEqual(heard, []);
+    film.stop(ctx);
+    assert.equal(film.play(scene, ctx, scene.control), false);
+    assert.ok(!film.holds && !film.active);
+  } finally { off(); }
+});

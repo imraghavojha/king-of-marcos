@@ -168,3 +168,22 @@ test('a page that needs four minutes for the next mission still finds its place,
     assert.equal(said.at(-1), slow === 1 ? 'room-closed' : 'not-found');
   }
 });
+
+test('a room carries a live opening to a late joiner, never past skip or retry', async () => {
+  const { room, game, step, loaded, seats, hello } = await crew();
+  game.events.push({ type: 'mission', id: 'two', phase: 'film/test' });
+  loaded(2);
+  step(33);
+  const at = room.stats().tick;
+  await room.join(3, hello);
+  step(33);
+  assert.deepEqual(room['latest']?.opening, { id: 'test', at, done: 0 });
+  const done = (n: number) => room.message(n, JSON.stringify({ t: 'watched', epoch: seats.get(n)!.epoch }));
+  done(1); done(2); step(33);
+  assert.equal(room['latest']?.opening?.done, 3);
+  done(3); step(33);
+  assert.equal(room['latest']?.opening, undefined);
+  await room.join(4, hello);
+  step(33);
+  assert.equal(room['latest']?.opening, undefined);
+});
