@@ -7,7 +7,7 @@ import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { LAKE } from './basin.ts';
 import { DOWN } from './lakeside.ts';
-import { bus, height, keep, put } from './lake.ts';
+import { bus, floats, height, keep, put } from './lake.ts';
 import { COMES, CREW, FLIES, HOOKS, LONG, pontoon, RAFT, RING_UP, RINGS } from './pontoon.ts';
 import { RIVER } from './basin.ts';
 
@@ -187,6 +187,7 @@ function theirs(c: C, at: { x: number; z: number; yaw: number }, deck: number, m
   men.forEach((i, n) => {
     if (i < 0) return;
     const [x, z] = spot(at, CREW[n].at), k = holds.indexOf(n), t = since(c, 'drift/rams'), falls = t >= 0 && t < 1.4;
+    floats(c, i);
     a.air[i] = 0; v.water[i] = 0; a.vx[i] = a.vy[i] = a.vz[i] = 0;
     if (a.thrown[i]) a.thrown[i] = 0;
     if (shoots(c) && k < 0 && !falls && armed(n)) {

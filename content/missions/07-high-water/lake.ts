@@ -118,6 +118,8 @@ function begin(c: C) {
 }
 
 // ---- The men, the woman with her plants, and where they are now
+/** What carries him is not in the world: a door, a pontoon. His place is told in every tick, and army.ts and authority.ts do not let whoever has this mark fall through it. */
+export const floats = (c: C, i: number) => { const { counters, army } = host(c).s; counters['props/' + army.view.id[i]] = 1; };
 /** Nobody but this file moves them. */
 export function keep(c: C, i: number) {
   const g = host(c), a = g.s.army;
@@ -127,6 +129,7 @@ export function keep(c: C, i: number) {
   a.max[i] = Math.max(1, a.hp[i]);
   a.passive[i] = a.calm[i] = 1;
   a.steady[i] = 4e9;
+  floats(c, i);
   for (let n = g.s.lures.length - 1; n >= 0; n--) if (g.s.lures[n].slot === i) g.s.lures.splice(n, 1);
 }
 /** Places on her deck: across, and along towards the stern. */
@@ -404,6 +407,9 @@ function fouls(c: C, b: NonNullable<ReturnType<typeof boat>>) {
 /** Metres a second it drifts while somebody sits on its roof, and after that. */
 const DRIFTS = 1.7, RUNS = 9;
 export const along = busWay;
+/** The river has it, and its place is told in every tick: it has no speed of its own. What tyres and springs remember has to go too (CAR.md). It fell and slid on in there
+ *  without moving, until it counted as 24 m/s and ran over the men on the pontoon. */
+function rests(v: NonNullable<ReturnType<typeof bus>>) { v.velocity = [0, 0, 0]; v.speed = v.driveSpeed = v.slip = 0; delete v.chassis; }
 /** Seconds without anybody new in the boat after which the story goes on without the others. */
 const LOST = 100;
 function adrift(c: C) {
@@ -424,7 +430,7 @@ function adrift(c: C) {
   m['shut/' + v.id] = c.tick + 1;
   if (since(c, 'lake/jam') >= 0) {
     // It lies where the river has put it down.
-    v.speed = 0;
+    rests(v);
     drift(c, v, b, LONG);
     carries(v, riders(c, v));
     return;
@@ -458,8 +464,7 @@ function adrift(c: C) {
     for (const p of g.s.players) if (p.deck === b.id) goes(p.position);
   }
   v.position = [to.x, y, to.z];
-  v.velocity = [0, 0, 0];
-  v.speed = 0;
+  rests(v);
   v.yaw = yaw;
   const roll = 0.05 * Math.sin(c.tick * 0.037), h = yaw / 2;
   v.rotation = [Math.sin(roll) * Math.cos(h), Math.sin(h), -Math.sin(roll) * Math.sin(h), Math.cos(h)];
