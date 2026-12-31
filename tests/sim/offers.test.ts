@@ -26,6 +26,15 @@ test('a boat beside a bell: he gets what he looks at, whichever stands first in 
     assert.equal(g.runtime.used('bell'), look === 'bell');
   }
 });
+test('from the deck of a boat he reaches whoever he faces, near or far, and gets to the wheel when he turns away', () => {
+  for (const far of [1.5, 3, 4.5, 6]) {
+    const at: Vec3 = [0, 1.2, -far], g = world({ setup: [{ vehicle: 'glassBoat', at: [0, 0, 0] }], props: [{ id: 'him', via: 'use', at, radius: 6.4, work: 1, actions: [] }] }), p = g.s.players[0];
+    p.position = [0, 0.5, 0]; p.deck = g.s.vehicles[0].id;
+    for (const [yaw, use] of [[0, 'work'], [0.5, 'work'], [-0.5, 'work'], [Math.PI, 'drive'], [2, 'drive']] as const) { turn(g, yaw); assert.equal(p.use, use, `${far} m, ${yaw}`); }
+    turn(g, 0); turn(g, 0, B.use);
+    assert.equal(p.vehicle, null);
+  }
+});
 test('of two things in the same direction the nearer one, of two beside each other the one he faces', () => {
   const g = world({ props: [
     { id: 'far', via: 'use', at: [0, 1, -1.9], radius: 3, actions: [] }, { id: 'near', via: 'use', at: [0.1, 1, -1], radius: 3, actions: [] },
