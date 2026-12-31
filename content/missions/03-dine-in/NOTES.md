@@ -8,7 +8,7 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 | `table.ts` | the supper: gestures, spoons, questions, contradictions, the ways it can end |
 | `sign.ts` | the violet sign, the two benches, what it does to the house |
 | `fires.ts` | four who have been in to him already, and the sergeant who does not like it |
-| `kitchen.ts` | before supper: four bowls, a tray that slides, who sits where |
+| `kitchen.ts` | before supper: two bowls (with three or four players four), a tray that slides, who sits where |
 | `chores.ts` | the ladle and the bucket, for hands that carry nothing |
 | `boy.ts` | the boy under her van, and the van that has to be pushed |
 | `boss.ts` | the Quartermaster afterwards, and nobody shoots whoever has both hands on her bolt |
@@ -52,11 +52,20 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 
 **The kitchen.** The one at the pot sees hands, not faces. Four bowls, one after the other: by the window, for the cook in the cooler, by the wall, his. Running, jumping and turning fast make the tray slide, which everybody can see before it goes over. What is told there can be used at the table: the one by the window says that he has a list about the toll road, the cook says that her van does not run, the one by the wall walks out and covers for you later. He asks about it, and he asks whoever was not told. Nobody has to carry anything: sit down, or raise a gun, and supper begins.
 
-**The boy.** Between two questions a man brings a boy who lay under her van with a lamp. "Whose is he?" Say he is yours and he comes along: he sits at the wheel, and the van needs pushing only half as long. Say nothing or no, and he is put to the pots, and runs when the roof comes.
+**The boy.** Between two questions a man brings a boy who lay under her van with a lamp. "Whose is he?" Say he is yours and he comes along: he sits at the wheel, and the van needs pushing for less long. Say nothing or no, and he is put to the pots, and runs when the roof comes.
 
 **Room round the big moment.** Before it: the table, nearly a minute without a shot. The sign starts 3.2 s after the last word: he finishes his sentence, the men on the roof shout, somebody says "Off the table!", and 3 s later the roof gives. Three and a half seconds later it comes through, so that whoever looked elsewhere has turned round. From the roof until 1.3 s before it tears loose nobody says anything, and until it is all over nobody within reach is awake, not even the man who brought the boy. Then he has his men count off. One, two, four. "Where's three?" Until he has asked that nobody has a gun in his hand: one shot into it, and nobody hears that somebody is missing. The camp is kept out for 14 s after that.
 
-**She does not walk past him.** The cooler can be opened at any time, but while he is on his feet near it she stays in the door. He is beaten, or drawn to the other end of the house, or she has had enough after 38 s.
+**She does not walk past him.** The cooler can be opened at any time, but while he is on his feet near it she stays in the door. He is beaten, or drawn to the other end of the house, or she has had enough after 12 s.
+
+**What a stranger understands of it** (30 December). The owner stood in here and did not know what "cooler" meant or whether anything was happening. So now:
+- **There was no way to the cooler inside the house.** The row of stoves shut it off from the kitchen (x -4.25 to -2.75, depth 0 to 6.5). One got there out of the door, round the house and in by the drive-in window, 60 m, or by vaulting the stoves, and nothing said so. Bots did it, because their map knows. One stove is gone now from the beginning (`stoveGap` in places.ts), and it is eleven steps.
+- When supper is over the boy runs into the middle of the kitchen, where nearly the whole hall can see him, and beckons. As soon as somebody comes he runs on to the bolt and pulls at it (`CALLS` and `PULLS` in boy.ts). The kitchen is dim then, the lamp over the cold room comes and goes, and cold air comes out over the door with every blow.
+- One of the two bowls goes to the cooler: whoever has served supper has stood before that door, and has heard her in it. The marshal who sends them round the house walks ahead.
+- The goal "Free the cook" comes when hands are free and the fight begins, not while they are being counted.
+- She bangs on the door every four seconds, its light is the brightest thing in the kitchen, and the boy runs to it and pulls. The bolt takes 3.5 s, or one shot (`boltShot`), and it lifts at once.
+- Nobody is sent back for keys while she runs the other way. She waits outside the back door until somebody has them, and then runs ahead to her van and waits at each corner (`LEADS`).
+- On the drive one goal cannot be shown again (the picture shows none in a car), so fires stand behind the kerb all the way west (`ROAD_FIRES` in the stage).
 
 **Three.** He has hung up her keys by the counter. So somebody has to go back into the hall they have eaten in: dark, the sign in the soup, the roof creaks and everybody who can run has run out. Three men sit along the wall, with a gap between two of them, and he sits beside them and counts his sacks. Six seconds in, when the last of them have run out, a party comes in at the front, whether the keys are off the hook or not. The others keep the door. Their sergeant goes round with the light: past the crates, along the row ("One." "Two."), round its end to the hook, into the kitchen, and back, and the second time he stops behind the gap: "…Three?" After the roof nobody was three. Nobody answers for 2.8 s. Whoever sits in the gap then, or keeps still there, is. Then he has his say, and that was decided at the table:
 
@@ -71,7 +80,7 @@ His light reaches 3.6 m. In it one does what the others do: sits, or is low and 
 
 **The wrong house.** Everybody outside runs to the front of a dark hall while they walk out of the back. The marker goes that way too, through the kitchen and round the dark side: straight to the van it led past all of them, and in four games out of four somebody was seen. That ends with a shot, with being looked at for a second, with the men he posted at the van (if he was told about it), or when the van coughs. After 80 s in any case.
 
-**The van.** It has to be pushed 14 m. One needs 18 s, four half as long, and everybody can let go at any time. If nobody pushes, it catches after 60 s all the same.
+**The van.** It has to be pushed 14 m. One needs 8 s, four half as long, and everybody can let go at any time. If nobody pushes, it catches after 26 s all the same.
 
 **The light.** As long as it is lit they run after it. Along the shops the plug falls out, the sign and the engine die, and they turn back to her. The plug lies behind the car. If it stays out, they reach the end of the row, she is followed, and nobody hopes for headlights at the end.
 
@@ -185,7 +194,7 @@ Nobody has more health, and nothing needs two at once.
 | Players | At the table | Afterwards |
 |---|---|---|
 | 1 | is asked everything, and can only contradict himself | one file, two shields |
-| 2 | both are asked whether there are more of them, in different words. One can leave: "washing hands" is good for 16 s, the bolt needs 13 | two files, three shields |
+| 2 | both are asked whether there are more of them, in different words. One can leave: "washing hands" is good for 16 s, the bolt needs 3.5 | two files, three shields |
 | 3 | the third is asked about the toll road | three files, four shields |
 | 4 | the fourth is asked who gives the orders, and then the first is asked the same | four files |
 
@@ -195,7 +204,7 @@ After docs/LIFE.md. Rain, half past nine in the evening, an army that eats on a 
 
 | | Where, and why | What goes on | What one can do | What stays |
 |---|---|---|---|---|
-| 1 `speaker` | the drive-through lane beside the kitchen. They have heard that one asks here and is fed | three take turns: bow, ask, wait. It answers, they jump, the others laugh. It is the cook in the cooler, who tells everybody how the bolt goes | listen or press the button: the bolt later takes 5 s less, and the till at the window springs open with shells in it | bread and a cup, offered to the speaker |
+| 1 `speaker` | the drive-through lane beside the kitchen. They have heard that one asks here and is fed | three take turns: bow, ask, wait. It answers, they jump, the others laugh. It is the cook in the cooler, who tells everybody how the bolt goes | listen or press the button: the bolt later takes 1.5 s less, and the till at the window springs open with shells in it | bread and a cup, offered to the speaker |
 | 2 `till` | the drive-up window. Last night's orders, never collected. The Quartermaster does not steal, he pays | nobody is there. Nine bags, a penny beside each, and a ticket for every order the speaker has heard since | take the money: he mentions it as you sit down, and one spoon is down sooner | bags without pennies |
 | 3 `bowls` | beside the lane. Eleven men have not come back from the toll road, and nobody has told the porter to stop | he wipes the rain out of eleven bowls, one by one, looks down the road, takes his moment, starts again | turn one over: one spoon fewer at the table. Walk through them: nearly one more | a bowl the wrong way up |
 | 4 `glow` | the pole sign. His friend cannot walk that far and has heard it is violet | he fills a bowl with the light, carries it over with both hands, and it is water. He goes back | help the friend up: both sit under it | two bowls under the sign |

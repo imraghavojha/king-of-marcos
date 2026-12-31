@@ -102,12 +102,12 @@ export default {
   props: [
     // Not a target. It says that the dam stands. See solid.ts in mission 6.
     { id: 'dam', at: [464.2, -46, 44.6] as [number, number, number], via: 'shot' as const, radius: 0.001, repeat: true, actions: [] },
-    // Sawn through, dragged out, levered out. By hand the oak in the east takes half a minute. Nobody has to do it that way.
-    ...wedges.map((at, k) => ({ id: 'wedge' + k, at, via: 'use' as const, radius: [3.4, 2.4, 3.4][k], work: [SAWS, 28, 12][k], actions: [cue('wedge/out')] })),
+    // Sawn through, dragged out, levered out. By hand the oak in the east takes ten seconds, in front of everybody. Nobody has to do it that way.
+    ...wedges.map((at, k) => ({ id: 'wedge' + k, at, via: 'use' as const, radius: [3.4, 2.4, 3.4][k], work: [SAWS, 10, 6][k], says: ['Saw it through', 'Drag it out', 'Lever it out'][k], actions: [cue('wedge/out')] })),
     { id: 'plank', at: PILE, via: 'use' as const, radius: 2.2, repeat: true, actions: [] },
-    { id: 'bigDrum', at: SKIN, via: 'use' as const, radius: 2.8, work: BEATS, actions: [] },
+    { id: 'bigDrum', at: SKIN, via: 'use' as const, radius: 2.8, work: BEATS, says: 'Beat the drum', actions: [] },
     // Bare wood as thick as a leg, in the mud. It can only be worked once somebody stands there and everybody sees it.
-    { id: 'pin', at: PIN, via: 'use' as const, radius: 2, work: 5, actions: [cue('pin/out')] },
+    { id: 'pin', at: PIN, via: 'use' as const, radius: 2, work: 2.5, says: 'Pull the pin', actions: [cue('pin/out')] },
     // Hands over the side. Only from a boat, lake.ts.
     ...spots.map((s) => ({ id: 'save/' + s.id, at: [s.at[0], Math.min(s.at[1], -38.4), s.at[2]] as [number, number, number], via: 'use' as const, radius: 6.4, work: s.work, actions: [] })),
     // At the edge of the lake, edge.ts.
@@ -117,8 +117,8 @@ export default {
     { id: 'raft/hand', at: [447, -38.8, 207] as [number, number, number], via: 'use' as const, radius: 2, work: 1.5, repeat: true, actions: [] },
     ...PLANKS.map((_, n) => ({ id: 'raft/plank' + n, at: [447, -38.8, 207] as [number, number, number], via: 'use' as const, radius: 1.1, work: 0.6, actions: [] })),
     // The ropes of the pontoon at both ends of the bus, drift.ts.
-    ...[0, 1].map((k) => ({ id: 'drift/rope' + k, at: [466, -39, 24 + 11 * k] as [number, number, number], via: 'use' as const, radius: 4.2, work: 3, actions: [] })),
-    { id: 'lake/tent', at: [470, -39.6, 160], via: 'use', radius: 3.4, work: 6, actions: [] },
+    ...[0, 1].map((k) => ({ id: 'drift/rope' + k, at: [466, -39, 24 + 11 * k] as [number, number, number], via: 'use' as const, radius: 4.2, work: 1.5, says: 'Cut the rope', actions: [] })),
+    { id: 'lake/tent', at: [470, -39.6, 160], via: 'use', radius: 3.4, work: 2.5, says: 'Pull the tent off', actions: [] },
     ...things,
   ],
   acts: [
@@ -187,7 +187,7 @@ export default {
     },
     {
       id: 'dam',
-      goal: 'Knock out three wedges',
+      goal: 'Break the dam open',
       // Begins at the dam, or with a wedge. Then all of it is theirs, so nobody is sent on for walking about.
       enter: 'done',
       region: ['damhead', 'lawn', 'park'],
@@ -217,7 +217,7 @@ export default {
     },
     {
       id: 'drum',
-      goal: 'Beat their drum',
+      goal: 'Drum them off it',
       // It should have gone. Three hundred men lean on it, on top of the last pin.
       enter: 'done',
       region: ['damhead', 'lawn', 'park'],
@@ -260,7 +260,7 @@ export default {
     },
     {
       id: 'tide',
-      goal: 'Stay above it',
+      goal: 'Stay above the water',
       // The river has gone by, and then it comes back. Wherever anybody is.
       enter: 'done',
       region: ['lawn', 'park', 'damhead', 'lakeside'],
@@ -279,7 +279,7 @@ export default {
     },
     {
       id: 'lake',
-      goal: 'Get them down',
+      goal: 'Bring them ashore',
       enter: 'done',
       region: ['lawn', 'park', 'damhead', 'lakeside'],
       beacon: (c) => heading(c),

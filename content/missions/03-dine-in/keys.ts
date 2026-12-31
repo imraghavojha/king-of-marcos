@@ -84,9 +84,10 @@ export function keys(c: C) {
     if (mark(c, 'risen')) {
       mark(c, 'beaten');
       mark(c, 'cook/out');
-      // Open the same two panels as in the rescue before she looks for a route out.
+      // Open the cold room as in the rescue before she looks for a route out.
       if (mark(c, 'cooler/out')) c.act(coldLine);
       c.act({ setProp: 'breakerPin', active: false });
+      c.act({ setProp: 'boltShot', active: false });
     }
     // "Out, it is coming down." Whoever can still run does, and they do not come back for a while.
     c.act({ director: false });

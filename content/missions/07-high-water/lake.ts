@@ -244,6 +244,7 @@ function hands(c: C) {
     }
     if (c.used(id) && !c.prop(id)?.active) {
       m['lake/is/' + s.id] = 1;
+      m['lake/last'] = c.tick;
       c.act(cue('lake/aboard/' + s.id));
       if (s.after) c.act(s.after);
       // He has left it on the table, piece by piece. Without it he is somebody from Lockhart.
@@ -374,13 +375,15 @@ function fouls(c: C, b: NonNullable<ReturnType<typeof boat>>) {
 /** Metres a second it drifts while somebody sits on its roof, and after that. */
 const DRIFTS = 1.7, RUNS = 9;
 export const along = busWay;
+/** Seconds without anybody new in the boat after which the story goes on without the others. */
+const LOST = 100;
 function adrift(c: C) {
   const g = host(c), m = c.counters, v = bus(c), b = boat(c), s = spots.find((o) => o.id === 'bus')!;
   if (!v) return;
   const boated = since(c, 'lake/boat');
-  // Everybody is off the trees, or it has been long enough. Somebody hears a horn.
+  // Everybody is off the trees, or it has been long enough, or nobody finds the next one. Somebody hears a horn.
   if (since(c, 'lake/bus') < 0) {
-    if (boated < 0 || !((left(c).length === 0 && !aboard(c).length) || boated > 300)) return;
+    if (boated < 0 || !((left(c).length === 0 && !aboard(c).length) || boated > 300 || (!aboard(c).length && Math.min(boated, ...[since(c, 'lake/last')].filter((t) => t >= 0)) > LOST))) return;
     mark(c, 'lake/bus');
     for (const p of g.s.players) if (p.vehicle === v.id) { p.vehicle = null; p.stance = 'stand'; }
     v.occupants.length = 0;

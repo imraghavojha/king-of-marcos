@@ -438,7 +438,7 @@ function deeds(c: C) {
   if (c.work('wedge0') > 0 && c.work('wedge0') < 0.5 && mark(c, 'life/saw')) m['work/wedge0'] += SAWN * SAWS * 30;
   begun(c);
 }
-export const SAWN = 0.4, SAWS = 14;
+export const SAWN = 0.4, SAWS = 8;
 /** The one that whoever stands there would light next. One foot in the wrong place, and there is one less. */
 function boats(c: C) {
   const g = host(c), m = c.counters, prop = c.prop('life/boat');

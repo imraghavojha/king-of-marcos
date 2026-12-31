@@ -30,7 +30,7 @@ const MUST = set(
 );
 /** Said by the way, by people who are busy with something else, or a reminder. Better unsaid than said into a sentence. */
 const ASIDE = set(
-  lines.thanks, lines.sole, lines.neon, lines.ropes, lines.old, lines.tooth, lines.leavers, lines.stew, lines.bolt, lines.dog, lines.home, lines.warm, lines.friend, lines.curious,
+  lines.thanks, lines.sole, lines.neon, lines.ropes, lines.old, lines.tooth, lines.leavers, lines.stew, lines.dog, lines.home, lines.warm, lines.friend, lines.curious,
   lines.idleCamp, lines.idleKitchen, lines.idleHouse, lines.idleOut, lines.idleKeys, lines.idleSit, lines.idlePush, lines.idleRide, lines.idlePlug, lines.idleDrive, lines.idleLane,
   lines.askRow, lines.cold, lines.saving, lines.paid, lines.crate, lines.whoIsIt, lines.stirred, lines.eats,
 );

@@ -118,13 +118,13 @@ export function wants(c: C) {
   if (since(c, 'keeper/shows') > 0.6) say(c, 'home', { fresh: 99 });
   if (told(c, 'home')) say(c, 'cable', { fresh: 99 });
 }
-export const asksUs = (c: C) => since(c, 'say/cable') > 2 || c.counters['keeper/gone'] !== undefined;
+export const asksUs = (c: C) => since(c, 'say/cable') > 2 || since(c, 'keeper/shows') > 10 || c.counters['keeper/gone'] !== undefined;
 
 /** The two boats in the narrows have learnt it as well: no sound, and a hand over the lamp. */
 const quiet = (c: C) => hush(c, ['gate0', 'gate1']);
 export function rides(c: C) {
   const k = c.counters;
-  on(c, 'lever', k['cable/goes'] === undefined && k['keeper/gone'] === undefined);
+  on(c, 'lever', k['cable/goes'] === undefined && k['keeper/gone'] === undefined && up(c).some(p => aboard(c, p)));
   // It only goes with somebody in it. That is all that is wrong with it.
   if (pressed(c, 'lever') && k['cable/goes'] === undefined && up(c).some((p) => aboard(c, p))) mark(c, 'cable/pulled');
   const pulled = since(c, 'cable/pulled');

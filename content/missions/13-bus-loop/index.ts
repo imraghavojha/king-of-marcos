@@ -1,4 +1,5 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
+import type { Vec3 } from '../../../src/shared/types.ts';
 import { areas, busYaw, groups, ids, start, starts, structures } from './places.ts';
 import { ahead, board, called, calm, coach, everybody, people, place, queued, ride, climb, downstairs, upstairs, volley } from './crowd.ts';
 import { COMES, aboard, bridge, course, down, edge, errand, posts, rolled, rolling, tower, AFTER, LADDERS, NEARER, OVER, SIGN, STANDS } from './bridge.ts';
@@ -6,7 +7,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { lines, voices } from './lines.ts';
 import { drive, gawk, jolt } from './home.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
-import { aside, turnProps, turnSetup } from './turn.ts';
+import { aside, bearer, turnProps, turnSetup } from './turn.ts';
 
 // Eighteen people, one bus, and a siege tower. See PLAN.md.
 type C = MissionContext;
@@ -75,10 +76,44 @@ const nearestGroup = (c: C) => {
   });
   return left.sort((a, b) => a.distance - b.distance)[0];
 };
-const next = (c: C) => upstairs(c, nearestGroup(c)?.at ?? coach(c)?.position ?? areas.bus.center);
+/** Walk their escape path backwards through the west doors and the gap in
+ * the barrier. A direct target inside Jackson sits behind two walls. */
+export function entrance(id: 'jackson' | 'ballroom', at: Vec3): Vec3 {
+  const way = groups[id].way;
+  const distance = (to: Vec3) => Math.hypot(at[0] - to[0], 2 * (at[1] - to[1]), at[2] - to[2]);
+  // Aim at the far end of the nearest segment, not its nearest vertex.
+  // Otherwise the target flips back a couple of steps into each long leg.
+  let nearest = way.length - 2, best = Infinity;
+  for (let i = nearest; i >= 0; i--) {
+    const [x, y, z] = way[i], [X, Y, Z] = way[i + 1];
+    const dx = X - x, dy = Y - y, dz = Z - z;
+    const t = Math.max(0, Math.min(1, ((at[0] - x) * dx + 4 * (at[1] - y) * dy + (at[2] - z) * dz) /
+      Math.max(0.01, dx * dx + 4 * dy * dy + dz * dz)));
+    const d = distance([x + t * dx, y + t * dy, z + t * dz]);
+    if (d < best) { best = d; nearest = i; }
+  }
+  while (nearest > 0 && distance(way[nearest]) < 1.6) nearest--;
+  return way[nearest];
+}
+function next(c: C) {
+  const other = aside(c), goal = host(c).s.objective;
+  // Keep the destination while rounding the bus, even if another group
+  // briefly becomes closer across a wall. Visiting any group still works.
+  const waiting = ids[c.counters['queue/heading']];
+  const group = waiting && !called(c, waiting) ? { id: waiting, at: place(c, waiting) } : nearestGroup(c);
+  if (group) c.counters['queue/heading'] = ids.indexOf(group.id);
+  if (goal?.id === 'queue') goal.goal = other ? (bearer(c) >= 0 ? 'Lead them away' : 'Clear the bus stop') :
+    !group ? 'Cover the students' : group.id === 'deck' ? 'Search the garage roof' :
+    group.id === 'ballroom' ? 'Reach the ballroom' : 'Jackson, second floor';
+  if (other) return other;
+  if (!group) return coach(c)?.position ?? areas.bus.center;
+  if (group.id === 'deck') return upstairs(c, group.at);
+  return entrance(group.id, c.players.find(p => p.health > 0)?.position ?? start);
+}
 // The garage stair is closer from the bus. Do not tell a crew headed
 // there to turn back to Jackson or sound the horn behind them.
-const jacksonFirst = (c: C) => called(c, 'ballroom') && !called(c, 'jackson') && !called(c, 'deck') && nearestGroup(c)?.id === 'jackson';
+const jacksonFirst = (c: C) => called(c, 'ballroom') && !called(c, 'jackson') && !called(c, 'deck') &&
+  (ids[c.counters['queue/heading']] ?? nearestGroup(c)?.id) === 'jackson';
 const reminder = (c: C, beat: string, line: Action) => {
   if (host(c).s.acts.beats['queue/' + beat] || !mark(c, 'reminded/' + beat)) return [];
   return [line];
@@ -130,9 +165,9 @@ export default {
   ],
   // The only iron eye that will hold the cable is on their side.
   props: [
-    { id: 'eye', at: aboard(0, 13.1, 2.1), via: 'use', radius: 2.8, work: 1.3, actions: [cue('hook/on')] },
+    { id: 'eye', at: aboard(0, 13.1, 2.1), via: 'use', radius: 2.8, says: 'Attach the cable', work: 1.3, actions: [cue('hook/on')] },
     // Whoever puts a shoulder to it is rid of that ladder, and of everybody on it.
-    ...LADDERS.map(({ id, a }) => ({ id, at: edge(a, -0.6), via: 'use' as const, radius: 2, work: 0.7, actions: [cue(id + '/topple')] })),
+    ...LADDERS.map(({ id, a }) => ({ id, at: edge(a, -0.6), via: 'use' as const, radius: 2, says: 'Push ladder off', work: 0.7, actions: [cue(id + '/topple')] })),
     ...lifeProps, ...turnProps,
   ],
   // One warned shot or throw from the side at a time, also for somebody alone. See src/sim/second.ts.
@@ -188,7 +223,7 @@ export default {
       goal: 'Bring eighteen to bus',
       // Not the Mall: nobody has to go back there, and its people would fill up the queue's act.
       region: ['loop', 'garage', 'jackson', 'centre', 'under', 'back'],
-      beacon: (c) => aside(c) ?? next(c),
+      beacon: next,
       arrive: [cue('bus/lamps')],
       population: [
         { id: 'archers', kind: 'guard', at: 'driveNorth', count: [2, 3, 4, 5], units: ['crossbowman', 'pavise'], contingent: 'redBoar' },
@@ -252,10 +287,12 @@ export default {
       enter: 'done',
       beacon: (c) => {
         const bus = coach(c), aboard = c.players.some((p) => p.vehicle !== null);
-        // First down from the garage, everybody. Whoever drives sees by the mark that somebody is missing, until he has driven off.
+        // The driver needs the road as soon as the wheel is live. Stair lamps stay on for those behind.
         const stair = bus && Math.hypot(bus.position[0] + 600, bus.position[2] + 36) < 45 ? downstairs(c) : null;
-        if (stair) return stair;
+        const goal = host(c).s.objective;
+        if (goal?.id === 'out') goal.goal = !bus || aboard ? 'Reach Tower Hall' : stair ? 'Down the garage stairs' : 'Drive the bus';
         if (bus && aboard) return ahead(bus.position);
+        if (stair) return stair;
         // Whoever is not in it has not found it yet. Tower Hall is 330 m away, and the bus stands here.
         return bus ? bus.position : 'lobby';
       },

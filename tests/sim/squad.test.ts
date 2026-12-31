@@ -45,7 +45,7 @@ test('the same squad twice, also through a checkpoint', () => {
     for (let t = 0; t < 200; t++) {
       g.s.players[0].health = 100;
       g.s.kit[0].frame.buttons = t % 25 < 3 ? 1 : 0;
-      if (save && t === 90) g.restore(g.save());
+      if (t === 90) { const s = g.save(); if (save) g.restore(s); }
       g.tick();
     }
     return [...g.s.army.view.x.slice(0, 8), ...g.s.army.view.z.slice(0, 8)];

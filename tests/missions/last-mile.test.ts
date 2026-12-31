@@ -62,6 +62,21 @@ const driver = (road: keyof typeof roads, speed: number, wag = 0) => (g: Game): 
 };
 const aboard = (g: Game, car: Car) => { const v = g.s.army.view; let n = 0; for (let i = 0; i < v.count; i++) if (g.s.army.hp[i] > 0 && g.s.counters['on/' + v.id[i]] === car.id + 1) n++; return n; };
 
+test('nobody can sit down in a car before the engine of the truck runs, and the moment somebody has seen to it they can', () => {
+  const g = start('load'), p = g.s.players[0];
+  run(g, 1.2);
+  for (const car of g.s.vehicles.slice(0, 4)) {
+    p.position = [car.position[0], car.position[1], car.position[2] + 1.6];
+    let pressed = false;
+    run(g, 0.3, () => ({ buttons: (pressed = !pressed) ? Button.use : 0 }));
+    assert.equal(p.vehicle, null, car.kind);
+  }
+  g.s.used.push('cooler', 'bonnet');
+  run(g, 0.2);
+  p.position = [...g.s.vehicles[1].position];
+  assert.ok(enter(g, p));
+});
+
 test('the engine starts, and it is not you who drives away', () => {
   const g = start('load');
   run(g, 0.2);

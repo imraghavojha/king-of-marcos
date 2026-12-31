@@ -29,7 +29,7 @@ const KIN = 121, KNEELS = 7, GOES = 24;
 const CLOSE = 10;
 /** The night guard has understood it. If none of the four gets out he does, three seconds after he has said it. Seconds after `drive/found`, and how long he walks. */
 const GETS_OUT = 5, WALKS = 1.3;
-const guarded = (c: C) => since(c, 'guard/follows') >= 0 && !!c.person('guard');
+const guarded = (c: C) => since(c, 'guard/follows') >= 0 && !!c.person('guard') && since(c, 'van/missed') < 0;
 /** He has had his time, or somebody has got out and put a hand on his shoulder. */
 const parted = (c: C) => since(c, 'drive/found') > KNEELS + (guarded(c) ? 2 : 0) || since(c, 'drive/touched') > 1.2;
 const kinOver = (c: C) => since(c, 'drive/kin') >= 0 && (since(c, 'drive/found') > KNEELS + (guarded(c) ? 4 : 2) || since(c, 'drive/touched') > 3 || since(c, 'drive/kin') > GOES);
@@ -54,12 +54,9 @@ export function driveGoal(c: C): Vec3 | null {
   if (!v || since(c, 'drive/home') >= 0) return null;
   // She drives. One walks beside it.
   if (v.route) return ground(c, CARTS);
-  // Whoever has come up to it sees where it has to go: over there, behind all of them.
+  // Stay at the driver’s door until somebody actually boards.
   if (!v.occupants.length) {
-    const near = Math.min(...living(c).map((p) => Math.hypot(p.position[0] - v.position[0], p.position[2] - v.position[2])));
-    if (near > 16 + (c.counters['drive/near'] ?? 0)) return delete c.counters['drive/near'], v.position;
-    c.counters['drive/near'] = 14;
-    return ground(c, CARTS);
+    return [v.position[0] - 1.8 * Math.cos(v.yaw), v.position[1], v.position[2] + 1.8 * Math.sin(v.yaw)];
   }
   // Past his raised hand, so that nobody thinks this is where one gets out.
   if (since(c, 'drive/halt') >= 0 && !passed(c) && !broken(c)) return ground(c, [POST[0], POST[1] + 9]);
@@ -70,12 +67,16 @@ export function driveGoal(c: C): Vec3 | null {
 function aboard(c: C) {
   const v = van(c)!, at = (x: number, y: number, z: number): Vec3 => [v.position[0] + Math.cos(v.yaw) * x + Math.sin(v.yaw) * z, v.position[1] + y, v.position[2] - Math.sin(v.yaw) * x + Math.cos(v.yaw) * z];
   const seats: [string, Vec3][] = [['last', at(0, 0.1, 1.5)], ['sister', at(0.45, -0.35, 0.1)]];
-  if (since(c, 'guard/follows') >= 0 && !beside(c, at)) seats.push(['guard', at(-0.45, -0.35, 0.9)]);
+  if (guarded(c) && !beside(c, at)) seats.push(['guard', at(-0.45, -0.35, 0.9)]);
   for (const [id, to] of seats) {
     // His own people have him by then. The other two stay in it, however far it still rolls.
     if (id === 'last' && since(c, 'drive/home') >= 0) continue;
     const p = c.person(id), key = 'van/in/' + id;
     if (!p) continue;
+    if (id === 'guard' && since(c, key) < 0 && !v.occupants.length) {
+      mark(c, 'van/boarding');
+      if (since(c, 'van/boarding') > 5) { mark(c, 'van/missed'); continue; }
+    }
     if (since(c, key) < 0) {
       const far = Math.hypot(p.position[0] - to[0], p.position[2] - to[2]), drives = pace(v) > 1.5;
       // Whoever is still on his way runs. Nobody waits for him for ever, and nobody sees him get there out of nothing.
@@ -85,6 +86,7 @@ function aboard(c: C) {
       if (id === 'guard' && far <= 14 && Math.abs(p.position[1] - to[1]) < 2.5) {
         p.mode = 'wait';
         delete host(c).s.errands.guard;
+        if (!v.occupants.length) c.counters['shut/' + v.id] = c.tick + 1;
         v.speed = v.velocity[0] = v.velocity[2] = 0;
         if (since(c, 'van/door') < 0) {
           const dx = p.position[0] - v.position[0], dz = p.position[2] - v.position[2];
@@ -114,6 +116,7 @@ function aboard(c: C) {
       // is already at the wheel. Don't brake a van taken away before pickup.
       if (id === 'last' && far <= 11) {
         p.mode = 'drag';
+        if (!v.occupants.length) c.counters['shut/' + v.id] = c.tick + 1;
         v.speed = v.velocity[0] = v.velocity[2] = 0;
         if (since(c, 'van/tail') < 0) {
           if (moves(p, at(0, 0.1, 3))) mark(c, 'van/tail');
@@ -196,7 +199,14 @@ export function drive(c: C) {
 /** He puts his hand up. Whoever stops is looked at, and whoever does not has told them everything. */
 function halt(c: C) {
   const g = host(c), a = g.s.army, v = a.view, car = van(c)!, [i] = men(c, 'drive/post');
-  if (i === undefined) return;
+  if (i === undefined || (!passed(c) && since(c, 'drive/stood') > 9)) {
+    // The inspector may be dead or unable to get to this side of the van.
+    if (mark(c, 'drive/pass')) {
+      c.act({ signal: 'drive/pass' });
+      c.act({ piece: 'wagon', do: 'start' });
+    }
+    return;
+  }
   a.calm[i] = a.passive[i] = 1;
   const d = Math.hypot(car.position[0] - v.x[i], car.position[2] - v.z[i]), t = since(c, 'drive/halt');
   if (d < 21 && car.occupants.length && mark(c, 'drive/halt')) c.act({ signal: 'drive/halt' });
@@ -216,7 +226,7 @@ function halt(c: C) {
     if (step(c, i, to, 2.6)) mark(c, 'drive/window');
     if (since(c, 'drive/window') > 0) v.anim[i] = anim.idle;
     if (since(c, 'drive/window') > 0.2 && mark(c, 'drive/looks')) c.act({ signal: 'drive/looks' });
-    if (since(c, 'drive/window') > 4.5 && mark(c, 'drive/pass')) {
+    if (since(c, 'drive/window') > 2 && mark(c, 'drive/pass')) {
       c.act({ signal: 'drive/pass' });
       c.act({ piece: 'wagon', do: 'start' });
     }

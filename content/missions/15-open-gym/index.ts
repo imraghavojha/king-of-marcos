@@ -1,6 +1,6 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, start, starts } from './places.ts';
-import { passes, ridden } from './passes.ts';
+import { nobodyOut, passes, ridden } from './passes.ts';
 import { banner, drawUp, gates, herd, job, JOBS, left, loose, opened, out, over, peace, regroup } from './works.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { course, ride, stands, theRide } from './ride.ts';
@@ -14,7 +14,7 @@ import { lift, saddleUp, still, wayHome } from './home.ts';
 // Horsemen without horses, then horses without horsemen, and once, alone on a field, both. See PLAN.md, herd.ts and works.ts.
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
-const STILL = { saddles: 'stillSaddles', horn: 'stillHorn' } as const;
+const STILL = { saddles: 'stillSaddles' } as const;
 /** Not an event: something that lives while its act runs. */
 const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (tick(c), false), actions: [] });
 
@@ -78,15 +78,15 @@ export default {
     ...stands.map(({ at, yaw }, k): Action => ({ vehicle: 'horse', at, yaw, tag: 'ride' + k })),
   ],
   props: [
-    { id: 'gateFront', at: [-1111.3, 22.1, 45.1], via: 'use', radius: 3, work: 1.4, actions: [] },
-    { id: 'gateCourt', at: [-1088.6, 22.1, 71.6], via: 'use', radius: 3, work: 1.4, actions: [] },
-    { id: 'gateEast', at: [-1061, 22.1, 122], via: 'use', radius: 3, work: 1.4, actions: [] },
-    { id: 'alarm', at: [areas.alarm.center[0], 22.3, areas.alarm.center[2]], via: 'use', radius: 2.6, work: 0.6, actions: [] },
-    { id: 'saddles', at: [-1140, 21, 36], via: 'use', radius: 2.6, work: 2.2, actions: [cue('job/saddles')] },
+    { id: 'gateFront', at: [-1111.3, 22.1, 45.1], via: 'use', radius: 3, work: 0.8, says: 'Open the doors', actions: [] },
+    { id: 'gateCourt', at: [-1088.6, 22.1, 71.6], via: 'use', radius: 3, work: 0.8, says: 'Open the doors', actions: [] },
+    { id: 'gateEast', at: [-1061, 22.1, 122], via: 'use', radius: 3, work: 0.8, says: 'Open the doors', actions: [] },
+    { id: 'alarm', at: [areas.alarm.center[0], 22.3, areas.alarm.center[2]], via: 'use', radius: 2.6, work: 0.4, says: 'Pull the fire alarm', actions: [] },
+    { id: 'saddles', at: [-1140, 21, 45.5], via: 'use', radius: 2.6, work: 1.5, says: 'Take the saddles', actions: [cue('job/saddles')] },
     { id: 'winch', at: [-1183.6, 21.9, 76.4], via: 'use', radius: 2.6, work: 2.8, actions: [cue('job/ramp')] },
-    { id: 'horn', at: [-1119.2, 25.9, 37], via: 'use', radius: 2.4, work: 0.8, actions: [cue('job/horn')] },
+    { id: 'horn', at: [-1119.2, 25.9, 37], via: 'use', radius: 2.4, work: 0.8, says: 'Take their horn', actions: [cue('job/horn')] },
     { id: 'board', at: 'board', via: 'shot', radius: 1.3, actions: [] },
-    { id: 'rope', at: [-1326.6, 33.2, 212.6], via: 'use', radius: 2.6, work: 6, actions: [cue('rope/cut')] },
+    { id: 'rope', at: [-1326.6, 33.2, 212.6], via: 'use', radius: 2.6, work: 3.5, says: 'Cut the banner down', actions: [cue('rope/cut')] },
     ...lifeProps,
     ...hallProps,
   ],
@@ -129,7 +129,7 @@ export default {
     },
     {
       id: 'ready',
-      goal: 'Fetch saddles and horn',
+      goal: 'Get the saddles',
       enter: 'done',
       region: ['courts', 'gym', 'front', 'back'],
       beacon: job,
@@ -193,12 +193,12 @@ export default {
     },
     {
       id: 'field',
-      goal: 'Ride onto the field',
+      goal: 'Break their cavalry charge',
       // Out here they are after the ride, or on foot if they would not get on. Nobody strolls past the stable by accident.
       enter: 'done',
       region: ['field', 'west', 'heights'],
-      // Nothing to go to. What there is comes to them.
-      beacon: () => null,
+      // Whoever is still in the house is shown the grass. Out there is nothing to go to: what there is comes to them.
+      beacon: (c) => (c.id === 'field' && c.counters['pass/forms'] === undefined && nobodyOut(c) ? 'centre' : null),
       breath: 16,
       population: [
         { id: 'grounds', kind: 'stragglers', pastime: true, at: 'shed', count: 3 },

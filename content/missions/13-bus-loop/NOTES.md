@@ -39,7 +39,7 @@ PLAN.md says what it is. This says where things are.
 - When it tips, it hangs still at `HANGS` until everybody stands on the roof again (`home`), at most eighteen seconds after it began. It fell by the clock before, while somebody was still climbing back over the wall. The hold moves both start times of `keep`, so that what stands loose on it waits too.
 - `tips` begins 1.3 s after the hook bites, as soon as he looks along the bridge, so he is still on the tower when it leans. It used to wait until he stood on the roof with his back to it. It falls when everybody is home, and whoever hangs below the lip is not home: the deck would be before his lens.
 - Two ladders for a crew, one (`ladderNear`) for somebody who is alone: the second was the same thing over again, with the hook already in his hand. In the one game compared this took the act from 184 s to 126 s. Both left of the bridge: right of it the roof has a gap. Climbers are helped over the parapet and stumble four metres in, because beside the wall they would look for another way. Push a ladder and it is gone.
-- A man at a winch holds the iron eye out of reach. It comes down when he falls, or after 28 s.
+- A man at a winch holds the iron eye out of reach. It comes down when he falls, or after 12 s.
 - `clearDecks` keeps the stairs empty while everybody looks at the tower. Two who came up behind the players were enough to turn them round.
 - Nobody can sit in the bus during `tower`: a test player drove it to and fro for five minutes.
 - `COVER` in places.ts is the collision for what src/client/stage/siege/roof.ts draws. A test compares the two.
@@ -50,7 +50,7 @@ PLAN.md says what it is. This says where things are.
 
 **What brings it about is the queue itself.** As soon as two groups are on their way, at least one of them fetched by a player, and the first one stands at the kerb, the line can be seen from all over the loop. For somebody slow one group is enough after 150 s, so that nobody fetches people for more than three minutes at a stretch. A few of the king's men see it (3 and one for each player). They have learned in this town that there is something at the end of a queue. They stand behind the stop sign, which is in front of the bus door. The last group sees them too and does not dare to come past them. When they are gone it comes by itself: nobody has to walk that third way, but somebody may, also while the others get rid of the line. Whoever was fetched before stands at the kerb, and is not counted in before the door is free.
 
-**The last group** sees them too and does not dare to come past them. When they are gone it waits a minute to be fetched (`PATIENCE` in crowd.ts), and the marker leads there. Then it comes by itself. It can also be fetched while the others get rid of the line. A group that was fetched before stands at the kerb, and the last of the three is not counted in before the door is free.
+**The last group** sees them too and does not dare to come past them. When they are gone it waits 25 seconds to be fetched (`PATIENCE` in crowd.ts), and the marker leads there. Then it comes by itself. It can also be fetched while the others get rid of the line. A group that was fetched before stands at the kerb, and the last of the three is not counted in before the door is free.
 
 **What it does to the length.** `queue` takes 3:32 in the mean instead of 4:34, and the whole mission 10:53 instead of 11:37 (`curve 13`, 24 games each). `PATIENCE` decides it: at 1.5 s in place of 60 the mission was at 9:40, which is too short.
 
@@ -61,7 +61,7 @@ PLAN.md says what it is. This says where things are.
 | Way | How | What stays |
 |---|---|---|
 | the sign | take it and walk. They follow, one behind the other, at up to 3.3 m/s; more than 10 m ahead they lose it and wait. It can be put down where there is room for the whole line. Shooting drops it | a line behind a sign, till the end of the act and longer |
-| the talk | hold use for six seconds beside the first one: this is the line for taxes | nobody |
+| the talk | hold use for 1.5 seconds beside the first one: this is the line for taxes | nobody |
 | the fight | hurt one of them, or fire within 4 m of them | whoever wins, beside eighteen people |
 | nothing | they have had enough after about 50 s with somebody near; 150 s at the very most | nobody |
 

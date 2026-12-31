@@ -114,7 +114,7 @@ test('the same band twice, also through a checkpoint', () => {
   const play = (save: boolean) => {
     const { g, tick } = band(ten);
     tick(130);
-    if (save) g.restore(g.save());
+    { const s = g.save(); if (save) g.restore(s); }
     tick(200);
     // A restore brings a new army. The old view shows the old one.
     const v = g.s.army.view;

@@ -12,7 +12,7 @@ export const DOOR: Vec3 = hall(-0.8, FLOOR, 6.15);
 /** Shut from the inside. It stands as long as the prop `door` does. */
 export const door = solid(30006, 'door', 'wood', [{ at: DOOR, half: [0.95, 1.1, 0.07], yaw: HALL }]);
 export const open = (c: C) => c.counters['door/open'] !== undefined;
-/** Knock. In one of their coats it opens. Without one a finger points at the sign, and the third time he comes out. */
+/** Knock. In one of their coats it opens. Without one the ushers come out to fight. */
 export function knock(c: C) {
   const k = c.counters;
   if (open(c)) { on(c, 'knock', false); on(c, 'door', false); return; }
@@ -22,15 +22,12 @@ export function knock(c: C) {
     const who = [...up(c)].sort((a, b) => Math.hypot(a.position[0] - DOOR[0], a.position[2] - DOOR[2]) - Math.hypot(b.position[0] - DOOR[0], b.position[2] - DOOR[2]))[0];
     k['door/knock'] = c.tick;
     k['door/wet'] = who && wears(c, who.id) ? 1 : 0;
-    if (!k['door/wet']) k['door/tries'] = (k['door/tries'] ?? 0) + 1;
     cue(c, 'door/knock');
   } else if (t > 1.3 && mark(c, 'door/said/' + k['door/knock'])) {
-    if (k['door/wet']) { mark(c, 'door/open'); cue(c, 'door/opens'); }
-    else if (k['door/tries'] < 3) cue(c, 'door/sign');
-    else { mark(c, 'door/open'); mark(c, 'door/forced'); cue(c, 'door/opens'); c.act({ group: 'ushers', pose: 'join' }); }
+    mark(c, 'door/open');
+    cue(c, 'door/opens');
+    if (!k['door/wet']) { mark(c, 'door/forced'); c.act({ group: 'ushers', pose: 'join' }); }
   }
-  // Whoever has walked past the desk hears it here.
-  if (k['door/tries'] > 0 && t > 1.3 && t < 4) say(c, 'sign', { fresh: 6 });
   on(c, 'knock', t < 0 || t > 2.5);
 }
 
