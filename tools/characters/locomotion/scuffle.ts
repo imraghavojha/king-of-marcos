@@ -49,9 +49,22 @@ export async function scuffle(scene: Scene, seed = 1): Promise<Report> {
   }
   world.rest(); const n = out.frames; for (const k of ['lost', 'covered', 'low', 'wall'] as const) out[k] /= n; out.foe = foes ? out.foe / foes : 1; return out;
 }
+/** The same fight begun a little differently: another seed, up to 0.4 m from there, turned by up to 15 degrees, the men half a metre nearer or further. No two runs of the game are alike, and a rule that holds in one only is none. */
+export const VARIANTS = 12;
+export function varied(scene: Scene, n: number): [Scene, number] {
+  if (!n) return [scene, 1]; const a = n * 2.4, far = 0.4 * Math.sqrt(n / VARIANTS), stretch = 1 + 0.25 * Math.sin(n * 1.7);
+  return [{ ...scene, at: [scene.at[0] + far * Math.cos(a), scene.at[1], scene.at[2] + far * Math.sin(a)], yaw: scene.yaw + 0.26 * Math.sin(n * 2.9), from: scene.from.map(([x, z]) => [x * stretch, z * stretch] as const) }, 1 + (n % 4)];
+}
+/** Mean and worst of all variants, for each of the shares. */
+export async function spread(scene: Scene, some = VARIANTS) {
+  const all: Report[] = []; for (let n = 0; n < some; n++) all.push(await scuffle(...varied(scene, n)));
+  const of = (k: 'lost' | 'covered' | 'low' | 'foe' | 'wall') => { const v = all.map((r) => r[k]), worst = k === 'foe' ? Math.min(...v) : Math.max(...v); return { mean: v.reduce((p, q) => p + q, 0) / v.length, worst, which: v.indexOf(worst) }; };
+  return { lost: of('lost'), covered: of('covered'), low: of('low'), foe: of('foe'), wall: of('wall'), all };
+}
 if (process.argv[1]?.endsWith('scuffle.ts')) {
-  const names = process.argv.slice(2).filter((a) => !a.startsWith('--')), trace = process.argv.includes('--trace'); for (const name of names.length ? names : Object.keys(SCENES)) {
-    const r = await scuffle(SCENES[name]), pc = (v: number) => `${(v * 100).toFixed(0)} %`; if (trace) for (const [i, row] of r.rows.entries()) if (i % 3 === 0) console.log(row);
+  const names = process.argv.slice(2).filter((a) => !a.startsWith('--')), trace = process.argv.includes('--trace'), only = Number(process.argv.find((a) => a.startsWith('--variant='))?.slice(10) ?? 0); for (const name of names.length ? names : Object.keys(SCENES)) {
+    if (process.argv.includes('--spread')) { const r = await spread(SCENES[name]); console.log(`${name}, ${VARIANTS} fights, mean / worst (which): ` + (['lost', 'covered', 'low', 'foe', 'wall'] as const).map((k) => `${k} ${(r[k].mean * 100).toFixed(1)} / ${(r[k].worst * 100).toFixed(1)} (${r[k].which})`).join(' · ')); continue; }
+    const r = await scuffle(...varied(SCENES[name], only)), pc = (v: number) => `${(v * 100).toFixed(0)} %`; if (trace) for (const [i, row] of r.rows.entries()) if (i % 3 === 0) console.log(row);
     console.log(`${name}: ${r.frames} pictures · he is out of it ${pc(r.lost)} · somebody covers him ${pc(r.covered)} · only his cap, low down ${pc(r.low)} · an attacker in sight ${pc(r.foe)} · wall right before the lens ${pc(r.wall)} · lens ${r.high.toFixed(2)} m over his eyes, ${r.near.toFixed(2)} m near, step ${r.step.toFixed(2)} m`);
   }
 }
