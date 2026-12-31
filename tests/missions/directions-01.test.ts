@@ -87,3 +87,18 @@ test('the guide waits beyond the first yard exit instead of coming back through 
   leave(c);
   assert.ok(!actions.some(a => 'to' in a && Array.isArray(a.to) && typeof a.to[0] === "number" && a.to[0] <= p[0]), 'returned into the doorway');
 });
+
+test('the horn does not send the patrol upstairs before anyone reaches the yard', async () => {
+  const { default: m } = await import('../../content/missions/01-quiet-hours/index.ts');
+  const run = m.acts!.find(a => a.id === 'run')!;
+  const joins = (a: Action) => 'group' in a && a.group === 'lanterns' && 'pose' in a && a.pose === 'join';
+  assert.ok(!run.arrive?.some(joins));
+  const pursuit = run.beats!.find(b => Array.isArray(b.actions) && b.actions.some(joins));
+  assert.ok(pursuit?.when);
+  let roof = true;
+  const c = { elapsed: 90, big: '', players: [{ health: 100, position: [3545.19, -31.86, -283.81] }],
+    g: { world: { ray: () => roof ? 1 : -1 } } } as unknown as MissionContext;
+  assert.equal(pursuit.when(c), false);
+  roof = false;
+  assert.equal(pursuit.when(c), true);
+});
