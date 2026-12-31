@@ -41,3 +41,34 @@ test('whoever stands beside it, or walks out of its way in time, keeps his feet'
   assert.ok(!stands([3.4, 0, -6]).fell);
   assert.ok(!stands([1.2, 0, -6], { moveX: 1 }).fell);
 });
+// Missions 2 and 6: a slab came down on soldiers and went through them. They stayed inside it, and seconds later they stood at its edge, up to eleven metres away in one tick.
+// The player stands close by: beyond 85 m of him nobody has a body in the engine.
+const under = (at: Vec3[], piece: 'tower' | 'gate' = 'tower') => {
+  const slides = { pieces: [{ id: 'tower', at: [0, 0, -2] as Vec3, whole: true, keys: [{ t: 8, move: [0, 0, -8] as Vec3, ease: 'linear' as const }], blocks: [{ at: [0, 1.5, 1.6] as Vec3, half: [2.6, 1.5, 0.3] as Vec3 }] }] };
+  const g = new Game(config(3, 1), { mission: arena({ start: [14, 0, -6], course: piece === 'tower' ? tower() : slides } as never) }), a = g.s.army, b = a.view, c = g.world.course!;
+  let seq = 0; const tick = () => { g.input(0, keys({ seq: ++seq })); g.tick(); };
+  for (const p of at) g.runtime.act({ spawn: { unit: 'levy', count: 1, at: p, fixed: true, pose: 'guard' } });
+  // They look another way, and stay where they are.
+  for (let i = 0; i < at.length; i++) a.passive[i] = 1;
+  for (let t = 0; t < 5; t++) tick();
+  g.runtime.act({ piece: 'tower', do: 'start' });
+  const all = at.map(() => ({ inside: 0, leap: 0 })), last = at.map((_, i) => [b.x[i], b.z[i]]);
+  for (let t = 0; t < 400; t++) {
+    tick();
+    for (let i = 0; i < at.length; i++) {
+      if (a.hp[i] > 0) { if (c.overlap(b.x[i], b.y[i], b.z[i], 0.12, 1.6) > 0.05) all[i].inside++; all[i].leap = Math.max(all[i].leap, Math.hypot(b.x[i] - last[i][0], b.z[i] - last[i][1])); }
+      last[i] = [b.x[i], b.z[i]];
+    }
+  }
+  return at.map((_, i) => ({ ...all[i], alive: a.hp[i] > 0, at: [b.x[i], b.z[i]] }));
+};
+test('a tower that comes down kills the soldier under it, goes through nobody, and leaves alone who stands beside it', () => {
+  const men = under([[0, 0, -6], [1.2, 0, -9], [-1.6, 0, -4.5], [4.2, 0, -7]]);
+  for (const [n, m] of men.entries()) assert.ok(m.inside < 5 && m.leap < 0.5, `soldier ${n}: ${m.inside} ticks inside it, ${m.leap.toFixed(2)} m in one tick`);
+// The first stays where he is. The two others go for the player, and may be out from under it by then.
+  assert.ok(!men[0].alive && men[3].alive, JSON.stringify(men));
+});
+test('a wall that slides at a walk pushes soldiers before it and hurts nobody', () => {
+  const [m] = under([[0, 0, -4]], 'gate');
+  assert.ok(m.alive && m.inside < 5 && m.leap < 0.5, JSON.stringify(m));
+});
