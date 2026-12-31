@@ -1199,6 +1199,9 @@ function gathersRound(c: C) {
 
 /** Every tick of the act. */
 export function breach(c: C, freed: Campaign['freed']) {
+  const objective = host(c).s.objective;
+  if (objective?.id === 'breach' && c.big) objective.goal = c.big === 'crush' ? 'Push through the gap'
+    : c.big === 'hand' ? 'Reach the ledge' : c.big === 'hold' ? 'Hold the ridge' : undefined;
   if (c.big === 'silence') mark(c, 'breach/silence');
   if (c.big === 'meet') mark(c, 'breach/meet');
   // Whoever let the towers stand has them burning now all the same: it is the light of all that follows, and the end of it.

@@ -48,7 +48,7 @@ export const lines = {
   fallen: say('surgeon', 'He was the last one. He said he would be.'),
   horse: say('dhruv', 'Is that a horse?'),
   last: say('king', 'I said I would be last.'),
-  idleRope: say('surgeon', 'The rope. Hold it where it is tied.'),
+  idleRope: say('surgeon', 'Take the rope here, or sit with him.'),
   // One word from each place where somebody was set free, while they take hold behind him. Nobody of them has a voice for it yet.
   rope: {
     cook: say('cook', 'That was a long hour.'),

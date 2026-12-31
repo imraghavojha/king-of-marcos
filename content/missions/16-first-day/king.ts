@@ -15,8 +15,8 @@ type C = MissionContext;
 /** Seconds of pulling until each of them is through. Two pairs of hands are twice as fast. */
 export const LITTER = 7, HORSE = 17, LAST = 23, ALL = 26;
 /** So long nobody else touches it, so that leaving it is something one has decided. And so long after somebody has let go. */
-const ALONE_AT_ROPE = 60, LET_GO = 12,
-  /** Without a hand on it, until the surgeon says how. Once before the first time, and once for whoever has only tapped it. */
+const ALONE_AT_ROPE = 14,
+  /** How long the surgeon waits before calling to somebody on the roof. */
   SAYS_HOW = 6,
   /** The first of those who were freed takes hold behind him, and then one after the other. */
   FIRST = 2, NEXT = 2.6;
@@ -58,8 +58,14 @@ export function wayUp(c: C): Vec3 | null {
   const { counters } = c;
   // Sitting down is an answer. Asking for directions again must not
   // point anyone back at the rope after the crew has chosen.
-  if (counters.sits !== undefined || counters.leaves !== undefined) return null;
-  if (c.players.some((p) => p.health > 0 && p.position[1] > 22)) return counters.asked !== undefined ? areas.rope.center : areas.king.center;
+  if (counters.sits !== undefined || counters.leaves !== undefined || counters['said/hand'] !== undefined) return null;
+  const onRoof = c.players.find((p) => p.health > 0 && p.position[1] > 22);
+  if (onRoof) {
+    // Cross the ridge south of the open ladder well, on the same boards as the king.
+    if (onRoof.position[0] > 0) return ridge[2];
+    if (onRoof.position[0] > -4.4) return ridge[4];
+    return counters['rope/out'] !== undefined ? areas.rope.center : areas.king.center;
+  }
   // First he himself. Then the ladder of his own men, straight up to the ridge.
   if ((counters.round ?? 0) >= LENGTH || counters['king/dead'] !== undefined) return areas.ladder.center;
   const [i] = slots(c, 'king'), v = host(c).s.army.view;
@@ -202,8 +208,8 @@ export function king(c: C, freed: Campaign['freed']) {
   catchFall(c);
   hour(c, 8.3, 0.004);
   const [i] = slots(c, 'king');
-  if (i === undefined) return;
-  const alive = a.hp[i] > 0;
+  // A missing actor follows the surgeon's branch just like a fallen king.
+  const alive = i !== undefined && a.hp[i] > 0;
   if (alive) {
     a.wind[i] = a.special[i] = 0;
     a.delay[i] = 3;
@@ -228,7 +234,7 @@ export function king(c: C, freed: Campaign['freed']) {
   // people still below need the ladder. Do not talk over the death.
   if (!up.length && ((counters.round ?? 0) >= LENGTH || since(c, 'king/dead') > 4) &&
       (alive || since(c, 'king/dead') > 4) && mark(c, 'said/roofLadder')) c.act(lines.roofLadder);
-  if ((up.length || c.near([v.x[i], v.y[i], v.z[i]], 7)) && alive && mark(c, 'met')) c.act(lines.king);
+  if (alive && (up.length || c.near([v.x[i], v.y[i], v.z[i]], 7)) && mark(c, 'met')) c.act(lines.king);
   // He waits until he has their attention. A gun in his face does not count.
   if (alive && there && counters.asked === undefined) {
     const heard = up.some((p) => !p.aiming && Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < 6);
@@ -237,6 +243,8 @@ export function king(c: C, freed: Campaign['freed']) {
   }
   // Nobody has come up. Then his own men have to do it, and it does not wait for ever.
   if (counters.asked === undefined && since(c, 'house') > 70 && mark(c, 'asked')) c.act(lines.ask);
+  if (s.objective?.id === 'king' && !up.length && counters.asked !== undefined)
+    s.objective.goal = 'Climb the roof ladder';
   if (counters.asked === undefined || (!there && !up.length)) return;
   if (mark(c, 'rope/out')) {
     c.act({ setProp: 'rope', active: true });
@@ -244,13 +252,15 @@ export function king(c: C, freed: Campaign['freed']) {
     c.act({ signal: 'rope/out' });
     c.act({ checkpoint: true });
   }
-  // What is asked of him stands on the screen as long as it is asked.
-  if (s.objective) s.objective.goal = counters.leaves === undefined && counters.sits === undefined && !c.used('bench') ? 'Hold the rope' : 'The king';
+  // The bench is a choice too. Once somebody answers, the procession is the focus.
+  if (s.objective && up.length) s.objective.goal = counters.leaves === undefined && counters.sits === undefined &&
+    counters['said/hand'] === undefined && !c.used('bench') ? 'Take rope or sit' : undefined;
   if (counters.gone !== undefined) return;
-  // Anybody's hands will do. Without them his own men take it, after a minute in which nothing goes on.
+  // One touch starts the crossing. Two people holding it still speed the line up.
   const [x, y, z] = areas.rope.center;
   const hands = c.used('bench') ? 0 : Math.min(2, c.players.filter((p) => p.health > 0 && (p.motion?.buttons ?? 0) & Button.use && Math.hypot(p.position[0] - x, p.position[1] - y, p.position[2] - z) < 3.4).length), held = hands > 0;
   if (held && counters.sits === undefined && !c.used('bench') && mark(c, 'said/hand')) {
+    c.act({ setProp: 'bench', active: false });
     c.act(lines.hand);
     c.act({ signal: 'sky/arrows-rise' });
   }
@@ -276,13 +286,13 @@ export function king(c: C, freed: Campaign['freed']) {
     c.act({ signal: 'sky/arrows-rise' });
   }
   const sits = counters.sits !== undefined;
-  counters.idle = held ? 0 : (counters.idle ?? 0) + 1;
   // Counted from when somebody is up here to be told.
   counters.beside = held || !up.length ? 0 : (counters.beside ?? 0) + 1;
   const touched = counters['said/hand'] !== undefined;
-  if (!sits && alive && counters.beside > SAYS_HOW * 30 && mark(c, touched ? 'said/how/again' : 'said/how')) c.act(lines.idleRope);
-  counters.pull = (counters.pull ?? 0) + (held ? hands : sits ? 1 : touched ? (counters.idle > LET_GO * 30 ? 0.5 : 0) : since(c, 'rope/out') > ALONE_AT_ROPE ? 1 : 0) / 30;
-  if (held) behind(c, freed);
+  if (!sits && !touched && alive && counters.beside > SAYS_HOW * 30 && mark(c, 'said/how')) c.act(lines.idleRope);
+  const helping = touched || sits || since(c, 'rope/out') > ALONE_AT_ROPE;
+  counters.pull = (counters.pull ?? 0) + (helping ? Math.max(1, hands) : 0) / 30;
+  if (touched && !sits) behind(c, freed);
   if (s.objective) s.objective.progress = Math.min(1, counters.pull / ALL);
   if (counters.pull > LITTER && mark(c, 'litter')) {
     c.act({ signal: 'sky/litter' });

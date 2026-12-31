@@ -428,7 +428,7 @@ function wall(f: Frame) {
     f.light('match', f.at(stood, -1.4, 1.3), asked ? 420 : 70, asked ? 6 : 3, 0xffc27a);
   }
   f.put('rack', 'rockets', f.at('rack', 0, -0.9), { yaw: -1.57, size: 1.15, ground: true });
-  if (f.active('rack')) f.light('rackLight', f.at('rack', 0, 0.7), 90, 4, 0xffb25c);
+  if (f.active('rack')) f.light('rackLight', f.at('rack', 0, 0.7), 890 * flicker(f.t), 9, 0xffb25c);
   if (f.recent('rack/lit', 4.4)) {
     f.put('rackFlash', 'flash', f.at('rack', 0.7, 1.1), { size: 0.9 + 0.5 * Math.sin(f.t * 40), yaw: -1.57 });
     f.light('rackBurn', f.at('rack', 0.8, 1.2), 1700 * (0.6 + 0.4 * Math.sin(f.t * 47)), 22, 0xffd6a0);
@@ -517,6 +517,7 @@ function stockade(f: Frame) {
   if (!f.is('king')) {
     const west = Math.PI / 2, foot = f.at('bar', 1.72, -0.88), fall = !open ? 0 : age < 0 ? 1 : clamp((age - 0.4) / 1.5) ** 2;
     f.put('gate', 'stockadeGate', f.at(foot, 0, -fall * 0.9), { yaw: west, pitch: 1.46 * fall });
+    if (!open && f.active('bar')) f.light('gateHandle', f.at(foot, -1.15, 1.48), 830 * flicker(f.t), 6, 0xffca79);
     f.put('gateBar', 'doorBar', open ? f.at(foot, 0.3, 0.06, -0.9, west) : f.at(foot, 0, 0.98, -0.06, west), { yaw: open ? west + 0.35 : west, pitch: open ? 1.57 : 0 });
   }
   const at: Vec3 = [-138.4, -4.2, 8];
@@ -607,8 +608,13 @@ function king(f: Frame, saved: FirstDay['homecoming']) {
   });
   // They wait in line on the boards while the players climb to the roof.
   procession(f);
+  if (f.is('king') && !f.has('rope/out')) {
+    f.light('firstRung', f.at('ladder', -0.8, 2.3, 0.5), 950, 7, 0xffca79);
+    f.light('lastRung', f.at('ladder', 0, 21), 1700, 9, 0xbfe2ff);
+  }
   if (!f.has('rope/out')) return;
-  f.light('ropeGlow', f.at(areas.rope.center, 0, 1.3, 0.6), 160, 3.4, 0xffca79);
+  if (f.active('bench') && !f.has('sky/arrows-rise')) f.light('benchGlow', f.at('bench', 0, 1.4), 330, 3, 0xffd89e);
+  f.light('ropeGlow', f.at(areas.rope.center, 0, 1.3, 0.6), f.has('sky/arrows-rise') ? 160 : 640, 3.4, 0xffca79);
   const base = post('rope'), held = f.at(base, 0, 0.006 * Math.sin(f.t * 9));
   f.put('hold', 'heldLine', held);
   const pin = post('king');
@@ -660,6 +666,7 @@ function lesson(f: Frame, saved: FirstDay['homecoming']) {
   const { yaw } = CLASS, freed = saved.freed ?? {}, age = f.age('class/bag-under-chair');
   f.put('lesson', 'firstLesson', CLASS.board, { yaw: yaw - Math.PI });
   f.light('window', f.at(CLASS.free, 2.4, 2.4, 2.6), 1500, 9, 0xffe2b4);
+  if (age < 0) f.light('yourSeat', f.at('seat', 0, 1.6), 440, 2.8, 0xffe2b4);
   f.light('front', f.at(CLASS.own, -1.6, 2.7), 1300, 9, 0xf2f6ff);
   // The first fluorescent is directly across from the open classroom.
   // Light from the room spills through the door and picks out the turn.
