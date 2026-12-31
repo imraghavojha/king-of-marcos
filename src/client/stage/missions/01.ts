@@ -10,7 +10,7 @@ import { face, type Score } from '../score.ts';
 import { clamp, mix } from '../score.ts';
 import { on as onWay } from '../../../sim/mover.ts';
 import { crossingPace, crossingSide, passes, searcher } from '../../../../content/missions/01-quiet-hours/riders.ts';
-import { flatPhone, officeAmmo, yardBrick, BOX, BUZZER, court, CROSS, DOORSTEP, front4, LAMP, LANE, MOUTH, MECHANIC, truckAt, on as road, along, out, START, FAMILY, RIDES, WAYS } from '../../../../content/missions/01-quiet-hours/places.ts';
+import { batteryCharge, flatPhone, officeAmmo, yardBrick, BOX, BUZZER, court, CROSS, DOORSTEP, front4, LAMP, LANE, MOUTH, MECHANIC, truckAt, on as road, along, out, START, FAMILY, RIDES, WAYS } from '../../../../content/missions/01-quiet-hours/places.ts';
 import { life } from './01-life.ts';
 
 // What stays in Quiet Hours for as long as the world is in that state. Things
@@ -283,6 +283,15 @@ export const quietHours: Score = (f) => {
     const boarding = act === 4 && truck.health > 0 && Math.hypot(truck.position[0] - truckAt[0], truck.position[2] - truckAt[2]) < 12 &&
       f.s.players.some(p => p.health > 0 && p.vehicle === null);
     if (returning || act >= 3) f.put('beacon', 'roofBeacon', on(0, 1.815, 0.2), { yaw, far: 130 });
+    if (returning || act >= 3) {
+      f.put('charge/case', 'chargePanel', on(0, 1.815, 0.41), { yaw, far: 85 });
+      const work = f.active('cables') ? (f.s.objective?.progress ?? 0) : 1;
+      const charging = act === 3 && truck.health > 0;
+      const bars = charging ? Math.min(5, 1 + Math.floor(batteryCharge(f.elapsed, work) * 5)) : boarding ? 6 : 0;
+      for (let i = 0; i < bars; i++)
+        f.put('charge/lit' + i, charging ? 'chargeSegment' : 'chargeReady',
+          on((i - 2.5) * 0.128, 1.91, 0.41), { yaw, far: 85 });
+    }
     if (truck.health > 0 && (returning || act === 3 || boarding)) {
       const turn = f.t * 4.2;
       if (boarding) {

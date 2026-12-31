@@ -21,6 +21,8 @@ export const flatPhone: Vec3 = [3579, -31.939, -379],
   yardBrick: Vec3 = [3494, -32.07, -382];
 /** Front drive. Keep the truck, bonnet and supplies in the same frame as the road. */
 export const truckAt: Vec3 = [3494, -32.37, -397];
+/** The hood and the work lights use the same clock, including partial holds. */
+export const batteryCharge = (elapsed: number, connected: number) => Math.min(1, (elapsed + 10 * Math.min(1, connected)) / 36);
 export const truckYaw = Math.atan2(13, 17);
 
 /** Building 3 in its own straight metres: a along the hole wall to the south-east, c out of it into the court, up from the floor. */

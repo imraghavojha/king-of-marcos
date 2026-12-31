@@ -8,6 +8,20 @@ export const street = {
     p.box(0xffbb44, [0, 0.05, 0.028], [0.27, 0.032, 0.13], undefined, 0.005, 560);
     p.box(0xff9b22, [0, 0.029, 0.095], [0.27, 0.05, 0.025], undefined, 0, 850);
   },
+  // Two-sided charge indicator on the cab, visible across the lot even
+  // when the mechanic or the bed hides the jumper pack.
+  chargePanel(p: Part) {
+    p.box(tar, [0, 0.095, 0], [0.86, 0.19, 0.072], undefined, 0.018);
+    for (let i = 0; i < 6; i++)
+      p.box(0x514536, [(i - 2.5) * 0.128, 0.095, 0], [0.103, 0.125, 0.078], undefined, 0.008);
+    p.box(steel, [0.445, 0.095, 0], [0.035, 0.084, 0.051]);
+  },
+  chargeSegment(p: Part) {
+    p.box(0xffab29, [0, 0, 0], [0.095, 0.12, 0.082], undefined, 0.007, 340);
+  },
+  chargeReady(p: Part) {
+    p.box(0x62ef98, [0, 0, 0], [0.095, 0.12, 0.082], undefined, 0.007, 340);
+  },
   chair(p: Part) {
     for (const s of sides) {
       p.rod(steel, [s * 0.225, 0, 0.195], [s * 0.225, 0.91, 0.228], 0.028);
