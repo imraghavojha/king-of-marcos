@@ -6,7 +6,7 @@ import { pose } from '../../../src/sim/roles.ts';
 import { eachSoldier, forget, host, mark, since } from '../06-home-court/host.ts';
 import { lead } from '../../../src/sim/plays.ts';
 import { anim as A } from '../../../src/sim/state.ts';
-import { areas, BAY8, BRINK, building, clearance, floorOf, HALF, HANGS, HELD, HOARDING, inTower, levels, moves, piles, spot, storey, TIPPING } from './places.ts';
+import { areas, BAY8, BRINK, building, clearance, floorOf, HALF, HANGS, HELD, HOARDING, inTower, levels, piles, spot, storey, TIPPING } from './places.ts';
 import { lines } from './lines.ts';
 import { crowned, drop, fell, hurl, living, standing, warned } from './tower.ts';
 
@@ -147,13 +147,21 @@ export function lean(c: C) {
       const [x, z] = inTower(guard.position[0], guard.position[2]);
       // Only climb if he can actually reach the sill. A man further down
       // the tilted slab cannot pull himself up through the sliding desks.
-      if (x < 0 && x > HALF.crack - 1.6 && Math.abs(z - 3.2) < 1.6 && Math.abs(guard.position[1] - levels[7]) < 2)
+      guard.mode = 'follow';
+      if (Math.abs(x - HALF.crack) < 0.55 && Math.abs(z - 3.2) < 1.1 && Math.abs(guard.position[1] - levels[7]) < 2) {
         mark(c, 'lean/guard');
-      else guard.mode = 'follow';
+        delete host(c).s.errands.guard;
+        // Use the companion climb. It lifts first, crosses second and
+        // cancels itself if the sill is blocked or its floor gives way.
+        host(c).s.climbs.set('guard', { to: spot(8, HALF.crack + 0.46, z), ticks: 23 });
+      }
     }
   }
   if (at('last', AT.last)) c.act({ signal: 'eight/hangs' });
-  climbs(c);
+  if (c.counters['lean/guard'] !== undefined && !host(c).s.climbs.has('guard') && c.counters['lean/guard/over'] === undefined && c.counters['lean/guard/missed'] === undefined) {
+    const guard = c.person('guard');
+    mark(c, guard && inTower(guard.position[0], guard.position[2])[0] > HALF.crack ? 'lean/guard/over' : 'lean/guard/missed');
+  }
   breach(c, t);
   mason(c, t);
   // The impact shakes loose anyone still on the slope. It is one impulse,
@@ -336,25 +344,6 @@ function go(c: C) {
   hurl(c, 'engineWest', spot(8, -15, 9.2, 1.4), FLIGHT);
 }
 
-/** The night guard gets across as well, on his own legs and in sight: up the slope and over the edge, one step after another. */
-function climbs(c: C) {
-  const guard = c.person('guard');
-  if (!guard || since(c, 'lean/guard') < 0 || since(c, 'lean/guard/over') >= 0 || since(c, 'lean/guard/missed') >= 0) return;
-  if (since(c, 'lean/guard') > 2.2 || guard.position[1] < levels[7] - 2) {
-    mark(c, 'lean/guard/missed');
-    guard.mode = 'follow';
-    return;
-  }
-  guard.mode = 'wait';
-  delete host(c).s.errands.guard;
-  // The tilted slab can leave him a metre below the sill. Lift
-  // on its outside first, keeping the mason's grip clear to the right.
-  if (guard.position[1] < levels[7] && inTower(guard.position[0], guard.position[2])[0] < HALF.crack) {
-    moves(guard, spot(8, HALF.crack - 0.36, 3.2, 0.04), 0.13);
-    return;
-  }
-  if (moves(guard, spot(8, 1.6, 3.2), 0.13) && mark(c, 'lean/guard/over')) guard.mode = 'follow';
-}
 /** From this step on the half is no longer part of the building. */
 function swap(c: C) {
   const g = host(c), v = g.s.army.view, retired: number[] = [];
