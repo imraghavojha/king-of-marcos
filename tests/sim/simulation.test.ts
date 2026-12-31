@@ -118,6 +118,21 @@ test('intact wall absorbs blast, thin glass passes a rifle round and openings pa
   assert.equal(g.s.kills, 1);
   assert.equal(g.world.hp[0], 0);
 });
+test('a wall missing at setup and its unsupported roof stay silent on arrival and retry', () => {
+  const g = new Game(config(), {
+    mission: arena({ setup: [{ collapse: 6, panels: [0] }] }),
+    buildings: [building(wall([0, 1.5, -3]), wall([0, 3, -5], [3, 0.1, 3], { kind: 'roof', supports: [0] }))],
+  });
+  const retry = g.save();
+  for (const start of [true, false]) {
+    if (!start) g.restore(retry);
+    const { events } = g.tick();
+    assert.deepEqual([...g.world.hp.slice(0, 2)], [0, 0]);
+    assert.equal(g.s.falls.length, 0);
+    assert.ok(!events.some(e => e.type === 'panelBreak' || e.type === 'collapse' || e.type === 'collapseWarning'));
+    if (start) assert.deepEqual(events.filter(e => e.type === 'walls'), [{ type: 'walls', building: 6, gone: [0, 1], back: [] }]);
+  }
+});
 test('support graph collapses a roof, crushes a soldier and changes paths', () => {
   const g = new Game(config(), {
     mission: arena({ setup: [{ spawn: { unit: 'levy', at: [0, 0, -5] } }] }),
