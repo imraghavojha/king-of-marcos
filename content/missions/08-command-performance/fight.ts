@@ -4,7 +4,7 @@ import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { ANIMS, UNITS } from '../../../src/shared/constants.ts';
 import { ended, phaseOf, strikes } from '../../../src/sim/bosses/basis.ts';
 import { herald as script, type Stage } from '../../../src/sim/bosses/herald.ts';
-import { bossIndex, poses } from '../../../src/sim/roles.ts';
+import { bossIndex, pose, poses } from '../../../src/sim/roles.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { hurt, wound } from '../../../src/sim/combat.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
@@ -247,8 +247,15 @@ function gantryStep(c: C, i: number, to: Vec3) {
  * After everything that may send them away in this tick. */
 export function leaves(c: C) {
   const g = host(c), { army: a } = g.s, v = a.view;
-  const group = a.groups.indexOf('company');
+  const group = a.groups.indexOf('company'), booth = a.groups.indexOf('lampCrew');
   for (let i = v.count - 1; i >= 0; i--) {
+    // A flight straight away from the audience runs off the back of the lighting gallery.
+    // Shelter at the dimmer while visible. Leave through the booth behind the player.
+    if (a.group[i] === booth && a.hp[i] > 0 && !a.thrown[i] && v.y[i] > STAGE + 3 && ['fall', 'bridge'].includes(c.id)) {
+      if (hidden(g, v.x[i], v.y[i], v.z[i])) c.retire(v.id[i], true);
+      else if (v.pose[i] !== poses.indexOf('guard')) pose(g, i, 'guard');
+      continue;
+    }
     if (a.group[i] !== group || a.hp[i] <= 0 || a.thrown[i] || a.stun[i] || !v.pose[i] || v.y[i] < STAGE + 3) continue;
     const [u, w] = across(v.x[i], v.z[i]);
     // Behind the booth he is out of the way, but whoever is up here with him still sees him. He crouches at the end of it and is gone when nobody looks.

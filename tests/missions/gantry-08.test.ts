@@ -43,3 +43,16 @@ test('the herald follows the open wing to the side ramp in short strides', () =>
   }
   assert.fail('did not climb out');
 });
+
+test('the lighting crew take cover in the booth instead of fleeing over the gallery rail', () => {
+  const session = new Session({ mission: '08-command-performance', seed: 2, act: 'bridge', players: [{ id: 0, character: 'raghav', name: '' }] }, level());
+  const g = session.game, c = g.runtime, a = g.s.army, v = a.view;
+  const booth = g.mission.areas.booth.center;
+  g.s.players[0].position = [booth[0] - 2, booth[1], booth[2]];
+  c.act({ spawn: { at: booth, group: 'lampCrew', unit: 'engineer', fixed: true, pose: 'flee' } });
+  const i = v.count - 1;
+  leaves(c);
+  assert.ok(a.hp[i] > 0);
+  assert.equal(v.pose[i], 3, 'sheltering in sight');
+  assert.ok(v.y[i] > BOX[1] + 3);
+});

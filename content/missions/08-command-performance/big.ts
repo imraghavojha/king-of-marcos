@@ -88,7 +88,7 @@ export const fall: Big = {
   ],
 };
 /** Everybody who works in the house. They came down on him in the middle of the fire, five of them, and one struck him while he looked up at the castle. */
-const STAFF = ['lobby', 'carpenters', 'lampCrew', 'wings', 'props', 'studio'];
+const STAFF = ['lobby', 'carpenters', 'wings', 'props', 'studio'];
 export function falling(c: C) {
   if (c.id !== 'fall') return;
   // Nobody fights with somebody who is watching this, and nobody is left to run after.
