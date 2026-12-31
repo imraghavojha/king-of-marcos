@@ -51,7 +51,9 @@ const alarm = (c: C) => {
 };
 /** The boat is there, and it does not go. */
 const noKey = (c: C) => {
-  if (c.players.some((p) => p.vehicle !== null || p.deck !== undefined) && mark(c, 'boat/key')) c.act(cue('boat/dead'));
+  const boat = c.vehicle('glass');
+  if (boat) c.counters['shut/' + boat.id] = c.tick + 1;
+  if ((c.near('boat', 5) || c.players.some((p) => p.vehicle !== null || p.deck !== undefined)) && mark(c, 'boat/key')) c.act(cue('boat/dead'));
   // First the one who is not there. Whoever jumps out again at once is told at once.
   // The two of them finish first.
   const talking = since(c, 'say/steps') >= 0 && since(c, 'say/steps') < 6 && !told(c, 'mine');
@@ -122,25 +124,25 @@ export default {
     { id: 'door', at: 'hillDoor', via: 'vehicle', actions: [] },
     { id: 'boards', at: hall(32.2, 1.2, 3.5), via: 'vehicle', actions: [] },
     { id: 'stone', at: hall(0, 1.6, 4.4), via: 'vehicle', actions: [] },
-    { id: 'knock', at: hall(-0.8, FLOOR + 1, 7), via: 'use', radius: 2.2, repeat: true, actions: [] },
+    { id: 'knock', at: hall(-0.8, FLOOR + 1, 7), via: 'use', radius: 2.2, repeat: true, says: 'Knock', actions: [] },
     // The target is on the bandstand. Take hold above its top board.
-    { id: 'key', at: [areas.key.center[0], areas.key.center[1] + 0.65, areas.key.center[2]], via: 'use', radius: 2.4, actions: [cue('key/taken')] },
+    { id: 'key', at: [areas.key.center[0], areas.key.center[1] + 0.65, areas.key.center[2]], via: 'use', radius: 2.4, says: 'Take boat key', actions: [cue('key/taken')] },
     ...BELLS.flatMap((at, i) => [
-      { id: 'bell' + i, at: [at[0], at[1] + 0.9, at[2]] as Vec3, via: 'use' as const, radius: 5, actions: [] },
-      { id: 'pull' + i, at: [at[0], at[1] + 0.9, at[2]] as Vec3, via: 'use' as const, radius: 4, repeat: true, actions: [] },
+      { id: 'bell' + i, at: [at[0], at[1] + 0.9, at[2]] as Vec3, via: 'use' as const, radius: 5, says: 'Stop bell', actions: [] },
+      { id: 'pull' + i, at: [at[0], at[1] + 0.9, at[2]] as Vec3, via: 'use' as const, radius: 4, repeat: true, says: 'Ring bell', actions: [] },
     ]),
     // Not to be touched. The stage reads from them where it is.
     { id: 'follower', at: 'boat', via: 'shot', actions: [] },
     { id: 'taken', at: 'boat', via: 'shot', actions: [] },
-    { id: 'hood', at: [586.7, -35.7, -154.6], via: 'use', radius: 2.6, actions: [cue('lamp/snuff')] },
+    { id: 'hood', at: [586.7, -35.7, -154.6], via: 'use', radius: 2.6, says: 'Extinguish lamp', actions: [cue('lamp/snuff')] },
     // The shutter of the last lamp, for as long as somebody still steers by it. The two others show where he is, and where they are.
-    { id: 'flap', at: [586.7, -35.7, -154.6], via: 'use', radius: 2.6, repeat: true, actions: [] },
+    { id: 'flap', at: [586.7, -35.7, -154.6], via: 'use', radius: 2.6, repeat: true, says: 'Toggle shutter', actions: [] },
     { id: 'ferry', at: ROAD[0], via: 'shot', actions: [] },
     { id: 'others', at: ROAD[0], via: 'shot', actions: [] },
     // In the empty cabin of the sky ride: the brake.
-    { id: 'lever', at: LEVER, via: 'use', radius: 1.5, repeat: true, actions: [] },
+    { id: 'lever', at: LEVER, via: 'use', radius: 1.5, repeat: true, says: 'Release brake', actions: [] },
     // The theatre: what holds her foot in the last box.
-    { id: 'grate', at: pocket(2, 0.6, 0.6), via: 'use', radius: 2.6, work: 11, actions: [] },
+    { id: 'grate', at: pocket(2, 0.6, 0.6), via: 'use', radius: 2.6, work: 1.5, says: 'Hold to pry', actions: [] },
     // The pipe she knocks on. It runs through all three boxes and ends in front of the first row.
     ...[0, 1, 2].map((i) => ({ id: 'pipe' + i, at: pocket(i, i === 1 ? 1 : -1, 1), via: 'use' as const, radius: 2.2, repeat: true, actions: [] })),
     /** The four beside the boardwalk, for the stage. */
@@ -149,13 +151,13 @@ export default {
     { id: 'sleeper', at: COIL, via: 'shot', actions: [] },
     /** She who has been knocking. Not to be touched: where she is. */
     { id: 'swimmer', at: pocket(2), via: 'shot', actions: [] },
-    ...STRINGS.map((s, i) => ({ id: 'string' + i, at: walk(s - 0.5, i % 2 ? -0.8 : 0.8, -38).at, via: 'use' as const, radius: 1.9, work: 3, actions: [] })),
+    ...STRINGS.map((s, i) => ({ id: 'string' + i, at: walk(s - 0.5, i % 2 ? -0.8 : 0.8, -38).at, via: 'use' as const, radius: 1.9, work: 1, says: 'Hold to cut', actions: [] })),
     // Life, see life.ts. Whatever is here can be left alone.
     { id: 'shutter', at: SHUTTER, via: 'use', radius: 2.3, repeat: true, actions: [] },
     { id: 'crumbs', at: CRUMBS, via: 'use', radius: 2.2, repeat: true, actions: [] },
     { id: 'flock', at: GRASS[0], via: 'shot', actions: [] },
-    { id: 'cowl', at: [RACK[0], RACK[1] + 0.9, RACK[2]], via: 'use', radius: 2.2, repeat: true, actions: [] },
-    { id: 'line', at: [LINE[0], LINE[1] + 0.9, LINE[2]], via: 'use', radius: 2.4, work: 5, actions: [] },
+    { id: 'cowl', at: [RACK[0], RACK[1] + 0.9, RACK[2]], via: 'use', radius: 2.2, repeat: true, says: 'Wear wet coat', actions: [] },
+    { id: 'line', at: [LINE[0], LINE[1] + 0.9, LINE[2]], via: 'use', radius: 2.4, work: 1.5, says: 'Haul line', actions: [] },
     { id: 'cup', at: CUP, via: 'use', radius: 2, repeat: true, actions: [] },
     { id: 'coat', at: [COAT[0], COAT[1] + 0.9, COAT[2]], via: 'use', radius: 5, repeat: true, actions: [] },
     { id: 'skiff', at: WAY[0], via: 'use', radius: 5, repeat: true, actions: [] },
@@ -189,7 +191,7 @@ export default {
       goal: 'Get boat key upstairs',
       region: ['park', 'hill', 'hotel', 'slip', 'lake', 'far'],
       // One of their coats first, and then the door upstairs.
-      beacon: (c) => (c.players.some((p) => wears(c, p.id)) || (c.elapsed > 2 && !c.alive('clerk')) ? wayDoor(c) : hall(13, 0.23, -0.4)),
+      beacon: (c) => (c.near(DOOR, 8) || c.players.some((p) => wears(c, p.id)) || (c.elapsed > 2 && !c.alive('clerk')) ? wayDoor(c) : hall(13, 0.23, -0.4)),
       quiet: true,
       arrive: [
         cue('hall/lamps'), { pace: 'run' },
@@ -229,7 +231,7 @@ export default {
     },
     {
       id: 'hall',
-      goal: 'Get past the choir',
+      goal: 'Reach the bandstand',
       region: ['park', 'hill', 'hotel', 'slip', 'lake', 'far'],
       enter: 'done',
       beacon: (c) => (c.big !== '' ? wayOut(c) : c.inside('ballroom') ? 'key' : wayDoor(c)),
@@ -278,7 +280,7 @@ export default {
     },
     {
       id: 'house',
-      goal: 'Follow the knocking',
+      goal: 'Dive under the light',
       region: ['lake', 'foot'],
       enter: 'done',
       beacon: wayDown,
@@ -299,7 +301,7 @@ export default {
     },
     {
       id: 'reeds',
-      goal: 'Cross the water',
+      goal: 'Cross the boardwalk',
       region: ['walk', 'foot'],
       enter: 'done',
       beacon: (c) => wayWalk(c, areas.landing.center),
@@ -332,7 +334,7 @@ export default {
     },
     {
       id: 'ride',
-      goal: 'Bring them home',
+      goal: 'Board the cable car',
       region: ['far', 'ride'],
       enter: 'done',
       beacon: wayUp,
@@ -346,7 +348,7 @@ export default {
       // The lamp they came for is the one he steers by. It has begun while the cabin was out, see `meanwhile`, and with a friend at the lamp it is
       // over when they come down. The goal is the same one.
       id: 'call',
-      goal: 'Bring them home',
+      goal: 'Cover when bells ring',
       region: ['far', 'ride'],
       enter: 'done',
       beacon: 'lamp',

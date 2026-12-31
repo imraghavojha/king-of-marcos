@@ -161,7 +161,6 @@ export function lean(c: C) {
   }
   if (at('swap', 0.01)) swap(c);
   if (at('split', AT.split)) {
-    c.act({ setProp: 'planks', active: false });
     // The boards hold until the second jolt. Then the way out is there, four seconds before anybody has to take it.
     c.act({ collapse: HOARDING });
     drop(c, BAY8);
@@ -268,7 +267,7 @@ function gather(c: C) {
       else if (c.tick % 15 === i) c.act({ sweep: 'landing', near: [...p.position], radius: 1.1 });
     });
     // First the floor groans, and then the stone comes.
-    if (mark(c, 'lean/groans')) c.act({ signal: 'eight/groan' }), c.act({ setProp: 'planks', active: true });
+    if (mark(c, 'lean/groans')) c.act({ signal: 'eight/groan' });
     if (since(c, 'lean/groans') > 2.4 && (all.every(inRoom) || since(c, 'lean/groans') > 6)) go(c);
     return;
   }
