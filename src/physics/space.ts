@@ -273,7 +273,8 @@ export class Space {
     this.cars.delete(id);
   }
   /** Questions find what has just been added or moved. The engine only learns that in a step, so this is one of no time worth speaking of. With none at
-   * all it forgets what stands still: of 300 walls three in a hundred could not be found any more (tests/physics/space.test.ts). */
+   * all it forgets what stands still: of 300 walls three in a hundred could not be found any more (tests/physics/space.test.ts). Never between the speed somebody is given and the step he takes with it:
+   * what touches him gives him one of its own here, and a big one. */
   fresh() {
     if (!this.stale) return;
     this.stale = false;
