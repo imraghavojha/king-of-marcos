@@ -16,3 +16,11 @@ Build `463728cca`. Driving reviewer 2. "Film" = made by me with `tools/play`; "m
 5. Boats and golf carts can jam so that nobody can board them again (7 at 494,114; 4 at 1307,-167; measured).
 
 Held so far: 25 minutes of careless driving, 121 boardings, 97 exits: nobody in a wall or a car.
+
+## Added at 12:30 (still a draft)
+- **Pushing a parked motorbike or car kills the driver in small steps.** Measured on the test plane: pickup into a parked dirt bike, foot held down: the contact judders between 20 and 40 km/h and he pays 30 times, health 100 to 1. Bus into a sedan 6 m off: 52 payments, 100 to 1, never faster than 23 km/h. In mission 11 (`e; wait 2; w+a 0.8; w 2.2; w+d 1.5; w 2.7` in the suburban): 7 payments in 9 ticks, 100 to 41.
+- A bare sapling stops the bus dead from 57 km/h and holds it for nine seconds (13 `out`, film `coach/0005`). Its trunk is 0.58 m thick in the simulation and about 0.2 m in the picture.
+- Bus into the health centre at 52 km/h: for 2.7 s the camera is in the rooms behind the wall, neither bus nor driver to be seen (`coach/0007`).
+- 5 `lake`: ramming the bank costs 16 now, but the enemy boat's cabin still passes through the camera (`boat/0004`).
+- 11 `chase`: getting out at 54 km/h he rolls through his own open door (`sed/0006`).
+- Gone: reverse camera (2 `line`), suburban cut open (11), driver unhurt in a crash (11).
