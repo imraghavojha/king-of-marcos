@@ -1,6 +1,6 @@
 # State
 
-31 December 2026, 05:00. Written by the lead, kept current, never a diary. Orders of the owner in force: [31 December](owner/2026-12-31.md), and before it "a complete gameplay fundamentals overhaul across all 16 missions … no creative mission redesign until the game is fundamentally dependable first".
+31 December 2026, 05:45. Written by the lead, kept current, never a diary. Orders of the owner in force: [31 December](owner/2026-12-31.md), and before it "a complete gameplay fundamentals overhaul across all 16 missions … no creative mission redesign until the game is fundamentally dependable first".
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The installed game of the owner is `213364adc`, broken in its fundamentals; it is our known-bad build.
 
@@ -9,19 +9,19 @@
 ## Who does what
 | Part | Branch | State |
 |---|---|---|
-| Physics, driving, getting in and out; merging | the integrated branch, lead | cars with tyres, one step height, falling pieces: in. Now each vehicle on film: bus, pickup and horse done, then boat, golf cart, dirt bike, sedan |
-| Movement, animation, clothes and weapons on bodies | `t3/fundamentals-movement-and-animation` | at work, nothing merged yet |
-| Camera, aiming, selection | `t3/fundamentals-camera-aiming-weapon-choice` | merged `151c695f3`; [audit](audit/camera-aiming.md). Now: red camera tests, a critical look at the vehicle camera |
-| Interactions, menus, screen | `t3/fundamentals-interactions-menus-screen` | merged to `6164a693e`, playing missions 5 to 16 |
+| Physics, driving, getting in and out; merging | the integrated branch, lead | cars with tyres, one step height, falling pieces, boat view: in; [audit](audit/physics-driving.md). Now each vehicle on film: bus, pickup, horse, boat done; golf cart, suburban, sedan open. No mission has a dirt bike |
+| Movement, animation, clothes and weapons on bodies | `t3/fundamentals-movement-and-animation` | first pieces merged `f19b6176c`; at work |
+| Camera, aiming, selection | `t3/fundamentals-camera-aiming-weapon-choice` | merged to `0ca58d06d`; [audit](audit/camera-aiming.md). Red camera tests; no new special cases before experiment C |
+| Interactions, menus, screen | `t3/fundamentals-interactions-menus-screen` | merged to `96b4b0ea5`, playing missions 5 to 16 |
 | Cutscenes, progression | `t3/fundamentals-cutscenes-and-progression` | done, merged `bc12aafe7`; [audit](audit/cutscenes-progression.md) |
-| What looks solid is solid | `t3/furniture-what-looks-solid-is-solid` | rooms done, merged; [audit](audit/furniture.md). Now the set pieces of all missions: tents and other things without a body, walls nobody sees |
+| What looks solid is solid | `t3/furniture-what-looks-solid-is-solid` | rooms and the shelters of 4 merged to `ef2e4b5ee`; [audit](audit/furniture.md). Now the set pieces of the other missions, walls nobody sees |
 | Drawn-clip meter `tools/clip` | `t3/a-clip-meter-that-measures-what-is-drawn` | done, merged `b63f39748`; [what it finds and misses](audit/clip-meter.md) |
-| Missions 1 5 9 13 | `t3/missions-1-5-9-13-…` | merged `2f78694d4`; second round: every act played with keys, films looked at |
-| Missions 4 8 12 16 | `t3/missions-4-8-12-16-…` | merged `6cb0cb8ce`; [audit](audit/soldiers-and-bosses.md); second round as above |
-| Missions 2 6 10 14 | `t3/missions-2-6-10-14-…` | merged to `a0d5c8fcb`, at work |
+| Missions 1 5 9 13 | `t3/missions-1-5-9-13-…` | merged to `c54ede597`; second round: every act played with keys, films looked at |
+| Missions 4 8 12 16 | `t3/missions-4-8-12-16-…` | merged to `f938ad003`; [audit](audit/soldiers-and-bosses.md); second round as above |
+| Missions 2 6 10 14 | `t3/missions-2-6-10-14-…` | merged to `371fab071`, at work |
 | Missions 3 7 11 15 | the same | at work, nothing merged yet |
-| Playing with friends | `t3/fundamentals-playing-with-friends` | began 05:15: a tool for two and more real clients, then what each screen shows |
-| Reuse before our own: three experiments, by people who did not write ours | `t3/reuse-*` | begin 05:50: A walking and vehicles, B animation, C camera and interactions; [rule and results](REUSE.md). Until they report, no new substantial system in these five; repairs go on |
+| Playing with friends | `t3/fundamentals-playing-with-friends` | merged to `31c74cf70`; a tool for two and more real clients, then what each screen shows |
+| Reuse before our own: three experiments, by people who did not write ours | `t3/reuse-a-…`, `-b-…`, `-c-…` | since 05:35: A walking and vehicles, B animation, C camera and interactions; [rule and results](REUSE.md). Until they report, no new substantial system in these five; repairs go on |
 | Blind players Anna and Boris | none, in a folder outside the repository | playing the unmarked known-bad build |
 
 ## Established
