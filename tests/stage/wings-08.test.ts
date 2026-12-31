@@ -16,7 +16,7 @@ test('the turn into the west wing is lit from the rail, before anyone sees the s
   const after = stage.read(s.game, snapshot, [{ type: 'mission', id: mission, phase: 'part/coats' }]).notes;
   const note = (key: string) => after.find(n => n.key === key)!;
   assert.ok(note('westPassage').cd! > note('vanityLight').cd!);
-  for (const [x, z, key] of [[135.642, 270.592, 'westPassage'], [137.5, 259.5, 'westRamp'], [139.5, 251.5, 'westLine']] as const) {
+  for (const [x, z, key] of [[135.642, 270.592, 'railExit'], [138.5, 270.4, 'westPassage'], [137.5, 259.5, 'westRamp'], [139.5, 251.5, 'westLine']] as const) {
     const [a, y, b] = note(key).position;
     assert.ok(!s.game.world.covered(x, -33.75, z, a, y, b), key);
   }

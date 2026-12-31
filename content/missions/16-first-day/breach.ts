@@ -1098,12 +1098,17 @@ const inBed = (c: C, i: number) => { const v = host(c).s.army.view; return v.y[i
 /** From here on nobody else leads him. */
 function overWith(c: C, i: number) {
   const a = host(c).s.army; if (!a.groups.includes('over')) a.groups.push('over');
-  a.group[i] = a.groups.indexOf('over'); if (c.big !== 'meet' && c.big !== 'silence' && c.big !== 'crush') a.burn[i] = 0; c.counters['breach/over/' + a.view.id[i]] = c.tick;
+  a.group[i] = a.groups.indexOf('over');
+  // The final stagger already owns this casualty. A second burn tick used to
+  // kill him mid-step and leave him across the player's landing.
+  a.burn[i] = 0;
+  a.view.flags[i] &= ~4;
+  c.counters['breach/over/' + a.view.id[i]] = c.tick;
 }
 /** Whoever has got behind him by then and stands where he will lie does not die there: he is shoved over the edge, and stays down at its foot. */
 function shovedOver(c: C) {
   const g = host(c), a = g.s.army, v = a.view;
-  // What burns on the heap after the blow sets those alight who come over it, and one of them went down there. He burns on, and dies when the fire kills him, a step further on, over the edge.
+  // The fire catches those coming over the heap. Keep the landing clear as they go down.
   if (c.big === 'silence' || c.big === 'meet' || c.big === 'crush') for (const i of group(c, 'press')) if (inBed(c, i) && a.burn[i] && a.hp[i] <= FAILS && v.z[i] > BED.z && v.x[i] > CREST.west) overWith(c, i);
   for (const i of group(c, 'over')) {
     if ((v.x[i] < CREST.west - 0.5 && !a.burn[i]) || c.tick - c.counters['breach/over/' + v.id[i]] > 40) wound(g, i, 999, [-1, 0, 0], 'melee');
@@ -1199,6 +1204,9 @@ function gathersRound(c: C) {
 
 /** Every tick of the act. */
 export function breach(c: C, freed: Campaign['freed']) {
+  const objective = host(c).s.objective;
+  if (objective?.id === 'breach' && c.big) objective.goal = c.big === 'crush' ? 'Push through the gap'
+    : c.big === 'hand' ? 'Reach the ledge' : c.big === 'hold' ? 'Hold the ridge' : undefined;
   if (c.big === 'silence') mark(c, 'breach/silence');
   if (c.big === 'meet') mark(c, 'breach/meet');
   // Whoever let the towers stand has them burning now all the same: it is the light of all that follows, and the end of it.

@@ -48,3 +48,26 @@ export function walk(c: C, i: number, to: Vec3, near: number, step: number, who:
   }
   return false;
 }
+
+/** Show the next visible bend through the theatre. Cache only the short approach to it. */
+export function corner(c: C, to: Vec3): Vec3 {
+  const p = c.players.find((q) => q.health > 0);
+  if (!p) return to;
+  const { land, world } = host(c), [x, y, z] = p.position, m = c.counters;
+  if (!land || !world.covered(x, y + 1.3, z, to[0], to[1] + 1, to[2])) return to;
+  if (m['bend/act'] === host(c).s.step && since(c, 'bend') < 0.4 && Math.hypot(x - m['bend/x'], z - m['bend/z']) > 1)
+    return [m['bend/x'], m['bend/y'], m['bend/z']];
+  const from = land.near(p.position, 3), goal = from < 0 ? -1 : land.near(to, 4, land.part[from]);
+  if (goal < 0 || goal === from) return to;
+  land.spread(from, 150, goal);
+  const path = land.route(goal);
+  if (path) for (let k = path.length - 3; k >= 3; k -= 3) {
+    const [a, b, d] = [path[k], path[k + 1], path[k + 2]];
+    if (Math.hypot(a - x, d - z) < 1 || world.covered(x, y + 1.3, z, a, b + 0.7, d)) continue;
+    m['bend'] = c.tick;
+    m['bend/act'] = host(c).s.step;
+    m['bend/x'] = a; m['bend/y'] = b; m['bend/z'] = d;
+    return [a, b, d];
+  }
+  return to;
+}

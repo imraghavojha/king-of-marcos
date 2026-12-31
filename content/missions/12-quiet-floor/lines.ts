@@ -28,8 +28,8 @@ export const lines = {
   got: say('raghav', 'That’s it. That’s all of them.'),
   idleDark: say('raghav', 'North side. The stairs by the window.'),
   // The door
-  sign: say('dhruv', '“Push until alarm sounds.” And then it opens. In seventy-five seconds.'),
-  hold: say('raghav', 'So we wait. Find something to stand behind!'),
+  sign: say('dhruv', 'Shoot the red lock!'),
+  hold: say('raghav', 'Cover me! It’ll open on its own.'),
   switch: say('student', 'There’s a switch for it. Fourth floor, the lab!'),
   open: say('mohit', 'It’s open! Go, go!'),
   silent: say('dhruv', 'I would like it noted that that worked.'),

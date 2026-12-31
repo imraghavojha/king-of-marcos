@@ -33,7 +33,7 @@ const WAYS = CLIMBS.map(({ run, top, land, bridge, through = [] }) => {
   const leap = points.findIndex((_, n) => points[n - 1] === OUT_OF);
   return { points, at, leap, falls: leap < 0 ? 0 : (at[leap] - at[leap - 1]) / Math.sqrt((2 * (points[leap - 1][1] - points[leap][1])) / 9.81), foot: bridge ? 0 : at[run.length - 1], over: at[run.length + 1], bridge: !!bridge, climbs: run.length };
 });
-export const ladderProps: Prop[] = CLIMBS.slice(0, LADDERS).map(({ hand }, k) => ({ id: 'ladder' + k, at: hand, via: 'use', radius: 2.3, work: 0.8, repeat: true, actions: [] }));
+export const ladderProps: Prop[] = CLIMBS.slice(0, LADDERS).map(({ hand }, k) => ({ id: 'ladder' + k, at: hand, via: 'use', radius: 2.3, work: 0.8, says: 'Push ladder off', repeat: true, actions: [] }));
 
 /** A tower burns and one sees the host. That sentence stands alone: four seconds before it was the third of three at once. */
 export const hush = (c: C) => { const t = since(c, 'seen'); return t >= 0 && t < 5.5; };

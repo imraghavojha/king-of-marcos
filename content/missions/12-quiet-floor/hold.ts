@@ -13,7 +13,7 @@ export const WAYS: Way[] = [
   { id: 'east', from: [[-388, 3.18, 74], [-387, 3.18, 88], [-385, 3.18, 64]], bar: [-398, 3.18, 60.5] },
   { id: 'stair', from: [[-421, 3.18, 91], [-412, 3.18, 91], [-424, 3.18, 86]] },
 ];
-export const barProps: Prop[] = WAYS.flatMap(({ id, bar }) => (bar ? [{ id: 'bar/' + id, at: bar, via: 'use' as const, radius: 2.2, work: 1.6, actions: [] }] : []));
+export const barProps: Prop[] = WAYS.flatMap(({ id, bar }) => (bar ? [{ id: 'bar/' + id, at: bar, via: 'use' as const, radius: 2.2, work: 0.7, says: 'Bar the way', actions: [] }] : []));
 /** Seconds after the push, and by which way. The last ones are on their way when the lock lets go. */
 const COMES: [at: number, way: number][] = [[3, 0], [13, 1], [23, 2], [33, 0], [42, 1], [51, 2], [58, 0], [65, 1]];
 /** Seconds that a table lasts, and that four people who have read aloud for a week can hold a door. */

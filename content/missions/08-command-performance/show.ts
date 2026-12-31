@@ -15,6 +15,7 @@ import { drawn, lamp, real, reads, sceneOf, scenes } from './scenes.ts';
 import { restless, turns } from './turns.ts';
 import { dresses, gone, hands, loud, manners, off as goOff, part, played, shown } from './wardrobe.ts';
 import { areas, building, rooms, traps } from './places.ts';
+import { corner } from './walk.ts';
 import { lines } from './lines.ts';
 import { overTrap } from './sets.ts';
 
@@ -99,10 +100,10 @@ function perform(c: C) {
   // Relief. Whoever comes and stands among them takes a place, and somebody walks off. How fast depends on the coat.
   if (disguised(c)) {
     const who = c.players.find((p) => p.health > 0 && Math.abs(p.position[1] - STAGE) < 0.6 && Math.hypot(p.position[0] - middle[0], p.position[2] - middle[2]) < 3.2), as = who && part(c, who.id);
-    c.counters['relief'] = who ? (c.counters['relief'] ?? 0) + 1 / 30 : 0;
+    if (who) c.counters['relief'] = (c.counters['relief'] ?? 0) + 1 / 30;
     const next = cast.findIndex((_, i) => !off(c, i));
     // An actor relieves an actor. A sergeant sends them off with his thumb. For a king all of them back away, bowing. A tree stands in front of them until they are gone.
-    if (next >= 0 && c.counters['relief'] > (as === 'sergeant' ? 1.1 : as === 'king' ? 3.2 : as === 'tree' ? 2.8 : 2.2)) {
+    if (next >= 0 && c.counters['relief'] > (as === 'sergeant' ? 0.55 : as === 'king' ? 1.2 : as === 'tree' ? 1.3 : 1)) {
       c.counters['relief'] = 0;
       // A crown and a sash get an answer of their own first. The next of them says what it is all for.
       const to = mark(c, 'said/relief') && (as === 'king' ? lines.reliefKing : as === 'sergeant' ? lines.reliefSergeant : undefined);
@@ -255,11 +256,20 @@ export const seated = (c: C) => cast.every((_, i) => aboard(c, i) && since(c, 'a
 export const bus = (c: C) => [c.vehicle('second'), c.vehicle('bus')].find((v) => v && v.health > 0);
 const door = (c: C): Vec3 => { const b = bus(c); return b ? [b.position[0], b.position[1], b.position[2]] : (areas.busStop.center as Vec3); };
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
-/** Where the last act points: at whoever has not started yet, and then at the bus. */
+/** The horn calls the cast. Lead the party out with them, never back to a dressing room. */
 export const next = (c: C): Vec3 => {
-  const waiting = c.person(cast.find((_, i) => !aboard(c, i) && c.counters['out/' + i] === undefined) ?? '');
-  return waiting ? waiting.position : door(c);
+  const p = c.players.find((q) => q.health > 0), to = door(c);
+  if (!p || flat(p.position, to) < 14 || p.position[2] > 317) return to;
+  if (p.position[2] < 288) return corner(c, areas.southDoor.center);
+  return corner(c, [156, -35.8, 320]);
 };
+
+/** The driver waits for stragglers, but a broken route cannot hold a player at the bus indefinitely. */
+export function readyToLeave(c: C) {
+  const b = bus(c);
+  if (c.id !== 'bridge' || !b || !c.near(b.position, 14)) return false;
+  return seated(c) || (since(c, 'bus/wait') >= 35 && cast.every((_, i) => !aboard(c, i) || since(c, 'aboard/' + i) > BOARDING));
+}
 /** Somebody awake close to them. They make themselves small. */
 function threatened(c: C, at: Vec3) {
   const a = host(c).s.army, v = a.view;
@@ -278,7 +288,12 @@ function escape(c: C) {
     g.s.retry = true;
     return;
   }
-  const called = m['called'] !== undefined || cast.some((_, i) => aboard(c, i)) || along(c).some((h) => h.mode === 'follow' || !!c.near(h.position, 7)) || c.elapsed > (m['shoes'] === undefined ? 28 : 16);
+  const atBus = !!bus(c) && !!c.near(to, 14);
+  if (atBus) mark(c, 'bus/wait');
+  else delete m['bus/wait'];
+  const o = g.s.objective;
+  if (o?.id === 'bridge') o.goal = atBus ? 'Cover the bus' : 'Reach the bus';
+  const called = atBus || m['called'] !== undefined || cast.some((_, i) => aboard(c, i)) || along(c).some((h) => h.mode === 'follow' || !!c.near(h.position, 7)) || c.elapsed > (m['shoes'] === undefined ? 5 : 2);
   if (called && mark(c, 'called')) c.act(along(c).some((h) => c.near(h.position, 9)) ? lines.met : lines.alone);
   for (const [i, id] of cast.entries()) {
     const h = c.person(id);

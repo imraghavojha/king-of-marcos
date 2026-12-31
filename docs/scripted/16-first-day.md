@@ -1,0 +1,21 @@
+# 16 · First Day
+
+## First time through
+
+- **Wall.** The scene starts with soup, then the mechanic calls for the basket. Lighting it, firing, leaving or waiting 22 s begins the attack. The actor and match light already point it out. Avoid overlaying the opening title with an order. Ladder pushes take 0.8 s. The optional rocket rack now lights up when the towers arrive and the mechanic calls. Burning the towers advances the siege early. Waiting it out still works.
+- **Breach.** Climb to the rampart first. The wall order used to persist long after the blast. The timed sequence now only asks for action at the gap, hand and stand. Late arrivals are still gathered and the press still uses scripted movements.
+- **Quad.** The fire is behind the barrier. The bar used to be a six-second hold near a different target which jumped behind the wall after 90 s. The lamp picks out the gate and a 0.8 s lift clears it. Breaking two bays, using the engine or flanking still work. The fight will wait for the player to get through.
+- **Hill.** Follow kneeling men up the steps through the plaza. The default door previously pointed through Old Main for people who came around it. Those players now get the south or east entrance. Any entrance works.
+- **King.** The walk pauses at three offerings. The ladder is lit, then the route crosses the south side of the open hatch. The rope and bench are both lit choices. A tap now brings the crew onto the rope. The 26 s procession still plays and two people can speed it up. Standing idle for 14 s starts help. Walking across the ridge keeps both choices available. The surgeon takes over for a fallen or missing king. The last five seconds of holding can still leave a thread.
+- **Class.** Follow the corridor lights to 201, enter, then use the seat by the bag. A pool of light and local prompt identify the chair. The target clears as the film begins. This waits for a player, never the late student. Side activities are optional throughout, shirts, laces, relief and receipts 0.6 s, chess and dog 0.5 s, English, lesson seats and birds 0.4 s, phones 0.3 s.
+
+## Physics follow-up
+
+Relative to content/missions/16-first-day unless marked as stage (src/client/stage).
+
+- index.ts:52–89,137–159 and ranks.ts place the host, parties, engines and captains. night.ts:33–38 grounds the hill, 157–161 drives siege towers along fixed lines and 365 anchors the trebuchet. hill.ts:20,55 lowers and shifts men. fray.ts:92–103,139 pins and steps defenders. ladders.ts:102–103,136–137,227–257 puts climbers on rungs, toppling ladders, gangways, steps and windows.
+- breach.ts:34,127–143 light run and moving battlements. 209–230 gathers, sweeps and attaches a hanging player. 257,272–288 returns late players and nudges them off the tower. 310–341 steps and restores soldiers. 407–419,445–449 throws and jolts players. 470 removes the second tower below ground. 518,563,624–636,714–801 writes press lanes, constraints and collision offsets. 821–839 applies crowd shoves. 856–864 steps helpers, 877–944 attaches hands and revives. 965 sweeps players at the edge. 985–1041 drives the rush and retreat. 1104–1110 forces men over the edge. 1136–1137 throws or jolts those near impact. 1194–1226 gathers and replaces the first tower.
+- king.ts:88,104,114–123,137–138 writes hall walk, ladder, ridge and arrival. 186 restores fallen players to the roof. 202 places the king. 276 seats the player. 315–318 steps the king into the crossing. 352–360 moves the party to the corridor, 380–385 to chairs.
+- life.ts:87–93,126–149,176–178,204–212,232–266 choreographs the lessons, clerk, games and errands via the shared cast helper. friends.ts:12–59 defines posts, runs and rescuers.
+- Stage missions/16-first-day.ts:34–190 defenders, hands, tower and heap runs, 205–316 people below, workers and breach, 441–509 ladders and bridge crew, 572–593 patients, 610–664 rope helpers and the wounded, litter, horse and king, 665–704 students, bag, walkers and sword ceremony. missions/16-life.ts:19–266 supplies the corresponding side-story doubles. missions/16-crowd.ts:18–92 handles the crowd.
+- Stage film/scenes/first-day.ts:11,26,47 siege, transition and lesson. film/scenes/beside.ts:35,62 bench and absent party. film/scenes/lesson.ts:40–44 student and schoolbag anchors.

@@ -29,8 +29,37 @@ export function follow(c: C, key: string, way: Vec3[]): Vec3 {
   c.counters[key] = k;
   return way[Math.min(k, way.length - 1)];
 }
-export const wayUp = (c: C) => follow(c, 'up', UP);
-export const wayDown = (c: C): Vec3 => (c.counters['door/open'] !== undefined ? areas.bench.center : follow(c, 'down', DOWN));
+// The gallery is six floors above the quad. Take the player around the buttress and through the north door.
+export function approach(c: C): Vec3 {
+  const p = c.players.find((q) => q.health > 0);
+  if (!p) return areas.north.center;
+  const [x, y, z] = p.position;
+  if (x > -361) return [-366, -3, 42];
+  if (x > -385 && y < 2.8) return [-388, 3.18, 41];
+  if (x > -397 && z > 37) return [-400.5, 3.18, 37.5];
+  return z > 36 ? areas.north.center : [-406, 3.18, 28];
+}
+export function wayUp(c: C) {
+  const p = c.players.find((q) => q.health > 0);
+  // Anyone coming up a different stair has already passed the lower landings.
+  if (p && indoors(p.position)) {
+    const floor = UP.findIndex((at) => at[1] >= p.position[1] - 0.4);
+    if (floor >= 0) c.counters.up = Math.max(c.counters.up ?? 0, floor);
+  }
+  return follow(c, 'up', UP);
+}
+export function wayDown(c: C): Vec3 {
+  const p = c.players.find((q) => q.health > 0);
+  if (!p) return areas.exit.center;
+  const [x, y, z] = p.position;
+  if (y > 5) return follow(c, 'down', DOWN);
+  if (c.counters['door/open'] === undefined)
+    return c.counters.pushed === undefined ? areas.exit.center : c.prop('lock')!.position;
+  if (z > 58) return areas.breakIn.center;
+  if (x < -391) return [-389, 3.18, 46];
+  if (x < -360) return areas.steps.center;
+  return areas.bench.center;
+}
 
 const SHOULDER = 0.75, /** Seconds until the door is down and the way through it is known. */ LIES = 1.2;
 /**
@@ -84,7 +113,14 @@ export function door(c: C) {
   leave(c);
   const { counters } = c, g = host(c), base = g.world.panelBase(DOOR), gone = base !== undefined && g.world.hp[base] <= 0;
   const pushed = c.used('exit') || c.used('breakIn');
-  if (gone && mark(c, 'door/open') && !c.used('cable') && counters.pushed === undefined) ring(c, 'door');
+  if (gone && counters['door/open'] === undefined) {
+    if (!c.used('cable') && counters.pushed === undefined) ring(c, 'door');
+    open(c, true);
+  }
+  const o = g.s.objective;
+  if (o?.id === 'door') o.goal = counters['door/open'] !== undefined ? 'Down the front steps'
+    : counters.pushed !== undefined ? 'Shoot the red lock'
+    : c.near('exit', 12) ? 'Push the exit door' : 'Down the south stairs';
   if (pushed && counters.pushed === undefined && counters['door/open'] === undefined) {
     if (c.used('cable')) {
       open(c);
@@ -93,6 +129,7 @@ export function door(c: C) {
       mark(c, 'pushed');
       c.act({ signal: 'door/alarm' });
       c.act({ setProp: 'switch', active: true });
+      c.act({ setProp: 'lock', active: true });
       c.act(lines.sign);
       if (counters.alarm === undefined) ring(c, 'door');
       counters.alarm = c.tick;
@@ -109,12 +146,12 @@ export function door(c: C) {
   if (c.id !== 'door' && t > 6 && mark(c, 'door/first')) c.act({ send: ['levy', 'manAtArms', 'levy', 'spearman', 'lantern'], from: 'north', group: 'column', contingent: 'lantern' });
   if (c.id !== 'door' && t > 30 && mark(c, 'door/second')) c.act({ send: ['lantern', 'manAtArms', 'pavise', 'crossbowman', 'levy', 'levy'], from: 'third', group: 'column', contingent: 'lantern', horn: true });
   if (g.s.objective) g.s.objective.progress = Math.min(1, t / lock(c));
-  if (t > lock(c) || c.used('switch')) open(c);
+  if (t > lock(c) || c.used('switch') || c.used('lock')) open(c);
 }
-function open(c: C) {
+function open(c: C, destroyed = false) {
   if (!mark(c, 'door/open')) return;
-  c.act({ collapse: DOOR, panels: [0] });
-  for (const id of ['exit', 'breakIn', 'switch', 'cable', ...barProps.map((p) => p.id)]) c.act({ setProp: id, active: false });
+  if (!destroyed) c.act({ collapse: DOOR, panels: [0] });
+  for (const id of ['exit', 'breakIn', 'switch', 'lock', 'cable', ...barProps.map((p) => p.id)]) c.act({ setProp: id, active: false });
   // The last column is already on its way. The alarm must not keep
   // raising fresh waves behind the readers all the way down the steps.
   if (c.id === 'door') c.act({ director: 'no waves' });

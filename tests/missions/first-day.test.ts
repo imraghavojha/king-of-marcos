@@ -146,7 +146,7 @@ test('towers that nobody burns arrive, and the siege goes on without the players
 
 test('the stockade opens by hand, and by anything that breaks two bays', () => {
   const hand = start('quad');
-  run(hand, 6.5, [areas.bar.center[0] - 1, 0, areas.bar.center[2]], Button.use);
+  run(hand, 1, [areas.bar.center[0] - 1, 0, areas.bar.center[2]], Button.use);
   assert.ok(hand.s.counters.stockade !== undefined);
   const blast = start('quad');
   run(blast, 1, WALL);
@@ -204,20 +204,22 @@ test('a distant player cannot hold the rope for a friend who let go', () => {
   assert.equal(heard(events, 'sky/closes'), 1);
 });
 
-test('nobody has to touch the rope, but for a minute nobody else does either, and he is told how', () => {
+test('the crew takes over after a short choice, and a tap starts the crossing', () => {
   const lazy = asked();
-  assert.equal(lazy.s.objective!.goal, 'Hold the rope');
-  const said = (events: SimEvent[]) => events.filter((e) => e.type === 'line' && e.id.startsWith('The rope. Hold it')).length;
+  assert.equal(lazy.s.objective!.goal, 'Take rope or sit');
+  const said = (events: SimEvent[]) => events.filter((e) => e.type === 'line' && e.id.startsWith('Take the rope here')).length;
   assert.equal(said(run(lazy, 5, areas.rope.center)), 0);
-  assert.equal(said(run(lazy, 52, areas.rope.center)), 1);
+  assert.equal(said(run(lazy, 7, areas.rope.center)), 1);
   assert.equal(lazy.s.counters.pull, 0);
   const events = run(lazy, ALL + 35, areas.king.center);
   assert.equal(act(lazy), 'class');
   assert.ok(!events.some((e) => e.type === 'mission' && e.phase.startsWith('rope/with/')), 'nobody joins somebody who does not hold it');
-  // Whoever taps it, as one does everywhere else, is told once more.
+  // A tap hands the line to the crew without abandoning the wounded.
   const taps = asked();
   assert.equal(said(run(taps, 0.2, areas.rope.center, Button.use)), 0);
-  assert.equal(said(run(taps, 7, areas.rope.center)), 1);
+  const crossing = run(taps, 7, areas.king.center);
+  assert.equal(said(crossing), 0);
+  assert.equal(heard(crossing, 'sky/litter'), 1);
 });
 test('those he has set free take hold behind him one after the other, and one of each place says a word', () => {
   const g = asked(), events = run(g, ALL - 0.5, areas.rope.center, Button.use);

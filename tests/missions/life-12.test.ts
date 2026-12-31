@@ -174,7 +174,13 @@ test('chest, spoiled: they set it down before they do anything else, and only th
   t.alone('life/chest');
   assert.ok(t.until(() => t.n['life/chest/s'] === 2, 20));
   t.wait(3);
-  assert.ok(spoil(t, 'chest', 0, [0.4, 0, 3.4]));
+  // Stand in the carrying aisle. Reapplying a lateral offset after each head turn
+  // made the player orbit the porter, including behind the study shelves.
+  const [x, y, z] = t.at('chest');
+  assert.ok(!t.g.world.covered(x, y + 1.5, z, x, y + 1.3, z + 3.4));
+  t.put([x, y, z + 3.4], false);
+  assert.ok(t.until(() => t.heard.includes('life/chest/spoiled'), 3));
+  t.put();
   const at = t.at('chest');
   t.wait(2.2);
   assert.ok(flat(at, t.at('chest')) < 0.3 && !alarmed(t.g.runtime), 'full hands');
