@@ -24,7 +24,10 @@ test('guards coming to a stop at the forge leave room for the student and the sm
   for (let t = 0; t < 30; t++) {
     g.tick();
     for (const { i, at } of pair) {
-      if (t >= 12) assert.ok(Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) >= 0.45, `inside at ${at}, tick ${t}`);
+      // From each other, wherever they are now: the engine moves both of them, and she steps aside as well. It used to ask how far he was from where she had stood.
+      if (t < 12) continue;
+      for (const h of g.s.people) if (h.mode !== 'carry') assert.ok(Math.hypot(v.x[i] - h.position[0], v.z[i] - h.position[2]) >= 0.45, `in ${h.id} at ${at}, tick ${t}`);
+      for (let k = 0; k < v.count; k++) if (k !== i && a.hp[k] > 0) assert.ok(Math.hypot(v.x[i] - v.x[k], v.z[i] - v.z[k]) >= 0.45, `in soldier ${v.id[k]} at ${at}, tick ${t}`);
       assert.ok(!g.world.blocked(v.x[i], v.y[i], v.z[i], 0.25, 1.6));
     }
   }

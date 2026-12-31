@@ -293,6 +293,8 @@ test('from the front nothing stops him. From behind, a knee, and one walks past'
   // The door is locked for as long as the iron still hangs, and he has the key.
   assert.ok(!said(run(g, 4, { at: SILL, buttons: Button.use, until: (e) => said(e, 'court/door') }), 'court/door'));
 });
+/** The prop `waiting`: the handle of the waiting room. */
+const DOOR: Vec3 = [-169.95, -24.2, 718.02];
 test('the duel: the key is on his belt, not at the first grab, then for whoever is beside him while he is down, or after the third time for everybody', () => {
   const g = toDuel(), i = who(ctx(g)), v = g.s.army.view, beside = (): Vec3 => [v.x[i] + Math.sin(v.yaw[i]) * 1.5, v.y[i], v.z[i] + Math.cos(v.yaw[i]) * 1.5];
   const belt = g.s.props.find((q) => q.id === 'belt')!;
@@ -307,7 +309,9 @@ test('the duel: the key is on his belt, not at the first grab, then for whoever 
   run(g, 0.2);
   const got = run(g, 3, { at: beside(), look: [v.x[i], v.y[i] + 0.9, v.z[i]], buttons: Button.use, until: (e) => line(e, 'Got it. Got it, got it!') });
   assert.ok(line(got, 'Got it. Got it, got it!') && !belt.active);
-  const open = run(g, 14, { at: SILL, buttons: Button.use, until: (e) => said(e, 'court/door') });
+  // A new press, and with the eyes on the door: since the 31st of December a key held from the thing before does nothing at the next, nor one pressed with the back to it.
+  run(g, 0.2, { at: SILL });
+  const open = run(g, 14, { at: SILL, look: DOOR, buttons: Button.use, until: (e) => said(e, 'court/door') });
   assert.ok(said(open, 'court/door'), 'the door did not open');
   const over = open.concat(run(g, 8, { at: SILL }));
   assert.ok(act(g) === 'names' && said(over, 'captain/yields') && g.s.army.hp[i] > 0);
@@ -323,8 +327,15 @@ test('the ring comes down once: on him, and with whoever stands on its bridge', 
   const g = toCourt(), i = who(ctx(g)), hp = g.s.army.hp[i], p = g.s.players[0];
   p.position = [HUNG[0], HUNG[1] + 0.05, HUNG[2]];
   p.velocity = [0, 0, 0];
-  const events: SimEvent[] = [];
-  for (let n = 0; n < 30 && !said(events, 'ring/lands'); n++) events.push(...run(g, 1, { mortal: true }));
+  const events: SimEvent[] = [], v = g.s.army.view;
+  // He gets out from under it on his own feet. In one tick he was set down beside it, three metres off.
+  let stride = 0, was = [v.x[i], v.z[i]];
+  for (let n = 0; n < 900 && !said(events, 'ring/lands'); n++) {
+    events.push(...run(g, 1 / 30, { mortal: true }));
+    stride = Math.max(stride, Math.hypot(v.x[i] - was[0], v.z[i] - was[1])); was = [v.x[i], v.z[i]];
+  }
+  assert.ok(stride < 0.45, `${stride.toFixed(2)} m in one tick`);
+  assert.ok(flat([v.x[i], 0, v.z[i]], HUNG) > 3, 'he kneels in the iron');
   for (const s of ['dome/whistle', 'dome/hit', 'ring/falls', 'ring/lands']) assert.ok(said(events, s), s);
   assert.ok(p.position[1] < -22 && p.health > 70, `at ${p.position[1].toFixed(1)} with ${p.health}`);
   assert.ok(g.s.army.hp[i] < hp - 500 && g.s.army.hp[i] > 0);

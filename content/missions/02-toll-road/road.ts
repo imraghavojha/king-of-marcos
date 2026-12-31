@@ -64,42 +64,6 @@ export function caltrops(c: C) {
     if (mark(c, 'said/tires')) { c.act({ signal: 'road/caltrops' }); c.act(lines.tires); }
   }
 }
-/**
- * Wedged between dead cars, foot down, and it goes a few metres to and fro: after ten seconds of that it slides free, at a walk,
- * toward the side with the most room. A car on the chain is supposed to stand still.
- */
-export function wedged(c: C) {
-  const g = host(c), { counters: n } = c;
-  for (const v of g.s.vehicles) {
-    const key = 'wedge/' + v.id, driver = v.occupants[0], frame = driver === undefined ? undefined : g.s.kit[g.s.players.findIndex((p) => p.id === driver)]?.frame;
-    if (!frame || !v.health || v.held !== undefined || v.route || c.big || n.towing === v.id) { if (n[key + 'at'] !== undefined) for (const k of ['at', 'x', 'z', 'gas', 'go', 'way']) delete n[key + k]; continue; }
-    const [x, y, z] = v.position;
-    if (n[key + 'go'] > c.tick) {
-      const way = (n[key + 'way'] * Math.PI) / 8, X = x + Math.cos(way) * 0.05, Z = z + Math.sin(way) * 0.05;
-      v.position[0] = X;
-      v.position[2] = Z;
-      continue;
-    }
-    if (n[key + 'at'] === undefined || Math.hypot(x - n[key + 'x'], z - n[key + 'z']) > 7) { n[key + 'at'] = c.tick; n[key + 'x'] = x; n[key + 'z'] = z; n[key + 'gas'] = 0; continue; }
-    if (Math.abs(frame.moveY) > 0.5) n[key + 'gas']++;
-    if (c.tick - n[key + 'at'] < 300) continue;
-    n[key + 'at'] = c.tick;
-    if (n[key + 'gas'] > 180) {
-      let most = 0;
-      for (let k = 0; k < 16; k++) {
-        let far = 0;
-        for (let d = 1; d <= 6; d += 0.5) {
-          const X = x + Math.cos((k * Math.PI) / 8) * d, Z = z + Math.sin((k * Math.PI) / 8) * d, h = g.world.groundHeight(X, Z, y + 0.6);
-          if (Math.abs(h - y) > 0.5 || g.world.blocked(X, h + 0.1, Z, 1, 1.3, true)) break;
-          far = d;
-        }
-        if (far > most + 0.1) { most = far; n[key + 'way'] = k; }
-      }
-      if (most > 1.5) n[key + 'go'] = c.tick + 60;
-    }
-    n[key + 'gas'] = 0;
-  }
-}
 export const riding = (c: C) => c.players.some((p) => p.vehicle !== null);
 
 // ---- The gate
