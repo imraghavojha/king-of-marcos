@@ -61,9 +61,10 @@ export class Bowl {
       owners.forEach((i, k) => {
         const t = things[i], at = bowl(t.x, t.z, 0.13), wob = (n: number) => (((t.seed * n) % 97) / 97 - 0.5);
         o.position.set(...at); o.rotation.set(0, yaw + t.turn, 0, 'YXZ');
-        if (t.kind !== 'box') { o.rotation.x = wob(3) * 0.07; o.rotation.z = wob(7) * 0.07; }
+        const fixed = t.kind === 'box' || t.kind === 'tent' || t.kind === 'lean';
+        if (!fixed) { o.rotation.x = wob(3) * 0.07; o.rotation.z = wob(7) * 0.07; }
         if (t.kind === 'pad') { const k = this.raised[things.filter((q) => q.kind === 'pad').indexOf(t)]; o.rotation.x = -1.2 + 1.35 * k; o.position.y += 0.12 + 0.3 * k; }
-        o.scale.setScalar(!this.up[i] ? 0 : t.kind === 'box' ? 1 : 1 + wob(5) * 0.1); o.updateMatrix(); mesh.setMatrixAt(k, o.matrix);
+        o.scale.setScalar(!this.up[i] ? 0 : fixed ? 1 : 1 + wob(5) * 0.1); o.updateMatrix(); mesh.setMatrixAt(k, o.matrix);
       });
       mesh.instanceMatrix.needsUpdate = true;
     }
