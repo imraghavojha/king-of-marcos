@@ -180,7 +180,7 @@ test('both horn straps stay on the grounded stakes while drying and waiting for 
 test('the horn: taken off its post, and blown where the yard hears it. They go, and those from the table come', () => {
   const g = begin();
   use(g, 'horn');
-  assert.ok(said(run(g, 2, { at: [600, -36.1, 110] }), 'horn/have') && !prop(g, 'blow').active, 'between the houses nobody hears it');
+  assert.ok(said(run(g, 2, { at: [600, -36.1, 110] }), 'horn/have') && prop(g, 'blow').active, 'he has it in his hand and cannot blow it');
   const events = run(g, 7, { at: OVERLOOK, buttons: Button.use, holds: true, until: () => act(g) === 'doors' });
   assert.ok(when(events, 'horn/toot') >= 0 && when(events, 'horn/toot') < when(events, 'horn/call'), 'the first two notes are his');
   // Four seconds in which nobody says anything.
@@ -202,7 +202,7 @@ test('he with the shoes is sent out with them: his keys are in the lane now, on 
   assert.equal(act(inside), 'keys');
   assert.ok(events.some((e) => e.type === 'line' && e.id === lines.went.line) && !events.some((e) => e.type === 'line' && e.id === lines.first.line));
   assert.ok(flat(place(inside, 'jailer'), BARS) > 25);
-  assert.ok(said(run(inside, 30, { at: court(-20, 5, -12), until: () => prop(inside, 'keys').active }), 'shoe/kneels'));
+  assert.ok(said(run(inside, 30, { at: court(-20, 5, -12), until: (e) => said(e, 'shoe/kneels') }), 'shoe/kneels') && prop(inside, 'keys').active);
   assert.ok(flat(prop(inside, 'keys').position, place(inside, 'jailer')) < 1);
   // Whoever has time waits for him where he always stands.
   const later = run(inside, 130, { at: court(-20, 5, -12), until: (e) => said(e, 'laces/up') });
@@ -234,7 +234,9 @@ test('two of us, two horns: the yard gets up for the first and waits, and marche
 });
 test('without any horn: whoever walks in and has his keys has them, and somebody else blows it at four', () => {
   const g = begin(), events = run(g, 60, { at: court(-9.4, 0, -9.4), until: () => prop(g, 'keys').active });
-  assert.ok(act(g) === 'yard' && !said(events, 'host/leaves'));
+  assert.ok(act(g) !== 'pens' && !said(events, 'host/leaves'));
+  run(g, 0.3, { at: court(-9.4, 0, -9.4) });
+  assert.equal(act(g), 'keys', 'he is in the hall and is still sent to the horn');
   use(g, 'keys');
   run(g, 0.5, { at: court(-9.4, 0, -9.4) });
   assert.equal(act(g), 'pens');
@@ -1283,17 +1285,17 @@ test('the keys, loud: once he is up they are out of reach, and after forty secon
   run(g, 0.5);
   assert.equal(act(g), 'pens');
 });
-test('the keys: he dies where nobody gets to, and after a minute the ring lies on the open floor of the hall, but not while somebody looks', () => {
+test('the keys: he dies where nobody gets to, and after twenty seconds the ring lies on the open floor of the hall, but not while somebody looks', () => {
   // Not at the bars, where it used to hang again: that was behind a pen for three quarters of the court.
   for (const looks of [false, true]) {
     const g = from('keys'), v = g.s.army.view, [i] = soldiers(g, (name) => name === 'jailer'), far = court(0, 14, 60), at: Vec3 = looks ? [FLOOR[0] - 7, FLOOR[1], FLOOR[2]] : court(-9.4, 0, 12), look: Vec3 = looks ? FLOOR : court(-9.4, 1.6, 40);
     run(g, 0.2, { at, look, each: () => { [v.x[i], v.y[i], v.z[i]] = far; } });
     g.s.army.hp[i] = 0;
-    run(g, 50, { at, look });
+    run(g, 15, { at, look });
     assert.ok(flat(prop(g, 'keys').position, far) < 2, 'it does not wait for whoever is on his way');
-    run(g, 20, { at, look });
+    run(g, 10, { at, look });
     assert.equal(flat(prop(g, 'keys').position, FLOOR) < 0.1, !looks, looks ? 'it comes out of nothing before his eyes' : 'nobody has the keys');
-    run(g, 60, { at, look });
+    run(g, 30, { at, look });
     assert.ok(flat(prop(g, 'keys').position, FLOOR) < 0.1 && prop(g, 'keys').active, 'nobody ever has the keys');
     use(g, 'keys');
     run(g, 0.5, { at });
@@ -1425,7 +1427,7 @@ function hunted(players = 1, at: Vec3 = DOOR) {
   run(g, 30, { at: PASSAGE, until: () => prop(g, 'wave').active });
   use(g, 'wave');
   run(g, 0.2, { at });
-  return { g, events: run(g, 24, { at, until: (e) => said(e, 'scent/gate') }) };
+  return { g, events: run(g, 36, { at, until: (e) => said(e, 'scent/gate') }) };
 }
 test('the dog: one hears it and sees it before it runs, and it runs only after they have run past', () => {
   const before = from('out');

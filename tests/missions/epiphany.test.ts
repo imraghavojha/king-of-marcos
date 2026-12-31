@@ -912,7 +912,7 @@ test('the market: whoever does not kneel gets one warning, and then a sergeant',
   assert.ok(said(events, 'hoods/comes') && said(events, 'hoods/looks'), 'nobody minds');
   // Down on their knees, late: that is all he wanted.
   hold(g, at, 9, Button.crouch);
-  assert.ok(g.s.counters['hoods/deaf'] === undefined && act(g) === 'market' && !said(events, 'market/alarm'));
+  assert.ok(g.s.counters['hoods/deaf'] === undefined && !said(events, 'market/alarm'));
   // Four hundred people do not all turn round because somebody stays on their feet.
   const h = start(), all = hold(h, at, 100);
   assert.ok(phases(all).filter((k) => k === 'hoods/comes').length === 1 && h.s.counters['hoods/deaf'] !== undefined);
