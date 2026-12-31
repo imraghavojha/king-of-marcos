@@ -398,7 +398,7 @@ export class Land {
   // Breadth first from one square. Results are borrowed until the next call.
   steps = new Uint16Array(0);
   reached = new Int32Array(0);
-  private from = new Int32Array(0);
+  from = new Int32Array(0);
   private mark = new Uint32Array(0);
   private stamp = 0;
   /** What the last spread() was for. route() keeps to it when it cuts corners. */

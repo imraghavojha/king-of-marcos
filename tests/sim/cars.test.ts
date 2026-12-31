@@ -6,7 +6,7 @@ import { bump } from '../../src/sim/cars.ts';
 import { fell } from '../../src/sim/felled.ts';
 import { Game } from '../../src/sim/index.ts';
 import { flatWorld, stepMovement } from '../../src/shared/movement.ts';
-import { handling, vehicleHeight, withinVehicle } from '../../src/shared/vehicle.ts';
+import { handling, outline, vehicleHeight, withinVehicle } from '../../src/shared/vehicle.ts';
 import { arena, building, config, wall } from './arenas.ts';
 
 cars.on = true;
@@ -58,7 +58,8 @@ test('from 2.5 m/s he stumbles, from 15 km/h he goes down for 1.2 to 2.6 s and i
   assert.ok(fast.downFor >= 36 && fast.downFor <= 80, `${fast.downFor}`);
   assert.ok(fast.told.some((e) => e.what === 'fall'));
   if (process.env.SAY) console.log(fast.at, mad.at);
-  assert.ok(fast.at[2] < -2 && fast.at[2] > -10.5, `thrown to ${fast.at}`);
+  // On asphalt a man struck at 43 km/h comes to rest after some 11 m (Searle: v²/2µg with µ 0.66). Never farther than that, however fast the car is not much farther either: he has to get back into the game.
+  assert.ok(fast.at[2] < -2 && Math.hypot(fast.at[0], fast.at[2]) < 11, `thrown to ${fast.at}`);
   assert.ok(mad.at[2] < fast.at[2] && mad.at[2] > -14.5, `the faster the farther: ${mad.at}`);
 });
 test('nobody drives through him, however fast', () => {
@@ -159,7 +160,7 @@ test('nobody gets up inside a car that has stopped: whoever lies in it crawls cl
   }
 });
 test('nobody runs into a car that stands with somebody in it on his way to a man beside it', () => {
-  // In the players' build a car with somebody in it is no wall, also when it stands; with ?car=2 it is one.
+  // In the players' build a car with somebody in it is no wall, also when it stands; with ?car=2 it is one. For cars and for others a man is 0.25 to each side (src/physics/bodies.ts).
   const was = cars.on;
   for (const on of [false, true]) { cars.on = on;
   let worst = 0, where = '', near = 0;
@@ -167,9 +168,9 @@ test('nobody runs into a car that stands with somebody in it on his way to a man
     const g = new Game(config(3), { mission: arena({ setup: [{ vehicle: 'sedan', at: [0, 0, 0], tag: 'car' }, { spawn: { unit: 'levy', count: 3, at } }] as never }) }), p = g.s.players[0], v = g.s.vehicles[0], a = g.s.army, b = a.view; p.position[0] = px; p.position[2] = pz; g.tick();
     v.occupants = [9];
     for (let t = 0; t < 180; t++) { p.position[0] = px; p.position[2] = pz; p.health = 100; v.velocity = [0, 0, 0]; v.position = [0, 0, 0]; g.input(0, { seq: t + 2, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 }); g.tick();
-      if (t > 5) for (let i = 0; i < b.count; i++) if (a.hp[i] > 0 && !a.stun[i] && !a.thrown[i]) { const x = Math.abs(b.x[i]) - 0.9, z = Math.abs(b.z[i]) - 2.2, off = x > 0 && z > 0 ? Math.hypot(x, z) : Math.max(x, z); if (off < 0.4) near++; if (0.28 - off > worst) { worst = 0.28 - off; where = `tick ${t}, him at ${px} ${pz}, man ${i} from ${at} at ${b.x[i].toFixed(2)} ${b.z[i].toFixed(2)}, pose ${b.anim[i]}`; } } }
+      if (t > 5) for (let i = 0; i < b.count; i++) if (a.hp[i] > 0 && !a.stun[i] && !a.thrown[i]) { const x = Math.abs(b.x[i]) - outline.sedan.wide, z = Math.max(-b.z[i] - outline.sedan.front, b.z[i] - outline.sedan.back), off = x > 0 && z > 0 ? Math.hypot(x, z) : Math.max(x, z); if (off < 0.4) near++; if (0.25 - off > worst) { worst = 0.25 - off; where = `tick ${t}, him at ${px} ${pz}, man ${i} from ${at} at ${b.x[i].toFixed(2)} ${b.z[i].toFixed(2)}, pose ${b.anim[i]}`; } } }
   }
-  cars.on = was; assert.ok(near > 100, `only ${near} ticks beside the car`); assert.ok(worst < 0.06, `${worst.toFixed(2)} m too deep, cars.on ${on}: ${where}`); }
+  cars.on = was; assert.ok(near > 100, `only ${near} ticks beside the car`); assert.ok(worst < 0.03, `${worst.toFixed(2)} m too deep, cars.on ${on}: ${where}`); }
 });
 test('nobody walks into a car that stands with somebody in it: he goes round it, or stays before it', () => {
   // `manned` cars are no wall for people (world.ts): the engine holds them off.

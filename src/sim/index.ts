@@ -14,7 +14,7 @@ import { approach } from './approach.ts';
 import { parkingTick } from './parked-combat.ts';
 import { treesTick } from './trees.ts';
 import { ghostsOf } from './ghost-trunks.ts';
-import type { InputFrame, PlayerId, SessionConfig, SimEvent, Snapshot, Vec3 } from '../shared/types.ts';
+import type { InputFrame, PlayerId, SessionConfig, SimEvent, Snapshot, Vec3, VehicleState } from '../shared/types.ts';
 import { MAX_PLAYERS } from '../shared/constants.ts';
 import { authority, forgetEngine } from './authority.ts';
 import { onGrid, newMotion } from '../shared/movement.ts';
@@ -67,6 +67,7 @@ import type { Mission } from './mission.ts';
 import { Crowd } from './navigation.ts';
 import { inventory, playerTick } from './players.ts';
 import { tellOffer } from './offers.ts';
+import { tellWay } from './way.ts';
 import { Runtime } from './runtime.ts';
 import { initial, LIMIT, type State } from './state.ts';
 import { letGo } from './drag.ts';
@@ -143,7 +144,7 @@ const clean = (f: InputFrame) => ({
   yaw: Number.isFinite(f.yaw) ? f.yaw : 0,
 });
 export class Game implements Sim {
-  lag: { rewind(player: number, id: number, out: Float32Array): boolean; /** Ticks by which it goes back for him. */ depth?(player: number): number } | null = null;
+  lag: { rewind(player: number, id: number, out: Float32Array): boolean; /** Ticks by which it goes back for him. */ depth?(player: number): number; /** The vehicle he saw round him. */ ride?(player: number, vehicle: number): Pick<VehicleState, 'position' | 'rotation'> | null } | null = null;
   past = new Float32Array(4);
   get viewDistance() {
     return this.s.weather === 'fog' ? 95 : this.s.weather === 'mist' ? 180 : 500;
@@ -670,6 +671,7 @@ export class Game implements Sim {
     for (const p of s.players) onGrid(p);
     this.safe('walls', () => this.walls.check(this.events, s.heroSets));
     for (let i = 0; i < s.players.length; i++) this.safe('hands', (g) => tellOffer(g, i));
+    this.safe('way', tellWay);
     const snap = this.output.snapshot;
     snap.weaponsLowered = s.weaponsLowered;
     if (this.cityIndex) snap.heroSets = s.heroSets;

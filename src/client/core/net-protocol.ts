@@ -26,7 +26,7 @@ export interface Hello {
   campaign?: Campaign;
 }
 export type LobbyAction = { t: 'ready'; ready: boolean } | { t: 'choose'; character: CharacterId } | { t: 'begin' } | { t: 'leave' };
-export type ClientText = Hello | LobbyAction | { t: 'loaded'; epoch: number } | /** He has skipped the last scene of the mission and sits in the dark. */ { t: 'skipped' } | { t: 'mission'; id: string };
+export type ClientText = Hello | LobbyAction | { t: 'loaded'; epoch: number } | /** He watches the film that runs in this room, or no longer. */ { t: 'film'; on: boolean; epoch: number } | /** He has skipped the last scene of the mission and sits in the dark. */ { t: 'skipped' } | { t: 'mission'; id: string };
 
 export interface RosterEntry { id: PlayerId; name: string; character: CharacterId; connected: boolean; /** The start waits for him. */ loading?: boolean }
 export interface Welcome {

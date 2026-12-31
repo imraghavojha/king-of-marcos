@@ -48,7 +48,7 @@ export class Limits {
   /** The whole body has been turned round at once, joints and all: none of them moved for it. */
   carry(yaw: number) { this.yaw += yaw; }
 
-  solve(rig: Rig, pose: Pose, yaw: number, dt: number, aiming: boolean, /** Degrees the chest may turn further than the hips where the feet cannot follow, see players/saddle.ts. */ seated = 0) {
+  solve(rig: Rig, pose: Pose, yaw: number, dt: number, aiming: boolean, /** Degrees the chest may turn further than the hips where the feet cannot follow, see players/saddle.ts. */ seated = 0, /** He rolls over his shoulder: his hips go round as fast as that, or his head stays down and goes through the floor. */ rolls = false) {
     const { q, local } = pose;
     qaxis(turn, 0, 0,1,0, this.yaw-yaw);
     this.clipped = 0;
@@ -58,7 +58,7 @@ export class Limits {
       rig.joint(pose, j);
       if (this.ready) {
         qmul(from, 0, turn, 0, this.previous, i);
-        const most = halfRad*(j ? rates[j]*dt*(j < 20 ? .85 : .985) : Math.min(14.75,dt*440));
+        const most = halfRad*(j ? rates[j]*dt*(j < 20 ? .85 : .985) : rolls ? dt*1400 : Math.min(14.75,dt*440));
         if (j) for (let k = 0, p = rig.parent[j]*4; k < 4; k++) above[k] = q[p+k];
         if (j && round(q, i, from, above, most, Math.cos((degrees[j]-30)*halfRad)) || constrain(q, i, from, most)) {
           rig.place(pose, j, q, i);

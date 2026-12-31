@@ -1,29 +1,29 @@
 # Verification
 
-Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 81d43cce4. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
+Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for b3f19c600. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
 
 **F** failed · d developer tested · **V** independently verified · r needs revalidation (something of it has changed since) · – not applicable · `·` not tested. A mission is as good as its worst act.
 
 | | physics | movement | driving | animation | camera | aiming | selection | interactions | cutscenes | progression |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 01 Quiet Hours | **F** | r | r | **F** | **F** | · | · | r | **F** | **F** |
-| 02 Toll Road | **F** | d | d | · | · | d | · | d | d | d |
-| 03 Dine In | **F** | · | · | · | · | · | · | · | · | · |
-| 04 New Year | **F** | r | **F** | · | **F** | r | r | **F** | r | · |
-| 05 Still Water | **F** | r | · | **F** | **F** | r | r | · | r | · |
-| 06 Home Court | **F** | · | · | · | · | · | · | · | · | · |
-| 07 High Water | **F** | · | · | · | · | · | · | · | · | · |
-| 08 Command Performance | **F** | **F** | **F** | **F** | **F** | r | r | **F** | r | · |
+| 01 Quiet Hours | **F** | r | **F** | **F** | **F** | · | · | r | **F** | **F** |
+| 02 Toll Road | **F** | r | **F** | · | · | r | · | r | r | r |
+| 03 Dine In | **F** | · | · | · | · | · | · | · | · | r |
+| 04 New Year | **F** | r | **F** | · | **F** | r | r | **F** | r | r |
+| 05 Still Water | **F** | r | **F** | **F** | **F** | r | r | · | r | · |
+| 06 Home Court | **F** | · | · | · | · | · | · | · | · | r |
+| 07 High Water | **F** | · | · | · | · | · | · | · | · | r |
+| 08 Command Performance | **F** | **F** | **F** | **F** | **F** | r | r | **F** | r | r |
 | 09 Top Down | **F** | r | · | **F** | r | r | r | · | r | **F** |
-| 10 Epiphany | **F** | · | · | · | · | · | · | · | · | · |
-| 11 Last Mile | **F** | · | · | · | · | · | · | **F** | · | · |
-| 12 Quiet Floor | **F** | **F** | · | · | r | r | r | r | r | · |
+| 10 Epiphany | **F** | · | · | · | · | · | · | · | · | r |
+| 11 Last Mile | **F** | · | **F** | · | · | · | · | **F** | · | d |
+| 12 Quiet Floor | **F** | **F** | · | · | r | r | r | r | r | r |
 | 13 Bus Loop | **F** | · | **F** | **F** | r | · | · | **F** | r | · |
 | 14 Office Hours | **F** | · | · | · | · | · | · | · | · | · |
-| 15 Open Gym | **F** | · | · | · | · | · | · | · | · | · |
+| 15 Open Gym | **F** | · | **F** | · | · | · | · | · | · | · |
 | 16 First Day | **F** | **F** | · | **F** | r | r | **F** | r | r | · |
 
-Of 160: 0 verified, 40 failed, 6 developer tested, 30 to be repeated, 0 not applicable, 84 not tested.
+Of 160: 0 verified, 45 failed, 1 developer tested, 41 to be repeated, 0 not applicable, 73 not tested.
 
 ## Known failures
 - 01, physics: 2 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
@@ -66,3 +66,10 @@ Of 160: 0 verified, 40 failed, 6 developer tested, 30 to be repeated, 0 not appl
 - 01, progression: nothing says what to do or which key does what in the first half minute (11e744285, lead; [evidence](archive/2026-12-30-fundamentals.md))
 - 11 `chase`, interactions: "Any car. Go!" and no car shows that it can be used (11e744285, lead; [evidence](archive/2026-12-30-fundamentals.md))
 - 01 `home`, cutscenes: Local guest joined 0.6 s late. At tick 94 the host was in bed on one screen and standing at the desk on the other. Space skipped for the host and jumped for the guest. Paired home/004 films. (31c74cf70, playing together; [evidence](audit/together.md))
+- 02 `line`, driving: Pickup. Out at 77 km/h: standing after 0.6 s, health 100. Reversing swings the view 138 degrees in 0.7 s. new-np2/0002, 0003. (37c4b1f2c, driving reviewer 1; [evidence](evidence/review-driving-1.md))
+- 11 `chase`, driving: Dirt bike burns in a hedge, rider sits in the fire unhurt. Sedan 51 to 2 km/h, driver untouched. View cuts the suburban open on getting out. new-nbi, new-ns2, new-nsu. (37c4b1f2c, driving reviewer 1; [evidence](evidence/review-driving-1.md))
+- 15 `field`, driving: Horse at 42 km/h breaks a house wall and sticks in it, camera 0.84 m from the face, horse and rider die there. new-nh2/0002-0004. (37c4b1f2c, driving reviewer 1; [evidence](evidence/review-driving-1.md))
+- 05 `lake`, driving: Boat: camera under the awning, an enemy boat's cabin passes through it. Boarding from deck and water works. new-nb2/0003, new-nb3. (37c4b1f2c, driving reviewer 1; [evidence](evidence/review-driving-1.md))
+- 13 `out`, driving: Bus: walks round to the door, seated in 3 s. Its roof hides the road just ahead, no hard crash tried. new-nbu. (37c4b1f2c, driving reviewer 1; [evidence](evidence/review-driving-1.md))
+- 04 `The bowl`, driving: Golf cart goes through the levy at 33 km/h. Its roof is in the view on getting out among soldiers. new-ngc. (37c4b1f2c, driving reviewer 1; [evidence](evidence/review-driving-1.md))
+- 01 `drive`, driving: Pickup: boards well, fells a rider. Reversing swings the view round, a crash at 51 km/h leaves the driver untouched. new-nc2. (37c4b1f2c, driving reviewer 1; [evidence](evidence/review-driving-1.md))

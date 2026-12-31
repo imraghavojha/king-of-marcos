@@ -572,7 +572,7 @@ function sky(f: Frame) {
 // The hall bends past the arch. Keep each bed in the wall recesses, with the
 // patients looking into the aisle and the lamps alongside them on the floor.
 const WARD: [number, number, number, number][] = [
-  [-23.85, 0.02, -5.9, -0.25], [-19.5, 0.02, -10.6, -2.82], [-16.8, 0.02, -10.9, 2.95],
+  [-23.85, 0.02, -6.1, -0.25], [-19.5, 0.02, -10.6, -2.82], [-16.8, 0.02, -10.9, 2.95],
   [-12, 0.02, -7.5, 0.28], [-9.2, 0.02, -11.9, -2.78], [-2.9, 0.02, -8.6, -0.24],
   [2.4, 0.02, -13.6, 2.98], [7, 0.02, -10, 0.34],
   [-3.6, 0.02, -2, 0.2], [-0.6, 0.02, 1, 2.8],

@@ -48,10 +48,8 @@ for (const [late, name] of [[8, '0.25'], [12, '0.4'], [18, '0.6']] as const)
     const worse: string[] = [];
     let sum = 0;
     for (const a of mine) {
-      let [old, now] = both(() => share(a, late, false));
-      // Four fights are eight attacks of the rider in the house, and one more hit is 0.12: his 0.11 -> 0.50 was 0.13 -> 0.23 over sixteen, and no
-      // longer warning made it less. So what looks worse is counted properly, against the same limit.
-      if (now > old + 0.3) [old, now] = both(() => share(a, late, false, 16));
+      // Four fights are eight attacks of the rider in the house, and one hit more is 0.12. Sixteen are enough to tell bad luck from a blow that came too soon.
+      const [old, now] = both(() => share(a, late, false, 16));
       sum += now - old;
       if (now > old + 0.3) worse.push(`${a.id}: ${old.toFixed(2)} -> ${now.toFixed(2)}`);
     }

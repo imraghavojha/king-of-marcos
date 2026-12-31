@@ -86,6 +86,18 @@ export function follow(f:Pick<Flight,'pos'|'vel'|'piece'|'at'|'way'>,course:Cour
 }
 
 const axis=new T.Vector3(0,1,0), forward=new T.Vector3(0,0,-1);
+/** How a brick meets what it strikes. True: it lies there now, flat, on something that carries it. */
+export function strikes(f:{pos:T.Vector3;vel:T.Vector3;spin:number;angle:number},normal:T.Vector3,{radius,rebound}:{radius:number;rebound:number}) {
+  if(normal.dot(f.vel)>0)normal.negate();
+  const approach=f.vel.dot(normal);
+  f.pos.addScaledVector(normal,radius);
+  f.vel.addScaledVector(normal,-approach).multiplyScalar(.58).addScaledVector(normal,-approach*rebound);
+  f.spin*=-.45;
+  if(normal.y<.7||f.vel.lengthSq()>.5)return false;
+  f.vel.set(0,0,0);f.angle=f.spin=0;
+  return true;
+}
+const BRICK={radius:.035,rebound:.22};
 const thrown=['grenade','dynamite','propane','rocket'] as const;
 type Thrown=typeof thrown[number];
 const massMotion:Record<Thrown,{radius:number;spin:number;rebound:number}>={
@@ -208,6 +220,20 @@ export class Flights {
     }
   }
 
+  /** A bottle is in pieces where it arrives. A brick that has met a man drops at his feet, and does not go on through him. */
+  shatters(pos:Vec3,kind:'bottle'|'brick',man:boolean) {
+    if(kind==='brick'&&!man)return;
+    let best:Flight|undefined,distance=6.25;
+    for(const f of this.slots) {
+      if(f.age<0||f.stuck||f.kind!==kind)continue;
+      const d=this.unit.fromArray(pos).distanceToSquared(f.pos);
+      if(d<distance){distance=d;best=f;}
+    }
+    if(!best)return;
+    if(kind==='bottle')best.age=-1;
+    else{best.pos.fromArray(pos);best.vel.multiplyScalar(-.14);best.spin*=-.45;}
+  }
+
   private fasten(f:Flight) { const course=this.ctx.level?.world.course; if(course)fasten(f,course,drawnAt(this.ctx,course)); }
 
   update(dt: number, fx: Particles) {
@@ -236,16 +262,14 @@ export class Flights {
           // A visual contact can precede its authoritative explosion by a tick.
           // Never delay the blast or produce an extra gameplay impact.
           const normal=hit?this.normal.fromArray(hit.normal).normalize():bark<far?this.normal.set(-this.dir[0],0,-this.dir[2]).normalize():this.normal.set(0,1,0);
-          if(normal.dot(f.vel)>0)normal.negate();
-          const approach=f.vel.dot(normal);
-          f.pos.addScaledVector(normal,profile.radius);
-          f.vel.addScaledVector(normal,-approach).multiplyScalar(.58).addScaledVector(normal,-approach*profile.rebound);
-          f.spin*=-.45;f.stuck=false;
+          strikes(f,normal,profile);f.stuck=false;
           if(!f.contact)f.contact=f.age;
         }
+        // Nothing takes a brick away: it falls from whatever it struck and stays where it comes to lie.
+        if(f.stuck&&f.kind==='brick')f.stuck=strikes(f,hit?this.normal.fromArray(hit.normal).normalize():bark<far?this.normal.set(-this.dir[0],0,-this.dir[2]).normalize():this.normal.set(0,1,0),BRICK);
         if(f.contact && f.age-f.contact>.26){f.age=-1;continue;}
         f.angle+=f.spin*dt;
-        if (f.stuck && !dart) { f.age=-1; continue; }
+        if (f.stuck && !dart && f.kind!=='brick') { f.age=-1; continue; }
         if (f.stuck) this.fasten(f);
         if (f.kind==='dynamite' && (f.trail-=dt)<=0) {
           f.trail+=.039;

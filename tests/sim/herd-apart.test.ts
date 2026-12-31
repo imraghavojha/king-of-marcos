@@ -27,5 +27,5 @@ test('a mass that presses stands beside each other', (t) => {
 });
 test('a crowd that flees through a gate of three metres still comes through it, and not in each other', (t) => {
   const r = inEach(150, { way: [[0, 0, 0], [0, 0, 60]], width: 5 }, 900, 3, true); t.diagnostic(`flight: severe ${r.severe}, through ${r.through}`);
-  assert.ok(r.severe <= 4, `${r.severe} pairs in each other`); assert.ok(r.through > 130, `only ${r.through} came through`);
+  assert.ok(r.severe <= 4, `${r.severe} pairs in each other`); /* 136 before the engine moved them: each is a body of 28 cm now, and nobody is pushed through his neighbour. */ assert.ok(r.through >= 134, `only ${r.through} came through`);
 });

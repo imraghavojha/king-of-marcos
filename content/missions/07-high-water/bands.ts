@@ -143,7 +143,29 @@ export function driven(c: MissionContext) {
  * A company comes up out of the ditch behind its cloth, close together, and stops where one can count them. Then they go in, two or
  * three at a time, for as long as the cloth is up. It is broken by whoever gets the man who carries it.
  */
-interface Cloth { x: number; z: number; sent: number }
+interface Cloth { x: number; z: number; sent: number; way: number[]; at: number; next: number; /** Where the cloth has been, every metre and a half. */ trail: number[] }
+/** Metres of height under which somebody is down in the bed and no longer on the bank. */
+const LOW = -42.4;
+/**
+ * The way to the spot on the bank they are soonest at from which it is no more than sixteen metres to him, or not much more, by the map: pushed towards him in a straight line the cloth hung on the wall of the
+ * house at (478, 153) until the end of the act.
+ */
+function near(c: Band, m: Cloth) {
+  const { land, world } = c.g, p = c.player.position, from = land.near([m.x, world.groundHeight(m.x, m.z, -39), m.z], 3);
+  if (from < 0) return;
+  const n = land.spread(from, 110);
+  // In metres: the map counts steps, and a slanting one is as good as a straight one to it.
+  const long = new Map<number, number>([[from, 0]]);
+  let best = -1, d = Infinity;
+  for (let k = 0; k < n; k++) {
+    const j = land.reached[k], i = land.from[j];
+    if (i >= 0 && j !== from) long.set(j, (long.get(i) ?? 0) + Math.hypot(land.x[j] - land.x[i], land.z[j] - land.z[i]));
+    const e = (long.get(j) ?? 0) + 3 * Math.max(0, Math.hypot(land.x[j] - p[0], land.z[j] - p[2]) - 16);
+    if (e < d - 0.01 && land.y[j] > LOW) { d = e; best = j; }
+  }
+  m.way = best < 0 ? [] : Array.from(land.route(best) ?? []);
+  m.at = 3;
+}
 const cloth: Plan<Cloth> = {
   id: 'cloth',
   roles: [
@@ -151,25 +173,44 @@ const cloth: Plan<Cloth> = {
     { id: 'man', units: ['manAtArms', 'spearman', 'levy', 'penitent', 'hookman'], least: 2 },
   ],
   after: 'run',
-  begin(c) { const [x, , z] = c.centre(c.in('cloth')); return { x, z, sent: 0 }; },
+  begin(c) { const [x, , z] = c.centre(c.in('cloth')); return { x, z, sent: 0, way: [], at: 0, next: 0, trail: [x, z] }; },
   think(c, m) {
-    const p = c.player.position, d = Math.hypot(p[0] - m.x, p[2] - m.z);
+    const p = c.player.position, v = c.g.s.army.view, d = Math.hypot(p[0] - m.x, p[2] - m.z);
     if (c.phase === 'form') { if (c.age > 60) c.enter('walk'); return; }
     if (d > 13) {
-      const X = m.x + ((p[0] - m.x) / d) * 0.32, Z = m.z + ((p[2] - m.z) / d) * 0.32, y = c.g.world.groundHeight(X, Z, -39);
-      if (y > -42.4 && c.g.land.near([X, y, Z], 1.2) >= 0) { m.x = X; m.z = Z; }
+      if (c.g.s.time >= m.next) { m.next = c.g.s.time + 90; near(c, m); }
+      if (m.at < m.way.length) {
+        const X = m.way[m.at], Z = m.way[m.at + 2], e = Math.hypot(X - m.x, Z - m.z), k = Math.min(1, 0.32 / Math.max(e, 0.001));
+        m.x += (X - m.x) * k; m.z += (Z - m.z) * k;
+        if (e < 0.32) m.at += 3;
+        if (Math.hypot(m.x - m.trail[m.trail.length - 2], m.z - m.trail[m.trail.length - 1]) > 1.5) m.trail.push(m.x, m.z);
+      }
     }
-    if (c.phase === 'walk' && c.age > 45 && (d < 16 || c.age > 240)) c.enter('go');
-    else if (c.phase === 'go' && c.age > 150) { for (const i of c.in('man')) c.call(i); c.enter('walk'); m.sent = 0; }
+    // Somebody below them in the bed is reached over its edge, once they stand there.
+    const ready = p[1] < LOW ? m.at >= m.way.length && c.age > 45 : d < 16;
+    if (c.phase === 'walk' && c.age > 45 && (ready || c.age > 240)) c.enter('go');
+    // Whoever is down with him stays down there: up again it is three hundred metres.
+    else if (c.phase === 'go' && c.age > 150) { for (const i of c.in('man')) if (v.y[i] > LOW) c.call(i); c.enter('walk'); m.sent = 0; }
     if (c.phase !== 'go') return;
-    for (const i of c.in('man')) if (m.sent < 3 && c.send(i)) m.sent++;
+    for (const i of c.in('man')) if (m.sent < 3 && (p[1] > LOW || v.y[i] < LOW || c.far(i) < 8) && c.send(i)) m.sent++;
   },
   place(c, i, m, out) {
     const p = c.player.position, d = Math.hypot(p[0] - m.x, p[2] - m.z) || 1, fx = (p[0] - m.x) / d, fz = (p[2] - m.z) / d;
     out.pace = 2.4;
+    // Whoever has fallen behind comes the way the cloth went. In a straight line he walks against the house it has gone round.
+    const v = c.g.s.army.view, off = (k: number) => Math.hypot(m.trail[k] - v.x[i], m.trail[k + 1] - v.z[i]);
+    if (Math.hypot(m.x - v.x[i], m.z - v.z[i]) > 6 && v.y[i] > LOW) {
+      let k = 0;
+      for (let q = 2; q < m.trail.length; q += 2) if (off(q) <= off(k)) k = q;
+      k = Math.min(m.trail.length - 2, k + 10);
+      out.x = m.trail[k]; out.z = m.trail[k + 1]; out.pace = 3.2;
+      return;
+    }
     if (c.is(i, 'cloth')) { out.x = m.x - fx * 1.5; out.z = m.z - fz * 1.5; return; }
     if (!c.is(i, 'man')) return false;
     const n = c.in('man').indexOf(i), row = Math.floor(n / 4), side = (n % 4) - 1.5;
+    // Two or three at a time over the edge, 1.2 m down, straight towards him. The map knows no way there but the ramp at the lower bridge.
+    if (c.phase === 'go' && n < 3 && p[1] < LOW && d < 40) { const on = Math.min(12, d - 3); out.x = m.x + fx * on - fz * side; out.z = m.z + fz * on + fx * side; return; }
     out.x = m.x - fx * row * 1.3 - fz * side * 0.95; out.z = m.z - fz * row * 1.3 + fx * side * 0.95;
   },
   strikes: (c, i) => c.phase === 'go' || c.far(i) < 5,
