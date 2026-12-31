@@ -6,6 +6,9 @@ import { Session } from '../../src/lab/session.ts';
 import { above, BOX, fight, leaves } from '../../content/missions/08-command-performance/fight.ts';
 import { stagePoint } from '../../content/missions/08-command-performance/machines.ts';
 
+import { PROMPT } from '../../content/missions/08-command-performance/sets.ts';
+import { building } from '../../content/missions/08-command-performance/places.ts';
+
 const level = await levelFor('08-command-performance');
 test('a man above the stage comes back onto the gantry no faster than he runs along it', () => {
   const g = new Game({ mission: '08-command-performance', seed: 1, players: [{ id: 0, name: '', character: 'raghav' }] }, level());
@@ -55,4 +58,18 @@ test('the lighting crew take cover in the booth instead of fleeing over the gall
   assert.ok(a.hp[i] > 0);
   assert.equal(v.pose[i], 3, 'sheltering in sight');
   assert.ok(v.y[i] > BOX[1] + 3);
+});
+
+test('the prompter stands on the riser in an opening through the stage slab and the joists', () => {
+  const g = new Game({ mission: '08-command-performance', seed: 1, players: [{ id: 0, name: '', character: 'raghav' }] }, level());
+  g.tick();
+  const w = g.world, [x, y, z] = stagePoint(0, PROMPT.v, PROMPT.foot);
+  assert.equal(w.active(w.panelBase(building)! + PROMPT.slab), false);
+  assert.ok(Math.abs(w.groundHeight(x, z, y + 1.45) - y) < 0.01, 'support under the feet, no lid above them');
+  assert.equal(w.course!.overlap(x, y, z, 0.28, 1.65), 0);
+  assert.ok(!w.blocked(x, y, z, 0.28, 1.65));
+  for (const [u, v] of [[0, 3.5], [-0.82, 4.35], [0.82, 4.35], [0, 4.9]]) {
+    const [a, top, b] = stagePoint(u, v);
+    assert.ok(Math.abs(w.groundHeight(a, b, top + 0.2) - top) < 0.1);
+  }
 });

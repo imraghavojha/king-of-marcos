@@ -10,7 +10,7 @@ import { over, pool, real, whisper } from './scenes.ts';
 import { hint, hits, silenced, target } from './fight.ts';
 import { corner } from './walk.ts';
 import { stagePoint } from './machines.ts';
-import { course } from './sets.ts';
+import { course, PROMPT } from './sets.ts';
 import { lines, voices } from './lines.ts';
 
 // A theatre on an island, and a play about how you died. Get the four off the stage and across the water, any way you like.
@@ -72,6 +72,7 @@ export default {
   setup: [
     { weather: 'clear', hour: 17.65 },
     { collapse: building, panels: gaps },
+    { collapse: building, panels: [PROMPT.slab], alone: true },
     { vehicle: 'bus', at: 'busStop', yaw: 1.6, tag: 'bus' },
     ...seats.map((at, i): Action => ({ spawn: { at, unit: 'levy', pose: 'spectate', group: 'seats' + [0, 1, 1, 2, 1, 3][i % 6], yaw: 0.145, fixed: true } })),
     { spawn: { at: 'lectern', unit: 'boss', boss: 'herald', pose: 'talk', group: 'herald' } },

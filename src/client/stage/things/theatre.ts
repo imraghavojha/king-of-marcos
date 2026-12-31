@@ -210,8 +210,6 @@ export const theatre = {
     m.tube({ ...gilt, wear: (_, y) => 0.25 + 0.5 * clamp((y - 0.45) * 5) }, arch, 0.042, 7, 28);
     m.ball(gilt, [0, 0.69, -0.012], [0.16, 0.075, 0.05], [0, 0, 0], 10, 6, (x, y) => 1 - 0.16 * Math.abs(Math.sin(Math.atan2(y, x) * 4)));
     // A kerb round the hole, the hole, and the shelf for the book.
-    const hole = look('cloth', 0x050505, { edge: 0 });
-    m.box(hole, [0, 0.006, -0.02], [1.1, 0.008, 0.72], [0, 0, 0], 0);
     m.box(oldPine, [0, 0.026, -0.4], [1.24, 0.052, 0.07]); for (const s of sides) m.box(oldPine, [s * 0.6, 0.026, -0.16], [0.07, 0.052, 0.45]);
     m.box({ ...pine, under: 0x3a2c20, wear: near([0, 0, 0.1], 0.4, 0.8) }, [0, 0.1, -0.31], [0.98, 0.022, 0.24], [0.1, 0, 0]); for (const s of sides) m.box(oldPine, [s * 0.44, 0.056, -0.31], [0.03, 0.09, 0.18]); m.box(oldPine, [0, 0.107, -0.196], [0.98, 0.024, 0.012]);
     // What she needs: a pencil on a string.
