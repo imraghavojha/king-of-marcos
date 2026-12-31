@@ -88,8 +88,8 @@ export const spots: Spot[] = [
   { id: 'roof', says: 'Pull him in', at: [473.6, -35.6, 154], men: 1, work: 2.5, anim: 'spot', after: lines.roof },
   // In the big drum. It turns.
   { id: 'drum', says: 'Pull him in', at: [420, LAKE, 118], men: 1, work: 3, floats: true, anim: 'shout', after: lines.tubman },
-  // Beside the footbridge, clear of the submerged rail.
-  { id: 'horse', says: 'Take her reins', at: [457.8, LAKE - 1, 138.8], men: 0, work: 2.5, first: lines.easy, after: lines.swims },
+  // Between the ways, 7 m from the nearest: the straight one from the mooring to the table went right through her.
+  { id: 'horse', says: 'Take her reins', at: [466, LAKE - 1, 127], men: 0, work: 2.5, first: lines.easy, after: lines.swims },
   // The same bus. The one who drove it here is still in charge of it.
   { id: 'bus', says: 'Take them aboard', at: [466, LAKE, 30], men: 4, work: 3.5, stand: [[-0.4, -1.6], [0.5, -0.4], [-0.45, 0.9], [0.4, 2]], anim: 'cower', first: lines.driver, after: lines.signed },
   // He has been sitting on it the whole evening, and now it is going somewhere he does not want to go.
