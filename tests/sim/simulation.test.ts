@@ -227,7 +227,8 @@ test('all vehicle kinds drive, allow exit and passenger shoots from pickup', () 
     const g = new Game(config(1, 2), { mission: arena({ setup: [{ vehicle: kind, at: [0, 0, 0] }] }) });
     // Both walk to their doors and sit down first.
     advance(g, 1, frame(B.use));
-    g.input(1, frame(B.use));
+    // On the deck of a boat both walk to their places, and whoever is there first steers (boat-helm.test.ts). Here the first one is to.
+    if (kind !== 'glassBoat') g.input(1, frame(B.use));
     for (let t = 0; t < 90 && (g.s.players[0].vehicle === null || g.s.vehicles[0].settles); t++) advance(g, 1, frame());
     assert.equal(g.s.players[0].vehicle, 0, `${kind}: he sits in it`);
     if (kind === 'pickup') {

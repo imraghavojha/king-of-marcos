@@ -138,12 +138,19 @@ export const THERE = 0.3;
 /** On a boat: where the place is that is free for him, and how far he still has to go along the deck. He vanished at the stern and was at the wheel 5.5 m away in the same instant. */
 export function toSeat(p: PlayerState, v: VehicleState) {
   const [right, ahead] = seen(v, p.position[0], p.position[2]), back = -ahead, to = AFT[v.occupants.length] ?? AFT[0], lane = right < 0 ? -SIDE : SIDE, off = Math.abs(right - lane), way: (readonly [number, number])[] = [];
-  // The well with its glass floor is in the middle. He goes along beside it, and round its end.
-  if (back > BOW && back < STERN) {
+  // The well with its glass floor is in the middle. He goes along beside it, and round its end. Before the well stands whoever steers: only he crosses there, everybody else behind it.
+  const seat = Math.sign(to[0]), stern = to === AFT[1] || to === AFT[2];
+  if (back > BOW && back < (stern ? BEHIND : STERN)) {
     // Slantwise to the side, or he runs over the edge.
     if (off > 0.12) way.push([lane, Math.max(BOW, back - off * 2.2)]);
-    if (to === AFT[3]) way.push([lane, STERN]); else if (to[0] !== lane * (SEAT / SIDE)) way.push([lane, BOW], [Math.sign(to[0]) * Math.min(SIDE, Math.abs(to[0])), BOW]);
-  } else if (back <= BOW && (to === AFT[1] || to === AFT[2]) && Math.abs(right - to[0]) > 0.25) way.push([Math.sign(to[0]) * SIDE, BOW]);
+    if (to === AFT[3]) way.push([lane, STERN]);
+    else if (stern) { if (seat !== lane / SIDE) way.push([lane, ROUND], [seat * SHY, ROUND]); }
+    else if (to[0] !== lane * (SEAT / SIDE)) way.push([lane, BOW], [Math.sign(to[0]) * Math.min(SIDE, Math.abs(to[0])), BOW]);
+  } else if (stern && back <= BOW) {
+    const here = right < AFT[0][0] ? -1 : 1;
+    if (Math.abs(right - to[0]) > 0.25 || seat !== here) way.push([here * SIDE, BOW + 0.1]);
+    if (seat !== here) way.push([here * SIDE, ROUND], [seat * SHY, ROUND]);
+  } else if (stern && right * seat < SHY - 0.1) way.push([seat * SHY, ROUND]);
   way.push(to);
   let far = 0, x = right, z = back;
   for (const [a, b] of way) { far += Math.sqrt((a - x) ** 2 + (b - z) ** 2); x = a; z = b; }
@@ -151,7 +158,7 @@ export function toSeat(p: PlayerState, v: VehicleState) {
   return { x: next[0], z: next[1], far, /** He crosses the deck before the well and has to stop at its other side: so far is that. */ near: back <= BOW && way.length > 1 ? Math.abs(way[0][0] - right) : far };
 }
 /** Metres to the side at which one walks along beside the well of a boat, and of the benches there. */
-const SIDE = 1, SEAT = 1.05, /** Where the well ends, metres behind the middle. */ BOW = -2.05, STERN = 2.9;
+const SIDE = 1, SEAT = 1.05, /** Where the well ends, metres behind the middle. */ BOW = -2.05, STERN = 2.9, /** And where one crosses the deck behind it. */ ROUND = 3.8, BEHIND = 3.4, /** Across the deck he is at a trot and goes on a foot further than he means to: at the edge he fell off it. */ SHY = 0.8;
 /** Is he over it and aboard? */
 export const isAboard = (p: PlayerState, v: Seen) => p.motion?.action !== 'climb' && p.position[1] > v.position[1] + 0.2 && off(v, p.position[0], p.position[2]) < 0;
 /** What his legs do instead of what his hand says, as long as he is on his way there. */

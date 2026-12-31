@@ -21,6 +21,7 @@ function boards(right: number, back: number, { yaw = 0, drift = 0, aboard = fals
     g.input(0, f); g.input(1, { ...f, buttons: 0, moveY: 0 }); g.tick();
     // The well in the middle of the deck, with its walls: 0.8 m to each side, from 1.9 ahead to 3.3 behind. Whoever stands in it at the beginning has to get out of it first.
     const side = Math.abs((p.position[0] - v.position[0]) * c - (p.position[2] - v.position[2]) * s), behind = (p.position[0] - v.position[0]) * s + (p.position[2] - v.position[2]) * c, over = side < 0.8 && behind > -1.9 && behind < 3.3;
+    if (process.env.SEE && t % 4 === 0) console.log(t, p.stance, p.deck, 'at', ((p.position[0] - v.position[0]) * c - (p.position[2] - v.position[2]) * s).toFixed(2), behind.toFixed(2), 'y', (p.position[1] - v.position[1]).toFixed(2), 'v', p.velocity.map((n) => n.toFixed(1)).join(), !!p.boards);
     if (p.deck === 0) up = true; else if (up && p.vehicle === null) fell = true;
     if (!over) out = true; else if (out && p.vehicle === null && p.deck === 0) well++;
     const is = at(); if (t >= 5) leap = Math.max(leap, Math.hypot(is[0] - was[0], is[1] - was[1]));
@@ -36,4 +37,21 @@ for (const [name, right, back, more] of [
   const o = boards(right, back, more);
   assert.ok(!o.fell, 'he fell off it again'); assert.ok(o.took > 0, `he never got there: ${o.at}`); assert.ok(o.took < 190, `it took ${o.took} ticks`);
   assert.equal(o.well, 0, `${o.well} ticks in the glass well`); assert.ok(o.leap < 0.4, `${o.leap.toFixed(2)} m in one tick`); assert.ok(o.apart < 0.02, `his own machine expected him ${o.apart.toFixed(2)} m off`);
+});
+// Two press the key together, and the second one is nearer to the wheel. The first one stood before the well for good: his way to a passenger's place went right through the friend at the wheel.
+for (const [name, right, back, more] of [
+  ['before the well, beside the helmsman', 0.3, -2.45, {}], ['before the well on the other side of him', -1.15, -2.5, {}], ['beside the well on the right', 1.05, 0.5, {}], ['beside the well on the left', -1.05, 0.5, {}],
+  ['at the stern', 0.2, 3.9, {}], ['before the well of a boat that lies askew', 0.4, -2.5, { yaw: 2.2 }],
+] as const) test(`whoever stands ${name} finds the passenger's place while a friend is at the wheel`, () => {
+  const o = boards(right, back, { ...more, aboard: true, driver: true });
+  assert.ok(!o.fell, 'he fell off it'); assert.ok(o.took > 0, `he never got there: ${o.at}`); assert.ok(o.took < 190, `it took ${o.took} ticks`); assert.equal(o.seat, 1);
+  assert.equal(o.well, 0, `${o.well} ticks in the glass well`); assert.ok(o.leap < 0.4, `${o.leap.toFixed(2)} m in one tick`); assert.ok(o.apart < 0.02, `his own machine expected him ${o.apart.toFixed(2)} m off`);
+});
+test('two who press the key together both find a place, one at the wheel and one behind him', () => {
+  const g = new Game(config(1, 2), { mission: arena({ setup: [{ vehicle: 'glassBoat', at: [0, 0, 0] }] }) }), v = g.s.vehicles[0]; let seq = 0;
+  const keys = (buttons = 0) => ({ seq: ++seq, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons });
+  // One stands over the glass, the other one beside it and nearer to the wheel.
+  g.tick(); for (const [p, x] of [[g.s.players[0], 0], [g.s.players[1], 1.2]] as const) { p.position = [x, v.position[1] + 0.45, 0]; p.deck = v.id; }
+  for (let t = 0; t < 240 && v.occupants.length < 2; t++) { for (const id of [0, 1]) g.input(id, keys(t < 2 ? B.use : 0)); g.tick(); }
+  assert.deepEqual([...v.occupants].sort(), [0, 1], g.s.players.map((p) => `${p.position.map((n) => n.toFixed(1))} ${p.vehicle}`).join(' | '));
 });

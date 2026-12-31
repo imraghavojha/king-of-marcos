@@ -181,7 +181,9 @@ export function boarding(g: Game, p: PlayerState, f: InputFrame, pressed: number
     if (first > 8 || Math.cos(off) < 0.6 || (!aboard && wx * (v.position[0] - p.position[0]) + wz * (v.position[2] - p.position[2]) < 0)) return stops();
   }
   // Something stands in the way round it. From here he gets in as well as he can.
-  if (aboard ? g.s.counters[deck] && (since - g.s.counters[deck]) % 10 === 9 : since % 10 === 9) { if ((g.s.counters[key] ?? Infinity) - far < 0.15) { stops(); if ((v.kind !== 'glassBoat' || (aboard && far < BESIDE_IT)) && inReach(g, p, v)) getIn(g, p, v); return; } g.s.counters[key] = far; }
+  if (aboard ? g.s.counters[deck] && (since - g.s.counters[deck]) % 10 === 9 : since % 10 === 9) { const was = g.s.counters[key] ?? Infinity;
+    // Further than before: a friend has sat down where he was going, and his way is to another place now.
+    if (was - far < 0.15 && far < was + 0.5) { stops(); if ((v.kind !== 'glassBoat' || (aboard && far < BESIDE_IT)) && inReach(g, p, v)) getIn(g, p, v); return; } g.s.counters[key] = far; }
 }
 export function enter(g: Game, p: PlayerState, apply = true, only?: Car) {
   const v = inReach(g, p, only), selected = v ? v.id : -1;
