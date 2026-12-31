@@ -600,7 +600,7 @@ export class ChaseCamera {
     this.swing[0] = ease(this.swing[0], swing[0], 20, dt);
     this.swing[1] = ease(this.swing[1], swing[1], 20, dt);
     // He stops aiming with a wall at his back: the lens stays at his shoulder until he moves or turns. On its way to the middle he would cross the picture for a moment, half gone.
-    if (!player.aiming && this.aimed && !driving && !down && this.tight > 0.5 && this.back < 1.1) { this.cramped = true; this.crampedAt = [shown[0], shown[2], this.yaw, 0]; this.steep = 0; this.going = null; }
+    if (!player.aiming && this.aimed && !driving && !down && this.tight > 0.5 && this.back < 1.1) { this.cramped = true; this.crampedAt = [shown[0], shown[2], this.yaw, 0, shown[1], this.pitch]; this.steep = 0; this.going = null; }
     // The picture looks past the hand and he begins to aim: the hand takes over what the picture shows, so that the crosshair stays on what it was on.
     if (player.aiming && !this.aimed && (this.glance || this.bows)) { const bows = this.bows - this.nod; this.holds.fill(0); this.fallen.handed(this.glance); this.yaw += this.glance; this.bent += this.glance; this.round = wrap(this.round - this.glance); this.pitch -= bows; this.raise -= bows; this.glance = this.bows = 0; this.going = null; } this.aimed = player.aiming;
     this.moves(dt, player);
@@ -1460,7 +1460,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
         }
         // Walls on three sides: the only place with room hangs so steeply over him that he is below the picture. Then to his shoulder, as when he aims.
         if (this.frames(Math.abs(to[0] + this.off), least * Math.cos(to[1] - this.pitch), 0.1 - least * Math.sin(to[1] - this.pitch), this.pitch)[1] < -PAST - 0.2) this.steep += dt; else this.steep = 0;
-        if (this.steep > STEEP) { this.steep = 0; this.cramped = true; this.crampedAt = [shown[0], shown[2], this.yaw, 0]; this.going = null; return; }
+        if (this.steep > STEEP) { this.steep = 0; this.cramped = true; this.crampedAt = [shown[0], shown[2], this.yaw, 0, shown[1], this.pitch]; this.going = null; return; }
         if (this.steep) return;
         // What stopped it where it was does not count any more on another way.
         if (Math.abs(wrap(to[0] - this.round)) + Math.abs(to[1] - this.raise) > 0.05) this.stop = 9; this.going = [this.yaw + to[0], to[1]];
@@ -1468,7 +1468,17 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
     };
     // Aiming, it comes in beside his head instead, see `beyond`: turned round him, his head would lie over the crosshair.
     // Until he or the view has moved on, and then it looks round again.
-    if (this.cramped) { const c = this.crampedAt; c[3] += dt; if (driving || !world || player.aiming || jumped || (c[3] > 0.15 && this.back < NECK) || (c[3] > 0.8 && (Math.hypot(shown[0] - c[0], shown[2] - c[1]) > 0.35 || Math.abs(Math.sin((this.yaw - c[2]) / 2)) > 0.2))) this.cramped = false; }
+    if (this.cramped) {
+      const c = this.crampedAt;
+      c[3] += dt;
+      // A short arm alone is not a reason to leave the close orbit.
+      // With nowhere to go it would choose that orbit again every 150 ms.
+      const moved = Math.hypot(shown[0] - c[0], shown[1] - c[4], shown[2] - c[1]);
+      const turned = Math.hypot(wrap(this.yaw - c[2]), this.pitch - c[5]);
+      const tight = this.back < NECK;
+      if (driving || !world || player.aiming || jumped ||
+          (c[3] > (tight ? 0.15 : 0.8) && (moved > (tight ? 0.05 : 0.35) || turned > (tight ? 0.05 : 0.4)))) this.cramped = false;
+    }
     if (driving || !world || aims || this.apart > 0.05 || player.under || !(player.stance === 'stand' || player.stance === 'crouch' || player.stance === 'air')) this.going = null;
     // Its place and the room it finds there may each change the other for ever. He and the view have been still for a while: it stays where it is.
     else if (jumped || Math.hypot(pivot[0] - this.held[0], pivot[2] - this.held[1]) > 0.01 || Math.abs(wrap(this.yaw - this.held[2])) > 0.004 || Math.abs(this.pitch - this.held[3]) > 0.004 || aims !== this.held[4] > 0) { this.held = [pivot[0], pivot[2], this.yaw, this.pitch, +aims, 0]; choose(); }
@@ -1485,7 +1495,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
       // In a low place there is no other place to go to that is worth it: over his shoulder, near and low, as when he aims. A cut to another side of him, and another one back, is worse than a close lens. Under the sky it goes round him.
       const low = !jumped && solidRay(world, pivot, [0, 1, 0], ROOF, true) < ROOF;
       if (jumped || (best > Math.min(this.back, this.pinch) + 0.3 && (low ? (this.back < 0.6 && (this.since > 0.7 || this.back < 0.25 || (this.since > 0.15 && this.back < NECK))) || (best > least - 0.15 && this.since > 0.7) : this.back < 0.6 || (best > least - 0.15 && this.since > 0.5)))) { if (low && this.shoulders(world, pivot, usual) > (this.since < 1.2 ? NECK : SHOULDER)) {
-        this.since = 0; this.cramped = true; this.crampedAt = [shown[0], shown[2], this.yaw, 0]; this.steep = 0; this.going = null; } else { this.since = 0; cuts = true; this.stop = 9; this.aside = false; this.wait = 0; this.back = best; this.part = this.chosen = take; why = `cut to ${to.map((q) => q.toFixed(2))} at ${best.toFixed(2)}`; } }
+        this.since = 0; this.cramped = true; this.crampedAt = [shown[0], shown[2], this.yaw, 0, shown[1], this.pitch]; this.steep = 0; this.going = null; } else { this.since = 0; cuts = true; this.stop = 9; this.aside = false; this.wait = 0; this.back = best; this.part = this.chosen = take; why = `cut to ${to.map((q) => q.toFixed(2))} at ${best.toFixed(2)}`; } }
     }
     if (cuts) { this.round = to[0]; this.raise = to[1]; } return why;
   }
