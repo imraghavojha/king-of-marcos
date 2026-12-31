@@ -1,7 +1,8 @@
 import RAPIER, { type Collider, type PhysicsHooks, type RigidBody } from './rapier.ts';
 import { groups, Kind, type Space } from './space.ts';
 import { handling, heading, outline, type Meeting, type Motion } from '../shared/vehicle.ts';
-import { goes, heft } from '../shared/car.ts';
+import { goes, hasTyres, heft } from '../shared/car.ts';
+import { tiltOf, yawOf } from '../shared/car-grid.ts';
 import { turned } from './shapes.ts';
 import type { VehicleState } from '../shared/types.ts';
 
@@ -32,7 +33,7 @@ const CLIMBS = 0.64, /** With wheels as small as those of a golf cart a third of
 const TICK = 1 / 30;
 
 /** What stands here for a vehicle or a parked car as long as the step lasts: as heavy as it is, and free to give way. The ones everybody else asks about stay as they are. */
-interface Other { body: RigidBody; car?: VehicleState; id: number; vx: number; vz: number }
+interface Other { body: RigidBody; car?: VehicleState; id: number; vx: number; vz: number; /** Metres that it went in the engine meanwhile: with its back to a wall none, whatever its speed says. */ gx: number; gz: number }
 
 type Hulk = (InstanceType<typeof RAPIER.RoundCuboid> | InstanceType<typeof RAPIER.RoundConvexPolyhedron>) & { halfExtents: { x: number; y: number; z: number } };
 /** A boat runs to a point before its deck, over 1.6 m. With a flat bow it stood before a drowned tree and pushed for ever; so it glances off. */
@@ -121,6 +122,9 @@ export class Driver {
     engine.removeRigidBody(body);
     // The engine lets things sink into each other for a moment. A car stands in no wall: if its tail has swung into one, it is set beside it, and where there is no room for that it has not turned.
     if (!this.apart(at, placed, shape, firm)) { const x = at.x, z = at.z, turned = at.yaw; at.x = x0; at.z = z0; at.yaw = yaw0; at.turn = 0; if (!this.apart(at, placed, shape, firm)) { at.x = x; at.z = z; at.yaw = turned; } }
+    // Whoever is hit gives way in its own turn, and only as far as there is room for it. Until then it stands where it stands, and nobody drives into it.
+    if (own.kind !== 'glassBoat') for (let k = 0; k < 3 && this.part(own, at, placed, shape, far + PARTS, true); k++);
+    this.others.length = 0;
     // Whoever is put down inside something, or let go in it, comes out in a few ticks and does not leap.
     const gone = Math.hypot(at.x - x0, at.z - z0), most = far + PARTS;
     if (gone > most) { at.x = x0 + ((at.x - x0) * most) / gone; at.z = z0 + ((at.z - z0) * most) / gone; }
@@ -190,20 +194,23 @@ export class Driver {
     at.x = x; at.z = z;
     return false;
   }
-  /** Out of another vehicle as that one stands now, by the shortest way over the ground and not into a wall. */
-  private part(own: VehicleState, at: Motion, placed: (x: number, z: number, turn: number) => { p: { x: number; y: number; z: number }; q: { x: number; y: number; z: number; w: number } }, shape: Hulk) {
+  /** Out of another vehicle as that one stands now, by the shortest way over the ground and not into a wall. `leaves`: but for what that one drives on by itself in this tick. True if it moved. */
+  private part(own: VehicleState, at: Motion, placed: (x: number, z: number, turn: number) => { p: { x: number; y: number; z: number }; q: { x: number; y: number; z: number; w: number } }, shape: Hulk, most = PARTS, leaves = false) {
     const { space } = this, { p, q } = placed(at.x, at.z, at.yaw);
     let deep = 0.01, nx = 0, nz = 0;
     space.engine.intersectionsWithShape(p, q, shape, (o) => {
       const it = space.ownerOf(o); if (!it || it.id === own.id) return true;
       const t = o.contactShape(shape, p, q, 0), l = t ? Math.hypot(t.normal1.x, t.normal1.z) : 0;
-      if (t && l > 0.3 && -t.distance / l > deep) { deep = -t.distance / l; nx = t.normal1.x / l; nz = t.normal1.z / l; }
+      if (!t || l <= 0.3) return true;
+      const x = t.normal1.x / l, z = t.normal1.z / l, goes = leaves ? this.others.find((c) => c.id === it.id && c.car) : undefined, d = -t.distance / l - (goes ? Math.max(0, Math.min(-(goes.vx * x + goes.vz * z) * TICK, -(goes.gx * x + goes.gz * z))) : 0);
+      if (d > deep) { deep = d; nx = x; nz = z; }
       return true;
-    }, undefined, groups(0xffff, Kind.car | Kind.driven));
-    if (!nx && !nz) return;
-    const far = Math.min(deep, PARTS), x = at.x + nx * far, z = at.z + nz * far, there = placed(x, z, at.yaw);
-    if (space.engine.intersectionWithShape(there.p, there.q, shape, undefined, groups(0xffff, FAST | Kind.parked), undefined, undefined, (o) => !this.under.has(o.handle))) return;
+    }, undefined, groups(0xffff, leaves ? Kind.car | Kind.driven | Kind.parked : Kind.car | Kind.driven));
+    if (!nx && !nz) return false;
+    const far = Math.min(deep, most), x = at.x + nx * far, z = at.z + nz * far, there = placed(x, z, at.yaw);
+    if (space.engine.intersectionWithShape(there.p, there.q, shape, undefined, groups(0xffff, leaves ? FAST : FAST | Kind.parked), undefined, undefined, (o) => !this.under.has(o.handle))) return false;
     at.x = x; at.z = z;
+    return true;
   }
   /** A boat is not in the space, or nobody could stand on its deck. */
   private beside(o: VehicleState, p: { x: number; y: number; z: number }, q: { x: number; y: number; z: number; w: number }, shape: Hulk) {
@@ -231,10 +238,10 @@ export class Driver {
     for (const car of space.town.boats ?? []) {
       if (car.id === own.id || car.held !== undefined || (car.kind === 'glassBoat') !== (own.kind === 'glassBoat') || !near(car)) continue;
       const [x, y, z] = car.position, [a, b, c, d] = heading(car), [fast0, fast2] = goes(car), vx = onWire(fast0), vz = onWire(fast2), mass = car.kind === 'glassBoat' ? 4000 : car.kind === 'horse' ? 500 : heft(car), half = handling[car.kind].length,
-        body = this.stand(x, y, z, { x: a, y: b, z: c, w: d }, vx, vz, mass, (mass * (half * half + 1)) / 3), { wide, front, back } = outline[car.kind];
+        body = this.stand(x, y, z, leans(car, { x: a, y: b, z: c, w: d }), vx, vz, mass, (mass * (half * half + 1)) / 3), { wide, front, back } = outline[car.kind];
       engine.createCollider(this.bulk(car.kind, FAST).setCollisionGroups(groups(STUFF, FAST)), body);
       engine.createCollider(this.column(wide, (front + back) / 2, (back - front) / 2).setRestitution(car.kind === 'horse' ? 0 : BOUNCE), body);
-      others.push({ body, id: car.id, car, vx, vz });
+      others.push({ body, id: car.id, car, vx, vz, gx: 0, gz: 0 });
     }
     space.lots(at.x, at.z, Math.hypot(outline[own.kind].front, outline[own.kind].back) + 3.5, (known, id, hulls) => {
       const mass = fast < SLOW ? NUDGED : PARKED, body = this.stand(known.x, known.y, known.z, turned(known.yaw), 0, 0, mass, (mass * (2.3 * 2.3 + 1)) / 3);
@@ -244,7 +251,7 @@ export class Driver {
         engine.createCollider(RAPIER.ColliderDesc.cuboid(h.width, (h.top - h.bottom) / 2, Math.abs(h.back - h.front) / 2).setTranslation(0, (h.top + h.bottom) / 2, (h.front + h.back) / 2).setDensity(0).setFriction(SCRAPES).setCollisionGroups(groups(STUFF, FAST)), body);
       }
       engine.createCollider(this.column(wide, (back - front) / 2, (back + front) / 2), body);
-      others.push({ body, id, vx: 0, vz: 0 });
+      others.push({ body, id, vx: 0, vz: 0, gx: 0, gz: 0 });
     });
   }
   /**
@@ -268,13 +275,13 @@ export class Driver {
   private settle(vx: number, vz: number) {
     const { others, met, touched, space: { engine } } = this;
     for (const o of others) {
-      const v = o.body.linvel(), spin = o.body.angvel().y * this.bound(v, o.vx, o.vz, vx, vz), dx = v.x - o.vx, dz = v.z - o.vz, hit = touched.has(o.body.handle);
+      const v = o.body.linvel(), t = o.body.translation(), spin = o.body.angvel().y * this.bound(v, o.vx, o.vz, vx, vz), dx = v.x - o.vx, dz = v.z - o.vz, hit = touched.has(o.body.handle);
+      if (o.car) { o.gx = t.x - o.car.position[0]; o.gz = t.z - o.car.position[2]; }
       engine.removeRigidBody(o.body);
       if (!hit || Math.hypot(dx, dz) < 1e-4) continue;
       if (o.car) met.cars.push([o.car, dx, dz, spin, Math.hypot(dx, dz)]);
       else met.parked.push([o.id, v.x, v.z, Math.max(0, met.car - SLOW)]);
     }
-    others.length = 0;
   }
 }
 
@@ -287,6 +294,12 @@ function spun(yaw: number, pitch: number, roll: number) {
   // y * x * z
   const x = cy * sx, y = sy * cx, z = -sy * sx, w = cy * cx;
   return { x: x * cz + y * sz, y: y * cz - x * sz, z: z * cz + w * sz, w: w * cz - z * sz };
+}
+/** One that is met leans as it does in its own turn. Upright it had ten centimetres more room before a wall than it then took, and whoever ran into it stood in it for so long. */
+function leans(car: VehicleState, upright: { x: number; y: number; z: number; w: number }) {
+  if (!car.chassis || !hasTyres(car.kind)) return upright;
+  const [nose, side] = tiltOf(car.chassis);
+  return spun(yawOf(car.chassis), nose, side);
 }
 function turnBy(q: { x: number; y: number; z: number; w: number }, a: number, b: number, c: number) {
   const tx = 2 * (q.y * c - q.z * b), ty = 2 * (q.z * a - q.x * c), tz = 2 * (q.x * b - q.y * a);

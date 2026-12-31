@@ -1,6 +1,6 @@
 # Physics, driving, getting in and out
 
-By the lead, who also wrote it: **developer tested, nothing here is independently approved.** Build `1c264abe2`, 31 December. Rules of contact: [CONTACT.md](../CONTACT.md). Numbers of the cars: [CAR.md](../../src/shared/CAR.md).
+By the lead, who also wrote it: **developer tested, nothing here is independently approved.** Last change 31 December, 07:20. Rules of contact: [CONTACT.md](../CONTACT.md). Numbers of the cars: [CAR.md](../../src/shared/CAR.md).
 
 ## What was wrong and what was changed
 
@@ -13,6 +13,10 @@ By the lead, who also wrote it: **developer tested, nothing here is independentl
 | Cars turned on the spot, stopped dead, flew | They were boxes with a speed | Tyres, springs, weight on every car (`src/shared/car.ts`) | `tests/sim/driving/*` |
 | A crash hurt several times, or somebody left it faster than he came | Paid per contact and per tick | Paid once for the whole of it | `src/client/vehicles/crash.test.ts` |
 | He was beamed into the seat | There was no way to the door | He walks to the door he uses, that door opens, he climbs in; the bus by its steps, the horse by the stirrup | `tests/sim/boards.test.ts`, `players/boarding.test.ts` |
+| A car with two wheels up a ramp stopped dead from 60 km/h and was badly damaged | It leaned one way on its tyres and the other way in the engine | One way for tyres, engine and picture (`spun()` in `src/physics/driver.ts`) | `tests/sim/driving/driving.test.ts` |
+| Two cars stood up to half a metre in each other for as long as five ticks after a crash against a wall | Whoever was hit gives way in its own turn, and with a wall behind it hardly at all; the other one had already driven into the place it was to leave. And one that is met stood upright in the engine, not with its lean | It stops at the other as that one stands, but for what that one really has room to go; the one that is met leans (`part()` and `leans()` in `src/physics/driver.ts`) | `tests/sim/driving/mended.test.ts`. 36 crashes, four kinds, nine places: deeper than 6 cm for more than one tick in 20 before, 2 now (a pickup, four ticks) |
+| Parked on a steep road a bus slid seven metres or fell on its side | Everything was put down level, the tail of a bus 1.5 m deep in the road, and was pushed out of it | Whatever is put down stands on its four wheels from the first tick (`stands()` in `src/shared/car.ts`) | `tests/sim/driving/boards-hard.test.ts`: under 5 cm |
+| Beside a wall, on a slope, with four at once he was beamed in, stood in the car afterwards, or got out through the wall | One place per door, one height for the whole vehicle | He goes sideways to a door with 0.67 m of room, gets out over an end of the car or onto its roof, never through a wall | the same: shot at on the way, slopes of 10 and 18 degrees, walls, four players |
 | Legs torn to 1 m while mounting | Stirrups and reins pulled feet and hands before he sat | They take him over as far as he sits | `army/mounts.test.ts` |
 | Off the horse he and the horse were invisible | Lens between them, 0.48 m from his head | He gets off on the side he is seen from; the lens rises | `tests/core/drive-orbit.test.ts` |
 | The horse went where its head pointed, the view stayed behind | Steered like a car | It goes where the rider looks, the view follows | the same |
@@ -25,16 +29,23 @@ By the lead, who also wrote it: **developer tested, nothing here is independentl
 | Vehicle | Where | In | Drive | Out | Seen and still open |
 |---|---|---|---|---|---|
 | pickup | 1, 2, 11 | good | good | good | none seen |
-| bus | 13 | good | not looked at again | not looked at again | |
+| bus | 13 `queue` | locked there on purpose, says so | – | – | driving it not looked at since |
 | horse | 15 `field` | good | good | good | rode through horses that are only drawn (missions 3/7/11/15 have it); hurdles break like paper |
 | glass boat | 7 `lake` | good | good, new lens | not with the new lens | looking down from the side the roof edge covers him |
+| glass boat | 7 `lake`, on foot | aboard: good. **From the shore he rises through its bottom** | – | good: over the side with a jump | standing on the deck the camera is in the hull and he sees only planks; branches go through the roof, a leaning trunk stands in the right side |
 | golf cart | 4 "The bowl" | good | good | good | camera: inside the pickup parked behind it for two seconds, and off the player when he gets out among soldiers |
 | dirt bike | 11 `chase` | good | good; at 23 m/s the lens is 8.8 m away and the bike tiny (camera has it) | thrown off now, not filmed again | its wreck stays upright on its stand. Laid on its side it would be wider than its body in the simulation, and one would walk through it |
-| sedan, suburban | 1, 3, 9 | – | – | – | not looked at |
+| suburban | 11 `chase` | good | good | good | none seen |
+| sedan | 2 `strip` | locked there on purpose, says so | – | – | driving it not looked at |
+| horse | 15 `ready` | locked there on purpose, says so | – | – | – |
 
 ## Open
 1. On a line of 150 ms: a correction of up to 0.35 m when the walk to a door begins, one of 0.54 m when a car pushes somebody along slowly. With the owner of playing together.
 2. A wrecked dirt bike stands. It needs a body that lies, in the simulation first (`outline` in `src/shared/vehicle.ts`), then in the picture.
 3. Replays: the repair of `copy()` is not yet proved with new recordings of 7, 8 and 16.
-4. Never tried: driving with a full car of friends, getting in while shot at, getting in on a slope or beside a wall, every vehicle in every mission where it stands.
-5. No independent review of any of it.
+4. In every mission every vehicle was entered from eight sides and left again, in the simulation (`c63511da6`): all that are not locked by the mission work. A count of seats taken without a walk is running.
+5. With the only doors of a bus blocked by a wall he is still put into it without a way.
+6. The trunks one sees lean, up to 0.7 m at the height of a head; the ones the simulation knows stand upright. A car, a boat or a man goes through the one or stops at the other.
+7. Two of 36 crashes against a wall still leave a pickup 6 to 19 cm in the other car for four ticks.
+8. Never tried: driving with a full car of friends over a real connection.
+9. No independent review of any of it.
