@@ -172,7 +172,11 @@ export function camp(c: C) {
     if (flat(p.position, car.position) < 3.4) takeSeat(c, car);
     else if (c.tick % 60 === 0) c.act({ person: 'ybarra', to: [...car.position] });
   }
-  if (seated(c) && c.elapsed > 1 && parked(c)) say(c, 'mind');
+  if (seated(c) && c.elapsed > 1 && parked(c)) {
+    say(c, 'mind');
+    // She minds the truck, so there it stays: whoever drove on in circles behind the wagon never got to the pin. It goes again when the wall is open.
+    if (since(c, 'says/mind') >= 0 && !carOf(c)!.throttleLocked && since(c, 'camp/open') < 0) c.act({ throttle: carOf(c)!.tag!, enabled: false });
+  }
   // Whoever has just got out is not asked to get in again at the same door. A while later he may: there is a way round as well.
   if (since(c, 'says/mind') >= 0 && since(c, 'says/mind') < 25 && parked(c) && !ours(c, carOf(c)!)) c.counters['shut/' + carOf(c)!.id] = c.tick + 2;
 }
@@ -592,7 +596,7 @@ export const opened = (c: C) => since(c, 'camp/open') > 0.4 || round(c);
 const YARD = spot(14, -1);
 /** With the truck: behind the wagon that stands across the street. On foot: the pin, from whichever side. */
 export function inside(c: C): Vec3 {
-  const foot = (c.counters['says/mind'] !== undefined && parked(c)) || up(c).some((p) => p.vehicle === null && flat(p.position, PIN) < 130), lost = !seated(c);
+  const foot = (c.counters['says/mind'] !== undefined && !!carOf(c) && flat(carOf(c)!.position, COVER) < 40) || up(c).some((p) => p.vehicle === null && flat(p.position, PIN) < 130), lost = !seated(c);
   // Whoever has her and is still about is worth a chase. Whoever has her at the other end of town will be sorry: `bitten`.
   if (lost && flat(her(c), PIN) < 160 && c.counters.her === HER.taken && !foot) return toward(c, 'before');
   // On foot first past the end of the ditch, and only then to the pin. Up the middle of the street they shoot.
