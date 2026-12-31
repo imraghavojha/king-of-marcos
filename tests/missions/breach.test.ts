@@ -262,13 +262,15 @@ test('at the gate of the stockade somebody says what holds it, once, and the mar
   const events = stands(g, 80, at);
   assert.equal(said(events, 'Lift the beam off the gate.'), 1);
   assert.equal(said(events, 'We can go round'), 0);
-  assert.deepEqual(target(), areas.stockade.center);
-  g.s.counters.before = 2800;
-  stands(g, 0.2, at);
-  assert.deepEqual(target(), areas.behind.center, 'a minute and a half, and nobody has touched it');
-  stands(g, 3, at, Button.use);
+  assert.deepEqual(target(), areas.bar.center);
+  stands(g, 11, at);
+  assert.deepEqual(target(), areas.bar.center, 'the marker stays on the accessible side after ninety seconds');
+  stands(g, 0.4, at, Button.use);
   assert.ok(g.runtime.work('bar') > 0.3 && g.runtime.work('bar') < 1, String(g.runtime.work('bar')));
-  assert.deepEqual(target(), areas.stockade.center, 'half of it is lifted, and what is lifted stays so');
+  assert.deepEqual(target(), areas.bar.center, 'half of it is lifted, and what is lifted stays so');
+  stands(g, 0.5, at, Button.use);
+  assert.ok(g.s.counters.stockade !== undefined);
+  assert.deepEqual(target(), areas.behind.center, 'lead through the opening once the bar comes off');
   assert.ok(said(stands(quad(), 200, [-262, -9.5, 20]), 'We can go round') <= 2);
 });
 test('along the ridge, from the king\'s ladder to the rope and back, nobody falls through the roof', built, () => {

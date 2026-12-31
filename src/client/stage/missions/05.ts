@@ -260,7 +260,7 @@ function boats(f: Frame) {
     if (v.kind !== 'glassBoat' || !(v.health > 0) || v.held !== undefined) continue;
     const yaw = yawOf(v.rotation), bow = f.at(v.position, -1.2, 0.87, -3.9, yaw);
     if (!v.occupants.length && v.id > 0) f.lamp('bow' + v.id, bow, !dark, f.recent('lake/listens', 6) ? 60 : 190);
-    if (v.id === 0 && f.recent('boat/dead', 3)) f.put('hook', 'chain', f.at(v.position, 0.3, 1.1, -1.4, yaw), { size: 0.18 });
+    if (v.id === 0 && f.is('shore', 'coats', 'hall')) f.put('hook', 'chain', f.at(v.position, 0.3, 1.1, -1.4, yaw), { size: 0.18 });
     if (f.recent('deep/bumps', 1.6)) f.put('bump' + v.id, 'springBoil', f.at(v.position, 1.8, 0.1, 0.4, yaw), { yaw, size: 1.7 });
     // Whoever looks down through the glass sees what they are above.
     if (f.is('sky') && f.has('sky/opens')) f.light('well' + v.id, f.at(v.position, 0, 0.25, 0.4, yaw), v.occupants.length ? 380 : 0, 4, BELOW);
@@ -415,6 +415,7 @@ function onShore(f: Frame) {
     if (hands) f.put('coatNow', 'looseCoat', f.at(COUNTER, 0.1, 0.72, 0, HALL), { yaw: HALL, pitch: 1.3 });
     // On a stand. It used to hang in the middle of the room on nothing.
     f.put('coatStand', 'costumeStand', f.at(RACK, 0, 0, 0.06, HALL), { yaw: HALL, ground: true });
+    if (f.active('cowl')) f.light('coat/desk', f.at(RACK, 0, 1.9, -0.7, HALL), 360, 4, SUN);
     f.put('coatNext', 'looseCoat', f.at(RACK, 0, 1.35, 0, HALL), { yaw: HALL });
   }
   if (close(f, LINE)) {
@@ -537,9 +538,23 @@ function theatre(f: Frame) {
   if (prod >= 0 && prod < 1.2) { const v = f.s.players.find((p) => p.under); if (v) f.put('prodPole', 'boatHook', [v.position[0], v.position[1] + 0.5 + prod * 0.8, v.position[2]], { roll: 0.25 }); }
   const lid = pocket(f.has('house/found') ? 2 : 1);
   if (poke >= 0 && poke < 3) f.put('hookPole', 'boatHook', [lid[0] + 0.3 * Math.sin(poke * 3), LAKE - 0.5 + 1.4 * Math.abs(poke - 1.5) / 1.5, lid[2] + 0.3 * Math.cos(poke * 2.3)], { roll: 0.12 * Math.sin(poke * 4) });
-  if (!f.has('house/trident')) { f.put('trident', 'trident', f.at(TRIDENT, -0.85, 0.14, 0, STAGE + 0.6), { pitch: Math.PI / 2, yaw: STAGE + 0.6 + Math.PI / 2 }); f.light('tridentLight', f.at(TRIDENT, 0, 0.8), 160, 2.5, GREY); }
+  // Bubbles escape beneath the lip. Once she has been found the moving air
+  // crosses the stage to the iron, then reverses when somebody picks it up.
+  const iron = f.has('house/trident'), found = f.has('house/found');
+  if (!f.has('house/free')) {
+    const pulse = 0.5 + 0.5 * Math.cos(f.t * 3);
+    const vent = house(-6, -2.55, 11);
+    f.light('air/vent', vent, (found && !iron ? 180 : 1100) + 300 * pulse, 6, SUN);
+    if (found || iron) for (let i = 0; i < 7; i++) {
+      const t = (i / 7 + f.t * 0.24) % 1, u = iron ? 1 - t : t;
+      const at = mix(vent, f.at(TRIDENT, 0, 0.65), u);
+      f.put('air/trail' + i, 'bubbles', f.at(at, 0, 0.13 * Math.sin(12 * t), 0), { size: 0.34 * Math.sin(Math.PI * t) });
+    }
+  }
+  if (!f.has('house/trident')) { f.put('trident', 'trident', f.at(TRIDENT, -0.85, 0.14, 0, STAGE + 0.6), { pitch: Math.PI / 2, yaw: STAGE + 0.6 + Math.PI / 2 }); f.light('tridentLight', f.at(TRIDENT, 0, 0.8), found ? 1400 : 320, 5, SUN); }
   // The box of tin has a floor of bars in one corner, and her foot is through it. Whoever has the trident has it between them.
   const bars = f.at(pocket(2, 1.03, 1.03), 0, 0.375), free = f.age('house/free'), prises = f.active('grate') && free < 0 && f.s.players.some((p) => Math.hypot(p.position[0] - bars[0], p.position[2] - bars[2]) < 2.4);
+  if (f.active('grate')) f.light('grate/glow', f.at(bars, 0, 0.7), 260, 3, SUN);
   f.put('grateFrame', 'grateFrame', bars, { yaw: STAGE });
   f.put('grateLeaf', 'grateLeaf', f.at(bars, 0, 0.012, 0.472, STAGE), { yaw: STAGE, pitch: free < 0 ? (prises ? 0.02 * Math.sin(f.t * 5) : 0) : -1.35 * clamp(free / 0.6) });
   if (prises) f.put('prising', 'trident', f.at(bars, 0, 1.6, -0.5, STAGE), { yaw: STAGE, pitch: 2.85 + 0.05 * Math.sin(f.t * 5) });
@@ -646,6 +661,10 @@ function cableway(f: Frame) {
     if (close(f, p as Vec3, 150)) f.put('shell/' + id, 'skyCabin', p as Vec3, { yaw: turned, pitch: Math.asin(Math.max(-1, Math.min(1, -r[7]))), roll: Math.atan2(r[1], r[4]), far: 150 });
     // At its front one drives it oneself.
     if (id === 'ours' && close(f, p as Vec3, 40)) {
+      if (f.is('ride') && !f.has('cable/goes')) {
+        f.light('cab/door', toWorld({ r, p }, [0, 1.9, 1]), 540, 6, SUN);
+        f.light('cab/brake', toWorld({ r, p }, [0, 1.1, LEVER_Z]), 180, 2, FLAME);
+      }
       f.put('skyLever', 'skyLever', toWorld({ r, p }, [0, 0, LEVER_Z]), { yaw: turned + Math.PI });
       f.put('skyLeverArm', 'skyLeverArm', toWorld({ r, p }, [0, 0.66, LEVER_Z]), { yaw: turned + Math.PI, pitch: f.has('cable/goes') ? -0.35 + clamp(f.age('cable/goes') * 3) : -0.35 });
     }

@@ -8,13 +8,13 @@ import { Stage } from '../../tools/lab/witness.ts';
 import { epiphany } from '../../src/client/stage/missions/10.ts';
 import { TALKS } from '../../content/missions/10-epiphany/market.ts';
 
-test('the market light moves on from a finished conversation to the reader', { skip: !existsSync('assets/built/' + INDEX_PATH) }, async () => {
+test('the market light is on the pair one is sent to, and goes down where one has listened', { skip: !existsSync('assets/built/' + INDEX_PATH) }, async () => {
   const mission = '10-epiphany', players = [{ id: 0, character: 'raghav' as const, name: '' }];
   const s = new Session({ mission, seed: 1, players }, (await levelFor(mission))());
   const { snapshot } = s.step([]);
   const light = (reader: boolean) => {
     const told = reader ? [{ id: 'heard/rows', at: 1 }, { id: 'heard/rope', at: 1 }] : [];
-    const objective = { ...snapshot.objective!, id: reader ? 'reader' : 'market', target: TALKS[reader ? 3 : 0].near };
+    const objective = { ...snapshot.objective!, id: 'market', target: TALKS[reader ? 3 : 0].near };
     const f = new Stage(epiphany).read(s.game, { ...snapshot, tick: 90, objective, told }, []);
     return (key: string) => f.notes.find(n => n.key === key)!.cd!;
   };

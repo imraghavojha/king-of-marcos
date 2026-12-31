@@ -5,7 +5,7 @@ import { areas, BROTHERS, deskOf, start, starts, structures, WEST, WICKS } from 
 import { alarmed, copyistsLeft, ears } from './ears.ts';
 import { blind, gallery } from './blind.ts';
 import { barProps } from './hold.ts';
-import { door, indoors, out, readers, wayDown, wayUp } from './door.ts';
+import { approach, door, indoors, out, readers, wayDown, wayUp } from './door.ts';
 import { called, hushed, life, things } from './life.ts';
 import { act as fire, ashes, peopled, wayOut } from './fire.ts';
 import { fireAreas, fireCourse } from './well.ts';
@@ -72,6 +72,7 @@ export default {
   setup: [
     { weather: 'fog', hour: 22.25 },
     { setProp: 'switch', active: false },
+    { setProp: 'lock', active: false },
     ...barProps.map((p): Action => ({ setProp: p.id, active: false })),
     { reward: 'bottle', at: [-347, -3.7, 43.4] },
     { reward: 'brick', at: [-371, -1.2, 47.4] },
@@ -87,17 +88,18 @@ export default {
     { reward: 'ammo', at: [-407, 26.2, 20] },
   ],
   props: [
-    // On every floor it passes the rope can be cut. It is one rope.
-    { id: 'rope', at: 'bell', via: 'use', radius: 3.2, work: 3, actions: [cue('rope/cut')] },
+    // The same rope is cut by hand at the bell or shot from below.
+    { id: 'rope', at: 'bell', via: 'use', radius: 3.2, work: 0.6, says: 'Cut bell rope', actions: [{ setProp: 'silence', active: false }, cue('rope/cut')] },
     { id: 'silence', at: [-396.6, 6.4, 16.1], via: 'shot', radius: 0.5, actions: [{ setProp: 'rope', active: false }, cue('rope/shot')] },
-    { id: 'cable', at: 'cable', via: 'use', radius: 2.4, work: 4, actions: [cue('cable/cut')] },
-    { id: 'exit', at: 'exit', via: 'use', radius: 2.4, actions: [] },
-    { id: 'breakIn', at: 'breakIn', via: 'use', radius: 2.2, actions: [] },
-    { id: 'switch', at: 'switch', via: 'use', radius: 2.6, work: 1.5, actions: [cue('door/off')] },
+    { id: 'cable', at: 'cable', via: 'use', radius: 2.4, work: 0.8, says: 'Cut alarm cable', actions: [cue('cable/cut')] },
+    { id: 'lock', at: [-409.6, 5.3, 58.4], via: 'shot', radius: 0.38, actions: [cue('door/off')] },
+    { id: 'exit', says: 'Push door', at: 'exit', via: 'use', radius: 2.4, actions: [] },
+    { id: 'breakIn', says: 'Push door', at: 'breakIn', via: 'use', radius: 2.2, actions: [] },
+    { id: 'switch', at: 'switch', via: 'use', radius: 2.6, work: 0.5, says: 'Release door', actions: [cue('door/off')] },
     ...WICKS.map(({ id, of }) => ({ id, at: deskOf(BROTHERS.find((b) => b.id === of)!), via: 'use' as const, radius: 1.7, actions: [cue('wick/out')] })),
     ...barProps,
-    { id: 'list', at: 'list', via: 'use', radius: 2.6, work: 1.5, actions: [] },
-    { id: 'names', at: 'bench', via: 'use', radius: 3.4, actions: [cue('names/read')] },
+    { id: 'list', at: 'list', via: 'use', radius: 2.6, work: 0.5, says: 'Take names', actions: [] },
+    { id: 'names', says: 'Read names', at: 'bench', via: 'use', radius: 3.4, actions: [cue('names/read')] },
     ...things,
   ],
   acts: [
@@ -105,7 +107,7 @@ export default {
       id: 'candles',
       goal: 'Reach the lit floor',
       region: ['quad', 'terrace'],
-      beacon: (c) => (c.elapsed < 22 ? 'gallery' : 'north'),
+      beacon: approach,
       quiet: true,
       arrive: [{ setProp: 'names', active: false }, cue('film/pen')],
       // Everybody out here has ears as well: see BROTHERS.
@@ -119,7 +121,7 @@ export default {
       done: (c) => c.players.some((p) => p.health > 0 && indoors(p.position) && (p.position[2] < 30 || p.position[2] > 61)),
     },
     {
-      id: 'quiet',
+      id: 'quiet', goal: 'Follow the stair candles',
       region: ['low', 'quad', 'terrace'],
       beacon: wayUp,
       quiet: true,
@@ -178,7 +180,7 @@ export default {
         { reward: 'ammo', at: [-414, 3.18, 64] },
       ],
       beats: [peopled(house), alive((c) => ears(hushed(c)), door, ashes, goHome)],
-      nudge: () => [lines.idleDoor],
+      nudge: (c) => c.counters['door/open'] !== undefined ? [] : [c.counters.pushed !== undefined ? lines.sign : lines.idleDoor],
       done: (c) => c.id === 'door' && out(c),
     },
     {

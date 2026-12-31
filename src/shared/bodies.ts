@@ -165,10 +165,19 @@ function glide(p: PlayerState, w: MovementWorld, h: number, rise: number, x = 0,
     pos[2] = Z;
     return true;
   };
-  if (go()) return 0;
-  let a = 0, b = 0;
+  let a = 0, b = 0, went = false;
+  if (w.slide) {
+    const s = w.slide(p, (v[0] + x) * h, (v[2] + z) * h, R, LOW), y = support(w, s.x, s.z, pos[1] + STEP);
+    if (y <= pos[1] + rise && (y <= pos[1] + 0.02 || !w.blocked!(s.x, y, s.z, R, LOW))) {
+      pos[0] = s.x;
+      pos[2] = s.z;
+      if (!s.walls.length) return 0;
+      [a, b] = s.walls[0];
+      went = true;
+    }
+  } else if (go()) return 0;
   const far = Math.max(0.1, Math.sqrt((v[0] + x) ** 2 + (v[2] + z) ** 2) * h);
-  for (const [c, s] of AROUND) if (!shut(w, pos[0] + c * far, pos[1], pos[2] + s * far, rise)) { a += c; b += s; }
+  if (!went) for (const [c, s] of AROUND) if (!shut(w, pos[0] + c * far, pos[1], pos[2] + s * far, rise)) { a += c; b += s; }
   let l = Math.sqrt(a * a + b * b);
   // A post, or a hole he fits into exactly: straight back.
   if (l < 0.2) { a = -v[0] - x; b = -v[2] - z; l = Math.sqrt(a * a + b * b) || 1; }
@@ -183,7 +192,7 @@ function glide(p: PlayerState, w: MovementWorld, h: number, rise: number, x = 0,
     v[2] = v[2] * k + b * into * BOUNCE;
   }
   x = z = 0;
-  if (!go()) v[0] = v[2] = 0;
+  if (!went && !go()) v[0] = v[2] = 0;
   return hit;
 }
 

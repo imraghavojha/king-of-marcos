@@ -7,8 +7,8 @@ import { unseen } from './army.ts';
 import { DOOR, eight, GATE, waved } from './lead.ts';
 import { court } from './places.ts';
 
-// The second four are not lucky. At the end of the lane stands a man with a dog, and one sees him there before anything has happened. Four people
-// who have not washed for four days run past, and then another four, and the dog puts its nose down. First one hears it, then it is at the gate,
+// They are not lucky. At the end of the lane stands a man with a dog, and one sees him there before anything has happened. Eight people
+// who have not washed for four days run past, and the dog lifts its head and puts its nose down. First one hears it, then it is at the gate,
 // then it runs. The door of the pool can be shut: then it goes round by the weights. There is bread on their table. It can be killed, if
 // that is quick and quiet. A shot is heard by the others.
 export const PACK = 'scent';
@@ -23,8 +23,8 @@ export const LEAVES: Piece[] = [leaf('leafWest', 594.7, -1), leaf('leafEast', 59
 export const LEAF: Vec3 = [595.1, -34.9, 116.9];
 /** Their bread, on the table in the middle of the hall. */
 export const BREAD: Vec3 = court(0.6, 0.95, -0.9);
-/** So long after the second four, and at the latest: whoever stands about in the hall is found there. */
-const WINDS = 1, LATEST = 45, STARTS = 2, SNIFFS = 1.8, CALLS = 2.5, AGAIN = 9, EATS = 14;
+/** So long after the last of them is in the pool, and at the latest: whoever stands about in the hall is found there. */
+const WINDS = 1.5, LATEST = 45, STARTS = 2, SNIFFS = 1.8, CALLS = 2.5, AGAIN = 9, EATS = 14;
 const SIDE: Vec3[] = [[614.6, -36.1, 113.4], [614.6, -36.1, 127], [604, -36.1, 122.6]];
 export const shut = (c: C) => c.counters['leaf/shut'] === 1;
 const swings = (c: C, to: boolean) => { if (shut(c) === to) return; if (to) c.counters['leaf/shut'] = 1; else delete c.counters['leaf/shut']; for (const l of LEAVES) c.act({ piece: l.id, do: to ? 'open' : 'shut' }); cue(c, to ? 'leaf/shut' : 'leaf/opens'); };
@@ -56,14 +56,15 @@ export function scent(c: C) {
   const folk = eight.flatMap((id) => { const h = c.person(id); return h ? [h.position] : []; });
   const clear = ![...folk, ...up(c).map((p) => p.position)].some((p) => p[0] > 592 && p[0] < 602 && p[2] > Z - 2.8 && p[2] < Z + 0.5);
   if (pressed(c, 'leaf') && !(since(c, 'leaf/at') >= 0 && since(c, 'leaf/at') < 1.5)) { k['leaf/at'] = c.tick; swings(c, !shut(c)); }
-  // Nobody shuts it in the face of the four who are still running for it.
-  const behind = folk.length > 0 && waved(c) > 1 && folk.every((p) => p[2] > Z + 0.6);
+  // Nobody shuts it in the face of those who are still running for it.
+  const behind = folk.length > 0 && waved(c) > 0 && folk.every((p) => p[2] > Z + 0.6);
+  if (behind) mark(c, 'out/in');
   on(c, 'leaf', !c.used('bar') && clear && (shut(c) || behind));
   // They have to get back that way, and fast.
   if (c.used('bar')) swings(c, false);
   const alive: number[] = [];
   if (q) for (let i = q.first; i < q.first + q.count; i++) if (a.hp[i] > 0) alive.push(i);
-  // It lifts its head when the first four run past the end of the lane.
+  // It lifts its head when they run past the end of the lane.
   if (waved(c) === 1 && since(c, 'out/waved') > 0.8 && q && !q.awake && mark(c, 'scent/lifts')) cue(c, 'scent/lifts');
   if (!q || !alive.length) { if (k['scent'] !== undefined && mark(c, 'scent/over')) cue(c, 'scent/over'); return on(c, 'throw', false); }
   const at: Vec3 = [v.x[alive[0]], v.y[alive[0]], v.z[alive[0]]], by = up(c).find((p) => p.id === k['bread/by']) ?? up(c)[0];
@@ -103,7 +104,7 @@ export function scent(c: C) {
   }
   // ---- Until then he only stands there, and one can see him.
   if (k['scent'] === undefined) {
-    if (!(waved(c) > 1 && since(c, 'out/waved') > WINDS) && c.elapsed < LATEST) return;
+    if (!(waved(c) > 1 || since(c, 'out/in') > WINDS) && c.elapsed < LATEST) return;
     mark(c, 'scent');
     cue(c, 'scent/hears');
     q.calm = false;

@@ -5,7 +5,7 @@ import { areas, FELLED, hall, start, starts, structures } from './places.ts';
 import { aimed, bell, boiler, calm, doors, fired, forging, gun, hammer, impact, keeps, peace, printing, regroup, store, stored } from './works.ts';
 import { bound, course, crane, ride } from './crane.ts';
 import { bench, off, rule, things } from './bench.ts';
-import { since } from '../06-home-court/host.ts';
+import { host, since } from '../06-home-court/host.ts';
 import { gone, OTHER, stair } from './stair.ts';
 import { idle, voice } from './voice.ts';
 import { engines, siege } from './siege.ts';
@@ -97,13 +97,13 @@ export default {
     { reward: 'heal', at: 'supple' },
   ],
   props: [
-    { id: 'chain', at: [-650, -4, 220.4], via: 'use', radius: 2.4, work: 2.2, actions: [cue('chain/off')] },
-    { id: 'printers', at: [-645.13, -4, 219.63], via: 'use', radius: 2.6, work: 1.2, actions: [cue('printers/dead')] },
-    { id: 'bell', at: [-629.92, -3.8, 206.33], via: 'use', radius: 2.4, work: 1, actions: [cue('bell/off')] },
+    { id: 'chain', at: [-650, -4, 220.4], via: 'use', radius: 2.4, says: 'Hold: break the chain', work: 1.2, actions: [cue('chain/off')] },
+    { id: 'printers', at: [-645.13, -4, 219.63], via: 'use', radius: 2.6, says: 'Hold: kill the printers', work: 0.8, actions: [cue('printers/dead')] },
+    { id: 'bell', at: [-629.92, -3.8, 206.33], via: 'use', radius: 2.4, says: 'Hold: cut the bell rope', work: 0.8, actions: [cue('bell/off')] },
     { id: 'drums', at: [-713.5, 11.7, 155.3], via: 'shot', radius: 1, actions: [] },
-    { id: 'tap', at: hall(1, 1.4, 1.1), via: 'use', radius: 2.4, work: 1.4, actions: [] },
-    { id: 'hoist', at: [-738.6, 17, 79.6], via: 'use', radius: 2.4, work: 0.5, actions: [] },
-    { id: 'fuse', at: [-735.6, 16.9, 72.4], via: 'use', radius: 2.2, work: 0.7, actions: [] },
+    { id: 'tap', at: hall(1, 1.4, 1.1), via: 'use', radius: 2.4, says: 'Hold: open the tap', work: 1, actions: [] },
+    { id: 'hoist', at: [-738.6, 17, 79.6], via: 'use', radius: 2.4, says: 'Start the hoist', work: 0.4, actions: [] },
+    { id: 'fuse', at: [-735.6, 16.9, 72.4], via: 'use', radius: 2.2, says: 'Light the fuse', work: 0.5, actions: [] },
     { id: 'aim', at: 'gun', via: 'shot', radius: 0.1, actions: [] },
     ...things,
     ...lifeProps,
@@ -144,7 +144,7 @@ export default {
     },
     {
       id: 'forge',
-      goal: 'Break the chain',
+      goal: 'Free the student',
       region: ['ingram', 'court', 'street', 'road'],
       beacon: (c) => (free(c) ? null : 'bench'),
       population: [
@@ -172,7 +172,7 @@ export default {
     },
     {
       id: 'store',
-      goal: 'Shoot window by smoke',
+      goal: 'Blow up the store',
       region: ['hill', 'road'],
       beacon: 'storeWindow',
       arrive: [cue('store/smoke')],
@@ -213,6 +213,12 @@ export default {
       pressure: { limit: 6, rest: [24, 34], mix: crew, mobs: false, goals: ['hold', 'burn', 'kill'], things: { hold: 'hoist', burn: 'gun' } },
       beats: [
         ...works,
+        // What there is to do just now. While the barrel comes round by itself nobody can turn anything, and the old goal still said so.
+        alive('goal', (c) => {
+          const { objective } = host(c).s;
+          if (objective?.id !== 'gun') return;
+          objective.goal = fired(c) || c.counters['gun/lit'] !== undefined ? 'Get clear' : c.prop('hoist')?.active ? 'Turn the cannon around' : c.prop('fuse')?.active ? 'Light the fuse' : 'Guard the hoist';
+        }),
         ...wave('first', 3, 'encino', forging, ['knight', 'manAtArms', 'manAtArms', 'engineer'], ['levy', 'spearman', 'levy', 'engineer']),
         ...wave('second', 12, 'scienceLot', printing, ['crossbowman', 'crossbowman', 'pavise', 'looter'], ['levy', 'crossbowman', 'levy']),
         ...wave('third', 23, 'walk', forging, ['porter', 'knight', 'levy', 'levy'], ['porter', 'levy', 'levy'], true),
@@ -224,7 +230,7 @@ export default {
     },
     {
       id: 'learned',
-      goal: 'Reach the McCoy lamp',
+      goal: 'Run for the lamp',
       // Every act may use these streets. Only the gun makes them the way home.
       enter: 'done',
       region: ['road', 'lawn'],

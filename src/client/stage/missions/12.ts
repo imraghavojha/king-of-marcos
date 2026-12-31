@@ -59,7 +59,19 @@ const UPWARDS: Vec3[] = [...TURNS.map(([x, y, z]): Vec3 => [x - 0.7, y, z < 0 ? 
 const FOYER: Vec3[] = [[-402.3, 3.18, 22.2], [-396.9, 3.18, 18.9]];
 const DOWNWARDS: Vec3[] = [[-433.4, 21.8, 7.8], [-431.4, 17.4, 7.6], [-420.8, 14.83, 92.8], [-420.8, 8.91, 89.8], [-420.8, 3.18, 86.8]];
 function guides(f: Frame) {
+  // The fire puts out the candles. The battery lights in the south stair stay on.
+  if (f.is('door')) {
+    for (const [i, at] of DOWNWARDS.entries()) if (i >= 2)
+      f.light('emergency' + i, f.at(at, 0, 1.6), 370, 7, 0x93ffe0);
+    f.light('cornerSouth', [-417, 14.9, 86], 570, 9, 0x93ffe0);
+    f.light('lobbyTurn', [-416, 5, 70], 460, 9, 0x93ffe0);
+  }
   if (dark(f)) return;
+  if (f.is('quiet')) {
+    // The bell stairs end on four. The next flight is at the opposite end of the stacks.
+    for (const [i, at] of ([[-405, 14.8, 33], [-405, 14.8, 58], [-391, 14.8, 81], [-385, 16.4, 89]] as Vec3[]).entries())
+      f.light('southAisle' + i, at, 310, 9, WARM);
+  }
   for (const [i, at] of (f.has('list/taken') ? DOWNWARDS : UPWARDS).entries()) candle(f, 'guide' + i, at, 22, 5);
   // Twenty metres from the north door to the stairs, round two corners, and
   // not one flame in sight of either. One at the end of the passage, one at the foot.
@@ -112,7 +124,7 @@ function house(f: Frame) {
   f.put('lectern', 'readingDesk', f.at('list', 0, -0.9));
   if (f.active('list')) {
     f.put('list', 'nameBook', f.at('list', 0, 0.03), { pitch: -0.3 });
-    f.light('listLight', f.at('list', 0.4, 0.9), 95, 4.5, 0xffc27a);
+    f.light('listLight', f.at('list', 0.4, 0.9), f.is('dark') ? 560 : 95, 6, 0xffc27a);
   }
 }
 
@@ -151,15 +163,20 @@ function door(f: Frame) {
   }
   // Everything else in the building burns yellow. This is the only thing with a battery.
   f.put('exitSign', 'led', [x, 6.5, z - 1.2], { size: 6 });
-  f.light('exitGreen', [x, 6.2, z - 0.6], ringing ? 0 : 15, 8, 0x4dff8a);
+  f.light('exitGreen', [x, 6.2, z - 0.6], ringing ? 0 : f.is('door') ? 480 : 15, 8, 0x4dff8a);
   if (ringing) {
     const on = Math.sin(f.t * 9) > 0;
-    f.put('strobe', 'strobe', [x + 1.6, 6.3, z - 1.1]);
-    f.light('alarmRed', [x + 1.4, 5.9, z + 0.4], on ? 300 : 12, 14, 0xff2a18);
+    f.put('strobe', 'strobe', f.at('lock'));
+    f.light('alarmRed', f.at('lock', 0, 0.12, 0.4), on ? 480 : 100, 8, 0xff2a18);
   }
   if (f.active('cable') || f.has('cable/cut')) f.put('cable', f.has('cable/cut') ? 'alarmPostCut' : 'alarmPost', f.at('cable', 0, -1.02), { yaw: -1.57 });
   if (f.active('cable')) {
     f.light('cableLed', f.at('cable', 0, 0.02, -0.15, -1.57), 5, 2, 0x4dff8a);
+  }
+  if (f.active('switch')) {
+    const base = f.at('switch', 0, -1);
+    f.put('switchBox', 'switchGear', base);
+    f.put('switchHandle', 'switchLever', f.at(base, 0, 1.18, -0.186), { pitch: 0.9 });
   }
   if (f.active('switch')) f.light('switchRed', f.at('switch', 0, 0.4), 60 * (0.6 + 0.4 * Math.sin(f.t * 9)), 6, 0xff2a18);
 }

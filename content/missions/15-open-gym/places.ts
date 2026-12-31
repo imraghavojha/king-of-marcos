@@ -52,7 +52,8 @@ export const areas = {
   horses: spot([-1086.6, 21.09, 93.8], 11.5),
   east: spot([-1068.2, 21.09, 116.7], 5),
   // The three jobs before anybody rides
-  tack: spot([-1140, 20.19, 36], 3),
+  /** Beside the foot of the ramp: whoever turns down out of the lobby has the saddles in front of them, and no pillar between. */
+  tack: spot([-1140, 20.19, 45.5], 3),
   ramp: spot([-1183.6, 21.09, 76.4], 3),
   ledge: spot([-1119.2, 24.99, 37], 3),
   // The three doors a herd can leave by

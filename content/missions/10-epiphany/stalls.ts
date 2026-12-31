@@ -103,14 +103,14 @@ export const setup: Action[] = [
   { person: 'counter', kind: 'neighbour', at: COUNTER }, { setProp: 'boots', active: false },
 ];
 export const props = [
-  { id: 'boots', at: by(FIRE, -1.5, 1.1), via: 'use' as const, radius: 2.2, actions: [] as Action[] },
-  { id: 'flask', at: SEAT, via: 'use' as const, radius: 2.1, actions: [] as Action[] },
+  { id: 'boots', at: by(FIRE, -1.5, 1.1), via: 'use' as const, radius: 2.2, says: 'Swap them back', actions: [] as Action[] },
+  { id: 'flask', at: SEAT, via: 'use' as const, radius: 2.1, says: 'Ask for a sip', actions: [] as Action[] },
 ];
 export function market4(c: C) {
   if (mark(c, 'stalls')) {
     for (const group of GROUPS) engage(c, group);
     // Whoever is set down later in the evening finds what is left of them.
-    if (!['market', 'reader', 'place', 'shot'].includes(c.id)) {
+    if (!['market', 'place', 'shot'].includes(c.id)) {
       const g = host(c);
       for (const group of GROUPS) { mark(c, { relics: 'relic', boots: 'boots', seat: 'seat' }[group] + '/over'); for (const i of cast(c, group)) g.runtime.retire(g.s.army.view.id[i], true); }
       mark(c, 'knots/gives');

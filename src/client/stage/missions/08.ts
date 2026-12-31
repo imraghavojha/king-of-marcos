@@ -1,6 +1,6 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { STAGE, SWING, across, stagePoint, swingAt, swingHeight } from '../../../../content/missions/08-command-performance/machines.ts';
-import { LASTS, beamAt, chargeAt, waveAt } from '../../../../content/missions/08-command-performance/scenes.ts';
+import { LASTS, SCENES, beamAt, chargeAt, waveAt } from '../../../../content/missions/08-command-performance/scenes.ts';
 import { HANDS, TABLE, scenes } from '../../../../content/missions/08-command-performance/life.ts';
 import { RACKS } from '../../../../content/missions/08-command-performance/wardrobe.ts';
 import { painted } from './08-boards.ts';
@@ -143,12 +143,19 @@ function theStage(f: Frame, yaw: number) {
 function theLight(f: Frame) {
   const mark = f.s.props?.find((p) => p.id === 'mark' && p.active)?.position, i = boss(f.s, 'herald'), a = f.s.soldiers;
   if (!mark) return;
-  const full = (i >= 0 && Math.hypot(a.x[i] - mark[0], a.z[i] - mark[2]) < 1.1) || (!f.is('herald') && f.s.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - mark[0], p.position[2] - mark[2]) < 1.5)), beat = 1 + 0.08 * Math.sin(f.t * 5), t = f.age('mark/waits'), open = t < 0 ? 1 : clamp(t / 0.5);
+  // Gold confirms the pose too. Standing on a crouching cue used to look like success.
+  const scene = SCENES.find((s) => f.is(s.id));
+  const need = scene?.cues.findLast((_, k) => f.has(`cue/${scene.id}/${k}`))?.need;
+  const accepts = (at: Vec3) => f.s.players.some((p) => p.health > 0 && Math.abs(p.position[1] - STAGE) < 1.2 &&
+    Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 1.5 &&
+    (need !== 'low' || p.stance === 'crouch' || p.stance === 'dive') &&
+    (need !== 'still' || Math.hypot(p.velocity[0], p.velocity[2]) < 0.5));
+  const full = f.is('herald') ? i >= 0 && Math.hypot(a.x[i] - mark[0], a.z[i] - mark[2]) < 1.1 : accepts(mark), beat = 1 + 0.08 * Math.sin(f.t * 5), t = f.age('mark/waits'), open = t < 0 ? 1 : clamp(t / 0.5);
   // From high above, so that it is a pool on the floor, and once more low down, so that it is seen from the wings.
   f.light('mark', f.at(mark, 0, 3.1), (full ? 1500 : 520) * beat * open, full ? 4.8 : 4, full ? 0xffc04a : 0xbcd4ff);
   f.light('markFloor', f.at(mark, 0, 0.35), (full ? 420 : 150) * open, full ? 2.6 : 1.7, full ? 0xffb030 : 0x9cc0ff);
   const also = f.s.props?.find((p) => p.id === 'mark2' && p.active)?.position;
-  if (also) { const taken = f.s.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - also[0], p.position[2] - also[2]) < 1.5); f.light('mark2', f.at(also, 0, 3.1), (taken ? 1300 : 480) * beat, taken ? 4.6 : 3.8, taken ? 0xffc04a : 0xbcd4ff); f.light('mark2Floor', f.at(also, 0, 0.35), taken ? 380 : 140, taken ? 2.4 : 1.7, taken ? 0xffb030 : 0x9cc0ff); }
+  if (also) { const taken = accepts(also); f.light('mark2', f.at(also, 0, 3.1), (taken ? 1300 : 480) * beat, taken ? 4.6 : 3.8, taken ? 0xffc04a : 0xbcd4ff); f.light('mark2Floor', f.at(also, 0, 0.35), taken ? 380 : 140, taken ? 2.4 : 1.7, taken ? 0xffb030 : 0x9cc0ff); }
   // Dust hangs in it, and a chalk cross waits on the boards.
   for (const s of [-1, 1]) f.put('cross' + s, 'plank', f.at(mark, 0, 0.015), { yaw: 0.785 * s, size: 0.22 });
 }
@@ -416,6 +423,10 @@ function theIsland(f: Frame) {
     f.light(door + 'Lamp', f.at(door, 0, 2.5), light * flicker(n + 7), 7.5, FOOT);
   }
   // On the way home there are lanterns on the causeway, one after the other, all the way to the bus.
+  if (f.is('bridge')) {
+    const path = f.s.objective?.target;
+    if (path) f.light('escapeTurn', f.at(path, 0, 1.9), 1250, 7, FOOT);
+  }
   if (home) for (const [n, [x, y, z]] of ([[153.4, -35.3, 293], [154.3, -35.4, 299.5], [155.5, -35.5, 306], [156.3, -35.6, 312.5], [156.6, -35.8, 319]] as Vec3[]).entries()) f.lamp('homeward' + n, [x, y, z], true, 420 * flicker(n + 31));
   // Carry the warm light through the west door into the aisle. On the
   // bridge the rescue lamps at the broken rail used to lead down to the pond.
@@ -427,6 +438,10 @@ function theIsland(f: Frame) {
   // After the call, leave enough light to change parts. Spill the
   // stage light around the corner instead of back onto the empty hooks.
   const called = calledToWings(f);
+  if (f.is('wardrobe') && !called) {
+    f.light('wardrobeDoor', [133.3, -33.65, 266.6], 990, 6, GOLD);
+    f.light('coatRail', f.at('dressingA', 0, 1.65), 1150, 5, GOLD);
+  }
   if (called) {
     // The crown and the tree are in separate rooms. Fade their door
     // lights behind the last person who leaves each room.
@@ -435,6 +450,8 @@ function theIsland(f: Frame) {
       const near = f.s.players.reduce((d, p) => Math.min(d, Math.hypot(at[0] - p.position[0], at[2] - p.position[2])), 10);
       f.light(room + 'Exit', [x, -33.75, z], 420 * clamp((10 - near) / 4), 4.5, GOLD);
     }
+    // The brick partition runs across the view from the rail. Turn at its open end.
+    f.light('railExit', [138.5, -33.75, 270.4], 780, 5, GOLD);
     f.light('westPassage', [137.25, -33.75, 259.5], 650, 7, GOLD);
     f.light('westRamp', [138.5, -33.75, 251.5], 780, 6, GOLD);
     f.light('westLine', f.at('dockWest', 0, 1.8), 920, 5, FOOT);

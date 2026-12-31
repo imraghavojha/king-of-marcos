@@ -601,7 +601,8 @@ export class Course {
     const start = this.state.starts[i];
     return start > 0 && tick >= start;
   }
-  private here(i: number) {
+  /** Is it in the world at this tick? */
+  here(i: number) {
     // A step that comes late over a bad line belongs to a tick in which the piece was still there.
     const end = this.state.ends?.find((e) => e[0] === i)?.[1];
     return (end === undefined ? !this.state.gone.includes(i) : this.now < end) && ((!this.def.pieces![i].from && !this.def.pieces![i].late) || this.begun(i));

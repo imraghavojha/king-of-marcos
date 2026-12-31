@@ -4,17 +4,17 @@ Twelve acts, one building. The acts are in `index.ts`, the way in with their own
 
 | Act | Goal | Ends when |
 |---|---|---|
-| yard | Blow their horn | the horn is blown, by us or by him, and the way is free |
+| yard | Blow their horn | the horn is blown, by us or by him, and the way is free; or somebody already stands in the hall. With two or more the second horn is blown by itself after 25 s |
 | doors | Get inside | somebody stands on the floor of the hall |
-| keys | Get his keys | somebody has the ring: off his belt while he kneels over his shoe, or off the floor. Woken, he throws it down after 40 s |
+| keys | Get his keys | somebody has the ring: off his belt while he kneels over his shoe, or off the floor. Behind his back as well. Woken, he throws it down after 14 s |
 | pens | Open four pens | all four are open |
 | out | Lead them out | the bar is off the last door, and the army stands behind it |
-| missing | Find the student | she is back through the south gate (after 140 s by herself) |
-| ready | Make it hold | 12 s after the last of the four things; or somebody who has done at least one goes up on the bridge; or 62 s for whoever does nothing, 13 s later for each thing done |
+| missing | Find the student, Bring the student back | she is back through the south gate (by herself: 110 s if nobody has found her, 70 s after she has her inhaler) |
+| ready | Barricade the hall | 6 s after the last of the four things; or somebody who has done at least one goes up on the bridge; or 62 s for whoever does nothing, 13 s later for each thing done |
 | board | Drop the scoreboard | the big moment is over. Before it three groups by three ways (`siege.ts`); the way up stays open for ever |
-| dark | Hold until zero | the clock is at zero (80 s), or somebody has leaned on the buzzer for 11 s, or the student has for 12 s |
-| zero | Press it by hand | the button has clicked |
-| roof | Up to the horn | the cable is spliced (5 s) |
+| dark | Hold out until zero | the clock is at zero (80 s), or somebody has leaned on the buzzer for 6 s, or the student has for 12 s |
+| zero | Press the buzzer | the button has clicked |
+| roof | Up to the horn | the cable is spliced (1.8 s) |
 | star | Everybody to the star | everybody stands there, or one does and 25 s have gone |
 
 **What is only here.** The building fights for whoever knows it: a board of four tons, stands that shut and can be let out again into whoever stands in front, a breaker that blinds for five seconds, a buzzer that is the army's own order to go home. The people one frees help from the first second, and nobody has to carry them: coach (dogs), nurse (a bag every 40 s by the bench), janitor (the front door stays locked for the first 45 s of the dark, the breaker is ready again in 14 s and not 26. By then all eight are free, so this is so in every game), student (the microphone, and later the buzzer).
@@ -33,15 +33,15 @@ Twelve acts, one building. The acts are in `index.ts`, the way in with their own
 The old version was one fight on foot from beginning to end. What was good stays the heart of it: the pens, the board, the dark. Nothing new is another wave.
 
 - **The keys** (`keys`). The man with the laces was a small thing one walked past. Now the ring is on his belt. Wait until he kneels at the bars and take it, and nobody in the hall has noticed that you are there. Wake him, and he has to be caught, or he gets tired of it.
-- **The way out** (`out`). Four, and then four. One goes ahead, looks which way the lantern walks, and waves. The plan is good, and it is the wrong one: behind the last door the whole army is coming home by that road. There is a dog (`scent.ts`). It stands at the end of the lane from the beginning, on a rope with a man, and one can see it. When the first four run past it lifts its head. After the second four it puts its nose down (`scent/hears`), stands 2 s, walks to the end of the lane, sniffs 1.8 s, and runs. Whoever only stands about in the hall is found there after 45 s.
+- **The way out** (`out`). All eight, in two runs: across the lane, then through the pool. One goes ahead, looks which way the lantern walks, and waves; if he only stands there, they come by themselves after 4 s. It was four waves of four, and after the second one had to go back the way he had just come, which nobody understood. The plan is good, and it is the wrong one: behind the last door the whole army is coming home by that road. There is a dog (`scent.ts`). It stands at the end of the lane from the beginning, on a rope with a man, and one can see it. When they run past it lifts its head, and when the last of them is in the pool it puts its nose down (`scent/hears`), stands 2 s, walks to the end of the lane, sniffs 1.8 s, and runs. Whoever only stands about in the hall is found there after 45 s.
   - Ways: shut the two leaves of the pool behind the last of them (it scratches 4 s and goes round by the weights, 8 s and more won). Bread from their table, thrown (it eats 14 s, forgets and goes home, even when it had somebody already). Quick and quiet: when all of them lie before 2.5 s are over, nobody comes. Or a shot: then three come at once from behind and two more 9 s later from the other side. Who they are changes with two, three and four players.
-  - The door never shuts on the four who are still running for it, and opens by itself when the last door does: they have to come back that way.
+  - The door never shuts on those who are still running for it, and opens by itself when the last door does: they have to come back that way.
   - `out` has `quiet: 'no waves'`. The dog is the pressure, not the director.
 - **The one who is missing** (`missing`). *Not in the brief.* Seven come back. The student cannot run without what is in locker twenty-two, and has gone back for it. It is the same changing room, only that they are now looking through it and the corridor belongs to them, so one leads her round by the weights. Why her: her father sits outside with her coat, she has the microphone, and in the dark she goes down to the table by herself. After this one knows whom one is afraid for.
 - **The hold before the fall** (`board`, `siege.ts`). Up to the brake it is half a minute of way, and they have three ways in and try them one after the other, each where he is just then. The ram has split a plank and four push through under the beams while he crosses the court (3 s). Hooks on the rail and ropes while he is on the steps (10 s). Then those who found the door he came in by himself (17 s). Each is heard 2.5 s before anybody is in. Whoever has barred the weight room and the north gate gets all of them through the one plank. Ways: fight on the floor first, or run: whoever does not stop is up there in 70 s without a shot. After the three they come when the last ones are nearly beaten, and for a minute not while somebody is near the steps. With the brake it ends, and the court belongs to the crowd in `army.ts`.
-- **What you prepare** (`ready`). Weights across the south gate, a chain round the north one, wax in front of the west stand, sixty basketballs in a cage. Each comes back exactly once, on the bridge or in the dark. And then twelve seconds in which there is nothing more to do but listen to the ram.
+- **What you prepare** (`ready`). Weights across the south gate, a chain round the north one, wax in front of the west stand, sixty basketballs in a cage. Each comes back exactly once, on the bridge or in the dark. And then six seconds in which there is nothing more to do but listen to the ram.
 - **Zero, and nobody goes home** (`zero`). *Not in the brief.* The clock says 0:00, all of them stop and look up, and there is no horn. More come in with torches, look at the clock, and stop too. The button is on the table between them. Whoever walks is one of them. Run, and the first of them turns his head; run on, and they have understood. And the button clicks.
-- **The roof** (`roof`). One of them has understood what sends the others home, and has cut the cable. Up the ladder over the bridge, and there is the whole town, the whole camp round its fires, and one man with a sword. No waves, one duel, and then five seconds with tape and teeth. Down by the rope of the banner, or back by the stairs.
+- **The roof** (`roof`). One of them has understood what sends the others home, and has cut the cable. Up the ladder over the bridge, and there is the whole town, the whole camp round its fires, and one man with a sword. No waves, one duel, and then two seconds with tape and teeth. Down by the rope of the banner, or back by the stairs.
 
 **It is always the same place, and each time another one:** the hall as a prison, as a house one leaves, as a fortress, as a dark room with a clock, as a room full of men who wait, and from above.
 

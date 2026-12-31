@@ -95,7 +95,7 @@ Act `drift`. A bus across the weir would keep the water in, so they come for it.
 | Second | What | Ways out |
 |---|---|---|
 | 1 | A lamp behind the bus: a pontoon casts off, with two at the ropes and two crossbows, who shoot one after the other. With three and four players also a spear and a third crossbow, and two shoot at once | Go there first |
-| 8.5 and 10 | Two hooks fly, one to the nose and one to the tail. Each rope makes the bus 0.45 m/s faster, and nobody up there lets go to take a hand | Cut them, 3 s each, from the boat or from the roof. Shoot whoever holds one: one of the others takes over, once. Run the boat into the pontoon: one rope each time |
+| 8.5 and 10 | Two hooks fly, one to the nose and one to the tail. Each rope makes the bus 0.45 m/s faster, and nobody up there lets go to take a hand | Cut them, 1.5 s each, from the boat or from the roof. Shoot whoever holds one: one of the others takes over, once. Run the boat into the pontoon: one rope each time |
 | From 48 m on | One hears a crossbow wound, then they shoot at the boat, every second bolt into her planks, and all of them once somebody is under 45 health. Never at a head in the water | Change course: they aim where the boat would be. Shoot back |
 | 1 s after a rope has been cut | Whoever held it has his hands free. He whirls his hook, 2 s and more, then it flies: 11 health, off the deck and towards the pontoon. Once each | A step aside on deck, or the wheel: he throws at where one stood. Tear it off (alone), cut it or lend a hand (others). After five seconds he lets go |
 | Each rope that comes off | The bus turns, by about 70 degrees. A boat that is tied to it turns with it | |
@@ -189,3 +189,5 @@ The water stands 2.76 m higher, up to the steps of the river centre. 32 s up, 46
 - The water is the terrain's, see `src/client/world/terrain/MISSION7.md`. With a crest above 2 m the stage draws the front.
 - The hero sets `span-1` to `span-3` and `ramps` are off. The old crossing would block the bed.
 - Camps that can be seen from the start need an exact point, or the engine does not place them.
+- **Holds** (30 December). Nobody stands at a piece of wood for half a minute: the saw 8 s (4.8 with the cut that is there), the oak by hand 10, the post 6 (3 with a timber), the drum 8 and they walk on by themselves, the last pin 2.5. The bus has the oak out at 2.4 m/s, so whoever simply drives off has it.
+- **The lake does not wait for whoever cannot be found.** After 100 s without anybody new in the boat (`LOST` in `lake.ts`) the bus comes by.

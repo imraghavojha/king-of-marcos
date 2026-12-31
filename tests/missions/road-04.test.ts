@@ -599,3 +599,17 @@ test('group: whoever sleeps is lifted onto a back, not there from one step to th
   assert.ok(sleeps(t.c) && flat(t.at(sleeps(t.c)!), t.at(bears(t.c)!)) < 0.05, 'he is on it in the end');
   assert.ok(most < 0.3, `${who} ${most.toFixed(2)} m in one step`);
 });
+
+test('way: a runner can leave town without waiting for a party still below', { skip }, () => {
+  const t = game();
+  t.stand(2);
+  assert.ok(!t.c.prop('road/home')?.active);
+  const [x, , z] = bowl(...TOWN);
+  t.g.s.players[0].position = [x, t.g.world.groundHeight(x, z, -26), z];
+  t.stand(0.2);
+  assert.ok(t.c.prop('road/home')?.active);
+  assert.equal(t.n()['rd/end'], undefined);
+  t.stand(0.8, { buttons: Button.use });
+  assert.ok(t.c.used('road/home') && t.n()['rd/end'] !== undefined);
+  assert.ok(t.n()['rd/brought'] < PEOPLE.length);
+});

@@ -64,4 +64,6 @@ export function missing(c: C) {
   if (c.tick % 30 === 0 && lead && c.counters['one/with'] !== lead.id) { c.counters['one/with'] = lead.id; c.act({ person: ONE, mode: 'follow', player: lead.id }); }
 }
 /** She is through the gate. Or it has taken so long that she has found the way herself. */
-export const returned = (c: C) => (breath(c) && kid(c)[2] < 105 && up(c).some((p) => p.position[2] < 106)) || since(c, 'one/runs') > 140;
+/** Nobody has gone for her for so long: then she comes by herself. */
+const ALONE = 110;
+export const returned = (c: C) => (!found(c) && since(c, 'one') > ALONE) || (breath(c) && kid(c)[2] < 105 && up(c).some((p) => p.position[2] < 106)) || since(c, 'one/runs') > 70;

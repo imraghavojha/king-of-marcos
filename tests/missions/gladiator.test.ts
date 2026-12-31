@@ -9,12 +9,13 @@ import { Course, toWorld } from '../../src/shared/course.ts';
 import { course, big, BEAT, FALL } from '../../content/missions/04-new-year/moment.ts';
 import { DECK, ladders } from '../../content/missions/04-new-year/camp.ts';
 import { newMotion, stepMovement } from '../../src/shared/movement.ts';
+import { rolls } from '../../content/missions/04-new-year/siege.ts';
 import { COVERS } from '../../content/missions/04-new-year/evening.ts';
 import { WON, won } from '../../content/missions/04-new-year/crowd.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Game } from '../../src/sim/index.ts';
-import { wound } from '../../src/sim/combat.ts';
+import { shoot, wound } from '../../src/sim/combat.ts';
 import { struck } from '../../src/shared/bodies.ts';
 import { Button, type Vec3 } from '../../src/shared/types.ts';
 
@@ -68,10 +69,10 @@ test('out by the back door of a cell, the marker leads round behind the cells an
   // Behind the wall of the cell at z 9 it changed with every step between its front door and the tunnel, 32 m apart.
   for (const z of [6.8, 8.5, 9.05, 9.6, 14, 25, 37]) { run(0.2, bowl(70.2, z, 0.2)); near(70.7, 39.5); }
   run(0.2, bowl(70.7, 39.3, 0.2)); near(66, 41.5);
-  run(0.2, bowl(66, 41.3, 0.2)); near(57.8, 41.5);
-  // Round the block that fills the middle of the bend, and then into the tunnel.
-  run(0.2, bowl(57.8, 42.2, 0.2)); near(53.6, 43.6);
-  run(0.2, bowl(53.8, 43.6, 0.2)); assert.ok(to()[0] < 51, 'and then into the tunnel');
+  // The newer passage takes the open end of the wall at x 58, then goes straight through.
+  run(0.2, bowl(66, 41.3, 0.9)); near(62.5, 45.6);
+  run(0.2, bowl(62.5, 45.6, 0.9)); near(42, 46);
+  run(0.2, bowl(55, 46, 0.6)); near(42, 46);
 });
 
 test('hands are tied, and nobody has to do anything about it', { skip: !installed }, () => {
@@ -107,14 +108,11 @@ test('midnight reaches a player who stayed on the field without collecting him',
   assert.equal(shells, 12);
   assert.equal(sky, 0);
   for (const step of ['round/1', 'round/2', 'round/3', 'round/4', 'evening/breaks', 'stadium/salvo']) assert.ok(said.includes(step), step);
-  // Outside alone is not enough. Three minutes and forty seconds after midnight the others have found their own way.
-  const midnight = () => (g.s.time - c.midnight) / 30;
-  run(20, bowl(0, 147));
+  // A brief chance to turn back, without a three-minute wait for unseen followers.
+  run(6, bowl(0, 147));
   assert.equal(act(), 'Out');
   assert.ok(said.includes('mast/lands'));
-  run(300, bowl(0, 147), () => midnight() > 218);
-  assert.ok(act() === 'Out' && !said.includes('stadium/encore'));
-  run(4, bowl(0, 147));
+  run(6, bowl(0, 147));
   // The walk through the camp is an act of its own (road.ts), and it begins in silence.
   assert.ok(act() === 'The road' && !said.includes('stadium/encore'));
 });
@@ -455,4 +453,54 @@ test('both box ladders clear the lip through their whole grab radius and lead on
     }
     assert.ok(gained, l.id + ' missed the deck at ' + local(p.position));
   }
+});
+
+test('the lit ropes can be cut with a strike and a short use, in either order', { skip: !installed }, () => {
+  for (const side of [0, 1]) {
+    const { g, run, c, work, said } = game();
+    run(1, grass);
+    c.round = 2;
+    c['over/2'] = g.s.time - 300;
+    c['tower/ax'] = 13;
+    c['tower/az'] = 17.5;
+    c['tower/leg'] = 1;
+    run(0.3, grass);
+    assert.equal(g.s.objective?.goal, 'Cut both lit ropes');
+    const x = 13 + (side ? 2.7 : -2.7), here = bowl(x, 20.7), id = 'lashing' + side;
+    run(0.1, here);
+    assert.deepEqual(g.s.objective?.target, g.runtime.prop(id)!.position);
+    const [X, , Z] = g.runtime.prop(id)!.position;
+    for (let k = 1; k <= 25 && !said.includes('tower/cut' + side); k++) {
+      g.input(0, { seq: k, moveX: 0, moveY: 0, yaw: Math.atan2(here[0] - X, here[2] - Z), pitch: 0, weaponSlot: 0, buttons: Button.melee });
+      run(1 / 30, here);
+    }
+    assert.equal(g.runtime.prop(id)?.active, false);
+    assert.equal(g.s.objective?.goal, 'Cut the last rope');
+    const before = g.s.time;
+    work('lashing' + (1 - side));
+    run(1 / 30);
+    assert.ok(g.s.time - before <= 20 && said.includes('tower/falls'));
+    assert.equal(g.s.objective?.target, null);
+  }
+});
+
+test('crossbow bolts through both lamp knots bring down the siege tower', { skip: !installed }, () => {
+  const { g, run, c } = game();
+  run(1, grass);
+  c.round = 2;
+  c['over/2'] = g.s.time - 300;
+  c['tower/ax'] = 13;
+  c['tower/az'] = 17.5;
+  c['tower/leg'] = 1;
+  run(0.3, grass);
+  for (const k of [0, 1]) {
+    const to = g.runtime.prop('knot' + k)!.position;
+    const from = bowl(k ? 21 : 5, 22, 1.6);
+    const delta = to.map((v, i) => v - from[i]);
+    shoot(g, 'crossbow', from, delta.map((v) => v / Math.hypot(...delta)) as Vec3, 0);
+    rolls(g.runtime);
+    assert.equal(g.runtime.prop('knot' + k)!.active, false);
+    assert.equal(g.runtime.prop('lashing' + k)!.active, false);
+  }
+  assert.equal(g.runtime.alive('tower'), 0);
 });

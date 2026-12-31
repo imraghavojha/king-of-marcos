@@ -237,3 +237,5 @@ export function passes(c: C) {
   mark(c, 'pass/over');
   c.act({ signal: 'pass/over' });
 }
+/** Nobody is out on the grass yet. The line waits for them, so they are shown where. */
+export const nobodyOut = (c: C) => !standing(c).some((q) => flat(q.position, areas.centre.center) < SEEN);

@@ -272,6 +272,10 @@ export function wall(c: C) {
   if (counters.stockade === undefined) burn(c, SIGNAL, 2.4);
   if (!mine && c.id !== 'breach' && counters.open === undefined && mark(c, 'late')) for (let k = 0; k < 4; k++) c.act({ group: 'mass' + k, pose: 'flee' });
   if (counters.open === undefined) stands(c);
+  const goal = host(c).s.objective;
+  if (goal?.id === 'wall') goal.goal = counters.lamps === undefined
+    ? undefined
+    : c.prop('rack')?.active && counters.seen === undefined ? 'Fire the rockets' : 'Hold the wall';
   if (mine && counters.lamps === undefined) {
     if (c.elapsed > 7 && mark(c, 'said/soup')) c.act(lines.soup);
     if (c.elapsed > 13 && mark(c, 'said/basket')) c.act(lines.basket);
@@ -376,7 +380,7 @@ export function quad(c: C) {
       stone.velocity = [dx / t, (y - stone.position[1]) / t + 4.905 * (t + 1 / 30), dz / t];
     }
   }
-  // The engine, powder, or six seconds at the bar with everybody watching.
+  // The engine, powder, or lifting the gate bar by hand.
   if ((broken(c) >= 2 || c.used('bar')) && mark(c, 'stockade')) {
     c.act({ setProp: 'bar', active: false });
     c.act({ signal: 'stockade/falls' });
@@ -397,16 +401,18 @@ export function keepers(c: C) {
   counters['keepers/next'] = c.tick + (n ? 24 : 9) * 30;
   c.act({ encounter: { band: n === 1 ? 'archers' : 'shields', goal: 'hold', from: 'stockade' } });
 }
-/**
- * The fire on their stockade. Whoever has stood before it for a minute and a half is shown the way round, but nobody who has begun
- * with the beam: the marker jumped away when it was nearly out of its hooks, and he went after it.
- */
+/** The signal fire gives the direction from the breach. The visible bar on this side of the gate is the way through. */
 export function atQuad(c: C): Vec3 {
   const { counters } = c;
-  if (c.id === 'quad' && c.near('stockade', 12) && counters.stockade === undefined) {
-    counters.before = (counters.before ?? 0) + 1;
+  const o = host(c).s.objective;
+  if (counters.stockade !== undefined) {
+    if (o?.id === 'quad') o.goal = undefined;
+    return areas.behind.center;
+  }
+  if (c.id === 'quad' && c.near('stockade', 16)) {
+    if (o?.id === 'quad') o.goal = 'Lift the gate bar';
     if (mark(c, 'said/beam')) c.act(c.players.length > 1 ? lines.beam : lines.beamAlone);
   }
-  return (counters.before ?? 0) > 2700 && !c.work('bar') ? areas.behind.center : areas.stockade.center;
+  return areas.bar.center;
 }
 export const openQuad = (c: C) => since(c, 'stockade') > 5.5;

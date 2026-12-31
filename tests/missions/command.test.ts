@@ -12,7 +12,7 @@ import { SCENES, drawn, lamp, pool, whisper } from '../../content/missions/08-co
 import { RACKS, part, played } from '../../content/missions/08-command-performance/wardrobe.ts';
 import { across, stagePoint, STAGE } from '../../content/missions/08-command-performance/machines.ts';
 import { ANIMS } from '../../src/shared/constants.ts';
-import { aboard, bus, cast, everybody, freed, stopped } from '../../content/missions/08-command-performance/show.ts';
+import { aboard, bus, cast, everybody, freed, readyToLeave, stopped } from '../../content/missions/08-command-performance/show.ts';
 import { archers, company, current, full, hiding, high, hits, lit, rigs, silenced, spent, struck, target } from '../../content/missions/08-command-performance/fight.ts';
 import { lines } from '../../content/missions/08-command-performance/lines.ts';
 import type { Mission } from '../../src/sim/mission.ts';
@@ -894,4 +894,17 @@ test('a blocked aisle cannot leave the audience hanging above the floor', () => 
   }
   assert.ok(dropped.size > 0, 'the crowd stepped off the risers');
   assert.equal(outside.size, seats.length, 'everyone made it through a side door alive');
+});
+
+test('the horn calls the cast and the bus can leave with a missing actor', () => {
+  const { c, put, step, g } = evening('bridge');
+  put(areas.busStop.center);
+  step(2);
+  assert.ok(c.counters.called !== undefined && c.counters['bus/wait'] !== undefined);
+  assert.equal(g.s.objective?.goal, 'Cover the bus');
+  assert.ok(!readyToLeave(c));
+  c.counters['bus/wait'] = g.s.time - 36 * 30;
+  assert.ok(readyToLeave(c));
+  c.counters['aboard/0'] = g.s.time;
+  assert.ok(!readyToLeave(c), 'somebody is still on the steps');
 });

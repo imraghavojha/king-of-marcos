@@ -73,7 +73,7 @@ test('after taking the horn the two lamps lead round the hall into earshot', { s
   assert.ok(read().active('blow'));
 });
 
-test('through the south gate the light moves on after two groups of four', { skip: !existsSync('assets/built/' + INDEX_PATH) }, async () => {
+test('through the south gate the light moves on with every wave', { skip: !existsSync('assets/built/' + INDEX_PATH) }, async () => {
   const mission = '06-home-court';
   const g = new Game({ mission, seed: 1, players: [{ id: 0, name: '', character: 'raghav' }] }, (await levelFor(mission))());
   const { snapshot } = g.tick();
@@ -88,10 +88,10 @@ test('through the south gate the light moves on after two groups of four', { ski
     assert.ok(!g.world.covered(x, g.world.groundHeight(x, z, -35) + 1.55, z, ...gate.position));
   }
   assert.ok(inside.filter(n => n.key.startsWith('shaft')).every(n => n.cd! < gate.cd! / 4));
-  const first = read(108, 1), crossing = first.find(n => n.key === 'poolCrossing')!;
+  const first = read(108, 0), crossing = first.find(n => n.key === 'poolCrossing')!;
   assert.ok(!first.some(n => n.key === 'southGate' || n.key === 'poolDoor'));
   assert.ok(!g.world.covered(gate.position[0], -34.55, gate.position[2], ...crossing.position));
-  const second = read(119, 2);
+  const second = read(119, 1);
   assert.ok(!second.some(n => n.key === 'poolCrossing'));
   assert.ok(!g.world.covered(crossing.position[0], -34.55, crossing.position[2], ...second.find(n => n.key === 'poolDoor')!.position));
 });

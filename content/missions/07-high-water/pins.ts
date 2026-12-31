@@ -31,8 +31,8 @@ export const fooled = (c: C) => { const s = scene('gang'), { hp } = host(c).s.ar
 
 /** Metres from its brace at which the bus has nothing left of its chain. */
 const LONG = Math.hypot(BUS.at[0] - wedges[TOW][0], BUS.at[2] - wedges[TOW][2]) + SLACK;
-/** Metres per second at which the oak comes out. A bus that creeps is held like a dog. */
-export const JERK = 3.4;
+/** Metres per second at which the oak comes out: any bus that drives off has it at the first go. One that creeps is held like a dog. */
+export const JERK = 2.4;
 
 /** Seen with a saw in his hand, or standing where nobody should stand. */
 function watchman(c: C) {

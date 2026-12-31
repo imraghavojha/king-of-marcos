@@ -399,6 +399,10 @@ function gathers(c: C) {
 export function fire(c: C) {
   begins(c);
   gathers(c);
+  const o = host(c).s.objective;
+  if (o?.id === 'fire') o.goal = c.big === 'banner' ? 'Grab the banner'
+    : ['smoke', 'rows'].includes(c.big) ? 'Follow the cane'
+    : c.big === 'cane' || c.big === 'sheet' ? 'Jump onto the sheet' : undefined;
   if (past(c, 'line') && mark(c, 'fire/lit')) c.act({ piece: 'spark', do: 'start' });
   if (past(c, 'spark') && mark(c, 'fire/goes')) c.act({ piece: 'spark', do: 'then' });
   const { counters } = c;
@@ -455,14 +459,18 @@ const FALLEN = ['far7', 'far6', 'far5', 'near7', 'near6', 'near5', ...ROWS.map((
 /** Behind the fire: away from the well, along floor 4 to the corner stair in the south, which leads to the side door. Whoever has already come further down is not sent back up. */
 export function wayOut(c: C): Vec3 {
   const p = crew(c)[0]?.position;
-  if (p && p[1] < 11) c.counters.down = Math.max(c.counters.down ?? 0, DOWN.length - 2);
+  // The sheet lands on four. Do not send anyone back to six because they skipped a stair landing.
+  if (p) {
+    const next = DOWN.findIndex(([, height]) => height <= p[1] + 0.45);
+    if (next >= 0) c.counters.down = Math.max(c.counters.down ?? 0, next);
+  }
   return wayDown(c);
 }
 /** `house` puts everybody in his place. It runs once here, for a game that begins in this act or behind it. */
 export const peopled = (house: Beat): Beat => ({ id: 'peopled', when: (c) => { if (since(c, 'fire') < 0) house.when(c); return false; }, actions: [] });
 export const act = (house: Beat) => ({
   id: 'fire',
-  goal: 'Get outside',
+  goal: 'Leave the gallery',
   region: ['high', 'low', 'quad', 'terrace'],
   enter: 'done',
   quiet: true,

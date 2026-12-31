@@ -85,7 +85,7 @@ test('caught behind a corner nobody is pulled through the wall', () => {
   g.input(0, { ...pull, yaw: 0 });
   for (let t = 0; t < 60; t++) {
     g.tick();
-    assert.ok(!g.world.blocked(...q.position, 0.28, 0.8), q.position.join());
+    assert.ok(!g.world.walk(q).blocked!(...q.position, 0.28, 0.8), q.position.join());
     if (p.dragging !== undefined) assert.ok(gap(p, q) <= 2.61);
   }
 });

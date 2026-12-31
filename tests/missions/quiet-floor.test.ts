@@ -5,6 +5,7 @@ import { Game } from '../../src/sim/index.ts';
 import floor from '../../content/missions/12-quiet-floor/index.ts';
 import { BLIND_WAY, NOVICES, UP, areas } from '../../content/missions/12-quiet-floor/places.ts';
 import { alarmed, body, ring, slot, sounds } from '../../content/missions/12-quiet-floor/ears.ts';
+import { wayOut } from '../../content/missions/12-quiet-floor/fire.ts';
 import { LOCK, wayUp } from '../../content/missions/12-quiet-floor/door.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
@@ -227,4 +228,27 @@ test('whoever goes down during the alarm begins again in a quiet house, with the
   assert.ok(Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) > 14, 'far away');
   run(g, 3, at);
   assert.ok(!alarmed(g.runtime as never));
+});
+
+test('a shot that visibly severs the rope stops the ringer', () => {
+  const g = start();
+  g.runtime.activate(g.s.props.findIndex((p) => p.id === 'silence'));
+  g.s.army.hp[slot(g.runtime, 'monk/ringer')] -= 1;
+  const events = run(g, 15, FAR);
+  assert.equal(heard(events, 'alkek/bell'), 0);
+  assert.equal(heard(events, 'monk/finds'), 1);
+});
+
+test('the escape runs from four to the south stair, then the alarm lamp opens the door', () => {
+  const g = start('door'), c = g.runtime;
+  g.s.players[0].position = [-396, 13, 17];
+  assert.deepEqual(wayOut(c), [-415, 13, 88]);
+  assert.equal(c.prop('lock')?.active, false);
+  g.s.used.push('exit');
+  run(g, 0.2, areas.exit.center);
+  assert.ok(c.prop('lock')?.active);
+  assert.deepEqual(wayOut(c), c.prop('lock')!.position);
+  g.runtime.activate(g.s.props.findIndex((p) => p.id === 'lock'));
+  assert.equal(heard(run(g, 0.1, areas.exit.center), 'door/opens'), 1);
+  assert.deepEqual(wayOut(c), areas.breakIn.center);
 });

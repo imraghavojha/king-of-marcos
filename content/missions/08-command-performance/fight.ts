@@ -372,6 +372,11 @@ export function fight(c: C) {
   if (!silenced(c)) turns(c);
   if (silenced(c) && mark(c, 'herald/quiet')) c.act({ signal: 'herald/silent' });
   offers(c);
+  const o = g.s.objective, rig = current(c);
+  if (o?.id === 'herald' && rig) {
+    const ready = full(c) && c.prop(rig.prop)?.active;
+    o.goal = hiding(c) ? 'Fight the company' : ready ? 'Use the rig now' : lit(c) ? 'Lure him into light' : 'Approach the lit rig';
+  }
 }
 /** One can only pull what would do something: him in the light, or two of his men where it goes. */
 function offers(c: C) {

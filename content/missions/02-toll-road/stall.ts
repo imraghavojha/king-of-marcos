@@ -9,13 +9,13 @@ import { UNDERPASS } from './places.ts';
 // The other one stands behind it and cannot pass. So: push. By hand, faster with more hands, or with the bumper of whatever has one.
 type C = MissionContext;
 /** Just past the fallen leaves, and where the road has begun to fall and it rolls by itself. */
-const FROM = 2553.2, TO = 2585.5, LANE = UNDERPASS, LONG = TO - FROM;
+const FROM = 2553.2, TO = 2577, LANE = UNDERPASS, LONG = TO - FROM;
 /** Where one waits for them: beside the opening, and not in front of the bumper. */
 export const BESIDE: Vec3 = [2560, -31.1, -407];
-/** By hand and alone, in seconds. */
-const PUSH = 34;
+/** By hand, in seconds, for one who has the others beside him. */
+const PUSH = 13;
 const DEAD = 92, EAST = -Math.PI / 2;
-export const props = [{ id: 'stall/push', at: [FROM - 2.9, -29.9, LANE] as Vec3, via: 'use' as const, radius: 2.6, work: PUSH, actions: [] as Action[] }];
+export const props = [{ id: 'stall/push', at: [FROM - 2.9, -29.9, LANE] as Vec3, via: 'use' as const, radius: 2.6, work: PUSH, says: 'Hold: push', actions: [] as Action[] }];
 export const closed: Action[] = [{ setProp: 'stall/push', active: false }];
 
 export const stalled = (c: C) => c.counters['stall/at'] !== undefined && c.counters['stall/over'] === undefined;
@@ -74,17 +74,9 @@ export function stall(c: C) {
     t.speed = Math.min(t.speed, 3.2);
     if (mark(c, 'said/bumper')) c.act(lines.stallBumper);
   }
-  // Nobody pushes: Walt gets out. He is sixty-three.
-  if (theirs || n['stall/last'] === undefined) n['stall/last'] = c.tick;
-  if (since(c, 'stall/last') > (n['said/waltPushes'] === undefined ? 14 : 4)) {
-    n['stall/more'] = (n['stall/more'] ?? 0) + 0.55 / 30;
-    if (mark(c, 'said/waltPushes')) { c.act({ signal: 'stall/walt' }); c.act(lines.stallWalt); }
-  }
-  // It takes too long, and there are eight people under those blankets.
-  if (since(c, 'stall/at') > 26) {
-    n['stall/more'] = (n['stall/more'] ?? 0) + 0.7 / 30;
-    if (mark(c, 'stall/all')) { c.act({ signal: 'stall/all' }); c.act(lines.stallAll); }
-  }
+  // The doors open, and those who can stand push. So one sees what there is to do, and where there is room for one more. By themselves it takes them twenty-five seconds.
+  if (since(c, 'stall/at') > 1.6 && mark(c, 'stall/all')) c.act({ signal: 'stall/all' });
+  if (since(c, 'stall/at') > 4) n['stall/more'] = (n['stall/more'] ?? 0) + (theirs ? 0.35 : 1.1) / 30;
   const k = pushed(c), x = n['stall/x'] + (TO - n['stall/x']) * k, z = n['stall/z'] + (LANE - n['stall/z']) * Math.min(1, k * 6);
   v.position = [x, g.world.groundHeight(x, z, v.position[1] + 0.8), z];
   v.yaw = EAST;
@@ -92,8 +84,6 @@ export function stall(c: C) {
   v.speed = 0;
   v.velocity = [0, 0, 0];
   prop.position = [x - 2.9, v.position[1] + 1.2, z];
-  // Not over Ines or Walt, who may have spoken just now.
-  const quiet = (key: string, s: number) => n[key] === undefined || since(c, key) > s;
-  if (k > 0.5 && k < 0.92 && quiet('stall/all', 4) && quiet('said/waltPushes', 3.8) && mark(c, 'said/rolling')) c.act(lines.stallRolls);
+  if (k > 0.5 && k < 0.92 && mark(c, 'said/rolling')) c.act(lines.stallRolls);
   if (k >= 1 || c.used('stall/push')) { starts(c); c.act(lines.stallStarts); }
 }

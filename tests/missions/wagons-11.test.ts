@@ -131,10 +131,10 @@ test('a gun beside their ears does it too, and one further off does not', () => 
     assert.equal(said(e, 'oxen/bolt'), opens);
   }
 });
-test('the pin takes nine seconds alone, a quarter of the patience with four, and then the wagon is only a wagon', () => {
+test('the pin takes four seconds alone, a quarter less with four, and then the wagon is only a wagon', () => {
   const time = (n: number) => { const g = start(n), from = g.s.time, e = run(g, 15, { at: Array.from({ length: n }, (_, k) => [PIN[0] + 0.3 * k, PIN[1], PIN[2] + 0.4] as Vec3), buttons: Button.use, each: alone, until: (e) => said(e, 'wagons/loose') }); assert.equal(said(e, 'wagons/loose'), 1); assert.ok(board(g) > 0 && board(g) <= 130); return (g.s.time - from) / 30; };
   const one = time(1), four = time(4);
-  assert.ok(one > 7 && one < 11, `alone ${one}`);
+  assert.ok(one > 3 && one < 5, `alone ${one}`);
   assert.ok(four < one * 0.75, `four ${four}`);
 });
 test('she takes the wheel, goes through the loose wagon, and waits for whoever wants to come', () => {
@@ -436,4 +436,11 @@ test('nobody at the fire of the camp sits in a wall, and no two in one place', (
       for (const j of men) if (j < i) assert.ok(Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) > 0.8, 'two in one place');
     }
   }
+});
+test('beside the last wagon on the right somebody walks in, where the mark points, and no car does', () => {
+  const g = start(), land = g.land!, from = land.near(spot(8, -31), 6), to = land.near(PIN, 6, land.part[from]);
+  land.spread(from, 4000, to);
+  const way = land.route(to)!, length = way.reduce((sum, _, i) => (i % 3 || i < 3 ? sum : sum + Math.hypot(way[i] - way[i - 3], way[i + 2] - way[i - 1])), 0);
+  assert.ok(length < 55, `${length.toFixed(0)} m round the wall`);
+  assert.ok(Math.hypot(STAKES[0][0][0] - spot(12.4, 1)[0], STAKES[0][0][2] - spot(12.4, 1)[2]) < 2.4, 'wide enough for a person only');
 });

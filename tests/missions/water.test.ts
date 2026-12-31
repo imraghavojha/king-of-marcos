@@ -222,10 +222,10 @@ test('the drum: nobody beats it before the wall stands, and once they have heard
   // Until they lean on it. Then he is interrupted for so long that they come back, and gives them the rest.
   run(g, 25, { at: LAWN });
   const beat = (seconds: number) => run(g, seconds, { at, buttons: Button.use });
-  assert.ok(!said(beat(6), 'drum/turns'));
+  assert.ok(!said(beat(3.5), 'drum/turns'));
   assert.equal(act(g), 'drum');
   run(g, 60, { at: LAWN });
-  assert.ok(!said(beat(7.9), 'drum/turns'), 'there is no room yet');
+  assert.ok(!said(beat(4.4), 'drum/turns'), 'there is no room yet');
   assert.ok(said(run(g, 25, { at: LAWN, until: (e) => said(e, 'drum/turns') }), 'drum/turns'), 'he had to stay');
 });
 test('the drum: they come past him on both sides, and nobody touches him', () => {
@@ -244,7 +244,7 @@ test('the drum: they come past him on both sides, and nobody touches him', () =>
   const h = start();
   for (const k of [0, 1, 2]) { h.runtime.activate(h.mission.props!.findIndex((p) => p.id === 'wedge' + k)); run(h, 0.2, { at: LAWN }); }
   run(h, 25, { at: LAWN });
-  run(h, 9, { at: [SKIN[0], SKIN[1], SKIN[2] - 1], buttons: Button.use });
+  run(h, 5, { at: [SKIN[0], SKIN[1], SKIN[2] - 1], buttons: Button.use });
   run(h, 20, { at: LAWN });
   assert.equal(act(h), 'drum');
 });
@@ -382,10 +382,10 @@ test('the crew sets out with the first jet, from where nobody looks', () => {
 test('one that is half out is closed as well, once nobody stands at it', () => {
   const g = toCrew();
   // They have one hole less to see to, and half of the third is work somebody has done and left.
-  run(g, 6, { at: [wedges[1][0], -41.35, 45.2], buttons: Button.use });
+  run(g, 4, { at: [wedges[1][0], -41.35, 45.2], buttons: Button.use });
   const half = g.runtime.work('wedge1');
   assert.ok(half > 0.15 && g.runtime.prop('wedge1')?.active, String(half));
-  const events = run(g, 90, { at: LAWN, until: (e) => said(e, 'dam/mended1') });
+  const events = run(g, 150, { at: LAWN, until: (e) => said(e, 'dam/mended1') });
   assert.ok(said(events, 'dam/mended0') && said(events, 'dam/mended1'));
   assert.equal(g.runtime.work('wedge1'), 0);
 });

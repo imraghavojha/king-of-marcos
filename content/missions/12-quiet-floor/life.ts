@@ -7,7 +7,7 @@ import type { World } from '../../../src/sim/world.ts';
 import { fit, unfit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, BROTHERS, type Mark } from './places.ts';
-import { along, alarmed, own, ring, sees, slot, sounds, step, wayTo, type Sound } from './ears.ts';
+import { along, alarmed, own, ring, ropeCut, sees, slot, sounds, step, wayTo, type Sound } from './ears.ts';
 
 // Ten small things that go on in this library whether anybody comes or not. docs/LIFE.md says what they are for, NOTES.md has a line for
 // each. Every one of them makes a sound or takes one away. src/client/stage/missions/12-life.ts draws what they have in their hands.
@@ -239,9 +239,10 @@ function minds(c: C, id: string, k: number, now: Sound[], deaf = false): boolean
     if (t >= (m.slow ?? 0)) { set(GOES); halts(c, key); c.act({ signal: 'monk/goes' }); }
   } else if (n[ear] === GOES) {
     if (!walks(c, i, key, areas[m.rope].center, hurt ? 2.9 : 2.2)) return true;
-    set(c.used('rope') ? WAITS : PULLS);
-    if (c.used('rope')) c.act({ signal: 'monk/finds' });
+    set(ropeCut(c) ? WAITS : PULLS);
+    if (ropeCut(c)) c.act({ signal: 'monk/finds' });
   } else {
+    if (n[ear] === PULLS && ropeCut(c)) { set(WAITS); c.act({ signal: 'monk/finds' }); return true; }
     does(c, i, n[ear] === PULLS ? 'operate' : 'flee');
     if (t > (n[ear] === PULLS ? 1.4 : 26)) { const how = n[ear] === PULLS ? 'bell' : 'horn'; delete n[ear]; ring(c, how); }
   }

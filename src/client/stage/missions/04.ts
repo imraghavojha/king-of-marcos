@@ -1,4 +1,6 @@
 import type { Vec3 } from '../../../shared/types.ts';
+import { LADDER } from '../../../../content/missions/04-new-year/moment.ts';
+import { GATES } from '../../../../content/missions/04-new-year/camp.ts';
 import { COVERS } from '../../../../content/missions/04-new-year/evening.ts';
 import { DECK, ladders } from '../../../../content/missions/04-new-year/camp.ts';
 import { DOWN as STAYS, WALKS } from '../../../../content/missions/04-new-year/king.ts';
@@ -314,8 +316,22 @@ export const newYear: Score = (f) => {
   for (const [k, id] of (['lashing0', 'lashing1'] as const).entries())
     if (f.active(id)) {
       f.put(id, 'towerLashing', f.at(id, 0, -0.56), { yaw: k ? 0.5 : -0.3 });
-      f.light(id + 'light', f.at(id, 0, 0.45, 0.3), 95 + 25 * Math.sin(f.t * 8 + k * 2), 4.5, 0xff9a4a);
+      f.light(id + 'light', f.at(id, 0, 0.45, 0.3), (f.active('lashing' + (1 - k)) ? 430 : 740) + 45 * Math.sin(f.t * 8 + k * 2), 8, 0xffa138);
     } else if (f.has('tower/cut' + k)) f.put(id + 'cut', 'cutLashing', f.at(id, 0, -0.55), { yaw: k * 2 });
+  // The field lamps pick up the challengers as they come in. Light the open west gate
+  // and the rungs beyond it only when the ring catches fire.
+  if (f.is('The bowl') && !f.has('evening/breaks')) {
+    const focus = f.s.objective?.target;
+    if (focus && !f.has('tower/stands') && !f.has('round/3'))
+      f.light('arenaSpot', shift(focus, 0, 4), 1150, 10, 0xffe5b7);
+    if (f.has('champion/enters') && focus) f.light('duelSpot', shift(focus, 0, 5), 1900, 12, 0xffe5b7);
+  }
+  if (f.is('The tower') && !f.has('stadium/salvo')) {
+    const gap = GATES.find((g) => g.name === 'west')!;
+    f.light('openGate', bowl(gap.x, gap.z, 3), 1050, 9, 0xffcf84);
+    f.light('rungs', shift(LADDER, 1, 2.8, 0, yaw), 1800, 10, 0xffcf84);
+    f.light('platform', shift(LADDER, 1, 12, 0, yaw), 2600, 13, 0xffcf84);
+  }
   squire(f);
   lanes(f);
   floor(f);

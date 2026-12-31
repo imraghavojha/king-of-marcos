@@ -5,10 +5,9 @@ import { scatter, scattered, unseen } from './army.ts';
 import { benches, court, held, sides } from './places.ts';
 import { lines } from './lines.ts';
 
-// Out by the way of the pool, four at a time. Whoever has gone ahead looks which way the lantern is walking, and waves. Two lanes, two
-// groups. And when all eight stand at the last door and the bar is off it, the army is coming home by that road.
+// Out by the way of the pool. Whoever has gone ahead looks which way the lantern is walking, and waves: once across the lane, once through
+// the pool. It was four waves, four people at a time, and after the second one had to go back the way he had just come. And when all eight stand at the last door and the bar is off it, the army is coming home by that road.
 export const eight = sides.flatMap((s) => held[s]);
-const groups = [eight.slice(0, 4), eight.slice(4)];
 /** Behind the south gate of the hall, in the passage of the pool, and at its end. */
 export const GATE: Vec3 = [600.5, -36.05, 101.6], PASSAGE: Vec3 = [598.3, -36.11, 118.6], DOOR: Vec3 = [598.4, -36.11, 146.8];
 const spot = (at: Vec3, i: number, z: number): Vec3 => [at[0] - 0.9 + (i % 2) * 1.5, at[1], at[2] + z + (i >> 1) * 1.25];
@@ -21,15 +20,18 @@ export const LANES: { id: string; route: Vec3[]; z: [number, number] }[] = [
 ];
 /** Whom the pens have called (people.ts). */
 const LATE = ['west', 'south', 'dogs', 'front'];
+/** Seconds after which they come without a wave, and after which nobody waits for the last of them. */
+const COME = 4, LATEST = 14;
 /** How many times somebody has waved. */
 export const waved = (c: C) => c.counters['out/n'] ?? 0;
-const target = (n: number): Vec3 => (n < 2 ? PASSAGE : DOOR);
+const WAVES = 2;
+const target = (n: number): Vec3 => (n < 1 ? PASSAGE : DOOR);
 /** Where he who leads them should stand. */
-export const ahead = (c: C): Vec3 => (waved(c) < 4 ? target(waved(c)) : DOOR);
+export const ahead = (c: C): Vec3 => target(waved(c));
 /** Out of the pen, and down to the others. */
 export const gather = (c: C, id: string) => c.act({ person: id, to: waits(eight.indexOf(id)), pace: 'run' });
-const place = (n: number, i: number) => spot(target(n), i, n % 2 ? 4 : 1.4);
-const there = (c: C, n: number) => groups[n % 2].every((id, i) => { const h = c.person(id); return !h || flat(h.position, place(n, i)) < 1.6; });
+const place = (n: number, i: number) => spot(target(n), i, 1.4);
+const there = (c: C, n: number) => eight.every((id, i) => { const h = c.person(id); return !h || flat(h.position, place(n, i)) < 1.6; });
 
 /** Has he got them in front of him? */
 const sees = (c: C, id: string, at: Vec3, reach: number) => {
@@ -83,12 +85,15 @@ export function lead(c: C) {
   const walking = eight.flatMap((id) => { const h = c.person(id); return h ? [h.position] : []; });
   LANES.forEach((l, i) => watch(c, l.id, 'out/seen/' + i, walking, (p) => p[2] > l.z[0] && p[2] < l.z[1], i ? 'pool' : 'laneEnd'));
   // One after the other, and running.
-  if (n) groups[(n - 1) % 2].forEach((id, i) => { if (last > i * 0.4 && mark(c, `out/go/${n}/${id}`)) c.act({ person: id, to: place(n - 1, i), pace: 'run' }); });
-  const ready = n === 0 ? c.elapsed > 2 : there(c, n - 1) || last > 15;
-  if (pressed(c, 'wave') && n < 4) { k['out/n'] = n + 1; k['out/waved'] = c.tick; cue(c, 'out/wave/' + n); return on(c, 'wave', false); }
-  if (n < 4) { const at = target(n), prop = c.prop('wave'); if (prop && flat(prop.position, at) > 0.1) c.act({ moveProp: 'wave', at: [at[0], at[1] + 1.1, at[2]] }); }
-  on(c, 'wave', n < 4 && ready);
-  on(c, 'bar', n === 4 && (there(c, 3) || last > 15) && !c.used('bar'));
+  if (n) eight.forEach((id, i) => { if (last > i * 0.25 && mark(c, `out/go/${n}/${id}`)) c.act({ person: id, to: place(n - 1, i), pace: 'run' }); });
+  const ready = n === 0 ? c.elapsed > 2 : there(c, n - 1) || last > LATEST;
+  // Whoever stands there and does not wave has them come by themselves, and so has whoever is further on already.
+  const at = target(n), waits = n < WAVES && ready && up(c).some((p) => flat(p.position, at) < 5 || (p.position[2] > at[2] && p.position[2] < 152 && Math.abs(p.position[0] - at[0]) < 12));
+  if (!waits) delete k['out/waits']; else k['out/waits'] ??= c.tick;
+  if ((pressed(c, 'wave') || since(c, 'out/waits') > COME) && n < WAVES) { k['out/n'] = n + 1; k['out/waved'] = c.tick; cue(c, 'out/wave/' + n); return (delete k['out/waits'], on(c, 'wave', false)); }
+  if (n < WAVES) { const prop = c.prop('wave'); if (prop && flat(prop.position, at) > 0.1) c.act({ moveProp: 'wave', at: [at[0], at[1] + 1.1, at[2]] }); }
+  on(c, 'wave', n < WAVES && ready);
+  on(c, 'bar', n >= WAVES && (there(c, WAVES - 1) || last > LATEST) && !c.used('bar'));
   // A checkpoint may start here, without the march during the pens.
   if (since(c, 'out') > 0.5 || c.used('bar')) approach(c);
   if (c.used('bar') && mark(c, 'out/opens')) {

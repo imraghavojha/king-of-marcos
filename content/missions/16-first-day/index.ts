@@ -88,19 +88,18 @@ export function firstDay(state: Campaign = {}): FirstDay {
       ...towerWays.map((way, k): Action => ({ spawn: { unit: 'siegeTower', at: way[0], yaw: Math.atan2(way[0][0] - way[1][0], way[0][2] - way[1][2]), group: 'tower' + k, contingent: 'guild', passive: true, pose: 'guard', fixed: true } })),
     ],
     props: [
-      { id: 'basket', at: reach('basket'), via: 'use', radius: 2.4, actions: [] },
-      { id: 'rack', at: 'rack', via: 'use', radius: 2.6, actions: [] },
-      { id: 'bar', at: 'bar', via: 'use', radius: 2.6, work: 6, actions: [] },
-      { id: 'rope', at: reach('rope'), via: 'use', radius: 3.2, repeat: true, actions: [] },
-      { id: 'seat', at: 'seat', via: 'use', radius: 1.9, actions: [] },
-      { id: 'bench', at: reach('bench'), via: 'use', radius: 1.7, actions: [] },
+      { id: 'basket', says: 'Light basket', at: reach('basket'), via: 'use', radius: 2.4, actions: [] },
+      { id: 'rack', says: 'Fire rockets', at: 'rack', via: 'use', radius: 2.6, actions: [] },
+      { id: 'bar', says: 'Lift the bar', at: 'bar', via: 'use', radius: 2.6, work: 0.8, actions: [] },
+      { id: 'rope', says: 'Take the rope', at: reach('rope'), via: 'use', radius: 3.2, repeat: true, actions: [] },
+      { id: 'seat', says: 'Take your seat', at: 'seat', via: 'use', radius: 1.9, actions: [] },
+      { id: 'bench', says: 'Sit beside him', at: reach('bench'), via: 'use', radius: 1.7, actions: [] },
       ...ladderProps,
       ...lifeProps,
     ],
     acts: [
       {
         id: 'wall',
-        goal: 'Hold the wall',
         region: ['west', 'field'],
         beacon: atWall,
         // The siege has its own rhythm. The director only looks after people who leave.
@@ -128,7 +127,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
       },
       {
         id: 'quad',
-        goal: 'Reach their signal fire',
+        goal: 'Break through the stockade',
         enter: 'done',
         // Not our own camp: nobody may be put there any more.
         region: ['low', 'north', 'south', 'field'],
@@ -180,7 +179,14 @@ export function firstDay(state: Campaign = {}): FirstDay {
         id: 'hill',
         goal: 'Reach Old Main',
         region: ['slope', 'hill'],
-        beacon: 'westDoor',
+        beacon: (c) => {
+          const p = c.players.find((q) => q.health > 0);
+          if (!p) return 'westDoor';
+          const [x, , z] = p.position;
+          if (x > 0) return z > -7 ? 'southDoors' : 'eastPorch';
+          if (x < -111 && Math.abs(z - 4) < 24) return 'flights';
+          return x < -62 ? 'plaza' : 'westDoor';
+        },
         quiet: true,
         breath: 30,
         arrive: [
@@ -213,6 +219,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
         // Through the arch, then turn square to the narrow doorway.
         // A straight line to the seat crosses the wall by the stair bench.
         beacon: (c) => {
+          if (c.counters.seated !== undefined) return null;
           if (c.near('seat', 4.65)) return areas.seat.center;
           if (c.near('turn201', 1.35) || c.near('inside201', 2.6)) return areas.inside201.center;
           return areas.turn201.center;

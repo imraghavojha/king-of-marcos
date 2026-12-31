@@ -66,12 +66,27 @@ export interface Walk {
   done: number;
   at?: number;
   v?: number;
+  /** Ticks for which the way has waited for him. */
+  held?: number;
 }
+/** Metres he may be away from where the way has him before it waits, and ticks for which it does. */
+const APART = 1.2, HELD = 240;
 /**
  * One tick on a way that is fixed. The order goes on at an even `pace` (as it stands in the code), his legs come after it: they get going, and they
- * slow down before the end or when the order waits for somebody. Returns the metres he has gone, or null if the way is over. The caller asks `along` where that is.
+ * slow down before the end or when the order waits for somebody. `him`: where he really is. Whoever is held up at a door, by others or by a car, is waited
+ * for: the way is not over because the time for it is, and at its end he has come within `last` metres. Returns the metres he has gone, or null if the way is over. The caller asks `along` where that is.
  */
-export function onWay(c: Walk, pace: number, kind: Gear = gearOf[U.levy]): number | null {
+export function onWay(c: Walk, pace: number, kind: Gear = gearOf[U.levy], him?: { x: number; z: number }, last = APART): number | null {
+  const now = gait.on ? c.at : c.done;
+  if (him && now !== undefined && (c.held ?? 0) < HELD) {
+    let left = now, k = 3;
+    for (; k + 3 < c.way.length; k += 3) { const d = Math.hypot(c.way[k] - c.way[k - 3], c.way[k + 2] - c.way[k - 1]); if (left <= d) break; left -= d; }
+    const dx = c.way[k] - c.way[k - 3], dz = c.way[k + 2] - c.way[k - 1], t = Math.min(1, left / (Math.hypot(dx, dz) || 1));
+    let rest = Math.hypot(dx, dz) - left;
+    for (let n = k + 3; n < c.way.length; n += 3) rest += Math.hypot(c.way[n] - c.way[n - 3], c.way[n + 2] - c.way[n - 1]);
+    if (Math.hypot(c.way[k - 3] + dx * t - him.x, c.way[k - 1] + dz * t - him.z) > Math.min(APART, last + Math.max(0, rest))) { c.held = (c.held ?? 0) + 1; c.v = 0; return now; }
+    delete c.held;
+  }
   c.done += fit(pace) / 30;
   if (!gait.on) return c.done;
   let far = 0;

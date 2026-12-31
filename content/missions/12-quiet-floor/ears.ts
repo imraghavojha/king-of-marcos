@@ -132,6 +132,7 @@ export function people(c: C) {
   for (const [x, y, z, yaw] of COPYISTS) c.act({ spawn: { unit: 'surgeon', at: [x, y, z], group: 'copyists', pose: 'work', yaw, fixed: true, contingent: 'lantern' } });
 }
 
+export const ropeCut = (c: C) => c.used('rope') || c.used('silence');
 export const alarmed = (c: C) => c.counters.alarm !== undefined;
 /** The bell, or something as loud. */
 export function ring(c: C, why: 'bell' | 'horn' | 'door') {
@@ -322,13 +323,19 @@ function brother(c: C, b: Brother, now: Sound[], going: number): boolean {
   if (state === EAR.goes) {
     const from: Vec3 = [counters[key + '/x'], counters[key + '/y'], counters[key + '/z']], d = (counters[key + '/d'] += (hurt ? 2.9 : 2.2) / 30);
     if (step(c, i, wayTo(c, from, areas[b.rope].center), d, true)) {
-      counters[key] = c.used('rope') ? EAR.waits : EAR.pulls;
+      counters[key] = ropeCut(c) ? EAR.waits : EAR.pulls;
       counters[key + '/t'] = c.tick;
-      if (c.used('rope')) {
+      if (ropeCut(c)) {
         c.act({ signal: 'monk/finds' });
         if (mark(c, 'said/cut')) c.act(lines.cut);
       }
     }
+    return true;
+  }
+  if (state === EAR.pulls && ropeCut(c)) {
+    counters[key] = EAR.waits;
+    counters[key + '/t'] = c.tick;
+    c.act({ signal: 'monk/finds' });
     return true;
   }
   v.anim[i] = state === EAR.pulls ? anim.operate : anim.flee;

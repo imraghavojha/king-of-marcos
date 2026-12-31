@@ -42,6 +42,7 @@ export class Mirror {
       if (!(world.hp[panel] > 0) || world.hp[panel] > force) return false;
       this.expected.set(panel, { hp: world.hp[panel], steps: 45 });
       world.hp[panel] = 0;
+      world.revision++;
       return true;
     }));
   }
@@ -107,7 +108,7 @@ export class Mirror {
     if (me && inOtherHands(me)) this.predictor.look(frame); else this.predictor.step(frame);
     this.drive.step(frame);
     // It did not break after all.
-    for (const [panel, e] of this.expected) if (!--e.steps) { this.level.world.hp[panel] = e.hp; this.expected.delete(panel); }
+    for (const [panel, e] of this.expected) if (!--e.steps) { this.level.world.hp[panel] = e.hp; this.level.world.revision++; this.expected.delete(panel); }
   }
   /**
    * Where to draw him in this frame. Who drives sits in the car as this machine expects it, and that car takes the place of the one

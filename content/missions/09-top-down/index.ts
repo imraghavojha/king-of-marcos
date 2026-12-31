@@ -56,6 +56,22 @@ function knocking(c: C): Vec3 | string {
 }
 /** Far enough away, or beside the van, which stands just at that distance. */
 const atVan = (p: PlayerState) => Math.hypot(p.position[0] - areas.van.center[0], p.position[2] - areas.van.center[2]) < 9;
+/** Follow the open side of the podium. The van is uphill and behind
+ * two walls from the lobby. A split party needs the exit of the one still in. */
+export function wayOutside(c: C): Vec3 | null {
+  const p = standing(c).filter(p => !outside(c, p)).sort((a, b) => b.position[1] - a.position[1])[0];
+  if (!p) return null;
+  const [x, y] = inTower(p.position[0], p.position[2]);
+  if (x < -18) return spot(1, -54, 5, -1);
+  if ((floorOf(p) >= 3 || x >= 19) && y < 15) {
+    if (x < 7 && y > 1) return spot(3, 8, 4.6);
+    if (x < 12 && Math.abs(y + 0.6) > 2) return spot(3, 8, -0.6);
+    if (x < 33) return spot(3, 34, -4);
+    if (x < 39) return spot(3, 40.6, -4);
+    return areas.van.center;
+  }
+  return y < 18 ? spot(1, -3.3, 20) : y < 29 ? areas.steps.center : areas.clear.center;
+}
 /** Once out, he stays out while he waits for the others, unless he goes back to it. */
 function outside(c: C, p: PlayerState) {
   const far = clearance(p.position[0], p.position[2]), k = 'out/' + p.id;
@@ -71,7 +87,17 @@ const turned = (p: PlayerState) => {
 };
 /** It falls when all of them are out and one of them sees it: on stopping at the van, on turning round, or after standing about long enough. After forty seconds outside it falls wherever they are. */
 function seen(c: C) {
-  if (!standing(c).length || living(c).filter((p) => !outside(c, p)).length) return forget(c, 'outside'), false;
+  if (!standing(c).length || living(c).some(p => !outside(c, p))) {
+    forget(c, 'outside');
+    // Nobody left within the collapse footprint. Don't wait for a friend
+    // who stopped just short of the old 25 m line.
+    if (c.id !== 'out' || occupied(c, 6) || !standing(c).some(p => outside(c, p))) {
+      forget(c, 'out/clear');
+      return false;
+    }
+    mark(c, 'out/clear');
+    return since(c, 'out/clear') > 8;
+  }
   mark(c, 'outside');
   return since(c, 'outside') > 40 || standing(c).some((p) => (atVan(p) && Math.hypot(p.velocity[0], p.velocity[2]) < fit(3)) || (near(p, 60) && turned(p)) || (near(p, 45) && since(c, 'outside') > 10));
 }
@@ -162,7 +188,7 @@ export default {
     { person: 'guard', kind: 'neighbour', at: 'post' },
     { person: 'sister', kind: 'neighbour', at: [95.4, -23.4, 24.6] },
     { vehicle: 'suburban', at: 'van', yaw: 0.9, tag: 'van' },
-    ...['planks', 'hang', 'mast', 'answer', 'stay', 'beam', 'bar', 'door', 'lamp', 'post', 'hook', 'brake', 'crate', ...Object.keys(ROUND).map((k) => 'round/' + k), ...LOADS, ...ROPES.map((_, k) => 'rope' + k)].map((id) => ({ setProp: id, active: false })),
+    ...['hang', 'mast', 'answer', 'stay', 'beam', 'bar', 'door', 'lamp', 'post', 'hook', 'brake', 'crate', ...Object.keys(ROUND).map((k) => 'round/' + k), ...LOADS, ...ROPES.map((_, k) => 'rope' + k)].map((id) => ({ setProp: id, active: false })),
     ...things.map(({ id }) => ({ setProp: id, active: false })),
     // Beside the chair on top of the plant box, for whoever climbs up there.
     { reward: 'huntingRifle', at: spot(12, CHAIR.at[0] + 0.7, CHAIR.at[1], CHAIR.up) },
@@ -178,27 +204,25 @@ export default {
   props: [
     ...things,
     { id: 'radio', at: spot(12, 4.9, 5.1, 1.1), via: 'use', radius: 2.4, says: 'Use the radio', work: 1.4, actions: [cue('radio/on')] },
-    { id: 'mast', at: spot(12, 1.1, -5.4, 3.7), via: 'use', radius: 2, says: 'Hold: raise the mast', work: 5, actions: [cue('mast/up')] },
-    { id: 'stay', at: spot(12, 1.1, -5.4, 3.7), via: 'use', radius: 2, says: 'Hold the mast up', work: 14, actions: [cue('mast/held')] },
+    { id: 'mast', at: spot(12, 1.1, -5.4, 3.7), via: 'use', radius: 2, says: 'Raise the mast', work: 3.6, actions: [cue('mast/up')] },
+    { id: 'stay', at: spot(12, 1.1, -5.4, 3.7), via: 'use', radius: 2, says: 'Brace the mast', work: 2, actions: [cue('mast/held')] },
     { id: 'answer', at: spot(12, 4.9, 5.1, 1.1), via: 'use', radius: 2.4, says: 'Answer', work: 0.8, actions: [cue('radio/answer')] },
     { id: 'bar', at: spot(10, 1.7, 4.9, 0.7), via: 'use', radius: 1.9, says: 'Take the bar', actions: [cue('bar/taken')] },
     // The lamp on their chest, for whoever has it to himself. crate.ts
     { id: 'crate', at: spot(10, -6.1, -2, 0.02), via: 'use', radius: 1.9, work: 0.5, actions: [] },
-    // Somebody is shut in behind the boards. Whoever stands there pulls at them until the first jolt takes them; hands alone are never enough.
-    { id: 'planks', at: spot(8, -1.95, 4.4, 1.1), via: 'use', radius: 2.9, says: 'Hold: pull the boards off', work: 60, actions: [] },
-    { id: 'door', at: spot(9, -5.1, -10.2, 1.1), via: 'use', radius: 2, says: 'Hold: force the door', work: 4.5, actions: [] },
+    { id: 'door', at: spot(9, -5.1, -10.2, 1.1), via: 'use', radius: 2, says: 'Pry open', work: 1.2, actions: [] },
     ...LOADS.map((id, k) => ({ id, at: spot(5, ...BALES[k], 0.02), via: 'use' as const, radius: 2, heavy: { to: spot(5, ...LOADING), within: NEAR }, actions: [cue('lift/' + id)] })),
     // His last round, and whoever would like to do some of it for him. people.ts
-    ...([['pane', spot(9, -3.6, 11.2, 0.9)], ['book', areas.book.center]] as const).map(([k, at]) => ({ id: 'round/' + k, at: [at[0], levels[8] + 0.9, at[2]] as Vec3, via: 'use' as const, radius: 1.9, work: 3, actions: [] })),
-    { id: 'lamp', at: spot(3, 2.6, 4.2, 1.1), via: 'use', radius: 2.4, says: 'Hold: light the lamp', work: 14, actions: [cue('ward/light')] },
-    { id: 'post', at: spot(3, ...FRAME, 0.9), via: 'use', radius: 2, says: 'Hold: lift the post', hold: { open: [cue('ward/post')], shut: [cue('ward/slips')], lasts: 1, wedge: 12 }, actions: [] },
+    ...([['pane', spot(9, -3.6, 11.2, 0.9)], ['book', areas.book.center]] as const).map(([k, at]) => ({ id: 'round/' + k, at: [at[0], levels[8] + 0.9, at[2]] as Vec3, via: 'use' as const, radius: 1.9, work: 1, says: k === 'pane' ? 'Check the window' : 'Sign the book', actions: [] })),
+    { id: 'lamp', at: spot(3, 2.6, 4.2, 1.1), via: 'use', radius: 2.4, says: 'Light the lamp', work: 2, actions: [cue('ward/light')] },
+    { id: 'post', at: spot(3, ...FRAME, 0.9), via: 'use', radius: 2, says: 'Brace the post', hold: { open: [cue('ward/post')], shut: [cue('ward/slips')], lasts: 1, wedge: 2 }, actions: [] },
     { id: 'brake', at: spot(5, -3, -4.2, 1.1), via: 'use', radius: 2.3, says: 'Release the brake', work: 1.2, actions: [cue('lift/brake')] },
-    { id: 'hook', at: spot(5, SHAFT.x, SHAFT.middle + 0.35, 0.9 - CAUGHT), via: 'use', radius: 2.2, says: 'Hold: free the hook', work: 8, actions: [cue('lift/hook')] },
-    ...ROPES.map((at, k) => ({ id: 'rope' + k, at: spot(2, ...at, 0.8), via: 'use' as const, radius: 1.8, work: 2.4, actions: [cue('two/rope/' + k)] })),
-    { id: 'beam', at: spot(2, ...BEAM, 1.1), via: 'use', radius: 2.2, says: 'Hold: lift the beam', work: 6, actions: [cue('two/beam')] },
+    { id: 'hook', at: spot(5, SHAFT.x, SHAFT.middle + 0.35, 0.9 - CAUGHT), via: 'use', radius: 2.2, says: 'Free the hook', work: 1.5, actions: [cue('lift/hook')] },
+    ...ROPES.map((at, k) => ({ id: 'rope' + k, at: spot(2, ...at, 0.8), via: 'use' as const, radius: 1.8, work: 1, says: 'Cut rope', actions: [cue('two/rope/' + k)] })),
+    { id: 'beam', at: spot(2, ...BEAM, 1.1), via: 'use', radius: 2.2, says: 'Lift the beam', work: 1.5, actions: [cue('two/beam')] },
     { id: 'hang', at: spot(6, 0, 11, 1.3), via: 'use', radius: 2.7, says: 'Hang the cloth out', work: 0.8, actions: [] },
-    ...ROLLS.map((id, i) => ({ id, at: rolls[i], via: 'use' as const, radius: 2.2, actions: [] })),
-    ...piles.filter((p) => !p.holds).map(({ id, level, x }) => ({ id: 'pile' + level, at: spot(level, x, -1.3, 0.9), via: 'use' as const, radius: 2.4, work: 3, actions: [{ collapse: id }] })),
+    ...ROLLS.map((id, i) => ({ id, at: rolls[i], via: 'use' as const, radius: 2.2, says: 'Take red cloth', actions: [] })),
+    ...piles.filter((p) => !p.holds).map(({ id, level, x }) => ({ id: 'pile' + level, at: spot(level, x, -1.3, 0.9), via: 'use' as const, radius: 2.4, work: 1.5, says: 'Pull clear', actions: [{ collapse: id }] })),
     { id: 'sling', at: 'engineHill', via: 'shot', radius: 3, actions: [{ group: 'engines', pose: 'flee' }] },
   ],
   // Whoever loses no health is pressed twice as soon, by those who are there already, and one warned shot or throw comes from the side. See src/sim/second.ts.
@@ -330,7 +354,7 @@ export default {
     {
       // What three stones have done to the stairs. shaft.ts
       id: 'lift',
-      goal: 'Get to the lift',
+      goal: 'Load the lift',
       region: ['red'],
       enter: 'done',
       beacon: liftGoal,
@@ -417,10 +441,10 @@ export default {
     },
     {
       id: 'out',
-      goal: 'Get outside',
+      goal: 'Get everyone clear',
       region: ['low', 'around'],
       enter: 'done',
-      beacon: 'van',
+      beacon: wayOutside,
       arrive: [{ director: true }, cue('van/horn'), cue('cars/horns')],
       pressure: { limit: 9, mobs: false, every: [14, 22], rest: [18, 28], mix: stairs },
       beats: [
@@ -443,7 +467,7 @@ export default {
       region: ['around'],
       enter: 'done',
       quiet: true,
-      beacon: () => null,
+      beacon: (c) => occupied(c, 6) ? wayOutside(c) : null,
       // The scene runs over the last fifteen seconds and goes dark while the building still falls. src/client/stage/film/scenes/top-down.ts
       arrive: [{ director: false }, cue('look/back'), cue('film/down')],
       beats: [

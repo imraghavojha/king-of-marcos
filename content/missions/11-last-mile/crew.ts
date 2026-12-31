@@ -24,6 +24,12 @@ const members = (c: C, group: string) => {
 };
 export const truck = (c: C) => c.vehicle('truck');
 
+/** Nothing on wheels offers its door before the engine of the truck has been seen to: the truck is dead, and in another car one only drove away from the cooler. */
+export function dead(c: C) {
+  if (c.elapsed <= 1 || c.used('bonnet') || c.counters.engine !== undefined) return;
+  for (const car of host(c).s.vehicles) c.counters['shut/' + car.id] = c.tick + 2;
+}
+
 /** They sit there from the beginning, with their hands on their knees, and follow you with their eyes. */
 export function kerb(c: C) {
   const g = host(c), v = g.s.army.view;

@@ -6,23 +6,23 @@ import { lines } from './lines.ts';
 
 // Before they are at the doors: four things that somebody who works here knows, and then nothing more to do but listen to the ram. Each of them comes back once, on
 // the bridge or in the dark, so whoever holds the hall later holds it with what he did here.
-export interface Thing { id: string; at: Vec3; work: number }
+export interface Thing { id: string; at: Vec3; work: number; says: string }
 const high = (p: Vec3, y: number): Vec3 => [p[0], p[1] + y, p[2]];
 export const things: Thing[] = [
   /** The weights, on their rack, across the south gate. The first ones from the pool stay outside. */
-  { id: 'rack', at: [600.4, -35.2, 99.4], work: 6 },
+  { id: 'rack', at: [600.4, -35.2, 99.4], work: 2, says: 'Hold: block the gate' },
   /** The chain of the dogs, round the north gate. */
-  { id: 'chain', at: high(court(0.6, 0, -33), 1), work: 5 },
+  { id: 'chain', at: high(court(0.6, 0, -33), 1), work: 1.5, says: 'Hold: chain the gate' },
   /** Floor wax, in front of the west stand. Nobody told them it was wet. */
-  { id: 'wax', at: high(court(-9.4, 0, -11.6), 0.8), work: 6 },
+  { id: 'wax', at: high(court(-9.4, 0, -11.6), 0.8), work: 1.5, says: 'Hold: wax the floor' },
   /** Sixty basketballs in a cage, pushed to the edge of the upper rows. */
-  { id: 'cage', at: high(seat(-20.8, -5), 0.8), work: 6 },
+  { id: 'cage', at: high(seat(-20.8, -5), 0.8), work: 2, says: 'Hold: push the cage' },
 ];
 export const BALLS: Vec3 = high(seat(-20.8, -5), 0.9);
 export const done = (c: C, id: string) => c.used(id);
 export const count = (c: C) => things.filter((t) => done(c, t.id)).length;
 /** Everything is where it should be, and they are not in yet. Seconds after the first of it, and at the latest. */
-const HEARS = 12, LATEST = 62, MORE = 13;
+const HEARS = 6, LATEST = 62, MORE = 13;
 /** All four: then one sits there and hears the ram, three times. Otherwise they come sooner to whoever does nothing, and nobody is taken away from what he has in his hands. */
 export const enough = (c: C) => since(c, 'ready/all') > HEARS || (since(c, 'ready/at') > LATEST + MORE * count(c) && count(c) < things.length && !things.some((t) => c.work(t.id) > 0));
 export const next = (c: C): Vec3 | null => {

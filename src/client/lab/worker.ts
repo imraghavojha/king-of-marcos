@@ -18,6 +18,7 @@ export type ToLab =
   | { type: 'watch'; on: boolean }
   | { type: 'report'; build: string };
 export type FromLab =
+  | { type: 'listening' }
   | { type: 'ready' }
   | { type: 'failed'; message: string }
   | { type: 'loading'; done: number }
@@ -49,6 +50,9 @@ const broken = () => {
 self.onmessage = async ({ data }: MessageEvent<ToLab>) => {
   try { await handle(data); } catch (error) { say({ type: 'failed', message: error instanceof Error ? error.stack ?? error.message : String(error) }); }
 };
+
+// Rapier initializes asynchronously before this module installs its message handler.
+say({ type: 'listening' });
 
 async function handle(data: ToLab) {
   if (data.type === 'start') {

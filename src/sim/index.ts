@@ -16,6 +16,7 @@ import { treesTick } from './trees.ts';
 import { ghostsOf } from './ghost-trunks.ts';
 import type { InputFrame, PlayerId, SessionConfig, SimEvent, Snapshot, Vec3 } from '../shared/types.ts';
 import { MAX_PLAYERS } from '../shared/constants.ts';
+import { authority, forgetEngine } from './authority.ts';
 import { onGrid, newMotion } from '../shared/movement.ts';
 import { WEAPON_STATS } from '../shared/weapons.ts';
 import { comesWith } from '../shared/supplies.ts';
@@ -350,6 +351,7 @@ export class Game implements Sim {
     Object.assign(f, clean(frame));
   }
   save() {
+    forgetEngine(this);
     return { mission: this.mission.id, state: structuredClone(this.s), departures: { ...this.departures } };
   }
   /** A saved campaign starts a fresh game. A later wipe must retry this checkpoint too. */
@@ -381,6 +383,7 @@ export class Game implements Sim {
     }
     if (this.world.ground && this.s.flood) this.s.flood = Object.assign(this.world.ground.flood, this.s.flood);
     this.world.revision++;
+    forgetEngine(this);
     // The ways it has worked out belong to what is being forgotten. Kept, the same checkpoint would go on differently each time.
     this.crowd = new Crowd();
     remap(this);
@@ -625,6 +628,7 @@ export class Game implements Sim {
     }
     this.safe('bereftTick', bereftTick);
     this.safe('keepSafe', keepSafe);
+    this.safe('authority', authority);
     this.safe('tellBodies', tellBodies);
     this.safe('tell', tell);
     // Mission hooks can govern the motor after the physics step.

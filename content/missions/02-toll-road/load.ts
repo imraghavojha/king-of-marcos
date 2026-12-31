@@ -16,8 +16,8 @@ export type Load = (typeof LOADS)[number];
 export const stacks: Record<Load, Vec3> = { doors: [2398.4, -28.6, -380.4], chest: [2401.6, -28.7, -379.2], gas: [2404.8, -28.8, -378] };
 const LOT = stacks.chest;
 export const props = [
-  ...LOADS.map((id) => ({ id: 'load/' + id, at: stacks[id], via: 'use' as const, radius: 2, work: 0.8, actions: [] as Action[] })),
-  { id: 'hood', at: LOT, via: 'use' as const, radius: 2.6, work: 4, repeat: true, actions: [] as Action[] },
+  ...LOADS.map((id) => ({ id: 'load/' + id, at: stacks[id], via: 'use' as const, radius: 2, says: { doors: 'Armour the car', chest: 'Load the medicine', gas: 'Load the propane' }[id], work: 0.8, actions: [] as Action[] })),
+  { id: 'hood', at: LOT, via: 'use' as const, radius: 2.6, says: 'Hold: cool the engine', work: 2.5, repeat: true, actions: [] as Action[] },
 ];
 export const closed: Action[] = props.map(({ id }) => ({ setProp: id, active: false }));
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -87,7 +87,7 @@ export function boils(c: C, car: number) {
   hood.position = front;
   if (!hood.active && !c.used('hood')) c.act({ setProp: 'hood', active: true });
   // Nobody has to. After a while the man who has waited two days for this does it himself.
-  const alone = since(c, 'steam') > (c.work('hood') === 0 ? 15 : 45);
+  const alone = since(c, 'steam') > (c.work('hood') === 0 ? 9 : 30);
   if (!c.used('hood') && !alone) return true;
   counters.cooled = c.tick;
   v.health = Math.min(handling[v.kind].hp, v.health + (alone ? 60 : 200));
