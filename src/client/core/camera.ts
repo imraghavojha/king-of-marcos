@@ -142,6 +142,10 @@ const LEAP = 0.3;
 const PASSES = [0.5, 0.7, 0.9, 1.1] as const, SKIRTS = 0.6;
 /** How far the lens rises over men, as a share of its distance: 20 degrees over his eyes. Higher, with a wall behind it and a metre and a half away, one sees his cap and nobody who strikes at him. */
 const OVER_MEN = 0.36;
+/** Metres within which somebody can strike at him, and degrees the picture may open for that one beyond the player's own width while he aims. */
+const BESET = 2.2, OPENS = 7;
+/** Metres behind him, straight or half to a side, within which a wall counts as one at his back, and above him under which he is in a room. */
+const BACKED = 5, ROOFED = 12;
 /** Radians downward the hand takes over from the picture when he begins to aim. Only over men: the rest was to keep him in sight below a raised lens, and beside a wall the cross stays on what it was on. */
 const BOWED = 0.12;
 /** Radians beside the middle of the picture at which a rider stands when the lens is close beside him. */
@@ -227,6 +231,11 @@ export function overCab(eye: Vec3, cars: readonly VehicleState[], margin = 0.28)
   return rise;
 }
 
+/** A boat near him, and the box she fills from her keel to her roof: half her width, half her length. The lens keeps HULL_GAP metres from it. */
+interface Hull { x: number; y: number; z: number; c: number; s: number }
+const HULL = [[-1.5, -0.4, -4.7], [1.5, 2.55, 4.7]] as const, HULL_GAP = 0.12;
+const inHull = (v: Hull, x: number, y: number, z: number, gap: number) => { const X = x - v.x, Z = z - v.z, up = y - v.y; return up > HULL[0][1] - gap && up < HULL[1][1] + gap && Math.abs(X * v.c - Z * v.s) < HULL[1][0] + gap && Math.abs(X * v.s + Z * v.c) < HULL[1][2] + gap; };
+
 export class ChaseCamera {
   yaw = 0;
   pitch = 0;
@@ -273,7 +282,7 @@ export class ChaseCamera {
   /** Siege engines are soldiers to the simulation, so rays through the world don't meet them. The game hands them over here. */
   army: SoldierView | null = null;
   /** 1 in the middle of a crowd. The lens then rises and looks over the heads, or the picture is full of other men's backs. */
-  private crush = 0;
+  private crush = 0; /** Degrees the picture stays wider while he aims, for somebody at arm's length beside him. */ private beset = 0;
   private lift = 0;
   private cabLift = 0;
   /** How far the raised lens looks down, in radians. What was under the crosshair a few steps ahead stays under it. Belongs to the aim. */
@@ -424,6 +433,13 @@ export class ChaseCamera {
   private under = 0;
   private follow(dt: number, player: PlayerState, shown: Vec3, world: World | null) {
     this.rolls = false; const { engine, count } = this.army ?? { engine: undefined, count: 0 }; if (engine) for (let i = 0; i < count && !this.rolls; i++) this.rolls = engine[i] > 0;
+    // A boat is not in the town's walls either. Whoever is aboard looks out of her, everybody else sees her from outside, also from a gap narrower than the lens likes.
+    this.hulls.length = 0; if (player.vehicle === null && !this.apart) for (const v of this.others?.vehicles ?? []) {
+      if (v.kind !== 'glassBoat' || v.id === player.deck || Math.hypot(v.position[0] - shown[0], v.position[2] - shown[2]) > 14) continue;
+      const h = 2 * Math.atan2(v.rotation[1], v.rotation[3]), hull = { x: v.position[0], y: v.position[1], z: v.position[2], c: Math.cos(h), s: Math.sin(h) };
+      if (!inHull(hull, shown[0], shown[1] + 0.6, shown[2], 0) && !inHull(hull, shown[0], shown[1] + 1.5, shown[2], 0)) this.hulls.push(hull);
+    }
+    this.rolls ||= this.hulls.length > 0;
     const g = calm.matches ? null : this.guide;
     this.star = !!g && this.finds.mission === '10-epiphany' && g.pull >= 0.9 && g.at[1] - shown[1] > 16;
     this.idle += dt; const v = player.velocity, pace = Math.hypot(v[0], v[2]); this.rests = pace < 0.3 ? this.rests + dt : 0; this.runs = ease(this.runs, pace > 2.6 && player.vehicle === null ? 1 : 0, 5, dt);
@@ -1027,6 +1043,9 @@ export class ChaseCamera {
     camera.rotation.set(elevation - Math.atan2(this.cabLift, 7), heading + (road?.look ?? 0), cant * punch + (road?.roll ?? 0) + this.slant * (driving ? 0 : 1), 'YXZ');
     const scope = SCOPED[player.weapon] ?? 0.72;
     let fov = settings.fov * (1 + (scope - 1) * z) + 1.25 * this.pace + wide + this.close * (17 - 6 * z);
+    // He aims, and whoever strikes at him stands beside him: the picture narrows only as far as that one stays in it, or opens a little.
+    { let need = 0; if (walking && player.aiming && this.army) { need = 9; const s = Math.sin(this.yaw), c = Math.cos(this.yaw), v = this.army; for (let i = 0; i < v.count; i++) { const x = v.x[i] - shown[0], q = v.z[i] - shown[2], ahead_ = -x * s - q * c; if (v.anim[i] === DEATH || v.engine?.[i] || ahead_ < 0 || Math.hypot(x, q) > BESET || Math.abs(v.y[i] - shown[1]) > 1.5) continue; const X = v.x[i] - this.position[0], Q = v.z[i] - this.position[2], deep = -X * s - Q * c; if (deep > 0.3) need = Math.min(need, Math.abs(X * c - Q * s) / deep); } if (need === 9) need = 0; }
+      const to = need ? Math.max(0, Math.min(settings.fov + OPENS, (Math.atan((need * 1.08) / (camera.aspect || 16 / 9)) * 360) / Math.PI) - fov) : 0; this.beset = Math.abs(this.beset - to) < 0.02 ? to : ease(this.beset, to, to > this.beset ? 9 : 2.5, dt); fov += this.beset; }
     fov = mix(mix(fov, settings.fov, lies), Math.max(settings.fov, Math.min(fov, settings.fov + 8)) + this.blowLens.wider, blow);
     fov += (Math.min(fov,48)-fov)*this.steady.closeUp;
     // A downed player still needs to see the threat and the way out.
@@ -1153,7 +1172,7 @@ export class ChaseCamera {
       end[0], end[1] - offset, end[2], radius, base + 2 * radius);
     // SpringArm3D's safe fraction, with an additional ray for scenery that
     // has no physical body (an open door, for example).
-    const wall = solidRay(world, anchor, arm, length + radius, true);
+    const wall = this.hard(world, anchor, arm, length + radius);
     let safe = Math.max(0.12, Math.min(length, wall - radius));
     if (!clear(point(safe))) {
       let lo = 0, hi = safe;
@@ -1180,21 +1199,23 @@ export class ChaseCamera {
       // Prefer giving up a little distance to crossing a post in one
       // frame. Slide back to the original orbit once that line opens.
       let best = Infinity, chosen = safe;
-      const limit = Math.atan(half * aspect);
+      // Not to the very edge: he stood there with half his face cut off for as long as the wall was behind him.
+      const limit = Math.atan(half * aspect * 0.93);
       // Include the outermost visible direction on both sides. A narrow
       // opening can fall between the last sample and the frame edge.
-      for (let i = 0; i <= 2 * limit / 0.05 + 1 && (i * 0.05 * min) ** 2 < best; i++) for (const sign of [toward, -toward]) {
-        const offset = angle + decay + sign * i * 0.05;
+      // Where the way back is shut it stays as it was: the search in steps of 0.05 from a way back of another length went round between three places for ever.
+      for (let i = 0; i <= 2 * limit / 0.05 + 1 && (i * 0.05 * min) ** 2 < best; i++) for (const sign of i === 1 && prior ? [0, toward, -toward] : [toward, -toward]) {
+        const offset = angle + (sign ? decay + sign * i * 0.05 : prior);
         if (Math.abs(offset) > limit + 0.05) continue;
         const turn = Math.max(-limit, Math.min(limit, offset)) - angle;
         const ray: Vec3 = [flat * Math.sin(yaw + angle + turn), arm[1], flat * Math.cos(yaw + angle + turn)];
         // Choose the smallest combined change in angle and distance.
         // A tiny turn at the short radius can mean a metre-long cut.
         for (const far of [target, Math.max(min, target - 0.18), min]) {
-          const change = (far - target) ** 2 + (far * i * 0.05) ** 2;
+          const change = (far - target) ** 2 + (sign ? (far * i * 0.05) ** 2 : 0);
           if (change >= best) continue;
           if (far < safe && !decay) break;
-          if (solidRay(world, anchor, ray, far + radius, true) < far + radius - 0.001) continue;
+          if (this.hard(world, anchor, ray, far + radius) < far + radius - 0.001) continue;
           const end: Vec3 = [anchor[0]+ray[0]*far, anchor[1]+ray[1]*far, anchor[2]+ray[2]*far];
           if (!clear(end)) continue;
           best = change; chosen = far;
@@ -1320,8 +1341,10 @@ export class ChaseCamera {
         const shift = across * (1.5 - 0.5 * u * u);
         const lift = Math.sqrt(Math.max(0, space * space - shift * shift)) - above;
         const options = [[shift - across, lift], [side * space - across, 0], [-side * space - across, 0]];
-        choose: for (const step of [0,0.12,0.25,0.4]) for (const [h,v] of options) {
-          if (step && depth-step < 0.4) continue;
+        // Walls on both sides: not as far as it should, but past his head. Straight behind it his cap lay over the cross.
+        const past = [0.85, 0.68].filter((q) => Math.abs(across) < q * space).map((q) => [[side * q * space - across, 0], [-side * q * space - across, 0]]);
+        choose: for (const [some, least] of [[options, 0.4], ...past.map((q) => [q, 0.08] as const)] as const) for (const step of [0,0.12,0.25,0.4]) for (const [h,v] of some) {
+          if (step && depth-step < least) continue;
           const p: Vec3 = [eye[0]+h*right[0]+v*up[0]+step*forward[0],
             eye[1]+v*up[1]+step*forward[1], eye[2]+h*right[2]+v*up[2]+step*forward[2]];
           const d: Vec3 = [p[0]-anchor[0],p[1]-anchor[1],p[2]-anchor[2]], l = Math.hypot(...d);
@@ -1550,12 +1573,17 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
     room: (p) => !(this.about && stops(this.about, p[0], p[1] - 0.1, p[2], 0.2, 0.2)) && !this.inEngine(...p),
     ground: (p) => surface(this.about, p[0], p[2], p[1] + 0.6),
   };
-  /** Is there an engine at all? Asked once in a picture: most games have none. */
-  private rolls = false;
+  /** Is there an engine or a boat at all? Asked once in a picture: most games have none. */
+  private rolls = false; /** The boats near him that he is not aboard of. */ private readonly hulls: Hull[] = [];
   /** Walls, and the boards of an engine: where he walks along a siege tower the lens at his shoulder stood in it. */
   private hard(world: World | null, o: Vec3, d: Vec3, far: number, thin = true): number { const free = solidRay(world, o, d, far, thin); return this.rolls ? this.boards(o, d, free) : free; }
   /** Metres along a line to the side of an engine, at most `far`. A tower that has gone over stands up in walls: its floors. */
   private boards(o: Vec3, d: Vec3, far: number): number {
+    for (const v of this.hulls) {
+      const X = o[0] - v.x, Y = o[1] - v.y, Z = o[2] - v.z, a = [X * v.c - Z * v.s, Y, X * v.s + Z * v.c], b = [d[0] * v.c - d[2] * v.s, d[1], d[0] * v.s + d[2] * v.c]; let near = 0, away = far;
+      for (let k = 0; k < 3; k++) { const low = HULL[0][k] - HULL_GAP, high = HULL[1][k] + HULL_GAP; if (Math.abs(b[k]) < 1e-9) { if (a[k] < low || a[k] > high) away = -1; continue; } const p = (low - a[k]) / b[k], q = (high - a[k]) / b[k]; near = Math.max(near, Math.min(p, q)); away = Math.min(away, Math.max(p, q)); }
+      if (away >= near && near > 0) far = Math.min(far, near);
+    }
     const v = this.army; if (!v?.engine) return far; for (let i = 0; i < v.count; i++) {
       const kind = v.engine[i]; if (!kind || kind > ENGINES.length) continue; const X = o[0] - v.x[i], Y = o[1] - v.y[i], Z = o[2] - v.z[i]; if (X * X + Z * Z > (far + 14) ** 2) continue; if (this.strike && Math.hypot(v.x[i] - this.strike.at[0], v.z[i] - this.strike.at[2]) < 3) continue;
       const c = Math.cos(v.yaw[i]), s = Math.sin(v.yaw[i]), a = [X * c - Z * s, Y, X * s + Z * c], b = [d[0] * c - d[2] * s, d[1], d[0] * s + d[2] * c], [w, h, l] = ENGINES[kind - 1], boxes = kind === 4 && v.anim[i] === DEATH ? [2.9, 5.6, 8.3].map((f) => [[f - 0.06, 0, -2.4], [f + 0.06, 4.2, 2.4]]) : [[[-w, 0, -l], [w, h, l]]];
@@ -1792,7 +1820,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
    */
   private clean(dt: number, eye: Vec3, world: World, near: number, shown: Vec3, player: PlayerState, pitch: number, yaw: number, fov: number, driving: boolean, aims: boolean): number {
     const f = direction(yaw, pitch), rx = Math.cos(yaw), rz = -Math.sin(yaw), ux = -rz * f[1], uy = rz * f[0] - rx * f[2], uz = rx * f[1], tan = Math.tan((fov * Math.PI) / 360), q: Vec3 = [0, 0, 0], cars = this.others?.vehicles ?? [], tall = player.stance === 'crouch' ? 0.65 : 1, part = FREES.find((up) => !inside(world, [shown[0], shown[1] + up * tall, shown[2]])), chest: Vec3 = [shown[0], shown[1] + (part ?? 1.2) * tall, shown[2]];
-    const engines = !!this.army?.engine && !this.inEngine(...chest);
+    const engines = this.rolls && !this.inEngine(...chest);
     // Whoever stands right at the lens goes away for it: a plane that misses him too is better, but the lens does not move for him.
     const good = (n: number, men = true) => { for (const [a, b] of VIEWS) { const X = a * tan * 1.78 * n, Y = b * tan * n; q[0] = eye[0] + f[0] * n + rx * X + ux * Y; q[1] = eye[1] + f[1] * n + uy * Y; q[2] = eye[2] + f[2] * n + rz * X + uz * Y; if (inside(world, q) || (b < 1 && sunk(world, chest, q)) || (engines && this.inEngine(q[0], q[1], q[2])) || inCar(cars, q, driving || men) || (men && inMan(this.army, q, DEATH))) return false;
       // A sheet of metal is thinner than the way from one such place to the next: is one between the lens and a corner?
@@ -1940,12 +1968,20 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
         if (this.manned && this.passing && past(across + this.passing)) skirt = this.passing;
         else if (man - IN_FRONT >= this.least()) near = Math.min(near, man - IN_FRONT);
         else { const own = Math.sign(across) || this.shoulder; for (const a of [...PASSES.map((q) => q * own), ...PASSES.map((q) => -q * own)].sort((p, q) => Math.abs(p - across - this.skirt) - Math.abs(q - across - this.skirt))) if (past(a)) { skirt = a - across; break; } }
-        if (near === 9 && !skirt && man < free) { const most = OVER_MEN * far + 0.3; let over = 0.3; while (over < most && this.behindHim(player, head, [from[0] + behind[0] * far, from[1] + behind[1] * far + over, from[2] + behind[2] * far]) < free) over += 0.3; if (over < most) rise = Math.max(rise, over); else { near = Math.min(near, Math.max(1.1, man - IN_FRONT)); low = true; } }
+        // Neither before him nor past him is there room. With a wall behind them, or a roof over them: closer still, over the shoulder. Up there it showed his cap from above, and how far up was a matter of who stood where. Under the open sky it rises over them.
+        if (near === 9 && !skirt && man < free) {
+          this.backed = !!world && this.fought(shown) && (solidRay(world, head, [0, 1, 0], ROOFED, true) < ROOFED - 0.01 || [0, 0.8, -0.8].some((a) => solidRay(world, head, [behind[0] * Math.cos(a) + right[0] * Math.sin(a), 0, behind[2] * Math.cos(a) + right[2] * Math.sin(a)], BACKED + (this.backed ? 1 : 0), true) < BACKED + (this.backed ? 1 : 0) - 0.01));
+          const most = OVER_MEN * far + 0.3; let over = this.backed ? most : 0.3; while (over < most && this.behindHim(player, head, [from[0] + behind[0] * far, from[1] + behind[1] * far + over, from[2] + behind[2] * far]) < free) over += 0.3;
+          if (over < most) rise = Math.max(rise, over); else { near = Math.min(near, Math.max(this.backed ? 0.8 : 1.1, man - IN_FRONT)); low = true; }
+        }
       }
     }
-    if (!rise) rise = bar; this.hidden = rise || near < 9 || skirt ? Math.min(0.6, this.hidden + dt) : Math.max(0, this.hidden - dt * (this.manned ? 0.35 : 0.8));
+    if (!rise) rise = bar;
+    // Up there it stands elsewhere and may not see the thing any more: it came down, saw it again and rose, for as long as he stood still. Until he moves it stays up.
+    if (this.thing_ && this.wants && !rise && near === 9 && !skirt && man === 9 && this.rests > 0.5) rise = this.wants;
+    this.hidden = rise || near < 9 || skirt ? Math.min(0.6, this.hidden + dt) : Math.max(0, this.hidden - dt * (this.manned ? 0.35 : 0.8));
     // Men mill about: it makes room sooner for one, and keeps it a second longer, or it would go in and out with each of them.
-    if (man < 9 && (rise || near < 9 || skirt)) this.manned = true; const now = this.hidden > (this.manned ? 0.12 : 0.25); if (!this.hidden) this.manned = false; if (now && rise) this.wants = rise; else if (now && low && !rise) this.wants = 0; /* In front of a man and high over him at once shows his cap. */ if (now && near < 9) this.before = near < this.before || !this.manned ? near : ease(this.before, near, 1.2, dt); if (now && skirt) this.passing = skirt; if (now && man < 9 && !skirt) this.passing = 0; if (!now) { this.wants = this.passing = 0; this.before = 9; } if (z > 0.5) this.wants = 0; // He aims: the height is the hand's again at once, and not a second later.
+    if (man < 9 && (rise || near < 9 || skirt)) this.manned = true; const now = this.hidden > (this.manned ? 0.12 : 0.25); if (!this.hidden) this.manned = false; if (now && rise) { this.wants = rise; this.thing_ = man === 9; } else if (now && low && !rise) this.wants = 0; /* In front of a man and high over him at once shows his cap. */  if (now && near < 9) this.before = near < this.before || !this.manned ? near : ease(this.before, near, 1.2, dt); if (now && skirt) this.passing = skirt; if (now && man < 9 && !skirt) this.passing = 0; if (!now) { this.wants = this.passing = 0; this.before = 9; } if (z > 0.5) this.wants = 0; // He aims: the height is the hand's again at once, and not a second later.
     // A step to the side is as quick as a man who steps into the picture, and back again slowly. Aiming, it is over at once: the shoulder is the hand's.
     { const to = z > 0.3 ? 0 : this.passing, most = (to ? 2.4 : z > 0.3 ? 3 : 0.9) * dt; this.skirt += Math.max(-most, Math.min(most, (to - this.skirt) * (1 - Math.exp(-9 * dt)))); if (!to && Math.abs(this.skirt) < 0.004) this.skirt = 0; }
     // In a crowd: it came in for a man while it was still low, and has risen over him since. Up here it may stand back again, under the sky and where there is room. Held at a metre up there, it looks away over his cap.
@@ -1954,9 +1990,11 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
     return this.before;
   }
   /** Metres the lens has stepped aside past a man who stands between them, and how far it wants to. */ private skirt = 0; private passing = 0;
-  /** Metres the walls leave it behind him, whoever stands there. */ private walled = 3;
+  /** Metres the walls leave it behind him, whoever stands there. */ private walled = 3; /** There is a wall behind him: it does not rise over men. */ private backed = false; /** It has risen over a thing, not over a man. */ private thing_ = false;
   /** Radians the picture is turned towards a rider at a wall. */ private turned_ = 0;
   private wants = 0; /** Seconds for which it has stood high enough over a man it came in for. */ private clears = 0; /** It makes room for a man just now. */ private manned = false;
+  /** Does a soldier stand within three metres of him? */
+  private fought(p: Vec3) { const v = this.army; if (v) for (let i = 0; i < v.count; i++) if (v.anim[i] !== DEATH && !v.engine?.[i] && Math.hypot(v.x[i] - p[0], v.z[i] - p[2]) < 3 && Math.abs(v.y[i] - p[1]) < 1.5) return true; return false; }
   /** Metres from his head towards the lens and a little past it to the first who stands there: a soldier, somebody of the stage, a friend. 9 if nobody does. Who holds on to him does not count. */
   private behindHim(me: PlayerState, a: Vec3, b: Vec3, /** Metres of arm and coat beside his middle: what is seen of a man is broader than what he bumps with. */ broad = 0.1): number {
     const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], flat = Math.hypot(x, z), l = Math.hypot(x, y, z); if (flat < 0.5) return 9; let first = (flat + AT_LENS) / flat;
@@ -2079,7 +2117,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
 
   /** How far back the lens can go before it stands inside a trebuchet, ballista, ram, tower or mantlet. */
   private beforeEngines(from: Vec3, d: Vec3, far: number) {
-    if (!this.army?.engine) return far;
+    if (!this.rolls) return far;
     // Whoever pushes against one is a hand's breadth inside it for a moment, until the host has put him back. That is not a
     // wall behind his back: first out of it, and only then does it count.
     let within = this.inEngine(...from);
@@ -2092,6 +2130,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
     return within ? 0 : far;
   }
   private inEngine(px: number, py: number, pz: number) {
+    for (const v of this.hulls) if (inHull(v, px, py, pz, HULL_GAP)) return true;
     const v = this.army;
     if (!v?.engine) return false;
     for (let i = 0; i < v.count; i++) {
