@@ -1,0 +1,145 @@
+# What the drawn clips are made of
+
+Measured with `tools/clip` on commit 7d340c200 (47 recordings, 1047 s of picture, 1228 clips in sight, 857 seconds of them). Nothing was filmed again for this: 24 of the 47 recordings, with 764 of the 857 seconds, were played again in
+Node on the same commit, tick for tick identical, to ask what each figure was doing and where its body in the simulation stood.
+
+## In short
+
+1. **The engine is hardly in it.** Of the 857 seconds 3 % (28 s) are bodies of the simulation that really stand in something solid or in each other. 11 % (91 s) are bodies where the rules have **nothing solid** although something is
+   drawn there. 79 % (674 s) are only the drawn figure: the body of the rules is right, or there is none. 7 % (64 s) were not asked.
+2. **The largest piece are the dead (177 s) and the seated (142 s).** The dead have no body in the rules, and the seated sit where a script has put them. I take this to be the main reason why the counts of the simulation fell and the picture did not; I have not seen those counts.
+3. **1228 is not the number of clips a player sees.** Of 40 drawn by lot I would call 10 a clip, 13 not, 8 cannot be told, 9 are faults of motion that no still picture shows. See below. Use the seconds by cause, and look at the pictures.
+
+What 1228 is not: `01-wake` is also inside `01-play-home`, and `01-title` inside `01-play-overpass`; 14 clips with 24 s are counted twice. `04-tunnel` was cut short by a fault of the tool (repaired since) and in `07-brown` the page's game had gone
+another way than the plan. The comparison "1300, then 1228" mixed recordings of different length: over the 39 of the same length it is 1132 clips and 981 s before the engine, 1086 clips and 769 s with it.
+
+## By body part, thing and state
+
+Sorted by seconds in sight. One line of the meter can last many seconds; seconds of different limbs of one man are added. "State" is at the worst moment.
+
+| # | who | part | in what | state | clips | seconds | % | sum % |
+|---|---|---|---|---|---|---|---|---|
+| 1 | soldier | thigh | floor | dead or fallen | 28 | 70.5 | 8.2 | 8.2 |
+| 2 | soldier | weapon | ground outside | in a scene, kneeling | 22 | 33.2 | 3.9 | 12.1 |
+| 3 | person of the stage | thigh | hall fittings (seats, benches, beams) | led by the script | 21 | 31.6 | 3.7 | 15.8 |
+| 4 | soldier | weapon | another person | in a scene, fighting | 33 | 27.3 | 3.2 | 19.0 |
+| 5 | soldier | trunk, head or upper arm | floor | dead or fallen | 16 | 22.0 | 2.6 | 21.5 |
+| 6 | soldier | thigh | ground outside | in a scene, kneeling | 4 | 19.8 | 2.3 | 23.8 |
+| 7 | soldier | weapon | another person | fighting | 28 | 19.5 | 2.3 | 26.1 |
+| 8 | soldier | thigh | wall or furniture | spectator | 9 | 18.5 | 2.2 | 28.3 |
+| 9 | horse | horse | horse | in a scene, horse | 39 | 18.3 | 2.1 | 30.4 |
+| 10 | soldier | thigh | hall fittings (seats, benches, beams) | dead or fallen | 15 | 16.8 | 2.0 | 32.4 |
+| 11 | soldier | thigh | hall fittings (seats, benches, beams) | sitting | 16 | 15.9 | 1.9 | 34.2 |
+| 12 | soldier | foot or shin | ground outside | in a scene, sitting | 7 | 14.1 | 1.6 | 35.9 |
+| 13 | soldier | hand or forearm | wall or furniture | spectator | 6 | 13.1 | 1.5 | 37.4 |
+| 14 | soldier | weapon | another person | in a scene, kneeling | 30 | 12.7 | 1.5 | 38.9 |
+| 15 | soldier | cloth or gear | floor | dead or fallen | 9 | 12.5 | 1.5 | 40.4 |
+| 16 | person of the stage | trunk, head or upper arm | scene piece | in a scene | 4 | 12.0 | 1.4 | 41.8 |
+| 17 | soldier | cloth or gear | wall or furniture | spectator | 9 | 12.0 | 1.4 | 43.2 |
+| 18 | horse | horse | floor or furniture top | in a scene, horse | 13 | 11.7 | 1.4 | 44.5 |
+| 19 | soldier | thigh | hall fittings (seats, benches, beams) | in a scene, sitting | 8 | 10.6 | 1.2 | 45.8 |
+| 20 | person of the stage | foot or shin | floor or furniture top | in a scene | 4 | 10.6 | 1.2 | 47.0 |
+| 21 | person of the stage | foot or shin | hall fittings (seats, benches, beams) | led by the script | 18 | 10.3 | 1.2 | 48.2 |
+| 22 | person of the stage | foot or shin | wall or furniture | in a scene | 2 | 10.0 | 1.2 | 49.4 |
+| 23 | soldier | trunk, head or upper arm | floor or furniture top | spectator | 3 | 10.0 | 1.2 | 50.5 |
+| 24 | thing | scene piece | rubble | thing | 41 | 9.9 | 1.2 | 51.7 |
+| 25 | soldier | hand or forearm | floor | dead or fallen | 6 | 9.5 | 1.1 | 52.8 |
+| 26 | person of the stage | foot slides | - | led by the script | 27 | 9.2 | 1.1 | 53.9 |
+| 27 | person of the stage | foot or shin | scene piece | led by the script | 14 | 9.0 | 1.1 | 54.9 |
+| 28 | horse | horse | wall or furniture | in a scene, horse | 13 | 8.9 | 1.0 | 56.0 |
+| 29 | soldier | weapon | another person | in a scene, state not known | 22 | 8.8 | 1.0 | 57.0 |
+| 30 | soldier | weapon | ground outside | in a scene, running | 22 | 8.0 | 0.9 | 57.9 |
+| 31 | soldier | shield | another person | dead or fallen | 3 | 7.8 | 0.9 | 58.8 |
+| 32 | player | trunk, head or upper arm | held object | standing | 2 | 7.4 | 0.9 | 59.7 |
+| 33 | player | trunk, head or upper arm | held object | in a scene | 2 | 7.3 | 0.9 | 60.6 |
+| 34 | person of the stage | hand or forearm | scene piece | in a scene | 4 | 7.2 | 0.8 | 61.4 |
+| 35 | soldier | thigh | hall fittings (seats, benches, beams) | fighting | 11 | 7.2 | 0.8 | 62.2 |
+| 36 | soldier | weapon | wall or furniture | spectator | 2 | 6.8 | 0.8 | 63.0 |
+| 37 | soldier | weapon | hall fittings (seats, benches, beams) | dead or fallen | 6 | 6.4 | 0.7 | 63.8 |
+| 38 | thing | scene piece | ground outside | in a scene, thing | 2 | 6.2 | 0.7 | 64.5 |
+| 39 | soldier | trunk, head or upper arm | hall fittings (seats, benches, beams) | dead or fallen | 6 | 6.0 | 0.7 | 65.2 |
+| 40 | person of the stage | trunk, head or upper arm | scene piece | led by the script | 6 | 6.0 | 0.7 | 65.9 |
+| | the other 302 rows | | | | 695 | 292.0 | 34.1 | 100 |
+
+## The ten largest causes
+
+The parts of one body in one kind of thing, put together. The last three columns: share of the seconds in which **engine** = the body of the simulation is itself in something solid or in another body; **no solid** = that body stands where something is drawn and
+the rules have nothing; **drawn only** = the body of the rules is right or there is none. Where they do not make 100, it could not be asked. The code is where it is placed or drawn; which line is at fault I have not tried out.
+
+| # | cause | clips | s | % | sum % | engine | no solid | drawn only | code | picture | looked at |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | seated soldiers in their seats, benches and the floor (audience of `08-playbill`, benches of the hall, men at the fire in `03-soup`) | 94 | 129 | 15.1 | 15.1 | 0 | 22 | 78 | places: `seats` in content/missions/08-command-performance/places.ts, `pose(..., 'sit')` in content/missions/03-dine-in/fires.ts; drawn by `pose()` with `seatOf()` in src/client/characters/army/march.ts: one sitting pose for every height of seat | [1](drawn-clips/01-seated.jpg) | feet gone in the road: clear. Audience: too dark to tell |
+| 2 | fallen soldiers sunk in the floor, half of a thigh or chest (middle 17 cm) | 71 | 128 | 14.9 | 30.0 | 0 | 0 | 100 | `Rests.step` in src/client/characters/physical/rests.ts for the near ones, `Fall.advance` and `Falls.rest` in src/client/characters/army/falls.ts for the others. falls.ts was changed after this run (22d7bf5b2) | [2](drawn-clips/02-fallen-floor.jpg) | 4 of 11 near ones clear, the others look like lying |
+| 3 | weapon or shield of a living soldier in a neighbour | 162 | 81 | 9.4 | 39.4 | 1 | 0 | 88 | `giveWay` in src/client/characters/army/compute.ts, fed by src/client/characters/army/clear.ts: only near the lens and only for two men (four with a pole); the ranks stand closer than their spears need (src/sim/army.ts) | [3](drawn-clips/03-weapon-neighbour.jpg) | near ones clear, in the ranks nobody sees it |
+| 4 | people of the stage during play in seats, benches, ramps, pieces | 94 | 76 | 8.9 | 48.3 | 18 | 38 | 44 | the seats and benches of the hall are drawn (`Rooms` of house c38384) and have no solid; ways in content/missions/06-home-court/people.ts and walkers.ts; drawn by `Actor.settle` in src/client/stage/people.ts | [4](drawn-clips/04-stage-person-ramp.jpg) | clear, among the worst of all |
+| 5 | people of the stage in films, placed by hand | 23 | 59 | 6.8 | 55.1 | 0 | 3 | 93 | each in its scene: `bootman` in src/client/stage/film/scenes/high-water.ts, `safe*` in src/client/stage/missions/13.ts, `ladle` and `cart` in 03, `cast1` at the bus in 08 | [5](drawn-clips/05-film-feet.jpg) | `bootman`, `safe*` clear. 18 s are no clips: his own gun at the chest (`arm/...`), the list in Okafor's hand |
+| 6 | living soldiers with body or legs in benches, tables, booths | 107 | 57 | 6.6 | 61.7 | 4 | 37 | 50 | as 4: furniture without a solid; `soldier 88` is put into a booth by content/missions/13-bus-loop | [6](drawn-clips/06-soldier-booth.jpg) | clear |
+| 7 | fallen soldiers in benches, rubble, shields and each other | 58 | 46 | 5.4 | 67.1 | 0 | 0 | 100 | as 2; `Falls.heap` knows the dead only as a height for each third of a metre | [7](drawn-clips/07-fallen-others.jpg) | hard to tell in a heap |
+| 8 | weapon of a living soldier in the ground | 58 | 44 | 5.1 | 72.2 | 0 | 0 | 96 | kneeling (33 s, `10-names`) and running (8 s) poses; `giveWay` knows walls and men and no ground | [8](drawn-clips/08-spear-ground.jpg) | 4 to 10 cm of a spear in snow: nobody minds |
+| 9 | horses in horses, stalls and ground (`15-broom`, `15-stampede`) | 72 | 42 | 4.8 | 77.1 | 0 | 0 | 65 | the herd is placed by numbers, content/missions/15-open-gym/herd.ts; in `15-broom` no body in the engine was found at their places, `15-stampede` was not asked | [9](drawn-clips/09-horse.jpg) | a dark lump; no single one is seen |
+| 10 | feet, legs and coats of living soldiers in the ground | 57 | 35 | 4.1 | 81.2 | 0 | 0 | 65 | kneeling pose: feet at the right height, the thigh 14 cm under it (`10-names`); feet of `07-turtle` 5 to 11 cm, not asked | [10](drawn-clips/10-kneeling.jpg) | hidden in the crowd |
+
+After these: weapons in walls and pieces 34 s, moving pieces in each other 27 s, the phone in the opening film 25 s (5 to 6 cm in cheek and hand, looks right), the player in walls and furniture 24 s, sliding feet 20 s, living soldiers in each other 17 s
+(37 % of that is the engine, the largest share anywhere), empty hands and hovering 5 s, people in people 4 s, jumps 2.5 s, camera 1.3 s.
+
+**For the lead.** Of the engine there are 28 s: people of the stage in Mission 6 (13 s: the janitor in `standRails` 6 s, NE0 in the hall 6 s), living soldiers in each other (6 s), sliding feet at a wall (4 s), the rest is small.
+Of the 91 s without a solid 46 s are seats, benches and beams of the hall of Mission 6, 34 s furniture and seats elsewhere, most of it in the theatre of Mission 8, 11 s pieces of the stage.
+
+## Forty by lot
+
+Drawn by a random number from the clips that have a picture. The run kept pictures of the twelve heaviest of each recording only, so 363 of the 1228 could be drawn; they hold 516 of the 857 s. The light ones are **not** in the draw: for them I drew 24 from
+a later recording (`15-stampede`) for which every clip had a picture, and of those a player would call **none** a clip. I judged from still pictures, enlarged where needed, and I had seen the meter's mark in each.
+
+| | clear clip | no | cannot tell | motion |
+|---|---|---|---|---|
+| 40 by lot | 10 | 13 | 8 | 9 |
+| of the 31 that are something in something | 10 (32 %) | 13 (42 %) | 8 (26 %) | |
+| under 5 cm (2 pictures exist, both looked at; the run has only 14 such clips) | 0 | 2 | 0 | |
+| 5 to 10 cm (16 of 21 drawn, apart from the forty) | 2 | 11 | 3 | |
+| over 10 cm (the 31 above, all deeper than 10 cm) | 10 | 13 | 8 | |
+
+With so few the share of clear clips lies between about 13 and 42 % of the pictured ones. Under 10 cm hardly anything is seen; over 10 cm it depends on distance, light and whether he stands alone. "No" does not mean the meter measured wrongly: 11 of the 13 are there and
+nobody would notice; two I could not find at the marked spot at all (36, 7).
+
+| # | picture (reports/clip/mid-7d340c200/) | who | in what | how deep | seen | a clip for a player? | why |
+|---|---|---|---|---|---|---|---|
+| 1 | 06-play-board/02.jpg | person:NW0: right thigh | floor or top of room of house c38384 | 65 cm | 2.73 s | yes | runs through the seat rows |
+| 2 | 06-play-board/03.jpg | person:NE0: right thigh | room of house c38384 | 54 cm | 2.33 s | yes | runs through the seat rows |
+| 3 | 15-broom/05.jpg | groom: left foot slides over | room of house ? | 0.56 m | 1.57 s | motion | needs the moving picture |
+| 4 | 01-play-armed/06.jpg | soldier 233: left thigh | wall of house c25611 | 47 cm | 0.43 s | yes | leg in the door frame |
+| 5 | 06-play-zero/10.jpg | soldier 404: pose jumps (limb) | 0.69 m in one picture | 0.69 m | 0.03 s | motion | needs the moving picture |
+| 6 | 06-lights/03.jpg | person:nurse: vanishes | in view | 3.30 m | 0.03 s | motion | needs the moving picture |
+| 7 | 01-play-home/07.jpg | player raghav: left thigh | arba arba/walls 2wn/0/ | 10 cm | 0.4 s | no | nothing to be seen, he only stands close to the wall |
+| 8 | 10-string/08.jpg | soldier 355: held spear | soldier 356 | 34 cm | 0.4 s | no | spear among hundreds |
+| 9 | 06-play-keys/09.jpg | player raghav: pose jumps (left hand) | 1.33 m in one picture | 1.33 m | 0.1 s | motion | needs the moving picture |
+| 10 | 03-caught/07.jpg | staged soldier 1: right foot slides over | the ground | 0.80 m | 0.07 s | motion | needs the moving picture |
+| 11 | 01-play-truck/11.jpg | player raghav: chest | vehicle 7 bus | 52 cm | 0.1 s | yes | shoulder and chest in the side of the bus |
+| 12 | 01-play-truck/07.jpg | soldier 22: left foot slides over | the ground | 0.98 m | 0.17 s | motion | needs the moving picture |
+| 13 | 01-play-armed/08.jpg | soldier 232: held cleaver | soldier 233 | 54 cm | 0.27 s | yes | blade stands out of his neighbour's shoulder |
+| 14 | 06-play-pens/02.jpg | soldier 208: clothes | room of house c38384 | 48 cm | 2.87 s | cannot tell | leg beside a bench, cannot be told |
+| 15 | 09-down/01.jpg | soldier 101: held spear | soldier 94 | 32 cm | 2.67 s | no | spear among many |
+| 16 | 08-playbill/06.jpg | soldier 2: left thigh | room of house c25905 | 44 cm | 2.23 s | cannot tell | too dark |
+| 17 | 10-string/10.jpg | soldier 269: held spear | soldier 237 | 25 cm | 0.5 s | no | spear among hundreds |
+| 18 | 06-court/06.jpg | soldier 206: left thigh | room of house c38384 | 20 cm | 1.37 s | cannot tell | beam before or in his legs, cannot be told |
+| 19 | 06-play-missing/03.jpg | player raghav: left thigh | person:student | 68 cm | 0.67 s | yes | player and student are one lump |
+| 20 | 09-down/03.jpg | soldier 73: pose jumps (head) | 0.75 m in one picture | 0.75 m | 0.03 s | motion | needs the moving picture |
+| 21 | 01-play-truck/05.jpg | person:mechanic: right foot slides over | the ground | 1.34 m | 0.23 s | motion | needs the moving picture |
+| 22 | 09-down/06.jpg | soldier 97: held pitchfork | soldier 90 | 18 cm | 2.13 s | no | far, among many |
+| 23 | 01-title/05.jpg | soldier 1651: held spear | soldier 1632 | 26 cm | 1.9 s | no | black |
+| 24 | 01-play-home/06.jpg | player raghav: right forearm | arba arba/home bed 1/0/ | 28 cm | 0.1 s | no | hand on the bed |
+| 25 | 08-page/01.jpg | person:cast1: right upper arm | vehicle 0 bus | 12 cm | 2.77 s | cannot tell | sleeve hidden by the page |
+| 26 | 01-title/09.jpg | soldier 157: held axe | soldier 158 | 30 cm | 0.4 s | no | axe hidden between men |
+| 27 | 09-down/10.jpg | soldier 40: left upper arm | soldier 97 | 70 cm | 0.2 s | no | far, among many |
+| 28 | 01-play-armed/05.jpg | soldier 234: chest | wall of house c24170 | 79 cm | 0.43 s | yes | dead man half in the house wall |
+| 29 | 06-play-yard/04.jpg | soldier 211: right thigh | floor or top of room of house c38384 | 13 cm | 3.17 s | cannot tell | beam before or in his legs, cannot be told |
+| 30 | 03-caught/05.jpg | horse slot 11: gear | soldier 331 | 40 cm | 0.77 s | cannot tell | behind the net, dark |
+| 31 | 03-soup/09.jpg | soldier 6: left shin | the ground | 10 cm | 3 s | yes | the feet of the seated man are gone in the road |
+| 32 | 06-play-pens/08.jpg | soldier 208: clothes | floor or top of nameless plane 18.94 x 33.98 x 0 | 26 cm | 2.53 s | no | looks like lying |
+| 33 | 06-play-missing/02.jpg | player raghav: right upper arm | room of house c38384 | 47 cm | 1.23 s | yes | forearm gone in the wall |
+| 34 | 01-play-armed/11.jpg | soldier 232: right forearm | wall of house c25611 | 37 cm | 0.37 s | cannot tell | at the edge of the picture |
+| 35 | 10-names/11.jpg | soldier 209: held spear | soldier 174 | 40 cm | 0.3 s | no | spear among hundreds |
+| 36 | 06-play-keys/02.jpg | soldier 216: held spear | room of house c38384 | 32 cm | 2.17 s | no | no spear to be seen at the spot |
+| 37 | 03-soup/01.jpg | soldier 317: left shin | floor or top of wall of house c28074 | 38 cm | 2.3 s | no | white from the light |
+| 38 | 01-play-home/02.jpg | player raghav: right foot slides over | arba arba/home bed 1/0/ | 0.50 m | 0.13 s | motion | needs the moving picture |
+| 39 | 13-counted/05.jpg | safe5: left shin | wall of house c24985 | 19 cm | 3.8 s | cannot tell | dark spot under the bench |
+| 40 | 06-play-pens/04.jpg | soldier 216: chest | floor or top of nameless plane 18.94 x 33.98 x 0 | 48 cm | 2 s | yes | chest cut off by the court |
