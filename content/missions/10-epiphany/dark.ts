@@ -20,7 +20,8 @@ const WHO: UnitId[] = ['penitent', 'penitent', 'spearman', 'levy', 'penitent', '
 export const FAR_END: Vec3 = [-142.4, -26.4, 676.4];
 /** Out of the side streets, from behind the stalls, round the west end of the row. All on this side of the low wall round the square: the way round that is too long for one pull. */
 const FROM: Vec3[] = [[-138, -26.6, 676], [-203, -24.6, 670], [-135, -26.7, 684], [-189, -24.6, 673], [-150, -26.4, 690], [-184, -24.9, 677], [-146, -26.3, 690], [-206, -24.6, 684], [-157, -26, 680], [-183, -24.9, 684], [-166, -25.5, 686]];
-const SHELTER: Vec3[] = [[-189, -24.4, 669], [-191, -24.4, 668.5], [-137, -26.7, 690], [-205, -24.6, 678]];
+/** Behind the west corner of the row: out of sight from the cord whichever way somebody looks, and 24 metres to walk. */
+const SHELTER: Vec3[] = [[-190, -24.3, 664], [-188, -24.3, 662], [-190, -24.3, 662], [-190, -24.3, 661], [-137, -26.7, 690], [-205, -24.6, 678]];
 const AMMO: Vec3[] = [[-172.6, -25.3, 667.4], [-167.9, -25.6, 668.9], [-168.6, -25.3, 663.2], [-172.8, -25.3, 668.6]];
 /** Seconds of light after a pull that does not catch. */
 export const FLASH = 1.3;
