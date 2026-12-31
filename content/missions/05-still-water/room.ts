@@ -1,17 +1,18 @@
-import { Course, toLocal, toWorld, type Block, type CourseDef, type Edge, type Key, type Line, type Piece, type Pose } from '../../../src/shared/course.ts';
+import type { Stream } from '../../../src/shared/stream.ts';
+import { Course, toLocal, toWorld, type Block, type CourseDef, type Key, type Piece, type Pose } from '../../../src/shared/course.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import type { Big, MissionContext } from '../../../src/sim/mission.ts';
 import type { Dread } from '../../../src/sim/dread.ts';
 import { LEAD } from '../../../src/sim/heave.ts';
 import { settle, solid } from '../06-home-court/solid.ts';
 import { eachSoldier, host, mark } from '../06-home-court/host.ts';
-import { apart, squad } from '../06-home-court/small.ts';
-import { FLOOR, HALF, HALL, LAKE, MID, STAND, hall, inHall, underBallroom } from './places.ts';
-import { boxes, current, theatre } from './house.ts';
+import { squad } from '../06-home-court/small.ts';
+import { BELLS, COAT, FLOOR, HALF, HALL, LAKE, MID, STAND, bearing, hall, inHall, underBallroom } from './places.ts';
+import { boxes, current, drain, theatre } from './house.ts';
 import { ashore, boards } from './walk.ts';
 import { cabins, tower } from './cable.ts';
 import { lines } from './lines.ts';
-import { isPulled, pull } from './pulled.ts';
+import { pull } from './pulled.ts';
 import { isSaved, raft, saved, strewn } from './saved.ts';
 
 // The big moment. Seven bays of the ballroom break out of the hall, go down the bank and into the lake with everybody in
@@ -99,8 +100,33 @@ const sinks: Key[] = [
 ];
 /** A place in the metres of the room as it rests, y over the lake, that stays when the room goes. */
 const beside = (x: number, y: number, z: number): Vec3 => { const p = hall(MID + x, 0, z), o = go(26, 0); return [p[0] + o[0], LAKE + y, p[2] + o[2]]; };
-/** The wash that clears the roof: off over the side to the lake, into the open water between the house and the boat. One line for each of a crew, or they would all come up in one place. It runs under the surface: a hand higher, and he rolled on top of the lake like somebody drowned. */
-const washed: Line[] = [[0, 0], [1.6, 0.5], [-1.2, 1.2], [3.1, 1.3]].map(([x, z], i) => ({ id: 'washed' + i, kind: 'sweep', speed: 5, width: 1.2, points: [beside(3 + x, -0.8, 5.5), beside(5.6 + x, -1.05, 1 + z), beside(7.4 + x, -1.45, -3.5 + z), beside(8.2 + x, -1.5, -7 + z)] }));
+// The bubbles converge beneath the skylight. Through the opening the
+// updraft lifts the swimmer, then eases off to leave the rim reachable.
+const glass: Stream = {
+  id: 'glass', kind: 'water', on: 'room', speed: 4, force: 2.4, rough: 0.04, level: TOP + 1.3,
+  field(x, y, z, _t, v) {
+    if (Math.abs(x) > HALF || z < BAY || z > BACK || y < 0 || y > TOP + 2.8) return false;
+    // The crest spills onto the roof. A vertical column alone drops
+    // swimmers straight back into the opening as the surge subsides.
+    if (y > TOP) {
+      // Once out, the water only flows away from the opening. Reversing
+      // direction near the rim made people bob back into the skylight.
+      const over = Math.min(1, (y - TOP) / 0.8);
+      v[0] = 4.4 * over; v[1] = 5 - 4.5 * over; v[2] = 0;
+      return x < G.x + 3.5;
+    }
+    const dx = G.x - x, dz = G.z - z, scale = Math.min(2, 4.6 / Math.max(0.1, Math.hypot(dx, dz)));
+    v[0] = dx * scale;
+    v[1] = Math.abs(dx) < 1.1 && Math.abs(dz) < 1.2 ? 5 : 0;
+    v[2] = dz * scale;
+    return true;
+  },
+};
+const washed: Stream = {
+  id: 'washed', kind: 'water', speed: 6, force: 2, rough: 0.09,
+  box: { at: beside(0, -1.2, -0.5), half: [HALF + 1, 3, 7.5], yaw: HALL },
+  way: [OUT[0] + 0.28 * Math.cos(HALL), -0.14, OUT[2] - 0.28 * Math.sin(HALL)],
+};
 const seat = (x: number, z: number, yaw: number) => ({ model: 'seat', at: [x, 0, z] as Vec3, half: [0.22, 0.45, 0.22] as Vec3, yaw, grip: 0.1 + (Math.abs(x * 7 + z) % 1) * 0.06 });
 const party = (x: number, z: number, grip: number) => ({ model: 'party', at: [x, 0, z] as Vec3, half: [0.6, 0.37, 0.6] as Vec3, yaw: x, grip });
 /** Where lanterns hang from the ceiling, in the metres of the room. */
@@ -230,7 +256,7 @@ const bay: Piece = {
   cues: [{ t: STRIKES, what: 'break', at: [1.6, 1.5, BAY], energy: 0.9, dust: 0.1 }],
 };
 /** Middle of the boat in the metres of the room once it is stuck in the bay: two metres of its bow are inside, a hand over the floor. */
-const STUCK: Vec3 = [1.5, 0.85, -8.9], NOSE = -4.2, MOORED = hall(MID + 3.46, FLOOR - 7.92, -19.18);
+const STUCK: Vec3 = [1.5, 0.85, -8.9], MOORED = hall(MID + 3.46, FLOOR - 7.92, -19.18);
 /** It lies there, is struck on its side, swings round with its bow into the windows, and from then on goes where the room goes. */
 const struck = (() => {
   const c = new Course({ pieces: [{ ...room, from: undefined, loose: [], dress: [], swings: [] }] }), keys: Key[] = [{ t: STRIKES }];
@@ -278,21 +304,18 @@ const ridge: Piece = {
     { at: hall(MID, 7.28, (FRONT + BAY) / 2), half: [HALF, 0.1, (FRONT - BAY) / 2 + 0.1], yaw: HALL },
   ] },
 };
-/** The frame of the glass: four lips to hang from, on the inside of the hole. */
-const rim = (id: string, a: Vec3, b: Vec3, out: [number, number]): Edge => ({ id, on: 'room', a, b, out, reach: 1.1, shut: true });
-const [gx0, gx1, gz0, gz1] = [G.x - G.half[0], G.x + G.half[0], G.z - G.half[1], G.z + G.half[1]];
+// Same drum and tower as bellBuoy in stage/things/lake.ts. Divers can
+// still pass under the submerged half-metre of steel.
+const buoys: Piece[] = [...BELLS, COAT].map((at, i) => ({
+  id: 'buoy' + i, at, keys: [], yaw: bearing,
+  blocks: [
+    { at: [0, -0.03, 0], half: [0.81, 0.47, 0.81], surface: 'metal', look: 'none' },
+    { at: [0, 1.46, 0], half: [0.39, 1.02, 0.39], surface: 'metal', look: 'none' },
+  ],
+}));
 export const course: CourseDef = {
-  pieces: [room, warns, lid, hole, bars, strewn, raft, ends, ridge, bay, lobby, terrace, footing, dock, barge, adrift, theatre, boxes, ...boards, tower, ...cabins],
-  // What carries them out of the theatre, and the wave at the end of the boardwalk.
-  lines: [
-    // Whoever is still in there when it fills goes out with the air.
-    { id: 'glass', kind: 'sweep', on: 'room', speed: 3, width: 0.5, points: [[SX + 4, 1.2, 3.4], [SX + 0.5, 1.5, STAND.z + 0.6], [SX, 2.6, STAND.z], [SX + 0.4, TOP + 0.35, STAND.z], [SX + 4.4, TOP + 0.1, 1.6]] },
-    ...washed, current, ashore,
-  ],
-  edges: [
-    rim('glassWest', [gx0, TOP, gz0], [gx0, TOP, gz1], [1, 0]), rim('glassEast', [gx1, TOP, gz0], [gx1, TOP, gz1], [-1, 0]),
-    rim('glassLake', [gx0, TOP, gz0], [gx1, TOP, gz0], [0, 1]), rim('glassHill', [gx0, TOP, gz1], [gx1, TOP, gz1], [0, -1]),
-  ],
+  pieces: [room, warns, lid, hole, bars, strewn, raft, ends, ridge, bay, lobby, terrace, footing, dock, barge, adrift, theatre, boxes, ...boards, tower, ...cabins, ...buoys],
+  streams: [glass, washed, drain, current, ashore],
 };
 /** Where the bandstand stands until the room takes it along, and what stands about in the hall. One went through the tables, the piano and the drums. The two music stands are left out: one pushes them aside. */
 export const bandstand = solid(30005, 'bandstand', 'wood', [
@@ -306,51 +329,6 @@ function panels(c: C, test: (kind: string, at: Vec3) => boolean) {
   const w = host(c).world, base = w.panelBase(436)!, list: number[] = [];
   for (let i = base; i < w.boxes.length && w.boxes[i].b === w.boxes[base].b; i++) if (w.hp[i] > 0 && test(w.boxes[i].panel.kind, inHall(w.boxes[i].panel.center as Vec3))) list.push(w.boxes[i].id);
   return list;
-}
-/** Whoever stands or swims in its way is pushed along by its walls, and whoever is in it stands on its floor. They were half in the one and half in the other. */
-function shoved(c: C) {
-  const pose = poseOf(c), a = host(c).s.army, v = a.view;
-  eachSoldier(c, (i, X, Y, Z) => {
-    if (a.deck[i] || isPulled(c, v.id[i]) || isSaved(c, v.id[i])) return;
-    const [x, y, z] = toLocal(pose, [X, Y, Z]);
-    // The bay projects beyond the front. A man sliding down its side has to stay
-    // between the returns until he is back in the main room.
-    const clear = 0.46, lip = 0.7, left = -1.6, right = 4.8;
-    if (y < -2 || y > HIGH || Math.abs(x) > HALF + clear || z < BAY - lip || z > BACK + clear) return;
-    const inBay = x > left && x < right;
-    const front = inBay ? BAY : FRONT;
-    let X1 = x, Y1 = y, Z1 = z;
-    if (y > -0.5 && Math.abs(x) < HALF && z > front && z < BACK) {
-      X1 = Math.max(-HALF + clear, Math.min(HALF - clear, x));
-      Z1 = Math.max(front + clear, Math.min(BACK - clear, z));
-      if (inBay && z < FRONT + clear) {
-        // At the two corners slide along the nearer wall, without cutting across it.
-        const edge = Math.min(x - left, right - x);
-        if (edge < z - FRONT) Z1 = FRONT + clear;
-        else X1 = Math.max(left + clear, Math.min(right - clear, x));
-      }
-      Y1 = Math.max(0, y);
-    } else if (z <= front || z >= BACK || Math.abs(x) >= HALF) {
-      // Leave room for the next tick of travel, including the pitch of the wall
-      // above a swimmer's feet. Do not drag a swimmer underneath the floor.
-      if (z < FRONT && x > left - lip && x < right + lip) {
-        if (z < BAY || inBay) Z1 = Math.min(z, BAY - lip);
-        else X1 = x <= left ? left - lip : right + lip;
-      }
-      if (Math.abs(X1) < HALF + clear && Z1 > FRONT - lip) {
-        const end = HALF - Math.abs(X1);
-        if (end < Math.min(Z1 - FRONT, BACK - Z1)) X1 = Math.sign(X1) * (HALF + clear);
-        else Z1 = Z1 - FRONT < BACK - Z1 ? FRONT - lip : BACK + clear;
-      }
-      X1 = x + Math.max(-0.35, Math.min(0.35, X1 - x));
-      Z1 = z + Math.max(-0.35, Math.min(0.35, Z1 - z));
-    }
-    if (x === X1 && y === Y1 && z === Z1) return;
-    const to = toWorld(pose, [X1, Y1, Z1]);
-    // placed: the walls of the moving ballroom push him along with them, less than half a metre a step.
-    v.x[i] = to[0]; v.z[i] = to[2];
-    if (Y1 !== y || a.aboard[i]) v.y[i] = to[1];
-  });
 }
 /** Everybody in the lobby and on the way down to the lake, where the hall will come. */
 function underneath(c: C) {
@@ -383,7 +361,6 @@ export function building(c: C) {
   if (t > STRIKES && mark(c, 'room/holds')) c.act(LETS_GO.hold);
   if (t > T.slides && mark(c, 'room/slides')) c.act({ signal: 'room/slides' });
   if (t > 11 && mark(c, 'room/splash')) c.act({ signal: 'room/splash' });
-  if (t > YIELDS && mark(c, 'room/yields')) for (const course of ['glassWest', 'glassEast', 'glassLake', 'glassHill']) c.act({ course, open: true });
   // While nobody can see the roof, what lies on it is put there.
   if (t > T.lifts && mark(c, 'room/strewn')) c.act({ piece: 'strewn', do: 'start' });
   const gone = g.world.course!.state.thens[g.world.course!.piece('room')];
@@ -393,21 +370,12 @@ export function building(c: C) {
   if (c.big === 'out' && t > YIELDS + 5.2 && mark(c, 'room/raft')) c.act({ piece: 'raft', do: 'start' });
   if (t > T.floats) saved(c, poseOf(c), t, YIELDS, gone ? (g.s.time - gone) / 30 : -1);
   if (c.big === 'out') { const n = Math.floor((c.tick - (c.counters['room/knocks'] ??= c.tick + 20)) / 42); if (n >= 0 && n < 4 && mark(c, 'room/knock' + n)) c.act({ signal: 'room/knocks/' + n }); }
-  // Whoever has his head at the ceiling beside the hole goes out with the water at once: there is no room for him there, and none for the lens. The others when it is full.
-  if (t > YIELDS + 0.4) {
-    const pose = poseOf(c), full = t > T.open;
-    for (const [i, p] of c.players.entries()) {
-      if (p.health <= 0 || p.stunt || !within(pose, p.position)) continue;
-      const [x, y, z] = toLocal(pose, p.position), under = Math.abs(x - G.x) < G.half[0] - 0.3 && Math.abs(z - G.z) < G.half[1] - 0.3;
-      if ((full || (y > 1.4 && !under)) && mark(c, 'room/out' + i)) c.act({ sweep: 'glass', near: [...p.position], radius: 0.8 });
-    }
-  }
-  // It drops from under them and the wash has them, half way to where they will be when it comes, so that it reaches who runs on and who stops: whoever ran was missed by it, stood on the bank and did not see the house go. Whoever has swum off to the lake already is left where he is.
-  const w = g.world.course!, leaves = w.state.thens[w.piece('room')];
-  if (leaves && g.s.time > leaves + 38 && mark(c, 'room/washed')) {
-    const o = go(26, 0);
-    for (const [i, p] of c.players.entries()) { const [a, , z] = inHall([p.position[0] - o[0], 0, p.position[2] - o[2]]), x = a - MID; if (p.health > 0 && p.vehicle === null && Math.abs(x) < HALF + 1 && z > -6 && z < BACK + 1) { const v = p.velocity; c.act({ sweep: 'washed' + (i % 4), near: [p.position[0] + (v[0] * LEAD) / 60, p.position[1] - 0.2, p.position[2] + (v[2] * LEAD) / 60], radius: 1 }); } }
-  }
+  // Leave the submerged rim ungrabbable. A swimmer who caught it
+  // hung underneath the moving roof even after it went under.
+  // Air escapes as the bars break. The wash follows the roof down,
+  // wherever people have managed to swim in the meantime.
+  if (t > YIELDS && mark(c, 'room/bubbles')) c.act({ stream: 'glass', do: 'start', lasts: 9 });
+  if (gone && g.s.time > gone + 38 && mark(c, 'room/washed')) c.act({ stream: 'washed', do: 'start', lasts: 4.5 });
   if (t > T.under && mark(c, 'room/drowned')) {
     // Nobody who was in there stays behind in a door frame.
     const v = g.s.army.view, inside = UPSTAIRS.map((id) => g.s.army.groups.indexOf(id));
@@ -416,20 +384,6 @@ export function building(c: C) {
     for (const id of ids) pull(c, id);
     c.act({ dread: 'over', at: [0, 0, 0] });
   }
-  // The bow pushes whoever is in the bay before it, back into the room, and nobody sticks in its side.
-  if (t > STRIKES && t < T.under) {
-    const pose = poseOf(c), nose = BAY + (NOSE - BAY) * Math.min(1, (t - STRIKES) / 1.2);
-    eachSoldier(c, (i, X, y, z) => {
-      const v = g.s.army.view, [a, b, d] = toLocal(pose, [X, y, z]);
-      if (Math.abs(a - STUCK[0]) > 1.9 || d < BAY - 0.3 || d > nose + 0.35 || b < -0.5 || b > HIGH) return;
-      const [nx, , nz] = toWorld(pose, [a, b, Math.min(nose + 0.35, d + 0.22)]);
-      // placed: the bow pushes him back into the room before it, 22 centimetres a step at most.
-      v.x[i] = nx; v.z[i] = nz;
-    });
-  }
-  if (t > T.drops && !gone) shoved(c);
-  // The slope pushes them together, and nobody lies in somebody else.
-  if (t > T.slides && t < YIELDS) apart(c, ...THEY);
   // Whoever has come in after them to fight has no fight any more: he holds on and looks.
   if (t > T.slides - 0.6 && t < T.under) { const pose = poseOf(c), a = g.s.army, v = a.view; eachSoldier(c, (i, X, y, z) => { if (!a.boss[i] && !v.pose[i] && !isSaved(c, v.id[i]) && within(pose, [X, y, z])) { v.pose[i] = 6; a.wind[i] = 0; } }); }
   if (t > 1) eachSoldier(c, (i, X, y, z) => {

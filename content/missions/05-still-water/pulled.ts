@@ -175,8 +175,8 @@ export function pulls(c: C) {
     } else if (key.startsWith('founder/')) {
       const boat = vehicles.find((q) => q.id === +key.slice(8)), n = c.tick - k[key];
       if (!boat) { delete k[key]; continue; }
-      // placed: after 27 steps it lies four metres down in the lake, and only then leaves the world.
-      if (n > TAKES) { boat.position = [boat.position[0], LAKE - 900, boat.position[2]]; delete k[key]; continue; }
+      // Leave the wreck where it sank, including for divers who turn back.
+      if (n > TAKES) { delete k[key]; continue; }
       // placed: it founders straight down, 2 to 26 centimetres a step.
       boat.position = [boat.position[0], boat.position[1] - down(n), boat.position[2]];
     }

@@ -28,22 +28,12 @@ export const boatNear = (c: C, at: Vec3) => host(c).s.vehicles.some((v) => v.hea
 
 // ---- The fog
 const WAY: Vec3[] = [start, hall(0, 0, 0), ...BELLS, areas.spring.center, areas.round.center, areas.bend.center, areas.bank.center];
-/** On foot it has no far side. Whoever walks into it for long enough comes out of it where he began. */
+/** Call a wanderer back without taking control of their feet or view. */
 export function lost(c: C) {
-  if (c.counters['fog/been'] !== undefined && since(c, 'fog/been') < 8) say(c, 'back', { fresh: 8 });
   if (c.big !== '' || c.tick % 15) return;
-  up(c).forEach((p) => {
-    if (p.vehicle !== null || WAY.some((w) => flat(w, p.position) < 140)) return;
-    const { s, events, world } = host(c), i = s.players.indexOf(p), at: Vec3 = [start[0] + i * 1.2, 0, start[2] + 6];
-    p.position = [at[0], world.groundHeight(at[0], at[2], start[1] + 2), at[2]];
-    p.velocity = [0, 0, 0];
-    p.swimming = false;
-    delete p.stunt;
-    p.yaw = s.kit[i].frame.yaw = Math.atan2(at[0] - BELLS[0][0], at[2] - BELLS[0][2]);
-    events.push({ type: 'brought', player: p.id, yaw: p.yaw });
-    cue(c, 'fog/back');
-    mark(c, 'fog/been');
-  });
+  if (!up(c).some((p) => p.vehicle === null && WAY.every((w) => flat(w, p.position) >= 140))) return;
+  if (mark(c, 'fog/been')) cue(c, 'fog/back');
+  say(c, 'back', { fresh: 8 });
 }
 
 // ---- Noise
@@ -106,7 +96,8 @@ export function unseen(c: C, places: readonly Vec3[]): Vec3 {
 export function launch(c: C, tag: string, at: Vec3, yaw: number, units: UnitId[], pose: 'work' | 'guard' = 'guard') {
   c.act({ vehicle: 'glassBoat', tag, at, yaw });
   units.forEach((unit, i) => {
-    const along = 1.9 - i * 1.1, side = i % 2 ? 0.55 : -0.55;
+    // Stand on the boards between the rails, clear of the helm and posts.
+    const along = 1.25 - i * 1.15, side = i % 2 ? 0.36 : -0.36;
     const x = at[0] - Math.sin(yaw) * along + Math.cos(yaw) * side, z = at[2] - Math.cos(yaw) * along - Math.sin(yaw) * side;
     c.act({ spawn: { unit, at: [x, at[1] + 0.45, z], deck: tag, group: tag, pose, fixed: true, yaw, wakes: 'seen', contingent: 'lantern' } });
   });

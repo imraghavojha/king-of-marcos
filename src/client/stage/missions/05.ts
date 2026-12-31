@@ -257,8 +257,11 @@ const yawOf = (r: ArrayLike<number>) => Math.atan2(2 * (r[0] * r[2] + r[3] * r[1
 function boats(f: Frame) {
   const dark = f.has('lake/dark') && !f.is(...LAST_ACTS);
   for (const v of f.s.vehicles) {
-    if (v.kind !== 'glassBoat' || !(v.health > 0) || v.held !== undefined) continue;
-    const yaw = yawOf(v.rotation), bow = f.at(v.position, -1.2, 0.87, -3.9, yaw);
+    if (v.kind !== 'glassBoat') continue;
+    const yaw = yawOf(v.rotation);
+    if (v.id > 0) f.put('deck' + v.id, 'patrolBoards', f.at(v.position, 0, 0.45, 0.68, yaw), { yaw });
+    if (!(v.health > 0) || v.held !== undefined) continue;
+    const bow = f.at(v.position, -1.2, 0.87, -3.9, yaw);
     if (!v.occupants.length && v.id > 0) f.lamp('bow' + v.id, bow, !dark, f.recent('lake/listens', 6) ? 60 : 190);
     if (v.id === 0 && f.is('shore', 'coats', 'hall')) f.put('hook', 'chain', f.at(v.position, 0.3, 1.1, -1.4, yaw), { size: 0.18 });
     if (f.recent('deep/bumps', 1.6)) f.put('bump' + v.id, 'springBoil', f.at(v.position, 1.8, 0.1, 0.4, yaw), { yaw, size: 1.7 });
@@ -481,8 +484,20 @@ const SKIPPER = [-38.6, -39.26, -39.05, -38.82, -38.58, -38.43, -38.29, -38.14, 
 /** Out of the boat, through the shallow water and up the bank, on his own feet. */
 function ashore(f: Frame, key: string, role: string, to: Vec3, bank: readonly number[], u: number, then: 'wave' | 'kerb', yaw: number) {
   if (u >= 1) return f.actor(key, role, to, then, yaw);
-  const from = ROAD[ROAD.length - 1], k = clamp(u) * (bank.length - 1), n = Math.min(bank.length - 2, Math.floor(k)), at = mix(from, to, clamp(u));
-  f.actor(key, role, [at[0], bank[n] + (bank[n + 1] - bank[n]) * (k - n), at[2]], 'walk', face(from, to));
+  // Leave each passenger's own seat over the low side facing the bank.
+  // The extra height is the step over the gunwale, before the wade.
+  const last = ROAD.at(-1)!, bow = face(ROAD.at(-2)!, last), aft = key === 'skipper';
+  const start = f.at(last, 0, aft ? 0.12 : 0.05, aft ? 0.9 : -1.1, bow);
+  const clear = f.at(last, -1.24, bank[2] - LAKE, aft ? 0.9 : -1.1, bow);
+  const t = clamp(u * 5);
+  if (t < 1) {
+    const at = mix(start, clear, t);
+    at[1] += 0.58 * Math.sin(Math.PI * t);
+    f.actor(key, role, at, 'walk', face(start, clear));
+    return;
+  }
+  const k = 2 + (u - 0.2) / 0.8 * (bank.length - 3), n = Math.min(bank.length - 2, Math.floor(k)), at = mix(clear, to, (u - 0.2) / 0.8);
+  f.actor(key, role, [at[0], bank[n] + (bank[n + 1] - bank[n]) * (k - n), at[2]], 'walk', face(clear, to));
 }
 /** The old man with the pole, and the last of those he takes over. And the others, of whom one sees a lamp. */
 function ferry(f: Frame) {

@@ -12,6 +12,11 @@ const bronze = look('metal', (x, y, z) => (Math.sin(Math.atan2(z, x) * 7 + y * 1
 const wet = look('cloth', (x, y, z) => { const n = Math.sin(x * 29 + y * 7) * Math.sin(y * 23 + z * 31); return n > 0.55 ? 0x20231f : n < -0.7 ? 0x4f5448 : 0x353a33; }, { edge: 0, rough: 0.6, under: 0x6d6f60, wear: 0.06 }), inside = look('cloth', 0x5a4a30, { edge: 0, rough: 0.6 });
 
 export const lake = {
+  /** The ringers have boarded over the viewing well. Origin at the walking surface. */
+  patrolBoards: thing('stand', [1.54, 0.06, 5.1], (m) => {
+    const plank = look('wood', (x, _y, z) => Math.sin(x * 72 + Math.sin(z * 2)) > 0.5 ? 0x80684a : 0x675338);
+    for (let i = 0; i < 7; i++) m.box(plank, [(i - 3) * 0.22, -0.03, 0], [0.218, 0.06, 5.1]);
+  }),
   /** A drum with a deck and a tower of four legs. Origin at the waterline; its deck is 0.44 m up, the pin for the bell 2.05 m. */
   bellBuoy: thing('stand', [1.62, 2.98, 1.62], (m) => {
     m.turn(paint, [0, 0, 0], [[0, -0.5], [0.6, -0.5], [0.74, -0.38], [0.76, -0.3], [0.76, 0.3], [0.74, 0.38], [0.7, 0.43], [0, 0.44]], 32);
