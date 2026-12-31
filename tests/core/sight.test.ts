@@ -77,6 +77,8 @@ test('at 30 and 60 Hz the cross stays on a two metre mark through aim and should
     for (let i = 0; i < 2 * hz; i++) {
       if (i === hz/2) c.shoulder = -1;
       step();
+      // The real click can precede the next simulation tick by 33 ms.
+      if (i + 1 === hz/6) assert.ok(c.zoom >= 0.98, 'reserve a tick for input');
       if (i + 1 === hz/5) assert.ok(c.zoom >= 0.98);
       const q = new Vector3(...mark).project(lens);
       assert.ok(Math.hypot(q.x,q.y) < 0.025, hz + ' Hz frame ' + i + ': ' + q.toArray());

@@ -473,8 +473,8 @@ export class ChaseCamera {
     this.pitch += tip;
     const driving = player.vehicle !== null, down = player.stance === 'downed' || player.stance === 'dead';
     const speed = Math.hypot(player.velocity[0], player.velocity[2]), seat = SEAT[vehicle ?? 'pickup'];
-    // Reach 98% of the aiming field in 0.2 seconds, independently of frame rate.
-    this.zoom = ease(this.zoom, player.aiming && !driving && !down ? (player.reloading ? 0.8 : 1) : 0, player.aiming ? 21 : 8, dt);
+    // Leave a full 30 Hz input tick inside the 0.2 s budget for 98% zoom.
+    this.zoom = ease(this.zoom, player.aiming && !driving && !down ? (player.reloading ? 0.8 : 1) : 0, player.aiming ? 26 : 8, dt);
     // Keep the clear shoulder through the change from walking to aiming.
     if (player.aiming && !this.aimed && this.cornerHold > 0) this.other = -1;
     if (driving || !(player.aiming || this.zoom > 0.4 || this.cramped)) this.other = 1; this.cramp = ease(this.cramp, this.cramped ? 1 : 0, 9, dt); this.swapped += dt;
