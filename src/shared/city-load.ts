@@ -1,4 +1,4 @@
-import { furnishRooms } from './room.ts';
+import { furnishRooms, furnishSites } from './room.ts';
 import { BUILDS, CITY_ROOT, CITY_VERSION, PANEL_KINDS, isFlat, type CityIndex, type CompiledBuilding, type GroundCut, type Panel } from './city.ts';
 import { SURFACES } from './constants.ts';
 import type { Vec3 } from './types.ts';
@@ -32,6 +32,7 @@ export interface CityTile {
 
 export function loadCityTile(data: ArrayBufferLike): CityTile {
   const tile = readCityTile(data);
+  furnishSites(tile.buildings);
   furnishRooms(tile.buildings, tile.extra, new Uint32Array(data, 0, HEADER_WORDS)[4]);
   return tile;
 }
@@ -114,19 +115,6 @@ export function readCityTile(data: ArrayBufferLike): CityTile {
     for (const side of [-1, 1]) {
       p.furniture.push({ surface, yaw, center: at(side * 0.39, 0.66, -0.61), half: [0.045, 0.53, 0.1] });
       p.furniture.push({ surface, yaw, center: at(side * 0.385, 1, -0.37), half: [0.03, 0.04, 0.31] });
-    }
-  }
-  // Arba's kitchen_run packs only the 2.10 × 0.62 × 0.92 m base, inset
-  // by dress.py. A soldier could climb onto it through the wall cupboards.
-  // Keep the slot over the range open and attach the upper to the same floor.
-  for (const b of buildings) if (/^Arba Building [1-4]$/.test(b.name ?? '')) {
-    for (const p of b.panels) if (p.kind === 'floor' && p.furniture) {
-      for (const { half: [w, h, d], center: [x, y, z], yaw, surface } of p.furniture) {
-        if (surface !== 'wood' || Math.abs(w - 1.015) > 0.001 || Math.abs(h - 0.435) > 0.001 || Math.abs(d - 0.275) > 0.001) continue;
-        // Packed yaw gives the axis but can face either way. Use the inset
-        // along that axis, inside the face of the microwave on either side.
-        p.furniture.push({ surface, center: [x, y + 1.35, z], half: [w, 0.4, 0.09], yaw });
-      }
     }
   }
   // The packed strip-tapo kit repeats the pedestal as its own child. Replace that
