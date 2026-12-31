@@ -142,8 +142,8 @@ function walks(c: C, party: number[], leave: number) {
   for (const [k, i] of party.entries()) {
     const at: Vec3 = [v.x[i], v.y[i], v.z[i]], d = depthOf(at), first = !k;
     if (leave >= 0) { walk(c, i, leave < k * 1.1 ? at : d > -9 && Math.abs(across(at) - 0.4) > 0.6 ? WITHIN : OUTSIDE, 1.9, GAP, anim.idle); continue; }
-    // Through the door one after the other: whoever is behind waits until the one before him is through.
-    if (d < -9.2 && k && depthOf([v.x[party[k - 1]], 0, v.z[party[k - 1]]]) < -8.6) { walk(c, i, flat(at, room(0.4, -10.6)) < 1.4 ? room(0.4 + (across(at) < 0.4 ? -2 : 2), -11) : at, 1.6, GAP, anim.idle); continue; }
+    // Through the door one after the other: whoever is behind waits beside it, one on each side, until the one before him is through.
+    if (d < -9.2 && k && depthOf([v.x[party[k - 1]], 0, v.z[party[k - 1]]]) < -8.6) { walk(c, i, room(0.4 + (k % 2 ? 2 : -2), -11 - 1.2 * Math.floor((k - 1) / 2)), 1.6, GAP, anim.idle); continue; }
     if (d < -9.2) { walk(c, i, Math.abs(across(at) - 0.4) > 0.55 ? room(0.4, Math.min(-10.6, d)) : WITHIN, Math.abs(across(at) - 0.4) > 3 ? 2.8 : 1.9, GAP, anim.idle); continue; }
     if (!first) {
       const looks = n['party/looks'] !== undefined, strolls = k === 1 && c.players.length > 2;
