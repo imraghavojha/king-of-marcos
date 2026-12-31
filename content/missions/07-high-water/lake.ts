@@ -192,6 +192,12 @@ const fromBoat = (c: C, [u, h, w]: Vec3): Vec3 => { const v = boat(c)!, s = Math
 interface Way { at: Vec3; yaw: number; anim: (typeof ANIMS)[number] }
 /** Is he in her, or still on his way out of her? */
 const inside = (c: C, key: string) => lately(c, 'in/' + key);
+/** Does anybody else stand so close to this place that both would be pushed apart? */
+function crowded(c: C, key: string, at: Vec3) {
+  const { s } = host(c), v = s.army.view, close = (x: number, y: number, z: number) => Math.hypot(x - at[0], z - at[2]) < 0.64 && Math.abs(y - at[1]) < 1.5;
+  for (let i = 0; i < v.count; i++) if (s.army.hp[i] > 0 && 'm' + i !== key && close(v.x[i], v.y[i], v.z[i])) return true;
+  return spots.some((o) => { const who = o.person && o.person !== key ? c.person(o.person) : null; return !!who && close(...who.position); });
+}
 /** One tick further into her, to place `n`, or out of her on the side where `ashore` is. Null: he is out. */
 function climbs(c: C, key: string, now: ArrayLike<number>, n: number, ashore?: P): Way | null {
   const m = c.counters, id = 'in/' + key, v = boat(c)!, [u1, w1] = BERTHS[n % BERTHS.length], fresh = !inside(c, key);
@@ -211,7 +217,10 @@ function climbs(c: C, key: string, now: ArrayLike<number>, n: number, ashore?: P
   // Out: where the shore is nearer. In again, if the place he had is another one now.
   if (ashore && leg < Leg.turns) { side = Math.sign(toBoat(c, [ashore[0], 0, ashore[1]])[0]) || 1; leg = leg === Leg.there || leg === Leg.berth ? Leg.turns : leg === Leg.down ? Leg.lifts : leg === Leg.over ? Leg.rail : Leg.drops; }
   if (leg === Leg.there && Math.hypot(u - u1, w - w1) > 0.05) leg = Leg.berth;
-  const beside = side * HANGS, foot = fromBoat(c, [side * 1.9, 0, GATE]), ground = Math.max(host(c).world.groundHeight(foot[0], foot[2], foot[1] + 0.3), RIVER + height(c) - 1) - v.position[1];
+  // Each beside the one before, whatever place he was taken from: all on one spot, they were pushed a third of a metre apart in one tick.
+  if (ashore && m[id + '/lane'] === undefined) { m[id + '/lane'] = (m['lake/lanes'] ?? 0) % 3; m['lake/lanes'] = (m['lake/lanes'] ?? 0) + 1; }
+  const lands = (ashore && toBoat(c, [ashore[0], 0, ashore[1]])[2] > GATE ? 5.1 : GATE) + 0.65 * (m[id + '/lane'] ?? 0);
+  const beside = side * HANGS, foot = fromBoat(c, [side * 1.9, 0, lands]), ground = Math.max(host(c).world.groundHeight(foot[0], foot[2], foot[1] + 0.3), RIVER + height(c) - 1) - v.position[1];
   const to = (): Vec3 => {
     switch (leg) {
       case Leg.round: return [-beside, h > RAIL ? RAIL : WET, 5.1];
@@ -225,7 +234,7 @@ function climbs(c: C, key: string, now: ArrayLike<number>, n: number, ashore?: P
       case Leg.turns: return [side * 0.95, FLOOR, 3.55];
       case Leg.rail: return [beside, RAIL, GATE];
       // Clear of the corner of her stern, if the shore is behind her.
-      case Leg.drops: return [side * 1.9, ground, ashore && toBoat(c, [ashore[0], 0, ashore[1]])[2] > GATE ? 5.1 : GATE];
+      case Leg.drops: return [side * 1.9, ground, lands];
       // To the other side only in front of the engine.
       default: return Math.abs(u - u1) < 0.1 ? [u1, FLOOR, w1] : [w > 3.6 ? Math.sign(u) * 0.98 : u1, FLOOR, 3.55];
     }
@@ -233,7 +242,10 @@ function climbs(c: C, key: string, now: ArrayLike<number>, n: number, ashore?: P
   if (leg !== Leg.there) {
     const [U, H, W] = to(), d = Math.hypot(U - u, H - h, W - w), step = (leg === Leg.pull ? PULLS : leg === Leg.berth || leg === Leg.turns || leg === Leg.back ? 1.3 : SHIFTS - 0.25 * n) / 30, k = d > step ? step / d : 1;
     u += (U - u) * k; h += (H - h) * k; w += (W - w) * k;
-    if (k === 1) { if (leg === Leg.drops) {
+    // Down, and somebody goes by right there: he keeps his hand on her until there is room, a second and a half at most.
+    const holds = k === 1 && leg === Leg.drops && (m[id + '/holds'] ?? 0) < 45 && crowded(c, key, fromBoat(c, [u, h, w]));
+    if (holds) m[id + '/holds'] = (m[id + '/holds'] ?? 0) + 1;
+    else if (k === 1) { if (leg === Leg.drops) {
       // `over` goes on from here.
       const at = fromBoat(c, [u, h, w]), out = 'hop/' + key;
       delete m[id + '/t']; m[out + '/t'] = c.tick; m[out + '/x'] = at[0]; m[out + '/y'] = at[1]; m[out + '/z'] = at[2];
