@@ -31,7 +31,9 @@ export interface Offer {
 /** Radians to the side from which on something is behind him. There he has it only at arm's length, squared metres. */
 const BEHIND = 1.9, ARM = 2.25;
 /** What a radian beside his look costs, in the same measure as a metre of way, and how much better something else has to be before the prompt goes over to it. */
-const ASIDE = 2, UPWARD = 0.7, METRE = 0.35, STAYS = 0.16;
+const ASIDE = 2, UPWARD = 0.45, METRE = 0.35, STAYS = 0.16;
+/** What his look goes right through, within this many metres, is meant before anything beside it, and by so much. */
+const THROUGH = 0.25, MEANT = 0.5, LARGE = 0.45;
 /** So near under his feet that a direction means nothing. */
 const FEET = 0.6;
 /** From how far away the marks of what can be used are seen, metres, and to which side: near things pass out of the picture later. A car is wanted from further off. */
@@ -46,9 +48,11 @@ export function answers(p: PlayerState, at: Vec3) {
   if (flat < FEET) return flat * METRE + 0.25 * ASIDE;
   const aside = turned(Math.atan2(-x, -z) - p.yaw);
   if (aside > BEHIND && flat * flat > ARM) return Infinity;
-  const up = Math.abs(Math.atan2(at[1] - p.position[1] - eyeHeight(p), flat) - p.pitch);
+  const rise = at[1] - p.position[1] - eyeHeight(p) + 0.09, up = Math.abs(Math.atan2(rise, flat) - p.pitch);
+  const f = Math.cos(p.pitch), X = -Math.sin(p.yaw) * f, Y = Math.sin(p.pitch), Z = -Math.cos(p.yaw) * f, far = x * X + rise * Y + z * Z,
+    beside = (x - X * far) ** 2 + (rise - Y * far) ** 2 + (z - Z * far) ** 2;
   // Close by he looks past what lies at his feet, and still means it.
-  return flat * METRE + aside * ASIDE + Math.max(0, up - 0.6) * UPWARD * Math.min(1, flat / 2);
+  return flat * METRE + aside * ASIDE + up * UPWARD * Math.min(1, flat / 2) - (far > 0 && beside < THROUGH * THROUGH ? MEANT : 0);
 }
 
 /** In his way: he has this in his hands already, or somebody has him. Then there is no choice. `undefined`: his hands are free. */
@@ -131,7 +135,8 @@ export function offer(g: Game, p: PlayerState, k: Inventory): Offer | null {
   for (const v of s.vehicles) if (v === jams || enter(g, p, false, v)) {
     const at = hull(v, p.position), under = (at[0] - x) ** 2 + (at[2] - z) ** 2 < FEET * FEET;
     // On the deck of a boat, or against its side, it is the nearest thing in every direction. He means it only if he looks at nothing else.
-    may(v === jams ? 'jam' : 'drive', ['car', v.id], at, v === jams, false, under ? 0.7 : 0);
+    // And it reaches him with its nearest edge: whatever lies on its bed or leans on it is a smaller thing, and meant before it.
+    may(v === jams ? 'jam' : 'drive', ['car', v.id], at, v === jams, false, under ? 0.7 : LARGE);
   }
   return best ?? (g.runtime.canWork(p) ? { use: 'work', on: null, held: true } : null);
 }

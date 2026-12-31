@@ -113,3 +113,24 @@ test('half a step too soon is soon enough: a press on the run counts a quarter o
     assert.equal(g.runtime.used('bell'), gets, `${ahead} m before`);
   }
 });
+
+test('one above the other: what his look goes through, and not always the same of the two', () => {
+  // A shelf and what stands under it, the same way and as far. Only the height of his look tells them apart.
+  const g = world({ props: [{ id: 'low', via: 'use', at: [0, 0.4, -1.6], radius: 3, actions: [] }, { id: 'high', via: 'use', at: [0, 1.7, -1.6], radius: 3, actions: [] }] }), p = g.s.players[0];
+  for (const [pitch, on] of [[0.05, 1], [-0.62, 0], [0.05, 1], [-0.62, 0]] as const) {
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch, buttons: 0, weaponSlot: 0 }); g.tick();
+    assert.deepEqual(p.on, ['prop', on], `pitch ${pitch}`);
+  }
+});
+
+test('what lies on a car comes before the car, from both sides of it, and without it the car', () => {
+  for (let k = 0; k < 6; k++) {
+    const g = world({ setup: [{ vehicle: 'pickup', at: [0, 0, -12] }], props: [{ id: 'blanket', via: 'use', at: [0, 1, -12], radius: 2.6, actions: [] }] }), p = g.s.players[0];
+    p.position = [k % 2 ? 1.7 : -1.7, p.position[1], -13 + (k >> 1)]; p.velocity = [0, 0, 0];
+    turn(g, to(p, [0, 1, -12]));
+    assert.deepEqual(p.on, ['prop', 0], `from ${k}`);
+    // Once it is taken the key means the car again.
+    g.s.props[0].active = false; turn(g, to(p, [0, 1, -12]));
+    assert.deepEqual(p.on, ['car', 0]);
+  }
+});
