@@ -27,6 +27,8 @@ export class Stairs {
   need = 0;
   private rise = 0; private spent = 0; private still = 0; private stepping = false;
   private dx = 0; private dz = -1; private clear = .06; private long = .3;
+  /** He crouches: his shoes stand as recorded for that. */
+  low = false;
   /** Where the balls of both shoes are when he stands, beside and behind his middle. */
   private stands = Float32Array.of(-.11,-.12,.11,-.12);
   readonly flat = new Float32Array(16); private foot = new Float32Array(4); known = false;
@@ -36,6 +38,9 @@ export class Stairs {
   private slows = 0; private wants = 0; private rest = Infinity;
   /** A shoe came down in this picture. */
   touched = false; settled = false; private enter = false; private falls = 0; private age = 0; private treads = false; private slip = new Float32Array(3);
+
+  /** How fast the shoe came along that he was drawn swinging, and since when: it does not stop in the air. */
+  private fling = new Float32Array(3); private flung = 9; private aloft = false;
 
   reset() { this.on = false; this.need = 0; }
 
@@ -58,7 +63,7 @@ export class Stairs {
   }
 
   /** The shoes are where they were drawn last, whatever led them there. */
-  begin(at: Vec3, yaw: number, left: boolean, right: boolean, vx = 0, vz = 0, drawn?: Flat) {
+  begin(at: Vec3, yaw: number, left: boolean, right: boolean, vx = 0, vz = 0, drawn?: Flat, pace?: Flat) {
     const speed = Math.hypot(vx,vz);
     if (speed > .25) { this.dx = vx/speed; this.dz = vz/speed; }
     for (let i = 0; i < 2; i++) {
@@ -66,15 +71,19 @@ export class Stairs {
       // With the heel as high and the toe turned as far as in the last picture:
       // a shoe that was flat all at once pulled the whole calf along.
       f.yaw = yaw+(drawn ? clamp(drawn[2*i+1],-.62,.62) : 0); f.turned = yaw;
-      f.pitch = f.tilted = drawn ? clamp(drawn[2*i],-1.2,.5) : 0; f.down = i ? right : left;
+      f.pitch = f.tilted = drawn ? clamp(drawn[2*i],-2.2,.5) : 0; f.down = i ? right : left;
     }
     const ahead = (f: Shoe) => (f.at[0]-at[0])*this.dx+(f.at[2]-at[2])*this.dz;
+    this.aloft = false;
     if (this.shoes[0].down && this.shoes[1].down) { this.leg = ahead(this.shoes[0]) < ahead(this.shoes[1]) ? 0 : 1; this.stepping = false; }
     else {
       // Neither stands: the lower one carries him now.
-      if (!this.shoes[0].down && !this.shoes[1].down) this.shoes[this.shoes[0].at[1] < this.shoes[1].at[1] ? 0 : 1].down = true;
+      this.aloft = !this.shoes[0].down && !this.shoes[1].down;
+      if (this.aloft) this.shoes[this.shoes[0].at[1] < this.shoes[1].at[1] ? 0 : 1].down = true;
       this.leg = this.shoes[0].down ? 1 : 0; this.stepping = false;
     }
+    this.flung = pace && !this.shoes[this.leg].down ? 0 : 9;
+    if (pace) for (let j = 0; j < 3; j++) this.fling[j] = clamp(pace[3*this.leg+j],-13,13);
     this.on = this.enter = true; this.age = this.phase = this.spent = this.still = this.quiet = 0;
   }
 
@@ -85,8 +94,10 @@ export class Stairs {
       rotate(v,0,flat,8*i,x,y,z);
       const lies = Math.atan2(v[1],Math.hypot(v[0],v[2])), out0 = Math.atan2(-v[0],-v[2]);
       rotate(v,0,pose.q,4*j,x,y,z);
-      out[2*i] = Math.atan2(v[1],Math.hypot(v[0],v[2]))-lies;
-      out[2*i+1] = Math.hypot(v[0],v[2]) > .03 ? wrap(Math.atan2(-v[0],-v[2])-out0) : 0;
+      let up = Math.atan2(v[1],Math.hypot(v[0],v[2])), turn = Math.hypot(v[0],v[2]) > .03 ? wrap(Math.atan2(-v[0],-v[2])-out0) : 0;
+      // Behind a runner the sole looks up at the sky: the toe points back.
+      if (Math.abs(turn) > 1.6) { turn = wrap(turn+Math.PI); up = -Math.PI-up; }
+      out[2*i] = up-lies; out[2*i+1] = turn;
     }
   }
   /** The nearest place to (x,z) along his way where a shoe with this yaw stands, or NaN. */
@@ -161,7 +172,7 @@ export class Stairs {
     const side = (leg: number, k: number) => (leg ? 1 : -1)*k*.085;
     const place = (leg: number, along: number): [number,number] => {
       // Beside him seen from his chest, ahead seen from where he goes.
-      if (!moves && !this.treads) { const X = this.stands[2*leg], Z = this.stands[2*leg+1]; return [at[0]+Math.cos(yaw)*X+Math.sin(yaw)*Z,at[2]+Math.cos(yaw)*Z-Math.sin(yaw)*X]; }
+      if (!moves && !this.treads) { const b = leg ? 81 : 69, X = this.low ? p[b] : this.stands[2*leg], Z = this.low ? p[b+2] : this.stands[2*leg+1]; return [at[0]+Math.cos(yaw)*X+Math.sin(yaw)*Z,at[2]+Math.cos(yaw)*Z-Math.sin(yaw)*X]; }
       const w = side(leg,1);
       const X = hx+Math.cos(yaw)*w+dx*along, Z = hz-Math.sin(yaw)*w+dz*along;
       // Sideways one shoe goes out and the other comes up to it, not past it.
@@ -197,14 +208,19 @@ export class Stairs {
         // Two treads at once, never three of a steep flight.
         this.long = clamp(Math.max(speed,Math.min(this.wants,speed-this.slows*.7*beat))*beat*(this.brakes ? .8 : 1),.26,Math.min(.8,.37/Math.max(.1,Math.abs(slope))));
         const S = (o.at[0]-hx)*dx+(o.at[2]-hz)*dz;
+        // Caught in full flight: the shoe in front comes down where it is, not a
+        // step from the one that has already left the ground behind him.
+        if (this.enter && moves && this.aloft) this.long = clamp((f.at[0]-o.at[0])*dx+(f.at[2]-o.at[2])*dz,this.long,1.4);
         const [X,Z] = place(this.leg,moves ? Math.min(ends,clamp(S+this.long,.05,.42+speed*.3)) : 0);
         this.aim(world,f,X,Z,at,yaw,false);
         if (this.enter && moves) {
           // This shoe is already on its way. Go on from there, not from a stand.
-          const a = (f.at[0]-o.at[0])*dx+(f.at[2]-o.at[2])*dz, t = clamp(.5+.5*a/this.long,0,.62);
-          if (f.at[1] > o.at[1]+.03 && t > .1) {
+          const a = (f.at[0]-o.at[0])*dx+(f.at[2]-o.at[2])*dz, t = clamp(.5+.5*a/this.long,.1,.62);
+          if (f.at[1] > o.at[1]+.03) {
             const u = this.pace(f,t);
-            this.phase = t;
+            // Counted from where this shoe leaves, not from where the other took over.
+            const both = this.both(true,speed);
+            this.phase = both+(1-both)*t;
             f.from[0] = (f.at[0]-f.to[0]*u)/(1-u); f.from[2] = (f.at[2]-f.to[2]*u)/(1-u); f.from[1] = o.at[1];
             f.down = false; this.kept = 1-t;
             this.slip[0] = this.slip[2] = 0;
@@ -217,7 +233,7 @@ export class Stairs {
       const S = (o.at[0]-hx)*dx+(o.at[2]-hz)*dz;
       const left = moves ? this.left(f,o,hx,hz,speed) : 0;
       // Late in the step only when he stopped or turned and it leads nowhere.
-      const lost = Math.hypot(f.to[0]-hx-dx*speed*left,f.to[2]-hz-dz*speed*left) > .64;
+      const lost = Math.hypot(f.to[0]-hx-dx*speed*left,f.to[2]-hz-dz*speed*left) > (this.treads ? .5 : .64);
       // He has let go or wants back while this leg was still going forward:
       // it does not finish the long step, it comes down where it is and he
       // pushes off from there.
@@ -262,8 +278,7 @@ export class Stairs {
       // How much lower the ground under him will be then.
       this.falls = moves ? this.slope*left*speed : 0;
       this.phase = Math.min(1,this.phase+dt/left*(1-this.phase));
-      // Slowly, both shoes carry him for a moment before one leaves.
-      const both = moves ? .14*clamp((2-speed)/1.2) : 0, t = clamp((this.phase-both)/(1-both));
+      const both = this.both(moves,speed), t = clamp((this.phase-both)/(1-both));
       const was = f.yaw;
       if (t > 0) {
         f.down = false;
@@ -272,12 +287,21 @@ export class Stairs {
         f.at[0] = mix(f.from[0],f.to[0],s); f.at[2] = mix(f.from[2],f.to[2],s);
         f.at[1] = this.height(f,t)+this.clear*Math.sin(Math.PI*t);
         // Another tread than he had in mind. The shoe turns to it on its way.
-        const { slip } = this;
+        const { slip } = this, aims = this.keep;
         if (this.keep) {
           this.keep = false; this.kept = 1-t;
           slip[0] = lx+(f.at[0]-lx)*.35-f.at[0]; slip[1] = ly+(f.at[1]-ly)*.35-f.at[1]; slip[2] = lz+(f.at[2]-lz)*.35-f.at[2];
         }
         if (this.kept) { const w = smooth(0,1,(1-t)/this.kept); for (let j = 0; j < 3; j++) f.at[j] += slip[j]*w; }
+        if (aims) this.flung = 9;
+        if (this.flung < .3) {
+          const { fling } = this;
+          if (!this.flung) { fling[0] -= (f.at[0]-lx)/dt; fling[1] -= (f.at[1]-ly)/dt; fling[2] -= (f.at[2]-lz)/dt; }
+          this.flung += dt;
+          const w = this.flung*Math.exp(-this.flung/.055)*(1-smooth(.7,.95,t));
+          for (let j = 0; j < 3; j++) f.at[j] += fling[j]*w;
+          f.at[1] = Math.max(f.at[1],Math.min(f.from[1],f.to[1])+.02*(1-t));
+        }
         // On a descent the old tread can already be several steps above
         // the hips' path by mid-swing. Once the ball clears its edge let
         // the leg unfold with the body, keeping clearance over each step.
@@ -295,6 +319,8 @@ export class Stairs {
       }
     }
   }
+  /** Slowly, both shoes carry him for so much of a step before one leaves. */
+  private both(moves: boolean, speed: number) { return moves ? .14*clamp((2-speed)/1.2) : 0; }
   /** How far the shoe that carries him is from the recorded one. */
   apart(p: Flat, at: Vec3, yaw: number) {
     const o = this.leg^1, b = o ? 81 : 69, f = this.shoes[o].at, c = Math.cos(yaw), s = Math.sin(yaw);

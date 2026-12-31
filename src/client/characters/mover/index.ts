@@ -42,7 +42,7 @@ export class Mover {
   private localY = 0;
   private shownX = 0; private shownZ = 0;
   private stepping = new Turn();
-  private stairs = new Stairs(); private soles = new Float32Array(4); private lastY = 0; private strides = 0; private aslant = false;
+  private stairs = new Stairs(); private soles = new Float32Array(4); private settle = 0; private rested = 0; private toes = new Float32Array(7).fill(NaN); private toeV = new Float32Array(6); private lastY = 0; private strides = 0; private aslant = false;
   private planar = new Float32Array(4);
   private trunk = new Float32Array(24);
   private tracked = false;
@@ -382,7 +382,9 @@ export class Mover {
       this.fallYaw = drop ? this.clear(world,s.position) : Math.atan2(this.prone ? -vx : vx,this.prone ? -vz : vz);
     }
     const stationary = !this.falling && p.stance === 'stand' && speed < .14 && wants < .12;
-    if (stationary && this.handoff <= 0) this.stepping.advance(dt,this.yaw,s.yaw,a.pose);
+    // First he comes to a stand on both shoes. Only then he may come round to where he looks.
+    this.rested = stationary && !this.stairs.on ? this.rested+dt : 0;
+    if (stationary && this.handoff <= 0 && (this.stepping.active || this.rested > (aiming ? 0 : .22))) this.stepping.advance(dt,this.yaw,s.yaw,a.pose);
     else this.stepping.reset();
     const desired = this.falling ? this.fallYaw : pushed && !aiming ? this.yaw : stationary ? (this.stepping.active ? s.yaw : this.yaw) : aiming ? s.yaw : speed > .32 ? Math.atan2(-vx,-vz) :
       wants > .05 && speed > .04 ? Math.atan2(-wish.x,-wish.z) : this.yaw;
@@ -713,7 +715,7 @@ export class Mover {
       const { stairs } = this;
       // Aiming he walks slantwise as no recording does.
       const lead = Math.abs(Math.sin(Math.atan2(-vx,-vz)-this.yaw)), rim = this.aslant ? .1 : 0;
-      this.aslant = !this.falling && speed > (this.aslant ? .3 : .6) && speed < 2.4 && (p.aiming ? lead > .4-rim && lead < .9+rim*.5 : p.stance === 'crouch');
+      this.aslant = !this.falling && speed > (this.aslant ? .3 : .6) && speed < 2.4 && (p.stance === 'crouch' || p.aiming && lead > .4-rim && lead < .9+rim*.5);
       // From a full stop the two planted shoes choose the first support.
       // A player already moving when he comes into view has no such plant.
       // Finish that step even if his chest has already turned to follow it.
@@ -730,14 +732,14 @@ export class Mover {
       const flight = !inAir && !this.stepping.active && this.handoff <= 0 && !p.floored && (stairs.look(world,s.position,vx,vz,this.yaw) ||
         // A stop and a turn round are never as long as their recording. The
         // steps are chosen for the way he really has, then handed back.
-        (p.stance === 'stand' || this.aslant && p.stance === 'crouch') && (starting || action === 'Brake' || action === 'Halt' || action === 'Pivot' || this.aslant || this.rounding || this.whirls || checks ||
+        (p.stance === 'stand' || p.stance === 'crouch') && (starting || action === 'Brake' || action === 'Halt' || action === 'Pivot' || this.aslant || this.rounding || this.whirls || checks ||
           stairs.on && !(speed < .25 ? stairs.settled : (stairs.touched && this.strides > 6 && stairs.apart(pose.p,s.position,this.yaw) < .16 || this.strides > 0 && stairs.touched && !!(contacts & (stairs.leg ? 1 : 2)) && stairs.apart(pose.p,s.position,this.yaw) < .12))));
       if (flight !== stairs.on) {
         const [a0,b0] = stairs.shoes;
         if (flight) {
           const ready = this.left.read(a0.at,this.lastY) && this.right.read(b0.at,this.lastY);
           if (ready) {
-            stairs.begin(s.position,this.yaw,this.left.locked,this.right.locked,vx,vz,this.soles);
+            stairs.begin(s.position,this.yaw,this.left.locked,this.right.locked,vx,vz,this.soles,this.toes[6] ? this.toeV : undefined);
           }
         } else {
           stairs.reset();
@@ -745,6 +747,7 @@ export class Mover {
           this.right.take(b0.at[0],b0.at[1],b0.at[2],s.position,b0.down);
         }
       }
+      stairs.low = p.stance === 'crouch';
       if (stairs.on) {
         const halts = action === 'Brake' || action === 'Halt' || action === 'Pivot' && vx*wish.x+vz*wish.z < 0;
         stairs.step(dt,world,s.position,pose.p,root,this.yaw,vx,vz,action === 'Sprint_Loop' || wants > 4 ? .25 : .3,speed > .5 ? this.climb/speed : 0,action === 'Brake' || action === 'Halt' || action === 'Pivot' && speed > 1 ? .16 : 0,
@@ -810,8 +813,11 @@ export class Mover {
 
       // During the flight phase, pulling the nearer shoe all the way down
       // makes it skim the surface and rebound before the real footfall.
-      const settle = inAir ? 0 : Math.max(0,support-.005)*(driving ? .7 : 1);
-      if (!stairs.on) { this.left.solve(rig,pose,settle); this.right.solve(rig,pose,settle); }
+      // Into it by degrees: both legs shot down 13 cm in the first picture of every stride.
+      const settles = inAir ? 0 : Math.max(0,support-.005)*(driving ? .7 : 1);
+      const settle = this.settle = driving && settles ? ease(this.settle,settles,22,dt) : settles;
+      // While he turns on the spot Turn leads both shoes, from the recorded stand.
+      if (!stairs.on && !this.stepping.active) { this.left.solve(rig,pose,settle); this.right.solve(rig,pose,settle); }
       if (!inAir && !stairs.on && !this.stepping.active) {
         this.left.support(rig,pose,world,s.position);
         this.right.support(rig,pose,world,s.position);
@@ -825,6 +831,14 @@ export class Mover {
     this.lastY = s.position[1];
     if (!this.stairs.known) { db.sample(0,next,this.scratch); this.stairs.learn(rig,next); }
     Stairs.drawn(rig,pose,this.stairs.flat,this.soles);
+    for (let i=0;i<6;i+=3) {
+      const j = i ? 81 : 69, C = Math.cos(this.yaw), S = Math.sin(this.yaw), { toes } = this;
+      const X = x+C*pose.p[j]+S*pose.p[j+2], Y = s.position[1]+pose.p[j+1], Z = z+C*pose.p[j+2]-S*pose.p[j];
+      if (dt > 0) { this.toeV[i] = (X-toes[i])/dt; this.toeV[i+1] = (Y-toes[i+1])/dt; this.toeV[i+2] = (Z-toes[i+2])/dt; }
+      // Only from the second picture on, and not across a jump of the whole man.
+      if (i) toes[6] = Math.hypot(this.toeV[0],this.toeV[2],this.toeV[3],this.toeV[5]) < 30 ? 1 : 0;
+      toes[i] = X; toes[i+1] = Y; toes[i+2] = Z;
+    }
     g.down[0] = this.left.locked; g.down[1] = this.right.locked;
     if (this.stairs.on) for (let i=0;i<2;i++) g.down[i] = this.stairs.shoes[i].down;
     if (this.stepping.active) {
