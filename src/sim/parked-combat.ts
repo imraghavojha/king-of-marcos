@@ -43,26 +43,14 @@ export function parkingTick(g: Game) {
   for (const [id, velocity] of s.shoves) {
     const body = lot.bodies.get(id)!,
       b = body.state;
-    const x = b.x + velocity[0] / 30,
-      z = b.z + velocity[2] / 30,
-      y = w.groundHeight(x, z, b.y + 0.42, true);
-    let stopped = y > b.y + 0.42 || Math.abs(y - b.y) > 1.5;
-    const hull = body.hulls[0];
-    for (let j = -1; j <= 1 && !stopped; j++) {
-      const t = j < 0 ? hull.front + hull.width : j > 0 ? hull.back - hull.width : 0;
-      const X = x + body.s * t,
-        Z = z + body.c * t;
-      stopped = w.blocked(X, y, Z, hull.width, 1.3, true) || !!lot.overlap(X, y, Z, hull.width, 1.3, id);
-    }
+    const { x, z, yaw } = w.coast(id, velocity), y = w.groundHeight(x, z, b.y + 0.42, true), stopped = Math.abs(y - b.y) > 0.42;
     if (!stopped) {
       b.x = x;
       b.y = y;
       b.z = z;
-      b.yaw += velocity[1] / 30;
+      b.yaw += Math.atan2(Math.sin(yaw - b.yaw), Math.cos(yaw - b.yaw));
       lot.index(body);
-      velocity[0] *= 0.91;
-      velocity[1] *= 0.91;
-      velocity[2] *= 0.91;
+      for (let i = 0; i < 3; i++) velocity[i] *= 0.91;
     }
     if (stopped || velocity[0] ** 2 + velocity[2] ** 2 < 0.04) {
       s.shoves.delete(id);

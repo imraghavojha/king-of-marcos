@@ -759,6 +759,13 @@ export class Course {
     }
     return hit;
   }
+  /** Whether a point lies in the solid part of piece i. */
+  within(i: number, X: number, Y: number, Z: number) {
+    return this.placed(i, this.now).solids.some(({ c, r, h, holds }) => {
+      const x = X - c[0], y = Y - c[1], z = Z - c[2];
+      return !holds && h.every((v, k) => Math.abs(r[k * 3] * x + r[k * 3 + 1] * y + r[k * 3 + 2] * z) <= v);
+    });
+  }
   /** The piece somebody stands on at a tick, or -1. */
   under(at: Vec3, tick: number) {
     const y = this.top(at[0], at[2], at[1] + 0.12, tick);

@@ -23,7 +23,7 @@ function putBack(s: Session['game']['s'], since: number): string | undefined {
   const a = s.army, v = a.view;
   for (const [key, at] of Object.entries(s.counters)) {
     const [net, kind, id] = key.split('/');
-    if (net !== 'broken' || kind === 'piece' || at < since) continue;
+    if (net !== 'broken' || id === undefined || kind === 'piece' || at < since) continue;
     if (kind !== 'soldier') return `${kind} ${id} was nowhere and has been put back`;
     const i = v.id.indexOf(Number(id));
     if (i >= 0 && i < v.count && a.hp[i] > 0) return `${a.groups[a.group[i]] ?? '?'}/${UNITS[v.unit[i]]}, soldier ${id}, was nowhere and has been put back`;

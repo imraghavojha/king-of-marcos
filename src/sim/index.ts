@@ -42,7 +42,6 @@ import { gestures } from './gesture.ts';
 import { pastimes } from './pastime.ts';
 import { specialistTick } from './specialists.ts';
 import { armyTick } from './army.ts';
-import { bereftTick } from './bereft.ts';
 import { stable } from './horse.ts';
 import { leaveLanes, takeLanes } from './lanes.ts';
 import { leaveRanks, takeRanks } from './ranks.ts';
@@ -459,7 +458,7 @@ export class Game implements Sim {
       Math.abs((u - x) * c - (v - z) * sin) < p.half[0] + 0.36 &&
       Math.abs((v - z) * c + (u - x) * sin) < p.half[2] + 0.36 &&
       !this.world.sheltered(u, h, v, y);
-    // Who sat on it has come down with it, and lies on it and not under it. See bereft.ts.
+    // Who sat on it has come down with it, and lies on it and not under it..
     const rode = (i: number) => a.thrown[i] > 0 && a.thrownTop[i] > y;
     for (let i = 0; i < b.count; i++)
       if (a.hp[i] > 0 && under(b.x[i], b.y[i], b.z[i]) && !rode(i)) wound(this, i, Math.max(115, p.mass), [0, -9, 0], 'crush');
@@ -625,7 +624,6 @@ export class Game implements Sim {
       this.safe('meetMen', meetMen);
       this.safe('brushed', brushed);
     }
-    this.safe('bereftTick', bereftTick);
     this.safe('keepSafe', keepSafe);
     this.safe('authority', authority);
     this.safe('tellBodies', tellBodies);
