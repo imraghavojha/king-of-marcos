@@ -98,7 +98,7 @@ export const seats: Vec3[] = [-33.67, -33.37, -33.07, -32.77, -32.47].flatMap((y
 }));
 
 /** One place each in the second dressing room, so that nobody stands in somebody else. */
-export const rooms: Vec3[] = [[141.2, -35.29, 274], [142.5, -35.29, 274.2], [141.1, -35.29, 275.4], [142.4, -35.29, 275.6]];
+export const rooms: Vec3[] = [[141.2, -35.29, 274.72], [142.5, -35.29, 274.7], [141.1, -35.29, 275.5], [142.4, -35.29, 275.6]];
 
 /** The block wall across each of the two dressing rooms. The house draws it among its furniture (`wardrobe` in tools/city/heroes/theatre-center/workroom.mjs) and gives it no body, so people and bullets went through brick. A little thinner than the drawn one, which hides it. */
 export const structures: CompiledBuilding[] = [

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import mission from '../../content/missions/08-command-performance/index.ts';
 import { scenes, tables, HANDS } from '../../content/missions/08-command-performance/life.ts';
+import { rooms } from '../../content/missions/08-command-performance/places.ts';
 import { Course } from '../../src/shared/course.ts';
 import { World } from '../../src/sim/world.ts';
 import { Session } from '../../src/lab/session.ts';
@@ -35,6 +36,10 @@ test('08 tables stay in view and in the course on the way back from the bridge',
   const load = await levelFor(mission.id);
   const g = new Session({ mission: mission.id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, load()).game;
   const snap = g.tick().snapshot;
+  for (const [i, p] of rooms.entries()) {
+    assert.ok(!g.world.blocked(...p, 0.31, 1.66), 'hide cast' + i);
+    for (const q of rooms.slice(i + 1)) assert.ok(Math.hypot(p[0] - q[0], p[2] - q[2]) > 0.62);
+  }
   for (const act of ['queue', 'bridge', 'page']) {
     const f = new Frame(mission, snap, new Map(), act, 1);
     performance(f);
