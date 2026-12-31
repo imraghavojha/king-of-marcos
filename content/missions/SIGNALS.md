@@ -994,6 +994,7 @@ Made of acts, see its NOTES.md. The board, the bridge and the rows are pieces of
 | out/seen/n | A lantern swings round. A shout, and boots from the lane or the pool. Once for each lantern. |
 | bar | An iron bar across the last door of the passage. |
 | out/opens | The bar comes off, the door opens, and the car park behind it is full of torches, all of them coming this way. |
+| gateBar | A thing without a use: the beam across that door is solid for as long as this stands. |
 | out/shut | The door is thrown shut again. Seven people run back up the passage. |
 | one/gives | The last door gives. They walk in, two by two, and fill the corridor. |
 | one/seen/cross, one/seen/look0, one/seen/look1 | A lantern in the changing room or between the weights has found somebody. The first of them calls. |

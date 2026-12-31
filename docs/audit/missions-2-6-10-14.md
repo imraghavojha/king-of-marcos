@@ -15,6 +15,10 @@ Faults whose cause is in a shared system. They are not patched in these missions
 | 7 | Errands (`errands.ts`) | 2, `ines` | Whoever is sent past a parked car walks against its side and stays there | They go round it | `tests/missions/ines-02.test.ts`, "whoever is sent past a parked car goes round it" fails for this and nothing else |
 | 8 | Engineers (`src/sim/groups/engineers.ts:104`) | 14, `gun`, ticks 13522 and 13712, 46 m and 40 m away | After the hammering a whole mantlet stands there from one step to the next | It is raised: lies flat, and is put up | Counted by the lead, cause read in the code |
 | 9 | Camera | 2, `stall`, on the barricade under the bridge | For a moment the lens is inside a girder | The lens stays out of it | Film |
+| 10 | Walking of soldiers (climbing) | 2, `out`, the side rail of the trestle [2606 to 2611, -17.6, -424], ticks 446 to 520 of the act played from its start | Whoever is after a player under the bridge climbs the hip-high rail and steps off it, thirteen metres down. Others stay on the 14 cm outside the rail and stand halfway in it for 20 s | Before somebody climbs over, he looks whether there is a floor behind it | Counted, replayed tick by tick |
+| 11 | Leaving (`src/sim/entrance.ts`, `sim/leaves`) | 6, `dark`, [568.5, -36.1, 82.6], tick 14190, 17.5 m | One of those who go out by the tunnel is gone from one step to the next while the player looks there | He goes on until nobody sees him | Counted, one man in a whole game |
+| 12 | Recovery (`src/sim/recovery.ts`) | 6, `roof` and `star`, `sim/away` at [582, -36.1, 81] | Whoever is going away gets stuck in the rows that push in, or in the fallen board, up to two minutes, and is put 3.6 m further on: 122 times. Never in sight of the player | They find the way round, or leave | Counted |
+| 13 | Camera, pictures of a big moment | 10, `star`, on the mast, 0:31 to 0:33 and 0:40 of the film | The player is at the lower edge of the picture or out of it for up to a second (in sight 82% of the step) | He stays in the picture | Film |
 
 ## The ten fundamentals
 

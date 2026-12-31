@@ -7,7 +7,7 @@ import { mark, since } from './host.ts';
 import { ball, BARS, BEADLE, BEAT, BELT, BOX, dropped, father, FIRE, horn, HORN, hound, laces, LEASH, LINE, names, phones, PHONES, pilgrim, REGISTER, register, ring, saint, SAINT, seats, ALTAR, TUTOR, WALL, water } from './life.ts';
 import { found, LOCKER, LOOK, missing, returned, wayBack } from './missing.ts';
 import { have, keys, lie, loud, wake } from './keys.ts';
-import { ahead, approach, back, eight, LANES, lead, waved } from './lead.ts';
+import { ahead, approach, back, eight, gateBar, LANES, lead, waved } from './lead.ts';
 import { BREAD, LEAF, LEAVES, lost, pack, scent } from './scent.ts';
 import { siege } from './siege.ts';
 import { lines, voices } from './lines.ts';
@@ -61,7 +61,7 @@ export default {
   yaw: Math.PI / 2,
   areas,
   course: { ...course, pieces: [...course.pieces!, ...LEAVES] },
-  structures: [galleries],
+  structures: [galleries, gateBar],
   objectives: [],
   setup: [
     { piece: 'upperAisle', do: 'start', in: 1 }, { piece: 'hatch', do: 'start', in: 1 },
@@ -87,6 +87,8 @@ export default {
     { id: 'wave', at: [598.3, -35, 118.6], via: 'use', radius: 4, says: 'Wave them over', repeat: true, actions: [] },
     { id: 'locker', at: LOCKER, via: 'use', radius: 1.9, says: 'Take her inhaler', work: 0.6, actions: [] },
     { id: 'bar', at: [598.4, -35.1, 150.6], via: 'use', radius: 2.4, says: 'Hold: lift the bar', work: 1.2, actions: [] },
+    // The same beam as a thing in the way, see settle() in solid.ts. Nobody uses this one.
+    { id: 'gateBar', at: [598.21, -35.11, 150.94], via: 'shot', radius: 0.01, actions: [] },
     ...things.map((t) => ({ id: t.id, at: t.at, via: 'use' as const, radius: 2.2, says: t.says, work: t.work, actions: [] })),
     // The ring once more, on the same belt, and the iron box under the table it opens.
     { id: 'button', at: [605.9, -35.1, 83.2], via: 'use', radius: 2.2, says: 'Press the buzzer', work: 0.4, actions: [] },
@@ -223,7 +225,7 @@ export default {
         { id: 'opens', when: (c) => since(c, 'out/opens') > 1.6, actions: [lines.opens] },
       ],
       nudge: () => [lines.idleOutside],
-      settle: [cue('out/shut')],
+      settle: [cue('out/opens'), { setProp: 'gateBar', active: false }, cue('out/shut')],
       done: (c) => since(c, 'out/opens') > 5,
     },
     {

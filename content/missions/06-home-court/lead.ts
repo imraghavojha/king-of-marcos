@@ -4,12 +4,15 @@ import { calm, cue, flat, on, pressed, up, violence, type C } from './small.ts';
 import { scatter, scattered, unseen } from './army.ts';
 import { benches, court, held, sides } from './places.ts';
 import { lines } from './lines.ts';
+import { solid } from './solid.ts';
 
 // Out by the way of the pool. Whoever has gone ahead looks which way the lantern is walking, and waves: once across the lane, once through
 // the pool. It was four waves, four people at a time, and after the second one had to go back the way he had just come. And when all eight stand at the last door and the bar is off it, the army is coming home by that road.
 export const eight = sides.flatMap((s) => held[s]);
 /** Behind the south gate of the hall, in the passage of the pool, and at its end. */
 export const GATE: Vec3 = [600.5, -36.05, 101.6], PASSAGE: Vec3 = [598.3, -36.11, 118.6], DOOR: Vec3 = [598.4, -36.11, 146.8];
+/** The beam across that door, until somebody lifts it off. It was only drawn: one walked through it. The size of `longBar` as the stage puts it there. */
+export const gateBar = solid(30017, 'gateBar', 'wood', [{ at: [598.21, -35.24, 150.94], half: [2.26, 0.13, 0.11], yaw: 0 }]);
 const spot = (at: Vec3, i: number, z: number): Vec3 => [at[0] - 0.9 + (i % 2) * 1.5, at[1], at[2] + z + (i >> 1) * 1.25];
 /** Where they wait for each other in the hall: in the corner behind the last row, with the gate beside them. */
 export const waits = (i: number): Vec3 => court(-1.6 + (i % 4) * 1.1, 0, 16.6 + (i >> 2) * 1.2);
@@ -117,6 +120,7 @@ export function lead(c: C) {
   if (since(c, 'out') > 0.5 || c.used('bar')) approach(c);
   if (c.used('bar') && mark(c, 'out/opens')) {
     cue(c, 'out/opens');
+    c.act({ setProp: 'gateBar', active: false });
     c.act({ herd: 'van', way: [[598, -36.1, 163]], pace: 1.6, width: 4 });
     c.act({ herd: 'host2', way: [[598, -36.1, 168]], pace: 1.6, width: 5 });
   }
