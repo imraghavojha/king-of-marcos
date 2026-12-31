@@ -227,6 +227,11 @@ export function overCab(eye: Vec3, cars: readonly VehicleState[], margin = 0.28)
   return rise;
 }
 
+/** A boat near him, and the box she fills from her keel to her roof: half her width, half her length. The lens keeps HULL_GAP metres from it. */
+interface Hull { x: number; y: number; z: number; c: number; s: number }
+const HULL = [[-1.5, -0.4, -4.7], [1.5, 2.55, 4.7]] as const, HULL_GAP = 0.12;
+const inHull = (v: Hull, x: number, y: number, z: number, gap: number) => { const X = x - v.x, Z = z - v.z, up = y - v.y; return up > HULL[0][1] - gap && up < HULL[1][1] + gap && Math.abs(X * v.c - Z * v.s) < HULL[1][0] + gap && Math.abs(X * v.s + Z * v.c) < HULL[1][2] + gap; };
+
 export class ChaseCamera {
   yaw = 0;
   pitch = 0;
@@ -424,6 +429,13 @@ export class ChaseCamera {
   private under = 0;
   private follow(dt: number, player: PlayerState, shown: Vec3, world: World | null) {
     this.rolls = false; const { engine, count } = this.army ?? { engine: undefined, count: 0 }; if (engine) for (let i = 0; i < count && !this.rolls; i++) this.rolls = engine[i] > 0;
+    // A boat is not in the town's walls either. Whoever is aboard looks out of her, everybody else sees her from outside, also from a gap narrower than the lens likes.
+    this.hulls.length = 0; if (player.vehicle === null && !this.apart) for (const v of this.others?.vehicles ?? []) {
+      if (v.kind !== 'glassBoat' || v.id === player.deck || Math.hypot(v.position[0] - shown[0], v.position[2] - shown[2]) > 14) continue;
+      const h = 2 * Math.atan2(v.rotation[1], v.rotation[3]), hull = { x: v.position[0], y: v.position[1], z: v.position[2], c: Math.cos(h), s: Math.sin(h) };
+      if (!inHull(hull, shown[0], shown[1] + 0.6, shown[2], 0) && !inHull(hull, shown[0], shown[1] + 1.5, shown[2], 0)) this.hulls.push(hull);
+    }
+    this.rolls ||= this.hulls.length > 0;
     const g = calm.matches ? null : this.guide;
     this.star = !!g && this.finds.mission === '10-epiphany' && g.pull >= 0.9 && g.at[1] - shown[1] > 16;
     this.idle += dt; const v = player.velocity, pace = Math.hypot(v[0], v[2]); this.rests = pace < 0.3 ? this.rests + dt : 0; this.runs = ease(this.runs, pace > 2.6 && player.vehicle === null ? 1 : 0, 5, dt);
@@ -1153,7 +1165,7 @@ export class ChaseCamera {
       end[0], end[1] - offset, end[2], radius, base + 2 * radius);
     // SpringArm3D's safe fraction, with an additional ray for scenery that
     // has no physical body (an open door, for example).
-    const wall = solidRay(world, anchor, arm, length + radius, true);
+    const wall = this.hard(world, anchor, arm, length + radius);
     let safe = Math.max(0.12, Math.min(length, wall - radius));
     if (!clear(point(safe))) {
       let lo = 0, hi = safe;
@@ -1194,7 +1206,7 @@ export class ChaseCamera {
           const change = (far - target) ** 2 + (far * i * 0.05) ** 2;
           if (change >= best) continue;
           if (far < safe && !decay) break;
-          if (solidRay(world, anchor, ray, far + radius, true) < far + radius - 0.001) continue;
+          if (this.hard(world, anchor, ray, far + radius) < far + radius - 0.001) continue;
           const end: Vec3 = [anchor[0]+ray[0]*far, anchor[1]+ray[1]*far, anchor[2]+ray[2]*far];
           if (!clear(end)) continue;
           best = change; chosen = far;
@@ -1550,12 +1562,17 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
     room: (p) => !(this.about && stops(this.about, p[0], p[1] - 0.1, p[2], 0.2, 0.2)) && !this.inEngine(...p),
     ground: (p) => surface(this.about, p[0], p[2], p[1] + 0.6),
   };
-  /** Is there an engine at all? Asked once in a picture: most games have none. */
-  private rolls = false;
+  /** Is there an engine or a boat at all? Asked once in a picture: most games have none. */
+  private rolls = false; /** The boats near him that he is not aboard of. */ private readonly hulls: Hull[] = [];
   /** Walls, and the boards of an engine: where he walks along a siege tower the lens at his shoulder stood in it. */
   private hard(world: World | null, o: Vec3, d: Vec3, far: number, thin = true): number { const free = solidRay(world, o, d, far, thin); return this.rolls ? this.boards(o, d, free) : free; }
   /** Metres along a line to the side of an engine, at most `far`. A tower that has gone over stands up in walls: its floors. */
   private boards(o: Vec3, d: Vec3, far: number): number {
+    for (const v of this.hulls) {
+      const X = o[0] - v.x, Y = o[1] - v.y, Z = o[2] - v.z, a = [X * v.c - Z * v.s, Y, X * v.s + Z * v.c], b = [d[0] * v.c - d[2] * v.s, d[1], d[0] * v.s + d[2] * v.c]; let near = 0, away = far;
+      for (let k = 0; k < 3; k++) { const low = HULL[0][k] - HULL_GAP, high = HULL[1][k] + HULL_GAP; if (Math.abs(b[k]) < 1e-9) { if (a[k] < low || a[k] > high) away = -1; continue; } const p = (low - a[k]) / b[k], q = (high - a[k]) / b[k]; near = Math.max(near, Math.min(p, q)); away = Math.min(away, Math.max(p, q)); }
+      if (away >= near && near > 0) far = Math.min(far, near);
+    }
     const v = this.army; if (!v?.engine) return far; for (let i = 0; i < v.count; i++) {
       const kind = v.engine[i]; if (!kind || kind > ENGINES.length) continue; const X = o[0] - v.x[i], Y = o[1] - v.y[i], Z = o[2] - v.z[i]; if (X * X + Z * Z > (far + 14) ** 2) continue; if (this.strike && Math.hypot(v.x[i] - this.strike.at[0], v.z[i] - this.strike.at[2]) < 3) continue;
       const c = Math.cos(v.yaw[i]), s = Math.sin(v.yaw[i]), a = [X * c - Z * s, Y, X * s + Z * c], b = [d[0] * c - d[2] * s, d[1], d[0] * s + d[2] * c], [w, h, l] = ENGINES[kind - 1], boxes = kind === 4 && v.anim[i] === DEATH ? [2.9, 5.6, 8.3].map((f) => [[f - 0.06, 0, -2.4], [f + 0.06, 4.2, 2.4]]) : [[[-w, 0, -l], [w, h, l]]];
@@ -1792,7 +1809,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
    */
   private clean(dt: number, eye: Vec3, world: World, near: number, shown: Vec3, player: PlayerState, pitch: number, yaw: number, fov: number, driving: boolean, aims: boolean): number {
     const f = direction(yaw, pitch), rx = Math.cos(yaw), rz = -Math.sin(yaw), ux = -rz * f[1], uy = rz * f[0] - rx * f[2], uz = rx * f[1], tan = Math.tan((fov * Math.PI) / 360), q: Vec3 = [0, 0, 0], cars = this.others?.vehicles ?? [], tall = player.stance === 'crouch' ? 0.65 : 1, part = FREES.find((up) => !inside(world, [shown[0], shown[1] + up * tall, shown[2]])), chest: Vec3 = [shown[0], shown[1] + (part ?? 1.2) * tall, shown[2]];
-    const engines = !!this.army?.engine && !this.inEngine(...chest);
+    const engines = this.rolls && !this.inEngine(...chest);
     // Whoever stands right at the lens goes away for it: a plane that misses him too is better, but the lens does not move for him.
     const good = (n: number, men = true) => { for (const [a, b] of VIEWS) { const X = a * tan * 1.78 * n, Y = b * tan * n; q[0] = eye[0] + f[0] * n + rx * X + ux * Y; q[1] = eye[1] + f[1] * n + uy * Y; q[2] = eye[2] + f[2] * n + rz * X + uz * Y; if (inside(world, q) || (b < 1 && sunk(world, chest, q)) || (engines && this.inEngine(q[0], q[1], q[2])) || inCar(cars, q, driving || men) || (men && inMan(this.army, q, DEATH))) return false;
       // A sheet of metal is thinner than the way from one such place to the next: is one between the lens and a corner?
@@ -2079,7 +2096,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
 
   /** How far back the lens can go before it stands inside a trebuchet, ballista, ram, tower or mantlet. */
   private beforeEngines(from: Vec3, d: Vec3, far: number) {
-    if (!this.army?.engine) return far;
+    if (!this.rolls) return far;
     // Whoever pushes against one is a hand's breadth inside it for a moment, until the host has put him back. That is not a
     // wall behind his back: first out of it, and only then does it count.
     let within = this.inEngine(...from);
@@ -2092,6 +2109,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
     return within ? 0 : far;
   }
   private inEngine(px: number, py: number, pz: number) {
+    for (const v of this.hulls) if (inHull(v, px, py, pz, HULL_GAP)) return true;
     const v = this.army;
     if (!v?.engine) return false;
     for (let i = 0; i < v.count; i++) {
