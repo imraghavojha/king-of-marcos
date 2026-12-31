@@ -46,3 +46,20 @@ test('a horse and a dirt bike stand before a table, and take a kerb and a step',
     if (passes) assert.ok(v.position[2] < -17, `${kind}, ${high} m: it came to ${v.position[2].toFixed(1)}`); else assert.ok(deep < 0.05 && deep > -1.5, `${kind}, ${high} m: ${deep.toFixed(2)} m deep in it`);
   }
 });
+// At 83 km/h into a hedge the bike burned, and he stood beside it as if he had parked it (film of mission 11, 31 December).
+test('whoever rides a dirt bike into a wall goes over the bars and lies before it, hurt and alive; at a trot he keeps his seat', () => {
+  for (const [speed, off] of [[5, false], [12, true], [20, true]] as const) {
+    const far = 12 + (speed * speed) / 9, { g, v, go, to } = mount('dirtBike', { buildings: [building(wall([0, 1.5, -far - 40.5], [30, 1.5, 0.5], { health: 1e9 }))] }), [p] = g.s.players;
+    to(speed); let lay = 0, most = 0, last = [...p.position], out = false;
+    for (let t = 0; t < 400 && !(out && !p.floored && t > 60); t++) {
+      const was = p.vehicle; go(1, { moveY: out ? 0 : v.speed > speed ? 0 : 1 });
+      if (was !== null && p.vehicle === null) out = true;
+      if (out) { if (p.floored) lay++; if (was === null) most = Math.max(most, Math.hypot(p.position[0] - last[0], p.position[2] - last[2])); assert.ok(p.position[2] > -far - 40 + 0.2, `${speed} m/s: he is in the wall, ${p.position}`); }
+      last = [...p.position];
+      if (!out && Math.abs(v.speed) < 0.3 && v.position[2] < -far - 36) break;
+    }
+    assert.equal(out, off, `${speed} m/s: ${out ? 'thrown' : 'still on it'}`);
+    if (off) { assert.ok(lay > 10, `${speed} m/s: he lay for ${lay} ticks`); assert.ok(most < 0.5, `${speed} m/s: ${most.toFixed(2)} m in a tick`); assert.ok(p.health < 95 && p.health > 0, `${speed} m/s: ${p.health}`); assert.equal(p.floored, undefined); }
+    else assert.equal(p.health, 100);
+  }
+});

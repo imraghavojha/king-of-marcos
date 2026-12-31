@@ -1,8 +1,10 @@
 import { strike } from '../shared/movement.ts';
 import type { Course } from '../shared/course.ts';
+import { wound } from './combat.ts';
 import type { PlayerState } from '../shared/types.ts';
 import { fell, lastThrow, type Throw } from './felled.ts';
 import type { Game } from './index.ts';
+import { counter } from './state.ts';
 
 // A tower that goes over, a beam that comes down: nothing that heavy may pass through a player, and pressed against the ground there is no way out of it. So a
 // moment before it is on him it throws him out from under it, to the nearest side where he has room.
@@ -51,4 +53,25 @@ function out(g: Game, p: PlayerState, c: Course, from: number): [number, number,
   }
   c.now = was;
   return null;
+}
+/** And through soldiers. It used to go through them: they stayed inside it, and once it lay they were put down beside it, up to eleven metres away in one tick (missions 2 and 6).
+ * What comes down on somebody kills him. What only pushes, a gate or a tower on wheels, the engine moves them out of the way of, and whoever is pushed into a wall by it is not looked for here.
+ * `root`: the piece that all of it hangs on. */
+export function fallsOnArmy(g: Game, c: Course, root: (piece: number) => number) {
+  const pieces = c.def.pieces ?? [], a = g.s.army, b = a.view;
+  for (let k = 0; k < pieces.length; k++) {
+    if (!c.here(k) || !c.age(k) || !c.moving(k)) continue;
+    const [x, z, X, Z] = c.bounds(k);
+    for (let i = 0; i < b.count; i++) {
+      if (!(a.hp[i] > 0) || b.engine[i] || a.thrown[i] || b.x[i] < x || b.x[i] > X || b.z[i] < z || b.z[i] > Z) continue;
+      const deep = c.overlap(b.x[i], b.y[i], b.z[i], 0.28, 1.6), by = c.found;
+      if (deep < 0.12 || !c.moving(by)) continue;
+      const v = c.speedAt(by, [b.x[i], b.y[i] + 1.3, b.z[i]]);
+      if (v[1] > -COMES) continue;
+      const on = c.under([b.x[i], b.y[i], b.z[i]], c.now);
+      if (on >= 0 && root(on) === root(by)) continue;
+      wound(g, i, a.boss[i] ? 200 : a.hp[i], [v[0] * 0.3, -4, v[2] * 0.3], 'crush');
+      counter(g.s, 'heave/crushed');
+    }
+  }
 }
