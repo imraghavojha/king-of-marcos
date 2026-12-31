@@ -168,13 +168,14 @@ function hunt(c: C, v: NonNullable<ReturnType<C['vehicle']>>) {
         [fx, fz] = held ? [-Math.sin(n[id + '/yaw']), -Math.cos(n[id + '/yaw'])] : [0, 0], x = held ? b.x[i] + fx * 9 : v.position[0] - sin * want + cos * own * BESIDE, z = held ? b.z[i] + fz * 9 : v.position[2] - cos * want - sin * own * BESIDE, far = Math.hypot(x - b.x[i], z - b.z[i]);
       if (far > 0.05) {
         // Where he wants to be. Whether his horse gets there, past posts, walls and the car, the engine says.
-        const step = Math.min(1, pace / 30 / far), X = b.x[i] + (x - b.x[i]) * step, Z = b.z[i] + (z - b.z[i]) * step;
+        // In the water only from where he was: his own charge has taken him on already, and beside the car he came through as if it were dry.
+        const step = Math.min(1, pace / 30 / far), wades = wet && n[id + '/x'] !== undefined, from = wades ? n[id + '/x'] : b.x[i], at = wades ? n[id + '/z'] : b.z[i], X = from + (x - from) * step, Z = at + (z - at) * step;
         [b.x[i], b.y[i], b.z[i]] = [X, g.world.groundHeight(X, Z, b.y[i] + 0.6), Z];
       }
       if (off < 9) b.yaw[i] = v.yaw;
       a.orders[i] = 0;
     }
-    if (wet) { a.wind[i] = 0; continue; }
+    if (wet) { a.wind[i] = 0; [n[id + '/x'], n[id + '/z']] = [b.x[i], b.z[i]]; continue; }
     // The engine's lance goes where the car was when he drew it back. This one goes with it.
     if (!a.wind[i] || !boarded(c)) continue;
     if (rests || !beside.has(i)) { a.wind[i] = 0; delete n[id + '/drawn']; continue; }
