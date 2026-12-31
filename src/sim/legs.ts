@@ -84,7 +84,9 @@ export function onWay(c: Walk, pace: number, kind: Gear = gearOf[U.levy], him?: 
     const dx = c.way[k] - c.way[k - 3], dz = c.way[k + 2] - c.way[k - 1], t = Math.min(1, left / (Math.hypot(dx, dz) || 1));
     let rest = Math.hypot(dx, dz) - left;
     for (let n = k + 3; n < c.way.length; n += 3) rest += Math.hypot(c.way[n] - c.way[n - 3], c.way[n + 2] - c.way[n - 1]);
-    if (Math.hypot(c.way[k - 3] + dx * t - him.x, c.way[k - 1] + dz * t - him.z) > Math.min(APART, last + Math.max(0, rest))) { c.held = (c.held ?? 0) + 1; c.v = 0; return now; }
+    // Whoever has been led round something and is ahead of the way is not waited for: only how far he is to the side of it counts.
+    const u = him.x - c.way[k - 3] - dx * t, v = him.z - c.way[k - 1] - dz * t, ahead = Math.max(0, Math.min((u * dx + v * dz) / (Math.hypot(dx, dz) || 1), 3));
+    if (Math.sqrt(Math.max(0, u * u + v * v - ahead * ahead)) > Math.min(APART, last + Math.max(0, rest))) { c.held = (c.held ?? 0) + 1; c.v = 0; return now; }
     delete c.held;
   }
   c.done += fit(pace) / 30;

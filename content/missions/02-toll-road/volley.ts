@@ -30,7 +30,7 @@ interface Volley {
   beside?: boolean;
 }
 /** Ticks: apart, the arm goes down, bolts, together again. */
-const PART = 10, WARN = 6, LOOSE = 32, CLOSE = 46, SHUT = 56, ASIDE = 0.36, BACK = 0.5;
+const PART = 12, WARN = 6, LOOSE = 32, CLOSE = 46, SHUT = 56, ASIDE = 0.36, BACK = 0.5;
 const SPEED = 46, GRAVITY = 9.81, DAMAGE = 11, GUARD = 3;
 /** How far apart it stands, 0 to 1, that many ticks after it began to open. */
 export const apart = (t: number) => (t < 0 || t >= SHUT ? 0 : t < PART ? t / PART : t < CLOSE ? 1 : (SHUT - t) / (SHUT - CLOSE));

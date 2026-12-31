@@ -173,14 +173,14 @@ const strips = [-1, 1].flatMap((side) => SLITS.map((z) => strip(side, z, side < 
 export const galleries: CompiledBuilding = (() => { const all = solid(30016, 'galleries', 'metal', [...guards, ...strips]); return { ...all, panels: all.panels.map((p, i) => ({ ...p, pitch: strips[i - guards.length]?.pitch ?? 0 })) }; })();
 /** The slit beside the rows that push in. It is taken away when they do. */
 const joint: Piece = { id: 'joint', at: court(-(11.9 + LAPS) / 2, row((11.9 + LAPS) / 2) + 0.09, 7.375), yaw: HALL, keys: [], blocks: [{ at: [0, 0, 0], half: [0.05, 0.03, (LAPS - 11.9) / 2 / Math.cos(SLOPE)], yaw: Math.PI / 2, pitch: SLOPE, surface: 'wood', look: 'wood' }] };
-/** Ten steps along the top row, from the head of the aisle to the bridge. Small pieces of their own: whoever is not on them costs nothing. */
+/** Eleven steps along the top row, from the head of the aisle to the bridge. The lowest fills the joint between two blocks of the stand: out of that the next one is too high for a foot. Small pieces of their own: whoever is not on them costs nothing. */
 const stairs = ([['stairsWest', -1], ['stairsEast', 1]] as const).map(([id, side]): Piece => {
   const y = 7, z = 6.4, steel = { surface: 'metal' as const, look: 'plate' as const }, at = (h: number) => h - y;
   return {
     id, at: court(side * 25.68, y, z), yaw: HALL, keys: [],
     blocks: [
       // Solid below, so that nobody walks in under them.
-      ...Array.from({ length: 10 }, (_, i): Block => { const half = (0.55 + (i + 1) * 0.35) / 2; return { at: [0, half, 9.15 - i * 0.42 - z], half: [0.58, half, 0.22], ...steel }; }),
+      ...Array.from({ length: 11 }, (_, i): Block => { const half = (0.55 + i * 0.35) / 2; return { at: [0, half, 9.57 - i * 0.42 - z], half: [0.58, half, 0.22], ...steel }; }),
       { at: [-side * 1.58, at(WALK - 0.05), LINE - z], half: [2.2, 0.05, WIDE], ...steel }, { at: [0, at(WALK - 0.05), 4.9 - z], half: [0.58, 0.05, 0.3], ...steel },
       // The rail of the stairs and of the landing.
       ...[0, 1, 2, 3].map((i): Block => ({ at: [-side * 0.62, at(9.15 + i * 0.85), 8.6 - i * 1.05 - z], half: [0.03, 0.55, 0.5], surface: 'metal', look: 'guard' })),
@@ -266,6 +266,26 @@ const places = [-1, 0, 1].map((j): Piece => ({
   id: 'bench' + j, late: true, at: court(j * PART, 0, 0), yaw: HALL, keys: [],
   blocks: [-1, 1].map((s): Block => ({ at: [0, 0.435, s * BENCH], half: [1.25, 0.055, 0.18], surface: 'wood', look: 'none' })),
 }));
+/** The hatch over the ladder: one strip of the roof and one of the ceiling under it, each in three parts, so that there is a hole to climb through. */
+const HOLE = { x0: -26.35, x1: -24.85, z0: 3.28, z1: 4.65 }, ROOF = { x: -24.07, y: 14.71, z: -1, x1: -21.75, z0: -40, z1: 38, tilt: 0.072 }, CEILING = { y: 14.28, x: 28.2, z0: 3.28, z1: 9.93 };
+const hatch: Piece = {
+  id: 'hatch', at: court(ROOF.x, ROOF.y, ROOF.z), yaw: HALL, keys: [],
+  from: { building, replace: true, boxes: [{ at: court(ROOF.x, ROOF.y, ROOF.z), half: [0.2, 0.2, 0.2], yaw: HALL }, { at: court(0, CEILING.y, 6.6), half: [0.2, 0.2, 0.2], yaw: HALL }] },
+  blocks: [
+    ...([[HOLE.x0, ROOF.z0, HOLE.z0], [HOLE.x1, HOLE.z0, HOLE.z1], [HOLE.x0, HOLE.z1, ROOF.z1]] as const).map(([x0, z0, z1]): Block => {
+      const x = (x0 + ROOF.x1) / 2 - ROOF.x;
+      return { at: [x, x * ROOF.tilt, (z0 + z1) / 2 - ROOF.z], half: [(z1 - z0) / 2, 0.21, (ROOF.x1 - x0) / 2], yaw: Math.PI / 2, pitch: -ROOF.tilt, surface: 'metal', look: 'steel' };
+    }),
+    ...([[-CEILING.x, HOLE.x0, CEILING.z0], [HOLE.x0, HOLE.x1, HOLE.z1], [HOLE.x1, CEILING.x, CEILING.z0]] as const).map(([x0, x1, z0]): Block => ({
+      at: [(x0 + x1) / 2 - ROOF.x, CEILING.y - ROOF.y, (z0 + CEILING.z1) / 2 - ROOF.z], half: [(x1 - x0) / 2, 0.12, (CEILING.z1 - z0) / 2], surface: 'concrete', look: 'concrete',
+    })),
+  ],
+};
+/** The ramp up to their stand on the court, boarded up below. Whoever stepped off its side slid in under it and stayed there. */
+const ramp: Piece = {
+  id: 'ramp', at: court(-2.2, 0, 13), yaw: HALL, keys: [],
+  blocks: Array.from({ length: 8 }, (_, i): Block => { const x = -3.65 + i * 0.36, half = (0.1 + (-0.2 - x - 0.18) * 0.61 - 0.3) / 2; return { at: [x + 2.2, half, 0], half: [0.18, half, 0.98], surface: 'wood', look: 'wood' }; }),
+};
 /** Both houses stand on a slope. Without a wall down to the ground one walks in under the floors from the east, and never out again. */
 const foundation: Piece = {
   id: 'foundation', at: court(41, -2.95, 16), yaw: HALL, keys: [],
@@ -274,7 +294,7 @@ const foundation: Piece = {
 /** Inside the outer wall by the pool the map has a crack, a hand wide and half a metre deep. A hurt man slid into it and stayed. */
 const sill: Piece = { id: 'sill', at: [593.1, -36.155, 162.62], yaw: HALL, keys: [], blocks: [{ at: [0, 0, 0], half: [2.7, 0.045, 0.22], surface: 'concrete', look: 'none' }] };
 export const course: CourseDef = {
-  pieces: [foundation, sill, joint, ...cheeks, ...sides, ...stairs, ...ways, span, board, ...rows('South', 1.7, 7.5), ...rows('North', -6.4, -0.9), ...places, upper],
+  pieces: [foundation, sill, joint, ...cheeks, ...sides, ...stairs, ...ways, span, board, ...rows('South', 1.7, 7.5), ...rows('North', -6.4, -0.9), ...places, upper, hatch, ramp],
   lines: climbs,
 };
 /** For looking at it: middle of the board in hall metres after so many seconds. */

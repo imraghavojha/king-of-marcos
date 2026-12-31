@@ -585,7 +585,7 @@ export default {
         // They know what the chain is for, and that somebody will come for it.
         { id: 'works', when: (c) => c.elapsed > 12 && !!c.near('mouth', 60) && (c.act(builders('innLot', c.players.length > 1)), true), actions: [] },
       ],
-      nudge: (c) => (!freed(c) ? [lines.idleStrip] : c.prop('hook')?.active ? [lines.waltChain] : []),
+      nudge: (c) => (freed(c) ? [] : [lines.idleStrip]),
       done: (c) => since(c, 'gate/down') > 3 && ready(c),
     },
     {

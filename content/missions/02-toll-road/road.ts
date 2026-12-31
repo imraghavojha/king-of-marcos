@@ -234,8 +234,8 @@ export function gate(c: C) {
       if (mark(c, 'said/hooked')) c.act(lines.hooked);
       return;
     }
-    // He stands there, and says what he needs. After a while he gets out and does it himself.
-    if (hook.active && near?.tag === 'one' && !near.occupants.length && mark(c, 'hook/waits')) c.act(lines.waltChain);
+    // He stands there with his hitch at the chain, and the light is on the ring. After a while he gets out and does it himself.
+    if (hook.active && near?.tag === 'one' && !near.occupants.length) mark(c, 'hook/waits');
     if (hook.active && since(c, 'hook/waits') > HOOKS) { c.act({ setProp: 'hook', active: false }); c.act(lines.waltHooks); return; }
     if (!!near !== hook.active) c.act({ setProp: 'hook', active: !!near });
     counters.offered = near ? 1 : 0;

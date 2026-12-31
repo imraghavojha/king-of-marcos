@@ -167,7 +167,9 @@ export function wayUp(c: C, west = false): Vec3 {
   const side = west || p[0] < 8 ? -1 : 1;
   const x = Math.abs(p[0]), onSteps = p[1] > row(26) + 0.35 && Math.abs(p[0]) > 21;
   if (p[1] > WALK - 0.8) return court(-1, WALK, LINE);
-  if (onSteps || (p[1] > 6.6 && Math.hypot(x - 25.6, p[2] - 10.2) < 2)) return court(side * 24, WALK, LINE);
+  // On the seats beside the steps the rail is in the way: back up to the head of the aisle first.
+  if (p[1] > 5 && x > 21 && x < 25.1 && p[2] > 2 && p[2] < 9.5) return court(side * 24.4, row(24.4) + 0.1, 10.4);
+  if (onSteps || (p[1] > 6.6 && x > 25 && Math.hypot(x - 25.6, p[2] - 10.2) < 2)) return court(side * 24, WALK, LINE);
   const foot: Vec3 = court(side * 11, 0, 9.4);
   // Under the seats: out again, by the tunnel or round the end.
   if (x > 11.4 && p[1] < row(p[0]) - 0.9) return p[2] > 13 ? court(side * 10, 0, 17) : Math.abs(p[2] - 0.4) > 0.9 ? court(side * Math.max(x, 12), 0, 0.4) : court(side * 9.5, 0, 0.4);

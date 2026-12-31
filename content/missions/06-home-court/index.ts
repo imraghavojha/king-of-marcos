@@ -64,7 +64,7 @@ export default {
   structures: [galleries],
   objectives: [],
   setup: [
-    { piece: 'upperAisle', do: 'start', in: 1 },
+    { piece: 'upperAisle', do: 'start', in: 1 }, { piece: 'hatch', do: 'start', in: 1 },
     { weather: 'overcast', hour: 15.2 },
     ...camp,
     { spawn: { at: 'guardSouth', unit: 'crossbowman', pose: 'guard', group: 'towers', fixed: true, wakes: 'seen' } },
