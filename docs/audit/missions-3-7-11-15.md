@@ -182,7 +182,7 @@ Every one of these needs somebody else to say whether the replacement is right.
 | 11 `garage`, "late" and "stand" of all steps | Right as they are, by the code: they are four places on the truck's bed (`on: 'bed'`) and move with it. The list measured them against the parked truck. Not looked at in a film. The centre of the area is only the middle of a circle of 45 m |
 | 7 the marker for the horse | **Moved** to the man on the ridge of the roof. It hung in the shed under him. Not looked at in play |
 | 11 `load`, start of the fourth player | **Moved** one metre, out of something thin |
-| 15 `ridge`, centre of the area | **Moved** 1.6 m, out of a parked car. Same size |
+| 15 `ridge`, centre of the area | **Moved** 1.6 m, out of a parked car. Same size. The first new place put the straight way from the bend against a post, and `ground-15` went red: I had not run it. Now (-1472, -186.5), 1.6 m from the old one: 1.4 m of room there, and 0.75 m on each side along the way |
 | 15 the student at the wall in Blanco | **Moved** 0.6 m, out of the partition. The way to the other one led through walls at three places and now goes round them. The knocking still sounds from the old place, 0.6 m off |
 
 `tests/missions/clear-places.test.ts` holds the places of 11 and 15, and the whole way from one student to the other.
