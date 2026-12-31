@@ -34,12 +34,15 @@ const HOUSE: Group[] = [
 const wings = 'dockWest';
 /** The light. While there is none, where he reads. */
 const light = (c: C) => {
+  // Starting an act from a save asks its predecessor for an entrance, before anyone is in the house.
+  if (c.id === 'queue') return areas.lectern.center;
   if (real(c)) return null;
   const spot = pool(c);
   if (c.players.some(onBoards)) return spot;
   return corner(c, spot ?? areas.lectern.center);
 };
 function wardrobe(c: C) {
+  if (c.id !== 'wardrobe') return areas.dressingA.center;
   const worn = costume(c), o = host(c).s.objective;
   if (o?.id === 'wardrobe') o.goal = worn ? 'Join the backstage line' : 'Find a costume';
   return corner(c, worn ? areas.dockWest.center : areas.dressingA.center);
@@ -80,7 +83,7 @@ export default {
     { reward: 'ammo', at: [141.5, -33.67, 257] }, { reward: 'ammo', at: [137, -35.29, 257] },
     { reward: 'ammo', at: [148, -33.67, 254] }, { reward: 'ammo', at: [143, -33.67, 254] },
     // Both sides of the last doors, before anybody commits to the causeway.
-    { reward: 'ammo', at: [140.14, -35.29, 273.97] }, { reward: 'ammo', at: [148, -35.29, 274] },
+    { reward: 'ammo', at: [140.14, -35.29, 275.3] }, { reward: 'ammo', at: [148, -35.29, 274] },
     { reward: 'ammo', at: 'northBank' }, { reward: 'heal', at: 'southBank' }, { reward: 'ammo', at: 'southBank' },
   ],
   props: [
@@ -154,7 +157,7 @@ export default {
       done: (c) => passed(c) || (c.id === 'call' && loud(c)),
     },
     {
-      id: 'play', goal: 'Take their places', region: ['pond'], beacon: (c) => { const actor = onstage(c); return actor && !c.players.some(onBoards) ? corner(c, actor) : actor; }, quiet: true,
+      id: 'play', goal: 'Take their places', region: ['pond'], beacon: (c) => { const actor = onstage(c); return c.id === 'play' && actor && !c.players.some(onBoards) ? corner(c, actor) : actor; }, quiet: true,
       beats: [
         always,
         { id: 'us', when: (c) => !!c.looks([146.4, -32.6, 258], 26), actions: [cue('moment/play'), lines.us] },

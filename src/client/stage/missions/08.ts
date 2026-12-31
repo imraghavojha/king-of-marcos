@@ -450,6 +450,8 @@ function theIsland(f: Frame) {
       const near = f.s.players.reduce((d, p) => Math.min(d, Math.hypot(at[0] - p.position[0], at[2] - p.position[2])), 10);
       f.light(room + 'Exit', [x, -33.75, z], 420 * clamp((10 - near) / 4), 4.5, GOLD);
     }
+    // The brick partition runs across the view from the rail. Turn at its open end.
+    f.light('railExit', [138.5, -33.75, 270.4], 780, 5, GOLD);
     f.light('westPassage', [137.25, -33.75, 259.5], 650, 7, GOLD);
     f.light('westRamp', [138.5, -33.75, 251.5], 780, 6, GOLD);
     f.light('westLine', f.at('dockWest', 0, 1.8), 920, 5, FOOT);
