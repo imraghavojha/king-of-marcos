@@ -24,6 +24,8 @@ const clock = () => {
   window.__clock = { start() { at = real(); on = true; }, step(ms) { at += ms; const now = [...queue.values()]; queue.clear(); for (const f of now) f(at); return now.length; } };
 };
 
+/** Scenes of the kind `Walk` (src/client/stage/film/walk.ts): the player walks through them himself and the page does not say that a film is on. They get 18 s. */
+const WALKS = new Set(['tunnel']);
 let out = null, bytes = 0; const sink = createServer((req, res) => { req.on('data', (d) => { bytes += d.length; if (out && !out.write(d)) { req.pause(); out.once('drain', () => req.resume()); } }); req.on('end', () => { res.writeHead(200, { 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' }); res.end(); }); });
 await new Promise((r) => sink.listen(0, '127.0.0.1', r));
 let server, loading; const load = async () => { server = await vite({ root, configFile: join(root, 'vite.config.ts'), logLevel: 'error', server: { port: 5200 + Math.floor(Math.random() * 700), strictPort: false, hmr: false } }); await server.listen(); await server.warmupRequest('/src/client/core/main.ts').catch(() => {}); };
@@ -58,7 +60,7 @@ async function film(job) {
     const most = Math.min(Number(option('seconds', 999)) * FPS, job.to - job.from); let n = 0, over = 0, was = false; const skip = Number(option('skip', 0)) * FPS;
     for (let i = 0; i < most; i++) {
       const look = i >= skip && i % EVERY === 0; info = await step(i, look); if (look) { await page.screenshot({ path: join(half, `${String(i).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 80, timeout: 120_000 }); n++; }
-      if (job.film) { if (info.film !== null) { was = true; over = 0; } else if (was && ++over > 45) break; if (!was && i > 300 && !option('place', '')) { note('the scene never began'); break; } }
+      if (job.film) { if (info.film !== null) { was = true; over = 0; } else if (was && ++over > 45) break; if (!was && i > (WALKS.has(job.film) ? 540 : 300) && !option('place', '')) { if (!WALKS.has(job.film)) note('the scene never began'); break; } }
       if (i % 150 === 149) console.log(`  ${job.name} ${i + 1}: ${JSON.stringify(info.seen)} ${(bytes / 1e6).toFixed(0)} MB ${((i + 1) / ((Date.now() - begun) / 1000)).toFixed(1)} a second`);
     }
     await new Promise((r) => out.end(r)); out = null;
