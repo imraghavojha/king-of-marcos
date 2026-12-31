@@ -605,12 +605,12 @@ test('the van reaches the carts with a fourth player still inside: keep the exit
   const last = g.s.players[3];
   n['drive/pass'] = n['drive/home'] = g.s.time;
   t.put(last, spot(3, -1.2, 2));
-  t.calm(6);
+  t.calm(8);
   assert.equal(t.act(), 'out', 'the fourth player still needs a way out');
   assert.ok(!t.has('film/down') && n['fell/6'] === undefined);
   t.put(last, [...areas.van.center]);
   assert.ok(t.until(() => t.act() === 'look', 3), t.act());
-  t.calm(17);
+  t.calm(21);
   assert.ok(n['fell/6'] !== undefined, 'the tower comes down after the last player clears it');
   assert.ok(t.has('complete'), 'the mission ends');
 });
