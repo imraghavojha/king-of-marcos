@@ -100,6 +100,8 @@ function besideHull(v: Car, p: PlayerState, r: number) {
   const [x, , z] = hull(v, p.position);
   return Math.hypot(p.position[0] - x, p.position[2] - z) < r;
 }
+/** As high as the deck of this boat: on it, or on a jetty beside it. */
+const onTop = (v: Car, p: PlayerState) => p.position[1] > v.position[1] + 0.3;
 /** The vehicle he can get into from here, the nearest one. */
 function inReach(g: Game, p: PlayerState, only?: Car): Car | undefined {
   if (p.vehicle !== null || !p.health) return;
@@ -135,10 +137,12 @@ const GIVES_UP = 180;
  */
 export function board(g: Game, p: PlayerState, apply = true, only?: Car) {
   const v = inReach(g, p, only);
-  if (!v || !apply) return !!v;
-  if (!startWalk(g, p, v)) getIn(g, p, v);
+  if (!v || !apply) return !!v && hasWay(g, p, v);
+  if (!startWalk(g, p, v)) { if (!hasWay(g, p, v)) return false; getIn(g, p, v); }
   return true;
 }
+/** Into a boat the way leads over its side. Under its hull and beside one that glides past there is none: there the key took him to the helm in one tick. A mission that seats somebody asks enter(). */
+const hasWay = (g: Game, p: PlayerState, v: Car) => v.kind !== 'glassBoat' || onTop(v, p) || !!walkToDoor(g.world, p, v);
 /** Only the walk can begin in the middle of a batch of late steps, never a seat change. */
 export function startWalk(g: Game, p: PlayerState, v: Car) {
   const route = walkToDoor(g.world, p, v);
@@ -172,7 +176,7 @@ export function boarding(g: Game, p: PlayerState, f: InputFrame, pressed: number
     if (first > 8 || Math.cos(off) < 0.6 || wx * (v.position[0] - p.position[0]) + wz * (v.position[2] - p.position[2]) < 0) return stops();
   }
   // Something stands in the way round it. From here he gets in as well as he can.
-  if (since % 10 === 9) { if ((g.s.counters[key] ?? Infinity) - far < 0.15) { stops(); if (inReach(g, p, v)) getIn(g, p, v); return; } g.s.counters[key] = far; }
+  if (since % 10 === 9) { if ((g.s.counters[key] ?? Infinity) - far < 0.15) { stops(); if ((v.kind !== 'glassBoat' || onTop(v, p)) && inReach(g, p, v)) getIn(g, p, v); return; } g.s.counters[key] = far; }
 }
 export function enter(g: Game, p: PlayerState, apply = true, only?: Car) {
   const v = inReach(g, p, only), selected = v ? v.id : -1;

@@ -9,7 +9,7 @@ import { hanging } from './heave.ts';
 import { alone, canFree } from './hook.ts';
 import { receive } from './pack.ts';
 import { pedal, STUCK } from './truck.ts';
-import { enter } from './vehicles.ts';
+import { board } from './vehicles.ts';
 import { dist, type Car, type Inventory } from './state.ts';
 import type { Game } from './index.ts';
 
@@ -154,8 +154,8 @@ export function offer(g: Game, p: PlayerState, k: Inventory): Offer | null {
   const { army: a } = s, b = a.view;
   for (let i = 0; i < b.count; i++) if (mans(g, p, i)) may('work', ['engine', b.id[i]], [b.x[i], b.y[i] + 1.2, b.z[i]]);
   const jams = pedal(g, p);
-  // Who gets in, and from where, is for enter() to say. Asked for one car after the other, so that he gets into the one he looks at.
-  for (const v of s.vehicles) if (v === jams || enter(g, p, false, v)) {
+  // Who gets in, and from where, is for board() to say. Asked for one car after the other, so that he gets into the one he looks at.
+  for (const v of s.vehicles) if (v === jams || board(g, p, false, v)) {
     const at = hull(v, p.position), under = (at[0] - x) ** 2 + (at[2] - z) ** 2 < FEET * FEET;
     // On the deck of a boat, or against its side, it is the nearest thing in every direction. He means it only if he faces nothing else: somebody in the
     // water is reached from six metres, and by distance alone the wheel under his feet would win against him every time.

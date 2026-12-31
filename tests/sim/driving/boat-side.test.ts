@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Button as B, type Vec3 } from '../../../src/shared/types.ts';
 import { Game } from '../../../src/sim/index.ts';
-import { arena, config } from '../arenas.ts';
+import { arena, building, config, wall } from '../arenas.ts';
 
 for (const [name, at] of Object.entries({ 'its left side': [-2.6, 0, 0.5], 'its right side': [2.7, 0, -1], 'slantwise behind it': [2.4, 0, 2.6], 'close to it': [-1.9, 0, -2] }) as [string, Vec3][])
   for (const yaw of [0, 2.2]) test(`into a boat from ${name}, turned by ${yaw}: over the side and not through it`, () => {
@@ -54,4 +54,30 @@ test('on its deck one walks to the bow and no further, and off it over the side 
     else if (name === 'stern') assert.ok(last > 4.4 && p.position[2] > 5 && p.position[1] < 0.1, `over the stern: on the deck as far as ${last.toFixed(2)} m, then at ${p.position.map((q) => q.toFixed(2))}`);
     else assert.ok(p.deck === v.id && most > 2.6 && most < 3.2 && Math.abs(p.position[1] - 1.25) < 0.02, `${name}: ${most.toFixed(2)} m from the middle, at ${p.position.map((q) => q.toFixed(2))}, deck ${p.deck}`);
   }
+});
+
+// Where no way leads over its side the key used to take him to the helm all the same, in one tick, through the hull: from under it, and from beside one that glides past.
+for (const [name, at, speed] of [['under the hull', [0.3, 0, 0.4], 0], ['under its bow', [0, 0, -2.6], 0], ['beside it while it glides past at 2.5 m/s', [-2.3, 0, 0], 2.5]] as [string, Vec3, number][])
+  test(`${name}: the key does not put him at the helm`, () => {
+    const g = new Game(config(3, 1), { mission: arena({ start: [9, 0, 9], setup: [{ vehicle: 'glassBoat', at: [0, 0, 0], yaw: 0 }] } as never) }), p = g.s.players[0], v = g.s.vehicles[0];
+    let offered = 0, before = [...p.position];
+    for (let i = 0; i < 24; i++) {
+      v.position = [0, 0.8, 0]; v.velocity = [0, 0, -speed]; v.speed = speed;
+      if (i < 12) { p.position = [...at]; p.velocity = [0, 0, 0]; }
+      before = [...p.position];
+      g.input(0, { seq: i + 1, buttons: i === 6 ? B.use : 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0 }); g.tick();
+      if (i < 12 && p.use === 'drive') offered++;
+      assert.equal(p.vehicle, null, `tick ${i}: from ${before.map((q) => q.toFixed(2))} he is at its helm, ${p.position.map((q) => q.toFixed(2))}`);
+    }
+    assert.equal(offered, 0, `offered for ${offered} ticks`);
+  });
+test('something low stands between him and its side: he stays where he is, and is not at its helm', () => {
+  const g = new Game(config(3, 1), { mission: arena({ start: [-3.1, 0, 1], structures: [building(wall([-2.6, 0.45, 1], [0.05, 0.45, 2.5]))], setup: [{ vehicle: 'glassBoat', at: [0, 0, 0], yaw: 0 }] } as never) }), p = g.s.players[0], v = g.s.vehicles[0];
+  let most = 0, tried = false;
+  for (let i = 0; i < 90; i++) {
+    v.position = [0, 0.8, 0]; v.velocity.fill(0); const was = [...p.position];
+    g.input(0, { seq: i + 1, buttons: i === 6 ? B.use : 0, moveX: 0, moveY: 0, yaw: -Math.PI / 2, pitch: 0, weaponSlot: 0 }); g.tick();
+    tried ||= !!p.boards; most = Math.max(most, Math.hypot(...p.position.map((q, k) => q - was[k])));
+  }
+  assert.ok(tried, 'he never tried'); assert.ok(most < 0.4, `${most.toFixed(2)} m in one tick, vehicle ${p.vehicle}`);
 });

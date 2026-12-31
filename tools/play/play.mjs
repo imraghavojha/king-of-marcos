@@ -1,6 +1,6 @@
 // Plays the real game turn by turn, with keys, mouse and pictures only. For players who do not know the way: see README.md here.
 //
-//   node tools/play/play.mjs start <name> --mission 03-dine-in [--act lane] [--tier high] [--size 1280x720] [--menu] [--beside pickup]   --beside: only for whoever checks, he starts at that vehicle's left door; glassBoat:water beside it in the water
+//   node tools/play/play.mjs start <name> --mission 03-dine-in [--act lane] [--tier high] [--size 1280x720] [--menu] [--beside pickup]   --beside: only for whoever checks, he starts at that vehicle's left door; glassBoat:water beside it in the water, glassBoat.2 at the second of them
 //   node tools/play/play.mjs do <name> "w+shift 2 turn 45 0; e; rmb+lmb 0.4; wait 1" [--every 0.5] [--film]
 //   node tools/play/play.mjs facts <name> [--last 20]      what the simulation knows, for whoever checks a session and never for whoever plays it
 //   node tools/play/play.mjs stop <name>
@@ -56,7 +56,7 @@ async function serve() {
     await opened.page.waitForFunction(() => window.__game.ctx.snapshot && window.__game.modules.find((m) => m.name === 'buildings')?.settled !== false, null, { timeout: 120_000 }).catch(() => {});
     await opened.page.waitForTimeout(3000);
     if (beside) await opened.page.evaluate((asked) => {
-      const [want, where] = asked.split(':'), { ctx, view, lab } = window.__game, v = ctx.snapshot.vehicles.find((o) => o.kind === want); if (!v) throw new Error(`No ${want} here: ${ctx.snapshot.vehicles.map((o) => o.kind).join(' ')}`);
+      const [named, where] = asked.split(':'), [want, nth = 1] = named.split('.'), { ctx, view, lab } = window.__game, v = ctx.snapshot.vehicles.filter((o) => o.kind === want)[nth - 1]; if (!v) throw new Error(`No ${want} here: ${ctx.snapshot.vehicles.map((o) => o.kind).join(' ')}`);
       const x = Math.cos(v.yaw), z = -Math.sin(v.yaw), [X, Y, Z] = v.position, floor = (a, c) => ctx.level.world.groundHeight(a, c, Y + 0.6);
       // Left of it, else right: where there is a floor at its height. A boat has water beside it, and he began at the bottom of the lake: there he starts aboard.
       const side = [-1, 1].find((k) => Math.abs(floor(X + k * x * 2.4, Z + k * z * 2.4) - Y) < 0.8), aboard = where !== 'water' && (side === undefined || want === 'glassBoat');
