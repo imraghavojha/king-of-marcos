@@ -1,3 +1,4 @@
+import { engineOf } from '../../src/sim/authority.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../../src/sim/index.ts';
@@ -45,10 +46,17 @@ test('two groups on one line walk side by side, whoever moves them', () => {
   }
 });
 test('beside a wall they all go to the open side, and nobody walks in it', () => {
+  let into = 0;
   march(400, [wall([0.55, 1.5, -30], [0.1, 1.5, 20], solid)], (g) => {
     const b = g.s.army.view;
-    for (let i = 0; i < 10; i++) assert.ok(b.x[i] < 0.26, `${b.x[i]}`);
+    // The wall begins at 0.45. A man is 0.28 to each side, with his shoulders turned 0.2 (src/physics/bodies.ts). Whoever comes at it with a run is up to 5 cm in it for one tick, before the engine puts him back.
+    for (let i = 0; i < 10; i++) {
+      const off = 0.45 - b.x[i], deep = (engineOf(g).bodies.all.get(b.id[i])?.slim ? 0.2 : 0.28) - off;
+      if (deep > 0.02) into++;
+      assert.ok(deep < 0.05, `${off.toFixed(3)} m from the wall`);
+    }
   });
+  assert.ok(into <= 2, `${into} of 4000 times somebody was more than 2 cm in the wall`);
 });
 test('who gets up stays where he was seen', () => {
   let before: number[] = [];
