@@ -1,4 +1,5 @@
-"""python3 -I tools/characters/mover/bake.py <folder with 100STYLE.zip, ual.zip and ual-2.zip>."""
+"""python3 -I tools/characters/mover/bake.py <folder with 100STYLE.zip, ual.zip and ual-2.zip>.
+With --walk instead of the folder: only puts the straight walk at the end of the poses.bin that is there."""
 import json, re, struct, sys, zipfile
 from pathlib import Path
 import numpy as np
@@ -256,33 +257,77 @@ def pack(key, g, r, moving, plants=None):
 
 
 
-def transitions():
-    """The existing Male 2 retarget has complete starts, brakes and 180s.
-    Preserve its measured path and contact flags, including asymmetric steps."""
+def accad():
+    """The takes of the Male 2 retarget: name, turned joints, path of the hips and shoes that carry."""
     folder = Path('assets/built/characters/players')
     info = json.loads((folder/'moves.json').read_text())
     data = np.fromfile(folder/'moves.bin', '<i2').reshape(-1, info['width'])
+    for take in info['takes']:
+        def cut(a, b, take=take):
+            path = np.array(take['path'][a:b])
+            rows = data[take['start']+a:take['start']+b]
+            g = R.from_quat(rows[:, :112].astype(float).reshape(-1, 4)).as_matrix().reshape(-1, 28, 3, 3)
+            turn = R.from_euler('y', path[:, 2:3]).as_matrix()
+            g[:, 0] = turn @ g[:, 0]
+            for i in range(1, 28):
+                g[:, i] = g[:, parent[i]] @ g[:, i]
+            root = np.einsum('nij,nj->ni', turn, rest[0]+rows[:,112:115]/8192)
+            root[:, [0,2]] += path[:, :2]
+            return g, root, np.column_stack([rows[:,115]&1, rows[:,115]>>1])
+        yield take['name'], cut
+
+
+def transitions():
+    """The existing Male 2 retarget has complete starts, brakes and 180s.
+    Preserve its measured path and contact flags, including asymmetric steps."""
     cuts = {'C1_StandToRun': ('Launch', 55, 82), 'C2_RunToStand': ('Brake', 10, 59),
             'C16_RunTurnAround': ('Pivot', 24, 78), 'B1_StandToWalk': ('Start', 29, 48),
             'B2_WalkToStand': ('Halt', 56, 99)}
-    for take in info['takes']:
-        if take['name'] not in cuts:
-            continue
-        key, a, b = cuts[take['name']]
-        path = np.array(take['path'][a:b])
-        rows = data[take['start']+a:take['start']+b]
-        g = R.from_quat(rows[:, :112].astype(float).reshape(-1, 4)).as_matrix().reshape(-1, 28, 3, 3)
-        turn = R.from_euler('y', path[:, 2:3]).as_matrix()
-        g[:, 0] = turn @ g[:, 0]
-        for i in range(1, 28):
-            g[:, i] = g[:, parent[i]] @ g[:, i]
-        root = np.einsum('nij,nj->ni', turn, rest[0]+rows[:,112:115]/8192)
-        root[:, [0,2]] += path[:, :2]
-        flags = np.column_stack([rows[:,115]&1, rows[:,115]>>1])
-        yield key, pack(key, g, root, True, flags)
+    for name, cut in accad():
+        if name in cuts:
+            key, a, b = cuts[name]
+            yield key, pack(key, *cut(a, b)[:2], True, cut(a, b)[2])
 
 
-if __name__ == '__main__':
+def walk():
+    """Two straight steps of the same man at 1.70 m/s, one second long. The Neutral walk goes round in bends at half
+    that speed. Turned to where the hips go, and closed: what is missing at the end, 4 degrees at most, is shared out."""
+    first, long, margin = 56, 30, 16
+    g, root, flags = next(cut for name, cut in accad() if name == 'B3_Walk')(first-margin, first+long+margin+1)
+    way = root[margin+long]-root[margin]
+    turn = R.from_euler('y', np.pi-np.arctan2(way[0], way[2])).as_matrix()
+    rows = pack('Walk_Loop', turn @ g, root @ turn.T, True, flags)[margin:margin+long+1].astype(float)
+    for i in range(7, 95, 4):
+        for f in range(1, long+1):
+            if rows[f, i:i+4] @ rows[f-1, i:i+4] < 0:
+                rows[f, i:i+4] *= -1
+    gap = rows[0]-rows[-1]
+    gap[6] = 0
+    rows += np.arange(long+1)[:, None]/long*gap
+    rows[-1, 6] = rows[0, 6]
+    for i in range(7, 95, 4):
+        rows[:, i:i+4] *= 32767/norm(rows[:, i:i+4], axis=1)[:, None]
+    return np.rint(rows).astype('<i2')
+
+
+def write(out, clips):
+    with out.open('wb') as f:
+        desc = json.dumps({k: len(v) for k, v in clips.items()}).encode()
+        assert len(desc) <= 512
+        f.write(desc.ljust(512, b' '))
+        for rows in clips.values():
+            rows.tofile(f)
+
+
+if __name__ == '__main__' and sys.argv[1] == '--walk':
+    out = Path('src/client/characters/mover/poses.bin')
+    old = out.read_bytes()
+    rows, clips, at = np.frombuffer(old[512:], '<i2').reshape(-1, 122), {}, 0
+    for name, count in json.loads(old[:512]).items():
+        clips[name], at = rows[at:at+count], at+count
+    clips['Walk_Loop'] = walk()
+    write(out, clips)
+elif __name__ == '__main__':
     import csv
     with zipfile.ZipFile(source/'100STYLE.zip') as z:
         cuts = next(row for row in csv.DictReader(z.read('100STYLE/Frame_Cuts.csv').decode().splitlines())
@@ -309,9 +354,5 @@ if __name__ == '__main__':
             g, r = action(sample, name)
             clips[name] = pack(name, g, r, False)
     clips.update(transitions())
-    with out.open('wb') as f:
-        desc = json.dumps({k: len(v) for k, v in clips.items()}).encode()
-        assert len(desc) <= 512
-        f.write(desc.ljust(512, b' '))
-        for rows in clips.values():
-            rows.tofile(f)
+    clips['Walk_Loop'] = walk()
+    write(out, clips)

@@ -497,20 +497,25 @@ export class Mover {
     // recording several times a second for it and never finish a stride.
     if (!action && !aiming && !pushed && wants > 1.8 && speed > (this.jogging ? 1.55 : 1.85) && Math.abs(by) < (this.jogging ? 1 : .7) &&
       vx*wish.x+vz*wish.z > .6*speed*wants) action = 'Jog_Loop';
+    // The same at a walk. The search went from bend to bend of the recording there, about once a second and in any
+    // part of the stride, and the shoe that stood already was lifted and set down once more.
+    if (!action && !aiming && !pushed && wants > .9 && wants <= 1.8 && speed > (prev.name === 'Walk_Loop' ? .9 : 1.1) && speed < 2.3 &&
+      Math.abs(by) < (prev.name === 'Walk_Loop' ? 1 : .7) && vx*wish.x+vz*wish.z > .6*speed*wants) action = 'Walk_Loop';
     this.jogging = action === 'Jog_Loop';
+    const straight = this.jogging || action === 'Sprint_Loop' || action === 'Walk_Loop';
     let changed = false;
     let rate = 1;
     // Where he goes, seen from where he faces: the straight cycles step there.
-    const cycles = this.jogging || action === 'Sprint_Loop' || action === 'Crouch_Fwd_Loop';
+    const cycles = straight || action === 'Crouch_Fwd_Loop';
     let way = cycles && speed > .3 ? wrap(Math.atan2(-vx,-vz)-this.yaw) : 0;
     this.backing = action === 'Crouch_Fwd_Loop' && Math.abs(way) > (this.backing ? 1.75 : 1.95);
     if (this.backing) way = wrap(way-Math.PI);
     if (!cycles) this.way = 0;
-    else this.way += wrap(clamp(way,this.jogging || action === 'Sprint_Loop' ? -.7 : -1.95,this.jogging || action === 'Sprint_Loop' ? .7 : 1.95)-this.way)*(1-Math.exp(-14*dt));
+    else this.way += wrap(clamp(way,straight ? -.7 : -1.95,straight ? .7 : 1.95)-this.way)*(1-Math.exp(-14*dt));
     if (action) {
       const t = db.clips[action];
       if (t !== prev) {
-        this.locomotionFrame = this.stairs.on && (this.jogging || action === 'Sprint_Loop') ? db.at(t,this.stairs.leg === 0,this.stairs.phase) :
+        this.locomotionFrame = this.stairs.on && straight ? db.at(t,this.stairs.leg === 0,this.stairs.phase) :
           action.endsWith('Loop') && !action.startsWith('Jump') ?
           (speed < 1 || prev.name.endsWith('_Loop') ? db.phase(this.locomotionFrame, t) : db.enter(t, a.pose, this.left.locked, this.right.locked)) :
           // Out of a run at the step for which his shoes stand right.
@@ -520,7 +525,7 @@ export class Mover {
       }
       rate = action === 'Pivot' || action === 'Halt' ? 2.4 :
           action === 'Brake' ? 2.1 : action === 'Launch' ? 1.9 : action === 'Start' ? 1.5 :
-          action === 'Jog_Loop' ? clamp(.62+.12*speed,.7,1.1) : action === 'Sprint_Loop' ? speed*(t.last-t.first)/(3.06*30) :
+          action === 'Jog_Loop' ? clamp(.62+.12*speed,.7,1.1) : action === 'Walk_Loop' ? clamp(.5+.3*speed,.75,1.15) : action === 'Sprint_Loop' ? speed*(t.last-t.first)/(3.06*30) :
           this.falling ? (action === 'Death01' ? 2 : clamp((t.last-this.locomotionFrame)/Math.max(1,this.lies), .6, 2.25)) :
           action === 'Crouch_Fwd_Loop' ? clamp(speed/.97,.6,1.65) :
           action === 'Jump_Start' ? (this.air < .15 ? 1.35 : 1.8) : action === 'Jump_Land' ? (p.stance === 'air' ? 0 : .78) : 1;
@@ -569,6 +574,7 @@ export class Mover {
     const planted = !this.lastWish && this.left.locked && this.right.locked;
     this.lastWish = wants;
     if (this.jogging) this.stride = ease(this.stride,clamp(speed/(2.1*rate),1,1.6),14,dt);
+    else if (action === 'Walk_Loop') this.stride = ease(this.stride,clamp(speed/(1.7*rate),.7,1.3),14,dt);
     else if (action || speed < .14) this.stride = 1;
     const contacts = db.sample(this.locomotionFrame, sample, this.speed);
     this.seam = false;
@@ -833,6 +839,8 @@ export class Mover {
         // steps are chosen for the way he really has, then handed back.
         (p.stance === 'stand' || p.stance === 'crouch') && (starting || yields || !!stairs.goal || action === 'Brake' || action === 'Halt' || action === 'Pivot' || this.aslant || this.rounding || this.whirls || checks ||
           stairs.on && !(speed < .25 ? stairs.settled : (stairs.touched && this.strides > 6 && stairs.apart(pose.p,s.position,this.yaw) < .16 || this.strides > 0 && stairs.touched && !!(contacts & (stairs.leg ? 1 : 2)) && stairs.apart(pose.p,s.position,this.yaw) < .12 ||
+            // Walking straight on, the recording sets the same shoe down two or three pictures later. It is held that long.
+            this.strides > 0 && (stairs.touched || stairs.phase > .8) && action === 'Walk_Loop' && stairs.apart(pose.p,s.position,this.yaw) < .16 ||
             // Running at an even pace he lands farther before his hips than a chosen step does. Where a shoe pushes off the two agree: there he gets his own stride back.
             this.strides > 0 && !contacts && (this.jogging || action === 'Sprint_Loop') && stairs.apart(pose.p,s.position,this.yaw) < .15))));
       if (flight !== stairs.on) {
@@ -857,10 +865,12 @@ export class Mover {
       this.given = yielded.step_;
       if (stairs.on) {
         const halts = action === 'Brake' || action === 'Halt' || action === 'Pivot' && vx*wish.x+vz*wish.z < 0;
-        stairs.step(dt,world,s.position,pose.p,root,this.yaw,vx,vz,action === 'Sprint_Loop' || wants > 4 ? .25 : .3,speed > .5 ? this.climb/speed : 0,action === 'Brake' || action === 'Halt' || action === 'Pivot' && speed > 1 ? .16 : 0,
+        // On the flat he walks at the time of the recording, or its long steps and these short ones never meet and he never gets his own stride back.
+        const beat = action === 'Walk_Loop' && !stairs.treads ? .5/rate : action === 'Sprint_Loop' || wants > 4 ? .25 : .3;
+        stairs.step(dt,world,s.position,pose.p,root,this.yaw,vx,vz,beat,speed > .5 ? this.climb/speed : 0,action === 'Brake' || action === 'Halt' || action === 'Pivot' && speed > 1 ? .16 : 0,
           halts ? Math.max(8,this.slows) : this.slows,halts ? 0 : wants,action === 'Pivot');
         // Arms and trunk keep the time of the steps.
-        if (this.jogging || action === 'Sprint_Loop') {
+        if (straight) {
           const t = db.clips[action], long = t.last-t.first;
           let off = db.at(t,stairs.leg === 0,stairs.phase)-this.locomotionFrame;
           off -= Math.round(off/long)*long;
