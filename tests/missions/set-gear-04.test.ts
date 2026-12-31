@@ -7,7 +7,7 @@ import { levelFor } from '../../tools/lab/level.ts';
 import { Session } from '../../src/lab/session.ts';
 import { Frame } from '../../src/client/stage/score.ts';
 import { newYear } from '../../src/client/stage/missions/04.ts';
-import { gear, guardPost, equipment, roadside, waiting, loaded } from '../../content/missions/04-new-year/gear.ts';
+import { gear, guardPost, sleds, equipment, roadside, waiting, loaded } from '../../content/missions/04-new-year/gear.ts';
 import { bowl } from '../../content/missions/04-new-year/places.ts';
 import { FIRES, ROAD } from '../../content/missions/04-new-year/road.ts';
 import { LEAD } from '../../src/sim/heave.ts';
@@ -84,3 +84,26 @@ test(
     check(true, false);
   },
 );
+
+test('04 both sleds stop a body at each pad, with air between them for a shot and a walk along the skids', () => {
+  const c = new Course({ pieces: gear }),
+    w = new World();
+  w.install(c);
+  for (const {
+    position: [x, y, z],
+    yaw,
+  } of sleds) {
+    const a = Math.cos(yaw),
+      b = Math.sin(yaw);
+    for (let i = -2; i <= 2; i++) {
+      const u = i * 1.05,
+        X = x + u * a - 0.6 * b,
+        Z = z - u * b - 0.6 * a;
+      assert.ok(w.blocked(X, y, Z, 0.31, 1.66));
+      assert.ok(c.ray(X, y + 2, Z, 0, -1, 0, 1.5) >= 0);
+      if (i < 2) assert.equal(c.ray(X + 0.525 * a, y + 2, Z - 0.525 * b, 0, -1, 0, 1.5), -1);
+    }
+    for (let u = -2.5; u <= 2.5; u += 0.1) assert.ok(!w.blocked(x + u * a + 1.1 * b, y, z - u * b + 1.1 * a, 0.31, 1.66));
+  }
+  assert.ok(!w.blocked(...mission.areas.sled.center, 0.31, 1.66));
+});

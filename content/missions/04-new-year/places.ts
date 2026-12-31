@@ -61,7 +61,7 @@ export const areas = {
   // Beside the saddle rack and beside the crates, and not in them.
   truck: mark(24, 61.8, 3),
   cart: mark(32.6, 56, 2),
-  sled: mark(16, 66, 3),
+  sled: mark(16, 65.5, 3),
   striper: mark(22, 13, 2),
   cannon: mark(29.4, 31, 2),
   valveA: mark(35.4, -2, 2),

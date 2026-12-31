@@ -1,3 +1,4 @@
+import { sleds } from '../../../../content/missions/04-new-year/gear.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { LADDER } from '../../../../content/missions/04-new-year/moment.ts';
 import { GATES } from '../../../../content/missions/04-new-year/camp.ts';
@@ -188,7 +189,7 @@ function box(f: Frame) {
 }
 
 function furniture(f: Frame) {
-  for (const [i, [x, z, a]] of ([[15, 67, 0.2], [20.6, 71, -0.3]] as const).entries()) f.put('sled' + i, 'tackleSled', bowl(x, z, 0.15), { yaw: yaw + a });
+  for (const { key, model, position, yaw } of sleds) f.put(key, model, position, { yaw });
   f.put('striper', 'lineMachine', bowl(22, 13, 0.15), { yaw: yaw + 0.5, roll: f.has('striper/burst') ? 1.5 : 0 });
   if (f.recent('striper/burst', 5))
     for (let i = 0; i < 9; i++) {
