@@ -186,7 +186,7 @@ export function create(): ClientModule {
       else if (!guided && words && away > 12 && now - stood > 20000 * (1 + reminded)) { reminded++; goalUntil = now + 4000; }
       if (target && Math.round(away) !== shownAway) metres.textContent = `${shownAway = Math.round(away)} m`;
       // The mark stays three seconds longer than the words: by then he has turned round to it.
-      place(mark, !guided && target && away > 5 && (asking || pad.asks || now < goalUntil + 3000) ? edge(ctx, target[0], target[1] + 1.6, target[2]) : null);
+      place(mark, target && away > 5 && (asking || pad.asks || (guided ? lost : now < goalUntil + 3000)) ? edge(ctx, target[0], target[1] + 1.6, target[2]) : null);
       mark.dataset.way = flat < 14 && above > 2.6 ? 'up' : flat < 14 && above < -2.6 ? 'down' : '';
       if (now > lineUntil) line.classList.remove('on');
 
