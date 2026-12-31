@@ -5,7 +5,7 @@ import { BoxGeometry, Matrix4 } from 'three';
 // @ts-expect-error plain script
 import { closed, floor, inside, pose } from '../../tools/clip/measure.mjs';
 // @ts-expect-error plain script
-import { World } from '../../tools/clip/world.mjs';
+import { air, soft, World } from '../../tools/clip/world.mjs';
 
 /** Two bones, one above the other. Called a horse, so that no human bones are looked for. */
 function post() {
@@ -30,4 +30,9 @@ test('inside a closed box one sees the backs of its sides, beside it one does no
 });
 test('the floor under a point is the highest that is not above the step', () => {
   const w = world({ name: 'low', size: [2, 0.1, 2], at: [0, -0.05, 0] }, { name: 'table', size: [2, 0.1, 2], at: [0, 0.75, 0] }), t = w.near([-0.5, -1, -0.5], [0.5, 2, 0.5]); assert.ok(Math.abs(floor(t, [0.1, 0.06, 0.1], 0.12, 1).y) < 1e-6);
+});
+test('what gives way is told by whole words of its name', () => {
+  for (const name of ['Film > Blanket', 'Stage > stage/life/bed', 'Heaving > heave/ropes > nameless shape', 'Stage > stage/hoodFlag2']) assert.ok(soft(name), name);
+  for (const name of ['Heaving > heave/northLeaf > nameless shape', 'vehicle 3 glassBoat propeller', 'Bed lamp > nameless tube', 'Stage > stage/thunderSheet', 'wall']) assert.ok(!soft(name), name);
+  assert.ok(air('Stage > stage/life/chalk/cross1')); for (const name of ['vehicle 0 bus steering', 'Stage > stage/scoringBox', 'Stage > stage/keyRing']) assert.ok(!air(name), name);
 });

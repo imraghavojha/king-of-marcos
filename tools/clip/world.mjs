@@ -3,9 +3,12 @@ import { BufferAttribute, BufferGeometry, Box3, Matrix4 } from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 
 /** Things that give way: lying on them, in them or under them is what they are for. Named separately in the report, not hidden. */
-export const SOFT = /blanket|bed\b|bedroll|mattress|pillow|cushion|sheet|curtain|cloth|banner|flag|rope|string|tarp|awning|hammock|sofa|couch|net\b|cable|hose\b|rubble|debris|sand\b|hay|straw|leaf|leaves|grass|water|snow/i;
+const SOFT = /\b(blankets?|bed(?! lamp)|bedroll|mattress|pillows?|cushions?|(?<!thunder )sheets?|curtains?|cloth|banners?|flags?|ropes?|strings?|tarp|awning|hammock|sofa|couch|net|cables?|hose|rubble|debris|sand|hay|straw|leaves|grass|water|snow)\b/;
 /** Drawn flat on another surface, or air: nothing can be inside. */
-export const AIR = /chalk|decal|poster|puddle|stain|shadow|label|text|sign paint|smoke|steam|light\b|glow|beam|flare|spark|dust|ripple|wake|splash|tracer|marker|ring|mist|halo/i;
+const AIR = /\b(chalk|decals?|posters?|puddles?|stains?|shadows?|labels?|text|sign paint|smoke|steam|light|glow|beam|flare|sparks?|dust|ripples?|wake|splash|tracers?|markers?|ring|mist|halo)\b/;
+/** The words of a name, `stage/life/flatLeaf2` as "stage life flat leaf": a door leaf is no foliage and a steering wheel no ring. */
+const words = (name) => name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[^A-Za-z]+/g, ' ').toLowerCase();
+export const soft = (name) => SOFT.test(words(name)), air = (name) => AIR.test(words(name)) && !/\b(key|swim) ring\b/.test(words(name));
 
 const box = new Box3(), inverse = new Matrix4();
 export class World {
@@ -62,7 +65,7 @@ export class World {
   }
 }
 function grow(shape) { const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(shape.position, 3)); g.setIndex(new BufferAttribute(shape.index, 1)); return new MeshBVH(g, { maxLeafTris: 6 }); }
-function item(key, name, shape, matrix, more, n = 0) { const it = { key, name, shape, matrix, inverse: null, box: new Box3(), was: null, moved: 0, last: -1, since: n, ...more }; it.prop = /(^| )(Phones|Bags|Suitcases|Scripts|Bread)$/.test(name); it.soft = it.prop || SOFT.test(name); it.air = AIR.test(name); return place(it); }
+function item(key, name, shape, matrix, more, n = 0) { const it = { key, name, shape, matrix, inverse: null, box: new Box3(), was: null, moved: 0, last: -1, since: n, ...more }; it.prop = /(^| )(Phones|Bags|Suitcases|Scripts|Bread)$/.test(name); it.soft = it.prop || soft(name); it.air = air(name); return place(it); }
 function place(it) { it.inverse = null; it.box.copy(it.shape.box).applyMatrix4(it.matrix); return it; }
 export const apply = (e, p) => [e[0] * p[0] + e[4] * p[1] + e[8] * p[2] + e[12], e[1] * p[0] + e[5] * p[1] + e[9] * p[2] + e[13], e[2] * p[0] + e[6] * p[1] + e[10] * p[2] + e[14]];
 function slab(b, a, d, most) { let lo = 0, hi = most; const min = [b.min.x, b.min.y, b.min.z], max = [b.max.x, b.max.y, b.max.z]; for (let k = 0; k < 3; k++) { if (Math.abs(d[k]) < 1e-12) { if (a[k] < min[k] || a[k] > max[k]) return false; continue; } const p = (min[k] - a[k]) / d[k], q = (max[k] - a[k]) / d[k]; lo = Math.max(lo, Math.min(p, q)); hi = Math.min(hi, Math.max(p, q)); if (lo > hi) return false; } return true; }
