@@ -241,8 +241,6 @@ export function moment(c: C) {
   const g = host(c), { counters } = c, step = (id: string) => big.steps.findIndex((s) => s.id === id), order = step(now);
   const car = caught(c), crew = alive(c);
   groans(c);
-  // Seven tons of road come down on whoever fights under them.
-  if (order >= step('falls')) crushes(c, ['span'], [0, -3, 0]);
   // Four seconds after it has let go, and not before: until then it has the word.
   if (now === 'look' && g.s.time - g.s.acts.big!.since > 45 && mark(c, 'said/liked')) c.act(lines.liked);
   // They ran up behind the truck, and stay behind the edge.
@@ -272,7 +270,12 @@ export function moment(c: C) {
   // He used to be at the tailgate in five ticks, from seven metres off.
   if (now === 'trestle' && g.s.time - g.s.acts.big!.since >= RUN && mark(c, 'deck/run')) {
     const side = car && local(c, car.position)[0] > 0 ? 'pastSouth' : 'pastNorth';
-    for (const p of crew) if (p.vehicle === null && !p.stunt && local(c, p.position)[2] < -5.6) c.act({ sweep: side, near: p.position.map((v, n) => v + p.velocity[n] * 0.2) as Vec3, radius: 1.6 });
+    for (const p of crew) if (p.vehicle === null && !p.stunt) {
+      const [x, , z] = local(c, p.position);
+      // Near the grip he has nowhere to run to.
+      if (z >= -5.6 && Math.hypot(x, z + 4.95) < 0.6) continue;
+      c.act({ sweep: z < -5.6 ? side : x > 0 ? 'downNorth' : 'downSouth', near: p.position.map((v, n) => v + p.velocity[n] * 0.2) as Vec3, radius: 1.6 });
+    }
   }
   if (!car || car.held === undefined) return;
 
