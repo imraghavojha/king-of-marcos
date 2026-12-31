@@ -8,7 +8,6 @@ import { heeds } from './heed.ts';
 import { standingRoom } from './standing-room.ts';
 import { inside } from './region.ts';
 import { anim as A, counter } from './state.ts';
-import { exit } from './vehicles.ts';
 import { checkPlay, newPlay, playTick, type PlayState } from './plays.ts';
 
 // The big moment of an act. It waits until somebody stands in the right place and looks, then goes from step to step.
@@ -91,10 +90,13 @@ export function checkBig(g: Game) {
 /** What one has to win by going away from where it began. */
 const AWAY = new Set(['chase', 'burden', 'carried']);
 function bring(g: Game, p: PlayerState, step: BigStep | undefined, n = g.s.players.indexOf(p)) {
+  // A rally mark belongs to the foot route. A mounted player may be
+  // tens of metres past it already. Stepping out here both stole their
+  // seat and teleported them back to the last mark every half second.
+  if (p.vehicle !== null) return;
   const big = bigOf(g)!, friend = g.s.players.find((q) => q !== p && alive(q)),
     list = step?.late ?? big.late ?? step?.stand, at: Spot | undefined = list?.length ? list[n % list.length] : friend && ([...friend.position] as Vec3);
   if (!at) return;
-  if (p.vehicle !== null) exit(g, p);
   settle(g, p, at, Math.max(p.health, 40), step);
   g.events.push({ type: 'brought', player: p.id, yaw: p.yaw });
   counter(g.s, 'big/brought');
