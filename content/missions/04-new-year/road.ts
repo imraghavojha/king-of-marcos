@@ -25,11 +25,11 @@ type C = MissionContext;
 type P = readonly [x: number, z: number];
 
 // ---- The place, in the metres of the stadium (places.ts)
-/** The east door, the foot of the bank below the road, the edge of the road above it, and where one sees the town. */
-export const DOOR: P = [86, 14], FOOT: P = [205, -86], KERB: P = [206, -99], TOWN: P = [150, -103];
-/** Three ways to the same bank. Straight on between the fires, or round the outside where it is dark. */
+/** The east door, the foot of the timber ramp up to the road, the edge of the road at its head, and where one sees the town. */
+export const DOOR: P = [86, 14], FOOT: P = [206, -85.2], KERB: P = [206, -99], TOWN: P = [150, -103];
+/** Three ways to the same bank. Straight on between the fires, round the cart they load there, or round the outside where it is dark. */
 export const WAYS = {
-  fires: [DOOR, [137, -25], [146, -34], [174, -65], [190, -76], FOOT, KERB, TOWN],
+  fires: [DOOR, [127.5, -20.5], [130.5, -25], [138, -28], [146, -34], [174, -65], [190, -76], FOOT, KERB, TOWN],
   south: [DOOR, [112, 30], [150, 6], [185, -22], [214, -58], FOOT, KERB, TOWN],
   north: [DOOR, [92, -40], [118, -70], [160, -82], FOOT, KERB, TOWN],
 } as const satisfies Record<string, readonly P[]>;
@@ -838,7 +838,13 @@ export function roadGoal(c: C): Vec3 {
   const near = p ?? living(c)[0];
   // From the door the straight line goes through a parked car. On foot nobody notices, with the cart one hangs on it.
   if (near && near.vehicle !== null) { const [x, , z] = local(near.position); if (x < 103 && z > 9 && z < 45) return on(c, [98.5, 6]); }
-  if (near && (local(near.position)[2] < -83 && local(near.position)[0] > 120 && (flat(near.position, on(c, FOOT)) < 12 || near.position[1] > -34.6))) return near.position[1] > -34.6 ? on(c, TOWN, -26) : on(c, KERB, -28);
+  // First to the foot of the ramp, from there up to the kerb, and to the town only from the road itself. Halfway up the marker
+  // used to jump to the town, and whoever followed it went over the side of the ramp and began again.
+  if (near) {
+    const [x, , z] = local(near.position);
+    if (z < -94 && x > 120 && near.position[1] > -34.6) return on(c, TOWN, -26);
+    if (z < FOOT[1] + 1.5 && Math.abs(x - FOOT[0]) < 1.8) return on(c, KERB, -28);
+  }
   return on(c, FOOT);
 }
 /** Nine seconds in which nothing happens. */
