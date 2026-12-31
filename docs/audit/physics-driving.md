@@ -7,6 +7,7 @@ By the lead, who also wrote it: **developer tested, nothing here is independentl
 | What one saw | Cause | Now | Check that was red before |
 |---|---|---|---|
 | Soldiers, companions, horses and people of the stage in walls, vehicles and each other, jumps of metres | Each had its own collision rule or none | Rapier moves every body in the simulation; one place has the last word (`src/sim/authority.ts`) | `tests/contact`, counts in [evidence](../evidence/contact-2026-12-30.md) |
+| Soldiers leapt 2 to 13 m beside the war wagon and the bus of mission 7 (found by the team of 3 7 11 15) | In the middle of a tick, for somebody without room to stand, the engine made a step of no time; whatever they touched gave them its rounding, or its whole way, divided by that | Room is looked for before anybody has a speed (`0b8499bf0`) | `tests/physics/bodies.test.ts`: 4.78 and 13.33 m before, under 0.3 now |
 | Things between 0.42 and 0.9 m were neither step nor wall | Two heights that did not meet | One height for a step, everything above is a wall | `tests/physics/space.test.ts` |
 | Cars turned on the spot, stopped dead, flew | They were boxes with a speed | Tyres, springs, weight on every car (`src/shared/car.ts`) | `tests/sim/driving/*` |
 | A crash hurt several times, or somebody left it faster than he came | Paid per contact and per tick | Paid once for the whole of it | `src/client/vehicles/crash.test.ts` |
