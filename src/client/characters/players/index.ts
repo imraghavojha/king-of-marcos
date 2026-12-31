@@ -341,7 +341,7 @@ export class Body {
   /** 0 there, 1 gone, and 0.15 s between them: the player himself when the lens is inside him, a friend while the lens touches him. Not in a film. */
   private leaves(dt: number, ctx: ClientContext, own: boolean, filmed: boolean, chest: number, head: number): number {
     if (filmed || ctx.film?.active || !ctx.local) { this.gone.clear(); this.self.clear(); return 0; } const s = this.shown, me = ctx.local, lens = ctx.camera.position;
-    if (own) return this.self.ask(chest, head, skin([lens.x, lens.y, lens.z], s.position, me.down?.outer), me.state.aiming, dt, me.atHim); if (s.state.vehicle !== null || me.state.vehicle !== null || me.state.stance === 'downed') return this.gone.ask('friend', 9, dt);
+    if (own) return me.gone = this.self.ask(chest, head, skin([lens.x, lens.y, lens.z], s.position, me.down?.outer), me.state.aiming, dt, me.atHim); if (s.state.vehicle !== null || me.state.vehicle !== null || me.state.stance === 'downed') return this.gone.ask('friend', 9, dt);
     if (linked(s.state, me.state)) return this.gone.ask('friend', inside(chest, head) ? 0 : 9, dt);
     const tall = s.state.stance === 'crouch' ? 1.25 : s.state.stance === 'downed' ? 0.6 : 1.85, up = Math.max(lens.y - s.position[1] - tall, s.position[1] - lens.y, 0), far = Math.hypot(Math.max(0, Math.hypot(lens.x - s.position[0], lens.z - s.position[2]) - 0.26), up);
     return this.gone.ask('friend', this.gone.soon('friend', far, dt), dt, 1, !!me.atHim && hides([lens.x, lens.y, lens.z], me.position, s.position, tall));
