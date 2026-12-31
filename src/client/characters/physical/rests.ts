@@ -9,7 +9,7 @@ import { BONES, J, type Bones, type Pose } from './parts.ts';
 const TURNS: readonly (readonly [at: number, end: number, thick: number, most: number])[] = [
   [J.spine1, J.chest, 0.09, 0.6], [J.neck, J.head, 0.08, 0.6],
   [J.armL, J.foreL, 0.045, 1.5], [J.foreL, J.handL, 0.025, 1.6], [J.handL, J.fingL, 0.015, 0.9], [J.armR, J.foreR, 0.045, 1.5], [J.foreR, J.handR, 0.025, 1.6], [J.handR, J.fingR, 0.015, 0.9],
-  [J.thighL, J.calfL, 0.05, 0.9], [J.calfL, J.footL, 0.04, 1.1], [J.footL, J.toeL, 0.012, 0.8], [J.thighR, J.calfR, 0.05, 0.9], [J.calfR, J.footR, 0.04, 1.1], [J.footR, J.toeR, 0.012, 0.8],
+  [J.thighL, J.calfL, 0.05, 0.9], [J.calfL, J.footL, 0.055, 1.1], [J.footL, J.toeL, 0.012, 0.8], [J.thighR, J.calfR, 0.05, 0.9], [J.calfR, J.footR, 0.055, 1.1], [J.footR, J.toeR, 0.012, 0.8],
 ];
 const N = TURNS.length, HIPS = 0.09;
 /** Whole arms and legs: which turn is their first, and its joints. One that is deeper than SIDE lies in the side of something and not under its top: it goes aside, radians, the nearest first. An arm alone lifts him by so many metres at most: he would hang in the air by an elbow. */
@@ -19,8 +19,8 @@ const LIMBS: readonly (readonly [first: number, ...joints: number[]])[] = [[2, J
 const REACH = 0.5;
 /** What is so much higher than the game has his feet, metres, and as much higher than the floor right beside it, is a wall: nobody is lifted on to that because his head leans over it. Stairs are none. He goes away from it, so far at most, and keeps so much air. */
 const WALL = 0.36, AWAY = 0.5, AIR = 0.09, TRUNK = [J.pelvis, J.spine1, J.chest, J.head];
-/** Times a second: up in a tenth of a second, to another place where the floor has changed under him, and down again without hurry. */
-const UP = 34, OVER = 18, DOWN = 9, PAST = 70;
+/** Times a second: up within two pictures (34, a tenth of a second, left the shoe of somebody whom a car throws on the road 6 cm in it while he struck it), to another place where the floor has changed under him, and down again without hurry. */
+const UP = 90, /** All of him together: somebody who crouches is not raised by a hand in one picture. */ LIFTS = 34, OVER = 18, DOWN = 9, PAST = 70;
 /** Whoever is thrown on a stair had his foot in the edge of a step already while he walked: in his first moments off his feet, seconds, it comes out so slowly, radians a second, or his shin leaps up in one picture. */
 const FIRST = 0.1, GENTLY = 3;
 /** Which limb begins with this turn, or -1. */
@@ -45,7 +45,7 @@ export class Rests {
       for (let n = 0; n < 3; n++) { work.p.set(o.p); work.q.set(o.q); for (let i = 0; i < BONES; i++) work.p[i * 3 + 1] += lift; const left = this.limbs(work, ground, still); if (left < 0.004 || lift > 0.6) break; lift += left; }
       for (let k = 0; k < 4; k++) this.stuck[k] = !(still && k < 2) && this.deepest(ground, work.p, k, 0) > 0.03 ? 0.5 : Math.max(0, this.stuck[k] - dt);
     }
-    const k = (up: boolean) => 1 - Math.exp(-dt * (up ? UP : DOWN)); this.lift += (lift - this.lift) * k(lift > this.lift); let most = Math.max(far, Math.abs(this.lift));
+    const k = (up: boolean) => 1 - Math.exp(-dt * (up ? LIFTS : DOWN)); this.lift += (lift - this.lift) * k(lift > this.lift); let most = Math.max(far, Math.abs(this.lift));
     for (let i = 0; i < N * 2; i += 2) { const x = goal[i], z = goal[i + 1], l = Math.hypot(x, z), had = Math.hypot(tips[i], tips[i + 1]), a = 1 - Math.exp(-dt * (this.late[OF[i / 2]] ? PAST : l > had || (l > 0.02 && x * tips[i] + z * tips[i + 1] < 0.8 * l * had) ? UP : l > 0.02 ? OVER : DOWN)); const by = Math.hypot(x - tips[i], z - tips[i + 1]) * a, part = this.lain < FIRST && by > GENTLY * dt ? a * GENTLY * dt / by : a; tips[i] += (x - tips[i]) * part; tips[i + 1] += (z - tips[i + 1]) * part; most = Math.max(most, Math.abs(tips[i]) * 0.4, Math.abs(tips[i + 1]) * 0.4); }
     for (let i = 0; i < 4; i++) { const s = this.aside[i], had = this.swings[i]; this.swings[i] += (s - had) * (1 - Math.exp(-dt * (this.late[i] ? PAST : s ? UP : DOWN))); most = Math.max(most, Math.abs(this.swings[i]) * 0.4); }
     this.sure = most > 5e-4 || lies; if (most <= 5e-4) return false;

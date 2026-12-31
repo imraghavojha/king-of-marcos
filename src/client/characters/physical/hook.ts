@@ -155,7 +155,7 @@ export class Hook {
   /** How he was drawn is where a throw takes him from, with the speed of every joint: from a stride, a slide or a dive, and not from the first picture of a clip. */
   private keeps(dt: number, ctx: ClientContext, a: Animator, s: Shown) {
     const p = s.state; if (dt <= 0 || ctx.film?.active || !falling(ctx) || !engine() || !whole(a.pose)) return;
-    if (s.seat || (p.stunt && !LAID.has(p.stunt.kind)) || p.swimming || p.vehicle !== null || p.hooked !== undefined || p.draggedBy !== undefined || p.dragging !== undefined || p.stance === 'dead' || p.stance === 'downed') return;
+    if (s.seat || (p.stunt && !LAID.has(p.stunt.kind)) || p.swimming || p.vehicle !== null || p.hooked !== undefined || p.draggedBy !== undefined || p.dragging !== undefined || p.stance === 'dead') return;
     if (!this.body) this.makes(); this.body!.saw(dt, a.pose, s.position, a.yaw);
   }
   private makes() { this.physics = new Physics(api!); this.body = new PlayerBody(this.physics, this.rig, new Pose(), 1, 80, true); this.body.body.who = this.id + 1; }
@@ -239,7 +239,13 @@ export class Hook {
     const longDrop = air && this.peak - s.position[1] > 3.5;
     // The explicit body=1/2 lab modes still exercise the old standing solver
     // in isolation. Live characters only enter it for a throw or a long fall.
-    if (ctx.params.get('body') === null && !state.floored && !longDrop && !this.falls && !this.flight.active) {
+    // Off the knee after helping himself he is the animator's when all of him
+    // is: let go half way he stopped dead in that picture. Whoever gets up to
+    // run is not held for that, or he would be off 0.3 s later.
+    // Whoever dies before our eyes is a body from then on. The recorded death
+    // begins on his feet: he leapt up from the floor he bled on to fall again.
+    const dies = state.stance === 'dead' && (this.dies || !!this.stance && this.stance !== 'dead') && !!engine() && this.fits(state, s);
+    if (ctx.params.get('body') === null && !state.floored && !longDrop && !dies && !this.falls && !this.body?.up.unfolds && !this.flight.active) {
       if (!asked) engine(); // warm the module so the first throw gets its event
       if (this.awake && this.body?.busy) { this.fade = 1; this.fadeFor = 0.18; }
       this.stance = state.stance;
@@ -294,9 +300,9 @@ export class Hook {
     st.brace = this.activeFall && !hit;
     // Only a downed solo player with a rescue left gets this prompt.
     const helping = st.spent && p.stance === 'downed' && p.use === 'help' && (buttons & Button.use);
-    // Start gathering only if he tried to rescue himself during the
-    // knockdown. After lying still or crawling he takes the full sore rise.
-    this.heldHelp = helping && !hit && (st.ticks || this.heldHelp > 0) ? this.heldHelp + dt : 0;
+    // He gathers himself as long as the key is held, whenever he begins with
+    // it: lying still for those two seconds he looked as if it did nothing.
+    this.heldHelp = helping && !hit ? this.heldHelp + dt : 0;
     st.help = this.heldHelp;
     st.pressing = !!(buttons & (Button.fire | Button.aim | Button.sprint | Button.melee));
     if (st.armed && !st.floored && !st.dead && (me.rising >= 0 || me.body.state === 'down' || me.body.losing)
@@ -383,13 +389,14 @@ export class Hook {
   /** Down from where he already sits, kneels or lies. Whoever dies there had hardly anything left. */
   private drops() { this.body!.floor(); if (this.state.dead) this.body!.body.life = 0.3; }
   /** Whether his weight is on his own feet, or on the floor. The game calls it a dive for a moment longer than it keeps him down. */
-  private fit(p: PlayerState, s: Shown) { return !s.seat && !p.stunt && !p.swimming && p.hooked === undefined && p.draggedBy === undefined && p.dragging === undefined && p.vehicle === null && (p.stance === 'stand' || p.stance === 'crouch' || (p.floored ?? 0) > 0 || (p.stance === 'dive' && !!this.body && (this.body.body.state === 'down' || this.body.rising >= 0)) || (p.stance === 'downed' && (this.sinks > 0 || (this.body?.turning ?? -1) >= 0)) || (p.stance === 'dead' && this.dies)); }
+  private fits(p: PlayerState, s: Shown) { return !s.seat && !p.stunt && !p.swimming && p.hooked === undefined && p.draggedBy === undefined && p.dragging === undefined && p.vehicle === null; }
+  private fit(p: PlayerState, s: Shown) { return this.fits(p, s) && (p.stance === 'stand' || p.stance === 'crouch' || (p.floored ?? 0) > 0 || (p.stance === 'dive' && !!this.body && (this.body.body.state === 'down' || this.body.rising >= 0)) || (p.stance === 'downed' && (this.sinks > 0 || (this.body?.turning ?? -1) >= 0)) || (p.stance === 'dead' && this.dies)); }
   private tell(e: Told, st: State) {
     const me = this.body!, b = me.body, [x, y, z] = e.push, part = (e.part ?? 'torso') as Place, falls = e.what === 'fall' || st.floored || st.dead; if (me.rising >= 0 || (b.state === 'down' && e.what !== 'fall')) return; b.bound = !falls; if (!falls && b.state === 'off' && me.rolls) return; /* whoever rolls over his shoulder feels no push of a hand */ if (e.cause === 'body') me.touched(); const catches = !falls && e.what === 'stagger' && e.cause !== 'bullet' && e.ticks > 0;
+    if (e.what === 'fall' && e.cause === 'vehicle') b.rams(x, z); // before the push: steel takes hold sooner than air
     if (e.cause === 'blast' && e.at) { const dx = st.x - e.at[0], dz = st.z - e.at[2], d = Math.hypot(dx, dz) || 1, speed = Math.max(0.5, Math.hypot(x, z)), firm = st.aims > 0.5 ? Math.min(1, 1.6 / speed) : 1; // whoever aims keeps both hands on the gun
       if (firm < 1) b.shove(me.want, 'torso', x * firm, 0, z * firm, undefined, 0.5, e.metres); else b.blast(me.want, e.at[0], e.at[1], e.at[2], x || (dx / d) * speed, y, z || (dz / d) * speed, e.metres); }
     else if (e.cause === 'bullet') b.hurt(me.want, part, x, 0, z, clamp(0.4 + Math.hypot(x, z) * 0.16), e.at, e.metres); else if (e.what === 'stagger' || e.what === 'shove' || e.what === 'fall') b.shove(me.want, part, x, e.what === 'fall' ? y : 0, z, e.at, 0.5, e.metres);
-    if (e.what === 'fall' && e.cause === 'vehicle') b.rams(x, z);
     if (e.what === 'fall') b.braced = e.cause === 'floor' && ground.braced(st.x, st.y, st.z);
     if (catches) b.catches(e.ticks / 30);
     if (falls) b.lose(st.dead ? 1.35 : struggle(st.ticks || e.ticks || (this.sinks > 0 ? 32 : 24), e.push), st.dead ? 1.1 : e.metres, (st.ticks! > 0 && !st.dead) || !(e.cause === 'blast' && e.push[1] < STAGGERS), st.ticks! > 0 && !st.dead), b.topples();
