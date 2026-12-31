@@ -197,7 +197,9 @@ const CUT = 2.2, INDOORS = 6.8, AHEAD = 5.5;
 function cut(b: Body) {
   const t = b.since('cutAt'), tell = b.get('cutTell');
   if (t > 80) {
-    const long = Math.max(28, b.slow('cut', 17, 0)) + more(CUT), ahead = gait.on ? AHEAD + (fit(INDOORS) * long - INDOORS * 28) / 30 : AHEAD;
+    // Give the whole warning before the saddle draws level. Subtracting
+    // the old horse's overshoot put the last part of the dodge behind her.
+    const long = Math.max(28, b.slow('cut', 17, 0)) + more(CUT), ahead = gait.on ? fit(INDOORS) * long / 30 : AHEAD;
     const at = b.at, p = b.standing().find((q) => {
       const dx = q.position[0] - at[0], dz = q.position[2] - at[2], d = Math.hypot(dx, dz);
       return d < ahead && Math.abs(q.position[1] - at[1]) < 1.6 && (-dx * Math.sin(b.yaw) - dz * Math.cos(b.yaw)) / Math.max(d, 0.1) > 0.3 && b.sees(q);
