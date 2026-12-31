@@ -401,7 +401,7 @@ export class Room {
     const snapshot = this.behind(onRoomClock(result.snapshot, ++this.tick)), events = structuredClone(result.events);
     this.runs(snapshot, events);
     this.latest = snapshot;
-    this.lag.record(snapshot.tick, snapshot.soldiers);
+    this.lag.record(snapshot.tick, snapshot.soldiers, snapshot.vehicles);
     this.remember(events);
     // Said at the end of a mission. The next one in this room begins with it.
     for (const e of events) if (e.type === 'mission' && e.phase.startsWith('habits/')) for (const slot of this.slots) if (slot) slot.habits = habitsTold(e.phase, slot.id) ?? slot.habits;
