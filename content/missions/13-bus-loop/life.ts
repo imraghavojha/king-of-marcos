@@ -346,17 +346,17 @@ const OURS = new Set(SCENES.flatMap(([group]) => (group ? [group] : [])));
 const person = (id: string, at: Vec3) => ({ id, at, via: 'use' as const, radius: 0.1, actions: [] as Action[] });
 export const lifeProps = [
   person('tally', DOOR), person('waiter', BENCH), person('attendant', POSTS[0]),
-  { id: 'nineteenth', at: by(LAST, 0, 0, 0.9), via: 'use' as const, radius: 2, work: 0.8, actions: [] as Action[] },
-  { id: 'card', at: CARD, via: 'use' as const, radius: 2.2, work: 0.6, actions: [] as Action[] },
-  { id: 'pan', at: PAN, via: 'use' as const, radius: 2.2, actions: [] as Action[] },
-  { id: 'button', at: BUTTON, via: 'use' as const, radius: 2, actions: [] as Action[] },
-  { id: 'soup', at: by(FOOT, -0.9, -0.9, HAND + 0.13), via: 'use' as const, radius: 2.2, work: 0.4, actions: [] as Action[] },
-  { id: 'kettle', at: by(KETTLE, 0, 0, 0.6), via: 'use' as const, radius: 2, work: 1.2, actions: [] as Action[] },
-  { id: 'mat', at: by(MAT, 0, 0, 0.5), via: 'use' as const, radius: 1.8, actions: [] as Action[] },
-  { id: 'fuse', at: FUSE, via: 'use' as const, radius: 2.2, actions: [] as Action[] },
-  { id: 'seat', at: by(FREE, 0, 0, 0.7), via: 'use' as const, radius: 1.6, actions: [] as Action[] },
-  { id: 'case', at: by(CASES[10], 0, 0, 0.6), via: 'use' as const, radius: 2, work: 0.8, actions: [] as Action[] },
-  { id: 'timetable', at: by(HOURS, 0, 0, 1.3), via: 'use' as const, radius: 2.4, work: 0.6, actions: [] as Action[] },
+  { id: 'nineteenth', says: 'Let him stay', at: by(LAST, 0, 0, 0.9), via: 'use' as const, radius: 2, work: 0.8, actions: [] as Action[] },
+  { id: 'card', says: 'Hang up the number', at: CARD, via: 'use' as const, radius: 2.2, work: 0.6, actions: [] as Action[] },
+  { id: 'pan', says: 'Bang the pan', at: PAN, via: 'use' as const, radius: 2.2, actions: [] as Action[] },
+  { id: 'button', says: 'Press the button', at: BUTTON, via: 'use' as const, radius: 2, actions: [] as Action[] },
+  { id: 'soup', says: 'Let the cart go', at: by(FOOT, -0.9, -0.9, HAND + 0.13), via: 'use' as const, radius: 2.2, work: 0.4, actions: [] as Action[] },
+  { id: 'kettle', says: 'Drink', at: by(KETTLE, 0, 0, 0.6), via: 'use' as const, radius: 2, work: 1.2, actions: [] as Action[] },
+  { id: 'mat', says: 'Lift the mat', at: by(MAT, 0, 0, 0.5), via: 'use' as const, radius: 1.8, actions: [] as Action[] },
+  { id: 'fuse', says: 'Pull the fuse', at: FUSE, via: 'use' as const, radius: 2.2, actions: [] as Action[] },
+  { id: 'seat', says: 'Sit down', at: by(FREE, 0, 0, 0.7), via: 'use' as const, radius: 1.6, actions: [] as Action[] },
+  { id: 'case', says: 'Open the case', at: by(CASES[10], 0, 0, 0.6), via: 'use' as const, radius: 2, work: 0.8, actions: [] as Action[] },
+  { id: 'timetable', says: 'Take the page', at: by(HOURS, 0, 0, 1.3), via: 'use' as const, radius: 2.4, work: 0.6, actions: [] as Action[] },
   { id: 'sign', at: SIGN, via: 'shot' as const, radius: 0.45, actions: [] as Action[] },
 ];
 export const lifeSetup: Action[] = [

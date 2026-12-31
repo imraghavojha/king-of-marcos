@@ -386,7 +386,7 @@ export const lifeProps = [
   use('wait', 'Stamp them all', DESK, 0.9, 2.3, 0.8),
   use('hats', 'Put on a hat', HATS, 1.1, 2.3),
   use('planes', 'Let one fly', FORMS, 0.7, 2, 0.4),
-  use('hours', 'Put it to five', CLOCK, 1.5, 2.3, 0.5),
+  use('hours', 'Turn the clock', CLOCK, 1.5, 2.3, 0.5),
   use('fish', 'Lend a hand', bucket(4), 0.5, 2.2, 0.8),
   use('aim', 'Take the cartridges', CARTRIDGES, 0.4, 1.8),
 ];

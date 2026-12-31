@@ -488,20 +488,20 @@ export const peopled: Action[] = [
     ...(s.person ? [{ person: s.person.id, kind: s.person.kind, at: s.first[s.men.length] } satisfies Action] : []),
   ]),
 ];
-const hand = (id: string, at: Vec3, work: number, radius = 1.9): Prop => ({ id, via: 'use', at: off(at, 0, 0, 0.6), radius, work, actions: [] });
+const hand = (id: string, says: string, at: Vec3, work: number, radius = 1.9): Prop => ({ id, says, via: 'use', at: off(at, 0, 0, 0.6), radius, work, actions: [] });
 /** What somebody can do in each of them. None of it is needed. */
 export const handles: Prop[] = [
-  hand('speak', speaker.front, 0.8, 1.7),
-  hand('pennies', till.front, 1.5, 1.8),
-  hand('turnBowl', bowls[5], 2.5, 1.9),
-  hand('liftFriend', friend, 3, 2.1),
-  hand('holdShield', holds, 4, 2),
-  hand('cutCords', nets.heap, 4, 1.9),
-  hand('secondBowl', pot, 0.8, 2),
-  hand('holdLight', tooth.light, 4, 1.6),
-  hand('taste', stew.man, 1, 1.9),
-  hand('turnTin', tins.shelf, 1.2, 1.8),
-  hand('cart', off(doors[0], 1.4, 1.2), 0.8, 2),
-  hand('otherEnd', laundry.line, 3, 2),
+  hand('speak', 'Press the button', speaker.front, 0.8, 1.7),
+  hand('pennies', 'Take the pennies', till.front, 1.5, 1.8),
+  hand('turnBowl', 'Turn the bowl over', bowls[5], 2.5, 1.9),
+  hand('liftFriend', 'Help him up', friend, 3, 2.1),
+  hand('holdShield', 'Hold the shield', holds, 4, 2),
+  hand('cutCords', 'Cut the cords', nets.heap, 4, 1.9),
+  hand('secondBowl', 'Carry the second bowl', pot, 0.8, 2),
+  hand('holdLight', 'Hold the light', tooth.light, 4, 1.6),
+  hand('taste', 'Taste the stew', stew.man, 1, 1.9),
+  hand('turnTin', 'Turn the tin round', tins.shelf, 1.2, 1.8),
+  hand('cart', 'Take something', off(doors[0], 1.4, 1.2), 0.8, 2),
+  hand('otherEnd', 'Hold the line', laundry.line, 3, 2),
   { id: 'spill', via: 'shot', at: off(stew.pot, 0, 0, 0.9), radius: 0.5, actions: [] },
 ];

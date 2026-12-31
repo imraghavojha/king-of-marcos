@@ -76,7 +76,8 @@ test('on foot: one lifts the shafts while the other sits in it', () => {
     if (id === 0) return {};
     const at = g.runtime.prop('trap/front')!.position;
     stand(g, 1, [at[0] - 1.4, at[1], at[2] + 1.2]);
-    return { buttons: Button.use };
+    // He looks at what he takes hold of: the key does not reach behind his back.
+    return { buttons: Button.use, yaw: Math.atan2(-1.4, 1.2) };
   }, () => over(g));
   assert.equal(said(events, 'trap/lifted'), 1);
 });

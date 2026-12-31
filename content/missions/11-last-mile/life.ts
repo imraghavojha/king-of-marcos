@@ -381,9 +381,9 @@ export const lifeSetup: Action[] = [
   { spawn: { at: KITE, unit: 'levy', pose: 'guard', group: 'life/kite', contingent: 'redBoar', fixed: true, yaw: 0.8 } },
   { spawn: { at: FRIEND, unit: 'manAtArms', pose: 'guard', group: 'life/kite', contingent: 'redBoar', fixed: true, yaw: 0.8 } },
 ];
-const small = (id: string, at: Vec3, radius: number, high = 0.9): Prop => ({ id, at: [at[0], at[1] + high, at[2]], via: 'use', radius, repeat: true, actions: [] });
+const small = (id: string, says: string, at: Vec3, radius: number, high = 0.9): Prop => ({ id, says, at: [at[0], at[1] + high, at[2]], via: 'use', radius, repeat: true, actions: [] });
 export const lifeProps: Prop[] = [
-  small('life/shrine', METER, 1.9), small('life/dog', SITS, 1.7, 0.6), small('life/jury', CUP, 2.2, 0.5), small('life/guard', GUARD.at, 2.2),
-  small('life/smith', CHEST, 2, 0.5), small('life/mare', beside(LAWN.from, LAWN.off, -37.5).at, 2.6, 0),
-  { ...small('life/drum', slope(0), 2.4, 0.7), work: 4 }, small('life/joust', WON.at, 2.6), { ...small('life/kite', KITE, 2.2), work: 2.5 }, { ...small('life/light', DRIVE, 2.4), work: 3 },
+  small('life/shrine', 'Turn the handle', METER, 1.9), small('life/dog', 'Stroke the dog', SITS, 1.7, 0.6), small('life/jury', 'Take a prize', CUP, 2.2, 0.5), small('life/guard', 'Take first aid', GUARD.at, 2.2),
+  small('life/smith', 'Repair the car', CHEST, 2, 0.5), small('life/mare', 'Open the saddlebag', beside(LAWN.from, LAWN.off, -37.5).at, 2.6, 0),
+  { ...small('life/drum', 'Push the drum', slope(0), 2.4, 0.7), work: 4 }, small('life/joust', 'Turn the alarm off', WON.at, 2.6), { ...small('life/kite', 'Hold the rope', KITE, 2.2), work: 2.5 }, { ...small('life/light', 'Carry the battery', DRIVE, 2.4), work: 3 },
 ];

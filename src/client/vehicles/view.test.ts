@@ -41,18 +41,34 @@ test('getting into another car is no blow', () => {
   const eye = new DriveEye(), v = { id: 1, kind: 'pickup', position: [0, 0, 0], rotation: [0, 0, 0, 1], velocity: [0, 0, 0], driveSpeed: 20, slip: 0, health: 500, occupants: [1] } as unknown as VehicleState; eye.update(1 / 60, v, 0, false, false); eye.leaves();
   assert.equal(eye.update(1 / 60, { ...v, id: 2, driveSpeed: 0, position: [50, 9, 0] }, 0, false, false).hit, 0);
 });
-/** Off a wall at 90 km/h: the car springs back at 4 m/s for a quarter of a second, or somebody drives backwards for `s` seconds. */
-function backwards(s: number) {
-  const eye = new DriveEye(); let yaw = 0;
-  for (let t = 0; t < 90 + s * 30; t++) { const u = t < 90 ? 25 : -4.25; yaw += eye.update(1 / 30, { id: 1, kind: 'pickup', position: [0, 0, 0], rotation: [0, 0, 0, 1], velocity: [0, 0, -u], driveSpeed: u, slip: 0, steer: 0, wheelSpin: 0, health: 500, occupants: [1] } as unknown as VehicleState, yaw, false, false).turn; }
-  return Math.abs(yaw);
+/** Off a wall at 90 km/h: the car springs back at 4 m/s, or somebody drives backwards, for `s` seconds. `hand`: radians he turns the view by himself after a second of it. Then `on` seconds forwards. */
+function backwards(s: number, hand = 0, on = 0) {
+  const eye = new DriveEye(); let yaw = 0, fastest = 0; for (let t = 0; t < 90 + (s + on) * 30; t++) {
+    const u = t < 90 ? 25 : t < 90 + s * 30 ? -4.25 : 6, looks = hand !== 0 && t === 120; if (looks) yaw += hand;
+    const turn = eye.update(1 / 30, { id: 1, kind: 'pickup', position: [0, 0, 0], rotation: [0, 0, 0, 1], velocity: [0, 0, -u], driveSpeed: u, slip: 0, steer: 0, wheelSpin: 0, health: 500, occupants: [1] } as unknown as VehicleState, yaw, looks, false).turn; yaw += turn; fastest = Math.max(fastest, Math.abs(turn) * 30);
+  }
+  return { yaw, fastest };
 }
-test('a car that springs back from a wall does not turn the picture round; whoever drives backwards for longer looks back', () => {
-  assert.ok(backwards(0.25) < 0.05, `${backwards(0.25)}`); assert.ok(backwards(0.8) < 0.05, `${backwards(0.8)}`); assert.ok(backwards(5) > 2.6, `${backwards(5)}`);
+// Until 31 December it went round to the bonnet by itself after 0.9 s of reversing: `backwards(5)` had to be over 2.6. The driving review measured that turn at 360 degrees a second, and nobody had asked for it.
+test('backwards the picture stays behind the car, however long; a hand that looks back is right until he drives on', () => {
+  for (const s of [0.25, 0.8, 5]) assert.ok(Math.abs(backwards(s).yaw) < 0.05, `${s} s: ${backwards(s).yaw}`);
+  assert.ok(Math.abs(backwards(6, 2.8).yaw - 2.8) < 0.01, 'he looks back, and it stays there'); const on = backwards(4, 2.8, 4); assert.ok(Math.abs(on.yaw) < 0.15 && on.fastest < 2.81, `forwards again: ${on.yaw}, ${on.fastest} rad/s`);
 });
 test('a picture without time in between changes nothing about where the lens stands', () => {
   const eye = new DriveEye(), v = { id: 1, kind: 'pickup', position: [0, 0, 0], rotation: [0, 0, 0, 1], velocity: [0, 0, -20], driveSpeed: 20, slip: 0, steer: 0, wheelSpin: 0, health: 500, occupants: [1] } as unknown as VehicleState;
   let o = eye.update(1 / 60, v, 0, false, false); for (let i = 0; i < 60; i++) o = eye.update(1 / 60, v, 0, false, false);
   const { back, lower, wider } = o; assert.ok(back > 1); o = eye.update(0, v, 0.3, false, false);
   assert.deepEqual([o.back, o.lower, o.wider, o.turn, o.tip, o.hit], [back, lower, wider, 0, 0, 0]);
+});
+
+test('braking into reverse, steering there and driving away again never swings the view off the car', () => {
+  // Pickup, mission 2: 138 degrees in 0.7 s, 1.3 s after reversing began.
+  for (const hz of [30, 60]) {
+    const eye = new DriveEye(); let yaw = 0, peak = 0, off = 0; for (let frame = 0; frame < 10 * hz; frame++) {
+      const t = frame / hz, speed = t < 2 ? 6 : t < 6 ? -4.25 : 6, angle = t < 2 ? 0 : t < 6 ? 0.4 * Math.sin((t - 2) * 1.5) : 0.4 * Math.sin(6);
+      const v = { id: 0, kind: 'pickup', position: [0, 0, 0], velocity: [0, 0, -speed], rotation: [0, Math.sin(angle / 2), 0, Math.cos(angle / 2)], driveSpeed: speed, slip: 0, steer: 0, wheelSpin: 0, health: 100, occupants: [0] } as VehicleState;
+      const { turn } = eye.update(1 / hz, v, yaw, false, false); peak = Math.max(peak, Math.abs(turn) * hz); yaw += turn; off = Math.max(off, Math.abs(wrap(yaw - angle)));
+    }
+    assert.ok(peak < 1 && off < 0.6, `${hz} Hz: ${peak} rad/s, ${off} rad off the car`);
+  }
 });

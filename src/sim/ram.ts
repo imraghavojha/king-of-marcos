@@ -6,6 +6,8 @@ import type { World } from './world.ts';
 const TOUGH = 40, SHARE = 0.5;
 /** What a front does to a wall, against one point of it. */
 const FRONT = 3;
+/** Boards with so much health a horse breaks with its breast, as in horse.ts. What is stronger stops it: one galloped through the wall of a house and stood in the bedroom. */
+export const LIGHT = 60;
 /**
  * Something heavy runs into walls: `panels` is what it touches, by the engine. Asks `gives` for each whether it gives way to so much, and takes from its speed what
  * the hole has cost. The server breaks the wall. The driver's own machine only expects it, see client/core/mirror.ts.
@@ -16,6 +18,7 @@ export function ram(W: World, v: DrivingState, panels: readonly number[], gives:
     if (Math.abs(v.speed) <= 3) return;
     const own = W.boxes[W.boxes[j].owner].panel.furnishing ? W.boxes[j].owner : j, { panel } = W.boxes[own], before = Math.abs(v.speed);
     if (!tyres) {
+      if (v.kind === 'horse' && !(panel.kind === 'rail' && panel.surface === 'wood' && panel.health <= LIGHT)) continue;
       const loss = panel.surface === 'glass' ? 0.96 : panel.kind === 'rail' || panel.surface === 'wood' ? 0.86 : 0.66;
       // Its bumper is broad, and strikes with all of it.
       for (let n = 0; n < FRONT; n++) {

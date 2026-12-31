@@ -144,7 +144,7 @@ export default {
     // The theatre: what holds her foot in the last box.
     { id: 'grate', at: pocket(2, 0.6, 0.6), via: 'use', radius: 2.6, work: 1.5, says: 'Hold to pry', actions: [] },
     // The pipe she knocks on. It runs through all three boxes and ends in front of the first row.
-    ...[0, 1, 2].map((i) => ({ id: 'pipe' + i, at: pocket(i, i === 1 ? 1 : -1, 1), via: 'use' as const, radius: 2.2, repeat: true, actions: [] })),
+    ...[0, 1, 2].map((i) => ({ id: 'pipe' + i, says: 'Knock on the pipe', at: pocket(i, i === 1 ? 1 : -1, 1), via: 'use' as const, radius: 2.2, repeat: true, actions: [] })),
     /** The four beside the boardwalk, for the stage. */
     ...STRINGS.map((_, i) => ({ id: 'reedman' + i, at: walk(STRINGS[i], 4.3).at, via: 'shot' as const, actions: [] })),
     /** Where its back is. Not to be touched. */
@@ -153,15 +153,15 @@ export default {
     { id: 'swimmer', at: pocket(2), via: 'shot', actions: [] },
     ...STRINGS.map((s, i) => ({ id: 'string' + i, at: walk(s - 0.5, i % 2 ? -0.8 : 0.8, -38).at, via: 'use' as const, radius: 1.9, work: 1, says: 'Hold to cut', actions: [] })),
     // Life, see life.ts. Whatever is here can be left alone.
-    { id: 'shutter', at: SHUTTER, via: 'use', radius: 2.3, repeat: true, actions: [] },
-    { id: 'crumbs', at: CRUMBS, via: 'use', radius: 2.2, repeat: true, actions: [] },
+    { id: 'shutter', says: 'Knock', at: SHUTTER, via: 'use', radius: 2.3, repeat: true, actions: [] },
+    { id: 'crumbs', says: 'Take the bread', at: CRUMBS, via: 'use', radius: 2.2, repeat: true, actions: [] },
     { id: 'flock', at: GRASS[0], via: 'shot', actions: [] },
     { id: 'cowl', at: [RACK[0], RACK[1] + 0.9, RACK[2]], via: 'use', radius: 2.2, repeat: true, says: 'Wear wet coat', actions: [] },
     { id: 'line', at: [LINE[0], LINE[1] + 0.9, LINE[2]], via: 'use', radius: 2.4, work: 1.5, says: 'Haul line', actions: [] },
-    { id: 'cup', at: CUP, via: 'use', radius: 2, repeat: true, actions: [] },
-    { id: 'coat', at: [COAT[0], COAT[1] + 0.9, COAT[2]], via: 'use', radius: 5, repeat: true, actions: [] },
-    { id: 'skiff', at: WAY[0], via: 'use', radius: 5, repeat: true, actions: [] },
-    { id: 'ring', at: RING, via: 'use', radius: 2.2, repeat: true, actions: [] },
+    { id: 'cup', says: 'Drink with him', at: CUP, via: 'use', radius: 2, repeat: true, actions: [] },
+    { id: 'coat', says: 'Take the coat', at: [COAT[0], COAT[1] + 0.9, COAT[2]], via: 'use', radius: 5, repeat: true, actions: [] },
+    { id: 'skiff', says: 'Take the bandage', at: WAY[0], via: 'use', radius: 5, repeat: true, actions: [] },
+    { id: 'ring', says: 'Give him the ring', at: RING, via: 'use', radius: 2.2, repeat: true, actions: [] },
   ],
   // Whoever loses no health is pressed twice as soon, by those who are there already, and one warned shot or throw comes from the side. See src/sim/second.ts.
   second: { from: 1, pause: 12, bows: 0, men: 2, lean: 2 },

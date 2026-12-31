@@ -138,3 +138,28 @@ test('writing a game down does not change it: the browser does it by itself, and
   };
   assert.deepEqual(play(true), play(false));
 });
+
+// Turns red when the save takes something from the game: `s.army.wind.fill(0)` and every player's velocity set to 0 at the start of save() in src/sim/index.ts.
+// Comparing a loaded game with the one it was saved from does not see that: both have lost it.
+test('a save in the middle of a fight takes nothing from it: no blow, no step, and the game that was never saved goes on the same', () => {
+  const fight = (saved: boolean) => {
+    const g = new Game(config(4, 2), { mission: arena() }), a = g.s.army, blows: string[] = [], places: number[][] = [];
+    spawn(g, { unit: 'manAtArms', at: [0, 0, -6], count: 8 });
+    let winds = 0, runs = 0;
+    for (let t = 0; t < 400; t++) {
+      if (t >= 60 && t % 37 === 0) {
+        winds += [...a.wind].filter((w) => w > 0).length; runs += g.s.players.filter((p) => Math.hypot(p.velocity[0], p.velocity[2]) > 1).length;
+        if (saved) { const was = structuredClone(g.s), { state } = g.save(); assert.deepEqual(state, was, `tick ${t}: the save is another game`); assert.deepEqual(g.s, was, `tick ${t}: the game is another one after the save`); }
+      }
+      g.s.players.forEach((p, i) => { p.health = 100; g.input(i, { seq: t + 1, moveX: t % 80 < 40 ? 0.5 : -0.5, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 }); });
+      for (const e of g.tick().events) if (e.type === 'playerHurt') blows.push(`${t} ${e.player}`);
+      places.push(g.s.players.flatMap((p) => [p.position[0], p.position[2]]));
+    }
+    return { blows, places, winds, runs };
+  }, never = fight(false), once = fight(true);
+  assert.ok(never.winds >= 3 && never.runs >= 6 && never.blows.length >= 5, `${never.winds} blows on their way at a save, ${never.runs} players running, ${never.blows.length} hits: nothing to lose`);
+  assert.deepEqual(once.blows, never.blows, 'the same blows, in the same ticks');
+  // The engine begins anew with a save and forgets what it had touched. That may move somebody by a little, not by a step.
+  let most = 0; never.places.forEach((p, t) => p.forEach((x, k) => { most = Math.max(most, Math.abs(x - once.places[t][k])); }));
+  assert.ok(most < 0.02, `${most.toFixed(3)} m apart`);
+});

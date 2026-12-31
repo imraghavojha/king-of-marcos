@@ -7,7 +7,7 @@ import type { Pose, Rig } from '../players/skeleton.ts';
 import { wallAt } from '../players/clear.ts';
 import { decay } from './inertial.ts';
 import { LEAD } from './stairs.ts';
-import { tread } from './treads.ts';
+import { tread, type Went } from './treads.ts';
 
 const q = new Float32Array(4), v = new Float32Array(3);
 
@@ -51,6 +51,13 @@ export class Contact {
     this.age = this.swing = this.roll = this.held = this.tilt = this.twist = 0;
     this.tracked = false; this.state = this.locked = false;
     this.offset.fill(0); this.velocity.fill(0); this.atX = NaN;
+  }
+
+  /** The floor it stands on took it along. */
+  goesWith(at: Went) {
+    const d = at(this.x,this.y,this.z);
+    this.x += d[0]; this.y += d[1]; this.z += d[2];
+    this.previousX += d[0]; this.previousZ += d[2]; this.atX += d[0]; this.atZ += d[2];
   }
 
   update(dt: number, rig: Rig, pose: Pose, at: Vec3, c: number, s: number, world: World | null, down: boolean, airborne = false, stride = 1, lift = 0, folded = 0, alone = false, lower = false, course = 0, sprint = false) {

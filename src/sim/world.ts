@@ -546,6 +546,7 @@ export class World implements MovementWorld {
     }
     return ground;
   }
+  /** Every board is a centimetre longer here than it is: between two of them there may be a gap of two millimetres, and no foot fits into that. */
   groundHeight(x: number, z: number, maxY = Infinity, sceneryOnly = false, sillReach = 0.4) {
     const { bounds } = this;
     let best = -Infinity,
@@ -559,7 +560,7 @@ export class World implements MovementWorld {
         dv = z - bounds[o + 1];
       if (
         Math.abs(du * bounds[o + 5] - dv * bounds[o + 6]) > bounds[o + 7] + 0.01 ||
-        Math.abs(du * bounds[o + 6] + dv * bounds[o + 5]) > bounds[o + 8] ||
+        Math.abs(du * bounds[o + 6] + dv * bounds[o + 5]) > bounds[o + 8] + 0.01 ||
         !this.active(i)
       )
         continue;
@@ -570,7 +571,10 @@ export class World implements MovementWorld {
       if (Math.abs(dx * c - dz * s) > p.half[0] + 0.01 || cp < 0.1) continue;
       const dy = (p.half[1] - v * sp) / cp;
       if (Math.abs(v * cp - dy * sp) > p.half[2] + 0.02) continue;
-      if (isFlat(p.kind) && !panelCovers(p, dx * c - dz * s, v * cp - dy * sp)) continue;
+      if (isFlat(p.kind)) {
+        const [a, , b] = p.half, u = dx * c - dz * s, w = v * cp - dy * sp;
+        if (!panelCovers(p, u > a ? a : u < -a ? -a : u, w > b ? b : w < -b ? -b : w)) continue;
+      }
       const top = p.center[1] + dy;
       if (top <= maxY && top > best) best = top;
       if (top <= maxY && (p.kind === 'floor' || p.kind === 'stair')) interior = Math.max(interior, top);

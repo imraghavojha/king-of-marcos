@@ -67,6 +67,8 @@ export const CLEARED: readonly P[] = [[460.7, 209.7], [467.8, 149.5], [461.4, 14
 // ---- The places
 export interface Spot {
   id: string;
+  /** What the key does for him. */
+  says: string;
   /** Where their feet are. */
   at: Vec3; men: number; person?: string; work: number;
   stand?: P[]; yaw?: number; anim?: (typeof ANIMS)[number];
@@ -77,21 +79,21 @@ export interface Spot {
 export const spots: Spot[] = [
   // Once round the lake. From each of them there is open water to the next.
   // All of his iron on a picnic table, and he in it.
-  { id: 'table', at: [433, LAKE + 0.12, 86], men: 1, work: 4, anim: 'kneel', first: lines.iron, after: lines.table },
+  { id: 'table', says: 'Pull him in', at: [433, LAKE + 0.12, 86], men: 1, work: 4, anim: 'kneel', first: lines.iron, after: lines.table },
   // She is up on a lamp post with a tub of grass, and the tub goes first.
-  { id: 'rice', at: [416, LAKE + 1.05, 176.5], men: 0, person: 'gardener', work: 2.5, first: lines.tub, after: lines.rice },
+  { id: 'rice', says: 'Pull her in', at: [416, LAKE + 1.05, 176.5], men: 0, person: 'gardener', work: 2.5, first: lines.tub, after: lines.rice },
   // One post, two men. The lower one holds the upper one's boots.
-  { id: 'post', at: [498, LAKE + 0.35, 111], men: 2, work: 3, stand: [[0.34, 0.1], [-0.36, -0.1]], anim: 'climb', after: lines.post },
+  { id: 'post', says: 'Pull them in', at: [498, LAKE + 0.35, 111], men: 2, work: 3, stand: [[0.34, 0.1], [-0.36, -0.1]], anim: 'climb', after: lines.post },
   // On the ridge of the shed, with one bolt.
-  { id: 'roof', at: [473.6, -35.6, 154], men: 1, work: 2.5, anim: 'spot', after: lines.roof },
+  { id: 'roof', says: 'Pull him in', at: [473.6, -35.6, 154], men: 1, work: 2.5, anim: 'spot', after: lines.roof },
   // In the big drum. It turns.
-  { id: 'drum', at: [420, LAKE, 118], men: 1, work: 3, floats: true, anim: 'shout', after: lines.tubman },
+  { id: 'drum', says: 'Pull him in', at: [420, LAKE, 118], men: 1, work: 3, floats: true, anim: 'shout', after: lines.tubman },
   // Between the ways, 7 m from the nearest: the straight one from the mooring to the table went right through her.
-  { id: 'horse', at: [466, LAKE - 1, 127], men: 0, work: 2.5, first: lines.easy, after: lines.swims },
+  { id: 'horse', says: 'Take her reins', at: [466, LAKE - 1, 127], men: 0, work: 2.5, first: lines.easy, after: lines.swims },
   // The same bus. The one who drove it here is still in charge of it.
-  { id: 'bus', at: [466, LAKE, 30], men: 4, work: 3.5, stand: [[-0.4, -1.6], [0.5, -0.4], [-0.45, 0.9], [0.4, 2]], anim: 'cower', first: lines.driver, after: lines.signed },
+  { id: 'bus', says: 'Take them aboard', at: [466, LAKE, 30], men: 4, work: 3.5, stand: [[-0.4, -1.6], [0.5, -0.4], [-0.45, 0.9], [0.4, 2]], anim: 'cower', first: lines.driver, after: lines.signed },
   // He has been sitting on it the whole evening, and now it is going somewhere he does not want to go.
-  { id: 'chair', at: door(DOOR.ends), men: 0, person: 'angler', work: 3, floats: true, after: lines.chair },
+  { id: 'chair', says: 'Pull him in', at: door(DOOR.ends), men: 0, person: 'angler', work: 3, floats: true, after: lines.chair },
 ];
 /** What they stand on up there. The lamps, the table and the forks of the trees are only drawn, and nobody holds a place with nothing under him. `at`: under his feet. */
 const under = (id: string, [x, y, z]: Vec3, half: P, own: Partial<Piece> = {}, post?: P): Piece => ({ id, at: [x, y - 0.05, z], keys: [], ...own, blocks: [{ at: [0, 0, 0], half: [half[0], 0.05, half[1]], surface: 'wood', look: 'none' }, ...(post ? [{ at: [post[0], -1.1, post[1]] as Vec3, half: [0.09, 1.05, 0.09] as Vec3, surface: 'metal' as const, look: 'none' as const }] : [])] });

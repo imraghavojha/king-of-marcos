@@ -2,6 +2,8 @@ import { TICK_DT, TICK_RATE } from '../../shared/constants.ts';
 import { Col, GONE, POS_SCALE, predictRow, ROW, RowTable, writeSoldier, yawDiff, type Channel, type StatePacket } from '../../shared/codec.ts';
 import { G } from '../../shared/bodies.ts';
 import { inOtherHands, JUMPS } from '../../shared/movement.ts';
+import { movedWith } from '../../shared/vehicle.ts';
+import { onDeck } from './riders.ts';
 import type { PlayerId, PlayerState, SimEvent, Snapshot, SoldierView, VehicleState, Vec3 } from '../../shared/types.ts';
 
 const TICK_MS = TICK_DT * 1000;
@@ -75,13 +77,15 @@ export class Playout {
   /** Server tick on screen right now. */
   viewTick(now: number) { return Math.max(0, this.tick - 1 + this.blend(now)); }
 
-  push(packet: StatePacket, now: number) {
+  push(told: StatePacket, now: number) {
+    // What is evened out for the eye is this picture's own. The packet itself is the ground his steps are taken on, and has to stay as the room had it.
+    const packet: StatePacket = { ...told, players: told.players.map((p) => ({ ...p })), vehicles: told.vehicles.map((v) => ({ ...v })) };
     // Somebody whose line is stuck has gone on for his own eyes.
     const on = (b: Body, velocity: Vec3, ticks: number) => { b.position = b.position.map((v, i) => (i === 1 ? v : v + (velocity[i] * ticks) / TICK_RATE)) as Vec3; };
     // His own steps can be behind the room's, and what he stands on has gone on meanwhile, with him.
     for (const p of packet.players) if (p.id !== this.self && p.clock !== undefined && p.vehicle === null) { const at = this.carries?.(p, p.position, p.clock, packet.tick); if (at) { p.position = at; p.clock = packet.tick; } }
     for (const p of packet.players) if (p.behind && p.id !== this.self) { on(p, this.own(p, packet.tick), p.behind); this.fall(p, p.behind); }
-    for (const v of packet.vehicles) if (v.behind && v.occupants[0] !== this.self) { on(v, v.velocity, v.behind); for (const p of packet.players) if (p.vehicle === v.id) on(p, v.velocity, v.behind); }
+    for (const v of packet.vehicles) if (v.behind && v.occupants[0] !== this.self) { on(v, v.velocity, v.behind); for (const p of packet.players) if (p.vehicle === v.id || (p.deck === v.id && p.vehicle === null)) on(p, v.velocity, v.behind); }
     this.pending.push(packet);
     this.lateness.push({ base: now - packet.tick * TICK_MS, at: now });
     if (this.lateness.length > SAMPLES) this.lateness.shift();
@@ -140,20 +144,36 @@ export class Playout {
     if (this.history.length > 2) this.history.splice(0, this.history.length - 2);
     const before = this.history.at(-1) ?? this.pending[0], after = this.pending[0] ?? null, latest = this.pending.at(-1) ?? before;
     const mine = latest.players.find((p) => p.id === this.self);
+    const rides = before.vehicles.map((v): VehicleState => this.move('v', v, before.tick, after?.vehicles.find((q) => q.id === v.id), after?.tick ?? 0, tick));
     const players = before.players.map((p): PlayerState => {
       // The player's own state is never held back: prediction needs the newest one.
       // Unless somebody else moves him. Then he is shown like everybody else.
       if (p.id === this.self && !(mine && inOtherHands(mine))) return mine ?? p;
       if (p.id === this.self) return { ...mine!, position: this.move('p', p, before.tick, after?.players.find((q) => q.id === p.id), after?.tick ?? 0, tick).position };
-      const shown = this.move('p', p, before.tick, after?.players.find((q) => q.id === p.id), after?.tick ?? 0, tick);
+      const next = after?.players.find((q) => q.id === p.id), shown = this.move('p', p, before.tick, next, after?.tick ?? 0, tick);
+      // On a deck he goes where the boat goes. By himself he stands still, and during a hole in the line it left him behind.
+      if (p.deck !== undefined && p.vehicle === null) {
+        const own = (list: readonly VehicleState[] | undefined) => list?.find((v) => v.id === p.deck), was = own(before.vehicles), boat = own(rides), then = next?.deck === p.deck && next.vehicle === null ? own(after!.vehicles) : undefined;
+        if (was && boat) {
+          const a = movedWith(was, boat, p.position), b = then ? movedWith(then, boat, next!.position) : a, t = then ? Math.min(1, (tick - before.tick) / (after!.tick - before.tick)) : 0;
+          shown.position = a.map((v, i) => v + (b[i] - v) * t) as Vec3;
+        }
+      }
       this.walk(shown, tick, events, after ? 0 : tick - before.tick);
       return shown;
     });
-    const vehicles = before.vehicles.map((v): VehicleState => (
-      // Whoever drives it sees it where his own machine expects it, see mirror.ts.
-      mine && mine.vehicle === v.id && v.occupants[0] === this.self ? latest.vehicles.find((q) => q.id === v.id) ?? v : this.move('v', v, before.tick, after?.vehicles.find((q) => q.id === v.id), after?.tick ?? 0, tick)
-    ));
-    const snapshot: Snapshot = { ...before.world, tick, players, vehicles, objective: before.objective, soldiers: this.soldiers(tick) };
+    const soldiers = this.soldiers(tick);
+    const vehicles = rides.map((shown, i): VehicleState => {
+      const v = before.vehicles[i];
+      if (!mine || mine.vehicle !== v.id || v.occupants[0] !== this.self) return shown;
+      // Whoever drives it sees it where his own machine expects it, see mirror.ts. Whoever stands on its deck stands there on it.
+      const newest = latest.vehicles.find((q) => q.id === v.id) ?? v;
+      const { crew, men } = onDeck(shown, players, soldiers);
+      for (const i of crew) players[i] = { ...players[i], position: movedWith(shown, newest, players[i].position) };
+      for (const i of men) [soldiers.x[i], soldiers.y[i], soldiers.z[i]] = movedWith(shown, newest, [soldiers.x[i], soldiers.y[i], soldiers.z[i]]);
+      return newest;
+    });
+    const snapshot: Snapshot = { ...before.world, tick, players, vehicles, objective: before.objective, soldiers };
     return { snapshot, events };
   }
 
