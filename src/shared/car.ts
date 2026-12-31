@@ -1,3 +1,5 @@
+import { trials } from '../physics/trials.ts';
+import { rayStep } from '../physics/ray-trial.ts';
 import { FIELDS, onRoad, readChassis, roundTo, STEPS, yawOf, type Chassis } from './car-grid.ts';
 import { CARS, GROUND, ROAD, type CarSpec } from './car-specs.ts';
 import { cars } from './solid.ts';
@@ -292,7 +294,13 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   // A little help that no real car gives: a spin dies down when nobody asks for it. More of it the farther the tail is out.
   const wide = fast + Math.abs(w) > 3 ? Math.min(1, (Math.abs(w) * 2.2) / (fast + Math.abs(w))) : 0, calm = 0.35 + (hand ? 0 : wide * (into ? 0.9 : 2.4));
   let slipping = 0;
-  for (let k = 0; k < PARTS; k++) {
+  if (trials.wheels === 'rapier') {
+    const next = rayStep(s, all, c, u, w, r, up, steerAt, thrust, hand, g1, grip, still, press, tread, load, slopeF, slopeR);
+    cx += c0 * next.x + s0 * next.z; cz += c0 * next.z - s0 * next.x;
+    yaw += next.yaw;
+    last.along = (next.u - u) / STEP + w * r; last.side = (next.w - w) / STEP - u * r;
+    ({ u, w, r, up, pitch, roll, vy, vp, vr } = next);
+  } else for (let k = 0; k < PARTS; k++) {
     const sp = sine(pitch), cp = cosine(pitch), sr = sine(roll), cr = cosine(roll), t = (k + 1) / PARTS;
     let Fu = 0, Fw = 0, Fy = 0, Mz = 0, Mp = 0, Mr = 0;
     // Springs first, both sides of an axle know of each other through the bar.
