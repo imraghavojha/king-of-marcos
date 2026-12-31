@@ -264,8 +264,8 @@ test('the bales: one pulls them across the red floor, two are faster, and for wh
       g.s.players.forEach((p, i) => t.put(p, [bale.position[0] + (shaft[0] - bale.position[0]) * 0.13, bale.position[1], bale.position[2] + (shaft[2] - bale.position[2]) * 0.13 + 0.5 * i]));
       for (let k = 0; k < 30 * 9 && !g.s.used.includes(bale.id); k++) {
         if (k % 15 === 0) quiet();
-        // Backwards, with one hand on it.
-        t.step((p) => ({ yaw: Math.atan2(shaft[0] - p.position[0], shaft[2] - p.position[2]), walk: -1, buttons: Button.use }));
+        // One hand on it, and only then backwards.
+        t.step((p) => ({ yaw: Math.atan2(shaft[0] - p.position[0], shaft[2] - p.position[2]), walk: p.dragging === undefined ? 0 : -1, buttons: Button.use }));
       }
       assert.ok(g.s.used.includes(bale.id), `${crew}: ${bale.id} is at ${inTower(bale.position[0], bale.position[2]).map(Math.round)}`);
     } else assert.ok(t.until(() => (g.s.time % 15 || quiet(), ready()), 45), 'the house lets them slide');

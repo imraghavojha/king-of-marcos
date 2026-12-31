@@ -5,6 +5,7 @@ import type { Action, Mission, MissionContext } from '../../src/sim/mission.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { bench, ended, LAY, MASTER, off, PROOF, rule, stands, TANK, things, words } from '../../content/missions/14-office-hours/bench.ts';
+import { thumb } from '../fixtures/thumb.ts';
 import { lookOf } from '../../src/shared/look.ts';
 
 // Mission 14, the workshop rule, in the real house. One test for every way it can go.
@@ -36,7 +37,7 @@ function play(g: Game, seconds: number, way: Way = {}) {
       const goal = !i && way.shows && !ended(ctx(g)) ? (g.runtime.prop('lay')?.active ? LAY : g.runtime.prop('proof')?.active && (ctx(g).counters['bn/ask'] ?? 0) > 2 ? PROOF : null) : null;
       if (goal && !(ask === 'come')) {
         const far = Math.hypot(goal[0] - p.position[0], goal[2] - p.position[2]); ({ yaw, pitch } = face(p, goal));
-        if (far > 1.5) moveY = 0.5; else buttons |= Button.use;
+        if (far > 1.5) moveY = 0.5; else buttons |= thumb(g);
       } else if (ask && t > 60 && t < 130) { if (talk === 'nod') pitch += Math.sin((t - 60) / 4) * 0.2; if (talk === 'shake') yaw += Math.sin((t - 60) / 4) * 0.3; }
       g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY, yaw, pitch, buttons, weaponSlot: 0 });
     });

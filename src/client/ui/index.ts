@@ -207,8 +207,8 @@ export function create(): ClientModule {
       else if (!guided && words && away > 12 && now - stood > 20000 * (1 + reminded)) { reminded++; goalUntil = now + 4000; }
       if (target && Math.round(away) !== shownAway) metres.textContent = `${shownAway = Math.round(away)} m`;
       // The mark stays three seconds longer than the words: by then he has turned round to it.
-      // On the ground he goes nowhere: only if he asks.
-      const spot = target && !unknown && (step?.way || away > 5) && (asks || (me.health > 0 && (guided ? lost : now < goalUntil + 3000))) ? edge(ctx, target[0], target[1] + 1.6, target[2]) : null;
+      // On the ground he goes nowhere: only if he asks. Whoever asks is shown it from three metres away as well: he has not got there.
+      const spot = target && !unknown && (step?.way || away > 5 || asks) && (asks || (me.health > 0 && (guided ? lost : now < goalUntil + 3000))) ? edge(ctx, target[0], target[1] + 1.6, target[2]) : null;
       place(mark, clear(spot, 28, 42, now));
       // At the edge of the picture it is an arrow that points out of it, and not the mark that stands on the place itself.
       mark.classList.toggle('aside', spot?.[2] !== undefined);

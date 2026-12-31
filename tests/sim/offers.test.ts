@@ -95,6 +95,13 @@ test('pushed half a step away he keeps hold of the same thing: nothing else is t
   p.position = [0, 0, 0]; for (let t = 0; t < 35; t++) turn(g, 0, B.use);
   assert.ok(g.runtime.used('crank')); assert.ok(!g.runtime.used('other'));
 });
+test('over the back of a chair he reaches the table, over a wall as high as himself he does not', () => {
+  for (const [high, gets] of [[0.94, true], [2, false]] as const) {
+    const g = world({ props: [{ id: 'cake', via: 'use', at: [0, 0.9, -1.1], actions: [] }] }, 1, [wall([0, high / 2, -0.4], [0.4, high / 2, 0.04], { health: 1e9 })]), p = g.s.players[0];
+    turn(g, 0); assert.deepEqual(p.on, gets ? ['prop', 0] : undefined, `${high} m`);
+    turn(g, 0, B.use); assert.equal(g.runtime.used('cake'), gets, `${high} m`);
+  }
+});
 test('what lies behind his back is not meant, and nothing is through a wall', () => {
   const g = world({ props: [{ id: 'behind', via: 'use', at: [0, 1, 1.6], actions: [] }] }), p = g.s.players[0];
   turn(g, 0); assert.equal(p.use, null);

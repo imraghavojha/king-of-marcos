@@ -65,7 +65,11 @@ try {
   await page.evaluate(() => Object.assign(window.__ctx.snapshot.players[0], { way: [-6, 0, -20], far: 87 })); await page.keyboard.down('Tab'); await page.waitForTimeout(300);
   let mark = await marked(); assert.equal(mark.metres, '87 m'); assert.ok(Math.abs(mark.door) < 12 && Math.abs(mark.place) > 60, `the mark is not at the door: ${JSON.stringify(mark)}`);
   await page.evaluate(() => { const me = window.__ctx.snapshot.players[0]; delete me.way; delete me.far; }); await page.waitForTimeout(300);
-  mark = await marked(); assert.equal(mark.metres, '60 m'); assert.ok(Math.abs(mark.place) < 12, `the mark is not at the place: ${JSON.stringify(mark)}`); await page.keyboard.up('Tab'); await page.waitForTimeout(3700);
+  mark = await marked(); assert.equal(mark.metres, '60 m'); assert.ok(Math.abs(mark.place) < 12, `the mark is not at the place: ${JSON.stringify(mark)}`);
+  // Two steps before the place he has not got there yet: whoever asks is shown it still.
+  await page.evaluate(() => { const { snapshot } = window.__ctx, o = snapshot.objective, me = snapshot.players[0]; window.__far = o.target; const l = Math.hypot(o.target[0] - me.position[0], o.target[2] - me.position[2]); o.target = o.target.map((v, k) => (k === 1 ? v : me.position[k] + ((v - me.position[k]) * 2.5) / l)); me.far = 2.5; });
+  await page.waitForTimeout(300); assert.ok(await shown(), 'he asks two steps before the place and is shown nothing');
+  await page.evaluate(() => { window.__ctx.snapshot.objective.target = window.__far; delete window.__ctx.snapshot.players[0].far; }); await page.keyboard.up('Tab'); await page.waitForTimeout(3700);
 
   // In the first act of all nothing is said until somebody asks, and then he hears where to and not "Look around".
   await page.evaluate(() => { const c = window.__ctx; window.__before = [c.level.mission.id, c.snapshot.objective]; c.level.mission.id = '01-quiet-hours'; c.snapshot.objective = { id: 'home', goal: 'Look around', target: null }; });
