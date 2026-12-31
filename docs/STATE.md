@@ -11,15 +11,16 @@
 |---|---|---|
 | Physics, driving, getting in and out; merging | the integrated branch, lead | cars with tyres, one step height, falling pieces: in. Now each vehicle on film: bus, pickup and horse done, then boat, golf cart, dirt bike, sedan |
 | Movement, animation, clothes and weapons on bodies | `t3/fundamentals-movement-and-animation` | at work, nothing merged yet |
-| Camera, aiming, selection | `t3/fundamentals-camera-aiming-weapon-choice` | done, merged `151c695f3`; [audit](audit/camera-aiming.md) |
+| Camera, aiming, selection | `t3/fundamentals-camera-aiming-weapon-choice` | merged `151c695f3`; [audit](audit/camera-aiming.md). Now: red camera tests, a critical look at the vehicle camera |
 | Interactions, menus, screen | `t3/fundamentals-interactions-menus-screen` | merged to `6164a693e`, playing missions 5 to 16 |
 | Cutscenes, progression | `t3/fundamentals-cutscenes-and-progression` | done, merged `bc12aafe7`; [audit](audit/cutscenes-progression.md) |
-| Furniture: what looks solid is solid | `t3/furniture-what-looks-solid-is-solid` | done, merged; [audit](audit/furniture.md) |
+| What looks solid is solid | `t3/furniture-what-looks-solid-is-solid` | rooms done, merged; [audit](audit/furniture.md). Now the set pieces of all missions: tents and other things without a body, walls nobody sees |
 | Drawn-clip meter `tools/clip` | `t3/a-clip-meter-that-measures-what-is-drawn` | done, merged `b63f39748`; [what it finds and misses](audit/clip-meter.md) |
-| Missions 1 5 9 13 | `t3/missions-1-5-9-13-…` | merged `2f78694d4`; two cases of the first shot in mission 1 still red |
-| Missions 4 8 12 16 | `t3/missions-4-8-12-16-…` | done, merged `6cb0cb8ce`; [audit](audit/soldiers-and-bosses.md) |
-| Missions 2 6 10 14 | `t3/missions-2-6-10-14-…` | merged to `ca3da15aa`, at work |
+| Missions 1 5 9 13 | `t3/missions-1-5-9-13-…` | merged `2f78694d4`; second round: every act played with keys, films looked at |
+| Missions 4 8 12 16 | `t3/missions-4-8-12-16-…` | merged `6cb0cb8ce`; [audit](audit/soldiers-and-bosses.md); second round as above |
+| Missions 2 6 10 14 | `t3/missions-2-6-10-14-…` | merged to `a0d5c8fcb`, at work |
 | Missions 3 7 11 15 | the same | at work, nothing merged yet |
+| Playing with friends | `t3/fundamentals-playing-with-friends` | began 05:15: a tool for two and more real clients, then what each screen shows |
 | Blind players Anna and Boris | none, in a folder outside the repository | playing the unmarked known-bad build |
 
 ## Established
@@ -41,7 +42,7 @@
 Whole games by anybody who does not know the way. Real-time feel. Two or more real clients. Everything marked `·` in the matrix.
 
 ## The Mac
-Tests: `tools/heavy.sh`, three jobs of at most two workers (`/tmp/king-of-marcos-cpu.jobs`), and one lane for checks under 60 s (`KOM_QUICK=1`). Pictures: two pages at a time (`/tmp/king-of-marcos-gpu.jobs`). Measured with that: load 20 to 23 on ten cores, swap steady at 2.3 GB, 34 GB of disk. The processor is full: no more agents that compute. Only the lead changes the numbers.
+Tests: `tools/heavy.sh`, three jobs of at most two workers (`/tmp/king-of-marcos-cpu.jobs`), and one lane for checks under 60 s (`KOM_QUICK=1`). Pictures: two pages work at a time (`/tmp/king-of-marcos-gpu.jobs`), six may be open (`/tmp/king-of-marcos-pages.jobs`): each holds 6 GB, twelve of them brought the Mac to its memory limit at 05:17 and everything stood still. Nobody keeps more than one. Measured with that: load 20 to 23 on ten cores, swap steady at 2.3 GB, 34 GB of disk. The processor is full: no more agents that compute. Only the lead changes the numbers.
 
 ## Next
 1. Judge the blind round: found, met but missed, never met, false alarms. Then fresh players for missions 6, 9, 10, 13, 14, 15, 16.

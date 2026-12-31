@@ -31,7 +31,7 @@ By the lead, who also wrote it: **developer tested, nothing here is independentl
 
 ## Open
 1. On a line of 150 ms: a correction of up to 0.35 m when the walk to a door begins, one of 0.54 m when a car pushes somebody along slowly. With the owner of playing together.
-2. The dirt bike dies when it hits a wall at speed.
+2. Whoever rides a dirt bike into a wall at 72 km/h stays on it unharmed (the bike keeps 8 of 110). It works, and it is hard to believe.
 3. Replays: the repair of `copy()` is not yet proved with new recordings of 7, 8 and 16.
 4. Never tried: driving with a full car of friends, getting in while shot at, getting in on a slope or beside a wall, every vehicle in every mission where it stands.
 5. No independent review of any of it.

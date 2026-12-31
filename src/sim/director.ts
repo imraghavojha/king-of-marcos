@@ -73,7 +73,7 @@ const BEHIND = [
   [1.6, 0.52, 1.6],
 ] as const;
 /** The same in what he drives: core/camera.ts. */
-const SEAT: Partial<Record<string, readonly [back: number, side: number, up: number]>> = { bus: [12.5, 0, 5], glassBoat: [8.5, 0, 4.2], horse: [5.7, 0, 3.4], golfCart: [4.6, 0, 2.9], dirtBike: [3.9, 0, 2.7] };
+const SEAT: Partial<Record<string, readonly [back: number, side: number, up: number]>> = { bus: [12.5, 0, 5], glassBoat: [4.2, 0, 2.5], horse: [5.7, 0, 3.4], golfCart: [4.6, 0, 2.9], dirtBike: [3.9, 0, 2.7] };
 /** Head, breast and knee of a man: what the finder looks for (tools/lab/contact.ts). */
 const PARTS = [1.62, 1.08, 0.54] as const;
 /** When he turns fast, in a dive or when something sweeps him along, the lens comes round after him: up to 34 degrees behind, measured in mission 6. The game does
