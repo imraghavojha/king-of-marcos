@@ -460,11 +460,16 @@ export class ChaseCamera {
     this.time += dt;
     this.sinceShot += dt;
     this.follow(dt, player, shown, world);
-    const road = car && !calm.matches ? this.wheel.update(dt, car, this.yaw, this.idle <= dt * 1.5 || this.lean > 0.01, player.aiming || this.sinceShot < 1, this.pitch) : null;
+    // Steering still follows the road with reduced motion. Only the effects
+    // of the suspension, acceleration and braking are optional. A recording
+    // already includes the driver's turns and must not apply them twice.
+    const looked = !!(input[0] || input[1]) || this.lean > 0.01;
+    const drive = car ? this.wheel.update(dt, car, this.yaw, looked, player.aiming || this.sinceShot < 1, this.pitch) : null;
     if (!car) this.wheel.leaves();
-    // A recording has these turns in it already. Added once more in every picture, they swung the view a hundred degrees away from the car.
-    if (road && this.taped) road.turn = road.tip = 0;
-    if (road) { this.yaw += road.turn; this.pitch += road.tip; }
+    const road = calm.matches ? null : drive;
+    const turn = this.taped ? 0 : drive?.turn ?? 0, tip = this.taped ? 0 : road?.tip ?? 0;
+    this.yaw += turn;
+    this.pitch += tip;
     const driving = player.vehicle !== null, down = player.stance === 'downed' || player.stance === 'dead';
     const speed = Math.hypot(player.velocity[0], player.velocity[2]), seat = SEAT[vehicle ?? 'pickup'];
     // Reach 98% of the aiming field in 0.2 seconds, independently of frame rate.
@@ -827,7 +832,7 @@ export class ChaseCamera {
     // view look above his shoulder. Direct input still owns the sight.
     const highShot = this.star && walking && !blow && !player.aiming && this.idle > 0.45;
     const lookUp = highShot ? Math.max(hand[1] - this.bows, this.pitch) : hand[1] - this.bows;
-    let [heading, elevation] = this.steady.frame(dt,shown,this.down,falling && !riding,this.position,hand[0]+this.glance,lookUp,input[0] + (road?.turn ?? 0),input[1] + (road?.tip ?? 0),this.clearFall,jumped,ahead && !riding,grip,sidling || !!this.focus,crowded && !riding,!!this.guide && !calm.matches,highShot);
+    let [heading, elevation] = this.steady.frame(dt,shown,this.down,falling && !riding,this.position,hand[0]+this.glance,lookUp,input[0] + turn,input[1] + tip,this.clearFall,jumped,ahead && !riding,grip,sidling || !!this.focus,crowded && !riding,!!this.guide && !calm.matches,highShot);
     [heading, elevation] = this.keepsHim(dt, heading, elevation, shown, player, walking && !lies && !blow && !highShot && !this.apart && z < 0.3 && !jumped);
     if (walking && !player.aiming && !this.apart && !blow && !this.guide && Math.abs(this.round) > 0.3) {
       elevation = Math.max(hand[1] - PAST, Math.min(hand[1] + PAST, elevation));
@@ -836,7 +841,7 @@ export class ChaseCamera {
     camera.position.fromArray(this.position);
     camera.rotation.set(elevation - Math.atan2(this.cabLift, 7), heading + (road?.look ?? 0), cant * punch + (road?.roll ?? 0) + this.slant * (driving ? 0 : 1), 'YXZ');
     const scope = SCOPED[player.weapon] ?? 0.72;
-    let fov = settings.fov * (1 + (scope - 1) * z) + 1.25 * this.pace + this.wider * (1 - z) + this.close * (17 - 6 * z) + (road ? road.wider : driving ? Math.min(8, speed * 0.3) : 0);
+    let fov = settings.fov * (1 + (scope - 1) * z) + 1.25 * this.pace + this.wider * (1 - z) + this.close * (17 - 6 * z) + (road ? road.wider : driving && !calm.matches ? Math.min(8, speed * 0.3) : 0);
     // A wall brought it in at once: then the picture grows wider for that moment, and he becomes larger little by little and not by a leap.
     const half = (v: number) => Math.tan((v * Math.PI) / 360), size = 1 / (Math.max(0.12, ridden) * half(fov)); if (strict || jumped) this.size = size; else {
       this.size = Math.max(this.size * (1 - GROWS * dt), Math.min(this.size * (1 + GROWS * dt), size)); if (size > this.size) { const need = (Math.atan(1 / (Math.max(0.12, ridden) * this.size)) * 360) / Math.PI; fov = Math.max(fov, Math.min(WIDEST, need)); this.size = 1 / (Math.max(0.12, ridden) * half(fov)); }
