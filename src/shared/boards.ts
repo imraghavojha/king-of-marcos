@@ -1,5 +1,6 @@
 import { Button as B, type EntityId, type InputFrame, type PlayerState, type VehicleId, type VehicleState } from './types.ts';
 import type { MovementWorld } from './movement.ts';
+import { CLIMB, over, STEP } from './over.ts';
 import { floorOf, outline, withinVehicle } from './vehicle.ts';
 
 // Getting into a vehicle. Whoever presses the key anywhere beside one walks round it to the door by himself, and only there he is in it: from behind a bus he
@@ -71,7 +72,8 @@ export function wayRound(v: Pick<VehicleState, 'kind' | 'position' | 'rotation'>
 export const ROLLS = 1.5;
 /** The door with the shortest way to it. Behind the one there may be a wall or a drop. */
 export function walkToDoor(world: MovementWorld, p: PlayerState, v: VehicleState): Boards | undefined {
-  if (Math.hypot(v.velocity[0], v.velocity[2]) > ROLLS || v.kind === 'glassBoat' || p.swimming || p.position[1] > floorOf(v, p.position[0], p.position[2]) + 0.6 || withinVehicle(v, p.position[0], p.position[2], 0)) return;
+  if (v.kind === 'glassBoat') return toSide(world, p, v);
+  if (Math.hypot(v.velocity[0], v.velocity[2]) > ROLLS || p.swimming || p.position[1] > floorOf(v, p.position[0], p.position[2]) + 0.6 || withinVehicle(v, p.position[0], p.position[2], 0)) return;
   let best: Boards & { far: number } | null = null;
   for (const beside of [BESIDE, TIGHT]) {
     for (const [side, fore] of doorsOf(v.kind, v.occupants.length)) {
@@ -87,6 +89,47 @@ export function walkToDoor(world: MovementWorld, p: PlayerState, v: VehicleState
   const { far: _, ...way } = best;
   return way;
 }
+/** The rail of a boat, metres above its origin, and how far inside of it he comes down: on the bench along its side. */
+const RAIL = 0.78, BENCH = 0.3, /** Metres ahead of and behind its middle where the side is low and straight. */ LOW = 2.6;
+type Seen = Pick<VehicleState, 'kind' | 'position' | 'rotation'>;
+/** In its own frame: metres to the right of its middle and ahead of it. */
+const seen = (v: Seen, x: number, z: number) => { const s = 2 * v.rotation[1] * v.rotation[3], c = 1 - 2 * v.rotation[1] ** 2, dx = x - v.position[0], dz = z - v.position[2]; return [dx * c - dz * s, -dx * s - dz * c] as const; };
+/** Metres from its side, less than nothing inside. */
+const off = (v: Seen, x: number, z: number) => { const [right, ahead] = seen(v, x, z), o = outline[v.kind]; return Math.max(Math.abs(right) - o.wide, ahead - o.front, -ahead - o.back); };
+/** A boat has no door. From the water or the shore he goes to its side where he is, or to the other one, and over it with his hands. He used to rise through its bottom. */
+function toSide(world: MovementWorld, p: PlayerState, v: VehicleState): Boards | undefined {
+  const [x, y, z] = p.position, [right, ahead] = seen(v, x, z);
+  if (Math.hypot(v.velocity[0], v.velocity[2]) > ROLLS || y > v.position[1] + 0.3 || y < v.position[1] + RAIL - 2.6 || off(v, x, z) < 0) return;
+  const near = right < 0 ? -1 : 1, fore = Math.max(-LOW, Math.min(LOW, ahead));
+  for (const side of [near, -near] as (1 | -1)[]) {
+    const [X, Z] = doorAt(v, side, fore), floor = Math.max(y, world.groundHeight(X, Z, y + STEP));
+    if (floor - y <= STEP && !world.blocked?.(X, floor, Z, 0.29, 1.7)) return { car: v.id, side, fore };
+  }
+}
+/** His step while he goes over the side. False: he is not there yet, and walks or swims. */
+export function overSide(p: PlayerState, v: VehicleState | undefined, dt: number): boolean {
+  const b = p.boards!, m = p.motion!;
+  if (v?.kind !== 'glassBoat') return false;
+  if (!(m.ticks && m.action === 'climb')) {
+    const [x, z] = doorAt(v, b.side, b.fore);
+    if (Math.hypot(p.position[0] - x, p.position[2] - z) > 0.3 || p.position[1] > v.position[1] + 0.3) return false;
+    m.action = 'climb';
+    m.ticks = CLIMB;
+    m.buffered = m.grace = 0;
+  }
+  const rail = v.position[1] + RAIL;
+  // It lies on the water and is never quite still: the place he goes to goes with it.
+  [m.x, m.z] = doorAt(v, b.side, b.fore, -BENCH);
+  m.y = rail;
+  const goes = over({ top: (x, z, limit) => (off(v, x, z) < 0 && rail <= limit ? rail : -Infinity), blocked: (x, y, z) => y < rail - STEP + 0.01 && off(v, x, z) < 0.31 }, m, p.position, p.velocity, 0, dt, false);
+  m.ticks = goes === 'on' ? m.ticks - 1 : 0;
+  if (!m.ticks) m.action = '';
+  p.swimming = false;
+  p.stance = m.ticks ? 'mantle' : 'stand';
+  return true;
+}
+/** Is he over it and aboard? */
+export const isAboard = (p: PlayerState, v: Seen) => p.motion?.action !== 'climb' && p.position[1] > v.position[1] + 0.2 && off(v, p.position[0], p.position[2]) < 0;
 /** What his legs do instead of what his hand says, as long as he is on his way there. */
 export function toDoor(p: PlayerState, f: InputFrame, boats?: readonly VehicleState[]): InputFrame {
   const v = boats?.[p.boards!.car];

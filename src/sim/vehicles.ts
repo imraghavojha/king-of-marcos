@@ -5,7 +5,7 @@ import { Button as B, type InputFrame, type PlayerState, type Vec3, type Vehicle
 import { CARS } from '../shared/car-specs.ts';
 import { gait, REEL } from '../shared/gait.ts';
 import { freePosition, strike } from '../shared/movement.ts';
-import { BESIDE, doorsOf, floorAt, holds, ROLLS, sits, TIGHT, walkToDoor, wayRound } from '../shared/boards.ts';
+import { BESIDE, doorsOf, floorAt, holds, isAboard, ROLLS, sits, TIGHT, walkToDoor, wayRound } from '../shared/boards.ts';
 import { floorOf, handling, integrateVehicle, outline, rainOf, reach, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 export { handling } from '../shared/vehicle.ts';
 import { unit, dist, type Car } from './state.ts';
@@ -147,12 +147,13 @@ function getIn(g: Game, p: PlayerState, v: Car) {
 export function boarding(g: Game, p: PlayerState, f: InputFrame, pressed: number) {
   const b = p.boards!, v = g.s.vehicles[b.car], since = g.s.time - (g.s.counters[`boards/${p.id}`] ?? 0), key = `boards/${p.id}/far`;
   const stops = () => { delete p.boards; delete g.s.counters[`boards/${p.id}`]; delete g.s.counters[key]; };
-  if (!v || !(v.health > 0) || p.health <= 0 || p.vehicle !== null || p.stunt || p.floored || p.swimming || p.hooked !== undefined || p.carrying || p.dragging !== undefined ||
+  if (!v || !(v.health > 0) || p.health <= 0 || p.vehicle !== null || p.stunt || p.floored || (p.swimming && v.kind !== 'glassBoat') || p.hooked !== undefined || p.carrying || p.dragging !== undefined ||
     v.occupants.length >= handling[v.kind].seats || v.held !== undefined || Math.hypot(v.velocity[0], v.velocity[2]) > ROLLS * 2 || since > GIVES_UP ||
     // A second press right after the first comes from impatience and is no change of mind.
     pressed & ((since > 15 ? B.use : 0) | B.jump | B.crouch | B.fire | B.aim | B.melee | B.throwItem)) return stops();
   const { x, z, far } = wayRound(v, p.position[0], p.position[2], b.side, b.fore, b.tight);
-  if (far < holds(v.kind)) { stops(); getIn(g, p, v); return; }
+  if (v.kind === 'glassBoat' && p.motion?.ticks && p.motion.action === 'climb') return;
+  if (v.kind === 'glassBoat' ? isAboard(p, v) : far < holds(v.kind)) { stops(); getIn(g, p, v); return; }
   const s = Math.sin(f.yaw), c = Math.cos(f.yaw), wx = f.moveX * c - f.moveY * s, wz = -f.moveX * s - f.moveY * c;
   // The key he came with is still down for a moment, and it points at the car.
   if (since > 5 && Math.hypot(wx, wz) > 0.5 && (wx * (x - p.position[0]) + wz * (z - p.position[2])) < 0 && wx * (v.position[0] - p.position[0]) + wz * (v.position[2] - p.position[2]) < 0) return stops();
