@@ -4,6 +4,7 @@ import { hurt, wound } from './combat.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { outline } from '../shared/vehicle.ts';
 import { fell, lastThrow, type Throw } from './felled.ts';
+import { buries } from './heed.ts';
 import type { Game } from './index.ts';
 import { counter } from './state.ts';
 import { exit } from './vehicles.ts';
@@ -72,6 +73,7 @@ export function fallsOnArmy(g: Game, c: Course, root: (piece: number) => number)
       if (v[1] > -COMES) continue;
       const on = c.under([b.x[i], b.y[i], b.z[i]], c.now);
       if (on >= 0 && root(on) === root(by)) continue;
+      buries(g, i);
       wound(g, i, a.boss[i] ? 200 : a.hp[i], [v[0] * 0.3, -4, v[2] * 0.3], 'crush');
       counter(g.s, 'heave/crushed');
     }
@@ -87,6 +89,8 @@ export function fallsOnCars(g: Game, c: Course) {
       c.now = now + k;
       const by = meets(c, v, k / 30);
       if (by < 0) continue;
+      // His door is looked for as things stand now, and not as they will.
+      c.now = now;
       for (const id of [...v.occupants]) { const p = g.s.players[g.playerIndex(id)]; if (!p) continue; exit(g, p); hurt(g, p, Math.min(p.health - 1, 25), [...v.position]); }
       if (k) break;
       v.health = 0; v.held = by; v.speed = 0; v.velocity = [0, 0, 0];

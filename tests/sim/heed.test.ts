@@ -35,8 +35,11 @@ for (const pose of [undefined, 'guard']) test(`${pose ? 'who stands guard' : 'wh
   let out = 0, dead = 0, ran = 0, of = 0;
   for (let seed = 1; seed <= 5; seed++) {
     const g = stage(under(pose), { seed }), n = v(g).count, fled = new Set<number>();
-    until(g, HIT - 1, () => { for (const i of all(g)) if (v(g).anim[i] === A.flee) fled.add(i); });
+    const flees = () => { for (const i of all(g)) if (v(g).anim[i] === A.flee) fled.add(i); };
+    // Three ticks before it lies on the ground it is on their heads, and there it strikes them.
+    until(g, HIT - 4, flees);
     assert.ok(all(g).every((i) => g.s.army.hp[i] > 0), 'it kills nobody on the way');
+    until(g, HIT - 1, flees);
     out += all(g).filter((i) => !inside(g, i)).length; ran += fled.size; of += n;
     until(g, HIT + 4);
     dead += all(g).filter((i) => !(g.s.army.hp[i] > 0)).length;
@@ -98,10 +101,10 @@ for (const pose of [undefined, 'guard']) test(`an officer who is buried ${pose ?
   // The fighting officers can all escape. Also send one in too late
   // to dodge, with the guards already in place when the slab drops.
   const late = stage(ring(8, 16, 'guard'));
-  until(late, HIT - 4);
+  until(late, HIT - 7);
   const officer = v(late).count;
   spawn(late, { unit: 'sergeant', at: [0, 0, 0], fixed: true, ...(pose && { pose: 'guard' as const }) });
-  until(late, HIT - 1);
+  until(late, HIT - 4);
   assert.ok(late.s.army.hp[officer] > 0);
   until(late, HIT + 40, () => {
     for (let i = 0; i < officer; i++) assert.ok(v(late).pose[i], `guard ${i} woke at ${late.s.time}`);

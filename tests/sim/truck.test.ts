@@ -25,6 +25,12 @@ function run(g: Game, ticks: number, f: Partial<InputFrame> = {}, log: SimEvent[
   return log;
 }
 
+/** He asks to get in, takes the step or two to the door, and climbs in. */
+function getsIn(g: Game) {
+  run(g, 1, { buttons: B.use });
+  for (let t = 0; t < 20 && g.s.players[0].vehicle === null; t++) run(g, 1);
+}
+
 test('hold use at the door with a brick: a second of noise, then straight on at 14 for eight seconds', () => {
   const g = lot(),
     v = g.s.vehicles[0];
@@ -61,14 +67,14 @@ test('without a brick, or anywhere else, use still means drive', () => {
   h.s.players[0].position = [1.7, 0, 0];
   run(h, 1);
   assert.equal(h.s.players[0].use, 'drive');
-  run(h, 1, { buttons: B.use });
+  getsIn(h);
   assert.equal(h.s.players[0].vehicle, 0);
 });
 test('the car that a mission locks and gives back is for getting in, brick or no brick', () => {
   const g = lot([{ throttle: 'truck', enabled: false }, { throttle: 'truck', enabled: true }]);
   run(g, 1);
   assert.equal(g.s.players[0].use, 'drive');
-  run(g, 1, { buttons: B.use });
+  getsIn(g);
   assert.equal(g.s.players[0].vehicle, 0);
   assert.equal(g.s.vehicles[0].runaway, undefined);
 });
@@ -78,7 +84,7 @@ test('whoever gets in pulls the brick out', () => {
   run(g, 25, { buttons: B.use });
   assert.ok(v.runaway);
   run(g, 2);
-  run(g, 1, { buttons: B.use });
+  getsIn(g);
   assert.equal(g.s.players[0].vehicle, 0);
   assert.equal(v.runaway, undefined);
   assert.equal(g.s.players[0].holding, 'brick');
