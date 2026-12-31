@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { Object3D, PerspectiveCamera, Vector3 } from 'three/webgpu';
+import { Matrix4, Object3D, PerspectiveCamera, Vector3 } from 'three/webgpu';
 import type { ArmyData, Clip, Part } from './data.ts';
 import type { Crowd } from './crowd.ts';
 import type { Support } from './support.ts';
@@ -191,10 +191,12 @@ test('driving prediction steers the mounted pose across the yaw seam and through
     m = new MountHorse(data, 1234);
   v.occupants = [0];
   drive.answer(v, 0);
-  let seq = 0;
+  let seq = 0, heads = 0;
+  // The rider looks where he wants to go, and here he goes on looking to the right of where the horse is heading.
   const step = (x: number, y: number) => {
-    drive.step({ seq: ++seq, moveX: x, moveY: y, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 });
+    drive.step({ seq: ++seq, moveX: x, moveY: y, yaw: heads, pitch: 0, buttons: 0, weaponSlot: 0 });
     const state = drive.show(1 / 30, 0.42)!;
+    heads = 2 * Math.atan2(state.rotation[1], state.rotation[3]);
     m.vehicle(state, state, 0.13, 1 / 30, seq, ctx);
     assert.deepEqual(m.position, state.position);
     assert.ok(m.rows.every(Number.isFinite));
@@ -208,10 +210,11 @@ test('driving prediction steers the mounted pose across the yaw seam and through
     step(1, 1);
     if (i > 10) assert.ok(m.turn < -0.3);
   }
-  for (let i = 0; i < 50; i++) step(0, -1);
+  // From a gallop it stands after some two seconds, and only then goes back.
+  for (let i = 0; i < 75; i++) step(0, -1);
   const phase = m.phase;
-  assert.ok(step(0, -1).driveSpeed! < 0);
-  assert.ok((m.phase - phase + 1) % 1 > 0.9);
+  const back = step(0, -1).driveSpeed!; assert.ok(back < 0, `it goes ${back} m/s`);
+  assert.ok((m.phase - phase + 1) % 1 > 0.9, `its legs went on by ${(m.phase - phase + 1) % 1}`);
 });
 test('WebGL retains the previous mounted pose per id, including first draw after a gap', (t) => {
   if (!data) return t.skip('No built army pack');
@@ -355,6 +358,29 @@ test('the 52 and 76 bone riders keep heels planted, sleeves with arms and extra 
       }
     }
   }
+});
+
+test('whoever climbs into the saddle or out of it keeps his own legs until he sits', async () => {
+  // His shins went to the stirrups and his hands to the reins while he stood beside the horse, and the skin tore between them and his shoes.
+  const { rest } = await import('./standin.ts'), { fitRider } = await import('./rider.ts'), count = 76, ends = [21, 22, 25, 26, 8, 9, 15, 16];
+  const stands = new Float32Array(3 * count), sits = new Float32Array(3 * count), q = new Float32Array(4 * count), boneMatrices = new Float32Array(16 * count);
+  stands.set(rest); sits.set(rest);
+  for (let i = 0; i < count; i++) { sits[i * 3 + 1] -= 0.44; q[i * 4 + 3] = 1; }
+  // One foot is up already, so a knee has a way to bend.
+  stands[22 * 3 + 1] += 0.25; stands[22 * 3 + 2] -= 0.1; stands[21 * 3 + 2] -= 0.16;
+  const body = { animator: { pose: { p: sits, q } }, posed: { p: stands, q }, group: new Object3D().add(Object.assign(new Object3D(), { skeleton: { boneMatrices } })), mount: new Object3D() };
+  let last: Vector3[] = [];
+  for (let k = 0; k <= 40; k++) {
+    for (let i = 0; i < count; i++) new Matrix4().toArray(boneMatrices, i * 16);
+    fitRider(body, 0.05, 0.3, false, 0, k / 40);
+    const by = (drawn: number, joint: number) => new Vector3().fromArray(stands, 3 * joint).applyMatrix4(new Matrix4().fromArray(boneMatrices, 16 * drawn));
+    // The end of one bone is the beginning of the next, all the way in.
+    for (const j of ends) assert.ok(by(j - 1, j).distanceTo(by(j, j)) < 0.012, `${k}: joint ${j} is torn by ${by(j - 1, j).distanceTo(by(j, j))}`);
+    const now = ends.map((j) => by(j, j));
+    for (const [i, v] of now.entries()) assert.ok(v.distanceTo(k ? last[i] : new Vector3().fromArray(stands, 3 * ends[i])) < (k ? 0.06 : 1e-6), `${k}: joint ${ends[i]} leaps ${last[i]?.distanceTo(v)}`);
+    last = now;
+  }
+  assert.ok(last[1].x < -0.3 && last[3].x > 0.3, `the feet end at ${last[1].toArray()} and ${last[3].toArray()}`);
 });
 
 test('a horse that throws its rider keeps its coat and armour when it becomes rideable', t => {

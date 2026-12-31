@@ -45,9 +45,12 @@ export function reinTravel(out: Vector3, side: number, open: number) {
 }
 
 /** After the player animation update, adjust the shared skeleton's
- * skin palette only. The next animator step still sees its own unmodified pose. */
-export function fitRider(body: Rider, rise: number, lean: number, aiming: boolean, open = 0) {
-  const pose = body.animator?.pose;
+ * skin palette only. The next animator step still sees its own unmodified pose.
+ * `sat`: 0 while he still climbs, 1 in the saddle. Without it his shins went to the stirrups and his hands to the reins while he stood beside the horse. */
+export function fitRider(body: Rider, rise: number, lean: number, aiming: boolean, open = 0, sat = 1) {
+  const pose = body.posed ?? body.animator?.pose;
+  if (sat <= 0) return;
+  rise *= sat; lean *= sat; open *= sat;
   const palette = (body.group.children[0] as SkinnedMesh | undefined)?.skeleton?.boneMatrices;
   if (!pose || !palette) return;
   const p = pose.p;
@@ -75,12 +78,19 @@ export function fitRider(body: Rider, rise: number, lean: number, aiming: boolea
       if (!aiming) end.add(v.set(side * 0.01, side < 0 ? -0.04 : -0.06, side < 0 ? 0.02 : -0.01)).add(reinTravel(v, side, open));
       pole.set(side * (0.8 + open * 0.32), -1 + open, 0.65 + open * 0.5);
     }
+    if (sat < 1) end.lerp(v.copy(oldEnd).applyMatrix4(leg ? lift : trunk), 1 - sat);
     const a = oldStart.distanceTo(oldMiddle),
       b = oldMiddle.distanceTo(oldEnd);
     const length = Math.min(a + b - 0.001, Math.max(Math.abs(a - b) + 0.001, start.distanceTo(end)));
     axis.subVectors(end, start).normalize();
     const k = (a * a - b * b + length * length) / (2 * length);
     pole.addScaledVector(axis, -pole.dot(axis)).normalize();
+    if (sat < 1) {
+      // Knee and elbow come round from where they were, they do not flip.
+      v.subVectors(oldMiddle, oldStart);
+      v.addScaledVector(axis, -v.dot(axis));
+      if (v.lengthSq() > 1e-6) pole.lerp(v.normalize(), 1 - sat).normalize();
+    }
     middle
       .copy(start)
       .addScaledVector(axis, k)
@@ -94,6 +104,7 @@ export function fitRider(body: Rider, rise: number, lean: number, aiming: boolea
         .invert()
         .premultiply(newFoot.setFromAxisAngle(X, 0.095))
         .premultiply(yaw.setFromAxisAngle(Y, -side * 0.13));
+      if (sat < 1) rotation.slerp(yaw.identity(), 1 - sat);
       transform.compose(end, rotation, one).multiply(scratch.makeTranslation(-oldEnd.x, -oldEnd.y, -oldEnd.z));
       deltas[upper + 2].copy(transform);
       deltas[upper + 3].copy(transform);

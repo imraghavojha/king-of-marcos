@@ -30,8 +30,19 @@ const q = new Quaternion(),
 const clamp = (n: number, limit = 1) => Math.max(-limit, Math.min(limit, n));
 const maxHealth = handling.horse.hp;
 const fullTurn = 2 * Math.PI;
+const was = new Vector3(), faced = new Quaternion();
+/** What the back of a horse does to whoever sits on it, by the part he sits already. */
+function carry(o: Object3D, moves: Matrix4, part: number) {
+  was.copy(o.position); faced.copy(o.quaternion);
+  o.applyMatrix4(moves);
+  if (part < 1) { o.position.lerp(was, 1 - part); o.quaternion.slerp(faced, 1 - part); }
+}
 export interface Rider {
   animator?: { pose: { p: Float32Array; q: Float32Array } };
+  /** The pose he is drawn in, where that is not the animator's: on his way into the saddle and out of it. */
+  posed?: { p: Float32Array; q: Float32Array };
+  /** How far he sits, 0 to 1, and the horse he is getting off. */
+  boarding?: { sat: number; leaves: number | null };
   group: Object3D;
   mount: Object3D;
 }
@@ -506,13 +517,13 @@ export class Mounts {
     if (!this.byId.size) return;
     for (const p of ctx.snapshot!.players) {
       const state = ctx.local && p.id === ctx.transport.playerId ? ctx.local.state : p;
-      if (state.vehicle === null) continue;
-      const horse = this.byId.get(state.vehicle),
-        body = bodies.get(p.id);
-      if (!horse || !body) continue;
-      fitRider(body, horse.rider.rise, horse.rider.lean, state.aiming, horse.rider.open);
-      body.group.applyMatrix4(horse.correction);
-      body.mount.applyMatrix4(horse.correction);
+      const body = bodies.get(p.id), id = state.vehicle ?? body?.boarding?.leaves ?? null;
+      if (id === null) continue;
+      const horse = this.byId.get(id), sat = body?.boarding?.sat ?? 1;
+      if (!horse || !body || sat <= 0) continue;
+      fitRider(body, horse.rider.rise, horse.rider.lean, state.aiming, horse.rider.open, sat);
+      carry(body.group, horse.correction, sat);
+      carry(body.mount, horse.correction, sat);
     }
   }
   reset() {
