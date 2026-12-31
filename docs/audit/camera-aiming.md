@@ -103,17 +103,46 @@ Developer tested. The reviewer's orders (`docs/evidence/review-driving-1.md`) we
 | 7, 11 `chase`, suburban cut open on getting out | The near plane began behind the corner of the body | It begins before every vehicle within 9 m |
 | 13 `out`, the bus roof hides the road just ahead | 3.9 m high, 12.5 m back | 6 m high. It climbs there at 5 m/s at most, also after he has sat down (one picture used to jump 0.42 m) |
 | 04 `The bowl`, golf cart roof on getting out | | Not seen again in the repeated order. No change made for it alone |
-| 1, 15 `field`, a wall behind the rider: the lens in his face | No room behind him, and a rider has no shoulder | **Open.** Beside his head and turned towards him he is in the picture, but his cap still covered the cross in the last film. On the way there the lens passes through a small tree for about half a second |
+| 1, 15 `field`, a wall behind the rider: the lens in his face | No room behind him, and a rider has no shoulder | It stands beside his head and turns towards him: rider whole, cross free (film `horse4`). **Open:** on the way there the crown of a small tree hides him for about half a second |
 
 **An enemy boat drives through the lens** in the second boat order. That is the other boat's way, not the camera's.
 
-**The dirt bike at speed (11 `chase`).** One limit in the existing drive orbit bounds distance and field of view together (1539b4715). Rider and bike, as a share of the picture's height at 23 m/s with a wide road shot: 14.6 % before, more than 32 % required by `tests/core/drive-orbit.test.ts` since. In the reviewer's film (build 37c4b1f2c, 9.5 m/s at most) they fill about half the height. **Not checked yet:** a film at full speed, and the exact share after the change.
+**The dirt bike at speed (11 `chase`).** One limit in the existing drive orbit bounds distance and field of view together (1539b4715). Rider and bike as a share of the picture's height, with the wide road shot:
+
+| | standing | 5 m/s | 9.5 m/s | 15 m/s | 23 m/s |
+|---|---|---|---|---|---|
+| before | | | | | 14.6 % |
+| now | 36.6 % | 35.0 % | 35.1 % | 35.2 % | 35.3 % |
+
+Computed with the test's own ride. On film (`bike3/0002.mp4`) rider and bike are well in the picture up to 9.5 m/s. **Not seen:** full speed; the rider hit hedges before that.
+
+**A soldier who runs through the lens** while he sits on the bike fills the picture for half a second (`bike2/0003.mp4`, 3 s). On foot the lens steps aside or goes in front of him, in the saddle it does not. Open.
+
+## A fight at arm's length with a wall behind him
+
+`tools/characters/locomotion/scuffle.ts` plays such fights with the real rules, walls and soldiers, and says what the picture shows. `tests/core/scuffle.test.ts` holds the limits.
+
+| Place | Without him | Cap only, at the lower edge | Somebody before him |
+|---|---|---|---|
+| `wall` (06, locker room), 3d84cd351 | 8 % | 21 % | 6 % |
+| now | 3 % | 6 % | 10 % |
+| `backed` (06, as filmed), the first repair f2f40cb7f | 22 % | 22 % | 10 % |
+| now | 3 % | 7 % | 10 % |
+| `corridor` (12), before and now | 0 % | 0 % | 7 % |
+
+* Cause: the lens rose over a man from three metres back and kept that height after it had come in. It rose for the crowd and once more for the man in front of it, and stepped aside where the wall left no room.
+* The first repair looked right in numbers and wrong on film (`fight6/0002.mp4`): two seconds of bare wall with his cap below it. `backed` is that fight. After the second repair (`fight7/0002.mp4`) he is in the picture throughout with head and chest, and so is whoever strikes at him most of the time. But when he aimed, the cross sank to the floor and stayed there: his hand took over the whole tilt that had kept him in sight. Over men it now takes 0.12 rad of it at most (0.30 before, 0.15 left in the same fight). **That change (e5792e9ce) is measured and not seen:** in its film the opening film of the mission ran. Next step: film that fight once more and look at the cross while he aims.
+* **05, the lens in the cabin while he stands in the water between hull and jetty** (`coats`, 856, −39.96, −525). Cause: for a swimmer the last clearance sweep was switched off, because it would have brought the lens under water. Now it runs, from his head at the surface. Film `hulls/0002.mp4`: standing still, the lens is in the open behind him, close, his pack fills much of the picture. **Open:** while he turns and swims, boards of the cabin cross the picture twice (6 and 8 s) and hide him for about half a second. Aiming with the hull half a metre behind him, only the top of his cap is in the picture.
+* Ruled out: a height limit by the distance the lens has just now. It swings with men who mill about (`behind-him.test.ts`).
 
 ## Slow frames in 09: what differs
 
-Nothing has been changed for this yet. `through` was run on place 9 with the camera at 60 pictures a second and in the four slow rhythms, and every field of the two cameras was compared at the same moments (31 December, on 2c436d86c with the boat, bus and near plane changes above). Share of pictures more than half a metre apart: 7.0 % at 30 a second, 11.2 % at 20, 4.8 % at 15, 2.3 % in the uneven rhythm. The limit is 8 %, so the 20 a second case fails.
+**Repaired.** The step aside after a stop (`aside`) ended only while the stop still held. Where the stop was lifted first it stayed on for 13 s of walking, and as long as it is on the corner is not asked for. Now it ends as soon as he or the view has moved. At 20 a second 11.2 % became 4.6 %; the other rhythms are unchanged. Asking about the moments between slow pictures as well changed nothing and was dropped. What follows is the comparison before the repair.
+
+`through` was run on place 9 with the camera at 60 pictures a second and in the four slow rhythms, and every field of the two cameras was compared at the same moments (31 December, on 2c436d86c with the boat, bus and near plane changes above). Share of pictures more than half a metre apart: 7.0 % at 30 a second, 11.2 % at 20, 4.8 % at 15, 2.3 % in the uneven rhythm. The limit is 8 %, so the 20 a second case fails.
 
 * At 30 and 15 a second the longest parting is at 12.0 to 12.2 s and lasts 1.0 and 1.3 s, 1.0 m at most. Just before it the fast camera has seen a corner ahead (`cornerHold` 0.6) and gives the shoulder over to the left. The slow camera has not (`cornerHold` 0), keeps the right shoulder and swings round him instead. The question about the corner is asked once a picture, and the answer is yes for a moment that falls between two slow pictures.
 * The other partings last 0.2 to 0.5 s and stay under 0.45 m, mostly a change of shoulder that begins one slow picture later. In the uneven rhythm there are two longer ones, from 17.4 s (2.8 s, 0.8 m) and from 28.2 s (0.8 s, 0.7 m).
 * It is a decision that depends on the moment it is asked, and neither the gait nor a speed.
 * The 20 a second case, every parting over the whole walk: three are longer than a second, from 28.2 s (1.8 s, 1.25 m), from 30.7 s (3.1 s, 0.9 m) and from 37.2 s (4.1 s, 2.15 m). The last two are the same thing as at 12 s: the fast camera has seen the corner and gives the shoulder to the left, the slow one never does. At 28.2 s the slow camera is still stepping aside after a stop (`aside`), the fast one is through with it. 30 a second shows the corner at 37.2 s as well (1.6 s, 1.4 m).
+* `tests/characters/through.test.ts`: 9, 16 (`run16`) and 9 on a slow machine are red here and with the camera of 3d84cd351 alike. 9 gives the same numbers. `run16` is a little worse: hidden 0.98 to 1.18 s, too near 6.63 to 7.70 s. `run20` is red here and was not compared. In 9 on a slow machine one jump of the lens is left at 30 pictures a second; the 11.2 % at 20 a second are repaired.
