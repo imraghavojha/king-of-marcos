@@ -38,7 +38,19 @@ if (order === 'start') {
 } else if (order === 'do') console.log(JSON.stringify(await ask({ say: rest[0] ?? 'wait 0.1', every: Number(option('every', 0.5)), film: option('film') === 'true' }).catch((error) => ({ error: `No session called ${name}: ${error.message}` })), null, 1));
 else if (order === 'facts') console.log(readFileSync(log, 'utf8').trim().split('\n').slice(-Number(option('last', 20))).join('\n'));
 else if (order === 'stop') { await ask({ stop: true }).catch(() => {}); rmSync(socket, { force: true }); console.log(`Over. Pictures and log: ${dir}`); }
-else await serve().catch((error) => { console.error(error); writeFileSync(join(dir, 'failed'), ''); process.exit(1); });
+else if (option('reuse-batch')) {
+  const {runs} = await import('../reuse-c/routes.mjs');
+  for (const [key,args] of runs(option('course'), option('solver'))) {
+    const out=join(HOME,key);
+    if (existsSync(join(out,'0002.mp4'))) continue;
+    if (existsSync(join(out,'trace.jsonl'))) throw Error('Move unfinished capture aside: '+out);
+    mkdirSync(out,{recursive:true});
+    rest.splice(0,rest.length,...args);
+    console.log(key);
+    await serve(out,join(out,'log.jsonl'));
+  }
+}
+else await serve(dir,log).catch((error) => { console.error(error); writeFileSync(join(dir, 'failed'), ''); process.exit(1); });
 
 /** An open page holds 6 GB, also while it does nothing. Nine of them held up everybody's work on 31 December. Whoever began first goes first; the number is in /tmp/king-of-marcos-pages.jobs. */
 async function room() {
@@ -51,7 +63,7 @@ async function room() {
     if (!told) { told = true; console.log(`Waiting: ${before} pages are open on this Mac, ${most} may be. Stop your own when you do not need them.`); }
   }
 }
-async function serve() {
+async function serve(dir,log) {
   await room();
   const { open, takeTurn } = await import('../bench/page.mjs');
   const KEYS = { w: 'KeyW', a: 'KeyA', s: 'KeyS', d: 'KeyD', shift: 'ShiftLeft', space: 'Space', c: 'KeyC', x: 'KeyX', r: 'KeyR', b: 'KeyB', f: 'KeyF', e: 'KeyE', g: 'KeyG', q: 'KeyQ', p: 'KeyP', tab: 'Tab', esc: 'Escape', enter: 'Enter', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [n, `Digit${n}`])) }, MOUSE = { lmb: 'left', rmb: 'right' };
