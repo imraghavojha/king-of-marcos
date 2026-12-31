@@ -9,19 +9,24 @@ export const libraryId = 26;
 const attached = new WeakSet<CompiledBuilding>();
 export function floorUnder(p: Panel, x: number, y: number, z: number) {
   if (p.kind !== 'floor' || Math.abs(p.center[1] + p.half[1] - y) > 0.12) return false;
-  const c = Math.cos(p.yaw), s = Math.sin(p.yaw), dx = x - p.center[0], dz = z - p.center[2];
+  const c = Math.cos(p.yaw),
+    s = Math.sin(p.yaw),
+    dx = x - p.center[0],
+    dz = z - p.center[2];
   return panelCovers(p, dx * c - dz * s, dx * s + dz * c);
 }
 
 export function libraryRooms(buildings: CompiledBuilding[]) {
-  const b = buildings.find(b => b.id === libraryId && b.name === 'Albert B. Alkek Library');
+  const b = buildings.find((b) => b.id === libraryId && b.name === 'Albert B. Alkek Library');
   if (!b || attached.has(b)) return;
   attached.add(b);
-  const floors = b.panels.filter(p => p.kind === 'floor');
-  for (const list of pieces) for (const { kind, center, half, yaw } of list) {
-    const [x,y,z] = center, owner = floors.find(p => floorUnder(p,x,y-half[1],z));
-    if (!owner) continue;
-    const surface: Furniture['surface'] = /^(fireCan|copierDown|machines|stewPot)$/.test(kind) ? 'metal' : 'wood';
-    (owner.furniture ??= []).push({ surface, center: center as Vec3, half: half as Vec3, yaw });
-  }
+  const floors = b.panels.filter((p) => p.kind === 'floor');
+  for (const list of pieces)
+    for (const { kind, center, half, yaw } of list) {
+      const [x, y, z] = center,
+        owner = floors.find((p) => floorUnder(p, x, y - half[1], z));
+      if (!owner) continue;
+      const surface: Furniture['surface'] = /^(fireCan|copierDown|machines|stewPot)$/.test(kind) ? 'metal' : 'wood';
+      (owner.furniture ??= []).push({ surface, center: center as Vec3, half: half as Vec3, yaw });
+    }
 }
