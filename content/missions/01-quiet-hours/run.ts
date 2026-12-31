@@ -1,16 +1,13 @@
 import { reeling } from '../../../src/shared/gait.ts';
 import { arrives, lasts, OVER, runs, starts } from '../../../src/shared/gust.ts';
 import type { Block, CourseDef, Key, Piece } from '../../../src/shared/course.ts';
-import { newMotion } from '../../../src/shared/movement.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { launch } from '../../../src/sim/combat.ts';
-import { hidden, pictured } from '../../../src/sim/director.ts';
-import { unit } from '../../../src/sim/state.ts';
 import type { Action, Area, Big, MissionContext } from '../../../src/sim/mission.ts';
 import { polygon } from '../../../src/sim/region.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { gone, GUIDE, INSIDE, OUT, TURN } from './crowd.ts';
-import { charging, dress, getaway, things, unstick } from './dropped.ts';
+import { gone, INSIDE, OUT, TURN } from './crowd.ts';
+import { charging, dress, getaway, things } from './dropped.ts';
 import { two, YAW2 } from './life.ts';
 import { crossings } from './riders.ts';
 import { cos, court, DOOR, front4, LAMP, LANE, MOUTH, O, PORCH, sin, YAW } from './places.ts';
@@ -475,29 +472,6 @@ const cutOff = (p: PlayerState) => { const [a, d] = local(p.position); return a 
 const underFront = (p: PlayerState) => { const [a, d] = local(p.position); return a > -6.6 && a < 6.6 && d > -1.2 && d < 14.5; };
 /** In the court or in the passage: not out yet. */
 const inPassage = (p: PlayerState) => { const [a, d] = local(p.position); return a > -7 && a < 13 && d > MOUTH - 0.5 && d < 17; };
-/** Where whoever leads them goes on if he has been left behind, without anybody seeing him come: at the far end of the passage or further along his way from there, round the corner, else on the way behind them. If there is no such place he stays where he is, and runs. */
-export function unseen(c: C, is: Vec3): Vec3 {
-  const g = host(c), { land } = g, far = court(LANE + 0.5, MOUTH + 0.6), from = land?.near(far, 2) ?? -1, to = from < 0 ? -1 : land.near(GUIDE, 6, land.part[from]);
-  // Turning one's back is not cover. Both ends have to be behind
-  // something solid, including from the lens as it comes round.
-  const covered = (x: number, y: number, z: number) => hidden(g, x, y, z)
-    && g.s.players.every(p => p.stance === 'dead' || !pictured(g, p, x, y, z, -1));
-  if (!covered(...is)) return is;
-  if (covered(...far)) return far;
-  if (to >= 0) {
-    land.spread(from, 2000, to);
-    const way = land.route(to) ?? [];
-    for (let n = 0; n + 2 < way.length; n += 3) if (covered(way[n], way[n + 1], way[n + 2])) return [way[n], way[n + 1], way[n + 2]];
-  }
-  for (const p of up(c)) {
-    // hidden() calls nothing unseen that is nearer than twelve metres.
-    const [x, y, z] = p.position, n = land?.near([x + Math.sin(p.yaw) * 13, y, z + Math.cos(p.yaw) * 13], 1.5) ?? -1, at = n < 0 ? is : land.point(n);
-    if (n >= 0 && Math.abs(at[1] - y) < 0.8 && Math.hypot(at[0] - x, at[2] - z) < Math.hypot(is[0] - x, is[2] - z) && covered(at[0], at[1], at[2])) return [at[0], at[1], at[2]];
-  }
-  return is;
-}
-/** Far enough in to see the ceiling of the passage. */
-const inside = (p: PlayerState) => Math.abs(local(p.position)[0]) < 5 && local(p.position)[1] < -2.4;
 const start = (id: string, after = 0.4): Action => ({ piece: id, do: 'start', in: after });
 const beside = (at: Vec3): Vec3[] => [[0, 0], [1.5, 0.3], [-0.4, 1.5], [1.2, 1.8]].map(([x, z]) => [at[0] + x, at[1], at[2] + z]);
 
@@ -543,6 +517,7 @@ export const big: Big = {
       after: 1.5,
       // Its ceiling cannot be seen from the court, so it waits until somebody has gone in, however long that takes.
       when: (c) => deep(c, -2.8),
+      atMost: 35,
       // The lens goes in, not out: whoever stops dead at the first crack still sees it large.
       matters: { on: 'slab', at: [0, -0.1, -2.6], half: [1.1, 0.3, 2.7], pull: 1, wider: -5 },
       stand: SLAB,
@@ -555,6 +530,7 @@ export const big: Big = {
       // With friends it waits until the last one has been under it as well. Whoever is out first looks back for them.
       // Alone it waits for him, however long he stands in there: from inside there is no lamp to be seen.
       when: (c) => outside(c) && (c.players.length < 2 || since(c, 'run/slab') > 7.5),
+      atMost: 35,
       matters: { at: LAMP, pull: 0.45, wider: 4 },
       stand: LOT,
       men: 'flee',
@@ -615,22 +591,7 @@ export function run(c: C) {
   if (c.big === 'lot' || (c.big === 'slab' && deep(c, -5))) mark(c, 'run/nears');
   crossings(c);
   if (since(c, 'run/lot') > 1.2) getaway(c);
-  // The garden doors are wide enough for a horse now. In the court nobody has room for one, least of all the camera.
-  if ((c.big === 'corner' || c.big === 'front') && c.tick % 10 === 0) {
-    const g = host(c),
-      { army } = g.s,
-      v = army.view;
-    for (let i = v.count - 1; i >= 0; i--) if (army.hp[i] > 0 && Math.hypot(v.x[i] - court(1, 8)[0], v.z[i] - court(1, 8)[2]) < 21 && (v.unit[i] === unit.cavalry || hidden(g, v.x[i], v.y[i], v.z[i]))) c.retire(v.id[i]);
-  }
   const at = (step: string, seconds: number, key: string) => since(c, 'run/' + step) >= seconds && mark(c, 'run/' + step + '/' + key);
-  // Whoever leads them is ahead of them. If they were held up in the crush, they have caught up when the ceiling breaks, but in front of nobody's eyes.
-  if (at('slab', 0.1, 'guide')) {
-    const lead = host(c).s.people.find((p) => p.id === (c.players.length > 1 ? 'runner0' : 'mate'));
-    if (lead && local(lead.position)[1] > -12.5) {
-      lead.position = unseen(c, lead.position);
-      c.act({ person: lead.id, to: GUIDE, pace: 'run' });
-    }
-  }
   if (at('corner', 0, 'stone')) stone(c, court(9.2, 0, 9.5), T.stone);
   if (at('front', 0, 'stone')) stone(c, court(0, 0.2, 2.6), T.hole);
   if (at('wing', 0, 'stone')) stone(c, court(3, -13.6, 9), WING_STARTS);
@@ -654,7 +615,6 @@ export function run(c: C) {
   if (first?.floored && c.big === 'quiet' && mark(c, 'run/quiet/pulls')) c.act({ signal: 'lot/pull' });
   if (at('quiet', 1.4, 'charge')) c.counters['line/runs'] = c.tick;
   charging(c);
-  unstick(c);
   gone(c);
   // The dust itself comes from `fronts` on the two pieces. This is what one hears of it.
   if (at('corner', T.stone + 3.7, 'dust')) c.act({ signal: 'dust/front' });
@@ -668,20 +628,6 @@ export function run(c: C) {
     // Fleeing the car park would retire them before they can charge.
     for (const group of near) if (group && !group.startsWith('crossing') && !group.startsWith('line/')) c.act({ group, pose: 'flee' });
   }
-  // A pivot, a landing or being blocked behind a friend can stop the feet
-  // for a moment. Only gather somebody who has actually stopped trying to move.
-  if ((c.big === 'slab' || c.big === 'lot') && c.players.length > 1)
-    c.players.forEach((p, i) => {
-      const key = 'run/idle/' + p.id, input = host(c).s.kit[i].frame;
-      if (p.health <= 0 || p.stunt || p.floored || Math.hypot(input.moveX, input.moveY) > 0.1 || Math.hypot(p.velocity[0], p.velocity[2]) >= 0.3 || !inPassage(p)) {
-        delete c.counters[key];
-        return;
-      }
-      mark(c, key);
-      if (c.tick % 5 || since(c, key) < 2.5 || since(c, 'run/' + c.big) <= 2.5) return;
-      const lot = c.big === 'lot', ahead = up(c).some((q) => q !== p && (lot ? local(q.position)[1] < MOUTH : inside(q)));
-      if (ahead && (lot || !inside(p))) put(c, i, (lot ? LOT : SLAB)[i % 4], lot ? LAMP : court(LANE, MOUTH));
-    });
   // Once it lies there nothing more happens at the corner. The view is his own again, and with it the way he runs.
   if (at('corner', T.stone + 4.2, 'seen')) c.act({ gaze: null });
   // They run once the wall has opened and hangs there. Before that whoever only holds forward would be under it, where nobody sees it.
@@ -689,14 +635,6 @@ export function run(c: C) {
   // The wall comes down when its time has come and nobody is under it any more.
   if (since(c, 'run/front') >= T.fall - 0.4 && !up(c).some(underFront) && mark(c, 'run/front/falls')) c.act({ piece: 'front', do: 'then', in: 0.4 });
   if (since(c, 'run/slab') >= T.shut - 0.9 && !up(c).some(inPassage) && mark(c, 'run/slab/shuts')) c.act({ piece: 'slab', do: 'then', in: 0.4 });
-  // They do not stop at the next corner, all in one heap. Out of sight they are gone.
-  if ((c.big === 'wing' || c.big === 'quiet') && c.tick % 15 === 7) {
-    const g = host(c),
-      { army } = g.s,
-      v = army.view;
-    for (let i = v.count - 1; i >= 0; i--)
-      if (army.hp[i] > 0 && v.pose[i] === FLEES && Math.hypot(v.x[i] - PORCH[0], v.z[i] - PORCH[2]) > 30 && hidden(g, v.x[i], v.y[i], v.z[i])) c.retire(v.id[i]);
-  }
   // Its posts go in the same tick as its roof, and only when nobody stands under it.
   if (since(c, 'run/wing') >= WING_STARTS + WING_DOWN - 0.12 && c.counters['run/carport'] === undefined && !c.players.some((p) => { const [a, d] = local(p.position); return p.health > 0 && a > -14.5 && a < 12 && d > -32 && d < -24; })) {
     mark(c, 'run/carport');
@@ -724,10 +662,10 @@ export function run(c: C) {
 /** Beside somebody, an arm's length to his right. */
 const beside1 = (p: PlayerState): Vec3 => [p.position[0] + Math.cos(p.yaw) * 0.9, p.position[1], p.position[2] - Math.sin(p.yaw) * 0.9];
 /** Runs there faster than people run on an ordinary errand: 4.3 m/s is less than a player who sprints, and nobody would ever be ahead of him. */
-export function hurry(c: C, person: string, to: Vec3, pace = 6.2) {
+export function hurry(c: C, person: string, to: Vec3, pace = 5.5) {
   c.act({ person, to, pace: 'run' });
   const e = host(c).s.errands[person];
-  if (e) e.pace = pace;
+  if (e) e.pace = Math.min(5.5, pace);
 }
 /** Dust travels over the open lot. A wall or a roof shelters the people behind it. */
 function wingBlast(c: C) {
@@ -775,26 +713,4 @@ function wingBlast(c: C) {
 export function wingKick(speed: number, dx: number, dz: number, v: Vec3) {
   const closing = speed - v[0] * dx - v[2] * dz;
   return closing < 2 ? 0 : Math.min(4.6, closing * 0.8);
-}
-/** On their feet at this place, looking at that one. */
-function put(c: C, i: number, at: Vec3, to: Vec3) {
-  const g = host(c),
-    p = g.s.players[i],
-    seat = g.s.vehicles.find((v) => v.occupants.includes(p.id));
-  if (seat) seat.occupants.splice(seat.occupants.indexOf(p.id), 1);
-  p.position = [at[0], g.world.groundHeight(at[0], at[2], at[1] + 0.5), at[2]];
-  p.velocity = [0, 0, 0];
-  p.vehicle = null;
-  // Nobody has hit them.
-  p.health = Math.max(45, p.health);
-  p.stance = 'stand';
-  delete p.stunt;
-  p.motion = newMotion();
-  p.yaw = Math.atan2(at[0] - to[0], at[2] - to[2]);
-  g.events.push({ type: 'brought', player: p.id, yaw: p.yaw });
-}
-/** Whoever was miles away when the horn went is found by riders and runs until they are back at the pool, where everybody is running. */
-export function drivenHome(c: C) {
-  c.players.forEach((_, i) => put(c, i, [3527 + (i % 2) * 1.6, -31.5, -311 + (i >> 1) * 1.6], court(-6, 9)));
-  c.counters['run/lost'] = 0;
 }

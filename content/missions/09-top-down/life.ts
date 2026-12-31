@@ -122,7 +122,10 @@ export function stay(c: C, i: number, how: Doing, step = 0.02) {
 }
 export const turn = (c: C, i: number, to: At) => {
   const v = host(c).s.army.view, [x, y] = inTower(v.x[i], v.z[i]), [X, Z] = flat(...to);
-  if (near([x, y], to) > 0.05) v.yaw[i] = Math.atan2(v.x[i] - X, v.z[i] - Z);
+  if (near([x, y], to) > 0.05) {
+    const delta = Math.atan2(v.x[i] - X, v.z[i] - Z) - v.yaw[i];
+    v.yaw[i] += Math.max(-0.16, Math.min(0.16, Math.atan2(Math.sin(delta), Math.cos(delta))));
+  }
 };
 /** One pace towards it. True when he is there. */
 export function walk(c: C, i: number, level: number, to: At) {
@@ -303,8 +306,10 @@ function cleaner(c: C) {
   n['life/cleaner'] = Math.max(want, y - DOWN * (shy ? 2.4 : 1));
   const t = (c.tick / 30) % 26, wipes = y <= want + 0.01 && to !== levels[2];
   // Twenty seconds of glass, then a look inside. Half a head under the sill when somebody in there turns round.
-  const [X, Y, Z] = spot(6, PANE[0] + (wipes && t < 19 ? 0.45 * Math.sin(t * 1.1) : 0), PANE[1] - 0.75), ducks = wipes && t > 21.5 && t < 25;
-  p.position = [X, Y - levels[5] + n['life/cleaner'] - (ducks ? 0.75 : 0), Z];
+  const [X, Y, Z] = spot(6, PANE[0] + (wipes && t < 19 ? 0.45 * Math.sin(t * 1.1) : 0), PANE[1] - 0.75);
+  // The cradle, not his feet, bears him. Kneeling is a pose, not a
+  // three-quarter metre drop through the board and back.
+  p.position = [X, Y - levels[5] + n['life/cleaner'], Z];
   p.mode = 'wait';
   const at = spot(6, PANE[0], PANE[1] + 0.95, 1.2);
   lies(c, 'cleaner', at, highest(c) >= 6 && low <= 7 && wipes && to === levels[5]);
@@ -314,7 +319,7 @@ function cleaner(c: C) {
   if (c.id === 'out' && y <= levels[2] + 0.06 && !c.sees(p.position, 70) && !c.near('van', 45) && mark(c, 'life/cleaner/home')) {
     const [x, , z] = areas.van.center, q: Vec3 = [x + 3.4, 0, z + 0.4];
     q[1] = host(c).world.groundHeight(q[0], q[2], areas.van.center[1] + 2);
-    p.position = q;
+    c.act({ person: 'cleaner', to: q, pace: 'run' });
   }
 }
 

@@ -94,9 +94,33 @@ export function offSaddle(b: Body, horse?: VehicleState) {
   if (age >= 8 || !b.has('landingX')) return;
   const landing = b.place('landing'), left = flat(b.at, landing);
   if (left > 0.02) b.step(landing, Math.min(left * 30, 10.5 - age * 1.05), true, horse);
+  astride(b, 1 - (age + 1) / 8);
   b.act('knockdown', age / 75);
 }
 
+/** Metres that a man sits higher in the saddle than he stands. */
+export const SADDLE = 0.66;
+/** Between the ground (0) and the saddle (1). Nobody holds him off his own horse meanwhile. */
+function astride(b: Body, k: number) {
+  const { g, i } = b, v = g.s.army.view;
+  g.s.counters[`saddle/${v.id[i]}`] = g.s.time;
+  v.y[i] = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.3) + SADDLE * Math.max(0, k);
+}
+/** Ticks from the ground into the saddle, and how near he has to stand for it. */
+const VAULT = 9;
+export const NEAR_SADDLE = 1.15;
+/** From beside her into the saddle, hand on the mane. True once he sits. */
+export function vaults(b: Body, horse: VehicleState) {
+  const { g, i } = b, v = g.s.army.view;
+  if (!b.has('vaultAt') || b.since('vaultAt') > VAULT + 1) { b.mark('vaultAt'); b.put('vaultFrom', b.at); }
+  const k = Math.min(1, (b.since('vaultAt') + 1) / VAULT), from = b.place('vaultFrom'), [x, , z] = horse.position;
+  v.x[i] = from[0] + (x - from[0]) * k; v.z[i] = from[2] + (z - from[2]) * k;
+  astride(b, Math.sin((k * Math.PI) / 2));
+  b.act('getUp', 0.5 + k * 0.45);
+  if (k < 1) return false;
+  b.del('vaultAt');
+  return true;
+}
 /** He is in the saddle again, and she is no longer a horse of her own. Below the world is where the engine keeps what is gone. */
 export function mounts(b: Body, horse: VehicleState) {
   const at: Vec3 = [...horse.position];

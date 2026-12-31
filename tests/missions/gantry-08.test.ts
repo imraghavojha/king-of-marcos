@@ -24,23 +24,35 @@ test('a man above the stage comes back onto the gantry no faster than he runs al
   }
 });
 
-test('the herald crosses the pit before climbing through the box', () => {
+test('the herald follows the open wing to the side ramp in short strides', () => {
   const session = new Session({ mission: '08-command-performance', seed: 2, act: 'herald', players: [{ id: 0, character: 'raghav', name: '' }] }, level());
   const g = session.game, c = g.runtime, v = g.s.army.view;
   for (let t = 0; t < 3; t++) g.tick();
   const i = v.id.indexOf(c.boss('herald')!.id);
-  [v.x[i], v.y[i], v.z[i]] = stagePoint(5.6, 5.2, -1.62);
-  c.counters.below = g.s.time - 80;
-  for (let k = 0; k < 100; k++) {
+  [v.x[i], v.y[i], v.z[i]] = stagePoint(5.6, 6.35, -1.62);
+  for (let k = 0; k < 240; k++) {
     const x = v.x[i], y = v.y[i], z = v.z[i];
     g.s.time++;
     fight(c);
     const d = Math.hypot(v.x[i] - x, v.y[i] - y, v.z[i] - z);
     assert.ok(d < 0.36, 'moved ' + d + ' at step ' + k);
     if (v.y[i] >= BOX[1] - 0.05) {
-      assert.ok(Math.hypot(v.x[i] - BOX[0], v.z[i] - BOX[2]) < 0.1);
+      assert.ok(Math.hypot(v.x[i] - BOX[0], v.z[i] - BOX[2]) > 6);
       return;
     }
   }
   assert.fail('did not climb out');
+});
+
+test('the lighting crew take cover in the booth instead of fleeing over the gallery rail', () => {
+  const session = new Session({ mission: '08-command-performance', seed: 2, act: 'bridge', players: [{ id: 0, character: 'raghav', name: '' }] }, level());
+  const g = session.game, c = g.runtime, a = g.s.army, v = a.view;
+  const booth = g.mission.areas.booth.center;
+  g.s.players[0].position = [booth[0] - 2, booth[1], booth[2]];
+  c.act({ spawn: { at: booth, group: 'lampCrew', unit: 'engineer', fixed: true, pose: 'flee' } });
+  const i = v.count - 1;
+  leaves(c);
+  assert.ok(a.hp[i] > 0);
+  assert.equal(v.pose[i], 3, 'sheltering in sight');
+  assert.ok(v.y[i] > BOX[1] + 3);
 });

@@ -1,6 +1,5 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import { pose } from '../../../src/sim/roles.ts';
-import { newMotion } from '../../../src/shared/movement.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { hurt, wound } from '../../../src/sim/combat.ts';
 import { unit } from '../../../src/sim/state.ts';
@@ -21,7 +20,7 @@ export const LOADS = ['load0', 'load1'];
 /** Where the bales stand, in tower metres: at the far end of the red floor. */
 export const BALES: [number, number][] = [[6.4, 2], [7.4, 4.3]];
 /** And where they have to go, right in front of the shaft. */
-export const LOADING: [number, number] = [SHAFT.x, 1];
+export const LOADING: [number, number] = [SHAFT.x, 2.4];
 /** Seconds until the house begins to help, between two hits, how long it slides, and how far, in metres. */
 const HELPS = 9, EVERY = 4.5, SLIDES = 0.8, SLIP = 2.2;
 /** That near it goes on. */
@@ -74,12 +73,15 @@ export function stairs(c: C) {
   // Somebody on four would be shut in there. The marker calls him up, and if he will not come he keeps the flight above him.
   const four = living(c).some((p) => floorOf(p) === 4), top = four ? levels[3] : levels[4];
   if ((four && since(c, 'cloth/done') < 22) || !mark(c, 'stairs/gone')) return;
+  // Keep the pond stair and its exit open for anyone who misses the car.
+  const together = c.players.length > 1;
+  if (together) c.act({ collapse: piles.find(p => p.level === 4 && p.x < 0)!.id });
   const w = host(c).world;
-  eachSoldier(c, (i, X, Y, Z) => { const [x, y] = inTower(X, Z), n = storey(Y); if (n >= 3 && Y < top - 0.3 && y < -1 && y > -8.4 && ((x > -9.3 && x < -4.9) || (x > -1.1 && x < 3.3))) wound(host(c), i, 1e4, [0, -6, 0], 'fall'); });
-  drop(c, w.boxes.filter((q, i) => q.b === building && q.owner === i && q.panel.kind === 'stair' && q.panel.center[1] > levels[2] + 0.3 && q.panel.center[1] < top - 0.3 && inTower(q.panel.center[0], q.panel.center[2])[0] < 12).map((q) => q.id));
+  eachSoldier(c, (i, X, Y, Z) => { const [x, y] = inTower(X, Z), n = storey(Y); if (n >= 3 && (!together || x > -3) && Y < top - 0.3 && y < -1 && y > -8.4 && ((x > -9.3 && x < -4.9) || (x > -1.1 && x < 3.3))) wound(host(c), i, 1e4, [0, -6, 0], 'fall'); });
+  drop(c, w.boxes.filter((q, i) => q.b === building && q.owner === i && q.panel.kind === 'stair' && q.panel.center[1] > levels[2] + 0.3 && q.panel.center[1] < top - 0.3 && inTower(q.panel.center[0], q.panel.center[2])[0] < 12 && (!together || inTower(q.panel.center[0], q.panel.center[2])[0] > -3)).map((q) => q.id));
   c.act({ signal: 'stone/hit' });
   c.act({ signal: 'five/stairs' });
-  if (!four) for (const piece of ['landing0', 'landing1']) c.act({ piece, do: 'start' });
+  if (!four && !together) for (const piece of ['landing0', 'landing1']) c.act({ piece, do: 'start' });
   c.act({ collapse: LIFTDOORS[5] });
 }
 
@@ -194,7 +196,7 @@ function approach(c: C) {
     c.act({ person: 'guard', to: spot(5, SHAFT.x + 0.8, SHAFT.front + 0.6), pace: 'run' });
   }
 }
-/** It does not leave without anybody. Whoever dawdles is pulled on by the collar. */
+/** Wait for the crew at the gate, then let late arrivals take the stairs. */
 function board(c: C) {
   mark(c, 'lift/ready');
   const out = living(c).filter((p) => !aboard(c, p)), waits = since(c, 'lift/ready');
@@ -204,7 +206,6 @@ function board(c: C) {
     if (Math.abs(guard.position[1] - levels[4]) < 1.5 && waits < 9) return;
     mark(c, 'lift/missed');
   }
-  out.forEach((p, i) => pull(c, p, spot(5, SHAFT.x - 0.9 + 0.6 * i, SHAFT.front - 1.2, 0.06)));
   mark(c, 'lift/go');
   c.act({ signal: 'lift/go' });
   for (const piece of [...PIECES, 'gate']) c.act({ piece, do: 'start' });
@@ -212,15 +213,6 @@ function board(c: C) {
   c.act({ weaponsLowered: true });
   c.act({ director: false });
 }
-function pull(c: C, p: PlayerState, at: Vec3) {
-  p.position = at;
-  p.velocity = [0, 0, 0];
-  p.stance = 'crouch';
-  p.motion = newMotion();
-  delete p.stunt;
-  delete c.counters['air/' + p.id];
-}
-
 /**
  * What else there is to ride past, in seconds of the ride. A hit on the house loosens a stone up in the shaft: it can be heard for
  * more than two seconds before it lands on one half of the roof. The younger of the two on four has heard it too, comes to look, and has them right
@@ -285,19 +277,7 @@ const who = (c: C, k: number) => {
   if (code >= 0) for (let i = 0; i < a.view.count; i++) if (a.group[i] === code) return a.hp[i] > 0 ? i : -1;
   return -1;
 };
-/** The gate is shut. A body that walks against it would be pushed out on whichever side is nearer, so they are kept on this one. */
-function keep(c: C) {
-  for (const p of living(c)) {
-    const [x, y] = inTower(p.position[0], p.position[2]), up = p.position[1] - (levels[4] - depth(c));
-    if (p.stunt || Math.abs(x - SHAFT.x) > SHAFT.half + 0.3 || Math.abs(up) > 2.4 || y > SHAFT.front + 0.9 || y < SHAFT.middle - 0.6) continue;
-    const X = Math.max(SHAFT.x - SHAFT.half + 0.42, Math.min(SHAFT.x + SHAFT.half - 0.42, x)), Y = Math.max(SHAFT.middle + 0.5, Math.min(SHAFT.front - 0.55, y));
-    if (X === x && Y === y) continue;
-    [p.position[0], , p.position[2]] = spot(5, X, Y);
-    p.velocity[0] = p.velocity[2] = 0;
-  }
-}
 function ride(c: C) {
-  keep(c);
   const t = c.piece('car'), fast = since(c, 'lift/heard') >= 0, guard = c.person('guard');
   if (t > 0.1 && mark(c, 'lift/doors')) {
     c.act({ collapse: LIFTDOORS[4] });
@@ -402,8 +382,6 @@ function hears(c: C, men: number[]) {
   c.act({ weaponsLowered: false });
   men.forEach((i, k) => {
     if (i < 0) return;
-    const v = host(c).s.army.view;
-    [v.x[i], v.y[i], v.z[i]] = spot(4, OUT[k][0], -0.6, 0.02);
     pose(host(c), i, 'join');
   });
 }

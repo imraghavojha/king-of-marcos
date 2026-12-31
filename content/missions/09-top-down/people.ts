@@ -120,57 +120,6 @@ export function dazed(c: C) {
   const a = host(c).s.army;
   for (let i = 0; i < a.view.count; i++) if (a.jam[i] === 5 && a.stun[i]) a.jam[i] = 6;
 }
-/** Two in one place, whatever brought them there: one steps aside. The engine keeps those who walk apart, but not from one who stands and looks. */
-export function apart(c: C) {
-  if (c.tick % 3) return;
-  const g = host(c), a = g.s.army, v = a.view;
-  if (c.tick % 15 === 0)
-    for (let i = 0; i < v.count; i++) {
-      if (!(a.hp[i] > 0) || v.engine[i]) continue;
-      for (let j = 0; j < i; j++) {
-        const x = v.x[i] - v.x[j], z = v.z[i] - v.z[j];
-        if (x * x + z * z > 0.07 || !(a.hp[j] > 0) || v.engine[j] || Math.abs(v.y[i] - v.y[j]) > 0.5) continue;
-        // The one who has nothing to do there. Whoever works or sits stays where his work is.
-        const k = v.pose[i] ? j : i, runs = [k, i, j].find((q) => v.pose[q] === FLEE || (!v.pose[q] && a.panic[q] > 0));
-        if (!v.pose[k] || v.pose[k] === 6) c.counters['apart/' + v.id[k]] = 12;
-        // Two have run into the same corner, and their legs would push them back into it for ever. After two seconds one gives up and sits down beside it.
-        if (runs === undefined) continue;
-        // Only where he has not moved from the spot meanwhile: in a crowd that runs they brush past each other all the time.
-        const n = c.counters, key = 'corner/' + v.id[runs], stays = Math.hypot(v.x[runs] - n[key + '/x'], v.z[runs] - n[key + '/z']) < 0.5;
-        if (!stays) [n[key], n[key + '/x'], n[key + '/z']] = [0, v.x[runs], v.z[runs]];
-        if (++n[key] < 4) continue;
-        for (const k of [key, key + '/x', key + '/z']) delete n[k];
-        c.counters['ran/' + v.id[runs]] = CORNERED;
-        c.counters['apart/' + v.id[runs]] = 12;
-        pose(g, runs, 'sit');
-      }
-    }
-  for (const key in c.counters) {
-    if (!key.startsWith('apart/')) continue;
-    const i = v.id.indexOf(+key.slice(6)), left = c.counters[key]--;
-    if (left <= 0 || i < 0 || !(a.hp[i] > 0)) { delete c.counters[key]; continue; }
-    // Away from whoever is too close, or to a side of his own, wherever there is floor at the same height.
-    let dx = 0, dz = 0, crowd = false;
-    for (let j = 0; j < v.count; j++) {
-      const x = v.x[i] - v.x[j], z = v.z[i] - v.z[j], d = Math.hypot(x, z);
-      if (j === i || !(a.hp[j] > 0) || d > 0.6 || Math.abs(v.y[i] - v.y[j]) > 0.5) continue;
-      crowd = true;
-      const turn = v.id[i] * 2.4, near = 0.6 - d;
-      dx += d > 0.02 ? (x / d) * near : Math.cos(turn);
-      dz += d > 0.02 ? (z / d) * near : Math.sin(turn);
-    }
-    if (!crowd) { delete c.counters[key]; continue; }
-    // The ground under him, and not his feet: on a ramp the engine lets them stand almost half a metre deep in it.
-    const way = Math.atan2(dz, dx), floor = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.6);
-    for (const turn of [0, 0.8, -0.8, 1.6, -1.6, 2.6]) {
-      const x = v.x[i] + 0.1 * Math.cos(way + turn), z = v.z[i] + 0.1 * Math.sin(way + turn), y = g.world.groundHeight(x, z, v.y[i] + 0.6);
-      if (Math.abs(y - floor) > 0.15) continue;
-      [v.x[i], v.y[i], v.z[i]] = [x, y, z];
-      break;
-    }
-  }
-}
-
 // ---- The night guard
 /** He has something to do first, on the only floor where nothing has happened. */
 export const signing = (c: C) => since(c, 'guard/found') >= 0 && since(c, 'guard/follows') < 0;
@@ -231,17 +180,8 @@ export function guard(c: C) {
       c.act(lines.guard);
       return;
     }
-    // While the house splits nobody can get up to him any more, and nobody should turn his back on it to try.
-    if ((host(c).s.acts.big?.step ?? -1) >= 0 && !settled(c) && mark(c, 'guard/shut')) {
-      p.position = [...areas.loom.center];
-      c.act({ person: 'guard', mode: 'hide' });
-    }
-    // The door springs open when the tower splits. He goes by himself, late, and says so in the van.
-    if (settled(c) && highest(c) < 8 && mark(c, 'guard/left')) {
-      p.position = [...areas.loom.center];
-      c.act({ person: 'guard', mode: 'wait' });
-    }
-    if (warned(c, 3) && mark(c, 'guard/gone')) c.act({ person: 'guard', mode: 'hide' });
+    // If nobody opened his room, he cannot appear at the loom later.
+    if (settled(c) && mark(c, 'guard/left')) c.act({ person: 'guard', mode: 'hide' });
     return;
   }
   // Six nights, and the last one is not signed for. Only while there is somebody up here to wait for him.
@@ -252,33 +192,9 @@ export function guard(c: C) {
   if (!n['guard/follows']) round(c, p, waits);
   const { objective } = host(c).s;
   if (objective && c.id === 'down') objective.goal = signing(c) ? 'Walk his last round' : 'Reach the red floor';
-  // Wherever the floor has taken them, he has found another way by the time they look round.
-  const friends = standing(c), friend = friends.find((q) => q.id === p.player) ?? friends[0];
-  if (friend && mark(c, 'guard/tick')) n['guard/lost'] = 0;
-  if (friend && !riding(c) && leaning(c) < 0 && since(c, 'guard/follows') > 0 && since(c, 'guard/hangs') < 0) {
-    const far = Math.abs(p.position[1] - friend.position[1]) > 6;
-    n['guard/lost'] = far ? (n['guard/lost'] ?? 0) + 1 : 0;
-    if (n['guard/lost'] > 150 && friend.stance === 'stand') {
-      const level = floorOf(friend), at = level < 12 && level > 1 ? (Math.hypot(...[0, 2].map((k) => friend.position[k] - areas.eightA.center[k])) > 6 ? spot(level, -7.1, -0.4) : spot(level, 1.1, -0.4)) : behind(c, friend);
-      // After fifteen seconds without him it matters more that he is there than that nobody sees him come.
-      if (!c.sees(at, 40) || n['guard/lost'] > 450) {
-        p.position = [...at];
-        n['guard/lost'] = 0;
-      }
-    }
-  }
 }
 
 const SURGEON = unit.surgeon;
-/** Three steps behind somebody, if one can stand there, else where he stands himself. */
-export function behind(c: C, p: { position: Vec3; yaw: number }): Vec3 {
-  const { world } = host(c), [x, y, z] = p.position;
-  for (const far of [3.6, 2.8, 2]) {
-    const X = x + Math.sin(p.yaw) * far, Z = z + Math.cos(p.yaw) * far, Y = world.groundHeight(X, Z, y + 0.5);
-    if (Math.abs(Y - y) < 0.6 && !world.blocked(X, Y, Z, 0.3, 1.7) && !world.covered(x, y + 1, z, X, Y + 1, Z)) return [X, Y, Z];
-  }
-  return [x, y, z];
-}
 /** However loud it gets now: whoever cannot stand cannot stand. */
 function stayDown(c: C) {
   const g = host(c), a = g.s.army, v = a.view, code = a.groups.indexOf('wounded');
@@ -345,8 +261,6 @@ export function banner(c: C) {
 // ---- Running away, one after the other and the last row first. Sixty men who turn at the same moment run into each other.
 const RUN: Record<string, number> = { front: 1.6, ranks: 1.2, bridge: 5, climbers: 6, saws: 6, 'life/listener/0': 6 };
 const FLEE = 7;
-/** In `ran/`: he has got as far as he can. Nobody sends him on. */
-const CORNERED = 2;
 export function run(c: C, ...groups: string[]) {
   for (const id of groups) mark(c, 'run/' + id);
 }
@@ -371,38 +285,6 @@ export function runners(c: C) {
       if (a.group[i] !== code || !(a.hp[i] > 0) || c.counters['ran/' + v.id[i]] !== 1) continue;
       a.startle[i] = 0;
       if (v.pose[i] !== FLEE) pose(g, i, 'flee');
-    }
-  }
-}
-
-/** Somebody who flees runs straight away from the first player, and stops for good at the first car. So: round it, and not two abreast. */
-export function sidestep(c: C) {
-  const g = host(c), a = g.s.army, v = a.view, from = c.players[0]?.position;
-  if (!from) return;
-  for (let i = 0; i < v.count; i++) {
-    if (v.pose[i] !== FLEE || !(a.hp[i] > 0) || (c.tick + i) % 4) continue;
-    const away = Math.atan2(v.x[i] - from[0], v.z[i] - from[2]), y0 = v.y[i];
-    if (Math.hypot(v.x[i] - from[0], v.z[i] - from[2]) > 150) {
-      c.retire(v.id[i]);
-      continue;
-    }
-    const free = (turn: number, far: number) => {
-      const x = v.x[i] + Math.sin(away + turn) * far, z = v.z[i] + Math.cos(away + turn) * far, y = g.world.groundHeight(x, z, y0 + 0.4);
-      return Math.abs(y - y0) < 0.6 && !g.world.blocked(x, y, z, 0.3, 1.6) ? ([x, y, z] as const) : null;
-    };
-    // Each has a side he prefers, so that the crowd opens like a fan.
-    const lean = ((v.id[i] * 7) % 11) / 11 - 0.5, side = v.id[i] % 2 ? 1 : -1;
-    if (free(0, 0.65)) {
-      const at = free(Math.sign(lean) * 1.5, Math.abs(lean) * 0.3);
-      if (at) [v.x[i], v.y[i], v.z[i]] = at;
-      continue;
-    }
-    for (const turn of [0.8, -0.8, 1.5, -1.5, 2.2, -2.2]) {
-      const at = free(turn * side, 0.55);
-      if (!at) continue;
-      [v.x[i], v.y[i], v.z[i]] = at;
-      v.yaw[i] = away + turn * side + Math.PI;
-      break;
     }
   }
 }
@@ -456,20 +338,6 @@ export function sewers(c: C) {
     if (since(c, 'five/seen') < 0.6 + 0.55 * order++) continue;
     if (stairs(c, i, 'sew/' + v.id[i], n['five/stair'])) return;
   }
-}
-
-/** The engine takes a table top for a floor and puts people on it, who then cannot get down. So they stand beside it. */
-export function tables(c: C) {
-  if (c.tick % 15) return;
-  const v = host(c).s.army.view;
-  eachSoldier(c, (i, X, Y, Z) => {
-    const level = storey(Y);
-    if (v.engine[i] || Y - levels[level - 1] < 0.35) return;
-    const [x, y] = inTower(X, Z), on = FURNITURE.find((q) => q.level === level && q.surface === 'wood')?.list.find(([a, b, , half]) => Math.abs(x - a) < half[0] + 0.1 && Math.abs(y - b) < half[2] + 0.1);
-    if (!on) return;
-    const beside = on[1] + (y > on[1] ? 1 : -1) * (on[3][2] + 0.45);
-    [v.x[i], v.y[i], v.z[i]] = spot(level, x, beside, 0.02);
-  });
 }
 
 /** Soldiers know nothing of the rubble that has come up in front of the steps, and would walk against it for ever. So its squares are taken off their map. */

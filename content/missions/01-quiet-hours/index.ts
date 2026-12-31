@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { flatPhone, officeAmmo, yardBrick, areas, away, BOX, BUZZER, court, front4, LANE, HUDDLE, CROSS, MECHANIC, look, on, PARENT, PORCH, starts, START, truckAt, truckYaw } from './places.ts';
-import { departure, tipPatrol, drive, lingers, onward, shut, sights, waits } from './drive.ts';
+import { departure, drive, lingers, onward, shut, sights, waits } from './drive.ts';
 import { dress, parked, press, shy } from './dropped.ts';
 import { alarm, atClub, back, direction, ENTRY, feedBeat, guide, homeward, kitchen, leadOut, leave, leader } from './guide.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
@@ -9,12 +9,22 @@ import { AROUND, AWAY, BEHIND, GUIDE, LINE, NOOK, ROOTED, ROUND, SCATTER } from 
 import { ease, hard } from './ease.ts';
 import { flow } from './flow.ts';
 import { lines, voices } from './lines.ts';
-import { big, course, drivenHome, hurry, local, run, runAreas, way } from './run.ts';
+import { big, course, hurry, local, run, runAreas, way } from './run.ts';
 import { lifeBeat, lifeProps, lifeSetup } from './life.ts';
 
 // You find out by looking, in any order, from anywhere. See NOTES.md and plan.png.
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
+// A held vehicle has a separate course collider. These cars own their
+// bodies, so lock only their doors and leave them in the vehicle world.
+const doors: Beat = { id: 'doors', when: c => {
+  for (const v of host(c).s.vehicles) {
+    const id = v.tag;
+    if (id && (id.startsWith('left/') || ['patrol', 'theirs', 'escape', 'hit', 'bus'].includes(id) ||
+        (id === 'truck' || id === 'left0') && c.id !== 'drive')) c.counters['shut/' + v.id] = c.tick + 1;
+  }
+  return false;
+}, actions: [] };
 const during = (c: C, id: string) => c.id === id;
 const atTruck = (c: C, r: number) => {
   const t = c.vehicle('truck');
@@ -219,15 +229,15 @@ export default {
   objectives: [],
   setup: [
     { weather: 'mist', hour: 6.68 },
-    { vehicle: 'pickup', at: truckAt, yaw: truckYaw, tag: 'truck', parked: { held: 0 } },
+    { vehicle: 'pickup', at: truckAt, yaw: truckYaw, tag: 'truck', parked: {} },
     { throttle: 'truck', enabled: false },
     ...departure,
     // The eastbound lanes are jammed beyond the turn. The family goes west.
-    { vehicle: 'bus', at: [3497.5, -33, -423.2], yaw: 0.33, tag: 'drive/jam', parked: { held: 0, health: 0 } },
+    { vehicle: 'bus', at: [3497.5, -33, -423.2], yaw: 0.33, tag: 'drive/jam', parked: { health: 0 } },
     // A collision has closed the east lane. Both doors and the apron stay clear.
-    { vehicle: 'suburban', at: [3508, -32.3, -399.5], yaw: -0.42, tag: 'drive/east', parked: { held: 0, health: 0 } },
-    { vehicle: 'sedan', at: [3510, -32.3, -394.7], yaw: -0.9, tag: 'drive/east2', parked: { held: 0, health: 0 } },
-    { vehicle: 'bus', at: [3487, -32.3, -384], yaw: 1.45, tag: 'drive/south', parked: { held: 0, health: 0 } },
+    { vehicle: 'suburban', at: [3508, -32.3, -399.5], yaw: -0.42, tag: 'drive/east', parked: { health: 0 } },
+    { vehicle: 'sedan', at: [3510, -32.3, -394.7], yaw: -0.9, tag: 'drive/east2', parked: { health: 0 } },
+    { vehicle: 'bus', at: [3487, -32.3, -384], yaw: 1.45, tag: 'drive/south', parked: { health: 0 } },
     // Left with the doors open by people who ran. Anyone on foot can take one.
     { vehicle: 'sedan', at: on(655, -5).at, yaw: 2.6, tag: 'left1' },
     { vehicle: 'suburban', at: [3300, -32.8, -270], yaw: 0.8, tag: 'left2' },
@@ -237,7 +247,7 @@ export default {
     { vehicle: 'sedan', at: [2784, -31.8, -367], yaw: 0.35, tag: 'jam2' },
     { vehicle: 'sedan', at: [2763, -32.1, -378.5], yaw: 1.15, tag: 'jam3' },
     // Somebody else's car by the front, if the truck burns. Locked until the truck has had its turn.
-    { vehicle: 'sedan', ...on(START + 7, 5), tag: 'left0', parked: { held: 0 } },
+    { vehicle: 'sedan', ...on(START + 7, 5), tag: 'left0', parked: {} },
     { throttle: 'left0', enabled: false },
     { person: 'neighbour', kind: 'neighbour', at: 'nextDoor' },
     { person: 'mechanic', kind: 'neighbour', at: 'hall', hideAt: on(START + 8, -7).at },
@@ -252,6 +262,8 @@ export default {
     { reward: 'doubleBarrel', at: on(START - 1, -3).at },
     { reward: 'heal', at: on(START + 1, -4).at },
     ...lifeSetup,
+    // A simulated mount at the hedge. Its lamp uses the same body as its rider.
+    { vehicle: 'horse', tag: 'grazer', at: [3501.2, -32.7, -316.2], yaw: 0.15, parked: {} },
     ...parked(),
     // Stand behind the court wall from the start. Orders to charge still arrive with the shutter.
     ...(['charge', 'left', 'right'] as const).flatMap((side) => LINE[side].map(([x, z], i): Action => ({ spawn: { unit: side === 'charge' ? 'penitent' : (['manAtArms', 'levy', 'spearman', 'levy', 'levy'] as const)[i], at: [x, -31.9, z], yaw: Math.atan2(x - 3587, z + 362), group: 'line/' + side, fixed: true, pose: 'guard', wakes: 'hurt' } }))),
@@ -282,9 +294,8 @@ export default {
         { id: 'lanterns', kind: 'patrol', pastime: true, at: areas.backGate.center, count: 3, units: ['levy'], yaw: 3 },
       ],
       beats: [
-        lifeBeat,
+        doors, lifeBeat,
         ...crossing,
-        { id: 'patrolOnSide', when: (c) => (tipPatrol(c), true), actions: [] },
         // One neighbour leads in a crew as well.
         { id: 'company', when: alone, actions: [{ person: 'mate', kind: 'student', at: 'mate' }] },
         { id: 'company/crew', when: (c) => !alone(c), actions: [{ person: 'runner0', kind: 'student', at: 'mate' }] },
@@ -384,7 +395,7 @@ export default {
       ],
       pressure: { limit: 4, rest: [18, 28], mix: foot },
       beats: [
-        lifeBeat,
+        doors, lifeBeat,
         {
           // Every step of it is in run.ts. Nobody can miss it, whichever way he came.
           id: 'moment',
@@ -442,20 +453,20 @@ export default {
         { id: 'line/early', when: (c) => c.big === 'quiet' && c.tick - c.counters['run/quiet'] > 100 && mark(c, 'line/comes'), actions: [{ group: 'line/left', pose: 'join' }, { orders: 'line/left', apart: true }] },
         { id: 'in/here', when: (c) => c.big === 'quiet' && c.tick - c.counters['run/quiet'] > 42, actions: [lines.inHere] },
         { id: 'across', when: (c) => c.big === 'wing', actions: CROSS.flatMap(({ from, to }, i): Action[] => [{ person: 'cross' + i, kind: 'neighbour', at: from }, { person: 'cross' + i, to, pace: 'run' }]) },
-        // Once they are inside and look back at it.
-        {
-          // Miles away when it begins. They have not walked past an army for nothing: it drives them home.
-          id: 'driven',
-          when: (c) => {
-            const lost = !c.big && c.players.every((p) => p.health <= 0 || Math.hypot(p.position[0] - 3560, p.position[2] + 310) > 230);
-            c.counters['run/lost'] = lost ? (c.counters['run/lost'] ?? 0) + 1 / 30 : 0;
-            if (c.counters['run/lost'] > 40) drivenHome(c);
-            return false;
-          },
-          actions: [],
-        },
-        // They come after whoever is on his way across the lot. By the clock, both groups met somebody who had taken the stairs in the narrow
-        // passage to the court, one from each side, before he had anything in his hands.
+        { id: 'grazer', when: c => {
+          const horse = c.vehicle('grazer');
+          if (!horse || !horse.health || horse.occupants.length) {
+            if (horse) delete horse.route;
+            return true;
+          }
+          if (c.elapsed < 1.1) return false;
+          const paddock: Vec3 = [3499, -32.5, -334];
+          if (mark(c, 'grazer/runs')) c.act({ patrol: 'grazer', route: [paddock], speed: 5.5 });
+          if (Math.hypot(horse.position[0] - paddock[0], horse.position[2] - paddock[2]) > 4 && c.elapsed < 7) return false;
+          delete horse.route;
+          return true;
+        }, actions: [] },
+        // They come after whoever has made it outside, clear of the narrow passage.
         { id: 'scouts', when: (c) => !!c.big || afoot(c) || c.elapsed > 60, actions: [{ group: 'scouts', pose: 'join' }] },
         { id: 'foot', when: (c) => c.elapsed > 12 && !c.big && (afoot(c) || c.elapsed > 60), actions: [{ send: ['levy', 'spearman', 'levy'], from: 'river', group: 'siege' }] },
       ],
@@ -512,7 +523,7 @@ export default {
       // With cartridges always at hand there may be a few more of them.
       pressure: { limit: 9, rest: [16, 28], bands: ['drum', 'falcon', 'shields', 'riders'], goals: ['kill', 'hold', 'cut'], mobs: false },
       beats: [
-        lifeBeat,
+        doors, lifeBeat,
         feedBeat,
         { id: 'errand', when: (c) => c.elapsed > 2.5, actions: [lines.mechanic0] },
         { id: 'company/later', when: (c) => alone(c) && !c.person('mate'), actions: [{ person: 'mate', kind: 'student', at: NOOK }] },
@@ -536,7 +547,6 @@ export default {
           id: 'ways',
           when: (c) => {
             closeClub(c);
-            tipPatrol(c);
             dress(c);
             shy(c);
             press(c);
@@ -592,14 +602,13 @@ export default {
       // They have understood what the truck is for.
       pressure: { limit: 13, rest: [12, 18], bands: ['engineers', 'drum'], goals: ['burn', 'kill', 'cut'], things: { burn: 'truck' } },
       beats: [
-        lifeBeat,
+        doors, lifeBeat,
         feedBeat,
         {
           // Not an event: the battery itself. Stays with the truck whatever else happens.
           id: 'battery',
           when: (c) => {
             closeClub(c);
-            tipPatrol(c);
             dress(c);
             shy(c);
             ease(c);
@@ -683,7 +692,7 @@ export default {
       ],
       pressure: { limit: 9, rest: [12, 20], mix: [war[5], war[6], lastPush[7]] },
       beats: [
-        lifeBeat,
+        doors, lifeBeat,
         feedBeat,
         {
           // How far they are, and everything that moves beside them. See drive.ts.
@@ -718,7 +727,7 @@ export default {
         cue('film/title'),
       ],
       beats: [
-        lifeBeat,
+        doors, lifeBeat,
         feedBeat,
         // For whoever came up another way.
         { id: 'there', when: (c) => !c.alive('van'), actions: van },

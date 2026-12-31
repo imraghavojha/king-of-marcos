@@ -94,7 +94,7 @@ In the same tick he is out ahead of it, so it is never inside him, and nobody en
 - Nobody is thrown by what he could not have noticed: a car has to be under way for 2 s (`car/off/<id>`), one with nobody in it and no route only pushes below 10 km/h, and a loose horse always. A car that a mission drives leaves nobody inside it either, its own men included.
 - `{ cars: 'soft' }` switches it off in a mission, `{ cars: 'solid' }` on again.
 - `meetCars()` and `meetMen()` run at the end of the tick. With tyres (`?car=2`) `bump(g, vehicle)` says which share of its speed the car owes, and a car faster than 7 m/s that comes from behind sends the mission event `car/warns` with its place about a second ahead, for a horn or tyres.
-- His own machine is told through `swept`, `floored` and his speed. A push grows and fades over a few ticks, because that machine carries on with the last one until it hears of the next. Whoever is thrown gets no push on top.
+- His own machine is told through `swept`, `floored` and his speed. A push grows and fades over a few ticks, because that machine carries on with the last one until it hears of the next. Whoever is thrown is told once how fast the car has him before it, and to which side he comes off it.
 
 Tests: `tests/sim/cars.test.ts`, and four players at 80 and 150 ms in `tests/net/cars.test.ts`.
 

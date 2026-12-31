@@ -206,7 +206,9 @@ test('a passive boss does not fight a scripted move toward another player', () =
   });
   for (let i = 0; i < 60; i++) g.tick();
   assert.ok(g.s.army.passive[0]);
-  assert.ok(Math.abs(g.s.army.view.z[0] + 0.2) < 0.001);
+  // Set down in him he stands before him, as close as two bodies can.
+  const { x, z } = g.s.army.view, p = g.s.players[0].position, apart = Math.hypot(x[0] - p[0], z[0] - p[2]);
+  assert.ok(apart > 0.4 && apart < 0.9, `${apart}`);
   assert.equal(g.s.players[0].health, 100);
 });
 

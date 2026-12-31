@@ -7,7 +7,7 @@ import type { World } from '../../../src/sim/world.ts';
 import { fit, unfit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, BROTHERS, type Mark } from './places.ts';
-import { along, alarmed, own, ring, ropeCut, sees, slot, sounds, step, wayTo, type Sound } from './ears.ts';
+import { along, alarmed, own, ring, ropeCut, sees, slot, sounds, step, stride, wayTo, type Sound } from './ears.ts';
 
 // Ten small things that go on in this library whether anybody comes or not. docs/LIFE.md says what they are for, NOTES.md has a line for
 // each. Every one of them makes a sound or takes one away. src/client/stage/missions/12-life.ts draws what they have in their hands.
@@ -117,7 +117,7 @@ function turn(c: C, i: number, to: ArrayLike<number>, share = 0.2) {
 }
 function does(c: C, i: number, how: Doing, looks?: Vec3) {
   const v = host(c).s.army.view, a = how === 'sit' ? anim.idle : anim[how];
-  v.pose[i] = how === 'sit' ? 1 : 4;
+  v.pose[i] = how === 'sit' ? 1 : how === 'carry' || how === 'brace' ? 3 : 4;
   if (v.anim[i] !== a) v.phase[i] = 0;
   v.anim[i] = a;
   v.phase[i] = (v.phase[i] + 0.02) % 1;
@@ -163,7 +163,7 @@ export function walks(c: C, i: number, key: string, to: Vec3, pace = 1.05, how: 
     [n[key + '/x'], n[key + '/y'], n[key + '/z']] = [tenth(v.x[i]), v.y[i], tenth(v.z[i])];
   }
   const old = v.yaw[i], d = (n[key + '/d'] += pace / 30), end = step(c, i, way(c, [n[key + '/x'], n[key + '/y'], n[key + '/z']], to), d, pace > 2), turned = v.yaw[i] - old;
-  v.pose[i] = 4;
+  v.pose[i] = 3;
   v.yaw[i] = wrap(old + wrap(turned) * 0.2);
   if (!end && how !== 'walk') v.anim[i] = anim[how as (typeof ANIMS)[number]];
   return end;
@@ -350,11 +350,12 @@ function chest(c: C, now: Sound[]) {
     if (t > 2.2) set(CARRIES, 'up');
   } else if (s === CARRIES) {
     n[key + '/loud'] = 1;
-    const next = (n[key + '/d'] = Math.min(ends(many), d + 0.85 / 30));
+    const together = men.every((i, k) => flat(place(c, i), hands[k]) < 0.12);
+    const next = (n[key + '/d'] = Math.min(ends(many), d + (together ? 0.85 / 30 : 0)));
     men.forEach((i, k) => {
       const v = host(c).s.army.view, q = along(CARRY, next + (k ? -0.95 : 0.95));
       halts(c, name('chest', k));
-      [v.x[i], v.z[i]] = [q.at[0], q.at[2]];
+      stride(c, i, q.at, false);
       does(c, i, 'carry', ahead);
       v.phase[i] = (v.phase[i] + 0.012) % 1;
     });
@@ -376,9 +377,8 @@ function chest(c: C, now: Sound[]) {
     const far = n[key + '/push'] ?? 0, side = (k: number, more: number) => by(pushed(many, far + more), k ? -0.05 : 0.05, k ? -0.36 : 0.36);
     if (far < PUSH) {
       if (!far && !men.map((i, k) => walks(c, i, name('chest', k), side(k, -0.8))).every(Boolean)) return;
-      n[key + '/push'] = Math.min(PUSH, far + 0.5 / 30);
-      const v = host(c).s.army.view;
-      men.forEach((i, k) => { const q = side(k, -0.8); halts(c, name('chest', k)); [v.x[i], v.z[i]] = [q[0], q[2]]; does(c, i, 'brace', side(k, 3)); });
+      if (men.every((i, k) => flat(place(c, i), side(k, -0.8)) < 0.12)) n[key + '/push'] = Math.min(PUSH, far + 0.5 / 30);
+      men.forEach((i, k) => { halts(c, name('chest', k)); stride(c, i, side(k, -0.8), false); does(c, i, 'brace', side(k, 3)); });
       return;
     }
     // A hand flat on the lid, both of them. It is a psalter each, and forty times that.
@@ -566,10 +566,10 @@ function tally(c: C, now: Sound[]) {
   // He comes no nearer to the door above than the end of his round. Everybody else needs luck to know when.
   const near = j >= 0 && g.s.army.hp[j] > 0 && Math.hypot(v.x[j] - areas.southUp.center[0], v.z[j] - 84) < (n[key + '/says'] === 2 ? 38 : 33), says = near ? 2 : 1;
   if (n[key + '/says'] !== says) { n[key + '/says'] = says; c.act({ signal: key + (near ? '/holds' : '/waves') }); }
-  // He has one more thing to do here: to get out. When nobody looks he has done it.
+  // Take the stair to the exit when the landing is clear.
   if (gave && since(c, key + '/gives') > 40 && !c.near(TALLY, 16) && !c.sees(TALLY, 60)) {
     const at: Vec3 = [-372, 0, 58];
-    p.position = [at[0], g.world.groundHeight(at[0], at[2], 3), at[2]];
+    c.act({ person: p.id, to: [at[0], g.world.groundHeight(at[0], at[2], 3), at[2]], pace: 'run' });
     n[key + '/out'] = c.tick;
     c.act({ signal: key + '/out' });
   }

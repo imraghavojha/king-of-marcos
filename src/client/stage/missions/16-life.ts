@@ -155,7 +155,7 @@ function lesson(f: Frame) {
     if (end && i < 4) f.put('life/lesson/sword' + i, 'laid', f.at(at, -0.1, 0, 0.1), { yaw: 1.4 + 0.2 * i, ground: true });
   }
   for (let i = 0; i < 9; i++) f.put('life/lesson/bag' + i, 'bag', f.at(SLATE, 0.35 + 0.1 * (i % 2), 0, -2.6 + (i % 5) * 1.25 + (i > 4 ? 0.6 : 0)), { yaw: 1.5 + 0.2 * Math.sin(i * 5), ground: true });
-  f.lamp('life/lesson/lamp', f.at(SLATE, -0.2, 0, 0.9), !over, 110);
+  f.lamp('life/lesson/lamp', f.at(SLATE, -0.2, 0, 0.9), !over && !f.is('hill'), 110);
 }
 
 // ---- 6

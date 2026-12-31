@@ -328,7 +328,14 @@ export default {
       done: (c) => {
         const bus = coach(c);
         if (c.id !== 'out') return false;
-        if (bus) return Math.hypot(bus.position[0] - -420, bus.position[2] - 221) < 24 && !!c.near(bus.position, 34);
+        if (bus) {
+          if (Math.hypot(bus.position[0] + 420, bus.position[2] - 221) < 24 && c.near(bus.position, 34)) return true;
+          // A player who made the whole journey on foot does not have to
+          // run back across town because the driver met a stalled vehicle.
+          if (bus.occupants.length || !c.inside('lobby')) { delete c.counters['hall/arrived']; return false; }
+          mark(c, 'hall/arrived');
+          return since(c, 'hall/arrived') > 12;
+        }
         return c.elapsed > 4 && c.inside('lobby');
       },
     },

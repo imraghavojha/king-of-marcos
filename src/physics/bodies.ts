@@ -13,7 +13,7 @@ export interface Body {
   /** Where he was wanted last, and now. */ lastX: number; lastZ: number; X: number; Y: number; Z: number; yaw: number;
   /** He keeps his place against everybody: he sits, kneels, is led by a scene. */ firm: boolean;
   /** Nothing moves him but whoever wants him: a player, whose own step has already asked the engine. */ led: boolean;
-  /** He goes through people but not through walls: he is thrown, or lies. */ loose: boolean;
+  /** He goes through people but not through walls and cars: he is thrown, or lies. */ loose: boolean;
   seen: number;
   /** Ticks for which he has not come where he is wanted. */ late: number;
   /** The tick in which he was last put somewhere. */ set: number;
@@ -31,8 +31,10 @@ export interface Want { firm?: boolean; led?: boolean; loose?: boolean; drops?: 
 
 /** Metres in one tick that are no step any more: whoever wants that has put him somewhere else. */
 const JUMP = 1.3;
-/** Metres per second that somebody on foot, and a horse, can do at most, also to catch up. */
-const FAST = { foot: 8.4, horse: 16 };
+/** Metres per second that somebody on foot, and a horse, can do at most, also to catch up. The pack behind the truck on the last mile comes up at 34. */
+const FAST = { foot: 8.4, horse: 36 };
+/** A horse that stands is not at full gallop in one tick, or it would be thrust into whatever stops it: so fast at once, and so much more than in the tick before. */
+const SETS_OFF = 16, GAINS = 14;
 const LINK = 1 / 30;
 /** Metres down that are an edge and no step. */
 const EDGE = 0.75;
@@ -47,9 +49,12 @@ function shapes(kind: number, b: Build, slim = 1) {
   if (slim !== 1) b = { ...b, r: b.r * slim };
   const out: [InstanceType<typeof RAPIER.ColliderDesc>, number][] = [];
   if (kind === Kind.horse) {
-    // From nose to croup, and the man on top of it: 2.4 m, for which every door is measured.
-    out.push([RAPIER.ColliderDesc.roundCuboid(b.r - 0.1, 0.36, 1.1, 0.1).setTranslation(0, STEP + 0.47, -0.1), WALLS | BODIES]);
-    out.push([RAPIER.ColliderDesc.capsule(0.27, 0.25).setTranslation(0, 1.87, 0.08), WALLS | BODIES]);
+    // From nose to croup, and the man on top of it with his helmet: 2.6 m, as he is drawn. No door lets him in.
+    out.push([RAPIER.ColliderDesc.roundCuboid(b.r - 0.1, 0.36, 1.08, 0.1).setTranslation(0, STEP + 0.47, -0.02), WALLS | BODIES]);
+    // Its neck and head: the nose is 1.6 m before him.
+    out.push([RAPIER.ColliderDesc.capsule(0.2, 0.16).setTranslation(0, 1.5, -1.42), WALLS | BODIES]);
+    // Flat on top: under something round he would be pushed down and through.
+    out.push([RAPIER.ColliderDesc.roundCylinder(0.52, 0.21, 0.04).setTranslation(0, 2.04, 0.08), WALLS | BODIES]);
     return out;
   }
   const low = STEP + 0.01, tall = Math.max(0.3, b.h - low), k = Math.min(b.r - 0.03, tall / 2 - 0.01);
@@ -94,7 +99,7 @@ export class Bodies {
     const firm = !!how.firm, led = !!how.led, loose = !!how.loose;
     if (led !== b.led) b.body.setBodyType(led ? RAPIER.RigidBodyType.KinematicPositionBased : RAPIER.RigidBodyType.Dynamic, true);
     if (firm !== b.firm) b.body.setAdditionalMass(firm ? 1e5 : how.build.mass, true);
-    if (loose !== b.loose) for (const c of b.colliders) c.setCollisionGroups(groups(kind, loose ? WALLS : kind === Kind.horse ? WALLS | BODIES : c === b.colliders[b.colliders.length - 1] ? BODIES : WALLS));
+    if (loose !== b.loose) for (const c of b.colliders) c.setCollisionGroups(groups(kind, loose ? WALLS | Kind.car | Kind.driven : kind === Kind.horse ? WALLS | BODIES : c === b.colliders[b.colliders.length - 1] ? BODIES : WALLS));
     b.drops = !!how.drops; b.there = !!how.there; b.led = led; b.firm = firm; b.loose = loose;
     if (yaw !== b.yaw) { b.body.setRotation(turned(yaw), true); b.yaw = yaw; }
     return b;
@@ -129,6 +134,7 @@ export class Bodies {
     }
     for (const b of this.all.values()) {
       if (b.placed && !b.led) continue;
+      /** How far he came in the tick before. */ const was = Math.hypot(b.x - b.wasX, b.z - b.wasZ);
       b.wasX = b.x; b.wasZ = b.z;
       if (b.led) {
         const far = Math.hypot(b.X - b.x, b.Z - b.z) > JUMP || Math.abs(b.Y - b.y) > JUMP, to = { x: b.X, y: b.Y, z: b.Z };
@@ -160,7 +166,7 @@ export class Bodies {
         if (!b.slim) { if ((b.late > TURNS || b.tries > 2) && Math.hypot(vx, vz) > (b.there ? 0.35 / LINK : 0.4) && space.inside(b.x, b.Y, b.z, b.build.r + 0.03, b.build.h)) this.turn(b, true); }
         else if ((this.tick + b.key) % 8 === 0 && !b.late && !space.inside(b.x, b.Y, b.z, b.build.r, b.build.h)) this.turn(b, false);
       }
-      const v = Math.hypot(vx, vz), top = b.kind === Kind.horse ? FAST.horse : FAST.foot,
+      const v = Math.hypot(vx, vz), top = b.kind === Kind.horse ? Math.min(FAST.horse, Math.max(SETS_OFF, was / LINK + GAINS)) : FAST.foot,
         // Whoever was held up catches up at a walk, or somewhat faster than he was sent.
         most = b.there ? Math.min(top, Math.max(2.2, (1.5 * Math.hypot(b.X - b.lastX, b.Z - b.lastZ)) / LINK)) : top;
       if (v > most && !b.loose) { vx *= most / v; vz *= most / v; }

@@ -11,7 +11,7 @@ import { unit as U } from './state.ts';
 
 /** Metres from a player within which somebody is a body, and from which he is none any more. Out there nobody sees him, and his plans move him alone. */
 const NEAR = 85, FAR = 95;
-const MAN: Build = { r: 0.28, h: 1.72, mass: 85 }, HEAVY: Build = { r: 0.3, h: 1.8, mass: 125 }, RIDER: Build = { r: 0.35, h: 2.45, mass: 560 }, DOG: Build = { r: 0.24, h: 0.8, mass: 35 },
+const MAN: Build = { r: 0.28, h: 1.72, mass: 85 }, HEAVY: Build = { r: 0.3, h: 1.8, mass: 125 }, RIDER: Build = { r: 0.35, h: 2.6, mass: 560 }, DOG: Build = { r: 0.24, h: 0.8, mass: 35 },
   PLAYER: Build = { r: 0.3, h: 1.75, mass: 100 }, LOW: Build = { r: 0.3, h: 1.29, mass: 100 }, PERSON: Build = { r: 0.27, h: 1.66, mass: 75 };
 /** Whoever sits, eats, works or lies has a chair, a bench or a bed round him, and is where his author put him. */
 const SETTLED = new Set([1, 2, 4]);
@@ -54,6 +54,8 @@ export function authority(g: Game) {
     const key = b.id[i], x = b.x[i], z = b.z[i], reach = bodies.all.has(key) ? FAR : NEAR;
     if (!eyes.some((e) => (e[0] - x) ** 2 + (e[2] - z) ** 2 < reach * reach)) continue;
     if (SETTLED.has(b.pose[i]) && !(b.flags[i] & 8)) continue;
+    // Into the saddle or out of it, or over somebody's shoulder: then he is in his horse or on that man, and goes where they go.
+    if ((s.counters[`saddle/${b.id[i]}`] ?? -9) >= s.time - 1) continue;
     const mounted = !!(b.flags[i] & 8), build = mounted ? RIDER : b.unit[i] === U.dog ? DOG : heavy.has(b.unit[i]) ? HEAVY : MAN;
     moved.push([i, bodies.want(key, mounted ? Kind.horse : Kind.person, x, b.y[i], z, mounted ? b.yaw[i] : 0, { build, firm: !!(b.pose[i] && b.pose[i] < 7) || a.stun[i] > 0 && !a.thrown[i] && !a.vx[i], loose: !!a.thrown[i], drops: a.vy[i] < 0, fresh: !here && (!was || i >= was.count || was.id[i] !== key) })]);
   }

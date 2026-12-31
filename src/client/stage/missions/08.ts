@@ -1,4 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
+import { DRIVER_SEAT, SEATS } from '../../../../content/missions/08-command-performance/places.ts';
 import { STAGE, SWING, across, stagePoint, swingAt, swingHeight } from '../../../../content/missions/08-command-performance/machines.ts';
 import { LASTS, SCENES, beamAt, chargeAt, waveAt } from '../../../../content/missions/08-command-performance/scenes.ts';
 import { HANDS, TABLE, scenes } from '../../../../content/missions/08-command-performance/life.ts';
@@ -26,8 +27,6 @@ export function carriage(f: Frame) {
 }
 
 type Carriage = NonNullable<ReturnType<typeof carriage>>;
-/** Where the four sit. The one who holds the other sits by the aisle from the start, so that nobody jumps across it. */
-const SEATS: Vec3[] = [[-0.93, 0.63, -2.26], [0.93, 0.63, -2.26], [-0.93, 0.63, -1.44], [-0.47, 0.63, -1.44]];
 /** From the origin of the bus down to the road, and half its length and width with room for a pair of shoulders. */
 const ROAD = 0.03, LONG = 6.7, WIDE = 1.75, DOORSTEP: Vec3 = [1.75, ROAD, -5.0];
 /** From the spot where he stopped round the bus to the front door, up the step and along the aisle, at a run and never a jump. */
@@ -43,14 +42,15 @@ export function boards(bus: Pick<Carriage, 'yaw' | 'at' | 'position'>, from: Vec
   way.push(DOORSTEP);
   const outside = way.length - 1;
   way.push([0.95, 0.63, -4.9], [0, 0.63, -4.3], [0, 0.63, seat[2]], seat);
-  const long = way.slice(1).map((p, n) => Math.hypot(p[0] - way[n][0], p[2] - way[n][2])), all = long.reduce((a, b) => a + b, 0);
-  let left = Math.max(0, t) * Math.max(4.4, all / 4.6);
+  const long = way.slice(1).map((p, n) => Math.hypot(p[0] - way[n][0], p[2] - way[n][2]));
+  let left = Math.max(0, t);
   for (let n = 0; n < long.length; n++) {
-    if (left < long[n]) {
-      const at = mix(way[n], way[n + 1], left / long[n]);
+    const duration = long[n] / (n < outside ? 5.3 : 1.6);
+    if (left < duration) {
+      const at = mix(way[n], way[n + 1], left / duration);
       return { at: bus.at(...at), pose: n < outside ? 'run' : 'walk', yaw: face(bus.at(...way[n]), bus.at(...way[n + 1])) };
     }
-    left -= long[n];
+    left -= duration;
   }
   return { at: bus.at(...seat), pose: 'sit', yaw: bus.yaw };
 }
@@ -73,7 +73,7 @@ function theFour(f: Frame) {
       note.pitch = 1.56 * drop * drop;
       note.fall = drop;
       note.position = f.at(note.position, 0, 0.12 * drop);
-    } else if (bus && f.is('page', 'complete')) {
+    } else if (bus && f.is('page', 'complete') && f.has('bus/in/' + i)) {
       note.position = bus.at(...SEATS[i]);
       note.pose = 'sit';
       note.yaw = bus.yaw;
@@ -87,7 +87,7 @@ function theFour(f: Frame) {
   const driver = f.notes.find((n) => n.key === 'person:driver');
   if (!driver) return;
   driver.role = 'mechanic';
-  if (bus && f.is('page', 'complete')) { driver.position = bus.at(-0.78, 0.6, -4.55); driver.pose = 'sit'; driver.yaw = bus.yaw; }
+  if (bus && f.is('page', 'complete')) { driver.position = bus.at(...DRIVER_SEAT); driver.pose = 'sit'; driver.yaw = bus.yaw; }
   else if (f.is('bridge')) driver.pose = 'wave';
 }
 

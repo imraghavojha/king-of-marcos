@@ -46,6 +46,10 @@ const links = [
   [7, 24],
   [14, 20],
 ];
+/** Hips, chest, neck, shoulders and thighs: one stiff piece, as it is drawn. */
+const TRUNK = [0, 3, 4, 7, 14, 20, 24];
+/** Neck, shoulder, elbow, wrist, and hip, knee, ankle: links from the trunk outwards. */
+const LIMBS = [[4, 5], [7, 8], [8, 9], [14, 15], [15, 16], [20, 21], [21, 22], [24, 25], [25, 26]].map(([a, b]) => links.findIndex((l) => l[0] === a && l[1] === b));
 const child = [3, -1, -1, 4, 5, -1, -1, 8, 9, -1, -1, -1, -1, -1, 15, 16, -1, -1, -1, -1, 21, 22, -1, -1, 25, 26];
 const anchor = [
   0, 0, 0, 0, 4, 5, 0, 7, 8, 9, 9, 9, 9, 0, 14, 15, 16, 16, 16, 16, 20, 21, 22, 22, 24, 25, 26, 26, 5, 5, 30, 31, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -56,6 +60,8 @@ const delta = new Vector3(),
   direction = new Vector3(),
   v = new Vector3(),
   q = new Quaternion(),
+  middle = new Vector3(),
+  before = new Vector3(),
   axis = new Vector3(1, 0, 0);
 const step = 1 / 60;
 const restTurn = new Quaternion();
@@ -89,8 +95,6 @@ class Fall {
   private water = false;
   private motion!: DeathMotion;
   private contacted = new Uint8Array(BONES);
-  private shoulder = new Vector3();
-  private nowShoulder = new Vector3();
   private chestTurn = new Quaternion();
   private grounded = 0;
   private due = 0;
@@ -118,7 +122,7 @@ class Fall {
       this.prev[i].set(p.x - speed[0]*step, p.y - speed[1]*step, p.z - speed[2]*step);
     }
     for (let i = 0; i < links.length; i++) this.lengths[i] = this.p[links[i][0]].distanceTo(this.p[links[i][1]]);
-    this.shoulder.subVectors(this.start[14], this.start[7]).normalize();
+    this.chestTurn.identity();
     this.resumed = m.physics = true;
     m.frozen = false;
     m.ride = undefined;
@@ -170,7 +174,7 @@ class Fall {
       this.prev[i].copy(this.p[i]).addScaledVector(v, -step);
     }
     for (let i = 0; i < links.length; i++) this.lengths[i] = this.p[links[i][0]].distanceTo(this.p[links[i][1]]);
-    this.shoulder.subVectors(this.start[14], this.start[7]).normalize();
+    this.chestTurn.identity();
     m.physics = true;
     if (this.limb >= 0) {
       // Omit the mixed triangles at the knee. Vertices below it stay bound to the detached calf.
@@ -181,6 +185,47 @@ class Fall {
       stamp[56] = rig.rest[this.limb].y;
       stamp[57] = rig.rest[this.limb].z;
       stamp[58] = 0.19;
+    }
+  }
+  /** The links alone let the trunk give: a hip came a hand's breadth off the pelvis. This is the turn that fits all of its points best (Müller 2016), and they go there. */
+  private stiff() {
+    const { p, start, chestTurn: turn } = this, m = this.fits.fill(0);
+    middle.set(0, 0, 0); before.set(0, 0, 0);
+    for (const i of TRUNK) { middle.add(p[i]); before.add(start[i]); }
+    middle.divideScalar(TRUNK.length); before.divideScalar(TRUNK.length);
+    for (const i of TRUNK) {
+      const a = p[i], b = start[i], x = b.x - before.x, y = b.y - before.y, z = b.z - before.z, X = a.x - middle.x, Y = a.y - middle.y, Z = a.z - middle.z;
+      m[0] += X * x; m[1] += Y * x; m[2] += Z * x; m[3] += X * y; m[4] += Y * y; m[5] += Z * y; m[6] += X * z; m[7] += Y * z; m[8] += Z * z;
+    }
+    for (let n = 0; n < 6; n++) {
+      let on = 1e-9; delta.set(0, 0, 0);
+      for (let k = 0; k < 3; k++) {
+        v.set(k === 0 ? 1 : 0, k === 1 ? 1 : 0, k === 2 ? 1 : 0).applyQuaternion(turn);
+        direction.set(m[k * 3], m[k * 3 + 1], m[k * 3 + 2]);
+        on += v.dot(direction); delta.add(v.cross(direction));
+      }
+      delta.divideScalar(Math.abs(on) + 1e-9);
+      const by = delta.length();
+      if (by < 1e-5) break;
+      turn.premultiply(q.setFromAxisAngle(delta.divideScalar(by), Math.min(by, 1.5))).normalize();
+    }
+    for (const i of TRUNK) p[i].subVectors(start[i], before).applyQuaternion(turn).add(middle);
+  }
+  private readonly fits = new Float64Array(9);
+  /** The passes above leave a leg on rubble a few centimetres too long or too short, and one saw the gap at the knee. From the trunk outwards every
+   * joint comes to exactly as far as the bone is long; where the ground is in the way the bone lies on it. */
+  private limbs() {
+    const { p } = this;
+    for (const j of LIMBS) {
+      const [i, k] = links[j], a = p[i], b = p[k], long = this.lengths[j];
+      if (k === this.limb) continue;
+      delta.subVectors(b, a);
+      b.copy(a).addScaledVector(delta, long / Math.max(0.0001, delta.length()));
+      const up = this.floor[k] - a.y;
+      if (b.y >= this.floor[k] || Math.abs(up) >= long) continue;
+      const flat = Math.hypot(b.x - a.x, b.z - a.z), wide = Math.sqrt(long * long - up * up);
+      if (flat < 0.001) continue;
+      b.set(a.x + ((b.x - a.x) * wide) / flat, this.floor[k], a.z + ((b.z - a.z) * wide) / flat);
     }
   }
   collide(other: Fall) {
@@ -285,7 +330,9 @@ class Fall {
             this.contacted[i] = 1;
           }
         }
+        this.stiff();
       }
+      this.limbs();
       // Friction and restitution run once per time step, independent of the
       // constraint iteration count. A wet impact has a much longer slide.
       for (let j = 0; j < points.length; j++) {
@@ -317,17 +364,6 @@ class Fall {
       this.quiet = energy < 0.00019 && this.grounded > 3 ? this.quiet + 1 : 0;
     }
     const done = (this.time > 1.05 && this.quiet >= 12) || (this.time > 2.45 && (this.grounded > 2 || this.water)) || this.time > 7;
-    // Resolve the second axis of the trunk. A single spine vector cannot
-    // carry shoulder torque, so a sideways hit would otherwise lose its twist.
-    const upright = direction.subVectors(this.start[4], this.start[0]).normalize();
-    const leaning = delta.subVectors(p[4], p[0]).normalize();
-    this.chestTurn.setFromUnitVectors(upright, leaning);
-    const across = v.copy(this.shoulder).applyQuaternion(this.chestTurn);
-    across.addScaledVector(leaning, -across.dot(leaning)).normalize();
-    this.nowShoulder.subVectors(p[14], p[7]);
-    this.nowShoulder.addScaledVector(leaning, -this.nowShoulder.dot(leaning)).normalize();
-    const twist = Math.atan2(direction.crossVectors(across, this.nowShoulder).dot(leaning), across.dot(this.nowShoulder));
-    this.chestTurn.premultiply(q.setFromAxisAngle(leaning, twist));
     for (let i = 0; i < BONES; i++) {
       const index = anchor[i],
         end = child[i];

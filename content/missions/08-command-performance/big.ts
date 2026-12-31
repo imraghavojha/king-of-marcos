@@ -31,7 +31,7 @@ const LIGHTS: Record<string, [number, number]> = { king: [2.4, 2.2], first: [-1.
 /** Nobody is hurried past it: the next part begins when somebody looks. */
 const acted = { behind: 'below', truce: true, drawn: 'rise', men: 'look', stand: front, faces: true, atMost: 16 } as const, swings = (n: number, next: string[] = []) => [...next.map(cue), { piece: 'blade/' + n, do: 'then' as const, in: n ? 0.2 : 0 }], swaps = (n: number) => [{ piece: 'blade/' + (n - 1), do: 'remove' as const }, { piece: 'blade/' + n, do: 'start' as const }];
 export const death: Big = {
-  place: 'moment',
+  place: 'moment', fromHereAfter: 45,
   late: front,
   steps: [
     { id: 'king', behind: 'below', matters: back(), truce: true, drawn: 'rise', men: 'look', stand: front, actions: [cue('death/king'), { piece: 'king', do: 'start' }, { piece: 'blade/0', do: 'start' }, lines.ends] },
@@ -76,7 +76,7 @@ const wide = SPOTS([[-1, 3.9], [1, 3.9], [-2.6, 4], [2.6, 4]]), hole = stagePoin
 const RUN: Record<string, Vec3> = { sparks: stagePoint(-3, 1.2, 0.05), mast: stagePoint(3, 1.6, 0.05), trees: stagePoint(-1.6, 2.6, 0.05), castle: hole, grid: stagePoint(0, 4.2, 0.05), 'look back': stagePoint(3.4, 4, 0.05) };
 const at = (u: number, v: number, up: number, half: Vec3, pull = 0.9) => ({ at: stagePoint(u, v, up), half, pull, wider: 9, back: 0.8 });
 export const fall: Big = {
-  place: 'moment',
+  place: 'moment', fromHereAfter: 45,
   late: wide,
   steps: [
     { id: 'sparks', behind: 'below', matters: at(3.4, -3.4, 2.2, [2.2, 2.2, 0.4]), stand: wide, men: 'flee', actions: [cue('fall/sparks'), { collapse: building, panels: [bars[1], bars[2]] }, { piece: 'wreck/batten', do: 'start', in: 1.2 }, lines.burns] },
@@ -88,7 +88,7 @@ export const fall: Big = {
   ],
 };
 /** Everybody who works in the house. They came down on him in the middle of the fire, five of them, and one struck him while he looked up at the castle. */
-const STAFF = ['lobby', 'carpenters', 'lampCrew', 'wings', 'props', 'studio'];
+const STAFF = ['lobby', 'carpenters', 'wings', 'props', 'studio'];
 export function falling(c: C) {
   if (c.id !== 'fall') return;
   // Nobody fights with somebody who is watching this, and nobody is left to run after.
@@ -105,8 +105,7 @@ export function falling(c: C) {
     if (Math.abs(u - GATE.u) > GATE.wide + 1.9 || d < 0 || d > GATE.top + 0.5) continue;
     if (Math.abs(u - GATE.u) < GATE.wide && d > GATE.low && d < GATE.high) { c.act(cue('gate/stood')); continue; }
     if (p.health > 25) { const amount = Math.min(25, p.health - 25); p.health -= amount; host(c).events.push({ type: 'playerHurt', player: p.id, from: stagePoint(u, GATE.foot, 3), amount }); }
-    // Through the painted boards, and up again on top of them.
+    // The moving boards own foot contact throughout the fall.
     p.floored = 30;
-    p.position[1] = STAGE + 0.35;
   }
 }

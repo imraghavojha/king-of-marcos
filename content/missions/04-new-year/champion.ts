@@ -537,7 +537,7 @@ function stand(ctx: MissionContext, i: number, to?: Vec3) {
 }
 /** One tick of a way of his own, whichever way he looks. False when something stands there. */
 function tread(ctx: MissionContext, i: number, dx: number, dz: number, pace: number, left?: number) {
-  const g = host(ctx), v = g.s.army.view, far = Math.hypot(dx, dz) || 1, speed = gather(g, i, dx, dz, pace, left),
+  const g = host(ctx), v = g.s.army.view, far = Math.hypot(dx, dz) || 1, speed = gather(g, i, dx, dz, Math.min(5.5, pace), left),
     X = v.x[i] + ((dx / far) * speed) / 30, Z = v.z[i] + ((dz / far) * speed) / 30, y = g.world.groundHeight(X, Z, v.y[i] + 0.4);
   if (Math.abs(y - v.y[i]) > 0.42 || g.world.blocked(X, y, Z, 0.34, 1.75)) return false;
   // placed: one step of his own, after the line above has asked the ground and the walls.
@@ -779,10 +779,6 @@ function lost(ctx: MissionContext, i: number): boolean {
   // He stays where he knelt, whatever goes on around him.
   a.passive[i] = v.pose[i] = 1;
   a.orders[i] = a.wind[i] = a.stun[i] = 0;
-  c['ch/kx'] ??= v.x[i];
-  c['ch/kz'] ??= v.z[i];
-  v.x[i] = c['ch/kx'];
-  v.z[i] = c['ch/kz'];
   a.vx[i] = a.vz[i] = 0;
   v.anim[i] = anim.kneel;
   if (t > 2.5 && mark(ctx, 'king/hand')) {

@@ -4,8 +4,9 @@ import type { ParkedChange, ParkedFile, ParkingArea } from '../shared/parked.ts'
 import { Parking } from './parking.ts';
 import { Trees, roundThings } from '../shared/trunks.ts';
 import type { VehicleState } from '../shared/types.ts';
-import { vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
+import { vehicleHeight, withinVehicle, type Motion } from '../shared/vehicle.ts';
 import { onDeck } from './water.ts';
+import { Driver } from '../physics/driver.ts';
 import { Walker } from '../physics/walker.ts';
 import { Columns, STRIDE } from './floors.ts';
 import type { CompiledBuilding, Panel } from '../shared/city.ts';
@@ -342,8 +343,15 @@ export class World implements MovementWorld {
   private walker?: Walker;
   /** What a player walks on: the engine's town around him, as it is at this tick. */
   walk(p: PlayerState) { return (this.walker ??= new Walker(this)).at(p); }
+  /** The shortest way out of whatever he is in, cars with somebody at the wheel included. Null: there is none, he is wedged. */
+  clear(p: PlayerState, r: number, h: number) { return (this.walker ??= new Walker(this)).clear(p, r, h); }
+  private driver?: Driver;
+  /** One step of the body of a vehicle, past everything that is solid. */
+  drive(v: VehicleState, at: Motion, mass: number, inertia: number, ahead = 0, strikes?: (panels: readonly number[]) => boolean) {
+    return (this.driver ??= new Driver((this.walker ??= new Walker(this)).space)).go(v, at, mass, inertia, ahead, strikes);
+  }
   /** After a restart it is loaded anew, so that the same save always goes on in the same way. */
-  rest() { this.walker?.free(); this.walker = undefined; }
+  rest() { this.walker?.free(); this.walker = this.driver = undefined; }
   boats?: readonly VehicleState[];
   steerCrew?: boolean;
   crew?: MovementWorld['crew'];

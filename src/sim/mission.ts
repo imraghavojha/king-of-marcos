@@ -353,6 +353,9 @@ export interface BigStep {
 }
 /** The big moment of an act. See SETPIECES.md. */
 export interface Big {
+  /** Run the scene from the party's own positions after this many seconds in the act.
+   * Players still approaching can join the action without a cut to a different place. */
+  fromHereAfter?: number;
   /** Seconds the crew gets to come together, instead of seven. Whoever is not there after that is not put there: he sees it from where he is. */
   waits?: number;
   /** Optional upper limit in seconds for a friend still on the way. A stationary friend gets the usual seven, one who is walking the last 12 m up to eight more. */
@@ -376,6 +379,8 @@ export interface Beat {
 }
 export interface Act {
   id: string;
+  /** Free ground for a fresh start at this act when the previous goal is a moving target. */
+  resumeAt?: Vec3;
   /** At most four words, shown once. */
   goal?: string;
   /** Names from Mission.areas. Together they are all the ground of this act. */

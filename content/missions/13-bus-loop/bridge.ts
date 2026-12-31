@@ -283,15 +283,14 @@ function hold(c: C) {
   c.act({ signal: 'hurt/safe' });
 }
 const OURS = ['bridgemen', 'outside', 'nest', 'winch', 'ladder', 'bridge/waits'];
-/** They know where that bridge will come down, and have left the garage. Those nobody is near are simply gone: on a narrow stair men who run away are a cork. */
+/** They know where that bridge will come down, and have left the garage. Those out of reach flee before the bridge arrives. */
 function clearDecks(c: C, near: number) {
-  const { s } = host(c), v = s.army.view, gone: number[] = [];
+  const { s } = host(c), v = s.army.view;
   for (let i = 0; i < v.count; i++) {
     if (!(s.army.hp[i] > 0) || v.engine[i] || OURS.includes(s.army.groups[s.army.group[i]])) continue;
     const x = v.x[i] + 600, z = v.z[i] + 36.1, a = -0.704 * x - 0.71 * z, o = 0.71 * x - 0.704 * z;
-    if (a > -24 && a < 48 && o > -46 && o < 3 && !c.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < near)) gone.push(v.id[i]);
+    if (a > -24 && a < 48 && o > -46 && o < 3 && !c.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < near)) pose(host(c), i, 'flee');
   }
-  for (const id of gone) c.retire(id);
 }
 /** The parapet where the bridge comes down. By place: panel numbers change with every build of the garage. */
 function crush(c: C) {
@@ -336,18 +335,8 @@ function climbers(c: C) {
   }
   if (!['across', 'taut'].includes(c.big)) return;
   const most = 3 + Math.min(3, c.players.length);
-  // Over the parapet head first, a few stumbling steps, and only then after somebody. Beside the wall he would turn round and look for another way.
-  if (code >= 0) for (let i = 0; i < army.view.count; i++) {
-    if (army.group[i] !== code || !(army.hp[i] > 0) || army.climb[i] || army.view.y[i] < 24.5) continue;
-    if (army.view.y[i] < 25) army.vy[i] = 0;
-    const o = 0.71 * (army.view.x[i] + 600) - 0.704 * (army.view.z[i] + 36.1);
-    if (army.stun[i] > 2 || o < -3.6 || o > 0.4) continue;
-    army.stun[i] = 7;
-    // Or it counts as a fall of thirty metres when he stands again.
-    army.vy[i] = 0;
-    army.vx[i] = 0.71 * -4.4;
-    army.vz[i] = -0.704 * -4.4;
-  }
+  // The army owns the transition off the last rung. A second shove
+  // here pushed the climber through the parapet.
   LADDERS.forEach(({ a }, i) => {
     const n = c.counters['climbed/' + i] ?? 0;
     if (!ladderUp(c, i) || n >= most || t < 1.6 + i * 1.3 + n * 3.1 || c.remaining('ladder') > 5) return;
@@ -473,14 +462,8 @@ function makeRoom(c: C) {
   if (!(age >= 6)) return;
   delete c.counters[key];
   if (!lee || age > 6 || lee.mode !== 'wait' || c.players.some((p) => p.stunt?.kind === 'hang')) return;
-  const { world, s } = host(c), [x, y, z] = lee.position, e = world.course!.edge(0);
-  if (s.errands.lee) return;
-  for (let i = 1; i <= 7; i++) {
-    const a = x - e.ox * i / 10, b = z - e.oz * i / 10;
-    if (Math.abs(world.groundHeight(a, b, y + 0.6) - y) > 0.08 || world.blocked(a, y + 0.02, b, 0.32, 1.7)) return;
-    if (c.players.some((p) => Math.abs(p.position[1] - y) < 1.6 && Math.hypot(p.position[0] - a, p.position[2] - b) < 0.6)) return;
-  }
-  s.errands.lee = { way: [x, y, z, x - e.ox * 0.65, y, z - e.oz * 0.65], done: 0, run: false, pace: 1.2 };
+  const g = host(c), e = g.world.course!.edge(0);
+  if (!g.s.errands.lee) c.act({ person: 'lee', to: [lee.position[0] - e.ox * 0.75, lee.position[1], lee.position[2] - e.oz * 0.75], pace: 'walk' });
 }
 /** Somebody runs along the bridge, or nobody is on it any more and one of them looks back at the tower. */
 const gives = (c: C) => (off(c) ? since(c, 'taut/began') > 2.5 && (upright(c).some((p) => faces(p, SHORT)) || since(c, 'taut/began') > 4.5) : c.players.some((p) => p.health > 0 && faces(p, edge(15, 2.6))));

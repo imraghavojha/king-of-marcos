@@ -1,8 +1,9 @@
 import RAPIER, { type Collider, type RigidBody } from './rapier.ts';
 import { fromMatrix, panelShapes, turned, upright } from './shapes.ts';
 import { manned } from '../shared/solid.ts';
-import { handling, vehicleHeight } from '../shared/vehicle.ts';
+import { heading, outline } from '../shared/vehicle.ts';
 import type { Vec3, VehicleState } from '../shared/types.ts';
+import type { Hull } from '../sim/parking.ts';
 import type { World } from '../sim/world.ts';
 
 // The town as the engine sees it. Everything that is solid is in here with its real shape, loaded around whoever needs it, and there is nothing else:
@@ -13,6 +14,7 @@ export const Kind = {
   /** Walls, columns, furniture, roofs, ground solids. */ solid: 1,
   /** A floor or a stair of a house. Under it nobody asks for the lawn. */ floor: 2,
   /** Holds bodies back and is nothing else: bars of an open rail, a hand on a belt. */ holds: 8,
+  /** One that stands in for a vehicle while it meets something (driver.ts). */ stand: 4,
   tree: 16, parked: 32, piece: 64, car: 128,
   person: 256, horse: 512, player: 1024, engine: 2048,
   /** Kerbs, decks, walks and steps of the ground. */ ground: 4096,
@@ -64,7 +66,7 @@ function mapOf({ boxes, ground }: World) {
   return map;
 }
 
-/** What a collider stands for: a panel (its number), a trunk, a parked car, a piece of the course, a vehicle or a body. */
+/** What a collider stands for: a panel (its number), a solid of the ground (-1 minus its number), a trunk, a parked car, a piece of the course, a vehicle or a body. */
 export interface Owner { kind: number; id: number }
 
 export class Space {
@@ -78,7 +80,7 @@ export class Space {
   private panels = new Map<number, { list: Collider[]; held: number }>();
   private solids = new Map<number, { c: Collider | null; held: number }>();
   private trunks = new Map<number, { c: Collider | null; held: number }>();
-  private parked = new Map<number, { colliders: Collider[]; x: number; y: number; z: number; yaw: number; used: number }>();
+  private parked = new Map<number, { body: RigidBody; colliders: Collider[]; x: number; y: number; z: number; yaw: number; used: number }>();
   private pieces = new Map<number, { body: RigidBody; tick: number }>();
   private cars = new Map<number, { body: RigidBody; colliders: Collider[] }>();
   private seen = -1;
@@ -158,7 +160,7 @@ export class Space {
     for (let j = 0; j < 12; j += 3) pts.push(a[p + j], a[p + j + 1], a[p + j + 2], a[p + j], a[p + j + 1] - depth, a[p + j + 2]);
     // The floor of an underpass is a floor and nothing that anybody runs into.
     const d = kind === 7 ? null : RAPIER.ColliderDesc.convexHull(new Float32Array(pts));
-    return d ? this.own(this.engine.createCollider(d.setFriction(0)), kind <= 3 || kind === 9 ? Kind.ground : Kind.solid, p) : null;
+    return d ? this.own(this.engine.createCollider(d.setFriction(0)), kind <= 3 || kind === 9 ? Kind.ground : Kind.solid, -1 - p) : null;
   }
   private trunk(i: number) {
     const t = this.town.trees!, o = i * 6, d = t.data, half = (d[o + 4] * 0.6 + 0.5) / 2;
@@ -170,17 +172,32 @@ export class Space {
     if (was) {
       was.used = this.clock;
       if (was.x === x && was.y === y && was.z === z && was.yaw === yaw) return;
-      for (const c of was.colliders) this.drop(c);
+      was.x = x; was.y = y; was.z = z; was.yaw = yaw;
+      was.body.setTranslation({ x, y, z }, false); was.body.setRotation(turned(yaw), false);
+      this.stale = true;
+      return;
     }
-    const c = Math.cos(yaw), s = Math.sin(yaw), q = turned(yaw), colliders = car.hulls.map((h) => {
-      const v = (h.front + h.back) / 2;
-      return this.own(this.engine.createCollider(RAPIER.ColliderDesc.cuboid(h.width, (h.top - h.bottom) / 2, Math.abs(h.back - h.front) / 2).setTranslation(x + v * s, y + (h.top + h.bottom) / 2, z + v * c).setRotation(q).setFriction(0)), Kind.parked, id);
-    });
-    this.parked.set(id, { colliders, x, y, z, yaw, used: this.clock });
+    const body = this.engine.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x, y, z).setRotation(turned(yaw))), colliders = car.hulls.map((h) =>
+      this.own(this.engine.createCollider(RAPIER.ColliderDesc.cuboid(h.width, (h.top - h.bottom) / 2, Math.abs(h.back - h.front) / 2).setTranslation(0, (h.top + h.bottom) / 2, (h.front + h.back) / 2).setDensity(0).setFriction(0), body), Kind.parked, id));
+    this.parked.set(id, { body, colliders, x, y, z, yaw, used: this.clock });
   }
+  /** Parked cars round a place, where they are and what they consist of. */
+  lots(x: number, z: number, r: number, each: (at: { x: number; y: number; z: number; yaw: number }, id: number, hulls: readonly Hull[]) => void) {
+    for (const [id, p] of this.parked) if ((p.x - x) ** 2 + (p.z - z) ** 2 < r * r) each(p, id, this.town.lot!.bodies.get(id)!.hulls);
+  }
+  /** Something in here is not where it was, and the next question has to know. */
+  soil() { this.stale = true; }
 
   /** What has broken, fallen, been pushed or come back since the last time. */
   sync(pushing = false) {
+    this.mend();
+    this.move(null, pushing);
+    if (++this.clock % LOOKS) return;
+    for (const [k, cell] of this.cells) if (this.clock - cell.used > KEEPS) this.unload(k);
+    for (const [id, p] of this.parked) if (this.clock - p.used > KEEPS) { for (const c of p.colliders) this.owners.delete(c.handle); this.engine.removeRigidBody(p.body); this.parked.delete(id); }
+  }
+  /** Walls and trunks that have broken or come back, and parked cars that have been pushed. */
+  mend() {
     const w = this.town, { course } = w;
     // Panels that a piece takes along are gone with its first tick, and nobody says so.
     let taken = 0;
@@ -201,10 +218,6 @@ export class Space {
       }
     }
     if (w.lot) for (const car of w.lot.changed) if (this.parked.has(car.home.id)) this.park(car.home.id);
-    this.move(null, pushing);
-    if (++this.clock % LOOKS) return;
-    for (const [k, cell] of this.cells) if (this.clock - cell.used > KEEPS) this.unload(k);
-    for (const [id, p] of this.parked) if (this.clock - p.used > KEEPS) { for (const c of p.colliders) this.drop(c); this.parked.delete(id); }
   }
   /** How much is loaded, for whoever measures. */
   get size() { return this.owners.size; }
@@ -232,9 +245,10 @@ export class Space {
       this.pieces.set(i, { body, tick: course.now });
     }
     if (boats) for (const v of boats) {
-      const known = this.cars.get(v.id), there = v.held === undefined && v.kind !== 'glassBoat' && v !== own;
+      // One that a piece of the course carries along is that piece. A number that no such piece belongs to only locks its doors.
+      const known = this.cars.get(v.id), there = (v.held === undefined || (v.held >= 0 && course?.def.pieces?.[v.held]?.vehicle === undefined)) && v.kind !== 'glassBoat' && v !== own;
       if (!there) { if (known) this.forget(v.id); continue; }
-      const [x, y, z] = v.position, [a, b, c, d] = v.rotation;
+      const [x, y, z] = v.position, [a, b, c, d] = heading(v);
       const kind = manned(v) ? Kind.driven : Kind.car;
       if (known) {
         for (const o of known.colliders) if (this.owners.get(o.handle)!.kind !== kind) this.own(o, kind, v.id);
@@ -245,9 +259,9 @@ export class Space {
         this.stale = true;
         continue;
       }
-      const { width, length } = handling[v.kind], tall = vehicleHeight[v.kind], low = v.kind === 'horse' ? 0.55 : 0.2,
+      const { wide, front, back, low, top } = outline[v.kind],
         body = this.engine.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, y, z).setRotation({ x: a, y: b, z: c, w: d }));
-      this.cars.set(v.id, { body, colliders: [this.own(this.engine.createCollider(RAPIER.ColliderDesc.cuboid(width, (tall - low) / 2, length).setTranslation(0, (tall + low) / 2, 0).setFriction(0), body), kind, v.id)] });
+      this.cars.set(v.id, { body, colliders: [this.own(this.engine.createCollider(RAPIER.ColliderDesc.cuboid(wide, (top - low) / 2, (front + back) / 2).setTranslation(0, (top + low) / 2, (back - front) / 2).setDensity(0).setFriction(0), body), kind, v.id)] });
     }
     if (boats) for (const id of this.cars.keys()) if (!boats.some((v) => v.id === id)) this.forget(id);
   }
@@ -257,8 +271,6 @@ export class Space {
     this.engine.removeRigidBody(known.body);
     this.cars.delete(id);
   }
-  /** Something in here is not where it was, and the next question has to know. */
-  soil() { this.stale = true; }
   /** Questions find what has just been added or moved. The engine only learns that in a step, so this is one of no time worth speaking of. With none at
    * all it forgets what stands still: of 300 walls three in a hundred could not be found any more (tests/physics/space.test.ts). */
   fresh() {

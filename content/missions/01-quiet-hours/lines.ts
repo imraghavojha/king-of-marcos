@@ -57,7 +57,8 @@ export const lines = {
   mechanic2: say('mechanic', 'Battery’s dead. I need a minute. Keep them off me!'),
   lit: say('mechanic', 'They’ve lit it! Get them off my truck!'),
   mechanic3: say('mechanic', 'Almost. Hold those cables on!'),
-  mechanic4: must('mate', 'Get in the flashing truck!'),
+  // This call can still be on screen after the driver has taken the wheel.
+  mechanic4: must('mate', 'The truck’s running! Go!'),
   // Way out
   block: say('player', 'I’m not stopping.'),
   stop: say('father', 'Hey! Hey! We’ve got a kid here!'),

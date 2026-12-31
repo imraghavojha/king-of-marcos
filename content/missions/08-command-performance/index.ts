@@ -1,7 +1,7 @@
 import type { Action, Encounter, Group, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, bars, building, gaps, rooms, seats, start, structures } from './places.ts';
-import { bus, readyToLeave, cast, depart, evening, everybody, freed, next, onBoards, onstage, stopped, ties } from './show.ts';
+import { bus, readyToLeave, cast, marks, depart, evening, everybody, freed, next, onBoards, onstage, stopped, ties } from './show.ts';
 import { RACKS, WORN, costume, loud } from './wardrobe.ts';
 import { death, fall } from './big.ts';
 import { passed, queueUp } from './call.ts';
@@ -75,7 +75,7 @@ export default {
     { vehicle: 'bus', at: 'busStop', yaw: 1.6, tag: 'bus' },
     ...seats.map((at, i): Action => ({ spawn: { at, unit: 'levy', pose: 'spectate', group: 'seats' + [0, 1, 1, 2, 1, 3][i % 6], yaw: 0.145, fixed: true } })),
     { spawn: { at: 'lectern', unit: 'boss', boss: 'herald', pose: 'talk', group: 'herald' } },
-    ...cast.map((person, i): Action => ({ person, kind: 'neighbour', at: 'wingR', hideAt: rooms[i] })),
+    ...cast.map((person, i): Action => ({ person, kind: 'neighbour', at: marks([141.5, -33.67, 255], i), hideAt: rooms[i] })),
     ...peopled,
     { person: 'driver', kind: 'neighbour', at: [144.5, -36.32, 321.2] },
     ...['weight', 'spot', 'mark', 'mark2', 'bolt', 'thrown', ...WORN.map((w) => 'worn/' + w)].map((id) => enable(id, false)),
@@ -251,7 +251,7 @@ export default {
       done: readyToLeave,
     },
     {
-      id: 'page', region: ['pond'], beacon: () => null, quiet: true,
+      id: 'page', resumeAt: areas.busStop.center, region: ['pond'], beacon: () => null, quiet: true,
       // The closing shot cuts inside the bus before depart seats anyone or clears the bank.
       // This shot ends in black, so nearby enemies cannot delay it.
       arrive: [{ director: false }, cue('film/page')],

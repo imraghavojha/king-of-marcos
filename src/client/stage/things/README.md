@@ -144,6 +144,7 @@ the place of `07`. A patch that is in is deleted here.
 | `tinLamp` | Pale corrugated lamp pocket with oxidised seams | 3.51 × 2.92 × 3.51 | 3696 | standing | fixed to the steel box | middle at water level |
 | `tinPrompt` | Blue-green prompter’s pocket with offset laps | 3.51 × 2.92 × 3.51 | 3696 | standing | fixed to the steel box | middle at water level |
 | `tinStage` | Ochre air pocket at the grate with zinc repairs | 3.51 × 2.92 × 3.51 | 3696 | standing | fixed to the steel box | middle at water level |
+| `patrolBoards` | Planks across the patrol boat’s viewing well | 1.54 × 0.06 × 5.1 | 308 | standing | rides with the hull | centre of the walking surface |
 | `bellBuoy` | Small steel buoy with a tower, rust and gulls | 1.62 × 2.98 × 1.62 | 3602 | standing | rises and falls | waterline; deck 0.44 m up, pin 2.05 m |
 | `buoyBell` | Its bell with a clapper for a hand | 0.42 × 0.6 × 0.42 | 1324 | standing | swings: `roll` | the pin: `f.at(buoy, 0, 2.05, 0)` |
 | `buoyCoat` | Wet coat round that bell, sleeves knotted; also over a motor | 0.557 × 0.685 × 0.6 | 1948 | standing | swings with it, slides down | the same pin |

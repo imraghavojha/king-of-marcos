@@ -3,7 +3,7 @@ import type { Car } from '../state.ts';
 import type { Vec3 } from '../../shared/types.ts';
 import { body, CHANGE, flat, TELL, wrap, type Blow, type Body, type C, type Def } from './basis.ts';
 import { more } from './way.ts';
-import { charge, clear, frights, mounts, offSaddle, pass, rearing, rears, riding, thrown, type Fright, type Pass } from './ride.ts';
+import { charge, clear, frights, mounts, NEAR_SADDLE, offSaddle, pass, rearing, rears, riding, thrown, vaults, type Fright, type Pass } from './ride.ts';
 import { beside, company, door, leave, loose, mouths, refuge, riders, stands, type Pen } from './works.ts';
 import { fit, stretch } from '../../shared/stride.ts';
 import { gait } from '../../shared/gait.ts';
@@ -320,15 +320,16 @@ function foot(b: Body, l: Country) {
     } else {
       const h = horse!, d = flat(h.position, at);
       if (d < 1.8) {
-        // He crosses the last strides as well. Never snap across a gap or a wall.
-        if (d > 0.19) {
-          b.turn(h.position, 5);
+        // He walks up to her flank, and swings himself up.
+        b.turn(h.position, 5);
+        if (d > NEAR_SADDLE) {
           if (!b.step(h.position, 4.5, true, h) && b.since('whistle') > stretch(300)) {
             b.set('calling', 0);
             b.say('ignored');
           }
           return;
         }
+        if (!vaults(b, h)) return;
         // Up again, and with everything he has lost so far.
         mounts(b, h);
         b.del('pen');

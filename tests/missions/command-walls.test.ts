@@ -35,20 +35,21 @@ test('the inspector completes every turn when all four stay in line', () => {
   assert.equal(s.game.runtime.id, 'play');
 });
 
-test('from under the stage he climbs out of the prompter\'s hole, he does not just stand there', () => {
+test('the Herald returns from the orchestra pit via a wing without crossing the solid stage', () => {
   const s = open('herald', 1), g = s.game, v = g.s.army.view;
   for (let k = 0; k < 10; k++) still(s);
   const i = bossIndex(g, 'herald');
-  [v.x[i], v.y[i], v.z[i]] = areas.below.center;
-  let up = false, last = v.y[i], most = 0;
-  for (let k = 0; k < 150; k++) {
+  [v.x[i], v.y[i], v.z[i]] = stagePoint(0, 6.35, -1.62);
+  let up = false, wing = false, most = 0;
+  for (let k = 0; k < 300 && !up; k++) {
+    const x = v.x[i], y = v.y[i], z = v.z[i];
     still(s);
-    const there = Math.hypot(v.x[i] - BOX[0], v.z[i] - BOX[2]) < 0.3;
-    if (up || (there && v.y[i] > BOX[1] - 0.2)) { up = true; }
-    if (there && last < BOX[1] - 0.05) most = Math.max(most, v.y[i] - last);
-    last = v.y[i];
+    wing ||= Math.hypot(v.x[i] - BOX[0], v.z[i] - BOX[2]) > 9;
+    up = v.y[i] > BOX[1] - 0.1;
+    most = Math.max(most, Math.hypot(v.x[i] - x, v.y[i] - y, v.z[i] - z));
   }
-  assert.ok(up, 'he is up again');
+  assert.ok(wing, 'he reached the wing at ' + [v.x[i], v.y[i], v.z[i]]);
+  assert.ok(up, 'he is up again at ' + [v.x[i], v.y[i], v.z[i], g.s.counters['pit/leg']]);
   assert.ok(most > 0 && most < 0.45, `${most} m in one tick`);
 });
 
