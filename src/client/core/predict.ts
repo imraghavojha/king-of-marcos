@@ -130,15 +130,17 @@ export class DrivePredictor {
   private pending: InputFrame[] = [];
   private world: MovementWorld;
   private impact?: Impact<DrivingState>;
+  /** Is told before each step on a horse how many ticks after the last answer that is: the riders it may run into have gone on as well. */
+  private before?: (ticks: number) => void;
   /** `impact`: what gives way when he drives into it. */
-  constructor(world: MovementWorld, impact?: Impact<DrivingState>) { this.world = world; this.impact = impact; }
+  constructor(world: MovementWorld, impact?: Impact<DrivingState>, before?: (ticks: number) => void) { this.world = world; this.impact = impact; this.before = before; }
 
   forget() { this.pending.length = 0; this.current = this.from = this.shown = null; }
 
   step(frame: InputFrame) {
     this.pending.push(frame);
     if (this.pending.length > 60) this.pending.shift();
-    if (this.current) { this.from = this.current; this.current = stepVehicle(this.current, frame, this.world, this.impact); }
+    if (this.current) { this.from = this.current; if (this.current.kind === 'horse') this.before?.(this.pending.length - 1); this.current = stepVehicle(this.current, frame, this.world, this.impact); }
   }
 
   /** `state` is null when the player is not at the wheel. */
@@ -147,7 +149,7 @@ export class DrivePredictor {
     if (!state) { this.current = this.from = this.shown = null; return; }
     const old = this.current;
     let next: VehicleState = state;
-    for (const frame of this.pending) next = stepVehicle(next, frame, this.world, this.impact);
+    this.pending.forEach((frame, n) => { if (next.kind === 'horse') this.before?.(n); next = stepVehicle(next, frame, this.world, this.impact); });
     this.current = next;
     if (!old || old.id !== next.id || !this.from) { this.from = next; this.offset = [0, 0, 0]; return; }
     const gap = next.position.map((v, i) => old.position[i] - v) as Vec3, jump = !((this.lastError = Math.hypot(...gap)) <= 6);

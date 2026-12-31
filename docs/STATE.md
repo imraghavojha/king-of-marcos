@@ -4,14 +4,14 @@
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
-**Now first:** a second independent review of driving. The first [refused it](evidence/review-driving-1.md); what it found in the simulation is repaired, horses included, and filmed by its maker. Seven teams are merged into `9bc579104`, types clean; the tests they touched run now. Nothing is independently verified yet: [matrix](VERIFICATION.md).
+**Now first:** a second independent review of driving, begun 11:20. The first [refused it](evidence/review-driving-1.md); what it found in the simulation is repaired, horses included, and filmed by its maker. Seven teams are merged into `9bc579104`, types clean; the tests they touched run now. Nothing is independently verified yet: [matrix](VERIFICATION.md).
 
 **Fewer hands.** Only one account works. Codex is out until 5 January, the second Claude account until 3 January, 15:00. Two mission teams wait for a free place (below).
 
 ## Who does what
 | Part | Branch `t3/…` | State |
 |---|---|---|
-| Physics, driving, falling pieces, getting in and out; merging | the integrated one, lead | refused once, repaired, second review next; [audit](audit/physics-driving.md) |
+| Physics, driving, falling pieces, getting in and out; merging | the integrated one, lead | refused once, repaired; second review since 11:20; [audit](audit/physics-driving.md) |
 | Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | drawn body and physical body are one when he is knocked down; a list of tests still red; working |
 | Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | [audit](audit/camera-aiming.md); fights at walls done; review next |
 | Interactions, menus, screen | `fundamentals-interactions-menus-screen` | working |

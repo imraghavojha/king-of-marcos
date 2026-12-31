@@ -56,7 +56,7 @@ export class Mirror {
       world.hp[panel] = 0;
       world.revision++;
       return true;
-    }));
+    }), (steps) => this.gone(steps));
   }
   /** Everything he can stand on or run into, as the server had it when it moved him last. */
   ground(now: Ground, vehicles: Snapshot['vehicles'], players: Snapshot['players'], online = false) {
@@ -122,15 +122,20 @@ export class Mirror {
   }
   /** The room takes his steps one tick after the other, and the men walk on between them. So they do here: where they are after so many ticks. */
   private march(steps: number, who: PlayerState) {
+    const { men, nearby } = this;
+    if (!men) return;
+    this.gone(steps);
+    // The first of his steps is taken with what the room has said of it.
+    if (!steps) { this.said = who.crush ?? 0; this.then = pressOf(who, nearby, this.level.world.crew as PlayerState[]); return; }
+    const crush = pressed(this.said, this.then, pressOf(who, nearby, this.level.world.crew as PlayerState[]));
+    if (crush) who.crush = crush; else delete who.crush;
+  }
+  private gone(steps: number) {
     const { men, around, nearby } = this;
     if (!men) return;
     nearby.count = 0;
     for (const id of around) { predictRow(men.table.rows, id * ROW, men.tick + Math.min(steps, KNOWN), row, 0); writeSoldier(nearby, nearby.count++, id, row, 0, men.channels); }
     this.level.world.soldiers = nearby;
-    // The first of his steps is taken with what the room has said of it.
-    if (!steps) { this.said = who.crush ?? 0; this.then = pressOf(who, nearby, this.level.world.crew as PlayerState[]); return; }
-    const crush = pressed(this.said, this.then, pressOf(who, nearby, this.level.world.crew as PlayerState[]));
-    if (crush) who.crush = crush; else delete who.crush;
   }
   step(frame: InputFrame) {
     const me = this.predictor.current;
