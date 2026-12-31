@@ -14,7 +14,7 @@ import { handles, kindness, life, peopled } from './life.ts';
 import { askRound, covered, how, manners, over, roundDone, ruined, sits, spoons } from './table.ts';
 import { course, propUp, signTick, T } from './sign.ts';
 import { keepFires } from '../02-toll-road/fires.ts';
-import { fromAfar } from '../../../src/sim/entrance.ts';
+import { fromAfar, watched } from '../../../src/sim/entrance.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { cold, fires4, first, warden, warmProps } from './fires.ts';
 import { burnt, choreProps, idle } from './chores.ts';
@@ -82,6 +82,24 @@ function surround(c: C) {
     return;
   }
   for (const net of nets) c.act({ spawn: { unit: 'netter', at: fromAfar(host(c), net, at), group: 'nets', count: 2 } });
+}
+/** Two riders come from open street with room for both, where nobody looks. By name alone they were put into the dark house. Until there is such a place they are not there yet. */
+function riders(c: C): boolean {
+  const g = host(c), { land, world: w } = g, team = g.s.players.filter((p) => p.health > 0), free = (x: number, y: number, z: number) => !watched(g, x, y, z) && !w.blocked(x, y, z, 1.4, 2.7) && w.groundHeight(x, z, y + 30) < y + 0.5;
+  // Asked again while the beat waits its turn: they are on their way.
+  if (c.counters['riders/' + c.id] !== undefined) return true;
+  if (!team.length) return false;
+  let best = -1, least = 80;
+  for (let t = 0; t < 40; t++) {
+    const i = (Math.imul(c.tick + 1, 7919) + t * 104729) >>> 0, k = i % land.count, d = Math.min(...team.map((p) => Math.hypot(land.x[k] - p.position[0], land.z[k] - p.position[2])));
+    if (land.acts[k] && d > 34 && d < least && free(land.x[k], land.y[k], land.z[k]) && free(land.x[k] + 2.6, land.y[k], land.z[k])) { best = k; least = d; }
+  }
+  if (best < 0) return false;
+  const at: Vec3 = [land.x[best], land.y[best], land.z[best]], p = team[0].position, yaw = Math.atan2(at[0] - p[0], at[2] - p[2]);
+  for (const x of [0, 2.6]) c.act({ spawn: { unit: 'cavalry', at: [at[0] + x, at[1], at[2]], group: 'hunt', contingent: 'orsola', pose: 'guard', fixed: true, yaw } });
+  c.act({ group: 'hunt', pose: 'join' });
+  g.events.push({ type: 'mission', id: g.mission.id, phase: 'horn', at });
+  return mark(c, 'riders/' + c.id);
 }
 /** Through a door, not only round the corner of the house. */
 const entered = (c: C) => c.players.some((p) => p.health > 0 && indoors(p.position, -0.5) && Math.abs(p.position[1] - areas.hall.center[1]) < 2);
@@ -191,7 +209,7 @@ export default {
         { id: 'look', when: (c) => !rude(c) && !!c.near('fire', 16), actions: [cue('camp/shadow'), { group: 'guard', pose: 'spectate' }] },
         { id: 'ropes', gap: 4, when: (c) => !rude(c) && !!c.near('neon', 30), actions: [lines.ropes, cue('roof/heave')] },
         { id: 'hums', gap: 5, when: (c) => !rude(c) && !!c.near('neon', 13), actions: [lines.neon] },
-        { id: 'riders', when: (c) => since(c, 'rude') > 6, actions: [send(['cavalry', 'cavalry'], 'cook', 'hunt', true)] },
+        { id: 'riders', when: (c) => since(c, 'rude') > 6 && riders(c), actions: [] },
         { id: 'more', when: (c) => since(c, 'rude') > 22, actions: [send(['spearman', 'levy', 'levy', 'crossbowman', 'levy'], 'line')] },
       ],
       nudge: (c) => {
@@ -240,11 +258,11 @@ export default {
           { id: 'knock', after: 0.1, when: (c) => broken(c) || boyDone(c), atMost: 45, behind: 'cabinets', matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
           { id: 'terms', after: 0.1, when: (c) => broken(c) || (roundDone(c, 2) && !covered(c)), atMost: 60, behind: 'back_rooms', matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
           // Whatever it was, the men on the roof have let go.
-          { id: 'groan', after: 0.1, when: (c) => ruined(c) && since(c, 'tb/ended') > (how(c) === 'refused' ? 2.6 : 1.2), atMost: 22, behind: 'doorsteps', late: clear, stand: clear, matters: { on: 'board', at: [-1, 2.1, 5], half: [3, 1.7, 3.4], pull: 0.9, wider: 9, back: 0.2 }, men: 'busy' },
-          { id: 'roof', after: 1, when: (c) => c.piece('sign') > T.roof, behind: 'doorsteps', late: clear, stand: clear, matters: { ...HOLE, pull: 0.9, wider: 9, back: 0.4 }, men: 'busy' },
-          { id: 'through', after: 0.5, behind: 'windows', late: clear, stand: clear, when: (c) => c.piece('sign') > T.through, matters: { ...HOLE, pull: 0.85, wider: 10, back: 0.8 }, men: 'busy' },
-          { id: 'down', after: 1, when: (c) => c.piece('sign') > T.tears, matters: { ...HOLE, pull: 0.8, wider: 10, back: 0.2 }, men: 'busy', stand: clear },
-          { id: 'look back', after: 3, late: clear, matters: { ...HOLE, pull: 0.7, wider: 8, back: 0.2 }, men: 'busy', lasts: 4 },
+          { id: 'groan', after: 0.1, when: (c) => ruined(c) && since(c, 'tb/ended') > (how(c) === 'refused' ? 2.6 : 1.2), atMost: 22, behind: 'doorsteps', late: clear, stand: clear, matters: { on: 'board', at: [-1, 2.1, 5], half: [3, 1.7, 3.4], pull: 0.8, wider: 6, back: 0 }, men: 'busy' },
+          { id: 'roof', after: 1, when: (c) => c.piece('sign') > T.roof, behind: 'doorsteps', late: clear, stand: clear, matters: { ...HOLE, pull: 0.7, wider: 6, back: 0 }, men: 'busy' },
+          { id: 'through', after: 0.5, behind: 'windows', late: clear, stand: clear, when: (c) => c.piece('sign') > T.through, matters: { ...HOLE, pull: 0.7, wider: 6, back: 0 }, men: 'busy' },
+          { id: 'down', after: 1, when: (c) => c.piece('sign') > T.tears, matters: { ...HOLE, pull: 0.6, wider: 6, back: 0 }, men: 'busy', stand: clear },
+          { id: 'look back', after: 3, late: clear, matters: { ...HOLE, pull: 0.5, wider: 4, back: 0 }, men: 'busy', lasts: 4 },
         ],
       },
       beats: [
@@ -347,7 +365,7 @@ export default {
         { id: 'told', gap: 4, when: (c) => c.counters['tb/told'] === 1 && loud(c) > 8, actions: [lines.riders, cue('camp/riders')] },
         { id: 'paid', when: (c) => c.used('sole') && c.elapsed > 2, actions: [lines.paid, cue('cobbler/divert'), { group: 'hunt', pose: 'flee' }] },
         // Three men by the fire have been asked which way you went.
-        { id: 'chase', when: (c) => loud(c) > 3 && !kindness(c), actions: [send(['cavalry', 'cavalry'], 'behind', 'hunt', true)] },
+        { id: 'chase', when: (c) => loud(c) > 3 && !kindness(c) && riders(c), actions: [] },
         { id: 'shove', when: (c) => pushing(c) && !ours(c), actions: [lines.shove] },
         { id: 'shoveBoy', when: (c) => pushing(c) && ours(c), actions: [lines.shoveBoy] },
         // One thing at a time: it runs, take that one, and only then where to.
