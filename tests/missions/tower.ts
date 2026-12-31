@@ -102,9 +102,10 @@ export function riding(g: Game, p: PlayerState) {
   return Math.abs(x) < 7.7 && Math.abs(z) < 13.6 && y > -0.2 && y < 14;
 }
 
-/** In the broken office the walking map still shows a corridor.
- * Use the running jump from play, then watch the wing fall instead of
- * following a second search for supplies back over the same edge. */
+/** This player knows to sprint up the tilted floor and jump at the gap.
+ * A passing run shows the crossing is possible. It says nothing about
+ * whether a new player can find it. Watch from the landing instead of
+ * searching for supplies back over the edge. */
 function crossOffice(g: Game, p: PlayerState, target: Vec3 | undefined, f: InputFrame) {
   if (g.runtime.id !== 'lean' || !g.runtime.piece('half') || p.stunt || p.stance !== 'stand') return;
   const [x, y, z] = p.position;
