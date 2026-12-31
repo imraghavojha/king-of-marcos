@@ -164,6 +164,8 @@ export function ring(c: C, why: 'bell' | 'horn' | 'door') {
   c.act({ send: wave.slice(0, Math.min(6, 4 + crew)), from: 'seal', group: 'column', contingent: 'lantern' });
   if (mark(c, 'said/rung')) c.act(lines.rung);
 }
+/** Metres from the old man within which nobody wakes up. */
+const BESIDE = 15;
 /** Whoever has gone down begins again in a quiet house. Otherwise he would wake up in the middle of the alarm beside the old man, again and again. */
 export function again(c: C) {
   const { counters } = c, g = host(c);
@@ -172,9 +174,14 @@ export function again(c: C) {
   if (alarmed(c)) calm(c);
   const i = slot(c, 'blind'), p = c.players.find((q) => q.health > 0);
   if (i < 0 || !p || !(g.s.army.hp[i] > 0)) return;
-  // Forget the alarm, keep his feet where the checkpoint put them.
-  const v = g.s.army.view, far = (at: Vec3) => Math.hypot(v.x[i] - at[0], v.z[i] - at[2]);
-  const n = BLIND_WAY.reduce((best, at, k) => far(at) < far(BLIND_WAY[best]) ? k : best, 0);
+  // Forget the alarm. He stays where the checkpoint put him, unless that is beside somebody: then he is at the other end of his round.
+  const v = g.s.army.view, flat = (at: Vec3, to: Vec3) => Math.hypot(at[0] - to[0], at[2] - to[2]), here = (): Vec3 => [v.x[i], v.y[i], v.z[i]];
+  const alone = (at: Vec3) => Math.min(...c.players.filter((q) => q.health > 0).map((q) => flat(at, q.position)));
+  if (alone(here()) < BESIDE) {
+    const [x, y, z] = BLIND_WAY.reduce((best, at) => (alone(at) > alone(best) ? at : best));
+    [v.x[i], v.y[i], v.z[i]] = [x, y, z]; // placed: in the tick of a restart, with the picture still black.
+  }
+  const n = BLIND_WAY.reduce((best, at, k) => (flat(at, here()) < flat(BLIND_WAY[best], here()) ? k : best), 0);
   for (const key of Object.keys(counters)) if (/^blind\/[a-z]$/.test(key)) delete counters[key];
   counters['blind/n'] = n + 1;
 }

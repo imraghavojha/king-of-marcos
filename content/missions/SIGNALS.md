@@ -739,8 +739,10 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | road/leave | The horses go. |
 | road/up | Up on the road. It is dark and there is wind. |
 | road/town | The first one sees the lights. |
+| road/home | Up in the town, for whoever is there before the others: go without the stragglers. Active only while they are still on their way. |
 | road/end | All of them are there. Nine seconds of nothing. Frees the stadium in the campaign. |
 | lashing0, lashing1 | Those two lashings at its feet, 3.5 s of work each. Active once it stands. |
+| knot0, knot1 | The same two lashings, shot through or cut with one blow. |
 | laneA0, laneB0, laneA1, laneB1 | Not things. Where that line begins and ends, for the first and the second one. |
 | love | Not a thing. Its x is how much the crowd likes the players. |
 | grilleA, grilleB, grilleS | The three wheels that turn the bars up again, seven seconds of work: north-east, south-east, south. Active once the bars are down. |
@@ -2036,6 +2038,7 @@ Acts: candles, quiet, dark, fire, door, names.
 | rope | The bell rope, three seconds with a knife on any of the floors it passes |
 | silence | The same rope, shot through |
 | cable | The wire of the alarmed door, by the foot of the south-west stair |
+| lock | The lock of that door once it is being pushed against: a shot opens it. |
 | exit | The alarmed door from inside |
 | breakIn | The alarmed door from outside |
 | switch | The switch on floor 4 that ends the alarm |
