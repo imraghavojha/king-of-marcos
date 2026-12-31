@@ -474,7 +474,11 @@ export function wells(c: C) {
   for (const tag of ['glass', ...THEIRS, 'spare']) {
     const v = floats(c, tag), d = v ? flat(v.position, SKY) : 99;
     if (!v || d > 13 || v.occupants.length || tag.startsWith('over')) continue;
-    const a = d < 0.5 ? 1 : Math.atan2(v.position[2] - SKY[2], v.position[0] - SKY[0]), to = [a, a + 0.7, a - 0.7, a + 1.5, a - 1.5].map((w): Vec3 => [SKY[0] + Math.cos(w) * 17, LAKE, SKY[2] + Math.sin(w) * 17]).find((q) => wet(c, q[0], q[2]));
+    // A boat let go over the spring faces the third drum. Give it a
+    // heading along the open approach, clear of the bell and the air boxes.
+    const approach = v.position[0] > BELLS[2][0] && v.position[2] < BELLS[2][2];
+    const a = approach ? -Math.PI / 2 : Math.atan2(v.position[2] - SKY[2], v.position[0] - SKY[0]);
+    const to = [a, a + 0.7, a - 0.7, a + 1.5, a - 1.5].map((w): Vec3 => [SKY[0] + Math.cos(w) * 17, LAKE, SKY[2] + Math.sin(w) * 17]).find((q) => wet(c, q[0], q[2]));
     if (to) c.act({ patrol: tag, route: [to], speed: 2.6 });
   }
 }

@@ -26,7 +26,7 @@ import { gestureOf } from '../../src/sim/gesture.ts';
 import { wearing } from '../../src/client/characters/players/wear.ts';
 import { allSilent, LIT } from '../../content/missions/05-still-water/quiet.ts';
 import { emptied, CRUMBS, CUP, GRASS, LINE, LOG, RACK, RING, SHUTTER, TEACHER, WAITER } from '../../content/missions/05-still-water/life.ts';
-import { along, areas, BELLS, COAT, DECK, FLOOR, HALF, HALL, hall, house, inHall, inHouse, LAKE, LAST, pocket, ROTTEN, STAND, start as START, STRINGS, ROPE, TOWER, walk } from '../../content/missions/05-still-water/places.ts';
+import { along, areas, BELLS, COAT, DECK, FLOOR, HALF, HALL, hall, house, inHall, inHouse, LAKE, LAST, pocket, ROTTEN, STAGE, STAND, start as START, STRINGS, ROPE, TOWER, walk } from '../../content/missions/05-still-water/places.ts';
 
 // Mission 5 on the real lake. One test for each way it can be played, the wrong ones included.
 const level = await levelFor('05-still-water');
@@ -937,11 +937,14 @@ test('a square of the ceiling that has come down lies flat, and never goes throu
     assert.ok(was.lies && Math.sin(was.a) < 0.001 && was.high < 0.05);
   }
 });
-test('no boat stands in a tin box, whatever act it is', () => {
-  const g = from('sky'), [x, z] = [pocket(1)[0], pocket(1)[2]], boat = g.s.vehicles.find((b) => b.kind === 'glassBoat' && b.health > 0 && !b.occupants.some((o) => o !== null && o >= 0))!;
-  boat.position = [x + 1, boat.position[1], z]; boat.held = undefined;
-  run(g, 1);
-  assert.ok(Math.hypot(boat.position[0] - x, boat.position[2] - z) > 4, 'it stands in the box');
+test('an empty patrol boat approaching the air box stops outside the tin', () => {
+  const g = from('sky'), target = pocket(1), at = house(21, 0, 6);
+  g.runtime.act({ vehicle: 'glassBoat', tag: 'towardBox', at, yaw: STAGE + Math.PI / 2 });
+  g.runtime.act({ patrol: 'towardBox', route: [[target[0], LAKE, target[2]]], speed: 5 });
+  const hull = boat(g, 'towardBox');
+  let closest = Infinity;
+  run(g, 5, { each: () => { closest = Math.min(closest, flat(hull.position, target)); } });
+  assert.ok(closest < flat(at, target) - 2 && closest > 4, 'closest approach ' + closest);
 });
 test('the way through the current and the foot of the boardwalk belong to the mission: no riders come for whoever looks about there', () => {
   const g = from('house', 2);
