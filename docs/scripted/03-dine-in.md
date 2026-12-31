@@ -50,7 +50,7 @@ A list for the rebuild on the Rapier core. Nothing here has been rebuilt. Line n
 | The gap under the fallen sign: `squeeze`, 1.2 m/s | [sign.ts:37](../../content/missions/03-dine-in/sign.ts#L37) |
 | Out of the saddle and into it again: 1 s, a curve | [ride.ts:450](../../content/missions/03-dine-in/ride.ts#L450) |
 | His horse becomes a vehicle and a soldier again. In between the vehicle is put 900 m under the ground | [ride.ts:474](../../content/missions/03-dine-in/ride.ts#L474) |
-| The cook and the boy vanish at the van; the stage draws them running to the door and sitting | [hall.ts:251](../../content/missions/03-dine-in/hall.ts#L251), [src/client/stage/missions/03.ts:585](../../src/client/stage/missions/03.ts#L585) |
+| The cook and the boy vanish at the van; the stage draws them running to the door and sitting | [hall.ts:251](../../content/missions/03-dine-in/hall.ts#L251), [src/client/stage/missions/03.ts:588](../../src/client/stage/missions/03.ts#L588) |
 | The car runs out of power: speed times 0.965 a tick, and 0 below 0.6 | [ride.ts:259](../../content/missions/03-dine-in/ride.ts#L259) |
 | The car is held to at most 11 m/s | [ride.ts:395](../../content/missions/03-dine-in/ride.ts#L395) |
 | The plug lies 2.7 m behind the car, written in each tick | [ride.ts:263](../../content/missions/03-dine-in/ride.ts#L263) |
