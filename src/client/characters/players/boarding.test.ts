@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { MeshoptDecoder } from 'meshoptimizer';
 import { vehicles } from '../../vehicles/api.ts';
 import { Group, Matrix4, Vector3 } from 'three/webgpu';
 import { SPECS } from '../../vehicles/specs.ts';
-import { sits } from '../../../shared/boards.ts';
+import { BESIDE, doorsOf, sits } from '../../../shared/boards.ts';
+import { outline } from '../../../shared/vehicle.ts';
 import { Pose } from './skeleton.ts';
 import { Boarding, Climb, Doorway, HORSE } from './boarding.ts';
 
@@ -228,4 +231,29 @@ for (const leaves of [false, true]) for (const [i, seat] of SPECS.bus.seats.entr
   assert.ok(Math.hypot(v.x - seat.hip[0], v.z - seat.hip[2]) < 1e-5);
   // The picture is as long as the game waits for him at the wheel.
   if (!i && !leaves) assert.ok(Math.abs(r.walk + 0.45 - sits('bus')/30) < 0.12, `${r.walk + 0.45}`);
+});
+
+test('no door swings through whoever stands at his place beside it', async () => {
+  // It opened through his hip, and shut through his back when he had got out.
+  await MeshoptDecoder.ready;
+  const dir = new URL('../../../../assets/built/vehicles/', import.meta.url), index = JSON.parse(readFileSync(new URL('models.json', dir), 'utf8')), scale = index.scale/32767;
+  for (const kind of ['pickup','sedan','suburban'] as const) {
+    const model = index.models[kind], file = new Uint8Array(readFileSync(new URL(kind+'.bin', dir))), v = new Uint8Array(model.vertices*20);
+    MeshoptDecoder.decodeVertexBuffer(v, model.vertices, 20, file.subarray(0, model.split));
+    const data = new DataView(v.buffer);
+    SPECS[kind].seats.forEach((seat, n) => {
+      if (!seat.door) return;
+      const part = model.parts.findIndex((p: { name: string }) => p.name === seat.door), [hx,,hz] = model.parts[part].pivot as number[], far: number[] = [];
+      for (let i = 0; i < model.vertices; i++) if (data.getInt16(i*20+6, true) === part) far.push(Math.hypot(...[0,4].map((o,k) => data.getInt16(i*20+o, true)*scale - [hx,hz][k])));
+      // A few of its points belong to the frame.
+      const long = far.sort((a,b) => a-b)[Math.floor(far.length*0.98)];
+      assert.ok(long > 0.8 && long < 1.45, `${kind} ${seat.door}: ${long} m long`);
+      const [side, fore] = doorsOf(kind, n)[0], x = outline[kind].wide+BESIDE-Math.abs(hx), z = -fore-hz;
+      assert.equal(side, Math.sign(seat.hip[0]));
+      for (let a = 0; a <= 1.05; a += 0.05) {
+        const [tx,tz] = [Math.sin(a)*long, Math.cos(a)*long], k = Math.min(1, Math.max(0, (x*tx+z*tz)/(long*long)));
+        assert.ok(Math.hypot(x-tx*k, z-tz*k) > 0.235, `${kind} ${seat.door} at ${a.toFixed(2)}: ${Math.hypot(x-tx*k, z-tz*k)} m from him`);
+      }
+    });
+  }
 });

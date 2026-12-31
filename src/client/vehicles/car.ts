@@ -143,10 +143,14 @@ export class Car {
   /** Doors swing for whoever gets in or out, then shut behind them. */
   private board(now: readonly number[], dt: number): void {
     const { riders, spec } = this;
-    if (riders && (riders.length !== now.length || riders.some((id, i) => id !== now[i]))) spec.seats.forEach((seat, i) => { if (seat.door && riders[i] !== now[i]) for (const name of seat.door === 'doorF' ? ['doorFA', 'doorFB'] : seat.door === 'doorR' ? ['doorRA', 'doorRB'] : [seat.door]) { const p = this.part(name); if (p >= 0) this.held[p] = 1.15; } });
+    if (riders && (riders.length !== now.length || riders.some((id, i) => id !== now[i]))) spec.seats.forEach((seat, i) => { if (seat.door && riders[i] !== now[i]) for (const name of seat.door === 'doorF' ? ['doorFA', 'doorFB'] : seat.door === 'doorR' ? ['doorRA', 'doorRB'] : [seat.door]) { const p = this.part(name); if (p >= 0 && !(this.spared > 0 && this.spare === p)) this.held[p] = 1.15; } });
+    if (this.spared > 0) this.spared -= dt;
     this.riders = now.slice(); for (let i = 0; i < this.held.length; i++) if (this.held[i] > 0) this.held[i] -= dt;
   }
+  /** The door of his own seat, that stays shut because he goes through the other one. */
+  private spare = -1; private spared = 0;
   /** Somebody goes in or out by the door of a seat that is not his. */
+  passes(name: string, own?: string): void { this.opens(name); const p = own ? this.part(own) : -1; if (p >= 0) { this.held[p] = 0; this.spare = p; this.spared = 0.4; } }
   opens(name: string, seconds = 1.15): void { this.wake(); const p = this.part(name); if (p >= 0) this.held[p] = Math.max(this.held[p], seconds); }
   crack(p: number, amount: number, at: THREE.Vector3): void { this.wake();
     if (p < 0 || this.state[p * 4] >= GONE) return;

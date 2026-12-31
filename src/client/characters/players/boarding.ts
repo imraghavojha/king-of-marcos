@@ -311,7 +311,7 @@ export class Boarding {
       if (boat || other < 0 || occupants[other] !== undefined || !car.has(seats[other].door!) ||
           !route.plan(at,seat,size[0],size[2],false,-Math.sign(seat.hip[0]))) return false;
       door = seats[other].door;
-      car.opens(door!);
+      car.passes(door!, seat.door ?? undefined);
     }
     if (!this.entering && !boat) route.fromSeat(target.copy(this.source).applyMatrix4(local));
     this.door = door ? car.part(door) : -1;
