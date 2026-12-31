@@ -269,6 +269,14 @@ export const front = (c: C): Vec3 | undefined => (c.counters['rd/n'] === undefin
 const FAR = 24, NEAR = 12, PATIENCE = 25;
 
 /** Who is with you: everybody who has come out, or was right behind you. The rest have found another way. */
+/** A saved game that no longer fits begins the act afresh, and then nobody has led them out: they sat in their cells behind a shut door, and he with them. */
+function comeOut(c: C) {
+  if (c.counters.away !== undefined || !mark(c, 'rd/fresh')) return;
+  [...PRISONERS, ...OTHERS].forEach(([id, x, z], k) => {
+    const h = c.person(id);
+    if (h && flat(h.position, at([x, z])) < 2) { const [X, Y, Z] = on(c, [DOOR[0] - 1.5 - 1.2 * (k % 2), DOOR[1] - 1 - 1.3 * Math.floor(k / 2)]); h.position = [X, Y, Z]; }
+  });
+}
 function joins(c: C) {
   const n = c.counters, up = living(c).filter((p) => outside(p.position)), first = c.elapsed < 1;
   if (!first && c.tick % 15) return;
@@ -355,6 +363,7 @@ function keepLanding(c: C, id: string) {
 }
 function people(c: C) {
   const n = c.counters, g = host(c);
+  comeOut(c);
   joins(c);
   const us = members(c), out = living(c).filter((p) => outside(p.position));
   // Whoever leads stays the one, until he is gone or somebody else is much nearer to them.
@@ -851,7 +860,7 @@ export function roadGoal(c: C): Vec3 {
 export const roadOver = (c: C) => since(c, 'rd/end') > 9;
 
 export const roadAct: Act = {
-  id: ROAD,
+  id: ROAD, resumeAt: bowl(DOOR[0] + 1, DOOR[1], 0.31),
   goal: 'Walk them home',
   region: ['roadPark', 'roadRamp', 'aroundSouth', 'aroundNorth', 'aroundEast', 'aroundWest'],
   // The ground outside belongs to every act. Only the end of "Out" leads here.

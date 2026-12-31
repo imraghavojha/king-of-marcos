@@ -7,6 +7,7 @@ import { DOOR, FIRES, FOOT, KERB, PEOPLE, ROAD, TOWN, WAYS, bears, championAt, f
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { enterAct } from '../../src/sim/acts.ts';
+import { startAt } from '../../src/sim/start-at.ts';
 import { Game } from '../../src/sim/index.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 
@@ -78,6 +79,15 @@ function game({ hunt = false, n = 1, people = 10, love = 0, spared = false, from
 }
 const over = (t: ReturnType<typeof game>) => t.said.includes('complete');
 
+test('way: begun afresh from an old saved game, he stands outside the east door and they are with him', { skip }, () => {
+  const g = new Game({ mission: mission.id, seed: 5, players: [{ id: 0, character: 'raghav', name: '' }] }, level());
+  startAt(g, ROAD);
+  for (let i = 0; i < 40; i++) g.tick();
+  const p = g.s.players[0].position;
+  assert.ok(flat(p, bowl(...DOOR)) < 4, String(local(p)));
+  assert.equal(members(g.runtime).length, 10);
+  for (const id of PEOPLE) { const at = g.runtime.person(id)!.position; assert.ok(local(at)[0] > 80 && !g.world.blocked(at[0], at[1] + 0.02, at[2], 0.28, 1.6), `${id}: ${local(at)}`); }
+});
 // ---- The ways
 for (const [name, way] of Object.entries(WAYS)) test(`way: ${name}, on foot, everybody arrives and nobody has been fought`, { skip }, () => {
   const t = game({ love: 30 }), long = t.walk(way);
