@@ -398,6 +398,22 @@ export const COUCH: P = [46.8, 32], PATIENTS: P[] = [[45.9, 34], [47.8, 34.2]];
 const SPONGE: P[] = [[56, 42.8], [59, 44.4], [57.6, 46], [39.2, 46], [37.4, 41.2]], BOTTLE: P = [35, 43.2];
 /** When it is over: back the way he came, and down the hall to the door like everybody else, not through its walls. */
 const LEAVES: P[] = [[39.2, 43.2], [39.2, 46], [57.6, 46], [59, 44.4], [56, 30], [59.6, -3], [76, -5.6]];
+// The basin is behind the table. Keep the path round the west end on
+// the way there and back. The call to the ring can interrupt either leg.
+export function trainerMark(position: Vec3, goal: P): P {
+  const [x, , z] = local(position);
+  if (x > 48.25 || z > 34 || z < 30) return goal;
+  if (goal[1] > COUCH[1]) {
+    if (x > 45.45 && z < 31.25) return [45.35, 30.9];
+    if (z < 32.85) return [45.35, 32.95];
+  } else {
+    // Leaving the stadium from the patients' side, he passes the east end.
+    if (goal[0] > 48.25 && z > 32.75) return [48.4, 32.95];
+    if (x > 45.45 && z > 32.75) return [45.35, 32.95];
+    if (z > 31) return [45.35, 30.9];
+  }
+  return goal;
+}
 function ankles(c: C) {
   const h = c.person('trainer'), n = c.counters, men = cast(c, 'life/ankles');
   if (!h) return;
@@ -416,25 +432,26 @@ function ankles(c: C) {
   if (over >= 0 && over < 14) { h.mode = 'hide'; return; }
   if (!show(c)) {
     const [x, , z] = local(h.position), leg = (n['tape/leaves'] ??= x > 40 && x < 58.4 && z > 44.5 && z < 47.5 ? 2 : x > 42 ? 4 : z > 44.6 ? 1 : 0);
-    if (stroll(c, h, at(LEAVES[leg]), 2.4)) n['tape/leaves'] = Math.min(leg + 1, LEAVES.length - 1);
+    const target = trainerMark(h.position, LEAVES[leg]);
+    if (stroll(c, h, at(target), 2.4) && target === LEAVES[leg]) n['tape/leaves'] = Math.min(leg + 1, LEAVES.length - 1);
     return;
   }
-  if (heard(c, 'life/tape')) { c.act({ setProp: 'life/tape', active: false }); mark(c, 'tape/done'); c.act({ signal: 'tape/done' }); c.act({ reward: 'heal', at: at(COUCH) }); }
+  if (heard(c, 'life/tape')) { c.act({ setProp: 'life/tape', active: false }); mark(c, 'tape/done'); c.act({ signal: 'tape/done' }); c.act({ reward: 'heal', at: at(COUCH, 0.95) }); }
   const friend = n['tape/done'] !== undefined && over < 0;
   // He has never let anybody go up alone. After that he stands behind the lists with a bottle, between the rounds.
   if (friend && n.field !== undefined) {
     const leg = Math.min(n['tape/leg'] ?? 0, SPONGE.length - 1);
     // Forty metres, round the end of the tunnel's wall and out through it. They are up there already, so he runs.
-    if (stroll(c, h, at(SPONGE[leg]), 3.9)) n['tape/leg'] = Math.min(leg + 1, SPONGE.length);
+    const target = trainerMark(h.position, SPONGE[leg]);
+    if (stroll(c, h, at(target), 3.9) && target === SPONGE[leg]) n['tape/leg'] = Math.min(leg + 1, SPONGE.length);
     if (n['tape/leg'] === SPONGE.length) for (const k of [1, 2, 3]) if (since(c, 'over/' + k) > 1.5 && n.round === k && mark(c, 'tape/bottle' + k)) { c.act({ signal: 'tape/bottle' }); c.act({ reward: 'heal', at: at(BOTTLE) }); }
     return;
   }
   const guest = seen(c, here, 4.5);
   n['tape/with'] = guest && pace(guest) < 0.6 ? (n['tape/with'] ?? 0) + 1 : 0;
   if (n['tape/with'] > 9 * 30 && over < 0 && !friend) tell(c, 'tape/asks');
-  // Twenty seconds for each, and then he washes his hands.
-  const [X, Z] = over >= 0 || t >= 44 ? [46.2, 30.4] : off(PATIENTS[t < 22 ? 0 : 1], 0, -0.85);
-  stroll(c, h, bowl(X, Z), 1.1);
+  const goal: P = over >= 0 || t >= 44 ? [46.2, 30.4] : off(PATIENTS[t < 22 ? 0 : 1], 0, -0.85);
+  stroll(c, h, at(trainerMark(h.position, goal)), 1.1);
   n['tape/t'] = t >= 50 ? 0 : (n['tape/t'] ?? 0) + 1;
 }
 
@@ -573,7 +590,7 @@ export const lifeProps: Prop[] = [
   thing('scraps', SCRAPS, { work: 1 }),
   thing('bet', at(BARREL, 1.1), { radius: 2.4 }),
   thing('girth', at(RACK, 1), { work: 1.4 }),
-  thing('tape', at(COUCH, 0.7), { work: 2 }),
+  thing('tape', at(COUCH, 0.95), { work: 2 }),
   thing('bow', at(HALL, 1.2), { radius: 2.4 }),
   thing('lamp', at(off(DESK, 0.9, 0.5), 1)),
   thing('blanket', at(BLANKETS, 0.8)),
