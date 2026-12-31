@@ -37,17 +37,22 @@ Seen on `11e744285` with keys and pictures (`tools/play`).
 - A vehicle that a mission keeps shut and that does not run says "Won't start" and not "Locked": in mission 1 he stood before his own truck, its hood up, and heard that it was locked.
 - While the game is paused nothing of the play stands behind the menu: the cross, the marker and what was being said lay under the settings.
 - The word of a refusal is as bright as any other and stands clear below the cross. In the first film "Locked" was there, grey on wet asphalt and on the lower tick of the cross: nobody would have read it.
+- A friend on the ground is offered all round him within his reach, also behind his shoulder where the camera still shows him. Only a thing he squarely faces (20 degrees) comes first, and only when the friend lies more than 50 degrees beside the look; a car only when he lies behind. The two angles are chosen by hand, tried in the test and not yet in a fight.
+- The key vanishes in the same picture as its thing. It used to fade for an eighth of a second over an empty place.
+- A bottle breaks into splinters where it arrives, and a brick bounces off and stays lying there. Before, both vanished at the first touch without anything to be seen; with the sound off nobody could tell whether he had hit (two blind players).
+- "Throw" is not said while everybody keeps his hands down. At the start of mission 4 it stood there, and the key did nothing.
 - Wire format 15.
 
 ## Tests that stay
 
 | Test | Fails on |
 |---|---|
-| `tests/sim/offers.test.ts` | prompt and key disagreeing, a thing behind his back, things on a car, the early press, two cars, the walk to the door, the deck of a boat, the pedal of what does not run, a shut door on both halves, a held key that goes on to the neighbour |
+| `tests/sim/offers.test.ts` | prompt and key disagreeing, a thing behind his back, things on a car, the early press, two cars, the walk to the door, the deck of a boat, the pedal of what does not run, a shut door on both halves, a held key that goes on to the neighbour, a friend beside or behind him (red on the old rule: the rifle is offered), the prompt flickering between friend and rifle |
+| `src/client/combat/projectiles.test.ts` | a brick that hangs on a wall or never comes to rest |
 | `tests/sim/toss.test.ts` | a throw with bare hands (red without the repair) |
 | `tests/missions/use-key.test.ts` | all sixteen: from three distances and eight sides he gets the thing he looks at; nothing usable inside a wall (red: two controls, below) |
 | `tests/missions/use-words.test.ts` | all sixteen: a word at everything (red until the missions give it) |
-| `tests/client/menu-browser.mjs`, `tests/client/screen-browser.mjs` | menus by keys and pad; one text in the corner, names apart, rings, cross in seats, marks and names above what is said. Goal and name, names, ring, and marks over what is said were undone one by one, and it turned red each time |
+| `tests/client/menu-browser.mjs`, `tests/client/screen-browser.mjs` | menus by keys and pad; one text in the corner, names apart, rings, no "Throw" during a truce, a key that does not outlive its thing, cross in seats, marks and names above what is said. Goal and name, names, ring, and marks over what is said were undone one by one, and it turned red each time |
 
 ## Compared with others
 
@@ -117,7 +122,6 @@ Each session: real keys and mouse through `tools/play`, at least two minutes of 
 | 14 Office Hours | `site`, 1:04, and `forge`, 1:18 | Ran to the machine shop, in, up the stairs, hurt down to 14 | Goal "Climb to the crane", the marker high up with its arrow, arcs, "×", red bar; "Free the student" and its marker, "Get up" after a fall | In `forge` the marker points at the student 145 m off, straight out over the edge of the building: whoever follows it climbs the rail and falls, twice in one minute | The crane itself, the student, everything after |
 | 15 Open Gym | `ready` to `stampede`, 1:40, `ride`, 0:34, and the pause and the end | Court, hall, down once and up again, took the saddles, opened a door | "Get the saddles", then "Open the court doors" at once, "Get up", the hint about alarm and scoreboard, "Open doors", "Ride" at the horse; pause, settings, controls and back by clicking; the end offers "January 13, Old Main" and "Leave" | When he lies behind a pillar the picture shows the pillar (camera) | The horses, the alarm, the end |
 | 16 First Day | `wall`, 2:10 | Yard, brazier, up to the wall, down three times | Mark on the case, "Take bottle", "Get up" when he can save himself and no key when he cannot, goal, marker, arcs, "×" | – | Ladders, the later acts |
-@@REST@@
 
 ## Faults of others, seen in passing
 
@@ -126,11 +130,12 @@ Each session: real keys and mouse through `tools/play`, at least two minutes of 
 - **Progression.** 10, `epiphany.test.ts:267`: alone and down for six seconds he no longer lies there, the act has begun again. Fails without this work too; the test or the shorter wait is wrong.
 - **Mission 9.** Red without this work too: `top-down-crate.test.ts:47`, `top-down-way.test.ts:80`.
 - **Mission 16.** "wounded, horse, king" (`tests/missions/first-day.test.ts:193`) fails on the base copy too, before any of this work. Cause not looked for.
+- **Mission 4, `Below`.** "Cut bonds": his hands hang free at his sides, no cord and no sharp edge is drawn, and he does nothing while the ring fills. The key stands on his back, because its place is the wall in front of him. Either the bonds are shown and he works at them, or the control goes.
 - **Movement / camera.** 01 bathroom, pressed into the corner beside the door frame: his look turns up to 60° away from the view, because the cross meets the near wall.
 
 ## A friend on the ground, tried by hand
 
-Mission 16, `wall`, an idle friend lying beside a case with a rifle (`tools/play start x --mission 16-first-day --act wall --query "friends=1&down=1"`). He wins against everything up to 109 degrees beside the look, also when the look goes straight at the case; and beyond that he loses against everything, although he still lies in the picture, lower right, with the camera over the shoulder: the key said "Take rifle" with the friend in plain sight. Not changed yet.
+Mission 16, `wall`, an idle friend lying beside a case with a rifle (`tools/play start x --mission 16-first-day --act wall --query "friends=1&down=1"`). He wins against everything up to 109 degrees beside the look, also when the look goes straight at the case; and beyond that he loses against everything, although he still lies in the picture, lower right, with the camera over the shoulder: the key said "Take rifle" with the friend in plain sight. Changed since (see above); the new rule has not been played with two people yet.
 
 ## The marker shows where, and not the way
 
