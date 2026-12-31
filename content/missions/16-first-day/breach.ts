@@ -6,7 +6,7 @@ import { Button, type PlayerState, type UnitId, type Vec3 } from '../../../src/s
 import type { Action, Big, MissionContext } from '../../../src/sim/mission.ts';
 import { hurt, wound } from '../../../src/sim/combat.ts';
 import { mayFall } from '../../../src/sim/felled.ts';
-import { jostle } from '../../../src/sim/jostle.ts';
+import { before, jostle } from '../../../src/sim/jostle.ts';
 import { inside } from '../../../src/sim/region.ts';
 import { blowsOf, feels } from '../../../src/shared/blow.ts';
 import { anim } from '../../../src/sim/state.ts';
@@ -241,15 +241,27 @@ function goes(c: C, i: number, x: number, z: number, top: number, most: number, 
     if (l2 > can) { ax *= can / l2; az *= can / l2; }
     dx = (vx + ax) / 30; dz = (vz + az) / 30; k = 1;
   }
-  // Feed the step to the shared body solver, starting at the last resolved position.
-  // Its displacement must survive on the next tick, including recoil from a hit.
   v.x[i] += dx * k;
   v.z[i] += dz * k;
+  // A nearby player wakes passive soldiers. The army and mission may
+  // therefore issue two moves in one tick. Limit their combined request
+  // before Rapier resolves contacts, leaving any physical impulse alone.
+  if (!a.stun[i] && a.groups[a.group[i]] === 'press') {
+    const start = before(g);
+    if (start && i < start.count && start.id[i] === v.id[i]) {
+      const dx = v.x[i] - start.x[i], dz = v.z[i] - start.z[i], d = Math.hypot(dx, dz);
+      if (d > ARMOURED / 30) {
+        const scale = ARMOURED / (30 * d);
+        v.x[i] = start.x[i] + dx * scale;
+        v.z[i] = start.z[i] + dz * scale;
+      }
+    }
+  }
   if (heavy) {
     let vx = (v.x[i] - was[0]) * 30, vz = (v.z[i] - was[1]) * 30; const real = Math.hypot(vx, vz);
-    // The correction above counts as his own step here, and without this it fed itself: 1 of 72 flew over the heap with 21 m/s.
+    // Carry only the speed he can make under his own power.
     if (real > ARMOURED) { vx *= ARMOURED / real; vz *= ARMOURED / real; }
-     c.counters[key + '/x'] = Math.round(vx * 64) / 64; c.counters[key + '/z'] = Math.round(vz * 64) / 64;
+    c.counters[key + '/x'] = Math.round(vx * 64) / 64; c.counters[key + '/z'] = Math.round(vz * 64) / 64;
     const ahead = -vx * Math.sin(yaw) - vz * Math.cos(yaw) > 0.5 * real;
     if (how === anim.run && real < 2.4) how = real > 0.7 ? (ahead ? anim.walk : anim.stagger) : i % 3 ? anim.shove : anim.brace;
     else if (how === anim.walk && real < 0.35) how = i % 3 ? anim.idle : anim.brace;
@@ -395,7 +407,11 @@ const RAILS: [number, number][][] = [[[-321.7, 41.45], [-325.2, 42.05]]];
 function across(x: number, z: number, was: number, wide = false): number {
   // Behind the gate the houses stand closer than in the gap.
   // Above the stair it is open as far as the low wall in the south, and whoever backed off along that had nobody behind him.
-  const most = wide && x < -326.3 ? 3.9 : x < -317.6 ? 2.5 : 3.05, off = z - MIDDLE; let to = MIDDLE + Math.max(-most, Math.min(most, x < -317.6 && !wide ? off * 0.8 : off));
+  // The south side opens onto the landing before the northern rail ends.
+  // Keep the second shield on that side of the retreating player's back.
+  const most = wide && x < -326.3 ? 3.9 : x < -317.6 ? 2.5 : 3.05;
+  const south = wide && x < -324 ? 3.9 : most, off = z - MIDDLE;
+  let to = MIDDLE + Math.max(-most, Math.min(south, x < -317.6 && !wide ? off * 0.8 : off));
   if (x > -326 && x < -321) for (const [[ax, az], [bx, bz]] of RAILS) { const at = az + (bz - az) * Math.max(0, Math.min(1, (x - ax) / (bx - ax))); if (Math.abs(to - at) < 0.5 || (was - at) * (to - at) < 0) to = at + (was < at ? -0.5 : 0.5); }
   return to;
 }
@@ -473,6 +489,30 @@ function closes(c: C, men: readonly number[], all: readonly PlayerState[]) {
     const late = 'breach/late/' + v.id[i], q = PLACES[at! % 10], far = (m: number) => flat(v.x[m], v.z[m], lineOf(c, p) - q[0], p.position[2] + q[1]), off = far(i); n[late] = off > 1.5 ? (n[late] ?? 0) + 1 : 0; free.delete(i);
     if (n[late] > (n['breach/shut' + p.id] === undefined ? 20 : 80)) { n[late] = 0; if (men.some((m) => n['breach/round/' + v.id[m]] === undefined && far(m) < off - 1)) { delete n['breach/round/' + v.id[i]]; continue; } }
     has.set(i, { p, place: at! % 10 }); }
+  // A shield behind a retreating player can't get to the back of a
+  // friend pushing on without passing through the retreat. Exchange
+  // posts with the shield still coming up the stair, not positions.
+  if (all.length > 1) for (const p of all) {
+    if (pushes(c, p) || n['breach/shut' + p.id] !== undefined) continue;
+    for (const place of [0, 1]) {
+      const [back, aside] = PLACES[place], [x, , z] = p.position;
+      const distance = (i: number) => flat(v.x[i], v.z[i], x - back, z + aside);
+      const assigned = [...has].find(([, q]) => q.p === p && q.place === place);
+      if (!assigned || distance(assigned[0]) < 1.5) continue;
+      let best = -1, least = distance(assigned[0]) - 1;
+      for (const [i, q] of has) {
+        if (v.x[i] >= x || (q.p === p ? q.place < 2 : !pushes(c, q.p))) continue;
+        const d = distance(i);
+        if (d < least) { best = i; least = d; }
+      }
+      if (best < 0) continue;
+      const [old, q] = assigned, other = has.get(best)!;
+      has.set(old, other); has.set(best, q);
+      n['breach/round/' + v.id[old]] = other.p.id * 10 + other.place;
+      n['breach/round/' + v.id[best]] = p.id * 10 + place;
+      n['breach/late/' + v.id[old]] = n['breach/late/' + v.id[best]] = 0;
+    }
+  }
   // Whoever is furthest back has the shortest time.
   const order = [...all].sort((p, q) => p.position[0] - q.position[0] || p.id - q.id);
   PLACES.forEach(([back, aside], place) => { for (const p of order) {
