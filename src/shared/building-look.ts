@@ -55,5 +55,6 @@ export function writeLooks({ looks, panels }: TileLooks): Uint8Array {
 }
 export function readLooks(extra: Uint8Array): TileLooks {
   const length = new DataView(extra.buffer, extra.byteOffset, 4).getUint32(0, true);
-  return { looks: JSON.parse(new TextDecoder().decode(extra.subarray(4, 4 + length))) as BuildingLook[], panels: extra.subarray(4 + length) };
+  // Browsers reject shared views in TextDecoder. Copy only the UTF-8 header, never the panel table.
+  return { looks: JSON.parse(new TextDecoder().decode(extra.slice(4, 4 + length))) as BuildingLook[], panels: extra.subarray(4 + length) };
 }
