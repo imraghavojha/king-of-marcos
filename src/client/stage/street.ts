@@ -1,6 +1,13 @@
 import { Part, steel, brass, tar, red, wood, oak, paper, yellow, blue } from './kit.ts';
 const sides = [-1, 1];
 export const street = {
+  // Inset amber road studs. The reflectors on the trailing edges face
+  // the approaching driver. Each housing is low enough to drive over.
+  roadStud(p: Part) {
+    p.box(tar, [0, 0.014, 0], [0.32, 0.056, 0.2], undefined, 0.014);
+    p.box(0xffbb44, [0, 0.05, 0.028], [0.27, 0.032, 0.13], undefined, 0.005, 560);
+    p.box(0xff9b22, [0, 0.029, 0.095], [0.27, 0.05, 0.025], undefined, 0, 850);
+  },
   chair(p: Part) {
     for (const s of sides) {
       p.rod(steel, [s * 0.225, 0, 0.195], [s * 0.225, 0.91, 0.228], 0.028);
