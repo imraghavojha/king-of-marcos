@@ -185,7 +185,7 @@ test('a car that is pushed against a thin post does not creep into it, and comes
     const h = handling[kind], w = new World([building(far)]), row: Row[] = [[h.width + 0.07, -along, 0.09]];
     w.installTrees(file(row));
     const g = game([[90, 90, 0.3]], { setup: [{ vehicle: kind, at: [0, 0, 0] }] }),
-      W = { groundHeight: () => 0, ground: { surfaceAt: () => 'asphalt' as const }, blocked: w.blocked.bind(w), trees: w.trees };
+      W = Object.assign(w, { groundHeight: () => 0, ground: { surfaceAt: () => 'asphalt' as const, waterLevel: () => -Infinity } }) as unknown as Parameters<typeof stepVehicle>[2];
     g.tick();
     let v = { ...g.s.vehicles[0], occupants: [] } as ReturnType<typeof stepVehicle>, most = 0;
     const step = (slip: number) => {
@@ -207,14 +207,20 @@ test('a boat glances off a drowned tree and goes on, and its hull is never in th
   for (const x of [0.02, 0.5, 1.2, -0.9]) {
     const row: Row[] = [[x, -20, 0.3], [x + 8, -20, 0.3], [x - 8, -20, 0.3]], w = new World([building(far)]);
     w.installTrees(file(row));
-    const g = game([[90, 90, 0.3]], { setup: [{ vehicle: 'glassBoat', at: [0, 0, 0] }] }), h = handling.glassBoat, half = h.length - h.width,
-      W = { groundHeight: () => -3, waterHeight: () => 0, ground: { surfaceAt: () => 'water' as const }, blocked: w.blocked.bind(w), trees: w.trees };
+    const g = game([[90, 90, 0.3]], { setup: [{ vehicle: 'glassBoat', at: [0, 0, 0] }] }),
+      // Its outline from above: it runs to a point before the deck.
+      plan = [[0, -4.7], [1.5, -3.1], [1.5, 4.7], [-1.5, 4.7], [-1.5, -3.1]],
+      W = Object.assign(w, { groundHeight: () => -3, waterHeight: () => 0, ground: { surfaceAt: () => 'water' as const, waterLevel: () => 0 } }) as unknown as Parameters<typeof stepVehicle>[2];
     g.tick();
     let v = { ...g.s.vehicles[0], occupants: [0] } as ReturnType<typeof stepVehicle>, most = -9;
     for (let t = 0; t < 600; t++) {
       v = stepVehicle(v, press(), W);
-      const dx = -Math.sin(v.yaw), dz = -Math.cos(v.yaw);
-      for (const k of [half, 0, -half]) most = Math.max(most, deep(row, v.position[0] + dx * k, v.position[2] + dz * k, h.width));
+      const s = Math.sin(v.yaw), c = Math.cos(v.yaw);
+      for (const [X, Z, r] of row) {
+        const a = X - v.position[0], b = Z - v.position[2], u = a * c - b * s, w = a * s + b * c;
+        // Metres from the middle of the trunk to the side of the hull that is farthest from it, all sides being convex.
+        most = Math.max(most, r - Math.max(...plan.map(([x1, z1], i) => { const [x2, z2] = plan[(i + 1) % plan.length]; return ((u - x1) * (z2 - z1) - (w - z1) * (x2 - x1)) / Math.hypot(x2 - x1, z2 - z1); })));
+      }
     }
     assert.ok(most > -0.1, `at ${x} it never came near one`);
     assert.ok(most < 0.12, `at ${x} the hull was ${most.toFixed(2)} m in the bark`);

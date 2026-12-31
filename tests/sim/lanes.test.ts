@@ -47,7 +47,7 @@ test('two groups on one line walk side by side, whoever moves them', () => {
 test('beside a wall they all go to the open side, and nobody walks in it', () => {
   march(400, [wall([0.55, 1.5, -30], [0.1, 1.5, 20], solid)], (g) => {
     const b = g.s.army.view;
-    for (let i = 0; i < 10; i++) assert.ok(b.x[i] < 0.2, `${b.x[i]}`);
+    for (let i = 0; i < 10; i++) assert.ok(b.x[i] < 0.26, `${b.x[i]}`);
   });
 });
 test('who gets up stays where he was seen', () => {

@@ -565,6 +565,10 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     /** Metres a moving piece has just carried him. */
     ridden: Vec3 = [0, 0, 0];
   let wedged = false, buried = false;
+  // The load he has jumped off or stepped off has gone on in this tick and he has not yet: below he goes with it. What he is in counts from there,
+  // or the crate at his back would be in him, and that costs him the speed he has from it.
+  const fared = m.rode !== undefined && p.stance === 'air' ? [rodeX(m.rode) * dt, rodeZ(m.rode) * dt] : undefined;
+  const rides = (way: 1 | -1) => { if (fared) { pos[0] += way * fared[0]; pos[2] += way * fared[1]; } };
   if (course?.state.throws?.length && gait.on && p.stance !== 'mantle' && struck(p, course)) floored = true;
   if (free()) {
     m.ticks = m.buffered = 0;
@@ -615,6 +619,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       if (steps < 0) { if (fall(p, input, world, now)) return p; }
       else if (steps && reeling(m.thrown) < steps) m.thrown = REEL.mark + steps;
     }
+    rides(1);
     // A wall or a slab that comes at him takes him along, and one from above presses him down.
     const tall = p.under ? TALL : p.stance === 'stand' || p.stance === 'air' ? 1.75 : 1.29;
     for (let k = 0; k < 3; k++) {
@@ -660,11 +665,13 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     }
     // Caught between two of them there is no way out. The host decides what that costs.
     wedged = course.overlap(pos[0], pos[1], pos[2], radius, 1.29) > 0.03 && course.moving(course.found);
+    rides(-1);
   }
   if (world.under && stepUnder(p, input, b, pressed, world)) return p;
   const onRung = m.action === 'ladder' && world.ladder?.(pos[0], pos[1], pos[2]);
   const clearance =
     p.stance === 'downed' || m.action === 'slide' || m.action === 'dive' || m.action === 'roll' ? 0.89 : 1.29;
+  rides(1);
   const [wasX, wasY, wasZ] = pos;
   // A position that came over the wire is rounded, and beside a wall it can lie a hair inside. That is no collision and costs no speed.
   // Whoever falls past a rail with his chest against it goes out sideways, not up: with the step onto its foot on top of that he stood on the rail
@@ -687,6 +694,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     m.ticks = m.buffered = 0;
     m.action = '';
   }
+  rides(-1);
   const x = pos[0],
     y = pos[1],
     z = pos[2];

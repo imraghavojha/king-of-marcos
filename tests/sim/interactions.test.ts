@@ -194,7 +194,8 @@ test('a freed follower and a person seeking shelter clear low furniture they can
     for (let t = 0; t < 180; t++) {
       g.tick();
       around = Math.max(around, Math.abs(q.position[0]));
-      assert.equal(g.world.blocked(...q.position, 0.25, 1.6), false);
+      // So broad is a person for the engine.
+      assert.equal(g.world.blocked(...q.position, 0.19, 1.6), false);
     }
     assert.ok(around > 2, mode);
     assert.ok(q.position[2] < -2, mode);
