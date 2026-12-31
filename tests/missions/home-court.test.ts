@@ -885,7 +885,8 @@ test('each pen has its own idea to beat: smoke, shields, and a drum, and in the 
     run(g, 0.2);
     use(g, 'cell/' + side);
     // Formed is not enough: they have to come nearer as a band. They do so when the middle of it sees him, so he stands clear of the pens.
-    const phases = new Set(run(g, 30, { at: look }).flatMap((e) => (e.type === 'mission' && e.phase.startsWith('band/') ? [e.phase] : [])));
+    // The drum comes 52 m through the lobby at the drummer's 2.35 m/s: 22 s, two to line up, five in which one may look at it. Thirty seconds left it less than one.
+    const phases = new Set(run(g, plan === 'drum' ? 36 : 30, { at: look }).flatMap((e) => (e.type === 'mission' && e.phase.startsWith('band/') ? [e.phase] : [])));
     assert.ok(phases.has(`band/${plan}/${{ smoke: 'near', shields: 'volley', drum: 'roll' }[plan]}`), side + ': ' + [...phases].join(' '));
   }
   // In the dark everybody is free, so the front is locked in every game. No wave may hang on that door.

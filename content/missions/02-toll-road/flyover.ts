@@ -207,8 +207,8 @@ export const course: CourseDef = {
     // From the seat through the back window, over the bed to the tailgate, and on up the road that is now a wall.
     { id: 'cab', kind: 'climb', on: 'truck', out: [0, -1], points: [[-0.4, 0.75, 0.1], [-0.3, 1, 0.95], [-0.1, 0.95, 1.5], [0, 0.95, 2.4], [0, 0.35, 2.95]], speed: 1.15, next: 'slab', shut: true },
     { id: 'slab', kind: 'climb', on: 'span', out: [0, -1], points: [[0.4, 0.3, -6.8], [0, 0.3, -5.2], [0.6, 0.3, -3.8], [0.3, 0.3, -2.4]], speed: 1.25, next: 'lipNorth', shut: true },
-    // Whoever is still on foot at the low end when it begins to lean runs up past the truck, on the side where there is room, to where its tailgate is.
-    ...([['pastNorth', 1], ['pastSouth', -1]] as const).map(([id, k]): Line => ({ id, kind: 'sweep', on: 'span', foot: true, apart: true, width: 1, speed: 5.5, points: [[k * 2.7, 0.02, 0.5 - SPAN], [k * 2.7, 0.02, -7.2], [k * 1.2, 0.02, -5]] })),
+    // Whoever is still on foot at the low end when it begins to lean runs up past the truck, on the side where there is room, and in behind its tailgate to where the first grip is: from beside it he was pulled a metre and a half to the grip in five ticks.
+    ...([['pastNorth', 1], ['pastSouth', -1]] as const).map(([id, k]): Line => ({ id, kind: 'sweep', on: 'span', foot: true, apart: true, width: 1, speed: 5.5, points: [[k * 2.7, 0.02, 0.5 - SPAN], [k * 2.7, 0.02, -7.2], [k * 1.5, 0.02, -5.1], [0, 0.02, -4.95]] })),
   ],
 };
 export const onSpan = (p: Vec3) => p[0] > LIP - SPAN - 1 && p[0] < LIP + 0.2 && Math.abs(p[2] - Z) < WIDE + 0.4 && p[1] > TOP - 13;

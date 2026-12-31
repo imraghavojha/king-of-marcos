@@ -24,6 +24,7 @@ import { loadOf, stacks, type Load } from '../../content/missions/02-toll-road/l
 import { inesHome, opened, roundAt } from '../../content/missions/02-toll-road/ines.ts';
 import { CART, HOODS, ready, there } from '../../content/missions/02-toll-road/cart.ts';
 import { big } from '../../content/missions/02-toll-road/moment.ts';
+import { toLocal } from '../../src/shared/course.ts';
 import { unit } from '../../src/sim/state.ts';
 import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 
@@ -329,15 +330,18 @@ test('whoever stands on the slab on foot when it drops gets to the truck and up 
     follow(g, 60, () => c.big === 'gives');
     assert.equal(c.big, 'gives', 'it begins');
     p.position = [x, g.world.groundHeight(x, Z + side, TOP + 1), Z + side];
-    let most = 0, where = '', was = [...p.position];
+    // Measured on the slab and beside it: what carries him is no step of his own. Whichever of the two is smaller is what he did.
+    const own = () => toLocal(g.world.course!.pose(course.pieces!.findIndex((q) => q.id === 'span'), g.s.time), [...p.position] as Vec3);
+    let most = 0, where = '', was = [...p.position], rode = own();
     hold(g, 40, 0, () => {
-      const d = Math.hypot(...p.position.map((v, i) => v - was[i]));
-      if (d > most) [most, where] = [d, `${c.big} ${p.stunt?.kind} tick ${g.s.time} at ${p.position}`];
-      was = [...p.position];
+      const now = own(), far = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i])), d = Math.min(far([...p.position], was), far(now, rode));
+      if (d > most) [most, where] = [d, `${c.big} ${p.stunt?.kind} tick ${g.s.time} at ${p.position}, with the slab ${far([...p.position], was).toFixed(2)}`];
+      [was, rode] = [[...p.position], now];
       return c.big === 'look' || ended(g);
     });
-    // 24 metres a second. The slab itself comes down at up to half of that.
-    assert.ok(most < 0.8, `from ${x}, ${side}: ${most.toFixed(2)} m in one tick, ${where}`);
+    console.log('SLAB', x, side, most.toFixed(3), where);
+    // A run is 0.2 m in a tick.
+    assert.ok(most < 0.35, `from ${x}, ${side}: ${most.toFixed(2)} m in one tick, ${where}`);
     assert.ok(everybodyUp(g), JSON.stringify(p.position));
   }
 });
