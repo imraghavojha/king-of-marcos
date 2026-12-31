@@ -133,72 +133,111 @@ export function keep(c: C, i: number) {
   floats(c, i);
   for (let n = g.s.lures.length - 1; n >= 0; n--) if (g.s.lures[n].slot === i) g.s.lures.splice(n, 1);
 }
-/** Places on her deck: across, and along towards the stern. */
-const seats: P[] = [[0.72, 1.35], [-0.72, 1.75], [0.72, 2.3], [-0.72, 2.6], [0.72, -1.9], [-0.72, -2.2]];
-const onDeck = (c: C, n: number): Vec3 => {
-  const v = boat(c)!, [u, w] = seats[n % seats.length], s = Math.sin(v.yaw), k = Math.cos(v.yaw);
-  return [v.position[0] + u * k + w * s, v.position[1] + DECK_Y, v.position[2] - u * s + w * k];
-};
 /** Further than this in one tick nobody goes who can be seen. */
 const HOP = 0.6;
-/** Half her width and length, and how high her side is over the water. */
-const HULL = [1.5, 4.7, 1.2] as const;
-/** Metres from her side, less than nothing inside. */
-function beside(c: C, x: number, z: number) {
-  const v = boat(c);
-  if (!v) return Infinity;
-  const dx = x - v.position[0], dz = z - v.position[2], s = Math.sin(v.yaw), k = Math.cos(v.yaw);
-  return Math.max(Math.abs(dx * k - dz * s) - HULL[0], Math.abs(dx * s + dz * k) - HULL[1]);
-}
-/** Whoever gets into her or out of her goes over her side: so high at least are his feet there. */
-function overSide(c: C, x: number, z: number) {
-  const d = beside(c, x, z), y = (boat(c)?.position[1] ?? 0) + HULL[2];
-  return d > 0.2 ? y - (d - 0.2) * 1.5 : d < -0.3 ? y + (d + 0.3) * 2.2 : y;
-}
 /**
- * From where somebody is towards `to`, which may be moving: whoever gets into the boat, off a roof or ashore climbs over in about a second, and
+ * From where somebody is towards `to`, which may be moving: whoever gets onto a door, off a roof or ashore climbs over in about a second, and
  * is not there all at once. Far from every player, or at the start of an act, he simply is.
  */
-export function over(c: C, key: string, now: ArrayLike<number>, to: Vec3, carried = 0): Vec3 {
+export function over(c: C, key: string, now: ArrayLike<number>, to: Vec3): Vec3 {
   const m = c.counters, id = 'hop/' + key;
   // From where he was seen last. In between the army and the errands put him on the ground below, or on the lawn under the boat.
   const was = m[id + '/t'] === c.tick - 1 ? [m[id + '/x'], m[id + '/y'], m[id + '/z']] : now, d = Math.hypot(to[0] - was[0], to[1] - was[1], to[2] - was[2]);
   let at = to;
   // Over, or what he was climbing into is somewhere else by now.
   if (m[id] !== undefined && (m[id] <= c.tick || d >= 14)) delete m[id];
-  if (m[id] === undefined && d > HOP + carried && d < 14 && !host(c).s.players.every((p) => flat(p.position, was) > 60 && flat(p.position, to) > 60)) {
-    const side = beside(c, was[0], was[2]) > 0 !== beside(c, to[0], to[2]) > 0 && Math.abs(to[1] - (boat(c)?.position[1] ?? Infinity)) < 2.5;
-    if (side) m[id + '/side'] = 1; else delete m[id + '/side'];
-    m[id] = c.tick + Math.round(30 * (side ? Math.max(1.3, Math.min(3, d / 2)) : Math.max(0.5, Math.min(2.4, d / 3.6))));
+  if (m[id] === undefined && d > HOP && d < 14 && !host(c).s.players.every((p) => flat(p.position, was) > 60 && flat(p.position, to) > 60)) {
+    m[id] = c.tick + Math.round(30 * Math.max(0.5, Math.min(2.4, d / 3.6)));
   }
   if (m[id] !== undefined) {
     // Up first and across after that: it is a rail, a roof or a wet hull.
     const k = 1 / (m[id] - c.tick + 1), rise = to[1] > was[1] ? Math.min(1, k * 1.8) : k;
     at = [was[0] + (to[0] - was[0]) * k, was[1] + (to[1] - was[1]) * rise, was[2] + (to[2] - was[2]) * k];
     // Onto the door or a roof as well: first he pulls himself up beside the edge, and does not come through it.
-    if (!m[id + '/side'] && to[1] - was[1] > 0.15) { m[id]++; at = [was[0], Math.min(was[1] + 0.13, to[1]), was[2]]; }
-    const need = m[id + '/side'] ? overSide(c, at[0], at[2]) : -Infinity;
-    if (need > at[1]) {
-      // Hand over hand up her side. Until he is high enough he goes no further across.
-      const y = Math.min(was[1] + 0.09, need);
-      if (y < need - 0.1) { m[id]++; at = [was[0], y, was[2]]; } else at[1] = y;
-    }
+    if (to[1] - was[1] > 0.15) { m[id]++; at = [was[0], Math.min(was[1] + 0.13, to[1]), was[2]]; }
   }
   m[id + '/t'] = c.tick; m[id + '/x'] = at[0]; m[id + '/y'] = at[1]; m[id + '/z'] = at[2];
   return at;
 }
-export function put(c: C, i: number, to: Vec3, yaw: number, anim: (typeof ANIMS)[number], carried = 0) {
-  const v = host(c).s.army.view, [x, y, z] = over(c, 'm' + i, [v.x[i], v.y[i], v.z[i]], to, carried);
+export function put(c: C, i: number, to: Vec3, yaw: number, anim: (typeof ANIMS)[number]) {
+  const v = host(c).s.army.view, [x, y, z] = over(c, 'm' + i, [v.x[i], v.y[i], v.z[i]], to);
   if (c.counters['hop/m' + i] !== undefined) anim = 'climb';
+  stand(c, i, [x, y, z], yaw, anim);
+}
+/** There he is, and that is what he does. */
+function stand(c: C, i: number, [x, y, z]: Vec3, yaw: number, anim: (typeof ANIMS)[number]) {
+  const v = host(c).s.army.view;
   v.x[i] = x; v.y[i] = y; v.z[i] = z; v.yaw[i] = yaw;
   const now = code(anim);
   if (v.anim[i] !== now) { v.anim[i] = now; v.phase[i] = 0; } else v.phase[i] = (v.phase[i] + (anim === 'walk' ? 0.033 : 0.012)) % 1;
 }
+// ---- Into her and out of her
+/**
+ * Her sides are open under the roof, but the way in is at the stern: in front is the windscreen, in the middle the well with the glass floor between its rails, and beside
+ * that the benches (tools/models/vehicles/others.py, `boat`). They used to come in on a straight line, through the windscreen and the rails, and knelt in the air over the glass;
+ * and whoever got out went down through her planks. So: along her side with a hand on the roof, over the rail behind the last post, and onto the boards there. Out the same way.
+ * All of it is told from her, across, up from the water and along towards the stern: whoever holds on to her goes where she goes.
+ */
+const BERTHS: P[] = [[0.95, 3.55], [-0.95, 3.55], [1, 4.35], [-1, 4.35]];
+/** Her boards, his feet on her rail, his feet in the water beside her, how far out he hangs, and where the way in is. */
+const FLOOR = 0.36, RAIL = 0.86, WET = -0.75, HANGS = 1.72, GATE = 4.3;
+/** Metres a second beside her, and hand over hand up her side. */
+const SHIFTS = 2.2, PULLS = 1.6;
+/** What is left of the way in, and of the way out. */
+const Leg = { round: 0, corner: 1, side: 2, pull: 3, along: 4, over: 5, down: 6, berth: 7, there: 8, turns: 9, back: 10, rail: 11, drops: 12 } as const;
+const toBoat = (c: C, at: ArrayLike<number>): Vec3 => { const v = boat(c)!, x = at[0] - v.position[0], z = at[2] - v.position[2], s = Math.sin(v.yaw), k = Math.cos(v.yaw); return [x * k - z * s, at[1] - v.position[1], x * s + z * k]; };
+const fromBoat = (c: C, [u, h, w]: Vec3): Vec3 => { const v = boat(c)!, s = Math.sin(v.yaw), k = Math.cos(v.yaw); return [v.position[0] + u * k + w * s, v.position[1] + h, v.position[2] - u * s + w * k]; };
+interface Way { at: Vec3; yaw: number; anim: (typeof ANIMS)[number] }
+/** Is he in her, or still on his way out of her? */
+const inside = (c: C, key: string) => c.counters['in/' + key + '/t'] === c.tick - 1;
+/** One tick further into her, to place `n`, or out of her on the side where `ashore` is. Null: he is out. */
+function climbs(c: C, key: string, now: ArrayLike<number>, n: number, ashore?: P): Way | null {
+  const m = c.counters, id = 'in/' + key, v = boat(c)!, [u1, w1] = BERTHS[n % BERTHS.length], fresh = !inside(c, key);
+  let [u, h, w] = fresh ? toBoat(c, now) : [m[id + '/u'], m[id + '/h'], m[id + '/w']], leg: number = fresh ? Leg.side : m[id + '/leg'], side = m[id + '/side'];
+  if (fresh) {
+    // The last two places are beside the way in, each on its own side.
+    side = n < 2 ? Math.sign(u) || 1 : Math.sign(u1);
+    const unseen = host(c).s.players.every((p) => flat(p.position, now) > 60 && flat(p.position, v.position) > 60);
+    if (unseen || Math.hypot(u, w) > 14) { [u, h, w] = [u1, FLOOR, w1]; leg = Leg.there; } else if (Math.abs(u) < 1.5 && Math.abs(w) < 4.7 && h > -0.2 && h < 1.6) leg = Leg.berth;
+    // Never through her: from her other side round the stern, and from ahead or astern round the corner.
+    else if (Math.abs(u) < HANGS) leg = Leg.corner; else if (Math.sign(u) !== side) leg = Leg.round;
+  }
+  // Out: where the shore is nearer. In again, if the place he had is another one now.
+  if (ashore && leg < Leg.turns) { side = Math.sign(toBoat(c, [ashore[0], 0, ashore[1]])[0]) || 1; leg = leg === Leg.there || leg === Leg.berth ? Leg.turns : leg >= Leg.over ? Leg.rail : Leg.drops; }
+  if (leg === Leg.there && Math.hypot(u - u1, w - w1) > 0.05) leg = Leg.berth;
+  const beside = side * HANGS, foot = fromBoat(c, [side * 1.9, 0, GATE]), ground = Math.max(host(c).world.groundHeight(foot[0], foot[2], foot[1] + 0.3), RIVER + height(c) - 1) - v.position[1];
+  const to = (): Vec3 => {
+    switch (leg) {
+      case Leg.round: return [-beside, h > RAIL ? RAIL : WET, 5.1];
+      case Leg.corner: return [beside, h > RAIL ? RAIL : WET, w > 0 ? 5.1 : -5.1];
+      case Leg.side: return [beside, h > RAIL ? RAIL : WET, Math.max(-4.4, Math.min(GATE, w))];
+      case Leg.pull: return [beside, RAIL, w];
+      case Leg.along: return [beside, RAIL, GATE];
+      case Leg.over: return [side * 1.15, RAIL, GATE];
+      case Leg.down: case Leg.back: return [side, FLOOR, GATE];
+      case Leg.turns: return [side * 0.95, FLOOR, 3.55];
+      case Leg.rail: return [beside, RAIL, GATE];
+      case Leg.drops: return [side * 1.9, ground, GATE];
+      // To the other side only in front of the engine.
+      default: return Math.abs(u - u1) < 0.1 ? [u1, FLOOR, w1] : [w > 3.6 ? Math.sign(u) * 0.98 : u1, FLOOR, 3.55];
+    }
+  };
+  if (leg !== Leg.there) {
+    const [U, H, W] = to(), d = Math.hypot(U - u, H - h, W - w), step = (leg === Leg.pull ? PULLS : leg === Leg.berth || leg === Leg.turns || leg === Leg.back ? 1.3 : SHIFTS - 0.25 * n) / 30, k = d > step ? step / d : 1;
+    u += (U - u) * k; h += (H - h) * k; w += (W - w) * k;
+    if (k === 1) { if (leg === Leg.drops) { delete m[id + '/t']; return { at: fromBoat(c, [u, h, w]), yaw: v.yaw - side * (Math.PI / 2), anim: 'walk' }; } if (leg !== Leg.berth || (u === u1 && w === w1)) leg++; }
+  }
+  m[id + '/t'] = c.tick; m[id + '/u'] = u; m[id + '/h'] = h; m[id + '/w'] = w; m[id + '/leg'] = leg; m[id + '/side'] = side;
+  const inward = v.yaw + side * (Math.PI / 2), on = leg === Leg.berth || leg === Leg.turns || leg === Leg.back;
+  return { at: fromBoat(c, [u, h, w]), yaw: leg === Leg.there ? v.yaw + Math.sign(u1) * 1.2 : inward, anim: leg === Leg.there ? 'kneel' : on ? 'walk' : 'climb' };
+}
 /** Across and along the roof of the bus, whichever way she lies. They stood beside it in the air as soon as it had turned. */
 const onRoof = (c: C, [u, w]: P): P => { const yaw = bus(c)?.yaw ?? 0, s = Math.sin(yaw), k = Math.cos(yaw); return [u * k + w * s, w * k - u * s]; };
+/** His own dry place. */
+const shore = (s: Spot, n: number): P => SHORE[(first(s) < 0 ? (s.id === 'rice' ? 9 : 10) : first(s) + n) % SHORE.length];
 /** From the boat over the wet grass, up to where it is dry, one after the other. */
 function ashore(c: C, s: Spot, n: number, now: ArrayLike<number>): { at: Vec3; yaw: number; walks: boolean } {
-  const g = host(c), to = SHORE[(first(s) < 0 ? (s.id === 'rice' ? 9 : 10) : first(s) + n) % SHORE.length];
+  const g = host(c), to = shore(s, n);
   // Once ashore they choose the same way around a trunk as the walking ranks.
   const dx0 = to[0] - now[0], dz0 = to[1] - now[2], d = Math.hypot(dx0, dz0);
   const { x: dx, z: dz } = g.world.trees ? roundTrunks(g.world.trees, now[0], now[1], now[2], dx0, dz0, 0.44, 0.31, Math.min(2, d), first(s) + n) : { x: dx0, z: dz0 };
@@ -219,7 +258,8 @@ function people(c: C) {
       if (i < 0 || a.hp[i] <= 0) continue;
       keep(c, i);
       a.deck[i] = 0;
-      if (is === 1 && b) { put(c, i, onDeck(c, seat), b.yaw + (seat % 2 ? 1.2 : -1.2), 'kneel', Math.abs(b.speed) / 25); a.deck[i] = b.id + 1; seat++; }
+      const way = b && (is === 1 || (is === 2 && inside(c, 'm' + i))) ? climbs(c, 'm' + i, [v.x[i], v.y[i], v.z[i]], is === 1 ? seat++ : 0, is === 2 ? shore(s, k) : undefined) : null;
+      if (way) { stand(c, i, way.at, way.yaw, way.anim); a.deck[i] = b!.id + 1; }
       else if (is === 2) {
         const go = ashore(c, s, k, [v.x[i], v.y[i], v.z[i]]);
         put(c, i, go.at, go.yaw, go.walks ? 'walk' : 'kneel');
@@ -236,7 +276,8 @@ function people(c: C) {
       const who = c.person(s.person);
       if (!who) continue;
       delete g.s.errands[s.person];
-      if (is === 1 && b) { who.position = over(c, s.person, who.position, onDeck(c, seat), Math.abs(b.speed) / 25); seat++; }
+      const way = b && (is === 1 || (is === 2 && inside(c, s.person))) ? climbs(c, s.person, who.position, is === 1 ? seat++ : 0, is === 2 ? shore(s, 0) : undefined) : null;
+      if (way) who.position = way.at;
       else if (is === 2) who.position = over(c, s.person, who.position, ashore(c, s, 0, who.position).at);
       else if (s.id !== 'chair' && height(c) > 0.3 && since(c, 'lake/over') < 0) who.position = [at[0], s.at[1], at[2]];
     }
