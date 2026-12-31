@@ -1,7 +1,7 @@
 import { boarded, drives } from '../characters/players/aboard.ts';
 import { toLocal, toWorld, type Course } from '../../shared/course.ts';
 import { inOtherHands } from '../../shared/movement.ts';
-import type { PlayerId, PlayerState, Snapshot, Vec3 } from '../../shared/types.ts';
+import type { PlayerId, PlayerState, Snapshot, Vec3, VehicleState } from '../../shared/types.ts';
 
 // Online two times are in one picture. He himself is ahead of the room by his own line, and so is everything he can stand on: the big pieces of the
 // course are drawn at the clock of his own steps. Friends, soldiers and people of the scene come from the room and are a fifth of a second old. On a
@@ -22,6 +22,15 @@ export function carried(course: Course, p: PlayerState, at: Vec3, from: number, 
   const i = bed(course, p, at, from);
   if (i < 0 || (!course.moving(i, from) && !course.moving(i, to))) return null;
   return from === to ? [...at] : go(course, i, at, from, to);
+}
+
+/** Who stands on the deck of this boat, as places in both lists. */
+export function onDeck(v: Pick<VehicleState, 'id' | 'kind' | 'position'>, players: readonly PlayerState[], soldiers: Snapshot['soldiers']) {
+  const crew: number[] = [], men: number[] = [], [x, y, z] = v.position;
+  if (v.kind !== 'glassBoat') return { crew, men };
+  players.forEach((p, i) => { if (p.deck === v.id && p.vehicle === null) crew.push(i); });
+  if (soldiers.water) for (let i = 0; i < soldiers.count; i++) if (soldiers.water[i] === 4 && Math.hypot(soldiers.x[i] - x, soldiers.z[i] - z) < 4.8 && Math.abs(soldiers.y[i] - y) < 1) men.push(i);
+  return { crew, men };
 }
 
 /** Moves everybody in this snapshot who stands on a moving piece with it, from the snapshot's own tick to `lead` ticks later. */

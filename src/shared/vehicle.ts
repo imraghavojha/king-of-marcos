@@ -49,6 +49,11 @@ export const outline: Record<VehicleId, { wide: number; front: number; back: num
   horse: { wide: 0.35, front: 1.58, back: 1.2, low: 0.55, top: 1.65 },
 };
 /** Metres from its middle to the end that goes ahead: forwards, or backwards below 0. */
+/** Where something on a vehicle goes when that goes from one place to the other: with it and round with it. */
+export function movedWith(from: Pick<VehicleState, 'position' | 'rotation'>, to: Pick<VehicleState, 'position' | 'rotation'>, at: Readonly<Vec3>): Vec3 {
+  const turn = 2 * (Math.atan2(to.rotation[1], to.rotation[3]) - Math.atan2(from.rotation[1], from.rotation[3])), c = Math.cos(turn), s = Math.sin(turn), x = at[0] - from.position[0], z = at[2] - from.position[2];
+  return [to.position[0] + x * c + z * s, to.position[1] + at[1] - from.position[1], to.position[2] + z * c - x * s];
+}
 export const reach = (kind: VehicleId, way: number) => (way < 0 ? outline[kind].back : outline[kind].front);
 /** Its body in one step of 1/30 s: where it is and how it lies, metres and radians per second in the world, the turn to the left. */
 export interface Motion { x: number; y: number; z: number; yaw: number; pitch: number; roll: number; vx: number; vz: number; turn: number }

@@ -11,6 +11,7 @@ import { toLocal, toWorld } from '../shared/course.ts';
 import { eyeHeight } from '../shared/movement.ts';
 import { damageAt, WEAPON_STATS } from '../shared/weapons.ts';
 import type { PlayerState, Vec3, WeaponId } from '../shared/types.ts';
+import { movedWith } from '../shared/vehicle.ts';
 import type { Game } from './index.ts';
 import { anim, counter, dist, unit as U, type Blast, type Cause, type Missile, type Part } from './state.ts';
 import { rage, isGun } from './specialists.ts';
@@ -278,6 +279,14 @@ export function sawAt(g: Game, shooter: number, i: number, last = g.s.time - 1) 
   const at = toWorld(c.pose(on, g.s.players.find((p) => p.id === shooter)?.clock ?? g.s.time), toLocal(c.poseAt(on, last - g.lag.depth(shooter)), [g.past[0], g.past[1], g.past[2]]));
   for (let k = 0; k < 3; k++) g.past[k] = at[k];
   return true;
+}
+/**
+ * Online: from where he shot, as he saw it. Whoever rides along or stands on a deck is drawn where the vehicle is drawn, and that is as old as the men he aims at.
+ * From where it is by now his round would pass metres ahead of them: at 80 km/h one in nineteen struck. Whoever drives sees his car where it really is.
+ */
+export function shotFrom(g: Game, p: PlayerState, o: Vec3): Vec3 {
+  const v = g.s.vehicles[p.vehicle ?? p.deck ?? -1], then = v && (p.vehicle === null || v.occupants[0] !== p.id) ? g.lag?.ride?.(p.id, v.id) : null;
+  return then ? movedWith(v, then, o) : o;
 }
 /** Walk intersections in increasing depth, spending energy once per body or panel. */
 export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1) {

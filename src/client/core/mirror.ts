@@ -4,12 +4,12 @@ import type { HeroSets } from '../../shared/city.ts';
 import { inOtherHands } from '../../shared/movement.ts';
 import type { InputFrame, PlayerState, Quat, SimEvent, Snapshot, Vec3, VehicleState } from '../../shared/types.ts';
 import { pressed, pressOf } from '../../shared/press.ts';
-import { rainOf } from '../../shared/vehicle.ts';
+import { movedWith, rainOf } from '../../shared/vehicle.ts';
 import { applyHeroSets } from '../../sim/hero-sets.ts';
 import { ram } from '../../sim/ram.ts';
 import { applyDamage, resetWorld, type Level } from './level.ts';
 import { DrivePredictor, Predictor } from './predict.ts';
-import { carried, carryRiders } from './riders.ts';
+import { carried, carryRiders, onDeck } from './riders.ts';
 import type { NetTransport } from './transport.ts';
 
 /** Metres around him in which a man counts, with what both of them walk until the next answer, and ticks after which nobody can say where a man walks. */
@@ -37,6 +37,8 @@ export class Mirror {
   private confirmed: unknown = null;
   /** Somebody else moves him. What is left of the step from his own guess to that, or back, fades away. */
   private led = false;
+  /** He stands on a boat, and is drawn where that is drawn. */
+  private moored = false;
   private rest: Vec3 = [0, 0, 0];
   private last: Vec3 | null = null;
   /** Ticks by which he, and the ground he stands on, are ahead of what the snapshots show of the others. */
@@ -147,20 +149,36 @@ export class Mirror {
   show(dt: number, alpha: number, net: NetTransport | null, previous: Snapshot | null, snapshot: Snapshot | null, blend: number): Vec3 {
     const position = this.predictor.show(dt, alpha), me = this.predictor.current, id = me?.vehicle;
     if (net && me?.clock !== undefined && snapshot) { const lead = me.clock + alpha - snapshot.tick - blend; this.lead = Math.abs(lead - this.lead) < 3 ? this.lead + (lead - this.lead) * 0.1 : lead; }
-    if (net && me && snapshot) this.follow(dt, position, me, previous ?? snapshot, snapshot, blend);
+    const { berth } = this.predictor, boat = me && berth && me.deck === berth.id && snapshot ? drawn(berth.id, previous, snapshot, blend) : null;
+    if (boat) { const at = movedWith(berth!, boat, position); for (let i = 0; i < 3; i++) position[i] = at[i]; }
+    if (me && snapshot) this.follow(dt, position, me, previous ?? snapshot, snapshot, blend, !!net, !!boat);
     if (!net?.self || !net.vehicle || !snapshot || id === null || id === undefined || net.vehicle.id !== id) return position;
     let car = this.drive.show(dt, alpha);
-    if (car) for (const s of [previous, snapshot]) { const at = s?.vehicles.findIndex((v) => v.id === id) ?? -1; if (at >= 0) s!.vehicles[at] = car; }
+    if (car) for (const s of [previous, snapshot]) { const at = s?.vehicles.findIndex((v) => v.id === id) ?? -1; if (at >= 0) { this.take(s!, s!.vehicles[at], car); s!.vehicles[at] = car; } }
     else {
-      const b = snapshot.vehicles.find((v) => v.id === id), a = previous?.vehicles.find((v) => v.id === id) ?? b;
-      if (!a || !b) return position;
-      car = { ...b, position: b.position.map((v, i) => a.position[i] + (v - a.position[i]) * blend) as Vec3, rotation: between(a.rotation, b.rotation, blend) };
+      car = drawn(id, previous, snapshot, blend);
+      if (!car) return position;
     }
     const turn = heading(car) - heading(net.vehicle), c = Math.cos(turn), s = Math.sin(turn), [x, y, z] = net.self.position.map((v, i) => v - net.vehicle!.position[i]);
     position[0] = car.position[0] + x * c + z * s;
     position[1] = car.position[1] + y;
     position[2] = car.position[2] + z * c - x * s;
+    this.last = [...position];
     return position;
+  }
+  /** Who stood where on the boat he drives, as each snapshot had it. */
+  private readonly standing = new WeakMap<Snapshot, { boat: VehicleState; crew: [number, Vec3][]; men: [number, Vec3][] }>();
+  /** They go with it to where he sees it. */
+  private take(s: Snapshot, boat: VehicleState, car: VehicleState) {
+    if (car.kind !== 'glassBoat') return;
+    const v = s.soldiers;
+    let was = this.standing.get(s);
+    if (!was) {
+      const { crew, men } = onDeck(boat, s.players, v);
+      this.standing.set(s, was = { boat, crew: crew.map((i) => [i, s.players[i].position]), men: men.map((i) => [i, [v.x[i], v.y[i], v.z[i]]]) });
+    }
+    for (const [i, at] of was.crew) s.players[i] = { ...s.players[i], position: movedWith(was.boat, car, at) };
+    for (const [i, at] of was.men) [v.x[i], v.y[i], v.z[i]] = movedWith(was.boat, car, at);
   }
   /** What the playout has to know of the moving ground, see NetTransport.carries. */
   readonly carries = (p: PlayerState, at: Vec3, from: number, to: number) => { const { course } = this.level.world; return course ? carried(course, p, at, from, to) : null; };
@@ -168,11 +186,13 @@ export class Mirror {
   /** Online, for each snapshot as it is given out: who stands on a big moving piece is shown on it where it is drawn. */
   aboard(snapshot: Snapshot, self: number, previous?: Snapshot | null) { const { course } = this.level.world; if (course && Number.isFinite(this.lead)) carryRiders(course, snapshot, self, Math.min(20, this.lead), previous); }
   /** Puts `position` where the others see him, as long as he is in other hands. */
-  private follow(dt: number, position: Vec3, me: PlayerState, previous: Snapshot, snapshot: Snapshot, blend: number) {
-    const led = inOtherHands(me), a = led && previous.players.find((p) => p.id === me.id), b = led && snapshot.players.find((p) => p.id === me.id);
+  private follow(dt: number, position: Vec3, me: PlayerState, previous: Snapshot, snapshot: Snapshot, blend: number, online: boolean, moored: boolean) {
+    const led = online && inOtherHands(me), a = led && previous.players.find((p) => p.id === me.id), b = led && snapshot.players.find((p) => p.id === me.id);
     if (a && b) for (let i = 0; i < 3; i++) position[i] = a.position[i] + (b.position[i] - a.position[i]) * blend;
-    if (led !== this.led) {
+    // From a seat to the deck of the same boat he stays on it. Off it into the water, or onto it, he goes over to the other clock.
+    if (led !== this.led || (moored !== this.moored && me.vehicle === null)) {
       this.led = led;
+      this.moored = moored;
       const gap = this.last ? this.last.map((v, i) => v - position[i]) : [0, 0, 0];
       this.rest = (Math.hypot(...gap) < 2.5 ? gap : [0, 0, 0]) as Vec3;
     }
@@ -180,6 +200,11 @@ export class Mirror {
     for (let i = 0; i < 3; i++) position[i] += this.rest[i] *= keep;
     this.last = [...position];
   }
+}
+/** A vehicle between two snapshots. */
+function drawn(id: number, previous: Snapshot | null, snapshot: Snapshot, blend: number): VehicleState | null {
+  const b = snapshot.vehicles.find((v) => v.id === id), a = previous?.vehicles.find((v) => v.id === id) ?? b;
+  return a && b ? { ...b, position: b.position.map((v, i) => a.position[i] + (v - a.position[i]) * blend) as Vec3, rotation: between(a.rotation, b.rotation, blend) } : null;
 }
 const heading = (v: VehicleState) => 2 * Math.atan2(v.rotation[1], v.rotation[3]);
 /** Two rotations one step apart: a normalized blend is as good as a slerp. */

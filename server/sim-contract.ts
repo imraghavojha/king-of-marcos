@@ -1,4 +1,4 @@
-import type { PlayerId, SessionConfig } from '../src/shared/types.ts';
+import type { PlayerId, SessionConfig, VehicleState } from '../src/shared/types.ts';
 import type { Checkpoint, Sim } from '../src/sim/index.ts';
 
 export type SessionPlayer = SessionConfig['players'][number];
@@ -12,6 +12,8 @@ export interface RewindSource {
   rewind(player: PlayerId, soldierId: number, out: Float32Array | number[]): boolean;
   /** Ticks by which that goes back for this player just now, from the last snapshot. */
   depth?(player: PlayerId): number;
+  /** Where the vehicle was that this player saw round him. Null: no history of it. */
+  ride?(player: PlayerId, vehicle: number): Pick<VehicleState, 'position' | 'rotation'> | null;
 }
 
 /** What the server uses from a simulation. */

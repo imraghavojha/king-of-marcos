@@ -4,7 +4,7 @@ import { TICK_DT } from '../../shared/constants.ts';
 import { stepWithReaction } from '../../shared/backstep.ts';
 import type { MovementWorld } from '../../shared/movement.ts';
 import { CAR_BODY, PUSH_AHEAD, standing } from '../../shared/solid.ts';
-import { outline, withinVehicle, stepVehicle, type DrivingState, type Impact } from '../../shared/vehicle.ts';
+import { movedWith, outline, withinVehicle, stepVehicle, type DrivingState, type Impact } from '../../shared/vehicle.ts';
 import type { InputFrame, PlayerState, Quat, Vec3, VehicleState } from '../../shared/types.ts';
 
 const copy = (s: PlayerState): PlayerState => ({ ...s, position: [...s.position], velocity: [...s.velocity], motion: s.motion && { ...s.motion } });
@@ -46,6 +46,8 @@ export class Predictor {
   private from: Vec3 = [0, 0, 0];
   private offset: Vec3 = [0, 0, 0];
   private shoved = false;
+  /** The boat he stands on, where it was in the last answer. His own steps are taken on it as if it lay still. */
+  berth: Pick<VehicleState, 'id' | 'position' | 'rotation'> | null = null;
   private pending: InputFrame[] = [];
   private world: MovementWorld;
   /** Is told before each step who takes it and how many ticks after the last answer, so that whatever walks beside him has gone on as well. */
@@ -62,7 +64,7 @@ export class Predictor {
   }
 
   /** Everything begins anew: a checkpoint, the next mission. What he pressed before belongs to a time that never was. */
-  forget() { this.pending.length = 0; this.current = null; this.offset = [0, 0, 0]; this.shoved = false; }
+  forget() { this.pending.length = 0; this.current = null; this.offset = [0, 0, 0]; this.shoved = false; this.berth = null; }
 
   /** For somebody whom another one moves. He only looks where he likes. */
   look(frame: InputFrame) {
@@ -74,7 +76,10 @@ export class Predictor {
 
   /** `led`: nothing is guessed, he is where the simulation has him. */
   answer(state: PlayerState, led = false) {
-    const old = this.current;
+    const old = this.current, boat = state.deck === undefined ? null : this.world.boats?.find((v) => v.id === state.deck) ?? null;
+    // It has gone on since then and taken him along. That is no disagreement: smoothed away, it left him standing a metre behind his place.
+    if (old && boat && this.berth?.id === boat.id) { old.position = movedWith(this.berth, boat, old.position); this.from = movedWith(this.berth, boat, this.from); }
+    this.berth = boat;
     while (this.pending.length && this.pending[0].seq <= state.ackSeq) this.pending.shift();
     let next = copy(state);
     const last = this.pending.at(-1);
