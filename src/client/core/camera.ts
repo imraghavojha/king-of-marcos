@@ -50,9 +50,9 @@ function aboard(player: PlayerState, at: Vec3, course: Course | undefined, tick:
 }
 
 const SCOPED: Partial<Record<WeaponId, number>> = { huntingRifle: 0.42, battleRifle: 0.5, fiftyCal: 0.36 };
-/** How far back and how high the camera rides, in metres. */
+/** How far back and how high the camera rides, in metres. On the boat it stays under her roof: from above the roof had to be cut away, and the driver was a dark spot in the hull. */
 const SEAT: Record<VehicleId, [back: number, height: number]> = {
-  pickup: [5.6, 2], sedan: [5.3, 1.85], suburban: [5.8, 2.1], golfCart: [4.6, 1.9], dirtBike: [3.9, 1.7], bus: [12.5, 3.9], glassBoat: [8.5, 3.4], horse: [5.7, 2.35],
+  pickup: [5.6, 2], sedan: [5.3, 1.85], suburban: [5.8, 2.1], golfCart: [4.6, 1.9], dirtBike: [3.9, 1.7], bus: [12.5, 3.9], glassBoat: [4.2, 1.45], horse: [5.7, 2.35],
 };
 /** Asked for less motion: nothing but the mouse moves the view. */
 const calm = typeof matchMedia === 'undefined' ? { matches: false } : matchMedia('(prefers-reduced-motion: reduce)');
@@ -1735,6 +1735,8 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
       // A horse right before the lens fills the picture also from above. Then in front of it, if there is room between them.
       if (thing < free && thing > this.least() + 0.25 && far - thing < 1.9) near = thing - 0.25;
       else if (body < free) { for (rise = 0.3; rise < 1.15 && body < free; rise += 0.3) body = sees(hips, rise, true); rise = body < free ? 0 : rise - 0.3; }
+      // Right behind his back stands a horse or a car: over that his hips are never seen, and in front of it there is no room. His head and shoulders are, from higher up. It went into his cap instead and stayed there.
+      if (!rise && near === 9 && thing < free) for (let up_ = 0.3; up_ < 1.55 && !rise; up_ += 0.3) if (sees(head, up_, true) >= free) rise = up_;
       // A bar thinner than an arm keeps no lens away, but it lies across his back: on a catwalk the lens hangs outside the rail. It goes up until the bar passes under his hips.
       if (!rise && near === 9 && world) { const chest: Vec3 = [shown[0], shown[1] + 1.2, shown[2]]; const d: Vec3 = [from[0] + behind[0] * far - chest[0], from[1] + behind[1] * far - chest[1], from[2] + behind[2] * far - chest[2]], l = Math.hypot(...d); for (let i = 0; i < 3; i++) d[i] /= l; if (solidRay(world, chest, d, l) < l - 0.02 && solidRay(world, chest, d, l, true) >= l - 0.02) bar = 0.24; /* With the tip of the view a third of a metre. */ }
       // His head is hidden too, and not by a wall: those keep the lens away anyway.

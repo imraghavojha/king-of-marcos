@@ -1,6 +1,6 @@
 # State
 
-31 December 2026, 03:55. Written by the lead, kept current, never a diary. Orders of the owner in force: [31 December](owner/2026-12-31.md), and before it "a complete gameplay fundamentals overhaul across all 16 missions … no creative mission redesign until the game is fundamentally dependable first".
+31 December 2026, 05:00. Written by the lead, kept current, never a diary. Orders of the owner in force: [31 December](owner/2026-12-31.md), and before it "a complete gameplay fundamentals overhaul across all 16 missions … no creative mission redesign until the game is fundamentally dependable first".
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The installed game of the owner is `213364adc`, broken in its fundamentals; it is our known-bad build.
 
@@ -9,16 +9,17 @@
 ## Who does what
 | Part | Branch | State |
 |---|---|---|
-| Physics, driving, getting in and out; merging | the integrated branch, lead | cars with tyres, one step height, falling pieces: in. Now each vehicle on film: bus and pickup done, then golf cart, horse, boat |
+| Physics, driving, getting in and out; merging | the integrated branch, lead | cars with tyres, one step height, falling pieces: in. Now each vehicle on film: bus, pickup and horse done, then boat, golf cart, dirt bike, sedan |
 | Movement, animation, clothes and weapons on bodies | `t3/fundamentals-movement-and-animation` | at work, nothing merged yet |
 | Camera, aiming, selection | `t3/fundamentals-camera-aiming-weapon-choice` | done, merged `151c695f3`; [audit](audit/camera-aiming.md) |
 | Interactions, menus, screen | `t3/fundamentals-interactions-menus-screen` | merged to `6164a693e`, playing missions 5 to 16 |
 | Cutscenes, progression | `t3/fundamentals-cutscenes-and-progression` | done, merged `bc12aafe7`; [audit](audit/cutscenes-progression.md) |
-| Furniture: what looks solid is solid | `t3/furniture-what-looks-solid-is-solid` | at work: chairs, desks and cabinets of the rooms were drawn and could be walked through |
-| Drawn-clip meter `tools/clip` | `t3/a-clip-meter-that-measures-what-is-drawn` | two faults of its own repaired, being tested against built-in faults |
-| Missions 1 5 9 13 | `t3/missions-1-5-9-13-…` | merged to `372a00095`; more ready in its branch, playing its missions |
+| Furniture: what looks solid is solid | `t3/furniture-what-looks-solid-is-solid` | done, merged; [audit](audit/furniture.md) |
+| Drawn-clip meter `tools/clip` | `t3/a-clip-meter-that-measures-what-is-drawn` | done, merged `b63f39748`; [what it finds and misses](audit/clip-meter.md) |
+| Missions 1 5 9 13 | `t3/missions-1-5-9-13-…` | merged `2f78694d4`; two cases of the first shot in mission 1 still red |
 | Missions 4 8 12 16 | `t3/missions-4-8-12-16-…` | done, merged `6cb0cb8ce`; [audit](audit/soldiers-and-bosses.md) |
-| Missions 2 6 10 14, 3 7 11 15 | the same | finishing |
+| Missions 2 6 10 14 | `t3/missions-2-6-10-14-…` | merged to `ca3da15aa`, at work |
+| Missions 3 7 11 15 | the same | at work, nothing merged yet |
 | Blind players Anna and Boris | none, in a folder outside the repository | playing the unmarked known-bad build |
 
 ## Established
@@ -28,11 +29,11 @@
 
 ## Broken, shared
 1. Drawn clipping of limbs, clothes, weapons (movement and animation).
-2. One jump of 12.66 m by the engine's own hand (13, tower), before `c90f76f22`, to be looked for again. Jumps of riders and riderless horses (15, ride and duel; 3, ride). Physics.
+2. The 12.66 m jump (13, tower) and the jumps in 15 and 3 did not come back in the recount of build `dafb87fa6`, one seed, solo. Left there: 7 (18 contacts), 16 (12, eight of them false: a siege tower and its own axle), 2, 9. Mission teams.
 3. Missions 3 and 11 were written for the old cars: a ride beside riders, three chases. Mission team.
 4. Camera in hulls, reeds, trunks and furniture.
 5. Soldiers turn half round in one step; somebody who falls less than a storey goes on running in the air. Movement.
-6. On a line of 150 ms the walk to a car door begins with a correction of up to 0.35 m. Riders' hands look empty.
+6. On a line of 150 ms the walk to a car door begins with a correction of up to 0.35 m. Riders' hands look empty. In 15 the 44 loose horses are only drawn: one walks and rides through them.
 7. Replays of recordings diverged between browser and Node (7, 8, 16): the browser's own save restarted the engine, repaired in `01c174b0d`. Not yet proved with new recordings. A recording made with a bot that uses the game's own path search does not match its replay either.
 8. The untracked room files of Arba (`tools/city/heroes/arba-props/*.bin`) were missing in every worktree: rooms were empty in our pictures, not in the owner's game. The dev server fetches them now or refuses to start (`tools/whole.ts`).
 
@@ -45,5 +46,5 @@ Tests: `tools/heavy.sh`, three jobs of at most two workers (`/tmp/king-of-marcos
 ## Next
 1. Judge the blind round: found, met but missed, never met, false alarms. Then fresh players for missions 6, 9, 10, 13, 14, 15, 16.
 2. Get the tests of the merged build green or explained; repair 2 and 3 of the list above, with tests that fail before.
-3. Recount all 16 missions on the merged build, bodies and picture.
+3. Recount all 16 missions on the merged build, seed 2 and four players, bodies and picture.
 4. First independent reviews of the merged build: driving, movement, camera.

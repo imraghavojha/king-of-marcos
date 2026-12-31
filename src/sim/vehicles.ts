@@ -209,7 +209,10 @@ function beside(g: Game, p: PlayerState, v: Car, seat: number): Vec3 | null {
   const h = handling[v.kind], W = g.world, sin = Math.sin(v.yaw), cos = Math.cos(v.yaw), [vx, vy, vz] = v.position;
   // His own door first, or a step further along, then the one on the other side.
   const more = v.kind === 'bus' ? [0, 0.7, -0.7] : h.length > 1.3 ? [0, -0.8, 0.8, -1.6] : [0, -0.7], ways: (readonly [number, number])[] = [];
-  for (const [side, fore] of doorsOf(v.kind, seat)) for (const off of more) ways.push([side, fore + off]);
+  const doors = [...doorsOf(v.kind, seat)], looks = Math.sin(p.yaw - v.yaw);
+  // Out of a saddle he comes down on the side he is seen from. On the other one the horse stood between him and the lens.
+  if ((v.kind === 'horse' || v.kind === 'dirtBike') && Math.abs(looks) > 0.3) doors.sort((a, b) => (b[0] - a[0]) * looks);
+  for (const [side, fore] of doors) for (const off of more) ways.push([side, fore + off]);
   // A bus that lies against something on that side lets them out on the other, by the window of the driver.
   if (v.kind === 'bus') for (const fore of [4.4, 0]) ways.push([-1, fore]);
   const at = (side: number, fore: number): Vec3 => {

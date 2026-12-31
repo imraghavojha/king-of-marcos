@@ -327,8 +327,8 @@ test('late steps are counted one after the other, and a horse takes those of a r
   steps(1);
   // One is always kept back in the room, so there are never as many as ticks have gone by.
   for (const n of [1, 0, 0, 2, 1, 0, 0, 0, 3, 1, 1]) { const was = p.clock!; steps(n); assert.equal(p.clock, was + n, `${n} steps`); }
-  steps(1, 128);
-  steps(1);
+  // He walks to the stirrup first and climbs up.
+  steps(1, 128); for (let i = 0; i < 90 && (p.vehicle === null || v.settles); i++) steps(1);
   assert.equal(p.vehicle, 0, 'he sits on it');
   g.runtime.act({ piece: 'deck', do: 'start' });
   for (let i = 0; i < 60; i++) steps(1);

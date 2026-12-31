@@ -17,7 +17,7 @@ import { FACE, FACES, loadPerson, loadShared, type Person, type Shared } from '.
 import { personMaterials, type PersonMaterials } from './material.ts';
 import { clamp, ease, smooth, wrap } from './maths.ts';
 import { outline } from './outline.ts';
-import { DirectSkeleton, Rig } from './skeleton.ts';
+import { DirectSkeleton, Rig, type Pose } from './skeleton.ts';
 import { Held, heldMesh } from './held.ts';
 import { Speech } from './speech.ts';
 import { REACHES } from '../motion/ward.ts';
@@ -82,7 +82,7 @@ export class Body {
   private gun: THREE.Object3D | undefined; private search = 0; private gunMotion: GunMotion = { position: new Float32Array(3), quaternion: Float32Array.of(0, 0, 0, 1) };
   /** Pack, straps, hood, hem and holster: late, because they have weight. */
   private readonly supporting = [true, true];
-  readonly boarding = new Boarding();
+  readonly boarding = new Boarding(); /** The pose he was drawn in last. */ posed?: Pose;
   readonly hang = new Hang(); private folds = [0, 0, 0, 0, 0]; private strapped = 0; private next = 0;
   /** Marks a hit on the side it came from. Clothes stay torn until the mission is over; a new mission starts in clean ones. */
   private mark(yaw: number, amount: number) {
@@ -292,7 +292,7 @@ export class Body {
       const g = this.group; { const d = this.sights.find((x) => x.kind === 'danger'); this.shown.threat = d ? [d.x, d.y, d.z] : null; } this.mien.look(dt, toil, this.sights, this.rig, a.pose, (x, y, z, out) => { direction.set(x, y, z).sub(g.position).applyQuaternion(turn.copy(g.quaternion).conjugate()).toArray(out); });
     } else this.mien.plain(a.face);
     const f = this.face; this.materials.state.mouth.value = smooth(0.04, 0.22, f[FACE.jaw]! + f[FACE.shout]! + f[FACE.part]! * 0.35 + f[FACE.effort]! * 0.5);
-    this.rig.write(filmed ? a.pose : riding, this.skeleton.boneMatrices!);
+    this.posed = filmed ? a.pose : riding; this.rig.write(this.posed, this.skeleton.boneMatrices!);
     if (p.health < this.health) this.wounds = Math.min(1, this.wounds + (this.health - p.health) / 130); else this.wounds = ease(this.wounds, clamp(1 - p.health / 100) * 0.6, 0.02, dt); this.health = p.health;
     this.soil(dt, ctx, p, a); this.shape(dt, ctx);
     const m = this.materials.state; m.blood.value = this.wounds * 0.55; m.bends.fromArray(a.bends); for (let i = 0; i < 3; i++) this.folds[i] = a.folds[i]; this.folds[3] = a.folds[3]; this.folds[4] = this.strapped * (0.5 + this.hang.pull * 0.5);

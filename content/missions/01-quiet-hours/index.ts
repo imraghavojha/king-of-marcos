@@ -5,7 +5,7 @@ import { departure, drive, lingers, onward, shut, sights, waits } from './drive.
 import { dress, parked, press, shy } from './dropped.ts';
 import { alarm, atClub, back, direction, ENTRY, feedBeat, guide, homeward, kitchen, leadOut, leave, leader } from './guide.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { AROUND, AWAY, BEHIND, GUIDE, LINE, NOOK, ROOTED, ROUND, SCATTER } from './crowd.ts';
+import { AROUND, AWAY, BEHIND, GUIDE, INSIDE, LINE, NOOK, ROOTED, ROUND, SCATTER } from './crowd.ts';
 import { ease, hard } from './ease.ts';
 import { flow } from './flow.ts';
 import { lines, voices } from './lines.ts';
@@ -481,6 +481,7 @@ export default {
     },
     {
       id: 'armed',
+      resumeAt: INSIDE,
       goal: 'Get the clubhouse cables',
       region: ['complex'],
       // There and back, across everything they have just run through.
@@ -593,6 +594,7 @@ export default {
     },
     {
       id: 'truck',
+      resumeAt: areas.hood.center,
       goal: 'Cover the mechanic',
       region: ['complex'],
       beacon: () => 'hood',
@@ -714,6 +716,7 @@ export default {
     },
     {
       id: 'overpass',
+      resumeAt: areas.deck.center,
       region: ['deck'],
       beacon: () => null,
       quiet: true,

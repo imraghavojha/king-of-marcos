@@ -3,8 +3,8 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { hurt, launch, wound } from '../../../src/sim/combat.ts';
 import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
-import { areas, building, clearance, CORNERS, FURNITURE, inTower, ladders, levels, piles, RAILINGS, spot, storey, floorOf } from './places.ts';
-import { settled } from './lean.ts';
+import { areas, building, clearance, CORNERS, DOOR, FURNITURE, HOARDING, inTower, ladders, levels, lift, piles, RAILINGS, spot, storey, floorOf } from './places.ts';
+import { settled, split } from './lean.ts';
 import { stages } from './stages.ts';
 
 // The building. It comes apart from the top and never overtakes anybody: a stage waits until the last living player is two
@@ -105,7 +105,19 @@ function gone(c: C, n: number) {
   mark(c, 'fell/' + n);
   clear(c, n);
   fall(c, n);
-  if (n === 4) c.act({ course: 'net8', open: false });
+  if (n === 3) c.act({ collapse: DOOR });
+  if (n === 4) {
+    c.act({ course: 'net8', open: false });
+    c.act({ collapse: HOARDING });
+    // A direct start can leave the loose desks and wall on eight in
+    // their original positions. A wing that tipped has its own landing.
+    if (!split(c)) for (const piece of ['things', 'stub']) c.act({ piece, do: 'remove' });
+  }
+  if (n === 6) {
+    for (const q of lift) c.act({ collapse: q.id });
+    for (const piece of ['car', 'gate', 'stones', 'landing0', 'landing1']) c.act({ piece, do: 'remove' });
+    for (const course of ['net4', 'net6']) c.act({ course, open: false });
+  }
   // A ladder goes with the floor it stands on or the one it leans against.
   for (const l of ladders) if (n === (l.level === 9 ? 3 : 2)) c.act({ ladder: l.id, state: 'disable' });
   // What was piled up on a floor goes with it.
@@ -160,10 +172,8 @@ export function finale(c: C, at: number) {
   // Whatever is left of it above goes first, one after the other, and takes the rest along.
   if (since(c, 'fell/last') >= 0 && since(c, 'fell/last') < 0.45) return;
   const n = [0, 1, 2, 3, 4, 5, 6].find((k) => !fell(c, k))!;
-  mark(c, 'fell/' + n);
   c.counters['fell/last'] = c.tick;
-  clear(c, n);
-  fall(c, n);
+  gone(c, n);
 }
 
 // ---- Whoever stands still

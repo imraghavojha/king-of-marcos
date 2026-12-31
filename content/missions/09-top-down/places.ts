@@ -216,7 +216,7 @@ const jammed: CompiledBuilding = { id: DOOR, name: 'Door on floor 9', hero: fals
 export const SHAFT = { x: -3, half: 1.8, front: -1.66, back: -8.24, middle: -5.05, tall: 2.4 };
 export const LIFTDOORS: Record<number, number> = { 5: 90051, 4: 90052, 3: 90053 };
 const metal = (level: number, y: number, up: number, half: Vec3): Panel => ({ ...wood(level, SHAFT.x, y, up, half, HOLDS), surface: 'metal' });
-const lift: CompiledBuilding[] = [
+export const lift: CompiledBuilding[] = [
   ...Object.entries(LIFTDOORS).map(([level, id]) => ({ id, name: 'Lift door on floor ' + level, panels: [metal(+level, SHAFT.front, 1.6, [SHAFT.half, 1.6, 0.05])] })),
   { id: 90054, name: 'Lift shaft', panels: [5, 4, 3].map((level) => metal(level, SHAFT.back, 1.7, [SHAFT.half, 1.7, 0.05])) },
 ].map((q) => ({ ...q, hero: false, enterable: false, min: [112, levels[2] - 1, 30] as Vec3, max: [170, levels[5], 90] as Vec3 }));

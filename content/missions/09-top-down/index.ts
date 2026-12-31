@@ -130,6 +130,9 @@ const tower: Beat[] = [
   alive('curious', curious),
   alive('climbers', climbers),
   alive('banner', banner),
+  // Open the physical door before the guard can acknowledge a rescue.
+  // On the frame the bar frees it, both conditions can become true.
+  alive('door', door),
   alive('guard', guard),
   alive('helper', helper),
   alive('hospital', hospital),
@@ -138,7 +141,7 @@ const tower: Beat[] = [
   alive('stitchers', sewers),
   alive('life', life),
   // What makes the way longer than its stairs: above.ts, shaft.ts and below.ts.
-  alive('mast', mast), alive('siege', siege), alive('door', door), alive('hush', hush), alive('sleepers', sleepers), alive('crate', crate), alive('above', aboveTalk),
+  alive('mast', mast), alive('siege', siege), alive('hush', hush), alive('sleepers', sleepers), alive('crate', crate), alive('above', aboveTalk),
   alive('lift', lift), alive('liftTalk', liftTalk),
   alive('light', light), alive('fetch', fetch), alive('archive', archive), alive('beam', beam), alive('bearers', bearers), alive('belowTalk', belowTalk),
   alive('empty', (c) => { if (c.tick % 30 === 1) empty(c); }),
@@ -282,6 +285,7 @@ export default {
     {
       // Nine, which nobody ever used. Not a sound but the two of them talking through a door, and then up again, past the sleepers.
       id: 'door',
+      resumeAt: areas.door.center,
       goal: 'Open the knocking door',
       region: ['upper'],
       enter: 'done',
@@ -368,6 +372,7 @@ export default {
     },
     {
       id: 'ward',
+      resumeAt: spot(3, ...LOADING),
       goal: 'Reach the hospital',
       region: ['low'],
       enter: 'done',
@@ -465,14 +470,23 @@ export default {
     },
     {
       id: 'look',
+      // On a fresh game the exit beacon points *inside* the tower, at
+      // the next door. The last camera is on the far side of the car park.
+      resumeAt: areas.clear.center,
       region: ['around'],
       enter: 'done',
       quiet: true,
-      beacon: (c) => occupied(c, 6) ? wayOutside(c) : null,
+      beacon: (c) => {
+        // Someone can still step back into danger after skipping the film.
+        const inside = occupied(c, 6), objective = host(c).s.objective;
+        if (objective?.id === 'look') objective.goal = inside ? 'Get everyone clear' : undefined;
+        return inside ? wayOutside(c) : null;
+      },
       // The scene runs over the last fifteen seconds and goes dark while the building still falls. src/client/stage/film/scenes/top-down.ts
       arrive: [{ director: false }, cue('look/back'), cue('film/down')],
       beats: [
         alive('drops', drops),
+        { id: 'clear', when: (c) => c.elapsed > 4 && occupied(c, 6), actions: [lines.van] },
         alive('fall', (c) => {
           run(c, 'front', 'ranks', 'bridge');
           runners(c);
