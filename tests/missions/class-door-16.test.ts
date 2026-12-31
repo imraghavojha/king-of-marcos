@@ -27,3 +27,20 @@ test('room 201 is lit through the arch, with a clear turn through the door to th
     assert.deepEqual(s.step([]).snapshot.objective!.target, next.center);
   }
 });
+
+test('all six walkers stay on the classroom floor from end to end of the corridor', async () => {
+  const mission = '16-first-day', players = [{ id: 0, character: 'raghav' as const, name: '' }];
+  const s = new Session({ mission, act: 'class', seed: 1, players }, (await levelFor(mission))());
+  const { game } = s, { snapshot } = s.step([]), stage = new Stage(firstDay);
+  for (let tick = 0; tick < 34 * 30; tick += 3) {
+    const view = stage.read(game, { ...snapshot, tick }, []);
+    const walkers = view.notes.filter(n => /^walker\d+$/.test(n.key));
+    assert.equal(walkers.length, 6);
+    for (const n of walkers) {
+      const [x, y, z] = n.position;
+      const floor = game.world.groundHeight(x, z, y + 0.4);
+      assert.ok(Math.abs(floor - y) < 0.1, n.key + ' at ' + n.position + ', floor ' + floor);
+      assert.ok(!game.world.blocked(x, y + 0.03, z, 0.28, 1.64), n.key + ' in wall at ' + n.position);
+    }
+  }
+});

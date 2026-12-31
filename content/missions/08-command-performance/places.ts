@@ -8,6 +8,22 @@ export const building = 106;
 /** The bus aisle and four passenger marks, shared by the sim and the boarding shot. */
 export const SEATS: Vec3[] = [[-0.93, 0.63, -2.19], [0.93, 0.63, -2.19], [-0.93, 0.63, -1.44], [-0.36, 0.63, -1.44]];
 export const DRIVER_SEAT: Vec3 = [-0.78, 0.6, -4.55];
+/** From the origin of the bus down to the road, and half its length and width with room for a pair of shoulders. */
+const ROAD = 0.03, LONG = 6.7, WIDE = 1.75, DOORSTEP: Vec3 = [1.75, ROAD, -5.0];
+export const BOARD_RUN = 5.3;
+/** Share the actual distance round the bus with the driver admitting the cast. */
+export function approachBus(bus: { position: Vec3; yaw: number }, from: Vec3) {
+  const dx = from[0] - bus.position[0], dz = from[2] - bus.position[2], s = Math.sin(bus.yaw), k = Math.cos(bus.yaw);
+  const x = dx * k - dz * s, z = dx * s + dz * k, start: Vec3 = [x, from[1] - bus.position[1], z], way: Vec3[] = [start];
+  // Round whichever end is nearer. Somebody on the side of the door goes straight to it.
+  if (x < WIDE) {
+    const front = Math.abs(z + LONG) + Math.abs(DOORSTEP[2] + LONG) <= Math.abs(z - LONG) + Math.abs(DOORSTEP[2] - LONG), end = front ? -LONG : LONG;
+    if (Math.abs(z) < LONG && x < 0) way.push([Math.min(x, -WIDE), ROAD, z], [-WIDE, ROAD, end]);
+    way.push([WIDE, ROAD, end]);
+  }
+  way.push(DOORSTEP);
+  return way;
+}
 export const traps = [487, 507];
 /** Break the bar and its painted flat comes down on the impact mark. */
 export const bars = [524, 526, 528];
@@ -56,7 +72,8 @@ export const areas = {
   /** Everything round the stage that is lower than the boards: ramps, docks, pit. Closed while something big goes on up there. */
   below: mark([146.4, -35.9, 257.9], 17, 1.6),
   /** Where the other costumes hang. */
-  rackKing: mark([140.9, -35.29, 273.6], 2), rackSergeant: mark([134.4, -35.29, 268.9], 2), rackTree: mark([143.2, -35.29, 246.2], 2),
+  // On the approach side of the brick partition, clear of the rolling rail.
+  rackKing: mark([140.9, -35.29, 272.65], 2), rackSergeant: mark([134.4, -35.29, 268.9], 2), rackTree: mark([143.2, -35.29, 246.2], 2),
   studio: mark([156.154, -35.29, 272.649]),
   /** Where the four actors are kept, at the east end of the studio. */
   actors: mark([159.6, -35.29, 272.4], 2),
